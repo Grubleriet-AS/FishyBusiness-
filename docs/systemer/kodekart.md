@@ -80,7 +80,7 @@ THE GAME'S TWO NAMES AND ADDRESSES (steg 233, docs/planer/the-cold-blue.md)
   - 618 `bridgeUnderUnit(br, extra)`
   - 623 `portApproach(pt)`
 
-## `src/js/core/01b-mapdata.js` (354 linjer)
+## `src/js/core/01b-mapdata.js` (355 linjer)
 
 MAP DATA (phase K3 of the coast plan): the rasters in 10 km blocks, fetched in packs from map/
 
@@ -90,44 +90,44 @@ MAP DATA (phase K3 of the coast plan): the rasters in 10 km blocks, fetched in p
   - 33 `mapIdb()`
   - 37 `idbDo(mode, f)`
   - 38 `mapFetch(pk)`
-  - 66 `mapStale(pk)`
-- **76** the manifest and the packs
-  - 80 `mapStart(base)`
-  - 106 `mapLoad(pk)`
-  - 117 `mapPackOf(L, bx, by)`
-  - 118 `mapPacksIn(kind, x0, y0, x1, y1)`
-  - 127 `mapSimPacks(p, r)`
-  - 128 `mapReadyAt(p, r)`
-  - 130 `mapSimAt(p)`
-  - 131 `mapViewAt(p)`
-  - 134 `mapKindIn(kind, p, memo)`
-  - 136 `mapNeed(p, r)`
-  - 142 `mapPreload(pts, kinds, onProgress)`
-  - 159 `mapLoadKind(kind)`
-- **160** blocks
-  - 161 `med16(raw, n)`
-  - 167 `med8(raw, n)`
-  - 172 `mapDecode(L, raw)`
-  - 187 `mapBlock(L, bx, by)`
-  - 202 `mapBlockWarm(L, bx, by)`
-  - 221 `mapDecodeOff(L, raw)`
-  - 232 `mapHasBlock(L, bx, by)`
-  - 235 `mapBlockKnown(L, bx, by)`
-  - 238 `rcell(L, ix, iy)`
-  - 246 `rbil(L, p)`
-  - 251 `rbilM(L, x, z)`
-- **255** the fine ground along the sea (Ø13 K1, 11.11.2026)
-  - 263 `finBlock(L, bx, by)`
-  - 269 `finCell(L, ix, iy)`
-  - 285 `finH(x, z, h)`
-- **297** the detail map from the terrain model (DTM D2, steg 186, 02.12.2026)
-  - 303 `dtmBlock(bx, by)`
-  - 309 `dtmAt(x, z)`
-  - 316 `mapHasM(L, x0, z0, x1, z1)`
-  - 323 `mapVec(pk, name)`
-  - 330 `mapViewReady(x0, y0, x1, y1, then, kinds)`
-  - 337 `simAreaReady()`
-  - 349 `mapDrop(pk)`
+  - 67 `mapStale(pk)`
+- **77** the manifest and the packs
+  - 81 `mapStart(base)`
+  - 107 `mapLoad(pk)`
+  - 118 `mapPackOf(L, bx, by)`
+  - 119 `mapPacksIn(kind, x0, y0, x1, y1)`
+  - 128 `mapSimPacks(p, r)`
+  - 129 `mapReadyAt(p, r)`
+  - 131 `mapSimAt(p)`
+  - 132 `mapViewAt(p)`
+  - 135 `mapKindIn(kind, p, memo)`
+  - 137 `mapNeed(p, r)`
+  - 143 `mapPreload(pts, kinds, onProgress)`
+  - 160 `mapLoadKind(kind)`
+- **161** blocks
+  - 162 `med16(raw, n)`
+  - 168 `med8(raw, n)`
+  - 173 `mapDecode(L, raw)`
+  - 188 `mapBlock(L, bx, by)`
+  - 203 `mapBlockWarm(L, bx, by)`
+  - 222 `mapDecodeOff(L, raw)`
+  - 233 `mapHasBlock(L, bx, by)`
+  - 236 `mapBlockKnown(L, bx, by)`
+  - 239 `rcell(L, ix, iy)`
+  - 247 `rbil(L, p)`
+  - 252 `rbilM(L, x, z)`
+- **256** the fine ground along the sea (Ø13 K1, 11.11.2026)
+  - 264 `finBlock(L, bx, by)`
+  - 270 `finCell(L, ix, iy)`
+  - 286 `finH(x, z, h)`
+- **298** the detail map from the terrain model (DTM D2, steg 186, 02.12.2026)
+  - 304 `dtmBlock(bx, by)`
+  - 310 `dtmAt(x, z)`
+  - 317 `mapHasM(L, x0, z0, x1, z1)`
+  - 324 `mapVec(pk, name)`
+  - 331 `mapViewReady(x0, y0, x1, y1, then, kinds)`
+  - 338 `simAreaReady()`
+  - 350 `mapDrop(pk)`
 
 ## `src/js/core/01c-vec.js` (228 linjer)
 
@@ -4556,7 +4556,7 @@ The profile and the founders' badge (Jonas 16.11.2026, before the launch: «prof
   - 92 `fixBackNow()`
   - 97 `fixClaim()`
 
-## `src/js/ui/11-boot.js` (494 linjer)
+## `src/js/ui/11-boot.js` (612 linjer)
 
 ---------- boot ----------
 
@@ -4578,20 +4578,32 @@ The profile and the founders' badge (Jonas 16.11.2026, before the launch: «prof
   - 124 `bootgSafe()`
   - 135 `bootgSay()`
   - 136 `bootMap()`
-  - 161 `boot3dAsk()`
-  - 166 `boot3dShown()`
-  - 176 `boot3dSend()`
-  - 177 `modelsReady()`
-  - 178 `dataEls()`
-  - 179 `dataEarly()`
-  - 191 `dataGet(el, opt)`
-  - 206 `bootData()`
-  - 214 `bootDataLate()`
-  - 229 `modelsLabel()`
-  - 236 `bootMapLoad()`
-  - 267 `chart0Load()`
-  - 268 `bootGame()`
-  - 476 `bootFail(e)`
+  - 162 `boot3dAsk()`
+  - 167 `boot3dShown()`
+  - 177 `boot3dSend()`
+  - 178 `modelsReady()`
+  - 182 `modelsCount(k)`
+  - 183 `dataEls()`
+  - 184 `dataEarly()`
+  - 196 `dataGet(el, opt)`
+  - 211 `bootData()`
+  - 228 `nearTypes()`
+  - 235 `dataLate()`
+  - 238 `glbWaits(type)`
+  - 240 `glbWant(type)`
+  - 251 `ldCover(on)`
+  - 256 `ownWait()`
+  - 266 `showroomWait(type)`
+  - 271 `bootDataLate()`
+  - 289 `modelsLabel()`
+  - 297 `ldBarAt()`
+  - 305 `ldBar()`
+  - 322 `ldEn()`
+  - 336 `ldTip(ld, now)`
+  - 353 `bootMapLoad()`
+  - 384 `chart0Load()`
+  - 385 `bootGame()`
+  - 594 `bootFail(e)`
 
 ## `src/js/ui/11b-watchdog.js` (91 linjer)
 
@@ -5633,7 +5645,7 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 351 `personMesh(kind, look, key)`
   - 363 `people()`
 
-## `src/js/view3d/20-trawl-seine.js` (608 linjer)
+## `src/js/view3d/20-trawl-seine.js` (610 linjer)
 
 ---------- the trawl (tools/boats/tral60.py; Jonas 06.10.2026: «en tråler har slike tråldører på hekken som senkes i havet ved
 
@@ -5660,21 +5672,21 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 301 `drawVessel(t, G, BMrel, VP, skipper, ncrew, onDeck, liv, named)`
   - 346 `npcGear(n)`
   - 358 `npcGearT(n)`
-  - 379 `npcKB(t, lod, liv)`
-  - 383 `nkbCap()`
-  - 391 `npcMesh(n, lod)`
-  - 405 `npcWarm(eye)`
-  - 422 `seineAnch(G)`
-  - 432 `npcClock(Hf)`
-  - 440 `npcHead(n, t)`
-  - 455 `npcFollow(n, t)`
-  - 474 `npcRev(n)`
-  - 483 `npcPhase(id)`
-  - 488 `kvDraw(n, eye, t)`
-  - 496 `kvRibDraw(n, R, G, M, eye, t)`
-  - 522 `npcFrame(H)`
-  - 523 `drawNPC(eye, t, H, VP)`
-  - 584 `npcCrewDraw(n, K, eye, t)`
+  - 380 `npcKB(t, lod, liv)`
+  - 384 `nkbCap()`
+  - 392 `npcMesh(n, lod)`
+  - 407 `npcWarm(eye)`
+  - 424 `seineAnch(G)`
+  - 434 `npcClock(Hf)`
+  - 442 `npcHead(n, t)`
+  - 457 `npcFollow(n, t)`
+  - 476 `npcRev(n)`
+  - 485 `npcPhase(id)`
+  - 490 `kvDraw(n, eye, t)`
+  - 498 `kvRibDraw(n, R, G, M, eye, t)`
+  - 524 `npcFrame(H)`
+  - 525 `drawNPC(eye, t, H, VP)`
+  - 586 `npcCrewDraw(n, K, eye, t)`
 
 ## `src/js/view3d/21-rescue-anchor.js` (255 linjer)
 
@@ -5741,7 +5753,7 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
 - **94** frame
   - 98 `fpsEl()`
 
-## `src/js/view3d/24-cinema.js` (823 linjer)
+## `src/js/view3d/24-cinema.js` (825 linjer)
 
 ---------- cinema (the user's wish 03.10.2026; a director of fourteen shots 01.11.2026) ----------
 
@@ -5766,16 +5778,16 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 279 `frameClock(raw)`
   - 295 `frame()`
   - 302 `frame0()`
-  - 535 `snapTake()`
-  - 540 `drawRoute(VP, eye)`
-  - 563 `driftSpray(VP, eye, dt, t, col)`
-  - 590 `drawSmoke(VP, eye, BM, dt)`
-  - 631 `scupperWater(VP, eye, BM, dt, t, col)`
-  - 665 `splashFoam(x, z, r, a)`
-  - 667 `drawEffects(VP, eye, BM, dt, t)`
-  - 805 `updateLabels(VP, eye, W, Hh)`
+  - 537 `snapTake()`
+  - 542 `drawRoute(VP, eye)`
+  - 565 `driftSpray(VP, eye, dt, t, col)`
+  - 592 `drawSmoke(VP, eye, BM, dt)`
+  - 633 `scupperWater(VP, eye, BM, dt, t, col)`
+  - 667 `splashFoam(x, z, r, a)`
+  - 669 `drawEffects(VP, eye, BM, dt, t)`
+  - 807 `updateLabels(VP, eye, W, Hh)`
 
-## `src/js/view3d/25-controls.js` (295 linjer)
+## `src/js/view3d/25-controls.js` (301 linjer)
 
 ---------- controls ----------
 
@@ -5788,13 +5800,13 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 43 `tryEq()`
   - 49 `liftY(k)`
   - 53 `showroom(type)`
-  - 62 `show(on, auto)`
-  - 82 `bench(ks, ns)`
-  - 105 `benchPeers(n)`
-- **132** the profile (#prof, F1)
-  - 142 `pqInit()`
-  - 150 `pqPoll()`
-  - 159 `profBegin(rdt, j0)`
-  - 162 `profMark(k)`
-  - 166 `profEnd()`
-  - 176 `prof(sets)`
+  - 66 `show(on, auto)`
+  - 86 `bench(ks, ns)`
+  - 109 `benchPeers(n)`
+- **136** the profile (#prof, F1)
+  - 146 `pqInit()`
+  - 154 `pqPoll()`
+  - 163 `profBegin(rdt, j0)`
+  - 166 `profMark(k)`
+  - 170 `profEnd()`
+  - 180 `prof(sets)`

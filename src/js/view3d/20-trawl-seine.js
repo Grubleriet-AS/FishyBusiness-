@@ -365,8 +365,9 @@
   const LEISM = {fritid:'ship-fritid', seil:'ship-seil'};
   const leisT = n => LEISM[n.type] && glbHas(LEISM[n.type]) ? LEISM[n.type] : null;
   const npcType = n => (n.player || n.hav) && SPEC3D[n.vtype] ? n.vtype : n.kv && n.vtype && glbHas(n.vtype) ? n.vtype : shipT(n) || npcGearT(n) || leisT(n) || npcKit(n.L, n.B);   // the ocean fleet (05d-hav.js) as their own kind too
-  const NKN = {}; function npcNear(n){ if (!n.player && shipT(n)) return 500; if (npcGearT(n) || leisT(n)) return 300; const k = n.player ? 'p|' + n.vtype : n.kv ? 'kv' : n.L + '|' + n.B; if (!(k in NKN)) NKN[k] = n.kv ? 500 : glbHas(npcType(n)) ? 150 : 300; return NKN[k]; }   // (a gear model is some 4 000 triangles: near within 300 m as the kit's own)
+  const NKN = {}; function npcNear(n){ if (!n.player && shipT(n)) return 500; if (npcGearT(n) || leisT(n)) return 300; const k = n.player ? 'p|' + n.vtype : n.kv ? 'kv' : n.L + '|' + n.B; if (!(k in NKN)){ if (!n.kv && glbWaitsOf(npcType(n))) return 150; NKN[k] = n.kv ? 500 : glbHas(npcType(n)) ? 150 : 300; } return NKN[k]; }   // (a gear model is some 4 000 triangles: near within 300 m as the kit's own)
   const NKB = {};
+  const glbWaitsOf = t => typeof glbWaits === 'function' && glbWaits(t);   // (a boat model still on its way, ui/11-boot.js, O0)
   // a model's buffers by type, lod and livery (npcMesh and npcWarm). Another player's by her paint only (TP1, steg 108: vessel3d.js
   // livPaint; her flag, mark and logo are drawn over it), so boats painted alike share them, and one with nothing painted shares the
   // local fleet's unpainted model (0). The painted ones (NKBP.n) are held up to NKBP.cap: past it, the one longest out of use (not drawn
@@ -390,7 +391,8 @@
   }
   function npcMesh(n, lod){
     const kk = n.id + '|' + (n.coast ? n.L + '|' : '') + lod + '|' + (n.player ? n.vtype + '|' + n.liv + spX(n.liv) : n.kv ? npcType(n) : SHIPTY[n.type] || LEISM[n.type] ? npcType(n) + '|' + n.L + '|' + n.B : n.coast ? npcGearT(n) || '' : ''); if (kk in NKM){ const e = NKM[kk]; if (e && e.peer) e.peer.used = performance.now(); return e; }   // (a painted model in use is not let go, nkbCap)   // (a coast boat's gear model once it is read in)   // a player's repaint is a new key (and the coast guard's other ship)
-    const t = npcType(n), B = npcKB(t, lod, n.liv || 0); if (!B) return NKM[kk] = null;
+    const t = npcType(n); if (glbWaitsOf(t)) return null;   // (her model on its way: the far box till it comes, nothing kept, O0)
+    const B = npcKB(t, lod, n.liv || 0); if (!B) return NKM[kk] = null;
     const V = VESSELS[t] || (GLBM[t] && GLBM[t].ex) || {len:n.L, beam:n.B}, sx = n.B / V.beam, sz = n.L / V.len, sy = (sx + sz) / 2;
     return NKM[kk] = Object.assign({}, B, {sv:[sx, sy, sz], S:new Float32Array([sx, 0, 0, 0, 0, sy, 0, 0, 0, 0, sz, 0, 0, 0, 0, 1])});
   }
@@ -407,7 +409,7 @@
     let best = null, bd = Infinity;
     for (const n of npcNow){ if (!(n.fleet || n.coast || n.player || n.hav || shipT(n) || leisT(n))) continue; const d = Math.hypot(n.p.x * 1000 - eye[0], n.p.y * 1000 - eye[2]) / ZF();
       for (const [lod, r] of [[0.3, 5000], [1, 1500]]){ if (d > r || d + (lod === 1 ? 5000 : 0) >= bd) continue; const t = npcType(n);
-        if (nkbKey(t, lod, n.liv || 0) in NKB) continue;
+        if (nkbKey(t, lod, n.liv || 0) in NKB || glbWaitsOf(t)) continue;
         if (typeof nkbLiv(n.liv || 0) === 'string' && NKBP.n >= NKBP.cap) continue;   // (a painted model is made ahead only under the cap, so the cap never lets go of what this makes again)
         best = {t, lod, liv:n.liv || 0}; bd = d + (lod === 1 ? 5000 : 0); } }
     if (!best) return;

@@ -146,7 +146,7 @@ async function bootMap(){ await Promise.all([(async () => { await mapStart(); aw
 // harbours, the pub, Senja's buildings) comes in the background behind the letter (bootDataLate, a few at a time, low priority, so
 // the map's packs go first), and the 3D view waits for it (MODELS, view3d/25-controls.js show): every reader there sees the models
 // as before, and none keeps a «no model» for good. A first start on 20 Mbit/s had the letter after 35 s; now it is the page and the map.
-const MODELS = {done:false, wait:[], total:0, got:0, failed:[]};
+const MODELS = {done:false, near:false, wait:[], total:0, got:0, failed:[], come:{}, later:[], need:new Set(), counted:new Set()};
 const LDBAR = {a:0, b:12, fade:false, p:0, dw:0, dg:0, base:null, t:0, moved:0, tip:-1, tipAt:-1e9, tips:null, timer:0};   // (ldBar below)
 // The 3D view's first picture timed (04.11.2026, the first start): the boot event above ends when the game is built, before the
 // letter and the 3D view, so the wait after «Start» never reached the error list. ask: when the 3D view was first asked for (the letter
@@ -175,7 +175,11 @@ function boot3dShown(){
   boot3dSend(); }));
 }
 function boot3dSend(){ if (!B3D.res || B3D.sent || typeof CLOUD === 'undefined' || !CLOUD.sid) return; B3D.sent = true; cloudEv('first3d', B3D.res); }
-function modelsReady(){ boot3dAsk(); if (!MODELS.done){ bootDataLate(); const t = performance.now(); MODELS.wait.push(() => { B3D.models = performance.now() - t; }); } return MODELS.done ? Promise.resolve() : new Promise(r => { MODELS.wait.push(r); modelsLabel(); }); }
+function modelsReady(){ boot3dAsk(); bootDataLate(); const t = performance.now(), want = nearTypes().filter(glbWaits).map(k => { MODELS.need.add(k); modelsCount(k); return glbWant(k); });
+  if (MODELS.near && !want.length) return Promise.resolve();
+  modelsLabel(); return (MODELS.near ? Promise.resolve() : new Promise(r => MODELS.wait.push(r))).then(() => Promise.all(want)).then(() => { B3D.models = performance.now() - t; }); }
+// a type wanted round the start counted into the loading bar once, when it is still in the later queue (the near queue's are counted)
+function modelsCount(k){ if (MODELS.counted.has(k)) return; const el = (MODELS.later || []).find(e => e.id === 'glb-' + k); if (!el) return; MODELS.counted.add(k); MODELS.total += +el.dataset.b || 1; }
 function dataEls(){ return [...document.querySelectorAll('script[type="application/octet-stream"][data-src]')]; }
 function dataEarly(){
   const ty = new Set(['trebat']);
@@ -207,25 +211,79 @@ async function dataGet(el, opt){
 async function bootData(){
   const early = dataEarly(), els = dataEls().filter(early);
   LDBAR.dw = els.reduce((n, el) => n + (+el.dataset.b || 0), 0);
-  if (!dataEls().length){ MODELS.done = true; return; }   // (a one-file build: everything is in the page)
+  if (!dataEls().length){ MODELS.done = MODELS.near = true; return; }   // (a one-file build: everything is in the page)
   // (the fishing grounds' shapes are not needed to play: a file that does not come is left out, and the grounds are circles, 03j-felt.js)
   await Promise.all(els.map(el => el.id === 'felt-s' || el.id === 'fart-r' ? dataGet(el).catch(e => { MODELS.failed.push(el.id); try { if (typeof cloudErr === 'function') cloudErr('data: ' + (e && e.message || e), 'boot', '', 'slow'); } catch (e2){} }) : dataGet(el)));
 }
 // the rest, after the map's first packs: three at a time; a file that does not come in four tries is told to the error list and left
-// out (its readers draw what they drew without it), so a bad connection never keeps the 3D view from coming
+// out (its readers draw what they drew without it), so a bad connection never keeps the 3D view from coming.
+// The 3D view waits for the near ones only (O0 of docs/planer/oppstart.md, 14.12.2026; before: all 26 MB): everything but the other boat
+// types' models, and of those the player's own (the fleet's), the skiff (the 3D view builds her kit once, as it starts, 12-skiff.js) and
+// the types of the boats round the start when the 3D view is asked for, after the start place is chosen (nearTypes, modelsReady). The
+// rest come after; until one has come its boats are drawn as the far box, as beyond 1.5 km, never built without it (glbWaits,
+// view3d/20-trawl-seine.js npcMesh). One wanted now goes first (glbWant): the showroom's, and a boat of the player's own of a type on its
+// way (bought, delivered: ownWait), for which the loading screen covers the game and the 3D view draws no frame till it is in, so
+// nothing of hers (her deck, her paint, the purchase moment) is ever built from the stand-in.
+const ownTypes = () => { const o = new Set(['trebat', 'skiff']); for (const v of S && S.fleet && S.fleet.length ? S.fleet : S ? [S] : []) if (v.boat && v.boat.type) o.add(v.boat.type); return o; };
+function nearTypes(){
+  const o = ownTypes(), p = S && S.boat && S.boat.pos;
+  // (the boats in sight of the start, as the 3D view's fleet takes its type, npcType: a player's, the ocean fleet's and the coast guard's own,
+  // the rest by size; those it draws as ships or by their gear have models that are not boat types, never held back)
+  try { if (p) for (const n of npcStates(S.t / 60)) if (n.p && dist(n.p, p) < 4) o.add((n.player || n.hav || n.kv) && n.vtype ? n.vtype : typeof npcKit === 'function' && n.L ? npcKit(n.L, n.B) : null); } catch (e){}
+  return [...o].filter(k => k && VESSELS[k]);
+}
+function dataLate(){ const own = ownTypes(); return el => { const m = /^glb-(.+)$/.exec(el.id); return !!(m && VESSELS[m[1]] && !own.has(m[1])); }; }
+const glbBytes0 = k => { const el = document.getElementById('glb-' + k); return el && el.dataset.src ? +el.dataset.b || 1 : 0; };
+// a boat model still on its way (the 3D view draws her boats as the far box till it comes); one that failed is not (the kit, as before)
+function glbWaits(type){ const el = document.getElementById('glb-' + type); return !!(el && el.dataset.src && !MODELS.done && !MODELS.failed.includes(el.id)); }
+// a boat model wanted now: fetched before the rest (in the near queue if that is still going), the promise kept when it is in (or failed)
+function glbWant(type){
+  if (!glbWaits(type)) return Promise.resolve();
+  return new Promise(r => { (MODELS.come[type] = MODELS.come[type] || []).push(r);
+    for (const q of [MODELS.nearQ, MODELS.later]){ const i = (q || []).findIndex(el => el.id === 'glb-' + type); if (i < 0) continue; const [el] = q.splice(i, 1); (MODELS.nearQ && MODELS.nearQ.length ? MODELS.nearQ : MODELS.later).unshift(el); break; } });
+}
+// the player's own boat of a type on its way (ownWait every 300 ms once the 3D view is asked for): «Henter båten …» over the game till
+// her model is in (the 3D view draws no frame meanwhile, view3d/24-cinema.js frame0); the showroom of a type on its way the same
+// (showroomWait)
+// (one cover, two reasons: it goes when neither waits. A model that has not come in a minute is let go as failed: the old kit is drawn,
+// as for one that failed, so a fetch that stalls never holds the game behind it)
+const OWNW = {on:false, t:null, show:0, since:0};
+function ldCover(on){
+  const ld = document.getElementById('loader'); if (!ld) return;
+  if (on){ ld.classList.remove('gone'); ld.classList.add('ldp'); ld.style.setProperty('--ldp', '60%'); const s = ld.querySelector('.ld-s'); if (s) s.textContent = ldEn() ? 'Fetching the boat …' : 'Henter båten …'; }
+  else ld.classList.add('gone');
+}
+function ownWait(){
+  if (!B3D.ask || !S || !S.boat || booting()) return;
+  const t = S.boat.type, own = !!(t && glbWaits(t) && typeof G3 !== 'undefined' && G3.isActive && G3.isActive());
+  if (own && OWNW.t !== t){ OWNW.t = t; glbWant(t); }
+  if (!own) OWNW.t = null;
+  const on = own || OWNW.show > 0, now = performance.now();
+  if (on && !OWNW.on){ OWNW.on = true; OWNW.since = now; ldCover(true); }
+  else if (!on && OWNW.on){ OWNW.on = false; ldCover(false); }
+  else if (on && now - OWNW.since > 60000 && own){ MODELS.failed.push('glb-' + t); for (const r of (MODELS.come[t] || []).splice(0)) r(); }
+}
+function showroomWait(type){
+  OWNW.show++; ownWait(); const t0 = performance.now();
+  const stall = new Promise(r => setTimeout(r, 60000));
+  return Promise.race([glbWant(type), stall]).then(() => { if (glbWaits(type) && performance.now() - t0 >= 60000) MODELS.failed.push('glb-' + type); OWNW.show--; ownWait(); });
+}
 function bootDataLate(){
-  if (MODELS.done || MODELS.started) return; MODELS.started = true;
-  const els = dataEls(); let man = null;
-  MODELS.total = els.reduce((a, el) => a + (+el.dataset.b || 1), 0);
-  const next = async () => {
-    for (let el; (el = els.shift()); ){
-      const n = +el.dataset.b || 1;
-      try { await dataGet(el, {priority:'low'}); }
+  if (MODELS.done || MODELS.started) return; MODELS.started = true; setInterval(ownWait, 300);
+  const late = dataLate(); MODELS.nearQ = dataEls().filter(el => !late(el)); MODELS.later = dataEls().filter(late);
+  MODELS.total += MODELS.nearQ.reduce((a, el) => a + (+el.dataset.b || 1), 0);
+  const next = async q => {
+    for (let el; (el = q.shift()); ){
+      const n = +el.dataset.b || 1, t = el.id.slice(4);
+      try { await dataGet(el, {priority:MODELS.come[t] ? 'high' : 'low'}); }
       catch (e){ MODELS.failed.push(el.id); try { if (typeof cloudErr === 'function') cloudErr('data: ' + (e && e.message || e), 'boot', '', 'slow'); } catch (e2){} }
-      MODELS.got += n; modelsLabel();
+      if (q === MODELS.nearQ || MODELS.counted.has(t)){ MODELS.got += n; modelsLabel(); }
+      for (const r of (MODELS.come[t] || []).splice(0)) r();
     }
   };
-  Promise.all([next(), next(), next()]).then(() => { MODELS.done = true; modelsLabel(); for (const r of MODELS.wait.splice(0)) r(); });
+  const nq = MODELS.nearQ;
+  Promise.all([next(nq), next(nq), next(nq)]).then(() => { MODELS.near = true; modelsLabel(); for (const r of MODELS.wait.splice(0)) r();
+    return Promise.all([next(MODELS.later), next(MODELS.later), next(MODELS.later)]); }).then(() => { MODELS.done = true; for (const t in MODELS.come) for (const r of MODELS.come[t].splice(0)) r(); });
 }
 // the loading screen says how far the models are once the 3D view waits for them (the letter and the start place are off it)
 function modelsLabel(){ ldBar(); }
@@ -240,7 +298,7 @@ function ldBarAt(){
   const m = typeof MAPD !== 'undefined' ? MAPD : {}, mw = m.want || 0, mg = m.got || 0;
   if (!BOOTW.done){ const w = mw + LDBAR.dw, g = mg + Math.min(LDBAR.dg, LDBAR.dw); return [12, 45, w ? g / w : 0]; }
   if (!LDBAR.base) LDBAR.base = {w:mw, g:mg};   // (the packs asked for after the letter: round the start place)
-  if (MODELS.done) return [95, 100, 0];   // (3D's own packs keep coming after: they are not the wait, and one that never comes must not hold the bar)
+  if (MODELS.near && ![...MODELS.need].some(glbWaits)) return [95, 100, 0];   // (the near ones and those round the start place in; 3D's own packs keep coming after: they are not the wait, and one that never comes must not hold the bar)
   const w = MODELS.total + mw - LDBAR.base.w, g = MODELS.got + mg - LDBAR.base.g;
   return [45, 95, w ? g / w : 0];
 }
