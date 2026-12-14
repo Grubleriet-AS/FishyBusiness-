@@ -23,7 +23,11 @@ if (!sessionStorage.getItem('errtest_once')){ sessionStorage.setItem('errtest_on
   // a page that stopped on the screen a minute ago, one that was in the background, and an error that could not be sent two minutes ago
   localStorage.setItem('dsb_alive', JSON.stringify({pold:{t:%d - 60000, vis:true, up:300, view:'3d', lvl:2, mem:400, ready:true, v:'oldver'},
     pbg:{t:%d - 60000, vis:false, up:90, view:'kart', ready:true, v:'oldver'},
-    pwake:{t:%d - 60000, vis:true, up:4000, view:'kart', ready:true, v:'wakever'}}));
+    pwake:{t:%d - 60000, vis:true, up:4000, view:'kart', ready:true, v:'wakever'},
+    // (pgone: on the screen when it was last heard of two hours ago and not found before now: an app swiped away as likely as a crash,
+    // «Ukjent slutt»; pfound: as old, but a page found it 20 s after it stopped and closed before it could tell: a crash)
+    pgone:{t:%d - 7200000, vis:true, up:600, view:'kart', ready:true, v:'gonever'},
+    pfound:{t:%d - 7200000, f:%d - 7180000, vis:true, up:700, view:'3d', ready:true, v:'foundver'}}));
   // (pwake: a page on the screen of a computer that slept; it beats again four seconds after this page starts, as such a page does when
   // the computer wakes, so it was never dead)
   window.__wake = setTimeout(function beat(){ const a = JSON.parse(localStorage.getItem('dsb_alive') || '{}');
@@ -35,7 +39,16 @@ if (!sessionStorage.getItem('errtest_once')){ sessionStorage.setItem('errtest_on
     setTimeout(() => { throw new Error('errtest early'); }, 0);
     console.error('errtest console early', {a:1});
     const i = new Image(); i.src = '/nope-errtest.png?x=1'; document.body.appendChild(i); });
-}""" % (json.dumps(CFG), NOW, NOW, NOW, NOW)
+}""" % (json.dumps(CFG), NOW, NOW, NOW, NOW, NOW, NOW, NOW)
+
+
+async def until(cond, s=10):
+    # (a reply in SwiftShader can take more than the half second these checks once waited, and then came in the next check's window:
+    # four checks red in a row, before and after the change of 14.12.2026 alike; so each waits for what it looks for, at most s seconds)
+    for _ in range(int(s * 4)):
+        if cond(): return True
+        await asyncio.sleep(0.25)
+    return False
 
 
 async def main():
@@ -76,15 +89,21 @@ async def main():
         check(early and early['meta'].get('browser') and early['meta'].get('version') and 'gpu' in early['meta'], 'each error has the device and the version with it', early and early['meta'])
         # (a note found stale is told when it has stood still ALIVE_WAIT more, so the crash may come after the start)
         for _ in range(60):
-            if any(c[0] == 'tm_error' and c[1]['src'] == 'crash' for c in calls): break
+            if sum(1 for c in calls if c[0] == 'tm_error' and c[1]['src'] in ('crash', 'borte')) >= 3: break
             await pg.wait_for_timeout(500)
         await pg.wait_for_timeout(1000)
         crash = [c[1] for c in calls if c[0] == 'tm_error' and c[1]['src'] == 'crash']
-        cj = json.loads(crash[0]['stack']) if crash else {}
+        cv = {json.loads(c['stack']).get('version'): c for c in crash}
+        cj = json.loads(cv['oldver']['stack']) if 'oldver' in cv else {}
         alive = await pg.evaluate("JSON.parse(localStorage.getItem('dsb_alive') || '{}')")
-        check(len(crash) == 1 and crash[0]['msg'] == 'Krasj: siden stoppet mens den var på skjermen · 3d' and cj.get('version') == 'oldver' and cj.get('js_mb') == 400 and cj.get('up_s') == 300
-              and 'pold' not in alive and 'pbg' not in alive and 'pwake' in alive and len(alive) == 2,
-              'a page that stopped on the screen is sent once as a crash, with its version, view, memory and time up; the one in the background is not, and both notes are cleared; one that beats again (a computer that woke) is not sent and keeps its note', {'crash': crash, 'alive': list(alive)})
+        check(len(crash) == 2 and sorted(cv) == ['foundver', 'oldver'] and all(c['msg'] == 'Krasj: siden stoppet mens den var på skjermen · 3d' for c in crash)
+              and cj.get('js_mb') == 400 and cj.get('up_s') == 300 and 55 <= (cj.get('found_s') or 0) <= 120 and json.loads(cv['foundver']['stack']).get('found_s') == 20
+              and not any(k in alive for k in ('pold', 'pbg', 'pgone', 'pfound')) and 'pwake' in alive and len(alive) == 2,
+              'a page that stopped on the screen and was found soon is sent once as a crash, with its version, view, memory, time up and how soon it was found (also by a page that closed before it could tell); the one in the background is not, and the notes are cleared; one that beats again (a computer that woke) is not sent and keeps its note', {'crash': crash, 'alive': list(alive)})
+        gone = [c[1] for c in calls if c[0] == 'tm_error' and c[1]['src'] == 'borte']
+        check(len(gone) == 1 and gone[0]['msg'] == 'Ukjent slutt: siden ble borte mens den var på skjermen · kart' and json.loads(gone[0]['stack']).get('version') == 'gonever'
+              and json.loads(gone[0]['stack']).get('found_s', 0) >= 7190,
+              'a page last heard of on the screen hours before it was found is sent as «Ukjent slutt», not as a crash (an app swiped away looks the same)', gone)
         q = next((e for e in errc if e['msg'] == 'errtest queued'), None)
         check(q and q['meta'].get('late_min', 0) >= 2 and await pg.evaluate("localStorage.getItem('dsb_errq') === null"), 'an error that could not be sent before goes now, with how late it is', q)
         check(all(c[2] == 'Bearer tok_test' for c in calls if c[0] == 'tm_error'), 'the errors go with the signed-in token (the server keeps who only with the consent)')
@@ -92,22 +111,28 @@ async def main():
         m = await pg.evaluate("(L) => srcMapStr('    at cloudErr (' + location.origin + location.pathname + ':' + L + ':7)\\nf@' + location.origin + location.pathname + ':' + L + ':3\\nhttps://other.test/x.js:5:1')", pl)
         check(m == '    at cloudErr (ui/10f-cloud.js:%d:7)\nf@ui/10f-cloud.js:%d:3\nhttps://other.test/x.js:5:1' % (sl, sl), "a place in the page's stack becomes the source file and line (Chrome's and Safari's form), another site's is left as it is", m)
         n0 = len(calls)
-        await pg.evaluate("setTimeout(() => { throw new Error('errtest real') }, 0); 0"); await pg.wait_for_timeout(600)
+        await pg.evaluate("setTimeout(() => { throw new Error('errtest real') }, 0); 0")
+        await until(lambda: any(c[0] == 'tm_error' and 'errtest real' in c[1]['msg'] for c in calls[n0:]))
         real = next((c[1] for c in calls[n0:] if c[0] == 'tm_error' and 'errtest real' in c[1]['msg']), None)
         check(real and 'index.html:' not in real['stack'] and 'errtest real' in real['msg'], 'an error thrown in the page is sent at once', real)
         # the same error once, and a fetch the network let down not at all
         n0 = len(calls)
-        await pg.evaluate("""() => { console.error(new TypeError('Failed to fetch')); console.error('errtest twice'); console.error('errtest twice'); }"""); await pg.wait_for_timeout(600)
+        await pg.evaluate("""() => { console.error(new TypeError('Failed to fetch')); console.error('errtest twice'); console.error('errtest twice'); }""")
+        await until(lambda: any(c[0] == 'tm_error' and c[1]['msg'] == 'errtest twice' for c in calls[n0:])); await pg.wait_for_timeout(1000)   # (time for a second one to come, which it must not)
         tw = [c[1]['msg'] for c in calls[n0:] if c[0] == 'tm_error']
         check(tw == ['errtest twice'], 'the same error goes once a session, and «Failed to fetch» not at all', tw)
         # the cloud does not answer: the error waits on the device and goes when it answers again
         state['down'] = True
-        await pg.evaluate("console.error('errtest offline')"); await pg.wait_for_timeout(800)
-        kept = await pg.evaluate("JSON.parse(localStorage.getItem('dsb_errq') || '[]').map(e => e.msg)")
+        await pg.evaluate("console.error('errtest offline')")
+        for _ in range(40):
+            kept = await pg.evaluate("JSON.parse(localStorage.getItem('dsb_errq') || '[]').map(e => e.msg)")
+            if kept: break
+            await pg.wait_for_timeout(250)
         state['down'] = False; n0 = len(calls)
         # (a 503 starts cloudRpc's pause for tm_error, RPCB, at most two minutes, and the timer every 2.5 minutes asks again after it:
         # the pause is taken as gone here, so the test does not wait for it)
-        await pg.evaluate("RPCB.delete('tm_error'); errFlush()"); await pg.wait_for_timeout(800)
+        await pg.evaluate("RPCB.delete('tm_error'); errFlush()")
+        await until(lambda: any(c[0] == 'tm_error' and c[1]['msg'] == 'errtest offline' for c in calls[n0:]))
         sent = [c[1]['msg'] for c in calls[n0:] if c[0] == 'tm_error']
         check(kept == ['errtest offline'] and sent == ['errtest offline'] and await pg.evaluate("localStorage.getItem('dsb_errq') === null"),
               'an error the cloud did not take waits on the device and goes when it answers again', {'kept': kept, 'sent': sent})
@@ -115,14 +140,21 @@ async def main():
         n0 = len(calls)
         await pg.evaluate("for (const k of Object.keys(CLOUD.errSeen)) if (k.startsWith('Heng')) delete CLOUD.errSeen[k]")   # (the start itself may have stood still that long in SwiftShader)
         await pg.evaluate("setTimeout(() => { const t = performance.now(); while (performance.now() - t < 6000); }, 0); 0"); await pg.wait_for_timeout(8000)
+        await until(lambda: any(c[0] == 'tm_error' and c[1]['src'] == 'hang' for c in calls[n0:]))
         hang = [c[1] for c in calls[n0:] if c[0] == 'tm_error' and c[1]['src'] == 'hang']
         hj = json.loads(hang[0]['stack']) if hang else {}
-        check(len(hang) == 1 and hang[0]['msg'].startswith('Heng: spillet sto stille i 5–10 s') and 5 <= hj.get('s', 0) < 10, 'a page that stood still for seconds is sent as a hang, with how long', hang)
+        # (the page stands still six seconds and SwiftShader's next frame may add more, so the bucket follows what was measured)
+        bk = '5–10' if hj.get('s', 0) < 10 else '10–30'
+        check(len(hang) == 1 and hang[0]['msg'].startswith('Heng: spillet sto stille i %s s' % bk) and 5.5 <= hj.get('s', 0) < 30, 'a page that stood still for seconds is sent as a hang, with how long', hang)
         # a page that stops on the screen while this one runs (Safari reloads a crashed page at once, within the 25 s): told while this
         # one runs, not first at some later start, also in the same view as the crash told above (each dead page is its own); and the
         # page that woke is never told
         await pg.evaluate("(() => { const a = JSON.parse(localStorage.getItem('dsb_alive') || '{}'); a.pmid = {t:Date.now() - 30000, vis:true, up:120, view:'3d', ready:true, v:'midver'}; localStorage.setItem('dsb_alive', JSON.stringify(a)); })()")
-        n0 = len(calls); t0 = time.time()
+        n0 = len(calls); t0 = time.time(); ins = await pg.evaluate("Date.now()")
+        # (the first sight is written into the note itself, f, so a page that closes before it can tell leaves it for the next one)
+        await pg.wait_for_timeout(7000)
+        pf = await pg.evaluate("(JSON.parse(localStorage.getItem('dsb_alive') || '{}').pmid || {}).f || null")
+        check(pf is not None and ins <= pf <= ins + 7000, 'the page that first finds a stopped page writes when into its note (f)', {'f_s': None if pf is None else round((pf - ins) / 1000, 1)})
         for _ in range(70):
             if any(c[0] == 'tm_error' and c[1]['src'] == 'crash' for c in calls[n0:]): break
             await pg.wait_for_timeout(500)
@@ -132,8 +164,10 @@ async def main():
               'a page that stops while this one runs is sent as a crash within half a minute, after the wait; the page that beat again never', {'mid': mid, 's': round(time.time() - t0, 1), 'woke': len(woke)})
         await pg.evaluate("window.__wakeStop = true; clearTimeout(window.__wake); (() => { const a = JSON.parse(localStorage.getItem('dsb_alive') || '{}'); delete a.pwake; localStorage.setItem('dsb_alive', JSON.stringify(a)); })()")
         # the page closes the right way: its note is gone
-        await pg.evaluate("dispatchEvent(new PageTransitionEvent('pagehide'))")
-        check(await pg.evaluate("Object.keys(JSON.parse(localStorage.getItem('dsb_alive') || '{}')).length") == 0, 'a page that closes takes its note away, so it is never counted as a crash')
+        # (read in the same turn as the event: the page's own beat every 5 s would write its note again a moment later, as a page that did
+        # not close does)
+        left = await pg.evaluate("(() => { dispatchEvent(new PageTransitionEvent('pagehide')); return JSON.parse(localStorage.getItem('dsb_alive') || '{}'); })()")
+        check(len(left) == 0, 'a page that closes takes its note away, so it is never counted as a crash', left)
         print('errors:', errs[:3]); await ctx.close()
 
         # without the cloud (the tests, the artifact): the trap is there, console.error writes as before, and nothing is sent

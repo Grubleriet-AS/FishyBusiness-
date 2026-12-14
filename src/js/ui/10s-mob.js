@@ -79,7 +79,7 @@ const MOBUI = (() => {
   // the call on channel 16 (Ø11.7): answered, the tow gets Autonav's way to her (the man in the water has «Autonav: MOB» in the panel)
   function sosYes(){ const Q = S.sos; if (!Q || Q.ans || Q.vid !== S.cur) return; const r = sosAnswer(); if (!r){ save(); draw(true); refreshChart(); return; }
     if (Q.k === 'eng' && r && r.id != null && typeof turGo === 'function') try { turGo(r.id); } catch (e){ console.warn('sos', e); }
-    toast(Q.k === 'eng' ? L('Slepet står i Oppdrag-appen. Autonav går til «' + Q.boat + '».', 'The tow is in the Oppdrag app. Autonav heads for the «' + Q.boat + '».') : L('Vi kommer. MOB-merket er satt der «' + Q.boat + '» meldte.', 'We are coming. The MOB mark is set where the «' + Q.boat + '» reported.'));
+    toast(Q.k === 'eng' ? L('Slepet står i Oppdrag-appen. Autonav går til «' + Q.boat + '».', 'The tow is in the Orders app. Autonav heads for the «' + Q.boat + '».') : L('Vi kommer. MOB-merket er satt der «' + Q.boat + '» meldte.', 'We are coming. The MOB mark is set where the «' + Q.boat + '» reported.'));
     save(); if (typeof refreshAll === 'function') refreshAll(); draw(true); refreshChart(); }
   function sosNo(){ sosDecline(); save(); draw(true); refreshChart(); }
   const sosOn = () => !!(S && S.sos && !S.sos.ans && S.sos.vid === S.cur && S.t < S.sos.until && ['sailing', 'fishing', 'idle'].includes(S.boat.status));

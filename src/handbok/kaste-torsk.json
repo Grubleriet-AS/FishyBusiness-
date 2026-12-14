@@ -1,0 +1,73 @@
+{
+ "id": "kaste-torsk",
+ "emne": "kvote",
+ "type": "sporsmaal",
+ "tittel": [
+  "Kan jeg kaste fisk jeg ikke har kvote til?",
+  "Can I throw back fish I have no quota for?"
+ ],
+ "ord": [
+  [
+   "kaste",
+   "kaste ut",
+   "utkast",
+   "dumpe",
+   "slippe",
+   "slippe ut",
+   "la være",
+   "kvota nådd",
+   "kvoten nådd"
+  ],
+  [
+   "throw back",
+   "discard",
+   "dump",
+   "release",
+   "let go",
+   "avoid cod",
+   "quota reached"
+  ]
+ ],
+ "blokker": [
+  [
+   "Nei. Spillet har ingen måte å kaste fisk på: all fangst skal føres i land. Unntaket er levende fisk du ikke har kvote til: den slippes ut igjen av seg selv, all fra juksa og det meste fra lina.",
+   "No. The game has no way to throw fish back: all catch must be landed. The exception is live fish you have no quota for: it is released by itself, all of it from the jig and most of it from the line."
+  ],
+  {
+   "li": [
+    [
+     "Torsk fra garn og teiner, og død torsk fra lina, kommer om bord og blir inndratt ved levering. Du får [[kvote.vederlag]] % av verdien i vederlag, men ikke for torsk du har tatt over kvoten med vilje ([[inndratt]]).",
+     "Cod from nets and pots, and dead cod from the line, comes aboard and is confiscated at the landing. You get [[kvote.vederlag]] % of its value as compensation, but not for cod you took over the quota on purpose ([[inndratt]])."
+    ],
+    [
+     "Fisk under minstemålet slippes også av seg selv når den kommer opp ([[reglene-og-minstemaal]]).",
+     "Fish under the minimum size is also released by itself when it comes up ([[reglene-og-minstemaal]])."
+    ]
+   ]
+  },
+  {
+   "h": [
+    "Å la torsken være",
+    "Keeping clear of the cod"
+   ]
+  },
+  [
+   "Redskapet og dypet avgjør hvor mye torsk som følger med: flytegarn der seien står, hyseline der hysa står og bankline på dypt vann tar minst. Fiskeguiden viser det under **Redskap**, øverst i **Vil du unngå torsk?** ([[fiskeguiden]]).",
+   "The gear and the depth decide how much cod comes along: floating nets where the saithe stand, haddock line where the haddock stand and bank line in deep water take least. The Fish guide shows it under **Gear**, at the top in **Want to keep clear of the cod?** ([[fiskeguiden]])."
+  ]
+ ],
+ "se": [
+  "kvota-er-full",
+  "torskekvoten"
+ ],
+ "kilde": [
+  [
+   "Lovdata: høstingsforskriften (FOR-2021-12-23-3910) § 51, ilandføringsplikten, og § 51 a, levende fisk som slippes ut",
+   "Lovdata: the harvesting regulations (FOR-2021-12-23-3910) § 51, the duty to land the catch, and § 51 a, live fish released"
+  ],
+  [
+   "Lovdata: forskrift om inndraging av fangst og bruk av inndregne midlar (FOR-2010-03-12-390) § 3, vederlaget",
+   "Lovdata: the regulation on confiscation of catch (FOR-2010-03-12-390) § 3, the compensation"
+  ]
+ ]
+}

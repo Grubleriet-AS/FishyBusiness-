@@ -348,7 +348,7 @@ function kvFinish(){
   } else {
     const no = r.items.map(i => i.no + ' (' + i.ref + ')').join(' '), en = r.items.map(i => i.en + ' (' + i.ref + ')').join(' ');
     msg('Kystvakta', where[0] + '. Vi så på ' + wh[0] + ', og har ' + (r.items.length === 1 ? 'én merknad' : r.items.length + ' merknader') + ': ' + no + ' Reglene står i Regler-appen under «Kan jeg fiske her?».',
-      where[1] + '. We looked at ' + wh[1] + ', and have ' + (r.items.length === 1 ? 'one remark' : r.items.length + ' remarks') + ': ' + en + ' The rules are in the Regler app under «Can I fish here?».');
+      where[1] + '. We looked at ' + wh[1] + ', and have ' + (r.items.length === 1 ? 'one remark' : r.items.length + ' remarks') + ': ' + en + ' The rules are in the Rules app under «Can I fish here?».');
     if (typeof pressPut === 'function') pressPut('kv', {port:np ? np.id : null, k:r.items.slice(0, 4).map(i => i.k).join('-')});
   }
   if (typeof cloudEv === 'function') cloudEv('kv_check', {ok, k:r.items.map(i => i.k), st:b.status, n:K.n, gear:r.gear, kg:Math.round(r.tot), hav:sea || undefined, mix:r.hav && r.hav.sample && !r.hav.sample.few ? Math.round(r.hav.sample.pct * 100) : undefined, sno:r.hav && r.hav.sno ? r.hav.sno.pots : undefined, soft:r.hav && r.hav.sno && r.hav.sno.sample ? Math.round(r.hav.sno.sample.pct * 100) : undefined});

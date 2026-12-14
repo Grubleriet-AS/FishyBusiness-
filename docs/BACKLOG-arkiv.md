@@ -2,6 +2,10 @@
 
 Flyttet hit fra `docs/BACKLOG.md` 12.11.2026, så backloggen bare har det som er åpent. Nye «Strøket»-avsnitt skrives øverst her (dato, steg, gren, commit). Les med `grep`; fila leses aldri hel.
 
+## Strøket 14.12.2026 (steg 234, Jonas' økt, gren `ccr-5e1ba2f4-pusvyd`)
+
+- **`tut` rød på «kaia sier hva sløying om bord gir ved første levering»** (fra regresjonen 19.11.2026, 7 røde av 51). Kaia snakket, men 900 ms etter salget, inn i `PSAYLOG`, som bare ligger i minnet; testen laster siden på nytt på sluttseddelen og leste lista etterpå (sett rød tre ganger liggende i steg 234, også på bygget fra før, `a9c35af`; loggen hadde «Åse på mottaket: «Den her sløye vi for dæ i dag …»»). Rettet i testen: det som er sagt, tas vare på før omlastingen. Spillet var riktig.
+
 ## Strøket 05.12.2026 (steg 161, Jonas' økt, gren `ccr-5e1ba2f4-pusvyd`)
 
 - **Vederlaget for inndratt fangst lønnet seg mer enn lovlig fiske** (funnet 27.11.2026, steg 154). Rettet med V1 av `docs/planer/vederlag-tilsiktet.md`: fangst over kvoten som var tilsiktet (kvoten full og arten minst 50 % av fisken der redskapet ble satt eller juksa gikk), inndras uten vederlag, også på driftsplan; bare det som ikke var tilsiktet, gir 20 %. Makrell over kvoten gir ikke vederlag lenger (§ 3 tredje ledd). Står i «Vederlaget bare for det som ikke var tilsiktet» i `docs/systemer/kvoter-og-regler.md`. Varslene i klartekst før fangsten er V2 (steg 162), målingen i admin V3 (steg 163). Opprinnelig punkt:

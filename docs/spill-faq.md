@@ -384,3 +384,4 @@ Kilde: `docs/systemer/autonav.md` («4.12j Ligge bi i uvær»); `src/js/core/05-
 En retting som endrer en fil FAQ-en bygger på (`python3 tools/ci/faqsjekk.py --liste`) uten at noe svar blir galt, fører én linje her: datoen, fila, `klynge:<id>` eller `tilbakemelding #N`, og at avsnittene som siterer fila, er lest og holder. Blir et svar galt, rettes avsnittet i stedet.
 
 - 11.12.2026: fila skrevet fra systemdokumentene og koden (steg 221, G3 i `docs/planer/grunnmuren.md`).
+- 14.12.2026: `src/js/ui/10f-cloud.js` (`cloudSync`, redningen etter to låste oppstarter tar ikke en kontokopi mer enn ti minutter bak spillet her), tilbakemelding #989: avsnittet «Lagres spillet av seg selv?» er lest og holder.

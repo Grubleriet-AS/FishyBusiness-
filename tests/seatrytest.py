@@ -8,6 +8,8 @@ The full sea once more (steg 58, Jonas 07.11.2026 A): a device on level 1 with n
 on level 0 when it came through; a try that never came back, and a device marked since, stay on level 1; a step from 0 to 1 marks it.
 A page put out of sight while it made the sea (klynge:46fd07ca, iPhones and Macs 02.-08.12.2026): its mark says so (':h'), and the
 next load does not take it for a try that never came back.
+A page already out of sight when it writes the mark (put away while it loaded, or opened in the background: no visibilitychange after
+the mark, klynge:46fd07ca 09.-14.12.2026) writes it so at once.
 A context lost in play (#218): when the browser gives it back, the game saves and loads the page again, once in ten minutes.
 Prints OK or FEIL per check."""
 import asyncio, json
@@ -23,6 +25,15 @@ async def main():
           if (k !== 'dsb_sea_try' || this !== localStorage || !sessionStorage.getItem('hidtest')) return; sessionStorage.removeItem('hidtest');
           const vis = s => { Object.defineProperty(document, 'visibilityState', {configurable:true, get:() => s}); document.dispatchEvent(new Event('visibilitychange')); delete document.visibilityState; };
           setTimeout(() => { vis('hidden'); window.__hid = localStorage.getItem('dsb_sea_try'); vis('visible'); window.__shown = localStorage.getItem('dsb_sea_try'); }, 0); }; })()""")
+        # (for R['hidStart']: the page is out of sight from before its try mark is written (put away while it loaded, or opened in the
+        # background, so no visibilitychange comes after the mark): hidden from the read of the middle sea's mark just before it, the
+        # last mark it writes while out of sight kept, and back in sight after)
+        await pg.add_init_script("""(() => { const get = Storage.prototype.getItem, set = Storage.prototype.setItem;
+          const hide = on => { for (const [k, v] of [['visibilityState', 'hidden'], ['hidden', true]]) if (on) Object.defineProperty(document, k, {configurable:true, get:() => v}); else delete document[k]; };
+          Storage.prototype.getItem = function(k){ if (k === 'dsb_sea_midtry' && this === localStorage && sessionStorage.getItem('hidstart') === '1'){ sessionStorage.setItem('hidstart', '2'); hide(true); } return get.call(this, k); };
+          Storage.prototype.setItem = function(k, v){ set.call(this, k, v); if (k !== 'dsb_sea_try' || this !== localStorage || sessionStorage.getItem('hidstart') !== '2') return;
+            window.__hidStart = v; if (window.__hidT) return;   // (the last mark written while it is out of sight)
+            window.__hidT = setTimeout(() => { sessionStorage.removeItem('hidstart'); hide(false); document.dispatchEvent(new Event('visibilitychange')); }, 0); }; })()""")
         SITE = GAME.split('#')[0].rsplit('/', 1)[0] + '/kilder.html'
         KEYS = "['dsb_sea', 'dsb_sea_try', 'dsb_sea_gone', 'dsb_sea_ok', 'dsb_sea_mid', 'dsb_sea_midtry', 'dsb_sea_midgone', 'dsb_sea_re'].forEach(k => localStorage.removeItem(k))"
         READ = "({sea:localStorage.getItem('dsb_sea'), tryLeft:localStorage.getItem('dsb_sea_try'), gone:localStorage.getItem('dsb_sea_gone'), lvl:G3._debug.seaLvl, mid:!!G3._debug.seaMid, midMark:localStorage.getItem('dsb_sea_mid'), midTry:localStorage.getItem('dsb_sea_midtry'), midGone:localStorage.getItem('dsb_sea_midgone'), re:localStorage.getItem('dsb_sea_re'), lite:!!G3._debug.seaLite, why:G3.failWhy || '', t:performance.now()})"
@@ -70,6 +81,9 @@ async def main():
         # the mark of a try under way: out of sight it says so (':h'), back in sight it is a try again
         R['hidMark'] = await load("sessionStorage.setItem('hidtest', '1')")
         R['hidMark'].update(await pg.evaluate("({hid:window.__hid || null, shown:window.__shown || null})"))
+        # a page out of sight from before its mark is written (klynge:46fd07ca on, 09.-14.12.2026): the mark says so at once
+        R['hidStart'] = await load("sessionStorage.setItem('hidstart', '1')")
+        R['hidStart'].update(await pg.evaluate("({hid:window.__hidStart || null})"))
         # a normal load: the mark is set while the sea is made and gone when it worked
         R['normal'] = await load("0")
         print(json.dumps(dict(R, errs=errs[:3])))
@@ -91,6 +105,8 @@ async def main():
         h, hm = R['hid'], R['hidMark']
         print(('OK  ' if h['lvl'] == 0 and h['sea'] is None and h['tryLeft'] is None and h['gone'] is None and not h['why'] else 'FEIL') + ' a mark left by a page that went out of sight while it made the sea is not taken for a try that never came back (one before: no level down)')
         print(('OK  ' if (hm['hid'] or '').startswith('0:') and hm['hid'].endswith(':h') and hm['shown'] and not hm['shown'].endswith(':h') and hm['tryLeft'] is None and hm['lvl'] == 0 else 'FEIL') + ' out of sight while the sea is made, the mark says so; back in sight it is a try under way again, cleared when the sea came through')
+        hs = R['hidStart']
+        print(('OK  ' if (hs['hid'] or '').startswith('0:') and hs['hid'].endswith(':h') and hs['tryLeft'] is None and hs['lvl'] == 0 and not hs['why'] else 'FEIL') + ' a page already out of sight when it starts the sea writes its mark as out of sight, and it is cleared when the sea came through')
         n = R['normal']
         print(('OK  ' if n['sea'] is None and n['tryLeft'] is None and n['lvl'] == 0 and not n['why'] and not errs else 'FEIL') + ' a normal load leaves no mark and keeps the full sea')
         # a context lost in play and given back: the page loads again with the game saved, and 3D is back; a second loss soon after does not reload

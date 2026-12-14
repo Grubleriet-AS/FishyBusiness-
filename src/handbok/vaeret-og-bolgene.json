@@ -25,7 +25,9 @@
    "fjære",
    "gul",
    "rød",
-   "farlig"
+   "farlig",
+   "tåler",
+   "mye sjø"
   ],
   [
    "weather",
@@ -43,7 +45,9 @@
    "low tide",
    "yellow",
    "red",
-   "dangerous"
+   "dangerous",
+   "handles",
+   "how much sea"
   ]
  ],
  "blokker": [

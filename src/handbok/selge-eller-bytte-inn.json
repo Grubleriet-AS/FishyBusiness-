@@ -1,0 +1,88 @@
+{
+ "id": "selge-eller-bytte-inn",
+ "emne": "baater",
+ "type": "sporsmaal",
+ "tittel": [
+  "Selge båten eller bytte den inn?",
+  "Sell the boat or trade her in?"
+ ],
+ "ord": [
+  [
+   "selge",
+   "selge båten",
+   "salg",
+   "bytte inn",
+   "kystmegleren",
+   "megler",
+   "hurtigsalg",
+   "selg nå",
+   "legg ut",
+   "uten hjemmel"
+  ],
+  [
+   "sell",
+   "sell the boat",
+   "sale",
+   "trade in",
+   "trade-in",
+   "broker",
+   "quick sale",
+   "sell now",
+   "put out for sale",
+   "without a licence"
+  ]
+ ],
+ "blokker": [
+  [
+   "Bytter du inn på verftet, regnes hele verdien hennes med i den nye båten. Selger du henne til Kystmegleren med en gang, får du [[handel.hurtigsalg.pst]] % av verdien. Legger du henne ut hos Kystmegleren, kan andre spillere by, og [[handel.provisjon.pst]] % av prisen går til megleren.",
+   "If you trade her in at the yard, her whole value counts towards the new boat. If you sell her to Kystmegleren at once, you get [[handel.hurtigsalg.pst]] % of the value. If you put her out at Kystmegleren, other players can bid, and [[handel.provisjon.pst]] % of the price goes to the broker."
+  ],
+  {
+   "h": [
+    "Verdien",
+    "The value"
+   ]
+  },
+  [
+   "Verdien er i hovedsak [[handel.innbytte.pst]] % av listeprisen for båten slik hun ble levert, og [[handel.hjemmel.pst]] % av hjemmelens verdi når hjemmelen følger med. Oppgraderingene fra verftet og trinnene på utstyret er ikke med, bortsett fra en påhengsmotor på 90 hk ([[innbytte]]). Innbyttet og hurtigsalget betaler først ned lånene dine.",
+   "The value is mainly [[handel.innbytte.pst]] % of the list price for the boat as she was delivered, and [[handel.hjemmel.pst]] % of the right’s value when the right goes with her. The yard’s upgrades and the tiers on the equipment are not in it, apart from a 90 hp outboard ([[innbytte]]). The trade-in and the quick sale first pay down your loans."
+  ],
+  {
+   "h": [
+    "De tre måtene",
+    "The three ways"
+   ]
+  },
+  {
+   "li": [
+    [
+     "**Kjøp og bytt inn …** på verftet. Rommet må være tomt.",
+     "**Buy, trading in …** at the yard. The hold must be empty."
+    ],
+    [
+     "**Selg nå til Kystmegleren** står under «⋯» for båten i Rederi-appen. Rederiet må ha en båt til, og båten må ligge i havn uten deg om bord og uten redskap i sjøen.",
+     "**Sell now to Kystmegleren** is under «⋯» for the boat in the Company app. The company must have another boat, and the boat must lie in port without you aboard and without gear in the sea."
+    ],
+    [
+     "**Legg ut til salgs** i **Nettet › Kystmegleren**, med eller uten hjemmelen. Bare båtene under **Småbåter** og **Kystflåten** kan legges ut, og det krever at du er registrert og på nett.",
+     "**Put out for sale** in **The Net › Kystmegleren**, with or without the quota right. Only the boats under **Small boats** and **Coastal fleet** can be put out, and it needs you to be registered and online."
+    ]
+   ]
+  },
+  {
+   "h": [
+    "Båten uten hjemmel",
+    "The boat without a quota right"
+   ]
+  },
+  [
+   "Uten hjemmel er det bare båten som teller. Innbyttet gir mest med en gang; hos Kystmegleren kan en annen spiller by mer, men det tar tid, og pengene kommer først når hun er solgt.",
+   "Without a quota right only the boat counts. The trade-in gives most at once; at Kystmegleren another player may bid more, but it takes time, and the money comes only when she is sold."
+  ]
+ ],
+ "se": [
+  "innbytte",
+  "kvoten-ved-baatbytte",
+  "selge-kvoten"
+ ]
+}

@@ -9,9 +9,11 @@ database for the counts (supabase/migrations/20261118210000_brems_tall.sql, the 
 went out and the one before over the day before that, and decides (vurder):
 
 - a severe fault is a crash, a black or one-coloured 3D picture, or NaN in the camera or the boat (the sessions it hit are counted);
+  a crash is told by the next page that opens, and counts for the edition that died, not the one that told of it (brems_tall2,
+  supabase/migrations/20261214160000_brems_tall2.sql, 14.12.2026: a release was pulled for seven crashes of the editions before it);
 - it waits until the new edition has MIN_OKTER sessions, or VENT_MIN minutes have gone and it has MIN_OKTER_SENT;
-- it pulls when the sessions with a severe fault are at least MIN_ALVORLIGE and their share is more than FAKTOR × the edition before
-  (at least GULV), or when a severe message the edition before did not have, has hit NY_SIGN sessions.
+- it pulls when the sessions with a severe fault are at least MIN_ALVORLIGE, their share is more than FAKTOR × the edition before
+  (at least GULV) and that many would come by chance less than once in a thousand (P_GRENSE, the binomial tail), or when a severe message the edition before did not have, has hit NY_SIGN sessions.
 
 The numbers are starting values (CLAUDE.md: tallene er startverdier). When it pulls:
 1. writes nodbrems.json into the edition before (so https://detstorebla.no/nodbrems.json answers once the pointer is back): from, to,
@@ -37,7 +39,7 @@ no lock file: .github/workflows/kanari.yml reverts the fix on main, opens the ca
     python3 brems.py            what the timer runs
     python3 brems.py --selftest the checks of vurder() and the pull, on made-up numbers and a folder of its own
 """
-import datetime, json, math, os, shutil, sys, tempfile, urllib.request
+import datetime, io, json, math, os, shutil, sys, tempfile, urllib.error, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, '..'))
@@ -48,7 +50,7 @@ MIN_OKTER, VENT_MIN, MIN_OKTER_SENT = 20, 30, 8
 MIN_ALVORLIGE, FAKTOR, GULV = 5, 2.0, 0.01
 NY_SIGN = 3
 ANDRE_MIN = 30     # the canary: the others' sessions over the same minutes before their own share counts alone
-P_GRENSE = 0.001   # the canary: a share of severe sessions this unlikely by chance, given the stable edition's share
+P_GRENSE = 0.001   # the brake and the canary: a share of severe sessions this unlikely by chance, given the stable edition's share
 KANARI_STD = {'min_minutter': 60, 'maks_minutter': 150, 'min_okter': 60}   # when the state lacks them; tools/server/kanari.json has the real ones
 
 
@@ -67,7 +69,9 @@ def vurder(tall, minutter):
     if n < MIN_OKTER and not (minutter >= VENT_MIN and n >= MIN_OKTER_SENT): return False, 'venter på økter (%d)' % n
     rate = bad / max(n, 1)
     base = max(int(gml.get('alvorlige') or 0) / max(int(gml.get('okter') or 0), 1), GULV)
-    if bad >= MIN_ALVORLIGE and rate > FAKTOR * base:
+    # (and unlikely by chance, as for the canary: on 14.12.2026 7 of 20 against 16.5 % pulled a release, which chance gives once in 29;
+    # the question is asked every minute for two hours, so the limit is the canary's strict one)
+    if bad >= MIN_ALVORLIGE and rate > FAKTOR * base and hale(bad, n, base) < P_GRENSE:
         return True, '%d av %d økter med alvorlig feil (%.1f %%), mot %.1f %% i utgaven før' % (bad, n, rate * 100, base * 100)
     old = {x.get('melding') for x in gml.get('signaturer') or []}
     for x in ny.get('signaturer') or []:
@@ -115,12 +119,17 @@ def vurder_kanari(tall, minutter, k):
 
 
 def numbers(ny, gml, siden):
-    url = os.environ['SUPA_URL'].rstrip('/') + '/rest/v1/rpc/brems_tall'
     key = os.environ['SUPA_KEY']
     body = json.dumps({'ny': ny, 'gml': gml, 'siden': iso(siden), 'gml_fra': iso(siden - datetime.timedelta(hours=24))}).encode()
-    req = urllib.request.Request(url, data=body, method='POST', headers={'apikey': key, 'Content-Type': 'application/json',
-                                                                          **({'Authorization': 'Bearer ' + key} if key.startswith('eyJ') else {})})
-    with urllib.request.urlopen(req, timeout=12) as r: return json.load(r)   # (12 s: the canary asks twice and the brake once, inside the timer's 50 s)
+    # brems_tall2 counts a crash for the edition that died; a database that does not have it yet (404: the script reached the server
+    # before the migration reached the database) is asked the old way
+    for fn in ('brems_tall2', 'brems_tall'):
+        req = urllib.request.Request(os.environ['SUPA_URL'].rstrip('/') + '/rest/v1/rpc/' + fn, data=body, method='POST',
+                                     headers={'apikey': key, 'Content-Type': 'application/json', **({'Authorization': 'Bearer ' + key} if key.startswith('eyJ') else {})})
+        try:
+            with urllib.request.urlopen(req, timeout=6) as r: return json.load(r)   # (6 s each: the canary asks twice and the brake once, inside the timer's 50 s even when every one falls back)
+        except urllib.error.HTTPError as e:
+            if e.code != 404 or fn == 'brems_tall': raise
 
 
 def numbers_kanari(kan, stabil, siden):
@@ -215,6 +224,7 @@ def run_brems(now):
 
 
 def selftest():
+    global numbers, push
     bad = []
     def eq(what, got, want):
         if got != want: bad.append('%s: %r, ventet %r' % (what, got, want))
@@ -228,9 +238,33 @@ def selftest():
     eq('ny alvorlig melding', vurder({'ny': T(60, 3, [('3D svart skjerm på dagtid', 3)]), 'gml': T(200, 4, [('Krasj: x', 4)])}, 20)[0], True)
     eq('kjent melding', vurder({'ny': T(60, 3, [('Krasj: x', 3)]), 'gml': T(200, 4, [('Krasj: x', 4)])}, 20)[0], False)
     eq('ingen tall', vurder({}, 200)[0], False)
+    # 14.12.2026: 28556250819f was pulled on 7 of 20 against 65 of 395; that many come by chance once in 29 at that share
+    eq('7 av 20 mot 16,5 % kan være tilfeldig', vurder({'ny': T(20, 7), 'gml': T(395, 65)}, 8)[0], False)
+    eq('samme andel med flere økter er ikke tilfeldig', vurder({'ny': T(80, 28), 'gml': T(395, 65)}, 40)[0], True)
+    eq('halvparten krasjer: trekker på 20 økter', vurder({'ny': T(20, 11), 'gml': T(395, 65)}, 8)[0], True)
+    # the numbers: brems_tall2, and brems_tall when the database does not have it yet (404); any other answer is an error
+    asked = []; real_open = urllib.request.urlopen; env = {k: os.environ.get(k) for k in ('SUPA_URL', 'SUPA_KEY')}
+    def fake_open(mangler):
+        def f(req, timeout=None):
+            fn = req.full_url.rsplit('/', 1)[-1]; asked.append(fn)
+            if fn in mangler: raise urllib.error.HTTPError(req.full_url, mangler[fn], 'x', {}, io.BytesIO(b''))
+            return io.BytesIO(json.dumps({'fn': fn}).encode())
+        return f
+    os.environ['SUPA_URL'], os.environ['SUPA_KEY'] = 'https://x.invalid', 'sb_publishable_x'
+    try:
+        t = datetime.datetime(2026, 12, 14, tzinfo=datetime.timezone.utc)
+        urllib.request.urlopen = fake_open({}); eq('tallene: brems_tall2 først', (numbers('a', 'b', t), list(asked)), ({'fn': 'brems_tall2'}, ['brems_tall2']))
+        del asked[:]; urllib.request.urlopen = fake_open({'brems_tall2': 404}); eq('tallene: brems_tall når den nye mangler', (numbers('a', 'b', t), list(asked)), ({'fn': 'brems_tall'}, ['brems_tall2', 'brems_tall']))
+        urllib.request.urlopen = fake_open({'brems_tall2': 500})
+        try: numbers('a', 'b', t); eq('tallene: en annen feil er en feil', 'svar', 'feil')
+        except urllib.error.HTTPError: pass
+    finally:
+        urllib.request.urlopen = real_open
+        for k, v in env.items():
+            if v is None: os.environ.pop(k, None)
+            else: os.environ[k] = v
     # the pull, in a folder of its own: a release, the brake, the lock file in the edition before, the pointer back, once
     old = utgave.SITE; utgave.SITE = tempfile.mkdtemp(prefix='brems-')
-    global numbers, push
     real_numbers, real_push = numbers, push
     try:
         P = utgave.P

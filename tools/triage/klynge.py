@@ -179,6 +179,9 @@ def clusters(errors):
     """The error list (tech_view's 'errors', grouped by exact message) as clusters by signature."""
     out = {}
     for e in errors or []:
+        # («Ukjent slutt», src 'borte', 14.12.2026: a page last heard of on the screen and found long after; as likely an app swiped
+        # away as a crash, and nothing in the code to fix: never a cluster, so never a fix and never linked to a player's report)
+        if (e.get('src') or '') == 'borte': continue
         f, fn = frame(e.get('src'), e.get('stack'))
         norm = normalize(e.get('msg'))
         sig = '%s @ %s%s' % (norm, f or (e.get('src') or '?').split(':')[0], (':' + fn) if fn else '')
@@ -852,6 +855,7 @@ def selftest():
     eq('ramme som ikke finnes', frame('ui/finnes-ikke.js:1:1', ''), ('', ''))
     eq('ramme på testadressen', frame('https://test.detstorebla.no/js/errtrap.js:3:1', ''), ('src/js/errtrap.js', ''))
     eq('alvor krasj', alvor_err('Krasj: siden stoppet mens den var på skjermen · 3d', 'crash'), 5)
+    eq('ukjent slutt er ingen klynge', len(clusters([{'msg': 'Ukjent slutt: siden ble borte mens den var på skjermen · 3d', 'src': 'borte', 'n': 500, 'sessions': 400, 'players': 150}])), 0)
     eq('alvor svart', alvor_err('3D svart skjerm på dagtid', 'view3d gfx'), 5)
     eq('alvor heng', alvor_err('Heng: spillet sto stille i 6 s · kart', 'hang'), 2)
     eq('alvor kast', alvor_err("Cannot read properties of null (reading 'x')", 'ui/08-actions.js:10:2'), 3)

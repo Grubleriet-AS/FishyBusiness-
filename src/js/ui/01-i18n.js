@@ -72,7 +72,7 @@ en:{title:'The Cold Blue', proto:'Prototype, step 1', pace:'Pace', pace1:'6× (n
  fishing:'Fishing', start_fish:'Start fishing', stop_fish:'Stop fishing', fish_left:'{0} of fishing left',
  fish_where:'You must be stopped at sea to fish. Set a waypoint with fishing time, or stop the boat where you want to fish.',
  gear:'Jig line', gear_ok:'OK', gear_lost:'none, buy one in the tackle shop in port',
- hold_empty:'No catch on board.', species:'Species', kg:'Kg', quality:'Grade', value:'Value ≈', load:'Loaded', total:'Total',
+ hold_empty:'No catch aboard.', species:'Species', kg:'Kg', quality:'Grade', value:'Value ≈', load:'Loaded', total:'Total',
  grade_E:'Extra', grade_A:'A', grade_B:'B', grade_X:'Damaged', grade_V:'Reject', gut:'Gut the catch', gut_n:'Gutting is deck work, about 300 kg an hour per person. You land gutted without head, keep the liver and roe and avoid the gutting charge.',
  hold_n:'Quality drops over time. Bled and iced fish keeps best.',
  now:'Now', here:'At the boat', open:'Open sea', fc:'Forecast, next 48 hours', fc_n:'The forecast updates every 6 hours and is less certain further ahead.',
@@ -119,3 +119,14 @@ const SEAN = {
 function t(k, ...a){ let s = (T[S.lang] && T[S.lang][k]) || T.no[k] || k; a.forEach((v, i) => { s = s.replace('{' + i + '}', v); }); return s; }
 
 
+// who a message is from, in English (steg 234, The Cold Blue): msg() keeps the Norwegian sender in the save, and this names it where the
+// player reads it (the toast, the phone's messages, the deck log). The coast's own papers and the public bodies keep their Norwegian
+// names in English, as the coast's places do; a sender not here is shown as it is
+const MSG_FROM_EN = {'Kaia':'The quay', 'Puben':'The pub', 'Slep':'Towing', 'Verkstedet':'The workshop', 'Verftet':'The yard',
+  'Malerverkstedet':'The paint shop', 'Kystmegleren':'The broker', 'Kvotemarkedet':'The quota market', 'Kystbanken':'The bank',
+  'Sjøen':'At sea', 'Regler':'Rules', 'Om bord':'Aboard', 'Værvarsel':'Weather forecast', 'Kystradio':'Coast radio', 'Venner':'Friends',
+  'Trofeveggen':'The trophy wall', 'Sjømann':'Seaman', 'Mannskapsbørsen':'The crew exchange', 'Mannskap':'Crew',
+  'Forsikringsselskapet':'The insurer', 'Fiskarlaget':'The fishing club', 'Skreifestivalen':'The skrei festival',
+  'Kystvakta':'The coast guard', 'Kystvakten':'The coast guard', 'Havinstituttet':'Marine research'};
+// (a plant's manager writes as «Astrid på mottaket i Botnhamn», core/09d-folk.js and turManager in core/09g-turer.js)
+const msgFrom = f => S.lang !== 'en' || typeof f !== 'string' ? f : MSG_FROM_EN[f] || f.replace(/^Bestyreren\b/, 'The manager').replace(' på mottaket i ', ' at the fish plant in ');

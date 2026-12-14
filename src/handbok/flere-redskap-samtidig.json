@@ -1,0 +1,62 @@
+{
+ "id": "flere-redskap-samtidig",
+ "emne": "redskap",
+ "type": "sporsmaal",
+ "tittel": [
+  "Kan jeg jukse mens lina står?",
+  "Can I jig while the line stands?"
+ ],
+ "ord": [
+  [
+   "jukse imens",
+   "samtidig",
+   "mens lina står",
+   "redskap i sjøen",
+   "forlate redskapet",
+   "gå fra",
+   "sette line og jukse",
+   "to redskap",
+   "rigge om"
+  ],
+  [
+   "jig meanwhile",
+   "at the same time",
+   "while the line stands",
+   "gear in the sea",
+   "leave the gear",
+   "set line and jig",
+   "two gears",
+   "re-rig"
+  ]
+ ],
+ "blokker": [
+  [
+   "Ja. Juksa er alltid med når båten ligger i ro, også med line, garn eller teiner i sjøen (unntatt på havfiskefartøyene, som ikke jukser). Bare mens dere setter eller trekker, går det arbeidet foran juksinga.",
+   "Yes. The jig is always there when the boat lies still, also with line, nets or pots in the sea (except on the ocean vessels, which do not jig). Only while you set or haul does that work come before the jigging."
+  ],
+  {
+   "li": [
+    [
+     "Du kan også gå fra redskapet og fiske et annet sted: det står i sjøen til du trekker det. Starter du en rute, fortøyer eller ankrer mens dere trekker, stopper trekket, og resten blir stående i sjøen; mens dere setter, kommer det som ikke er satt, tilbake om bord.",
+     "You can also leave the gear and fish somewhere else: it stands in the sea until you haul it. If you start a route, moor or anchor while you haul, the haul stops, and the rest stays in the sea; while you set, what is not yet set comes back aboard."
+    ],
+    [
+     "For å trekke må du helt inn til blåsa og ligge stille der. **Til blåsa** og **Ta opp** kommer i knapperaden når du er nær. Hver båt trekker bare sitt eget redskap.",
+     "To haul you must go right up to the buoy and lie still there. **To the buoy** and **Haul** come in the button row when you are near. Each boat hauls only her own gear."
+    ],
+    [
+     "Båten er rigget for én ting om gangen: juksa, line, garn eller teiner. Rigg om under **Om bord › Redskap**, men først når alt redskapet er trukket.",
+     "The boat is rigged for one thing at a time: jig, line, nets or pots. Re-rig under **Aboard › Gear**, but only once all the gear is hauled."
+    ],
+    [
+     "Blir lasterommet fullt under trekket, stopper det, og resten står med fisken til du har levert ([[lasterommet-fullt]]).",
+     "If the hold fills during the haul, it stops, and the rest stands with its fish until you have landed ([[lasterommet-fullt]])."
+    ]
+   ]
+  }
+ ],
+ "se": [
+  "juksa-garn-eller-line",
+  "line-staatid"
+ ]
+}

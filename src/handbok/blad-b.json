@@ -1,0 +1,46 @@
+{
+ "id": "blad-b",
+ "emne": "kvote",
+ "type": "sporsmaal",
+ "tittel": [
+  "Hvordan kommer jeg på blad B?",
+  "How do I get on blad B?"
+ ],
+ "ord": [
+  [
+   "blad b",
+   "fiskermanntallet",
+   "manntall",
+   "hovedyrke",
+   "yrkesfisker",
+   "krav hjemmel"
+  ],
+  [
+   "blad b",
+   "fishermen’s register",
+   "register",
+   "main occupation",
+   "professional fisher"
+  ]
+ ],
+ "blokker": [
+  [
+   "Du kommer på blad B i fiskermanntallet når du har levert fisk med deg selv om bord på [[bladb.dager]] ulike dager, og for minst [[bladb.kr]] kr til sammen. Fiskeridirektoratet sender en melding når det er gjort.",
+   "You get on blad B of the fishermen’s register once you have landed fish with yourself aboard on [[bladb.dager]] different days, and for at least [[bladb.kr]] kr in all. The Directorate of Fisheries sends a message when it is done."
+  ],
+  [
+   "Blad B betyr at fiske er hovedyrket ditt. Det trengs for å kjøpe en båt med hjemmel og et havfiskefartøy, og fra da står **Marked** som egen fane i Kvote-appen (før det ligger det under «Mer»). Hvor langt du har kommet, står under **Papirer** i **Kvote › Mine kvoter**.",
+   "Blad B means fishing is your main occupation. It is needed to buy a boat with a quota right and an ocean vessel, and from then on **Market** is a tab of its own in the Quota app (before that it lies under «More»). How far you have come is under **Papers** in **Quota › My quotas**."
+  ]
+ ],
+ "se": [
+  "hjemmel",
+  "kvota-er-full"
+ ],
+ "kilde": [
+  [
+   "Spillets forenkling av deltakerloven § 6 (fiske som hovedyrke); grunnbeløpet G fra 1. mai 2026 (nav.no)",
+   "The game’s simplification of the Participation Act § 6 (fishing as the main occupation); the basic amount G from 1 May 2026 (nav.no)"
+  ]
+ ]
+}
