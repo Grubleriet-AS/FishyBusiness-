@@ -1,0 +1,52 @@
+# Oppstarten: raskere, og en ekte lasteskjerm (#502, #519)
+
+Magnus' økt 14.12.2026, grenen `feat/oppstart`. Prioritet 2–3 i «Live-drift»: oppstart som tar for lang tid, og friksjonen de første minuttene.
+
+## Hva som er kjent (14.12.2026)
+
+- **Siden er 13,3 MB rå, 4,9 MB gzip**, og nesten alt er ett `<script>`: kjernen og UI-et, **8,9 MB JavaScript i 215 filer, uten minifisering**. En firedel er hele kommentarlinjer.
+- **Alt er sekvensielt før brevet:** skriptet ligger inne i siden, så nettleseren kan ikke kompilere det før hele siden er lastet, og kompilerer det så i ett stykke på hovedtråden. Kode inne i en side får heller ingen kodebuffer (V8 cacher kompilert kode bare for eksterne skript). Hvert slipp endrer den ene fila, så en spiller som kommer tilbake, laster alle 4,9 MB på nytt.
+- **Oppstartsstegene går etter hverandre** (`ui/11-boot.js`): kart og data, innlogging og skyen, kartet rundt lagringen, spillet bygges. `BOOTW.steps` tar tiden per steg, `first3d` sender `letter_s`, `wait_s`, `models_s`, `total_s` til `events`.
+- **Linjene er bundet:** feilfellen gjør «index.html:41234» om til «ui/10f-cloud.js:248» med tabellen bygget lager (`srcMarks`, `DSB_SRCMAP`), og triagen (`klynge.py`) grupperer på fil og linje. Det som krymper skriptet, må beholde hvert linjeskift.
+- **Malen er Jonas'** (`SKRIPT_I_MALEN` i `build.mjs`): oppdelingen gjøres i det bygget skriver ut, ikke i `src/index.html`.
+- **Ingen nye CI-jobber** før Magnus' omlegging av CI: budsjettet går i bygget selv.
+
+## Grunnlinja (14.12.2026, `tools/oppstart/maal.py`, medianer)
+
+| | god 4G (20 Mbit/s, CPU ×2) | treg 4G (1,6 Mbit/s, CPU ×4) |
+|---|---|---|
+| Ny spiller, til brevet | 10,0 s (20 MB) | 102 s (20 MB) |
+| Ny spiller, brevet → 3D kan starte | +32 s (79 MB modeller) | ca. 6,5 min (regnet, ikke målt) |
+| Kommer tilbake, samme utgave | 2,1 s | 4,4 s |
+| Kommer tilbake dagen etter et slipp | 4,2 s (siden, 5 MB) | 25,6 s |
+
+- **Ventetida er bytes, ikke prosessor:** skriptene kjører 1,1 s (god) og 2,4 s (treg) i alle tilfellene. Å kompilere i parallell gir lite.
+- **Den lengste ventetida kommer etter brevet:** 3D-bildet venter på alle modellene (`modelsReady`, `MODELS.done`), 79 MB, mens en ny spiller trenger én båt.
+- **Før brevet** er de største bitene siden (4,9 MB), Fars båt (`glb-trebat`, 5,4 MB) og én kartfil (`map/core-*.wasm`, 4,7 MB).
+- **Serveren cacher riktig:** siden svarer `304` mellom slippene (sjekket mot detstorebla.no med en ekte Chrome). Etter et slipp lastes hele siden på nytt.
+- Ekte spillere (`read_s`, `wait_s`, `models_s` fra `first3d`): venter på spørringen Magnus kjører.
+
+## Stegene
+
+**O0 3D-bildet venter bare på det det trenger.** Det første 3D-bildet venter på modellene som synes der (spillerens båter og det nærmeste), ikke på alle 79 MB. Resten kommer bak, og en modell som kommer sent, settes inn uten et synlig hopp (#519 nevner hoppet).
+Ferdig når: ventetida fra brevet til 3D-bildet er målt før og etter, og en modell som kommer sent, ses i begge formater uten at noe hopper.
+
+**O1 Måle.** `tools/oppstart/maal.py`: kald og varm start, strupet som en telefon («treg»: 1,6 Mbit/s, 150 ms, CPU ×4; «god»: 20 Mbit/s, 40 ms, CPU ×2), til brevet, med stegene, bytene, forespørslene og skripttiden. Ekte spillere: persentilene av `first3d` per plattform og kald/varm fra `events` (Magnus kjører spørringen).
+Ferdig når: grunnlinja (lokalt og fra spillerne) står i #502 med et mål.
+
+**O2a Krympe uten å flytte linjer.** Bygget tar bort kommentarer og innrykk i hovedskriptet, men beholder hvert linjeskift, så tabellen og triagen peker der de pekte. Egen tokenisering uten avhengigheter; sjekket lokalt mot en uavhengig parser (samme syntakstre før og etter).
+Ferdig når: syntakstreet er likt, enhetstestene og oppstartstestene er grønne på det krympede bygget, og målingen før og etter står i #502.
+
+**O2b Dele opp.** Bygget skriver hovedskriptet som 5–10 eksterne filer med hash i navnet (`defer`, i samme rekkefølge, `'use strict'` først i hver), med én linjetabell per fil. Tjenestearbeideren cacher dem; sidens CSP tillater skript fra siden selv. Feilfellens oppslag (`ui/10f-cloud.js`, `hoy`) leser tabellen per fil, og venter derfor på Jonas' klikk.
+Ferdig når: kald og varm start er målt før og etter, en endring i én fil gir én ny del, og en feil i en del peker på riktig kildefil og linje.
+
+**O3 Lasteskjermen.** Én linje fra 0 til 100 % over hele oppstarten, vektet etter de målte stegene, som bare går framover; statuslinja sier hva som lastes; et tips under. Samme skjerm dekker ventetida fra «Start her» til første 3D-bilde. Sett i begge formater.
+Ferdig når: linja går jevnt i en strupet kald start (bilder i begge formater), og tipsene er på norsk og engelsk.
+
+**O4 Budsjettet.** Grensene står i én fil; bygget stopper når siden eller bytene før brevet vokser forbi dem. Å heve en grense er en egen, synlig endring.
+Ferdig når: bygget stopper på et for stort bygg (sett rødt) og slipper dagens gjennom.
+
+**O5 Tida som spilles av, bak en skjerm** (Magnus 14.12.2026, oppfølging). Når en spiller kommer tilbake, spilles tida som har gått, i biter på 250 ms (`catchUp`, `CATCH_LEFT`, `ui/08-actions.js`), mens spillet synes og hopper. Samme skjerm som O3 dekker det, med hva som skjer («Spiller av de siste 6 timene … 40 %»), både ved oppstart og når en fane som sov, våkner.
+Ferdig når: en spiller som kommer tilbake etter timer, ser skjermen med framdrift og ikke spillet som hopper, i begge formater.
+
+Om oppstartsstegene skal gå side om side (innloggingen mens kartet lastes), avgjøres av tallene fra O1.
