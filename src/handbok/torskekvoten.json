@@ -1,0 +1,120 @@
+{
+ "id": "torskekvoten",
+ "emne": "kvote",
+ "type": "sporsmaal",
+ "tittel": [
+  "Hvor mye torsk kan jeg fiske?",
+  "How much cod may I fish?"
+ ],
+ "ord": [
+  [
+   "kvote",
+   "kvota",
+   "torskekvote",
+   "åpen gruppe",
+   "felleskvote",
+   "maksimalkvote",
+   "garantert",
+   "tak",
+   "stopp",
+   "inndratt",
+   "inndragning",
+   "bifangst",
+   "hyse",
+   "sei",
+   "fisket opp",
+   "full kvote"
+  ],
+  [
+   "quota",
+   "cod quota",
+   "open group",
+   "shared quota",
+   "maximum quota",
+   "guaranteed",
+   "stop",
+   "confiscated",
+   "bycatch",
+   "haddock",
+   "saithe",
+   "fished out",
+   "quota full"
+  ]
+ ],
+ "blokker": [
+  [
+   "Det står i **Kvote** under **Mine kvoter**: hva du har levert i år, hva kvoten din er nå, og hva som er igjen. Med én båt under 11 meter uten hjemmel, og deg selv om bord, fisker du på felleskvoten for småbåter (**åpen gruppe**).",
+   "It is in **Quota** under **My quotas**: what you have landed this year, what your quota is now, and what is left. With one boat under 11 metres without a licence, and yourself aboard, you fish on the shared quota for small boats (the **open group**)."
+  ],
+  {
+   "h": [
+    "Kvoten for [[kvote.aar]]",
+    "The quota for [[kvote.aar]]"
+   ]
+  },
+  [
+   "Kvoten følger båtens lengde. **Taket** (maksimalkvoten) gjelder til fisket i åpen gruppe stoppes; etter stoppen har du bare den **garanterte** kvoten. Tabellen viser taket slik året startet; det kan bli økt i løpet av året. Tallene skifter fra år til år, og Kvote-appen viser alltid taket slik det står nå. Alt her gjelder nord for 62° N: sør for 62° N har spillet egne tak, og Kvote-appen viser dem når du er der.",
+   "The quota follows the boat’s length. The **maximum** quota holds until the open group’s fishing is stopped; after the stop you have only the **guaranteed** quota. The table shows the maximum as the year started; it may be raised during the year. The numbers change from year to year, and the Quota app always shows the maximum as it stands now. All of this is for north of 62° N: south of 62° N the game has caps of its own, and the Quota app shows them when you are there."
+  ],
+  {
+   "tabell": "kvote"
+  },
+  [
+   "På toppen kommer alderstillegget, [[kvote.alder]] tonn, som alle i åpen gruppe får i spillet. Ligger hjemhavna i en av kommunene med kystfiskeordningen, kommer [[kvote.kyst]] tonn til. Ny kvote kommer 1. januar.",
+   "On top comes the age addition, [[kvote.alder]] tonnes, which everyone in the open group gets in the game. If the home port lies in one of the municipalities with the coastal-fishing scheme, [[kvote.kyst]] tonnes more come. A new quota comes on 1 January."
+  ],
+  {
+   "h": [
+    "Når kvoten er fisket opp",
+    "When the quota is fished"
+   ]
+  },
+  {
+   "li": [
+    [
+     "Torsk ut over kvoten blir **inndratt** ved levering. Du får [[kvote.vederlag]] % av verdien igjen, men ingenting for fangst du tok over kvoten med vilje. Torsk kan ikke tas som bifangst ut over kvoten. Mens ferskfiskordningen gjelder, går en andel av torsken du lander fersk utenom kvoten; Kvote-appen viser når.",
+     "Cod beyond the quota is **confiscated** at the landing. You get [[kvote.vederlag]] % of its value back, but nothing for catch you took over the quota on purpose. Cod may not be a bycatch beyond the quota. While the fresh-fish scheme is on, a share of the cod you land fresh goes outside the quota; the Quota app shows when."
+    ],
+    [
+     "Levende fisk du ikke har kvote til, slippes ut igjen fra juksa og det meste fra lina. Fisk fra garn og teiner, og død fisk fra lina, tas om bord og inndras.",
+     "Live fish you have no quota for is released from the jig, and most of it from the line. Fish from nets and pots, and dead fish from the line, comes aboard and is confiscated."
+    ],
+    [
+     "Hyse, sei og andre arter kan du fortsatt fiske. Fiskeguiden viser under **Redskap** hvilke redskap som tar minst torsk ([[fiskeguiden]]).",
+     "Haddock, saithe and other species you can still fish. The Fish guide shows under **Gear** which gear takes the least cod ([[fiskeguiden]])."
+    ]
+   ]
+  },
+  {
+   "h": [
+    "Uten adgang",
+    "Without access"
+   ]
+  },
+  [
+   "Fisker du uten adgang til åpen gruppe og uten hjemmel, kan torsk, hyse og sei til sammen være høyst [[kvote.bifangst.pst]] % av det du leverer, og høyst [[kvote.bifangst.kg]] kg torsk i året. Resten blir inndratt.",
+   "If you fish without access to the open group and without a licence, cod, haddock and saithe together may be at most [[kvote.bifangst.pst]] % of what you land, and at most [[kvote.bifangst.kg]] kg of cod a year. The rest is confiscated."
+  ]
+ ],
+ "se": [
+  "levere-fisken",
+  "reglene-og-minstemaal"
+ ],
+ "kilde": [
+  [
+   "Fiskeridirektoratet: reguleringen av fisket etter torsk, hyse og sei nord for 62° N i 2026 (J-209-2026, som avløste J-161-2026 og J-187-2026)",
+   "The Directorate of Fisheries: the regulation of the fishing for cod, haddock and saithe north of 62° N in 2026 (J-209-2026, which replaced J-161-2026 and J-187-2026)"
+  ],
+  [
+   "Lovdata: forskrift om inndraging av fangst og bruk av inndregne midlar (FOR-2010-03-12-390) § 3, vederlaget",
+   "Lovdata: the regulation on confiscation of catch (FOR-2010-03-12-390) § 3, the compensation"
+  ],
+  [
+   "Lovdata: høstingsforskriften (FOR-2021-12-23-3910) § 51 a, levende fisk som slippes ut",
+   "Lovdata: the harvesting regulations (FOR-2021-12-23-3910) § 51 a, live fish released"
+  ]
+ ],
+ "flater": [
+  "kvote"
+ ]
+}

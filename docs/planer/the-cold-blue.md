@@ -1,0 +1,55 @@
+# The Cold Blue: utenlandske spillere i den samme verden (plan 11.12.2026)
+
+Jonas 11.12.2026: «Jeg kjøpte et domene i går som heter "thecoldbluegame.com" som skal være den utenlandske satsingen til Detstorebla.no. … Jeg tenker at utenlandske og norske spillere skal dele samme verden.»
+
+## Valgene (tatt 11.12.2026 i Jonas' økt)
+
+- **V1 Navnet: A, «The Cold Blue (Anbefalt)».** Spillet heter The Cold Blue for utenlandske spillere og Det Store Blå i Norge. Regelen står i `CLAUDE.md`, og bakgrunnen står i `docs/regler-bakgrunn.md`. Navnet søkes opp i varemerkeregistrene før det trykkes på noe (steg 232). Det finnes en dokumentarfilm med samme tittel.
+- **V2 Domenet: A, «Egen adresse (Anbefalt)».** thecoldbluegame.com serverer det samme bygget fra den samme serveren som detstorebla.no, med engelsk som standard. Ingen videresending.
+- **V3 Betalingen: A, «Stripe Managed Payments (Anbefalt)».** Stripe står som selger og ordner MVA (merverdiavgift) i landet kjøperen bor i. Jonas sa 05.10.2026: «Vi kan eventuelt aktivere dette når vi går internasjonalt».
+
+Valg økta tok selv (kan snus):
+
+- **Navnet følger språket.** Domenet velger bare standardspråket: .com gir engelsk og .no gir norsk. En spiller som velger engelsk på detstorebla.no, ser også The Cold Blue. *Snus* ved å la navnet følge domenet i stedet (én funksjon, `gameName()` i CB1).
+- **Én verden, én klokke, norsk tid og norsk dagslys for alle.** Verden *er* norskekysten, så en spiller i New York fisker i mørketid når det er mørketid i Norge. *Snus* ikke: alternativet ville vært to verdener.
+
+## Det som allerede er på plass
+
+- Den engelske utgaven (`S.lang`, `src/js/ui/01-i18n.js`, `L(no, en)` overalt). Språket velges ut fra `navigator.language`.
+- Én database (Supabase `xcqbqzrsgycpeoyclakm`), én innlogging (WorkOS), én felles klokke (`WCLOCK`) og ett relé for posisjoner og VHF på Hetzner. Når .com bruker de samme, deler spillerne verden fra første dag.
+
+## Det som er bundet til detstorebla.no i dag (målt 11.12.2026)
+
+| Hvor | Hva | Risiko |
+|---|---|---|
+| `tools/server/Caddyfile`, `setup.sh` | Én `@DOMAIN@` og `www`. .com trenger egne blokker med samme rot (`/srv/detstorebla/current`), `/rt`, `/vhf` og kanarien | `hoy` (sperrene og serveren) |
+| `tools/server/rt/server.mjs` | `RT_ORIGINS` slipper bare inn detstorebla.no | `hoy` |
+| `tools/server/vhf/server.mjs` | `VHF_ORIGINS` likeså | `hoy` |
+| `supabase/functions/shop-checkout/index.ts` | `SITES` (hvor Stripe sender spilleren tilbake), `currency: 'nok'` | `hoy` (ekte penger) |
+| `src/data/cloud.json` | `hosts` sier hvor skyen er på | `hoy` (kontoer) |
+| `ui/10f-cloud.js` | `lagLinkUrl`, `refUrl` og kontokortet lenker til detstorebla.no | `hoy` (kontoer) |
+| `src/index.html` | `<title>`, `og:*` og beskrivelsen er norske og har bare .no | `lav` |
+| `supabase/functions/push-send` | `VAPID_SUBJECT` (bare et kontaktfelt, kan stå) | – |
+| WorkOS-dashbordet | Returadressen etter innlogging må ha .com | utenfor repoet (Jonas) |
+| `src/legal/` | Vilkårene og personvernerklæringen finnes bare på norsk | `hoy` (juss) |
+
+**Lagringene og domenet:** lokale lagringer (`kystfiske_v2` i `localStorage`) og PWA-installasjonen hører til én adresse. En gjest som har spilt på detstorebla.no, finner ikke lagringen sin på .com. En spiller med konto får den fra skyen. Derfor sier .com «registrer deg» like tidlig som .no, og en gjest flyttes aldri mellom adressene.
+
+## Steg 233 bygd (11.12.2026)
+
+Logoen kom fra Jonas samme dag (sporet til vektor). Domenet ble pekt av Jonas. Bygd: den engelske døra (`index-en.html`), språket og navnet etter adressen (`core/00b-game-site.js`), lenkene, Caddy og `setup.sh`, reléenes origins, `SITES` i `shop-checkout`, `cloud.json`, oppetiden, de engelske tekstene som sa «Det Store Blå», og Folk 2-figurene på .com (de var bare på for detstorebla.no). Det Jonas må gjøre: `docs/spill-dette/233.md`. Systemet: «The Cold Blue» i `docs/systemer/skyen-og-felles-verden.md`.
+
+## Stegene
+
+| Steg | Hva | Eier |
+|---|---|---|
+| **232 CB0** | Det som skjer utenfor koden: varemerkesøk på «The Cold Blue» (EUIPO, USPTO, Patentstyret; spill er klasse 9 og 41), DNS for `thecoldbluegame.com` og `www` (A-post til serverens IP-adresse, ingen videresending), returadressen i WorkOS, Managed Payments i Stripe og en samtale med regnskapsføreren om MVA og inntekt i utlandet | Jonas |
+| **233 CB1** | Domenet i koden: Caddy-blokkene, origins i reléene, `SITES` i betalingen, `cloud.json`, lenkene, språket og navnet etter domenet (`gameName()`, tittelen, manifestet, delingsbildet). Prøves på testadressen med `?site=com` før .com slås på. Delene som er `hoy`, går som PR til Jonas | økt med Jonas |
+| **234 CB2** | Engelsken i de første ti minuttene: brevet, «Første tur», veiledningen, mottaket, butikken og ordboka (K4 i `regler-i-klartekst.md`). En test som feiler når en engelsk tekst har æ, ø eller å utenom stedsnavn. Engelsk morsmålsleser (Gemini, ett kall) på skjermbildene | rutinen kan ta den (`lav`/`middels`) |
+| **235 CB3** | Juss og betaling: vilkårene og personvernerklæringen på engelsk (aldersgrensen: 13 år står i Norge og USA, men EU-landene har 13–16 år for samtykke; må avklares), Managed Payments i `shop-checkout`, prisene i kundens valuta (V4 under) | PR til Jonas (`hoy`) |
+| **236 CB4** | Felles verden for flere språk: filteret i VHF og lagskanalene på engelsk også, landet som flagg på topplista (bare om spilleren vil), trakten i admin-dashbordet delt etter domene. Så en myk lansering uten markedsføring, og målingen før noe kjøpes | økt med Jonas |
+
+## Valg som står igjen
+
+- **V4 Prisene ute:** `CLAUDE.md` sier «Pris i kroner med 💎». Med Managed Payments kan Stripe vise prisen i kundens egen valuta. Stilles til Jonas i 235, eller tidligere om han vil.
+- **Aldersgrensen i EU** (juss): avklares med en jurist i 235. Den er ikke et teknisk valg.

@@ -1,6 +1,6 @@
 # Håndboka som oppslagsverk (14.12.2026)
 
-Status: **OV1 bygd 14.12.2026** (Jonas: «Kjør på.»). Fasene står i køen som steg 240–246. Neste: OV2, `docs/planer/start/ov2-appen.md`.
+Status: **OV1 og OV2 bygd 14.12.2026** (Jonas: «Kjør på.»). Fasene står i køen som steg 240–249. Neste: OV2b (steg 247), `docs/planer/start/ov2b-forste-ti-minutter.md`, så OV3 (steg 242).
 
 ## Hva Jonas ba om
 
@@ -131,6 +131,27 @@ Gjelder hver side i OV3 og OV6, og hver side som skrives senere:
 - **Avklart av det som var usikkert:** tall som regnes i skjermkoden, ble ikke nødvendig i OV1: alt de tre sidene trenger, står i kjernen. Spørsmålet står fortsatt for Fiskeguidens `take` (OV3 og OV6).
 - **Ikke gjort:** tjenestearbeideren og serveren er ikke rørt og ikke prøvd for `/handbok/…` (OV4). Bølgegrensa per båt er ikke i tabellen: koden har flere grenser (`risk[0]`, `risk[1]`, `seaLim`, driftsplanens 95 %), og hvilken spilleren skal styre etter, må leses ut før den får en nøkkel (OV3).
 
+## Bygd i OV2 (steg 241, 14.12.2026)
+
+Det hele står i «Appen bygd om (OV2)» i `docs/systemer/opning-og-veiledning.md`. Kort:
+
+- **Forsida** med «Vanlige spørsmål», emnene og «Tips underveis» (dryppene, som før). **Søket** over sidene, Fiskeguiden, Lær mer, varekortene i Nettet og tipsene, med bøyninger og sammensetninger; ingen treff gir «Send spørsmålet». **Sidetypene** vises hver for seg. **`flater`** og `OPPSLAG.forFlate` står klare for Magnus (steg 244). `**fet**` og `[[side-id]]` i teksten; et tallmerke krever nå punktum.
+- **Tellingen:** `hbs`, `hbq` (søk uten treff) og `hbsvar`. Visningen i admin er OV7.
+- **Søkeprøven** (`tests/unit/hbsok.test.mjs`) har bare de tolv spørsmålene som har en side ennå; OV2b, OV3 og OV6 legger til sine. Prøven krever riktig side **først**, strengere enn «blant de tre første», siden tre sider ellers gjør prøven tom.
+- **Gemini (ett kall, før og etter i begge formater)** fant at radene ikke viste at de åpner noe, og at «Tips underveis» ikke sa hva det er: pil på radene og en linje under er lagt til. Ja/Nei er målt til minst 48 px med 14 px mellom. Gemini mente også at de grå merkelappene og den mørke paletten er svake i sollys; det er telefonens felles palett (D5), ikke Håndbokas, og er ikke endret her.
+
+## Bygd i OV2b (steg 247, 14.12.2026)
+
+Det hele står i «Sidene for de første ti minuttene (OV2b)» i `docs/systemer/opning-og-veiledning.md`. Kort:
+
+- **Åtte sider** for menyene en ny spiller møter, hver med `flater`, så «?» der åpner dem: Lever, Is, Fiskeutstyr, Last, Vær, Fiskeguide, Kvote og Regler. Menyene uten side gikk fra 43 til 35 av 45.
+- **Bølgegrensa:** Vær-varselet farger etter `riskLevel` (gul fra `risk[0]`, rød fra `risk[1]`, vind etter `risk[2]` og `risk[3]`), og det er det spilleren ser og styrer etter. Det er de som har nøkler (`baat.<id>.bolgegul` …) og tabellen `bolger`. `seaLim` (der båten søker ly) og driftsplanens 95 % står ikke i appen og har ingen nøkkel.
+- **Kvotene** følger spillets år (`kvote.*`, sjekket i 2026 og 2028). Uten spillklokke er de `undefined`; OV4 gir nettsidene året, som avgjort i punkt 2 over.
+- **Kryssjekken (fersk agent, alle åtte sidene, setning for setning på begge språk):** alle merkene ga riktig tall. Rettet: feil navn på knapper og faner (Mottak › Lever, «Lever fangst»; kvalitetene heter Ekstra, A, B, Skadd og Vrak; på engelsk «Catch», «Waves offshore», «The year», «Learn», «Want to keep clear of the cod?»), sluttseddelens vekter (sløyd fisk står med sløyd vekt, rundvekta i en egen rad), felleskostnadene (alt betalt, trukket før delingen), at størrelsen også gir prisen, at mettingen på mottaket stopper ved minsteprisen, at første fylling is er gratis også under veiledningen, at bare isen på fisken tar plass, at «Sløy om bord» ikke finnes på alle båter, at utstyr også kan bestilles i Nettet, at halerne kjøpes under Elektronikk og haler, alderstillegget (alle i åpen gruppe får det i spillet), ferskfiskordningen og ingen vederlag for fangst tatt med vilje, og kildene (J-209-2026, FOR-2010-03-12-390 § 3, høstingsforskriften § 51 a). Strøket: «ublødd fisk blir dårlig dobbelt så fort» (all fangst er blødd i spillet, `addCatch`), is i sekker (alle mottak har isrenne: `ice` og `mottak` settes likt i `01-world.js` og `06b-coastports.js`), og tallene «48 timer» og «hver tredje time», som ikke har noen nøkkel.
+- **Den uavhengige kontrollen (`/kontroll`, 14.12.2026)** fant at kvotetabellen viser taket slik året startet, mens Kvote-appen viser det med en økning (`openMaxAdd`): kolonnen heter nå «Taket ved årets start», og siden sier det. Siden sa ikke at kvotene gjelder nord for 62° N: nå gjør den. Søkeordet «blødekar» var feilstavet (spillet sier «bløggekar»), «Hva er minstemålet for torsk?» og «My fish went bad» fant ikke riktig side først (rettet, og lagt i søkeprøven), breiflabbens minstemål gjelder i forskriften garnfisket (siden sier at spillet bruker det for all), og skjermbildene og nettlesertestene var fra før kryssjekkens rettinger (tatt og kjørt på nytt). `hbtest.py` sjekker nå alle sidene på begge språk for merker som står igjen (sett rød med et ukjent merke i en kopi av is-siden).
+- **Tall som står som tekst med vilje:** «62° N», «4» og «12 nautiske mil», «under 11 meter» og «1. januar» er regelverkets grenser og datoer, med kilden i `kilde`. Regelen om merker gjelder spillets egne tall (det som justeres i spilltesting); disse justeres ikke.
+- **Ikke rettet, og hvorfor:** Kvote-appen sier at alderstillegget gjelder «fiskere på 30 år eller yngre», men spillet sjekker ingen alder. Det er regelen slik den står i virkeligheten, og spillet forenkler; siden sier hva spillet gjør. Kildetabellen i kapittel 6 i `docs/systemer/kvoter-og-regler.md` nevnte J-161-2026 for kvotene; raden er rettet til J-209-2026, som koden er lest mot (paragrafene i de andre radene er ikke lest på nytt).
+
 ## Samordnet med Magnus (14.12.2026)
 
 Magnus hadde samme dag skrevet planen «Hjelp der du står» (PR #630, sak #629, grenen `kontekst-hjelp-629`): en «?» på hver flate som åpner en artikkel i Håndboka, med Markdown-artikler i `src/hjelp/` og stegene 240–243. Ingen kode var bygd. De to planene ville lagt hver sin del «Oppslag» i Håndboka, med hvert sitt format og de samme stegnumrene.
@@ -141,12 +162,19 @@ Magnus hadde samme dag skrevet planen «Hjelp der du står» (PR #630, sak #629,
 - **Magnus tar veien inn fra hver flate:** «?» i telefonens tittellinje (`shell` i `ui/phone/06-render.js`) og skuffens overskrift (`#drawerTitle`), bare der flaten har en side, og trykkene i trakten. Det er OV5 her (steg 244), og han eier det.
 - **Hver flate skal ha en side.** Sideformatet får et felt for hvilke flater siden hører til (bygges i OV2, så Magnus har noe å peke på), og en sjekk teller flatene uten side. De første sidene for flatene er de Magnus pekte ut for de første ti minuttene (levering, is, fiske, last, Vær, Fiskeguiden, Kvote, Regler), som skrives i OV3.
 - **PR #630 er lukket uten å flettes** (14.12.2026; Jonas: «Magnus lar meg overta styringen av PR 630, dermed kan vi gjøre hva vi vil med den»). Stegene 240–243 der hadde samme numre som stegene her. Sak #629 står åpen og følger arbeidet. Det som var nytt i planen hans, er tatt inn her:
-  - **To felles overskrifter dekker nesten alt:** telefonens tittellinje (`.ph-top` i `shell`, `ui/phone/06-render.js`) for de 27 appene, og skuffens (`#drawerTitle` i `src/index.html`, sidene i `PHONE.DRAWER`, `ui/phone/11-rederi.js`) for rundt 21 sider. «?» står bare der flaten har en side, så det blir ingen døde knapper (steg 244).
+  - **To felles overskrifter dekker nesten alt:** telefonens tittellinje (`.ph-top` i `shell`, `ui/phone/06-render.js`) for de 27 appene, og skuffens (`#drawerTitle` i `src/index.html`, sidene i `PHONE.DRAWER`, `ui/phone/11-rederi.js`) for rundt 21 sider. «?» står på alle flatene, grå der siden mangler, og de grå trykkene telles for seg (Magnus 14.12.2026, steg 244; se «Bygd i steg 244» under).
   - **Trykket telles** som `cloudEv('hjelp', {s: flate, a: side})`, og vises i admin sammen med resten (steg 246).
   - **«Mer om …» på varekortene** (`ICMORE` i `ui/05a-itemcard.js`) peker i dag på et tips; den kan peke på en side når siden finnes.
   - **Ordboka i Regler** (`rmTerm`) og Fiskeguiden lenkes til, ikke kopieres.
   - **Trykkflata** prøves også i 390×844 (en telefon), ikke bare de to nettbrettformatene.
   - **Flatene uten overskrift** (stripa, kartplotteren, dekksdagboka, rommene i 3D) har trange tommelsoner og tas til slutt, med egne bilder: steg 249 (OV8).
+
+**Bygd i steg 244 (14.12.2026, Magnus' økt, grenen `hjelpknapp-244`), og det som ble annerledes enn over:**
+
+- **Feltet `flater` kom med steg 244, ikke OV2**, fordi knappen trengte noe å peke på: valgfritt, en liste med menyer (`APPS` og `DRAWER`), én side per meny, sjekket i bygget (`tools/handbok/sider.mjs`). OV2 kan bygge videre på det.
+- **«?» står på alle menyene, grå der siden mangler** (Magnus 14.12.2026), ikke «bare der flaten har en side». Grå trykk telles for seg (`hjelp_mangler {s}`), så OV7 kan vise hvilke menyer spillerne vil ha forklart før sidene finnes.
+- **To av de tre sidene peker på en meny:** `line-staatid` på «Redskap» (fanen i Om bord) og `baatene-side-om-side` på «Båthandel» (`fartoy`). `spilltid` hører ikke til én meny.
+- Alt om knappen: ««?» i hver meny» i `docs/systemer/ui-og-telefon.md`.
 
 **Tall som skifter med året (tips fra Magnus' økt, bekreftet i koden 14.12.2026).** Kvotetallene skal leses fra `yearQuota(år)` (`core/03d-quota.js`), ikke som faste 2026-verdier: fra 2027 viser Kvote-appen andre tall, og testutgaven er alt i 2027. `core/18-fakta.js` har ingen kvotetall i OV1, og de tre sidene nevner ingen, så ingenting er feil nå. Regelen gjelder fra OV3:
 

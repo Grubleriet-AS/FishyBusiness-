@@ -115,7 +115,7 @@
   function nett(){
     const tab = sub.nett || 'home';
     if (tab === 'home'){
-      const P = pickState(), h = ['<div class="ph-c"><div class="net-bar">detstorebla.no</div><div class="net-tiles">' +
+      const P = pickState(), h = ['<div class="ph-c"><div class="net-bar">' + gameHome(S.lang).slice(8) + '</div><div class="net-tiles">' +
         '<button class="net-tile" data-pa="sub" data-s="shop"><span class="net-ic">' + icPic('line') + '</span><b>' + L('Nettbutikken', 'The web shop') + '</b><small>' + L('Utstyrsbutikkene langs kysten. Bestill her, hent og betal i butikken.', 'The tackle shops along the coast. Order here, fetch and pay at the shop.') + '</small></button>' +
         '<button class="net-tile" data-pa="sub" data-s="megler"><span class="net-ic">' + vesselSVG('sjark') + '</span><b>Kystmegleren</b><small>' + (MBC.list().length ? L('Båter fra andre spillere: ' + MBC.list().length + ' til salgs.', 'Boats from other players: ' + MBC.list().length + ' for sale.') : L('Båter spillerne selger til hverandre.', 'Boats players sell to each other.')) + (mbWishHits(MBC.list()).length ? ' <b>' + L(mbWishHits(MBC.list()).length + ' passer ønsket ditt.', mbWishHits(MBC.list()).length + ' match your wish.') + '</b>' : '') + '</small></button></div>'];
       if (P.length) h.push('<div class="ph-card"><h4>' + L('Bestilt til henting', 'Ordered for collection') + '</h4>' + P.map(o => { const nm = pickName(o); return kv(L(nm[0], nm[1]), portById(o.port).name); }).join('') + '<p class="ph-note">' + L('Hentes og betales i butikken der det er bestilt.', 'Fetched and paid at the shop where it was ordered.') + '</p></div>');

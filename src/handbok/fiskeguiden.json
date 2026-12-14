@@ -1,0 +1,105 @@
+{
+ "id": "fiskeguiden",
+ "emne": "fisk",
+ "type": "fakta",
+ "tittel": [
+  "Fiskeguiden: hva du kan fiske nå",
+  "The Fish guide: what you can fish now"
+ ],
+ "ord": [
+  [
+   "fiskeguide",
+   "guide",
+   "arter",
+   "hvilken fisk",
+   "sesong",
+   "måned",
+   "dybde",
+   "hvor er fisken",
+   "agn",
+   "pris",
+   "fredet",
+   "bifangst",
+   "unngå torsk"
+  ],
+  [
+   "fish guide",
+   "guide",
+   "species",
+   "which fish",
+   "season",
+   "month",
+   "depth",
+   "where is the fish",
+   "bait",
+   "price",
+   "protected",
+   "bycatch",
+   "avoid cod"
+  ]
+ ],
+ "blokker": [
+  [
+   "**Fiskeguiden** viser hvilken fisk som er å få der båten er, måned for måned, og hvordan du tar den. Den har tre faner: **Måned**, **Hele året** og **Redskap**.",
+   "The **Fish guide** shows which fish there is to be had where the boat is, month by month, and how to catch it. It has three tabs: **Month**, **The year** and **Gear**."
+  ],
+  {
+   "h": [
+    "Måned",
+    "Month"
+   ]
+  },
+  [
+   "Øverst står de artene det er mest å hente av denne måneden. Under står hver art med dybden den står på og hvor mye det er av den. Merkene sier om en art er fredet, bare kan tas som bifangst, eller er det lite av der du er.",
+   "At the top are the species there is most to be had of this month. Below, each species is listed with the depth it keeps to and how much of it there is. The tags say whether a species is protected, may only be taken as bycatch, or is scarce where you are."
+  ],
+  {
+   "h": [
+    "Kortet for hver art",
+    "The card for each species"
+   ]
+  },
+  {
+   "li": [
+    [
+     "**Når**: hvor mye det er av den hver måned, der du er.",
+     "**When**: how much of it there is each month, where you are."
+    ],
+    [
+     "**Hvor**: dybden og hva slags bunn den holder seg ved, og det du selv har funnet.",
+     "**Where**: the depth and the kind of ground it keeps to, and what you have found yourself."
+    ],
+    [
+     "**Hvordan**: hvilke redskap som tar den, og hvilket agn.",
+     "**How**: which gear takes it, and which bait."
+    ],
+    [
+     "**Pris**: prisen for rund fisk i første hånd i måneden du ser på, og i hvilken måned den er best og lavest. Størrelsen og kvaliteten avgjør hva du får.",
+     "**Price**: the price for round fish at first hand in the month you look at, and the months it is best and lowest. The size and the quality decide what you get."
+    ],
+    [
+     "**Regler**: hvor stor fisken må være der du er, og en knapp til Regler.",
+     "**Rules**: how big the fish must be where you are, and a button to Rules."
+    ]
+   ]
+  },
+  {
+   "h": [
+    "Hele året og Redskap",
+    "The year and Gear"
+   ]
+  },
+  [
+   "**Hele året** viser alle artene måned for måned i ett bilde. **Redskap** viser hva hvert redskap tar, hvor lenge det bør stå, og under «Vil du unngå torsk?» hvilke redskap som tar minst torsk, nyttig når torskekvoten er fisket opp.",
+   "**The year** shows every species month by month in one picture. **Gear** shows what each gear takes, how long it should stand, and under «Want to keep clear of the cod?» which gear takes the least cod, useful when the cod quota is fished."
+  ]
+ ],
+ "se": [
+  "line-staatid",
+  "torskekvoten",
+  "fiskeutstyr"
+ ],
+ "flater": [
+  "guide"
+ ]
+}

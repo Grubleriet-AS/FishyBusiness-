@@ -14,6 +14,7 @@ import { settInn as patchfiler } from './tools/ci/patchfil.mjs';
 import { lesAlle as handbokSider, pakke as handbokPakke } from './tools/handbok/sider.mjs';
 import { side, maal, lesKilde, form as del, tabell, TABELLER } from './tools/ci/byggmerke.mjs';   // (the build's own marks, read one way by the build and the unit tests)   // (the patch notes in files of their own, steg 238)
 import { brotliCompressSync, gzipSync, constants as ZC } from 'node:zlib';
+import { krymp } from './tools/oppstart/krymp.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const SRC = join(ROOT, 'src');
@@ -101,9 +102,10 @@ if (!ONE){
   });
   writeFileSync(join(DATAOUT, 'manifest.json'), JSON.stringify({v:1, files:dataFiles}));
 }
+// the manifest and the icon in the head of the app; the service worker registered once the page has loaded, and the storage asked to be kept
+const PWA_HEAD = '<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0b1622"><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="icon-192.png" sizes="192x192"><link rel="apple-touch-icon" href="icon-192.png"><meta name="mobile-web-app-capable" content="yes">';
 if (PWA){
-  // the manifest and the icon in the head; the service worker registered once the page has loaded, and the storage asked to be kept
-  const head = '<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0b1622"><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="icon-192.png" sizes="192x192"><link rel="apple-touch-icon" href="icon-192.png"><meta name="mobile-web-app-capable" content="yes">';
+  const head = PWA_HEAD;
   const reg = '<script>if (\'serviceWorker\' in navigator) addEventListener(\'load\', () => navigator.serviceWorker.register(\'sw.js\').catch(e => console.warn(\'sw\', e)));' +
     'if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});</script>';
   const h = page.indexOf('</head>'), b = page.lastIndexOf('</body>');
@@ -160,13 +162,22 @@ const CSP_OF = hashes => {
 // (ui/07d-oppslag.js), with the version in the address, so the pages are part of the version: a build that only changes a page is a new build.
 let HANDBOK; try { HANDBOK = handbokPakke(handbokSider(SRC)); } catch (e) { console.error('build: ' + e.message); process.exit(1); }
 writeFileSync(join(DIST, 'handbok.json'), HANDBOK);
-const ver = createHash('sha256').update(page).update(JSON.stringify(mapMan)).update(JSON.stringify(dataFiles)).update(CSP_OF()).update(HANDBOK).digest('hex').slice(0, 12);
+// (and the shrinker: the page the players get is its output, so a change to it, or turning it off, is a new build)
+const KRYMP_V = process.env.KYST_KRYMP === '0' ? 'av' : readFileSync(join(ROOT, 'tools', 'oppstart', 'krymp.mjs'), 'utf8');
+const ver = createHash('sha256').update(page).update(JSON.stringify(mapMan)).update(JSON.stringify(dataFiles)).update(CSP_OF()).update(HANDBOK).update(KRYMP_V).digest('hex').slice(0, 12);
 page = page.replace('</head>', `<meta name="dsb-version" content="${ver}">\n</head>`);
 // and beside the page, for an open game to ask whether a newer build is out (ui/10p-install.js UPDATE; Jonas 06.11.2026)
 writeFileSync(join(DIST, 'version.json'), JSON.stringify({v:ver, at:new Date().toISOString(), ...(CHANNEL ? {ch:CHANNEL} : {})}));
 { const sm = srcMarks(page), b = sm.page.lastIndexOf('</body>');
   if (b < 0){ console.error('build: no </body> for the source map'); process.exit(1); }
   page = sm.page.slice(0, b) + '<script>window.DSB_SRCMAP=' + JSON.stringify(sm.map) + ';</script>' + sm.page.slice(b); }
+// the scripts without their comments (O2a, docs/planer/oppstart.md; tools/oppstart/krymp.mjs): after the source map, which reads
+// the marks that are comments, and before the policy hashes the scripts. Every line stays, and every column but those after a
+// comment in the middle of a line, so the map and a player's error still point at the source; each script must still compile. KYST_KRYMP=0 keeps the comments (to read the built page).
+if (process.env.KYST_KRYMP !== '0') page = page.replace(/<script>([\s\S]*?)<\/script>/g, (m, c) => {
+  let k; try { k = krymp(c); new vm.Script(k); } catch (e){ console.error('build: the scripts without comments: ' + e.message); process.exit(1); }
+  return '<script>' + k + '</script>';
+});
 // the policy into the page, last: the scripts are now what the browser will get (the source marks are out, the source map is in).
 // It goes on the line of <meta charset>, before the first script, and moves no line (the source map counts them). The build stops,
 // it does not warn, when a script would not run under the policy: one with src= or a type the page does not know, an inline event
@@ -200,6 +211,33 @@ writeFileSync(join(DIST, 'version.json'), JSON.stringify({v:ver, at:new Date().t
   for (const m of page.matchAll(/<script>([\s\S]*?)<\/script>/g)) if (!pol.includes("'sha256-" + createHash('sha256').update(m[1], 'utf8').digest('base64') + "'")) die('an inline script has no hash in the policy');
   console.log(`${basename(DIST)}/index.html: CSP with ${hashes.length} script hashes` + (PWA || ONE ? '' : ' (and the tests\' stand-ins in connect-src: a local build)')); }
 writeFileSync(OUT, page);
+// and compressed beside it in the app, as the data files are (Caddy's precompressed br gzip): compressed on the fly the page went
+// out as zstd at 5.3 MB, with brotli 11 it is about 3.2 (O2a). Never hashTime: the page's ETag is its time and size.
+function packed(f, s){ if (!PWA) return; const b = Buffer.from(s, 'utf8');
+  writeFileSync(f + '.br', brotliCompressSync(b, {params:{[ZC.BROTLI_PARAM_QUALITY]:11, [ZC.BROTLI_PARAM_SIZE_HINT]:b.length}}));
+  writeFileSync(f + '.gz', gzipSync(b, {level:9})); }
+packed(OUT, page);
+// The Cold Blue's door (steg 233, docs/planer/the-cold-blue.md, Jonas 11.12.2026): the same page with an English head and loading
+// screen, index-en.html beside index.html, which Caddy serves for / on thecoldbluegame.com (tools/server/Caddyfile). The scripts are the
+// same bytes, so the policy's hashes and the version hold; each swap is one line for one line outside the scripts, so the source map's
+// line numbers hold too. The build stops when a line it swaps is not in the page exactly once.
+if (!ONE){
+  const swap = (s, a, b) => { if (s.split(a).length !== 2){ console.error('build (en): «' + a.slice(0, 70) + '» is not in the page once'); process.exit(1); } return s.replace(a, () => b); };
+  const svg = f => readFileSync(join(SRC, 'brand', f), 'utf8').replace(/\n$/, '');
+  let en = page;
+  for (const [a, b] of [['<html lang="no">', '<html lang="en">'], ['<title>Det Store Blå</title>\n<meta name="description" content="Det Store Blå: kystfiske langs norskekysten, fra sjarken og opp.">',
+      '<title>The Cold Blue</title>\n<meta name="description" content="The Cold Blue: coastal fishing along the whole coast of Norway, from the small boat and up.">'],
+    ['<meta property="og:title" content="Det Store Blå">', '<meta property="og:title" content="The Cold Blue">'],
+    ['<meta property="og:description" content="Kystfiske langs norskekysten, fra sjarken og opp.">', '<meta property="og:description" content="Coastal fishing along the whole coast of Norway, from the small boat and up.">'],
+    ['<meta property="og:image" content="https://detstorebla.no/og-image.jpg">', '<meta property="og:image" content="https://thecoldbluegame.com/og-image-en.jpg">'],
+    ['<meta property="og:url" content="https://detstorebla.no/">', '<meta property="og:url" content="https://thecoldbluegame.com/">'],
+    ['<span class="ld-k">Kystfiske langs norskekysten</span>', '<span class="ld-k">Coastal fishing in Norway</span>'],
+    ['<b class="ld-t">' + svg('logo.svg') + '</b>', '<b class="ld-t">' + svg('logo-en.svg') + '</b>'],
+    ['<span class="ld-s">Laster kysten …</span>', '<span class="ld-s">Loading the coast …</span>'],
+    ...(PWA ? [[PWA_HEAD, PWA_HEAD.replace('manifest.webmanifest', 'manifest-en.webmanifest').replace('favicon.svg', 'favicon-en.svg').replaceAll('icon-192.png', 'icon-en-192.png')]] : [])]) en = swap(en, a, b);
+  writeFileSync(join(DIST, 'index-en.html'), en); packed(join(DIST, 'index-en.html'), en);
+  console.log(`${basename(DIST)}/index-en.html: The Cold Blue's door (thecoldbluegame.com), the same scripts`);
+}
 console.log(`${basename(DIST)}/index.html: ${(Buffer.byteLength(page) / 1e6).toFixed(2)} MB, version ${ver}${CHANNEL ? ', channel ' + CHANNEL : ''}`);
 console.log(`${basename(DIST)}/map/: ${mapFiles.length - 1} packs, ${(mapBytes / 1e6).toFixed(2)} MB (${MAPSRC === GAMEMAP ? 'the whole coast, tools/map/out/game' : MAPSRC})`);
 if (!ONE) console.log(`${basename(DIST)}/data/: ${dataFiles.length} files, ${(dataBytes / 1e6).toFixed(2)} MB (the models, the pictures and Senja's buildings; KYST_ONE=1 keeps them in the page)`);
