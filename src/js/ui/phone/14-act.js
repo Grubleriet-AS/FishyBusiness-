@@ -114,6 +114,7 @@
     else if (a === 'hbshow'){ HBUI.show(d.id); return; }   // «Vis meg» in Håndboka: the phone closes and the tip points (07c-handbook.js)
     else if (a === 'hbskip'){ HBUI.toggle(+d.ch); }
     else if (a === 'hball'){ if (HBUI.side) HBUI.side = null; else HBUI.only = null; }   // (back from a reference page: the search stands as it was)
+    else if (a === 'hjq'){ HJQ.trykk(d.hjs); return false; }   // the «?» in an app's title bar (ui/07e-hjelpknapp.js)
     else if (a === 'hbside'){ HBUI.side = d.id; if (typeof cloudEv === 'function') cloudEv('hbs', {id:String(d.id)}); }   // a reference page of the handbook (ui/07d-oppslag.js)
     else if (a === 'hbhent'){ OPPSLAG.hent().then(() => render()); }
     else if (a === 'sub'){ sub[KBT.includes(app) ? 'kaiboden' : app] = d.s;   // (Kaiboden's tabs: one window for haill, trim and skip)
@@ -432,6 +433,6 @@
   el.querySelector('.ph-nav').addEventListener('click', e => { const t0 = e.target.closest('[data-pa]'); if (t0) act(t0.dataset.pa, t0.dataset); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && isOpen) show(false); });
   el.classList.add('off');
-  return {show, toggle(){ show(!isOpen); }, candidates, askCards, hire(id){ const c = candidates().find(x => x.id === id); if (!c || S.crew.length >= BOAT.crewMax || crewHireWhy()) return false; S.crew.push(crewUpgrade(c)); log(c.name + ' er ansatt som ' + c.lv + '.', c.name + ' joined as ' + c.lvEn + '.'); save(); render(); return true; }, open(a){ if (DRAWER.has(String(a).split(':')[0])){ show(false); DOCK.open(a); } else show(true, a); }, page, dact, DRAWER, SEL_APPS, isOpen:() => isOpen, render, status, setBadge, tickHome, jobTick, switchVessel, alerts, get app(){ return app; }, get sel(){ return selVessel().id; }};
+  return {show, toggle(){ show(!isOpen); }, candidates, askCards, hire(id){ const c = candidates().find(x => x.id === id); if (!c || S.crew.length >= BOAT.crewMax || crewHireWhy()) return false; S.crew.push(crewUpgrade(c)); log(c.name + ' er ansatt som ' + c.lv + '.', c.name + ' joined as ' + c.lvEn + '.'); save(); render(); return true; }, open(a){ if (DRAWER.has(String(a).split(':')[0])){ show(false); DOCK.open(a); } else show(true, a); }, page, dact, DRAWER, SEL_APPS, isOpen:() => isOpen, render, status, setBadge, tickHome, jobTick, switchVessel, alerts, get app(){ return app; }, get sel(){ return selVessel().id; }, tab:p => sub[p]};
 })();
 

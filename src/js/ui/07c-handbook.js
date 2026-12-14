@@ -283,13 +283,13 @@ function hbUpdate(){
 }
 // the app: every tip by chapter, a dot by what is not seen, «Vis meg» (points again), and the chapter's drips on or off
 const HBUI = (() => {
-  let q = '', only = null, side = null, venter = false;   // side: a reference page opened (ui/07d-oppslag.js), with the same way back; only: one entry opened from an item card's «Mer» (ui/05a-itemcard.js), with the way back to the whole book
+  let q = '', only = null, side = null, sideQ = false, venter = false;   // side: a reference page opened (ui/07d-oppslag.js), with the same way back; only: one entry opened from an item card's «Mer» (ui/05a-itemcard.js), with the way back to the whole book
   const esc = v => String(v).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'})[c]);
   function list(){
     const H = hbState(), f = q.trim().toLowerCase(), h = [];
     // the reference pages (OV1): fetched the first time the app is opened, a group of their own at the top, one page at a time
     if (!OPPSLAG.klar() && !OPPSLAG.feilet() && !venter){ venter = true; OPPSLAG.hent().then(() => { venter = false; if (typeof PHONE !== 'undefined' && PHONE.isOpen() && PHONE.app === 'handbok') PHONE.render(); }); }   // (asked for once, however often the list is drawn meanwhile)
-    if (side && OPPSLAG.side(side)) return OPPSLAG.html(side) + '<button class="ph-btn alt" data-pa="hball" data-up>' + esc(hbL('Hele Håndboka', 'The whole handbook')) + '</button>';
+    if (side && OPPSLAG.side(side)) return OPPSLAG.html(side) + '<button class="ph-btn alt" data-pa="hball"' + (sideQ ? '' : ' data-up') + '>' + esc(hbL('Hele Håndboka', 'The whole handbook')) + '</button>';
     if (!only) h.push(OPPSLAG.liste(q));
     if (only && hbById(only)){ const t = hbById(only);
       return '<div class="ph-card hb-t seen" id="hb-' + t.id + '"><h4>' + esc(hbL(t.t[0], t.t[1])) + '</h4><p>' + esc(hbL(t.no, t.en)) + '</p></div><button class="ph-btn alt" data-pa="hball" data-up>' + esc(hbL('Hele Håndboka', 'The whole handbook')) + '</button>'; }
@@ -311,5 +311,5 @@ const HBUI = (() => {
   function show(id){ const H = hbState(); if (!hbById(id)) return; H.cur = id; H.force = 1; H.at = 0; PHONE.show(false); tutUpdate(); }
   function toggle(ch){ const H = hbState(); if (H.skip[ch]) delete H.skip[ch]; else H.skip[ch] = 1; H.at = Date.now(); save(); }
   return {page, list, show, toggle, set q(v){ q = v || ''; only = null; side = null; }, get q(){ return q; }, set only(v){ only = v || null; q = ''; side = null; }, get only(){ return only; },
-    set side(v){ side = v || null; only = null; }, get side(){ return side; }};
+    set side(v){ side = v || null; sideQ = false; only = null; }, get side(){ return side; }, set sideQ(v){ sideQ = !!v; }};   // (sideQ: opened from a menu's «?», ui/07e-hjelpknapp.js: ‹ goes back to that menu)
 })();

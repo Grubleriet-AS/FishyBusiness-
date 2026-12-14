@@ -501,6 +501,14 @@ for _f in ('tools/autonav/hvorfor.py', 'tools/autonav/renner.py', 'tools/autonav
 # every mark of every page), the pages in the game and the reader of the page files, all seen by hbtest (the pages fetched, found and shown)
 for _f in ('src/js/ui/07d-oppslag.js', 'src/js/core/18-fakta.js', 'tools/handbok/sider.mjs'): COVER[_f] = ['hbtest']
 
+# The «?» in every menu (steg 244, ui/07e-hjelpknapp.js, sak #629): the title bar, the drawer's head, the handbook page it opens and the
+# field «flater» of the page files, all seen by hjelpknapptest (the unit test hjelpknapp.test.mjs holds the field and the menus)
+LITE += ['hjelpknapptest']
+COVER['tests/hjelpknapptest.py'] = ['hjelpknapptest']; COVER['src/js/ui/07e-hjelpknapp.js'] = ['hjelpknapptest']
+for _f in ('src/js/ui/07d-oppslag.js', 'tools/handbok/sider.mjs', 'src/js/ui/07c-handbook.js', 'src/js/ui/10c-dock.js', 'src/js/ui/phone/06-render.js',
+           'src/js/ui/phone/14-act.js', 'src/styles.css', 'src/index.html'):
+    COVER[_f] = COVER.get(_f, []) + ['hjelpknapptest']
+
 
 class _Cover(dict):
     """COVER, asked for a patch note in a file of its own (src/js/ui/phone/patch/<id>.json, steg 238): such a file is new with every

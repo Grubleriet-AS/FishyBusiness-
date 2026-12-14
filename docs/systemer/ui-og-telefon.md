@@ -311,3 +311,14 @@ Før gikk ‹ alltid rett til hjemskjermen, og hjem-knappen var en strek på 110
 
 - **VHF-knappen og PTT** (`ui/10y-vhf.js`, bare med `#vhf` til talen slippes) står over telefonknappen nede til høyre (PTT 76 px), og over gasshendelen når båten styres for hånd. Panelet åpnes over dem. Detaljene: `docs/planer/vhf-tale.md`, «Bygd i V3».
 - **Under 560 px høyde** (telefon på tvers): PTT står ved siden av gasshendelen, ikke over den, og panelet henger fra toppen. Gasshendelen er lavere (fra 86 px, høyst skjermhøyden minus 256 px, minst 120 px) og styrespaken mindre (112 px fra 80 px), fordi de i 844×390 dekket kamera- og Kaibod-knappene og statusboksen (funnet med radioen; `vhfui` måler det).
+
+## «?» i hver meny (steg 244, OV5, 14.12.2026, Magnus; sak #629)
+
+Hver app i telefonen og hver side i skuffen har en «?» øverst til høyre (`ui/07e-hjelpknapp.js`, `HJQ`). Sidene den åpner, er Håndbokas egne (`src/handbok/`, `docs/planer/handbok-oppslagsverk.md`); knappen eier ingen tekst selv.
+
+- **Hvilken side:** en side sier hvilke menyer den hører til i feltet `flater` (id-en til appen i `APPS` eller siden i `DRAWER`). Bygget stopper en meny som ikke finnes, og en meny som to sider tar (`tools/handbok/sider.mjs`, `menyer`). På «Om bord» gjelder «?» fanen som er åpen, med navnet siden hadde før den ble en fane: `redskap`, `last`, `arbeid` (Mannskap og drift), ellers `beholdning` (`hjMeny` i `ui/10c-dock.js`, `PHONE.tab`).
+- **Grå når siden ikke finnes ennå** (Magnus 14.12.2026: «grey it out if a wiki does not yet exist, and maybe even track that as a separate analytics»). Den grå kan trykkes: den sier at siden ikke er skrevet, og trykket telles for seg. Håndboka og admin har ingen «?».
+- **Trakten:** et trykk som åpner en side, er `hjelp {s, a}` (menyen, siden); et grått trykk er `hjelp_mangler {s}`. Visningen i admin kommer med OV7.
+- **Telefonen** åpner siden i Håndboka, og ‹ går tilbake til appen (`HBUI.sideQ`: siden har ingen vei opp til lista). **Skuffen** viser siden i skuffen, med «‹ Tilbake til …» og samme «?» tilbake til siden (Magnus 14.12.2026: «Article in the drawer»), fordi telefonen ville lagt seg over skuffen og ‹ ikke kunne gått tilbake dit. «Se også» i en side i skuffen åpner den andre siden i Håndboka.
+- **Sidene hentes** første gang en «?» tegnes (`OPPSLAG.hent`), ikke ved oppstart; knappene på skjermen skifter når de kommer. Grå betyr at sidene er her og ingen nevner menyen: mens de kommer, og uten nett, er «?» ikke grå. Uten nett ber bare et trykk om sidene igjen (ikke hver tegning av skuffen), og trykket sier at Håndboka ikke kom fram, uten å telles som `hjelp_mangler`. Et trykk mens sidene kommer, åpner bare noe om spilleren fortsatt står i menyen. Skuffen som lukkes på en side, åpnes igjen på menyen.
+- Tester: `tests/unit/hjelpknapp.test.mjs` (feltet og menyene), `tests/hjelpknapptest.py` (begge formater og 390 px; gir `spilltid` menyen `vaer` i den hentede fila, så telefonen har en app med side).

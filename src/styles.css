@@ -2532,3 +2532,15 @@ a.vhf-link{display:flex;align-items:center;width:max-content;padding:0}   /* (th
   body.v3d.helm #vhfDock{--vhfB:calc(env(safe-area-inset-bottom,0px) + 94px);right:96px}
   .vhf-panel,body.v3d.helm .vhf-panel{top:calc(env(safe-area-inset-top,0px) + 8px);bottom:auto;max-height:calc(100% - 16px)}
 }
+
+/* ===== «?» i hver meny (steg 244, ui/07e-hjelpknapp.js): in a phone app's title bar and a drawer page's head, 48 px to tap. Grey while
+   no handbook page names the menu: still tappable, it says there is none yet (and is counted). */
+.hj-q{flex:none;width:48px;height:48px;padding:0;border:0;border-radius:50%;cursor:pointer;color:#fff;font:700 18px/48px var(--sans);text-align:center;
+  background:radial-gradient(circle at center, rgba(255,255,255,.2) 16px, transparent 17px)}
+.hj-q.on{background:radial-gradient(circle at center, rgba(255,255,255,.45) 16px, transparent 17px)}
+.hj-q.mangler{color:rgba(255,255,255,.4);background:radial-gradient(circle at center, rgba(255,255,255,.07) 16px, transparent 17px)}
+.ph-top .hj-q{margin:-12px -10px -12px auto}
+.dr-head .hj-q{width:48px;height:48px;margin:-2px 0 -2px auto;background:radial-gradient(circle at center, rgba(255,255,255,.12) 21px, transparent 22px)}
+.dr-head .hj-q.on{background:radial-gradient(circle at center, rgba(255,255,255,.3) 21px, transparent 22px)}
+.dr-head .hj-q.mangler{background:radial-gradient(circle at center, rgba(255,255,255,.05) 21px, transparent 22px)}
+.hj-back{margin:4px 0 12px}

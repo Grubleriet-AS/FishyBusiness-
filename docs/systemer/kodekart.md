@@ -176,7 +176,7 @@ THE SEA MARKS ALONG THE WHOLE COAST (05.10.2026; Jonas: «Sjømerker må ordnes 
   - 129 `feltShapesFrom(bytes)`
   - 142 `feltShape(f)`
 
-## `src/js/core/02-species-gear.js` (651 linjer)
+## `src/js/core/02-species-gear.js` (652 linjer)
 
 Placeholder prices (NOK/kg, grade A) – to be tuned
 
@@ -191,28 +191,28 @@ Placeholder prices (NOK/kg, grade A) – to be tuned
   - 262 `lepDraw(p)`
   - 265 `minKgAt(sp, p)`
   - 269 `letGo(sp, w, p, H)`
-  - 291 `relLive(sp, kg, how, H)`
-  - 304 `relNote(sp, kg)`
-- **310** vessels, equipment, crew
-  - 468 `fuelWeek(w)`
-  - 470 `fuelPrice(H = S.t / 60, pid = S.boat && S.boat.port, diesel = BOAT.die…)`
-  - 562 `equipFits(k, type)`
-- **563** the upgrades in tiers (OPP1 of docs/planer/oppgraderinger.md, 07.11.2026)
-  - 567 `upgSum(...p)`
-  - 572 `equipLv(k, eq = S.equip, type = S.boat && S.boat.type)`
-  - 576 `equipTier(k, eq, type)`
-  - 580 `tierUnits(k, lv, type = S.boat && S.boat.type, eq = S.equip)`
-  - 586 `tierKr(k, lv, type = S.boat && S.boat.type, eq = S.equip)`
-  - 591 `equipKr(k, eq = S.equip, type = S.boat && S.boat.type)`
-  - 597 `knifeX(eq, type)`
-  - 598 `hookX(f, eq, type)`
-  - 601 `jigSlip(eq, type)`
-  - 604 `fuelBase(v, vmax, planing)`
-  - 605 `fuelKOf(V)`
-  - 607 `vesselDerive(V)`
-  - 620 `reqOf(V)`
-  - 626 `reqFill(eq, type)`
-  - 644 `lsaOf(V)`
+  - 292 `relLive(sp, kg, how, H)`
+  - 305 `relNote(sp, kg)`
+- **311** vessels, equipment, crew
+  - 469 `fuelWeek(w)`
+  - 471 `fuelPrice(H = S.t / 60, pid = S.boat && S.boat.port, diesel = BOAT.die…)`
+  - 563 `equipFits(k, type)`
+- **564** the upgrades in tiers (OPP1 of docs/planer/oppgraderinger.md, 07.11.2026)
+  - 568 `upgSum(...p)`
+  - 573 `equipLv(k, eq = S.equip, type = S.boat && S.boat.type)`
+  - 577 `equipTier(k, eq, type)`
+  - 581 `tierUnits(k, lv, type = S.boat && S.boat.type, eq = S.equip)`
+  - 587 `tierKr(k, lv, type = S.boat && S.boat.type, eq = S.equip)`
+  - 592 `equipKr(k, eq = S.equip, type = S.boat && S.boat.type)`
+  - 598 `knifeX(eq, type)`
+  - 599 `hookX(f, eq, type)`
+  - 602 `jigSlip(eq, type)`
+  - 605 `fuelBase(v, vmax, planing)`
+  - 606 `fuelKOf(V)`
+  - 608 `vesselDerive(V)`
+  - 621 `reqOf(V)`
+  - 627 `reqFill(eq, type)`
+  - 645 `lsaOf(V)`
 
 ## `src/js/core/03-simulation.js` (1721 linjer)
 
@@ -3652,7 +3652,7 @@ Kystmegleren: boats players sell to each other (B1–B8 in docs/planer/etter-ton
   - 236 `mgAfter(key, okNo, okEn)`
   - 238 `mgAct(a, d)`
 
-## `src/js/ui/phone/14-act.js` (438 linjer)
+## `src/js/ui/phone/14-act.js` (439 linjer)
 
   - 6 `repayStore()`
   - 9 `act(a, d)`
@@ -3938,6 +3938,12 @@ The handbook's pages in the game (OV1, 14.12.2026, docs/planer/handbok-oppslagsv
 
 - **1** The handbook's pages in the game (OV1, 14.12.2026, docs/planer/handbok-oppslagsverk.md)
 
+## `src/js/ui/07e-hjelpknapp.js` (54 linjer)
+
+«?» i hver meny (steg 244, OV5 i docs/planer/handbok-oppslagsverk.md, sak #629; Magnus 14.12.2026)
+
+- **1** «?» i hver meny (steg 244, OV5 i docs/planer/handbok-oppslagsverk.md, sak #629; Magnus 14.12.2026)
+
 ## `src/js/ui/10g-wardrobe.js` (205 linjer)
 
 Garderoben: the player changes how his figure looks (Jonas 10.10.2026)
@@ -4108,15 +4114,15 @@ passive gear on screen: the action bar, the fish panel, the chart and the route
   - 236 `wpActCycle(w)`
   - 241 `gearDoAct(act, el)`
 
-## `src/js/ui/10c-dock.js` (628 linjer)
+## `src/js/ui/10c-dock.js` (644 linjer)
 
 ---------- the dock: round buttons along the bottom that follow what the boat is doing, and the drawer at the side ----------
 
 - **1** the dock: round buttons along the bottom that follow what the boat is doing, and the drawer at the side
-- **425** the drawer
-- **534** the calm (UI 2, U2-4, 07.11.2026; docs/planer/ui-2-staaende.md 4.5, Jonas' V8 A 06.11.2026)
-  - 601 `renderActs()`
-  - 614 `showroomTick()`
+- **428** the drawer
+- **550** the calm (UI 2, U2-4, 07.11.2026; docs/planer/ui-2-staaende.md 4.5, Jonas' V8 A 06.11.2026)
+  - 617 `renderActs()`
+  - 630 `showroomTick()`
 
 ## `src/js/ui/10d-helm.js` (51 linjer)
 

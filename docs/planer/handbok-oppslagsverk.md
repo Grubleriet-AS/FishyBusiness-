@@ -141,12 +141,19 @@ Magnus hadde samme dag skrevet planen «Hjelp der du står» (PR #630, sak #629,
 - **Magnus tar veien inn fra hver flate:** «?» i telefonens tittellinje (`shell` i `ui/phone/06-render.js`) og skuffens overskrift (`#drawerTitle`), bare der flaten har en side, og trykkene i trakten. Det er OV5 her (steg 244), og han eier det.
 - **Hver flate skal ha en side.** Sideformatet får et felt for hvilke flater siden hører til (bygges i OV2, så Magnus har noe å peke på), og en sjekk teller flatene uten side. De første sidene for flatene er de Magnus pekte ut for de første ti minuttene (levering, is, fiske, last, Vær, Fiskeguiden, Kvote, Regler), som skrives i OV3.
 - **PR #630 er lukket uten å flettes** (14.12.2026; Jonas: «Magnus lar meg overta styringen av PR 630, dermed kan vi gjøre hva vi vil med den»). Stegene 240–243 der hadde samme numre som stegene her. Sak #629 står åpen og følger arbeidet. Det som var nytt i planen hans, er tatt inn her:
-  - **To felles overskrifter dekker nesten alt:** telefonens tittellinje (`.ph-top` i `shell`, `ui/phone/06-render.js`) for de 27 appene, og skuffens (`#drawerTitle` i `src/index.html`, sidene i `PHONE.DRAWER`, `ui/phone/11-rederi.js`) for rundt 21 sider. «?» står bare der flaten har en side, så det blir ingen døde knapper (steg 244).
+  - **To felles overskrifter dekker nesten alt:** telefonens tittellinje (`.ph-top` i `shell`, `ui/phone/06-render.js`) for de 27 appene, og skuffens (`#drawerTitle` i `src/index.html`, sidene i `PHONE.DRAWER`, `ui/phone/11-rederi.js`) for rundt 21 sider. «?» står på alle flatene, grå der siden mangler, og de grå trykkene telles for seg (Magnus 14.12.2026, steg 244; se «Bygd i steg 244» under).
   - **Trykket telles** som `cloudEv('hjelp', {s: flate, a: side})`, og vises i admin sammen med resten (steg 246).
   - **«Mer om …» på varekortene** (`ICMORE` i `ui/05a-itemcard.js`) peker i dag på et tips; den kan peke på en side når siden finnes.
   - **Ordboka i Regler** (`rmTerm`) og Fiskeguiden lenkes til, ikke kopieres.
   - **Trykkflata** prøves også i 390×844 (en telefon), ikke bare de to nettbrettformatene.
   - **Flatene uten overskrift** (stripa, kartplotteren, dekksdagboka, rommene i 3D) har trange tommelsoner og tas til slutt, med egne bilder: steg 249 (OV8).
+
+**Bygd i steg 244 (14.12.2026, Magnus' økt, grenen `hjelpknapp-244`), og det som ble annerledes enn over:**
+
+- **Feltet `flater` kom med steg 244, ikke OV2**, fordi knappen trengte noe å peke på: valgfritt, en liste med menyer (`APPS` og `DRAWER`), én side per meny, sjekket i bygget (`tools/handbok/sider.mjs`). OV2 kan bygge videre på det.
+- **«?» står på alle menyene, grå der siden mangler** (Magnus 14.12.2026), ikke «bare der flaten har en side». Grå trykk telles for seg (`hjelp_mangler {s}`), så OV7 kan vise hvilke menyer spillerne vil ha forklart før sidene finnes.
+- **To av de tre sidene peker på en meny:** `line-staatid` på «Redskap» (fanen i Om bord) og `baatene-side-om-side` på «Båthandel» (`fartoy`). `spilltid` hører ikke til én meny.
+- Alt om knappen: ««?» i hver meny» i `docs/systemer/ui-og-telefon.md`.
 
 **Tall som skifter med året (tips fra Magnus' økt, bekreftet i koden 14.12.2026).** Kvotetallene skal leses fra `yearQuota(år)` (`core/03d-quota.js`), ikke som faste 2026-verdier: fra 2027 viser Kvote-appen andre tall, og testutgaven er alt i 2027. `core/18-fakta.js` har ingen kvotetall i OV1, og de tre sidene nevner ingen, så ingenting er feil nå. Regelen gjelder fra OV3:
 
