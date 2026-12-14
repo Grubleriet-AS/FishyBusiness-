@@ -176,6 +176,7 @@ COVER['src/js/core/05e-sjovei.js'] += ['radartest']   # (steg 181: 19 e, the rea
 COVER['src/js/core/05f-kjolvann.js'] = ['wakeshot', 'sea3d', 'driftwake']   # (#461: the wake's profile, unit test kjolvannprofil.test.mjs)
 COVER['tests/egnsei.py'] = ['egnsei']; COVER['tests/salgskatt.py'] = ['salgskatt']; COVER['src/js/ui/08-actions.js'] = COVER.get('src/js/ui/08-actions.js', []) + ['salgskatt', 'rutestopp']; COVER['src/js/ui/07-guide.js'] = COVER.get('src/js/ui/07-guide.js', []) + ['salgskatt']; COVER['tests/radarforklaring.py'] = ['radarforklaring']; COVER['src/js/ui/03h-radar.js'] = COVER['src/js/ui/03h-radar.js'] + ['radarforklaring']; COVER['tests/esctest.py'] = ['esctest']; COVER['src/js/ui/08-actions.js'] = COVER.get('src/js/ui/08-actions.js', []) + ['esctest']; COVER['tests/bifangstord.py'] = ['bifangstord']; COVER['tests/flatefangst.py'] = ['flatefangst']; COVER['src/js/ui/05j-catchfeed.js'] = COVER['src/js/ui/05j-catchfeed.js'] + ['flatefangst']   # (Discord 12.12.2026: the fleet's catch in 3D and on the cards)
 COVER['tests/driftwake.py'] = ['driftwake']   # (the water a slow hull leaves, and the wake off a route, 10.12.2026)
+LITE += ['engelsk10']; LONG['engelsk10'] = 3600; COVER['tests/engelsk10.py'] = ['engelsk10']   # the first ten minutes in English, no Norwegian word (The Cold Blue, steg 234)
 COVER['tests/gl1test.py'] = ['gl1test']
 COVER['src/js/ui/10y-vhf-audio.js'] = ['vhfaudio']; COVER['tests/vhfaudio.py'] = ['vhfaudio']
 COVER['src/js/ui/10e-sound.js'] = COVER.get('src/js/ui/10e-sound.js', []) + ['vhfaudio']   # (SND.ac, steg 207)
