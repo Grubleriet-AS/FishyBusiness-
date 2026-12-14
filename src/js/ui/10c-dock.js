@@ -107,9 +107,11 @@ const DOCK = (() => {
   function menuItems(m){
     const b = S.boat, p = port(), H = S.t / 60;
     // fuel is sold at the plant and at the yard (Jonas 07.10.2026)
-    const bunkerItem = () => { const need = BOAT.fuelCap - b.fuel;
-      return I('bunker', 'bunker', 'Bunkring', 'Fuel', {act:'fuel', off:!p.fuel ? [L('Det er ikke drivstoff å få i ' + p.name + '.', 'There is no fuel to be had in ' + p.name + '.')] : need < 0.5 ? [L('Tanken er full.', 'The tank is full.')] : portBusy(b) ? [L('Vent til arbeidet på kaia er ferdig.', 'Wait until the work on the quay is done.')] : null,
-        why:!p.fuel ? L('Ikke drivstoff her', 'No fuel here') : need < 0.5 ? L('Tanken er full', 'The tank is full') : portBusy(b) ? L('Vent på kaiarbeidet', 'Wait for the quay') : null}); };
+    // (on the yard's slip, a job on the hull or a repair, she is out of the water until it is done (view3d/07-harbour-unit.js liftStep), so
+    // she does not go over to the bunker quay: tilbakemelding #1258, Bunkring took her there still up on the lift, in the air)
+    const bunkerItem = () => { const need = BOAT.fuelCap - b.fuel, slip = hasBunker(b.port) && berthKind(b) !== 'bunker' && (S.jobs || []).some(j => (j.kind === 'hull' || j.kind === 'repair') && j.until != null && j.until > S.t);
+      return I('bunker', 'bunker', 'Bunkring', 'Fuel', {act:'fuel', off:!p.fuel ? [L('Det er ikke drivstoff å få i ' + p.name + '.', 'There is no fuel to be had in ' + p.name + '.')] : need < 0.5 ? [L('Tanken er full.', 'The tank is full.')] : portBusy(b) ? [L('Vent til arbeidet på kaia er ferdig.', 'Wait until the work on the quay is done.')] : slip ? [L('Båten står på slippen til verftet er ferdig.', 'The boat is on the slip until the yard is done.')] : null,
+        why:!p.fuel ? L('Ikke drivstoff her', 'No fuel here') : need < 0.5 ? L('Tanken er full', 'The tank is full') : portBusy(b) ? L('Vent på kaiarbeidet', 'Wait for the quay') : slip ? L('Står på slippen', 'On the slip') : null}); };
     if (m === 'horn') return typeof HAIL !== 'undefined' && HAIL.menuItems ? HAIL.menuItems(I) : [];   // the signals of rule 34 (ui/10n-hail.js, Ø11.2)
     if (m === 'marked') return [
       I('lever', 'lever', 'Lever', 'Land', {page:'lever', off:!portServices(p, berthKind(b)).mottak && [L('Det er ikke noe fiskemottak i ' + p.name + '.', 'There is no fish plant in ' + p.name + '.')], why:L('Ikke noe mottak her', 'No plant here'), pri:portServices(p, berthKind(b)).mottak && holdTotal() > 0.5 && !b.land}),
