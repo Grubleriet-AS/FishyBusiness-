@@ -801,6 +801,11 @@ D3 += ['maal3d']
 for _f in ('src/js/view3d/18-setup.js', 'src/js/view3d/25-controls.js', 'src/js/ui/11-boot.js', 'tests/maal3d.py'):
     COVER[_f] = COVER.get(_f, []) + ['maal3d']
 
+# the gear work's progress on a phone: the bar in the status strip and the work before a yellow warning on line 3 (Discord 14.12.2026)
+LITE += ['framdrift']; COVER['tests/framdrift.py'] = ['framdrift']; COVER['tests/unit/framdrift.test.mjs'] = []
+for _f in ('src/js/ui/04-panels-instruments.js', 'src/js/core/10-gear.js', 'src/styles.css'):
+    COVER[_f] = COVER.get(_f, []) + ['framdrift']
+
 # (last in the file, steg 225, 11.12.2026: it stood above the lines from «S5» on, so run as a script the tests registered below it
 # (leppetest, ordkvalitet, landfast, chunkstart) were in no list and covered no file: «changed» and «all» never ran them, and chunkstart,
 # named, ran without 3D. Imported (tools/regresjon/) they were there all along)
