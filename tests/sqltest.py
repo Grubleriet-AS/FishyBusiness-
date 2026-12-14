@@ -2573,6 +2573,8 @@ def main():
             # (that file puts its own top_list back, the one that counts at every call: the kept leaderboard's file after it again, as in
             # the real order, so the checks of the list below go through the body the game gets; ttl_s stays 0, the file changes no row)
             if topc: SH['topc'] = run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', os.path.join(ROOT, 'supabase', 'migrations', '20261206150000_top_cache.sql')).returncode
+            # (and CB4's file after that, which carries the body of top_list with the flag on the rows, steg 236)
+            if topc and os.environ.get('SQL_CB4') != '0': SH['cb4'] = run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', os.path.join(ROOT, 'supabase', 'migrations', '20261214200000_cb4_felles.sql')).returncode
             # (and it puts its own saves_cheat_check back, the one from before the card table and the fiskarlag's agreements: the later files
             # that carry the check after it again, in the real order, so the checks of the kroner below stand against the check the game
             # gets. Before 07.12.2026 everything below ran against the check of 30.11.2026)
@@ -5295,17 +5297,23 @@ def main():
             CB['nameFree'] = [sql("select public.name_free('%s')" % n, NM, 'authenticated') for n in ('Cunt99', 'Sjark_Nord')]
             F1 = {'sub': 'user_01CB4A', 'role': 'authenticated'}; F2 = {'sub': 'user_01CB4B', 'role': 'authenticated'}; FG = {'sub': '9a1c2a3e-0000-4000-8000-0000000cb4c0', 'role': 'authenticated', 'is_anonymous': True}
             for w_ in (F1, F2, FG): sql("select public.tm_hello('{}')", w_, 'authenticated')
-            # (a game week of their own, 400, so the two are on its list whatever the checks above have landed in the early weeks)
-            for w_ in (F1, F2): sql("""select public.land_put(67250, 2025, 'finnsnes', 'open', '[{"sp":"torsk","kg":50,"kgq":0,"kr":5000}]')""", w_, 'authenticated')
+            for w_ in (F1, F2): sql("""select public.land_put(1000, 2025, 'finnsnes', 'open', '[{"sp":"torsk","kg":50,"kgq":0,"kr":5000}]')""", w_, 'authenticated')
             h1 = sql("select left(md5('dsb' || 'user_01CB4A'), 10)")
-            row = lambda who: next((r for r in json.loads(sql("select public.top_list('kg', 400, 'all', 0, 100)", who, 'authenticated'))['rows'] if r['hid'] == h1), {'none': True})
+            # (week 5 has the landings of the checks above too: the pages are read until F1's row is found)
+            def row(who, kind='kg', w=5):
+                for off in range(0, 2000, 100):
+                    rs = json.loads(sql("select public.top_list('%s', %d, 'all', %d, 100)" % (kind, w, off), who, 'authenticated'))['rows']
+                    hit = next((r for r in rs if r['hid'] == h1), None)
+                    if hit: return hit
+                    if len(rs) < 100: break
+                return {'none': True}
             CB['before'] = [row(F2).get('cc', 'none' if row(F2).get('none') else None), row(F1).get('cc', 'none' if row(F1).get('none') else None)]
             CB['set'] = [sql("select public.flag_set('no')", F1, 'authenticated'), sql("select public.flag_set('XX1')", F1, 'authenticated'), sql("select public.flag_set('SE')", FG, 'authenticated')]
             CB['on'] = [row(F2).get('cc'), row(F1).get('cc')]
-            CB['kr'] = next((r.get('cc') for r in json.loads(sql("select public.top_list('kr', 400, 'all', 0, 100)", F2, 'authenticated'))['rows'] if r['hid'] == h1), 'none')
+            CB['kr'] = row(F2, 'kr').get('cc', 'none')
             # the sea time list: F1 given sea time above everyone, so the row is on the first page
             ttl0 = sql("select ttl_s from public.top_cfg"); sql("update public.players set fs = 1e9 where id = 'user_01CB4A'; update public.top_cfg set ttl_s = 0")
-            CB['fs'] = next((r.get('cc') for r in json.loads(sql("select public.top_list('fs', 0, 'all', 0, 100)", F2, 'authenticated'))['rows'] if r['hid'] == h1), 'none')
+            CB['fs'] = row(F2, 'fs', 0).get('cc', 'none')
             sql("update public.top_cfg set ttl_s = %d" % int(ttl0))
             CB['off'] = [sql("select public.flag_set('')", F1, 'authenticated'), row(F2).get('cc')]
             CB['others'] = sql("select count(*) from public.profiles where flag is not null")
@@ -5328,7 +5336,7 @@ def main():
               {k: CB.get(k) for k in ('enMiss', 'noMiss', 'passHit', 'err')})
         print(ok(CB.get('name') == ['bad', 'bad', 'bad', 'ok'] and CB.get('nameFree') == ['f', 't']), 'CB4: et brukernavn med et slikt ord blir ikke godtatt (name_claim, name_free)', CB.get('name'), CB.get('nameFree'))
         print(ok(CB.get('before') == [None, None] and CB.get('set') == ['ok', 'bad', 'guest'] and CB.get('on') == ['NO', 'NO'] and CB.get('kr') == 'NO' and CB.get('fs') == 'NO' and CB.get('off') == ['ok', None] and CB.get('others') == '0'),
-              'CB4: flagget på topplista: ingen har det før spilleren slår det på, de andre ser det da (uke og totalt), av igjen med tomt valg; gjest og feil kode avvist',
+              'CB4: flagget på topplista: ingen har det før spilleren slår det på, de andre ser det da (kilo, kroner og fartstid), av igjen med tomt valg; gjest og feil kode avvist',
               {k: CB.get(k) for k in ('before', 'set', 'on', 'kr', 'fs', 'off', 'others', 'err')})
         print(ok(CB.get('com', {}).get('start') == 2 and CB.get('com', {}).get('d1') == 1 and CB.get('comNo') == 0 and (CB.get('en') or {}).get('start', 0) >= 2 and CB.get('same') is True
                  and [['com', 'en', 2], ['no', 'no', 1]] == [g for g in CB.get('groups', []) if g[0] != 'ukjent'] and any(g[0] == 'ukjent' and g[2] >= 1 for g in CB.get('groups', [])) and CB.get('noPlayer') == [True, True]),
