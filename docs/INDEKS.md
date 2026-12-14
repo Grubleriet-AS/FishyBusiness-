@@ -45,6 +45,7 @@ Les denne først, så bare dokumentet for systemet du skal endre, og `docs/BACKL
 | `haill-pub-og-bonus.md` | Haill og puben, Skippertak og Kaiboden, innloggingsbonusen, puben i 3D. Reglene for ekte penger står i `docs/engasjement.md`. | `core/03-simulation.js` (`HAILL`, `STREAK`), `ui/10i-shop.js`, `tools/harbour/pub.py` |
 | `skyen-og-felles-verden.md` | Skyen (Supabase, WorkOS), felles verden V1–V3 og sanntidsreléet, fartstid og «Mens du var borte», innlastingen og innloggingen, push, sesongene, venner, delte merker, tuting, slep, fiskarlagene spillerne stifter selv (Fiskarlag 2). | `ui/10f-cloud.js`, `ui/10g-push.js`, `ui/10h-world.js`, `ui/10l-share.js`, `ui/10x-lag.js`, `supabase/`, `tools/server/` (reléet i `rt/`) |
 | `tilbakemelding-og-admin.md` | Tilbakemeldingsagenten og rutinen, admin, Tilbakemelding-appen. | `ui/06e-feedback.js`, `src/admin/`, `tools/feedback/`, `supabase/functions/feedback-agent` |
+| `../claude-prosjekt/LES.md` | Claude-prosjektet på claude.ai for spillerstøtte: instruksene, kunnskapsfila, oppsettet og overgangen til Claude Code. | `docs/claude-prosjekt/` |
 | `opning-og-veiledning.md` | Åpningsscenen og veiledningen «Første tur». | `ui/07b-first-trip.js`, `ui/08b-letter.js`, `ui/08c-start.js`, `tools/opening/` |
 | `ui-og-telefon.md` | Knappelinja, skuffen og «Sett ut», dekksdagboka, telefon, nettbrett og PC. | `ui/phone/` (delene av `05-phone.js`, én per app), `ui/07-guide.js`, `ui/08-actions.js`, `src/styles.css` |
 | `lyd.md` | Lyden, og lydsignalene på sjøen (5.25b, Ø11.2). | `ui/10e-sound.js` |
