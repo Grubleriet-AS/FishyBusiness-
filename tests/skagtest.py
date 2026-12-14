@@ -58,9 +58,10 @@ async def main():
                 check(f['zone'] == 'skag' and not f['block'] and f['blockCod'] and f['v'] == 'warn' and 'skag5' in f['keys'], name + ': outside the baseline the jig is not stopped, the answer is yellow (skag5), fishing for cod is closed', f)
                 check(f['kg'] > 5 and f['byc'] and abs(f['byc']['kg'] - f['kg']) <= 2, name + ': she fishes there, and the hold counts the catch as taken in the Skagerrak', f)
                 if not f['byc']: continue
-                # (the game's own test, read every minute: over 5 % cod in the spell on the place, from 20 kg; said once a trip)
+                # (the game's own test, read every minute: over 5 % cod in the spell on the place, from 20 kg; said once a trip, and again only
+                # once the share has been under four fifths of the limit and goes over anew, 05-vessels.js fish)
                 over = f['ever']
-                check((f['told'] == 1 and '§ 5' in f['text'] and ('skagby' in f['kv'] or f['bOver'] <= 0.5)) if over else f['told'] == 0, name + (': over 5 % cod: the word once, with the paragraph, and the coast guard remarks on it' if over else ': at most 5 % cod here: no word'), f)
+                check((f['told'] >= 1 and '§ 5' in f['text'] and ('skagby' in f['kv'] or f['bOver'] <= 0.5)) if over else f['told'] == 0, name + (': over 5 % cod: the word once, with the paragraph, and the coast guard remarks on it' if over else ': at most 5 % cod here: no word'), f)
             else:
                 check(f['zone'] == 'nsjo' and 'skag5' not in f['keys'] and f['byc'] is None and f['told'] == 0 and f['conf'] == 0 and 'skagby' not in f['kv'], name + ': nothing from the Skagerrak (the North Sea\'s own zone from Ø10c, tests/sor62test.py; no bycatch count, no word)', f)
             l = await pg.evaluate(LAND)
