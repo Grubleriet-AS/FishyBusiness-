@@ -131,7 +131,7 @@
       // (only while the bait chosen is short, and with saithe enough in the hold for a tub at least; the independent check 14.12.2026)
       if ((B[u.b] || 0) < kg - 1e-9 && !S.boat.land){ const own = BAIT_OWN.map(sp => [sp, S.hold.filter(x => x.sp === sp).reduce((a, x) => a + x.kg, 0)]).filter(x => x[1] + (B[x[0]] || 0) >= K.baitKg);
         for (const [sp, okg] of own){ const need = Math.max(K.baitKg - (B[sp] || 0), n * K.baitKg - (B[sp] || 0)); if ((B[sp] || 0) >= n * K.baitKg - 1e-9) continue; const m = Math.min(Math.floor(okg), Math.ceil(need));
-          h.push(cbtn('grown', 'data-k="' + sp + '" data-n="' + m + '" data-sel="1"', L('Bruk ' + m + ' kg ' + spLc(sp) + ' fra lasten som agn', 'Use ' + m + ' kg of ' + spLc(sp) + ' from the hold as bait'), true) + '<p class="ph-note">' + L('Seien teller på kvoten din.', 'The saithe counts on your quota.') + '</p>'); } }
+          h.push(cbtn('grown', 'data-k="' + sp + '" data-n="' + m + '" data-sel="1"', L('Bruk ' + m + ' kg ' + spLc(sp) + ' fra lasten som agn', 'Use ' + m + ' kg of ' + spLc(sp) + ' from the hold as bait'), true) + (BAIT_Q[sp] ? '<p class="ph-note">' + L(SPECIES[sp].no + ' fra lasten teller på kvoten din.', SPECIES[sp].en + ' from the hold counts on your quota.') + '</p>' : '')); } }
       if (o.shed){ const fee = egnFee(lk, n, u.b); h.push(cbtn('gregn', 'data-lk="' + lk + '" data-n="' + n + '" data-b="' + u.b + '" data-m="shed"', L('Egnebua egner ' + n + ' med ' + bn, 'The shed baits ' + n + ' with ' + bn) + ' · ' + kr(fee), fee <= spendable(), 'p')); }
     } else {
       const groups = Object.keys(bt).filter(k => bt[k] > 0).sort((a, c) => bt[c] - bt[a]); if (!groups.includes(u.b)) u.b = groups[0];

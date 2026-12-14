@@ -263,7 +263,9 @@ const BAITS = {
   // (Løkkeborg, HI report 24-2013: «I dag bruker autolineflåten vanligvis en 50/50-blanding av akkar og saury»; saury «effektivt for både
   // torsk og hyse»). The price is an estimate (squid was 14.5-17 kr/kg in 2012; no price list for 2026 read)
   saury:{no:'Saury', en:'Pacific saury', kr:24, f:{torsk:1.3, hyse:1.3, sei:1.0}, d:0.8}};
-const BAIT_OWN = ['sei'];   // king crab is far too dear for bait (the bait crab is shore crab, bought)
+// (mackerel and herring from 14.12.2026, Jonas: «Makrell og sild»: they are the baits of the same name; king crab is far too dear for bait, and
+// the bait crab is shore crab, bought. The kinds that have a quota meter count on it when they become bait: BAIT_Q)
+const BAIT_OWN = ['sei', 'makrell', 'sild'], BAIT_Q = {sei:1, makrell:1};
 const baitF = (k, sp) => { const B = BAITS[k]; return !B ? 1 : B.f[sp] != null ? B.f[sp] : B.d; };
 // what the jig takes of a species against the plain jig (1), as fish() counts it (core/05-vessels.js): the species' own jig factor (SPECIES.jig:
 // the Greenland halibut next to none) times the halibut pilk's pull (targetF: halibut much more, the rest a fifth, nothing in the closed
@@ -282,14 +284,14 @@ const baitKg = pg => Object.values(baitOf(pg)).reduce((a, v) => a + v, 0);
 function btOf(L0){ if (!L0.bt) L0.bt = {}; let sum = 0; for (const k in L0.bt) sum += L0.bt[k]; if (sum !== L0.baited) L0.bt.makrell = Math.max(0, (L0.bt.makrell || 0) + L0.baited - sum); return L0.bt; }
 // the kind to use: the one chosen if there is enough of it, else the one there is most of
 function baitPick(pg, kg){ const B = baitOf(pg), pref = pg.baitPref || 'makrell'; if ((B[pref] || 0) >= kg - 1e-9) return pref; let best = null; for (const k in B) if (B[k] >= kg - 1e-9 && (!best || B[k] > B[best])) best = k; return best; }
-// own saithe from the hold as bait, in port before the landing or at sea (Jonas 14.12.2026: «Også til sjøs», after Simon on Discord with 78 kg
+// own saithe, mackerel or herring from the hold as bait, in port before the landing or at sea (Jonas 14.12.2026: «Også til sjøs», after Simon on Discord with 78 kg
 // of saithe aboard and no bait; before, only at a fish plant). It counts on the quota wherever it is taken: the game's own careful choice, as the
 // landing regulation (FOR-2014-05-06-607) has no word on bait or own use, and fish that is not landed is no landing there (§ 3; read 14.12.2026)
 function baitFromHold(sp, kg){
   const b = S.boat, pg = S.pgear; if (!BAIT_OWN.includes(sp) || b.land) return 0;
   let left = kg; for (let i = S.hold.length - 1; i >= 0 && left > 0.01; i--){ const x = S.hold[i]; if (x.sp !== sp) continue; const t = Math.min(x.kg, left), fr = t / x.kg; x.kg -= t; x.n = Math.max(0, Math.round(x.n * (1 - fr))); left -= t; if (x.kg < 0.01) S.hold.splice(i, 1); }
-  const got = kg - left; if (got <= 0) return 0; baitOf(pg)[sp] = (baitOf(pg)[sp] || 0) + got; if (sp === 'sei') quotaState().sei += got;
-  log('Tok ' + fmt(got, 0) + ' kg ' + SPECIES[sp].no.toLowerCase() + ' fra lasten til agn' + (sp === 'sei' ? ' (teller på kvoten).' : '.'), 'Took ' + fmt(got, 0) + ' kg of ' + SPECIES[sp].en.toLowerCase() + ' from the hold for bait' + (sp === 'sei' ? ' (counted on the quota).' : '.'));
+  const got = kg - left; if (got <= 0) return 0; baitOf(pg)[sp] = (baitOf(pg)[sp] || 0) + got; if (BAIT_Q[sp]){ const q = quotaState(); q[sp] = (q[sp] || 0) + got; }
+  log('Tok ' + fmt(got, 0) + ' kg ' + SPECIES[sp].no.toLowerCase() + ' fra lasten til agn' + (BAIT_Q[sp] ? ' (teller på kvoten).' : '.'), 'Took ' + fmt(got, 0) + ' kg of ' + SPECIES[sp].en.toLowerCase() + ' from the hold for bait' + (BAIT_Q[sp] ? ' (counted on the quota).' : '.'));
   return got;
 }
 const gid = p => p + (S.gseq = (S.gseq || 0) + 1);

@@ -1999,7 +1999,7 @@ Kystvakta: the inspection at the quay or on the field (Oppdrag 2 V1, 30.10.2026;
   - 320 `kvWhatSno(r)`
   - 339 `kvFinish()`
 
-## `src/js/core/10-gear.js` (1270 linjer)
+## `src/js/core/10-gear.js` (1272 linjer)
 
 passive gear: nets, line and pots that stand in the sea while the boat is away
 
@@ -2017,102 +2017,102 @@ passive gear: nets, line and pots that stand in the sea while the boat is away
   - 239 `kingArea(p)`
   - 245 `newPGear()`
 - **246** bait (the user's list 04.10.2026): five kinds, each good for its own. Krabbe is the cheapest and fair on everything; reke is for
-  - 271 `jigTake(sp, H, tackle)`
-  - 278 `baitMixF(w, sp)`
-  - 280 `baitOf(pg)`
-  - 282 `btOf(L0)`
-  - 284 `baitPick(pg, kg)`
-  - 288 `baitFromHold(sp, kg)`
-  - 301 `setLog(s, no, en, k)`
-  - 302 `mySets(vid)`
-  - 305 `hasHauler(kind)`
-  - 310 `haulerX(kind, eq = S.equip, type)`
-  - 311 `setterX(kind, eq = S.equip, type)`
-- **316** the rig: a boat is rigged for one kind of fishing at a time. Jigging needs a hand jig or reels; line and pots
-  - 322 `rigGuess()`
-  - 328 `rigOf()`
-  - 337 `handGear(kind, type = S.boat && S.boat.type)`
-  - 340 `rigNoRoom(kind, type = S.boat && S.boat.type)`
-  - 341 `rigHas(r)`
-  - 344 `rigWrong(kind)`
-  - 346 `haulerNoFit(kind)`
-  - 356 `rigBlock(r)`
-  - 368 `rigSet(r)`
-- **370** what the vessel owns: aboard, ashore (baiting, mending) and in the sea
-  - 371 `ownedUnits(kind)`
-  - 378 `gearRoom(kind)`
-- **380** buying (in port)
-  - 384 `equipCount(k)`
-  - 385 `buyGate(what, spec, lv)`
-  - 415 `tierGate(k, lv)`
-  - 436 `jigTierBack(type, n0, lv)`
-  - 446 `jigAshore(type, n0, lv)`
-  - 451 `tierBuy(k, lv)`
-  - 461 `buyGear(what, spec, n)`
-  - 498 `joinNets(id1, id2)`
-  - 499 `splitNets(id, n)`
-- **501** rules for setting at a place
-  - 503 `segDist(p, a, b)`
-  - 504 `nearSet(p, km)`
-  - 505 `gearRules(kind, spec, p)`
-  - 545 `setGeom(p, hdg, km)`
-  - 552 `setGeomExact(p, hdg, km)`
-- **554** the work at sea: status stays 'fishing' with b.gop, so deck work, rest rules, auto-return and the tub pause work as before
-  - 555 `gopUnitMin(g, H, hs)`
-  - 582 `startSet(kind, spec, fishAfter, hdg)`
-  - 608 `startHaul(sid, reset, fishAfter)`
-  - 627 `endLines(op, kind, d)`
-  - 630 `thiefOf(s)`
-  - 640 `haulSlow(g)`
-  - 645 `gearOpMinute(H, W, hs)`
-  - 675 `finishSet(g, H)`
-  - 693 `gopEnd(g)`
-  - 695 `gopAfter(b = S.boat)`
-  - 699 `gearUnset(s, n)`
-  - 709 `gopAbort(why)`
-  - 733 `gearBack(s, n, cond, W)`
-  - 740 `wearNets(s, g)`
-  - 749 `haulUnit(g, H, SL)`
-  - 770 `haulRest(g, s)`
-  - 777 `haulWaits(g)`
-  - 779 `landFish(sp, kg, key, mesh, p, H, hook, fresh, g)`
-  - 801 `landLep(kg, p, H, g)`
-  - 818 `netLen(w)`
-  - 819 `retain(sp, key, mesh, w)`
-  - 826 `sampleSel(sp, key, mesh, p, H)`
-  - 829 `landCrabs(g, n, kg)`
-  - 843 `haulLast(g, s, H)`
-  - 848 `finishHaul(g, H)`
-- **893** a station on a route or the standing plan: haul what stands here and set it again, or set new gear if nothing stands here.
-  - 897 `cycleSpec(kind, want, n)`
-  - 915 `gearCycle(w, fishAfter)`
-  - 933 `opsGearNeeds(o)`
-  - 943 `opsGearAfter()`
-  - 950 `setPts(s)`
-- **952** in the sea, every hour: catch, losses, weather and deadlines (company level)
-  - 953 `soakHour(s, H)`
-  - 1020 `potsOver(type = S.boat && S.boat.type, pg = S.pgear, sets = mySets()`
-  - 1024 `lepOver(type = S.boat && S.boat.type, pg = S.pgear, sets = mySets()`
-  - 1025 `lepUnfit()`
-  - 1029 `potsUnfit()`
-  - 1052 `gearHour(H)`
-- **1097** gear that drifts (steg 183, R3 of docs/planer/radar.md)
-  - 1108 `gearDriftStep(a, b, W, wd, c, h, land, gs)`
-  - 1115 `gearAdrift(s, kr)`
-  - 1121 `gearDriftHour(s, H, land)`
-  - 1134 `gearFound(s, k)`
-  - 1145 `reportLost(sid)`
-  - 1153 `netMended(l)`
-- **1154** in port: baiting at the shed or by the crew, mending by the crew or at the net loft in Finnsnes
-  - 1160 `egnOrder(lk, n, bait)`
-  - 1174 `egnHands()`
-  - 1183 `egnSelf(lk, n, bait)`
-  - 1204 `stripSelf(lk, bait, n, then)`
-  - 1218 `mendSelf(nid)`
-  - 1229 `botOrder(nid)`
-  - 1240 `gearJob(j)`
-  - 1252 `gearJobCancel(j)`
-  - 1259 `shoreTick()`
+  - 273 `jigTake(sp, H, tackle)`
+  - 280 `baitMixF(w, sp)`
+  - 282 `baitOf(pg)`
+  - 284 `btOf(L0)`
+  - 286 `baitPick(pg, kg)`
+  - 290 `baitFromHold(sp, kg)`
+  - 303 `setLog(s, no, en, k)`
+  - 304 `mySets(vid)`
+  - 307 `hasHauler(kind)`
+  - 312 `haulerX(kind, eq = S.equip, type)`
+  - 313 `setterX(kind, eq = S.equip, type)`
+- **318** the rig: a boat is rigged for one kind of fishing at a time. Jigging needs a hand jig or reels; line and pots
+  - 324 `rigGuess()`
+  - 330 `rigOf()`
+  - 339 `handGear(kind, type = S.boat && S.boat.type)`
+  - 342 `rigNoRoom(kind, type = S.boat && S.boat.type)`
+  - 343 `rigHas(r)`
+  - 346 `rigWrong(kind)`
+  - 348 `haulerNoFit(kind)`
+  - 358 `rigBlock(r)`
+  - 370 `rigSet(r)`
+- **372** what the vessel owns: aboard, ashore (baiting, mending) and in the sea
+  - 373 `ownedUnits(kind)`
+  - 380 `gearRoom(kind)`
+- **382** buying (in port)
+  - 386 `equipCount(k)`
+  - 387 `buyGate(what, spec, lv)`
+  - 417 `tierGate(k, lv)`
+  - 438 `jigTierBack(type, n0, lv)`
+  - 448 `jigAshore(type, n0, lv)`
+  - 453 `tierBuy(k, lv)`
+  - 463 `buyGear(what, spec, n)`
+  - 500 `joinNets(id1, id2)`
+  - 501 `splitNets(id, n)`
+- **503** rules for setting at a place
+  - 505 `segDist(p, a, b)`
+  - 506 `nearSet(p, km)`
+  - 507 `gearRules(kind, spec, p)`
+  - 547 `setGeom(p, hdg, km)`
+  - 554 `setGeomExact(p, hdg, km)`
+- **556** the work at sea: status stays 'fishing' with b.gop, so deck work, rest rules, auto-return and the tub pause work as before
+  - 557 `gopUnitMin(g, H, hs)`
+  - 584 `startSet(kind, spec, fishAfter, hdg)`
+  - 610 `startHaul(sid, reset, fishAfter)`
+  - 629 `endLines(op, kind, d)`
+  - 632 `thiefOf(s)`
+  - 642 `haulSlow(g)`
+  - 647 `gearOpMinute(H, W, hs)`
+  - 677 `finishSet(g, H)`
+  - 695 `gopEnd(g)`
+  - 697 `gopAfter(b = S.boat)`
+  - 701 `gearUnset(s, n)`
+  - 711 `gopAbort(why)`
+  - 735 `gearBack(s, n, cond, W)`
+  - 742 `wearNets(s, g)`
+  - 751 `haulUnit(g, H, SL)`
+  - 772 `haulRest(g, s)`
+  - 779 `haulWaits(g)`
+  - 781 `landFish(sp, kg, key, mesh, p, H, hook, fresh, g)`
+  - 803 `landLep(kg, p, H, g)`
+  - 820 `netLen(w)`
+  - 821 `retain(sp, key, mesh, w)`
+  - 828 `sampleSel(sp, key, mesh, p, H)`
+  - 831 `landCrabs(g, n, kg)`
+  - 845 `haulLast(g, s, H)`
+  - 850 `finishHaul(g, H)`
+- **895** a station on a route or the standing plan: haul what stands here and set it again, or set new gear if nothing stands here.
+  - 899 `cycleSpec(kind, want, n)`
+  - 917 `gearCycle(w, fishAfter)`
+  - 935 `opsGearNeeds(o)`
+  - 945 `opsGearAfter()`
+  - 952 `setPts(s)`
+- **954** in the sea, every hour: catch, losses, weather and deadlines (company level)
+  - 955 `soakHour(s, H)`
+  - 1022 `potsOver(type = S.boat && S.boat.type, pg = S.pgear, sets = mySets()`
+  - 1026 `lepOver(type = S.boat && S.boat.type, pg = S.pgear, sets = mySets()`
+  - 1027 `lepUnfit()`
+  - 1031 `potsUnfit()`
+  - 1054 `gearHour(H)`
+- **1099** gear that drifts (steg 183, R3 of docs/planer/radar.md)
+  - 1110 `gearDriftStep(a, b, W, wd, c, h, land, gs)`
+  - 1117 `gearAdrift(s, kr)`
+  - 1123 `gearDriftHour(s, H, land)`
+  - 1136 `gearFound(s, k)`
+  - 1147 `reportLost(sid)`
+  - 1155 `netMended(l)`
+- **1156** in port: baiting at the shed or by the crew, mending by the crew or at the net loft in Finnsnes
+  - 1162 `egnOrder(lk, n, bait)`
+  - 1176 `egnHands()`
+  - 1185 `egnSelf(lk, n, bait)`
+  - 1206 `stripSelf(lk, bait, n, then)`
+  - 1220 `mendSelf(nid)`
+  - 1231 `botOrder(nid)`
+  - 1242 `gearJob(j)`
+  - 1254 `gearJobCancel(j)`
+  - 1261 `shoreTick()`
 
 ## `src/js/core/10b-gearcare.js` (276 linjer)
 

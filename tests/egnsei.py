@@ -31,11 +31,19 @@ async def main():
           P.lines.bank.baited = 0; P.lines.bank.bt = {}; P.bait = {}; S.hold = [{sp:'sei', cls:SPECIES.sei.ref, kg:2, n:1, bled:true, iced:true, hr:0, fresh:90, gut:true, hook:true}];
           PHONE.dact('redskap', 'egnui', {lk:'bank', m:'egn'}); DOCK.redraw(); R.few = !!Q('[data-pa=grown]');
           P.bait = {makrell:60}; S.hold[0].kg = 78; PHONE.dact('redskap', 'egnui', {lk:'bank', m:'egn'}); DOCK.redraw(); R.mak = [!!Q('[data-pa=grown]')];
+          // mackerel and herring from the hold too (Jonas 14.12.2026: «Makrell og sild»): mackerel counts on its quota, herring has no quota meter
+          P.bait = {}; P.lines.bank.baited = 0; P.lines.bank.bt = {}; const qm0 = quotaState().makrell || 0;
+          S.hold = [{sp:'makrell', cls:SPECIES.makrell.ref, kg:40, n:80, bled:true, iced:true, hr:0, fresh:90, gut:false, hook:true}, {sp:'sild', cls:SPECIES.sild.ref, kg:30, n:120, bled:true, iced:true, hr:0, fresh:90, gut:false, hook:true}];
+          PHONE.dact('redskap', 'egnui', {lk:'bank', m:'egn'}); DOCK.redraw(); R.more = [...document.querySelectorAll('#drawerBody [data-pa=grown]')].map(e => e.dataset.k).sort();
+          const bm = Q('[data-pa=grown][data-k=makrell]'); if (bm) bm.click(); R.mak2 = [Math.round(baitOf(P).makrell || 0), Math.round((quotaState().makrell || 0) - qm0)];
+          R.sild = baitFromHold('sild', 20); R.sildBait = Math.round(baitOf(P).sild || 0);
           DOCK.close(); PHONE.show(false); return R; })())"""))
         check(r['btn'] and 'sei' in r['btn'].lower(), 'til sjøs har egnesiden en knapp for sei fra lasten', r)
         check(r['bait'] > 0 and r['bait'] + r['hold'] == 78 and r['quota'] == r['bait'], 'seien går fra lasten til agnet og teller på kvoten som eget bruk', r)
         check(r['go'] and r['go'][0] == 'sei' and not r['go'][1], 'egningen med sei er valgt og kan startes', r['go'])
         check(r['few'] is False and r['mak'][0] is False, 'ingen knapp med for lite sei til én stamp, eller når makrellen om bord rekker', [r['few'], r['mak']])
+        check(r['more'] == ['makrell', 'sild'] and r['mak2'][0] > 0 and r['mak2'][1] == r['mak2'][0], 'makrell og sild fra lasten kan også bli agn; makrellen teller på makrellkvoten', [r['more'], r['mak2']])
+        check(r['sild'] == 20 and r['sildBait'] == 20, 'sild fra lasten blir agn (ingen kvotemåler for sild)', [r['sild'], r['sildBait']])
         check(not errs, 'ingen sidefeil', errs[:3])
         await b.close()
 
