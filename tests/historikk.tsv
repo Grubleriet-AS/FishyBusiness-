@@ -8678,3 +8678,6 @@
 2026-12-14 16:21	ccr-5e1ba2f4-pusvyd	1335f11+	hbtest	OK	41	lite	alene	
 2026-12-14 16:33	ccr-5e1ba2f4-pusvyd	7ceb641	hbtest	OK	43	lite	samtidig	
 2026-12-14 16:34	ccr-5e1ba2f4-pusvyd	7ceb641	hjelpknapptest	OK	55	lite	samtidig	
+2026-12-14 16:34	ccr-5e1ba2f4-pusvyd	f8c866c	adminbuytest	OK	10	lite	samtidig	
+2026-12-14 16:34	ccr-5e1ba2f4-pusvyd	f8c866c	vesseltest	OK	11	lite	samtidig	
+2026-12-14 16:36	ccr-5e1ba2f4-pusvyd	f8c866c+	hbtest	OK	42	lite	alene	
