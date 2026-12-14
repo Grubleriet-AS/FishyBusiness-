@@ -34,7 +34,7 @@ async def main():
           for (let k = 0; k < 15 && cz && cz.zTold; k++){ if (S.fsess) S.fsess.zc = 0; min(); } R.rearm = cz ? !cz.zTold : null;   // (a minute with no catch asks nothing)
           for (let k = 0; k < 15 && cz && !cz.zTold; k++){ if (S.fsess) S.fsess.zc = S.fsess.zk; min(); }
           R.told2 = S.msgs.slice(n0).filter(m => m.from === 'Regler' && /bifangst/.test(m.no)).length;
-          bycHere = by0; relLive = rl0; b.status = 'idle'; b.fishUntil = null; return R;   // (idle, not port: she has no harbour out here, and the HUD would look one up) })()"""))
+          bycHere = by0; relLive = rl0; b.status = 'idle'; b.fishUntil = null; return R; /* (idle, not port: she has no harbour out here, and the HUD would look one up) */ })()"""))
         check(r['cod'] > 0 and r['cod'] / max(1, r['kg']) > 0.05, 'the boat took cod over the 5 % share (the setting for the word)', r)
         check(r['spells'] >= 2 and r['told'] == 1, 'a new spell on the place every 25 minutes (as when she drifts 300 m), each over the share: the bycatch word comes once', r)
         check(r.get('rearm') and r.get('told2') == 2, 'the share under the limit on the same trip and over it anew: the word comes once more', r)
