@@ -1,7 +1,7 @@
 // The handbook's pages (OV1, 14.12.2026, docs/planer/handbok-oppslagsverk.md): src/handbok/<id>.json, one file a page, so two
 // sessions that each write a page never meet in the same file (as the patch notes, tools/ci/patchfil.mjs). build.mjs reads them
 // through here and lays them out as dist/handbok.json, which the game fetches the first time the handbook is opened
-// (ui/07d-oppslag.js); the page itself carries none of it. The web pages are built from the same files later (OV4).
+// (ui/07d-oppslag.js); the page itself carries none of it. The web pages are built from the same files (OV4, tools/handbok/nett.mjs).
 //
 // A page file is text and cannot carry code: a JSON object with exactly the fields below, strings only, both languages always,
 // no «<» or «>» (the texts are laid into HTML), no control characters and none of the build's own marks. Anything else stops
@@ -92,9 +92,9 @@ export function menyer(src){
 }
 
 // Every page file under src/<DIR>, read and sorted by id. Throws with every fault: a file that is not a page, or a «se» that
-// names a page that is not there.
-export function lesAlle(src){
-  const d = join(src, DIR), feil = [], sider = [];
+// names a page that is not there. (dir: another folder of pages than src/<DIR>, for a test that builds from a copy, OV4)
+export function lesAlle(src, dir){
+  const d = dir || join(src, DIR), feil = [], sider = [];
   for (const navn of existsSync(d) ? readdirSync(d).sort() : []){
     if (!navn.endsWith('.json')) continue;                  // (LES.md says how a page is written)
     const r = les(navn, readFileSync(join(d, navn), 'utf8'));

@@ -107,6 +107,16 @@ export default function (t){
   { const s = {tittel:['T', 'T'], blokker:[['Se [[line-staatid]], [[tid.rate]] ganger.', 'See [[line-staatid]], [[tid.rate]] times.']]};
     t.ok([0, 1].every(l => tekster(s, l).every(x => !/\[\[|\]\]/.test(K.hbTekst(x, l ? 'en' : 'no').replace(/\[\[[a-z0-9][a-z0-9-]*\]\]/g, '')))), 'en lenke til en side er ikke et merke som står igjen'); }
 
+  // (OV4, steg 243) the web pages' addresses: the one switch (HB_WEB, core/00b-game-site.js), read by the build and by «Del lenke».
+  // Seen red before the function was there (hbWebUrl is not a function)
+  t.ok(typeof K.hbWebUrl === 'function', 'kjernen har hbWebUrl');
+  if (typeof K.hbWebUrl === 'function')
+    t.eq([K.hbWebUrl('torskekvoten', 'no'), K.hbWebUrl('torskekvoten', 'en'), K.hbWebUrl('', 'no'), K.hbWebUrl(null, 'en'), K.hbWebUrl('is', 'en', 'test.detstorebla.no'), K.hbWebUrl('is', 'xx')],
+      ['https://' + K.HB_WEB.no.host + '/' + K.HB_WEB.no.dir + '/torskekvoten', 'https://' + K.HB_WEB.en.host + '/' + K.HB_WEB.en.dir + '/torskekvoten', 'https://' + K.HB_WEB.no.host + '/' + K.HB_WEB.no.dir + '/',
+        'https://' + K.HB_WEB.en.host + '/' + K.HB_WEB.en.dir + '/', 'https://test.detstorebla.no/' + K.HB_WEB.en.dir + '/is', 'https://' + K.HB_WEB.no.host + '/' + K.HB_WEB.no.dir + '/is'],
+      'nettsidenes adresse: siden på språket, forsida uten id, testutgavens vert for begge, norsk for et ukjent språk');
+  t.eq([K.HB_WEB.no.host, K.HB_WEB.en.host], [K.GAME_SITES.no.host, K.GAME_SITES.en.host], 'norsk på detstorebla.no og engelsk på thecoldbluegame.com (Jonas 14.12.2026)');
+
   // the reader takes a page and nothing else
   const god = {id:'x', emne:'redskap', type:'fakta', tittel:['Norsk', 'English'], ord:[['a'], ['b']], blokker:[['Avsnitt.', 'Paragraph.'], {h:['Over', 'Head']}, {li:[['En', 'One']]}, {tabell:'baater'}], se:['y'], kilde:[['Kilde', 'Source']]};
   const med = (o, navn = 'x.json') => les(navn, JSON.stringify({...god, ...o}));

@@ -511,6 +511,14 @@ for _f in ('src/js/ui/07d-oppslag.js', 'tools/handbok/sider.mjs', 'src/js/ui/07c
            'src/js/ui/phone/14-act.js', 'src/styles.css', 'src/index.html'):
     COVER[_f] = COVER.get(_f, []) + ['hjelpknapptest']
 
+# The handbook's web pages (OV4, steg 243, tools/handbok/nett.mjs): the pages in both languages, the addresses, the sitemap, robots.txt,
+# the test edition's noindex, the weight, «Åpne i spillet» (?hb=, ui/11-boot.js) and «Del lenke» (ui/07d-oppslag.js), all seen by
+# handboknett (a page file, src/handbok/<id>.json, is covered as 07d-oppslag.js is, _Cover below)
+LITE += ['handboknett']
+for _f in ('tests/handboknett.py', 'tools/handbok/nett.mjs', 'src/handbok/side.html', 'src/handbok/side.css', 'src/js/core/00b-game-site.js', 'src/js/ui/07d-oppslag.js',
+           'tools/handbok/sider.mjs', 'src/js/ui/11-boot.js', 'src/js/ui/phone/14-act.js', 'build.mjs', 'src/brand/logo.svg', 'src/brand/logo-en.svg'):
+    COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['handboknett']))
+
 
 class _Cover(dict):
     """COVER, asked for a patch note in a file of its own (src/js/ui/phone/patch/<id>.json, steg 238): such a file is new with every

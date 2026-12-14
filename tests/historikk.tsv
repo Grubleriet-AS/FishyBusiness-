@@ -8681,3 +8681,7 @@
 2026-12-14 16:34	ccr-5e1ba2f4-pusvyd	f8c866c	adminbuytest	OK	10	lite	samtidig	
 2026-12-14 16:34	ccr-5e1ba2f4-pusvyd	f8c866c	vesseltest	OK	11	lite	samtidig	
 2026-12-14 16:36	ccr-5e1ba2f4-pusvyd	f8c866c+	hbtest	OK	42	lite	alene	
+2026-12-14 18:23	ccr-5e1ba2f4-pusvyd	c363412+	hbtest	OK	40	lite	samtidig	
+2026-12-14 18:23	ccr-5e1ba2f4-pusvyd	c363412+	hjelpknapptest	OK	50	lite	samtidig	
+2026-12-14 18:23	ccr-5e1ba2f4-pusvyd	c363412+	boottest	OK	10	lite	samtidig	
+2026-12-14 18:23	ccr-5e1ba2f4-pusvyd	c363412+	handboknett	OK	27	lite	samtidig	

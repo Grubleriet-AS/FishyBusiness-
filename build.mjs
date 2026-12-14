@@ -12,6 +12,7 @@ import vm from 'node:vm';
 import { createHash } from 'node:crypto';
 import { settInn as patchfiler } from './tools/ci/patchfil.mjs';
 import { lesAlle as handbokSider, pakke as handbokPakke } from './tools/handbok/sider.mjs';
+import { bygg as handbokNett } from './tools/handbok/nett.mjs';
 import { side, maal, lesKilde, form as del, tabell, TABELLER } from './tools/ci/byggmerke.mjs';   // (the build's own marks, read one way by the build and the unit tests)   // (the patch notes in files of their own, steg 238)
 import { brotliCompressSync, gzipSync, constants as ZC } from 'node:zlib';
 import { krymp } from './tools/oppstart/krymp.mjs';
@@ -163,9 +164,16 @@ const CSP_OF = hashes => {
 // (ui/07d-oppslag.js), with the version in the address, so the pages are part of the version: a build that only changes a page is a new build.
 let HANDBOK; try { HANDBOK = handbokPakke(handbokSider(SRC)); } catch (e) { console.error('build: ' + e.message); process.exit(1); }
 writeFileSync(join(DIST, 'handbok.json'), HANDBOK);
+// and the same pages as web pages (OV4, steg 243; tools/handbok/nett.mjs): one a language at the address core/00b-game-site.js names
+// (HB_WEB), a front page a language, sitemap.xml and robots.txt; the test edition's with noindex and no sitemap. A part of the version
+// (the kontroll 14.12.2026): the production makes a new edition only for a new version (tools/server/utgave.py), so a change to the web
+// pages alone, or a new game year on them, would otherwise never reach the players' address. Not in a one-file build (it has no folders)
+let HANDBOK_NETT = '';
+if (!ONE){ try { const r = handbokNett({src:SRC, dist:DIST, kanal:CHANNEL}); HANDBOK_NETT = r.hash; console.log(`${basename(DIST)}/: the handbook's web pages, ${r.filer} (the heaviest ${(r.maks / 1000).toFixed(1)} KB; game year ${r.aar})`); }
+  catch (e){ console.error('build: ' + e.message); process.exit(1); } }
 // (and the shrinker: the page the players get is its output, so a change to it, or turning it off, is a new build)
 const KRYMP_V = process.env.KYST_KRYMP === '0' ? 'av' : readFileSync(join(ROOT, 'tools', 'oppstart', 'krymp.mjs'), 'utf8');
-const ver = createHash('sha256').update(page).update(JSON.stringify(mapMan)).update(JSON.stringify(dataFiles)).update(CSP_OF()).update(HANDBOK).update(KRYMP_V).digest('hex').slice(0, 12);
+const ver = createHash('sha256').update(page).update(JSON.stringify(mapMan)).update(JSON.stringify(dataFiles)).update(CSP_OF()).update(HANDBOK).update(HANDBOK_NETT).update(KRYMP_V).digest('hex').slice(0, 12);
 page = page.replace('</head>', `<meta name="dsb-version" content="${ver}">\n</head>`);
 // and beside the page, for an open game to ask whether a newer build is out (ui/10p-install.js UPDATE; Jonas 06.11.2026)
 writeFileSync(join(DIST, 'version.json'), JSON.stringify({v:ver, at:new Date().toISOString(), ...(CHANNEL ? {ch:CHANNEL} : {})}));

@@ -125,6 +125,7 @@
     else if (a === 'hball'){ HBUI.opp(); }   // (back from a page, the tips or a subject: the search stands as it was)
     else if (a === 'hjq'){ HJQ.trykk(d.hjs); return false; }   // the «?» in an app's title bar (ui/07e-hjelpknapp.js)
     else if (a === 'hbside'){ HBUI.aapne(d.id); }   // a reference page of the handbook (ui/07d-oppslag.js; counted as hbs)
+    else if (a === 'hbdel'){ OPPSLAG.del(d.id); return false; }   // «Del lenke»: the page's web address (OV4, ui/07d-oppslag.js)
     else if (a === 'hbemne'){ HBUI.vis = 'emne:' + d.e; }
     else if (a === 'hbtips'){ HBUI.vis = 'tips'; }
     else if (a === 'hbsvar'){ HBUI.svar(d.id, d.ja === '1'); }

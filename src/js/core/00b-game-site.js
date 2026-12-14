@@ -17,3 +17,13 @@ const gameHome = lang => 'https://' + GAME_SITES[lang === 'en' ? 'en' : 'no'].ho
 function gameUrlOf(proto, host, lang){
   return proto === 'https:' && /(^|\.)(detstorebla\.no|thecoldbluegame\.com)$/i.test(host || '') ? 'https://' + host.toLowerCase() : gameHome(lang);
 }
+// The handbook's pages on the web (OV4, steg 243, docs/planer/handbok-oppslagsverk.md): every page of src/handbok/ is also a page of its
+// own, built by tools/handbok/nett.mjs, at <host>/<dir>/<id> in each language (and the front page at <host>/<dir>/). This is the one
+// switch for where they lie: the build writes them there and makes the canonical and hreflang addresses of it, and «Del lenke» in the
+// handbook (ui/07d-oppslag.js) shares it. Jonas 14.12.2026: the English pages on thecoldbluegame.com from the first day, since the
+// domain was up (before: detstorebla.no/en/handbook until it was). Turned back by en:{host:'detstorebla.no', dir:'en/handbook'}; a
+// move after Google has the pages wants a permanent redirect (301) from the old address in tools/server/Caddyfile.
+const HB_WEB = {no:{host:GAME_SITES.no.host, dir:'handbok'}, en:{host:GAME_SITES.en.host, dir:'handbook'}};
+// a page's web address in a language ('' or no id: the front page); host in place of the language's own (the test edition's, which
+// has one host for both)
+function hbWebUrl(id, lang, host){ const w = HB_WEB[lang === 'en' ? 'en' : 'no']; return 'https://' + (host || w.host) + '/' + w.dir + '/' + (id ? String(id) : ''); }

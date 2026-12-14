@@ -10,7 +10,7 @@ const OPPSLAG = (() => {
   const esc = v => String(v).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'})[c]);
   const li = () => S.lang === 'en' ? 1 : 0, L = (no, en) => S.lang === 'en' ? en : no;
   // the subjects, in the order of the front page
-  const EMNE = {kvote:['Kvoter og hjemmel', 'Quotas and licences'], redskap:['Redskap', 'Gear'], baater:['Båter', 'Boats'], drift:['Driftsplanen', 'The operations plan'], fisk:['Fisken', 'The fish'],
+  const EMNE = {kvote:['Kvoter og hjemmel', 'Quotas and quota rights'], redskap:['Redskap', 'Gear'], baater:['Båter', 'Boats'], drift:['Driftsplanen', 'The operations plan'], fisk:['Fisken', 'The fish'],
     mannskap:['Mannskap', 'Crew'], steder:['Steder', 'Places'], okonomi:['Økonomi', 'Money'], sikkerhet:['Sikkerhet og vær', 'Safety and weather'], spillet:['Spillet', 'The game']};
   // «Vanlige spørsmål» on the front page: the pages of type sporsmaal and veivalg, these first in this order (until OV7 gives the
   // numbers of what is read and searched for), the rest after them by title
@@ -165,6 +165,8 @@ const OPPSLAG = (() => {
     if (s.kilde) h.push('<p class="ph-note">' + esc(L('Kilder: ', 'Sources: ')) + s.kilde.map(p => tekst(p[l])).join(' · ') + '</p>');
     const se = (s.se || []).map(side).filter(x => x);
     if (se.length) h.push('<h5>' + esc(L('Se også', 'See also')) + '</h5>' + se.map(x => '<button class="hb-s" data-pa="hbside" data-id="' + esc(x.id) + '">' + esc(tittel(x)) + '</button>').join(''));
+    // «Del lenke» (OV4): the page on the web, for a player who wants to send the answer on (del below)
+    h.push('<div class="hb-del"><button class="ph-btn sm alt" data-pa="hbdel" data-id="' + esc(s.id) + '">' + esc(L('Del lenke', 'Share link')) + '</button></div>');
     // «Fant du svaret?» once a page a session (counted, OV7 shows it)
     h.push('<div class="hb-svarb">' + (svart ? '<p class="ph-note">' + esc(svart === 'ja' ? L('Takk!', 'Thank you!') : L('Takk. Skriv gjerne hva du lette etter under Tilbakemelding.', 'Thank you. Do write what you looked for under Feedback.')) + '</p>'
       : '<span>' + esc(L('Fant du svaret?', 'Did you find the answer?')) + '</span><button class="ph-btn sm" data-pa="hbsvar" data-id="' + esc(s.id) + '" data-ja="1">' + esc(L('Ja', 'Yes')) + '</button><button class="ph-btn sm" data-pa="hbsvar" data-id="' + esc(s.id) + '" data-ja="0">' + esc(L('Nei', 'No')) + '</button>') + '</div>');
@@ -178,6 +180,19 @@ const OPPSLAG = (() => {
     for (const w of document.querySelectorAll('.hb-tw')){ const s = w.querySelector('.hb-ts'); if (!s || s.dataset.sett) continue; s.dataset.sett = '1';
       const sett = () => { const over = s.scrollWidth > s.clientWidth + 1; w.classList.toggle('mer-h', over && s.scrollLeft + s.clientWidth < s.scrollWidth - 2); w.classList.toggle('mer-v', over && s.scrollLeft > 2); };
       s.addEventListener('scroll', sett, {passive:true}); sett(); }
+  }
+  // «Del lenke» (OV4, steg 243): the page's address on the web in the player's language (hbWebUrl, core/00b-game-site.js: the one switch
+  // for where the web pages lie, which the build reads too), the test edition's own host there. By the phone's share sheet where there
+  // is one, else copied; when neither can be done (no permission, an old browser), the address is shown to be written off. Counted (hbdel)
+  function delUrl(id){ const ch = document.querySelector('meta[name=dsb-channel]'); return hbWebUrl(id, S.lang, ch && typeof location !== 'undefined' ? location.host : ''); }
+  function del(id){
+    const s = side(id); if (!s) return;
+    const url = delUrl(id), vis = () => toast(L('Lenka: ', 'The link: ') + url, 9000);
+    if (typeof cloudEv === 'function') try { cloudEv('hbdel', {id:String(id)}); } catch (e){}
+    const kopier = () => { try { if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(url).then(() => toast(L('Lenka er kopiert: ', 'The link is copied: ') + url, 6000), vis); } catch (e){} vis(); };
+    // (a share the player closes is AbortError: nothing more; any other failure copies)
+    if (navigator.share) try { return navigator.share({title:tittel(s), url}).catch(e => { if (!e || e.name !== 'AbortError') kopier(); }); } catch (e){}
+    kopier();
   }
   // the pages are not here (yet, or the fetch failed): a line that says so
   function venter(){
@@ -196,6 +211,6 @@ const OPPSLAG = (() => {
   const emneSider = k => (sider || []).filter(s => s.emne === k).sort((a, b) => tittel(a).localeCompare(tittel(b))).map(sideRad).join('');
   // (the pages that match a search, every one for an empty search: the name OV1 had, which ui/07e-hjelpknapp.js reads, Magnus' PR #636)
   const finn = q => String(q || '').trim() ? sok(q).sider.map(r => side(r.d.id)) : (sider || []).slice();
-  return {hent, side, html, tittel, sok, finn, rang, dok, ordAv, likt, forFlate, vanlige, emner, emneSider, emneNavn, venter, sideRad, andreRad, EMNE, VANLIGE,
+  return {hent, side, html, tittel, sok, del, delUrl, finn, rang, dok, ordAv, likt, forFlate, vanlige, emner, emneSider, emneNavn, venter, sideRad, andreRad, EMNE, VANLIGE,
     klar:() => !!sider, feilet:() => feilet};
 })();
