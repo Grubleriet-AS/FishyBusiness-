@@ -8689,3 +8689,6 @@
 2026-12-14 18:33	ccr-5e1ba2f4-pusvyd	09e86c6	kanaltest	OK	35	lite	samtidig	
 2026-12-14 18:34	ccr-5e1ba2f4-pusvyd	09e86c6	csptest	OK	87	lite	samtidig	
 2026-12-14 18:34	ccr-5e1ba2f4-pusvyd	09e86c6	spillnavn	OK	8	lite	samtidig	
+2026-12-14 18:35	ccr-5e1ba2f4-pusvyd	552156f	hbtest	OK	41	lite	samtidig	
+2026-12-14 18:35	ccr-5e1ba2f4-pusvyd	552156f	handboknett	OK	32	lite	samtidig	
+2026-12-14 18:35	ccr-5e1ba2f4-pusvyd	552156f	baatbytte	OK	7	lite	samtidig	
