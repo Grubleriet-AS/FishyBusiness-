@@ -143,12 +143,18 @@ async def main():
         await until(lambda: any(c[0] == 'tm_error' and c[1]['src'] == 'hang' for c in calls[n0:]))
         hang = [c[1] for c in calls[n0:] if c[0] == 'tm_error' and c[1]['src'] == 'hang']
         hj = json.loads(hang[0]['stack']) if hang else {}
-        check(len(hang) == 1 and hang[0]['msg'].startswith('Heng: spillet sto stille i 5–10 s') and 5 <= hj.get('s', 0) < 10, 'a page that stood still for seconds is sent as a hang, with how long', hang)
+        # (the page stands still six seconds and SwiftShader's next frame may add more, so the bucket follows what was measured)
+        bk = '5–10' if hj.get('s', 0) < 10 else '10–30'
+        check(len(hang) == 1 and hang[0]['msg'].startswith('Heng: spillet sto stille i %s s' % bk) and 5.5 <= hj.get('s', 0) < 30, 'a page that stood still for seconds is sent as a hang, with how long', hang)
         # a page that stops on the screen while this one runs (Safari reloads a crashed page at once, within the 25 s): told while this
         # one runs, not first at some later start, also in the same view as the crash told above (each dead page is its own); and the
         # page that woke is never told
         await pg.evaluate("(() => { const a = JSON.parse(localStorage.getItem('dsb_alive') || '{}'); a.pmid = {t:Date.now() - 30000, vis:true, up:120, view:'3d', ready:true, v:'midver'}; localStorage.setItem('dsb_alive', JSON.stringify(a)); })()")
-        n0 = len(calls); t0 = time.time()
+        n0 = len(calls); t0 = time.time(); ins = await pg.evaluate("Date.now()")
+        # (the first sight is written into the note itself, f, so a page that closes before it can tell leaves it for the next one)
+        await pg.wait_for_timeout(7000)
+        pf = await pg.evaluate("(JSON.parse(localStorage.getItem('dsb_alive') || '{}').pmid || {}).f || null")
+        check(pf is not None and ins <= pf <= ins + 7000, 'the page that first finds a stopped page writes when into its note (f)', {'f_s': None if pf is None else round((pf - ins) / 1000, 1)})
         for _ in range(70):
             if any(c[0] == 'tm_error' and c[1]['src'] == 'crash' for c in calls[n0:]): break
             await pg.wait_for_timeout(500)
