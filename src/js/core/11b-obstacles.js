@@ -191,6 +191,11 @@ function fixIndex(){
     for (const h of t.npc || []) for (const d of h.docks || []){ const L = d.np * FDOCK.PL, sm = d.s0 + L / 2;
       box(d.o[0] + d.n[0] * sm, d.o[1] + d.n[1] * sm, L / 2, FDOCK.PW / 2, d.n[0], d.n[1], 'flytebrygge');
       box(d.o[0] + d.n[0] * d.s0 / 2, d.o[1] + d.n[1] * d.s0 / 2, d.s0 / 2, 0.8, d.n[0], d.n[1], 'flytebrygge'); }
+    // (and the quays built out over the 3D shore to the harbour's boats, as view3d/22-docks-air.js quayMod draws them: as long as she is
+    // and 2 m more each end in 6 m bays, from 1.5 m in on the shore out to her side; tilbakemelding #1076: the sjark ran in on one at
+    // Vannvåg and lay up on it. FDOCK.ver: moorHarbour has placed them anew)
+    for (const h of t.npc || []) for (const q of h.boats){ const F = q.moored && !q.moored.none && q.moored.face; if (!F || F.dock || !(F.out > 0.3)) continue;
+      box(F.x + F.nx * (F.out - 1.5) / 2, F.z + F.nz * (F.out - 1.5) / 2, Math.ceil((q.L + 4) / 6) * 3, (F.out + 1.5) / 2, F.ux, F.uz, 'kai', true); }
   }
   if (S.naust && S.naust.o){ const n = S.naust, f = {x:n.o[0] - n.u[0] * 0.5, z:n.o[1] - n.u[1] * 0.5}, nx = -n.u[1], nz = n.u[0];
     box(f.x - nx * 1.7, f.z - nz * 1.7, 8.1, 1.7, n.u[0], n.u[1], 'kai'); }

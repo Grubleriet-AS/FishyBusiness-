@@ -361,7 +361,7 @@ function moorAround(h, p){ const out = []; for (const t of vecTilesIn(p.x * 1000
   return out; }
 function moorHarbour(h){
   // fixed again: its own docks and buoys out of the obstacles first (they would push its boats about)
-  if ((h.docks && h.docks.length) || h.boats.some(b => b.moored && b.moored.buoy)){ h.docks = []; FDOCK.ver++; }
+  if ((h.docks && h.docks.length) || h.boats.some(b => b.moored && (b.moored.buoy || (b.moored.face && b.moored.face.out > 0.3)))){ h.docks = []; FDOCK.ver++; }
   h.moorVer = -1;
   const placed = moorAround(h, h), mouth = h.grounds.length ? h.grounds[0].pts[0] : null, need = [], cx = h.x * 1000, cz = h.y * 1000;
   // the quay faces of the harbour that stand in 3D (quayReal) with room left (quayFree), the one her pack's place is at first (the
@@ -434,6 +434,7 @@ function moorHarbour(h){
     placed.push(m.buoy ? {p:m.buoy, hd:m.hd, L:b.L * 2 + 2 * MOOR.PEN, B:b.L * 2 + 2 * MOOR.PEN, buoy:true} : {p:m.p, hd:m.hd, L:b.L, B:b.B});
   }
   if (need.some(b => b.moored.buoy)) FDOCK.ver++;   // the new buoys into the obstacles
+  if (h.boats.some(b => b.moored.face && b.moored.face.out > 0.3)) FDOCK.ver++;   // (and the quays built out to her side: 11b-obstacles.js fixIndex)
   h.moorVer = MOOR.ver; h.moorK = moorKey(h);
 }
 // What a harbour's places stand on (05.11.2026, the lag at sea after havsteget): the vec tiles round it (the quays moorHarbour reads
