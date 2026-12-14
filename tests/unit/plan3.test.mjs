@@ -184,4 +184,16 @@ export default function (t){
     S.pgear.nets = [{ty:'kveite', n:20, mesh:180}]; const bk = K.plan3Band('garn'); S.pgear.nets = [{ty:'bunn', n:20, mesh:180}]; const bb = K.plan3Band('garn'); S.pgear.nets = ns;
     t.ok(bk[0] >= 280 && bk[1] >= 1000 && bk[0] > DRP3.depth.garn[1], 'blåkveitegarn: planen setter dem i eggakanten, ' + bk.join('–') + ' m (torskegarn ' + bb.join('–') + ' m)');
     t.ok(JSON.stringify(bb) === JSON.stringify(DRP3.depth.garn) && K.plan3Band('line') === DRP3.depth.line, 'torskegarn og line har båndene de hadde'); } }
+  // the line on the shelf edge (tilbakemelding #1170): a ring on the Greenland halibut's slope, where a line may be set by hand, has places
+  // for the plan's line; in a ring with water in the line's own band too, the band's water is still picked first (the map reads stubbed)
+  { const keep = ['isLand', 'depthF', 'ruBlockMsg'].map(k => [k, K.get(k)]), ns = S.pgear.lines.bank.n;
+    S.pgear.lines.bank.n = 4; S.pgear.lines.bank.baited = 4;
+    K.set('isLand', () => false); K.set('ruBlockMsg', () => null);
+    const ob = plan3New({x:500, y:300}, 'line', {lk:'bank', bait:'sild'});
+    K.set('depthF', () => 600); const deep = K.plan3Spots(ob);
+    t.ok(deep.length > 0 && !plan3RingWhy(ob, deep), 'bankline i eggakanten, 600 m: ringen har plass for lina (' + deep.length + ' plasser; «' + (plan3RingWhy(ob, deep) || '') + '»)');
+    K.set('depthF', p => p.x < 500 ? 200 : 600); const mix = K.plan3Spots(ob), best = mix.slice().sort((a, b) => a.s - b.s)[0];
+    t.ok(best && best.d === 200, 'med vann både i linas bånd og dypere velges båndets vann først (' + (best && best.d) + ' m)');
+    K.set('depthF', () => 1500); t.ok(K.plan3Spots(ob).length === 0, 'dypere enn eggakanten (1500 m): ingen plass for lina');
+    keep.forEach(([k, v]) => K.set(k, v)); S.pgear.lines.bank.n = ns; }
 }

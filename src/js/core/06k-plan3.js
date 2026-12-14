@@ -17,7 +17,10 @@ const DRP3 = {
   depth:{juksa:[15, 150], line:[30, 400], garn:[10, 200], teiner:[5, 60], auto:[150, 1200], sno:[120, 500],
     // the Greenland halibut net where the fish is: the shelf edge's band (eggaArea in 03-simulation.js, 300 to 1100 m). Before, the plan
     // put every net in the cod net's band and never reached it (Discord 12.12.2026: «man får ikke brukt driftsplan med garn i eggakanten»)
-    garnK:[300, 1100]},
+    garnK:[300, 1100],
+    // the line may stand down the shelf edge too, as it may be set there by hand (the Greenland halibut's slope, eggaArea, to 1100 m;
+    // line on its grounds, J-241-2025): a spot deeper than the line's band is taken, but after the band's water (tilbakemelding #1170)
+    lineK:1100},
   fieldsMax:4, perField:{line:4, teiner:15}, jigPlaces:2, spaceKm:0.4, autoPer:2,
   // a second ring (07.12.2026, Jonas: «To ringer per plan», after a player's wish for more water when the ring is fished down): how far its
   // middle may lie from the first ring's, in the ring's own radii (not nearly the same water, and not hours of sailing between two searches)
@@ -102,7 +105,7 @@ function plan3New(ring, rig, pick){
 // the depth band a plan's gear is set in: its kind's, and for nets of Greenland halibut nets (the first lot, as plan3Take reads them) the slope's
 function plan3Band(gk){ return gk === 'garn' && netTy((S.pgear && S.pgear.nets && S.pgear.nets[0]) || null) === 'kveite' ? DRP3.depth.garnK : DRP3.depth[gk]; }
 function plan3Spots(o, gk0){
-  const gk = gk0 || plan3GearKey(o.rig), band = plan3Band(gk), kind = gk0 === 'juksa' ? null : p2Kind(o), out = [];
+  const gk = gk0 || plan3GearKey(o.rig), band = plan3Band(gk), hi = gk === 'line' ? Math.max(band[1], DRP3.depth.lineK) : band[1], kind = gk0 === 'juksa' ? null : p2Kind(o), out = [];
   // (g: the ring a spot is in, 0 or 1; the second ring's spots inside the first are the first's)
   plan3Rings(o).forEach((c, g) => { const r = c.r, step = r / 4;
     for (let dx = -r; dx <= r + 1e-9; dx += step) for (let dy = -r; dy <= r + 1e-9; dy += step){
@@ -110,7 +113,7 @@ function plan3Spots(o, gk0){
       const q = {x:c.x + dx, y:c.y + dy}; let d;
       if (g && dist(q, o.ring) <= o.ring.r) continue;
       try { if (isLand(q)) continue; d = depthF(q); } catch (e){ continue; }
-      if (!(d >= band[0] && d <= band[1])) continue;
+      if (!(d >= band[0] && d <= hi)) continue;
       const why = kind ? ruBlockMsg({p:q, len:BOAT.len, gear:o.rig === 'teiner' ? 'teiner' : kind, sp:kind === 'teine' ? potSp(undefined, undefined, q) : null, egn:p2Auto(o), H:p2Sno(o) ? p2SnoSeason(S.t / 60, 0).openAt : S.t / 60})
         : ruBlockMsg({p:q, len:BOAT.len, gear:'juksa', sp:o.tackle === 'kveite' ? 'kveite' : null, hand:!(S.equip && S.equip.jukse > 0)});
       if (why) continue;
