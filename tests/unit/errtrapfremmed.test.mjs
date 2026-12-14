@@ -3,20 +3,25 @@
 // event: … e.className.slice …», 21 times on iOS from 02.12.2026) was caught as the game's own. A console.error whose every place is
 // the page's line 1 is left out; one from the game (a line after the first, or a file of its own) or with no stack is still caught.
 // The trap runs here in a function of its own with the browser stubbed and an Error whose stack is the one WebKit gave.
+// The same for the CSP (klynge:16329545, 14.12.2026): on iOS an app's own browser (Facebook, Instagram) puts in a script on line 1 that
+// asks for connect.facebook.net/en_US/pcm.js; the CSP stops it, as it should, and the trap told it as the game's («csp: script-src-elem
+// …», source «https://detstorebla.no/:1:339»). A breach from the page's line 1 is left out; one from a later line or a file of its own
+// is still told.
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const SRC = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'src', 'js', 'errtrap.js'), 'utf8');
 
-function trap(stack){
+function trap(stack, on = {}){
   const noop = () => {}, window = {}, document = {addEventListener:noop, hidden:false};
+  const add = (k, f) => { on[k] = f; };
   const console = {error:noop, warn:noop};
   // (errtrap drops the first two lines of the stack of a new Error: the Error and the trap's own console.error)
   class E extends Error { constructor(m){ super(m); this.stack = stack; } }
-  new Function('window', 'addEventListener', 'document', 'console', 'Error', 'location', SRC)(window, noop, document, console, E,
+  new Function('window', 'addEventListener', 'document', 'console', 'Error', 'location', SRC)(window, add, document, console, E,
     {href:'https://detstorebla.no/?v=1#x'});
-  return {T:window.DSB_ERRTRAP, console};
+  return {T:window.DSB_ERRTRAP, console, on};
 }
 const HEAD = 'Error: console.error\nconsole@https://detstorebla.no/:310:20\n';
 
@@ -37,4 +42,11 @@ export default function (t){
   r = trap('');
   r.console.error('uten stakk');
   t.eq(r.T.q.length, 1, 'console.error uten stakk fanges fortsatt');
+  const csp = (sourceFile, lineNumber, blockedURI) => { const x = trap(''); x.on.securitypolicyviolation({effectiveDirective:'script-src-elem',
+    blockedURI, sourceFile, lineNumber, columnNumber:339}); return x.T.q.length; };
+  t.eq(csp('https://detstorebla.no/', 1, 'https://connect.facebook.net/en_US/pcm.js'), 0, 'CSP-brudd fra et skript lagt inn på linje 1 (pcm.js) meldes ikke');
+  t.eq(csp('https://detstorebla.no/?v=2', 1, 'https://connect.facebook.net/en_US/pcm.js'), 0, 'det samme med spørring i adressen');
+  t.eq(csp('https://detstorebla.no/', 4100, 'https://x.example/a.js'), 1, 'CSP-brudd fra spillets egne linjer meldes fortsatt');
+  t.eq(csp('https://detstorebla.no/data/worker-abc.js', 1, 'blob'), 1, 'CSP-brudd fra en egen fil (linje 1 der) meldes fortsatt');
+  t.eq(csp('', 0, 'https://x.example/b.png'), 1, 'CSP-brudd uten kildefil meldes fortsatt');
 }
