@@ -3062,7 +3062,7 @@ The handbook's facts (OV1, 14.12.2026, docs/planer/handbok-oppslagsverk.md)
   - 142 `hbTekst(s, lang)`
   - 160 `hbTabell(key, lang)`
 
-## `src/js/ui/01-i18n.js` (122 linjer)
+## `src/js/ui/01-i18n.js` (133 linjer)
 
 the logo (src/brand/logo.svg, the user's anchor of 03.11.2026), filled with currentColor: the sign-in's gate (ui/10f-cloud.js) and the
 
@@ -3139,7 +3139,7 @@ THE CHART'S VECTORS (phase K7 of the coast plan): the coast by level of detail, 
   - 190 `chartNamesOf(pk, entry, sc, ox, oy)`
   - 203 `chartNamesSvg(vx0, vy0, vx1, vy1, u, taken, part)`
 
-## `src/js/ui/03-map.js` (975 linjer)
+## `src/js/ui/03-map.js` (976 linjer)
 
 ---------- map ----------
 
@@ -3176,26 +3176,26 @@ THE CHART'S VECTORS (phase K7 of the coast plan): the coast by level of detail, 
   - 421 `updateMapButtons()`
   - 437 `tapName(mp, rr)`
   - 456 `renderStatic()`
-  - 579 `placeNoGo(p)`
-  - 581 `portIcon(p, s, u)`
-  - 602 `anchorPath(x, y, s, u)`
-  - 610 `soundingsSvg(vx0, vy0, vx1, vy1, u, taken)`
-  - 629 `scheduleStatic()`
-  - 634 `aisTrack(id, H)`
-  - 639 `aisInfo(n)`
-  - 658 `sjvChartSvg(u, bp)`
-  - 670 `driftSvg(u, bp)`
-  - 682 `renderAisCard()`
-  - 690 `curArrowsOf(q, u, H, lab, halo)`
-  - 703 `curArrowsSvg(u)`
-  - 721 `renderDyn()`
-  - 823 `pinAdd(mp)`
-  - 828 `pinOpen(id, fresh)`
-  - 848 `pinKb()`
-  - 883 `ptrUp(e)`
-  - 913 `unzoom()`
-  - 920 `portByLabel(pt)`
-  - 925 `addWaypoint(pt)`
+  - 580 `placeNoGo(p)`
+  - 582 `portIcon(p, s, u)`
+  - 603 `anchorPath(x, y, s, u)`
+  - 611 `soundingsSvg(vx0, vy0, vx1, vy1, u, taken)`
+  - 630 `scheduleStatic()`
+  - 635 `aisTrack(id, H)`
+  - 640 `aisInfo(n)`
+  - 659 `sjvChartSvg(u, bp)`
+  - 671 `driftSvg(u, bp)`
+  - 683 `renderAisCard()`
+  - 691 `curArrowsOf(q, u, H, lab, halo)`
+  - 704 `curArrowsSvg(u)`
+  - 722 `renderDyn()`
+  - 824 `pinAdd(mp)`
+  - 829 `pinOpen(id, fresh)`
+  - 849 `pinKb()`
+  - 884 `ptrUp(e)`
+  - 914 `unzoom()`
+  - 921 `portByLabel(pt)`
+  - 926 `addWaypoint(pt)`
 
 ## `src/js/ui/03b-route.js` (383 linjer)
 
@@ -3467,7 +3467,7 @@ Kvotemarkedet: Kvote → Marked (KM3 of docs/planer/kvotemarkedet.md; Jonas 07.1
   - 192 `kxBoatRow(v)`
   - 199 `kmAct(a, d)`
 
-## `src/js/ui/phone/05-rigg-innst-admin.js` (197 linjer)
+## `src/js/ui/phone/05-rigg-innst-admin.js` (207 linjer)
 
 the rig: one kind of fishing at a time, chosen in Om bord › Redskap when none of the boat's gear is in the sea (D4, Jonas 13.11.2026:
 
@@ -3481,7 +3481,7 @@ the rig: one kind of fishing at a time, chosen in Om bord › Redskap when none 
   - 100 `innstLyd()`
   - 112 `innstGfx()`
   - 140 `innst()`
-  - 172 `admin()`
+  - 178 `admin()`
 
 ## `src/js/ui/phone/06-render.js` (119 linjer)
 
@@ -3527,7 +3527,7 @@ the home screen (UI 2, U2-6; Jonas 06.11.2026, V6 A and V2 A in docs/planer/ui-2
   - 116 `merker()`
   - 128 `lore()`
 
-## `src/js/ui/phone/09-vaer-post-salg-redning.js` (228 linjer)
+## `src/js/ui/phone/09-vaer-post-salg-redning.js` (231 linjer)
 
 --- weather
 
@@ -3538,9 +3538,9 @@ the home screen (UI 2, U2-6; Jonas 06.11.2026, V6 A and V2 A in docs/planer/ui-2
   - 28 `post()`
 - **34** sales organisation
   - 38 `salg(s)`
-- **206** rescue
-  - 207 `redning()`
-- **227** vessels: my vessel overview and the market
+- **209** rescue
+  - 210 `redning()`
+- **230** vessels: my vessel overview and the market
 
 ## `src/js/ui/phone/10-fartoy.js` (473 linjer)
 
@@ -3666,7 +3666,7 @@ Kystmegleren: boats players sell to each other (B1–B8 in docs/planer/etter-ton
   - 243 `mgAfter(key, okNo, okEn)`
   - 245 `mgAct(a, d)`
 
-## `src/js/ui/phone/14-act.js` (462 linjer)
+## `src/js/ui/phone/14-act.js` (463 linjer)
 
   - 6 `repayStore()`
   - 9 `act(a, d)`
@@ -3897,7 +3897,7 @@ the phone's Fiskeguide app (08.10.2026; Jonas: «en intuitiv app til telefonen d
   - 480 `renderPanel()`
   - 484 `panelBusy()`
 
-## `src/js/ui/07b-first-trip.js` (339 linjer)
+## `src/js/ui/07b-first-trip.js` (350 linjer)
 
 ---------- «Første tur»: the guided first trip every new player goes through ----------
 
@@ -3925,9 +3925,9 @@ the phone's Fiskeguide app (08.10.2026; Jonas: «en intuitiv app til telefonen d
   - 257 `tutScrollSlip()`
   - 260 `tutAllow(what)`
   - 278 `tutView(st)`
-  - 285 `tutUpdate()`
-  - 308 `tipPlace(txt, T0, o)`
-  - 333 `tipToast()`
+  - 296 `tutUpdate()`
+  - 319 `tipPlace(txt, T0, o)`
+  - 344 `tipToast()`
 
 ## `src/js/ui/07c-handbook.js` (357 linjer)
 
@@ -4004,7 +4004,7 @@ actions
   - 556 `plotSetOpen(on)`
   - 599 `kinoUi()`
 
-## `src/js/ui/08b-letter.js` (127 linjer)
+## `src/js/ui/08b-letter.js` (128 linjer)
 
 ---------- the opening: the letter from Father ----------
 
@@ -4013,7 +4013,7 @@ actions
   - 32 `letterSound(kind)`
   - 44 `showLetter(done)`
 
-## `src/js/ui/08c-start.js` (202 linjer)
+## `src/js/ui/08c-start.js` (203 linjer)
 
 «Hvor står fars naust?»: where a new game starts (05.10.2026)
 
@@ -4023,9 +4023,9 @@ actions
   - 52 `startRing(pt)`
   - 53 `startWx(pt, H0)`
   - 61 `showStart(done)`
-  - 145 `tutMixAt(q, H, len, land)`
-  - 156 `tutFieldNear(pt, land, skip)`
-  - 180 `chooseStart(pt, onProgress)`
+  - 146 `tutMixAt(q, H, len, land)`
+  - 157 `tutFieldNear(pt, land, skip)`
+  - 181 `chooseStart(pt, onProgress)`
 
 ## `src/js/ui/09-hand-fishing.js` (87 linjer)
 
@@ -4165,7 +4165,7 @@ SOUND (the user's wish 03.10.2026)
   - 20 `wakeDrop()`
   - 21 `wakeSet(on)`
 
-## `src/js/ui/10f-cloud.js` (1642 linjer)
+## `src/js/ui/10f-cloud.js` (1653 linjer)
 
 THE CLOUD (04.10.2026; docs/lansering.md E and F)
 
@@ -4221,84 +4221,84 @@ THE CLOUD (04.10.2026; docs/lansering.md E and F)
   - 634 `cloudAsk()`
   - 644 `cloudConsent(yes, by)`
   - 650 `cloudBegin()`
-  - 661 `cloudEv(k, d)`
-  - 662 `cloudFlush(end)`
-- **671** the errors (04.10.2026; caught everywhere since 02.11.2026, js/errtrap.js)
-  - 682 `srcMapStr(s)`
-  - 695 `errNoise(msg)`
-  - 703 `errSporOf(kind, msg)`
-  - 709 `errWithSpor(stack, spor)`
-  - 721 `cloudErr(msg, src, stack, kind, opt)`
-  - 734 `errSend(e)`
-  - 739 `errStored()`
-  - 740 `errQueue()`
-  - 741 `errKeep(list)`
-  - 747 `errFlush()`
-  - 771 `errStart()`
-- **783** a page that stops or stands still while it is on the screen
-  - 794 `aliveRead()`
-  - 795 `aliveBeat(gone)`
-  - 808 `aliveCheck()`
-  - 841 `hangWatch()`
-- **858** the save between devices (05.10.2026; supabase/migrations/20261005200000_save_sync.sql)
-  - 865 `syncGet()`
-  - 875 `aheadGet()`
-  - 876 `aheadSet(on)`
-  - 877 `passSet(on)`
-  - 880 `cloudEvLater(k, d)`
-  - 881 `syncSet(rev, at, rv, sq)`
-  - 887 `deviceId()`
-  - 891 `deviceName()`
-  - 896 `cloudStatus(s)`
-  - 897 `cloudStatusText()`
-  - 919 `saveSum(o)`
-  - 932 `sumText(m)`
-  - 943 `cloudKeptNote(where)`
-  - 948 `cloudTake(cs, kept)`
-  - 955 `cloudSync(cs)`
-  - 1029 `cloudBehind(failed, e)`
-  - 1041 `cloudSaveSoon(closing, manual)`
-  - 1094 `cloudSoon(ms)`
-- **1095** one device at a time (13.10.2026, supabase/migrations/20261013120000_active.sql)
-  - 1105 `cloudFp()`
-  - 1106 `cloudClaim(wait)`
-  - 1120 `cloudBeat(now)`
-  - 1136 `cloudWake()`
-  - 1142 `cloudPassed(h)`
-  - 1157 `cloudHeldShow(h)`
-  - 1166 `cloudPlayHere()`
-  - 1176 `cloudCheckHead()`
-  - 1185 `cloudConflict(cl, moved)`
-  - 1237 `cloudLogout(anyway)`
-  - 1259 `cloudWipe()`
-  - 1268 `cloudOutAsk()`
-  - 1281 `cloudHist()`
-  - 1289 `cloudRestore(id)`
-- **1308** what is measured: the game's own functions, wrapped once they are all defined
-  - 1309 `cloudHooks()`
-- **1340** the account card in Settings
-  - 1341 `cloudCard()`
-  - 1366 `histRows()`
-  - 1384 `cloudAccountDel()`
-  - 1395 `cloudMediaDel()`
-  - 1401 `cloudAct(a, d)`
-- **1438** registering, for a guest: in the game's own words, never a wall before the third landing
-  - 1447 `guestHave()`
-  - 1453 `guestAsk(why)`
-  - 1479 `nameWhy(v)`
-  - 1496 `namesKept()`
-  - 1497 `namesKeep(o)`
-  - 1499 `namesApply()`
-  - 1507 `nameTake(n, quiet)`
-  - 1517 `nameCheck()`
-  - 1538 `nameSuggest()`
-  - 1547 `nameAsk(why, reason)`
-  - 1572 `guestOpenAsk()`
-  - 1584 `nameNudge(force)`
-  - 1599 `guestNudge(step)`
-  - 1611 `guestLogin(src)`
-  - 1617 `guestRegister(signIn)`
-  - 1636 `guestGift()`
+  - 663 `cloudEv(k, d)`
+  - 664 `cloudFlush(end)`
+- **673** the errors (04.10.2026; caught everywhere since 02.11.2026, js/errtrap.js)
+  - 684 `srcMapStr(s)`
+  - 697 `errNoise(msg)`
+  - 705 `errSporOf(kind, msg)`
+  - 711 `errWithSpor(stack, spor)`
+  - 723 `cloudErr(msg, src, stack, kind, opt)`
+  - 736 `errSend(e)`
+  - 741 `errStored()`
+  - 742 `errQueue()`
+  - 743 `errKeep(list)`
+  - 749 `errFlush()`
+  - 773 `errStart()`
+- **785** a page that stops or stands still while it is on the screen
+  - 802 `aliveRead()`
+  - 803 `aliveBeat(gone)`
+  - 816 `aliveCheck()`
+  - 852 `hangWatch()`
+- **869** the save between devices (05.10.2026; supabase/migrations/20261005200000_save_sync.sql)
+  - 876 `syncGet()`
+  - 886 `aheadGet()`
+  - 887 `aheadSet(on)`
+  - 888 `passSet(on)`
+  - 891 `cloudEvLater(k, d)`
+  - 892 `syncSet(rev, at, rv, sq)`
+  - 898 `deviceId()`
+  - 902 `deviceName()`
+  - 907 `cloudStatus(s)`
+  - 908 `cloudStatusText()`
+  - 930 `saveSum(o)`
+  - 943 `sumText(m)`
+  - 954 `cloudKeptNote(where)`
+  - 959 `cloudTake(cs, kept)`
+  - 966 `cloudSync(cs)`
+  - 1040 `cloudBehind(failed, e)`
+  - 1052 `cloudSaveSoon(closing, manual)`
+  - 1105 `cloudSoon(ms)`
+- **1106** one device at a time (13.10.2026, supabase/migrations/20261013120000_active.sql)
+  - 1116 `cloudFp()`
+  - 1117 `cloudClaim(wait)`
+  - 1131 `cloudBeat(now)`
+  - 1147 `cloudWake()`
+  - 1153 `cloudPassed(h)`
+  - 1168 `cloudHeldShow(h)`
+  - 1177 `cloudPlayHere()`
+  - 1187 `cloudCheckHead()`
+  - 1196 `cloudConflict(cl, moved)`
+  - 1248 `cloudLogout(anyway)`
+  - 1270 `cloudWipe()`
+  - 1279 `cloudOutAsk()`
+  - 1292 `cloudHist()`
+  - 1300 `cloudRestore(id)`
+- **1319** what is measured: the game's own functions, wrapped once they are all defined
+  - 1320 `cloudHooks()`
+- **1351** the account card in Settings
+  - 1352 `cloudCard()`
+  - 1377 `histRows()`
+  - 1395 `cloudAccountDel()`
+  - 1406 `cloudMediaDel()`
+  - 1412 `cloudAct(a, d)`
+- **1449** registering, for a guest: in the game's own words, never a wall before the third landing
+  - 1458 `guestHave()`
+  - 1464 `guestAsk(why)`
+  - 1490 `nameWhy(v)`
+  - 1507 `namesKept()`
+  - 1508 `namesKeep(o)`
+  - 1510 `namesApply()`
+  - 1518 `nameTake(n, quiet)`
+  - 1528 `nameCheck()`
+  - 1549 `nameSuggest()`
+  - 1558 `nameAsk(why, reason)`
+  - 1583 `guestOpenAsk()`
+  - 1595 `nameNudge(force)`
+  - 1610 `guestNudge(step)`
+  - 1622 `guestLogin(src)`
+  - 1628 `guestRegister(signIn)`
+  - 1647 `guestGift()`
 
 ## `src/js/ui/10g-push.js` (211 linjer)
 
@@ -4318,7 +4318,7 @@ PUSH NOTIFICATIONS (05.10.2026, the list's 9: «Push-varsler i appen»; supabase
   - 202 `pushCatToggle(k)`
   - 207 `pushToggle()`
 
-## `src/js/ui/10h-world.js` (448 linjer)
+## `src/js/ui/10h-world.js` (476 linjer)
 
 ---------- the shared world V3: the other players' boats (05.10.2026; supabase/migrations/20261005220000_presence.sql) ----------
 
@@ -4329,32 +4329,36 @@ PUSH NOTIFICATIONS (05.10.2026, the list's 9: «Push-varsler i appen»; supabase
   - 79 `peerLogo(hid, ver)`
 - **89** the shared world V2 (05.10.2026; core/03-simulation.js WSH): one sea, one quota and one market. Every ten minutes, and soon
   - 98 `worldShare()`
-- **125** the leaderboards (05.10.2026; Salgslaget → Toppliste; supabase/migrations/20261006020000_toplist.sql): the players of the whole
-  - 140 `worldTop(w, grp, kind, mo)`
-  - 165 `worldTopMoreOk(e)`
-  - 169 `worldTopMore(e)`
-  - 182 `worldTopWatch(e)`
-  - 194 `bygdeTop(w)`
-  - 207 `evTop(ev, y)`
-  - 218 `evCloseTick()`
-- **224** the race Lindesnes–Nordkapp in the cloud (KL3, steg 118; supabase/migrations/20261113200000_kapplop.sql, core/09o-kapplop.js)
-  - 231 `lopSync()`
-  - 266 `lopTop(wk)`
-- **276** the real-time relay (Ø16, S2 in docs/planer/sanntid-posisjoner.md, 05.11.2026; Jonas «kjør på» 03.11.2026: «like smooth som når
-  - 296 `rtUrl()`
-  - 303 `rtWant()`
-  - 304 `rtTick()`
-  - 312 `rtRetry(ms)`
-  - 313 `rtClose(code, ms)`
-  - 314 `rtOpen()`
-  - 331 `rtSend(now)`
-  - 346 `rtClock(T, p)`
-  - 347 `rtRecv(data)`
-  - 373 `rtPubIds(pt)`
-  - 381 `rtVel(B, i)`
-  - 387 `rtPose(id)`
-  - 400 `rtTurn(B)`
-  - 434 `worldStart()`
+- **125** the flag on the leaderboard (CB4, steg 236, supabase/migrations/20261214200000_cb4_felles.sql): the player may show the country as
+  - 138 `flagName(cc, lang)`
+  - 142 `flagSet(cc)`
+  - 143 `flagSync()`
+- **152** the leaderboards (05.10.2026; Salgslaget → Toppliste; supabase/migrations/20261006020000_toplist.sql): the players of the whole
+  - 167 `worldTop(w, grp, kind, mo)`
+  - 193 `worldTopMoreOk(e)`
+  - 197 `worldTopMore(e)`
+  - 210 `worldTopWatch(e)`
+  - 222 `bygdeTop(w)`
+  - 235 `evTop(ev, y)`
+  - 246 `evCloseTick()`
+- **252** the race Lindesnes–Nordkapp in the cloud (KL3, steg 118; supabase/migrations/20261113200000_kapplop.sql, core/09o-kapplop.js)
+  - 259 `lopSync()`
+  - 294 `lopTop(wk)`
+- **304** the real-time relay (Ø16, S2 in docs/planer/sanntid-posisjoner.md, 05.11.2026; Jonas «kjør på» 03.11.2026: «like smooth som når
+  - 324 `rtUrl()`
+  - 331 `rtWant()`
+  - 332 `rtTick()`
+  - 340 `rtRetry(ms)`
+  - 341 `rtClose(code, ms)`
+  - 342 `rtOpen()`
+  - 359 `rtSend(now)`
+  - 374 `rtClock(T, p)`
+  - 375 `rtRecv(data)`
+  - 401 `rtPubIds(pt)`
+  - 409 `rtVel(B, i)`
+  - 415 `rtPose(id)`
+  - 428 `rtTurn(B)`
+  - 462 `worldStart()`
 
 ## `src/js/ui/10i-shop.js` (552 linjer)
 
