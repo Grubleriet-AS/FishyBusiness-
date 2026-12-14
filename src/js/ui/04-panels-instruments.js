@@ -133,6 +133,10 @@ function hudFigures(){
 const HUD_SHORT = [['Fisket er ferdig', 'Ferdig'], ['Forhalingen er ferdig', 'Ferdig'], ['Bunkringen er ferdig', 'Ferdig'], ['Mannskapet er ferdig', 'Mannskapet ferdig'], ['Verkstedet er ferdig', 'Verkstedet ferdig'],
   ['Fishing ends', 'Done'], ['Shifting done', 'Done'], ['Fuelling done', 'Done'], ['The crew is done', 'Crew done'], ['The yard is done', 'Yard done']];
 function hudShortEv(txt){ for (const [a, b] of HUD_SHORT) if (txt === a) return b; return txt; }
+// the gear work's progress as a thin bar (Discord 14.12.2026): the whole share of the string, set or hauled, in whole per cent so the box
+// is not written anew for every fraction; nothing when no gear is being worked
+function hudBar(){ const g = S.boat.gop; if (!g) return ''; const p = Math.round(gopFrac(g) * 100);
+  return '<i class="gopbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + p + '"><b style="width:' + p + '%"></b></i>'; }
 function hudLine3(how){
   const strip = how === 'strip';
   const b = S.boat, H = S.t / 60, atSea = b.status !== 'port', no = S.lang === 'no', L = (a, c) => no ? a : c, I = typeof DOCK !== 'undefined' ? DOCK.info() : {};
@@ -146,15 +150,19 @@ function hudLine3(how){
   if (!h && atSea){ const hw = hullWarn(b); if (hw){ cls = hw.cls; go = 'yard'; h = hw.short; } }
   // the fairway (Ø11.8, core/05e-sjovei.js): over the speed limit, or on the wrong side of a cardinal mark, when she steers herself (after the hull: water in the boat comes first)
   if (!h && atSea){ const fw = farvWarn(); if (fw){ cls = 'r1'; h = farvSay(fw, strip ? 'tiny' : 'strip'); } }
+  // the gear going out or coming in (Discord 14.12.2026: on a phone the player saw the roll here, not the setting, and stopped it): the work
+  // stands before a yellow warning (the rules' «!», a yellow roll) and the next event; a red one keeps its place. The strip's bar says how far
+  const busy = strip && atSea && !!b.gop && !!I.on;
   if (strip && atSea){
-    if (!h && RU.ok){ const r = hudRules(); if (r.v !== 'ok'){ const it = r.top || r.items.find(i => i.v === r.v); cls = r.v === 'no' ? 'r2' : 'r1'; h = (r.v === 'no' ? '✕ ' : '! ') + (it ? (it.short && window.innerWidth <= 560 ? L(it.short[0], it.short[1]) : ruShort(it)) : L('Regler', 'Rules')); } }   // (rmNow: the rules with the boat's group and quota on top, steg 150)
-    if (!h){ const M = motionHere(H, b), z = M.state; if (z.lvl){ cls = 'r' + z.lvl; h = {gm:L('Rank båt', 'Tender boat'), res:stabStill(b) ? L('Synkronrulling · rull ', 'Synchronous roll · rolls ') + Math.round((M.M.roll + M.M.heel) * 180 / Math.PI) + '°' : L('Synkronrulling · endre kurs eller fart', 'Synchronous roll · change course or speed'), roll:L('Kraftig rulling · ta det rolig', 'Heavy rolling · ease off')}[z.why] || ''; } }
+    if (!h && RU.ok){ const r = hudRules(); if (r.v !== 'ok' && !(busy && r.v !== 'no')){ const it = r.top || r.items.find(i => i.v === r.v); cls = r.v === 'no' ? 'r2' : 'r1'; h = (r.v === 'no' ? '✕ ' : '! ') + (it ? (it.short && window.innerWidth <= 560 ? L(it.short[0], it.short[1]) : ruShort(it)) : L('Regler', 'Rules')); } }   // (rmNow: the rules with the boat's group and quota on top, steg 150)
+    if (!h){ const M = motionHere(H, b), z = M.state; if (z.lvl && !(busy && z.lvl < 2)){ cls = 'r' + z.lvl; h = {gm:L('Rank båt', 'Tender boat'), res:stabStill(b) ? L('Synkronrulling · rull ', 'Synchronous roll · rolls ') + Math.round((M.M.roll + M.M.heel) * 180 / Math.PI) + '°' : L('Synkronrulling · endre kurs eller fart', 'Synchronous roll · change course or speed'), roll:L('Kraftig rulling · ta det rolig', 'Heavy rolling · ease off')}[z.why] || ''; } }
     if (!h && b.status !== 'sailing' && typeof gearBuoyNear === 'function'){ const nb = gearBuoyNear(b.pos); if (nb && nb.d > GEARLIE.alarm){ cls = 'r2'; go = String(nb.s.id); h = L('Blåsa ', 'Buoy ') + fmt(nb.d / NM, 1) + L(' nm unna · Kjør dit ›', ' nm off · Go there ›'); } }
   }
   // the cod quota on the strip (V2 A): a mark on line 3, after the stability and the buoy. Red (something aboard would be confiscated) it
   // stands before the next event; yellow it gives way to the next event and the work, so «Ferdig 19:30» is never lost for a quota at 80 %
   if (strip && atSea && !h){ const qr = hudQuota(); if (quotaShow(qr) && (qr.conf > 0.5 || (quotaCls(qr) && !nextEvent() && !I.on))){ cls = quotaCls(qr); go = 'kvote'; h = quotaName(qr) + ': ' + quotaTxt(qr) + ' ›'; } }
   let on = I.on || '';   // the work going on; in the box a row of its own under the event, in the strip only when there is no event
+  if (busy && !h){ h = on; on = ''; cls = 'q'; }
   // the next event: in the box «⏱ Fisket er ferdig 09:01 · om 27 min i ekte tid»; in the strip the real time stands in a span of its own
   // (.l3s) that gives way first when the line is short, so the event and its hour are never cut before it, and the narrow phone drops
   // the clock sign («Fisket er ferdig 19:30» and «Dekk 81 kg» on one line at 10 px in 47 vw of 390 px)
@@ -211,7 +219,7 @@ function renderHud(){
     const g2 = (k, f, lbl) => '<span class="g2 g-' + k + (f.cls ? ' ' + f.cls : '') + '" title="' + lbl + '">' + (k === 'wind' ? hudWindIcon(f.d) : HICON[k]) + '<b>' + (narrow ? (f.tiny || f.short || f.txt) : (f.short || f.txt)) + '</b></span>';
     const stTxt = narrow && b.status === 'port' && !b.land && !b.shift && !b.fueling && !(S.plan && S.plan.depAt) ? L('I havn', 'In port') : statusText();
     setHtml(hud, '<div class="hs1"><span class="ht">' + hm(H) + '</span><i class="dot ' + dot + '"></i><span class="hs">' + stTxt + '</span><b class="hc' + (S.cash < 0 ? ' r2' : '') + '">' + kr(cashShown()) + '</b></div>' +
-      '<div class="hs2">' + g2('fuel', F.fuel, 'Diesel') + g2('hold', F.hold, L('Last', 'Hold')) + (F.kar.on ? g2('kar', F.kar, L('Bløggekar', 'Bleeding tub')) : '') + g2('en', F.en, L('Energi', 'Energy')) + g2('sea', narrow && F.kar.on && window.innerWidth <= 380 ? {...F.sea, tiny:'\u200b'} : F.sea, L('Sjø', 'Sea')) + g2('wind', F.wind, L('Vind', 'Wind')) + '</div>' + hudLine3('strip'));
+      '<div class="hs2">' + g2('fuel', F.fuel, 'Diesel') + g2('hold', F.hold, L('Last', 'Hold')) + (F.kar.on ? g2('kar', F.kar, L('Bløggekar', 'Bleeding tub')) : '') + g2('en', F.en, L('Energi', 'Energy')) + g2('sea', narrow && F.kar.on && window.innerWidth <= 380 ? {...F.sea, tiny:'\u200b'} : F.sea, L('Sjø', 'Sea')) + g2('wind', F.wind, L('Vind', 'Wind')) + '</div>' + hudLine3('strip') + hudBar());
   } else {
   // «Kystlys» U3 (docs/planer/ui-redesign.md, V5 A, 04.11.2026): the status box is instruments, not a table of eleven rows. Four gauges
   // on one row (diesel, hold, energy, sea), under them only what matters now (the rules at sea, a roll, the cold, the luck, the fleet),
@@ -254,7 +262,7 @@ function renderHud(){
     (S.bank && (S.bank.skatt >= 1 || S.bank.spare >= 1) ? '<div class="row"><span>' + L('Skatt · spart', 'Tax · saved') + '</span><b>' + kr(Math.round(S.bank.skatt)) + ' · ' + kr(Math.round(S.bank.spare)) + '</b></div>' : '') + '</div>';
   setHtml(hud, '<div class="hd"><span>' + dayStr(H) + ' ' + hm(H) + '</span><b class="' + (S.cash < 0 ? 'r2' : '') + '">' + kr(cashShown()) + '</b>' +
     (card ? '<button type="button" class="hmin" data-hcard aria-label="' + L('Lukk', 'Close') + '">✕</button>' : '') + '</div>' +   // (no «–» on the whole box: a tap on it folds it, Jonas 07.11.2026)
-    '<div class="st"><i class="dot ' + dot + '"></i>' + statusText() + '</div>' + hudLine3(card ? 'card' : 'box') + gauges + (now.length ? '<div class="hnow">' + now.join('') + '</div>' : '') + full);
+    '<div class="st"><i class="dot ' + dot + '"></i>' + statusText() + '</div>' + hudBar() + hudLine3(card ? 'card' : 'box') + gauges + (now.length ? '<div class="hnow">' + now.join('') + '</div>' : '') + full);
   }
   // the compass and the plotter's instruments take their room from the box (--hudW, --gpsTop): measured when its content has changed and
   // every 2 s (setting them on the chart's parent every tick restyled the whole chart), never while the card is open (it is wider, and

@@ -850,6 +850,10 @@ body.v3d:not(.plotmin) #gps3d:not([hidden]){display:none}   /* the little chart'
 body.hudstrip #hud,body.hudcard #hud{pointer-events:auto}
 @media (orientation:landscape){body.v3d #hud{pointer-events:auto;cursor:pointer}}   /* on its side a tap on the whole box folds it (no «–» since 07.11.2026); the 3D view is not dragged through its corner, as through the strip */
 body.hudstrip #hud{cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;box-sizing:border-box;height:60px;min-width:0!important;padding:5px 9px 5px!important}
+/* the gear work's progress (Discord 14.12.2026): a thin bar under the state in the box, along the strip's lower edge upright and folded */
+#hud .gopbar{display:block;height:3px;margin:3px 0 4px;border-radius:2px;background:rgba(255,255,255,.18);overflow:hidden}
+#hud .gopbar b{display:block;height:100%;background:#5cc8f2;transition:width .5s linear}
+body.hudstrip #hud .gopbar{position:absolute;left:9px;right:9px;bottom:2px;margin:0}
 #hud .hs1,#hud .hs2{display:flex;align-items:center;gap:6px;white-space:nowrap;font-variant-numeric:tabular-nums;line-height:1.2}
 #hud .hs1{font-size:12px} #hud .hs1 .ht{flex:none;color:rgba(230,240,245,.78)} #hud .hs1 .hs{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:650} #hud .hs1 .hc{flex:none;color:#fff;font-weight:700}
 body.hudstrip #hud .hmin{position:absolute;top:0;right:0}
