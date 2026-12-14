@@ -782,7 +782,7 @@ COVER['src/js/ui/10f-cloud.js'] = COVER.get('src/js/ui/10f-cloud.js', []) + ['sp
 COVER['supabase/migrations/20261211170000_uptime_com.sql'] = ['sqltest']; COVER['tools/brand/logo-assets.mjs'] = []
 # where the 3D view's start goes (O6 of docs/planer/oppstart.md): first3d's t3d, every stage, adding up to wait_s
 D3 += ['maal3d']
-for _f in ('src/js/view3d/18-setup.js', 'src/js/ui/11-boot.js', 'tests/maal3d.py'):
+for _f in ('src/js/view3d/18-setup.js', 'src/js/view3d/25-controls.js', 'src/js/ui/11-boot.js', 'tests/maal3d.py'):
     COVER[_f] = COVER.get(_f, []) + ['maal3d']
 
 # (last in the file, steg 225, 11.12.2026: it stood above the lines from «S5» on, so run as a script the tests registered below it

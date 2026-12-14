@@ -256,6 +256,7 @@
   const INITT = {};
   async function init(){
     if (ready) return true; if (failed) return false;
+    for (const k in INITT) delete INITT[k];   // (a second run, the context lost and given back while it ran: its own times only)
     let tl = INITT.t0 = performance.now(); const lap = k => { const n = performance.now(); INITT[k] = (INITT[k] || 0) + Math.round(n - tl); tl = n; };
     try {
       if (glP) await glP.catch(() => {});   // the letter's prep, still under way
