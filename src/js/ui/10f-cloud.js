@@ -989,7 +989,11 @@ async function cloudSync(cs){
   // (own: the account's game is this device's own and no later than the game here, a save whose answer never came back; see below)
   // (never a game here that is behind the one this device last had answered, sync.sq: a page left open that wrote its game back)
   const own = !!(lo && sync && cs.device && cs.device === deviceId() && Date.parse(sync.rev) !== Date.parse(rev) && local >= Date.parse(rev) && (sync.sq == null || (lo.seq || 0) >= sync.sq));
-  if (lo && sync && (Date.parse(sync.rev) === Date.parse(rev) && local > (sync.at || 0) + 1000 || own && local > Date.parse(rev) + 1000) && typeof bootgRescue === 'function' && bootgRescue()){
+  // (only a copy «a minute or so before», as the saves go up every half minute: one more than ten minutes behind the game here is from
+  // saves that never reached the account, played on without a network or with the sign-in run out, or a game the player chose against
+  // (at 0), and taking it set the game back hours; the safe start comes instead, with the game here. Tilbakemelding #989)
+  const behind = local - (own ? Date.parse(rev) : (sync && sync.at) || 0);
+  if (lo && sync && (Date.parse(sync.rev) === Date.parse(rev) && local > (sync.at || 0) + 1000 || own && local > Date.parse(rev) + 1000) && behind <= SYNC_BEHIND_MS && typeof bootgRescue === 'function' && bootgRescue()){
     try { sessionStorage.setItem('dsb_note', cloudL('Spillet stoppet under oppstarten. Vi fortsetter fra den siste lagringen på kontoen din, litt før. Det nyeste fra denne enheten er tatt vare på under Innstillinger › Tidligere lagringer.',
       'The game stopped while starting. We go on from the last save on your account, a little earlier. The newest from this device is kept under Settings › Earlier saves.')); } catch (e){}
     cloudGateShow('<p>' + cloudL('Henter spillet ditt …', 'Fetching your game …') + '</p>'); return cloudTake(cs); }
