@@ -81,7 +81,7 @@ THE GAME'S TWO NAMES AND ADDRESSES (steg 233, docs/planer/the-cold-blue.md)
   - 618 `bridgeUnderUnit(br, extra)`
   - 623 `portApproach(pt)`
 
-## `src/js/core/01b-mapdata.js` (354 linjer)
+## `src/js/core/01b-mapdata.js` (355 linjer)
 
 MAP DATA (phase K3 of the coast plan): the rasters in 10 km blocks, fetched in packs from map/
 
@@ -91,44 +91,44 @@ MAP DATA (phase K3 of the coast plan): the rasters in 10 km blocks, fetched in p
   - 33 `mapIdb()`
   - 37 `idbDo(mode, f)`
   - 38 `mapFetch(pk)`
-  - 66 `mapStale(pk)`
-- **76** the manifest and the packs
-  - 80 `mapStart(base)`
-  - 106 `mapLoad(pk)`
-  - 117 `mapPackOf(L, bx, by)`
-  - 118 `mapPacksIn(kind, x0, y0, x1, y1)`
-  - 127 `mapSimPacks(p, r)`
-  - 128 `mapReadyAt(p, r)`
-  - 130 `mapSimAt(p)`
-  - 131 `mapViewAt(p)`
-  - 134 `mapKindIn(kind, p, memo)`
-  - 136 `mapNeed(p, r)`
-  - 142 `mapPreload(pts, kinds, onProgress)`
-  - 159 `mapLoadKind(kind)`
-- **160** blocks
-  - 161 `med16(raw, n)`
-  - 167 `med8(raw, n)`
-  - 172 `mapDecode(L, raw)`
-  - 187 `mapBlock(L, bx, by)`
-  - 202 `mapBlockWarm(L, bx, by)`
-  - 221 `mapDecodeOff(L, raw)`
-  - 232 `mapHasBlock(L, bx, by)`
-  - 235 `mapBlockKnown(L, bx, by)`
-  - 238 `rcell(L, ix, iy)`
-  - 246 `rbil(L, p)`
-  - 251 `rbilM(L, x, z)`
-- **255** the fine ground along the sea (Ø13 K1, 11.11.2026)
-  - 263 `finBlock(L, bx, by)`
-  - 269 `finCell(L, ix, iy)`
-  - 285 `finH(x, z, h)`
-- **297** the detail map from the terrain model (DTM D2, steg 186, 02.12.2026)
-  - 303 `dtmBlock(bx, by)`
-  - 309 `dtmAt(x, z)`
-  - 316 `mapHasM(L, x0, z0, x1, z1)`
-  - 323 `mapVec(pk, name)`
-  - 330 `mapViewReady(x0, y0, x1, y1, then, kinds)`
-  - 337 `simAreaReady()`
-  - 349 `mapDrop(pk)`
+  - 67 `mapStale(pk)`
+- **77** the manifest and the packs
+  - 81 `mapStart(base)`
+  - 107 `mapLoad(pk)`
+  - 118 `mapPackOf(L, bx, by)`
+  - 119 `mapPacksIn(kind, x0, y0, x1, y1)`
+  - 128 `mapSimPacks(p, r)`
+  - 129 `mapReadyAt(p, r)`
+  - 131 `mapSimAt(p)`
+  - 132 `mapViewAt(p)`
+  - 135 `mapKindIn(kind, p, memo)`
+  - 137 `mapNeed(p, r)`
+  - 143 `mapPreload(pts, kinds, onProgress)`
+  - 160 `mapLoadKind(kind)`
+- **161** blocks
+  - 162 `med16(raw, n)`
+  - 168 `med8(raw, n)`
+  - 173 `mapDecode(L, raw)`
+  - 188 `mapBlock(L, bx, by)`
+  - 203 `mapBlockWarm(L, bx, by)`
+  - 222 `mapDecodeOff(L, raw)`
+  - 233 `mapHasBlock(L, bx, by)`
+  - 236 `mapBlockKnown(L, bx, by)`
+  - 239 `rcell(L, ix, iy)`
+  - 247 `rbil(L, p)`
+  - 252 `rbilM(L, x, z)`
+- **256** the fine ground along the sea (Ø13 K1, 11.11.2026)
+  - 264 `finBlock(L, bx, by)`
+  - 270 `finCell(L, ix, iy)`
+  - 286 `finH(x, z, h)`
+- **298** the detail map from the terrain model (DTM D2, steg 186, 02.12.2026)
+  - 304 `dtmBlock(bx, by)`
+  - 310 `dtmAt(x, z)`
+  - 317 `mapHasM(L, x0, z0, x1, z1)`
+  - 324 `mapVec(pk, name)`
+  - 331 `mapViewReady(x0, y0, x1, y1, then, kinds)`
+  - 338 `simAreaReady()`
+  - 350 `mapDrop(pk)`
 
 ## `src/js/core/01c-vec.js` (228 linjer)
 
@@ -3062,7 +3062,7 @@ The handbook's facts (OV1, 14.12.2026, docs/planer/handbok-oppslagsverk.md)
   - 142 `hbTekst(s, lang)`
   - 160 `hbTabell(key, lang)`
 
-## `src/js/ui/01-i18n.js` (122 linjer)
+## `src/js/ui/01-i18n.js` (133 linjer)
 
 the logo (src/brand/logo.svg, the user's anchor of 03.11.2026), filled with currentColor: the sign-in's gate (ui/10f-cloud.js) and the
 
@@ -3139,7 +3139,7 @@ THE CHART'S VECTORS (phase K7 of the coast plan): the coast by level of detail, 
   - 190 `chartNamesOf(pk, entry, sc, ox, oy)`
   - 203 `chartNamesSvg(vx0, vy0, vx1, vy1, u, taken, part)`
 
-## `src/js/ui/03-map.js` (975 linjer)
+## `src/js/ui/03-map.js` (976 linjer)
 
 ---------- map ----------
 
@@ -3176,26 +3176,26 @@ THE CHART'S VECTORS (phase K7 of the coast plan): the coast by level of detail, 
   - 421 `updateMapButtons()`
   - 437 `tapName(mp, rr)`
   - 456 `renderStatic()`
-  - 579 `placeNoGo(p)`
-  - 581 `portIcon(p, s, u)`
-  - 602 `anchorPath(x, y, s, u)`
-  - 610 `soundingsSvg(vx0, vy0, vx1, vy1, u, taken)`
-  - 629 `scheduleStatic()`
-  - 634 `aisTrack(id, H)`
-  - 639 `aisInfo(n)`
-  - 658 `sjvChartSvg(u, bp)`
-  - 670 `driftSvg(u, bp)`
-  - 682 `renderAisCard()`
-  - 690 `curArrowsOf(q, u, H, lab, halo)`
-  - 703 `curArrowsSvg(u)`
-  - 721 `renderDyn()`
-  - 823 `pinAdd(mp)`
-  - 828 `pinOpen(id, fresh)`
-  - 848 `pinKb()`
-  - 883 `ptrUp(e)`
-  - 913 `unzoom()`
-  - 920 `portByLabel(pt)`
-  - 925 `addWaypoint(pt)`
+  - 580 `placeNoGo(p)`
+  - 582 `portIcon(p, s, u)`
+  - 603 `anchorPath(x, y, s, u)`
+  - 611 `soundingsSvg(vx0, vy0, vx1, vy1, u, taken)`
+  - 630 `scheduleStatic()`
+  - 635 `aisTrack(id, H)`
+  - 640 `aisInfo(n)`
+  - 659 `sjvChartSvg(u, bp)`
+  - 671 `driftSvg(u, bp)`
+  - 683 `renderAisCard()`
+  - 691 `curArrowsOf(q, u, H, lab, halo)`
+  - 704 `curArrowsSvg(u)`
+  - 722 `renderDyn()`
+  - 824 `pinAdd(mp)`
+  - 829 `pinOpen(id, fresh)`
+  - 849 `pinKb()`
+  - 884 `ptrUp(e)`
+  - 914 `unzoom()`
+  - 921 `portByLabel(pt)`
+  - 926 `addWaypoint(pt)`
 
 ## `src/js/ui/03b-route.js` (383 linjer)
 
@@ -3467,7 +3467,7 @@ Kvotemarkedet: Kvote → Marked (KM3 of docs/planer/kvotemarkedet.md; Jonas 07.1
   - 192 `kxBoatRow(v)`
   - 199 `kmAct(a, d)`
 
-## `src/js/ui/phone/05-rigg-innst-admin.js` (197 linjer)
+## `src/js/ui/phone/05-rigg-innst-admin.js` (201 linjer)
 
 the rig: one kind of fishing at a time, chosen in Om bord › Redskap when none of the boat's gear is in the sea (D4, Jonas 13.11.2026:
 
@@ -3666,7 +3666,7 @@ Kystmegleren: boats players sell to each other (B1–B8 in docs/planer/etter-ton
   - 243 `mgAfter(key, okNo, okEn)`
   - 245 `mgAct(a, d)`
 
-## `src/js/ui/phone/14-act.js` (462 linjer)
+## `src/js/ui/phone/14-act.js` (463 linjer)
 
   - 6 `repayStore()`
   - 9 `act(a, d)`
@@ -3897,7 +3897,7 @@ the phone's Fiskeguide app (08.10.2026; Jonas: «en intuitiv app til telefonen d
   - 480 `renderPanel()`
   - 484 `panelBusy()`
 
-## `src/js/ui/07b-first-trip.js` (339 linjer)
+## `src/js/ui/07b-first-trip.js` (350 linjer)
 
 ---------- «Første tur»: the guided first trip every new player goes through ----------
 
@@ -3925,9 +3925,9 @@ the phone's Fiskeguide app (08.10.2026; Jonas: «en intuitiv app til telefonen d
   - 257 `tutScrollSlip()`
   - 260 `tutAllow(what)`
   - 278 `tutView(st)`
-  - 285 `tutUpdate()`
-  - 308 `tipPlace(txt, T0, o)`
-  - 333 `tipToast()`
+  - 296 `tutUpdate()`
+  - 319 `tipPlace(txt, T0, o)`
+  - 344 `tipToast()`
 
 ## `src/js/ui/07c-handbook.js` (357 linjer)
 
@@ -3968,7 +3968,7 @@ Garderoben: the player changes how his figure looks (Jonas 10.10.2026)
 - **22** the right-hand side: what the current tab offers
 - **63** the little renderer
 
-## `src/js/ui/08-actions.js` (607 linjer)
+## `src/js/ui/08-actions.js` (610 linjer)
 
 actions
 
@@ -3993,18 +3993,18 @@ actions
 - **453** time
   - 463 `playMinutes(n, away, ms)`
   - 467 `catchUp(realMs, ms)`
-  - 479 `tick()`
-  - 516 `deliverOrder()`
-- **526** chrome
-  - 527 `applyLang()`
-- **540** screens: full-screen 3D, or the chart plotter for route planning
-  - 541 `setBodyView(v3d)`
-  - 547 `openPlotter()`
-  - 552 `plotSetRender()`
-  - 556 `plotSetOpen(on)`
-  - 599 `kinoUi()`
+  - 482 `tick()`
+  - 519 `deliverOrder()`
+- **529** chrome
+  - 530 `applyLang()`
+- **543** screens: full-screen 3D, or the chart plotter for route planning
+  - 544 `setBodyView(v3d)`
+  - 550 `openPlotter()`
+  - 555 `plotSetRender()`
+  - 559 `plotSetOpen(on)`
+  - 602 `kinoUi()`
 
-## `src/js/ui/08b-letter.js` (127 linjer)
+## `src/js/ui/08b-letter.js` (128 linjer)
 
 ---------- the opening: the letter from Father ----------
 
@@ -4013,7 +4013,7 @@ actions
   - 32 `letterSound(kind)`
   - 44 `showLetter(done)`
 
-## `src/js/ui/08c-start.js` (202 linjer)
+## `src/js/ui/08c-start.js` (203 linjer)
 
 «Hvor står fars naust?»: where a new game starts (05.10.2026)
 
@@ -4023,9 +4023,9 @@ actions
   - 52 `startRing(pt)`
   - 53 `startWx(pt, H0)`
   - 61 `showStart(done)`
-  - 145 `tutMixAt(q, H, len, land)`
-  - 156 `tutFieldNear(pt, land, skip)`
-  - 180 `chooseStart(pt, onProgress)`
+  - 146 `tutMixAt(q, H, len, land)`
+  - 157 `tutFieldNear(pt, land, skip)`
+  - 181 `chooseStart(pt, onProgress)`
 
 ## `src/js/ui/09-hand-fishing.js` (87 linjer)
 
@@ -4165,7 +4165,7 @@ SOUND (the user's wish 03.10.2026)
   - 20 `wakeDrop()`
   - 21 `wakeSet(on)`
 
-## `src/js/ui/10f-cloud.js` (1642 linjer)
+## `src/js/ui/10f-cloud.js` (1651 linjer)
 
 THE CLOUD (04.10.2026; docs/lansering.md E and F)
 
@@ -4236,69 +4236,69 @@ THE CLOUD (04.10.2026; docs/lansering.md E and F)
   - 747 `errFlush()`
   - 771 `errStart()`
 - **783** a page that stops or stands still while it is on the screen
-  - 794 `aliveRead()`
-  - 795 `aliveBeat(gone)`
-  - 808 `aliveCheck()`
-  - 841 `hangWatch()`
-- **858** the save between devices (05.10.2026; supabase/migrations/20261005200000_save_sync.sql)
-  - 865 `syncGet()`
-  - 875 `aheadGet()`
-  - 876 `aheadSet(on)`
-  - 877 `passSet(on)`
-  - 880 `cloudEvLater(k, d)`
-  - 881 `syncSet(rev, at, rv, sq)`
-  - 887 `deviceId()`
-  - 891 `deviceName()`
-  - 896 `cloudStatus(s)`
-  - 897 `cloudStatusText()`
-  - 919 `saveSum(o)`
-  - 932 `sumText(m)`
-  - 943 `cloudKeptNote(where)`
-  - 948 `cloudTake(cs, kept)`
-  - 955 `cloudSync(cs)`
-  - 1029 `cloudBehind(failed, e)`
-  - 1041 `cloudSaveSoon(closing, manual)`
-  - 1094 `cloudSoon(ms)`
-- **1095** one device at a time (13.10.2026, supabase/migrations/20261013120000_active.sql)
-  - 1105 `cloudFp()`
-  - 1106 `cloudClaim(wait)`
-  - 1120 `cloudBeat(now)`
-  - 1136 `cloudWake()`
-  - 1142 `cloudPassed(h)`
-  - 1157 `cloudHeldShow(h)`
-  - 1166 `cloudPlayHere()`
-  - 1176 `cloudCheckHead()`
-  - 1185 `cloudConflict(cl, moved)`
-  - 1237 `cloudLogout(anyway)`
-  - 1259 `cloudWipe()`
-  - 1268 `cloudOutAsk()`
-  - 1281 `cloudHist()`
-  - 1289 `cloudRestore(id)`
-- **1308** what is measured: the game's own functions, wrapped once they are all defined
-  - 1309 `cloudHooks()`
-- **1340** the account card in Settings
-  - 1341 `cloudCard()`
-  - 1366 `histRows()`
-  - 1384 `cloudAccountDel()`
-  - 1395 `cloudMediaDel()`
-  - 1401 `cloudAct(a, d)`
-- **1438** registering, for a guest: in the game's own words, never a wall before the third landing
-  - 1447 `guestHave()`
-  - 1453 `guestAsk(why)`
-  - 1479 `nameWhy(v)`
-  - 1496 `namesKept()`
-  - 1497 `namesKeep(o)`
-  - 1499 `namesApply()`
-  - 1507 `nameTake(n, quiet)`
-  - 1517 `nameCheck()`
-  - 1538 `nameSuggest()`
-  - 1547 `nameAsk(why, reason)`
-  - 1572 `guestOpenAsk()`
-  - 1584 `nameNudge(force)`
-  - 1599 `guestNudge(step)`
-  - 1611 `guestLogin(src)`
-  - 1617 `guestRegister(signIn)`
-  - 1636 `guestGift()`
+  - 800 `aliveRead()`
+  - 801 `aliveBeat(gone)`
+  - 814 `aliveCheck()`
+  - 850 `hangWatch()`
+- **867** the save between devices (05.10.2026; supabase/migrations/20261005200000_save_sync.sql)
+  - 874 `syncGet()`
+  - 884 `aheadGet()`
+  - 885 `aheadSet(on)`
+  - 886 `passSet(on)`
+  - 889 `cloudEvLater(k, d)`
+  - 890 `syncSet(rev, at, rv, sq)`
+  - 896 `deviceId()`
+  - 900 `deviceName()`
+  - 905 `cloudStatus(s)`
+  - 906 `cloudStatusText()`
+  - 928 `saveSum(o)`
+  - 941 `sumText(m)`
+  - 952 `cloudKeptNote(where)`
+  - 957 `cloudTake(cs, kept)`
+  - 964 `cloudSync(cs)`
+  - 1038 `cloudBehind(failed, e)`
+  - 1050 `cloudSaveSoon(closing, manual)`
+  - 1103 `cloudSoon(ms)`
+- **1104** one device at a time (13.10.2026, supabase/migrations/20261013120000_active.sql)
+  - 1114 `cloudFp()`
+  - 1115 `cloudClaim(wait)`
+  - 1129 `cloudBeat(now)`
+  - 1145 `cloudWake()`
+  - 1151 `cloudPassed(h)`
+  - 1166 `cloudHeldShow(h)`
+  - 1175 `cloudPlayHere()`
+  - 1185 `cloudCheckHead()`
+  - 1194 `cloudConflict(cl, moved)`
+  - 1246 `cloudLogout(anyway)`
+  - 1268 `cloudWipe()`
+  - 1277 `cloudOutAsk()`
+  - 1290 `cloudHist()`
+  - 1298 `cloudRestore(id)`
+- **1317** what is measured: the game's own functions, wrapped once they are all defined
+  - 1318 `cloudHooks()`
+- **1349** the account card in Settings
+  - 1350 `cloudCard()`
+  - 1375 `histRows()`
+  - 1393 `cloudAccountDel()`
+  - 1404 `cloudMediaDel()`
+  - 1410 `cloudAct(a, d)`
+- **1447** registering, for a guest: in the game's own words, never a wall before the third landing
+  - 1456 `guestHave()`
+  - 1462 `guestAsk(why)`
+  - 1488 `nameWhy(v)`
+  - 1505 `namesKept()`
+  - 1506 `namesKeep(o)`
+  - 1508 `namesApply()`
+  - 1516 `nameTake(n, quiet)`
+  - 1526 `nameCheck()`
+  - 1547 `nameSuggest()`
+  - 1556 `nameAsk(why, reason)`
+  - 1581 `guestOpenAsk()`
+  - 1593 `nameNudge(force)`
+  - 1608 `guestNudge(step)`
+  - 1620 `guestLogin(src)`
+  - 1626 `guestRegister(signIn)`
+  - 1645 `guestGift()`
 
 ## `src/js/ui/10g-push.js` (211 linjer)
 
@@ -4560,7 +4560,7 @@ The profile and the founders' badge (Jonas 16.11.2026, before the launch: «prof
   - 92 `fixBackNow()`
   - 97 `fixClaim()`
 
-## `src/js/ui/11-boot.js` (511 linjer)
+## `src/js/ui/11-boot.js` (669 linjer)
 
 ---------- boot ----------
 
@@ -4582,21 +4582,38 @@ The profile and the founders' badge (Jonas 16.11.2026, before the launch: «prof
   - 124 `bootgSafe()`
   - 135 `bootgSay()`
   - 136 `bootMap()`
-  - 161 `boot3dAsk()`
-  - 166 `boot3dShown()`
-  - 176 `boot3dSend()`
-  - 177 `modelsReady()`
-  - 178 `dataEls()`
-  - 179 `dataEarly()`
-  - 191 `dataGet(el, opt)`
-  - 206 `bootData()`
-  - 214 `bootDataLate()`
-  - 229 `modelsLabel()`
-  - 236 `bootMapLoad()`
-  - 267 `chart0Load()`
-  - 268 `bootGame()`
-  - 481 `hbLinkOpen()`
-  - 493 `bootFail(e)`
+  - 162 `boot3dAsk()`
+  - 167 `boot3dShown()`
+  - 177 `boot3dSend()`
+  - 178 `modelsReady()`
+  - 182 `modelsCount(k)`
+  - 183 `dataEls()`
+  - 184 `dataEarly()`
+  - 196 `dataGet(el, opt)`
+  - 211 `bootData()`
+  - 228 `nearTypes()`
+  - 235 `dataLate()`
+  - 238 `glbWaits(type)`
+  - 240 `glbWant(type)`
+  - 251 `ldCover(on)`
+  - 256 `ownWait()`
+  - 266 `showroomWait(type)`
+  - 271 `bootDataLate()`
+  - 289 `modelsLabel()`
+  - 298 `catchWatch()`
+  - 299 `catchHold(then)`
+  - 300 `catchShow()`
+  - 309 `catchText(ms, pct, en)`
+  - 314 `catchTick()`
+  - 336 `ldBarAt()`
+  - 344 `ldBar()`
+  - 362 `ldEn()`
+  - 376 `ldTip(ld, now)`
+  - 393 `bootMapLoad()`
+  - 424 `chart0Load()`
+  - 425 `bootGame()`
+  - 638 `hbLinkOpen()`
+  - 651 `bootFail(e)`
 
 ## `src/js/ui/11b-watchdog.js` (91 linjer)
 
@@ -5638,7 +5655,7 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 351 `personMesh(kind, look, key)`
   - 363 `people()`
 
-## `src/js/view3d/20-trawl-seine.js` (608 linjer)
+## `src/js/view3d/20-trawl-seine.js` (610 linjer)
 
 ---------- the trawl (tools/boats/tral60.py; Jonas 06.10.2026: «en tråler har slike tråldører på hekken som senkes i havet ved
 
@@ -5665,21 +5682,21 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 301 `drawVessel(t, G, BMrel, VP, skipper, ncrew, onDeck, liv, named)`
   - 346 `npcGear(n)`
   - 358 `npcGearT(n)`
-  - 379 `npcKB(t, lod, liv)`
-  - 383 `nkbCap()`
-  - 391 `npcMesh(n, lod)`
-  - 405 `npcWarm(eye)`
-  - 422 `seineAnch(G)`
-  - 432 `npcClock(Hf)`
-  - 440 `npcHead(n, t)`
-  - 455 `npcFollow(n, t)`
-  - 474 `npcRev(n)`
-  - 483 `npcPhase(id)`
-  - 488 `kvDraw(n, eye, t)`
-  - 496 `kvRibDraw(n, R, G, M, eye, t)`
-  - 522 `npcFrame(H)`
-  - 523 `drawNPC(eye, t, H, VP)`
-  - 584 `npcCrewDraw(n, K, eye, t)`
+  - 380 `npcKB(t, lod, liv)`
+  - 384 `nkbCap()`
+  - 392 `npcMesh(n, lod)`
+  - 407 `npcWarm(eye)`
+  - 424 `seineAnch(G)`
+  - 434 `npcClock(Hf)`
+  - 442 `npcHead(n, t)`
+  - 457 `npcFollow(n, t)`
+  - 476 `npcRev(n)`
+  - 485 `npcPhase(id)`
+  - 490 `kvDraw(n, eye, t)`
+  - 498 `kvRibDraw(n, R, G, M, eye, t)`
+  - 524 `npcFrame(H)`
+  - 525 `drawNPC(eye, t, H, VP)`
+  - 586 `npcCrewDraw(n, K, eye, t)`
 
 ## `src/js/view3d/21-rescue-anchor.js` (255 linjer)
 
@@ -5746,7 +5763,7 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
 - **94** frame
   - 98 `fpsEl()`
 
-## `src/js/view3d/24-cinema.js` (823 linjer)
+## `src/js/view3d/24-cinema.js` (825 linjer)
 
 ---------- cinema (the user's wish 03.10.2026; a director of fourteen shots 01.11.2026) ----------
 
@@ -5771,16 +5788,16 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 279 `frameClock(raw)`
   - 295 `frame()`
   - 302 `frame0()`
-  - 535 `snapTake()`
-  - 540 `drawRoute(VP, eye)`
-  - 563 `driftSpray(VP, eye, dt, t, col)`
-  - 590 `drawSmoke(VP, eye, BM, dt)`
-  - 631 `scupperWater(VP, eye, BM, dt, t, col)`
-  - 665 `splashFoam(x, z, r, a)`
-  - 667 `drawEffects(VP, eye, BM, dt, t)`
-  - 805 `updateLabels(VP, eye, W, Hh)`
+  - 537 `snapTake()`
+  - 542 `drawRoute(VP, eye)`
+  - 565 `driftSpray(VP, eye, dt, t, col)`
+  - 592 `drawSmoke(VP, eye, BM, dt)`
+  - 633 `scupperWater(VP, eye, BM, dt, t, col)`
+  - 667 `splashFoam(x, z, r, a)`
+  - 669 `drawEffects(VP, eye, BM, dt, t)`
+  - 807 `updateLabels(VP, eye, W, Hh)`
 
-## `src/js/view3d/25-controls.js` (295 linjer)
+## `src/js/view3d/25-controls.js` (301 linjer)
 
 ---------- controls ----------
 
@@ -5793,13 +5810,13 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 43 `tryEq()`
   - 49 `liftY(k)`
   - 53 `showroom(type)`
-  - 62 `show(on, auto)`
-  - 82 `bench(ks, ns)`
-  - 105 `benchPeers(n)`
-- **132** the profile (#prof, F1)
-  - 142 `pqInit()`
-  - 150 `pqPoll()`
-  - 159 `profBegin(rdt, j0)`
-  - 162 `profMark(k)`
-  - 166 `profEnd()`
-  - 176 `prof(sets)`
+  - 66 `show(on, auto)`
+  - 86 `bench(ks, ns)`
+  - 109 `benchPeers(n)`
+- **136** the profile (#prof, F1)
+  - 146 `pqInit()`
+  - 154 `pqPoll()`
+  - 163 `profBegin(rdt, j0)`
+  - 166 `profMark(k)`
+  - 170 `profEnd()`
+  - 180 `prof(sets)`

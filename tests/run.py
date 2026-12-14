@@ -780,6 +780,22 @@ LITE += ['spillnavn']; COVER['tests/spillnavn.py'] = ['spillnavn']; COVER['src/j
 COVER['src/js/ui/01-i18n.js'] = COVER.get('src/js/ui/01-i18n.js', []) + ['spillnavn']; COVER['src/brand/logo-en.svg'] = ['spillnavn']; COVER['src/pwa/manifest-en.webmanifest'] = ['pwatest']
 COVER['src/js/ui/10f-cloud.js'] = COVER.get('src/js/ui/10f-cloud.js', []) + ['spillnavn']; COVER['build.mjs'] = COVER.get('build.mjs', []) + ['spillnavn']
 COVER['supabase/migrations/20261211170000_uptime_com.sql'] = ['sqltest']; COVER['tools/brand/logo-assets.mjs'] = []
+
+# the loading screen's bar and hints (O3 of docs/planer/oppstart.md, #519): through the letter and «Start her» to the 3D view
+D3 += ['lastebar']
+for _f in ('src/js/ui/11-boot.js', 'src/js/core/01b-mapdata.js', 'tests/lastebar.py'):   # (not styles.css: a 3D start for every style tweak)
+    COVER[_f] = COVER.get(_f, []) + ['lastebar']
+
+# the time away played in behind the loading screen (O5 of docs/planer/oppstart.md): a tab that slept, and the start
+LITE += ['innhenting']
+for _f in ('src/js/ui/11-boot.js', 'src/js/ui/08-actions.js', 'src/js/ui/10-rod-acts.js', 'tests/innhenting.py'):
+    COVER[_f] = COVER.get(_f, []) + ['innhenting']
+
+# the 3D view waits for the near models only (O0 of docs/planer/oppstart.md): the far boats' models held back, the fleet's box, the showroom
+D3 += ['modellnaer']
+for _f in ('src/js/ui/11-boot.js', 'src/js/view3d/20-trawl-seine.js', 'src/js/view3d/24-cinema.js', 'src/js/view3d/25-controls.js', 'tests/modellnaer.py'):
+    COVER[_f] = COVER.get(_f, []) + ['modellnaer']
+
 # where the 3D view's start goes (O6 of docs/planer/oppstart.md): first3d's t3d, every stage, adding up to wait_s
 D3 += ['maal3d']
 for _f in ('src/js/view3d/18-setup.js', 'src/js/view3d/25-controls.js', 'src/js/ui/11-boot.js', 'tests/maal3d.py'):

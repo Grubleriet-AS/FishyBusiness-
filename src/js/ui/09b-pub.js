@@ -87,7 +87,7 @@ const PUB3 = (() => {
   function init(){
     if (gl) return true; if (failed) return false;
     if (/no3d/.test(location.hash)){ failed = true; return false; }      // the tests without 3D (KYST_LITE) get the wheel as before
-    if (typeof MODELS !== 'undefined' && !MODELS.done) return false;      // the model is still on its way (ui/11-boot.js bootDataLate): the flat picture this time, not for good
+    if (typeof MODELS !== 'undefined' && !MODELS.near) return false;      // the model is still on its way (ui/11-boot.js bootDataLate): the flat picture this time, not for good
     try {
       gl = cv.getContext('webgl', {antialias:true, alpha:false, powerPreference:'high-performance'}) || cv.getContext('experimental-webgl');
       if (gl && gl.isContextLost()){ gl = null; return false; }      // still lost (klynge:b26b3468): the flat picture this time, the room when it is back
