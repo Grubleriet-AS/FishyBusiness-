@@ -179,7 +179,7 @@ COVER['tests/egnsei.py'] = ['egnsei']; COVER['tests/salgskatt.py'] = ['salgskatt
 COVER['tests/driftwake.py'] = ['driftwake']   # (the water a slow hull leaves, and the wake off a route, 10.12.2026)
 LITE += ['engelsk10']; DRAWS3D.add('engelsk10'); LONG['engelsk10'] = 3600; COVER['tests/engelsk10.py'] = ['engelsk10']   # the first ten minutes in English, no Norwegian word (The Cold Blue, steg 234)
 COVER['tests/gl1test.py'] = ['gl1test']
-COVER['tests/fdownadm.py'] = ['fdownadm']; COVER['src/js/ui/03-map.js'] = COVER['src/js/ui/03-map.js'] + ['fdownadm']; COVER['src/js/ui/06f-fishguide.js'] = COVER.get('src/js/ui/06f-fishguide.js', []) + ['fdownadm']   # (the Admin app's switch for the fished-down sea, 14.12.2026)
+COVER['tests/fdownadm.py'] = ['fdownadm']; COVER['src/js/ui/03-map.js'] = COVER['src/js/ui/03-map.js'] + ['fdownadm']; COVER['src/js/ui/06f-fishguide.js'] = COVER.get('src/js/ui/06f-fishguide.js', []) + ['fdownadm']; COVER['src/js/ui/phone/14-act.js'] = COVER.get('src/js/ui/phone/14-act.js', []) + ['fdownadm']; COVER['src/js/ui/phone/05-rigg-innst-admin.js'] = COVER.get('src/js/ui/phone/05-rigg-innst-admin.js', []) + ['fdownadm']   # (the Admin app's switch for the fished-down sea, 14.12.2026)
 COVER['src/js/ui/10y-vhf-audio.js'] = ['vhfaudio']; COVER['tests/vhfaudio.py'] = ['vhfaudio']
 COVER['src/js/ui/10e-sound.js'] = COVER.get('src/js/ui/10e-sound.js', []) + ['vhfaudio']   # (SND.ac, steg 207)
 # the radio in the game (steg 209, VHF3): the panel, the PTT, the relay (a stand-in and the real one on this machine), the dashboard's VHF,
