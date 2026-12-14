@@ -8681,3 +8681,6 @@
 2026-12-14 16:34	ccr-5e1ba2f4-pusvyd	f8c866c	adminbuytest	OK	10	lite	samtidig	
 2026-12-14 16:34	ccr-5e1ba2f4-pusvyd	f8c866c	vesseltest	OK	11	lite	samtidig	
 2026-12-14 16:36	ccr-5e1ba2f4-pusvyd	f8c866c+	hbtest	OK	42	lite	alene	
+2026-12-14 17:59	slipp/2026-12-14-haste	0276bc8f0	boottest	OK	17	lite	samtidig	
+2026-12-14 17:59	slipp/2026-12-14-haste	0276bc8f0	guidetest	OK	13	lite	samtidig	
+2026-12-14 18:00	slipp/2026-12-14-haste	0276bc8f0	charttest	OK	55	lite	alene	
