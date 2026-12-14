@@ -30,7 +30,7 @@ FISH = """(async ([lat, lon, out]) => { const a = P(lat, lon), H = S.t / 60; let
   b.status = 'fishing'; b.deckStop = false; b.deckEnd = null; b.fishUntil = S.t + 240; let ever = false; for (let k = 0; k < 240 && b.status === 'fishing'; k++){ S.t += 1; fish(S.t / 60, 3, 0.3); const z = S.fsess, zk = z && z.zk >= 20 ? bycHere('juksa') : null, R = zk ? ruBycWarn(zk, Math.round(z.zc / z.zk * 100)) : null; if (R && z.zc > R.share * z.zk) ever = true; }
   const kgOf = sp => S.hold.reduce((s, x) => s + (x.sp === sp ? x.kg : 0), 0), tot = S.hold.reduce((s, x) => s + x.kg, 0), it = v.items.find(i => i.k === 'nsjo' || i.k === 'nsjoby' || i.k === 'skag4');
   return {p:[+p.x.toFixed(1), +p.y.toFixed(1)], inBL:insideBaseline(p), nm:+blNm(p).toFixed(1), zone, block, v:v.v, keys:v.items.map(i => i.k + ':' + i.v), text:it ? it.no : '', kg:Math.round(tot), cod:Math.round(kgOf('torsk')),
-    byc:b.byc || null, told:S.msgs.slice(n0).filter(m => m.from === 'Regler').length, kv:kvCheck(b).items.map(i => i.k), left:Math.round(sorLeft(zone || 'nsjo')), ever, nOver:(() => { const C = sorConf(b.byc, kgOf('torsk') - bycConf().kg, quotaState(), sorAcc()); return +((C && C.by && C.by.nsjo) || 0).toFixed(3); })()}; })"""
+    byc:b.byc || null, told:S.msgs.slice(n0).filter(m => m.from === 'Regler').length, tt:(S.msgs.slice(n0).filter(m => m.from === 'Regler' && /Nordsjøen/.test(m.no)).slice(-1)[0] || {}).no || '', kv:kvCheck(b).items.map(i => i.k), left:Math.round(sorLeft(zone || 'nsjo')), ever, nOver:(() => { const C = sorConf(b.byc, kgOf('torsk') - bycConf().kg, quotaState(), sorAcc()); return +((C && C.by && C.by.nsjo) || 0).toFixed(3); })()}; })"""
 
 # to the nearest plant with what is aboard: the quay's word before «Lever», then the landing
 LAND = """(() => { const b = S.boat, pt = PORTS.filter(q => q.mottak).sort((x, y) => dist(x.p, b.pos) - dist(y.p, b.pos))[0]; b.status = 'port'; b.port = pt.id; b.pos = {...pt.p}; S.fsess = null; delete b.land;
@@ -140,7 +140,7 @@ async def main():
         # ---- the follow-up: the word in the catch with the North Sea's cap full, the Kvote app, the free cod inside the baseline on Sørlandet
         await pg.evaluate("(() => { const q = quotaState(); q.nsjo = 3000; q.skag4 = 0; S.hold = []; delete S.boat.byc; S.ruAt = null; S.sorWarn = null; })()")
         f = await pg.evaluate(FISH, [58.438, 5.979, True])
-        t = await pg.evaluate("S.msgs.filter(m => m.from === 'Regler' && /Nordsjøen/.test(m.no)).slice(-1).map(m => m.no)[0] || ''")
+        t = f.get('tt', '')   # (the word from this spell only: an earlier place's Skagerrak word names the North Sea too)
         # (the game's own test, read every minute: over the zone's share in the spell on the place, from 20 kg; the kilos above are rounded.
         # Said again on the trip once the share has been under four fifths of the limit and goes over anew, 05-vessels.js fish)
         over = f.get('ever')
