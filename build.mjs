@@ -15,6 +15,7 @@ import { lesAlle as handbokSider, pakke as handbokPakke } from './tools/handbok/
 import { side, maal, lesKilde, form as del, tabell, TABELLER } from './tools/ci/byggmerke.mjs';   // (the build's own marks, read one way by the build and the unit tests)   // (the patch notes in files of their own, steg 238)
 import { brotliCompressSync, gzipSync, constants as ZC } from 'node:zlib';
 import { krymp } from './tools/oppstart/krymp.mjs';
+import { sizes as budSizes, over as budOver } from './tools/oppstart/budsjett.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const SRC = join(ROOT, 'src');
@@ -213,10 +214,9 @@ if (process.env.KYST_KRYMP !== '0') page = page.replace(/<script>([\s\S]*?)<\/sc
 writeFileSync(OUT, page);
 // and compressed beside it in the app, as the data files are (Caddy's precompressed br gzip): compressed on the fly the page went
 // out as zstd at 5.3 MB, with brotli 11 it is about 3.2 (O2a). Never hashTime: the page's ETag is its time and size.
-function packed(f, s){ if (!PWA) return; const b = Buffer.from(s, 'utf8');
-  writeFileSync(f + '.br', brotliCompressSync(b, {params:{[ZC.BROTLI_PARAM_QUALITY]:11, [ZC.BROTLI_PARAM_SIZE_HINT]:b.length}}));
-  writeFileSync(f + '.gz', gzipSync(b, {level:9})); }
-packed(OUT, page);
+function packed(f, s){ if (!PWA) return null; const b = Buffer.from(s, 'utf8'), br = brotliCompressSync(b, {params:{[ZC.BROTLI_PARAM_QUALITY]:11, [ZC.BROTLI_PARAM_SIZE_HINT]:b.length}});
+  writeFileSync(f + '.br', br); writeFileSync(f + '.gz', gzipSync(b, {level:9})); return br.length; }
+const pageBr = packed(OUT, page);
 // The Cold Blue's door (steg 233, docs/planer/the-cold-blue.md, Jonas 11.12.2026): the same page with an English head and loading
 // screen, index-en.html beside index.html, which Caddy serves for / on thecoldbluegame.com (tools/server/Caddyfile). The scripts are the
 // same bytes, so the policy's hashes and the version hold; each swap is one line for one line outside the scripts, so the source map's
@@ -241,6 +241,11 @@ if (!ONE){
 console.log(`${basename(DIST)}/index.html: ${(Buffer.byteLength(page) / 1e6).toFixed(2)} MB, version ${ver}${CHANNEL ? ', channel ' + CHANNEL : ''}`);
 console.log(`${basename(DIST)}/map/: ${mapFiles.length - 1} packs, ${(mapBytes / 1e6).toFixed(2)} MB (${MAPSRC === GAMEMAP ? 'the whole coast, tools/map/out/game' : MAPSRC})`);
 if (!ONE) console.log(`${basename(DIST)}/data/: ${dataFiles.length} files, ${(dataBytes / 1e6).toFixed(2)} MB (the models, the pictures and Senja's buildings; KYST_ONE=1 keeps them in the page)`);
+// the start's size budget (O4, tools/oppstart/budsjett.mjs): over a limit in tools/oppstart/budsjett.json, the build stops. Not for a
+// one-file build (everything is in its page); KYST_BUDSJETT=<file> checks against another (the test that sees it stop)
+if (!ONE){ const sz = budSizes(dataFiles, Buffer.byteLength(page), pageBr), lim = JSON.parse(readFileSync(process.env.KYST_BUDSJETT || join(ROOT, 'tools', 'oppstart', 'budsjett.json'), 'utf8')), o = budOver(sz, lim);
+  console.log('budget: ' + Object.entries(sz).filter(([, v]) => v != null).map(([k, v]) => k + ' ' + (v / 1e6).toFixed(2)).join(', ') + ' MB' + (o.length ? '' : ' (within tools/oppstart/budsjett.json)'));
+  if (o.length){ console.error('build: the start is over its budget (tools/oppstart/budsjett.json; raising a limit is a change of its own):\n  ' + o.join('\n  ')); process.exit(1); } }
 // the app's own files: the manifest, the icons, and the service worker with the build's version (the page and the map's manifest)
 if (PWA){
   const P = join(SRC, 'pwa');
