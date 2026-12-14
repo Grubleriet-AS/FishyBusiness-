@@ -290,7 +290,7 @@ const FEEDBACK = (() => {
       (AGS.ans === 'ja' ? '<p class="note">' + L2('Vil du fortelle mer, for eksempel hva kartet viste? Skriv det i Tilbakemelding-appen.', 'Want to tell us more, for instance what the chart showed? Write it in the Feedback app.') + '</p>' : '') +
       '<div class="btns"><button class="btn" id="agStay">' + L2('La henne stå', 'Leave her') + '</button><button class="btn primary" id="agGo">' + L2('Flytt båten ut', 'Move the boat out') + '</button></div></div></div>';
     m.hidden = false;
-    $('agStay').onclick = () => { m.hidden = true; toast(L2('Du kan flytte båten ut senere i Redning-appen.', 'You can move the boat out later in the Redning app.'), 6000); };
+    $('agStay').onclick = () => { m.hidden = true; toast(L2('Du kan flytte båten ut senere i Redning-appen.', 'You can move the boat out later in the Rescue app.'), 6000); };
     $('agGo').onclick = () => { m.hidden = true; const why = agFree(); toast(why ? L2(why[0], why[1]) : L2('Båten ligger på trygt vann, med skroget som før.', 'The boat lies on safe water, with the hull as before.'), 6000); save(); if (typeof refreshAll === 'function') refreshAll(); };
     $('agGo').focus();
   }
