@@ -1761,6 +1761,9 @@ body.pm #ecdisTop{visibility:hidden}
 #hud .g .gl{font:600 var(--fs-cap)/1 var(--sans);letter-spacing:.04em;text-transform:uppercase;color:var(--t-on-dark-2)}
 #hud .g i{position:relative;display:block;height:4px;border-radius:2px;background:rgba(238,244,247,.16);overflow:hidden}
 #hud .g i::after{content:'';position:absolute;left:0;top:0;bottom:0;width:var(--v);border-radius:2px;background:#8fd3ff}
+#hud .g i::before{content:'';position:absolute;top:0;bottom:0;left:var(--v);width:var(--vi,0);background:repeating-linear-gradient(135deg,#fff 0 2px,#4f86a3 2px 4px)}
+.hbar{display:flex} .hbar i{flex:none} :is(#drawer,#modal,.ph-appv) .hbar i.ice,.hbar i.ice{background:repeating-linear-gradient(135deg,#fff 0 3px,#4f86a3 3px 6px)}
+.hleg .hk{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:-1px;background:var(--a-main)} :is(#drawer,.ph-appv:not(.ph-paper),#modal) .hleg .hk:not(.ice){background:#7CC4E0} .hleg .hk.ice{background:repeating-linear-gradient(135deg,#fff 0 2px,#4f86a3 2px 4px)}
 #hud .g b{font:700 13px/1.1 var(--sans);font-variant-numeric:tabular-nums;color:var(--t-on-dark);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #hud .g.r1 i::after,#hud .g-sea.r1 i::after{background:#e0a43a} #hud .g.r1 b{color:#ffcf7a}
 #hud .g.r2 i::after{background:#ef6a5f} #hud .g.r2 b{color:#ff9b91}

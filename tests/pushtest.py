@@ -87,7 +87,7 @@ async def main():
           const en = pushItems(t0).find(x => x.tag.startsWith('end-'));
           // the hold full while jigging: 60 kg in the last hour, room for the rest
           S.plan = null; b.status = 'fishing'; b.fishUntil = S.t + 24 * 60; S.fsess = {x:q.x, y:q.y, t0:S.t - 60, kg:60}; S.hold = [{sp:'torsk', kg:100, n:30, fresh:96, bled:true, iced:true, cls:1}]; b.rig = 'juksa';   /* (rigJig is a const since 15.11.2026: the rig itself, not a stub on window) */
-          const full = pushItems(t0).find(x => x.tag.startsWith('full-')), left = capHold() - 100; S.fsess = null; b.status = 'port'; b.port = 'finnsnes'; S.hold = [];
+          const full = pushItems(t0).find(x => x.tag.startsWith('full-')), left = (capHold() - holdLoad()) * 100 / lotRoom(S.hold[0]); /* (the room left, in kilos of this round iced cod: 1.3 kg of room a kg, 14.12.2026) */ S.fsess = null; b.status = 'port'; b.port = 'finnsnes'; S.hold = [];
           // rested in the boathouse
           S.rest = {port:'finnsnes', w:'naust', t0:S.t, paid:S.t + 1e5}; S.energy = 40; const rr = restRate(b), rest = pushItems(t0).find(x => x.tag === 'rested'); S.rest = null; S.energy = 100;
           // a gale on the way while the boat is out

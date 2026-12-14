@@ -2,12 +2,18 @@
 // real calendar days on this device (local date), for the daily login bonus
 function dayKey(d){ d = d || new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 function dayNum(k){ const [y, m, dd] = k.split('-').map(Number); return Math.round(Date.UTC(y, m - 1, dd) / 864e5); }
-// the hold as the player reads it (H2b, V2 A, 05.11.2026): a freezer vessel's in tonnes of product, what fills the room, with the round
-// weight the quota and the price go by beside it; the other boats in kg of round weight as before
+// the hold as the player reads it: what fills the room (core/05-vessels.js holdLoad: the fish as it will lie and the ice on it, every
+// boat since 14.12.2026), the ice of it, and the round weight the quota, the price and the orders go by; a freezer vessel's in tonnes
+// (H2b), the other boats in kg
 function holdFmt(){
-  const fz = typeof holdFreezes === 'function' && holdFreezes(), rd = holdTotal(), cap = capHold();
-  if (!fz) return {fz, load:rd, round:rd, cap, txt:fmt(rd, 0) + ' / ' + cap + ' kg', short:fmt(rd, 0) + ' kg'};
-  const ld = holdLoad(); return {fz, load:ld, round:rd, cap, txt:fmt(ld / 1000, 1) + ' / ' + fmt(cap / 1000, 0) + ' t', short:fmt(ld / 1000, 1) + ' t', rnd:fmt(rd / 1000, 1) + ' t'};
+  const fz = holdFreezes(), rd = holdTotal(), cap = capHold(), ld = holdLoad(), ice = holdIce();
+  const w = fz ? v => fmt(v / 1000, 1) + ' t' : v => fmt(v, 0) + ' kg';
+  return {fz, load:ld, ice, round:rd, cap, txt:(fz ? fmt(ld / 1000, 1) + ' / ' + fmt(cap / 1000, 0) + ' t' : fmt(ld, 0) + ' / ' + fmt(cap, 0) + ' kg'), short:w(ld), rnd:w(rd), iceTxt:w(ice), fish:w(ld - ice)};
+}
+// the hold's bar: the fish and the ice as two parts of the room (Magnus 14.12.2026), for a panel's .bar or the phone's .ph-bar
+function holdBar(HF, cls){
+  const pc = v => (100 * clamp(v / Math.max(1, HF.cap), 0, 1)).toFixed(1) + '%';
+  return '<div class="' + (cls || 'bar') + ' hbar"><i style="width:' + pc(HF.load - HF.ice) + '"></i>' + (HF.ice > 0.5 ? '<i class="ice" style="width:' + pc(HF.ice) + '"></i>' : '') + '</div>';
 }
 function fmt(n, d = 0){ return new Intl.NumberFormat(S.lang === 'no' ? 'nb-NO' : 'en-GB', {minimumFractionDigits:d, maximumFractionDigits:d}).format(n); }
 function kr(n){ return S.lang === 'no' ? fmt(Math.round(n)) + ' kr' : 'NOK ' + fmt(Math.round(n)); }
