@@ -88,15 +88,16 @@ function ukeCanvas(w){
     g.fillStyle = '#8fc7e4'; g.font = font(600, 30); g.fillText(strip(k).toUpperCase(), 80, y); y += 44;
     g.fillStyle = '#e7f4ee'; g.font = font(500, 40); y = wrap(strip(v), 80, y, W - 160, 50) + 22;
   }
-  // the logo (src/brand/logo.svg) small and white by the address, once its picture has loaded (ukeLogo, when the card opened)
+  // the logo (src/brand/logo.svg, or The Cold Blue's in English) small and white by the address, once its picture has loaded (ukeLogo)
   const lg = ukeLogo(), lh = 104, lw = lg.complete && lg.naturalWidth ? lh * lg.naturalWidth / lg.naturalHeight : 0;
   if (lw) g.drawImage(lg, 80, H - 60 - lh, lw, lh);
-  g.fillStyle = 'rgba(255,255,255,.55)'; g.font = font(600, 30); g.fillText(lw ? 'detstorebla.no' : 'Det Store Blå · detstorebla.no', lw ? 80 + lw + 24 : 80, lw ? H - 60 - lh / 2 + 11 : H - 70);
+  g.fillStyle = 'rgba(255,255,255,.55)'; g.font = font(600, 30); const host = gameHome(S.lang).slice(8); g.fillText(lw ? host : gameName(S.lang) + ' · ' + host, lw ? 80 + lw + 24 : 80, lw ? H - 60 - lh / 2 + 11 : H - 70);
   return cv;
 }
-let UKE_LOGO = null;
+let UKE_LOGO = null, UKE_LOGO_L = '';
 function ukeLogo(){
-  if (!UKE_LOGO){ UKE_LOGO = new Image(); UKE_LOGO.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(DSB_LOGO.replace('<svg ', '<svg width="1376" height="1620" style="color:#ffffff;opacity:.85" ')); }
+  if (!UKE_LOGO || UKE_LOGO_L !== S.lang){ const svg = gameLogo(S.lang), vb = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(svg) || [0, 1376, 1620];
+    UKE_LOGO_L = S.lang; UKE_LOGO = new Image(); UKE_LOGO.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('<svg ', '<svg width="' + vb[1] + '" height="' + vb[2] + '" style="color:#ffffff;opacity:.85" ')); }
   return UKE_LOGO;
 }
 function ukeShare(w){

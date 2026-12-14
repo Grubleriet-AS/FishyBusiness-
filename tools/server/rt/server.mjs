@@ -36,7 +36,7 @@ import { WebSocketServer } from 'ws';
 const ENV = process.env;
 const PORT = +ENV.RT_PORT || 8787, HOST = ENV.RT_HOST || '127.0.0.1';
 const KEYS = String(ENV.RT_SECRET || '').split(/[\s,]+/).filter(k => /^[0-9a-f]{64,}$/.test(k));
-const ORIGINS = String(ENV.RT_ORIGINS || 'https://detstorebla.no,https://www.detstorebla.no').split(',').map(s => s.trim()).filter(Boolean);
+const ORIGINS = String(ENV.RT_ORIGINS || 'https://detstorebla.no,https://www.detstorebla.no,https://thecoldbluegame.com,https://www.thecoldbluegame.com').split(',').map(s => s.trim()).filter(Boolean);
 const MAX_CONNS = +ENV.RT_MAX || 6000, PER_IP = +ENV.RT_PER_IP || 16;
 const CELL = 10;             // km: the squares; a boat hears the boats in her own and the eight round it (10–20 km each way)
 const FLUSH_MS = 100;        // the reports to one receiver go together, ten times a second

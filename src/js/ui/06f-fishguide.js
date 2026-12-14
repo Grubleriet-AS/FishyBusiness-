@@ -385,5 +385,9 @@ const GUIDE = (() => {
     else return false;
     return true;
   }
-  return {page, act, st, rel, status, monthsTxt, depthOf, COL, gearRows, gearSp};
+  // what the handbook's search reads here (OV2, ui/07d-oppslag.js): every species with where it stands, and every gear with what it is
+  // and how it is used; a press on a hit opens it here (ui/phone/14-act.js, «open» with data-hbg)
+  const sok = () => PLAYSP.map(sp => ({k:'art', id:sp, t:[SPECIES[sp].no, SPECIES[sp].en], ord:[[sp], [sp]], tekst:[(SHORT[sp] || ['', ''])[0] + '. ' + (WHERE[sp] || ['', ''])[0], (SHORT[sp] || ['', ''])[1] + '. ' + (WHERE[sp] || ['', ''])[1]]}))
+    .concat(GDK.map(g => { const D = GD[g], x = i => [D.lead, D.how, D.buy].map(p => p ? p[i] : '').join(' '); return {k:'redskap', id:g, t:[D.no, D.en], tekst:[x(0), x(1)]}; }));
+  return {page, act, st, rel, status, monthsTxt, depthOf, COL, gearRows, gearSp, sok};
 })();

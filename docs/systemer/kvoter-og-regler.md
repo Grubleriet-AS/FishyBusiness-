@@ -738,7 +738,7 @@ Valg 30 (Jonas 10.11.2026: «V1 C / V2 A / V3 A»): to skip fra samme skript, `t
 
 | Tema | Kilde | Hovedpunkter |
 |---|---|---|
-| Kvoter nord for 62° N | J-161-2026, gjeldende fra 01.10.2026 (fiskeridir.no/yrkesfiske/j-meldinger/j-161-2026). Kjeden: J-30, J-43, J-52, J-57, J-76, J-80, J-88, J-137, J-156, J-161 | Se 5.5. Stopp i åpen gruppe 16.4.2026 (J-57). Garantert torsk 8–9,99 m er 4,2 t |
+| Kvoter nord for 62° N | J-209-2026, gjeldende fra 27.11.2026 (lest på fiskeridir.no 08.12.2026, steg 211; `core/03d-quota.js` øverst), som avløste J-187-2026 (fra 26.10.2026) og J-161-2026 (fra 01.10.2026, fiskeridir.no/yrkesfiske/j-meldinger/j-161-2026). Kjeden: J-30, J-43, J-52, J-57, J-76, J-80, J-88, J-137, J-156, J-161 | Se 5.5. Stopp i åpen gruppe 16.4.2026 (J-57). Garantert torsk 8–9,99 m er 4,2 t |
 | Åpen gruppes tillegg | J-161-2026 §§ 21–25 (fiskeridir.no, lest 25.11.2026) | § 21 siste ledd: ingen bifangst av torsk ut over kvotene. § 22: kystfiskeordningen 3,5 t for eier bosatt i de nevnte kommunene (hele Finnmark, tretten kommuner i Troms, tre i Nordland, deler av Tromsø og Narvik). § 23: alderstillegg 2 t garantert (30 år eller yngre, kvinner 40). § 24: rekrutteringskvotebonus 16 t samlet (ikke i spillet). § 25: ferskfiskordningen 20 % per uke fra 29. juni, i tillegg til §§ 21, 22 og 24. Se 5.5, «Åpen gruppes tillegg» |
 | Fordeling av norsk kvote | Fiskeridirektoratets saksdokument 5/2025 (reguleringsmøtet november 2025), og tilsvarende for 2019–2024 | Avsetninger, åpen gruppe 6,62 %, trålstigen, Finnmarksmodellen. Gir § 5 eksakt |
 | Bestander og råd | HI, kvoteråd for 2027 (juni 2026), og IMR-VNIRO-rapporten 2026 | Torsk: TAC 2026 285 000 t, råd 2027 312 667 t, B_lim 220 000, B_pa 460 000 t. Hyse og sei i STOCK |

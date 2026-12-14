@@ -1196,9 +1196,9 @@ const LAG2 = (() => {
   async function fdShare(){
     const K = FD.link, g = lag(); if (!g) return;
     if (!K || !K.code){ fdLink(true); toast(L('Henter lenka. Trykk igjen om litt.', 'Fetching the link. Tap again in a moment.')); return; }
-    const url = lagLinkUrl(K.code), text = L('Bli med i ' + full(peerName(g.name)) + ' i Det Store Blå.', 'Join ' + full(peerName(g.name)) + ' in Det Store Blå.');
+    const url = lagLinkUrl(K.code), text = L('Bli med i ' + full(peerName(g.name)) + ' i Det Store Blå.', 'Join ' + full(peerName(g.name)) + ' in The Cold Blue.');
     ev('lag2_lenke_del', {});
-    try { if (navigator.share){ await navigator.share({title:'Det Store Blå', text, url}); return; } } catch (e){ if (e && e.name === 'AbortError') return; }
+    try { if (navigator.share){ await navigator.share({title:gameName(S.lang), text, url}); return; } } catch (e){ if (e && e.name === 'AbortError') return; }
     try { await navigator.clipboard.writeText(url); toast(L('Lenka er kopiert.', 'The link is copied.')); }
     catch (e){ const i = document.getElementById('lgLink'); if (i){ i.focus(); i.select(); } toast(L('Kopier lenka i feltet.', 'Copy the link in the field.')); }
   }
