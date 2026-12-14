@@ -23,7 +23,7 @@
     h.push(itemCard({k:'bait', id:'baitStore', name:L('Agn', 'Bait'), price:fmt(kr0, 0) + '–' + fmt(kr1, 0) + ' kr/kg', body:(gate ? '<p class="ph-note"><b>' + gate[0] + '</b></p>' : '') + '<div class="ic-rows">' + rows + '</div>'}));
     // own catch as bait, before it is landed
     { const own = BAIT_OWN.map(sp => [sp, S.hold.filter(x => x.sp === sp).reduce((a, x) => a + x.kg, 0)]).filter(x => x[1] >= 1);
-      if (here && !b.land && own.length) h.push('<div class="ph-card"><h4>' + L('Egen fangst som agn', 'Own catch as bait') + '</h4><p class="ph-note">' + L('Sei fra lasten kan bli agn i stedet for å selges, men da før du leverer. Seien føres som eget bruk og teller på kvoten.', 'Saithe from the hold can be bait instead of being sold, but before you land. The saithe is entered as own use and counts on the quota.') + '</p>' +
+      if (!b.land && own.length) h.push('<div class="ph-card"><h4>' + L('Egen fangst som agn', 'Own catch as bait') + '</h4><p class="ph-note">' + L('Sei, makrell og sild fra lasten kan bli agn i stedet for å selges, til sjøs eller i havn før du leverer. Sei og makrell teller på kvoten din.', 'Saithe, mackerel and herring from the hold can be bait instead of being sold, at sea or in port before you land. Saithe and mackerel count on your quota.') + '</p>' +
         own.map(([sp, kg]) => { const n = Math.min(Math.floor(kg), 100); return '<button class="ph-btn" data-pa="grown" data-k="' + sp + '" data-n="' + n + '">' + L('Bruk ' + n + ' kg ', 'Use ' + n + ' kg of ') + SPECIES[sp][S.lang].toLowerCase() + L(' som agn', ' as bait') + '</button>'; }).join('') + '</div>'); }
     let any = !!autoL(pg);
     if (any) h.push(autoCard());
@@ -45,8 +45,10 @@
     if (tab === 'lop') return tabs + '<div class="ph-c">' + lopPage() + '</div>';
     // (the reputation stands last, Jonas' «A: Under Bestillinger»: the earlier orders go in before its card; and an order is taken in
     // port, as when the new orders stood only in Bygd: at sea the button says so)
-    let bs = salg('best'); const i = bs.lastIndexOf('<div class="ph-card"><h4>' + L('Omdømme', 'Reputation')), old = ordEarlier();
+    // (the place for the earlier orders is found after the sea's text is put on the buttons: found before, it pointed into a button)
+    let bs = salg('best'); const old = ordEarlier();
     if (S.boat.status !== 'port') bs = bs.replace(/<button([^>]*?)data-pa="ordtake"/g, '<button$1data-why="' + L('Tas i havn', 'Taken in port') + '" disabled data-pa="ordtake"');
+    const i = bs.lastIndexOf('<div class="ph-card"><h4>' + L('Omdømme', 'Reputation'));
     return tabs + (i >= 0 ? bs.slice(0, i) + old + bs.slice(i) : bs + old);
   }
   function oppdrag(){ return ordPage('oppdrag', 'best'); }

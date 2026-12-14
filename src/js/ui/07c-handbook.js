@@ -188,8 +188,8 @@ const HB = [
     no:'Line, garn og teiner trekkes med hver sin haler. Uten haler trekkes garn for hånd og tar 2,5 ganger så lang tid; line og teiner kan ikke trekkes uten haler. Linehaleren passer alle båter, teinehaleren de som har plass til teiner (ikke trebåten og aluminiumsbåten), og garnhaleren båter fra 7,5 m. Under 7,5 m trekkes garna for hånd over ripa. Når haleren er om bord, rigger du om mellom juksa, line, garn og teiner under Om bord › Redskap.',
     en:'Line, nets and pots each have their own hauler. Without one, nets are hauled by hand and take 2.5 times as long; line and pots cannot be hauled without a hauler. The line hauler fits every boat, the pot hauler those with room for pots (not the wooden boat and the aluminium boat), and the net hauler boats from 7.5 m. Under 7.5 m the nets are drawn by hand over the rail. Once the hauler is aboard you re-rig between jig, line, nets and pots under Aboard › Gear.'},
   {id:'lex_elektronikk', ch:8, lex:true, t:['Elektronikk', 'Electronics'], when:() => false,
-    no:'Alle båter har GPS og et enkelt ekkolodd. CHIRP-ekkoloddet gir skarpere ekko og viser fisken rundt båten i kartet, og du kan velge art. Sonaren ser lenger, skiller torsk, hyse og sei og viser hvor stimene trekker; den passer båter fra 10 m. Kartplotteren gir dybdefarger og kurver, VHF-en kulingvarsel og nødanrop, AIS-en gjør at andre og redningstjenesten ser deg, og brovaktsalarmen vekker deg om du døser av ved roret. Radaren er en kuppel på styrhuset opp til 12 m eller en åpen antenne i masta fra 10 til 21 m.',
-    en:'Every boat has GPS and a basic sounder. The CHIRP sounder gives sharper echoes and shows the fish around the boat on the chart, and you can pick the species. The sonar sees further, tells cod, haddock and saithe apart and shows where the schools are heading; it fits boats from 10 m. The chart plotter gives depth colours and contours, the VHF gale warnings and distress calls, the AIS lets others and the rescue service see you, and the watch alarm wakes you if you doze at the wheel. The radar is a dome on the wheelhouse up to 12 m or an open array on the mast from 10 to 21 m.'},
+    no:'Alle båter har GPS og et enkelt ekkolodd. CHIRP-ekkoloddet gir skarpere ekko og viser fisken rundt båten i kartet, og du kan velge art. Sonaren ser lenger, skiller torsk, hyse og sei og viser hvor stimene trekker; den passer båter fra 10 m. Kartplotteren gir dybdefarger og kurver, VHF-en kulingvarsel og nødanrop, AIS-en gjør at andre og redningstjenesten ser deg, og brovaktsalarmen vekker deg om du døser av ved roret. Radaren er en kuppel på styrhuset opp til 12 m eller en åpen antenne i masta fra 10 til 21 m. I kartplotteren viser radarbildet land i oransje, andre båter (med rød ring når det er fare for sammenstøt), egne bøyer og sjøfugl som beiter over fisk: der står det ofte fisk for juksa, unntatt om vinteren, da fuglen følger silda. Kuppelen ser fugl et par nautiske mil unna, den åpne antennen til 6 nm. I tåke viker Autonav tidligere og holder sikker fart etter radaren. Radarbildet slås av og på under Innstillinger.',
+    en:'Every boat has GPS and a basic sounder. The CHIRP sounder gives sharper echoes and shows the fish around the boat on the chart, and you can pick the species. The sonar sees further, tells cod, haddock and saithe apart and shows where the schools are heading; it fits boats from 10 m. The chart plotter gives depth colours and contours, the VHF gale warnings and distress calls, the AIS lets others and the rescue service see you, and the watch alarm wakes you if you doze at the wheel. The radar is a dome on the wheelhouse up to 12 m or an open array on the mast from 10 to 21 m. In the chart plotter the radar picture shows the land in orange, other boats (with a red ring when there is a risk of collision), your own buoys and seabirds feeding over fish: there is often fish for the jig there, except in winter, when the birds follow the herring. The dome sees birds a couple of nautical miles off, the open array out to 6 nm. In fog Autonav gives way earlier and keeps a safe speed by the radar. The radar picture is switched on and off under Settings.'},
   {id:'lex_montering', ch:8, lex:true, t:['Montering', 'Fitting'], when:() => false,
     no:'Utstyr monteres i havn og tar tre timer på klokka (en halvtime i ekte tid) på verftet eller i butikken, og flere jobber går samtidig. Utstyret følger med om du bytter båt, bortsett fra motoren, propellen, knivene og høtten (de er båtens, og den nye har sine om bord, trinn 1) og utstyr som ikke passer den nye båten; det blir igjen på den gamle og betales ikke.',
     en:'Equipment is fitted in port and takes three hours on the clock (half an hour in real time) at the yard or the shop, and several jobs run side by side. The equipment moves with you if you change vessel, except the engine, the propeller, the knives and the gaff (they are the boat\'s, and the new one has her own aboard, tier 1) and equipment that does not suit the new vessel; that stays with the old one and is not paid for.'},
@@ -281,30 +281,76 @@ function hbUpdate(){
   tipPlace(txt, T0, {ok:!T0.no});   // an instruction on the way (close the phone first) has no «Skjønner»
   return true;
 }
-// the app: every tip by chapter, a dot by what is not seen, «Vis meg» (points again), and the chapter's drips on or off
+// the app (OV2, 14.12.2026, docs/planer/handbok-oppslagsverk.md): a front page with «Vanlige spørsmål» and the subjects, the pages
+// (ui/07d-oppslag.js), one search over everything the game explains, and the drips as a part of their own, «Tips underveis»: every tip
+// by chapter, a dot by what is not seen, «Vis meg» (points again), and the chapter's drips on or off, as before (S.hb is the same)
 const HBUI = (() => {
-  let q = '', only = null;   // only: one entry opened from an item card's «Mer» (ui/05a-itemcard.js), with the way back to the whole book
+  // what is shown (not saved): the search; a page (with the pages it was opened from, for the way back); one tip opened from an item
+  // card's «Mer» (ui/05a-itemcard.js); and the part of the app: null the front page, 'tips', or 'emne:<subject>'
+  let q = '', only = null, side = null, sideQ = false, vis = null, venter = false, tomT = 0, tomQ = null;   // sideQ: a page opened from a menu's «?» (ui/07e-hjelpknapp.js HJQ.apne, Magnus' steg 244): ‹ goes back to that menu
+  const stabel = [], svart = {}, tomSendt = new Set();
   const esc = v => String(v).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'})[c]);
-  function list(){
-    const H = hbState(), f = q.trim().toLowerCase(), h = [];
-    if (only && hbById(only)){ const t = hbById(only);
-      return '<div class="ph-card hb-t seen" id="hb-' + t.id + '"><h4>' + esc(hbL(t.t[0], t.t[1])) + '</h4><p>' + esc(hbL(t.no, t.en)) + '</p></div><button class="ph-btn alt" data-pa="hball" data-up>' + esc(hbL('Hele Håndboka', 'The whole handbook')) + '</button>'; }
+  const opp = (no, en) => '<button class="hb-up" data-pa="hball" data-up>‹ ' + esc(hbL(no, en)) + '</button>';
+  const oh = (no, en) => '<div class="hb-oh"><b>' + esc(hbL(no, en)) + '</b></div>';
+  const tipKort = (t, H) => '<div class="ph-card hb-t' + (H.seen[t.id] ? ' seen' : t.lex ? ' lex' : '') + '" id="hb-' + t.id + '"><h4>' + (H.seen[t.id] || t.lex ? '' : '<span class="hb-dot"></span>') + esc(hbL(t.t[0], t.t[1])) + '</h4><p>' + esc(hbL(t.no, t.en)) + '</p>' +
+    (t.show ? '<button class="ph-btn" data-pa="hbshow" data-id="' + t.id + '">' + esc(hbL('Vis meg', 'Show me')) + '</button>' : '') + '</div>';
+  // «Tips underveis»: the drips, chapter by chapter, as the app had them before OV2
+  function tips(){
+    const H = hbState(), n = Object.keys(H.seen).length, all = HB.filter(t => !t.lex).length, h = [opp('Håndboka', 'The handbook'), '<p class="ph-note">' + esc(hbL('Alt veiledningen har å si etter første tur, kapittel for kapittel. Tipsene kommer av seg selv første gang noe skjer; her kan du lese dem igjen og la dem peke.', 'Everything the guide has to say after the first trip, chapter by chapter. The tips come by themselves the first time something happens; here you can read them again and let them point.')) + ' ' + n + ' / ' + all + '</p>'];
     for (const [c, no, en] of HB_CH){
-      const tips = HB.filter(t => t.ch === c && (!f || (hbL(t.t[0], t.t[1]) + ' ' + hbL(t.no, t.en)).toLowerCase().includes(f))); if (!tips.length) continue;
-      const n = HB.filter(t => t.ch === c && H.seen[t.id]).length, all = HB.filter(t => t.ch === c).length, lex = tips[0].lex;
-      h.push('<div class="hb-ch"><b>' + esc(hbL(no, en)) + (lex ? '' : ' <small>' + n + ' / ' + all + '</small>') + '</b>' + (lex ? '' : '<button class="ph-btn sm" data-pa="hbskip" data-ch="' + c + '">' + (H.skip[c] ? esc(hbL('Vis tipsene', 'Show the tips')) : esc(hbL('Jeg kan dette', 'I know this'))) + '</button>') + '</div>');
-      for (const t of tips) h.push('<div class="ph-card hb-t' + (H.seen[t.id] ? ' seen' : t.lex ? ' lex' : '') + '" id="hb-' + t.id + '"><h4>' + (H.seen[t.id] || t.lex ? '' : '<span class="hb-dot"></span>') + esc(hbL(t.t[0], t.t[1])) + '</h4><p>' + esc(hbL(t.no, t.en)) + '</p>' +
-        (t.show ? '<button class="ph-btn" data-pa="hbshow" data-id="' + t.id + '">' + esc(hbL('Vis meg', 'Show me')) + '</button>' : '') + '</div>');
+      const T = HB.filter(t => t.ch === c); if (!T.length) continue;
+      const s = T.filter(t => H.seen[t.id]).length, lex = T[0].lex;
+      h.push('<div class="hb-ch"><b>' + esc(hbL(no, en)) + (lex ? '' : ' <small>' + s + ' / ' + T.length + '</small>') + '</b>' + (lex ? '' : '<button class="ph-btn sm" data-pa="hbskip" data-ch="' + c + '">' + (H.skip[c] ? esc(hbL('Vis tipsene', 'Show the tips')) : esc(hbL('Jeg kan dette', 'I know this'))) + '</button>') + '</div>');
+      for (const t of T) h.push(tipKort(t, H));
     }
-    return h.join('') || '<p class="ph-note">' + esc(hbL('Ingen tips passer søket.', 'No tip matches the search.')) + '</p>';
+    return h.join('');
+  }
+  // the front page: the common questions, the subjects, and the tips
+  function forside(){
+    const H = hbState(), n = HB.filter(t => !t.lex && !H.seen[t.id]).length;
+    return (OPPSLAG.klar() ? oh('Vanlige spørsmål', 'Common questions') + OPPSLAG.vanlige() + oh('Emner', 'Subjects') + OPPSLAG.emner() : OPPSLAG.venter()) +
+      '<button class="hb-s hb-e" data-pa="hbtips"><span>' + esc(hbL('Tips underveis', 'Tips along the way')) + '<span class="hb-und">' + esc(hbL('Veiledningens tips fra turene, med «Vis meg»', 'The guide\'s tips from the trips, with «Show me»')) + '</span></span><small>' + (n ? n + ' ' + esc(hbL('ikke lest', 'not read')) : esc(hbL('alle lest', 'all read'))) + '</small></button>';
+  }
+  // the hits of a search: the pages, the other places in the game, the tips; or none, with the way to ask us
+  function treff(){
+    const r = OPPSLAG.sok(q), H = hbState(), h = [];
+    if (r.sider.length) h.push(oh('Oppslag', 'Reference') + r.sider.map(x => OPPSLAG.sideRad(OPPSLAG.side(x.d.id))).join(''));
+    if (r.andre.length) h.push(oh('Andre steder i spillet', 'Elsewhere in the game') + r.andre.map(x => OPPSLAG.andreRad(x.d)).join(''));
+    if (r.tips.length) h.push(oh('Tips underveis', 'Tips along the way') + r.tips.map(x => tipKort(hbById(x.d.id), H)).join(''));
+    if (!OPPSLAG.klar()) h.unshift(OPPSLAG.venter());
+    // (counted once a search, when the player has stopped writing: a search no page answers, OV7 shows it; n is the number of pages
+    // that matched it at all, 0 for none. No page answers it when none has more than half the words of the search: the kontroll 14.12.2026
+    // found that one word in common with a page, or a hit elsewhere, made nearly every question «answered»)
+    // (the timer is set once a search text, not again each time the phone is drawn: the clock draws it often enough that it never ran
+    // out; and not before the pages are here, so a search that stood while they came is counted when they have come)
+    const qq = q.trim();
+    if (OPPSLAG.klar() && qq !== tomQ){ clearTimeout(tomT); tomQ = qq; if (qq.length >= 3 && r.ubesvart) tomT = setTimeout(() => { tomQ = null; const k = qq.toLowerCase(); if (q.trim() !== qq || tomSendt.has(k)) return; tomSendt.add(k); if (typeof cloudEv === 'function') try { cloudEv('hbq', {q:qq.slice(0, 60), n:r.sider.length}); } catch (e){} }, 2000); }
+    if (!r.tom) return h.join('') + (r.ubesvart && qq.length >= 3 && OPPSLAG.klar() ? '<div class="hb-svarb"><span>' + esc(hbL('Fant du ikke svaret?', 'Did not find the answer?')) + '</span><button class="ph-btn sm" data-pa="hbsend">' + esc(hbL('Send spørsmålet', 'Send the question')) + '</button></div>' : '');
+    return h.join('') + '<div class="ph-card hb-tom"><p>' + esc(hbL('Ingen treff på «' + qq + '».', 'Nothing found for «' + qq + '».')) + '</p><p class="ph-note">' + esc(hbL('Send spørsmålet til oss, så ser vi hva Håndboka mangler.', 'Send us the question, and we will see what the handbook is missing.')) + '</p>' +
+      '<button class="ph-btn" data-pa="hbsend">' + esc(hbL('Send spørsmålet', 'Send the question')) + '</button></div>';
+  }
+  function list(){
+    // the reference pages: fetched the first time the app is opened (asked for once, however often the list is drawn meanwhile)
+    if (!OPPSLAG.klar() && !OPPSLAG.feilet() && !venter){ venter = true; OPPSLAG.hent().then(() => { venter = false; if (typeof PHONE !== 'undefined' && PHONE.isOpen() && PHONE.app === 'handbok') PHONE.render(); }); }
+    if (side && OPPSLAG.side(side)) return (sideQ && !stabel.length ? '<button class="hb-up" data-pa="back">‹ ' + esc(hbL('Tilbake', 'Back')) + '</button>' : opp(stabel.length ? 'Tilbake' : 'Håndboka', stabel.length ? 'Back' : 'The handbook')) + OPPSLAG.html(side, svart[side]);
+    if (only && hbById(only)){ const t = hbById(only); return '<div class="ph-card hb-t seen" id="hb-' + t.id + '"><h4>' + esc(hbL(t.t[0], t.t[1])) + '</h4><p>' + esc(hbL(t.no, t.en)) + '</p></div><button class="ph-btn alt" data-pa="hball" data-up>' + esc(hbL('Hele Håndboka', 'The whole handbook')) + '</button>'; }
+    if (q.trim()) return treff();
+    if (vis === 'tips') return tips();
+    if (vis && OPPSLAG.EMNE[vis.slice(5)]){ const k = vis.slice(5); return opp('Håndboka', 'The handbook') + '<div class="hb-oh"><b>' + esc(OPPSLAG.emneNavn(k)) + '</b></div>' + (OPPSLAG.klar() ? OPPSLAG.emneSider(k) : OPPSLAG.venter()); }
+    return forside();
   }
   function page(){
-    const H = hbState(), n = Object.keys(H.seen).length, tips = HB.filter(t => !t.lex).length;
-    return '<div class="ph-c"><p class="ph-note">' + esc(hbL('Alt veiledningen har å si etter første tur, kapittel for kapittel. Tipsene kommer av seg selv første gang noe skjer; her kan du lese dem igjen og la dem peke.', 'Everything the guide has to say after the first trip, chapter by chapter. The tips come by themselves the first time something happens; here you can read them again and let them point.')) + ' ' + n + ' / ' + tips + '</p>' +
-      '<input id="hbQ" type="search" placeholder="' + esc(hbL('Søk i Håndboka', 'Search the handbook')) + '" value="' + esc(q) + '" autocomplete="off"><div class="hb-list">' + list() + '</div></div>';
+    return '<div class="ph-c hb"><input id="hbQ" type="search" placeholder="' + esc(hbL('Søk: skriv spørsmålet ditt', 'Search: type your question')) + '" value="' + esc(q) + '" autocomplete="off" enterkeyhint="search"><div class="hb-list">' + list() + '</div></div>';
   }
   // «Vis meg»: close the phone and let the tip point until «Skjønner»
   function show(id){ const H = hbState(); if (!hbById(id)) return; H.cur = id; H.force = 1; H.at = 0; PHONE.show(false); tutUpdate(); }
   function toggle(ch){ const H = hbState(); if (H.skip[ch]) delete H.skip[ch]; else H.skip[ch] = 1; H.at = Date.now(); save(); }
-  return {page, list, show, toggle, set q(v){ q = v || ''; only = null; }, get q(){ return q; }, set only(v){ only = v || null; q = ''; }, get only(){ return only; }};
+  // a page opened (from the list, a hit, «Se også» or a link in a text): the page it was opened from is the way back
+  function aapne(id){ if (side && side !== id) stabel.push(side); side = id; only = null; if (typeof cloudEv === 'function') try { cloudEv('hbs', {id:String(id)}); } catch (e){} }
+  // ‹: a page goes back to the page before it or to the list it was opened from; the tips or a subject go back to the front page
+  function opp1(){ if (side){ side = stabel.pop() || null; if (!side) sideQ = false; } else if (only) only = null; else vis = null; }
+  // «Fant du svaret?»: once a page a session
+  function svar(id, ja){ if (svart[id]) return; svart[id] = ja ? 'ja' : 'nei'; if (typeof cloudEv === 'function') try { cloudEv('hbsvar', {id:String(id), ja:!!ja}); } catch (e){} }
+  return {page, list, show, toggle, aapne, opp:opp1, svar, set q(v){ q = v || ''; only = null; side = null; stabel.length = 0; }, get q(){ return q; }, set only(v){ only = v || null; q = ''; side = null; stabel.length = 0; vis = null; }, get only(){ return only; },
+    set side(v){ side = v || null; sideQ = false; only = null; stabel.length = 0; }, get side(){ return side; }, set sideQ(v){ sideQ = !!v; }, get sideQ(){ return sideQ; }, set vis(v){ vis = v || null; side = null; only = null; stabel.length = 0; }, get vis(){ return vis; }};
 })();

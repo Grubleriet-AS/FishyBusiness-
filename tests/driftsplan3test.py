@@ -109,7 +109,7 @@ async def main():
           // ('open': with the nets' 16 hours she hauls at night and sails home after, and the way round a shallow on that leg is a promise the
           // closed loop never lets answer; the game's own catch-up waits for it, sailWaiting. ST1, 29.11.2026)
           const L = await D2.run(2 * 1440 + 600, 'open', 'F', i => { R.hook(); if (!forced && q.sokT != null && q.at){ at1 = {x:q.at.x, y:q.at.y}; q.q1 = 1e3; forced = true; } });
-          return {R:R.out(), at1, at2:q.at, moved:at1 && q.at ? +kmTrue(at1, q.at).toFixed(2) : null, sets:Object.values(R.sets).filter(s => s.fid === q.id).map(s => [+s.a.x.toFixed(3), +s.a.y.toFixed(3), D2.when(s.t)]), msgs:L.msgs.filter(m => /halvparten/.test(m[1])).slice(0, 3), log:L.log.filter(x => /Søkte/.test(x[1])).slice(0, 4), ops:L.ops}; })()''')
+          return {R:R.out(), at1, at2:q.at, moved:at1 && q.at ? +kmTrue(at1, q.at).toFixed(2) : null, sets:Object.values(R.sets).filter(s => s.fid === q.id).map(s => [+s.a.x.toFixed(3), +s.a.y.toFixed(3), D2.when(s.t)]), msgs:L.msgs.filter(m => /ga under halvparten/.test(m[1])).slice(0, 3), log:L.log.filter(x => /Søkte/.test(x[1])).slice(0, 4), ops:L.ops}; })()''')
         if r.get('err'): print('FEIL F plan3Make:', r['err'])
         else:
             R = r['R']; print('F:', json.dumps({k: r[k] for k in ('at1', 'at2', 'moved', 'sets', 'msgs', 'log')}, ensure_ascii=False)[:900])
@@ -132,7 +132,7 @@ async def main():
           const C = D2.spots(1, 5, 10)[0], err = await mk3(C, 'garn'), o = S.ops; if (err) return {err};
           plan2Start(o); const L = await D2.run(4 * 1440, 'closed', 'I');
           const hauls = (S.gearLog || []).filter(e => e.tHaul && e.kind === 'garn').map(e => [+e.x.toFixed(2), +e.y.toFixed(2), Math.round(e.kg / Math.max(1, e.n))]);
-          return {hauls, sokN:o.sokN || 0, moved:L.msgs.filter(m => /halvparten/.test(m[1])).length, fields:o.places.length, on:o.on, stop:o.stop}; })()''')
+          return {hauls, sokN:o.sokN || 0, moved:L.msgs.filter(m => /ga under halvparten/.test(m[1])).length, fields:o.places.length, on:o.on, stop:o.stop}; })()''')
         print('I målt:', json.dumps(r, ensure_ascii=False)[:600])
         if not r.get('err'):
             nh = len(r['hauls']); print(ok(nh >= 2 and r['moved'] <= max(1, nh // 2) and r['on'] and not r['stop']), 'I four days of nets: the plan moves a field only when the catch falls, not at every haul', [nh, r['moved'], r['sokN']])

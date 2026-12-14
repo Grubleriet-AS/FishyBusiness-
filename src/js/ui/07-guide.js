@@ -20,6 +20,9 @@ function echoSettings(){
   // the radar's picture over the chart (steg 181, ui/03h-radar.js): only its picture; Autonav uses the radar whether it is shown or not
   const rk = typeof radarKind === 'function' ? radarKind() : null;
   if (rk) h += '<div class="kv ek"><span>' + L('Radarbilde', 'Radar picture') + ' · ' + RADAR.kinds[rk].nm + ' nm</span>' + onoff('radar', st.radar !== false) + '</div>';
+  // what the picture shows (Discord 10.12.2026: «Hva er egentlig greia med den store radaren? Gjør ho bare alt oransj?»): the colours in a line
+  if (rk && st.radar !== false){ const C = RADV.COL, sw = c => '<i class="rdk" style="background:' + c + '"></i>';
+    h += '<p class="note rdleg">' + sw(C.land) + L('land', 'land') + ' · ' + sw(C.echo) + L('båter', 'boats') + ' · ' + sw(C.danger) + L('rød ring: fare for sammenstøt', 'red ring: risk of collision') + ' · ' + sw(C.bird) + L('sjøfugl over fisk (godt for juksa, ikke om vinteren)', 'seabirds over fish (good for the jig, not in winter)') + ' · ' + sw(C.buoyEdge) + L('egne bøyer', 'your buoys') + '</p>'; }
   if (tier && HEAT.tiers[tier].pick) h += '<div class="seg hsp">' + [['all', L('Alle', 'All')]].concat(HEAT.sp.map(k => [k, L(SPECIES[k].no, SPECIES[k].en)])).map(([k, n]) => '<button type="button" data-act="hsp" data-s="' + k + '" class="' + (sp === k ? 'on' : '') + '">' + n + '</button>').join('') + '</div>';
   else if (tier) h += '<p class="note">' + L('Artsvalg krever CHIRP-ekkolodd eller sonar.', 'Choosing the species needs a CHIRP echo sounder or a sonar.') + '</p>';
   return h;
@@ -64,7 +67,9 @@ function panelRoute(){
     h.push('<ul class="wps">' + rest.map((w, i) => '<li' + (w.auto ? ' class="auto"' : '') + '><span class="n' + (w.fish > 0 ? ' f' : '') + '">' + wpName(S.plan.idx + i + 1) + '</span><span class="lbl">' + (w.port ? portById(w.port).name : coordStr(w)) + '<small>' + (w.port ? '' : w.auto && !w.act && !(w.fish > 0) ? wpTag(w) : (w.act ? wpActLabel(w.act) + (w.fish > 0 ? ', ' : '') : '') + (w.fish > 0 ? t('fish_h', w.fish) : w.act ? '' : t('no_fish'))) + '</small></span></li>').join('') + '</ul>');
     h.push('<div class="range step2"><button class="sb" data-act="spdstep" data-id="spdLive" data-d="-1" aria-label="−">−</button><input type="range" min="2" max="' + spdTop() + '" step="1" value="' + spdVal(S.plan.speed, S.plan.full) + '" id="spdLive" aria-label="' + t('speed') + '"><button class="sb" data-act="spdstep" data-id="spdLive" data-d="1" aria-label="+">+</button><output id="spdLiveOut">' + spdTxt(S.plan.speed, S.plan.full) + '</output></div>');
     if (b.status === 'sailing' && b.v < S.plan.speed - 0.5) h.push('<p class="note">' + t('speed_live') + ': ' + fmt(b.v, 0) + ' kn (' + t('waves').toLowerCase() + ')</p>');
-    h.push('<div class="btns">' + (S.plan.returning || tutOn() ? '' : '<button class="btn" data-act="retrace">' + t('retrace') + '</button>') + (b.status === 'sailing' ? '<button class="btn" data-act="stop">' + t('stop') + '</button>' : '') + '</div>');
+    h.push('<div class="btns">' + (S.plan.returning || tutOn() ? '' : '<button class="btn" data-act="retrace">' + t('retrace') + '</button>') + (b.status === 'sailing' ? '<button class="btn" data-act="stop">' + t('stop') + '</button>' : '') +
+      // (fishing on one of the route's places: its rest becomes the draft to change, and she fishes on; Discord 12.12.2026)
+      (b.status === 'fishing' && !S.plan.ops && !S.plan.returning && !S.plan.mob && !S.plan.halt && !tutOn() ? '<button class="btn" data-act="planedit">' + (S.lang === 'no' ? 'Endre ruta' : 'Change the route') + '</button>' : '') + '</div>');
     return h.join('');
   }
   h.push('<p class="note">' + t('route_hint') + (S.marks.some(markLive) ? ' ' + t('marks_n') : '') + '</p>');
@@ -107,6 +112,7 @@ function panelRoute(){
       if (bk){ const nm = kmTrue(end, bk.pt.p) * 1.1 / NM, back = fuelLph(e.v, windAt(S.t / 60)) * nm / e.v;
         if (nm > 20 && e.fuel + back > b.fuel) h.push('<p class="warn">' + t('noback', bk.pt.name, fmt(nm, 0)) + '</p>'); } } }
   { const why = typeof tutStartWhy === 'function' ? tutStartWhy() : null; if (why){ h.push('<p class="note tutwhy">' + why + '</p>'); can = false; } }   // the first trip: what «Kast loss» waits for
+  if (b.status === 'fishing'){ h.push('<p class="note">' + (S.lang === 'no' ? 'Båten fisker ferdig først. Kast loss når fisket er ferdig, eller trykk «' + t('stop_fish') + '».' : 'The boat finishes the fishing first. Cast off when it is done, or tap «' + t('stop_fish') + '».') + '</p>'); can = false; }
   h.push('<div class="btns rbar"><button class="btn primary" data-act="start"' + (can ? '' : ' disabled') + '>' + t('start') + '</button><button class="btn" data-act="clear">' + t('clear') + '</button></div>');
   return h.join('');
 }
@@ -158,8 +164,11 @@ function panelFish(){
 // round or gutted, the boat's own choice (R1, core/13-work.js catchGut; docs/planer/etter-tonys-test.md 1.3): here and on the boat's page
 // in the operations plan (ui/05d-plan2.js). Not on the snow crab vessel or an ocean vessel (their factory sees to it), nor in the first
 // trip, which lands round whatever is chosen
-const GUT_WHY = ['Rund: mottaket sløyer, −0,30 kr/kg på hyse og sei, ingen lever og rogn. Sløyd: lever og rogn på seddelen (torsk 5 % lever, rogn 4 % i januar–april).',
-  'Round: the buyer guts, −0.30 kr/kg on haddock and saithe, no liver or roe. Gutted: liver and roe on the slip (cod 5 % liver, roe 4 % in January–April).'];
+const GUT_WHY = ['Rund: mottaket sløyer, −0,30 kr/kg på hyse og sei, ingen lever og rogn. Sløyd: lever og rogn på seddelen (torsk 5 % lever, rogn 4 % i januar–april), og fisken tar mindre plass i rommet (sløyd torsk uten hode og innvoller er en tredel lettere).',
+  'Round: the buyer guts, −0.30 kr/kg on haddock and saithe, no liver or roe. Gutted: liver and roe on the slip (cod 5 % liver, roe 4 % in January–April), and the fish takes less room in the hold (gutted cod without head and guts is a third lighter).'];
+// what the hold's room is made of, under the hold's bar (Magnus 14.12.2026: «add these findings as tooltips and guides in the game»)
+const HOLD_WHY = ['Rommet fylles av fisken slik den ligger, sløyd uten hode og innvoller når den sløyes, og av isen på den (0,3 kg per kg fisk, mindre med isolert eller kjølt rom). Kvoten, prisen og bestillingene regnes i rund vekt.',
+  'The room fills with the fish as it lies, gutted without head and guts when it is gutted, and with the ice on it (0.3 kg per kg of fish, less with an insulated or chilled hold). The quota, the price and the orders go by round weight.'];
 const gutChoice = () => !snoVessel() && BOAT.cls !== 'hav' && !tutRound();
 function gutToggle(b){
   if (!gutChoice()) return '';
@@ -169,8 +178,10 @@ function gutToggle(b){
 function valueEst(sp, g){ if (g === 'V') return 1; const H = S.t / 60, ps = plantsNear(S.boat.pos, 8).map(x => price(x.pt, sp, H)); return ps.reduce((a, c) => a + c, 0) / ps.length * GM[g]; }
 function panelHold(){
   const b = S.boat, HF = holdFmt(), tot = HF.round, h = [], L = (no, en) => S.lang === 'no' ? no : en;
-  h.push('<div class="kv"><span>' + t('load') + '</span><span>' + HF.txt + (HF.fz ? ' ' + L('produkt', 'product') : '') + '</span></div><div class="bar"><i style="width:' + (100 * HF.load / BOAT.holdCap).toFixed(1) + '%"></i></div>');
-  if (HF.fz) h.push('<div class="kv"><span>' + L('Rund vekt', 'Round weight') + '</span><span>' + HF.rnd + '</span></div>');
+  h.push('<div class="kv"><span>' + t('load') + '</span><span>' + HF.txt + (HF.fz ? ' ' + L('produkt', 'product') : '') + '</span></div>' + holdBar(HF));
+  if (HF.ice > 0.5) h.push('<div class="kv hleg"><span><i class="hk"></i>' + L('Fisk', 'Fish') + ' ' + HF.fish + '</span><span><i class="hk ice"></i>' + L('Is på fisken', 'Ice on the fish') + ' ' + HF.iceTxt + '</span></div>');
+  if (HF.round > 0.5) h.push('<div class="kv"><span>' + L('Rund vekt', 'Round weight') + '</span><span>' + HF.rnd + '</span></div>');
+  if (HF.round > 0.5) h.push('<p class="note">' + L(HOLD_WHY[0], HOLD_WHY[1]) + '</p>');
   if (snoTanks()) h.push('<div class="kv"><span>' + L('Tankene', 'The tanks') + '</span><span>' + fmt(tankLoad() / 1000, 1) + ' / ' + fmt(tankCap() / 1000, 0) + ' t ' + L('levende', 'live') + (snoLive() ? '' : ' · ' + L('frysetur', 'frozen trip')) + '</span></div><div class="bar"><i style="width:' + (100 * tankLoad() / Math.max(1, tankCap())).toFixed(1) + '%"></i></div>');   // (H3b)
   if (BOAT.iceCap > 0) h.push('<div class="kv"><span>' + t('ice') + '</span><span>' + fmt(b.ice, 0) + ' / ' + BOAT.iceCap + ' kg</span></div>');
   h.push('<div class="kv"><span>' + t('fuel') + '</span><span>' + fmt(b.fuel, 0) + ' / ' + BOAT.fuelCap + ' L</span></div>');
@@ -345,6 +356,9 @@ function portSlip(){
     if (ls.ordKr > 0.5) h.push(row(LN('Tillegg for bestillinger', 'Order premiums'), '', fmt(ls.ordKr, 0)));
     if (ls.streak && ls.streak.kr > 0) h.push(row(LN('Innloggingsbonus +', 'Login bonus +') + fmt(ls.streak.pct, 0) + ' %', '', fmt(ls.streak.kr, 0)));
     h.push('<tr class="sum"><td>' + t('total') + '</td><td></td><td></td><td>' + fmt(ls.lines.reduce((a, r) => a + pkOf(r), 0), 0) + '</td><td></td><td>' + fmt(ls.total, 0) + '</td></tr>');
+    // gutted lines weigh without head and guts (round / uh), the hold in round weight: the note says the round weight too, so a sjark with
+    // 6.5 t in the hold does not seem to land 4.7 t (tilbakemelding #1215)
+    if (ls.lines.some(r => pkOf(r) !== Math.round(r.kg))) h.push(row(LN('Rund vekt, som i lasterommet (sløyd u/h veies uten hode og innvoller)', 'Round weight, as in the hold (gutted fish is weighed without head and guts)'), fmt(ls.lines.reduce((a, r) => a + r.kg, 0), 0), ''));
     // the sales organisation's deductions (TREKK, 03-simulation.js), the crew's share of what is left, and what comes to the cash box
     const tk = ls.tk || {sum:0}, pc = v => fmt(v * 100, 2).replace(/0$/, '').replace(/[,.]0$/, '') + ' %';
     for (const [k, no, en] of [['lag', 'Lagsavgift til Fiskesalgslaget', 'Sales organisation levy'], ['pens', 'Pensjonstrekk, Fiskerkassa', 'Pension levy'], ['prod', 'Produktavgift til folketrygden', 'Product levy (social security)'],
@@ -371,6 +385,12 @@ function portSlip(){
     } else if (ls.lott > 0) h.push(row(LN('Lott til mannskapet', 'The crew\'s share'), '', '−' + fmt(ls.lott, 0)));
     if (ls.coopKr > 0) h.push(row(LN('Kvotesamarbeid', 'Quota cooperation'), '', '−' + fmt(ls.coopKr, 0)));
     if (tk.sum > 0 || ls.lott > 0) h.push(row('<b>' + LN('Til kassa', 'To the cash box') + '</b>', '', '<b>' + fmt(ls.total - tk.sum - ls.lott - (ls.coopKr || 0), 0) + '</b>', 'sum'));
+    // what the bank took of it: the set-aside for the tax and the regular savings, and what is left on the current account (Discord 11.12.2026)
+    { const sk = ls.skatt || [0, 0], kassa = ls.total - tk.sum - ls.lott - (ls.coopKr || 0);
+      if (sk[0] > 0) h.push(row(LN('Satt av til skattekontoen (Bygd › Bank)', 'Set aside on the tax account (Bygd › Bank)'), '', '−' + fmt(sk[0], 0)));
+      else if (sk[0] < 0) h.push(row(LN('Tilbake fra skattekontoen, mer var satt av enn skatten', 'Back from the tax account, more was set aside than the tax'), '', '+' + fmt(-sk[0], 0)));
+      if (sk[1] > 0) h.push(row(LN('Fast sparing', 'Regular savings'), '', '−' + fmt(sk[1], 0)));
+      if (sk[0] || sk[1] > 0) h.push(row('<b>' + LN('På brukskontoen', 'On the current account') + '</b>', '', '<b>' + fmt(kassa - sk[0] - sk[1], 0) + '</b>', 'sum')); }
     h.push('</tbody></table></div>');
     { const key = ls.port + ':' + ls.t, now = Date.now(), t0 = SLIP_OUT[key] || (SLIP_OUT[key] = now), el = now - t0;
       if (el < 4000){ const i0 = h.findIndex(x => x.indexOf('class="tbl slipt"') >= 0); let n = 0;

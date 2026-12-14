@@ -68,16 +68,16 @@ export default function (t){
   t.ok(h >= 10 && h <= 25, 'fra 2 til 2,5 (fiskekaker) for en på 30: rundt 17 timer ved komfyren, fem uker med to timer om dagen', h);
 
   // ---- «Tom for is» (Ø8b M5 A, Jonas 06.11.2026): once when the ice runs out, then once a day while it stays out; it starts again
-  // when the ice is filled. One hand on the icing (workTeam stubbed), a sjark with 3 kg of ice and 100 kg of gutted cod on deck ----
+  // when the ice is filled. One hand on the icing (workTeam stubbed), a sjark with 2 kg of ice (0.3 kg a kg of gutted weight: 10 kg of round cod) and 100 kg of gutted cod on deck ----
   { const wt = K.get('workTeam'), D = 1440;
     K.set('workTeam', st => st === 'is' ? {n:1, sum:1, eff:1, crew:[], me:true} : {n:0, sum:0, eff:1, crew:[], me:false});
     b.type = 'sjark'; K.applyVessel(); S.settings.ice = true; S.settings.gut = true; b.status = 'fishing'; b.trip = null;
     const cod = kg => ({sp:'torsk', kg, n:Math.round(kg / 3), fresh:1, gut:true});
     const lines = () => S.log.filter(l => l.no === 'Tom for is. Fangsten ises ikke.').map(l => l.t);
     const run = (from, to) => { for (S.t = from; S.t < to; S.t++) K.deckMinute(); };
-    S.log = []; S.lastIceWarn = -1e9; b.ice = 3; S.hold = [cod(100)];
+    S.log = []; S.lastIceWarn = -1e9; b.ice = 2; S.hold = [cod(100)];
     run(10 * D, 10 * D + 1);
-    t.eq([lines().length, S.hold.filter(x => x.iced).reduce((a, x) => a + x.kg, 0) > 9], [0, true], 'første minutt: de 3 kg isen ises ned (10 kg torsk), ingen linje ennå');
+    t.eq([lines().length, S.hold.filter(x => x.iced).reduce((a, x) => a + x.kg, 0) > 9], [0, true], 'første minutt: de 2 kg isen ises ned (10 kg sløyd torsk), ingen linje ennå');
     run(10 * D + 1, 10 * D + 2);
     t.eq(lines(), [10 * D + 1], 'isen tar slutt: «Tom for is» én gang');
     run(10 * D + 2, 10 * D + 3 * 60);
@@ -93,7 +93,7 @@ export default function (t){
     b.ice = 50; run(13 * D + 3 * 60, 13 * D + 4 * 60);
     t.eq(lines().length, 4, 'litt is (50 kg, under 5 %) brukes opp og avslutter ikke tom-perioden: ingen ny linje');
     // an old game with only S.lastIceWarn, the line given an hour ago in the middle of a spell: the next one a day after it, not now
-    S.log = []; b.ice = 0; S.lastIceWarn = 20 * D - 60; run(20 * D, 20 * D + 120);
+    S.log = []; b.ice = 0; S.hold.push(cod(500)); S.lastIceWarn = 20 * D - 60; run(20 * D, 20 * D + 120);   // (fish still to ice)
     t.eq(lines().length, 0, 'gammelt spill med S.lastIceWarn for en time siden: ingen ny linje nå');
     run(20 * D + 120, 21 * D);
     t.eq(lines(), [21 * D - 60], 'den neste et døgn etter den gamle linja');

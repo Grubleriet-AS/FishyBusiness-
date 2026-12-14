@@ -85,6 +85,7 @@ RESERVE = 1           # steg fra køen, slik at 1 plass alltid holdes i reserve 
 MIN_FIX = 3            # the least weight a cluster or a feedback needs before Opus is woken for it (one crash in one session is 5)
 HANDLED_DAYS = 3       # a PR closed or merged this many days ago still counts as handling its cluster
 PATCHFIL = 'src/js/ui/phone/07-patch.js'   # (tools/release/patchplukk.py FILE)
+NOTATFIL = re.compile(r'^src/js/ui/phone/patch/[^/]+\.json$')   # (steg 238: a patch note in a file of its own, tools/ci/patchfil.py)
 LINK_SLACK_H = 2       # a feedback is linked to an error cluster when it was sent within this many hours of the cluster's first/last
 
 # ---------- the errors ----------
@@ -499,7 +500,8 @@ def held_by(h, lock, key):
     k, files = h['laas'][key]
     # (steg 229) the patch notes among other files hold nothing by themselves: whether the fix's note is a pure new entry is asked with
     # the diff when the PR is made (prlaas.py --filer). Alone in the list, the fix was in the notes themselves, and it holds
-    rest = [f for f in files or [] if f != PATCHFIL]
+    # (steg 238: a note in a file of its own is the fix's alone, and holds nothing either)
+    rest = [f for f in files or [] if f != PATCHFIL and not NOTATFIL.match(f)]
     return not prlaas.allows(lock, k, rest or files)
 
 
@@ -947,6 +949,7 @@ def selftest():
         (('Båten virker ikke', "Cannot read properties of undefined (reading 'boat')"), ('Kartet er feil', "Cannot read properties of null (reading 'map')"), ('Kartet er feil', 'map tile failed'))],
        [None, None, 'kart og verden'])
     hl = {'laas': {'#50': ('middels', ['src/js/ui/phone/07-patch.js', 'src/js/core/10-gear.js']), '#51': ('middels', ['src/js/ui/phone/07-patch.js'])}}
+    eq('en notatfil blant andre filer holder ingenting, som patchfila', held_by({'laas': {'#52': ('middels', ['src/js/ui/phone/patch/kai-111226.json', 'src/js/core/10-gear.js'])}}, {'middels': True, 'filer': ['src/js/ui/phone/patch/kai-111226.json']}, '#52'), False)
     eq('kontrollen: patchfila alene holder ikke en retting ute av køen når den har andre filer', [held_by(hl, {'middels': True, 'filer': ['src/js/ui/phone/07-patch.js']}, k) for k in ('#50', '#51', '#52')], [False, True, False])
     # deciding: nothing new
     open_lock = {'lav': True, 'middels_hoy': True}

@@ -220,9 +220,13 @@ async def run(p, w, h, tag):
     check(i is not None, 'Sett ut viser redskapet om bord', fan)
     await tap_el('#dockFan [data-dk=set' + str(i) + ']'); await pg.wait_for_timeout(800)
     r = json.loads(await J("(() => { const p = S.boat.pos, e = setEnd(), a = mapToClient(p), c = mapToClient(e); return {plot:document.body.classList.contains('vplot'), km:setKm(), px:Math.hypot(c.x - a.x, c.y - a.y), want:setKm() * view.px, bar:!document.getElementById('setBar').hidden, n:SETM.n}; })()"))
-    check(r['plot'] and r['bar'] and abs(r['km'] - 3 * 600 * 0.0015) < 1e-9 and abs(r['px'] - r['want']) < 2, 'linja i kartet er like lang som 3 stamper hyseline (2 700 m), ±2 px', r)
+    # (Discord 10.12.2026: «Ved setting av line velger den automatisk alle stampene … ville heller at den velger 1 stamp») one tub first, of the three
+    check(r['plot'] and r['bar'] and r['n'] == 1 and abs(r['km'] - 600 * 0.0015) < 1e-9 and abs(r['px'] - r['want']) < 2, 'lina starter på én stamp av tre (900 m), og linja i kartet er like lang, ±2 px', r)
     await pg.screenshot(path='dock_set_' + tag + '.png')
-    # − shortens it by one tub
+    # + lengthens it by one tub, and the end stays on the chart; − shortens it again
+    await tap_el('#setBar [data-sb="+"]'); await tap_el('#setBar [data-sb="+"]'); await pg.wait_for_timeout(200)
+    r3 = json.loads(await J("(() => { const c = mapToClient(setEnd()), b = svg.getBoundingClientRect(); return {n:SETM.n, km:setKm(), on:c.x >= b.left && c.x <= b.right && c.y >= b.top && c.y <= b.bottom}; })()"))
+    check(r3['n'] == 3 and abs(r3['km'] - 2.7) < 1e-9 and r3['on'], '+ to ganger gir alle tre stampene (2 700 m), og enden av lina står i kartet', r3)
     await tap_el('#setBar [data-sb="-"]'); await pg.wait_for_timeout(200)
     check(await pg.evaluate("SETM.n === 2 && Math.abs(setKm() - 1.8) < 1e-9"), '− gjør linja én stamp kortere')
     # drag the end round to the south-east; the boat sets exactly there

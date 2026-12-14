@@ -227,8 +227,9 @@ async def main():
             print('== 4: turen er over: lasten full, lenkene inn, lossing på paller, nytt skift og ut igjen')
             T = await pg.evaluate("""(async () => { await HPT.reset(7, 'sea'); const o = HPT.plan(); const err = await HPT.make(o); if (err) return {err}; plan2Start(o);
               await HPT.run(30 * 60, 'open');
-              // the hold nearly full of frozen fish: the next haul fills it past 95 %
-              const want = capHold() * 0.93 - holdLoad(); S.hold.push({sp:'torsk', kg:want * 1.5, n:Math.round(want / 3), cls:0, fresh:100, gut:true, iced:true, frozen:true, bled:true, hr:0, hook:true});
+              // the hold nearly full of frozen fish: the next haul fills it past 95 %. Tusk, free fishing in March: with cod the filler alone
+              // was over the cod quota, and since #341 the live cod of the next haul went back to the sea and the hold stood at 93 %
+              const want = capHold() * 0.93 - holdLoad(); S.hold.push({sp:'brosme', kg:want * 1.5, n:Math.round(want / 3), cls:0, fresh:100, gut:true, iced:true, frozen:true, bled:true, hr:0, hook:true});
               const sh0 = lagOf().on; const L = await HPT.run(6 * 1440, 'open'); L.sh = [sh0, lagOf().on]; L.aboard = autoL().n; L.inSea = mySets().length; return L; })()""")
             if T.get('err'): print('FEIL plan2Make:', T['err'])
             else:

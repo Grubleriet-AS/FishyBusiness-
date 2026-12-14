@@ -40,3 +40,29 @@ function wakeProfile(b, kn, sea, gfx, yr){
     bowSys:sstep(0.18, 0.32, Fr) * sstep(15, 40, L) * (1 - pf),
   };
 }
+// The hull's way through the water when no route or model sails her (Magnus 10.12.2026: «adding a wake while the boat drifts and is
+// fishing», and none when she ran back up to the ground; «also … dragging nets, setting lines»): the minute's move of a set or a haul
+// along the string (b.gop.mv, core/10-gear.js), the engine's run back up over the ground or to the gear (b.drv.up, lieDrift in
+// core/16b-dyn.js), or the leeway alone (b.drv.w: the wind's and the waves' push; the current carries the water with her and leaves no
+// trace). {v (m/s), dx, dy (the unit way in the grid, x east, y south), eng (the screw drives her)}, or null.
+function hullWay(b){
+  const gm = b.gop && b.gop.mv && b.gop.mv.t === S.t ? b.gop.mv : null, dv = b.drv && b.drv.st === b.status && b.drv.t === S.t ? b.drv : null;   // (this minute's: hove to, lieDrift leaves the last one behind)
+  const m = gm || (dv && dv.up ? dv : null), w = m || (dv && dv.w), eng = !!m;
+  if (!w) return null;
+  const km = Math.hypot(w.x, w.y); if (km < 1e-7) return null;
+  return {v:km * 1000 / 60, dx:w.x / km, dy:w.y / km, eng};
+}
+// The water a slow hull leaves (Magnus 10.12.2026, «slick + eddies»): below the speed where her Kelvin waves show, a hull still
+// smooths the ripples where she has been, a lane as wide as she is across her way (her length drifting beam on, her beam going
+// ahead), and leaves eddies by her trailing side (the keel's sliding sideways, the screw's wash going ahead). b: {len, beam}; way:
+// hullWay's; ca: |cos| of the angle between her heading and her way. str: how plain the lane is, fading out on the engine where the
+// ordinary wake takes over (wakeProfile, from 0.8 m/s), and from a crawl on the engine; hw: its half width; hb: from her middle to her trailing side along the way;
+// len: how far it reaches, her way times the time a slick lies (SLICK_T, a start value), 1.5 to 6 lengths; eddy: the foam they lay.
+const SLICK_T = 60;
+function slowWater(b, way, ca){
+  if (!way) return {str:0, hw:0, hb:0, len:0, eddy:0};
+  const L = Math.max(b.len || 6, 1), B = Math.max(b.beam || 2.4, 0.5), c = clamp(Math.abs(ca), 0, 1), s = Math.sqrt(1 - c * c);
+  // (the screw's wash shows even at a hauling crawl, a quarter knot; the leeway's slick needs her to slide)
+  const str = way.eng ? sstep(0.02, 0.2, way.v) * (1 - sstep(0.9, 1.6, way.v)) : sstep(0.05, 0.35, way.v);
+  return {str, hw:0.5 * (L * s + B * c), hb:0.5 * (L * c + B * s), len:clamp(way.v * SLICK_T, 1.5 * L, 6 * L), eddy:str * (way.eng ? 0.5 : 0.3)};
+}

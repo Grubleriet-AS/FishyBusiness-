@@ -139,7 +139,10 @@ async def main():
             # a line hidden since (by reports or the admin) goes from the list of one who has it; the blocked list has «Opphev»
             W['chat'].append({'id': 200, 'from': 'c2c2c2c2c2', 'user': 'Ola Hav', 'body': 'Godt levert i dag', 'age': 0, 'me': False})
             await pg.wait_for_function("[...document.querySelectorAll('#pub3 .pb-chat li')].some(li => li.textContent.includes('Godt levert'))", timeout=15000)
-            W['gone'] = [200]; await pg.wait_for_timeout(4500)
+            # (with nobody else in the pub the chat is fetched every 10 s, ui/09c-pubsoc.js chatTick: wait as for the line coming, above)
+            W['gone'] = [200]
+            try: await pg.wait_for_function("![...document.querySelectorAll('#pub3 .pb-chat li')].some(li => li.textContent.includes('Godt levert'))", timeout=15000)
+            except Exception: pass
             g2 = await pg.evaluate("({left:[...document.querySelectorAll('#pub3 .pb-chat li')].map(li => li.textContent).join(' | '), unb:!!document.querySelector('#pub3 [data-q=\"cub:c1c1c1c1c1\"]')})")
             check('Godt levert' not in g2['left'] and g2['unb'], 'a line hidden since goes from the list of one who already has it, and the blocked player stands with «Opphev»', g2)
             await pg.evaluate("(() => { const b = document.querySelector('#pub3 .pb-panel [data-q=\"x\"]'); if (b) b.click(); })()")

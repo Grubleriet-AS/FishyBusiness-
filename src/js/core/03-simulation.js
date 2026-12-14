@@ -586,7 +586,7 @@ function riskHere(W, hs){ return BOAT.cls === 'hav' ? riskLevel(W, hs) : Math.ma
 // hull's resistance at a speed goes with the weight to the 2/3, so at the same power the speed goes with (D0/D)^(2/9), about ^0.22
 // (+50 % weight: −9 %); a planing hull feels it more, ^0.5. The fuel at a speed goes with (D/D0)^(2/3)
 const FUEL_KG = d => d ? 0.84 : 0.74;   // kg a litre, diesel and petrol
-function boatTons(){ const b = S.boat, V = VESSELS[b.type] || VESSELS.skiff; return V.disp + (holdLoad() + (typeof tankLoad === 'function' ? tankLoad() : 0) + (typeof cargoKg === 'function' ? cargoKg() : 0) + (b.ice || 0) + (b.fuel || 0) * FUEL_KG(V.diesel) + 90 * Math.max(1, handsAboard()) + (typeof hullWaterKg === 'function' ? hullWaterKg(b) : 0)) / 1000; }
+function boatTons(){ const b = S.boat, V = VESSELS[b.type] || VESSELS.skiff; return V.disp + (holdLoad() - S.hold.reduce((a, x) => a + (x.iced ? 0 : lotIce(x)), 0) + (typeof tankLoad === 'function' ? tankLoad() : 0) + (typeof cargoKg === 'function' ? cargoKg() : 0) + (b.ice || 0) + (b.fuel || 0) * FUEL_KG(V.diesel) + 90 * Math.max(1, handsAboard()) + (typeof hullWaterKg === 'function' ? hullWaterKg(b) : 0)) / 1000; }
 function boatTons0(){ const V = VESSELS[S.boat.type] || VESSELS.skiff; return V.disp + (V.holdCap * 0.25 + V.fuelCap * 0.5 * FUEL_KG(V.diesel) + 90) / 1000; }
 function loadF(){ return clamp(Math.pow(boatTons0() / Math.max(0.1, boatTons()), BOAT.planing ? 0.5 : 0.22), 0.55, 1.08); }
 // ---- fouling: weed and barnacles on the hull (S.boat.foul, 0 to 1) slow her up to 15 % and cost up to 25 % more fuel; it grows in
@@ -761,11 +761,14 @@ function density(sp, p, H){ const q = denPlace(p); return q ? denSp(sp, q, H, de
 // (Bleiksdjupet), Malangsdjupet and Fugløybanken to Tromsøflaket, and less along Finnmark (most in the east: Leira by Berlevåg, the
 // Tana fjord, Vardø). In the deep fjord basins of Troms (Malangen, Ullsfjorden, Lyngen) a small, steady stock, which is poorly
 // documented. In winter the spawning fish gather on the edge from 70 to 75° N, so the south thins and the north fills.
+// The landing notes' Vest-Finnmark (main area 04) starts north of a staircase, not one latitude (#611): Fiskeridirektoratet's layer
+// hovedomraader_fom_2018 (gis.fiskeridir.no, MapServer/133), point by point 13.12.2026. Tromsøflaket north of 70.5° N is 04; Øst-Finnmark
+// (03) starts at about 25.9° E. In the Troms fjords at 19.5–19.9° E the line runs on the diagonal; the fjord basins are × 0.12 either way.
 function eggaArea(p, d, H, E){
   const win = sstep(280, 400, d) * (1 - sstep(1000, 1150, d)); if (win <= 0) return 0;
   const ll = natLL(p), lat = ll.lat, lon = ll.lon; if (lat < 62) return 0;
   let a = 0.15 + 0.85 * sstep(67.6, 68.8, lat);
-  if (lat > 70.3) a *= lon > 26.5 ? 0.6 : 0.4;
+  if (lat > (lon < 16 ? 71 : lon < 18 ? 70.5 : lon < 19.5 ? 70 : 69.25)) a *= lon > 25.9 ? 0.6 : 0.4;
   if (lat > 67.4 && lat < 68.4 && lon > 13.6 && lon < 16.5) a *= 0.15;      // Vestfjorden, inside the Lofoten wall
   if (E < 0.4 && lat > 68.8) a *= 0.12;                                     // the sheltered fjord basins
   const w = seasonal([1, 0.8, 0.4, 0.1, 0, 0, 0, 0, 0.1, 0.4, 0.8, 1], H);
@@ -817,7 +820,9 @@ function stockFill(v){ const m = {}; for (let iy = Math.floor(HOME.y0 / STK.c) -
 // B3 (02.11.2026): for a fish species the stock is the baseline (the balance with the whole fleet's pressure, baseAt in 03g-trykk.js, the
 // same for every player) times the deviation in S.stock (what the players have done); without a species, the deviation alone
 function stockAt(p, sp, H){
-  if (sp && SPECIES[sp].stk) return S && S[SPECIES[sp].stk] ? stkGet(S[SPECIES[sp].stk], stockIdx(p)) : 1;   // the Greenland halibut's own (and the snow crab's, H3a)
+  // the Greenland halibut's own (and the snow crab's, H3a); a fish's layer is read between the four cells as S.stock is (#1197: one cell
+  // at a time, a net's catch came off the one cell and the sounder showed it as a hard-edged 2 km square), the shellfish's one cell
+  if (sp && SPECIES[sp].stk){ const m = S && S[SPECIES[sp].stk]; if (!m) return 1; if (SPECIES[sp].shell) return stkGet(m, stockIdx(p)); let v = 0; for (const [k, w] of stockW(p)) v += stkGet(m, k) * w; return v; }
   if (sp && SPECIES[sp].shell) return S && S.cstk ? stkGet(S.cstk, stockIdx(p)) : 1;
   const b = sp ? baseAt(p, sp, H == null ? (S ? S.t / 60 : 0) : H) : 1;
   if (sp && SPECIES[sp].nostk) return b;   // (the mackerel: no local stock, MK1)
@@ -834,7 +839,9 @@ function takeStock(p, kg, sp, npc){
   if (sp && SPECIES[sp].nostk) return;   // (the mackerel: no local stock, MK1)
   if (!npc) kg /= luck(sp);
   // (a species with a layer of its own first: the Greenland halibut, and the snow crab with stkK, H3a)
-  if (sp && SPECIES[sp].stk){ const n = SPECIES[sp].stk; if (!S[n]) S[n] = {}; const k = stockIdx(p); stkSet(S[n], k, Math.max(0.1, stkGet(S[n], k) - kg / (STK.K * (SPECIES[sp].stkK || 0.4)))); return; }
+  // (a fish's layer from the four cells by stockW's weights, as it is read, #1197; the shellfish's from its one cell)
+  if (sp && SPECIES[sp].stk){ const n = SPECIES[sp].stk, K = STK.K * (SPECIES[sp].stkK || 0.4); if (!S[n]) S[n] = {};
+    for (const [k, w] of SPECIES[sp].shell ? [[stockIdx(p), 1]] : stockW(p)) if (w > 0) stkSet(S[n], k, Math.max(0.1, stkGet(S[n], k) - kg * w / K)); return; }
   if (sp && SPECIES[sp].shell){ if (!S.cstk) S.cstk = {}; const k = stockIdx(p); stkSet(S.cstk, k, Math.max(0.1, stkGet(S.cstk, k) - kg / (STK.K * 0.25))); return; }
   if (!S.stock) return; const q = !npc && WSH.rec ? wq().c : null;
   for (const [k, w] of stockW(p)) if (w > 0){ stkSet(S.stock, k, Math.max(0.12, stkGet(S.stock, k) - kg * w / STK.K)); if (q && (q[k] != null || Object.keys(q).length < 3000)) q[k] = (q[k] || 0) + kg * w; }
@@ -863,24 +870,48 @@ function wshLand(port, H, acc, kgSp, codQ, krSp, coQ){ if (!WSH.rec) return; con
 // the players' deviation starts untouched: how hard the grounds are worked by the whole fleet is the baseline (B3, baseAt in 03g-trykk.js),
 // which took over from the depletion this used to lay round Senja's four grounds
 function initStock(){ return {}; }
-function stockHour(H){
-  // the cells below 1 and their neighbours: each moves towards its neighbours' mean and grows back
-  const s = S.stock, nx = {}, cells = new Set(), at = (x, y) => stkGet(s, gridKey(x, y));
+// (#611, 13.12.2026: «it does not take a lot for a field to get emptied out») the stock's regrowth and the fish that swim into a fished cell
+// from round it, an hour: doubled from 0.004 and 0.01, so a fished ground of 5 x 5 cells at half is back to 0.9 in about 7.7 game days
+// (15.4 before) and a lone cell in 2.7 (5.3); a ground fished eight hours a day holds at about 0.69 (0.50). The Greenland halibut's own
+// layer grows back at a quarter of the rest, as before, and now also fills from the cells round it along the edge
+const STKR = {g:0.008, D:0.02, gb:0.002};
+// one hour of a stock layer: each cell below 1, and its neighbours, moves towards the neighbours' mean and grows back by g(cell, value)
+function stkHourLayer(s, D, g){
+  const nx = {}, cells = new Set(), at = (x, y) => stkGet(s, gridKey(x, y));
   for (const k in s){ const K = +k, x = gridKeyX(K), y = gridKeyY(K); cells.add(K); cells.add(gridKey(x - 1, y)); cells.add(gridKey(x + 1, y)); cells.add(gridKey(x, y - 1)); cells.add(gridKey(x, y + 1)); }
   for (const K of cells){
     const x = gridKeyX(K), y = gridKeyY(K), v = stkGet(s, K), nb = (at(x - 1, y) + at(x + 1, y) + at(x, y - 1) + at(x, y + 1)) / 4;
     // regrowth has a smallest step, so a cell comes all the way back to 1 (rounding used to stop it at 0.876)
-    // while the skrei passes, new fish swim into a fished cell on its way: the regrowth up to three times faster (skreiFlow, 03f-fiske.js)
-    const g = v < 1 ? Math.max((1 - v) * 0.004 * (1 + 2 * skreiFlow(K, H)), 0.0001) : 0;
-    stkSet(nx, K, Math.round(Math.min(1, v + g + (nb - v) * 0.01) * 1e4) / 1e4);
+    stkSet(nx, K, Math.round(Math.min(1, v + (v < 1 ? g(K, v) : 0) + (nb - v) * D) * 1e4) / 1e4);
   }
-  S.stock = nx;
+  return nx;
+}
+// (#611) whether the place is fished down by the players' boats (yours and the others', S.stock), as a fisherman hears it: how far
+// down against the usual (below 0.85 counts), about how many hours until it is back to 0.9 if nobody fishes it (the cells round it
+// run forward with the same hours as stockHour), and the nearest named ground within 15 km that is not fished down. Null where it is not
+function fishedDown(p, H){
+  if (!S.stock || !p) return null; const C = fishedDown.c || (fishedDown.c = {k:'', s:null, v:null}), key = stockIdx(p) + ',' + Math.floor(H);   // (the last answer, per cell, game hour and stock layer, which stockHour makes anew each hour: the guide draws often)
+  if (C.k !== key || C.s !== S.stock){ C.k = key; C.s = S.stock; C.v = fishedDownAt(p, H); } return C.v;
+}
+function fishedDownAt(p, H){
+  const dev = stockDev(p); if (dev >= 0.85) return null;
+  const c = stockIdx(p), cx = gridKeyX(c), cy = gridKeyY(c); let s = {};
+  for (let x = cx - 4; x <= cx + 4; x++) for (let y = cy - 4; y <= cy + 4; y++){ const k = gridKey(x, y), v = stkGet(S.stock, k); if (v < 1) stkSet(s, k, v); }
+  const at = () => { let v = 0; for (const [k, w] of stockW(p)) v += stkGet(s, k) * w; return v; };
+  let h = 0; for (; h < 24 * 60 && at() < 0.9; h++) s = stkHourLayer(s, STKR.D, (K, v) => Math.max((1 - v) * STKR.g * (1 + 2 * skreiFlow(K, H + h)), 0.0001));
+  const here = typeof feltNameAt === 'function' ? feltNameAt(p) : null, near = typeof feltNear === 'function' ? feltNear(p, 15) : [];
+  const alt = near.find(g => (!here || g.f !== here.f) && stockDev(g.p) >= 0.9) || null;
+  return {dev, hours:h, alt:alt ? {n:alt.n, d:alt.d, p:alt.p} : null};
+}
+function stockHour(H){
+  // while the skrei passes, new fish swim into a fished cell on its way: the regrowth up to three times faster (skreiFlow, 03f-fiske.js)
+  S.stock = stkHourLayer(S.stock, STKR.D, (K, v) => Math.max((1 - v) * STKR.g * (1 + 2 * skreiFlow(K, H)), 0.0001));
   // crab comes back more slowly, and does not wander far
   if (S.cstk){ const c = {}; for (const k in S.cstk){ const v = S.cstk[k]; stkSet(c, k, Math.round(Math.min(1, v + Math.max((1 - v) * 0.0015, 0.0001)) * 1e4) / 1e4); } S.cstk = c; }
   // the Greenland halibut grows slowly and lives long (M 0.12-0.16): its cells come back slower still
   // the wrasse (S5) as the crab
   if (S.lstk){ const c = {}; for (const k in S.lstk){ const v = S.lstk[k]; stkSet(c, k, Math.round(Math.min(1, v + Math.max((1 - v) * 0.0015, 0.0001)) * 1e4) / 1e4); } S.lstk = c; }
-  if (S.bstk){ const c = {}; for (const k in S.bstk){ const v = S.bstk[k]; stkSet(c, k, Math.round(Math.min(1, v + Math.max((1 - v) * 0.001, 0.0001)) * 1e4) / 1e4); } S.bstk = c; }
+  if (S.bstk) S.bstk = stkHourLayer(S.bstk, STKR.D, (K, v) => Math.max((1 - v) * STKR.gb, 0.0001));
   // the snow crab moves about on the bank and fills a fished cell from round it within a couple of weeks (SNOC.back, 10d-snokrabbe.js; an
   // assumption: HI's tagging finds the crab moving some kilometres, no rate was found)
   if (S.sstk){ const c = {}; for (const k in S.sstk){ const v = S.sstk[k]; stkSet(c, k, Math.round(Math.min(1, v + Math.max((1 - v) * SNOC.back, 0.0001)) * 1e4) / 1e4); } S.sstk = c; }

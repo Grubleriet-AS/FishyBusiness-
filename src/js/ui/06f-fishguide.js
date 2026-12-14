@@ -165,11 +165,19 @@ const GUIDE = (() => {
       '<span class="gd-st"><i class="gd-bar"><u style="width:' + Math.round(r * 100) + '%"></u></i>' + (c ? '<em class="gd-chip ' + c[0] + '">' + c[1] + '</em>' : '') +
       (low ? '<em class="gd-chip w">' + L('Lite der du er', 'Little where you are') + '</em>' : '') + '</span></button>';
   }
+  // (#611) where the boat is fished down by the boats here, yours and the others' (fishedDown, core/03-simulation.js), when it is back, and
+  // the nearest ground that is not: what a fisherman hears on the radio, so a player who finds no fish knows why and where to go
+  function fdTxt(){
+    const b = S.boat, f = b && b.pos && !b.port ? fishedDown(b.pos, S.t / 60) : null; if (!f) return '';
+    const pc = Math.round(f.dev * 100), d = Math.round(f.hours / 24), when = f.hours >= 24 * 60 ? L('mange døgn', 'many days') : f.hours >= 36 ? L('rundt ' + d + ' døgn', 'about ' + d + ' days') : L('rundt ' + Math.max(1, Math.round(f.hours)) + ' timer', 'about ' + Math.max(1, Math.round(f.hours)) + ' hours');
+    const alt = f.alt ? L(' Nærmeste felt som ikke er fisket ned: ' + f.alt.n + ', ' + fmt(f.alt.d / NM, 1) + ' nm unna.', ' The nearest ground not fished down: ' + f.alt.n + ', ' + fmt(f.alt.d / NM, 1) + ' nm away.') : '';
+    return '<p class="gd-fd"><em class="gd-chip w">' + L('Nedfisket her', 'Fished down here') + '</em> ' + L('Rundt ' + pc + ' % av det vanlige, fisket av deg og andre båter. Fisken er tilbake om ' + when + ' hvis ingen fisker her.', 'About ' + pc + ' % of the usual, fished by you and other boats. The fish are back in ' + when + ' if nobody fishes here.') + alt + '</p>';
+  }
   const monthBar = m => '<div class="gd-mon">' + MI.map(i => '<button class="' + (i === m ? 'on' : '') + (i === nowM() ? ' now' : '') + '" data-pa="gdMon" data-m="' + i + '">' + mshort(i) + '</button>').join('') + '</div>';
   function monthView(){
     const m = month(), order = PLAYSP.slice().sort((a, b) => (status(a, m) === 'closed') - (status(b, m) === 'closed') || pot(b, m) - pot(a, m));
     return monthBar(m) + '<div class="ph-card gd-now"><small>' + (m === nowM() ? L('Nå', 'Now') + ' · ' : '') + mname(m) + (hereName() ? ' · ' + hereName() : '') + '</small><h4>' + L('Mest å hente', 'Most to be had') + '</h4>' +
-      '<p>' + order.filter(sp => status(sp, m) !== 'closed' && !lowHere(sp, m)).slice(0, 3).map(sp => '<b style="color:' + COL[sp] + '">' + L(SPECIES[sp].no, SPECIES[sp].en) + '</b>').join(' · ') + '</p></div>' +
+      '<p>' + order.filter(sp => status(sp, m) !== 'closed' && !lowHere(sp, m)).slice(0, 3).map(sp => '<b style="color:' + COL[sp] + '">' + L(SPECIES[sp].no, SPECIES[sp].en) + '</b>').join(' · ') + '</p>' + (m === nowM() ? fdTxt() : '') + '</div>' +
       order.map(sp => row(sp, m)).join('') +
       '<p class="ph-note">' + L('Linja viser hvor mye fisk det er der du er denne måneden, mot artens beste måned langs kysten. Rekkefølgen viser hva som gir mest å hente akkurat da. Trykk på en art for hvor, hvordan og hva den betaler.', 'The line shows how much fish there is where you are this month, against the species\' best month on the coast. The order shows what gives the most just then. Tap a species for where, how and what it pays.') + '</p>';
   }
@@ -286,7 +294,7 @@ const GUIDE = (() => {
   function gearSp(g){ const sps = g.startsWith('teine') ? PLAYSP.filter(sp => SPECIES[sp].shell) : fish(), v = sps.map(sp => [sp, take(sp, g)]), best = Math.max(...v.filter(x => own(g) || !RARE[x[0]]).map(x => x[1]), 1e-9);
     return v.map(([sp, x]) => [sp, x, x < 0.1 ? 0 : x / best >= 0.75 ? 3 : x / best >= 0.35 ? 2 : 1]).sort((a, b) => (own(g) ? 0 : (RARE[a[0]] || 0) - (RARE[b[0]] || 0)) || b[1] - a[1]); }
   const codOf = g => { const r = gearSp(g).find(x => x[0] === 'torsk'); return r ? r[2] : 0; };
-  const hrs = n => n + L(' timer', ' hours'), sstHere = () => { try { return seaTemp(S.t / 60, S.boat.pos); } catch (e){ return 5; } };
+  const hrs = n => n + L(' timer', ' hours'), sstHere = () => { try { const t = seaTemp(S.t / 60, S.boat.pos); return depthF(S.boat.pos) > SOAK.fresh.deep ? Math.min(t, SOAK.fresh.cold) : t; } catch (e){ return 5; } };   // (deeper than 300 m the cold bottom water, as the haul reckons it: soakWater in 10-gear.js)
   // the hours the catch pays within a tenth of its most: the kilos times what the quality is paid (GM), the pots by the live crab
   function payBest(k){ const sst = sstHere(), pay = h => soakCurve(k, h).kg * (k === 'teine' ? 1 : GM[grade(soakFresh(k, h, sst))]), HS = [...Array(96).keys()].map(i => i + 1), top = Math.max(...HS.map(pay)), ok = HS.filter(h => pay(h) >= 0.9 * top); return [ok[0], ok[ok.length - 1]]; }
   function soakCard(k){
@@ -377,5 +385,9 @@ const GUIDE = (() => {
     else return false;
     return true;
   }
-  return {page, act, st, rel, status, monthsTxt, depthOf, COL, gearRows, gearSp};
+  // what the handbook's search reads here (OV2, ui/07d-oppslag.js): every species with where it stands, and every gear with what it is
+  // and how it is used; a press on a hit opens it here (ui/phone/14-act.js, «open» with data-hbg)
+  const sok = () => PLAYSP.map(sp => ({k:'art', id:sp, t:[SPECIES[sp].no, SPECIES[sp].en], ord:[[sp], [sp]], tekst:[(SHORT[sp] || ['', ''])[0] + '. ' + (WHERE[sp] || ['', ''])[0], (SHORT[sp] || ['', ''])[1] + '. ' + (WHERE[sp] || ['', ''])[1]]}))
+    .concat(GDK.map(g => { const D = GD[g], x = i => [D.lead, D.how, D.buy].map(p => p ? p[i] : '').join(' '); return {k:'redskap', id:g, t:[D.no, D.en], tekst:[x(0), x(1)]}; }));
+  return {page, act, st, rel, status, monthsTxt, depthOf, COL, gearRows, gearSp, sok};
 })();

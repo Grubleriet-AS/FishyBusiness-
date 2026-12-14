@@ -22,6 +22,7 @@
   // toast for every path (the counter, the gear, the Net's fetch, the yard's orders): what, what it cost (the till before and after),
   // how many are aboard now, and for equipment when the fitting is done (the job's until), with a tick of the till
   let buyC0 = null;
+  let hbFra = null;   // the app a hit of the handbook's search opened (OV2): its ‹ goes straight back to the handbook, not up through that app first
   const buyMark = () => { buyC0 = S.cash; };
   function ownedTxt(w, s){
     const pg = S.pgear ? careInit(S.pgear) : null, people = 1 + S.crew.length;
@@ -58,9 +59,17 @@
     if (a === 'sub' && app === 'nett' && d.s === 'shop' && typeof cloudEv === 'function') cloudEv('shop_view', {pg:'nett'});
     if (a === 'open' && d.a === 'guide' && d.s === 'red' && typeof GUIDE !== 'undefined'){ GUIDE.st.sp = null; GUIDE.act('gdTab', {t:'red'}); }   // (KV2: the quota card's way to Fiskeguiden › Redskap)
     if (a === 'open' && d.a === 'handbok' && typeof HBUI !== 'undefined') HBUI.only = d.hbid || null;   // an item card's «Mer» opens its one entry (ui/05a-itemcard.js)
+    // a hit of the handbook's search in another app (OV2, ui/07d-oppslag.js andreRad): that app opened on the thing, and the thing in view
+    if (a === 'open') hbFra = d.hbg ? d.a : null;
+    if (a === 'open' && d.hbg){ const [k, id, tab] = String(d.hbg).split('|');
+      if (k === 'art' && SPECIES[id]){ GUIDE.st.tab = 'mnd'; GUIDE.st.g = null; GUIDE.st.sp = id; }
+      else if (k === 'redskap'){ GUIDE.st.sp = null; GUIDE.act('gdG', {g:id}); }
+      else if (k === 'vare') sub.nettab = tab === 'eq' ? 'eq' : 'gear';
+      const maal = k === 'vare' ? 'ic-' + id : k === 'laer' ? id : null;
+      if (maal && /^[a-z0-9-]+$/i.test(maal)) requestAnimationFrame(() => { const e = view.querySelector('#' + maal); if (!e) return; const dt = e.closest('details'); if (dt) dt.open = true; e.scrollIntoView({block:'start'}); }); }
     if (a === 'open'){ appSeen(d.a); app = d.a === 'kaiboden' ? kbFirst() : d.a; confirmMayday = false; if (d.s) sub[d.a] = d.s; if (d.a === 'post') sub.postArt = null; }
-    else if (a === 'home'){ app = 'home'; navHist.length = 0; }
-    else if (a === 'back'){ const up = upBtn(); if (up){ act(up.dataset.pa, up.dataset); return false; } app = navHist.pop() || 'home'; if (app === 'admin' && !adminOk()) app = 'home'; if (app === 'home') navHist.length = 0; }
+    else if (a === 'home'){ app = 'home'; navHist.length = 0; hbFra = null; }
+    else if (a === 'back'){ const up = hbFra === app ? null : upBtn(); hbFra = null; if (up){ act(up.dataset.pa, up.dataset); return false; } app = navHist.pop() || 'home'; if (app === 'admin' && !adminOk()) app = 'home'; if (app === 'home') navHist.length = 0; }
     else if (a === 'shop'){ const k = d.k, kg = +d.kg || 0; if (!shopPend || shopPend.k !== k || shopPend.kg !== kg || Date.now() - shopPend.t > IC_CONFIRM_MS){ shopPend = {k, kg, t:Date.now()}; return true; } shopPend = null; const free = tutFree(k); buyMark(); const why = shopBuy(k, kg, free); if (why){ toast(L(why[0], why[1])); } else { if (free){ if (k === 'ice') S.iceFree = 0; tutMark('free_' + k); } if (k !== 'ice') shopBought(k === 'jig' ? 'Håndjuksa' : 'Kveiteutstyr', k === 'jig' ? 'Hand jig' : 'Halibut gear'); if (typeof cloudEv === 'function') cloudEv('shop_buy', {w:'shop', k}); receipt(k === 'ice' ? L(fmt(kg, 0) + ' kg is', fmt(kg, 0) + ' kg ice') : k === 'jig' ? L('Håndjuksa', 'Hand jig') : L('Kveiteutstyr', 'Halibut gear'), 'shop', k); } }
     else if (a === 'shop0'){ }
     else if (a === 'close'){ show(false); return; }
@@ -85,8 +94,6 @@
       showStart(() => { START_HOMEONLY = false; const to = (portById(S.home) || PORTS[0]).name, k = homeMoved(to); log('Nytt hjemsted: ' + to + ' (før ' + from + ')' + (k ? ', flyttelasset kostet ' + kr(k) : '') + '. Seil dit når du vil.', 'New home: ' + to + ' (was ' + from + ')' + (k ? ', the move cost ' + kr(k) : '') + '. Sail there when you like.'); save(); refreshAll(); });
       return true;
     }
-    else if (a === 'mus'){ S.settings.music = +d.v; if (+d.v > 0) SND.start(); }
-    else if (a === 'snd'){ const v = +d.v; S.settings.sound = v > 0; if (v > 0){ S.settings.vol = v; SND.start(); } }
     // the player's graphics (Innstillinger → Grafikk; view3d/00-head.js PGFX): the live ones at once, the others held till «Bruk»
     else if (a === 'gfx'){ if (typeof G3 !== 'undefined' && G3.gfx){ const k = d.k, v = +d.v; G3.gfx({[k]:k === 'shadow' ? v === 1 : v}); } }
     else if (a === 'gfxOff'){ if (typeof G3 !== 'undefined' && G3.gfx){ gfxPend = gfxPend || Object.assign({}, G3.gfx().off || {}); gfxPend[d.k] = d.v === '1'; } }
@@ -115,7 +122,14 @@
     else if (a === 'admFuel'){ const b = S.boat, add = Math.max(0, BOAT.fuelCap - b.fuel); b.fuel = BOAT.fuelCap; if (b.status === 'adrift' && add > 0) b.status = 'idle'; log('Admin: tanken fylt (' + fmt(add) + ' L).', 'Admin: the tank filled (' + fmt(add) + ' L).'); }
     else if (a === 'hbshow'){ HBUI.show(d.id); return; }   // «Vis meg» in Håndboka: the phone closes and the tip points (07c-handbook.js)
     else if (a === 'hbskip'){ HBUI.toggle(+d.ch); }
-    else if (a === 'hball'){ HBUI.only = null; }
+    else if (a === 'hball'){ HBUI.opp(); }   // (back from a page, the tips or a subject: the search stands as it was)
+    else if (a === 'hjq'){ HJQ.trykk(d.hjs); return false; }   // the «?» in an app's title bar (ui/07e-hjelpknapp.js)
+    else if (a === 'hbside'){ HBUI.aapne(d.id); }   // a reference page of the handbook (ui/07d-oppslag.js; counted as hbs)
+    else if (a === 'hbemne'){ HBUI.vis = 'emne:' + d.e; }
+    else if (a === 'hbtips'){ HBUI.vis = 'tips'; }
+    else if (a === 'hbsvar'){ HBUI.svar(d.id, d.ja === '1'); }
+    else if (a === 'hbsend'){ { const b0 = FEEDBACK.draft.body.trim(), sp = L('Spørsmål til Håndboka: ', 'Question for the handbook: ') + HBUI.q.trim(); if (!b0.includes(sp)) FEEDBACK.input(b0 ? b0 + '\n\n' + sp : sp); } if (!FEEDBACK.draft.topic) FEEDBACK.draft.topic = 'other'; app = 'tilbake'; }   // a search with no hits, asked in Tilbakemelding
+    else if (a === 'hbhent'){ OPPSLAG.hent().then(() => render()); }
     else if (a === 'sub'){ sub[KBT.includes(app) ? 'kaiboden' : app] = d.s;   // (Kaiboden's tabs: one window for haill, trim and skip)
       if (app === 'post') sub.postArt = null; }
     else if (a === 'acy') sub.acy = d.y;                // the year shown in the bank's accounts
@@ -148,7 +162,9 @@
     else if (a === 'goplace'){ const q = portById(d.id); if (!q) return; show(false); if (typeof DOCK !== 'undefined' && DOCK.close) DOCK.close(); if (S.draft.length) draftEdit(() => { S.draft = []; }); openPlotter(); view.cx = q.p.x; view.cy = q.p.y; setTimeout(() => leiaTo({x:q.p.x, y:q.p.y}), 450); return; }
     else if (a === 'rig'){ const why = rigSet(d.r); if (why){ toast(why[0]); return; } }
     else if (a === 'grpref'){ if (BAITS[d.k]) S.pgear.baitPref = d.k; }
-    else if (a === 'grown'){ const got = baitFromHold(d.k, +d.n || 0); if (got > 0) toast(fmt(got, 0) + ' kg ' + SPECIES[d.k][S.lang].toLowerCase() + L(' er agn nå.', ' is bait now.')); }
+    else if (a === 'grown'){ const got = baitFromHold(d.k, +d.n || 0); if (got > 0){ toast(fmt(got, 0) + ' kg ' + SPECIES[d.k][S.lang].toLowerCase() + L(' er agn nå.', ' is bait now.'));
+      // (from the baiting page: the saithe is the bait chosen, for as many tubs as it baits)
+      if (d.sel && egnUI && egnUI.m === 'egn' && BAITS[d.k]){ const L0 = S.pgear.lines[egnUI.lk], f = Math.floor((baitOf(S.pgear)[d.k] || 0) / LINE_KINDS[egnUI.lk].baitKg + 1e-9); egnUI.b = d.k; egnUI.n = Math.max(1, Math.min(L0.n - L0.baited, f || 1)); } } }
     else if (a === 'grbuy'){ const s0 = isNaN(+d.s) ? d.s : +d.s; buyMark(); const why = buyGear(d.w, s0, +d.n); if (why){ toast(why[0]); return; } achAdd('equip'); const nm = pickName({w:d.w, s:s0, n:+d.n}); if (d.w !== 'bait') shopBought(nm[0], nm[1]); if (typeof cloudEv === 'function') cloudEv('shop_buy', {w:d.w, k:d.s}); receipt(L(nm[0], nm[1]), d.w, s0); }
     // the Net's web shop (13b-nettet.js, core/10c-pick.js): the shop to fetch at, reserving, cancelling, fetching at the counter
     else if (a === 'pshop'){ if (pickShopOk(d.id)) S.pickShop = d.id; }
@@ -186,7 +202,7 @@
     else if (a === 'caresell'){ const why = sellGear(d.w, isNaN(+d.k) ? d.k : +d.k, +d.n || 1); if (why){ toast(why[0]); return; } }
     else if (a === 'grsplit'){ const l = S.pgear.nets.find(x => x.id === d.id); if (l) splitNets(l.id, Math.floor(l.n / 2)); }
     else if (a === 'grjoin'){ joinNets(d.a, d.b); }
-    else if (a === 'jobx'){ const j = (S.jobs || [])[+d.i]; if (j && j.until == null){ S.jobs.splice(+d.i, 1); gearJobCancel(j); const refund = ['fit', 'prop', 'eng', 'hold', 'upg'].includes(j.kind) && j.kr > 0 ? j.kr : j.kind === 'prep' ? PREP[j.k].cost : j.kind === 'fit' ? EQUIP[j.k].price : j.kind === 'hold' ? upPrice(HOLDUP[j.lv - 1].pc, HOLDUP[j.lv - 1].min) : j.kind === 'eng' ? upPrice(ENGUP[j.lv - 1].pc, ENGUP[j.lv - 1].min) : j.kind === 'prop' ? upPrice(PROPUP[j.lv - 1].pc, PROPUP[j.lv - 1].min) : j.kind === 'upg' && UPGS[j.u] ? upPrice(UPGS[j.u].steps[j.lv - 1].pc, UPGS[j.u].steps[j.lv - 1].min) : j.kind === 'hull' ? 1500 + Math.round(BOAT.len * 400 / 100) * 100 : 0; book(j.kind === 'fit' ? 'redskap' : 'verft', refund, 'Avbestilt: ' + j.no, 'Cancelled: ' + j.en); } }
+    else if (a === 'jobx'){ const j = (S.jobs || [])[+d.i]; if (j && (j.until == null || (crewJob(j) && j.kind !== 'last'))){ S.jobs.splice(+d.i, 1); gearJobCancel(j); const refund = ['fit', 'prop', 'eng', 'hold', 'upg'].includes(j.kind) && j.kr > 0 ? j.kr : j.kind === 'prep' ? PREP[j.k].cost : j.kind === 'fit' ? EQUIP[j.k].price : j.kind === 'hold' ? upPrice(HOLDUP[j.lv - 1].pc, HOLDUP[j.lv - 1].min) : j.kind === 'eng' ? upPrice(ENGUP[j.lv - 1].pc, ENGUP[j.lv - 1].min) : j.kind === 'prop' ? upPrice(PROPUP[j.lv - 1].pc, PROPUP[j.lv - 1].min) : j.kind === 'upg' && UPGS[j.u] ? upPrice(UPGS[j.u].steps[j.lv - 1].pc, UPGS[j.u].steps[j.lv - 1].min) : j.kind === 'hull' ? 1500 + Math.round(BOAT.len * 400 / 100) * 100 : 0; book(j.kind === 'fit' ? 'redskap' : 'verft', refund, 'Avbestilt: ' + j.no, 'Cancelled: ' + j.en); } }
     else if (a === 'service'){ const c = svcCostOf(b); if (spendable() < c){ toast(t('no_cash')); return; } book('verft', -c, 'Motorservice', 'Engine service'); b.svcAt = b.engH || 0; S.svcTold = false; log('Motorservice utført.', 'Engine serviced.'); }
     else if (a === 'holdup'){ const lv = (S.boat.holdLv || 0) + 1, nx = HOLDUP[lv - 1]; if (!nx || lv > karSteps(S.boat.type) || !atKind('verft') || (S.jobs || []).some(j => j.kind === 'hold')) return; const c = upPrice(nx.pc, nx.min); if (spendable() < c) return;
       if (!queueJob({kind:'hold', lv, ty:S.boat.type, kr:c, h:nx.h, no:'Ombygging av lasterommet', en:'Rebuilding the hold'})){ toast(L('Arbeidskøen er full.', 'The work queue is full.')); return; } buyMark(); book('verft', -c, 'Ombygging av lasterommet', 'Rebuilding the hold'); log('Bestilte ombygging av lasterommet, ' + kr(c) + '.', 'Ordered a rebuild of the hold, ' + kr(c) + '.'); receipt(L('Ombygging av lasterommet', 'Rebuilding the hold'), 'yard', 'hold'); }
@@ -425,11 +441,11 @@
     return true;
   }
   view.addEventListener('click', e => { const t0 = e.target.closest('[data-pa],[data-act]'); if (!t0 || t0.disabled) return; if (t0.dataset.pa) act(t0.dataset.pa, t0.dataset); else { doAct(t0); render(); } });
-  view.addEventListener('input', e => { if (e.target.id === 'hbQ'){ HBUI.q = e.target.value; const l = view.querySelector('.hb-list'); if (l) l.innerHTML = HBUI.list(); return; } if (e.target.id === 'coName') coDraft = e.target.value; else if (e.target.id === 'fbBody') return FEEDBACK.input(e.target.value); panelInput(e); });
+  view.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.mix) return mixSet(e.target.dataset.mix, e.target.value); if (e.target.id === 'hbQ'){ HBUI.q = e.target.value; const l = view.querySelector('.hb-list'); if (l) l.innerHTML = HBUI.list(); return; } if (e.target.id === 'coName') coDraft = e.target.value; else if (e.target.id === 'fbBody') return FEEDBACK.input(e.target.value); panelInput(e); });
   view.addEventListener('change', e => { if (e.target.id === 'fbFile') return FEEDBACK.pick(e.target.files); panelChange(e); if (e.target.id === 'setAuto') render(); });
   el.querySelector('.ph-nav').addEventListener('click', e => { const t0 = e.target.closest('[data-pa]'); if (t0) act(t0.dataset.pa, t0.dataset); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && isOpen) show(false); });
   el.classList.add('off');
-  return {show, toggle(){ show(!isOpen); }, candidates, askCards, hire(id){ const c = candidates().find(x => x.id === id); if (!c || S.crew.length >= BOAT.crewMax || crewHireWhy()) return false; S.crew.push(crewUpgrade(c)); log(c.name + ' er ansatt som ' + c.lv + '.', c.name + ' joined as ' + c.lvEn + '.'); save(); render(); return true; }, open(a){ if (DRAWER.has(String(a).split(':')[0])){ show(false); DOCK.open(a); } else show(true, a); }, page, dact, DRAWER, SEL_APPS, isOpen:() => isOpen, render, status, setBadge, tickHome, jobTick, switchVessel, alerts, get app(){ return app; }, get sel(){ return selVessel().id; }};
+  return {show, toggle(){ show(!isOpen); }, candidates, askCards, hire(id){ const c = candidates().find(x => x.id === id); if (!c || S.crew.length >= BOAT.crewMax || crewHireWhy()) return false; S.crew.push(crewUpgrade(c)); log(c.name + ' er ansatt som ' + c.lv + '.', c.name + ' joined as ' + c.lvEn + '.'); save(); render(); return true; }, open(a){ if (DRAWER.has(String(a).split(':')[0])){ show(false); DOCK.open(a); } else show(true, a); }, page, dact, DRAWER, SEL_APPS, laer:() => ruLaerT(), isOpen:() => isOpen, render, status, setBadge, tickHome, jobTick, switchVessel, alerts, get app(){ return app; }, get sel(){ return selVessel().id; }, tab:p => sub[p]};
 })();
 

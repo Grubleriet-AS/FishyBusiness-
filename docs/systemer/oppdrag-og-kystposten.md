@@ -116,7 +116,7 @@ Punkt 4 i `docs/engasjement.md`. Jonas: en blanding av korte og lange oppdrag ut
 | Bestyrerens egen bestilling («Til deg») | turbetalingen × 1,2 og 20 % over markedsprisen | Samme tillegg som en kvalitetsbestilling (`xq`, prem 0,2); 1,25 × 1,2 = 1,5 er taket for noe oppdrag |
 | Mottaket ringer (ekstra kilo) | 30 % over markedsprisen på høyst 150 kg og 40 % av bestillinga | Bundet til kiloene, aldri til tida; mottakets eget tillegg for fersk fisk det mangler |
 | Sesongflyttingen i etapper | tredeler av samme sum | Ingen ny krone, bare delt opp |
-| Nødanrop (slep av spiller) | 25 000 kr fast (`PTOW_PAY`, Jonas 09.10.2026) | Serveren tillater høyst tre betalte i døgnet, én per spiller |
+| Nødanrop (slep av spiller) | 2 500 kr per nautisk mil fra der båten lå til havna, ingenting under én mil, høyst 25 000 kr (`ptowPay`, `PTOW_NM`, `PTOW_PAY`; 16.11.2026, før: 25 000 kr fast, Jonas 09.10.2026) | Serveren tillater høyst tre betalte i døgnet, én per spiller |
 | Felles sesonger | premie 15 000 / 7 500 / 3 000 kr (som skreifestivalen), merke for tre lastrom av egen båt | Premien er den samme for alle; merket ber hver båt om samme andel av sitt eget arbeid |
 
 **Kapasiteten** (Jonas 31.10.2026: «spillere som er tom for feks torskekvote [skal ikke få] masse oppdrag med å fiske torsk … gi spillere oppdrag basert på hva de faktisk har kapasitet til å gjennomføre»): ingenting tilbys som båten ikke kan gjøre nå, og det sjekkes før tilbudet, ikke etter. Det gjelder også det som kommer senere (kjeder, leteoppdrag, bestyrerens egen bestilling, hendelser underveis), som alle går gjennom de samme funksjonene:

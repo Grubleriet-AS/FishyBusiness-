@@ -101,7 +101,8 @@ async function fixClaim(){
   ADMFIX.busy = true;
   try {
     let list; try { list = await cloudRpc('fix_pending', {}); } catch (e){ return; }   // (a server without the migration answers 404: nothing to do)
-    for (const f of list || []){
+    if (!Array.isArray(list)) return;   // (an answer that is not the rows, an empty one or a stand-in's {ok:true}: nothing to do, never a page error; klynge:75a1a575)
+    for (const f of list){
       // steg 176 (20261130150000_bokrevisjon.sql): the server read the books of the account's save, found them written in, and put the
       // last whole save in its place. This game goes on from that one: the server is told, the note is laid for the start, and the
       // account's save is loaded (cloudTake reloads the page). A version that does not know the kind leaves the row open

@@ -124,7 +124,7 @@ function pushItems(now){
     }
     // the hold full, while jigging (the session's catch so far gives the rate), before the fishing time is out
     if (b.status === 'fishing' && !onPlan && S.fsess && typeof rigJig === 'function' && rigJig() && S.t - S.fsess.t0 >= 20 && S.fsess.kg > 0){
-      const rate = S.fsess.kg / ((S.t - S.fsess.t0) / 60), left = capHold() - kg;
+      const rate = S.fsess.kg / ((S.t - S.fsess.t0) / 60), ld = holdLoad(), left = (capHold() - ld) * (ld > 1 ? kg / ld : 1);   // (the room left, in round kg at the hold's own room per kg)
       if (left > 1 && rate > 1){ const T = S.t + left / rate * 60; if (b.fishUntil == null || T < b.fishUntil) add(T, 'full-' + tag, nm, 'Lasten på ' + nm + ' er full. Tid for å gå inn.', 'The hold on ' + nm + ' is full. Time to head in.', 6, 1); }
     }
     // fish in the hold about to drop a grade (not while she is on her way in: that is the line above), two game hours before

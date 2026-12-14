@@ -7,13 +7,13 @@ const TUR_KIND = {best:['Bestilling', 'Order'], frakt:['Frakt', 'Freight'], garn
 function turCard(m, act, det){
   const L0 = (no, en) => S.lang === 'en' ? en : no, w = turWhat(m), kv0 = (k, v) => '<div class="kv"><span>' + k + '</span><b>' + v + '</b></div>';
   let extra = '';
-  if (m.k === 'best' && act){ const o = ordState().active.find(x => x.tur === m.id); if (o) extra = kv0(L0('Levert', 'Delivered'), fmt(o.kg - o.left, 0) + ' / ' + fmt(o.kg, 0) + ' kg'); }
+  if (m.k === 'best' && act){ const o = ordState().active.find(x => x.tur === m.id); if (o) extra = kv0(L0('Levert', 'Delivered'), fmt(o.kg - o.left, 0) + ' / ' + fmt(o.kg, 0) + L0(' kg rund vekt', ' kg round weight')); }
   if (m.k === 'best' && act && m.extra) extra += kv0(L0('Ekstra', 'Extra'), '+' + fmt(m.extra.kg, 0) + ' kg · ' + Math.round(m.extra.prem * 100) + ' % ' + L0('over prisen', 'over the price'));
   if (act && m.wx) extra += kv0(L0('Varselet', 'The forecast'), fmt(m.wx.hs, 1) + ' m ' + L0('kl. ', 'at ') + hm(m.wx.at) + ' · ' + L0('havnetid i kuling teller ikke', 'harbour time in a gale does not count'));
   if (act && m.tip) extra += kv0(L0('Tips på VHF', 'Tip on the VHF'), coordStr(m.tip.p));
-  if (m.k === 'best') extra += kv0(L0('Kvalitet', 'Quality'), QN[m.q][S.lang === 'en' ? 'en' : 'no']) + (turRepN(m.to) >= 3 ? kv0(L0('Kjenner deg', 'Knows you'), L0('ja, fra bestillinger før', 'yes, from orders before')) : '');
+  if (m.k === 'best') extra += (act ? '' : kv0(L0('Kiloene', 'The kilos'), L0('rund vekt, som kvoten', 'round weight, as the quota'))) + kv0(L0('Kvalitet', 'Quality'), QN[m.q][S.lang === 'en' ? 'en' : 'no']) + (turRepN(m.to) >= 3 ? kv0(L0('Kjenner deg', 'Knows you'), L0('ja, fra bestillinger før', 'yes, from orders before')) : '');
   if (m.k === 'sesong'){ const st = turStages(m), i = Math.min(st.n - 1, m.stage || 0);
-    extra = kv0(L0('Levert der', 'Landed there'), fmt(m.got || 0, 0) + ' / ' + fmt(m.kg, 0) + ' kg') + kv0(act ? L0('Etappe', 'Stage') : L0('Etapper', 'Stages'), act ? Math.min(st.n, (m.stage || 0) + 1) + L0(' av ', ' of ') + st.n + ' · ' + L0('til ', 'to ') + fmt(st.at[i], 0) + ' kg · ' + kr(st.part[i]) : st.n + L0(' · ca. ', ' · about ') + fmt(st.at[0], 0) + L0(' kg og ', ' kg and ') + kr(st.part[0]) + L0(' hver', ' each')) +
+    extra = kv0(L0('Levert der', 'Landed there'), fmt(m.got || 0, 0) + ' / ' + fmt(m.kg, 0) + L0(' kg rund vekt', ' kg round weight')) + kv0(act ? L0('Etappe', 'Stage') : L0('Etapper', 'Stages'), act ? Math.min(st.n, (m.stage || 0) + 1) + L0(' av ', ' of ') + st.n + ' · ' + L0('til ', 'to ') + fmt(st.at[i], 0) + ' kg · ' + kr(st.part[i]) : st.n + L0(' · ca. ', ' · about ') + fmt(st.at[0], 0) + L0(' kg og ', ' kg and ') + kr(st.part[0]) + L0(' hver', ' each')) +
       (act && (m.paid || 0) > 0 ? kv0(L0('Betalt så langt', 'Paid so far'), kr(m.paid)) : '') + kv0(L0('Mottak innen', 'Plants within'), TUR.sesongR + ' km'); }
   if (m.k === 'frakt') extra = kv0(L0('Hentes i', 'Picked up at'), portById(m.from).name + (act ? ' · ' + (m.stage === 'go' ? L0('om bord', 'aboard') : L0('venter på kaia', 'waits on the quay')) : '')) + (m.first ? kv0(L0('Om fristen går ut', 'If the deadline passes'), L0('ingenting skjer', 'nothing happens')) : '');
   if (m.k === 'slep'){ let cd = null; try { cd = coastDistFar(m.p); } catch (e){}
@@ -55,12 +55,12 @@ function turAskCards(){
   const who = o => turEsc((o.user ? peerName(o.user) : L0('en spiller', 'a player')) + (o.boat ? ' «' + peerName(o.boat) + '»' : ''));
   if (H && H.st === 'come') h.push('<div class="ph-card tur ptow"><div class="tur-h"><span class="tur-c">' + L0('Ditt slep', 'Your tow') + '</span><small>' + L0('Hjelp på sjøen', 'Help at sea') + '</small></div><h4>' + who(H) + '</h4>' +
     '<p class="ph-note">' + L0('Gå dit, ligg stille nær båten og trykk «Ta slep». Kommer du ikke innen 20 minutter, tilkalles redningsskøyta.', 'Go there, lie still near the boat and tap «Take the tow». If you have not come within 20 minutes, the rescue boat is called.') + '</p>' +
-    kv0(L0('Avstand', 'Distance'), fmt(dist(S.boat.pos, {x:H.x, y:H.y}) / NM, 1) + ' nm') + kv0(L0('Belønning', 'Reward'), kr(PTOW_PAY)) +
+    kv0(L0('Avstand', 'Distance'), fmt(dist(S.boat.pos, {x:H.x, y:H.y}) / NM, 1) + ' nm') + kv0(L0('Belønning', 'Reward'), L0('opptil ', 'up to ') + kr(PTOW_PAY) + ' (' + kr(PTOW_NM) + L0(' per nautisk mil)', ' a nautical mile)')) +
     '<div class="tur-b"><button class="ph-btn p" data-pa="ptgo">' + L0('Rute dit', 'Route there') + '</button><button class="ph-btn" data-pa="ptdrop">' + L0('Gi fra deg', 'Give up') + '</button></div></div>');
   for (const o of PTOW._P.open || []){ if (H && H.id === o.id) continue;
     h.push('<div class="ph-card tur ptow"><div class="tur-h"><span class="tur-c">' + L0('Nødanrop', 'Mayday') + '</span><small>' + L0('Hjelp på sjøen', 'Help at sea') + '</small></div><h4>' + L0('Trenger slep: ', 'Needs a tow: ') + who(o) + '</h4>' +
       '<p class="ph-note">' + L0('En annen spiller ligger med motorstopp og spør om slep. Ta det, gå dit og ligg stille ved båten, så går tauet over. Belønningen betales når hun ligger ved kai. Tar ingen det innen 20 minutter, kommer redningsskøyta.', 'Another player lies with engine trouble and asks for a tow. Take it, go there and lie still by the boat, and the line goes over. The reward is paid when she lies at a quay. If nobody takes it within 20 minutes, the rescue boat comes.') + '</p>' +
-      kv0(L0('Avstand', 'Distance'), fmt(dist(S.boat.pos, o) / NM, 1) + ' nm') + kv0(L0('Belønning', 'Reward'), kr(PTOW_PAY)) +
+      kv0(L0('Avstand', 'Distance'), fmt(dist(S.boat.pos, o) / NM, 1) + ' nm') + kv0(L0('Belønning', 'Reward'), L0('opptil ', 'up to ') + kr(PTOW_PAY) + ' (' + kr(PTOW_NM) + L0(' per nautisk mil)', ' a nautical mile)')) +
       '<div class="tur-b"><button class="ph-btn p" data-pa="pttake" data-id="' + o.id + '"' + (H ? ' disabled' : '') + '>' + L0('Hjelp', 'Help') + '</button></div></div>'); }
   return h.length ? '<h4 class="tur-sec">' + L0('Nødanrop', 'Mayday') + '</h4>' + h.join('') : '';
 }

@@ -47,6 +47,9 @@ PROD_ORIGINS = _SETUP.split('RT_ORIGINS=', 1)[1].split()[0].replace('$DOMAIN_EN'
 
 
 def relay_start():
+    if not os.path.isdir(os.path.join(RTDIR, 'node_modules', 'ws')):
+        n = subprocess.run(['npm', 'ci', '--omit=dev', '--no-audit', '--no-fund'], cwd=RTDIR, capture_output=True, text=True)
+        if n.returncode: print('FEIL npm ci for the relay failed', (n.stderr or n.stdout)[-500:]); sys.exit(0)
     env = dict(os.environ, RT_SECRET=KEY, RT_PORT=str(PORT), RT_HOST='127.0.0.1', RT_ORIGINS=ORIGIN + ',' + PROD_ORIGINS)
     p = subprocess.Popen(['node', os.path.join(RTDIR, 'server.mjs')], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     for _ in range(100):

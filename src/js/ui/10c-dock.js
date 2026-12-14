@@ -8,7 +8,10 @@
 // The pages themselves are the phone's (PHONE.page); this file only decides which buttons there are and where things open.
 const DOCK = (() => {
   let rowsDue = false;   // the button rows to measure when the row is next shown (rowsUp)
-  const bar = $('dock'), fan = $('dockFan'), dr = $('drawer'), dBody = $('drawerBody'), dTitle = $('drawerTitle'), dTabs = $('drawerTabs');
+  const bar = $('dock'), fan = $('dockFan'), dr = $('drawer'), dBody = $('drawerBody'), dTitle = $('drawerTitle'), dTabs = $('drawerTabs'), dHelp = $('drawerHelp');
+  // the menu the «?» is for: the page, or on Om bord its open tab, by the page it was before it became a tab (D4, 13.11.2026)
+  const hjMeny = () => page === 'beholdning' ? ({gear:'redskap', rigg:'redskap', last:'last', crew:'arbeid'}[PHONE.tab('beholdning') || 'gear'] || 'beholdning') : page;
+  let hjOn = null;   // the menu whose handbook page shows in the drawer in the page's place, from the «?» (ui/07e-hjelpknapp.js; Magnus 14.12.2026: in the drawer, not the phone)
   const L = (no, en) => S.lang === 'no' ? no : en;
   const SVG = d => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>';
   const IC = {
@@ -107,9 +110,11 @@ const DOCK = (() => {
   function menuItems(m){
     const b = S.boat, p = port(), H = S.t / 60;
     // fuel is sold at the plant and at the yard (Jonas 07.10.2026)
-    const bunkerItem = () => { const need = BOAT.fuelCap - b.fuel;
-      return I('bunker', 'bunker', 'Bunkring', 'Fuel', {act:'fuel', off:!p.fuel ? [L('Det er ikke drivstoff å få i ' + p.name + '.', 'There is no fuel to be had in ' + p.name + '.')] : need < 0.5 ? [L('Tanken er full.', 'The tank is full.')] : portBusy(b) ? [L('Vent til arbeidet på kaia er ferdig.', 'Wait until the work on the quay is done.')] : null,
-        why:!p.fuel ? L('Ikke drivstoff her', 'No fuel here') : need < 0.5 ? L('Tanken er full', 'The tank is full') : portBusy(b) ? L('Vent på kaiarbeidet', 'Wait for the quay') : null}); };
+    // (on the yard's slip, a job on the hull or a repair, she is out of the water until it is done (view3d/07-harbour-unit.js liftStep), so
+    // she does not go over to the bunker quay: tilbakemelding #1258, Bunkring took her there still up on the lift, in the air)
+    const bunkerItem = () => { const need = BOAT.fuelCap - b.fuel, slip = hasBunker(b.port) && berthKind(b) !== 'bunker' && (S.jobs || []).some(j => (j.kind === 'hull' || j.kind === 'repair') && j.until != null && j.until > S.t);
+      return I('bunker', 'bunker', 'Bunkring', 'Fuel', {act:'fuel', off:!p.fuel ? [L('Det er ikke drivstoff å få i ' + p.name + '.', 'There is no fuel to be had in ' + p.name + '.')] : need < 0.5 ? [L('Tanken er full.', 'The tank is full.')] : portBusy(b) ? [L('Vent til arbeidet på kaia er ferdig.', 'Wait until the work on the quay is done.')] : slip ? [L('Båten står på slippen til verftet er ferdig.', 'The boat is on the slip until the yard is done.')] : null,
+        why:!p.fuel ? L('Ikke drivstoff her', 'No fuel here') : need < 0.5 ? L('Tanken er full', 'The tank is full') : portBusy(b) ? L('Vent på kaiarbeidet', 'Wait for the quay') : slip ? L('Står på slippen', 'On the slip') : null}); };
     if (m === 'horn') return typeof HAIL !== 'undefined' && HAIL.menuItems ? HAIL.menuItems(I) : [];   // the signals of rule 34 (ui/10n-hail.js, Ø11.2)
     if (m === 'marked') return [
       I('lever', 'lever', 'Lever', 'Land', {page:'lever', off:!portServices(p, berthKind(b)).mottak && [L('Det er ikke noe fiskemottak i ' + p.name + '.', 'There is no fish plant in ' + p.name + '.')], why:L('Ikke noe mottak her', 'No plant here'), pri:portServices(p, berthKind(b)).mottak && holdTotal() > 0.5 && !b.land}),
@@ -233,8 +238,10 @@ const DOCK = (() => {
       const {moor, anc} = lieItems();
       return [jig, ptow, haul, plant, gearItem(s, nb, ch), moor, anc, tut, rest, beh].filter(Boolean);   // (the bunk, #70; the hero goes first in render)
     }
-    if (b.status === 'fishing' && b.gop) return [I('gstop', 'stopp', 'Stopp arbeidet', 'Stop the work', {act:'gstop', stay:true}), beh];
-    if (gopAfter(b)) return [beh];   // the minute after the gear work (F4)
+    // («Opp av køya» stays while the crew work the gear, tilbakemelding #1128: without it the skipper was in the bunk until the haul was done)
+    const up = resting() ? rest : null;
+    if (b.status === 'fishing' && b.gop) return [I('gstop', 'stopp', 'Stopp arbeidet', 'Stop the work', {act:'gstop', stay:true}), up, beh].filter(Boolean);
+    if (gopAfter(b)) return [up, beh].filter(Boolean);   // the minute after the gear work (F4)
     if (b.status === 'fishing') return [I('stopfish', 'stopp', 'Stopp', 'Stop', {act:'stopfish'}),
       b.deckStop && !b.deckEnd ? I('deckgo', 'videre', 'Fisk videre', 'Fish on', {act:'deckgo', pri:true}) : !b.deckStop && deckPending() > 0.5 ? I('deckstop', 'sloy', 'Stopp og sløy', 'Stop and gut', {act:'deckstop'}) : null,
       G3.isActive() && window.JIGG && (window.jigActive || window.JIGG.ok()) ? I('jigg', 'juks', window.jigActive ? 'Slutt å jukse' : 'Jukse selv', window.jigActive ? 'Stop jigging' : 'Jig yourself', {act:'jigg', pri:!window.jigActive, on:!!window.jigActive}) : null, rest, beh].filter(Boolean);
@@ -434,8 +441,21 @@ const DOCK = (() => {
     if (!page) return;
     const y = keep ? dBody.scrollTop : 0, t0 = TITLE[page] || [page, page];
     dTitle.textContent = L(t0[0], t0[1]); drawTabs();
-    const h = dress(page, PHONE.page(page)); if (h !== shown){ shown = h; dBody.innerHTML = h; fold(); ordbok(dBody); tabInView(); PHONE.jobTick(dBody, true); } dBody.scrollTop = y;   // (FN1: the strip's clock filled before it shows)
+    const hm = hjMeny(), har = typeof HJQ !== 'undefined' && HJQ.har(hm), hid = har ? HJQ.side(hm) : null; if (hjOn !== hm || !hid) hjOn = null;
+    dHelp.hidden = !har; if (har){ HJQ.hent(); dHelp.dataset.hjs = HJQ.flate(hm); const m = HJQ.graa(hm); dHelp.classList.toggle('mangler', m); dHelp.classList.toggle('on', !!hjOn); dHelp.setAttribute('aria-label', HJQ.etikett(m)); }
+    const h = hjOn ? OPPSLAG.html(hid) + '<button type="button" class="ph-btn alt hj-back" data-hjback>' + esc(L('‹ Tilbake til ', '‹ Back to ') + L(t0[0], t0[1]).toLowerCase()) + '</button>' : dress(page, PHONE.page(page)); if (h !== shown){ shown = h; dBody.innerHTML = h; fold(); ordbok(dBody); tabInView(); PHONE.jobTick(dBody, true); } dBody.scrollTop = y;   // (FN1: the strip's clock filled before it shows)
   }
+  // the «?»: the menu's handbook page in the drawer (the same «?» or «Tilbake» brings the page back), or, with no page yet, a word that
+  // there is none (counted apart, ui/07e-hjelpknapp.js)
+  dHelp.addEventListener('click', () => {
+    if (hjOn){ hjOn = null; shown = ''; draw(false); return; }
+    const p0 = hjMeny(); HJQ.medSider(() => { if (dr.hidden || hjMeny() !== p0) return; const id = HJQ.side(p0); if (!id) return HJQ.mangler(p0); HJQ.ev('hjelp', {s:HJQ.flate(p0), a:id}); hjOn = p0; shown = ''; draw(false); });
+  });
+  dBody.addEventListener('click', e => {
+    if (e.target.closest('[data-hjback]')){ e.stopPropagation(); hjOn = null; shown = ''; draw(false); return; }
+    const se = hjOn && e.target.closest('[data-pa="hbside"]'); if (se){ e.stopPropagation(); HJQ.ev('hbs', {id:String(se.dataset.id)}); HBUI.side = se.dataset.id; PHONE.open('handbok'); }   // («Se også»: the other page in the handbook)
+  }, true);
+
   // the page's own row of tabs (.ph-sub) scrolls sideways when it is wider than the drawer: the chosen tab is kept in view (Om bord's five
   // tabs on a phone, U2-2)
   function tabInView(){ const on = dBody.querySelector('.ph-sub button.on'); if (!on) return; const r = on.parentNode; if (r.scrollWidth <= r.clientWidth + 1) return; const x = on.offsetLeft - (r.clientWidth - on.offsetWidth) / 2; r.scrollLeft = Math.max(0, x); }
@@ -498,7 +518,7 @@ const DOCK = (() => {
     if (to){ const e = to === 'top' ? null : dBody.querySelector(to); const st = dBody.querySelector('.ob-tabs'); dBody.scrollTop = e ? dBody.scrollTop + e.getBoundingClientRect().top - dBody.getBoundingClientRect().top - (st ? st.offsetHeight : 0) : 0; }
     if (was !== pg && SHOP_PAGES.includes(pg) && typeof cloudEv === 'function') cloudEv('shop_view', {pg});
   }
-  function close(){ if (!dr.hidden){ try { if (window.DSB_ERRTRAP) DSB_ERRTRAP.spor('dokk-lukk'); } catch (e){} } if (typeof WORK !== 'undefined' && WORK.shut) WORK.shut(); page = null; dr.hidden = true; document.body.classList.remove('dk-open', 'dk-wide', 'dk-low'); shown = ''; html = ''; if (PAINT) PAINT.live(false); if (typeof G3 !== 'undefined' && G3.trying) G3.tryView(null); render(); if (typeof renderHud === 'function') renderHud(); }
+  function close(){ hjOn = null; if (!dr.hidden){ try { if (window.DSB_ERRTRAP) DSB_ERRTRAP.spor('dokk-lukk'); } catch (e){} } if (typeof WORK !== 'undefined' && WORK.shut) WORK.shut(); page = null; dr.hidden = true; document.body.classList.remove('dk-open', 'dk-wide', 'dk-low'); shown = ''; html = ''; if (PAINT) PAINT.live(false); if (typeof G3 !== 'undefined' && G3.trying) G3.tryView(null); render(); if (typeof renderHud === 'function') renderHud(); }
   dTabs.addEventListener('click', e => { const el = e.target.closest('[data-pg]'); if (el){ page = el.dataset.pg; try { if (window.DSB_ERRTRAP) DSB_ERRTRAP.spor('dokk:' + page); } catch (e){} shown = ''; draw(false); if (SHOP_PAGES.includes(page) && typeof cloudEv === 'function') cloudEv('shop_view', {pg:page}); } });
   $('drawerClose').addEventListener('click', close);
   dBody.addEventListener('click', e => {

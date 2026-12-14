@@ -23,8 +23,10 @@
 // off Husøy in July, where half the fish is haddock, fell 29 %), ling and tusk 0.4, and cod, saithe and pollack 1.12, so the jig's catch
 // in the shallows holds (the regions are measured in docs/systemer/fiskerimodellen.md). 1 where none is given
 const SPECIES = {
+  // (#611) skreiSize 6.1 kg with 0.36 so the cod's weight over 9 kg matches the landing notes (tests/unit/storrelse611.test.mjs) and the
+  // lag's record ceiling, five spreads over it (lagRecCap, 09r-lag.js), stays at the 37 kg the server holds (lag2_rec_put)
   torsk:{no:'Torsk', en:'Cod', jig:1.12, k:0.376, base:1.0, prod:0.6, dep:[70, 1.0, 0.3, 0.1], av:[1,1,1,1,1,1,1,1,1,1.1,1.1,1], skrei:[0.6,2.0,2.5,0.8,0,0,0,0,0,0,0,0.1],
-    pmF:[54.3,54.5,53.8,53.5,52.4,52.8,52.9,55.3,58.9,64.1,66.5,60.4], pm:[52.6,55.0,54.5,52.9,43.7,42.4,39.9,42.0,43.3,51.5,51.7,50.9], sig:0.04, size:[2.0, 0.55], skreiSize:[5.0, 0.4], minKg:0.8, uh:1.5, liver:6.5, roe:10,
+    pmF:[54.3,54.5,53.8,53.5,52.4,52.8,52.9,55.3,58.9,64.1,66.5,60.4], pm:[52.6,55.0,54.5,52.9,43.7,42.4,39.9,42.0,43.3,51.5,51.7,50.9], sig:0.04, size:[2.0, 0.55], skreiSize:[6.1, 0.36], minKg:0.8, uh:1.5, liver:6.5, roe:10,
     cls:[[9, 45.33, 'Over 9 kg'], [6, 43.67, '6–9 kg'], [3.7, 42.00, '3,7–6 kg'], [1.5, 40.33, '1,5–3,7 kg'], [0, 38.67, 'Under 1,5 kg']], ref:2},
   hyse:{no:'Hyse', en:'Haddock', jig:0.5, k:0.297, base:0.55, prod:0.62, dep:[110, 0.9], av:[1.7,2.0,1.4,0.7,0.6,0.6,0.8,0.6,0.8,1.0,0.9,0.8],
     pmF:[43.5,41.9,40.5,39.2,36.9,37.8,37.6,38.0,42.0,47.8,45.7,44.6], pm:[26.4,26.8,25.4,26.8,27.4,26.6,22.9,23.7,28.9,30.1,32.3,32.6], sig:0.03, size:[1.3, 0.4], minKg:0.5, uh:1.4, liver:3.5, roe:7,
@@ -270,7 +272,8 @@ function letGo(sp, w, p, H){ const s = SPECIES[sp]; return w < minKgAt(sp, p) ||
 // høstet i strid med bestemmelser gitt i eller med hjemmel i havressursloven. Slik fangst skal straks slippes på sjøen»): a fish that would
 // mostly be confiscated if it went in the hold now (confMore in 03l-room.js, landConf's own rules), and that is alive as it comes up. The
 // share alive by gear (how, addCatch's opt.how): the jig and the jig game always, the line a share (the rest is dead and landed: § 51 c
-// leaves the listed species no exception), nets and the rest never. Start values; no source gives a number. Shellfish are not let go here
+// leaves the listed species no exception), nets and the rest never. Start values. The line's 0.8 is under the 96 % that lived when longline
+// Greenland halibut were tagged with care (Simonsen & Treble 2003, J. Northw. Atl. Fish. Sci. 31: 373-385), for rougher handling. Shellfish are not let go here
 // (the snow crab over its minimum size is always landed)
 const RELEASE = {juksa:1, line:0.8};
 // the same rule told to the player: the status box while relNow holds (short), the Kvote app's full-quota cards and Regler › Lær mer

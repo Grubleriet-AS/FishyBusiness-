@@ -92,6 +92,11 @@ def vurder_kanari(tall, minutter, k):
         if minutter >= hi: return 'tilbake', 'kunne ikke avgjøres: ingen tall fra databasen etter %d min' % minutter
         return 'venter', 'ingen tall fra databasen'
     kan, andre, forr = tall.get('kanari') or {}, tall.get('andre') or {}, tall.get('for') or {}
+    if not int(andre.get('okter') or 0) and not int(forr.get('okter') or 0):
+        # the edition the players have, with not one session now or over the day before, is not this game: the database asked is not
+        # the players' (13.12.2026: the watch's setup read the test project's address, and the first canary went back with «0 økter»)
+        why = 'ingen økter for utgaven spillerne har, verken nå eller døgnet før: spør vakta spillernes database?'
+        return ('tilbake', 'kunne ikke avgjøres: ' + why) if minutter >= hi else ('venter', why)
     n, bad = int(kan.get('okter') or 0), int(kan.get('alvorlige') or 0)
     kjent = {x.get('melding') for x in (andre.get('signaturer') or []) + (forr.get('signaturer') or [])}
     for x in kan.get('signaturer') or []:
@@ -253,6 +258,10 @@ def selftest():
         K = {'min_minutter': 60, 'maks_minutter': 150, 'min_okter': 60}
         D = T(2400, 250, [('Krasj: siden stoppet mens den var på skjermen', 230), ('3D svart skjerm på dagtid', 20)])   # the stable edition the day before
         vk = lambda kan, andre, minutter, forr=D: vurder_kanari({'kanari': kan, 'andre': andre, 'for': forr}, minutter, K)[0]
+        # 0. the wrong database (13.12.2026): no session at all for the edition the players have is said as that, and is never «to all»
+        z = vurder_kanari({'kanari': T(0, 0), 'andre': T(0, 0), 'for': T(0, 0)}, 151, K)
+        eq('kanari: ingen økter for den stabile utgaven er feil database, sagt slik', (z[0], 'spillernes database' in z[1]), ('tilbake', True))
+        eq('kanari: feil database venter til taket', vurder_kanari({'kanari': T(80, 0), 'andre': T(0, 0), 'for': T(0, 0)}, 61, K)[0], 'venter')
         # 1. a made-up new severe fault that only the canary has: back at once, long before there are sessions enough for the rate
         eq('1 ny feiltype bare i kanarien', vk(T(9, 3, [('Krasj: TypeError: x er ikke en funksjon', 3)]), T(11, 1, [('Krasj: siden stoppet mens den var på skjermen', 1)]), 6), 'tilbake')
         eq('1b samme feiltype hos de andre nå', vk(T(9, 3, [('Krasj: ny', 3)]), T(11, 3, [('Krasj: ny', 3)]), 6), 'venter')

@@ -24,14 +24,21 @@
   - Vind, regn og havet rundt deg dempes ikke. Brovaktsalarmen går aldri under halv styrke.
   - I 2D-kartet er øret om bord som før, og ingen NPC-motorer høres.
   - Med kameraet 21 m bak båten er motoren 62 % av full styrke, og 300 m unna 5,5 % (målt i 3D).
-- **Innstillinger:** Av, 25, 50, 75 eller 100 % (`S.settings.sound`, `S.settings.vol`). I 2D er lyden 60 % av styrken.
+- **Innstillinger:** en glidebryter 0–100 % for all lyd (`S.settings.vol`; 0 er av, `S.settings.sound` false). I 2D er lyden 60 % av styrken.
+- **Hver for seg** (Magnus 13.12.2026, egen tilbakemelding: «separate audio sliders for more of the game's sounds, 1-100 %»): under hovedvolumet har hver gruppe sin buss mellom lydene og `master` (`SNDMIX`), med andelen i `S.settings.mix` (0–1, 1 når den mangler), og en glidebryter i Innstillinger → Lyd (`innstLyd`, `mixSet` i `ui/phone/05-rigg-innst-admin.js`). Bussene settes hvert tick (`LV.mix_<gruppe>`, `SND.mixGain()` for testene).
+  - `eng` Motoren: egen motor og semidieselens dunk.
+  - `nat` Sjø og vær: sjøen, skvulp, smell, slaget, vind, regn, måkene, og naustets egen buss (`RB`, ovnen, taket, drypp og knirk).
+  - `work` Arbeid og havn: haler, snelle, kran, truck, isrenne, pumpe, napp på jukselina, kassa og myntene.
+  - `npc` Andre båter og fly: motorene, og fløytene og klokkene til de andre fartøyene (`sigTick`, `LV.sigGrp`), så alarmene ikke skrus ned med dem (kontrollen 13.12.2026).
+  - `sig` Signaler og alarmer: egen fløyte og klokke, hornet, brovakts-, anker- og MOB-alarmen. Brovaktsalarmens «aldri under halv styrke» gjelder avstanden; står gruppa på 0, er den stille, fordi spilleren valgte det.
+  - Utenfor gruppene: papirlyden til fars brev (`ui/08b-letter.js`, egen kontekst) følger bare hovedvolumet; den er en lyd i grensesnittet, ikke i verden.
 - `soundtest.py` sjekker lagene, avstanden, panoreringen, alarmgulvet og NPC-motorene (med `SND.testEar`/`testSrc`), ikke hvordan det låter.
 - **Semidieselen** (trebåten, 05.10.2026): se 5.13. Nivået `LV.eng` er styrken på dunkene, som blir litt kraftigere når gassen er oppe.
 - **Musikken** (Jonas 05.10.2026: «rolig ambient instrumentaler som svak stemning i bakgrunnen. Må kunne skrus av i innstillinger»):
   - Den lages mens den spiller (`musTick` i `SND`): myke flater (tre oscillatorer per tone gjennom et lavpass) i langsomme akkorder i D, dorisk om dagen og eolisk om natta, over en lav grunntone. Hver akkord varer 19–25 s og glir over i den neste.
   - Nå og da kommer en kort frase på en myk klokke (en til tre toner fra akkorden, en eller to oktaver opp), gjennom et langt ekko og et rom (en konvolver med fire sekunder støy som dør ut).
   - Mørkere om natta (lavere lavpass) og i dårlig vær, og sjeldnere klokker i storm.
-  - Den har egen vei ut (ikke `master`), så den spiller også når lydeffektene er av. Styrken er `S.settings.music` (Av, Svak 0,2, Normal 0,35, som er standard, og Sterkere 0,6), og ganget med 0,2 er den aldri høy.
+  - Den har egen vei ut (ikke `master`), så den spiller også når lydeffektene er av. Styrken er `S.settings.music` (0–1 fra en glidebryter 0–100 % siden 13.12.2026; 0,35 er standard; 100 % gir 0,2 ut, 1,67 ganger den gamle «Sterkere»; før knappene Av, Svak 0,2, Normal 0,35 og Sterkere 0,6), og ganget med 0,2 er den aldri høy.
   - Ingen filer eller lisenser. `soundtest.py` sjekker at den spiller med egen styrke og blir stille med Av.
 
 ## 5.25b Lydsignalene på sjøen (Ø11.2, 06.11.2026)
@@ -49,7 +56,7 @@ Sjøveisreglene regel 32–35 og vedlegg III, lest ordrett på Lovdata 06.11.202
 
 Jonas 08.12.2026: «Vi kjører på med fullverdig PTT voice chat over VHF». Planen og alt om kodeken, rammeformatet og målingene: `docs/planer/vhf-tale.md` («Bygd i V1»).
 
-- **Fil:** `ui/10y-vhf-audio.js` (`VHFA`). Spiller fra spillets kontekst (`SND.ac`), med egen vei ut (ikke `master`), så talen høres også når lydeffektene er av. Styrken er fast 0,9; enhetens volum styrer den (V3, steg 209, la ikke inn en egen innstilling: radioen skulle ikke ha oppsett).
+- **Fil:** `ui/10y-vhf-audio.js` (`VHFA`). Spiller fra spillets kontekst (`SND.ac`), med egen vei ut (ikke `master`), så talen høres også når lydeffektene er av. Styrken styres av glidebryteren i radiopanelet (steg 211, 0–100, 70 er 0,9 som før, per enhet i `kystfiske_vhf`), og samme verdi har en glidebryter i Innstillinger → Lyd (`VHFR.vol`, 13.12.2026); begge steg 1 %.
 - **V3 (steg 209):** `VHFA.adpcm` (satt av radioen, `ui/10y-vhf.js`, når reléet ber om det) får en Opus-sending til å sende én ADPCM-ramme i tillegg per 60 ms, med samme sendingsnummer. Ekkopanelet heter nå `#vhfekko`; `#vhf` er radioen i spillet.
 - **Av til den brukes:** ingen mikrofon, ingen noder og ingen koder før knappen trykkes første gang. Mikrofonen slippes 20 s etter siste sending.
 - **Lyden:** båndpass 300–3000 Hz, myk klipping, sus etter avstanden, fading og brudd mot kanten av rekkevidden, squelch-hale.
