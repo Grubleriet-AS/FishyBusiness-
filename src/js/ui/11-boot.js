@@ -166,12 +166,21 @@ document.addEventListener('visibilitychange', () => { const n = performance.now(
 function boot3dShown(){
   if (B3D.res || B3D.wait3 || !B3D.ask || !BOOTW.done) return; B3D.wait3 = true;
   // (two frames on: the 3D view's own first frame, the heavy one, has been drawn by then)
+  const shown = performance.now();
   requestAnimationFrame(() => requestAnimationFrame(() => {
   const n = performance.now(), away = B3D.hid + (B3D.hidAt ? n - B3D.hidAt : 0);
   B3D.res = {wait_s:Math.round((n - B3D.ask - away) / 100) / 10, models_s:Math.round(B3D.models / 100) / 10, total_s:Math.round((n - bootAway() - away) / 100) / 10, hid_s:Math.round(away / 1000), warm:B3D.warm,
     letter_s:B3D.lt ? Math.round(B3D.lt / 100) / 10 : null, read_s:B3D.lt ? Math.round((B3D.ask - B3D.ltAt - B3D.lh) / 100) / 10 : null,
-    net:(navigator.connection && navigator.connection.effectiveType) || null, mem:navigator.deviceMemory || null};
+    net:(navigator.connection && navigator.connection.effectiveType) || null, mem:navigator.deviceMemory || null, t3d:boot3dParts(shown, n)};
   boot3dSend(); }));
+}
+// where wait_s went (O6 of docs/planer/oppstart.md), ms: pre from the ask to the 3D view's start (the models, modelsReady), its stages
+// (view3d/18-setup.js init: gl, bygg, terreng …), vis from its end to the loading screen gone, and f1 the two frames after. The
+// background is not taken out of the parts (hid_s says when there was any)
+function boot3dParts(shown, n){
+  try { const T = typeof G3 !== 'undefined' && G3.initT ? G3.initT() : null; if (!T || !T.t0 || !T.t1) return null;
+    const o = {pre:Math.round(T.t0 - B3D.ask)}; for (const k in T) if (k !== 't0' && k !== 't1') o[k] = T[k];
+    o.vis = Math.round(shown - T.t1); o.f1 = Math.round(n - shown); return o; } catch (e){ return null; }
 }
 function boot3dSend(){ if (!B3D.res || B3D.sent || typeof CLOUD === 'undefined' || !CLOUD.sid) return; B3D.sent = true; cloudEv('first3d', B3D.res); }
 function modelsReady(){ boot3dAsk(); if (!MODELS.done){ bootDataLate(); const t = performance.now(); MODELS.wait.push(() => { B3D.models = performance.now() - t; }); } return MODELS.done ? Promise.resolve() : new Promise(r => { MODELS.wait.push(r); modelsLabel(); }); }

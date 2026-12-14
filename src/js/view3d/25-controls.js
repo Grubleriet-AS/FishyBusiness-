@@ -267,6 +267,7 @@
     // (Ø3c: a terrain mesh's heights, forest and land cover worked out round the eye as buildTerrain does, timed, with a hash of what
     // came out, so a change in meshRows can be shown to give the same mesh)
     glMB:() => Math.round((GLMEM.b + GLMEM.t) / 1048576),
+    initT:() => INITT,   // (O6: ms per stage of the 3D view's start, with t0 and t1 its start and end; ui/11-boot.js boot3dShown)
     _debug:{get bv(){ return bv; }, get flk(){ return FLK; }, wlOf,
       // (steg 182, tests/fugletest.py: the camera on a point, P [x, y, z] world metres, from yaw (radians, grid, absolute); null lets go)
       flkLook(P, dist, pitch, yaw){ if (!P){ SIGNV.look = null; return null; } SIGNV.look = P; cam.helm = false; cam.yaw = yaw - bv.head; cam.pitch = pitch; cam.dist = dist; return 1; },

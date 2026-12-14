@@ -251,21 +251,26 @@
       DYNP = buf(new Float32Array(4000 * 3), gl.ARRAY_BUFFER, gl.DYNAMIC_DRAW); DYNA = buf(new Float32Array(4000), gl.ARRAY_BUFFER, gl.DYNAMIC_DRAW);
       return true;
   }
+  // what the start of the 3D view spent where (O6 of docs/planer/oppstart.md, Magnus 14.12.2026: the players' «Start her» to the
+  // picture is 2-7 s with no download in it): ms per stage from init's start, sent with first3d (ui/11-boot.js boot3dShown)
+  const INITT = {};
   async function init(){
     if (ready) return true; if (failed) return false;
+    let tl = INITT.t0 = performance.now(); const lap = k => { const n = performance.now(); INITT[k] = (INITT[k] || 0) + Math.round(n - tl); tl = n; };
     try {
       if (glP) await glP.catch(() => {});   // the letter's prep, still under way
       if (failed) return false;
       if (glErr){ const e = glErr; glErr = null; throw e; }
       if (!GLOK) await glRun(false);
+      lap('gl');
       if (GL2) try { if (localStorage.getItem(GL1_KEY) === GL1_VER + ':1') localStorage.removeItem(GL1_KEY); } catch (e){}   // (the shaders came through on WebGL 2: the strike is gone)
       // the ground's heights and the forest (map/, the view packs): until they are in, the land is a flat stand-in
       HG = true;   // the ground comes in packs round the boat as it goes (stream3d); until a pack is in, its land is a stand-in
-      stage = 'bygg'; try { BLD = await loadBuildings(); } catch (e){ console.error(e); BLD = null; }
-      for (const [nm, f] of [['terreng', buildTerrain], ['kai', buildStatics], ['båt', buildBoat], ['skiff', buildSkiff], ['flagg', buildFlag], ['sjø', buildSea]]){ stage = nm; f(); }
-      opt('wild', buildWild); opt('npc', buildNPC); opt('air', buildAir); opt('rescue', buildRescue);
-      for (const [nm, f] of [['havn', buildHarbourFittings], ['fortøying', buildMooring], ['mottak', buildPlants], ['folk', buildPlantParts], ['bunkers', buildBunkers]]){ stage = nm; f(); }
-      buildLabels();
+      stage = 'bygg'; try { BLD = await loadBuildings(); } catch (e){ console.error(e); BLD = null; } lap('bygg');
+      for (const [nm, f] of [['terreng', buildTerrain], ['kai', buildStatics], ['båt', buildBoat], ['skiff', buildSkiff], ['flagg', buildFlag], ['sjø', buildSea]]){ stage = nm; f(); lap(nm); }
+      opt('wild', buildWild); opt('npc', buildNPC); opt('air', buildAir); opt('rescue', buildRescue); lap('liv');
+      for (const [nm, f] of [['havn', buildHarbourFittings], ['fortøying', buildMooring], ['mottak', buildPlants], ['folk', buildPlantParts], ['bunkers', buildBunkers]]){ stage = nm; f(); lap(nm); }
+      buildLabels(); lap('merker'); INITT.t1 = tl;
       ready = true; return true;
     } catch (e){
       // a start that failed on WebGL 2 in the context or the shaders, with the context still there: a strike (gl1Mark), and the page loads
