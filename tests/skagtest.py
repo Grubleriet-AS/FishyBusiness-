@@ -72,7 +72,7 @@ async def main():
         # the pictures, both formats: the word on the screen, the quay before «Lever», the landing note
         for tag, w, h in [('liggende', 1280, 800), ('staaende', 800, 1280)]:
             await pg.set_viewport_size({'width': w, 'height': h}); await pg.wait_for_timeout(300)
-            await pg.evaluate("(() => { const b = S.boat; b.port = null; b.status = 'idle'; b.pos = {...P(58.02, 8.0)}; toast('24 % torsk i fangsten: over bifangstgrensen på 5 %. Flytt.', 8000); })()"); await pg.wait_for_timeout(150)
+            await pg.evaluate("(() => { const b = S.boat; b.port = null; b.status = 'idle'; b.pos = {...P(58.02, 8.0)}; toast('24 % torsk så langt her: over bifangstgrensen på 5 %. Flytt.', 8000); })()"); await pg.wait_for_timeout(150)
             await pg.screenshot(path=os.path.join(OUT, 'skag-varsel-' + tag + '.png'))
             s = await pg.evaluate(SCENE)
             await pg.evaluate("toastClear(); PHONE.open('lever')"); await pg.wait_for_timeout(700)
