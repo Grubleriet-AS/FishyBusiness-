@@ -27,10 +27,10 @@ FISH = """(async ([lat, lon, out]) => { const a = P(lat, lon), H = S.t / 60; let
   const b = S.boat, p = best.p; S.hold = []; delete b.byc; S.fsess = null; S.plan = null; S.draft = []; b.port = null; b.pos = {x:p.x, y:p.y}; b.v = 0; S.tut = 0;
   const zone = ruByc({p, len:BOAT.len, gear:'juksa'}), block = ruBlockMsg({p, len:BOAT.len, gear:'juksa', sp:null, hand:true});
   const v = rulesAt({p, len:BOAT.len, gear:'juksa', sp:null, hand:true}), n0 = S.msgs.length;
-  b.status = 'fishing'; b.deckStop = false; b.deckEnd = null; b.fishUntil = S.t + 240; for (let k = 0; k < 240 && b.status === 'fishing'; k++){ S.t += 1; fish(S.t / 60, 3, 0.3); }
+  b.status = 'fishing'; b.deckStop = false; b.deckEnd = null; b.fishUntil = S.t + 240; let ever = false; for (let k = 0; k < 240 && b.status === 'fishing'; k++){ S.t += 1; fish(S.t / 60, 3, 0.3); const z = S.fsess, zk = z && z.zk >= 20 ? bycHere('juksa') : null, R = zk ? ruBycWarn(zk, Math.round(z.zc / z.zk * 100)) : null; if (R && z.zc > R.share * z.zk) ever = true; }
   const kgOf = sp => S.hold.reduce((s, x) => s + (x.sp === sp ? x.kg : 0), 0), tot = S.hold.reduce((s, x) => s + x.kg, 0), it = v.items.find(i => i.k === 'nsjo' || i.k === 'nsjoby' || i.k === 'skag4');
   return {p:[+p.x.toFixed(1), +p.y.toFixed(1)], inBL:insideBaseline(p), nm:+blNm(p).toFixed(1), zone, block, v:v.v, keys:v.items.map(i => i.k + ':' + i.v), text:it ? it.no : '', kg:Math.round(tot), cod:Math.round(kgOf('torsk')),
-    byc:b.byc || null, told:S.msgs.slice(n0).filter(m => m.from === 'Regler').length, kv:kvCheck(b).items.map(i => i.k), left:Math.round(sorLeft(zone || 'nsjo'))}; })"""
+    byc:b.byc || null, told:S.msgs.slice(n0).filter(m => m.from === 'Regler').length, kv:kvCheck(b).items.map(i => i.k), left:Math.round(sorLeft(zone || 'nsjo')), ever, nOver:(() => { const C = sorConf(b.byc, kgOf('torsk') - bycConf().kg, quotaState(), sorAcc()); return +((C && C.by && C.by.nsjo) || 0).toFixed(3); })()}; })"""
 
 # to the nearest plant with what is aboard: the quay's word before «Lever», then the landing
 LAND = """(() => { const b = S.boat, pt = PORTS.filter(q => q.mottak).sort((x, y) => dist(x.p, b.pos) - dist(y.p, b.pos))[0]; b.status = 'port'; b.port = pt.id; b.pos = {...pt.p}; S.fsess = null; delete b.land;
@@ -141,10 +141,12 @@ async def main():
         await pg.evaluate("(() => { const q = quotaState(); q.nsjo = 3000; q.skag4 = 0; S.hold = []; delete S.boat.byc; S.ruAt = null; S.sorWarn = null; })()")
         f = await pg.evaluate(FISH, [58.438, 5.979, True])
         t = await pg.evaluate("S.msgs.filter(m => m.from === 'Regler' && /Nordsjøen/.test(m.no)).slice(-1).map(m => m.no)[0] || ''")
-        over = f.get('cod', 0) > 0.15 * f.get('kg', 0) + 1 and f.get('kg', 0) >= 20
-        check((f.get('told') == 1 and '15 %' in t and '§ 5' in t) if over else f.get('told') == 0, 'Egersund with the 3 tonnes fished' + (': over 15 % cod in the catch, the game says so once, with the paragraph' if over else ': at most 15 % cod, no word'), {'kg': f.get('kg'), 'cod': f.get('cod'), 'text': t[:160]})
-        check('nsjoby:warn' in f.get('keys', []) and 'nsjo3' in f.get('kv', []) if over else True, 'Egersund with the 3 tonnes fished: yellow, and the coast guard remarks on the cod over', f.get('kv'))
-        lg = await pg.evaluate("S.log.filter(l => /Maksimalkvoten på 3 tonn torsk i Nordsjøen er full/.test(l.no || l[1] || '')).length")
+        # (the game's own test, read every minute: over the zone's share in the spell on the place, from 20 kg; the kilos above are rounded.
+        # Said again on the trip once the share has been under four fifths of the limit and goes over anew, 05-vessels.js fish)
+        over = f.get('ever')
+        check((f.get('told', 0) >= 1 and '15 %' in t and '§ 5' in t) if over else f.get('told') == 0, 'Egersund with the 3 tonnes fished' + (': over 15 % cod in the catch, the game says so once, with the paragraph' if over else ': at most 15 % cod, no word'), {'kg': f.get('kg'), 'cod': f.get('cod'), 'told': f.get('told'), 'text': t[:160]})
+        check(('nsjoby:warn' in f.get('keys', []) if over else True) and ('nsjo3' in f.get('kv', []) if f.get('nOver', 0) > 0.5 else True), 'Egersund with the 3 tonnes fished: yellow, and the coast guard remarks on the cod over (what is over when she boards, as the coast guard counts it)', [f.get('kv'), f.get('nOver')])
+        lg = await pg.evaluate("S.log.filter(l => /Taket på 3 tonn torsk i Nordsjøen/.test(l.no || l[1] || '')).length")
         check(lg == 1, 'the log says once that the North Sea quota is full', lg)
         await pg.evaluate("(() => { quotaState().nsjo = 1240; S.hold = []; delete S.boat.byc; const pt = PORTS.filter(q => q.mottak).sort((x, y) => dist(x.p, S.boat.pos) - dist(y.p, S.boat.pos))[0]; S.boat.status = 'port'; S.boat.port = pt.id; S.boat.pos = {...pt.p}; })()")
         for tag, w, h in [('liggende', 1280, 800), ('staaende', 800, 1280)]:
