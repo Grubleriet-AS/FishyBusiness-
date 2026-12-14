@@ -311,3 +311,13 @@ Før gikk ‹ alltid rett til hjemskjermen, og hjem-knappen var en strek på 110
 
 - **VHF-knappen og PTT** (`ui/10y-vhf.js`, bare med `#vhf` til talen slippes) står over telefonknappen nede til høyre (PTT 76 px), og over gasshendelen når båten styres for hånd. Panelet åpnes over dem. Detaljene: `docs/planer/vhf-tale.md`, «Bygd i V3».
 - **Under 560 px høyde** (telefon på tvers): PTT står ved siden av gasshendelen, ikke over den, og panelet henger fra toppen. Gasshendelen er lavere (fra 86 px, høyst skjermhøyden minus 256 px, minst 120 px) og styrespaken mindre (112 px fra 80 px), fordi de i 844×390 dekket kamera- og Kaibod-knappene og statusboksen (funnet med radioen; `vhfui` måler det).
+
+## Hjelp der du står: «?» på flatene (plan 14.12.2026, sak #629)
+
+Planen er `docs/planer/kontekst-hjelp.md` (stegene 240–243). Magnus 14.12.2026: «each menu surface and interface surface should have a "?" … that can take the players to a more proper wiki». Valgene samme dag:
+
+- **V1 A:** artiklene står i Håndboka, som delen «Oppslag» over tipsene, med samme søk. Ikke en ny app.
+- **V2 A:** én Markdown-fil per artikkel og språk (`src/hjelp/no/<id>.md`, `src/hjelp/en/<id>.md`), et smalt utvalg som bygget gjør om til trygg HTML; det samme grunnlaget brukes av håndboka utenfor spillet (fase 2).
+- **V3 A:** «?» først i telefonens tittellinje (`shell`) og skuffens overskrift (`#drawerTitle`), bare der flaten har en artikkel; stripa, kartplotteren og dekksdagboka i H4.
+
+Ikke bygd ennå (steg 240 pågår).
