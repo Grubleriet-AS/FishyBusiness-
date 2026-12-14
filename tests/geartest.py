@@ -268,10 +268,10 @@ async def main():
           const pg = S.pgear; pg.lines.hyse = {n:3, baited:3, bt:{reke:2, krill:1}}; pg.baitPref = 'reke';
           const L = dry('line', {lk:'hyse', hooks:2100, n:3, baitW:{reke:3}}, GROUNDS[2].p, HOUR(2028, 1, 10, 6), 12), K = dry('line', {lk:'hyse', hooks:2100, n:3, baitW:{krill:3}}, GROUNDS[2].p, HOUR(2028, 1, 10, 6), 12);
           R.cod = [Math.round((L.acc.torsk || {kg:0}).kg), Math.round((K.acc.torsk || {kg:0}).kg)];
-          const b = S.boat; b.status = 'port'; b.port = 'husoy'; b.land = null; S.hold = [{sp:'sei', cls:1, kg:60, n:20, bled:true, iced:true, hr:0, fresh:95, gut:false, hook:true}]; const q0 = quotaState().sei;
+          const b = S.boat; b.status = 'port'; b.port = 'husoy'; b.land = null; S.lic = null; S.tripOwner = true; S.me = S.cur; R.acc = access(); S.hold = [{sp:'sei', cls:1, kg:60, n:20, bled:true, iced:true, hr:0, fresh:95, gut:false, hook:true}]; const q0 = quotaState().sei;
           R.own = baitFromHold('sei', 50); R.ownBait = baitOf(pg).sei; R.quota = Math.round(quotaState().sei - q0); R.left = Math.round(holdTotal()); S.hold = []; return R; })()""")
         print('bait:', json.dumps(bt))
-        print(ok(bt['f'] == [1.4, 1.8, 0.6, 1, 1.6, 1.4] and bt['cod'][0] > bt['cod'][1] * 1.8 and bt['own'] == 50 and bt['ownBait'] >= 50 and bt['quota'] == 50 and bt['left'] == 10), 'bait: shrimp takes more cod than krill, and own saithe as bait leaves the hold and counts on the quota')
+        print(ok(bt['f'] == [1.4, 1.8, 0.6, 1, 1.6, 1.4] and bt['cod'][0] > bt['cod'][1] * 1.8 and bt['own'] == 50 and bt['ownBait'] >= 50 and bt['quota'] == 50 and bt['left'] == 10), 'bait: shrimp takes more cod than krill, and own saithe as bait leaves the hold and counts on the quota', bt)
         # the bait chosen when baiting, and taken off again (Jonas 20.10.2026, tilbakemelding #74): the tubs get the bait named and it is
         # remembered, a strip takes the old bait off in a third of the baiting time and baits again with the new one, the set choices go by bait
         st = await pg.evaluate("""(()=>{ const R = {}, b = S.boat, pg = S.pgear; b.status = 'port'; b.port = 'husoy'; b.pos = {...portById('husoy').p}; b.land = null; S.jobs = []; S.sets = []; pg.shore = []; S.crew = [hand()];

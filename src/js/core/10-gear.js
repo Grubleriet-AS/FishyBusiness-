@@ -266,6 +266,13 @@ const BAITS = {
 // (mackerel and herring from 14.12.2026, Jonas: «Makrell og sild»: they are the baits of the same name; king crab is far too dear for bait, and
 // the bait crab is shore crab, bought. The kinds that have a quota meter count on it when they become bait: BAIT_Q)
 const BAIT_OWN = ['sei', 'makrell', 'sild'], BAIT_Q = {sei:1, makrell:1};
+// how much of a kind from the hold may still become bait: what its quota has room for, as the landing counts it (03l-room.js landConf), and
+// none without access to it; no limit where the game has no cap (Jonas 14.12.2026: «Sperr agn fra sei og makrell over kvoten»)
+function baitOwnRoom(sp){ if (!BAIT_Q[sp]) return Infinity; const acc = access(), q = quotaState();
+  if (sp === 'makrell') return Math.max(0, makLimit(acc) - (q.makrell || 0));
+  if (acc === 'none') return 0;
+  if (acc === 'lukket'){ const L = licQ(S.lic, S.t / 60).sei; if (L && isFinite(L[0])) return Math.max(0, L[0] - (q.sei || 0)); return S.lic.hav ? 0 : Infinity; }
+  return Infinity; }
 const baitF = (k, sp) => { const B = BAITS[k]; return !B ? 1 : B.f[sp] != null ? B.f[sp] : B.d; };
 // what the jig takes of a species against the plain jig (1), as fish() counts it (core/05-vessels.js): the species' own jig factor (SPECIES.jig:
 // the Greenland halibut next to none) times the halibut pilk's pull (targetF: halibut much more, the rest a fifth, nothing in the closed
@@ -289,6 +296,7 @@ function baitPick(pg, kg){ const B = baitOf(pg), pref = pg.baitPref || 'makrell'
 // landing regulation (FOR-2014-05-06-607) has no word on bait or own use, and fish that is not landed is no landing there (§ 3; read 14.12.2026)
 function baitFromHold(sp, kg){
   const b = S.boat, pg = S.pgear; if (!BAIT_OWN.includes(sp) || b.land) return 0;
+  kg = Math.min(kg, baitOwnRoom(sp)); if (!(kg > 0)) return 0;   // (over the quota it cannot become bait)
   let left = kg; for (let i = S.hold.length - 1; i >= 0 && left > 0.01; i--){ const x = S.hold[i]; if (x.sp !== sp) continue; const t = Math.min(x.kg, left), fr = t / x.kg; x.kg -= t; x.n = Math.max(0, Math.round(x.n * (1 - fr))); left -= t; if (x.kg < 0.01) S.hold.splice(i, 1); }
   const got = kg - left; if (got <= 0) return 0; baitOf(pg)[sp] = (baitOf(pg)[sp] || 0) + got; if (BAIT_Q[sp]){ const q = quotaState(); q[sp] = (q[sp] || 0) + got; }
   log('Tok ' + fmt(got, 0) + ' kg ' + SPECIES[sp].no.toLowerCase() + ' fra lasten til agn' + (BAIT_Q[sp] ? ' (teller på kvoten).' : '.'), 'Took ' + fmt(got, 0) + ' kg of ' + SPECIES[sp].en.toLowerCase() + ' from the hold for bait' + (BAIT_Q[sp] ? ' (counted on the quota).' : '.'));
