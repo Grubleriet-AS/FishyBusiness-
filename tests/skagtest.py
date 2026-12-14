@@ -65,10 +65,12 @@ async def main():
             else:
                 check(f['zone'] == 'nsjo' and 'skag5' not in f['keys'] and f['byc'] is None and f['told'] == 0 and f['conf'] == 0 and 'skagby' not in f['kv'], name + ': nothing from the Skagerrak (the North Sea\'s own zone from Ø10c, tests/sor62test.py; no bycatch count, no word)', f)
             l = await pg.evaluate(LAND)
-            if skag and f['conf'] >= 0.5:
+            if skag and f['conf'] > 0.5:   # (the landing's own line: ui/08-actions.js says it and pays back from 0.5 kg)
                 check(abs(l['zConf'] - f['conf']) < 0.2 and 'Skagerrak' in l['warn'] and any(r[0] == 'torsk' for r in (l['rows'] or [])) and l['msg'] == 1 and l['byc'] is None, name + ': the quay says it before «Lever», the landing takes the cod over 5 %, and the count ends', l)
                 check(l['ved'] == round(0.2 * l['confKr']) and l['ved'] > 0 and '20 %' in l['warn'], name + ': 20 % of the confiscated value comes back as compensation for landing it (FOR-2010-03-12-390 § 3), and the quay says so', l)
-            elif f['conf'] == 0:
+            elif skag and f['conf'] > 0:
+                check(abs(l['zConf'] - f['conf']) < 0.2 and l['msg'] == 0, name + ': a few hundred grams over: taken at the landing without a word', l)
+            elif not skag or f['conf'] == 0:
                 check(l['zConf'] == 0 and 'Skagerrak' not in l['warn'] and not any(r[3] == 'byc5' for r in (l['rows'] or [])), name + ': nothing confiscated as Skagerrak bycatch', l)
         # the pictures, both formats: the word on the screen, the quay before «Lever», the landing note
         for tag, w, h in [('liggende', 1280, 800), ('staaende', 800, 1280)]:
