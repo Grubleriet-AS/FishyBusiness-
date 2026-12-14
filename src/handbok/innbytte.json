@@ -1,0 +1,114 @@
+{
+ "id": "innbytte",
+ "emne": "baater",
+ "type": "sporsmaal",
+ "tittel": [
+  "Hva følger med når jeg bytter inn båten?",
+  "What comes along when I trade in the boat?"
+ ],
+ "ord": [
+  [
+   "innbytte",
+   "bytte inn",
+   "innbyttepris",
+   "innbytteprisen",
+   "halere",
+   "haler",
+   "nye halere",
+   "oppgraderinger",
+   "teller",
+   "følger med",
+   "utstyr",
+   "bytter båt"
+  ],
+  [
+   "trade-in",
+   "trade in",
+   "trade-in price",
+   "haulers",
+   "hauler",
+   "new haulers",
+   "upgrades",
+   "comes along",
+   "equipment",
+   "change boat"
+  ]
+ ],
+ "blokker": [
+  [
+   "Utstyret som passer den nye båten, følger med, også halerne, så du trenger ikke kjøpe nye. Verftets ombygginger og trinnene på utstyret blir igjen på den gamle båten, og de er ikke med i innbytteprisen.",
+   "The equipment that suits the new boat comes along, the haulers too, so you need not buy new ones. The yard’s rebuilding and the tiers on the equipment stay on the old boat, and they are not in the trade-in price."
+  ],
+  {
+   "h": [
+    "Følger med",
+    "Comes along"
+   ]
+  },
+  {
+   "li": [
+    [
+     "Halere, elektronikk og annet utstyr som passer den nye båten, også en påhengsmotor på 90 hk og antigro-belegg fra **Oppgrader**. Trinnene på halerne blir igjen, så den nye har trinn 1.",
+     "Haulers, electronics and other equipment that suit the new boat, also a 90 hp outboard and an antifouling coat from **Upgrade**. The tiers on the haulers stay behind, so the new one has tier 1."
+    ],
+    [
+     "Juksamaskinene, så mange som den nye har plass til. De som ikke får plass, tas i land og betales tilbake.",
+     "The jigging reels, as many as the new one has room for. Those without room are taken ashore and paid back."
+    ],
+    [
+     "Redskapet om bord: garn, stamper, agn og blåser. Teiner den nye ikke har plass til, tas i land og kjøpes tilbake mens båten ligger i havn.",
+     "The gear aboard: nets, tubs, bait and buoys. Pots the new one has no room for are taken ashore and bought back while the boat lies in port."
+    ],
+    [
+     "Mannskapet, så mange som den nye har plass til. De sist ansatte går i land med oppgjør.",
+     "The crew, as many as the new one has room for. The last hired go ashore with their pay."
+    ],
+    [
+     "Båtens navn.",
+     "The boat’s name."
+    ]
+   ]
+  },
+  {
+   "h": [
+    "Blir igjen",
+    "Stays behind"
+   ]
+  },
+  {
+   "li": [
+    [
+     "Utstyr som ikke passer den nye båten. Det betales ikke for.",
+     "Equipment that does not suit the new boat. It is not paid for."
+    ],
+    [
+     "Verftets arbeid på skroget: større lasterom, større motor, propell og ombyggingene ([[oppgraderinger]]).",
+     "The yard’s work on the hull: a bigger hold, a bigger engine, the propeller and the rebuilds ([[oppgraderinger]])."
+    ],
+    [
+     "Isen og drivstoffet. Den nye kommer med litt drivstoff i tanken.",
+     "The ice and the fuel. The new one comes with some fuel in her tank."
+    ],
+    [
+     "Hjemmelen, om du ikke velger å beholde den ([[kvoten-ved-baatbytte]]).",
+     "The quota right, unless you choose to keep it ([[kvoten-ved-baatbytte]])."
+    ]
+   ]
+  },
+  {
+   "h": [
+    "Innbytteprisen",
+    "The trade-in price"
+   ]
+  },
+  [
+   "Innbytteprisen er i hovedsak [[handel.innbytte.pst]] % av listeprisen for båten slik hun ble levert, og [[handel.hjemmel.pst]] % av hjemmelens verdi når den følger med; en påhengsmotor på 90 hk teller også litt. Innbyttet betaler først ned lånene dine, og verftet viser hva det er verdt før du kjøper. Rommet må være tomt: lever fangsten først.",
+   "The trade-in price is mainly [[handel.innbytte.pst]] % of the list price for the boat as she was delivered, and [[handel.hjemmel.pst]] % of the right’s value when it goes with her; a 90 hp outboard counts a little too. The trade-in first pays down your loans, and the yard shows what it is worth before you buy. The hold must be empty: land the catch first."
+  ]
+ ],
+ "se": [
+  "selge-eller-bytte-inn",
+  "oppgraderinger",
+  "kvoten-ved-baatbytte"
+ ]
+}

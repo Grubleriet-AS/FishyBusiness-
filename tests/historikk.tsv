@@ -8671,3 +8671,5 @@
 2026-12-14 14:09	ccr-5e1ba2f4-pusvyd	124baf7+	vhfui	OK	160	lite	samtidig	
 2026-12-14 14:10	ccr-5e1ba2f4-pusvyd	124baf7+	hbtest	OK	45	lite	samtidig	
 2026-12-14 14:10	ccr-5e1ba2f4-pusvyd	124baf7+	hjelpknapptest	OK	57	lite	samtidig	
+2026-12-14 16:03	ccr-5e1ba2f4-pusvyd	636b7dd+	hbtest	FEIL	50	lite	samtidig	FEIL liggende: ‹ from the tips gives the front page: «Vanlige spørsmål» (in the order of VANLIGE, OV3), the subjects with their counts, «Tips underveis» last, e
+2026-12-14 16:03	ccr-5e1ba2f4-pusvyd	636b7dd+	hjelpknapptest	FEIL	64	lite	samtidig	FEIL staaende: «Agn og egning», uten side, har en grå «?»  {'shown': True, 'grey': False}
