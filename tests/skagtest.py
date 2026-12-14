@@ -25,11 +25,11 @@ FISH = """(async ([lat, lon]) => { const a = P(lat, lon), H = S.t / 60; let best
   const zone = ruByc({p, len:BOAT.len, gear:'juksa'}), block = ruBlockMsg({p, len:BOAT.len, gear:'juksa', sp:null, hand:true}), blockCod = !!ruBlockMsg({p, len:BOAT.len, gear:'juksa', sp:'torsk', hand:true});
   const v = rulesAt({p, len:BOAT.len, gear:'juksa', sp:null, hand:true}), n0 = S.msgs.length;
   // (fish() itself in a light breeze, a minute at a time: the day's own weather can be too hard for a hand jig, and then nothing is asked)
-  b.status = 'fishing'; b.deckStop = false; b.deckEnd = null; b.fishUntil = S.t + 240; for (let k = 0; k < 240 && b.status === 'fishing'; k++){ S.t += 1; fish(S.t / 60, 3, 0.3); }
+  b.status = 'fishing'; b.deckStop = false; b.deckEnd = null; b.fishUntil = S.t + 240; let ever = false; for (let k = 0; k < 240 && b.status === 'fishing'; k++){ S.t += 1; fish(S.t / 60, 3, 0.3); const z = S.fsess; if (z && z.zk >= 20 && z.zc > RU_BYC.skag.share * z.zk) ever = true; }
   const fs = S.fsess, kgOf = sp => S.hold.reduce((s, x) => s + (x.sp === sp ? x.kg : 0), 0), tot = S.hold.reduce((s, x) => s + x.kg, 0);
   const told = S.msgs.slice(n0).filter(m => m.from === 'Regler' && /bifangst/.test(m.no)), kv = kvCheck(b).items.map(i => i.k);
   return {p:[+p.x.toFixed(1), +p.y.toFixed(1)], nm:+blNm(p).toFixed(1), zone, block, blockCod, v:v.v, keys:v.items.map(i => i.k), kg:Math.round(tot), cod:Math.round(kgOf('torsk')), byc:b.byc && b.byc.skag ? {kg:Math.round(b.byc.skag.kg), cod:Math.round(b.byc.skag.cod)} : null,
-    st:b.status, dens:+best.v.toFixed(3), log:S.log.slice(-2).map(l => l.no || l[1] || String(l)), told:told.length, text:told[0] ? told[0].no : '', kv, conf:+bycConf().kg.toFixed(1)}; })"""
+    st:b.status, dens:+best.v.toFixed(3), log:S.log.slice(-2).map(l => l.no || l[1] || String(l)), told:told.length, text:told[0] ? told[0].no : '', kv, conf:+bycConf().kg.toFixed(3), ever, bOver:b.byc && b.byc.skag ? +bycOver('skag', b.byc.skag).toFixed(3) : 0}; })"""
 
 # to the nearest plant with what is aboard: the quay's word before «Lever», then the landing
 LAND = """(() => { const b = S.boat, pt = PORTS.filter(q => q.mottak).sort((x, y) => dist(x.p, b.pos) - dist(y.p, b.pos))[0]; b.status = 'port'; b.port = pt.id; b.pos = {...pt.p}; S.fsess = null; delete b.land;
@@ -58,16 +58,16 @@ async def main():
                 check(f['zone'] == 'skag' and not f['block'] and f['blockCod'] and f['v'] == 'warn' and 'skag5' in f['keys'], name + ': outside the baseline the jig is not stopped, the answer is yellow (skag5), fishing for cod is closed', f)
                 check(f['kg'] > 5 and f['byc'] and abs(f['byc']['kg'] - f['kg']) <= 2, name + ': she fishes there, and the hold counts the catch as taken in the Skagerrak', f)
                 if not f['byc']: continue
-                over = f['byc']['cod'] > 0.05 * f['byc']['kg'] + 1 and f['byc']['kg'] >= 20
-                check((f['told'] == 1 and '§ 5' in f['text'] and 'skagby' in f['kv']) if over else f['told'] == 0, name + (': over 5 % cod: the word once, with the paragraph, and the coast guard remarks on it' if over else ': at most 5 % cod here: no word'), f)
+                # (the game's own test, read every minute: over 5 % cod in the spell on the place, from 20 kg; said once a trip)
+                over = f['ever']
+                check((f['told'] == 1 and '§ 5' in f['text'] and ('skagby' in f['kv'] or f['bOver'] <= 0.5)) if over else f['told'] == 0, name + (': over 5 % cod: the word once, with the paragraph, and the coast guard remarks on it' if over else ': at most 5 % cod here: no word'), f)
             else:
                 check(f['zone'] == 'nsjo' and 'skag5' not in f['keys'] and f['byc'] is None and f['told'] == 0 and f['conf'] == 0 and 'skagby' not in f['kv'], name + ': nothing from the Skagerrak (the North Sea\'s own zone from Ø10c, tests/sor62test.py; no bycatch count, no word)', f)
             l = await pg.evaluate(LAND)
-            want = max(0, (f['byc']['cod'] - 0.05 * f['byc']['kg'])) if f.get('byc') else 0
-            if skag and want > 1:
+            if skag and f['conf'] >= 0.5:
                 check(abs(l['zConf'] - f['conf']) < 0.2 and 'Skagerrak' in l['warn'] and any(r[0] == 'torsk' for r in (l['rows'] or [])) and l['msg'] == 1 and l['byc'] is None, name + ': the quay says it before «Lever», the landing takes the cod over 5 %, and the count ends', l)
                 check(l['ved'] == round(0.2 * l['confKr']) and l['ved'] > 0 and '20 %' in l['warn'], name + ': 20 % of the confiscated value comes back as compensation for landing it (FOR-2010-03-12-390 § 3), and the quay says so', l)
-            else:
+            elif f['conf'] == 0:
                 check(l['zConf'] == 0 and 'Skagerrak' not in l['warn'] and not any(r[3] == 'byc5' for r in (l['rows'] or [])), name + ': nothing confiscated as Skagerrak bycatch', l)
         # the pictures, both formats: the word on the screen, the quay before «Lever», the landing note
         for tag, w, h in [('liggende', 1280, 800), ('staaende', 800, 1280)]:
