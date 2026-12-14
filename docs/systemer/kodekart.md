@@ -18,13 +18,14 @@ THE ERROR TRAP (02.11.2026; Jonas: «det viktigste er at vi klarer å fange opp 
   - 60 `natP(lat, lon)`
   - 61 `natLL(p)`
 
-## `src/js/core/00b-game-site.js` (20 linjer)
+## `src/js/core/00b-game-site.js` (30 linjer)
 
 THE GAME'S TWO NAMES AND ADDRESSES (steg 233, docs/planer/the-cold-blue.md)
 
 - **1** THE GAME'S TWO NAMES AND ADDRESSES (steg 233, docs/planer/the-cold-blue.md)
   - 7 `gameLangOf(host, search)`
   - 17 `gameUrlOf(proto, host, lang)`
+  - 29 `hbWebUrl(id, lang, host)`
 
 ## `src/js/core/01-world.js` (643 linjer)
 
@@ -3047,17 +3048,19 @@ STYRINGEN: SHE IS CARRIED ALONG THE BANE WHILE THE GAME IS LOOKED AT (Autonav 2.
   - 49 `styrLeg(pl, g, find)`
   - 63 `styrWatch(pl, b, d)`
 
-## `src/js/core/18-fakta.js` (110 linjer)
+## `src/js/core/18-fakta.js` (164 linjer)
 
 The handbook's facts (OV1, 14.12.2026, docs/planer/handbok-oppslagsverk.md)
 
 - **1** The handbook's facts (OV1, 14.12.2026, docs/planer/handbok-oppslagsverk.md)
-  - 44 `hbKvote(p)`
-  - 56 `hbFakta(key)`
-  - 79 `hbVis(v, lang)`
-  - 89 `hbMerker(s)`
-  - 91 `hbTekst(s, lang)`
-  - 106 `hbTabell(key, lang)`
+  - 64 `hbKvote(p)`
+  - 80 `hbHjemmel(p)`
+  - 88 `hbHandel(p)`
+  - 101 `hbFakta(key)`
+  - 130 `hbVis(v, lang)`
+  - 140 `hbMerker(s)`
+  - 142 `hbTekst(s, lang)`
+  - 160 `hbTabell(key, lang)`
 
 ## `src/js/ui/01-i18n.js` (122 linjer)
 
@@ -3136,7 +3139,7 @@ THE CHART'S VECTORS (phase K7 of the coast plan): the coast by level of detail, 
   - 190 `chartNamesOf(pk, entry, sc, ox, oy)`
   - 203 `chartNamesSvg(vx0, vy0, vx1, vy1, u, taken, part)`
 
-## `src/js/ui/03-map.js` (974 linjer)
+## `src/js/ui/03-map.js` (975 linjer)
 
 ---------- map ----------
 
@@ -3173,26 +3176,26 @@ THE CHART'S VECTORS (phase K7 of the coast plan): the coast by level of detail, 
   - 421 `updateMapButtons()`
   - 437 `tapName(mp, rr)`
   - 456 `renderStatic()`
-  - 578 `placeNoGo(p)`
-  - 580 `portIcon(p, s, u)`
-  - 601 `anchorPath(x, y, s, u)`
-  - 609 `soundingsSvg(vx0, vy0, vx1, vy1, u, taken)`
-  - 628 `scheduleStatic()`
-  - 633 `aisTrack(id, H)`
-  - 638 `aisInfo(n)`
-  - 657 `sjvChartSvg(u, bp)`
-  - 669 `driftSvg(u, bp)`
-  - 681 `renderAisCard()`
-  - 689 `curArrowsOf(q, u, H, lab, halo)`
-  - 702 `curArrowsSvg(u)`
-  - 720 `renderDyn()`
-  - 822 `pinAdd(mp)`
-  - 827 `pinOpen(id, fresh)`
-  - 847 `pinKb()`
-  - 882 `ptrUp(e)`
-  - 912 `unzoom()`
-  - 919 `portByLabel(pt)`
-  - 924 `addWaypoint(pt)`
+  - 579 `placeNoGo(p)`
+  - 581 `portIcon(p, s, u)`
+  - 602 `anchorPath(x, y, s, u)`
+  - 610 `soundingsSvg(vx0, vy0, vx1, vy1, u, taken)`
+  - 629 `scheduleStatic()`
+  - 634 `aisTrack(id, H)`
+  - 639 `aisInfo(n)`
+  - 658 `sjvChartSvg(u, bp)`
+  - 670 `driftSvg(u, bp)`
+  - 682 `renderAisCard()`
+  - 690 `curArrowsOf(q, u, H, lab, halo)`
+  - 703 `curArrowsSvg(u)`
+  - 721 `renderDyn()`
+  - 823 `pinAdd(mp)`
+  - 828 `pinOpen(id, fresh)`
+  - 848 `pinKb()`
+  - 883 `ptrUp(e)`
+  - 913 `unzoom()`
+  - 920 `portByLabel(pt)`
+  - 925 `addWaypoint(pt)`
 
 ## `src/js/ui/03b-route.js` (383 linjer)
 
@@ -3663,7 +3666,7 @@ Kystmegleren: boats players sell to each other (B1–B8 in docs/planer/etter-ton
   - 243 `mgAfter(key, okNo, okEn)`
   - 245 `mgAct(a, d)`
 
-## `src/js/ui/phone/14-act.js` (461 linjer)
+## `src/js/ui/phone/14-act.js` (462 linjer)
 
   - 6 `repayStore()`
   - 9 `act(a, d)`
@@ -3854,16 +3857,16 @@ Tilbakemelding: the players' feedback on the phone (05.10.2026)
 
 - **1** Tilbakemelding: the players' feedback on the phone (05.10.2026)
 
-## `src/js/ui/06f-fishguide.js` (394 linjer)
+## `src/js/ui/06f-fishguide.js` (396 linjer)
 
 the phone's Fiskeguide app (08.10.2026; Jonas: «en intuitiv app til telefonen der spillere kan gå inn å lese kjapt om hvor de burde
 
 - **1** the phone's Fiskeguide app (08.10.2026; Jonas: «en intuitiv app til telefonen der spillere kan gå inn å lese kjapt om hvor de burde
 - **128** the gear (20.10.2026: read from the model, as it fishes): how much each takes of the species against the plain jig (1). The jig
 - **160** the month view
-- **184** the year view
-- **192** the species card
-- **251** the gear (FG1, 29.11.2026; Jonas: «fiskeguiden mye mer detaljert slik at den faktisk forteller hvordan utstyr brukes og til
+- **186** the year view
+- **194** the species card
+- **253** the gear (FG1, 29.11.2026; Jonas: «fiskeguiden mye mer detaljert slik at den faktisk forteller hvordan utstyr brukes og til
 
 ## `src/js/ui/07-guide.js` (486 linjer)
 
@@ -3943,13 +3946,13 @@ Håndboka: chapters 2–6 of the on-boarding as drips, and the app that keeps ev
   - 270 `appSeen(id)`
   - 271 `hbUpdate()`
 
-## `src/js/ui/07d-oppslag.js` (198 linjer)
+## `src/js/ui/07d-oppslag.js` (217 linjer)
 
 The handbook's pages in the game (OV1–OV2, 14.12.2026, docs/planer/handbok-oppslagsverk.md)
 
 - **1** The handbook's pages in the game (OV1–OV2, 14.12.2026, docs/planer/handbok-oppslagsverk.md)
-- **37** the search (OV2). The words of the search, without the small ones, each matched against the words of a page: the title counts
-- **136** one page as HTML, by its type: a fakta page as it is written, sideomside with the table first, veivalg with each way (a
+- **41** the search (OV2). The words of the search, without the small ones, each matched against the words of a page: the title counts
+- **140** one page as HTML, by its type: a fakta page as it is written, sideomside with the table first, veivalg with each way (a
 
 ## `src/js/ui/07e-hjelpknapp.js` (54 linjer)
 
@@ -4162,7 +4165,7 @@ SOUND (the user's wish 03.10.2026)
   - 20 `wakeDrop()`
   - 21 `wakeSet(on)`
 
-## `src/js/ui/10f-cloud.js` (1638 linjer)
+## `src/js/ui/10f-cloud.js` (1642 linjer)
 
 THE CLOUD (04.10.2026; docs/lansering.md E and F)
 
@@ -4253,49 +4256,49 @@ THE CLOUD (04.10.2026; docs/lansering.md E and F)
   - 943 `cloudKeptNote(where)`
   - 948 `cloudTake(cs, kept)`
   - 955 `cloudSync(cs)`
-  - 1025 `cloudBehind(failed, e)`
-  - 1037 `cloudSaveSoon(closing, manual)`
-  - 1090 `cloudSoon(ms)`
-- **1091** one device at a time (13.10.2026, supabase/migrations/20261013120000_active.sql)
-  - 1101 `cloudFp()`
-  - 1102 `cloudClaim(wait)`
-  - 1116 `cloudBeat(now)`
-  - 1132 `cloudWake()`
-  - 1138 `cloudPassed(h)`
-  - 1153 `cloudHeldShow(h)`
-  - 1162 `cloudPlayHere()`
-  - 1172 `cloudCheckHead()`
-  - 1181 `cloudConflict(cl, moved)`
-  - 1233 `cloudLogout(anyway)`
-  - 1255 `cloudWipe()`
-  - 1264 `cloudOutAsk()`
-  - 1277 `cloudHist()`
-  - 1285 `cloudRestore(id)`
-- **1304** what is measured: the game's own functions, wrapped once they are all defined
-  - 1305 `cloudHooks()`
-- **1336** the account card in Settings
-  - 1337 `cloudCard()`
-  - 1362 `histRows()`
-  - 1380 `cloudAccountDel()`
-  - 1391 `cloudMediaDel()`
-  - 1397 `cloudAct(a, d)`
-- **1434** registering, for a guest: in the game's own words, never a wall before the third landing
-  - 1443 `guestHave()`
-  - 1449 `guestAsk(why)`
-  - 1475 `nameWhy(v)`
-  - 1492 `namesKept()`
-  - 1493 `namesKeep(o)`
-  - 1495 `namesApply()`
-  - 1503 `nameTake(n, quiet)`
-  - 1513 `nameCheck()`
-  - 1534 `nameSuggest()`
-  - 1543 `nameAsk(why, reason)`
-  - 1568 `guestOpenAsk()`
-  - 1580 `nameNudge(force)`
-  - 1595 `guestNudge(step)`
-  - 1607 `guestLogin(src)`
-  - 1613 `guestRegister(signIn)`
-  - 1632 `guestGift()`
+  - 1029 `cloudBehind(failed, e)`
+  - 1041 `cloudSaveSoon(closing, manual)`
+  - 1094 `cloudSoon(ms)`
+- **1095** one device at a time (13.10.2026, supabase/migrations/20261013120000_active.sql)
+  - 1105 `cloudFp()`
+  - 1106 `cloudClaim(wait)`
+  - 1120 `cloudBeat(now)`
+  - 1136 `cloudWake()`
+  - 1142 `cloudPassed(h)`
+  - 1157 `cloudHeldShow(h)`
+  - 1166 `cloudPlayHere()`
+  - 1176 `cloudCheckHead()`
+  - 1185 `cloudConflict(cl, moved)`
+  - 1237 `cloudLogout(anyway)`
+  - 1259 `cloudWipe()`
+  - 1268 `cloudOutAsk()`
+  - 1281 `cloudHist()`
+  - 1289 `cloudRestore(id)`
+- **1308** what is measured: the game's own functions, wrapped once they are all defined
+  - 1309 `cloudHooks()`
+- **1340** the account card in Settings
+  - 1341 `cloudCard()`
+  - 1366 `histRows()`
+  - 1384 `cloudAccountDel()`
+  - 1395 `cloudMediaDel()`
+  - 1401 `cloudAct(a, d)`
+- **1438** registering, for a guest: in the game's own words, never a wall before the third landing
+  - 1447 `guestHave()`
+  - 1453 `guestAsk(why)`
+  - 1479 `nameWhy(v)`
+  - 1496 `namesKept()`
+  - 1497 `namesKeep(o)`
+  - 1499 `namesApply()`
+  - 1507 `nameTake(n, quiet)`
+  - 1517 `nameCheck()`
+  - 1538 `nameSuggest()`
+  - 1547 `nameAsk(why, reason)`
+  - 1572 `guestOpenAsk()`
+  - 1584 `nameNudge(force)`
+  - 1599 `guestNudge(step)`
+  - 1611 `guestLogin(src)`
+  - 1617 `guestRegister(signIn)`
+  - 1636 `guestGift()`
 
 ## `src/js/ui/10g-push.js` (211 linjer)
 
@@ -4557,7 +4560,7 @@ The profile and the founders' badge (Jonas 16.11.2026, before the launch: «prof
   - 92 `fixBackNow()`
   - 97 `fixClaim()`
 
-## `src/js/ui/11-boot.js` (494 linjer)
+## `src/js/ui/11-boot.js` (511 linjer)
 
 ---------- boot ----------
 
@@ -4592,7 +4595,8 @@ The profile and the founders' badge (Jonas 16.11.2026, before the launch: «prof
   - 236 `bootMapLoad()`
   - 267 `chart0Load()`
   - 268 `bootGame()`
-  - 476 `bootFail(e)`
+  - 481 `hbLinkOpen()`
+  - 493 `bootFail(e)`
 
 ## `src/js/ui/11b-watchdog.js` (91 linjer)
 
@@ -5589,7 +5593,7 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 139 `drawRockFoam(VP, eye, t)`
   - 175 `rocksInfo(ax, az)`
 
-## `src/js/view3d/18-setup.js` (309 linjer)
+## `src/js/view3d/18-setup.js` (311 linjer)
 
 ---------- setup ----------
 
@@ -5597,14 +5601,14 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 45 `seaMarksSettle()`
   - 118 `prep()`
   - 119 `initGL(pre)`
-  - 252 `init()`
-  - 287 `anchorAlarm3d(kind)`
-  - 290 `sayBoat(id, txt)`
-  - 292 `sayWorker(pid, idx, nm, no, en)`
-  - 296 `crewFx3d(c, kind, o)`
-  - 298 `say3d(c, no, en)`
-  - 302 `buildLabels()`
-  - 303 `resize()`
+  - 254 `init()`
+  - 289 `anchorAlarm3d(kind)`
+  - 292 `sayBoat(id, txt)`
+  - 294 `sayWorker(pid, idx, nm, no, en)`
+  - 298 `crewFx3d(c, kind, o)`
+  - 300 `say3d(c, no, en)`
+  - 304 `buildLabels()`
+  - 305 `resize()`
 
 ## `src/js/view3d/19-wildlife-npc.js` (367 linjer)
 
