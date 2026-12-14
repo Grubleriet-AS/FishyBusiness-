@@ -43,7 +43,7 @@ serveReported('shop-checkout', async (req) => {
   // back to the page the player came from, if it is one of the game's (detstorebla.no, the old PWA on GitHub Pages, or the international
   // site thecoldbluegame.com), and who sells: on the international site Stripe, as merchant of record (Managed Payments, 14.12.2026), so
   // the company is never the seller to consumers abroad; on the Norwegian site the company, with Stripe Tax, as before (checkoutSeller)
-  const site = checkoutSite(body.back), seller = checkoutSeller(site.intl, {tax: TAX, managed: MANAGED}), back = site.back;
+  const site = checkoutSite(body.back, req.headers.get('Origin')), seller = checkoutSeller(site.intl, {tax: TAX, managed: MANAGED}), back = site.back;
   const product = String(body.product || '').slice(0, 40), boat = String(body.boat || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
   const en = body.lang === 'en' || (site.intl && body.lang !== 'no');
 

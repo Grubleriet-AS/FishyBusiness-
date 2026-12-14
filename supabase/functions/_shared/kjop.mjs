@@ -64,8 +64,15 @@ const SITE_MAIN = 'https://detstorebla.no/';
 
 /** The page to come back to (origin and path, no query or fragment) and whether it is the international site. Anything that is not one
  *  of the game's own pages gives the Norwegian main site, as before.
- *  @param {unknown} raw  @returns {{back: string, intl: boolean}} */
-export function checkoutSite(raw){
+ *  @param {unknown} raw  @param {string|null} [origin] the request's Origin header  @returns {{back: string, intl: boolean}} */
+export function checkoutSite(raw, origin){
+  const r = siteOf(raw);
+  // the Origin header is set by the browser, not by our code: a page opened from the international site is sold there whatever back
+  // the client sent (the independent check 14.12.2026), so a changed client can never make the company the seller abroad
+  if (!r.intl && typeof origin === 'string' && SITE_KIND.get(origin) === 'intl') return {back: origin + '/', intl: true};
+  return r;
+}
+function siteOf(raw){
   if (typeof raw !== 'string' || !raw) return {back: SITE_MAIN, intl: false};
   let u;
   try { u = new URL(raw); } catch (_e){ return {back: SITE_MAIN, intl: false}; }

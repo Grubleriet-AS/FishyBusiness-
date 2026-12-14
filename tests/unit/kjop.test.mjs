@@ -75,6 +75,16 @@ export default async function (t){
   t.eq(site(null), ['https://detstorebla.no/', false], 'mangler: hovedsiden');
   t.eq(site('ikke en adresse'), ['https://detstorebla.no/', false], 'ikke en adresse: hovedsiden');
   t.eq(site({}), ['https://detstorebla.no/', false], 'et objekt: hovedsiden');
+  // the Origin header the browser sets itself decides too (the independent check 14.12.2026): a changed client on the international site
+  // that sends back=detstorebla.no must not make the company the seller abroad
+  const site2 = (raw, o) => { const r = checkoutSite(raw, o); return [r.back, r.intl]; };
+  t.eq(site2('https://detstorebla.no/', 'https://thecoldbluegame.com'), ['https://thecoldbluegame.com/', true], 'fra .com med norsk tilbakeadresse: Stripe selger, tilbake til .com');
+  t.eq(site2('https://www.thecoldbluegame.com/play', 'https://www.thecoldbluegame.com'), ['https://www.thecoldbluegame.com/play', true], 'fra www.com med egen adresse: som før');
+  t.eq(site2('https://thecoldbluegame.com/', 'https://detstorebla.no'), ['https://thecoldbluegame.com/', true], 'internasjonal tilbakeadresse fra den norske siden: Stripe selger likevel');
+  t.eq(site2('https://detstorebla.no/', 'https://detstorebla.no'), ['https://detstorebla.no/', false], 'den norske siden: som før');
+  t.eq(site2('https://detstorebla.no/', 'https://evil.example'), ['https://detstorebla.no/', false], 'en fremmed Origin: teller ikke');
+  t.eq(site2('https://detstorebla.no/', null), ['https://detstorebla.no/', false], 'ingen Origin (ikke en nettleser): bare tilbakeadressen');
+  t.eq(site2('', 'https://thecoldbluegame.com'), ['https://thecoldbluegame.com/', true], 'ingen tilbakeadresse fra .com: Stripe selger');
   t.eq(checkoutSeller(true, {tax:true, managed:false}), 'stripe', 'den internasjonale siden: Stripe selger, også med Stripe Tax på');
   t.eq(checkoutSeller(true, {tax:false, managed:false}), 'stripe', 'den internasjonale siden uten Stripe Tax: Stripe selger likevel, aldri AS-et');
   t.eq(checkoutSeller(false, {tax:true, managed:false}), 'tax', 'den norske siden: AS-et selger med Stripe Tax, som før');
