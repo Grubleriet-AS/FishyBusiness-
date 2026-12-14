@@ -8692,3 +8692,7 @@
 2026-12-14 18:35	ccr-5e1ba2f4-pusvyd	552156f	hbtest	OK	41	lite	samtidig	
 2026-12-14 18:35	ccr-5e1ba2f4-pusvyd	552156f	handboknett	OK	32	lite	samtidig	
 2026-12-14 18:35	ccr-5e1ba2f4-pusvyd	552156f	baatbytte	OK	7	lite	samtidig	
+2026-12-14 19:39	claude/practical-cerf-73pa0n	762b8ce	guidetest	OK	9	lite	samtidig	
+2026-12-14 19:40	claude/practical-cerf-73pa0n	762b8ce	helmtest	OK	26	lite	samtidig	
+2026-12-14 19:40	claude/practical-cerf-73pa0n	762b8ce	fdownadm	OK	6	lite	samtidig	
+2026-12-14 19:41	claude/practical-cerf-73pa0n	762b8ce	fdownadm	OK	5	lite	alene	
