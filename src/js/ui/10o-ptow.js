@@ -128,7 +128,7 @@ const PTOW = (() => {
       // (a call from a member of her fiskarlag is said so, ui/10x-lag.js towFetch, steg 205: the lag's calls are asked for first, so the
       // message of a call seen for the first time has it too)
       const say = () => { lagMark(); for (const o of P.open) if (!P.seen[o.id]){ P.seen[o.id] = 1; const d = dist(S.boat.pos, o);
-        msg(o.lag ? 'Slep · Fra laget' : 'Slep', nm(o) + ' ' + bt(o) + ' trenger slep ' + fmt(d / NM, 1) + ' nm unna. Belønning opptil ' + kr(PTOW_PAY) + ' (' + kr(PTOW_NM) + ' per nautisk mil). Trykk på merket i kartet eller på tavla i Oppdrag-appen for å hjelpe.', nm(o) + ' ' + bt(o) + ' needs a tow ' + fmt(d / NM, 1) + ' nm away. Reward up to ' + kr(PTOW_PAY) + ' (' + kr(PTOW_NM) + ' a nautical mile). Tap the mark on the chart or the board in the Oppdrag app to help.'); }
+        msg(o.lag ? 'Slep · Fra laget' : 'Slep', nm(o) + ' ' + bt(o) + ' trenger slep ' + fmt(d / NM, 1) + ' nm unna. Belønning opptil ' + kr(PTOW_PAY) + ' (' + kr(PTOW_NM) + ' per nautisk mil). Trykk på merket i kartet eller på tavla i Oppdrag-appen for å hjelpe.', nm(o) + ' ' + bt(o) + ' needs a tow ' + fmt(d / NM, 1) + ' nm away. Reward up to ' + kr(PTOW_PAY) + ' (' + kr(PTOW_NM) + ' a nautical mile). Tap the mark on the chart or the board in the Orders app to help.'); }
         if (typeof renderDyn === 'function' && document.body.classList.contains('vplot')) renderDyn(); };
       if (P.open.length && typeof LAG2 !== 'undefined' && LAG2.towFetch) LAG2.towFetch(say); else say();
     }).catch(() => {}).finally(() => { P.busy = false; });
