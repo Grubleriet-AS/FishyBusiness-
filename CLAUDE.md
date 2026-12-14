@@ -1,6 +1,6 @@
 # Det Store Blå (Kystfiske)
 
-Et kystfiskespill langs hele norskekysten. Spillet heter **Det Store Blå** (detstorebla.no), også i den engelske utgaven. Repoet, lagringsnøklene (`kystfiske_v2`) og andre interne navn heter fortsatt kystfiske og **skal ikke endres** (lagringene ville forsvinne). Jonas skriver norsk; svar på norsk. Koden og kommentarene i den er på engelsk.
+Et kystfiskespill langs hele norskekysten. Spillet heter **Det Store Blå** (detstorebla.no) på norsk og **The Cold Blue** (thecoldbluegame.com) på engelsk, i én felles verden (11.12.2026; navnet følger språket, domenet velger standardspråket; `docs/planer/the-cold-blue.md`). Repoet, lagringsnøklene (`kystfiske_v2`) og andre interne navn heter fortsatt kystfiske og **skal ikke endres** (lagringene ville forsvinne). Jonas skriver norsk; svar på norsk. Koden og kommentarene i den er på engelsk.
 
 Dette er reglene, én linje hver. **Bakgrunnen (Jonas' ord, datoene, grunnene) står i `docs/regler-bakgrunn.md`**; slå opp der når en regel er uklar. En ny regel får den korte linja her og bakgrunnen der.
 

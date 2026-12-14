@@ -116,7 +116,8 @@ const UPDATE = (() => {
 const CHANNEL_TAG = (() => {
   const ch = typeof cloudChannel === 'function' ? cloudChannel() : '';
   let el = null;
-  const lang = () => { const s = typeof cloudS === 'function' ? cloudS() : null; return s && s.lang ? s.lang : /^(nb|nn|no)/i.test(navigator.language || 'no') ? 'no' : 'en'; };
+  // (before the save is read, the address's language: the one a new game starts in, core/00b-game-site.js, steg 233)
+  const lang = () => { const s = typeof cloudS === 'function' ? cloudS() : null; return s && s.lang ? s.lang : gameLang(); };
   function place(){
     if (!el) return;
     const t = lang() === 'en' ? 'Test build' : 'Testutgave'; if (el.textContent !== t) el.textContent = t;   // the language is known once the save is read
@@ -149,11 +150,11 @@ const BRWTIP = (() => {
   const KEY = 'dsb_brwtip', ua = navigator.userAgent, force = /brwtip/.test(location.hash);
   const which = () => force ? 'Firefox' : /OPR\/|OPX\/|OPT\//.test(ua) && /Android/.test(ua) ? 'Opera'
     : /Firefox\//.test(ua) && (/Android/.test(ua) || (/Linux/.test(ua) && navigator.maxTouchPoints > 0)) ? 'Firefox' : null;
-  const L = (no, en) => { const s = typeof cloudS === 'function' ? cloudS() : null; const lang = s && s.lang ? s.lang : /^(nb|nn|no)/i.test(navigator.language || 'no') ? 'no' : 'en'; return lang === 'en' ? en : no; };
+  const L = (no, en) => { const s = typeof cloudS === 'function' ? cloudS() : null; const lang = s && s.lang ? s.lang : gameLang(); return lang === 'en' ? en : no; };
   function show(){
     const b = which(); if (!b) return false;
     try { if (!force && Date.now() - (+localStorage.getItem(KEY) || 0) < 864e5) return false; localStorage.setItem(KEY, String(Date.now())); } catch (e){}
-    const host = location.host || 'detstorebla.no', path = location.pathname || '/';
+    const host = location.host || gameHome(gameLang()).slice(8), path = location.pathname || '/';
     const el = document.createElement('div'); el.id = 'brwTip'; el.setAttribute('role', 'dialog');
     el.innerHTML = '<b>' + L('Spillet går jevnest i Chrome', 'The game runs smoothest in Chrome') + '</b><p>' +
       L(b + ' på Android tegner 3D-bildet tregere enn Chrome, så det kan hakke. Åpne spillet i Chrome, eller installer det som app fra Chrome (menyen ⋮, «Installer app»).',
