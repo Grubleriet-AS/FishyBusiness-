@@ -4,7 +4,7 @@ she moors; nobody in 20 minutes calls the rescue boat. The helper: the ask as a 
 «Ta slep» among the buttons within 150 m, the speed capped while towing, and the game's reward and the badge when she moors. A mock
 stands in for the database. Prints OK or FEIL per check."""
 from _env import GAME, boot
-import asyncio, json
+import asyncio, json, math
 from playwright.async_api import async_playwright
 
 ok = lambda c: 'OK  ' if c else 'FEIL'
@@ -51,7 +51,7 @@ async def main():
           const I = (id, ic, no, en, o) => Object.assign({id}, o || {});
           R.farItem = PTOW.dockItem(I) === null; S.plan = null; b.status = 'idle'; b.pos = {x:b.pos.x + 1.95, y:b.pos.y}; b.v = 0;
           const it = PTOW.dockItem(I); R.item = !!it && it.id === 'ptow'; it.run(); await wait(80); R.towing = ptowTowing() && speedCap(0.3) <= 5.5;
-          const H0 = S.ptowH; R.want = H0 && H0.x != null ? ptowPay(dist({x:H0.x, y:H0.y}, portById('finnsnes').p) / NM) : -1; const c0c = S.cash; dock('finnsnes'); await wait(120); R.paid = S.cash - c0c; R.badge = achC('ptow'); R.clear = !S.ptowH;
+          const H0 = S.ptowH; R.nm = H0 && H0.x != null ? dist({x:H0.x, y:H0.y}, portById('finnsnes').p) / NM : -1; const c0c = S.cash; dock('finnsnes'); await wait(120); R.paid = S.cash - c0c; R.badge = achC('ptow'); R.clear = !S.ptowH;
           window.cloudRpc = real; CLOUD.on = c0.on; CLOUD.user = c0.user; PHONE.show(false); return R; })()""")
         print(json.dumps(r, ensure_ascii=False)[:1200])
         print(ok(r['card'] and r['ask'] and r['ptow']), 'broken down: the Redning app asks the players near, from where the boat lies')
@@ -61,7 +61,10 @@ async def main():
         print(ok(r['heard'] and r['mark'] and r['tap'] and r['cardH'] and r['take'] == {'id': 9} and r['H']), 'the helper hears of the ask, sees it on the chart, and takes it from the card')
         print(ok(r.get('board') and r.get('boardTake') == {'id': 9}), 'the ask stands on the board in the Oppdrag app under «Nødanrop», and «Hjelp» there takes it')
         print(ok(r['farItem'] and r['item'] and r['towing']), '«Ta slep» only within 150 m, and the speed is capped while towing')
-        print(ok(0 < r['want'] <= 25000 and r['paid'] == r['want'] and r['badge'] == 1 and r['clear']), 'moored: the game pays 2 500 kr per nautical mile towed (at most 25 000 kr) and the badge counts', [r['paid'], r['want'], r['badge']])
+        want = 0 if r['nm'] < 1 else min(25000, math.floor(r['nm'] * 2500 / 100 + 0.5) * 100)   # (16.11.2026: 2 500 kr a nautical mile, to 100 kr, nothing under one mile, at most 25 000)
+        print(ok(r['nm'] >= 1 and r['paid'] == want and r['badge'] == 1 and r['clear']), 'moored: the game pays 2 500 kr per nautical mile towed (at most 25 000 kr) and the badge counts', [r['paid'], want, round(r['nm'], 2), r['badge']])
+        pays = await pg.evaluate("[0.9, 1, 2.34, 9.99, 12].map(ptowPay)")
+        print(ok(pays == [0, 2500, 5900, 25000, 25000]), 'the reward by the way: nothing under one nautical mile, 2 500 kr a mile to the nearest 100 kr, at most 25 000 kr', pays)
         print('errors:', errs[:3]); await br.close()
 
 asyncio.run(main())
