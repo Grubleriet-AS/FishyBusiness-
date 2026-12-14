@@ -1,8 +1,8 @@
 """The gear work's progress on a phone (Discord 14.12.2026: a player set the line from his phone, saw nothing happen and stopped it; on
 the narrow strip line 1 is cut and line 3 gave the synchronous roll instead of the work). While gear is set or hauled, the status strip has
 a thin progress bar (`.gopbar`, the share of the string done, gopFrac in core/10-gear.js), and line 3 says the work before a yellow warning
-(the roll, the rules' «!»), but not before a red one. Line, nets and pots, the phone upright (390×844) and on its side (844×390), and the
-tablet's whole box. Prints OK or FEIL."""
+(the roll, the rules' «!»), but not before a red one (a red roll, the rules' ✕). Line, nets and pots on the phone upright (390×844), line
+on its side (844×390). Prints OK or FEIL."""
 from _env import GAME, boot
 import asyncio, json
 from playwright.async_api import async_playwright
@@ -66,6 +66,10 @@ async def run(br, w, h, kinds):
         await pg.evaluate(ROLL, 2); rd = await pg.evaluate(READ)
         if rd['strip']: check('rulling' in (rd['l3'] or '').lower() or 'roll' in (rd['l3'] or '').lower(), '%s %s: a red roll still stands on line 3' % (tag, kind), rd)
         await pg.evaluate(ROLL, 0)
+        if rd['strip']:
+            await pg.evaluate("() => { window.__hr2 = hudRules; hudRules = () => ({v:'no', items:[{v:'no', short:['Stengt her', 'Closed here']}]}); renderHud(); }")
+            x = await pg.evaluate(READ); await pg.evaluate("() => { hudRules = window.__hr2; renderHud(); }")
+            check((x['l3'] or '').startswith('✕'), '%s %s: a red rule (✕) still stands on line 3' % (tag, kind), x)
         await pg.screenshot(path='framdrift-%s-%s.png' % (tag, kind))
         await pg.evaluate("() => { gopAbort('stop'); refreshAll(); renderHud(); }"); await pg.wait_for_timeout(200)
         check((await pg.evaluate(READ))['bar'] is None, '%s %s: no bar when nothing is set or hauled' % (tag, kind))
