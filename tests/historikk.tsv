@@ -8698,3 +8698,10 @@
 2026-12-14 19:41	claude/practical-cerf-73pa0n	762b8ce	fdownadm	OK	5	lite	alene	
 2026-12-14 19:45	claude/practical-cerf-73pa0n	2ceba56	savestest	OK	8	lite	samtidig	
 2026-12-14 19:45	claude/practical-cerf-73pa0n	2ceba56	gatetest	OK	12	lite	samtidig	
+2026-12-14 20:35	ccr-5e1ba2f4-pusvyd	5340549+	flaggtest	FEIL	0	lite	alene	avsluttet med kode 1
+2026-12-14 20:36	ccr-5e1ba2f4-pusvyd	5340549+	flaggtest	OK	22	lite	alene	
+2026-12-14 20:36	ccr-5e1ba2f4-pusvyd	5340549+	flaggtest	FEIL	7	lite	alene	avsluttet med kode 1
+2026-12-14 20:37	ccr-5e1ba2f4-pusvyd	5340549+	admintest	OK	38	lite	alene	
+2026-12-14 20:40	ccr-5e1ba2f4-pusvyd	5340549+	profiltest	OK	51	lite	samtidig	
+2026-12-14 20:40	ccr-5e1ba2f4-pusvyd	5340549+	fdownadm	OK	12	lite	samtidig	
+2026-12-14 20:41	ccr-5e1ba2f4-pusvyd	5340549+	guesttest	OK	71	lite	samtidig	

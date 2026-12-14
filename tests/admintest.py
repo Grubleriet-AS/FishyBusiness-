@@ -1,7 +1,7 @@
 """The admin dashboard (src/admin/index.html → admin/ in the build, docs/lansering.md E) in its demo mode: every tab draws from the
 same shape as admin_dashboard() without page errors, and without the cloud's keys it shows made-up numbers and no sign-in; with keys
 it asks for the sign-in first. Pictures admin_*.png. Prints OK or FEIL."""
-from _env import BASE
+from _env import BASE, OUT
 import re, asyncio, json, os
 from playwright.async_api import async_playwright
 
@@ -42,6 +42,17 @@ async def main():
         # grey buttons showed, the «Mer» folds opened, the days from blad B to the first right, and the new tips in the handbook's list
         await pg.click('nav button[data-t="trakt"]'); await pg.wait_for_timeout(400); rg = await pg.evaluate("document.querySelector('main').innerText")
         check(all(s in rg for s in ('Kvoter og regler i klartekst', 'Leveringer med noe inndratt', '19 av 412', 'Fra blad B til første hjemmel', 'Banken vil se tre leveringer', 'Båthandel: større båter', 'Halve torskekvoten', 'Egen kvote')), 'the funnel has the card for the quotas and rules in plain words, and the handbook the new tips', [s for s in ('Kvoter og regler i klartekst', '19 av 412', 'Halve torskekvoten') if s not in rg])
+        # CB4 (steg 236, admin_funnel_split): the funnel by the address and the language: the two choices, the card per address and
+        # language, and a pick that changes the funnel's numbers (the demo scales them); screenshots for docs/okter/2026-12-14-236/
+        fa = await pg.evaluate("() => ({site:[...document.querySelectorAll('#fnSite option')].map(o => o.value), lang:[...document.querySelectorAll('#fnLang option')].map(o => o.value), groups:/Per adresse og språk/.test(document.querySelector('main').innerText) && /thecoldbluegame\\.com · Engelsk/.test(document.querySelector('main').innerText), n0:(document.querySelector('main .kpi b') || {}).textContent})")
+        await pg.screenshot(path=os.path.join(OUT, 'admin-trakt-alle.png'), full_page=True)
+        await pg.select_option('#fnSite', 'com'); await pg.wait_for_timeout(400)
+        await pg.select_option('#fnLang', 'en'); await pg.wait_for_timeout(400)
+        fa['n1'] = await pg.evaluate("(document.querySelector('main .kpi b') || {}).textContent"); fa['keep'] = await pg.evaluate("[document.getElementById('fnSite').value, document.getElementById('fnLang').value]")
+        await pg.screenshot(path=os.path.join(OUT, 'admin-trakt-com-en.png'), full_page=True)
+        await pg.select_option('#fnSite', ''); await pg.select_option('#fnLang', ''); await pg.wait_for_timeout(400)
+        check(fa['site'] == ['', 'no', 'com', 'ukjent'] and fa['lang'] == ['', 'no', 'en', 'ukjent'] and fa['groups'] and fa['n0'] and fa['n1'] and fa['n0'] != fa['n1'] and fa['keep'] == ['com', 'en'],
+              'Trakt: delt etter adresse (detstorebla.no, thecoldbluegame.com) og språk, med en tabell per adresse og språk, og et valg som endrer tallene (CB4)', fa)
         # the race (KL3, steg 118, admin_lop): the sums, the share with trim and with a hop to the start, the flags, never a name
         await pg.click('nav button[data-t="kapplop"]'); await pg.wait_for_timeout(200); lp = await pg.evaluate("document.querySelector('main').innerText")
         check(all(s in lp for s in ('Påmeldt', 'I mål', 'Brutt', 'Med trim i en etappe', 'Hoppet til startstreken', 'Snittida per klasse', 'Sakte', 'Havfartøy', 'Hvorfor forsøkene ble brutt', 'Forsøkene med merke', 'Sporet (sprang)')),
