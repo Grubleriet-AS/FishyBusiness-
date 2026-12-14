@@ -11,30 +11,32 @@ Magnus' økt 14.12.2026, grenen `feat/oppstart`. Prioritet 2–3 i «Live-drift�
 - **Malen er Jonas'** (`SKRIPT_I_MALEN` i `build.mjs`): oppdelingen gjøres i det bygget skriver ut, ikke i `src/index.html`.
 - **Ingen nye CI-jobber** før Magnus' omlegging av CI: budsjettet går i bygget selv.
 
-## Grunnlinja (14.12.2026, `tools/oppstart/maal.py`, medianer)
+## Grunnlinja (14.12.2026, `tools/oppstart/maal.py` mot test.detstorebla.no, medianer)
+
+Målt mot testserveren (brotli og zstd som spillerne får), med appens tjenestearbeider stengt (den henter forbi strupingen og
+bytetellingen). Lokalt bygg uten `KYST_PWA=1` har ingen `.br`/`.gz` for modellene og overdriver dem tre ganger.
 
 | | god 4G (20 Mbit/s, CPU ×2) | treg 4G (1,6 Mbit/s, CPU ×4) |
 |---|---|---|
-| Ny spiller, til brevet | 10,0 s (20 MB) | 102 s (20 MB) |
-| Ny spiller, brevet → 3D kan starte | +32 s (79 MB modeller) | ca. 6,5 min (regnet, ikke målt) |
-| Kommer tilbake, samme utgave | 2,1 s | 4,4 s |
-| Kommer tilbake dagen etter et slipp | 4,2 s (siden, 5 MB) | 25,6 s |
+| Ny spiller, til brevet | 7,9 s (15 MB) | 76 s |
+| Ny spiller, brevet → alle modellene inne (3D kan starte) | +10,8 s (26 MB) | +134 s |
+| Kommer tilbake, samme utgave | 2,1 s | 4,3 s |
 
-- **Ventetida er bytes, ikke prosessor:** skriptene kjører 1,1 s (god) og 2,4 s (treg) i alle tilfellene. Å kompilere i parallell gir lite.
-- **Den lengste ventetida kommer etter brevet:** 3D-bildet venter på alle modellene (`modelsReady`, `MODELS.done`), 79 MB, mens en ny spiller trenger én båt.
-- **Før brevet** er de største bitene siden (4,9 MB), Fars båt (`glb-trebat`, 5,4 MB) og én kartfil (`map/core-*.wasm`, 4,7 MB).
-- **Serveren cacher riktig:** siden svarer `304` mellom slippene (sjekket mot detstorebla.no med en ekte Chrome). Etter et slipp lastes hele siden på nytt.
+- **Ventetida er bytes, ikke prosessor:** skriptene kjører 1,1 s (god) og 2,3 s (treg). Å kompilere i parallell gir lite.
+- **Siden er en tredel av bytene før brevet** (5,3 av 15 MB). Caddy komprimerer den i farta (`zstd`); bygget lager `.br` bare for datafilene. Forhåndskomprimert brotli og krympingen tar den til 3,2 MB.
+- **3D-bildet venter på alle modellene** (`modelsReady`, `MODELS.done`), 26 MB. Om det merkes, avgjør hvor lenge spillerne leser brevet (`read_s`).
+- **Serveren cacher riktig:** siden svarer `304` mellom slippene (sjekket med en ekte Chrome). Etter et slipp lastes hele siden på nytt.
 - Ekte spillere (`read_s`, `wait_s`, `models_s` fra `first3d`): venter på spørringen Magnus kjører.
 
 ## Stegene
 
-**O0 3D-bildet venter bare på det det trenger.** Det første 3D-bildet venter på modellene som synes der (spillerens båter og det nærmeste), ikke på alle 79 MB. Resten kommer bak, og en modell som kommer sent, settes inn uten et synlig hopp (#519 nevner hoppet).
+**O0 3D-bildet venter bare på det det trenger.** Det første 3D-bildet venter på modellene som synes der (spillerens båter og det nærmeste), ikke på alle 26 MB. Resten kommer bak, og en modell som kommer sent, settes inn uten et synlig hopp (#519 nevner hoppet).
 Ferdig når: ventetida fra brevet til 3D-bildet er målt før og etter, og en modell som kommer sent, ses i begge formater uten at noe hopper.
 
 **O1 Måle.** `tools/oppstart/maal.py`: kald og varm start, strupet som en telefon («treg»: 1,6 Mbit/s, 150 ms, CPU ×4; «god»: 20 Mbit/s, 40 ms, CPU ×2), til brevet, med stegene, bytene, forespørslene og skripttiden. Ekte spillere: persentilene av `first3d` per plattform og kald/varm fra `events` (Magnus kjører spørringen).
 Ferdig når: grunnlinja (lokalt og fra spillerne) står i #502 med et mål.
 
-**O2a Krympe uten å flytte linjer.** Bygget tar bort kommentarer og innrykk i hovedskriptet, men beholder hvert linjeskift, så tabellen og triagen peker der de pekte. Egen tokenisering uten avhengigheter; sjekket lokalt mot en uavhengig parser (samme syntakstre før og etter).
+**O2a Krympe uten å flytte linjer.** Bygget tar bort kommentarer, innrykk og mellomrom på slutten av linja i sidens skript, men beholder hvert linjeskift og mellomrommene inne i linja, og skriver siden også som `index.html.br` og `.gz` (Caddy har `precompressed br gzip`), så tabellen og triagen peker der de pekte. Egen tokenisering uten avhengigheter; sjekket lokalt mot en uavhengig parser (samme syntakstre før og etter).
 Ferdig når: syntakstreet er likt, enhetstestene og oppstartstestene er grønne på det krympede bygget, og målingen før og etter står i #502.
 
 **O2b Dele opp.** Bygget skriver hovedskriptet som 5–10 eksterne filer med hash i navnet (`defer`, i samme rekkefølge, `'use strict'` først i hver), med én linjetabell per fil. Tjenestearbeideren cacher dem; sidens CSP tillater skript fra siden selv. Feilfellens oppslag (`ui/10f-cloud.js`, `hoy`) leser tabellen per fil, og venter derfor på Jonas' klikk.

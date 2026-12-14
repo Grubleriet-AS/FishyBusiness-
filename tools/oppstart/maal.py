@@ -127,7 +127,8 @@ async def main():
         for i in range(a.runs):
             with tempfile.TemporaryDirectory(dir=TMP) as prof_dir:
                 ctx = await p.chromium.launch_persistent_context(prof_dir, args=ARGS, viewport={'width': 412, 'height': 915}, is_mobile=True,
-                                                                 has_touch=True, device_scale_factor=2.6, bypass_csp=True)
+                                                                 has_touch=True, device_scale_factor=2.6, bypass_csp=True,
+                                                                 service_workers='block')   # (the app's worker fetches past the throttle and the byte count)
                 for kind in KINDS if not a.url else ('cold', 'warm'):
                     if kind == 'slipp': os.utime(os.path.join(a.dir, 'index.html'))   # (a new edition of the page: a new ETag, the rest cached)
                     r = await one(ctx, url, prof, a.timeout, a.modeller); out[kind].append(r)
