@@ -178,15 +178,15 @@ function shopThanks(rc){
   const its = [...grp.values()].map(rs => { const r = rs[0], k = Object.keys(SHOP_PRODUCT).find(x => SHOP_PRODUCT[x] === r.g.product), w = k ? shopWhat(k, r.g) : null, n = Math.ceil(rs.length / (k ? per(k) : 1));
     const uniq = a => [...new Set(a)].join(' ');
     return {nm:(w ? w.name : String(r.g.product || '')) + (n > 1 ? ' × ' + n : ''), nok:(r.g.data || {}).comp ? 0 : w ? w.nok * n : 0, no:uniq(rs.map(x => x.no)), en:uniq(rs.map(x => x.en))}; });
-  const head = gift ? ['En gave fra Det Store Blå', 'A gift from Det Store Blå'] : ['Takk for kjøpet!', 'Thank you for your purchase!'];
+  const head = gift ? ['En gave fra Det Store Blå', 'A gift from The Cold Blue'] : ['Takk for kjøpet!', 'Thank you for your purchase!'];
   const lead = gift ? ['Vi har gitt deg dette, og det er levert i spillet:', 'We have given you this, and it is delivered in the game:'] : ['Betalingen er gjennomført, og kjøpet er levert i spillet:', 'The payment went through, and the purchase is delivered in the game:'];
-  msg('Det Store Blå', head[0] + ' ' + its.map(x => x.nm + (x.nok ? ' (\u{1F48E} ' + x.nok + ' kr)' : '') + ': ' + x.no).join(' '), head[1] + ' ' + its.map(x => x.nm + (x.nok ? ' (\u{1F48E} ' + x.nok + ' kr)' : '') + ': ' + x.en).join(' '));
+  msg(gameName(S.lang), head[0] + ' ' + its.map(x => x.nm + (x.nok ? ' (\u{1F48E} ' + x.nok + ' kr)' : '') + ': ' + x.no).join(' '), head[1] + ' ' + its.map(x => x.nm + (x.nok ? ' (\u{1F48E} ' + x.nok + ' kr)' : '') + ': ' + x.en).join(' '));
   // the way to the Black Week pack while it is sold (docs/planer/svart-fredag.md: the confirmation is where every buyer and every
   // one who got the gift looks): one line with its content, what the parts cost and its last day, and a button that opens Kaiboden.
   // Not after the pack itself, and not where the shop is closed
   const B = PACKS.blackweek, bw = packOn(B, worldNow()) && shopMode() !== 'off' && !rc.some(r => r.g.product === SHOP_PRODUCT.pk_blackweek);
   const bwLine = bw ? '<p class="shoprc-it shoprc-bw"><b>' + L(B.no, B.en) + '</b> · ' + realKr(B.nok) + '<br>' + L(B.haill + ' haill, Turbotrim og Skippertak i 3 døgn. Koster ellers ' + packWorth(B) + ' kr. Selges til og med ' + B.day[0] + '.', B.haill + ' luck, Turbo tune and Skippertak for 3 days. Costs ' + packWorth(B) + ' kr otherwise. On sale through ' + B.day[1] + '.') + '</p>' : '';
-  const html = '<div class="ob shoprc"><p class="reg-from">Det Store Blå</p><h2>' + L(head[0], head[1]) + '</h2><p>' + L(lead[0], lead[1]) + '</p>' +
+  const html = '<div class="ob shoprc"><p class="reg-from">' + gameName(S.lang) + '</p><h2>' + L(head[0], head[1]) + '</h2><p>' + L(lead[0], lead[1]) + '</p>' +
     its.map(x => '<p class="shoprc-it"><b>' + x.nm + '</b>' + (x.nok ? ' · ' + realKr(x.nok) : '') + '<br>' + L(x.no, x.en) + '</p>').join('') +
     bwLine + '<p class="note">' + L('Bekreftelsen ligger også i Meldinger.', 'The confirmation is in Messages too.') + '</p><div class="btns">' + '<button class="btn p" data-close>' + L('Fint!', 'Great!') + '</button>' + (bw ? '<button class="btn" data-bw>' + L('Se pakken', 'See the pack') + '</button>' : '') + '</div></div>';
   // (it waits for a window that is open, and a gift waits for the first trip's guide too, never a purchase: «det må ikke være tvil
@@ -210,7 +210,7 @@ function shopThanks(rc){
 function shopBack(list){
   const ms = g => Date.parse(g.done_at), now = boostT(), wn = worldNow(), at = g => backT(ms(g), wn, S.t, WCLOCK.on), hrs = e => Math.max(0, (e - now) / 60);
   const L = list.filter(g => isFinite(ms(g))).sort((a, b) => ms(a) - ms(b) || a.id - b.id), ev = (g, h) => { if (typeof cloudEv === 'function') cloudEv('shop_back', {id:g.id, product:g.product, h:Math.round(h * 10) / 10}); };
-  const tell = (no, en) => { no = 'Kjøpet ditt er lagt inn igjen: ' + no; en = 'Your purchase is back in the game: ' + en; log(no, en); msg('Det Store Blå', no, en); };
+  const tell = (no, en) => { no = 'Kjøpet ditt er lagt inn igjen: ' + no; en = 'Your purchase is back in the game: ' + en; log(no, en); msg(gameName(S.lang), no, en); };
   const left = h => { const r = h / GAME_RATE; return [fmt(h, h < 10 ? 1 : 0) + ' timer igjen (' + fmt(r, r < 10 ? 1 : 0) + ' timer i virkeligheten)', fmt(h, h < 10 ? 1 : 0) + ' hours left (' + fmt(r, r < 10 ? 1 : 0) + ' hours in real life)']; };
   const did = new Set();
   // trim, boat by boat (the boat is known by its id only)
@@ -426,10 +426,10 @@ function shopWords(gifts, thanks, refs){
     toast(shopL('Registrert! Luksushaill om bord.', 'Registered! A luxury luck aboard.')); }
   if (thanks){ const no = 'Takk for tilbakemeldingen! Den hjalp oss å gjøre spillet bedre. ' + (thanks > 1 ? thanks + ' takk-haill' : 'Takk-haill') + ' med 12 timer fullt haill ligger i Haill-appen. Aktiver det når du vil.',
       en = 'Thank you for your feedback! It helped us make the game better. ' + (thanks > 1 ? thanks + ' thank-you lucks' : 'Thank-you luck') + ' with 12 hours of full luck ' + (thanks > 1 ? 'are' : 'is') + ' in the Luck app. Switch it on when you like.';
-    msg('Det Store Blå', no, en); toast(shopL(no, en)); }
+    msg(gameName(S.lang), no, en); toast(shopL(no, en)); }
   if (refs){ const no = (refs > 1 ? refs + ' venner du inviterte, har' : 'En venn du inviterte, har') + ' levert fisk. Takk! ' + (refs > 1 ? refs + ' takk-haill' : 'Takk-haill') + ' med 12 timer fullt haill ligger i Haill-appen.',
       en = (refs > 1 ? refs + ' friends you invited have' : 'A friend you invited has') + ' landed fish. Thank you! ' + (refs > 1 ? refs + ' thank-you lucks' : 'Thank-you luck') + ' with 12 hours of full luck ' + (refs > 1 ? 'are' : 'is') + ' in the Luck app.';
-    msg('Det Store Blå', no, en); toast(shopL(no, en)); }
+    msg(gameName(S.lang), no, en); toast(shopL(no, en)); }
 }
 async function shopClaim(){
   if (!CLOUD.on || !CLOUD.user) return 0;

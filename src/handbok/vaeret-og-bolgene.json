@@ -1,0 +1,104 @@
+{
+ "id": "vaeret-og-bolgene",
+ "emne": "sikkerhet",
+ "type": "fakta",
+ "tittel": [
+  "Været: hva fargene i varselet betyr",
+  "The weather: what the colours in the forecast mean"
+ ],
+ "ord": [
+  [
+   "vær",
+   "været",
+   "værvarsel",
+   "varsel",
+   "vind",
+   "bølger",
+   "bølgehøyde",
+   "sjø",
+   "dønning",
+   "vindsjø",
+   "storm",
+   "kuling",
+   "tidevann",
+   "flo",
+   "fjære",
+   "gul",
+   "rød",
+   "farlig"
+  ],
+  [
+   "weather",
+   "forecast",
+   "wind",
+   "waves",
+   "wave height",
+   "sea",
+   "swell",
+   "wind sea",
+   "storm",
+   "gale",
+   "tide",
+   "high tide",
+   "low tide",
+   "yellow",
+   "red",
+   "dangerous"
+  ]
+ ],
+ "blokker": [
+  [
+   "**Vær** viser været der båten er nå, tidevannet, varselet framover og prisen på drivstoff.",
+   "**Weather** shows the weather where the boat is now, the tide, the forecast ahead and the price of fuel."
+  ],
+  {
+   "h": [
+    "Fargene i varselet",
+    "The colours in the forecast"
+   ]
+  },
+  [
+   "Varselet har en rad per tidspunkt med vind og bølger. Fargene gjelder **din båt**: gul når bølgene eller vinden når den første grensa for båten, rød når de når den andre. En liten båt får gult og rødt mye før en stor.",
+   "The forecast has a row per time with wind and waves. The colours are for **your boat**: yellow when the waves or the wind reach the boat’s first limit, red when they reach the second. A small boat gets yellow and red much sooner than a large one."
+  ],
+  {
+   "tabell": "bolger"
+  },
+  {
+   "h": [
+    "Bølgene her og på havet",
+    "The waves here and at sea"
+   ]
+  },
+  {
+   "li": [
+    [
+     "Bølgene i varselet er bølgene **på havet**. Inne i fjorder og i le er sjøen ofte mindre.",
+     "The waves in the forecast are the waves **at sea**. Inside fjords and in the lee the sea is often smaller."
+    ],
+    [
+     "**Bølger her** øverst viser sjøen der båten er nå, og **Bølger på havet** sjøen ute.",
+     "**Waves here** at the top shows the sea where the boat is now, and **Waves offshore** the sea out there."
+    ],
+    [
+     "Vindsjøen er bølgene vinden lager der du er; dønningen er bølger som kommer langveisfra.",
+     "The wind sea is the waves the wind raises where you are; the swell is waves that come from far away."
+    ],
+    [
+     "Varselet kan bomme, og mer jo lenger fram det ser.",
+     "The forecast can be wrong, and more so the further ahead it looks."
+    ]
+   ]
+  },
+  [
+   "Tidevannskortet viser høyden nå og de neste flo og fjære. Der det er drivis, viser et eget kort hvor tett isen ligger, og om farvannet er stengt for båter uten isklasse.",
+   "The tide card shows the height now and the next high and low tides. Where there is drift ice, a card of its own shows how close the ice lies, and whether the waters are closed to boats without an ice class."
+  ]
+ ],
+ "se": [
+  "baatene-side-om-side"
+ ],
+ "flater": [
+  "vaer"
+ ]
+}

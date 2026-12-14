@@ -113,7 +113,7 @@
     if (mbPutSel){ const v = vesselById(mbPutSel); if (v) return mbForm(v); mbPutSel = null; }
     MBC.load();
     if (mgSel){ const Lx = MBC.byId(mgSel); if (Lx) return mgSheet(Lx); if (MBC.loaded) mgSel = null; }
-    const tab = sub.mgtab || 'alle', so = sub.mgsort || 'near', h = ['<div class="ph-c"><button class="ph-btn alt mkback" data-pa="sub" data-s="home" data-up>‹ ' + L('Nettet', 'The Net') + '</button><div class="net-bar">kystmegleren.detstorebla.no</div>'];
+    const tab = sub.mgtab || 'alle', so = sub.mgsort || 'near', h = ['<div class="ph-c"><button class="ph-btn alt mkback" data-pa="sub" data-s="home" data-up>‹ ' + L('Nettet', 'The Net') + '</button><div class="net-bar">kystmegleren.' + gameHome(S.lang).slice(8) + '</div>'];
     h.push('<div class="ph-sub mk">' + [['alle', 'Alle', 'All'], ['open', 'Åpen gruppe', 'Open group'], ['kyst', 'Kystflåten', 'Coastal fleet']].map(([k, no, en]) => '<button class="' + (tab === k ? 'on' : '') + '" data-pa="mgtab" data-s="' + k + '">' + L(no, en) + '</button>').join('') + '</div>');
     h.push('<div class="net-shops">' + [['near', 'Nærmest', 'Nearest'], ['cheap', 'Billigst', 'Cheapest'], ['end', 'Slutter snart', 'Ending soon'], ['new', 'Nyest', 'Newest']].map(([k, no, en]) => '<button class="chip-b' + (so === k ? ' on' : '') + '" data-pa="mgsort" data-s="' + k + '">' + L(no, en) + '</button>').join('') + '</div>');
     let A = MBC.list().filter(x => VESSELS[x.type] && (tab === 'alle' || VESSELS[x.type].cls === tab));

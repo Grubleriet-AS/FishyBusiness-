@@ -102,9 +102,10 @@ if (!ONE){
   });
   writeFileSync(join(DATAOUT, 'manifest.json'), JSON.stringify({v:1, files:dataFiles}));
 }
+// the manifest and the icon in the head of the app; the service worker registered once the page has loaded, and the storage asked to be kept
+const PWA_HEAD = '<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0b1622"><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="icon-192.png" sizes="192x192"><link rel="apple-touch-icon" href="icon-192.png"><meta name="mobile-web-app-capable" content="yes">';
 if (PWA){
-  // the manifest and the icon in the head; the service worker registered once the page has loaded, and the storage asked to be kept
-  const head = '<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0b1622"><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="icon-192.png" sizes="192x192"><link rel="apple-touch-icon" href="icon-192.png"><meta name="mobile-web-app-capable" content="yes">';
+  const head = PWA_HEAD;
   const reg = '<script>if (\'serviceWorker\' in navigator) addEventListener(\'load\', () => navigator.serviceWorker.register(\'sw.js\').catch(e => console.warn(\'sw\', e)));' +
     'if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});</script>';
   const h = page.indexOf('</head>'), b = page.lastIndexOf('</body>');
@@ -212,9 +213,31 @@ if (process.env.KYST_KRYMP !== '0') page = page.replace(/<script>([\s\S]*?)<\/sc
 writeFileSync(OUT, page);
 // and compressed beside it in the app, as the data files are (Caddy's precompressed br gzip): compressed on the fly the page went
 // out as zstd at 5.3 MB, with brotli 11 it is about 3.2 (O2a). Never hashTime: the page's ETag is its time and size.
-if (PWA){ const b = Buffer.from(page, 'utf8');
-  writeFileSync(OUT + '.br', brotliCompressSync(b, {params:{[ZC.BROTLI_PARAM_QUALITY]:11, [ZC.BROTLI_PARAM_SIZE_HINT]:b.length}}));
-  writeFileSync(OUT + '.gz', gzipSync(b, {level:9})); }
+function packed(f, s){ if (!PWA) return; const b = Buffer.from(s, 'utf8');
+  writeFileSync(f + '.br', brotliCompressSync(b, {params:{[ZC.BROTLI_PARAM_QUALITY]:11, [ZC.BROTLI_PARAM_SIZE_HINT]:b.length}}));
+  writeFileSync(f + '.gz', gzipSync(b, {level:9})); }
+packed(OUT, page);
+// The Cold Blue's door (steg 233, docs/planer/the-cold-blue.md, Jonas 11.12.2026): the same page with an English head and loading
+// screen, index-en.html beside index.html, which Caddy serves for / on thecoldbluegame.com (tools/server/Caddyfile). The scripts are the
+// same bytes, so the policy's hashes and the version hold; each swap is one line for one line outside the scripts, so the source map's
+// line numbers hold too. The build stops when a line it swaps is not in the page exactly once.
+if (!ONE){
+  const swap = (s, a, b) => { if (s.split(a).length !== 2){ console.error('build (en): «' + a.slice(0, 70) + '» is not in the page once'); process.exit(1); } return s.replace(a, () => b); };
+  const svg = f => readFileSync(join(SRC, 'brand', f), 'utf8').replace(/\n$/, '');
+  let en = page;
+  for (const [a, b] of [['<html lang="no">', '<html lang="en">'], ['<title>Det Store Blå</title>\n<meta name="description" content="Det Store Blå: kystfiske langs norskekysten, fra sjarken og opp.">',
+      '<title>The Cold Blue</title>\n<meta name="description" content="The Cold Blue: coastal fishing along the whole coast of Norway, from the small boat and up.">'],
+    ['<meta property="og:title" content="Det Store Blå">', '<meta property="og:title" content="The Cold Blue">'],
+    ['<meta property="og:description" content="Kystfiske langs norskekysten, fra sjarken og opp.">', '<meta property="og:description" content="Coastal fishing along the whole coast of Norway, from the small boat and up.">'],
+    ['<meta property="og:image" content="https://detstorebla.no/og-image.jpg">', '<meta property="og:image" content="https://thecoldbluegame.com/og-image-en.jpg">'],
+    ['<meta property="og:url" content="https://detstorebla.no/">', '<meta property="og:url" content="https://thecoldbluegame.com/">'],
+    ['<span class="ld-k">Kystfiske langs norskekysten</span>', '<span class="ld-k">Coastal fishing in Norway</span>'],
+    ['<b class="ld-t">' + svg('logo.svg') + '</b>', '<b class="ld-t">' + svg('logo-en.svg') + '</b>'],
+    ['<span class="ld-s">Laster kysten …</span>', '<span class="ld-s">Loading the coast …</span>'],
+    ...(PWA ? [[PWA_HEAD, PWA_HEAD.replace('manifest.webmanifest', 'manifest-en.webmanifest').replace('favicon.svg', 'favicon-en.svg').replaceAll('icon-192.png', 'icon-en-192.png')]] : [])]) en = swap(en, a, b);
+  writeFileSync(join(DIST, 'index-en.html'), en); packed(join(DIST, 'index-en.html'), en);
+  console.log(`${basename(DIST)}/index-en.html: The Cold Blue's door (thecoldbluegame.com), the same scripts`);
+}
 console.log(`${basename(DIST)}/index.html: ${(Buffer.byteLength(page) / 1e6).toFixed(2)} MB, version ${ver}${CHANNEL ? ', channel ' + CHANNEL : ''}`);
 console.log(`${basename(DIST)}/map/: ${mapFiles.length - 1} packs, ${(mapBytes / 1e6).toFixed(2)} MB (${MAPSRC === GAMEMAP ? 'the whole coast, tools/map/out/game' : MAPSRC})`);
 if (!ONE) console.log(`${basename(DIST)}/data/: ${dataFiles.length} files, ${(dataBytes / 1e6).toFixed(2)} MB (the models, the pictures and Senja's buildings; KYST_ONE=1 keeps them in the page)`);

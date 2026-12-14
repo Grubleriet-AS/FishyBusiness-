@@ -1,0 +1,102 @@
+{
+ "id": "lasterommet-fullt",
+ "emne": "baater",
+ "type": "sporsmaal",
+ "tittel": [
+  "Hvorfor er lasterommet fullt?",
+  "Why is the hold full?"
+ ],
+ "ord": [
+  [
+   "lasterom",
+   "last",
+   "rommet",
+   "fullt",
+   "full last",
+   "kapasitet",
+   "plass",
+   "sløye",
+   "sløying",
+   "sløyd",
+   "rund vekt",
+   "rundvekt",
+   "kar",
+   "bløggekar"
+  ],
+  [
+   "hold",
+   "cargo",
+   "full",
+   "capacity",
+   "room",
+   "gut",
+   "gutting",
+   "gutted",
+   "round weight",
+   "bleeding tub",
+   "tub"
+  ]
+ ],
+ "blokker": [
+  [
+   "Rommet fylles av fisken slik den ligger, pluss isen på den: [[is.perkg]] kg is per kg fisk, mindre i et bedre isolert rom, og ingen med fryserom eller RSW-tanker. Kvoten, prisen og bestillingene regnes i **rund vekt**, slik tabellen i Last viser den, så kiloene i rommet er ikke de samme som kiloene i tabellen.",
+   "The hold is filled by the fish as it lies, plus the ice on it: [[is.perkg]] kg of ice per kg of fish, less in a better insulated hold, and none with a freezer hold or RSW tanks. The quota, the price and the orders go by **round weight**, as the table under Catch shows it, so the kilos in the hold are not the kilos in the table."
+  ],
+  {
+   "li": [
+    [
+     "Sløyd fisk tar mindre plass: sløyd torsk veier [[sloy.torsk.pst]] % av rundvekta, hyse [[sloy.hyse.pst]] % og sei [[sloy.sei.pst]] %. Der bryteren **Sløy om bord** står i Last, bestemmer den om fangsten sløyes.",
+     "Gutted fish takes less room: gutted cod weighs [[sloy.torsk.pst]] % of its round weight, haddock [[sloy.hyse.pst]] % and saithe [[sloy.sei.pst]] %. Where the switch **Gut aboard** is under Catch, it decides whether the catch is gutted."
+    ],
+    [
+     "Stolpen i Last viser fisken og isen hver for seg.",
+     "The bar under Catch shows the fish and the ice apart."
+    ],
+    [
+     "Hvor mye hver båt tar, står i [[baatene-side-om-side]].",
+     "How much each boat holds is in [[baatene-side-om-side]]."
+    ]
+   ]
+  },
+  {
+   "h": [
+    "Når rommet er fullt",
+    "When the hold is full"
+   ]
+  },
+  {
+   "li": [
+    [
+     "Juksinga stopper, og fisk som ikke får plass, blir ikke tatt om bord.",
+     "The jigging stops, and fish that does not fit is not taken aboard."
+    ],
+    [
+     "Trekker du redskap, stopper trekket: resten blir stående i sjøen. Lever fangsten, og trekk resten etterpå.",
+     "If you are hauling gear, the haul stops: the rest stays in the sea. Land the catch, and haul the rest afterwards."
+    ],
+    [
+     "Fisket stopper også en stund når bløggekaret er fullt, mens fangsten sløyes og ises.",
+     "The fishing also stops for a while when the bleeding tub is full, while the catch is gutted and iced."
+    ]
+   ]
+  },
+  {
+   "h": [
+    "Tabellen i Last",
+    "The table under Catch"
+   ]
+  },
+  [
+   "Hver art står med kvalitet, kilo og hva den er verdt omtrent, regnet fra mottakene nærmest deg. Røde rader er fisk som ville blitt inndratt om du leverte nå, se [[torskekvoten]].",
+   "Each species is listed with grade, kilos and what it is worth roughly, worked out from the plants nearest you. Red rows are fish that would be confiscated if you landed now, see [[torskekvoten]]."
+  ]
+ ],
+ "se": [
+  "is-og-kvalitet",
+  "levere-fisken",
+  "baatene-side-om-side"
+ ],
+ "flater": [
+  "last"
+ ]
+}

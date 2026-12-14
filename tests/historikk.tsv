@@ -8334,6 +8334,33 @@
 2026-12-10 12:08	claude/quirky-tesla-mawxww	dd898ff80+	telefontilbake	OK	27	lite	samtidig	
 2026-12-10 12:10	claude/quirky-tesla-mawxww	dd898ff80+	vhftest	OK	74	lite	samtidig	
 2026-12-10 12:26	claude/quirky-tesla-mawxww	dd11c0b95+	vhfui	OK	156	lite	alene	
+2026-12-11 13:58	claude/dreamy-mendel-mrgu89	0d8583a+	hudtest	OK	149	lite	samtidig	
+2026-12-11 13:58	claude/dreamy-mendel-mrgu89	0d8583a+	nettest	OK	16	lite	samtidig	
+2026-12-11 13:58	claude/dreamy-mendel-mrgu89	0d8583a+	lag2fadder	OK	38	lite	samtidig	
+2026-12-11 13:58	claude/dreamy-mendel-mrgu89	0d8583a+	vervtest	OK	14	lite	samtidig	
+2026-12-11 13:58	claude/dreamy-mendel-mrgu89	0d8583a+	feedbacktest	OK	19	lite	samtidig	
+2026-12-11 13:58	claude/dreamy-mendel-mrgu89	0d8583a+	uketest	OK	10	lite	samtidig	
+2026-12-11 13:58	claude/dreamy-mendel-mrgu89	0d8583a+	kanaltest	OK	45	lite	samtidig	
+2026-12-11 13:59	claude/dreamy-mendel-mrgu89	1b0ea83	csptest	OK	94	lite	samtidig	
+2026-12-11 13:59	claude/dreamy-mendel-mrgu89	1b0ea83	pwatest	OK	35	lite	samtidig	
+2026-12-11 14:00	claude/dreamy-mendel-mrgu89	1b0ea83	bootgtest	OK	102	lite	samtidig	
+2026-12-11 14:04	claude/dreamy-mendel-mrgu89	1b0ea83	sqltest	FEIL	279	lite	samtidig	FEIL down: one miss says nothing, two in a row (no answer, or a 502) push «svarer ikke» once, and the answer after pushes «oppe igjen» {'ask': '0', 'sites': 'co
+2026-12-11 14:04	claude/dreamy-mendel-mrgu89	1b0ea83	boottest	OK	13	lite	samtidig	
+2026-12-11 14:04	claude/dreamy-mendel-mrgu89	1b0ea83	trip2	OK	12	lite	samtidig	
+2026-12-11 14:10	claude/dreamy-mendel-mrgu89	1b0ea83+	sqltest	FEIL	295	lite	alene	FEIL Puben 2 P4: et trekk som ikke kommer på 30 s er sjekk der det ikke koster noe, ellers kast (09.12.2026); to på rad og hun reiser seg, stakken til hovedboka
+2026-12-11 14:15	claude/dreamy-mendel-mrgu89	1b0ea83+	sqltest	OK	283	lite	alene	
+2026-12-11 14:18	claude/dreamy-mendel-mrgu89	47eafdb	pwatest	OK	35	lite	samtidig	
+2026-12-11 14:18	claude/dreamy-mendel-mrgu89	47eafdb	spillnavn	OK	11	lite	samtidig	
+2026-12-11 14:19	claude/dreamy-mendel-mrgu89	47eafdb	rttest	FEIL	44	lite	samtidig	FEIL the way in: a good ticket opens and is greeted with the clock; the same ticket again, another key, a wrong signature, one run out, one too far ahead, a wro
+2026-12-11 14:19	claude/dreamy-mendel-mrgu89	47eafdb	installtest	OK	15	lite	samtidig	
+2026-12-11 14:19	claude/dreamy-mendel-mrgu89	47eafdb	kanaltest	OK	41	lite	samtidig	
+2026-12-11 14:19	claude/dreamy-mendel-mrgu89	47eafdb	feedbacktest	OK	16	lite	samtidig	
+2026-12-11 14:19	claude/dreamy-mendel-mrgu89	47eafdb	megletest	OK	26	lite	samtidig	
+2026-12-11 14:20	claude/dreamy-mendel-mrgu89	47eafdb	posttest	OK	21	lite	samtidig	
+2026-12-11 14:21	claude/dreamy-mendel-mrgu89	47eafdb	docktest	OK	67	lite	samtidig	
+2026-12-11 14:24	claude/dreamy-mendel-mrgu89	47eafdb+	rttest	FEIL	47	lite	alene	FEIL she glides onto the relay from the 15 s track over 2 s, slowing for a moment, with no jump  [0.0, 1.04]
+2026-12-11 14:25	claude/dreamy-mendel-mrgu89	47eafdb+	rttest	FEIL	45	lite	alene	FEIL she glides onto the relay from the 15 s track over 2 s, slowing for a moment, with no jump  [0.0, 1.04]
+2026-12-11 14:31	claude/dreamy-mendel-mrgu89	47eafdb+	rttest	FEIL	46	lite	alene	FEIL she glides onto the relay from the 15 s track over 2 s, slowing for a moment, with no jump  [0.0, 1.02]
 2026-12-10 22:37	fiks/drift-kjolvann	91e795531	trip2	OK	11	lite	alene	
 2026-12-10 22:40	fiks/drift-kjolvann	91e795531	wakeshot	OK	154	3d	alene	
 2026-12-10 22:40	fiks/drift-kjolvann	91e795531	dbg23o	OK	21	3d	alene	
@@ -8423,6 +8450,16 @@
 2026-12-11 14:11	feat/plan-stopplogg	f1657bb4c	driftsplan2ui	OK	11	lite	samtidig	
 2026-12-11 14:12	feat/plan-stopplogg	f1657bb4c	skipdrift	OK	13	lite	samtidig	
 2026-12-11 14:12	feat/plan-stopplogg	f1657bb4c	feedbacktest	OK	12	lite	samtidig	
+2026-12-11 14:41	claude/dreamy-mendel-mrgu89	633e196	spillnavn	OK	20	lite	samtidig	
+2026-12-11 14:42	claude/dreamy-mendel-mrgu89	d2ee848	pwatest	OK	50	lite	samtidig	
+2026-12-11 14:46	claude/dreamy-mendel-mrgu89	6f8441c	sqltest	OK	316	lite	samtidig	
+2026-12-11 14:46	claude/dreamy-mendel-mrgu89	6f8441c	kanaltest	OK	52	lite	samtidig	
+2026-12-11 14:46	claude/dreamy-mendel-mrgu89	6f8441c	csptest	OK	97	lite	samtidig	
+2026-12-11 14:46	claude/dreamy-mendel-mrgu89	6f8441c	boottest	OK	15	lite	samtidig	
+2026-12-11 14:46	claude/dreamy-mendel-mrgu89	6f8441c	trip2	OK	14	lite	samtidig	
+2026-12-11 14:46	claude/dreamy-mendel-mrgu89	6f8441c	bootgtest	OK	107	lite	samtidig	
+2026-12-11 14:47	claude/dreamy-mendel-mrgu89	6f8441c	docktest	OK	68	lite	samtidig	
+2026-12-11 14:47	claude/dreamy-mendel-mrgu89	6f8441c	lagerfulltest	OK	16	lite	samtidig	
 2026-12-13 13:09	worktree-driftvektor	0bed8a58b+	trip2	OK	23	lite	samtidig	
 2026-12-13 13:11	worktree-driftvektor	0bed8a58b+	etikett	OK	122	lite	samtidig	
 2026-12-13 13:12	worktree-driftvektor	0bed8a58b+	mobtest	OK	202	lite	samtidig	
@@ -8543,3 +8580,94 @@
 2026-12-14 11:29	lasterom-sloyd-vekt	c79eac4de+	decktest	OK	7	lite	samtidig	
 2026-12-14 11:29	lasterom-sloyd-vekt	c79eac4de+	jukseboot	OK	10	lite	samtidig	
 2026-12-14 11:30	lasterom-sloyd-vekt	c79eac4de+	hudtest	OK	91	lite	samtidig	
+2026-12-14 11:12	hjelpknapp-244	ddae1edfc+	hjelpknapptest	FEIL	5	lite	alene	FEIL staaende: skuffens «?» er ikke grå når siden finnes
+2026-12-14 11:14	hjelpknapp-244	ddae1edfc+	hjelpknapptest	OK	25	lite	alene	
+2026-12-14 11:15	hjelpknapp-244	ddae1edfc+	hjelpknapptest	FEIL	14	lite	alene	avsluttet med kode 1
+2026-12-14 11:18	hjelpknapp-244	ddae1edfc+	hbtest	OK	14	lite	samtidig	
+2026-12-14 11:18	hjelpknapp-244	ddae1edfc+	hjelpknapptest	OK	25	lite	samtidig	
+2026-12-14 11:18	hjelpknapp-244	ddae1edfc+	trip2	OK	12	lite	samtidig	
+2026-12-14 11:19	hjelpknapp-244	ddae1edfc+	docktest	OK	54	lite	samtidig	
+2026-12-14 11:19	hjelpknapp-244	ddae1edfc+	csptest	OK	80	lite	samtidig	
+2026-12-14 11:19	hjelpknapp-244	ddae1edfc+	itemcardtest	OK	15	lite	samtidig	
+2026-12-14 11:19	hjelpknapp-244	ddae1edfc+	hjelpknapptest	FEIL	33	lite	alene	FEIL staaende: skuffen åpnet igjen viser menyen, ikke siden
+2026-12-14 11:20	hjelpknapp-244	ddae1edfc+	hjelpknapptest	OK	33	lite	alene	
+2026-12-14 11:21	hjelpknapp-244	ddae1edfc+	hjelpknapptest	OK	40	lite	alene	
+2026-12-14 11:21	hjelpknapp-244	ddae1edfc+	vhfui	OK	142	lite	samtidig	
+2026-12-14 11:21	hjelpknapp-244	ddae1edfc+	trinntest	OK	15	lite	samtidig	
+2026-12-14 11:21	hjelpknapp-244	ddae1edfc+	geartest	OK	21	lite	samtidig	
+2026-12-14 11:21	hjelpknapp-244	ddae1edfc+	rorbutest	OK	11	lite	samtidig	
+2026-12-14 11:21	hjelpknapp-244	ddae1edfc+	bunktest	OK	7	lite	samtidig	
+2026-12-14 11:21	hjelpknapp-244	ddae1edfc+	dockrow	OK	30	lite	samtidig	
+2026-12-14 11:22	hjelpknapp-244	ddae1edfc+	hjelpknapptest	FEIL	36	lite	alene	FEIL staaende: skuffen åpnet igjen viser menyen, ikke siden
+2026-12-14 11:22	hjelpknapp-244	ddae1edfc+	roetest	OK	103	lite	samtidig	
+2026-12-14 11:22	hjelpknapp-244	ddae1edfc+	telefonflate	OK	72	lite	samtidig	
+2026-12-14 11:22	hjelpknapp-244	ddae1edfc+	skiptest	OK	11	lite	samtidig	
+2026-12-14 11:23	hjelpknapp-244	ddae1edfc+	telefontilbake	OK	22	lite	samtidig	
+2026-12-14 11:24	hjelpknapp-244	ddae1edfc+	bwtest	OK	68	lite	samtidig	
+2026-12-14 11:24	hjelpknapp-244	ddae1edfc+	turtest	OK	10	lite	samtidig	
+2026-12-14 11:24	hjelpknapp-244	ddae1edfc+	adminbuytest	OK	8	lite	samtidig	
+2026-12-14 11:24	hjelpknapp-244	ddae1edfc+	opptest	OK	40	lite	samtidig	
+2026-12-14 11:24	hjelpknapp-244	ddae1edfc+	romtest	OK	19	lite	samtidig	
+2026-12-14 11:24	hjelpknapp-244	ddae1edfc+	megletest	OK	19	lite	samtidig	
+2026-12-14 11:24	hjelpknapp-244	ddae1edfc+	aerendshot	OK	9	lite	samtidig	
+2026-12-14 11:24	hjelpknapp-244	ddae1edfc+	laerlingshot	OK	10	lite	samtidig	
+2026-12-14 11:24	hjelpknapp-244	ddae1edfc+	avtaleshot	OK	8	lite	samtidig	
+2026-12-14 11:24	hjelpknapp-244	ddae1edfc+	mannskapflytt	OK	9	lite	samtidig	
+2026-12-14 11:25	hjelpknapp-244	ddae1edfc+	uishots	OK	63	lite	samtidig	
+2026-12-14 11:25	hjelpknapp-244	ddae1edfc+	navbarshot	OK	19	lite	samtidig	
+2026-12-14 11:26	hjelpknapp-244	ddae1edfc+	hudtest	OK	86	lite	samtidig	
+2026-12-14 11:30	hjelpknapp-244	ddae1edfc+	trytest	OK	251	3d	alene	
+2026-12-14 11:37	hjelpknapp-244	ddae1edfc+	teleport3d	FEIL	418	3d	alene	FEIL ingen sidefeil  ["Failed to execute 'createImageData' on 'CanvasRenderingContext2D': Out of memory at ImageData creation", "Failed to execute 'createImageD
+2026-12-14 11:38	hjelpknapp-244	ddae1edfc+	gl1test	FEIL	70	3d	alene	avsluttet med kode 1
+2026-12-14 11:59	hjelpknapp-244	ddae1edfc+	kapplopshot	OK	1236	3d	alene	
+2026-12-14 12:00	hjelpknapp-244	ddae1edfc+	gl1test	FEIL	65	3d	alene	avsluttet med kode 1
+2026-12-14 12:01	hjelpknapp-244	ddae1edfc+	gl1test	FEIL	64	3d	alene	avsluttet med kode 1
+2026-12-14 12:03	hjelpknapp-244	ddae1edfc+	docktest	OK	55	lite	samtidig	
+2026-12-14 12:03	hjelpknapp-244	ddae1edfc+	hbtest	OK	15	lite	samtidig	
+2026-12-14 12:03	hjelpknapp-244	ddae1edfc+	telefontilbake	OK	22	lite	samtidig	
+2026-12-14 12:04	hjelpknapp-244	ddae1edfc+	telefonflate	OK	74	lite	samtidig	
+2026-12-14 12:04	hjelpknapp-244	ddae1edfc+	hjelpknapptest	OK	40	lite	samtidig	
+2026-12-14 12:04	hjelpknapp-244	ddae1edfc+	itemcardtest	OK	14	lite	samtidig	
+2026-12-14 12:05	hjelpknapp-244	fb8db3d16	hjelpknapptest	OK	37	lite	samtidig	
+2026-12-14 12:05	hjelpknapp-244	fb8db3d16	hbtest	OK	13	lite	samtidig	
+2026-12-14 12:06	hjelpknapp-244	fb8db3d16	docktest	OK	54	lite	samtidig	
+2026-12-14 12:05	ccr-5e1ba2f4-pusvyd	1382d31+	hbtest	OK	41	lite	samtidig	
+2026-12-14 12:05	ccr-5e1ba2f4-pusvyd	1382d31+	itemcardtest	FEIL	17	lite	samtidig	FEIL hele Håndboka igjen; oppslagskapitlet har ingen prikker og ingen «Jeg kan dette»  {'n': 0, 'dots': 0, 'skip': 0, 'chs': 7}
+2026-12-14 12:05	ccr-5e1ba2f4-pusvyd	1382d31+	rulestest	FEIL	6	lite	samtidig	FEIL R3: the Regler app: here and now with the grid of species and gear, a tap shows the check, and ten rules told plainly (the catch over the quota from steg 1
+2026-12-14 12:05	ccr-5e1ba2f4-pusvyd	1382d31+	trinntest	OK	19	lite	samtidig	
+2026-12-14 12:08	ccr-5e1ba2f4-pusvyd	1382d31+	hbtest	OK	40	lite	samtidig	
+2026-12-14 12:08	ccr-5e1ba2f4-pusvyd	1382d31+	itemcardtest	OK	18	lite	samtidig	
+2026-12-14 12:08	ccr-5e1ba2f4-pusvyd	1382d31+	rulestest	OK	6	lite	samtidig	
+2026-12-14 12:09	ccr-5e1ba2f4-pusvyd	1382d31+	telefontilbake	OK	28	lite	samtidig	
+2026-12-14 12:09	ccr-5e1ba2f4-pusvyd	1382d31+	vederlagvarsel	OK	16	lite	samtidig	
+2026-12-14 12:09	ccr-5e1ba2f4-pusvyd	1382d31+	guidetest	OK	10	lite	samtidig	
+2026-12-14 12:15	ccr-5e1ba2f4-pusvyd	1382d31+	hbtest	OK	39	lite	samtidig	
+2026-12-14 12:15	ccr-5e1ba2f4-pusvyd	1382d31+	telefontilbake	OK	27	lite	samtidig	
+2026-12-14 12:25	ccr-5e1ba2f4-pusvyd	1382d31+	hbtest	OK	43	lite	samtidig	
+2026-12-14 12:25	ccr-5e1ba2f4-pusvyd	1382d31+	itemcardtest	OK	17	lite	samtidig	
+2026-12-14 12:25	ccr-5e1ba2f4-pusvyd	1382d31+	telefontilbake	OK	26	lite	samtidig	
+2026-12-14 12:46	ccr-5e1ba2f4-pusvyd	1382d31+	hbtest	OK	42	lite	alene	
+2026-12-14 12:50	ccr-5e1ba2f4-pusvyd	11c6d96+	hbtest	OK	46	lite	samtidig	
+2026-12-14 12:50	ccr-5e1ba2f4-pusvyd	11c6d96+	itemcardtest	OK	18	lite	samtidig	
+2026-12-14 12:50	ccr-5e1ba2f4-pusvyd	11c6d96+	telefontilbake	OK	28	lite	samtidig	
+2026-12-14 12:53	ccr-5e1ba2f4-pusvyd	0103fd2	hjelpknapptest	OK	57	lite	samtidig	
+2026-12-14 12:53	ccr-5e1ba2f4-pusvyd	0103fd2	hbtest	OK	46	lite	samtidig	
+2026-12-14 12:54	ccr-5e1ba2f4-pusvyd	0103fd2	itemcardtest	OK	17	lite	samtidig	
+2026-12-14 12:54	ccr-5e1ba2f4-pusvyd	0103fd2	telefontilbake	OK	25	lite	samtidig	
+2026-12-14 13:39	claude/dreamy-mendel-mrgu89	66a47b4	spillnavn	OK	14	lite	samtidig	
+2026-12-14 13:40	claude/dreamy-mendel-mrgu89	66a47b4	pwatest	OK	36	lite	samtidig	
+2026-12-14 13:40	claude/dreamy-mendel-mrgu89	66a47b4	rttest	FEIL	41	lite	samtidig	FEIL she glides onto the relay from the 15 s track over 2 s, slowing for a moment, with no jump  [0.0, 1.05]
+2026-12-14 13:44	claude/dreamy-mendel-mrgu89	66a47b4	sqltest	OK	241	lite	samtidig	
+2026-12-14 13:44	claude/dreamy-mendel-mrgu89	66a47b4	kanaltest	OK	38	lite	samtidig	
+2026-12-14 13:44	claude/dreamy-mendel-mrgu89	66a47b4	csptest	OK	90	lite	samtidig	
+2026-12-14 13:44	claude/dreamy-mendel-mrgu89	66a47b4	docktest	OK	69	lite	samtidig	
+2026-12-14 13:44	claude/dreamy-mendel-mrgu89	66a47b4	boottest	OK	12	lite	samtidig	
+2026-12-14 13:44	claude/dreamy-mendel-mrgu89	66a47b4	trip2	OK	11	lite	samtidig	
+2026-12-14 13:45	claude/dreamy-mendel-mrgu89	66a47b4	bootgtest	OK	97	lite	samtidig	
+2026-12-14 13:45	claude/dreamy-mendel-mrgu89	66a47b4	installtest	OK	16	lite	samtidig	
+2026-12-14 14:06	ccr-5e1ba2f4-pusvyd	124baf7+	hbtest	OK	44	lite	samtidig	
+2026-12-14 14:06	ccr-5e1ba2f4-pusvyd	124baf7+	hjelpknapptest	OK	57	lite	samtidig	
+2026-12-14 14:07	ccr-5e1ba2f4-pusvyd	124baf7+	docktest	OK	69	lite	samtidig	
+2026-12-14 14:09	ccr-5e1ba2f4-pusvyd	124baf7+	vhfui	OK	160	lite	samtidig	
+2026-12-14 14:10	ccr-5e1ba2f4-pusvyd	124baf7+	hbtest	OK	45	lite	samtidig	
+2026-12-14 14:10	ccr-5e1ba2f4-pusvyd	124baf7+	hjelpknapptest	OK	57	lite	samtidig	

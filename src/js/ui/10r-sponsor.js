@@ -50,7 +50,7 @@ var SPUI = (() => {
     if (!S0.length) return no ? 'Ingen ennå. Spillet har samarbeidspartnere bare med skriftlig avtale, og da står de her med det avtalen gjelder. En sponset vare koster det samme og virker likt som den usponsede.'
       : 'None yet. The game has partners only with a written agreement, and then they are listed here with what the agreement covers. A sponsored item costs the same and works the same as the unsponsored one.';
     return (no ? 'Samarbeidspartnere med skriftlig avtale: ' : 'Partners with a written agreement: ') + S0.map(s => s.name + ' (' + s.on.map(r => r.kind === 'item' && EQUIP[r.target] ? (r.data.model || EQUIP[r.target].name[no ? 'no' : 'en']) : r.kind).join(', ') + ')').join('; ') +
-      (no ? '. En sponset vare koster det samme og virker likt som den usponsede. Lenker til samarbeidspartnere åpner utenfor spillet, og Det Store Blå er ikke part i noe kjøp der.' : '. A sponsored item costs the same and works the same as the unsponsored one. Links to partners open outside the game, and Det Store Blå is no party to any purchase there.');
+      (no ? '. En sponset vare koster det samme og virker likt som den usponsede. Lenker til samarbeidspartnere åpner utenfor spillet, og Det Store Blå er ikke part i noe kjøp der.' : '. A sponsored item costs the same and works the same as the unsponsored one. Links to partners open outside the game, and The Cold Blue is no party to any purchase there.');
   }
   // a click out is counted (sp_click, the placement only)
   document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a.ic-sp-link'); if (a && typeof cloudEv === 'function') cloudEv('sp_click', {pl:+a.dataset.pl || 0}); });

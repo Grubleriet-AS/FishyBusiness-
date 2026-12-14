@@ -1,0 +1,107 @@
+{
+ "id": "levere-fisken",
+ "emne": "okonomi",
+ "type": "sporsmaal",
+ "tittel": [
+  "Hvordan leverer jeg fisken?",
+  "How do I land my catch?"
+ ],
+ "ord": [
+  [
+   "levere",
+   "lever",
+   "selge",
+   "selg",
+   "fiskemottak",
+   "mottak",
+   "sluttseddel",
+   "landing",
+   "lossing",
+   "losse",
+   "pris",
+   "betalt",
+   "kvalitet",
+   "inndratt",
+   "inndragning",
+   "lite betalt",
+   "lav pris"
+  ],
+  [
+   "land",
+   "landing",
+   "sell",
+   "fish plant",
+   "buyer",
+   "landing note",
+   "unload",
+   "price",
+   "paid",
+   "quality",
+   "grade",
+   "confiscated",
+   "paid little",
+   "low price"
+  ]
+ ],
+ "blokker": [
+  [
+   "Legg til i en havn med **fiskemottak**, åpne **Mottak › Lever** og trykk **Lever fangst**. Fangsten heises i land, og når lossingen er ferdig, får du **sluttseddelen** med oppgjøret. Ved naustet kan du ikke levere.",
+   "Moor in a harbour with a **fish plant**, open **Plant › Land** and press **Land the catch**. The catch is craned ashore, and when the unloading is done you get the **landing note** with the settlement. You cannot land at the boathouse."
+  ],
+  {
+   "h": [
+    "Hva du får betalt",
+    "What you are paid"
+   ]
+  },
+  [
+   "Prisen er per kilo rund vekt og følger arten, måneden og mottaket. Er det levert mye av samme art på et mottak nylig, også av de andre spillerne, betaler det litt mindre, men aldri under minsteprisen. Da kan det lønne seg å levere et annet sted.",
+   "The price is per kilo round weight and follows the species, the month and the plant. If much of the same species has been landed at a plant lately, by the other players too, it pays a little less, but never below the minimum price. Then it can pay to land somewhere else."
+  ],
+  {
+   "li": [
+    [
+     "Størrelsen og kvaliteten spiller også inn. **Ekstra** gir [[kval.e.pst]] % av prisen for A, B gir [[kval.b.pst]] % og **Skadd** [[kval.x.pst]] %. **Vrak** gir nesten ingenting.",
+     "The size and the grade count too. **Extra** pays [[kval.e.pst]] % of the A price, B [[kval.b.pst]] % and **Damaged** [[kval.x.pst]] %. **Reject** pays next to nothing."
+    ],
+    [
+     "Hvordan du holder fisken fersk, står i [[is-og-kvalitet]].",
+     "How to keep the fish fresh is in [[is-og-kvalitet]]."
+    ]
+   ]
+  },
+  {
+   "h": [
+    "Fisk over kvoten",
+    "Fish over the quota"
+   ]
+  },
+  [
+   "Torsk ut over kvoten din blir **inndratt** ved levering: du får bare [[kvote.vederlag]] % av verdien igjen, og ingenting for fangst du har tatt over kvoten med vilje. Se [[torskekvoten]].",
+   "Cod beyond your quota is **confiscated** at the landing: you get back only [[kvote.vederlag]] % of its value, and nothing for catch you took over the quota on purpose. See [[torskekvoten]]."
+  ],
+  {
+   "h": [
+    "Sluttseddelen",
+    "The landing note"
+   ]
+  },
+  [
+   "Sluttseddelen viser hver art med kvalitet, kilo og pris, det som er inndratt og hvorfor, og hva som trekkes: avgiftene, og mannskapets lott når du har mannskap. Felleskostnadene for turen, som drivstoff, is og agn, er alt betalt; på sluttseddelen trekkes de fra før fangsten deles med mannskapet. Sløyd fisk står med sløyd vekt, og rundvekta, som kvoten regnes i, står i en egen rad.",
+   "The landing note shows each species with grade, kilos and price, what was confiscated and why, and what is taken off: the levies, and the crew’s share when you have a crew. The trip’s shared costs, such as fuel, ice and bait, are already paid; on the landing note they are taken off before the catch is shared with the crew. Gutted fish is listed by its gutted weight, and the round weight, which the quota goes by, has a row of its own."
+  ]
+ ],
+ "se": [
+  "lasterommet-fullt",
+  "torskekvoten"
+ ],
+ "flater": [
+  "lever"
+ ],
+ "kilde": [
+  [
+   "Lovdata: forskrift om inndraging av fangst og bruk av inndregne midlar (FOR-2010-03-12-390) § 3, vederlaget",
+   "Lovdata: the regulation on confiscation of catch (FOR-2010-03-12-390) § 3, the compensation"
+  ]
+ ]
+}

@@ -174,7 +174,7 @@
             '</p></div>');
       } else if (fsK){
         // (not signed in, or the list could not be fetched: no kilo list under the sea time filter)
-        h.push('<div class="ph-card"><p class="ph-note">' + (T ? L('Fikk ikke hentet topplista. Prøver igjen om litt.', 'Could not fetch the leaderboard. Trying again shortly.') : L('Topplista etter fartstid vises når du er logget inn på detstorebla.no eller i appen.', 'The leaderboard by sea time shows when you are signed in on detstorebla.no or in the app.')) + '</p></div>');
+        h.push('<div class="ph-card"><p class="ph-note">' + (T ? L('Fikk ikke hentet topplista. Prøver igjen om litt.', 'Could not fetch the leaderboard. Trying again shortly.') : L('Topplista etter fartstid vises når du er logget inn på ' + gameHome('no').slice(8) + ' eller i appen.', 'The leaderboard by sea time shows when you are signed in on ' + gameHome('en').slice(8) + ' or in the app.')) + '</p></div>');
       } else if (T && !T.err){
         const d = T.data, rows = d ? d.rows || [] : null, pn = id => { const q = id && portById(id); return escT(q ? q.name : id || '–'); }, money = true, wv = v => v == null ? '–' : fmt(Math.round(v), 0);
         const mine = S.lic && S.company ? co(S.company) : '';
@@ -195,10 +195,10 @@
             fbWhy(d) +
             '</p></div>');
       } else if (grp === 'lukket'){
-        h.push('<div class="ph-card"><p class="ph-note">' + L('Topplista for lukket gruppe, med alle spillerne langs kysten, vises når du er logget inn på detstorebla.no eller i appen.', 'The closed group\'s leaderboard, with all the players along the coast, shows when you are signed in on detstorebla.no or in the app.') + '</p></div>');
+        h.push('<div class="ph-card"><p class="ph-note">' + L('Topplista for lukket gruppe, med alle spillerne langs kysten, vises når du er logget inn på ' + gameHome('no').slice(8) + ' eller i appen.', 'The closed group\'s leaderboard, with all the players along the coast, shows when you are signed in on ' + gameHome('en').slice(8) + ' or in the app.') + '</p></div>');
       } else {
         const rows = toplist(Math.max(0, w));
-        h.push('<div class="ph-card"><table class="ph-tbl"><tr><th>#</th><th>' + L('Fartøy', 'Vessel') + '</th><th>' + L('Havn', 'Port') + '</th><th class="n">kg</th></tr>' + rows.map((r, i) => '<tr class="' + (r.me ? 'me' : '') + '"><td>' + (i + 1) + '</td><td>' + (r.me ? me : r.name) + '</td><td>' + r.port + '</td><td class="n">' + fmt(r.kg, 0) + '</td></tr>').join('') + '</table><p class="ph-note">' + L('Landet kvantum hos mottakene rundt hjemhavna di. Den nasjonale topplista med de andre spillerne vises når du er logget inn på detstorebla.no eller i appen.', 'Landed weight at the plants round your home harbour. The national leaderboard with the other players shows when you are signed in on detstorebla.no or in the app.') + '</p></div>');
+        h.push('<div class="ph-card"><table class="ph-tbl"><tr><th>#</th><th>' + L('Fartøy', 'Vessel') + '</th><th>' + L('Havn', 'Port') + '</th><th class="n">kg</th></tr>' + rows.map((r, i) => '<tr class="' + (r.me ? 'me' : '') + '"><td>' + (i + 1) + '</td><td>' + (r.me ? me : r.name) + '</td><td>' + r.port + '</td><td class="n">' + fmt(r.kg, 0) + '</td></tr>').join('') + '</table><p class="ph-note">' + L('Landet kvantum hos mottakene rundt hjemhavna di. Den nasjonale topplista med de andre spillerne vises når du er logget inn på ' + gameHome('no').slice(8) + ' eller i appen.', 'Landed weight at the plants round your home harbour. The national leaderboard with the other players shows when you are signed in on ' + gameHome('en').slice(8) + ' or in the app.') + '</p></div>');
       }
     }
     h.push('</div>'); return h.join('');

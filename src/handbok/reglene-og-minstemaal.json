@@ -1,0 +1,115 @@
+{
+ "id": "reglene-og-minstemaal",
+ "emne": "kvote",
+ "type": "fakta",
+ "tittel": [
+  "Regler: kan jeg fiske her?",
+  "Rules: may I fish here?"
+ ],
+ "ord": [
+  [
+   "regler",
+   "regelverk",
+   "lov",
+   "lovlig",
+   "forbudt",
+   "minstemål",
+   "minstemal",
+   "for liten",
+   "undermåls",
+   "fjordlinje",
+   "grunnlinje",
+   "fredning",
+   "stengt felt",
+   "lovdata",
+   "hvor stor",
+   "størrelse",
+   "lengde"
+  ],
+  [
+   "rules",
+   "regulations",
+   "law",
+   "legal",
+   "forbidden",
+   "minimum size",
+   "too small",
+   "undersized",
+   "fjord line",
+   "baseline",
+   "closed season",
+   "closed area",
+   "how big",
+   "size",
+   "length"
+  ]
+ ],
+ "blokker": [
+  [
+   "**Regler** svarer på om du kan fiske der du er, med din båt og ditt redskap, i dag. Den har tre faner: **Her og nå**, **Sjekk** og **Lær mer**. Reglene er forenklet og ikke laget sammen med Fiskeridirektoratet.",
+   "**Rules** answers whether you may fish where you are, with your boat and your gear, today. It has three tabs: **Here and now**, **Check** and **Learn**. The rules are simplified and not made together with the Directorate of Fisheries."
+  ],
+  {
+   "li": [
+    [
+     "**Her og nå** sier Ja, Ja, men eller Nei, med grunnene og paragrafen bak, viser alle arter og redskap her i dag, og hvor du er: sonen, fjordlinjene, avstanden til grunnlinja og minstemålene her.",
+     "**Here and now** says Yes, Yes, but or No, with the reasons and the paragraph behind them, shows every species and gear here today, and where you are: the zone, the fjord lines, the distance to the baseline and the minimum sizes here."
+    ],
+    [
+     "**Sjekk** lar deg velge art, redskap, båtlengde, måned og sted, og svarer for det.",
+     "**Check** lets you pick species, gear, boat length, month and place, and answers for that."
+    ],
+    [
+     "**Lær mer** forklarer fjordlinjene, minstemålene, fredningstidene, de stengte feltene og hva som skjer med fangst over kvoten.",
+     "**Learn** explains the fjord lines, the minimum sizes, the closed seasons, the closed areas and what happens to catch over the quota."
+    ]
+   ]
+  },
+  {
+   "h": [
+    "Minstemålene",
+    "The minimum sizes"
+   ]
+  },
+  [
+   "Fisk under minstemålet slippes ut igjen. Målene følger stedet:",
+   "Fish under the minimum size is released again. The sizes follow the place:"
+  ],
+  {
+   "tabell": "minstemaal"
+  },
+  {
+   "li": [
+    [
+     "Nord for 62° N innenfor 4 nautiske mil fra grunnlinja er minstemålet for torsk [[min.torsk.n4]] cm.",
+     "North of 62° N within 4 nautical miles of the baseline the minimum size for cod is [[min.torsk.n4]] cm."
+    ],
+    [
+     "Innenfor 12 nautiske mil fra grunnlinja er det [[min.uer.i12]] cm for uer.",
+     "Within 12 nautical miles of the baseline it is [[min.uer.i12]] cm for redfish."
+    ],
+    [
+     "Kveita skal også veie minst [[min.kveite.kg]] kg. For breiflabb gjelder minstemålet i forskriften fisket med garn; spillet bruker det for all breiflabb.",
+     "The halibut must also weigh at least [[min.kveite.kg]] kg. For anglerfish the regulation’s minimum size is for fishing with nets; the game uses it for all anglerfish."
+    ]
+   ]
+  }
+ ],
+ "se": [
+  "torskekvoten",
+  "fiskeguiden"
+ ],
+ "kilde": [
+  [
+   "Lovdata: høstingsforskriften (FOR-2021-12-23-3910) § 47, minstemål",
+   "Lovdata: the harvesting regulations (FOR-2021-12-23-3910) § 47, minimum sizes"
+  ],
+  [
+   "Fiskeridirektoratets reguleringskart",
+   "The Directorate of Fisheries’ regulation map"
+  ]
+ ],
+ "flater": [
+  "regler"
+ ]
+}

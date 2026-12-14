@@ -100,7 +100,7 @@ function bootgNote(s){
 // the game is about to be built from the save: from here a lock counts
 function bootgIn(){
   const g = BOOTG, r = g.rec;
-  if (g.fails >= 4 && !r.safe){ bootgWrite(); const l = (navigator.language || 'no').toLowerCase(), en = !/^no|^nb|^nn/.test(l);   // (as bootFail says it)
+  if (g.fails >= 4 && !r.safe){ bootgWrite(); const l = (navigator.language || 'no').toLowerCase(), en = !/^no|^nb|^nn/.test(l) || gameLang() === 'en';   // (as bootFail says it)
     throw new Error(en ? 'The game has stopped while starting ' + g.fails + ' times in a row.' : 'Spillet har stoppet under oppstarten ' + g.fails + ' ganger på rad.'); }
   g.safe = r.safe || g.fails >= 3 || (g.fails === 2 && !r.took);
   r.in = true; r.vis = !document.hidden; r.at = Date.now(); r.act = g.safe ? 'safe' : r.took ? 'cloud' : null; r.save = g.save; r.safe = false; bootgWrite();
@@ -272,7 +272,7 @@ if (S && S.msgs) S.msgs = S.msgs.filter(m => !/^God morgen! Vi betaler /.test(m.
 // the coast radio is no longer kept among the messages (21.10.2026): what it has sent moves to the deck log's list
 if (S && S.msgs && S.msgs.some(m => m.from === 'Kystradio')){ S.radio = (S.radio || []).concat(S.msgs.filter(m => m.from === 'Kystradio').map(({t, from, no, en}) => ({t, from, no, en}))).slice(-40); S.msgs = S.msgs.filter(m => m.from !== 'Kystradio'); }
 // told once, when the save's years moved with the calendar (calMigrate)
-if (S && S.calTell){ delete S.calTell; if (Array.isArray(S.msgs)) S.msgs.push({t:S.t || 0, from:'Det Store Blå', read:false,
+if (S && S.calTell){ delete S.calTell; if (Array.isArray(S.msgs)) S.msgs.push({t:S.t || 0, from:gameName(S.lang), read:false,
   no:'Kalenderen i spillet er stilt: året er nå 2026, med årets ekte kvoter og regler. Alt du eier, er som før: penger, båter, redskap, mannskap og lån. Det du har fisket og tjent til nå, står som 2025 i regnskapet og i skatten. Regnskapsåret 2025 avsluttes som ved et vanlig nyttår, og du starter 2026 med nye kvoter.',
   en:'The game\'s calendar has been set: the year is now 2026, with the year\'s real quotas and rules. Everything you own is as before: money, boats, gear, crew and loans. What you have fished and earned so far stands as 2025 in the books and for the tax. The financial year 2025 is closed as at any new year, and you start 2026 with new quotas.'}); }
 if (S){ awayMs = Date.now() - (S.lastReal || Date.now()); } else S = newState();
@@ -474,7 +474,7 @@ bootMap().then(() => { bootDataLate(); bootStep('innlogging og skyen'); return c
 // again, start in safe mode (no 3D) or take back the game this device had before (the one now is kept as the one before, so it can be
 // had again the same way)
 function bootFail(e){
-  const msg = String(e && e.message || e), en = !/^no/.test((navigator.language || 'no').toLowerCase()) && !/^nb|^nn/.test((navigator.language || '').toLowerCase()), L = (no, eng) => en ? eng : no;
+  const msg = String(e && e.message || e), en = (!/^no/.test((navigator.language || 'no').toLowerCase()) && !/^nb|^nn/.test((navigator.language || '').toLowerCase())) || (typeof gameLang === 'function' && gameLang() === 'en'), L = (no, eng) => en ? eng : no;
   BOOTW.done = true;   // (not stuck: it stopped, and says so)
   bootgOut();   // (an error with the dialog, not a lock: BOOTG does not count it; each button below starts its count again)
   try { if (typeof cloudErr === 'function') cloudErr('boot: ' + msg, 'boot', e && e.stack); if (typeof errStart === 'function') errStart(); } catch (e2){}   // (the game is not coming: what waited for it goes now)
