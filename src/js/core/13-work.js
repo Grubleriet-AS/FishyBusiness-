@@ -372,6 +372,11 @@ function workAssign(as){
     if (q){ if (q.jw){ jn.set(q.jw, jn.get(q.jw) - 1); q.jw = null; } put(q, 'kokk', 'cook'); } }
   // stopped to gut: everyone free goes on deck, as long as there is room at the table and the tub
   if (ctx.stop) for (const p of P) if ((p.st === 'pause' || (alone && p.st === 'haling')) && !pRest(p) && pTired(p) < 0.85 && (ctx.sloy || ctx.is)){ const k = ctx.sloy && room('sloy') ? 'sloy' : ctx.is && room('is') && iceOpen() ? 'is' : null; if (k) put(p, k, 'stop'); }
+  // stopped with nobody at the table or the ice, all worn out (tilbakemelding #1099: alone with the energy nearly out and the tub full
+  // after the line, the toast said you gut, nobody did, and the deck waited until you fell asleep): a break at sea gives no rest, so the
+  // least tired awake goes, worn out or not, as you stand at the rail alone above
+  if (ctx.stop && (ctx.sloy || ctx.is) && !cnt('sloy') && !cnt('is')){ const q = P.filter(p => p.st === 'pause' && !pRest(p)).sort((a, b) => pTired(a) - pTired(b))[0];
+    const k = ctx.sloy ? 'sloy' : iceOpen() ? 'is' : null; if (q && k) put(q, k, 'stop'); }
   // the reels standing with nobody at them while she jigs (tilbakemelding #900, 08.12.2026, the havsjark with two hands: «står 2 stk og
   // sløyer og ingen og fisker»): the tub fills faster than the table guts, so the hands see to it first, and the reels wait. Measured on
   // 09.12.2026 over 108 runs of ten hours (2 to 8 reels, 1 to 4 hands, with and without you, three catch rates): sending a hand to the
