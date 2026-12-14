@@ -1,0 +1,69 @@
+{
+ "id": "garnet-tomt",
+ "emne": "redskap",
+ "type": "sporsmaal",
+ "tittel": [
+  "Hvorfor kommer det mindre om bord enn redskapet viser?",
+  "Why does less come aboard than the gear shows?"
+ ],
+ "ord": [
+  [
+   "garnet viser fisk",
+   "viser fisk",
+   "ingenting kommer",
+   "ingenting i båten",
+   "tomt garn",
+   "fisk forsvinner",
+   "borte",
+   "sluppet",
+   "ekkolodd"
+  ],
+  [
+   "net shows fish",
+   "shows fish",
+   "nothing comes",
+   "nothing in the boat",
+   "empty net",
+   "fish disappears",
+   "gone",
+   "released",
+   "echo sounder"
+  ]
+ ],
+ "blokker": [
+  [
+   "Det du ser i sjøen, er ikke det som kommer om bord. Bildet av redskapet tegner mer fisk enn det som henger der, og ekkoloddet viser all fisken som står under båten, ikke det redskapet tar.",
+   "What you see in the sea is not what comes aboard. The picture of the gear draws more fish than hangs there, and the echo sounder shows all the fish below the boat, not what the gear takes."
+  ],
+  {
+   "h": [
+    "Det som ikke kommer om bord",
+    "What does not come aboard"
+   ]
+  },
+  {
+   "li": [
+    [
+     "Fisk under minstemålet slippes ut når den kommer opp, og loggen sier hvor mange som ble sluppet. Det samme gjelder kveite som er for liten, for stor eller fredet ([[reglene-og-minstemaal]]).",
+     "Fish under the minimum size is released when it comes up, and the log says how many were released. The same goes for halibut that is too small, too large or protected ([[reglene-og-minstemaal]])."
+    ],
+    [
+     "Levende fisk du ikke har kvote til, slippes av juksa og lina. Fra garnet tas den om bord og inndras ([[kaste-torsk]]).",
+     "Live fish you have no quota for is released from the jig and the line. From the net it comes aboard and is confiscated ([[kaste-torsk]])."
+    ],
+    [
+     "Står redskapet lenge, blir det som henger dødt spist av ([[line-staatid]]). På dyp line kan spermhval og håkjerring ta fisk.",
+     "If the gear stands long, what hangs dead is eaten off ([[line-staatid]]). On deep line sperm whales and Greenland sharks can take fish."
+    ],
+    [
+     "Blir lasterommet fullt, stopper trekket, og resten står igjen i sjøen ([[lasterommet-fullt]]).",
+     "If the hold fills, the haul stops, and the rest stays in the sea ([[lasterommet-fullt]])."
+    ]
+   ]
+  }
+ ],
+ "se": [
+  "line-staatid",
+  "kaste-torsk"
+ ]
+}

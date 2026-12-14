@@ -1,0 +1,88 @@
+{
+ "id": "juksa-garn-eller-line",
+ "emne": "redskap",
+ "type": "veivalg",
+ "tittel": [
+  "Juksa, garn eller line?",
+  "Jig, nets or line?"
+ ],
+ "ord": [
+  [
+   "juksa",
+   "garn",
+   "line",
+   "lønner seg",
+   "tjener",
+   "tjene mest",
+   "best",
+   "velge redskap",
+   "hvilket redskap",
+   "mest penger"
+  ],
+  [
+   "jig",
+   "nets",
+   "longline",
+   "line",
+   "pays",
+   "earn",
+   "earn most",
+   "best",
+   "which gear",
+   "choose gear",
+   "most money"
+  ]
+ ],
+ "blokker": [
+  [
+   "Ingen av dem lønner seg alltid: det avhenger av båten, hvor mange dere er om bord, arten og hvor lenge du kan være borte. Fiskeguiden viser under **Redskap** hva hvert redskap tar, hvor lenge det bør stå og hvor mye torsk som følger med ([[fiskeguiden]]). Her er forskjellene du styrer etter.",
+   "None of them always pays best: it depends on the boat, how many you are aboard, the species and how long you can be away. The Fish guide shows under **Gear** what each gear takes, how long it should stand and how much cod comes along ([[fiskeguiden]]). Here are the differences you steer by."
+  ],
+  {
+   "h": [
+    "Juksa",
+    "The jig"
+   ]
+  },
+  [
+   "Ingen agn og ingen setting: du fisker mens båten ligger stille, med håndjuksa eller juksamaskiner. Fisken kommer levende om bord, og fisk du ikke har kvote til, slippes ut. Juksa trenger noen på feltet hele tiden, og settet slites ([[slitasje]]). Havfiskefartøyene jukser ikke.",
+   "No bait and no setting: you fish while the boat lies still, with a hand jig or jigging reels. The fish comes aboard alive, and fish you have no quota for is released. The jig needs someone on the ground all the time, and the set wears ([[slitasje]]). The ocean vessels do not jig."
+  ],
+  {
+   "h": [
+    "Garn",
+    "Nets"
+   ]
+  },
+  [
+   "Garn trenger minst [[redskap.garn.folk]] om bord og en garnhaler; på de minste båtene trekkes de for hånd, og det tar lengre tid. Fisken dør i garnet, så garnfisk når aldri den beste kvaliteten (breiflabbgarna er unntaket), og torsk du ikke har kvote til, kommer om bord og inndras. Garna slites for hvert trekk og må bøtes.",
+   "Nets need at least [[redskap.garn.folk]] aboard and a net hauler; on the smallest boats they are hauled by hand, which takes longer. The fish dies in the net, so net fish never reaches the best grade (the monkfish nets are the exception), and cod you have no quota for comes aboard and is confiscated. The nets wear with each haul and must be mended."
+  ],
+  {
+   "h": [
+    "Line",
+    "Line"
+   ]
+  },
+  [
+   "Lina trenger linehaler, stamper og agn, og hver stamp må egnes før den settes ([[agn-og-egning]]). Fisken lever på kroken de første timene og blir god, men står lina for lenge, blir den spist ([[line-staatid]]). Hyseline tar mest hyse; bankline tar lange, brosme, kveite og blåkveite.",
+   "The line needs a line hauler, tubs and bait, and each tub must be baited before it is set ([[agn-og-egning]]). The fish lives on the hook for the first hours and is good, but if the line stands too long it is eaten ([[line-staatid]]). Haddock line takes mostly haddock; bank line takes ling, tusk, halibut and Greenland halibut."
+  ],
+  {
+   "h": [
+    "Begge deler",
+    "Both"
+   ]
+  },
+  [
+   "Du kan jukse mens garn eller line står i sjøen ([[flere-redskap-samtidig]]).",
+   "You can jig while nets or line stand in the sea ([[flere-redskap-samtidig]])."
+  ]
+ ],
+ "se": [
+  "fiskeguiden",
+  "line-staatid",
+  "fiskeutstyr",
+  "baatene-side-om-side"
+ ]
+}

@@ -1,0 +1,103 @@
+{
+ "id": "kvota-er-full",
+ "emne": "kvote",
+ "type": "veivalg",
+ "tittel": [
+  "Kvota er full: hva nå?",
+  "The quota is full: what now?"
+ ],
+ "ord": [
+  [
+   "kvota full",
+   "kvoten full",
+   "full kvote",
+   "fisket opp",
+   "tom kvote",
+   "oppbrukt",
+   "torskekvota",
+   "torskekvote",
+   "vente",
+   "ny båt",
+   "kjøpe båt",
+   "hjemmel",
+   "lukket gruppe",
+   "hva nå"
+  ],
+  [
+   "quota full",
+   "quota is full",
+   "full quota",
+   "fished out",
+   "out of quota",
+   "cod quota",
+   "wait",
+   "new boat",
+   "buy a boat",
+   "licence",
+   "closed group",
+   "what now"
+  ]
+ ],
+ "blokker": [
+  [
+   "Når torskekvota er fisket opp i åpen eller lukket gruppe, står kortet **Torskekvoten er full** øverst i **Kvote › Mine kvoter**. Båten kan fortsatt fiske: det er torsken ut over kvoten som blir inndratt ved levering. Det er fire veier videre.",
+   "When the cod quota is fished in the open or the closed group, the card **The cod quota is full** stands at the top of **Quota › My quotas**. The boat can still fish: it is the cod beyond the quota that is confiscated at the landing. There are four ways on."
+  ],
+  {
+   "h": [
+    "Fisk andre arter",
+    "Fish other species"
+   ]
+  },
+  [
+   "Hyse, sei og de andre artene kan du fortsatt fiske. I åpen gruppe er hyse og sei fritt fiske; i lukket gruppe har de egne kvoter, som Mine kvoter viser. Velg redskap og sted som tar lite torsk: Fiskeguiden viser det under **Redskap**, øverst i **Vil du unngå torsk?** ([[fiskeguiden]]).",
+   "Haddock, saithe and the other species you can still fish. In the open group haddock and saithe are free fishing; in the closed group they have quotas of their own, which My quotas shows. Pick gear and places that take little cod: the Fish guide shows it under **Gear**, at the top in **Want to keep clear of the cod?** ([[fiskeguiden]])."
+  ],
+  [
+   "Fisker du videre der torsken er minst [[kvote.vilje.pst]] % av fisken, regnes torsken som tatt over kvoten med vilje, og da gir den ikke vederlag ([[inndratt]]).",
+   "If you keep fishing where the cod is at least [[kvote.vilje.pst]] % of the fish, the cod counts as taken over the quota on purpose, and then it gives no compensation ([[inndratt]])."
+  ],
+  {
+   "h": [
+    "Vent",
+    "Wait"
+   ]
+  },
+  [
+   "Ny kvote kommer 1. januar. I åpen gruppe kan maksimalkvoten bli økt i løpet av våren, og om høsten kan det bli fritt fiske; Kvote-appen sier det når det skjer. Mens ferskfiskordningen gjelder, går en andel av torsken du lander fersk hver uke utenom kvoten ([[torskekvoten]]).",
+   "A new quota comes on 1 January. In the open group the maximum quota may be raised during the spring, and in the autumn the fishing may be made free; the Quota app says so when it happens. While the fresh-fish scheme is on, a share of the cod you land fresh each week goes outside the quota ([[torskekvoten]])."
+  ],
+  {
+   "h": [
+    "Kjøp en båt med hjemmel",
+    "Buy a boat with a quota right"
+   ]
+  },
+  [
+   "En båt med hjemmel i lukket gruppe har sin egen fartøykvote, som ikke stoppes i løpet av året. Verftet selger dem under **Båthandel › Med kvoterett**, og det krever blad B. Hva hjemmelen gir og koster, står i [[hjemmel]], og hva som skjer med kvoten ved innbytte, i [[kvoten-ved-baatbytte]].",
+   "A boat with a quota right in the closed group has a vessel quota of her own, which is not stopped during the year. The yard sells them under **Boats › With a quota right**, and it needs blad B. What the right gives and costs is in [[hjemmel]], and what happens to the quota at a trade-in in [[kvoten-ved-baatbytte]]."
+  ],
+  {
+   "h": [
+    "Kjøp en hjemmel uten båt",
+    "Buy a quota right without a boat"
+   ]
+  },
+  [
+   "I **Kvote › Marked** selger andre spillere hjemler under **Hjemler**. Det krever blad B, og at du er registrert og på nett. Se [[selge-kvoten]].",
+   "In **Quota › Market** other players sell quota rights under **Rights**. It needs blad B, and that you are registered and online. See [[selge-kvoten]]."
+  ]
+ ],
+ "se": [
+  "torskekvoten",
+  "hjemmel",
+  "kaste-torsk",
+  "blad-b"
+ ],
+ "kilde": [
+  [
+   "Fiskeridirektoratet: reguleringen av fisket etter torsk, hyse og sei nord for 62° N i 2026 (J-209-2026)",
+   "The Directorate of Fisheries: the regulation of the fishing for cod, haddock and saithe north of 62° N in 2026 (J-209-2026)"
+  ]
+ ]
+}

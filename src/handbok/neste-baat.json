@@ -1,0 +1,107 @@
+{
+ "id": "neste-baat",
+ "emne": "baater",
+ "type": "veivalg",
+ "tittel": [
+  "Neste båt",
+  "The next boat"
+ ],
+ "ord": [
+  [
+   "neste båt",
+   "større båt",
+   "bytte båt",
+   "ny båt",
+   "vente",
+   "kjøpe nå",
+   "oppgradere",
+   "plastsnekke",
+   "plastsjark",
+   "havsjark",
+   "hurtigsjark",
+   "kystbåt",
+   "hvilken båt"
+  ],
+  [
+   "next boat",
+   "bigger boat",
+   "change boat",
+   "new boat",
+   "wait",
+   "buy now",
+   "upgrade",
+   "which boat"
+  ]
+ ],
+ "blokker": [
+  [
+   "Hvilken båt som er neste, avhenger av hva du vil fiske og hvor mange dere er om bord. Båtene står side om side i [[baatene-side-om-side]].",
+   "Which boat is next depends on what you want to fish and how many you are aboard. The boats stand side by side in [[baatene-side-om-side]]."
+  ],
+  {
+   "h": [
+    "Bli i åpen gruppe",
+    "Stay in the open group"
+   ]
+  },
+  [
+   "Under 11 meter kan båten fiske i åpen gruppe, når rederiet ikke har hjemmel og du er om bord. Taket på kvoten følger båtens lengdegruppe ([[torskekvoten]]). Rommet, redskapet og juksamaskinene følger båten, ikke lengden ([[baatene-side-om-side]]).",
+   "Under 11 metres the boat can fish in the open group, when the company has no quota right and you are aboard. The quota’s maximum follows the boat’s length group ([[torskekvoten]]). The hold, the gear and the jigging reels follow the boat, not the length ([[baatene-side-om-side]])."
+  ],
+  {
+   "h": [
+    "Kjøpe nå eller vente",
+    "Buy now or wait"
+   ]
+  },
+  [
+   "Kystbanken vil at du har [[handel.egenkapital.pst]] % av prisen selv, og det som er igjen av innbyttet etter at lånene er innfridd, regnes med ([[selge-eller-bytte-inn]]). Det du har fisket av kvoten i år, følger deg i åpen gruppe, så et bytte midt i året gir ikke ny kvote ([[kvoten-ved-baatbytte]]).",
+   "The bank wants you to have [[handel.egenkapital.pst]] % of the price yourself, and what is left of the trade-in after the loans are paid off counts ([[selge-eller-bytte-inn]]). What you have fished of the quota this year follows you in the open group, so a change in the middle of the year gives no new quota ([[kvoten-ved-baatbytte]])."
+  ],
+  {
+   "h": [
+    "Med hjemmel",
+    "With a quota right"
+   ]
+  },
+  [
+   "Vil du fiske torsk hele året, er neste steg en båt med hjemmel i lukket gruppe, under **Med kvoterett** ([[hjemmel]]). Det krever blad B ([[blad-b]]).",
+   "If you want to fish cod all year, the next step is a boat with a quota right in the closed group, under **With a quota right** ([[hjemmel]]). It needs blad B ([[blad-b]])."
+  ],
+  {
+   "h": [
+    "Kystflåten",
+    "The coastal fleet"
+   ]
+  },
+  [
+   "Fra 11 meter er båtene i **Kystflåten**. Uten hjemmel tar de torsk, hyse og sei bare som bifangst, og fra 15 meter gjelder fjordlinjene. Den eldre kystbåten står i [[kystbaaten]].",
+   "From 11 metres the boats are in the **Coastal fleet**. Without a quota right they take cod, haddock and saithe only as bycatch, and from 15 metres the fjord lines apply. The older coastal vessel is in [[kystbaaten]]."
+  ],
+  {
+   "h": [
+    "Før du bytter",
+    "Before you change"
+   ]
+  },
+  [
+   "Hva som følger med, og hva som blir igjen, står i [[innbytte]].",
+   "What comes along, and what stays behind, is in [[innbytte]]."
+  ]
+ ],
+ "se": [
+  "baatene-side-om-side",
+  "innbytte",
+  "hjemmel"
+ ],
+ "kilde": [
+  [
+   "Fiskeridirektoratet: deltakerforskriften for 2026 (J-30-2026), åpen og lukket gruppe",
+   "The Directorate of Fisheries: the participation regulations for 2026 (J-30-2026), the open and the closed group"
+  ],
+  [
+   "Lovdata: høstingsforskriften (FOR-2021-12-23-3910) § 31, fjordlinjene",
+   "Lovdata: the harvesting regulations (FOR-2021-12-23-3910) § 31, the fjord lines"
+  ]
+ ]
+}
