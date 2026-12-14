@@ -45,8 +45,8 @@
    ]
   },
   [
-   "Under 11 meter kan båten fiske i åpen gruppe, når rederiet ikke har hjemmel og du er om bord. Taket på kvoten følger lengden: [[kvote.u8.lengde]], [[kvote.u10.lengde]] og [[kvote.o10.lengde]] ([[torskekvoten]]). Rommet, redskapet og juksamaskinene følger båten, ikke lengden: se tabellen.",
-   "Under 11 metres the boat can fish in the open group, when the company has no quota right and you are aboard. The quota’s maximum follows the length: [[kvote.u8.lengde]], [[kvote.u10.lengde]] and [[kvote.o10.lengde]] ([[torskekvoten]]). The hold, the gear and the jigging reels follow the boat, not the length: see the table."
+   "Under 11 meter kan båten fiske i åpen gruppe, når rederiet ikke har hjemmel og du er om bord. Taket på kvoten følger båtens lengdegruppe ([[torskekvoten]]). Rommet, redskapet og juksamaskinene følger båten, ikke lengden ([[baatene-side-om-side]]).",
+   "Under 11 metres the boat can fish in the open group, when the company has no quota right and you are aboard. The quota’s maximum follows the boat’s length group ([[torskekvoten]]). The hold, the gear and the jigging reels follow the boat, not the length ([[baatene-side-om-side]])."
   ],
   {
    "h": [

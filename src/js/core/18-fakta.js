@@ -152,7 +152,7 @@ const HBF_TAB = {
   // the open group's cod quota for the game's year, by vessel length
   kvote:{kol:[['Båtlengde', 'Vessel length', 'lengde'], ['Taket ved årets start, tonn', 'Maximum at the start of the year, tonnes', 'maks'], ['Garantert, tonn', 'Guaranteed, tonnes', 'garantert']], rader:() => Object.keys(HBF_KG).map(g => 'kvote.' + g)},
   // (OV3) the offers with a licence at the yard (the tab «Med kvoterett»): the cod quota for the game's year and the yard's price now
-  hjemler:{kol:[['Båt med hjemmel', 'Boat with a licence', 'navn'], ['Torsk i år, tonn', 'Cod this year, tonnes', 'torsk'], ['Pris på verftet, kr', 'Price at the yard, kr', 'pris']],
+  hjemler:{kol:[['Båt med hjemmel', 'Boat with a quota right', 'navn'], ['Torsk i år, tonn', 'Cod this year, tonnes', 'torsk'], ['Pris på verftet, kr', 'Price at the yard, kr', 'pris']],
     rader:() => LIC_OFFERS.map(o => 'hjemmel.' + (o.k || o.id))},
   // the minimum sizes (§ 47) north and south of 62° N
   minstemaal:{kol:[['Art', 'Species', 'navn'], ['Nord for 62° N, cm', 'North of 62° N, cm', 'n'], ['Sør for 62° N, cm', 'South of 62° N, cm', 's']], rader:() => Object.keys(MIN47).map(sp => 'min.' + sp)}

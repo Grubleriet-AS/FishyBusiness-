@@ -78,6 +78,8 @@ const SPM = [
   ['Teller oppgraderingene i innbytteprisen?', 'innbytte'],
   ['Må autolineren mye lenger ut for å få fangst?', 'autoline'],
   ['Hvor kan den eldre kystbåten fiske?', 'kystbaaten'],
+  // (the kontroll of OV3: question 29 had its page from OV2b, but the new pages took it first; seen red: selge-eller-bytte-inn first)
+  ['Hvor mye sjø tåler båten?', 'vaeret-og-bolgene'],
   ['The quota is full, what now?', 'kvota-er-full', 'en'],
   ['Do I lose my quota if I trade in my boat?', 'kvoten-ved-baatbytte', 'en'],
   ['Jig, nets or longline: which pays?', 'juksa-garn-eller-line', 'en'],
