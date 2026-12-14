@@ -29,7 +29,34 @@ const SPM = [
   ['How long should a line stand?', 'line-staatid', 'en'],
   ['Is kg/h real hours or game hours?', 'spilltid', 'en'],
   ['How many jigging reels does each boat have?', 'baatene-side-om-side', 'en'],
+  // (OV2b, 14.12.2026) the menus of the first ten minutes, asked as a new player would. Seen red before the eight pages were there
+  ['Hvor leverer jeg fisken?', 'levere-fisken'],
+  ['Hvorfor fikk jeg så lite betalt for fisken?', 'levere-fisken'],
+  ['Hva er sluttseddelen?', 'levere-fisken'],
+  ['Hvor mye is trenger jeg?', 'is-og-kvalitet'],
+  ['Hvor får jeg kjøpt is?', 'is-og-kvalitet'],
+  ['Hvorfor blir fisken dårlig?', 'is-og-kvalitet'],
+  ['Hvorfor er lasterommet fullt?', 'lasterommet-fullt'],
+  ['Skal jeg sløye om bord?', 'lasterommet-fullt'],
+  ['Hvor kjøper jeg garn og line?', 'fiskeutstyr'],
+  ['Hvor mye torsk kan jeg fiske?', 'torskekvoten'],
+  ['Hva skjer med torsk over kvoten?', 'torskekvoten'],
+  ['Hva betyr rødt og gult i værvarselet?', 'vaeret-og-bolgene'],
+  ['Hvor store bølger tåler båten?', 'vaeret-og-bolgene'],
+  ['Hvilken fisk kan jeg fiske nå?', 'fiskeguiden'],
+  ['Hvor stor må torsken være?', 'reglene-og-minstemaal'],
+  ['Er det lov å fiske her?', 'reglene-og-minstemaal'],
+  ['Where do I sell my fish?', 'levere-fisken', 'en'],
+  ['How much ice do I need?', 'is-og-kvalitet', 'en'],
+  ['Why is my hold full?', 'lasterommet-fullt', 'en'],
+  ['What do the colours in the forecast mean?', 'vaeret-og-bolgene', 'en'],
+  ['What is the minimum size for cod?', 'reglene-og-minstemaal', 'en'],
+  // (the kontroll of OV2b: these two found another page first, or none)
+  ['Hva er minstemålet for torsk?', 'reglene-og-minstemaal'],
+  ['My fish went bad', 'is-og-kvalitet', 'en'],
 ];
+// the menus of the first ten minutes and the page each «?» opens (Magnus' «?», ui/07e-hjelpknapp.js, steg 244)
+const FLATER = {lever:'levere-fisken', is:'is-og-kvalitet', fiske:'fiskeutstyr', last:'lasterommet-fullt', vaer:'vaeret-og-bolgene', guide:'fiskeguiden', kvote:'torskekvoten', regler:'reglene-og-minstemaal'};
 
 export default async function (t){
   const K = t.K, O = K.OPPSLAG, S = K.newState(); K.set('S', S);
@@ -55,16 +82,21 @@ export default async function (t){
   t.eq([O.likt('kvota', 'kvoten'), O.likt('line', 'lina'), O.likt('båt', 'båtene'), O.likt('spilltimer', 'timer'), O.likt('kvote', 'kvotefaktor')].map(v => v > 0), [true, true, true, true, true], 'bøyninger og sammensetninger treffer');
   t.eq([O.likt('lin', 'lim'), O.likt('båt', 'bål'), O.likt('garn', 'gass'), O.likt('torsk', 'hyse')], [0, 0, 0, 0], 'ulike ord treffer ikke');
   // a search with nothing to find says so (the app offers «Send spørsmålet»)
-  t.ok(O.sok('xqzv blørp').tom, 'et søk uten treff er tomt');
+  // (OV2b: «blørp» came close enough to «blødd» on the ice page, as a misspelling should; the nonsense is now further from every word)
+  t.ok(O.sok('xqzv qjirk').tom, 'et søk uten treff er tomt');
   t.ok(!O.sok('').sider.length, 'et tomt søk gir ingen treff');
-  // the page a place in the game belongs to: none of the three pages has one yet, and a place that is not a page's gives null
-  t.eq([O.forFlate('vaer'), O.forFlate('finnesikke')], [null, null], 'forFlate gir null for en flate uten side');
+  // the page a place in the game belongs to, for the eight menus of the first ten minutes; a place that is not a page's gives null
+  t.eq(Object.keys(FLATER).map(f => (O.forFlate(f) || {}).id || null), Object.values(FLATER), 'forFlate gir siden for hver av de åtte menyene');
+  t.eq([O.forFlate('agn'), O.forFlate('finnesikke')], [null, null], 'forFlate gir null for en flate uten side');
+  // the common questions on the front page, in the order a new player meets them
+  { const v = O.vanlige(), at = id => v.indexOf('data-id="' + id + '"');
+    t.ok(['levere-fisken', 'is-og-kvalitet', 'lasterommet-fullt', 'torskekvoten', 'spilltid'].every((id, i, a) => at(id) >= 0 && (!i || at(a[i - 1]) < at(id))), 'Vanlige spørsmål: levering, is, lasterom, kvote, spilltid i den rekkefølgen'); }
   { const J = JSON.parse(PAKKE); J.sider.push({id:'vei-prove', emne:'kvote', type:'veivalg', tittel:['Kvota er full', 'The quota is full'], ord:[['full'], ['full']], blokker:[['Tre veier.', 'Three ways.'], {h:['Vent', 'Wait']}, ['Vent til nyttår.', 'Wait.'], {h:['Bytt', 'Change']}, {li:[['Bytt båt, se [[spilltid]].', 'Change.']]}]},
       {id:'spm-prove', emne:'spillet', type:'sporsmaal', tittel:['Spørsmål', 'Question'], ord:[['x'], ['x']], blokker:[{h:['Over', 'Head']}, ['Svaret er **ja**.', 'Yes.'], ['Mer.', 'More.']]});
     J.sider.push({id:'fet-prove', emne:'spillet', type:'fakta', tittel:['Fet', 'Bold'], ord:[['x'], ['x']], blokker:[['Se **a*b** her.', 'See.']]});
-    J.sider.push({id:'vaer-prove', emne:'sikkerhet', type:'fakta', tittel:['Været', 'The weather'], ord:[['vær'], ['weather']], blokker:[['Tekst.', 'Text.']], flater:['vaer', 'lever']});
+    J.sider.push({id:'vaer-prove', emne:'sikkerhet', type:'fakta', tittel:['Været', 'The weather'], ord:[['vær'], ['weather']], blokker:[['Tekst.', 'Text.']], flater:['agn', 'havn']});
     const K2 = t.fresh({fetch:() => Promise.resolve({ok:true, json:() => Promise.resolve(J)})}); K2.set('S', K2.newState()); await K2.OPPSLAG.hent();
-    t.eq([K2.OPPSLAG.forFlate('vaer'), K2.OPPSLAG.forFlate('lever'), K2.OPPSLAG.forFlate('kvote')].map(s => s && s.id), ['vaer-prove', 'vaer-prove', null], 'forFlate gir siden som har flaten');
+    t.eq([K2.OPPSLAG.forFlate('agn'), K2.OPPSLAG.forFlate('havn'), K2.OPPSLAG.forFlate('bank')].map(s => s && s.id), ['vaer-prove', 'vaer-prove', null], 'forFlate gir siden som har flaten');
     // the four types as they are shown: veivalg with each way a card of its own, sporsmaal with the answer (its first paragraph) set
     // apart, sideomside with the table first, fakta as written; bold, and a link to a page by its title
     const H = id => K2.OPPSLAG.html(id), cnt = (s, x) => s.split(x).length - 1;

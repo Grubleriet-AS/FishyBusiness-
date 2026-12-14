@@ -23,17 +23,8 @@ SIZE = "(s => { const e = document.querySelector(s); if (!e || e.hidden) return 
 EV = "(k => window.__ev.filter(e => e[0] === k))"
 
 
-async def med_vaer(route):
-    # the pages as the build laid them out, with «spilltid» on the weather app
-    r = await route.fetch(); j = await r.json()
-    for s in j['sider']:
-        if s['id'] == 'spilltid': s['flater'] = ['vaer']
-    await route.fulfill(response=r, body=json.dumps(j))
-
-
 async def run(b, w, h, tag, full):
     pg = await b.new_page(viewport={'width': w, 'height': h}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-    await pg.route('**/handbok.json*', med_vaer)
     await boot(pg)
     # the funnel: every event the game sends, kept here (cloudEv sends nothing without a cloud session in a test)
     await pg.evaluate("window.__ev = []; cloudEv = (k, d) => window.__ev.push([k, d]); S.boat.status = 'port'; renderActs()")
@@ -48,22 +39,22 @@ async def run(b, w, h, tag, full):
     check(await pg.evaluate("!document.querySelector('" + q + "').classList.contains('mangler')"), tag + ': Vær har en side, så «?» er ikke grå (oppdatert da sidene kom)')
     await pg.locator('#phView .ph-top').screenshot(path=os.path.join(OUT, tag + '-tittel-aktiv.png'))
     await tap(pg, q)
-    st = await pg.evaluate("({app:PHONE.app, side:!!document.querySelector('#phView #hbs-spilltid')})")
+    st = await pg.evaluate("({app:PHONE.app, side:!!document.querySelector('#phView #hbs-vaeret-og-bolgene')})")
     check(st['app'] == 'handbok' and st['side'], tag + ': «?» åpner siden i Håndboka', st)
-    check(await pg.evaluate(EV, 'hjelp') == [['hjelp', {'s': 'vaer', 'a': 'spilltid'}]], tag + ': trykket går til trakten som hjelp {s, a}', await pg.evaluate(EV, 'hjelp'))
+    check(await pg.evaluate(EV, 'hjelp') == [['hjelp', {'s': 'vaer', 'a': 'vaeret-og-bolgene'}]], tag + ': trykket går til trakten som hjelp {s, a}', await pg.evaluate(EV, 'hjelp'))
     check(await pg.evaluate("!document.querySelector('#phView .ph-top .hj-q')"), tag + ': Håndboka har ingen «?» selv')
     if full: await pg.screenshot(path=os.path.join(OUT, tag + '-side.png'))
     await tap(pg, '#phone .ph-nav [data-pa=back]')
     check(await pg.evaluate("PHONE.app") == 'vaer', tag + ': ‹ går tilbake til Vær')
-    # an app without a page: a grey «?» that says so, and a tap of its own in the funnel
-    await tap(pg, '#phone .ph-nav [data-pa=home]'); await tap(pg, '#phView [data-pa=open][data-a=kvote]')
+    # an app without a page: a grey «?» that says so, and a tap of its own in the funnel (Post: Kvote got its page in OV2b, 14.12.2026)
+    await tap(pg, '#phone .ph-nav [data-pa=home]'); await tap(pg, '#phView [data-pa=open][data-a=post]')
     g = await pg.evaluate("(e => e && {grey:e.classList.contains('mangler'), label:e.getAttribute('aria-label')})(document.querySelector('" + q + "'))")
-    check(g is not None and g['grey'] and 'ingen side' in g['label'], tag + ': Kvote, uten side, har en grå «?»', g)
+    check(g is not None and g['grey'] and 'ingen side' in g['label'], tag + ': Post, uten side, har en grå «?»', g)
     await pg.locator('#phView .ph-top').screenshot(path=os.path.join(OUT, tag + '-tittel-graa.png'))
     await tap(pg, q)
     st = await pg.evaluate("({app:PHONE.app, toast:(document.getElementById('toast') || {}).innerText || ''})")
-    check(st['app'] == 'kvote' and 'ingen side' in st['toast'], tag + ': en grå «?» blir i appen og sier at siden ikke finnes ennå', st)
-    check(await pg.evaluate(EV, 'hjelp_mangler') == [['hjelp_mangler', {'s': 'kvote'}]] and len(await pg.evaluate(EV, 'hjelp')) == 1,
+    check(st['app'] == 'post' and 'ingen side' in st['toast'], tag + ': en grå «?» blir i appen og sier at siden ikke finnes ennå', st)
+    check(await pg.evaluate(EV, 'hjelp_mangler') == [['hjelp_mangler', {'s': 'post'}]] and len(await pg.evaluate(EV, 'hjelp')) == 1,
           tag + ': det grå trykket telles for seg som hjelp_mangler {s}', await pg.evaluate(EV, 'hjelp_mangler'))
     await pg.evaluate("PHONE.show(false)"); await pg.wait_for_timeout(300)
     # the drawer: «Redskap» has a page (src/handbok/line-staatid.json), shown in the drawer, «Tilbake» to the page
@@ -92,10 +83,13 @@ async def run(b, w, h, tag, full):
             st = await pg.evaluate("(id => ({open:PHONE.isOpen(), app:PHONE.app, side:!!document.querySelector('#phView #hbs-' + id)}))", se)
             check(st['open'] and st['app'] == 'handbok' and st['side'], tag + ': «Se også» i skuffens side åpner ' + se + ' i Håndboka', st)
             await pg.evaluate("PHONE.show(false)"); await pg.wait_for_timeout(300)
-    # Om bord's tabs each count as the page they were: «Redskap» has a page, «Last» has none (yet), so the «?» turns grey on that tab
+    # Om bord's tabs each count as the page they were: «Redskap» has a page and «Last» its own (OV2b, 14.12.2026), so the «?» follows the tab
     await pg.evaluate("DOCK.open('last')"); await pg.wait_for_timeout(400)
     g = await pg.evaluate("(e => ({hjs:e.dataset.hjs, grey:e.classList.contains('mangler'), page:!!document.querySelector('#drawerBody #hbs-line-staatid')}))(document.getElementById('drawerHelp'))")
-    check(g == {'hjs': 'last', 'grey': True, 'page': False}, tag + ': på fanen «Last» i Om bord gjelder «?» fanen, og den er grå', g)
+    check(g == {'hjs': 'last', 'grey': False, 'page': False}, tag + ': på fanen «Last» i Om bord gjelder «?» fanen, som har sin egen side', g)
+    await tap(pg, '#drawerHelp')
+    check(await pg.evaluate("!!document.querySelector('#drawerBody #hbs-lasterommet-fullt')"), tag + ': «?» på fanen «Last» viser siden om lasterommet')
+    await tap(pg, '#drawerHelp')
     # a drawer page without a page: grey, stays on the page, counted apart
     await pg.evaluate("DOCK.open('agn')"); await pg.wait_for_timeout(400)
     g = await pg.evaluate("(e => ({shown:!e.hidden, grey:e.classList.contains('mangler')}))(document.getElementById('drawerHelp'))")
@@ -133,7 +127,7 @@ async def sent(b):
     # the pages come slowly: a tap on the «?» and then home before they come opens nothing behind the player's back
     pg = await b.new_page(viewport={'width': 800, 'height': 1280}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     async def treg(route):
-        await asyncio.sleep(2.5); await med_vaer(route)
+        await asyncio.sleep(2.5); r = await route.fetch(); await route.fulfill(response=r)
     await pg.route('**/handbok.json*', treg)
     await boot(pg)
     await pg.evaluate("window.__ev = []; cloudEv = (k, d) => window.__ev.push([k, d]); S.boat.status = 'port'; renderActs(); PHONE.show(true)"); await pg.wait_for_timeout(300)

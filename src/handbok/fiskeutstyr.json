@@ -1,0 +1,95 @@
+{
+ "id": "fiskeutstyr",
+ "emne": "redskap",
+ "type": "fakta",
+ "tittel": [
+  "Fiskeutstyr: redskapet du kjøper",
+  "Tackle: the gear you buy"
+ ],
+ "ord": [
+  [
+   "fiskeutstyr",
+   "utstyrsbutikk",
+   "butikk",
+   "kjøpe",
+   "redskap",
+   "garn",
+   "line",
+   "stamper",
+   "teiner",
+   "juksa",
+   "håndjuksa",
+   "juksamaskin",
+   "krok",
+   "blåse",
+   "dregg",
+   "haler"
+  ],
+  [
+   "tackle",
+   "tackle shop",
+   "shop",
+   "buy",
+   "gear",
+   "nets",
+   "longline",
+   "tubs",
+   "pots",
+   "jig",
+   "hand jig",
+   "jigging reel",
+   "hooks",
+   "buoy",
+   "anchor",
+   "hauler"
+  ]
+ ],
+ "blokker": [
+  [
+   "**Fiskeutstyr** er redskapssiden i utstyrsbutikken. Du handler i havn ved en utstyrsbutikk, eller bestiller i Nettet-appen og henter der. Er du ikke ved en, viser siden veien til den nærmeste.",
+   "**Tackle** is the gear page of the tackle shop. You buy in a harbour with a tackle shop, or order in the Net app and fetch it there. When you are not at one, the page shows the way to the nearest."
+  ],
+  {
+   "h": [
+    "Hva du får her",
+    "What you get here"
+   ]
+  },
+  {
+   "li": [
+    [
+     "Håndjuksa, når du ikke har en om bord.",
+     "A hand jig, when you have none aboard."
+    ],
+    [
+     "Garn, line i stamper, teiner, blåser og dregger, krok og juksesett.",
+     "Nets, line in tubs, pots, buoys and anchors, hooks and jig sets."
+    ],
+    [
+     "Bedre kniv, hott, juksamaskiner og juksesett, ett trinn om gangen.",
+     "A better knife, gaff, jigging reels and jig sets, one step at a time."
+    ],
+    [
+     "Selve juksamaskinene og halerne kjøpes under **Elektronikk og haler**.",
+     "The jigging reels and the haulers themselves are bought under **Electronics and haulers**."
+    ]
+   ]
+  },
+  [
+   "Hver båt har plass til et visst antall garn og stamper. Siden viser hvor mange flere du har plass til, og hva som er om bord. Hvor mye hver båt tar, står i [[baatene-side-om-side]].",
+   "Each boat has room for a certain number of nets and tubs. The page shows how many more you have room for, and what is aboard. How much each boat takes is in [[baatene-side-om-side]]."
+  ],
+  [
+   "Hvilken fisk hvert redskap tar, viser Fiskeguiden under **Redskap** ([[fiskeguiden]]). Hvor lenge det skal stå, står i [[line-staatid]].",
+   "Which fish each gear takes is in the Fish guide under **Gear** ([[fiskeguiden]]). How long it should stand is in [[line-staatid]]."
+  ]
+ ],
+ "se": [
+  "baatene-side-om-side",
+  "fiskeguiden",
+  "line-staatid"
+ ],
+ "flater": [
+  "fiske"
+ ]
+}

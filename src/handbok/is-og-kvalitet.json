@@ -1,0 +1,98 @@
+{
+ "id": "is-og-kvalitet",
+ "emne": "drift",
+ "type": "sporsmaal",
+ "tittel": [
+  "Hvor mye is trenger jeg?",
+  "How much ice do I need?"
+ ],
+ "ord": [
+  [
+   "is",
+   "ising",
+   "ise",
+   "iskasse",
+   "isrenne",
+   "kvalitet",
+   "fersk",
+   "ferskhet",
+   "bløgge",
+   "blødd",
+   "råtner",
+   "dårlig fisk",
+   "tom for is"
+  ],
+  [
+   "ice",
+   "icing",
+   "ice box",
+   "ice chute",
+   "quality",
+   "fresh",
+   "freshness",
+   "bleed",
+   "bled",
+   "spoil",
+   "out of ice",
+   "bad",
+   "went bad",
+   "spoiled",
+   "rotten"
+  ]
+ ],
+ "blokker": [
+  [
+   "Om lag [[is.perkg]] kg is per kg fisk, regnet av fisken slik den ligger i rommet (sløyd vekt når den er sløyd). Isen kjøpes i **Is** på fiskemottaket, og bare der.",
+   "About [[is.perkg]] kg of ice per kg of fish, counted on the fish as it lies in the hold (gutted weight once it is gutted). Ice is bought under **Ice** at the fish plant, and only there."
+  ],
+  {
+   "li": [
+    [
+     "Kortet i Is viser hvor mye is du har om bord, og hvor mye iskassa tar. **Fyll opp** fyller den.",
+     "The card under Ice shows how much ice you have aboard and how much the ice box holds. **Fill up** fills it."
+    ],
+    [
+     "Den første fyllingen is er gratis.",
+     "The first fill of ice is free."
+    ],
+    [
+     "Isen kommer fra isrenna på mottakskaia, og båten flytter seg dit selv om den ligger et annet sted i havna.",
+     "The ice comes down the chute at the plant’s quay, and the boat moves there by herself if she lies elsewhere in the harbour."
+    ],
+    [
+     "Isen på fisken tar plass i lasterommet; isen i iskassa gjør det ikke. Se [[lasterommet-fullt]].",
+     "The ice on the fish takes room in the hold; the ice in the ice box does not. See [[lasterommet-fullt]]."
+    ],
+    [
+     "Et bedre isolert lasterom fra verftet trenger mindre is. Båter med fryserom eller RSW-tanker bruker ikke is, og en båt med ismaskin lager is selv på sjøen.",
+     "A better insulated hold from the yard needs less ice. Boats with a freezer hold or RSW tanks use no ice, and a boat with an ice machine makes ice herself at sea."
+    ]
+   ]
+  },
+  {
+   "h": [
+    "Hvorfor isen betyr noe",
+    "Why the ice matters"
+   ]
+  },
+  [
+   "Fisken går ned i kvalitet over tid, og kvaliteten avgjør prisen (se [[levere-fisken]]). Iset fisk som kom frisk om bord, holder **Ekstra** i [[kval.e.dogn]] døgn, A til [[kval.a.dogn]] døgn, B til [[kval.b.dogn]] døgn og **Skadd** til [[kval.x.dogn]] døgn. Etter det er den **Vrak**.",
+   "The fish loses quality over time, and the grade decides the price (see [[levere-fisken]]). Iced fish that came aboard fresh keeps **Extra** for [[kval.e.dogn]] days, A until [[kval.a.dogn]] days, B until [[kval.b.dogn]] days and **Damaged** until [[kval.x.dogn]] days. After that it is **Reject**."
+  ],
+  {
+   "li": [
+    [
+     "Går du tom for is, ises ikke fangsten, og loggen sier fra. Fisk uten is blir fortere dårlig jo varmere det er i sjøen og lufta.",
+     "If you run out of ice, the catch is not iced, and the log says so. Fish without ice spoils faster the warmer the sea and the air."
+    ]
+   ]
+  }
+ ],
+ "se": [
+  "lasterommet-fullt",
+  "levere-fisken"
+ ],
+ "flater": [
+  "is"
+ ]
+}

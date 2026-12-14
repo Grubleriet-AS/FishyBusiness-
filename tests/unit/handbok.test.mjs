@@ -31,6 +31,28 @@ export default function (t){
   // what the code does not know, is undefined (never a guess, and never something of Object.prototype)
   t.eq(['baat.finnesikke.last', 'baat.sjark.finnesikke', 'baat.__proto__.navn', 'baat.sjark.constructor', 'baat.sjark', 'staa.trål.best', 'staa.line.pst.0', 'staa.line.pst.x', 'staa.garn.dor', 'tid.ukjent', 'ukjent', ''].map(k => K.hbFakta(k)),
     Array(12).fill(undefined), 'en nøkkel koden ikke kjenner, gir undefined');
+  // (OV2b, 14.12.2026) the keys of the pages for the menus of the first ten minutes. Seen red before core/18-fakta.js had them: every
+  // one undefined
+  t.eq(['bolgegul', 'bolgerod', 'vindgul', 'vindrod'].map(f => K.hbFakta('baat.sjark.' + f)), V.sjark.risk.slice(0, 4), 'fargene i Vær-varselet er båtens risk (riskLevel)');
+  t.eq([K.hbFakta('is.perkg'), K.hbFakta('sloy.torsk.pst'), K.hbFakta('sloy.sei.pst'), K.hbFakta('sloy.kveite.pst')], [K.ICE_PER_KG, Math.round(100 / K.SPECIES.torsk.uh), Math.round(100 / K.SPECIES.sei.uh), undefined],
+    'isen per kg fisk, og sløyd vekt som andel av rund (SPECIES uh) for torsk, hyse og sei');
+  t.eq(['e', 'a', 'b', 'x'].map(g => [K.hbFakta('kval.' + g + '.pst'), K.hbFakta('kval.' + g + '.dogn')]), [[Math.round(100 * K.GM.E), K.KEEP.d[1]], [100, K.KEEP.d[2]], [Math.round(100 * K.GM.B), K.KEEP.d[3]], [Math.round(100 * K.GM.X), K.KEEP.d[4]]],
+    'kvalitetene: betalt mot A (GM), og døgnene i is de holder (KEEP)');
+  t.eq([K.hbFakta('kval.v.pst'), K.hbFakta('kval.e.x')], [undefined, undefined], 'vrak og en ukjent del har ingen nøkkel');
+  t.eq([K.hbFakta('min.torsk.n'), K.hbFakta('min.torsk.s'), K.hbFakta('min.torsk.n4'), K.hbFakta('min.uer.i12'), K.hbFakta('min.kveite.kg'), K.hbFakta('min.hyse.n4'), K.hbFakta('min.lyr.n'), K.hbFakta('min.torsk.navn').en],
+    [K.MIN47.torsk.n, K.MIN47.torsk.s, K.MIN47.torsk.n4, K.MIN47.uer.i12, K.MIN47.kveite.kg, undefined, undefined, K.SPECIES.torsk.en], 'minstemålene er MIN47 (§ 47)');
+  t.eq([K.hbFakta('kvote.vederlag'), K.hbFakta('kvote.bifangst.pst'), K.hbFakta('kvote.bifangst.kg')], [Math.round(100 * K.CONF_PAY), Math.round(100 * K.BYCATCH.share), K.BYCATCH.cod], 'vederlaget og bifangsten uten adgang');
+  t.eq([K.hbFakta('kvote.aar'), K.hbFakta('kvote.u8.maks')], [undefined, undefined], 'uten spillklokke (S) har kvotene for året ingen verdi');
+  { // the quota for the game's year now, read in two years (docs/planer/handbok-oppslagsverk.md «Tall som skifter med året»)
+    const S0 = K.newState(); K.set('S', S0); const Hd = y => K.hOfDoy(y, 60), r = {};   // (1 March, at noon or so)
+    for (const y of [2026, 2028]){ S0.t = Hd(y) * 60; const O = K.yearQuota(y).open;
+      r[y] = [K.hbFakta('kvote.aar').no, K.hbFakta('kvote.u8.maks'), K.hbFakta('kvote.u10.garantert'), K.hbFakta('kvote.o10.maks'), K.hbFakta('kvote.kyst'), K.hbFakta('kvote.alder')];
+      t.eq(r[y], [String(y), O.max[0], O.guar[1], O.max[2], O.kyst, O.alder], y + ': kvotene er yearQuota for spillets år');
+      t.eq(K.hbTabell('kvote', 'no').rader.map(x => x[0]), ['Under 8 m', '8–9,99 m', '10–10,99 m'], y + ': kvotetabellen har de tre lengdene i åpen gruppe'); }
+    t.ok(JSON.stringify(r[2026]) !== JSON.stringify(r[2028]), 'kvotene følger året (2026 og 2028 er ulike)');
+    S0.t = Hd(2026) * 60; }
+  t.eq(K.hbTabell('minstemaal', 'en').rader.map(x => x[0]), Object.keys(K.MIN47).map(sp => K.SPECIES[sp].en), 'minstemåltabellen har en rad per art i MIN47');
+  t.eq(K.hbTabell('bolger', 'no').rader.length, Object.keys(V).filter(id => !V[id].lock).length, 'bølgetabellen har en rad per båt som kan kjøpes');
   // the numbers as a page shows them
   t.eq([K.hbVis(1150000, 'no'), K.hbVis(1150000, 'en'), K.hbVis(8.5, 'no'), K.hbVis(8.5, 'en'), K.hbVis(10, 'no'), K.hbVis(0.125, 'en'), K.hbVis({no:'a', en:'b'}, 'en'), K.hbVis(undefined, 'no')],
     ['1\u00a0150\u00a0000', '1,150,000', '8,5', '8.5', '10', '0.13', 'b', ''], 'tall med tusenskille og høyst to desimaler, norsk og engelsk; en tekst i sitt språk');
@@ -47,7 +69,7 @@ export default function (t){
   t.eq([K.hbTabell('finnesikke', 'no'), K.hbTabell('constructor', 'no')], [null, null], 'en tabell koden ikke kjenner, er null');
 
   // every page of src/handbok/: read by the same reader as the build, every mark and table known, the two languages asking for the same
-  const sider = lesAlle(SRC);
+  const sider = lesAlle(SRC);   // (with the game clock from above: the quota keys need one, as in the game)
   t.ok(sider.length >= 3, 'det er sider i src/handbok/ (' + sider.length + ')');
   for (const s of sider){
     const m = [0, 1].map(l => tekster(s, l).flatMap(x => K.hbMerker(x)));

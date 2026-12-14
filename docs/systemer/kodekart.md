@@ -3046,16 +3046,17 @@ STYRINGEN: SHE IS CARRIED ALONG THE BANE WHILE THE GAME IS LOOKED AT (Autonav 2.
   - 49 `styrLeg(pl, g, find)`
   - 63 `styrWatch(pl, b, d)`
 
-## `src/js/core/18-fakta.js` (64 linjer)
+## `src/js/core/18-fakta.js` (110 linjer)
 
 The handbook's facts (OV1, 14.12.2026, docs/planer/handbok-oppslagsverk.md)
 
 - **1** The handbook's facts (OV1, 14.12.2026, docs/planer/handbok-oppslagsverk.md)
-  - 25 `hbFakta(key)`
-  - 40 `hbVis(v, lang)`
-  - 50 `hbMerker(s)`
-  - 52 `hbTekst(s, lang)`
-  - 60 `hbTabell(key, lang)`
+  - 44 `hbKvote(p)`
+  - 56 `hbFakta(key)`
+  - 79 `hbVis(v, lang)`
+  - 89 `hbMerker(s)`
+  - 91 `hbTekst(s, lang)`
+  - 106 `hbTabell(key, lang)`
 
 ## `src/js/ui/01-i18n.js` (122 linjer)
 
@@ -3941,13 +3942,13 @@ Håndboka: chapters 2–6 of the on-boarding as drips, and the app that keeps ev
   - 270 `appSeen(id)`
   - 271 `hbUpdate()`
 
-## `src/js/ui/07d-oppslag.js` (197 linjer)
+## `src/js/ui/07d-oppslag.js` (198 linjer)
 
 The handbook's pages in the game (OV1–OV2, 14.12.2026, docs/planer/handbok-oppslagsverk.md)
 
 - **1** The handbook's pages in the game (OV1–OV2, 14.12.2026, docs/planer/handbok-oppslagsverk.md)
-- **36** the search (OV2). The words of the search, without the small ones, each matched against the words of a page: the title counts
-- **135** one page as HTML, by its type: a fakta page as it is written, sideomside with the table first, veivalg with each way (a
+- **37** the search (OV2). The words of the search, without the small ones, each matched against the words of a page: the title counts
+- **136** one page as HTML, by its type: a fakta page as it is written, sideomside with the table first, veivalg with each way (a
 
 ## `src/js/ui/07e-hjelpknapp.js` (54 linjer)
 

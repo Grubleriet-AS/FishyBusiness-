@@ -14,7 +14,8 @@ const OPPSLAG = (() => {
     mannskap:['Mannskap', 'Crew'], steder:['Steder', 'Places'], okonomi:['Økonomi', 'Money'], sikkerhet:['Sikkerhet og vær', 'Safety and weather'], spillet:['Spillet', 'The game']};
   // «Vanlige spørsmål» on the front page: the pages of type sporsmaal and veivalg, these first in this order (until OV7 gives the
   // numbers of what is read and searched for), the rest after them by title
-  const VANLIGE = ['spilltid'];
+  // (OV2b, 14.12.2026: in the order a new player meets them on the first trips: the landing, the ice, the hold, the quota)
+  const VANLIGE = ['levere-fisken', 'is-og-kvalitet', 'lasterommet-fullt', 'torskekvoten', 'spilltid'];
   // the pages, fetched once (the build's version in the address, so a new build never reads an old copy); a fetch that fails can
   // be tried again, and each failure is told to the error list
   function hent(){
