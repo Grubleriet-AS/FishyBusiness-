@@ -570,6 +570,9 @@ $('plotSet').addEventListener('click', e => { if (e.target.closest('[data-x]')){
     if (lost && !G3.isActive() && ((g && g.isContextLost()) || in3d)){ toast(S.lang === 'en' ? 'The 3D view was lost. The game is saved and loads again …' : '3D-visningen ble borte. Spillet lagres og lastes på nytt …'); save(); setTimeout(() => location.reload(), 600); return; }
     G3.show(true); };
   $('plotClose').onclick = close3d; $('ecClose').onclick = close3d; }
+// the camera's left and right on a drag, as the player chose (#501, Innstillinger -> Spill): one switch for the mouse, one for a finger,
+// read by the 3D view (view3d/25-controls.js), the pub and the naust; up and down are never turned
+function camTurnSign(e){ const st = S.settings || {}; return (e && e.pointerType === 'touch' ? st.camInvTouch : st.camInvMus) ? -1 : 1; }
 // Esc on a keyboard (Discord 10.12.2026: «lukke kart/navigasjons-visningen med ESC»): one press closes the topmost layer, and only it.
 // Taken on the window before the layers' own listeners (the phone, the book and the dock each had one, so one Esc could close two);
 // a text field and the search box keep their own, and a dialog keeps the key from what is under it. Last the chart plotter goes back to 3D, as

@@ -488,3 +488,12 @@ Gardinene sto på en linje med små folder langs den magnetiske øst-vest-retnin
 - **Kantlyset regnes ut fra linjas egen normal**, ikke fra en fast retning.
 - **Underkanten bølger**, og gardinene kommer og går i biter langs lengden, så buene slutter på himmelen.
 - **Test:** `aurorashot` (OK). Bilder fra fire retninger før og etter ble sendt til Jonas.
+
+## 5.72 Kameraet snudd mot venstre og høyre (#501, Magnus 14.12.2026)
+
+- **To brytere** under Innstillinger → Spill, kortet «Kameraet»: «PC (mus og penn)» (`S.settings.camInvMus`) og «Mobil og nettbrett (finger)» (`S.settings.camInvTouch`), begge av fra start. De ligger i lagringen, så valget følger spilleren; en lagring uten feltene er «Vanlig».
+- **Bare venstre og høyre** (Magnus' valg): på «Snudd» snur et drag mot høyre kameraet den andre veien. Opp og ned, zoomen og draget i kartet er som før.
+- **Hvilken bryter** avgjøres av `pointerType` i hver bevegelse (`camTurnSign(e)` i `ui/08-actions.js`): `touch` leser «Mobil», alt annet (mus, penn) leser «PC», og navnet sier det. En PC med berøringsskjerm bruker derfor begge, hver for sin inndata. Tastaturet snur ikke kameraet noe sted.
+- **Der det gjelder:** brua og kameraet rundt båten (`view3d/25-controls.js`), puben (`ui/09b-pub.js`) og naustet (`ui/09c-naust3d.js`). Garderoben (`ui/10g-wardrobe.js`) snur figuren, ikke kameraet, og følger ikke bryteren. Endringen gjelder fra neste drag, uten ny lasting.
+- `tests/kamerasnudd.py`: rød før (8 feil), grønn etter.
+
