@@ -8654,3 +8654,14 @@
 2026-12-14 12:53	ccr-5e1ba2f4-pusvyd	0103fd2	hbtest	OK	46	lite	samtidig	
 2026-12-14 12:54	ccr-5e1ba2f4-pusvyd	0103fd2	itemcardtest	OK	17	lite	samtidig	
 2026-12-14 12:54	ccr-5e1ba2f4-pusvyd	0103fd2	telefontilbake	OK	25	lite	samtidig	
+2026-12-14 13:39	claude/dreamy-mendel-mrgu89	66a47b4	spillnavn	OK	14	lite	samtidig	
+2026-12-14 13:40	claude/dreamy-mendel-mrgu89	66a47b4	pwatest	OK	36	lite	samtidig	
+2026-12-14 13:40	claude/dreamy-mendel-mrgu89	66a47b4	rttest	FEIL	41	lite	samtidig	FEIL she glides onto the relay from the 15 s track over 2 s, slowing for a moment, with no jump  [0.0, 1.05]
+2026-12-14 13:44	claude/dreamy-mendel-mrgu89	66a47b4	sqltest	OK	241	lite	samtidig	
+2026-12-14 13:44	claude/dreamy-mendel-mrgu89	66a47b4	kanaltest	OK	38	lite	samtidig	
+2026-12-14 13:44	claude/dreamy-mendel-mrgu89	66a47b4	csptest	OK	90	lite	samtidig	
+2026-12-14 13:44	claude/dreamy-mendel-mrgu89	66a47b4	docktest	OK	69	lite	samtidig	
+2026-12-14 13:44	claude/dreamy-mendel-mrgu89	66a47b4	boottest	OK	12	lite	samtidig	
+2026-12-14 13:44	claude/dreamy-mendel-mrgu89	66a47b4	trip2	OK	11	lite	samtidig	
+2026-12-14 13:45	claude/dreamy-mendel-mrgu89	66a47b4	bootgtest	OK	97	lite	samtidig	
+2026-12-14 13:45	claude/dreamy-mendel-mrgu89	66a47b4	installtest	OK	16	lite	samtidig	
