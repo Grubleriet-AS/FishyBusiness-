@@ -752,6 +752,11 @@ for _f in ('tools/release/autoprove.py', 'tests/autoprovetest.py', 'src/js/ui/08
 COVER['tools/release/autosak.py'] = []; COVER['tools/release/patchplukk.py'] = []   # (their own --selftest)
 for _f in ('src/js/core/05-vessels.js', 'src/js/ui/02-format-state.js', 'src/js/ui/07-guide.js', 'src/js/ui/04-panels-instruments.js', 'src/js/ui/phone/10-fartoy.js', 'src/js/ui/phone/09-vaer-post-salg-redning.js', 'src/js/ui/05f-turer.js'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['lasterom']))   # the hold's room: gutted weight and the ice (14.12.2026)
 
+# the loading screen's bar and hints (O3 of docs/planer/oppstart.md, #519): through the letter and «Start her» to the 3D view
+D3 += ['lastebar']
+for _f in ('src/js/ui/11-boot.js', 'src/js/core/01b-mapdata.js', 'tests/lastebar.py'):   # (not styles.css: a 3D start for every style tweak)
+    COVER[_f] = COVER.get(_f, []) + ['lastebar']
+
 # (last in the file, steg 225, 11.12.2026: it stood above the lines from «S5» on, so run as a script the tests registered below it
 # (leppetest, ordkvalitet, landfast, chunkstart) were in no list and covered no file: «changed» and «all» never ran them, and chunkstart,
 # named, ran without 3D. Imported (tools/regresjon/) they were there all along)

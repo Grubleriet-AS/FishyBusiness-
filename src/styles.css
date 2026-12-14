@@ -153,9 +153,14 @@ body.booting :is(#modal,#toast,#tip,#tutDim,#tutRing,#phone,#book,#showChip,#tur
 .ld-t{display:block;margin:14px auto 0;font-size:0;line-height:0;color:#f5f8fc;filter:drop-shadow(0 1px 2px rgba(0,8,24,.45)) drop-shadow(0 3px 18px rgba(0,8,24,.6))}
 .ld-t svg{display:block;height:min(32vh,58vw,330px);width:auto;margin:0 auto}
 @media (orientation:landscape){.ld-t svg{height:min(27vh,300px)}}
-.ld-bar{display:block;position:relative;width:min(220px,56vw);height:2px;margin:0 auto 12px;border-radius:2px;background:rgba(255,255,255,.16);overflow:hidden}
-.ld-bar::after{content:'';position:absolute;top:0;bottom:0;left:-40%;width:40%;background:linear-gradient(90deg,transparent,#f3cd85,transparent);animation:ldrun 1.7s ease-in-out infinite}
-@keyframes ldrun{to{left:100%}}
+.ld-bar{display:block;position:relative;width:min(240px,60vw);height:3px;margin:0 auto 12px;border-radius:2px;background:rgba(255,255,255,.16);overflow:hidden}
+/* a real bar (#519, ui/11-boot.js ldBar): until the game's script runs, the page creeps it towards 12 % on its own; then the script
+   sets --ldp from the bytes that have come, and it only moves forward */
+.ld-bar::after{content:'';position:absolute;top:0;bottom:0;left:0;width:0;border-radius:2px;background:linear-gradient(90deg,#d9a85a,#f3cd85);animation:ldcreep 24s cubic-bezier(.15,.7,.3,1) forwards}
+@keyframes ldcreep{to{width:12%}}
+#loader.ldp .ld-bar::after{animation:none;width:var(--ldp,12%);transition:width .45s ease-out}
+.ld-tip{max-width:min(36ch,84vw);min-height:2.9em;margin:14px auto 0;font:400 13px/1.45 var(--sans);color:rgba(228,238,250,.74);text-shadow:0 1px 6px rgba(0,8,24,.7);transition:opacity .35s}
+.ld-tip.out{opacity:0}
 .ld-s{font:400 13px/1.3 var(--sans);letter-spacing:.04em;color:rgba(228,238,250,.8);text-shadow:0 1px 6px rgba(0,8,24,.7)}
 #cloudGate{position:fixed;inset:0;z-index:var(--z-gate);height:auto;font:15px/1.5 var(--sans);overflow:auto}
 .cg-card{width:min(420px,100%);box-sizing:border-box;padding:18px 20px 16px;border-radius:18px;background:rgba(6,14,28,.58);border:1px solid rgba(255,255,255,.12);

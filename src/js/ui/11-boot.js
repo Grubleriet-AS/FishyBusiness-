@@ -147,6 +147,7 @@ async function bootMap(){ await Promise.all([(async () => { await mapStart(); aw
 // the map's packs go first), and the 3D view waits for it (MODELS, view3d/25-controls.js show): every reader there sees the models
 // as before, and none keeps a «no model» for good. A first start on 20 Mbit/s had the letter after 35 s; now it is the page and the map.
 const MODELS = {done:false, wait:[], total:0, got:0, failed:[]};
+const LDBAR = {a:0, b:12, fade:false, p:0, dw:0, dg:0, base:null, t:0, moved:0, tip:-1, tipAt:-1e9, tips:null, en:false, timer:0};   // (ldBar below)
 // The 3D view's first picture timed (04.11.2026, the first start): the boot event above ends when the game is built, before the
 // letter and the 3D view, so the wait after «Start» never reached the error list. ask: when the 3D view was first asked for (the letter
 // and the start place are off the screen), shown: two frames after it came up (loaderGone). Sent once as the event 'first3d' with the seconds from
@@ -200,11 +201,12 @@ async function dataGet(el, opt){
   }
   if (pic) el.textContent = v.slice(v.indexOf(',') + 1);
   else DATAB.set(el.id, v);
-  el.removeAttribute('data-src');
+  el.removeAttribute('data-src'); LDBAR.dg += +el.dataset.b || 0;
   return b.size;
 }
 async function bootData(){
   const early = dataEarly(), els = dataEls().filter(early);
+  LDBAR.dw = els.reduce((n, el) => n + (+el.dataset.b || 0), 0);
   if (!dataEls().length){ MODELS.done = true; return; }   // (a one-file build: everything is in the page)
   // (the fishing grounds' shapes are not needed to play: a file that does not come is left out, and the grounds are circles, 03j-felt.js)
   await Promise.all(els.map(el => el.id === 'felt-s' || el.id === 'fart-r' ? dataGet(el).catch(e => { MODELS.failed.push(el.id); try { if (typeof cloudErr === 'function') cloudErr('data: ' + (e && e.message || e), 'boot', '', 'slow'); } catch (e2){} }) : dataGet(el)));
@@ -226,10 +228,68 @@ function bootDataLate(){
   Promise.all([next(), next(), next()]).then(() => { MODELS.done = true; modelsLabel(); for (const r of MODELS.wait.splice(0)) r(); });
 }
 // the loading screen says how far the models are once the 3D view waits for them (the letter and the start place are off it)
-function modelsLabel(){
-  const el = document.querySelector('#loader .ld-s'); if (!el || !MODELS.wait.length || MODELS.done) return;
-  const p = MODELS.total ? Math.min(100, Math.round(100 * MODELS.got / MODELS.total)) : 0, no = typeof S === 'undefined' || !S || S.lang !== 'en';
-  el.textContent = (no ? 'Laster båter og havner … ' : 'Loading boats and harbours … ') + p + ' %';
+function modelsLabel(){ ldBar(); }
+// The loading screen's bar (O3 of docs/planer/oppstart.md, #519): one bar from 0 to 100 over both waits, moved by the bytes that have
+// come, never back. 0-12: the page itself (styles.css creeps it; no script runs yet); 12-45: the map's packs and the data the start
+// waits for, to Father's letter; 45-95: the models the 3D view waits for (MODELS) and the packs round the start place; 95-100: the 3D
+// view being built. The weights are the 7.9 s and 10.8 s measured on good 4G (docs/planer/oppstart.md). A part with nothing new
+// creeps a little towards its end, so the bar never stands still, and never past it.
+const LD_STAGE = {'kart og data':['Laster kysten …', 'Loading the coast …'], 'innlogging og skyen':['Logger inn …', 'Signing in …'],
+  'kartet rundt lagringen':['Laster kartet rundt båten …', 'Loading the map round the boat …'], 'spillet bygges':['Gjør klar spillet …', 'Getting the game ready …']};
+function ldBarAt(){
+  const m = typeof MAPD !== 'undefined' ? MAPD : {}, mw = m.want || 0, mg = m.got || 0;
+  if (!BOOTW.done){ const w = mw + LDBAR.dw, g = mg + Math.min(LDBAR.dg, LDBAR.dw); return [12, 45, w ? g / w : 0]; }
+  if (!LDBAR.base) LDBAR.base = {w:mw, g:mg};   // (the packs asked for after the letter: round the start place)
+  if (MODELS.done) return [95, 100, 0];   // (3D's own packs keep coming after: they are not the wait, and one that never comes must not hold the bar)
+  const w = MODELS.total + mw - LDBAR.base.w, g = MODELS.got + mg - LDBAR.base.g;
+  return [45, 95, w ? g / w : 0];
+}
+function ldBar(){
+  const ld = document.getElementById('loader'); if (!ld) return;
+  if (ld.classList.contains('gone')){ clearInterval(LDBAR.timer); LDBAR.timer = 0; return; }
+  let [a, b, f] = ldBarAt(); const now = performance.now();
+  if (a < LDBAR.a){ [a, b, f] = [LDBAR.a, LDBAR.b, 0]; } else { LDBAR.a = a; LDBAR.b = b; }   // (a part never goes back: a pack asked for late does not turn the status back)
+  const want = a + (b - a) * Math.min(1, Math.max(0, f));
+  if (!LDBAR.p){   // (where the page's own creep had come to: from there, never back)
+    const bar = ld.querySelector('.ld-bar'), w = bar && bar.getBoundingClientRect().width, c = w ? parseFloat(getComputedStyle(bar, '::after').width) / w * 100 : 0;
+    LDBAR.p = Math.max(1, Math.min(12, c || 0)); ld.classList.add('ldp');
+  }
+  if (want > LDBAR.p + 0.1){ LDBAR.p = want; LDBAR.moved = now; }
+  else if (now - LDBAR.moved > 1500) LDBAR.p += (b - 1 - LDBAR.p) * 0.01 * (LDBAR.p < b - 1 ? 1 : 0);
+  LDBAR.p = Math.min(100, LDBAR.p); ld.style.setProperty('--ldp', LDBAR.p.toFixed(1) + '%');
+  const s = ld.querySelector('.ld-s'), st = BOOTW.done ? (a < 95 ? ['Laster båter og havner …', 'Loading boats and harbours …'] : ['Gjør klar 3D-bildet …', 'Getting the 3D view ready …']) : LD_STAGE[BOOTW.stage];
+  ldTip(ld, now);   // (first: it reads the saved game's language)
+  if (s && st && s.textContent !== st[ldEn() ? 1 : 0]) s.textContent = st[ldEn() ? 1 : 0];
+}
+function ldEn(){ return typeof S !== 'undefined' && S && S.lang ? S.lang === 'en' : LDBAR.en; }
+// The hints under the bar (#519 part 2): one list, Norwegian and English. A new player gets the first group, a player with a game saved
+// on this device the second. Each says only what the game does (the source after it), and none needs the game's state.
+const LD_TIPS = [
+  [['Klokka i spillet går seks ganger så fort som den ekte: en spilltime er ti minutter.', 'The game\'s clock runs six times as fast as the real one: a game hour is ten minutes.'],   // core/01-world.js GAME_RATE
+   ['Du handler tre steder: i utstyrsbutikken, på fiskemottaket og på verftet.', 'You trade in three places: the tackle shop, the fish plant and the yard.'],   // docs/handelssteder.md
+   ['Autonav seiler ruta for deg og finner veien rundt grunner og skjær.', 'Autonav sails the route for you and finds the way round shallows and rocks.'],   // core/05-vessels.js sailWaiting
+   ['Lina fisker mest de første timene. Etter seks til åtte spilltimer har den nesten alt den kan få.', 'A longline fishes most in its first hours. After six to eight game hours it has nearly all it will get.'],   // src/handbok/line-staatid.json
+   ['Levende fisk over kvoten på juksa og line slippes ut igjen av seg selv.', 'Live fish over the quota on the jig and the line is released by itself.']],   // core/02-species-gear.js REL_RULE, relLive
+  [['Redskapet fisker videre mens spillet er lukket. Tida går for alle i den samme verdenen.', 'Your gear keeps fishing while the game is closed. Time runs for everyone in the same world.'],   // ui/08-actions.js catchUp, WCLOCK
+   ['Kystvakta kan komme langs siden for kontroll. Hold fangsten innenfor kvoten og bifangstreglene.', 'The coast guard may come alongside for an inspection. Keep the catch within the quota and the bycatch rules.'],   // core/03e-rules.js kvCheck
+   ['Et spilldøgn er fire ekte timer.', 'A game day is four real hours.'],   // core/01-world.js GAME_RATE
+   ['Lina fisker mest de første timene. Etter seks til åtte spilltimer har den nesten alt den kan få.', 'A longline fishes most in its first hours. After six to eight game hours it has nearly all it will get.']]];
+const LD_TIP_MS = 7000;
+function ldTip(ld, now){
+  if (!LDBAR.tips){
+    let s = null; try { s = typeof load === 'function' ? load() : null; } catch (e){}
+    LDBAR.en = !!(s && s.lang === 'en');   // (the game's language, as the screens after it: a new game is Norwegian, core/05-vessels.js)
+    LDBAR.tips = LD_TIPS[s ? 1 : 0];
+    const el = document.createElement('p'); el.className = 'ld-tip'; el.setAttribute('aria-live', 'polite');
+    const bot = ld.querySelector('.ld-bot'); if (!bot) return; bot.appendChild(el);
+  }
+  const el = ld.querySelector('.ld-tip'); if (!el) return;
+  const cur = () => LDBAR.tips[LDBAR.tip][ldEn() ? 1 : 0];
+  if (LDBAR.fade) return;
+  if (now - LDBAR.tipAt < LD_TIP_MS){ if (LDBAR.tip >= 0 && el.textContent && el.textContent !== cur()) el.textContent = cur(); return; }   // (a save in the other language came in: at once)
+  LDBAR.tip = LDBAR.tip < 0 ? Math.floor(Math.random() * LDBAR.tips.length) : (LDBAR.tip + 1) % LDBAR.tips.length; LDBAR.tipAt = now;
+  if (!el.textContent){ el.textContent = cur(); return; }
+  LDBAR.fade = true; el.classList.add('out'); setTimeout(() => { el.textContent = cur(); el.classList.remove('out'); LDBAR.fade = false; }, 350);
 }
 // The packs round everything the saved game holds. It runs again after the cloud gate (08.10.2026, a player on a new PC: the cloud save
 // is put in place only then, and its boat may lie in a tile the first round never asked for: «mask block 105,20 is not loaded»).
@@ -467,6 +527,7 @@ bootgSay();   // the safe start's line in the log (BOOTG above), at the time the
 loadRoads().then(r => { ROADS = r; scheduleStatic(); if (g3Live()) G3.roadsReady(); }).catch(e => console.error(e));
 loadFine().then(f => { FINE = f; if (g3Live()) G3.fineReady(); }).catch(e => console.error(e));
 }
+LDBAR.timer = setInterval(ldBar, 250);   // (the loading screen's bar: here, where every name above is in; its first tick after the map's first request)
 bootMap().then(() => { bootDataLate(); bootStep('innlogging og skyen'); return cloudGate(); }).then(() => { bootStep('kartet rundt lagringen'); return bootMapLoad(); }).then(() => { bootStep('spillet bygges'); bootgIn(); bootGame(); bootDone(); cloudHooks(); cloudStart(); try { INSTALL.start(); } catch (e){} try { UPDATE.start(); } catch (e){} try { sessionStorage.removeItem('dsb_needpk'); } catch (e){} }).catch(e => { console.error(e);
   // a read in a pack that is not in: remember the pack and start again with it, a few times at most, before the player sees the error
   try { if (e && e.pk && e.pk.file){ const L = JSON.parse(sessionStorage.getItem('dsb_needpk') || '[]'); if (L.length < 8 && !L.includes(e.pk.file)){ L.push(e.pk.file); sessionStorage.setItem('dsb_needpk', JSON.stringify(L)); location.reload(); return; } } } catch (e2){} bootFail(e); });
