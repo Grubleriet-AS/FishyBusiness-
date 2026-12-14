@@ -55,12 +55,12 @@ function turAskCards(){
   const who = o => turEsc((o.user ? peerName(o.user) : L0('en spiller', 'a player')) + (o.boat ? ' «' + peerName(o.boat) + '»' : ''));
   if (H && H.st === 'come') h.push('<div class="ph-card tur ptow"><div class="tur-h"><span class="tur-c">' + L0('Ditt slep', 'Your tow') + '</span><small>' + L0('Hjelp på sjøen', 'Help at sea') + '</small></div><h4>' + who(H) + '</h4>' +
     '<p class="ph-note">' + L0('Gå dit, ligg stille nær båten og trykk «Ta slep». Kommer du ikke innen 20 minutter, tilkalles redningsskøyta.', 'Go there, lie still near the boat and tap «Take the tow». If you have not come within 20 minutes, the rescue boat is called.') + '</p>' +
-    kv0(L0('Avstand', 'Distance'), fmt(dist(S.boat.pos, {x:H.x, y:H.y}) / NM, 1) + ' nm') + kv0(L0('Belønning', 'Reward'), kr(PTOW_PAY)) +
+    kv0(L0('Avstand', 'Distance'), fmt(dist(S.boat.pos, {x:H.x, y:H.y}) / NM, 1) + ' nm') + kv0(L0('Belønning', 'Reward'), L0('opptil ', 'up to ') + kr(PTOW_PAY) + ' (' + kr(PTOW_NM) + L0(' per nautisk mil)', ' a nautical mile)')) +
     '<div class="tur-b"><button class="ph-btn p" data-pa="ptgo">' + L0('Rute dit', 'Route there') + '</button><button class="ph-btn" data-pa="ptdrop">' + L0('Gi fra deg', 'Give up') + '</button></div></div>');
   for (const o of PTOW._P.open || []){ if (H && H.id === o.id) continue;
     h.push('<div class="ph-card tur ptow"><div class="tur-h"><span class="tur-c">' + L0('Nødanrop', 'Mayday') + '</span><small>' + L0('Hjelp på sjøen', 'Help at sea') + '</small></div><h4>' + L0('Trenger slep: ', 'Needs a tow: ') + who(o) + '</h4>' +
       '<p class="ph-note">' + L0('En annen spiller ligger med motorstopp og spør om slep. Ta det, gå dit og ligg stille ved båten, så går tauet over. Belønningen betales når hun ligger ved kai. Tar ingen det innen 20 minutter, kommer redningsskøyta.', 'Another player lies with engine trouble and asks for a tow. Take it, go there and lie still by the boat, and the line goes over. The reward is paid when she lies at a quay. If nobody takes it within 20 minutes, the rescue boat comes.') + '</p>' +
-      kv0(L0('Avstand', 'Distance'), fmt(dist(S.boat.pos, o) / NM, 1) + ' nm') + kv0(L0('Belønning', 'Reward'), kr(PTOW_PAY)) +
+      kv0(L0('Avstand', 'Distance'), fmt(dist(S.boat.pos, o) / NM, 1) + ' nm') + kv0(L0('Belønning', 'Reward'), L0('opptil ', 'up to ') + kr(PTOW_PAY) + ' (' + kr(PTOW_NM) + L0(' per nautisk mil)', ' a nautical mile)')) +
       '<div class="tur-b"><button class="ph-btn p" data-pa="pttake" data-id="' + o.id + '"' + (H ? ' disabled' : '') + '>' + L0('Hjelp', 'Help') + '</button></div></div>'); }
   return h.length ? '<h4 class="tur-sec">' + L0('Nødanrop', 'Mayday') + '</h4>' + h.join('') : '';
 }
