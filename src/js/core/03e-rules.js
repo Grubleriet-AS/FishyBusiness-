@@ -556,13 +556,13 @@ function ruMeshNow(){ const ns = (S.pgear && S.pgear.nets) || []; let m = null; 
 // the open group (15 %); null where the cod goes on a cap or is free
 function ruBycWarn(k, pc){
   if (k === 'skag') return {share:0.05, ref:RU_BYC.skag.ref,
-    no:'Det er ' + pc + ' % torsk i fangsten her. I Skagerrak utenfor grunnlinjen kan torsk bare være bifangst, høyst 5 % i hver fangst og ved levering. Flytt til et sted med mindre torsk. All fangst skal landes, og torsken over 5 % blir inndratt ved levering.',
-    en:'There is ' + pc + '% cod in the catch here. In the Skagerrak outside the baseline cod may only be a bycatch, at most 5% in each catch and at the landing. Move to a place with less cod. All catch must be landed, and the cod over 5% is confiscated at the landing.',
-    tNo:pc + ' % torsk i fangsten: over bifangstgrensen på 5 %. Flytt.', tEn:pc + '% cod in the catch: over the 5% bycatch limit. Move.'};
+    no:'Så langt på denne plassen er ' + pc + ' % av fangsten torsk. I Skagerrak utenfor grunnlinjen kan torsk bare være bifangst, høyst 5 % i hver fangst og ved levering. Flytt til et sted med mindre torsk. All fangst skal landes, og torsken over 5 % blir inndratt ved levering.',
+    en:'So far on this spot ' + pc + '% of the catch is cod. In the Skagerrak outside the baseline cod may only be a bycatch, at most 5% in each catch and at the landing. Move to a place with less cod. All catch must be landed, and the cod over 5% is confiscated at the landing.',
+    tNo:pc + ' % torsk så langt her: over bifangstgrensen på 5 %. Flytt.', tEn:pc + '% cod so far here: over the 5% bycatch limit. Move.'};
   if (k === 'nsjo' && sorLeft('nsjo') <= 0){ const w = sorWhy(sorAcc()); return {share:SORQ.nsjo.by, ref:RU_SKF + ' § 5',
-    no:'Det er ' + pc + ' % torsk i fangsten her. ' + w[0] + ', og da kan torsk i Nordsjøen bare være bifangst, høyst 15 % i hver fangst og ved levering. Flytt til et sted med mindre torsk. All fangst skal landes, og torsken over 15 % blir inndratt ved levering.',
-    en:'There is ' + pc + '% cod in the catch here. ' + w[1] + ', and then cod in the North Sea may only be a bycatch, at most 15% in each catch and at the landing. Move to a place with less cod. All catch must be landed, and the cod over 15% is confiscated at the landing.',
-    tNo:pc + ' % torsk i fangsten: over bifangstgrensen på 15 %. Flytt.', tEn:pc + '% cod in the catch: over the 15% bycatch limit. Move.'}; }
+    no:'Så langt på denne plassen er ' + pc + ' % av fangsten torsk. ' + w[0] + ', og da kan torsk i Nordsjøen bare være bifangst, høyst 15 % i hver fangst og ved levering. Flytt til et sted med mindre torsk. All fangst skal landes, og torsken over 15 % blir inndratt ved levering.',
+    en:'So far on this spot ' + pc + '% of the catch is cod. ' + w[1] + ', and then cod in the North Sea may only be a bycatch, at most 15% in each catch and at the landing. Move to a place with less cod. All catch must be landed, and the cod over 15% is confiscated at the landing.',
+    tNo:pc + ' % torsk så langt her: over bifangstgrensen på 15 %. Flytt.', tEn:pc + '% cod so far here: over the 15% bycatch limit. Move.'}; }
   return null;
 }
 function ruByc(q){
