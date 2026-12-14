@@ -197,8 +197,9 @@ async def spillet(b, ids):
         if tag == 'staaende':
             await pg.evaluate("sessionStorage.setItem('dsb_hb', 'kvota-er-full')")
             await pg.reload()
-            await pg.wait_for_function("typeof PHONE !== 'undefined' && PHONE.isOpen() && PHONE.app === 'handbok' && !!document.getElementById('hbs-kvota-er-full')", timeout=60000)
-            st = await pg.evaluate("[HBUI.side, sessionStorage.getItem('dsb_hb')]")
+            try: await pg.wait_for_function("typeof PHONE !== 'undefined' && PHONE.isOpen() && PHONE.app === 'handbok' && !!document.getElementById('hbs-kvota-er-full')", timeout=60000)
+            except Exception: pass   # (seen red this way: the link was gone, and the check below says FEIL)
+            st = await pg.evaluate("[typeof HBUI !== 'undefined' && HBUI.side, sessionStorage.getItem('dsb_hb')]")
             check(st == ['kvota-er-full', None], 'lenka overlever at oppstarten laster siden på nytt, og brukes bare én gang', st)
         # a new game (no boat name yet: the letter and the first trip first) lets the link go
         if tag == 'liggende':
