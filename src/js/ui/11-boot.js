@@ -260,7 +260,7 @@ function ownWait(){
   if (!own) OWNW.t = null;
   const on = own || OWNW.show > 0, now = performance.now();
   if (on && !OWNW.on){ OWNW.on = true; OWNW.since = now; ldCover(true); }
-  else if (!on && OWNW.on){ OWNW.on = false; ldCover(false); }
+  else if (!on && OWNW.on){ OWNW.on = false; if (!CATCHS.on) ldCover(false); }
   else if (on && now - OWNW.since > 60000 && own){ MODELS.failed.push('glb-' + t); for (const r of (MODELS.come[t] || []).splice(0)) r(); }
 }
 function showroomWait(type){
@@ -287,6 +287,45 @@ function bootDataLate(){
 }
 // the loading screen says how far the models are once the 3D view waits for them (the letter and the start place are off it)
 function modelsLabel(){ ldBar(); }
+// The time away played in behind the loading screen (O5 of docs/planer/oppstart.md, Magnus 14.12.2026: «it's a bit jarring for some
+// players to watch the game jump around while the client catches up»). The time the game was closed is played in bits of 250 ms
+// (ui/08-actions.js catchUp, CATCH_LEFT); while some is left after the first bit, the loading screen stands over the game with what is
+// played: at the start it stays up after the 3D view is ready (hooks.onView, ui/10-rod-acts.js, asks catchHold), and when a tab or a
+// phone that slept comes back it comes up again. Nothing in the game waits for it: it only covers what is played.
+const CATCHS = {on:false, left0:0, away:0, timer:0, then:null, boot:false, last:0, moved:0, quit:false};
+// (it gave up, the waters that did not come: not again for this time away, or it would come and go every half minute; what calls it
+// asks again when all is played. On a wake, only when more is left than the next bit plays, so it never flashes)
+function catchWatch(){ if (!CATCH_LEFT){ CATCHS.quit = false; return; } if (!booting() && !CATCHS.on && !CATCHS.quit && CATCH_LEFT > 3000) catchShow(); }
+function catchHold(then){ if (typeof CATCH_LEFT !== 'undefined' && CATCH_LEFT > 0 && !CATCHS.quit){ CATCHS.then = then; catchShow(); } else then(); }
+function catchShow(){
+  const ld = document.getElementById('loader'); if (!ld) return;
+  if (!CATCHS.on){ CATCHS.on = true; CATCHS.left0 = Math.max(CATCH_LEFT, 1); CATCHS.away = typeof AWAYR !== 'undefined' && AWAYR ? AWAYR.realMs : CATCH_LEFT / GAME_RATE * 60000;
+    CATCHS.boot = booting(); CATCHS.last = CATCH_LEFT; CATCHS.moved = performance.now();
+    // (on a wake at once, not faded in over the game's first jump: the fade back when it goes)
+    if (ld.classList.contains('gone')){ ld.style.transition = 'none'; ld.classList.remove('gone'); void ld.offsetWidth; requestAnimationFrame(() => { ld.style.transition = ''; }); }
+    ld.classList.add('ldp'); }
+  clearInterval(CATCHS.timer); CATCHS.timer = setInterval(catchTick, 200); catchTick();
+}
+function catchText(ms, pct, en){
+  const h = ms / 3600000, n = h >= 36 ? Math.round(h / 24) : Math.max(1, Math.round(h)), d = h >= 36;
+  const span = en ? (d ? n + ' days' : n === 1 ? 'hour' : n + ' hours') : (d ? 'de siste ' + n + ' dagene' : n === 1 ? 'den siste timen' : 'de siste ' + n + ' timene');
+  return (en ? 'Playing the last ' + span + ' you were away … ' : 'Spiller av ' + span + ' du var borte … ') + pct + ' %';
+}
+function catchTick(){
+  const ld = document.getElementById('loader'), left = typeof CATCH_LEFT !== 'undefined' ? CATCH_LEFT : 0;
+  // (no minute played for 30 s, the waters of a boat that do not come: the screen goes and the game shows, as before, so it never stands
+  // for good; longer than Autonav's own wait, 20 s, sailWaiting. A page out of sight plays nothing, so that time does not count)
+  if (left !== CATCHS.last || document.hidden){ CATCHS.last = left; CATCHS.moved = performance.now(); }
+  if (!ld || !left || performance.now() - CATCHS.moved > 30000){ if (left) CATCHS.quit = true; clearInterval(CATCHS.timer); CATCHS.timer = 0; if (!CATCHS.on) return; CATCHS.on = false;
+    const then = CATCHS.then; CATCHS.then = null; if (then) then(); else if (!OWNW.on) ld.classList.add('gone'); if (OWNW.on) ldCover(true); return; }
+  const f = Math.min(1, Math.max(0, 1 - left / CATCHS.left0)), pct = Math.round(f * 100), now = performance.now();
+  // (at the start the bar is near its end already and only goes forward: the last 5 %; a tab that woke has the whole bar)
+  const p = CATCHS.boot ? Math.max(LDBAR.p, 95 + 5 * f) : Math.max(4, 100 * f); if (CATCHS.boot) LDBAR.p = p;
+  ld.style.setProperty('--ldp', p.toFixed(1) + '%');
+  const s = ld.querySelector('.ld-s'), tx = typeof simAreaReady === 'function' && !simAreaReady() ? (ldEn() ? 'Loading the map round the boat …' : 'Laster kartet rundt båten …') : catchText(CATCHS.away, pct, ldEn());
+  if (s && s.textContent !== tx) s.textContent = tx;
+  if (LDBAR.tips) ldTip(ld, now);
+}
 // The loading screen's bar (O3 of docs/planer/oppstart.md, #519): one bar from 0 to 100 over both waits, moved by the bytes that have
 // come, never back. 0-12: the page itself (styles.css creeps it; no script runs yet); 12-45: the map's packs and the data the start
 // waits for, to Father's letter; 45-95: the models the 3D view waits for (MODELS) and the packs round the start place; 95-100: the 3D
@@ -305,6 +344,7 @@ function ldBarAt(){
 function ldBar(){
   const ld = document.getElementById('loader'); if (!ld) return;
   if (ld.classList.contains('gone')){ clearInterval(LDBAR.timer); LDBAR.timer = 0; return; }
+  if (CATCHS.on) return;   // (the time away played in behind it writes the bar and the status, O5)
   let [a, b, f] = ldBarAt(); const now = performance.now();
   if (a < LDBAR.a){ [a, b, f] = [LDBAR.a, LDBAR.b, 0]; } else { LDBAR.a = a; LDBAR.b = b; }   // (a part never goes back: a pack asked for late does not turn the status back)
   const want = a + (b - a) * Math.min(1, Math.max(0, f));

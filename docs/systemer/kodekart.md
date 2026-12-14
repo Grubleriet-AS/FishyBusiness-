@@ -3964,7 +3964,7 @@ Garderoben: the player changes how his figure looks (Jonas 10.10.2026)
 - **22** the right-hand side: what the current tab offers
 - **63** the little renderer
 
-## `src/js/ui/08-actions.js` (607 linjer)
+## `src/js/ui/08-actions.js` (610 linjer)
 
 actions
 
@@ -3989,16 +3989,16 @@ actions
 - **453** time
   - 463 `playMinutes(n, away, ms)`
   - 467 `catchUp(realMs, ms)`
-  - 479 `tick()`
-  - 516 `deliverOrder()`
-- **526** chrome
-  - 527 `applyLang()`
-- **540** screens: full-screen 3D, or the chart plotter for route planning
-  - 541 `setBodyView(v3d)`
-  - 547 `openPlotter()`
-  - 552 `plotSetRender()`
-  - 556 `plotSetOpen(on)`
-  - 599 `kinoUi()`
+  - 482 `tick()`
+  - 519 `deliverOrder()`
+- **529** chrome
+  - 530 `applyLang()`
+- **543** screens: full-screen 3D, or the chart plotter for route planning
+  - 544 `setBodyView(v3d)`
+  - 550 `openPlotter()`
+  - 555 `plotSetRender()`
+  - 559 `plotSetOpen(on)`
+  - 602 `kinoUi()`
 
 ## `src/js/ui/08b-letter.js` (127 linjer)
 
@@ -4556,7 +4556,7 @@ The profile and the founders' badge (Jonas 16.11.2026, before the launch: «prof
   - 92 `fixBackNow()`
   - 97 `fixClaim()`
 
-## `src/js/ui/11-boot.js` (612 linjer)
+## `src/js/ui/11-boot.js` (652 linjer)
 
 ---------- boot ----------
 
@@ -4596,14 +4596,19 @@ The profile and the founders' badge (Jonas 16.11.2026, before the launch: «prof
   - 266 `showroomWait(type)`
   - 271 `bootDataLate()`
   - 289 `modelsLabel()`
-  - 297 `ldBarAt()`
-  - 305 `ldBar()`
-  - 322 `ldEn()`
-  - 336 `ldTip(ld, now)`
-  - 353 `bootMapLoad()`
-  - 384 `chart0Load()`
-  - 385 `bootGame()`
-  - 594 `bootFail(e)`
+  - 298 `catchWatch()`
+  - 299 `catchHold(then)`
+  - 300 `catchShow()`
+  - 309 `catchText(ms, pct, en)`
+  - 314 `catchTick()`
+  - 336 `ldBarAt()`
+  - 344 `ldBar()`
+  - 362 `ldEn()`
+  - 376 `ldTip(ld, now)`
+  - 393 `bootMapLoad()`
+  - 424 `chart0Load()`
+  - 425 `bootGame()`
+  - 634 `bootFail(e)`
 
 ## `src/js/ui/11b-watchdog.js` (91 linjer)
 
