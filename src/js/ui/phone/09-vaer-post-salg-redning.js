@@ -144,6 +144,9 @@
       const escT = v => String(v).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'})[c]), me = escT(S.boatName || L('Deg', 'You')) + ' <small>(' + L('deg', 'you') + ')</small>';
       const co = c => c ? '<br><small class="ph-note">' + escT(c) + '</small>' : '';
       const fb = no => typeof PROF !== 'undefined' ? PROF.badge(no) : '';
+      // the flag a player has chosen to show (CB4, steg 236; ui/10h-world.js flagTag): only on a row the server sends it for, and on the
+      // own row below the list once the server has it
+      const fl = cc => typeof flagTag === 'function' ? flagTag(cc) : '', myFl = () => fl(S.settings && S.settings.flagOk);
       // the badge explained under the list when it is on it (tilbakemelding #121: its title is never shown on a touch screen)
       const fbWhy = d => d && ((d.rows || []).some(r => r && r.f) || (d.mine && d.mine.f)) && typeof PROF !== 'undefined' && PROF.why ? ' ' + PROF.why() : '';
       // (Jonas 16.11.2026: «Det burde også stå noe sånt som "Din plassering #420" … øverst over tabellen», and «scrolle nedover
@@ -165,8 +168,8 @@
             rows.map(r => { const un = r.user ? peerName(r.user) : '', bn = r.boat ? peerName(r.boat) : '';
               const tap = r.hid ? ' data-pa="open" data-a="profil" data-s="' + escT(r.hid) + '"' : '';
               const who = r.me ? me : escT(un && un !== '–' ? un : bn && bn !== '–' ? bn : L('Ukjent skipper', 'Unknown skipper'));
-              return '<tr class="' + (r.me ? 'me' : '') + (r.hid ? ' pf-tap' : '') + '"' + tap + '><td>' + r.rank + '</td><td>' + who + fb(r.f) + (!r.me && un && bn && bn !== '–' ? co(bn) : '') + '</td><td class="n">' + lv(r.y) + '</td></tr>'; }).join('') +
-            (d.mine && d.mine.rank > rows.length ? '<tr class="me"><td>' + d.mine.rank + '</td><td>' + me + '</td><td class="n">' + lv(d.mine.y) + '</td></tr>' : '') + '</table>' + topMore(T)) +
+              return '<tr class="' + (r.me ? 'me' : '') + (r.hid ? ' pf-tap' : '') + '"' + tap + '><td>' + r.rank + '</td><td>' + who + fb(r.f) + fl(r.cc) + (!r.me && un && bn && bn !== '–' ? co(bn) : '') + '</td><td class="n">' + lv(r.y) + '</td></tr>'; }).join('') +
+            (d.mine && d.mine.rank > rows.length ? '<tr class="me"><td>' + d.mine.rank + '</td><td>' + me + myFl() + '</td><td class="n">' + lv(d.mine.y) + '</td></tr>' : '') + '</table>' + topMore(T)) +
           '<p class="ph-note">' + L('Hele kysten: de registrerte spillerne etter fartstida si, slik serveren har den. Trykk på en skipper for å se profilen med ferdighetene.', 'The whole coast: the registered players by their sea time, as the server has it. Tap a skipper to see the profile with the skills.') +
             (d && d.n ? ' ' + L(d.n + (d.n === 1 ? ' skipper' : ' skippere') + ' på lista.', d.n + (d.n === 1 ? ' skipper' : ' skippers') + ' on the list.') : '') +
             fbWhy(d) +
@@ -185,9 +188,9 @@
             rows.map(r => { const bn = peerName(r.boat), cn = r.company && peerName(r.company) !== '–' ? peerName(r.company) : '';
               const un = r.user ? peerName(r.user) : '';   // the owner's player name (supabase/migrations/20261007130000_seen.sql)
               const tap = r.hid ? ' data-pa="open" data-a="profil" data-s="' + escT(r.hid) + '"' : '';
-              return '<tr class="' + (r.me ? 'me' : '') + (r.hid ? ' pf-tap' : '') + '"' + tap + '><td>' + r.rank + '</td><td>' + (r.me ? me + fb(r.f) + (mine || co(cn)) : escT(bn === '–' ? L('Ukjent båt', 'Unknown boat') : bn) + fb(r.f) + co([un, cn].filter(Boolean).join(' · '))) + '</td>' +
+              return '<tr class="' + (r.me ? 'me' : '') + (r.hid ? ' pf-tap' : '') + '"' + tap + '><td>' + r.rank + '</td><td>' + (r.me ? me + fb(r.f) + fl(r.cc) + (mine || co(cn)) : escT(bn === '–' ? L('Ukjent båt', 'Unknown boat') : bn) + fb(r.f) + fl(r.cc) + co([un, cn].filter(Boolean).join(' · '))) + '</td>' +
                 (tot ? '' : '<td>' + pn(r.port) + '</td>') + '<td class="n">' + fmt(r.kg, 0) + '</td>' + (money ? '<td class="n">' + fmt(r.kr || 0, 0) + '</td>' : '') + (tot ? '<td class="n">' + wv(r.worth) + '</td>' : '') + '</tr>'; }).join('') +
-            (d.mine && d.mine.rank > rows.length ? '<tr class="me"><td>' + d.mine.rank + '</td><td>' + me + mine + '</td>' + (tot ? '' : '<td></td>') + '<td class="n">' + fmt(d.mine.kg, 0) + '</td>' + (money ? '<td class="n">' + fmt(d.mine.kr || 0, 0) + '</td>' : '') + (tot ? '<td class="n">' + wv(d.mine.worth) + '</td>' : '') + '</tr>' : '') + '</table>' + topMore(T)) +
+            (d.mine && d.mine.rank > rows.length ? '<tr class="me"><td>' + d.mine.rank + '</td><td>' + me + myFl() + mine + '</td>' + (tot ? '' : '<td></td>') + '<td class="n">' + fmt(d.mine.kg, 0) + '</td>' + (money ? '<td class="n">' + fmt(d.mine.kr || 0, 0) + '</td>' : '') + (tot ? '<td class="n">' + wv(d.mine.worth) + '</td>' : '') + '</tr>' : '') + '</table>' + topMore(T)) +
           '<p class="ph-note">' + (tot ? L('Hele kysten: alle spillerne etter ' + (by === 'kg' ? 'kiloene' : 'verdien') + ' av alt de har landet siden de startet. Selskapsverdien er båtene etter regnskapet, kvoterettene og pengene, minus gjelda. Trykk på en båt for å se profilen.', 'The whole coast: all the players by the ' + (by === 'kg' ? 'kilos' : 'value') + ' of everything they have landed since they started. The company worth is the boats at book value, the quota rights and the money, less the debt. Tap a boat to see the profile.')
               : L('Hele kysten: alle spillerne, åpen og lukket gruppe sammen, etter hvor mye de har landet ' + (per === 'm' ? 'denne spillmåneden' : 'i spilluka') + ', med båtnavnet, rederiet og mottaket de har levert mest til.', 'The whole coast: all the players, the open and the closed group together, by how much they have landed ' + (per === 'm' ? 'this game month' : 'this game week') + ', with the boat\'s name, the company and the plant they delivered most to.') +
                 (by === 'kr' ? ' ' + L('Rangert etter fangstverdien i kroner.', 'Ranked by the catch value in kroner.') : '') + ' ' + L('Trykk på en båt for å se profilen.', 'Tap a boat to see the profile.')) +

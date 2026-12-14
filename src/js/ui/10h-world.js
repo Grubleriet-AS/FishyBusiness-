@@ -122,6 +122,33 @@ async function worldShare(){
   } catch (e){ if (/ 404$/.test(e.message)) WSH2.off = Date.now() + 600000; }
   finally { WSH2.busy = false; }
 }
+// ---- the flag on the leaderboard (CB4, steg 236, supabase/migrations/20261214200000_cb4_felles.sql): the player may show the country as
+// a flag beside the name on the leaderboard, chosen in Innstillinger › Spill (S.settings.flag, two capital letters; '' or none is off, as
+// for everyone until they choose). Jonas 14.12.2026, A: the player picks the country from a list; never from the IP address or the
+// browser's language. S.settings.flagOk is what the server has been told (flag_set); flagSync tells it again until it has. A guest is
+// on no one else's list, so a guest's flag waits until the account. ISO 3166-1, without the islands no one lives on.
+const FLAG_CC = ('AD AE AF AG AI AL AM AO AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO ' +
+  'CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GT GU GW GY HK HN HR HT HU ID IE ' +
+  'IL IM IN IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU ' +
+  'MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN ' +
+  'SO SR SS ST SV SX SY SZ TC TD TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW').split(' ');
+const FLAGQ = {busy:false, off:0};
+// the flag as the two regional letters (a phone shows the flag; a computer without flag emoji shows the two letters)
+const flagEmoji = cc => /^[A-Z]{2}$/.test(cc || '') ? String.fromCodePoint(...[...cc].map(c => 0x1F1A5 + c.charCodeAt(0))) : '';
+function flagName(cc, lang){ try { return new Intl.DisplayNames([lang === 'en' ? 'en' : 'nb'], {type:'region'}).of(cc) || cc; } catch (e){ return cc; } }
+const flagList = lang => FLAG_CC.map(cc => [cc, flagName(cc, lang)]).sort((a, b) => a[1].localeCompare(b[1], lang === 'en' ? 'en' : 'nb'));
+// beside a name on the leaderboard: the flag, with the country's name for a pointer
+const flagTag = cc => { const f = flagEmoji(cc); return f ? ' <span class="pf-flag" title="' + flagName(cc, S && S.lang) + '">' + f + '</span>' : ''; };
+function flagSet(cc){ if (!S || !S.settings) return; S.settings.flag = FLAG_CC.includes(cc) ? cc : ''; save(); flagSync(); }
+function flagSync(){
+  if (typeof CLOUD === 'undefined' || !CLOUD.on || !CLOUD.user || CLOUD.guest || FLAGQ.busy || Date.now() < FLAGQ.off || !S || !S.settings || S.settings.flag == null) return;
+  const want = S.settings.flag || ''; if (S.settings.flagOk === want) return;
+  FLAGQ.busy = true;
+  cloudRpc('flag_set', {cc:want}).then(r => { r = String(r || '').replace(/"/g, '');
+    if (r === 'ok' || r === 'bad'){ S.settings.flagOk = want; save(); Object.keys(WTOP).forEach(k => { WTOP[k].at = 0; }); } else FLAGQ.off = Date.now() + 600000; })
+    // (a database without flag_set yet: asked again in an hour)
+    .catch(x => { FLAGQ.off = Date.now() + (/ 404$/.test(String(x && x.message)) ? 3600000 : 60000); }).finally(() => { FLAGQ.busy = false; });
+}
 // ---- the leaderboards (05.10.2026; Salgslaget → Toppliste; supabase/migrations/20261006020000_toplist.sql): the players of the whole
 // coast ranked by what they landed in the open or the closed group (grp) in a game week, under their boats' names, and in the closed
 // group their companies'. Fetched when a list is shown, at most once a minute a list, and again after this game's sales have gone up;
@@ -139,6 +166,7 @@ const WTOP_NEW = {off:0};
 // or with another kind ('tkg'), and the list says it is coming (e.old); the 404 does not switch the other lists to world_top.
 function worldTop(w, grp, kind, mo){
   if (typeof CLOUD === 'undefined' || !CLOUD.on || !CLOUD.user) return null;
+  flagSync();
   grp = grp === 'lukket' || grp === 'all' ? grp : 'open'; kind = ['kr', 'tot', 'tkg', 'fs'].includes(kind) ? kind : 'kg';
   if (!(mo && (kind === 'kg' || kind === 'kr'))) mo = null;
   const key = (kind === 'tot' || kind === 'tkg' || kind === 'fs' ? kind : (mo ? 'm' + mo[0] : w) + '|' + grp + (kind === 'kr' ? '|kr' : '')), e = WTOP[key] || (WTOP[key] = {at:0, data:null, busy:false, err:false, old:false, q:mo ? {kind, w, grp, h0:mo[0], h1:mo[1]} : {kind, w, grp}});
