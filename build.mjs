@@ -14,6 +14,7 @@ import { settInn as patchfiler } from './tools/ci/patchfil.mjs';
 import { lesAlle as handbokSider, pakke as handbokPakke } from './tools/handbok/sider.mjs';
 import { side, maal, lesKilde, form as del, tabell, TABELLER } from './tools/ci/byggmerke.mjs';   // (the build's own marks, read one way by the build and the unit tests)   // (the patch notes in files of their own, steg 238)
 import { brotliCompressSync, gzipSync, constants as ZC } from 'node:zlib';
+import { krymp } from './tools/oppstart/krymp.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const SRC = join(ROOT, 'src');
@@ -167,6 +168,13 @@ writeFileSync(join(DIST, 'version.json'), JSON.stringify({v:ver, at:new Date().t
 { const sm = srcMarks(page), b = sm.page.lastIndexOf('</body>');
   if (b < 0){ console.error('build: no </body> for the source map'); process.exit(1); }
   page = sm.page.slice(0, b) + '<script>window.DSB_SRCMAP=' + JSON.stringify(sm.map) + ';</script>' + sm.page.slice(b); }
+// the scripts without their comments (O2a, docs/planer/oppstart.md; tools/oppstart/krymp.mjs): after the source map, which reads
+// the marks that are comments, and before the policy hashes the scripts. Every line and column stays, so the map and a player's
+// error still point at the source, and each script must still compile. KYST_KRYMP=0 keeps the comments (to read the built page).
+if (process.env.KYST_KRYMP !== '0') page = page.replace(/<script>([\s\S]*?)<\/script>/g, (m, c) => {
+  let k; try { k = krymp(c); new vm.Script(k); } catch (e){ console.error('build: the scripts without comments: ' + e.message); process.exit(1); }
+  return '<script>' + k + '</script>';
+});
 // the policy into the page, last: the scripts are now what the browser will get (the source marks are out, the source map is in).
 // It goes on the line of <meta charset>, before the first script, and moves no line (the source map counts them). The build stops,
 // it does not warn, when a script would not run under the policy: one with src= or a type the page does not know, an inline event
@@ -200,6 +208,11 @@ writeFileSync(join(DIST, 'version.json'), JSON.stringify({v:ver, at:new Date().t
   for (const m of page.matchAll(/<script>([\s\S]*?)<\/script>/g)) if (!pol.includes("'sha256-" + createHash('sha256').update(m[1], 'utf8').digest('base64') + "'")) die('an inline script has no hash in the policy');
   console.log(`${basename(DIST)}/index.html: CSP with ${hashes.length} script hashes` + (PWA || ONE ? '' : ' (and the tests\' stand-ins in connect-src: a local build)')); }
 writeFileSync(OUT, page);
+// and compressed beside it in the app, as the data files are (Caddy's precompressed br gzip): compressed on the fly the page went
+// out as zstd at 5.3 MB, with brotli 11 it is about 3.2 (O2a). Never hashTime: the page's ETag is its time and size.
+if (PWA){ const b = Buffer.from(page, 'utf8');
+  writeFileSync(OUT + '.br', brotliCompressSync(b, {params:{[ZC.BROTLI_PARAM_QUALITY]:11, [ZC.BROTLI_PARAM_SIZE_HINT]:b.length}}));
+  writeFileSync(OUT + '.gz', gzipSync(b, {level:9})); }
 console.log(`${basename(DIST)}/index.html: ${(Buffer.byteLength(page) / 1e6).toFixed(2)} MB, version ${ver}${CHANNEL ? ', channel ' + CHANNEL : ''}`);
 console.log(`${basename(DIST)}/map/: ${mapFiles.length - 1} packs, ${(mapBytes / 1e6).toFixed(2)} MB (${MAPSRC === GAMEMAP ? 'the whole coast, tools/map/out/game' : MAPSRC})`);
 if (!ONE) console.log(`${basename(DIST)}/data/: ${dataFiles.length} files, ${(dataBytes / 1e6).toFixed(2)} MB (the models, the pictures and Senja's buildings; KYST_ONE=1 keeps them in the page)`);
