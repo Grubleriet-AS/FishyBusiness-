@@ -113,7 +113,9 @@
     else if (a === 'admFuel'){ const b = S.boat, add = Math.max(0, BOAT.fuelCap - b.fuel); b.fuel = BOAT.fuelCap; if (b.status === 'adrift' && add > 0) b.status = 'idle'; log('Admin: tanken fylt (' + fmt(add) + ' L).', 'Admin: the tank filled (' + fmt(add) + ' L).'); }
     else if (a === 'hbshow'){ HBUI.show(d.id); return; }   // «Vis meg» in Håndboka: the phone closes and the tip points (07c-handbook.js)
     else if (a === 'hbskip'){ HBUI.toggle(+d.ch); }
-    else if (a === 'hball'){ HBUI.only = null; }
+    else if (a === 'hball'){ if (HBUI.side) HBUI.side = null; else HBUI.only = null; }   // (back from a reference page: the search stands as it was)
+    else if (a === 'hbside'){ HBUI.side = d.id; if (typeof cloudEv === 'function') cloudEv('hbs', {id:String(d.id)}); }   // a reference page of the handbook (ui/07d-oppslag.js)
+    else if (a === 'hbhent'){ OPPSLAG.hent().then(() => render()); }
     else if (a === 'sub'){ sub[KBT.includes(app) ? 'kaiboden' : app] = d.s;   // (Kaiboden's tabs: one window for haill, trim and skip)
       if (app === 'post') sub.postArt = null; }
     else if (a === 'acy') sub.acy = d.y;                // the year shown in the bank's accounts

@@ -1,0 +1,73 @@
+// The handbook's pages and their facts (OV1, 14.12.2026; core/18-fakta.js hbFakta, hbVis, hbTekst, hbTabell; tools/handbok/sider.mjs):
+// a number of the game is a mark in a page's text, looked up in the game's own data, and every mark and table of every page in
+// src/handbok/ must be one the code knows, in both languages alike. The reader of the page files takes nothing that is not a page.
+// Seen red before the change: core/18-fakta.js was not in the template, so hbFakta did not exist.
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { les, lesAlle, tekster, pakke } from '../../tools/handbok/sider.mjs';
+
+const SRC = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'src');
+
+export default function (t){
+  const K = t.K, V = K.VESSELS;
+  t.ok(typeof K.hbFakta === 'function', 'kjernen har hbFakta');
+  if (typeof K.hbFakta !== 'function') return;
+  // the facts are the game's own numbers
+  t.eq([K.hbFakta('baat.sjark.juksa'), K.hbFakta('baat.sjark.last'), K.hbFakta('baat.sjark.garn'), K.hbFakta('baat.sjark.stamper'), K.hbFakta('baat.sjark.mannskap')],
+    [V.sjark.jukseMax, V.sjark.holdCap, V.sjark.gearMax.garn, V.sjark.gearMax.stamp, V.sjark.crewMax], 'en båts tall er VESSELS sine');
+  t.eq(K.hbFakta('baat.sjark.navn'), V.sjark.name, 'en båts navn er paret {no, en}');
+  t.eq([K.hbFakta('tid.rate'), K.hbFakta('tid.spilltime'), K.hbFakta('tid.spilldogn')], [K.GAME_RATE, 60 / K.GAME_RATE, 24 / K.GAME_RATE], 'klokka: farten, ekte minutter i en spilltime, ekte timer i et spilldøgn');
+  for (const k of ['line', 'garn', 'brf', 'teine']){
+    const b = K.soakBest(k);
+    t.eq(K.hbFakta('staa.' + k + '.best'), b.h, k + ': timen redskapet holder mest, er soakBest');
+    t.eq(K.hbFakta('staa.' + k + '.pst.' + b.h), 100, k + ': 100 % i den timen');
+    t.eq(K.hbFakta('staa.' + k + '.pst.24'), Math.round(100 * K.soakCurve(k, 24).kg / b.kg), k + ': andelen etter et døgn er soakCurve mot det meste');
+  }
+  t.eq(K.hbFakta('staa.spis'), K.SOAK.eatH[0], 'timen det døde begynner å spises av');
+  t.eq(K.hbFakta('staa.teine.dor'), K.SOAK.pot.die[0][0], 'timen fangsten begynner å dø i teina');
+  // (the independent check of OV1: VESSELS.price is not what the yard asks for an ocean vessel or an offer with a licence, so it has no key)
+  t.eq(K.hbFakta('baat.sjark.pris'), undefined, 'prisen har ingen nøkkel: verftets pris er ikke VESSELS.price alene');
+  // what the code does not know, is undefined (never a guess, and never something of Object.prototype)
+  t.eq(['baat.finnesikke.last', 'baat.sjark.finnesikke', 'baat.__proto__.navn', 'baat.sjark.constructor', 'baat.sjark', 'staa.trål.best', 'staa.line.pst.0', 'staa.line.pst.x', 'staa.garn.dor', 'tid.ukjent', 'ukjent', ''].map(k => K.hbFakta(k)),
+    Array(12).fill(undefined), 'en nøkkel koden ikke kjenner, gir undefined');
+  // the numbers as a page shows them
+  t.eq([K.hbVis(1150000, 'no'), K.hbVis(1150000, 'en'), K.hbVis(8.5, 'no'), K.hbVis(8.5, 'en'), K.hbVis(10, 'no'), K.hbVis(0.125, 'en'), K.hbVis({no:'a', en:'b'}, 'en'), K.hbVis(undefined, 'no')],
+    ['1\u00a0150\u00a0000', '1,150,000', '8,5', '8.5', '10', '0.13', 'b', ''], 'tall med tusenskille og høyst to desimaler, norsk og engelsk; en tekst i sitt språk');
+  t.eq(K.hbTekst('Rommet tar [[baat.sjark.last]] kg, [[tid.rate]] ganger.', 'no'), 'Rommet tar ' + K.hbVis(V.sjark.holdCap, 'no') + ' kg, ' + K.GAME_RATE + ' ganger.', 'merkene i en tekst fylles inn');
+  t.eq(K.hbMerker('a [[tid.rate]] b [[baat.sjark.last]] c [[ikke et merke] [[A.B]]'), ['tid.rate', 'baat.sjark.last'], 'merkene en tekst ber om');
+  // the table of the boats: one row a boat, the same columns in both languages
+  const no = K.hbTabell('baater', 'no'), en = K.hbTabell('baater', 'en');
+  const kjop = Object.keys(V).filter(id => !V[id].lock);
+  t.ok(kjop.length < Object.keys(V).length && kjop.length > 5, 'noen båter er ikke til salgs ennå (lock), og de fleste er');
+  t.eq([no.rader.length, en.rader.length, no.hode.length, en.hode.length], [kjop.length, kjop.length, no.rader[0].length, en.rader[0].length], 'båttabellen har én rad per båt som kan kjøpes, og like mange kolonner som overskrifter');
+  t.ok(!no.hode.some(h => /pris/i.test(h)) && !en.hode.some(h => /price/i.test(h)), 'båttabellen har ingen pris');
+  t.ok(no.rader.every(r => r.every(c => typeof c === 'string' && c.length > 0)), 'ingen tom rute i båttabellen (– der båten ikke har det)');
+  t.eq(no.rader[kjop.indexOf('sjark')][0], V.sjark.name.no, 'radene står i VESSELS sin rekkefølge, med båtens navn først');
+  t.eq([K.hbTabell('finnesikke', 'no'), K.hbTabell('constructor', 'no')], [null, null], 'en tabell koden ikke kjenner, er null');
+
+  // every page of src/handbok/: read by the same reader as the build, every mark and table known, the two languages asking for the same
+  const sider = lesAlle(SRC);
+  t.ok(sider.length >= 3, 'det er sider i src/handbok/ (' + sider.length + ')');
+  for (const s of sider){
+    const m = [0, 1].map(l => tekster(s, l).flatMap(x => K.hbMerker(x)));
+    t.eq(m[0].concat(m[1]).filter(k => K.hbFakta(k) === undefined), [], s.id + ': hvert merke finnes i spillets data');
+    t.eq(m[0].slice().sort(), m[1].slice().sort(), s.id + ': norsk og engelsk ber om de samme tallene');
+    t.eq(s.blokker.filter(b => b.tabell && !K.hbTabell(b.tabell, 'no')).map(b => b.tabell), [], s.id + ': hver tabell finnes');
+    t.ok([0, 1].every(l => tekster(s, l).every(x => !/\[\[|\]\]/.test(K.hbTekst(x, l ? 'en' : 'no')))), s.id + ': ingen merker står igjen etter utfyllingen');
+  }
+  t.eq(JSON.parse(pakke(sider)).sider.map(s => s.id), sider.map(s => s.id).sort(), 'pakka har sidene sortert etter id');
+
+  // the reader takes a page and nothing else
+  const god = {id:'x', emne:'redskap', type:'fakta', tittel:['Norsk', 'English'], ord:[['a'], ['b']], blokker:[['Avsnitt.', 'Paragraph.'], {h:['Over', 'Head']}, {li:[['En', 'One']]}, {tabell:'baater'}], se:['y'], kilde:[['Kilde', 'Source']]};
+  const med = (o, navn = 'x.json') => les(navn, JSON.stringify({...god, ...o}));
+  t.ok(!!med({}).s, 'en side med alle slags blokker leses');
+  t.eq(med({}).s, god, 'og kommer ut som den gikk inn');
+  const feil = {
+    'feil navn':med({}, 'y.json'), 'navn med store bokstaver':les('X.json', JSON.stringify({...god, id:'X'})), 'ikke JSON':les('x.json', '{'), 'en liste':les('x.json', '[]'),
+    'ukjent felt':med({skript:'x'}), 'ukjent emne':med({emne:'annet'}), 'ukjent type':med({type:'annet'}), 'tittel på ett språk':med({tittel:['Norsk']}), 'tom engelsk tittel':med({tittel:['Norsk', ' ']}),
+    'markup i teksten':med({blokker:[['Et <b>avsnitt</b>', 'A paragraph']]}), 'avsnitt på ett språk':med({blokker:[['Bare norsk']]}), 'ingen blokker':med({blokker:[]}),
+    'blokk med to slag':med({blokker:[{h:['a', 'b'], tabell:'baater'}]}), 'tabell med rart navn':med({blokker:[{tabell:'<x>'}]}), 'liste uten punkter':med({blokker:[{li:[]}]}),
+    'ord som én liste':med({ord:['a', 'b']}), 'ingen ord på engelsk':med({ord:[['a'], []]}), 'se på seg selv':med({se:['x']}), 'kilde på ett språk':med({kilde:[['Bare norsk']]}), 'byggets merke i teksten':med({blokker:[['@include(js/x.js)', 'x']]}),
+    'usynlig tegn':med({blokker:[['a\u200bb', 'ab']]})};
+  t.eq(Object.keys(feil).filter(k => !feil[k].feil || feil[k].s), [], 'det som ikke er en side, leses ikke');
+}

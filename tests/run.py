@@ -497,12 +497,18 @@ for _f in ('tools/autonav/farsjekk.py', 'tools/autonav/farsjekk.js'): COVER[_f] 
 COVER['src/data/renner.json'] = ['boottest']
 for _f in ('tools/autonav/hvorfor.py', 'tools/autonav/renner.py', 'tools/autonav/renner-steder.json'): COVER[_f] = []
 
+# The handbook's pages (OV1, 14.12.2026, docs/planer/handbok-oppslagsverk.md): the facts in the core (the unit test handbok.test.mjs holds
+# every mark of every page), the pages in the game and the reader of the page files, all seen by hbtest (the pages fetched, found and shown)
+for _f in ('src/js/ui/07d-oppslag.js', 'src/js/core/18-fakta.js', 'tools/handbok/sider.mjs'): COVER[_f] = ['hbtest']
+
 
 class _Cover(dict):
     """COVER, asked for a patch note in a file of its own (src/js/ui/phone/patch/<id>.json, steg 238): such a file is new with every
     change and can stand in no list, so it is covered as the patch notes' own file is. Everything else as a plain dict."""
     NOTAT = re.compile(r'^src/js/ui/phone/patch/[^/]+\.json$'); LISTE = 'src/js/ui/phone/07-patch.js'
-    def _k(self, f): return self.LISTE if isinstance(f, str) and self.NOTAT.match(f) else f
+    # (and a page of the handbook, src/handbok/<id>.json, OV1 14.12.2026: one file a page, covered as the file that shows them)
+    SIDE = re.compile(r'^src/handbok/[^/]+\.(?:json|md)$'); VISER = 'src/js/ui/07d-oppslag.js'
+    def _k(self, f): return f if not isinstance(f, str) else self.LISTE if self.NOTAT.match(f) else self.VISER if self.SIDE.match(f) else f
     def __contains__(self, f): return dict.__contains__(self, self._k(f))
     def __getitem__(self, f): return dict.__getitem__(self, self._k(f))
     def get(self, f, d=None): return dict.get(self, self._k(f), d)

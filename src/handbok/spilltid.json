@@ -1,0 +1,58 @@
+{
+ "id": "spilltid",
+ "emne": "spillet",
+ "type": "sporsmaal",
+ "tittel": [
+  "Er timene i spillet ekte timer?",
+  "Are the hours in the game real hours?"
+ ],
+ "ord": [
+  [
+   "kg/t",
+   "spilltime",
+   "ekte tid",
+   "klokka",
+   "tid",
+   "hvor fort",
+   "døgn",
+   "irl",
+   "in game"
+  ],
+  [
+   "kg/h",
+   "game hour",
+   "real time",
+   "clock",
+   "time",
+   "how fast",
+   "day",
+   "irl",
+   "in game"
+  ]
+ ],
+ "blokker": [
+  [
+   "Nei, det er spilltimer. Klokka i spillet går [[tid.rate]] ganger så fort som den ekte: en spilltime varer [[tid.spilltime]] ekte minutter, og et spilldøgn [[tid.spilldogn]] ekte timer.",
+   "No, they are game hours. The game's clock runs [[tid.rate]] times as fast as the real one: a game hour lasts [[tid.spilltime]] real minutes, and a game day [[tid.spilldogn]] real hours."
+  ],
+  {
+   "li": [
+    [
+     "Kilo i timen (kg/t) mens du fisker, er kilo per spilltime.",
+     "Kilos an hour (kg/h) while you fish are kilos a game hour."
+    ],
+    [
+     "Ståtida for line, garn og teiner er i spilltimer.",
+     "The standing time of lines, nets and pots is in game hours."
+    ],
+    [
+     "Klokka går også når spillet er lukket. Verden er felles, og tida er den samme for alle.",
+     "The clock runs when the game is closed too. The world is shared, and the time is the same for everyone."
+    ]
+   ]
+  }
+ ],
+ "se": [
+  "line-staatid"
+ ]
+}

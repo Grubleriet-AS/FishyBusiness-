@@ -1,0 +1,76 @@
+{
+ "id": "baatene-side-om-side",
+ "emne": "baater",
+ "type": "sideomside",
+ "tittel": [
+  "Båtene side om side",
+  "The boats side by side"
+ ],
+ "ord": [
+  [
+   "båter",
+   "sammenlign",
+   "hvilken båt",
+   "neste båt",
+   "juksamaskiner",
+   "lasterom",
+   "havsjark",
+   "hurtigsjark",
+   "plastsjark",
+   "plastsnekke",
+   "oppgradere"
+  ],
+  [
+   "boats",
+   "compare",
+   "which boat",
+   "next boat",
+   "jigging reels",
+   "hold",
+   "upgrade"
+  ]
+ ],
+ "blokker": [
+  [
+   "Båtene du kan kjøpe, med det du oftest må vite før du bytter: hvor mye rommet tar, hvor fort hun går, og hvor mye redskap og mannskap hun har plass til.",
+   "The boats you can buy, with what you most often need to know before you change: how much the hold takes, how fast she goes, and how much gear and crew she has room for."
+  ],
+  {
+   "tabell": "baater"
+  },
+  {
+   "li": [
+    [
+     "Lasterom er rommet slik båten kommer. Et utbygd rom tar mer.",
+     "Hold is the hold as the boat comes. An extended hold takes more."
+    ],
+    [
+     "Juksamaskiner, garn og stamper er det meste båten har plass til, ikke det som følger med.",
+     "Jigging reels, nets and tubs are the most the boat has room for, not what comes with her."
+    ],
+    [
+     "Mannskap er hvor mange du kan ha med i tillegg til deg selv.",
+     "Crew is how many you can bring besides yourself."
+    ],
+    [
+     "En strek betyr at det ikke gjelder båten. De store havbåtene fisker med sitt eget redskap.",
+     "A dash means it does not apply to the boat. The large ocean vessels fish with gear of their own."
+    ],
+    [
+     "Prisen står ikke her: den ser du på verftet, der den også følger kvoten og tillatelsen båten selges med.",
+     "The price is not here: you see it at the yard, where it also follows the quota and the permit the boat is sold with."
+    ]
+   ]
+  },
+  {
+   "h": [
+    "Større båt er ikke alltid mer juksa",
+    "A bigger boat is not always more jigging"
+   ]
+  },
+  [
+   "Havsjarken har plass til [[baat.sjark.juksa]] juksamaskiner og den brukte hurtigsjarken til [[baat.hurtigsjark.juksa]]. Sjarken på 36 fot har plass til [[baat.breisjark.juksa]], men tar [[baat.breisjark.garn]] garn mot havsjarkens [[baat.sjark.garn]]. Den eldre kystbåten har plass til [[baat.kyst21.juksa]] juksamaskiner.",
+   "The havsjark has room for [[baat.sjark.juksa]] jigging reels and the used speed sjark for [[baat.hurtigsjark.juksa]]. The 36 ft sjark has room for [[baat.breisjark.juksa]], but takes [[baat.breisjark.garn]] nets against the havsjark's [[baat.sjark.garn]]. The older coastal vessel has room for [[baat.kyst21.juksa]] jigging reels."
+  ]
+ ]
+}

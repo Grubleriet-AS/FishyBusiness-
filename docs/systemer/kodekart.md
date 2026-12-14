@@ -3038,6 +3038,17 @@ STYRINGEN: SHE IS CARRIED ALONG THE BANE WHILE THE GAME IS LOOKED AT (Autonav 2.
   - 49 `styrLeg(pl, g, find)`
   - 63 `styrWatch(pl, b, d)`
 
+## `src/js/core/18-fakta.js` (63 linjer)
+
+The handbook's facts (OV1, 14.12.2026, docs/planer/handbok-oppslagsverk.md)
+
+- **1** The handbook's facts (OV1, 14.12.2026, docs/planer/handbok-oppslagsverk.md)
+  - 25 `hbFakta(key)`
+  - 40 `hbVis(v, lang)`
+  - 49 `hbMerker(s)`
+  - 51 `hbTekst(s, lang)`
+  - 59 `hbTabell(key, lang)`
+
 ## `src/js/ui/01-i18n.js` (120 linjer)
 
 the logo (src/brand/logo.svg, the user's anchor of 03.11.2026), filled with currentColor: the sign-in's gate (ui/10f-cloud.js) and the
@@ -3640,7 +3651,7 @@ Kystmegleren: boats players sell to each other (B1–B8 in docs/planer/etter-ton
   - 236 `mgAfter(key, okNo, okEn)`
   - 238 `mgAct(a, d)`
 
-## `src/js/ui/phone/14-act.js` (434 linjer)
+## `src/js/ui/phone/14-act.js` (436 linjer)
 
   - 6 `repayStore()`
   - 9 `act(a, d)`
@@ -3842,7 +3853,7 @@ the phone's Fiskeguide app (08.10.2026; Jonas: «en intuitiv app til telefonen d
 - **192** the species card
 - **251** the gear (FG1, 29.11.2026; Jonas: «fiskeguiden mye mer detaljert slik at den faktisk forteller hvordan utstyr brukes og til
 
-## `src/js/ui/07-guide.js` (478 linjer)
+## `src/js/ui/07-guide.js` (481 linjer)
 
   - 1 `renderClock()`
   - 10 `mottakShut()`
@@ -3863,13 +3874,13 @@ the phone's Fiskeguide app (08.10.2026; Jonas: «en intuitiv app til telefonen d
   - 284 `quayText(short)`
   - 290 `panelPort()`
   - 320 `portSlip()`
-  - 409 `landWarn(p)`
-  - 433 `landQText(short)`
-  - 441 `landQOthers()`
-  - 450 `landPage()`
-  - 467 `panelLog()`
-  - 472 `renderPanel()`
-  - 476 `panelBusy()`
+  - 412 `landWarn(p)`
+  - 436 `landQText(short)`
+  - 444 `landQOthers()`
+  - 453 `landPage()`
+  - 470 `panelLog()`
+  - 475 `renderPanel()`
+  - 479 `panelBusy()`
 
 ## `src/js/ui/07b-first-trip.js` (339 linjer)
 
@@ -3903,7 +3914,7 @@ the phone's Fiskeguide app (08.10.2026; Jonas: «en intuitiv app til telefonen d
   - 308 `tipPlace(txt, T0, o)`
   - 333 `tipToast()`
 
-## `src/js/ui/07c-handbook.js` (311 linjer)
+## `src/js/ui/07c-handbook.js` (316 linjer)
 
 Håndboka: chapters 2–6 of the on-boarding as drips, and the app that keeps every tip (docs/onboarding.md 3–4, Jonas 09–10.10.2026)
 
@@ -3919,6 +3930,12 @@ Håndboka: chapters 2–6 of the on-boarding as drips, and the app that keeps ev
   - 268 `appUnlock(id)`
   - 270 `appSeen(id)`
   - 271 `hbUpdate()`
+
+## `src/js/ui/07d-oppslag.js` (58 linjer)
+
+The handbook's pages in the game (OV1, 14.12.2026, docs/planer/handbok-oppslagsverk.md)
+
+- **1** The handbook's pages in the game (OV1, 14.12.2026, docs/planer/handbok-oppslagsverk.md)
 
 ## `src/js/ui/10g-wardrobe.js` (205 linjer)
 
@@ -4125,7 +4142,7 @@ SOUND (the user's wish 03.10.2026)
   - 20 `wakeDrop()`
   - 21 `wakeSet(on)`
 
-## `src/js/ui/10f-cloud.js` (1622 linjer)
+## `src/js/ui/10f-cloud.js` (1634 linjer)
 
 THE CLOUD (04.10.2026; docs/lansering.md E and F)
 
@@ -4196,69 +4213,69 @@ THE CLOUD (04.10.2026; docs/lansering.md E and F)
   - 743 `errFlush()`
   - 767 `errStart()`
 - **779** a page that stops or stands still while it is on the screen
-  - 786 `aliveRead()`
-  - 787 `aliveBeat(gone)`
-  - 800 `aliveCheck()`
-  - 825 `hangWatch()`
-- **842** the save between devices (05.10.2026; supabase/migrations/20261005200000_save_sync.sql)
-  - 849 `syncGet()`
-  - 859 `aheadGet()`
-  - 860 `aheadSet(on)`
-  - 861 `passSet(on)`
-  - 864 `cloudEvLater(k, d)`
-  - 865 `syncSet(rev, at, rv, sq)`
-  - 871 `deviceId()`
-  - 875 `deviceName()`
-  - 880 `cloudStatus(s)`
-  - 881 `cloudStatusText()`
-  - 903 `saveSum(o)`
-  - 916 `sumText(m)`
-  - 927 `cloudKeptNote(where)`
-  - 932 `cloudTake(cs, kept)`
-  - 939 `cloudSync(cs)`
-  - 1009 `cloudBehind(failed, e)`
-  - 1021 `cloudSaveSoon(closing, manual)`
-  - 1074 `cloudSoon(ms)`
-- **1075** one device at a time (13.10.2026, supabase/migrations/20261013120000_active.sql)
-  - 1085 `cloudFp()`
-  - 1086 `cloudClaim(wait)`
-  - 1100 `cloudBeat(now)`
-  - 1116 `cloudWake()`
-  - 1122 `cloudPassed(h)`
-  - 1137 `cloudHeldShow(h)`
-  - 1146 `cloudPlayHere()`
-  - 1156 `cloudCheckHead()`
-  - 1165 `cloudConflict(cl, moved)`
-  - 1217 `cloudLogout(anyway)`
-  - 1239 `cloudWipe()`
-  - 1248 `cloudOutAsk()`
-  - 1261 `cloudHist()`
-  - 1269 `cloudRestore(id)`
-- **1288** what is measured: the game's own functions, wrapped once they are all defined
-  - 1289 `cloudHooks()`
-- **1320** the account card in Settings
-  - 1321 `cloudCard()`
-  - 1346 `histRows()`
-  - 1364 `cloudAccountDel()`
-  - 1375 `cloudMediaDel()`
-  - 1381 `cloudAct(a, d)`
-- **1418** registering, for a guest: in the game's own words, never a wall before the third landing
-  - 1427 `guestHave()`
-  - 1433 `guestAsk(why)`
-  - 1459 `nameWhy(v)`
-  - 1476 `namesKept()`
-  - 1477 `namesKeep(o)`
-  - 1479 `namesApply()`
-  - 1487 `nameTake(n, quiet)`
-  - 1497 `nameCheck()`
-  - 1518 `nameSuggest()`
-  - 1527 `nameAsk(why, reason)`
-  - 1552 `guestOpenAsk()`
-  - 1564 `nameNudge(force)`
-  - 1579 `guestNudge(step)`
-  - 1591 `guestLogin(src)`
-  - 1597 `guestRegister(signIn)`
-  - 1616 `guestGift()`
+  - 790 `aliveRead()`
+  - 791 `aliveBeat(gone)`
+  - 804 `aliveCheck()`
+  - 837 `hangWatch()`
+- **854** the save between devices (05.10.2026; supabase/migrations/20261005200000_save_sync.sql)
+  - 861 `syncGet()`
+  - 871 `aheadGet()`
+  - 872 `aheadSet(on)`
+  - 873 `passSet(on)`
+  - 876 `cloudEvLater(k, d)`
+  - 877 `syncSet(rev, at, rv, sq)`
+  - 883 `deviceId()`
+  - 887 `deviceName()`
+  - 892 `cloudStatus(s)`
+  - 893 `cloudStatusText()`
+  - 915 `saveSum(o)`
+  - 928 `sumText(m)`
+  - 939 `cloudKeptNote(where)`
+  - 944 `cloudTake(cs, kept)`
+  - 951 `cloudSync(cs)`
+  - 1021 `cloudBehind(failed, e)`
+  - 1033 `cloudSaveSoon(closing, manual)`
+  - 1086 `cloudSoon(ms)`
+- **1087** one device at a time (13.10.2026, supabase/migrations/20261013120000_active.sql)
+  - 1097 `cloudFp()`
+  - 1098 `cloudClaim(wait)`
+  - 1112 `cloudBeat(now)`
+  - 1128 `cloudWake()`
+  - 1134 `cloudPassed(h)`
+  - 1149 `cloudHeldShow(h)`
+  - 1158 `cloudPlayHere()`
+  - 1168 `cloudCheckHead()`
+  - 1177 `cloudConflict(cl, moved)`
+  - 1229 `cloudLogout(anyway)`
+  - 1251 `cloudWipe()`
+  - 1260 `cloudOutAsk()`
+  - 1273 `cloudHist()`
+  - 1281 `cloudRestore(id)`
+- **1300** what is measured: the game's own functions, wrapped once they are all defined
+  - 1301 `cloudHooks()`
+- **1332** the account card in Settings
+  - 1333 `cloudCard()`
+  - 1358 `histRows()`
+  - 1376 `cloudAccountDel()`
+  - 1387 `cloudMediaDel()`
+  - 1393 `cloudAct(a, d)`
+- **1430** registering, for a guest: in the game's own words, never a wall before the third landing
+  - 1439 `guestHave()`
+  - 1445 `guestAsk(why)`
+  - 1471 `nameWhy(v)`
+  - 1488 `namesKept()`
+  - 1489 `namesKeep(o)`
+  - 1491 `namesApply()`
+  - 1499 `nameTake(n, quiet)`
+  - 1509 `nameCheck()`
+  - 1530 `nameSuggest()`
+  - 1539 `nameAsk(why, reason)`
+  - 1564 `guestOpenAsk()`
+  - 1576 `nameNudge(force)`
+  - 1591 `guestNudge(step)`
+  - 1603 `guestLogin(src)`
+  - 1609 `guestRegister(signIn)`
+  - 1628 `guestGift()`
 
 ## `src/js/ui/10g-push.js` (211 linjer)
 

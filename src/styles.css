@@ -1533,6 +1533,20 @@ body.in-naust #dock,body.in-naust #dockFan,body.in-naust #dockInfo,body.in-naust
 .hb-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#d8452b;margin-right:7px;vertical-align:middle}
 .hb-t.seen h4{color:var(--m-muted,#5b6a73)}.hb-t h4{margin:0 0 4px}.hb-t p{margin:0 0 2px}
 #hbQ{width:100%;box-sizing:border-box;padding:9px 11px;border-radius:10px;border:1px solid var(--m-line,#cfd8dd);font:14px var(--sans);margin:4px 0 8px;background:var(--m-card,#fff)}
+/* the reference pages (ui/07d-oppslag.js, OV1): the group at the top, a row to press per page (48 px), the page with its table */
+.hb-oh{margin:10px 0 6px}.hb-oh b{font:700 14px var(--sans)}
+.hb-s{display:block;width:100%;box-sizing:border-box;min-height:48px;margin:0 0 8px;padding:9px 12px;border:0;border-radius:12px;background:var(--m-card,#fff);color:var(--m-ink,#15252f);box-shadow:0 1px 3px rgba(0,0,0,.08);font:600 15px/1.3 var(--sans);text-align:left;cursor:pointer}
+.hb-s small,.hb-emne{display:block;font:600 11px var(--sans);letter-spacing:.04em;text-transform:uppercase;color:var(--m-muted,#5b6a73);margin-bottom:2px}
+.hb-side h4{margin:0 0 8px;font-size:18px;line-height:1.25}.hb-side h5{margin:14px 0 6px;font:700 15px var(--sans)}.hb-side p{margin:0 0 10px;font-size:15px;line-height:1.5}
+.hb-side ul{margin:0 0 10px;padding-left:20px;font-size:15px;line-height:1.5}.hb-side li{margin:5px 0}.hb-side .hb-s{background:var(--m-card2,#e3eaee);box-shadow:none}
+.hb-tw{position:relative;margin:0 0 10px}.hb-ts{overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.hb-tw::after,.hb-tw::before{content:'';position:absolute;top:0;bottom:0;width:22px;pointer-events:none;opacity:0;transition:opacity .15s;z-index:2}
+.hb-tw::after{right:0;background:linear-gradient(to right,transparent,rgba(0,0,0,.38))}.hb-tw.mer-h::after{opacity:1}
+.hb-tab{border-collapse:separate;border-spacing:0;font:13px/1.3 var(--sans);white-space:nowrap}.hb-tab th,.hb-tab td{padding:8px 10px;border-bottom:1px solid var(--m-line,#dfe6ea);text-align:right;background:var(--m-card,#fff)}
+.hb-tab tbody tr:nth-child(even) th,.hb-tab tbody tr:nth-child(even) td{background:var(--m-card2,#e3eaee)}
+.hb-tab thead th{font-weight:700;white-space:normal;vertical-align:bottom;min-width:58px}
+.hb-tab th:first-child{position:sticky;left:0;z-index:1;text-align:left;white-space:normal;width:136px;min-width:136px;max-width:136px;font-weight:600;border-right:1px solid var(--m-line,#dfe6ea)}
+.hb-tw.mer-v .hb-tab th:first-child{box-shadow:6px 0 8px -4px rgba(0,0,0,.45)}
 
 /* the wardrobe (ui/10g-wardrobe.js): the figure turning on the left (above, in portrait), the choices on the right (below) */
 .wd{position:fixed;inset:0;z-index:var(--z-wardrobe);display:flex;background:linear-gradient(#27394a,#0f1a24);color:#e8eef3;font:15px/1.35 system-ui,sans-serif;touch-action:manipulation}
