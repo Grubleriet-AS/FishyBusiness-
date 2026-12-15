@@ -75,6 +75,9 @@
 //   mva.pst, mva.grense   the VAT on a landing (%) and the twelve months' sales that register it (MVA)
 //   skatt.fisker.pst|maks|dager  the fisherman's deduction (TAX.fisk); skatt.as.pst the company tax (TAX.as.rate)
 //   garn.<i>.navn|maske  the nets the shop sells, in the order of NETOPT: the kind's name (NETTY) and the mesh (mm)
+//   plan.dogn.folk        the people aboard, you counted, round the clock needs (DRP2.watchN); mat.maaltider the meals a day at sea (MEAL.at)
+//   bank.auto.pst         the most of what comes in that is put aside in the tax account (BANK.autoMax); bank.leveringer the landing notes
+//                         the bank wants before a boat loan (BANK.notes)
 //   struktur.kutt.pst     what a structured right is cut by (%, STRUCT.cut); struktur.aar the years it lasts (STRUCT.years)
 //   havn.<slag>.<felt>    the places along the coast (PORTS, RORBUER): slag mottak, butikk, verft, rorbu, naust; felt antall, or what
 //                         they have (lever, isagn, diesel, utstyr, baater, hvile: {no:'Ja', en:'Yes'} or 0)
@@ -153,7 +156,7 @@ function hbOV6(p){
   const k = p.join('.');
   if (p[0] === 'plan'){
     if (p.length === 3 && p[1] === 'staa' && ['line', 'garn', 'teine'].includes(p[2])) return DRP2.soakDef[p[2]];
-    return {'plan.dag.timer':DRP2.dayMax, 'plan.felt':DRP3.fieldsMax, 'plan.juksplasser':DRP3.jigPlaces, 'plan.sjo.pst':Math.round(100 * SEA_SAFE), 'plan.sjo.maks':P3_SEAMAX}[k];
+    return {'plan.dag.timer':DRP2.dayMax, 'plan.felt':DRP3.fieldsMax, 'plan.juksplasser':DRP3.jigPlaces, 'plan.sjo.pst':Math.round(100 * SEA_SAFE), 'plan.sjo.maks':P3_SEAMAX, 'plan.dogn.folk':DRP2.watchN}[k];
   }
   if (p[0] === 'kniv' && p.length === 3 && /^[12]$/.test(p[1])){ const T = EQUIP.kniv.tiers[+p[1]]; return p[2] === 'sloy' ? Math.round(100 * T.gut) : p[2] === 'feil' ? Math.round(100 * T.slip) : undefined; }
   if (p[0] === 'hott' && p.length === 3 && /^[12]$/.test(p[1])){ const T = EQUIP.hott.tiers[+p[1]]; return p[2] === 'ripe' ? Math.round(100 * T.rail) : p[2] === 'line' ? Math.round(100 * T.haul) : undefined; }
@@ -169,7 +172,7 @@ function hbOV6(p){
     'redskap.garn.hand':GEAR.garn.hand, 'haler.garn.lengde':EQUIP.garnhaler.fit.minLen, 'juksa.maskin':JIG.machine / JIG.hand,
     'verft.timer':YARD_H, 'verft.min':Math.round(YARD_H * 60 / GAME_RATE), 'service.tid.pst':Math.round(100 * CARE.shopTime), 'service.tilbake.pst':Math.round(100 * CARE.sellF),
     'mva.pst':hbPst(MVA.rate), 'mva.grense':MVA.limit, 'skatt.fisker.pst':Math.round(100 * TAX.fisk.share), 'skatt.fisker.maks':TAX.fisk.max,
-    'struktur.kutt.pst':Math.round(100 * STRUCT.cut), 'struktur.aar':STRUCT.years, 'skatt.fisker.dager':TAX.fisk.days, 'skatt.as.pst':Math.round(100 * TAX.as.rate)}[k];
+    'mat.maaltider':MEAL.at.length, 'bank.auto.pst':Math.round(100 * BANK.autoMax), 'bank.leveringer':BANK.notes, 'struktur.kutt.pst':Math.round(100 * STRUCT.cut), 'struktur.aar':STRUCT.years, 'skatt.fisker.dager':TAX.fisk.days, 'skatt.as.pst':Math.round(100 * TAX.as.rate)}[k];
 }
 // the value of a key: a number, a {no, en} text, or undefined when there is no such thing
 function hbFakta(key){
@@ -198,7 +201,7 @@ function hbFakta(key){
   if (p[0] === 'egn' && p.length === 2 && p[1] === 'kroktime') return GPRICE.egnRate;
   if (p[0] === 'lott' && p.length === 3 && p[1] === 'laerling' && /^[1-3]$/.test(p[2])) return Math.round(100 * LOTT.appr[+p[2] - 1] / LOTT.hand);
   if (p[0] === 'bladb' && p.length === 2) return p[1] === 'dager' ? BLADB.days : p[1] === 'kr' ? BLADB.kr : undefined;
-  if (['plan', 'kniv', 'hott', 'propell', 'juksa', 'trekk', 'redning', 'havn', 'garn', 'struktur', 'energi', 'rorbu', 'flytt', 'bestmann', 'haler', 'verft', 'service', 'mva', 'skatt'].includes(p[0]) || (p[0] === 'redskap' && p[2] === 'hand')) return hbOV6(p);
+  if (['plan', 'kniv', 'hott', 'propell', 'juksa', 'trekk', 'redning', 'havn', 'garn', 'struktur', 'mat', 'bank', 'energi', 'rorbu', 'flytt', 'bestmann', 'haler', 'verft', 'service', 'mva', 'skatt'].includes(p[0]) || (p[0] === 'redskap' && p[2] === 'hand')) return hbOV6(p);
   if (p[0] === 'tid' && p.length === 2) return p[1] === 'rate' ? GAME_RATE : p[1] === 'spilltime' ? 60 / GAME_RATE : p[1] === 'spilldogn' ? 24 / GAME_RATE : undefined;
   return undefined;
 }

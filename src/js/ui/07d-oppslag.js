@@ -144,10 +144,12 @@ const OPPSLAG = (() => {
 
   // ---- one page as HTML, by its type: a fakta page as it is written, sideomside with the table first, veivalg with each way (a
   // heading and what follows it) as a card of its own, sporsmaal with the answer (the first paragraph) set apart
-  const LNK = /\[\[([a-z0-9][a-z0-9-]*)\]\]/g;
+  // (a link is a button, which never breaks inside: the bracket and the stop around it are kept on its line, so «(» is not left alone at
+  // the end of the line before it; OV6)
+  const LNK = /(\(?)\[\[([a-z0-9][a-z0-9-]*)\]\]([).,;:]*)/g;
   function tekst(x){
     return esc(hbTekst(x, S.lang)).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
-      .replace(LNK, (m, id) => { const s = side(id); return s ? '<button class="hb-l" data-pa="hbside" data-id="' + esc(id) + '">' + esc(tittel(s)) + '</button>' : ''; });
+      .replace(LNK, (m, f, id, e) => { const s = side(id); return s ? '<span class="hb-lw">' + f + '<button class="hb-l" data-pa="hbside" data-id="' + esc(id) + '">' + esc(tittel(s)) + '</button>' + e + '</span>' : f + e; });
   }
   function blokk(b, l, svar){
     if (Array.isArray(b)) return '<p' + (svar ? ' class="hb-svar"' : '') + '>' + tekst(b[l]) + '</p>';

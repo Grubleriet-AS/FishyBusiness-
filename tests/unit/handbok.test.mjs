@@ -92,6 +92,8 @@ export default function (t){
     'verftets og butikkens jobb, og servicen');
   t.eq([K.hbFakta('redning.slep'), K.hbFakta('redning.mayday'), K.hbFakta('redning.medlem'), K.hbFakta('trekk.lag'), K.hbFakta('trekk.prod'), K.hbFakta('trekk.finnesikke'), K.hbFakta('mva.pst'), K.hbFakta('mva.grense')],
     [K.PRICE.tow, K.PRICE.rescue, K.PRICE.member, Math.round(10000 * K.TREKK.lag) / 100, Math.round(10000 * K.TREKK.prod) / 100, undefined, Math.round(10000 * K.MVA.rate) / 100, K.MVA.limit], 'Redning, trekkene og MVA');
+  t.eq([K.hbFakta('plan.dogn.folk'), K.hbFakta('mat.maaltider'), K.hbFakta('bank.auto.pst'), K.hbFakta('bank.leveringer')], [K.DRP2.watchN, K.MEAL.at.length, Math.round(100 * K.BANK.autoMax), K.BANK.notes],
+    'døgndriftens folk, måltidene og banken (sett røde uten nøklene og konstantene, kontrollen 15.12.2026)');
   t.eq([K.hbFakta('struktur.kutt.pst'), K.hbFakta('struktur.aar')], [Math.round(100 * K.STRUCT.cut), K.STRUCT.years], 'strukturkvoten: avkortingen og årene (STRUCT)');
   t.eq([K.hbFakta('skatt.fisker.pst'), K.hbFakta('skatt.fisker.maks'), K.hbFakta('skatt.fisker.dager'), K.hbFakta('skatt.as.pst')], [Math.round(100 * K.TAX.fisk.share), K.TAX.fisk.max, K.TAX.fisk.days, Math.round(100 * K.TAX.as.rate)], 'skatten: fiskerfradraget og AS');
   { const mot = K.PORTS.filter(p => p.mottak && !p.havOnly), H = K.hbTabell('havner', 'no');

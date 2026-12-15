@@ -81,8 +81,8 @@
    ]
   },
   [
-   "Døgndrift krever styrhus og køyer, fire om bord, du medregnet, og en køye til hver. Planen velger døgndrift selv når båten og folkene tillater det. Ellers går båten dagdrift: ut om morgenen og fangsten levert fersk samme dag.",
-   "Round the clock needs a wheelhouse and bunks, four aboard, you included, and a bunk each. The plan chooses round the clock by itself when the boat and the people allow it. Otherwise the boat runs day trips: out in the morning and the catch landed fresh the same day."
+   "Døgndrift krever styrhus og køyer, [[plan.dogn.folk]] om bord, du medregnet, og en køye til hver. Planen velger døgndrift selv når båten og folkene tillater det. Ellers går båten dagdrift: ut om morgenen og fangsten levert fersk samme dag.",
+   "Round the clock needs a wheelhouse and bunks, [[plan.dogn.folk]] aboard, you included, and a bunk each. The plan chooses round the clock by itself when the boat and the people allow it. Otherwise the boat runs day trips: out in the morning and the catch landed fresh the same day."
   ],
   {
    "h": [

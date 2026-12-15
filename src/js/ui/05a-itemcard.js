@@ -173,7 +173,7 @@ const ICMORE = {jig:'juksa', kgear:'kveitepilk', jukse:'juksa', jigset:'slitasje
   chirp:'elektronikk', sonar:'elektronikk', plotter:'elektronikk', vhf:'elektronikk', ais:'elektronikk', brovakt:'elektronikk', radar:'elektronikk', radarA:'elektronikk',
   antigro:'montering', motor90:'montering', olje:'klaer-og-kulde', varme:'klaer-og-kulde', ice:'is-og-kvalitet', bait:'agn-og-egning', net:'garn', line:'line', pot:'teiner-og-krabbe', kit:'blaasesett', heavy:'blaasesett',
   hooks:'slitasje', kniv:'kniv-hott-og-propell', hott:'kniv-hott-og-propell', jukseLv:'juksa', juksesett:'slitasje', linesetter:'line', garnrenne:'garn', linehalerLv:'halere', garnhalerLv:'halere',
-  teinehalerLv:'halere', linesetterLv:'line'};
+  teinehalerLv:'halere', linesetterLv:'line', prop:'kniv-hott-og-propell'};   // (prop: the yard's propeller card, upCard in ui/phone/12-utstyr-redskap.js)
 // the card. o: {k (picture, line, anchor, «Mer»), name, sub (small after the name), fx (instead of the line), price (kr or text), anchor,
 // cond (0–1 with its label), have (a line in green, «Om bord»), note, btns (html), body (html after the price), id}
 function itemCard(o){

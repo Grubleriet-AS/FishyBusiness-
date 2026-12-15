@@ -84,12 +84,12 @@
    ]
   },
   [
-   "Etter hver levering og hvert oppdrag settes det av på skattekontoen, så pengene står der når skatten kommer: som standard det skatten på overskuddet så langt blir, høyst halvparten av det som kommer inn, eller en fast andel du velger under **Kontoer**. Det står nederst på sluttseddelen ([[sluttseddelen-og-trekkene]]).",
-   "After each landing and each mission, money is put aside in the tax account, so it is there when the tax comes: by default what the tax on the profit so far comes to, at most half of what comes in, or a fixed share you choose under **Accounts**. It stands at the bottom of the landing note ([[sluttseddelen-og-trekkene]])."
+   "Etter hver levering og hvert oppdrag settes det av på skattekontoen, så pengene står der når skatten kommer: som standard det skatten på overskuddet så langt blir, høyst [[bank.auto.pst]] % av det som kommer inn, eller en fast andel du velger under **Kontoer**. Det står nederst på sluttseddelen ([[sluttseddelen-og-trekkene]]).",
+   "After each landing and each mission, money is put aside in the tax account, so it is there when the tax comes: by default what the tax on the profit so far comes to, at most [[bank.auto.pst]] % of what comes in, or a fixed share you choose under **Accounts**. It stands at the bottom of the landing note ([[sluttseddelen-og-trekkene]])."
   ],
   [
-   "Båtlån fra Kystbanken søker du om i **Båthandel** på verftet når du kjøper, og banken vil se tre leveringer først. Hvor mye egenkapital som trengs, står i [[selge-kvoten]].",
-   "You apply for a boat loan from Kystbanken in the **Boat market** at the yard when you buy, and the bank wants to see three landings first. How much equity it takes is in [[selge-kvoten]]."
+   "Båtlån fra Kystbanken søker du om i **Båthandel** på verftet når du kjøper, og banken vil se [[bank.leveringer]] leveringer først. Hvor mye egenkapital som trengs, står i [[selge-kvoten]].",
+   "You apply for a boat loan from Kystbanken in the **Boat market** at the yard when you buy, and the bank wants to see [[bank.leveringer]] landings first. How much equity it takes is in [[selge-kvoten]]."
   ]
  ],
  "se": [

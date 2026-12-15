@@ -36,7 +36,7 @@
           (nx ? (nx[S.lang] + ' (' + gain(nx) + ') · ' + fmt(N.vmax, 1) + ' kn · ' + fmt(N.lph, N.lph < 10 ? 1 : 0) + L(' l/t ved ', ' l/h at ') + at + ' kn') : ''),
           (!nx ? upSay(L('Beste propell er montert', 'The best propeller is fitted')) : queued ? '<p class="up-st"><b>' + L('På verftet', 'At the yard') + (queued.until != null ? ' · ' + L('ferdig kl. ', 'done at ') + hm(queued.until / 60) + ' (' + inReal(queued.until - S.t) + ')' : ' · ' + L('venter på havn', 'waits for port')) + '</b></p>'
             : pend ? '<span class="ic-cf"><button class="ph-btn p" data-pa="propup">' + L('Bekreft · ', 'Confirm · ') + kr(c) + '</button><button class="ph-btn alt ic-x" data-pa="shop0" aria-label="' + L('Avbryt', 'Cancel') + '">✕</button></span>'
-            : upBuy('propup', '', L('Bytt propell · ', 'Change the propeller · '), c)), 'kniv-hott-og-propell')); } }
+            : upBuy('propup', '', L('Bytt propell · ', 'Change the propeller · '), c)), ICMORE.prop)); } }
     // the other rebuilds of the boat itself (core UPGS): cabins, galley, drying room, insulated hold, fuel tank, stabilisation. None for gear.
     if (mode === 'verft'){ const b = S.boat, V = VESSELS[b.type];
       for (const k in UPGS){ const U = UPGS[k]; if (!U.fit(V)) continue; const lv = upgLv(b, k), nx = upgNext(b, k), queued = (S.jobs || []).some(j => j.kind === 'upg' && j.u === k), cur = lv ? U.steps[lv - 1] : null;

@@ -8728,3 +8728,6 @@
 2026-12-15 01:01	ccr-5e1ba2f4-pusvyd	5f57618+	opptest	OK	47	lite	samtidig	
 2026-12-15 01:02	ccr-5e1ba2f4-pusvyd	5f57618+	hvorfortest	OK	93	lite	samtidig	
 2026-12-15 01:03	ccr-5e1ba2f4-pusvyd	5f57618+	itemcardtest	OK	17	lite	alene	
+2026-12-15 01:10	ccr-5e1ba2f4-pusvyd	c930c5b+	hbtest	OK	43	lite	samtidig	
+2026-12-15 01:10	ccr-5e1ba2f4-pusvyd	c930c5b+	hvorfortest	OK	88	lite	samtidig	
+2026-12-15 01:10	ccr-5e1ba2f4-pusvyd	c930c5b+	itemcardtest	OK	17	lite	samtidig	

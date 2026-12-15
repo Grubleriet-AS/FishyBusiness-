@@ -1,5 +1,5 @@
 """The handbook's pages in the app, one picture each, in both formats and both languages (OV6, steg 245): the pages named on the command
-line (or every page in src/handbok/), opened as a «?» opens them, the whole page scrolled into one picture of the phone. Prints the
+line (or every page in src/handbok/), opened as a «?» opens them: the phone with the page's top, and with its end when it is longer. Prints the
 pages that would not open, and the page errors last. The pictures go to tests/out/hbbilder/<format>-<lang>-<page>.png."""
 from _env import GAME, boot
 import asyncio, json, os, sys, glob
@@ -25,12 +25,12 @@ async def main(ids):
                       const c = document.querySelector('#phone .hb-side'); return !!c && c.id === 'hbs-' + id; }""", id)
                     if not ok: bad.append([tag, lang, id]); continue
                     await pg.wait_for_timeout(120)
-                    # the whole page in one picture: the phone's view made as tall as its content for the shot
-                    await pg.evaluate("""() => { const v = document.getElementById('phView'), ph = document.getElementById('phone');
-                      ph.dataset.hbH = ph.style.height || ''; ph.style.height = 'auto'; ph.style.maxHeight = 'none'; v.style.maxHeight = 'none'; v.style.height = 'auto'; v.style.overflow = 'visible'; }""")
+                    # the page's top and its end: the phone's view scrolled to the bottom for the second picture
                     await pg.locator('#phone').screenshot(path=os.path.join(OUT, tag + '-' + lang + '-' + id + '.png'))
-                    await pg.evaluate("""() => { const v = document.getElementById('phView'), ph = document.getElementById('phone');
-                      ph.style.height = ph.dataset.hbH; ph.style.maxHeight = ''; v.style.maxHeight = ''; v.style.height = ''; v.style.overflow = ''; }""")
+                    if await pg.evaluate("(() => { const v = document.getElementById('phView'); const m = v.scrollHeight > v.clientHeight + 4; v.scrollTop = v.scrollHeight; return m; })()"):
+                        await pg.wait_for_timeout(80)
+                        await pg.locator('#phone').screenshot(path=os.path.join(OUT, tag + '-' + lang + '-' + id + '-slutt.png'))
+                    await pg.evaluate("document.getElementById('phView').scrollTop = 0")
                     n += 1
             print('sidefeil ' + tag + ':', errs[:3])
             await ctx.close()

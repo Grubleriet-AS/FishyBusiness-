@@ -48,8 +48,8 @@
      "**Rebuild the galley:** **Mess and galley** under **Yard › Upgrade** makes the meals quicker to cook and the crew happier aboard, but the food is no better for it ([[oppgraderinger]])."
     ],
     [
-     "**Måltidene** kommer fire ganger i døgnet på sjøen. Er du alene om bord eller i havn, blir det ingen måltider.",
-     "**The meals** come four times a day at sea. When you are alone aboard or in port, there are no meals."
+     "**Måltidene** kommer [[mat.maaltider]] ganger i døgnet på sjøen. Er du alene om bord eller i havn, blir det ingen måltider.",
+     "**The meals** come [[mat.maaltider]] times a day at sea. When you are alone aboard or in port, there are no meals."
     ]
    ]
   },

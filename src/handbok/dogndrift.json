@@ -37,8 +37,8 @@
  ],
  "blokker": [
   [
-   "Døgndrift krever fire om bord, deg medregnet, og en båt med styrhus og en køye til hver. Det finnes ingen knapp for den: planen velger døgndrift selv når den lages, når båten og folkene tillater det.",
-   "Round the clock needs four aboard, you included, and a boat with a wheelhouse and a bunk for each. There is no button for it: the plan chooses round the clock by itself when it is made, when the boat and the people allow it."
+   "Døgndrift krever [[plan.dogn.folk]] om bord, deg medregnet, og en båt med styrhus og en køye til hver. Det finnes ingen knapp for den: planen velger døgndrift selv når den lages, når båten og folkene tillater det.",
+   "Round the clock needs [[plan.dogn.folk]] aboard, you included, and a boat with a wheelhouse and a bunk for each. There is no button for it: the plan chooses round the clock by itself when it is made, when the boat and the people allow it."
   ],
   {
    "h": [
@@ -49,8 +49,8 @@
   {
    "li": [
     [
-     "Ansett folk til dere er fire om bord: skipper, styrmann og to på dekk.",
-     "Hire people until you are four aboard: a skipper, a mate and two on deck."
+     "Ansett folk til dere er [[plan.dogn.folk]] om bord: skipper, styrmann og resten på dekk.",
+     "Hire people until you are [[plan.dogn.folk]] aboard: a skipper, a mate and the rest on deck."
     ],
     [
      "Planen velger rytmen når den lages, ikke ved pause og start. Har du ansatt folk etter at planen ble laget, endrer du stedet eller redskapet, så lages den på nytt.",
