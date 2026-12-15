@@ -42,6 +42,8 @@ async def main():
         # grey buttons showed, the «Mer» folds opened, the days from blad B to the first right, and the new tips in the handbook's list
         await pg.click('nav button[data-t="trakt"]'); await pg.wait_for_timeout(400); rg = await pg.evaluate("document.querySelector('main').innerText")
         check(all(s in rg for s in ('Kvoter og regler i klartekst', 'Leveringer med noe inndratt', '19 av 412', 'Fra blad B til første hjemmel', 'Banken vil se tre leveringer', 'Båthandel: større båter', 'Halve torskekvoten', 'Egen kvote')), 'the funnel has the card for the quotas and rules in plain words, and the handbook the new tips', [s for s in ('Kvoter og regler i klartekst', '19 av 412', 'Halve torskekvoten') if s not in rg])
+        # steg PWA1 (admin_install): the app on the home screen per platform, of all and of those who came back, and the card's way
+        check(all(s in rg for s in ('Appen på hjemskjermen', 'iPhone og iPad', 'Spiller fra appen', '168 av 876', '124 av 238', 'Trykket «Senere»', 'Første start fra ikonet', 'Gjest: registrerte seg først')), 'the funnel has the app on the home screen per platform (admin_install, demo)', rg[-900:])
         # steg 246 (OV7, admin_oppslag): the handbook measured: the pages most read with their titles (put in by the build) and «Fant
         # svaret» per page, the searches without an answer (a player's text, escaped), the links used (a word in Ordboka as the word, not
         # its stem), the grey «?»; in both formats, the tables scrolling inside the card and never the page
