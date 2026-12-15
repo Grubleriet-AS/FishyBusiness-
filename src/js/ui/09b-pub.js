@@ -14,6 +14,9 @@ const PUB3 = (() => {
   // (seatEye: the eye at the card table while she plays, PKR in ui/09d-poker.js; the stool at the bar otherwise)
   let seatEye = null; const EYE = () => seatEye || P.A.eye;
   const pkOn = () => typeof PKR !== 'undefined' && PKR.isOn();   // (clk: the clock held by a test, s; the frames then go by it, not by the screen's)
+  // the device's 3D on its lowest level (view3d/00-head.js QUAL): the world draws one pixel a point there, so the pub does too and without
+  // multisampling; before it drew up to two a point with it on top of the world's context, and a phone froze opening it (#1338)
+  const low = () => typeof G3 !== 'undefined' && !!G3.quality && G3.quality().lvl === 0;
 
   // ---------- the model: the GLB as it is (positions as 16-bit, colours as bytes), straight into the GPU ----------
   function parse(b64){
@@ -89,7 +92,7 @@ const PUB3 = (() => {
     if (/no3d/.test(location.hash)){ failed = true; return false; }      // the tests without 3D (KYST_LITE) get the wheel as before
     if (typeof MODELS !== 'undefined' && !MODELS.near) return false;      // the model is still on its way (ui/11-boot.js bootDataLate): the flat picture this time, not for good
     try {
-      gl = cv.getContext('webgl', {antialias:true, alpha:false, powerPreference:'high-performance'}) || cv.getContext('experimental-webgl');
+      gl = cv.getContext('webgl', {antialias:!low(), alpha:false, powerPreference:'high-performance'}) || cv.getContext('experimental-webgl');
       if (gl && gl.isContextLost()){ gl = null; return false; }      // still lost (klynge:b26b3468): the flat picture this time, the room when it is back
       if (!gl) throw new Error('no webgl');
       const pr = prog(VS, FS), pt = prog(VT, FT), M = load(); if (!M) throw new Error('no model');
@@ -129,8 +132,8 @@ const PUB3 = (() => {
     // (dt for the motion: at most 0.1 s, never back; the frame counter takes the real step, at most 1 s: a device under 4 frames a second
     // never reached the half second the step down counts over when it took the clamped one, kontrollen 03.12.2026)
     const t = clk != null ? clk : now / 1000, raw = Math.max(0, t - (tLast || t)), dt = Math.min(0.1, raw); tLast = t; if (raw > 0){ PFT.sum += Math.min(1, raw); PFT.n++; }
-    // the canvas at the screen's size (at most 2 pixels a point)
-    const dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.round(cv.clientWidth * dpr), h = Math.round(cv.clientHeight * dpr);
+    // the canvas at the screen's size (at most 2 pixels a point, 1 on the lowest level)
+    const dpr = Math.min(low() ? 1 : 2, window.devicePixelRatio || 1), w = Math.round(cv.clientWidth * dpr), h = Math.round(cv.clientHeight * dpr);
     if (cv.width !== w || cv.height !== h){ cv.width = w; cv.height = h; }
     gl.viewport(0, 0, w, h); ASP = w / Math.max(1, h); FY = fovY(ASP) * cam.fov;
     if (seatEye && (ASP < 1) !== PKC.wasTall) sit(true, PKC.me);   // (the screen turned while she sits at the cards)
