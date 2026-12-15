@@ -100,6 +100,22 @@ def konflikter(prs):
     return out
 
 
+def reserver_svar(prs, n, now, frist_t=FRIST_T):
+    """(ok, why) for PR n's registration: no when an older registration holds one of its files (konflikter), or when a waiting
+    middels or hoy fix opened before it touches one (the lock in decide; such a PR need not have a `filer:` line, and its 'files'
+    must be fetched first, as main() does). Codex' review of PR #726, 15.12.2026."""
+    mine = next((p for p in prs if p.get('number') == n), None)
+    if not mine or not registrert(mine): return False, '#%d er ikke en åpen PR mot %s med en linje `filer:`' % (n, WORK)
+    k = next((k for k in konflikter(prs) if k['pr'] == n), None)
+    if k: return False, '#%d har reservert %s' % (k['mot'], ', '.join(k['filer']))
+    want, t0 = set(planlagt(mine.get('body'))), _ts(mine.get('created_at')) or now
+    for p in decide([p for p in prs if p.get('number') != n], now, frist_t)['blokkert_av']:
+        hit = sorted(want & set(p.get('files') or ()))
+        if hit and (_ts(p.get('created_at')) or now) <= t0:
+            return False, 'den ventende rettingen #%d (%s) rører %s' % (p['number'], klasse(p), ', '.join(hit))
+    return True, ''
+
+
 def decide(prs, now, frist_t=FRIST_T):
     """The lock from the open PRs. A PR may carry 'files' (the paths it touches; main() fetches them for the waiting ones)."""
     waiting = [p for p in prs if ours(p) and klasse(p) in ('middels', 'hoy')]
@@ -251,6 +267,18 @@ def selftest():
     eq('ulike filer gir ingen konflikt', konflikter([reg(53, 2, 'filer: a.js'), reg(54, 1, 'filer: b.js')]), [])
     eq('en lukket PR eller en PR mot main reserverer ingenting', (decide([dict(reg(55, 1, 'filer: a.js'), state='closed')], now)['filer'], decide([dict(reg(56, 1, 'filer: a.js'), base={'ref': 'main'})], now)['filer'],
        konflikter([dict(reg(57, 2, 'filer: a.js'), state='closed'), reg(58, 1, 'filer: a.js')])), ([], [], []))
+    # (Codex' review of PR #726, 15.12.2026) a registration is also checked against the files a waiting fix already holds: a fiks/ PR
+    # with `risiko: hoy` and no `filer:` line (the routine's normal description) locks its changed files, and a newer registration of
+    # one of them gets no
+    vent = dict(pr(60, 2, [WAIT_LABEL], 'Retter klynge:abcd\nrisiko: hoy'), files=['src/js/ui/10f-cloud.js'])
+    ny = dict(reg(61, 1, 'steg: 259\nfiler: src/js/ui/10f-cloud.js, tools/triage/klynge.py'))
+    eq('en registrering av en fil en ventende retting rører, får nei', reserver_svar([vent, ny], 61, now)[0], False)
+    eq('en registrering av andre filer går', reserver_svar([vent, reg(62, 1, 'filer: tools/triage/klynge.py')], 62, now)[0], True)
+    eq('en lav retting og en retting som har ventet over fristen stenger ikke',
+       (reserver_svar([dict(pr(63, 2, [], 'risiko: lav'), files=['a.js']), reg(64, 1, 'filer: a.js')], 64, now)[0],
+        reserver_svar([dict(pr(65, 30, [WAIT_LABEL], 'risiko: hoy'), files=['a.js']), reg(66, 1, 'filer: a.js')], 66, now)[0]), (True, True))
+    eq('en retting åpnet etter registreringen tar den ikke fra den', reserver_svar([dict(pr(67, 1, [WAIT_LABEL], 'risiko: hoy'), files=['a.js']), reg(68, 2, 'filer: a.js')], 68, now)[0], True)
+    eq('den eldste av to registreringer går, den nyeste får nei', (reserver_svar(to, 51, now)[0], reserver_svar(to, 52, now)[0]), (True, False))
     for b in bad: print('FEIL ' + b)
     print('OK prlaas selftest' if not bad else 'FEIL prlaas selftest: %d' % len(bad))
     return 1 if bad else 0
@@ -266,6 +294,10 @@ def main():
     prs = gh('repos/%s/pulls?state=open&base=%s&per_page=100' % (REPO, WORK)) or []
     if a.reservasjoner or a.reserver:
         kl = konflikter(prs)
+        if a.reserver:   # the waiting fixes' changed files too (they need no `filer:` line)
+            for p in prs:
+                if ours(p) and klasse(p) in ('middels', 'hoy'):
+                    p['files'] = [f['filename'] for f in gh('repos/%s/pulls/%d/files?per_page=100' % (REPO, p['number'])) or []]
         if a.reservasjoner:
             for p in sorted((p for p in prs if registrert(p)), key=lambda p: p['number']):
                 print('#%d%s %s (%s): %s' % (p['number'], ' utkast' if p.get('draft') else '', (p.get('title') or '')[:70], (p.get('head') or {}).get('ref', ''),
@@ -273,11 +305,9 @@ def main():
             for k in kl: print('KONFLIKT: #%d vil ha %s, som #%d har reservert' % (k['pr'], ', '.join(k['filer']), k['mot']))
             return 0
         mine = next((p for p in prs if p.get('number') == a.reserver), None)
-        if not mine or not registrert(mine):
-            print('RESERVASJON NEI: #%d er ikke en åpen PR mot %s med en linje `filer:`' % (a.reserver, WORK)); return 1
-        k = next((k for k in kl if k['pr'] == a.reserver), None)
-        if k:
-            print('RESERVASJON NEI: #%d vil ha %s, som #%d har reservert. Lukk #%d og ta et annet steg.' % (a.reserver, ', '.join(k['filer']), k['mot'], a.reserver)); return 1
+        ok, why = reserver_svar(prs, a.reserver, now)
+        if not ok:
+            print('RESERVASJON NEI: %s.%s' % (why, ' Lukk #%d og ta et annet steg, eller vent til den andre er ferdig.' % a.reserver if mine else '')); return 1
         print('RESERVASJON OK: #%d har %s' % (a.reserver, ', '.join(planlagt(mine.get('body'))))); return 0
     for p in prs:
         if ours(p) and klasse(p) in ('middels', 'hoy'):
