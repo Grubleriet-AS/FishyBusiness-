@@ -17,28 +17,32 @@ function avJudge(m, start){
   const booksWhole = !!(A && A.drift != null && !others.includes('bok'));
   const proofAct = (big, restored) => restored ? 'la' : big ? 'steng' : 'la';
   if (m.kind === 'bok'){
-    const bs = Array.isArray(d.breaks) ? d.breaks.length : 0, bank = d.bdrift1 != null && d.bdrift0 != null && +d.bdrift1 - +d.bdrift0 > 2, restored = d.restore === 'ok';
+    const bs = Array.isArray(d.breaks) ? d.breaks.length : 0, bank = d.bdrift1 != null && d.bdrift0 != null && +d.bdrift1 - +d.bdrift0 > 1000, restored = d.restore === 'ok', none = d.restore === 'none';
     const what = bank && !bs ? 'penger på sparekontoen eller skattekontoen som aldri er bokført der' : bs ? 'kroner i kassa uten postering (brudd i saldorekka)' : 'kassa har steget mer enn det som er bokført';
-    return {lvl:'bevis', act:proofAct(over >= AV_BIG, restored),
+    // (only 'none' says there is nothing to go back to; with the switch bok_cfg off nothing was tried, and «Sett tilbake» in Juks can)
+    return {lvl:'bevis', act:proofAct(over >= AV_BIG && none, restored),
       txt:'Lagringen er endret utenfor spillet: ' + what + ', ' + avKr(over) + '. ' + (restored ? 'Den er satt tilbake av seg selv, og merket går bort når spillet har lagret derfra.'
-        : over >= AV_BIG ? 'Den kan ikke settes tilbake (ingen bevart lagring fra før), og pengene blir stående i spillet. Anbefaler å stenge kontoen.'
+        : over >= AV_BIG && none ? 'Den kan ikke settes tilbake (ingen bevart lagring fra før), og pengene blir stående i spillet. Anbefaler å stenge kontoen.'
+        : !none ? 'Ikke satt tilbake ennå: prøv «Sett tilbake» i fanen Juks, og la merket stå så kontoen holdes ute av listene.'
         : 'Ikke satt tilbake ennå. Beløpet er lite: la merket stå, så holdes kontoen ute av listene.')};
   }
   if (m.kind === 'cash'){
     if (others.includes('bok')) return {lvl:'bevis', act:proofAct(over >= AV_BIG, false), txt:'Regnskapet i lagringen bekrefter det (eget merke «Regnskapet» på samme konto).' + (over >= AV_BIG ? ' Anbefaler å stenge kontoen.' : '')};
-    if (shadow.includes('bank0')) return {lvl:'bevis', act:proofAct(over >= AV_BIG, false), txt:'Revisjonen fant penger på sparekontoen eller skattekontoen som aldri er bokført der.' + (over >= AV_BIG ? ' Anbefaler å stenge kontoen.' : '')};
+    // (the shadow's bank0 is a rule on trial: the bank may have had money before its bookings came, 27.10.2026, so it points, it proves nothing)
+    if (shadow.includes('bank0')) return {lvl:'sannsynlig', act:'la', txt:'Revisjonen fant penger på sparekontoen eller skattekontoen som aldri er bokført der (første lesing, regelen prøves). La merket stå og se om spillet ellers ser ekte ut.'};
     const v2 = +d.v === 2, inn = +d['in'] || 0, out = +d.out || 0, cashStill = v2 && Math.abs((+d.cash1 || 0) - (+d.cash0 || 0)) < 1000, bankUp = (+d.bank1 || 0) - (+d.bank0 || 0);
     if (v2 && cashStill && !inn && bankUp > 0.8 * (+d.unexplained || 0) && bankUp > 300000 && !(A && A.bdrift != null))
       return {lvl:'sannsynlig', act:'la', txt:'Pengene kom på sparekontoen eller skattekontoen (' + avKr(bankUp) + ') mens kassa sto stille. Spillet flytter aldri penger dit uten å bokføre det. Revisjonen leser bankkontoene fra 15.12.2026 og svarer ved neste lagring.'};
-    if (booksWhole && over < 100000) return {lvl:'falsk', act:'fjern', txt:'Bare ' + avKr(over) + ' over grensa, og regnskapet i lagringen henger sammen. Trolig et ekte spill (for eksempel et båtkjøp med lån rett etter en lang økt).'};
+    if (booksWhole && A.bdrift != null && over < 100000) return {lvl:'falsk', act:'fjern', txt:'Bare ' + avKr(over) + ' over grensa, og regnskapet i lagringen henger sammen, også for bankkontoene. Trolig et ekte spill (for eksempel et båtkjøp med lån rett etter en lang økt).'};
     if (booksWhole && !inn && !out && A.bdrift != null && !shadow.includes('bank0'))
       return {lvl:'falsk', act:'fjern', txt:'Ingen båt kjøpt eller solgt, og både kassa og bankkontoene stemmer med regnskapet i lagringen. Pengene har trolig en forklaring serveren ikke kjenner.'};
     if (over >= 50 * AV_BIG) return {lvl:'sannsynlig', act:'la', txt:avKr(over) + ' uforklart er langt mer enn noe spill tjener. Regnskapet i lagringen er ikke lest ennå.'};
     return {lvl:'uklart', act:'la', txt:(inn ? 'En båt til ' + avKr(inn) + ' kom til; regnskapet viser ikke båtene. ' : '') + (A && A.drift != null ? 'Regnskapet i lagringen henger sammen.' : 'Regnskapet i lagringen er ikke lest ennå.') + ' La merket stå og se igjen.'};
   }
   if (m.kind === 'land' && d.why === 'fleet'){
-    const made = Date.parse(m.created || ''), first = Date.parse(m.first_land || '');
-    if (isFinite(made) && isFinite(first) && first - made < 36e5 && +d.kg <= +d.hold)
+    // (the mark itself in the account's first hour, and the first landing not from before the account: a guest's merged game can be)
+    const made = Date.parse(m.created || ''), first = Date.parse(m.first_land || ''), at = Date.parse(m.at || '');
+    if (isFinite(made) && isFinite(first) && isFinite(at) && first >= made - 6e4 && at >= made && at - made < 36e5 && +d.kg <= +d.hold)
       return {lvl:'falsk', act:'fjern', txt:'Kontoen ble laget like før: et spill fra før registreringen sendte leveringene sine på én gang, hver høyst en last. Serveren tar det fra 15.12.2026.'};
     if (+d.kg > +d.hold) return {lvl:'sannsynlig', act:'la', txt:'Én levering på ' + avKg(d.kg) + ' er større enn lasterommet (' + avKg(d.hold) + ').'};
     return {lvl:'uklart', act:'la', txt:'Flere laster enn båten rakk på tida. Kan være et spill som har stått lenge uten nett.'};
@@ -54,8 +58,8 @@ function avJudge(m, start){
 }
 function avJudgeShadow(s){
   const d = s.data || {}, over = +s.over || 0;
-  if (s.kind === 'bank0') return {lvl:'bevis', act:over >= AV_BIG ? 'steng' : 'sett',
-    txt:'Revisjonen leste kontoen første gang: ' + avKr(d.bdrift) + ' på sparekontoen og skattekontoen er aldri bokført der, i et spill der regnskapet er helt fra start. Ingen merke er satt (regelen prøves).' + (over >= AV_BIG ? ' Anbefaler å stenge kontoen.' : '')};
+  if (s.kind === 'bank0') return {lvl:over >= AV_BIG ? 'sannsynlig' : 'uklart', act:'sett',
+    txt:'Revisjonen leste kontoen første gang: ' + avKr(d.bdrift) + ' på sparekontoen og skattekontoen er aldri bokført der, i et spill der regnskapet er helt fra start. Ingen merke er satt: regelen prøves, fordi banken kan ha fått penger før posteringene kom (27.10.2026). Se på kontoen i Juks før noe gjøres.'};
   if (s.kind === 'land3t') return {lvl:'uklart', act:'sett',
     txt:'Den strengere fangstregelen (prøves, gir ingen merke): leverte ' + avKg(d.landed4d) + ' på fire døgn mot ' + avKg(d.caught4d) + ' meldt. Se om den treffer riktig.'};
   return {lvl:'uklart', act:'sett', txt:''};

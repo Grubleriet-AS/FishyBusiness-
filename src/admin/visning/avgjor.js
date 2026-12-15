@@ -4,7 +4,7 @@
 // and the proposals to close. Each with what happened (jkWhy, the same text as the tab Juks), the judgement (vurdering.js) and the
 // buttons, the recommended one first. A strip over every tab says how many wait. A closing is always a person's: the buttons call
 // the same functions as the tab Juks (admin_cheat_clear, admin_cheat_keep, admin_ban_new, admin_ban_set) and admin_shadow_seen.
-let AV = null, AVL = false;
+let AV = null, AVL = false, AVT = 0;   // (AVT: when AV was read; the strip reads again after a minute, so a mark handled in Juks leaves it)
 function avDemo(){ const t = h => new Date(Date.now() - h * 36e5).toISOString(), day = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
   return {todo:{start:2000, marks:[
       {id:266, who:'7c1e0a9b42', name:'', boat:'Gullfisken', guest:true, kind:'bok', over:555550000, n:2, at:t(240), last:t(240), kept:null, data:{v:1, n:3, cash:534931602, drift0:null, drift1:555552000, restore:'none', breaks:[{i:7, jump:5550000}, {i:17, jump:50000000}, {i:39, jump:500000000}]}, others:['cash'], shadow:[], audit:null, created:t(300), first_land:t(299), days:[]},
@@ -15,10 +15,15 @@ function avDemo(){ const t = h => new Date(Date.now() - h * 36e5).toISOString(),
         days:[{d:day(4), l:3646, c:3602}, {d:day(3), l:14275, c:14363}, {d:day(2), l:3796, c:3852}]}],
     shadow:[{who:'c84d2e61f0', kind:'land3t', name:'', over:657, n:1, at:t(25), last:t(25), seen:null, data:{landed4d:5055, caught4d:466, fleet:1, hold:6500}, marked:false, banned:false}]},
     ban:{cfg:{from_at:'infinity', max_strikes:2}, bans:[]}}; }
-async function avLoad(){ if (AVL) return; AVL = true;
+async function avLoad(){ if (AVL) return; AVL = true; await 0;   // (after the render that asked: it is still building the page)
   try { if (DEMO) AV = avDemo(); else { const todo = await rpc('admin_juks_todo', {}); let ban = null; try { ban = await rpc('admin_ban_list', {}); } catch (e){} AV = {todo, ban}; } }
   catch (e){ AV = {err:/admin_juks_todo|PGRST202|404/.test(e.message) ? 'missing' : e.message}; }
-  AVL = false; render(); }
+  AVL = false; AVT = Date.now();
+  // (on another tab only the strip is drawn again: a whole render would take what is being typed in that tab)
+  if (TAB === 'avgjor') render(); else avPaint(); }
+function avPaint(){ const old = $('#avGo'), h = avBanner(), main = document.querySelector('main');
+  if (old) old.outerHTML = h; else if (h && main) main.insertAdjacentHTML('afterbegin', h);
+  const go = $('#avGo'); if (go) go.onclick = () => { TAB = 'avgjor'; render(); scrollTo(0, 0); }; }
 // the items that wait: marks nobody has looked at (not a closed account's, not «Utdatert spill»), the shadow's hits not seen (not a
 // closed account's), and the proposals to close
 function avItems(){
@@ -35,7 +40,7 @@ const AV_KIND = {bok:'Regnskapet', cash:'Kronene', land:'Landingene', lop:'Kappl
 // the strip over every tab
 function avBanner(){
   if (TAB === 'avgjor') return '';
-  if (!AV && !AVL && (DEMO || SES)) avLoad();
+  if (!AVL && (DEMO || SES) && (!AV || (!DEMO && Date.now() - AVT > 6e4))) avLoad();
   const n = avItems().length; if (!n) return '';
   const hard = avItems().filter(x => x.j.lvl === 'bevis').length;
   return '<button class="avbar" id="avGo">' + nf(n, 0) + (n === 1 ? ' avgjørelse venter' : ' avgjørelser venter') + (hard ? ', ' + nf(hard, 0) + ' med bevis' : '') + ' · Til avgjørelse →</button>';

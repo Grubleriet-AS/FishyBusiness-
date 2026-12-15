@@ -658,6 +658,8 @@ def report(r):
 # the fishing data (tests/unit/fiske.test.mjs, B1 01.11.2026), and the fishing grounds (tests/unit/felt.test.mjs, Ø14 F1 08.11.2026)
 UNIT_SRC = ('src/js/core/', 'tests/unit/', 'src/js/vessel3d.js', 'src/js/figpose.js', 'src/data/folk2.b64', 'src/js/deckcrew.js', 'src/data/boat-', 'src/data/fiske.json', 'src/data/fiske-arter.json', 'tools/npc/fiske.py', 'src/data/rules.json', 'build.mjs', 'src/data/felt', 'tools/npc/felt.py',
   'src/js/ui/07d-oppslag.js', 'tools/handbok/', 'src/handbok/')   # (OV2: the handbook's search is tried in Node, tests/unit/hbsok.test.mjs, on the pages as the build reads them)
+# (15.12.2026: the judgement in «Til avgjørelse» and the audit of the saves are tried in Node too: juksvurdering, bokrevisjon)
+UNIT_SRC = UNIT_SRC + ('src/admin/visning/vurdering.js', 'supabase/functions/save-audit/audit.mjs')
 
 
 def main():

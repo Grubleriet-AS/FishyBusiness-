@@ -136,8 +136,8 @@ details.tvw{margin-top:8px}details.tvw table{margin-top:6px}details.tvw .scroll{
 .inbcase{padding:2px 6px}.inbcase>.fbcase{border:0;margin:0}.fbpickst{display:flex;flex-wrap:wrap;gap:8px;flex:1 1 100%}.fbpickst input{flex:1 1 220px;min-height:48px}.fbpickst select,.fbpickst button{min-height:48px}
 .inbimp{background:var(--ink);color:var(--panel)}.inbcase>.fbcase.prop{border:2px solid var(--acc)}.fbrow button,.fbrow .fbset select{min-height:48px}.fbrow>button{margin:0 8px 6px 0}.fbpick{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
 /* Til avgjørelse (15.12.2026): the strip over every tab, and one card per thing that waits */
-.avbar{display:block;width:100%;text-align:left;margin:0 0 14px;padding:10px 14px;border-radius:var(--r);border:1px solid color-mix(in srgb,var(--bad) 45%,transparent);background:color-mix(in srgb,var(--bad) 14%,var(--panel));color:var(--ink);font-weight:600;min-height:44px}
-.avit .avh{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.avit .avh .sp{flex:1}.avit p{margin:8px 0}.avb{display:flex;flex-wrap:wrap;gap:8px}.avb button{min-height:40px}
+.avbar{display:block;width:100%;text-align:left;margin:0 0 14px;padding:10px 14px;border-radius:var(--r);border:1px solid color-mix(in srgb,var(--bad) 45%,transparent);background:color-mix(in srgb,var(--bad) 14%,var(--panel));color:var(--ink);font-weight:600;min-height:48px}
+.avit .avh{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.avit .avh .sp{flex:1}.avit p{margin:8px 0}.avb{display:flex;flex-wrap:wrap;gap:8px}.avb button{min-height:48px}
 .pill.av-bevis{background:color-mix(in srgb,var(--bad) 22%,var(--panel));border-color:var(--bad);color:var(--ink)}
 .pill.av-sann{background:color-mix(in srgb,var(--acc) 22%,var(--panel));border-color:var(--acc);color:var(--ink)}
 .pill.av-falsk{background:color-mix(in srgb,var(--good) 20%,var(--panel));border-color:var(--good);color:var(--ink)}
