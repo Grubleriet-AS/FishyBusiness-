@@ -10,6 +10,8 @@ Les dem før du vurderer eller endrer noe. Står noe her i strid med dem, gjelde
 
 Spillet heter Det Store Blå på norsk og The Cold Blue på engelsk. Jonas skriver norsk; svar på norsk. Koden og kommentarene i den er på engelsk.
 
+**Reglene for økter i `CLAUDE.md` gjelder Codex like fullt** («Slik går en økt», også «Claude Code og Codex følger samme regler for økter» og «Krysskontroll før levering»). Krokene i `.claude/` (deny-lista, lesevakten, commit-vakten, øktstarten) kjører bare for Claude Code, så Codex holder dem selv: ingen push til `main`, ingen modellnavn i commit-meldinger, og registreringen før byggingen. Registreringen er en åpen utkast-PR mot arbeidsgrenen med linjene `steg: N`, `filer: a, b` og `bygget-av: codex` i beskrivelsen; `python3 tools/triage/prlaas.py --reserver <PR>` må si OK før byggingen. Når PR-en er klar og ikke lenger et utkast, kontrollerer Claude Code den (merkelappen `kontroll-claude-ok` eller `kontroll-claude-nei`, `tools/triage/kryss.py`).
+
 Denne fila er vernet som sperrene (`hoy` i `tools/ci/risiko.py`): bare Jonas slipper en endring av den ut.
 
 ## Review guidelines
