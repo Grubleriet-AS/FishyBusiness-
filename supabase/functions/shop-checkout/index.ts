@@ -63,14 +63,9 @@ serveReported('shop-checkout', async (req) => {
   // The params in _shared/kjop.mjs checkoutParams (tests/unit/kasse.test.mjs; steg 235): with Managed Payments no words by the pay
   // button and no automatic_tax, which Stripe refuses there; a hop's page runs out after 31 minutes
   const given = gameConsent(body.consent);
-  const params = checkoutParams({q, en, hop, min, boat, back, managed: MANAGED, tax: TAX, box: !given}) as Stripe.Checkout.SessionCreateParams;
-  // the account's e-mail filled in on the page (07.12.2026, checkoutEmail): one field less at a first payment. The game sends it; a game
-  // from before sends none, and the page asks for it as it did
-  const email = checkoutEmail(body.email);
-  if (email) params.customer_email = email;
-  // the receipt always sent to that address, whatever the account's setting for receipts: it carries the confirmation of § 18 (the
-  // description withdrawalParams sets). A game from before sends no address: then the account's setting decides, as before
-  if (email) params.payment_intent_data = Object.assign({}, params.payment_intent_data, {receipt_email: email});
+  // the account's e-mail filled in on the page (07.12.2026, checkoutEmail): one field less at a first payment; the receipt sent to it
+  // (checkoutParams: by us without Managed Payments, by Stripe with it). A game from before sends none, and the page asks for it
+  const params = checkoutParams({q, en, hop, min, boat, back, managed: MANAGED, tax: TAX, box: !given, email: checkoutEmail(body.email)}) as Stripe.Checkout.SessionCreateParams;
   // (a hop's page runs out after 31 minutes, set in checkoutParams: a payment never comes for a boat no longer held, Jonas 12.11.2026:
   // «Når brukeren trykker på hopp-knappen stopper båten momentant som om den var fryst i tiden»)
   let s: Stripe.Checkout.Session;

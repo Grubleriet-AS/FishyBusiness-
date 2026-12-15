@@ -22,9 +22,17 @@ export default async function (t){
     [true, false, false, false, false, false, false], 'Managed Payments, samtykket fra kjøpsknappen: på, og ingen av innstillingene Stripe avviser da');
   t.eq([p.submit_type, !!(p.payment_intent_data && p.payment_intent_data.description), 'consent_collection' in p], ['pay', true, false],
     'Managed Payments: betalingsknappen og kvitteringslinja for angreretten står, og ingen avkrysning når samtykket kom fra spillet');
+  // Stripe 15.12.2026 14:21 UTC, an old game's purchase refused: «You cannot use custom_text with Managed Payments» (any part, not only
+  // the words by the pay button), and «Unsupported parameter: payment_intent_data.receipt_email» (Stripe sends the receipt itself)
   p = checkoutParams(Object.assign({}, base, {managed:true, tax:false}));
-  t.eq([p.consent_collection && p.consent_collection.terms_of_service, !!(p.custom_text && p.custom_text.terms_of_service_acceptance), !!(p.custom_text && p.custom_text.submit)],
-    ['required', true, false], 'Managed Payments, et spill fra før: avkrysningen med ordene står, men ingen tekst ved betalingsknappen');
+  t.eq([p.consent_collection && p.consent_collection.terms_of_service, 'custom_text' in p],
+    ['required', false], 'Managed Payments, et spill fra før: avkrysningen står (Stripes egen tekst), og ingen egen tekst i det hele tatt');
+  p = checkoutParams(Object.assign({}, base, {managed:true, tax:false, box:false, email:'a@b.no'}));
+  t.eq([p.customer_email, !!(p.payment_intent_data && 'receipt_email' in p.payment_intent_data)], ['a@b.no', false],
+    'Managed Payments: adressen fylt inn, men ingen receipt_email (Stripe sender kvitteringen selv og avviser feltet)');
+  p = checkoutParams(Object.assign({}, base, {managed:false, tax:false, box:false, email:'a@b.no'}));
+  t.eq([p.customer_email, p.payment_intent_data && p.payment_intent_data.receipt_email], ['a@b.no', 'a@b.no'],
+    'uten Managed Payments: kvitteringen sendes alltid til adressen, som før');
   p = checkoutParams(Object.assign({}, base, {managed:false, tax:false, box:false}));
   t.eq(['consent_collection' in p, !!(p.custom_text && p.custom_text.submit), !!(p.custom_text && p.custom_text.terms_of_service_acceptance)], [false, true, false],
     'uten Managed Payments, samtykket fra kjøpsknappen: teksten ved betalingsknappen, ingen avkrysning');
