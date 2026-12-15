@@ -83,11 +83,13 @@ Jonas' valg 14.12.2026:
 
 Jonas' valg 15.12.2026:
 
-- **V4 Prisene ute: A, «Alle kjøp, kroner i spillet (Anbefalt)».** Managed Payments for alle kjøp, også norske. Spillet viser 💎 kroner som før (regelen i `CLAUDE.md` står), og Stripes kasse viser beløpet i kundens valuta der Stripe støtter det (Adaptive Pricing; «enabled by default» i docs.stripe.com, «How Managed Payments works», og «always enabled for Managed Payments» i «Update a Stripe Checkout integration to use Managed Payments»). I EØS behandles betalingene av Stripe Technology Europe, Limited (samme kilde, «How Managed Payments works»). Link (Stripe) står som selger. *Snus* ved å la `STRIPE_MANAGED` være av, eller sette den bare for engelsk i `checkoutParams`.
+- **V4 Prisene ute: A, «Alle kjøp, kroner i spillet (Anbefalt)».** Managed Payments for alle kjøp, også norske. Spillet viser 💎 kroner som før, og Stripes kasse viser beløpet i kundens valuta der Stripe støtter det (Adaptive Pricing; «enabled by default» i docs.stripe.com, «How Managed Payments works», og «always enabled for Managed Payments» i «Update a Stripe Checkout integration to use Managed Payments»). I EØS behandles betalingene av Stripe Technology Europe, Limited (samme kilde, «How Managed Payments works»). Link (Stripe) står som selger. *Snus* ved å la `STRIPE_MANAGED` være av, eller sette den bare for engelsk i `checkoutParams`.
 - **Aldersgrensen i EU: utkastet «Bostedsland, landets grense (Anbefalt)»** går til en jurist: spillet spør hvor spilleren bor sammen med fødselsåret, bruker landets grense etter GDPR art. 8 (13–16 år), og 16 år når landet ikke er kjent. Ingenting er endret i spillet før juristen har svart (`docs/spill-dette/235.md`).
 - **Steg 232:** Managed Payments er slått på i Stripe-dashbordet. Samtalen med regnskapsføreren og en jurist står igjen.
 
 Bygd (PR til Jonas, `hoy`): de engelske sidene (`terms`, `privacy`, `sources`, `contact`), lenkene etter språk (`legalHref`), Link som selger i vilkårene på begge språk, og kassen uten `custom_text` når Managed Payments er på (Stripe avviser den der: med `STRIPE_MANAGED=1` ville alle kjøp ha feilet; `automatic_tax` ble alt holdt utenfor). Systemet: «Vilkår og personvern på engelsk» i `docs/systemer/skyen-og-felles-verden.md` og «Brytere» i `docs/systemer/handel-og-steder.md`.
+
+PR #708 bygger på PR #494 (angreretten i kassen, 10.12.2026; Jonas 15.12.2026: «#494 først, #708 bygger på»): #494 flettes først, og #708 tar kassen fra #494 og gjør den trygg for Managed Payments (`checkoutParams` legger `withdrawalParams` under og tar bort teksten ved betalingsknappen når `STRIPE_MANAGED=1`). De engelske vilkårene § 7 har samme tekst som de norske fra #494, med EUs standardskjema for angrerett.
 
 Står igjen før steget er ferdig: juristens svar (aldersgrensen, angrerettens bekreftelse med Link som selger, og om Link som selger krever varsel etter vilkårene § 13), aldersgrensen bygd etter svaret, og regnskapsføreren.
 
