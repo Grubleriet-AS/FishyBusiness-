@@ -27,3 +27,13 @@ const HB_WEB = {no:{host:GAME_SITES.no.host, dir:'handbok'}, en:{host:GAME_SITES
 // a page's web address in a language ('' or no id: the front page); host in place of the language's own (the test edition's, which
 // has one host for both)
 function hbWebUrl(id, lang, host){ const w = HB_WEB[lang === 'en' ? 'en' : 'no']; return 'https://' + (host || w.host) + '/' + w.dir + '/' + (id ? String(id) : ''); }
+// The age a player can give consent alone (GDPR art. 8, for the usage statistics: ui/10f-cloud.js cloudAsk) by the country they say
+// they live in (steg 235, 15.12.2026; Jonas: «Bostedsland, landets grense», and no lawyer: the answers are read in the sources, in
+// docs/planer/the-cold-blue.md «Svarene på A–F»). Art. 8 sets 16 and lets each EEA state go down to 13. The ages are the states' own
+// laws; where the sources disagree (Malta) the higher counts. Not in the list (a country outside the EEA, 'XX'): Norway's 13, the law of
+// the controller (personopplysningsloven § 5; GDPR art. 3 nr. 1); no country given: 16, the strictest. Under the age a yes counts as a no.
+const CONSENT_AGE = {NO:13, SE:13, DK:13, FI:13, IS:13, EE:13, LV:13, BE:13, PT:13, AT:14, BG:14, CY:14, IT:14, LT:14, ES:14, CZ:15,
+  FR:15, GR:15, SI:15, DE:16, NL:16, IE:16, LU:16, HU:16, HR:16, PL:16, RO:16, SK:16, MT:16, LI:16, XX:13};
+const consentAge = cc => cc && CONSENT_AGE[cc] || 16;
+// whether a player born in `by` who lives in `cc` may consent alone in `year` (the year of birth must be given: without it, no)
+const consentOk = (by, cc, year) => Number.isInteger(by) && by > 1900 && by <= year && by <= year - consentAge(cc);

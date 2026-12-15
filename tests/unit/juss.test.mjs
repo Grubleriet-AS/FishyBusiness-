@@ -33,7 +33,7 @@ export default async function (t){
     t.eq([kontakt.includes(k), page('contact').includes(k), page('terms').includes(k), page('privacy').includes(k)], [true, true, true, true], 'utgiveren på alle sidene: ' + k);
   // the anchors the game links to (ui/10f-cloud.js NOTES, ui/10y-vhf.js) and the terms link to
   t.eq([/id="changes-2027"/.test(page('terms')), /id="changes-2027"/.test(page('privacy')), /id="team"/.test(page('privacy')), /id="vhf"/.test(page('privacy')),
-    /id="s6"/.test(page('terms')), /id="s10"/.test(page('terms')), /id="cheating"/.test(page('privacy'))], [true, true, true, true, true, true, true], 'ankrene spillet og sidene lenker til, finnes');
+    /id="s6"/.test(page('terms')), /id="s10"/.test(page('terms')), /id="cheating"/.test(page('privacy')), /id="s6"/.test(page('vilkar')), /id="barn"/.test(page('personvern')), /id="children"/.test(page('privacy'))], [true, true, true, true, true, true, true, true, true, true], 'ankrene spillet og sidene lenker til, finnes');
   // Managed Payments (Jonas 15.12.2026): both languages name Link as the seller of record and the buyer's currency at the checkout
   t.eq([/Link/.test(page('terms')), /Link/.test(page('vilkar')), /your own currency/.test(page('terms')), /din valuta/.test(page('vilkar'))], [true, true, true, true],
     'vilkårene på begge språk sier at Link selger, og at kassen viser prisen i kundens valuta');
