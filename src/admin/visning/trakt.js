@@ -71,7 +71,7 @@ VIEW.trakt = () => {
     card('Per uke de startet', table(FN.weeks, [['wk', 'Uke fra', v => esc(String(v).slice(0, 10))], ['start', 'Startet'], ['catch', 'Fangst', (v, x) => r(v, x.start)], ['land1', '1. levering', (v, x) => r(v, x.start)],
       ['land3', '3. levering', (v, x) => r(v, x.start)], ['reg', 'Registrert', (v, x) => r(v, x.start)], ['d1', 'Dag 1', (v, x) => r(v, x.d1n)], ['d7', 'Dag 7', (v, x) => r(v, x.d7n)], ['d30', 'Dag 30', (v, x) => r(v, x.d30n)],
       ['tier', 'Trinn ≤ dag 7', (v, x) => v == null ? '–' : r(v, x.start)]]),
-      'Andel av dem som startet den uka. Dag 1, 7 og 30 regnes av dem som har hatt så lang tid. «Trinn ≤ dag 7» er kjøpt kniv, høtt eller et annet trinn innen sju dager (fra 07.11.2026); en uke som ikke er sju dager gammel, er ikke ferdig.') + groups + opView() + tuView() + ttView() + hbView() + ovView() + rgView(); }
+      'Andel av dem som startet den uka. Dag 1, 7 og 30 regnes av dem som har hatt så lang tid. «Trinn ≤ dag 7» er kjøpt kniv, høtt eller et annet trinn innen sju dager (fra 07.11.2026); en uke som ikke er sju dager gammel, er ikke ferdig.') + groups + opView() + tuView() + ttView() + hbView() + ovView() + rgView() + inView(); }
 };
 // ---------- the opening for every new player, from the saves (supabase/migrations/20261201230000_apning.sql; core/05-vessels.js openSum;
 // Jonas 01.12.2026 «Tell fra lagringene») ----------
@@ -264,4 +264,30 @@ function ovView(){
     card('Håndboka: søk uten treff', sok, 'Det spillerne skrev og ikke fant et godt svar på, de 30 vanligste (store og små bokstaver telles likt). «Sider vist» er hvor mange sider søket likevel viste, i snitt. Teksten er spillerens egen og vises bare her. Et søk som går igjen, trenger en side eller et ord til en side som finnes.') +
     card('Håndboka: lenkene som brukes', lenker, '«?» i telefonens og skuffens overskrift, «Hvorfor?» ved avslagene og trekkene, «Les mer» på et ord i Ordboka og «Mer» på varekortene. «Hvor» for «?» i menyen er menyens navn i koden (appen i telefonen eller siden i skuffen).') +
     card('Håndboka: grå «?» (ingen side ennå)', graa, 'Menyene og lenkene spillerne trykket på før det fantes en side; «Hvor» er menyens navn i koden. Den øverste er neste side å skrive.');
+}
+
+// ---------- the app on the home screen (steg PWA1, 15.12.2026; supabase/migrations/20261215160000_admin_install.sql admin_install) ----------
+// Per platform: how many play from the icon, of all and of those who came back, and the install card's way: shown, «Senere», the button,
+// the drawing tapped, an iPhone guest registering first, installed (Android's event or the first start from the icon), the 5 000 kr.
+let INS = null;
+async function inLoad(){ await null; try { INS = DEMO ? inDemo() : await rpc('admin_install', {weeks:8}); } catch (e){ INS = {err:e.message}; } if (TAB === 'trakt') render(); }
+function inDemo(){ return {weeks:8, sessions:{ios:{players:876, app:168, back:448, back_app:160}, android:{players:440, app:128, back:238, back_app:124}},
+  events:{'ios:install_ask':{n:800, p:400}, 'ios:install_later':{n:210, p:180}, 'ios:install_go':{n:40, p:38}, 'ios:install_pic':{n:25, p:22}, 'ios:install_reg':{n:31, p:30}, 'ios:install_app':{n:61, p:60}, 'ios:install_gift':{n:58, p:58},
+    'android:install_ask':{n:282, p:194}, 'android:install_later':{n:60, p:55}, 'android:install_go':{n:124, p:118}, 'android:install_done':{n:208, p:121}, 'android:install_app':{n:118, p:117}, 'android:install_gift':{n:110, p:110}}}; }
+function inView(){
+  if (!INS){ inLoad(); return ''; }
+  const T = 'Appen på hjemskjermen';
+  if (INS.err) return card(T, '<p class="warn">' + esc(INS.err) + '</p>', 'Er migreringen supabase/migrations/20261215160000_admin_install.sql kjørt?');
+  const S = INS.sessions || {}, E = INS.events || {}, pc = (a, b) => b ? Math.round(a / b * 1000) / 10 + ' %' : '–';
+  const P = [['ios', 'iPhone og iPad'], ['android', 'Android']], ev = (o, k) => (E[o + ':' + k] || {}).p || 0;
+  const row = (lbl, f) => '<tr><td>' + lbl + '</td>' + P.map(([o]) => '<td>' + f(o) + '</td>').join('') + '</tr>';
+  const asked = o => ev(o, 'install_ask'), of = (o, k) => nf(ev(o, k), 0) + ' <span class="note">' + pc(ev(o, k), asked(o)) + '</span>';
+  return card(T,
+    '<table><tr><th>De siste ' + nf(INS.weeks || 8, 0) + ' ukene, spillere</th>' + P.map(([, n]) => '<th>' + n + '</th>').join('') + '</tr>' +
+    row('Spiller fra appen', o => { const x = S[o] || {}; return nf(x.app || 0, 0) + ' av ' + nf(x.players || 0, 0) + ' <span class="note">' + pc(x.app || 0, x.players || 0) + '</span>'; }) +
+    row('… av dem med 3+ økter', o => { const x = S[o] || {}; return nf(x.back_app || 0, 0) + ' av ' + nf(x.back || 0, 0) + ' <span class="note">' + pc(x.back_app || 0, x.back || 0) + '</span>'; }) +
+    row('Fikk kortet', o => nf(asked(o), 0)) + row('Trykket «Senere»', o => of(o, 'install_later')) + row('Trykket knappen', o => of(o, 'install_go')) +
+    row('Trykket på tegningen', o => of(o, 'install_pic')) + row('Gjest: registrerte seg først', o => of(o, 'install_reg')) +
+    row('Installerte (Android sier fra)', o => of(o, 'install_done')) + row('Første start fra ikonet', o => nf(ev(o, 'install_app'), 0)) + row('Fikk 5 000 kr', o => nf(ev(o, 'install_gift'), 0)) + '</table>',
+    'Andelen som spiller fra appen skal opp, mest blant dem som kommer tilbake. Prosenten bak hvert trinn er av dem som fikk kortet. «Første start fra ikonet» er det eneste installeringstallet fra iPhone, som ikke sier fra selv, og regnes ikke av kortet (mange installerer uten det). En iPad med vanlig nettleseroppsett står som Mac i øktene, så de to første radene er iPhone; hendelsene tar med iPad. Hendelsene for «Senere», tegningen, gjestene, første start og gaven sendes fra versjonen med steg PWA1.');
 }
