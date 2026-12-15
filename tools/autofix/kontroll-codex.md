@@ -32,3 +32,12 @@ Alt annet er «ingen dom», og rettingen venter på Jonas. Uten bryteren er alt 
 - **Codex går også gjennom andre PR-er** når de åpnes (innstillingen hos OpenAI). Det bruker kvote, men workflowen merker bare PR-er med `autofix`.
 - **Ikke målt:** hvor ofte den tar feil, vet vi ikke før den har gått en stund (Jonas valgte bort skyggeperioden). Derfor kommer den i tillegg til det som finnes. Ukesrapporten teller rettinger med dom, med nei, flettet etter et nei, og sluppet etter et ja og siden reversert.
 - **Det den ikke ser:** det samme som den første kontrollen ikke ser (se «Hva kontrollen er» i `kontroll.md`), og stille feil i økonomi og balanse.
+
+## Krysskontrollen i øktene (steg 258, 15.12.2026)
+
+Jonas valgte V1 A (`docs/planer/feilsporing-og-samarbeid.md`): den som ikke bygde, kontrollerer, også i økter og ikke bare i rutinens rettinger.
+
+- **Claude Codes økter:** et steg som har endret `src/`, leveres som PR mot arbeidsgrenen med `@codex review` (`/kontroll`). Økta leser dommen selv med `codexdom.py` for den commiten den skal flette; workflowen setter merkelappene bare på `autofix`, og porten er ikke med (økta fletter, eller Jonas for `hoy`).
+- **Codex' PR-er:** Claude Code kontrollerer dem gjennom Driften (`tools/drift/RUTINE.md` punkt 6b, `tools/triage/kryss.py`), med merkelappene `kontroll-claude-ok` og `kontroll-claude-nei` og en maskinlinje for hele commit-nummeret. Jonas bærer ingen beskjeder mellom dem.
+- **Reserven:** svarer ikke den andre modellen (Codex på 30 minutter i en økt; Driften tar ikke Codex' PR fordi den står på pause eller Opus-taket er brukt), kontrollerer en fersk agent av samme modell som bygde. **Et nei fra den andre modellen overstyres aldri av reserven,** bare av Jonas, og en dom som kommer etter reserven, gjelder.
+- **Den nøyaktige commiten:** begge veier leser dommen for hele commit-nummeret, og en ny commit trenger ny dom.
