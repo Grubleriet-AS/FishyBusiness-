@@ -16,10 +16,10 @@
     "versjon": 8
   },
   "shop-checkout": {
-    "commit": "04a2a8a1",
-    "hash": "4ce17c10abafe41942fc91c843e80975",
-    "ute": "2026-12-15T12:43Z",
-    "versjon": 31
+    "commit": "2bae817d",
+    "hash": "789664aaaa65a7e9ce603e3b1d41b71e",
+    "ute": "2026-12-15T14:27:38Z",
+    "versjon": 35
   },
   "stripe-webhook": {
     "commit": "04a2a8a1",
