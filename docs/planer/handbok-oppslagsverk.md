@@ -200,7 +200,7 @@ Det hele står i «Innholdet, del 2 (OV6)» i `docs/systemer/opning-og-veilednin
 
 ## Bygd i OV7 (steg 246, 15.12.2026)
 
-Det hele står i «Målingen i admin (OV7)» i `docs/systemer/opning-og-veiledning.md`. Kort: fire kort i trakt-fanen (mest leste sider med «Fant svaret», søk uten treff, lenkene som brukes, de grå «?») fra den nye funksjonen `admin_oppslag` (`supabase/migrations/20261215120000_oppslag.sql`). Leveres som PR med `venter-pa-jonas`; Jonas kjører migreringen på testprosjektet. Sidetitlene og Ordbokas ord settes inn av bygget, fordi admin-siden ikke får hente `handbok.json`.
+Det hele står i «Målingen i admin (OV7)» i `docs/systemer/opning-og-veiledning.md`. Kort: fire kort i trakt-fanen (mest leste sider med «Fant svaret», søk uten treff, lenkene som brukes, de grå «?») fra den nye funksjonen `admin_oppslag` (`supabase/migrations/20261215120000_oppslag.sql`). Levert som PR #709 med `venter-pa-jonas`; når den flettes, kjører workflowen «migreringer» funksjonen på testprosjektet av seg selv. Sidetitlene og Ordbokas ord settes inn av bygget, fordi admin-siden ikke får hente `handbok.json`.
 
 ## Samordnet med Magnus (14.12.2026)
 
