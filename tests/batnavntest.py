@@ -53,14 +53,15 @@ async def main():
               'brukernavnkortet: et båtnavn som avvises, holder kortet åpent før brukernavnet tas; et vanlig navn tar begge', a)
         await pg.evaluate("() => { if (typeof NAME_ASK !== 'undefined' && NAME_ASK){ clearInterval(NAME_ASK.iv); NAME_ASK = null; } document.getElementById('modal').hidden = true; }")
         # the fleet in the Rederi app: a refused name is not set (a toast says why), another is
-        f = await pg.evaluate("""async () => { S.company = 'Nordlys Rederi'; boatChristen('Havbris'); PHONE.open('rederi'); window.prompt = () => 'Fitta II';
-          document.querySelector('[data-pa="vname"]').click(); await %s; const bad = {name:S.boatName, toast:(document.getElementById('toast') || {}).textContent || ''};
-          window.prompt = () => 'Nordstjerna'; PHONE.render(); document.querySelector('[data-pa="vname"]').click(); await %s; return {bad, name:S.boatName}; }""" % (WAIT, WAIT))
+        f = await pg.evaluate("""async () => { const seen = [], t0 = window.toast; window.toast = (m, ms) => { seen.push(m); return t0(m, ms); }; S.company = 'Nordlys Rederi'; boatChristen('Havbris'); PHONE.open('rederi'); window.prompt = () => 'Fitta II';
+          document.querySelector('[data-pa="vname"]').click(); await %s; const bad = {name:S.boatName, toast:seen.join(' | ')};
+          window.prompt = () => 'Nordstjerna'; PHONE.render(); document.querySelector('[data-pa="vname"]').click(); await %s; window.toast = t0; return {bad, name:S.boatName}; }""" % (WAIT, WAIT))
         check(f['bad']['name'] == 'Havbris' and 'går ikke' in f['bad']['toast'] and f['name'] == 'Nordstjerna', 'rederi-appen: et nytt navn som avvises, settes ikke; et vanlig settes', f)
-        # the company's name the same way (Jonas 15.12.2026: «Ja, i samme PR»): a refused one is not set, another is
-        c = await pg.evaluate("""async () => { S.form = 'ENK'; S.company = 'Nordlys Rederi'; PHONE.open('rederi'); window.prompt = () => 'Fitta Fiskeri';
-          document.querySelector('[data-pa="coname"]').click(); await %s; const bad = {name:S.company, toast:(document.getElementById('toast') || {}).textContent || ''};
-          window.prompt = () => 'Havbris Fiskeri'; PHONE.render(); document.querySelector('[data-pa="coname"]').click(); await %s; return {bad, name:S.company}; }""" % (WAIT, WAIT))
+        # the company's name the same way (Jonas 15.12.2026: «Ja, i samme PR»): a refused one is not set, another is. Every toast is
+        # counted, for the Kystposten line of the boat named just before can come over the refusal while it is read (15.12.2026)
+        c = await pg.evaluate("""async () => { const seen = [], t0 = window.toast; window.toast = (m, ms) => { seen.push(m); return t0(m, ms); }; S.form = 'ENK'; S.company = 'Nordlys Rederi'; PHONE.open('rederi'); window.prompt = () => 'Fitta Fiskeri';
+          document.querySelector('[data-pa="coname"]').click(); await %s; const bad = {name:S.company, toast:seen.join(' | ')};
+          window.prompt = () => 'Havbris Fiskeri'; PHONE.render(); document.querySelector('[data-pa="coname"]').click(); await %s; window.toast = t0; return {bad, name:S.company}; }""" % (WAIT, WAIT))
         check(c['bad']['name'] == 'Nordlys Rederi' and 'går ikke' in c['bad']['toast'] and c['name'] == 'Havbris Fiskeri', 'rederi-appen: et rederinavn som avvises, settes ikke; et vanlig settes', c)
         # the company founded with a purchase, its name typed but not yet answered: asked again when founded, refused, the default name
         fo = await pg.evaluate("""async () => { const b = S.boat, Y = PORTS.find(q => q.sted === 'verft'); b.status = 'port'; b.port = Y.id; b.pos = {...Y.p}; S.lic = null; S.crew = []; S.hold = [];
@@ -69,6 +70,13 @@ async def main():
           (PHONE.dact('rederi', 'buylic', {id:'h7', ti:'0'}), PHONE.dact('rederi', 'buylic', {id:'h7', ti:'0'})); const first = S.company; await %s; i.remove();
           return {first, name:S.company, toast:(document.getElementById('toast') || {}).textContent || ''}; }""" % WAIT)
         check(fo['first'] == 'Fitta Fiskeri' and fo['name'] == 'Havbris Fiskeri' and 'går ikke' in fo['toast'], 'et rederi som stiftes med et navn serveren avviser, får standardnavnet og en beskjed', fo)
+        # Codex on #714 (15.12.2026): the answer is for the boat the name was asked for. Another boat followed while the server answers is
+        # not named; the player is told, and the boat asked for keeps her mark
+        sw = await pg.evaluate("""async () => { boatUnnamed(); const was = S.boatName, cur0 = S.cur; const slow = cloudRpc;
+          cloudRpc = (fn, a) => new Promise(r => setTimeout(() => r(slow(fn, a)), 200)); let said = '';
+          boatChristenAsk('Sjøsprøyt', w => { said = w; }); S.cur = 'annen-båt'; await new Promise(r => setTimeout(r, 600));
+          const out = {name:S.boatName, unnamed:!!S.unnamed, was, said}; S.cur = cur0; cloudRpc = slow; return out; }""")
+        check(sw['name'] == sw['was'] and sw['unnamed'] and 'byttet båt' in sw['said'], 'en annen båt fulgt mens serveren svarer, får ikke navnet, og spilleren får vite det', sw)
         # without the cloud: the card names her at once, as before
         o = await pg.evaluate("""async () => { PHONE.show && PHONE.show(false); CLOUD.on = false; cloudRpc = __keep.rpc; document.getElementById('modal').hidden = true; boatUnnamed(); S.landN = 3; NAME_ASKED = false;
           nameNudge(true); await new Promise(r => setTimeout(r, 3000)); document.getElementById('nmBoat').value = 'Fitta'; document.getElementById('nmGo').click();

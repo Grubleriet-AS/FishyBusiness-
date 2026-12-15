@@ -358,8 +358,12 @@ function boatChristen(nm){ nm = String(nm || '').trim().slice(0, 20); if (!nm) r
 // 14.12.2026: «Ja, i et eget steg»; boatNameAsk in ui/10f-cloud.js). A name it refuses is not painted on: bad() tells the player (else a
 // toast), and she keeps the name she had; done() after she is named (at once without the cloud). boatChristen itself stays as it was
 // (the names kept on the device are asked here too, namesApply)
-function boatChristenAsk(nm, bad, done){ nm = String(nm || '').trim().slice(0, 20); if (!nm) return;
-  boatNameAsk(nm, () => { boatChristen(nm); if (done) done(); }, w => { if (bad) bad(w); else toast(w, 6000); }); }
+// The answer is for the boat the name was asked for (Codex on #714, 15.12.2026): a player who follows another boat while the server
+// answers (vfollow, ui/phone/14-act.js) would else paint the name on that one. Then nothing is named, and the player is told
+function boatChristenAsk(nm, bad, done){ nm = String(nm || '').trim().slice(0, 20); if (!nm) return; const who = S.cur;
+  const no = w => { if (bad) bad(w); else toast(w, 6000); };
+  boatNameAsk(nm, () => { if (S.cur !== who){ no(S.lang === 'en' ? 'You changed boats before the name was ready, so it was not painted on. Try again.' : 'Du byttet båt før navnet var klart, så det ble ikke malt på. Prøv igjen.'); return; }
+    boatChristen(nm); if (done) done(); }, no); }
 function showIntro(namesOnly){
   const L = (no, en) => S.lang === 'no' ? no : en;
   if (!namesOnly && !NOTUT && !LETTER.read){ showLetter(() => { LETTER.read = true; showIntro(); }); return; }
