@@ -198,6 +198,10 @@ Det hele står i «Innholdet, del 2 (OV6)» i `docs/systemer/opning-og-veilednin
 - **Den uavhengige kontrollen** fant fire tall skrevet som ord (nå merker, med `DRP2.watchN` og `BANK.notes` som navngitte konstanter i kjernen), «fangstfelt» uten side (nå på sluttseddel-siden), propellkortets side utenfor byggets sjekk, og at Redning-medlemskapet er en engangsbetaling i koden mens knappen sier «per år». Jonas 15.12.2026: «Ta betalt hvert år» (PR #705, venter på ham).
 - **Stikkprøvene:** havnetabellen er sjekket mot spillets egne lister for hele kysten i Node, med et mottak, butikkene og verftene ved Egersund, Bud og Båtsfjord. Det som sidene sier om hvor fisken er (blåkveita, skreien), er lest i funksjonene som regner det for hele kysten (`eggaArea`, `skreiFront`); spillet med kartet langs hele kysten er ikke prøvd (bygget i økta har bare Senja).
 
+## Bygd i OV7 (steg 246, 15.12.2026)
+
+Det hele står i «Målingen i admin (OV7)» i `docs/systemer/opning-og-veiledning.md`. Kort: fire kort i trakt-fanen (mest leste sider med «Fant svaret», søk uten treff, lenkene som brukes, de grå «?») fra den nye funksjonen `admin_oppslag` (`supabase/migrations/20261215120000_oppslag.sql`). Levert som PR #709 med `venter-pa-jonas`; når den flettes, kjører workflowen «migreringer» funksjonen på testprosjektet av seg selv. Sidetitlene og Ordbokas ord settes inn av bygget, fordi admin-siden ikke får hente `handbok.json`.
+
 ## Samordnet med Magnus (14.12.2026)
 
 Magnus hadde samme dag skrevet planen «Hjelp der du står» (PR #630, sak #629, grenen `kontekst-hjelp-629`): en «?» på hver flate som åpner en artikkel i Håndboka, med Markdown-artikler i `src/hjelp/` og stegene 240–243. Ingen kode var bygd. De to planene ville lagt hver sin del «Oppslag» i Håndboka, med hvert sitt format og de samme stegnumrene.

@@ -1461,7 +1461,7 @@ Driftsplan 2 for the snow crab vessel (H3c of docs/planer/havsteget-h3-snokrabbe
   - 204 `p2SnoText(o, s, pl, kl, at)`
   - 216 `p2SnoCheck(o, st, ER, Wn)`
 
-## `src/js/core/06k-plan3.js` (535 linjer)
+## `src/js/core/06k-plan3.js` (536 linjer)
 
 Driftsplan 3: the plan is a ring and a gear (16.11.2026, docs/planer/driftsplan-3.md). Part 1 (DP3-1): the model and «find the plan».
 
@@ -1481,36 +1481,36 @@ Driftsplan 3: the plan is a ring and a gear (16.11.2026, docs/planer/driftsplan-
   - 161 `plan3HomeScore(c)`
   - 162 `plan3Home(o)`
   - 178 `plan3Rhythm(o)`
-  - 187 `plan3Wx()`
-  - 195 `plan3Roles()`
-  - 204 `plan3RingWhy(o, spots)`
-- **211** «find the plan»: the answers from the ring, the gear, the boat and the crew, into the v4 fields the engine reads. Pure but for the
-  - 213 `plan3Derive(o, spots)`
-  - 240 `plan3Tackle(o)`
-  - 249 `plan3Target(o)`
-  - 250 `plan3Apply(o)`
-  - 258 `plan3Make(o, cb)`
-- **267** the old plans when DRIFT3 is on (Jonas 16.11.2026: «Den slåes av og melding gies. Båten kjøres til nærmeste fiskemottak på
-  - 271 `plan3Retire(o)`
-- **296** DP3-2: the search with the echo sounder (16.11.2026, docs/planer/driftsplan-3.md chapter 3, «Søket med ekkoloddet»).
-  - 306 `plan3Tier()`
-  - 310 `plan3Reader()`
-  - 322 `plan3Take(o, H)`
-  - 332 `plan3Truth(p, H, take, den)`
-  - 336 `plan3See(p, H, tier, take, den, ahead, mak)`
-  - 342 `plan3Clean(a, b)`
-  - 353 `plan3SokPrep(o, spots)`
-  - 403 `plan3SokEnd0(o, tier)`
-  - 406 `plan3SnoFits(o, q, at)`
-  - 412 `plan3StrKm(o, q)`
-  - 420 `plan3Heads(o, q, at)`
-  - 432 `plan3Lay(o, q, at, segs, hs)`
-  - 439 `plan3SokEst(o)`
-  - 446 `plan3SokNeed(o, st)`
-  - 461 `plan3Search(o, ids, H, opt)`
-  - 490 `plan3SokEnd(o, tr, H)`
-  - 504 `plan3JigWatch(o)`
-  - 521 `plan3HaulWatch(o, H)`
+  - 188 `plan3Wx()`
+  - 196 `plan3Roles()`
+  - 205 `plan3RingWhy(o, spots)`
+- **212** «find the plan»: the answers from the ring, the gear, the boat and the crew, into the v4 fields the engine reads. Pure but for the
+  - 214 `plan3Derive(o, spots)`
+  - 241 `plan3Tackle(o)`
+  - 250 `plan3Target(o)`
+  - 251 `plan3Apply(o)`
+  - 259 `plan3Make(o, cb)`
+- **268** the old plans when DRIFT3 is on (Jonas 16.11.2026: «Den slåes av og melding gies. Båten kjøres til nærmeste fiskemottak på
+  - 272 `plan3Retire(o)`
+- **297** DP3-2: the search with the echo sounder (16.11.2026, docs/planer/driftsplan-3.md chapter 3, «Søket med ekkoloddet»).
+  - 307 `plan3Tier()`
+  - 311 `plan3Reader()`
+  - 323 `plan3Take(o, H)`
+  - 333 `plan3Truth(p, H, take, den)`
+  - 337 `plan3See(p, H, tier, take, den, ahead, mak)`
+  - 343 `plan3Clean(a, b)`
+  - 354 `plan3SokPrep(o, spots)`
+  - 404 `plan3SokEnd0(o, tier)`
+  - 407 `plan3SnoFits(o, q, at)`
+  - 413 `plan3StrKm(o, q)`
+  - 421 `plan3Heads(o, q, at)`
+  - 433 `plan3Lay(o, q, at, segs, hs)`
+  - 440 `plan3SokEst(o)`
+  - 447 `plan3SokNeed(o, st)`
+  - 462 `plan3Search(o, ids, H, opt)`
+  - 491 `plan3SokEnd(o, tr, H)`
+  - 505 `plan3JigWatch(o)`
+  - 522 `plan3HaulWatch(o, H)`
 
 ## `src/js/core/06j-hopp.js` (159 linjer)
 
@@ -3054,19 +3054,21 @@ STYRINGEN: SHE IS CARRIED ALONG THE BANE WHILE THE GAME IS LOOKED AT (Autonav 2.
   - 49 `styrLeg(pl, g, find)`
   - 63 `styrWatch(pl, b, d)`
 
-## `src/js/core/18-fakta.js` (167 linjer)
+## `src/js/core/18-fakta.js` (248 linjer)
 
 The handbook's facts (OV1, 14.12.2026, docs/planer/handbok-oppslagsverk.md)
 
 - **1** The handbook's facts (OV1, 14.12.2026, docs/planer/handbok-oppslagsverk.md)
-  - 66 `hbKvote(p)`
-  - 82 `hbHjemmel(p)`
-  - 90 `hbHandel(p)`
-  - 103 `hbFakta(key)`
-  - 133 `hbVis(v, lang)`
-  - 143 `hbMerker(s)`
-  - 145 `hbTekst(s, lang)`
-  - 163 `hbTabell(key, lang)`
+  - 96 `hbKvote(p)`
+  - 112 `hbHjemmel(p)`
+  - 120 `hbHandel(p)`
+  - 138 `hbHavn(p)`
+  - 155 `hbOV6(p)`
+  - 178 `hbFakta(key)`
+  - 209 `hbVis(v, lang)`
+  - 219 `hbMerker(s)`
+  - 221 `hbTekst(s, lang)`
+  - 244 `hbTabell(key, lang)`
 
 ## `src/js/ui/01-i18n.js` (133 linjer)
 
@@ -3375,7 +3377,7 @@ Search in the chart plotter (Jonas 09.10.2026: «Kan du bygge inn en søke-knapp
 
 - **1** sailors' tattoos: the flash and the seated sailor they go on
 
-## `src/js/ui/05a-itemcard.js` (189 linjer)
+## `src/js/ui/05a-itemcard.js` (191 linjer)
 
 The item card (M1 in docs/planer/butikker-og-sponsorer.md, 30.10.2026)
 
@@ -3386,7 +3388,7 @@ The item card (M1 in docs/planer/butikker-og-sponsorer.md, 30.10.2026)
   - 99 `icPic(k)`
 - **108** what each thing does, in numbers from the code ([no, en]); the long story is in the Håndboka (ITEM_HB)
   - 149 `icTierLine(k, lv)`
-  - 177 `itemCard(o)`
+  - 179 `itemCard(o)`
 
 ## `src/js/ui/phone/00-shell.js` (76 linjer)
 
@@ -3677,7 +3679,7 @@ Kystmegleren: boats players sell to each other (B1–B8 in docs/planer/etter-ton
   - 243 `mgAfter(key, okNo, okEn)`
   - 245 `mgAct(a, d)`
 
-## `src/js/ui/phone/14-act.js` (464 linjer)
+## `src/js/ui/phone/14-act.js` (467 linjer)
 
   - 6 `repayStore()`
   - 9 `act(a, d)`
@@ -3940,30 +3942,30 @@ the phone's Fiskeguide app (08.10.2026; Jonas: «en intuitiv app til telefonen d
   - 319 `tipPlace(txt, T0, o)`
   - 344 `tipToast()`
 
-## `src/js/ui/07c-handbook.js` (357 linjer)
+## `src/js/ui/07c-handbook.js` (290 linjer)
 
 Håndboka: chapters 2–6 of the on-boarding as drips, and the app that keeps every tip (docs/onboarding.md 3–4, Jonas 09–10.10.2026)
 
 - **1** Håndboka: chapters 2–6 of the on-boarding as drips, and the app that keeps every tip (docs/onboarding.md 3–4, Jonas 09–10.10.2026)
   - 10 `hbState()`
-  - 238 `hbPick()`
-  - 246 `hbEv(id, how)`
-  - 247 `hbDone(id)`
-  - 248 `hbSkip(ch, id)`
-  - 250 `hbReady()`
-- **252** what the phone shows (Onboarding 2, O5, V7 A, 27.10.2026)
-  - 261 `appShown(id)`
-  - 268 `appUnlock(id)`
-  - 270 `appSeen(id)`
-  - 271 `hbUpdate()`
+  - 172 `hbPick()`
+  - 180 `hbEv(id, how)`
+  - 181 `hbDone(id)`
+  - 182 `hbSkip(ch, id)`
+  - 184 `hbReady()`
+- **186** what the phone shows (Onboarding 2, O5, V7 A, 27.10.2026)
+  - 195 `appShown(id)`
+  - 202 `appUnlock(id)`
+  - 204 `appSeen(id)`
+  - 205 `hbUpdate()`
 
-## `src/js/ui/07d-oppslag.js` (218 linjer)
+## `src/js/ui/07d-oppslag.js` (224 linjer)
 
 The handbook's pages in the game (OV1–OV2, 14.12.2026, docs/planer/handbok-oppslagsverk.md)
 
 - **1** The handbook's pages in the game (OV1–OV2, 14.12.2026, docs/planer/handbok-oppslagsverk.md)
-- **42** the search (OV2). The words of the search, without the small ones, each matched against the words of a page: the title counts
-- **141** one page as HTML, by its type: a fakta page as it is written, sideomside with the table first, veivalg with each way (a
+- **46** the search (OV2). The words of the search, without the small ones, each matched against the words of a page: the title counts
+- **145** one page as HTML, by its type: a fakta page as it is written, sideomside with the table first, veivalg with each way (a
 
 ## `src/js/ui/07e-hjelpknapp.js` (96 linjer)
 
