@@ -223,7 +223,7 @@ Placeholder prices (NOK/kg, grade A) – to be tuned
   - 627 `reqFill(eq, type)`
   - 645 `lsaOf(V)`
 
-## `src/js/core/03-simulation.js` (1725 linjer)
+## `src/js/core/03-simulation.js` (1739 linjer)
 
 fleet: each vessel keeps its own state; the company holds the rest. The simulation steps through the vessels one at a
 
@@ -439,48 +439,48 @@ fleet: each vessel keeps its own state; the company holds the rest. The simulati
   - 1452 `resetApply(d)`
   - 1474 `undoBuyWhy(d)`
   - 1488 `undoBuyApply(d)`
-  - 1521 `lenGroup()`
-  - 1522 `codLimits(H)`
-  - 1527 `codOpen(H)`
-  - 1528 `codLimitNow(H)`
-- **1529** haill: luck from the quay. Fresh goods: full effect for two days, fading to nothing on day seven. Sold for real money only (test mode now) or won at the pub.
-  - 1565 `haillBoost()`
-  - 1566 `haillLeft()`
-  - 1567 `haillStage()`
-  - 1569 `haillF()`
-  - 1570 `luck(sp)`
-  - 1574 `haillCap()`
-  - 1583 `haillInit()`
-  - 1591 `haillFromSrv(loc, srv, wait)`
-  - 1598 `srvToT(m, srvNow, t, world)`
-  - 1599 `tToSrv(m, srvNow, t, world)`
-  - 1602 `boostSrv(list, stack, now)`
-  - 1604 `haillMirror(list, used)`
-  - 1608 `haillStock(inv, srv, used)`
-  - 1613 `giveHaill(type, how, id)`
-  - 1618 `useHaill(type)`
-  - 1632 `pubEvening(H)`
-  - 1633 `pubOpen(H)`
-  - 1636 `capHold()`
-  - 1638 `cargoRoom()`
-  - 1640 `cargoMin(kg)`
-- **1641** the daily login bonus: each real calendar day you open the game adds a point to a bonus on the fish price; each day
-  - 1644 `streakState()`
-  - 1645 `streakPct()`
-  - 1646 `streakTouch()`
-- **1657** cold: effective temperature from air temperature and wind, plus wet from rain, snow and spray. Cold, wet hands fish worse;
-  - 1661 `effTemp(H)`
-  - 1662 `coldPen(H, hs)`
-- **1669** orders from buyers and customers: species, amount, quality, deadline and a price premium; reputation builds with each buyer
-  - 1684 `gradeOk(g, q)`
-  - 1685 `ordState()`
-  - 1688 `custNear(c)`
-  - 1693 `repOf(id)`
-  - 1695 `bkOrderable(H)`
-  - 1697 `bkPlant(id)`
-  - 1698 `custSp(c)`
-  - 1699 `spCatchable(sp, H)`
-  - 1701 `ordersTick(H)`
+  - 1535 `lenGroup()`
+  - 1536 `codLimits(H)`
+  - 1541 `codOpen(H)`
+  - 1542 `codLimitNow(H)`
+- **1543** haill: luck from the quay. Fresh goods: full effect for two days, fading to nothing on day seven. Sold for real money only (test mode now) or won at the pub.
+  - 1579 `haillBoost()`
+  - 1580 `haillLeft()`
+  - 1581 `haillStage()`
+  - 1583 `haillF()`
+  - 1584 `luck(sp)`
+  - 1588 `haillCap()`
+  - 1597 `haillInit()`
+  - 1605 `haillFromSrv(loc, srv, wait)`
+  - 1612 `srvToT(m, srvNow, t, world)`
+  - 1613 `tToSrv(m, srvNow, t, world)`
+  - 1616 `boostSrv(list, stack, now)`
+  - 1618 `haillMirror(list, used)`
+  - 1622 `haillStock(inv, srv, used)`
+  - 1627 `giveHaill(type, how, id)`
+  - 1632 `useHaill(type)`
+  - 1646 `pubEvening(H)`
+  - 1647 `pubOpen(H)`
+  - 1650 `capHold()`
+  - 1652 `cargoRoom()`
+  - 1654 `cargoMin(kg)`
+- **1655** the daily login bonus: each real calendar day you open the game adds a point to a bonus on the fish price; each day
+  - 1658 `streakState()`
+  - 1659 `streakPct()`
+  - 1660 `streakTouch()`
+- **1671** cold: effective temperature from air temperature and wind, plus wet from rain, snow and spray. Cold, wet hands fish worse;
+  - 1675 `effTemp(H)`
+  - 1676 `coldPen(H, hs)`
+- **1683** orders from buyers and customers: species, amount, quality, deadline and a price premium; reputation builds with each buyer
+  - 1698 `gradeOk(g, q)`
+  - 1699 `ordState()`
+  - 1702 `custNear(c)`
+  - 1707 `repOf(id)`
+  - 1709 `bkOrderable(H)`
+  - 1711 `bkPlant(id)`
+  - 1712 `custSp(c)`
+  - 1713 `spCatchable(sp, H)`
+  - 1715 `ordersTick(H)`
 
 ## `src/js/core/03b-sea.js` (313 linjer)
 
@@ -3523,24 +3523,24 @@ D5: where the big phone stands on a tablet, and how wide it is. It leaves the st
 - **1** the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   - 2139 `patch()`
 
-## `src/js/ui/phone/08-home-papers-merker.js` (136 linjer)
+## `src/js/ui/phone/08-home-papers-merker.js` (138 linjer)
 
 the home screen (UI 2, U2-6; Jonas 06.11.2026, V6 A and V2 A in docs/planer/ui-2-staaende.md): the clock, the weather and the cash,
 
   - 7 `home()`
   - 26 `nowCards(na)`
-  - 49 `nearHint(kind)`
-- **53** the seaman's life: the tattoos you have earned, and the old ways at sea you have heard of
-  - 54 `tattoos()`
-  - 72 `papBladB()`
-  - 77 `papPermit()`
-  - 83 `papZlic()`
-  - 88 `papKv()`
-  - 94 `papBiz()`
-  - 100 `fsChip()`
-  - 104 `fsCard()`
-  - 116 `merker()`
-  - 128 `lore()`
+  - 51 `nearHint(kind)`
+- **55** the seaman's life: the tattoos you have earned, and the old ways at sea you have heard of
+  - 56 `tattoos()`
+  - 74 `papBladB()`
+  - 79 `papPermit()`
+  - 85 `papZlic()`
+  - 90 `papKv()`
+  - 96 `papBiz()`
+  - 102 `fsChip()`
+  - 106 `fsCard()`
+  - 118 `merker()`
+  - 130 `lore()`
 
 ## `src/js/ui/phone/09-vaer-post-salg-redning.js` (235 linjer)
 
@@ -3985,7 +3985,7 @@ Garderoben: the player changes how his figure looks (Jonas 10.10.2026)
 - **22** the right-hand side: what the current tab offers
 - **63** the little renderer
 
-## `src/js/ui/08-actions.js` (620 linjer)
+## `src/js/ui/08-actions.js` (624 linjer)
 
 actions
 
@@ -4002,26 +4002,26 @@ actions
   - 345 `modal(html)`
   - 354 `boatUnnamed()`
   - 355 `boatChristen(nm)`
-  - 361 `boatChristenAsk(nm, bad, done)`
-  - 363 `showIntro(namesOnly)`
-- **381** «Mens du var borte» (Jonas 07.10.2026: «en følelse av instant-belønning»)
-  - 391 `awayStart(mins, realMs)`
-  - 396 `awayEnd()`
-  - 397 `showAway(A)`
-- **459** time
-  - 469 `playMinutes(n, away, ms)`
-  - 473 `catchUp(realMs, ms)`
-  - 488 `tick()`
-  - 525 `deliverOrder()`
-- **535** chrome
-  - 536 `applyLang()`
-- **549** screens: full-screen 3D, or the chart plotter for route planning
-  - 550 `setBodyView(v3d)`
-  - 557 `openPlotter()`
-  - 562 `plotSetRender()`
-  - 566 `plotSetOpen(on)`
-  - 582 `camTurnSign(e)`
-  - 612 `kinoUi()`
+  - 363 `boatChristenAsk(nm, bad, done)`
+  - 367 `showIntro(namesOnly)`
+- **385** «Mens du var borte» (Jonas 07.10.2026: «en følelse av instant-belønning»)
+  - 395 `awayStart(mins, realMs)`
+  - 400 `awayEnd()`
+  - 401 `showAway(A)`
+- **463** time
+  - 473 `playMinutes(n, away, ms)`
+  - 477 `catchUp(realMs, ms)`
+  - 492 `tick()`
+  - 529 `deliverOrder()`
+- **539** chrome
+  - 540 `applyLang()`
+- **553** screens: full-screen 3D, or the chart plotter for route planning
+  - 554 `setBodyView(v3d)`
+  - 561 `openPlotter()`
+  - 566 `plotSetRender()`
+  - 570 `plotSetOpen(on)`
+  - 586 `camTurnSign(e)`
+  - 616 `kinoUi()`
 
 ## `src/js/ui/08b-letter.js` (136 linjer)
 
@@ -4545,14 +4545,14 @@ VHF TALK, THE RADIO IN THE GAME (steg 209, VHF3; docs/planer/vhf-tale.md V3)
 - **119** the polling
 - **136** the chart: the asks near, and the card
 
-## `src/js/ui/10p-install.js` (173 linjer)
+## `src/js/ui/10p-install.js` (268 linjer)
 
 put the game on the home screen (Jonas 11.10.2026: «Det er viktig at brukerne laster ned spillet»)
 
 - **1** put the game on the home screen (Jonas 11.10.2026: «Det er viktig at brukerne laster ned spillet»)
-- **70** a new build is out: «Oppdater nå» (Jonas 06.11.2026: «Varsel ved oppdatering for å kjøre refresh på appen»)
-- **111** the test edition's label (L1a, 10.11.2026, docs/planer/lansering-plan.md)
-- **143** the browser card on the loading screen (Jonas 03.11.2026, after tilbakemelding #107-#109)
+- **165** a new build is out: «Oppdater nå» (Jonas 06.11.2026: «Varsel ved oppdatering for å kjøre refresh på appen»)
+- **206** the test edition's label (L1a, 10.11.2026, docs/planer/lansering-plan.md)
+- **238** the browser card on the loading screen (Jonas 03.11.2026, after tilbakemelding #107-#109)
 
 ## `src/js/ui/10u-hopp.js` (152 linjer)
 
@@ -4574,7 +4574,7 @@ The profile and the founders' badge (Jonas 16.11.2026, before the launch: «prof
 
 - **1** The profile and the founders' badge (Jonas 16.11.2026, before the launch: «profil-side med brukernavn, fartstid, ferdigheter,
 
-## `src/js/ui/10w-fix.js` (155 linjer)
+## `src/js/ui/10w-fix.js` (157 linjer)
 
 ---- an admin's correction, delivered to this game (26.11.2026; supabase/migrations/20261126120000_fixes.sql, the tab «Korrigering» in
 

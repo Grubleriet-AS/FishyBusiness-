@@ -1,70 +1,168 @@
 // ================= put the game on the home screen (Jonas 11.10.2026: «Det er viktig at brukerne laster ned spillet») =================
 // The app keeps the game and the chart on the device and runs full screen; in the browser tab iOS clears what a site stores after a week
-// without a visit. So the game recommends it: once after the first landing (and at most three times, two days apart), and as a card in
-// Settings for as long as the game runs in a tab. Android (Chrome, Samsung): the browser's own install dialog when it offers one
-// (beforeinstallprompt), else the menu steps; iPhone and iPad: «Del» and «Legg til på Hjem-skjerm» (there is no dialog to call).
+// without a visit, and on an iPhone the boat's notifications (ui/10g-push.js) come only from the app. So the game recommends it: once
+// after the first landing (and at most three times, two days apart), as a card on the phone's home screen («Nå») and in Settings for as
+// long as the game runs in a tab. Android (Chrome, Samsung): the browser's own install dialog when it offers one (beforeinstallprompt),
+// else the menu steps; iPhone and iPad: a drawing of where to tap and the steps (there is no dialog to call).
+// Steg PWA1 (Jonas 15.12.2026, «Ja, bygg alt»; production 15.12.2026: of the players who came back three times, 52 % on Android and 36 %
+// on iPhone had the app, and on an iPhone only 6 of 51 asked three times put it there): Safari 26 keeps «Del» behind «···» beside the
+// address field, so an iPhone on iOS 26 or later is shown that way first; the reason says what the player gets (the notifications);
+// an iPhone guest is asked too, with «Registrer meg» first (the app keeps its own storage there, so the guest's game comes along through
+// the account, ui/10f-cloud.js guestRegister); «Senere» is counted (install_later), and so is the first start from the icon on a device
+// (install_app, also on an iPhone, which has no appinstalled event); the first start from the icon gives the game APP_GIFT kr once.
+const APP_GIFT = 5000;
 const INSTALL = (() => {
   const KEY = 'dsb_install', ua = navigator.userAgent, L = (no, en) => cloudL(no, en);
   let ev = null;
   const os = () => /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? 'ios' : /Android/.test(ua) ? 'android' : null;
+  const ipad = () => /iPad/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  // iOS 26 and later: «Del» behind «···». Safari 26 keeps the OS in its user agent frozen at 18_6 (WebKit bug 298473), so its own
+  // «Version/26.x» counts; another browser on an iPhone (CriOS, FxiOS) has no Version/ and its OS version counts
+  const ios26 = () => { const v = /Version\/(\d+)/.exec(ua), m = /OS (\d+)_/.exec(ua); return Math.max(v ? +v[1] : 0, m ? +m[1] : 0) >= 26; };
   const standalone = () => !!(navigator.standalone || (window.matchMedia && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: minimal-ui)').matches)));
   const hasApp = () => !!document.querySelector('link[rel=manifest]');   // the build with a manifest and a service worker (the artifact has none)
   const st = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e){ return {}; } };
   const keep = o => { try { localStorage.setItem(KEY, JSON.stringify(Object.assign(st(), o))); } catch (e){} };
+  // (before the cloud has a session, a guest's consent still on its way, the event waits in the page's queue: cloudEvAny)
+  const ev1 = (k, d) => { try { const f = typeof cloudEvAny === 'function' ? cloudEvAny : typeof cloudEv === 'function' ? cloudEv : null; if (f) f(k, Object.assign({os:os()}, d)); } catch (e){} };
+  document.addEventListener('click', e => { const f = e.target && e.target.closest && e.target.closest('.inst .inst-fr'); if (f){ toast(where(), 5000); ev1('install_pic', {}); } });
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); ev = e; });
-  addEventListener('appinstalled', () => { keep({done:1}); ev = null; try { if (typeof cloudEv === 'function') cloudEv('install_done', {os:os()}); } catch (e){} const m = document.getElementById('modal'); if (m && !m.hidden && m.querySelector('.ob.inst')) m.hidden = true; });
+  addEventListener('appinstalled', () => { keep({done:1}); ev = null; ev1('install_done', {}); const m = document.getElementById('modal'); if (m && !m.hidden && m.querySelector('.ob.inst')) m.hidden = true; });
+  // an iPhone guest registers first: the app keeps its own storage there, and the account brings the game along (Android's app shares the
+  // browser's storage)
+  const regFirst = () => os() === 'ios' && typeof isGuest === 'function' && isGuest();
   // can it be offered here: a phone or tablet (or a browser that has an install dialog) in a tab, not already the app
-  // (on an iPhone the app keeps storage of its own, and a guest's game, which lives only in this browser, would not come along: a guest
-  // is asked once registered; Android's app shares the browser's storage)
-  const can = () => hasApp() && !standalone() && !st().done && (!!os() || !!ev) && !(os() === 'ios' && typeof isGuest === 'function' && isGuest());
+  const can = () => hasApp() && !standalone() && !st().done && (!!os() || !!ev);
   const SHARE = '<svg viewBox="0 0 24 24" width="22" height="22" style="vertical-align:-5px" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M8 7l4-4 4 4"/><path d="M5 11v9h14v-9"/></svg>';
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'})[c]);
+  // the drawings: Safari's bar with the button to tap ringed and pointed at, and the row to choose in the share sheet
+  const HI = '#ffb020', host = () => esc((location.host || gameHome(gameLang()).slice(8)).replace(/^www\./, ''));
+  const arrow = x => '<path d="M' + x + ' 2v16" stroke="' + HI + '" stroke-width="3" stroke-linecap="round"/><path d="M' + (x - 7) + ' 12l7 8 7-8" fill="none" stroke="' + HI + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>';
+  const ring = x => '<circle cx="' + x + '" cy="47" r="17" fill="none" stroke="' + HI + '" stroke-width="3"/>';
+  const shareIc = (x, y, s) => '<g transform="translate(' + (x - 12 * s) + ' ' + (y - 12 * s) + ') scale(' + s + ')" fill="none" stroke="#e8eef2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M8 7l4-4 4 4"/><path d="M5 11v9h14v-9"/></g>';
+  function barPic(){
+    const lbl = L('Trykk her', 'Tap here');
+    let body;
+    if (ios26() && !ipad()) body = '<rect x="4" y="30" width="34" height="34" rx="17" fill="#3a3a3c"/><path d="M24 39l-7 8 7 8" fill="none" stroke="#e8eef2" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<rect x="46" y="30" width="186" height="34" rx="17" fill="#3a3a3c"/><text x="139" y="52" text-anchor="middle" fill="#e8eef2" font-size="14" font-family="system-ui,sans-serif">' + host() + '</text>' +
+      '<rect x="240" y="30" width="34" height="34" rx="17" fill="#3a3a3c"/><circle cx="249" cy="47" r="2.2" fill="#e8eef2"/><circle cx="257" cy="47" r="2.2" fill="#e8eef2"/><circle cx="265" cy="47" r="2.2" fill="#e8eef2"/>' +
+      ring(257) + arrow(257) + '<text x="236" y="14" text-anchor="end" fill="' + HI + '" font-size="13" font-weight="700" font-family="system-ui,sans-serif">' + lbl + '</text>';
+    else if (ipad()) body = '<rect x="4" y="30" width="190" height="34" rx="9" fill="#3a3a3c"/><text x="99" y="52" text-anchor="middle" fill="#e8eef2" font-size="14" font-family="system-ui,sans-serif">' + host() + '</text>' +
+      shareIc(220, 47, 1) + '<g fill="none" stroke="#e8eef2" stroke-width="2" stroke-linecap="round"><path d="M250 40v14M243 47h14"/><rect x="264" y="40" width="12" height="12" rx="2"/><path d="M268 36h11v11"/></g>' + ring(220) + arrow(220) +
+      '<text x="200" y="14" text-anchor="end" fill="' + HI + '" font-size="13" font-weight="700" font-family="system-ui,sans-serif">' + lbl + '</text>';
+    else body = '<rect x="0" y="30" width="278" height="34" rx="8" fill="#2c2c2e"/><path d="M28 40l-7 7 7 7M76 40l7 7-7 7" fill="none" stroke="#e8eef2" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>' + shareIc(139, 47, 1) +
+      '<g fill="none" stroke="#e8eef2" stroke-width="2" stroke-linejoin="round"><path d="M188 40c5-2 8-1 10 1 2-2 5-3 10-1v14c-5-2-8-1-10 1-2-2-5-3-10-1z"/><rect x="238" y="39" width="14" height="14" rx="2"/><path d="M243 36h12v12"/></g>' +
+      ring(139) + arrow(139) + '<text x="120" y="14" text-anchor="end" fill="' + HI + '" font-size="13" font-weight="700" font-family="system-ui,sans-serif">' + lbl + '</text>';
+    return '<svg class="inst-pic" viewBox="0 0 280 68" role="img" aria-label="' + esc(lbl) + '">' + body + '</svg>';
+  }
+  const rowPic = () => '<svg class="inst-pic" viewBox="0 0 280 44" role="img" aria-label="' + esc(L('Legg til på Hjem-skjerm', 'Add to Home Screen')) + '"><rect x="2" y="2" width="276" height="40" rx="10" fill="#2c2c2e" stroke="' + HI + '" stroke-width="3"/>' +
+    '<text x="16" y="27" fill="#e8eef2" font-size="14" font-family="system-ui,sans-serif">' + esc(L('Legg til på Hjem-skjerm', 'Add to Home Screen')) + '</text>' +
+    '<g fill="none" stroke="#e8eef2" stroke-width="2" stroke-linecap="round"><rect x="247" y="12" width="20" height="20" rx="5"/><path d="M257 17v10M252 22h10"/></g></svg>';
+  // Jonas 15.12.2026: «spillere er naturlig kjappe å trykke noe bort som de ikke gidder å lese ... det må være intuitivt». So the card is
+  // a title, three short gains with icons, and the drawings numbered 1 and 2 with a few words each; the rest is behind «Hjelp».
+  const ICO = {
+    bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+    full:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+    gift:'<rect x="3" y="9" width="18" height="11" rx="1"/><path d="M12 9v11M3 13h18M12 9c-2-4-6-4-6-1s6 1 6 1c2-4 6-4 6-1s-6 1-6 1"/>'};
+  const ic = k => '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICO[k] + '</svg>';
+  // what the player gets: on an iPhone the notifications come only from the app (Safari's tab has no push)
+  const gains = () => '<ul class="inst-gains"><li>' + ic('bell') + L('Varsel når båten trenger deg', 'Alerts when the boat needs you') + '</li><li>' + ic('full') + L('Fullskjerm og rask start', 'Full screen and quick start') + '</li><li>' + ic('gift') + L(kr(APP_GIFT) + ' i gave', kr(APP_GIFT) + ' as a gift') + '</li></ul>';
+  // a drawing sits in a dashed frame marked «Safari» (Gemini 15.12.2026: the ringed «···» looked like a button in the card); a tap on it
+  // says where the real button is
+  const num = (n, t, pic) => '<div class="inst-do"><div class="inst-n"><i>' + n + '</i><span>' + t + '</span></div>' + (pic ? '<div class="inst-fr" data-tag="Safari">' + pic + '</div>' : '') + '</div>';
+  const where = () => ipad() ? L('Knappen ligger i Safari, øverst til høyre på skjermen, ikke her i spillet.', 'The button is in Safari, at the top right of the screen, not here in the game.')
+    : L('Knappen ligger i Safari, i linja nederst (eller øverst) på skjermen, ikke her i spillet.', 'The button is in Safari, in the bar at the bottom (or top) of the screen, not here in the game.');
   const steps = () => {
-    if (os() === 'ios') return '<ol class="inst-steps"><li>' + L('Trykk på ', 'Tap ') + '<b>' + L('Del', 'Share') + '</b> ' + SHARE + L(' (firkanten med pil opp) i Safari.', ' (the square with an arrow up) in Safari.') + '</li>' +
-      '<li>' + L('Bla ned og velg ', 'Scroll down and choose ') + '<b>' + L('Legg til på Hjem-skjerm', 'Add to Home Screen') + '</b>.</li><li>' + L('Trykk ', 'Tap ') + '<b>' + L('Legg til', 'Add') + '</b>.</li></ol>' +
-      '<p class="note">' + L('Åpner du spillet i en annen nettleser enn Safari, finner du «Del» i menyen. Åpne spillet fra ikonet etterpå.', 'If you have the game open in a browser other than Safari, «Share» is in its menu. Open the game from the icon afterwards.') + '</p>' +
-      '<p class="note">' + L('Appen har sin egen lagring på iPhone. Første gang du åpner den, trykker du «Logg inn» med den samme kontoen, så blir spillet ditt med.', 'On an iPhone the app keeps its own storage. The first time you open it, tap «Sign in» with the same account, and your game comes along.') + '</p>';
-    return '<ol class="inst-steps"><li>' + L('Åpne nettleserens meny ', 'Open the browser\'s menu ') + '(⋮).</li><li>' + L('Velg ', 'Choose ') + '<b>' + L('Installer app', 'Install app') + '</b> ' + L('eller ', 'or ') + '<b>' + L('Legg til på startskjermen', 'Add to Home screen') + '</b>.</li><li>' + L('Åpne spillet fra ikonet etterpå.', 'Open the game from the icon afterwards.') + '</li></ol>';
+    if (os() === 'ios'){
+      const one = ipad() ? L('Trykk <b>Del</b> øverst til høyre', 'Tap <b>Share</b> at the top right') : ios26() ? L('Trykk <b>···</b> og så <b>Del</b>', 'Tap <b>···</b> then <b>Share</b>') : L('Trykk <b>Del</b>', 'Tap <b>Share</b>');
+      const alt = ipad() ? L('Ser du ikke <b>Del</b>, trykk <b>···</b> ved adressefeltet og så <b>Del</b>.', 'If you do not see <b>Share</b>, tap <b>···</b> beside the address field, then <b>Share</b>.')
+        : ios26() ? L('Ser du ikke <b>···</b>, ligger <b>Del</b> rett i linja.', 'If you see no <b>···</b>, <b>Share</b> sits right in the bar.') : L('På iOS 26 ligger <b>Del</b> bak <b>···</b> ved adressefeltet.', 'On iOS 26 <b>Share</b> is behind <b>···</b> beside the address field.');
+      return num(1, one, barPic()) + num(2, L('Velg <b>Legg til på Hjem-skjerm</b>', 'Choose <b>Add to Home Screen</b>'), rowPic()) +
+        help('<p>' + alt + '</p><p>' + L('Finner du det ikke, kan det stå under «Mer». I en annen nettleser enn Safari ligger «Del» i menyen.', 'If it is not there, it may be under «More». In a browser other than Safari, «Share» is in its menu.') + '</p><p>' +
+          L('Appen har sin egen lagring på ' + dev() + ': trykk «Logg inn» første gang du åpner den, så blir spillet ditt med.', 'On an ' + dev() + ' the app keeps its own storage: tap «Sign in» the first time you open it, and your game comes along.') + '</p>');
+    }
+    return num(1, L('Åpne menyen <b>⋮</b> i nettleseren', 'Open the browser menu <b>⋮</b>')) + num(2, L('Velg <b>Installer app</b>', 'Choose <b>Install app</b>')) +
+      help('<p>' + L('Står det ikke der, heter det «Legg til på startskjermen». Åpne spillet fra ikonet etterpå.', 'If it is not there, it is called «Add to Home screen». Open the game from the icon afterwards.') + '</p>');
   };
-  const why = () => L('Spillet starter fra ikonet i fullskjerm, kartet blir liggende på enheten så det går fort og virker uten nett, og lagringen blir værende. Nettlesere sletter det de har lagret etter en stund, på iPhone etter en uke uten besøk.', 'The game starts from the icon in full screen, the chart stays on the device so it is quick and works offline, and the save stays. Browsers delete what they have stored after a while, an iPhone after a week without a visit.');
+  const help = h => '<details class="inst-help"><summary>' + L('Hjelp', 'Help') + '</summary>' + h + '</details>';
+  const dev = () => ipad() ? 'iPad' : 'iPhone';
+  const TITLE = () => L('Bruk spillet som app', 'Play the game as an app');
+  const H2 = () => '<h2>' + TITLE() + '</h2>';
+  // an iPhone guest: «Registrer meg» first, then the steps (the card comes again once back from the registration)
+  const regText = () => L('Registrer deg først, så blir spillet ditt med inn i appen.', 'Register first, so your game comes along into the app.');
+  function reg(src){ ev1('install_reg', {src}); keep({reg:1}); const m = document.getElementById('modal'); if (m) m.hidden = true; if (typeof guestRegister === 'function') guestRegister(false); }
+  function wire(src){
+    const b = document.getElementById('instGo'); if (b) b.onclick = () => go('modal');
+    const r = document.getElementById('instReg'); if (r) r.onclick = () => reg(src || 'modal');
+    const l = document.getElementById('instLater'); if (l) l.onclick = () => { ev1('install_later', {n:st().n || 0, reg:regFirst() ? 1 : 0}); document.getElementById('modal').hidden = true; };
+  }
+  // the body: the gains, then registering (an iPhone guest), one tap (the browser's dialog) or the numbered drawings
+  const body = () => gains() + (regFirst() ? '<p class="inst-reg">' + regText() + '</p>' : ev ? '' : steps());
+  const btn = (later) => '<div class="btns">' + later + (regFirst() ? '<button class="btn primary" id="instReg">' + L('Registrer meg', 'Register') + '</button>'
+    : ev ? '<button class="btn primary" id="instGo">' + L('Installer appen', 'Install the app') + '</button>' : '<button class="btn primary" data-close>' + L('Jeg gjør det nå', 'I\'ll do it now') + '</button>') + '</div>';
   function ask(src){
     if (!can()) return false;
     const n = st().n || 0; keep({n:n + 1, t:Date.now()});
-    modal('<div class="ob inst"><h2>' + L('Legg spillet på hjemskjermen', 'Put the game on your home screen') + '</h2><p>' + why() + '</p>' + (ev ? '' : steps()) +
-      '<div class="btns"><button class="btn" data-close>' + L('Senere', 'Later') + '</button>' + (ev ? '<button class="btn primary" id="instGo">' + L('Installer', 'Install') + '</button>' : '<button class="btn primary" data-close>' + L('Skjønner', 'Got it') + '</button>') + '</div></div>');
-    const b = document.getElementById('instGo'); if (b) b.onclick = () => go('modal');
-    try { if (typeof cloudEv === 'function') cloudEv('install_ask', {os:os(), src, n:n + 1, dialog:!!ev}); } catch (e){}
+    modal('<div class="ob inst">' + H2() + body() + btn('<button class="btn" id="instLater">' + L('Senere', 'Later') + '</button>') + '</div>');
+    wire();
+    ev1('install_ask', {src, n:n + 1, dialog:!!ev, reg:regFirst() ? 1 : 0});
     return true;
   }
-  // the install button: the browser's dialog when it has one, else the steps
+  // the install button: the browser's dialog when it has one, else the steps (an iPhone guest: registering first)
   async function go(src){
-    try { if (typeof cloudEv === 'function') cloudEv('install_go', {os:os(), src, dialog:!!ev}); } catch (e){}
-    if (!ev){ modal('<div class="ob inst"><h2>' + L('Legg spillet på hjemskjermen', 'Put the game on your home screen') + '</h2>' + steps() + '<div class="btns"><button class="btn primary" data-close>' + L('Skjønner', 'Got it') + '</button></div></div>'); return; }
+    ev1('install_go', {src, dialog:!!ev, reg:regFirst() ? 1 : 0});
+    if (regFirst() || !ev){ modal('<div class="ob inst">' + H2() + body() + btn('<button class="btn" id="instLater">' + L('Senere', 'Later') + '</button>') + '</div>'); wire(src); return; }
     const m = document.getElementById('modal'); if (m && m.querySelector('.ob.inst')) m.hidden = true;
-    try { ev.prompt(); const r = await ev.userChoice; if (r && r.outcome === 'accepted') keep({done:1}); } catch (e){}
+    try { ev.prompt(); const r = await ev.userChoice; if (r && r.outcome === 'accepted') keep({done:1}); ev1('install_choice', {src, ok:r && r.outcome === 'accepted' ? 1 : 0}); } catch (e){}
     ev = null;
   }
   // the card in Settings
   function card(){
     if (!can()) return '';
-    return '<div class="ph-card"><h4>' + L('Legg spillet på hjemskjermen', 'Put the game on your home screen') + '</h4><p class="ph-note">' + why() + '</p>' + (ev ? '' : steps()) +
-      (ev ? '<button class="ph-btn p" data-pa="installGo">' + L('Installer spillet', 'Install the game') + '</button>' : '') + '</div>';
+    return '<div class="ph-card inst"><h4>' + TITLE() + '</h4>' + body() +
+      (regFirst() ? '<button class="ph-btn p" data-pa="installGo" data-src="settings">' + L('Registrer meg', 'Register') + '</button>'
+        : ev ? '<button class="ph-btn p" data-pa="installGo" data-src="settings">' + L('Installer appen', 'Install the app') + '</button>' : '') + '</div>';
   }
-  // after the first landing, when the screen is free and the registration card (a guest's) has had its turn; three times at most, two days apart
+  // the card on the phone's home screen, among «Nå», from the first session (a tap: the dialog or the steps)
+  function homeCard(){
+    if (!can()) return '';
+    return '<button class="ph-now r1 ph-inst" data-pa="installGo" data-src="home"><span>' + L('Bruk spillet som app', 'Play it as an app') + '</span><b>' + L('Installer appen · få ' + kr(APP_GIFT), 'Install the app · get ' + kr(APP_GIFT)) + ' ›</b></button>';
+  }
+  // the first start from the icon: counted once per device, and APP_GIFT kr once per game (S.appGift) when the screen is free
+  function appStart(){
+    if (!standalone()) return;
+    if (!st().app){ keep({app:1, done:1}); ev1('install_app', {}); }
+    const iv = setInterval(() => {
+      if (S.appGift){ clearInterval(iv); return; }
+      if (typeof tutOn === 'function' && tutOn()) return;
+      if (typeof booting === 'function' && booting()) return;
+      const m = document.getElementById('modal'); if (m && !m.hidden) return;
+      clearInterval(iv); S.appGift = 1;
+      book('annet', APP_GIFT, 'Velkommen til appen', 'Welcome to the app');
+      ev1('install_gift', {kr:APP_GIFT});
+      toast(L('Takk for at du spiller fra appen! ' + kr(APP_GIFT) + ' er satt inn på konto.', 'Thanks for playing from the app! ' + kr(APP_GIFT) + ' has been paid into your account.'), 6000);
+      try { save(); } catch (e){}
+    }, 5000);
+  }
+  // after the first landing, when the screen is free and the registration card (a guest's) has had its turn; three times at most, two days apart.
+  // Back from registering from the card (an iPhone guest): asked again at once, with the steps this time
   function start(){
+    appStart();
     if (!can()) return;
+    const back = !!st().reg && !regFirst(); if (back) keep({reg:0});
     const iv = setInterval(() => {
       if (!can()){ clearInterval(iv); return; }
-      const s = st(); if ((s.n || 0) >= 3){ clearInterval(iv); return; }
+      const s = st(); if ((s.n || 0) >= 3 && !back){ clearInterval(iv); return; }
       if (typeof tutOn === 'function' && tutOn()) return;
-      if ((S.landN || 0) < 1 && (S.opens || 0) < 2) return;
-      if (s.t && Date.now() - s.t < 2 * 864e5) { clearInterval(iv); return; }
-      if (typeof isGuest === 'function' && isGuest() && !(S.regAsk > 0)) return;
+      if (!back && (S.landN || 0) < 1 && (S.opens || 0) < 2) return;
+      if (!back && s.t && Date.now() - s.t < 2 * 864e5) { clearInterval(iv); return; }
+      if (!back && typeof isGuest === 'function' && isGuest() && !(S.regAsk > 0)) return;
       const m = document.getElementById('modal'); if (m && !m.hidden) return;
       const ph = document.getElementById('phone'); if (ph && !ph.hidden) return;
-      ask('auto'); clearInterval(iv);
-    }, 20000);
+      ask(back ? 'reg' : 'auto'); clearInterval(iv);
+    }, back ? 3000 : 20000);
   }
-  return {can, card, ask, go, start, standalone};
+  return {can, card, homeCard, ask, go, start, standalone};
 })();
 
 // ================= a new build is out: «Oppdater nå» (Jonas 06.11.2026: «Varsel ved oppdatering for å kjøre refresh på appen») =================

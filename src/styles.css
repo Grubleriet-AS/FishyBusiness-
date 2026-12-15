@@ -2596,3 +2596,18 @@ body.hudcard #hud .hd .hj-f{right:calc(41px / var(--hz,1))}
 #toast .hj-why{color:inherit;margin:0}
 @media (max-width:600px){#toast.act.on:has(.hj-why){flex-direction:column;align-items:flex-start;gap:6px}}   /* (a phone: the message on its own lines, the button under it; beside it the text was squeezed to a word a line, Gemini 14.12.2026) */
 #ordTip .hj-mer{display:flex;margin:8px 0 0;color:#9fd3e6;padding:0 14px}
+/* the install card (steg PWA1, ui/10p-install.js): three short gains with icons, the drawings numbered 1 and 2, the rest behind «Hjelp» */
+.inst .inst-gains{list-style:none;margin:8px 0 10px;padding:0;display:flex;flex-direction:column;gap:6px}
+.inst .inst-gains li{display:flex;align-items:center;gap:10px;font-weight:600}
+.inst .inst-gains svg{flex:none;color:#ffb020}
+.inst .inst-do{margin:10px 0 2px}
+.inst .inst-n{display:flex;align-items:center;gap:10px}
+.inst .inst-n i{font-style:normal;flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#ffb020;color:#14202a;font-weight:800}
+.inst .inst-pic{display:block;width:100%;max-width:300px;height:auto;margin:6px auto 0}
+.inst .inst-help{margin:8px 0 0} .inst .inst-help summary{cursor:pointer;min-height:48px;display:list-item;padding:13px 0;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.inst .inst-fr{position:relative;margin:8px auto 0;max-width:320px;padding:14px 8px 6px;border:1.5px dashed rgba(232,238,242,.35);border-radius:12px;cursor:help}
+.inst .inst-fr::before{content:attr(data-tag);position:absolute;top:-9px;left:12px;padding:0 6px;background:#0F1E28;font:600 11px/1.4 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:rgba(232,238,242,.75)}
+.inst .inst-fr .inst-pic{margin:0 auto}
+.ob.inst .btns .btn{min-height:48px}
+.inst .inst-help p{margin:4px 0}
+.inst .inst-reg{font-weight:700;margin:8px 0}
