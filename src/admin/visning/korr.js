@@ -19,6 +19,7 @@ VIEW.korr = () => {
         '<p><label>Tilbakebetaling (kr, tomt = prisen på båten nå minus 70 % av prisen på den gamle, som innbyttet ga) <input id="krKr" inputmode="numeric" placeholder="automatisk"></label></p>' +
         '<p><label>Hjemmel kjøpt med båten (f.eks. h20, tomt = ingen) <input id="krLic" placeholder="ingen"></label> <label>Kjøpt (tidspunkt, for hjemmelens pris da) <input id="krAt" value="' + esc((KR.buys || [])[0] || '') + '"></label></p>' +
         '<p><label><input type="checkbox" id="krInn"> Toppfinansieringen fra Innovasjon Norge kan brukes igjen (kjøpet brukte den)</label></p>' +
+        '<p><label><input type="checkbox" id="krSea"> Ta krabbeteinene opp av sjøen og betal dem (båten har ikke plass til teiner)</label></p>' +
         '<p><label>Ombygginger tilbake på båten (f.eks. dry:1, cabin:1) <input id="krUpg" placeholder="ingen"></label> <label>Utstyr betalt tilbake (kr) <input id="krGear" inputmode="numeric" placeholder="0"></label></p>' +
         '<p><label>Melding til spilleren (tomt = spillets egen) <input id="krNote" style="min-width:30em"></label></p>' +
         '<div class="card" style="border:2px solid #c9861a"><p><b>Riktig konto?</b> WorkOS-ID-en er <code>' + esc(KR.id) + '</code>. Slå den opp i WorkOS (Users), og skriv e-posten som står der. Den må være den samme som spilleren skrev fra, og en spiller kan ha flere kontoer.</p>' +
@@ -80,15 +81,15 @@ function krWire(){
     if (g) g.textContent = ok ? '' : !a || !b ? 'Fyll inn begge e-postene og kryss av først.' : a !== b ? 'E-postene er ikke like: dette er ikke kontoen spilleren skrev fra.' : 'Kryss av at du har sett det i WorkOS.'; return ok; };
   ['#krMail', '#krFromMail'].forEach(q => { if ($(q)) $(q).oninput = gate; }); if ($('#krSeen')) $('#krSeen').onchange = gate;
   const add = $('#krAdd'); if (add) add.onclick = async () => { if (!gate()) return; const to = $('#krTo').value.trim(), from = $('#krFrom').value.trim(), k = $('#krKr').value.replace(/\s/g, ''), note = $('#krNote').value,
-      lic = ($('#krLic').value || '').trim(), at = ($('#krAt').value || '').trim(), boat = !!(to || from), inn = !!($('#krInn') && $('#krInn').checked),
+      lic = ($('#krLic').value || '').trim(), at = ($('#krAt').value || '').trim(), boat = !!(to || from), inn = !!($('#krInn') && $('#krInn').checked), sea = !!($('#krSea') && $('#krSea').checked),
       upgTx = ($('#krUpg') && $('#krUpg').value || '').trim(), gear = ($('#krGear') && $('#krGear').value || '').replace(/\s/g, ''), upg = {};
     for (const part of upgTx ? upgTx.split(',') : []){ const m = /^\s*([a-z]+)\s*:\s*(\d)\s*$/.exec(part); if (!m){ alert('Ombyggingene skrives som dry:1, cabin:1.'); return; } upg[m[1]] = +m[2]; }
     if (gear && !(+gear > 0)){ alert('Utstyret må være et tall.'); return; }
-    if (!boat && !lic && !inn && !upgTx && !gear){ alert('Fyll inn noe som skal rettes.'); return; }
+    if (!boat && !lic && !inn && !upgTx && !gear && !sea){ alert('Fyll inn noe som skal rettes.'); return; }
     if (boat && (!to || !from || to === from)){ alert('Fyll inn to ulike båttyper, eller la begge stå tomme for bare hjemmelen.'); return; }
     if (k && !(+k >= 0)){ alert('Tilbakebetalingen må være et tall.'); return; } if (lic && at && !isFinite(Date.parse(at))){ alert('Tidspunktet forstås ikke.'); return; }
-    const data = {}; if (boat){ data.from = from; data.to = to; if (k) data.kr = +k; } if (lic){ data.lic = lic; if (at) data.licAt = new Date(Date.parse(at)).toISOString(); } if (inn) data.inn = true; if (upgTx) data.upg = upg; if (gear) data.gearKr = +gear;
-    if (!confirm('Konto ' + KR.id + ' (' + $('#krMail').value.trim() + ').\nAngre kjøpet:' + (boat ? ' ' + to + ' blir ' + from : '') + (lic ? (boat ? ',' : '') + ' hjemmelen ' + lic + ' tilbake til registeret' : '') + (k ? ', og ' + nf(+k, 0) + ' kr for båten' : ', med tilbakebetalingen regnet av spillet') + '?')) return;
+    const data = {}; if (boat){ data.from = from; data.to = to; if (k) data.kr = +k; } if (lic){ data.lic = lic; if (at) data.licAt = new Date(Date.parse(at)).toISOString(); } if (inn) data.inn = true; if (sea) data.sea = true; if (upgTx) data.upg = upg; if (gear) data.gearKr = +gear;
+    if (!confirm('Konto ' + KR.id + ' (' + $('#krMail').value.trim() + ').\nAngre kjøpet:' + (boat ? ' ' + to + ' blir ' + from : '') + (lic ? (boat ? ',' : '') + ' hjemmelen ' + lic + ' tilbake til registeret' : '') + (sea ? ((boat || lic) ? ',' : '') + ' krabbeteinene opp av sjøen' : '') + (k ? ', og ' + nf(+k, 0) + ' kr for båten' : ', med tilbakebetalingen regnet av spillet') + '?')) return;
     add.disabled = true; try { if (!DEMO) await rpc('admin_fix_add', {who:KR.id, kind:'undo', data, note}); krLoad(KR.id); } catch (e){ add.disabled = false; alert(e.message); } };
   // (30.11.2026: the company set back after a save was written in, core resetApply; the public id typed once more, so it is the account in the tab Juks)
   const radd = $('#krRAdd'); if (radd) radd.onclick = async () => { const type = $('#krRType').value.trim(), cash = $('#krRCash').value.replace(/\s/g, ''), loan = $('#krRLoan').value.replace(/\s/g, ''), who = $('#krRWho').value.trim();
