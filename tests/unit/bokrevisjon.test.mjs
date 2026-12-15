@@ -2,7 +2,7 @@
 // runs). A save the game has made itself has no break in the chain of balances and a drift that never moves, whatever is bought, sold,
 // borrowed or moved between the accounts; a krone written into S.cash from the console is a break, also a small one, and money written
 // in together with a false posting is still a drift that has risen.
-import { auditSave, auditCode, AUDIT_TOL } from '../../supabase/functions/save-audit/audit.mjs';
+import { auditSave, auditCode, AUDIT_TOL, BANK_ACCT } from '../../supabase/functions/save-audit/audit.mjs';
 import { gzipSync } from 'node:zlib';
 export default async function (t){
   const K = t.K, {newState, ensureFleet, book, bookAll, bankS, bankMove, takeLoan} = K, START = K.get('START_KR');
@@ -46,4 +46,22 @@ export default async function (t){
   const code = 'KYST2:' + gzipSync(Buffer.from(JSON.stringify(S))).toString('base64'), ac = await auditCode(code);
   t.eq([ac.ok, ac.drift, ac.breaks.length], [true, START, 0], 'lagringskoden (KYST2, gzip, base64) pakkes ut og leses likt');
   t.eq([(await auditCode('KYST1:abc')).why, (await auditCode('KYST2:ikke-gzip')).why, (await auditCode(null)).why], ['format', 'unreadable', 'format'], 'en kode som ikke kan pakkes ut, sier det og kaster ikke');
+  // ---- the savings and the tax account (15.12.2026): the cash's chain never sees them. A game's own moves, the interest, the
+  // set-aside after a landing and the tax paid from the tax account keep what they hold plus what is booked to them at 0; 4.5 million
+  // written into the savings from the console (as an account did 11.12.2026, the cash untouched) is a bank drift of 4.5 million
+  { const ACCT = K.get('ACCT'); t.eq(BANK_ACCT.map(k => ACCT[k] && ACCT[k].s), ['bal', 'bal'], 'kategoriene for sparekontoen og skattekontoen finnes i spillets hovedbok (' + BANK_ACCT.join(', ') + ')'); }
+  S = mk(); bankS(); book('fisk', 900000, 'Levering', 'Landing');
+  t.eq([auditSave(S).bank, auditSave(S).bdrift], [0, 0], 'et nytt spill: ingenting på sparekontoen og skattekontoen, avvik 0');
+  { const {bankAfterIncome, taxPay, bankDay} = K, B = S.bank; B.spPct = 0.2; B.auto = false; B.pct = 0.3; let skMax = 0;
+    for (let i = 0; i < 40; i++){ S.t += 1440; book('fisk', 31337 + i, 'Levering', 'Landing'); bankAfterIncome(31337 + i); bankDay(S.t / 60 + 24 * i);
+      if (i % 9 === 0) bankMove('spare', -7000); if (i % 13 === 0) taxPay(12345.6, 'Skatt', 'Tax'); if (i % 17 === 0) bankMove('skatt', -Math.round(B.skatt / 2), 'Overskudd tilbake', 'Surplus back'); skMax = Math.max(skMax, B.skatt); }
+    for (let d = 0; d < 70; d++) bankDay(24 * (40 + d));   // (the first of a month: the interest is paid to the savings)
+    const a = auditSave(S); t.ok(B.spare > 100000 && skMax > 100000, 'sparekontoen og skattekontoen har hatt penger underveis (' + Math.round(B.spare) + ' og høyst ' + Math.round(skMax) + ' kr)');
+    t.eq([a.bdrift, a.breaks.length, a.drift], [0, 0, START], 'fast sparing, skatteavsetning, uttak, renter og skatt betalt fra skattekontoen: avviket på kontoene er 0, og kontantregnskapet er helt');
+    const o = JSON.parse(JSON.stringify(S)); t.eq(auditSave(o).bdrift, 0, 'det samme lest fra lagringen slik den ligger lagret');
+    o.bank.spare += 4476506; const w = auditSave(o);
+    t.eq([w.breaks.length, w.drift, w.bdrift, w.bank - a.bank], [0, START, 4476506, 4476506], '4 476 506 kr skrevet rett inn på sparekontoen: ingen brudd i kontantrekka og samme drift, men avviket på kontoene er like stort');
+    o.bank.spare -= 4476506; o.bank.skatt += 3; t.eq(auditSave(o).bdrift, 3, 'tre kroner skrevet inn på skattekontoen synes også');
+    t.eq(auditSave({cash:5, stats:{y:{}}, bank:{spare:1e20}}).why, 'range', 'en sparekonto ingen konto kan ha, leses ikke');
+    t.eq(auditSave({cash:5, stats:{y:{}}}).bdrift, 0, 'en lagring uten bankkontoer har avvik 0'); }
 }

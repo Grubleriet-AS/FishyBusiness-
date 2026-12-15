@@ -11,6 +11,8 @@
 // A break in the chain is a proof whatever its size; the drift is held by the server against the one it read last (a new game or a
 // save from before the books has another, and only a rise is a breach).
 export const AUDIT_TOL = 2, AUDIT_MAX = 9e14, AUDIT_BYTES = 12e6;   // kroner: the balance is rounded, the cash of an old save may carry øre
+// (the categories of the money between the current account and the savings and the tax account: ACCT in core/03-simulation.js)
+export const BANK_ACCT = ['spare', 'skattekonto'];
 
 export function auditSave(o){
   const L = Array.isArray(o && o.ledger) ? o.ledger : [], Y = o && o.stats && o.stats.y && typeof o.stats.y === 'object' ? o.stats.y : {}, num = v => typeof v === 'number' && isFinite(v);
@@ -21,9 +23,16 @@ export function auditSave(o){
     const jump = b.bal - a.bal - b.kr; if (Math.abs(jump) > AUDIT_TOL) breaks.push({i, t:num(b.t) ? Math.round(b.t) : null, jump:Math.round(Math.max(-AUDIT_MAX, Math.min(AUDIT_MAX, jump))), bal:Math.round(b.bal)}); }
   // (the cash after the last posting: written in and saved before anything was booked)
   const last = L[L.length - 1]; if (last && num(last.bal)){ const jump = cash - last.bal; if (Math.abs(jump) > AUDIT_TOL) breaks.push({i:L.length, t:null, jump:Math.round(Math.max(-AUDIT_MAX, Math.min(AUDIT_MAX, jump))), bal:Math.round(cash), tail:true}); }   // (no time: the same break is the same while it is the last)
-  let booked = 0; for (const y in Y){ const R = Y[y]; if (!R || typeof R !== 'object') continue; for (const k in R) if (k[0] !== '_' && num(R[k])) booked += R[k]; }   // (_tax, _dep: sums that move no money)
+  let booked = 0, bankBooked = 0; for (const y in Y){ const R = Y[y]; if (!R || typeof R !== 'object') continue; for (const k in R) if (k[0] !== '_' && num(R[k])){ booked += R[k]; if (BANK_ACCT.includes(k)) bankBooked += R[k]; } }   // (_tax, _dep: sums that move no money)
   if (!isFinite(booked) || Math.abs(booked) > AUDIT_MAX) return {ok:false, why:'range', breaks:[], n:L.length};
-  return {ok:true, books:!!(o.stats && o.stats.y && typeof o.stats.y === 'object'), cash:Math.round(cash), drift:Math.round(cash - booked), breaks, up:breaks.filter(b => b.jump > 0).reduce((a, b) => a + b.jump, 0), n:L.length, t:num(o.t) ? Math.round(o.t) : null};
+  // the savings and the tax account (15.12.2026): every krone into or out of them is booked in their own category with the sign of the
+  // current account (bankMove, taxPay and the savings' interest in core/03-simulation.js), so what they hold plus everything booked
+  // to them is 0 for a game that began with the books, and never changes. The cash's chain above never sees them: 4.5 million written
+  // into the savings 11.12.2026 left the cash and its chain as they were
+  const B = o.bank && typeof o.bank === 'object' ? o.bank : {}, bv = k => num(B[k]) ? B[k] : 0, bank = bv('spare') + bv('skatt');
+  if (Math.abs(bank) > AUDIT_MAX || !isFinite(bankBooked) || Math.abs(bankBooked) > AUDIT_MAX) return {ok:false, why:'range', breaks:[], n:L.length};
+  return {ok:true, books:!!(o.stats && o.stats.y && typeof o.stats.y === 'object'), cash:Math.round(cash), drift:Math.round(cash - booked), bank:Math.round(bank), bdrift:Math.round(bank + bankBooked),
+    breaks, up:breaks.filter(b => b.jump > 0).reduce((a, b) => a + b.jump, 0), n:L.length, t:num(o.t) ? Math.round(o.t) : null};
 }
 
 // the save as it is stored: «KYST2:» and the gzipped JSON in base64 (ui/02-format-state.js); anything else cannot be read
