@@ -160,7 +160,7 @@
     else if (a === 'mayday'){ confirmMayday = true; }
     else if (a === 'mayday0'){ confirmMayday = false; }
     else if (a === 'mayday2'){ confirmMayday = false; rescue(false); toast(L('Redningsskøyta er på vei.', 'The rescue boat is on its way.')); }
-    else if (a === 'member'){ if (spendable() < PRICE.member){ toast(t('no_cash')); return; } book('forsikring', -PRICE.member, 'Medlemskap i redningstjenesten', 'Rescue service membership'); S.member = true; log('Ble medlem i redningstjenesten.', 'Joined the rescue service.'); }
+    else if (a === 'member'){ if (spendable() < PRICE.member){ toast(t('no_cash')); return; } book('forsikring', -PRICE.member, 'Medlemskap i redningstjenesten', 'Rescue service membership'); S.member = true; S.memberY = yearH(S.t / 60); log('Ble medlem i redningstjenesten.', 'Joined the rescue service.'); }   // (memberTick renews it each game year, core/06-services.js)
     else if (a === 'svc'){ const c = d.m === 'self' ? Math.round(svcCostOf(b) * 0.35) : svcCostOf(b), hh = d.m === 'self' ? 2 * YARD_H : YARD_H; if (spendable() < c){ toast(t('no_cash')); return; } if (!queueJob({kind:'svc', h:hh, self:d.m === 'self', no:d.m === 'self' ? 'Egen service på motoren' : 'Service på verkstedet', en:d.m === 'self' ? 'Servicing the engine yourself' : 'Engine service at the yard'})){ toast(L('Arbeidskøen er full.', 'The work queue is full.')); return; } book('verft', -c, d.m === 'self' ? 'Deler til motorservice' : 'Motorservice', d.m === 'self' ? 'Parts for the engine service' : 'Engine service'); }
     else if (a.slice(0, 3) === 'wk-'){ if (!WORK.act(a, d)) return; }
     else if (a.slice(0, 3) === 'p2-'){ if (!PLAN2UI.act(a, d)) return; }   // Driftsplan 2 (ui/05d-plan2.js)
