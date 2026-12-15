@@ -1,6 +1,6 @@
 # Feilsporing og samarbeid: Claude Code og Codex på samme spill (15.12.2026)
 
-Plan, ikke bygd. Ingenting her bygges før Jonas har svart på valgene nederst og Codex har gått gjennom planen (Jonas' ønske).
+Plan, ikke bygd. Codex gikk gjennom planen 15.12.2026, og presiseringene derfra står inne (merket «Codex 15.12.2026»). Ingenting her bygges før Jonas har sagt ja til valgene nederst.
 
 ## Hva Jonas ba om
 
@@ -21,9 +21,9 @@ Grunntanken for hele planen: **bygg videre på det som finnes, ikke ved siden av
 | Helsen | Admin: Status (trender), Trakt (frafallet), agentrapportene, «Til avgjørelse» (15.12.2026). Ukesrapporten har andelen krasjfrie økter. Hendelsene `sync_ok` og `sync_fail` finnes (`10f-cloud.js` 466, 498). | Én stripe øverst med de fire tallene. |
 | Overvåking av automatiseringen | Dagsmeldingen (`tools/triage/dagsmelding.py`) sier «kan ikke måles» for sine fem punkter. Kanarien rulles tilbake når den ikke kan avgjøres (`vurder_kanari` i `tools/server/vakt/brems.py`); 13.12.2026 gikk den første tilbake med «0 økter» fordi vakta leste testprosjektets adresse. | Varsel når feillista tier, når samme sak tas om og om igjen over flere døgn, når en test har vært kronisk lenge, og når kanarien gang på gang ikke kan avgjøres. |
 
-### Det viktigste funnet: vernet om `main` finnes bare i Claude Code
+### Det viktigste funnet: `main` er ikke vernet i GitHub
 
-`gh api repos/Grubleriet-AS/FishyBusiness-/branches/main` sier `"protected": false` (15.12.2026). Alt som hindrer en push til `main`, og dermed rett ut til spillerne på detstorebla.no, er lokalt: deny-lista og krokene i `.claude/` og push-vakten i `.githooks/pre-push`, som slås på av Claude Codes øktstart (`core.hooksPath`). **Codex kjører ingen av dem.** Det samme gjelder lesevakten og commit-vakten. Én feil push fra en Codex-økt til `main` går ut til alle uten port, uten lagringsport og uten nødbremsens to timer før skaden er gjort.
+`gh api repos/Grubleriet-AS/FishyBusiness-/branches/main` sier `"protected": false` (15.12.2026). Alt som hindrer en push til `main`, og dermed rett ut til spillerne på detstorebla.no, er lokalt: deny-lista og krokene i `.claude/` og push-vakten i `.githooks/pre-push`, som slås på av Claude Codes øktstart (`core.hooksPath`). Claude Codes kroker i `.claude/` kjører ikke for Codex. Codex kjører i Codex Cloud, og der er push-vakten slått på i skymiljøet (Codex 15.12.2026; ikke sjekket av Claude Code), så en vanlig push til `main` stoppes der også. Men vernet står og faller med at hvert miljø er satt opp riktig. **Hva en push rett til `main` hopper over** (rettet etter Codex' gjennomgang 15.12.2026; den første utgaven av planen sa feilaktig at også lagringsporten ble hoppet over): utrullingen fra `main` (`deploy.yml`) kjører fortsatt oppstartstesten (`smoke boottest`) og lagringsporten. Det som hoppes over, er alt i slippet: porten for automatiske rettinger (`gate.py`), kontrollene, kanarien, `jonas-har-sett` for ekte penger og lagringer, rekkefølgen for migreringene og at Edge Functions er ute.
 
 Det er nivå 1 i prioriteringen (lagring og kjøp), og det er derfor FS1 kommer først.
 
@@ -34,15 +34,17 @@ Alle filene fasene rører, unntatt dokumentene, er `hoy` i `tools/ci/risiko.py` 
 ### FS1 (steg 258): Samarbeidsreglene, og `main` vernet i GitHub
 
 - **Vernet:** en regel i GitHub (ruleset) på `main`: ingen push og ingen sletting, bare workflowen «Slipp» (GitHub Actions) får flytte den. Det kan bare Jonas sette (innstillingene i GitHub krever eier). Økta skriver trinnene i `docs/spill-dette/258.md` og sjekker etterpå med `gh api` (`rules/branches/main`) at regelen står, aldri med en prøvepush til `main`, og at «Slipp» fortsatt kan flytte `main` (`slipp.py --dry` og neste slipp).
-- **Push-vakten for Codex:** Codex' oppsett slår på `core.hooksPath .githooks` og `vakt.nekt` slik Claude Codes øktstart gjør. Hvor det står, avhenger av hvordan Jonas kjører Codex (skyen eller på maskinen); det avgjøres i økta.
-- **Reglene, felles for begge:** i `CLAUDE.md` under «Slik går en økt», skrevet så de gjelder «en økt», uansett modell: les køen først, skriv steget og filene inn under «Øktene som kjører» før du bygger, hent arbeidsgrenen før du begynner og igjen før fletting, ingen fil en annen økt eier. `AGENTS.md` får én linje som sier at reglene for økter gjelder Codex like fullt, og at Claude Codes kroker ikke vokter Codex, så Codex må holde dem selv.
+- **Unntaket skal være smalt** (Codex 15.12.2026): «Slipp» er den eneste workflowen som pusher til `main` (`grep` i `.github/workflows/` 15.12.2026; linje 250 i `slipp.yml`). Den pusher med deploy-nøkkelen `SLIPP_KEY` når hemmeligheten er satt, ellers med workflowens eget token. Unntaket i regelen gis til deploy-nøkler, ikke til GitHub Actions generelt. Først sjekker Jonas i GitHub (Settings → Deploy keys og Secrets) at `SLIPP_KEY` finnes og har skrivetilgang. Finnes den ikke, legges den inn før regelen settes. Verken Claude Code eller Codex kan lese hemmelighetene derfra (Claude Code fikk 403 fra proxyen 15.12.2026).
+- **Push-vakten for Codex:** Codex kjører i Codex Cloud, og der er push-vakten allerede slått på i skymiljøet (Codex 15.12.2026). Økta skriver i `docs/systemer/publisering.md` hvor den er satt opp, så det ikke går tapt hvis miljøet lages på nytt.
+- **Reglene, felles for begge:** i `CLAUDE.md` under «Slik går en økt», skrevet så de gjelder «en økt», uansett modell: les køen først, skriv steget og filene inn under «Øktene som kjører» før du bygger, hent arbeidsgrenen før du begynner og igjen før fletting, ingen fil en annen økt eier. Linja under «Øktene som kjører» pushes til arbeidsgrenen før byggingen starter, ikke bare til økta egen gren: en linje som bare står på en privat gren, ser ingen (Codex 15.12.2026). `AGENTS.md` får én linje som sier at reglene for økter gjelder Codex like fullt, og at Claude Codes kroker ikke vokter Codex, så Codex må holde dem selv.
 - **Krysskontrollen** (valg V1): den som ikke bygde, kontrollerer.
 - **Filer:** `CLAUDE.md`, `docs/regler-bakgrunn.md`, `AGENTS.md`, `docs/planer/start/README.md` (halen), `tools/plan/KOORDINATOR.md`. Ingen `src/`.
 - **Ferdig når:**
   1. `gh api repos/Grubleriet-AS/FishyBusiness-/rules/branches/main` viser regelen (ingen push, ingen sletting, ingen tvungen push).
   2. «Slipp» flytter `main` etter vernet (neste slipp, eller en prøve Jonas godkjenner).
   3. `CLAUDE.md` og `AGENTS.md` har reglene, og `python3 tools/ci/risiko.py --selftest` er grønn.
-  4. Codex har lest reglene og skrevet seg inn under «Øktene som kjører» i sin neste økt (Jonas ser det i køen).
+  4. Codex har lest reglene og skrevet seg inn under «Øktene som kjører» på arbeidsgrenen i sin neste økt, og en Claude Code-økt som henter arbeidsgrenen, ser linja.
+  5. `SLIPP_KEY` er bekreftet satt, og unntaket i regelen gjelder deploy-nøkler, ikke alle GitHub Actions.
 
 ### FS2 (steg 259): Faste feilkoder og operasjonen i lagringens feilrapporter
 
@@ -51,9 +53,9 @@ Alle filene fasene rører, unntatt dokumentene, er `hoy` i `tools/ci/risiko.py` 
 - **Stedene:** hver `console.error(e)` uten sammenheng i lagringen, skyen, sikkerhetskopien, importen og gjenopprettingen i `10f-cloud.js` og `ui/02-format-state.js`. Listen over kodene står i systemdokumentet, én linje hver.
 - **`klynge.py`:** en melding som begynner med en fast kode (`[A-Z_]+:`), klynges på koden alene, så samme feil fra Safari og Chrome blir én sak.
 - **Filer:** `src/js/ui/10f-cloud.js`, `src/js/ui/02-format-state.js`, `tools/triage/klynge.py`, `tests/errtest.py` (eller den testen som dekker feilrapporten; kartlegges først), `docs/systemer/skyen-og-felles-verden.md`.
-- **Tester:** `savestest`, `cloudtest`, `lagerfulltest`, `synctest`, `errtest`, `python3 tools/triage/klynge.py --selftest` hvis den har en, ellers en sjekk som skrives. Lesefeilen fra #725 simulert: rapporten har koden og operasjonen (sett rød før).
+- **Tester:** `savestest`, `cloudtest`, `lagerfulltest`, `synctest`, `errtest`, `python3 tools/triage/klynge.py --selftest` hvis den har en, ellers en sjekk som skrives. To tester, ikke én (Codex 15.12.2026: lesefeilen fra #725 er rettet, så den gir ingen feilrapport nå): (a) lesefeilen fra #725 simulert, og lagringen lykkes uten feilrapport (vern mot at rettingen går tapt); (b) en ny feil som testen lager selv i hver operasjon (pakking, skylagring, sikkerhetskopi, import), og rapporten har riktig kode og operasjon (sett rød før).
 - **Ferdig når:**
-  1. En simulert lesefeil under skylagring, sikkerhetskopi og import gir tre ulike faste koder, og hver rapport sier operasjon, steg og utfallet lokalt og i skyen.
+  1. En feil testen lager selv under skylagring, sikkerhetskopi og import gir tre ulike faste koder, og hver rapport sier operasjon, steg og utfallet lokalt og i skyen. Lesefeilen fra #725 gir fortsatt ingen rapport.
   2. `grep` etter `console.error(e)` uten kode i lagringsstiene gir ingen treff (eller en liste med grunnen for hvert som står igjen).
   3. Rapporten inneholder ikke lagringen: testen leter etter et kjent felt fra lagringen i det som sendes, og finner det ikke.
   4. `klynge.py` gir samme klynge-id for samme kode med to ulike nettlesertekster.
@@ -91,12 +93,16 @@ Alle filene fasene rører, unntatt dokumentene, er `hoy` i `tools/ci/risiko.py` 
 - **Regelen** (Codex' poeng): fravær av feil teller bare når det som feilet, har vært brukt etter rettingen. En sak lukkes når rettingen har nådd `main`, det har gått minst sju døgn, og den berørte operasjonen er brukt minst N ganger på den nye versjonen, på samme plattform som feilen kom fra, uten at klyngen er sett igjen.
 - **Bruken:** for feil med fast kode fra FS2 telles operasjonen (for eksempel `sync_ok` for skylagring). For de andre klyngene telles øktene på den nye versjonen med samme plattform og nettleser. Å telle bruk per funksjon generelt (som snøkrabbefartøyet) krever hendelser som ikke finnes for alt i dag; fasen kartlegger hvilke som finnes (`cloudEv`) og tar bare klyngene der bruken kan telles. Resten blir stående.
 - **Duplikater:** åpne saker med samme klynge-id eller samme faste kode slås sammen; den nyeste lukkes med lenke til den eldste.
-- **Valg V2:** lukke selv eller foreslå i «Til avgjørelse».
+- **Først i observasjon** (V2, Codex 15.12.2026): i én til to uker lukker rutinen ingenting. Hver dag skriver den i dagsmeldingen hvilke saker den ville lukket og hvorfor, og Jonas eller en økt ser om treffene var riktige. Først da får den lukke selv.
+- **Aldri automatisk:** saker om tapt spillerdata, ødelagte lagringer, kjøp som ikke ble levert og betaling. De foreslås bare, i «Til avgjørelse».
+- **Stopper av seg selv:** ingen lukking mens et varsel fra FS6 står om at feillista har sluttet å få rader eller at målingen mangler. Fravær av feil betyr ingenting når rapporteringen selv er nede.
 - **Filer:** `tools/triage/klynge.py` (eller en egen `tools/triage/lukk.py`), `tools/drift/RUTINE.md` (ett punkt), `docs/systemer/tilbakemelding-og-admin.md`.
 - **Ferdig når:**
   1. En `--selftest` med laget data: en sak med retting ute og nok bruk lukkes, en med retting ute og for lite bruk står, en der klyngen er sett igjen, står.
   2. To saker med samme klynge-id blir én, med lenke.
   3. Kjørt én gang tørt (`--dry`) mot de åpne sakene, og lista over hva den ville lukket, står i meldingen til Jonas før noe lukkes.
+  4. En sak om lagring eller kjøp lukkes aldri i `--selftest`, bare foreslås; et FS6-varsel stopper all lukking i `--selftest`.
+  5. Observasjonen er på fra start; å slå på lukkingen er en egen, liten endring etter én til to uker.
 
 ### FS6 (steg 263): Vakten over automatiseringen
 
@@ -125,17 +131,17 @@ Alle filene fasene rører, unntatt dokumentene, er `hoy` i `tools/ci/risiko.py` 
 
 ## Rekkefølgen
 
-FS1 først: det tar timer, og det lukker den største faren (en push til `main` uten port) før begge modellene bygger samtidig. Så FS2 og FS3 (feilrapporten og sporet), FS4 (billig og sparer Opus-kjøringer), FS6 (vakten, og kanarien som må forstås), FS5 (lukkingen trenger kodene fra FS2) og FS7 sist.
+FS1 først: det tar timer, og det lukker den største faren (en push til `main` uten port) før begge modellene bygger samtidig. Så FS2 og FS3 (feilrapporten og sporet), FS4 (billig og sparer Opus-kjøringer), FS6 (vakten, og kanarien som må forstås), FS5 (lukkingen trenger kodene fra FS2, og vakten fra FS6 må stå først så lukkingen kan stoppes når rapporteringen svikter) og FS7 sist.
 
 ## Valgene
 
 **V1: Krysskontrollen.**
-- **A (anbefalt):** den som ikke bygde, kontrollerer: Codex går gjennom Claude Code-økter som har endret `src/` (`@codex review` på PR-en), og en fersk Claude-agent (`/kontroll`) går gjennom Codex' endringer i `src/`. Dagens `/kontroll` er reserven når Codex ikke svarer. *Fordi en annen modellfamilie ikke deler blindsonene til den som skrev koden.*
+- **A (anbefalt):** den som ikke bygde, kontrollerer: Codex går gjennom Claude Code-økter som har endret `src/` (`@codex review` på PR-en), og en fersk Claude-agent (`/kontroll`) går gjennom Codex' endringer i `src/`. Dagens `/kontroll` er reserven når Codex ikke svarer. Tre krav (Codex 15.12.2026): kontrollen gjelder den nøyaktige commiten som flettes (som `codex_dom` i `gate.py` krever for rettingene i dag); endres koden etter kontrollen, kontrolleres endringen på nytt; og et nei fra kontrolløren kan aldri overstyres av reservekontrollen, bare av Jonas. *Fordi en annen modellfamilie ikke deler blindsonene til den som skrev koden.*
 - B: bare for `hoy`.
 - C: som i dag (Codex kontrollerer bare rutinens automatiske rettinger).
 
 **V2: Lukking av saker.**
-- **A (anbefalt):** rutinen lukker selv, med en kommentar som sier hvorfor (versjonen, hvor mye operasjonen er brukt, døgnene), og Jonas kan åpne den igjen. *Fordi tiden din er det som er knappest, og en sak som ble lukket feil, kommer tilbake av seg selv når feilen dukker opp igjen.*
+- **A (anbefalt, med Codex' presisering):** én til to uker der rutinen bare foreslår, så lukker den selv med en kommentar som sier hvorfor (versjonen, hvor mye operasjonen er brukt, døgnene), og Jonas kan åpne saken igjen. Lagring, kjøp og betaling lukkes aldri automatisk, og lukkingen stopper når rapporteringen svikter. *Fordi tiden din er det som er knappest, men treffsikkerheten må ses før vi stoler på den.*
 - B: forslag i «Til avgjørelse», Jonas lukker.
 
 **V3: FS2 og FS3 som ett eller to steg.**
@@ -144,8 +150,8 @@ FS1 først: det tar timer, og det lukker den største faren (en push til `main` 
 
 ## Det som er antatt eller usikkert
 
-- **Hvordan Jonas kjører Codex** (i skyen, i ChatGPT-appen eller på maskinen) vet ikke planen. Det avgjør hvor push-vakten for Codex settes opp i FS1.
-- **Om GitHub-regelen på `main` lar workflowen «Slipp» flytte den** uten endring i `slipp.yml`: avhenger av hvilken nøkkel den bruker. Prøves i FS1 før regelen står alene.
+- **At push-vakten er på i Codex Cloud** har Codex sagt, men Claude Code har ikke kunnet se det.
+- **Om `SLIPP_KEY` er satt** kan verken Claude Code eller Codex se. Jonas sjekker det i FS1 før regelen settes.
 - **Bruk per funksjon** (FS5) finnes ikke for alt. Planen lukker bare der bruken kan telles.
 - **Om de to kanariene med null økter** har en annen grunn enn den fra 13.12.2026, er ikke sjekket.
 - **Codex' 30–50 hendelser i sporet** er ikke målt mot grensen på 2000 tegn. FS3 måler før tallet settes.
@@ -161,7 +167,7 @@ FS1 først: det tar timer, og det lukker den største faren (en push til `main` 
 
 | Fase | Steg | Status |
 |---|---|---|
-| FS1 | 258 | venter på Jonas: planen gjennomgås (Codex og Jonas) og V1 |
+| FS1 | 258 | venter på Jonas: ja til V1–V3 med Codex' presiseringer (Codex har gått gjennom planen 15.12.2026) |
 | FS2 | 259 | venter på 258 og V3 |
 | FS3 | 260 | venter på 259 |
 | FS4 | 261 | venter på 258 |
