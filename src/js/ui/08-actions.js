@@ -130,7 +130,7 @@ function doAct(el){
   else if (act === 'fuel'){ if (spendable() <= 0){ toast(t('no_cash')); return; } if (berthKind(b) === 'naust'){ toast(L(NAUST_SAIL[0], NAUST_SAIL[1])); return; } startFueling(false); }
   else if (act === 'ice'){ const why = shopBuy('ice', +el.dataset.kg || 50); if (why){ toast(L(why[0], why[1])); return; } }
   else if (act === 'gear' || act === 'kgear'){ PHONE.open('fiske'); return; }
-  else if (act === 'reset'){ if (confirm(t('reset_q'))){ const lang = S.lang; S = newState(); S.lang = lang; S.intro = true; S.op = 0; S.draft = []; draftForget(true); S.tut = NOTUT ? 0 : tutNew(); ensureFleet(); save(); refreshAll(); } return; }
+  else if (act === 'reset'){ if (confirm(t('reset_q'))){ const lang = S.lang; S = newState(); S.lang = lang; S.op = 0; S.draft = []; draftForget(true); ensureFleet(); LETTER.read = true; save(); refreshAll(); if (typeof PHONE !== 'undefined' && PHONE.show) PHONE.show(false); showIntro(); } return; }
   renderPanel(); renderDyn(); renderHud(); renderClock(); renderActs(); renderRouteTools(); save();
 }
 function panelInput(e){
@@ -354,6 +354,12 @@ const NOTUT = /notut/.test(location.hash) && /^(localhost|127\.0\.0\.1|\[::1\])$
 function boatUnnamed(){ S.unnamed = true; S.boatName = regText(regOf(S.boat)) || 'T-0-LK'; }
 function boatChristen(nm){ nm = String(nm || '').trim().slice(0, 20); if (!nm) return false; const was = S.boatName; S.boatName = nm; delete S.unnamed;
   log('Døpte båten «' + nm + '». Navnet er malt på skroget.', 'Named the boat «' + nm + '». The name is painted on the hull.'); if (was !== nm) pressPut('name', {type:S.boat.type}); if (typeof loreRename === 'function') loreRename(nm); save(); refreshAll(); return was !== nm; }
+// the christening the player does (the cards, the account, the fleet): the server's word filter is asked first (CB5, steg 250, Jonas
+// 14.12.2026: «Ja, i et eget steg»; boatNameAsk in ui/10f-cloud.js). A name it refuses is not painted on: bad() tells the player (else a
+// toast), and she keeps the name she had; done() after she is named (at once without the cloud). boatChristen itself stays as it was
+// (the names kept on the device are asked here too, namesApply)
+function boatChristenAsk(nm, bad, done){ nm = String(nm || '').trim().slice(0, 20); if (!nm) return;
+  boatNameAsk(nm, () => { boatChristen(nm); if (done) done(); }, w => { if (bad) bad(w); else toast(w, 6000); }); }
 function showIntro(namesOnly){
   const L = (no, en) => S.lang === 'no' ? no : en;
   if (!namesOnly && !NOTUT && !LETTER.read){ showLetter(() => { LETTER.read = true; showIntro(); }); return; }
