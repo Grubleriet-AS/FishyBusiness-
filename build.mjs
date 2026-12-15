@@ -273,6 +273,19 @@ if (PWA){
     // build by tests/mediekortshot.py; steg 28), as data: addresses, which the admin page's policy lets in
     const SPD = join(ROOT, 'docs', 'sponsor'), mk = existsSync(join(SPD, 'format.json')) ? JSON.parse(readFileSync(join(SPD, 'format.json'), 'utf8')).filter(m => existsSync(join(SPD, m.file)))
       .map(m => ({cap:m.cap, src:'data:image/' + (/\.png$/i.test(m.file) ? 'png' : 'jpeg') + ';base64,' + readFileSync(join(SPD, m.file)).toString('base64')})) : null;
+    // the handbook's measuring card in the funnel (OV7, steg 246; src/admin/visning/trakt.js): each page's Norwegian title, and each Ordboka
+    // word as the funnel names it (hjelp {s:'ord:<stem>'}, ordNavn in ui/05k-ordbok.js) with the form the pages use most. Put in here, as
+    // the admin page's policy fetches nothing but Supabase (not handbok.json), and the game's script is not on that page
+    const hbo = (() => { const sider = JSON.parse(HANDBOK).sider, t = {}, ord = {}, tekst = JSON.stringify(sider);
+      for (const s of sider) t[s.id] = s.tittel[0];
+      const src = readFileSync(join(SRC, 'js', 'ui', '05k-ordbok.js'), 'utf8'), a = src.indexOf('const ORDBOK = ['), b = src.indexOf('\n];', a);
+      const nv = src.match(/^const ordNavn = (w => .*);$/m);
+      if (a < 0 || b < 0 || !nv) throw new Error('admin: ORDBOK or ordNavn not found in ui/05k-ordbok.js');
+      const navn = new Function('return ' + nv[1])(), liste = new Function('return ' + src.slice(a + 15, b + 2))();
+      for (const w of liste){ const st = navn(w), f = {}, rx = new RegExp('(?<![\\p{L}\\p{N}])(?:' + w[0] + ')(?![\\p{L}\\p{N}])', 'giu');
+        for (const m of tekst.matchAll(rx)) f[m[0]] = (f[m[0]] || 0) + 1;
+        ord[st] = Object.keys(f).sort((x, y) => f[y] - f[x] || x.length - y.length || (x < y ? -1 : 1))[0] || st; }
+      return JSON.stringify({t, ord}).replace(/</g, '\\u003c'); })();
     // the page is written in parts (09.12.2026): a line «@include(path)» in src/admin/index.html is that file (path relative to src/admin/),
     // put in as it is, without the source marks the game's script gets. The parts must end as one <script>: the CSP below hashes exactly one
     // A part not named in the template would be left out without a word, so the build stops on it
@@ -280,7 +293,7 @@ if (PWA){
     let page = readFileSync(join(A, 'index.html'), 'utf8').replace(/^@include\(([^)]+)\)[ \t]*\r?$/gm, (_, p) => { parts.add(p); return del(p, lesKilde(maal(A, p, 'admin/index.html'), 'admin/' + p)).replace(/\n$/, ''); });   // (through the same wall as the game's page: no hidden line break, nothing that closes the element)
     const lost = readdirSync(A, {recursive:true}).map(f => String(f).split('\\').join('/')).filter(f => /\.(js|css)$/.test(f) && !parts.has(f));
     if (lost.length) throw new Error('admin: parts not in src/admin/index.html: ' + lost.join(', '));
-    page = page.replace('/*@cloud*/null', cfg).replace('/*@regions*/null', reg).replace('/*@mkimg*/null', () => JSON.stringify(mk).replace(/</g, '\\u003c'));   // (a caption cannot end the script)
+    page = page.replace('/*@cloud*/null', cfg).replace('/*@regions*/null', reg).replace('/*@oppslag*/null', () => hbo).replace('/*@mkimg*/null', () => JSON.stringify(mk).replace(/</g, '\\u003c'));   // (a caption cannot end the script)
     // a strict CSP for the admin page (Ø6 funn 15, 05.11.2026): only its own script, by its hash, runs; it talks only to Supabase.
     // Text from the players that slipped past esc() could then not run with the admin's session (funn 1). Images and the TOTP code
     // are data: URLs, the feedback videos are signed URLs from Supabase's storage. frame-ancestors cannot be set in a meta tag; the

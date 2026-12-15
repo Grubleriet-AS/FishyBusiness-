@@ -35,7 +35,7 @@ VIEW.trakt = () => {
     card('Per uke de startet', table(FN.weeks, [['wk', 'Uke fra', v => esc(String(v).slice(0, 10))], ['start', 'Startet'], ['catch', 'Fangst', (v, x) => r(v, x.start)], ['land1', '1. levering', (v, x) => r(v, x.start)],
       ['land3', '3. levering', (v, x) => r(v, x.start)], ['reg', 'Registrert', (v, x) => r(v, x.start)], ['d1', 'Dag 1', (v, x) => r(v, x.d1n)], ['d7', 'Dag 7', (v, x) => r(v, x.d7n)], ['d30', 'Dag 30', (v, x) => r(v, x.d30n)],
       ['tier', 'Trinn ≤ dag 7', (v, x) => v == null ? '–' : r(v, x.start)]]),
-      'Andel av dem som startet den uka. Dag 1, 7 og 30 regnes av dem som har hatt så lang tid. «Trinn ≤ dag 7» er kjøpt kniv, høtt eller et annet trinn innen sju dager (fra 07.11.2026); en uke som ikke er sju dager gammel, er ikke ferdig.') + opView() + tuView() + ttView() + hbView() + rgView();
+      'Andel av dem som startet den uka. Dag 1, 7 og 30 regnes av dem som har hatt så lang tid. «Trinn ≤ dag 7» er kjøpt kniv, høtt eller et annet trinn innen sju dager (fra 07.11.2026); en uke som ikke er sju dager gammel, er ikke ferdig.') + opView() + tuView() + ttView() + hbView() + ovView() + rgView();
 };
 // ---------- the opening for every new player, from the saves (supabase/migrations/20261201230000_apning.sql; core/05-vessels.js openSum;
 // Jonas 01.12.2026 «Tell fra lagringene») ----------
@@ -162,4 +162,57 @@ function rgView(){
     (by ? '<h4>Inndragningene</h4><table><tr><th>Gruppe</th><th>Størrelse</th><th>Leveringer</th></tr>' + by + '</table>' : '') +
     '<h4>Grunnene grå kjøpsknapper viste</h4>' + tbl(R.why, RG_WHY, 'Grunn') + '<h4>«Mer» som ble åpnet</h4>' + tbl(R.mer, RG_MER, 'Side'),
     'Andelen leveringer med inndragning skal gå ned, og kjøp som tar kvoten skal være nær null. En «Mer» mange åpner, ligger for dypt; en grunn mange møter, er der flyten stopper. Hendelsene sendes fra versjonen med steg 148b–153.');
+}
+// ---------- Håndboka as a reference work (OV7, steg 246, 15.12.2026; supabase/migrations/20261215120000_oppslag.sql admin_oppslag;
+// docs/planer/handbok-oppslagsverk.md) ----------
+// Which pages are read, which searches find nothing, how many found the answer on each page, which links into the handbook are used
+// («?» in a menu, «Hvorfor?», «Les mer» in Ordboka, «Mer» on the item cards) and which grey «?» are pressed (a menu with no page yet,
+// so the next page is written where players ask; Magnus 14.12.2026). A search is a player's own text: it is shown here only, escaped.
+// The pages' titles and Ordboka's words are put in by the build (build.mjs, /*@oppslag*/), as this page fetches nothing but Supabase
+const OV_NAVN = /*@oppslag*/null;
+const OV_HVORFOR = {autonav:'Autonav sier nei', drift:'Driftsplanen stopper', kvotefull:'Kvota er full', inndratt:'Inndratt', levering:'Levering avvist', bolge:'Bølgegrensa'};
+let OVM = null, OVH = false;
+async function ovLoad(){ if (OVH) return; OVH = true; await null; try { OVM = DEMO ? ovDemo() : await rpc('admin_oppslag', {weeks:8}); } catch (e){ OVM = {err:e.message}; } OVH = false; if (TAB === 'trakt') render(); }
+function ovDemo(){
+  const ids = ['kvota-er-full', 'levere-fisken', 'line-staatid', 'hjemmel', 'torskekvoten', 'lott', 'driftsplanen-stopper', 'neste-baat', 'is-og-kvalitet', 'autonav-nei', 'blaakveite', 'spilltid'];
+  return {weeks:8, players:57,
+    sider:ids.map((id, i) => ({id, n:120 - i * 9, p:44 - i * 3, ja:Math.max(1, 15 - i), nei:1 + (i * 5) % 7, lenke:i < 3 ? 6 - i * 2 : 0, del:i % 5 ? 0 : 2})),
+    sok:[{q:'hvordan få mer kvote', n:9, p:7, treff:1}, {q:'hvor er seien', n:6, p:5, treff:0}, {q:'<b>kan jeg selge båten</b>', n:3, p:3, treff:2}, {q:'garn natt', n:2, p:2, treff:0}],
+    hjelp:[{s:'kvote', a:'torskekvoten', n:31, p:22}, {s:'hvorfor:kvotefull', a:'kvota-er-full', n:19, p:15}, {s:'ord:sløy', a:'lasterommet-fullt', n:12, p:10}, {s:'mer', a:'halere', n:8, p:7},
+      {s:'hvorfor:autonav', a:'autonav-nei', n:6, p:5}, {s:'ord:hjemmel', a:'hjemmel', n:4, p:4}],
+    mangler:[{s:'bank', n:14, p:11}, {s:'lag', n:9, p:8}, {s:'avis', n:3, p:3}]};
+}
+const ovHar = (o, k) => !!o && Object.prototype.hasOwnProperty.call(o, k);
+const ovTittel = id => OV_NAVN && ovHar(OV_NAVN.t, id) ? esc(OV_NAVN.t[id]) + ' <span class="note" style="white-space:nowrap">' + esc(id) + '</span>' : esc(id);
+// where a link was: the menu's id, «Hvorfor?» at a place, a word in Ordboka (its stem, ordNavn in ui/05k-ordbok.js), or «Mer» on an item card
+function ovSted(s){ s = String(s || '');
+  if (s === 'mer') return ['«Mer» på varekortene', ''];
+  if (s.startsWith('hvorfor:')){ const k = s.slice(8); return ['«Hvorfor?»', esc(ovHar(OV_HVORFOR, k) ? OV_HVORFOR[k] : k) + ' <span class="note">' + esc(k) + '</span>']; }
+  if (s.startsWith('ord:')){ const k = s.slice(4), w = OV_NAVN && ovHar(OV_NAVN.ord, k) ? OV_NAVN.ord[k] : null; return ['«Les mer» i Ordboka', '«' + esc(w || k) + '»' + (w && w !== k ? ' <span class="note">' + esc(k) + '</span>' : '')]; }
+  return ['«?» i menyen', esc(s)]; }
+function ovView(){
+  if (!OVM){ ovLoad(); return ''; }
+  if (OVM.err) return card('Håndboka som oppslagsverk', '<p class="warn">' + esc(OVM.err) + '</p>', 'Er migreringen supabase/migrations/20261215120000_oppslag.sql kjørt?');
+  const O = OVM, all = Math.max(1, O.players || 0), wk = O.weeks || 8, S = O.sider || [], pc = (a, b) => b ? Math.round(a / b * 100) + ' %' : '–';
+  const jaT = S.reduce((a, x) => a + (x.ja || 0), 0), svT = S.reduce((a, x) => a + (x.ja || 0) + (x.nei || 0), 0), seT = S.reduce((a, x) => a + (x.n || 0), 0);
+  const side = x => { const w = Math.round((x.p || 0) / all * 100), sv = (x.ja || 0) + (x.nei || 0);
+    return '<tr><td>' + ovTittel(x.id) + '</td><td>' + nf(x.n || 0, 0) + '</td><td>' + nf(x.p || 0, 0) + '</td><td style="width:20%;min-width:70px"><div class="bar"><i style="width:' + Math.min(100, w) + '%"></i></div></td><td class="note" style="white-space:nowrap">' + w + ' %</td>' +
+      '<td>' + (sv ? pc(x.ja || 0, sv) + ' <span class="note" style="white-space:nowrap">' + nf(x.ja || 0, 0) + ' av ' + nf(sv, 0) + ' svar</span>' : '<span class="note">–</span>') + '</td><td class="note">' + (x.lenke ? nf(x.lenke, 0) : '') + '</td><td class="note">' + (x.del ? nf(x.del, 0) : '') + '</td></tr>'; };
+  const sHead = '<tr><th>Side</th><th>Åpnet</th><th>Spillere</th><th colspan="2">Av alle som brukte boka</th><th>Fant svaret</th><th>Fra nettsiden</th><th>Delt</th></tr>';
+  const lest = S.filter(x => x.n || x.p), topp = lest.slice(0, 15), rest = lest.slice(15);
+  const svak = S.filter(x => (x.ja || 0) + (x.nei || 0) >= 3).sort((a, b) => (a.ja || 0) / ((a.ja || 0) + (a.nei || 0)) - (b.ja || 0) / ((b.ja || 0) + (b.nei || 0))).slice(0, 5);
+  const sok = (O.sok || []).length ? '<table><tr><th>Søk</th><th>Ganger</th><th>Spillere</th><th>Sider vist</th></tr>' + O.sok.map(x => '<tr><td>' + esc(String(x.q || '').slice(0, 60)) + '</td><td>' + nf(x.n || 0, 0) + '</td><td>' + nf(x.p || 0, 0) + '</td><td class="note">' + (x.treff == null ? '–' : nf(x.treff, 1)) + '</td></tr>').join('') + '</table>' : '<p class="note">Ingen ennå.</p>';
+  const lenker = (O.hjelp || []).length ? '<table><tr><th>Lenke</th><th>Hvor</th><th>Side</th><th>Trykk</th><th>Spillere</th></tr>' + O.hjelp.map(x => { const [t, h] = ovSted(x.s);
+    return '<tr><td style="white-space:nowrap">' + t + '</td><td>' + (h || '<span class="note">–</span>') + '</td><td>' + (x.a ? ovTittel(x.a) : '–') + '</td><td>' + nf(x.n || 0, 0) + '</td><td>' + nf(x.p || 0, 0) + '</td></tr>'; }).join('') + '</table>' : '<p class="note">Ingen ennå.</p>';
+  const graa = (O.mangler || []).length ? '<table><tr><th>Lenke</th><th>Hvor</th><th>Trykk</th><th>Spillere</th></tr>' + O.mangler.map(x => { const [t, h] = ovSted(x.s);
+    return '<tr><td style="white-space:nowrap">' + t + '</td><td>' + (h || '–') + '</td><td>' + nf(x.n || 0, 0) + '</td><td>' + nf(x.p || 0, 0) + '</td></tr>'; }).join('') + '</table>' : '<p class="note">Ingen ennå.</p>';
+  return '<div class="grid">' + kpi('Brukte Håndboka', nf(O.players || 0, 0), 'spillere, siste ' + wk + ' uker, med statistikk') + kpi('Sider åpnet', nf(seT, 0), nf(S.filter(x => x.n).length, 0) + ' ulike sider') +
+      kpi('Fant svaret', svT ? pc(jaT, svT) : '–', nf(jaT, 0) + ' «Ja» av ' + nf(svT, 0) + ' svar') + kpi('Søk uten treff', nf((O.sok || []).reduce((a, x) => a + (x.n || 0), 0), 0), 'de 30 vanligste tekstene') + '</div>' +
+    card('Håndboka: de mest leste sidene', (topp.length ? '<table>' + sHead + topp.map(side).join('') + '</table>' : '<p class="note">Ingen ennå.</p>') +
+      (rest.length ? '<details class="tvw"><summary style="padding:12px 0;cursor:pointer">De andre sidene (' + rest.length + ')</summary><div class="scroll"><table>' + sHead + rest.map(side).join('') + '</table></div></details>' : '') +
+      (svak.length ? '<h4>Svarer dårligst (minst tre svar)</h4><table>' + sHead + svak.map(side).join('') + '</table>' : ''),
+      '«Åpnet»: siden vist i Håndboka, fra en lenke («?», «Hvorfor?», «Les mer», «Mer») eller fra nettsiden. «Fant svaret»: «Ja» på «Fant du svaret?» av alle svar på siden (én gang per side og økt). «Fra nettsiden»: trykk på sidens «Åpne i spillet», også fra dem som ikke hadde begynt et spill (da åpnes ikke siden). «Delt»: «Del lenke» på siden. En side mange leser og få finner svaret på, er den neste som skrives om.') +
+    card('Håndboka: søk uten treff', sok, 'Det spillerne skrev og ikke fant et godt svar på, de 30 vanligste (store og små bokstaver telles likt). «Sider vist» er hvor mange sider søket likevel viste, i snitt. Teksten er spillerens egen og vises bare her. Et søk som går igjen, trenger en side eller et ord til en side som finnes.') +
+    card('Håndboka: lenkene som brukes', lenker, '«?» i telefonens og skuffens overskrift, «Hvorfor?» ved avslagene og trekkene, «Les mer» på et ord i Ordboka og «Mer» på varekortene. «Hvor» for «?» i menyen er menyens navn i koden (appen i telefonen eller siden i skuffen).') +
+    card('Håndboka: grå «?» (ingen side ennå)', graa, 'Menyene og lenkene spillerne trykket på før det fantes en side; «Hvor» er menyens navn i koden. Den øverste er neste side å skrive.');
 }
