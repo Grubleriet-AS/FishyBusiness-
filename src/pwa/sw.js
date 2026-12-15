@@ -16,12 +16,14 @@ self.addEventListener('error', e => swErr(e.message, e.error && e.error.stack));
 self.addEventListener('unhandledrejection', e => { const r = e.reason; swErr(r && r.message ? (r.name && r.name !== 'Error' ? r.name + ': ' : '') + r.message : String(r), r && r.stack); });
 self.addEventListener('message', e => { if (e.data && e.data.dsbErrPull) e.waitUntil(swErrSend()); });
 // what the game needs to open offline (the page and the two manifests) must be in the cache, or the install fails and is tried at
-// the next start; each is fetched up to three times (klynge:d95debbe, 08.12.2026: one dropped request on a weak connection made the
-// whole Cache.addAll fail). The rest is kept when it comes and comes later through the fetch below: './' is the same page, which an
-// offline navigation gets from 'index.html'; the web manifest and the icons are not needed to play.
+// the next start; each is fetched up to six times, 1, 2, 4, 8 and 16 s apart (klynge:d95debbe, 08.12.2026: one dropped request on a
+// weak connection made the whole Cache.addAll fail; klynge:219b6b5d, 15.12.2026: three tries in three seconds still failed where the
+// connection was gone a little longer, so the worker now waits about half a minute before it gives up). The rest is kept when it
+// comes and comes later through the fetch below: './' is the same page, which an offline navigation gets from 'index.html'; the web
+// manifest and the icons are not needed to play.
 const CORE = ['index.html', 'map/manifest.json', 'data/manifest.json'], EXTRA = ['./', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 async function precache(c, u){
-  for (let i = 1; ; i++){ try { return await c.add(u); } catch (x){ if (i >= 3) throw x; await new Promise(r => setTimeout(r, 1000 * i)); } }
+  for (let i = 1; ; i++){ try { return await c.add(u); } catch (x){ if (i >= 6) throw x; await new Promise(r => setTimeout(r, 1000 * 2 ** (i - 1))); } }
 }
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(PAGE).then(c => Promise.all([...CORE.map(u => precache(c, u)), ...EXTRA.map(u => c.add(u).catch(() => {}))])).then(() => self.skipWaiting())

@@ -1,7 +1,8 @@
 """The service worker's install on a weak connection (klynge:d95debbe, 08.12.2026): one dropped request while the worker filled its
 cache made the whole install fail (Cache.addAll), so the app stayed without a worker and the next start tried again. Now the page and
-the two manifests (what the game needs to open offline) must be there, each fetched up to three times, and the rest (the web manifest,
-the icons, './') is kept when it comes. It builds dist-pwa/ itself and serves it with a server that drops the connection (a network
+the two manifests (what the game needs to open offline) must be there, each fetched until it comes (klynge:219b6b5d, 15.12.2026: three
+tries in three seconds were too few for a connection that was gone a little longer; now six tries over about half a minute), and the
+rest (the web manifest, the icons, './') is kept when it comes. It builds dist-pwa/ itself and serves it with a server that drops the connection (a network
 error, no answer) for the requests it is told to, only those the worker makes (their Referer is sw.js; the page fetches the manifests too). Prints OK or FEIL."""
 import os, socket, subprocess, threading, functools, http.server
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -75,7 +76,9 @@ async def main():
         check(st['active'] and all(k in st['keys'] for k in need) and n > 0, 'et ikon som ikke kommer, stopper ikke installasjonen; siden og manifestene ligger i mellomlageret', (st, n))
         st, n = await scenario(b, base, '/map/manifest.json', 1, 30000)
         check(st['active'] and all(k in st['keys'] for k in need) and n == 1, 'ett tapt kall etter kartmanifestet prøves igjen, og installasjonen går', (st, n))
-        st, n = await scenario(b, base, '/data/manifest.json', -1, 15000)
+        st, n = await scenario(b, base, '/index.html', 4, 40000)
+        check(st['active'] and all(k in st['keys'] for k in need) and n == 4, 'siden som faller bort fire ganger på rad (et nett som er borte i over ti sekunder), prøves igjen, og installasjonen går', (st, n))
+        st, n = await scenario(b, base, '/data/manifest.json', -1, 45000)
         check(not st['active'] and not st['keys'] and n >= 1, 'uten datamanifestet blir ingen arbeider aktiv (det spillet trenger uten nett, må være med)', (st, n))
         await b.close()
     srv.shutdown()
