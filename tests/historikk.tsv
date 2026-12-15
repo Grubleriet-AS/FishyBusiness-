@@ -8814,3 +8814,17 @@
 2026-12-15 12:38	HEAD	7bc026f	starttest	OK	93	lite	samtidig	
 2026-12-15 12:38	HEAD	7bc026f	guesttest	OK	83	lite	samtidig	
 2026-12-15 12:39	HEAD	7bc026f	cloudtest	OK	35	lite	samtidig	
+2026-12-15 12:10	ccr-5e1ba2f4-pusvyd	3f98525+	hjelpknapptest	FEIL	51	lite	alene	FEIL sidene kom sent: et trykk før spilleren gikk hjem, åpner ingenting  {'app': 'home', 'ev': [['hjelp', {'s': 'vaer', 'a': 'vaeret-og-bolgene'}]]}
+2026-12-15 12:11	ccr-5e1ba2f4-pusvyd	cb2f82e	hvorfortest	OK	85	lite	alene	
+2026-12-15 12:12	ccr-5e1ba2f4-pusvyd	cb2f82e	hbtest	FEIL	43	lite	alene	FEIL liggende: every page has its numbers filled in, in both languages  {"n": 72, "bad": ["no:kartplotteren", "en:kartplotteren"]}
+2026-12-15 12:17	ccr-5e1ba2f4-pusvyd	27fd6cf	hjelpknapptest	OK	49	lite	alene	
+2026-12-15 12:18	ccr-5e1ba2f4-pusvyd	27fd6cf	hvorfortest	OK	82	lite	alene	
+2026-12-15 12:19	ccr-5e1ba2f4-pusvyd	27fd6cf	hbtest	OK	40	lite	alene	
+2026-12-15 12:19	ccr-5e1ba2f4-pusvyd	27fd6cf	spillsperre	OK	5	lite	alene	
+2026-12-15 12:57	ccr-5e1ba2f4-pusvyd	97d5290	hjelpknapptest	OK	50	lite	alene	
+2026-12-15 12:58	ccr-5e1ba2f4-pusvyd	97d5290	hvorfortest	OK	82	lite	alene	
+2026-12-15 12:59	ccr-5e1ba2f4-pusvyd	97d5290	hbtest	OK	40	lite	alene	
+2026-12-15 12:59	ccr-5e1ba2f4-pusvyd	97d5290	spillsperre	OK	5	lite	alene	
+2026-12-15 13:00	ccr-5e1ba2f4-pusvyd	97d5290	booktest	OK	22	lite	alene	
+2026-12-15 13:01	ccr-5e1ba2f4-pusvyd	97d5290	hudtest	OK	108	lite	alene	
+2026-12-15 13:01	ccr-5e1ba2f4-pusvyd	97d5290	rutestopp	OK	4	lite	alene	
