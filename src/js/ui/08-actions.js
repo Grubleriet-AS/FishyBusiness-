@@ -130,7 +130,7 @@ function doAct(el){
   else if (act === 'fuel'){ if (spendable() <= 0){ toast(t('no_cash')); return; } if (berthKind(b) === 'naust'){ toast(L(NAUST_SAIL[0], NAUST_SAIL[1])); return; } startFueling(false); }
   else if (act === 'ice'){ const why = shopBuy('ice', +el.dataset.kg || 50); if (why){ toast(L(why[0], why[1])); return; } }
   else if (act === 'gear' || act === 'kgear'){ PHONE.open('fiske'); return; }
-  else if (act === 'reset'){ if (confirm(t('reset_q'))){ const lang = S.lang; S = newState(); S.lang = lang; S.intro = true; S.op = 0; S.draft = []; draftForget(true); S.tut = NOTUT ? 0 : tutNew(); ensureFleet(); save(); refreshAll(); } return; }
+  else if (act === 'reset'){ if (confirm(t('reset_q'))){ const lang = S.lang; S = newState(); S.lang = lang; S.op = 0; S.draft = []; draftForget(true); ensureFleet(); LETTER.read = true; save(); refreshAll(); if (typeof PHONE !== 'undefined' && PHONE.show) PHONE.show(false); showIntro(); } return; }
   renderPanel(); renderDyn(); renderHud(); renderClock(); renderActs(); renderRouteTools(); save();
 }
 function panelInput(e){
@@ -354,6 +354,16 @@ const NOTUT = /notut/.test(location.hash) && /^(localhost|127\.0\.0\.1|\[::1\])$
 function boatUnnamed(){ S.unnamed = true; S.boatName = regText(regOf(S.boat)) || 'T-0-LK'; }
 function boatChristen(nm){ nm = String(nm || '').trim().slice(0, 20); if (!nm) return false; const was = S.boatName; S.boatName = nm; delete S.unnamed;
   log('Døpte båten «' + nm + '». Navnet er malt på skroget.', 'Named the boat «' + nm + '». The name is painted on the hull.'); if (was !== nm) pressPut('name', {type:S.boat.type}); if (typeof loreRename === 'function') loreRename(nm); save(); refreshAll(); return was !== nm; }
+// the christening the player does (the cards, the account, the fleet): the server's word filter is asked first (CB5, steg 250, Jonas
+// 14.12.2026: «Ja, i et eget steg»; boatNameAsk in ui/10f-cloud.js). A name it refuses is not painted on: bad() tells the player (else a
+// toast), and she keeps the name she had; done() after she is named (at once without the cloud). boatChristen itself stays as it was
+// (the names kept on the device are asked here too, namesApply)
+// The answer is for the boat the name was asked for (Codex on #714, 15.12.2026): a player who follows another boat while the server
+// answers (vfollow, ui/phone/14-act.js) would else paint the name on that one. Then nothing is named, and the player is told
+function boatChristenAsk(nm, bad, done){ nm = String(nm || '').trim().slice(0, 20); if (!nm) return; const who = S.cur;
+  const no = w => { if (bad) bad(w); else toast(w, 6000); };
+  boatNameAsk(nm, () => { if (S.cur !== who){ no(S.lang === 'en' ? 'You changed boats before the name was ready, so it was not painted on. Try again.' : 'Du byttet båt før navnet var klart, så det ble ikke malt på. Prøv igjen.'); return; }
+    boatChristen(nm); if (done) done(); }, no); }
 function showIntro(namesOnly){
   const L = (no, en) => S.lang === 'no' ? no : en;
   if (!namesOnly && !NOTUT && !LETTER.read){ showLetter(() => { LETTER.read = true; showIntro(); }); return; }
@@ -543,6 +553,7 @@ $('view3d').onclick = () => G3.toggle();
 // ---------- screens: full-screen 3D, or the chart plotter for route planning ----------
 function setBodyView(v3d){ if (v3d && typeof KK !== 'undefined' && KK.on) kkChart(false);   // Kystkartet off with the chart (ui/05h-kystkart.js)
   document.body.classList.remove('drawer'); if (v3d) plotSetOpen(false); document.body.classList.toggle('v3d', v3d); document.body.classList.toggle('vplot', !v3d);
+  if (!v3d && typeof HJQ !== 'undefined') HJQ.feste($('ecSet'), 'kartplotter');   // («?» before Innstillinger, OV8)
   if (S && S.boat && typeof renderHud === 'function') renderHud(); }   // (D6: a tablet upright has the whole box in 3D and the strip in the plotter, at once and not on the next tick)
 // the chart plotter opens on the boat, PLOT_KM km of chart from top to bottom (the user's wish 02.10.2026); it is opened from the
 // little chart in 3D (#miniPlot, ui/03e-miniplot.js), the dock's Auto-nav and the tutorial

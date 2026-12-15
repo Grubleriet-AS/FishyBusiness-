@@ -63,6 +63,15 @@ async def main():
           out.google = [...document.querySelectorAll('link[href]')].some(l => /fonts\\.(googleapis|gstatic)/.test(l.href));
           out.fonts = ['Archivo', 'Source Serif 4'].map(f => document.fonts.check('16px "' + f + '"')); return out; }""")
         check(more.get('kilder.html') == '200 Kilder' and more.get('kontakt.html') == '200 Kontakt' and not more['google'] and all(more['fonts']), 'the sources and the contact page are there, and the type is in the page, not fetched from Google', more)
+        # the pages in English (steg 235): there beside the Norwegian ones, with their style and The Cold Blue's logo put in, and
+        # legalHref (ui/01-i18n.js) gives them in English and the Norwegian ones in Norwegian
+        en = await pg.evaluate("""async () => { const out = {};
+          for (const f of ['terms.html', 'privacy.html', 'sources.html', 'contact.html']){ const r = await fetch(f); const t = await r.text();
+            out[f] = r.status + ' ' + ((t.match(/<h1>([^<]+)/) || [])[1] || '') + (t.includes('<!--@css-->') ? ' nocss' : '') + (t.includes('<!--@logo-en-->') || !t.includes('<svg') ? ' nologo' : ''); }
+          out.href = ['vilkar', 'personvern', 'kilder', 'kontakt'].map(f => legalHref(f, true) + ' ' + legalHref(f, false)); return out; }""")
+        check(en.get('terms.html') == '200 Terms' and en.get('privacy.html') == '200 Privacy policy' and en.get('sources.html') == '200 Sources' and en.get('contact.html') == '200 Contact'
+              and en.get('href') == ['terms.html vilkar.html', 'privacy.html personvern.html', 'sources.html kilder.html', 'contact.html kontakt.html'],
+              'the terms, privacy, sources and contact pages are there in English, with style and logo, and the game links to them in English', en)
         await ctx.close()
 
         # 2. signed in: hello, consent, events, errors, rage quit, the save
@@ -279,6 +288,21 @@ async def main():
         fb = [c[0] for c in calls[n0:] if c[0].startswith('save_put')]
         check(fb == ['save_put2', 'save_put', 'save_put'], 'a database without the new function: the game falls back to the old put, and asks only once', fb)
         code = await pg.evaluate("async () => { S.company = 'Skytest AS'; S.lastReal = Date.now(); save(); return await saveCode(); }")
+        # the age by country (steg 235, core/00b-game-site.js consentAge): a 14-year-old in Germany (16) who says yes is sent as a no; a yes
+        # without the year of birth keeps the dialog open and sends nothing; the switch in Settings asks the year and the country, as at the start
+        n1 = len(calls)
+        age = await pg.evaluate("""async () => { const o = {}; const sleep = ms => new Promise(r => setTimeout(r, ms));
+          cloudAsk(); o.lands = document.querySelectorAll('#cgLand option').length; o.pick = document.getElementById('cgLand').value;
+          document.getElementById('cgYear').value = String(new Date().getFullYear() - 14); document.getElementById('cgLand').value = 'DE';
+          document.getElementById('cgYes').click(); await sleep(400); o.consent = CLOUD.consent;
+          cloudAsk(); document.getElementById('cgYes').click(); await sleep(200); o.open = !document.getElementById('modal').hidden; o.note = document.getElementById('cgNote').textContent;
+          document.getElementById('modal').hidden = true;
+          PHONE.open('innst'); PHONE.dact('innst', 'cloudStat', {}); await sleep(200); o.asked = !!document.getElementById('cgLand'); document.getElementById('modal').hidden = true; PHONE.show(false);
+          return o; }""")
+        sent = [c[1] for c in calls[n1:] if c[0] == 'tm_consent']
+        check(age['lands'] == 31 and age['pick'] == 'NO' and sent[:1] == [{'yes': False, 'birth_year': None}] and age['consent'] is False and len(sent) == 1
+              and age['open'] and 'fødselsåret' in age['note'] and age['asked'],
+              'the age follows the country: a 14-year-old in Germany is sent as a no; a yes without the year of birth sends nothing; the switch in Settings asks the year and the country', {'age': age, 'sent': sent})
         print('errors:', errs[:3]); await ctx.close()
 
         # 3. a new device: the account's save replaces the empty one here

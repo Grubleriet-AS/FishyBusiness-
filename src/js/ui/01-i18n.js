@@ -3,6 +3,10 @@
 // (src/brand/logo-en.svg, the user's of 11.12.2026, steg 233) goes where the language is English, as the name does (gameName)
 const DSB_LOGO = /*@text(brand/logo.svg)*/null, DSB_LOGO_EN = /*@text(brand/logo-en.svg)*/null;
 const gameLogo = lang => lang === 'en' ? DSB_LOGO_EN : DSB_LOGO;
+// The pages beside the game (src/legal/) in the player's language (steg 235): the Norwegian page's name in, the English page's out in
+// English (terms, privacy, sources, contact), so a player in English never lands on Norwegian terms
+const LEGAL_EN = {vilkar:'terms', personvern:'privacy', kilder:'sources', kontakt:'contact'};
+const legalHref = (f, en) => (en && LEGAL_EN[f] || f) + '.html';
 // ---------- i18n ----------
 const T = {
 no:{title:'Det Store Blå', proto:'Prototype, steg 1', pace:'Tempo', pace1:'6× (normalt)',

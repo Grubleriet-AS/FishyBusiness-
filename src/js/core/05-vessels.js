@@ -568,6 +568,9 @@ const PEERGEAR = [];
 // another player's boat name goes into the chart's SVG and the AIS card as HTML, so nothing that could make markup is kept (the
 // server strips the same, supabase/migrations/20261006020000_toplist.sql)
 function peerName(s){ return String(s || '').replace(/[<>&"'`\\]/g, '').trim().slice(0, 24) || '–'; }
+// another player's boat: the server gives '' for a name the word filter refuses (boat_show, CB5, steg 250; Jonas 14.12.2026), and for one
+// it does not have: «Ukjent båt»
+function peerBoat(s){ const n = peerName(s); return n === '–' ? (S.lang === 'en' ? 'Unknown boat' : 'Ukjent båt') : n; }
 // Between the reports (every 15–60 s) a peer's boat is carried on along her heading at her speed, turning as she was turning between her last
 // two reports (the turn dying out over PT_TURN s, so a turn at a route's corner is followed and then straightened), for up to PT_MAX s,
 // after which she slows to a stop over PT_STOP s. When a new report comes, she is not moved there at once: the gap between where she is
@@ -650,7 +653,7 @@ function peerStates(){
     const V = VESSELS[q.vtype] || VESSELS.trebat, moving = q.st === 'sailing' && q.v > 0.2;
     const T = ptTake(q, now), P = ptPose(T, now), p = {x:P.x, y:P.y}, age = (now - q.at) / 1000;
     const v = moving ? (q.rt || age <= PT_MAX ? q.v : q.v * Math.exp(-(age - PT_MAX) / PT_STOP)) : 0;
-    out.push({id:'p' + q.id, name:peerName(q.boat), type:V.len >= 11 ? 'kyst' : 'sjark', p, hd:P.hd, cog:P.hd, v:Math.round(v * 10) / 10, st:q.st === 'fishing' ? 'fishing' : q.st === 'port' ? 'port' : 'out', player:true, vtype:q.vtype, L:V.len, B:V.beam || V.len / 3, liv:String(q.liv || '').slice(0, 160), lk:String(q.lk || '').slice(0, 64), ck:String(q.ck || '').slice(0, 300),
+    out.push({id:'p' + q.id, name:peerBoat(q.boat), type:V.len >= 11 ? 'kyst' : 'sjark', p, hd:P.hd, cog:P.hd, v:Math.round(v * 10) / 10, st:q.st === 'fishing' ? 'fishing' : q.st === 'port' ? 'port' : 'out', player:true, vtype:q.vtype, L:V.len, B:V.beam || V.len / 3, liv:String(q.liv || '').slice(0, 160), lk:String(q.lk || '').slice(0, 64), ck:String(q.ck || '').slice(0, 300),
       user:q.user ? peerName(q.user).slice(0, 20) : '', fs:Math.max(0, +q.fs || 0)});
   }
   // the tracks of boats no longer heard go after two minutes
@@ -680,9 +683,15 @@ function openSum(o, ids){
   // the naust's marks are the guide's own, naustOpened or naustGaveUp, and tutNo3d keeps «without 3D» after the trip, when S.tut is 0)
   const tut = o.tut && typeof o.tut === 'object' ? o.tut : null, T = Object.assign({}, o.tutT || {}, (tut && tut.T) || {}), m = (tut && tut.m) || {};
   const n3 = m.naustGaveUp || o.tutNo3d ? 1 : 0;
-  const r = {tk:T.take ? 1 : 0, pk:T.pick ? 1 : 0, mp:T.map ? 1 : 0, ns:m.naustOpened && !n3 ? 1 : 0, n3,
+  // (the letter's own marks, ui/08b-letter.js letterMark, steg 254: lt shown, le the envelope tapped, lr «Ta over» up; each step stands for
+  // the ones before it, and «Ta over» for all three. lm: the letter was shown in an edition with the marks (its own mark lt), so the server
+  // counts the letter's steps only among those games, not among games from before that passed it and still save. b: the second it was
+  // shown, the game's beginning for the server's 36 hours, which a guest's registering does not move as it moves the account's created_at)
+  const lr = T.read || T.take ? 1 : 0, le = T.env || lr ? 1 : 0, lt = T.lt || le ? 1 : 0, lm = T.lt ? 1 : 0;
+  const r = {lm, lt, le, lr, tk:T.take ? 1 : 0, pk:T.pick ? 1 : 0, mp:T.map ? 1 : 0, ns:m.naustOpened && !n3 ? 1 : 0, n3,
     st:(ids || []).filter(k => m[k]), f1:m.fish1 ? 1 : 0, ln:Math.max(0, Math.min(99, o.landN | 0)), dn:o.tutDone ? 1 : 0};
   if (o.fra) r.fra = fraOf('?fra=' + o.fra);
+  if (lm && Number.isFinite(+T.lt)) r.b = Math.round(+T.lt / 1000);
   return r;
 }
 function newState(){

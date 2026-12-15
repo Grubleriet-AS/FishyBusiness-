@@ -6,11 +6,14 @@
 // first time a «?» is drawn, not at the start; the buttons on screen change when they come.
 const HJQ = (() => {
   const UTEN = ['handbok', 'admin'];   // (Håndboka would point at itself; the admin is not a player's menu)
+  // the surfaces without a head (OV8, steg 249): the strip with its card and the whole box, the chart plotter, the deck log and the two
+  // rooms in 3D. Their «?» stands beside the surface's own close button (flateKnapp, feste); the build reads this list with APPS and DRAWER
+  const FLATER = ['stripa', 'kartplotter', 'dekksdagbok', 'naust', 'pub'];
   let ventet = false;
   const L = (no, en) => S.lang === 'en' ? en : no;
   const flate = s => String(s || '').split(':')[0];
   // a menu that gets a «?»: a phone app (app: the title bar knows it is one, ui/phone/06-render.js shell) or a drawer page
-  const har = (s, app) => { const k = flate(s); return !!k && !UTEN.includes(k) && (!!app || PHONE.DRAWER.has(k)); };
+  const har = (s, app) => { const k = flate(s); return !!k && !UTEN.includes(k) && (!!app || PHONE.DRAWER.has(k) || FLATER.includes(k)); };
   const klar = () => typeof OPPSLAG !== 'undefined' && OPPSLAG.klar();
   // grey: the pages are here and none names this menu (while they come, or when they did not, it is not known, and the «?» is not grey)
   const graa = s => klar() && !side(s);
@@ -52,6 +55,33 @@ const HJQ = (() => {
   // a tap on a phone app's «?» (with the pages still coming: only while the player is still in that app when they come)
   function trykk(s){ const k = flate(s); medSider(() => { if (!PHONE.isOpen() || flate(PHONE.app) !== k) return; const id = side(k); if (!id) return mangler(k); ev('hjelp', {s:k, a:id}); apne(id); }); }
 
+  // ---- the surfaces without a head (OV8, steg 249). The «?» for one of FLATER ('' for anything else): the same button as a menu's,
+  // marked data-hjf, so the one tap below opens its page whatever surface it stands on. The pages are fetched when the surface opens,
+  // as a menu's are, but not for the status box (lat): it is drawn from the start, and the handbook (230 KB) is no part of the start; its
+  // «?» is not grey until they have come, and a tap fetches them
+  function flateKnapp(s, lat){
+    const k = flate(s); if (!FLATER.includes(k)) return ''; if (!lat) hent();
+    const m = graa(k);
+    return '<button type="button" class="hj-q hj-f' + (m ? ' mangler' : '') + '" data-hjs="' + k + '" data-hjf aria-label="' + etikett(m) + '">?</button>';
+  }
+  // the «?» set anew just before el (the surface's own close button), for a surface whose head is markup of its own: the deck log, the plotter, the rooms
+  function feste(el, s){
+    if (!el || !el.parentNode) return; const o = el.parentNode.querySelector(':scope > [data-hjf]'); if (o) o.remove();
+    el.insertAdjacentHTML('beforebegin', flateKnapp(s));
+  }
+  // a tap: the page in Håndboka over the surface, and ‹ closes the phone so the player is where he was (with the pages still coming: only
+  // while the surface's «?» is still on screen when they come; the box draws its own anew while they come, so the surface's, not the one tapped)
+  const paSkjerm = k => [...document.querySelectorAll('.hj-f[data-hjs="' + k + '"]')].some(x => x.getClientRects().length);
+  function trykkFlate(b){
+    const k = flate(b.dataset.hjs);
+    medSider(() => { if (!paSkjerm(k)) return; const id = side(k); if (!id) return mangler(k); ev('hjelp', {s:k, a:id}); apne(id, true); });
+  }
+  // (capture, before the card's, the room's and the book's own taps: the button belongs to none of them)
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('.hj-q[data-hjf]'); if (!b) return;
+    e.stopPropagation(); e.preventDefault(); trykkFlate(b);
+  }, true);
+
   // ---- «Hvorfor?» by the refusals and the deductions, and «Les mer» in Ordboka (OV5, steg 244, 14.12.2026; docs/planer/handbok-oppslagsverk.md,
   // «Hvorfor? (OV5)» in docs/systemer/opning-og-veiledning.md). Where the game says no or takes something off, one tap opens the page that
   // explains it (Jonas 14.12.2026, the goal's point 6: «hvert nei og hvert trekk lenker til forklaringen»). The places and their pages
@@ -91,5 +121,5 @@ const HJQ = (() => {
     e.stopPropagation(); e.preventDefault(); if (b.closest('#toast')) toastClear();
     apneLenke(b.dataset.hjs, b.dataset.hjid);
   }, true);
-  return {har, side, graa, knapp, trykk, medSider, mangler, ev, oppdater, hent, etikett, flate, apne, HVORFOR, hvorfor, lesMer, toastHvorfor};
+  return {har, side, graa, knapp, trykk, flateKnapp, feste, FLATER, medSider, mangler, ev, oppdater, hent, etikett, flate, apne, HVORFOR, hvorfor, lesMer, toastHvorfor};
 })();

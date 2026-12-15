@@ -73,6 +73,8 @@ function routePause(){
 }
 function routePlay(){
   const m = routePlayMode(); if (!m) return;
+  // (play keeps the stops that grey «Kast loss» in the route list, ui/07-guide.js: a leg over land and too little diesel; OV8's cross-check)
+  if (m === 'play'){ const e = estimate(); if (e.bad >= 0 || e.fuel > S.boat.fuel){ toast(e.bad >= 0 ? t('crosses', legName(e.bad)) : t('nofuel'), 6000); return; } }
   if (m === 'pause') routePause(); else { const el = document.createElement('button'); el.dataset.act = 'start'; doAct(el); }
   routeChanged(); renderPanel(); renderActs(); save();
 }

@@ -36,6 +36,9 @@
   // s: one part on its own (the orders in the village, the quota as its own app)
   // the company's name while it is being typed on the sheet (a render must not lose it), and a name to offer
   let coDraft = null; const coDefault = () => (S.boatName || 'Havbris') + L(' Fiskeri', ' Fishing');
+  // (CB5, steg 250: the name typed for a new company is asked of the word filter while it is typed, boatNameAsk; a name it refuses is
+  // not founded, the company gets the default name and the player is told; one not answered yet is asked again when founded, ui/phone/14-act.js buylic)
+  let coBad = null, coAskT = 0; const coAsk = v => { clearTimeout(coAskT); v = String(v || '').trim().slice(0, 28); if (!v) return; coAskT = setTimeout(() => boatNameAsk(v, () => { if (coBad === v) coBad = null; }, () => { coBad = v; }), 500); };
   function salg(s){
     // (Jonas 16.11.2026: the app is Toppliste and shows only the leaderboard; Priser and Landinger are tabs of Kvote, 04-kvote.js)
     const H = S.t / 60, s0 = s || 'top', h = ['<div class="ph-c">'];
@@ -145,6 +148,9 @@
       const escT = v => String(v).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'})[c]), me = escT(S.boatName || L('Deg', 'You')) + ' <small>(' + L('deg', 'you') + ')</small>';
       const co = c => c ? '<br><small class="ph-note">' + escT(c) + '</small>' : '';
       const fb = no => typeof PROF !== 'undefined' ? PROF.badge(no) : '';
+      // the flag a player has chosen to show (CB4, steg 236; ui/10h-world.js flagTag): only on a row the server sends it for, and on the
+      // own row below the list once the server has it
+      const fl = cc => typeof flagTag === 'function' ? flagTag(cc) : '', myFl = () => fl(S.settings && S.settings.flagOk);
       // the badge explained under the list when it is on it (tilbakemelding #121: its title is never shown on a touch screen)
       const fbWhy = d => d && ((d.rows || []).some(r => r && r.f) || (d.mine && d.mine.f)) && typeof PROF !== 'undefined' && PROF.why ? ' ' + PROF.why() : '';
       // (Jonas 16.11.2026: «Det burde også stå noe sånt som "Din plassering #420" … øverst over tabellen», and «scrolle nedover
@@ -166,8 +172,8 @@
             rows.map(r => { const un = r.user ? peerName(r.user) : '', bn = r.boat ? peerName(r.boat) : '';
               const tap = r.hid ? ' data-pa="open" data-a="profil" data-s="' + escT(r.hid) + '"' : '';
               const who = r.me ? me : escT(un && un !== '–' ? un : bn && bn !== '–' ? bn : L('Ukjent skipper', 'Unknown skipper'));
-              return '<tr class="' + (r.me ? 'me' : '') + (r.hid ? ' pf-tap' : '') + '"' + tap + '><td>' + r.rank + '</td><td>' + who + fb(r.f) + (!r.me && un && bn && bn !== '–' ? co(bn) : '') + '</td><td class="n">' + lv(r.y) + '</td></tr>'; }).join('') +
-            (d.mine && d.mine.rank > rows.length ? '<tr class="me"><td>' + d.mine.rank + '</td><td>' + me + '</td><td class="n">' + lv(d.mine.y) + '</td></tr>' : '') + '</table>' + topMore(T)) +
+              return '<tr class="' + (r.me ? 'me' : '') + (r.hid ? ' pf-tap' : '') + '"' + tap + '><td>' + r.rank + '</td><td>' + who + fb(r.f) + fl(r.cc) + (!r.me && un && bn && bn !== '–' ? co(bn) : '') + '</td><td class="n">' + lv(r.y) + '</td></tr>'; }).join('') +
+            (d.mine && d.mine.rank > rows.length ? '<tr class="me"><td>' + d.mine.rank + '</td><td>' + me + myFl() + '</td><td class="n">' + lv(d.mine.y) + '</td></tr>' : '') + '</table>' + topMore(T)) +
           '<p class="ph-note">' + L('Hele kysten: de registrerte spillerne etter fartstida si, slik serveren har den. Trykk på en skipper for å se profilen med ferdighetene.', 'The whole coast: the registered players by their sea time, as the server has it. Tap a skipper to see the profile with the skills.') +
             (d && d.n ? ' ' + L(d.n + (d.n === 1 ? ' skipper' : ' skippere') + ' på lista.', d.n + (d.n === 1 ? ' skipper' : ' skippers') + ' on the list.') : '') +
             fbWhy(d) +
@@ -186,9 +192,9 @@
             rows.map(r => { const bn = peerName(r.boat), cn = r.company && peerName(r.company) !== '–' ? peerName(r.company) : '';
               const un = r.user ? peerName(r.user) : '';   // the owner's player name (supabase/migrations/20261007130000_seen.sql)
               const tap = r.hid ? ' data-pa="open" data-a="profil" data-s="' + escT(r.hid) + '"' : '';
-              return '<tr class="' + (r.me ? 'me' : '') + (r.hid ? ' pf-tap' : '') + '"' + tap + '><td>' + r.rank + '</td><td>' + (r.me ? me + fb(r.f) + (mine || co(cn)) : escT(bn === '–' ? L('Ukjent båt', 'Unknown boat') : bn) + fb(r.f) + co([un, cn].filter(Boolean).join(' · '))) + '</td>' +
+              return '<tr class="' + (r.me ? 'me' : '') + (r.hid ? ' pf-tap' : '') + '"' + tap + '><td>' + r.rank + '</td><td>' + (r.me ? me + fb(r.f) + fl(r.cc) + (mine || co(cn)) : escT(bn === '–' ? L('Ukjent båt', 'Unknown boat') : bn) + fb(r.f) + fl(r.cc) + co([un, cn].filter(Boolean).join(' · '))) + '</td>' +
                 (tot ? '' : '<td>' + pn(r.port) + '</td>') + '<td class="n">' + fmt(r.kg, 0) + '</td>' + (money ? '<td class="n">' + fmt(r.kr || 0, 0) + '</td>' : '') + (tot ? '<td class="n">' + wv(r.worth) + '</td>' : '') + '</tr>'; }).join('') +
-            (d.mine && d.mine.rank > rows.length ? '<tr class="me"><td>' + d.mine.rank + '</td><td>' + me + mine + '</td>' + (tot ? '' : '<td></td>') + '<td class="n">' + fmt(d.mine.kg, 0) + '</td>' + (money ? '<td class="n">' + fmt(d.mine.kr || 0, 0) + '</td>' : '') + (tot ? '<td class="n">' + wv(d.mine.worth) + '</td>' : '') + '</tr>' : '') + '</table>' + topMore(T)) +
+            (d.mine && d.mine.rank > rows.length ? '<tr class="me"><td>' + d.mine.rank + '</td><td>' + me + myFl() + mine + '</td>' + (tot ? '' : '<td></td>') + '<td class="n">' + fmt(d.mine.kg, 0) + '</td>' + (money ? '<td class="n">' + fmt(d.mine.kr || 0, 0) + '</td>' : '') + (tot ? '<td class="n">' + wv(d.mine.worth) + '</td>' : '') + '</tr>' : '') + '</table>' + topMore(T)) +
           '<p class="ph-note">' + (tot ? L('Hele kysten: alle spillerne etter ' + (by === 'kg' ? 'kiloene' : 'verdien') + ' av alt de har landet siden de startet. Selskapsverdien er båtene etter regnskapet, kvoterettene og pengene, minus gjelda. Trykk på en båt for å se profilen.', 'The whole coast: all the players by the ' + (by === 'kg' ? 'kilos' : 'value') + ' of everything they have landed since they started. The company worth is the boats at book value, the quota rights and the money, less the debt. Tap a boat to see the profile.')
               : L('Hele kysten: alle spillerne, åpen og lukket gruppe sammen, etter hvor mye de har landet ' + (per === 'm' ? 'denne spillmåneden' : 'i spilluka') + ', med båtnavnet, rederiet og mottaket de har levert mest til.', 'The whole coast: all the players, the open and the closed group together, by how much they have landed ' + (per === 'm' ? 'this game month' : 'this game week') + ', with the boat\'s name, the company and the plant they delivered most to.') +
                 (by === 'kr' ? ' ' + L('Rangert etter fangstverdien i kroner.', 'Ranked by the catch value in kroner.') : '') + ' ' + L('Trykk på en båt for å se profilen.', 'Tap a boat to see the profile.')) +
@@ -222,7 +228,7 @@
     // «Sitter båten fast?» (core/05-vessels.js unstuck; tilbakemelding #49)
     if (b.status !== 'tow'){ const w = unstuckWhy(); h.push('<div class="ph-card"><h4>' + L('Sitter båten fast?', 'Is the boat stuck?') + '</h4><p>' + L('Kommer båten seg ikke løs fra kaia eller ut av et trangt sted, flytter dette den ut på trygt vann like utenfor, der den ligger stille. Det koster ingenting.', 'If the boat cannot get away from the quay or out of a tight spot, this moves her out to safe water just off it, where she lies still. It costs nothing.') + '</p>' + (w ? '<p class="ph-note">' + L(w[0], w[1]) + '</p>' : '') + '<button class="ph-btn alt" data-pa="unstuck"' + (w ? ' disabled' : '') + '>' + L('Flytt båten ut på trygt vann', 'Move the boat out to safe water') + '</button></div>'); }
     if (typeof MOBUI !== 'undefined' && MOBUI.safetyCard) h.push(MOBUI.safetyCard());   // the Sikkerhet card: the near misses and the trips without harm (Ø11.7, ui/10s-mob.js)
-    h.push('<div class="ph-card"><h4>' + L('Medlemskap', 'Membership') + '</h4><p>' + L('Medlemmer får gratis slep og hjelp med båten. Pengene går til drift av redningsskøytene.', 'Members get free tows and help with the boat. The money helps run the rescue boats.') + '</p>' + (S.member ? '<p><b>' + L('Du er medlem.', 'You are a member.') + '</b></p>' : '<button class="ph-btn" data-pa="member">' + L('Bli medlem, ', 'Join, ') + kr(PRICE.member) + L(' per år', ' per year') + '</button>') + '</div></div>');
+    h.push('<div class="ph-card"><h4>' + L('Medlemskap', 'Membership') + '</h4><p>' + L('Medlemmer får gratis slep og hjelp med båten. Pengene går til drift av redningsskøytene.', 'Members get free tows and help with the boat. The money helps run the rescue boats.') + '</p>' + (S.member ? '<p><b>' + L('Du er medlem ut ' + (S.memberY || yearH(S.t / 60)) + '.', 'You are a member to the end of ' + (S.memberY || yearH(S.t / 60)) + '.') + '</b> ' + L('Medlemskapet fornyes av seg selv ved nyttår for ' + kr(PRICE.member) + ' når pengene er der.', 'The membership renews by itself at the new year for ' + kr(PRICE.member) + ' when the money is there.') + '</p>' : '<button class="ph-btn" data-pa="member">' + L('Bli medlem, ', 'Join, ') + kr(PRICE.member) + L(' per år', ' per year') + '</button>') + '</div></div>');
     return h.join('');
   }
   // --- vessels: my vessel overview and the market

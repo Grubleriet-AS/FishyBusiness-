@@ -844,7 +844,7 @@ const PUB3 = (() => {
     const h = [], H = H_(), w = weekOf(H), grp = S.lic ? 'lukket' : 'open', T = typeof worldTop === 'function' ? worldTop(w, grp) : null;
     const top = T && T.data && T.data.rows ? T.data.rows.slice(0, 3) : null;
     h.push('<div class="pb-card"><h5>Kystposten</h5><p>' + L('Avisa henger på tavla med siste nytt fra kysten: landinger, nye båter, redninger og rekordpriser.', 'The paper hangs on the board with the latest from the coast: landings, new boats, rescues and record prices.') + '</p>' + btn('o:post', L('Les Kystposten', 'Read Kystposten')) + '</div>');
-    h.push('<div class="pb-card"><h5>' + L('Ukas beste fiskere', 'This week\'s best fishers') + '</h5>' + (top && top.length ? '<ol>' + top.map(r => '<li>' + esc(r.me ? (S.boatName || L('Deg', 'You')) : peerName(r.boat)) + (r.user && !r.me ? ' <small>' + esc(peerName(r.user)) + '</small>' : '') + ' · ' + fmt(r.kg, 0) + ' kg</li>').join('') + '</ol>'
+    h.push('<div class="pb-card"><h5>' + L('Ukas beste fiskere', 'This week\'s best fishers') + '</h5>' + (top && top.length ? '<ol>' + top.map(r => '<li>' + esc(r.me ? (S.boatName || L('Deg', 'You')) : peerBoat(r.boat)) + (r.user && !r.me ? ' <small>' + esc(peerName(r.user)) + '</small>' : '') + ' · ' + fmt(r.kg, 0) + ' kg</li>').join('') + '</ol>'
       : '<p>' + (T ? L('Ingen har landet ennå denne uka.', 'No one has landed yet this week.') : L('Topplista vises når du er logget inn.', 'The leaderboard shows when you are signed in.')) + '</p>') + btn('o:salg', L('Se topplista', 'See the leaderboard')) + '</div>');
     const tn = typeof turState === 'function' ? turState().board.filter(m => m.until > S.t).length : 0;
     h.push('<div class="pb-card"><h5>' + L('Turoppdrag', 'Trip jobs') + '</h5><p>' + (tn ? L(tn + (tn === 1 ? ' lapp' : ' lapper') + ' med turoppdrag henger oppe.', tn + (tn === 1 ? ' note' : ' notes') + ' with trip jobs are pinned up.') : L('Ingen nye turoppdrag akkurat nå.', 'No new trip jobs just now.')) + '</p>' + btn('o:ordl', L('Se oppdragene', 'See the jobs')) + '</div>');
@@ -861,7 +861,8 @@ const PUB3 = (() => {
   function renderTop(){
     if (!el) return; const t = el.querySelector('.pb-t'), H = H_();
     if (t) t.innerHTML = esc(L('Puben i ', 'The pub in ') + (placeName() || '')) + '<small>' + esc(clockStr(H)) + ' · ' + esc(kr(S.cash)) + '</small>';
-    const w = el.querySelector('[data-q="who"]'); if (w){ const n = PUBSOC.here().length; w.textContent = '👥 ' + (n ? L(n + ' her i kveld', n + ' here tonight') : L('I kveld', 'Tonight')); }
+    // (on a phone «👥» and the count alone, with the words for a screen reader: the «?» took their room and cut the place's name, OV8)
+    const w = el.querySelector('[data-q="who"]'); if (w){ const n = PUBSOC.here().length, ord = n ? L(n + ' her i kveld', n + ' here tonight') : L('I kveld', 'Tonight'); w.textContent = '👥' + (window.innerWidth <= 420 ? (n ? ' ' + n : '') : ' ' + ord); w.setAttribute('aria-label', ord); }
     const c = el.querySelector('[data-q="chat"]'); if (c){ const u = panelKey === 'chat' ? 0 : PUBSOC.chatUnread; c.textContent = '💬' + (u ? ' ' + Math.min(u, 99) : ''); c.classList.toggle('new', !!u); c.setAttribute('aria-label', L('Praten', 'Chat') + (u ? ' (' + u + ')' : '')); }
   }
   // (the hour of the day from the calendar, gDate: game hour 0 is 06:00, so H % 24 showed the clock six hours behind; steg 195)
@@ -922,6 +923,7 @@ const PUB3 = (() => {
     if (typeof G3 !== 'undefined' && G3.hold) G3.hold(true);
     S.pubVisit = (S.pubVisit || 0) + 1; if (S.boat.port && typeof achState === 'function') achState().pub[S.boat.port] = 1; renderTop(); PUBSOC.enter();
     fkSync(); tLast = 0; if (!raf) raf = requestAnimationFrame(frame);
+    if (typeof HJQ !== 'undefined') HJQ.feste(el.querySelector('.pb-top [data-q=out]'), 'pub');   // («?», OV8)
   }
   function close(){
     if (!on) return; on = false; if (typeof PKR !== 'undefined' && PKR.isOn()) PKR.leave(); seatEye = null; if (el) el.hidden = true; document.body.classList.remove('in-pub'); panel(null); try { if (window.DSB_ERRTRAP) DSB_ERRTRAP.spor('pub-lukk'); } catch (e){}

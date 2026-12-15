@@ -156,7 +156,7 @@ async def main():
         check(round(ob['back']) == 8160000 and 'overbydd' in (ob['msg'] or '') and ob['next'] == 8364000, 'overbydd: pengene er tilbake med en gang, en melding sier det, og neste bud er 2 % over (8 364 000)', ob)
         # «Kjøp nå» with delivery: the boat in the fleet, sailed by the broker's skipper to the yard near you
         bn = await pg.evaluate("""(async () => { const c0 = S.cash, n0 = S.fleet.length; (q => { document.querySelector(q).click(); const b2 = document.querySelector(q); if (b2) b2.click(); })('#phone [data-pa=mbbuy]'); await new Promise(r => setTimeout(r, 500));
-          const v = S.fleet[S.fleet.length - 1], D = (mktState().del || []).find(d => d.vid === v.id), m = S.msgs[S.msgs.length - 1];
+          const v = S.fleet[S.fleet.length - 1], D = (mktState().del || []).find(d => d.vid === v.id), m = S.msgs.slice(-4).reverse().find(x => x.from === 'Kystmegleren') || S.msgs[S.msgs.length - 1];   // (the broker's message among the last: the fiskarlag's hint, ui/10x-lag.js news, can land in the same half second)
           return {paid:c0 - S.cash, n:S.fleet.length - n0, name:v.boatName, type:vget(v, 'boat').type, port:vget(v, 'boat').port, lic:v.lic && v.lic.id, del:D && {from:D.from, to:D.to, kr:D.kr}, near:mbYardNear(vget(vesselById(S.me), 'boat').pos).id, msg:m && m.no, moment:!!document.getElementById('buyMoment') || null}; })()""")
         await pg.wait_for_timeout(300)
         bm = await pg.evaluate("!!document.getElementById('buyMoment')")

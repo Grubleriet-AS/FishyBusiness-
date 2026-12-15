@@ -95,10 +95,10 @@ const PROF = (() => {
       kv(L2('Landet i alt', 'Landed in all'), fmt(d.kg || 0, 0) + ' kg') + kv(L2('Fangstverdi i alt', 'Catch value in all'), krN(d.kr)) + (d.ports ? kv(L2('Mottak levert til', 'Plants delivered to'), fmt(d.ports, 0)) : '') + '</div>');
     // the company and the boats
     if (P.fleet != null){
-      h.push('<div class="ph-card"><h4>' + (P.form === 'AS' ? esc(P.company || L2('Rederi', 'Company')) : L2('Foretaket', 'The business')) + '</h4>' +
+      h.push('<div class="ph-card"><h4>' + (P.form === 'AS' ? esc(P.company || L2('Ukjent rederi', 'Unknown company')) : L2('Foretaket', 'The business')) + '</h4>' +
         kv(L2('Form', 'Form'), P.form === 'AS' ? L2('Aksjeselskap', 'Limited company') : L2('Enkeltpersonforetak', 'Sole proprietorship')) +
         kv(L2('Selskapsverdi', 'Company worth'), krN(P.worth)) + kv(L2('Flåtens verdi', 'Fleet value'), krN(P.value)) + kv(L2('Båter', 'Boats'), fmt(P.fleet, 0)) +
-        (P.boats || []).map(b => kv(esc(b.n || '–'), vName(b.t))).join('') + '</div>');
+        (P.boats || []).map(b => kv(esc(peerBoat(b.n)), vName(b.t))).join('') + '</div>');
       // the skills themselves (Jonas 16.11.2026: «Ferdigheter skal vises inne i spillerprofilen»): your own from the game, another's
       // from the server (prof.sk, 20261116210000_profil_ferdigheter.sql); then the milestones and the biggest fish in their own card
       const bars = skBars(me ? mySk() : P.sk);

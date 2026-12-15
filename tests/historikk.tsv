@@ -8698,6 +8698,43 @@
 2026-12-14 19:41	claude/practical-cerf-73pa0n	762b8ce	fdownadm	OK	5	lite	alene	
 2026-12-14 19:45	claude/practical-cerf-73pa0n	2ceba56	savestest	OK	8	lite	samtidig	
 2026-12-14 19:45	claude/practical-cerf-73pa0n	2ceba56	gatetest	OK	12	lite	samtidig	
+2026-12-14 20:35	ccr-5e1ba2f4-pusvyd	5340549+	flaggtest	FEIL	0	lite	alene	avsluttet med kode 1
+2026-12-14 20:36	ccr-5e1ba2f4-pusvyd	5340549+	flaggtest	OK	22	lite	alene	
+2026-12-14 20:36	ccr-5e1ba2f4-pusvyd	5340549+	flaggtest	FEIL	7	lite	alene	avsluttet med kode 1
+2026-12-14 20:37	ccr-5e1ba2f4-pusvyd	5340549+	admintest	OK	38	lite	alene	
+2026-12-14 20:40	ccr-5e1ba2f4-pusvyd	5340549+	profiltest	OK	51	lite	samtidig	
+2026-12-14 20:40	ccr-5e1ba2f4-pusvyd	5340549+	fdownadm	OK	12	lite	samtidig	
+2026-12-14 20:41	ccr-5e1ba2f4-pusvyd	5340549+	guesttest	OK	71	lite	samtidig	
+2026-12-14 21:10	ccr-5e1ba2f4-pusvyd-236-felles	4fb3310	profiltest	OK	43	lite	alene	
+2026-12-15 00:48	ccr-5e1ba2f4-pusvyd-250-batnavn	b4167fd+	batnavntest	OK	21	lite	alene	
+2026-12-15 00:48	ccr-5e1ba2f4-pusvyd-250-batnavn	b4167fd+	batnavntest	FEIL	8	lite	alene	avsluttet med kode 1
+2026-12-15 00:52	ccr-5e1ba2f4-pusvyd-250-batnavn	b4167fd+	navntest	OK	19	lite	samtidig	
+2026-12-15 00:52	ccr-5e1ba2f4-pusvyd-250-batnavn	b4167fd+	starttest	OK	74	lite	samtidig	
+2026-12-15 00:53	ccr-5e1ba2f4-pusvyd-250-batnavn	b4167fd+	guesttest	OK	72	lite	samtidig	
+2026-12-15 00:53	ccr-5e1ba2f4-pusvyd-250-batnavn	b4167fd+	cloudtest	OK	33	lite	samtidig	
+2026-12-15 00:54	ccr-5e1ba2f4-pusvyd-250-batnavn	b4167fd+	profiltest	OK	46	lite	samtidig	
+2026-12-15 00:54	ccr-5e1ba2f4-pusvyd-250-batnavn	b4167fd+	seasontest	OK	7	lite	samtidig	
+2026-12-15 00:54	ccr-5e1ba2f4-pusvyd-250-batnavn	b4167fd+	worldtest	OK	20	lite	samtidig	
+2026-12-15 00:55	ccr-5e1ba2f4-pusvyd-250-batnavn	b4167fd+	pubtest	OK	68	3d	alene	
+2026-12-15 00:56	ccr-5e1ba2f4-pusvyd-250-batnavn	b4167fd+	pubmidt	OK	76	3d	alene	
+2026-12-15 00:56	ccr-5e1ba2f4-pusvyd-250-batnavn	b4167fd+	navntest	OK	15	lite	samtidig	
+2026-12-15 00:57	ccr-5e1ba2f4-pusvyd-250-batnavn	b4167fd+	batnavntest	OK	22	lite	samtidig	
+2026-12-15 00:57	ccr-5e1ba2f4-pusvyd-250-batnavn	b4167fd+	megletest	FEIL	22	lite	samtidig	FEIL «Kjøp nå» med levering: 12 000 000 og 2 %, hun er i flåten med hjemmelen, en skipper seiler henne til verftet nær deg, og kjøpsøyeblikket vises  {"paid": 1
+2026-12-15 00:57	ccr-5e1ba2f4-pusvyd-250-batnavn	b4167fd+	megletest	OK	22	lite	alene	
+2026-12-15 00:58	ccr-5e1ba2f4-pusvyd-250-batnavn	b4167fd+	megletest	FEIL	22	lite	alene	FEIL «Kjøp nå» med levering: 12 000 000 og 2 %, hun er i flåten med hjemmelen, en skipper seiler henne til verftet nær deg, og kjøpsøyeblikket vises  {"paid": 1
+2026-12-15 00:58	ccr-5e1ba2f4-pusvyd-250-batnavn	b4167fd+	megletest	FEIL	22	lite	alene	FEIL «Kjøp nå» med levering: 12 000 000 og 2 %, hun er i flåten med hjemmelen, en skipper seiler henne til verftet nær deg, og kjøpsøyeblikket vises  {"paid": 1
+2026-12-15 00:59	ccr-5e1ba2f4-pusvyd-250-batnavn	b4167fd+	megletest	OK	22	lite	alene	
+2026-12-15 00:59	ccr-5e1ba2f4-pusvyd-250-batnavn	b4167fd+	megletest	FEIL	22	lite	alene	FEIL «Kjøp nå» med levering: 12 000 000 og 2 %, hun er i flåten med hjemmelen, en skipper seiler henne til verftet nær deg, og kjøpsøyeblikket vises  {"paid": 1
+2026-12-15 01:00	ccr-5e1ba2f4-pusvyd-250-batnavn	b4167fd+	megletest	OK	22	lite	alene	
+2026-12-15 01:00	ccr-5e1ba2f4-pusvyd-250-batnavn	b4167fd+	megletest	OK	23	lite	alene	
+2026-12-15 01:00	ccr-5e1ba2f4-pusvyd-250-batnavn	b4167fd+	megletest	OK	23	lite	alene	
+2026-12-15 01:13	ccr-5e1ba2f4-pusvyd-250-batnavn	b4167fd+	batnavntest	OK	23	lite	samtidig	
+2026-12-15 01:13	ccr-5e1ba2f4-pusvyd-250-batnavn	b4167fd+	navntest	OK	16	lite	samtidig	
+2026-12-15 01:14	ccr-5e1ba2f4-pusvyd-250-batnavn	b4167fd+	megletest	OK	23	lite	samtidig	
+2026-12-15 01:15	ccr-5e1ba2f4-pusvyd-250-batnavn	b4167fd+	pubtest	OK	67	3d	alene	
+2026-12-15 01:21	ccr-5e1ba2f4-pusvyd-250-batnavn	b4167fd+	batnavntest	OK	22	lite	alene	
+2026-12-15 01:21	ccr-5e1ba2f4-pusvyd-250-batnavn	b4167fd+	batnavntest	FEIL	22	lite	alene	FEIL et rederi som stiftes med et navn serveren avviser, får standardnavnet og en beskjed  {"first": "Fitta Fiskeri", "name": "Fitta Fiskeri", "toast": "Rederie
+2026-12-15 01:22	ccr-5e1ba2f4-pusvyd-250-batnavn	b4167fd+	batnavntest	OK	22	lite	alene	
 2026-12-14 20:33	claude/project-thread-h03bg2	4ad5c58+	hudtest	OK	115	lite	samtidig	
 2026-12-14 20:33	claude/project-thread-h03bg2	4ad5c58+	framdrift	OK	14	lite	samtidig	
 2026-12-14 20:35	claude/project-thread-h03bg2	4ad5c58+	framdrift	OK	12	lite	alene	
@@ -8740,6 +8777,9 @@
 2026-12-15 08:01	ccr-5e1ba2f4-pusvyd	fcad48a	hbtest	OK	47	lite	samtidig	
 2026-12-15 08:01	ccr-5e1ba2f4-pusvyd	fcad48a	itemcardtest	OK	17	lite	samtidig	
 2026-12-15 08:01	ccr-5e1ba2f4-pusvyd	fcad48a	trip2	OK	12	lite	samtidig	
+2026-12-10 08:52	claude/gifted-rubin-jqfj2e	0d3d8bb	kjoptest	OK	118	lite	alene	
+2026-12-10 09:13	claude/gifted-rubin-jqfj2e	ab0fc38+	kjoptest	FEIL	125	lite	alene	FEIL the line under the button has both the request for delivery at once and the acknowledgement that the right of withdrawal is then lost  "💎 betyr ekte penger
+2026-12-10 09:15	claude/gifted-rubin-jqfj2e	ab0fc38+	kjoptest	OK	120	lite	alene	
 2026-12-15 10:04	ccr-5e1ba2f4-pusvyd	49261e2+	admintest	FEIL	37	lite	alene	FEIL Håndboka i trakt-fanen: mest leste sider med tittel og «Fant svaret», søk uten treff (escapet), lenkene (ordet, ikke stammen) og de grå «?», i begge format
 2026-12-15 10:05	ccr-5e1ba2f4-pusvyd	49261e2+	admintest	OK	36	lite	alene	
 2026-12-15 10:06	ccr-5e1ba2f4-pusvyd	49261e2+	admintest	OK	37	lite	alene	
@@ -8752,3 +8792,49 @@
 2026-12-15 10:24	ccr-5e1ba2f4-pusvyd	49261e2+	admintest	OK	39	lite	samtidig	
 2026-12-15 10:28	ccr-5e1ba2f4-pusvyd	49261e2+	sqltest	OK	248	lite	samtidig	
 2026-12-15 10:32	ccr-5e1ba2f4-pusvyd	49261e2+	sqltest	FEIL	235	lite	alene	FEIL Håndboka as a reference work: pages read with «Fant svaret», the searches without an answer (one text whatever the case), the links and the grey «?»; only 
+2026-12-14 17:59	slipp/2026-12-14-haste	0276bc8f0	boottest	OK	17	lite	samtidig	
+2026-12-14 17:59	slipp/2026-12-14-haste	0276bc8f0	guidetest	OK	13	lite	samtidig	
+2026-12-14 18:00	slipp/2026-12-14-haste	0276bc8f0	charttest	OK	55	lite	alene	
+2026-12-15 10:02	ccr-5e1ba2f4-pusvyd-236-felles	b4167fdec+	flaggtest	OK	28	lite	samtidig	
+2026-12-15 10:02	ccr-5e1ba2f4-pusvyd-236-felles	b4167fdec+	profiltest	OK	47	lite	samtidig	
+2026-12-15 10:02	ccr-5e1ba2f4-pusvyd-236-felles	b4167fdec+	admintest	OK	36	lite	samtidig	
+2026-12-15 10:02	ccr-5e1ba2f4-pusvyd-236-felles	b4167fdec+	navntest	OK	15	lite	samtidig	
+2026-12-15 10:04	ccr-5e1ba2f4-pusvyd-250-batnavn	11781389f+	batnavntest	OK	23	lite	samtidig	
+2026-12-15 10:04	ccr-5e1ba2f4-pusvyd-250-batnavn	11781389f+	flaggtest	OK	24	lite	samtidig	
+2026-12-15 10:05	ccr-5e1ba2f4-pusvyd-250-batnavn	11781389f+	navntest	OK	15	lite	samtidig	
+2026-12-15 08:09	ccr-5e1ba2f4-pusvyd-redning-aar	c46e5f8	towtest	OK	7	lite	samtidig	
+2026-12-15 08:10	ccr-5e1ba2f4-pusvyd-redning-aar	c46e5f8	hbtest	OK	43	lite	samtidig	
+2026-12-15 12:35	HEAD	7bc026f	admintest	OK	48	lite	samtidig	
+2026-12-15 12:36	HEAD	7bc026f	omstart	OK	112	lite	samtidig	
+2026-12-15 12:36	HEAD	7bc026f	flaggtest	OK	29	lite	samtidig	
+2026-12-15 12:36	HEAD	7bc026f	batnavntest	OK	25	lite	samtidig	
+2026-12-15 12:36	HEAD	7bc026f	megletest	OK	27	lite	samtidig	
+2026-12-15 12:36	HEAD	7bc026f	boottest	OK	15	lite	samtidig	
+2026-12-15 12:37	HEAD	7bc026f	trip2	OK	13	lite	samtidig	
+2026-12-15 12:38	HEAD	7bc026f	starttest	OK	93	lite	samtidig	
+2026-12-15 12:38	HEAD	7bc026f	guesttest	OK	83	lite	samtidig	
+2026-12-15 12:39	HEAD	7bc026f	cloudtest	OK	35	lite	samtidig	
+2026-12-15 12:52	claude/nice-hopper-qcstsa	897a876+	korrtest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-15 12:52	claude/nice-hopper-qcstsa	897a876+	admintest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-15 12:52	claude/nice-hopper-qcstsa	897a876+	korrtest	OK	6	lite	samtidig	
+2026-12-15 12:53	claude/nice-hopper-qcstsa	897a876+	admintest	OK	38	lite	samtidig	
+2026-12-15 12:59	claude/nice-hopper-qcstsa	c6dace2+	korrtest	OK	4	lite	alene	
+2026-12-15 12:59	claude/nice-hopper-qcstsa	bc1cc23	korrtest	OK	5	lite	samtidig	
+2026-12-15 13:00	claude/nice-hopper-qcstsa	bc1cc23	admintest	OK	39	lite	samtidig	
+2026-12-15 12:10	ccr-5e1ba2f4-pusvyd	3f98525+	hjelpknapptest	FEIL	51	lite	alene	FEIL sidene kom sent: et trykk før spilleren gikk hjem, åpner ingenting  {'app': 'home', 'ev': [['hjelp', {'s': 'vaer', 'a': 'vaeret-og-bolgene'}]]}
+2026-12-15 12:11	ccr-5e1ba2f4-pusvyd	cb2f82e	hvorfortest	OK	85	lite	alene	
+2026-12-15 12:12	ccr-5e1ba2f4-pusvyd	cb2f82e	hbtest	FEIL	43	lite	alene	FEIL liggende: every page has its numbers filled in, in both languages  {"n": 72, "bad": ["no:kartplotteren", "en:kartplotteren"]}
+2026-12-15 12:17	ccr-5e1ba2f4-pusvyd	27fd6cf	hjelpknapptest	OK	49	lite	alene	
+2026-12-15 12:18	ccr-5e1ba2f4-pusvyd	27fd6cf	hvorfortest	OK	82	lite	alene	
+2026-12-15 12:19	ccr-5e1ba2f4-pusvyd	27fd6cf	hbtest	OK	40	lite	alene	
+2026-12-15 12:19	ccr-5e1ba2f4-pusvyd	27fd6cf	spillsperre	OK	5	lite	alene	
+2026-12-15 12:57	ccr-5e1ba2f4-pusvyd	97d5290	hjelpknapptest	OK	50	lite	alene	
+2026-12-15 12:58	ccr-5e1ba2f4-pusvyd	97d5290	hvorfortest	OK	82	lite	alene	
+2026-12-15 12:59	ccr-5e1ba2f4-pusvyd	97d5290	hbtest	OK	40	lite	alene	
+2026-12-15 12:59	ccr-5e1ba2f4-pusvyd	97d5290	spillsperre	OK	5	lite	alene	
+2026-12-15 13:00	ccr-5e1ba2f4-pusvyd	97d5290	booktest	OK	22	lite	alene	
+2026-12-15 13:01	ccr-5e1ba2f4-pusvyd	97d5290	hudtest	OK	108	lite	alene	
+2026-12-15 13:01	ccr-5e1ba2f4-pusvyd	97d5290	rutestopp	OK	4	lite	alene	
+2026-12-15 13:03	ccr-5e1ba2f4-pusvyd	b504df2	hjelpknapptest	OK	52	lite	alene	
+2026-12-15 13:19	ccr-5e1ba2f4-pusvyd	b29d34375	savestest	OK	9	lite	samtidig	
+2026-12-15 13:19	ccr-5e1ba2f4-pusvyd	b29d34375	gatetest	OK	13	lite	samtidig	
