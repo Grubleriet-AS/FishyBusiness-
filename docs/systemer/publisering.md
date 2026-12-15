@@ -277,6 +277,17 @@ Jonas 15.12.2026 (`docs/planer/grunnmuren-2.md`, K1; bakgrunnen i `docs/regler-b
 - **Ukesrapporten** (`tools/triage/ukesrapport.py`, `codexdom.tell`) teller rettinger med dom, med nei, flettet etter et nei, og sluppet etter et ja som en senere PR reverserer.
 - **Prøvd:** `codexdom.py` leser de ekte kommentarene fra PR #707 som ja for commiten. **Ikke prøvd:** workflowen mot GitHub (den starter først når den ligger på arbeidsgrenen), og et svar med funn.
 
+## Kontrollens tvil (K3 i Grunnmuren 2, 15.12.2026)
+
+Målt 15.12.2026 fra PR-ene: av 33 automatiske rettinger siden middels ble åpnet 11.12 gikk 11 lave ut selv, 19 havnet hos Jonas og 9 ble lukket; bare én fikk `kontroll-ok`. De som havnet hos Jonas, var små (5–30 linjer, innenfor budsjettet) og stoppet fordi den første kontrollen svarte «usikker» eller «nei» på ett av sju spørsmål. Ingen stoppet på en migrering, én på budsjettet. Jonas valgte «Én runde til + Codex».
+
+- **Én runde til:** første gang kontrollen ikke sier ja, får kodeagenten innvendingene som oppgave, og en ny fersk kontroll ser på den nye commiten (`tools/autofix/kontroll.md`, «Nei og tvil»).
+- **`kontroll-tvil`:** sier den andre kontrollen `KONTROLL: TVIL` (ingen «nei», bare «usikker», og ikke på lagringen eller pengene), setter koordinatoren `kontroll-tvil`, mellom 07 og 17.
+- **Porten** (`tvil_ok`, `kanari_on`, `kanari_time` i `tools/autofix/gate.py`): `kontroll-tvil` satt etter siste commit står for kontrollens ja bare når `CODEX_KONTROLL` og `KANARI` er `on`, klokka er innenfor kanariens timer med tid til flettingen, prøven og kanarien (07–18 med tallene i `tools/server/kanari.json`; lest på nytt etter testene), og Codex' dom for commiten er ja. Ellers venter rettingen på Jonas.
+- **Den andre låsen** (`slipp.yml`): `kontroll-tvil` godtas i stedet for `kontroll-ok` bare med `CODEX_KONTROLL` på, og da kreves `codex-ok` som før. En ny commit tar `kontroll-tvil` av (`kontroll-vekk` i `autofix.yml`).
+- **Svakheter:** runden og hvilken merkelapp som settes, er rutinens tekst, ikke en maskin (som `kontroll-ok` alltid har vært). Porten ser at klokka er i kanariens timer, ikke at slippet faktisk ble en kanari (funnet av den uavhengige kontrollen 15.12.2026; `K['tvil']` leses ikke av slippet). Rettingen går til alle med nødbremsen når trafikken er for lav, når den står i kø til natta (`ko.natt` er `alle`), når lagringsporten ikke prøvde den andre veien, når køens dør sier «kommer med neste slipp», eller når `KANARI` slås av mellom porten og utrullingen. Å håndheve det krever at slippet får vite at rettingen gikk på tvil; ikke bygd. `kontroll-vekk` melder ikke en feil ved fjerning av merkelappene; porten sjekker tidene selv.
+- **Ikke gjort:** unntakene for trygge migreringer og ren tekst i vernede filer, og større budsjett (K3 og K5 slik planen først sto): målingen viste at de ikke ville flyttet noe.
+
 ## Kanarislippet (steg 222, G4 i Grunnmuren, 11.12.2026)
 
 Jonas 11.12.2026: «1a, 2a, 3b. Kjør på» (`docs/planer/grunnmuren.md`, G4): en automatisk retting går først til en andel av spillerne, og serveren avgjør selv om den går til alle eller tilbake. Alt står bak repo-variabelen **`KANARI`** (`on`; av som standard), og faller tilbake til «til alle, med nødbremsen etter» når noe mangler.

@@ -18,8 +18,18 @@ Etter at kodeagenten har åpnet PR-en, og bare når `python3 tools/ci/risiko.py 
    - **Skjemaet:** feltene saken har (type, område, alvor, `kort`, gjentakbar, versjon, plattform, klyngens normaliserte melding).
 2. Gi den **aldri** spillerens egen tekst, `feedback.json`, kodeagentens forklaring eller oppsummering, PR-beskrivelsen eller commit-meldingen. Kontrollen skal se det koden gjør, ikke det noen sier den gjør.
 3. Lim svaret inn som en kommentar på PR-en (tabellen og konklusjonen, med commit-en den gjelder).
-4. **Bare** når konklusjonen er `KONTROLL: JA` og PR-en ikke har fått en commit siden diffen ble hentet: `gh api -X POST repos/<repo>/issues/<PR>/labels -f "labels[]=kontroll-ok"`. Ett nei eller ett «usikker»: ingen merkelapp, og rettingen venter på Jonas (porten gir den `venter-pa-jonas`).
+4. **Bare** når konklusjonen er `KONTROLL: JA` og PR-en ikke har fått en commit siden diffen ble hentet: `gh api -X POST repos/<repo>/issues/<PR>/labels -f "labels[]=kontroll-ok"`. Ellers følger du «Nei og tvil» under.
 5. Kodeagenten setter aldri merkelappen selv, og en ny commit etter kontrollen krever en ny kontroll (workflowen tar merkelappen av ved hver commit).
+
+### Nei og tvil (K3, 15.12.2026)
+
+Målt 15.12.2026: av 33 automatiske rettinger siden middels ble åpnet 11.12, fikk én `kontroll-ok`, og 19 havnet hos Jonas. Nesten alle var små og innenfor budsjettet, og stoppet på ett «usikker» eller «nei». Jonas valgte samme dag «Én runde til + Codex».
+
+- **Første gang konklusjonen ikke er JA:** kodeagenten får kontrollens tabell (spørsmålene som ikke er «ja», med grunnen) som oppgave én gang til. Den retter koden eller testen, eller skriver beviset kontrollen manglet (en test, en linjehenvisning), og pusher en ny commit. Det teller som en startet agent. Så en ny, fersk kontroll-agent på den nye commiten, og `@codex review` på nytt.
+- **Andre kontroll sier JA:** `kontroll-ok`, som i punkt 4.
+- **Andre kontroll sier `KONTROLL: TVIL`** (ingen «nei», bare «usikker», og verken spørsmål 1 eller 2 er «usikker»): sett `kontroll-tvil` i stedet (`gh api -X POST repos/<repo>/issues/<PR>/labels -f "labels[]=kontroll-tvil"`), men bare mellom klokka 07 og 17 norsk tid (porten leser klokka på nytt etter testene, og sier nei fra 19); ellers venter du til neste kjøring i det tidsrommet. Får PR-en likevel `venter-pa-jonas` fordi klokka gikk ut, tar neste kjøring på dagtid merkelappene `venter-pa-jonas` og `kontroll-tvil` av og setter `kontroll-tvil` på nytt, én gang. Porten slipper den da bare når Codex har sagt ja for commiten, bryterne `CODEX_KONTROLL` og `KANARI` står på, og klokka er innenfor kanariens timer (`tvil_ok` i `gate.py`). Den går da til en andel av spillerne først når kanarien kan gå; porten kan ikke love det (se «Svakheter» under «Kontrollens tvil» i `docs/systemer/publisering.md`).
+- **Andre kontroll sier NEI:** ingen merkelapp, og rettingen venter på Jonas (porten gir den `venter-pa-jonas`). Ingen tredje runde.
+- Du setter aldri `kontroll-tvil` på en første kontroll, og aldri begge merkelappene.
 
 ## Oppgaven til kontroll-agenten
 
@@ -42,6 +52,7 @@ Etter at kodeagenten har åpnet PR-en, og bare når `python3 tools/ci/risiko.py 
 > Avslutt med tabellen (spørsmål, svar, hvorfor) og **én** siste linje, nøyaktig slik:
 >
 > - `KONTROLL: JA <commit>` når alle sju er «ja».
+> - `KONTROLL: TVIL <commit>` når ingen er «nei», minst én er «usikker», og spørsmål 1 (lagringen) og 2 (pengene) begge er «ja». Skriv numrene som er «usikker».
 > - `KONTROLL: NEI <commit>` ellers, med numrene på spørsmålene som ikke er «ja».
 
 ## Hva kontrollen er, og hva den ikke er
