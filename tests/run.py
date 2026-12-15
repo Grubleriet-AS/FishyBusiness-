@@ -789,6 +789,8 @@ LITE += ['spillnavn']; COVER['tests/spillnavn.py'] = ['spillnavn']; COVER['src/j
 COVER['src/js/ui/01-i18n.js'] = COVER.get('src/js/ui/01-i18n.js', []) + ['spillnavn']; COVER['src/brand/logo-en.svg'] = ['spillnavn']; COVER['src/pwa/manifest-en.webmanifest'] = ['pwatest']
 COVER['src/js/ui/10f-cloud.js'] = COVER.get('src/js/ui/10f-cloud.js', []) + ['spillnavn']; COVER['build.mjs'] = COVER.get('build.mjs', []) + ['spillnavn']
 COVER['supabase/migrations/20261211170000_uptime_com.sql'] = ['sqltest']; COVER['tools/brand/logo-assets.mjs'] = []
+# 15.12.2026: the cheat filter refined (the bank in the audit, the first hour, the daily sums, the shadow) and «Til avgjørelse» in admin
+COVER['supabase/migrations/20261215180000_juks_raffinert.sql'] = ['sqltest', 'admintest']; COVER['tests/unit/juksvurdering.test.mjs'] = []
 
 # the loading screen's bar and hints (O3 of docs/planer/oppstart.md, #519): through the letter and «Start her» to the 3D view
 D3 += ['lastebar']
