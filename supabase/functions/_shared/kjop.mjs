@@ -51,3 +51,49 @@ export async function createSession(create, params, say){
     return await create(p);
   }
 }
+
+// The game's own pages a purchase may come back to (steg 233: The Cold Blue's address too; the PWA on GitHub Pages from before).
+export const CHECKOUT_SITES = ['https://detstorebla.no', 'https://www.detstorebla.no', 'https://thecoldbluegame.com', 'https://www.thecoldbluegame.com', 'https://average01101010.github.io'];
+// Video Games, downloaded, not a subscription, with limited rights (eligible for Managed Payments)
+export const TAX_CODE = 'txcd_10201001';
+
+// Where Stripe sends the player after the page (steg 235): back to the game page the purchase began on, if it is one of the game's,
+// without its query; else the language's own address, so a player in English is never sent to the Norwegian site.
+/** @param {unknown} raw  @param {boolean} en  @returns {string} */
+export function checkoutBack(raw, en){
+  try { const u = new URL(String(raw || '')); if (CHECKOUT_SITES.includes(u.origin)) return u.origin + u.pathname; } catch (_e){ /* the language's site */ }
+  return (en ? 'https://thecoldbluegame.com' : CHECKOUT_SITES[0]) + '/';
+}
+
+// The Checkout session's params (steg 235, as a pure function so tests/unit/kasse.test.mjs can read them without Stripe). The price is
+// in kroner with VAT, as the game shows it; with Managed Payments Stripe shows it in the customer's own currency (Adaptive Pricing,
+// always on there; Jonas 15.12.2026: «Alle kjøp, kroner i spillet»). Managed Payments (managed: STRIPE_MANAGED=1, Stripe is the seller)
+// refuses a session with custom_text by the pay button or automatic_tax (docs.stripe.com/payments/managed-payments/update-checkout,
+// «Remove unsupported parameters»), so those are only sent without it; the line about the right of withdrawal then stands under the
+// game's buy button (ui/10i-shop.js shopFine). tax: STRIPE_TAX=1, Stripe Tax without Managed Payments.
+//   q: shop_quote's answer {id, pid, price_nok, name_no, name_en}; hop/min: the hop over a route and its minutes; back: checkoutBack's
+/** @param {{q: any, en: boolean, hop: boolean, min: number, boat: string, back: string, managed: boolean, tax: boolean}} o */
+export function checkoutParams(o){
+  const {q, en, hop, min, boat, back, managed, tax} = o;
+  const p = {
+    mode: 'payment',
+    line_items: [{quantity: 1, price_data: {currency: 'nok', unit_amount: q.price_nok * 100, tax_behavior: 'inclusive',
+      product_data: {name: (en ? q.name_en : q.name_no) + (hop ? ' (' + min + ' min)' : ''), tax_code: TAX_CODE, metadata: {product: q.id}}}}],
+    client_reference_id: q.pid,
+    metadata: {product: q.id, boat},
+    payment_intent_data: {metadata: {product: q.id}},
+    locale: en ? 'en' : 'nb',
+    success_url: back + '?kjop={CHECKOUT_SESSION_ID}',
+    cancel_url: back + '?kjop=avbrutt',
+  };
+  if (managed) p.managed_payments = {enabled: true};
+  else {
+    // the right of withdrawal ends when the digital content is delivered at once (angrerettloven § 22 n); said before the player pays
+    p.custom_text = {submit: {message: en ? 'It is delivered in the game at once. By paying you ask for that, and the right of withdrawal then ends.'
+                                          : 'Det leveres i spillet med én gang. Når du betaler, ber du om det, og angreretten faller da bort.'}};
+    if (tax) p.automatic_tax = {enabled: true};
+  }
+  // a hop's page runs out after 31 minutes (Stripe's shortest is 30 from its own clock; the boat is held for it 35, core/06j-hopp.js HOP.holdReal)
+  if (hop) p.expires_at = Math.floor(Date.now() / 1000) + 31 * 60;
+  return p;
+}

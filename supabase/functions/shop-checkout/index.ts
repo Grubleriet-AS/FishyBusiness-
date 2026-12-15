@@ -11,8 +11,9 @@
 // page), never from the game. The company sells, and Stripe takes the payment (Jonas 05.10.2026: «Nei til managed payments. Vi kan
 // eventuelt aktivere dette når vi går internasjonalt»): STRIPE_MANAGED=1 makes Stripe the merchant of record (Managed Payments: tax,
 // fraud, disputes, refunds and receipts are Stripe's), STRIPE_TAX=1 lets Stripe Tax add the VAT once the company is registered. The
-// game's buy button comes straight here; the line under it, and the line by Stripe's pay button (custom_text), say the delivery is at
-// once and the right of withdrawal then ends (ui/10i-shop.js shopFine).
+// game's buy button comes straight here; the line under it, and without Managed Payments the line by Stripe's pay button (custom_text,
+// which Managed Payments does not take), say the delivery is at once and the right of withdrawal then ends (ui/10i-shop.js shopFine).
+// Jonas 15.12.2026 (steg 235): Managed Payments for every purchase, the price in kroner in the game; Stripe shows it in the buyer's currency.
 // The purchase is written as open here; the webhook (stripe-webhook) books it when it is paid.
 // Deployed with verify_jwt off: the database checks the player's token. The secrets, set by Jonas only:
 //   STRIPE_SECRET_KEY (sk_test_… in the sandbox, a restricted rk_live_… live); STRIPE_MANAGED and STRIPE_TAX (1 to turn on, off if not set)
@@ -20,13 +21,10 @@
 import Stripe from 'npm:stripe@23.0.0';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { serveReported } from '../_shared/report.ts';   // a throw or a 5xx goes to the game's error list (02.11.2026)
-import { sessionVerdict, checkoutEmail, createSession } from '../_shared/kjop.mjs';   // what verify does with Stripe's session (tilbakemelding #185); the e-mail the page opens with
+import { sessionVerdict, checkoutEmail, createSession, checkoutParams, checkoutBack } from '../_shared/kjop.mjs';   // what verify does with Stripe's session (tilbakemelding #185); the e-mail the page opens with; the page's params and the way back (steg 235)
 
 const SK = Deno.env.get('STRIPE_SECRET_KEY') || '';
 const MANAGED = Deno.env.get('STRIPE_MANAGED') === '1', TAX = Deno.env.get('STRIPE_TAX') === '1';
-// (The Cold Blue's address too, steg 233: a purchase begun there comes back there)
-const SITES = ['https://detstorebla.no', 'https://www.detstorebla.no', 'https://thecoldbluegame.com', 'https://www.thecoldbluegame.com', 'https://average01101010.github.io'];
-const TAX_CODE = 'txcd_10201001';   // Video Games, downloaded, not a subscription, with limited rights (also eligible for Managed Payments)
 const CORS = {'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'authorization, content-type, apikey, x-client-info'};
 const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), {status, headers: {...CORS, 'Content-Type': 'application/json'}});
 
@@ -41,9 +39,8 @@ serveReported('shop-checkout', async (req) => {
   try { body = await req.json(); } catch (_e){ return json({error: 'bad request'}, 400); }
   if (body.verify != null) return verify(String(body.verify), auth);
   const product = String(body.product || '').slice(0, 40), boat = String(body.boat || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40), en = body.lang === 'en';
-  // back to the page the player came from, if it is one of the game's (the app at detstorebla.no, or the PWA on GitHub Pages)
-  let back = (en ? 'https://thecoldbluegame.com' : SITES[0]) + '/';
-  try { const u = new URL(String(body.back || '')); if (SITES.includes(u.origin)) back = u.origin + u.pathname; } catch (_e){ /* the main site */ }
+  // back to the page the player came from, if it is one of the game's (detstorebla.no, thecoldbluegame.com, or the PWA on GitHub Pages)
+  const back = checkoutBack(body.back, en);
 
   const URL_ = Deno.env.get('SUPABASE_URL')!;
   const user = createClient(URL_, Deno.env.get('SUPABASE_ANON_KEY')!, {global: {headers: {Authorization: auth}}, auth: {persistSession: false}});
@@ -57,28 +54,15 @@ serveReported('shop-checkout', async (req) => {
   if (error || !q){ if (error) console.error('shop_quote', error.message); return json({error: 'unavailable'}, 400); }
 
   const stripe = new Stripe(SK, {httpClient: Stripe.createFetchHttpClient()});
-  const params: Stripe.Checkout.SessionCreateParams = {
-    mode: 'payment',
-    line_items: [{quantity: 1, price_data: {currency: 'nok', unit_amount: q.price_nok * 100, tax_behavior: 'inclusive',
-      product_data: {name: (en ? q.name_en : q.name_no) + (hop ? ' (' + min + ' min)' : ''), tax_code: TAX_CODE, metadata: {product: q.id}}}}],
-    client_reference_id: q.pid,
-    metadata: {product: q.id, boat},
-    payment_intent_data: {metadata: {product: q.id}},
-    locale: en ? 'en' : 'nb',
-    // the right of withdrawal ends when the digital content is delivered at once (angrerettloven § 22 n); said before the player pays
-    custom_text: {submit: {message: en ? 'It is delivered in the game at once. By paying you ask for that, and the right of withdrawal then ends.'
-                                        : 'Det leveres i spillet med én gang. Når du betaler, ber du om det, og angreretten faller da bort.'}},
-    success_url: back + '?kjop={CHECKOUT_SESSION_ID}',
-    cancel_url: back + '?kjop=avbrutt',
-  };
-  if (MANAGED) params.managed_payments = {enabled: true}; else if (TAX) params.automatic_tax = {enabled: true};
+  // (the params in _shared/kjop.mjs checkoutParams, tested in tests/unit/kasse.test.mjs: with Managed Payments no custom_text and no
+  // automatic_tax, which Stripe refuses there; steg 235)
+  const params = checkoutParams({q, en, hop, min, boat, back, managed: MANAGED, tax: TAX}) as Stripe.Checkout.SessionCreateParams;
   // the account's e-mail filled in on the page (07.12.2026, checkoutEmail): one field less at a first payment. The game sends it; a game
   // from before sends none, and the page asks for it as it did
   const email = checkoutEmail(body.email);
   if (email) params.customer_email = email;
-  // a hop's page runs out after 31 minutes (Stripe's shortest is 30 from its own clock; the boat is held for it 35, core/06j-hopp.js HOP.holdReal): a payment never
-  // comes for a boat no longer held, Jonas 12.11.2026: «Når brukeren trykker på hopp-knappen stopper båten momentant som om den var fryst i tiden»
-  if (hop) params.expires_at = Math.floor(Date.now() / 1000) + 31 * 60;
+  // (a hop's page runs out after 31 minutes, set in checkoutParams: a payment never comes for a boat no longer held, Jonas 12.11.2026:
+  // «Når brukeren trykker på hopp-knappen stopper båten momentant som om den var fryst i tiden»)
   let s: Stripe.Checkout.Session;
   // (an address Stripe will not take must never cost a purchase: the page is made once more without it, and asks for it. createSession)
   try { s = await createSession((p: Stripe.Checkout.SessionCreateParams) => stripe.checkout.sessions.create(p), params, (m: string) => console.error('stripe would not take the e-mail', m)); }
