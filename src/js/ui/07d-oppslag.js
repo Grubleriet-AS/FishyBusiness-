@@ -18,9 +18,13 @@ const OPPSLAG = (() => {
   // (OV5, 14.12.2026: Autonav's no and the plan's no beside the quota's, the refusals a player meets first)
   // (OV3, 14.12.2026: then the quota, the gear and the boats, in the order a player meets them: the quota full and what is confiscated, the
   // gear, blad B, then changing boat and selling)
-  const VANLIGE = ['levere-fisken', 'is-og-kvalitet', 'lasterommet-fullt', 'torskekvoten', 'spilltid',
-    'kvota-er-full', 'inndratt', 'autonav-nei', 'driftsplanen-stopper', 'kaste-torsk', 'juksa-garn-eller-line', 'flere-redskap-samtidig', 'garnet-tomt', 'slitasje', 'kveitepilk', 'blad-b',
-    'neste-baat', 'innbytte', 'kvoten-ved-baatbytte', 'selge-eller-bytte-inn', 'flere-baater', 'selge-kvoten', 'kystbaaten', 'autoline'];
+  // (OV6, 15.12.2026: finding the fish and the day's energy come early, with the first trips; the plan's questions after its no, in the
+  // order a plan meets them (the weather holds her, the soak, the ring, the long route, round the clock); the species, the crew's food
+  // and moving them when there are more boats)
+  const VANLIGE = ['levere-fisken', 'is-og-kvalitet', 'lasterommet-fullt', 'torskekvoten', 'spilltid', 'hvor-er-fisken', 'ekkoloddet', 'energi-og-hvile',
+    'kvota-er-full', 'inndratt', 'autonav-nei', 'driftsplanen-stopper', 'planen-og-vaeret', 'staatid-paa-planen', 'flytte-ringen', 'lang-rute', 'dogndrift',
+    'kaste-torsk', 'juksa-garn-eller-line', 'flere-redskap-samtidig', 'garnet-tomt', 'slitasje', 'kveitepilk', 'torsken', 'blaakveite', 'maten-om-bord', 'blad-b',
+    'neste-baat', 'innbytte', 'kvoten-ved-baatbytte', 'selge-eller-bytte-inn', 'flere-baater', 'flytte-mannskap', 'selge-kvoten', 'kystbaaten', 'autoline'];
   // the pages, fetched once (the build's version in the address, so a new build never reads an old copy); a fetch that fails can
   // be tried again, and each failure is told to the error list
   function hent(){

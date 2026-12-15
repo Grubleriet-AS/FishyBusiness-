@@ -1,0 +1,63 @@
+{
+ "id": "service-i-butikken",
+ "emne": "redskap",
+ "type": "fakta",
+ "tittel": [
+  "Service i utstyrsbutikken",
+  "Service at the tackle shop"
+ ],
+ "ord": [
+  [
+   "service",
+   "reparere",
+   "reparasjon",
+   "bøte",
+   "bøting",
+   "bytte kroker",
+   "selge redskap",
+   "selge tilbake",
+   "kjøpe tilbake",
+   "gebyr"
+  ],
+  [
+   "service",
+   "repair",
+   "mend",
+   "mending",
+   "change hooks",
+   "sell gear",
+   "sell back",
+   "buy back",
+   "fee"
+  ]
+ ],
+ "blokker": [
+  [
+   "Under **Service** i utstyrsbutikken reparerer butikken line og teiner, bøter garn og bytter kroker på [[service.tid.pst]] % av tida mannskapet bruker, mot et gebyr.",
+   "Under **Service** at the tackle shop the shop mends line and pots, mends nets and changes hooks in [[service.tid.pst]] % of the time the crew take, for a fee."
+  ],
+  {
+   "li": [
+    [
+     "Butikken kjøper redskap tilbake for [[service.tilbake.pst]] % av nyprisen, mindre jo mer slitt det er, så det lønner seg aldri å kjøpe og selge.",
+     "The shop buys gear back at [[service.tilbake.pst]] % of the new price, less the more worn it is, so buying and selling never pays."
+    ],
+    [
+     "Hver reparasjon gjør redskapet litt dårligere enn nytt, så slitt redskap bør byttes ut ([[slitasje]]).",
+     "Every repair leaves the gear a little worse than new, so worn gear should be replaced ([[slitasje]])."
+    ],
+    [
+     "Mannskapet gjør de samme jobbene selv i havn, når **Mannskapet vedlikeholder selv i havn** er på.",
+     "The crew do the same jobs themselves in port, when **The crew does the upkeep in port** is on."
+    ]
+   ]
+  }
+ ],
+ "se": [
+  "slitasje",
+  "fiskeutstyr"
+ ],
+ "flater": [
+  "service"
+ ]
+}

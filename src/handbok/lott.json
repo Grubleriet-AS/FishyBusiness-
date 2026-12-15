@@ -19,7 +19,9 @@
    "felleskostnader",
    "lærling",
    "skipper",
-   "betale mannskapet"
+   "betale mannskapet",
+   "koster",
+   "kostnad"
   ],
   [
    "share",
@@ -33,7 +35,9 @@
    "common costs",
    "apprentice",
    "skipper",
-   "pay the crew"
+   "pay the crew",
+   "cost",
+   "costs"
   ]
  ],
  "blokker": [

@@ -8719,3 +8719,12 @@
 2026-12-15 01:26	ccr-5e1ba2f4-pusvyd	703fe8a+	radarforklaring	OK	5	lite	samtidig	
 2026-12-15 01:27	ccr-5e1ba2f4-pusvyd	703fe8a+	fugletest	OK	90	3d	alene	
 2026-12-15 01:38	ccr-5e1ba2f4-pusvyd	703fe8a+	radartest	OK	439	lite	alene	
+2026-12-15 00:59	ccr-5e1ba2f4-pusvyd	5f57618+	hbtest	FEIL	49	lite	samtidig	FEIL liggende: «stå ute» (the player's words, not the title's) finds the page on standing time  {"rows": ["line-staatid", "staatid-paa-planen"], "tips": 1}
+2026-12-15 00:59	ccr-5e1ba2f4-pusvyd	5f57618+	handboknett	OK	47	lite	samtidig	
+2026-12-15 01:00	ccr-5e1ba2f4-pusvyd	5f57618+	hjelpknapptest	OK	56	lite	samtidig	
+2026-12-15 01:00	ccr-5e1ba2f4-pusvyd	5f57618+	hbtest	OK	42	lite	alene	
+2026-12-15 01:01	ccr-5e1ba2f4-pusvyd	5f57618+	itemcardtest	FEIL	15	lite	samtidig	avsluttet med kode 1
+2026-12-15 01:01	ccr-5e1ba2f4-pusvyd	5f57618+	radarforklaring	OK	9	lite	samtidig	
+2026-12-15 01:01	ccr-5e1ba2f4-pusvyd	5f57618+	opptest	OK	47	lite	samtidig	
+2026-12-15 01:02	ccr-5e1ba2f4-pusvyd	5f57618+	hvorfortest	OK	93	lite	samtidig	
+2026-12-15 01:03	ccr-5e1ba2f4-pusvyd	5f57618+	itemcardtest	OK	17	lite	alene	

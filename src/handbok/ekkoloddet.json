@@ -1,0 +1,76 @@
+{
+ "id": "ekkoloddet",
+ "emne": "fisk",
+ "type": "sporsmaal",
+ "tittel": [
+  "Hvordan leser jeg ekkoloddet?",
+  "How do I read the echo sounder?"
+ ],
+ "ord": [
+  [
+   "ekkolodd",
+   "ekkoloddet",
+   "lodd",
+   "loddet",
+   "varmekart",
+   "varmekartet",
+   "farger",
+   "rødt",
+   "blått",
+   "hvitt",
+   "chirp",
+   "sonar",
+   "ekko",
+   "fiskeekko"
+  ],
+  [
+   "echo sounder",
+   "sounder",
+   "fish finder",
+   "heat map",
+   "colours",
+   "red",
+   "blue",
+   "white",
+   "chirp",
+   "sonar",
+   "echo",
+   "marks"
+  ]
+ ],
+ "blokker": [
+  [
+   "Ekkoloddet tegner fisken rundt båten som farger i kartplotteren: hvitt er lite fisk, så blått, grønt, gult og rødt for mest. Skalaen står i boksen øverst, fra **lite** til **mye fisk**.",
+   "The echo sounder draws the fish around the boat as colours in the chart plotter: white is few fish, then blue, green, yellow and red for the most. The scale stands in the box at the top, from **few** to **lots of fish**."
+  ],
+  {
+   "li": [
+    [
+     "**Det enkle ekkoloddet** har alle båter. Det viser all bunnfisken sammen, nær båten.",
+     "**The basic echo sounder** every boat has. It shows all the bottom fish together, close to the boat."
+    ],
+    [
+     "**CHIRP-ekkoloddet** ser lenger og skarpere, og du kan velge art. Hver art vises mot sitt eget nivå, så rødt for kveite er langt færre kilo enn rødt for torsk. Hvitt betyr lite fisk, ikke tomt.",
+     "**The CHIRP sounder** sees further and sharper, and you can pick the species. Each species is shown against its own level, so red for halibut is far fewer kilos than red for cod. White means few fish, not none."
+    ],
+    [
+     "**Sonaren** ser lengst, og sier hvilken vei stimene trekker. Den har også artsvalg.",
+     "**The sonar** sees furthest, and says which way the schools are heading. It has the species choice too."
+    ],
+    [
+     "**Ekkogrammet** i fanen **Fiske** viser dypet og ekkoene rett under båten, fra **Ingen ekko** til **Gode ekko**.",
+     "**The echogram** in the tab **Fishing** shows the depth and the marks right under the boat, from **No marks** to **Strong marks**."
+    ]
+   ]
+  },
+  [
+   "Ekkoloddet og sonaren slås av og på under **Innstillinger** i kartplotteren. Hvor mye fisk det er, er ikke det samme som hva du får: det avhenger også av redskapet og agnet ([[hvor-er-fisken]]).",
+   "The echo sounder and the sonar are turned on and off under **Settings** in the chart plotter. How much fish there is, is not the same as what you get: that also depends on the gear and the bait ([[hvor-er-fisken]])."
+  ]
+ ],
+ "se": [
+  "elektronikk",
+  "hvor-er-fisken",
+  "kveitepilk"
+ ]
+}

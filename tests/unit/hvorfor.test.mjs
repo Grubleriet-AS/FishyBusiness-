@@ -25,12 +25,14 @@ export default function (t){
   t.eq(borte, [], 'hvert sted og hvert ord peker på en side som finnes');
   // the words of the plan's list have a page (åpen gruppe, hjemmel, lott, sløyd, rund vekt)
   const ord = new Map(h.filter(x => x[0].startsWith('ord:')).map(x => [x[0].slice(4).split('|')[0], x[1]]));
-  for (const [w, s] of [['åpen gruppe', 'hjemmel'], ['hjemmel(?:en', 'hjemmel'], ['lott(?:en', 'lott'], ['sløy(?:d', 'lasterommet-fullt'], ['rund ?vekt', 'lasterommet-fullt']])
+  // (OV6, steg 245: the words a new page explains; seen red before the rows had their fifth field)
+  for (const [w, s] of [['åpen gruppe', 'hjemmel'], ['hjemmel(?:en', 'hjemmel'], ['lott(?:en', 'lott'], ['sløy(?:d', 'lasterommet-fullt'], ['rund ?vekt', 'lasterommet-fullt'],
+    ['bløgg', 'is-og-kvalitet'], ['teine', 'teiner-og-krabbe'], ['haler', 'halere'], ['ekkolodd', 'ekkoloddet'], ['leia', 'lang-rute'], ['kvotefaktor', 'mer-kvote'], ['strukturkvot', 'mer-kvote'], ['høvedsmann', 'mannskapet']])
     t.ok([...ord].some(([k, v]) => k.startsWith(w) && v === s), 'ordet ' + w.replace(/[(?:\\]/g, '') + ' har «Les mer» til ' + s);
   // the count: the words of Ordboka without a page (the gap OV6 fills)
   const ob = readFileSync(join(SRC, 'js', 'ui', '05k-ordbok.js'), 'utf8').match(/const ORDBOK = \[(.*?)\n\];/s)[1].split('\n').filter(l => /^  \['/.test(l));
   const uten = ob.length - ord.size;
-  t.ok(ord.size >= 19 && uten >= 0, 'Ordboka: ' + ord.size + ' av ' + ob.length + ' ord har en side, ' + uten + ' har ingen ennå');
+  t.ok(ord.size >= 27 && uten >= 0, 'Ordboka: ' + ord.size + ' av ' + ob.length + ' ord har en side, ' + uten + ' har ingen ennå');
   // a copy of the game's files and all the pages: a place or a word pointing at a page that is not there stops the build (lesAlle, as
   // build.mjs runs it)
   const d = mkdtempSync(join(tmpdir(), 'hvf-'));

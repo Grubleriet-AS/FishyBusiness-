@@ -51,7 +51,7 @@
         (here.length > 1 ? '<button class="ph-btn p" data-pa="ptakeall"' + (tot > spendable() ? ' disabled' : '') + '>' + L('Hent alt', 'Fetch it all') + ' · ' + kr(tot) + '</button>' : '') + (here.some(o => o.w === 'equip') ? '<small class="ic-sub">' + fitSays() + '</small>' : '') + '</div>'); }   // (equipment fetched is fitted: the same binding as bought over the counter)
     const need = buyList();
     if (need.length) h.push('<div class="buyl"><span class="st-l">' + L('«' + S.boatName + '» trenger nå', 'The «' + S.boatName + '» needs now') + '</span><div class="buyl-c">' + need.map(x => '<button class="chip-b" data-pa="icgo" data-pg="' + x.pg + '" data-id="' + (x.id || 'ic-' + x.k) + '">' + L(x.t[0], x.t[1]) + ' ›</button>').join('') + '</div></div>');
-    if (cur === 'utstyrb') h.push('<p class="st-fit">' + fitSays() + ' <button type="button" class="ic-more" data-pa="open" data-a="handbok" data-hbid="lex_montering">' + L('Mer om montering ›', 'More on fitting ›') + '</button></p>');
+    if (cur === 'utstyrb') h.push('<p class="st-fit">' + fitSays() + ' <button type="button" class="ic-more" data-pa="open" data-a="handbok" data-hbid="montering">' + L('Mer om montering ›', 'More on fitting ›') + '</button></p>');
     return h.join('') + '</div>';
   }
   // the line under a buy button (D3): the fitting's time and that she lies until it is done, and, where the button asks «Bekreft · kr»

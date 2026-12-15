@@ -1,0 +1,91 @@
+{
+ "id": "dogndrift",
+ "emne": "drift",
+ "type": "sporsmaal",
+ "tittel": [
+  "Hvordan får jeg døgndrift?",
+  "How do I get round-the-clock fishing?"
+ ],
+ "ord": [
+  [
+   "døgndrift",
+   "døgn",
+   "vakter",
+   "vakt",
+   "hvor mange mann",
+   "fire mann",
+   "mannskap",
+   "køyer",
+   "rytme",
+   "dagdrift",
+   "starte døgndrift",
+   "24 timer"
+  ],
+  [
+   "round the clock",
+   "watches",
+   "watch",
+   "how many crew",
+   "four crew",
+   "crew",
+   "bunks",
+   "rhythm",
+   "day trips",
+   "start round the clock",
+   "24 hours"
+  ]
+ ],
+ "blokker": [
+  [
+   "Døgndrift krever fire om bord, deg medregnet, og en båt med styrhus og en køye til hver. Det finnes ingen knapp for den: planen velger døgndrift selv når den lages, når båten og folkene tillater det.",
+   "Round the clock needs four aboard, you included, and a boat with a wheelhouse and a bunk for each. There is no button for it: the plan chooses round the clock by itself when it is made, when the boat and the people allow it."
+  ],
+  {
+   "h": [
+    "Slik får du den",
+    "How you get it"
+   ]
+  },
+  {
+   "li": [
+    [
+     "Ansett folk til dere er fire om bord: skipper, styrmann og to på dekk.",
+     "Hire people until you are four aboard: a skipper, a mate and two on deck."
+    ],
+    [
+     "Planen velger rytmen når den lages, ikke ved pause og start. Har du ansatt folk etter at planen ble laget, endrer du stedet eller redskapet, så lages den på nytt.",
+     "The plan chooses the rhythm when it is made, not at a pause and a start. When you have hired people after the plan was made, change the place or the gear, and it is made again."
+    ],
+    [
+     "Raden **Rytme** i planen sier **Døgndrift**, eller hva som mangler for den.",
+     "The row **Rhythm** in the plan says **Round the clock**, or what it lacks for it."
+    ]
+   ]
+  },
+  {
+   "h": [
+    "Vaktene",
+    "The watches"
+   ]
+  },
+  [
+   "Skipperen har vakta om dagen og styrmannen om natta. Er du om bord, tar du dagvakta og sover i køya om natta.",
+   "The skipper keeps the day watch and the mate the night. When you are aboard, you take the day watch and sleep in the bunk at night."
+  ],
+  {
+   "h": [
+    "Dagdrift",
+    "Day trips"
+   ]
+  },
+  [
+   "Uten døgndrift går båten dagdrift: ut om morgenen, en dag på inntil [[plan.dag.timer]] timer på sjøen (lenger bare når ståtida, leveringen og veien hjem krever det), og fangsten levert fersk samme dag. Dagen blir kortere når mannskapet blir for slitent eller energien din ikke holder ([[energi-og-hvile]]).",
+   "Without round the clock the boat runs day trips: out in the morning, a day of up to [[plan.dag.timer]] hours at sea (longer only when the soak, the landing and the way home need it), and the catch landed fresh the same day. The day is shorter when the crew get too tired or your energy does not last ([[energi-og-hvile]])."
+  ]
+ ],
+ "se": [
+  "driftsplanen",
+  "mannskapet",
+  "energi-og-hvile"
+ ]
+}

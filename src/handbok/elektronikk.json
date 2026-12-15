@@ -1,0 +1,109 @@
+{
+ "id": "elektronikk",
+ "emne": "baater",
+ "type": "fakta",
+ "tittel": [
+  "Elektronikk: ekkolodd, kartplotter, VHF, AIS og radar",
+  "Electronics: echo sounder, chart plotter, VHF, AIS and radar"
+ ],
+ "ord": [
+  [
+   "elektronikk",
+   "gps",
+   "kartplotter",
+   "plotter",
+   "vhf",
+   "ais",
+   "radar",
+   "radarkuppel",
+   "sonar",
+   "chirp",
+   "brovaktsalarm",
+   "brovakt",
+   "bnwas",
+   "fugl",
+   "tåke",
+   "byger",
+   "regn på radar"
+  ],
+  [
+   "electronics",
+   "gps",
+   "chart plotter",
+   "plotter",
+   "vhf",
+   "ais",
+   "radar",
+   "radar dome",
+   "sonar",
+   "chirp",
+   "watch alarm",
+   "bridge watch",
+   "bnwas",
+   "birds",
+   "fog",
+   "showers",
+   "rain on radar"
+  ]
+ ],
+ "blokker": [
+  [
+   "Elektronikken kjøpes under **Elektronikk og haler** i utstyrsbutikken og monteres der ([[montering]]). Noe følger med båten, og det loven krever på en båt, har hun alltid.",
+   "The electronics are bought under **Electronics and haulers** at the tackle shop and fitted there ([[montering]]). Some come with the boat, and what the law asks for on a boat, she always has."
+  ],
+  {
+   "li": [
+    [
+     "**GPS og et enkelt ekkolodd** har alle båter.",
+     "**GPS and a basic echo sounder** every boat has."
+    ],
+    [
+     "**CHIRP-ekkolodd:** skarpere ekko, fisken rundt båten i kartet, og du kan velge art ([[ekkoloddet]]).",
+     "**CHIRP sounder:** sharper marks, the fish around the boat on the chart, and you can pick the species ([[ekkoloddet]])."
+    ],
+    [
+     "**Sonar:** ser lengst og viser hvor stimene trekker, også med artsvalg. Den passer bare de større båtene.",
+     "**Sonar:** sees furthest and shows where the schools are heading, with the species choice too. It fits only the larger boats."
+    ],
+    [
+     "**Kartplotter:** dybdefarger og dybdekurver, og kartmodusen **Fiskekart**.",
+     "**Chart plotter:** depth colours and contours, and the chart mode **Fishing chart**."
+    ],
+    [
+     "**VHF:** kulingvarsel fra kystradioen, og nødanrop uten mobildekning. Du hører også andre båter i nød.",
+     "**VHF:** gale warnings from the coast radio, and distress calls without mobile coverage. You also hear other boats in distress."
+    ],
+    [
+     "**AIS:** påbudt på de største kystbåtene, og der følger den med båten.",
+     "**AIS:** required on the largest coastal boats, and there it comes with the boat."
+    ],
+    [
+     "**Brovaktsalarm:** døser du av ved roret på sjøen, piper den til du kvitterer med **ACK** ([[energi-og-hvile]]).",
+     "**Bridge watch alarm:** when you doze off at the wheel at sea, it beeps until you acknowledge with **ACK** ([[energi-og-hvile]])."
+    ],
+    [
+     "**Radar:** en kuppel på styrhuset på de mindre båtene, eller en åpen antenne i masta på de større.",
+     "**Radar:** a dome on the wheelhouse on the smaller boats, or an open array on the mast on the larger."
+    ]
+   ]
+  },
+  {
+   "h": [
+    "Radarbildet",
+    "The radar picture"
+   ]
+  },
+  [
+   "Radarbildet i kartplotteren viser land i oransje, andre båter (med rød ring når det er fare for sammenstøt), dine egne bøyer og sjøfugl som beiter over fisk: der står det ofte fisk for juksa, men ikke om vinteren. Den åpne antennen ser fuglen lenger unna enn kuppelen. Byger, regn og snø står som svake, flekkete ekko som driver med vinden, så du ser været komme; kraftig regn kan skjule en liten båt eller en bøyestang i bygen. I tåke viker Autonav tidligere og holder sikker fart etter radaren. Radarbildet slås av og på under **Innstillinger** i kartplotteren.",
+   "The radar picture in the chart plotter shows the land in orange, other boats (with a red ring when there is a risk of collision), your own buoys and seabirds feeding over fish: there is often fish for the jig there, but not in winter. The open array sees the birds further off than the dome. Showers, rain and snow show as faint, patchy echoes that drift with the wind, so you see the weather coming; heavy rain can hide a small boat or a pole buoy in the shower. In fog Autonav gives way earlier and keeps a safe speed by the radar. The radar picture is turned on and off under **Settings** in the chart plotter."
+  ]
+ ],
+ "se": [
+  "ekkoloddet",
+  "montering",
+  "halere"
+ ],
+ "flater": [
+  "utstyrb"
+ ]
+}

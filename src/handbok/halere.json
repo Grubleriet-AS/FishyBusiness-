@@ -1,0 +1,70 @@
+{
+ "id": "halere",
+ "emne": "redskap",
+ "type": "fakta",
+ "tittel": [
+  "Halere: line, garn og teiner",
+  "Haulers: line, nets and pots"
+ ],
+ "ord": [
+  [
+   "haler",
+   "halere",
+   "haleren",
+   "linehaler",
+   "garnhaler",
+   "teinehaler",
+   "trekke",
+   "for hånd",
+   "rigge om",
+   "rigg"
+  ],
+  [
+   "hauler",
+   "haulers",
+   "line hauler",
+   "net hauler",
+   "pot hauler",
+   "haul",
+   "by hand",
+   "re-rig",
+   "rig"
+  ]
+ ],
+ "blokker": [
+  [
+   "Line, garn og teiner trekkes med hver sin haler: linehaler, garnhaler og teinehaler. De kjøpes under **Elektronikk og haler** i utstyrsbutikken og monteres der ([[montering]]).",
+   "Line, nets and pots are hauled with a hauler each: a line hauler, a net hauler and a pot hauler. They are bought under **Electronics and haulers** at the tackle shop and fitted there ([[montering]])."
+  ],
+  {
+   "li": [
+    [
+     "Line og teiner kan aldri trekkes uten haler.",
+     "Line and pots can never be hauled without a hauler."
+    ],
+    [
+     "Garnhaleren passer båter fra [[haler.garn.lengde]] m, og der trengs den for å rigge for garn. På mindre båter trekkes garna for hånd over ripa, og det tar [[redskap.garn.hand]] ganger så lang tid.",
+     "The net hauler fits boats from [[haler.garn.lengde]] m, and there it is needed to rig for nets. On smaller boats the nets are drawn by hand over the rail, and that takes [[redskap.garn.hand]] times as long."
+    ],
+    [
+     "Teinehaleren passer bare båter som har plass til teiner.",
+     "The pot hauler fits only boats with room for pots."
+    ],
+    [
+     "Når haleren er om bord, rigger du om mellom juksa, line, garn og teiner under **Om bord › Redskap**, når alt redskapet er tatt opp av sjøen.",
+     "Once the hauler is aboard, you re-rig between the jig, line, nets and pots under **Aboard › Gear**, once all the gear is out of the sea."
+    ],
+    [
+     "Halerne har trinn som trekker fortere, kjøpt ett om gangen i utstyrsbutikken. Halerne følger med til en ny båt når de passer henne, men trinnene blir igjen på den gamle ([[innbytte]]).",
+     "The haulers have tiers that haul faster, bought one at a time at the tackle shop. The haulers come along to a new boat when they fit her, but the tiers stay with the old one ([[innbytte]])."
+    ]
+   ]
+  }
+ ],
+ "se": [
+  "line",
+  "garn",
+  "teiner-og-krabbe",
+  "innbytte"
+ ]
+}

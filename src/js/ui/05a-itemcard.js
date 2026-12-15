@@ -119,7 +119,7 @@ const ICFX = {
   sonar:() => ['Ser fisken 1,5 nm rundt · skiller torsk, hyse og sei · fra 10 m', 'Sees the fish 1.5 nm around · tells cod, haddock and saithe apart · from 10 m'],
   plotter:() => ['Dybdefarger, relieff og dybdekurver', 'Depth colours, relief and contours'],
   vhf:() => ['Kulingvarsel og nødanrop uten mobildekning', 'Gale warnings and distress calls without mobile coverage'],
-  ais:() => ['Andre ser deg på AIS · raskere hjelp ved nød', 'Others see you on AIS · faster help in distress'],
+  ais:() => ['Påbudt fra 15 m', 'Required from 15 m'],   // (OV6, steg 245: «raskere hjelp ved nød» was not so; no code reads equip.ais)
   brovakt:() => ['Piper etter 3 min om du døser av ved roret', 'Beeps after 3 min if you doze at the wheel'],
   radar:() => ['Kuppel på styrhustaket · til 12 m · 6 nm: land, båter, egne bøyer, sjøfugl over fisk og byger', 'A dome on the wheelhouse · up to 12 m · 6 nm: land, boats, your buoys, seabirds over fish and showers'],
   radarA:() => ['Åpen antenne på fire fot i masta · 10–21 m · 8 nm, ser sjøfugl over fisk til 6 nm og byger lenger enn kuppelen', 'A four-foot open array on the mast · 10–21 m · 8 nm, sees seabirds over fish out to 6 nm and showers further than the dome'],
@@ -163,25 +163,27 @@ const icFx = k => { const f = ICFX[k]; if (!f) return ''; const v = f(); return 
 const icTierFx = (k, lv) => { const v = icTierLine(k, lv); return icL(v[0], v[1]); };
 // the anchor beside the price: what the same work costs another way (the hand, the hand jig), only where it is a fair comparison
 const ICANCHOR = {
-  linehaler:() => icL('for hånd: ' + fmt(GEAR.line.hand, 1) + '× tid', 'by hand: ' + fmt(GEAR.line.hand, 1) + '× the time'),
-  garnhaler:() => icL('for hånd: ' + fmt(GEAR.garn.hand, 1) + '× tid', 'by hand: ' + fmt(GEAR.garn.hand, 1) + '× the time'),
+  // (OV6, steg 245: the haulers said «for hånd: 2× tid», but line and pots are never hauled by hand, and nets only on a boat no net
+  // hauler fits, handGear in core/10-gear.js; so neither card's boat can haul by hand)
   jukse:() => icL('håndjuksa ' + kr(PRICE.gear), 'hand jig ' + kr(PRICE.gear))
 };
-// the Håndboka's entry each card's «Mer» opens (the search in the app is set to its title)
-const ICMORE = {jig:'juksa', kgear:'kveiteutstyr', jukse:'juksa', jigset:'kroker', linehaler:'halere', garnhaler:'halere', teinehaler:'halere', krabbekar:'teiner', drivanker:'juksa',
+// the handbook page each card's «Mer» opens (OV6, steg 245: the old entries of the handbook's kap. 8 are pages in src/handbok/ now; the build
+// stops a page that is not there, tools/handbok/sider.mjs henvisninger)
+const ICMORE = {jig:'juksa', kgear:'kveitepilk', jukse:'juksa', jigset:'slitasje', linehaler:'halere', garnhaler:'halere', teinehaler:'halere', krabbekar:'teiner-og-krabbe', drivanker:'juksa',
   chirp:'elektronikk', sonar:'elektronikk', plotter:'elektronikk', vhf:'elektronikk', ais:'elektronikk', brovakt:'elektronikk', radar:'elektronikk', radarA:'elektronikk',
-  antigro:'montering', motor90:'montering', olje:'klaer', varme:'klaer', ice:'is', bait:'agn', net:'garn', line:'line', pot:'teiner', kit:'blaser', heavy:'blaser', hooks:'kroker', kniv:'kniv', hott:'hott',
-  jukseLv:'juksa', juksesett:'kroker', linesetter:'line', garnrenne:'garn', linehalerLv:'halere', garnhalerLv:'halere', teinehalerLv:'halere', linesetterLv:'line'};   // (OPP2; the line setter and the net chute get their own entries with OPP4's kap. 8)
+  antigro:'montering', motor90:'montering', olje:'klaer-og-kulde', varme:'klaer-og-kulde', ice:'is-og-kvalitet', bait:'agn-og-egning', net:'garn', line:'line', pot:'teiner-og-krabbe', kit:'blaasesett', heavy:'blaasesett',
+  hooks:'slitasje', kniv:'kniv-hott-og-propell', hott:'kniv-hott-og-propell', jukseLv:'juksa', juksesett:'slitasje', linesetter:'line', garnrenne:'garn', linehalerLv:'halere', garnhalerLv:'halere',
+  teinehalerLv:'halere', linesetterLv:'line'};
 // the card. o: {k (picture, line, anchor, «Mer»), name, sub (small after the name), fx (instead of the line), price (kr or text), anchor,
 // cond (0–1 with its label), have (a line in green, «Om bord»), note, btns (html), body (html after the price), id}
 function itemCard(o){
-  const k = o.k, fx = o.fx != null ? o.fx : icFx(k), an = o.anchor != null ? o.anchor : ICANCHOR[k] ? ICANCHOR[k]() : '', hb = o.hb === false || typeof hbById !== 'function' ? null : o.hb ? hbById(o.hb) : ICMORE[k] ? hbById('lex_' + ICMORE[k]) : null;   // (o.hb: another entry, or false for none; o.cls and o.attr: the yard's upgrade cards, D3)
+  const k = o.k, fx = o.fx != null ? o.fx : icFx(k), an = o.anchor != null ? o.anchor : ICANCHOR[k] ? ICANCHOR[k]() : '', hb = o.hb === false ? null : o.hb || ICMORE[k] || null;   // (o.hb: another page, or false for none; o.cls and o.attr: the yard's upgrade cards, D3)
   const pr = o.price == null ? '' : '<div class="ic-pr"><b>' + (typeof o.price === 'number' ? kr(o.price) : o.price) + '</b>' + (an ? '<span class="ic-an">' + an + '</span>' : '') + '</div>';
   const cond = o.cond == null ? '' : '<div class="ic-cond"><span>' + (o.condL || icL('Stand', 'Condition')) + '</span><span>' + Math.round(o.cond * 100) + ' %</span></div><div class="ph-bar"><i style="width:' + Math.round(Math.max(0, Math.min(1, o.cond)) * 100) + '%"></i></div>';
   return '<div class="ph-card ic' + (o.cls ? ' ' + o.cls : '') + '" id="' + (o.id || 'ic-' + k) + '" data-ic="' + (o.ic || k) + '"' + (o.attr || '') + '><div class="ic-pic">' + icPic(o.pic || k) + '</div><div class="ic-b"><h4>' + o.name + (o.sub ? ' <small>' + o.sub + '</small>' : '') + '</h4>' +
     (fx ? '<p class="ic-fx">' + fx + '</p>' : '') + pr + cond + (o.body || '') + (o.have ? '<p class="ic-have">' + o.have + '</p>' : '') + (o.note ? '<p class="ph-note">' + o.note + '</p>' : '') +
     (o.btns ? '<div class="ic-btns">' + o.btns + '</div>' : '') +
-    (hb ? '<button type="button" class="ic-more" data-pa="open" data-a="handbok" data-hbid="' + hb.id + '">' + icL('Mer om ', 'More on ') + icL(hb.t[0], hb.t[1]).toLowerCase() + ' ›</button>' : '') + '</div></div>';
+    (hb ? '<button type="button" class="ic-more" data-pa="open" data-a="handbok" data-hbid="' + hb + '">' + icL('Mer i Håndboka ›', 'More in the handbook ›') + '</button>' : '') + '</div></div>';
 }
 // a buy button that confirms in itself: the first tap turns it into «Bekreft · price» with a small ✕ beside it for four seconds
 const IC_CONFIRM_MS = 4000;

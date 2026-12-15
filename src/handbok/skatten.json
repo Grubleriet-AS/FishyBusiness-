@@ -1,0 +1,108 @@
+{
+ "id": "skatten",
+ "emne": "okonomi",
+ "type": "fakta",
+ "tittel": [
+  "Banken og skatten",
+  "The bank and the tax"
+ ],
+ "ord": [
+  [
+   "skatt",
+   "skatten",
+   "skattekonto",
+   "forskuddsskatt",
+   "fiskerfradrag",
+   "bank",
+   "banken",
+   "brukskonto",
+   "sparekonto",
+   "lån",
+   "kassekreditt",
+   "enk",
+   "as",
+   "aksjeselskap",
+   "regnskap",
+   "regnet",
+   "regnes",
+   "beregnet"
+  ],
+  [
+   "tax",
+   "the tax",
+   "tax account",
+   "advance tax",
+   "fisherman's deduction",
+   "bank",
+   "the bank",
+   "current account",
+   "savings account",
+   "loan",
+   "overdraft",
+   "sole proprietorship",
+   "limited company",
+   "accounts",
+   "reckoned",
+   "calculated"
+  ]
+ ],
+ "blokker": [
+  [
+   "Banken finner du under **Bygd › Bank**, med fanene **Kontoer** og **Regnskap**. Der er brukskontoen, skattekontoen og sparekontoen, lånene og regnskapet for året.",
+   "The bank is under **Village › Bank**, with the tabs **Accounts** and **Books**. There are the current account, the tax account and the savings account, the loans and the year's books."
+  ],
+  {
+   "h": [
+    "Skatten",
+    "The tax"
+   ]
+  },
+  {
+   "li": [
+    [
+     "Du betaler skatt av overskuddet: inntektene minus kostnadene og avskrivningen på båtene. Regnskapet viser resultatet før og etter skatt.",
+     "You pay tax on the profit: the income less the costs and the depreciation of the boats. The books show the result before and after tax."
+    ],
+    [
+     "Fiskerfradraget trekker [[skatt.fisker.pst]] % av overskuddet fra, høyst [[skatt.fisker.maks]] kr, når du har vært [[skatt.fisker.dager]] dager på sjøen selv i året.",
+     "The fisherman's deduction takes [[skatt.fisker.pst]] % of the profit off, at most [[skatt.fisker.maks]] kr, when you have been [[skatt.fisker.dager]] days at sea yourself in the year."
+    ],
+    [
+     "Som enkeltpersonforetak betaler du forskuddsskatt fire ganger i året, og resten etter oppgjøret året etter. Et aksjeselskap betaler [[skatt.as.pst]] % av overskuddet, året etter.",
+     "As a sole proprietorship you pay advance tax four times a year, and the rest after the settlement the year after. A limited company pays [[skatt.as.pst]] % of the profit, the year after."
+    ],
+    [
+     "Skatteetaten sier fra en uke før hver betaling, og skatten tas først fra skattekontoen.",
+     "The Tax Administration says so a week before each payment, and the tax is taken from the tax account first."
+    ]
+   ]
+  },
+  {
+   "h": [
+    "Skattekontoen",
+    "The tax account"
+   ]
+  },
+  [
+   "Etter hver levering og hvert oppdrag settes det av på skattekontoen, så pengene står der når skatten kommer: som standard det skatten på overskuddet så langt blir, høyst halvparten av det som kommer inn, eller en fast andel du velger under **Kontoer**. Det står nederst på sluttseddelen ([[sluttseddelen-og-trekkene]]).",
+   "After each landing and each mission, money is put aside in the tax account, so it is there when the tax comes: by default what the tax on the profit so far comes to, at most half of what comes in, or a fixed share you choose under **Accounts**. It stands at the bottom of the landing note ([[sluttseddelen-og-trekkene]])."
+  ],
+  [
+   "Båtlån fra Kystbanken søker du om i **Båthandel** på verftet når du kjøper, og banken vil se tre leveringer først. Hvor mye egenkapital som trengs, står i [[selge-kvoten]].",
+   "You apply for a boat loan from Kystbanken in the **Boat market** at the yard when you buy, and the bank wants to see three landings first. How much equity it takes is in [[selge-kvoten]]."
+  ]
+ ],
+ "se": [
+  "sluttseddelen-og-trekkene",
+  "selge-kvoten"
+ ],
+ "kilde": [
+  [
+   "Skatteetaten: fiskerfradraget (skatteloven § 6-61) og skattesatsene for 2026",
+   "The Norwegian Tax Administration: the fisherman's deduction (the Tax Act § 6-61) and the tax rates for 2026"
+  ]
+ ],
+ "flater": [
+  "bank"
+ ]
+}

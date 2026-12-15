@@ -1,0 +1,90 @@
+{
+ "id": "redning",
+ "emne": "sikkerhet",
+ "type": "fakta",
+ "tittel": [
+  "Redning: slep og nødanrop",
+  "Rescue: towing and distress calls"
+ ],
+ "ord": [
+  [
+   "redning",
+   "redningsselskapet",
+   "slep",
+   "taue",
+   "grunnstøtt",
+   "på grunn",
+   "tom for diesel",
+   "motorstopp",
+   "nødanrop",
+   "mayday",
+   "medlem",
+   "lekk",
+   "synke",
+   "kasko"
+  ],
+  [
+   "rescue",
+   "tow",
+   "towing",
+   "aground",
+   "run aground",
+   "out of fuel",
+   "engine failure",
+   "distress call",
+   "mayday",
+   "member",
+   "leak",
+   "sink",
+   "hull insurance"
+  ]
+ ],
+ "blokker": [
+  [
+   "Redning-appen hjelper når båten ikke kommer seg videre selv. Hjelpen går til nærmeste verft, der skroget repareres.",
+   "The Rescue app helps when the boat cannot get on by herself. The help goes to the nearest yard, where the hull is repaired."
+  ],
+  {
+   "li": [
+    [
+     "**Be om slep** og **Ring etter slep**: [[redning.slep]] kr, og du beholder fangsten. Står tanken nesten tom, får du litt drivstoff.",
+     "**Request a tow** and **Call for a tow**: [[redning.slep]] kr, and you keep the catch. When the tank is nearly empty, you get a little fuel."
+    ],
+    [
+     "**Nødanrop** og **MAYDAY**, bekreftet: [[redning.mayday]] kr, og fangsten går tapt.",
+     "**Distress call** and **MAYDAY**, confirmed: [[redning.mayday]] kr, and the catch is lost."
+    ],
+    [
+     "Første slep er gratis. Som medlem, for [[redning.medlem]] kr i året, betaler du ingenting.",
+     "The first tow is free. As a member, for [[redning.medlem]] kr a year, you pay nothing."
+    ],
+    [
+     "Sitter båten fast på grunn, kan du flytte henne ut på trygt vann fra appen, uten kostnad.",
+     "When the boat is stuck aground, you can move her out to safe water from the app, at no cost."
+    ]
+   ]
+  },
+  {
+   "h": [
+    "Grunnstøting",
+    "Running aground"
+   ]
+  },
+  [
+   "På sand blir det riper og skade på ror og propell. På fjell kan skroget få hull, og en lekkasje fyller maskinrommet til motoren stopper; da sleper redningsbåten deg til et verft. Båten synker ikke.",
+   "On sand there are scratches and damage to the rudder and the propeller. On rock the hull can be holed, and a leak fills the engine room until the engine stops; then the rescue boat tows you to a yard. The boat does not sink."
+  ],
+  [
+   "Andre båter kan be om hjelp på VHF. Svarer du på mann over bord og får personen opp selv, får du et merke og en sak i Kystposten, men ingen bergelønn. Svarer du på motorstopp, blir slepet et oppdrag med betaling.",
+   "Other boats can call for help on the VHF. If you answer a man overboard and get the person up yourself, you get a badge and a story in Kystposten, but no salvage. If you answer an engine failure, the tow becomes a paid mission."
+  ]
+ ],
+ "se": [
+  "mann-over-bord",
+  "autonav-nei",
+  "vaeret-og-bolgene"
+ ],
+ "flater": [
+  "redning"
+ ]
+}

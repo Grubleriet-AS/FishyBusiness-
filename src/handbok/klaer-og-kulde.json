@@ -1,0 +1,63 @@
+{
+ "id": "klaer-og-kulde",
+ "emne": "mannskap",
+ "type": "fakta",
+ "tittel": [
+  "Klær og kulde",
+  "Clothes and the cold"
+ ],
+ "ord": [
+  [
+   "klær",
+   "kulde",
+   "kald",
+   "kaldt",
+   "frost",
+   "vått",
+   "regn",
+   "oljehyre",
+   "varmedress",
+   "hansker",
+   "vind"
+  ],
+  [
+   "clothes",
+   "clothing",
+   "cold",
+   "freezing",
+   "frost",
+   "wet",
+   "rain",
+   "oilskins",
+   "thermal suit",
+   "gloves",
+   "wind"
+  ]
+ ],
+ "blokker": [
+  [
+   "Kalde og våte hender fisker dårligere. Kulda kommer av lufta og vinden sammen, og du blir våt av regn og sjøsprøyt. Da går juksa og trekket av redskapet saktere, og kulda står i statusboksen med hvor mye den koster.",
+   "Cold, wet hands fish worse. The cold comes from the air and the wind together, and you get wet from rain and spray. Then the jig and the hauling of the gear go slower, and the cold stands in the status box with how much it costs."
+  ],
+  {
+   "li": [
+    [
+     "**Oljehyre** holder deg tørr, og **varmedressen** holder varmen. Begge kjøpes i utstyrsbutikken, under **Klær til mannskapet**.",
+     "**Oilskins** keep you dry, and **the thermal suit** keeps you warm. Both are bought at the tackle shop, under **Clothes for the crew**."
+    ],
+    [
+     "Alle om bord trenger sine egne klær: settene om bord deles på deg og mannskapet på turen, og klærne hører til båten.",
+     "Everyone aboard needs their own clothes: the sets aboard are shared among you and the crew on the trip, and the clothes belong to the boat."
+    ],
+    [
+     "Mannskapet fryser mindre under le-dekk og med tørkerom, og mer i en åpen båt. Kulde gir dårligere humør.",
+     "The crew freeze less under a shelter deck and with a drying room, and more in an open boat. Cold gives worse spirits."
+    ]
+   ]
+  }
+ ],
+ "se": [
+  "maten-om-bord",
+  "fiskeutstyr"
+ ]
+}

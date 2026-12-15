@@ -1,0 +1,68 @@
+{
+ "id": "planen-og-vaeret",
+ "emne": "drift",
+ "type": "sporsmaal",
+ "tittel": [
+  "Planen er klar, men båten går ikke: er det været?",
+  "The plan is ready, but the boat does not go: is it the weather?"
+ ],
+ "ord": [
+  [
+   "går ikke",
+   "går ikke ut",
+   "venter",
+   "for mye sjø",
+   "sjø",
+   "bølger",
+   "vær",
+   "været",
+   "ligger i havn",
+   "kommer ikke ut",
+   "vind",
+   "klar"
+  ],
+  [
+   "does not go",
+   "will not go out",
+   "waits",
+   "too much sea",
+   "sea",
+   "waves",
+   "weather",
+   "stays in port",
+   "cannot get out",
+   "wind",
+   "ready"
+  ]
+ ],
+ "blokker": [
+  [
+   "Oftest ja. En kystbåt sendes ikke ut i mer sjø enn [[plan.sjo.pst]] % av den røde bølgegrensen hennes i Vær-varselet, og aldri i mer enn [[plan.sjo.maks]] m. Vinden alene holder henne ikke inne. Havfiskefartøyene har egne grenser for vind og sjø. Grensen står i raden **Vær** i planen.",
+   "Mostly yes. A coastal boat is not sent out in more sea than [[plan.sjo.pst]] % of her red wave height in the Weather forecast, and never in more than [[plan.sjo.maks]] m. The wind alone does not keep her in. The ocean vessels have limits of their own for wind and sea. The limit stands in the row **Weather** in the plan."
+  ],
+  {
+   "li": [
+    [
+     "I havn venter planen på den første timen sjøen er under grensen, og sier når båten går. Kommer det ingen slik time de nærmeste timene, går dagen ut, og båten går til vanlig tid neste dag.",
+     "In port the plan waits for the first hour the sea is under the limit, and says when the boat goes. When no such hour comes in the next few hours, the day is lost, and she goes at the usual hour the next day."
+    ],
+    [
+     "På sjøen går båten i ly eller hjem når sjøen øker over grensen, og ut igjen når været tillater det.",
+     "At sea the boat runs for shelter or home when the sea rises over the limit, and out again when the weather allows."
+    ],
+    [
+     "Været stopper aldri planen; den venter.",
+     "The weather never stops the plan; it waits."
+    ]
+   ]
+  },
+  [
+   "Bølgegrensene for hver båt står i [[vaeret-og-bolgene]]. Står planen stille av en annen grunn, se [[driftsplanen-stopper]].",
+   "The wave heights of each boat are in [[vaeret-og-bolgene]]. When the plan stands still for another reason, see [[driftsplanen-stopper]]."
+  ]
+ ],
+ "se": [
+  "vaeret-og-bolgene",
+  "driftsplanen-stopper"
+ ]
+}

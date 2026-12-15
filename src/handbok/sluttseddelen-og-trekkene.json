@@ -1,0 +1,111 @@
+{
+ "id": "sluttseddelen-og-trekkene",
+ "emne": "okonomi",
+ "type": "fakta",
+ "tittel": [
+  "Sluttseddelen: trekkene, MVA og lotten",
+  "The landing note: the levies, VAT and the shares"
+ ],
+ "ord": [
+  [
+   "sluttseddel",
+   "sluttseddelen",
+   "trekk",
+   "trekkene",
+   "avgift",
+   "avgifter",
+   "lagsavgift",
+   "produktavgift",
+   "mva",
+   "moms",
+   "netto",
+   "brutto",
+   "oppgjør",
+   "til kassa",
+   "skattekonto"
+  ],
+  [
+   "landing note",
+   "levies",
+   "levy",
+   "deductions",
+   "fees",
+   "sales fee",
+   "product levy",
+   "vat",
+   "net",
+   "gross",
+   "settlement",
+   "to the cash box",
+   "tax account"
+  ]
+ ],
+ "blokker": [
+  [
+   "Sluttseddelen kommer når du leverer. Øverst står fisken: art, størrelse, kvalitet, kilo, pris og sum, sløyd eller rund. Under står trekkene, så lotten og hva som går i kassa.",
+   "The landing note comes when you land. At the top stands the fish: species, size, grade, kilos, price and sum, gutted or round. Below stand the levies, then the shares and what goes into the cash box."
+  ],
+  {
+   "h": [
+    "Trekkene",
+    "The levies"
+   ]
+  },
+  {
+   "li": [
+    [
+     "Lagsavgift til salgslaget: [[trekk.lag]] % av alt.",
+     "The sales organisation's fee: [[trekk.lag]] % of the whole."
+    ],
+    [
+     "Av resten: pensjonstrekk [[trekk.pens]] %, produktavgift til folketrygden [[trekk.prod]] %, fiskeriforskningsavgift [[trekk.forsk]] % og ressursavgift [[trekk.ress]] %.",
+     "Of the rest: the pension levy [[trekk.pens]] %, the product levy to the national insurance [[trekk.prod]] %, the fisheries research levy [[trekk.forsk]] % and the resource levy [[trekk.ress]] %."
+    ],
+    [
+     "Kontrollavgift, [[trekk.ktrl]] %, bare for de største båtene, havfiskefartøyene medregnet.",
+     "The control levy, [[trekk.ktrl]] %, only for the largest boats, the ocean vessels included."
+    ]
+   ]
+  },
+  {
+   "h": [
+    "MVA",
+    "VAT"
+   ]
+  },
+  [
+   "Når salget har passert [[mva.grense]] kr på tolv måneder, er fisket ditt i Merverdiavgiftsregisteret. Da legges [[mva.pst]] % MVA på oppgjøret, og den samme summen går videre til staten. Den står på sluttseddelen, men koster deg ingenting.",
+   "When the sales have passed [[mva.grense]] kr in twelve months, your fishing is in the VAT register. Then [[mva.pst]] % VAT is added to the settlement, and the same sum is passed on to the state. It stands on the landing note, but costs you nothing."
+  ],
+  {
+   "h": [
+    "Lotten og kassa",
+    "The shares and the cash box"
+   ]
+  },
+  [
+   "Etter trekkene trekkes turens felleskostnader, og det som er igjen, deles med mannskapet ([[lott]]). Din lott og båtens del går i kassa. Nederst står det som er satt av på skattekontoen og til fast sparing, og det som er igjen på brukskontoen ([[skatten]]).",
+   "After the levies the trip's common costs come off, and what is left is shared with the crew ([[lott]]). Your share and the boat's part go into the cash box. At the bottom stand what was put aside in the tax account and for regular savings, and what is left in the current account ([[skatten]])."
+  ],
+  [
+   "Fisk som er inndratt, står for seg med vederlaget ([[inndratt]]).",
+   "Fish that is confiscated stands apart with the compensation ([[inndratt]])."
+  ]
+ ],
+ "se": [
+  "levere-fisken",
+  "lott",
+  "skatten",
+  "inndratt"
+ ],
+ "kilde": [
+  [
+   "Skatteetaten: merverdiavgift ved omsetning av fisk gjennom fiskesalgslag (merverdiavgiftsloven § 2-1, grensen på 50 000 kr)",
+   "The Norwegian Tax Administration: VAT on fish sold through a fish sales organisation (the VAT Act § 2-1, the NOK 50,000 threshold)"
+  ],
+  [
+   "Fiskeridirektoratet og salgslagene: avgiftene på førstehåndsomsetningen av fisk (produktavgift, ressursavgift, kontrollavgift)",
+   "The Directorate of Fisheries and the sales organisations: the levies on the first-hand sale of fish (product levy, resource levy, control levy)"
+  ]
+ ]
+}

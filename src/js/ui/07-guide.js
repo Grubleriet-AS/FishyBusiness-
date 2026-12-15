@@ -387,7 +387,7 @@ function portSlip(){
     if (tk.sum > 0 || ls.lott > 0) h.push(row('<b>' + LN('Til kassa', 'To the cash box') + '</b>', '', '<b>' + fmt(ls.total - tk.sum - ls.lott - (ls.coopKr || 0), 0) + '</b>', 'sum'));
     // what the bank took of it: the set-aside for the tax and the regular savings, and what is left on the current account (Discord 11.12.2026)
     { const sk = ls.skatt || [0, 0], kassa = ls.total - tk.sum - ls.lott - (ls.coopKr || 0);
-      if (sk[0] > 0) h.push(row(LN('Satt av til skattekontoen (Bygd › Bank)', 'Set aside on the tax account (Bygd › Bank)'), '', '−' + fmt(sk[0], 0)));
+      if (sk[0] > 0) h.push(row(LN('Satt av til skattekontoen (Bygd › Bank)', 'Set aside on the tax account (Village › Bank)'), '', '−' + fmt(sk[0], 0)));
       else if (sk[0] < 0) h.push(row(LN('Tilbake fra skattekontoen, mer var satt av enn skatten', 'Back from the tax account, more was set aside than the tax'), '', '+' + fmt(-sk[0], 0)));
       if (sk[1] > 0) h.push(row(LN('Fast sparing', 'Regular savings'), '', '−' + fmt(sk[1], 0)));
       if (sk[0] || sk[1] > 0) h.push(row('<b>' + LN('På brukskontoen', 'On the current account') + '</b>', '', '<b>' + fmt(kassa - sk[0] - sk[1], 0) + '</b>', 'sum')); }

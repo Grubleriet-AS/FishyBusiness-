@@ -60,17 +60,20 @@ async def main():
         fit = json.loads(await J(FIT)); check(not fit['wide'] and not fit['small'] and fit['sw'] <= fit['cw'] + 1, 'liggende: ingenting stikker ut av skuffen, knappene er store nok', fit)
         await pg.screenshot(path='itemcard_fiske_liggende.png')
 
-        # «Mer» opens the one entry in the Håndboka, with the way back to the whole book
+        # «Mer» opens the handbook's page (OV6, steg 245: the old entries of kap. 8 are pages in src/handbok/ now), and ‹ closes the phone
+        # again, since it was opened from the drawer
         await pg.evaluate("document.querySelector('#drawerBody [data-ic=net] .ic-more').click()"); await pg.wait_for_timeout(400)
-        r = json.loads(await J("{open:PHONE.isOpen(), h:(document.querySelector('#phone .hb-list .ph-card h4') || {}).textContent, n:document.querySelectorAll('#phone .hb-list .ph-card').length, txt:(document.querySelector('#phone .hb-list .ph-card p') || {}).textContent || '', all:!!document.querySelector('#phone [data-pa=hball]')}"))
-        check(r['open'] and r['h'] == 'Garn' and r['n'] == 1 and '62° N' in r['txt'] and r['all'], '«Mer om garn» åpner Håndboka på garn, med leksikonteksten og «Hele Håndboka»', r)
-        await pg.evaluate("document.querySelector('#phone [data-pa=hball]').click()"); await pg.wait_for_timeout(300)
-        # (OV2, 14.12.2026: «Hele Håndboka» is the front page; the tips and the lexicon are its part «Tips underveis», checked as before)
-        fp = json.loads(await J("{front:!!document.querySelector('#phone [data-pa=hbtips]')}"))
-        check(fp['front'], '«Hele Håndboka» går til forsida, med «Tips underveis»', fp)
+        await pg.wait_for_function("OPPSLAG.klar() && !!document.querySelector('#phone .hb-side')", timeout=20000)
+        r = json.loads(await J("{open:PHONE.isOpen(), side:HBUI.side, btn:(document.querySelector('#drawerBody [data-ic=net] .ic-more') || {}).textContent || '', h:(document.querySelector('#phone .hb-side h3, #phone .hb-side h2, #phone .hb-side h4') || {}).textContent || '', txt:(document.querySelector('#phone .hb-side') || {}).textContent || '', up:!!document.querySelector('#phone .hb-up[data-pa=close]')}"))
+        check(r['open'] and r['side'] == 'garn' and '156' in r['txt'] and 'Torskegarn' in r['txt'] and r['up'], '«Mer i Håndboka» på garnet åpner siden om garn, med tabellen, og ‹ lukker telefonen', r)
+        await pg.evaluate("document.querySelector('#phone .hb-up[data-pa=close]').click()"); await pg.wait_for_timeout(300)
+        check(not json.loads(await J("PHONE.isOpen()")), '‹ fra en side åpnet i skuffen lukker telefonen', '')
+        # (the tips are still there, without the lexicon: kap. 8 is gone, and every chapter has its «Jeg kan dette»)
+        # (as from the home screen: the app opened by its icon starts on the front page, ui/phone/14-act.js)
+        await pg.evaluate("(() => { HBUI.vis = null; HBUI.q = ''; PHONE.show(true); PHONE.open('handbok'); })()"); await pg.wait_for_timeout(300)
         await pg.evaluate("document.querySelector('#phone [data-pa=hbtips]').click()"); await pg.wait_for_timeout(300)
-        r = json.loads(await J("{n:document.querySelectorAll('#phone .hb-list .ph-card').length, dots:document.querySelectorAll('#phone .hb-list [id^=hb-lex_] .hb-dot').length, skip:document.querySelectorAll('#phone [data-pa=hbskip]').length, chs:HB_CH.length}"))
-        check(r['n'] > 20 and r['dots'] == 0 and r['skip'] == r['chs'] - 1, 'hele Håndboka igjen; oppslagskapitlet har ingen prikker og ingen «Jeg kan dette»', r)
+        r = json.loads(await J("{n:document.querySelectorAll('#phone .hb-list .ph-card').length, lex:HB.filter(t => t.lex || /^lex_/.test(t.id)).length, skip:document.querySelectorAll('#phone [data-pa=hbskip]').length, chs:HB_CH.length}"))
+        check(r['n'] > 20 and r['lex'] == 0 and r['skip'] == r['chs'], 'Tips underveis: tipsene, ingen leksikonoppføringer, og «Jeg kan dette» på hvert kapittel', r)
         await pg.evaluate("PHONE.show(false)")
 
         # electronics and haulers: the equipment and the clothes are cards too

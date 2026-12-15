@@ -1,0 +1,67 @@
+{
+ "id": "torsken",
+ "emne": "fisk",
+ "type": "sporsmaal",
+ "tittel": [
+  "Hvor er det torsk?",
+  "Where is the cod?"
+ ],
+ "ord": [
+  [
+   "torsk",
+   "torsken",
+   "møre",
+   "sunnmøre",
+   "nordmøre",
+   "romsdal",
+   "ålesund",
+   "skrei",
+   "skreien",
+   "kysttorsk",
+   "sør",
+   "vestlandet"
+  ],
+  [
+   "cod",
+   "the cod",
+   "more",
+   "sunnmore",
+   "alesund",
+   "skrei",
+   "coastal cod",
+   "south",
+   "western norway"
+  ]
+ ],
+ "blokker": [
+  [
+   "Det er torsk langs hele kysten, også på Møre, men langt mer i nord. Hvor mye det er på hvert sted og i hver måned, bygger på det kystflåten faktisk har levert der.",
+   "There is cod along the whole coast, on Møre too, but far more in the north. How much there is at each place and in each month builds on what the coastal fleet has actually landed there."
+  ],
+  {
+   "li": [
+    [
+     "**Skreien** kommer inn om vinteren og våren, mest i Finnmark, Troms, Vesterålen og Lofoten. Den kommer senere jo lenger sør du er, og sør for Stad er det nesten ingen.",
+     "**The skrei** comes in during the winter and the spring, most in Finnmark, Troms, Vesterålen and Lofoten. It comes later the further south you are, and south of Stad there is almost none."
+    ],
+    [
+     "**På Møre** er det mest torsk om vinteren og tidlig på våren.",
+     "**On Møre** there is most cod in the winter and early spring."
+    ],
+    [
+     "**Dypet** står på kortet for torsk i Fiskeguiden, og ekkoloddet viser hvor den står ([[ekkoloddet]]).",
+     "**The depth** is on the cod's card in the Fish guide, and the echo sounder shows where it stands ([[ekkoloddet]])."
+    ],
+    [
+     "**Kvoten:** hvor mye torsk du kan lande, står i [[torskekvoten]].",
+     "**The quota:** how much cod you may land is in [[torskekvoten]]."
+    ]
+   ]
+  }
+ ],
+ "se": [
+  "hvor-er-fisken",
+  "torskekvoten",
+  "fiskeguiden"
+ ]
+}

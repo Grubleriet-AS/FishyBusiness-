@@ -19,8 +19,11 @@ async def main():
         await pg.evaluate("""(() => { S.tut = 0; const b = S.boat; b.type = 'sjark'; applyVessel(); S.equip.radar = true; S.settings.radar = true; openPlotter(); plotSetOpen(true); })()""")
         await pg.wait_for_timeout(500)
         r = json.loads(await pg.evaluate("""JSON.stringify((() => { const leg = document.querySelector('#plotSet .rdleg'), C = RADV.COL, hex = c => parseInt(c.slice(1, 3), 16) + ',' + parseInt(c.slice(3, 5), 16) + ',' + parseInt(c.slice(5, 7), 16);
-          const hb = HB.find(x => x.id === 'lex_elektronikk'); return {leg:leg ? leg.textContent : '', sw:leg ? leg.querySelectorAll('.rdk').length : 0, bird:C.bird, land:C.land,
-            card:ICFX.radar()[0] + ' | ' + ICFX.radarA()[0], hb:hb ? hb.no : ''}; })())"""))
+          const hb = null; return {leg:leg ? leg.textContent : '', sw:leg ? leg.querySelectorAll('.rdk').length : 0, bird:C.bird, land:C.land,
+            card:ICFX.radar()[0] + ' | ' + ICFX.radarA()[0]}; })())"""))
+        # (OV6, steg 245: the old entry «Elektronikk» is the handbook page src/handbok/elektronikk.json, fetched when the handbook opens)
+        await pg.evaluate("OPPSLAG.hent()"); await pg.wait_for_function("OPPSLAG.klar()", timeout=20000)
+        r['hb'] = await pg.evaluate("(() => { const s = OPPSLAG.side('elektronikk'); return s ? s.blokker.map(b => Array.isArray(b) ? b[0] : '').join(' ') : ''; })()")
         check(r['sw'] >= 5 and 'land' in r['leg'] and 'sjøfugl' in r['leg'] and 'sammenstøt' in r['leg'], 'under Innstillinger står radarbildets farger: land, båter, fare for sammenstøt, sjøfugl, bøyer', r['leg'])
         rgb = [int(r['bird'][i:i + 2], 16) for i in (1, 3, 5)]
         check(r['bird'] != r['land'] and r['bird'].lower() != '#ffb300' and not (rgb[1] > rgb[0] and rgb[1] > rgb[2]), 'sjøfuglen har sin egen farge, ikke landets oransje, det gamle ravgule eller ekkoloddets grønne', r['bird'])

@@ -1,0 +1,69 @@
+{
+ "id": "line",
+ "emne": "redskap",
+ "type": "fakta",
+ "tittel": [
+  "Line: hyseline og bankline",
+  "Line: haddock line and bank line"
+ ],
+ "ord": [
+  [
+   "line",
+   "lina",
+   "stamp",
+   "stamper",
+   "hyseline",
+   "bankline",
+   "kroker",
+   "egne",
+   "linesetter",
+   "linehaler",
+   "uegnede stamper"
+  ],
+  [
+   "line",
+   "longline",
+   "tub",
+   "tubs",
+   "haddock line",
+   "bank line",
+   "hooks",
+   "bait",
+   "line setter",
+   "line hauler",
+   "unbaited tubs"
+  ]
+ ],
+ "blokker": [
+  [
+   "Line kjøpes i stamper. **Hyseline** har [[line.hyse.kroker]] kroker i stampen og tar mest hyse. **Bankline** har [[line.bank.kroker]] større kroker og tar lange, brosme, kveite og blåkveite.",
+   "Line is bought in tubs. **Haddock line** has [[line.hyse.kroker]] hooks a tub and takes mostly haddock. **Bank line** has [[line.bank.kroker]] larger hooks and takes ling, tusk, halibut and Greenland halibut."
+  ],
+  {
+   "li": [
+    [
+     "Lina egnes med agnet du velger, i havn eller av mannskapet på sjøen ([[agn-og-egning]]).",
+     "The line is baited with the bait you choose, in port or by the crew at sea ([[agn-og-egning]])."
+    ],
+    [
+     "Den trekkes med linehaler, og kan ikke trekkes uten ([[halere]]). En linesetter over hekken gjør at stampene settes fortere.",
+     "It is hauled with a line hauler, and cannot be hauled without one ([[halere]]). A line setter over the stern lets the tubs be set faster."
+    ],
+    [
+     "Hyseline og bankline deler plassen om bord. Uegnet line du ikke trenger, selger du tilbake under **Service** i butikken ([[service-i-butikken]]).",
+     "Haddock line and bank line share the room aboard. Unbaited line you do not need you sell back under **Service** at the shop ([[service-i-butikken]])."
+    ],
+    [
+     "Hvor lenge lina bør stå, står i [[line-staatid]].",
+     "How long the line should stand is in [[line-staatid]]."
+    ]
+   ]
+  }
+ ],
+ "se": [
+  "line-staatid",
+  "agn-og-egning",
+  "autoline",
+  "halere"
+ ]
+}
