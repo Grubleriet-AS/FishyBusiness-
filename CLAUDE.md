@@ -127,7 +127,7 @@ Jonas er ikke programmerer. Skillene under fanger det han ber om i vanlige ord, 
 
 Spillet skal tjene penger. Grunnlaget og arbeidslista står i `docs/engasjement.md`. I hver avgjørelse gjelder:
 
-- **Haill for ekte penger beholdes.** Luksushaill bare som gave ved registrering og som takk for tilbakemelding. En feil fra en spillers rapport som er rettet og sluppet til produksjon, gir spilleren automatisk en bekreftelse og takk-haillen i spillet (`agent_fixed`, sendt av `klynge.py --belonn`).
+- **Haill for ekte penger beholdes.** Luksushaill bare som gave ved registrering, som takk for tilbakemelding og som den sjeldne gevinsten på lykkehjulet i puben (spillpenger, én runde per kveld; 15.12.2026, før: bare de to første). En feil fra en spillers rapport som er rettet og sluppet til produksjon, gir spilleren automatisk en bekreftelse og takk-haillen i spillet (`agent_fixed`, sendt av `klynge.py --belonn`).
 - **Krokene er ekte.** Hver ny funksjon svarer på: hva gir den spilleren å gjøre nå, i dag og denne uka?
 - **Betaling korter ned ekte avstander, aldri oppdiktede.** Aldri ventetid, energi eller trøtthet lagt inn for å selge, og aldri en ventetid forlenget for å selge mer.
 - **Alt kan nås uten å betale**, med tid og dyktighet. Innholdet legges der betalingen blir fristende av seg selv, og belønningen står i forhold til turen uten trim.
