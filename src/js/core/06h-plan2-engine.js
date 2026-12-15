@@ -320,7 +320,11 @@ function plan2WxHome(o, H, wx){
 function plan2Cut(o, why){
   const b = S.boat, pl = S.plan, H = S.t / 60; if (!pl || pl.cut) return; pl.cut = why;
   // (a haul due within three hours is still done: she waits by the gear for it, without the jig; the rest stands until tomorrow)
-  const rest = pl.wps.slice(pl.idx), keep = rest.filter(w => w.leia || w.anchor || (w.port && (w.port !== o.M || holdTotal() >= 0.5 || w.port === o.home)) || (w.act && w.act.only === 'haul' && (!w.act.due || w.act.due <= H + DRP2.cutH)));
+  // (alone aboard, a cut for your energy keeps only the hauls the energy left covers, each wait and haul at the tired pace: at 0 you fall
+  // asleep, nobody works the gear, and she drifts toward the land, 15-energy.js sleepDrift; tilbakemelding #1245)
+  const alone = why === 'energy' && meAboard() && !crewAboard().length && !(typeof lagOf === 'function' && lagOf()), endE = H + Math.max(0, S.energy || 0) / DRP2.enH;
+  let tE = H; const fits = a => { if (!alone) return true; const e = Math.max(tE, a.due || H) + (a.n || 0) * (DRP2.work.trekk[a.kind] || 0) / ENERGY.slow; if (e > endE) return false; tE = e; return true; };
+  const rest = pl.wps.slice(pl.idx), keep = rest.filter(w => w.leia || w.anchor || (w.port && (w.port !== o.M || holdTotal() >= 0.5 || w.port === o.home)) || (w.act && w.act.only === 'haul' && (!w.act.due || w.act.due <= H + DRP2.cutH) && fits(w.act)));
   for (let i = 0; i < keep.length; i++){ const w = keep[i]; if (w.act || w.port || w.anchor) continue; const nx = keep[i + 1]; w.fish = nx && nx.act && nx.act.due && nx.act.due > H ? Math.round((nx.act.due - H) * 10) / 10 : 0; }
   if (keep.some(w => w.fish > 0)) pl.noJig = true;
   pl.wps = pl.wps.slice(0, pl.idx).concat(keep); if (pl.unsafe) pl.unsafe = pl.unsafe.slice(0, pl.idx).concat(keep.map(() => false));
