@@ -32,7 +32,7 @@ async def main():
         pg.set_default_timeout(120000)
         await pg.goto(GAME_TUT)
         await pg.wait_for_selector('#ltEnv', state='visible', timeout=90000)
-        # the letter's marks for the opening's funnel (steg 219, ui/08b-letter.js letterMark, core/05-vessels.js openSum): each is in the
+        # the letter's marks for the opening's funnel (steg 254, ui/08b-letter.js letterMark, core/05-vessels.js openSum): each is in the
         # save's summary as soon as it happens, and saved (S.lastReal moves), so the save that goes up when the page is put away carries it
         LM = "(() => { const o = saveSum(S).op || {}; return [o.lm, o.lt, o.le, o.lr, o.tk, S.lastReal]; })()"
         m0 = await pg.evaluate(LM); await pg.click('#ltEnv'); m1 = await pg.evaluate(LM)

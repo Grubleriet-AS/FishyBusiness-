@@ -3041,7 +3041,7 @@ def main():
         print(ok(not OP.get('err') and OP.get('r') == {'accounts': 5, 'nosave': 1, 'old': 1, 'saved': 4, 'tk': 3, 'pk': 3, 'mp': 3, 'naust': 3, 'no3d': 1, 'f1': 2, 'ln1': 1, 'ln3': 1, 'dn': 1}
                  and OP.get('st') == [3, 3, 2, 1] and OP.get('fra') == [{'fra': 'tt-a', 'n': 2, 'tk': 1, 'pk': 1, 'mp': 1, 'naust': 1, 'f1': 0, 'ln1': 0, 'dn': 0}] and all(OP.get('no') or [False])),
               'the opening\'s funnel from the saves: the accounts of the last days (from the first game with «op»: an account from before that never saved is not new) and those that never saved, the games with «op» step by step and per link, a game begun before left out as «old», the first trip done stands for its steps, a bad count or link breaks nothing, only the admin with aal2 reads it', OP)
-        # steg 219 (20261210120000_apning2.sql; docs/planer/forste-uka.md): the letter's steps among the games whose edition has the marks
+        # steg 254 (20261210120000_apning2.sql; docs/planer/forste-uka.md): the letter's steps among the games whose edition has the marks
         # (lm), «Ta over» or the first trip done standing for all of them; the second landing; and the landings among the games begun 36
         # hours ago or more. Seen red before the migration: admin_opening had none of lm, lt, le, lr, ltk, ln2 or o36*
         O2 = {}
@@ -3063,7 +3063,7 @@ def main():
         except Exception as e:
             O2['err'] = str(e)[:300]
         print(ok(not O2.get('err') and O2.get('r') == {'saved': 6, 'lm': 5, 'lt': 5, 'le': 4, 'lr': 4, 'ltk': 3, 'tk': 4, 'ln1': 4, 'ln2': 3, 'ln3': 2, 'o36': 5, 'o36_ln1': 3, 'o36_ln2': 3, 'o36_ln3': 2}),
-              'the opening\'s funnel, steg 219: the letter shown, the envelope tapped, «Ta over» up and pressed among the games with the marks (a game from before them is left out of those), the second landing, and the landings among the games begun 36 hours ago or more (from the letter\'s own second, b, so a guest who registered lately still counts)', O2)
+              'the opening\'s funnel, steg 254: the letter shown, the envelope tapped, «Ta over» up and pressed among the games with the marks (a game from before them is left out of those), the second landing, and the landings among the games begun 36 hours ago or more (from the letter\'s own second, b, so a guest who registered lately still counts)', O2)
         # Fiskarlag 2 FL1 (20261207200000_lag2.sql, steg 198; docs/planer/fiskarlag-2.md): a player founds a lag with a name and a colour
         # and is its formann; a name with a real organisation in it, a barred word or the wrong form is refused, and a guest cannot; an open
         # lag is joined at once, one that asks waits for the formann or the board, a closed one takes an invitation; the board (three)

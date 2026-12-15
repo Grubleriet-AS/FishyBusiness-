@@ -31,7 +31,7 @@ begin
     'nosave', (select count(*) from p where not saved),
     'old', (select count(*) from p where saved and op is null),
     'saved', (select count(*) from f),
-    -- (steg 219: the letter's steps, among the games whose edition has the marks, lm; «Ta over» stands for all three in openSum)
+    -- (steg 254: the letter's steps, among the games whose edition has the marks, lm; «Ta over» stands for all three in openSum)
     'lm', (select count(*) from f where (op ->> 'lm') = '1'),
     'lt', (select count(*) from f where (op ->> 'lm') = '1' and (dn or (op ->> 'lt') = '1')),
     'le', (select count(*) from f where (op ->> 'lm') = '1' and (dn or (op ->> 'le') = '1')),
@@ -46,7 +46,7 @@ begin
     'ln1', (select count(*) from f where ln >= 1),
     'ln2', (select count(*) from f where ln >= 2),
     'ln3', (select count(*) from f where ln >= 3),
-    -- (steg 219: from the first landing on, only the games begun 36 hours ago or more, which have had time for the next ones)
+    -- (steg 254: from the first landing on, only the games begun 36 hours ago or more, which have had time for the next ones)
     'o36', (select count(*) from f where ca <= now() - interval '36 hours'),
     'o36_ln1', (select count(*) from f where ca <= now() - interval '36 hours' and ln >= 1),
     'o36_ln2', (select count(*) from f where ca <= now() - interval '36 hours' and ln >= 2),

@@ -963,7 +963,7 @@ crew: people with skills, habits and moods
   - 832 `flyOut(c)`
   - 840 `flyTick()`
 
-## `src/js/core/05-vessels.js` (1731 linjer)
+## `src/js/core/05-vessels.js` (1737 linjer)
 
 ---------- other vessels (deterministic, so every player sees the same traffic) ----------
 
@@ -1020,76 +1020,76 @@ crew: people with skills, habits and moods
   - 650 `peerStates()`
   - 672 `fraOf(search)`
   - 680 `openSum(o, ids)`
-  - 691 `newState()`
-  - 705 `log(no, en, k)`
-  - 707 `navHour()`
-  - 733 `nearestPort(p)`
-  - 735 `nearestYard(p)`
-  - 737 `step()`
-  - 759 `holdMinute(H, p)`
-  - 768 `vesselStep(H)`
-  - 866 `plantFuel(b)`
-  - 869 `sailV(H, hs)`
-  - 885 `sail(H, W, hs)`
-  - 926 `sailWaiting()`
-  - 927 `sailReplan(pl, b, gp)`
-  - 983 `iceWhy(p, tried)`
-  - 985 `sailStop(pl, b, why)`
-  - 999 `planPortStuck()`
-  - 1000 `planPortFree()`
-  - 1011 `haltPlan(need)`
-  - 1021 `arrive(w)`
-  - 1044 `unstuckWhy()`
-  - 1050 `unstuckSpot()`
-  - 1063 `agFree()`
-  - 1079 `refloatSpot()`
-  - 1088 `unstuck(at)`
-- **1103** making fast and casting off with people (OB2, 09.11.2026; docs/planer/om-bord.md F1-F3): the short spells round a quay, on the
-  - 1111 `moorPhase(b)`
-  - 1126 `dock(pid, berth)`
-  - 1154 `catchFactors(H, W, hs)`
-  - 1167 `stockDev(p, sp)`
-  - 1173 `fish(H, W, hs)`
-  - 1297 `endFishing(why)`
-  - 1318 `bycHere(how)`
-  - 1322 `bycAdd(sp, kg, how)`
-  - 1326 `bycConf()`
-- **1329** the catch taken on purpose over the quota (steg 161, V1 of docs/planer/vederlag-tilsiktet.md; Jonas' choices V-A, V-B, V-C 29.11.2026)
-  - 1344 `tiMain(p, H)`
-  - 1355 `tiFull(sp, kg, H, at)`
-  - 1372 `catchIntent(sp, p, H, kg)`
-  - 1381 `setIntent(p, H, gear)`
-- **1382** the warnings, before the fish is taken and as it is (steg 162, V2 of docs/planer/vederlag-tilsiktet.md): the same words everywhere
-  - 1391 `tiHere(p, H)`
-  - 1401 `tiWarn(sps)`
-  - 1411 `tiTold(sp)`
-  - 1418 `catchTi(sp, kg, opt)`
-  - 1425 `addCatch(sp, kg, cls, hook, opt)`
-- **1452** work on deck: gutting and icing take hands and time
-  - 1471 `deckHands()`
-  - 1474 `deckPending()`
-  - 1475 `deckEta(hands)`
-  - 1481 `moveKg(x, kg, patch)`
-  - 1489 `iceMinute()`
-  - 1496 `iceOut(out)`
-  - 1502 `deckMinute()`
-- **1527** lying to in a storm (H1b R8, 05.11.2026)
-  - 1549 `quayFar(b)`
-  - 1553 `lieTo(W, hs)`
-  - 1560 `lieToStep(W, hs)`
-  - 1570 `risk(W, hs)`
-  - 1604 `hullRepair()`
-  - 1607 `svcOverdue()`
-- **1608** the rescue boat (plan E3, 05.10.2026)
-  - 1634 `rescueBases()`
-  - 1643 `rescueBase(p)`
-  - 1650 `rescueAis(H)`
-  - 1654 `rescue(keepCatch)`
-  - 1682 `towSea(p)`
-  - 1687 `towRoutes(b)`
-  - 1698 `towStep(H)`
-  - 1711 `towDone(t)`
-  - 1720 `towPose(frac)`
+  - 697 `newState()`
+  - 711 `log(no, en, k)`
+  - 713 `navHour()`
+  - 739 `nearestPort(p)`
+  - 741 `nearestYard(p)`
+  - 743 `step()`
+  - 765 `holdMinute(H, p)`
+  - 774 `vesselStep(H)`
+  - 872 `plantFuel(b)`
+  - 875 `sailV(H, hs)`
+  - 891 `sail(H, W, hs)`
+  - 932 `sailWaiting()`
+  - 933 `sailReplan(pl, b, gp)`
+  - 989 `iceWhy(p, tried)`
+  - 991 `sailStop(pl, b, why)`
+  - 1005 `planPortStuck()`
+  - 1006 `planPortFree()`
+  - 1017 `haltPlan(need)`
+  - 1027 `arrive(w)`
+  - 1050 `unstuckWhy()`
+  - 1056 `unstuckSpot()`
+  - 1069 `agFree()`
+  - 1085 `refloatSpot()`
+  - 1094 `unstuck(at)`
+- **1109** making fast and casting off with people (OB2, 09.11.2026; docs/planer/om-bord.md F1-F3): the short spells round a quay, on the
+  - 1117 `moorPhase(b)`
+  - 1132 `dock(pid, berth)`
+  - 1160 `catchFactors(H, W, hs)`
+  - 1173 `stockDev(p, sp)`
+  - 1179 `fish(H, W, hs)`
+  - 1303 `endFishing(why)`
+  - 1324 `bycHere(how)`
+  - 1328 `bycAdd(sp, kg, how)`
+  - 1332 `bycConf()`
+- **1335** the catch taken on purpose over the quota (steg 161, V1 of docs/planer/vederlag-tilsiktet.md; Jonas' choices V-A, V-B, V-C 29.11.2026)
+  - 1350 `tiMain(p, H)`
+  - 1361 `tiFull(sp, kg, H, at)`
+  - 1378 `catchIntent(sp, p, H, kg)`
+  - 1387 `setIntent(p, H, gear)`
+- **1388** the warnings, before the fish is taken and as it is (steg 162, V2 of docs/planer/vederlag-tilsiktet.md): the same words everywhere
+  - 1397 `tiHere(p, H)`
+  - 1407 `tiWarn(sps)`
+  - 1417 `tiTold(sp)`
+  - 1424 `catchTi(sp, kg, opt)`
+  - 1431 `addCatch(sp, kg, cls, hook, opt)`
+- **1458** work on deck: gutting and icing take hands and time
+  - 1477 `deckHands()`
+  - 1480 `deckPending()`
+  - 1481 `deckEta(hands)`
+  - 1487 `moveKg(x, kg, patch)`
+  - 1495 `iceMinute()`
+  - 1502 `iceOut(out)`
+  - 1508 `deckMinute()`
+- **1533** lying to in a storm (H1b R8, 05.11.2026)
+  - 1555 `quayFar(b)`
+  - 1559 `lieTo(W, hs)`
+  - 1566 `lieToStep(W, hs)`
+  - 1576 `risk(W, hs)`
+  - 1610 `hullRepair()`
+  - 1613 `svcOverdue()`
+- **1614** the rescue boat (plan E3, 05.10.2026)
+  - 1640 `rescueBases()`
+  - 1649 `rescueBase(p)`
+  - 1656 `rescueAis(H)`
+  - 1660 `rescue(keepCatch)`
+  - 1688 `towSea(p)`
+  - 1693 `towRoutes(b)`
+  - 1704 `towStep(H)`
+  - 1717 `towDone(t)`
+  - 1726 `towPose(frac)`
 
 ## `src/js/core/05b-ferje.js` (197 linjer)
 
@@ -4022,14 +4022,15 @@ actions
   - 581 `camTurnSign(e)`
   - 611 `kinoUi()`
 
-## `src/js/ui/08b-letter.js` (128 linjer)
+## `src/js/ui/08b-letter.js` (136 linjer)
 
 ---------- the opening: the letter from Father ----------
 
 - **1** the opening: the letter from Father
   - 28 `letterPic(k)`
   - 32 `letterSound(kind)`
-  - 44 `showLetter(done)`
+  - 47 `letterMark(k)`
+  - 51 `showLetter(done)`
 
 ## `src/js/ui/08c-start.js` (203 linjer)
 
@@ -4183,7 +4184,7 @@ SOUND (the user's wish 03.10.2026)
   - 20 `wakeDrop()`
   - 21 `wakeSet(on)`
 
-## `src/js/ui/10f-cloud.js` (1672 linjer)
+## `src/js/ui/10f-cloud.js` (1682 linjer)
 
 THE CLOUD (04.10.2026; docs/lansering.md E and F)
 
@@ -4220,104 +4221,104 @@ THE CLOUD (04.10.2026; docs/lansering.md E and F)
   - 276 `cloudGateHide()`
   - 280 `worldSync()`
   - 285 `cloudGate()`
-- **374** the account not read, and the game played without it (steg 197, issue #379)
-  - 376 `cloudWhy(e)`
-  - 394 `cloudStartFail(e)`
-  - 410 `syncBanner()`
-  - 443 `syncFullText(behind)`
-  - 461 `cloudUnsureNow(e, at)`
-  - 466 `cloudRecheckLoop()`
-  - 473 `syncBannerPlace(b)`
-  - 483 `cloudRecheck()`
-  - 502 `rawCode(raw)`
-  - 505 `cloudSide(raw, kind)`
-  - 516 `cloudKeepCloud()`
-  - 527 `cloudPick(here, cloud, opt)`
-- **562** after the start: hooks, measurements, the save
-  - 563 `cloudStart()`
-  - 617 `termsNote(tries)`
-  - 635 `cloudAsk()`
-  - 645 `cloudConsent(yes, by)`
-  - 651 `cloudBegin()`
-  - 664 `cloudEv(k, d)`
-  - 665 `cloudFlush(end)`
-- **674** the errors (04.10.2026; caught everywhere since 02.11.2026, js/errtrap.js)
-  - 685 `srcMapStr(s)`
-  - 698 `errNoise(msg)`
-  - 706 `errSporOf(kind, msg)`
-  - 712 `errWithSpor(stack, spor)`
-  - 724 `cloudErr(msg, src, stack, kind, opt)`
-  - 737 `errSend(e)`
-  - 742 `errStored()`
-  - 743 `errQueue()`
-  - 744 `errKeep(list)`
-  - 750 `errFlush()`
-  - 774 `errStart()`
-- **786** a page that stops or stands still while it is on the screen
-  - 803 `aliveRead()`
-  - 804 `aliveBeat(gone)`
-  - 817 `aliveCheck()`
-  - 853 `hangWatch()`
-- **870** the save between devices (05.10.2026; supabase/migrations/20261005200000_save_sync.sql)
-  - 877 `syncGet()`
-  - 887 `aheadGet()`
-  - 888 `aheadSet(on)`
-  - 889 `passSet(on)`
-  - 892 `cloudEvLater(k, d)`
-  - 893 `syncSet(rev, at, rv, sq)`
-  - 899 `deviceId()`
-  - 903 `deviceName()`
-  - 908 `cloudStatus(s)`
-  - 909 `cloudStatusText()`
-  - 931 `saveSum(o)`
-  - 944 `sumText(m)`
-  - 955 `cloudKeptNote(where)`
-  - 960 `cloudTake(cs, kept)`
-  - 967 `cloudSync(cs)`
-  - 1041 `cloudBehind(failed, e)`
-  - 1053 `cloudSaveSoon(closing, manual)`
-  - 1106 `cloudSoon(ms)`
-- **1107** one device at a time (13.10.2026, supabase/migrations/20261013120000_active.sql)
-  - 1117 `cloudFp()`
-  - 1118 `cloudClaim(wait)`
-  - 1132 `cloudBeat(now)`
-  - 1148 `cloudWake()`
-  - 1154 `cloudPassed(h)`
-  - 1169 `cloudHeldShow(h)`
-  - 1178 `cloudPlayHere()`
-  - 1188 `cloudCheckHead()`
-  - 1197 `cloudConflict(cl, moved)`
-  - 1249 `cloudLogout(anyway)`
-  - 1271 `cloudWipe()`
-  - 1280 `cloudOutAsk()`
-  - 1293 `cloudHist()`
-  - 1301 `cloudRestore(id)`
-- **1320** what is measured: the game's own functions, wrapped once they are all defined
-  - 1321 `cloudHooks()`
-- **1352** the account card in Settings
-  - 1353 `cloudCard()`
-  - 1378 `histRows()`
-  - 1396 `cloudAccountDel()`
-  - 1407 `cloudMediaDel()`
-  - 1413 `cloudAct(a, d)`
-- **1450** registering, for a guest: in the game's own words, never a wall before the third landing
-  - 1459 `guestHave()`
-  - 1465 `guestAsk(why)`
-  - 1491 `nameWhy(v)`
-  - 1508 `namesKept()`
-  - 1509 `namesKeep(o)`
-  - 1511 `namesApply()`
-  - 1519 `nameTake(n, quiet)`
-  - 1529 `nameCheck()`
-  - 1550 `nameSuggest()`
-  - 1559 `nameAsk(why, reason)`
-  - 1588 `guestOpenAsk()`
-  - 1598 `boatNameAsk(nm, ok, bad)`
-  - 1611 `nameNudge(force)`
-  - 1629 `guestNudge(step)`
-  - 1641 `guestLogin(src)`
-  - 1647 `guestRegister(signIn)`
-  - 1666 `guestGift()`
+- **377** the account not read, and the game played without it (steg 197, issue #379)
+  - 379 `cloudWhy(e)`
+  - 397 `cloudStartFail(e)`
+  - 413 `syncBanner()`
+  - 446 `syncFullText(behind)`
+  - 464 `cloudUnsureNow(e, at)`
+  - 469 `cloudRecheckLoop()`
+  - 476 `syncBannerPlace(b)`
+  - 486 `cloudRecheck()`
+  - 505 `rawCode(raw)`
+  - 508 `cloudSide(raw, kind)`
+  - 519 `cloudKeepCloud()`
+  - 530 `cloudPick(here, cloud, opt)`
+- **565** after the start: hooks, measurements, the save
+  - 566 `cloudStart()`
+  - 627 `termsNote(tries)`
+  - 645 `cloudAsk()`
+  - 655 `cloudConsent(yes, by)`
+  - 661 `cloudBegin()`
+  - 674 `cloudEv(k, d)`
+  - 675 `cloudFlush(end)`
+- **684** the errors (04.10.2026; caught everywhere since 02.11.2026, js/errtrap.js)
+  - 695 `srcMapStr(s)`
+  - 708 `errNoise(msg)`
+  - 716 `errSporOf(kind, msg)`
+  - 722 `errWithSpor(stack, spor)`
+  - 734 `cloudErr(msg, src, stack, kind, opt)`
+  - 747 `errSend(e)`
+  - 752 `errStored()`
+  - 753 `errQueue()`
+  - 754 `errKeep(list)`
+  - 760 `errFlush()`
+  - 784 `errStart()`
+- **796** a page that stops or stands still while it is on the screen
+  - 813 `aliveRead()`
+  - 814 `aliveBeat(gone)`
+  - 827 `aliveCheck()`
+  - 863 `hangWatch()`
+- **880** the save between devices (05.10.2026; supabase/migrations/20261005200000_save_sync.sql)
+  - 887 `syncGet()`
+  - 897 `aheadGet()`
+  - 898 `aheadSet(on)`
+  - 899 `passSet(on)`
+  - 902 `cloudEvLater(k, d)`
+  - 903 `syncSet(rev, at, rv, sq)`
+  - 909 `deviceId()`
+  - 913 `deviceName()`
+  - 918 `cloudStatus(s)`
+  - 919 `cloudStatusText()`
+  - 941 `saveSum(o)`
+  - 954 `sumText(m)`
+  - 965 `cloudKeptNote(where)`
+  - 970 `cloudTake(cs, kept)`
+  - 977 `cloudSync(cs)`
+  - 1051 `cloudBehind(failed, e)`
+  - 1063 `cloudSaveSoon(closing, manual)`
+  - 1116 `cloudSoon(ms)`
+- **1117** one device at a time (13.10.2026, supabase/migrations/20261013120000_active.sql)
+  - 1127 `cloudFp()`
+  - 1128 `cloudClaim(wait)`
+  - 1142 `cloudBeat(now)`
+  - 1158 `cloudWake()`
+  - 1164 `cloudPassed(h)`
+  - 1179 `cloudHeldShow(h)`
+  - 1188 `cloudPlayHere()`
+  - 1198 `cloudCheckHead()`
+  - 1207 `cloudConflict(cl, moved)`
+  - 1259 `cloudLogout(anyway)`
+  - 1281 `cloudWipe()`
+  - 1290 `cloudOutAsk()`
+  - 1303 `cloudHist()`
+  - 1311 `cloudRestore(id)`
+- **1330** what is measured: the game's own functions, wrapped once they are all defined
+  - 1331 `cloudHooks()`
+- **1362** the account card in Settings
+  - 1363 `cloudCard()`
+  - 1388 `histRows()`
+  - 1406 `cloudAccountDel()`
+  - 1417 `cloudMediaDel()`
+  - 1423 `cloudAct(a, d)`
+- **1460** registering, for a guest: in the game's own words, never a wall before the third landing
+  - 1469 `guestHave()`
+  - 1475 `guestAsk(why)`
+  - 1501 `nameWhy(v)`
+  - 1518 `namesKept()`
+  - 1519 `namesKeep(o)`
+  - 1521 `namesApply()`
+  - 1529 `nameTake(n, quiet)`
+  - 1539 `nameCheck()`
+  - 1560 `nameSuggest()`
+  - 1569 `nameAsk(why, reason)`
+  - 1598 `guestOpenAsk()`
+  - 1608 `boatNameAsk(nm, ok, bad)`
+  - 1621 `nameNudge(force)`
+  - 1639 `guestNudge(step)`
+  - 1651 `guestLogin(src)`
+  - 1657 `guestRegister(signIn)`
+  - 1676 `guestGift()`
 
 ## `src/js/ui/10g-push.js` (211 linjer)
 

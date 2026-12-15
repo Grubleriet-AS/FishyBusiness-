@@ -90,7 +90,7 @@ async def main():
         check(errs == [], 'sidefeil som gjest', errs)
         await ctx.close()
 
-        # 1b. the hello is slow (steg 219, docs/planer/forste-uka.md: «tm_hello timeout» 265 times from 118 players in four days, each
+        # 1b. the hello is slow (steg 254, docs/planer/forste-uka.md: «tm_hello timeout» 265 times from 118 players in four days, each
         # holding the letter back up to 15 s): the letter comes without waiting for it, and the guest's consent from it still starts the
         # statistics once it answers, without asking again. Seen red before the change: the letter waited the 8 s for the hello
         calls = []; replies = {'tm_hello': {'consent': True, 'owned': []}, 'save_put2': {'ok': True, 'saved_at': '2026-10-06T10:00:00Z'}}

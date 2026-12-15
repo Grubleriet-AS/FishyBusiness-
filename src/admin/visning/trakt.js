@@ -85,7 +85,7 @@ function opDemo(){ const st = {}; let n = 640; for (const [id] of TUT_STEPS){ n 
   return {days:14, since:'2026-12-03', accounts:1400, nosave:114, old:3, saved:1286, tk:780, pk:700, mp:690, naust:640, no3d:22, f1:Math.round(st.sail * 0.99), ln1:Math.round(st.cast2 * 0.99), ln2:360, ln3:300, dn:st.goal, st,
     lm:900, lt:880, le:520, lr:470, ltk:430, o36:1100, o36_ln1:170, o36_ln2:100, o36_ln3:88,
     fra:[{fra:'tt-trailer', n:520, tk:330, pk:300, mp:296, naust:280, f1:240, ln1:220, dn:200}, {fra:'tt-nordlys', n:180, tk:100, pk:92, mp:91, naust:85, f1:70, ln1:60, dn:52}]}; }
-// a short funnel of its own under the opening (steg 219): each step's count and its share of the one before; nothing when the server's
+// a short funnel of its own under the opening (steg 254): each step's count and its share of the one before; nothing when the server's
 // function is from before it (the field missing)
 function opSub(title, steps, foot){
   if (steps[0][2] == null) return '';
@@ -112,7 +112,7 @@ function opView(){
       (O.old ? ' ' + nf(O.old, 0) + ' spill begynt før dette er holdt utenfor.' : '') + '</p><table><tr><th>Steg</th><th>Spillere</th><th></th><th>Av nye</th><th>Av forrige</th></tr>' + rows + '</table>',
       (worst ? 'Størst frafall før ' + (/^«/.test(worst.nm) ? esc(worst.nm) : '«' + esc(worst.nm) + '»') + ': ' + Math.round(worst.fall * 100) + ' % kommer ikke videre. ' : '') + '«Første lagring» mangler for dem som gikk før spillet rakk å lagre. Første tur ferdig teller som alle trinnene.') +
     opSub('Brevet, steg for steg', [['lm', 'Spill med brevets målepunkter', O.lm], ['lt', 'Brevet vist', O.lt], ['le', 'Konvolutten åpnet', O.le], ['lr', '«Ta over» vist (brevet åpnet helt)', O.lr], ['ltk', '«Ta over» trykket', O.ltk]],
-      'Bare spill fra utgaven med målepunktene i brevet (steg 219, 10.12.2026). Hvert trinn lagres med en gang, og lagringen går opp når siden legges bort eller lukkes.') +
+      'Bare spill fra utgaven med målepunktene i brevet (steg 254, 10.12.2026). Hvert trinn lagres med en gang, og lagringen går opp når siden legges bort eller lukkes.') +
     opSub('Fra første til tredje levering (spill eldre enn 36 timer)', [['o36', 'Spill begynt for minst 36 timer siden', O.o36], ['o36_ln1', 'Første levering', O.o36_ln1], ['o36_ln2', 'Andre levering', O.o36_ln2], ['o36_ln3', 'Tredje levering', O.o36_ln3]],
       'De yngre spillene har ikke rukket neste levering, så de er holdt utenfor her. Måltallet for Første uka (docs/planer/forste-uka.md) er andre levering av første.') +
     card('Per lenke (?fra=)', table(O.fra || [], [['fra', 'Lenke', v => esc(v)], ['n', 'Spill med lagring'], ['tk', '«Ta over»', pct], ['pk', '«Start her»', pct], ['mp', 'Kartet', pct], ['naust', 'Naustet', pct], ['f1', 'Første fisk', pct], ['ln1', 'Levert', pct], ['dn', 'Første tur ferdig', pct]]),

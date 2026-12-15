@@ -1,6 +1,6 @@
 # Fra første til tredje levering (issue #495, plan 10.12.2026)
 
-**Status: valgene tatt 10.12.2026 (V1 A, V2 A, V3 A, V4 A), «kjør på» samme dag. F0 og «Ta over» (steg 219) bygd 10.12.2026 som PR til Jonas (se under); F1–F3 er steg 220–222.**
+**Status: valgene tatt 10.12.2026 (V1 A, V2 A, V3 A, V4 A), «kjør på» samme dag. F0 og «Ta over» (steg 254) bygd 10.12.2026 som PR til Jonas (se under); F1–F3 er steg 255–222.**
 
 ## Bestillingen
 
@@ -101,7 +101,7 @@ Hver fase er én økt. Etter hver fase måles 3–4 døgn før neste rulles ut (
 - V3 A: brevet etter første tur.
 - V4 A: én om gangen, og frafallet ved «Ta over» undersøkes først, sammen med F0.
 
-## F0 og «Ta over»: det som ble funnet og bygd (steg 219, 10.12.2026)
+## F0 og «Ta over»: det som ble funnet og bygd (steg 254, 10.12.2026)
 
 **Hva lagringene sier om dem som går før «Ta over»** (1 644 av 2 122 nye spill 07.–10.12.2026):
 

@@ -318,7 +318,7 @@ async function cloudGate(){
     }
     try { await guestStart(); CLOUD.ready = true; }
     catch (e){ console.error(e); CLOUD.on = false; return; }   // no anonymous sign-in to be had (no network): the game on the device alone
-    // (steg 219, docs/planer/forste-uka.md: the hello is not waited for here. It holds only the guest's consent, which nothing asks before
+    // (steg 254, docs/planer/forste-uka.md: the hello is not waited for here. It holds only the guest's consent, which nothing asks before
     // the letter, the start and the boat's name are done (cloudStart waits for CLOUD.hello); waited for, a slow line held the letter back
     // up to the call's 15 s: «tm_hello timeout» 265 times from 118 players in four days of December. save_put4 makes the player's row itself)
     CLOUD.hello = (async () => cloudRpc('tm_hello', {meta:cloudMeta()}))().then(h => { CLOUD.consent = h ? h.consent : null; }, e => { console.error(e); });

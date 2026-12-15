@@ -41,7 +41,7 @@ function letterSound(kind){
   } catch (e){ /* no sound, no matter */ }
 }
 
-// the letter's marks for the opening's funnel (core/05-vessels.js openSum; steg 219, docs/planer/forste-uka.md): shown, the envelope tapped,
+// the letter's marks for the opening's funnel (core/05-vessels.js openSum; steg 254, docs/planer/forste-uka.md): shown, the envelope tapped,
 // «Ta over» up. 77 % of the new games went before «Ta over» and nothing said where; each mark is saved at once, so the save the page sends
 // when it goes to the background or closes carries how far the player came
 function letterMark(k){

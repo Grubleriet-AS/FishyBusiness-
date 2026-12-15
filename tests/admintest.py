@@ -409,7 +409,7 @@ async def main():
           return {kpi:k ? k.innerText.replace(/\s+/g, ' ') : null, col:[...m.querySelectorAll('th')].some(e => e.textContent === 'Trinn ≤ dag 7')}; })()""")
         await pg.screenshot(path='admin_trakt.png', full_page=True)
         check(tr['kpi'] and re.search(r'\d+ %', tr['kpi']) and 'som har hatt sju dager' in tr['kpi'] and tr['col'], 'the funnel shows the share with a tier bought within day 7, and a column per week', tr)
-        # steg 219 (Første uka F0, 20261210120000_apning2.sql): under «Åpningen» the second landing, the letter step by step (shown, envelope,
+        # steg 254 (Første uka F0, 20261210120000_apning2.sql): under «Åpningen» the second landing, the letter step by step (shown, envelope,
         # «Ta over» up and pressed, among the games with the marks) and the landings among games begun 36 hours ago or more, the third of the second
         fu = await pg.evaluate("""(() => { const c = [...document.querySelectorAll('main .card')], f = re => c.find(e => re.test((e.querySelector('h2,h3') || e).textContent));
           const rows = e => e ? [...e.querySelectorAll('tr')].slice(1).map(r => [...r.querySelectorAll('td')].map(d => d.textContent.replace(/\\s+/g, ' ').trim())) : null;

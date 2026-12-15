@@ -683,7 +683,7 @@ function openSum(o, ids){
   // the naust's marks are the guide's own, naustOpened or naustGaveUp, and tutNo3d keeps «without 3D» after the trip, when S.tut is 0)
   const tut = o.tut && typeof o.tut === 'object' ? o.tut : null, T = Object.assign({}, o.tutT || {}, (tut && tut.T) || {}), m = (tut && tut.m) || {};
   const n3 = m.naustGaveUp || o.tutNo3d ? 1 : 0;
-  // (the letter's own marks, ui/08b-letter.js letterMark, steg 219: lt shown, le the envelope tapped, lr «Ta over» up; each step stands for
+  // (the letter's own marks, ui/08b-letter.js letterMark, steg 254: lt shown, le the envelope tapped, lr «Ta over» up; each step stands for
   // the ones before it, and «Ta over» for all three. lm: the letter was shown in an edition with the marks (its own mark lt), so the server
   // counts the letter's steps only among those games, not among games from before that passed it and still save. b: the second it was
   // shown, the game's beginning for the server's 36 hours, which a guest's registering does not move as it moves the account's created_at)
