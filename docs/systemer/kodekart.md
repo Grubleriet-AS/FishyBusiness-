@@ -963,7 +963,7 @@ crew: people with skills, habits and moods
   - 832 `flyOut(c)`
   - 840 `flyTick()`
 
-## `src/js/core/05-vessels.js` (1728 linjer)
+## `src/js/core/05-vessels.js` (1731 linjer)
 
 ---------- other vessels (deterministic, so every player sees the same traffic) ----------
 
@@ -1010,85 +1010,86 @@ crew: people with skills, habits and moods
   - 504 `coastNear(H, only)`
   - 528 `npcStates(H, only)`
   - 570 `peerName(s)`
-  - 587 `peerRouteStr(p, wps, idx)`
-  - 597 `peerRoute(s)`
-  - 603 `routeWalk(p, R, d, hd0)`
-  - 610 `ptPred(q, w, t)`
-  - 625 `ptPose(T, now)`
-  - 633 `ptTake(q, now)`
-  - 647 `peerStates()`
-  - 669 `fraOf(search)`
-  - 677 `openSum(o, ids)`
-  - 688 `newState()`
-  - 702 `log(no, en, k)`
-  - 704 `navHour()`
-  - 730 `nearestPort(p)`
-  - 732 `nearestYard(p)`
-  - 734 `step()`
-  - 756 `holdMinute(H, p)`
-  - 765 `vesselStep(H)`
-  - 863 `plantFuel(b)`
-  - 866 `sailV(H, hs)`
-  - 882 `sail(H, W, hs)`
-  - 923 `sailWaiting()`
-  - 924 `sailReplan(pl, b, gp)`
-  - 980 `iceWhy(p, tried)`
-  - 982 `sailStop(pl, b, why)`
-  - 996 `planPortStuck()`
-  - 997 `planPortFree()`
-  - 1008 `haltPlan(need)`
-  - 1018 `arrive(w)`
-  - 1041 `unstuckWhy()`
-  - 1047 `unstuckSpot()`
-  - 1060 `agFree()`
-  - 1076 `refloatSpot()`
-  - 1085 `unstuck(at)`
-- **1100** making fast and casting off with people (OB2, 09.11.2026; docs/planer/om-bord.md F1-F3): the short spells round a quay, on the
-  - 1108 `moorPhase(b)`
-  - 1123 `dock(pid, berth)`
-  - 1151 `catchFactors(H, W, hs)`
-  - 1164 `stockDev(p, sp)`
-  - 1170 `fish(H, W, hs)`
-  - 1294 `endFishing(why)`
-  - 1315 `bycHere(how)`
-  - 1319 `bycAdd(sp, kg, how)`
-  - 1323 `bycConf()`
-- **1326** the catch taken on purpose over the quota (steg 161, V1 of docs/planer/vederlag-tilsiktet.md; Jonas' choices V-A, V-B, V-C 29.11.2026)
-  - 1341 `tiMain(p, H)`
-  - 1352 `tiFull(sp, kg, H, at)`
-  - 1369 `catchIntent(sp, p, H, kg)`
-  - 1378 `setIntent(p, H, gear)`
-- **1379** the warnings, before the fish is taken and as it is (steg 162, V2 of docs/planer/vederlag-tilsiktet.md): the same words everywhere
-  - 1388 `tiHere(p, H)`
-  - 1398 `tiWarn(sps)`
-  - 1408 `tiTold(sp)`
-  - 1415 `catchTi(sp, kg, opt)`
-  - 1422 `addCatch(sp, kg, cls, hook, opt)`
-- **1449** work on deck: gutting and icing take hands and time
-  - 1468 `deckHands()`
-  - 1471 `deckPending()`
-  - 1472 `deckEta(hands)`
-  - 1478 `moveKg(x, kg, patch)`
-  - 1486 `iceMinute()`
-  - 1493 `iceOut(out)`
-  - 1499 `deckMinute()`
-- **1524** lying to in a storm (H1b R8, 05.11.2026)
-  - 1546 `quayFar(b)`
-  - 1550 `lieTo(W, hs)`
-  - 1557 `lieToStep(W, hs)`
-  - 1567 `risk(W, hs)`
-  - 1601 `hullRepair()`
-  - 1604 `svcOverdue()`
-- **1605** the rescue boat (plan E3, 05.10.2026)
-  - 1631 `rescueBases()`
-  - 1640 `rescueBase(p)`
-  - 1647 `rescueAis(H)`
-  - 1651 `rescue(keepCatch)`
-  - 1679 `towSea(p)`
-  - 1684 `towRoutes(b)`
-  - 1695 `towStep(H)`
-  - 1708 `towDone(t)`
-  - 1717 `towPose(frac)`
+  - 573 `peerBoat(s)`
+  - 590 `peerRouteStr(p, wps, idx)`
+  - 600 `peerRoute(s)`
+  - 606 `routeWalk(p, R, d, hd0)`
+  - 613 `ptPred(q, w, t)`
+  - 628 `ptPose(T, now)`
+  - 636 `ptTake(q, now)`
+  - 650 `peerStates()`
+  - 672 `fraOf(search)`
+  - 680 `openSum(o, ids)`
+  - 691 `newState()`
+  - 705 `log(no, en, k)`
+  - 707 `navHour()`
+  - 733 `nearestPort(p)`
+  - 735 `nearestYard(p)`
+  - 737 `step()`
+  - 759 `holdMinute(H, p)`
+  - 768 `vesselStep(H)`
+  - 866 `plantFuel(b)`
+  - 869 `sailV(H, hs)`
+  - 885 `sail(H, W, hs)`
+  - 926 `sailWaiting()`
+  - 927 `sailReplan(pl, b, gp)`
+  - 983 `iceWhy(p, tried)`
+  - 985 `sailStop(pl, b, why)`
+  - 999 `planPortStuck()`
+  - 1000 `planPortFree()`
+  - 1011 `haltPlan(need)`
+  - 1021 `arrive(w)`
+  - 1044 `unstuckWhy()`
+  - 1050 `unstuckSpot()`
+  - 1063 `agFree()`
+  - 1079 `refloatSpot()`
+  - 1088 `unstuck(at)`
+- **1103** making fast and casting off with people (OB2, 09.11.2026; docs/planer/om-bord.md F1-F3): the short spells round a quay, on the
+  - 1111 `moorPhase(b)`
+  - 1126 `dock(pid, berth)`
+  - 1154 `catchFactors(H, W, hs)`
+  - 1167 `stockDev(p, sp)`
+  - 1173 `fish(H, W, hs)`
+  - 1297 `endFishing(why)`
+  - 1318 `bycHere(how)`
+  - 1322 `bycAdd(sp, kg, how)`
+  - 1326 `bycConf()`
+- **1329** the catch taken on purpose over the quota (steg 161, V1 of docs/planer/vederlag-tilsiktet.md; Jonas' choices V-A, V-B, V-C 29.11.2026)
+  - 1344 `tiMain(p, H)`
+  - 1355 `tiFull(sp, kg, H, at)`
+  - 1372 `catchIntent(sp, p, H, kg)`
+  - 1381 `setIntent(p, H, gear)`
+- **1382** the warnings, before the fish is taken and as it is (steg 162, V2 of docs/planer/vederlag-tilsiktet.md): the same words everywhere
+  - 1391 `tiHere(p, H)`
+  - 1401 `tiWarn(sps)`
+  - 1411 `tiTold(sp)`
+  - 1418 `catchTi(sp, kg, opt)`
+  - 1425 `addCatch(sp, kg, cls, hook, opt)`
+- **1452** work on deck: gutting and icing take hands and time
+  - 1471 `deckHands()`
+  - 1474 `deckPending()`
+  - 1475 `deckEta(hands)`
+  - 1481 `moveKg(x, kg, patch)`
+  - 1489 `iceMinute()`
+  - 1496 `iceOut(out)`
+  - 1502 `deckMinute()`
+- **1527** lying to in a storm (H1b R8, 05.11.2026)
+  - 1549 `quayFar(b)`
+  - 1553 `lieTo(W, hs)`
+  - 1560 `lieToStep(W, hs)`
+  - 1570 `risk(W, hs)`
+  - 1604 `hullRepair()`
+  - 1607 `svcOverdue()`
+- **1608** the rescue boat (plan E3, 05.10.2026)
+  - 1634 `rescueBases()`
+  - 1643 `rescueBase(p)`
+  - 1650 `rescueAis(H)`
+  - 1654 `rescue(keepCatch)`
+  - 1682 `towSea(p)`
+  - 1687 `towRoutes(b)`
+  - 1698 `towStep(H)`
+  - 1711 `towDone(t)`
+  - 1720 `towPose(frac)`
 
 ## `src/js/core/05b-ferje.js` (197 linjer)
 
@@ -3527,7 +3528,7 @@ the home screen (UI 2, U2-6; Jonas 06.11.2026, V6 A and V2 A in docs/planer/ui-2
   - 116 `merker()`
   - 128 `lore()`
 
-## `src/js/ui/phone/09-vaer-post-salg-redning.js` (231 linjer)
+## `src/js/ui/phone/09-vaer-post-salg-redning.js` (234 linjer)
 
 --- weather
 
@@ -3537,10 +3538,10 @@ the home screen (UI 2, U2-6; Jonas 06.11.2026, V6 A and V2 A in docs/planer/ui-2
 - **26** newspaper
   - 28 `post()`
 - **34** sales organisation
-  - 38 `salg(s)`
-- **209** rescue
-  - 210 `redning()`
-- **230** vessels: my vessel overview and the market
+  - 41 `salg(s)`
+- **212** rescue
+  - 213 `redning()`
+- **233** vessels: my vessel overview and the market
 
 ## `src/js/ui/phone/10-fartoy.js` (473 linjer)
 
@@ -3666,7 +3667,7 @@ Kystmegleren: boats players sell to each other (B1–B8 in docs/planer/etter-ton
   - 243 `mgAfter(key, okNo, okEn)`
   - 245 `mgAct(a, d)`
 
-## `src/js/ui/phone/14-act.js` (463 linjer)
+## `src/js/ui/phone/14-act.js` (469 linjer)
 
   - 6 `repayStore()`
   - 9 `act(a, d)`
@@ -3968,7 +3969,7 @@ Garderoben: the player changes how his figure looks (Jonas 10.10.2026)
 - **22** the right-hand side: what the current tab offers
 - **63** the little renderer
 
-## `src/js/ui/08-actions.js` (607 linjer)
+## `src/js/ui/08-actions.js` (613 linjer)
 
 actions
 
@@ -3985,24 +3986,25 @@ actions
   - 345 `modal(html)`
   - 354 `boatUnnamed()`
   - 355 `boatChristen(nm)`
-  - 357 `showIntro(namesOnly)`
-- **375** «Mens du var borte» (Jonas 07.10.2026: «en følelse av instant-belønning»)
-  - 385 `awayStart(mins, realMs)`
-  - 390 `awayEnd()`
-  - 391 `showAway(A)`
-- **453** time
-  - 463 `playMinutes(n, away, ms)`
-  - 467 `catchUp(realMs, ms)`
-  - 479 `tick()`
-  - 516 `deliverOrder()`
-- **526** chrome
-  - 527 `applyLang()`
-- **540** screens: full-screen 3D, or the chart plotter for route planning
-  - 541 `setBodyView(v3d)`
-  - 547 `openPlotter()`
-  - 552 `plotSetRender()`
-  - 556 `plotSetOpen(on)`
-  - 599 `kinoUi()`
+  - 361 `boatChristenAsk(nm, bad, done)`
+  - 363 `showIntro(namesOnly)`
+- **381** «Mens du var borte» (Jonas 07.10.2026: «en følelse av instant-belønning»)
+  - 391 `awayStart(mins, realMs)`
+  - 396 `awayEnd()`
+  - 397 `showAway(A)`
+- **459** time
+  - 469 `playMinutes(n, away, ms)`
+  - 473 `catchUp(realMs, ms)`
+  - 485 `tick()`
+  - 522 `deliverOrder()`
+- **532** chrome
+  - 533 `applyLang()`
+- **546** screens: full-screen 3D, or the chart plotter for route planning
+  - 547 `setBodyView(v3d)`
+  - 553 `openPlotter()`
+  - 558 `plotSetRender()`
+  - 562 `plotSetOpen(on)`
+  - 605 `kinoUi()`
 
 ## `src/js/ui/08b-letter.js` (128 linjer)
 
@@ -4165,7 +4167,7 @@ SOUND (the user's wish 03.10.2026)
   - 20 `wakeDrop()`
   - 21 `wakeSet(on)`
 
-## `src/js/ui/10f-cloud.js` (1653 linjer)
+## `src/js/ui/10f-cloud.js` (1671 linjer)
 
 THE CLOUD (04.10.2026; docs/lansering.md E and F)
 
@@ -4293,12 +4295,13 @@ THE CLOUD (04.10.2026; docs/lansering.md E and F)
   - 1528 `nameCheck()`
   - 1549 `nameSuggest()`
   - 1558 `nameAsk(why, reason)`
-  - 1583 `guestOpenAsk()`
-  - 1595 `nameNudge(force)`
-  - 1610 `guestNudge(step)`
-  - 1622 `guestLogin(src)`
-  - 1628 `guestRegister(signIn)`
-  - 1647 `guestGift()`
+  - 1587 `guestOpenAsk()`
+  - 1597 `boatNameAsk(nm, ok, bad)`
+  - 1610 `nameNudge(force)`
+  - 1628 `guestNudge(step)`
+  - 1640 `guestLogin(src)`
+  - 1646 `guestRegister(signIn)`
+  - 1665 `guestGift()`
 
 ## `src/js/ui/10g-push.js` (211 linjer)
 
@@ -4318,7 +4321,7 @@ PUSH NOTIFICATIONS (05.10.2026, the list's 9: «Push-varsler i appen»; supabase
   - 202 `pushCatToggle(k)`
   - 207 `pushToggle()`
 
-## `src/js/ui/10h-world.js` (476 linjer)
+## `src/js/ui/10h-world.js` (482 linjer)
 
 ---------- the shared world V3: the other players' boats (05.10.2026; supabase/migrations/20261005220000_presence.sql) ----------
 
@@ -4332,33 +4335,34 @@ PUSH NOTIFICATIONS (05.10.2026, the list's 9: «Push-varsler i appen»; supabase
 - **125** the flag on the leaderboard (CB4, steg 236, supabase/migrations/20261214200000_cb4_felles.sql): the player may show the country as
   - 138 `flagName(cc, lang)`
   - 142 `flagSet(cc)`
-  - 143 `flagSync()`
-- **152** the leaderboards (05.10.2026; Salgslaget → Toppliste; supabase/migrations/20261006020000_toplist.sql): the players of the whole
-  - 167 `worldTop(w, grp, kind, mo)`
-  - 193 `worldTopMoreOk(e)`
-  - 197 `worldTopMore(e)`
-  - 210 `worldTopWatch(e)`
-  - 222 `bygdeTop(w)`
-  - 235 `evTop(ev, y)`
-  - 246 `evCloseTick()`
-- **252** the race Lindesnes–Nordkapp in the cloud (KL3, steg 118; supabase/migrations/20261113200000_kapplop.sql, core/09o-kapplop.js)
-  - 259 `lopSync()`
-  - 294 `lopTop(wk)`
-- **304** the real-time relay (Ø16, S2 in docs/planer/sanntid-posisjoner.md, 05.11.2026; Jonas «kjør på» 03.11.2026: «like smooth som når
-  - 324 `rtUrl()`
-  - 331 `rtWant()`
-  - 332 `rtTick()`
-  - 340 `rtRetry(ms)`
-  - 341 `rtClose(code, ms)`
-  - 342 `rtOpen()`
-  - 359 `rtSend(now)`
-  - 374 `rtClock(T, p)`
-  - 375 `rtRecv(data)`
-  - 401 `rtPubIds(pt)`
-  - 409 `rtVel(B, i)`
-  - 415 `rtPose(id)`
-  - 428 `rtTurn(B)`
-  - 462 `worldStart()`
+  - 144 `flagSeen(d)`
+  - 149 `flagSync()`
+- **158** the leaderboards (05.10.2026; Salgslaget → Toppliste; supabase/migrations/20261006020000_toplist.sql): the players of the whole
+  - 173 `worldTop(w, grp, kind, mo)`
+  - 199 `worldTopMoreOk(e)`
+  - 203 `worldTopMore(e)`
+  - 216 `worldTopWatch(e)`
+  - 228 `bygdeTop(w)`
+  - 241 `evTop(ev, y)`
+  - 252 `evCloseTick()`
+- **258** the race Lindesnes–Nordkapp in the cloud (KL3, steg 118; supabase/migrations/20261113200000_kapplop.sql, core/09o-kapplop.js)
+  - 265 `lopSync()`
+  - 300 `lopTop(wk)`
+- **310** the real-time relay (Ø16, S2 in docs/planer/sanntid-posisjoner.md, 05.11.2026; Jonas «kjør på» 03.11.2026: «like smooth som når
+  - 330 `rtUrl()`
+  - 337 `rtWant()`
+  - 338 `rtTick()`
+  - 346 `rtRetry(ms)`
+  - 347 `rtClose(code, ms)`
+  - 348 `rtOpen()`
+  - 365 `rtSend(now)`
+  - 380 `rtClock(T, p)`
+  - 381 `rtRecv(data)`
+  - 407 `rtPubIds(pt)`
+  - 415 `rtVel(B, i)`
+  - 421 `rtPose(id)`
+  - 434 `rtTurn(B)`
+  - 468 `worldStart()`
 
 ## `src/js/ui/10i-shop.js` (552 linjer)
 

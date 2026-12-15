@@ -52,6 +52,7 @@ De første ti minuttene på engelsk er gått gjennom med en test (`tests/engelsk
 | **234 CB2** | Engelsken i de første ti minuttene: brevet, «Første tur», veiledningen, mottaket, butikken og ordboka (K4 i `regler-i-klartekst.md`). En test som feiler når en engelsk tekst har æ, ø eller å utenom stedsnavn. Engelsk morsmålsleser (Gemini, ett kall) på skjermbildene | rutinen kan ta den (`lav`/`middels`) |
 | **235 CB3** | Juss og betaling: vilkårene og personvernerklæringen på engelsk (aldersgrensen: 13 år står i Norge og USA, men EU-landene har 13–16 år for samtykke; må avklares), Managed Payments i `shop-checkout`, prisene i kundens valuta (V4 under) | PR til Jonas (`hoy`) |
 | **236 CB4** | Felles verden for flere språk: filteret i VHF og lagskanalene på engelsk også, landet som flagg på topplista (bare om spilleren vil), trakten i admin-dashbordet delt etter domene. Så en myk lansering uten markedsføring, og målingen før noe kjøpes | økt med Jonas |
+| **250 CB5** | Båtnavnene (og rederinavnene, Jonas 15.12.2026) gjennom ordfilteret: avvist ved dåpen, og et navn som alt står, vises som «Ukjent båt» for de andre (Jonas 14.12.2026: A, «Ja, i et eget steg»). Bygd 15.12.2026, PR til Jonas (`hoy`) som bygger på #693; se «Båtnavnene gjennom ordfilteret» i `docs/systemer/skyen-og-felles-verden.md` | økt med Jonas |
 
 ## Valg som står igjen
 
