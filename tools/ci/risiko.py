@@ -82,8 +82,8 @@ JONAS_FILES = ['src/js/ui/10i-shop.js', 'src/js/ui/10q-buymoment.js', 'src/js/ui
                '.claude/hooks/commitvakt.py', '.githooks/pre-push', 'CLAUDE.md', 'tools/drift/RUTINE.md', 'tools/feilretting/RUTINE.md',
                'tools/plan/RUTINE.md', 'tools/regresjon/RUTINE.md', 'tools/triage/klynge.py', 'tools/triage/laas.py', 'tools/release/slipp.py',
                'tools/server/vakt/brems.py', 'tests/run.py', 'tests/_env.py', 'tests/unit/run.mjs',
-               # the second check (K1 of docs/planer/grunnmuren-2.md): what the other model reads first, its mission, the reader of its answer and its workflow
-               'AGENTS.md', 'tools/autofix/kontroll-codex.md', 'tools/autofix/codexdom.py', 'tools/autofix/codex-skjema.json', '.github/workflows/kontroll-codex.yml']
+               # the second check (K1 of docs/planer/grunnmuren-2.md): what the other model reads first (its review guidelines), the reader of its answer and the workflow
+               'AGENTS.md', 'tools/autofix/kontroll-codex.md', 'tools/autofix/codexdom.py', '.github/workflows/kontroll-codex.yml']
 JONAS_LINES = ["localStorage.setItem('kystfiske_v2', j)", "cloudRpc('save_put4', a)", "rpc('save_get2')", "rpc('shop_buy', {sku})",
                'const s = Stripe(key)', 'localStorage.getItem(KEY_PREV)', "fetch(url + '/stripe-checkout')"]
 

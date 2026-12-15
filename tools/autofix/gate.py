@@ -205,16 +205,14 @@ def size_of(numstat, added, ok=lambda f: ''):
 
 
 KONTROLL = 'kontroll-ok'   # the label of the independent check (tools/autofix/kontroll.md); the coordinator sets it, never the code agent
-# the label of the second check, by a model of another family (K1 of docs/planer/grunnmuren-2.md, tools/autofix/kontroll-codex.md):
-# only the workflow that read the model's answer sets it (.github/workflows/kontroll-codex.yml, with the job's own token), so a yes
-# set by anyone else is no yes
-CODEX, CODEX_BOT = 'codex-ok', 'github-actions[bot]'
-HVOR = {KONTROLL: 'den uavhengige kontrollen, tools/autofix/kontroll.md', CODEX: 'den andre kontrollen, tools/autofix/kontroll-codex.md'}
+# the second check, by a model of another family (K1 of docs/planer/grunnmuren-2.md, tools/autofix/kontroll-codex.md): Codex reviews
+# the pull request as OpenAI's own GitHub app, and the gate reads its verdict for the commit from what the app wrote (codexdom.dom)
+HVOR = {KONTROLL: 'den uavhengige kontrollen, tools/autofix/kontroll.md'}
 
 
 def codex_on():
     """The switch of the second check: the repository variable CODEX_KONTROLL, given to the gate by the workflow. Only `on` asks for
-    the label codex-ok beside kontroll-ok; anything else, and the gate is as it was before K1."""
+    Codex' yes beside kontroll-ok; anything else, and the gate is as it was before K1."""
     return (os.environ.get('CODEX_KONTROLL') or '').strip().lower() == 'on'
 
 
@@ -224,40 +222,28 @@ def _t(s):
     except ValueError: return None
 
 
-def kontroll_ok(events, head_time, label=KONTROLL, av=None):
-    """(yes, why not) of a check's label (the independent check's, or with label=CODEX the second check's): events are the pull
-    request's issue events ([{event, created_at, label: {name}, actor}]), head_time the time of the last commit (the latest of its
-    commit date and the push; None when not known). Yes only when the label stands (labeled last, not taken off after) and was set
-    after head_time: a commit pushed after the check has not been checked. av: the only login that may have set it (None: anyone)."""
-    at = hvem = None
+def kontroll_ok(events, head_time):
+    """(yes, why not) of the independent check: events are the pull request's issue events ([{event, created_at, label: {name}}]),
+    head_time the time of the last commit (the latest of its commit date and the push; None when not known). Yes only when the label
+    stands (labeled last, not taken off after) and was set after head_time: a commit pushed after the check has not been checked."""
+    at = None
     for e in sorted(events or [], key=lambda e: _t(e.get('created_at')) or 0):
-        if (e.get('label') or {}).get('name') != label: continue
-        if e.get('event') == 'labeled': at, hvem = e.get('created_at'), e.get('actor')
-        elif e.get('event') == 'unlabeled': at = hvem = None
-    if at is None: return False, 'merkelappen %s mangler (%s)' % (label, HVOR.get(label, label))
-    if av is not None and hvem != av: return False, 'merkelappen %s er satt av %s, ikke av %s: den teller ikke' % (label, hvem or 'en ukjent', av)
-    if _t(head_time) is None or _t(at) is None: return False, 'tidspunktet for siste commit er ukjent, så %s kan ikke sjekkes mot det' % label
-    if _t(at) <= _t(head_time): return False, '%s ble satt %s, før eller samtidig med siste commit (%s): kontrollen har ikke sett den' % (label, at, head_time)
+        if (e.get('label') or {}).get('name') != KONTROLL: continue
+        if e.get('event') == 'labeled': at = e.get('created_at')
+        elif e.get('event') == 'unlabeled': at = None
+    if at is None: return False, 'merkelappen %s mangler (%s)' % (KONTROLL, HVOR[KONTROLL])
+    if _t(head_time) is None or _t(at) is None: return False, 'tidspunktet for siste commit er ukjent, så %s kan ikke sjekkes mot det' % KONTROLL
+    if _t(at) <= _t(head_time): return False, '%s ble satt %s, før eller samtidig med siste commit (%s): kontrollen har ikke sett den' % (KONTROLL, at, head_time)
     return True, ''
 
 
-def begge_ok(events, head_time, codex=None):
-    """(yes, why not) of the checks the gate asks for: the independent check, and with the switch on (codex; None: read it) the
-    second check as well, set by the workflow itself. Both must say yes; the why names each that does not."""
-    svar = [kontroll_ok(events, head_time)]
-    if codex_on() if codex is None else codex: svar.append(kontroll_ok(events, head_time, CODEX, CODEX_BOT))
-    return all(ok for ok, _ in svar), '; '.join(w for ok, w in svar if not ok)
-
-
-def codex_dom(comments, sha):
-    """(yes, why not): the second check's own verdict for exactly this commit. The label alone says only that a yes was given
-    some time after the last push; the workflow's comment names the commit the model read. Yes only when the last verdict the
-    workflow wrote for commit sha is a yes from the model, on a fix of class middels."""
-    for d in reversed(codexdom.dommer(comments)):
-        if d.get('commit') != sha: continue
-        if d.get('dom') == 'ja' and d.get('svart') is True and d.get('klasse') == risiko.MIDDELS: return True, ''
-        return False, 'den andre kontrollens siste dom for commit %s er ikke et ja' % str(sha)[:12]
-    return False, 'den andre kontrollen har ingen dom for commit %s (%s)' % (str(sha)[:12], HVOR[CODEX])
+def codex_dom(comments, reviews, sha, head_time):
+    """(yes, why not): the second check's verdict for exactly this commit, read from what Codex' own app wrote on the pull request
+    (codexdom.dom: its state says completed without findings for the commit, its receipt for the commit stands unchanged and is
+    newer than the last push, and it has no review with findings on the commit). No time of the last push: no yes."""
+    if _t(head_time) is None: return False, 'tidspunktet for siste commit er ukjent, så den andre kontrollens dom kan ikke sjekkes mot det'
+    svar, hvorfor = codexdom.dom(comments, reviews, sha, head_time)
+    return (True, '') if svar == codexdom.JA else (False, 'den andre kontrollen (tools/autofix/kontroll-codex.md): %s' % hvorfor)
 
 
 def gh_json(path):
@@ -283,14 +269,11 @@ def hent_kontroll(pr, repo=None):
         if pushes and _t(commit) is not None: K['head_time'] = max(pushes + [commit], key=_t)
     except Exception as e:   # (any fault here is a no)
         K['why'] = 'GitHub svarte ikke på spørsmålet om %s (%s)' % (KONTROLL, str(getattr(e, 'stderr', '') or e)[:160]); return K
-    K['ok'], K['why'] = begge_ok(K['events'], K['head_time'])
-    if K['ok'] and codex_on():   # (… and the verdict itself must be for this commit)
+    K['ok'], K['why'] = kontroll_ok(K['events'], K['head_time'])
+    if K['ok'] and codex_on():   # (… and Codex' own verdict for this commit)
         try:
-            kom = []
-            for page in range(1, 11):
-                c = gh_json('repos/%s/issues/%s/comments?per_page=100&page=%d' % (repo, pr, page)); kom += c
-                if len(c) < 100: break
-            K['ok'], K['why'] = codex_dom(kom, K['sha'])
+            sider = lambda hva: [x for page in range(1, 11) for x in gh_json('repos/%s/%s?per_page=100&page=%d' % (repo, hva, page))]
+            K['ok'], K['why'] = codex_dom(sider('issues/%s/comments' % pr), sider('pulls/%s/reviews' % pr), K['sha'], K['head_time'])
         except Exception as e:
             K['ok'], K['why'] = False, 'GitHub svarte ikke på spørsmålet om den andre kontrollens dom (%s)' % str(getattr(e, 'stderr', '') or e)[:160]
     return K
@@ -1646,36 +1629,28 @@ def selftest():
     risk('kontroll-ok satt, tatt av og satt igjen etter commit', risk_of(mid, 36, 5, K([lab('2026-12-11T04:20:00Z'), lab('2026-12-11T04:25:00Z', 'unlabeled'), lab('2026-12-11T05:00:00Z')])), False)
     risk('siste commit ukjent', risk_of(mid, 36, 5, K([lab('2026-12-11T04:50:00Z')], None)), True)
     risk('middels uten at kontrollen er spurt', risk_of(mid, 36, 5, None), True)
-    # the second check (K1 of grunnmuren-2, 15.12.2026): with the switch on, codex-ok as well, set by the workflow after the last commit
-    B = lambda events, codex=True: (lambda r: {'ok': r[0], 'why': r[1]})(begge_ok(events, push, codex))
-    bot = lambda at, ev='labeled', hvem=CODEX_BOT: dict(lab(at, ev, CODEX), actor=hvem)
-    etter = lab('2026-12-11T04:50:00Z')
-    risk('bryteren av: kontroll-ok alene slipper, som før', risk_of(mid, 36, 5, B([etter], False)), False)
-    risk('bryteren på: kontroll-ok uten codex-ok', risk_of(mid, 36, 5, B([etter])), True)
-    risk('bryteren på: codex-ok uten kontroll-ok', risk_of(mid, 36, 5, B([bot('2026-12-11T04:50:00Z')])), True)
-    risk('bryteren på: begge etter siste commit', risk_of(mid, 36, 5, B([etter, bot('2026-12-11T04:51:00Z')])), False)
-    risk('bryteren på: codex-ok før siste commit', risk_of(mid, 36, 5, B([etter, bot('2026-12-11T04:30:00Z')])), True)
-    risk('bryteren på: codex-ok satt av en annen enn workflowen', risk_of(mid, 36, 5, B([etter, bot('2026-12-11T04:51:00Z', hvem='kodeagenten')])), True)
-    risk('bryteren på: codex-ok tatt av igjen', risk_of(mid, 36, 5, B([etter, bot('2026-12-11T04:51:00Z'), bot('2026-12-11T04:52:00Z', 'unlabeled')])), True)
+    # the second check (K1 of grunnmuren-2, 15.12.2026): with the switch on, Codex' own verdict for the commit as well. The comments
+    # are the app's as it wrote them on pull request #707 (codexdom.py has the cases of each line; here: that the gate asks)
     def sjekk(what, got, want):
         n[0] += 1
         if got != want: bad.append('%s: %r, skal være %r' % (what, got, want))
+    cbot = {'login': codexdom.BOT, 'type': 'Bot'}; A, Bs = 'a' * 40, 'b' * 40
+    sam = lambda sha, funn=False: {'user': cbot, 'created_at': '2026-12-11T04:40:00Z', 'updated_at': '2026-12-11T04:45:00Z', 'body': '<!-- codex-review-state:v1 %s -->' % json.dumps(
+        {'code_review': {'commit_sha': sha, 'has_any_findings': funn, 'status': 'completed'}})}
+    kv = lambda sha, at='2026-12-11T04:45:00Z', user=cbot: {'user': user, 'created_at': at, 'updated_at': at, 'body': "%s\n\nCodex Review: Didn't find any major issues.\n\n**Reviewed commit:** `%s`" % (codexdom.KVITT, sha[:10])}
+    cd = lambda kom, rev=(), sha=A, head=push: codex_dom(list(kom), list(rev), sha, head)[0]
+    sjekk('dommen: ingen funn for denne commiten, kvittert etter siste push', cd([sam(A), kv(A)]), True)
+    sjekk('dommen: ja for en annen commit er ikke et ja', cd([sam(Bs), kv(Bs)]), False)
+    sjekk('dommen: ingenting fra Codex', cd([]), False)
+    sjekk('dommen: Codex fant noe', (cd([sam(A, True), kv(A)]), cd([sam(A), kv(A)], [{'user': cbot, 'commit_id': A}])), (False, False))
+    sjekk('dommen: kvitteringen er eldre enn siste push', cd([sam(A), kv(A, '2026-12-11T04:30:00Z')]), False)
+    sjekk('dommen: kvitteringen er skrevet av en annen enn Codex', cd([sam(A), kv(A, user={'login': 'kodeagenten', 'type': 'User'})]), False)
+    sjekk('dommen: tidspunktet for siste commit er ukjent', cd([sam(A), kv(A)], head=None), False)
+    sjekk('grunnen peker på den andre kontrollen', 'kontroll-codex.md' in codex_dom([], [], A, push)[1], True)
     sjekk('bryteren leses bare som «on»', [(os.environ.__setitem__('CODEX_KONTROLL', v), codex_on())[1] for v in ('on', ' ON ', 'off', '', 'ja')], [True, True, False, False, False])
     os.environ.pop('CODEX_KONTROLL', None)
-    sjekk('hent_kontroll spør om begge', 'begge_ok(' in inspect.getsource(hent_kontroll), True)
-    # ... and the yes is for this commit: the workflow's own comment names the commit the model read (the check of K1, 15.12.2026:
-    # a label set a moment after a new push was a yes for code nobody had read)
-    dk = lambda commit, dom='ja', svart=True, hvem=CODEX_BOT, klasse=risiko.MIDDELS: {'user': {'login': hvem}, 'body': codexdom.kommentar(
-        {'dom': dom, 'svart': svart, 'hvorfor': [], 'svar': [], 'kanttilfeller': [], 'regelbrudd': [], 'merknader': [], 'commit': commit, 'klasse': klasse})}
-    A, Bs = 'a' * 40, 'b' * 40
-    sjekk('dommen: ja for denne commiten', codex_dom([dk(A)], A)[0], True)
-    sjekk('dommen: ja for en annen commit er ikke et ja', codex_dom([dk(Bs)], A)[0], False)
-    sjekk('dommen: ingen dom', codex_dom([], A)[0], False)
-    sjekk('dommen: den siste for commiten avgjør', (codex_dom([dk(A), dk(A, 'nei')], A)[0], codex_dom([dk(A, 'nei'), dk(A)], A)[0]), (False, True))
-    sjekk('dommen: en kommentar fra en annen enn workflowen teller ikke', codex_dom([dk(A, hvem='kodeagenten')], A)[0], False)
-    sjekk('dommen: et ja uten svar fra modellen, eller på hoy, er ikke et ja', (codex_dom([dk(A, svart=False)], A)[0], codex_dom([dk(A, klasse=risiko.HOY)], A)[0]), (False, False))
-    sjekk('hent_kontroll leser dommen for commiten når bryteren er på', 'codex_dom(kom, K[\'sha\'])' in inspect.getsource(hent_kontroll) and 'codex_on()' in inspect.getsource(hent_kontroll), True)
-    sjekk('grunnen sier hvilken kontroll som mangler', ('codex-ok' in B([etter])['why'], 'kontroll-codex.md' in B([etter])['why'], 'kontroll.md' in B([bot('2026-12-11T04:51:00Z')])['why']), (True, True, True))
+    hk = inspect.getsource(hent_kontroll)
+    sjekk('hent_kontroll spør Codex bare når bryteren er på, og bare etter kontroll-ok', ("if K['ok'] and codex_on():" in hk, hk.index('kontroll_ok(') < hk.index('codex_dom('), "K['sha'], K['head_time'])" in hk), (True, True, True))
     risk('middels over budsjettet, med kontroll-ok', risk_of(over, 60, 2, {'ok': True, 'why': ''}), True)
     risk('middels uten budsjett regnet ut', risk_of({'klasse': risiko.MIDDELS, 'grunner': []}, 3, 1, {'ok': True, 'why': ''}), True)
     risk('middels med bryteren av', risk_of(mid, 36, 5, {'ok': True, 'why': ''}, middels=False), True)

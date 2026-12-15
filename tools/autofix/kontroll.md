@@ -6,7 +6,7 @@ En retting med **middels** risiko (`tools/ci/risiko.py`: kjernemekanikken, 3D-mo
 
 Lav risiko trenger ingen kontroll. Høy risiko får ingen: den venter på Jonas uansett.
 
-**Fra K1 (15.12.2026) finnes en kontroll til,** av en modell av en annen familie: `tools/autofix/kontroll-codex.md`, merkelappen `codex-ok`. Med repovariabelen `CODEX_KONTROLL` på `on` krever porten begge. Koordinatoren ber om den før denne (skjemaet som kommentar og merkelappen `codex-kontroll`), så en Opus-agent ikke brukes på en retting den andre kontrollen har sagt nei til.
+**Fra K1 (15.12.2026) finnes en kontroll til,** av en modell av en annen familie: `tools/autofix/kontroll-codex.md`. Codex går gjennom PR-en som OpenAIs egen app, og med repovariabelen `CODEX_KONTROLL` på `on` krever porten dens ja for commiten ved siden av `kontroll-ok`. Koordinatoren ber om den før denne (kommentaren `@codex review`), så en Opus-agent ikke brukes på en retting den andre kontrollen har sagt nei til.
 
 ## Koordinatoren (Driften)
 
