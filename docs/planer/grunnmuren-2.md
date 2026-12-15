@@ -1,6 +1,6 @@
 # Grunnmuren 2: en kontrollør fra en annen modell, og mindre som venter på Jonas (plan, 15.12.2026)
 
-Fortsetter `docs/planer/grunnmuren.md` (G1–G5, 11.12.2026). **Ingenting er bygd.** Planen venter på Jonas' valg og «kjør på».
+Fortsetter `docs/planer/grunnmuren.md` (G1–G5, 11.12.2026). **Ingenting er bygd.** Valgene er tatt (under); planen venter på «kjør på».
 
 ## Hva Jonas ba om
 
@@ -93,6 +93,15 @@ Begge blir `middels` (ikke `lav`): de trenger budsjettet, begge kontrollene og k
    - B: alt som er «ok».
    - C: ingen; databasen blir hos Jonas.
 
+## Jonas' valg (15.12.2026)
+
+Svart i økta «Verktøyene», alle fire etter anbefalingen:
+
+- **Valg 1 A:** Codex har vetorett på middels og de to nye unntakene; på `hoy` bare merknader til kortet; lav som i dag.
+- **Valg 2 A:** i tillegg til Claude-kontrollen, til ukesrapporten har fire uker med tall.
+- **Valg 3 A:** kort med tre linjer og lenke til PR-en; klikket skjer i GitHub.
+- **Valg 4 A:** bare ny indeks, ny tabell og ny kolonne; aldri en erstattet funksjon, tilganger eller RLS-regler.
+
 ## Det som er antatt eller usikkert
 
 - **Hvordan Codex kjøres i GitHub Actions** er bare slått opp, ikke prøvd: `openai/codex-action` kjører `codex exec`, har et valg for bare lesing (README-en og dokumentasjonen bruker to ulike navn på det: `sandbox` og `permission-profile`), og tar ekstra argumenter. At svaret kan tvinges til et JSON-skjema (`--output-schema`), står bare på én oversatt side. K1 begynner med å prøve dette. Kilder: [developers.openai.com/codex/github-action](https://developers.openai.com/codex/github-action), [github.com/openai/codex-action](https://github.com/openai/codex-action).
@@ -114,4 +123,4 @@ Begge blir `middels` (ikke `lav`): de trenger budsjettet, begge kontrollene og k
 
 ## Status
 
-- 15.12.2026: planen skrevet i økta «Verktøyene» (grenen `claude/admiring-fermat-03it5r`). Venter på Jonas' valg.
+- 15.12.2026: planen skrevet i økta «Verktøyene» (grenen `claude/admiring-fermat-03it5r`). Jonas valgte A på alle fire samme dag. Venter på «kjør på» og OpenAI-nøkkelen som hemmelighet i GitHub før K1.
