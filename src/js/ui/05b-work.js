@@ -11,6 +11,9 @@ const WORK = (() => {
   const SHORT = {ror:['Ror', 'Helm'], fiske:['Fiske', 'Fish'], haling:['Haling', 'Haul'], blogg:['Bløgging', 'Bleed'], sort:['Krabbe', 'Crab'], sloy:['Sløying', 'Gut'], is:['Ising', 'Ice'], kokk:['Kokk', 'Cook'],
     egn:['Egning', 'Bait'], strip:['Rensing', 'Strip'], mend:['Bøting', 'Mend'], stell:['Vedlikehold', 'Upkeep'], last:['Last', 'Cargo'], pause:['Pause', 'Break']};
   const sn = k => snoVessel() && (k === 'sloy' || k === 'is') ? (k === 'sloy' ? L('Deling', 'Split') : L('Koking', 'Cook')) : k === 'is' && holdFreezes() ? L('Frysing', 'Freeze') : L(SHORT[k][0], SHORT[k][1]);   // (the snow crab factory, H3b)
+  // what is done at a station now: the hauler pays the gear out while she sets (the same station, core/13-work.js roles 'sett' and 'lang';
+  // tilbakemelding #1315, «Haling» and «haling 0/12» while the line was set)
+  const snNow = k => k === 'haling' && S.boat.gop && S.boat.gop.op === 'set' ? L('Setting', 'Set') : sn(k);
   // the first name, with the surname's initial when two aboard share it
   const first = p => { if (!p.c) return L('Du', 'You'); if (p.c.anon) return p.c.name; const n = p.c.name.split(' '); return S.crew.some(c => c !== p.c && c.name.split(' ')[0] === n[0]) ? n[0] + ' ' + n[n.length - 1][0] + '.' : n[0]; };
   const pid = c => c ? c.id : 'me';
@@ -40,9 +43,9 @@ const WORK = (() => {
     // (a station one can be set to opens the sheet of who stands there and who may be set there, #354; Mannskapsstyring S4)
     const tapSt = k => POST_ST.includes(k) && crewAboard().some(c => !c.anon);
     const chip = k => { const W = A.filter(p => p.st === k).map(first); if (k === 'kokk' && lagOf() && lagSpec().key.includes('kokk')) W.push(L('Kokken i byssa', 'The cook in the galley'));
-      const inner = '<b>' + sn(k) + '</b>' + (W.join(', ') || '–'); return tapSt(k) ? '<button class="wk-dk wk-dkb' + (W.length ? ' on' : '') + (sheet && sheet.st === k ? ' sel' : '') + '" data-pa="wk-st" data-k="' + k + '">' + inner + '</button>' : '<span class="wk-dk' + (W.length ? ' on' : '') + '">' + inner + '</span>'; };
+      const inner = '<b>' + snNow(k) + '</b>' + (W.join(', ') || '–'); return tapSt(k) ? '<button class="wk-dk wk-dkb' + (W.length ? ' on' : '') + (sheet && sheet.st === k ? ' sel' : '') + '" data-pa="wk-st" data-k="' + k + '">' + inner + '</button>' : '<span class="wk-dk' + (W.length ? ' on' : '') + '">' + inner + '</span>'; };
     const wait = ['haling', 'sloy', 'is', 'kokk'].concat(jobSt()).filter((k, i, a) => a.indexOf(k) === i && (k !== 'haling' || S.boat.gop)).map(k => [k, queue(k)])
-      .filter(([k, q]) => q && q !== '–' && !/^0 kg/.test(q) && q !== L('ingen på', 'nobody on it')).map(([k, q]) => sn(k).toLowerCase() + ' ' + q);
+      .filter(([k, q]) => q && q !== '–' && !/^0 kg/.test(q) && q !== L('ingen på', 'nobody on it')).map(([k, q]) => snNow(k).toLowerCase() + ' ' + q);
     // (the reels with nobody at them while the hands see to the tub: said, so it does not look like a fault; core/13-work.js «tub», #900)
     const reelsWait = A.some(p => p.why === 'tub') ? '<p class="ph-note">' + L('Juksamaskinene står til karet er tatt unna. Karet fylles fortere enn det sløyes.', 'The jigging reels wait until the tub is seen to. It fills faster than it is gutted.') + '</p>' : '';
     return '<div class="ph-card"><h4>' + L('På dekk nå', 'On deck now') + '</h4><div class="wk-dks">' + ks.map(chip).join('') + '</div>' + (wait.length ? '<p class="ph-note">' + L('Venter: ', 'Waiting: ') + wait.join(' · ') + '</p>' : '') + reelsWait + '</div>';
@@ -128,7 +131,7 @@ const WORK = (() => {
         opt(null, 'Auto', L('fordeler arbeidet selv', 'shares the work out by themselves')) +
         postsNow().map(k => { const W = at(k), P = setTo(k); return opt(k, sn(k), places(k) + sk(k) + (W.length ? ' · ' + L('står der: ', 'there now: ') + W.join(', ') : '') + (P.length ? ' · ' + L('satt dit: ', 'set to it: ') + P.join(', ') : '')); }).join('') + '</div>'; }
     const k = sheet.st, W = at(k);
-    return '<div class="wk-sheet" role="dialog">' + head(sn(k) + ' · ' + places(k)) + '<p class="ph-note">' + (W.length ? L('Står der nå: ', 'There now: ') + W.join(', ') : L('Ingen står der nå.', 'Nobody there now.')) + '</p>' +
+    return '<div class="wk-sheet" role="dialog">' + head(snNow(k) + ' · ' + places(k)) + '<p class="ph-note">' + (W.length ? L('Står der nå: ', 'There now: ') + W.join(', ') : L('Ingen står der nå.', 'Nobody there now.')) + '</p>' +
       crew.map(c => { const on = c.post === k; return '<div class="wk-opt-r"><span><b>' + first({c}) + '</b> ' + (c.post && POST_ST.includes(c.post) ? L('fast: ', 'set: ') + sn(c.post).toLowerCase() : 'Auto') + '</span><button class="ph-btn' + (on ? ' alt' : '') + '" data-pa="wk-post" data-id="' + c.id + '" data-k="' + (on ? '' : k) + '">' + (on ? L('Ta bort', 'Remove') : L('Sett hit', 'Set here')) + '</button></div>'; }).join('') + '</div>';
   }
   // «Alle på auto» on top while anyone has an order (and only then)
