@@ -30,7 +30,7 @@
   const mgTo = Q => sub.mbto === 'near' && mgNear(Q) ? mgNear(Q).id : null;
   function mgCard(Q){
     const V = VESSELS[Q.type], P = mgP(Q), held = MBC.bids().some(b => String(b.listing) === String(Q.id));
-    return '<button class="ph-card vcard mg-card" data-pa="mgsel" data-id="' + Q.id + '"><span class="vpic">' + vesselSVG(Q.type) + '</span><span class="vtx"><b>«' + mgEsc(Q.name) + '» <small class="mg-nr">nr. ' + Q.id + '</small></b><small>' + V.name[S.lang] + ' · ' + mgYear(Q) + ' · ' + fmt(P.engH || 0, 0) + L(' motortimer', ' engine hours') + '</small>' + mgLicTag(Q) +
+    return '<button class="ph-card vcard mg-card" data-pa="mgsel" data-id="' + Q.id + '"><span class="vpic">' + vesselSVG(Q.type) + '</span><span class="vtx"><b>«' + mgEsc(peerBoat(Q.name)) + '» <small class="mg-nr">nr. ' + Q.id + '</small></b><small>' + V.name[S.lang] + ' · ' + mgYear(Q) + ' · ' + fmt(P.engH || 0, 0) + L(' motortimer', ' engine hours') + '</small>' + mgLicTag(Q) +
       '<span class="vpr">' + (Q.top != null ? L('Bud ', 'Bid ') + kr(Q.top) : L('Fra ', 'From ') + kr(Q.start)) + (Q.buynow ? ' <i>' + L('Kjøp nå ', 'Buy now ') + kr(Q.buynow) + '</i>' : '') + '</span>' +
       (Q.mine ? '<small class="mg-goal ok">' + L('Din båt', 'Your boat') + '</small>' : Q.top_me ? '<small class="mg-goal ok">' + L('Du har det høyeste budet', 'You hold the highest bid') + '</small>' : held ? '<small class="mg-goal">' + L('Du er overbydd', 'You are outbid') + '</small>' : '') +
       '<small>' + L('Ligger i ', 'Lies at ') + mgPt(Q).name + ' · ' + fmt(mgNm(Q), 0) + ' nm · ' + L('slutter om ', 'ends in ') + mgLeft(Q) + ' · ' + Q.bids + L(' bud', Q.bids === 1 ? ' bid' : ' bids') + '</small></span></button>';
@@ -145,7 +145,7 @@
     const V = VESSELS[Q.type], P = mgP(Q), pt = mgPt(Q), here = S.boat.port === Q.port && S.boat.status === 'port', c = mbCond(P), lic = mgLic(Q), near = mgNear(Q), to = mgTo(Q);
     const sec = (t, rows) => '<div class="vsec"><h5>' + t + '</h5>' + rows.filter(Boolean).join('') + '</div>', h = [];
     h.push('<div class="ph-c"><button class="ph-btn alt mkback" data-pa="mgsel" data-up>‹ ' + L('Tilbake til listen', 'Back to the list') + '</button>');
-    h.push('<div class="ph-card vsheet mg-sheet"><h4>«' + mgEsc(Q.name) + '» · ' + V.name[S.lang] + '</h4><p class="ph-note mg-nr">' + L('Oppføring nr. ', 'Listing no. ') + Q.id + '</p><div class="vbig">' + vesselSVG(Q.type) + '</div>');
+    h.push('<div class="ph-card vsheet mg-sheet"><h4>«' + mgEsc(peerBoat(Q.name)) + '» · ' + V.name[S.lang] + '</h4><p class="ph-note mg-nr">' + L('Oppføring nr. ', 'Listing no. ') + Q.id + '</p><div class="vbig">' + vesselSVG(Q.type) + '</div>');
     h.push('<p class="mg-strip">' + mgYear(Q) + ' · ' + fmt(V.len, 2) + ' m · ' + fmt(P.engH || 0, 0) + L(' timer', ' hours') + ' · ' + kr(mgNow(Q)) + '</p>' + mgLicTag(Q));
     // (steg 151) what buying her changes, over the bid and «Kjøp nå»: her group and this year's cod, and the company's open-group boat when
     // she comes with a right. Not on your own listing, nor to one who cannot buy her (the reason stands in the auction's card then)

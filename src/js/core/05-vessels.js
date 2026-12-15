@@ -568,6 +568,9 @@ const PEERGEAR = [];
 // another player's boat name goes into the chart's SVG and the AIS card as HTML, so nothing that could make markup is kept (the
 // server strips the same, supabase/migrations/20261006020000_toplist.sql)
 function peerName(s){ return String(s || '').replace(/[<>&"'`\\]/g, '').trim().slice(0, 24) || '–'; }
+// another player's boat: the server gives '' for a name the word filter refuses (boat_show, CB5, steg 250; Jonas 14.12.2026), and for one
+// it does not have: «Ukjent båt»
+function peerBoat(s){ const n = peerName(s); return n === '–' ? (S.lang === 'en' ? 'Unknown boat' : 'Ukjent båt') : n; }
 // Between the reports (every 15–60 s) a peer's boat is carried on along her heading at her speed, turning as she was turning between her last
 // two reports (the turn dying out over PT_TURN s, so a turn at a route's corner is followed and then straightened), for up to PT_MAX s,
 // after which she slows to a stop over PT_STOP s. When a new report comes, she is not moved there at once: the gap between where she is
@@ -650,7 +653,7 @@ function peerStates(){
     const V = VESSELS[q.vtype] || VESSELS.trebat, moving = q.st === 'sailing' && q.v > 0.2;
     const T = ptTake(q, now), P = ptPose(T, now), p = {x:P.x, y:P.y}, age = (now - q.at) / 1000;
     const v = moving ? (q.rt || age <= PT_MAX ? q.v : q.v * Math.exp(-(age - PT_MAX) / PT_STOP)) : 0;
-    out.push({id:'p' + q.id, name:peerName(q.boat), type:V.len >= 11 ? 'kyst' : 'sjark', p, hd:P.hd, cog:P.hd, v:Math.round(v * 10) / 10, st:q.st === 'fishing' ? 'fishing' : q.st === 'port' ? 'port' : 'out', player:true, vtype:q.vtype, L:V.len, B:V.beam || V.len / 3, liv:String(q.liv || '').slice(0, 160), lk:String(q.lk || '').slice(0, 64), ck:String(q.ck || '').slice(0, 300),
+    out.push({id:'p' + q.id, name:peerBoat(q.boat), type:V.len >= 11 ? 'kyst' : 'sjark', p, hd:P.hd, cog:P.hd, v:Math.round(v * 10) / 10, st:q.st === 'fishing' ? 'fishing' : q.st === 'port' ? 'port' : 'out', player:true, vtype:q.vtype, L:V.len, B:V.beam || V.len / 3, liv:String(q.liv || '').slice(0, 160), lk:String(q.lk || '').slice(0, 64), ck:String(q.ck || '').slice(0, 300),
       user:q.user ? peerName(q.user).slice(0, 20) : '', fs:Math.max(0, +q.fs || 0)});
   }
   // the tracks of boats no longer heard go after two minutes

@@ -8706,6 +8706,35 @@
 2026-12-14 20:40	ccr-5e1ba2f4-pusvyd	5340549+	fdownadm	OK	12	lite	samtidig	
 2026-12-14 20:41	ccr-5e1ba2f4-pusvyd	5340549+	guesttest	OK	71	lite	samtidig	
 2026-12-14 21:10	ccr-5e1ba2f4-pusvyd-236-felles	4fb3310	profiltest	OK	43	lite	alene	
+2026-12-15 00:48	ccr-5e1ba2f4-pusvyd-250-batnavn	b4167fd+	batnavntest	OK	21	lite	alene	
+2026-12-15 00:48	ccr-5e1ba2f4-pusvyd-250-batnavn	b4167fd+	batnavntest	FEIL	8	lite	alene	avsluttet med kode 1
+2026-12-15 00:52	ccr-5e1ba2f4-pusvyd-250-batnavn	b4167fd+	navntest	OK	19	lite	samtidig	
+2026-12-15 00:52	ccr-5e1ba2f4-pusvyd-250-batnavn	b4167fd+	starttest	OK	74	lite	samtidig	
+2026-12-15 00:53	ccr-5e1ba2f4-pusvyd-250-batnavn	b4167fd+	guesttest	OK	72	lite	samtidig	
+2026-12-15 00:53	ccr-5e1ba2f4-pusvyd-250-batnavn	b4167fd+	cloudtest	OK	33	lite	samtidig	
+2026-12-15 00:54	ccr-5e1ba2f4-pusvyd-250-batnavn	b4167fd+	profiltest	OK	46	lite	samtidig	
+2026-12-15 00:54	ccr-5e1ba2f4-pusvyd-250-batnavn	b4167fd+	seasontest	OK	7	lite	samtidig	
+2026-12-15 00:54	ccr-5e1ba2f4-pusvyd-250-batnavn	b4167fd+	worldtest	OK	20	lite	samtidig	
+2026-12-15 00:55	ccr-5e1ba2f4-pusvyd-250-batnavn	b4167fd+	pubtest	OK	68	3d	alene	
+2026-12-15 00:56	ccr-5e1ba2f4-pusvyd-250-batnavn	b4167fd+	pubmidt	OK	76	3d	alene	
+2026-12-15 00:56	ccr-5e1ba2f4-pusvyd-250-batnavn	b4167fd+	navntest	OK	15	lite	samtidig	
+2026-12-15 00:57	ccr-5e1ba2f4-pusvyd-250-batnavn	b4167fd+	batnavntest	OK	22	lite	samtidig	
+2026-12-15 00:57	ccr-5e1ba2f4-pusvyd-250-batnavn	b4167fd+	megletest	FEIL	22	lite	samtidig	FEIL «Kjøp nå» med levering: 12 000 000 og 2 %, hun er i flåten med hjemmelen, en skipper seiler henne til verftet nær deg, og kjøpsøyeblikket vises  {"paid": 1
+2026-12-15 00:57	ccr-5e1ba2f4-pusvyd-250-batnavn	b4167fd+	megletest	OK	22	lite	alene	
+2026-12-15 00:58	ccr-5e1ba2f4-pusvyd-250-batnavn	b4167fd+	megletest	FEIL	22	lite	alene	FEIL «Kjøp nå» med levering: 12 000 000 og 2 %, hun er i flåten med hjemmelen, en skipper seiler henne til verftet nær deg, og kjøpsøyeblikket vises  {"paid": 1
+2026-12-15 00:58	ccr-5e1ba2f4-pusvyd-250-batnavn	b4167fd+	megletest	FEIL	22	lite	alene	FEIL «Kjøp nå» med levering: 12 000 000 og 2 %, hun er i flåten med hjemmelen, en skipper seiler henne til verftet nær deg, og kjøpsøyeblikket vises  {"paid": 1
+2026-12-15 00:59	ccr-5e1ba2f4-pusvyd-250-batnavn	b4167fd+	megletest	OK	22	lite	alene	
+2026-12-15 00:59	ccr-5e1ba2f4-pusvyd-250-batnavn	b4167fd+	megletest	FEIL	22	lite	alene	FEIL «Kjøp nå» med levering: 12 000 000 og 2 %, hun er i flåten med hjemmelen, en skipper seiler henne til verftet nær deg, og kjøpsøyeblikket vises  {"paid": 1
+2026-12-15 01:00	ccr-5e1ba2f4-pusvyd-250-batnavn	b4167fd+	megletest	OK	22	lite	alene	
+2026-12-15 01:00	ccr-5e1ba2f4-pusvyd-250-batnavn	b4167fd+	megletest	OK	23	lite	alene	
+2026-12-15 01:00	ccr-5e1ba2f4-pusvyd-250-batnavn	b4167fd+	megletest	OK	23	lite	alene	
+2026-12-15 01:13	ccr-5e1ba2f4-pusvyd-250-batnavn	b4167fd+	batnavntest	OK	23	lite	samtidig	
+2026-12-15 01:13	ccr-5e1ba2f4-pusvyd-250-batnavn	b4167fd+	navntest	OK	16	lite	samtidig	
+2026-12-15 01:14	ccr-5e1ba2f4-pusvyd-250-batnavn	b4167fd+	megletest	OK	23	lite	samtidig	
+2026-12-15 01:15	ccr-5e1ba2f4-pusvyd-250-batnavn	b4167fd+	pubtest	OK	67	3d	alene	
+2026-12-15 01:21	ccr-5e1ba2f4-pusvyd-250-batnavn	b4167fd+	batnavntest	OK	22	lite	alene	
+2026-12-15 01:21	ccr-5e1ba2f4-pusvyd-250-batnavn	b4167fd+	batnavntest	FEIL	22	lite	alene	FEIL et rederi som stiftes med et navn serveren avviser, får standardnavnet og en beskjed  {"first": "Fitta Fiskeri", "name": "Fitta Fiskeri", "toast": "Rederie
+2026-12-15 01:22	ccr-5e1ba2f4-pusvyd-250-batnavn	b4167fd+	batnavntest	OK	22	lite	alene	
 2026-12-14 20:33	claude/project-thread-h03bg2	4ad5c58+	hudtest	OK	115	lite	samtidig	
 2026-12-14 20:33	claude/project-thread-h03bg2	4ad5c58+	framdrift	OK	14	lite	samtidig	
 2026-12-14 20:35	claude/project-thread-h03bg2	4ad5c58+	framdrift	OK	12	lite	alene	
@@ -8767,3 +8796,6 @@
 2026-12-15 10:02	ccr-5e1ba2f4-pusvyd-236-felles	b4167fdec+	profiltest	OK	47	lite	samtidig	
 2026-12-15 10:02	ccr-5e1ba2f4-pusvyd-236-felles	b4167fdec+	admintest	OK	36	lite	samtidig	
 2026-12-15 10:02	ccr-5e1ba2f4-pusvyd-236-felles	b4167fdec+	navntest	OK	15	lite	samtidig	
+2026-12-15 10:04	ccr-5e1ba2f4-pusvyd-250-batnavn	11781389f+	batnavntest	OK	23	lite	samtidig	
+2026-12-15 10:04	ccr-5e1ba2f4-pusvyd-250-batnavn	11781389f+	flaggtest	OK	24	lite	samtidig	
+2026-12-15 10:05	ccr-5e1ba2f4-pusvyd-250-batnavn	11781389f+	navntest	OK	15	lite	samtidig	
