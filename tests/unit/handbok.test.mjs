@@ -57,6 +57,7 @@ export default function (t){
     [K.GEAR.garn.crewMin, K.LINE_KINDS.hyse.hooks, K.LINE_KINDS.bank.baitKg, K.LINE_KINDS.auto.hooks, K.LINE_KINDS.auto.baitKg, K.GPRICE.egnRate, undefined], 'garnas folk, stampenes kroker og agn, og egningen er spillets egne');
   t.eq([K.hbFakta('kvote.vilje.pst'), K.hbFakta('kvote.ledig.aar'), K.hbFakta('kvote.vilje.x')], [Math.round(100 * K.TI.share), K.KM.freeY, undefined], 'fangst med vilje (TI) og den ledige hjemmelens spillår (KM)');
   t.eq([K.hbFakta('bladb.dager'), K.hbFakta('bladb.kr'), K.hbFakta('bladb.x')], [K.BLADB.days, K.BLADB.kr, undefined], 'blad B: landingsdagene og kronene (BLADB)');
+  t.eq([K.hbFakta('lott.laerling.1'), K.hbFakta('lott.laerling.2'), K.hbFakta('lott.laerling.3'), K.hbFakta('lott.laerling.4'), K.hbFakta('lott.hand.1')], [40, 60, 75, undefined, undefined], 'lærlingens lott første, andre og tredje år (LOTT.appr, § 24.4; OV5)');
   t.eq([K.hbFakta('handel.hurtigsalg.pst'), K.hbFakta('handel.provisjon.pst'), K.hbFakta('handel.fond.pst')], [Math.round(100 * K.MB.quick), Math.round(100 * K.MB.comm), Math.round(100 * K.INN)], 'hurtigsalget, provisjonen og Kystfondet');
   K.set('S', null); t.eq([K.hbFakta('handel.innbytte.pst'), K.hbFakta('hjemmel.h9.torsk'), K.hbFakta('handel.egenkapital.pst')], [undefined, undefined, undefined], 'uten spillklokke (S) har innbyttet, hjemlene og egenkapitalen ingen verdi');
   { const S0 = K.newState(); K.set('S', S0); K.ensureFleet(); const Hd = y => K.hOfDoy(y, 60), r = {};
@@ -73,6 +74,44 @@ export default function (t){
     t.ok(K.hbFakta('handel.egenkapital.pst') > K.hbFakta('handel.egenkapital.fond'), 'Kystfondet gjør egenkapitalen mindre');
     t.eq([K.hbFakta('hjemmel.finnesikke.torsk'), K.hbFakta('hjemmel.h9.ukjent'), K.hbFakta('handel.innbytte.x'), K.hbFakta('handel.ukjent.pst')], [undefined, undefined, undefined, undefined], 'en hjemmel eller en andel koden ikke kjenner, gir undefined');
     S0.t = Hd(2026) * 60; }
+  // (OV6, steg 245) the operations plan, rest, the crew, the gear of kap. 8, the money, safety and the harbours. Seen red before
+  // core/18-fakta.js had them: every one undefined
+  t.eq(['line', 'garn', 'teine'].map(k => K.hbFakta('plan.staa.' + k)), [K.DRP2.soakDef.line, K.DRP2.soakDef.garn, K.DRP2.soakDef.teine], 'driftsplanens ståtid er DRP2.soakDef');
+  t.eq([K.hbFakta('plan.dag.timer'), K.hbFakta('plan.felt'), K.hbFakta('plan.juksplasser'), K.hbFakta('plan.sjo.pst'), K.hbFakta('plan.sjo.maks')], [K.DRP2.dayMax, K.DRP3.fieldsMax, K.DRP3.jigPlaces, Math.round(100 * K.SEA_SAFE), K.P3_SEAMAX],
+    'driftsplanens dag, felt, juksplasser og sjøen den går i');
+  t.eq([K.hbFakta('energi.sjo'), K.hbFakta('energi.koye'), K.hbFakta('energi.lav'), K.hbFakta('energi.treg.pst'), K.hbFakta('energi.sovn.timer'), K.hbFakta('energi.vaakne')],
+    [Math.round(600 * K.ENERGY.sea) / 10, Math.round(600 * K.ENERGY.quay) / 10, K.ENERGY.warn, Math.round(100 * (1 - K.ENERGY.slow)), K.ENERGY.sleep / 60, K.ENERGY.wake], 'energien: brukt på sjøen og fått i køya i timen, grensa, søvnen');
+  t.eq([K.hbFakta('rorbu.kr'), K.hbFakta('rorbu.timer'), K.hbFakta('flytt.bil.km'), K.hbFakta('flytt.bil.krkm'), K.hbFakta('flytt.fly.kr'), K.hbFakta('bestmann.lav'), K.hbFakta('bestmann.hoy'), K.hbFakta('bestmann.lengde')],
+    [K.RORBU.kr, Math.round(100 / (K.RORBU.rate * 60)), K.CMOVE.car, K.CMOVE.kmKr, K.CMOVE.airKr, K.LOTT.mate[0][1], K.LOTT.mate[1][1], K.LOTT.mate[0][0]], 'rorbua, flyttingen av mannskap og bestmannshyren');
+  t.eq([K.hbFakta('redskap.garn.hand'), K.hbFakta('haler.garn.lengde'), K.hbFakta('juksa.maskin'), [1, 2, 3].map(i => K.hbFakta('juksa.passer.' + i)), K.hbFakta('juksa.passer.4')],
+    [K.GEAR.garn.hand, K.EQUIP.garnhaler.fit.minLen, K.JIG.machine / K.JIG.hand, K.EQUIP.jukseLv.tiers.map(x => x.tend), undefined], 'garn for hånd, garnhaleren, juksamaskinen og hvor mange én passer');
+  t.eq([K.hbFakta('kniv.1.sloy'), K.hbFakta('kniv.2.feil'), K.hbFakta('hott.1.ripe'), K.hbFakta('hott.2.line'), K.hbFakta('propell.1.plan'), K.hbFakta('propell.3.diesel'), K.hbFakta('propell.4.plan'), K.hbFakta('kniv.0.sloy')],
+    [Math.round(100 * K.EQUIP.kniv.tiers[1].gut), Math.round(100 * K.EQUIP.kniv.tiers[2].slip), Math.round(100 * K.EQUIP.hott.tiers[1].rail), Math.round(100 * K.EQUIP.hott.tiers[2].haul), Math.round(100 * K.PROPUP[0].pl), Math.round(100 * K.PROPUP[2].fuel), undefined, undefined],
+    'kniv, høtt og propell: trinnenes prosent');
+  t.eq([K.hbFakta('verft.timer'), K.hbFakta('verft.min'), K.hbFakta('service.tid.pst'), K.hbFakta('service.tilbake.pst')], [K.YARD_H, Math.round(K.YARD_H * 60 / K.GAME_RATE), Math.round(100 * K.CARE.shopTime), Math.round(100 * K.CARE.sellF)],
+    'verftets og butikkens jobb, og servicen');
+  t.eq([K.hbFakta('redning.slep'), K.hbFakta('redning.mayday'), K.hbFakta('redning.medlem'), K.hbFakta('trekk.lag'), K.hbFakta('trekk.prod'), K.hbFakta('trekk.finnesikke'), K.hbFakta('mva.pst'), K.hbFakta('mva.grense')],
+    [K.PRICE.tow, K.PRICE.rescue, K.PRICE.member, Math.round(10000 * K.TREKK.lag) / 100, Math.round(10000 * K.TREKK.prod) / 100, undefined, Math.round(10000 * K.MVA.rate) / 100, K.MVA.limit], 'Redning, trekkene og MVA');
+  t.eq([K.hbFakta('plan.dogn.folk'), K.hbFakta('mat.maaltider'), K.hbFakta('bank.auto.pst'), K.hbFakta('bank.leveringer')], [K.DRP2.watchN, K.MEAL.at.length, Math.round(100 * K.BANK.autoMax), K.BANK.notes],
+    'døgndriftens folk, måltidene og banken (sett røde uten nøklene og konstantene, kontrollen 15.12.2026)');
+  t.eq([K.hbFakta('struktur.kutt.pst'), K.hbFakta('struktur.aar')], [Math.round(100 * K.STRUCT.cut), K.STRUCT.years], 'strukturkvoten: avkortingen og årene (STRUCT)');
+  t.eq([K.hbFakta('skatt.fisker.pst'), K.hbFakta('skatt.fisker.maks'), K.hbFakta('skatt.fisker.dager'), K.hbFakta('skatt.as.pst')], [Math.round(100 * K.TAX.fisk.share), K.TAX.fisk.max, K.TAX.fisk.days, Math.round(100 * K.TAX.as.rate)], 'skatten: fiskerfradraget og AS');
+  { const mot = K.PORTS.filter(p => p.mottak && !p.havOnly), H = K.hbTabell('havner', 'no');
+    t.eq([K.hbFakta('havn.mottak.antall'), K.hbFakta('havn.rorbu.antall'), K.hbFakta('havn.naust.antall')], [mot.length, K.RORBUER.length, 1], 'havnene: mottakene en kystbåt leverer på, rorbuene og naustet');
+    t.ok(K.hbFakta('havn.mottak.antall') > 100 && K.hbFakta('havn.verft.antall') > 50 && K.hbFakta('havn.butikk.antall') > 30, 'hele kysten er med, ikke bare Senja');
+    t.eq(H.rader.map(r => r.slice(2)), [['Ja', 'Ja', 'Ja', '–', '–', '–'], ['–', '–', '–', 'Ja', '–', '–'], ['–', '–', 'Ja', '–', 'Ja', '–'], ['–', '–', '–', '–', '–', 'Ja'], ['–', '–', '–', '–', '–', 'Ja']],
+      'mottaket: fisk, is, agn og drivstoff; butikken: utstyr; verftet: drivstoff og båter; rorbua og naustet: hvile');
+    t.eq(K.hbTabell('garn', 'en').rader, K.NETOPT.map(([ty, m]) => [K.NETTY[ty].en, String(m)]), 'garntabellen er butikkens garn, NETOPT, med maskevidden');
+    t.eq([K.hbFakta('garn.9.navn'), K.hbFakta('garn.0.ukjent')], [undefined, undefined], 'et garn som ikke finnes, er undefined');
+    // (the stikkprøve along the coast: a plant, a shop and a yard in the south, the middle and the north have what the table says)
+    const ll = x => K.natLL(x.p), stk = [['Egersund', 58, 59], ['Bud', 62.5, 63.2], ['Båtsfjord', 70.3, 70.8]].map(([n, a, b]) => {
+      const nr = (k, f) => K.PORTS.filter(f).filter(x => ll(x).lat >= a - 0.6 && ll(x).lat <= b + 0.6).map(x => ({x, sv:K.portServices(x)}));
+      const m = nr(0, x => x.mottak && !x.havOnly).find(r => r.x.name.startsWith(n)) || null;
+      return {n, mottak:!!m && m.sv.mottak && !!m.x.ice && m.sv.bunker, butikk:nr(0, x => /butikk/.test(x.sted || '') && !/verft/.test(x.sted || '')).every(r => r.sv.butikk && !r.sv.bunker),
+        verft:nr(0, x => /verft/.test(x.sted || '')).every(r => r.sv.verft && r.sv.bunker)}; });
+    t.eq(stk, [{n:'Egersund', mottak:true, butikk:true, verft:true}, {n:'Bud', mottak:true, butikk:true, verft:true}, {n:'Båtsfjord', mottak:true, butikk:true, verft:true}],
+      'stikkprøven sør, midt og nord: mottaket har is, agn og drivstoff, butikkene ikke drivstoff, verftene drivstoff');
+    t.eq([K.hbFakta('havn.ukjent.antall'), K.hbFakta('havn.mottak.ukjent'), K.hbFakta('havn.__proto__.antall')], [undefined, undefined, undefined], 'et sted eller felt koden ikke kjenner, er undefined'); }
   t.eq(K.hbTabell('minstemaal', 'en').rader.map(x => x[0]), Object.keys(K.MIN47).map(sp => K.SPECIES[sp].en), 'minstemåltabellen har en rad per art i MIN47');
   t.eq(K.hbTabell('bolger', 'no').rader.length, Object.keys(V).filter(id => !V[id].lock).length, 'bølgetabellen har en rad per båt som kan kjøpes');
   // the numbers as a page shows them
@@ -102,6 +141,10 @@ export default function (t){
     t.ok([0, 1].every(l => tekster(s, l).every(x => !/\[\[|\]\]/.test(K.hbTekst(x, l ? 'en' : 'no').replace(/\[\[[a-z0-9][a-z0-9-]*\]\]/g, '')))), s.id + ': ingen merker står igjen etter utfyllingen');
   }
   t.eq(JSON.parse(pakke(sider)).sider.map(s => s.id), sider.map(s => s.id).sort(), 'pakka har sidene sortert etter id');
+  // (OV6, steg 245) the player is never told that a place is fished down (CLAUDE.md; Jonas 14.12.2026: «Spillere skal jo aldri få beskjed
+  // om at det er nedfisket noe sted»), not in a page's text and not in its search words. Seen red with kveitepilk as OV3 wrote it
+  const NED = /nedfisk|fisket ned|overfisk|fished[- ]down|overfish|depleted/i;
+  t.eq(sider.filter(s => [0, 1].some(l => tekster(s, l).concat((s.ord || [])[l] || []).some(x => NED.test(x)))).map(s => s.id), [], 'ingen side sier at et sted er fisket ned');
   // (the kontroll 14.12.2026: the check above was red for any page with a link, which stays in the text on purpose. Seen red with the
   // link in a copy of spilltid before the check took links out)
   { const s = {tittel:['T', 'T'], blokker:[['Se [[line-staatid]], [[tid.rate]] ganger.', 'See [[line-staatid]], [[tid.rate]] times.']]};

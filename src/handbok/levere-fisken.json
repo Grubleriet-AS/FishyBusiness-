@@ -24,7 +24,9 @@
    "inndratt",
    "inndragning",
    "lite betalt",
-   "lav pris"
+   "lav pris",
+   "avvist",
+   "tar ikke imot"
   ],
   [
    "land",
@@ -40,7 +42,9 @@
    "grade",
    "confiscated",
    "paid little",
-   "low price"
+   "low price",
+   "refused",
+   "does not take"
   ]
  ],
  "blokker": [
@@ -67,6 +71,28 @@
     [
      "Hvordan du holder fisken fersk, står i [[is-og-kvalitet]].",
      "How to keep the fish fresh is in [[is-og-kvalitet]]."
+    ]
+   ]
+  },
+  {
+   "h": [
+    "Når mottaket ikke tar imot båten",
+    "When the plant does not take the boat"
+   ]
+  },
+  {
+   "li": [
+    [
+     "Noen mottak tar bare imot fra havfiskefartøy. Med en kystbåt leverer du på et annet mottak.",
+     "Some plants take only ocean vessels. With a coastal boat you land at another plant."
+    ],
+    [
+     "Et havfiskefartøy leverer bare der kaia er registrert for havfiskefartøy og er lang og dyp nok for det. Er dybden ved kaia ikke kjent, regnes den ikke som trygg.",
+     "An ocean vessel lands only where the quay is registered for ocean vessels and is long and deep enough for it. When the depth at the quay is not known, it is not counted as safe."
+    ],
+    [
+     "Mottaket må også ta imot fangst fra havfiskefartøy: enten med det redskapet fartøyet fisker med, eller mye fra store fartøy. Se også [[autonav-nei]].",
+     "The plant must also take catch from ocean vessels: either with the gear the vessel fishes with, or much from large vessels. See also [[autonav-nei]]."
     ]
    ]
   },

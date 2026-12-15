@@ -1,0 +1,99 @@
+{
+ "id": "lott",
+ "emne": "mannskap",
+ "type": "fakta",
+ "tittel": [
+  "Lotten: slik deles fangsten med mannskapet",
+  "The share: how the catch is split with the crew"
+ ],
+ "ord": [
+  [
+   "lott",
+   "lotten",
+   "andel",
+   "mannskap",
+   "hyre",
+   "lønn",
+   "oppgjør",
+   "delingsfangst",
+   "felleskostnader",
+   "lærling",
+   "skipper",
+   "betale mannskapet",
+   "koster",
+   "kostnad"
+  ],
+  [
+   "share",
+   "shares",
+   "crew share",
+   "crew",
+   "wage",
+   "pay",
+   "settlement",
+   "shared catch",
+   "common costs",
+   "apprentice",
+   "skipper",
+   "pay the crew",
+   "cost",
+   "costs"
+  ]
+ ],
+ "blokker": [
+  [
+   "Mannskapet får ikke dagslønn. De får **lott**: en del av fangsten, slik oppgjørsavtalene i kystflåten deler den. Unntaket er styrmannen: han får bestmannshyre fra rederiet for hver dag, etter båtens lengde, i tillegg til lotten. Oppgjøret står på sluttseddelen når du leverer.",
+   "The crew get no day wage. They get a **share** of the catch, as the settlement agreements of the coastal fleet split it. The exception is the mate: he gets a mate's wage from the company every day, by the boat's length, on top of the share. The settlement stands on the landing note when you land."
+  ],
+  {
+   "h": [
+    "Slik regnes det",
+    "How it is reckoned"
+   ]
+  },
+  {
+   "li": [
+    [
+     "Fra fangstens verdi trekkes først avgiftene, så felleskostnadene for turen: drivstoff, is, agn og egning, havneavgift, og juksautstyr og redskap som er tapt. Det som er igjen, deles.",
+     "From the catch's value the levies come off first, then the trip's common costs: fuel, ice, bait and baiting, harbour dues, and jig tackle and gear lost. What is left is shared."
+    ],
+    [
+     "Mannskapets part er en prosent av det, fra avtalens tabeller: den følger fisket, båtens lengde og hvor mange som er om bord; på juksa følger den hvor mange juksamaskiner båten har. Du teller med når du er om bord, og en lærling teller som en halv mann.",
+     "The crew's part is a percentage of that, from the agreement's tables: it follows the fishery, the boat's length and how many are aboard; on the jig it follows how many jigging machines the boat has. You count too when you are aboard, and an apprentice counts as half a man."
+    ],
+    [
+     "Mannskapets part deles i lotter. En mann har normalt én lott; lotten avtales når han ansettes og kan prutes eller økes senere, og noen ber om litt mer, for eksempel i skreisesongen. En lærling har [[lott.laerling.1]] %, [[lott.laerling.2]] % og [[lott.laerling.3]] % av en lott sitt første, andre og tredje år på sjøen.",
+     "The crew's part is split in shares. A hand normally has one share; it is agreed when he is hired and can be haggled or raised later, and some ask a little more, for example in the skrei season. An apprentice has [[lott.laerling.1]] %, [[lott.laerling.2]] % and [[lott.laerling.3]] % of a share in his first, second and third year at sea."
+    ],
+    [
+     "Er du om bord, har du også én lott. Den blir i kassa sammen med båtens part.",
+     "When you are aboard, you have one share too. It stays in the cash box with the boat's part."
+    ],
+    [
+     "Er du i land, får den som fører båten et tillegg til lotten, betalt av rederiet. Tillegget følger båtens lengde.",
+     "When you are ashore, the one who sails the boat gets an extra on top of the share, paid by the company. The extra follows the boat's length."
+    ]
+   ]
+  },
+  {
+   "h": [
+    "Hvem som får lott",
+    "Who gets a share"
+   ]
+  },
+  [
+   "Alle som er om bord når du leverer, også de som sover i køya, og alle som var om bord da fisken i rommet ble tatt, også om de har fått fri siden. Den som går fra borde for godt, får lotten av fangsten om bord med en gang.",
+   "Everyone aboard when you land, also those asleep in their bunks, and everyone who was aboard when the fish in the hold was caught, also if they have been given time off since. One who leaves the boat for good is paid the share of the catch aboard at once."
+  ]
+ ],
+ "se": [
+  "levere-fisken",
+  "driftsplanen-stopper"
+ ],
+ "kilde": [
+  [
+   "Fiskerioverenskomsten og oppgjørsavtalene for kystflåten, gjeldende fra 1.1.2025 (§ 8 B om felleskostnadene, oppgjørsavtalene §§ 1, 3, 18, 22 a og 24).",
+   "The fisheries agreement and the settlement agreements for the coastal fleet, in force from 1 January 2025 (§ 8 B on the common costs, the settlement agreements §§ 1, 3, 18, 22 a and 24)."
+  ]
+ ]
+}

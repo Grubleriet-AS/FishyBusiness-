@@ -35,7 +35,8 @@
    "repair",
    "fishes worse",
    "spare set",
-   "torn"
+   "torn",
+   "jig sets"
   ]
  ],
  "blokker": [
@@ -72,6 +73,10 @@
   [
    "Krokene på lina blir borte eller bøyd, og selve lina slites, så en stamp kan ryke. Bytt kroker og reparer lina selv, eller bruk Service. Slitte teiner kan bli borte.",
    "The hooks on the line go missing or get bent, and the line itself wears, so a tub can part. Change hooks and repair the line yourselves, or use Service. Worn pots can be lost."
+  ],
+  [
+   "Ny line kommer komplett med kroker. Kroker og reservesett til juksa kjøpes i utstyrsbutikken.",
+   "New line comes complete with hooks. Hooks and spare jig sets are bought at the tackle shop."
   ],
   [
    "Hver reparasjon gjør redskapet litt dårligere enn nytt. Med mannskap vedlikeholder de selv i havn så lenge **Mannskapet vedlikeholder selv i havn** er på (Om bord › Redskap). Redskap kan også gå tapt i grov sjø ([[vaeret-og-bolgene]]).",

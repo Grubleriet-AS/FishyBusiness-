@@ -153,9 +153,14 @@ body.booting :is(#modal,#toast,#tip,#tutDim,#tutRing,#phone,#book,#showChip,#tur
 .ld-t{display:block;margin:14px auto 0;font-size:0;line-height:0;color:#f5f8fc;filter:drop-shadow(0 1px 2px rgba(0,8,24,.45)) drop-shadow(0 3px 18px rgba(0,8,24,.6))}
 .ld-t svg{display:block;height:min(32vh,58vw,330px);width:auto;margin:0 auto}
 @media (orientation:landscape){.ld-t svg{height:min(27vh,300px)}}
-.ld-bar{display:block;position:relative;width:min(220px,56vw);height:2px;margin:0 auto 12px;border-radius:2px;background:rgba(255,255,255,.16);overflow:hidden}
-.ld-bar::after{content:'';position:absolute;top:0;bottom:0;left:-40%;width:40%;background:linear-gradient(90deg,transparent,#f3cd85,transparent);animation:ldrun 1.7s ease-in-out infinite}
-@keyframes ldrun{to{left:100%}}
+.ld-bar{display:block;position:relative;width:min(240px,60vw);height:3px;margin:0 auto 12px;border-radius:2px;background:rgba(255,255,255,.16);overflow:hidden}
+/* a real bar (#519, ui/11-boot.js ldBar): until the game's script runs, the page creeps it towards 12 % on its own; then the script
+   sets --ldp from the bytes that have come, and it only moves forward */
+.ld-bar::after{content:'';position:absolute;top:0;bottom:0;left:0;width:0;border-radius:2px;background:linear-gradient(90deg,#d9a85a,#f3cd85);animation:ldcreep 24s cubic-bezier(.15,.7,.3,1) forwards}
+@keyframes ldcreep{to{width:12%}}
+#loader.ldp .ld-bar::after{animation:none;width:var(--ldp,12%);transition:width .45s ease-out}
+.ld-tip{max-width:min(36ch,84vw);min-height:2.9em;margin:14px auto 0;font:400 13px/1.45 var(--sans);color:rgba(228,238,250,.74);text-shadow:0 1px 6px rgba(0,8,24,.7);transition:opacity .35s}
+.ld-tip.out{opacity:0}
 .ld-s{font:500 13px/1.3 var(--sans);letter-spacing:.04em;color:#f2f7fc;text-shadow:0 1px 2px rgba(0,8,24,.9),0 1px 8px rgba(0,8,24,.75)}
 #cloudGate{position:fixed;inset:0;z-index:var(--z-gate);height:auto;font:15px/1.5 var(--sans);overflow:auto}
 .cg-card{width:min(420px,100%);box-sizing:border-box;padding:18px 20px 16px;border-radius:18px;background:rgba(6,14,28,.58);border:1px solid rgba(255,255,255,.12);
@@ -845,6 +850,10 @@ body.v3d:not(.plotmin) #gps3d:not([hidden]){display:none}   /* the little chart'
 body.hudstrip #hud,body.hudcard #hud{pointer-events:auto}
 @media (orientation:landscape){body.v3d #hud{pointer-events:auto;cursor:pointer}}   /* on its side a tap on the whole box folds it (no «–» since 07.11.2026); the 3D view is not dragged through its corner, as through the strip */
 body.hudstrip #hud{cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;box-sizing:border-box;height:60px;min-width:0!important;padding:5px 9px 5px!important}
+/* the gear work's progress (Discord 14.12.2026): a thin bar under the state in the box, along the strip's lower edge upright and folded */
+#hud .gopbar{display:block;height:3px;margin:3px 0 4px;border-radius:2px;background:rgba(255,255,255,.18);overflow:hidden}
+#hud .gopbar b{display:block;height:100%;background:#5cc8f2}
+body.hudstrip #hud .gopbar{position:absolute;left:9px;right:9px;bottom:2px;margin:0}
 #hud .hs1,#hud .hs2{display:flex;align-items:center;gap:6px;white-space:nowrap;font-variant-numeric:tabular-nums;line-height:1.2}
 #hud .hs1{font-size:12px} #hud .hs1 .ht{flex:none;color:rgba(230,240,245,.78)} #hud .hs1 .hs{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:650} #hud .hs1 .hc{flex:none;color:#fff;font-weight:700}
 body.hudstrip #hud .hmin{position:absolute;top:0;right:0}
@@ -1556,7 +1565,7 @@ body.in-naust #dock,body.in-naust #dockFan,body.in-naust #dockInfo,body.in-naust
 .hb-list > .hb-s{position:relative;padding-right:34px}.hb-list > .hb-s::after{content:'›';position:absolute;right:13px;top:50%;transform:translateY(-52%);font:400 24px/1 var(--sans);color:var(--m-muted,#5b6a73)}   /* (a row opens something: Gemini 14.12.2026) */
 .hb-side p.hb-svar{font-weight:600;font-size:16px;padding:10px 12px;border-radius:10px;background:var(--m-card2,#e3eaee)}
 .hb-vei{margin:0 0 10px;padding:10px 12px 2px;border-radius:10px;background:var(--m-card2,#e3eaee)}.hb-vei h5{margin-top:0}
-.hb-l{display:inline;margin:0;padding:0;border:0;background:none;font:inherit;font-weight:600;color:var(--m-link,#1f4e79);text-decoration:underline;cursor:pointer}
+.hb-lw{white-space:nowrap}.hb-l{display:inline;margin:0;padding:0;border:0;background:none;font:inherit;font-weight:600;color:var(--m-link,#1f4e79);text-decoration:underline;cursor:pointer}
 .hb-svarb{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin:14px 0 2px;padding-top:10px;border-top:1px solid var(--m-line,#dfe6ea)}.hb-svarb span{font:600 14px var(--sans);flex:1 1 auto}
 .hb-svarb .ph-btn.sm{min-height:48px;min-width:72px;font-size:14px}.hb-svarb p{margin:0}
 .hb-del{margin:12px 0 0}.hb-del .ph-btn.sm{min-height:48px;font-size:14px}   /* «Del lenke» (OV4) */
@@ -2560,3 +2569,13 @@ a.vhf-link{display:flex;align-items:center;width:max-content;padding:0}   /* (th
 .dr-head .hj-q.on{background:radial-gradient(circle at center, rgba(255,255,255,.3) 21px, transparent 22px)}
 .dr-head .hj-q.mangler{background:radial-gradient(circle at center, rgba(255,255,255,.05) 21px, transparent 22px)}
 .hj-back{margin:4px 0 12px}
+/* «Hvorfor?» by a refusal or a deduction, and «Les mer» in Ordboka (OV5, ui/07e-hjelpknapp.js HJQ.hvorfor, HJQ.lesMer): a quiet button that
+   opens the handbook's page, 48 px high, grey while the page is missing (as the «?»); a muted border, so it does not outshine the button
+   that mends the thing (Gemini 14.12.2026) */
+.hj-why{display:inline-flex;align-items:center;gap:6px;min-height:48px;margin:6px 0 0;padding:0 14px 0 10px;border:1px solid rgba(127,140,148,.55);border-radius:24px;background:transparent;color:var(--t-ink,#15252f);font:600 14px var(--sans);cursor:pointer}
+.hj-why::before{content:'?';display:inline-block;box-sizing:border-box;width:22px;height:22px;border:2px solid currentColor;border-radius:50%;font:700 13px/18px var(--sans);text-align:center}
+.hj-why.mangler{opacity:.45}
+.hj-why.hj-mer::before{content:none}
+#toast .hj-why{color:inherit;margin:0}
+@media (max-width:600px){#toast.act.on:has(.hj-why){flex-direction:column;align-items:flex-start;gap:6px}}   /* (a phone: the message on its own lines, the button under it; beside it the text was squeezed to a word a line, Gemini 14.12.2026) */
+#ordTip .hj-mer{display:flex;margin:8px 0 0;color:#9fd3e6;padding:0 14px}

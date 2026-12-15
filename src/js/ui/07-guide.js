@@ -22,7 +22,7 @@ function echoSettings(){
   if (rk) h += '<div class="kv ek"><span>' + L('Radarbilde', 'Radar picture') + ' · ' + RADAR.kinds[rk].nm + ' nm</span>' + onoff('radar', st.radar !== false) + '</div>';
   // what the picture shows (Discord 10.12.2026: «Hva er egentlig greia med den store radaren? Gjør ho bare alt oransj?»): the colours in a line
   if (rk && st.radar !== false){ const C = RADV.COL, sw = c => '<i class="rdk" style="background:' + c + '"></i>';
-    h += '<p class="note rdleg">' + sw(C.land) + L('land', 'land') + ' · ' + sw(C.echo) + L('båter', 'boats') + ' · ' + sw(C.danger) + L('rød ring: fare for sammenstøt', 'red ring: risk of collision') + ' · ' + sw(C.bird) + L('sjøfugl over fisk (godt for juksa, ikke om vinteren)', 'seabirds over fish (good for the jig, not in winter)') + ' · ' + sw(C.buoyEdge) + L('egne bøyer', 'your buoys') + '</p>'; }
+    h += '<p class="note rdleg">' + sw(C.land) + L('land', 'land') + ' · ' + sw(C.echo) + L('båter', 'boats') + ' · ' + sw(C.danger) + L('rød ring: fare for sammenstøt', 'red ring: risk of collision') + ' · ' + sw(C.bird) + L('sjøfugl over fisk (godt for juksa, ikke om vinteren)', 'seabirds over fish (good for the jig, not in winter)') + ' · ' + sw(C.buoyEdge) + L('egne bøyer', 'your buoys') + ' · ' + sw('rgb(' + radarRainCol().c.join(',') + ')') + L('byger, regn og snø (driver med vinden)', 'showers, rain and snow (drifting with the wind)') + '</p>'; }
   if (tier && HEAT.tiers[tier].pick) h += '<div class="seg hsp">' + [['all', L('Alle', 'All')]].concat(HEAT.sp.map(k => [k, L(SPECIES[k].no, SPECIES[k].en)])).map(([k, n]) => '<button type="button" data-act="hsp" data-s="' + k + '" class="' + (sp === k ? 'on' : '') + '">' + n + '</button>').join('') + '</div>';
   else if (tier) h += '<p class="note">' + L('Artsvalg krever CHIRP-ekkolodd eller sonar.', 'Choosing the species needs a CHIRP echo sounder or a sonar.') + '</p>';
   return h;
@@ -387,11 +387,12 @@ function portSlip(){
     if (tk.sum > 0 || ls.lott > 0) h.push(row('<b>' + LN('Til kassa', 'To the cash box') + '</b>', '', '<b>' + fmt(ls.total - tk.sum - ls.lott - (ls.coopKr || 0), 0) + '</b>', 'sum'));
     // what the bank took of it: the set-aside for the tax and the regular savings, and what is left on the current account (Discord 11.12.2026)
     { const sk = ls.skatt || [0, 0], kassa = ls.total - tk.sum - ls.lott - (ls.coopKr || 0);
-      if (sk[0] > 0) h.push(row(LN('Satt av til skattekontoen (Bygd › Bank)', 'Set aside on the tax account (Bygd › Bank)'), '', '−' + fmt(sk[0], 0)));
+      if (sk[0] > 0) h.push(row(LN('Satt av til skattekontoen (Bygd › Bank)', 'Set aside on the tax account (Village › Bank)'), '', '−' + fmt(sk[0], 0)));
       else if (sk[0] < 0) h.push(row(LN('Tilbake fra skattekontoen, mer var satt av enn skatten', 'Back from the tax account, more was set aside than the tax'), '', '+' + fmt(-sk[0], 0)));
       if (sk[1] > 0) h.push(row(LN('Fast sparing', 'Regular savings'), '', '−' + fmt(sk[1], 0)));
       if (sk[0] || sk[1] > 0) h.push(row('<b>' + LN('På brukskontoen', 'On the current account') + '</b>', '', '<b>' + fmt(kassa - sk[0] - sk[1], 0) + '</b>', 'sum')); }
     h.push('</tbody></table></div>');
+    if (codKg > 0.5 || ls.vtKg > 0.5) h.push(HJQ.hvorfor('inndratt'));   // (fish confiscated on the note: the page that says why, OV5)
     { const key = ls.port + ':' + ls.t, now = Date.now(), t0 = SLIP_OUT[key] || (SLIP_OUT[key] = now), el = now - t0;
       if (el < 4000){ const i0 = h.findIndex(x => x.indexOf('class="tbl slipt"') >= 0); let n = 0;
         for (let k = i0; k < h.length; k++) h[k] = h[k].replace(/<tr(?=[ >])/g, () => '<tr style="--i:' + Math.min(n++, 24) + '"');
@@ -435,7 +436,9 @@ function landWarn(p){
   const qr = hudQuota(), qm = qr && qr.kind !== 'by' && isFinite(qr.limit) ? '<p class="landq"><span>' + LN('Torsk, ', 'Cod, ') + rmTerm(qr.kind === 'vessel' ? 'vessel' : qr.stopped ? 'guar' : 'max', true) + '</span>' + quotaBar(qr) + '<b>' + LN('levert ' + fmt(qr.used / 1000, 1) + ' t, om bord ' + fmt(qr.aboard / 1000, 1) + ' t. Taket er ' + fmt(qr.limit / 1000, 1) + ' t' + (qr.used + qr.aboard > qr.limit + 0.5 ? ': ' + fmt((qr.used + qr.aboard - qr.limit) / 1000, 1) + ' t over.' : '.'), 'landed ' + fmt(qr.used / 1000, 1) + ' t, aboard ' + fmt(qr.aboard / 1000, 1) + ' t. The limit is ' + fmt(qr.limit / 1000, 1) + ' t' + (qr.used + qr.aboard > qr.limit + 0.5 ? ': ' + fmt((qr.used + qr.aboard - qr.limit) / 1000, 1) + ' t over.' : '.')) + '</b></p>' : '';
   return qm + '<p class="bad landwarn">' + LN('Leverer du nå, blir ca. ' + fmt(kg, 0) + ' kg inndratt, verdi ca. ' + kr(Math.round(sum)) + '. ', 'If you land now, about ' + fmt(kg, 0) + ' kg is confiscated, worth about ' + kr(Math.round(sum)) + '. ') + why +
     (VP.tiKg > 0.5 ? LN(' Ca. ' + fmt(VP.tiKg, 0) + ' kg av det er ' + TI_WHY[0] + '. Det inndras uten vederlag.', ' About ' + fmt(VP.tiKg, 0) + ' kg of it is ' + TI_WHY[1] + '. It is confiscated without compensation.') : '') +
-    (VP.ved > 0.5 ? LN(' Du får ca. ' + kr(Math.round(VP.ved)) + ' i vederlag for å føre ' + (VP.tiKg > 0.5 ? 'resten' : 'den') + ' i land (20 % av verdien).', ' You get about ' + kr(Math.round(VP.ved)) + ' as compensation for landing ' + (VP.tiKg > 0.5 ? 'the rest' : 'it') + ' (20% of the value).') : '') + (C.sConf > 0.5 && C.sConf >= kg / 2 ? LN(' Se Kvote-appen.', ' See the Quota app.') : LN(' Se Kvote-appen.', ' See the Quota app.')) + '</p>';
+    (VP.ved > 0.5 ? LN(' Du får ca. ' + kr(Math.round(VP.ved)) + ' i vederlag for å føre ' + (VP.tiKg > 0.5 ? 'resten' : 'den') + ' i land (20 % av verdien).', ' You get about ' + kr(Math.round(VP.ved)) + ' as compensation for landing ' + (VP.tiKg > 0.5 ? 'the rest' : 'it') + ' (20% of the value).') : '') + (C.sConf > 0.5 && C.sConf >= kg / 2 ? LN(' Se Kvote-appen.', ' See the Quota app.') : LN(' Se Kvote-appen.', ' See the Quota app.')) + '</p>' +
+    // («Hvorfor?», OV5: the full quota's page when the cod over the quota is the reason, else the page about what is confiscated and why)
+    HJQ.hvorfor(acc !== 'none' && C.codConf > 0.5 && !(C.zConf > 0.5 && C.zConf >= kg / 2) && !(C.sConf > 0.5 && C.sConf >= kg / 2) ? 'kvotefull' : 'inndratt');
 }
 // the queue at the plant (core/07-harbours.js LANDQ, K3): [the line, the short word]
 function landQText(short){

@@ -1,6 +1,6 @@
 # Håndboka som oppslagsverk (14.12.2026)
 
-Status: **OV1, OV2, OV2b, OV3 og OV4 bygd 14.12.2026** (Jonas: «Kjør på.»). Fasene står i køen som steg 240–249. Neste: resten av OV5 (steg 244), `docs/planer/start/ov5-hvorfor.md`.
+Status: **OV1–OV5 bygd 14.12.2026, OV6 bygd 15.12.2026** (Jonas: «Kjør på.»). Fasene står i køen som steg 240–249. Neste på sporet: OV7 (steg 246), `docs/planer/start/ov7-maalingen.md`; OV8 (steg 249) venter på 244, som er ferdig.
 
 ## Hva Jonas ba om
 
@@ -175,6 +175,28 @@ Det hele står i «Nettsidene (OV4)» i `docs/systemer/opning-og-veiledning.md`.
 - **Nettsidene er en del av versjonen** (funnet av den uavhengige kontrollen): produksjonen lager en ny utgave bare for en ny versjon, så uten det ville en endring bare i nettsidene, eller et nytt spillår, aldri nådd detstorebla.no.
 - **Rettet underveis:** emnet «Quotas and licences» i appen og på nettet heter nå «Quotas and quota rights» (OV3s kryssjekk byttet ut «licence» i sidene, men ikke i `EMNE`).
 - **Steg 248 (NAVN1)** sa at navnet måtte være gjort før de engelske sidene flyttes til .com. Sidene bruker alt spillets navn på språket (`gameName`, The Cold Blue på engelsk), og Jonas valgte .com med det. Det som står igjen i 248, er resten av spillet (de juridiske sidene, PWA-en), ikke Håndboka.
+
+## Bygd i OV5 (steg 244, resten, 14.12.2026)
+
+Det hele står i «Hvorfor? (OV5)» i `docs/systemer/opning-og-veiledning.md`. Kort:
+
+- **«Hvorfor?» på de seks stedene,** med én hjelper og én tabell (`HVORFOR` i `ui/07e-hjelpknapp.js`): Autonavs nei og mottakets nei i meldingen (toast), driftsplanens feilliste og stopp i skuffen, «Torskekvoten er full» og «Inndratt i år» i Kvote, varselet ved levering og sluttseddelen, og Vær-varselet når det er gult eller rødt. Fra kartet, en melding eller skuffen lukker ‹ telefonen igjen; fra en app går ‹ tilbake til appen.
+- **«Les mer» i Ordboka** for 19 av 31 ord, siden i radens femte felt. Nytt ord: rund vekt. Bygget stopper et sted eller et ord som peker på en side som ikke finnes (`henvisninger` i `tools/handbok/sider.mjs`).
+- **Tre nye sider:** `autonav-nei`, `driftsplanen-stopper` og `lott`. Kryssjekket av en fersk agent (60 påstander): 42 stemte, 18 er rettet eller strøket. Strøket fordi koden ikke gjør det: at planen viser veien til kvoten (kvoten stopper ikke planen), at turer over flere døgn krever køyer (planen velger aldri den rytmen), og at rorbuer og naustet sier fra om lengden (en for lang båt får dem ikke tilbudt). Lagt til fordi koden gjør det: drivisen, bestmannshyren, juksautstyr og tapt redskap som felleskostnad, juksamaskinene i lottens prosent.
+- **Den uavhengige kontrollen** fant at «Hvorfor?» ved mottakets nei åpnet en side som ikke svarte (`levere-fisken` fikk avsnittet «Når mottaket ikke tar imot båten»), at «Les mer» på et ord inne i Håndboka tok spilleren ut av den på ‹ (rettet), at en rute tegnet for hånd fikk de samme avslagene uten «Hvorfor?» (rettet), og at bildene var tatt før siste CSS-retting (tatt på nytt). Ordet i trakten er det norske mønsterets stamme (`ord:sløy`, `ord:juks`, `ord:sluttsedd`); OV7 slår stammen opp i `ORDBOK` (`ordNavn`) for å vise ordet.
+- **Kilden for lotten** står uten organisasjonsnavn («Fiskerioverenskomsten og oppgjørsavtalene for kystflåten»), etter regelen om ekte navn i `CLAUDE.md`; kryssjekken var i tvil om navnet kunne stå.
+- **Rettet underveis:** driftsplanens knapp for en manglende haler gikk til verftet, men halerne selges i utstyrsbutikken (`docs/handelssteder.md`, og planens egen tekst sa det); den går nå til butikken (`06g-plan2.js`). Grenen `quota` for planens feil (`go`/`fix` `quota` i `06g-plan2.js` og `05d-plan2.js`) nås ikke, siden ingen regel gir den; den er latt stå.
+
+## Bygd i OV6 (steg 245, 15.12.2026)
+
+Det hele står i «Innholdet, del 2 (OV6)» i `docs/systemer/opning-og-veiledning.md`. Kort:
+
+- **33 nye sider**, så Håndboka har 67: driftsplanen og spørsmålene 31–37, fisken og 38–41, mannskapet og 42–45 (44 er `lott` fra OV5), havnene med tabellen fra spillets lister, sluttseddelen og trekkene, banken og skatten, mann over bord og Redning, og de 20 oppføringene i kapittel 8 som egne sider eller tatt inn i en side. Kapittel 8 er ute av `HB`, og «Mer» på varekortene åpner sidene.
+- **Kartleggingen før teksten:** fire lesere gikk gjennom driftsplanen, fisken og ekkoloddet, mannskapet, og havnene, pengene og sikkerheten i koden. Det som ble funnet og ikke står i planen: planen velger bare dagdrift og døgndrift, og rytmen velges når planen lages, ikke ved pause og start; ståtida på planen er fast (`DRP2.soakDef`: line 8, garn 24, teiner 48 timer), ikke redskapets beste time; vinden holder aldri en kystbåt inne, bare sjøen (95 % av den røde bølgegrensen, høyst 2,5 m); planen stopper aldri for været; redskap i sjøen blir stående når ringen flyttes, og planen sier det selv («Redskapet i sjøen står der det står»); det er ingen proviant å kjøpe for kystbåtene, og verftets «Messe og bysse» gjør ikke maten bedre; energien går like fort ned når du seiler som når du fisker.
+- **Kryssjekken** (to ferske agenter, rundt 410 påstander på begge språk): 30 rettet, ingen strøket helt. Det største: skattekontoen settes av av seg selv (ikke «velger du det»), båtlånet søkes i Båthandel og krever tre leveringer, fiskerfradraget regnes av overskuddet; ett blåsesett per lenke, ikke ett i hver ende; tung dregg hjelper i grov sjø, ikke i strøm; svarer du på motorstopp, blir slepet et betalt oppdrag; teinene tar også sjøkreps og hummer, og leppefiskteinene settes for hånd; en båt under innbytte eller en hjemmel i kvotesamarbeid kan ikke flyttes; livbøya kastes bare når en annen står på dekk; trinnene på halerne blir igjen på den gamle båten, og juksamaskiner uten plass betales tilbake; dagen på planen kan bli lenger enn 14 timer når ståtida og veien hjem krever det; planen hviler i den nærmeste havna der folkene får hvilt, ikke helst hjemme; blåkveita finnes ikke i det hele tatt sør for 62° N i spillet; brovaktsalarmen vekker deg bare når båten har en; mannskapets køye styres av jobben **Auto**, det er ingen køyeinnstilling. Navn som var feil: «the broker» heter Kystmegleren også på engelsk.
+- **Funnet og rettet utenfor sidene:** `kveitepilk` fra OV3 fortalte spilleren om nedfiskede felt (regelen fra 14.12.2026; sperra står nå i `handbok.test.mjs`), AIS-senderens tekst, halerkortenes «for hånd: 2× tid», tipset «Kulda» og sluttseddelens engelske «(Bygd › Bank)». Lasteren sorterte sidene etter filnavn, ikke id.
+- **Den uavhengige kontrollen** fant fire tall skrevet som ord (nå merker, med `DRP2.watchN` og `BANK.notes` som navngitte konstanter i kjernen), «fangstfelt» uten side (nå på sluttseddel-siden), propellkortets side utenfor byggets sjekk, og at Redning-medlemskapet er en engangsbetaling i koden mens knappen sier «per år». Jonas 15.12.2026: «Ta betalt hvert år» (PR #705, venter på ham).
+- **Stikkprøvene:** havnetabellen er sjekket mot spillets egne lister for hele kysten i Node, med et mottak, butikkene og verftene ved Egersund, Bud og Båtsfjord. Det som sidene sier om hvor fisken er (blåkveita, skreien), er lest i funksjonene som regner det for hele kysten (`eggaArea`, `skreiFront`); spillet med kartet langs hele kysten er ikke prøvd (bygget i økta har bare Senja).
 
 ## Samordnet med Magnus (14.12.2026)
 

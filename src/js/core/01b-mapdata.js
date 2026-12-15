@@ -36,6 +36,7 @@ function mapIdb(){
 }
 function idbDo(mode, f){ return mapIdb().then(db => db && new Promise(res => { try { const tx = db.transaction('f', mode), q = f(tx.objectStore('f')); tx.oncomplete = () => res(q && q.result); tx.onerror = tx.onabort = () => res(null); } catch (e){ res(null); } })); }
 async function mapFetch(pk){
+  MAPD.want = (MAPD.want || 0) + (pk.bytes || 0);   // (the bytes asked for and come in, for the loading screen's bar: ui/11-boot.js ldBar)
   // the copy kept in IndexedDB, unless the store is slow to answer: a read waits behind the writes before it, and after a long jump
   // (a teleport, a new place on the map) tens of packs are being written, so a read could wait half a minute and the view's packs not
   // come at all (Tromsø 29.10.2026, the larger view packs of G3 and G4); after 1.5 s the network is asked instead
@@ -43,7 +44,7 @@ async function mapFetch(pk){
   // cache keeps them, the server marks the packs immutable, and the app's service worker keeps the newest 200, sw.js DTM_KEEP)
   const idb = pk.kind !== 'dtm';
   const kept = idb ? await Promise.race([idbDo('readonly', s => s.get(pk.hash)), new Promise(res => setTimeout(() => res(null), 1500))]) : null;
-  if (kept && kept.byteLength === pk.bytes){ MAPD.cached++; return new Uint8Array(kept); }
+  if (kept && kept.byteLength === pk.bytes){ MAPD.cached++; MAPD.got = (MAPD.got || 0) + kept.byteLength; return new Uint8Array(kept); }
   // a pack that does not come (a slow or dropped connection, a proxy that cuts a large file, a hiccup on the server) is asked for again
   // up to three times, 0.7 s, 1.4 s and 2.1 s apart, before the player sees an error (08.10.2026: players stuck at «Kartet lastet ikke»)
   let buf = null, err = null;
@@ -54,7 +55,7 @@ async function mapFetch(pk){
       if (!r.ok) throw new Error('map: ' + pk.file + ' ' + r.status); const b = await r.arrayBuffer(); if (pk.bytes && b.byteLength !== pk.bytes) throw new Error('map: ' + pk.file + ' came as ' + b.byteLength + ' bytes, not ' + pk.bytes); buf = b; } catch (e){ err = e; if (e.stale) break; }
   }
   if (!buf) throw err;
-  MAPD.fetched++;
+  MAPD.fetched++; MAPD.got = (MAPD.got || 0) + buf.byteLength;
   if (idb) idbDo('readwrite', s => s.put(buf, pk.hash));
   return new Uint8Array(buf);
 }

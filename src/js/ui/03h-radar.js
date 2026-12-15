@@ -18,10 +18,14 @@ const RADV = {
   tg:new Map(),           // the vessels: id -> {trail [{x, y, t}], t (the last plot), a (the last bearing it was painted at)}
   T:[], tT:0,             // the targets of the last plot, and when (performance.now)
   ms:0, n:0,              // the time the last frame took (ms), frames since the page opened (tests/radartest.py reads them)
+  // (steg 184) the precipitation: the field (radarWxField, rebuilt every few seconds or when the clock or the boat has moved), what the
+  // picture shows of it per cell (painted when the sweep passes, so a shower moves on the screen as the sweep finds it), and the small
+  // canvas it is drawn from, stretched over the scale with smoothing
+  wx:{F:null, tR:0, disp:new Float32Array(0), cv:document.createElement('canvas'), id:null},
   // (the land drawn opaque in its own picture and laid over the chart at LANDA, so the rounded strokes that merge the bearings do not
   // add up where they overlap; a deep orange that stands apart from the chart's tan land, Gemini's review 01.12.2026). The seabirds magenta
   // (Discord 10.12.2026: their amber was lost in the orange land, and they are what the radar gives the jig; not green, the sounder's fish)
-  COL:{land:'#ff7a00', echo:'rgba(255,150,0,0.95)', bird:'#e05cff', ring:'rgba(220,100,0,0.62)', buoyEdge:'rgba(150,60,0,0.9)', sweep:'rgba(240,120,0,0.85)', danger:'#e0322b'}, LANDA:0.62,
+  COL:{rain:[255, 200, 70], rainDay:[195, 125, 15], land:'#ff7a00', echo:'rgba(255,150,0,0.95)', bird:'#e05cff', ring:'rgba(220,100,0,0.62)', buoyEdge:'rgba(150,60,0,0.9)', sweep:'rgba(240,120,0,0.85)', danger:'#e0322b'}, LANDA:0.62,
 };
 // (steg 183) and the pole buoys at the ends of the gear in the sea, the company's own, with their radar reflectors: small point echoes
 // where they stand, also a set adrift where it has drifted (the core finds it, radarGearScan in 12r-radar.js)
@@ -89,6 +93,60 @@ function radarRebuildStep(k, m){
   RADV.spare = RADV.off; RADV.off = T.cv; RADV.oc = T.oc; RADV.opx = T.opx; RADV.ok = T.ok; RADV.nx = null;
   RADV.shown = new Uint8Array(RADAR.spokes).fill(1);
 }
+// (steg 184) the precipitation field for the picture: rebuilt where the boat is now when it is three seconds old, the world clock has
+// moved two game minutes, the boat a cell, or the radar changed; what the picture showed is carried over cell by cell
+function radarWxNeed(p, k, now){
+  const W = RADV.wx, F = W.F, H = (S.t + liveFrac()) / 60, rk = radarRangeKm(k), gs = gridScale(p);
+  if (F && F.k === k && now - W.tR < 3000 && Math.abs(H - F.H) < 2 / 60 && Math.hypot(p.x - F.p.x, p.y - F.p.y) / gs < F.cell) return F;
+  // (each window of the showers keeps the wind it began with where it was first asked for, so the pattern does not jump when the boat
+  // crosses into another stretch of weather: the kontroll's review of steg 184)
+  const hw = RADAR.wx.win / 2, wc = W.wc || (W.wc = new Map());
+  const wf = h => { const own = () => ({w:windAt(h, p), dir:windDir(h, p) - gridGamma(p)}); if (Math.abs(h / hw - Math.round(h / hw)) > 1e-6) return own();
+    const key = Math.round(h / hw); let v = wc.get(key); if (!v){ v = own(); wc.set(key, v); if (wc.size > 8) wc.delete(wc.keys().next().value); } return v; };
+  let N = null; try { N = radarWxField(p, H, rk, gs, {wf}); } catch (e){ N = null; }
+  if (!N){ W.F = null; return null; }
+  N.k = k; N.H = H; N.p = {x:p.x, y:p.y};
+  const G = N.G, d = new Float32Array(G * G);
+  if (F && F.k === k && F.G === G && Math.abs(H - F.H) < 5 / 60){ const c = F.cell * F.gs, ox = Math.round((N.x0 - F.x0) / c), oy = Math.round((N.y0 - F.y0) / c);
+    // (what has come outside the scale's ring round the boat's new place is dropped: the sweep never paints there, so it would stand)
+    const h = G / 2 - 0.5;
+    for (let j = 0; j < G; j++){ const j0 = j + oy; if (j0 < 0 || j0 >= G) continue; for (let i = 0; i < G; i++){ const i0 = i + ox;
+      if (i0 >= 0 && i0 < G && Math.hypot(i - h, j - h) <= G / 2) d[j * G + i] = W.disp[j0 * G + i0]; } } }
+  W.F = N; W.tR = now; W.disp = d;
+  if (W.cv.width !== G){ W.cv.width = G; W.cv.height = G; W.id = null; }
+  return N;
+}
+// (steg 184) bearing i of the precipitation, looked at as the sweep passes: out along it a half cell at a time, each cell's echo as the
+// radar sees it there: weaker the further off (rain fills the beam: the echo falls as the square of the range, radarRainKm), less what
+// the rain on the way has taken (ITU-R P.838), nothing beyond the land's face (its shadow, as the other echoes), and a little grain
+function radarWxSpoke(i, p, k){
+  const W = RADV.wx, F = W.F; if (!F) return;
+  const G = F.G, gs = F.gs, rk = radarRangeKm(k), a = (i + 0.5) / RADAR.spokes * 2 * Math.PI, dx = Math.sin(a), dy = -Math.cos(a);
+  const sp = RADV.sp[i]; if (!sp) return;   // (not looked at yet, after a change of radar: its land's shadow is not known)
+  const sh = sp.sh, h = F.cell / 2, X = RADAR.wx, rr = RADAR.kinds[k].rain * NM, c = F.cell * gs;
+  let dB = 0;
+  for (let r = h / 2; r < rk; r += h){
+    const qx = p.x + dx * r * gs, qy = p.y + dy * r * gs, ci = Math.floor((qx - F.x0) / c), cj = Math.floor((qy - F.y0) / c);
+    if (ci < 0 || cj < 0 || ci >= G || cj >= G) continue;
+    const e = F.v[cj * G + ci]; let al = 0;
+    if (e > 0 && r <= sh){ const s = e * Math.pow(10, -dB / 10) * (rr / Math.max(0.2, r)) ** 2 / 0.5;
+      al = (0.35 + 0.65 * e) * sstep(0.6, 1.4, s) * (0.75 + 0.25 * h2(cj * G + ci, W.turn | 0)); }   // (the grain once a turn per cell: the cells near the boat lie under many bearings)
+    if (e > 0) dB += 2 * X.at[0] * Math.pow(X.R * e * e, X.at[1]) * h;
+    W.disp[cj * G + ci] = al;
+  }
+}
+// (steg 184) the precipitation's colour and its opacity at the strongest: a pale amber on the dark charts (the night and the fishing
+// chart), a deeper ochre on the day chart, where the pale amber was lost against the chart's tan land and the white sea in sunlight
+// (Gemini's review 15.12.2026: contrast 2 of 5 on the day chart, 4 of 5 at night)
+function radarRainCol(){ const day = svg.parentNode.dataset.cbg !== 'dark'; return {c:day ? RADV.COL.rainDay : RADV.COL.rain, a:day ? 0.55 : 0.7}; }
+// (steg 184) the precipitation's small picture: a cell of colour per cell of the field, its opacity what the picture shows there
+function radarWxPaint(){
+  const W = RADV.wx, F = W.F; if (!F) return 0;
+  const G = F.G, g = W.cv.getContext('2d'); if (!W.id) W.id = g.createImageData(G, G);
+  const D = W.id.data, RC = radarRainCol(), C = RC.c, A = 255 * RC.a; let n = 0;
+  for (let q = 0; q < G * G; q++){ const a = W.disp[q], o = q * 4; D[o] = C[0]; D[o + 1] = C[1]; D[o + 2] = C[2]; D[o + 3] = Math.round(A * a); if (a > 0.05) n++; }
+  g.putImageData(W.id, 0, 0); return n;
+}
 function radarClear(){ const g = radCv.getContext('2d'); if (radCv.width) g.clearRect(0, 0, radCv.width, radCv.height); radCv.dataset.on = ''; }
 // one frame: the sweep on from where it was, the bearings it passed looked at and drawn, the vessels it passed painted, and the whole
 // drawn over the chart
@@ -96,7 +154,7 @@ function radarFrame(now){
   RADV.t = 0;
   const k = radarShown(); if (!k){ RADV.run = false; RADV.kind = null; radarClear(); return; }
   const t0 = performance.now();
-  if (k !== RADV.kind){ RADV.kind = k; RADV.sp = []; RADV.ok = ''; RADV.oc = null; RADV.nx = null; RADV.tg.clear(); RADV.fl.clear(); RADV.fT = 0; RADV.bo.clear(); RADV.bT = 0; RADV.last = now; }
+  if (k !== RADV.kind){ RADV.kind = k; RADV.sp = []; RADV.ok = ''; RADV.oc = null; RADV.nx = null; RADV.tg.clear(); RADV.fl.clear(); RADV.fT = 0; RADV.bo.clear(); RADV.bT = 0; RADV.wx.F = null; RADV.last = now; }
   const r = svg.getBoundingClientRect(), mr = svg.parentNode.getBoundingClientRect();
   if (r.width && r.height){
     radCv.style.left = (r.left - mr.left) + 'px'; radCv.style.top = (r.top - mr.top) + 'px'; radCv.style.width = r.width + 'px'; radCv.style.height = r.height + 'px';
@@ -106,7 +164,7 @@ function radarFrame(now){
     const pose = livePose(), p = pose.p, rk = radarRangeKm(k), n = RADAR.spokes;
     // the sweep: RADAR.rpm turns a real minute; the bearings it passed since the last frame (all of them after a long pause)
     const dt = Math.min(2000, Math.max(0, now - (RADV.last || now))); RADV.last = now;
-    const a0 = RADV.ang, a1 = a0 + dt / 60000 * RADAR.rpm * 2 * Math.PI; RADV.ang = a1 % (2 * Math.PI);
+    const a0 = RADV.ang, a1 = a0 + dt / 60000 * RADAR.rpm * 2 * Math.PI; RADV.ang = a1 % (2 * Math.PI); RADV.wx.turn = (RADV.wx.turn || 0) + Math.floor(a1 / (2 * Math.PI));
     const i0 = Math.floor(a0 / (2 * Math.PI) * n), i1 = Math.floor(a1 / (2 * Math.PI) * n), w = radarHalf(k);
     // the land picture: rebuilt when the scale changed, or the boat is a fiftieth of the range from its centre
     // (while a pinch changes the scale the old picture is drawn scaled, and rebuilt only when it is a quarter off or the scale has stood
@@ -117,14 +175,16 @@ function radarFrame(now){
     radarRebuildStep(k, RADAR_RB);
     // look half a beam ahead of the sweep, so the smear has its neighbours, and draw the bearings it passed
     // (into the picture being built too, if it is past that bearing already)
-    for (let j = i0 + 1; j <= i1; j++){ const q = ((j % n) + n) % n; radarLook((j + w + n * 4) % n, p, k); radarDrawSpoke(q, k); if (RADV.nx && q < RADV.nx.i) radarDrawSpoke(q, k, RADV.nx); }
+    const WF = radarWxNeed(p, k, now);
+    for (let j = i0 + 1; j <= i1; j++){ const q = ((j % n) + n) % n; radarLook((j + w + n * 4) % n, p, k); radarDrawSpoke(q, k); if (RADV.nx && q < RADV.nx.i) radarDrawSpoke(q, k, RADV.nx); radarWxSpoke(q, p, k); }
+    const nW = radarWxPaint();
     // the vessels: the plot a few times a second, each painted when the sweep passes its bearing
     if (now - RADV.tT > 250){ RADV.tT = now; const A = sjvOwn(), gs = gridScale(A.p);
-      RADV.T = radarTargets(A, typeof AISNOW !== 'undefined' && AISNOW ? AISNOW : [], k, radarShadow, gs); }
+      RADV.T = radarTargets(A, typeof AISNOW !== 'undefined' && AISNOW ? AISNOW : [], k, radarShadow, gs, WF); }
     // the seabird flocks (steg 182): looked for every two seconds, each painted anew as a scatter of small echoes when the sweep passes it,
     // so it flickers as a flock does on a real radar's bird mode
     if (now - (RADV.fT || 0) > 2000){ RADV.fT = now; let F = []; try { F = fuglFlocks(p, (S.t + liveFrac()) / 60, rk); } catch (e){ F = []; }
-      RADV.F = radarFlocks(k, p, F, radarShadow, gridScale(p)); }
+      RADV.F = radarFlocks(k, p, F, radarShadow, gridScale(p), WF); }
     for (const f of RADV.F || []){
       let o = RADV.fl.get(f.id); if (!o){ o = {dots:[], t:0}; RADV.fl.set(f.id, o); } o.f = f; o.seen = now;
       const b = ((f.brg % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI), d = (((b - a0) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
@@ -137,7 +197,7 @@ function radarFrame(now){
     // the pole buoys of the company's gear (steg 183): looked for every second (the sea's clutter where the boat is), each a small point
     // echo painted where it stands when the sweep passes it; a set adrift shows where it has drifted (the core finds it: radarGearScan)
     if (now - (RADV.bT || 0) > 1000){ RADV.bT = now; let hs = 0; try { hs = hsAt(p, S.t / 60); } catch (e){ hs = 0; }
-      RADV.B = radarBuoys(k, p, S.sets, radarShadow, gridScale(p), hs); }
+      RADV.B = radarBuoys(k, p, S.sets, radarShadow, gridScale(p), hs, WF); }
     { const seenB = new Set();
       for (const q of RADV.B || []){
         const id = q.id + ':' + q.end; seenB.add(id); let o = RADV.bo.get(id); if (!o){ o = {t:0}; RADV.bo.set(id, o); } o.q = q;
@@ -157,6 +217,9 @@ function radarFrame(now){
     const g = radCv.getContext('2d'), X = x => (x - x0) * kp, Y = y => (y - y0) * kp, cx = X(p.x), cy = Y(p.y), R0 = rk * kp;
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H);
     if (R0 >= 24){
+      // the precipitation under everything else (steg 184), its cells stretched over the scale and smoothed into soft patches
+      if (WF && nW){ const c = WF.cell * WF.gs * kp; g.save(); g.beginPath(); g.arc(cx, cy, R0, 0, 2 * Math.PI); g.clip();
+        g.imageSmoothingEnabled = true; g.drawImage(RADV.wx.cv, X(WF.x0), Y(WF.y0), WF.G * c, WF.G * c); g.restore(); }
       const C = RADV.off.width / 2, sc = kp / RADV.opx;
       g.imageSmoothingEnabled = true; g.globalAlpha = RADV.COL.LANDA; g.drawImage(RADV.off, X(RADV.oc.x) - C * sc, Y(RADV.oc.y) - C * sc, RADV.off.width * sc, RADV.off.height * sc); g.globalAlpha = 1;
       // the range rings: the scale and half of it
@@ -205,7 +268,7 @@ function radarFrame(now){
         }
       }
     }
-    radCv.dataset.on = k; radCv.dataset.r = (R0 / dpr).toFixed(1); radCv.dataset.n = String(RADV.tg.size); radCv.dataset.f = String(RADV.fl.size); radCv.dataset.b = String([...RADV.bo.values()].filter(o => o.p).length);
+    radCv.dataset.on = k; radCv.dataset.r = (R0 / dpr).toFixed(1); radCv.dataset.n = String(RADV.tg.size); radCv.dataset.f = String(RADV.fl.size); radCv.dataset.b = String([...RADV.bo.values()].filter(o => o.p).length); radCv.dataset.w = String(nW);
     radCv.dataset.d = String([...RADV.tg.values()].filter(o => o.q && radarDanger(o.q, SJV.fog ? SJV.TWF : SJV.TW)).length);
   }
   RADV.ms = performance.now() - t0; RADV.n++;

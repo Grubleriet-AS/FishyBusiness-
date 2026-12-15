@@ -1,0 +1,68 @@
+{
+ "id": "lang-rute",
+ "emne": "drift",
+ "type": "sporsmaal",
+ "tittel": [
+  "Hvorfor lager driftsplanen en lang rute?",
+  "Why does the plan make a long route?"
+ ],
+ "ord": [
+  [
+   "lang rute",
+   "rute",
+   "omvei",
+   "lang vei",
+   "seiler langt",
+   "mottak langt unna",
+   "mottaket",
+   "leia",
+   "rundt",
+   "hjem",
+   "langt"
+  ],
+  [
+   "long route",
+   "route",
+   "detour",
+   "long way",
+   "sails far",
+   "plant far away",
+   "the plant",
+   "fairway",
+   "around",
+   "home",
+   "far"
+  ]
+ ],
+ "blokker": [
+  [
+   "Fordi en dag på planen er en rundtur, og fordi båten holder seg i leia. Dagen går fra havna båten hviler i, ut til ringen der hun leter etter fisken, til redskapet, så til mottaket og hjem igjen.",
+   "Because a day on the plan is a round trip, and because the boat keeps to the fairway. The day goes from the harbour the boat rests in, out to the ring where she searches for the fish, to the gear, then to the plant and home again."
+  ],
+  {
+   "li": [
+    [
+     "**Leia:** rutene lages som Autonav lager dem, rundt land og holmer, og de lange følger de merkede ledene langs kysten. Hver rute sjekkes mot grunner ved lavvann.",
+     "**The fairway:** the routes are made as Autonav makes them, round land and islets, and the long ones follow the marked fairways along the coast. Each route is checked against shallows at low tide."
+    ],
+    [
+     "**Mottaket:** er havna båten hviler i et mottak, leverer planen der. Ellers tar den det av de nærmeste mottakene som har kortest vei å seile, og det er ikke alltid hjemhavna di.",
+     "**The plant:** when the harbour the boat rests in is a plant, the plan lands there. Otherwise it takes the one of the nearest plants with the shortest way to sail, and that is not always your home harbour."
+    ],
+    [
+     "**Havna båten hviler i:** den nærmeste havna ved ringen der folkene får hvilt godt: hjemhavna di, en annen havn eller en rorbu.",
+     "**The harbour the boat rests in:** the nearest harbour by the ring where the people rest well: your home harbour, another harbour or a rorbu."
+    ]
+   ]
+  },
+  [
+   "Vil du ha kortere dager, flytt ringen nærmere et mottak ([[flytte-ringen]]).",
+   "For shorter days, move the ring nearer a plant ([[flytte-ringen]])."
+  ]
+ ],
+ "se": [
+  "flytte-ringen",
+  "autonav-nei",
+  "driftsplanen"
+ ]
+}

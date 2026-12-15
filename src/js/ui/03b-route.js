@@ -228,7 +228,7 @@ async function leiaTo(pt, buoy, act){   // buoy: to a set's buoy, to haul it (th
   if (!near && !buoy) near = portByLabel(pt);
   // an ocean vessel only to a plant whose quay fits her and that takes her catch (06b-coastports.js portWhy, havsteget H0), and to a yard
   // or a shop whose quay fits her (placeWhy, Jonas 18.11.2026)
-  if (near && (near.mottak || near.havOnly || near.sted)){ const why = placeWhy(near, b.type); if (why){ toast(S.lang === 'en' ? why[1] : why[0]); return; } }
+  if (near && (near.mottak || near.havOnly || near.sted)){ const why = placeWhy(near, b.type); if (why){ HJQ.toastHvorfor(S.lang === 'en' ? why[1] : why[0], 'autonav'); return; } }
   // from Father's naust the way starts at its berth, not by the harbour's way out from the plant (tilbakemelding #20)
   // a boat at sea a few metres up on land is pulled off it first, and the route goes from the water (core/05-vessels.js refloatSpot)
   if (!S.draft.length){ const off = refloatSpot(); if (off && !unstuck(off)) toast(S.lang === 'no' ? 'Båten ble dratt av land ut på vannet like ved.' : 'The boat was pulled off the land into the water close by.'); }
@@ -240,12 +240,12 @@ async function leiaTo(pt, buoy, act){   // buoy: to a set's buoy, to haul it (th
   if (nt && atN){ toast(t('already_here')); return; }
   if (!nt && near && aPort === near.id && !atN){ toast(t('already_here')); return; }
   // (a tap by one of the coast's harbours, shut to the players: says why, and a tap on its water is a point of the route as before)
-  if (!near && !nt && !buoy && view.z >= 2 && havnShutAt(pt, r)){ toast(S.lang === 'en' ? HAVN_WHY[1] : HAVN_WHY[0]); if (isLandUI(pt)) return; }
-  if (!near && !nt && !buoy && sillR && isLandUI(pt)){ const why = siteWhy(S.boat.type, sillR.id); toast(S.lang === 'en' ? why[1] : why[0]); return; }
+  if (!near && !nt && !buoy && view.z >= 2 && havnShutAt(pt, r)){ HJQ.toastHvorfor(S.lang === 'en' ? HAVN_WHY[1] : HAVN_WHY[0], 'autonav'); if (isLandUI(pt)) return; }
+  if (!near && !nt && !buoy && sillR && isLandUI(pt)){ const why = siteWhy(S.boat.type, sillR.id); HJQ.toastHvorfor(S.lang === 'en' ? why[1] : why[0], 'autonav'); return; }
   if (!near && !nt && isLandUI(pt)){ toast(t('on_land')); return; }
   // a tap in water too shallow for the boat (by the shore): the nearest point within 500 m that is deep enough, with a word about it;
   // none, no route (Autonav never ends on a shoal, 08.10.2026)
-  if (!near && !nt && !buoy){ const dq = deepNear(pt, 0.5); if (!dq){ toast(S.lang === 'no' ? 'For grunt der for båten. Trykk litt lenger ut.' : 'Too shallow there for the boat. Tap a little farther out.'); return; }
+  if (!near && !nt && !buoy){ const dq = deepNear(pt, 0.5); if (!dq){ HJQ.toastHvorfor(S.lang === 'no' ? 'For grunt der for båten. Trykk litt lenger ut.' : 'Too shallow there for the boat. Tap a little farther out.', 'autonav'); return; }
     if (dq !== pt){ toast(S.lang === 'no' ? 'For grunt der. Autonav går til dypere vann ' + Math.round(dist(dq, pt) * 1000 / 50) * 50 + ' m unna.' : 'Too shallow there. Autonav goes to deeper water ' + Math.round(dist(dq, pt) * 1000 / 50) * 50 + ' m away.'); pt = dq; } }
   if (nt && (aPort === nt.port || (!aPort && dist(start, nt) < 1))){ draftEdit(() => S.draft.push({x:nt.x, y:nt.y, port:nt.port, berth:'naust', fish:0})); if (tab !== 'route') setTab('route'); routeChanged(); save(); return; }
   if (nt){ near = portById(nt.port); }
@@ -256,13 +256,13 @@ async function leiaTo(pt, buoy, act){   // buoy: to a set's buoy, to haul it (th
     const again = LEIA_RU && dist(LEIA_RU.p, pt) < 0.3 && Date.now() - LEIA_RU.t < 60000; LEIA_RU = null;
     if (rb && !again){ const o = ruOpenNear(pt, q, 3);
       if (o){ goal = o; LEIA_RU = {p:{x:pt.x, y:pt.y}, t:Date.now()}; const m = Math.round(dist(o, pt) * 1000 / 50) * 50;
-        toast(rb + L(' Autonav går til nærmeste sted der du kan fiske, ' + m + ' m unna. Trykk samme sted igjen for å gå helt dit.', ' Autonav goes to the nearest place where you may fish, ' + m + ' m away. Tap the same place again to go all the way.')); }
-      else toast(rb + L(' Du kan seile dit, men ikke fiske der.', ' You may sail there, but not fish there.')); } }
+        HJQ.toastHvorfor(rb + L(' Autonav går til nærmeste sted der du kan fiske, ' + m + ' m unna. Trykk samme sted igjen for å gå helt dit.', ' Autonav goes to the nearest place where you may fish, ' + m + ' m away. Tap the same place again to go all the way.'), 'autonav'); }
+      else HJQ.toastHvorfor(rb + L(' Du kan seile dit, men ikke fiske der.', ' You may sail there, but not fish there.'), 'autonav'); } }
   const before = JSON.stringify(S.draft); LEIA_BUSY = true; panelDirty = true; renderPanel(); renderRouteTools();
   let res; try { res = await draftWay(start, near ? near.p : goal, aPort, near ? near.id : null, atN, b.port, nt); }
   finally { LEIA_BUSY = false; }
   if (JSON.stringify(S.draft) !== before){ routeChanged(); return; }   // the route was changed while the way was being found
-  if (res.why){ toast(S.lang === 'no' ? res.why[0] : res.why[1]); routeChanged(); return; }
+  if (res.why){ HJQ.toastHvorfor(S.lang === 'no' ? res.why[0] : res.why[1], 'autonav'); routeChanged(); return; }
   draftEdit(() => { res.wps.forEach((q, i) => { const last = i === res.wps.length - 1; S.draft.push(last && near ? {x:near.p.x, y:near.p.y, port:near.id, fish:0} : {x:q.x, y:q.y, port:null, fish:0, leia:true}); });
     if (nt){ const e = S.draft[S.draft.length - 1]; Object.assign(e, {x:nt.x, y:nt.y, berth:'naust'}); } });   // on to the naust from its harbour's way in
   // at a set's buoy the haul starts on arrival (tilbakemelding #31: «skal båten automatisk starte å trekke lina»)
@@ -293,7 +293,7 @@ async function draftToLeia(){
   try {
     for (let i = 1; i < stops.length; i++){
       const r = await leiaRoute(stops[i - 1].p, stops[i].p, stops[i - 1].port, stops[i].port);
-      if (r.why || !r.wps || !r.wps.length){ toast(S.lang === 'no' ? 'Autonav fant ingen trygg vei til ' + (stops[i].port ? 'havna' : 'punkt ' + (S.draft.indexOf(stops[i].w) + 1)) + '. ' + (r.why ? r.why[0] : '') : 'Autonav found no safe way to ' + (stops[i].port ? 'the harbour' : 'point ' + (S.draft.indexOf(stops[i].w) + 1)) + '. ' + (r.why ? r.why[1] : '')); return false; }
+      if (r.why || !r.wps || !r.wps.length){ HJQ.toastHvorfor(S.lang === 'no' ? 'Autonav fant ingen trygg vei til ' + (stops[i].port ? 'havna' : 'punkt ' + (S.draft.indexOf(stops[i].w) + 1)) + '. ' + (r.why ? r.why[0] : '') : 'Autonav found no safe way to ' + (stops[i].port ? 'the harbour' : 'point ' + (S.draft.indexOf(stops[i].w) + 1)) + '. ' + (r.why ? r.why[1] : ''), 'autonav'); return false; }
       r.wps.forEach((q, k) => out.push(k === r.wps.length - 1 ? Object.assign({}, stops[i].w) : {x:q.x, y:q.y, port:null, fish:0, leia:true}));
     }
   } finally { LEIA_BUSY = false; }

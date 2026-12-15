@@ -1,0 +1,97 @@
+{
+ "id": "energi-og-hvile",
+ "emne": "mannskap",
+ "type": "sporsmaal",
+ "tittel": [
+  "Hvor mye energi bruker jeg, og hvordan hviler jeg?",
+  "How much energy do I use, and how do I rest?"
+ ],
+ "ord": [
+  [
+   "energi",
+   "energien",
+   "hvile",
+   "sove",
+   "søvn",
+   "trøtt",
+   "sliten",
+   "køye",
+   "køya",
+   "per time",
+   "seiling",
+   "rorbu",
+   "brovakt",
+   "døser"
+  ],
+  [
+   "energy",
+   "rest",
+   "sleep",
+   "tired",
+   "fatigue",
+   "bunk",
+   "per hour",
+   "sailing",
+   "rorbu",
+   "watch alarm",
+   "dozing"
+  ]
+ ],
+ "blokker": [
+  [
+   "På sjøen bruker du [[energi.sjo]] % i timen, like mye når du seiler som når du fisker eller ligger for anker. Du får den tilbake når du hviler: i køya, i en rorbu eller i naustet.",
+   "At sea you use [[energi.sjo]] % an hour, as much when you sail as when you fish or lie at anchor. You get it back when you rest: in the bunk, in a rorbu or in the boathouse."
+  ],
+  {
+   "h": [
+    "Å hvile",
+    "Resting"
+   ]
+  },
+  {
+   "li": [
+    [
+     "**Ved kai i en båt med køyer** får du [[energi.koye]] % i timen. I en båt uten køyer står energien stille ved kai.",
+     "**At the quay in a boat with bunks** you gain [[energi.koye]] % an hour. In a boat without bunks your energy stands still at the quay."
+    ],
+    [
+     "**I en rorbu** er du full igjen på [[rorbu.timer]] timer, for [[rorbu.kr]] kr natta. Hvilen begynner av seg selv når du kommer dit.",
+     "**In a rorbu** you are full again in [[rorbu.timer]] hours, for [[rorbu.kr]] kr a night. The rest starts by itself when you get there."
+    ],
+    [
+     "**Hvil i køya** på sjøen går saktere, og bare for anker, eller når en i mannskapet er våken og har vakta.",
+     "**Rest in the bunk** at sea goes slower, and only at anchor, or when one of the crew is awake and keeps the watch."
+    ],
+    [
+     "**I naustet** hviler du med **Hvil**.",
+     "**In the boathouse** you rest with **Rest**."
+    ]
+   ]
+  },
+  {
+   "h": [
+    "Når energien blir lav",
+    "When the energy runs low"
+   ]
+  },
+  [
+   "Under [[energi.lav]] % jobber du [[energi.treg.pst]] % saktere. Går den tom, sovner du i [[energi.sovn.timer]] timer og våkner med [[energi.vaakne]] %. Har du mannskap, tar den beste sjømannen roret; er du alene, driver båten. Har båten brovaktsalarm, piper den når du døser av ved roret, til du kvitterer med **ACK** ([[elektronikk]]).",
+   "Under [[energi.lav]] % you work [[energi.treg.pst]] % slower. When it runs out, you fall asleep for [[energi.sovn.timer]] hours and wake with [[energi.vaakne]] %. With crew, the best seaman takes the wheel; when you are alone, the boat drifts. If the boat has a bridge watch alarm, it beeps when you doze off at the wheel, until you acknowledge with **ACK** ([[elektronikk]])."
+  ],
+  {
+   "h": [
+    "Mannskapet",
+    "The crew"
+   ]
+  },
+  [
+   "Mannskapet blir slitent av å jobbe, mer om natta, og hviler i køya. På en båt med køyer går de som står på **Auto**, til køys når de blir slitne, og står opp når de er uthvilt. Slitne folk jobber dårligere og får dårligere humør.",
+   "The crew get tired from working, more at night, and rest in the bunk. On a boat with bunks, those on **Auto** turn in when they get tired and get up when they are rested. Tired people work worse and get in worse spirits."
+  ]
+ ],
+ "se": [
+  "dogndrift",
+  "mannskapet",
+  "maten-om-bord"
+ ]
+}

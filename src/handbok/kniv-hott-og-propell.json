@@ -1,0 +1,82 @@
+{
+ "id": "kniv-hott-og-propell",
+ "emne": "baater",
+ "type": "fakta",
+ "tittel": [
+  "Kniv, høtt og propell",
+  "Knife, gaff and propeller"
+ ],
+ "ord": [
+  [
+   "kniv",
+   "kniver",
+   "sløyekniv",
+   "sløyekniver",
+   "høtt",
+   "høtten",
+   "stålhøtt",
+   "propell",
+   "propellen",
+   "over ripa",
+   "tapt fisk",
+   "stålhansker"
+  ],
+  [
+   "knife",
+   "knives",
+   "gutting knife",
+   "gutting knives",
+   "gaff",
+   "steel gaff",
+   "propeller",
+   "over the rail",
+   "lost fish",
+   "steel gloves"
+  ]
+ ],
+ "blokker": [
+  [
+   "Kniv, høtt og propell hører til båten. Hun har trinn 1 av kniv og høtt om bord, og propellen hun kom med. Bedre kniv og høtt kjøpes i utstyrsbutikken, en bedre propell på verftet, ett trinn om gangen.",
+   "Knife, gaff and propeller belong to the boat. She has tier 1 of the knife and the gaff aboard, and the propeller she came with. A better knife and gaff are bought at the tackle shop, a better propeller at the yard, one step at a time."
+  ],
+  {
+   "h": [
+    "Sløyeknivene",
+    "The gutting knives"
+   ]
+  },
+  [
+   "Trinn 2 sløyer [[kniv.1.sloy]] % fortere og trinn 3 [[kniv.2.sloy]] %, og [[kniv.1.feil]] og [[kniv.2.feil]] % færre fisk blir stygt sløyd. Mannskapet sliper knivene om bord.",
+   "Tier 2 guts [[kniv.1.sloy]] % faster and tier 3 [[kniv.2.sloy]] %, and [[kniv.1.feil]] and [[kniv.2.feil]] % fewer fish are gutted badly. The crew hone the knives aboard."
+  ],
+  {
+   "h": [
+    "Høtten",
+    "The gaff"
+   ]
+  },
+  [
+   "Med trinn 2 går [[hott.1.ripe]] % færre fisk over ripa, med trinn 3 [[hott.2.ripe]] %, og en stamp line kommer [[hott.1.line]] og [[hott.2.line]] % fortere om bord. Garn og teiner trekkes like fort. Kortet i butikken viser fisken som er tapt over ripa denne uka.",
+   "With tier 2 [[hott.1.ripe]] % fewer fish go over the rail, with tier 3 [[hott.2.ripe]] %, and a tub of line comes aboard [[hott.1.line]] and [[hott.2.line]] % faster. Nets and pots are hauled as fast as before. The card at the shop shows the fish lost over the rail this week."
+  ],
+  {
+   "h": [
+    "Propellen",
+    "The propeller"
+   ]
+  },
+  [
+   "Verftet bytter propell under **Verft › Oppgrader**. Et planende skrog går [[propell.1.plan]], [[propell.2.plan]] og [[propell.3.plan]] % fortere, et skrog som ikke planer [[propell.1.dep]], [[propell.2.dep]] og [[propell.3.dep]] %. Båten bruker rundt [[propell.1.diesel]], [[propell.2.diesel]] og [[propell.3.diesel]] % mindre diesel ved samme fart, og får opp farten [[propell.1.fart]], [[propell.2.fart]] og [[propell.3.fart]] % raskere. Ikke på påhengsmotor og ikke på havfiskefartøyene.",
+   "The yard changes the propeller under **Yard › Upgrade**. A planing hull goes [[propell.1.plan]], [[propell.2.plan]] and [[propell.3.plan]] % faster, a hull that does not plane [[propell.1.dep]], [[propell.2.dep]] and [[propell.3.dep]] %. The boat burns about [[propell.1.diesel]], [[propell.2.diesel]] and [[propell.3.diesel]] % less diesel at the same speed, and picks up speed [[propell.1.fart]], [[propell.2.fart]] and [[propell.3.fart]] % faster. Not on an outboard and not on the ocean vessels."
+  ],
+  [
+   "Prosentene regnes av grunnivået og legges sammen med andre trinn. Alle tre følger båten om hun selges, og blir med henne ved innbytte ([[innbytte]]).",
+   "The per cents are of the base level and add up with other steps. All three go with the boat if she is sold, and stay with her at a trade-in ([[innbytte]])."
+  ]
+ ],
+ "se": [
+  "baaten-og-utstyret",
+  "oppgraderinger",
+  "innbytte"
+ ]
+}

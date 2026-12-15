@@ -716,6 +716,9 @@ function gearUnset(s, n){
     if (left > 0){ const k = Object.keys(w)[0] || 'makrell'; bt[k] = (bt[k] || 0) + left; if (w[k] != null) w[k] = Math.max(0, w[k] - left); } }
   else if (s.kind === 'teine'){ const k = s.bait || 'makrell'; baitOf(pg)[k] = (baitOf(pg)[k] || 0) + n * potBaitKg(s.pot); }
 }
+// how far the gear work has come, 0 to 1: the whole units done and the share of the one going out or coming in (the status strip's
+// progress bar, ui/04-panels-instruments.js hudBar; Discord 14.12.2026: on a phone the player saw no progress and stopped the setting)
+const gopFrac = g => { if (!g || !(g.n > 0)) return 0; const f = ((g.done || 0) + (g.prog || 0)) / g.n; return Number.isFinite(f) ? Math.max(0, Math.min(1, f)) : 0; };
 function gopAbort(why){
   const b = S.boat, g = b.gop; if (!g) return;
   // where the work has come to on the string (gearOpMinute's own point), not where the boat is: a set or haul paused by an engine stop

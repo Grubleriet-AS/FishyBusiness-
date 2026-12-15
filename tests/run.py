@@ -514,6 +514,13 @@ for _f in ('src/js/ui/07d-oppslag.js', 'tools/handbok/sider.mjs', 'src/js/ui/07c
            'src/js/ui/phone/14-act.js', 'src/styles.css', 'src/index.html'):
     COVER[_f] = COVER.get(_f, []) + ['hjelpknapptest']
 
+# «Hvorfor?» by the refusals and «Les mer» in Ordboka (OV5, steg 244): one check per link, in both formats and a phone, both languages
+LITE += ['hvorfortest']
+COVER['tests/hvorfortest.py'] = ['hvorfortest']
+for _f in ('src/js/ui/07e-hjelpknapp.js', 'src/js/ui/05k-ordbok.js', 'src/js/ui/07c-handbook.js', 'src/js/ui/03b-route.js', 'src/js/ui/05d-plan2.js',
+           'src/js/ui/phone/04-kvote.js', 'src/js/ui/phone/09-vaer-post-salg-redning.js', 'src/js/ui/08-actions.js', 'src/js/ui/07-guide.js', 'tools/handbok/sider.mjs'):
+    COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['hvorfortest']))
+
 # The handbook's web pages (OV4, steg 243, tools/handbok/nett.mjs): the pages in both languages, the addresses, the sitemap, robots.txt,
 # the test edition's noindex, the weight, «Åpne i spillet» (?hb=, ui/11-boot.js) and «Del lenke» (ui/07d-oppslag.js), all seen by
 # handboknett (a page file, src/handbok/<id>.json, is covered as 07d-oppslag.js is, _Cover below)
@@ -784,6 +791,37 @@ LITE += ['flaggtest']; COVER['tests/flaggtest.py'] = ['flaggtest']; COVER['supab
 for _f in ('src/js/ui/10h-world.js', 'src/js/ui/phone/05-rigg-innst-admin.js', 'src/js/ui/phone/09-vaer-post-salg-redning.js', 'src/js/ui/phone/14-act.js'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['flaggtest']))
 LITE += ['batnavntest']; COVER['tests/batnavntest.py'] = ['batnavntest']; COVER['supabase/migrations/20261215120000_cb5_batnavn.sql'] = ['sqltest']; COVER['tests/unit/batnavn.test.mjs'] = []   # CB5 (steg 250): the boats' names through the word filter
 for _f in ('src/js/ui/08-actions.js', 'src/js/ui/10f-cloud.js', 'src/js/ui/phone/14-act.js'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['batnavntest', 'navntest']))
+
+# the loading screen's bar and hints (O3 of docs/planer/oppstart.md, #519): through the letter and «Start her» to the 3D view
+D3 += ['lastebar']
+for _f in ('src/js/ui/11-boot.js', 'src/js/core/01b-mapdata.js', 'tests/lastebar.py'):   # (not styles.css: a 3D start for every style tweak)
+    COVER[_f] = COVER.get(_f, []) + ['lastebar']
+
+# the time away played in behind the loading screen (O5 of docs/planer/oppstart.md): a tab that slept, and the start
+LITE += ['innhenting']
+for _f in ('src/js/ui/11-boot.js', 'src/js/ui/08-actions.js', 'src/js/ui/10-rod-acts.js', 'tests/innhenting.py'):
+    COVER[_f] = COVER.get(_f, []) + ['innhenting']
+
+# the 3D view waits for the near models only (O0 of docs/planer/oppstart.md): the far boats' models held back, the fleet's box, the showroom
+D3 += ['modellnaer']
+for _f in ('src/js/ui/11-boot.js', 'src/js/view3d/20-trawl-seine.js', 'src/js/view3d/24-cinema.js', 'src/js/view3d/25-controls.js', 'tests/modellnaer.py'):
+    COVER[_f] = COVER.get(_f, []) + ['modellnaer']
+
+# where the 3D view's start goes (O6 of docs/planer/oppstart.md): first3d's t3d, every stage, adding up to wait_s
+D3 += ['maal3d']
+for _f in ('src/js/view3d/18-setup.js', 'src/js/view3d/25-controls.js', 'src/js/ui/11-boot.js', 'tests/maal3d.py'):
+    COVER[_f] = COVER.get(_f, []) + ['maal3d']
+
+# the gear work's progress on a phone: the bar in the status strip and the work before a yellow warning on line 3 (Discord 14.12.2026)
+LITE += ['framdrift']; COVER['tests/framdrift.py'] = ['framdrift']; COVER['tests/unit/framdrift.test.mjs'] = []
+for _f in ('src/js/ui/04-panels-instruments.js', 'src/js/core/10-gear.js', 'src/styles.css'):
+    COVER[_f] = COVER.get(_f, []) + ['framdrift']
+
+# the camera's left and right reversed, for the mouse and a finger apart (#501, 14.12.2026)
+D3 += ['kamerasnudd']
+for _f in ('src/js/ui/08-actions.js', 'src/js/view3d/25-controls.js', 'src/js/ui/09b-pub.js', 'src/js/ui/09c-naust3d.js', 'src/js/ui/phone/05-rigg-innst-admin.js', 'src/js/ui/phone/14-act.js', 'tests/kamerasnudd.py'):
+    COVER[_f] = COVER.get(_f, []) + ['kamerasnudd']
+
 # (last in the file, steg 225, 11.12.2026: it stood above the lines from «S5» on, so run as a script the tests registered below it
 # (leppetest, ordkvalitet, landfast, chunkstart) were in no list and covered no file: «changed» and «all» never ran them, and chunkstart,
 # named, ran without 3D. Imported (tools/regresjon/) they were there all along)

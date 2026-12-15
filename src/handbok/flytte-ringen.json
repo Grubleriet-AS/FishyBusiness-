@@ -1,0 +1,65 @@
+{
+ "id": "flytte-ringen",
+ "emne": "drift",
+ "type": "sporsmaal",
+ "tittel": [
+  "Kan jeg flytte stedet i driftsplanen?",
+  "Can I move the place in the plan?"
+ ],
+ "ord": [
+  [
+   "flytte",
+   "flytte settet",
+   "settet",
+   "sett",
+   "ringen",
+   "flytte ringen",
+   "nytt sted",
+   "endre sted",
+   "annet sted",
+   "felt"
+  ],
+  [
+   "move",
+   "move the set",
+   "the set",
+   "set",
+   "the ring",
+   "move the ring",
+   "new place",
+   "change the place",
+   "another place",
+   "field"
+  ]
+ ],
+ "blokker": [
+  [
+   "Ja, når planen står på pause eller er av. Trykk raden **Sted**, så **Flytt ringen i kartet**, og trykk i sjøen der båten skal fiske. Planen finner nye plasser inne i ringen neste gang du trykker **Start planen**.",
+   "Yes, when the plan is paused or off. Tap the row **Place**, then **Move the ring on the chart**, and tap the sea where the boat is to fish. The plan finds new places inside the ring the next time you tap **Start the plan**."
+  ],
+  {
+   "li": [
+    [
+     "Mens planen går, står det **Sett planen på pause for å flytte ringen.**",
+     "While the plan runs, it says **Pause the plan to move the ring.**"
+    ],
+    [
+     "En ring som ikke har plass for redskapet, avvises: det er land, for grunt, for dypt eller stengt der. Da flytter du den et stykke.",
+     "A ring with no room for the gear is refused: it is land, too shallow, too deep or closed there. Then move it a little."
+    ],
+    [
+     "Redskap som står i sjøen, flyttes ikke med ringen. Mens planen er av, sier den hvor lenge redskapet har stått, og du kan hente det med båten.",
+     "Gear standing in the sea does not move with the ring. While the plan is off, it says how long the gear has stood, and you can fetch it with the boat."
+    ]
+   ]
+  },
+  [
+   "Ligger ringen langt fra mottakene, blir dagen lang ([[lang-rute]]).",
+   "When the ring lies far from the plants, the day gets long ([[lang-rute]])."
+  ]
+ ],
+ "se": [
+  "driftsplanen",
+  "lang-rute"
+ ]
+}

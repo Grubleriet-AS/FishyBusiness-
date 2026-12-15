@@ -1,0 +1,75 @@
+{
+ "id": "hvor-er-fisken",
+ "emne": "fisk",
+ "type": "sporsmaal",
+ "tittel": [
+  "Hvordan finner jeg gode fiskeplasser?",
+  "How do I find good fishing spots?"
+ ],
+ "ord": [
+  [
+   "fiskeplass",
+   "fiskeplasser",
+   "gode plasser",
+   "hvor er fisken",
+   "finne fisk",
+   "finne fisken",
+   "ingen fisk",
+   "lite fisk",
+   "fiskekart",
+   "kanter",
+   "bunnen",
+   "fugl"
+  ],
+  [
+   "fishing spot",
+   "fishing spots",
+   "good spots",
+   "where are the fish",
+   "find fish",
+   "find the fish",
+   "no fish",
+   "little fish",
+   "fishing chart",
+   "edges",
+   "the bottom",
+   "birds"
+  ]
+ ],
+ "blokker": [
+  [
+   "Fiskeguiden sier hva som er å hente nå og hvor arten står, og ekkoloddet finner den der du er. Fisken flytter seg i løpet av døgnet og uka, så en plass er ikke god for alltid.",
+   "The Fish guide says what there is to be had now and where the species stands, and the echo sounder finds it where you are. The fish move over the day and the week, so a place is not good for ever."
+  ],
+  {
+   "li": [
+    [
+     "**Fiskeguiden › Måned:** **Mest å hente** denne måneden, og en rad for hver art. **Lite der du er** betyr at arten er sjelden i farvannet ditt nå.",
+     "**Fish guide › Month:** **Most to be had** this month, and a row for each species. **Little where you are** means the species is scarce in your waters now."
+    ],
+    [
+     "**Kortet for arten:** trykk på arten for **Når**, **Hvor** og **Hvordan**: sesongen, dypet og redskapet.",
+     "**The species' card:** tap the species for **When**, **Where** and **How**: the season, the depth and the gear."
+    ],
+    [
+     "**Ekkoloddet og varmekartet** viser hvor fisken står akkurat nå rundt båten ([[ekkoloddet]]).",
+     "**The echo sounder and the heat map** show where the fish stands right now around the boat ([[ekkoloddet]])."
+    ],
+    [
+     "**Bunnen:** der bunnen faller bratt, på kantene, er det mer fisk enn på flat bunn. Kartmodusen **Fiskekart** viser havbunnen med dybdekoter når båten har kartplotter.",
+     "**The bottom:** where the bottom drops steeply, on the edges, there are more fish than on a flat bottom. The chart mode **Fishing chart** shows the sea floor with depth contours when the boat has a chart plotter."
+    ],
+    [
+     "**Fuglene:** med radar viser kartplotteren sjøfugl som beiter, og der står det ofte fisk for juksa, men ikke om vinteren ([[elektronikk]]).",
+     "**The birds:** with a radar the chart plotter shows seabirds feeding, and there is often fish for the jig there, but not in winter ([[elektronikk]])."
+    ]
+   ]
+  }
+ ],
+ "se": [
+  "fiskeguiden",
+  "ekkoloddet",
+  "torsken",
+  "blaakveite"
+ ]
+}

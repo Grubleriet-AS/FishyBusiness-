@@ -1,0 +1,70 @@
+{
+ "id": "baaten-og-utstyret",
+ "emne": "baater",
+ "type": "fakta",
+ "tittel": [
+  "Båten og utstyret: slik leser du siden",
+  "The boat and her gear: how to read the page"
+ ],
+ "ord": [
+  [
+   "båten",
+   "utstyret",
+   "båten og utstyret",
+   "trinn",
+   "stige",
+   "prikker",
+   "neste trinn",
+   "neste mål",
+   "oppgradere",
+   "om bord båten"
+  ],
+  [
+   "the boat",
+   "gear",
+   "the boat and her gear",
+   "tier",
+   "ladder",
+   "dots",
+   "next step",
+   "next goal",
+   "upgrade",
+   "aboard the boat"
+  ]
+ ],
+ "blokker": [
+  [
+   "Siden **Båten og utstyret** viser hver stige båten har, med prikker: den første prikken er det båten har fra før (for juksa: håndjuksa), og hver fylt prikk er et trinn om bord. En hake betyr at alt er kjøpt.",
+   "The page **The boat and her gear** shows every ladder the boat has, with dots: the first dot is what the boat has to begin with (for the jig: the hand jig), and each filled dot is a step aboard. A tick means everything is bought."
+  ],
+  {
+   "li": [
+    [
+     "Den grønne linja sier hva neste trinn gir i dine egne tall: kilo i timen ved bordet, minutter per stamp eller garn, knop og forbruk. Til høyre står prisen for denne båten.",
+     "The green line says what the next step gives in your own numbers: kilos an hour at the table, minutes a tub or a net, knots and fuel. On the right stands the price for this boat."
+    ],
+    [
+     "Tingene står under stedet der de selges, utstyrsbutikken eller verftet. Er du der, er prisen knappen til kjøpet; ellers viser siden det nærmeste stedet, med Autonav dit.",
+     "The things stand under the place they are sold, the tackle shop or the yard. There, the price is the button to the purchase; elsewhere the page shows the nearest place, with Autonav there."
+    ],
+    [
+     "Prosentene regnes av grunnivået og legges sammen, så to trinn på 10 % gir 20 %.",
+     "The per cents are of the base level and add up, so two steps of 10 % give 20 %."
+    ],
+    [
+     "Kniv og høtt er båtens: de følger henne om hun selges, og blir med henne ved innbytte ([[kniv-hott-og-propell]]).",
+     "The knife and the gaff are the boat's: they go with her if she is sold, and stay with her at a trade-in ([[kniv-hott-og-propell]])."
+    ]
+   ]
+  },
+  [
+   "Ombyggingene på verftet står i [[oppgraderinger]].",
+   "The yard's rebuilds are in [[oppgraderinger]]."
+  ]
+ ],
+ "se": [
+  "oppgraderinger",
+  "kniv-hott-og-propell",
+  "innbytte"
+ ]
+}

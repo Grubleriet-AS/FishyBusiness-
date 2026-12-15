@@ -72,7 +72,7 @@ function radarSpoke(p, a, rk, land){
 // it sees each at (radarSeesKm), not in the shadow of the land (shadowAt(bearing) the km the land's shadow begins on that bearing, or
 // Infinity), not hidden, not herself. Each with the bearing (radians, grid), the range (km), and the plot (colregSit: the CPA in m, the
 // time to it in game minutes, the risk and the limit), so the picture can mark a target with a risk (the ARPA). gs: the grid's scale.
-function radarTargets(A, list, k, shadowAt, gs){
+function radarTargets(A, list, k, shadowAt, gs, wx){
   const out = []; if (!RADAR.kinds[k] || !A || !A.p) return out; gs = gs || 1;
   for (const n of list || []){
     if (!n || n.hidden || !n.p || n.id === '_own') continue;
@@ -80,6 +80,7 @@ function radarTargets(A, list, k, shadowAt, gs){
     if (rng > radarSeesKm(k, n.L || 10) || rng < 0.02) continue;
     const brg = Math.atan2(dx, -dy);
     if (shadowAt && rng > shadowAt(brg)) continue;
+    if (wx && radarWxHide(k, wx, A.p, n.p, gs, 10 * Math.pow((n.L || 10) / 10, 2), radarSeesKm(k, n.L || 10))) continue;   // (steg 184)
     let R = null; try { R = colregSit(A, n, {gs}); } catch (err){ R = null; }
     out.push({id:n.id, p:n.p, L:n.L || 10, brg, rng, cog:n.cog != null ? n.cog : n.hd, v:n.v || 0, cpa:R ? R.cpa : Infinity, tcpa:R ? R.tcpa : -1, risk:!!(R && R.risk), lim:R ? R.lim : 0});
   }
@@ -116,12 +117,12 @@ function radarSeesBuoy(k, p, q, gs, hs, land){
 // the pole buoys the picture shows from p: both ends of each of the company's gear in the sea, and of a set adrift where it has drifted
 // (s.drift); not what is lost for good. Within radarReflKm, not in the land's shadow (shadowAt as radarTargets). Each {id, end, p, rng,
 // brg, drift}
-function radarBuoys(k, p, sets, shadowAt, gs, hs){
+function radarBuoys(k, p, sets, shadowAt, gs, hs, wx){
   const out = []; if (!RADAR.kinds[k] || !p) return out; gs = gs || 1; const R = radarReflKm(k, hs);
   for (const s of sets || []){
     if (!s || (s.lost && !s.drift)) continue; const E = s.drift ? [s.drift.a, s.drift.b] : [s.a, s.b];
     E.forEach((q, i) => { if (!q) return; const dx = q.x - p.x, dy = q.y - p.y, rng = Math.hypot(dx, dy) / gs, brg = Math.atan2(dx, -dy);
-      if (rng > R || (shadowAt && rng > shadowAt(brg))) return;
+      if (rng > R || (shadowAt && rng > shadowAt(brg)) || (wx && radarWxHide(k, wx, p, q, gs, RADAR.refl, R))) return;
       out.push({id:s.id, end:i, p:q, rng, brg, drift:!!s.drift}); });
   }
   return out;
@@ -150,12 +151,13 @@ function radarLandCore(q){
 }
 // the flocks of seabirds the radar sees from p (steg 182, core/12s-fugl.js): within its bird range, the bigger flocks a little further
 // (the range grows with the root of the flock's size against 40 birds), and not in the land's shadow (shadowAt as radarTargets)
-function radarFlocks(k, p, flocks, shadowAt, gs){
+function radarFlocks(k, p, flocks, shadowAt, gs, wx){
   const R = RADAR.kinds[k], out = []; if (!R || !p) return out; gs = gs || 1;
   for (const f of flocks || []){
     const dx = f.p.x - p.x, dy = f.p.y - p.y, rng = Math.hypot(dx, dy) / gs, brg = Math.atan2(dx, -dy);
-    if (rng > R.bird * NM * Math.min(1.3, Math.sqrt(Math.max(1, f.n) / 40))) continue;
+    const Rb = R.bird * NM * Math.min(1.3, Math.sqrt(Math.max(1, f.n) / 40)); if (rng > Rb) continue;
     if (shadowAt && rng > shadowAt(brg)) continue;
+    if (wx && radarWxHide(k, wx, p, f.p, gs, RADAR.wx.bird, Rb)) continue;   // (steg 184: the flock's echo is weak, the rain hides it)
     out.push({id:f.id, p:f.p, n:f.n, rng, brg, str:f.str});
   }
   return out;
@@ -173,3 +175,92 @@ function sjvE19Hit(R, heard, radar){
 // the distance (m) Autonav's safe speed in restricted visibility is reckoned from (rule 6 b iv and vi with a radar, 19 b): what she
 // sees (the visibility by day, a small boat's lanterns in the dark), or, with a radar, where it detects a small boat if that is further
 function sjvSeenSafeM(seenKm, k){ return Math.max(seenKm, k ? radarSeesKm(k, 10) : 0) * 1000; }
+// ---- the precipitation on the radar (steg 184, R4 of docs/planer/radar.md) ----
+// Rain and snow are volume targets: the beam fills with drops, so the echo falls as the square of the range (not the fourth power of a
+// point target) and grows with the antenna's gain and power (Marshall and Palmer's Z = 200 R^1.6: the reflectivity grows with the rain
+// rate). An X-band radar sees showers far, but they cost it twice: the rain in the beam echoes round a small target and buries it (the
+// clutter grows with the volume the beam lights, so the wider beam of a dome has more of it; «the narrower the radar beam the smaller
+// the clutter», Port Technology, «Effects of rain on performance of maritime radars», read in the search engine's summary 15.12.2026),
+// and the rain on the way takes its toll of what is behind it (ITU-R P.838-3 at 10 GHz, horizontal: γ = 0.01217 R^1.2571 dB/km each
+// way). Rule 6 b iii (Lovdata, FOR-1975-12-01-5, read 15.12.2026): «Virkning av sjø, værforhold og andre forstyrrelseskilder på
+// radarobservasjoner.» The game's weather is the same over a few kilometres (precipAt, 03-simulation.js, varies in time at a place),
+// so the field takes the weather at the boat and carries it with the wind (Taylor's frozen field): what stands upwind now is what
+// reaches the boat as long after as the showers take to come, so a front is seen coming and arrives when the rain begins on deck. The
+// showers' pattern is the world's own (noise in grid km and the world clock), carried downwind and renewed in two crossfading windows,
+// so a shower lives about an hour. The figures are estimates for a start (CLAUDE.md), the ones from a source say so.
+Object.assign(RADAR, {
+  wx:{G:48,        // the field's cells across (the scale's diameter: the dome's 22 km in about 460 m cells, the open array's 30 km in 620)
+    thr:0.12,      // the precipitation (precipAt's 0-1) under which nothing echoes; 0.08 is «opphold» in the forecast (phone/09)
+    v0:6,          // m/s: the showers move with the wind, at least this fast (the wind aloft steers them; an estimate)
+    win:1.5,       // game hours: a window of the showers' pattern (each fades in and out over it, so a shower lives about an hour)
+    km:[4, 1.4],   // km: the showers' size and the patches in them
+    R:30,          // mm/h at the field's 1 (a heavy shower; 0.5 is about 7 mm/h, moderate rain)
+    snow:0.6,      // the echo of snow against rain (dry snow: ice's dielectric factor |K|² 0.18 against water's 0.93; an estimate)
+    clut:1.1,      // the rain clutter round a target: clut × field × (km)² × the beam's degrees, against the target's m² (an estimate:
+                   // the dome loses a pole about a kilometre into moderate rain and a 10 m boat 2 km into heavy rain)
+    bird:1,        // m²: a feeding flock's echo in the rain (an estimate: a little under a pole's reflector)
+    at:[0.01217, 1.2571]},   // ITU-R P.838-3, 10 GHz, horizontal: dB/km = k R^α
+});
+// rain: how far (nm) the radar sees moderate rain (the field 0.5); heavy rain further as the root of the echo (volume targets).
+// An estimate from the radar equation for rain filling the beam (the received power as Pt × G × Z / r²): the open array's higher
+// power and gain see it further than the dome
+Object.assign(RADAR.kinds.radar, {rain:5}); Object.assign(RADAR.kinds.radarA, {rain:8}); Object.assign(RADAR.kinds.ship, {rain:9});
+// how far (km) the radar of kind k sees precipitation of strength e (0-1)
+function radarRainKm(k, e){ const R = RADAR.kinds[k]; return R && e > 0 ? Math.min(R.nm * NM, R.rain * NM * Math.sqrt(e / 0.5)) : 0; }
+// The field round p (grid km) for the radar: G × G cells over the scale rk (real km) each way, each the strength of the echo 0-1 (0
+// under RADAR.wx.thr). gs: the grid's scale. o (the tests): {pr(H) the precipitation at the boat, w m/s, dir the wind from (degrees,
+// on the grid), snow, wf(H) {w, dir} the wind over time in place of w and dir}; by default the game's weather at p. Returns {G, cell (real km), x0, y0 (the corner, grid km), gs, v}
+function radarWxField(p, H, rk, gs, o){
+  const X = RADAR.wx, G = X.G; gs = gs || 1; o = o || {};
+  const wind = o.wf || (h => ({w:o.w != null ? o.w : windAt(h, p), dir:o.dir != null ? o.dir : windDir(h, p) - gridGamma(p)}));
+  const pr = o.pr || (h => precipAt(h, p)), wn = wind(H), W = wn.w, dir = wn.dir * Math.PI / 180;
+  const snow = o.snow != null ? o.snow : airTemp(H, p) < 1, cell = 2 * rk / G;
+  const ux = Math.sin(dir), uy = -Math.cos(dir), V = Math.max(X.v0, W) * 3.6;   // upwind (grid), the showers' speed (km/h)
+  // the weather at the boat over the hours the field spans (the time it takes to come from where it stands), sampled and lerped
+  const Tm = rk / V * 1.5, NS = 24, ser = new Float32Array(NS + 1);
+  for (let i = 0; i <= NS; i++) ser[i] = pr(H - Tm + 2 * Tm * i / NS);
+  const base = dt => { const f = clamp((dt + Tm) / (2 * Tm), 0, 1) * NS, i = Math.min(NS - 1, Math.floor(f)); return ser[i] + (ser[i + 1] - ser[i]) * (f - i); };
+  // the showers' pattern: two windows, each carried downwind from its start and fading in and out over it (sin² + cos² = 1). Each
+  // window keeps the wind it began with (at p), so its showers go at an even pace and do not slide when the wind turns under them
+  const L = [0, 0.5].map(off => { const s = H / X.win + off, w = Math.floor(s), f = s - w, tau = f * X.win, H0 = (w - off) * X.win;
+    const w0 = wind(H0), d0 = w0.dir * Math.PI / 180, V0 = Math.max(X.v0, w0.w) * 3.6;
+    return {wt:Math.sin(Math.PI * f) ** 2, dx:-Math.sin(d0) * V0 * tau * gs, dy:Math.cos(d0) * V0 * tau * gs, sd:(w * 2 + (off ? 1 : 0)) & 0xffff}; });
+  const nrm = 1 / Math.sqrt(L[0].wt ** 2 + L[1].wt ** 2);
+  const v = new Float32Array(G * G), x0 = p.x - rk * gs, y0 = p.y - rk * gs, k0 = 1 / (X.km[0] * gs), k1 = 1 / (X.km[1] * gs);
+  for (let j = 0; j < G; j++) for (let i = 0; i < G; i++){
+    const qx = x0 + (i + 0.5) * cell * gs, qy = y0 + (j + 0.5) * cell * gs;
+    const b = base(((qx - p.x) * ux + (qy - p.y) * uy) / gs / V);
+    if (b < X.thr * 0.4) continue;
+    let n = 0; for (const l of L){ if (l.wt < 1e-4) continue; const x = qx - l.dx, y = qy - l.dy;
+      n += l.wt * (0.68 * noise2(x * k0, y * k0, 5101 + l.sd) + 0.32 * noise2(x * k1, y * k1, 5303 + l.sd)); }
+    n = 0.5 + (n - 0.5) * nrm;
+    // (light precipitation only in the showers' cores, so it stands in patches; heavier everywhere, stronger in the cells)
+    const t0 = 0.72 - 0.75 * b, e = b * (0.25 + 1.4 * sstep(t0, t0 + 0.2, n));
+    if (e > X.thr) v[j * G + i] = clamp((e - X.thr) / (0.85 - X.thr), 0, 1) * (snow ? X.snow : 1);
+  }
+  return {G, cell, x0, y0, gs, v};
+}
+// the field's strength at q (grid km), lerped between the cells; 0 outside it or without a field
+function radarWxAt(F, q){
+  if (!F) return 0; const G = F.G, c = F.cell * F.gs, fx = (q.x - F.x0) / c - 0.5, fy = (q.y - F.y0) / c - 0.5;
+  if (!(fx >= 0 && fy >= 0 && fx <= G - 1 && fy <= G - 1)) return 0;
+  const i = Math.min(G - 2, Math.floor(fx)), j = Math.min(G - 2, Math.floor(fy)), a = fx - i, b = fy - j, V = F.v;
+  return (V[j * G + i] * (1 - a) + V[j * G + i + 1] * a) * (1 - b) + (V[(j + 1) * G + i] * (1 - a) + V[(j + 1) * G + i + 1] * a) * b;
+}
+// what the rain on the way from p to q leaves of an echo from q (the power, out and back: 0-1), in steps of half a cell
+function radarWxPath(F, p, q, gs){
+  if (!F) return 1; gs = gs || F.gs; const rng = Math.hypot(q.x - p.x, q.y - p.y) / gs, st = Math.max(1, Math.ceil(rng / (F.cell / 2))), X = RADAR.wx;
+  let dB = 0; for (let i = 0; i < st; i++){ const f = (i + 0.5) / st, e = radarWxAt(F, {x:p.x + (q.x - p.x) * f, y:p.y + (q.y - p.y) * f});
+    if (e > 0) dB += 2 * X.at[0] * Math.pow(X.R * e * e, X.at[1]) * rng / st; }
+  return dB > 0 ? Math.pow(10, -dB / 10) : 1;
+}
+// whether the rain hides a target at q (grid km) of sig m² (a 10 m boat 10, a pole's reflector RADAR.refl) from the radar of kind k at
+// p (rule 6 b iii): the rain clutter round it is stronger than what reaches back of its echo, or the rain on the way has taken so much
+// that it is beyond the range the radar sees it at (R0 km in clear air; a point target's range goes as the fourth root of the power).
+// gs: the grid's scale
+function radarWxHide(k, F, p, q, gs, sig, R0){
+  const R = RADAR.kinds[k]; if (!F || !R) return false; const e = radarWxAt(F, q), T = radarWxPath(F, p, q, gs);
+  const rng = Math.hypot(q.x - p.x, q.y - p.y) / (gs || F.gs);
+  if (R0 && rng > R0 * Math.pow(T, 0.25)) return true;
+  return e > 0 && RADAR.wx.clut * e * rng * rng * R.beam > sig * T;
+}

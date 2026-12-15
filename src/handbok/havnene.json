@@ -1,0 +1,91 @@
+{
+ "id": "havnene",
+ "emne": "steder",
+ "type": "sideomside",
+ "tittel": [
+  "Havnene og hva de har",
+  "The harbours and what they have"
+ ],
+ "ord": [
+  [
+   "havn",
+   "havner",
+   "havnene",
+   "mottak",
+   "fiskemottak",
+   "butikk",
+   "utstyrsbutikk",
+   "verft",
+   "rorbu",
+   "naust",
+   "drivstoff",
+   "diesel",
+   "bunkring",
+   "bøteri",
+   "kjøpe",
+   "kjøpe drivstoff"
+  ],
+  [
+   "harbour",
+   "harbours",
+   "plant",
+   "fish plant",
+   "shop",
+   "tackle shop",
+   "yard",
+   "rorbu",
+   "boathouse",
+   "fuel",
+   "diesel",
+   "bunkering",
+   "net loft",
+   "buy",
+   "buy fuel"
+  ]
+ ],
+ "blokker": [
+  [
+   "Langs kysten er det tre slags steder du handler på, og to der du hviler. Tabellen viser hva hvert slag har, og hvor mange det er av dem. Alle stedene står i kartplotteren med sitt eget merke, og søket der finner dem etter navn.",
+   "Along the coast there are three kinds of places you trade at, and two where you rest. The table shows what each kind has, and how many there are of them. All the places stand in the chart plotter with a mark of their own, and the search there finds them by name."
+  ],
+  {
+   "tabell": "havner"
+  },
+  {
+   "li": [
+    [
+     "**Fiskemottaket** tar imot fisken ([[levere-fisken]]), og selger is og agn ([[is-og-kvalitet]], [[agn-og-egning]]) og drivstoff. Egnebua står ved mottaket.",
+     "**The fish plant** takes the fish ([[levere-fisken]]), and sells ice and bait ([[is-og-kvalitet]], [[agn-og-egning]]) and fuel. The baiting shed stands by the plant."
+    ],
+    [
+     "**Utstyrsbutikken** selger redskap, elektronikk, halere og klær, og har service ([[fiskeutstyr]], [[service-i-butikken]]). Den har ikke drivstoff, med mindre et verft ligger på samme sted.",
+     "**The tackle shop** sells gear, electronics, haulers and clothes, and has service ([[fiskeutstyr]], [[service-i-butikken]]). It has no fuel, unless a yard is at the same place."
+    ],
+    [
+     "**Verftet** selger båter, bygger om og vedlikeholder dem, og har drivstoff ([[oppgraderinger]]).",
+     "**The yard** sells boats, rebuilds and maintains them, and has fuel ([[oppgraderinger]])."
+    ],
+    [
+     "**Rorbua** og **Fars naust** selger ingenting; der hviler du ([[energi-og-hvile]]).",
+     "**The rorbu** and **Father's boathouse** sell nothing; there you rest ([[energi-og-hvile]])."
+    ],
+    [
+     "**Bøteriet**, som bøter garn, ligger i Finnsnes ([[slitasje]]).",
+     "**The net loft**, which mends nets, lies in Finnsnes ([[slitasje]])."
+    ]
+   ]
+  },
+  [
+   "Ligger du ikke ved stedet du trenger, viser siden i spillet veien til det nærmeste med Autonav.",
+   "When you are not at the place you need, the page in the game shows the way to the nearest with Autonav."
+  ]
+ ],
+ "se": [
+  "levere-fisken",
+  "fiskeutstyr",
+  "oppgraderinger"
+ ],
+ "flater": [
+  "havn"
+ ]
+}

@@ -1,0 +1,76 @@
+{
+ "id": "maten-om-bord",
+ "emne": "mannskap",
+ "type": "sporsmaal",
+ "tittel": [
+  "Hvordan får mannskapet bedre mat?",
+  "How do the crew get better food?"
+ ],
+ "ord": [
+  [
+   "mat",
+   "maten",
+   "bedre mat",
+   "kokk",
+   "kokken",
+   "bysse",
+   "messe",
+   "måltid",
+   "proviant",
+   "middag",
+   "mølje"
+  ],
+  [
+   "food",
+   "better food",
+   "cook",
+   "the cook",
+   "galley",
+   "mess",
+   "meal",
+   "provisions",
+   "dinner"
+  ]
+ ],
+ "blokker": [
+  [
+   "Med en bedre kokk. På kystbåtene kjøper du ikke proviant: den i mannskapet som lager best mat og er ledig, lager maten, og båtens egen bysse setter grensen for hvor god den kan bli.",
+   "With a better cook. On the coastal boats you buy no provisions: the one of the crew who cooks best and is free does the cooking, and the boat's own galley sets the limit for how good it can get."
+  ],
+  {
+   "li": [
+    [
+     "**Ansett en kokk:** egenskapen **Kokk** står på hver i Mannskapsbørsen. Den som lager maten, blir også flinkere fortere enn i de andre jobbene.",
+     "**Hire a cook:** the trait **Cook** stands on each one in the crew exchange. The one who cooks also gets better faster than at the other jobs."
+    ],
+    [
+     "**Bygg om byssa:** **Messe og bysse** under **Verft › Oppgrader** gjør at maten lages fortere og at mannskapet trives bedre, men maten blir ikke bedre av det ([[oppgraderinger]]).",
+     "**Rebuild the galley:** **Mess and galley** under **Yard › Upgrade** makes the meals quicker to cook and the crew happier aboard, but the food is no better for it ([[oppgraderinger]])."
+    ],
+    [
+     "**Måltidene** kommer [[mat.maaltider]] ganger i døgnet på sjøen. Er du alene om bord eller i havn, blir det ingen måltider.",
+     "**The meals** come [[mat.maaltider]] times a day at sea. When you are alone aboard or in port, there are no meals."
+    ]
+   ]
+  },
+  {
+   "h": [
+    "Hva maten gir",
+    "What the food gives"
+   ]
+  },
+  [
+   "God mat gir mannskapet bedre humør og samhold, de jobber litt bedre, og det blir færre krangler. Et godt måltid gir deg også litt energi når du er om bord. Et måltid som kommer sent, gjør dem sultne og litt tregere.",
+   "Good food gives the crew better spirits and team spirit, they work a little better, and there are fewer quarrels. A good meal also gives you a little energy when you are aboard. A meal that comes late makes them hungry and a little slower."
+  ],
+  [
+   "Havfiskefartøyene har egen kokk, og proviant kjøpes av seg selv når de går fra havn.",
+   "The ocean vessels have a cook of their own, and provisions are bought by themselves when they leave port."
+  ]
+ ],
+ "se": [
+  "mannskapet",
+  "energi-og-hvile",
+  "oppgraderinger"
+ ]
+}

@@ -164,7 +164,7 @@ document.addEventListener('pointercancel', e => { const q = rangeTouch; rangeTou
 // (landConf and CONF_PAY, what is confiscated if the hold is landed now, are in core/03l-room.js since steg 149: the unit tests reach the core only)
 function sell(){
   const b = S.boat, port = portById(b.port); if (!port || !(port.mottak || port.havOnly)) return;
-  { const why = portWhy(port, b.type); if (why){ toast(S.lang === 'en' ? why[1] : why[0]); return; } }   // an ocean vessel: a plant that takes her (havsteget H0)
+  { const why = portWhy(port, b.type); if (why){ HJQ.toastHvorfor(S.lang === 'en' ? why[1] : why[0], 'levering'); return; } }   // an ocean vessel: a plant that takes her (havsteget H0)
   const H = S.t / 60, q = quotaState(), lines = {}, extra = [], acc = access(), kgOf = sp => S.hold.filter(x => x.sp === sp).reduce((a, x) => a + x.kg, 0);
   let kg = 0;
   const wk = weekOfH(H); if (q.ffW !== wk){ q.ffW = wk; q.ffTot = 0; q.ffCod = 0; }
@@ -480,6 +480,9 @@ function catchUp(realMs, ms){   // (ms: from tick, a time limit on the main thre
   panelDirty = true;
   if (!CATCH_LEFT && AWAYR) awayEnd();
   if (realMs >= 5 * 60000) WAKE_BACK = true;
+  // (more left after the first bit, a tab or a phone that slept: the loading screen covers what is played, O5, ui/11-boot.js catchWatch;
+  // at the start the 3D view's ready asks for it, catchHold)
+  catchWatch();
 }
 let lastWall = Date.now(), acc = 0, lastPanel = 0, lastSave = 0, WAKE_BACK = false;
 function tick(){
@@ -490,7 +493,7 @@ function tick(){
   if (dt > 8 && typeof cloudWake === 'function') cloudWake();
   if (TAB.held || TAB.wait) return;
   // (until the simulation's data is in, the clock waits: 11-boot.js)
-  if (SIMREADY){ if (CATCH_LEFT > 0){ DYN.on = false; const n = Math.min(CATCH_LEFT, 3000); CATCH_LEFT -= n; playMinutes(n, true, 250); panelDirty = true; if (!CATCH_LEFT && AWAYR) awayEnd(); }
+  if (SIMREADY){ if (CATCH_LEFT > 0){ DYN.on = false; const n = Math.min(CATCH_LEFT, 3000); CATCH_LEFT -= n; playMinutes(n, true, 250); panelDirty = true; if (!CATCH_LEFT && AWAYR) awayEnd(); catchWatch(); }
   else if (WCLOCK.on){
     // one clock for everyone: step on to the world's minute; more than ten minutes behind (the tab slept) is time away; a save from
     // before that is ahead goes at half pace until the world has caught up with it
@@ -573,6 +576,9 @@ $('plotSet').addEventListener('click', e => { if (e.target.closest('[data-x]')){
     if (lost && !G3.isActive() && ((g && g.isContextLost()) || in3d)){ toast(S.lang === 'en' ? 'The 3D view was lost. The game is saved and loads again …' : '3D-visningen ble borte. Spillet lagres og lastes på nytt …'); save(); setTimeout(() => location.reload(), 600); return; }
     G3.show(true); };
   $('plotClose').onclick = close3d; $('ecClose').onclick = close3d; }
+// the camera's left and right on a drag, as the player chose (#501, Innstillinger -> Spill): one switch for the mouse, one for a finger,
+// read by the 3D view (view3d/25-controls.js), the pub and the naust; up and down are never turned
+function camTurnSign(e){ const st = S.settings || {}; return (e && e.pointerType === 'touch' ? st.camInvTouch : st.camInvMus) ? -1 : 1; }
 // Esc on a keyboard (Discord 10.12.2026: «lukke kart/navigasjons-visningen med ESC»): one press closes the topmost layer, and only it.
 // Taken on the window before the layers' own listeners (the phone, the book and the dock each had one, so one Esc could close two);
 // a text field and the search box keep their own, and a dialog keeps the key from what is under it. Last the chart plotter goes back to 3D, as
@@ -609,4 +615,4 @@ $('kinoHud').onclick = () => { document.body.classList.toggle('kino-clean'); kin
 $('fotoBtn').onclick = () => turFotoShoot(null);
 $('phoneFab').onclick = () => PHONE.toggle();
 $('plotStyle').onclick = () => {};
-hooks.on3dFail = () => { setBodyView(false); loaderGone(); $('plotClose').hidden = true; tab = 'route'; renderPanel(); applyView(); renderStatic(); renderDyn(); };
+hooks.on3dFail = () => { setBodyView(false); catchHold(loaderGone); $('plotClose').hidden = true; tab = 'route'; renderPanel(); applyView(); renderStatic(); renderDyn(); };

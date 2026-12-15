@@ -58,7 +58,10 @@
     if (a === 'open' && d.a === 'nett'){ sub.nett = d.s || 'home'; if (sub.nett === 'shop' && typeof cloudEv === 'function') cloudEv('shop_view', {pg:'nett'}); }
     if (a === 'sub' && app === 'nett' && d.s === 'shop' && typeof cloudEv === 'function') cloudEv('shop_view', {pg:'nett'});
     if (a === 'open' && d.a === 'guide' && d.s === 'red' && typeof GUIDE !== 'undefined'){ GUIDE.st.sp = null; GUIDE.act('gdTab', {t:'red'}); }   // (KV2: the quota card's way to Fiskeguiden › Redskap)
-    if (a === 'open' && d.a === 'handbok' && typeof HBUI !== 'undefined') HBUI.only = d.hbid || null;   // an item card's «Mer» opens its one entry (ui/05a-itemcard.js)
+    // the handbook opened from the home screen starts on its front page; an item card's «Mer» (ui/05a-itemcard.js ICMORE) and the other
+    // «Mer om …» open their page (OV6, steg 245: the old entries of kap. 8 are pages now), with ‹ back to the app, or, from the drawer, closing the phone
+    if (a === 'open' && d.a === 'handbok' && typeof HBUI !== 'undefined'){ HBUI.vis = null; HBUI.q = '';
+      if (d.hbid){ HBUI.side = d.hbid; HBUI.sideQ = isOpen ? true : 'lukk'; if (typeof HJQ !== 'undefined') HJQ.ev('hjelp', {s:'mer', a:String(d.hbid)}); } }
     // a hit of the handbook's search in another app (OV2, ui/07d-oppslag.js andreRad): that app opened on the thing, and the thing in view
     if (a === 'open') hbFra = d.hbg ? d.a : null;
     if (a === 'open' && d.hbg){ const [k, id, tab] = String(d.hbg).split('|');
@@ -84,6 +87,7 @@
     else if (a === 'lang'){ S.lang = S.lang === 'no' ? 'en' : 'no'; refreshAll(); }
     else if (a === 'q3d'){ S.settings.q3d = d.v; if (typeof G3 !== 'undefined' && G3.quality) G3.quality(d.v); }
     else if (a === 'fpsShow'){ S.settings.fpsShow = d.v === '1'; }
+    else if (a === 'camInv'){ S.settings[d.k === 'touch' ? 'camInvTouch' : 'camInvMus'] = d.v === '1'; }
     else if (a === 'hudShow'){ S.settings.hudOff = d.v !== '1'; hudClasses(); }
     else if (a === 'wakeSet') wakeSet(d.v === '1');
     else if (a === 'visAlt'){ S.settings.rmAll = d.v === '1'; if (typeof cloudEv === 'function') cloudEv('vis_alt', {on:d.v === '1' ? 1 : 0}); }   // (steg 152; the funnel, K5)

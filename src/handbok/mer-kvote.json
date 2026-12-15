@@ -1,0 +1,117 @@
+{
+ "id": "mer-kvote",
+ "emne": "kvote",
+ "type": "fakta",
+ "tittel": [
+  "Mer kvote, steg for steg",
+  "More quota, step by step"
+ ],
+ "ord": [
+  [
+   "mer kvote",
+   "strukturkvote",
+   "strukturere",
+   "strukturering",
+   "kvotefaktor",
+   "flytte hjemmel",
+   "flytte hjemmelen",
+   "kystmegleren",
+   "registeret",
+   "særlige kvoteordning",
+   "kvotetak",
+   "lengdegruppe"
+  ],
+  [
+   "more quota",
+   "structure quota",
+   "structure",
+   "structuring",
+   "quota factor",
+   "move the right",
+   "move the quota right",
+   "broker",
+   "the register",
+   "special quota scheme",
+   "quota cap",
+   "length group"
+  ]
+ ],
+ "blokker": [
+  [
+   "Det er to måter å få mer torskekvote på: flytte en hjemmel til båten din, eller strukturere en hjemmel til inn på en båt som alt har en.",
+   "There are two ways to get more cod quota: move a quota right to your boat, or structure one more right onto a boat that already has one."
+  ],
+  {
+   "h": [
+    "Når båten din ikke har hjemmel",
+    "When your boat has no quota right"
+   ]
+  },
+  {
+   "li": [
+    [
+     "Du må stå på blad B ([[blad-b]]).",
+     "You must be on blad B ([[blad-b]])."
+    ],
+    [
+     "Kjøp en båt med kvoterett på et verft: **Båthandel › Med kvoterett › Kjøp til flåten**.",
+     "Buy a boat with a quota right at a yard: **Boat market › With a quota right › Buy for the fleet**."
+    ],
+    [
+     "I Rederi-appen trykker du **⋯** på den nye båten, så **Flytt hjemmelen til …**, og velger båten din. Den nye båten må ligge i havn med tomt lasterom og uten driftsplan, ikke være under innbytte på verftet, og hjemmelen kan ikke være i kvotesamarbeid i år. Flyttingen koster ingenting.",
+     "In the Company app tap **⋯** on the new boat, then **Move the right to …**, and choose your boat. The new boat must lie in port with an empty hold and no plan, not be being traded in at the yard, and the right cannot be in a quota cooperation this year. The move costs nothing."
+    ],
+    [
+     "Selg den nye båten, nå uten hjemmel, til Kystmegleren, eller legg henne ut for salg ([[selge-eller-bytte-inn]]).",
+     "Sell the new boat, now without the right, to Kystmegleren, or put her up for sale ([[selge-eller-bytte-inn]])."
+    ],
+    [
+     "En hjemmel under 11, 15 eller 21 m som kom fra en båt under den lengden, kan ikke flyttes til en båt på den lengden eller lengre.",
+     "A right under 11, 15 or 21 m that came from a boat under that length cannot be moved to a boat of that length or longer."
+    ]
+   ]
+  },
+  {
+   "h": [
+    "Strukturkvote",
+    "Structure quota"
+   ]
+  },
+  [
+   "Har båten din alt en hjemmel på 11 m eller mer, kan du strukturere en hjemmel til inn på den. Du får den andre hjemmelens kvotefaktor minus [[struktur.kutt.pst]] % i [[struktur.aar]] år, opp til kvotetaket, og hjemmelen må være i samme lengdegruppe.",
+   "When your boat already has a right of 11 m or more, you can structure one more right onto her. You get the other right's quota factor less [[struktur.kutt.pst]] % for [[struktur.aar]] years, up to the quota cap, and the right must be in the same length group."
+  ],
+  {
+   "li": [
+    [
+     "**Fra registeret:** **Kvote › Marked › Registeret**, kortet **Strukturkvote**, så **Kjøp og strukturer hjemmel**, når registeret har en i samme gruppe.",
+     "**From the register:** **Quota › Market › The register**, the card **Structure quota**, then **Buy and structure a right**, when the register has one in the same group."
+    ],
+    [
+     "**Fra en båt du kjøper:** kjøp en båt med kvoterett i samme gruppe, trykk **⋯** på henne i Rederi-appen, så **Flytt hjemmelen til …** og **Strukturer inn på en annen båt**. Den kjøpte båten selges da til Kystmegleren i samme steg.",
+     "**From a boat you buy:** buy a boat with a quota right in the same group, tap **⋯** on her in the Company app, then **Move the right to …** and **Structure it onto another boat**. The boat you bought is then sold to Kystmegleren in the same step."
+    ],
+    [
+     "**Fra andre spillere:** du kan by på hjemler og strukturkvoter under **Marked**.",
+     "**From other players:** you can bid on rights and structure quotas under **Market**."
+    ],
+    [
+     "**To egne båter under 11 m med hjemmel,** begge eid siden i fjor: med den særlige kvoteordningen under **Registeret** oppgis den ene hjemmelen og den båten selges, og den andre fisker begge kvotene.",
+     "**Two boats of your own under 11 m with rights,** both owned since last year: with the special quota scheme under **The register** one right is given up and that boat sold, and the other fishes both quotas."
+    ]
+   ]
+  }
+ ],
+ "se": [
+  "hjemmel",
+  "kvota-er-full",
+  "selge-kvoten",
+  "flere-baater"
+ ],
+ "kilde": [
+  [
+   "Fiskeridirektoratet: deltakerforskriften for 2026 (J-30-2026), strukturkvoteordningen for kystfiskeflåten og den særlige kvoteordningen for fartøy under 11 m",
+   "The Directorate of Fisheries: the participation regulations for 2026 (J-30-2026), the structure quota scheme for the coastal fleet and the special quota scheme for vessels under 11 m"
+  ]
+ ]
+}

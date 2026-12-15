@@ -322,3 +322,12 @@ Hver app i telefonen og hver side i skuffen har en «?» øverst til høyre (`ui
 - **Telefonen** åpner siden i Håndboka, og ‹ går tilbake til appen (`HBUI.sideQ`: siden har ingen vei opp til lista). **Skuffen** viser siden i skuffen, med «‹ Tilbake til …» og samme «?» tilbake til siden (Magnus 14.12.2026: «Article in the drawer»), fordi telefonen ville lagt seg over skuffen og ‹ ikke kunne gått tilbake dit. «Se også» i en side i skuffen åpner den andre siden i Håndboka.
 - **Sidene hentes** første gang en «?» tegnes (`OPPSLAG.hent`), ikke ved oppstart; knappene på skjermen skifter når de kommer. Grå betyr at sidene er her og ingen nevner menyen: mens de kommer, og uten nett, er «?» ikke grå. Uten nett ber bare et trykk om sidene igjen (ikke hver tegning av skuffen), og trykket sier at Håndboka ikke kom fram, uten å telles som `hjelp_mangler`. Et trykk mens sidene kommer, åpner bare noe om spilleren fortsatt står i menyen. Skuffen som lukkes på en side, åpnes igjen på menyen.
 - Tester: `tests/unit/hjelpknapp.test.mjs` (feltet og menyene), `tests/hjelpknapptest.py` (begge formater og 390 px; gir `spilltid` menyen `vaer` i den hentede fila, så telefonen har en app med side).
+
+## Framdriften for redskapsarbeidet (14.12.2026)
+
+En spiller satte line fra telefonen, så ingenting skje og stoppet settingen (Discord 14.12.2026; lagringen viste at den gikk). På den smale stripa kuttes linje 1, og linje 3 ga det gule varselet (rulling, reglenes «!») foran arbeidet. Jonas valgte A: en strek og arbeidet foran gult.
+
+- **Streken** (`hudBar` i `ui/04-panels-instruments.js`, `.gopbar` i `styles.css`): 3 px, hele andelen av lenka som er satt eller trukket (`gopFrac` i `core/10-gear.js`: hele enheter pluss andelen av den som går), i hele prosent så boksen ikke skrives på nytt for hver brøk. Langs stripas nedre kant i stående og foldet, under tilstanden i hele boksen. Ingen strek når ikke noe settes eller trekkes. Gjelder line, garn og teiner, setting og trekk.
+- **Linje 3 på stripa:** mens redskap settes eller trekkes (`busy`), står arbeidet («Setter teiner 4/20 · 15 min») foran reglenes gule «!», gul rulling og neste hendelse. Røde varsler (vikeplikt, skroget, reglenes ✕, rød rulling, blåsa langt unna) står som før.
+- **Testene:** `tests/framdrift.py` (stående 390×844 line, garn og teiner; liggende 844×390 line; sett rød før rettingen), `tests/unit/framdrift.test.mjs`. Ikke prøvd på iPhone.
+

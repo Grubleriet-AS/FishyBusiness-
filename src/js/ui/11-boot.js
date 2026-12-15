@@ -146,7 +146,8 @@ async function bootMap(){ await Promise.all([(async () => { await mapStart(); aw
 // harbours, the pub, Senja's buildings) comes in the background behind the letter (bootDataLate, a few at a time, low priority, so
 // the map's packs go first), and the 3D view waits for it (MODELS, view3d/25-controls.js show): every reader there sees the models
 // as before, and none keeps a «no model» for good. A first start on 20 Mbit/s had the letter after 35 s; now it is the page and the map.
-const MODELS = {done:false, wait:[], total:0, got:0, failed:[]};
+const MODELS = {done:false, near:false, wait:[], total:0, got:0, failed:[], come:{}, later:[], need:new Set(), counted:new Set()};
+const LDBAR = {a:0, b:12, fade:false, p:0, dw:0, dg:0, base:null, t:0, moved:0, tip:-1, tipAt:-1e9, tips:null, timer:0};   // (ldBar below)
 // The 3D view's first picture timed (04.11.2026, the first start): the boot event above ends when the game is built, before the
 // letter and the 3D view, so the wait after «Start» never reached the error list. ask: when the 3D view was first asked for (the letter
 // and the start place are off the screen), shown: two frames after it came up (loaderGone). Sent once as the event 'first3d' with the seconds from
@@ -166,15 +167,28 @@ document.addEventListener('visibilitychange', () => { const n = performance.now(
 function boot3dShown(){
   if (B3D.res || B3D.wait3 || !B3D.ask || !BOOTW.done) return; B3D.wait3 = true;
   // (two frames on: the 3D view's own first frame, the heavy one, has been drawn by then)
+  const shown = performance.now();
   requestAnimationFrame(() => requestAnimationFrame(() => {
   const n = performance.now(), away = B3D.hid + (B3D.hidAt ? n - B3D.hidAt : 0);
   B3D.res = {wait_s:Math.round((n - B3D.ask - away) / 100) / 10, models_s:Math.round(B3D.models / 100) / 10, total_s:Math.round((n - bootAway() - away) / 100) / 10, hid_s:Math.round(away / 1000), warm:B3D.warm,
     letter_s:B3D.lt ? Math.round(B3D.lt / 100) / 10 : null, read_s:B3D.lt ? Math.round((B3D.ask - B3D.ltAt - B3D.lh) / 100) / 10 : null,
-    net:(navigator.connection && navigator.connection.effectiveType) || null, mem:navigator.deviceMemory || null};
+    net:(navigator.connection && navigator.connection.effectiveType) || null, mem:navigator.deviceMemory || null, t3d:boot3dParts(shown, n)};
   boot3dSend(); }));
 }
+// where wait_s went (O6 of docs/planer/oppstart.md), ms: pre from the ask to the 3D view's start (the models, modelsReady), its stages
+// (view3d/18-setup.js init: gl, bygg, terreng …), vis from its end to the loading screen gone, and f1 the two frames after. The
+// background is not taken out of the parts (hid_s says when there was any)
+function boot3dParts(shown, n){
+  try { const T = typeof G3 !== 'undefined' && G3.initT ? G3.initT() : null; if (!T || !T.t0 || !T.t1) return null;
+    const o = {pre:Math.round(T.t0 - B3D.ask)}; for (const k in T) if (k !== 't0' && k !== 't1') o[k] = T[k];
+    o.vis = Math.round(shown - T.t1); o.f1 = Math.round(n - shown); return o; } catch (e){ return null; }
+}
 function boot3dSend(){ if (!B3D.res || B3D.sent || typeof CLOUD === 'undefined' || !CLOUD.sid) return; B3D.sent = true; cloudEv('first3d', B3D.res); }
-function modelsReady(){ boot3dAsk(); if (!MODELS.done){ bootDataLate(); const t = performance.now(); MODELS.wait.push(() => { B3D.models = performance.now() - t; }); } return MODELS.done ? Promise.resolve() : new Promise(r => { MODELS.wait.push(r); modelsLabel(); }); }
+function modelsReady(){ boot3dAsk(); bootDataLate(); const t = performance.now(), want = nearTypes().filter(glbWaits).map(k => { MODELS.need.add(k); modelsCount(k); return glbWant(k); });
+  if (MODELS.near && !want.length) return Promise.resolve();
+  modelsLabel(); return (MODELS.near ? Promise.resolve() : new Promise(r => MODELS.wait.push(r))).then(() => Promise.all(want)).then(() => { B3D.models = performance.now() - t; }); }
+// a type wanted round the start counted into the loading bar once, when it is still in the later queue (the near queue's are counted)
+function modelsCount(k){ if (MODELS.counted.has(k)) return; const el = (MODELS.later || []).find(e => e.id === 'glb-' + k); if (!el) return; MODELS.counted.add(k); MODELS.total += +el.dataset.b || 1; }
 function dataEls(){ return [...document.querySelectorAll('script[type="application/octet-stream"][data-src]')]; }
 function dataEarly(){
   const ty = new Set(['trebat']);
@@ -200,36 +214,188 @@ async function dataGet(el, opt){
   }
   if (pic) el.textContent = v.slice(v.indexOf(',') + 1);
   else DATAB.set(el.id, v);
-  el.removeAttribute('data-src');
+  el.removeAttribute('data-src'); LDBAR.dg += +el.dataset.b || 0;
   return b.size;
 }
 async function bootData(){
   const early = dataEarly(), els = dataEls().filter(early);
-  if (!dataEls().length){ MODELS.done = true; return; }   // (a one-file build: everything is in the page)
+  LDBAR.dw = els.reduce((n, el) => n + (+el.dataset.b || 0), 0);
+  if (!dataEls().length){ MODELS.done = MODELS.near = true; return; }   // (a one-file build: everything is in the page)
   // (the fishing grounds' shapes are not needed to play: a file that does not come is left out, and the grounds are circles, 03j-felt.js)
   await Promise.all(els.map(el => el.id === 'felt-s' || el.id === 'fart-r' ? dataGet(el).catch(e => { MODELS.failed.push(el.id); try { if (typeof cloudErr === 'function') cloudErr('data: ' + (e && e.message || e), 'boot', '', 'slow'); } catch (e2){} }) : dataGet(el)));
 }
 // the rest, after the map's first packs: three at a time; a file that does not come in four tries is told to the error list and left
-// out (its readers draw what they drew without it), so a bad connection never keeps the 3D view from coming
+// out (its readers draw what they drew without it), so a bad connection never keeps the 3D view from coming.
+// The 3D view waits for the near ones only (O0 of docs/planer/oppstart.md, 14.12.2026; before: all 26 MB): everything but the other boat
+// types' models, and of those the player's own (the fleet's), the skiff (the 3D view builds her kit once, as it starts, 12-skiff.js) and
+// the types of the boats round the start when the 3D view is asked for, after the start place is chosen (nearTypes, modelsReady). The
+// rest come after; until one has come its boats are drawn as the far box, as beyond 1.5 km, never built without it (glbWaits,
+// view3d/20-trawl-seine.js npcMesh). One wanted now goes first (glbWant): the showroom's, and a boat of the player's own of a type on its
+// way (bought, delivered: ownWait), for which the loading screen covers the game and the 3D view draws no frame till it is in, so
+// nothing of hers (her deck, her paint, the purchase moment) is ever built from the stand-in.
+const ownTypes = () => { const o = new Set(['trebat', 'skiff']); for (const v of S && S.fleet && S.fleet.length ? S.fleet : S ? [S] : []) if (v.boat && v.boat.type) o.add(v.boat.type); return o; };
+function nearTypes(){
+  const o = ownTypes(), p = S && S.boat && S.boat.pos;
+  // (the boats in sight of the start, as the 3D view's fleet takes its type, npcType: a player's, the ocean fleet's and the coast guard's own,
+  // the rest by size; those it draws as ships or by their gear have models that are not boat types, never held back)
+  try { if (p) for (const n of npcStates(S.t / 60)) if (n.p && dist(n.p, p) < 4) o.add((n.player || n.hav || n.kv) && n.vtype ? n.vtype : typeof npcKit === 'function' && n.L ? npcKit(n.L, n.B) : null); } catch (e){}
+  return [...o].filter(k => k && VESSELS[k]);
+}
+function dataLate(){ const own = ownTypes(); return el => { const m = /^glb-(.+)$/.exec(el.id); return !!(m && VESSELS[m[1]] && !own.has(m[1])); }; }
+const glbBytes0 = k => { const el = document.getElementById('glb-' + k); return el && el.dataset.src ? +el.dataset.b || 1 : 0; };
+// a boat model still on its way (the 3D view draws her boats as the far box till it comes); one that failed is not (the kit, as before)
+function glbWaits(type){ const el = document.getElementById('glb-' + type); return !!(el && el.dataset.src && !MODELS.done && !MODELS.failed.includes(el.id)); }
+// a boat model wanted now: fetched before the rest (in the near queue if that is still going), the promise kept when it is in (or failed)
+function glbWant(type){
+  if (!glbWaits(type)) return Promise.resolve();
+  return new Promise(r => { (MODELS.come[type] = MODELS.come[type] || []).push(r);
+    for (const q of [MODELS.nearQ, MODELS.later]){ const i = (q || []).findIndex(el => el.id === 'glb-' + type); if (i < 0) continue; const [el] = q.splice(i, 1); (MODELS.nearQ && MODELS.nearQ.length ? MODELS.nearQ : MODELS.later).unshift(el); break; } });
+}
+// the player's own boat of a type on its way (ownWait every 300 ms once the 3D view is asked for): «Henter båten …» over the game till
+// her model is in (the 3D view draws no frame meanwhile, view3d/24-cinema.js frame0); the showroom of a type on its way the same
+// (showroomWait)
+// (one cover, two reasons: it goes when neither waits. A model that has not come in a minute is let go as failed: the old kit is drawn,
+// as for one that failed, so a fetch that stalls never holds the game behind it)
+const OWNW = {on:false, t:null, show:0, since:0};
+function ldCover(on){
+  const ld = document.getElementById('loader'); if (!ld) return;
+  if (on){ ld.classList.remove('gone'); ld.classList.add('ldp'); ld.style.setProperty('--ldp', '60%'); const s = ld.querySelector('.ld-s'); if (s) s.textContent = ldEn() ? 'Fetching the boat …' : 'Henter båten …'; }
+  else ld.classList.add('gone');
+}
+function ownWait(){
+  if (!B3D.ask || !S || !S.boat || booting()) return;
+  const t = S.boat.type, own = !!(t && glbWaits(t) && typeof G3 !== 'undefined' && G3.isActive && G3.isActive());
+  if (own && OWNW.t !== t){ OWNW.t = t; glbWant(t); }
+  if (!own) OWNW.t = null;
+  const on = own || OWNW.show > 0, now = performance.now();
+  if (on && !OWNW.on){ OWNW.on = true; OWNW.since = now; ldCover(true); }
+  else if (!on && OWNW.on){ OWNW.on = false; if (!CATCHS.on) ldCover(false); }
+  else if (on && now - OWNW.since > 60000 && own){ MODELS.failed.push('glb-' + t); for (const r of (MODELS.come[t] || []).splice(0)) r(); }
+}
+function showroomWait(type){
+  OWNW.show++; ownWait(); const t0 = performance.now();
+  const stall = new Promise(r => setTimeout(r, 60000));
+  return Promise.race([glbWant(type), stall]).then(() => { if (glbWaits(type) && performance.now() - t0 >= 60000) MODELS.failed.push('glb-' + type); OWNW.show--; ownWait(); });
+}
 function bootDataLate(){
-  if (MODELS.done || MODELS.started) return; MODELS.started = true;
-  const els = dataEls(); let man = null;
-  MODELS.total = els.reduce((a, el) => a + (+el.dataset.b || 1), 0);
-  const next = async () => {
-    for (let el; (el = els.shift()); ){
-      const n = +el.dataset.b || 1;
-      try { await dataGet(el, {priority:'low'}); }
+  if (MODELS.done || MODELS.started) return; MODELS.started = true; setInterval(ownWait, 300);
+  const late = dataLate(); MODELS.nearQ = dataEls().filter(el => !late(el)); MODELS.later = dataEls().filter(late);
+  MODELS.total += MODELS.nearQ.reduce((a, el) => a + (+el.dataset.b || 1), 0);
+  const next = async q => {
+    for (let el; (el = q.shift()); ){
+      const n = +el.dataset.b || 1, t = el.id.slice(4);
+      try { await dataGet(el, {priority:MODELS.come[t] ? 'high' : 'low'}); }
       catch (e){ MODELS.failed.push(el.id); try { if (typeof cloudErr === 'function') cloudErr('data: ' + (e && e.message || e), 'boot', '', 'slow'); } catch (e2){} }
-      MODELS.got += n; modelsLabel();
+      if (q === MODELS.nearQ || MODELS.counted.has(t)){ MODELS.got += n; modelsLabel(); }
+      for (const r of (MODELS.come[t] || []).splice(0)) r();
     }
   };
-  Promise.all([next(), next(), next()]).then(() => { MODELS.done = true; modelsLabel(); for (const r of MODELS.wait.splice(0)) r(); });
+  const nq = MODELS.nearQ;
+  Promise.all([next(nq), next(nq), next(nq)]).then(() => { MODELS.near = true; modelsLabel(); for (const r of MODELS.wait.splice(0)) r();
+    return Promise.all([next(MODELS.later), next(MODELS.later), next(MODELS.later)]); }).then(() => { MODELS.done = true; for (const t in MODELS.come) for (const r of MODELS.come[t].splice(0)) r(); });
 }
 // the loading screen says how far the models are once the 3D view waits for them (the letter and the start place are off it)
-function modelsLabel(){
-  const el = document.querySelector('#loader .ld-s'); if (!el || !MODELS.wait.length || MODELS.done) return;
-  const p = MODELS.total ? Math.min(100, Math.round(100 * MODELS.got / MODELS.total)) : 0, no = typeof S === 'undefined' || !S || S.lang !== 'en';
-  el.textContent = (no ? 'Laster båter og havner … ' : 'Loading boats and harbours … ') + p + ' %';
+function modelsLabel(){ ldBar(); }
+// The time away played in behind the loading screen (O5 of docs/planer/oppstart.md, Magnus 14.12.2026: «it's a bit jarring for some
+// players to watch the game jump around while the client catches up»). The time the game was closed is played in bits of 250 ms
+// (ui/08-actions.js catchUp, CATCH_LEFT); while some is left after the first bit, the loading screen stands over the game with what is
+// played: at the start it stays up after the 3D view is ready (hooks.onView, ui/10-rod-acts.js, asks catchHold), and when a tab or a
+// phone that slept comes back it comes up again. Nothing in the game waits for it: it only covers what is played.
+const CATCHS = {on:false, left0:0, away:0, timer:0, then:null, boot:false, last:0, moved:0, quit:false};
+// (it gave up, the waters that did not come: not again for this time away, or it would come and go every half minute; what calls it
+// asks again when all is played. On a wake, only when more is left than the next bit plays, so it never flashes)
+function catchWatch(){ if (!CATCH_LEFT){ CATCHS.quit = false; return; } if (!booting() && !CATCHS.on && !CATCHS.quit && CATCH_LEFT > 3000) catchShow(); }
+function catchHold(then){ if (typeof CATCH_LEFT !== 'undefined' && CATCH_LEFT > 0 && !CATCHS.quit){ CATCHS.then = then; catchShow(); } else then(); }
+function catchShow(){
+  const ld = document.getElementById('loader'); if (!ld) return;
+  if (!CATCHS.on){ CATCHS.on = true; CATCHS.left0 = Math.max(CATCH_LEFT, 1); CATCHS.away = typeof AWAYR !== 'undefined' && AWAYR ? AWAYR.realMs : CATCH_LEFT / GAME_RATE * 60000;
+    CATCHS.boot = booting(); CATCHS.last = CATCH_LEFT; CATCHS.moved = performance.now();
+    // (on a wake at once, not faded in over the game's first jump: the fade back when it goes)
+    if (ld.classList.contains('gone')){ ld.style.transition = 'none'; ld.classList.remove('gone'); void ld.offsetWidth; requestAnimationFrame(() => { ld.style.transition = ''; }); }
+    ld.classList.add('ldp'); }
+  clearInterval(CATCHS.timer); CATCHS.timer = setInterval(catchTick, 200); catchTick();
+}
+function catchText(ms, pct, en){
+  const h = ms / 3600000, n = h >= 36 ? Math.round(h / 24) : Math.max(1, Math.round(h)), d = h >= 36;
+  const span = en ? (d ? n + ' days' : n === 1 ? 'hour' : n + ' hours') : (d ? 'de siste ' + n + ' dagene' : n === 1 ? 'den siste timen' : 'de siste ' + n + ' timene');
+  return (en ? 'Playing the last ' + span + ' you were away … ' : 'Spiller av ' + span + ' du var borte … ') + pct + ' %';
+}
+function catchTick(){
+  const ld = document.getElementById('loader'), left = typeof CATCH_LEFT !== 'undefined' ? CATCH_LEFT : 0;
+  // (no minute played for 30 s, the waters of a boat that do not come: the screen goes and the game shows, as before, so it never stands
+  // for good; longer than Autonav's own wait, 20 s, sailWaiting. A page out of sight plays nothing, so that time does not count)
+  if (left !== CATCHS.last || document.hidden){ CATCHS.last = left; CATCHS.moved = performance.now(); }
+  if (!ld || !left || performance.now() - CATCHS.moved > 30000){ if (left) CATCHS.quit = true; clearInterval(CATCHS.timer); CATCHS.timer = 0; if (!CATCHS.on) return; CATCHS.on = false;
+    const then = CATCHS.then; CATCHS.then = null; if (then) then(); else if (!OWNW.on) ld.classList.add('gone'); if (OWNW.on) ldCover(true); return; }
+  const f = Math.min(1, Math.max(0, 1 - left / CATCHS.left0)), pct = Math.round(f * 100), now = performance.now();
+  // (at the start the bar is near its end already and only goes forward: the last 5 %; a tab that woke has the whole bar)
+  const p = CATCHS.boot ? Math.max(LDBAR.p, 95 + 5 * f) : Math.max(4, 100 * f); if (CATCHS.boot) LDBAR.p = p;
+  ld.style.setProperty('--ldp', p.toFixed(1) + '%');
+  const s = ld.querySelector('.ld-s'), tx = typeof simAreaReady === 'function' && !simAreaReady() ? (ldEn() ? 'Loading the map round the boat …' : 'Laster kartet rundt båten …') : catchText(CATCHS.away, pct, ldEn());
+  if (s && s.textContent !== tx) s.textContent = tx;
+  if (LDBAR.tips) ldTip(ld, now);
+}
+// The loading screen's bar (O3 of docs/planer/oppstart.md, #519): one bar from 0 to 100 over both waits, moved by the bytes that have
+// come, never back. 0-12: the page itself (styles.css creeps it; no script runs yet); 12-45: the map's packs and the data the start
+// waits for, to Father's letter; 45-95: the models the 3D view waits for (MODELS) and the packs round the start place; 95-100: the 3D
+// view being built. The weights are the 7.9 s and 10.8 s measured on good 4G (docs/planer/oppstart.md). A part with nothing new
+// creeps a little towards its end, so the bar never stands still, and never past it.
+const LD_STAGE = {'kart og data':['Laster kysten …', 'Loading the coast …'], 'innlogging og skyen':['Logger inn …', 'Signing in …'],
+  'kartet rundt lagringen':['Laster kartet rundt båten …', 'Loading the map round the boat …'], 'spillet bygges':['Gjør klar spillet …', 'Getting the game ready …']};
+function ldBarAt(){
+  const m = typeof MAPD !== 'undefined' ? MAPD : {}, mw = m.want || 0, mg = m.got || 0;
+  if (!BOOTW.done){ const w = mw + LDBAR.dw, g = mg + Math.min(LDBAR.dg, LDBAR.dw); return [12, 45, w ? g / w : 0]; }
+  if (!LDBAR.base) LDBAR.base = {w:mw, g:mg};   // (the packs asked for after the letter: round the start place)
+  if (MODELS.near && ![...MODELS.need].some(glbWaits)) return [95, 100, 0];   // (the near ones and those round the start place in; 3D's own packs keep coming after: they are not the wait, and one that never comes must not hold the bar)
+  const w = MODELS.total + mw - LDBAR.base.w, g = MODELS.got + mg - LDBAR.base.g;
+  return [45, 95, w ? g / w : 0];
+}
+function ldBar(){
+  const ld = document.getElementById('loader'); if (!ld) return;
+  if (ld.classList.contains('gone')){ clearInterval(LDBAR.timer); LDBAR.timer = 0; return; }
+  if (CATCHS.on) return;   // (the time away played in behind it writes the bar and the status, O5)
+  let [a, b, f] = ldBarAt(); const now = performance.now();
+  if (a < LDBAR.a){ [a, b, f] = [LDBAR.a, LDBAR.b, 0]; } else { LDBAR.a = a; LDBAR.b = b; }   // (a part never goes back: a pack asked for late does not turn the status back)
+  const want = a + (b - a) * Math.min(1, Math.max(0, f));
+  if (!LDBAR.p){   // (where the page's own creep had come to: from there, never back)
+    const bar = ld.querySelector('.ld-bar'), w = bar && bar.getBoundingClientRect().width, c = w ? parseFloat(getComputedStyle(bar, '::after').width) / w * 100 : 0;
+    LDBAR.p = Math.max(1, Math.min(12, c || 0)); ld.classList.add('ldp');
+  }
+  if (want > LDBAR.p + 0.1){ LDBAR.p = want; LDBAR.moved = now; }
+  else if (now - LDBAR.moved > 1500) LDBAR.p += (b - 1 - LDBAR.p) * 0.01 * (LDBAR.p < b - 1 ? 1 : 0);
+  LDBAR.p = Math.min(100, LDBAR.p); ld.style.setProperty('--ldp', LDBAR.p.toFixed(1) + '%');
+  const s = ld.querySelector('.ld-s'), st = BOOTW.done ? (a < 95 ? ['Laster båter og havner …', 'Loading boats and harbours …'] : ['Gjør klar 3D-bildet …', 'Getting the 3D view ready …']) : LD_STAGE[BOOTW.stage];
+  ldTip(ld, now);   // (first: it reads the saved game's language)
+  if (s && st && s.textContent !== st[ldEn() ? 1 : 0]) s.textContent = st[ldEn() ? 1 : 0];
+}
+function ldEn(){ return !!S && S.lang === 'en'; }   // (S is the saved game or a new one from before the bar's first tick: S = load() below; a new game's language is the address's)
+// The hints under the bar (#519 part 2): one list, Norwegian and English. A new player gets the first group, a player with a game saved
+// on this device the second. Each says only what the game does (the source after it), and none needs the game's state.
+const LD_TIPS = [
+  [['Klokka i spillet går seks ganger så fort som den ekte: en spilltime er ti minutter.', 'The game\'s clock runs six times as fast as the real one: a game hour is ten minutes.'],   // core/01-world.js GAME_RATE
+   ['Du handler tre steder: i utstyrsbutikken, på fiskemottaket og på verftet.', 'You trade in three places: the tackle shop, the fish plant and the yard.'],   // docs/handelssteder.md
+   ['Autonav seiler ruta for deg og finner veien rundt grunner og skjær.', 'Autonav sails the route for you and finds the way round shallows and rocks.'],   // core/05-vessels.js sailWaiting
+   ['Lina fisker mest de første timene. Etter seks til åtte spilltimer har den nesten alt den kan få.', 'A longline fishes most in its first hours. After six to eight game hours it has nearly all it will get.'],   // src/handbok/line-staatid.json
+   ['Levende fisk over kvoten på juksa og line slippes ut igjen av seg selv.', 'Live fish over the quota on the jig and the line is released by itself.']],   // core/02-species-gear.js REL_RULE, relLive
+  [['Redskapet fisker videre mens spillet er lukket. Tida går for alle i den samme verdenen.', 'Your gear keeps fishing while the game is closed. Time runs for everyone in the same world.'],   // ui/08-actions.js catchUp, WCLOCK
+   ['Kystvakta kan komme langs siden for kontroll. Hold fangsten innenfor kvoten og bifangstreglene.', 'The coast guard may come alongside for an inspection. Keep the catch within the quota and the bycatch rules.'],   // core/03e-rules.js kvCheck
+   ['Et spilldøgn er fire ekte timer.', 'A game day is four real hours.'],   // core/01-world.js GAME_RATE
+   ['Lina fisker mest de første timene. Etter seks til åtte spilltimer har den nesten alt den kan få.', 'A longline fishes most in its first hours. After six to eight game hours it has nearly all it will get.']]];
+const LD_TIP_MS = 7000;
+function ldTip(ld, now){
+  if (!LDBAR.tips){
+    let back = false; try { back = localStorage.getItem(KEY) !== null; } catch (e){}   // (a game saved on this device: only whether there is one)
+    LDBAR.tips = LD_TIPS[back ? 1 : 0];
+    const el = document.createElement('p'); el.className = 'ld-tip'; el.setAttribute('aria-live', 'polite');
+    const bot = ld.querySelector('.ld-bot'); if (!bot) return; bot.appendChild(el);
+  }
+  const el = ld.querySelector('.ld-tip'); if (!el) return;
+  const cur = () => LDBAR.tips[LDBAR.tip][ldEn() ? 1 : 0];
+  if (LDBAR.fade) return;
+  if (now - LDBAR.tipAt < LD_TIP_MS){ if (LDBAR.tip >= 0 && el.textContent && el.textContent !== cur()) el.textContent = cur(); return; }   // (a save in the other language came in: at once)
+  LDBAR.tip = LDBAR.tip < 0 ? Math.floor(Math.random() * LDBAR.tips.length) : (LDBAR.tip + 1) % LDBAR.tips.length; LDBAR.tipAt = now;
+  if (!el.textContent){ el.textContent = cur(); return; }
+  LDBAR.fade = true; el.classList.add('out'); setTimeout(() => { el.textContent = cur(); el.classList.remove('out'); LDBAR.fade = false; }, 350);
 }
 // The packs round everything the saved game holds. It runs again after the cloud gate (08.10.2026, a player on a new PC: the cloud save
 // is put in place only then, and its boat may lie in a tile the first round never asked for: «mask block 105,20 is not loaded»).
@@ -484,6 +650,7 @@ function hbLinkOpen(){
   if (typeof cloudEvAny === 'function') try { cloudEvAny('hblink', {id:HB_LINK, ok}); } catch (e){}
   if (ok){ HBUI.side = HB_LINK; PHONE.open('handbok'); }
 }
+LDBAR.timer = setInterval(ldBar, 250);   // (the loading screen's bar: here, where every name above is in; its first tick after the map's first request)
 bootMap().then(() => { bootDataLate(); bootStep('innlogging og skyen'); return cloudGate(); }).then(() => { bootStep('kartet rundt lagringen'); return bootMapLoad(); }).then(() => { bootStep('spillet bygges'); bootgIn(); bootGame(); bootDone(); try { hbLinkOpen(); } catch (e){ console.error(e); } cloudHooks(); cloudStart(); try { INSTALL.start(); } catch (e){} try { UPDATE.start(); } catch (e){} try { sessionStorage.removeItem('dsb_needpk'); } catch (e){} }).catch(e => { console.error(e);
   // a read in a pack that is not in: remember the pack and start again with it, a few times at most, before the player sees the error
   try { if (e && e.pk && e.pk.file){ const L = JSON.parse(sessionStorage.getItem('dsb_needpk') || '[]'); if (L.length < 8 && !L.includes(e.pk.file)){ L.push(e.pk.file); sessionStorage.setItem('dsb_needpk', JSON.stringify(L)); location.reload(); return; } } } catch (e2){} bootFail(e); });

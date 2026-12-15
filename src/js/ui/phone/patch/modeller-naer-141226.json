@@ -1,0 +1,4 @@
+["modeller-naer-141226", "14.12.2026 18:40", "Raskere 3D-bilde på tregt nett", "Faster 3D view on slow connections", [
+  ["3D-bildet venter bare på båtene som er i nærheten. Modellene til båter lenger unna lastes etterpå, og til de er inne, tegnes de båtene enklere.", "The 3D view only waits for the boats nearby. The models of boats further away load afterwards, and until they are in, those boats are drawn simpler."],
+  ["Kjøper du en båttype som ikke er lastet ennå, står det «Henter båten …» til hun er klar.", "If you buy a boat type that is not loaded yet, it says \"Fetching the boat …\" until she is ready."]
+]]

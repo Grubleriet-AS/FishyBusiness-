@@ -1,0 +1,109 @@
+{
+ "id": "driftsplanen",
+ "emne": "drift",
+ "type": "fakta",
+ "tittel": [
+  "Driftsplanen: mannskapet fisker for deg",
+  "The operations plan: the crew fish for you"
+ ],
+ "ord": [
+  [
+   "driftsplan",
+   "driftsplanen",
+   "plan",
+   "planen",
+   "mens jeg er borte",
+   "borte",
+   "logget av",
+   "avlogget",
+   "automatisk",
+   "line på driftsplan",
+   "garn på driftsplan",
+   "slutt",
+   "pause",
+   "lag driftsplan",
+   "gå",
+   "går",
+   "driftsplan gå",
+   "planen gå"
+  ],
+  [
+   "operations plan",
+   "the plan",
+   "while I am away",
+   "away",
+   "offline",
+   "logged off",
+   "automatic",
+   "line on the plan",
+   "nets on the plan",
+   "end",
+   "pause",
+   "make a plan",
+   "long",
+   "run",
+   "runs"
+  ]
+ ],
+ "blokker": [
+  [
+   "Driftsplanen lar båten fiske uten at du styrer den, også mens spillet er lukket. Du finner den under **Om bord › Mannskap og drift**, under mannskapet, og i telefonappen **Driftsplan**.",
+   "The operations plan lets the boat fish without you steering her, also while the game is closed. You find it under **Aboard › Crew and plan**, below the crew, and in the phone app **Operations plan**."
+  ],
+  {
+   "h": [
+    "Du velger to ting",
+    "You choose two things"
+   ]
+  },
+  {
+   "li": [
+    [
+     "**Sted:** trykk i kartplotteren der båten skal fiske. Planen legger en ring der, og båten leter etter fisken inne i ringen med ekkoloddet.",
+     "**Place:** tap the chart plotter where the boat is to fish. The plan puts a ring there, and the boat searches for the fish inside the ring with the echo sounder."
+    ],
+    [
+     "**Redskap:** juksa, line, garn eller teiner, av det som er om bord. Planen fisker med ett redskap. Med line, garn eller teiner kan den også jukse mens redskapet står, når du slår på **Jukse mens redskapet står**.",
+     "**Gear:** the jig, line, nets or pots, of what is aboard. The plan fishes with one gear. With line, nets or pots it can also jig while the gear stands, when you turn on **Jig while the gear stands**."
+    ],
+    [
+     "**Resten finner planen selv:** plassene for redskapet, mottaket den leverer på, havna den hviler i og rytmen. Når planen er laget, står det den valgte under **Planen valgte**.",
+     "**The plan finds the rest itself:** the places for the gear, the plant it lands at, the harbour it rests in and the rhythm. Once the plan is made, what it chose stands under **The plan chose**."
+    ]
+   ]
+  },
+  {
+   "h": [
+    "Line og garn mens du er borte",
+    "Line and nets while you are away"
+   ]
+  },
+  [
+   "Ja, planen setter og trekker line, garn og teiner mens du er i land eller ikke spiller, når en skipper og en styrmann er om bord. Garn krever minst [[redskap.garn.folk]] om bord. I åpen gruppe gjelder egne regler for torsk, hyse og sei når du ikke er med ([[driftsplanen-stopper]]).",
+   "Yes, the plan sets and hauls line, nets and pots while you are ashore or not playing, when a skipper and a mate are aboard. Nets need at least [[redskap.garn.folk]] aboard. In the open group, rules of their own hold for cod, haddock and saithe when you are not along ([[driftsplanen-stopper]])."
+  ],
+  {
+   "h": [
+    "Hvor lenge den går",
+    "How long it runs"
+   ]
+  },
+  [
+   "Planen har ingen sluttdato. Den går dag etter dag til du setter den på pause, sletter den, eller noe stopper den, og kvoten stopper den ikke. Drivstoff og is kjøpes når båten går ut, så lenge du har pengene. Går båten tom for drivstoff på sjøen, driver hun. Hvorfor den har stått stille, står under **Hvorfor den sto stille**.",
+   "The plan has no end date. It runs day after day until you pause it, delete it, or something stops it, and the quota does not stop it. Fuel and ice are bought when the boat goes out, as long as you have the money. If she runs out of fuel at sea, she drifts. Why it has stood still stands under **Why it stood still**."
+  ],
+  [
+   "Rytmen er dagdrift eller døgndrift ([[dogndrift]]). Hvor lenge redskapet står, står i [[staatid-paa-planen]], og hva været gjør med planen, i [[planen-og-vaeret]].",
+   "The rhythm is day trips or round the clock ([[dogndrift]]). How long the gear stands is in [[staatid-paa-planen]], and what the weather does to the plan, in [[planen-og-vaeret]]."
+  ]
+ ],
+ "se": [
+  "driftsplanen-stopper",
+  "dogndrift",
+  "flytte-ringen",
+  "lang-rute"
+ ],
+ "flater": [
+  "drift"
+ ]
+}

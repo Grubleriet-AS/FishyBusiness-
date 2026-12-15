@@ -19,7 +19,7 @@ export const stubs = {fetch:() => Promise.resolve({ok:true, json:() => Promise.r
 const SPM = [
   ['Hvor lenge skal en line stå ute?', 'line-staatid'],
   ['Hvor lenge skal krabbeteiner stå?', 'line-staatid'],
-  ['Hvor lenge lar mannskapet garna stå?', 'line-staatid'],
+  ['Hvor lenge lar mannskapet garna stå?', 'staatid-paa-planen'],   // (OV6: the plan's own soak, a page of its own; before, line-staatid)
   ['Betyr kg/t ekte timer eller spilltimer?', 'spilltid'],
   ['Hvor mange garn og stamper kan båten ha?', 'baatene-side-om-side'],
   // (OV3: the two questions of which boat comes next are answered by the veivalg «Neste båt», which links to the table)
@@ -33,7 +33,7 @@ const SPM = [
   // (OV2b, 14.12.2026) the menus of the first ten minutes, asked as a new player would. Seen red before the eight pages were there
   ['Hvor leverer jeg fisken?', 'levere-fisken'],
   ['Hvorfor fikk jeg så lite betalt for fisken?', 'levere-fisken'],
-  ['Hva er sluttseddelen?', 'levere-fisken'],
+  ['Hva er sluttseddelen?', 'sluttseddelen-og-trekkene'],   // (OV6: the landing note has a page of its own; before, levere-fisken)
   ['Hvor mye is trenger jeg?', 'is-og-kvalitet'],
   ['Hvor får jeg kjøpt is?', 'is-og-kvalitet'],
   ['Hvorfor blir fisken dårlig?', 'is-og-kvalitet'],
@@ -84,6 +84,36 @@ const SPM = [
   ['Do I lose my quota if I trade in my boat?', 'kvoten-ved-baatbytte', 'en'],
   ['Jig, nets or longline: which pays?', 'juksa-garn-eller-line', 'en'],
   ['Why was my catch confiscated?', 'inndratt', 'en'],
+  // (OV6, steg 245) the questions 31–45: the operations plan, where the fish is, the crew and rest; and the other new pages. Seen red
+  // before the pages were there
+  ['Kan jeg fiske med line eller garn på driftsplan mens jeg er borte?', 'driftsplanen'],
+  ['Hvor mange mann trengs for døgndrift, og hvordan startes den?', 'dogndrift'],
+  ['Kan jeg flytte settet i driftsplanen?', 'flytte-ringen'],
+  ['Planen er klar, men båten går ikke (for mye sjø)', 'planen-og-vaeret'],
+  ['Hvorfor lager driftsplanen en lang rute?', 'lang-rute'],
+  ['Hvor lenge bør en driftsplan gå?', 'driftsplanen'],
+  ['Hvor er det blåkveite, og hvor langt nord må jeg?', 'blaakveite'],
+  ['Hvor er det torsk på Møre?', 'torsken'],
+  ['Hvordan finner jeg gode fiskeplasser?', 'hvor-er-fisken'],
+  ['Hvordan leser jeg ekkoloddet?', 'ekkoloddet'],
+  ['Hvordan får mannskapet bedre mat?', 'maten-om-bord'],
+  ['Hvordan flytter jeg mannskap mellom båter?', 'flytte-mannskap'],
+  ['Hva koster mannskapet (lott)?', 'lott'],
+  ['Hvor mye energi bruker jeg per time under seiling?', 'energi-og-hvile'],
+  ['Hvor kan jeg kjøpe drivstoff?', 'havnene'],
+  ['Hvordan blir skatten regnet?', 'skatten'],
+  ['Hva gjør jeg ved mann over bord?', 'mann-over-bord'],
+  ['Hva koster et slep?', 'redning'],
+  ['Hvilken maskevidde skal garna ha?', 'garn'],
+  ['Hva er forskjellen på hyseline og bankline?', 'line'],
+  ['Trenger kongekrabben krabbekar?', 'teiner-og-krabbe'],
+  ['Hvordan får jeg strukturkvote?', 'mer-kvote'],
+  ['Can the crew fish with nets while I am offline?', 'driftsplanen', 'en'],
+  ['How do I get round the clock fishing?', 'dogndrift', 'en'],
+  ['Where is the Greenland halibut?', 'blaakveite', 'en'],
+  ['How do I read the echo sounder?', 'ekkoloddet', 'en'],
+  ['How do I move crew to another boat?', 'flytte-mannskap', 'en'],
+  ['What happens with man overboard?', 'mann-over-bord', 'en'],
 ];
 // the menus of the first ten minutes and the page each «?» opens (Magnus' «?», ui/07e-hjelpknapp.js, steg 244)
 const FLATER = {lever:'levere-fisken', is:'is-og-kvalitet', fiske:'fiskeutstyr', last:'lasterommet-fullt', vaer:'vaeret-og-bolgene', guide:'fiskeguiden', kvote:'torskekvoten', regler:'reglene-og-minstemaal'};
@@ -99,7 +129,8 @@ export default async function (t){
   // the first, and that the other pages do not come along on one shared word)
   for (const [q, id, l] of SPM){ const r = finn(q, l); t.ok(r[0] === id, '«' + q + '» finner ' + id + ' først (fikk ' + JSON.stringify(r.slice(0, 3)) + ')'); }
   if (O.sok){ t.eq(SPM.filter(([q, id, l]) => { S.lang = l || 'no'; return O.sok(q).ubesvart; }).map(x => x[0]), [], 'et spørsmål som har sin side, regnes som besvart'); S.lang = 'no'; }
-  t.eq(finn('Hvor lenge skal en line stå ute?'), ['line-staatid'], 'en side som bare deler ett ord med spørsmålet, er ikke et treff');
+  // (OV6: the plan's own soak, staatid-paa-planen, shares «lenge» and «stå» with it, two words, and answers it in part)
+  t.eq(finn('Hvor lenge skal en line stå ute?'), ['line-staatid', 'staatid-paa-planen'], 'en side som bare deler ett ord med spørsmålet, er ikke et treff');
   S.lang = 'no';
   if (!O.sok) return;
   // the words: small words gone, inflections and compounds match, unlike words do not
@@ -108,7 +139,7 @@ export default async function (t){
   t.eq([O.ordAv('Hvor får jeg is?', 0), O.ordAv('Where is the ice?', 1), O.ordAv('mye is og and', 0)], [['is'], ['ice'], ['is', 'and']], 'småordene er hvert språks egne');
   // a search no page answers well (no page has more than half its words) is told apart, so it is counted and «Send spørsmålet» is offered
   // (the kontroll 14.12.2026: one word in common with a page made a question «answered». Seen red: undefined)
-  t.eq([O.sok('Hvordan får mannskapet bedre mat?').ubesvart, O.sok('Hvor lenge skal en line stå ute?').ubesvart, O.sok('xqzv').ubesvart], [true, false, true], 'et søk ingen side svarer godt på, skilles ut');
+  t.eq([O.sok('Hvordan maler jeg båten?').ubesvart, O.sok('Hvor lenge skal en line stå ute?').ubesvart, O.sok('xqzv').ubesvart], [true, false, true], 'et søk ingen side svarer godt på, skilles ut');
   t.eq([O.likt('kvota', 'kvoten'), O.likt('line', 'lina'), O.likt('båt', 'båtene'), O.likt('spilltimer', 'timer'), O.likt('kvote', 'kvotefaktor')].map(v => v > 0), [true, true, true, true, true], 'bøyninger og sammensetninger treffer');
   t.eq([O.likt('lin', 'lim'), O.likt('båt', 'bål'), O.likt('garn', 'gass'), O.likt('torsk', 'hyse')], [0, 0, 0, 0], 'ulike ord treffer ikke');
   // a search with nothing to find says so (the app offers «Send spørsmålet»)
@@ -117,7 +148,7 @@ export default async function (t){
   t.ok(!O.sok('').sider.length, 'et tomt søk gir ingen treff');
   // the page a place in the game belongs to, for the eight menus of the first ten minutes; a place that is not a page's gives null
   t.eq(Object.keys(FLATER).map(f => (O.forFlate(f) || {}).id || null), Object.values(FLATER), 'forFlate gir siden for hver av de åtte menyene');
-  t.eq([O.forFlate('bank'), O.forFlate('finnesikke')], [null, null], 'forFlate gir null for en flate uten side');
+  t.eq([O.forFlate('verksted'), O.forFlate('finnesikke')], [null, null], 'forFlate gir null for en flate uten side');
   // the common questions on the front page, in the order a new player meets them
   { const v = O.vanlige(), at = id => v.indexOf('data-id="' + id + '"');
     t.ok(['levere-fisken', 'is-og-kvalitet', 'lasterommet-fullt', 'torskekvoten', 'spilltid'].every((id, i, a) => at(id) >= 0 && (!i || at(a[i - 1]) < at(id))), 'Vanlige spørsmål: levering, is, lasterom, kvote, spilltid i den rekkefølgen'); }
@@ -130,9 +161,9 @@ export default async function (t){
   { const J = JSON.parse(PAKKE); J.sider.push({id:'vei-prove', emne:'kvote', type:'veivalg', tittel:['Kvota er full', 'The quota is full'], ord:[['full'], ['full']], blokker:[['Tre veier.', 'Three ways.'], {h:['Vent', 'Wait']}, ['Vent til nyttår.', 'Wait.'], {h:['Bytt', 'Change']}, {li:[['Bytt båt, se [[spilltid]].', 'Change.']]}]},
       {id:'spm-prove', emne:'spillet', type:'sporsmaal', tittel:['Spørsmål', 'Question'], ord:[['x'], ['x']], blokker:[{h:['Over', 'Head']}, ['Svaret er **ja**.', 'Yes.'], ['Mer.', 'More.']]});
     J.sider.push({id:'fet-prove', emne:'spillet', type:'fakta', tittel:['Fet', 'Bold'], ord:[['x'], ['x']], blokker:[['Se **a*b** her.', 'See.']]});
-    J.sider.push({id:'vaer-prove', emne:'sikkerhet', type:'fakta', tittel:['Været', 'The weather'], ord:[['vær'], ['weather']], blokker:[['Tekst.', 'Text.']], flater:['bank', 'havn']});
+    J.sider.push({id:'vaer-prove', emne:'sikkerhet', type:'fakta', tittel:['Været', 'The weather'], ord:[['vær'], ['weather']], blokker:[['Tekst.', 'Text.']], flater:['verksted', 'maler']});
     const K2 = t.fresh({fetch:() => Promise.resolve({ok:true, json:() => Promise.resolve(J)})}); K2.set('S', K2.newState()); await K2.OPPSLAG.hent();
-    t.eq([K2.OPPSLAG.forFlate('bank'), K2.OPPSLAG.forFlate('havn'), K2.OPPSLAG.forFlate('mannskap')].map(s => s && s.id), ['vaer-prove', 'vaer-prove', null], 'forFlate gir siden som har flaten');
+    t.eq([K2.OPPSLAG.forFlate('verksted'), K2.OPPSLAG.forFlate('maler'), K2.OPPSLAG.forFlate('trim')].map(s => s && s.id), ['vaer-prove', 'vaer-prove', null], 'forFlate gir siden som har flaten');
     // the four types as they are shown: veivalg with each way a card of its own, sporsmaal with the answer (its first paragraph) set
     // apart, sideomside with the table first, fakta as written; bold, and a link to a page by its title
     const H = id => K2.OPPSLAG.html(id), cnt = (s, x) => s.split(x).length - 1;

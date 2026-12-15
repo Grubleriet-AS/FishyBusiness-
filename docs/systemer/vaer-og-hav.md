@@ -586,3 +586,13 @@ Jonas 04.11.2026: «Kjør på med r5 i ny økt». Planen er R5 i `docs/planer/ha
 
 **Testene for R5** (04.11.2026, hele kysten med `kart-31`): enhetstestene 1 016 OK (`is` og `sol` nye), `istest` 5 OK, `tidetest` 10 OK, `seatest` 14 OK, `routetest` 43 OK, `trip2` ender i havn uten sidefeil. `climtest` var rød bare på at punktene er 32 og ikke 19 (Senja er nøyaktig som før); testen er rettet, men ikke kjørt på nytt. `autonavtest` ga 8 OK før den ble stoppet etter 15 minutter. Stikkprøvene langs kysten: ingen av de 372 havnene har is noen måned, tidevannet er som før ved Hvaler, Bergen, Bodø, Senja og Kirkenes, og dekningen langs fastlandet er uendret.
 
+
+## Nedbøren på radaren (steg 184, Radar R4, 15.12.2026)
+
+Radarbildet i kartplotteren viser byger og nedbør (`kartplotter.md`, «Radarbildet», «Nedbøren»). Spillets nedbør (`precipAt`) varierer i tid på et sted og nesten ikke over de 10–15 km radaren ser (klimaet per 5 km og lavtrykkenes forsinkelse langs kysten), så radaren bygger sitt eget felt rundt båten (`radarWxField` i `core/12r-radar.js`; `03-simulation.js` er bare lest):
+
+- **Været som kommer** (Taylors «frosne felt»): det som står i en avstand d oppstrøms av båten nå, er det som når båten om d / v timer, der v er bygenes fart, vinden ved båten, minst 6 m/s (vinden i høyden styrer dem; anslått). Feltet leser derfor `precipAt(H + d/v)` ved båten, 25 prøver over tidene feltet spenner over. En front ses komme, og den når båten når regnet begynner på dekk. Fordi feltet regnes fra båten, står fronten i samme avstand om båten går mot den; det er spillets vær (det samme over noen km), ikke en feil i bildet.
+- **Bygene** er verdens egne: støy i rutenettets km og verdensklokka (`noise2`, 4 km og 1,4 km), ført med vinden og fornyet i to vinduer på 1,5 spilltimer som tones inn og ut (sin² + cos² = 1), så en byge lever rundt en time. Lett nedbør står bare i bygenes kjerner og blir flekkete (0,1 gir ekko i rundt 3 % av cellene, 0,22 i 19 %, 0,3 i 37 %), kraftigere står overalt og sterkest i cellene (0,6 og over: alle). Under 0,12 ingenting (0,08 er «opphold» i værmeldinga).
+- **Snø** under 1 °C gir 60 % av regnets ekko (tørr snø: isens dielektriske faktor |K|² rundt 0,18 mot vannets 0,93; tallet er anslått).
+- **Tallene** står i `RADAR.wx` (`core/12r-radar.js`) og er startverdier; det som har kilde, står i kommentaren og i `docs/planer/radar.md`.
+- Testene: `tests/unit/radar.test.mjs` (opphold, lett og jevn nedbør, snø, fronten som kommer, bygene som flytter seg med vinden, regnet som skjuler) og `tests/radartest.py` (i tåke om natta med verdensklokka låst og flyttet seks og tolv spillminutter).

@@ -302,7 +302,9 @@
   function frame0(){ FRAMEN++;
     if (!active){ raf = 0; return; }
     raf = requestAnimationFrame(frame);
-    if (document.hidden || NO3D || HOLD) return;
+    // (no frame while the own boat's model is on its way, a boat bought before it came, O0: her deck, her crew and her paint are built
+    // from the model in the frame and kept, so never from the stand-in; «Henter båten …» covers it, ui/11-boot.js ownWait)
+    if (document.hidden || NO3D || HOLD || (typeof glbWaits === 'function' && glbWaits(S.boat.type))) return;
     if (PGFX.fps){ const t = performance.now(); if (t - PGF.last < 1000 / PGFX.fps - 2) return; PGF.last = t; }   // (the player's cap on the frames, PGFX.fps)
     HFR.n++;   // (a frame drawn, steg 139)
     resize(); gfxStart(performance.now());
