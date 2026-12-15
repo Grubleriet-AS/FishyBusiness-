@@ -202,6 +202,14 @@ Det hele står i «Innholdet, del 2 (OV6)» i `docs/systemer/opning-og-veilednin
 
 Det hele står i «Målingen i admin (OV7)» i `docs/systemer/opning-og-veiledning.md`. Kort: fire kort i trakt-fanen (mest leste sider med «Fant svaret», søk uten treff, lenkene som brukes, de grå «?») fra den nye funksjonen `admin_oppslag` (`supabase/migrations/20261215120000_oppslag.sql`). Levert som PR #709 med `venter-pa-jonas`; når den flettes, kjører workflowen «migreringer» funksjonen på testprosjektet av seg selv. Sidetitlene og Ordbokas ord settes inn av bygget, fordi admin-siden ikke får hente `handbok.json`.
 
+## Bygd i OV8 (steg 249, 15.12.2026)
+
+Det hele står i «Flatene uten overskrift (OV8)» under ««?» i hver meny» i `docs/systemer/ui-og-telefon.md`. Kort:
+
+- **Fem flater, ikke fire:** «rommene i 3D» er Fars naust og puben (rorbua og butikkene har ingen rom i 3D). `FLATER` i `ui/07e-hjelpknapp.js`: `stripa`, `kartplotter`, `dekksdagbok`, `naust`, `pub`. Bygget kjenner dem (`menyer`), og hver har sin side: **fem nye sider**, så Håndboka har 72.
+- **«?» står ved flatens egen lukkeknapp:** i kortet stripa åpner (ved ✕) og øverst i hele boksen på nettbrettet, foran Innstillinger i kartplotteren (Innstillinger står som ⚙ opp til 980 px, ellers klemte «?» ekkoloddets skala), foran ✕ i dekksdagboka, foran «Gå ut» i rommene. **Stripa selv** på telefonen (183 px bred, og hele stripa er alt én knapp) har ingen; bildene i `docs/okter/2026-12-15-249/` viser hvorfor.
+- **Kryssjekken** (en fersk agent, 164 påstander): 9 rettet på sidene. Den fant også tre ting i spillet, rettet i økta: ‹ i telefonen gikk til hjemskjermen i stedet for å lukke telefonen når en side var åpnet utenfra (fra OV5: merket `data-up` var ødelagt i `ui/07c-handbook.js`, så det gjaldt også «Hvorfor?» fra kartet og meldingene); ▶ ved kartet startet en rute over land eller uten nok diesel, der «Kast loss» er grå (`routePlay`, ny `tests/spillsperre.py`); og forklaringen på ETA i topplinja sa «neste veipunkt», men ETA er ruteslutt med fisketiden (`ui/05k-ordbok.js`). To tips i den gamle håndboka var utdaterte (dekksdagbokas faner, statusboksens «–» og «+»).
+
 ## Samordnet med Magnus (14.12.2026)
 
 Magnus hadde samme dag skrevet planen «Hjelp der du står» (PR #630, sak #629, grenen `kontekst-hjelp-629`): en «?» på hver flate som åpner en artikkel i Håndboka, med Markdown-artikler i `src/hjelp/` og stegene 240–243. Ingen kode var bygd. De to planene ville lagt hver sin del «Oppslag» i Håndboka, med hvert sitt format og de samme stegnumrene.

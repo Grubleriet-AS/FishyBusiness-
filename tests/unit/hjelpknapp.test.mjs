@@ -19,6 +19,8 @@ export default function (t){
   const m = menyer(SRC);
   t.ok(m && m.size >= 40, 'menyene er lest fra APPS og DRAWER', m && m.size);
   for (const k of ['vaer', 'kvote', 'regler', 'guide', 'lever', 'is', 'beholdning', 'redskap', 'fartoy']) t.ok(m && m.has(k), 'menyen ' + k + ' er kjent');
+  // (OV8, steg 249) and the surfaces without a head, from FLATER in ui/07e-hjelpknapp.js. Seen red before: «stripa» stopped the build
+  for (const k of ['stripa', 'kartplotter', 'dekksdagbok', 'naust', 'pub']) t.ok(m && m.has(k), 'flaten ' + k + ' er kjent');
   // the field itself
   t.eq(les('a.json', side('a', {flater:['vaer', 'is']})).s.flater, ['vaer', 'is'], 'flater tas med som det står');
   t.eq(les('a.json', side('a')).s.flater, undefined, 'en side uten flater har ingen');
@@ -33,9 +35,12 @@ export default function (t){
   try {
     mkdirSync(join(d, 'handbok')); mkdirSync(join(d, 'js', 'ui', 'phone'), {recursive:true});
     for (const f of ['00-shell.js', '11-rederi.js']) copyFileSync(join(SRC, 'js', 'ui', 'phone', f), join(d, 'js', 'ui', 'phone', f));
+    copyFileSync(join(SRC, 'js', 'ui', '07e-hjelpknapp.js'), join(d, 'js', 'ui', '07e-hjelpknapp.js'));
     const prov = filer => { for (const [n, x] of Object.entries(filer)) writeFileSync(join(d, 'handbok', n + '.json'), x); try { lesAlle(d); return ''; } catch (e){ return e.message; } finally { for (const n of Object.keys(filer)) rmSync(join(d, 'handbok', n + '.json')); } };
     t.eq(prov({a:side('a', {flater:['vaer']}), b:side('b', {flater:['lever']})}), '', 'to sider med hver sin meny går');
-    t.eq(prov({a:side('a', {flater:['vaerr']})}), 'handbok: a.json: flater har «vaerr», som ikke er en app eller en side i skuffen', 'en feilstavet meny stopper bygget');
+    t.eq(prov({a:side('a', {flater:['vaerr']})}), 'handbok: a.json: flater har «vaerr», som ikke er en app, en side i skuffen eller en flate i FLATER', 'en feilstavet meny stopper bygget');
+    t.eq(prov({a:side('a', {flater:['stripa']}), b:side('b', {flater:['pub']})}), '', 'to sider med hver sin flate uten overskrift går');
+    t.ok(/«stripaa», som ikke er/.test(prov({a:side('a', {flater:['stripaa']})})), 'en feilstavet flate stopper bygget');
     t.ok(/«vaer» hører alt til a\.json/.test(prov({a:side('a', {flater:['vaer']}), b:side('b', {flater:['vaer']})})), 'en meny med to sider stopper bygget');
   } finally { rmSync(d, {recursive:true, force:true}); }
 }

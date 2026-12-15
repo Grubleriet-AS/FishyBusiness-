@@ -1,0 +1,179 @@
+{
+ "id": "fars-naust",
+ "emne": "steder",
+ "type": "fakta",
+ "tittel": [
+  "Fars naust og trofeveggen",
+  "Father's boathouse and the trophy wall"
+ ],
+ "ord": [
+  [
+   "naust",
+   "naustet",
+   "fars naust",
+   "hjem",
+   "hjemme",
+   "hjemhavn",
+   "hjemhavna",
+   "trofé",
+   "trofe",
+   "trofévegg",
+   "trofeveggen",
+   "rekord",
+   "rekorder",
+   "rekordfisk",
+   "største fisk",
+   "fars torsk",
+   "utstoppet",
+   "snekker",
+   "tak",
+   "vedovn",
+   "ovn",
+   "arbeidsbenk",
+   "benk",
+   "oppgradere naustet",
+   "hvile hjemme"
+  ],
+  [
+   "boathouse",
+   "naust",
+   "father's boathouse",
+   "home",
+   "home harbour",
+   "trophy",
+   "trophy wall",
+   "record",
+   "records",
+   "record fish",
+   "biggest fish",
+   "father's cod",
+   "stuffed",
+   "carpenter",
+   "roof",
+   "wood stove",
+   "stove",
+   "workbench",
+   "bench",
+   "upgrade the boathouse",
+   "rest at home"
+  ]
+ ],
+ "blokker": [
+  [
+   "Fars naust står ved hjemhavna, og det er hjemmet ditt: der hviler du, setter rommet i stand og ser rekordene dine på trofeveggen. Det er ingen butikk. Is og agn kjøper du på mottaket, utstyr i utstyrsbutikken og båt og vedlikehold på verftet ([[havnene]]).",
+   "Father's boathouse stands by the home harbour, and it is your home: there you rest, set the room to rights and see your records on the trophy wall. It is no shop. You buy ice and bait at the plant, gear at the tackle shop and boats and upkeep at the yard ([[havnene]])."
+  ],
+  {
+   "h": [
+    "Å komme inn",
+    "Getting in"
+   ]
+  },
+  {
+   "li": [
+    [
+     "Rommet åpnes bare når båten ligger ved naustkaia. Du seiler dit selv; i kartplotteren og med Autonav kan ruta ende ved naustet.",
+     "The room opens only when the boat lies at the boathouse quay. You sail there yourself; in the chart plotter and with Autonav the route can end at the boathouse."
+    ],
+    [
+     "Ved naustkaia er det tre knapper: **Hvil**, **Naustet** og **Om bord**. **Naustet** tar deg inn.",
+     "At the boathouse quay there are three buttons: **Rest**, **Boathouse** and **Aboard**. **Boathouse** takes you in."
+    ],
+    [
+     "Er båten for stor for naustkaia, ligger den ved mottakskaia i hjemhavna, og rommet åpnes ikke.",
+     "When the boat is too big for the boathouse quay, she lies at the plant's quay in the home harbour, and the room does not open."
+    ],
+    [
+     "Dra for å se deg rundt, og trykk på en fisk eller noe du vil se. **Gå ut** tar deg ut igjen, og legger båten fra, lukkes rommet.",
+     "Drag to look around, and tap a fish or anything you would like to see. **Leave** takes you out again, and when the boat casts off, the room closes."
+    ]
+   ]
+  },
+  {
+   "h": [
+    "Trofeveggen",
+    "The trophy wall"
+   ]
+  },
+  [
+   "Hver fisk du får om bord, veies mot rekorden for arten, og den største av hver art er rekorden din. Rekordene telles fra første fisk, også før veggen er satt opp. **Rekordene** i rommet viser dem alle i en tabell, med hvor mange arter du har.",
+   "Every fish you get aboard is weighed against the record for its species, and the biggest of each species is your record. The records count from the first fish, also before the wall is put up. **The records** in the room shows them all in a table, with how many species you have."
+  ],
+  {
+   "li": [
+    [
+     "**Fars torsk** henger der fra start: hans største, tatt på juksa utenfor hjemhavna fra den samme båten. Trykk på den for å se hvor langt din største torsk er fra hans. Får du en torsk som er større, får du en melding, og med trofeveggen oppe henger din ved siden av hans.",
+     "**Father's cod** hangs there from the start: his biggest, taken on the jig off the home harbour from the same boat. Tap it to see how far your biggest cod is from his. Land a bigger cod and you get a message, and with the trophy wall up yours hangs beside his."
+    ],
+    [
+     "Uten trofévegg er det bare en bar planke med spiker. Med veggen henger den største fisken av hver art der, og en art du ikke har fått ennå, er en tom plass med et spørsmålstegn.",
+     "Without the trophy wall there is only a bare board with nails. With the wall the biggest fish of each species hangs there, and a species you have not landed yet is an empty place with a question mark."
+    ],
+    [
+     "Trykk på en fisk på veggen for å se vekta, dagen, stedet, båten og redskapet den ble tatt med.",
+     "Tap a fish on the wall to see its weight, the day, the place, the boat and the gear it was taken with."
+    ],
+    [
+     "Rekordene står også i fanen **Rekordfisk** i Milepæler på telefonen.",
+     "The records are also in the **Record fish** tab of Milestones on the phone."
+    ]
+   ]
+  },
+  {
+   "h": [
+    "Å sette naustet i stand",
+    "Setting the boathouse to rights"
+   ]
+  },
+  [
+   "Hvert steg betales én gang med spillpenger, og snekkeren gjør jobben mens båten ligger i hjemhavna. Du kjøper et steg ved å trykke på taket, ovnskroken eller benken i rommet, trofeveggen fra **Rekordene**, eller alle fra **Liste**. Det du har gjort, synes i rommet.",
+   "Each step is paid once with game money, and the carpenter does the work while the boat lies in the home harbour. You buy a step by tapping the roof, the stove corner or the bench in the room, the trophy wall from **The records**, or any of them from **List**. What you have done shows in the room."
+  ],
+  {
+   "li": [
+    [
+     "**Tett taket:** du hviler raskere i naustet.",
+     "**Make the roof tight:** you rest faster in the boathouse."
+    ],
+    [
+     "**Vedovn:** du hviler enda raskere. Taket må tettes først.",
+     "**A wood stove:** you rest faster still. The roof must be made tight first."
+    ],
+    [
+     "**Fars arbeidsbenk:** håndjuksa og kveiteutstyr koster mindre i utstyrsbutikken i hjemhavna ([[juksa]]).",
+     "**Father's workbench:** hand jigs and halibut gear cost less at the tackle shop in the home harbour ([[juksa]])."
+    ],
+    [
+     "**Trofévegg:** rekordfiskene dine henger på veggen.",
+     "**Trophy wall:** your record fish hang on the wall."
+    ]
+   ]
+  },
+  [
+   "**Liste** øverst i rommet åpner siden **Naustet** på telefonen, med stegene, hva hvert koster, og rekordene i en liste.",
+   "**List** at the top of the room opens the page **The boathouse** on the phone, with the steps, what each costs, and the records in a list."
+  ],
+  {
+   "h": [
+    "Å hvile i naustet",
+    "Resting in the boathouse"
+   ]
+  },
+  [
+   "Trykk **Hvil**, så går du opp i naustet og får [[energi.koye]] % energi i timen, mer med tett tak og vedovn. **Om bord** tar deg ned til båten igjen. Hvilen er gratis, og i hjemhavna kan du hvile i naustet også når båten ligger ved mottakskaia ([[energi-og-hvile]]).",
+   "Tap **Rest** and you go up to the boathouse and gain [[energi.koye]] % energy an hour, more with a tight roof and a wood stove. **Aboard** takes you down to the boat again. The rest is free, and in the home harbour you can rest in the boathouse also when the boat lies at the plant's quay ([[energi-og-hvile]])."
+  ],
+  [
+   "Flytter du hjemstedet under Innstillinger, flyttes naustet og hjemhavna med, men båten seiler du dit selv.",
+   "If you move your home under Settings, the boathouse and the home harbour go with it, but you sail the boat there yourself."
+  ]
+ ],
+ "se": [
+  "energi-og-hvile",
+  "havnene",
+  "juksa"
+ ],
+ "flater": [
+  "naust"
+ ]
+}

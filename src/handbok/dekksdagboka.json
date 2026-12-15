@@ -1,0 +1,131 @@
+{
+ "id": "dekksdagboka",
+ "emne": "spillet",
+ "type": "fakta",
+ "tittel": [
+  "Dekksdagboka: hva som er skrevet ned",
+  "The deck log: what has been written down"
+ ],
+ "ord": [
+  [
+   "dekksdagbok",
+   "dagbok",
+   "dagboka",
+   "logg",
+   "loggbok",
+   "loggboka",
+   "skipsdagbok",
+   "navigasjon",
+   "drift",
+   "salg",
+   "sluttsedler",
+   "bla",
+   "historikk",
+   "i går"
+  ],
+  [
+   "deck log",
+   "log",
+   "logbook",
+   "log book",
+   "diary",
+   "journal",
+   "navigation",
+   "operations",
+   "sales",
+   "landing notes",
+   "turn the page",
+   "history",
+   "yesterday"
+  ]
+ ],
+ "blokker": [
+  [
+   "Dekksdagboka er båtens loggbok: det som skjer om bord, føres der av seg selv. Du åpner den med fliken **DEKKSDAGBOK** nede til venstre på skjermen. Fanene står langs venstre kant av boka: **Dagbok** og **Salg**.",
+   "The deck log is the boat's log book: what happens aboard is entered there by itself. You open it with the tab **DECK LOG** at the bottom left of the screen. The tabs run down the left edge of the book: **Log** and **Sales**."
+  ],
+  {
+   "h": [
+    "Dagbok",
+    "Log"
+   ]
+  },
+  [
+   "Hver dag har to sider. På en stor skjerm ligger de side om side; på en liten skjerm kommer de etter hverandre.",
+   "Each day has two pages. On a large screen they lie side by side; on a small screen they come one after the other."
+  ],
+  {
+   "li": [
+    [
+     "**Navigasjon:** én linje hver hele time på sjøen med kurs, fart, posisjon, vind og sjø, og én linje midt på dagen når båten ligger i havn. Mellom linjene står det som hører til seilingen: når du kastet loss og fortøyde, nye ruter, rutepunkt som er passert, motorstopp, hvor redskapet ble satt, og værvarsler og radiomeldinger.",
+     "**Navigation:** one line every full hour at sea with course, speed, position, wind and sea, and one line in the middle of the day when the boat lies in port. Between the lines stands what belongs to the passage: when you cast off and moored, new routes, waypoints passed, engine stops, where the gear was set, and weather forecasts and radio messages."
+    ],
+    [
+     "**Driftsplan** (siden heter det): resten av det som skjer om bord og på kaia, som når redskapet ble trukket, leveringer, service og det som er montert. Har du levert den dagen, står det nederst hvor mange kilo og kroner som ble landet.",
+     "**Operations plan** (as the page is headed): the rest of what happens aboard and on the quay, such as when the gear was hauled, landings, service and what was fitted. If you landed that day, the bottom of the page shows how many kilos and kroner were landed."
+    ],
+    [
+     "Har rederiet flere båter, står båtens navn foran det den har ført. Timelinjene på navigasjonssiden er for båten du følger.",
+     "If the company has more than one boat, the boat's name stands before what it entered. The hourly lines on the navigation page are for the boat you follow."
+    ]
+   ]
+  },
+  {
+   "h": [
+    "Salg",
+    "Sales"
+   ]
+  },
+  [
+   "Under Salg står sluttseddelen for hver levering, én per side: mottaket, båten, dato og klokkeslett, fisken linje for linje, tilleggene, trekkene og netto. Hva trekkene er, står i [[sluttseddelen-og-trekkene]]. I Kvote-appen, under Landinger, åpner 📖 en sluttseddel rett i boka.",
+   "Under Sales stands the landing note for each landing, one to a page: the plant, the boat, the date and time, the fish line by line, the additions, the levies and the net. What the levies are is in [[sluttseddelen-og-trekkene]]. In the Quota app, under Landings, 📖 opens a landing note straight in the book."
+  ],
+  {
+   "h": [
+    "Bla i boka",
+    "Turning the pages"
+   ]
+  },
+  {
+   "li": [
+    [
+     "Dra fingeren sideveis over siden, så følger bladet fingeren. Slipp når det er kommet et stykke, eller sveip raskt, så blar det om.",
+     "Drag your finger sideways across the page, and the leaf follows it. Let go once it has come some way, or swipe quickly, and it turns."
+    ],
+    [
+     "**‹** og **›** blar bakover og framover, og på et tastatur gjør piltastene det samme.",
+     "**‹** and **›** turn back and forward, and on a keyboard the arrow keys do the same."
+    ],
+    [
+     "Mellom pilene står datoen du ser på, og under Salg hvor langt du er kommet av hvor mange.",
+     "Between the arrows stands the date you are looking at, and under Sales how far you are of how many."
+    ],
+    [
+     "**I dag** går rett til den nyeste siden: i dag under Dagbok, den siste sluttseddelen under Salg. Fliken åpner alltid boka under Dagbok på i dag.",
+     "**Today** goes straight to the newest page: today under Log, the latest landing note under Sales. The tab always opens the book under Log at today."
+    ],
+    [
+     "**✕**, eller et trykk utenfor boka, lukker den.",
+     "**✕**, or a tap outside the book, closes it."
+    ]
+   ]
+  },
+  {
+   "h": [
+    "Hvor langt tilbake",
+    "How far back"
+   ]
+  },
+  [
+   "Dagboka begynner den første dagen noe ble ført, men holder bare et visst antall dager bakover: det eldste strykes etter hvert som nye dager kommer. Salg går etter sluttsedler, ikke dager: de nyeste står hele, de eldre bare med kilo per art og summen, og de aller eldste strykes.",
+   "The log begins on the first day anything was entered, but keeps only so many days back: the oldest is struck out as new days come. Sales goes by landing notes, not days: the newest stand in full, older ones only with the kilos by species and the sum, and the very oldest are struck out."
+  ]
+ ],
+ "se": [
+  "sluttseddelen-og-trekkene",
+  "levere-fisken"
+ ],
+ "flater": [
+  "dekksdagbok"
+ ]
+}

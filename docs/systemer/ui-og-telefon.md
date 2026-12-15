@@ -323,6 +323,16 @@ Hver app i telefonen og hver side i skuffen har en «?» øverst til høyre (`ui
 - **Sidene hentes** første gang en «?» tegnes (`OPPSLAG.hent`), ikke ved oppstart; knappene på skjermen skifter når de kommer. Grå betyr at sidene er her og ingen nevner menyen: mens de kommer, og uten nett, er «?» ikke grå. Uten nett ber bare et trykk om sidene igjen (ikke hver tegning av skuffen), og trykket sier at Håndboka ikke kom fram, uten å telles som `hjelp_mangler`. Et trykk mens sidene kommer, åpner bare noe om spilleren fortsatt står i menyen. Skuffen som lukkes på en side, åpnes igjen på menyen.
 - Tester: `tests/unit/hjelpknapp.test.mjs` (feltet og menyene), `tests/hjelpknapptest.py` (begge formater og 390 px; gir `spilltid` menyen `vaer` i den hentede fila, så telefonen har en app med side).
 
+### Flatene uten overskrift (OV8, steg 249, 15.12.2026)
+
+Fem flater har ingen tittellinje, så «?» står ved siden av flatens egen lukkeknapp, som i telefonen og skuffen: `FLATER` i `ui/07e-hjelpknapp.js` (`stripa`, `kartplotter`, `dekksdagbok`, `naust`, `pub`). Bygget leser lista sammen med `APPS` og `DRAWER` (`menyer` i `tools/handbok/sider.mjs`), så en side med en feilstavet flate stopper bygget. Hver har sin side: `stripa-og-statusboksen`, `kartplotteren`, `dekksdagboka`, `fars-naust` og `puben` (Håndboka har 72 sider).
+
+- **Knappen:** `HJQ.flateKnapp(s)` gir den samme «?» som menyene, merket `data-hjf`; `HJQ.feste(el, s)` setter den inn foran `el` på nytt hver gang flaten åpnes (dekksdagboka i `BOOK.open`, kartplotteren i `setBodyView`, rommene i `open`). Ett trykk for alle fem (fanget før flatens egne trykk): siden åpnes i Håndboka over flaten, og ‹ lukker telefonen så flaten står der den sto (`apne(id, true)`). Grå og tellingen som menyene: `hjelp {s, a}` og `hjelp_mangler {s}` med flatens navn; OV7 viser dem i admin uten endring. Med sidene på vei åpnes siden bare om knappen fortsatt står på skjermen.
+- **Stripa:** stripa selv (telefon i stående, 183 px bred) er alt én knapp som åpner kortet, så «?» står i kortet, til venstre for ✕, og øverst til høyre i hele boksen på nettbrettet (`renderHud`, `.hd`). Stripa i kartplotteren har ingen kort; der gjelder plotterens «?».
+- **Kartplotteren:** foran Innstillinger i topplinja. For å gi plass står Innstillinger som ⚙ opp til 980 px bredde (før bare på telefon), så ekkoloddets fargeskala ikke klemmes.
+- **Dekksdagboka:** foran ✕ i knapperaden under boka. **Rommene:** foran «Gå ut» i topplinja i naustet og puben. «Liste» og «Gå ut» i naustet er nå minst 48 px høye som i puben (de var 33).
+- **Trykkflata:** minst 44 px overalt, rundt en skive like stor som knappene ved siden av, så raden ikke blir høyere. Sjekket i 800×1280, 1280×800 og 390×844 av `tests/flatehjelp.py` (i `D3`, fordi rommene ikke åpnes med `#no3d`): størrelsen, at den ligger øverst, at den ikke dekker knapper eller tekst ved siden av, siden den åpner, tellingen, ‹ tilbake, og den grå i dagboka. Bildene før og etter: `docs/okter/2026-12-15-249/`. Ikke prøvd på iPhone.
+
 ## Framdriften for redskapsarbeidet (14.12.2026)
 
 En spiller satte line fra telefonen, så ingenting skje og stoppet settingen (Discord 14.12.2026; lagringen viste at den gikk). På den smale stripa kuttes linje 1, og linje 3 ga det gule varselet (rulling, reglenes «!») foran arbeidet. Jonas valgte A: en strek og arbeidet foran gult.
