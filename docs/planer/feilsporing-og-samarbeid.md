@@ -1,6 +1,6 @@
 # Feilsporing og samarbeid: Claude Code og Codex på samme spill (15.12.2026)
 
-Plan, ikke bygd. Codex gikk gjennom planen 15.12.2026, og presiseringene derfra står inne (merket «Codex 15.12.2026»). Ingenting her bygges før Jonas har sagt ja til valgene nederst.
+Plan, ikke bygd. Codex gikk gjennom planen 15.12.2026, og presiseringene derfra står inne (merket «Codex 15.12.2026»). Jonas sa ja til V1–V3 med Codex' presiseringer 15.12.2026 («Ja til alle tre»).
 
 ## Hva Jonas ba om
 
@@ -167,11 +167,11 @@ FS1 først: det tar timer, og det lukker den største faren (en push til `main` 
 
 | Fase | Steg | Status |
 |---|---|---|
-| FS1 | 258 | venter på Jonas: ja til V1–V3 med Codex' presiseringer (Codex har gått gjennom planen 15.12.2026) |
-| FS2 | 259 | venter på 258 og V3 |
+| FS1 | 258 | klar (V1–V3 besvart 15.12.2026); første oppgave er Jonas' sjekk av `SLIPP_KEY` og regelen på `main` |
+| FS2 | 259 | venter på 258 |
 | FS3 | 260 | venter på 259 |
 | FS4 | 261 | venter på 258 |
-| FS5 | 262 | venter på 259 og V2 |
+| FS5 | 262 | venter på 259 og 263 |
 | FS6 | 263 | venter på 258 |
 | FS7 | 264 | venter på 258 |
 
