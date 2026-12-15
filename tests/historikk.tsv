@@ -8854,3 +8854,18 @@
 2026-12-15 18:20	codex/259-fs2	b6ecc8d26+	synctest	OK	87	lite	samtidig	
 2026-12-15 18:20	codex/259-fs2	b6ecc8d26+	lagrefeiltest	OK	9	lite	samtidig	
 2026-12-15 18:20	codex/259-fs2	b6ecc8d26+	lagringtest	OK	74	lite	samtidig	
+2026-12-15 23:53	codex/259-fs2	679f7c50e+	errtest	FEIL	98	lite	alene	FEIL FS2 import preserves both saves and classifies decode TypeError  {"label": "decode TypeError", "rejected": true, "unchanged": true, "codes": ["IMPORT_READ_
+2026-12-15 23:56	codex/259-fs2	679f7c50e+	errtest	OK	149	lite	samtidig	
+2026-12-15 23:56	codex/259-fs2	679f7c50e+	savestest	OK	34	lite	samtidig	
+2026-12-15 23:57	codex/259-fs2	679f7c50e+	cloudtest	FEIL	155	lite	samtidig	FEIL signed in, the game starts after hello and the save check, with the WorkOS token  ["sp_now", "tm_hello"]
+2026-12-15 23:57	codex/259-fs2	679f7c50e+	lagerfulltest	OK	42	lite	samtidig	
+2026-12-16 00:01	codex/259-fs2	679f7c50e+	synctest	OK	267	lite	samtidig	
+2026-12-16 00:01	codex/259-fs2	679f7c50e+	lagrefeiltest	OK	22	lite	samtidig	
+2026-12-16 00:01	codex/259-fs2	679f7c50e+	lagringtest	OK	179	lite	samtidig	
+2026-12-16 00:03	codex/259-fs2	679f7c50e+	errtest	OK	127	lite	alene	
+2026-12-16 00:04	codex/259-fs2	679f7c50e+	cloudtest	FEIL	111	lite	alene	FEIL signed in, the game starts after hello and the save check, with the WorkOS token  ["sp_now", "tm_hello"]
+2026-12-16 00:06	codex/259-fs2	679f7c50e+	cloudtest	FEIL	67	lite	alene	FEIL the save goes up as a save code with its summary, not forced, from no account save yet  {}
+2026-12-16 00:08	codex/259-fs2	679f7c50e+	cloudtest	OK	69	lite	alene	
+2026-12-16 00:08	codex/259-fs2	679f7c50e+	savestest	OK	28	lite	samtidig	
+2026-12-16 00:09	codex/259-fs2	679f7c50e+	lagerfulltest	OK	37	lite	samtidig	
+2026-12-16 00:11	codex/259-fs2	679f7c50e+	synctest	OK	143	lite	samtidig	

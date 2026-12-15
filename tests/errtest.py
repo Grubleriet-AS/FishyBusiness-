@@ -42,6 +42,50 @@ if (!sessionStorage.getItem('errtest_once')){ sessionStorage.setItem('errtest_on
 }""" % (json.dumps(CFG), NOW, NOW, NOW, NOW, NOW, NOW, NOW)
 
 
+# Use real gzip bytes, then vary only the failure type and stage. Each case gets a fresh
+# error quota so a false report cannot hide a second one with the same fixed code.
+IMPORT_CASES = """async () => {
+  const valid = await rawCode(JSON.stringify({v:2, boat:{}, company:'PRIVATE_FS2'}));
+  const bytes = b64bytes(valid.slice(6)), damaged = bytes.slice();
+  damaged[damaged.length - 8] ^= 1; // corrupt the CRC, keeping the gzip header and body intact
+  const truncated = 'KYST2:' + b64of(bytes.slice(0, -6)), corrupt = 'KYST2:' + b64of(damaged);
+  const original = {text:Response.prototype.text, unzip:DecompressionStream, on:cloudOn, rpc:cloudRpc,
+    ready:ERR.ready, seen:CLOUD.errSeen, errs:CLOUD.errs};
+  const cases = [], snapshot = () => [localStorage.getItem(KEY), localStorage.getItem(KEY_PREV), SAVEFULL.raw, SAVE_OFF];
+  const earlier = localStorage.getItem(KEY_PREV);
+  localStorage.setItem(KEY_PREV, 'previous-save');
+  try {
+    cloudOn = () => true; ERR.ready = true;
+    async function attempt(label, code, stage, fault){
+      const reports = [], before = snapshot();
+      CLOUD.errSeen = {}; CLOUD.errs = 0;
+      cloudRpc = async (fn, args) => { if (fn === 'tm_error') reports.push(args); };
+      if (stage === 'setup') window.DecompressionStream = class { constructor(){ throw fault; } };
+      if (stage === 'read') Response.prototype.text = async () => { throw fault; };
+      let rejected = false;
+      try { await loadCode(code); } catch (e){ rejected = true; }
+      finally { Response.prototype.text = original.text; window.DecompressionStream = original.unzip; }
+      const after = snapshot();
+      cases.push({label, rejected, unchanged:!!before[0] && before.every((value, i) => value === after[i]),
+        codes:reports.map(r => r.msg.split(':')[0]), names:reports.map(r => JSON.parse(r.stack).name),
+        private:JSON.stringify(reports).includes('PRIVATE_FS2')});
+    }
+    await attempt('truncated', truncated);
+    await attempt('bad CRC', corrupt);
+    await attempt('decode TypeError', truncated, 'read', new TypeError('PRIVATE_FS2'));
+    await attempt('decode DataError', corrupt, 'read', new DOMException('PRIVATE_FS2', 'DataError'));
+    await attempt('decode AbortError', truncated, 'read', new DOMException('PRIVATE_FS2', 'AbortError'));
+    await attempt('setup TypeError', valid, 'setup', new TypeError('compressed data'));
+    await attempt('read NotReadableError', valid, 'read', new DOMException('Failed to fetch', 'NotReadableError'));
+  } finally {
+    cloudOn = original.on; cloudRpc = original.rpc; ERR.ready = original.ready;
+    CLOUD.errSeen = original.seen; CLOUD.errs = original.errs;
+    if (earlier == null) localStorage.removeItem(KEY_PREV); else localStorage.setItem(KEY_PREV, earlier);
+  }
+  return cases;
+}"""
+
+
 async def until(cond, s=10):
     # (a reply in SwiftShader can take more than the half second these checks once waited, and then came in the next check's window:
     # four checks red in a row, before and after the change of 14.12.2026 alike; so each waits for what it looks for, at most s seconds)
@@ -179,6 +223,13 @@ async def main():
         await pg.evaluate("console.error('errtest local'); setTimeout(() => { throw new Error('errtest local throw') }, 0); 0"); await pg.wait_for_timeout(500)
         t = await pg.evaluate("({trap:!!window.DSB_ERRTRAP, to:typeof DSB_ERRTRAP.to, q:DSB_ERRTRAP.q.length, map:!!(window.DSB_SRCMAP && DSB_SRCMAP.m.length)})")
         check(t['trap'] and t['to'] == 'function' and t['q'] == 0 and t['map'] and 'errtest local' in logged and not sent, 'without the cloud the trap hands on to nothing, console.error still writes, and nothing is sent', {'t': t, 'logged': logged[-3:]})
+        await pg.evaluate('save()')
+        for case in await pg.evaluate(IMPORT_CASES):
+            expected = {'setup TypeError': 'TypeError', 'read NotReadableError': 'NotReadableError'}.get(case['label'])
+            check(case['rejected'] and case['unchanged'] and not case['private'] and
+                  case['codes'] == (['IMPORT_READ_FAILED'] if expected else []) and
+                  case['names'] == ([expected] if expected else []),
+                  'FS2 import preserves both saves and classifies ' + case['label'], case)
         # FS2: capture the complete RPC payload after cloudErr's filtering and formatting.
         result = await pg.evaluate("""async () => {
           const reports = [], stream = Blob.prototype.stream, gzip = CompressionStream;

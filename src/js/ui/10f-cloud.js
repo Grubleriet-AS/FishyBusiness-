@@ -764,8 +764,9 @@ function errWithSpor(stack, spor){
 // Filter the original failure before the fixed message hides it. Only safe categories reach the report.
 function errOp(e, msg, op, step, local = 'unknown', cloud = 'unknown', size){
   try {
-    const reason = String(e?.message ?? e ?? '');
-    if (errNoise(reason) || errNoise(e?.name) || e?.name === 'NetworkError' || reason === 'NetworkError') return;
+    // Manual import reads memory only. Its error text cannot identify a network failure or HTTP status.
+    const reason = op === 'import' ? '' : String(e?.message ?? e ?? '');
+    if (op !== 'import' && (errNoise(reason) || errNoise(e?.name) || e?.name === 'NetworkError' || reason === 'NetworkError')) return;
     const name = ['Error', 'TypeError', 'RangeError', 'ReferenceError', 'SyntaxError', 'QuotaExceededError',
       'NotReadableError', 'InvalidStateError', 'SecurityError', 'DataError', 'NotSupportedError'].find(n => n === e?.name);
     const http = /^(?:save_[a-z0-9_]+|guest_merge) ([45]\d\d)$/.exec(reason);

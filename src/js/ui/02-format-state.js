@@ -299,14 +299,17 @@ async function saveCode(attempt){
 async function codeRead(code, manual = false){
   const m = /^KYST2:([A-Za-z0-9+/=\s]+)$/.exec((code || '').trim()); if (!m) throw new Error('not a save code');
   const bytes = b64bytes(m[1].replace(/\s/g, ''));
-  // Pasted text can fail the format, base64, gzip, JSON or version checks. Report only a read failure.
-  let raw;
+  // Setting up a gzip reader does not inspect the payload. Only the pending read can
+  // reject bad gzip data. A TypeError during setup is a technical failure instead.
+  let raw, reading = false;
   try {
     const stream = new Response(bytes).body.pipeThrough(new DecompressionStream('gzip'));
-    raw = await new Response(stream).text();
+    const pending = new Response(stream).text();
+    reading = true;
+    raw = await pending;
   } catch (e){
-    const invalid = bytes[0] !== 0x1f || bytes[1] !== 0x8b || e?.name === 'DataError' ||
-      (e instanceof TypeError && /compressed data|decompressing data|invalid gzip|unexpected end of file/i.test(e.message));
+    // Firefox rejects corrupt or truncated gzip with AbortError. This local stream has no abort signal.
+    const invalid = reading && (e instanceof TypeError || e?.name === 'DataError' || e?.name === 'AbortError');
     if (manual && !invalid) errOp(e, 'IMPORT_READ_FAILED: lagringskoden kunne ikke leses', 'import', 'read', 'skipped', 'skipped', code.length);
     throw e;
   }
