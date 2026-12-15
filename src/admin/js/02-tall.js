@@ -6,7 +6,7 @@ async function load(){
     if (slow) $('#again').onclick = () => { DATA = null; render(); };
     $('#reLogin').onclick = () => { sesClear(); TR = null; FN = null; render(); }; } }   // (no onclick in the HTML: the page's CSP allows only its own script)
 }
-const TABS = [['status', 'Status'], ['oversikt', 'Nøkkeltall'], ['trakt', 'Trakt'], ['tid', 'Spilletid'], ['frafall', 'Frafall'], ['bruk', 'Spillbruk'], ['okonomi', 'Økonomi i spillet'], ['penger', 'Penger'], ['teknikk', 'Teknikk'], ['geo', 'Geografi'], ['tilbake', 'Tilbakemeldinger'], ['agent', 'Agent'], ['lansering', 'Lansering'], ['logoer', 'Logoer'], ['navn', 'Brukernavn'], ['lag', 'Fiskarlag'], ['pubprat', 'Pubpraten'], ['vhf', 'VHF'], ['avis', 'Kystposten'], ['merker', 'Merker'], ['juks', 'Juks'], ['korr', 'Korrigering'], ['kapplop', 'Kappløp'], ['kommer', 'Kommer'], ['sponsorer', 'Sponsorer'], ['mediekort', 'Mediekort']];
+const TABS = [['status', 'Status'], ['oversikt', 'Nøkkeltall'], ['trakt', 'Trakt'], ['tid', 'Spilletid'], ['frafall', 'Frafall'], ['bruk', 'Spillbruk'], ['okonomi', 'Økonomi i spillet'], ['penger', 'Penger'], ['teknikk', 'Teknikk'], ['geo', 'Geografi'], ['tilbake', 'Tilbakemeldinger'], ['agent', 'Agent'], ['lansering', 'Lansering'], ['logoer', 'Logoer'], ['navn', 'Brukernavn'], ['lag', 'Fiskarlag'], ['pubprat', 'Pubpraten'], ['vhf', 'VHF'], ['avis', 'Kystposten'], ['merker', 'Merker'], ['avgjor', 'Til avgjørelse'], ['juks', 'Juks'], ['korr', 'Korrigering'], ['kapplop', 'Kappløp'], ['kommer', 'Kommer'], ['sponsorer', 'Sponsorer'], ['mediekort', 'Mediekort']];
 function render(){
   for (const k in CH) delete CH[k];
   if (!DEMO && !SES) return loginView();
@@ -16,7 +16,7 @@ function render(){
     (DEMO ? '<div class="demo">Demo: tallene er oppdiktet. Med Supabase-nøklene og innlogging vises de ekte.</div>' : '') +
     '<header><span class="ht">' + esc((INTRO[TAB] || [Object.fromEntries(TABS)[TAB] || ''])[0]) + '</span><span class="sp"></span>' + live + '<span class="upd">Oppdatert ' + new Date(DATA.generated).toLocaleTimeString('nb-NO', {hour:'2-digit', minute:'2-digit'}) + '</span>' +
     '<select id="days" aria-label="Periode">' + [1, 7, 30, 90, 365].map(d => '<option value="' + d + '"' + (d === DAYS ? ' selected' : '') + '>' + (d === 1 ? 'Siste døgn' : 'Siste ' + d + ' dager') + '</option>').join('') + '</select>' +
-    '<button id="thm" class="ib" title="Lys eller mørk" aria-label="Bytt mellom lys og mørk"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 3a7 7 0 0 1 0 14z" fill="currentColor"/></svg></button>' + (DEMO ? '' : '<button id="out">Logg ut</button>') + '</header><main>' + introHtml(TAB) + (VIEW[TAB] || (() => ''))(DATA) + '</main></div></div>';
+    '<button id="thm" class="ib" title="Lys eller mørk" aria-label="Bytt mellom lys og mørk"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 3a7 7 0 0 1 0 14z" fill="currentColor"/></svg></button>' + (DEMO ? '' : '<button id="out">Logg ut</button>') + '</header><main>' + avBanner() + introHtml(TAB) + (VIEW[TAB] || (() => ''))(DATA) + '</main></div></div>';
   $('#thm').onclick = () => { themeFlip(); };
   helpWire(); chWire();
   $('#days').onchange = e => { DAYS = +e.target.value; DATA = null; TR = null; render(); };
@@ -33,6 +33,7 @@ function render(){
   if (TAB === 'pubprat') cpWire();
   if (TAB === 'vhf') vhWire();
   if (TAB === 'juks') jkWire();
+  avWire();   // (the strip over every tab, and the tab Til avgjørelse)
   if (TAB === 'korr') krWire();
   if (TAB === 'penger') sgWire();
   if (TAB === 'avis') nwWire();
