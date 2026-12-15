@@ -128,14 +128,14 @@ const PUBSOC = (() => {
     x.mine = true; x.sk = (x.sk || 0) + 1;
     const redraw = () => { if (typeof PUB3 !== 'undefined' && PUB3.panel === 'brag') PUB3.refresh(); };
     cloudRpc('pub_brag_toast', {target:id, wk:wk()}).then(r => {
-      if (r === 'ok'){ toast(L('Skål for «' + peerName(x.boat) + '»!', 'Cheers to «' + peerName(x.boat) + '»!')); if (typeof cloudEv === 'function') cloudEv('pub_brag_toast', {sp:x.sp}); }
+      if (r === 'ok'){ toast(L('Skål for «' + peerBoat(x.boat) + '»!', 'Cheers to «' + peerBoat(x.boat) + '»!')); if (typeof cloudEv === 'function') cloudEv('pub_brag_toast', {sp:x.sp}); }
       else if (r !== 'again'){ x.mine = false; x.sk = Math.max(0, x.sk - 1); toast(L('Det gikk ikke nå.', 'That did not work now.')); }
       redraw();
     }).catch(() => { x.mine = false; x.sk = Math.max(0, x.sk - 1); toast(L('Det gikk ikke nå.', 'That did not work now.')); redraw(); });
   }
   const spName = sp => SPECIES[sp] ? L(SPECIES[sp].no, SPECIES[sp].en) : String(sp || '');
   // the wall's rows for the picture and the panel: [{id, sp, name, kg, boat, user, sk, me, mine}], the biggest first
-  const bragRows = () => (BR.d || []).map(x => ({id:x.id, sp:x.sp, name:spName(x.sp), kg:+x.kg || 0, boat:peerName(x.boat || ''), user:x.user ? peerName(x.user) : '', sk:+x.sk || 0, me:!!x.me, mine:!!x.mine}));
+  const bragRows = () => (BR.d || []).map(x => ({id:x.id, sp:x.sp, name:spName(x.sp), kg:+x.kg || 0, boat:peerBoat(x.boat), user:x.user ? peerName(x.user) : '', sk:+x.sk || 0, me:!!x.me, mine:!!x.mine}));
   function bragHtml(){
     const h = ['<p>' + L('Ukas største fisk fra hver båt som har levert i havna, henger på veggen bak disken. Bare fisk som stemmer med leveringene, kommer opp.',
       'The week\'s biggest fish from each boat that has landed in the harbour hangs on the wall behind the bar. Only fish the landings bear out go up.') + '</p>'];

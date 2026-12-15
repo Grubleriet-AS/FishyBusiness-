@@ -35,6 +35,9 @@
   // s: one part on its own (the orders in the village, the quota as its own app)
   // the company's name while it is being typed on the sheet (a render must not lose it), and a name to offer
   let coDraft = null; const coDefault = () => (S.boatName || 'Havbris') + L(' Fiskeri', ' Fishing');
+  // (CB5, steg 250: the name typed for a new company is asked of the word filter while it is typed, boatNameAsk; a name it refuses is
+  // not founded, the company gets the default name and the player is told; one not answered yet is asked again when founded, ui/phone/14-act.js buylic)
+  let coBad = null, coAskT = 0; const coAsk = v => { clearTimeout(coAskT); v = String(v || '').trim().slice(0, 28); if (!v) return; coAskT = setTimeout(() => boatNameAsk(v, () => { if (coBad === v) coBad = null; }, () => { coBad = v; }), 500); };
   function salg(s){
     // (Jonas 16.11.2026: the app is Toppliste and shows only the leaderboard; Priser and Landinger are tabs of Kvote, 04-kvote.js)
     const H = S.t / 60, s0 = s || 'top', h = ['<div class="ph-c">'];

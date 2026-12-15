@@ -351,7 +351,7 @@ function mbApply(rows){
   for (const r of rows || []){
     if (!r || r.id == null) continue;
     if (D.includes(r.id)){ out.push(r.id); continue; }
-    const d = r.data || {}, nm = '«' + String(d.name || '').replace(/[<>&"]/g, '').slice(0, 30) + '»', k = Math.round(+r.kr || 0);
+    const d = r.data || {}, nm = '«' + peerBoat(String(d.name || '').replace(/[<>&"]/g, '').slice(0, 30)) + '»', k = Math.round(+r.kr || 0);
     // the quota market's rows (KM3): looked at before the boats' logic, so a paid or a back for a right never touches the boat with the same id
     if (r.lk === 'right' || r.lk === 'struct'){ if (mbKm(r, d, k, M) === 'wait') continue; D.push(r.id); out.push(r.id); continue; }
     if (r.kind === 'bid'){ book('baat', k, 'Bud hos Kystmegleren på ' + nm, 'Bid at Kystmegleren on ' + nm); M.mb.held[r.listing] = {kr:-k, name:d.name || ''}; }

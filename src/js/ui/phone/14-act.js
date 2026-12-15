@@ -330,13 +330,14 @@
     else if (a === 'vname'){ const v = vesselById(d.id); if (!v) return; const unn = v.id === S.cur && S.unnamed;
       const nm = (prompt(unn ? L('Hva skal båten hete?', 'What will the boat be called?') : L('Nytt navn på båten', 'New name for the vessel'), unn ? '' : vget(v, 'boatName') || '') || '').replace(/[<>&"]/g, '').trim().slice(0, 20); if (!nm) return;
       // (the boat that goes by her mark is christened: the name painted on, S.unnamed gone; before, the name was set and she stayed unnamed)
-      if (v.id === S.cur){ boatChristen(nm); return; }
-      v.boatName = nm; loreRename(nm); }
+      // (CB5, steg 250: the word filter first, for every boat in the fleet: the profile shows the fleet's names to the others)
+      boatNameAsk(nm, () => { if (v.id === S.cur){ boatChristen(nm); return; } v.boatName = nm; loreRename(nm); save(); render(); }, w => toast(w, 6000)); }
     // the company's name (Jonas 17.11.2026); an AS keeps « AS» at the end, the name as long as when founded (28)
     else if (a === 'coname'){ if (!S.company) return; const as = S.form === 'AS', base = as ? S.company.replace(/ AS$/, '') : S.company;
       let nm = (prompt(L('Nytt navn på rederiet', 'New name for the company'), base) || '').replace(/[<>&"]/g, '').replace(/\s+/g, ' ').trim().replace(/ AS$/i, '').slice(0, as ? 25 : 28);
       if (nm.length < 2 || nm === base) return; if (as) nm += ' AS';
-      const was = S.company; S.company = nm; log('Rederiet ' + was + ' heter nå ' + nm + '.', 'The company ' + was + ' is now called ' + nm + '.'); toast(L('Rederiet heter nå ' + nm + '.', 'The company is now called ' + nm + '.')); save(); }
+      // (CB5, steg 250: the word filter first, as for the boat's name; Jonas 15.12.2026 «Ja, i samme PR»)
+      boatNameAsk(nm, () => { const was = S.company; S.company = nm; log('Rederiet ' + was + ' heter nå ' + nm + '.', 'The company ' + was + ' is now called ' + nm + '.'); toast(L('Rederiet heter nå ' + nm + '.', 'The company is now called ' + nm + '.')); save(); render(); }, w => toast(w, 6000)); }
     // «Selg nå» (B4, V6 A): the broker buys her at once for 90 % of her value (core/09k-market.js mbQuickSell); the loans are paid first
     else if (a === 'vsell'){ const v = vesselById(d.id), w = mbQuickWhy(v); if (w){ if (w !== 'gone') toast(mbWhyTxt(w)); return; }
       const val = mbQuick(v), nm = vget(v, 'boatName');
@@ -430,7 +431,12 @@
       if (!bladB()){ toast(L('Du må stå på blad B i fiskermanntallet for å kjøpe en båt med hjemmel. Se Papirer.', 'You must be on blad B of the fishermen\'s register to buy a boat with a right. See Papers.')); return; }
       const inn = innOK(), x = deal(price, ti, inn); if (!x.ok){ toast(whyText(x) || t('no_cash')); return; }
       { const bk = 'lic:' + O.k + ':' + (d.ti === '0' ? 0 : 1); if (!boatPendOn(bk)){ shopPend = {k:bk, kg:0, t:Date.now()}; return true; } shopPend = null; }   // (28.11.2026: the first tap asks, boatBtn)
-      if (!S.company){ const el = document.getElementById('coName'); S.company = String((el && el.value) || coDraft || '').trim().slice(0, 28) || coDefault(); coDraft = null; log('Rederiet ' + S.company + ' er opprettet.', 'The company ' + S.company + ' is founded.'); }
+      if (!S.company){ const el = document.getElementById('coName'); let cn = String((el && el.value) || coDraft || '').trim().slice(0, 28);
+        const coNo = () => toast(boatNameBad() + ' ' + L('Rederiet heter ' + coDefault() + ' til du gir det et nytt navn i Rederi-appen.', 'The company is called ' + coDefault() + ' until you give it a new name in the Rederi app.'), 8000);
+        if (cn && cn === coBad){ cn = ''; coNo(); }
+        // (a name the server had not answered for yet is asked now: refused, the company takes the default name)
+        else if (cn && typeof boatNameAsk === 'function'){ const asked = cn; boatNameAsk(asked, () => {}, () => { if (S.company === asked){ S.company = coDefault(); coNo(); save(); render(); } }); }
+        S.company = cn || coDefault(); coDraft = null; log('Rederiet ' + S.company + ' er opprettet.', 'The company ' + S.company + ' is founded.'); }
       finance(x, 180); if (inn) S.inUsed = true;
       if (ti && tiKeepOn()) mbMove({v:curVessel()}, {free:true});   // (KM4: the old right kept as a free right, taken off her before the trade-in)
       sub.tikeep = null;
@@ -452,7 +458,7 @@
     return true;
   }
   view.addEventListener('click', e => { const t0 = e.target.closest('[data-pa],[data-act]'); if (!t0 || t0.disabled) return; if (t0.dataset.pa) act(t0.dataset.pa, t0.dataset); else { doAct(t0); render(); } });
-  view.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.mix) return mixSet(e.target.dataset.mix, e.target.value); if (e.target.id === 'hbQ'){ HBUI.q = e.target.value; const l = view.querySelector('.hb-list'); if (l) l.innerHTML = HBUI.list(); return; } if (e.target.id === 'coName') coDraft = e.target.value; else if (e.target.id === 'fbBody') return FEEDBACK.input(e.target.value); panelInput(e); });
+  view.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.mix) return mixSet(e.target.dataset.mix, e.target.value); if (e.target.id === 'hbQ'){ HBUI.q = e.target.value; const l = view.querySelector('.hb-list'); if (l) l.innerHTML = HBUI.list(); return; } if (e.target.id === 'coName'){ coDraft = e.target.value; coAsk(coDraft); } else if (e.target.id === 'fbBody') return FEEDBACK.input(e.target.value); panelInput(e); });
   view.addEventListener('change', e => { if (e.target.id === 'fbFile') return FEEDBACK.pick(e.target.files); if (e.target.id === 'setFlag'){ flagSet(e.target.value); return render(); } panelChange(e); if (e.target.id === 'setAuto') render(); });
   el.querySelector('.ph-nav').addEventListener('click', e => { const t0 = e.target.closest('[data-pa]'); if (t0) act(t0.dataset.pa, t0.dataset); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && isOpen) show(false); });

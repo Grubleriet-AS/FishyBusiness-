@@ -1417,7 +1417,7 @@ function cloudAct(a, d){
   if (a === 'cloudRefShare'){ refShare(); return true; }
   if (a === 'cloudRefLoad'){ CLOUD.ref = null; refLoad(); return true; }
   if (a === 'cloudName'){ const v = String(($('accUser') || {}).value || '').trim(); const w = v ? nameWhy(v) : cloudL('Skriv et brukernavn først.', 'Type a player name first.'); if (w){ toast(w, 6000); const n = $('accUserNote'); if (n){ n.textContent = w; n.classList.add('bad'); } return false; } nameTake(v); return true; }
-  if (a === 'cloudBoat'){ const v = String(($('accBoat') || {}).value || '').trim(); if (!v) return false; boatChristen(v); return true; }
+  if (a === 'cloudBoat'){ const v = String(($('accBoat') || {}).value || '').trim(); if (!v) return false; boatChristenAsk(v); return true; }
   if (a === 'cloudRestore'){ cloudRestore(d && d.id); return true; }
   if (a === 'cloudStat'){ cloudConsent(!CLOUD.consent, null); return true; }
   if (a === 'cloudPush'){ pushToggle(); return true; }
@@ -1510,7 +1510,7 @@ function namesKeep(o){ try { localStorage.setItem(NAMES_KEY, JSON.stringify(o));
 async function namesApply(){
   if (!CLOUD.on || !CLOUD.user || CLOUD.guest) return;
   const k = namesKept(); if (!k.boat && !k.user) return;
-  if (k.boat && S.unnamed) boatChristen(k.boat); delete k.boat;
+  if (k.boat && S.unnamed) boatChristenAsk(k.boat, () => {}); delete k.boat;   // (a name the filter refuses is dropped: nameNudge asks again)
   let r = null; if (k.user){ r = await nameTake(k.user, true); if (r === 'ok' || r === 'taken' || r === 'bad') delete k.user; }
   if (k.user) namesKeep(k); else try { localStorage.removeItem(NAMES_KEY); } catch (e){}
   if (r === 'taken' || r === 'bad') nameAsk(r);
@@ -1565,14 +1565,18 @@ function nameAsk(why, reason){
     modal('<div class="ob"><h2>' + cloudL('Velg et brukernavn', 'Choose a player name') + '</h2><p>' + lead + '</p>' +
       '<label for="nmUser">' + cloudL('Brukernavn', 'Player name') + '</label><input id="nmUser" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="' + cloudL('F.eks. Havfisker88', 'e.g. Seafarer88') + '">' +
       '<p class="note" id="nmUserNote">' + cloudL('Vi har foreslått et navn. Bruk ikke fullt navn. Du kan endre det senere under Innstillinger, Konto.', 'We have suggested a name. Do not use your full name. You can change it later in Settings, Account.') + '</p>' +
-      (S.unnamed ? '<label for="nmBoat2">' + cloudL('Døp båten', 'Name the boat') + '</label><input id="nmBoat2" maxlength="20" autocomplete="off" placeholder="' + cloudL('F.eks. Havbris', 'e.g. Havbris') + '">' : '') +
+      (S.unnamed ? '<label for="nmBoat2">' + cloudL('Døp båten', 'Name the boat') + '</label><input id="nmBoat2" maxlength="20" autocomplete="off" placeholder="' + cloudL('F.eks. Havbris', 'e.g. Havbris') + '"><p class="note" id="nmBoat2Note"></p>' : '') +
       '<div class="btns"><button class="btn primary" id="nmUserGo">' + cloudL('Lagre', 'Save') + '</button></div></div>');
     const note = document.getElementById('nmUserNote'), go = document.getElementById('nmUserGo');
     nameSuggest().then(v => { const e = document.getElementById('nmUser'); if (e && !e.value && v) e.value = v; });
     go.onclick = async () => { const v = String(document.getElementById('nmUser').value || '').trim();
       const w = v ? nameWhy(v) : cloudL('Skriv et brukernavn, ett ord på 3–20 tegn.', 'Type a player name, one word of 3–20 characters.'); if (w){ note.textContent = w; note.classList.add('bad'); return; }
-      go.disabled = true; const r = await nameTake(v, true); go.disabled = false;
-      if (r === 'ok'){ const bn = String((document.getElementById('nmBoat2') || {}).value || '').trim(); if (bn && S.unnamed) boatChristen(bn); document.getElementById('modal').hidden = true; stop(); }
+      // (the boat's name is asked of the word filter before the player's name is taken, so a name it refuses keeps the card open; CB5)
+      const bn = String((document.getElementById('nmBoat2') || {}).value || '').trim(), bnote = document.getElementById('nmBoat2Note');
+      go.disabled = true; if (bn && S.unnamed && !(await boatNameOk(bn))){ go.disabled = false; if (bnote){ bnote.textContent = boatNameBad(); bnote.classList.add('bad'); } return; }
+      if (bnote){ bnote.textContent = ''; bnote.classList.remove('bad'); }
+      const r = await nameTake(v, true); go.disabled = false;
+      if (r === 'ok'){ if (bn && S.unnamed) boatChristen(bn); document.getElementById('modal').hidden = true; stop(); }
       else if (r === 'taken') note.textContent = cloudL('«' + v + '» er tatt. Velg et annet.', '«' + v + '» is taken. Choose another.');
       else if (r === 'bad') note.textContent = cloudL('Det navnet går ikke. Velg et annet.', 'That name will not do. Choose another.');
       else { document.getElementById('modal').hidden = true; stop(); toast(cloudL('Kunne ikke lagre brukernavnet nå. Du blir spurt igjen neste gang.', 'Could not save the player name now. You will be asked again next time.')); } };
@@ -1586,6 +1590,17 @@ function guestOpenAsk(){
   const go = () => { if (tutOn()) return; const m = document.getElementById('modal'); if (m && !m.hidden){ setTimeout(go, 4000); return; } if (CLOUD.openAsked) return; CLOUD.openAsked = true; guestAsk(guestDue() ? 'due' : 'soft'); };
   setTimeout(go, 6000);
 }
+// CB5 (steg 250): the server's word filter is asked before the boat is named (boat_name_check, supabase/migrations/20261215120000_cb5_batnavn.sql;
+// the same test as the player's name). Without the cloud, offline, or a server without the function (404) or that says 'wait' (asked too
+// often), the name goes through: the server washes it for the others where it is read anyway («Ukjent båt»), and the player keeps it.
+// ok() at once without the cloud (the artifact, the tests), else when the server has answered; bad(why) when it said no
+function boatNameAsk(nm, ok, bad){
+  nm = String(nm || '').trim(); if (!nm) return;
+  if (typeof CLOUD === 'undefined' || !CLOUD.on || !CLOUD.user){ ok(); return; }
+  cloudRpc('boat_name_check', {name:nm}).then(r => String(r || '').replace(/"/g, '') === 'bad' ? bad(boatNameBad()) : ok(), () => ok());
+}
+const boatNameOk = nm => new Promise(r => { if (!String(nm || '').trim()) r(false); else boatNameAsk(nm, () => r(true), () => r(false)); });
+const boatNameBad = () => cloudL('Det navnet går ikke. Andre spillere ser navnet, så velg et annet.', 'That name will not do. Other players see the name, so choose another.');
 // without the cloud (the artifact, the tests) there is no registering: the boat is named at the same point, after the second landing or
 // from the second opening (the tests, #notut, land many times and get it only when they ask). A registered player whose boat still goes
 // by her mark (the name was optional when the account was made; Jonas 17.11.2026: «mange spillere ikke har døpt båtene sine, så kanskje
@@ -1600,9 +1615,12 @@ function nameNudge(force){
   NAME_ASKED = true; if (cloud) S.nameNudgeN = (S.nameNudgeN || 0) + 1;
   const go = () => { const m = document.getElementById('modal'); if (m && !m.hidden){ setTimeout(go, 4000); return; } if (!S.unnamed) return;
     modal('<div class="ob"><h2>' + cloudL('Døp båten', 'Name the boat') + '</h2><p>' + cloudL('Båten har gått på registreringsmerket lenge nok. Hva skal hun hete?', 'The boat has gone by her registration mark long enough. What will she be called?') + (cloud ? ' ' + cloudL('Navnet males på skroget, og andre spillere ser det ved båten din.', 'The name is painted on the hull, and other players see it beside your boat.') : '') + '</p>' +
-      '<label for="nmBoat">' + cloudL('Båtens navn', 'Boat name') + '</label><input id="nmBoat" maxlength="20" autocomplete="off" placeholder="' + cloudL('F.eks. Havbris', 'e.g. Havbris') + '">' +
-      '<div class="btns"><button class="btn" data-close>' + cloudL('Senere', 'Later') + '</button><button class="btn primary" data-close id="nmGo">' + cloudL('Døp båten', 'Name her') + '</button></div></div>');
-    document.getElementById('nmGo').addEventListener('click', () => boatChristen(document.getElementById('nmBoat').value)); };
+      '<label for="nmBoat">' + cloudL('Båtens navn', 'Boat name') + '</label><input id="nmBoat" maxlength="20" autocomplete="off" placeholder="' + cloudL('F.eks. Havbris', 'e.g. Havbris') + '"><p class="note" id="nmBoatNote"></p>' +
+      '<div class="btns"><button class="btn" data-close>' + cloudL('Senere', 'Later') + '</button><button class="btn primary" id="nmGo">' + cloudL('Døp båten', 'Name her') + '</button></div></div>');
+    // (the card stays open until the name is painted on: a name the word filter refuses is said under the field; CB5, steg 250)
+    const go2 = document.getElementById('nmGo'), note = document.getElementById('nmBoatNote');
+    go2.addEventListener('click', () => { const v = String(document.getElementById('nmBoat').value || '').trim(); if (!v || go2.disabled) return;
+      go2.disabled = true; boatChristenAsk(v, w => { go2.disabled = false; note.textContent = w; note.classList.add('bad'); }, () => { go2.disabled = false; document.getElementById('modal').hidden = true; }); }); };
   setTimeout(go, 2500);
 }
 let NAME_ASKED = false;

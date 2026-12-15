@@ -354,6 +354,12 @@ const NOTUT = /notut/.test(location.hash) && /^(localhost|127\.0\.0\.1|\[::1\])$
 function boatUnnamed(){ S.unnamed = true; S.boatName = regText(regOf(S.boat)) || 'T-0-LK'; }
 function boatChristen(nm){ nm = String(nm || '').trim().slice(0, 20); if (!nm) return false; const was = S.boatName; S.boatName = nm; delete S.unnamed;
   log('Døpte båten «' + nm + '». Navnet er malt på skroget.', 'Named the boat «' + nm + '». The name is painted on the hull.'); if (was !== nm) pressPut('name', {type:S.boat.type}); if (typeof loreRename === 'function') loreRename(nm); save(); refreshAll(); return was !== nm; }
+// the christening the player does (the cards, the account, the fleet): the server's word filter is asked first (CB5, steg 250, Jonas
+// 14.12.2026: «Ja, i et eget steg»; boatNameAsk in ui/10f-cloud.js). A name it refuses is not painted on: bad() tells the player (else a
+// toast), and she keeps the name she had; done() after she is named (at once without the cloud). boatChristen itself stays as it was
+// (the names kept on the device are asked here too, namesApply)
+function boatChristenAsk(nm, bad, done){ nm = String(nm || '').trim().slice(0, 20); if (!nm) return;
+  boatNameAsk(nm, () => { boatChristen(nm); if (done) done(); }, w => { if (bad) bad(w); else toast(w, 6000); }); }
 function showIntro(namesOnly){
   const L = (no, en) => S.lang === 'no' ? no : en;
   if (!namesOnly && !NOTUT && !LETTER.read){ showLetter(() => { LETTER.read = true; showIntro(); }); return; }
