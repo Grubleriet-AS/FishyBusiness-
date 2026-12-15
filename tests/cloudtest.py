@@ -288,6 +288,21 @@ async def main():
         fb = [c[0] for c in calls[n0:] if c[0].startswith('save_put')]
         check(fb == ['save_put2', 'save_put', 'save_put'], 'a database without the new function: the game falls back to the old put, and asks only once', fb)
         code = await pg.evaluate("async () => { S.company = 'Skytest AS'; S.lastReal = Date.now(); save(); return await saveCode(); }")
+        # the age by country (steg 235, core/00b-game-site.js consentAge): a 14-year-old in Germany (16) who says yes is sent as a no; a yes
+        # without the year of birth keeps the dialog open and sends nothing; the switch in Settings asks the year and the country, as at the start
+        n1 = len(calls)
+        age = await pg.evaluate("""async () => { const o = {}; const sleep = ms => new Promise(r => setTimeout(r, ms));
+          cloudAsk(); o.lands = document.querySelectorAll('#cgLand option').length; o.pick = document.getElementById('cgLand').value;
+          document.getElementById('cgYear').value = String(new Date().getFullYear() - 14); document.getElementById('cgLand').value = 'DE';
+          document.getElementById('cgYes').click(); await sleep(400); o.consent = CLOUD.consent;
+          cloudAsk(); document.getElementById('cgYes').click(); await sleep(200); o.open = !document.getElementById('modal').hidden; o.note = document.getElementById('cgNote').textContent;
+          document.getElementById('modal').hidden = true;
+          PHONE.open('innst'); PHONE.dact('innst', 'cloudStat', {}); await sleep(200); o.asked = !!document.getElementById('cgLand'); document.getElementById('modal').hidden = true; PHONE.show(false);
+          return o; }""")
+        sent = [c[1] for c in calls[n1:] if c[0] == 'tm_consent']
+        check(age['lands'] == 31 and age['pick'] == 'NO' and sent[:1] == [{'yes': False, 'birth_year': None}] and age['consent'] is False and len(sent) == 1
+              and age['open'] and 'fødselsåret' in age['note'] and age['asked'],
+              'the age follows the country: a 14-year-old in Germany is sent as a no; a yes without the year of birth sends nothing; the switch in Settings asks the year and the country', {'age': age, 'sent': sent})
         print('errors:', errs[:3]); await ctx.close()
 
         # 3. a new device: the account's save replaces the empty one here

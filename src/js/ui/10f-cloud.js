@@ -612,6 +612,11 @@ function cloudStart(){
 //   terms27: § 5, § 10 and «Juks og utestenging» from 15 January 2027 (steg 180 U4, docs/planer/utestenging.md), 30 days ahead by § 13
 //   lag26: «Fiskarlaget ditt» and «Vennene dine» in the privacy policy, 8 December 2026 (PR #441), told as the release brings them
 const NOTES = [
+  // steg 235 (15.12.2026): Link (Stripe) sells, the pages in English, the age for the statistics by country; told from the release on
+  {key:'dsb_terms_link_2026', from:Date.UTC(2026, 11, 15, 23), end:Date.UTC(2027, 1, 15), made:Date.UTC(2026, 11, 15, 23), title:['Nytt i vilkårene', 'Terms updated'],
+    text: () => ['Vilkårene og personvernerklæringen er oppdatert. Kjøp betales nå gjennom Link fra Stripe, som viser prisen i din valuta. Aldersgrensen for å dele statistikk følger landet du bor i. Sidene finnes også på engelsk.',
+      'The terms and the privacy policy have been updated. Purchases are now paid through Link from Stripe, which shows the price in your currency. The age for sharing statistics follows the country you live in. The pages are in English too.'],
+    pages:[['vilkar', 'Vilkårene', 'Terms', 's6', 's6'], ['personvern', 'Personvern', 'Privacy', 'barn', 'children']]},
   {key:'dsb_terms_2027', from:Date.UTC(2027, 0, 14, 23), end:Date.UTC(2027, 1, 15), made:Infinity, title:['Nye vilkår', 'New terms'],
     text: now => [(now ? 'Vilkårene og personvernerklæringen er endret fra 15. januar 2027.' : 'Vilkårene og personvernerklæringen endres fra 15. januar 2027.') +
       ' Det nye gjelder advarsler og stengning når lagringen er endret utenfor spillet, og hvordan du klager.',
@@ -647,15 +652,38 @@ function cloudAsk(){
   modal('<div class="ob"><h2>' + cloudL('Bruksstatistikk', 'Usage statistics') + '</h2><p>' +
     cloudL('Vil du dele hvordan du spiller, for å gjøre spillet bedre? Det gjelder spilletid, hvilke deler av spillet du bruker, feil og bildetakt. Vi lagrer ikke IP-adressen din eller hvor du er, og du kan ombestemme deg i Innstillinger.', 'Will you share how you play, to make the game better? That is play time, which parts of the game you use, errors and frame rate. We do not store your IP address or where you are, and you can change your mind in Settings.') +
     '</p><label for="cgYear">' + cloudL('Fødselsår', 'Year of birth') + '</label><input id="cgYear" type="number" inputmode="numeric" min="' + (y - 100) + '" max="' + y + '" placeholder="' + (y - 30) + '">' +
-    '<p class="note">' + cloudL('Under 13 år kan du ikke samtykke selv (personopplysningsloven § 5), og da deles ingenting.', 'Under 13 you cannot consent yourself, and then nothing is shared.') + ' <a href="' + legalHref('personvern', cloudLang() === 'en') + '" target="_blank">' + cloudL('Personvern', 'Privacy') + '</a></p>' +
-    '<div class="btns"><button class="btn" id="cgNo" data-close>' + cloudL('Nei takk', 'No thanks') + '</button><button class="btn primary" id="cgYes" data-close>' + cloudL('Ja, del', 'Yes, share') + '</button></div></div>');
-  const ans = yes => { const by = +(document.getElementById('cgYear') || {}).value || null; cloudConsent(yes, by); };
-  document.getElementById('cgYes').addEventListener('click', () => ans(true)); document.getElementById('cgNo').addEventListener('click', () => ans(false));
+    '<label for="cgLand">' + cloudL('Hvor bor du?', 'Where do you live?') + '</label><select id="cgLand">' + cloudLands() + '</select>' +
+    '<p class="note" id="cgNote">' + cloudL('Er du yngre enn grensen der du bor (13–16 år), kan du ikke samtykke selv, og da deles ingenting.', 'If you are younger than the age where you live (13 to 16), you cannot consent yourself, and then nothing is shared.') + ' <a href="' + legalHref('personvern', cloudLang() === 'en') + '#' + (cloudLang() === 'en' ? 'children' : 'barn') + '" target="_blank">' + cloudL('Personvern', 'Privacy') + '</a></p>' +
+    '<div class="btns"><button class="btn" id="cgNo" data-close>' + cloudL('Nei takk', 'No thanks') + '</button><button class="btn primary" id="cgYes">' + cloudL('Ja, del', 'Yes, share') + '</button></div></div>');
+  const val = () => ({by:+(document.getElementById('cgYear') || {}).value || null, cc:(document.getElementById('cgLand') || {}).value || ''});
+  // (a yes needs the year of birth: without it the age cannot be known, GDPR art. 8 nr. 2; steg 235)
+  document.getElementById('cgYes').addEventListener('click', () => {
+    const v = val();
+    if (!v.by){ const n = document.getElementById('cgNote'); if (n) n.textContent = cloudL('Skriv fødselsåret ditt for å dele.', 'Enter your year of birth to share.'); const i = document.getElementById('cgYear'); if (i) i.focus(); return; }
+    const m = document.getElementById('modal'); if (m) m.hidden = true; cloudConsent(true, v.by, v.cc);
+  });
+  document.getElementById('cgNo').addEventListener('click', () => cloudConsent(false, null, ''));
 }
-async function cloudConsent(yes, by){
-  try { await cloudRpc('tm_consent', {yes, birth_year:by}); } catch (e){ console.error(e); return; }
-  const kid = by && by > new Date().getFullYear() - 13;
-  CLOUD.consent = yes && !kid;
+// The countries for «Hvor bor du?» (steg 235): the EEA's 30, Norway first and the rest by name in the player's language, and «a country
+// outside the EU and EEA» last. In Norwegian Norway is chosen to start with; in English none is, and none chosen counts as the strictest
+// age (consentAge, core/00b-game-site.js)
+function cloudLands(){
+  const en = cloudLang() === 'en'; let dn = null;
+  try { dn = new Intl.DisplayNames([en ? 'en' : 'nb'], {type:'region'}); } catch (e){}
+  const nm = c => (dn && dn.of(c)) || c;
+  const cs = Object.keys(CONSENT_AGE).filter(c => c !== 'XX' && c !== 'NO').sort((a, b) => nm(a).localeCompare(nm(b), en ? 'en' : 'nb'));
+  const o = (c, t, sel) => '<option value="' + c + '"' + (sel ? ' selected' : '') + '>' + t + '</option>';
+  return (en ? o('', 'Choose', true) : '') + o('NO', nm('NO'), !en) + cs.map(c => o(c, nm(c), false)).join('') +
+    o('XX', cloudL('Et land utenfor EU og EØS', 'A country outside the EU and EEA'), false);
+}
+// the answer: a yes from someone under the age where they live (consentOk, core/00b-game-site.js) is sent as a no, so nothing is gathered
+// and the server keeps no year of birth (tm_consent keeps it only with consent; its own floor of 13 stands)
+async function cloudConsent(yes, by, cc){
+  const ok = !!yes && consentOk(by, cc, new Date().getFullYear());
+  // (a no stops the gathering here at once, before the server has answered or if it never does; a yes waits for the server)
+  if (!ok){ CLOUD.consent = false; CLOUD.sid = null; CLOUD.q = []; }
+  try { await cloudRpc('tm_consent', {yes:ok, birth_year:ok ? by : null}); } catch (e){ console.error(e); return; }
+  CLOUD.consent = ok;
   if (CLOUD.consent) cloudBegin(); else { CLOUD.sid = null; CLOUD.q = []; }
 }
 function cloudBegin(){
@@ -1430,7 +1458,8 @@ function cloudAct(a, d){
   if (a === 'cloudName'){ const v = String(($('accUser') || {}).value || '').trim(); const w = v ? nameWhy(v) : cloudL('Skriv et brukernavn først.', 'Type a player name first.'); if (w){ toast(w, 6000); const n = $('accUserNote'); if (n){ n.textContent = w; n.classList.add('bad'); } return false; } nameTake(v); return true; }
   if (a === 'cloudBoat'){ const v = String(($('accBoat') || {}).value || '').trim(); if (!v) return false; boatChristenAsk(v); return true; }
   if (a === 'cloudRestore'){ cloudRestore(d && d.id); return true; }
-  if (a === 'cloudStat'){ cloudConsent(!CLOUD.consent, null); return true; }
+  // (turning it on asks the year of birth and the country, as at the start; before, the switch gave consent without either: steg 235)
+  if (a === 'cloudStat'){ if (CLOUD.consent) cloudConsent(false, null, ''); else cloudAsk(); return true; }
   if (a === 'cloudPush'){ pushToggle(); return true; }
   if (a === 'cloudPushCat'){ pushCatToggle(d && d.k); return true; }
   if (a === 'cloudRelog'){ cloudRelog(); return true; }

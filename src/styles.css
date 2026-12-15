@@ -513,7 +513,7 @@ body.vplot #logbook{display:none}
 #tip{position:fixed;z-index:var(--z-tip);max-width:280px;background:var(--m-tint-warn,#fffbe9);color:var(--m-ink,#1c2a33);border-radius:12px;padding:11px 13px 9px;box-shadow:0 10px 30px rgba(0,0,0,.35);font:14px/1.4 var(--sans)}
 #tip p{margin:0 0 8px} .tip-b{display:flex;gap:8px;justify-content:flex-end} #tipAlt{background:transparent!important;color:var(--m-muted,#5b6a73)!important} .tip-b button{border:0;border-radius:8px;padding:5px 10px;font:600 12.5px var(--sans);cursor:pointer;background:var(--m-tint-warn,#e7e1cc);color:var(--m-ink,#1c2a33)} .tip-b #tipOk{background:var(--mag);color:#fff}
 .tip-arrow{position:absolute;width:14px;height:14px;background:var(--m-tint-warn,#fffbe9);transform:rotate(45deg)}
-.ob label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px} .ob input{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:15px;background:var(--paper);color:var(--ink)}
+.ob label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px} .ob input,.ob select{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:15px;background:var(--paper);color:var(--ink)} .ob select{min-height:48px}
 #ecdisTop{display:none}
 /* the compass rose on the chart plotter (07.12.2026, a player's wish): true north, which the chart's own «up» is not far east or west
    (the grid's north), and the way the bow points; never in the way of a finger */
