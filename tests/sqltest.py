@@ -1297,6 +1297,29 @@ def main():
         HBx = {'pl': sql("select public.admin_hb(8)", B, 'authenticated', expect_err=True), 'mfa': sql("select public.admin_hb(8)", AD1, 'authenticated', expect_err=True)}
         print(ok(HBr['players'] == 2 and HBr['tips']['guide']['seen'] == 2 and HBr['tips']['guide']['skip'] == 0 and HBr['tips']['ekko']['skip'] == 1 and HBr['tips']['ekko']['seen'] == 0 and HBx['pl'][0] and HBx['mfa'][0]),
               "Håndboka's drips: players who read and who skipped from each tip; only the admin with MFA reads it", HBr)
+        # Håndboka as a reference work (OV7, steg 246, 20261215120000_oppslag.sql): pages opened (times, players), «Fant du svaret?» per page,
+        # opened from a web page and shared; the searches without an answer, the same text in another case or with spaces one, an empty one
+        # left out; the links used per place and page, and the grey ones; what is older than the weeks asked for is left out; only the
+        # admin with MFA reads it
+        sql("""insert into public.events (player_id, kind, data) values ('user_01FN1', 'hbs', '{"id":"lott"}'), ('user_01FN1', 'hbs', '{"id":"lott"}'), ('user_01FN3', 'hbs', '{"id":"lott"}'),
+            ('user_01FN3', 'hbs', '{"id":"hjemmel"}'), ('user_01FN1', 'hbsvar', '{"id":"lott","ja":true}'), ('user_01FN3', 'hbsvar', '{"id":"lott","ja":false}'), ('user_01FN1', 'hblink', '{"id":"lott","ok":true}'),
+            ('user_01FN3', 'hbdel', '{"id":"hjemmel"}'), ('user_01FN1', 'hbq', '{"q":"Hvor er Seien ","n":0}'), ('user_01FN3', 'hbq', '{"q":"hvor er seien","n":2}'), ('user_01FN3', 'hbq', '{"q":"  "}'),
+            ('user_01FN1', 'hjelp', '{"s":"kvote","a":"torskekvoten"}'), ('user_01FN3', 'hjelp', '{"s":"kvote","a":"torskekvoten"}'), ('user_01FN3', 'hjelp', '{"s":"ord:sløy","a":"lasterommet-fullt"}'),
+            ('user_01FN1', 'hjelp_mangler', '{"s":"bank"}'), ('user_01FN3', 'hjelp_mangler', '{"s":"bank"}')""")
+        sql("""insert into public.events (player_id, kind, data, ts) values ('user_01FN1', 'hbs', '{"id":"gammel"}', now() - interval '20 weeks'),
+            ('user_01FN1', 'hjelp', '{"s":"ord:lott","a":"lott"}', now() - interval '1 hour'), ('user_01FN1', 'hbs', '{"id":"lott"}', now() - interval '1 hour' + interval '300 milliseconds'),
+            ('user_01FN1', 'hblink', '{"id":"hjemmel","ok":false}', now() - interval '2 hours')""")
+        OVr = json.loads(sql("select public.admin_oppslag(8)", AD2, 'authenticated'))
+        OVx = {'pl': sql("select public.admin_oppslag(8)", B, 'authenticated', expect_err=True), 'mfa': sql("select public.admin_oppslag(8)", AD1, 'authenticated', expect_err=True)}
+        OVs = {x['id']: x for x in OVr.get('sider', [])}
+        # (opened: lott 3 hbs, the hbs after «Les mer» inside the book, whose hjelp is not counted again, and the web link with ok; torskekvoten
+        # and lasterommet-fullt only from the links outside the book; hjemmel's web link without ok came but opened nothing)
+        print(ok(OVr.get('players') == 2 and OVs.get('lott', {}).get('n') == 5 and OVs['lott'].get('p') == 2 and OVs['lott'].get('ja') == 1 and OVs['lott'].get('nei') == 1 and OVs['lott'].get('lenke') == 1
+                 and OVs.get('torskekvoten', {}).get('n') == 2 and OVs['torskekvoten'].get('p') == 2 and OVs.get('lasterommet-fullt', {}).get('n') == 1
+                 and OVs.get('hjemmel', {}).get('del') == 1 and OVs['hjemmel'].get('n') == 1 and OVs['hjemmel'].get('lenke') == 1 and 'gammel' not in OVs and OVr.get('sok') == [{'q': 'hvor er seien', 'n': 2, 'p': 2, 'treff': 1.0}]
+                 and {(x['s'], x['a'], x['n'], x['p']) for x in OVr.get('hjelp', [])} == {('kvote', 'torskekvoten', 2, 2), ('ord:sløy', 'lasterommet-fullt', 1, 1), ('ord:lott', 'lott', 1, 1)}
+                 and OVr.get('mangler') == [{'s': 'bank', 'n': 2, 'p': 2}] and OVx['pl'][0] and OVx['mfa'][0]),
+              "Håndboka as a reference work: pages read with «Fant svaret», the searches without an answer (one text whatever the case), the links and the grey «?»; only the admin with MFA reads it", OVr)
         # friends (20261009180000_friends.sql): a code, a request by code and by the hashed id, accepted both ways, the friend's boat
         # wherever it is and also when it went quiet long ago, no guest, no stranger reads, and either can end it
         sql("insert into public.players (id, guest) values ('user_01FRA', false), ('user_01FRB', false), ('user_01FRC', false) on conflict do nothing")

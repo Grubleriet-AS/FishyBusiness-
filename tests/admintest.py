@@ -42,6 +42,29 @@ async def main():
         # grey buttons showed, the «Mer» folds opened, the days from blad B to the first right, and the new tips in the handbook's list
         await pg.click('nav button[data-t="trakt"]'); await pg.wait_for_timeout(400); rg = await pg.evaluate("document.querySelector('main').innerText")
         check(all(s in rg for s in ('Kvoter og regler i klartekst', 'Leveringer med noe inndratt', '19 av 412', 'Fra blad B til første hjemmel', 'Banken vil se tre leveringer', 'Båthandel: større båter', 'Halve torskekvoten', 'Egen kvote')), 'the funnel has the card for the quotas and rules in plain words, and the handbook the new tips', [s for s in ('Kvoter og regler i klartekst', '19 av 412', 'Halve torskekvoten') if s not in rg])
+        # steg 246 (OV7, admin_oppslag): the handbook measured: the pages most read with their titles (put in by the build) and «Fant
+        # svaret» per page, the searches without an answer (a player's text, escaped), the links used (a word in Ordboka as the word, not
+        # its stem), the grey «?»; in both formats, the tables scrolling inside the card and never the page
+        ov = {}
+        for nm, w, h in (('staaende', 800, 1280), ('liggende', 1280, 800)):
+            await pg.set_viewport_size({'width': w, 'height': h}); await pg.click('nav button[data-t="trakt"]'); await pg.wait_for_timeout(400)
+            ov[nm] = await pg.evaluate("""(() => { const m = document.querySelector('main'), cs = [...m.querySelectorAll('.card')].filter(c => /^Håndboka: /.test(c.querySelector('h3') ? c.querySelector('h3').textContent : ''));
+              return {t:m.innerText, html:m.innerHTML, n:cs.length, wide:document.scrollingElement.scrollWidth - innerWidth, out:cs.filter(c => c.getBoundingClientRect().right > innerWidth + 1).length}; })()""")
+            # (the picture: the four cards, from the KPI row above them, as one clip of the whole page)
+            box = await pg.evaluate("""(() => { const cs = [...document.querySelectorAll('main .card')].filter(c => /^Håndboka: /.test(c.querySelector('h3') ? c.querySelector('h3').textContent : '')); if (!cs.length) return null;
+              const g = cs[0].previousElementSibling && cs[0].previousElementSibling.classList.contains('grid') ? cs[0].previousElementSibling : cs[0], a = g.getBoundingClientRect(), b = cs[cs.length - 1].getBoundingClientRect();
+              return {x:0, y:a.top + scrollY - 8, width:innerWidth, height:b.bottom - a.top + 16}; })()""")
+            if box: await pg.screenshot(path='admin_oppslag_%s.png' % nm, full_page=True, clip=box)
+        await pg.set_viewport_size({'width': 1100, 'height': 900})
+        # (the page's title and Ordboka's word as the build put them in, from src/handbok/lott.json and ui/05k-ordbok.js, so a page's new
+        # wording does not turn this red; the word must be another than the stem «sløy»)
+        nv = await pg.evaluate("OV_NAVN ? [OV_NAVN.t.lott || '', OV_NAVN.ord['sløy'] || ''] : ['', '']")
+        want = ('Håndboka: de mest leste sidene', nv[0] or 'lott-tittel', 'Fant svaret', 'Håndboka: søk uten treff', 'hvor er seien', '<b>kan jeg selge båten</b>',
+                'Håndboka: lenkene som brukes', '«%s»' % (nv[1] if nv[1] != 'sløy' else '?'), 'Kvota er full', '«Mer» på varekortene', '«Les mer» i Ordboka', 'Håndboka: grå «?»', 'bank', 'Svarer dårligst')
+        ot = ov['staaende']['t']
+        check(all(s in v['t'] for s in want for v in ov.values()) and not any('<b>kan jeg' in v['html'] for v in ov.values()) and all(v['n'] == 4 and v['wide'] <= 0 and v['out'] == 0 for v in ov.values()),
+              'Håndboka i trakt-fanen: mest leste sider med tittel og «Fant svaret», søk uten treff (escapet), lenkene (ordet, ikke stammen) og de grå «?», i begge formater uten at siden blir bredere',
+              {'mangler': {k: [s for s in want if s not in v['t']] for k, v in ov.items()}, 'kort': {k: [v['n'], v['wide'], v['out']] for k, v in ov.items()}})
         # the race (KL3, steg 118, admin_lop): the sums, the share with trim and with a hop to the start, the flags, never a name
         await pg.click('nav button[data-t="kapplop"]'); await pg.wait_for_timeout(200); lp = await pg.evaluate("document.querySelector('main').innerText")
         check(all(s in lp for s in ('Påmeldt', 'I mål', 'Brutt', 'Med trim i en etappe', 'Hoppet til startstreken', 'Snittida per klasse', 'Sakte', 'Havfartøy', 'Hvorfor forsøkene ble brutt', 'Forsøkene med merke', 'Sporet (sprang)')),

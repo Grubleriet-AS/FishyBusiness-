@@ -8740,3 +8740,15 @@
 2026-12-15 08:01	ccr-5e1ba2f4-pusvyd	fcad48a	hbtest	OK	47	lite	samtidig	
 2026-12-15 08:01	ccr-5e1ba2f4-pusvyd	fcad48a	itemcardtest	OK	17	lite	samtidig	
 2026-12-15 08:01	ccr-5e1ba2f4-pusvyd	fcad48a	trip2	OK	12	lite	samtidig	
+2026-12-15 10:04	ccr-5e1ba2f4-pusvyd	49261e2+	admintest	FEIL	37	lite	alene	FEIL Håndboka i trakt-fanen: mest leste sider med tittel og «Fant svaret», søk uten treff (escapet), lenkene (ordet, ikke stammen) og de grå «?», i begge format
+2026-12-15 10:05	ccr-5e1ba2f4-pusvyd	49261e2+	admintest	OK	36	lite	alene	
+2026-12-15 10:06	ccr-5e1ba2f4-pusvyd	49261e2+	admintest	OK	37	lite	alene	
+2026-12-15 10:09	ccr-5e1ba2f4-pusvyd	49261e2+	admintest	OK	36	lite	alene	
+2026-12-15 10:10	ccr-5e1ba2f4-pusvyd	49261e2+	admintest	OK	37	lite	alene	
+2026-12-15 10:11	ccr-5e1ba2f4-pusvyd	49261e2+	sqltest	FEIL	38	lite	alene	avsluttet med kode 1
+2026-12-15 10:16	ccr-5e1ba2f4-pusvyd	49261e2+	sqltest	OK	246	lite	alene	
+2026-12-15 10:17	ccr-5e1ba2f4-pusvyd	49261e2+	csptest	OK	92	lite	samtidig	
+2026-12-15 10:17	ccr-5e1ba2f4-pusvyd	49261e2+	kanaltest	OK	44	lite	samtidig	
+2026-12-15 10:24	ccr-5e1ba2f4-pusvyd	49261e2+	admintest	OK	39	lite	samtidig	
+2026-12-15 10:28	ccr-5e1ba2f4-pusvyd	49261e2+	sqltest	OK	248	lite	samtidig	
+2026-12-15 10:32	ccr-5e1ba2f4-pusvyd	49261e2+	sqltest	FEIL	235	lite	alene	FEIL Håndboka as a reference work: pages read with «Fant svaret», the searches without an answer (one text whatever the case), the links and the grey «?»; only 
