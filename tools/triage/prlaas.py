@@ -22,7 +22,16 @@ writes that line, so a PR still in the gate counts too). Then:
     python3 tools/triage/prlaas.py [--lukk] [--json]     the decision for the open PRs now (gh api), and closing the old ones
     python3 tools/triage/prlaas.py --filer F…            may a middels or hoy fix that touches these files get a PR now? Exits 1 if not.
                                                          Run in the fix's checkout: the patch notes' change is read from git
+    python3 tools/triage/prlaas.py --reservasjoner       the registrations now: every open PR against the working branch with a
+                                                         `filer:` line (steg 258), one line each, and the ones that clash
+    python3 tools/triage/prlaas.py --reserver N          may PR N keep the files on its `filer:` line? Exits 1 when an older open
+                                                         registration holds one of them (then close N and take another step)
     python3 tools/triage/prlaas.py --selftest            the checks of this file
+
+A registration (steg 258, FS1, 15.12.2026): whoever starts a step and cannot push the line under «Øktene som kjører» (Codex, whose
+push guard protects the working branch) opens a draft PR against the working branch with `steg: N` and `filer: a, b` in its
+description before building. Its files join the locked ones above from that moment, before anything is committed (a lav fix still
+passes, as Jonas said for the lock), and `--reserver` gives the later of two PRs that want the same file a no.
 
 Prints `PR-LÅS {json}` last: {"lav": true, "middels": bool, "hoy": bool, "filer": […], "blokkert_av": [n…], "lukk": [n…]}. Exits 0.
 """
@@ -60,6 +69,36 @@ def ours(p):
     return p.get('state') == 'open' and bref == WORK and str(ref or '').startswith(PREFIX)
 
 
+FILER_LINE = re.compile(r'^\s*filer:\s*(.+)$', re.I | re.M)
+
+
+def planlagt(body):
+    """The files a PR reserves: the line `filer: a, b c` in its description (steg 258, FS1). Commas, spaces and backticks separate."""
+    m = FILER_LINE.search(body or '')
+    return [f for f in re.split(r'[,\s`]+', m.group(1)) if f] if m else []
+
+
+def registrert(p):
+    """An open PR against the working branch from any branch (Codex' codex/…, a session's own, the routine's) with a `filer:` line."""
+    base = p.get('base') or {}
+    bref = base.get('ref') if isinstance(base, dict) else base
+    return p.get('state') == 'open' and bref == WORK and bool(planlagt(p.get('body')))
+
+
+def konflikter(prs):
+    """The registrations that want a file an older open registration holds: [{'pr', 'mot', 'filer'}]. The oldest keeps it (created_at,
+    then the number); the later one gets no and must not build on those files."""
+    holds, out = {}, []
+    for p in sorted((p for p in prs if registrert(p)), key=lambda p: (str(p.get('created_at') or ''), p.get('number') or 0)):
+        mine = planlagt(p.get('body'))
+        clash = sorted({holds[f] for f in mine if f in holds})
+        if clash:
+            out.append({'pr': p['number'], 'mot': clash[0], 'filer': sorted(f for f in mine if f in holds and holds[f] == clash[0])})
+            continue
+        for f in mine: holds[f] = p['number']
+    return out
+
+
 def decide(prs, now, frist_t=FRIST_T):
     """The lock from the open PRs. A PR may carry 'files' (the paths it touches; main() fetches them for the waiting ones)."""
     waiting = [p for p in prs if ours(p) and klasse(p) in ('middels', 'hoy')]
@@ -67,7 +106,7 @@ def decide(prs, now, frist_t=FRIST_T):
     young = [p for p in waiting if age(p) < frist_t]
     old = [p for p in waiting if age(p) >= frist_t]
     hoy = [p for p in young if klasse(p) == 'hoy']; mid = [p for p in young if klasse(p) == 'middels']
-    files = sorted({f for p in young for f in p.get('files') or []})
+    files = sorted({f for p in young for f in p.get('files') or []} | {f for p in prs if registrert(p) for f in planlagt(p.get('body'))})
     return {'lav': True, 'hoy': not hoy, 'middels': len(mid) < MIDDELS_MAX, 'middels_ledig': max(0, MIDDELS_MAX - len(mid)),
             'middels_hoy': not hoy and len(mid) < MIDDELS_MAX, 'filer': files, 'blokkert_av': young, 'lukk': old}
 
@@ -194,6 +233,23 @@ def selftest():
     eq('kontrollen: en hel oppføring midt i en annens, mellom to eldre eller etter lista er ikke øverst og slipper ikke',
        [patch_fri(hode + '@@ -%d,0 +%d,2 @@\n' % (k, k + 1) + ny, base2) for k in (1, 3, 4, 6, 7)], [(P,), (), (), (), ()])
     eq('ingen endring i patchfila, eller ukjent, gir ingenting fritt', (patch_fri('', base), patch_fri(None, base), patch_fri(hode + '@@ -1,0 +2,2 @@\n' + ny, None)), ((), (), ()))
+    # (steg 258, FS1) a registration: an open PR against the working branch (a draft, from any branch: Codex' codex/…, a session's own)
+    # with the line `filer: …` in its description holds those files before anything is committed, and a second PR that wants one of
+    # them gets no (Codex 15.12.2026: «ellers kan to økter starte på samme fil før noen av dem har committet»)
+    reg = lambda n, h, body, ref='codex/fs2-feilkoder', draft=True: dict(pr(n, h, [], body, ref=ref), draft=draft, files=[])
+    eq('linja filer: leses, med komma, mellomrom og backticks', planlagt('Steg 259 FS2\nfiler: `src/js/ui/10f-cloud.js`, tools/triage/klynge.py  tests/errtest.py\n'),
+       ['src/js/ui/10f-cloud.js', 'tools/triage/klynge.py', 'tests/errtest.py'])
+    eq('ingen linje gir ingen filer', (planlagt('Retter klynge:abcd\nrisiko: lav'), planlagt(None)), ([], []))
+    d = decide([reg(50, 1, 'steg: 259\nfiler: src/js/ui/10f-cloud.js, tools/triage/klynge.py')], now)
+    eq('en utkast-PR uten commits stenger filene den reserverer', (sorted(d['filer']), allows(d, 'middels', ['tools/triage/klynge.py']), allows(d, 'hoy', ['src/js/ui/10f-cloud.js'])),
+       (['src/js/ui/10f-cloud.js', 'tools/triage/klynge.py'], False, False))
+    eq('en reservasjon stenger ikke en annen fil, og tar ingen plass', (allows(d, 'middels', ['src/js/core/10-gear.js']), d['middels_ledig'], d['hoy']), (True, MIDDELS_MAX, True))
+    to = [reg(51, 3, 'filer: tools/triage/klynge.py, docs/systemer/testing.md'), reg(52, 1, 'filer: tools/regresjon/saker.py tools/triage/klynge.py', ref='claude/fs4-x')]
+    eq('to PR-er kan ikke reservere samme fil: den andre får nei', [(k['pr'], k['mot'], k['filer']) for k in konflikter(to)], [(52, 51, ['tools/triage/klynge.py'])])
+    eq('den eldste beholder reservasjonen, også når lista kommer i en annen rekkefølge', [(k['pr'], k['mot']) for k in konflikter(list(reversed(to)))], [(52, 51)])
+    eq('ulike filer gir ingen konflikt', konflikter([reg(53, 2, 'filer: a.js'), reg(54, 1, 'filer: b.js')]), [])
+    eq('en lukket PR eller en PR mot main reserverer ingenting', (decide([dict(reg(55, 1, 'filer: a.js'), state='closed')], now)['filer'], decide([dict(reg(56, 1, 'filer: a.js'), base={'ref': 'main'})], now)['filer'],
+       konflikter([dict(reg(57, 2, 'filer: a.js'), state='closed'), reg(58, 1, 'filer: a.js')])), ([], [], []))
     for b in bad: print('FEIL ' + b)
     print('OK prlaas selftest' if not bad else 'FEIL prlaas selftest: %d' % len(bad))
     return 1 if bad else 0
@@ -202,10 +258,26 @@ def selftest():
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--lukk', action='store_true'); ap.add_argument('--json', action='store_true'); ap.add_argument('--selftest', action='store_true')
     ap.add_argument('--filer', nargs='+'); ap.add_argument('--klasse', default=None)
+    ap.add_argument('--reserver', type=int); ap.add_argument('--reservasjoner', action='store_true')
     a = ap.parse_args()
     if a.selftest: return selftest()
     now = datetime.datetime.now(datetime.timezone.utc)
     prs = gh('repos/%s/pulls?state=open&base=%s&per_page=100' % (REPO, WORK)) or []
+    if a.reservasjoner or a.reserver:
+        kl = konflikter(prs)
+        if a.reservasjoner:
+            for p in sorted((p for p in prs if registrert(p)), key=lambda p: p['number']):
+                print('#%d%s %s (%s): %s' % (p['number'], ' utkast' if p.get('draft') else '', (p.get('title') or '')[:70], (p.get('head') or {}).get('ref', ''),
+                                            ', '.join(planlagt(p.get('body')))))
+            for k in kl: print('KONFLIKT: #%d vil ha %s, som #%d har reservert' % (k['pr'], ', '.join(k['filer']), k['mot']))
+            return 0
+        mine = next((p for p in prs if p.get('number') == a.reserver), None)
+        if not mine or not registrert(mine):
+            print('RESERVASJON NEI: #%d er ikke en åpen PR mot %s med en linje `filer:`' % (a.reserver, WORK)); return 1
+        k = next((k for k in kl if k['pr'] == a.reserver), None)
+        if k:
+            print('RESERVASJON NEI: #%d vil ha %s, som #%d har reservert. Lukk #%d og ta et annet steg.' % (a.reserver, ', '.join(k['filer']), k['mot'], a.reserver)); return 1
+        print('RESERVASJON OK: #%d har %s' % (a.reserver, ', '.join(planlagt(mine.get('body'))))); return 0
     for p in prs:
         if ours(p) and klasse(p) in ('middels', 'hoy'):
             p['files'] = [f['filename'] for f in gh('repos/%s/pulls/%d/files?per_page=100' % (REPO, p['number'])) or []]
