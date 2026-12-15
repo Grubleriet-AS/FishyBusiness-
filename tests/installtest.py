@@ -1,11 +1,19 @@
 """Put the game on the home screen (ui/10p-install.js, Jonas 11.10.2026): on an iPhone the steps with «Del» and «Legg til på Hjem-skjerm» (in the
 card in Settings and in the card after the first landing), on Android the browser's own install dialog when it offers one, nothing when the
-game already runs as the app. Pictures of Settings upright and on its side go to tests/out/install_*.png."""
+game already runs as the app. Steg PWA1 (15.12.2026): iOS 26 shows «···» then «Del», an older iOS the Share button; an iPhone guest is
+asked too, with «Registrer meg» first; «Senere» is counted (install_later); the phone's home screen has the card; the first start
+from the icon is counted (install_app) and gives APP_GIFT kr once, booked as «Velkommen til appen».
+Pictures of Settings upright and on its side go to tests/out/install_*.png."""
 from _env import GAME, boot
 import asyncio, json
 from playwright.async_api import async_playwright
 
 IOS = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1'
+# Safari 26 keeps the OS frozen at 18_6 in its user agent, only Version/26 says what runs (WebKit bug 298473)
+IOS26 = IOS.replace('17_4', '18_6').replace('17.4', '26.1')
+# the events the game sends, caught on the page
+# (without a session in the cloud the game puts them in the page's queue, cloudEvAny -> cloudEvLater; both are caught)
+CATCH = "window.__ev = []; cloudEv = (k, d) => window.__ev.push([k, d || {}]); cloudEvLater = (k, d) => window.__ev.push([k, d || {}]);"
 AND = 'Mozilla/5.0 (Linux; Android 14; SM-A526B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36'
 OUT = __file__.rsplit('/', 1)[0] + '/out/'
 bad = []
@@ -35,6 +43,26 @@ async def main():
         await pg.evaluate("window.matchMedia = q => ({matches:/standalone/.test(q), addEventListener(){}, removeEventListener(){}, addListener(){}, removeListener(){}})")
         check(await pg.evaluate("!INSTALL.can() && INSTALL.card() === ''"), 'as the app on the home screen nothing is recommended')
         check(errs == [], 'sidefeil iPhone', errs); await ctx.close()
+        # iOS 26: «···» then «Del»; «Senere» is counted; the phone's home screen has the card
+        ctx, pg, errs = await new(br, IOS26)
+        await pg.evaluate(CATCH + "localStorage.removeItem('dsb_install'); S.tut = 0; S.landN = 1; S.regAsk = 1; INSTALL.ask('test')")
+        m = await pg.evaluate("document.getElementById('modal').innerText")
+        check('···' in m and 'Del' in m and 'Legg til på Hjem-skjerm' in m and 'Varsel' in m, 'iOS 26: the card says «···» then «Del», and why (the notifications)', m)
+        await pg.click('.inst .inst-fr')
+        t = await pg.evaluate("document.getElementById('toast').innerText")
+        check('Safari' in t and 'install_pic' in await pg.evaluate("window.__ev.map(e => e[0]).join(' ')"), 'a tap on the drawing says the button is in Safari (install_pic)', t)
+        await pg.click('#instLater')
+        r = await pg.evaluate("({hidden:document.getElementById('modal').hidden, ev:window.__ev.map(e => e[0])})")
+        check(r['hidden'] and 'install_later' in r['ev'], '«Senere» closes the card and is counted (install_later)', r)
+        r = await pg.evaluate("(() => { PHONE.show(true); const c = document.querySelector('#phView .ph-inst'); const t = c ? c.innerText : ''; if (c) c.click(); const m = document.getElementById('modal'); const o = {t, open:!m.hidden, mt:m.innerText, ev:window.__ev.map(e => e[0] + ':' + (e[1].src || ''))}; m.hidden = true; PHONE.show(false); return o; })()")
+        check('app' in r['t'] and r['open'] and '···' in r['mt'] and 'install_go:home' in r['ev'], 'the phone\'s home screen has the card, and a tap shows the steps (install_go from home)', r)
+        # an iPhone guest: asked too, with «Registrer meg» first
+        r = await pg.evaluate(CATCH + "(() => { CLOUD.on = true; CLOUD.guest = true; window.__reg = 0; guestRegister = () => { window.__reg = 1; }; localStorage.removeItem('dsb_install'); const ok = INSTALL.ask('test'); const m = document.getElementById('modal'); const t = m.innerText; const b = document.getElementById('instReg'); if (b) b.click(); const o = {ok, t, reg:window.__reg, ev:window.__ev.map(e => e[0]), keep:JSON.parse(localStorage.getItem('dsb_install') || '{}')}; CLOUD.on = false; CLOUD.guest = false; return o; })()")
+        check(r['ok'] and 'Registrer meg' in r['t'] and 'spillet ditt med' in r['t'] and r['reg'] == 1 and 'install_reg' in r['ev'] and r['keep'].get('reg') == 1, 'iPhone guest: asked with «Registrer meg» first, which opens the registration', r)
+        # the first start from the icon: counted once, APP_GIFT kr once, booked
+        r = await pg.evaluate(CATCH + "(async () => { window.matchMedia = q => ({matches:/standalone/.test(q), addEventListener(){}, removeEventListener(){}, addListener(){}, removeListener(){}}); document.getElementById('modal').hidden = true; S.tut = 0; delete S.appGift; localStorage.removeItem('dsb_install'); const c0 = S.cash; INSTALL.start(); await new Promise(r => setTimeout(r, 6500)); const c1 = S.cash; INSTALL.start(); await new Promise(r => setTimeout(r, 6500)); const L = S.ledger[S.ledger.length - 1] || {}; return {d1:c1 - c0, d2:S.cash - c1, gift:S.appGift, ev:window.__ev.map(e => e[0]), led:L.no, home:INSTALL.homeCard()}; })()")
+        check(r['d1'] == 5000 and r['d2'] == 0 and r['gift'] == 1 and r['ev'].count('install_app') == 1 and r['ev'].count('install_gift') == 1 and r['led'] == 'Velkommen til appen' and r['home'] == '', 'first start from the icon: install_app once, 5 000 kr once, booked, no card in the app', r)
+        check(errs == [], 'sidefeil iOS 26', errs); await ctx.close()
         # landscape tablet
         ctx, pg, errs = await new(br, IOS, 1280, 800)
         await pg.evaluate("S.tut = 0; (PHONE.open('innst'), PHONE.dact('innst', 'sub', {s:'konto'}), PHONE.render())"); await pg.wait_for_timeout(500)

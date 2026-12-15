@@ -32,6 +32,8 @@
       else if (qr && qr.kind === 'by') out.push('<button class="ph-now r1" data-pa="open" data-a="kvote" data-s="mine"><span>' + L('Torsk i år', 'Cod this year') + '</span><b>' + (qr.why === 'owner' ? L('Bare bifangst: du er ikke om bord', 'Bycatch only: you are not aboard') : L('Bare bifangst: båten har ingen kvote', 'Bycatch only: the boat has no quota')) + '</b></button>'); } catch (e){}
     try { const H = S.t / 60, best = plantsNear(b.pos, 4).map(x => ({pt:x.pt, v:price(x.pt, 'torsk', H)})).sort((a, c) => c.v - a.v)[0];
       if (best) out.push('<button class="ph-now" data-pa="open" data-a="kvote" data-s="pris"><span>' + L('Best betalt torsk', 'Best price for cod') + '</span><b>' + fmt(best.v, 2) + ' kr/kg · ' + best.pt.name + '</b></button>'); } catch (e){}
+    // the app on the home screen (steg PWA1): from the first session, as long as the game runs in a tab (ui/10p-install.js)
+    try { const ic = typeof INSTALL !== 'undefined' ? INSTALL.homeCard() : ''; if (ic) out.push(ic); } catch (e){}
     if (na > 0 && rederiOpen()) out.push('<button class="ph-now r1" data-pa="open" data-a="rederi"><span>' + L('Rederiet', 'The company') + '</span><b>' + L('Trenger deg (' + na + ')', 'Needs you (' + na + ')') + '</b></button>');
     return out.length ? '<div class="ph-nowc">' + out.join('') + '</div>' : '';
   }
