@@ -79,7 +79,18 @@ Jonas' valg 14.12.2026:
 | **236 CB4** | Felles verden for flere språk: filteret i VHF og lagskanalene på engelsk også, landet som flagg på topplista (bare om spilleren vil), trakten i admin-dashbordet delt etter domene. Så en myk lansering uten markedsføring, og målingen før noe kjøpes | økt med Jonas; **bygd 14.12.2026** (over), PR #693 til Jonas |
 | **250 CB5** | Båtnavnene gjennom ordfilteret (Jonas 14.12.2026: «Ja, i et eget steg»): avvist ved dåpen, og et navn som alt står, vises som «Ukjent båt» for de andre | økt med Jonas (`hoy`) |
 
+## Steg 235 (pågår, 15.12.2026)
+
+Jonas' valg 15.12.2026:
+
+- **V4 Prisene ute: A, «Alle kjøp, kroner i spillet (Anbefalt)».** Managed Payments for alle kjøp, også norske. Spillet viser 💎 kroner som før (regelen i `CLAUDE.md` står), og Stripes kasse viser beløpet i kundens valuta (Adaptive Pricing er alltid på med Managed Payments og kan ikke slås av; kilde: docs.stripe.com, «How Managed Payments works»). Link (Stripe) står som selger. *Snus* ved å la `STRIPE_MANAGED` være av, eller sette den bare for engelsk i `checkoutParams`.
+- **Aldersgrensen i EU: utkastet «Bostedsland, landets grense (Anbefalt)»** går til en jurist: spillet spør hvor spilleren bor sammen med fødselsåret, bruker landets grense etter GDPR art. 8 (13–16 år), og 16 år når landet ikke er kjent. Ingenting er endret i spillet før juristen har svart (`docs/spill-dette/235.md`).
+- **Steg 232:** Managed Payments er slått på i Stripe-dashbordet. Samtalen med regnskapsføreren og en jurist står igjen.
+
+Bygd (PR til Jonas, `hoy`): de engelske sidene (`terms`, `privacy`, `sources`, `contact`), lenkene etter språk (`legalHref`), Link som selger i vilkårene på begge språk, og kassen uten innstillingene Managed Payments avviser (`custom_text` og `automatic_tax`: med `STRIPE_MANAGED=1` ville alle kjøp ha feilet). Systemet: «Vilkår og personvern på engelsk» i `docs/systemer/skyen-og-felles-verden.md` og «Brytere» i `docs/systemer/handel-og-steder.md`.
+
+Står igjen før steget er ferdig: juristens svar (aldersgrensen, angrerettens bekreftelse med Link som selger, og om Link som selger krever varsel etter vilkårene § 13), aldersgrensen bygd etter svaret, og regnskapsføreren.
+
 ## Valg som står igjen
 
-- **V4 Prisene ute:** `CLAUDE.md` sier «Pris i kroner med 💎». Med Managed Payments kan Stripe vise prisen i kundens egen valuta. Stilles til Jonas i 235, eller tidligere om han vil.
-- **Aldersgrensen i EU** (juss): avklares med en jurist i 235. Den er ikke et teknisk valg.
+- **Aldersgrensen i EU** (juss): utkastet over går til en jurist. Den er ikke et teknisk valg.
