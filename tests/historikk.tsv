@@ -8736,3 +8736,5 @@
 2026-12-15 01:19	ccr-5e1ba2f4-pusvyd	dfc603a	itemcardtest	OK	17	lite	samtidig	
 2026-12-15 01:20	ccr-5e1ba2f4-pusvyd	dfc603a	handboknett	OK	36	lite	samtidig	
 2026-12-15 01:20	ccr-5e1ba2f4-pusvyd	dfc603a	trip2	OK	11	lite	alene	
+2026-12-15 08:09	ccr-5e1ba2f4-pusvyd-redning-aar	c46e5f8	towtest	OK	7	lite	samtidig	
+2026-12-15 08:10	ccr-5e1ba2f4-pusvyd-redning-aar	c46e5f8	hbtest	OK	43	lite	samtidig	
