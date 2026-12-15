@@ -70,10 +70,11 @@ const HJQ = (() => {
     el.insertAdjacentHTML('beforebegin', flateKnapp(s));
   }
   // a tap: the page in Håndboka over the surface, and ‹ closes the phone so the player is where he was (with the pages still coming: only
-  // while the button is still on screen when they come)
+  // while the surface's «?» is still on screen when they come; the box draws its own anew while they come, so the surface's, not the one tapped)
+  const paSkjerm = k => [...document.querySelectorAll('.hj-f[data-hjs="' + k + '"]')].some(x => x.getClientRects().length);
   function trykkFlate(b){
     const k = flate(b.dataset.hjs);
-    medSider(() => { if (!b.isConnected || !b.getClientRects().length) return; const id = side(k); if (!id) return mangler(k); ev('hjelp', {s:k, a:id}); apne(id, true); });
+    medSider(() => { if (!paSkjerm(k)) return; const id = side(k); if (!id) return mangler(k); ev('hjelp', {s:k, a:id}); apne(id, true); });
   }
   // (capture, before the card's, the room's and the book's own taps: the button belongs to none of them)
   document.addEventListener('click', e => {

@@ -396,7 +396,8 @@ hud.addEventListener('click', e => {
 // the card over the chart: a tap outside or on the card closes it (as the dock's fans close), so do Escape and a turn of the screen,
 // and the first trip when it points at something under it (07b-first-trip.js tutTip)
 function hudCardOpen(on){ on = !!on; if (hudCard === on) return; hudCard = on; renderHud(); }
-document.addEventListener('pointerdown', e => { if (hudCard && !hud.contains(e.target)) hudCardOpen(false); }, true);
+// (not a touch in the phone over it: its «?» opened a handbook page there, and ‹ closes the phone back to the card, OV8)
+document.addEventListener('pointerdown', e => { if (hudCard && !hud.contains(e.target) && !e.target.closest('#phone')) hudCardOpen(false); }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && hudCard) hudCardOpen(false); });
 window.addEventListener('resize', () => { if (hudCard) hudCardOpen(false); });
 // (D6: the box or the strip follows the way the screen stands, at once and not on the next tick: the sheet upright starts under the strip)

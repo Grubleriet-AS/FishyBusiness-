@@ -34,7 +34,19 @@ GEO = """(([sel, nab]) => { const b = document.querySelector(sel); if (!b) retur
 EV = "(k => window.__ev.filter(e => e[0] === k))"
 
 
-async def surface(pg, tag, name, sel, nab, page, still):
+# a finger's tap at the centre of what sel finds (CDP touch, so pointerdown and the rest come as on a phone: a JS click() missed that
+# the card closed on the first touch in the phone over it)
+async def tap(pg, sel):
+    r = await pg.evaluate("(s => { const e = [...document.querySelectorAll(s)].find(x => x.getClientRects().length); if (!e) return null; const q = e.getBoundingClientRect(); return [q.x + q.width / 2, q.y + q.height / 2]; })", sel)
+    if not r: return False
+    c = await pg.context.new_cdp_session(pg)
+    await c.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': r[0], 'y': r[1]}]})
+    await c.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+    await c.detach(); return True
+
+
+# after: JS run right after the tap (the box drawn anew while the pages come); the pages are waited for before the checks
+async def surface(pg, tag, name, sel, nab, page, still, after=None):
     g = await pg.evaluate(GEO, [sel, nab])
     if g is None:
         check(False, tag + ' ' + name + ': ingen «?»'); return
@@ -43,12 +55,14 @@ async def surface(pg, tag, name, sel, nab, page, still):
     check(not g['over'], tag + ' ' + name + ': «?» dekker ingenting ved siden av', g['over'])
     check(not g['grey'], tag + ' ' + name + ': «?» er ikke grå, siden finnes')
     n0 = len(await pg.evaluate(EV, 'hjelp'))
-    await pg.evaluate("(s => document.querySelector(s).click())", sel); await pg.wait_for_timeout(600)
+    await tap(pg, sel)
+    if after: await pg.evaluate(after)
+    await pg.wait_for_function("OPPSLAG.klar()", timeout=20000); await pg.wait_for_timeout(800)
     st = await pg.evaluate("(id => ({open:PHONE.isOpen(), app:PHONE.app, side:!!document.querySelector('#phView #hbs-' + id)}))", page)
     check(st['open'] and st['app'] == 'handbok' and st['side'], tag + ' ' + name + ': «?» åpner siden ' + page, st)
     ev = (await pg.evaluate(EV, 'hjelp'))[n0:]
     check(ev == [['hjelp', {'s': g['s'], 'a': page}]], tag + ' ' + name + ': trykket telles som hjelp {s, a} med flatens navn', ev)
-    await pg.evaluate("document.querySelector('#phone .ph-nav [data-pa=back]').click()"); await pg.wait_for_timeout(500)
+    await tap(pg, '#phone .ph-nav [data-pa=back]'); await pg.wait_for_timeout(600)
     st = await pg.evaluate("(() => ({open:PHONE.isOpen(), still:" + still + "}))()")
     check(not st['open'] and st['still'], tag + ' ' + name + ': ‹ lukker telefonen, og flaten står der fortsatt', st)
 
@@ -58,21 +72,23 @@ async def run(b, w, h):
     ctx = await b.new_context(viewport={'width': w, 'height': h}, has_touch=True); pg = await ctx.new_page(); errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
     hb = []; pg.on('request', lambda r: hb.append(r.url) if 'handbok.json' in r.url else None)
+    async def treg(route):   # (the pages come slowly, as on a phone's net: the first tap waits for them)
+        await asyncio.sleep(2); r = await route.fetch(); await route.fulfill(response=r)
+    await pg.route('**/handbok.json*', treg)
     await boot(pg, GAME3D_MIN)
     await pg.evaluate("window.__ev = []; cloudEv = (k, d) => window.__ev.push([k, d]); S.boat.status = 'idle'; renderActs(); renderHud()")
     # the box is drawn from the start, with its «?»: the handbook (230 KB) is still not fetched before a surface opens or a «?» is tapped
     await pg.wait_for_timeout(1500)
     check(hb == [], tag + ': Håndboka er ikke hentet ved oppstart, selv om boksen har sin «?»', hb)
-    # (the pages are fetched the first time a «?» is drawn; on a phone upright the strip has none until the card opens)
-    await pg.evaluate("OPPSLAG.hent()"); await pg.wait_for_function("OPPSLAG.klar()", timeout=20000); await pg.wait_for_timeout(300); await pg.evaluate("renderHud()")
-    # the strip: on a phone upright it has no «?» of its own; the card it opens has
+    # the strip: on a phone upright it has no «?» of its own; the card it opens has. The first tap fetches the pages, and the box is
+    # drawn anew while they come (the clock, the till): the page opens all the same
     strip = await pg.evaluate("document.body.classList.contains('hudstrip')")
     if strip:
         check(await pg.evaluate("!document.querySelector('#hud .hj-f')"), tag + ' stripa: stripa selv har ingen «?» (hele stripa er én knapp)')
         await pg.evaluate("hudCardOpen(true)"); await pg.wait_for_timeout(400)
     await pg.locator('#hud').screenshot(path=os.path.join(OUT + '-' + tag + '-stripa.png'))
     await surface(pg, tag, 'stripa' + (' (kortet)' if strip else ' (hele boksen)'), '#hud .hd .hj-f', '#hud .hd > *, #hud .st', 'stripa-og-statusboksen',
-                  "document.body.classList.contains('hudcard') === " + ('true' if strip else 'false'))
+                  "document.body.classList.contains('hudcard') === " + ('true' if strip else 'false'), after="S.cash += 1; renderHud()")
     await pg.evaluate("hudCardOpen(false)")
     # the chart plotter
     await pg.evaluate("openPlotter()"); await pg.wait_for_timeout(2000)
@@ -88,7 +104,7 @@ async def run(b, w, h):
         await pg.evaluate("OPPSLAG.side('dekksdagboka').flater = []; HJQ.oppdater()")
         g = await pg.evaluate(GEO, ['#book .bk-ctrl .hj-f', '#book .bk-ctrl > *'])
         check(g and g['grey'], tag + ' dekksdagboka: uten side er «?» grå', g)
-        await pg.evaluate("document.querySelector('#book .bk-ctrl .hj-f').click()"); await pg.wait_for_timeout(400)
+        await tap(pg, '#book .bk-ctrl .hj-f'); await pg.wait_for_timeout(400)
         st = await pg.evaluate("({open:PHONE.isOpen(), toast:(document.getElementById('toast') || {}).innerText || '', book:BOOK.isOpen()})")
         check(not st['open'] and 'ingen side' in st['toast'] and st['book'], tag + ' dekksdagboka: den grå «?» sier at siden ikke finnes, og boka står', st)
         check((await pg.evaluate(EV, 'hjelp_mangler'))[-1:] == [['hjelp_mangler', {'s': 'dekksdagbok'}]], tag + ' dekksdagboka: det grå trykket telles som hjelp_mangler {s}', await pg.evaluate(EV, 'hjelp_mangler'))
@@ -119,7 +135,9 @@ async def run(b, w, h):
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-gpu-compositing'])
-        for w, h in [(800, 1280), (1280, 800), (390, 844)]: await run(b, w, h)
+        fmt = [(800, 1280), (1280, 800), (390, 844)]
+        if os.environ.get('KYST_FLATE_FMT'): fmt = [tuple(map(int, os.environ['KYST_FLATE_FMT'].split('x')))]   # (one format, to see one check red)
+        for w, h in fmt: await run(b, w, h)
         await b.close()
 
 asyncio.run(main())
