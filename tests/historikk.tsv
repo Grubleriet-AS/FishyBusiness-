@@ -8711,3 +8711,11 @@
 2026-12-14 19:46	HEAD	6934a11+	vederlagvarsel	OK	16	lite	samtidig	
 2026-12-14 19:46	HEAD	6934a11+	driftsplan2ui	OK	11	lite	samtidig	
 2026-12-14 19:46	HEAD	6934a11+	telefontilbake	OK	25	lite	samtidig	
+2026-12-15 00:59	ccr-5e1ba2f4-pusvyd	703fe8a+	radartest	OK	411	lite	samtidig	
+2026-12-15 00:59	ccr-5e1ba2f4-pusvyd	703fe8a+	radarforklaring	FEIL	6	lite	samtidig	FEIL linja under Innstillinger har fargen for byger, regn og snø  "land · båter · rød ring: fare for sammenstøt · sjøfugl over fisk (godt for juksa, ikke om vin
+2026-12-15 01:01	ccr-5e1ba2f4-pusvyd	703fe8a+	fugletest	OK	92	3d	alene	
+2026-12-15 01:02	ccr-5e1ba2f4-pusvyd	703fe8a+	trip2	OK	12	lite	alene	
+2026-12-15 01:26	ccr-5e1ba2f4-pusvyd	703fe8a+	radartest	OK	441	lite	samtidig	
+2026-12-15 01:26	ccr-5e1ba2f4-pusvyd	703fe8a+	radarforklaring	OK	5	lite	samtidig	
+2026-12-15 01:27	ccr-5e1ba2f4-pusvyd	703fe8a+	fugletest	OK	90	3d	alene	
+2026-12-15 01:38	ccr-5e1ba2f4-pusvyd	703fe8a+	radartest	OK	439	lite	alene	

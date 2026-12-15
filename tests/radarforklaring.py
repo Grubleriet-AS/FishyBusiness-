@@ -26,6 +26,9 @@ async def main():
         check(r['bird'] != r['land'] and r['bird'].lower() != '#ffb300' and not (rgb[1] > rgb[0] and rgb[1] > rgb[2]), 'sjøfuglen har sin egen farge, ikke landets oransje, det gamle ravgule eller ekkoloddets grønne', r['bird'])
         check('sjøfugl' in r['card'] and 'nm' in r['card'], 'varekortene sier rekkevidden og at radaren ser sjøfugl over fisk', r['card'])
         check('sjøfugl' in r['hb'] and 'juksa' in r['hb'], 'håndboka sier hva radarbildet viser og hva fuglen betyr for juksa', r['hb'][-300:])
+        # (steg 184) the precipitation: its colour in the line, the cards and the handbook say it
+        check(r['sw'] >= 6 and 'byger' in r['leg'], 'linja under Innstillinger har fargen for byger, regn og snø', r['leg'])
+        check('byger' in r['card'] and 'Byger' in r['hb'], 'varekortene og håndboka sier at radaren viser bygene', [r['card'], r['hb'][-400:]])
         check(not errs, 'ingen sidefeil', errs[:3])
         await b.close()
 

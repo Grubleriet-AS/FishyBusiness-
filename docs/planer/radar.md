@@ -57,6 +57,30 @@ Målet i startmeldingen, 1,5, holder. Før (01.12.2026): med `density` (som ogs�
 Bøyestengene med radarreflektor i radarbildet (`radarBuoys`, `radarReflKm`: reflektoren rundt 2 m² mot båtens 10 m², rekkevidden som fjerderota, så kuppelen rundt 1,7 nm og den åpne antennen rundt 2,3 nm, mindre i grov sjø etter regel 6 b iii og iv), og redskap som slipper i været, driver i 48 spilltimer og kan finnes med radar (`gearAdrift`, `gearDriftHour`, `radarGearScan`, `gearFound`). Høstingsforskriften § 69: plikt til å sokne, melde straks om det ikke kan tas opp. Isens kutt er tapt som før (lenka på bunnen uten bøyer), besvart av Jonas 02.12.2026: «A: Tapt som før». Alt står i `docs/systemer/redskap.md`, «Redskap som driver», og `kartplotter.md`, «Radarbildet».
 
 
-## Status (02.12.2026)
+## R4 (steg 184, 15.12.2026)
 
-R1 (181), R2 (182) og R3 (183) er ferdige og på testutgaven (R3: 9ee411e, versjon adba45edcf35). Neste: R4 (184), startmeldingen i `docs/planer/start/184.md`.
+Byger og nedbør som ekko i radarbildet (`radarWxField` og de andre i `core/12r-radar.js`, `RADV.wx` i `ui/03h-radar.js`). Systemet står i `docs/systemer/kartplotter.md` («Nedbøren» under «Radarbildet») og `docs/systemer/vaer-og-hav.md` («Nedbøren på radaren»).
+
+**Kildene** (15.12.2026):
+
+- Sjøveisreglene, FOR-1975-12-01-5 (Lovdata, sist endret FOR-2025-06-26-1372), regel 6 b iii: «Virkning av sjø, værforhold og andre forstyrrelseskilder på radarobservasjoner.»
+- ITU-R P.838-3 (2005), dempingen i regn ved 10 GHz, horisontal polarisasjon: k = 0,01217, α = 1,2571 (γ = k R^α dB/km). Lest i søkemotorens sammendrag av tabellen hos itu.int.
+- Port Technology, «Effects of rain on performance of maritime radars»: regn korter ned rekkevidden særlig mot små mål; regnekkoet er et volum og vokser med volumet strålen lyser opp, så en smalere stråle gir mindre av det; dempingen ved 10 GHz er 10–100 ganger den ved 3 GHz. Lest i søkemotorens sammendrag; nettstedet svarte ikke fra øktas nettverk, så fulltekst og tall derfra er ikke lest.
+- Kjent fysikk, ikke slått opp i økta: Marshall og Palmer (1948), Z = 200 R^1,6; den dielektriske faktoren |K|² rundt 0,93 for vann og 0,18 for is; radarlikningen for et volummål (ekkoet faller med kvadratet av avstanden).
+
+**Satt i spillet (anslått, startverdier):** hvor langt radarene ser moderat regn (kuppelen 5 nm, den åpne antennen 8 nm, skipets 9 nm), regnekkoets styrke rundt et mål (`RADAR.wx.clut` 1,1), feltets 1 som 30 mm/t, snøens ekko 60 % av regnets, bygenes fart (vinden, minst 6 m/s), størrelse (4 km og 1,4 km) og levetid (vinduer på 1,5 spilltimer), fugleflokkens ekko i regn (1 m²).
+
+**Valgt i økta (kan snus):** nedbøren skjuler bare i bildet (`/code-review` 15.12.2026 merket at Autonav og funnet av redskap som driver dermed ser gjennom regnet; det er dette valget). Autonav, ARPA-varselet og funnet av redskap som driver, leser den ikke (Autonav kjenner båtene i tåka også uten radar, valget fra R1). Snus ved å gi `radarSeesTarget` og `radarSeesBuoy` feltet (`radarWxHide`).
+
+## Målingen i R4 (15.12.2026)
+
+- **Tid per bilde** (`tests/radartest.py`, SwiftShader i containeren, 1280×800): uten regn i bildet median 0,8 ms, p90 1,0, med CPU ×4 median 4,3 ms, p90 7,1; med kraftig regn over hele skalaen median 0,7 ms, p90 1,0, med CPU ×4 median 4,4 ms, p90 7,2, høyst 11,5 (siste kjøring etter `/code-review`; kjøringene før ga 1,0 og 3,6–4,9 ms). Grensene i startmeldingen er 4 og 16 ms. Feltet bygges hvert tredje sekund (rundt 1 ms, med CPU ×4 noen få); det merkes ikke i medianen.
+- **Bygene flytter seg med vinden:** med klokka låst og flyttet seks spillminutter flyttet bildet seg 4,4–4,6 km mot 066–072° på rutenettet, mot ventet 4,3 km mot 070° sann (vind 12 m/s fra 250°), i begge formater. Fronten (0,4 timer unna ved start) kom inn i vest etter tolv spillminutter.
+- **Landets skygge:** i kraftig regn over alt lyser 1–3 % av cellene bak kysten (der en nabopeiling uten land treffer cellen) mot rundt 70 % i åpen sjø (den ytterste delen av kraftig regn dempes av regnet på veien). Uten skyggen i koden lyste 24 % bak kysten (sett rødt).
+- **Det regnet skjuler:** bøyestengene 1,3–1,5 km unna i en kraftig byge males ikke, i opphold males begge. I enhetstestene: stanga 1,5 km og en båt på 10 m 2,5 km inn i kraftig regn er skjult for kuppelen; den åpne antennen ser båten 1,2 km inn; en båt i opphold 5,5 km bak en regnbyge rundt båten er skjult for den åpne antennen (dempingen på veien).
+- **Stikkprøve langs kysten** (15.12.2026, spillets eget vær, første time med nedbør over 0,35 fra 10.01.2028, 1280×800): Kristiansand (58,06 N 8,00 Ø; regn 0,52, vind 6 m/s fra 317°): 266 celler med ekko, median 0,9 ms. Bodø (67,29 N 14,20 Ø; regn 0,44): 454 celler, 1,0 ms. Hammerfest (70,70 N 23,50 Ø; snø 0,49): 535 celler, sterkest 0,6 (snøen), 1,0 ms. Senja (snø 0,40): 544 celler, 0,8 ms. Ingen sidefeil. Bygget hadde bare Senjas detaljkart, så landskyggen andre steder kom fra kjernens 200 m-land.
+- **Geminis vurdering** (ett kall, 15.12.2026, før- og etterbilder om natta og etterbilder om dagen i begge formater): om natta 4 av 5 i å skille regn fra land, og fronten ble pekt ut på riktig side (vest); på dagkartet 2 av 5 i kontrast (den lyse gule lignet kartets land og forsvant mot den hvite sjøen). Rettet med oker på dagkartet (`RADV.COL.rainDay`), som var ett av dens to forslag; det andre (stålblå) ble ikke valgt fordi ekkoloddets svake ekko og kartets dybdekurver er blå. Etterbildet med oker er sett av økta, ikke av Gemini.
+
+## Status (15.12.2026)
+
+R1 (181), R2 (182) og R3 (183) er ferdige og på testutgaven (R3: 9ee411e, versjon adba45edcf35). R4 (184) er bygd 15.12.2026 (Jonas' økt, grenen `ccr-5e1ba2f4-pusvyd`). Alle fire fasene i planen er dermed bygd.
