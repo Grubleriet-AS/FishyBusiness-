@@ -171,6 +171,10 @@ Jonas 16.11.2026, etter slippet `790d9ced`, da han fikk høre at rettingene bare
 
 Samme kveld, om rettingene fra spillernes tilbakemeldinger: «feilrettinger fra brukere skal slippes rett til main slik at vi slipper å bruke masse tid. Rettelser må skje kjapt», og etter at økta forklarte at stoppet i `autofix.yml` (Ø6 funn 8) da forsvinner: «fiks og kjør ut alt du kan». Stoppet er tatt bort; porten (`tools/autofix/gate.py`: filene, størrelsen, koden, testene) er vernet.
 
+## Ja-et i økta er klikket (15.12.2026)
+
+Etter steg 246 (PR #709, admin og en migrering, `hoy`): «Nei, du fletter. Du har lov. Jeg er dritlei av å flette PRer eller endre merkelapper til Jonas-har-sett». Spurt hvor langt unntaket skulle gå (ja-et i økta, også rutinene, fjern kravet, bare denne gangen): «Gjør det som ikke ødelegger hvordan driftsrutinen fungerer.» Det er det første: i en økt Jonas følger, spør økta med spørsmålsverktøyet, og ved ja fletter den PR-en og setter `jonas-har-sett` på slipp-PR-en selv. Rutinene (Driften, feilrettingen, arbeidsrutinen) er urørt: de kan ikke spørre ham, og lager fortsatt PR med `venter-pa-jonas`. Porten, `risiko.py` og workflowene er uendret; workflowen «Slipp» og `slipp.py` ser bare at merkelappen står, ikke hvem som satte den. Det regelen fra 18.11.2026 verner (at en retting i betaling, kontoer eller lagringer ikke når spillerne uten at Jonas har sagt ja), står: ja-et er hans, bare gitt i økta i stedet for på GitHub.
+
 ## Feilrettinger som rører ekte penger (17.11.2026)
 
 **Opphevet 18.11.2026** (se «Live-drift» under): en feilretting i ekte penger går ikke lenger ut uten Jonas' klikk. Teksten under står for historikkens skyld.

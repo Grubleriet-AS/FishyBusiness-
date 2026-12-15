@@ -38,7 +38,7 @@ function render(){
   if (TAB === 'avis') nwWire();
   if (TAB === 'merker' && $('#acR')) $('#acR').onclick = () => { AC = null; render(); };
   if (TAB === 'okonomi') havWire();
-  if (TAB === 'trakt' && $('#fnR')) $('#fnR').onclick = () => { FN = null; OPN = null; TU = null; HBF = null; RGF = null; render(); };
+  if (TAB === 'trakt' && $('#fnR')) $('#fnR').onclick = () => { FN = null; OPN = null; TU = null; HBF = null; OVM = null; RGF = null; render(); };
 }
 
 const card = (title, body, note) => '<div class="card"><h3>' + title + '</h3>' + body + (note ? '<p class="note">' + note + '</p>' : '') + '</div>';
