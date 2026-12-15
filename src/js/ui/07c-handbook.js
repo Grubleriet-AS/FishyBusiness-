@@ -30,9 +30,9 @@ const HB = [
   {id:'is', ch:2, t:['Is før turen', 'Ice before the trip'], when:() => hbPort() && hbLand() >= 1 && S.boat.ice < 50 && hbSvc('mottak'), show:() => dockApp('marked', 'is', 'is', '#drawerBody [data-pa=shop][data-k=ice][data-fill]'),
     no:'Is holder fisken fersk og gir bedre pris. Fyll iskassa før du går ut: Mottak, så Is. Den første fyllingen tar mottaket.', en:'Ice keeps the fish fresh and gets a better price. Fill the ice box before you go out: Plant, then Ice. The plant covers the first fill.'},
   {id:'bok', ch:2, t:['Dekksdagboka', 'The deck log'], when:() => hbLand() >= 1 && !hbSea(), show:() => ({el:vis('#logbook')}),
-    no:'Dekksdagboka: alt som skjer om bord skrives her, med fangst, salg, sesonger og utstyr. Første tur står der alt.', en:'The deck log: everything that happens aboard is written here, with catches, sales, seasons and gear. The first trip is in it already.'},
+    no:'Dekksdagboka: det som skjer om bord, føres her av seg selv: seilingen og driften dag for dag under Dagbok, og sluttseddelen for hver levering under Salg.', en:'The deck log: what happens aboard is written here by itself: the sailing and the work day by day under Log, and the landing note for each delivery under Sales.'},
   {id:'status', ch:2, t:['Statusboksen', 'The status box'], when:() => hbLand() >= 1 && hbSea(), show:() => ({el:vis('#hud')}),
-    no:'Statusboksen: klokka og dagen, hva båten gjør, pengene, drivstoffet, lasten og energien din. «–» gjør den til en tynn stripe, «+» åpner den igjen.', en:'The status box: the clock and the day, what the boat is doing, your money, the fuel, the hold and your energy. «–» folds it to a thin strip, «+» opens it again.'},
+    no:'Statusboksen: klokka og dagen, hva båten gjør, pengene, drivstoffet, lasten og energien din. Et trykk på stripa viser hele boksen, og «?» i den forklarer alt som står der.', en:'The status box: the clock and the day, what the boat is doing, your money, the fuel, the hold and your energy. A tap on the strip shows the whole box, and «?» in it explains all that stands there.'},
   {id:'beh', ch:2, t:['Om bord', 'Aboard'], when:() => hbPort() && hbLand() >= 1, show:() => hbDock('beh'),
     no:'Om bord: lasterommet, isen, drivstoffet, redskapet og mannskapet. Her ser du hva du har med deg før du går ut.', en:'Aboard: the hold, the ice, the diesel, the gear and the crew. Here you see what you have with you before you go out.'},
   {id:'rute', ch:2, t:['Egen rute', 'Your own route'], when:() => inPlot() && hbPort() && !S.plan && hbLand() >= 1,
@@ -266,7 +266,7 @@ const HBUI = (() => {
   function list(){
     // the reference pages: fetched the first time the app is opened (asked for once, however often the list is drawn meanwhile)
     if (!OPPSLAG.klar() && !OPPSLAG.feilet() && !venter){ venter = true; OPPSLAG.hent().then(() => { venter = false; if (typeof PHONE !== 'undefined' && PHONE.isOpen() && PHONE.app === 'handbok') PHONE.render(); }); }
-    if (side && OPPSLAG.side(side)) return (sideQ && !stabel.length ? '<button class="hb-up" data-pa="' + (sideQ === 'lukk' ? 'close" data-up' : 'back') + '">‹ ' + esc(hbL('Tilbake', 'Back')) + '</button>' : opp(stabel.length ? 'Tilbake' : 'Håndboka', stabel.length ? 'Back' : 'The handbook')) + OPPSLAG.html(side, svart[side]);
+    if (side && OPPSLAG.side(side)) return (sideQ && !stabel.length ? '<button class="hb-up" data-pa="' + (sideQ === 'lukk' ? 'close" data-up="1' : 'back') + '">‹ ' + esc(hbL('Tilbake', 'Back')) + '</button>' : opp(stabel.length ? 'Tilbake' : 'Håndboka', stabel.length ? 'Back' : 'The handbook')) + OPPSLAG.html(side, svart[side]);
     if (q.trim()) return treff();
     if (vis === 'tips') return tips();
     if (vis && OPPSLAG.EMNE[vis.slice(5)]){ const k = vis.slice(5); return opp('Håndboka', 'The handbook') + '<div class="hb-oh"><b>' + esc(OPPSLAG.emneNavn(k)) + '</b></div>' + (OPPSLAG.klar() ? OPPSLAG.emneSider(k) : OPPSLAG.venter()); }
