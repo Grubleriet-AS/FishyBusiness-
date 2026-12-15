@@ -84,15 +84,17 @@ Jonas' valg 14.12.2026:
 Jonas' valg 15.12.2026:
 
 - **V4 Prisene ute: A, «Alle kjøp, kroner i spillet (Anbefalt)».** Managed Payments for alle kjøp, også norske. Spillet viser 💎 kroner som før, og Stripes kasse viser beløpet i kundens valuta der Stripe støtter det (Adaptive Pricing; «enabled by default» i docs.stripe.com, «How Managed Payments works», og «always enabled for Managed Payments» i «Update a Stripe Checkout integration to use Managed Payments»). I EØS behandles betalingene av Stripe Technology Europe, Limited (samme kilde, «How Managed Payments works»). Link (Stripe) står som selger. *Snus* ved å la `STRIPE_MANAGED` være av, eller sette den bare for engelsk i `checkoutParams`.
-- **Aldersgrensen i EU: utkastet «Bostedsland, landets grense (Anbefalt)»** går til en jurist: spillet spør hvor spilleren bor sammen med fødselsåret, bruker landets grense etter GDPR art. 8 (13–16 år), og 16 år når landet ikke er kjent. Ingenting er endret i spillet før juristen har svart (`docs/spill-dette/235.md`).
-- **Steg 232:** Managed Payments er slått på i Stripe-dashbordet. Samtalen med regnskapsføreren og en jurist står igjen.
+- **Aldersgrensen i EU: utkastet «Bostedsland, landets grense (Anbefalt)»** besvares med kildene (Jonas 15.12.2026: ingen jurist): spillet spør hvor spilleren bor sammen med fødselsåret, bruker landets grense etter GDPR art. 8 (13–16 år), og 16 år når landet ikke er kjent. Ingenting er endret i spillet før juristen har svart (`docs/spill-dette/235.md`).
+- **Steg 232:** Managed Payments er slått på i Stripe-dashbordet. Jonas 15.12.2026: ingen regnskapsfører og ingen jurist; spørsmålene besvares med kildene.
 
 Bygd (PR til Jonas, `hoy`): de engelske sidene (`terms`, `privacy`, `sources`, `contact`), lenkene etter språk (`legalHref`), Link som selger i vilkårene på begge språk, og kassen uten `custom_text` når Managed Payments er på (Stripe avviser den der: med `STRIPE_MANAGED=1` ville alle kjøp ha feilet; `automatic_tax` ble alt holdt utenfor). Systemet: «Vilkår og personvern på engelsk» i `docs/systemer/skyen-og-felles-verden.md` og «Brytere» i `docs/systemer/handel-og-steder.md`.
 
 PR #708 bygger på PR #494 (angreretten i kassen, 10.12.2026; Jonas 15.12.2026: «#494 først, #708 bygger på»): #494 hadde konflikter med arbeidsgrenen fra før, så #708 har hele #494 i seg med konfliktene løst og flettes alene; #708 tar kassen fra #494 og gjør den trygg for Managed Payments (`checkoutParams` legger `withdrawalParams` under og tar bort teksten ved betalingsknappen når `STRIPE_MANAGED=1`). De engelske vilkårene § 7 har samme tekst som de norske fra #494, med EUs standardskjema for angrerett.
 
-Står igjen før steget er ferdig: juristens svar (aldersgrensen, angrerettens bekreftelse med Link som selger, og om Link som selger krever varsel etter vilkårene § 13), aldersgrensen bygd etter svaret, og regnskapsføreren.
+Jonas 15.12.2026: «Vi blir ikke å snakke med noe jurist eller regnskapsfører. Vi får mye bedre svar av AI-verktøy.» Spørsmålene A–F i `docs/spill-dette/235.md` besvares derfor av en økt med kildene (Lovdata, GDPR-teksten, Stripe), og svaret skrives her.
+
+Står igjen før steget er ferdig: svarene på A–F med kilder, aldersgrensen bygd etter svaret, og Stripe-stegene i `docs/spill-dette/235.md` punkt 3 når PR #708 er sluppet. Kjøpene i produksjonen virker som før (98 betalte siste døgn, målt 15.12.2026); `STRIPE_MANAGED` settes ikke før #708 er ute.
 
 ## Valg som står igjen
 
-- **Aldersgrensen i EU** (juss): utkastet over går til en jurist. Den er ikke et teknisk valg.
+- **Aldersgrensen i EU** (juss): utkastet over besvares med kildene (Jonas 15.12.2026: ingen jurist).

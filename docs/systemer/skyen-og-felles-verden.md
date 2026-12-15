@@ -319,7 +319,7 @@ Jonas 11.12.2026: thecoldbluegame.com er «den utenlandske satsingen», og «ute
 - `src/legal/` har `terms.html`, `privacy.html`, `sources.html` og `contact.html` ved siden av de norske. De har The Cold Blues logo (`<!--@logo-en-->`, `build.mjs`) og lenker til den norske siden og omvendt. Utgiveren står som i `kontakt.html`.
 - Spillet lenker til språkets side med `legalHref(f, en)` (`ui/01-i18n.js`, `LEGAL_EN`): innloggingen, kontokortet, «Om spillet», varslene om endrede vilkår (`NOTES` i `ui/10f-cloud.js` har et engelsk anker i femte felt), spørsmålet om statistikk, registreringen og VHF-panelet.
 - Vilkårene på begge språk sier at Link (Stripe) er selger gjennom Managed Payments, og at kassen viser prisen i kjøperens valuta (Jonas 15.12.2026). Engelsk § 14: norsk rett, men en forbruker i et annet land beholder de ufravikelige reglene der.
-- **Aldersgrensen i EU er ikke endret.** Jonas valgte 15.12.2026 utkastet «bostedsland, landets grense (13–16), ukjent land gir 16», som går til en jurist (`docs/spill-dette/235.md`). Til svaret kommer, gjelder 13 år for samtykket overalt, og thecoldbluegame.com åpnes ikke for alle (V6).
+- **Aldersgrensen i EU er ikke endret.** Jonas valgte 15.12.2026 utkastet «bostedsland, landets grense (13–16), ukjent land gir 16», som besvares med kildene (Jonas 15.12.2026: ingen jurist) (`docs/spill-dette/235.md`). Til svaret kommer, gjelder 13 år for samtykket overalt, og thecoldbluegame.com åpnes ikke for alle (V6).
 - Testene: `tests/unit/juss.test.mjs` (sidene, ankrene, utgiveren, ingen norske bokstaver utenom navn som beholdes) og blokken «in English» i `tests/cloudtest.py` (sidene legges ut med stil og logo, `legalHref`).
 
 ## 4.24 Fartstid og «Mens du var borte» (07.10.2026)
