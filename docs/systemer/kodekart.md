@@ -2,7 +2,7 @@
 
 Seksjonene og funksjonene i hver kildefil, med linjenummer, i rekkefølgen malen setter dem sammen i (`src/index.html`). Lages av `python3 tools/docs/kodekart.py` og skrives på nytt av `/lever`, så linjenumrene kan være litt gamle; navnene og rekkefølgen stemmer. Slå opp her og bruk `grep` i stedet for å lese en stor fil hel.
 
-## `src/js/errtrap.js` (131 linjer)
+## `src/js/errtrap.js` (134 linjer)
 
 THE ERROR TRAP (02.11.2026; Jonas: «det viktigste er at vi klarer å fange opp så mange feil automatisk som mulig slik at vi
 
@@ -3690,15 +3690,15 @@ Kystmegleren: boats players sell to each other (B1–B8 in docs/planer/etter-ton
   - 42 `receipt(nm, w, s)`
   - 52 `act0(a, d)`
 
-## `src/js/ui/05b-work.js` (277 linjer)
+## `src/js/ui/05b-work.js` (280 linjer)
 
 the Mannskap page in the drawer (once «Arbeid»): the samhold on top, «På dekk nå» as chips of who stands where, and one card per
 
 - **1** the Mannskap page in the drawer (once «Arbeid»): the samhold on top, «På dekk nå» as chips of who stands where, and one card per
-- **37** «På dekk nå» (Jonas 23.10.2026: brikker): who stands where, nothing to tap, and in one line what waits on deck
-- **94** the orders (Mannskapsstyring S4, docs/planer/mannskapsstyring.md; the core: core/13-work.js POST_ST, postOf, ordRest, core/04-crew.js
-  - 232 `lagCardHtml()`
-  - 246 `energyUi()`
+- **40** «På dekk nå» (Jonas 23.10.2026: brikker): who stands where, nothing to tap, and in one line what waits on deck
+- **97** the orders (Mannskapsstyring S4, docs/planer/mannskapsstyring.md; the core: core/13-work.js POST_ST, postOf, ordRest, core/04-crew.js
+  - 235 `lagCardHtml()`
+  - 249 `energyUi()`
 
 ## `src/js/ui/05d-plan2.js` (328 linjer)
 
@@ -3865,7 +3865,7 @@ the phone's Sesong and Folk apps (05.10.2026; the rules are in core/09c-seasons.
 
 - **1** the phone's Sesong and Folk apps (05.10.2026; the rules are in core/09c-seasons.js and core/09d-folk.js)
 
-## `src/js/ui/06e-feedback.js` (315 linjer)
+## `src/js/ui/06e-feedback.js` (319 linjer)
 
 Tilbakemelding: the players' feedback on the phone (05.10.2026)
 
@@ -5634,7 +5634,7 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 139 `drawRockFoam(VP, eye, t)`
   - 175 `rocksInfo(ax, az)`
 
-## `src/js/view3d/18-setup.js` (317 linjer)
+## `src/js/view3d/18-setup.js` (320 linjer)
 
 ---------- setup ----------
 
@@ -5643,13 +5643,13 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 118 `prep()`
   - 119 `initGL(pre)`
   - 257 `init()`
-  - 295 `anchorAlarm3d(kind)`
-  - 298 `sayBoat(id, txt)`
-  - 300 `sayWorker(pid, idx, nm, no, en)`
-  - 304 `crewFx3d(c, kind, o)`
-  - 306 `say3d(c, no, en)`
-  - 310 `buildLabels()`
-  - 311 `resize()`
+  - 298 `anchorAlarm3d(kind)`
+  - 301 `sayBoat(id, txt)`
+  - 303 `sayWorker(pid, idx, nm, no, en)`
+  - 307 `crewFx3d(c, kind, o)`
+  - 309 `say3d(c, no, en)`
+  - 313 `buildLabels()`
+  - 314 `resize()`
 
 ## `src/js/view3d/19-wildlife-npc.js` (367 linjer)
 
