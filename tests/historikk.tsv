@@ -8838,3 +8838,11 @@
 2026-12-15 13:03	ccr-5e1ba2f4-pusvyd	b504df2	hjelpknapptest	OK	52	lite	alene	
 2026-12-15 13:19	ccr-5e1ba2f4-pusvyd	b29d34375	savestest	OK	9	lite	samtidig	
 2026-12-15 13:19	ccr-5e1ba2f4-pusvyd	b29d34375	gatetest	OK	13	lite	samtidig	
+2026-12-15 17:55	codex/259-fs2	4408f8268+	errtest	FEIL	1	lite	alene	avsluttet med kode 1
+2026-12-15 17:56	codex/259-fs2	4408f8268+	errtest	FEIL	58	lite	alene	FEIL #725: the saved game round-trips without reporting the Blob read failure
+2026-12-15 17:58	codex/259-fs2	4408f8268+	errtest	OK	63	lite	samtidig	
+2026-12-15 17:58	codex/259-fs2	4408f8268+	savestest	OK	12	lite	samtidig	
+2026-12-15 17:58	codex/259-fs2	4408f8268+	cloudtest	OK	53	lite	samtidig	
+2026-12-15 17:59	codex/259-fs2	4408f8268+	lagerfulltest	OK	20	lite	samtidig	
+2026-12-15 18:00	codex/259-fs2	4408f8268+	synctest	OK	90	lite	samtidig	
+2026-12-15 18:00	codex/259-fs2	4408f8268+	lagrefeiltest	OK	11	lite	samtidig	

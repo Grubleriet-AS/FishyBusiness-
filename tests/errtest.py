@@ -179,6 +179,47 @@ async def main():
         await pg.evaluate("console.error('errtest local'); setTimeout(() => { throw new Error('errtest local throw') }, 0); 0"); await pg.wait_for_timeout(500)
         t = await pg.evaluate("({trap:!!window.DSB_ERRTRAP, to:typeof DSB_ERRTRAP.to, q:DSB_ERRTRAP.q.length, map:!!(window.DSB_SRCMAP && DSB_SRCMAP.m.length)})")
         check(t['trap'] and t['to'] == 'function' and t['q'] == 0 and t['map'] and 'errtest local' in logged and not sent, 'without the cloud the trap hands on to nothing, console.error still writes, and nothing is sent', {'t': t, 'logged': logged[-3:]})
+        # FS2: capture the complete RPC payload after cloudErr's filtering and formatting.
+        result = await pg.evaluate("""async () => {
+          const reports = [], stream = Blob.prototype.stream, gzip = CompressionStream;
+          cloudOn = () => true;
+          Object.assign(CLOUD, {on:true, ready:true, user:{id:'test'}, guest:false});
+          TAB.rv = 1; ERR.ready = true;
+          cloudRpc = async (fn, args) => {
+            if (fn === 'tm_error') reports.push(args);
+            if (fn === 'save_put4' || fn === 'save_side_put') throw new Error('PRIVATE_FS2');
+          };
+          S.company = 'PRIVATE_FS2'; S.t = Math.max(1, S.t); save();
+          Blob.prototype.stream = () => new ReadableStream({start(c){
+            c.error(new DOMException('The I/O read operation failed.', 'NotReadableError'));
+          }});
+          let ok = false;
+          try { ok = (await codeRead(await saveCode())).o.company === 'PRIVATE_FS2' && !reports.length; }
+          finally { Blob.prototype.stream = stream; }
+          window.CompressionStream = class { constructor(){ throw new Error('PRIVATE_FS2'); } };
+          try { await cloudSaveSoon(false, true); } finally { window.CompressionStream = gzip; }
+          await cloudSaveSoon(false, true);
+          await cloudSide(saveRaw(), 'conflict');
+          let rejected = false;
+          try { await loadCode('KYST2:PRIVATE_FS2'); } catch (e){ rejected = true; }
+          return {ok, reports, rejected};
+        }""")
+        check(result['ok'], '#725: the saved game round-trips without reporting the Blob read failure')
+        reports = result['reports']
+        for code, op, step, local, cloud in [
+            ('SAVE_COMPRESS_FAILED', 'save', 'compress', 'ok', 'skipped'),
+            ('SAVE_UPLOAD_FAILED', 'cloud', 'upload', 'ok', 'failed'),
+            ('BACKUP_UPLOAD_FAILED', 'backup', 'upload', 'ok', 'failed'),
+            ('IMPORT_READ_FAILED', 'import', 'read', 'skipped', 'skipped'),
+        ]:
+            rows = [r for r in reports if r['msg'].startswith(code + ':')]
+            detail = json.loads(rows[0]['stack']) if rows else {}
+            check(len(rows) == 1 and rows[0]['src'] == 'save' and
+                  [detail.get(k) for k in ('system', 'op', 'step', 'local', 'cloud')] == ['save', op, step, local, cloud]
+                  and detail.get('online') is True and 'since' in detail and isinstance(detail.get('kb'), int),
+                  'FS2 ' + code, detail)
+        check(result['rejected'] and len(reports) == 4 and all(s not in json.dumps(reports)
+              for s in ('PRIVATE_FS2', 'company', 'lastReal', 'home', 'cash', 'KYST2:')), 'FS2 rejects bad imports and sends no save or player text')
         print('errors:', errs[:3]); await br.close()
 
 asyncio.run(main())

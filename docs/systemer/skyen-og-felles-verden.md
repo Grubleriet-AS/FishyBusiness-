@@ -1224,3 +1224,36 @@ Ved en feil i `Blob.stream()` kunne tre operasjoner stoppe med `NotReadableError
 `saveCode` og `cloudSide` bruker nå samme `rawCode` i `ui/02-format-state.js`. Den sender teksten direkte til gzip via `Response`, og `codeRead` pakker ut fra byte i minnet. Formatet er fortsatt `KYST2:` med base64-kodet gzip av JSON i UTF-8.
 
 `tests/lagerfulltest.py` simulerer lesefeilen, kontrollerer begge kopiene med Python gzip, leser en kode laget av Python og prøver å laste en avkortet kode over et spill. Den siste skal avvises og spillet på enheten skal fortsatt kunne lagres.
+
+## Feilkoder for lagring (FS2, steg 259, 15.12.2026)
+
+Jonas valgte V3 A 15.12.2026 («Ja til alle tre»). Faste koder kommer først. Utvidelsen av sporet følger i steg 260.
+
+`errOp` bruker `cloudErr` med kilde `save`, slik at også en sjelden feil når feillista via `tech_save`. Meldingen starter med koden. `tools/triage/klynge.py` bruker bare koden før kolon når meldingen starter med `[A-Z_]+:`. Den samme meldingen i konsollen telles bare én gang per økt.
+
+Stabelen i `tm_error` inneholder JSON med `system` (save), `op`, `step`, `local` og `cloud` (ok, failed, skipped når forsøket ikke ble gjort, unknown når utfallet er ukjent). `since` er tiden siden siste vellykkede lokale lagring eller sending i økta, i trinnene til `secStep` (ukjent før første treff). `kb` er avrundet størrelse som ellers i lagringsrapportene, antall tegn delt på 1024, for import selve kodens lengde. `online` er nettleserens nettstatus. Ingen feiltekst fra nettleseren, spillernavn, innhold eller posisjon følger med. Dette endrer verken lagringsformatet eller databasen. De egne rapportene for fullt lager og ugyldige tall beholdes.
+
+| Kode | Operasjon og steg | Hva skjedde |
+|---|---|---|
+| `BACKUP_COMPRESS_FAILED` | backup / compress | kopien kunne ikke pakkes |
+| `BACKUP_KEEP_FAILED` | backup / keep | kontoens utgave kunne ikke sikres |
+| `BACKUP_UPLOAD_FAILED` | backup / upload | kopien kunne ikke sendes |
+| `IMPORT_READ_FAILED` | import / read | lagringskoden kunne ikke leses |
+| `RESTORE_CHECK_FAILED` | restore / check | gjenopprettingen kunne ikke sjekkes |
+| `RESTORE_FETCH_FAILED` | restore / fetch | tidligere lagring kunne ikke hentes |
+| `RESTORE_HISTORY_FAILED` | restore / history | historikken kunne ikke hentes |
+| `RESTORE_LIST_FAILED` | restore / list | listen over lagringer kunne ikke hentes |
+| `RESTORE_LOCAL_FAILED` | restore / read | forrige spill kunne ikke leses |
+| `RESTORE_WRITE_FAILED` | restore / write | tidligere lagring fikk ikke plass |
+| `SAVE_AUTH_FAILED` | cloud / upload | save_put4 401 tre ganger på rad |
+| `SAVE_CLEAR_FAILED` | cloud / clear | lagringen kunne ikke fjernes ved utlogging |
+| `SAVE_COMPRESS_FAILED` | save / compress | lagringen kunne ikke pakkes |
+| `SAVE_CONFLICT_FAILED` | cloud / conflict | kontoen sviktet under valg av spill |
+| `SAVE_FETCH_FAILED` | cloud / fetch | spillet kunne ikke hentes fra kontoen |
+| `SAVE_HANDOFF_FAILED` | cloud / handoff | overleveringen feilet |
+| `SAVE_LOGOUT_FAILED` | cloud / logout | lagring før utlogging feilet |
+| `SAVE_MERGE_FAILED` | cloud / merge | gjestespillet kunne ikke flyttes |
+| `SAVE_REFUSED` | cloud / upload | save_put4 avviste lagringen |
+| `SAVE_START_FAILED` | cloud / start | oppstarten fikk ikke lest kontoen |
+| `SAVE_SUMMARY_FAILED` | cloud / summary | sammendraget kunne ikke leses |
+| `SAVE_UPLOAD_FAILED` | cloud / upload | skylagringen feilet |

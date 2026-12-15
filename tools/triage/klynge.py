@@ -184,7 +184,8 @@ def clusters(errors):
         if (e.get('src') or '') == 'borte': continue
         f, fn = frame(e.get('src'), e.get('stack'))
         norm = normalize(e.get('msg'))
-        sig = '%s @ %s%s' % (norm, f or (e.get('src') or '?').split(':')[0], (':' + fn) if fn else '')
+        code = re.match(r'^([A-Z_]+):', e.get('msg') or '')
+        sig = code[1] if code else '%s @ %s%s' % (norm, f or (e.get('src') or '?').split(':')[0], (':' + fn) if fn else '')
         cid = hashlib.sha1(sig.encode()).hexdigest()[:8]
         c = out.setdefault(cid, {'id': cid, 'sig': sig, 'msg': norm, 'file': f, 'fn': fn, 'src': e.get('src'), 'n': 0, 'sessions': 0, 'players': 0,
                                  'first': None, 'last': None, 'versions': set(), 'platforms': {}, 'gpus': [], 'examples': [], 'stack': e.get('stack') or '',
@@ -843,6 +844,11 @@ def selftest():
         if got != want: bad.append('%s: %r, ventet %r' % (what, got, want))
     now = datetime.datetime(2026, 11, 18, 18, 0, tzinfo=datetime.timezone.utc)
     iso = lambda h: (now - datetime.timedelta(hours=h)).isoformat()
+    def coded(msg, src):
+        return clusters([{'msg': msg, 'src': src}])[0]['id']
+    first = coded('SAVE_COMPRESS_FAILED: The I/O read operation failed.', 'save')
+    eq('same code across browsers and frames', first, coded('SAVE_COMPRESS_FAILED: Failed to read', 'ui/other.js:21:3'))
+    eq('different codes stay separate', first == coded('SAVE_UPLOAD_FAILED: The I/O read operation failed.', 'save'), False)
     # normalizing
     eq('heng', normalize('Heng: spillet sto stille i 7 s · 3d'), normalize('Heng: spillet sto stille i 9.5 s · 3d'))
     eq('id', normalize('no feedback 1234'), 'no feedback #')
