@@ -49,6 +49,9 @@ create or replace function public.audit_done(p text, rv bigint, at_ timestamptz,
 language plpgsql security definer set search_path = public as $$
 declare a save_audit; nr record; reset boolean := false; nb int; d1 bigint; rise bigint := 0; bad boolean; sg text; did text := null; sc save_clean; bk boolean; brs jsonb; up bigint;
   bd1 bigint; brise bigint := 0;
+  -- (the bank's slack: bankMove moves the øre of a capped deposit or a withdrawal but books whole kroner, so an honest game creeps by up
+  -- to 50 øre a move; 1 000 kr is thousands of such moves, and what was written into the savings 11.12.2026 was millions)
+  btol constant bigint := 1000;
   num constant text := '^-?[0-9]{1,15}$';
 begin
   if not exists (select 1 from saves s where s.player_id = p) then return jsonb_build_object('ok', false); end if;
@@ -76,21 +79,21 @@ begin
   -- its sums when it is first loaded, bookMigrate, and its drift moves then), and a drift of a new game's is never a rise
   if not reset and a.drift is not null and coalesce(a.books, false) and bk and abs(d1 - bok_start()) > 2 then rise := d1 - a.drift; end if;
   -- the bank drift likewise: held against the last whole save's, and a new game's (0) is never a rise
-  if not reset and bd1 is not null and a.bdrift is not null and coalesce(a.books, false) and bk and abs(bd1) > 2 then brise := bd1 - a.bdrift; end if;
+  if not reset and bd1 is not null and a.bdrift is not null and coalesce(a.books, false) and bk and abs(bd1) > btol then brise := bd1 - a.bdrift; end if;
   -- the first read of the bank: nothing to stand against. Books whole from the start (the cash drift is a new game's) and money in
   -- the savings or the tax account that was never booked there: to the shadow for a person to judge, no mark (point 1 above)
-  if a.bdrift is null and bd1 is not null and bk and abs(d1 - bok_start()) <= 2 and abs(bd1) > 2 and nb = 0 then
+  if a.bdrift is null and bd1 is not null and bk and abs(d1 - bok_start()) <= 2 and abs(bd1) > btol and nb = 0 then
     insert into cheat_shadow (player_id, kind, over, data) values (p, 'bank0', abs(bd1), jsonb_build_object('bdrift', bd1, 'bank', res -> 'bank', 'drift', d1, 'cash', res -> 'cash'))
       on conflict (player_id, kind) do update set over = excluded.over, data = excluded.data, n = cheat_shadow.n + 1, last_at = now();
   end if;
-  bad := nb > 0 or rise > 2 or brise > 2;
+  bad := nb > 0 or rise > 2 or brise > btol;
   if not bad then
     -- (within the two kroner the drift read first stands, so the slack cannot be used again with every save)
     insert into save_audit (player_id, rev, drift, bdrift, books, at, clean_at, sig, last) values (p, rv, d1, bd1, bk, now(), at_, null, null)
       on conflict (player_id) do update set rev = excluded.rev, at = now(), sig = null, last = null, books = excluded.books,
         drift = case when not reset and save_audit.drift is not null and coalesce(save_audit.books, false) and excluded.books and excluded.drift between save_audit.drift and save_audit.drift + 2 then save_audit.drift else excluded.drift end,
         bdrift = case when excluded.bdrift is null then save_audit.bdrift
-                      when not reset and save_audit.bdrift is not null and coalesce(save_audit.books, false) and excluded.books and excluded.bdrift between save_audit.bdrift and save_audit.bdrift + 2 then save_audit.bdrift
+                      when not reset and save_audit.bdrift is not null and coalesce(save_audit.books, false) and excluded.books and excluded.bdrift between save_audit.bdrift and save_audit.bdrift + btol then save_audit.bdrift
                       else excluded.bdrift end,
         -- (the save the server itself put back is no news: only a save the game has made counts as read whole from then on)
         clean_at = case when exists (select 1 from save_clean c where c.player_id = p and c.done_at is null and rv <= c.rev) then save_audit.clean_at else excluded.clean_at end;
@@ -113,7 +116,7 @@ begin
   end if;
   -- the same breach read again (the switch off, or the game wrote it back) is not a new one
   sg := md5((select coalesce(string_agg((b ->> 'jump'), ',' order by b ->> 'jump'), '') from jsonb_array_elements(brs) b) || '|' || case when rise > 2 then d1::text else '' end
-            || case when brise > 2 then '|b' || bd1::text else '' end);
+            || case when brise > btol then '|b' || bd1::text else '' end);
   if a.sig is distinct from sg or not exists (select 1 from cheat_flags f where f.player_id = p and f.kind = 'bok' and f.cleared_at is null) then
     perform cheat_flag(p, 'bok', greatest(up, rise, brise, 0), jsonb_build_object('v', 1, 'n', nb, 'drift0', a.drift, 'drift1', d1, 'cash', res -> 'cash',
       'bdrift0', a.bdrift, 'bdrift1', bd1, 'bank', res -> 'bank',
@@ -165,10 +168,10 @@ begin
   end if;
   need := kg / cap;
   -- (15.12.2026) the account's first hour: a game played before the account was made sends its landings at once. Each no bigger than
-  -- a hold is a trip that can have been made, up to 80 holds in all; a landing bigger than a hold is marked as before
+  -- a hold is a trip that can have been made, up to 30 holds in all (a game played on for days without the account is marked as before, and «Til avgjørelse» judges it); a landing bigger than a hold is marked as before
   if need > have and kg <= cap and born > now() - interval '1 hour' then
     select coalesce(sum(l.kg), 0) into l_all from landings l where l.player_id = p;
-    if l_all + kg <= 80 * cap then have := need; end if;
+    if l_all + kg <= 30 * cap then have := need; end if;
   end if;
   if need > have then
     perform cheat_flag(p, 'land', round((need - have) * cap)::bigint, jsonb_build_object('why', 'fleet', 'kg', round(kg), 'hold', round(cap), 'had', round(have::numeric, 2)));

@@ -2096,7 +2096,7 @@ def main():
         # admin's list of what waits for a person
         RJ = {}
         try:
-            for k in ('Ra', 'Rb', 'Rc', 'Rd', 'Re', 'Rg', 'Rh'):
+            for k in ('Ra', 'Rb', 'Rc', 'Rd', 'Re', 'Rg', 'Rh', 'Ri'):
                 H[k] = {'sub': hid(k), 'role': 'authenticated'}; sql("select public.tm_hello('{}')", H[k], 'authenticated')
             wb = lambda drift=2000, bdrift=0, books=True: {'ok': True, 'books': books, 'cash': 50000, 'drift': drift, 'bank': 100000 + bdrift, 'bdrift': bdrift, 'breaks': [], 'up': 0, 'n': 40}
             bk = lambda k: json.loads(sql("select coalesce(jsonb_agg(jsonb_build_object('over', over, 'open', cleared_at is null, 'b0', data -> 'bdrift0', 'b1', data -> 'bdrift1') order by id), '[]'::jsonb)::text from public.cheat_flags where player_id = '%s' and kind = 'bok'" % hid(k)))
@@ -2104,7 +2104,7 @@ def main():
             bdOf = lambda k: sql("select coalesce(bdrift::text, 'null') from public.save_audit where player_id = '%s'" % hid(k))
             # a whole save with the savings booked; then 4 476 506 kr written into the savings with the cash and its chain untouched
             hsave('Ra', 15000, 'sjark'); RJ['w0'] = done('Ra', wb(5000, 0)).get('whole'); RJ['bd0'] = bdOf('Ra')
-            hsave('Ra', 15001, 'sjark'); RJ['w1'] = done('Ra', wb(5000, 1)).get('whole')   # (a krone is inside the slack)
+            hsave('Ra', 15001, 'sjark'); RJ['w1'] = done('Ra', wb(5000, 999)).get('whole')   # (the øre bankMove moves and books as whole kroner: inside the slack of 1 000 kr)
             hsave('Ra', 15002, 'sjark'); RJ['bank'] = done('Ra', wb(5000, 4476506)); RJ['bankF'] = bk('Ra')
             # «Fjern merket» takes the bank as it is: the same bank read again is whole, and no shadow is written for it
             sql("select public.admin_cheat_clear(%s)" % sql("select id from public.cheat_flags where player_id = '%s' and kind = 'bok' and cleared_at is null" % hid('Ra')), AD2, 'authenticated')
@@ -2123,6 +2123,10 @@ def main():
                 for i in range(14): hland(k, 3100 + i, 'rjfirst', 999.9, 'Forut', 'none', '', '')
             RJ['young'] = [f['kind'] for f in flags('Rd')]; RJ['old2h'] = [(f['kind'], f['why']) for f in flags('Re')][:1]
             hland('Rd', 3200, 'rjfirst', 9000, 'Forut', 'none', '', ''); RJ['youngBig'] = [(f['kind'], f['why']) for f in flags('Rd')]
+            # the first hour holds up to 30 holds in all: 30 of 999.9 kg are taken, the 31st is marked
+            hsave('Ri', 15000, 'snekke')
+            for i in range(30): hland('Ri', 3400 + i, 'rjcap', 999.9, 'Forut', 'none', '', '')
+            RJ['cap30'] = [f['kind'] for f in flags('Ri')]; hland('Ri', 3430, 'rjcap', 999.9, 'Forut', 'none', '', ''); RJ['cap31'] = [(f['kind'], f['why']) for f in flags('Ri')]
             # the shadow's catch rule: 5 055 kg landed from a sjark (6 500 kg) with 466 kg reported is no mark (39 t of slack), but a
             # hit in the shadow; 5 055 kg with 2 000 kg reported is neither. The shadow keeps nobody out
             for k, cg in (('Rg', 466), ('Rh', 2000)):
@@ -2155,7 +2159,7 @@ def main():
         except Exception as e: RJ['err'] = str(e)[:300]
         # (the accounts above as read, so they do not fill the audit's queue the next blocks take 40 from)
         sql("insert into public.save_audit (player_id, rev) select player_id, rev from public.saves where player_id in (%s) on conflict (player_id) do update set rev = excluded.rev"
-            % ','.join("'%s'" % hid(k) for k in ('Ra', 'Rb', 'Rc', 'Rd', 'Re', 'Rg', 'Rh')))
+            % ','.join("'%s'" % hid(k) for k in ('Ra', 'Rb', 'Rc', 'Rd', 'Re', 'Rg', 'Rh', 'Ri')))
         # Steg 180 U1 (20261201170000_utestenging.sql): two warnings, then closing. Each new mark 'bok' is one warning, and the row
         # 'tilbake' the game reads carries its number; the third proof proposes closing, and a person closes it in /admin (or the
         # switch auto); a closed account's own writes are refused, the appeal and the player row are not; «Fjern merket» takes a
@@ -2374,13 +2378,13 @@ def main():
         print(ok(all(g('priv') or [False]) and g('privAal1') is True and g('kind') == 'nullstill' and (g('adm') or {}).get('on') is True and (g('adm') or {}).get('back', 0) >= 2), 'Steg 176: a player and an admin without the second factor reach none of it', {k: g(k) for k in ('priv', 'privAal1', 'adm', 'kind')})
         j = RJ.get
         print(ok(not j('err') and j('w0') is True and j('bd0') == '0' and j('w1') is True and (j('bank') or {}).get('whole') is False and [(f['over'], f['open'], f['b0'], f['b1']) for f in j('bankF') or []] == [(4476506, True, 0, 4476506)]),
-              '15.12.2026: 4 476 506 kr written into the savings, the cash and its chain untouched, is a mark of the kind bok on the bank drift (a krone is inside the slack)', {k: j(k) for k in ('err', 'w0', 'bd0', 'w1', 'bank', 'bankF')})
+              '15.12.2026: 4 476 506 kr written into the savings, the cash and its chain untouched, is a mark of the kind bok on the bank drift (999 kr of øre creeping is inside the slack of 1 000 kr)', {k: j(k) for k in ('err', 'w0', 'bd0', 'w1', 'bank', 'bankF')})
         print(ok(j('clrBd') == '4476506' and j('clrAgain') is True and j('clrF') == [False] and j('clrSh') == '' and j('oldFn') is True and j('oldBd') == '4476506'),
               '15.12.2026: «Fjern merket» takes the bank as it is (read again: whole, no shadow), and an audit from before the bank changes nothing about it', {k: j(k) for k in ('clrBd', 'clrAgain', 'clrF', 'clrSh', 'oldFn', 'oldBd')})
         print(ok(j('first') is True and j('firstF') == [] and j('firstSh') == 'bank0:4476506' and j('firstOld') is True and j('firstOldSh') == '' and j('firstOldBd') == '300'),
               "15.12.2026: an account's first read with money in the savings never booked there, books whole from the start, is a hit in the shadow and no mark; books that began later stand against nothing", {k: j(k) for k in ('first', 'firstF', 'firstSh', 'firstOld', 'firstOldSh', 'firstOldBd')})
-        print(ok(j('young') == [] and j('old2h') == [('land', 'fleet')] and j('youngBig') == [('land', 'fleet')]),
-              "15.12.2026: a game played before the account, sent in its first hour as 14 landings of up to a hold, is taken; the same from an account two hours old is marked, and one landing bigger than the hold is marked", {k: j(k) for k in ('young', 'old2h', 'youngBig')})
+        print(ok(j('young') == [] and j('old2h') == [('land', 'fleet')] and j('youngBig') == [('land', 'fleet')] and j('cap30') == [] and j('cap31') == [('land', 'fleet')]),
+              "15.12.2026: a game played before the account, sent in its first hour as 14 landings of up to a hold, is taken; the same from an account two hours old is marked, one landing bigger than the hold is marked, and the first hour takes 30 holds and marks the 31st", {k: j(k) for k in ('young', 'old2h', 'youngBig', 'cap30', 'cap31')})
         print(ok(j('shG') == 'land3t:657' and j('shGF') == [] and j('shH') == '' and j('out') == 'f'),
               '15.12.2026: 5 055 kg landed from a sjark with 466 kg reported is no mark but a hit in the shadow (3 × 466 + 3 000 = 4 398); with 2 000 kg reported it is neither; the shadow keeps nobody out', {k: j(k) for k in ('shG', 'shGF', 'shH', 'out')})
         print(ok(j('tick') is True and j('day') == '5065/466' and j('dayKept') == '4000/1200' and j('dayOld') == '0'),
