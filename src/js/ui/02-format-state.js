@@ -275,17 +275,23 @@ function toast(msg, ms){
 // The saved game as a code (P1 of the PWA plan, 03.10.2026): the artifact and the app on the home screen are two places, each with
 // its own storage, so a game is carried across as text, the save gzipped in base64 after «KYST2:» (Innstillinger on the phone).
 const b64of = u => { let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+// Use memory-backed streams in both directions. WebKit can fail to read Blob.stream()
+// even for a save we just made (#215, #436). Side copies use the same encoder.
+async function rawCode(raw){
+  const gzip = new Response(raw).body.pipeThrough(new CompressionStream('gzip'));
+  return 'KYST2:' + b64of(new Uint8Array(await new Response(gzip).arrayBuffer()));
+}
 async function saveCode(){
   if (!tabMine()) return null;   // (a page passed by another sends nothing: the game here is the other page's now)
   save(); const raw = saveRaw(); if (!raw) return null;   // (saveRaw: the game as it is now, also when the storage would not take it)
-  const z = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
-  return 'KYST2:' + b64of(z);
+  return rawCode(raw);
 }
 // a code read in: checked, then stored in place of the game here (the page is loaded again after it, ui/05-phone.js)
 // a save code read without loading it: the game as JSON text and as an object
 async function codeRead(code){
   const m = /^KYST2:([A-Za-z0-9+/=\s]+)$/.exec((code || '').trim()); if (!m) throw new Error('not a save code');
-  const raw = await new Response(new Blob([b64bytes(m[1].replace(/\s/g, ''))]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  const bytes = b64bytes(m[1].replace(/\s/g, ''));
+  const raw = await new Response(new Response(bytes).body.pipeThrough(new DecompressionStream('gzip'))).text();
   const o = JSON.parse(raw); if (!o || o.v !== 2 || !(o.boat || (o.fleet && o.fleet.length))) throw new Error('not a game of this version');
   return {raw, o};
 }

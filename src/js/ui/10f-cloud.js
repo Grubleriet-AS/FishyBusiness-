@@ -501,8 +501,6 @@ async function cloudRecheck(){
   } catch (e){ if (CLOUD.unsure){ CLOUD.unsure.why = cloudWhy(e); syncBanner(); } }
   finally { CLOUD.rechecking = false; TAB.held = false; lastWall = Date.now(); }
 }
-// a game as it lies on the device, packed as a save is sent (saveCode)
-async function rawCode(raw){ const z = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()); return 'KYST2:' + b64of(z); }
 // the game on this device that the account did not take: kept on the server for 30 days (save_side), so the player, or support, can
 // have it back. A game not begun is nothing to keep; a server without the table (404) keeps nothing, and the game goes on all the same
 async function cloudSide(raw, kind){
