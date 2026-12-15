@@ -131,6 +131,25 @@ Alle filene fasene rører, unntatt dokumentene, er `hoy` i `tools/ci/risiko.py` 
   3. Krasjfrie økter gir samme tall som ukesrapporten for samme uke.
   4. Skjermbilder i begge formater.
 
+### FS8 (steg 265): Kontrollen starter av seg selv, og den som bygde vekkes ved et nei (plan først)
+
+Lagt til 15.12.2026 etter Jonas' spørsmål «Må jeg vente på driften? har ikke claude en lik funksjon som codex har med @codex review?» og Codex' svar, som Jonas sendte videre: «Undersøk først om den eksisterende kontrollen i punkt 6b kan startes på forespørsel. Behold samme lås, kostnadstak, kontrollkrav og domsformat. Bekreft også abonnementsvilkårene før vi velger GitHub Actions. Undersøk samtidig om en negativ dom automatisk kan starte en ny Codex-økt for retting […] Lag en plan før implementering. Ingen endringer i tilganger, abonnement eller GitHub-integrasjoner ennå.»
+
+- **Målet** (Codex): når en PR går fra utkast til klar, starter kontrollen hos den andre modellen av seg selv; et nei går tilbake til den som bygde, som retter, og ny kontroll følger; Jonas kommer inn bare ved godkjenningen. Driften er sikkerhetsnettet, `@claude` den manuelle reserven.
+- **Det som finnes** (15.12.2026): punkt 6b i Driften (`tools/drift/RUTINE.md`, `tools/triage/kryss.py`): én gang i timen, låsen `auto/kjorer`, Opus-taket (`laas.py teller` under 40), en fersk agent med bare diffen og «Ferdig når», dommen med maskinlinja for den nøyaktige commiten. Den andre veien (`kontroll-codex.yml`) leser Codex' svar, men noen må skrive `@codex review`. Ingen av veiene vekker den som bygde ved et nei: innvendingene står på PR-en og venter (Claude Code skrev 15.12.2026 at «Codex får innvendingene og retter dem»; det var upresist, påpekt av Codex).
+- **Spørsmål 1: 6b på forespørsel.** Driften er en planlagt oppgave på claude.ai. Den kan startes med en gang fra en Claude-økt («Kjør nå»), men Claude Code kjenner ingen dokumentert vei for en workflow i GitHub til å starte den. Fra GitHub går veien gjennom Claude Code i GitHub Actions (`claude-code-action`): en workflow på `ready_for_review` (og på `@claude` i en kommentar) som gjør nøyaktig det 6b gjør: tar samme lås, sjekker taket med `laas.py teller`, hopper over når dommen for commiten finnes eller låsen er tatt, kjører kontrollen med samme brief og skriver dommen med `kryss.py --merk`. Kjøringen i Actions har ikke sett noe av byggingen, så uavhengigheten holder. Driften og workflowen kan ikke kontrollere samme commit samtidig: den som ikke får låsen, venter, og den som kommer etter, ser dommen og hopper over.
+- **Spørsmål 2: abonnementet.** Claude Codes dokumentasjon (code.claude.com, «GitHub Actions», lest 15.12.2026) sier at nøkkelen fra `claude setup-token` (`CLAUDE_CODE_OAUTH_TOKEN`) virker med Pro, Max, Team og Enterprise og bruker abonnementets kvote; en API-nøkkel betales per bruk. GitHub-minuttene betales som for de andre workflowene. Den ferdige tjenesten Code Review (`@claude review`) er bare for Team og Enterprise og faktureres i tillegg; den er ikke med. **Merk:** kvoten er den samme som Driften og Jonas' egne økter bruker, og FS1-økta viste et varsel om ukegrensen 15.12.2026. Hver kontroll telles derfor i Opus-taket, som i dag. Om vilkårene tillater denne bruken utover det dokumentasjonen sier, leser økta i Anthropics vilkår før valget og oppgir kilden.
+- **Spørsmål 3: den som bygde, vekkes ved et nei.** Codex kan etter det Codex selv har sagt startes fra en kommentar på PR-en (`@codex …`). Om det også gjelder en kommentar fra en workflow eller et skript, og ikke bare fra en person med tilgang, er ikke sjekket; Codex sjekker det i sin egen dokumentasjon. Holder det, skriver `kryss.py --merk` ved et nei én linje til Codex om å rette innvendingene på samme gren, én gang per commit; to nei gir `venter-pa-jonas` som før. Den andre veien: et `codex-nei` på en PR fra Claude Code tas av Driften som en retting på PR-ens gren, under samme lås og tak.
+- **Valg V4** (stilles når spørsmålene er besvart): **A (anbefalt):** workflowen på `ready_for_review` og `@claude`, med Driften som nett, *fordi kontrollen da starter med en gang uten at Jonas gjør noe, med samme lås, tak og dom*; B: bare `@claude` for hånd; C: som i dag, Driften alene.
+- **Det Jonas må gjøre, og først når planen er godkjent:** installere Claude-appen i GitHub og legge abonnementsnøkkelen inn som hemmelighet (`/install-github-app` i Claude Code gjør begge og krever at han er eier av repoet). Ingenting av det gjøres før.
+- **Filer:** ny `.github/workflows/kryss-claude.yml`, `tools/triage/kryss.py`, `tools/drift/RUTINE.md`, `tools/autofix/kontroll-codex.md`, `.claude/skills/kontroll/SKILL.md`. Alle er `hoy`: PR til Jonas, kontrollert av Codex.
+- **Ferdig når:**
+  1. Spørsmål 1–3 er besvart med kilde i planen, og Jonas har valgt V4.
+  2. En PR fra Codex som går fra utkast til klar, får Claude Codes dom på PR-en uten at noen skriver noe, og dommen har maskinlinja for commiten.
+  3. Driften og workflowen kontrollerer aldri samme commit to ganger: prøvd med begge startet på samme PR.
+  4. En kontroll fra workflowen telles i `laas.py teller`, og workflowen starter ingen kontroll når taket er nådd.
+  5. Et nei gir én beskjed til den som bygde (eller, hvis spørsmål 3 ikke holder, står det i planen hvorfor ikke og hva Jonas da gjør).
+
 ## Arbeidsdelingen (Codex' forslag 15.12.2026)
 
 | Steg | Bygger | Kontrollerer |
@@ -191,6 +210,7 @@ FS1 først: det tar timer, og det lukker den største faren (en push til `main` 
 | FS5 | 262 | venter på 259 og 263 |
 | FS6 | 263 | venter på 258 |
 | FS7 | 264 | venter på 258 |
+| FS8 | 265 | venter på Jonas: planen for FS8 godkjennes (spørsmål 1–3 og V4); ingen endringer i tilganger, abonnement eller integrasjoner før |
 
 **Funnet i FS1 (15.12.2026):** GitHub åpner ingen PR uten en commit («No commits between»), så registreringen er en utkast-PR der første commit er linja under «Øktene som kjører»; og unntaket i en regel kan ikke gis til én bestemt deploy-nøkkel (`DeployKey` uten id i GitHubs API), så det er smalt bare fordi `SLIPP_KEY` er den eneste med skrivetilgang.
 
