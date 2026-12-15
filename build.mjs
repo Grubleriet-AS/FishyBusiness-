@@ -295,7 +295,9 @@ if (PWA){
     writeFileSync(join(DIST, 'admin', 'index.html'), page); } }
 // the privacy and terms pages (docs/lansering.md D) next to the game, as the sign-in and the consent link them (personvern.html,
 // vilkar.html), each with the shared style put in
-// and the logo (src/brand/logo.svg, in the ink's colour) in the header
+// and the logo (src/brand/logo.svg, in the ink's colour) in the header; the English pages (terms, privacy, sources, contact; steg 235)
+// have The Cold Blue's (logo-en.svg)
 { const L = join(SRC, 'legal');
-  if (existsSync(L)){ const css = '<style>\n' + readFileSync(join(L, 'legal.css'), 'utf8') + '</style>', logo = readFileSync(join(SRC, 'brand', 'logo.svg'), 'utf8').trim();
-    for (const f of readdirSync(L).filter(f => f.endsWith('.html'))) writeFileSync(join(DIST, f), readFileSync(join(L, f), 'utf8').replace('<!--@css-->', css).replace('<!--@logo-->', logo)); } }
+  if (existsSync(L)){ const css = '<style>\n' + readFileSync(join(L, 'legal.css'), 'utf8') + '</style>', logo = readFileSync(join(SRC, 'brand', 'logo.svg'), 'utf8').trim(),
+    logoEn = readFileSync(join(SRC, 'brand', 'logo-en.svg'), 'utf8').trim();
+    for (const f of readdirSync(L).filter(f => f.endsWith('.html'))) writeFileSync(join(DIST, f), readFileSync(join(L, f), 'utf8').replace('<!--@css-->', css).replace('<!--@logo-->', logo).replace('<!--@logo-en-->', logoEn)); } }

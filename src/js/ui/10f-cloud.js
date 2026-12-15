@@ -332,7 +332,7 @@ async function cloudGate(){
         'This device has no network, so the sign-in cannot be renewed now. You can play on with the game on this device. Nothing is saved to the account until you sign in again with a network.') + '</p>' : '') +
       '<div class="cg-btns">' + cloudBtn('cgIn', cloudL('Logg inn', 'Sign in'), true) + cloudBtn('cgUp', cloudL('Lag konto', 'Create account')) + (offline ? cloudBtn('cgOffline', cloudL('Spill uten nett', 'Play offline')) : '') + '</div>' +
       '<p class="cg-fine">' + cloudL('Når du lager konto, godtar du <a href="vilkar.html">vilkårene</a>. Les hvordan vi behandler opplysninger i <a href="personvern.html">personvernerklæringen</a>.',
-        'By creating an account you accept the <a href="vilkar.html">terms</a>. Read how we handle your data in the <a href="personvern.html">privacy policy</a>.') + '</p>');
+        'By creating an account you accept the <a href="terms.html">terms</a>. Read how we handle your data in the <a href="privacy.html">privacy policy</a>.') + '</p>');
     document.getElementById('cgIn').onclick = () => CLOUD.ak.signIn();
     document.getElementById('cgUp').onclick = () => CLOUD.ak.signUp();
     return new Promise(res => { if (offline) document.getElementById('cgOffline').onclick = () => { cloudEvLater('sync_offline', {why:'innlogging', at:'gate'}); CLOUD.on = false; cloudGateHide(); res(); }; });
@@ -606,12 +606,12 @@ const NOTES = [
     text: now => [(now ? 'Vilkårene og personvernerklæringen er endret fra 15. januar 2027.' : 'Vilkårene og personvernerklæringen endres fra 15. januar 2027.') +
       ' Det nye gjelder advarsler og stengning når lagringen er endret utenfor spillet, og hvordan du klager.',
       (now ? 'The terms and the privacy policy have changed from 15 January 2027.' : 'The terms and the privacy policy change from 15 January 2027.') +
-      ' The changes cover warnings and closing an account when the save has been changed outside the game, and how to appeal. The pages are in Norwegian.'],
-    pages:[['vilkar', 'Vilkårene', 'Terms', 'endringer-2027'], ['personvern', 'Personvern', 'Privacy', 'endringer-2027']]},
+      ' The changes cover warnings and closing an account when the save has been changed outside the game, and how to appeal.'],
+    pages:[['vilkar', 'Vilkårene', 'Terms', 'endringer-2027', 'changes-2027'], ['personvern', 'Personvern', 'Privacy', 'endringer-2027', 'changes-2027']]},
   {key:'dsb_priv_lag_2026', from:Date.UTC(2026, 11, 7, 23), end:Date.UTC(2027, 1, 8), made:Date.UTC(2026, 11, 7, 23), title:['Nytt i personvernerklæringen', 'Privacy policy updated'],
     text: () => ['Personvernerklæringen har to nye deler fra 8. desember 2026: hva medlemmene i et fiskarlag og vennene dine i spillet ser om deg, og hva du selv velger å dele. Du bestemmer selv om du er med i et lag og hvem du er venn med.',
-      'The privacy policy has two new sections from 8 December 2026: what the members of a fishing crew and your friends in the game see about you, and what you choose to share. You decide whether to join a crew and who your friends are. The page is in Norwegian.'],
-    pages:[['personvern', 'Personvern', 'Privacy', 'endringer-fiskarlag']]},
+      'The privacy policy has two new sections from 8 December 2026: what the members of a fishing crew and your friends in the game see about you, and what you choose to share. You decide whether to join a crew and who your friends are.'],
+    pages:[['personvern', 'Personvern', 'Privacy', 'endringer-fiskarlag', 'team']]},
 ];
 let noteShown = false;
 function termsNote(tries){
@@ -626,7 +626,8 @@ function termsNote(tries){
   noteShown = true;
   try { localStorage.setItem(n.key + ':' + (CLOUD.user.id || ''), String(Date.now())); } catch (e){}
   // (the pages as buttons, so they are as easy to hit as the dialog's own; in a tab of their own, as in Settings, so the game stays)
-  const a = p => '<a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="' + p[0] + '.html#' + p[3] + '" target="_blank" rel="noopener">' + cloudL(p[1], p[2]) + '</a>';
+  // (in English the English page and its own anchor, p[4]: steg 235)
+  const en = cloudLang() === 'en', a = p => '<a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="' + legalHref(p[0], en) + '#' + (en ? p[4] : p[3]) + '" target="_blank" rel="noopener">' + cloudL(p[1], p[2]) + '</a>';
   const t = n.text(Date.now() >= n.from);
   modal('<div class="ob"><h2>' + cloudL(n.title[0], n.title[1]) + '</h2><p>' + cloudL(t[0], t[1]) +
     '</p><div class="btns">' + n.pages.map(a).join('') + '<button class="btn primary" data-close>' + cloudL('OK', 'OK') + '</button></div></div>');
@@ -636,7 +637,7 @@ function cloudAsk(){
   modal('<div class="ob"><h2>' + cloudL('Bruksstatistikk', 'Usage statistics') + '</h2><p>' +
     cloudL('Vil du dele hvordan du spiller, for å gjøre spillet bedre? Det gjelder spilletid, hvilke deler av spillet du bruker, feil og bildetakt. Vi lagrer ikke IP-adressen din eller hvor du er, og du kan ombestemme deg i Innstillinger.', 'Will you share how you play, to make the game better? That is play time, which parts of the game you use, errors and frame rate. We do not store your IP address or where you are, and you can change your mind in Settings.') +
     '</p><label for="cgYear">' + cloudL('Fødselsår', 'Year of birth') + '</label><input id="cgYear" type="number" inputmode="numeric" min="' + (y - 100) + '" max="' + y + '" placeholder="' + (y - 30) + '">' +
-    '<p class="note">' + cloudL('Under 13 år kan du ikke samtykke selv (personopplysningsloven § 5), og da deles ingenting.', 'Under 13 you cannot consent yourself, and then nothing is shared.') + ' <a href="personvern.html" target="_blank">' + cloudL('Personvern', 'Privacy') + '</a></p>' +
+    '<p class="note">' + cloudL('Under 13 år kan du ikke samtykke selv (personopplysningsloven § 5), og da deles ingenting.', 'Under 13 you cannot consent yourself, and then nothing is shared.') + ' <a href="' + legalHref('personvern', cloudLang() === 'en') + '" target="_blank">' + cloudL('Personvern', 'Privacy') + '</a></p>' +
     '<div class="btns"><button class="btn" id="cgNo" data-close>' + cloudL('Nei takk', 'No thanks') + '</button><button class="btn primary" id="cgYes" data-close>' + cloudL('Ja, del', 'Yes, share') + '</button></div></div>');
   const ans = yes => { const by = +(document.getElementById('cgYear') || {}).value || null; cloudConsent(yes, by); };
   document.getElementById('cgYes').addEventListener('click', () => ans(true)); document.getElementById('cgNo').addEventListener('click', () => ans(false));
@@ -1358,7 +1359,7 @@ function cloudCard(){
     '<button class="ph-btn alt" data-pa="cloudSignIn">' + L2('Har du konto? Logg inn', 'Have an account? Sign in') + '</button>' +
     '<label><span>' + L2('Del bruksstatistikk', 'Share usage statistics') + '</span><input type="checkbox" data-pa="cloudStat"' + (CLOUD.consent ? ' checked' : '') + '></label>' +
     '<p class="ph-note">' + [['vilkar', 'Vilkår', 'Terms'], ['personvern', 'Personvern', 'Privacy'], ['kilder', 'Kilder', 'Sources'], ['kontakt', 'Kontakt', 'Contact']]
-      .map(([f, no, en]) => '<a href="' + f + '.html" target="_blank" rel="noopener">' + L2(no, en) + '</a>').join(' · ') + '</p></div>';
+      .map(([f, no, en]) => '<a href="' + legalHref(f, cloudLang() === 'en') + '" target="_blank" rel="noopener">' + L2(no, en) + '</a>').join(' · ') + '</p></div>';
   return '<div class="ph-card"><h4>' + L2('Konto', 'Account') + '</h4><p class="ph-note">' + (CLOUD.lost ? L2('Kontoen: ', 'Account: ') : L2('Logget inn som ', 'Signed in as ')) + (u.email || '').replace(/</g, '&lt;') + '.' +
     (CLOUD.lost ? '' : ' ' + L2('Spillet lagres også på kontoen, så du kan fortsette på en annen enhet.', 'The game is also saved to the account, so you can go on from another device.')) + '</p><p class="ph-note" id="syncNote">' + cloudStatusText() + '</p>' +
     (CLOUD.lost ? '<button class="ph-btn p" data-pa="cloudRelog">' + L2('Logg inn igjen', 'Sign in again') + '</button>' : '') +
@@ -1369,7 +1370,7 @@ function cloudCard(){
     '<button class="ph-btn alt" data-pa="cloudOut">' + L2('Logg ut', 'Sign out') + '</button><button class="ph-btn alt" data-pa="cloudDel">' + L2('Slett kontoen', 'Delete the account') + '</button>' +
     // the pages beside the game (src/legal/), in a tab of their own so the game stays where it is
     '<p class="ph-note">' + [['vilkar', 'Vilkår', 'Terms'], ['personvern', 'Personvern', 'Privacy'], ['kilder', 'Kilder', 'Sources'], ['kontakt', 'Kontakt', 'Contact']]
-      .map(([f, no, en]) => '<a href="' + f + '.html" target="_blank" rel="noopener">' + L2(no, en) + '</a>').join(' · ') + '</p></div>';
+      .map(([f, no, en]) => '<a href="' + legalHref(f, cloudLang() === 'en') + '" target="_blank" rel="noopener">' + L2(no, en) + '</a>').join(' · ') + '</p></div>';
 }
 // the earlier saves, once asked for: the one this device had before, and the account's last ten
 function histRows(){
@@ -1475,7 +1476,7 @@ function guestAsk(why){
     '<div class="btns"><button class="btn" id="regLater" data-close>' + (due ? cloudL('Ikke nå', 'Not now') : cloudL('Senere', 'Later')) + '</button><button class="btn primary" id="regGo">' + cloudL('Registrer meg', 'Register') + '</button></div>' +
     '<p class="note">' + cloudL('Med Google, Apple eller e-post. ', 'With Google, Apple or e-mail. ') + '<a href="#" id="regIn">' + cloudL('Har du konto? Logg inn', 'Have an account? Sign in') + '</a>' +
     (due ? '<br>' + cloudL('Til da kan du se deg rundt, hvile og levere det som er om bord, men båten går ikke ut.', 'Until then you can look round, rest and land what is aboard, but the boat does not go out.') : '') +
-    ' · <a href="personvern.html" target="_blank" rel="noopener">' + cloudL('Personvern', 'Privacy') + '</a></p></div>');
+    ' · <a href="' + legalHref('personvern', cloudLang() === 'en') + '" target="_blank" rel="noopener">' + cloudL('Personvern', 'Privacy') + '</a></p></div>');
   document.getElementById('regGo').onclick = () => guestRegister(false);
   document.getElementById('regIn').onclick = e => { e.preventDefault(); guestRegister(true); };
   cloudEv('reg_ask', {why, lands:S.landN || 0});
