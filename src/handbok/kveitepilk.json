@@ -14,7 +14,6 @@
    "rødt område",
    "rødt",
    "rødt felt",
-   "nedfisket",
    "kveiteutstyr",
    "fredet"
   ],
@@ -25,7 +24,6 @@
    "red area",
    "red",
    "red ground",
-   "fished down",
    "halibut gear",
    "closed season"
   ]
@@ -40,10 +38,6 @@
     [
      "Med CHIRP eller sonar kan du velge kveite og se den på sin egen skala.",
      "With CHIRP or sonar you can pick halibut and see it on a scale of its own."
-    ],
-    [
-     "De svake røde flekkene på kartet er felt som er fisket ned, av deg og de andre spillerne. Kveita er med i det som er fisket ned der. **Fiskeguiden › Måned** sier **Nedfisket her** og peker på et felt i nærheten som ikke er det.",
-     "The faint red patches on the map are grounds that are fished down, by you and the other players. The halibut is part of what is fished down there. **Fish guide › Month** says **Fished down here** and points to a ground nearby that is not."
     ],
     [
      "Kveita er fredet fra 20. desember til og med 20. april, i spillet langs hele kysten, og kveite du får da, slippes ut; pilken fisker da som vanlig juksa. Kveite under [[min.kveite.kg]] kg slippes også. Sesongen er best om høsten.",

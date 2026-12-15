@@ -103,6 +103,10 @@ export default function (t){
     t.ok([0, 1].every(l => tekster(s, l).every(x => !/\[\[|\]\]/.test(K.hbTekst(x, l ? 'en' : 'no').replace(/\[\[[a-z0-9][a-z0-9-]*\]\]/g, '')))), s.id + ': ingen merker står igjen etter utfyllingen');
   }
   t.eq(JSON.parse(pakke(sider)).sider.map(s => s.id), sider.map(s => s.id).sort(), 'pakka har sidene sortert etter id');
+  // (OV6, steg 245) the player is never told that a place is fished down (CLAUDE.md; Jonas 14.12.2026: «Spillere skal jo aldri få beskjed
+  // om at det er nedfisket noe sted»), not in a page's text and not in its search words. Seen red with kveitepilk as OV3 wrote it
+  const NED = /nedfisk|fisket ned|overfisk|fished[- ]down|overfish|depleted/i;
+  t.eq(sider.filter(s => [0, 1].some(l => tekster(s, l).concat((s.ord || [])[l] || []).some(x => NED.test(x)))).map(s => s.id), [], 'ingen side sier at et sted er fisket ned');
   // (the kontroll 14.12.2026: the check above was red for any page with a link, which stays in the text on purpose. Seen red with the
   // link in a copy of spilltid before the check took links out)
   { const s = {tittel:['T', 'T'], blokker:[['Se [[line-staatid]], [[tid.rate]] ganger.', 'See [[line-staatid]], [[tid.rate]] times.']]};
