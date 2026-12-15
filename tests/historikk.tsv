@@ -8752,3 +8752,6 @@
 2026-12-15 10:24	ccr-5e1ba2f4-pusvyd	49261e2+	admintest	OK	39	lite	samtidig	
 2026-12-15 10:28	ccr-5e1ba2f4-pusvyd	49261e2+	sqltest	OK	248	lite	samtidig	
 2026-12-15 10:32	ccr-5e1ba2f4-pusvyd	49261e2+	sqltest	FEIL	235	lite	alene	FEIL Håndboka as a reference work: pages read with «Fant svaret», the searches without an answer (one text whatever the case), the links and the grey «?»; only 
+2026-12-14 17:59	slipp/2026-12-14-haste	0276bc8f0	boottest	OK	17	lite	samtidig	
+2026-12-14 17:59	slipp/2026-12-14-haste	0276bc8f0	guidetest	OK	13	lite	samtidig	
+2026-12-14 18:00	slipp/2026-12-14-haste	0276bc8f0	charttest	OK	55	lite	alene	
