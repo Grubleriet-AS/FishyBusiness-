@@ -126,6 +126,8 @@ async def run(b, w, h):
     if await pg.evaluate("PUB3.isOpen()"):
         await pg.locator('#pub3 .pb-top').screenshot(path=os.path.join(OUT + '-' + tag + '-pub.png'))
         await surface(pg, tag, 'puben', '#pub3 .pb-top .hj-f', '#pub3 .pb-top > *', 'puben', "PUB3.isOpen()")
+        t = await pg.evaluate("(e => [e.scrollWidth, e.clientWidth, e.textContent])(document.querySelector('#pub3 .pb-t'))")
+        check(t[0] <= t[1] + 1, tag + ' puben: tittelen med stedsnavnet får plass ved siden av knappene (Gemini 15.12.2026)', t)
         await pg.evaluate("PUB3.close()")
     else: check(False, tag + ' puben: rommet åpner i 3D')
     check(errs == [], tag + ': sidefeil', errs)

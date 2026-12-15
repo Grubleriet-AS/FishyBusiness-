@@ -2571,14 +2571,17 @@ a.vhf-link{display:flex;align-items:center;width:max-content;padding:0}   /* (th
 .hj-back{margin:4px 0 12px}
 /* OV8 (steg 249): the «?» on the surfaces without a head (HJQ.flateKnapp, .hj-f), beside each surface's own close button. A finger's
    target of 44 px or more round a disc as big as the buttons beside it, so the row does not grow and nothing is covered. */
-#hud .hd .hj-f{position:absolute;top:calc(-6px / var(--hz,1));right:calc(-5px / var(--hz,1));width:calc(44px / var(--hz,1));height:calc(44px / var(--hz,1));margin:0;pointer-events:auto;-webkit-tap-highlight-color:transparent;
-  font:700 calc(14px / var(--hz,1))/calc(44px / var(--hz,1)) var(--sans);background:radial-gradient(circle,rgba(6,16,24,.85) 0 calc(11px / var(--hz,1)),rgba(255,255,255,.32) calc(11px / var(--hz,1)) calc(12px / var(--hz,1)),transparent calc(12.5px / var(--hz,1)))}
-body.hudcard #hud .hd .hj-f{right:calc(39px / var(--hz,1))}
-#hud .hd:has(.hj-f){padding-right:calc(30px / var(--hz,1))} body.hudcard #hud .hd:has(.hj-f){padding-right:calc(70px / var(--hz,1))}
+/* (in the box a 48 px target round a light disc as the menus' «?», not the ✕'s dark one: Gemini 15.12.2026 found the two hard to tell
+   apart side by side in the card, and easy to hit for each other; in the card it stands 50 px from the ✕'s centre) */
+#hud .hd .hj-f{position:absolute;top:calc(-8px / var(--hz,1));right:calc(-7px / var(--hz,1));width:calc(48px / var(--hz,1));height:calc(48px / var(--hz,1));margin:0;pointer-events:auto;-webkit-tap-highlight-color:transparent;
+  font:700 calc(15px / var(--hz,1))/calc(48px / var(--hz,1)) var(--sans);background:radial-gradient(circle,rgba(255,255,255,.22) 0 calc(12px / var(--hz,1)),transparent calc(12.5px / var(--hz,1)))}
+body.hudcard #hud .hd .hj-f{right:calc(41px / var(--hz,1))}
+#hud .hd .hj-f.mangler{background:radial-gradient(circle,rgba(255,255,255,.08) 0 calc(12px / var(--hz,1)),transparent calc(12.5px / var(--hz,1)))}
+#hud .hd:has(.hj-f){padding-right:calc(30px / var(--hz,1))} body.hudcard #hud .hd:has(.hj-f){padding-right:calc(80px / var(--hz,1))}
 @media (max-width:980px){#ecdisTop #ecSet{min-width:44px;font-size:0} #ecdisTop #ecSet::before{content:'⚙';font-size:17px}}   /* (the «?» takes the room «Innstillinger» had, so the echo sounder's scale keeps its own on a tablet) */
 #ecdisTop .hj-f{align-self:center;width:44px;min-width:44px;height:44px;border:0;font:700 16px/44px var(--sans);color:#e6f6ff;
   background:radial-gradient(circle,#16354a 0 15px,var(--m-link,#2c5870) 15px 16px,transparent 16.5px)}
-.bk-ctrl .hj-f{width:44px;min-width:44px;height:44px;margin:-6px -4px;padding:0;font:700 15px/44px var(--sans);background:radial-gradient(circle,rgba(255,255,255,.12) 0 16px,transparent 16.5px)}
+.bk-ctrl .hj-f{width:48px;min-width:48px;height:48px;margin:-8px -6px;padding:0;font:700 15px/48px var(--sans);background:radial-gradient(circle,rgba(255,255,255,.12) 0 16px,transparent 16.5px)}
 #hud .hd .hj-f.mangler,#ecdisTop .hj-f.mangler,.bk-ctrl .hj-f.mangler{color:rgba(255,255,255,.4)}
 #pub3 .pb-top .hj-f,#naust3 .pb-top .hj-f{width:48px;padding:0;border-radius:12px;font-size:17px}
 #pub3 .pb-top .hj-f.mangler,#naust3 .pb-top .hj-f.mangler{color:rgba(255,255,255,.4);background:rgba(10,8,6,.45)}
