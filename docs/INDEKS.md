@@ -55,6 +55,7 @@ Les denne først, så bare dokumentet for systemet du skal endre, og `docs/BACKL
 
 | Dokument | Hva det er |
 |---|---|
+| `docs/planer/feilsporing-og-samarbeid.md` | Feilsporing og samarbeid (15.12.2026, plan, ikke bygd): Claude Code og Codex på samme spill, `main` vernet i GitHub, faste feilkoder og sporet utvidet, testfeil sortert uten modell, saker lukket etter faktisk bruk, vakten over automatiseringen og helsestripa i admin (FS1–FS7, steg 258–264). |
 | `docs/planer/koen.md` | **Køen: det som skal bygges, i rekkefølge** (fra 07.11.2026, slanket 09.11.2026): bare det som er åpent: lanseringslinja, øktene som kjører, valgene som venter på Jonas, og stegene med status, hva de venter på og filene de eier. Kort nok til å leses hel. |
 | `docs/planer/spillmal-arkitektur.md` | Arkitekturen for nye titler (18.11.2026): skallet (presentasjon, `lav`, slippes automatisk) skilt fra kjernen (simulering og lagring, til Jonas). Gjelder Laksebaronen og de neste, ikke Det Store Blå. |
 | `docs/planer/start/` | **Startmeldingene**, én fil per åpent steg (`<steg>.md`), hele; `README.md` har halen og formen. |
