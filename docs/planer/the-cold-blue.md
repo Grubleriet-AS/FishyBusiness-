@@ -89,7 +89,7 @@ Jonas' valg 15.12.2026:
 
 Bygd (PR til Jonas, `hoy`): de engelske sidene (`terms`, `privacy`, `sources`, `contact`), lenkene etter språk (`legalHref`), Link som selger i vilkårene på begge språk, og kassen uten `custom_text` når Managed Payments er på (Stripe avviser den der: med `STRIPE_MANAGED=1` ville alle kjøp ha feilet; `automatic_tax` ble alt holdt utenfor). Systemet: «Vilkår og personvern på engelsk» i `docs/systemer/skyen-og-felles-verden.md` og «Brytere» i `docs/systemer/handel-og-steder.md`.
 
-PR #708 bygger på PR #494 (angreretten i kassen, 10.12.2026; Jonas 15.12.2026: «#494 først, #708 bygger på»): #494 flettes først, og #708 tar kassen fra #494 og gjør den trygg for Managed Payments (`checkoutParams` legger `withdrawalParams` under og tar bort teksten ved betalingsknappen når `STRIPE_MANAGED=1`). De engelske vilkårene § 7 har samme tekst som de norske fra #494, med EUs standardskjema for angrerett.
+PR #708 bygger på PR #494 (angreretten i kassen, 10.12.2026; Jonas 15.12.2026: «#494 først, #708 bygger på»): #494 hadde konflikter med arbeidsgrenen fra før, så #708 har hele #494 i seg med konfliktene løst og flettes alene; #708 tar kassen fra #494 og gjør den trygg for Managed Payments (`checkoutParams` legger `withdrawalParams` under og tar bort teksten ved betalingsknappen når `STRIPE_MANAGED=1`). De engelske vilkårene § 7 har samme tekst som de norske fra #494, med EUs standardskjema for angrerett.
 
 Står igjen før steget er ferdig: juristens svar (aldersgrensen, angrerettens bekreftelse med Link som selger, og om Link som selger krever varsel etter vilkårene § 13), aldersgrensen bygd etter svaret, og regnskapsføreren.
 
