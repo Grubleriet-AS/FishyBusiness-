@@ -30,7 +30,8 @@ writes that line, so a PR still in the gate counts too). Then:
 
 A registration (steg 258, FS1, 15.12.2026): whoever starts a step and cannot push the line under «Øktene som kjører» (Codex, whose
 push guard protects the working branch) opens a draft PR against the working branch with `steg: N` and `filer: a, b` in its
-description before building. Its files join the locked ones above from that moment, before anything is committed (a lav fix still
+description before building; its first commit is its line under «Øktene som kjører» (GitHub opens no PR without a commit:
+«No commits between», tried 15.12.2026). Its files join the locked ones above from that moment, before anything is committed (a lav fix still
 passes, as Jonas said for the lock), and `--reserver` gives the later of two PRs that want the same file a no.
 
 Prints `PR-LÅS {json}` last: {"lav": true, "middels": bool, "hoy": bool, "filer": […], "blokkert_av": [n…], "lukk": [n…]}. Exits 0.
