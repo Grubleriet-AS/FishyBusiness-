@@ -25,8 +25,10 @@ GEO = """(([sel, nab]) => { const b = document.querySelector(sel); if (!b) retur
   const hit = (a, c) => a.x < c.x + c.width - 0.5 && c.x < a.x + a.width - 0.5 && a.y < c.y + c.height - 0.5 && c.y < a.y + a.height - 0.5;
   const over = [];
   for (const n of document.querySelectorAll(nab)){ if (n === b || n.contains(b) || b.contains(n) || !n.getClientRects().length) continue;
-    // text: the rectangle of its glyphs, not of its box
-    const g = n.matches('button') ? n.getBoundingClientRect() : (rg => { rg.selectNodeContents(n); return rg.getBoundingClientRect(); })(document.createRange());
+    // text: the rectangle of its glyphs, not of its box, cut to what the boxes round it let show (a text cut short with «…» is not drawn past it)
+    let g = n.matches('button') ? n.getBoundingClientRect() : (rg => { rg.selectNodeContents(n); return rg.getBoundingClientRect(); })(document.createRange());
+    for (let a = n; a && a !== document.body; a = a.parentElement){ if (getComputedStyle(a).overflowX === 'visible') continue; const c = a.getBoundingClientRect();
+      const x0 = Math.max(g.x, c.x), x1 = Math.min(g.x + g.width, c.x + c.width); g = {x:x0, y:g.y, width:Math.max(0, x1 - x0), height:g.height}; }
     if (g.width && hit(n.matches('button') ? r : disc, g)) over.push((n.id || n.className || n.tagName) + ' ' + (n.textContent || '').trim().slice(0, 16)); }
   return {w:Math.round(r.width), h:Math.round(r.height), top:top === b || b.contains(top), grey:b.classList.contains('mangler'), s:b.dataset.hjs, over}; })"""
 EV = "(k => window.__ev.filter(e => e[0] === k))"
