@@ -8698,6 +8698,14 @@
 2026-12-14 19:41	claude/practical-cerf-73pa0n	762b8ce	fdownadm	OK	5	lite	alene	
 2026-12-14 19:45	claude/practical-cerf-73pa0n	2ceba56	savestest	OK	8	lite	samtidig	
 2026-12-14 19:45	claude/practical-cerf-73pa0n	2ceba56	gatetest	OK	12	lite	samtidig	
+2026-12-14 20:35	ccr-5e1ba2f4-pusvyd	5340549+	flaggtest	FEIL	0	lite	alene	avsluttet med kode 1
+2026-12-14 20:36	ccr-5e1ba2f4-pusvyd	5340549+	flaggtest	OK	22	lite	alene	
+2026-12-14 20:36	ccr-5e1ba2f4-pusvyd	5340549+	flaggtest	FEIL	7	lite	alene	avsluttet med kode 1
+2026-12-14 20:37	ccr-5e1ba2f4-pusvyd	5340549+	admintest	OK	38	lite	alene	
+2026-12-14 20:40	ccr-5e1ba2f4-pusvyd	5340549+	profiltest	OK	51	lite	samtidig	
+2026-12-14 20:40	ccr-5e1ba2f4-pusvyd	5340549+	fdownadm	OK	12	lite	samtidig	
+2026-12-14 20:41	ccr-5e1ba2f4-pusvyd	5340549+	guesttest	OK	71	lite	samtidig	
+2026-12-14 21:10	ccr-5e1ba2f4-pusvyd-236-felles	4fb3310	profiltest	OK	43	lite	alene	
 2026-12-14 20:33	claude/project-thread-h03bg2	4ad5c58+	hudtest	OK	115	lite	samtidig	
 2026-12-14 20:33	claude/project-thread-h03bg2	4ad5c58+	framdrift	OK	14	lite	samtidig	
 2026-12-14 20:35	claude/project-thread-h03bg2	4ad5c58+	framdrift	OK	12	lite	alene	
@@ -8755,3 +8763,7 @@
 2026-12-14 17:59	slipp/2026-12-14-haste	0276bc8f0	boottest	OK	17	lite	samtidig	
 2026-12-14 17:59	slipp/2026-12-14-haste	0276bc8f0	guidetest	OK	13	lite	samtidig	
 2026-12-14 18:00	slipp/2026-12-14-haste	0276bc8f0	charttest	OK	55	lite	alene	
+2026-12-15 10:02	ccr-5e1ba2f4-pusvyd-236-felles	b4167fdec+	flaggtest	OK	28	lite	samtidig	
+2026-12-15 10:02	ccr-5e1ba2f4-pusvyd-236-felles	b4167fdec+	profiltest	OK	47	lite	samtidig	
+2026-12-15 10:02	ccr-5e1ba2f4-pusvyd-236-felles	b4167fdec+	admintest	OK	36	lite	samtidig	
+2026-12-15 10:02	ccr-5e1ba2f4-pusvyd-236-felles	b4167fdec+	navntest	OK	15	lite	samtidig	

@@ -653,7 +653,9 @@ function cloudBegin(){
   CLOUD.sent = Date.now();
   setInterval(() => { if (!document.hidden) CLOUD.active += 5; if (typeof G3 !== 'undefined' && G3._debug && !document.hidden){ const f = G3._debug.fps; if (f > 0) CLOUD.fps.push(f); } }, 5000);
   setInterval(() => cloudFlush(false), 60000);
-  cloudEv('start', {});
+  // the address the game came by and the language it is in, for the funnel per address and language in /admin (CB4, steg 236;
+  // admin_funnel_split): 'com' on thecoldbluegame.com (or ?site=com), 'no' on detstorebla.no, as gameLang reads the address
+  cloudEv('start', {site:gameLang() === 'en' ? 'com' : 'no', lang:(cloudS() || {}).lang || gameLang()});
   try { const q = JSON.parse(sessionStorage.getItem('dsb_evq') || '[]'); sessionStorage.removeItem('dsb_evq'); for (const e of q) cloudEv(e[0], e[1]); } catch (e){}   // (cloudEvLater)
   if (typeof BOOTW !== 'undefined' && BOOTW.res) cloudEv('boot', BOOTW.res);   // how long the start took, step by step (11-boot.js bootDone)
   if (typeof boot3dSend === 'function') boot3dSend();   // and the 3D view's first picture, if it came before the cloud (11-boot.js)
