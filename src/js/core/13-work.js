@@ -372,9 +372,10 @@ function workAssign(as){
     if (q){ if (q.jw){ jn.set(q.jw, jn.get(q.jw) - 1); q.jw = null; } put(q, 'kokk', 'cook'); } }
   // stopped to gut: everyone free goes on deck, as long as there is room at the table and the tub
   if (ctx.stop) for (const p of P) if ((p.st === 'pause' || (alone && p.st === 'haling')) && !pRest(p) && pTired(p) < 0.85 && (ctx.sloy || ctx.is)){ const k = ctx.sloy && room('sloy') ? 'sloy' : ctx.is && room('is') && iceOpen() ? 'is' : null; if (k) put(p, k, 'stop'); }
-  // (and with everyone worn out or resting on order, the least tired goes, as at the hauler: nobody gutted, the stop was lifted and set
-  // again each minute, and the haul stood still for good on an open boat, where nobody rests at sea; tilbakemelding #1248)
-  if (ctx.stop && !cnt('sloy') && !cnt('is')){ const k = ctx.sloy ? 'sloy' : ctx.is && iceOpen() ? 'is' : null, q = k && P.filter(p => p.st === 'pause').sort((a, b) => (pRest(a) ? 1 : 0) - (pRest(b) ? 1 : 0) || pTired(a) - pTired(b))[0]; if (q) put(q, k, 'stop'); }
+  // (with gear half in, the haul cannot go on before the tub is seen to: with everyone worn out or resting on order nobody gutted, the stop
+  // was lifted and set again each minute, and the haul stood still for good, tilbakemelding #1248. The least tired goes, as at the hauler,
+  // and an order to rest gives way to the gear as the bunk does, 04-crew.js bunkMinute. Jigging, or done fishing, nothing hangs: as before)
+  if (ctx.stop && S.boat.gop && S.boat.gop.op === 'haul' && !cnt('sloy') && !cnt('is')){ const k = ctx.sloy ? 'sloy' : ctx.is && iceOpen() ? 'is' : null, q = k && P.filter(p => p.st === 'pause').sort((a, b) => (pRest(a) ? 1 : 0) - (pRest(b) ? 1 : 0) || pTired(a) - pTired(b))[0]; if (q) put(q, k, 'stop'); }
   // the reels standing with nobody at them while she jigs (tilbakemelding #900, 08.12.2026, the havsjark with two hands: «står 2 stk og
   // sløyer og ingen og fisker»): the tub fills faster than the table guts, so the hands see to it first, and the reels wait. Measured on
   // 09.12.2026 over 108 runs of ten hours (2 to 8 reels, 1 to 4 hands, with and without you, three catch rates): sending a hand to the
