@@ -12,7 +12,9 @@ Den første kontrollen (`tools/autofix/kontroll.md`, merkelappen `kontroll-ok`) 
 4. Et nei går tilbake til kodeagenten én gang (kommentaren har funnene). Nei for andre gang: `venter-pa-jonas`.
 5. En ny commit tar `codex-ok` av, og kontrollen kjøres på nytt så lenge `codex-kontroll` står.
 
-Porten (`tools/autofix/gate.py`) krever `codex-ok` satt etter siste commit, av workflowen selv (`github-actions[bot]`), ved siden av `kontroll-ok`, når repovariabelen `CODEX_KONTROLL` er `on`. Uten bryteren er alt som før.
+Porten (`tools/autofix/gate.py`) krever tre ting ved siden av `kontroll-ok` når repovariabelen `CODEX_KONTROLL` er `on`: `codex-ok` satt etter siste commit, satt av workflowen selv (`github-actions[bot]`), og at workflowens siste dom-kommentar for **akkurat den commiten** er et ja (`codex_dom`). Merkelappen alene sier bare at et ja kom en gang etter siste push. Uten bryteren er alt som før.
+
+**Skjemaet leses bare fra en med skrivetilgang** (`skjema_av`): repoet er offentlig, så hvem som helst kan kommentere. Kommentaren må være skrevet av eier, medlem eller samarbeidspartner og ikke være endret etterpå. **Intet svar fra modellen er ingen dom:** kommentaren sier «INGEN DOM», ingen merkelapp settes, og ingen runde er brukt; koordinatoren ber om kontrollen på nytt.
 
 ## Oppdraget
 
@@ -35,7 +37,7 @@ Porten (`tools/autofix/gate.py`) krever `codex-ok` satt etter siste commit, av w
 >
 > **Kanttilfeller.** Prøv å få rettingen til å feile. Tenk gjennom, for de endrede linjene: en verdi som er `null`, `undefined` eller `NaN`; et tomt eller manglende svar fra skyen; to trykk rett etter hverandre; en spiller med 0 kr; fullt lasterom; en spiller som er midt i et hal eller midt i en lossing når koden kjører; en lagring fra en eldre versjon. Før bare opp et kanttilfelle når du kan peke på linja og si hva som går galt. Et kanttilfelle du fører opp, stopper rettingen.
 >
-> **Reglene.** Spillets regler står i `CLAUDE.md`, `docs/regler-bakgrunn.md` og `docs/engasjement.md`, og bare der. Bryter rettingen en av dem, før det opp som et regelbrudd med regelens linje sitert ordrett fra fila. Et regelbrudd uten ordrett sitat teller ikke. Noe du mener skurrer, men som ingen regel sier, er en merknad: den leses av Jonas og stopper ingenting.
+> **Reglene.** Spillets regler står i `CLAUDE.md`, `docs/regler-bakgrunn.md` og `docs/engasjement.md`, og bare der. Bryter rettingen en av dem, før det opp som et regelbrudd med regelens linje sitert ordrett fra fila. Kan du ikke sitere regelen ordrett, er det ikke et regelbrudd: før det da opp under merknader. Noe du mener skurrer, men som ingen regel sier, er en merknad: den leses av Jonas og stopper ingenting.
 >
 > Svaret ditt er ett JSON-objekt etter skjemaet du har fått, og ingenting annet: `commit` (den du fikk oppgitt), `svar` (alle sju, med `nr`, `svar` og `hvorfor`), `kanttilfeller`, `regelbrudd`, `merknader` og `dom`. `dom` er «ja» bare når alle sju svarene er «ja» og du ikke har ført opp noe kanttilfelle eller regelbrudd; ellers «nei».
 <!-- oppdrag:slutt -->
@@ -47,4 +49,7 @@ Porten (`tools/autofix/gate.py`) krever `codex-ok` satt etter siste commit, av w
 - **Loggen** er kommentarene selv: hver har en maskinlinje (`<!-- codex-dom {…} -->`) med commit, dom, klasse, runde og hvilke spørsmål som ikke var «ja».
 - **Ikke målt:** hvor ofte den tar feil, vet vi ikke før den har gått en stund (Jonas valgte bort skyggeperioden). Derfor kommer den i tillegg til det som finnes.
 - **Det den ikke ser:** det samme som den første kontrollen ikke ser (se «Hva kontrollen er» i `kontroll.md`), og stille feil i økonomi og balanse.
+- **Koordinatoren og kodeagenten har i dag samme GitHub-konto.** Kodeagenten kan derfor skrive et skjema selv, og ta `codex-kontroll` av. Det gir aldri et ja den ikke skulle hatt (dommen er workflowens, for commiten), men det kan farge spørsmål 4 og 6. To kontoer er den egentlige rettingen, og bare Jonas kan lage dem.
+- **Merkelappen kan settes av enhver workflow i repoet** (alle heter `github-actions[bot]`). En gren med en egen workflow kunne satt `codex-ok` og skrevet en dom. Porten stopper en retting som rører `.github/`, men ikke en annen gren; vernet er en regel i GitHub om hvem som kan endre `.github/` (bare Jonas kan sette den).
+- **Handlingen er låst** til én commit av `openai/codex-action` og én versjon av Codex (`codex-version`). De oppdateres for hånd, i en PR til Jonas.
 - **Nøkkelen** (`OPENAI_API_KEY`) finnes bare i jobben som kjører Codex. Den jobben kan ikke skrive til repoet eller PR-en; jobben som kan det, har ikke nøkkelen og kjører ingen kode fra rettingen.

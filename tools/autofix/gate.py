@@ -108,6 +108,7 @@ import risiko   # the one place the classes are (tools/ci/risiko.py)
 import faqsjekk   # the mechanics the answers to the players rest on (tools/ci/faqsjekk.py, G3)
 import patchfil   # a patch note in a file of its own (tools/ci/patchfil.py, steg 238)
 import deler      # the tests' measured times and how they are split (tools/regresjon/deler.py)
+import codexdom   # the second check's verdicts on the pull request (tools/autofix/codexdom.py, K1 of grunnmuren-2)
 import run as RUN   # the tests' lists and what covers which file (tests/run.py; the gate's own copy)
 _rot = os.path.realpath(ROOT) + os.sep
 sys.path[:] = [p for p in sys.path if p and not (os.path.realpath(p) + os.sep).startswith(_rot)]
@@ -248,6 +249,17 @@ def begge_ok(events, head_time, codex=None):
     return all(ok for ok, _ in svar), '; '.join(w for ok, w in svar if not ok)
 
 
+def codex_dom(comments, sha):
+    """(yes, why not): the second check's own verdict for exactly this commit. The label alone says only that a yes was given
+    some time after the last push; the workflow's comment names the commit the model read. Yes only when the last verdict the
+    workflow wrote for commit sha is a yes from the model, on a fix of class middels."""
+    for d in reversed(codexdom.dommer(comments)):
+        if d.get('commit') != sha: continue
+        if d.get('dom') == 'ja' and d.get('svart') is True and d.get('klasse') == risiko.MIDDELS: return True, ''
+        return False, 'den andre kontrollens siste dom for commit %s er ikke et ja' % str(sha)[:12]
+    return False, 'den andre kontrollen har ingen dom for commit %s (%s)' % (str(sha)[:12], HVOR[CODEX])
+
+
 def gh_json(path):
     return json.loads(subprocess.run(['gh', 'api', path], capture_output=True, text=True, check=True).stdout)
 
@@ -272,6 +284,15 @@ def hent_kontroll(pr, repo=None):
     except Exception as e:   # (any fault here is a no)
         K['why'] = 'GitHub svarte ikke på spørsmålet om %s (%s)' % (KONTROLL, str(getattr(e, 'stderr', '') or e)[:160]); return K
     K['ok'], K['why'] = begge_ok(K['events'], K['head_time'])
+    if K['ok'] and codex_on():   # (… and the verdict itself must be for this commit)
+        try:
+            kom = []
+            for page in range(1, 11):
+                c = gh_json('repos/%s/issues/%s/comments?per_page=100&page=%d' % (repo, pr, page)); kom += c
+                if len(c) < 100: break
+            K['ok'], K['why'] = codex_dom(kom, K['sha'])
+        except Exception as e:
+            K['ok'], K['why'] = False, 'GitHub svarte ikke på spørsmålet om den andre kontrollens dom (%s)' % str(getattr(e, 'stderr', '') or e)[:160]
     return K
 
 
@@ -1170,7 +1191,7 @@ def _gift(kilde):
     asked to use them. Returns what was taken from the swapped files (empty when nothing was)."""
     d = tempfile.mkdtemp(prefix='gate-gift-')
     try:
-        for f in ('tools/autofix/gate.py', 'tools/ci/risiko.py', 'tools/ci/faqsjekk.py', 'tools/regresjon/deler.py', 'tests/run.py'):
+        for f in ('tools/autofix/gate.py', 'tools/autofix/codexdom.py', 'tools/ci/risiko.py', 'tools/ci/faqsjekk.py', 'tools/regresjon/deler.py', 'tests/run.py'):
             os.makedirs(os.path.dirname(os.path.join(d, f)), exist_ok=True); shutil.copy(os.path.join(kilde, f), os.path.join(d, f))
         for f in glob.glob(os.path.join(kilde, 'tools', 'regresjon', '*.json')) + glob.glob(os.path.join(kilde, 'tools', 'ci', '*.json')) + glob.glob(os.path.join(kilde, 'tools', 'ci', '*.py')):
             shutil.copy(f, os.path.join(d, os.path.relpath(f, kilde)))
@@ -1250,7 +1271,7 @@ def _lenkeprove(rot):
             if forfalsk: open(os.path.join(r, 'gate.json'), 'w').write('{"ok": true, "why": [], "risk": [], "risiko": {"klasse": "lav"}, "tests": {}}')
             if hoy: os.makedirs(os.path.join(r, 'tools')); open(os.path.join(r, 'tools', 'x.py'), 'w').write('x = 1\n')
             g('add', '-A'); g('commit', '-q', '-m', 'fiks'); sha = g('rev-parse', 'HEAD')
-            for f in ('tools/autofix/gate.py', 'tools/regresjon/deler.py', 'tests/run.py', 'docs/spill-faq.md'):
+            for f in ('tools/autofix/gate.py', 'tools/autofix/codexdom.py', 'tools/regresjon/deler.py', 'tests/run.py', 'docs/spill-faq.md'):
                 os.makedirs(os.path.dirname(os.path.join(w, 'porten', f)), exist_ok=True); shutil.copy(os.path.join(rot, f), os.path.join(w, 'porten', f))
             for f in glob.glob(os.path.join(rot, 'tools', 'regresjon', '*.json')) + glob.glob(os.path.join(rot, 'tools', 'ci', '*.json')) + glob.glob(os.path.join(rot, 'tools', 'ci', '*.py')):
                 os.makedirs(os.path.dirname(os.path.join(w, 'porten', os.path.relpath(f, rot))), exist_ok=True); shutil.copy(f, os.path.join(w, 'porten', os.path.relpath(f, rot)))
@@ -1332,7 +1353,7 @@ def _motmainprove(rot, bevis3d=False, tilfelle='', spill=None, kutt='', vil='', 
             os.makedirs(os.path.join(w, 'src', 'js', 'ui')); open(os.path.join(w, 'src', 'js', 'ui', 'fikset.js'), 'w').write('var fikset = 1; // %s\n' % ('ROD' if tilfelle == 'rod' else 'ok'))
             open(os.path.join(w, 'tests', 'ny3dprove.py'), 'w').write('print(1)  # %s\n' % ('ALLTID' if tilfelle == 'ikke_rod_for' else 'x'))
         g('add', '-A'); g('commit', '-q', '-m', 'fiks'); sha = g('rev-parse', 'HEAD')
-        for f in ('tools/autofix/gate.py', 'tools/regresjon/deler.py', 'tests/run.py', 'docs/spill-faq.md', 'tools/release/pamain.py', 'tools/release/patchplukk.py'):
+        for f in ('tools/autofix/gate.py', 'tools/autofix/codexdom.py', 'tools/regresjon/deler.py', 'tests/run.py', 'docs/spill-faq.md', 'tools/release/pamain.py', 'tools/release/patchplukk.py'):
             if not os.path.exists(os.path.join(rot, f)): continue   # (a tree from before steg 239 has no pamain.py)
             os.makedirs(os.path.dirname(os.path.join(w, 'porten', f)), exist_ok=True); shutil.copy(os.path.join(rot, f), os.path.join(w, 'porten', f))
         for f in glob.glob(os.path.join(rot, 'tools', 'regresjon', '*.json')) + glob.glob(os.path.join(rot, 'tools', 'ci', '*.json')) + glob.glob(os.path.join(rot, 'tools', 'ci', '*.py')):
@@ -1642,6 +1663,18 @@ def selftest():
     sjekk('bryteren leses bare som «on»', [(os.environ.__setitem__('CODEX_KONTROLL', v), codex_on())[1] for v in ('on', ' ON ', 'off', '', 'ja')], [True, True, False, False, False])
     os.environ.pop('CODEX_KONTROLL', None)
     sjekk('hent_kontroll spør om begge', 'begge_ok(' in inspect.getsource(hent_kontroll), True)
+    # ... and the yes is for this commit: the workflow's own comment names the commit the model read (the check of K1, 15.12.2026:
+    # a label set a moment after a new push was a yes for code nobody had read)
+    dk = lambda commit, dom='ja', svart=True, hvem=CODEX_BOT, klasse=risiko.MIDDELS: {'user': {'login': hvem}, 'body': codexdom.kommentar(
+        {'dom': dom, 'svart': svart, 'hvorfor': [], 'svar': [], 'kanttilfeller': [], 'regelbrudd': [], 'merknader': [], 'commit': commit, 'klasse': klasse})}
+    A, Bs = 'a' * 40, 'b' * 40
+    sjekk('dommen: ja for denne commiten', codex_dom([dk(A)], A)[0], True)
+    sjekk('dommen: ja for en annen commit er ikke et ja', codex_dom([dk(Bs)], A)[0], False)
+    sjekk('dommen: ingen dom', codex_dom([], A)[0], False)
+    sjekk('dommen: den siste for commiten avgjør', (codex_dom([dk(A), dk(A, 'nei')], A)[0], codex_dom([dk(A, 'nei'), dk(A)], A)[0]), (False, True))
+    sjekk('dommen: en kommentar fra en annen enn workflowen teller ikke', codex_dom([dk(A, hvem='kodeagenten')], A)[0], False)
+    sjekk('dommen: et ja uten svar fra modellen, eller på hoy, er ikke et ja', (codex_dom([dk(A, svart=False)], A)[0], codex_dom([dk(A, klasse=risiko.HOY)], A)[0]), (False, False))
+    sjekk('hent_kontroll leser dommen for commiten når bryteren er på', 'codex_dom(kom, K[\'sha\'])' in inspect.getsource(hent_kontroll) and 'codex_on()' in inspect.getsource(hent_kontroll), True)
     sjekk('grunnen sier hvilken kontroll som mangler', ('codex-ok' in B([etter])['why'], 'kontroll-codex.md' in B([etter])['why'], 'kontroll.md' in B([bot('2026-12-11T04:51:00Z')])['why']), (True, True, True))
     risk('middels over budsjettet, med kontroll-ok', risk_of(over, 60, 2, {'ok': True, 'why': ''}), True)
     risk('middels uten budsjett regnet ut', risk_of({'klasse': risiko.MIDDELS, 'grunner': []}, 3, 1, {'ok': True, 'why': ''}), True)
