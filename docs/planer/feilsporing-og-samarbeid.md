@@ -34,17 +34,18 @@ Alle filene fasene rører, unntatt dokumentene, er `hoy` i `tools/ci/risiko.py` 
 ### FS1 (steg 258): Samarbeidsreglene, og `main` vernet i GitHub
 
 - **Vernet:** en regel i GitHub (ruleset) på `main`: ingen push og ingen sletting, bare workflowen «Slipp» (GitHub Actions) får flytte den. Det kan bare Jonas sette (innstillingene i GitHub krever eier). Økta skriver trinnene i `docs/spill-dette/258.md` og sjekker etterpå med `gh api` (`rules/branches/main`) at regelen står, aldri med en prøvepush til `main`, og at «Slipp» fortsatt kan flytte `main` (`slipp.py --dry` og neste slipp).
-- **Unntaket skal være smalt** (Codex 15.12.2026): «Slipp» er den eneste workflowen som pusher til `main` (`grep` i `.github/workflows/` 15.12.2026; linje 250 i `slipp.yml`). Den pusher med deploy-nøkkelen `SLIPP_KEY` når hemmeligheten er satt, ellers med workflowens eget token. Unntaket i regelen gis til deploy-nøkler, ikke til GitHub Actions generelt. Først sjekker Jonas i GitHub (Settings → Deploy keys og Secrets) at `SLIPP_KEY` finnes og har skrivetilgang. Finnes den ikke, legges den inn før regelen settes. Verken Claude Code eller Codex kan lese hemmelighetene derfra (Claude Code fikk 403 fra proxyen 15.12.2026).
+- **Unntaket skal være smalt** (Codex 15.12.2026): «Slipp» er den eneste workflowen som pusher til `main` (`grep` i `.github/workflows/` 15.12.2026; linje 250 i `slipp.yml`). Den pusher med deploy-nøkkelen `SLIPP_KEY` når hemmeligheten er satt, ellers med workflowens eget token. Unntaket i regelen gis til deploy-nøkler, ikke til GitHub Actions generelt. Først sjekker Jonas i GitHub begge stedene, for det ene bekrefter ikke det andre (Codex 15.12.2026): under Settings → Deploy keys at det finnes en nøkkel med skrivetilgang, og under Settings → Secrets and variables → Actions at hemmeligheten `SLIPP_KEY` finnes. Selve nøkkelen deles aldri med noen modell. Et unntak i en regel i GitHub kan etter det Claude Code vet gis til «Deploy keys» som gruppe, ikke til én bestemt nøkkel; det sjekkes i GitHubs dokumentasjon i FS1. Stemmer det, holdes unntaket smalt ved at `SLIPP_KEY` er den eneste deploy-nøkkelen med skrivetilgang. Finnes den ikke, legges den inn før regelen settes. Verken Claude Code eller Codex kan lese hemmelighetene derfra (Claude Code fikk 403 fra proxyen 15.12.2026).
 - **Push-vakten for Codex:** Codex kjører i Codex Cloud, og der er push-vakten allerede slått på i skymiljøet (Codex 15.12.2026). Økta skriver i `docs/systemer/publisering.md` hvor den er satt opp, så det ikke går tapt hvis miljøet lages på nytt.
-- **Reglene, felles for begge:** i `CLAUDE.md` under «Slik går en økt», skrevet så de gjelder «en økt», uansett modell: les køen først, skriv steget og filene inn under «Øktene som kjører» før du bygger, hent arbeidsgrenen før du begynner og igjen før fletting, ingen fil en annen økt eier. Linja under «Øktene som kjører» pushes til arbeidsgrenen før byggingen starter, ikke bare til økta egen gren: en linje som bare står på en privat gren, ser ingen (Codex 15.12.2026). `AGENTS.md` får én linje som sier at reglene for økter gjelder Codex like fullt, og at Claude Codes kroker ikke vokter Codex, så Codex må holde dem selv.
-- **Krysskontrollen** (valg V1): den som ikke bygde, kontrollerer.
+- **Reglene, felles for begge:** i `CLAUDE.md` under «Slik går en økt», skrevet så de gjelder «en økt», uansett modell: les køen først, skriv steget og filene inn under «Øktene som kjører» før du bygger, hent arbeidsgrenen før du begynner og igjen før fletting, ingen fil en annen økt eier. Registreringen må kunne ses av den andre modellen før byggingen starter; en linje som bare står på en privat gren, ser ingen (Codex 15.12.2026). Codex' push-vakt verner også arbeidsgrenen (`vakt.nekt`), som den skal, så Codex kan ikke pushe linja dit. Forslaget til FS1: **en åpen utkast-PR mot arbeidsgrenen er registreringen.** Den som starter et steg, åpner PR-en med stegnummeret og filene det eier i beskrivelsen før byggingen. PR-låsen (`tools/triage/prlaas.py`) leser allerede hvilke filer ventende PR-er rører; koordinatoren og øktstarten leser de åpne PR-ene ved siden av «Øktene som kjører». Da trenger ingen å slå av vernet. Claude Code-økter som pusher til arbeidsgrenen, skriver fortsatt linja i køen. `AGENTS.md` får én linje som sier at reglene for økter gjelder Codex like fullt, og at Claude Codes kroker ikke vokter Codex, så Codex må holde dem selv.
+- **Krysskontrollen** (valg V1): den som ikke bygde, kontrollerer. Målet (Codex 15.12.2026): Jonas skal ikke bære beskjeder mellom modellene i hver sak. For Claude Codes PR-er finnes veien: workflowen «Kontroll Codex» (`kontroll-codex.yml`) leser Codex' svar på PR-er mot arbeidsgrenen og setter `codex-ok` eller `codex-nei`, og en ny commit tar merkelappene bort, så det nye kontrolleres på nytt. For Codex' PR-er mangler veien: FS1 lager den, for eksempel et punkt i Driften som starter `/kontroll` på en åpen PR fra Codex med merkelappen `kontroll-claude` og skriver svaret som en kommentar på PR-en.
 - **Filer:** `CLAUDE.md`, `docs/regler-bakgrunn.md`, `AGENTS.md`, `docs/planer/start/README.md` (halen), `tools/plan/KOORDINATOR.md`. Ingen `src/`.
 - **Ferdig når:**
   1. `gh api repos/Grubleriet-AS/FishyBusiness-/rules/branches/main` viser regelen (ingen push, ingen sletting, ingen tvungen push).
   2. «Slipp» flytter `main` etter vernet (neste slipp, eller en prøve Jonas godkjenner).
   3. `CLAUDE.md` og `AGENTS.md` har reglene, og `python3 tools/ci/risiko.py --selftest` er grønn.
   4. Codex har lest reglene og skrevet seg inn under «Øktene som kjører» på arbeidsgrenen i sin neste økt, og en Claude Code-økt som henter arbeidsgrenen, ser linja.
-  5. `SLIPP_KEY` er bekreftet satt, og unntaket i regelen gjelder deploy-nøkler, ikke alle GitHub Actions.
+  5. `SLIPP_KEY` er bekreftet begge steder (Deploy keys og Actions secrets), og unntaket i regelen gjelder deploy-nøkler, ikke alle GitHub Actions.
+  6. En PR fra Codex får Claude Codes kontroll, og en PR fra Claude Code får Codex' kontroll, uten at Jonas sender noe mellom dem.
 
 ### FS2 (steg 259): Faste feilkoder og operasjonen i lagringens feilrapporter
 
@@ -128,6 +129,21 @@ Alle filene fasene rører, unntatt dokumentene, er `hoy` i `tools/ci/risiko.py` 
   2. Et tall uten grunnlag sier «kan ikke måles» og hvorfor, aldri 0 % eller 100 %.
   3. Krasjfrie økter gir samme tall som ukesrapporten for samme uke.
   4. Skjermbilder i begge formater.
+
+## Arbeidsdelingen (Codex' forslag 15.12.2026)
+
+| Steg | Bygger | Kontrollerer |
+|---|---|---|
+| Planen flettes | Claude Code | Codex |
+| FS1 | Claude Code | Codex |
+| FS2 | Codex | Claude Code |
+| FS3 | Claude Code | Codex |
+| FS4 | Codex | Claude Code |
+| FS6 | Claude Code | Codex |
+| FS5 | Codex | Claude Code |
+| FS7 | Claude Code | Codex |
+
+FS2 og FS3 rører de samme filene og går etter hverandre. FS2, FS4 og FS5 rører alle `klynge.py` og ligger hos Codex, så de går heller ikke samtidig. FS4 (Codex) og FS6 (Claude Code) kan gå samtidig: de rører ulike filer.
 
 ## Rekkefølgen
 
