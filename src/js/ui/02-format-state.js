@@ -289,30 +289,34 @@ async function saveCode(attempt){
   if (attempt){ attempt.local = local; attempt.size = raw.length; }
   try { return await rawCode(raw); }
   catch (e){
-    errOp('SAVE_COMPRESS_FAILED: lagringen kunne ikke pakkes', 'save', 'compress', local, 'skipped', raw.length);
+    errOp(e, 'SAVE_COMPRESS_FAILED: lagringen kunne ikke pakkes', 'save', 'compress', local, 'skipped', raw.length);
     if (attempt) attempt.reported = true;
     throw e;
   }
 }
 // a code read in: checked, then stored in place of the game here (the page is loaded again after it, ui/05-phone.js)
 // a save code read without loading it: the game as JSON text and as an object
-async function codeRead(code){
+async function codeRead(code, manual = false){
   const m = /^KYST2:([A-Za-z0-9+/=\s]+)$/.exec((code || '').trim()); if (!m) throw new Error('not a save code');
   const bytes = b64bytes(m[1].replace(/\s/g, ''));
-  const raw = await new Response(new Response(bytes).body.pipeThrough(new DecompressionStream('gzip'))).text();
+  // Pasted text can fail the format, base64, gzip, JSON or version checks. Report only a read failure.
+  let raw;
+  try {
+    const stream = new Response(bytes).body.pipeThrough(new DecompressionStream('gzip'));
+    raw = await new Response(stream).text();
+  } catch (e){
+    const invalid = bytes[0] !== 0x1f || bytes[1] !== 0x8b || e?.name === 'DataError' ||
+      (e instanceof TypeError && /compressed data|decompressing data|invalid gzip|unexpected end of file/i.test(e.message));
+    if (manual && !invalid) errOp(e, 'IMPORT_READ_FAILED: lagringskoden kunne ikke leses', 'import', 'read', 'skipped', 'skipped', code.length);
+    throw e;
+  }
   const o = JSON.parse(raw); if (!o || o.v !== 2 || !(o.boat || (o.fleet && o.fleet.length))) throw new Error('not a game of this version');
   return {raw, o};
 }
 // the game on this device before another was loaded over it (cloud pulls, a code, a game taken back), so it can be had again
 const KEY_PREV = 'kystfiske_v2_prev';
 async function loadCode(code, fromCloud = false){
-  let decoded;
-  try { decoded = await codeRead(code); }
-  catch (e){
-    if (!fromCloud) errOp('IMPORT_READ_FAILED: lagringskoden kunne ikke leses', 'import', 'read', 'skipped', 'skipped', typeof code === 'string' ? code.length : 0);
-    throw e;
-  }
-  const {raw, o} = decoded, held = SAVEFULL.raw;
+  const {raw, o} = await codeRead(code, !fromCloud), held = SAVEFULL.raw;
   try { const cur = saveRaw(); if (cur && cur !== raw) localStorage.setItem(KEY_PREV, cur); } catch (e){}
   // (two games may not fit the browser's storage: the game being loaded goes first, and what the game can do without goes for it,
   // saveStore. A device with no room for it at all keeps the game it has, loads nothing and says so: loadFull)

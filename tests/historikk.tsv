@@ -8846,3 +8846,11 @@
 2026-12-15 17:59	codex/259-fs2	4408f8268+	lagerfulltest	OK	20	lite	samtidig	
 2026-12-15 18:00	codex/259-fs2	4408f8268+	synctest	OK	90	lite	samtidig	
 2026-12-15 18:00	codex/259-fs2	4408f8268+	lagrefeiltest	OK	11	lite	samtidig	
+2026-12-15 18:17	codex/259-fs2	b6ecc8d26+	errtest	FEIL	64	lite	alene	FEIL FS2 lost network during save, backup and restore stays quiet, including fallback  {"calls": ["save_put4", "save_side_put", "save_keep_cloud", "save_list2",
+2026-12-15 18:18	codex/259-fs2	b6ecc8d26+	errtest	OK	62	lite	samtidig	
+2026-12-15 18:18	codex/259-fs2	b6ecc8d26+	savestest	OK	12	lite	samtidig	
+2026-12-15 18:18	codex/259-fs2	b6ecc8d26+	cloudtest	OK	51	lite	samtidig	
+2026-12-15 18:19	codex/259-fs2	b6ecc8d26+	lagerfulltest	OK	18	lite	samtidig	
+2026-12-15 18:20	codex/259-fs2	b6ecc8d26+	synctest	OK	87	lite	samtidig	
+2026-12-15 18:20	codex/259-fs2	b6ecc8d26+	lagrefeiltest	OK	9	lite	samtidig	
+2026-12-15 18:20	codex/259-fs2	b6ecc8d26+	lagringtest	OK	74	lite	samtidig	

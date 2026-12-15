@@ -1233,6 +1233,10 @@ Jonas valgte V3 A 15.12.2026 («Ja til alle tre»). Faste koder kommer først. U
 
 Stabelen i `tm_error` inneholder JSON med `system` (save), `op`, `step`, `local` og `cloud` (ok, failed, skipped når forsøket ikke ble gjort, unknown når utfallet er ukjent). `since` er tiden siden siste vellykkede lokale lagring eller sending i økta, i trinnene til `secStep` (ukjent før første treff). `kb` er avrundet størrelse som ellers i lagringsrapportene, antall tegn delt på 1024, for import selve kodens lengde. `online` er nettleserens nettstatus. Ingen feiltekst fra nettleseren, spillernavn, innhold eller posisjon følger med. Dette endrer verken lagringsformatet eller databasen. De egne rapportene for fullt lager og ugyldige tall beholdes.
 
+Etter krysskontrollen av #727 (15.12.2026) sjekker `errOp` den opprinnelige feilen med `errNoise` før den faste meldingen sendes. Et nettbrudd bruker dermed ikke opp rapporten for en senere feil med samme kode. `name` kommer fra en kort liste over kjente feilnavn, `status` fra HTTP-svar i serien 400–599 for lagringskall og `guest_merge`, og `why` fra `cloudWhy` ved oppstart og konflikt. Ukjente navn og fri tekst utelates.
+
+Ved manuell import avviser spillet tom tekst, feil kodeformat, ugyldig base64, kjente feil i gzip-dataene, ugyldig JSON og feil spillversjon uten å melde en lesefeil. En teknisk feil ved lesing av en gyldig kode gir fortsatt `IMPORT_READ_FAILED`. `tests/errtest.py` prøver både nettbrudd før en ekte feil og feil inntasting før en simulert lesefeil i samme økt.
+
 | Kode | Operasjon og steg | Hva skjedde |
 |---|---|---|
 | `BACKUP_COMPRESS_FAILED` | backup / compress | kopien kunne ikke pakkes |

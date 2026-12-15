@@ -345,7 +345,7 @@ async function cloudGate(){
   const gc = (() => { try { return JSON.parse(localStorage.getItem(GUEST_CODE) || 'null'); } catch (e){ return null; } })();
   if (gc && gc.code){
     try { const m = await cloudRpc('guest_merge', {code:gc.code});
-      if (m && m.merged && m.save){ const gs = localStorage.getItem('dsb_sync_' + gc.gid); if (gs) localStorage.setItem(syncKey(), gs); } } catch (e){ errOp('SAVE_MERGE_FAILED: gjestespillet kunne ikke flyttes', 'cloud', 'merge', 'unknown', 'failed'); }
+      if (m && m.merged && m.save){ const gs = localStorage.getItem('dsb_sync_' + gc.gid); if (gs) localStorage.setItem(syncKey(), gs); } } catch (e){ errOp(e, 'SAVE_MERGE_FAILED: gjestespillet kunne ikke flyttes', 'cloud', 'merge', 'unknown', 'failed'); }
     try { cloudEv('reg_done', {merged:true}); } catch (e){}
     try { localStorage.setItem(REG_GIFT, '1'); localStorage.removeItem(GUEST_CODE); localStorage.removeItem(GUEST_KEY); if (gc.gid){ localStorage.removeItem('dsb_sync_' + gc.gid); localStorage.removeItem('dsb_ahead_' + gc.gid); } } catch (e){}
   }
@@ -397,7 +397,7 @@ const cloudEvAny = (k, d) => { if (CLOUD.sid) cloudEv(k, d); else cloudEvLater(k
 function cloudStartFail(e){
   const why = cloudWhy(e);
   cloudEvLater('sync_fail', {why, at:'start'});
-  if (why !== 'nett') errOp('SAVE_START_FAILED: oppstarten fikk ikke lest kontoen', 'cloud', 'start', 'skipped', 'failed');
+  if (why !== 'nett') errOp(e, 'SAVE_START_FAILED: oppstarten fikk ikke lest kontoen', 'cloud', 'start', 'skipped', 'failed');
   return new Promise(res => {
     cloudGateShow('<p class="cg-lead">' + cloudL('Får ikke kontakt med kontoen', 'Cannot reach your account') + '</p><p class="cg-small">' + syncWhyText(why) + ' ' +
       cloudL('Spillet på kontoen er trygt. Spiller du uten nett, lagres ingenting på kontoen før den svarer igjen, og da sjekkes det hvilket spill som er ditt siste før noe lagres.',
@@ -463,7 +463,7 @@ function syncFullText(behind){
 // the account stopped answering in the middle of a choice: the same strip as at the start, and the account asked again until it answers
 function cloudUnsureNow(e, at){
   const why = cloudWhy(e); CLOUD.ready = false; CLOUD.unsure = {why, at:Date.now()};
-  cloudEvAny('sync_fail', {why, at}); if (why !== 'nett') errOp('SAVE_CONFLICT_FAILED: kontoen sviktet under valg av spill', 'cloud', 'conflict', 'skipped', 'failed');
+  cloudEvAny('sync_fail', {why, at}); if (why !== 'nett') errOp(e, 'SAVE_CONFLICT_FAILED: kontoen sviktet under valg av spill', 'cloud', 'conflict', 'skipped', 'failed');
   syncBanner(); cloudRecheckLoop();
 }
 function cloudRecheckLoop(){
@@ -515,15 +515,15 @@ async function cloudSide(raw, kind){
     cloudEvAny('side_put', {kind});
   } catch (e){
     const local = SAVEFULL.raw === raw ? 'failed' : 'ok';
-    if (!packed) errOp('BACKUP_COMPRESS_FAILED: kopien kunne ikke pakkes', 'backup', 'compress', local, 'skipped', raw.length);
-    else if (!/ 404$/.test(e.message)) errOp('BACKUP_UPLOAD_FAILED: kopien kunne ikke sendes', 'backup', 'upload', local, 'failed', raw.length);
+    if (!packed) errOp(e, 'BACKUP_COMPRESS_FAILED: kopien kunne ikke pakkes', 'backup', 'compress', local, 'skipped', raw.length);
+    else if (!/ 404$/.test(e.message)) errOp(e, 'BACKUP_UPLOAD_FAILED: kopien kunne ikke sendes', 'backup', 'upload', local, 'failed', raw.length);
   }
 }
 // the account's game, kept on the server as 'conflict' for 30 days before the player's chosen game here is forced over it
 async function cloudKeepCloud(){
   if (CLOUD.guest) return;   // (as cloudSide)
   try { const r = await cloudRpc('save_keep_cloud', {}, {now:true}); if (r && r.ok === false && r.why) throw new Error('save_keep_cloud ' + r.why); }
-  catch (e){ if (!/ 404$/.test(e.message)) errOp('BACKUP_KEEP_FAILED: kontoens utgave kunne ikke sikres', 'backup', 'keep', 'skipped', 'failed'); }   // (the forced save keeps it among the ten all the same)
+  catch (e){ if (!/ 404$/.test(e.message)) errOp(e, 'BACKUP_KEEP_FAILED: kontoens utgave kunne ikke sikres', 'backup', 'keep', 'skipped', 'failed'); }   // (the forced save keeps it among the ten all the same)
 }
 // how far a game has come, in kroner: the cash and the accounts, less the loans, with the rights and the boats at their price
 const sumWorth = m => !m ? 0 : (m.cash || 0) + (m.bank || 0) - (m.debt || 0) + (m.licv || 0) +
@@ -761,13 +761,20 @@ function errWithSpor(stack, spor){
     sp.shift();
   }
 }
-// FS2: only literals and measurements, never an exception, input text or the save itself.
-function errOp(msg, op, step, local = 'unknown', cloud = 'unknown', size){
+// Filter the original failure before the fixed message hides it. Only safe categories reach the report.
+function errOp(e, msg, op, step, local = 'unknown', cloud = 'unknown', size){
   try {
+    const reason = String(e?.message ?? e ?? '');
+    if (errNoise(reason) || errNoise(e?.name) || e?.name === 'NetworkError' || reason === 'NetworkError') return;
+    const name = ['Error', 'TypeError', 'RangeError', 'ReferenceError', 'SyntaxError', 'QuotaExceededError',
+      'NotReadableError', 'InvalidStateError', 'SecurityError', 'DataError', 'NotSupportedError'].find(n => n === e?.name);
+    const http = /^(?:save_[a-z0-9_]+|guest_merge) ([45]\d\d)$/.exec(reason);
+    const status = http ? Number(http[1]) : undefined;
+    const why = step === 'start' || step === 'conflict' ? cloudWhy(e) : undefined;
     const last = Math.max(SAVEFULL.savedAt || 0, CLOUD.putAt || 0);
     const since = last ? secStep((Date.now() - last) / 1000) : '?';
     const kb = Math.round((size ?? (saveRaw() || '').length) / 1024);
-    cloudErr(msg, 'save', JSON.stringify({system:'save', op, step, local, cloud, since, kb, online:navigator.onLine !== false}), 'save');
+    cloudErr(msg, 'save', JSON.stringify({system:'save', op, step, local, cloud, name, status, why, since, kb, online:navigator.onLine !== false}), 'save');
     console.error(msg);   // same key: cloudErr already recorded the structured report
   } catch (e){}   // reporting must never interrupt recovery
 }
@@ -1147,12 +1154,12 @@ async function cloudSaveSoon(closing, manual){
     // is logged, once per streak, so it stays in sight; Jonas 18.11.2026)
   } catch (e){
     const m = e.message || '';
-    if (/ 401$/.test(m)){ CLOUD.e401 = (CLOUD.e401 || 0) + 1; if (CLOUD.e401 === 3) errOp('SAVE_AUTH_FAILED: save_put4 401 tre ganger på rad', 'cloud', 'upload', attempt.local, 'failed', attempt.size); }
+    if (/ 401$/.test(m)){ CLOUD.e401 = (CLOUD.e401 || 0) + 1; if (CLOUD.e401 === 3) errOp(e, 'SAVE_AUTH_FAILED: save_put4 401 tre ganger på rad', 'cloud', 'upload', attempt.local, 'failed', attempt.size); }
     else if (!/ wait$/.test(m)) CLOUD.e401 = 0;
     cloudBehind(true, e);
     // (a closed account's save is refused, steg 180: asked, and logged only when that is not why)
-    if (/^save_put4 400$/.test(m) && typeof banCheck === 'function'){ try { await banCheck(true); } catch (e2){} if (!CLOUD.banned) errOp('SAVE_REFUSED: save_put4 avviste lagringen', 'cloud', 'upload', attempt.local, 'failed', attempt.size); }
-    else if (!attempt.reported && !errNoise(m) && !/ (wait|timeout|401|408|429|5\d\d)$/.test(m)) errOp('SAVE_UPLOAD_FAILED: skylagringen feilet', 'cloud', 'upload', attempt.local, 'failed', attempt.size);
+    if (/^save_put4 400$/.test(m) && typeof banCheck === 'function'){ try { await banCheck(true); } catch (e2){} if (!CLOUD.banned) errOp(e, 'SAVE_REFUSED: save_put4 avviste lagringen', 'cloud', 'upload', attempt.local, 'failed', attempt.size); }
+    else if (!attempt.reported && !/ (wait|timeout|401|408|429|5\d\d)$/.test(m)) errOp(e, 'SAVE_UPLOAD_FAILED: skylagringen feilet', 'cloud', 'upload', attempt.local, 'failed', attempt.size);
     cloudStatus(navigator.onLine === false ? 'offline' : 'error');
   } finally { CLOUD.saving = false; }
 }
@@ -1217,7 +1224,7 @@ async function cloudPassed(h){
     try { const at = S.lastReal, data = await saveCode(attempt);
       const r = data && await cloudRpc('save_put4', {data, saved_at:new Date(at).toISOString(), game_t:Math.round(S.t || 0), base_rev:TAB.rv, force:false, summary:saveSum(S),
         device:deviceId(), device_name:deviceName(), handoff:true}, {now:true});
-      if (r && r.ok){ TAB.rv = r.rev; CLOUD.lastSave = at; syncSet(r.saved_at, at, r.rev, S.seq); cloudEv('handoff', {}); } } catch (e){ if (!attempt.reported) errOp('SAVE_HANDOFF_FAILED: overleveringen feilet', 'cloud', 'handoff', attempt.local, 'failed', attempt.size); }
+      if (r && r.ok){ TAB.rv = r.rev; CLOUD.lastSave = at; syncSet(r.saved_at, at, r.rev, S.seq); cloudEv('handoff', {}); } } catch (e){ if (!attempt.reported) errOp(e, 'SAVE_HANDOFF_FAILED: overleveringen feilet', 'cloud', 'handoff', attempt.local, 'failed', attempt.size); }
   }
   cloudHeldShow(h);
 }
@@ -1234,7 +1241,7 @@ async function cloudPlayHere(){
   const b = document.getElementById('cgPlay'); if (b){ b.disabled = true; b.textContent = cloudL('Henter spillet …', 'Fetching the game …'); }
   cloudEv('play_here', {});
   await cloudClaim(true);
-  let cs = null; try { cs = await cloudRpc('save_get', {}); } catch (e){ errOp('SAVE_FETCH_FAILED: spillet kunne ikke hentes fra kontoen', 'cloud', 'fetch', 'skipped', 'failed'); }
+  let cs = null; try { cs = await cloudRpc('save_get', {}); } catch (e){ errOp(e, 'SAVE_FETCH_FAILED: spillet kunne ikke hentes fra kontoen', 'cloud', 'fetch', 'skipped', 'failed'); }
   if (cs && cs.data && cs.rev !== TAB.rv){ SAVE_OFF = true; return cloudTake(cs); }
   TAB.held = false; passSet(false); CLOUD.beatAt = Date.now(); CLOUD.fp0 = cloudFp(); lastWall = Date.now(); cloudGateHide();
 }
@@ -1252,7 +1259,7 @@ async function cloudCheckHead(){
 async function cloudConflict(cl, moved){
   // (steg 176: the server put the account's last whole save back, ui/10w-fix.js: that one is loaded, with no choice)
   if (cloudChoosing()) return; CLOUD.choosing = true;   // (from the first moment: «Logg ut» and the saves wait for it)
-  let back = false; try { back = typeof fixBackNow === 'function' && await fixBackNow(); } catch (e){ errOp('RESTORE_CHECK_FAILED: gjenopprettingen kunne ikke sjekkes', 'restore', 'check', 'skipped', 'failed'); }
+  let back = false; try { back = typeof fixBackNow === 'function' && await fixBackNow(); } catch (e){ errOp(e, 'RESTORE_CHECK_FAILED: gjenopprettingen kunne ikke sjekkes', 'restore', 'check', 'skipped', 'failed'); }
   CLOUD.choosing = false; if (back) return;
   // this device was never in step with the account (cookies cleared, a guest who signed in, a page with older code): the account's game
   // is the player's, so it is loaded without asking, and the game here is kept on the server (steg 197, Magnus 06.12.2026: «en nylig
@@ -1272,7 +1279,7 @@ async function cloudConflict(cl, moved){
   const other = moved != null ? !!moved : !!(cl.device && cl.device !== deviceId());
   cloudEv('save_conflict', {moved:other, dev:cl.device_name || null});
   let sum = cl.summary, cs = null;
-  try { if (!sum){ cs = await cloudRpc('save_get', {}); sum = cs && cs.data ? saveSum((await codeRead(cs.data)).o) : null; } } catch (e){ errOp('SAVE_SUMMARY_FAILED: sammendraget kunne ikke leses', 'cloud', 'summary', 'skipped', 'failed'); }
+  try { if (!sum){ cs = await cloudRpc('save_get', {}); sum = cs && cs.data ? saveSum((await codeRead(cs.data)).o) : null; } } catch (e){ errOp(e, 'SAVE_SUMMARY_FAILED: sammendraget kunne ikke leses', 'cloud', 'summary', 'skipped', 'failed'); }
   CLOUD.choosing = false;
   const take = async kept => { cs = cs || await cloudRpc('save_get', {}); if (cs && cs.data){ save(); await cloudTake(cs, kept); } };
   if (!other){
@@ -1310,7 +1317,7 @@ async function cloudLogout(anyway){
     try {
       for (let i = 0; CLOUD.saving && i < 50; i++) await new Promise(r => setTimeout(r, 100));
       t0 = Date.now(); await cloudSaveSoon(false, true);
-    } catch (e){ errOp('SAVE_LOGOUT_FAILED: lagring før utlogging feilet', 'cloud', 'logout', 'unknown', 'failed'); } finally { CLOUD.outBusy = false; }
+    } catch (e){ errOp(e, 'SAVE_LOGOUT_FAILED: lagring før utlogging feilet', 'cloud', 'logout', 'unknown', 'failed'); } finally { CLOUD.outBusy = false; }
     if (cloudChoosing()) return;   // (the account had moved on: the choice first, and the player signs out after it)
     if (!(CLOUD.lastSave >= t0)) return cloudOutAsk();
   }
@@ -1328,7 +1335,7 @@ function cloudWipe(){
   try {
     for (const k of Object.keys(localStorage)) if (gone.includes(k) || pre.some(p => k.startsWith(p))) localStorage.removeItem(k);
     localStorage.setItem(CLOUD_SIGNED, '1');
-  } catch (e){ errOp('SAVE_CLEAR_FAILED: lagringen kunne ikke fjernes ved utlogging', 'cloud', 'clear', 'failed', 'skipped'); }
+  } catch (e){ errOp(e, 'SAVE_CLEAR_FAILED: lagringen kunne ikke fjernes ved utlogging', 'cloud', 'clear', 'failed', 'skipped'); }
   for (const k of ['dsb_pulled', 'dsb_force', 'dsb_note', 'dsb_warn', 'dsb_info']) try { sessionStorage.removeItem(k); } catch (e){}
 }
 // the last of the game did not reach the account: said plainly, and the player picks
@@ -1348,8 +1355,8 @@ function cloudOutAsk(){
 async function cloudHist(){
   let list = [];
   try { list = (await cloudRpc('save_list2', {}) || []).map(h => ({...h, id:h.src + ':' + h.id})); }
-  catch (e){ if (!/ 404$/.test(e.message)) errOp('RESTORE_LIST_FAILED: listen over lagringer kunne ikke hentes', 'restore', 'list', 'skipped', 'failed');
-    try { list = (await cloudRpc('save_hist_list', {}) || []).map(h => ({...h, id:'hist:' + h.id, kind:'auto'})); } catch (e2){ if (!/ 404$/.test(e2.message)) errOp('RESTORE_HISTORY_FAILED: historikken kunne ikke hentes', 'restore', 'history', 'skipped', 'failed'); } }
+  catch (e){ if (!/ 404$/.test(e.message)) errOp(e, 'RESTORE_LIST_FAILED: listen over lagringer kunne ikke hentes', 'restore', 'list', 'skipped', 'failed');
+    try { list = (await cloudRpc('save_hist_list', {}) || []).map(h => ({...h, id:'hist:' + h.id, kind:'auto'})); } catch (e2){ if (!/ 404$/.test(e2.message)) errOp(e2, 'RESTORE_HISTORY_FAILED: historikken kunne ikke hentes', 'restore', 'history', 'skipped', 'failed'); } }
   let prev = null; try { const r = localStorage.getItem(KEY_PREV); if (r){ const o = JSON.parse(r); prev = {at:o.lastReal || 0, summary:saveSum(o)}; } } catch (e){}
   CLOUD.hist = {list, prev}; if (PHONE.isOpen()) PHONE.render();
 }
@@ -1357,14 +1364,14 @@ async function cloudRestore(id){
   let raw = null;
   if (id === 'local'){
     try { raw = localStorage.getItem(KEY_PREV); }
-    catch (e){ errOp('RESTORE_LOCAL_FAILED: forrige spill kunne ikke leses', 'restore', 'read', 'failed', 'skipped'); return; }
+    catch (e){ errOp(e, 'RESTORE_LOCAL_FAILED: forrige spill kunne ikke leses', 'restore', 'read', 'failed', 'skipped'); return; }
   }
   else {
     const [src, n] = String(id).includes(':') ? String(id).split(':') : ['hist', id];
     try {
       const h = src === 'side' ? await cloudRpc('save_side_get', {sid:+n}) : await cloudRpc('save_hist_get', {hid:+n});
       if (h && h.data) raw = (await codeRead(h.data)).raw;
-    } catch (e){ errOp('RESTORE_FETCH_FAILED: tidligere lagring kunne ikke hentes', 'restore', 'fetch', 'skipped', 'failed'); return; }
+    } catch (e){ errOp(e, 'RESTORE_FETCH_FAILED: tidligere lagring kunne ikke hentes', 'restore', 'fetch', 'skipped', 'failed'); return; }
   }
   if (!raw) return toast(cloudL('Fant ikke lagringen.', 'Could not find the save.'));
   if (!confirm(cloudL('Hente dette spillet? Spillet du har nå, blir tatt vare på og kan hentes igjen.', 'Take this game back? The game you have now is kept and can be had again.'))) return;
@@ -1372,7 +1379,7 @@ async function cloudRestore(id){
   try { localStorage.setItem(KEY_PREV, cur); } catch (e){}
   // (no room for it, steg 227: the game here stays and goes on being saved, and the player is told; before, the write threw with SAVE_OFF set)
   try { localStorage.setItem(KEY, raw); } catch (e){ try { localStorage.removeItem(KEY_PREV); localStorage.setItem(KEY, raw); } catch (e2){
-    errOp('RESTORE_WRITE_FAILED: tidligere lagring fikk ikke plass', 'restore', 'write', 'failed', id === 'local' ? 'skipped' : 'ok', raw.length);
+    errOp(e2, 'RESTORE_WRITE_FAILED: tidligere lagring fikk ikke plass', 'restore', 'write', 'failed', id === 'local' ? 'skipped' : 'ok', raw.length);
     SAVE_OFF = false; save();
     return toast(cloudL('Enheten har ikke plass til dette spillet. Spillet du har nå, står som det var, men det forrige spillet som lå på denne enheten, er slettet i forsøket.', 'This device has no room for that game. The game you have now is as it was, but the earlier game kept on this device was deleted in the attempt.'), 10000); } }
   SAVEFULL.raw = null; aheadSet(false); tabMark();

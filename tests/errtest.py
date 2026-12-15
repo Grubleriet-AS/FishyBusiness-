@@ -185,9 +185,21 @@ async def main():
           cloudOn = () => true;
           Object.assign(CLOUD, {on:true, ready:true, user:{id:'test'}, guest:false});
           TAB.rv = 1; ERR.ready = true;
+          let offline = true;
+          const calls = [];
           cloudRpc = async (fn, args) => {
             if (fn === 'tm_error') reports.push(args);
-            if (fn === 'save_put4' || fn === 'save_side_put') throw new Error('PRIVATE_FS2');
+            if (!fn.startsWith('save_')) return;
+            calls.push(fn);
+            if (offline){
+              if (fn === 'save_keep_cloud') throw new TypeError('Load failed');
+              if (fn === 'save_list2') throw new TypeError('NetworkError when attempting to fetch resource.');
+              if (fn === 'save_hist_list') throw new DOMException('PRIVATE_FS2', 'AbortError');
+              throw new TypeError('Failed to fetch');
+            }
+            const fault = new Error('PRIVATE_FS2');
+            fault.name = 'PRIVATE_FS2';
+            throw fault;
           };
           S.company = 'PRIVATE_FS2'; S.t = Math.max(1, S.t); save();
           Blob.prototype.stream = () => new ReadableStream({start(c){
@@ -196,20 +208,43 @@ async def main():
           let ok = false;
           try { ok = (await codeRead(await saveCode())).o.company === 'PRIVATE_FS2' && !reports.length; }
           finally { Blob.prototype.stream = stream; }
+          // Network failures must not consume the one report per code before a real fault.
+          await cloudSaveSoon(false, true);
+          await cloudSide(saveRaw(), 'conflict');
+          await cloudKeepCloud();
+          await cloudHist();
+          await cloudRestore('hist:42');
+          const network = {calls:calls.slice(), messages:reports.map(r => r.msg)};
+          offline = false;
+          const invalid = ['', 'KYST2:PRIVATE_FS2', 'KYST2:YWJj', await rawCode('not JSON'), await rawCode('{}')];
+          let refused = 0;
+          for (const text of invalid) try { await loadCode(text); } catch (e){ refused++; }
+          const badInput = refused === invalid.length && !reports.some(r => r.msg.startsWith('IMPORT_READ_FAILED:'));
           window.CompressionStream = class { constructor(){ throw new Error('PRIVATE_FS2'); } };
           try { await cloudSaveSoon(false, true); } finally { window.CompressionStream = gzip; }
           await cloudSaveSoon(false, true);
           await cloudSide(saveRaw(), 'conflict');
+          const valid = await saveCode(), unzip = DecompressionStream;
+          window.DecompressionStream = class { constructor(){ throw new DOMException('PRIVATE_FS2', 'NotReadableError'); } };
           let rejected = false;
-          try { await loadCode('KYST2:PRIVATE_FS2'); } catch (e){ rejected = true; }
-          return {ok, reports, rejected};
+          try { await loadCode(valid); } catch (e){ rejected = true; } finally { window.DecompressionStream = unzip; }
+          await cloudRestore('hist:42');
+          const start = cloudStartFail(new Error('save_get 503'));
+          document.getElementById('cgOffline').click(); await start;
+          return {ok, reports, rejected, network, badInput};
         }""")
         check(result['ok'], '#725: the saved game round-trips without reporting the Blob read failure')
+        network = result['network']
+        check(set(network['calls']) == {'save_put4', 'save_side_put', 'save_keep_cloud', 'save_list2', 'save_hist_list', 'save_hist_get'}
+              and not network['messages'], 'FS2 lost network during save, backup and restore stays quiet, including fallback', network)
+        check(result['badInput'], 'FS2 empty, malformed and incompatible player input is rejected without an error report')
         reports = result['reports']
         for code, op, step, local, cloud in [
             ('SAVE_COMPRESS_FAILED', 'save', 'compress', 'ok', 'skipped'),
             ('SAVE_UPLOAD_FAILED', 'cloud', 'upload', 'ok', 'failed'),
             ('BACKUP_UPLOAD_FAILED', 'backup', 'upload', 'ok', 'failed'),
+            ('RESTORE_FETCH_FAILED', 'restore', 'fetch', 'skipped', 'failed'),
+            ('SAVE_START_FAILED', 'cloud', 'start', 'skipped', 'failed'),
             ('IMPORT_READ_FAILED', 'import', 'read', 'skipped', 'skipped'),
         ]:
             rows = [r for r in reports if r['msg'].startswith(code + ':')]
@@ -218,7 +253,12 @@ async def main():
                   [detail.get(k) for k in ('system', 'op', 'step', 'local', 'cloud')] == ['save', op, step, local, cloud]
                   and detail.get('online') is True and 'since' in detail and isinstance(detail.get('kb'), int),
                   'FS2 ' + code, detail)
-        check(result['rejected'] and len(reports) == 4 and all(s not in json.dumps(reports)
+            if code == 'IMPORT_READ_FAILED':
+                check(detail.get('name') == 'NotReadableError', 'FS2 valid code with a real read error keeps the safe error name', detail)
+            if code == 'SAVE_START_FAILED':
+                check(detail.get('status') == 503 and detail.get('why') == 'server' and detail.get('name') == 'Error',
+                      'FS2 keeps HTTP status and the start failure category', detail)
+        check(result['rejected'] and len(reports) == 6 and all(s not in json.dumps(reports)
               for s in ('PRIVATE_FS2', 'company', 'lastReal', 'home', 'cash', 'KYST2:')), 'FS2 rejects bad imports and sends no save or player text')
         print('errors:', errs[:3]); await br.close()
 
