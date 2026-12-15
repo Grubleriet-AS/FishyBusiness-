@@ -57,6 +57,7 @@ def main():
         mig = sorted(glob.glob(os.path.join(ROOT, 'supabase', 'migrations', '*.sql')))
         for m in mig:
             if os.environ.get('SQL_CB4') == '0' and m.endswith('_cb4_felles.sql'): continue   # (CB4: the filter's, the flag's and the funnel's checks seen red without the file)
+            if os.environ.get('SQL_CB5') == '0' and m.endswith('_cb5_batnavn.sql'): continue   # (CB5: the boat names' checks seen red without the file)
             if os.environ.get('SQL_LOP') == '0' and m.endswith('_kapplop.sql'): continue   # (KL3: the race's checks seen red without the file)
             if os.environ.get('SQL_RANK') == '0' and m.endswith('_rank_fs.sql'): continue   # (RANK1-c: the tab's checks seen red without the file)
             if os.environ.get('SQL_LPID') == '0' and m.endswith('_landings_player_id.sql'): continue   # (#510: the plan check seen red without the index)
@@ -2581,6 +2582,8 @@ def main():
             SH['later'] = [run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', os.path.join(ROOT, 'supabase', 'migrations', f)).returncode
                            for f, env in (('20261204100000_poker_ledger.sql', ('SQL_POKER',)), ('20261205100000_poker_bord.sql', ('SQL_PKB',)), ('20261210010000_poker_bordstakk.sql', ('SQL_STAKK', 'SQL_PKB')), ('20261207230000_lag2_avtale.sql', ('SQL_AVT', 'SQL_LAG2')), ('20261207235000_lag2_uke.sql', ('SQL_UKE', 'SQL_AVT', 'SQL_LAG2')), ('20261208010000_lag2_coop.sql', ('SQL_COOP', 'SQL_AVT', 'SQL_LAG2')), ('20261208030000_lag2_liga.sql', ('SQL_LIGA', 'SQL_UKE', 'SQL_AVT', 'SQL_LAG2')), ('20261208060000_lag2_rep.sql', ('SQL_REP', 'SQL_LIGA', 'SQL_UKE', 'SQL_AVT', 'SQL_LAG2')), ('20261208070000_lag2_help.sql', ('SQL_HELP', 'SQL_REP', 'SQL_LIGA', 'SQL_UKE', 'SQL_AVT', 'SQL_LAG2')), ('20261208080000_lag2_fadder.sql', ('SQL_FAD', 'SQL_HELP', 'SQL_REP', 'SQL_LIGA', 'SQL_UKE', 'SQL_AVT', 'SQL_LAG2')))   # (the channel's file, 20261208000000_lag2_kanal.sql, carries nothing the earlier ones do)
                            if not any(os.environ.get(e) == '0' for e in env)]
+            # (and CB5's file after them all, which carries the bodies of top_list and the lag's functions with the boat washed, steg 250)
+            if os.environ.get('SQL_CB5') != '0': SH['later'].append(run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', os.path.join(ROOT, 'supabase', 'migrations', '20261215120000_cb5_batnavn.sql')).returncode)
             SH['date'] = sql("select public.cheat_old_from() = timestamptz '2026-12-06 00:00:00+01'")
             print(ok(not any(SH['later'])), 'the files that carry the check of the kroner after 20261130120000_cheat_shared.sql run again in their order, so the checks below stand against the check the game gets', SH['later'])
         print(ok(SH.get('cap') == ['400000/4000000/100000', '100000/1000000/100000', '60000/600000/100000'] and SH.get('capWeek') == [(60000, 600000), (100000, 1000000), (400000, 4000000)] and SH.get('capPriv')
@@ -5342,6 +5345,92 @@ def main():
                  and [['com', 'en', 2], ['no', 'no', 1]] == [g for g in CB.get('groups', []) if g[0] != 'ukjent'] and any(g[0] == 'ukjent' and g[2] >= 1 for g in CB.get('groups', [])) and CB.get('noPlayer') == [True, True]),
               'CB4: trakten delt etter domene og språk (admin_funnel_split): gruppene, ett domene alene, bare for admin, og trakten som før ved siden av',
               {k: CB.get(k) for k in ('com', 'comNo', 'groups', 'same', 'noPlayer', 'err')})
+        # CB5 (steg 250, The Cold Blue, 20261215120000_cb5_batnavn.sql; Jonas 14.12.2026, A): the boats' names through the word filter.
+        # (a) boat_name_check refuses a name with an English or a Norwegian word the filter refuses, and a link, and lets plain boat names
+        # through (Havbris, Sea Spray, Nordstjerna II, M/K Solbris, N-123-SA); 'wait' after 30 asks in 10 minutes. (b) A name that already
+        # stands is '' for the others (the game shows «Ukjent båt») and the owner's own: the boats round you (pos_near, pos_world), the
+        # leaderboard (top_list, kept in top_cache), the profile (the boat and the fleet), Kystposten (news_get), the pub's wall
+        # (pub_brag_get). (c) A word the admin adds takes a name away at once, and taking it out brings it back. (d) The cost: the verdicts
+        # are found by the primary key among 5 000, and pos_world with 300 boats is timed. Seen red with SQL_CB5=0 (the file left out)
+        C5 = {}
+        try:
+            K1 = {'sub': 'user_01CB5A', 'role': 'authenticated'}; K2 = {'sub': 'user_01CB5B', 'role': 'authenticated'}; K3 = {'sub': 'user_01CB5C', 'role': 'authenticated'}
+            for w_ in (K1, K2, K3): sql("select public.tm_hello('{}')", w_, 'authenticated')
+            def chk(n, who=K3):   # (an error is the answer, so the checks of the washing below are read without the file too)
+                try: return sql("select public.boat_name_check('%s')" % n.replace("'", "''"), who, 'authenticated')
+                except Exception as e_: return 'err ' + str(e_)[:60]
+            C5['ok'] = [chk(n) for n in ('Havbris', 'Sea Spray', 'Nordstjerna II', 'M/K Solbris', 'N-123-SA', 'Brødrene 1952')]
+            C5['bad'] = [chk(n) for n in ('Fucking Hell', 'Big Cunt', 'Fitta', 'Hora II', 'Kystfisk.no', '  ')]
+            C5['anon'] = sql("select public.boat_name_check('Havbris')", {'role': 'anon'}, 'anon', expect_err=True)[0]
+            G5 = {'sub': 'user_01CB5W', 'role': 'authenticated'}; sql("select public.tm_hello('{}')", G5, 'authenticated')
+            C5['pace'] = [chk('Havbris', G5) for _ in range(31)][-2:]
+            # K1's boat has a bad name, K2's a plain one; both at sea far from the other checks' boats, and both landed in week 9 (a week that has been: land_put refuses one ahead of the clock)
+            hid1 = sql("select left(md5('dsb' || 'user_01CB5A'), 10)"); h2 = sql("select left(md5('dsb' || 'user_01CB5B'), 10)")
+            sql("select public.pos_put(1500, 900, 90, 5, 'sailing', 'Fitta', 'sjark')", K1, 'authenticated')
+            sql("select public.pos_put(1500.2, 900, 90, 5, 'sailing', 'Grumsefjes', 'sjark')", K2, 'authenticated')
+            for w_, b_, c_ in ((K1, 'Fitta', 'Fitta Fiskeri AS'), (K2, 'Grumsefjes', 'Nordlys Rederi')):
+                sql("""select public.land_put(%d, 2025, 'finnsnes', 'open', '[{"sp":"torsk","kg":40,"kgq":0,"kr":4000}]', '%s', '%s')""" % (9 * 168 + 5, b_, c_), w_, 'authenticated')
+            sql("""select public.prof_put('{"fleet":2,"value":1,"worth":1,"company":"Fitta Fiskeri AS","form":"AS","boats":[{"n":"Fitta","t":"sjark"},{"n":"Havbris","t":"skiff"}]}')""", K1, 'authenticated')
+            ttl0 = sql("select ttl_s from public.top_cfg"); sql("update public.top_cfg set ttl_s = 0")
+            near = lambda who: {r['id']: r['boat'] for r in json.loads(sql("select public.pos_near(1500, 900, 5)", who, 'authenticated'))}
+            world = lambda who: {r['id']: r['boat'] for r in json.loads(sql("select public.pos_world(1500, 900, 5)", who, 'authenticated'))}
+            def top(who, kind='kg'):
+                rs = json.loads(sql("select public.top_list('%s', 9, 'all', 0, 100)" % kind, who, 'authenticated'))['rows']
+                return sorted([r['boat'], r['me']] for r in rs if r['hid'] in (hid1, h2))
+            C5['near'] = [near(K3).get(hid1), near(K3).get(h2), world(K3).get(hid1), world(K3).get(h2)]
+            # the gear in the sea: whose it is (gear_near2, the gear card), as another and as the owner read it
+            sql("select public.gear_put('[[\"c5g\", \"garn\", 1500.1, 900.1, 1500.3, 900.1]]'::jsonb)", K1, 'authenticated')
+            C5['gear'] = [[g[6] for g in json.loads(sql("select public.gear_near2(1500, 900, 5)", w_, 'authenticated'))] for w_ in (K3, K1)]   # (never one's own gear)
+            C5['top'] = [top(K3), top(K1)]
+            def topco(who):
+                rs = json.loads(sql("select public.top_list('kg', 9, 'all', 0, 100)", who, 'authenticated'))['rows']
+                return sorted([r['boat'], r['company']] for r in rs if r['hid'] in (hid1, h2))
+            C5['co'] = [topco(K3), topco(K1), chk('Fitta Fiskeri AS'), chk('Nordlys Rederi')]
+            pf = lambda who, h: json.loads(sql("select public.profile_get('%s')" % h, who, 'authenticated'))
+            p3, p1 = pf(K3, hid1), pf(K1, 'me')
+            C5['prof'] = [p3['boat'], [b['n'] for b in p3['prof']['boats']], p1['boat'], [b['n'] for b in p1['prof']['boats']], p3['prof']['company'], p1['prof']['company']]
+            # Kystposten: the christening K1 told the paper of, as the others and as K1 read it
+            sql("select public.news_put('name', %f, 1500, 900, 'Fitta', '', '{\"type\":\"sjark\"}')" % (9 * 168 + 6), K1, 'authenticated')
+            nb = lambda who: sorted(n['boat'] for n in json.loads(sql("select public.news_get(%f, 1500, 900)" % (9 * 168 + 7), who, 'authenticated'))['news'] if n['kind'] == 'name' and n['boat'] in ('Fitta', ''))
+            C5['news'] = [nb(K3), nb(K1)]
+            # the pub's wall: K1's brag, as the others and as K1 read it
+            sql("select public.pub_brag_put(9, 'torsk', 40, 'Fitta')", K1, 'authenticated')
+            wall = lambda who: [x['boat'] for x in json.loads(sql("select public.pub_brag_get(array['finnsnes'], 9)", who, 'authenticated')) if x['id'] == hid1]
+            C5['pub'] = [wall(K3), wall(K1)]
+            # (c) the admin adds K2's name as a word: gone at once on the chart and on the list; taken out, it is back
+            sql("select public.admin_chat_word('grumsefjes')", AD2, 'authenticated')
+            C5['word'] = [near(K3).get(h2), world(K3).get(h2), ['Grumsefjes', False] in top(K3), chk('Grumsefjes')]
+            sql("select public.admin_chat_word('grumsefjes', false, false)", AD2, 'authenticated')
+            C5['back'] = [near(K3).get(h2), ['Grumsefjes', False] in top(K3), chk('Grumsefjes')]
+            sql("update public.top_cfg set ttl_s = %d" % int(ttl0))
+            # (d) the verdicts: one row per name kept (the triggers on presence and landings), found by the primary key among 5 000
+            C5['kept'] = sql("select string_agg(name || '=' || bad, ',' order by name) from public.boat_names where name in ('Fitta', 'Grumsefjes')")
+            sql("insert into public.boat_names (name, bad) select 'cb5x_' || g, false from generate_series(1, 5000) g on conflict do nothing; analyze public.boat_names")
+            C5['plan'] = ' '.join(run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-qAt', '-c', "explain select b.bad from public.boat_names b where b.name = 'Havbris'").stdout.split())
+            # pos_world with 300 boats of their own names: the time with the verdicts kept, and with them judged on the spot (the cost the table saves)
+            sql("insert into public.players (id) select 'cb5p_' || g from generate_series(1, 300) g on conflict do nothing")
+            sql("insert into public.presence (player_id, boat, vtype, x, y, hd, v, st, at) select 'cb5p_' || g, 'Sjark ' || g, 'sjark', 1600 + g * 0.01, 900, 0, 0, 'port', now() from generate_series(1, 300) g on conflict (player_id) do update set boat = excluded.boat, at = now()")
+            tm = lambda: float(run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-qAt', '-c', "set role authenticated; set request.jwt.claims = '%s'; explain (analyze, format json) select public.pos_world(1600, 900, 5)" % json.dumps(K3)).stdout.split('"Execution Time":')[1].split('}')[0])
+            C5['ms'] = round(min(tm() for _ in range(3)), 1)
+            sql("delete from public.boat_names where name like 'Sjark %'")
+            C5['msNoKept'] = round(min(tm() for _ in range(3)), 1)
+            sql("delete from public.presence where player_id like 'cb5p!_%' escape '!'; delete from public.players where id like 'cb5p!_%' escape '!'; delete from public.boat_names where name like 'cb5x!_%' escape '!'")
+        except Exception as e: C5['err'] = str(e)[:400]
+        print(ok(C5.get('ok') == ['ok'] * 6 and C5.get('bad') == ['bad'] * 6 and C5.get('anon') is True and C5.get('pace') == ['ok', 'wait']),
+              'CB5: et båtnavn med et engelsk eller norsk ord som ordfilteret avviser, eller en lenke, avvises ved dåpen (boat_name_check); Havbris og Sea Spray går gjennom; tempo',
+              {k: C5.get(k) for k in ('ok', 'bad', 'anon', 'pace', 'err')})
+        print(ok(C5.get('near') == ['', 'Grumsefjes', '', 'Grumsefjes'] and C5.get('top') == [[['', False], ['Grumsefjes', False]], [['Fitta', True], ['Grumsefjes', False]]]
+                 and C5.get('prof') == ['', ['', 'Havbris'], 'Fitta', ['Fitta', 'Havbris'], '', 'Fitta Fiskeri AS'] and C5.get('news') == [[''], ['Fitta']] and C5.get('pub') == [[''], ['Fitta']]
+                 and C5.get('co') == [[['', ''], ['Grumsefjes', 'Nordlys Rederi']], [['Fitta', 'Fitta Fiskeri AS'], ['Grumsefjes', 'Nordlys Rederi']], 'bad', 'ok']
+                 and C5.get('gear') == [[''], []]),
+              'CB5: et båtnavn eller rederinavn som alt står, er tomt for de andre (kartet, topplista, profilen, Kystposten, puben) og eierens eget for eieren; rederinavnet avvises som båtnavnet',
+              {k: C5.get(k) for k in ('near', 'top', 'co', 'prof', 'news', 'pub', 'gear', 'err')})
+        print(ok(C5.get('word') == ['', '', False, 'bad'] and C5.get('back') == ['Grumsefjes', True, 'ok'] and C5.get('kept') == 'Fitta=true,Grumsefjes=false'),
+              'CB5: et ord admin legger til, tar bort et navn som står med en gang (kartet og topplista), og det kommer tilbake når ordet tas ut',
+              {k: C5.get(k) for k in ('word', 'back', 'kept', 'err')})
+        print(ok('boat_names_pkey' in (C5.get('plan') or '') and C5.get('ms') is not None and C5['ms'] < 60),
+              'CB5: dommen over et båtnavn finnes med primærnøkkelen blant 5 000, og pos_world med 300 båter er rask med dommene lagret',
+              {k: C5.get(k) for k in ('plan', 'ms', 'msNoKept', 'err')})
         # the load of 5 000 players (plan 5b; KYST_LAST=5000): landings and catches for that many players, then what world_get costs
         NL = int(os.environ.get('KYST_LAST') or 0)
         if NL:
