@@ -230,3 +230,9 @@ Jonas 14.12.2026, etter at #611 (PR #616) la røde sirkler over hver 2 km-rute u
 - **På abonnementet.** Den første utgaven kjørte Codex i en jobb hos oss med en API-nøkkel. Jonas samme dag: «jeg har ingen usage credits på organisasjonskontoen. Det jeg har er et chatgpt abonnement», og «nå har jeg et chatgpt abonnement med tilgang til codex og dermed må vi klare å bruke dette». Derfor går Codex gjennom PR-en som OpenAIs egen GitHub-app (`@codex review`), og porten leser det appen skrev. Det gir også kontrolløren en egen identitet.
 - Prisen for den veien: ikke sju faste spørsmål og ikke maskinsjekk av regelsitatet; kravet om ordrett sitat står i «Review guidelines» i `AGENTS.md`, som ellers ikke har egne regler.
 - Sperren håndheves av seg selv: `gate.py` (`codex_dom`: appens svar for akkurat commiten, kvitteringen urørt og nyere enn siste push), `codexdom.py`, og `risiko.py --selftest` holder de nye filene `hoy`.
+
+### Kontrollens tvil (K3, 15.12.2026)
+
+- Jonas 15.12.2026: «nå har vi jo enormt med åpne PRer og issues og jeg føler listen bare vokser.» Planen sa trygge migreringer, ren tekst og større budsjett. Målingen fra PR-ene sa noe annet: siden 11.12 fikk én av 33 automatiske rettinger `kontroll-ok`, og 19 havnet hos ham, nesten alle små og stoppet på ett «usikker» eller «nei» fra den første kontrollen.
+- Han valgte «Én runde til + Codex»: innvendingene går tilbake til kodeagenten én gang; står bare «usikker» igjen (ikke på lagringen eller pengene), og Codex sier ja, går rettingen ut som kanari. Nei to ganger venter på ham.
+- Det regelen verner: et «nei» slipper aldri, og tvil om lagringen eller pengene slipper aldri. Tvilen bæres av en modell av en annen familie og av at bare en andel av spillerne får rettingen først.

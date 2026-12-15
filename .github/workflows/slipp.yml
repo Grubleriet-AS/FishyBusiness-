@@ -140,6 +140,11 @@ jobs:
                 n=${GREN#slipp/auto-}
                 case "$n" in ''|*[!0-9]*) echo "En middels retting slippes bare alene fra slipp/auto-<PR-nummer>: $GREN."; exit 1;; esac
                 lab=$(gh api "repos/${{ github.repository }}/pulls/$n" --jq 'select(.merged_at != null) | .labels[].name' | grep -x kontroll-ok || true)
+                # (K3 of docs/planer/grunnmuren-2.md: the check's doubt stands in for its yes only with the second check's switch on;
+                # its label is asked for just below)
+                if [ -z "$lab" ] && [ "$(printf '%s' "$CODEX_KONTROLL" | tr 'A-Z' 'a-z' | tr -d '[:space:]')" = on ]; then
+                  lab=$(gh api "repos/${{ github.repository }}/pulls/$n" --jq 'select(.merged_at != null) | .labels[].name' | grep -x kontroll-tvil || true)
+                fi
                 [ -n "$lab" ] || { echo "En middels retting slippes bare alene når PR #$n er flettet og har merkelappen kontroll-ok (tools/autofix/kontroll.md). Den venter på Jonas."; exit 1; }
                 # (K1 of docs/planer/grunnmuren-2.md: with the second check's switch on, its label as well, the same second lock)
                 if [ "$(printf '%s' "$CODEX_KONTROLL" | tr 'A-Z' 'a-z' | tr -d '[:space:]')" = on ]; then
