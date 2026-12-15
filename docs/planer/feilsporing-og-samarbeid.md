@@ -167,7 +167,7 @@ FS1 først: det tar timer, og det lukker den største faren (en push til `main` 
 
 ## Det som er antatt eller usikkert
 
-- **At push-vakten er på i Codex Cloud** sa Codex, men Jonas' skjermbilde av miljøet 15.12.2026 viser at installasjonsskriptet er tomt: den er ikke på. Trinnene står i `docs/spill-dette/258.md`. Regelen på `main` verner `main` uansett.
+- **At push-vakten er på i Codex Cloud** sa Codex, men Jonas' skjermbilde av miljøet 15.12.2026 viser at installasjonsskriptet er tomt. Codex så den samme kveld aktiv i sitt kjøremiljø (en simulert push nektet), men ikke i en ny økt. Uavklart til FS2-økta har skrevet hva den står på ved start. Trinnene står i `docs/spill-dette/258.md`. Regelen på `main` verner `main` uansett.
 - **Om `SLIPP_KEY` er satt** kan verken Claude Code eller Codex se. Jonas sjekker det i FS1 før regelen settes.
 - **Bruk per funksjon** (FS5) finnes ikke for alt. Planen lukker bare der bruken kan telles.
 - **Om de to kanariene med null økter** har en annen grunn enn den fra 13.12.2026, er ikke sjekket.
