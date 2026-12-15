@@ -8736,3 +8736,7 @@
 2026-12-15 01:19	ccr-5e1ba2f4-pusvyd	dfc603a	itemcardtest	OK	17	lite	samtidig	
 2026-12-15 01:20	ccr-5e1ba2f4-pusvyd	dfc603a	handboknett	OK	36	lite	samtidig	
 2026-12-15 01:20	ccr-5e1ba2f4-pusvyd	dfc603a	trip2	OK	11	lite	alene	
+2026-12-15 08:00	ccr-5e1ba2f4-pusvyd	fcad48a	radarforklaring	OK	10	lite	samtidig	
+2026-12-15 08:01	ccr-5e1ba2f4-pusvyd	fcad48a	hbtest	OK	47	lite	samtidig	
+2026-12-15 08:01	ccr-5e1ba2f4-pusvyd	fcad48a	itemcardtest	OK	17	lite	samtidig	
+2026-12-15 08:01	ccr-5e1ba2f4-pusvyd	fcad48a	trip2	OK	12	lite	samtidig	
