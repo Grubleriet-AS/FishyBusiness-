@@ -149,12 +149,12 @@ export function checkoutBack(raw, en){
 // in kroner with VAT, as the game shows it; with Managed Payments Stripe shows it in the customer's own currency where it can (Adaptive
 // Pricing; Jonas 15.12.2026: «Alle kjøp, kroner i spillet»). The right of withdrawal as withdrawalParams makes it (10.12.2026): the pay
 // button, the receipt line, and the box when the consent did not come from the game's buy button (box). Managed Payments (managed:
-// STRIPE_MANAGED=1, Stripe is the seller) refuses a session with custom_text[submit][message] or automatic_tax
-// (docs.stripe.com/payments/managed-payments/update-checkout, «Remove unsupported parameters»), so with it the words by the pay button
-// go (the line under the game's buy button, ui/10i-shop.js shopFine, says what the order is) and no automatic_tax is sent; the box's
-// words, the pay button and the receipt line are not in that list and stay. tax: STRIPE_TAX=1, Stripe Tax without Managed Payments.
+// STRIPE_MANAGED=1, Stripe is the seller) refuses a session with any custom_text, receipt_email or automatic_tax
+// (docs.stripe.com/payments/managed-payments/update-checkout, «Remove unsupported parameters», and Stripe's own answer 15.12.2026), so
+// with it no words of ours are on the page (the line under the game's buy button, ui/10i-shop.js shopFine, says what the order is); the
+// box (Stripe's words, linking the terms), the pay button and the receipt line stay. tax: STRIPE_TAX=1, Stripe Tax without Managed Payments.
 //   q: shop_quote's answer {id, pid, price_nok, name_no, name_en}; hop/min: the hop over a route and its minutes; back: checkoutBack's
-/** @param {{q: any, en: boolean, hop: boolean, min: number, boat: string, back: string, managed: boolean, tax: boolean, box?: boolean}} o */
+/** @param {{q: any, en: boolean, hop: boolean, min: number, boat: string, back: string, managed: boolean, tax: boolean, box?: boolean, email?: string|null}} o */
 export function checkoutParams(o){
   const {q, en, hop, min, boat, back, managed, tax} = o;
   const p = withdrawalParams({
@@ -168,9 +168,17 @@ export function checkoutParams(o){
     success_url: back + '?kjop={CHECKOUT_SESSION_ID}',
     cancel_url: back + '?kjop=avbrutt',
   }, en, o.box !== false);
+  // the account's e-mail filled in on the page (07.12.2026, checkoutEmail's answer); without Managed Payments the receipt is always sent
+  // to it, as it carries the confirmation of § 18 (the description withdrawalParams sets)
+  if (o.email){
+    p.customer_email = o.email;
+    if (!managed) p.payment_intent_data = Object.assign({}, p.payment_intent_data, {receipt_email: o.email});
+  }
+  // Managed Payments refuses any custom_text («You cannot use custom_text with Managed Payments», Stripe 15.12.2026, not only the words
+  // by the pay button its page lists) and receipt_email (Stripe sends the receipt itself): the box keeps Stripe's own words then
   if (managed){
     p.managed_payments = {enabled: true};
-    if (p.custom_text){ p.custom_text = Object.assign({}, p.custom_text); delete p.custom_text.submit; if (!Object.keys(p.custom_text).length) delete p.custom_text; }
+    delete p.custom_text;
   } else if (tax) p.automatic_tax = {enabled: true};
   // a hop's page runs out after 31 minutes (Stripe's shortest is 30 from its own clock; the boat is held for it 35, core/06j-hopp.js HOP.holdReal)
   if (hop) p.expires_at = Math.floor(Date.now() / 1000) + 31 * 60;
