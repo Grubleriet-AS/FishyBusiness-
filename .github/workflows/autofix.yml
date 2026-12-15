@@ -100,13 +100,19 @@ env:
   KYST_TIDSFAKTOR: '2'
   # the off switch of G2 (the gate reads it, tools/autofix/gate.py middels_on)
   AUTO_FIX_MIDDELS: ${{ vars.AUTO_FIX_MIDDELS }}
+  # the switch of the second check (K1 of docs/planer/grunnmuren-2.md; the gate reads it, tools/autofix/gate.py codex_on): `on`, and a
+  # middels fix needs the label codex-ok beside kontroll-ok. Anything else: as before
+  CODEX_KONTROLL: ${{ vars.CODEX_KONTROLL }}
+  # the canary's switch, for the gate (tools/autofix/gate.py tvil_ok, K3 of grunnmuren-2): the check's doubt (kontroll-tvil) goes out
+  # only with the second check's yes and as a canary
+  KANARI: ${{ vars.KANARI }}
 jobs:
   kontroll-vekk:
     # a new commit on the PR: the independent check's yes was for the code before it, so the label goes (G2). The gate checks the
     # times itself as well (gate.py kontroll_ok); this keeps what Jonas sees on the PR true. No code of the PR runs here
     if: >-
       github.event_name == 'pull_request_target' && github.event.action == 'synchronize' &&
-      contains(github.event.pull_request.labels.*.name, 'kontroll-ok') &&
+      (contains(github.event.pull_request.labels.*.name, 'kontroll-ok') || contains(github.event.pull_request.labels.*.name, 'kontroll-tvil')) &&
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -119,7 +125,8 @@ jobs:
         # (a block: on one line YAML ended the command at « #» in «PR #$PR», inside its quotes, and the job never ran it; found by
         # the check of PR #571, 11.12.2026. The gate itself asks that the label is set after the last commit, so nothing went out on a stale yes)
         run: |
-          gh api -X DELETE "repos/${{ github.repository }}/issues/$PR/labels/kontroll-ok" > /dev/null && echo "kontroll-ok tatt av PR #$PR: den har fått en ny commit"
+          gh api -X DELETE "repos/${{ github.repository }}/issues/$PR/labels/kontroll-ok" > /dev/null 2>&1 && echo "kontroll-ok tatt av PR #$PR: den har fått en ny commit" || true
+          gh api -X DELETE "repos/${{ github.repository }}/issues/$PR/labels/kontroll-tvil" > /dev/null 2>&1 && echo "kontroll-tvil tatt av PR #$PR: den har fått en ny commit" || true
   plan:
     # only the routine's own PRs from this repository, with the label, while the switch is on; or a trial by hand
     if: >-
@@ -678,7 +685,7 @@ jobs:
             gh label create venter-pa-jonas --color FBCA04 --description "Klar: middels eller høy risiko, venter på ett klikk fra Jonas" 2>/dev/null || true
             gh pr edit "$PR" --add-label venter-pa-jonas
             gh pr edit "$PR" --remove-label autofix-stoppet 2>/dev/null || true   # (steg 228: tested and without a fault now, whatever an earlier run said)
-            if grep -q 'uten ja fra den uavhengige kontrollen' svar/gate.txt; then echo "Mangler bare den uavhengige kontrollen: settes merkelappen \`kontroll-ok\` på denne commiten (\`tools/autofix/kontroll.md\`), prøver porten på nytt og slipper rettingen selv." > kontroll-note.md; else : > kontroll-note.md; fi
+            if grep -q 'uten ja fra den uavhengige kontrollen' svar/gate.txt; then echo "Mangler bare kontrollen (linja under sier hvilken): settes merkelappen \`kontroll-ok\` på denne commiten (\`tools/autofix/kontroll.md\`; med bryteren CODEX_KONTROLL på må også den andre kontrollen ha sagt ja til den, \`tools/autofix/kontroll-codex.md\`), prøver porten på nytt og slipper rettingen selv." > kontroll-note.md; else : > kontroll-note.md; fi
             { echo "**Venter på deg: rettingen går ikke ut uten ditt klikk** (risiko $(sed -n 's/^risiko: //p' svar/gate.txt | head -1), \`tools/ci/risiko.py\`)."; echo; cat kontroll-note.md; echo; echo "Ser den riktig ut, trykker du «Merge» på PR-en. Den går da til testutgaven og med neste slipp. Vil du ikke ha den, lukker du PR-en."; echo; echo '```'; head -c 3500 svar/gate.txt; echo '```'; echo; echo "---"; echo "_Automatisk retting (.github/workflows/autofix.yml)_"; } > body.md
           else
             gh label create autofix-stoppet --color B60205 --description "Porten stoppet den automatiske rettingen" 2>/dev/null || true

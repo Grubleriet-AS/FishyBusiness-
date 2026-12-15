@@ -83,10 +83,13 @@
   // something the page's Content-Security-Policy stopped (L1e, 11.11.2026, build.mjs CSP_OF): the policy is made from what a first
   // trip, the phone, the plotter and three places along the coast do, so a thing that happens rarely (a worker, a blob: address, a
   // sound) may be stopped at a player's and nowhere else. It is told here: which directive, and what was stopped (an address without
-  // its query, or «inline», «eval»). What a browser extension put into the page is not the game's and is left out.
+  // its query, or «inline», «eval»). What a browser extension put into the page is not the game's and is left out, and so is what a
+  // script an app's own browser put in on the page's line 1 asked for (klynge:16329545, 14.12.2026: on iOS connect.facebook.net/…/pcm.js
+  // from «https://detstorebla.no/:1:339»; the game has nothing on line 1, see foreign() below; PAGE is set before any event comes).
   addEventListener('securitypolicyviolation', function(e){
     var b = String(e.blockedURI || ''), f = String(e.sourceFile || '');
     if (/^[a-z-]*extension/i.test(b) || /^[a-z-]*extension/i.test(f)) return;
+    if (PAGE && e.lineNumber === 1 && f.split(/[?#]/)[0] === PAGE) return;
     put('csp: ' + (e.effectiveDirective || e.violatedDirective || '') + ' ' + b.split(/[?#]/)[0].slice(0, 160), f.split(/[?#]/)[0] + ':' + (e.lineNumber || '') + ':' + (e.columnNumber || ''), '', 'csp');
   });
   // console.warn too, but only when it is handed an Error: the catches that go on after a fault (the missions, the coast guard, the

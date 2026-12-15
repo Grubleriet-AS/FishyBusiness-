@@ -25,7 +25,7 @@ WORK = 'ccr-5e1ba2f4-pusvyd'
 def pct(x): return '–' if x is None else ('%.1f %%' % (float(x) * 100)).replace('.', ',')
 
 
-def render(uke, fixed, waiting, issues, new_clusters, opus, week_no):
+def render(uke, fixed, waiting, issues, new_clusters, opus, week_no, codex=None):
     """The report in Markdown, and its top lines (for the push)."""
     d, f = uke.get('denne') or {}, uke.get('forrige') or {}
     top = ['**Feilfrie økter: %s** (forrige uke %s), blant spillere med samtykke: %s økter, %s med krasj, heng eller alvorlig 3D-feil.' % (
@@ -41,6 +41,7 @@ def render(uke, fixed, waiting, issues, new_clusters, opus, week_no):
     if not waiting and not issues: L.append('Ingenting.')
     L += ['', '## Nye feilklynger denne uka (%d)' % len(new_clusters), '']
     L += ['- `klynge:%s` %s, %d økter, alvor %d, risiko %s' % (c['id'], c['msg'][:90], c['sessions'], c['alvor'], c['risiko']) for c in new_clusters[:15]] or ['Ingen.']
+    if codex is not None: L += ['', '## Den andre kontrollen (Codex)', '', codex]   # (K1 of docs/planer/grunnmuren-2.md; tools/autofix/codexdom.py tell)
     L += ['', '## Opus', '', '%d kjøringer siste sju døgn (taket er 6 i døgnet).' % opus, '', '---', '_Driften (`tools/triage/ukesrapport.py`)_']
     return '\n'.join(L) + '\n', top
 
@@ -68,7 +69,10 @@ def real(a):
     tech = agent.call('tech', days=14) or {}   # (two weeks back, so «new» is a cluster first seen this week, not just in the window)
     new_clusters = [c for c in klynge.clusters(tech.get('errors')) if klynge.ts(c['first']) and klynge.ts(c['first']) >= since and c['score'] >= klynge.MIN_FIX]
     opus = laas.takes(ROOT, 'origin', 168)
-    body, top = render(uke, fixed, waiting, issues, new_clusters, opus, oslo.isocalendar()[1])
+    # the second check's verdicts of the week: the labels its workflow set on the fixes' pull requests (tools/autofix/kontroll-codex.md)
+    sys.path.insert(0, os.path.join(ROOT, 'tools', 'autofix')); import codexdom
+    codex = codexdom.tell_linje(codexdom.tell([p for p in prs if klynge.ts(p.get('updated_at') or '') and klynge.ts(p['updated_at']) >= since]))
+    body, top = render(uke, fixed, waiting, issues, new_clusters, opus, oslo.isocalendar()[1], codex)
     os.makedirs(a.out, exist_ok=True); path = os.path.join(a.out, 'ukesrapport.md'); open(path, 'w', encoding='utf-8').write(body)
     if a.send: print('rapport', agent.call('run', report=body, prs=[], n=0))
     print('\n'.join(top)); print('UKESRAPPORT ' + path)
@@ -87,6 +91,7 @@ def selftest():
     eq('øverst: krasj totalt, også uten samtykke', 'Krasj 9, heng 30, alvorlige 3D-feil 2** totalt, også uten samtykke' in top[1] and '4 av dem uten økt' in top[1], True)
     eq('hovedtallet står først i rapporten', body.split('\n')[2] == top[0], True)
     eq('rettet, venter, nye', ('#127 Skylagringen' in body, 'PR #140' in body, 'Sak #124' in body, 'klynge:abcd1234' in body), (True, True, True, True))
+    eq('den andre kontrollens linje står i rapporten når den er gitt, og ikke ellers', ('## Den andre kontrollen (Codex)' in body, '3 rettinger med dom' in render(uke, [], [], [], [], 0, 1, '3 rettinger med dom, 1 med nei.')[0]), (False, True))
     _, top = render({}, [], [], [], [], 0, 1)
     eq('uten tall', top[0].startswith('**Feilfrie økter: –**'), True)
     for b in bad: print('FEIL ' + b)

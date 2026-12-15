@@ -24,13 +24,17 @@ const FEEDBACK = (() => {
   const redraw = () => { if (PHONE.isOpen() && PHONE.app === 'tilbake') PHONE.render(); };
   const canSend = () => CLOUD.on && !D.busy && !D.imgBusy && !D.vBusy && (D.fid ? D.vids.length > 0 : !!D.topic && D.body.trim().length >= 3);
 
-  // where and how it was played: the build, the device and the view, and the boat (its position in lat/lon, 3 decimals)
+  // where and how it was played: the build, the device and the view, and the boat (its position in lat/lon, 3 decimals), and the boat's
+  // operations plan as codes (#539, plan2Brief), kept under the server's limit by plan2MetaFit (the plan's log goes first, then the plan)
+  const META_MAX = 3800;
   function meta(){
     let m = {}; try { m = cloudMeta(); } catch (e){}
     const b = S.boat, ll = b && b.pos ? natLL(b.pos) : null, q = typeof G3 !== 'undefined' && G3.quality ? G3.quality() : {};
-    return {...m, w:innerWidth, h:innerHeight, dpr:Math.round((devicePixelRatio || 1) * 100) / 100, view:typeof G3 !== 'undefined' && G3.isActive() ? '3d' : 'kart',
+    let plan = null; try { plan = plan2Brief(S.ops); } catch (e){}
+    const M = {...m, w:innerWidth, h:innerHeight, dpr:Math.round((devicePixelRatio || 1) * 100) / 100, view:typeof G3 !== 'undefined' && G3.isActive() ? '3d' : 'kart',
       lvl:q.lvl, fps:q.fps ? Math.round(q.fps) : null, st:b && b.status, port:b && b.port, pos:ll ? [Math.round(ll.lat * 1000) / 1000, Math.round(ll.lon * 1000) / 1000] : null,
-      t:Math.round(S.t || 0), tut:typeof tutOn === 'function' && tutOn() && tutStep() ? tutStep().id : null, energy:Math.round(S.energy || 0)};
+      t:Math.round(S.t || 0), tut:typeof tutOn === 'function' && tutOn() && tutStep() ? tutStep().id : null, energy:Math.round(S.energy || 0), plan};
+    return plan2MetaFit(M, META_MAX);
   }
 
   // a picture made smaller: a JPEG data URL with at most MAXPX on the long side and under MAXLEN characters
@@ -290,7 +294,7 @@ const FEEDBACK = (() => {
       (AGS.ans === 'ja' ? '<p class="note">' + L2('Vil du fortelle mer, for eksempel hva kartet viste? Skriv det i Tilbakemelding-appen.', 'Want to tell us more, for instance what the chart showed? Write it in the Feedback app.') + '</p>' : '') +
       '<div class="btns"><button class="btn" id="agStay">' + L2('La henne stå', 'Leave her') + '</button><button class="btn primary" id="agGo">' + L2('Flytt båten ut', 'Move the boat out') + '</button></div></div></div>';
     m.hidden = false;
-    $('agStay').onclick = () => { m.hidden = true; toast(L2('Du kan flytte båten ut senere i Redning-appen.', 'You can move the boat out later in the Redning app.'), 6000); };
+    $('agStay').onclick = () => { m.hidden = true; toast(L2('Du kan flytte båten ut senere i Redning-appen.', 'You can move the boat out later in the Rescue app.'), 6000); };
     $('agGo').onclick = () => { m.hidden = true; const why = agFree(); toast(why ? L2(why[0], why[1]) : L2('Båten ligger på trygt vann, med skroget som før.', 'The boat lies on safe water, with the hull as before.'), 6000); save(); if (typeof refreshAll === 'function') refreshAll(); };
     $('agGo').focus();
   }
