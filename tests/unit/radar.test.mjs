@@ -102,6 +102,66 @@ export default function (t){
   t.ok(B.filter(q => q.id === 'g4').every(q => q.drift && Math.abs(q.p.y) < 1e-9 && q.p.x >= 2), 'teinene som driver, står der de har drevet, ikke der de sto');
   t.eq(K.radarBuoys('radar', {x:0, y:0}, SETS, b => Math.abs(b) < 0.3 ? 0.5 : Infinity, 1, 1).filter(q => q.id === 'g1').length, 1, 'bak land i nord: bare enden lenger øst (utenfor skyggens sektor)');
 
+  // ---- R4 (steg 184): the precipitation as echoes. The field round the boat (radarWxField) from the weather at the boat, frozen and
+  // carried with the wind (what lies upwind is what comes), the showers' pattern carried with it; it hides what lies in and behind it ----
+  const P0 = {x:0, y:0}, W12 = {pr:() => 0.6, w:12, dir:270, snow:false};   // steady rain, wind from the west (grid) 12 m/s
+  const F0 = K.radarWxField(P0, 1000, 11, 1, W12);
+  t.ok(F0 && F0.G >= 32 && F0.cell >= 0.2 && F0.cell <= 0.6, 'feltet: et rutenett på noen hundre meter per celle (' + (F0 && F0.cell * 1000).toFixed(0) + ' m)');
+  const lit = F => { let n = 0; for (const v of F.v) if (v > 0) n++; return n / F.v.length; };
+  t.ok(lit(F0) > 0.5, 'jevnt regn: mesteparten av feltet gir ekko (' + (lit(F0) * 100).toFixed(0) + ' %)');
+  const Fd = K.radarWxField(P0, 1000, 11, 1, {...W12, pr:() => 0});
+  t.eq(lit(Fd), 0, 'oppholdsvær: ingen ekko');
+  const Fl = K.radarWxField(P0, 1000, 11, 1, {...W12, pr:() => 0.22});
+  t.ok(lit(Fl) > 0.03 && lit(Fl) < 0.6 * lit(F0), 'lett nedbør: flekkete, færre celler med ekko (' + (lit(Fl) * 100).toFixed(0) + ' %)');
+  const mean = F => { let s = 0, n = 0; for (const v of F.v) if (v > 0){ s += v; n++; } return n ? s / n : 0; };
+  t.ok(mean(Fl) < 0.7 * mean(F0), 'og svakere der det er ekko');
+  const Fs = K.radarWxField(P0, 1000, 11, 1, {...W12, snow:true});
+  t.ok(mean(Fs) < 0.8 * mean(F0), 'snø gir svakere ekko enn regn (isens dielektriske faktor, 0,18 mot vannets 0,93)');
+  // a front: dry until H 1000.5, then rain. From the west at 12 m/s (43 km/h) it is about 21 km off now: nothing inside 11 km; 18 minutes
+  // later it has come 13 km closer and stands in the west of the picture, not in the east
+  const front = {...W12, pr:H => H >= 1000.5 ? 0.9 : 0};
+  const Ff0 = K.radarWxField(P0, 1000, 11, 1, front), Ff1 = K.radarWxField(P0, 1000.3, 11, 1, front);
+  const side = (F, west) => { let n = 0; for (let j = 0; j < F.G; j++) for (let i = 0; i < F.G; i++){ const x = F.x0 + (i + 0.5) * F.cell; if ((west ? x < -3 : x > 3) && F.v[j * F.G + i] > 0) n++; } return n; };
+  t.eq(side(Ff0, true) + side(Ff0, false), 0, 'fronten er utenfor bildet ennå');
+  t.ok(side(Ff1, true) > 20 && side(Ff1, false) === 0, '18 spillminutter senere står den i vest, på vei inn (' + side(Ff1, true) + ' celler), ikke i øst');
+  // the showers move with the wind: the pattern a few game minutes later is the same pattern carried downwind (east)
+  const Wsh = {...W12, pr:() => 0.35}, Fa = K.radarWxField(P0, 1000.2, 11, 1, Wsh), Fb = K.radarWxField(P0, 1000.3, 11, 1, Wsh);
+  let best = -1, bs = 0;
+  for (let s = -6; s <= 12; s++){ let c = 0; for (let j = 0; j < Fa.G; j++) for (let i = 12; i < Fa.G - 12; i++) c += Fa.v[j * Fa.G + i] * Fb.v[j * Fa.G + i + s]; if (c > bs){ bs = c; best = s; } }
+  const want = 12 * 3.6 * 0.1 / Fa.cell;
+  t.near(best, want, 1.6, 'bygene flytter seg med vinden: ' + (best * Fa.cell).toFixed(2) + ' km østover på seks spillminutter (vinden ' + (want * Fa.cell).toFixed(2) + ')');
+  // the wind turns under the showers (from the west until H 1000.25, then from the north): the showers of a window keep the wind they
+  // began with, so they go on east at an even pace and do not slide south when the wind turns (the kontroll of steg 184)
+  const turn = {pr:() => 0.35, snow:false, wf:H => H < 1000.25 ? {w:12, dir:270} : {w:12, dir:0}};
+  const Ta = K.radarWxField(P0, 1000.2, 11, 1, turn), Tb = K.radarWxField(P0, 1000.3, 11, 1, turn);
+  let tb = null, ts = 0;
+  for (let sy = -10; sy <= 10; sy++) for (let sx = -10; sx <= 10; sx++){ let c = 0;
+    for (let j = 10; j < Ta.G - 10; j++) for (let i = 10; i < Ta.G - 10; i++) c += Ta.v[j * Ta.G + i] * Tb.v[(j + sy) * Ta.G + i + sx];
+    if (c > ts){ ts = c; tb = [sx, sy]; } }
+  t.ok(Math.abs(tb[0] * Ta.cell - 4.32) < 0.8 && Math.abs(tb[1] * Ta.cell) < 0.8, 'vinden snur: bygene går jevnt videre østover og glir ikke sørover (' + (tb[0] * Ta.cell).toFixed(2) + ' km øst, ' + (tb[1] * Ta.cell).toFixed(2) + ' km sør)');
+  // the dome and the open array see the rain differently far
+  t.ok(K.radarRainKm('radarA', 0.5) > 1.3 * K.radarRainKm('radar', 0.5), 'den åpne antennen ser regnet lenger enn kuppelen');
+  t.ok(K.radarRainKm('radar', 1) > K.radarRainKm('radar', 0.2), 'kraftig nedbør ses lenger enn lett');
+  // heavy rain near the boat hides what is in and behind it (rule 6 b iii): a pole 1.5 km off and a 10 m boat 2.5 km off in heavy rain
+  // are hidden from the dome; without rain they are seen; the open array (narrower beam, less rain clutter) sees the boat through it
+  const Fh = K.radarWxField(P0, 1000, 11, 1, {...W12, pr:() => 1}), Fn = K.radarWxField(P0, 1000, 11, 1, {...W12, pr:() => 0});
+  const pole = {x:0, y:-1.5}, boat = {x:0, y:-2.5};
+  t.ok(K.radarWxAt(Fh, pole) > 0.6 && K.radarWxAt(Fh, boat) > 0.6, 'kraftig regn der de står');
+  t.ok(!K.radarWxHide('radar', Fn, P0, pole, 1, K.RADAR.refl) && !K.radarWxHide('radar', Fn, P0, boat, 1, 10), 'uten regn: stanga og båten ses');
+  t.ok(K.radarWxHide('radar', Fh, P0, pole, 1, K.RADAR.refl), 'i kraftig regn skjuler regnet bøyestanga (6 b iii)');
+  t.ok(K.radarWxHide('radar', Fh, P0, boat, 1, 10), 'og en liten båt for kuppelen');
+  t.ok(!K.radarWxHide('radarA', Fh, P0, {x:0, y:-1.2}, 1, 10), 'den åpne antennen ser båten gjennom regnet nærmere (smalere stråle, mindre regnekko)');
+  t.ok(K.radarWxPath(Fh, P0, boat, 1) < K.radarWxPath(Fn, P0, boat, 1) && K.radarWxPath(Fn, P0, boat, 1) === 1, 'regnet på veien demper ekkoet bak (X-båndet, ITU-R P.838)');
+  t.eq(K.radarTargets(A, [{id:'r', p:boat, hd:0, cog:0, v:0, L:10}], 'radar', null, 1, Fh).length, 0, 'radarTargets: båten i regnet males ikke');
+  t.eq(K.radarTargets(A, [{id:'r', p:boat, hd:0, cog:0, v:0, L:10}], 'radar', null, 1, Fn).length, 1, 'uten regn males hun');
+  t.eq(K.radarBuoys('radar', P0, [{id:'w', a:pole, b:{x:0.1, y:-1.5}}], null, 1, 1, Fh).length, 0, 'radarBuoys: stengene i regnet males ikke');
+  // heavy rain round the boat only (a band about 2.6 km each way along the wind), a 10 m boat 5.5 km east in the dry behind it: the
+  // open array sees her at 6.5 km in clear air, but the rain on the way takes so much that she is beyond its reach
+  const band = {pr:H => Math.abs(H - 1000) < 0.06 ? 1 : 0, w:12, dir:270, snow:false}, Fb2 = K.radarWxField(P0, 1000, 11, 1, band), lee = {x:5.5, y:0};
+  t.ok(K.radarWxAt(Fb2, {x:0, y:0}) > 0.6 && K.radarWxAt(Fb2, lee) === 0, 'kraftig regn rundt båten, opphold der båten bak står');
+  t.ok(!K.radarWxHide('radarA', Fn, P0, lee, 1, 10, K.radarSeesKm('radarA', 10)), 'uten regn ser den åpne antennen båten på 5,5 km');
+  t.ok(K.radarWxHide('radarA', Fb2, P0, lee, 1, 10, K.radarSeesKm('radarA', 10)), 'med regnet rundt båten er hun skjult bak det (dempingen på veien), selv i opphold der hun står');
+
   // ---- the drift: the gear goes with the wind (its anchors dragging) and the current, and stops at land ----
   const st = K.gearDriftStep({x:0, y:0}, {x:0.4, y:0}, 15, 270, {x:0, y:0}, 1, () => false);
   t.near(st.a.x, K.GDRIFT.lee * 15 * 3.6, 1e-9, 'vind fra vest 15 m/s: driver øst ' + (K.GDRIFT.lee * 15 * 3.6).toFixed(2) + ' km i timen');

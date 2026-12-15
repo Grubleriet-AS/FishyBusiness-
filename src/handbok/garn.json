@@ -1,0 +1,86 @@
+{
+ "id": "garn",
+ "emne": "redskap",
+ "type": "sideomside",
+ "tittel": [
+  "Garn: slagene og maskevidden",
+  "Nets: the kinds and the mesh"
+ ],
+ "ord": [
+  [
+   "garn",
+   "garnet",
+   "torskegarn",
+   "flytegarn",
+   "blåkveitegarn",
+   "breiflabbgarn",
+   "maskevidde",
+   "maske",
+   "lenke",
+   "garnlenke",
+   "skreigarn"
+  ],
+  [
+   "nets",
+   "net",
+   "cod net",
+   "floating net",
+   "greenland halibut net",
+   "monkfish net",
+   "mesh",
+   "mesh size",
+   "string",
+   "fleet of nets",
+   "skrei net"
+  ]
+ ],
+ "blokker": [
+  [
+   "Garn settes i lenker mellom to blåser og står i sjøen til de trekkes. Tabellen viser garna utstyrsbutikken selger.",
+   "Nets are set in strings between two buoys and stand in the sea until they are hauled. The table shows the nets the tackle shop sells."
+  ],
+  {
+   "tabell": "garn"
+  },
+  {
+   "li": [
+    [
+     "**Torskegarn:** jo større maske, jo større fisk; de største maskene tar skreien.",
+     "**Cod nets:** the larger the mesh, the larger the fish; the largest meshes take the skrei."
+    ],
+    [
+     "**Flytegarn** står høyere i sjøen og tar mest sei.",
+     "**Floating nets** stand higher in the water and take mostly saithe."
+    ],
+    [
+     "**Blåkveitegarn** tar blåkveite og kveite ([[blaakveite]]). **Breiflabbgarn** tar breiflabb og står over flere døgn ([[line-staatid]]).",
+     "**Greenland halibut nets** take Greenland halibut and halibut ([[blaakveite]]). **Monkfish nets** take monkfish and stand over several days ([[line-staatid]])."
+    ],
+    [
+     "Garn krever minst [[redskap.garn.folk]] om bord og en garnhaler der den passer ([[halere]]).",
+     "Nets need at least [[redskap.garn.folk]] aboard and a net hauler where one fits ([[halere]])."
+    ],
+    [
+     "Nord for 62° N skal torskegarn ha minst 156 mm maske, og noen steder og tider gjelder strengere krav. Regler-appen sier hva som gjelder der du er.",
+     "North of 62° N cod nets must have at least 156 mm mesh, and some places and times have stricter rules. The Rules app says what holds where you are."
+    ],
+    [
+     "Garna slites ved hvert trekk og bøtes av mannskapet, på bøteriet eller i butikken ([[slitasje]]). En garnrenne over hekken gjør at garna settes fortere.",
+     "The nets wear with every haul and are mended by the crew, at the net loft or at the shop ([[slitasje]]). A net chute over the stern lets the nets be set faster."
+    ]
+   ]
+  }
+ ],
+ "se": [
+  "juksa-garn-eller-line",
+  "line-staatid",
+  "halere",
+  "blaasesett"
+ ],
+ "kilde": [
+  [
+   "Lovdata: forskrift om maskevidde, bifangst og minstemål m.m. ved fiske i sjøen (maskeviddeforskriften), og høstingsforskriften for 2026",
+   "Lovdata: the regulation on mesh size, bycatch and minimum sizes in sea fishing, and the harvesting regulation for 2026"
+  ]
+ ]
+}

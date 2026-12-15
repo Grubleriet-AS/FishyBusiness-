@@ -43,6 +43,31 @@ Logoen kom fra Jonas samme dag (sporet til vektor). Domenet ble pekt av Jonas. B
 
 De første ti minuttene på engelsk er gått gjennom med en test (`tests/engelsk10.py`) og en engelsk morsmålsleser (Gemini). Steg 233 hadde fått bort de norske ordene; det som sto igjen, var avsenderne på meldingene, appene ved norsk navn i engelsk tekst og ordrette oversettelser. Testen fant også at første tur sto stille i 1280 × 800 på begge språk (mottaket lå under statusboksen). Alt står i det siste kapitlet i `docs/systemer/opning-og-veiledning.md`; ordene i K4 i `docs/planer/regler-i-klartekst.md`.
 
+## Steg 236 bygd (14.12.2026)
+
+Ordfilteret på engelsk, flagget på topplista og trakten per adresse og språk. Alt i `supabase/` og `src/admin/` er `hoy` og står i PR #693 til Jonas, sammen med spillets del. Det som er bygd og grensene for det, står i «Felles verden for to språk» i `docs/systemer/skyen-og-felles-verden.md`.
+
+Jonas' valg 14.12.2026:
+
+- **V5 Landet for flagget: A, «Spilleren velger (Anbefalt)».** Spilleren velger landet fra en liste under Innstillinger › Spill. Flagget er av til et land er valgt. Det hentes aldri fra IP-adressen eller nettleserens språk, og en gjest kan ikke vise flagg.
+- **V6 Den myke lanseringen: A, «Etter steg 235 (Anbefalt)».** thecoldbluegame.com åpnes stille for alle først når vilkårene og personvernerklæringen finnes på engelsk og betalingen virker for utenlandske kort (steg 235). Ingen utenlandske spillere skal komme inn under norske vilkår de ikke kan lese.
+- **V7 Før markedsføring kjøpes:** Jonas: «Nå snart alt fungerer slik som den norske versjonen, er vi klare.» Det finnes ingen fast terskel i tall. Det avgjørende er at den engelske utgaven *virker* som den norske, og det avgjør Jonas.
+
+### Den myke lanseringen (etter steg 235)
+
+1. **Åpne:** når PR-en fra 235 er flettet og sluppet, er thecoldbluegame.com åpen. Domenet og serveren er klare fra steg 233. Ingenting betales for: ingen annonser, ingen pressemelding og ingen kjøpte innlegg. Folk finner spillet gjennom spillerne og de engelske sidene i håndboka på nettet (steg 243).
+2. **Se på hver uke** i admin, fanen Trakt, med adressen thecoldbluegame.com og språket engelsk, mot detstorebla.no og norsk (kortet «Per adresse og språk»):
+   - første fangst, første levering, tredje levering og registrering;
+   - tilbake etter 1 og 7 dager;
+   - i Tilbakemeldinger: de engelske meldingene (`meta.lang` en) og hva de klager på;
+   - i Teknikk: krasj og heng i den nye versjonen.
+3. **Klar for kjøp** («slik som den norske versjonen») betyr at disse fire holder:
+   - betalingen, vilkårene og personvernet virker på engelsk (235);
+   - de første ti minuttene har ingen norske ord (`engelsk10`, steg 234);
+   - håndboka og hjelpen finnes på engelsk;
+   - trakten viser ikke et frafall for den engelske som den norske ikke har.
+   Er det et slikt frafall, rettes stedet det skjer, før noe kjøpes. Jonas sier når.
+
 ## Stegene
 
 | Steg | Hva | Eier |
@@ -51,7 +76,8 @@ De første ti minuttene på engelsk er gått gjennom med en test (`tests/engelsk
 | **233 CB1** | Domenet i koden: Caddy-blokkene, origins i reléene, `SITES` i betalingen, `cloud.json`, lenkene, språket og navnet etter domenet (`gameName()`, tittelen, manifestet, delingsbildet). Prøves på testadressen med `?site=com` før .com slås på. Delene som er `hoy`, går som PR til Jonas | økt med Jonas |
 | **234 CB2** | Engelsken i de første ti minuttene: brevet, «Første tur», veiledningen, mottaket, butikken og ordboka (K4 i `regler-i-klartekst.md`). En test som feiler når en engelsk tekst har æ, ø eller å utenom stedsnavn. Engelsk morsmålsleser (Gemini, ett kall) på skjermbildene | rutinen kan ta den (`lav`/`middels`) |
 | **235 CB3** | Juss og betaling: vilkårene og personvernerklæringen på engelsk (aldersgrensen: 13 år står i Norge og USA, men EU-landene har 13–16 år for samtykke; må avklares), Managed Payments i `shop-checkout`, prisene i kundens valuta (V4 under) | PR til Jonas (`hoy`) |
-| **236 CB4** | Felles verden for flere språk: filteret i VHF og lagskanalene på engelsk også, landet som flagg på topplista (bare om spilleren vil), trakten i admin-dashbordet delt etter domene. Så en myk lansering uten markedsføring, og målingen før noe kjøpes | økt med Jonas |
+| **236 CB4** | Felles verden for flere språk: filteret i VHF og lagskanalene på engelsk også, landet som flagg på topplista (bare om spilleren vil), trakten i admin-dashbordet delt etter domene. Så en myk lansering uten markedsføring, og målingen før noe kjøpes | økt med Jonas; **bygd 14.12.2026** (over), PR #693 til Jonas |
+| **250 CB5** | Båtnavnene gjennom ordfilteret (Jonas 14.12.2026: «Ja, i et eget steg»): avvist ved dåpen, og et navn som alt står, vises som «Ukjent båt» for de andre | økt med Jonas (`hoy`) |
 
 ## Valg som står igjen
 

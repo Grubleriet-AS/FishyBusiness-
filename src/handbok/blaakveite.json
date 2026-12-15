@@ -1,0 +1,73 @@
+{
+ "id": "blaakveite",
+ "emne": "fisk",
+ "type": "sporsmaal",
+ "tittel": [
+  "Hvor er det blåkveite?",
+  "Where is the Greenland halibut?"
+ ],
+ "ord": [
+  [
+   "blåkveite",
+   "blåkveita",
+   "grønlandskveite",
+   "hvor langt nord",
+   "nord",
+   "egga",
+   "eggakanten",
+   "dypt",
+   "djupet",
+   "blåkveitegarn"
+  ],
+  [
+   "greenland halibut",
+   "turbot",
+   "how far north",
+   "north",
+   "the shelf edge",
+   "deep",
+   "deep water",
+   "greenland halibut net"
+  ]
+ ],
+ "blokker": [
+  [
+   "Blåkveita står dypt langs Egga, kanten ut mot havdypet, dypere enn de andre artene. Sør for 62° N er det ingen. Det er litt fra Storegga til Helgeland og Træna, og hovedfeltene går fra Lofoten og Vesterålen nordover til Malangsdjupet, Fugløybanken og Tromsøflaket.",
+   "The Greenland halibut stands deep along the shelf edge, the slope down to the deep ocean, deeper than the other species. South of 62° N there is none. There is a little from Storegga to Helgeland and Træna, and the main grounds run from Lofoten and Vesterålen north to Malangsdjupet, Fugløybanken and Tromsøflaket."
+  ],
+  {
+   "li": [
+    [
+     "**Sesongen:** den står der hele året, mest om sommeren. Det direkte fisket for båter under 28 m åpner 25. mai og stoppes når gruppekvoten er tatt; ellers kan den bare være bifangst.",
+     "**The season:** it stands there all year, most in summer. The direct fishery for boats under 28 m opens on 25 May and is stopped when the group quota is taken; otherwise it may only be bycatch."
+    ],
+    [
+     "**Redskapet:** blåkveitegarn og bankline tar den best ([[garn]], [[line]]). Juksa tar nesten ingen.",
+     "**The gear:** Greenland halibut nets and bank line take it best ([[garn]], [[line]]). The jig takes almost none."
+    ],
+    [
+     "**Ekkoloddet:** velg blåkveite med CHIRP eller sonar, så ser du den på sin egen skala ([[ekkoloddet]]).",
+     "**The echo sounder:** pick Greenland halibut with CHIRP or sonar, and you see it on a scale of its own ([[ekkoloddet]])."
+    ],
+    [
+     "**Reglene:** Regler-appen sier hva som gjelder der du er ([[reglene-og-minstemaal]]).",
+     "**The rules:** the Rules app says what holds where you are ([[reglene-og-minstemaal]])."
+    ]
+   ]
+  },
+  [
+   "Dypet og månedene står på kortet for blåkveite i Fiskeguiden.",
+   "The depth and the months are on the Greenland halibut's card in the Fish guide."
+  ]
+ ],
+ "se": [
+  "hvor-er-fisken",
+  "fiskeguiden"
+ ],
+ "kilde": [
+  [
+   "Fiskeridirektoratet: regulering av fisket etter blåkveite nord for 62° N i 2026 (J-241-2025)",
+   "The Directorate of Fisheries: the regulation of the Greenland halibut fishery north of 62° N in 2026 (J-241-2025)"
+  ]
+ ]
+}

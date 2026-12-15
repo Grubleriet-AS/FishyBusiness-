@@ -1,0 +1,62 @@
+{
+ "id": "blaasesett",
+ "emne": "redskap",
+ "type": "fakta",
+ "tittel": [
+  "Blåsesett: staur, blåse og dregg",
+  "Buoy sets: pole, buoy and anchor"
+ ],
+ "ord": [
+  [
+   "blåsesett",
+   "blåse",
+   "blåser",
+   "staur",
+   "dregg",
+   "dregger",
+   "tung dregg",
+   "bøye",
+   "flagg",
+   "iletau",
+   "kulerekke"
+  ],
+  [
+   "buoy set",
+   "buoy",
+   "buoys",
+   "pole",
+   "anchor",
+   "heavy anchor",
+   "flag",
+   "buoy line",
+   "float line"
+  ]
+ ],
+ "blokker": [
+  [
+   "Hvert sett i sjøen, en lenke garn, line eller teiner, trenger ett blåsesett: til hver ende en dregg på bunnen, iletauet opp til en blåse, en kulerekke som holder tauet oppe i strømmen, og ytterst en staur med flagg. Fiskerimerket står på blåsa.",
+   "Each set in the sea, a string of nets, line or pots, needs one buoy set: for each end an anchor on the bottom, the buoy line up to a buoy, a row of floats that keeps the line up in the current, and outermost a pole with a flag. The registration mark is on the buoy."
+  ],
+  {
+   "li": [
+    [
+     "Med tung dregg går redskapet tapt sjeldnere i grov sjø.",
+     "With a heavy anchor the gear is lost less often in rough sea."
+    ],
+    [
+     "Blåsesett og dregger kjøpes i utstyrsbutikken, og ikke i flere enn redskapet ditt kan bruke.",
+     "Buoy sets and anchors are bought at the tackle shop, and not in greater numbers than your gear can use."
+    ],
+    [
+     "Uten et eneste blåsesett starter ikke driftsplanen ([[driftsplanen-stopper]]).",
+     "Without a single buoy set the plan does not start ([[driftsplanen-stopper]])."
+    ]
+   ]
+  }
+ ],
+ "se": [
+  "garn",
+  "line",
+  "teiner-og-krabbe"
+ ]
+}

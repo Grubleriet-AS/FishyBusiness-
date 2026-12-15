@@ -8706,3 +8706,49 @@
 2026-12-14 20:40	ccr-5e1ba2f4-pusvyd	5340549+	fdownadm	OK	12	lite	samtidig	
 2026-12-14 20:41	ccr-5e1ba2f4-pusvyd	5340549+	guesttest	OK	71	lite	samtidig	
 2026-12-14 21:10	ccr-5e1ba2f4-pusvyd-236-felles	4fb3310	profiltest	OK	43	lite	alene	
+2026-12-14 20:33	claude/project-thread-h03bg2	4ad5c58+	hudtest	OK	115	lite	samtidig	
+2026-12-14 20:33	claude/project-thread-h03bg2	4ad5c58+	framdrift	OK	14	lite	samtidig	
+2026-12-14 20:35	claude/project-thread-h03bg2	4ad5c58+	framdrift	OK	12	lite	alene	
+2026-12-14 20:37	claude/project-thread-h03bg2	8e934dc+	framdrift	OK	14	lite	alene	
+2026-12-14 19:45	HEAD	6934a11+	hbtest	OK	43	lite	samtidig	
+2026-12-14 19:45	HEAD	6934a11+	hjelpknapptest	OK	55	lite	samtidig	
+2026-12-14 19:46	HEAD	6934a11+	handboknett	OK	39	lite	samtidig	
+2026-12-14 19:46	HEAD	6934a11+	kvfulltest	OK	11	lite	samtidig	
+2026-12-14 19:46	HEAD	6934a11+	r4test	OK	6	lite	samtidig	
+2026-12-14 19:46	HEAD	6934a11+	utfrakai	FEIL	0	lite	samtidig	FEIL the whole coast is not in the build (tools/map/release.py, tools/map/game.py, node build.mjs)
+2026-12-14 19:46	HEAD	6934a11+	vederlagvarsel	OK	16	lite	samtidig	
+2026-12-14 19:46	HEAD	6934a11+	driftsplan2ui	OK	11	lite	samtidig	
+2026-12-14 19:46	HEAD	6934a11+	telefontilbake	OK	25	lite	samtidig	
+2026-12-15 00:59	ccr-5e1ba2f4-pusvyd	703fe8a+	radartest	OK	411	lite	samtidig	
+2026-12-15 00:59	ccr-5e1ba2f4-pusvyd	703fe8a+	radarforklaring	FEIL	6	lite	samtidig	FEIL linja under Innstillinger har fargen for byger, regn og snø  "land · båter · rød ring: fare for sammenstøt · sjøfugl over fisk (godt for juksa, ikke om vin
+2026-12-15 01:01	ccr-5e1ba2f4-pusvyd	703fe8a+	fugletest	OK	92	3d	alene	
+2026-12-15 01:02	ccr-5e1ba2f4-pusvyd	703fe8a+	trip2	OK	12	lite	alene	
+2026-12-15 01:26	ccr-5e1ba2f4-pusvyd	703fe8a+	radartest	OK	441	lite	samtidig	
+2026-12-15 01:26	ccr-5e1ba2f4-pusvyd	703fe8a+	radarforklaring	OK	5	lite	samtidig	
+2026-12-15 01:27	ccr-5e1ba2f4-pusvyd	703fe8a+	fugletest	OK	90	3d	alene	
+2026-12-15 01:38	ccr-5e1ba2f4-pusvyd	703fe8a+	radartest	OK	439	lite	alene	
+2026-12-15 00:59	ccr-5e1ba2f4-pusvyd	5f57618+	hbtest	FEIL	49	lite	samtidig	FEIL liggende: «stå ute» (the player's words, not the title's) finds the page on standing time  {"rows": ["line-staatid", "staatid-paa-planen"], "tips": 1}
+2026-12-15 00:59	ccr-5e1ba2f4-pusvyd	5f57618+	handboknett	OK	47	lite	samtidig	
+2026-12-15 01:00	ccr-5e1ba2f4-pusvyd	5f57618+	hjelpknapptest	OK	56	lite	samtidig	
+2026-12-15 01:00	ccr-5e1ba2f4-pusvyd	5f57618+	hbtest	OK	42	lite	alene	
+2026-12-15 01:01	ccr-5e1ba2f4-pusvyd	5f57618+	itemcardtest	FEIL	15	lite	samtidig	avsluttet med kode 1
+2026-12-15 01:01	ccr-5e1ba2f4-pusvyd	5f57618+	radarforklaring	OK	9	lite	samtidig	
+2026-12-15 01:01	ccr-5e1ba2f4-pusvyd	5f57618+	opptest	OK	47	lite	samtidig	
+2026-12-15 01:02	ccr-5e1ba2f4-pusvyd	5f57618+	hvorfortest	OK	93	lite	samtidig	
+2026-12-15 01:03	ccr-5e1ba2f4-pusvyd	5f57618+	itemcardtest	OK	17	lite	alene	
+2026-12-15 01:10	ccr-5e1ba2f4-pusvyd	c930c5b+	hbtest	OK	43	lite	samtidig	
+2026-12-15 01:10	ccr-5e1ba2f4-pusvyd	c930c5b+	hvorfortest	OK	88	lite	samtidig	
+2026-12-15 01:10	ccr-5e1ba2f4-pusvyd	c930c5b+	itemcardtest	OK	17	lite	samtidig	
+2026-12-15 01:19	ccr-5e1ba2f4-pusvyd	dfc603a	opptest	OK	43	lite	samtidig	
+2026-12-15 01:19	ccr-5e1ba2f4-pusvyd	dfc603a	hbtest	OK	43	lite	samtidig	
+2026-12-15 01:19	ccr-5e1ba2f4-pusvyd	dfc603a	itemcardtest	OK	17	lite	samtidig	
+2026-12-15 01:20	ccr-5e1ba2f4-pusvyd	dfc603a	handboknett	OK	36	lite	samtidig	
+2026-12-15 01:20	ccr-5e1ba2f4-pusvyd	dfc603a	trip2	OK	11	lite	alene	
+2026-12-15 08:00	ccr-5e1ba2f4-pusvyd	fcad48a	radarforklaring	OK	10	lite	samtidig	
+2026-12-15 08:01	ccr-5e1ba2f4-pusvyd	fcad48a	hbtest	OK	47	lite	samtidig	
+2026-12-15 08:01	ccr-5e1ba2f4-pusvyd	fcad48a	itemcardtest	OK	17	lite	samtidig	
+2026-12-15 08:01	ccr-5e1ba2f4-pusvyd	fcad48a	trip2	OK	12	lite	samtidig	
+2026-12-15 10:02	ccr-5e1ba2f4-pusvyd-236-felles	b4167fdec+	flaggtest	OK	28	lite	samtidig	
+2026-12-15 10:02	ccr-5e1ba2f4-pusvyd-236-felles	b4167fdec+	profiltest	OK	47	lite	samtidig	
+2026-12-15 10:02	ccr-5e1ba2f4-pusvyd-236-felles	b4167fdec+	admintest	OK	36	lite	samtidig	
+2026-12-15 10:02	ccr-5e1ba2f4-pusvyd-236-felles	b4167fdec+	navntest	OK	15	lite	samtidig	

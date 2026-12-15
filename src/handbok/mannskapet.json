@@ -1,0 +1,91 @@
+{
+ "id": "mannskapet",
+ "emne": "mannskap",
+ "type": "fakta",
+ "tittel": [
+  "Mannskapet: ansette, roller og oppsigelse",
+  "The crew: hiring, roles and letting go"
+ ],
+ "ord": [
+  [
+   "mannskap",
+   "mannskapet",
+   "ansette",
+   "ansett",
+   "mannskapsbørsen",
+   "skipper",
+   "styrmann",
+   "lærling",
+   "fisker",
+   "si opp",
+   "erfaring",
+   "høvedsmann",
+   "bestmannshyre",
+   "fri"
+  ],
+  [
+   "crew",
+   "the crew",
+   "hire",
+   "crew exchange",
+   "skipper",
+   "mate",
+   "apprentice",
+   "deckhand",
+   "let go",
+   "fire",
+   "experience",
+   "owner as master",
+   "mate's wage",
+   "time off"
+  ]
+ ],
+ "blokker": [
+  [
+   "Du ansetter i havn, under **Bygd › Ansett**, som åpner **Mannskapsbørsen**. Der står de som vil på sjøen, med egenskapene sine og lotten de ber om. **Ansett** tar dem om bord, og **Forhandle ned** prøver å få dem billigere, men de kan gå sin vei.",
+   "You hire in port, under **Village › Hire**, which opens **The crew exchange**. There stand those who want to go to sea, with their traits and the share they ask for. **Hire** takes them aboard, and **Negotiate** tries to get them cheaper, but they may walk away."
+  ],
+  {
+   "h": [
+    "Rollene",
+    "The roles"
+   ]
+  },
+  {
+   "li": [
+    [
+     "**Skipper og styrmann** utnevner du med **Gjør til skipper** og **Gjør til styrmann**. De fører båten når du ikke er om bord ([[driftsplanen-stopper]]). Styrmannen får bestmannshyre fra rederiet for hver dag, [[bestmann.lav]] kr under [[bestmann.lengde]] m og [[bestmann.hoy]] kr fra [[bestmann.lengde]] m.",
+     "**The skipper and the mate** you appoint with **Make skipper** and **Make mate**. They sail the boat when you are not aboard ([[driftsplanen-stopper]]). The mate gets a mate's wage from the company every day, [[bestmann.lav]] kr under [[bestmann.lengde]] m and [[bestmann.hoy]] kr from [[bestmann.lengde]] m."
+    ],
+    [
+     "**Lærling, erfaren og dreven:** folk blir flinkere med timene på sjøen, og en lærling har mindre lott ([[lott]]).",
+     "**Apprentice, experienced and seasoned:** people get better with their hours at sea, and an apprentice has a smaller share ([[lott]])."
+    ],
+    [
+     "**Høvedsmann** er ikke en rolle i spillet, men ordet for den som fører båten. I åpen gruppe må eieren selv være om bord for å fiske torsk, hyse og sei ([[hjemmel]]).",
+     "**Owner as master** is not a role in the game, but the word for the one in command. In the open group the owner must be aboard himself to fish cod, haddock and saithe ([[hjemmel]])."
+    ]
+   ]
+  },
+  {
+   "h": [
+    "Fri og oppsigelse",
+    "Time off and letting go"
+   ]
+  },
+  [
+   "**Gi fri neste tur** lar en stå over en tur; han kommer tilbake ved leveringen. **Si opp** kan du bare når båten ligger til kai, og det er oppsigelsestid etter hvor lenge de har vært ansatt. Folk som mistrives lenge, sier opp selv.",
+   "**Next trip off** lets one sit out a trip; he comes back at the landing. **Let go** you can only when the boat lies at a quay, and there is a notice period by how long they have been employed. People who are unhappy for long give notice themselves."
+  ]
+ ],
+ "se": [
+  "lott",
+  "flytte-mannskap",
+  "maten-om-bord",
+  "energi-og-hvile"
+ ],
+ "flater": [
+  "mannskap",
+  "bors"
+ ]
+}

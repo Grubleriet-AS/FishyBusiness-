@@ -1,0 +1,60 @@
+{
+ "id": "montering",
+ "emne": "baater",
+ "type": "fakta",
+ "tittel": [
+  "Montering av utstyr",
+  "Fitting equipment"
+ ],
+ "ord": [
+  [
+   "montering",
+   "montere",
+   "monteres",
+   "installere",
+   "verksted",
+   "arbeidskø",
+   "antigro",
+   "bunnstoff",
+   "påhengsmotor",
+   "90 hk"
+  ],
+  [
+   "fitting",
+   "fit",
+   "install",
+   "workshop",
+   "work queue",
+   "antifouling",
+   "outboard",
+   "90 hp"
+  ]
+ ],
+ "blokker": [
+  [
+   "Utstyr monteres i havn, på verftet eller i utstyrsbutikken, og en jobb tar [[verft.timer]] timer på klokka i spillet, [[verft.min]] minutter i ekte tid. Flere jobber går samtidig.",
+   "Equipment is fitted in port, at the yard or the tackle shop, and a job takes [[verft.timer]] hours on the game's clock, [[verft.min]] minutes in real time. Several jobs run side by side."
+  ],
+  {
+   "li": [
+    [
+     "Utstyret følger med når du bytter båt, om det passer den nye. Det som ikke passer, blir igjen og betales ikke; juksamaskiner hun ikke har plass til, tas i land og betales tilbake ([[innbytte]]).",
+     "The equipment comes along when you change boat, if it fits the new one. What does not fit stays behind and is not paid for; jigging reels she has no room for are taken ashore and paid back ([[innbytte]])."
+    ],
+    [
+     "Motoren, propellen, lasterommet, verftets ombygginger og alle trinn (kniv, høtt, halere, juksamaskiner) er båtens: den nye har sine ([[kniv-hott-og-propell]]).",
+     "The engine, the propeller, the hold, the yard's rebuilds and every tier (knife, gaff, haulers, jigging reels) are the boat's: the new one has her own ([[kniv-hott-og-propell]])."
+    ],
+    [
+     "**Antigro** er bunnstoff som holder groe og rur unna skroget, så båten holder farten og forbruket lenger. **Påhengsmotoren på 90 hk** gir mer fart på en båt med påhengsmotor, men bruker mer.",
+     "**Antifouling** is bottom paint that keeps weed and barnacles off the hull, so the boat keeps her speed and her consumption longer. **The 90 hp outboard** gives more speed on a boat with an outboard, but burns more."
+    ]
+   ]
+  }
+ ],
+ "se": [
+  "innbytte",
+  "oppgraderinger",
+  "elektronikk"
+ ]
+}

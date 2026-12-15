@@ -91,13 +91,13 @@ async def run(b, w, h, tag, full):
     check(await pg.evaluate("!!document.querySelector('#drawerBody #hbs-lasterommet-fullt')"), tag + ': «?» på fanen «Last» viser siden om lasterommet')
     await tap(pg, '#drawerHelp')
     # a drawer page without a page: grey, stays on the page, counted apart
-    # (OV3, 14.12.2026: «Agn og egning» got its page, agn-og-egning; the bank has none yet)
-    await pg.evaluate("DOCK.open('bank')"); await pg.wait_for_timeout(400)
+    # (OV3, 14.12.2026: «Agn og egning» got its page, agn-og-egning; OV6, 15.12.2026: the bank got skatten, so the paint shop is the one now)
+    await pg.evaluate("DOCK.open('maler')"); await pg.wait_for_timeout(400)
     g = await pg.evaluate("(e => ({shown:!e.hidden, grey:e.classList.contains('mangler')}))(document.getElementById('drawerHelp'))")
-    check(g['shown'] and g['grey'], tag + ': «Kystbanken», uten side, har en grå «?»', g)
+    check(g['shown'] and g['grey'], tag + ': «Malerverksted», uten side, har en grå «?»', g)
     body = await pg.evaluate("document.querySelector('#drawerBody').innerHTML.length")
     await tap(pg, '#drawerHelp')
-    check(await pg.evaluate("document.querySelector('#drawerBody').innerHTML.length") == body and (await pg.evaluate(EV, 'hjelp_mangler'))[-1:] == [['hjelp_mangler', {'s': 'bank'}]],
+    check(await pg.evaluate("document.querySelector('#drawerBody').innerHTML.length") == body and (await pg.evaluate(EV, 'hjelp_mangler'))[-1:] == [['hjelp_mangler', {'s': 'maler'}]],
           tag + ': skuffens grå «?» viser ingen side og telles som hjelp_mangler', (await pg.evaluate(EV, 'hjelp_mangler'))[-1:])
     if full: await pg.locator('#drawer .dr-head').screenshot(path=os.path.join(OUT, tag + '-skuff-graa.png'))
     check(errs == [], tag + ': sidefeil', errs)

@@ -1,0 +1,74 @@
+{
+ "id": "teiner-og-krabbe",
+ "emne": "redskap",
+ "type": "fakta",
+ "tittel": [
+  "Teiner, krabbe og krabbekar",
+  "Pots, crab and the crab tank"
+ ],
+ "ord": [
+  [
+   "teine",
+   "teiner",
+   "teinene",
+   "krabbe",
+   "kongekrabbe",
+   "taskekrabbe",
+   "krabbekar",
+   "teinehaler",
+   "krabbeteiner",
+   "død krabbe",
+   "krabbekaret",
+   "kar"
+  ],
+  [
+   "pot",
+   "pots",
+   "crab",
+   "king crab",
+   "brown crab",
+   "crab tank",
+   "pot hauler",
+   "crab pots",
+   "dead crab",
+   "tank"
+  ]
+ ],
+ "blokker": [
+  [
+   "Krabbeteinene tar kongekrabbe og taskekrabbe, og kan settes for sjøkreps eller hummer der de finnes, i sesongen. Kongekrabben finnes nesten bare i Finnmark, og vest for 26° Ø fiskes den fritt. Taskekrabben finnes fra Nordland og sørover, uten kvote. I Troms er det nesten ingen krabbe.",
+   "The crab pots take king crab and brown crab, and can be set for Norway lobster or lobster where they live, in their season. The king crab is found almost only in Finnmark, and west of 26° E it is fished freely. The brown crab is found from Nordland southwards, with no quota. In Troms there is almost no crab."
+  ],
+  {
+   "li": [
+    [
+     "Krabbeteinene er store og må trekkes med teinehaler; de kan ikke trekkes for hånd ([[halere]]). Leppefiskteinene er egne, små teiner som settes for hånd. Bare båter med plass til teiner kan rigges for dem.",
+     "The crab pots are big and must be hauled with a pot hauler; they cannot be hauled by hand ([[halere]]). The wrasse pots are small pots of their own, set by hand. Only boats with room for pots can be rigged for them."
+    ],
+    [
+     "Hvor mange teiner båten har plass til, står i [[baatene-side-om-side]].",
+     "How many pots the boat has room for is in [[baatene-side-om-side]]."
+    ],
+    [
+     "Uten krabbekar lever krabben rundt et døgn i lasten, og død krabbe er verdiløs. Karet med sjøvann holder kongekrabben levende i flere døgn.",
+     "Without a crab tank a crab lives about a day in the hold, and a dead crab is worthless. The tank with seawater keeps the king crab alive for several days."
+    ],
+    [
+     "Minstemålet for krabbe står i Regler-appen ([[reglene-og-minstemaal]]). Teinene har agn ([[agn-og-egning]]), og hvor lenge de bør stå, står i [[line-staatid]].",
+     "The minimum size for crab is in the Rules app ([[reglene-og-minstemaal]]). The pots take bait ([[agn-og-egning]]), and how long they should stand is in [[line-staatid]]."
+    ]
+   ]
+  }
+ ],
+ "se": [
+  "line-staatid",
+  "halere",
+  "agn-og-egning"
+ ],
+ "kilde": [
+  [
+   "Fiskeridirektoratet: regulering av fisket etter kongekrabbe i 2026 (J-138-2026)",
+   "The Directorate of Fisheries: the regulation of the king crab fishery in 2026 (J-138-2026)"
+  ]
+ ]
+}

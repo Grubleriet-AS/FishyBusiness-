@@ -49,6 +49,38 @@
 //   kvote.vilje.pst       the share (%) of the fish a species must be, after its quota is full, for its catch to count as taken on purpose
 //                         (TI.share); kvote.ledig.aar the game years a free right is kept without a boat (KM.freeY)
 //   bladb.dager, bladb.kr the landing days and the kroner landed in all that put a player on blad B (BLADB)
+// (OV5, steg 244, 14.12.2026: the page about the share, lott)
+//   lott.laerling.<1|2|3>  an apprentice's share (%) of a hand's share in his first, second and third year at sea (LOTT.appr, § 24.4)
+// (OV6, steg 245, 15.12.2026: the operations plan, the crew and rest, the harbours, the money, safety, and the old entries of kap. 8)
+//   plan.staa.<line|garn|teine>  the hours the plan lets the gear stand (DRP2.soakDef: fixed, not the gear's best hour); plan.dag.timer
+//                         the longest day of a day trip (DRP2.dayMax); plan.felt the fields a plan sets at most (DRP3.fieldsMax);
+//                         plan.juksplasser the jig places it adds (DRP3.jigPlaces); plan.sjo.pst the share (%) of the boat's red wave
+//                         height the plan goes out in (SEA_SAFE), plan.sjo.maks the sea (m) it never goes out in more than (P3_SEAMAX)
+//   energi.sjo            your energy spent an hour at sea (%, ENERGY.sea); energi.koye gained an hour in a bunk at the quay (ENERGY.quay);
+//                         energi.lav the energy (%) under which you work slower (ENERGY.warn), energi.treg.pst how much slower (1 - slow);
+//                         energi.sovn.timer the hours you sleep when it runs out (ENERGY.sleep), energi.vaakne the energy you wake with
+//   rorbu.kr              a night in a rorbu (RORBU.kr); rorbu.timer the hours from empty to full there (RORBU.rate)
+//   flytt.bil.km          crew moved to another boat go by car up to this far (CMOVE.car), flytt.bil.krkm a km; flytt.fly.kr by air
+//   bestmann.<lav|hoy>    the mate's day wage (kr) under and from bestmann.lengde m (LOTT.mate)
+//   redskap.garn.hand     how many times as long nets take hauled by hand (GEAR.garn.hand); haler.garn.lengde the boats (m) a net
+//                         hauler fits from (EQUIP.garnhaler.fit.minLen); juksa.maskin how many times a hand jig a reel fishes
+//                         (JIG.machine / JIG.hand); juksa.passer.<1|2|3> the reels one person tends with each tier (jukseLv tend)
+//   kniv.<1|2>.sloy|feil  a tier's faster gutting and fewer badly gutted fish (%, EQUIP.kniv); hott.<1|2>.ripe|line fewer fish over
+//                         the rail and a tub of line faster (%, EQUIP.hott); propell.<1|2|3>.plan|dep|diesel|fart (%, PROPUP)
+//   verft.timer           the game hours a job at the yard or the shop takes (YARD_H), verft.min the same in real minutes
+//   service.tid.pst       the shop's time for a repair against the crew's (%, CARE.shopTime); service.tilbake.pst what it buys gear back
+//                         at, of the new price times the condition (CARE.sellF)
+//   redning.<slep|mayday|medlem>  the Redning app's tow, its rescue after a MAYDAY, and the year's membership (kr, PRICE)
+//   trekk.<lag|pens|prod|forsk|ress|ktrl>  the levies of a landing note (%, TREKK)
+//   mva.pst, mva.grense   the VAT on a landing (%) and the twelve months' sales that register it (MVA)
+//   skatt.fisker.pst|maks|dager  the fisherman's deduction (TAX.fisk); skatt.as.pst the company tax (TAX.as.rate)
+//   garn.<i>.navn|maske  the nets the shop sells, in the order of NETOPT: the kind's name (NETTY) and the mesh (mm)
+//   plan.dogn.folk        the people aboard, you counted, round the clock needs (DRP2.watchN); mat.maaltider the meals a day at sea (MEAL.at)
+//   bank.auto.pst         the most of what comes in that is put aside in the tax account (BANK.autoMax); bank.leveringer the landing notes
+//                         the bank wants before a boat loan (BANK.notes)
+//   struktur.kutt.pst     what a structured right is cut by (%, STRUCT.cut); struktur.aar the years it lasts (STRUCT.years)
+//   havn.<slag>.<felt>    the places along the coast (PORTS, RORBUER): slag mottak, butikk, verft, rorbu, naust; felt antall, or what
+//                         they have (lever, isagn, diesel, utstyr, baater, hvile: {no:'Ja', en:'Yes'} or 0)
 const HBF_BAAT = {navn:v => v.name, lengde:v => v.len, last:v => v.holdCap, is:v => v.iceCap, marsjfart:v => v.vcruise, toppfart:v => v.vmax,
   juksa:v => v.jukseMax, garn:v => (v.gearMax || {}).garn, stamper:v => (v.gearMax || {}).stamp, mannskap:v => v.crewMax, koyer:v => v.berths,
   bolgegul:v => (v.risk || [])[0], bolgerod:v => (v.risk || [])[1], vindgul:v => (v.risk || [])[2], vindrod:v => (v.risk || [])[3],
@@ -97,6 +129,51 @@ function hbHandel(p){
   if (p[1] === 'egenkapital' && Array.isArray(S.fleet)){ const pr = 1e6, x = deal(pr, 0, p[2] === 'fond'); return Math.round(100 * x.eqNeed / pr); }
   return undefined;
 }
+// (OV6) the places of a kind along the coast: the fish plants a coastal boat lands at (an ocean fleet's own, havOnly, are not), the tackle
+// shops, the yards (Finnsnes is both), the rorbuer, and the father's naust. What a kind has is what every place of it has (portServices)
+const HBF_HAVN = {
+  mottak:() => PORTS.filter(p => p.mottak && !p.havOnly), butikk:() => PORTS.filter(p => /butikk/.test(p.sted || '')),
+  verft:() => PORTS.filter(p => /verft/.test(p.sted || '')), rorbu:() => RORBUER, naust:() => PORTS.filter(p => p.id === HOME0)};
+const HBF_JA = {no:'Ja', en:'Yes'};
+function hbHavn(p){
+  if (p.length !== 3 || !Object.prototype.hasOwnProperty.call(HBF_HAVN, p[1])) return undefined;
+  const P = HBF_HAVN[p[1]](), alle = f => P.length > 0 && P.every(f) ? HBF_JA : 0;
+  const sv = x => x.rorbu || x.id === HOME0 ? {} : {mottak:!!x.mottak && !x.havOnly, butikk:/butikk/.test(x.sted || ''), verft:/verft/.test(x.sted || '')};
+  switch (p[2]){
+    case 'navn': return {mottak:{no:'Fiskemottak', en:'Fish plant'}, butikk:{no:'Utstyrsbutikk', en:'Tackle shop'}, verft:{no:'Verft', en:'Yard'}, rorbu:{no:'Rorbu', en:'Rorbu (fishermen\'s cabin)'}, naust:{no:'Fars naust', en:'Father\'s boathouse'}}[p[1]];
+    case 'antall': return P.length;
+    case 'lever': return alle(x => sv(x).mottak);
+    case 'isagn': return alle(x => sv(x).mottak && !!x.ice);
+    case 'diesel': return alle(x => { const v = sv(x); return !!x.fuel && (v.mottak || v.verft); });
+    case 'utstyr': return alle(x => sv(x).butikk);
+    case 'baater': return alle(x => sv(x).verft);
+    case 'hvile': return alle(x => !!x.rorbu || x.id === HOME0);
+  }
+  return undefined;
+}
+const hbPst = v => Math.round(10000 * v) / 100;
+function hbOV6(p){
+  const k = p.join('.');
+  if (p[0] === 'plan'){
+    if (p.length === 3 && p[1] === 'staa' && ['line', 'garn', 'teine'].includes(p[2])) return DRP2.soakDef[p[2]];
+    return {'plan.dag.timer':DRP2.dayMax, 'plan.felt':DRP3.fieldsMax, 'plan.juksplasser':DRP3.jigPlaces, 'plan.sjo.pst':Math.round(100 * SEA_SAFE), 'plan.sjo.maks':P3_SEAMAX, 'plan.dogn.folk':DRP2.watchN}[k];
+  }
+  if (p[0] === 'kniv' && p.length === 3 && /^[12]$/.test(p[1])){ const T = EQUIP.kniv.tiers[+p[1]]; return p[2] === 'sloy' ? Math.round(100 * T.gut) : p[2] === 'feil' ? Math.round(100 * T.slip) : undefined; }
+  if (p[0] === 'hott' && p.length === 3 && /^[12]$/.test(p[1])){ const T = EQUIP.hott.tiers[+p[1]]; return p[2] === 'ripe' ? Math.round(100 * T.rail) : p[2] === 'line' ? Math.round(100 * T.haul) : undefined; }
+  if (p[0] === 'propell' && p.length === 3 && /^[1-9]$/.test(p[1]) && PROPUP[+p[1] - 1]){ const P = PROPUP[+p[1] - 1], f = {plan:'pl', dep:'dp', diesel:'fuel', fart:'acc'}[p[2]]; return f ? Math.round(100 * P[f]) : undefined; }
+  if (p[0] === 'juksa' && p.length === 3 && p[1] === 'passer' && /^[1-9]$/.test(p[2])){ const T = EQUIP.jukseLv.tiers[+p[2] - 1]; return T ? T.tend : undefined; }
+  if (p[0] === 'trekk' && p.length === 2 && Object.prototype.hasOwnProperty.call(TREKK, p[1])) return hbPst(TREKK[p[1]]);
+  if (p[0] === 'redning' && p.length === 2) return {slep:PRICE.tow, mayday:PRICE.rescue, medlem:PRICE.member}[p[1]];
+  if (p[0] === 'havn') return hbHavn(p);
+  if (p[0] === 'garn' && p.length === 3 && /^[0-9]$/.test(p[1]) && NETOPT[+p[1]]){ const [ty, m] = NETOPT[+p[1]]; return p[2] === 'navn' ? {no:NETTY[ty].no, en:NETTY[ty].en} : p[2] === 'maske' ? m : undefined; }
+  return {'energi.sjo':Math.round(600 * ENERGY.sea) / 10, 'energi.koye':Math.round(600 * ENERGY.quay) / 10, 'energi.lav':ENERGY.warn, 'energi.treg.pst':Math.round(100 * (1 - ENERGY.slow)),
+    'energi.sovn.timer':ENERGY.sleep / 60, 'energi.vaakne':ENERGY.wake, 'rorbu.kr':RORBU.kr, 'rorbu.timer':Math.round(100 / (RORBU.rate * 60)),
+    'flytt.bil.km':CMOVE.car, 'flytt.bil.krkm':CMOVE.kmKr, 'flytt.fly.kr':CMOVE.airKr, 'bestmann.lav':LOTT.mate[0][1], 'bestmann.hoy':LOTT.mate[1][1], 'bestmann.lengde':LOTT.mate[0][0],
+    'redskap.garn.hand':GEAR.garn.hand, 'haler.garn.lengde':EQUIP.garnhaler.fit.minLen, 'juksa.maskin':JIG.machine / JIG.hand,
+    'verft.timer':YARD_H, 'verft.min':Math.round(YARD_H * 60 / GAME_RATE), 'service.tid.pst':Math.round(100 * CARE.shopTime), 'service.tilbake.pst':Math.round(100 * CARE.sellF),
+    'mva.pst':hbPst(MVA.rate), 'mva.grense':MVA.limit, 'skatt.fisker.pst':Math.round(100 * TAX.fisk.share), 'skatt.fisker.maks':TAX.fisk.max,
+    'mat.maaltider':MEAL.at.length, 'bank.auto.pst':Math.round(100 * BANK.autoMax), 'bank.leveringer':BANK.notes, 'struktur.kutt.pst':Math.round(100 * STRUCT.cut), 'struktur.aar':STRUCT.years, 'skatt.fisker.dager':TAX.fisk.days, 'skatt.as.pst':Math.round(100 * TAX.as.rate)}[k];
+}
 // the value of a key: a number, a {no, en} text, or undefined when there is no such thing
 function hbFakta(key){
   const p = String(key).split('.');
@@ -122,7 +199,9 @@ function hbFakta(key){
   if (p[0] === 'redskap' && p.length === 3 && p[1] === 'garn' && p[2] === 'folk') return GEAR.garn.crewMin;
   if (p[0] === 'line' && p.length === 3 && ['hyse', 'bank', 'auto'].includes(p[1])) return p[2] === 'kroker' ? LINE_KINDS[p[1]].hooks : p[2] === 'agn' ? LINE_KINDS[p[1]].baitKg : undefined;
   if (p[0] === 'egn' && p.length === 2 && p[1] === 'kroktime') return GPRICE.egnRate;
+  if (p[0] === 'lott' && p.length === 3 && p[1] === 'laerling' && /^[1-3]$/.test(p[2])) return Math.round(100 * LOTT.appr[+p[2] - 1] / LOTT.hand);
   if (p[0] === 'bladb' && p.length === 2) return p[1] === 'dager' ? BLADB.days : p[1] === 'kr' ? BLADB.kr : undefined;
+  if (['plan', 'kniv', 'hott', 'propell', 'juksa', 'trekk', 'redning', 'havn', 'garn', 'struktur', 'mat', 'bank', 'energi', 'rorbu', 'flytt', 'bestmann', 'haler', 'verft', 'service', 'mva', 'skatt'].includes(p[0]) || (p[0] === 'redskap' && p[2] === 'hand')) return hbOV6(p);
   if (p[0] === 'tid' && p.length === 2) return p[1] === 'rate' ? GAME_RATE : p[1] === 'spilltime' ? 60 / GAME_RATE : p[1] === 'spilldogn' ? 24 / GAME_RATE : undefined;
   return undefined;
 }
@@ -154,6 +233,11 @@ const HBF_TAB = {
   // (OV3) the offers with a licence at the yard (the tab «Med kvoterett»): the cod quota for the game's year and the yard's price now
   hjemler:{kol:[['Båt med hjemmel', 'Boat with a quota right', 'navn'], ['Torsk i år, tonn', 'Cod this year, tonnes', 'torsk'], ['Pris på verftet, kr', 'Price at the yard, kr', 'pris']],
     rader:() => LIC_OFFERS.map(o => 'hjemmel.' + (o.k || o.id))},
+  // (OV6) the places along the coast and what each kind of them has (PORTS, RORBUER; portServices)
+  havner:{kol:[['Sted', 'Place', 'navn'], ['Langs kysten', 'Along the coast', 'antall'], ['Lever fisk', 'Land fish', 'lever'], ['Is og agn', 'Ice and bait', 'isagn'], ['Drivstoff', 'Fuel', 'diesel'],
+    ['Redskap og utstyr', 'Gear and equipment', 'utstyr'], ['Båter og verksted', 'Boats and repairs', 'baater'], ['Hvile i land', 'Rest ashore', 'hvile']], rader:() => Object.keys(HBF_HAVN).map(k => 'havn.' + k)},
+  // (OV6) the nets the shop sells and their mesh (NETOPT)
+  garn:{kol:[['Garn', 'Net', 'navn'], ['Maskevidde, mm', 'Mesh, mm', 'maske']], rader:() => NETOPT.map((x, i) => 'garn.' + i)},
   // the minimum sizes (§ 47) north and south of 62° N
   minstemaal:{kol:[['Art', 'Species', 'navn'], ['Nord for 62° N, cm', 'North of 62° N, cm', 'n'], ['Sør for 62° N, cm', 'South of 62° N, cm', 's']], rader:() => Object.keys(MIN47).map(sp => 'min.' + sp)}
 };

@@ -8,7 +8,8 @@ Three starts per run, in one browser profile on disk: cold (a first visit), warm
 day after a release: the page new, the map and the models in the cache; local only). Each is a new game, so the letter
 comes. Per start: the seconds to the letter as the game counts it (B3D.lt), the page's own stages (BOOTW.steps), the
 bytes and requests, the main thread's script time, and with --modeller the seconds and bytes after the letter until
-every model is in (MODELS.done), which the 3D view waits for. The medians are printed last; --json writes all of it.
+every model is in (MODELS.done), and with --tre-d through the letter and «Start her» at once until the models the 3D view
+waits for are in (d3_models_s from «Start her», d3_kb after the letter). The medians are printed last; --json writes all of it.
 Served locally as Caddy serves it: gzip, ETag and 304, HTTP/1.1, the hashed files cached for good.
 """
 import argparse, asyncio, gzip, http.server, io, json, os, re, statistics, tempfile, threading, time
@@ -65,7 +66,7 @@ def serve(root):
     return 'http://127.0.0.1:%d/' % srv.server_port
 
 
-async def one(ctx, url, prof, letter_timeout, models=False):
+async def one(ctx, url, prof, letter_timeout, models=False, tre_d=False):
     pg = await ctx.new_page()
     cdp = await ctx.new_cdp_session(pg)
     await cdp.send('Network.enable')
@@ -98,8 +99,20 @@ async def one(ctx, url, prof, letter_timeout, models=False):
         b0 = net['bytes']; net['stop'] = False
         await pg.wait_for_function('typeof MODELS !== "undefined" && MODELS.done', timeout=letter_timeout * 1000, polling=250)
         models_s = round(await pg.evaluate('performance.now() / 1000') - r['letter'], 1); models_kb = round((net['bytes'] - b0) / 1024); net['stop'] = True
+    # --tre-d: through the letter and the start place at once, as a player in a hurry, until the models the 3D view waits for are in (O0):
+    # d3_models_s from «Start her» (B3D.ask, ui/11-boot.js modelsReady), d3_kb what came after the letter
+    d3 = {}
+    if tre_d:
+        b0 = net['bytes']; net['stop'] = False
+        await pg.wait_for_selector('#ltEnv', timeout=letter_timeout * 1000); await pg.wait_for_timeout(2200); await pg.click('#ltEnv')
+        await pg.wait_for_selector('#ltGo:not([hidden])', timeout=letter_timeout * 1000); await pg.wait_for_timeout(1600); await pg.click('#ltGo')
+        await pg.wait_for_selector('#stGo', state='visible', timeout=letter_timeout * 1000); await pg.click('#stGo')
+        # (the models the 3D view waits for: all of them before O0, the near ones after, MODELS.near; the 3D view's own start in a software
+        # GPU is not the phone's, so it is left out)
+        await pg.wait_for_function('typeof B3D !== "undefined" && B3D.ask && (MODELS.near || MODELS.done)', timeout=letter_timeout * 4000, polling=100)
+        d3 = await pg.evaluate('({d3_models_s: Math.round((performance.now() - B3D.ask) / 100) / 10})'); d3['d3_kb'] = round((net['bytes'] - b0) / 1024); net['stop'] = True
     await pg.close()
-    return {'letter_s': round(r['lt'] or r['letter'], 2), 'wall_s': round(wall, 2), 'html_s': r['html'] and round(r['html'], 2),
+    return {**d3, 'letter_s': round(r['lt'] or r['letter'], 2), 'wall_s': round(wall, 2), 'html_s': r['html'] and round(r['html'], 2),
             'dcl_s': r['dcl'] and round(r['dcl'], 2), 'pick': r['pick'], 'steps_ms': r['steps'], 'stage': r['stage'],
             'kb': round(net['bytes'] / 1024), 'requests': net['n'],
             'models_s': models_s, 'models_kb': models_kb, 'script_s': round(m.get('ScriptDuration', 0), 2), 'task_s': round(m.get('TaskDuration', 0), 2), 'errors': errs[:3]}
@@ -114,7 +127,7 @@ async def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--dir', default='dist'); ap.add_argument('--url'); ap.add_argument('--profil', default='treg', choices=PROFILES)
     ap.add_argument('--runs', type=int, default=3); ap.add_argument('--json'); ap.add_argument('--timeout', type=int, default=240)
-    ap.add_argument('--modeller', action='store_true')
+    ap.add_argument('--modeller', action='store_true'); ap.add_argument('--tre-d', action='store_true')
     a = ap.parse_args()
     base = a.url or serve(os.path.abspath(a.dir))
     # (not #notut: it leaves out the introduction, and with it Father's letter)
@@ -131,14 +144,14 @@ async def main():
                                                                  service_workers='block')   # (the app's worker fetches past the throttle and the byte count)
                 for kind in KINDS if not a.url else ('cold', 'warm'):
                     if kind == 'slipp': os.utime(os.path.join(a.dir, 'index.html'))   # (a new edition of the page: a new ETag, the rest cached)
-                    r = await one(ctx, url, prof, a.timeout, a.modeller); out[kind].append(r)
+                    r = await one(ctx, url, prof, a.timeout, a.modeller, a.tre_d); out[kind].append(r)
                     print('%-5s %d: letter %5.1f s  html %5s s  %6d kB  %3d req  script %5.1f s  models %s s %s kB  %s %s' % (
                         kind, i + 1, r['letter_s'], r['html_s'], r['kb'], r['requests'], r['script_s'], r['models_s'], r['models_kb'], r['steps_ms'], r['errors'] or ''), flush=True)
                 await ctx.close()
     for kind in KINDS:
         rows = out.get(kind) or []
         if not rows: continue
-        out[kind + '_median'] = {k: med(rows, k) for k in ('letter_s', 'html_s', 'dcl_s', 'kb', 'requests', 'script_s', 'task_s', 'models_s', 'models_kb')}
+        out[kind + '_median'] = {k: med(rows, k) for k in ('letter_s', 'html_s', 'dcl_s', 'kb', 'requests', 'script_s', 'task_s', 'models_s', 'models_kb', 'd3_models_s', 'd3_kb')}
         print('median %-5s' % kind, json.dumps(out[kind + '_median']))
     if a.json:
         os.makedirs(os.path.dirname(os.path.abspath(a.json)), exist_ok=True); json.dump(out, open(a.json, 'w'), indent=1)

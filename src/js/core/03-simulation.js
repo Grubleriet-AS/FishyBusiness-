@@ -1118,7 +1118,7 @@ function bookResult(y){ bookYear(); const Y = S.stats.y[y] || {}; let inc = 0, c
 // med en gang)», and his choice «Kassekreditt etter fartstid»): a sole proprietor gets none until kkFsY years of sea time (09e-fartstid.js;
 // the fifth year comes in the first week for one who plays steadily); a company (AS) has it as before. The one place sea time opens
 // something.
-const BANK = {kkMin:20000, kkF:0.10, kkRate:0.10, kkFsY:5, spRate:0.035, autoMax:0.5, pcts:[0.3, 0.4, 0.5], spPcts:[0, 0.1, 0.2, 0.3]};
+const BANK = {kkMin:20000, kkF:0.10, kkRate:0.10, kkFsY:5, spRate:0.035, autoMax:0.5, pcts:[0.3, 0.4, 0.5], spPcts:[0, 0.1, 0.2, 0.3], notes:3};   // (notes: the landing notes the bank wants before a boat loan, deal)
 function bankS(){ const B = S.bank || (S.bank = {}); if (B.kkOld == null) B.kkOld = S.cash < 0; for (const [k, v] of [['skatt', 0], ['spare', 0], ['auto', true], ['pct', 0.4], ['spPct', 0], ['kkAcc', 0], ['spAcc', 0], ['spYr', 0], ['warnD', -1]]) if (B[k] == null) B[k] = v; return B; }
 // (a game from before 16.11.2026 that stood below zero when it was first loaded keeps its overdraft, kkOld: nobody is locked out by the
 // change; a new game has kkOld false from newState)
@@ -1408,7 +1408,7 @@ function deal(price, ti, inn){
   const eqMin = eqNeed > 0 ? eqNeed + 5000 : 0;
   const C0 = Math.max(0, S.cash) + bankS().spare, loanNeed = C0 >= cost ? 0 : cost - Math.max(0, C0 - 5000), bankL = Math.min(loanNeed, price * 0.8), inL = loanNeed - bankL;
   const cap = (S.fleet.reduce((a, v) => a + vesselValue(v), 0) - ti + price) * 0.8 + (inn ? price * INN : 0) - (D - payoff);
-  const why = !loanNeed ? null : S.sales.length < 3 ? 'notes' : C0 + 1 < eqMin ? 'eq' : inL > (inn ? price * INN : 0) + 1 || loanNeed > cap + 1 ? 'cap' : null;
+  const why = !loanNeed ? null : S.sales.length < BANK.notes ? 'notes' : C0 + 1 < eqMin ? 'eq' : inL > (inn ? price * INN : 0) + 1 || loanNeed > cap + 1 ? 'cap' : null;
   return {cost, eqNeed, eqMin, loanNeed, bankL, inL, payoff, tiNet, ok:!why, why, inn:!!inn};   // (inn: whether Kystfondet's top-up was offered; without it inL is only what the bank will not lend, 27.11.2026)
 }
 function finance(x, months){ if (x.payoff) payDown(x.payoff); if (x.bankL > 0) takeLoan(x.bankL, months); if (x.inL > 0) takeLoan(x.inL, 120, 'loanIN');

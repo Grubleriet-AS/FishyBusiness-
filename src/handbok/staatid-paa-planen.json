@@ -1,0 +1,51 @@
+{
+ "id": "staatid-paa-planen",
+ "emne": "drift",
+ "type": "sporsmaal",
+ "tittel": [
+  "Hvor lenge lar mannskapet redskapet stå på driftsplanen?",
+  "How long do the crew let the gear stand on the plan?"
+ ],
+ "ord": [
+  [
+   "hvor lenge",
+   "garna stå",
+   "garn stå",
+   "ståtid",
+   "mannskapet",
+   "teiner",
+   "trekke",
+   "trekker",
+   "driftsplan"
+  ],
+  [
+   "how long",
+   "nets stand",
+   "soak",
+   "soak time",
+   "crew",
+   "pots",
+   "haul",
+   "hauls",
+   "operations plan"
+  ]
+ ],
+ "blokker": [
+  [
+   "Planen lar garna stå [[plan.staa.garn]] timer, lina [[plan.staa.line]] og teinene [[plan.staa.teine]] før de trekkes. Ståtida er fast, og du kan ikke endre den.",
+   "The plan lets the nets stand [[plan.staa.garn]] hours, the line [[plan.staa.line]] and the pots [[plan.staa.teine]] before they are hauled. The soak is fixed, and you cannot change it."
+  ],
+  [
+   "Mens planen går, trekker den aldri før ståtida er ute; **Hent redskapet** trekker med en gang. Er den ute først etter at dagen er slutt, står redskapet til neste dag, og planen sier når det trekkes. Garn og teiner settes ut igjen når de er trukket; lina settes igjen når det er egnede stamper om bord og tid nok i dagen.",
+   "While the plan runs, it never hauls before the soak is up; **Fetch the gear** hauls at once. When it is up only after the day has ended, the gear stands until the next day, and the plan says when it is hauled. Nets and pots are set again when they are hauled; the line is set again when there are baited tubs aboard and time enough in the day."
+  ],
+  [
+   "Fisker du selv, bestemmer du ståtida. Hvor lenge redskapet bør stå, står i [[line-staatid]].",
+   "When you fish yourself, you decide the soak. How long the gear should stand is in [[line-staatid]]."
+  ]
+ ],
+ "se": [
+  "line-staatid",
+  "driftsplanen"
+ ]
+}

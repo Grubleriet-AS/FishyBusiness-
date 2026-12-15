@@ -1,0 +1,64 @@
+{
+ "id": "flytte-mannskap",
+ "emne": "mannskap",
+ "type": "sporsmaal",
+ "tittel": [
+  "Hvordan flytter jeg mannskap mellom båtene?",
+  "How do I move crew between the boats?"
+ ],
+ "ord": [
+  [
+   "flytte",
+   "flytte mannskap",
+   "mannskap",
+   "annen båt",
+   "mellom båter",
+   "bytte båt",
+   "overføre",
+   "ansatte",
+   "reise"
+  ],
+  [
+   "move",
+   "move crew",
+   "crew",
+   "another boat",
+   "between boats",
+   "change boat",
+   "transfer",
+   "employees",
+   "travel"
+  ]
+ ],
+ "blokker": [
+  [
+   "Under **Om bord › Mannskap og drift › Ansatte** har hver i mannskapet en knapp **Flytt til** med navnet på den andre båten, hvordan de reiser, hvor lenge det tar og hva det koster. Rederiet betaler reisen.",
+   "Under **Aboard › Crew and plan › Employees** each of the crew has a button **Move to** with the name of the other boat, how they travel, how long it takes and what it costs. The company pays the journey."
+  ],
+  {
+   "li": [
+    [
+     "Båten de går fra, må ligge til kai, og driftsplanen på den må være stoppet.",
+     "The boat they leave must lie at a quay, and her plan must be stopped."
+    ],
+    [
+     "Den andre båten må ha plass til en til. Hun trenger ikke ligge i samme havn eller i havn i det hele tatt: de går om bord neste gang hun legger til kai.",
+     "The other boat must have room for one more. She need not lie in the same harbour, or in port at all: they go aboard the next time she comes alongside."
+    ],
+    [
+     "I samme havn går de over med en gang, uten kostnad. Ellers reiser de med bil opp til [[flytt.bil.km]] km, for [[flytt.bil.krkm]] kr kilometeren, og med fly lenger, for [[flytt.fly.kr]] kr.",
+     "In the same harbour they walk over at once, at no cost. Otherwise they go by car up to [[flytt.bil.km]] km, at [[flytt.bil.krkm]] kr a kilometre, and further by air, for [[flytt.fly.kr]] kr."
+    ],
+    [
+     "Lotten for fangsten om bord gjøres opp når de går ([[lott]]). Er han skipper eller styrmann, blir rollen igjen på den gamle båten.",
+     "The share of the catch aboard is settled when they go ([[lott]]). When he is the skipper or the mate, the role stays with the old boat."
+    ]
+   ]
+  }
+ ],
+ "se": [
+  "mannskapet",
+  "lott",
+  "flere-baater"
+ ]
+}

@@ -281,7 +281,7 @@
   function kitCard0(){
     const Ls = ladders(), b = S.boat; if (!Ls.length) return '';
     const got = Ls.reduce((a, x) => a + Math.max(0, x.lv), 0), all = Ls.reduce((a, x) => a + x.max, 0);
-    const h = ['<div class="ph-card bu-card"><div class="bu-h"><h4>' + L('Båten og utstyret', 'The boat and her gear') + '</h4><button type="button" class="bu-q" data-pa="open" data-a="handbok" data-hbid="lex_oppgrad" aria-label="' + L('Slik leser du siden', 'How to read the page') + '">?</button></div>' +
+    const h = ['<div class="ph-card bu-card"><div class="bu-h"><h4>' + L('Båten og utstyret', 'The boat and her gear') + '</h4><button type="button" class="bu-q" data-pa="open" data-a="handbok" data-hbid="baaten-og-utstyret" aria-label="' + L('Slik leser du siden', 'How to read the page') + '">?</button></div>' +
       '<div class="bu-sum"><span>«' + S.boatName + '»</span><span>' + got + L(' av ', ' of ') + all + L(' trinn', ' steps') + '</span></div><div class="qbar"><i style="width:' + (got / Math.max(1, all) * 100).toFixed(0) + '%"></i></div>'];
     // what can be bought first, the cheapest at the top; then what is on its way; what is full last
     const rank = x => !x.nx ? 2e12 : x.nx.busy ? 1e12 : x.nx.kr;

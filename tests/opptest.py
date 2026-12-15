@@ -122,7 +122,7 @@ async def main():
             pr:nb((e.querySelector('.bu-pr') || {}).textContent), buy:!!e.querySelector('button.bu-pr[data-pa=open]'), pic:!!e.querySelector('.bu-ic svg, .bu-ic .ic-img'), txt:nb(e.textContent)};
           const at = {}; for (const e of card.querySelectorAll('.bu-at')) at[e.dataset.at] = {txt:nb(e.textContent), go:(e.querySelector('[data-pa=goplace]') || {dataset:{}}).dataset.id || null};
           const order = []; for (let e = card.querySelector('.bu-at[data-at=butikk]'); e && (e = e.nextElementSibling) && e.classList.contains('bu-l');) order.push(e.dataset.lad);
-          return {first:d.querySelector('.ph-card') === card, L, at, order, num:nb((card.querySelector('.bu-num') || {}).textContent), sum:nb((card.querySelector('.bu-sum') || {}).textContent), q:!!card.querySelector('.bu-q[data-hbid=lex_oppgrad]'), txt:nb(card.textContent)}; })()"""
+          return {first:d.querySelector('.ph-card') === card, L, at, order, num:nb((card.querySelector('.bu-num') || {}).textContent), sum:nb((card.querySelector('.bu-sum') || {}).textContent), q:!!card.querySelector('.bu-q[data-hbid=baaten-og-utstyret]'), txt:nb(card.textContent)}; })()"""
         await pg.set_viewport_size({'width': 1280, 'height': 800}); await pg.wait_for_timeout(400)
         await pg.evaluate("DOCK.close(); const b = S.boat, q = portById('finnsnes'); b.type = 'trebat'; applyVessel(); b.status = 'port'; b.port = 'finnsnes'; b.pos = {x:q.p.x, y:q.p.y}; b.berth = 'main'; S.equip.kniv = 2; S.equip.hott = 3; DOCK.open('beholdning:boat')"); await pg.wait_for_timeout(500)
         r = json.loads(await J(LAD))
@@ -286,7 +286,7 @@ async def opp3(pg, J):
     # knots and the litres an hour now and with the next step, the line on «Båten og utstyret», Neste mål with the step, the order (one tap
     # under 10 000 kr, «Bekreft · kr» from it), the receipt with the step, the job that sets it, the trade-in note, and pictures both ways
     PC = """(() => { const c = document.querySelector('#drawerBody [data-card=prop]'); if (!c) return null; const nb = x => (x || '').replace(/\\u00a0|\\u202f/g, ' '), b = c.querySelector('[data-pa=propup]');
-      return {h:nb(c.querySelector('h4').textContent), txt:nb(c.textContent), btn:nb(b ? b.textContent : ''), dis:!!(b && b.disabled), x:!!c.querySelector('[data-pa=shop0]'), more:!!c.querySelector('[data-hbid=lex_propell]')}; })()"""
+      return {h:nb(c.querySelector('h4').textContent), txt:nb(c.textContent), btn:nb(b ? b.textContent : ''), dis:!!(b && b.disabled), x:!!c.querySelector('[data-pa=shop0]'), more:!!c.querySelector('[data-hbid=kniv-hott-og-propell]')}; })()"""
     LADP = """(() => { const e = document.querySelector('#drawerBody .bu-card .bu-l[data-lad=prop]'); if (!e) return null; const nb = x => (x || '').replace(/\\u00a0|\\u202f/g, ' ');
       return {dots:nb(e.querySelector('.bu-d').textContent), gain:nb((e.querySelector('.bu-tx small') || {}).textContent), pr:nb((e.querySelector('.bu-pr') || {}).textContent), pic:!!e.querySelector('.bu-ic svg, .bu-ic .ic-img'),
         at:(e.parentElement.querySelector('.bu-at[data-at=verft]') ? 'verft' : '')}; })()"""

@@ -1,0 +1,74 @@
+{
+ "id": "mann-over-bord",
+ "emne": "sikkerhet",
+ "type": "fakta",
+ "tittel": [
+  "Mann over bord",
+  "Man overboard"
+ ],
+ "ord": [
+  [
+   "mann over bord",
+   "mob",
+   "over bord",
+   "falt over bord",
+   "livbøye",
+   "livbøya",
+   "redningsvest",
+   "williamson",
+   "drukne",
+   "mayday"
+  ],
+  [
+   "man overboard",
+   "mob",
+   "overboard",
+   "fell overboard",
+   "lifebuoy",
+   "life jacket",
+   "williamson turn",
+   "drown",
+   "mayday"
+  ]
+ ],
+ "blokker": [
+  [
+   "I grov sjø kan en i mannskapet gå over bord, oftere i mørket, med ising, når redskapet er i gang og i en åpen båt, og sjeldnere under le-dekk. Det skjer bare når du selv er om bord og våken, og aldri når du er alene.",
+   "In rough sea one of the crew can go overboard, more often in the dark, with icing, while the gear is working and in an open boat, and more seldom under a shelter deck. It only happens when you yourself are aboard and awake, and never when you are alone."
+  ],
+  {
+   "h": [
+    "Når det skjer",
+    "When it happens"
+   ]
+  },
+  {
+   "li": [
+    [
+     "Alarmen går og arbeidet stopper. Har båten livbøye, kaster en annen på dekk den; ellers trykker du **Kast livbøya**. MAYDAY går ut på VHF av seg selv, og kystradioen sier når redningen er der.",
+     "The alarm goes and the work stops. When the boat has a lifebuoy, another hand on deck throws it; otherwise tap **Throw the lifebuoy**. The MAYDAY goes out on the VHF by itself, and the coast radio says when the rescue is there."
+    ],
+    [
+     "**Autonav: MOB** snur båten tilbake med en Williamson-sving. Stopp båten nær den i sjøen.",
+     "**Autonav: MOB** turns the boat back with a Williamson turn. Stop the boat close to the one in the water."
+    ],
+    [
+     "Få ham opp med **Opp leideren akter**, **Over ripa** eller **Løftestroppen**, etter båten, eller **Sett ut MOB-båten** på de største. Knappene sier hva som mangler: avstanden eller farten.",
+     "Get him up with **Up the ladder aft**, **Over the gunwale** or **The lifting sling**, by the boat, or **Launch the rescue boat** on the largest. The buttons say what is missing: the distance or the speed."
+    ],
+    [
+     "Hvor lenge han holder ut, følger sjøtemperaturen: kort tid i vintersjøen, lenger om sommeren.",
+     "How long he lasts follows the sea temperature: a short time in the winter sea, longer in summer."
+    ]
+   ]
+  },
+  [
+   "Ingen dør. Kommer du ikke fram i tide, henter redningsbåten eller helikopteret ham, og han er syk noen dager. Det koster ingenting.",
+   "Nobody dies. When you do not reach him in time, the rescue boat or the helicopter picks him up, and he is ill for a few days. It costs nothing."
+  ]
+ ],
+ "se": [
+  "redning",
+  "vaeret-og-bolgene"
+ ]
+}

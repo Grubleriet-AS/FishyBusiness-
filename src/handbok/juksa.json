@@ -1,0 +1,68 @@
+{
+ "id": "juksa",
+ "emne": "redskap",
+ "type": "fakta",
+ "tittel": [
+  "Juksa og juksamaskinene",
+  "The jig and the jigging reels"
+ ],
+ "ord": [
+  [
+   "juksa",
+   "håndjuksa",
+   "juksamaskin",
+   "juksamaskiner",
+   "jukse",
+   "pilk",
+   "markkroker",
+   "drivanker",
+   "autostopp",
+   "snøre"
+  ],
+  [
+   "jig",
+   "hand jig",
+   "pilk",
+   "fly hooks",
+   "drift anchor",
+   "sea anchor",
+   "auto-stop",
+   "line"
+  ]
+ ],
+ "blokker": [
+  [
+   "Håndjuksa er snøre, søkke, pilk og markkroker på en rull ved ripa, og tar torsk, sei og hyse. Uten juksa om bord kan du ikke jukse.",
+   "The hand jig is line, sinker, pilk and fly hooks on a reel at the rail, and takes cod, saithe and haddock. Without a jig aboard you cannot jig."
+  ],
+  {
+   "li": [
+    [
+     "En juksamaskin fisker omtrent [[juksa.maskin]] ganger så mye som håndjuksa. Med maskiner om bord passer du dem og jukser ikke selv.",
+     "A jigging reel catches about [[juksa.maskin]] times as much as the hand jig. With reels aboard you tend them and do not jig yourself."
+    ],
+    [
+     "Én person passer [[juksa.passer.1]] maskiner, [[juksa.passer.2]] med autostopp og [[juksa.passer.3]] med skjerm og telling. Trinnene kjøpes i utstyrsbutikken.",
+     "One person tends [[juksa.passer.1]] reels, [[juksa.passer.2]] with auto-stop and [[juksa.passer.3]] with a display and counting. The tiers are bought at the tackle shop."
+    ],
+    [
+     "Hvor mange maskiner hver båt har plass til, står i [[baatene-side-om-side]].",
+     "How many reels each boat has room for is in [[baatene-side-om-side]]."
+    ],
+    [
+     "**Drivankeret** er en seilduksskjerm fra baugen: båten ligger med baugen mot vinden og driver saktere, så hver drift over feltet varer lenger.",
+     "**The drift anchor** is a canvas screen from the bow: the boat lies bow to the wind and drifts slower, so each drift over the ground lasts longer."
+    ],
+    [
+     "Juksesettet, markkrokene og pilken, slites og byttes med reservesett ([[slitasje]]). Kveitepilken er eget utstyr ([[kveitepilk]]).",
+     "The jig set, the fly hooks and the pilk, wears and is changed from spare sets ([[slitasje]]). The halibut pilk is gear of its own ([[kveitepilk]])."
+    ]
+   ]
+  }
+ ],
+ "se": [
+  "juksa-garn-eller-line",
+  "flere-redskap-samtidig",
+  "slitasje"
+ ]
+}

@@ -1,0 +1,39 @@
+{
+ "id": "sponsorer",
+ "emne": "spillet",
+ "type": "fakta",
+ "tittel": [
+  "Sponsorer og samarbeid",
+  "Sponsors and partnerships"
+ ],
+ "ord": [
+  [
+   "sponsor",
+   "sponsorer",
+   "samarbeid",
+   "samarbeidspartner",
+   "reklame",
+   "merke",
+   "levert av"
+  ],
+  [
+   "sponsor",
+   "sponsors",
+   "partnership",
+   "partner",
+   "advertising",
+   "brand",
+   "supplied by"
+  ]
+ ],
+ "blokker": [
+  [
+   "Spillet har samarbeidspartnere bare med skriftlig avtale. En vare fra en partner er merket **Samarbeid** og **levert av** partneren, koster det samme og virker likt som den vanlige varen.",
+   "The game has partners only with a written agreement. An item from a partner is marked **Partnership** and **supplied by** the partner, costs the same and works the same as the ordinary item."
+  ],
+  [
+   "Lenker til en partner åpner utenfor spillet, og spillet er ikke part i noe kjøp der.",
+   "Links to a partner open outside the game, and the game is no party to any purchase there."
+  ]
+ ]
+}

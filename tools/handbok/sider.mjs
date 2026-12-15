@@ -91,6 +91,28 @@ export function menyer(src){
   return new Set([...[...a[1].matchAll(/\['([a-z0-9]+)', '/g)].map(m => m[1]), ...[...d[1].matchAll(/'([a-z0-9]+)'/g)].map(m => m[1])]);
 }
 
+// The pages the game points at from outside the menus (OV5, steg 244): «Hvorfor?» by a refusal (HVORFOR in ui/07e-hjelpknapp.js, place →
+// page) and «Les mer» in Ordboka (the fifth field of a row of ORDBOK, ui/05k-ordbok.js). [where, page id] for each, read from the game's
+// own files as menyer() reads the menus; null when a file or the table is not found (then the check is not made, and
+// tests/unit/hvorfor.test.mjs is red)
+export function henvisninger(src){
+  const les = f => { try { return readFileSync(join(src, 'js', f), 'utf8'); } catch (e){ return null; } };
+  const hj = les('ui/07e-hjelpknapp.js'), ob = les('ui/05k-ordbok.js');
+  const h = hj && hj.match(/const HVORFOR = \{(.*?)\};/s), o = ob && ob.match(/const ORDBOK = \[(.*?)\n\];/s);
+  if (!h || !o) return null;
+  const ut = [...h[1].matchAll(/([a-z0-9]+):'([^']*)'/g)].map(m => ['hvorfor:' + m[1], m[2]]);
+  for (const l of o[1].split('\n')){ const m = /^  \['((?:[^'\\]|\\.)*)', .*, '([a-z0-9-]+)'\],$/.exec(l); if (m) ut.push(['ord:' + m[1], m[2]]); }
+  // (OV6, steg 245) an item card's «Mer» (ICMORE in ui/05a-itemcard.js, card → page) and every «Mer om …» written as data-hbid="page" in
+  // the UI's files: the old entries of the handbook's kap. 8 became pages, and a «Mer» to one that is not there stops the build too. Read
+  // when the files are there (a copy of only some of them, as tests/unit/hvorfor.test.mjs makes, checks what it has)
+  const ic = les('ui/05a-itemcard.js'), im = ic && ic.match(/const ICMORE = \{(.*?)\};/s);
+  if (im) for (const m of im[1].matchAll(/([A-Za-z0-9]+):'([^']*)'/g)) ut.push(['mer:' + m[1], m[2]]);
+  const ui = join(src, 'js', 'ui');
+  const filer = d => { try { return readdirSync(d, {withFileTypes:true}).flatMap(e => e.isDirectory() ? filer(join(d, e.name)) : e.name.endsWith('.js') ? [join(d, e.name)] : []); } catch (e){ return []; } };
+  for (const f of filer(ui)) for (const m of readFileSync(f, 'utf8').matchAll(/data-hbid="([^"]*)"/g)) if (!/['+]/.test(m[1])) ut.push(['mer:' + f.slice(ui.length + 1), m[1]]);
+  return ut;
+}
+
 // Every page file under src/<DIR>, read and sorted by id. Throws with every fault: a file that is not a page, or a «se» that
 // names a page that is not there. (dir: another folder of pages than src/<DIR>, for a test that builds from a copy, OV4)
 export function lesAlle(src, dir){
@@ -103,13 +125,15 @@ export function lesAlle(src, dir){
   const ids = new Set(sider.map(s => s.id));
   for (const s of sider) for (const i of s.se || []) if (!ids.has(i)) feil.push(s.id + '.json: se peker på «' + i + '», som ikke er en side');
   for (const s of sider) for (const l of [0, 1]) for (const x of tekster(s, l)) for (const i of lenker(x)) if (!ids.has(i)) feil.push(s.id + '.json: lenka [[' + i + ']] peker på en side som ikke finnes');
+  for (const [fra, id] of (dir ? null : henvisninger(src)) || []) if (!ids.has(id)) feil.push(fra + (fra.startsWith('mer:') ? ' (ICMORE i ui/05a-itemcard.js eller data-hbid)' : ' (ui/07e-hjelpknapp.js eller ui/05k-ordbok.js)') + ' peker på «' + id + '», som ikke er en side');
   const kjent = menyer(src), eier = {};
   for (const s of sider) for (const f of s.flater || []){
     if (kjent && !kjent.has(f)) feil.push(s.id + '.json: flater har «' + f + '», som ikke er en app eller en side i skuffen');
     if (eier[f]) feil.push(s.id + '.json: menyen «' + f + '» hører alt til ' + eier[f] + '.json'); else eier[f] = s.id;
   }
   if (feil.length) throw new Error('handbok: ' + feil.join('; '));
-  return sider;
+  // (by id, not by file name: «driftsplanen.json» comes after «driftsplanen-stopper.json», since '.' sorts after '-'; OV6)
+  return sider.sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 }
 
 // The file the game fetches: {v, sider}, the same bytes for the same pages whoever builds.
