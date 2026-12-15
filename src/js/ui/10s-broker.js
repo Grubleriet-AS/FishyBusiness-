@@ -62,7 +62,7 @@ var MBC = (() => {
   // the wish's boats, told once each in Meldinger while the game is open (the push is the server's, when it is not)
   function wishTell(){
     const M = mktState(), seen = M.mb.told || (M.mb.told = []), hits = mbWishHits(list()).filter(x => !seen.includes(x.id));
-    for (const x of hits.slice(0, 3)){ seen.push(x.id); msg('Kystmegleren', 'En båt som passer ønsket ditt, er til salgs: «' + x.name + '» ved verftet i ' + mbPlace(portById(x.port)) + '.', 'A boat that suits your wish is for sale: «' + x.name + '» at the yard in ' + mbPlace(portById(x.port)) + '.'); }
+    for (const x of hits.slice(0, 3)){ seen.push(x.id); msg('Kystmegleren', 'En båt som passer ønsket ditt, er til salgs: «' + peerBoat(x.name) + '» ved verftet i ' + mbPlace(portById(x.port)) + '.', 'A boat that suits your wish is for sale: «' + peerBoat(x.name) + '» at the yard in ' + mbPlace(portById(x.port)) + '.'); }
     if (seen.length > 60) seen.splice(0, seen.length - 60);
   }
   const busy = () => S.fleet.some(v => mbSale(v)) || Object.keys(mktState().mb.held).length > 0 || Object.keys(kmState().out).length > 0;

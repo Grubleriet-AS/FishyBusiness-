@@ -1,7 +1,7 @@
 """The admin dashboard (src/admin/index.html → admin/ in the build, docs/lansering.md E) in its demo mode: every tab draws from the
 same shape as admin_dashboard() without page errors, and without the cloud's keys it shows made-up numbers and no sign-in; with keys
 it asks for the sign-in first. Pictures admin_*.png. Prints OK or FEIL."""
-from _env import BASE
+from _env import BASE, OUT
 import re, asyncio, json, os
 from playwright.async_api import async_playwright
 
@@ -65,6 +65,17 @@ async def main():
         check(all(s in v['t'] for s in want for v in ov.values()) and not any('<b>kan jeg' in v['html'] for v in ov.values()) and all(v['n'] == 4 and v['wide'] <= 0 and v['out'] == 0 for v in ov.values()),
               'Håndboka i trakt-fanen: mest leste sider med tittel og «Fant svaret», søk uten treff (escapet), lenkene (ordet, ikke stammen) og de grå «?», i begge formater uten at siden blir bredere',
               {'mangler': {k: [s for s in want if s not in v['t']] for k, v in ov.items()}, 'kort': {k: [v['n'], v['wide'], v['out']] for k, v in ov.items()}})
+        # CB4 (steg 236, admin_funnel_split): the funnel by the address and the language: the two choices, the card per address and
+        # language, and a pick that changes the funnel's numbers (the demo scales them); screenshots for docs/okter/2026-12-14-236/
+        fa = await pg.evaluate("() => ({site:[...document.querySelectorAll('#fnSite option')].map(o => o.value), lang:[...document.querySelectorAll('#fnLang option')].map(o => o.value), groups:/Per adresse og språk/.test(document.querySelector('main').innerText) && /thecoldbluegame\\.com · Engelsk/.test(document.querySelector('main').innerText), n0:(document.querySelector('main .kpi b') || {}).textContent})")
+        await pg.screenshot(path=os.path.join(OUT, 'admin-trakt-alle.png'), full_page=True)
+        await pg.select_option('#fnSite', 'com'); await pg.wait_for_timeout(400)
+        await pg.select_option('#fnLang', 'en'); await pg.wait_for_timeout(400)
+        fa['n1'] = await pg.evaluate("(document.querySelector('main .kpi b') || {}).textContent"); fa['glob'] = await pg.evaluate("String(FN && FN.all && FN.all.start)"); fa['keep'] = await pg.evaluate("[document.getElementById('fnSite').value, document.getElementById('fnLang').value]")
+        await pg.screenshot(path=os.path.join(OUT, 'admin-trakt-com-en.png'), full_page=True)
+        await pg.select_option('#fnSite', ''); await pg.select_option('#fnLang', ''); await pg.wait_for_timeout(400)
+        check(fa['site'] == ['', 'no', 'com', 'ukjent'] and fa['lang'] == ['', 'no', 'en', 'ukjent'] and fa['groups'] and fa['n0'] and fa['n1'] and fa['n0'] != fa['n1'] and fa['keep'] == ['com', 'en'] and fa['glob'] == fa['n0'].replace('\u00a0', '').replace(' ', ''),
+              'Trakt: delt etter adresse (detstorebla.no, thecoldbluegame.com) og språk, med en tabell per adresse og språk, og et valg som endrer tallene i Trakt, men ikke tallene Status og Mediekort leser (CB4)', fa)
         # the race (KL3, steg 118, admin_lop): the sums, the share with trim and with a hop to the start, the flags, never a name
         await pg.click('nav button[data-t="kapplop"]'); await pg.wait_for_timeout(200); lp = await pg.evaluate("document.querySelector('main').innerText")
         check(all(s in lp for s in ('Påmeldt', 'I mål', 'Brutt', 'Med trim i en etappe', 'Hoppet til startstreken', 'Snittida per klasse', 'Sakte', 'Havfartøy', 'Hvorfor forsøkene ble brutt', 'Forsøkene med merke', 'Sporet (sprang)')),
@@ -398,6 +409,21 @@ async def main():
           return {kpi:k ? k.innerText.replace(/\s+/g, ' ') : null, col:[...m.querySelectorAll('th')].some(e => e.textContent === 'Trinn ≤ dag 7')}; })()""")
         await pg.screenshot(path='admin_trakt.png', full_page=True)
         check(tr['kpi'] and re.search(r'\d+ %', tr['kpi']) and 'som har hatt sju dager' in tr['kpi'] and tr['col'], 'the funnel shows the share with a tier bought within day 7, and a column per week', tr)
+        # steg 254 (Første uka F0, 20261210120000_apning2.sql): under «Åpningen» the second landing, the letter step by step (shown, envelope,
+        # «Ta over» up and pressed, among the games with the marks) and the landings among games begun 36 hours ago or more, the third of the second
+        fu = await pg.evaluate("""(() => { const c = [...document.querySelectorAll('main .card')], f = re => c.find(e => re.test((e.querySelector('h2,h3') || e).textContent));
+          const rows = e => e ? [...e.querySelectorAll('tr')].slice(1).map(r => [...r.querySelectorAll('td')].map(d => d.textContent.replace(/\\s+/g, ' ').trim())) : null;
+          const ap = f(/Åpningen for alle nye/), br = f(/Brevet, steg for steg/), o = f(/eldre enn 36 timer/);
+          const ar = rows(ap) || [], l2 = ar.find(r => r[0] === 'Andre levering'), l3 = ar.find(r => r[0] === 'Tredje levering');
+          return {l2:l2 ? l2[1] : null, l3of:l3 ? l3[4] : null, br:rows(br), o:rows(o)}; })()""")
+        check(fu['l2'] == '360' and fu['l3of'] == '83 %' and fu['br'] and [r[1] for r in fu['br']] == ['900', '880', '520', '470', '430'] and fu['br'][2][2] == '59 %'
+              and fu['o'] and [r[1] for r in fu['o']] == ['1 100', '170', '100', '88'] and fu['o'][2][2] == '59 %',
+              'Åpningen har «Andre levering» (tredje av andre), brevet steg for steg og leveringene blant spill eldre enn 36 timer', fu)
+        for nm, vp in (('liggende', {'width': 1280, 'height': 800}), ('staaende', {'width': 800, 'height': 1280})):
+            await pg.set_viewport_size(vp); await pg.wait_for_timeout(300)
+            await pg.evaluate("(() => { const c = [...document.querySelectorAll('main .card')].find(e => /Brevet, steg for steg/.test(e.textContent)); if (c) c.scrollIntoView(); })()")
+            await pg.screenshot(path='admin_trakt_forsteuka_' + nm + '.png')
+        await pg.set_viewport_size({'width': 1100, 'height': 900})
         # the sponsors' report after IAB 2.0 (steg 66): the three buckets, the shares, the distribution, the median and mean viewable
         # time, and the CSV with the same columns; pictures in both formats
         await pg.click('nav button[data-t="sponsorer"]'); await pg.wait_for_timeout(300)

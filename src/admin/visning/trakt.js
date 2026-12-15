@@ -3,20 +3,52 @@
 // started and of the step before. The largest fall is marked; that is where the next change goes, and the weeks below show whether
 // a change moved it (one change at a time).
 let FN = null;
+// CB4 (steg 236, The Cold Blue): the funnel for one address (detstorebla.no or thecoldbluegame.com) and/or one language, from the game's
+// start event (ui/10f-cloud.js cloudBegin) by admin_funnel_split (supabase/migrations/20261214200000_cb4_felles.sql); '' is all. Before the
+// migration, or for players who started before 236, the address is «ukjent». Without the migration the funnel is admin_funnel as before.
+const FN_F = {site:'', lang:''};
+const FN_SITE = [['', 'Alle adresser'], ['no', 'detstorebla.no'], ['com', 'thecoldbluegame.com'], ['ukjent', 'Ukjent (startet før 14.12.2026)']];
+const FN_LANG = [['', 'Alle språk'], ['no', 'Norsk'], ['en', 'Engelsk'], ['ukjent', 'Ukjent']];
 const FN_STEPS = [['start', 'Åpnet spillet (konvolutten)'], ['catch', 'Første fangst'], ['land1', 'Første levering'], ['land3', 'Tredje levering'], ['reg', 'Registrert']];
-async function fnLoad(){ await null; try { FN = DEMO ? fnDemo() : await rpc('admin_funnel', {weeks:8}); } catch (e){ FN = {err:e.message}; } if (TAB === 'trakt' || TAB === 'status') render(); }
-function fnDemo(){
+// FN is the funnel for every player, as before: the tabs Status and Mediekort read it too. A pick of the address or the language goes to
+// FNF and is shown in this tab alone (the kontroll of steg 236: the other tabs showed the picked players as if they were everyone)
+let FNF = null;
+const fnPicked = () => !!(FN_F.site || FN_F.lang);
+async function fnLoad(){ await null;
+  try { FN = DEMO ? fnDemo({}) : await rpc('admin_funnel_split', {weeks:8, site_:null, lang_:null}); }
+  catch (e){ try { FN = Object.assign(await rpc('admin_funnel', {weeks:8}), {nosplit:true}); } catch (e2){ FN = {err:e2.message}; } }
+  if (TAB === 'trakt' || TAB === 'status') render(); }
+async function fnfLoad(){ await null; const f = {site:FN_F.site, lang:FN_F.lang};
+  try { FNF = DEMO ? fnDemo(f) : await rpc('admin_funnel_split', {weeks:8, site_:f.site || null, lang_:f.lang || null}); } catch (e){ FNF = {err:e.message, split:true}; }
+  if (FN_F.site !== f.site || FN_F.lang !== f.lang) FNF = null;   // (the pick changed while it was fetched: fetched again)
+  if (TAB === 'trakt') render(); }
+function fnWire(){ for (const [id, k] of [['fnSite', 'site'], ['fnLang', 'lang']]){ const el = $('#' + id); if (el) el.onchange = () => { FN_F[k] = el.value; FNF = null; render(); }; } }
+function fnDemo(F){
   const W = [];
   for (let i = 0; i < 6; i++){ const s = 40 + i * 7, wk = new Date(Date.now() - i * 7 * 864e5).toISOString().slice(0, 10);
     W.push({wk, start:s, catch:Math.round(s * 0.9), land1:Math.round(s * 0.7), land3:Math.round(s * 0.45), reg:Math.round(s * 0.3), d1:Math.round(s * 0.4), d1n:i ? s : Math.round(s * 0.7),
       d7:i ? Math.round(s * 0.2) : 0, d7n:i ? s : 0, d30:i >= 5 ? Math.round(s * 0.08) : 0, d30n:i >= 5 ? s : 0,
       tier:i < 2 ? Math.round(s * 0.25) : 0, tier7:i === 1 ? Math.round(s * 0.25) : 0}); }
+  // (the demo's split: the weeks scaled by the share of the groups chosen, so a pick shows in the numbers)
+  const GF = [['no', 'no', 0.62], ['com', 'en', 0.22], ['ukjent', 'no', 0.13], ['no', 'en', 0.03]], gf = GF.filter(([si, la]) => (!F.site || si === F.site) && (!F.lang || la === F.lang)).reduce((a, g) => a + g[2], 0);
+  if (F.site || F.lang) for (const w of W) for (const k of Object.keys(w)) if (k !== 'wk') w[k] = Math.round(w[k] * gf);
   const all = {}; for (const k of Object.keys(W[0]).filter(k => k !== 'wk')) all[k] = W.reduce((a, r) => a + r[k], 0);
-  return {all, weeks:W};
+  const tot = {}; for (const k of Object.keys(all)) tot[k] = Math.round(all[k] / (F.site || F.lang ? gf || 1 : 1));
+  const groups = GF.map(([site, lang, f]) => {
+    const g = {site, lang}; for (const k of ['start', 'catch', 'land1', 'land3', 'reg', 'd1', 'd1n', 'd7', 'd7n']) g[k] = Math.round(tot[k] * f * (site === 'com' && k !== 'start' && k !== 'd1n' && k !== 'd7n' ? 0.9 : 1)); return g; });
+  return {all, weeks:W, groups, site:F.site || null, lang:F.lang || null};
 }
 VIEW.trakt = () => {
   if (!FN){ fnLoad(); return '<p class="note">Henter …</p>'; }
-  if (FN.err) return card('Trakt', '<p class="warn">' + esc(FN.err) + '</p>', 'Er migreringen supabase/migrations/20261107160000_funnel_tier.sql (før den 20261007150000_funnel.sql) kjørt?');
+  const G = FN.groups;   // (every group side by side, from the funnel for everyone)
+  if (fnPicked() && !FNF) fnfLoad();
+  const FN0 = FN; { const FN = fnPicked() ? FNF || {wait:true} : FN0;
+  // the address and the language to look at (CB4): the choice, and every group side by side under the funnel
+  const sel = (id, opts, v) => '<select id="' + id + '">' + opts.map(([k, nm]) => '<option value="' + k + '"' + (k === v ? ' selected' : '') + '>' + esc(nm) + '</option>').join('') + '</select>';
+  const pick = '<div class="card"><label>Adresse ' + sel('fnSite', FN_SITE, FN_F.site) + '</label> <label>Språk ' + sel('fnLang', FN_LANG, FN_F.lang) + '</label> <span class="note">' +
+    (FN0.nosplit ? 'Delingen etter adresse og språk kommer når migreringen supabase/migrations/20261214200000_cb4_felles.sql er kjørt.' : 'Hele trakten under gjelder bare spillerne valgt her. Adressen er den spilleren kom inn på første gang.') + '</span></div>';
+  if (FN.wait) return pick + '<p class="note">Henter …</p>';
+  if (FN.err) return pick + card('Trakt', '<p class="warn">' + esc(FN.err) + '</p>', FN.split ? 'Er migreringen supabase/migrations/20261214200000_cb4_felles.sql kjørt?' : 'Er migreringen supabase/migrations/20261107160000_funnel_tier.sql (før den 20261007150000_funnel.sql) kjørt?');
   const A = FN.all || {}, s0 = Math.max(1, A.start || 0), r = (v, of) => of ? Math.round(v / of * 100) + ' %' : '–';
   let worst = null;
   for (let i = 1; i < FN_STEPS.length; i++){ const a = A[FN_STEPS[i - 1][0]] || 0, b = A[FN_STEPS[i][0]] || 0, fall = a ? 1 - b / a : 0; if (a && (!worst || fall > worst.fall)) worst = {i, fall}; }
@@ -28,14 +60,18 @@ VIEW.trakt = () => {
   // before are the zero to compare with
   const tierK = A.tier == null ? kpi('Kjøpt trinn innen dag 7', '–', 'migreringen 20261107160000_funnel_tier.sql er ikke kjørt')
     : kpi('Kjøpt trinn innen dag 7', r(A.tier7 || 0, A.d7n || 0), nf(A.tier7 || 0, 0) + ' av ' + nf(A.d7n || 0, 0) + ' som har hatt sju dager · så langt ' + nf(A.tier || 0, 0) + ' av ' + nf(A.start || 0, 0));
-  return '<div class="grid">' + kpi('Åpnet spillet', nf(A.start || 0, 0), 'med statistikk') + back('d1', 'Tilbake etter 1 døgn') + back('d7', 'Tilbake etter 7 dager') + back('d30', 'Tilbake etter 30 dager') + tierK + '</div>' +
+  const gName = g => (FN_SITE.find(x => x[0] === g.site) || [0, g.site])[1].replace(/ \(.*\)$/, '') + ' · ' + (FN_LANG.find(x => x[0] === g.lang) || [0, g.lang])[1];
+  const groups = G ? card('Per adresse og språk', table(G, [['site', 'Adresse og språk', (v, x) => esc(gName(x))], ['start', 'Startet', v => nf(v, 0)], ['catch', 'Fangst', (v, x) => r(v, x.start)],
+      ['land1', '1. levering', (v, x) => r(v, x.start)], ['land3', '3. levering', (v, x) => r(v, x.start)], ['reg', 'Registrert', (v, x) => r(v, x.start)], ['d1', 'Dag 1', (v, x) => r(v, x.d1n)], ['d7', 'Dag 7', (v, x) => r(v, x.d7n)]]),
+      'Alle spillerne som deler bruksstatistikk, delt etter adressen de kom inn på første gang og språket de spiller på. «Ukjent» adresse er de som startet før 14.12.2026, da spillet begynte å sende den. Dag 1 og 7 regnes av dem som har hatt så lang tid.') : '';
+  return pick + '<div class="grid">' + kpi('Åpnet spillet', nf(A.start || 0, 0), 'med statistikk') + back('d1', 'Tilbake etter 1 døgn') + back('d7', 'Tilbake etter 7 dager') + back('d30', 'Tilbake etter 30 dager') + tierK + '</div>' +
     '<div class="card"><button id="fnR">Oppdater</button> <span class="note">Fra konvolutten til tredje levering og registrering, og hvor mange som kommer tilbake. Bare spillere som deler bruksstatistikk. Endre én ting om gangen og se på tallene før neste.</span></div>' +
     card('Trakten', '<table><tr><th>Steg</th><th>Spillere</th><th></th><th>Av alle</th><th>Av forrige</th></tr>' + rows + '</table>',
       worst ? 'Størst frafall før «' + esc(FN_STEPS[worst.i][1]) + '»: ' + Math.round(worst.fall * 100) + ' % kommer ikke videre. Der er neste sted å gjøre noe.' : '') +
     card('Per uke de startet', table(FN.weeks, [['wk', 'Uke fra', v => esc(String(v).slice(0, 10))], ['start', 'Startet'], ['catch', 'Fangst', (v, x) => r(v, x.start)], ['land1', '1. levering', (v, x) => r(v, x.start)],
       ['land3', '3. levering', (v, x) => r(v, x.start)], ['reg', 'Registrert', (v, x) => r(v, x.start)], ['d1', 'Dag 1', (v, x) => r(v, x.d1n)], ['d7', 'Dag 7', (v, x) => r(v, x.d7n)], ['d30', 'Dag 30', (v, x) => r(v, x.d30n)],
       ['tier', 'Trinn ≤ dag 7', (v, x) => v == null ? '–' : r(v, x.start)]]),
-      'Andel av dem som startet den uka. Dag 1, 7 og 30 regnes av dem som har hatt så lang tid. «Trinn ≤ dag 7» er kjøpt kniv, høtt eller et annet trinn innen sju dager (fra 07.11.2026); en uke som ikke er sju dager gammel, er ikke ferdig.') + opView() + tuView() + ttView() + hbView() + ovView() + rgView();
+      'Andel av dem som startet den uka. Dag 1, 7 og 30 regnes av dem som har hatt så lang tid. «Trinn ≤ dag 7» er kjøpt kniv, høtt eller et annet trinn innen sju dager (fra 07.11.2026); en uke som ikke er sju dager gammel, er ikke ferdig.') + groups + opView() + tuView() + ttView() + hbView() + ovView() + rgView(); }
 };
 // ---------- the opening for every new player, from the saves (supabase/migrations/20261201230000_apning.sql; core/05-vessels.js openSum;
 // Jonas 01.12.2026 «Tell fra lagringene») ----------
@@ -46,8 +82,17 @@ VIEW.trakt = () => {
 let OPN = null; const OPN_DAYS = 14;
 async function opLoad(){ await null; try { OPN = DEMO ? opDemo() : await rpc('admin_opening', {days:OPN_DAYS}); } catch (e){ OPN = {err:e.message}; } if (TAB === 'trakt') render(); }
 function opDemo(){ const st = {}; let n = 640; for (const [id] of TUT_STEPS){ n = Math.round(n * 0.97); st[id] = n; }
-  return {days:14, since:'2026-12-03', accounts:1400, nosave:114, old:3, saved:1286, tk:780, pk:700, mp:690, naust:640, no3d:22, f1:Math.round(st.sail * 0.99), ln1:Math.round(st.cast2 * 0.99), ln3:300, dn:st.goal, st,
+  return {days:14, since:'2026-12-03', accounts:1400, nosave:114, old:3, saved:1286, tk:780, pk:700, mp:690, naust:640, no3d:22, f1:Math.round(st.sail * 0.99), ln1:Math.round(st.cast2 * 0.99), ln2:360, ln3:300, dn:st.goal, st,
+    lm:900, lt:880, le:520, lr:470, ltk:430, o36:1100, o36_ln1:170, o36_ln2:100, o36_ln3:88,
     fra:[{fra:'tt-trailer', n:520, tk:330, pk:300, mp:296, naust:280, f1:240, ln1:220, dn:200}, {fra:'tt-nordlys', n:180, tk:100, pk:92, mp:91, naust:85, f1:70, ln1:60, dn:52}]}; }
+// a short funnel of its own under the opening (steg 254): each step's count and its share of the one before; nothing when the server's
+// function is from before it (the field missing)
+function opSub(title, steps, foot){
+  if (steps[0][2] == null) return '';
+  let prev = null;
+  const rows = steps.map(([, nm, n]) => { n = n || 0; const of = prev ? Math.round(n / prev * 100) + ' %' : ''; prev = n; return '<tr><td>' + esc(nm) + '</td><td>' + nf(n, 0) + '</td><td class="note" style="white-space:nowrap">' + of + '</td></tr>'; }).join('');
+  return card(title, '<table><tr><th>Steg</th><th>Spillere</th><th>Av forrige</th></tr>' + rows + '</table>', foot);
+}
 function opView(){
   if (!OPN){ opLoad(); return '<p class="note">Henter …</p>'; }
   if (OPN.err) return card('Åpningen for alle nye', '<p class="warn">' + esc(OPN.err) + '</p>', 'Er migreringen supabase/migrations/20261201230000_apning.sql kjørt?');
@@ -56,16 +101,20 @@ function opView(){
     ['naust', 'Naustet' + (O.no3d ? ' (' + nf(O.no3d, 0) + ' uten 3D)' : ''), O.naust]];
   // (the first fish comes aboard while the step «fish» is on, and the first landing before «land» is marked done: each goes before its step)
   for (const [id, nm] of TUT_STEPS){ if (id === 'fish') steps.push(['f1', 'Første fisk om bord', O.f1]); if (id === 'land') steps.push(['ln1', 'Første levering', O.ln1]); steps.push(['t_' + id, 'Første tur: ' + nm, st[id]]); }
-  steps.push(['dn', 'Første tur ferdig', O.dn], ['ln3', 'Tredje levering', O.ln3]);
+  steps.push(['dn', 'Første tur ferdig', O.dn]); if (O.ln2 != null) steps.push(['ln2', 'Andre levering', O.ln2]); steps.push(['ln3', 'Tredje levering', O.ln3]);
   let prev = null, worst = null;
   const rows = steps.map(([k, nm, n], i) => { n = n || 0; const w = Math.round(n / base * 100), fall = prev ? 1 - n / prev : 0;
-    if (prev && n < prev && k !== 'ln3' && (!worst || fall > worst.fall)) worst = {nm, fall};
-    const of = prev ? Math.round(n / prev * 100) + ' %' : ''; if (k !== 'ln3') prev = n || prev;
+    if (prev && n < prev && k !== 'ln2' && k !== 'ln3' && (!worst || fall > worst.fall)) worst = {nm, fall};
+    const of0 = k === 'ln3' && O.ln2 != null ? O.ln2 : prev, of = of0 ? Math.round(n / of0 * 100) + ' %' : ''; if (k !== 'ln2' && k !== 'ln3') prev = n || prev;   // (the third landing of the second)
     return '<tr><td>' + esc(nm) + '</td><td>' + nf(n, 0) + '</td><td style="width:30%"><div class="bar"><i style="width:' + Math.min(100, w) + '%"></i></div></td><td class="note" style="white-space:nowrap">' + w + ' %</td><td class="note" style="white-space:nowrap">' + of + '</td></tr>'; }).join('');
   const pct = (v, x) => nf(v || 0, 0) + (x.n ? ' <span class="note" style="white-space:nowrap">' + Math.round((v || 0) / x.n * 100) + ' %</span>' : '');
   return card('Åpningen for alle nye (fra lagringene)', '<p class="note">Kontoer laget de siste ' + (O.days || OPN_DAYS) + ' dagene' + (O.since ? ' (fra ' + esc(String(O.since).slice(0, 10)) + ', da den første nye starten kom)' : '') + ', også de som ikke deler statistikk. Lest fra sammendraget i lagringen, ingenting hentet fra enheten.' +
       (O.old ? ' ' + nf(O.old, 0) + ' spill begynt før dette er holdt utenfor.' : '') + '</p><table><tr><th>Steg</th><th>Spillere</th><th></th><th>Av nye</th><th>Av forrige</th></tr>' + rows + '</table>',
       (worst ? 'Størst frafall før ' + (/^«/.test(worst.nm) ? esc(worst.nm) : '«' + esc(worst.nm) + '»') + ': ' + Math.round(worst.fall * 100) + ' % kommer ikke videre. ' : '') + '«Første lagring» mangler for dem som gikk før spillet rakk å lagre. Første tur ferdig teller som alle trinnene.') +
+    opSub('Brevet, steg for steg', [['lm', 'Spill med brevets målepunkter', O.lm], ['lt', 'Brevet vist', O.lt], ['le', 'Konvolutten åpnet', O.le], ['lr', '«Ta over» vist (brevet åpnet helt)', O.lr], ['ltk', '«Ta over» trykket', O.ltk]],
+      'Bare spill fra utgaven med målepunktene i brevet (steg 254, 10.12.2026). Hvert trinn lagres med en gang, og lagringen går opp når siden legges bort eller lukkes.') +
+    opSub('Fra første til tredje levering (spill eldre enn 36 timer)', [['o36', 'Spill begynt for minst 36 timer siden', O.o36], ['o36_ln1', 'Første levering', O.o36_ln1], ['o36_ln2', 'Andre levering', O.o36_ln2], ['o36_ln3', 'Tredje levering', O.o36_ln3]],
+      'De yngre spillene har ikke rukket neste levering, så de er holdt utenfor her. Måltallet for Første uka (docs/planer/forste-uka.md) er andre levering av første.') +
     card('Per lenke (?fra=)', table(O.fra || [], [['fra', 'Lenke', v => esc(v)], ['n', 'Spill med lagring'], ['tk', '«Ta over»', pct], ['pk', '«Start her»', pct], ['mp', 'Kartet', pct], ['naust', 'Naustet', pct], ['f1', 'Første fisk', pct], ['ln1', 'Levert', pct], ['dn', 'Første tur ferdig', pct]]),
       'Én lenke per video eller annonse, for eksempel detstorebla.no/?fra=tt-fratil-v2. Lenka lagres i spillet når det begynner, så en konto som gikk før første lagring, har ingen lenke. Trinnene i første tur per lenke står ikke her, bare hovedstegene.');
 }

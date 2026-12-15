@@ -318,7 +318,10 @@ async function cloudGate(){
     }
     try { await guestStart(); CLOUD.ready = true; }
     catch (e){ console.error(e); CLOUD.on = false; return; }   // no anonymous sign-in to be had (no network): the game on the device alone
-    try { const h = await cloudRpc('tm_hello', {meta:cloudMeta()}); CLOUD.consent = h ? h.consent : null; } catch (e){ console.error(e); }
+    // (steg 254, docs/planer/forste-uka.md: the hello is not waited for here. It holds only the guest's consent, which nothing asks before
+    // the letter, the start and the boat's name are done (cloudStart waits for CLOUD.hello); waited for, a slow line held the letter back
+    // up to the call's 15 s: «tm_hello timeout» 265 times from 118 players in four days of December. save_put4 makes the player's row itself)
+    CLOUD.hello = (async () => cloudRpc('tm_hello', {meta:cloudMeta()}))().then(h => { CLOUD.consent = h ? h.consent : null; }, e => { console.error(e); });
     if (typeof bootgReport === 'function') bootgReport();   // a start before that locked: told now (11-boot.js BOOTG)
     return;
   }
@@ -332,7 +335,7 @@ async function cloudGate(){
         'This device has no network, so the sign-in cannot be renewed now. You can play on with the game on this device. Nothing is saved to the account until you sign in again with a network.') + '</p>' : '') +
       '<div class="cg-btns">' + cloudBtn('cgIn', cloudL('Logg inn', 'Sign in'), true) + cloudBtn('cgUp', cloudL('Lag konto', 'Create account')) + (offline ? cloudBtn('cgOffline', cloudL('Spill uten nett', 'Play offline')) : '') + '</div>' +
       '<p class="cg-fine">' + cloudL('Når du lager konto, godtar du <a href="vilkar.html">vilkårene</a>. Les hvordan vi behandler opplysninger i <a href="personvern.html">personvernerklæringen</a>.',
-        'By creating an account you accept the <a href="vilkar.html">terms</a>. Read how we handle your data in the <a href="personvern.html">privacy policy</a>.') + '</p>');
+        'By creating an account you accept the <a href="terms.html">terms</a>. Read how we handle your data in the <a href="privacy.html">privacy policy</a>.') + '</p>');
     document.getElementById('cgIn').onclick = () => CLOUD.ak.signIn();
     document.getElementById('cgUp').onclick = () => CLOUD.ak.signUp();
     return new Promise(res => { if (offline) document.getElementById('cgOffline').onclick = () => { cloudEvLater('sync_offline', {why:'innlogging', at:'gate'}); CLOUD.on = false; cloudGateHide(); res(); }; });
@@ -575,8 +578,12 @@ function cloudStart(){
   if (CLOUD.unsure){ syncBanner(); cloudRecheckLoop(); }
   if (CLOUD.fbAfter) setTimeout(() => { try { PHONE.open('tilbake'); } catch (e){ console.error(e); } }, 2500);
   // the question waits until the first-start dialog (company and boat names) is done and no other dialog is open
-  if (CLOUD.consent == null){ const iv = setInterval(() => { const m = document.getElementById('modal'); if (S.intro && S.boatName && m && m.hidden){ clearInterval(iv); setTimeout(cloudAsk, 1500); } }, 2000); }
-  else if (CLOUD.consent) cloudBegin();
+  // (a guest's consent comes with the hello, which the start did not wait for: CLOUD.hello, cloudGate)
+  const consentGo = () => {
+    if (CLOUD.consent == null){ const iv = setInterval(() => { const m = document.getElementById('modal'); if (S.intro && S.boatName && m && m.hidden){ clearInterval(iv); setTimeout(cloudAsk, 1500); } }, 2000); }
+    else if (CLOUD.consent) cloudBegin();
+  };
+  if (CLOUD.hello) CLOUD.hello.then(consentGo); else consentGo();
   setTimeout(() => { if (typeof logoCheck === 'function') logoCheck(); }, 5000);   // a logo the admin took away (ui/10j-paint.js)
   // each minute when the game has changed (Jonas 05.10.2026: «Kan progresjon lastes opp oftere til database?»; was three), and when the app
   // goes to the background: Android often ends a page in the background without a pagehide
@@ -591,7 +598,10 @@ function cloudStart(){
   // calls to the database: docs/planer/drift-billig-og-stabil.md V1 A); a database without it: the head
   setInterval(() => { if (!document.hidden) cloudBeat(); }, BEAT_MS);
   setInterval(() => { if (!document.hidden && CLOUD.noBeat) cloudCheckHead(); }, 120000); setTimeout(() => { if (CLOUD.noBeat) cloudCheckHead(); }, 20000);
-  pushStart(); worldStart(); shopStart(); try { MBC.start(); } catch (e){ console.error(e); } guestGift(); namesApply(); setTimeout(nameCheck, 6000); guestOpenAsk();
+  // (a new guest's row in players is made by the hello, which the start no longer waits for, CLOUD.hello: the shared world's ticket and
+  // position (rt_ticket, pos_put) refuse a player without it, and a refused ticket keeps the relay off for ten minutes, so these wait for it)
+  const worldGo = () => { pushStart(); worldStart(); shopStart(); try { MBC.start(); } catch (e){ console.error(e); } guestGift(); namesApply(); setTimeout(nameCheck, 6000); guestOpenAsk(); };
+  if (CLOUD.hello) CLOUD.hello.then(worldGo); else worldGo();
   window.addEventListener('pagehide', () => { cloudSaveSoon(true); if (CLOUD.sid) cloudFlush(true); });
 }
 // Material changes to the terms and the privacy policy, told in the game (the terms' § 13 and the policy's last section promise it).
@@ -606,12 +616,12 @@ const NOTES = [
     text: now => [(now ? 'Vilkårene og personvernerklæringen er endret fra 15. januar 2027.' : 'Vilkårene og personvernerklæringen endres fra 15. januar 2027.') +
       ' Det nye gjelder advarsler og stengning når lagringen er endret utenfor spillet, og hvordan du klager.',
       (now ? 'The terms and the privacy policy have changed from 15 January 2027.' : 'The terms and the privacy policy change from 15 January 2027.') +
-      ' The changes cover warnings and closing an account when the save has been changed outside the game, and how to appeal. The pages are in Norwegian.'],
-    pages:[['vilkar', 'Vilkårene', 'Terms', 'endringer-2027'], ['personvern', 'Personvern', 'Privacy', 'endringer-2027']]},
+      ' The changes cover warnings and closing an account when the save has been changed outside the game, and how to appeal.'],
+    pages:[['vilkar', 'Vilkårene', 'Terms', 'endringer-2027', 'changes-2027'], ['personvern', 'Personvern', 'Privacy', 'endringer-2027', 'changes-2027']]},
   {key:'dsb_priv_lag_2026', from:Date.UTC(2026, 11, 7, 23), end:Date.UTC(2027, 1, 8), made:Date.UTC(2026, 11, 7, 23), title:['Nytt i personvernerklæringen', 'Privacy policy updated'],
     text: () => ['Personvernerklæringen har to nye deler fra 8. desember 2026: hva medlemmene i et fiskarlag og vennene dine i spillet ser om deg, og hva du selv velger å dele. Du bestemmer selv om du er med i et lag og hvem du er venn med.',
-      'The privacy policy has two new sections from 8 December 2026: what the members of a fishing crew and your friends in the game see about you, and what you choose to share. You decide whether to join a crew and who your friends are. The page is in Norwegian.'],
-    pages:[['personvern', 'Personvern', 'Privacy', 'endringer-fiskarlag']]},
+      'The privacy policy has two new sections from 8 December 2026: what the members of a fishing crew and your friends in the game see about you, and what you choose to share. You decide whether to join a crew and who your friends are.'],
+    pages:[['personvern', 'Personvern', 'Privacy', 'endringer-fiskarlag', 'team']]},
 ];
 let noteShown = false;
 function termsNote(tries){
@@ -626,7 +636,8 @@ function termsNote(tries){
   noteShown = true;
   try { localStorage.setItem(n.key + ':' + (CLOUD.user.id || ''), String(Date.now())); } catch (e){}
   // (the pages as buttons, so they are as easy to hit as the dialog's own; in a tab of their own, as in Settings, so the game stays)
-  const a = p => '<a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="' + p[0] + '.html#' + p[3] + '" target="_blank" rel="noopener">' + cloudL(p[1], p[2]) + '</a>';
+  // (in English the English page and its own anchor, p[4]: steg 235)
+  const en = cloudLang() === 'en', a = p => '<a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="' + legalHref(p[0], en) + '#' + (en ? p[4] : p[3]) + '" target="_blank" rel="noopener">' + cloudL(p[1], p[2]) + '</a>';
   const t = n.text(Date.now() >= n.from);
   modal('<div class="ob"><h2>' + cloudL(n.title[0], n.title[1]) + '</h2><p>' + cloudL(t[0], t[1]) +
     '</p><div class="btns">' + n.pages.map(a).join('') + '<button class="btn primary" data-close>' + cloudL('OK', 'OK') + '</button></div></div>');
@@ -636,7 +647,7 @@ function cloudAsk(){
   modal('<div class="ob"><h2>' + cloudL('Bruksstatistikk', 'Usage statistics') + '</h2><p>' +
     cloudL('Vil du dele hvordan du spiller, for å gjøre spillet bedre? Det gjelder spilletid, hvilke deler av spillet du bruker, feil og bildetakt. Vi lagrer ikke IP-adressen din eller hvor du er, og du kan ombestemme deg i Innstillinger.', 'Will you share how you play, to make the game better? That is play time, which parts of the game you use, errors and frame rate. We do not store your IP address or where you are, and you can change your mind in Settings.') +
     '</p><label for="cgYear">' + cloudL('Fødselsår', 'Year of birth') + '</label><input id="cgYear" type="number" inputmode="numeric" min="' + (y - 100) + '" max="' + y + '" placeholder="' + (y - 30) + '">' +
-    '<p class="note">' + cloudL('Under 13 år kan du ikke samtykke selv (personopplysningsloven § 5), og da deles ingenting.', 'Under 13 you cannot consent yourself, and then nothing is shared.') + ' <a href="personvern.html" target="_blank">' + cloudL('Personvern', 'Privacy') + '</a></p>' +
+    '<p class="note">' + cloudL('Under 13 år kan du ikke samtykke selv (personopplysningsloven § 5), og da deles ingenting.', 'Under 13 you cannot consent yourself, and then nothing is shared.') + ' <a href="' + legalHref('personvern', cloudLang() === 'en') + '" target="_blank">' + cloudL('Personvern', 'Privacy') + '</a></p>' +
     '<div class="btns"><button class="btn" id="cgNo" data-close>' + cloudL('Nei takk', 'No thanks') + '</button><button class="btn primary" id="cgYes" data-close>' + cloudL('Ja, del', 'Yes, share') + '</button></div></div>');
   const ans = yes => { const by = +(document.getElementById('cgYear') || {}).value || null; cloudConsent(yes, by); };
   document.getElementById('cgYes').addEventListener('click', () => ans(true)); document.getElementById('cgNo').addEventListener('click', () => ans(false));
@@ -653,7 +664,9 @@ function cloudBegin(){
   CLOUD.sent = Date.now();
   setInterval(() => { if (!document.hidden) CLOUD.active += 5; if (typeof G3 !== 'undefined' && G3._debug && !document.hidden){ const f = G3._debug.fps; if (f > 0) CLOUD.fps.push(f); } }, 5000);
   setInterval(() => cloudFlush(false), 60000);
-  cloudEv('start', {});
+  // the address the game came by and the language it is in, for the funnel per address and language in /admin (CB4, steg 236;
+  // admin_funnel_split): 'com' on thecoldbluegame.com (or ?site=com), 'no' on detstorebla.no, as gameLang reads the address
+  cloudEv('start', {site:gameLang() === 'en' ? 'com' : 'no', lang:(cloudS() || {}).lang || gameLang()});
   try { const q = JSON.parse(sessionStorage.getItem('dsb_evq') || '[]'); sessionStorage.removeItem('dsb_evq'); for (const e of q) cloudEv(e[0], e[1]); } catch (e){}   // (cloudEvLater)
   if (typeof BOOTW !== 'undefined' && BOOTW.res) cloudEv('boot', BOOTW.res);   // how long the start took, step by step (11-boot.js bootDone)
   if (typeof boot3dSend === 'function') boot3dSend();   // and the 3D view's first picture, if it came before the cloud (11-boot.js)
@@ -1358,7 +1371,7 @@ function cloudCard(){
     '<button class="ph-btn alt" data-pa="cloudSignIn">' + L2('Har du konto? Logg inn', 'Have an account? Sign in') + '</button>' +
     '<label><span>' + L2('Del bruksstatistikk', 'Share usage statistics') + '</span><input type="checkbox" data-pa="cloudStat"' + (CLOUD.consent ? ' checked' : '') + '></label>' +
     '<p class="ph-note">' + [['vilkar', 'Vilkår', 'Terms'], ['personvern', 'Personvern', 'Privacy'], ['kilder', 'Kilder', 'Sources'], ['kontakt', 'Kontakt', 'Contact']]
-      .map(([f, no, en]) => '<a href="' + f + '.html" target="_blank" rel="noopener">' + L2(no, en) + '</a>').join(' · ') + '</p></div>';
+      .map(([f, no, en]) => '<a href="' + legalHref(f, cloudLang() === 'en') + '" target="_blank" rel="noopener">' + L2(no, en) + '</a>').join(' · ') + '</p></div>';
   return '<div class="ph-card"><h4>' + L2('Konto', 'Account') + '</h4><p class="ph-note">' + (CLOUD.lost ? L2('Kontoen: ', 'Account: ') : L2('Logget inn som ', 'Signed in as ')) + (u.email || '').replace(/</g, '&lt;') + '.' +
     (CLOUD.lost ? '' : ' ' + L2('Spillet lagres også på kontoen, så du kan fortsette på en annen enhet.', 'The game is also saved to the account, so you can go on from another device.')) + '</p><p class="ph-note" id="syncNote">' + cloudStatusText() + '</p>' +
     (CLOUD.lost ? '<button class="ph-btn p" data-pa="cloudRelog">' + L2('Logg inn igjen', 'Sign in again') + '</button>' : '') +
@@ -1369,7 +1382,7 @@ function cloudCard(){
     '<button class="ph-btn alt" data-pa="cloudOut">' + L2('Logg ut', 'Sign out') + '</button><button class="ph-btn alt" data-pa="cloudDel">' + L2('Slett kontoen', 'Delete the account') + '</button>' +
     // the pages beside the game (src/legal/), in a tab of their own so the game stays where it is
     '<p class="ph-note">' + [['vilkar', 'Vilkår', 'Terms'], ['personvern', 'Personvern', 'Privacy'], ['kilder', 'Kilder', 'Sources'], ['kontakt', 'Kontakt', 'Contact']]
-      .map(([f, no, en]) => '<a href="' + f + '.html" target="_blank" rel="noopener">' + L2(no, en) + '</a>').join(' · ') + '</p></div>';
+      .map(([f, no, en]) => '<a href="' + legalHref(f, cloudLang() === 'en') + '" target="_blank" rel="noopener">' + L2(no, en) + '</a>').join(' · ') + '</p></div>';
 }
 // the earlier saves, once asked for: the one this device had before, and the account's last ten
 function histRows(){
@@ -1415,7 +1428,7 @@ function cloudAct(a, d){
   if (a === 'cloudRefShare'){ refShare(); return true; }
   if (a === 'cloudRefLoad'){ CLOUD.ref = null; refLoad(); return true; }
   if (a === 'cloudName'){ const v = String(($('accUser') || {}).value || '').trim(); const w = v ? nameWhy(v) : cloudL('Skriv et brukernavn først.', 'Type a player name first.'); if (w){ toast(w, 6000); const n = $('accUserNote'); if (n){ n.textContent = w; n.classList.add('bad'); } return false; } nameTake(v); return true; }
-  if (a === 'cloudBoat'){ const v = String(($('accBoat') || {}).value || '').trim(); if (!v) return false; boatChristen(v); return true; }
+  if (a === 'cloudBoat'){ const v = String(($('accBoat') || {}).value || '').trim(); if (!v) return false; boatChristenAsk(v); return true; }
   if (a === 'cloudRestore'){ cloudRestore(d && d.id); return true; }
   if (a === 'cloudStat'){ cloudConsent(!CLOUD.consent, null); return true; }
   if (a === 'cloudPush'){ pushToggle(); return true; }
@@ -1475,7 +1488,7 @@ function guestAsk(why){
     '<div class="btns"><button class="btn" id="regLater" data-close>' + (due ? cloudL('Ikke nå', 'Not now') : cloudL('Senere', 'Later')) + '</button><button class="btn primary" id="regGo">' + cloudL('Registrer meg', 'Register') + '</button></div>' +
     '<p class="note">' + cloudL('Med Google, Apple eller e-post. ', 'With Google, Apple or e-mail. ') + '<a href="#" id="regIn">' + cloudL('Har du konto? Logg inn', 'Have an account? Sign in') + '</a>' +
     (due ? '<br>' + cloudL('Til da kan du se deg rundt, hvile og levere det som er om bord, men båten går ikke ut.', 'Until then you can look round, rest and land what is aboard, but the boat does not go out.') : '') +
-    ' · <a href="personvern.html" target="_blank" rel="noopener">' + cloudL('Personvern', 'Privacy') + '</a></p></div>');
+    ' · <a href="' + legalHref('personvern', cloudLang() === 'en') + '" target="_blank" rel="noopener">' + cloudL('Personvern', 'Privacy') + '</a></p></div>');
   document.getElementById('regGo').onclick = () => guestRegister(false);
   document.getElementById('regIn').onclick = e => { e.preventDefault(); guestRegister(true); };
   cloudEv('reg_ask', {why, lands:S.landN || 0});
@@ -1508,7 +1521,7 @@ function namesKeep(o){ try { localStorage.setItem(NAMES_KEY, JSON.stringify(o));
 async function namesApply(){
   if (!CLOUD.on || !CLOUD.user || CLOUD.guest) return;
   const k = namesKept(); if (!k.boat && !k.user) return;
-  if (k.boat && S.unnamed) boatChristen(k.boat); delete k.boat;
+  if (k.boat && S.unnamed) boatChristenAsk(k.boat, () => {}); delete k.boat;   // (a name the filter refuses is dropped: nameNudge asks again)
   let r = null; if (k.user){ r = await nameTake(k.user, true); if (r === 'ok' || r === 'taken' || r === 'bad') delete k.user; }
   if (k.user) namesKeep(k); else try { localStorage.removeItem(NAMES_KEY); } catch (e){}
   if (r === 'taken' || r === 'bad') nameAsk(r);
@@ -1563,14 +1576,18 @@ function nameAsk(why, reason){
     modal('<div class="ob"><h2>' + cloudL('Velg et brukernavn', 'Choose a player name') + '</h2><p>' + lead + '</p>' +
       '<label for="nmUser">' + cloudL('Brukernavn', 'Player name') + '</label><input id="nmUser" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="' + cloudL('F.eks. Havfisker88', 'e.g. Seafarer88') + '">' +
       '<p class="note" id="nmUserNote">' + cloudL('Vi har foreslått et navn. Bruk ikke fullt navn. Du kan endre det senere under Innstillinger, Konto.', 'We have suggested a name. Do not use your full name. You can change it later in Settings, Account.') + '</p>' +
-      (S.unnamed ? '<label for="nmBoat2">' + cloudL('Døp båten', 'Name the boat') + '</label><input id="nmBoat2" maxlength="20" autocomplete="off" placeholder="' + cloudL('F.eks. Havbris', 'e.g. Havbris') + '">' : '') +
+      (S.unnamed ? '<label for="nmBoat2">' + cloudL('Døp båten', 'Name the boat') + '</label><input id="nmBoat2" maxlength="20" autocomplete="off" placeholder="' + cloudL('F.eks. Havbris', 'e.g. Havbris') + '"><p class="note" id="nmBoat2Note"></p>' : '') +
       '<div class="btns"><button class="btn primary" id="nmUserGo">' + cloudL('Lagre', 'Save') + '</button></div></div>');
     const note = document.getElementById('nmUserNote'), go = document.getElementById('nmUserGo');
     nameSuggest().then(v => { const e = document.getElementById('nmUser'); if (e && !e.value && v) e.value = v; });
     go.onclick = async () => { const v = String(document.getElementById('nmUser').value || '').trim();
       const w = v ? nameWhy(v) : cloudL('Skriv et brukernavn, ett ord på 3–20 tegn.', 'Type a player name, one word of 3–20 characters.'); if (w){ note.textContent = w; note.classList.add('bad'); return; }
-      go.disabled = true; const r = await nameTake(v, true); go.disabled = false;
-      if (r === 'ok'){ const bn = String((document.getElementById('nmBoat2') || {}).value || '').trim(); if (bn && S.unnamed) boatChristen(bn); document.getElementById('modal').hidden = true; stop(); }
+      // (the boat's name is asked of the word filter before the player's name is taken, so a name it refuses keeps the card open; CB5)
+      const bn = String((document.getElementById('nmBoat2') || {}).value || '').trim(), bnote = document.getElementById('nmBoat2Note');
+      go.disabled = true; if (bn && S.unnamed && !(await boatNameOk(bn))){ go.disabled = false; if (bnote){ bnote.textContent = boatNameBad(); bnote.classList.add('bad'); } return; }
+      if (bnote){ bnote.textContent = ''; bnote.classList.remove('bad'); }
+      const r = await nameTake(v, true); go.disabled = false;
+      if (r === 'ok'){ if (bn && S.unnamed) boatChristen(bn); document.getElementById('modal').hidden = true; stop(); }
       else if (r === 'taken') note.textContent = cloudL('«' + v + '» er tatt. Velg et annet.', '«' + v + '» is taken. Choose another.');
       else if (r === 'bad') note.textContent = cloudL('Det navnet går ikke. Velg et annet.', 'That name will not do. Choose another.');
       else { document.getElementById('modal').hidden = true; stop(); toast(cloudL('Kunne ikke lagre brukernavnet nå. Du blir spurt igjen neste gang.', 'Could not save the player name now. You will be asked again next time.')); } };
@@ -1584,6 +1601,17 @@ function guestOpenAsk(){
   const go = () => { if (tutOn()) return; const m = document.getElementById('modal'); if (m && !m.hidden){ setTimeout(go, 4000); return; } if (CLOUD.openAsked) return; CLOUD.openAsked = true; guestAsk(guestDue() ? 'due' : 'soft'); };
   setTimeout(go, 6000);
 }
+// CB5 (steg 250): the server's word filter is asked before the boat is named (boat_name_check, supabase/migrations/20261215120000_cb5_batnavn.sql;
+// the same test as the player's name). Without the cloud, offline, or a server without the function (404) or that says 'wait' (asked too
+// often), the name goes through: the server washes it for the others where it is read anyway («Ukjent båt»), and the player keeps it.
+// ok() at once without the cloud (the artifact, the tests), else when the server has answered; bad(why) when it said no
+function boatNameAsk(nm, ok, bad){
+  nm = String(nm || '').trim(); if (!nm) return;
+  if (typeof CLOUD === 'undefined' || !CLOUD.on || !CLOUD.user){ ok(); return; }
+  cloudRpc('boat_name_check', {name:nm}).then(r => String(r || '').replace(/"/g, '') === 'bad' ? bad(boatNameBad()) : ok(), () => ok());
+}
+const boatNameOk = nm => new Promise(r => { if (!String(nm || '').trim()) r(false); else boatNameAsk(nm, () => r(true), () => r(false)); });
+const boatNameBad = () => cloudL('Det navnet går ikke. Andre spillere ser navnet, så velg et annet.', 'That name will not do. Other players see the name, so choose another.');
 // without the cloud (the artifact, the tests) there is no registering: the boat is named at the same point, after the second landing or
 // from the second opening (the tests, #notut, land many times and get it only when they ask). A registered player whose boat still goes
 // by her mark (the name was optional when the account was made; Jonas 17.11.2026: «mange spillere ikke har døpt båtene sine, så kanskje
@@ -1598,9 +1626,12 @@ function nameNudge(force){
   NAME_ASKED = true; if (cloud) S.nameNudgeN = (S.nameNudgeN || 0) + 1;
   const go = () => { const m = document.getElementById('modal'); if (m && !m.hidden){ setTimeout(go, 4000); return; } if (!S.unnamed) return;
     modal('<div class="ob"><h2>' + cloudL('Døp båten', 'Name the boat') + '</h2><p>' + cloudL('Båten har gått på registreringsmerket lenge nok. Hva skal hun hete?', 'The boat has gone by her registration mark long enough. What will she be called?') + (cloud ? ' ' + cloudL('Navnet males på skroget, og andre spillere ser det ved båten din.', 'The name is painted on the hull, and other players see it beside your boat.') : '') + '</p>' +
-      '<label for="nmBoat">' + cloudL('Båtens navn', 'Boat name') + '</label><input id="nmBoat" maxlength="20" autocomplete="off" placeholder="' + cloudL('F.eks. Havbris', 'e.g. Havbris') + '">' +
-      '<div class="btns"><button class="btn" data-close>' + cloudL('Senere', 'Later') + '</button><button class="btn primary" data-close id="nmGo">' + cloudL('Døp båten', 'Name her') + '</button></div></div>');
-    document.getElementById('nmGo').addEventListener('click', () => boatChristen(document.getElementById('nmBoat').value)); };
+      '<label for="nmBoat">' + cloudL('Båtens navn', 'Boat name') + '</label><input id="nmBoat" maxlength="20" autocomplete="off" placeholder="' + cloudL('F.eks. Havbris', 'e.g. Havbris') + '"><p class="note" id="nmBoatNote"></p>' +
+      '<div class="btns"><button class="btn" data-close>' + cloudL('Senere', 'Later') + '</button><button class="btn primary" id="nmGo">' + cloudL('Døp båten', 'Name her') + '</button></div></div>');
+    // (the card stays open until the name is painted on: a name the word filter refuses is said under the field; CB5, steg 250)
+    const go2 = document.getElementById('nmGo'), note = document.getElementById('nmBoatNote');
+    go2.addEventListener('click', () => { const v = String(document.getElementById('nmBoat').value || '').trim(); if (!v || go2.disabled) return;
+      go2.disabled = true; boatChristenAsk(v, w => { go2.disabled = false; note.textContent = w; note.classList.add('bad'); }, () => { go2.disabled = false; document.getElementById('modal').hidden = true; }); }); };
   setTimeout(go, 2500);
 }
 let NAME_ASKED = false;

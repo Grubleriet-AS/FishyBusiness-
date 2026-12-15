@@ -438,6 +438,12 @@ async def main():
             got = await pg.evaluate("u => Object.fromEntries(Object.entries(u).map(([k, v]) => [k, shopPayKind(v[0], v[1])]))", UAS)
             wrong = {k: [got.get(k), v[2]] for k, v in UAS.items() if got.get(k) != v[2]}
             check(not wrong, 'the way to pay per device: Apple Pay on Apple\'s own browsers, Google Pay in Chrome itself, the card alone inside another app and in Edge, Opera, Samsung\'s and Firefox', wrong or len(UAS))
+            # (the line seen in both formats: it was made clearer with the new wording, 10.12.2026)
+            for fmt, w_, h_ in (('staaende', 800, 1280), ('liggende', 1280, 800)):
+                await pg.set_viewport_size({'width': w_, 'height': h_}); await pg.wait_for_timeout(400)
+                await pg.evaluate("(async () => { PHONE.open('haill'); await new Promise(r => setTimeout(r, 300)); const t = document.querySelector('#phone [data-pa=sub][data-s=boost]'); if (t) t.click(); await new Promise(r => setTimeout(r, 300)); const f = document.querySelector('#phone .shop-fine'); if (f) f.scrollIntoView({block:'center'}); })()")
+                await pg.wait_for_timeout(300); await pg.screenshot(path=os.path.join(OUT, 'kjop-linje-%s.png' % fmt))
+            await pg.set_viewport_size({'width': 1100, 'height': 800}); await pg.evaluate("(async () => { PHONE.open('haill'); await new Promise(r => setTimeout(r, 300)); const t = document.querySelector('#phone [data-pa=sub][data-s=boost]'); if (t) t.click(); await new Promise(r => setTimeout(r, 300)); })()")
             async with pg.expect_navigation(url='**/checkout.stripe.test/**', timeout=45000):
                 await pg.evaluate("document.querySelector('#phone [data-pa=kbbuy][data-k=hp_h1]').click()")   # (the Boostere tab is on from the line above)
             co = [c for c in calls if c[0] == 'checkout']
@@ -446,6 +452,11 @@ async def main():
             # button names the ways to pay this browser has, Chromium here: Google Pay or card, not «paid by card»)
             check(co and co[-1][1].get('email') == 'spiller@test.no', 'the tap sends the account\'s e-mail with the purchase, for the payment page to open with', {'email': co[-1][1].get('email') if co else None})
             check(r['fine'] and 'Betal med Google Pay eller kort.' in r['fine'] and 'betalt med kort' not in r['fine'], 'the line under the button names the fast way to pay on this browser before the card', r['fine'])
+            # (10.12.2026, angrerettloven § 22 n: the player's express request for delivery at once and acknowledgement that the right of
+            # withdrawal is then lost, given by the tap on the button the line stands under; the tap says so to the server, which keeps it
+            # on the purchase and leaves out the box on Stripe's page, kjop.mjs gameConsent)
+            check(r['fine'] and 'ber du om' in r['fine'] and 'med én gang' in r['fine'] and 'angreretten' in r['fine'] and 'går tapt' in r['fine'], 'the line under the button has both the request for delivery at once and the acknowledgement that the right of withdrawal is then lost', r['fine'])
+            check(co and co[-1][1].get('consent') == 'knapp-2026-12-10', 'the tap sends the consent given at the button with the purchase', {'consent': co[-1][1].get('consent') if co else None})
             # 3. back from Stripe: the grants are given, the server told, nothing twice
             st['grants'] = [{'id': 7, 'product': 'haill', 'data': {'give': 'haill', 'type': 'haill'}},
                              {'id': 8, 'product': 'trim_turbo', 'data': {'give': 'trim', 'k': 'turbo', 'boat': cur}},

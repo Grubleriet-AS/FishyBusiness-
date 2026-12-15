@@ -35,10 +35,28 @@ function radioForecast(H){
   if (mx >= 13.9){ no += ' Kulingvarsel.'; eng += ' Gale warning.'; S.lastGale = S.t; }
   radio(no, eng);
 }
+// the rescue service's membership is paid by the game year (Jonas 15.12.2026, steg 245: «Ta betalt hvert år»; before, one payment lasted
+// for ever though the button said «per år»). S.memberY is the year paid for. At the year's first midnight it is renewed by itself when the
+// money is there, with a message, and otherwise it lapses, with a message; nothing else is taken. A save from before has no year: it counts
+// as paid for the year it is in, so no one pays twice for the same year
+function memberTick(H){
+  if (!S.member) return;
+  const y = yearH(H);
+  if (S.memberY == null){ S.memberY = y; return; }
+  if (S.memberY >= y) return;
+  const no = hbVis(PRICE.member, 'no') + ' kr', en = 'NOK ' + hbVis(PRICE.member, 'en');   // (each language its own: kr() follows the game's language now)
+  if (spendable() >= PRICE.member){
+    book('forsikring', -PRICE.member, 'Medlemskap i redningstjenesten ' + y, 'Rescue service membership ' + y); S.memberY = y;
+    msg('Redningstjenesten', 'Medlemskapet ditt er fornyet for ' + y + ': ' + no + '. Slep og hjelp med båten er gratis året ut.', 'Your membership is renewed for ' + y + ': ' + en + '. Tows and help with the boat are free for the rest of the year.');
+  } else {
+    S.member = false; S.memberY = null;
+    msg('Redningstjenesten', 'Medlemskapet ditt gikk ut ved nyttår: det var ikke penger til å fornye det (' + no + '). Du kan bli medlem igjen i Redning-appen.', 'Your membership ran out at the new year: there was not money to renew it (' + en + '). You can join again in the Rescue app.');
+  }
+}
 function hourly(){
   const H = S.t / 60, hr = gDate(H).getUTCHours();
   if (typeof taxDayMark === 'function') taxDayMark(H);   // a day at sea counts for the fisherman's deduction, whenever in the day
-  if (hr === 0){ checkTattoos(); payMates(); taxTick(H); bankDay(H); }   // the fleet and the crew's years are checked once a day (the day wages are gone: Økonomi 2, Ø2)
+  if (hr === 0){ checkTattoos(); payMates(); taxTick(H); bankDay(H); memberTick(H); }   // the fleet and the crew's years are checked once a day (the day wages are gone: Økonomi 2, Ø2)
   // the company hears it if any vessel does: in port, with mobile coverage, or on VHF
   const bars = Math.max(0, ...S.fleet.map(v => { const vb = vget(v, 'boat'); return vb.status === 'port' ? 4 : coverage(vb.pos); })), vhf = S.fleet.some(v => (vget(v, 'equip') || {}).vhf);
   // gale warning ahead (coast radio on VHF, or text message when there is coverage)

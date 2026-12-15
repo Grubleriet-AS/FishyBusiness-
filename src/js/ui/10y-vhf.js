@@ -398,7 +398,7 @@ const VHFR = (() => {
     else {
       h.push('<button type="button" class="vhf-tog' + (on ? ' on' : '') + '" data-v="on" aria-pressed="' + on + '"><span>' + L('VHF-tale', 'VHF talk') + '</span><i>' + (on ? L('På', 'On') : L('Av', 'Off')) + '</i></button>');
       // (what is done with the voice, the year and a report's clip: told where the talk is turned on, GDPR art. 13; the page is Norwegian)
-      h.push('<p class="vhf-note">' + L('Talen lagres ikke, bare et kort klipp når noen rapporterer. ', 'The talk is not stored, only a short clip when someone reports. ') + '<a class="vhf-link" href="personvern.html#vhf" target="_blank" rel="noopener">' + L('Personvern for VHF-tale', 'Privacy for VHF talk (in Norwegian)') + '</a></p>');
+      h.push('<p class="vhf-note">' + L('Talen lagres ikke, bare et kort klipp når noen rapporterer. ', 'The talk is not stored, only a short clip when someone reports. ') + '<a class="vhf-link" href="' + legalHref('personvern', S.lang === 'en') + '#vhf" target="_blank" rel="noopener">' + L('Personvern for VHF-tale', 'Privacy for VHF talk') + '</a></p>');
       if (on){
         // the volume first: the thing turned most (its value is set after the panel is drawn, so a slider being moved is not drawn over)
         h.push('<div class="vhf-vol"><label for="vhfVol">' + L('Volum', 'Volume') + '</label><input id="vhfVol" type="range" min="0" max="100" step="1"><output id="vhfVolV" for="vhfVol"></output></div>');
