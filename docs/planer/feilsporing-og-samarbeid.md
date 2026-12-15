@@ -184,7 +184,7 @@ FS1 først: det tar timer, og det lukker den største faren (en push til `main` 
 
 | Fase | Steg | Status |
 |---|---|---|
-| FS1 | 258 | klar (V1–V3 besvart 15.12.2026); første oppgave er Jonas' sjekk av `SLIPP_KEY` og regelen på `main` |
+| FS1 | 258 | pågår: regelen på `main` satt av Jonas 15.12.2026 (unntak bare for deploy-nøkler; `SLIPP_KEY` den eneste med skrivetilgang); reglene, registreringen og krysskontrollen i PR #726; neste slipp prøver «Slipp» gjennom regelen |
 | FS2 | 259 | venter på 258 |
 | FS3 | 260 | venter på 259 |
 | FS4 | 261 | venter på 258 |
@@ -192,4 +192,6 @@ FS1 først: det tar timer, og det lukker den største faren (en push til `main` 
 | FS6 | 263 | venter på 258 |
 | FS7 | 264 | venter på 258 |
 
-Startmeldingen for FS1 står i `docs/planer/start/258.md`. De andre skrives hele når valgene er besvart, av økta som avslutter steget før (regelen i `docs/planer/start/README.md`), fra fasene over.
+**Funnet i FS1 (15.12.2026):** GitHub åpner ingen PR uten en commit («No commits between»), så registreringen er en utkast-PR der første commit er linja under «Øktene som kjører»; og unntaket i en regel kan ikke gis til én bestemt deploy-nøkkel (`DeployKey` uten id i GitHubs API), så det er smalt bare fordi `SLIPP_KEY` er den eneste med skrivetilgang.
+
+Startmeldingen for FS1 står i `docs/planer/start/258.md`, for FS2 i `259.md` (skrevet av FS1-økta). De andre skrives hele når valgene er besvart, av økta som avslutter steget før (regelen i `docs/planer/start/README.md`), fra fasene over.
