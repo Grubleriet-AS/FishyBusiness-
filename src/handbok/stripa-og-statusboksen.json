@@ -1,0 +1,217 @@
+{
+ "id": "stripa-og-statusboksen",
+ "emne": "spillet",
+ "type": "fakta",
+ "tittel": [
+  "Stripa og statusboksen: tallene øverst",
+  "The strip and the status box: the figures at the top"
+ ],
+ "ord": [
+  [
+   "stripa",
+   "statusboks",
+   "statusboksen",
+   "statuslinje",
+   "hud",
+   "tallene øverst",
+   "oppe til venstre",
+   "klokka",
+   "penger",
+   "kassa",
+   "diesel",
+   "drivstoff",
+   "last",
+   "lasterom",
+   "energi",
+   "sjø",
+   "bølger",
+   "vind",
+   "vindpil",
+   "bløggekar",
+   "kar",
+   "kortet",
+   "gul",
+   "rød",
+   "farge",
+   "varsel",
+   "framdrift",
+   "fremdrift",
+   "kva betyr tallan",
+   "hva betyr tallene"
+  ],
+  [
+   "strip",
+   "status box",
+   "status bar",
+   "hud",
+   "top bar",
+   "top left",
+   "figures",
+   "clock",
+   "cash",
+   "money",
+   "fuel",
+   "diesel",
+   "hold",
+   "energy",
+   "sea",
+   "waves",
+   "wind",
+   "wind arrow",
+   "bleeding tub",
+   "card",
+   "yellow",
+   "red",
+   "colour",
+   "color",
+   "warning",
+   "progress bar",
+   "what do the numbers mean"
+  ]
+ ],
+ "blokker": [
+  [
+   "Øverst til venstre i 3D-bildet står det viktigste om båten. På telefonen er det en smal **stripe**, og et trykk på den åpner hele **statusboksen** som et kort over minikartet. På nettbrettet står hele boksen der som vanlig.",
+   "At the top left of the 3D view stands what matters most about the boat. On the phone it is a narrow **strip**, and a tap on it opens the whole **status box** as a card over the little chart. On the tablet the whole box stands there as a rule."
+  ],
+  {
+   "h": [
+    "Stripa, linje for linje",
+    "The strip, line by line"
+   ]
+  },
+  {
+   "li": [
+    [
+     "**Første linje:** klokka i spillet, hva båten gjør nå, og pengene dine. Prikken er farget når båten går eller fisker, og rød når hun driver eller har motorstopp. Pengene blir røde når du er i minus.",
+     "**First line:** the game’s clock, what the boat is doing now, and your money. The dot is coloured when the boat is under way or fishing, and red when she is adrift or her engine has stopped. The money turns red when you are in the red."
+    ],
+    [
+     "**Andre linje:** diesel, last (fisken), energi, sjø og vind, hver med et ikon og et tall. Mens du fisker, eller når det ligger fisk i bløggekaret, står også karet der. Vindpila peker dit vinden blåser, med nord opp som på minikartet. På en smal telefon står tallene uten enhet; kortet har dem hele.",
+     "**Second line:** diesel, hold (the fish), energy, sea and wind, each as an icon and a figure. While you fish, or when fish lies in the bleeding tub, the tub stands there too. The wind arrow points the way the wind blows, north up as on the little chart. On a narrow phone the figures stand without units; the card has them whole."
+    ],
+    [
+     "**Tredje linje:** det som gjelder nå. Først en advarsel når det er en: fare for sammenstøt (med hvem som skal vike og hvor nær den andre kommer), vann i båten, fartsgrense eller feil side av et merke, reglene der du er, kraftig rulling, eller at båten har kommet langt fra blåsa. Ellers står neste hendelse med klokkeslett og hvor lenge det er til i ekte tid, for eksempel når fisket eller bunkringen er ferdig, eller når du er fremme.",
+     "**Third line:** what applies now. First a warning when there is one: a risk of collision (with who gives way and how close the other comes), water in the boat, a speed limit or the wrong side of a mark, the rules where you are, heavy rolling, or that the boat has come far from the buoy. Otherwise the next event stands with its time and how long it is in real time, for instance when the fishing or the fuelling is done, or when you arrive."
+    ],
+    [
+     "Mens redskapet settes eller trekkes, går en tynn strek nederst i stripa: hvor stor del av lenka som er gjort.",
+     "While the gear is set or hauled, a thin bar runs along the bottom of the strip: how much of the string is done."
+    ]
+   ]
+  },
+  {
+   "h": [
+    "Gult og rødt",
+    "Yellow and red"
+   ]
+  },
+  {
+   "li": [
+    [
+     "**Diesel** blir gul når tanken begynner å bli tom, og rød når den nesten er tom.",
+     "**Diesel** turns yellow when the tank is getting low, and red when it is nearly empty."
+    ],
+    [
+     "**Last** blir gul når lasterommet er nesten fullt, og rød med **Full** når det er fullt. Se [[lasterommet-fullt]].",
+     "**Hold** turns yellow when the hold is nearly full, and red with **Full** when it is full. See [[lasterommet-fullt]]."
+    ],
+    [
+     "**Bløggekaret** viser hvor fullt karet er (kilo mot det karet tar, eller i prosent på en smal telefon). Det blir gult når karet er halvfullt, og da går trekket saktere; rødt når det nesten er fullt.",
+     "**The bleeding tub** shows how full the tub is (kilos against what it holds, or as a percentage on a narrow phone). It turns yellow when the tub is half full, and then the hauling goes slower; red when it is nearly full."
+    ],
+    [
+     "**Energi** blir gul under [[energi.lav]] % og rød når den er nesten brukt opp; mens du sover, står det **sover**. Se [[energi-og-hvile]].",
+     "**Energy** turns yellow under [[energi.lav]] % and red when it is nearly used up; while you sleep it says **asleep**. See [[energi-og-hvile]]."
+    ],
+    [
+     "**Sjø** er bølgehøyden der båten er. På sjøen blir den gul og rød etter grensene for din båt, som i varselet i Vær ([[vaeret-og-bolgene]]). Vinden alene gjør den bare gul, unntatt på en havgående båt.",
+     "**Sea** is the wave height where the boat is. At sea it turns yellow and red by the limits for your boat, as in the forecast in Weather ([[vaeret-og-bolgene]]). The wind alone only turns it yellow, except on an ocean-going boat."
+    ],
+    [
+     "**Vind** blir gul fra rundt liten kuling og rød fra rundt sterk kuling.",
+     "**Wind** turns yellow from about a strong breeze and red from about a gale."
+    ]
+   ]
+  },
+  {
+   "h": [
+    "Kortet og hele boksen",
+    "The card and the whole box"
+   ]
+  },
+  [
+   "Kortet på telefonen og boksen på nettbrettet viser det samme: dag og klokke, pengene, hva båten gjør, og fire målere for diesel, last, energi og sjø. Lastmåleren har to deler, fisken og isen. Under målerne står vinden alltid, og det andre bare når det gjelder:",
+   "The card on the phone and the box on the tablet show the same: the day and the clock, the money, what the boat is doing, and four gauges for diesel, hold, energy and sea. The hold gauge has two parts, the fish and the ice. Under the gauges the wind always stands, and the rest only when it applies:"
+  ],
+  {
+   "li": [
+    [
+     "**Skroget:** vann i båten, og om pumpa holder unna. **Verft** legger Autonav-ruta til nærmeste verft og åpner kartplotteren; trykk **Kast loss** når ruta ligger.",
+     "**The hull:** water in the boat, and whether the pump keeps up. **Yard** lays the Autonav route to the nearest yard and opens the chart plotter; tap **Cast off** once the route is there."
+    ],
+    [
+     "**Blåsa:** hvor langt det er til nærmeste blåse på ditt eget redskap, og om båten driver. Er båten langt unna, blir raden rød med **Kjør dit**.",
+     "**Buoy:** how far it is to the nearest buoy of your own gear, and whether the boat drifts. When the boat is far off, the row turns red with **Go there**."
+    ],
+    [
+     "**Torskekvote** (på sjøen): hva som er igjen når lasten er levert, eller hvor mye om bord som ville blitt inndratt ([[inndratt]]). Den kommer når en god del av kvoten er brukt. Et trykk åpner **Kvote** på **Mine kvoter** ([[torskekvoten]]).",
+     "**Cod quota** (at sea): what is left once the hold is landed, or how much aboard would be confiscated ([[inndratt]]). It comes once a good part of the quota is used. A tap opens **Quota** on **My quotas** ([[torskekvoten]])."
+    ],
+    [
+     "**Regler** (på sjøen): om du kan fiske der du er. Et trykk åpner **Regler** ([[reglene-og-minstemaal]]).",
+     "**Rules** (at sea): whether you may fish where you are. A tap opens **Rules** ([[reglene-og-minstemaal]])."
+    ],
+    [
+     "**Køya:** med en køye om bord står **Hvil i køya** her på sjøen så lenge energien ikke er lav og båten ikke ligger til ankers; da står knappen i knapperaden.",
+     "**The bunk:** with a berth aboard, **Rest in the bunk** stands here at sea as long as your energy is not low and the boat is not at anchor; then the button is in the row of buttons."
+    ],
+    [
+     "**Kulde:** hvor mye kulda koster nå, og hvor kaldt det kjennes ([[klaer-og-kulde]]).",
+     "**Cold:** how much the cold costs now, and how cold it feels ([[klaer-og-kulde]])."
+    ],
+    [
+     "**Stabilitet:** når båten er rank eller ruller kraftig, med hva du bør gjøre.",
+     "**Stability:** when the boat is tender or rolls heavily, with what you should do."
+    ]
+   ]
+  },
+  [
+   "Trykk på de fire målerne for å se alle tallene: bølgene, dieselen mot det tanken tar, lasten og hva som står på skattekontoen og sparekontoen når det står noe der. På telefonkortet står de alltid.",
+   "Tap the four gauges to see all the figures: the waves, the diesel against what the tank holds, the hold, and what stands in the tax and savings accounts when there is anything there. On the phone’s card they always stand."
+  ],
+  {
+   "h": [
+    "Åpne og lukke",
+    "Open and close"
+   ]
+  },
+  {
+   "li": [
+    [
+     "**Telefonen:** et trykk på stripa åpner kortet. **✕**, et trykk på kortet eller utenfor det, eller å snu skjermen lukker det.",
+     "**The phone:** a tap on the strip opens the card. **✕**, a tap on the card or outside it, or turning the screen closes it."
+    ],
+    [
+     "**Nettbrettet:** et trykk på boksen (ikke på en knapp) legger den sammen til stripa, og et trykk på stripa åpner den igjen. På den første turen skjer ingenting når du trykker på boksen.",
+     "**The tablet:** a tap on the box (not on a button) folds it to the strip, and a tap on the strip opens it again. On the first trip nothing happens when you tap the box."
+    ],
+    [
+     "Varsler med **›** på tredje linje kan trykkes: **Verft ›** og **Kjør dit ›** legger ruta, og torskekvoten åpner **Kvote**.",
+     "Warnings with **›** on the third line can be tapped: **Yard ›** and **Go there ›** lay the route, and the cod quota opens **Quota**."
+    ]
+   ]
+  }
+ ],
+ "se": [
+  "energi-og-hvile",
+  "lasterommet-fullt",
+  "vaeret-og-bolgene",
+  "torskekvoten",
+  "reglene-og-minstemaal",
+  "klaer-og-kulde"
+ ],
+ "flater": [
+  "stripa"
+ ]
+}

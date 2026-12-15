@@ -289,6 +289,7 @@ const NAUST3D = (() => {
     cam.fov = 1;
     if (typeof G3 !== 'undefined' && G3.hold) G3.hold(true);
     renderTop(); tLast = 0; if (!raf) raf = requestAnimationFrame(frame);
+    if (typeof HJQ !== 'undefined') HJQ.feste(el.querySelector('.pb-top [data-q=out]'), 'naust');   // («?», OV8)
     sound(); return true;
   }
   function close(){

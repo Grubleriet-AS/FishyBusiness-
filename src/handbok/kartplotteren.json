@@ -1,0 +1,281 @@
+{
+ "id": "kartplotteren",
+ "emne": "spillet",
+ "type": "fakta",
+ "tittel": [
+  "Kartplotteren: kartet, ruta og Autonav",
+  "The chart plotter: the chart, the route and Autonav"
+ ],
+ "ord": [
+  [
+   "kart",
+   "sjøkart",
+   "kartplotter",
+   "plotter",
+   "gps",
+   "navigasjon",
+   "rute",
+   "veipunkt",
+   "autonav",
+   "autopilot",
+   "kast loss",
+   "hdg",
+   "sog",
+   "cog",
+   "wpt",
+   "eta",
+   "dybde",
+   "tidevann",
+   "flo",
+   "fjære",
+   "sol",
+   "søk",
+   "merke",
+   "ais",
+   "lite kart",
+   "minikart",
+   "sikker dybde",
+   "gul etappe",
+   "regellag",
+   "nattfarger"
+  ],
+  [
+   "chart",
+   "map",
+   "sea chart",
+   "chart plotter",
+   "plotter",
+   "gps",
+   "navigation",
+   "route",
+   "waypoint",
+   "autonav",
+   "autopilot",
+   "cast off",
+   "heading",
+   "speed over ground",
+   "hdg",
+   "sog",
+   "cog",
+   "wpt",
+   "eta",
+   "depth",
+   "tide",
+   "sun",
+   "search",
+   "mark",
+   "ais",
+   "little chart",
+   "minimap",
+   "safety depth",
+   "yellow leg",
+   "rule layer"
+  ]
+ ],
+ "blokker": [
+  [
+   "Kartplotteren er det store kartet. Du åpner den ved å trykke på det lille kartet i 3D, og **Lukk** tar deg tilbake til 3D. Her legger du ruta, ser fisken ekkoloddet finner, og følger med på båten.",
+   "The chart plotter is the big chart. You open it by tapping the little chart in 3D, and **Close** takes you back to 3D. Here you lay the route, see the fish the echo sounder finds, and keep an eye on the boat."
+  ],
+  [
+   "Det lille kartet i 3D viser sjøen rundt båten med nord opp: fisken ekkoloddet ser, ruta og båten, og under kartet farten, kursen og posisjonen. **–** legger det sammen til en stripe med farten, kursen og posisjonen, og **+** viser kartet igjen.",
+   "The little chart in 3D shows the sea round the boat with north up: the fish the echo sounder sees, the route and the boat, and under the chart the speed, the course and the position. **–** folds it to a strip with the speed, the course and the position, and **+** shows the chart again."
+  ],
+  {
+   "h": [
+    "Topplinja",
+    "The top bar"
+   ]
+  },
+  [
+   "Trykk på et av feltene fra HDG til SOL, så står det hva det viser. På en smal skjerm er ikke alle feltene med.",
+   "Tap one of the fields from HDG to SOL, and it says what it shows. On a narrow screen not all the fields are there."
+  ],
+  {
+   "li": [
+    [
+     "**HDG:** styrekursen, retningen baugen peker, i grader fra sann nord.",
+     "**HDG:** the heading, the way the bow points, in degrees from true north."
+    ],
+    [
+     "**SOG:** farten over grunnen i knop. Setter strøm eller drift båten ut av kursen, står kursen over grunnen (**COG**) under.",
+     "**SOG:** the speed over the ground in knots. When a current or a drift sets the boat off her heading, the course over the ground (**COG**) stands under it."
+    ],
+    [
+     "**POS:** posisjonen fra GPS-en, i breddegrad og lengdegrad.",
+     "**POS:** the position from the GPS, in latitude and longitude."
+    ],
+    [
+     "**WPT** og **ETA** står bare når båten har en rute og er ute av havn. WPT har nummeret på neste veipunkt og når du er der, og avstanden i nautiske mil og kursen dit. ETA har hvor ruta ender og når du er framme, med fisketiden på punktene regnet med.",
+     "**WPT** and **ETA** show only when the boat has a route and is out of harbour. WPT has the number of the next waypoint and when you are there, and the distance in nautical miles and the course to it. ETA has where the route ends and when you arrive, with the fishing time at the points counted in."
+    ],
+    [
+     "**KAPPLØP:** mens du seiler en etappe i kappløpet, tiden og hvilken etappe du er på.",
+     "**RACE:** while you sail a leg of the race, the time and which leg you are on."
+    ],
+    [
+     "**DYBDE:** dybden under båten med tidevannet. På grunt vann står også vannet under kjølen, og det er markert når det blir lite. I havn står det en strek.",
+     "**DEPTH:** the depth under the boat with the tide. In shallow water the water under the keel shows too, marked when it gets little. In harbour there is a dash."
+    ],
+    [
+     "**TIDEVANN:** vannstanden over sjøkartets null, en pil for om sjøen stiger eller faller, og når neste flo eller fjære kommer.",
+     "**TIDE:** the water level above the chart datum, an arrow for whether the sea is rising or falling, and when the next high or low water comes."
+    ],
+    [
+     "**SOL:** når sola står opp og går ned i dag, eller **Midnattssol** og **Mørketid**.",
+     "**SUN:** when the sun rises and sets today, or **Midnight sun** and **Polar night**."
+    ],
+    [
+     "**Ekkoloddet:** navnet på ekkoloddet og rekkevidden, fargeskalaen fra **lite** til **mye fisk**, og artsknappen når båten har CHIRP eller sonar. Er kvoten full for arten det er mest av der du ligger eller fisker, sier feltet det ([[kvota-er-full]]). Se [[ekkoloddet]] og [[hvor-er-fisken]].",
+     "**The echo sounder:** the sounder's name and range, the colour scale from **few** to **lots of fish**, and the species button when the boat has CHIRP or sonar. When the quota is full for the species there is most of where you lie or fish, the field says so ([[kvota-er-full]]). See [[ekkoloddet]] and [[hvor-er-fisken]]."
+    ],
+    [
+     "**Rute** åpner og lukker rutelista, **Innstillinger** (⚙ på en smalere skjerm) har kartets og ekkoloddets innstillinger, og **Lukk** (✕ på telefonen) går tilbake til 3D (det gjør Esc på et tastatur også). Spørsmålstegnet åpner denne siden.",
+     "**Route** opens and closes the route list, **Settings** (⚙ on a narrower screen) has the chart's and the echo sounder's settings, and **Close** (✕ on a phone) goes back to 3D (so does Esc on a keyboard). The question mark opens this page."
+    ]
+   ]
+  },
+  {
+   "h": [
+    "Innstillinger",
+    "Settings"
+   ]
+  },
+  {
+   "li": [
+    [
+     "**Navigasjon** eller **Fiskekart:** Fiskekart viser havbunnen i farger med dybdekoter, og krever at båten har kartplotter fra utstyrsbutikken ([[elektronikk]]).",
+     "**Navigation** or **Fishing chart:** the fishing chart shows the seabed in colour with depth contours, and needs the boat to have a chart plotter from the tackle shop ([[elektronikk]])."
+    ],
+    [
+     "**Auto**, **Dag** og **Natt:** kartets farger i Navigasjon. Auto bytter til nattfarger etter sola der båten er.",
+     "**Auto**, **Day** and **Night:** the chart's colours in Navigation. Auto turns to night colours by the sun where the boat is."
+    ],
+    [
+     "**Regellag:** rødt der båten din ikke kan fiske med redskapet sitt i dag, og gult der det er grenser ([[reglene-og-minstemaal]]).",
+     "**Rule layer:** red where your boat may not fish with her gear today, and yellow where there are limits ([[reglene-og-minstemaal]])."
+    ],
+    [
+     "**Sikker dybde** med − og +: i Navigasjon er det blått der det er grunnere, og etapper i ruta over grunnere vann blir gule (se under).",
+     "**Safety depth** with − and +: in Navigation it is blue where it is shallower, and legs of the route over shallower water turn yellow (see below)."
+    ],
+    [
+     "**Ekkolodd**, **Sonar** og **Radarbilde** av og på, og artsvalget. Under radarbildet står hva fargene betyr ([[elektronikk]]).",
+     "**Echo sounder**, **Sonar** and **Radar picture** on and off, and the species choice. Under the radar picture it says what the colours mean ([[elektronikk]])."
+    ]
+   ]
+  },
+  {
+   "h": [
+    "Kartet",
+    "The chart"
+   ]
+  },
+  {
+   "li": [
+    [
+     "Dra for å flytte kartet, og knip med to fingre for å zoome. Knappen med båtpila sentrerer kartet på båten.",
+     "Drag to move the chart, and pinch with two fingers to zoom. The button with the boat arrow centres the chart on the boat."
+    ],
+    [
+     "**Kompassrosa** er snudd mot sann nord, og nåla viser hvor baugen peker.",
+     "**The compass rose** is turned to true north, and the needle shows where the bow points."
+    ],
+    [
+     "**Søk** (forstørrelsesglasset): skriv et stedsnavn, et mottak, et verft, en rorbu eller en posisjon i desimalgrader. Velg et treff, så går kartet dit og viser en ring og et kort med **Autonav hit** og **Lagre merke**. For et tettsted eller en øy går Autonav til en havn like ved når det finnes en.",
+     "**Search** (the magnifier): type a place name, a fish plant, a yard, a rorbu or a position in decimal degrees. Pick a hit, and the chart goes there and shows a ring and a card with **Autonav here** and **Save a mark**. For a town or an island Autonav goes to a harbour close by when there is one."
+    ],
+    [
+     "**Eget merke:** hold fingeren stille på kartet. På kortet kan du gi merket et navn, legge **Rute hit** eller slette det med **Slett**.",
+     "**Your own mark:** hold a finger still on the chart. On the card you can name the mark, lay a **Route here** or delete it with **Delete**."
+    ],
+    [
+     "**Båter:** trykk på en båt for kortet hennes: hva slags fartøy det er, status, navigasjonsstatus, fart, kurs og styrekurs, og for andre spillere eier, fartstid, båttype og størrelse.",
+     "**Boats:** tap a boat for her card: what kind of vessel she is, status, navigational status, speed, course and heading, and for other players the owner, sea time, boat type and size."
+    ],
+    [
+     "**Redskap:** trykk på bøya til andres redskap for hva det er, hvem som eier det, båten, lengden og avstanden. Trykker du på bøya til ditt eget redskap når båten ligger i havn eller stille, legges trekket i ruta.",
+     "**Gear:** tap the buoy of someone else's gear for what it is, who owns it, the boat, the length and the distance. When you tap the buoy of your own gear while the boat lies in harbour or still, the haul is put in the route."
+    ],
+    [
+     "**Steder:** trykk på et mottak, en butikk, et verft, en rorbu eller naustet for å avslutte ruta der. Trykker du på navnet på et felt i sjøen, står hele navnet og hva slags sted det er, og trykket setter et punkt i ruta som vanlig.",
+     "**Places:** tap a fish plant, a shop, a yard, a rorbu or the boathouse to end the route there. When you tap the name of a ground in the sea, its whole name and what kind of place it is show, and the tap sets a point of the route as usual."
+    ]
+   ]
+  },
+  {
+   "h": [
+    "Legge ruta selv",
+    "Drawing the route yourself"
+   ]
+  },
+  [
+   "Trykk på sjøen i kartet for å sette veipunkter (WP1, WP2 …), og trykk nær en havn for å avslutte ruta der. Ruta kan endres når båten ligger i havn eller stille, eller fisker uten rute, og ingen avgang venter.",
+   "Tap the sea on the chart to set waypoints (WP1, WP2 …), and tap near a harbour to end the route there. The route can be changed when the boat lies in harbour or still, or fishes with no route, and no departure is waiting."
+  ],
+  {
+   "li": [
+    [
+     "Dra et punkt for å flytte det, og trykk eller dra **+** midt på en etappe for å sette inn et nytt. Havner punktet på land, går det tilbake.",
+     "Drag a point to move it, and tap or drag the **+** in the middle of a leg to insert a new one. If the point ends up on land, it goes back."
+    ],
+    [
+     "Trykk på et punkt for **Fisketid** med − og +, og **Slett punktet**. Pilene ved kartet angrer og gjør om, og søppelbøtta sletter ruta.",
+     "Tap a point for **Fishing** time with − and +, and **Delete the point**. The arrows by the chart undo and redo, and the bin deletes the route."
+    ],
+    [
+     "I rutelista har hvert punkt kurs, distanse og ETA, fisketiden og hva båten skal gjøre der (sette eller trekke redskap). Under står farten, avgangen, distansen, seiletiden, dieselen og når turen er ferdig.",
+     "In the route list each point has the course, the distance and the ETA, the fishing time and what the boat is to do there (set or haul gear). Below are the speed, the departure, the distance, the sailing time, the diesel and when the trip is done."
+    ],
+    [
+     "**Kast loss**, eller avspillingsknappen ved kartet, starter ruta. Med fisketid på punktene kjører båten hele turen selv, også når du er borte. Mens hun går ruta, er knappen ved kartet en pause.",
+     "**Cast off**, or the play button by the chart, starts the route. With fishing time at the points the boat runs the whole trip by herself, even while you are away. While she sails the route, the button by the chart is a pause."
+    ],
+    [
+     "**Gule etapper** går over vann som er grunnere enn sikker dybde, eller tett ved skjær. Der styrer ikke båten unna grunner selv og kan gå på grunn, så Kast loss spør først og tilbyr **La Autonav legge ruta**. En etappe som krysser land, må flyttes før båten kan gå: Kast loss er grå, og ▶ ved kartet sier hva som er galt.",
+     "**Yellow legs** cross water shallower than the safety depth, or pass close by rocks. There the boat does not steer clear of shoals herself and can run aground, so Cast off asks first and offers **Let Autonav lay the route**. A leg that crosses land must be moved before the boat can go: Cast off is grey, and ▶ by the chart says what is wrong."
+    ]
+   ]
+  },
+  {
+   "h": [
+    "Autonav",
+    "Autonav"
+   ]
+  },
+  [
+   "Trykk **Autonav** ved kartet og så i kartet der du vil. Båten finner en trygg vei dit utenom land, grunner og skjær, og så trykker du **Kast loss**. Knappen står i kartplotteren når ruta kan endres.",
+   "Tap **Autonav** by the chart and then the chart where you want to go. The boat finds a safe way there clear of land, shoals and rocks, and then you tap **Cast off**. The button is in the chart plotter when the route can be changed."
+  ],
+  {
+   "li": [
+    [
+     "Trykker du på en havn, ender ruta ved kaia der.",
+     "When you tap a harbour, the route ends at its quay."
+    ],
+    [
+     "Trykker du på bøya til ditt eget redskap, går ruta til like ved bøya, og trekket starter når du er framme.",
+     "When you tap the buoy of your own gear, the route goes to just off the buoy, and the haul starts when you arrive."
+    ],
+    [
+     "Har du tegnet ruta selv, sammenligner rutelista den med Autonavs vei i distanse, tid og diesel.",
+     "When you have drawn the route yourself, the route list compares it with Autonav's way in distance, time and diesel."
+    ],
+    [
+     "Sier Autonav nei, står grunnen i meldingen. Se [[autonav-nei]].",
+     "When Autonav says no, the message gives the reason. See [[autonav-nei]]."
+    ]
+   ]
+  }
+ ],
+ "se": [
+  "autonav-nei",
+  "ekkoloddet",
+  "elektronikk",
+  "hvor-er-fisken",
+  "reglene-og-minstemaal"
+ ],
+ "flater": [
+  "kartplotter"
+ ]
+}

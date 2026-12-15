@@ -260,8 +260,9 @@ function renderHud(){
     '<div class="row"><span>' + t('hold') + '</span><b>' + HF.txt + (HF.fz ? ' ' + L('produkt', 'product') : '') + '</b></div>' + (Math.abs(HF.round - HF.load) > 0.5 ? '<div class="row"><span>' + L('Rund vekt', 'Round weight') + '</span><b>' + HF.rnd + '</b></div>' : '') +
     (streakPct() > 0 ? '<div class="row"><span>Bonus</span><b>+' + fmt(streakPct(), 0) + ' %</b></div>' : '') +
     (S.bank && (S.bank.skatt >= 1 || S.bank.spare >= 1) ? '<div class="row"><span>' + L('Skatt · spart', 'Tax · saved') + '</span><b>' + kr(Math.round(S.bank.skatt)) + ' · ' + kr(Math.round(S.bank.spare)) + '</b></div>' : '') + '</div>';
+  // («?», OV8, steg 249: the strip's page, in the card the strip opens and in the whole box; the strip itself is one button already)
   setHtml(hud, '<div class="hd"><span>' + dayStr(H) + ' ' + hm(H) + '</span><b class="' + (S.cash < 0 ? 'r2' : '') + '">' + kr(cashShown()) + '</b>' +
-    (card ? '<button type="button" class="hmin" data-hcard aria-label="' + L('Lukk', 'Close') + '">✕</button>' : '') + '</div>' +   // (no «–» on the whole box: a tap on it folds it, Jonas 07.11.2026)
+    (typeof HJQ !== 'undefined' ? HJQ.flateKnapp('stripa', true) : '') + (card ? '<button type="button" class="hmin" data-hcard aria-label="' + L('Lukk', 'Close') + '">✕</button>' : '') + '</div>' +   // (no «–» on the whole box: a tap on it folds it, Jonas 07.11.2026)
     '<div class="st"><i class="dot ' + dot + '"></i>' + statusText() + '</div>' + hudBar() + hudLine3(card ? 'card' : 'box') + gauges + (now.length ? '<div class="hnow">' + now.join('') + '</div>' : '') + full);
   }
   // the compass and the plotter's instruments take their room from the box (--hudW, --gpsTop): measured when its content has changed and
@@ -395,7 +396,8 @@ hud.addEventListener('click', e => {
 // the card over the chart: a tap outside or on the card closes it (as the dock's fans close), so do Escape and a turn of the screen,
 // and the first trip when it points at something under it (07b-first-trip.js tutTip)
 function hudCardOpen(on){ on = !!on; if (hudCard === on) return; hudCard = on; renderHud(); }
-document.addEventListener('pointerdown', e => { if (hudCard && !hud.contains(e.target)) hudCardOpen(false); }, true);
+// (not a touch in the phone over it: its «?» opened a handbook page there, and ‹ closes the phone back to the card, OV8)
+document.addEventListener('pointerdown', e => { if (hudCard && !hud.contains(e.target) && !e.target.closest('#phone')) hudCardOpen(false); }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && hudCard) hudCardOpen(false); });
 window.addEventListener('resize', () => { if (hudCard) hudCardOpen(false); });
 // (D6: the box or the strip follows the way the screen stands, at once and not on the next tick: the sheet upright starts under the strip)
