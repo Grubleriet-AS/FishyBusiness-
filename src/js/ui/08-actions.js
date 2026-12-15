@@ -502,7 +502,9 @@ function tick(){
     // one clock for everyone: step on to the world's minute; more than ten minutes behind (the tab slept) is time away; a save from
     // before that is ahead goes at half pace until the world has caught up with it
     const wf = worldTf(), gap = wf - S.t;
-    if (gap > 10){ DYN.on = false; catchUp(0, 250); }   // (time caught up plays the kinematic minute step: she keeps the world's clock, and the model takes over again from where that put her)
+    // (and more than three behind while the model sails her: it moves her at most twenty seconds a tick, 2 game minutes, so the rest of
+    // a page asleep 30-100 s went by with her standing still, tilbakemelding #1246, tests/bakgrunnseiling.py)
+    if (gap > 10 || (gap > 3 && dynLive())){ DYN.on = false; catchUp(0, 250); }   // (time caught up plays the kinematic minute step: she keeps the world's clock, and the model takes over again from where that put her)
     else { dynTick(dt); let n = 0;
       if (gap >= 0){ while (S.t + 1 <= wf && n < 3000 && simAreaReady()){ step(); n++; } acc = clamp(wf - S.t, 0, 0.999); }
       else { acc += dt * GAME_RATE / 120; while (acc >= 1 && n < 3000 && simAreaReady()){ step(); acc -= 1; n++; } }
