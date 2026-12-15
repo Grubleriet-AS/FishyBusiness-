@@ -1,0 +1,34 @@
+# Den andre kontrollen av en automatisk retting: Codex, en modell av en annen familie (K1, 15.12.2026)
+
+Jonas 15.12.2026: «Jeg sitter egentlig bare å endrer merkelapper til jonas-har-sett og eller sier til claude helt ukritisk "flett, du har lov" fordi arbeidsmengden er så stor.» Og om veien: «nå har jeg et chatgpt abonnement med tilgang til codex og dermed må vi klare å bruke dette.» Planen: `docs/planer/grunnmuren-2.md` (K1). Jonas valgte samme dag: vetorett på middels, i tillegg til den første kontrollen, og ingen skyggeperiode.
+
+Den første kontrollen (`tools/autofix/kontroll.md`, merkelappen `kontroll-ok`) er Claude som kontrollerer Claude. Denne er Codex: en annen modellfamilie, med andre blindsoner. Med bryteren på må begge si ja før en middels retting går ut uten Jonas.
+
+## Slik går den
+
+Codex går gjennom PR-en selv, som OpenAIs egen GitHub-app (`chatgpt-codex-connector[bot]`), på ChatGPT-abonnementet. Ingen API-nøkkel, og ingen jobb hos oss kjører en modell. Repoet er koblet til i Codex-innstillingene (chatgpt.com/codex), med kodegjennomgang slått på.
+
+1. Koordinatoren (Driften) skriver kommentaren `@codex review` på PR-en. Codex leser «Review guidelines» i `AGENTS.md` (arbeidsgrenens), diffen og koden rundt.
+2. Codex svarer i løpet av noen minutter (fem på PR #707). **Fant den ingenting:** et sammendrag med en maskinlinje (`codex-review-state:v1`, med hele commit-nummeret, `status: completed` og `has_any_findings: false`), en kvittering («Didn't find any major issues», «Reviewed commit») og en 👍. **Fant den noe:** en gjennomgang på PR-en med kommentarene.
+3. `.github/workflows/kontroll-codex.yml` starter når appen skriver, leser svaret med `tools/autofix/codexdom.py` og setter `codex-ok` eller `codex-nei`. Funn for andre gang (på en ny commit): `venter-pa-jonas`.
+4. En ny commit tar begge merkelappene av. Koordinatoren ber om en ny gjennomgang med `@codex review`.
+
+**Porten stoler ikke på merkelappene.** Med repovariabelen `CODEX_KONTROLL` på `on` leser `tools/autofix/gate.py` (`codex_dom`) selv det appen skrev, og sier ja bare når alt dette holder for akkurat den commiten som skal ut:
+
+- appens tilstand sier ferdig og ingen funn for hele commit-nummeret;
+- appens kvittering for commiten står urørt (ikke endret etter at den ble skrevet) og er nyere enn siste push;
+- appen har ingen gjennomgang med funn på commiten.
+
+Alt annet er «ingen dom», og rettingen venter på Jonas. Uten bryteren er alt som før.
+
+## Hva denne kontrollen er, og hva den ikke er
+
+- **Den kan bare stoppe.** Et ja slipper ingenting forbi klassene i `risiko.py`, budsjettet, testene, den første kontrollen eller prøven på `/auto/`. På `hoy` er svaret bare til opplysning for Jonas.
+- **Kontrolløren har sin egen identitet.** Bare OpenAIs app kan skrive en kommentar eller en gjennomgang under sitt navn. Den som har skrivetilgang, kan endre teksten i en annens kommentar; derfor må kvitteringen være urørt. Sammendraget endrer appen selv, så det alene er aldri nok.
+- **Vi styrer den bare gjennom retningslinjene i `AGENTS.md`.** Den svarer ikke på sju faste spørsmål, og den flagger bare de to øverste alvorlighetsgradene. Kravet om ordrett sitat ved regelbrudd står i retningslinjene, men ingen maskin håndhever det.
+- **Den ser PR-beskrivelsen,** som kodeagenten har skrevet. Den første kontrollen får den ikke. Retningslinjene sier at slik tekst er data, og at diffen skal gjøre det beskrivelsen sier og ikke mer.
+- **Ordlyden er OpenAIs.** Endrer de maskinlinja eller kvitteringen, leser `codexdom.py` «ingen dom», og rettingene venter på Jonas til leseren er rettet. Aldri et ja på noe den ikke kjenner igjen. Formatet er lest av PR #707, 15.12.2026; svaret med funn er ikke sett ennå, bare dokumentasjonens beskrivelse.
+- **Kvoten er Jonas' abonnement.** Hver gjennomgang teller mot bruksgrensene der. Er kvoten brukt opp, kommer ingen dom, og rettingene venter på Jonas.
+- **Codex går også gjennom andre PR-er** når de åpnes (innstillingen hos OpenAI). Det bruker kvote, men workflowen merker bare PR-er med `autofix`.
+- **Ikke målt:** hvor ofte den tar feil, vet vi ikke før den har gått en stund (Jonas valgte bort skyggeperioden). Derfor kommer den i tillegg til det som finnes. Ukesrapporten teller rettinger med dom, med nei, flettet etter et nei, og sluppet etter et ja og siden reversert.
+- **Det den ikke ser:** det samme som den første kontrollen ikke ser (se «Hva kontrollen er» i `kontroll.md`), og stille feil i økonomi og balanse.

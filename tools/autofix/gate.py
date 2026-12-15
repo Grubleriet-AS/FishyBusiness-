@@ -108,6 +108,7 @@ import risiko   # the one place the classes are (tools/ci/risiko.py)
 import faqsjekk   # the mechanics the answers to the players rest on (tools/ci/faqsjekk.py, G3)
 import patchfil   # a patch note in a file of its own (tools/ci/patchfil.py, steg 238)
 import deler      # the tests' measured times and how they are split (tools/regresjon/deler.py)
+import codexdom   # the second check's verdicts on the pull request (tools/autofix/codexdom.py, K1 of grunnmuren-2)
 import run as RUN   # the tests' lists and what covers which file (tests/run.py; the gate's own copy)
 _rot = os.path.realpath(ROOT) + os.sep
 sys.path[:] = [p for p in sys.path if p and not (os.path.realpath(p) + os.sep).startswith(_rot)]
@@ -204,6 +205,15 @@ def size_of(numstat, added, ok=lambda f: ''):
 
 
 KONTROLL = 'kontroll-ok'   # the label of the independent check (tools/autofix/kontroll.md); the coordinator sets it, never the code agent
+# the second check, by a model of another family (K1 of docs/planer/grunnmuren-2.md, tools/autofix/kontroll-codex.md): Codex reviews
+# the pull request as OpenAI's own GitHub app, and the gate reads its verdict for the commit from what the app wrote (codexdom.dom)
+HVOR = {KONTROLL: 'den uavhengige kontrollen, tools/autofix/kontroll.md'}
+
+
+def codex_on():
+    """The switch of the second check: the repository variable CODEX_KONTROLL, given to the gate by the workflow. Only `on` asks for
+    Codex' yes beside kontroll-ok; anything else, and the gate is as it was before K1."""
+    return (os.environ.get('CODEX_KONTROLL') or '').strip().lower() == 'on'
 
 
 def _t(s):
@@ -221,10 +231,19 @@ def kontroll_ok(events, head_time):
         if (e.get('label') or {}).get('name') != KONTROLL: continue
         if e.get('event') == 'labeled': at = e.get('created_at')
         elif e.get('event') == 'unlabeled': at = None
-    if at is None: return False, 'merkelappen %s mangler (den uavhengige kontrollen, tools/autofix/kontroll.md)' % KONTROLL
+    if at is None: return False, 'merkelappen %s mangler (%s)' % (KONTROLL, HVOR[KONTROLL])
     if _t(head_time) is None or _t(at) is None: return False, 'tidspunktet for siste commit er ukjent, så %s kan ikke sjekkes mot det' % KONTROLL
     if _t(at) <= _t(head_time): return False, '%s ble satt %s, før eller samtidig med siste commit (%s): kontrollen har ikke sett den' % (KONTROLL, at, head_time)
     return True, ''
+
+
+def codex_dom(comments, reviews, sha, head_time):
+    """(yes, why not): the second check's verdict for exactly this commit, read from what Codex' own app wrote on the pull request
+    (codexdom.dom: its state says completed without findings for the commit, its receipt for the commit stands unchanged and is
+    newer than the last push, and it has no review with findings on the commit). No time of the last push: no yes."""
+    if _t(head_time) is None: return False, 'tidspunktet for siste commit er ukjent, så den andre kontrollens dom kan ikke sjekkes mot det'
+    svar, hvorfor = codexdom.dom(comments, reviews, sha, head_time)
+    return (True, '') if svar == codexdom.JA else (False, 'den andre kontrollen (tools/autofix/kontroll-codex.md): %s' % hvorfor)
 
 
 def gh_json(path):
@@ -251,6 +270,12 @@ def hent_kontroll(pr, repo=None):
     except Exception as e:   # (any fault here is a no)
         K['why'] = 'GitHub svarte ikke på spørsmålet om %s (%s)' % (KONTROLL, str(getattr(e, 'stderr', '') or e)[:160]); return K
     K['ok'], K['why'] = kontroll_ok(K['events'], K['head_time'])
+    if K['ok'] and codex_on():   # (… and Codex' own verdict for this commit)
+        try:
+            sider = lambda hva: [x for page in range(1, 11) for x in gh_json('repos/%s/%s?per_page=100&page=%d' % (repo, hva, page))]
+            K['ok'], K['why'] = codex_dom(sider('issues/%s/comments' % pr), sider('pulls/%s/reviews' % pr), K['sha'], K['head_time'])
+        except Exception as e:
+            K['ok'], K['why'] = False, 'GitHub svarte ikke på spørsmålet om den andre kontrollens dom (%s)' % str(getattr(e, 'stderr', '') or e)[:160]
     return K
 
 
@@ -1149,7 +1174,7 @@ def _gift(kilde):
     asked to use them. Returns what was taken from the swapped files (empty when nothing was)."""
     d = tempfile.mkdtemp(prefix='gate-gift-')
     try:
-        for f in ('tools/autofix/gate.py', 'tools/ci/risiko.py', 'tools/ci/faqsjekk.py', 'tools/regresjon/deler.py', 'tests/run.py'):
+        for f in ('tools/autofix/gate.py', 'tools/autofix/codexdom.py', 'tools/ci/risiko.py', 'tools/ci/faqsjekk.py', 'tools/regresjon/deler.py', 'tests/run.py'):
             os.makedirs(os.path.dirname(os.path.join(d, f)), exist_ok=True); shutil.copy(os.path.join(kilde, f), os.path.join(d, f))
         for f in glob.glob(os.path.join(kilde, 'tools', 'regresjon', '*.json')) + glob.glob(os.path.join(kilde, 'tools', 'ci', '*.json')) + glob.glob(os.path.join(kilde, 'tools', 'ci', '*.py')):
             shutil.copy(f, os.path.join(d, os.path.relpath(f, kilde)))
@@ -1229,7 +1254,7 @@ def _lenkeprove(rot):
             if forfalsk: open(os.path.join(r, 'gate.json'), 'w').write('{"ok": true, "why": [], "risk": [], "risiko": {"klasse": "lav"}, "tests": {}}')
             if hoy: os.makedirs(os.path.join(r, 'tools')); open(os.path.join(r, 'tools', 'x.py'), 'w').write('x = 1\n')
             g('add', '-A'); g('commit', '-q', '-m', 'fiks'); sha = g('rev-parse', 'HEAD')
-            for f in ('tools/autofix/gate.py', 'tools/regresjon/deler.py', 'tests/run.py', 'docs/spill-faq.md'):
+            for f in ('tools/autofix/gate.py', 'tools/autofix/codexdom.py', 'tools/regresjon/deler.py', 'tests/run.py', 'docs/spill-faq.md'):
                 os.makedirs(os.path.dirname(os.path.join(w, 'porten', f)), exist_ok=True); shutil.copy(os.path.join(rot, f), os.path.join(w, 'porten', f))
             for f in glob.glob(os.path.join(rot, 'tools', 'regresjon', '*.json')) + glob.glob(os.path.join(rot, 'tools', 'ci', '*.json')) + glob.glob(os.path.join(rot, 'tools', 'ci', '*.py')):
                 os.makedirs(os.path.dirname(os.path.join(w, 'porten', os.path.relpath(f, rot))), exist_ok=True); shutil.copy(f, os.path.join(w, 'porten', os.path.relpath(f, rot)))
@@ -1311,7 +1336,7 @@ def _motmainprove(rot, bevis3d=False, tilfelle='', spill=None, kutt='', vil='', 
             os.makedirs(os.path.join(w, 'src', 'js', 'ui')); open(os.path.join(w, 'src', 'js', 'ui', 'fikset.js'), 'w').write('var fikset = 1; // %s\n' % ('ROD' if tilfelle == 'rod' else 'ok'))
             open(os.path.join(w, 'tests', 'ny3dprove.py'), 'w').write('print(1)  # %s\n' % ('ALLTID' if tilfelle == 'ikke_rod_for' else 'x'))
         g('add', '-A'); g('commit', '-q', '-m', 'fiks'); sha = g('rev-parse', 'HEAD')
-        for f in ('tools/autofix/gate.py', 'tools/regresjon/deler.py', 'tests/run.py', 'docs/spill-faq.md', 'tools/release/pamain.py', 'tools/release/patchplukk.py'):
+        for f in ('tools/autofix/gate.py', 'tools/autofix/codexdom.py', 'tools/regresjon/deler.py', 'tests/run.py', 'docs/spill-faq.md', 'tools/release/pamain.py', 'tools/release/patchplukk.py'):
             if not os.path.exists(os.path.join(rot, f)): continue   # (a tree from before steg 239 has no pamain.py)
             os.makedirs(os.path.dirname(os.path.join(w, 'porten', f)), exist_ok=True); shutil.copy(os.path.join(rot, f), os.path.join(w, 'porten', f))
         for f in glob.glob(os.path.join(rot, 'tools', 'regresjon', '*.json')) + glob.glob(os.path.join(rot, 'tools', 'ci', '*.json')) + glob.glob(os.path.join(rot, 'tools', 'ci', '*.py')):
@@ -1604,6 +1629,28 @@ def selftest():
     risk('kontroll-ok satt, tatt av og satt igjen etter commit', risk_of(mid, 36, 5, K([lab('2026-12-11T04:20:00Z'), lab('2026-12-11T04:25:00Z', 'unlabeled'), lab('2026-12-11T05:00:00Z')])), False)
     risk('siste commit ukjent', risk_of(mid, 36, 5, K([lab('2026-12-11T04:50:00Z')], None)), True)
     risk('middels uten at kontrollen er spurt', risk_of(mid, 36, 5, None), True)
+    # the second check (K1 of grunnmuren-2, 15.12.2026): with the switch on, Codex' own verdict for the commit as well. The comments
+    # are the app's as it wrote them on pull request #707 (codexdom.py has the cases of each line; here: that the gate asks)
+    def sjekk(what, got, want):
+        n[0] += 1
+        if got != want: bad.append('%s: %r, skal være %r' % (what, got, want))
+    cbot = {'login': codexdom.BOT, 'type': 'Bot'}; A, Bs = 'a' * 40, 'b' * 40
+    sam = lambda sha, funn=False: {'user': cbot, 'created_at': '2026-12-11T04:40:00Z', 'updated_at': '2026-12-11T04:45:00Z', 'body': '<!-- codex-review-state:v1 %s -->' % json.dumps(
+        {'code_review': {'commit_sha': sha, 'has_any_findings': funn, 'status': 'completed'}})}
+    kv = lambda sha, at='2026-12-11T04:45:00Z', user=cbot: {'user': user, 'created_at': at, 'updated_at': at, 'body': "%s\n\nCodex Review: Didn't find any major issues.\n\n**Reviewed commit:** `%s`" % (codexdom.KVITT, sha[:10])}
+    cd = lambda kom, rev=(), sha=A, head=push: codex_dom(list(kom), list(rev), sha, head)[0]
+    sjekk('dommen: ingen funn for denne commiten, kvittert etter siste push', cd([sam(A), kv(A)]), True)
+    sjekk('dommen: ja for en annen commit er ikke et ja', cd([sam(Bs), kv(Bs)]), False)
+    sjekk('dommen: ingenting fra Codex', cd([]), False)
+    sjekk('dommen: Codex fant noe', (cd([sam(A, True), kv(A)]), cd([sam(A), kv(A)], [{'user': cbot, 'commit_id': A}])), (False, False))
+    sjekk('dommen: kvitteringen er eldre enn siste push', cd([sam(A), kv(A, '2026-12-11T04:30:00Z')]), False)
+    sjekk('dommen: kvitteringen er skrevet av en annen enn Codex', cd([sam(A), kv(A, user={'login': 'kodeagenten', 'type': 'User'})]), False)
+    sjekk('dommen: tidspunktet for siste commit er ukjent', cd([sam(A), kv(A)], head=None), False)
+    sjekk('grunnen peker på den andre kontrollen', 'kontroll-codex.md' in codex_dom([], [], A, push)[1], True)
+    sjekk('bryteren leses bare som «on»', [(os.environ.__setitem__('CODEX_KONTROLL', v), codex_on())[1] for v in ('on', ' ON ', 'off', '', 'ja')], [True, True, False, False, False])
+    os.environ.pop('CODEX_KONTROLL', None)
+    hk = inspect.getsource(hent_kontroll)
+    sjekk('hent_kontroll spør Codex bare når bryteren er på, og bare etter kontroll-ok', ("if K['ok'] and codex_on():" in hk, hk.index('kontroll_ok(') < hk.index('codex_dom('), "K['sha'], K['head_time'])" in hk), (True, True, True))
     risk('middels over budsjettet, med kontroll-ok', risk_of(over, 60, 2, {'ok': True, 'why': ''}), True)
     risk('middels uten budsjett regnet ut', risk_of({'klasse': risiko.MIDDELS, 'grunner': []}, 3, 1, {'ok': True, 'why': ''}), True)
     risk('middels med bryteren av', risk_of(mid, 36, 5, {'ok': True, 'why': ''}, middels=False), True)

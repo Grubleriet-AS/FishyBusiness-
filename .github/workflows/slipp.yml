@@ -70,6 +70,7 @@ jobs:
           MIG: ${{ inputs.migreringer }}
           TROSS: ${{ inputs.tross_nodbrems }}
           AUTO_FIX_MIDDELS: ${{ vars.AUTO_FIX_MIDDELS }}   # (the off switch of G2: off, and a middels fix alone waits for Jonas)
+          CODEX_KONTROLL: ${{ vars.CODEX_KONTROLL }}       # (the switch of the second check, K1 of grunnmuren-2: on, and a middels fix alone needs codex-ok too)
           KANARI: ${{ vars.KANARI }}                       # (the switch of G4: on, and the canary's lock is asked; anything else, and it is not)
         run: |
           case "$GREN" in ccr-5e1ba2f4-pusvyd|slipp/*) ;; *) echo "Bare arbeidsgrenen eller en hastegren (slipp/…) kan slippes: $GREN"; exit 1;; esac
@@ -140,6 +141,11 @@ jobs:
                 case "$n" in ''|*[!0-9]*) echo "En middels retting slippes bare alene fra slipp/auto-<PR-nummer>: $GREN."; exit 1;; esac
                 lab=$(gh api "repos/${{ github.repository }}/pulls/$n" --jq 'select(.merged_at != null) | .labels[].name' | grep -x kontroll-ok || true)
                 [ -n "$lab" ] || { echo "En middels retting slippes bare alene når PR #$n er flettet og har merkelappen kontroll-ok (tools/autofix/kontroll.md). Den venter på Jonas."; exit 1; }
+                # (K1 of docs/planer/grunnmuren-2.md: with the second check's switch on, its label as well, the same second lock)
+                if [ "$(printf '%s' "$CODEX_KONTROLL" | tr 'A-Z' 'a-z' | tr -d '[:space:]')" = on ]; then
+                  lab2=$(gh api "repos/${{ github.repository }}/pulls/$n" --jq 'select(.merged_at != null) | .labels[].name' | grep -x codex-ok || true)
+                  [ -n "$lab2" ] || { echo "Bryteren CODEX_KONTROLL står på: en middels retting slippes bare alene når PR #$n også har merkelappen codex-ok (tools/autofix/kontroll-codex.md). Den venter på Jonas."; exit 1; }
+                fi
                 echo "Middels risiko innenfor budsjettet, og PR #$n har kontroll-ok."
               else
                 [ "$k" = lav ] || { echo "En automatisk retting slippes bare alene når risikoen er lav, eller middels innenfor budsjettet med kontroll-ok (tools/ci/risiko.py): denne er «$k». Den venter på Jonas."; exit 1; }
