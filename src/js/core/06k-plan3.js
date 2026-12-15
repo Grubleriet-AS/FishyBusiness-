@@ -17,6 +17,7 @@ const DRP3 = {
   depth:{juksa:[15, 150], line:[30, 400], garn:[10, 200], teiner:[5, 60], auto:[150, 1200], sno:[120, 500],
     // the Greenland halibut net where the fish is: the shelf edge's band (eggaArea in 03-simulation.js, 300 to 1100 m). Before, the plan
     // put every net in the cod net's band and never reached it (Discord 12.12.2026: «man får ikke brukt driftsplan med garn i eggakanten»)
+    // (and the line's in a ring with no water in its own band, as a line set by hand fishes there; tilbakemelding #1170, plan3Spots)
     garnK:[300, 1100]},
   fieldsMax:4, perField:{line:4, teiner:15}, jigPlaces:2, spaceKm:0.4, autoPer:2,
   // a second ring (07.12.2026, Jonas: «To ringer per plan», after a player's wish for more water when the ring is fished down): how far its
@@ -101,8 +102,8 @@ function plan3New(ring, rig, pick){
 // (gk0 'juksa': the jig's spots in a plan with gear, plan3JigPlaces)
 // the depth band a plan's gear is set in: its kind's, and for nets of Greenland halibut nets (the first lot, as plan3Take reads them) the slope's
 function plan3Band(gk){ return gk === 'garn' && netTy((S.pgear && S.pgear.nets && S.pgear.nets[0]) || null) === 'kveite' ? DRP3.depth.garnK : DRP3.depth[gk]; }
-function plan3Spots(o, gk0){
-  const gk = gk0 || plan3GearKey(o.rig), band = plan3Band(gk), kind = gk0 === 'juksa' ? null : p2Kind(o), out = [];
+function plan3Spots(o, gk0, band0){
+  const gk = gk0 || plan3GearKey(o.rig), band = band0 || plan3Band(gk), kind = gk0 === 'juksa' ? null : p2Kind(o), out = [];
   // (g: the ring a spot is in, 0 or 1; the second ring's spots inside the first are the first's)
   plan3Rings(o).forEach((c, g) => { const r = c.r, step = r / 4;
     for (let dx = -r; dx <= r + 1e-9; dx += step) for (let dy = -r; dy <= r + 1e-9; dy += step){
@@ -117,6 +118,7 @@ function plan3Spots(o, gk0){
       // (the middle of the band first: the log of the depth against the log of the band's middle, as depthFactor reads a depth)
       const sp = {x:q.x, y:q.y, d, s:Math.abs(Math.log(d / Math.sqrt(band[0] * band[1])))}; if (g) sp.g = g; out.push(sp);
     } });
+  if (!band0 && gk === 'line' && !out.some(q => !q.g)) return plan3Spots(o, gk0, DRP3.depth.garnK);
   return out;
 }
 // how many places the gear wants, and the units on each (never more than she owns, p2Left)
