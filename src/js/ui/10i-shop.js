@@ -68,7 +68,8 @@ function shopWhat(k, g){
 }
 // a buy button: at once in a test, straight to Stripe when the shop is live (Jonas 05.10.2026: «Gjør dette på en intuitiv måte som tar
 // fokuset bort fra handlingen, vi må tenke salg salg salg»): no dialog in between. The consent to delivery at once is the line under
-// the button (shopFine) and the same words by Stripe's pay button (shop-checkout custom_text)
+// the button (shopFine), and without Managed Payments the same words by Stripe's pay button (shop-checkout custom_text, which Managed
+// Payments does not take: then the line here is the only place; steg 235)
 function payBuy(k, give, extra){
   if (typeof isGuest === 'function' && isGuest()){ guestAsk('shop'); return; }   // real money only on an account (ui/10f-cloud.js)
   const m = shopMode();
