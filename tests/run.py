@@ -468,6 +468,10 @@ COVER['src/data/siteout.json'] = ['rorbutest', 'placetest']; COVER['tools/rorbu/
 # tilbakemelding #185 (18.11.2026): shop-checkout verify, its rule (sessionVerdict, unit test kjop.test.mjs) and its limit (shop_verify_slot)
 COVER['supabase/functions/_shared/issue.mjs'] = ['unit']; COVER['tests/unit/issue.test.mjs'] = ['unit']; COVER['supabase/functions/admin-github/index.ts'] = []
 COVER['supabase/functions/_shared/kjop.mjs'] = ['unit']; COVER['tests/unit/kjop.test.mjs'] = ['unit']; COVER['supabase/migrations/20261118180000_kjop_verify.sql'] = ['sqltest']
+# The Cold Blue's legal pages and checkout (steg 235): the pages in English (juss.test.mjs, cloudtest), the Checkout params (kasse.test.mjs)
+for _f in ('src/legal/terms.html', 'src/legal/privacy.html', 'src/legal/sources.html', 'src/legal/contact.html'): COVER[_f] = ['unit', 'cloudtest']
+for _f in ('src/legal/vilkar.html', 'src/legal/personvern.html', 'src/legal/kilder.html', 'src/legal/kontakt.html'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['unit']))
+COVER['tests/unit/juss.test.mjs'] = ['unit']; COVER['tests/unit/kasse.test.mjs'] = ['unit']; COVER['src/js/ui/01-i18n.js'] = list(dict.fromkeys(COVER.get('src/js/ui/01-i18n.js', []) + ['unit', 'cloudtest']))
 COVER['supabase/functions/shop-checkout/index.ts'] = COVER.get('supabase/functions/shop-checkout/index.ts', []) + ['unit']
 D3 += ['fotgli']; LONG['fotgli'] = 2400; COVER['tests/fotgli.py'] = ['fotgli']; COVER['tests/unit/fotgli.test.mjs'] = []
 LITE += ['bwtest']   # the Black Week pack and the gift in Kaiboden and in the confirmation, both formats (steg 156, 27.11.2026)

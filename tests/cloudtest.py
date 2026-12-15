@@ -63,6 +63,15 @@ async def main():
           out.google = [...document.querySelectorAll('link[href]')].some(l => /fonts\\.(googleapis|gstatic)/.test(l.href));
           out.fonts = ['Archivo', 'Source Serif 4'].map(f => document.fonts.check('16px "' + f + '"')); return out; }""")
         check(more.get('kilder.html') == '200 Kilder' and more.get('kontakt.html') == '200 Kontakt' and not more['google'] and all(more['fonts']), 'the sources and the contact page are there, and the type is in the page, not fetched from Google', more)
+        # the pages in English (steg 235): there beside the Norwegian ones, with their style and The Cold Blue's logo put in, and
+        # legalHref (ui/01-i18n.js) gives them in English and the Norwegian ones in Norwegian
+        en = await pg.evaluate("""async () => { const out = {};
+          for (const f of ['terms.html', 'privacy.html', 'sources.html', 'contact.html']){ const r = await fetch(f); const t = await r.text();
+            out[f] = r.status + ' ' + ((t.match(/<h1>([^<]+)/) || [])[1] || '') + (t.includes('<!--@css-->') ? ' nocss' : '') + (t.includes('<!--@logo-en-->') || !t.includes('<svg') ? ' nologo' : ''); }
+          out.href = ['vilkar', 'personvern', 'kilder', 'kontakt'].map(f => legalHref(f, true) + ' ' + legalHref(f, false)); return out; }""")
+        check(en.get('terms.html') == '200 Terms' and en.get('privacy.html') == '200 Privacy policy' and en.get('sources.html') == '200 Sources' and en.get('contact.html') == '200 Contact'
+              and en.get('href') == ['terms.html vilkar.html', 'privacy.html personvern.html', 'sources.html kilder.html', 'contact.html kontakt.html'],
+              'the terms, privacy, sources and contact pages are there in English, with style and logo, and the game links to them in English', en)
         await ctx.close()
 
         # 2. signed in: hello, consent, events, errors, rage quit, the save

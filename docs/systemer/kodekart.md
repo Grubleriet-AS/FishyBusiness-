@@ -1255,7 +1255,7 @@ The boat's wake as one profile (issue #461, 08.12.2026): what the sea shader and
   - 48 `hullWay(b)`
   - 62 `slowWater(b, way, ca)`
 
-## `src/js/core/06-services.js` (372 linjer)
+## `src/js/core/06-services.js` (390 linjer)
 
 ---------- services behind the phone ----------
 
@@ -1265,30 +1265,31 @@ The boat's wake as one profile (issue #461, 08.12.2026): what the sea shader and
   - 21 `msg(from, no, en, x)`
   - 24 `radio(no, en)`
   - 25 `radioForecast(H)`
-  - 38 `hourly()`
-  - 68 `skipPort(i)`
-  - 72 `weekOf(H)`
-  - 73 `npcWeekKg(i, w)`
-  - 78 `myKg(H0, H1)`
-  - 79 `toplist(w)`
-- **86** the fishing grounds in the pub and the paper (Ø14 F3 of docs/planer/fangstfelt.md, 11.11.2026)
-  - 93 `rumourAt(pt, H)`
-  - 107 `rumourNeed(pt)`
-  - 115 `feltSeasonIn(near, mo, H)`
-  - 122 `newsThin(hp, day, mo)`
-  - 131 `newsForDay(day)`
-- **209** standing operations plan: a hired skipper runs a saved route on set days, lands the catch and restocks
-  - 211 `autoRestock()`
-  - 219 `depart()`
-  - 257 `yardStale(j, b)`
-  - 265 `finishJob(j)`
-  - 299 `fitHours(k)`
-  - 302 `jobOk(j)`
-  - 307 `queueJob(j)`
-  - 316 `jobsDone()`
-  - 322 `shelterReturn(W, hsOver)`
-  - 350 `startReturn(auto, W, home, hsOver, opsKeep)`
-- **370** CORE END
+  - 42 `memberTick(H)`
+  - 56 `hourly()`
+  - 86 `skipPort(i)`
+  - 90 `weekOf(H)`
+  - 91 `npcWeekKg(i, w)`
+  - 96 `myKg(H0, H1)`
+  - 97 `toplist(w)`
+- **104** the fishing grounds in the pub and the paper (Ø14 F3 of docs/planer/fangstfelt.md, 11.11.2026)
+  - 111 `rumourAt(pt, H)`
+  - 125 `rumourNeed(pt)`
+  - 133 `feltSeasonIn(near, mo, H)`
+  - 140 `newsThin(hp, day, mo)`
+  - 149 `newsForDay(day)`
+- **227** standing operations plan: a hired skipper runs a saved route on set days, lands the catch and restocks
+  - 229 `autoRestock()`
+  - 237 `depart()`
+  - 275 `yardStale(j, b)`
+  - 283 `finishJob(j)`
+  - 317 `fitHours(k)`
+  - 320 `jobOk(j)`
+  - 325 `queueJob(j)`
+  - 334 `jobsDone()`
+  - 340 `shelterReturn(W, hsOver)`
+  - 368 `startReturn(auto, W, home, hsOver, opsKeep)`
+- **388** CORE END
 
 ## `src/js/core/06b-coastports.js` (212 linjer)
 
@@ -3071,12 +3072,12 @@ The handbook's facts (OV1, 14.12.2026, docs/planer/handbok-oppslagsverk.md)
   - 221 `hbTekst(s, lang)`
   - 244 `hbTabell(key, lang)`
 
-## `src/js/ui/01-i18n.js` (133 linjer)
+## `src/js/ui/01-i18n.js` (137 linjer)
 
 the logo (src/brand/logo.svg, the user's anchor of 03.11.2026), filled with currentColor: the sign-in's gate (ui/10f-cloud.js) and the
 
-- **6** i18n
-  - 119 `t(k, ...a)`
+- **10** i18n
+  - 123 `t(k, ...a)`
 
 ## `src/js/ui/02-format-state.js` (315 linjer)
 
@@ -4182,7 +4183,7 @@ SOUND (the user's wish 03.10.2026)
   - 20 `wakeDrop()`
   - 21 `wakeSet(on)`
 
-## `src/js/ui/10f-cloud.js` (1671 linjer)
+## `src/js/ui/10f-cloud.js` (1672 linjer)
 
 THE CLOUD (04.10.2026; docs/lansering.md E and F)
 
@@ -4235,88 +4236,88 @@ THE CLOUD (04.10.2026; docs/lansering.md E and F)
 - **562** after the start: hooks, measurements, the save
   - 563 `cloudStart()`
   - 617 `termsNote(tries)`
-  - 634 `cloudAsk()`
-  - 644 `cloudConsent(yes, by)`
-  - 650 `cloudBegin()`
-  - 663 `cloudEv(k, d)`
-  - 664 `cloudFlush(end)`
-- **673** the errors (04.10.2026; caught everywhere since 02.11.2026, js/errtrap.js)
-  - 684 `srcMapStr(s)`
-  - 697 `errNoise(msg)`
-  - 705 `errSporOf(kind, msg)`
-  - 711 `errWithSpor(stack, spor)`
-  - 723 `cloudErr(msg, src, stack, kind, opt)`
-  - 736 `errSend(e)`
-  - 741 `errStored()`
-  - 742 `errQueue()`
-  - 743 `errKeep(list)`
-  - 749 `errFlush()`
-  - 773 `errStart()`
-- **785** a page that stops or stands still while it is on the screen
-  - 802 `aliveRead()`
-  - 803 `aliveBeat(gone)`
-  - 816 `aliveCheck()`
-  - 852 `hangWatch()`
-- **869** the save between devices (05.10.2026; supabase/migrations/20261005200000_save_sync.sql)
-  - 876 `syncGet()`
-  - 886 `aheadGet()`
-  - 887 `aheadSet(on)`
-  - 888 `passSet(on)`
-  - 891 `cloudEvLater(k, d)`
-  - 892 `syncSet(rev, at, rv, sq)`
-  - 898 `deviceId()`
-  - 902 `deviceName()`
-  - 907 `cloudStatus(s)`
-  - 908 `cloudStatusText()`
-  - 930 `saveSum(o)`
-  - 943 `sumText(m)`
-  - 954 `cloudKeptNote(where)`
-  - 959 `cloudTake(cs, kept)`
-  - 966 `cloudSync(cs)`
-  - 1040 `cloudBehind(failed, e)`
-  - 1052 `cloudSaveSoon(closing, manual)`
-  - 1105 `cloudSoon(ms)`
-- **1106** one device at a time (13.10.2026, supabase/migrations/20261013120000_active.sql)
-  - 1116 `cloudFp()`
-  - 1117 `cloudClaim(wait)`
-  - 1131 `cloudBeat(now)`
-  - 1147 `cloudWake()`
-  - 1153 `cloudPassed(h)`
-  - 1168 `cloudHeldShow(h)`
-  - 1177 `cloudPlayHere()`
-  - 1187 `cloudCheckHead()`
-  - 1196 `cloudConflict(cl, moved)`
-  - 1248 `cloudLogout(anyway)`
-  - 1270 `cloudWipe()`
-  - 1279 `cloudOutAsk()`
-  - 1292 `cloudHist()`
-  - 1300 `cloudRestore(id)`
-- **1319** what is measured: the game's own functions, wrapped once they are all defined
-  - 1320 `cloudHooks()`
-- **1351** the account card in Settings
-  - 1352 `cloudCard()`
-  - 1377 `histRows()`
-  - 1395 `cloudAccountDel()`
-  - 1406 `cloudMediaDel()`
-  - 1412 `cloudAct(a, d)`
-- **1449** registering, for a guest: in the game's own words, never a wall before the third landing
-  - 1458 `guestHave()`
-  - 1464 `guestAsk(why)`
-  - 1490 `nameWhy(v)`
-  - 1507 `namesKept()`
-  - 1508 `namesKeep(o)`
-  - 1510 `namesApply()`
-  - 1518 `nameTake(n, quiet)`
-  - 1528 `nameCheck()`
-  - 1549 `nameSuggest()`
-  - 1558 `nameAsk(why, reason)`
-  - 1587 `guestOpenAsk()`
-  - 1597 `boatNameAsk(nm, ok, bad)`
-  - 1610 `nameNudge(force)`
-  - 1628 `guestNudge(step)`
-  - 1640 `guestLogin(src)`
-  - 1646 `guestRegister(signIn)`
-  - 1665 `guestGift()`
+  - 635 `cloudAsk()`
+  - 645 `cloudConsent(yes, by)`
+  - 651 `cloudBegin()`
+  - 664 `cloudEv(k, d)`
+  - 665 `cloudFlush(end)`
+- **674** the errors (04.10.2026; caught everywhere since 02.11.2026, js/errtrap.js)
+  - 685 `srcMapStr(s)`
+  - 698 `errNoise(msg)`
+  - 706 `errSporOf(kind, msg)`
+  - 712 `errWithSpor(stack, spor)`
+  - 724 `cloudErr(msg, src, stack, kind, opt)`
+  - 737 `errSend(e)`
+  - 742 `errStored()`
+  - 743 `errQueue()`
+  - 744 `errKeep(list)`
+  - 750 `errFlush()`
+  - 774 `errStart()`
+- **786** a page that stops or stands still while it is on the screen
+  - 803 `aliveRead()`
+  - 804 `aliveBeat(gone)`
+  - 817 `aliveCheck()`
+  - 853 `hangWatch()`
+- **870** the save between devices (05.10.2026; supabase/migrations/20261005200000_save_sync.sql)
+  - 877 `syncGet()`
+  - 887 `aheadGet()`
+  - 888 `aheadSet(on)`
+  - 889 `passSet(on)`
+  - 892 `cloudEvLater(k, d)`
+  - 893 `syncSet(rev, at, rv, sq)`
+  - 899 `deviceId()`
+  - 903 `deviceName()`
+  - 908 `cloudStatus(s)`
+  - 909 `cloudStatusText()`
+  - 931 `saveSum(o)`
+  - 944 `sumText(m)`
+  - 955 `cloudKeptNote(where)`
+  - 960 `cloudTake(cs, kept)`
+  - 967 `cloudSync(cs)`
+  - 1041 `cloudBehind(failed, e)`
+  - 1053 `cloudSaveSoon(closing, manual)`
+  - 1106 `cloudSoon(ms)`
+- **1107** one device at a time (13.10.2026, supabase/migrations/20261013120000_active.sql)
+  - 1117 `cloudFp()`
+  - 1118 `cloudClaim(wait)`
+  - 1132 `cloudBeat(now)`
+  - 1148 `cloudWake()`
+  - 1154 `cloudPassed(h)`
+  - 1169 `cloudHeldShow(h)`
+  - 1178 `cloudPlayHere()`
+  - 1188 `cloudCheckHead()`
+  - 1197 `cloudConflict(cl, moved)`
+  - 1249 `cloudLogout(anyway)`
+  - 1271 `cloudWipe()`
+  - 1280 `cloudOutAsk()`
+  - 1293 `cloudHist()`
+  - 1301 `cloudRestore(id)`
+- **1320** what is measured: the game's own functions, wrapped once they are all defined
+  - 1321 `cloudHooks()`
+- **1352** the account card in Settings
+  - 1353 `cloudCard()`
+  - 1378 `histRows()`
+  - 1396 `cloudAccountDel()`
+  - 1407 `cloudMediaDel()`
+  - 1413 `cloudAct(a, d)`
+- **1450** registering, for a guest: in the game's own words, never a wall before the third landing
+  - 1459 `guestHave()`
+  - 1465 `guestAsk(why)`
+  - 1491 `nameWhy(v)`
+  - 1508 `namesKept()`
+  - 1509 `namesKeep(o)`
+  - 1511 `namesApply()`
+  - 1519 `nameTake(n, quiet)`
+  - 1529 `nameCheck()`
+  - 1550 `nameSuggest()`
+  - 1559 `nameAsk(why, reason)`
+  - 1588 `guestOpenAsk()`
+  - 1598 `boatNameAsk(nm, ok, bad)`
+  - 1611 `nameNudge(force)`
+  - 1629 `guestNudge(step)`
+  - 1641 `guestLogin(src)`
+  - 1647 `guestRegister(signIn)`
+  - 1666 `guestGift()`
 
 ## `src/js/ui/10g-push.js` (211 linjer)
 
@@ -4379,7 +4380,7 @@ PUSH NOTIFICATIONS (05.10.2026, the list's 9: «Push-varsler i appen»; supabase
   - 434 `rtTurn(B)`
   - 468 `worldStart()`
 
-## `src/js/ui/10i-shop.js` (552 linjer)
+## `src/js/ui/10i-shop.js` (557 linjer)
 
 THE SHOP (05.10.2026; supabase/migrations/20261006040000_shop.sql, supabase/functions/shop-checkout and stripe-webhook)
 
@@ -4388,31 +4389,31 @@ THE SHOP (05.10.2026; supabase/migrations/20261006040000_shop.sql, supabase/func
   - 50 `realKr(nok)`
   - 52 `shopLabel(nok)`
   - 57 `shopWhat(k, g)`
-  - 72 `payBuy(k, give, extra)`
-  - 85 `shopPayKind(ua, touch)`
-  - 91 `shopPayWay()`
-  - 96 `shopFine()`
-  - 105 `shopLeaveSave(ms)`
-  - 121 `shopGo(k, extra)`
-  - 146 `shopYard()`
-  - 150 `shopGive(g, srv)`
-  - 172 `shopThanks(rc)`
-  - 210 `shopBack(list)`
-  - 240 `haillProbe()`
-  - 248 `haillTell(now)`
-  - 254 `haillTell1()`
-- **276** HS4: the server is the truth
-  - 280 `srvOnly()`
-  - 283 `pubAsk()`
-  - 290 `achHaillAsk()`
-  - 295 `yardUsed()`
-  - 305 `srvImport(st)`
-  - 318 `shopClaim4()`
-  - 334 `srvApply(st)`
-  - 424 `shopWords(gifts, thanks, refs)`
-  - 434 `shopClaim()`
-  - 494 `shopVerify(sid)`
-  - 506 `shopStart()`
+  - 77 `payBuy(k, give, extra)`
+  - 90 `shopPayKind(ua, touch)`
+  - 96 `shopPayWay()`
+  - 101 `shopFine()`
+  - 110 `shopLeaveSave(ms)`
+  - 126 `shopGo(k, extra)`
+  - 151 `shopYard()`
+  - 155 `shopGive(g, srv)`
+  - 177 `shopThanks(rc)`
+  - 215 `shopBack(list)`
+  - 245 `haillProbe()`
+  - 253 `haillTell(now)`
+  - 259 `haillTell1()`
+- **281** HS4: the server is the truth
+  - 285 `srvOnly()`
+  - 288 `pubAsk()`
+  - 295 `achHaillAsk()`
+  - 300 `yardUsed()`
+  - 310 `srvImport(st)`
+  - 323 `shopClaim4()`
+  - 339 `srvApply(st)`
+  - 429 `shopWords(gifts, thanks, refs)`
+  - 439 `shopClaim()`
+  - 499 `shopVerify(sid)`
+  - 511 `shopStart()`
 
 ## `src/js/ui/10j-paint.js` (274 linjer)
 

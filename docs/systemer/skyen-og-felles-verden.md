@@ -336,6 +336,14 @@ Jonas 14.12.2026, A («Ja, i et eget steg»): serveren avviser et båtnavn med e
 - **Kjente hull:** sammensatte ord med et ord på tre eller fire bokstaver inni («Kukbåten») slipper gjennom, som i puben: korte ord leses bare som hele ord. Lagnavnene gikk gjennom filteret fra før (`chat_bad`). Standardnavnet for et nytt rederi (båtnavnet og «Fiskeri») spørres ikke: båtnavnet er sjekket ved dåpen, og et eldre navn vaskes for de andre.
 - **Tester:** `sqltest` (CB5-linjene, sett røde med `SQL_CB5=0`), `batnavntest` (dåpen i begge formater, og rederinavnet i Rederi-appen), `tests/unit/batnavn.test.mjs` (`peerBoat`).
 
+### Vilkår og personvern på engelsk (steg 235, 15.12.2026)
+
+- `src/legal/` har `terms.html`, `privacy.html`, `sources.html` og `contact.html` ved siden av de norske. De har The Cold Blues logo (`<!--@logo-en-->`, `build.mjs`) og lenker til den norske siden og omvendt. Utgiveren står som i `kontakt.html`.
+- Spillet lenker til språkets side med `legalHref(f, en)` (`ui/01-i18n.js`, `LEGAL_EN`): innloggingen, kontokortet, «Om spillet», varslene om endrede vilkår (`NOTES` i `ui/10f-cloud.js` har et engelsk anker i femte felt), spørsmålet om statistikk, registreringen og VHF-panelet.
+- Vilkårene på begge språk sier at Link (Stripe) er selger gjennom Managed Payments, og at kassen viser prisen i kjøperens valuta (Jonas 15.12.2026). Engelsk § 14: norsk rett, men en forbruker i et annet land beholder de ufravikelige reglene der.
+- **Aldersgrensen i EU er ikke endret.** Jonas valgte 15.12.2026 utkastet «bostedsland, landets grense (13–16), ukjent land gir 16», som besvares med kildene (Jonas 15.12.2026: ingen jurist) (`docs/spill-dette/235.md`). Til svaret kommer, gjelder 13 år for samtykket overalt, og thecoldbluegame.com åpnes ikke for alle (V6).
+- Testene: `tests/unit/juss.test.mjs` (sidene, ankrene, utgiveren, ingen norske bokstaver utenom navn som beholdes) og blokken «in English» i `tests/cloudtest.py` (sidene legges ut med stil og logo, `legalHref`).
+
 ## 4.24 Fartstid og «Mens du var borte» (07.10.2026)
 
 Jonas' avgjørelser står i `docs/engasjement.md`, arbeidslista punkt 1. Dette er del 1 av 4.

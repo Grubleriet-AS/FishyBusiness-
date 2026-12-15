@@ -8777,6 +8777,9 @@
 2026-12-15 08:01	ccr-5e1ba2f4-pusvyd	fcad48a	hbtest	OK	47	lite	samtidig	
 2026-12-15 08:01	ccr-5e1ba2f4-pusvyd	fcad48a	itemcardtest	OK	17	lite	samtidig	
 2026-12-15 08:01	ccr-5e1ba2f4-pusvyd	fcad48a	trip2	OK	12	lite	samtidig	
+2026-12-10 08:52	claude/gifted-rubin-jqfj2e	0d3d8bb	kjoptest	OK	118	lite	alene	
+2026-12-10 09:13	claude/gifted-rubin-jqfj2e	ab0fc38+	kjoptest	FEIL	125	lite	alene	FEIL the line under the button has both the request for delivery at once and the acknowledgement that the right of withdrawal is then lost  "💎 betyr ekte penger
+2026-12-10 09:15	claude/gifted-rubin-jqfj2e	ab0fc38+	kjoptest	OK	120	lite	alene	
 2026-12-15 10:04	ccr-5e1ba2f4-pusvyd	49261e2+	admintest	FEIL	37	lite	alene	FEIL Håndboka i trakt-fanen: mest leste sider med tittel og «Fant svaret», søk uten treff (escapet), lenkene (ordet, ikke stammen) og de grå «?», i begge format
 2026-12-15 10:05	ccr-5e1ba2f4-pusvyd	49261e2+	admintest	OK	36	lite	alene	
 2026-12-15 10:06	ccr-5e1ba2f4-pusvyd	49261e2+	admintest	OK	37	lite	alene	
