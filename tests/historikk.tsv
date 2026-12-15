@@ -8814,3 +8814,7 @@
 2026-12-15 12:38	HEAD	7bc026f	starttest	OK	93	lite	samtidig	
 2026-12-15 12:38	HEAD	7bc026f	guesttest	OK	83	lite	samtidig	
 2026-12-15 12:39	HEAD	7bc026f	cloudtest	OK	35	lite	samtidig	
+2026-12-15 12:52	claude/nice-hopper-qcstsa	897a876+	korrtest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-15 12:52	claude/nice-hopper-qcstsa	897a876+	admintest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-15 12:52	claude/nice-hopper-qcstsa	897a876+	korrtest	OK	6	lite	samtidig	
+2026-12-15 12:53	claude/nice-hopper-qcstsa	897a876+	admintest	OK	38	lite	samtidig	

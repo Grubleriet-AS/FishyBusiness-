@@ -88,6 +88,26 @@ export default function (t){
   t.eq(K.undoBuyWhy({id:58, upg:{dry:9}}), 'bad', 'et trinn som ikke finnes, gjør ingenting');
   S.boat.upg.dry = 2; const r10 = K.undoBuyApply({id:59, upg:{dry:1}});
   t.ok(r10.ok && S.boat.upg.dry === 2 && r10.upgs.length === 0, 'en ombygging senkes aldri', r10);
+  // the pot hauler bought for the new boat, taken off with the purchase undone (Brisen98 15.12.2026: kyst21 with a pot hauler of
+  // 58 000 kr back to the havsjark, which has no room for pots; the hauler was taken off and not paid): paid back as potsUnfit pays it
+  S = setup(); S.boat.type = 'kyst21'; K.applyVessel(); S.boat.port = 'x'; S.cash = 0; S.fleet = S.fleet || []; S.crew = S.crew || [];
+  S.equip.teinehaler = true; S.equip.teinehalerLv = 2;
+  const want11 = K.EQUIP.teinehaler.price + K.EQUIP.teinehalerLv.tiers[1].kr, r11 = K.undoBuyApply({id:61, from:'sjark', to:'kyst21', kr:0});
+  t.ok(r11.ok && !S.equip.teinehaler && !S.equip.teinehalerLv, 'teinehaleren tas av havsjarken', r11);
+  t.eq(Math.round(S.cash), want11, 'og betales tilbake med trinnet (' + want11 + ' kr)');
+  // the pots left in the sea by the boat taken back (Brisen98: two strings of crab pots, which the havsjark can neither hold nor haul)
+  S = setup(); S.boat.type = 'sjark'; K.applyVessel(); S.boat.port = 'x'; S.cash = 0; S.fleet = S.fleet || []; S.crew = S.crew || [];
+  S.sets = [{id:'a', kind:'teine', pot:'big', n:20, vid:S.cur, tSet:S.t}, {id:'b', kind:'teine', pot:'big', n:10, vid:S.cur, tSet:S.t, lost:true},
+    {id:'c', kind:'teine', pot:'lep', n:40, vid:S.cur, tSet:S.t}, {id:'d', kind:'teine', pot:'big', n:5, vid:'annen', tSet:S.t}];
+  t.eq(K.undoBuyWhy({id:62, sea:true}), null, 'en rad med bare teinene i sjøen kan gjøres');
+  const r12 = K.undoBuyApply({id:62, sea:true}), big = K.POTS.big.price;
+  t.ok(r12.ok && r12.seaN === 30 && r12.seaKr === 30 * big, 'teinene hennes i sjøen tas opp, også de som har drevet (30 teiner)', r12);
+  t.eq(S.sets.map(s => s.id).join(','), 'c,d', 'leppefiskteinene og en annen båts teiner står');
+  t.eq(Math.round(S.cash), 30 * big, 'teinene betales til full pris');
+  S = setup(); S.boat.type = 'kyst21'; K.applyVessel(); S.boat.port = 'x'; S.cash = 0; S.fleet = S.fleet || []; S.crew = S.crew || [];
+  S.sets = [{id:'e', kind:'teine', pot:'big', n:20, vid:S.cur, tSet:S.t}];
+  const r13 = K.undoBuyApply({id:63, sea:true});
+  t.ok(r13.ok && r13.seaN === 0 && S.sets.length === 1 && S.cash === 0, 'en båt med plass til teiner beholder dem i sjøen', r13);
   // the card names Kystfondet only when the top-up is offered (Julian 27.11.2026: «Kystfondet 4 329 162 kr» beside 4,8 mill. in equity)
   S = setup(); S.cash = 449398; S.fleet = S.fleet || []; S.sales = [{}, {}, {}];
   const dx = K.deal(28106404, 805000, false), dy = K.deal(28106404, 805000, true);

@@ -9,7 +9,7 @@
 const ADMFIX = {busy:false};
 // the kinds and the fields this version knows (27.11.2026: a page of the version before closed a row with fields it did not know as
 // «bad»). A row of another kind, or with a field not here, is left open for a newer version: never done, never closed from here
-const ADMFIX_KINDS = ['undo_buy', 'undo'], ADMFIX_KEYS = ['from', 'to', 'kr', 'lic', 'licKr', 'licAt', 'inn', 'upg', 'gearKr'];
+const ADMFIX_KINDS = ['undo_buy', 'undo'], ADMFIX_KEYS = ['from', 'to', 'kr', 'lic', 'licKr', 'licAt', 'inn', 'upg', 'gearKr', 'sea'];
 const ADMFIX_WAIT = {
   port:['Kystmegleren har en melding til deg om båtkjøpet: gå til kai, så ordnes det.', 'The broker has word about your vessel purchase: go alongside, and it will be put right.'],
   hold:['Kystmegleren har en melding til deg om båtkjøpet: lever fangsten først, så ordnes det.', 'The broker has word about your vessel purchase: land the catch first, and it will be put right.'],
@@ -121,7 +121,7 @@ async function fixClaim(){
         continue;
       }
       if (!ADMFIX_KINDS.includes(f.kind) || Object.keys(f.data || {}).some(k => !ADMFIX_KEYS.includes(k))) continue;   // a kind or a field this version does not know waits for one that does
-      const d = f.data || {}, r = undoBuyApply({id:f.id, from:d.from, to:d.to, kr:d.kr == null ? null : +d.kr, lic:d.lic || null, licKr:d.licKr == null ? null : +d.licKr, licAt:d.licAt || null, inn:!!d.inn, upg:d.upg || null, gearKr:d.gearKr == null ? null : +d.gearKr});
+      const d = f.data || {}, r = undoBuyApply({id:f.id, from:d.from, to:d.to, kr:d.kr == null ? null : +d.kr, lic:d.lic || null, licKr:d.licKr == null ? null : +d.licKr, licAt:d.licAt || null, inn:!!d.inn, upg:d.upg || null, gearKr:d.gearKr == null ? null : +d.gearKr, sea:!!d.sea});
       if (!r.ok && r.why === 'done'){
         // done here before, the server not told (the save had not reached the account, or the answer was lost): save and tell now
         if (await admfixSaved()) await cloudRpc('fix_done', {fid:f.id, res:{...S.fixDone[f.id], from:d.from, to:d.to, at:new Date().toISOString()}, done:true}).catch(e => console.error(e));
@@ -135,8 +135,10 @@ async function fixClaim(){
         continue;
       }
       const V = d.from ? VESSELS[d.from] : null, back = r.off > 0 ? [' (' + kr(r.off) + ' av det gikk til lånene)', ' (' + kr(r.off) + ' of it paid off the loans)'] : ['', ''];
-      const what = [V ? V.name.no + ' er din igjen' : '', r.licKr > 0 ? 'hjemmelen er gitt tilbake til registeret' : '', r.inn ? 'toppfinansieringen fra Innovasjon Norge kan brukes igjen' : '', r.upgs && r.upgs.length ? 'ombyggingene er tilbake på båten (' + r.upgs.map(k => UPGS[k].steps[(S.boat.upg[k] || 1) - 1].no.toLowerCase()).join(', ') + ')' : ''].filter(Boolean).join(', '),
-        whatEn = [V ? 'the ' + V.name.en + ' is yours again' : '', r.licKr > 0 ? 'the right has gone back to the register' : '', r.inn ? 'the top-up from Innovasjon Norge can be used again' : '', r.upgs && r.upgs.length ? 'the rebuilds are back on the boat' : ''].filter(Boolean).join(', ');
+      const what = [V ? V.name.no + ' er din igjen' : '', r.licKr > 0 ? 'hjemmelen er gitt tilbake til registeret' : '', r.inn ? 'toppfinansieringen fra Innovasjon Norge kan brukes igjen' : '', r.upgs && r.upgs.length ? 'ombyggingene er tilbake på båten (' + r.upgs.map(k => UPGS[k].steps[(S.boat.upg[k] || 1) - 1].no.toLowerCase()).join(', ') + ')' : '',
+          r.seaN > 0 ? r.seaN + ' teiner er tatt opp av sjøen' : '', r.offKr > 0 ? 'utstyret som ikke passer båten, er kjøpt tilbake' : ''].filter(Boolean).join(', '),
+        whatEn = [V ? 'the ' + V.name.en + ' is yours again' : '', r.licKr > 0 ? 'the right has gone back to the register' : '', r.inn ? 'the top-up from Innovasjon Norge can be used again' : '', r.upgs && r.upgs.length ? 'the rebuilds are back on the boat' : '',
+          r.seaN > 0 ? r.seaN + ' pots have been taken up from the sea' : '', r.offKr > 0 ? 'the gear that does not suit the boat has been bought back' : ''].filter(Boolean).join(', ');
       const paidNo = r.kr > 0 ? ', og ' + kr(r.kr) + ' er betalt tilbake' + back[0] : '', paidEn = r.kr > 0 ? ', and ' + kr(r.kr) + ' has been paid back' + back[1] : '';
       const no = f.note || ('Båtkjøpet er angret: ' + what + paidNo + '.'),
         en = 'The vessel purchase is undone: ' + whatEn + paidEn + '.';

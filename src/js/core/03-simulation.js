@@ -1472,8 +1472,8 @@ function resetApply(d){
   return S.fixDone[d.id];
 }
 function undoBuyWhy(d){
-  const boat = !!(d && (d.from || d.to)), lic = !!(d && d.lic), inn = !!(d && d.inn), upg = !!(d && d.upg && Object.keys(d.upg).length), gear = !!(d && d.gearKr);
-  if (!d || (!boat && !lic && !inn && !upg && !gear)) return 'bad';
+  const boat = !!(d && (d.from || d.to)), lic = !!(d && d.lic), inn = !!(d && d.inn), upg = !!(d && d.upg && Object.keys(d.upg).length), gear = !!(d && d.gearKr), sea = !!(d && d.sea);
+  if (!d || (!boat && !lic && !inn && !upg && !gear && !sea)) return 'bad';
   if (upg && Object.keys(d.upg).some(k => !UPGS[k] || !(d.upg[k] >= 1) || d.upg[k] > UPGS[k].steps.length)) return 'bad';
   if (gear && !(d.gearKr > 0)) return 'bad';
   if (boat && (!VESSELS[d.from] || !VESSELS[d.to] || d.from === d.to || VESSELS[d.from].cls === 'hav' || VESSELS[d.to].cls === 'hav')) return 'bad';
@@ -1488,7 +1488,7 @@ function undoBuyWhy(d){
 function undoBuyApply(d){
   const why = undoBuyWhy(d); if (why) return {ok:false, why};
   const b = S.boat, boat = !!(d.from || d.to);
-  let kr = 0, jobs = 0, licKr = 0;
+  let kr = 0, jobs = 0, licKr = 0, offKr = 0;
   if (boat){
     kr = d.kr != null ? Math.round(d.kr) : undoBuyKr(d.to, d.from);
     // the yard's jobs on this hull, paid back as switchVessel pays back the old hull's
@@ -1497,8 +1497,20 @@ function undoBuyApply(d){
       const back = j.kr > 0 ? j.kr : st ? upPrice(st.pc, st.min) : 0; if (back > 0){ book('verft', back, 'Tilbakebetalt: ' + (j.no || ''), 'Paid back: ' + (j.en || '')); jobs += back; } }
     if (hullJobs.length) S.jobs = S.jobs.filter(j => !hullJobs.includes(j));
     b.type = d.from; delete b.engLv; delete b.propLv; delete b.holdLv; delete b.upg; delete b.liv; delete b.call;
-    for (const q of Object.keys(EQUIP)) if (!EQUIP[q].tiers && !equipFits(q, d.from)) S.equip[q] = EQUIP[q].multi ? Math.min(S.equip[q] || 0, VESSELS[d.from].jukseMax || 0) : false;
+    // what belongs to a rig she has no room for (the pot hauler with its tiers, fit.rig) is paid back as potsUnfit pays it (Brisen98
+    // 15.12.2026: the hauler bought for the kyst21 was taken off the havsjark and not paid)
+    for (const q of Object.keys(EQUIP)){ const E = EQUIP[q]; if (E.tiers || equipFits(q, d.from)) continue;
+      if (E.fit && E.fit.rig && !E.of && S.equip[q]){ let sum = (E.price || 0) * (E.multi ? +S.equip[q] || 0 : 1);
+        if (E.lvk && EQUIP[E.lvk] && EQUIP[E.lvk].tiers){ for (let i = 1; i < equipLv(E.lvk, S.equip, null); i++) sum += EQUIP[E.lvk].tiers[i].kr; delete S.equip[E.lvk]; }
+        S.equip[q] = E.multi ? 0 : false; if (sum > 0){ book('redskap', sum, 'Tilbakebetalt: ' + E.name.no, 'Paid back: ' + E.name.en); offKr += sum; } continue; }
+      S.equip[q] = E.multi ? Math.min(S.equip[q] || 0, VESSELS[d.from].jukseMax || 0) : false; }
   }
+  // d.sea: her crab pots in the sea (drifted too) when she has no room for pots, taken up and paid at the full price, as potsUnfit pays
+  // those aboard (Brisen98: two strings set from the kyst21, which the havsjark can neither hold nor haul; the wrasse pots have their own room)
+  let seaN = 0, seaKr = 0;
+  if (d.sea && rigNoRoom('teine')) for (const s of (S.sets || []).filter(x => x.vid === S.cur && x.kind === 'teine' && !isLepSet(x))){
+    seaN += s.n || 0; seaKr += (POTS[s.pot] || POTS.big).price * (s.n || 0); S.sets.splice(S.sets.indexOf(s), 1); }
+  if (seaKr > 0) book('redskap', seaKr, 'Teiner tatt opp av sjøen', 'Pots taken up from the sea');
   if (d.lic){
     const H = d.licAt ? undoLicH(d.licAt) : null; licKr = d.licKr != null ? Math.round(d.licKr) : licValue(S.lic, H != null ? H : undefined);
     regFree(S.lic.id); S.lic = null; freshQuota(); openUsedLoad();
@@ -1509,12 +1521,12 @@ function undoBuyApply(d){
   applyVessel(); S.equip.jukse = Math.min(S.equip.jukse || 0, BOAT.jukseMax || 0);
   b.fuel = Math.min(b.fuel || 0, BOAT.fuelCap); b.ice = Math.min(b.ice || 0, BOAT.iceCap || 0);
   while (S.crew.length > BOAT.crewMax) S.crew.pop();
-  const debt0 = debt(), all = kr + licKr + gearKr;
+  const debt0 = debt(), all = kr + licKr + gearKr + offKr + seaKr;
   if (kr > 0) book('baat', kr, 'Båtkjøpet angret', 'Vessel purchase undone');
   if (licKr > 0) book('baat', licKr, 'Hjemmelen fra båtkjøpet tilbake til registeret', 'The right from the vessel purchase back to the register');
   if (gearKr > 0) book('redskap', gearKr, 'Utstyr fra båtkjøpet tilbakebetalt', 'Gear from the vessel purchase paid back');
   const paid = Math.min(debt0, Math.max(0, all)), off = paid > 0 ? payDown(paid) : 0; if (off > 0) book('avdrag', -off, 'Lånene innfridd med tilbakebetalingen', 'Loans paid off with the refund');
-  const r = {ok:true, kr:all, boatKr:kr, licKr, gearKr, upgs, lic:d.lic || null, inn, off, jobs, cash:Math.round(S.cash), debt:Math.round(debt())};
+  const r = {ok:true, kr:all, boatKr:kr, licKr, gearKr, offKr, seaN, seaKr, upgs, lic:d.lic || null, inn, off, jobs, cash:Math.round(S.cash), debt:Math.round(debt())};
   if (d.id != null){ S.fixDone = S.fixDone || {}; S.fixDone[d.id] = {...r, t:S.t}; }
   return r;
 }
