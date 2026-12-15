@@ -140,12 +140,12 @@ async function fixClaim(){
         whatEn = [V ? 'the ' + V.name.en + ' is yours again' : '', r.licKr > 0 ? 'the right has gone back to the register' : '', r.inn ? 'the top-up from Innovasjon Norge can be used again' : '', r.upgs && r.upgs.length ? 'the rebuilds are back on the boat' : '',
           r.seaN > 0 ? r.seaN + ' pots have been taken up from the sea' : '', r.offKr > 0 ? 'the gear that does not suit the boat has been bought back' : ''].filter(Boolean).join(', ');
       const paidNo = r.kr > 0 ? ', og ' + kr(r.kr) + ' er betalt tilbake' + back[0] : '', paidEn = r.kr > 0 ? ', and ' + kr(r.kr) + ' has been paid back' + back[1] : '';
-      const no = f.note || ('Båtkjøpet er angret: ' + what + paidNo + '.'),
-        en = 'The vessel purchase is undone: ' + whatEn + paidEn + '.';
+      const no = f.note || ('Båtkjøpet er angret' + (what ? ': ' + what : '') + paidNo + '.'),
+        en = 'The vessel purchase is undone' + (whatEn ? ': ' + whatEn : '') + paidEn + '.';
       log(no, en); msg('Kystmegleren', no, en);
       if (typeof G3 !== 'undefined') try { G3.vesselChanged(); } catch (e){ console.error(e); }
       try { refreshAll(); } catch (e){}
-      toast(S.lang === 'no' ? 'Båtkjøpet er angret: ' + what + '.' : 'The vessel purchase is undone: ' + whatEn + '.');
+      toast(S.lang === 'no' ? 'Båtkjøpet er angret' + (what ? ': ' + what : '') + '.' : 'The vessel purchase is undone' + (whatEn ? ': ' + whatEn : '') + '.');
       if (typeof cloudEv === 'function') cloudEv('fix_done', {k:f.kind, kr:r.kr});
       if (await admfixSaved()) await cloudRpc('fix_done', {fid:f.id, res:{...r, from:d.from, to:d.to, at:new Date().toISOString()}, done:true}).catch(e => console.error(e));
     }

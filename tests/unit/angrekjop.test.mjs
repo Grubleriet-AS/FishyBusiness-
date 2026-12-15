@@ -95,15 +95,26 @@ export default function (t){
   const want11 = K.EQUIP.teinehaler.price + K.EQUIP.teinehalerLv.tiers[1].kr, r11 = K.undoBuyApply({id:61, from:'sjark', to:'kyst21', kr:0});
   t.ok(r11.ok && !S.equip.teinehaler && !S.equip.teinehalerLv, 'teinehaleren tas av havsjarken', r11);
   t.eq(Math.round(S.cash), want11, 'og betales tilbake med trinnet (' + want11 + ' kr)');
+  // the rest of what does not suit the boat she is again (the check 15.12.2026: kyst21 back to the wooden boat took the net hauler with its
+  // tier and the sonar off unpaid, and the reels over her two were cut after the swap)
+  S = setup(); S.boat.type = 'kyst21'; K.applyVessel(); S.boat.port = 'x'; S.cash = 0; S.fleet = S.fleet || []; S.crew = S.crew || [];
+  Object.assign(S.equip, {garnhaler:true, garnhalerLv:2, sonar:true, jukse:8, jukseLv:2});
+  const mx = K.VESSELS.trebat.jukseMax, gone = 8 - mx, EQ = K.EQUIP;
+  const want14 = EQ.garnhaler.price + EQ.garnhalerLv.tiers[1].kr + EQ.sonar.price + gone * (EQ.jukse.price + EQ.jukseLv.tiers[1].kr);
+  const r14 = K.undoBuyApply({id:64, from:'trebat', to:'kyst21', kr:0});
+  t.ok(r14.ok && !S.equip.garnhaler && S.equip.garnhalerLv == null && !S.equip.sonar && S.equip.jukse === mx && S.equip.jukseLv === 2, 'garnhaleren og sonaren tas av, og trebåten beholder ' + mx + ' juksamaskiner med trinnet', r14);
+  t.eq(Math.round(S.cash), want14, 'alt som tas av, betales med trinnene (' + want14 + ' kr)');
   // the pots left in the sea by the boat taken back (Brisen98: two strings of crab pots, which the havsjark can neither hold nor haul)
   S = setup(); S.boat.type = 'sjark'; K.applyVessel(); S.boat.port = 'x'; S.cash = 0; S.fleet = S.fleet || []; S.crew = S.crew || [];
   S.sets = [{id:'a', kind:'teine', pot:'big', n:20, vid:S.cur, tSet:S.t}, {id:'b', kind:'teine', pot:'big', n:10, vid:S.cur, tSet:S.t, lost:true},
     {id:'c', kind:'teine', pot:'lep', n:40, vid:S.cur, tSet:S.t}, {id:'d', kind:'teine', pot:'big', n:5, vid:'annen', tSet:S.t}];
+  S.gearLog = [{id:'b', lost:S.t}];
   t.eq(K.undoBuyWhy({id:62, sea:true}), null, 'en rad med bare teinene i sjøen kan gjøres');
   const r12 = K.undoBuyApply({id:62, sea:true}), big = K.POTS.big.price;
   t.ok(r12.ok && r12.seaN === 30 && r12.seaKr === 30 * big, 'teinene hennes i sjøen tas opp, også de som har drevet (30 teiner)', r12);
   t.eq(S.sets.map(s => s.id).join(','), 'c,d', 'leppefiskteinene og en annen båts teiner står');
   t.eq(Math.round(S.cash), 30 * big, 'teinene betales til full pris');
+  t.ok(S.gearLog[0].tHaul === S.t && !S.gearLog[0].lost, 'loggen sier at de drevne teinene er tatt opp, ikke tapt', S.gearLog[0]);
   S = setup(); S.boat.type = 'kyst21'; K.applyVessel(); S.boat.port = 'x'; S.cash = 0; S.fleet = S.fleet || []; S.crew = S.crew || [];
   S.sets = [{id:'e', kind:'teine', pot:'big', n:20, vid:S.cur, tSet:S.t}];
   const r13 = K.undoBuyApply({id:63, sea:true});

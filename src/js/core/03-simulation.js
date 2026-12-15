@@ -1497,19 +1497,21 @@ function undoBuyApply(d){
       const back = j.kr > 0 ? j.kr : st ? upPrice(st.pc, st.min) : 0; if (back > 0){ book('verft', back, 'Tilbakebetalt: ' + (j.no || ''), 'Paid back: ' + (j.en || '')); jobs += back; } }
     if (hullJobs.length) S.jobs = S.jobs.filter(j => !hullJobs.includes(j));
     b.type = d.from; delete b.engLv; delete b.propLv; delete b.holdLv; delete b.upg; delete b.liv; delete b.call;
-    // what belongs to a rig she has no room for (the pot hauler with its tiers, fit.rig) is paid back as potsUnfit pays it (Brisen98
-    // 15.12.2026: the hauler bought for the kyst21 was taken off the havsjark and not paid)
-    for (const q of Object.keys(EQUIP)){ const E = EQUIP[q]; if (E.tiers || equipFits(q, d.from)) continue;
-      if (E.fit && E.fit.rig && !E.of && S.equip[q]){ let sum = (E.price || 0) * (E.multi ? +S.equip[q] || 0 : 1);
-        if (E.lvk && EQUIP[E.lvk] && EQUIP[E.lvk].tiers){ for (let i = 1; i < equipLv(E.lvk, S.equip, null); i++) sum += EQUIP[E.lvk].tiers[i].kr; delete S.equip[E.lvk]; }
-        S.equip[q] = E.multi ? 0 : false; if (sum > 0){ book('redskap', sum, 'Tilbakebetalt: ' + E.name.no, 'Paid back: ' + E.name.en); offKr += sum; } continue; }
-      S.equip[q] = E.multi ? Math.min(S.equip[q] || 0, VESSELS[d.from].jukseMax || 0) : false; }
+    // what does not suit the boat she is again is taken off and paid back at what it cost, with its tiers, as potsUnfit and the yard pay a
+    // fitting that does not suit (Brisen98 15.12.2026: the pot hauler bought for the kyst21 was taken off the havsjark and not paid; the
+    // check found the net hauler and the sonar taken off a wooden boat the same way). The reels over what she holds are paid one by one
+    for (const q of Object.keys(EQUIP)){ const E = EQUIP[q]; if (E.tiers || E.of || !S.equip[q]) continue;
+      const n0 = E.multi ? +S.equip[q] || 0 : 1, keep = E.multi ? Math.min(n0, VESSELS[d.from].jukseMax || 0) : equipFits(q, d.from) ? 1 : 0, gone = n0 - keep; if (gone <= 0) continue;
+      let sum = (E.price || 0) * gone; const T = E.lvk && EQUIP[E.lvk] && EQUIP[E.lvk].tiers;
+      if (T){ for (let i = 1; i < equipLv(E.lvk, S.equip, null); i++) sum += T[i].kr * (T[i].per ? gone : 1); if (!keep) delete S.equip[E.lvk]; }
+      S.equip[q] = E.multi ? keep : false; if (sum > 0){ book('redskap', sum, 'Tilbakebetalt: ' + E.name.no, 'Paid back: ' + E.name.en); offKr += sum; } }
   }
   // d.sea: her crab pots in the sea (drifted too) when she has no room for pots, taken up and paid at the full price, as potsUnfit pays
   // those aboard (Brisen98: two strings set from the kyst21, which the havsjark can neither hold nor haul; the wrasse pots have their own room)
   let seaN = 0, seaKr = 0;
   if (d.sea && rigNoRoom('teine')) for (const s of (S.sets || []).filter(x => x.vid === S.cur && x.kind === 'teine' && !isLepSet(x))){
-    seaN += s.n || 0; seaKr += (POTS[s.pot] || POTS.big).price * (s.n || 0); S.sets.splice(S.sets.indexOf(s), 1); }
+    seaN += s.n || 0; seaKr += (POTS[s.pot] || POTS.big).price * (s.n || 0); S.sets.splice(S.sets.indexOf(s), 1);
+    const e = (S.gearLog || []).find(x => x.id === s.id); if (e){ e.tHaul = S.t; e.lost = null; } }   // (the log: taken up, not lost)
   if (seaKr > 0) book('redskap', seaKr, 'Teiner tatt opp av sjøen', 'Pots taken up from the sea');
   if (d.lic){
     const H = d.licAt ? undoLicH(d.licAt) : null; licKr = d.licKr != null ? Math.round(d.licKr) : licValue(S.lic, H != null ? H : undefined);
