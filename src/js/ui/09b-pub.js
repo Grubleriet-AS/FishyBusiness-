@@ -861,7 +861,8 @@ const PUB3 = (() => {
   function renderTop(){
     if (!el) return; const t = el.querySelector('.pb-t'), H = H_();
     if (t) t.innerHTML = esc(L('Puben i ', 'The pub in ') + (placeName() || '')) + '<small>' + esc(clockStr(H)) + ' · ' + esc(kr(S.cash)) + '</small>';
-    const w = el.querySelector('[data-q="who"]'); if (w){ const n = PUBSOC.here().length; w.textContent = '👥 ' + (n ? L(n + ' her i kveld', n + ' here tonight') : L('I kveld', 'Tonight')); }
+    // (on a phone «👥» and the count alone, with the words for a screen reader: the «?» took their room and cut the place's name, OV8)
+    const w = el.querySelector('[data-q="who"]'); if (w){ const n = PUBSOC.here().length, ord = n ? L(n + ' her i kveld', n + ' here tonight') : L('I kveld', 'Tonight'); w.textContent = '👥' + (window.innerWidth <= 420 ? (n ? ' ' + n : '') : ' ' + ord); w.setAttribute('aria-label', ord); }
     const c = el.querySelector('[data-q="chat"]'); if (c){ const u = panelKey === 'chat' ? 0 : PUBSOC.chatUnread; c.textContent = '💬' + (u ? ' ' + Math.min(u, 99) : ''); c.classList.toggle('new', !!u); c.setAttribute('aria-label', L('Praten', 'Chat') + (u ? ' (' + u + ')' : '')); }
   }
   // (the hour of the day from the calendar, gDate: game hour 0 is 06:00, so H % 24 showed the clock six hours behind; steg 195)
@@ -922,6 +923,7 @@ const PUB3 = (() => {
     if (typeof G3 !== 'undefined' && G3.hold) G3.hold(true);
     S.pubVisit = (S.pubVisit || 0) + 1; if (S.boat.port && typeof achState === 'function') achState().pub[S.boat.port] = 1; renderTop(); PUBSOC.enter();
     fkSync(); tLast = 0; if (!raf) raf = requestAnimationFrame(frame);
+    if (typeof HJQ !== 'undefined') HJQ.feste(el.querySelector('.pb-top [data-q=out]'), 'pub');   // («?», OV8)
   }
   function close(){
     if (!on) return; on = false; if (typeof PKR !== 'undefined' && PKR.isOn()) PKR.leave(); seatEye = null; if (el) el.hidden = true; document.body.classList.remove('in-pub'); panel(null); try { if (window.DSB_ERRTRAP) DSB_ERRTRAP.spor('pub-lukk'); } catch (e){}

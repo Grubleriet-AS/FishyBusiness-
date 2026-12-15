@@ -527,6 +527,16 @@ for _f in ('src/js/ui/07e-hjelpknapp.js', 'src/js/ui/05k-ordbok.js', 'src/js/ui/
            'src/js/ui/phone/04-kvote.js', 'src/js/ui/phone/09-vaer-post-salg-redning.js', 'src/js/ui/08-actions.js', 'src/js/ui/07-guide.js', 'tools/handbok/sider.mjs'):
     COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['hvorfortest']))
 
+# «?» on the surfaces without a head (OV8, steg 249): the strip's card and the box, the plotter, the deck log, the naust and the pub in
+# 3D, in both formats and a phone. In D3 (the rooms refuse #no3d)
+D3 += ['flatehjelp']
+COVER['tests/flatehjelp.py'] = ['flatehjelp']
+# ▶ by the chart keeps «Kast loss»'s stops (a leg over land, too little diesel), found by OV8's cross-check
+LITE += ['spillsperre']; COVER['tests/spillsperre.py'] = ['spillsperre']; COVER['src/js/ui/03b-route.js'] = list(dict.fromkeys(COVER.get('src/js/ui/03b-route.js', []) + ['spillsperre']))
+for _f in ('src/js/ui/07e-hjelpknapp.js', 'src/js/ui/04-panels-instruments.js', 'src/js/ui/08-actions.js', 'src/js/ui/06-logbook.js', 'src/js/ui/09c-naust3d.js',
+           'src/js/ui/09b-pub.js', 'src/styles.css'):
+    COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['flatehjelp']))
+
 # The handbook's web pages (OV4, steg 243, tools/handbok/nett.mjs): the pages in both languages, the addresses, the sitemap, robots.txt,
 # the test edition's noindex, the weight, «Åpne i spillet» (?hb=, ui/11-boot.js) and «Del lenke» (ui/07d-oppslag.js), all seen by
 # handboknett (a page file, src/handbok/<id>.json, is covered as 07d-oppslag.js is, _Cover below)

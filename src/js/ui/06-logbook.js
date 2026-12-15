@@ -71,6 +71,7 @@ const BOOK = (() => {
     spread = window.innerWidth >= 760 && window.innerHeight >= 480;
     setTab(t || 'dag', page);
     render(); el.hidden = false; void el.offsetWidth; el.classList.add('on');
+    if (typeof HJQ !== 'undefined') HJQ.feste(el.querySelector('.bk-ctrl [data-bk=close]'), 'dekksdagbok');   // («?», OV8)
   }
   function close(){ el.classList.remove('on'); setTimeout(() => { if (!el.classList.contains('on')) el.hidden = true; }, 380); }
   // page turning: the leaf follows the finger around the spine

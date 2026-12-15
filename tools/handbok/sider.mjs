@@ -85,10 +85,12 @@ export function tekster(s, l){
 // in by OV2 14.12.2026 so the two are one)
 export function menyer(src){
   const les = f => { try { return readFileSync(join(src, 'js', f), 'utf8'); } catch (e){ return null; } };
-  const sh = les('ui/phone/00-shell.js'), rd = les('ui/phone/11-rederi.js');
+  const sh = les('ui/phone/00-shell.js'), rd = les('ui/phone/11-rederi.js'), hj = les('ui/07e-hjelpknapp.js');
   const a = sh && sh.match(/const APPS = \[(.*?)\];/s), d = rd && rd.match(/const DRAWER = new Set\(\[(.*?)\]\)/s);
-  if (!a || !d) return null;
-  return new Set([...[...a[1].matchAll(/\['([a-z0-9]+)', '/g)].map(m => m[1]), ...[...d[1].matchAll(/'([a-z0-9]+)'/g)].map(m => m[1])]);
+  // (OV8, steg 249) and the surfaces without a head: FLATER in ui/07e-hjelpknapp.js (the strip, the plotter, the deck log, the rooms)
+  const f = hj && hj.match(/const FLATER = \[(.*?)\];/s);
+  if (!a || !d || !f) return null;
+  return new Set([...[...a[1].matchAll(/\['([a-z0-9]+)', '/g)].map(m => m[1]), ...[...d[1].matchAll(/'([a-z0-9]+)'/g)].map(m => m[1]), ...[...f[1].matchAll(/'([a-z0-9]+)'/g)].map(m => m[1])]);
 }
 
 // The pages the game points at from outside the menus (OV5, steg 244): «Hvorfor?» by a refusal (HVORFOR in ui/07e-hjelpknapp.js, place →
@@ -128,7 +130,7 @@ export function lesAlle(src, dir){
   for (const [fra, id] of (dir ? null : henvisninger(src)) || []) if (!ids.has(id)) feil.push(fra + (fra.startsWith('mer:') ? ' (ICMORE i ui/05a-itemcard.js eller data-hbid)' : ' (ui/07e-hjelpknapp.js eller ui/05k-ordbok.js)') + ' peker på «' + id + '», som ikke er en side');
   const kjent = menyer(src), eier = {};
   for (const s of sider) for (const f of s.flater || []){
-    if (kjent && !kjent.has(f)) feil.push(s.id + '.json: flater har «' + f + '», som ikke er en app eller en side i skuffen');
+    if (kjent && !kjent.has(f)) feil.push(s.id + '.json: flater har «' + f + '», som ikke er en app, en side i skuffen eller en flate i FLATER');
     if (eier[f]) feil.push(s.id + '.json: menyen «' + f + '» hører alt til ' + eier[f] + '.json'); else eier[f] = s.id;
   }
   if (feil.length) throw new Error('handbok: ' + feil.join('; '));

@@ -1,0 +1,178 @@
+{
+ "id": "puben",
+ "emne": "steder",
+ "type": "fakta",
+ "tittel": [
+  "Puben",
+  "The pub"
+ ],
+ "ord": [
+  [
+   "pub",
+   "puben",
+   "bar",
+   "kro",
+   "bartender",
+   "kjentmann",
+   "kjentmannen",
+   "rapport",
+   "quiz",
+   "pubquiz",
+   "live-quiz",
+   "hjulet",
+   "lykkehjulet",
+   "spandere",
+   "runde",
+   "oppslagstavla",
+   "kystposten",
+   "hyre",
+   "stambordet",
+   "fiskarlag",
+   "kortspill",
+   "poker",
+   "skål",
+   "skrøne",
+   "praten",
+   "chat",
+   "hilse",
+   "gjestebok",
+   "i kveld"
+  ],
+  [
+   "pub",
+   "bar",
+   "tavern",
+   "inn",
+   "bartender",
+   "old hand",
+   "local",
+   "report",
+   "quiz",
+   "pub quiz",
+   "live quiz",
+   "wheel",
+   "wheel of fortune",
+   "buy a round",
+   "round",
+   "notice board",
+   "berth",
+   "fishing club",
+   "cards",
+   "poker",
+   "hold'em",
+   "cheers",
+   "tall tale",
+   "chat",
+   "greet",
+   "guestbook",
+   "tonight"
+  ]
+ ],
+ "blokker": [
+  [
+   "Når båten ligger i havn, finner du puben under **Bygd › Pub**. Den åpner om ettermiddagen og stenger om natta, etter spillets klokke ([[spilltid]]); er den stengt, står det på knappen når den åpner. Rett før stengetid roper bartenderen siste runde. Når puben stenger eller båten går fra kai, er du ute igjen.",
+   "When the boat lies in port, you find the pub under **Village › Pub**. It opens in the afternoon and closes in the night, by the game’s clock ([[spilltid]]); when it is closed, the button says when it opens. Just before closing the bartender calls last orders. When the pub closes or the boat leaves the quay, you are outside again."
+  ],
+  [
+   "Du sitter ved bardisken. Dra med fingeren for å se deg rundt, og trykk på det du vil; navnene står over tingene. Trykk et tomt sted for å lukke et panel. Topplinja viser klokka og pengene dine, og **Gå ut** tar deg ut.",
+   "You sit at the bar. Drag a finger to look around, and tap what you like; the names stand over the things. Tap an empty spot to close a panel. The top bar shows the clock and your money, and **Leave** takes you out."
+  ],
+  {
+   "h": [
+    "Ved disken",
+    "At the bar"
+   ]
+  },
+  {
+   "li": [
+    [
+     "**Bartenderen** hilser på stedets dialekt (på norsk), forteller hvilket mottak i nærheten som betaler godt for en art i dag, og hva som er i gang i sesongen.",
+     "**The bartender** greets you (in the local dialect when the game is in Norwegian), tells you which fish plant nearby pays well for a species today, and what is going on in the season."
+    ],
+    [
+     "**Spander en runde på mannskapet** løfter stemningen om bord, én gang i kvelden. Prisen står på knappen. Den som er **ølglad**, får mest ut av den. Se [[mannskapet]].",
+     "**Buy your crew a round** lifts the mood aboard, once an evening. The price is on the button. One who **likes a pint** gets the most out of it. See [[mannskapet]]."
+    ],
+    [
+     "**Kjentmannen ved disken** har vært ute med ekkoloddet. Velg torsk, sei, hyse eller kveite, så sier han hvor den står best et stykke rundt havna, på en plass reglene lar deg fiske med juksa: hvor mye som står der på ekkoloddets skala (nesten ingenting, litt, bra eller mye), og hvordan de andre artene står der. Plassen blir et merke i kartet til puben åpner neste kveld. Én rapport per spilldøgn, og prisen står over valget. Har han ikke noe å fortelle, betaler du ingenting.",
+     "**The old hand at the bar** has been out with his echo sounder. Pick cod, saithe, haddock or halibut, and he tells you where it stands best some way round the harbour, on a spot the rules let you jig: how much stands there on the echo sounder’s scale (next to nothing, a little, good or plenty), and how the other species stand there. The spot becomes a mark on the chart until the pub opens the next evening. One report a game day, and the price stands above the choice. If he has nothing to tell, you pay nothing."
+    ]
+   ]
+  },
+  {
+   "h": [
+    "Lykkehjulet",
+    "The wheel"
+   ]
+  },
+  [
+   "**Spander en runde** ved hjulet på veggen koster spillpenger og kan tas én gang per kveld, mens båten ligger i havn og puben er åpen. Hjulet avgjør hva kvelden gir: et rykte om hvor det var godt med fisk nær havna i dag eller om en av dem på Mannskapsbørsen, haill, eller ingenting (av og til en gammel historie). Sjansene står i panelet. Haill du vinner, ligger i Haill-appen til du slår den på. Trekkes hjulet på serveren og runden ikke blir noe av, for eksempel uten nett, får du pengene tilbake.",
+   "**Buy a round** at the wheel on the wall costs game money and can be had once an evening, while the boat lies in port and the pub is open. The wheel decides what the evening gives: a rumour about where the fish was good near the harbour today or about one of those at the crew exchange, luck, or nothing (now and then an old story). The chances stand in the panel. Luck you win waits in the Luck app until you switch it on. When the wheel is drawn on the server and the round comes to nothing, for instance without a network, you get the money back."
+  ],
+  {
+   "h": [
+    "Rundt i rommet",
+    "Around the room"
+   ]
+  },
+  {
+   "li": [
+    [
+     "**Oppslagstavla** har Kystposten med siste nytt fra kysten, ukas beste fiskere med topplista, og turoppdragene som henger oppe.",
+     "**The notice board** has the Coast Post (Kystposten) with the latest from the coast, this week’s best fishers with the leaderboard, and the trip jobs pinned up."
+    ],
+    [
+     "**Ledige folk** ved det runde bordet søker hyre. **Snakk med dem** åpner Mannskapsbørsen.",
+     "**Hands for hire** at the round table are looking for a berth. **Talk to them** opens the crew exchange."
+    ],
+    [
+     "**Stambordet** er fiskarlagets bord, i hver pub langs kysten. Er du med i et lag, ser du hvem fra laget som sitter der og i havna, lagets poeng denne uka, kanalen og rekordene, og du kan spandere en runde på laget. Er du ikke med, kan du finne et lag eller stifte ditt eget. Du må være registrert.",
+     "**Stambordet** is the fishing club’s table, in every pub along the coast. If you are in a club, you see who from it sits there and in the harbour, the club’s points this week, its channel and its records, and you can buy the club a round. If you are not in one, you can find a club or found your own. You must be signed up."
+    ],
+    [
+     "**Ukas quiz** på tavla har spørsmål om fisket og kysten, de samme for alle i en spilluke. Hvert riktige svar gir kroner, og alle riktige gir et merke. Fredag kveld går **live-quizen** på tavla for alle i puben samtidig; for å svare må du være logget inn.",
+     "**This week’s quiz** on the board has questions about fishing and the coast, the same for everyone in a game week. Each right answer pays kroner, and all right gives a badge. On Friday evening the **live quiz** goes on the board for everyone in the pub at once; to answer you must be signed in."
+    ],
+    [
+     "**Kveldens skrøne** på veggen bak disken viser ukas største fisk fra hver båt som har levert i havna, og bare fisk som stemmer med leveringene. Du kan skåle for de andres fisk; det er gratis og gir ingen penger.",
+     "**Tonight’s tall tale** on the wall behind the bar shows the week’s biggest fish from each boat that has landed in the harbour, and only fish the landings bear out. You can raise a glass to the others’ fish; it is free and pays nothing."
+    ],
+    [
+     "**Kortspillerne** spiller Texas hold'em med Alf, Kåre og Ottar, om spillkroner fra brukskontoen, aldri haill. Du velger hvor mye du tar med til bordet (det er et minstebeløp), og når du reiser deg, står det du vant eller tapte på brukskontoen. Er du logget inn og en annen spiller setter seg, spiller dere ved samme bord. Ved stengetid spilles hånda ferdig, men ingen ny deles ut.",
+     "**The card players** play Texas hold'em with Alf, Kåre and Ottar, for game money from the current account, never luck. You choose how much to bring to the table (there is a least amount), and when you get up, what you won or lost is in the current account. If you are signed in and another player sits down, you play at the same table. At closing time the hand is played out, but no new one is dealt."
+    ],
+    [
+     "**Peisen**: varm hendene og hør kanskje en gammel historie.",
+     "**The fireplace**: warm your hands and maybe hear an old story."
+    ]
+   ]
+  },
+  {
+   "h": [
+    "Folk i kveld",
+    "People tonight"
+   ]
+  },
+  {
+   "li": [
+    [
+     "**👥 I kveld** i topplinja viser spillerne med båten i havna i kveld, de som sitter i puben først; navnet over en figur åpner det samme. Logget inn kan du hilse med faste hilsener, ikke fritekst, og hilsener til deg kommer også i meldingene. Du kan spandere en runde på alle som sitter i puben, én gang i kvelden: de får høre at runden er på deg, men ingen får penger eller ting. Her ligger også pubens gjestebok.",
+     "**👥 Tonight** in the top bar shows the players with their boat in the harbour tonight, those sitting in the pub first; the name over a figure opens the same. Signed in, you can greet with set greetings, not free text, and greetings to you also come in the messages. You can buy everyone sitting in the pub a round, once an evening: they hear the round is on you, but nobody gets money or things. The pub’s guestbook is here too."
+    ],
+    [
+     "**💬 Praten** er fritekst med de andre i puben; tallet på knappen er nye meldinger. Det en spiller i puben skriver, står en stund som en boble over figuren. For å skrive må du være logget inn og ha et brukernavn (Innstillinger). Lenker, e-post, telefonnummer og brukernavn i andre apper slippes ikke gjennom. Trykk ⚑ for å rapportere en melding eller blokkere den som skrev.",
+     "**💬 Chat** is free text with the others in the pub; the number on the button is new messages. What a player in the pub writes stands for a while as a bubble over the figure. To write you must be signed in and have a player name (Settings). Links, e-mail, phone numbers and handles in other apps are not let through. Tap ⚑ to report a message or block the one who wrote it."
+    ]
+   ]
+  }
+ ],
+ "se": [
+  "mannskapet",
+  "spilltid",
+  "ekkoloddet",
+  "hvor-er-fisken"
+ ],
+ "flater": [
+  "pub"
+ ]
+}

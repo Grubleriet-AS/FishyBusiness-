@@ -3207,7 +3207,7 @@ THE CHART'S VECTORS (phase K7 of the coast plan): the coast by level of detail, 
   - 921 `portByLabel(pt)`
   - 926 `addWaypoint(pt)`
 
-## `src/js/ui/03b-route.js` (383 linjer)
+## `src/js/ui/03b-route.js` (385 linjer)
 
 ---------- the route editor: waypoint names, a timeline for the list, undo and redo, moving and inserting points ----------
 
@@ -3225,29 +3225,29 @@ THE CHART'S VECTORS (phase K7 of the coast plan): the coast by level of detail, 
   - 59 `routePlayMode()`
   - 67 `routePause()`
   - 74 `routePlay()`
-  - 79 `routeUndoRedo(redo)`
-- **81** moving a point with a finger, and inserting one on a leg with its «+» handle
-  - 86 `legEnds(i)`
-  - 88 `insHandles()`
-  - 93 `routeGrab(mp)`
-  - 104 `routeDragMove(g, mp)`
-  - 109 `routeDragCancel(g)`
-  - 110 `routeDragEnd(g)`
-  - 122 `routeFocus(i)`
-  - 132 `wpChip(i)`
-  - 155 `mapToClient(p)`
-- **157** «Autonav» (the button in the chart plotter, and the dock's Auto-nav): the next tap on the chart is where to go, and the route
-  - 160 `leiaArm(on)`
-  - 170 `draftWay(start, goal, aPort, gPort, atN, port, nt)`
-  - 215 `leiaTo(pt, buoy, act)`
-  - 276 `deepNear(p, maxKm)`
-  - 288 `draftToLeia()`
-  - 307 `leiaStops()`
-  - 312 `leiaCompare()`
-- **329** the sea along the route (Ø8, 06.11.2026): the wave height on each leg at the minute the boat is there, as the local forecast gives it
-  - 337 `draftSea(tl)`
-  - 356 `routeSeaWatch()`
-  - 361 `routeSeaDraw()`
+  - 81 `routeUndoRedo(redo)`
+- **83** moving a point with a finger, and inserting one on a leg with its «+» handle
+  - 88 `legEnds(i)`
+  - 90 `insHandles()`
+  - 95 `routeGrab(mp)`
+  - 106 `routeDragMove(g, mp)`
+  - 111 `routeDragCancel(g)`
+  - 112 `routeDragEnd(g)`
+  - 124 `routeFocus(i)`
+  - 134 `wpChip(i)`
+  - 157 `mapToClient(p)`
+- **159** «Autonav» (the button in the chart plotter, and the dock's Auto-nav): the next tap on the chart is where to go, and the route
+  - 162 `leiaArm(on)`
+  - 172 `draftWay(start, goal, aPort, gPort, atN, port, nt)`
+  - 217 `leiaTo(pt, buoy, act)`
+  - 278 `deepNear(p, maxKm)`
+  - 290 `draftToLeia()`
+  - 309 `leiaStops()`
+  - 314 `leiaCompare()`
+- **331** the sea along the route (Ø8, 06.11.2026): the wave height on each leg at the minute the boat is there, as the local forecast gives it
+  - 339 `draftSea(tl)`
+  - 358 `routeSeaWatch()`
+  - 363 `routeSeaDraw()`
 
 ## `src/js/ui/03g-planmap.js` (80 linjer)
 
@@ -3339,7 +3339,7 @@ Search in the chart plotter (Jonas 09.10.2026: «Kan du bygge inn en søke-knapp
   - 89 `srchCard()`
   - 113 `srchSvg(u)`
 
-## `src/js/ui/04-panels-instruments.js` (430 linjer)
+## `src/js/ui/04-panels-instruments.js` (432 linjer)
 
 ---------- estimates ----------
 
@@ -3363,15 +3363,15 @@ Search in the chart plotter (Jonas 09.10.2026: «Kan du bygge inn en søke-knapp
   - 183 `hullWarn(b)`
   - 192 `hudGoYard()`
   - 201 `renderHud()`
-  - 273 `liveFrac()`
-  - 274 `livePose(frac)`
-  - 301 `vnoise2(x, y, s)`
-  - 307 `microBottom(p, d)`
-- **309** instruments: GPS and echo sounder
-  - 397 `hudCardOpen(on)`
-  - 409 `chartRose(hd)`
-  - 421 `hudClasses(stripOn, cardOn)`
-  - 425 `hudFold(which)`
+  - 274 `liveFrac()`
+  - 275 `livePose(frac)`
+  - 302 `vnoise2(x, y, s)`
+  - 308 `microBottom(p, d)`
+- **310** instruments: GPS and echo sounder
+  - 398 `hudCardOpen(on)`
+  - 411 `chartRose(hd)`
+  - 423 `hudClasses(stripOn, cardOn)`
+  - 427 `hudFold(which)`
 
 ## `src/js/ui/05-tattoo-art.js` (184 linjer)
 
@@ -3837,7 +3837,7 @@ The operations plan's page (the Drift app; phone/06-render.js, 14-act.js). Drift
 - **221** the card in the Sesong app: the race this week and your best time (the board for everyone is KL3)
   - 222 `lopSeasonCard()`
 
-## `src/js/ui/06-logbook.js` (116 linjer)
+## `src/js/ui/06-logbook.js` (117 linjer)
 
 ---------- deck log ----------
 
@@ -3969,12 +3969,13 @@ The handbook's pages in the game (OV1–OV2, 14.12.2026, docs/planer/handbok-opp
 - **46** the search (OV2). The words of the search, without the small ones, each matched against the words of a page: the title counts
 - **145** one page as HTML, by its type: a fakta page as it is written, sideomside with the table first, veivalg with each way (a
 
-## `src/js/ui/07e-hjelpknapp.js` (96 linjer)
+## `src/js/ui/07e-hjelpknapp.js` (126 linjer)
 
 «?» i hver meny (steg 244, OV5 i docs/planer/handbok-oppslagsverk.md, sak #629; Magnus 14.12.2026)
 
 - **1** «?» i hver meny (steg 244, OV5 i docs/planer/handbok-oppslagsverk.md, sak #629; Magnus 14.12.2026)
-- **55** «Hvorfor?» by the refusals and the deductions, and «Les mer» in Ordboka (OV5, steg 244, 14.12.2026; docs/planer/handbok-oppslagsverk.md,
+- **58** the surfaces without a head (OV8, steg 249). The «?» for one of FLATER ('' for anything else): the same button as a menu's,
+- **85** «Hvorfor?» by the refusals and the deductions, and «Les mer» in Ordboka (OV5, steg 244, 14.12.2026; docs/planer/handbok-oppslagsverk.md,
 
 ## `src/js/ui/10g-wardrobe.js` (205 linjer)
 
@@ -3984,7 +3985,7 @@ Garderoben: the player changes how his figure looks (Jonas 10.10.2026)
 - **22** the right-hand side: what the current tab offers
 - **63** the little renderer
 
-## `src/js/ui/08-actions.js` (619 linjer)
+## `src/js/ui/08-actions.js` (620 linjer)
 
 actions
 
@@ -4016,11 +4017,11 @@ actions
   - 536 `applyLang()`
 - **549** screens: full-screen 3D, or the chart plotter for route planning
   - 550 `setBodyView(v3d)`
-  - 556 `openPlotter()`
-  - 561 `plotSetRender()`
-  - 565 `plotSetOpen(on)`
-  - 581 `camTurnSign(e)`
-  - 611 `kinoUi()`
+  - 557 `openPlotter()`
+  - 562 `plotSetRender()`
+  - 566 `plotSetOpen(on)`
+  - 582 `camTurnSign(e)`
+  - 612 `kinoUi()`
 
 ## `src/js/ui/08b-letter.js` (136 linjer)
 
@@ -4052,7 +4053,7 @@ actions
 
 - **1** fishing by hand: jig, strike on the bite, reel without snapping the line
 
-## `src/js/ui/09b-pub.js` (937 linjer)
+## `src/js/ui/09b-pub.js` (939 linjer)
 
 ---------- the pub in 3D: a stool at the bar, seen in first person (Jonas 08.10.2026) ----------
 
@@ -4071,9 +4072,9 @@ actions
 - **842** the notice board: Kystposten, the week's best, the trips
 - **853** the round table: the hands looking for a berth (the crew exchange)
 - **860** the top bar
-- **887** open and close
+- **888** open and close
 
-## `src/js/ui/09c-naust3d.js` (308 linjer)
+## `src/js/ui/09c-naust3d.js` (309 linjer)
 
 ---------- Father's naust in 3D: the trophy wall with the biggest fish of each species (Jonas 09.10.2026) ----------
 
