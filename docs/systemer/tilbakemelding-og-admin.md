@@ -381,6 +381,16 @@ Jonas: «Dette kommer ofte opp når jeg prøver å gå inn på admin-siden» (`c
 - Under «Økonomi i spillet» står det øverst at tallene er meldt av spillet, og median og 90-persentil kasse er merket «meldt av spillet».
 - Hva et merke er, står i `docs/systemer/skyen-og-felles-verden.md`, «Kronene og landingene sjekket på serveren». Testen er `tests/admintest.py`.
 
+## Admin: «Til avgjørelse» (15.12.2026)
+
+- Jonas 15.12.2026, på spørsmålet om stengning skulle gå av seg selv: «Menneske avgjør, men for at dette skal fanges opp må vi få et slags varslingspanel i dashboardet på detstorebla.no/admin som viser slike avgjørelser som må tas, med begrunnelse og vurdering.» `ban_cfg.auto` står av.
+- Datoen advarslene teller fra (`ban_cfg.from_at`) ble satt i produksjonen 15.12.2026 til 15.01.2027 kl. 00:00 norsk tid (`2027-01-14 23:00+00`), etter Jonas' «Gjør det du må» på spørsmålet. Tidligere går ikke: personvernerklæringen sier den datoen, og vilkårene krever 30 dagers varsel (§ 13). `ban_cfg.auto` står av, så stengning er fortsatt et menneskes.
+- Det som venter på et menneske i juksesystemet, samlet: merkene ingen har sett på (ikke «Utdatert spill» og ikke en stengt kontos), treffene til reglene som prøves (`cheat_shadow`) og forslagene om å stenge (`bans` med `forslag`). Data fra `admin_juks_todo` og `admin_ban_list` (`visning/avgjor.js`).
+- En stripe øverst på alle de andre fanene sier hvor mange som venter og hvor mange med bevis, og går til fanen (`avBanner`). Den leses på nytt etter et minutt, og bare stripa tegnes da på nytt (`avPaint`), så det som skrives i en annen fane, blir stående. Fanen står under Oversikt, rett etter Status.
+- Hver sak har «Hva skjedde» (samme tekst som i Juks, `jkWhy`), en **vurdering** og knappene. Vurderingen er faste regler over serverens tall, ikke en avgjørelse (`visning/vurdering.js`, rene funksjoner, `tests/unit/juksvurdering.test.mjs`): «Bevis» (brudd i regnskapet, eller kronene med et regnskapsmerke ved siden av; «Steng» anbefales bare over 1 mill når lagringen ikke kan settes tilbake, `restore: none`), «Sannsynlig juks» (blant annet et treff i skyggen for banken: regelen prøves, så den anbefaler aldri å stenge), «Sannsynlig juks», «Uklart» og «Trolig ekte» (for eksempel en ny konto som ble merket i sin første time for et spill fra før registreringen, et merke på fangsten der dagene etter stemmer, eller litt over grensa med helt regnskap). Den anbefalte knappen er fylt; sakene med bevis står først.
+- Knappene er de samme som før: «Fjern merket», «La stå», «Steng kontoen» (med begrunnelse, `admin_ban_new`), «Sett» for et treff i skyggen (`admin_shadow_seen`), og Steng/Avvis på et forslag. Stengning gjøres alltid av et menneske (GDPR art. 22, spillere fra 13 år).
+- Kortet «Advarslene» sier om advarslene teller (`ban_cfg.from_at`). Testen er `tests/admintest.py` (begge formater).
+
 ## Admin: fanen «Korrigering» (26.11.2026)
 
 Jonas om en spiller som hadde byttet inn plastsjarken mot en kyst21 som ikke kan fiske innenfor grunnlinja: «Gi han tilbake båten og pengene som om kjøpet aldri fant sted», og «lag et verktøy som løser dette på en ok måte for oss begge» (valg A: korrigeringen gjøres i spillet).

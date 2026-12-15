@@ -1,6 +1,6 @@
 // ---------- the frame (17.11.2026): the tabs in groups, a short text on top of each saying what it shows, and the help behind each number ----------
 const LOGO = '<svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lgo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4aa3f0"/><stop offset="1" stop-color="#1b4f8f"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#lgo)"/><path d="M5 19c3 0 3-2 5.5-2s2.5 2 5.5 2 3-2 5.5-2 2.5 2 5.5 2" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M5 24c3 0 3-2 5.5-2s2.5 2 5.5 2 3-2 5.5-2 2.5 2 5.5 2" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2" stroke-linecap="round"/><path d="M16 6l5 9h-10z" fill="#f2b33d"/></svg>';
-const GROUPS = [['Oversikt', ['status', 'oversikt']], ['Spillerne', ['trakt', 'tid', 'frafall', 'bruk', 'merker', 'kapplop', 'geo']], ['Økonomi', ['okonomi', 'penger']],
+const GROUPS = [['Oversikt', ['status', 'avgjor', 'oversikt']], ['Spillerne', ['trakt', 'tid', 'frafall', 'bruk', 'merker', 'kapplop', 'geo']], ['Økonomi', ['okonomi', 'penger']],
   ['Drift', ['teknikk', 'tilbake', 'agent', 'juks', 'korr']], ['Innhold', ['lansering', 'navn', 'pubprat', 'vhf', 'logoer', 'avis']], ['Partnere', ['sponsorer', 'mediekort']], ['Annet', ['kommer']]];
 const INTRO = {
   status:['Status', 'Hvor spillet er på vei, på ett blikk. Hver graf viser én ting per dag i perioden du har valgt, med den grå linja for perioden før. Pilene sier om tallet har gått opp eller ned siden da.',
@@ -22,6 +22,7 @@ const INTRO = {
   teknikk:['Teknikk', 'Feil, krasj og bildetakt per enhet og versjon. Rødt i bildetakt betyr at spillet hakker på den enheten.'],
   tilbake:['Tilbakemeldinger', 'Det spillerne har sendt inn, med agentens forslag. Sett status og svar her; svaret går til spilleren.'],
   agent:['Agent', 'Rapportene fra tilbakemeldingsagenten: hva den fant viktigst, og PR-ene den åpnet.'],
+  avgjor:['Til avgjørelse', 'Det som venter på deg: juksemerker ingen har sett på, treffene til reglene som prøves, og forslag om å stenge en konto. Hver sak har det som skjedde, en vurdering etter faste regler og knappene, med den anbefalte fylt.'],
   juks:['Juks', 'Kontoer der serveren mener tallene ikke kan være ekte. Du avgjør om merket står eller fjernes.'],
   korr:['Korrigering', 'Rett noe i én spillers spill, for eksempel et båtkjøp som skal angres. Spillet gjør det selv neste gang det spør; lagringen røres ikke på serveren.'],
   lansering:['Lansering', 'Founders-merket og profilbildene som venter på godkjenning.'],

@@ -24,12 +24,32 @@ async def main():
             if t in ('status', 'oversikt', 'tid', 'penger', 'mediekort', 'kapplop'): await pg.wait_for_timeout(300 if t == 'mediekort' else 0); await pg.screenshot(path='admin_%s.png' % t, full_page=True)
         demo = await pg.evaluate("!!document.querySelector('.demo') && !document.getElementById('login')")
         # (22 tabs from 17.11.2026: Status first; Lansering, the founders' count and the profile pictures from 16.11.2026; Kappløp from KL3)
-        check(len(tabs) == 25 and 'vhf' in tabs and tabs[0] == "status" and all(v > 40 for v in seen.values()), 'every tab of the dashboard draws in the demo', seen)
+        check(len(tabs) == 26 and 'vhf' in tabs and 'avgjor' in tabs and tabs[0] == "status" and all(v > 40 for v in seen.values()), 'every tab of the dashboard draws in the demo', seen)
+        # 15.12.2026: «Til avgjørelse» (visning/avgjor.js, vurdering.js): a strip over the other tabs says how many wait; the tab has a
+        # card per thing with what happened, the judgement and the buttons, the recommended one filled, in both formats
+        await pg.click('nav button[data-t="status"]'); await pg.wait_for_timeout(150)
+        bar = await pg.evaluate("(document.querySelector('#avGo') || {}).innerText || ''")
+        av = {}
+        for fmt, w, h in (('liggende', 1280, 800), ('staaende', 800, 1280)):
+            await pg.set_viewport_size({'width': w, 'height': h}); await pg.click('nav button[data-t="avgjor"]'); await pg.wait_for_selector('.avit', timeout=5000)
+            av[fmt] = await pg.evaluate("""(() => { const it = [...document.querySelectorAll('.avit')];
+              return {n:it.length, lvl:it.map(c => c.querySelector('.pill').innerText), rec:it.map(c => (c.querySelector('.avb button.p') || {}).innerText || ''),
+                why:it.every(c => /Vurdering:/.test(c.innerText)), bar:!!document.querySelector('#avGo'), wide:document.documentElement.scrollWidth <= innerWidth + 1}; })()""")
+            await pg.screenshot(path='admin_avgjor_%s.png' % fmt, full_page=True)
+        L = av['liggende']
+        check('6 avgjørelser venter' in bar and '1 med bevis' in bar and L['n'] == 6 and L['lvl'][:2] == ['Bevis', 'Sannsynlig juks'] and L['rec'][0] == 'Steng kontoen' and L['why'] and not L['bar']
+              and all(av[f]['wide'] for f in av) and 'Trolig ekte' in L['lvl'],
+              'Til avgjørelse: the strip on the other tabs counts what waits, the tab has one card per thing, the proofs first, a judgement on each and the recommended button filled, in both formats', {'bar': bar, 'av': av})
+        rec = await pg.evaluate("[...document.querySelectorAll('.avit')].findIndex(c => /Trolig ekte/.test(c.querySelector('.pill').innerText))")
+        await pg.evaluate("i => document.querySelectorAll('.avit')[i].querySelector('.avb button.p').click()", rec); await pg.wait_for_timeout(200)
+        n2 = await pg.evaluate("document.querySelectorAll('.avit').length")
+        check(n2 == L['n'] - 1, 'Til avgjørelse: «Fjern merket» on a judged real game takes it off the list', {'before': L['n'], 'after': n2})
+        await pg.set_viewport_size({'width': 1100, 'height': 900})
         # steg 210 (VHF4): the tab «VHF» in the demo: the reported player (her name escaped), the reasons, the status, the sound's
         # buttons and the actions, the numbers per day; and the sound's decoder reads the game's clip (ui/10y-vhf.js clipOf: «VC1», then
         # per frame the ms, the length and VHFA's frame) into 480 samples at 8 kHz per ADPCM frame, the end frame left out
         await pg.click('nav button[data-t="vhf"]'); await pg.wait_for_timeout(300)
-        vt = await pg.evaluate("({t:document.querySelector('main').innerText, b:[...document.querySelectorAll('main button')].map(b => b.dataset.vhplay ? 'play' : b.dataset.vhseen ? 'seen' + b.dataset.lift : b.dataset.vhmute ? 'mute' + b.dataset.d : b.dataset.vhban ? 'ban' : b.id), html:document.querySelector('main').innerHTML.includes('<b>Havfisker88')})")
+        vt = await pg.evaluate("({t:document.querySelector('main').innerText, b:[...document.querySelectorAll('main button:not(#avGo)')].map(b => b.dataset.vhplay ? 'play' : b.dataset.vhseen ? 'seen' + b.dataset.lift : b.dataset.vhmute ? 'mute' + b.dataset.d : b.dataset.vhban ? 'ban' : b.id), html:document.querySelector('main').innerHTML.includes('<b>Havfisker88')})")
         await pg.screenshot(path='admin_vhf.png', full_page=True)
         import base64, struct
         fr = lambda seq, flags=0: bytes([0x56, 2, seq, 0, flags, 9]) + (b'' if flags & 2 else bytes(3) + bytes([0x37]) * 240)

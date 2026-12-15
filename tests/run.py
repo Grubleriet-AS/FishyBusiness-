@@ -673,6 +673,8 @@ def report(r):
 # the fishing data (tests/unit/fiske.test.mjs, B1 01.11.2026), and the fishing grounds (tests/unit/felt.test.mjs, Ø14 F1 08.11.2026)
 UNIT_SRC = ('src/js/core/', 'tests/unit/', 'src/js/vessel3d.js', 'src/js/figpose.js', 'src/data/folk2.b64', 'src/js/deckcrew.js', 'src/data/boat-', 'src/data/fiske.json', 'src/data/fiske-arter.json', 'tools/npc/fiske.py', 'src/data/rules.json', 'build.mjs', 'src/data/felt', 'tools/npc/felt.py',
   'src/js/ui/07d-oppslag.js', 'tools/handbok/', 'src/handbok/')   # (OV2: the handbook's search is tried in Node, tests/unit/hbsok.test.mjs, on the pages as the build reads them)
+# (15.12.2026: the judgement in «Til avgjørelse» and the audit of the saves are tried in Node too: juksvurdering, bokrevisjon)
+UNIT_SRC = UNIT_SRC + ('src/admin/visning/vurdering.js', 'supabase/functions/save-audit/audit.mjs')
 
 
 def main():
@@ -804,6 +806,8 @@ LITE += ['spillnavn']; COVER['tests/spillnavn.py'] = ['spillnavn']; COVER['src/j
 COVER['src/js/ui/01-i18n.js'] = COVER.get('src/js/ui/01-i18n.js', []) + ['spillnavn']; COVER['src/brand/logo-en.svg'] = ['spillnavn']; COVER['src/pwa/manifest-en.webmanifest'] = ['pwatest']
 COVER['src/js/ui/10f-cloud.js'] = COVER.get('src/js/ui/10f-cloud.js', []) + ['spillnavn']; COVER['build.mjs'] = COVER.get('build.mjs', []) + ['spillnavn']
 COVER['supabase/migrations/20261211170000_uptime_com.sql'] = ['sqltest']; COVER['tools/brand/logo-assets.mjs'] = []
+# 15.12.2026: the cheat filter refined (the bank in the audit, the first hour, the daily sums, the shadow) and «Til avgjørelse» in admin
+COVER['supabase/migrations/20261215180000_juks_raffinert.sql'] = ['sqltest', 'admintest']; COVER['tests/unit/juksvurdering.test.mjs'] = []
 LITE += ['flaggtest']; COVER['tests/flaggtest.py'] = ['flaggtest']; COVER['supabase/migrations/20261214200000_cb4_felles.sql'] = ['sqltest']   # CB4 (steg 236): the flag on the leaderboard, the filter and the funnel by address
 for _f in ('src/js/ui/10h-world.js', 'src/js/ui/phone/05-rigg-innst-admin.js', 'src/js/ui/phone/09-vaer-post-salg-redning.js', 'src/js/ui/phone/14-act.js'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['flaggtest']))
 LITE += ['batnavntest']; COVER['tests/batnavntest.py'] = ['batnavntest']; COVER['supabase/migrations/20261215120000_cb5_batnavn.sql'] = ['sqltest']; COVER['tests/unit/batnavn.test.mjs'] = []   # CB5 (steg 250): the boats' names through the word filter
