@@ -32,6 +32,18 @@ else echo "Øktstart (.claude/hooks/okt-start.sh${src:+, $src}):"; fi
     n=$(printf '%s\n' "$items" | grep -c .)
     echo "- Spillarbeid som venter (docs/BACKLOG.md), $n punkter, de 12 øverste:"; printf '%s\n' "$items" | head -12 | sed 's/^/    /'
   else echo "- Spillarbeid som venter: docs/BACKLOG.md finnes ikke her."; fi
+  # (steg 258, FS1) who is working on what: the lines under «Øktene som kjører», and the registrations in open PRs (Codex' draft PR
+  # with `filer:`, since its push guard keeps it off the working branch). Both are read before building; a file someone holds is not touched
+  if [ -f docs/planer/koen.md ]; then
+    runs=$(awk '/^## Øktene som kjører/{on=1; next} /^## /{on=0} on && /^- /' docs/planer/koen.md 2>/dev/null | cut -c1-160)
+    echo "- Øktene som kjører (docs/planer/koen.md), $(printf '%s\n' "$runs" | grep -c .) linjer:"; printf '%s\n' "$runs" | grep . | sed 's/^/    /'
+  fi
+  if [ -f tools/triage/prlaas.py ]; then
+    reg=$(timeout 3 python3 tools/triage/prlaas.py --reservasjoner 2>/dev/null); rc=$?
+    if [ "$rc" = 0 ] && [ -n "$reg" ]; then echo "- Registrert i åpne PR-er (linja filer:; rør ikke filene):"; printf '%s\n' "$reg" | cut -c1-200 | sed 's/^/    /'
+    elif [ "$rc" = 0 ]; then echo "- Registrert i åpne PR-er: ingen."
+    else echo "- Registreringene i åpne PR-er ble ikke lest (gh svarte ikke på 3 s): python3 tools/triage/prlaas.py --reservasjoner før du bygger."; fi
+  fi
   if [ -d tools/map/out/game ]; then echo "- Hele kysten: i tools/map/out/game/ ($(ls tools/map/out/game 2>/dev/null | wc -l | tr -d ' ') filer), så bygget tar den."
   else echo "- Hele kysten: ikke i tools/map/out/game/; bygget har bare Senja. Testene som trenger kysten (routetest K9, havtur, lybtest, tutcoast, fiskeplay) krever python3 tools/map/release.py og python3 tools/map/game.py først."; fi
   if [ ! -f dist/index.html ]; then echo "- dist/: ikke bygd (node build.mjs)."
