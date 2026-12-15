@@ -49,6 +49,34 @@ async def main():
         await pg.route('**/rest/v1/rpc/**', handle)
         await boot(pg, GAME); await pg.wait_for_timeout(1000)
         await pg.evaluate(CAP)
+        # #215, #436: emulate the failing Blob stream in WebKit. Use an independent
+        # gzip reader and writer so a matching change on both sides cannot hide a format change.
+        sample = json.dumps({'v': 2, 'boat': {'type': 'trebat'}, 'company': 'Sjøblå ⚓'}, ensure_ascii=False)
+        old_code = 'KYST2:' + base64.b64encode(gzip.compress(sample.encode())).decode()
+        codes = await pg.evaluate("""async ([sample, oldCode]) => {
+          const stream = Blob.prototype.stream;
+          Blob.prototype.stream = () => new ReadableStream({start(c){
+            c.error(new DOMException('The I/O read operation failed.', 'NotReadableError'));
+          }});
+          try {
+            const current = saveCode(), saved = saveRaw();
+            const results = await Promise.allSettled([current, rawCode(sample), codeRead(oldCode)]);
+            return {saved, values:results.map(r => r.value), errors:results.map(r => r.reason?.name)};
+          } finally { Blob.prototype.stream = stream; }
+        }""", [sample, old_code])
+        current, side, imported = codes['values']
+        for label, code, expected in [('current', current, codes['saved']), ('side', side, sample)]:
+            check(bool(code and code.startswith('KYST2:') and gzip.decompress(base64.b64decode(code[6:])).decode() == expected),
+                  f'{label} save is readable with a broken Blob stream', codes['errors'])
+        check(bool(imported and imported['raw'] == sample), 'an older save opens with a broken Blob stream', codes['errors'])
+        rejected = await pg.evaluate("""async code => {
+          const before = saveRaw();
+          try { await loadCode(code); }
+          catch { return saveRaw() === before && !SAVE_OFF; }
+          return false;
+        }""", old_code[:-8])
+        check(rejected, 'a truncated gzip is rejected before replacing the local game')
+
         # the keys the game clears are the ones the game itself uses for them
         same = await pg.evaluate("typeof SAVE_SPARE !== 'undefined' && JSON.stringify(SAVE_SPARE) === JSON.stringify([KEY_V1, KEY_PREV, TUR_FOTO_KEY])")
         check(same, 'what is cleared is the v1 game, the earlier game and the pictures, by the game\'s own keys, in that order; never the error queue')
