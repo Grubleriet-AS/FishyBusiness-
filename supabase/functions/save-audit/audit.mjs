@@ -29,9 +29,10 @@ export function auditSave(o){
   // current account (bankMove, taxPay and the savings' interest in core/03-simulation.js), so what they hold plus everything booked
   // to them is 0 for a game that began with the books, and never changes. The cash's chain above never sees them: 4.5 million written
   // into the savings 11.12.2026 left the cash and its chain as they were
-  const B = o.bank && typeof o.bank === 'object' ? o.bank : {}, bv = k => num(B[k]) ? B[k] : 0, bank = bv('spare') + bv('skatt');
-  if (Math.abs(bank) > AUDIT_MAX || !isFinite(bankBooked) || Math.abs(bankBooked) > AUDIT_MAX) return {ok:false, why:'range', breaks:[], n:L.length};
-  return {ok:true, books:!!(o.stats && o.stats.y && typeof o.stats.y === 'object'), cash:Math.round(cash), drift:Math.round(cash - booked), bank:Math.round(bank), bdrift:Math.round(bank + bankBooked),
+  // (a bank no account can hold does not leave the cash unread: the drift is held at AUDIT_MAX, which is a mark like any other)
+  const B = o.bank && typeof o.bank === 'object' ? o.bank : {}, bv = k => num(B[k]) ? B[k] : 0, cl = v => isFinite(v) ? Math.max(-AUDIT_MAX, Math.min(AUDIT_MAX, v)) : 0;
+  const bank = cl(bv('spare') + bv('skatt')), bdrift = cl(bank + cl(bankBooked));
+  return {ok:true, books:!!(o.stats && o.stats.y && typeof o.stats.y === 'object'), cash:Math.round(cash), drift:Math.round(cash - booked), bank:Math.round(bank), bdrift:Math.round(bdrift),
     breaks, up:breaks.filter(b => b.jump > 0).reduce((a, b) => a + b.jump, 0), n:L.length, t:num(o.t) ? Math.round(o.t) : null};
 }
 

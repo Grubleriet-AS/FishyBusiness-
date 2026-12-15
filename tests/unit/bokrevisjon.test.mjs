@@ -62,6 +62,6 @@ export default async function (t){
     o.bank.spare += 4476506; const w = auditSave(o);
     t.eq([w.breaks.length, w.drift, w.bdrift, w.bank - a.bank], [0, START, 4476506, 4476506], '4 476 506 kr skrevet rett inn på sparekontoen: ingen brudd i kontantrekka og samme drift, men avviket på kontoene er like stort');
     o.bank.spare -= 4476506; o.bank.skatt += 3; t.eq(auditSave(o).bdrift, 3, 'tre kroner skrevet inn på skattekontoen synes også');
-    t.eq(auditSave({cash:5, stats:{y:{}}, bank:{spare:1e20}}).why, 'range', 'en sparekonto ingen konto kan ha, leses ikke');
+    { const r = auditSave({cash:5, stats:{y:{}}, bank:{spare:1e20}}); t.eq([r.ok, r.cash, r.bdrift], [true, 5, 9e14], 'en sparekonto ingen konto kan ha: kassa leses likevel, og bankavviket holdes på taket (et merke som alle andre)'); }
     t.eq(auditSave({cash:5, stats:{y:{}}}).bdrift, 0, 'en lagring uten bankkontoer har avvik 0'); }
 }
