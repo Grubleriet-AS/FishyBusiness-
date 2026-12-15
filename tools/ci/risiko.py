@@ -58,7 +58,7 @@ SAVES_TEXT = re.compile(r'kystfiske_v2|kystfiske_proto_v1|\bsave_(put|get)\d*\b|
 # the gates themselves, the server and the devcontainer (it runs on every developer's machine, with their GitHub login)
 HOY_PATH = re.compile(r'^(supabase/|src/admin/|src/pwa/|src/data/cloud\.json$|src/js/errtrap\.js$|src/js/lib/|'
                       r'src/js/ui/10g-push\.js$|src/js/ui/06e-feedback\.js$|tests/_env\.py$|tests/run\.py$|tests/unit/run\.mjs$|'
-                      r'\.github/|\.claude/|\.githooks/|\.devcontainer/|CLAUDE\.md$|'
+                      r'\.github/|\.claude/|\.githooks/|\.devcontainer/|CLAUDE\.md$|AGENTS\.md$|'
                       r'tools/(ci|autofix|release|feedback|plan|regresjon|server|saves|drift|feilretting|triage)/|'
                       r'docs/systemer/tilbakemelding-og-admin\.md$)')
 # the FAQ the routine answers players from (G3, tools/ci/faqsjekk.py): `middels`, not `lav` with the other documents (Jonas 11.12.2026,
@@ -81,7 +81,9 @@ JONAS_FILES = ['src/js/ui/10i-shop.js', 'src/js/ui/10q-buymoment.js', 'src/js/ui
                '.github/workflows/autofix.yml', '.github/workflows/slipp.yml', '.github/workflows/deploy.yml', '.claude/settings.json',
                '.claude/hooks/commitvakt.py', '.githooks/pre-push', 'CLAUDE.md', 'tools/drift/RUTINE.md', 'tools/feilretting/RUTINE.md',
                'tools/plan/RUTINE.md', 'tools/regresjon/RUTINE.md', 'tools/triage/klynge.py', 'tools/triage/laas.py', 'tools/release/slipp.py',
-               'tools/server/vakt/brems.py', 'tests/run.py', 'tests/_env.py', 'tests/unit/run.mjs']
+               'tools/server/vakt/brems.py', 'tests/run.py', 'tests/_env.py', 'tests/unit/run.mjs',
+               # the second check (K1 of docs/planer/grunnmuren-2.md): what the other model reads first, its mission, the reader of its answer and its workflow
+               'AGENTS.md', 'tools/autofix/kontroll-codex.md', 'tools/autofix/codexdom.py', 'tools/autofix/codex-skjema.json', '.github/workflows/kontroll-codex.yml']
 JONAS_LINES = ["localStorage.setItem('kystfiske_v2', j)", "cloudRpc('save_put4', a)", "rpc('save_get2')", "rpc('shop_buy', {sku})",
                'const s = Stripe(key)', 'localStorage.getItem(KEY_PREV)', "fetch(url + '/stripe-checkout')"]
 

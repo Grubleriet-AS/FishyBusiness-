@@ -1,0 +1,163 @@
+# The second independent check of an automatic fix: a model of another family reads the diff and tries to find why it should not
+# go out (K1 of docs/planer/grunnmuren-2.md, 15.12.2026; the mission and the rules: tools/autofix/kontroll-codex.md).
+#
+# Behind the repository variable CODEX_KONTROLL (`on`; off by default, and then this does nothing at all). It needs the secret
+# OPENAI_API_KEY, which only Jonas sets.
+#
+# pull_request_target: this file is the working branch's, never the PR's. No code of the fix is run here by us: its tree is read as
+# files, and the model works in it with read access only. The rule files, AGENTS.md and the mission are laid over the fix's tree
+# from the working branch, so a fix cannot change what the check is told.
+#
+# Two jobs, and the rights never meet: «codex» has the key and can read only; «merk» can label and comment, has no key, and reads
+# the model's answer as data (tools/autofix/codexdom.py decides, not the model's own «ja»).
+#
+# It starts when the coordinator sets the label `codex-kontroll` (after the schema's comment, `<!-- kontroll-skjema -->`), and again
+# on each new commit while that label stands. Labels set here (with the job's token) start no other workflow: the gate reads
+# codex-ok when kontroll-ok starts it.
+name: Den andre kontrollen (Codex)
+on:
+  pull_request_target:
+    types: [labeled, synchronize]
+    branches: [ccr-5e1ba2f4-pusvyd]
+permissions: {}
+concurrency:
+  group: kontroll-codex-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  vekk:
+    # a new commit: the yes or no was for the code before it
+    if: >-
+      github.event.action == 'synchronize' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (contains(github.event.pull_request.labels.*.name, 'codex-ok') || contains(github.event.pull_request.labels.*.name, 'codex-nei'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          for l in codex-ok codex-nei; do gh api -X DELETE "repos/${{ github.repository }}/issues/$PR/labels/$l" > /dev/null 2>&1 || true; done
+  codex:
+    if: >-
+      vars.CODEX_KONTROLL == 'on' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      contains(github.event.pull_request.labels.*.name, 'autofix') &&
+      contains(github.event.pull_request.labels.*.name, 'codex-kontroll') &&
+      (github.event.action == 'synchronize' || github.event.label.name == 'codex-kontroll')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: read
+    outputs:
+      klasse: ${{ steps.o.outputs.klasse }}
+      sha: ${{ steps.o.outputs.sha }}
+      svar: ${{ steps.codex.outputs.final-message }}
+      stor: ${{ steps.o.outputs.stor }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: pr          # (the fix's tree, only read)
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.ref }}
+          path: porten      # (the working branch: the scripts, the mission and the rules)
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Oppgaven
+        id: o
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          BASE: ${{ github.event.pull_request.base.ref }}
+        run: |
+          git -C pr fetch -q "https://github.com/${{ github.repository }}.git" "+refs/heads/$BASE:refs/remotes/origin/$BASE"
+          klasse=$(python3 -c 'import sys; sys.path.insert(0, "porten/tools/ci"); import risiko; print(risiko.from_git(sys.argv[1], sys.argv[2], "pr")["klasse"])' "origin/$BASE" "$SHA" 2>/dev/null || true)
+          case "$klasse" in lav|middels|hoy) ;; *) klasse=hoy;; esac   # (a class not read is the strictest: remarks only, never a yes)
+          { echo "klasse=$klasse"; echo "sha=$SHA"; } >> "$GITHUB_OUTPUT"
+          echo "Risikoklassen: $klasse"
+          if [ "$klasse" = lav ]; then echo "Lav risiko: ingen kontroll."; exit 0; fi
+          git -C pr diff --no-color "origin/$BASE...$SHA" -- . ':(exclude)*.jpg' ':(exclude)*.png' ':(exclude)*.b64' > diff.txt
+          # the schema: the coordinator's comment, never the player's text (tools/autofix/kontroll-codex.md)
+          gh api "repos/${{ github.repository }}/issues/$PR/comments?per_page=100" --jq '[.[] | .body | select(startswith("<!-- kontroll-skjema -->"))] | last // ""' > skjema.txt || : > skjema.txt
+          if python3 porten/tools/autofix/codexdom.py --lag-oppdrag --diff diff.txt --skjema skjema.txt --sha "$SHA" --klasse "$klasse" --out oppdrag.md > stor.txt; then
+            echo "stor=" >> "$GITHUB_OUTPUT"
+          else
+            echo "stor=$(head -c 40 stor.txt | tr -cd 'A-Z0-9 ')" >> "$GITHUB_OUTPUT"; rm -f oppdrag.md
+          fi
+          # what the check is told comes from the working branch, whatever the fix holds
+          for f in AGENTS.md CLAUDE.md docs/regler-bakgrunn.md docs/engasjement.md tools/autofix/kontroll-codex.md; do
+            rm -f "pr/$f"; mkdir -p "pr/$(dirname "$f")"; cp "porten/$f" "pr/$f"
+          done
+      - name: Codex
+        id: codex
+        if: steps.o.outputs.klasse != 'lav' && steps.o.outputs.stor == ''
+        uses: openai/codex-action@v1
+        with:
+          openai-api-key: ${{ secrets.OPENAI_API_KEY }}
+          working-directory: ${{ github.workspace }}/pr
+          prompt-file: ${{ github.workspace }}/oppdrag.md
+          output-schema-file: ${{ github.workspace }}/porten/tools/autofix/codex-skjema.json
+          permission-profile: ":read-only"
+  merk:
+    needs: codex
+    # (also when the model did not answer: no answer is a no, said on the pull request)
+    if: ${{ !cancelled() && (needs.codex.outputs.klasse == 'middels' || needs.codex.outputs.klasse == 'hoy') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.ref }}
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ needs.codex.outputs.sha }}
+          KLASSE: ${{ needs.codex.outputs.klasse }}
+          SVAR: ${{ needs.codex.outputs.svar }}
+          STOR: ${{ needs.codex.outputs.stor }}
+        run: |
+          R="repos/${{ github.repository }}"
+          if [ -n "$STOR" ]; then printf '%s' "$STOR" > svar.txt; else printf '%s' "$SVAR" > svar.txt; fi
+          python3 tools/autofix/codexdom.py --dom svar.txt --sha "$SHA" --klasse "$KLASSE" --regler CLAUDE.md docs/regler-bakgrunn.md docs/engasjement.md --out dom.json
+          dom=$(python3 -c 'import json; print(json.load(open("dom.json"))["dom"])')
+          # the round: the verdicts of no this workflow has written on the pull request before, and this one
+          nei=$(gh api "$R/issues/$PR/comments?per_page=100" --jq '[.[] | select(.user.login == "github-actions[bot]") | .body | select(startswith("<!-- codex-dom ")) | select(test("\"dom\": \"nei\""))] | length')
+          runde=$((nei + 1))
+          python3 tools/autofix/codexdom.py --kommentar dom.json --runde "$runde" --out body.md
+          # the pull request must still stand on the commit that was read
+          now=$(gh api "$R/pulls/$PR" --jq .head.sha)
+          if [ "$now" != "$SHA" ]; then echo "PR-en har fått en ny commit ($now): dommen for $SHA settes ikke."; exit 0; fi
+          gh api -X POST "$R/issues/$PR/comments" -F body=@body.md > /dev/null
+          gh label create codex-ok --color 0E8A16 --description "Den andre kontrollen (Codex) sa ja etter siste commit" 2>/dev/null || true
+          gh label create codex-nei --color B60205 --description "Den andre kontrollen (Codex) sa nei: funnene står i kommentaren" 2>/dev/null || true
+          if [ "$dom" = ja ] && [ "$KLASSE" = middels ]; then
+            gh api -X DELETE "$R/issues/$PR/labels/codex-nei" > /dev/null 2>&1 || true
+            gh api -X POST "$R/issues/$PR/labels" -f "labels[]=codex-ok" > /dev/null
+            echo "codex-ok satt på PR #$PR"
+          elif [ "$dom" = nei ] && [ "$KLASSE" = middels ]; then
+            gh api -X DELETE "$R/issues/$PR/labels/codex-ok" > /dev/null 2>&1 || true
+            gh api -X POST "$R/issues/$PR/labels" -f "labels[]=codex-nei" > /dev/null
+            if [ "$runde" -ge 2 ]; then
+              gh label create venter-pa-jonas --color FBCA04 --description "Klar: middels eller høy risiko, venter på ett klikk fra Jonas" 2>/dev/null || true
+              gh api -X POST "$R/issues/$PR/labels" -f "labels[]=venter-pa-jonas" > /dev/null
+              echo "Nei for andre gang: PR #$PR venter på Jonas"
+            fi
+          else
+            echo "Klassen er $KLASSE: bare merknader, ingen merkelapp."
+          fi
