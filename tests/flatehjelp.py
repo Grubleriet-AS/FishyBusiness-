@@ -55,8 +55,12 @@ async def run(b, w, h):
     tag = '%dx%d' % (w, h)
     ctx = await b.new_context(viewport={'width': w, 'height': h}, has_touch=True); pg = await ctx.new_page(); errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
+    hb = []; pg.on('request', lambda r: hb.append(r.url) if 'handbok.json' in r.url else None)
     await boot(pg, GAME3D_MIN)
     await pg.evaluate("window.__ev = []; cloudEv = (k, d) => window.__ev.push([k, d]); S.boat.status = 'idle'; renderActs(); renderHud()")
+    # the box is drawn from the start, with its «?»: the handbook (230 KB) is still not fetched before a surface opens or a «?» is tapped
+    await pg.wait_for_timeout(1500)
+    check(hb == [], tag + ': Håndboka er ikke hentet ved oppstart, selv om boksen har sin «?»', hb)
     # (the pages are fetched the first time a «?» is drawn; on a phone upright the strip has none until the card opens)
     await pg.evaluate("OPPSLAG.hent()"); await pg.wait_for_function("OPPSLAG.klar()", timeout=20000); await pg.wait_for_timeout(300); await pg.evaluate("renderHud()")
     # the strip: on a phone upright it has no «?» of its own; the card it opens has

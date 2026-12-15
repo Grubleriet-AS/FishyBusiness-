@@ -56,9 +56,11 @@ const HJQ = (() => {
   function trykk(s){ const k = flate(s); medSider(() => { if (!PHONE.isOpen() || flate(PHONE.app) !== k) return; const id = side(k); if (!id) return mangler(k); ev('hjelp', {s:k, a:id}); apne(id); }); }
 
   // ---- the surfaces without a head (OV8, steg 249). The «?» for one of FLATER ('' for anything else): the same button as a menu's,
-  // marked data-hjf, so the one tap below opens its page whatever surface it stands on
-  function flateKnapp(s){
-    const k = flate(s); if (!FLATER.includes(k)) return ''; hent();
+  // marked data-hjf, so the one tap below opens its page whatever surface it stands on. The pages are fetched when the surface opens,
+  // as a menu's are, but not for the status box (lat): it is drawn from the start, and the handbook (230 KB) is no part of the start; its
+  // «?» is not grey until they have come, and a tap fetches them
+  function flateKnapp(s, lat){
+    const k = flate(s); if (!FLATER.includes(k)) return ''; if (!lat) hent();
     const m = graa(k);
     return '<button type="button" class="hj-q hj-f' + (m ? ' mangler' : '') + '" data-hjs="' + k + '" data-hjf aria-label="' + etikett(m) + '">?</button>';
   }

@@ -262,7 +262,7 @@ function renderHud(){
     (S.bank && (S.bank.skatt >= 1 || S.bank.spare >= 1) ? '<div class="row"><span>' + L('Skatt · spart', 'Tax · saved') + '</span><b>' + kr(Math.round(S.bank.skatt)) + ' · ' + kr(Math.round(S.bank.spare)) + '</b></div>' : '') + '</div>';
   // («?», OV8, steg 249: the strip's page, in the card the strip opens and in the whole box; the strip itself is one button already)
   setHtml(hud, '<div class="hd"><span>' + dayStr(H) + ' ' + hm(H) + '</span><b class="' + (S.cash < 0 ? 'r2' : '') + '">' + kr(cashShown()) + '</b>' +
-    (typeof HJQ !== 'undefined' ? HJQ.flateKnapp('stripa') : '') + (card ? '<button type="button" class="hmin" data-hcard aria-label="' + L('Lukk', 'Close') + '">✕</button>' : '') + '</div>' +   // (no «–» on the whole box: a tap on it folds it, Jonas 07.11.2026)
+    (typeof HJQ !== 'undefined' ? HJQ.flateKnapp('stripa', true) : '') + (card ? '<button type="button" class="hmin" data-hcard aria-label="' + L('Lukk', 'Close') + '">✕</button>' : '') + '</div>' +   // (no «–» on the whole box: a tap on it folds it, Jonas 07.11.2026)
     '<div class="st"><i class="dot ' + dot + '"></i>' + statusText() + '</div>' + hudBar() + hudLine3(card ? 'card' : 'box') + gauges + (now.length ? '<div class="hnow">' + now.join('') + '</div>' : '') + full);
   }
   // the compass and the plotter's instruments take their room from the box (--hudW, --gpsTop): measured when its content has changed and
