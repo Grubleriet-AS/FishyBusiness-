@@ -467,6 +467,9 @@ function plan2NewDay(o, H){
   // a day with nothing to sail waits for the next: the reasons are the day's own
   if (!day.steps.some(s => ['sett', 'trekk', 'juks', 'vent', 'lever', 'agn'].includes(s.k) || (s.k === 'hjem' && !plan2Here(o).port))){
     const why = day.skipped.map(x => x.no).join('; ') || day.why[0], whyEn = day.skipped.map(x => x.en).join('; ') || day.why[1];
+    // (the baiting needs no trip: all the tubs unbaited in port, the day was only that, and it was skipped with the rest, so the line was
+    // never baited and every day was the same; tilbakemelding #1241)
+    const eg = day.steps.find(s => s.k === 'egning'); if (eg) plan2Egn(o, eg);
     o.run.i = day.steps.length; plan2Wait(o, 'idle', 'Ikke noe å gjøre i dag: ' + why + '.', 'Nothing to do today: ' + whyEn + '.', day.idleUntil != null ? day.idleUntil : plan2NextDep(o, H + 0.5, H + 0.5)); return;   // (the snow crab's day says when, H3c)
   }
   o.hold = 0; plan2Decide(o, H);
