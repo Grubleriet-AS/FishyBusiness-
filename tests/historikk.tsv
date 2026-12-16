@@ -8838,3 +8838,42 @@
 2026-12-15 13:03	ccr-5e1ba2f4-pusvyd	b504df2	hjelpknapptest	OK	52	lite	alene	
 2026-12-15 13:19	ccr-5e1ba2f4-pusvyd	b29d34375	savestest	OK	9	lite	samtidig	
 2026-12-15 13:19	ccr-5e1ba2f4-pusvyd	b29d34375	gatetest	OK	13	lite	samtidig	
+2026-12-15 17:55	codex/259-fs2	4408f8268+	errtest	FEIL	1	lite	alene	avsluttet med kode 1
+2026-12-15 17:56	codex/259-fs2	4408f8268+	errtest	FEIL	58	lite	alene	FEIL #725: the saved game round-trips without reporting the Blob read failure
+2026-12-15 17:58	codex/259-fs2	4408f8268+	errtest	OK	63	lite	samtidig	
+2026-12-15 17:58	codex/259-fs2	4408f8268+	savestest	OK	12	lite	samtidig	
+2026-12-15 17:58	codex/259-fs2	4408f8268+	cloudtest	OK	53	lite	samtidig	
+2026-12-15 17:59	codex/259-fs2	4408f8268+	lagerfulltest	OK	20	lite	samtidig	
+2026-12-15 18:00	codex/259-fs2	4408f8268+	synctest	OK	90	lite	samtidig	
+2026-12-15 18:00	codex/259-fs2	4408f8268+	lagrefeiltest	OK	11	lite	samtidig	
+2026-12-15 18:17	codex/259-fs2	b6ecc8d26+	errtest	FEIL	64	lite	alene	FEIL FS2 lost network during save, backup and restore stays quiet, including fallback  {"calls": ["save_put4", "save_side_put", "save_keep_cloud", "save_list2",
+2026-12-15 18:18	codex/259-fs2	b6ecc8d26+	errtest	OK	62	lite	samtidig	
+2026-12-15 18:18	codex/259-fs2	b6ecc8d26+	savestest	OK	12	lite	samtidig	
+2026-12-15 18:18	codex/259-fs2	b6ecc8d26+	cloudtest	OK	51	lite	samtidig	
+2026-12-15 18:19	codex/259-fs2	b6ecc8d26+	lagerfulltest	OK	18	lite	samtidig	
+2026-12-15 18:20	codex/259-fs2	b6ecc8d26+	synctest	OK	87	lite	samtidig	
+2026-12-15 18:20	codex/259-fs2	b6ecc8d26+	lagrefeiltest	OK	9	lite	samtidig	
+2026-12-15 18:20	codex/259-fs2	b6ecc8d26+	lagringtest	OK	74	lite	samtidig	
+2026-12-15 23:53	codex/259-fs2	679f7c50e+	errtest	FEIL	98	lite	alene	FEIL FS2 import preserves both saves and classifies decode TypeError  {"label": "decode TypeError", "rejected": true, "unchanged": true, "codes": ["IMPORT_READ_
+2026-12-15 23:56	codex/259-fs2	679f7c50e+	errtest	OK	149	lite	samtidig	
+2026-12-15 23:56	codex/259-fs2	679f7c50e+	savestest	OK	34	lite	samtidig	
+2026-12-15 23:57	codex/259-fs2	679f7c50e+	cloudtest	FEIL	155	lite	samtidig	FEIL signed in, the game starts after hello and the save check, with the WorkOS token  ["sp_now", "tm_hello"]
+2026-12-15 23:57	codex/259-fs2	679f7c50e+	lagerfulltest	OK	42	lite	samtidig	
+2026-12-16 00:01	codex/259-fs2	679f7c50e+	synctest	OK	267	lite	samtidig	
+2026-12-16 00:01	codex/259-fs2	679f7c50e+	lagrefeiltest	OK	22	lite	samtidig	
+2026-12-16 00:01	codex/259-fs2	679f7c50e+	lagringtest	OK	179	lite	samtidig	
+2026-12-16 00:03	codex/259-fs2	679f7c50e+	errtest	OK	127	lite	alene	
+2026-12-16 00:04	codex/259-fs2	679f7c50e+	cloudtest	FEIL	111	lite	alene	FEIL signed in, the game starts after hello and the save check, with the WorkOS token  ["sp_now", "tm_hello"]
+2026-12-16 00:06	codex/259-fs2	679f7c50e+	cloudtest	FEIL	67	lite	alene	FEIL the save goes up as a save code with its summary, not forced, from no account save yet  {}
+2026-12-16 00:08	codex/259-fs2	679f7c50e+	cloudtest	OK	69	lite	alene	
+2026-12-16 00:08	codex/259-fs2	679f7c50e+	savestest	OK	28	lite	samtidig	
+2026-12-16 00:09	codex/259-fs2	679f7c50e+	lagerfulltest	OK	37	lite	samtidig	
+2026-12-16 00:11	codex/259-fs2	679f7c50e+	synctest	OK	143	lite	samtidig	
+2026-12-16 10:04	codex/259-fs2	84ba13747+	errtest	FEIL	54	lite	alene	FEIL FS2 approved codes and source files match all errOp calls  ["BACKUP_COMPRESS_FAILED in src/js/ui/10f-cloud.js (1 calls)", "BACKUP_KEEP_FAILED in src/js/ui/
+2026-12-16 10:05	codex/259-fs2	84ba13747+	cloudtest	OK	37	lite	alene	
+2026-12-16 10:06	codex/259-fs2	84ba13747+	errtest	OK	59	lite	samtidig	
+2026-12-16 10:06	codex/259-fs2	84ba13747+	savestest	OK	9	lite	samtidig	
+2026-12-16 10:06	codex/259-fs2	84ba13747+	lagerfulltest	OK	15	lite	samtidig	
+2026-12-16 10:06	codex/259-fs2	84ba13747+	synctest	OK	76	lite	samtidig	
+2026-12-16 10:06	codex/259-fs2	84ba13747+	lagrefeiltest	OK	10	lite	samtidig	
+2026-12-16 10:07	codex/259-fs2	84ba13747+	lagringtest	OK	63	lite	samtidig	

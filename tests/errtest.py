@@ -6,7 +6,7 @@ background is not; what could not be sent before goes now, with how late; the pl
 sent as «Heng»; the same error goes once, and a fetch the network let down not at all. Prints OK or FEIL."""
 from _env import GAME, boot
 from pathlib import Path
-import asyncio, json, os, re, time
+import asyncio, json, os, re, sys, time
 from playwright.async_api import async_playwright
 
 
@@ -42,6 +42,50 @@ if (!sessionStorage.getItem('errtest_once')){ sessionStorage.setItem('errtest_on
 }""" % (json.dumps(CFG), NOW, NOW, NOW, NOW, NOW, NOW, NOW)
 
 
+# Use real gzip bytes, then vary only the failure type and stage. Each case gets a fresh
+# error quota so a false report cannot hide a second one with the same fixed code.
+IMPORT_CASES = """async () => {
+  const valid = await rawCode(JSON.stringify({v:2, boat:{}, company:'PRIVATE_FS2'}));
+  const bytes = b64bytes(valid.slice(6)), damaged = bytes.slice();
+  damaged[damaged.length - 8] ^= 1; // corrupt the CRC, keeping the gzip header and body intact
+  const truncated = 'KYST2:' + b64of(bytes.slice(0, -6)), corrupt = 'KYST2:' + b64of(damaged);
+  const original = {text:Response.prototype.text, unzip:DecompressionStream, on:cloudOn, rpc:cloudRpc,
+    ready:ERR.ready, seen:CLOUD.errSeen, errs:CLOUD.errs};
+  const cases = [], snapshot = () => [localStorage.getItem(KEY), localStorage.getItem(KEY_PREV), SAVEFULL.raw, SAVE_OFF];
+  const earlier = localStorage.getItem(KEY_PREV);
+  localStorage.setItem(KEY_PREV, 'previous-save');
+  try {
+    cloudOn = () => true; ERR.ready = true;
+    async function attempt(label, code, stage, fault){
+      const reports = [], before = snapshot();
+      CLOUD.errSeen = {}; CLOUD.errs = 0;
+      cloudRpc = async (fn, args) => { if (fn === 'tm_error') reports.push(args); };
+      if (stage === 'setup') window.DecompressionStream = class { constructor(){ throw fault; } };
+      if (stage === 'read') Response.prototype.text = async () => { throw fault; };
+      let rejected = false;
+      try { await loadCode(code); } catch (e){ rejected = true; }
+      finally { Response.prototype.text = original.text; window.DecompressionStream = original.unzip; }
+      const after = snapshot();
+      cases.push({label, rejected, unchanged:!!before[0] && before.every((value, i) => value === after[i]),
+        codes:reports.map(r => r.msg.split(':')[0]), names:reports.map(r => JSON.parse(r.stack).name),
+        private:JSON.stringify(reports).includes('PRIVATE_FS2')});
+    }
+    await attempt('truncated', truncated);
+    await attempt('bad CRC', corrupt);
+    await attempt('decode TypeError', truncated, 'read', new TypeError('PRIVATE_FS2'));
+    await attempt('decode DataError', corrupt, 'read', new DOMException('PRIVATE_FS2', 'DataError'));
+    await attempt('decode AbortError', truncated, 'read', new DOMException('PRIVATE_FS2', 'AbortError'));
+    await attempt('setup TypeError', valid, 'setup', new TypeError('compressed data'));
+    await attempt('read NotReadableError', valid, 'read', new DOMException('Failed to fetch', 'NotReadableError'));
+  } finally {
+    cloudOn = original.on; cloudRpc = original.rpc; ERR.ready = original.ready;
+    CLOUD.errSeen = original.seen; CLOUD.errs = original.errs;
+    if (earlier == null) localStorage.removeItem(KEY_PREV); else localStorage.setItem(KEY_PREV, earlier);
+  }
+  return cases;
+}"""
+
+
 async def until(cond, s=10):
     # (a reply in SwiftShader can take more than the half second these checks once waited, and then came in the next check's window:
     # four checks red in a row, before and after the change of 14.12.2026 alike; so each waits for what it looks for, at most s seconds)
@@ -52,6 +96,10 @@ async def until(cond, s=10):
 
 
 async def main():
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools/triage'))
+    from klynge import save_code_errors
+    drift = save_code_errors()
+    check(not drift, 'FS2 approved codes and source files match all errOp calls', drift)
     dist = Path(os.environ.get('KYST_DIST') or Path(__file__).resolve().parent.parent / 'dist') / 'index.html'
     page_lines = dist.read_text(encoding='utf-8').split('\n')
     src_lines = (Path(__file__).resolve().parent.parent / 'src/js/ui/10f-cloud.js').read_text(encoding='utf-8').split('\n')
@@ -179,6 +227,94 @@ async def main():
         await pg.evaluate("console.error('errtest local'); setTimeout(() => { throw new Error('errtest local throw') }, 0); 0"); await pg.wait_for_timeout(500)
         t = await pg.evaluate("({trap:!!window.DSB_ERRTRAP, to:typeof DSB_ERRTRAP.to, q:DSB_ERRTRAP.q.length, map:!!(window.DSB_SRCMAP && DSB_SRCMAP.m.length)})")
         check(t['trap'] and t['to'] == 'function' and t['q'] == 0 and t['map'] and 'errtest local' in logged and not sent, 'without the cloud the trap hands on to nothing, console.error still writes, and nothing is sent', {'t': t, 'logged': logged[-3:]})
+        await pg.evaluate('save()')
+        for case in await pg.evaluate(IMPORT_CASES):
+            expected = {'setup TypeError': 'TypeError', 'read NotReadableError': 'NotReadableError'}.get(case['label'])
+            check(case['rejected'] and case['unchanged'] and not case['private'] and
+                  case['codes'] == (['IMPORT_READ_FAILED'] if expected else []) and
+                  case['names'] == ([expected] if expected else []),
+                  'FS2 import preserves both saves and classifies ' + case['label'], case)
+        # FS2: capture the complete RPC payload after cloudErr's filtering and formatting.
+        result = await pg.evaluate("""async () => {
+          const reports = [], stream = Blob.prototype.stream, gzip = CompressionStream;
+          cloudOn = () => true;
+          Object.assign(CLOUD, {on:true, ready:true, user:{id:'test'}, guest:false});
+          TAB.rv = 1; ERR.ready = true;
+          let offline = true;
+          const calls = [];
+          cloudRpc = async (fn, args) => {
+            if (fn === 'tm_error') reports.push(args);
+            if (!fn.startsWith('save_')) return;
+            calls.push(fn);
+            if (offline){
+              if (fn === 'save_keep_cloud') throw new TypeError('Load failed');
+              if (fn === 'save_list2') throw new TypeError('NetworkError when attempting to fetch resource.');
+              if (fn === 'save_hist_list') throw new DOMException('PRIVATE_FS2', 'AbortError');
+              throw new TypeError('Failed to fetch');
+            }
+            const fault = new Error('PRIVATE_FS2');
+            fault.name = 'PRIVATE_FS2';
+            throw fault;
+          };
+          S.company = 'PRIVATE_FS2'; S.t = Math.max(1, S.t); save();
+          Blob.prototype.stream = () => new ReadableStream({start(c){
+            c.error(new DOMException('The I/O read operation failed.', 'NotReadableError'));
+          }});
+          let ok = false;
+          try { ok = (await codeRead(await saveCode())).o.company === 'PRIVATE_FS2' && !reports.length; }
+          finally { Blob.prototype.stream = stream; }
+          // Network failures must not consume the one report per code before a real fault.
+          await cloudSaveSoon(false, true);
+          await cloudSide(saveRaw(), 'conflict');
+          await cloudKeepCloud();
+          await cloudHist();
+          await cloudRestore('hist:42');
+          const network = {calls:calls.slice(), messages:reports.map(r => r.msg)};
+          offline = false;
+          const invalid = ['', 'KYST2:PRIVATE_FS2', 'KYST2:YWJj', await rawCode('not JSON'), await rawCode('{}')];
+          let refused = 0;
+          for (const text of invalid) try { await loadCode(text); } catch (e){ refused++; }
+          const badInput = refused === invalid.length && !reports.some(r => r.msg.startsWith('IMPORT_READ_FAILED:'));
+          window.CompressionStream = class { constructor(){ throw new Error('PRIVATE_FS2'); } };
+          try { await cloudSaveSoon(false, true); } finally { window.CompressionStream = gzip; }
+          await cloudSaveSoon(false, true);
+          await cloudSide(saveRaw(), 'conflict');
+          const valid = await saveCode(), unzip = DecompressionStream;
+          window.DecompressionStream = class { constructor(){ throw new DOMException('PRIVATE_FS2', 'NotReadableError'); } };
+          let rejected = false;
+          try { await loadCode(valid); } catch (e){ rejected = true; } finally { window.DecompressionStream = unzip; }
+          await cloudRestore('hist:42');
+          const start = cloudStartFail(new Error('save_get 503'));
+          document.getElementById('cgOffline').click(); await start;
+          return {ok, reports, rejected, network, badInput};
+        }""")
+        check(result['ok'], '#725: the saved game round-trips without reporting the Blob read failure')
+        network = result['network']
+        check(set(network['calls']) == {'save_put4', 'save_side_put', 'save_keep_cloud', 'save_list2', 'save_hist_list', 'save_hist_get'}
+              and not network['messages'], 'FS2 lost network during save, backup and restore stays quiet, including fallback', network)
+        check(result['badInput'], 'FS2 empty, malformed and incompatible player input is rejected without an error report')
+        reports = result['reports']
+        for code, op, step, local, cloud in [
+            ('SAVE_COMPRESS_FAILED', 'save', 'compress', 'ok', 'skipped'),
+            ('SAVE_UPLOAD_FAILED', 'cloud', 'upload', 'ok', 'failed'),
+            ('BACKUP_UPLOAD_FAILED', 'backup', 'upload', 'ok', 'failed'),
+            ('RESTORE_FETCH_FAILED', 'restore', 'fetch', 'skipped', 'failed'),
+            ('SAVE_START_FAILED', 'cloud', 'start', 'skipped', 'failed'),
+            ('IMPORT_READ_FAILED', 'import', 'read', 'skipped', 'skipped'),
+        ]:
+            rows = [r for r in reports if r['msg'].startswith(code + ':')]
+            detail = json.loads(rows[0]['stack']) if rows else {}
+            check(len(rows) == 1 and rows[0]['src'] == 'save' and
+                  [detail.get(k) for k in ('system', 'op', 'step', 'local', 'cloud')] == ['save', op, step, local, cloud]
+                  and detail.get('online') is True and 'since' in detail and isinstance(detail.get('kb'), int),
+                  'FS2 ' + code, detail)
+            if code == 'IMPORT_READ_FAILED':
+                check(detail.get('name') == 'NotReadableError', 'FS2 valid code with a real read error keeps the safe error name', detail)
+            if code == 'SAVE_START_FAILED':
+                check(detail.get('status') == 503 and detail.get('why') == 'server' and detail.get('name') == 'Error',
+                      'FS2 keeps HTTP status and the start failure category', detail)
+        check(result['rejected'] and len(reports) == 6 and all(s not in json.dumps(reports)
+              for s in ('PRIVATE_FS2', 'company', 'lastReal', 'home', 'cash', 'KYST2:')), 'FS2 rejects bad imports and sends no save or player text')
         print('errors:', errs[:3]); await br.close()
 
 asyncio.run(main())

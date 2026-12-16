@@ -9,7 +9,7 @@ What it does, with no model at all:
 1. Fetches the new feedback (`agent.py list`: the rows not noted yet, and what was noted before) and the error list (`agent.py tech`),
    through tools/feedback/agent.py, the only way into the database the routines have. Nothing is marked as read by fetching.
 2. Puts the errors together in clusters: the message with numbers, ids, hashes and line numbers taken out, plus the first place in
-   our code (file and function, no line). Each cluster has an id (8 hex of its signature) that the PRs name as `klynge:<id>`.
+   our code (file and function, no line), or the approved errOp code alone. Each cluster has an id (8 hex of its signature) that the PRs name as `klynge:<id>`.
 3. Weighs each cluster: severity (crash, black screen, lost save 5; a thrown error 3; console, hang, a file not loaded 2) × sessions ×
    churn weight (× 2 when it hits the start: loading, the tutorial). Its own weight, not viktighet.py's: the error list counts sessions,
    not players. New = seen since the last report.
@@ -62,6 +62,7 @@ the last line `TRIAGE {json}`: {"ingenting": bool, "trenger_opus": bool, "nye_te
                                                                       «ønske: <hva>» and the outcome in the lock, in one call
     python3 tools/triage/klynge.py --selftest                         the checks of this file, on made-up data
 """
+from pathlib import Path
 import argparse, datetime, hashlib, json, os, re, subprocess, sys, urllib.error, urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -89,6 +90,33 @@ NOTATFIL = re.compile(r'^src/js/ui/phone/patch/[^/]+\.json$')   # (steg 238: a p
 LINK_SLACK_H = 2       # a feedback is linked to an error cluster when it was sent within this many hours of the cluster's first/last
 
 # ---------- the errors ----------
+# errOp sends JSON instead of a stack. Only these exact codes have a fixed signature and a known call site.
+CLOUD_FILE = 'src/js/ui/10f-cloud.js'
+SAVE_FILES = {
+    'IMPORT_READ_FAILED': 'src/js/ui/02-format-state.js',
+    'SAVE_COMPRESS_FAILED': 'src/js/ui/02-format-state.js',
+    'BACKUP_COMPRESS_FAILED': CLOUD_FILE,
+    'BACKUP_KEEP_FAILED': CLOUD_FILE,
+    'BACKUP_UPLOAD_FAILED': CLOUD_FILE,
+    'RESTORE_CHECK_FAILED': CLOUD_FILE,
+    'RESTORE_FETCH_FAILED': CLOUD_FILE,
+    'RESTORE_HISTORY_FAILED': CLOUD_FILE,
+    'RESTORE_LIST_FAILED': CLOUD_FILE,
+    'RESTORE_LOCAL_FAILED': CLOUD_FILE,
+    'RESTORE_WRITE_FAILED': CLOUD_FILE,
+    'SAVE_AUTH_FAILED': CLOUD_FILE,
+    'SAVE_CLEAR_FAILED': CLOUD_FILE,
+    'SAVE_CONFLICT_FAILED': CLOUD_FILE,
+    'SAVE_FETCH_FAILED': CLOUD_FILE,
+    'SAVE_HANDOFF_FAILED': CLOUD_FILE,
+    'SAVE_LOGOUT_FAILED': CLOUD_FILE,
+    'SAVE_MERGE_FAILED': CLOUD_FILE,
+    'SAVE_REFUSED': CLOUD_FILE,
+    'SAVE_START_FAILED': CLOUD_FILE,
+    'SAVE_SUMMARY_FAILED': CLOUD_FILE,
+    'SAVE_UPLOAD_FAILED': CLOUD_FILE,
+}
+
 UUID = re.compile(r'\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b', re.I)
 HEX = re.compile(r'\b(?=[0-9a-f]*\d)[0-9a-f]{6,}\b', re.I)
 URLQ = re.compile(r'(https?://[^\s?#]+)[?#]\S*')
@@ -182,9 +210,14 @@ def clusters(errors):
         # («Ukjent slutt», src 'borte', 14.12.2026: a page last heard of on the screen and found long after; as likely an app swiped
         # away as a crash, and nothing in the code to fix: never a cluster, so never a fix and never linked to a player's report)
         if (e.get('src') or '') == 'borte': continue
-        f, fn = frame(e.get('src'), e.get('stack'))
-        norm = normalize(e.get('msg'))
-        sig = '%s @ %s%s' % (norm, f or (e.get('src') or '?').split(':')[0], (':' + fn) if fn else '')
+        msg = e.get('msg') or ''
+        norm = normalize(msg)
+        code, sep, _ = msg.partition(':')
+        if sep and code in SAVE_FILES:
+            sig, f, fn = code, SAVE_FILES[code], ''
+        else:
+            f, fn = frame(e.get('src'), e.get('stack'))
+            sig = '%s @ %s%s' % (norm, f or (e.get('src') or '?').split(':')[0], (':' + fn) if fn else '')
         cid = hashlib.sha1(sig.encode()).hexdigest()[:8]
         c = out.setdefault(cid, {'id': cid, 'sig': sig, 'msg': norm, 'file': f, 'fn': fn, 'src': e.get('src'), 'n': 0, 'sessions': 0, 'players': 0,
                                  'first': None, 'last': None, 'versions': set(), 'platforms': {}, 'gpus': [], 'examples': [], 'stack': e.get('stack') or '',
@@ -251,7 +284,10 @@ def felles(row, c):
     body = row.get('body') or ''
     if watch(c): return 'krasj' if CRASH_KW.search(body) else None
     # (a name in quotes in the message, «reading 'boat'», is a property in the code, not what the error is about)
-    both = NS.areas_of(body, row.get('topic')) & NS.areas_of(' '.join([QUOTED.sub(' ', str(c.get('msg') or ''))] + [str(c.get(k) or '') for k in ('file', 'fn')]))
+    areas = NS.areas_of(body, row.get('topic'))
+    if c.get('sig') in SAVE_FILES:
+        return 'lagring og konto' if 'lagring og konto' in areas else None
+    both = areas & NS.areas_of(' '.join([QUOTED.sub(' ', str(c.get('msg') or ''))] + [str(c.get(k) or '') for k in ('file', 'fn')]))
     return next((a for a in NS.AREAS if a in both), None)
 
 
@@ -837,12 +873,56 @@ def real_run(a):
 
 
 # ---------- the checks ----------
+def save_code_errors():
+    """Compare every errOp call site to the approved codes, including removals, moves and duplicates."""
+    found = []
+    errors = []
+    for path in (Path(ROOT) / 'src/js').rglob('*.js'):
+        text = path.read_text(encoding='utf-8')
+        if 'errOp' not in text: continue
+        file = path.relative_to(ROOT).as_posix()
+        for call in re.finditer(r'\b(function\s+)?errOp\s*\(', text):
+            if call[1]: continue
+            code = re.match(r"""\s*\w+\s*,\s*['"]([A-Z_]+):""", text[call.end():])
+            if code: found.append((code[1], file))
+            else: errors.append('unrecognized errOp call in ' + file)
+    for pair in sorted(set(found) | set(SAVE_FILES.items())):
+        if found.count(pair) != 1 or SAVE_FILES.get(pair[0]) != pair[1]:
+            errors.append('%s in %s (%d calls)' % (*pair, found.count(pair)))
+    return errors
+
+
 def selftest():
     bad = []
     def eq(what, got, want):
         if got != want: bad.append('%s: %r, ventet %r' % (what, got, want))
     now = datetime.datetime(2026, 11, 18, 18, 0, tzinfo=datetime.timezone.utc)
     iso = lambda h: (now - datetime.timedelta(hours=h)).isoformat()
+    eq('approved save codes and source files match errOp', save_code_errors(), [])
+    def coded(msg, src):
+        return clusters([{'msg': msg, 'src': src}])[0]['id']
+    first = coded('SAVE_COMPRESS_FAILED: The I/O read operation failed.', 'save')
+    eq('same code across browsers and frames', first, coded('SAVE_COMPRESS_FAILED: Failed to read', 'ui/other.js:21:3'))
+    eq('different codes stay separate', first == coded('SAVE_UPLOAD_FAILED: The I/O read operation failed.', 'save'), False)
+    # A Firefox rejection may look like a code. Keep its original message and frame in the signature.
+    for name in ('NS_ERROR_FAILURE', 'NS_ERROR_DOM_QUOTA_REACHED', 'SAVE_UNKNOWN'):
+        rows = [{'msg': name + ': failed', 'src': 'promise', 'stack': 'at run (ui/' + file + ':7:1)'}
+                for file in ('03a-chart.js', '10f-cloud.js')]
+        eq(name, [(c['file'], c['risiko']) for c in clusters(rows)],
+           [('src/js/ui/03a-chart.js', 'lav'), ('src/js/ui/10f-cloud.js', 'hoy')])
+    eq('unknown save code keeps the text', coded('SAVE_UNKNOWN: a', 'save') == coded('SAVE_UNKNOWN: b', 'save'), False)
+    # tech2 may return the report only in the save list. A registration blocks just its file, even with the high slot free.
+    for code, path in [('SAVE_REFUSED', 'src/js/ui/10f-cloud.js'), ('IMPORT_READ_FAILED', 'src/js/ui/02-format-state.js')]:
+        row = {'src': 'save', 'msg': code + ': failed', 'stack': '{"system":"save","kb":42}', 'last': iso(1)}
+        rows = with_save([], [row])
+        c, = clusters(rows)
+        eq(code, (c['sig'], c['file'], c['risiko'], c['alvor'], c['kb']), (code, path, 'hoy', 5, 42))
+        for reserved, high, allowed in [('', True, True), ('src/js/ui/03a-chart.js', True, True), (path, True, False), ('', False, False)]:
+            prs = [{'number': 1, 'state': 'open', 'base': prlaas.WORK, 'body': 'filer: ' + reserved}] if reserved else []
+            lock = dict(prlaas.decide(prs, now), hoy=high)
+            s = summary(decide([], [], rows, prs, iso(6), now, lock), [], 0)
+            eq((code, reserved, high), (s['kan_rettes'], s['sperret_av_pr_laasen'], s['trenger_opus']),
+               ([c['id']], [], True) if allowed else ([], [c['id']], False))
     # normalizing
     eq('heng', normalize('Heng: spillet sto stille i 7 s · 3d'), normalize('Heng: spillet sto stille i 9.5 s · 3d'))
     eq('id', normalize('no feedback 1234'), 'no feedback #')
@@ -947,6 +1027,13 @@ def selftest():
     eq('mannskap, ros, stamper og garn kobles ikke til innloggingsfeilen', [F3[i]['klynge'] for i in (31, 32, 33, 34)], [None] * 4)
     eq('det som ikke kobles, står alene med sin egen type', [F3[i]['type'] for i in (31, 32, 33, 34)], ['uklar', 'uklar', 'teknisk', 'teknisk'])
     eq('en rapport om innloggingen kobles fortsatt', (F3[35]['klynge'], F3[35]['alvor']), (lcl[0]['id'], 5))
+    # A matching save report must not bypass a reserved file as an independent feedback task.
+    backup = dict(LG[0], src='save', msg='BACKUP_UPLOAD_FAILED: kopien kunne ikke sendes', stack='{"system":"save"}')
+    saved = dict(R3[4], body='Lagringen feilet')
+    locked = {'hoy': True, 'middels': True, 'filer': ['src/js/ui/10f-cloud.js']}
+    d = decide([saved], [], [backup], [], None, now, locked)
+    eq('save feedback waits with its cluster', (d['klynger'][0]['feedback'], summary(d, [], 0)['kan_rettes']), ([35], []))
+    eq('unrelated feedback stays separate', link(R3[3], d['klynger']) is None, True)
     eq('emnet til en klynge leses av meldingen, fila og funksjonen', (felles(R3[4], lcl[0]), felles(R3[3], lcl[0]), felles(R[3], next(c for c in cls if c['file'].endswith('08-actions.js')))),
        ('lagring og konto', None, None))
     eq('kontrollen: et navn i anførsel i feilmeldingen er ikke klyngens emne', [felles({'topic': 'bug', 'body': b}, {'msg': m, 'src': 'console'}) for b, m in

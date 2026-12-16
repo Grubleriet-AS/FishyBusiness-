@@ -205,7 +205,7 @@ FS1 først: det tar timer, og det lukker den største faren (en push til `main` 
 | Fase | Steg | Status |
 |---|---|---|
 | FS1 | 258 | ferdig 15.12.2026 (`74a9b28`): regelen på `main` prøvd av tre slipp, push-vakten i Codex Cloud sett i en ny økt, krysskontrollen i bruk på PR #727 |
-| FS2 | 259 | venter på 258 |
+| FS2 | 259 | PR #727, siste rettingsrunde etter tredje nei, venter på ny krysskontroll og Jonas’ godkjenning |
 | FS3 | 260 | venter på 259 |
 | FS4 | 261 | venter på 258 |
 | FS5 | 262 | venter på 259 og 263 |
@@ -215,4 +215,4 @@ FS1 først: det tar timer, og det lukker den største faren (en push til `main` 
 
 **Funnet i FS1 (15.12.2026):** GitHub åpner ingen PR uten en commit («No commits between»), så registreringen er en utkast-PR der første commit er linja under «Øktene som kjører»; og unntaket i en regel kan ikke gis til én bestemt deploy-nøkkel (`DeployKey` uten id i GitHubs API), så det er smalt bare fordi `SLIPP_KEY` er den eneste med skrivetilgang.
 
-Startmeldingen for FS1 står i `docs/planer/start/258.md`, for FS2 i `259.md` (skrevet av FS1-økta). De andre skrives hele når valgene er besvart, av økta som avslutter steget før (regelen i `docs/planer/start/README.md`), fra fasene over.
+Startmeldingen for FS1 står i `docs/planer/start/258.md`, for FS2 i `259.md` og for FS3 i `260.md`. De andre skrives hele når valgene er besvart, av økta som avslutter steget før (regelen i `docs/planer/start/README.md`), fra fasene over.

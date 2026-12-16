@@ -1226,3 +1226,44 @@ Ved en feil i `Blob.stream()` kunne tre operasjoner stoppe med `NotReadableError
 `saveCode` og `cloudSide` bruker nå samme `rawCode` i `ui/02-format-state.js`. Den sender teksten direkte til gzip via `Response`, og `codeRead` pakker ut fra byte i minnet. Formatet er fortsatt `KYST2:` med base64-kodet gzip av JSON i UTF-8.
 
 `tests/lagerfulltest.py` simulerer lesefeilen, kontrollerer begge kopiene med Python gzip, leser en kode laget av Python og prøver å laste en avkortet kode over et spill. Den siste skal avvises og spillet på enheten skal fortsatt kunne lagres.
+
+## Feilkoder for lagring (FS2, steg 259, 15.12.2026)
+
+Jonas valgte V3 A 15.12.2026 («Ja til alle tre»). Faste koder kommer først. Utvidelsen av sporet følger i steg 260. Jonas 16.12.2026 om den tredje kontrollen av FS2, «Jonas godkjenner én siste, avgrenset rettingsrunde på PR #727.» Ved et nytt nei stopper arbeidet. Fletting krever Jonas’ godkjenning.
+
+`errOp` bruker `cloudErr` med kilde `save`, slik at også en sjelden feil når feillista via `tech_save`. Den samme meldingen i konsollen telles bare én gang per økt. Dagsmeldingen leser også lagringslista og kjenner igjen kilden `save`, selv når meldingen mangler ordet «lagring».
+
+`tools/triage/klynge.py` bruker koden før kolon som klynge-idens grunnlag bare når den står i `SAVE_FILES`. JSON-stabelen har ingen fil. `IMPORT_READ_FAILED` og `SAVE_COMPRESS_FAILED` kommer fra `src/js/ui/02-format-state.js`, resten fra `src/js/ui/10f-cloud.js`. Begge gir `hoy` i risikovurderingen. PR-låsen sjekker fila og risikoklassen før en retting får plass i køen. Ved kobling av spillerrapporter gir koden emnet «lagring og konto». Kravene til versjon, plattform og tid gjelder fortsatt. Andre meldinger, også Firefox-navn, følger den vanlige regelen med normalisert tekst og sted. Ved endringer i `errOp` må lista og tabellen under følge med. `errtest` og `klynge.py --selftest` sammenligner kodene og filene med kallene i spillet.
+
+Stabelen i `tm_error` inneholder JSON med `system` (save), `op`, `step`, `local` og `cloud` (ok, failed, skipped når forsøket ikke ble gjort, unknown når utfallet er ukjent). `since` er tiden siden siste vellykkede lokale lagring eller sending i økta, i trinnene til `secStep` (ukjent før første treff). `kb` er avrundet størrelse som ellers i lagringsrapportene, antall tegn delt på 1024, for import selve kodens lengde. `online` er nettleserens nettstatus. Ingen feiltekst fra nettleseren, spillernavn, innhold eller posisjon følger med. Dette endrer verken lagringsformatet eller databasen. De egne rapportene for fullt lager og ugyldige tall beholdes.
+
+Etter krysskontrollen av #727 (15.12.2026) sjekker `errOp` den opprinnelige feilen med `errNoise` før den faste meldingen sendes for nettoperasjoner. Et nettbrudd bruker dermed ikke opp rapporten for en senere feil med samme kode. `name` kommer fra en kort liste over kjente feilnavn, `status` fra HTTP-svar i serien 400–599 for lagringskall og `guest_merge`, og `why` fra `cloudWhy` ved oppstart og konflikt. Ukjente navn og fri tekst utelates.
+
+Ved manuell import leses koden i minnet. Etter andre kontroll av #727 (15.12.2026) avgjør feiltypen og steget i `codeRead` hva som rapporteres. Når den påbegynte utpakkingen avviser lesingen med `TypeError`, `DataError` eller `AbortError`, behandles koden som ugyldig. Firefox ESR 153.5.1 ga `AbortError` for både avkortet gzip og feil kontrollsum. Denne lokale lesingen har ingen avbruddsknapp eller avbruddssignal. En `TypeError` under oppsettet av leseren eller en `NotReadableError` under lesing gir `IMPORT_READ_FAILED`. Nettleserens tekst brukes verken til å skille feilene eller til å filtrere rapporten som nettstøy. Format, base64, JSON og spillversjon sjekkes utenfor rapporteringen.
+
+`tests/errtest.py` prøver en avkortet kode og en kode med skadet kontrollsum, begge med intakt gzip-hode, samt simulerte feil ved oppsett og lesing. Hvert forsøk må avvises uten å endre gjeldende eller forrige lagring, minnekopien eller om lagring er slått av.
+
+| Kode | Operasjon og steg | Hva skjedde |
+|---|---|---|
+| `BACKUP_COMPRESS_FAILED` | backup / compress | kopien kunne ikke pakkes |
+| `BACKUP_KEEP_FAILED` | backup / keep | kontoens utgave kunne ikke sikres |
+| `BACKUP_UPLOAD_FAILED` | backup / upload | kopien kunne ikke sendes |
+| `IMPORT_READ_FAILED` | import / read | lagringskoden kunne ikke leses |
+| `RESTORE_CHECK_FAILED` | restore / check | gjenopprettingen kunne ikke sjekkes |
+| `RESTORE_FETCH_FAILED` | restore / fetch | tidligere lagring kunne ikke hentes |
+| `RESTORE_HISTORY_FAILED` | restore / history | historikken kunne ikke hentes |
+| `RESTORE_LIST_FAILED` | restore / list | listen over lagringer kunne ikke hentes |
+| `RESTORE_LOCAL_FAILED` | restore / read | forrige spill kunne ikke leses |
+| `RESTORE_WRITE_FAILED` | restore / write | tidligere lagring fikk ikke plass |
+| `SAVE_AUTH_FAILED` | cloud / upload | save_put4 401 tre ganger på rad |
+| `SAVE_CLEAR_FAILED` | cloud / clear | lagringen kunne ikke fjernes ved utlogging |
+| `SAVE_COMPRESS_FAILED` | save / compress | lagringen kunne ikke pakkes |
+| `SAVE_CONFLICT_FAILED` | cloud / conflict | kontoen sviktet under valg av spill |
+| `SAVE_FETCH_FAILED` | cloud / fetch | spillet kunne ikke hentes fra kontoen |
+| `SAVE_HANDOFF_FAILED` | cloud / handoff | overleveringen feilet |
+| `SAVE_LOGOUT_FAILED` | cloud / logout | lagring før utlogging feilet |
+| `SAVE_MERGE_FAILED` | cloud / merge | gjestespillet kunne ikke flyttes |
+| `SAVE_REFUSED` | cloud / upload | save_put4 avviste lagringen |
+| `SAVE_START_FAILED` | cloud / start | oppstarten fikk ikke lest kontoen |
+| `SAVE_SUMMARY_FAILED` | cloud / summary | sammendraget kunne ikke leses |
+| `SAVE_UPLOAD_FAILED` | cloud / upload | skylagringen feilet |

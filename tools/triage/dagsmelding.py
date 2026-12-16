@@ -95,6 +95,13 @@ def punkt2(ut, tidligere):
     return (JA if snitt >= SNITT else NEI), tekst
 
 
+def lagringsrader(tech):
+    # Include rare errors outside the top 40, using the same merge as the fix queue. Keep older message matches.
+    from klynge import with_save
+    return [e for e in with_save(tech.get('errors'), tech.get('save'))
+            if e.get('src') == 'save' or LAGRING.search(e.get('msg') or '')]
+
+
 def nye_feiltyper(dag, uke, since):
     """How many of the last day's kinds of fault (dag, rows of the error list) are new: not seen before `since` in the longer list
     (uke, the same list over more days, each row with its 'first'). A kind the longer list does not show (it is cut at the most
@@ -390,13 +397,13 @@ def real(a):
     runs = laas.runs(ROOT, 'origin', 24 * 7, now)
     ut, feilet = les_ut(since, feil)
     try:
-        err = [e for e in (agent.call('tech', days=1) or {}).get('errors') or [] if LAGRING.search(e.get('msg') or '')]
+        err = lagringsrader(agent.tech_list(1) or {})
         lagringsfeil = (len(err), sum(int(e.get('n') or 0) for e in err))
         # (new the last day: against the same list over eight days, so a fault that has stood for a week is not counted as the day's)
         # (the list is cut at the 40 most frequent kinds: a kind the eight days do not show is looked for in three, where fewer kinds compete)
-        uke = ((agent.call('tech', days=8) or {}).get('errors') or []) if err else []
+        uke = lagringsrader(agent.tech_list(8) or {}) if err else []
         if err and {e.get('msg') for e in err} - {e.get('msg') for e in uke}:
-            uke = uke + [e for e in (agent.call('tech', days=3) or {}).get('errors') or [] if e.get('msg') not in {u.get('msg') for u in uke}]
+            uke = uke + [e for e in lagringsrader(agent.tech_list(3) or {}) if e.get('msg') not in {u.get('msg') for u in uke}]
         nye = nye_feiltyper(err, uke, since) if err else 0
     except SystemExit as e: lagringsfeil = None; nye = None; feil.append('feillista: %s' % str(e)[:120])
     try: auto = (agent.call('list2', lim=1) or {}).get('auto')        # (only the block of numbers is read; the rows are never kept)
@@ -441,6 +448,11 @@ def selftest():
     # 3: never yes while nothing counts the saves lost
     # (Jonas 11.12.2026, choice A: with no counter of saves lost, the day holds when nothing was rolled back, no roll-out to
     # detstorebla.no failed and the error list has no new kind of save fault; what cannot be read is never yes)
+    backup = {'src': 'save', 'msg': 'BACKUP_UPLOAD_FAILED: kopien kunne ikke sendes'}
+    rare = {'src': 'save', 'msg': 'SAVE_FETCH_FAILED: spillet kunne ikke hentes fra kontoen'}
+    old = {'src': 'console', 'msg': 'save_put 400'}
+    eq('3: save source, rare saves, no duplicates, old messages', lagringsrader({
+        'errors': [old, backup, {'src': 'promise', 'msg': 'NS_ERROR_FAILURE: failed'}], 'save': [backup, rare]}), [old, backup, rare])
     eq('3: uten teller, alt rolig', punkt3([], 0, (2, 9), nye=0)[0], JA)
     eq('3: uten teller, en ny feiltype med lagringen', punkt3([], 0, (1, 3), nye=1)[0], NEI)
     eq('3: uten teller, en tilbakerulling eller en feilet utrulling', (punkt3(['x'], 0, (0, 0), nye=0)[0], punkt3([], 1, (0, 0), nye=0)[0]), (NEI, NEI))
