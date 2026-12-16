@@ -176,18 +176,40 @@ def red_times(base, head):
     return out
 
 
+def label_times(n):
+    """When jonas-har-sett was set on pull request n (every page of its events, at most ten), or None when the events could not be read."""
+    at = []
+    for page in range(1, 11):
+        ev = gh_api('repos/%s/issues/%s/events?per_page=100&page=%d' % (REPO, n, page))
+        if not isinstance(ev, list): return None if page == 1 else at
+        at += [e.get('created_at') for e in ev if e.get('event') == 'labeled' and (e.get('label') or {}).get('name') == LABEL]
+        if len(ev) < 100: break
+    return at
+
+
 def jonas_seen(base, head):
     """(True, why) when the release PR's label jonas-har-sett was set after every change that waits for Jonas reached the working branch."""
     pr = release_pr()
     if not pr: return False, 'ingen åpen slipp-PR å lese merkelappen fra'
     if LABEL not in [x.get('name') for x in pr.get('labels') or []]: return False, 'slipp-PR #%s mangler merkelappen %s' % (pr.get('number'), LABEL)
-    ev = gh_api('repos/%s/issues/%s/events?per_page=100' % (REPO, pr['number'])) or []
-    at = [e.get('created_at') for e in ev if e.get('event') == 'labeled' and (e.get('label') or {}).get('name') == LABEL]
+    at = label_times(pr['number']) or []
     if not at: return False, 'fant ikke når %s ble satt på slipp-PR #%s' % (LABEL, pr['number'])
     t = datetime.datetime.fromisoformat(max(at).replace('Z', '+00:00')).timestamp()
     late = [h[:8] for h, ct in red_times(base, head) if ct > t]
     if late: return False, '%s ble satt på slipp-PR #%s før %s kom til arbeidsgrenen' % (LABEL, pr['number'], ', '.join(late[:3]))
     return True, '%s på slipp-PR #%s er satt etter den siste endringen som venter på Jonas' % (LABEL, pr['number'])
+
+
+def jonas_late(n, base, head):
+    """For the workflow «Slipp» (16.12.2026, Jonas: «Ja, lag PR-en»): the changes that wait for Jonas and reached the working branch after
+    jonas-har-sett was last set on pull request n, as (list, why). The list is None when the time cannot be read: the workflow's token did
+    not see the label's events 11.11.2026, and then the label alone decides, as before; only a proven later change stops the release."""
+    at = label_times(n)
+    if not at: return None, 'fant ikke når %s ble satt på PR #%s: merkelappen alene avgjør' % (LABEL, n)
+    t = datetime.datetime.fromisoformat(max(at).replace('Z', '+00:00')).timestamp()
+    late = [h[:8] for h, ct in red_times(base, head) if ct > t]
+    if late: return late, '%s ble satt på PR #%s før %s kom til arbeidsgrenen: Jonas må sette den på nytt' % (LABEL, n, ', '.join(late[:3]))
+    return [], '%s på PR #%s er satt etter den siste endringen som venter på Jonas' % (LABEL, n)
 
 
 def fn_live(name):
@@ -423,8 +445,12 @@ def main():
     ap.add_argument('--offline', action='store_true', help='do not ask the two version.json'); ap.add_argument('--since', default='')
     ap.add_argument('--staar', action='store_true', help='say whether the release has stood more than a day, and what it waits for (07.12.2026); changes nothing')
     ap.add_argument('--bare-morgen', action='store_true', help='with --staar: only in the hour 08 Norwegian time (Driften runs every hour)')
+    ap.add_argument('--sent-merket', type=int, default=0, metavar='PR', help='for the workflow «Slipp»: exit 3 when a change that waits for Jonas came to the working branch after jonas-har-sett was set on PR (--base, --head); changes nothing')
     a = ap.parse_args()
     if a.selftest: return selftest()
+    if a.sent_merket:
+        late, msg = jonas_late(a.sent_merket, a.base, a.head); print(msg)
+        return 3 if late else 0   # (3, not 1: a crash exits with 1, and only a proven late change may stop the release)
     if a.staar:
         a.dry = True; a.auto = False
         if a.bare_morgen and oslo_now().hour != 8: print('IKKE MORGEN'); return 0
@@ -687,6 +713,18 @@ def selftest():
         chk(case([LABEL], [])[0] is False, 'no time for the label: no', case([LABEL], []))
         g['release_pr'] = lambda: None
         chk(jonas_seen('b', 'h')[0] is False, 'no open release PR: no', jonas_seen('b', 'h'))
+        # the workflow's check (jonas_late, 16.12.2026): a proven later change stops it; a time that cannot be read leaves it to the label
+        def late(events):
+            g['gh_api'] = lambda path, *a, **k: events if '/events' in path else None
+            g['red_times'] = lambda b, h: [('9b17b53xxxxx', t176)]
+            return jonas_late(714, 'base', 'head')[0]
+        chk(late([lab(t176 - 60)]) == ['9b17b53x'], 'jonas_late: the label set before a red change came: that change', late([lab(t176 - 60)]))
+        chk(late([lab(t176 - 60), lab(t176 + 60)]) == [], 'jonas_late: set again after it: nothing late', late([lab(t176 - 60), lab(t176 + 60)]))
+        chk(late([]) is None and late(None) is None, 'jonas_late: no time to read: None, the label alone decides', (late([]), late(None)))
+        many = [{'event': 'commented'}] * 100
+        pages = lambda path, *a, **k: (many if path.endswith('&page=1') else [lab(t176 + 60)]) if '/events' in path else None
+        g['gh_api'] = pages; g['red_times'] = lambda b, h: [('9b17b53xxxxx', t176)]
+        chk(jonas_late(714, 'base', 'head')[0] == [], 'jonas_late: the label on the second page of events is found', jonas_late(714, 'base', 'head'))
     finally:
         g.update(saved)
     # the Edge Functions (07.12.2026): a changed one written as out with the head's fingerprint does not stop the night's release, and a

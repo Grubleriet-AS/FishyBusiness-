@@ -183,6 +183,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ steps.what.outputs.pr }}
           MARKED: ${{ steps.what.outputs.marked }}
+          SHA: ${{ steps.what.outputs.sha }}
         run: |
           [ -n "$PR" ] || { echo "Slippet rører ekte penger, kontoer, lagret spillerdata eller src/legal/, og det finnes ingen åpen slipp-PR som Jonas kan ha sett (python3 tools/release/slipp.py lager den)."; exit 1; }
           # the label itself decides: GitHub's event lists for this pull request do not show when it was set (seen 11.11.2026: neither
@@ -191,6 +192,12 @@ jobs:
           has=$(gh pr view "$PR" --json labels -q '.labels[] | select(.name == "jonas-har-sett") | .name')
           echo "Merkelappen på PR #$PR: ${has:-ingen}."
           if [ -z "$has" ]; then echo "Slippet rører ekte penger, kontoer, lagret spillerdata eller src/legal/: PR #$PR må ha merkelappen jonas-har-sett, satt av Jonas, før main flyttes."; exit 1; fi
+          # and set after the last change that waits for Jonas (16.12.2026, Jonas: «Ja, lag PR-en»; the same check as slipp.py --staar, which
+          # the night's release asks first): slipp.py --sent-merket answers 3 only when GitHub shows the label set before such a change
+          # came. A time it cannot read, a crash (1) or a branch whose slipp.py is older than the option (2) leave it to the label, as before
+          set +e; python3 tools/release/slipp.py --sent-merket "$PR" --no-fetch --base origin/main --head "$SHA"; rc=$?; set -e
+          if [ "$rc" = 3 ]; then echo "PR #$PR må få jonas-har-sett på nytt, satt av Jonas, før main flyttes."; exit 1; fi
+          if [ "$rc" != 0 ]; then echo "Tidspunktet for merkelappen ble ikke sjekket (slipp.py svarte $rc): merkelappen alene avgjør."; fi
       - name: Migreringene
         env:
           MIG: ${{ inputs.migreringer }}
