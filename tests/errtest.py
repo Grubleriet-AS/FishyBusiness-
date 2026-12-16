@@ -115,6 +115,9 @@ FS3 = """async () => {
     // (a call that takes seconds while the player does other things: its end still finds its start, and «ferdig» takes its place)
     T.spor('sky-henting-start'); for (let i = 1; i <= 4; i++) T.spor('k:lang' + i); T.spor('sky-henting-ferdig');
     out.long = codes(T.spor().slice(-6));
+    // (a start and its failure right after each other, twenty times: the newest start stays, and the failure counts 20)
+    for (let i = 0; i < 20; i++){ T.spor('sky-henting-start'); T.spor('sky-henting-feilet'); }
+    out.pairs = T.spor().slice(-2);
     // (3) the important ones first, then twice the buffer of the longest entries there are (a button's id of 24 letters)
     T.spor('offline'); T.spor('gl-mistet', 1); T.spor('catchup', 123456, 4321);
     for (let i = 0; i < 2 * N; i++) T.spor('k:' + 'abcdefghijklmnopqrstuvw' + String.fromCharCode(97 + i % 26));
@@ -295,6 +298,9 @@ async def main():
               'FS3 twenty failed saves to the account (each after a save on the device) are one entry that counts 20, and one report', fail)
         check(fs3['long'][-5:] == ['k:lang1', 'k:lang2', 'k:lang3', 'k:lang4', 'sky-henting-ferdig'] and 'sky-henting-start' not in fs3['long'],
               'FS3 a call to the account that takes seconds, with buttons pressed meanwhile: its end takes the place of its start', fs3['long'])
+        pr = fs3['pairs']
+        check([e[1] for e in pr] == ['sky-henting-start', 'sky-henting-feilet'] and pr[1][2:] == [20],
+              'FS3 a start and its failure right after each other twenty times: the newest start stays, and the failure counts 20', pr)
         fu = fs3['full']; imp = ['offline', 'gl-mistet', 'catchup']
         check(fu['n'] == N and all(c in fu['codes'] for c in imp) and fu['wd'] < 2000 and fu['wdWorst'] < 2000,
               'FS3 a full buffer keeps the important entries when the oldest must go, and the watchdog\'s message with it is under 2000 characters', fu)

@@ -65,7 +65,8 @@
         if (si >= 0 && m[2] === 'ferdig'){ cut(si); si = -1; }
         n = SPOR.length;
         for (j = (si >= 0 ? si : n) - 1; j >= 0 && j >= n - 5; j--){
-          if (SPOR[j][1] === k && bare(SPOR[j])){ c += cnt(SPOR[j]); cut(j); if (j > 0 && SPOR[j - 1][1] === s) cut(j - 1); break; }
+          // (its start first, without joining: else the newest start, next after the old failure, would be joined with it and go too)
+          if (SPOR[j][1] === k && bare(SPOR[j])){ if (j > 0 && SPOR[j - 1][1] === s){ SPOR.splice(j - 1, 1); j--; } c += cnt(SPOR[j]); cut(j); break; }
           if (VIKTIG.test(SPOR[j][1])) break;
         }
       }

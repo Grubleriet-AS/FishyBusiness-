@@ -130,10 +130,6 @@ async def main():
         n0 = len(calls)
         await pg.evaluate("for (const k of Object.keys(CLOUD.errSeen)) if (k.startsWith('Heng')) delete CLOUD.errSeen[k]")
         await pg.evaluate("setTimeout(() => { const t = performance.now(); while (performance.now() - t < 6000); }, 0); 0"); await pg.wait_for_timeout(8000)
-        # (and up to 20 s more for it: under SwiftShader's frames the message can come later than 8 s, red so on 08.12.2026 too, before steg 260)
-        for _ in range(40):
-            if any(c[0] == 'tm_error' and c[1].get('src') == 'hang' for c in calls[n0:]): break
-            await pg.wait_for_timeout(500)
         hang = [c[1] for c in calls[n0:] if c[0] == 'tm_error' and c[1].get('src') == 'hang']
         hj = json.loads(hang[0]['stack']) if hang else {}
         g3 = hj.get('g3') or {}
