@@ -77,7 +77,8 @@ HAND = ['allpairs', 'animshot', 'berth3d', 'berthtest', 'charm', 'coneshot', 'cr
         'fleet1test', 'folk2boats', 'folk2diag', 'folk2klipp', 'folk2live', 'folk2poses', 'havnmaal', 'sormaal', 'hs11shot', 'hs35shot', 'hu11shot', 'hullshot',
         'karland', 'karshot', 'kvshot', 'ky15shot', 'leiaprobe', 'luck2', 'lybshot', 'ma36shot', 'mannskapsplay', 'mediekortshot', 'mobrate',
         'motion2', 'motiontest', 'npcmaal', 'npcshot_skip', 'ombord', 'p31shot', 'r38shot', 'scuppershot', 'shot', 'skiffshot', 'sn26shot',
-        't23shot', 'terrpair', 'terrshot', 'tutcoast', 'uiplay']
+        't23shot', 'terrpair', 'terrshot', 'tutcoast', 'uiplay',
+        'fangstlik']   # (steg 266 FM1: the same plan played in up to 15 ways, open, closed, slow map, throttled; 20-60 min, docs/planer/fangst-lik.md)
 SOLO = ['routetest', 'heattest', 'landtest', 'charttest', 'driftsplan2test']
 VECB = ['autonav2', 'havnstengt', 'kaishot', 'driftsplan2kyst', 'havshot', 'npctest', 'havntest', 'lybtest', 'havtur', 'vectest', 'svalbardtest', 'lifeshot', 'havnshot', 'havflaate', 'etikett']   # need dist-vec/ with the vec packs; run.py builds it once before them (KYST_VEC_BUILT)
 READ = {'selltest', 'hailltest', 'simday', 'calib', 'kvtest', 'progweek', 'seatest'}
