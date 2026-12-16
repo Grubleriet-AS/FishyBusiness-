@@ -83,7 +83,11 @@
     waveDTStep(dt);
     const t0 = performance.now() / 1000;
     const p = {x:bv.x / 1000, y:bv.z / 1000}, gT = gridGamma(p), hsT = hsAt(p, H), WT = windAt(H, p), wdT = windDir(H, p) - gT, dirT = (wdT + 180) * DEG, SW = swellOpen(H, p), swDirT = (SW.dir - gT + 180) * DEG;   // the world is drawn on the grid: true directions turn by -gamma
-    const fresh = !WV.init; if (fresh){ WV.hs = hsT; WV.W = WT; WV.dir = dirT; WV.swHs = SW.hs; WV.swDir = swDirT; WV.swTp = SW.tp; WV.init = true; }
+    // (a jump, a teleport or the first frame at a place: the shared sea at once, as nothing she saw is carried over; the sea state
+    // too, not only the phases: eased from where she was, her own fetch's period and spread were still another page's minutes later,
+    // 2-3 cm apart in a 1 m sea under SwiftShader's slow frames, fellessjo, klynge:a82aeb5a)
+    const jump = !WV.lb || Math.hypot(bv.x - WV.lb[0], bv.z - WV.lb[1]) > 300; WV.lb = [bv.x, bv.z];
+    const fresh = !WV.init || jump; if (fresh){ WV.hs = hsT; WV.W = WT; WV.dir = dirT; WV.swHs = SW.hs; WV.swDir = swDirT; WV.swTp = SW.tp; WV.init = true; }
     // the sea answers the wind over a few seconds (a sudden change, as after skipping time, never snaps the waves)
     const k = 1 - Math.exp(-dt / 4); WV.hs = lerp(WV.hs, hsT, k); WV.W = lerp(WV.W, WT, k); WV.swHs = lerp(WV.swHs, SW.hs, k); WV.swTp = lerp(WV.swTp, SW.tp, k * 0.2);
     WV.dir += angDiff(WV.dir, dirT) * Math.min(1, dt / 12); WV.swDir += angDiff(WV.swDir, swDirT) * Math.min(1, dt / 30);
@@ -116,7 +120,7 @@
     // shaders' uWa and uWb, seaH, the hull, the foam) follows, as they are the same list. The sharpness's limit goes with the
     // compression the stream adds (so the crests reach the cusp and F3's Jacobian foam breaks them), held under 0.95. «#cur0» turns it off.
     if (CURV.on){
-      if (t0 - CURV.t > 0.5 || t0 < CURV.t){ CURV.t = t0; let C = null; try { C = typeof curAt === 'function' ? curEff(curAt(p, H)) : null; } catch (e){} CURV.to = C ? [C.x, C.y] : [0, 0]; if (CURV.fix) CURV.to = CURV.fix; }
+      if (fresh || t0 - CURV.t > 0.5 || t0 < CURV.t){ CURV.t = t0; let C = null; try { C = typeof curAt === 'function' ? curEff(curAt(p, H)) : null; } catch (e){} CURV.to = C ? [C.x, C.y] : [0, 0]; if (CURV.fix) CURV.to = CURV.fix; }
       const kc = fresh || CURV.fix ? 1 : k; CURV.u[0] = lerp(CURV.u[0], CURV.to[0], kc); CURV.u[1] = lerp(CURV.u[1], CURV.to[1], kc);
       if (Math.hypot(CURV.u[0], CURV.u[1]) > 0.02){ let ko = 0, ky = 0;
         // (a wave the stream has shortened to under half its length is at or near blocking: it breaks and is spent, it does not run on as
@@ -141,8 +145,6 @@
     // c.ph is what the shaders and seaDisp add to k.x - w t (t, the view's seconds): G - w waveDT, worked out in doubles modulo 2 pi.
     const A = WV.A = [Math.round(bv.x / 2000) * 2000, Math.round(bv.z / 2000) * 2000], tw = waveT(), TAU = 2 * Math.PI, md = (v, P = TAU) => ((v % P) + P) % P;
     const glide = (v, tg, P, st) => { let d = md(tg - v, P); if (d > P / 2) d -= P; return md(v + clamp(d, -st, st), P); };
-    // (a jump, a teleport or the first frame at a place: the shared sea at once, as nothing she saw is carried over)
-    const jump = !WV.lb || Math.hypot(bv.x - WV.lb[0], bv.z - WV.lb[1]) > 300; WV.lb = [bv.x, bv.z];
     const pn = performance.now() / 1000, rdt = WV.lt ? clamp(pn - WV.lt, 0, 30) : 0; WV.lt = pn;   // (the glide in real seconds: a slow frame glides as far as its time)
     if (jump){ NF.ph.fill(0); NF.gp.fill(0); NF.gu.fill(0); NF.gv.fill(0); NF.O.fill(0); NF.OA.fill(0); NF.OB.fill(0); NF.rp.fill(0); }
     L.forEach((c, i) => { const kx = c.k * c.Dx, kz = c.k * c.Dz, ra = c.Dx * A[0] + c.Dz * A[1], rg = c.Dz * A[0] - c.Dx * A[1];
