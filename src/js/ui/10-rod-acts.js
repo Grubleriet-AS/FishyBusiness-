@@ -112,10 +112,10 @@ function msgAskOpen(m){ const k = m && m.ask; if (!k || (m.v && m.v !== S.cur)) 
 // the toast of such a question gets «Svar», which opens Om bord › Mannskap og drift with the question on top. The toast takes touches
 // only while it holds the button and shows (#toast.act.on in styles.css); the next toast writes its text over the button, and the
 // watcher takes the class away with it (toast() itself, in ui/02-format-state.js, is not changed)
-function toastAsk(text){ toast(text, 10000); const el = $('toast'); if (!el || !el.classList.contains('on') || el.textContent !== text) return;
+function toastAsk(text, label, go){ toast(text, 10000); const el = $('toast'); if (!el || !el.classList.contains('on') || el.textContent !== text) return;
   if (!toastAsk.w){ toastAsk.w = new MutationObserver(() => { if (!el.querySelector('.tst-btn')) el.classList.remove('act'); }); toastAsk.w.observe(el, {childList:true}); }
-  const b = document.createElement('button'); b.className = 'ph-btn p tst-btn'; b.textContent = S.lang === 'no' ? 'Svar' : 'Answer';
-  b.addEventListener('click', e => { e.stopPropagation(); toastClear(); if (typeof DOCK !== 'undefined') DOCK.open('arbeid'); }); el.appendChild(b); el.classList.add('act'); }
+  const b = document.createElement('button'); b.className = 'ph-btn p tst-btn'; b.textContent = label || (S.lang === 'no' ? 'Svar' : 'Answer');
+  b.addEventListener('click', e => { e.stopPropagation(); toastClear(); if (go) go(); else if (typeof DOCK !== 'undefined') DOCK.open('arbeid'); }); el.appendChild(b); el.classList.add('act'); }
 hooks.onMsg = () => { PHONE.setBadge(); const m = S.msgs[S.msgs.length - 1]; if (m && !PHONE.isOpen()){ const tx = '✉ ' + msgFrom(m.from) + ': ' + (S.lang === 'no' ? m.no : m.en); if (msgAskOpen(m)) toastAsk(tx); else toast(tx, 10000); } if (PHONE.isOpen() && (PHONE.app === 'meld' || PHONE.app === 'home')) PHONE.render(); };
 $('instrBtn').onclick = () => { S.settings.instr = S.settings.instr === false; save(); updateMapButtons(); INSTR.show(); };
 // the chart is drawn once the game is built (11-boot.js); a theme change before that waits for it

@@ -40,15 +40,15 @@ async def main():
                 check(q == 2, 'with the level\'s thresholds at [0, 0] she stays near at every distance', q)
             if tag == 'gl2':
                 # ultra by the measured frame time: qualTick fed frame rates by hand (the tests keep the level fixed with #qfix otherwise)
-                u = await pg.evaluate("""(() => { const D = G3._debug, Q = D.QUAL, keep = {fix:Q.fix, lvl:Q.lvl, cap:Q.cap, capT:Q.capT, q:S.settings.q3d}, run = (fps, s, t0) => { for (let i = 0; i < s * 10; i++) D.qualTick(0.1, fps, t0 + i * 100); return Q.lvl; };
+                u = await pg.evaluate("""(() => { const D = G3._debug, Q = D.QUAL, keep = {fix:Q.fix, lvl:Q.lvl, capT:Q.capT, q:S.settings.q3d}, run = (fps, s, t0) => { for (let i = 0; i < s * 10; i++) D.qualTick(0.1, fps, t0 + i * 100); return Q.lvl; };
                   try { localStorage.removeItem('dsb_ultra'); } catch (e){} D.QU.st = null; Q.fix = false; S.settings.q3d = 'auto'; Q.lvl = 2; Q.capT = -1e9; const ui = G3.quality().ultra, r = {ui};
                   r.slow = run(60, 30, 1e6); r.fast = run(90, 21, 2e6); r.held = run(70, 16, 3e6); r.mem = localStorage.getItem('dsb_ultra');
                   r.drop = run(30, 4, 4e6); r.after = run(90, 40, 4.01e6);   // (within two minutes of the step down)
                   localStorage.setItem('dsb_ultra', 'no:a'); D.QU.st = null; Q.lvl = 2; Q.capT = -1e9; r.no = run(95, 40, 6e6);
                   try { localStorage.removeItem('dsb_ultra'); } catch (e){} D.QU.st = null; Q.autoU = false; Q.lvl = 2; r.off = run(95, 40, 8e6); Q.autoU = true;
-                  Object.assign(Q, {fix:keep.fix, lvl:keep.lvl, cap:keep.cap, capT:keep.capT}); S.settings.q3d = keep.q; return r; })()""")
+                  Object.assign(Q, {fix:keep.fix, lvl:keep.lvl, capT:keep.capT}); S.settings.q3d = keep.q; return r; })()""")
                 print('ultra:', u)
-                check(not u['ui'] or (u['slow'] == 2 and u['fast'] == 3 and u['held'] == 3 and u['mem'] == 'ok:a' and u['drop'] == 2 and u['after'] == 2 and u['no'] == 2 and u['off'] == 2), 'auto tries ultra after 20 s over 80 frames a second, remembers it held, goes back under 45, and not where the device said no or the level has it off', u)
+                check(not u['ui'] or (u['slow'] == 2 and u['fast'] == 3 and u['held'] == 3 and u['mem'] == 'ok:a' and u['drop'] == 2 and u['after'] == 2 and u['no'] == 2 and u['off'] == 2), 'auto tries ultra after 20 s over 80 frames a second, remembers it held, goes back under 50, and not where the device said no or the level has it off', u)
             check(not errs, 'no page errors', errs[:3])
             await pg.close()
         await b.close()
