@@ -3499,23 +3499,23 @@ the rig: one kind of fishing at a time, chosen in Om bord › Redskap when none 
   - 140 `innst()`
   - 182 `admin()`
 
-## `src/js/ui/phone/06-render.js` (119 linjer)
+## `src/js/ui/phone/06-render.js` (120 linjer)
 
 D5: where the big phone stands on a tablet, and how wide it is. It leaves the status box and the small chart in sight: beside them
 
   - 7 `place()`
   - 25 `show(on, a)`
-  - 27 `status()`
-  - 33 `tickHome()`
-  - 45 `pairCards()`
-  - 61 `render()`
-  - 68 `shell(a)`
-  - 72 `page(a)`
-  - 73 `dact(cur, a, d)`
-- **79** Trim: more speed for the boat you are aboard for a while (core BOOSTS; Jonas 05.10.2026: sold for real money, the time in game
-  - 84 `trim()`
-- **100** Skippertak (core/15-energy.js SKIP): an energy drink for real money only, for you and the crews of the whole fleet
-  - 104 `skipApp()`
+  - 28 `status()`
+  - 34 `tickHome()`
+  - 46 `pairCards()`
+  - 62 `render()`
+  - 69 `shell(a)`
+  - 73 `page(a)`
+  - 74 `dact(cur, a, d)`
+- **80** Trim: more speed for the boat you are aboard for a while (core BOOSTS; Jonas 05.10.2026: sold for real money, the time in game
+  - 85 `trim()`
+- **101** Skippertak (core/15-energy.js SKIP): an energy drink for real money only, for you and the crews of the whole fleet
+  - 105 `skipApp()`
 
 ## `src/js/ui/phone/07-patch.js` (2153 linjer)
 
@@ -4118,7 +4118,7 @@ actions
 
 - **1** the jig game: jigging by hand yourself, and the buttons and hooks around it
   - 110 `msgAskOpen(m)`
-  - 115 `toastAsk(text)`
+  - 115 `toastAsk(text, label, go)`
   - 125 `refreshAll()`
 
 ## `src/js/ui/10-gear-ui.js` (252 linjer)
@@ -4881,30 +4881,31 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 1984 `legDrop(hips, feet, L, most)`
   - 2003 `seaLegs(s, inp)`
 
-## `src/js/view3d/00-head.js` (211 linjer)
+## `src/js/view3d/00-head.js` (218 linjer)
 
 - **2** 3D VIEW (plain WebGL, no dependencies)
   - 62 `pxTick(dt, fps, now)`
   - 70 `qualSet()`
   - 95 `aqSave()`
-  - 96 `aqTop()`
-  - 98 `qmDown(why)`
-  - 106 `qmAlive(on)`
-  - 111 `qmCrashCheck()`
-  - 119 `qmFrame(rdt, now)`
-  - 125 `qualTick(dt, fps, now)`
-  - 150 `aqTrial(dt, fps, now)`
-- **183** math
-  - 184 `persp(fovy, asp, n, f)`
-  - 185 `viewDir(f, up)`
-  - 192 `mul(a, b)`
-  - 193 `model(px, py, pz, yaw, pitch, roll)`
-- **201** noise
-  - 202 `vn2(x, y, s)`
-  - 206 `vnh(a, b, s)`
-  - 207 `fbm(x, y, o, s)`
-  - 208 `ridged(x, y)`
-  - 209 `rng(seed)`
+  - 97 `aqTell(lvl)`
+  - 103 `aqTop()`
+  - 105 `qmDown(why)`
+  - 113 `qmAlive(on)`
+  - 118 `qmCrashCheck()`
+  - 126 `qmFrame(rdt, now)`
+  - 132 `qualTick(dt, fps, now)`
+  - 157 `aqTrial(dt, fps, now)`
+- **190** math
+  - 191 `persp(fovy, asp, n, f)`
+  - 192 `viewDir(f, up)`
+  - 199 `mul(a, b)`
+  - 200 `model(px, py, pz, yaw, pitch, roll)`
+- **208** noise
+  - 209 `vn2(x, y, s)`
+  - 213 `vnh(a, b, s)`
+  - 214 `fbm(x, y, o, s)`
+  - 215 `ridged(x, y)`
+  - 216 `rng(seed)`
 
 ## `src/js/view3d/01-shaders.js` (1099 linjer)
 
