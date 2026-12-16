@@ -72,7 +72,7 @@ Det som gir ulik fangst ved samme forutsetninger, er:
 
 ## Fase 2 (FM2): valgene for rettingen
 
-Ingenting av dette er bygd. Jonas gjennomgår resultatene først (16.12.2026).
+Ingenting av dette er bygd. Jonas valgte 16.12.2026 i økta for steg 266, med spørsmålsverktøyet: **V1 A** (planen husker retningen på lina), **V2 A** (planen går når veien er funnet), **V3 A** (innhentingen venter til veien er funnet, med et tak og en melding etterpå), **V4 A og V5 A** (S9 rettes og kilden til F4 finnes først).
 
 **V1. Retningen på lina når planen ikke har en (F1).**
 - **A (anbefalt):** planen lagrer retningen for hver plass når den lages eller endres: retningen på den siste etappen inn til plassen, eller langs dybdekotene der. Åpent og lukket spill setter da likt, og spilleren kan fortsatt velge retning på kortet. Endrer ikke fisket, bare hvor lina står.
@@ -103,4 +103,4 @@ Rekkefølgen i fase 2, med anbefalingene: V4 og V5 først (de gjør målingene t
 ## Status
 
 - **FM1 (steg 266):** ferdig 16.12.2026 (`4afe940`, PR #768 mot arbeidsgrenen). Ingenting i spillet er endret.
-- **FM2 (steg 267):** venter på Jonas' gjennomgang og valgene V1–V5; startmeldingen er `docs/planer/start/267.md`.
+- **FM2 (steg 267):** klar; valgene er tatt (A i alle fem, 16.12.2026); startmeldingen er `docs/planer/start/267.md`.
