@@ -8869,3 +8869,11 @@
 2026-12-16 00:08	codex/259-fs2	679f7c50e+	savestest	OK	28	lite	samtidig	
 2026-12-16 00:09	codex/259-fs2	679f7c50e+	lagerfulltest	OK	37	lite	samtidig	
 2026-12-16 00:11	codex/259-fs2	679f7c50e+	synctest	OK	143	lite	samtidig	
+2026-12-16 10:04	codex/259-fs2	84ba13747+	errtest	FEIL	54	lite	alene	FEIL FS2 approved codes and source files match all errOp calls  ["BACKUP_COMPRESS_FAILED in src/js/ui/10f-cloud.js (1 calls)", "BACKUP_KEEP_FAILED in src/js/ui/
+2026-12-16 10:05	codex/259-fs2	84ba13747+	cloudtest	OK	37	lite	alene	
+2026-12-16 10:06	codex/259-fs2	84ba13747+	errtest	OK	59	lite	samtidig	
+2026-12-16 10:06	codex/259-fs2	84ba13747+	savestest	OK	9	lite	samtidig	
+2026-12-16 10:06	codex/259-fs2	84ba13747+	lagerfulltest	OK	15	lite	samtidig	
+2026-12-16 10:06	codex/259-fs2	84ba13747+	synctest	OK	76	lite	samtidig	
+2026-12-16 10:06	codex/259-fs2	84ba13747+	lagrefeiltest	OK	10	lite	samtidig	
+2026-12-16 10:07	codex/259-fs2	84ba13747+	lagringtest	OK	63	lite	samtidig	

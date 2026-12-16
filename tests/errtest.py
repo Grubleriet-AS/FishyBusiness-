@@ -6,7 +6,7 @@ background is not; what could not be sent before goes now, with how late; the pl
 sent as «Heng»; the same error goes once, and a fetch the network let down not at all. Prints OK or FEIL."""
 from _env import GAME, boot
 from pathlib import Path
-import asyncio, json, os, re, time
+import asyncio, json, os, re, sys, time
 from playwright.async_api import async_playwright
 
 
@@ -96,6 +96,10 @@ async def until(cond, s=10):
 
 
 async def main():
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools/triage'))
+    from klynge import save_code_errors
+    drift = save_code_errors()
+    check(not drift, 'FS2 approved codes and source files match all errOp calls', drift)
     dist = Path(os.environ.get('KYST_DIST') or Path(__file__).resolve().parent.parent / 'dist') / 'index.html'
     page_lines = dist.read_text(encoding='utf-8').split('\n')
     src_lines = (Path(__file__).resolve().parent.parent / 'src/js/ui/10f-cloud.js').read_text(encoding='utf-8').split('\n')

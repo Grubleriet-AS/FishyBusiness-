@@ -1227,9 +1227,11 @@ Ved en feil i `Blob.stream()` kunne tre operasjoner stoppe med `NotReadableError
 
 ## Feilkoder for lagring (FS2, steg 259, 15.12.2026)
 
-Jonas valgte V3 A 15.12.2026 («Ja til alle tre»). Faste koder kommer først. Utvidelsen av sporet følger i steg 260.
+Jonas valgte V3 A 15.12.2026 («Ja til alle tre»). Faste koder kommer først. Utvidelsen av sporet følger i steg 260. Jonas 16.12.2026 om den tredje kontrollen av FS2, «Jonas godkjenner én siste, avgrenset rettingsrunde på PR #727.» Ved et nytt nei stopper arbeidet. Fletting krever Jonas’ godkjenning.
 
-`errOp` bruker `cloudErr` med kilde `save`, slik at også en sjelden feil når feillista via `tech_save`. Meldingen starter med koden. `tools/triage/klynge.py` bruker bare koden før kolon når meldingen starter med `[A-Z_]+:`. Den samme meldingen i konsollen telles bare én gang per økt.
+`errOp` bruker `cloudErr` med kilde `save`, slik at også en sjelden feil når feillista via `tech_save`. Den samme meldingen i konsollen telles bare én gang per økt. Dagsmeldingen leser også lagringslista og kjenner igjen kilden `save`, selv når meldingen mangler ordet «lagring».
+
+`tools/triage/klynge.py` bruker koden før kolon som klynge-idens grunnlag bare når den står i `SAVE_FILES`. JSON-stabelen har ingen fil. `IMPORT_READ_FAILED` og `SAVE_COMPRESS_FAILED` kommer fra `src/js/ui/02-format-state.js`, resten fra `src/js/ui/10f-cloud.js`. Begge gir `hoy` i risikovurderingen. PR-låsen sjekker fila og risikoklassen før en retting får plass i køen. Ved kobling av spillerrapporter gir koden emnet «lagring og konto». Kravene til versjon, plattform og tid gjelder fortsatt. Andre meldinger, også Firefox-navn, følger den vanlige regelen med normalisert tekst og sted. Ved endringer i `errOp` må lista og tabellen under følge med. `errtest` og `klynge.py --selftest` sammenligner kodene og filene med kallene i spillet.
 
 Stabelen i `tm_error` inneholder JSON med `system` (save), `op`, `step`, `local` og `cloud` (ok, failed, skipped når forsøket ikke ble gjort, unknown når utfallet er ukjent). `since` er tiden siden siste vellykkede lokale lagring eller sending i økta, i trinnene til `secStep` (ukjent før første treff). `kb` er avrundet størrelse som ellers i lagringsrapportene, antall tegn delt på 1024, for import selve kodens lengde. `online` er nettleserens nettstatus. Ingen feiltekst fra nettleseren, spillernavn, innhold eller posisjon følger med. Dette endrer verken lagringsformatet eller databasen. De egne rapportene for fullt lager og ugyldige tall beholdes.
 
