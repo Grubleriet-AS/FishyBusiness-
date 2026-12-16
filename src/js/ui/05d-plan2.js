@@ -41,6 +41,7 @@ const PLAN2UI = (() => {
     if (b.status === 'port' && (b.shift || b.fueling || portBusy(b))) return [L('Gjør båten klar: is, drivstoff og agn', 'Getting the boat ready: ice, fuel and bait'), ''];
     if (b.status === 'unmooring') return [L('Kaster loss', 'Casting off'), ''];
     if (pl && pl.ops){
+      if (pl.returning && r && r.wait && r.wait.k === 'mehome') return [L(r.wait.no, r.wait.en), 'wait'];   // (in, you alone aboard and tired or asleep: the reason, not «i ly»)
       if (pl.opsK === 'ly') return [L('Går i ly til ', 'Going to shelter at ') + nm(pl.wps[pl.wps.length - 1].port), 'wait'];
       if (pl.opsK === 'home') return [L('På vei hjem til ', 'On the way home to ') + nm(o.home), ''];
       if (pl.opsK === 'land') return [L('På vei til ', 'On the way to ') + M + L(' for å levere', ' to land'), ''];
