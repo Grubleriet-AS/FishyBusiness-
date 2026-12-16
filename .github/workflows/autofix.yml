@@ -257,7 +257,7 @@ jobs:
         with:
           python-version: '3.11'
       - name: Playwright
-        run: pip install requests playwright==1.63.0 && (python -m playwright install --with-deps chromium || python -m playwright install chromium)   # (apt on the runner can fail; the browser itself is what the job needs)
+        run: (if [ -f porten/tests/krav.txt ]; then pip install -r porten/tests/krav.txt; else pip install requests playwright==1.63.0; fi) && (python -m playwright install --with-deps chromium || python -m playwright install chromium)   # (apt on the runner can fail; the browser itself is what the job needs)
       - uses: actions/download-artifact@v4
         with:
           name: plan
@@ -352,7 +352,7 @@ jobs:
         with:
           python-version: '3.11'
       - name: Playwright
-        run: pip install requests playwright==1.63.0 && (python -m playwright install --with-deps chromium || python -m playwright install chromium)
+        run: (if [ -f porten/tests/krav.txt ]; then pip install -r porten/tests/krav.txt; else pip install requests playwright==1.63.0; fi) && (python -m playwright install --with-deps chromium || python -m playwright install chromium)
       - uses: actions/download-artifact@v4
         with:
           name: plan
@@ -400,7 +400,7 @@ jobs:
         with:
           python-version: '3.11'
       - name: Playwright
-        run: pip install requests playwright==1.63.0 && (python -m playwright install --with-deps chromium || python -m playwright install chromium)
+        run: (if [ -f porten/tests/krav.txt ]; then pip install -r porten/tests/krav.txt; else pip install requests playwright==1.63.0; fi) && (python -m playwright install --with-deps chromium || python -m playwright install chromium)
       - uses: actions/download-artifact@v4
         with:
           name: plan
@@ -799,7 +799,7 @@ jobs:
         with:
           python-version: '3.11'
       - name: Playwright
-        run: pip install requests playwright==1.63.0 && (python -m playwright install --with-deps chromium || python -m playwright install chromium)
+        run: (if [ -f porten/tests/krav.txt ]; then pip install -r porten/tests/krav.txt; else pip install requests playwright==1.63.0; fi) && (python -m playwright install --with-deps chromium || python -m playwright install chromium)
       - uses: actions/download-artifact@v4
         with:
           name: mm-plan
@@ -893,7 +893,7 @@ jobs:
         with:
           python-version: '3.11'
       - name: Playwright
-        run: pip install requests playwright==1.63.0 && (python -m playwright install --with-deps chromium || python -m playwright install chromium)
+        run: (if [ -f porten/tests/krav.txt ]; then pip install -r porten/tests/krav.txt; else pip install requests playwright==1.63.0; fi) && (python -m playwright install --with-deps chromium || python -m playwright install chromium)
       - uses: actions/download-artifact@v4
         with:
           name: mm-plan
@@ -950,7 +950,7 @@ jobs:
         with:
           python-version: '3.11'
       - name: Playwright
-        run: pip install requests playwright==1.63.0 && (python -m playwright install --with-deps chromium || python -m playwright install chromium)
+        run: (if [ -f porten/tests/krav.txt ]; then pip install -r porten/tests/krav.txt; else pip install requests playwright==1.63.0; fi) && (python -m playwright install --with-deps chromium || python -m playwright install chromium)
       - uses: actions/download-artifact@v4
         with:
           name: mm-plan
@@ -1037,7 +1037,7 @@ jobs:
         with:
           python-version: '3.11'
       - name: Playwright
-        run: pip install playwright==1.63.0 && (python -m playwright install --with-deps chromium || python -m playwright install chromium)
+        run: (if [ -f porten/tests/krav.txt ]; then pip install -r porten/tests/krav.txt; else pip install requests playwright==1.63.0; fi) && (python -m playwright install --with-deps chromium || python -m playwright install chromium)
       - uses: actions/download-artifact@v4
         if: needs.plan.outputs.ko != 'true'
         with:

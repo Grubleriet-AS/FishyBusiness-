@@ -54,10 +54,11 @@ LEGAL = re.compile(r'^src/legal/')
 SAVES = re.compile(r'^(src/js/ui/10f-cloud\.js|src/js/ui/02-format-state\.js|supabase/functions/account-delete/)')
 SAVES_TEXT = re.compile(r'kystfiske_v2|kystfiske_proto_v1|\bsave_(put|get)\d*\b|\bKEY_(PREV|OWN|V1)\b')
 # the rest of what only Jonas lets out: the database, the admin page, the app's worker, the telemetry and the feedback (what the
-# routines read), the shared test harness (a fix must not make itself green by changing it), the workflows, the hooks, the routines,
+# routines read), the shared test harness (a fix must not make itself green by changing it) and the packages it installs (tests/krav.txt:
+# what the gate for automatic fixes installs, #772), the workflows, the hooks, the routines,
 # the gates themselves, the server and the devcontainer (it runs on every developer's machine, with their GitHub login)
 HOY_PATH = re.compile(r'^(supabase/|src/admin/|src/pwa/|src/data/cloud\.json$|src/js/errtrap\.js$|src/js/lib/|'
-                      r'src/js/ui/10g-push\.js$|src/js/ui/06e-feedback\.js$|tests/_env\.py$|tests/run\.py$|tests/unit/run\.mjs$|'
+                      r'src/js/ui/10g-push\.js$|src/js/ui/06e-feedback\.js$|tests/_env\.py$|tests/run\.py$|tests/unit/run\.mjs$|tests/krav\.txt$|'
                       r'\.github/|\.claude/|\.githooks/|\.devcontainer/|CLAUDE\.md$|AGENTS\.md$|'
                       r'tools/(ci|autofix|release|feedback|plan|regresjon|server|saves|drift|feilretting|triage)/|'
                       r'docs/systemer/tilbakemelding-og-admin\.md$)')
@@ -364,15 +365,43 @@ def from_git(base, head='HEAD', root=None, shots=None):
     return res
 
 
+def pakker(regresjon, autofix):
+    """What is wrong with the packages the two workflows install (#772, 16.12.2026; Codex on PR #774): every pip install in the
+    regression and in the gate's Playwright steps comes from tests/krav.txt, the gate's from porten/ (never the fix's checkout).
+    regresjon, autofix: the two files' text. Returns a list of the lines that do not, empty when all do."""
+    out = []
+    for i, l in enumerate(regresjon.splitlines(), 1):
+        if 'pip install' in l and '-r tests/krav.txt' not in l: out.append('regresjon.yml:%d %s' % (i, l.strip()[:80]))
+    steps = 0
+    for i, l in enumerate(autofix.splitlines(), 1):
+        if 'pip install' not in l or 'tools/map/game.py' in l: continue   # (the build of the map needs only the standard library)
+        steps += 1
+        if 'pip install -r porten/tests/krav.txt' not in l or ' tests/krav.txt' in l.replace('porten/tests/krav.txt', ''):
+            out.append('autofix.yml:%d %s' % (i, l.strip()[:80]))
+    if not steps: out.append('autofix.yml: ingen pip install funnet')
+    return out
+
+
 def selftest():
     bad = []
+    # (#772) the two workflows as they are, and a step that installs on its own again
+    try:
+        rot0 = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        wf = lambda n: open(os.path.join(rot0, '.github', 'workflows', n), encoding='utf-8').read()
+        reg, af = wf('regresjon.yml'), wf('autofix.yml')
+        if pakker(reg, af): bad.append('pakkelista: %s' % pakker(reg, af)[:3])
+        if not pakker(reg, af + '\n        run: pip install requests playwright==1.63.0\n'): bad.append('pakkelista: et steg med egne pakker ble ikke sett')
+        if not pakker(reg.replace('-r tests/krav.txt', 'requests numpy'), af): bad.append('pakkelista: regresjonen uten lista ble ikke sett')
+        if not pakker(reg, af.replace('porten/tests/krav.txt', 'tests/krav.txt')): bad.append('pakkelista: porten som leser rettingens liste ble ikke sett')
+    except OSError as e:
+        bad.append('pakkelista: %s' % e)
     def eq(what, got, want):
         if got != want: bad.append('%s: %r, ventet %r' % (what, got, want))
     for f, want in [('src/js/ui/10i-shop.js', HOY), ('src/js/ui/10u-hopp.js', HOY), ('src/js/core/06j-hopp.js', HOY), ('src/js/ui/10j-paint.js', HOY),
                     ('src/js/ui/10q-buymoment.js', HOY), ('supabase/functions/stripe-webhook/index.ts', HOY), ('src/legal/vilkar.html', HOY),
                     ('src/js/ui/10f-cloud.js', HOY), ('src/js/ui/02-format-state.js', HOY), ('supabase/migrations/x.sql', HOY),
                     ('supabase/functions/account-delete/index.ts', HOY), ('.github/workflows/autofix.yml', HOY), ('tools/autofix/gate.py', HOY),
-                    ('tools/ci/risiko.py', HOY), ('tests/run.py', HOY), ('src/pwa/sw.js', HOY), ('CLAUDE.md', HOY), ('.devcontainer/devcontainer.json', HOY),
+                    ('tools/ci/risiko.py', HOY), ('tests/run.py', HOY), ('tests/krav.txt', HOY), ('src/pwa/sw.js', HOY), ('CLAUDE.md', HOY), ('.devcontainer/devcontainer.json', HOY),
                     ('src/js/core/03-simulation.js', MIDDELS), ('src/js/view3d/18-setup.js', MIDDELS), ('src/js/vessel3d.js', MIDDELS),
                     ('src/index.html', MIDDELS), ('build.mjs', MIDDELS), ('tools/map/game.py', MIDDELS),
                     ('src/js/ui/08-actions.js', LAV), ('src/styles.css', LAV), ('tests/nytest.py', LAV), ('docs/BACKLOG.md', LAV),
