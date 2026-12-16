@@ -206,7 +206,7 @@ FS1 først: det tar timer, og det lukker den største faren (en push til `main` 
 |---|---|---|
 | FS1 | 258 | ferdig 15.12.2026 (`74a9b28`): regelen på `main` prøvd av tre slipp, push-vakten i Codex Cloud sett i en ny økt, krysskontrollen i bruk på PR #727 |
 | FS2 | 259 | ferdig (`8c7c6eec4`, 16.12.2026, versjon `1488af603afa` rullet ut til testutgaven via [PR #727](https://github.com/Grubleriet-AS/FishyBusiness-/pull/727)) |
-| FS3 | 260 | bygd og testet 16.12.2026 (PR-gren `claude/fs3-spor`), venter på Codex' kontroll og Jonas' klikk (`10f-cloud.js` og `02-format-state.js` er `hoy`); `SPOR_N` 40 etter målingen («Sporet utvidet» i `docs/systemer/tilbakemelding-og-admin.md`); autonav-kallene venter på steg 143 |
+| FS3 | 260 | ferdig (`828c4f8`, 16.12.2026, versjon `96785001e9d3` rullet ut til testutgaven via [PR #756](https://github.com/Grubleriet-AS/FishyBusiness-/pull/756)); `SPOR_N` 40 etter målingen («Sporet utvidet» i `docs/systemer/tilbakemelding-og-admin.md`); autonav-kallene venter på steg 143 (notert i dens rad i køen) |
 | FS4 | 261 | klar, startmelding i `docs/planer/start/261.md` |
 | FS5 | 262 | venter på 263 |
 | FS6 | 263 | venter på 258 |
