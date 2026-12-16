@@ -835,6 +835,11 @@ LITE += ['innhenting']
 for _f in ('src/js/ui/11-boot.js', 'src/js/ui/08-actions.js', 'src/js/ui/10-rod-acts.js', 'tests/innhenting.py'):
     COVER[_f] = COVER.get(_f, []) + ['innhenting']
 
+# «Kjør dit» while the freight goes aboard stores the departure (issue #777): the real button, a day away, opened again 20 minutes later
+LITE += ['kjordit']
+for _f in ('src/js/ui/05f-turer.js', 'src/js/ui/08-actions.js', 'src/js/core/05-vessels.js', 'tests/kjordit.py'):
+    COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['kjordit']))
+
 # the 3D view waits for the near models only (O0 of docs/planer/oppstart.md): the far boats' models held back, the fleet's box, the showroom
 D3 += ['modellnaer']
 for _f in ('src/js/ui/11-boot.js', 'src/js/view3d/20-trawl-seine.js', 'src/js/view3d/24-cinema.js', 'src/js/view3d/25-controls.js', 'tests/modellnaer.py'):

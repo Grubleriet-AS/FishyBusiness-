@@ -95,23 +95,29 @@ async function turGo(id){
 }
 // the way to end (a point, or the harbour toPort's) as Autonav finds it, and off she goes, from the quay too: «Kjør dit» for a mission
 // and the race's way to the next checkpoint (05l-kapplop.js lopGo). o.fish: game hours fished at the end; o.more: points after it; o.atSea:
-// called when she sets off from the sea. True when she went
+// called when she sets off from the sea. True when she went, or goes by herself when the freight is in place
+// (while the freight goes aboard or ashore the departure is stored, as a planned one (05-vessels.js vesselStep casts off when the queue
+// is done, and holds her for the weather as before): the tap was refused with a toast and stored nothing, issue #777)
 async function turSail(end, toPort, o = {}){
   const b = S.boat, L0 = (no, en) => S.lang === 'en' ? en : no, q = toPort ? portById(toPort) : null;
+  const loading = () => b.status === 'port' && jobsLive().length > 0 && jobsFreight();
+  if (S.plan && S.plan.depAt && b.status === 'port'){ toast(L0('Avgangen er bestilt til kl. ' + hm(S.plan.depAt / 60) + '.', 'Departure is set for ' + hm(S.plan.depAt / 60) + '.')); return false; }
   if (!['idle', 'port'].includes(b.status) || (S.plan && S.plan.depAt)){ toast(L0('Båten er opptatt. Stopp det den holder på med først.', 'The boat is busy. Stop what it is doing first.')); return false; }
   if (!meAboard() && !crewAboard().length){ toast(L0(...noCrewText())); return false; }
-  if (jobsHold()) return false;   // (the freight and the work in the queue first, as «Start», 08-actions.js)
+  if (!loading() && jobsHold()) return false;   // (the crew's work and the yard's in the queue first, as «Start», 08-actions.js)
   const aPort = b.status === 'port' ? b.port : null;
   if (q && aPort === toPort){ toast(L0('Du er allerede der.', 'You are there already.')); return false; }
   toast(L0('Finner veien …', 'Finding the way …'));
   let res; try { res = await leiaRoute({x:b.pos.x, y:b.pos.y}, end, aPort, toPort); } catch (e){ console.error(e); res = {why:['Fant ingen vei dit.', 'Found no way there.']}; }
   if (res.why){ toast(L0(res.why[0], res.why[1])); return false; }
-  if (!['idle', 'port'].includes(b.status) || jobsHold()) return false;   // something else started while the way was found (a job queued too)
+  if (!['idle', 'port'].includes(b.status) || (S.plan && S.plan.depAt) || (!loading() && jobsHold())) return false;   // something else started while the way was found (a job queued too)
   if (S.draft && S.draft.length) S.draft = [];
   const wps = res.wps.map((p, i) => i === res.wps.length - 1 ? {x:q ? q.p.x : p.x, y:q ? q.p.y : p.y, port:toPort, fish:o.fish || 0} : {x:p.x, y:p.y, port:null, fish:0, leia:true});
   for (const p of o.more || []) wps.push({x:p.x, y:p.y, port:null, fish:0});
   S.plan = {wps, idx:0, speed:S.draftSpeed || BOAT.vcruise || 6, full:!!S.draftFull, returning:false};
-  if (b.status === 'port') depart(); else { b.status = 'sailing'; if (o.atSea) o.atSea(); }
+  if (loading()){ const at = hm((S.plan.depAt = Math.max(S.t, jobsDone() || S.t) + 1) / 60);
+    log('Går når lasta er på plass, kl. ' + at + '.', 'Leaving when the freight is in place, at ' + at + '.'); toast(L0('Går når lasta er på plass, kl. ' + at + '.', 'Leaving when the freight is in place, at ' + at + '.')); }
+  else if (b.status === 'port') depart(); else { b.status = 'sailing'; if (o.atSea) o.atSea(); }
   save(); if (typeof refreshAll === 'function') refreshAll(); return true;
 }
 // the chart: a ring where each mission goes (and where freight waits), with its name when the chart is close enough
