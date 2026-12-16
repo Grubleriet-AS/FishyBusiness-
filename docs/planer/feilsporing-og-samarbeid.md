@@ -187,7 +187,7 @@ FS1 først: det tar timer, og det lukker den største faren (en push til `main` 
 
 ## Det som er antatt eller usikkert
 
-- **At push-vakten er på i Codex Cloud** sa Codex, men Jonas' skjermbilde av miljøet 15.12.2026 viser at installasjonsskriptet er tomt. Codex så den samme kveld aktiv i sitt kjøremiljø (en simulert push nektet), men ikke i en ny økt. Uavklart til FS2-økta har skrevet hva den står på ved start. Trinnene står i `docs/spill-dette/258.md`. Regelen på `main` verner `main` uansett.
+- **At push-vakten er på i Codex Cloud** sa Codex, men Jonas' skjermbilde av miljøet 15.12.2026 viser at installasjonsskriptet er tomt. Codex så den samme kveld aktiv i sitt kjøremiljø (en simulert push nektet), men ikke i en ny økt. Avklart samme dag: den første nye Codex-økta (PR #727) hadde vakten på ved start. Trinnene står i `docs/spill-dette/258.md`. Regelen på `main` verner `main` uansett.
 - **Om `SLIPP_KEY` er satt** kan verken Claude Code eller Codex se. Jonas sjekker det i FS1 før regelen settes.
 - **Bruk per funksjon** (FS5) finnes ikke for alt. Planen lukker bare der bruken kan telles.
 - **Om de to kanariene med null økter** har en annen grunn enn den fra 13.12.2026, er ikke sjekket.
@@ -204,7 +204,7 @@ FS1 først: det tar timer, og det lukker den største faren (en push til `main` 
 
 | Fase | Steg | Status |
 |---|---|---|
-| FS1 | 258 | pågår: regelen på `main` satt av Jonas 15.12.2026 (unntak bare for deploy-nøkler; `SLIPP_KEY` den eneste med skrivetilgang); reglene, registreringen og krysskontrollen flettet (PR #726, `74a9b28`); står igjen: neste slipp prøver «Slipp» gjennom regelen, og push-vakten legges inn i Codex Cloud (Jonas) |
+| FS1 | 258 | ferdig 15.12.2026 (`74a9b28`): regelen på `main` prøvd av tre slipp, push-vakten i Codex Cloud sett i en ny økt, krysskontrollen i bruk på PR #727 |
 | FS2 | 259 | venter på 258 |
 | FS3 | 260 | venter på 259 |
 | FS4 | 261 | venter på 258 |
