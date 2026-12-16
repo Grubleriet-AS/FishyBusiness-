@@ -177,14 +177,15 @@ def red_times(base, head):
 
 
 def label_times(n):
-    """When jonas-har-sett was set on pull request n (every page of its events, at most ten), or None when the events could not be read."""
+    """When jonas-har-sett was set on pull request n (every page of its events, at most ten), or None when they could not all be read: a
+    page that fails, or ten full pages with more to come, could hide the label set anew (Codex on PR #762)."""
     at = []
     for page in range(1, 11):
         ev = gh_api('repos/%s/issues/%s/events?per_page=100&page=%d' % (REPO, n, page))
-        if not isinstance(ev, list): return None if page == 1 else at
+        if not isinstance(ev, list): return None
         at += [e.get('created_at') for e in ev if e.get('event') == 'labeled' and (e.get('label') or {}).get('name') == LABEL]
-        if len(ev) < 100: break
-    return at
+        if len(ev) < 100: return at
+    return None
 
 
 def jonas_seen(base, head):
@@ -725,6 +726,12 @@ def selftest():
         pages = lambda path, *a, **k: (many if path.endswith('&page=1') else [lab(t176 + 60)]) if '/events' in path else None
         g['gh_api'] = pages; g['red_times'] = lambda b, h: [('9b17b53xxxxx', t176)]
         chk(jonas_late(714, 'base', 'head')[0] == [], 'jonas_late: the label on the second page of events is found', jonas_late(714, 'base', 'head'))
+        # (Codex on PR #762: an old label on the first page and a second page that cannot be read is no proven late change)
+        old = [lab(t176 - 60)] + [{'event': 'commented'}] * 99
+        g['gh_api'] = lambda path, *a, **k: (old if path.endswith('&page=1') else None) if '/events' in path else None
+        chk(jonas_late(714, 'base', 'head')[0] is None, 'jonas_late: a page of events that cannot be read: None, not the old time', jonas_late(714, 'base', 'head'))
+        g['gh_api'] = lambda path, *a, **k: [{'event': 'commented'}] * 100 if '/events' in path else None
+        chk(label_times(714) is None, 'label_times: ten full pages, more may follow: None', '')
     finally:
         g.update(saved)
     # the Edge Functions (07.12.2026): a changed one written as out with the head's fingerprint does not stop the night's release, and a
