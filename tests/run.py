@@ -847,6 +847,7 @@ for _f in ('src/js/view3d/18-setup.js', 'src/js/view3d/25-controls.js', 'src/js/
 
 # the gear work's progress on a phone: the bar in the status strip and the work before a yellow warning on line 3 (Discord 14.12.2026)
 LITE += ['framdrift']; COVER['tests/framdrift.py'] = ['framdrift']; COVER['tests/unit/framdrift.test.mjs'] = []
+LITE += ['autoqtest']; COVER['tests/autoqtest.py'] = ['autoqtest']; COVER['src/js/view3d/00-head.js'] = COVER['src/js/view3d/00-head.js'] + ['autoqtest']   # auto aims at 60 frames a second (view3d/00-head.js aqTrial, 16.12.2026)
 for _f in ('src/js/ui/04-panels-instruments.js', 'src/js/core/10-gear.js', 'src/styles.css'):
     COVER[_f] = COVER.get(_f, []) + ['framdrift']
 

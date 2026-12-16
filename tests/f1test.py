@@ -48,7 +48,7 @@ async def main():
                   try { localStorage.removeItem('dsb_ultra'); } catch (e){} D.QU.st = null; Q.autoU = false; Q.lvl = 2; r.off = run(95, 40, 8e6); Q.autoU = true;
                   Object.assign(Q, {fix:keep.fix, lvl:keep.lvl, cap:keep.cap, capT:keep.capT}); S.settings.q3d = keep.q; return r; })()""")
                 print('ultra:', u)
-                check(not u['ui'] or (u['slow'] == 2 and u['fast'] == 3 and u['held'] == 3 and u['mem'] == 'ok:a' and u['drop'] == 2 and u['after'] == 2 and u['no'] == 2 and u['off'] == 2), 'auto tries ultra after 20 s over 80 frames a second, remembers it held, goes back under 45, and not where the device said no or the level has it off', u)
+                check(not u['ui'] or (u['slow'] == 2 and u['fast'] == 3 and u['held'] == 3 and u['mem'] == 'ok:a' and u['drop'] == 2 and u['after'] == 2 and u['no'] == 2 and u['off'] == 2), 'auto tries ultra after 20 s over 80 frames a second, remembers it held, goes back under 50, and not where the device said no or the level has it off', u)
             check(not errs, 'no page errors', errs[:3])
             await pg.close()
         await b.close()
