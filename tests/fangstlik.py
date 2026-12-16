@@ -145,7 +145,11 @@ FL = r"""window.FL = (() => {
     await run(tag, mins - at, {});
     return {at, wall, sets:s1, kg:catchKg(S.ops)};
   }
-  return {prep, warm, drop, fresh, run, catchKg, diff, T, packsIn, live, legsOff, legMs, liveThen, gopAt};
+  // the searches still out from the run before, waited for before the next run starts: a job that answers in the next run would, in
+  // drFetch's finally (core/06d-plan-felles.js), take the new run's own search off DRBUSY and DRBUSY_T, and the catch-up would go on
+  // without waiting for it (Codex on PR #768, 16.12.2026)
+  async function settle(){ for (let i = 0; i < 20 && DRBUSY.size; i++) await Promise.allSettled([...DRBUSY.values()]); return DRBUSY.size; }
+  return {prep, warm, drop, fresh, run, catchKg, diff, T, packsIn, live, legsOff, legMs, liveThen, gopAt, settle};
 })();"""
 
 WAYS = ['rask', 'utennull', 'aapen', 'kald', 'langsom', 'strupet', 'lukket', 'lukketl', 'lukketv', 'lukketvs', 'lukketvt']
@@ -207,6 +211,8 @@ async def way(p, name, n, delay):
             if name == 'lukketl':
                 slow['on'] = False
                 await pg.expose_function('slowOn', lambda: slow.__setitem__('on', True)) if k == 0 else None
+        left = await pg.evaluate("FL.settle()")
+        if left: print('  %s: %d veisøk står fortsatt ute fra kjøringen før' % (tag, left))
         js = js.replace('FL.fresh();', 'const sd = FL.fresh(); window.FL_SD = sd;').replace('FL.fresh(true);', 'const sd = FL.fresh(true); window.FL_SD = sd;')
         r = await pg.evaluate(js)
         if name in ('lukketv', 'lukketvs', 'lukketvt'):
