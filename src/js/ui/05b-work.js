@@ -61,9 +61,12 @@ const WORK = (() => {
       '<p class="ph-note">' + c.age + L(' år · ', ' years · ') + c.traits.filter((t, i) => c.known[i]).map(t => TRAITS[t][S.lang]).join(', ') + ' · ' + L('lærer ', 'learns ') + (ageLearn(c.age) * moraleLearn(c.morale) * (c.traits.includes('laerevillig') ? 2 : 1) >= 1.5 ? L('fort', 'fast') : ageLearn(c.age) * moraleLearn(c.morale) < 0.6 ? L('sakte', 'slowly') : L('jevnt', 'steadily')) + '</p>' +
       ((c.said || []).length > 1 ? '<div class="wk-said">' + c.said.slice(-6, -1).reverse().map(x => '<p>«' + x[S.lang] + '» <span class="ph-note">' + hm(x.t / 60) + '</span></p>').join('') + '</div>' : '') + '</div>';
   }
+  // a rest on order waiting on deck with a bunk free: nobody else aboard is awake (you in yours, asleep or ashore; core/04-crew.js
+  // bunkCtx), and that is the reason given, not «no bunk free» (tilbakemelding #1379)
+  const watchOnly = () => !bunkMeUp() && bunkCtx().A.filter(x => x.sleepW || x.bunk).length + (meAboard() ? 1 : 0) < VESSELS[S.boat.type].berths;
   // one card per person aboard: what and why in one line, how they work, energy and mood, the last thing said, the regular place
   function row(p){
-    const c = p.c, id = pid(c), role = c && crewRole(c), why = workWhyText(p), ef = c && p.st !== 'pause' ? crewEffort(c) : null;
+    const c = p.c, id = pid(c), role = c && crewRole(c), why = p.why === 'ordRestWait' && watchOnly() ? L('tar det med ro på dekk: noen må være våken om bord', 'taking it easy on deck: someone must be awake aboard') : workWhyText(p), ef = c && p.st !== 'pause' ? crewEffort(c) : null;
     const tags = c ? (c.sk ? badge('mate', meAboard() ? L('Skipper uten deg', 'Skipper without you') : L('Skipper', 'Skipper')) : '') + (c.mate ? badge('mate', L('Styrmann', 'Mate')) : '') + (c.cut && S.t < c.cut ? badge('cut', L('Skåret seg', 'Cut a hand')) : '') + (p.idle === 'seasick' ? badge('sick', L('Sjøsyk', 'Seasick')) : '') : badge('mate', L('Skipper', 'Skipper'));
     const e = c ? 100 - c.fatigue : (S.energy == null ? 100 : S.energy), last = c && (c.said || []).length ? c.said[c.said.length - 1] : null;
     let h = '<div class="ph-card wk-p"><div class="wk-top">' + (c ? '<button class="wk-name" data-pa="wk-card" data-id="' + id + '">' + c.name + '</button>' : '<b class="wk-name">' + L('Du', 'You') + '</b>') + '<span class="wk-bs">' + tags + '</span></div>';
@@ -204,6 +207,7 @@ const WORK = (() => {
         : S.boat.status === 'port' ? L(n + ' hviler mens dere ligger i havn.', n + ' rests while you lie in port.')
         : S.boat.gop ? L(n + ' går til køya når redskapet er om bord: trekket går foran.', n + ' goes to the bunk when the gear is aboard: the haul comes first.')
         : !bunks(S.boat) ? L(n + ' tar det med ro, men blir ikke uthvilt før dere er i land: det er ingen køyer om bord.', n + ' takes it easy, but will not be rested before you are ashore: there are no bunks aboard.')
+        : watchOnly() ? L(n + ' tar det med ro på dekk: en køye er ledig, men noen må være våken om bord, og ingen andre er det nå.', n + ' takes it easy on deck: a bunk is free, but someone must be awake aboard, and nobody else is now.')
         : L(n + ' tar det med ro på dekk: ingen ledig køye nå.', n + ' takes it easy on deck: no bunk free now.')); return true; }
     if (a === 'wk-wake'){ const c = who(d.id); if (!c) return true; delete c.ord; if (c.bunk === 'ord') delete c.bunk; toast(L(first({c}) + ' er tilbake i arbeidet.', first({c}) + ' is back at work.')); return true; }
     if (a === 'wk-myp'){ S.myPost = S.myPost === 'sloy' ? null : 'sloy'; toast(S.myPost ? L('Du står ved sløyebordet. De andre tar roret når båten går.', 'You stand at the gutting table. The others take the helm under way.') : L('Du fordeler arbeidet med de andre igjen.', 'You share the work with the others again.')); return true; }
