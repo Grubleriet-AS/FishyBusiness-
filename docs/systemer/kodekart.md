@@ -3483,7 +3483,7 @@ Kvotemarkedet: Kvote → Marked (KM3 of docs/planer/kvotemarkedet.md; Jonas 07.1
   - 192 `kxBoatRow(v)`
   - 199 `kmAct(a, d)`
 
-## `src/js/ui/phone/05-rigg-innst-admin.js` (211 linjer)
+## `src/js/ui/phone/05-rigg-innst-admin.js` (212 linjer)
 
 the rig: one kind of fishing at a time, chosen in Om bord › Redskap when none of the boat's gear is in the sea (D4, Jonas 13.11.2026:
 
@@ -3496,8 +3496,8 @@ the rig: one kind of fishing at a time, chosen in Om bord › Redskap when none 
   - 90 `mixSet(k, pct)`
   - 100 `innstLyd()`
   - 112 `innstGfx()`
-  - 140 `innst()`
-  - 182 `admin()`
+  - 141 `innst()`
+  - 183 `admin()`
 
 ## `src/js/ui/phone/06-render.js` (120 linjer)
 
@@ -4881,31 +4881,32 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 1984 `legDrop(hips, feet, L, most)`
   - 2003 `seaLegs(s, inp)`
 
-## `src/js/view3d/00-head.js` (218 linjer)
+## `src/js/view3d/00-head.js` (229 linjer)
 
 - **2** 3D VIEW (plain WebGL, no dependencies)
   - 62 `pxTick(dt, fps, now)`
   - 70 `qualSet()`
-  - 95 `aqSave()`
-  - 97 `aqTell(lvl)`
-  - 103 `aqTop()`
-  - 105 `qmDown(why)`
-  - 113 `qmAlive(on)`
-  - 118 `qmCrashCheck()`
-  - 126 `qmFrame(rdt, now)`
-  - 132 `qualTick(dt, fps, now)`
-  - 157 `aqTrial(dt, fps, now)`
-- **190** math
-  - 191 `persp(fovy, asp, n, f)`
-  - 192 `viewDir(f, up)`
-  - 199 `mul(a, b)`
-  - 200 `model(px, py, pz, yaw, pitch, roll)`
-- **208** noise
-  - 209 `vn2(x, y, s)`
-  - 213 `vnh(a, b, s)`
-  - 214 `fbm(x, y, o, s)`
-  - 215 `ridged(x, y)`
-  - 216 `rng(seed)`
+  - 97 `aqSave()`
+  - 100 `aqStrike(k, l)`
+  - 102 `aqTell(lvl)`
+  - 110 `aqTop()`
+  - 112 `qmDown(why)`
+  - 121 `qmAlive(on)`
+  - 126 `qmCrashCheck()`
+  - 134 `qmFrame(rdt, now)`
+  - 140 `qualTick(dt, fps, now)`
+  - 167 `aqTrial(dt, fps, now)`
+- **201** math
+  - 202 `persp(fovy, asp, n, f)`
+  - 203 `viewDir(f, up)`
+  - 210 `mul(a, b)`
+  - 211 `model(px, py, pz, yaw, pitch, roll)`
+- **219** noise
+  - 220 `vn2(x, y, s)`
+  - 224 `vnh(a, b, s)`
+  - 225 `fbm(x, y, o, s)`
+  - 226 `ridged(x, y)`
+  - 227 `rng(seed)`
 
 ## `src/js/view3d/01-shaders.js` (1099 linjer)
 
