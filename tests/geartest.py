@@ -206,8 +206,9 @@ async def main():
           R.choices = [...new Set(setChoices().map(c => c.kind))];
           atSea(GROUNDS[2].p); S.equip.teinehaler = true; R.atSea = rigBlock('garn'); R.potsSkiff = (rigBlock('teiner') || [''])[0]; R.netRule = (gearRules('garn', {nid:'nr'}, b.pos) || [''])[0];
           R.setLine = startSet('line', {lk:'hyse', n:1}, 0); hStep(300); b.status = 'idle';
-          // fishing hours with a line rig: the boat waits, no jig catch
-          S.hold = []; b.status = 'fishing'; b.fishUntil = S.t + 60; for (let i = 0; i < 50; i++) step(); R.jigKg = Math.round(holdTotal() * 10) / 10; endFishing('done');
+          // fishing hours with a line rig: the jig still fishes. Up to ten hours, stopping at the first fish: a bite each minute is a
+          // throw of the dice, and 50 minutes gave nothing on some seeds (16.12.2026: red with seed 1 after steg 260, with seed 3 before)
+          S.hold = []; b.status = 'fishing'; b.fishUntil = S.t + 600; for (let i = 0; i < 600 && b.status === 'fishing' && holdTotal() === 0; i++) step(); R.jigKg = Math.round(holdTotal() * 10) / 10; endFishing('done');
           DOCK.render(); R.dockJig = DOCK.items().some(x => x.id === 'jigg' || x.id === 'jukse') ? 1 : 0;
           b.status = 'port'; b.port = 'husoy'; b.pos = {...portById('husoy').p}; R.inSea = (rigBlock('teiner') || [''])[0];
           // an old save with pots in the sea and no rig: rigged for pots
