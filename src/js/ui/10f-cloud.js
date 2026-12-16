@@ -111,8 +111,9 @@ function cloudLostShow(){
 }
 // the game saved on the device first; back from WorkOS, cloudGate and cloudSync take it from there
 function cloudRelog(){ try { if (typeof save === 'function') save(); } catch (e){} try { CLOUD.ak.signIn(); } catch (e){ console.error(e); } }
-document.addEventListener('visibilitychange', () => { if (document.hidden) return; CLOUD.visAt = Date.now(); CLOUD.behindSince = 0; if (CLOUD.lost) cloudLostShow(); });
-addEventListener('online', () => { CLOUD.behindSince = 0; });   // (asleep or offline is not the account turning the game down: the ten minutes of cloudBehind start again)
+document.addEventListener('visibilitychange', () => { cloudBehindClock(); if (document.hidden) return; CLOUD.visAt = Date.now(); if (CLOUD.lost) cloudLostShow(); });
+addEventListener('offline', cloudBehindClock);
+addEventListener('online', cloudBehindClock);
 // ---------- guests (06.10.2026; Jonas: «nye brukere ikke trenger å logge inn til å starte med», the account after the third landing) ----------
 // A new player starts at the envelope with no sign-in: a Supabase anonymous sign-in in the background (supabase/migrations/
 // 20261006180000_guest.sql), so the guest is in the shared world like everyone else and the game is kept in the cloud too. Registering
@@ -1106,14 +1107,25 @@ async function cloudSync(cs){
 // saves that have not reached the account for ten minutes while online, short of the sign-in lost or no contact (those have their own
 // prompt and strip): the strip tells the player, with a sign-in when the database refuses the one we have (#515)
 const SYNC_BEHIND_MS = 10 * 60000;
+// Pause once for the union of hidden and offline intervals. Coming back is not a successful save (#604).
+function cloudBehindClock(){
+  if (!CLOUD.behindSince) return;
+  if (document.hidden || navigator.onLine === false){
+    CLOUD.behindPaused = CLOUD.behindPaused || Date.now();
+  } else if (CLOUD.behindPaused){
+    CLOUD.behindSince += Math.max(0, Date.now() - CLOUD.behindPaused);
+    CLOUD.behindPaused = 0;
+  }
+}
 function cloudBehind(failed, e){
   const now = Date.now();
   if (!failed){
     if (CLOUD.behind){ cloudEvAny('sync_behind_ok', {why:CLOUD.behind.why, min:Math.round((now - CLOUD.behind.at) / 60000)}); CLOUD.behind = null; syncBanner(); }
-    CLOUD.behindSince = 0; return;
+    CLOUD.behindSince = CLOUD.behindPaused = 0; return;
   }
   CLOUD.behindSince = CLOUD.behindSince || now;
-  if (navigator.onLine === false || now - CLOUD.behindSince < SYNC_BEHIND_MS) return;
+  cloudBehindClock();
+  if (CLOUD.behindPaused || now - CLOUD.behindSince < SYNC_BEHIND_MS) return;
   const why = CLOUD.e401 ? 'innlogging' : cloudWhy(e);
   if (!CLOUD.behind){ CLOUD.behind = {why, at:now}; CLOUD.bannerFold = false; syncBanner(); cloudEvAny('sync_behind', {why, min:Math.round((now - CLOUD.behindSince) / 60000)}); }
   else if (CLOUD.behind.why !== why){ CLOUD.behind.why = why; syncBanner(); }

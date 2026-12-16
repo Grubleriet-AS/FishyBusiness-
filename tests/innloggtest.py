@@ -195,6 +195,36 @@ async def main():
         ak = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'vendor', 'authkit.js')).read()
         check('"No access token available"' in ak and 'onRefreshFailure' in ak and '_onRefreshFailure).call(this' in ak,
               '8. the AuthKit in src/vendor/ throws «No access token available» and calls onRefreshFailure, as the stand-in does')
+        # 9. A pending save across app switches and network breaks (#604). Run synchronously so the
+        # mock clock only advances for this sequence. The real requests and recovery are covered by 5c.
+        pause = await pg.evaluate("""() => {
+          const real = Date.now, start = real(), err = new Error('save_put4 503');
+          let minute = 0;
+          const fail = m => { minute = m; cloudBehind(true, err); return !!document.getElementById('syncBanner'); };
+          const visible = (m, hidden) => { minute = m; Object.defineProperty(document, 'hidden', {configurable:true, value:hidden});
+            document.dispatchEvent(new Event('visibilitychange')); };
+          const network = (m, online) => { minute = m; Object.defineProperty(navigator, 'onLine', {configurable:true, value:online});
+            window.dispatchEvent(new Event(online ? 'online' : 'offline')); };
+          try {
+            Date.now = () => start + minute * 60000;
+            cloudBehind(false);
+            const first = fail(0);
+            visible(4, true); network(6, false); visible(20, false); network(30, true);
+            const resume = fail(31);  // 4 + 1 minutes
+            visible(33, true); visible(80, false);
+            const under = fail(82), warned = fail(83);  // 4 + 3 + 2, then 4 + 3 + 3
+            cloudBehind(false);
+            const cleared = !document.getElementById('syncBanner'), fresh = fail(84);
+            network(89, false); network(109, true);
+            return {first, resume, under, warned, cleared, fresh, early:fail(113), online:fail(114)};
+          } finally {
+            Date.now = real; delete document.hidden; delete navigator.onLine; cloudBehind(false);
+          }
+        }""")
+        check(not pause['first'] and not pause['resume'] and not pause['under'] and pause['warned'],
+              '9a. ten visible online minutes across app switches, excluding overlapping breaks', pause)
+        check(pause['cleared'] and not pause['fresh'] and not pause['early'] and pause['online'],
+              '9b. success resets the clock, reconnecting only resumes it', pause)
         await br.close()
     print('FEIL: ' + ', '.join(FAIL) if FAIL else 'alt OK')
 if __name__ == "__main__": asyncio.run(main())
