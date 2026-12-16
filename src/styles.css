@@ -1074,17 +1074,13 @@ body.v3d #compass3d{width:min(440px,54vw,calc(100vw - 2 * (var(--hudW,176px) + 2
   body.vplot #ecdisTop .ec-f{padding:0 5px}
   /* the echo sounder takes the room that is left, not its label's full width: on a 344 px iPhone that width pushed settings and close
      onto a row of their own, and the waypoint strip fell below the bar over the info box (tilbakemelding #68) */
-  body.vplot #ecdisTop #heatBox{flex:1 1 0;min-width:0;padding:0 5px}
+  body.vplot #ecdisTop #heatBox{flex:1 1 0;min-width:0;padding:0 8px}
   body.vplot #ecdisTop #heatBox > small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:8.5px;letter-spacing:.02em}
   body.vplot #ecdisTop .ec-echo .hb-row{gap:4px}
   body.vplot #ecdisTop .ec-echo .hb-bar{width:auto;flex:1 1 30px;min-width:24px;max-width:70px}
   body.vplot #ecdisTop .ec-echo .hb-sp{padding:0 6px;font-size:10.5px}
-  #ecdisTop .ec-b{gap:4px;padding:0 4px 0 6px}
+  #ecdisTop .ec-b{gap:4px;padding:0 6px}
   #ecdisTop #ecSet,#ecdisTop #ecClose{min-width:40px;font-size:0}
-  /* (OV8, steg 249: the «?» took 48 px of this row, and the echo sounder's label was cut on a 390 px phone at sea, regresjon #740; its
-     44 px target keeps its size, but reaches into the row's padding and gap round its 32 px disc, and ⚙ keeps the 40 px it has here
-     over the tablets' 44 px further down) */
-  body.vplot #ecdisTop .ec-b .hj-f{margin:0 -4px} body.vplot #ecdisTop #ecSet{min-width:40px}
   #ecdisTop #ecSet::before{content:'⚙';font-size:17px} #ecdisTop #ecClose::before{content:'✕';font-size:16px}
   #ecdisTop #ecRoute{min-width:44px;padding:0 8px}
 }
