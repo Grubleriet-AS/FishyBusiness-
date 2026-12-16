@@ -23,4 +23,15 @@ export default function (t){
     t.ok(h.includes('f1') && h.includes('f2'), 'med mannskap om bord (de tar roret og trekker om du sovner): som før, alt som forfaller innen tre timer (' + JSON.stringify(h) + ')'); }
   { const {S, o} = setup(15); S.energy = 60; plan2Cut(o, 'tired'); const h = hauls(S);
     t.ok(h.includes('f1') && h.includes('f2') && DRP2.cutH === 3, 'mannskapet er slitne (ikke energien din): som før (' + JSON.stringify(h) + ')'); }
+  // the haul at the gear's own pace (gopUnitMin, core/10-gear.js), not the plan's constant (Codex on PR #778): the hooks a tub and the hauler
+  K.set('hsAt', () => 0.4); K.set('hsWork', () => 0.4);   // (calm sea; the wave field needs the map's tiles, not loaded in Node)
+  const one = (lk, n, due, hauler) => { const {S, o} = setup(15), home = K.portById(HOME0).p, H = S.t / 60, near = {x:home.x + 1, y:home.y};
+    S.equip = Object.assign({}, S.equip, {linehaler:hauler ? 1 : 0});
+    S.sets = [{id:'s3', vid:S.cur, fid:'f3', kind:'line', lk, n, hooks:n * K.LINE_KINDS[lk].hooks, a:{...near}, b:{x:near.x, y:near.y + 1}, tSet:S.t - 600}];
+    S.plan.wps = [{x:near.x, y:near.y, port:null, fish:0, act:{op:'cycle', kind:'line', n, fid:'f3', final:true, only:'haul', due:H + due}}, {x:home.x, y:home.y, port:HOME0, fish:0}];
+    S.plan.unsafe = [false, false]; plan2Cut(o, 'energy'); return hauls(S); };
+  { const h = one('bank', 4, 2, true);
+    t.ok(h.includes('f3'), 'fire stamper bankline med linehaler nær hjem, forfaller om to timer: trekkingen tar under en time og går opp i energien, så den trekkes (' + JSON.stringify(h) + ')'); }
+  { const h = one('hyse', 3, 1.5, false);
+    t.ok(!h.includes('f3'), 'tre stamper hyseline for hånd nær hjem, forfaller om halvannen time: nesten en time per stamp i ditt tempo går ikke opp i energien (' + JSON.stringify(h) + ')'); }
 }

@@ -323,9 +323,15 @@ function plan2Cut(o, why){
   // (a haul due within three hours is still done: she waits by the gear for it, without the jig; the rest stands until tomorrow)
   // (out of energy and alone aboard, only when the wait, the haul at your slower pace and the way home fit in the energy left: asleep alone
   // she drifts with nobody hauling. Tilbakemelding #1245, 16.12.2026: ten tubs due in two hours at 15 %, and the skipper fell asleep by the gear)
-  const alone = why === 'energy' && !crewAboard().length && !lagOf(), v = Math.max(1, BOAT.vcruise || 7), wH = (k, n) => Math.max(0, n) * (DRP2.work.trekk[k] || 0) / meEff();
-  let eT = b.gop && b.gop.op === 'haul' ? wH(b.gop.kind, b.gop.n - b.gop.done) : 0, eP = b.pos;
-  const fits = w => { if (!alone) return true; const t = Math.max(eT + kmTrue(eP, w) / (v * NM), (w.act.due || H) - H) + wH(w.act.kind, w.act.n);
+  // (the haul's hours at the gear's own pace, gopUnitMin in 10-gear.js: the hooks a tub, the hauler, the upgrades, your energy; the plan's
+  // constant only when nobody is at the hauling station. Codex on PR #778: a bank line with a hauler, or a haddock line by hand, is far from it.
+  // Asked as if the haul were in hand now (who stands at the hauler follows b.gop, workCtx), and the deck as it was given back, MOBD too)
+  let hs = 0; try { hs = hsAt(b.pos, H); } catch (e){}
+  const gOf = s => s && {op:'haul', kind:s.kind, n:s.n, hooksPer:s.kind === 'line' ? s.hooks / Math.max(1, s.n) : 0, auto:s.kind === 'line' && isAuto(s.lk), sno:s.kind === 'teine' && !!(POTS[s.pot] || {}).sno, lep:isLepSet(s)};
+  const wH = (g, k, n) => { let m = NaN; if (g){ const s0 = b.status, g0 = b.gop, mb = MOBD; try { b.status = 'fishing'; b.gop = g; m = gopUnitMin(g, H, hs); } catch (e){} finally { b.status = s0; b.gop = g0; MOBD = mb; } } if (!isFinite(m)) m = (DRP2.work.trekk[k] || 0) * 60 / meEff(); return Math.max(0, n) * m / 60; };
+  const alone = why === 'energy' && !crewAboard().length && !lagOf(), v = Math.max(1, BOAT.vcruise || 7);
+  let eT = b.gop && b.gop.op === 'haul' ? wH(b.gop, b.gop.kind, b.gop.n - b.gop.done) : 0, eP = b.pos;
+  const fits = w => { if (!alone) return true; const t = Math.max(eT + kmTrue(eP, w) / (v * NM), (w.act.due || H) - H) + wH(gOf(mySets().find(s => s.fid === w.act.fid)), w.act.kind, w.act.n);
     if (t + plan2LegH(o, w, null, plan2P(o, 'H'), plan2Port(o, 'H'), v) > (S.energy || 0) / (ENERGY.sea * 60)) return false; eT = t; eP = w; return true; };
   const rest = pl.wps.slice(pl.idx), keep = rest.filter(w => w.leia || w.anchor || (w.port && (w.port !== o.M || holdTotal() >= 0.5 || w.port === o.home)) || (w.act && w.act.only === 'haul' && (!w.act.due || w.act.due <= H + DRP2.cutH) && fits(w)));
   for (let i = 0; i < keep.length; i++){ const w = keep[i]; if (w.act || w.port || w.anchor) continue; const nx = keep[i + 1]; w.fish = nx && nx.act && nx.act.due && nx.act.due > H ? Math.round((nx.act.due - H) * 10) / 10 : 0; }
