@@ -25,13 +25,36 @@ export default function (t){
     t.ok(h.includes('f1') && h.includes('f2') && DRP2.cutH === 3, 'mannskapet er slitne (ikke energien din): som før (' + JSON.stringify(h) + ')'); }
   // the haul at the gear's own pace (gopUnitMin, core/10-gear.js), not the plan's constant (Codex on PR #778): the hooks a tub and the hauler
   K.set('hsAt', () => 0.4); K.set('hsWork', () => 0.4);   // (calm sea; the wave field needs the map's tiles, not loaded in Node)
-  const one = (lk, n, due, hauler) => { const {S, o} = setup(15), home = K.portById(HOME0).p, H = S.t / 60, near = {x:home.x + 1, y:home.y};
-    S.equip = Object.assign({}, S.equip, {linehaler:hauler ? 1 : 0});
-    S.sets = [{id:'s3', vid:S.cur, fid:'f3', kind:'line', lk, n, hooks:n * K.LINE_KINDS[lk].hooks, a:{...near}, b:{x:near.x, y:near.y + 1}, tSet:S.t - 600}];
-    S.plan.wps = [{x:near.x, y:near.y, port:null, fish:0, act:{op:'cycle', kind:'line', n, fid:'f3', final:true, only:'haul', due:H + due}}, {x:home.x, y:home.y, port:HOME0, fish:0}];
-    S.plan.unsafe = [false, false]; plan2Cut(o, 'energy'); return hauls(S); };
-  { const h = one('bank', 4, 2, true);
-    t.ok(h.includes('f3'), 'fire stamper bankline med linehaler nær hjem, forfaller om to timer: trekkingen tar under en time og går opp i energien, så den trekkes (' + JSON.stringify(h) + ')'); }
-  { const h = one('hyse', 3, 1.5, false);
-    t.ok(!h.includes('f3'), 'tre stamper hyseline for hånd nær hjem, forfaller om halvannen time: nesten en time per stamp i ditt tempo går ikke opp i energien (' + JSON.stringify(h) + ')'); }
+  const v = () => Math.max(1, K.get('BOAT').vcruise || 7);
+  const one = (spec, due, equip, crew) => { const {S, o} = setup(15, crew), home = K.portById(HOME0).p, H = S.t / 60, at = {x:home.x + 1, y:home.y};
+    S.equip = Object.assign({}, S.equip, {linehaler:0, garnhaler:0, teinehaler:0}, equip || {});
+    S.sets = [Object.assign({id:'s3', vid:S.cur, fid:'f3', a:{...at}, b:{x:at.x, y:at.y + 1}, tSet:S.t - 600}, spec)];
+    S.plan.wps = [{x:at.x, y:at.y, port:null, fish:0, act:{op:'cycle', kind:spec.kind, n:spec.n, fid:'f3', final:true, only:'haul', due:H + due}}, {x:home.x, y:home.y, port:HOME0, fish:0}];
+    S.plan.unsafe = [false, false];
+    // what the haul takes, reckoned here on its own: the way out, the wait, the gear's own minutes a unit with the haul in hand (gopUnitMin),
+    // and the way home; the energy you have lasts S.energy / 4.2 % an hour before you fall asleep where you are (15-energy.js ENERGY.sea)
+    const b = S.boat, g = {op:'haul', kind:spec.kind, n:spec.n, hooksPer:spec.kind === 'line' ? spec.hooks / spec.n : 0, auto:false, sno:false, lep:false}, s0 = b.status;
+    b.status = 'fishing'; b.gop = g; const m = K.gopUnitMin(g, H, 0.4); b.status = s0; b.gop = null;
+    const need = Math.max(K.kmTrue(b.pos, at) / (v() * K.NM), due) + spec.n * m / 60 + K.plan2LegH(o, at, null, home, HOME0, v()), left = S.energy / (K.ENERGY.sea * 60);
+    plan2Cut(o, 'energy'); return {h:hauls(S), m, need, left}; };
+  const line = (lk, n) => ({kind:'line', lk, n, hooks:n * K.LINE_KINDS[lk].hooks});
+  { const r = one(line('bank', 4), 2, {linehaler:1});
+    t.ok(r.h.includes('f3'), 'fire stamper bankline med linehaler nær hjem, forfaller om to timer: trekkingen tar under en time og går opp i energien, så den trekkes (' + JSON.stringify(r.h) + ')'); }
+  { const r = one(line('hyse', 3), 1.5);
+    t.ok(!r.h.includes('f3'), 'tre stamper hyseline for hånd nær hjem, forfaller om halvannen time: nesten en time per stamp i ditt tempo går ikke opp i energien (' + JSON.stringify(r.h) + ')'); }
+  // an energy rule, not a gear rule (the independent check on b1a039ab0): line, nets and pots, by hand and with the hauler, few and many,
+  // soon and later. A haul is kept exactly when the way out, the wait, the haul and the way home are done before the energy runs out, so
+  // what is kept never leaves you asleep by the gear; what would, stands
+  { const G = [['line hyse', n => line('hyse', n), {}], ['line bank haler', n => line('bank', n), {linehaler:1}], ['garn', n => ({kind:'garn', n}), {}],
+      ['garn haler', n => ({kind:'garn', n}), {garnhaler:1}], ['teiner', n => ({kind:'teine', pot:'big', n}), {}], ['teiner haler', n => ({kind:'teine', pot:'big', n}), {teinehaler:1}]];
+    const bad = [], seen = {}; let n0 = 0;
+    for (const [nm, mk, eq] of G) for (const n of [2, 6, 15, 40]) for (const due of [0.5, 2]){ const r = one(mk(n), due, eq), kept = r.h.includes('f3'); n0++;
+      if (!isFinite(r.m) || kept !== (r.need <= r.left)) bad.push([nm, n, due, kept, Math.round(r.need * 100) / 100, Math.round(r.left * 100) / 100]);
+      const k = nm.split(' ')[0]; seen[k] = seen[k] || [0, 0]; seen[k][kept ? 0 : 1]++; }
+    t.ok(!bad.length, n0 + ' trekkinger med line, garn og teiner, for hånd og med haler: beholdt nøyaktig når vei ut, venting, trekking og vei hjem er ferdig før energien er brukt opp (avvik: ' + JSON.stringify(bad) + ')');
+    t.ok(['line', 'garn', 'teiner'].every(k => seen[k] && seen[k][0] > 0 && seen[k][1] > 0), 'regelen virker på alt redskapet: for hver type både beholdt og stående (' + JSON.stringify(seen) + ')'); }
+  // the watch below in the bunk is aboard: you falling asleep wakes one of them to the helm and the gear (fallAsleep → bunkWake), so you are
+  // not alone and the hauls are kept as before (the independent check on b1a039ab0: crewAboard() without the bunks counted her alone)
+  { const {S, o} = setup(15, [{name:'Ola Nordmann', attr:{sjo:3}, bunk:'auto'}]); plan2Cut(o, 'energy'); const h = hauls(S);
+    t.ok(h.includes('f1') && h.includes('f2'), 'mannskap i køya er om bord: ikke alene, alt som forfaller innen tre timer trekkes som før (' + JSON.stringify(h) + ')'); }
 }
