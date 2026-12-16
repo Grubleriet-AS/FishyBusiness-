@@ -2028,8 +2028,10 @@ def main():
                 H[k] = {'sub': hid(k), 'role': 'authenticated'}; sql("select public.tm_hello('{}')", H[k], 'authenticated')
             srv = lambda q: sql(q, None, 'service_role')
             nxt = lambda: {r['p']: r for r in json.loads(srv("select public.audit_next(40)"))}
+            # (an account read before waits 30 minutes, 5 with an open bok mark, 20261215200000_egress_ned.sql: here the time has passed)
+            ago = lambda k, m: srv("update public.save_audit set at = now() - interval '%d minutes' where player_id = '%s'" % (m, hid(k)))
             def done(k, res):
-                r = nxt().get(hid(k)); return json.loads(srv("select public.audit_done('%s', %d, '%s', '%s')" % (hid(k), r['rev'], r['at'], json.dumps(res)))) if r else None
+                ago(k, 31); r = nxt().get(hid(k)); return json.loads(srv("select public.audit_done('%s', %d, '%s', '%s')" % (hid(k), r['rev'], r['at'], json.dumps(res)))) if r else None
             whole = lambda drift=2000, books=True: {'ok': True, 'books': books, 'cash': 50000, 'drift': drift, 'breaks': [], 'up': 0, 'n': 40}
             broke = lambda jump, drift: {'ok': True, 'books': True, 'cash': 50000 + jump, 'drift': drift, 'breaks': [{'i': 7, 't': 100, 'jump': jump, 'bal': 50000 + jump}], 'up': jump, 'n': 41}
             rose = lambda drift: {'ok': True, 'books': True, 'cash': 815500, 'drift': drift, 'breaks': [], 'up': 0, 'n': 40}
@@ -2039,6 +2041,13 @@ def main():
             hsave('Ba', 15000, 'sjark', debt=20000); hsave('Ba', 16000, 'sjark', debt=20000)
             BK['next'] = hid('Ba') in nxt(); BK['whole'] = done('Ba', whole(5000)); BK['after'] = hid('Ba') in nxt()
             BK['row'] = sql("select drift || ':' || (clean_at is not null) from public.save_audit where player_id = '%s'" % hid('Ba'))
+            # 15.12.2026 (20261215200000_egress_ned.sql, the egress): a new save of an account read before waits 30 minutes, 5 with an open bok mark
+            H['Bt'] = {'sub': hid('Bt'), 'role': 'authenticated'}; sql("select public.tm_hello('{}')", H['Bt'], 'authenticated')
+            hsave('Bt', 15000, 'sjark'); BK['tFirst'] = hid('Bt') in nxt(); done('Bt', whole(2000))
+            hsave('Bt', 15001, 'sjark'); BK['tNow'] = hid('Bt') in nxt(); ago('Bt', 29); BK['t29'] = hid('Bt') in nxt(); ago('Bt', 31); BK['t31'] = hid('Bt') in nxt()
+            done('Bt', broke(3722, 5722)); BK['tF'] = [f['open'] for f in bflags('Bt')]
+            hsave('Bt', 15002, 'sjark'); ago('Bt', 4); BK['tBok4'] = hid('Bt') in nxt(); ago('Bt', 6); BK['tBok6'] = hid('Bt') in nxt()
+            srv("update public.save_audit set rev = (select rev from public.saves where player_id = '%s') where player_id = '%s'" % (hid('Bt'), hid('Bt')))
             # the switch off: 3 722 kr written in is marked, the save stands, and the same breach read once more is not a second one
             hsave('Ba', 19722, 'sjark', debt=20000); BK['small'] = done('Ba', broke(3722, 8722)); BK['smallF'] = bflags('Ba'); BK['smallCash'] = cashOf('Ba')
             sql("update public.saves set rev = rev + 1 where player_id = '%s'" % hid('Ba')); done('Ba', dict(broke(3722, 8722), breaks=[{'i': 9, 't': 160, 'jump': 3722, 'bal': 53722}])); BK['again'] = bflags('Ba')
@@ -2361,6 +2370,8 @@ def main():
         g = BK.get
         print(ok(not g('err') and g('next') is True and (g('whole') or {}).get('whole') is True and g('after') is False and g('row') == '5000:true'),
               'Steg 176: a save not read yet is handed to the audit once, and a whole one is noted with its drift', {k: g(k) for k in ('err', 'next', 'whole', 'after', 'row')})
+        print(ok(not g('err') and g('tFirst') is True and g('tNow') is False and g('t29') is False and g('t31') is True and g('tF') == [True] and g('tBok4') is False and g('tBok6') is True),
+              '15.12.2026 (the egress): an account never read goes at once; a new save of one read before waits 30 minutes, and 5 with an open bok mark', {k: g(k) for k in ('err', 'tFirst', 'tNow', 't29', 't31', 'tF', 'tBok4', 'tBok6')})
         print(ok((g('small') or {}).get('whole') is False and (g('small') or {}).get('restore') is None and [(f['over'], f['n'], f['open']) for f in g('smallF') or []] == [(3722, 1, True)] and g('smallCash') == '19722' and [f['n'] for f in g('again') or []] == [1]),
               'Steg 176: 3 722 kr written in is a mark of the kind bok; with the switch off the save stands, and the same breach read again is not a second one', {k: g(k) for k in ('small', 'smallF', 'smallCash', 'again')})
         print(ok(g('manual') == [True, 'ok'] and g('manualCash') == '15000' and g('fix') == '1' and [f['kind'] for f in g('pend') or []] == ['tilbake'] and g('hist') == '15000,15000' and g('prev') == '19722'),

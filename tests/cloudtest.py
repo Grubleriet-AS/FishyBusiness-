@@ -151,6 +151,15 @@ async def main():
         check(wp and wp[0]['boat'] and wp[0]['vtype'] and abs(wp[0]['x'] - pos['x']) < 0.01 and isinstance(wp[0].get('fs'), int) and wp[0].get('lk', '').count('.') == 11 and isinstance(wp[0].get('ck'), str) and wn and w['n'] and w['n']['name'] == 'Fjordbris' and w['n']['L'] > 5
               and 'Spiller' in w['card'] and 'Fjordbris' in w['card'] and 'Eier' in w['card'] and 'Kystjenta' in w['card'] and '12 år og' in w['card'],
               "the shared world: my boat's place, name, type and sea time go up, and another player's boat near by shows among the boats, with an AIS card that names the owner and the sea time", {'put': wp[0] if wp else None, 'peer': w['n']})
+        # pos_world2 (20261215200000_egress_ned.sql): the same boat as an array in PW2_KEYS' order comes out as the same peer, and pos_world is not asked
+        q0 = replies['pos_world'][0]
+        replies['pos_world2'] = [[q0['id'], 'Havørn', q0['vtype'], q0['x'], q0['y'], q0['hd'], q0['v'], q0['st'], '', '', '', '', 'Kystjenta', q0['fs'], q0['age']]]; n0 = len(calls)
+        w2 = await pg.evaluate("async () => { WORLDP.last = 0; await worldTick(); const p = PEERS[0]; return p ? {id:p.id, boat:p.boat, vtype:p.vtype, x:p.x, user:p.user, fs:p.fs, st:p.st, n:PEERS.length} : null; }")
+        wo2 = [c[0] for c in calls[n0:] if c[0] in ('pos_world', 'pos_world2')]
+        check(w2 and w2['n'] == 1 and w2['id'] == q0['id'] and w2['boat'] == 'Havørn' and w2['vtype'] == q0['vtype'] and abs(w2['x'] - q0['x']) < 1e-9 and w2['user'] == 'Kystjenta' and w2['fs'] == q0['fs'] and w2['st'] == 'sailing' and wo2 == ['pos_world2'],
+              'pos_world2: the boats come as arrays (half the bytes) and are read as the same boats, without asking pos_world', {'peer': w2, 'calls': wo2})
+        replies['pos_world2'] = 404   # (the rest: a database before it, pos_world as before)
+        await pg.evaluate("WORLDP.no2 = false")
         # the paint goes along (20261007090000_livery.sql), and the other player's paint comes down to her model; a server without it yet
         # (404 for a call with liv) gets the place without the paint, and the shared world stays on
         replies['pos_world'][0]['liv'] = 'h:gul'; n0 = len(calls)

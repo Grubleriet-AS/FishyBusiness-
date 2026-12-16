@@ -16,6 +16,12 @@ function worldSig(){ const b = S && S.boat; if (!b) return ''; const pl = S.plan
 // minute, for the AIS far off, the leaderboards and the others' games that cannot reach the relay (docs/planer/drift-billig-og-stabil.md
 // V2 A, 17.11.2026: pos_put and pos_world were a third of all calls). A change she makes (worldSig) and the page coming back go at once.
 const WORLD_RT_MS = 60000;
+// the order of pos_world2's arrays (supabase/migrations/20261215200000_egress_ned.sql): each is made back into pos_world's object
+const PW2_KEYS = ['id', 'boat', 'vtype', 'x', 'y', 'hd', 'v', 'st', 'liv', 'lk', 'ck', 'rt', 'user', 'fs', 'age'];
+function pw2Rows(list){
+  if (!Array.isArray(list)) return list;
+  return list.map(a => { if (!Array.isArray(a)) return a; const o = {}; PW2_KEYS.forEach((k, i) => { o[k] = a[i]; }); return o; });
+}
 async function worldTick(timed){
   // (the tick comes every 15 s, so a minute since the last can be up to 75 s: it goes when 44 s have passed, every 45 or 60 s)
   if (timed === true && RT.st === 'open' && Date.now() - WORLDP.last < WORLD_RT_MS - 16000) return;
@@ -44,7 +50,10 @@ async function worldTick(timed){
       if ('rt' in a){ WORLDP.noRt = true; delete a.rt; } else if ('lk' in a){ WORLDP.noLk = true; delete a.lk; delete a.ck; } else if ('fs' in a){ WORLDP.noFs = true; delete a.fs; } else if ('liv' in a){ WORLDP.noLiv = true; delete a.liv; } else throw e; } }
     // every active player, whatever the distance (pos_world, supabase/migrations/20261008120000_pos_world.sql); the boats within WORLD_R
     // come with their paint. A database without it (404) gives the boats near by, as before.
-    let list; if (!WORLDP.noAll){ try { list = await cloudRpc('pos_world', {x:b.pos.x, y:b.pos.y, r:WORLD_R}); } catch (e){ if (!/ 404$/.test(e.message)) throw e; WORLDP.noAll = true; } }
+    // pos_world2 gives each boat as an array (PW2_KEYS) instead of an object, half the bytes (supabase/migrations/20261215200000_egress_ned.sql);
+    // a database without it yet (404) gets pos_world as before
+    let list; if (!WORLDP.noAll && !WORLDP.no2){ try { list = pw2Rows(await cloudRpc('pos_world2', {x:b.pos.x, y:b.pos.y, r:WORLD_R})); } catch (e){ if (!/ 404$/.test(e.message)) throw e; WORLDP.no2 = true; } }
+    if (!list && !WORLDP.noAll){ try { list = await cloudRpc('pos_world', {x:b.pos.x, y:b.pos.y, r:WORLD_R}); } catch (e){ if (!/ 404$/.test(e.message)) throw e; WORLDP.noAll = true; } }
     if (!list && WORLDP.noAll) list = await cloudRpc('pos_near', {x:b.pos.x, y:b.pos.y, r:WORLD_R});
     list = list || []; const now = Date.now();
     PEERS.length = 0; for (const q of list) PEERS.push({...q, at:now - (q.age || 0) * 1000});
