@@ -99,3 +99,8 @@ Ingenting av dette er bygd. Jonas gjennomgår resultatene først (16.12.2026).
 - **B:** godta den som en del av F5.
 
 Rekkefølgen i fase 2, med anbefalingene: V4 og V5 først (de gjør målingene til å stole på), så V2 og V3 (tid som går tapt), så V1. `tests/fangstlik.py` er sjekken for hver av dem: en retting skal gi likt resultat mellom måtene den gjelder.
+
+## Status
+
+- **FM1 (steg 266):** ferdig 16.12.2026 (`4afe940`, PR #768 mot arbeidsgrenen). Ingenting i spillet er endret.
+- **FM2 (steg 267):** venter på Jonas' gjennomgang og valgene V1–V5; startmeldingen er `docs/planer/start/267.md`.
