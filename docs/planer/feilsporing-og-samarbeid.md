@@ -191,7 +191,7 @@ FS1 først: det tar timer, og det lukker den største faren (en push til `main` 
 - **Om `SLIPP_KEY` er satt** kan verken Claude Code eller Codex se. Jonas sjekker det i FS1 før regelen settes.
 - **Bruk per funksjon** (FS5) finnes ikke for alt. Planen lukker bare der bruken kan telles.
 - **Om de to kanariene med null økter** har en annen grunn enn den fra 13.12.2026, er ikke sjekket.
-- **Codex' 30–50 hendelser i sporet** er ikke målt mot grensen på 2000 tegn. FS3 måler før tallet settes.
+- **Codex' 30–50 hendelser i sporet** er målt i FS3 (16.12.2026): vakta sender sporet uten kutt, og med 45 av de lengste innslagene blir meldingen 2 113 tegn. `SPOR_N` er 40 (1 888 tegn i verste fall).
 
 ## Hva planen ikke gjør
 
@@ -206,8 +206,8 @@ FS1 først: det tar timer, og det lukker den største faren (en push til `main` 
 |---|---|---|
 | FS1 | 258 | ferdig 15.12.2026 (`74a9b28`): regelen på `main` prøvd av tre slipp, push-vakten i Codex Cloud sett i en ny økt, krysskontrollen i bruk på PR #727 |
 | FS2 | 259 | ferdig (`8c7c6eec4`, 16.12.2026, versjon `1488af603afa` rullet ut til testutgaven via [PR #727](https://github.com/Grubleriet-AS/FishyBusiness-/pull/727)) |
-| FS3 | 260 | klar, startmelding i `docs/planer/start/260.md` |
-| FS4 | 261 | venter på 258 |
+| FS3 | 260 | bygd og testet 16.12.2026 (PR-gren `claude/fs3-spor`), venter på Codex' kontroll og Jonas' klikk (`10f-cloud.js` og `02-format-state.js` er `hoy`); `SPOR_N` 40 etter målingen («Sporet utvidet» i `docs/systemer/tilbakemelding-og-admin.md`); autonav-kallene venter på steg 143 |
+| FS4 | 261 | klar, startmelding i `docs/planer/start/261.md` |
 | FS5 | 262 | venter på 263 |
 | FS6 | 263 | venter på 258 |
 | FS7 | 264 | venter på 258 |
