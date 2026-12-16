@@ -3692,15 +3692,15 @@ Kystmegleren: boats players sell to each other (B1–B8 in docs/planer/etter-ton
   - 42 `receipt(nm, w, s)`
   - 52 `act0(a, d)`
 
-## `src/js/ui/05b-work.js` (280 linjer)
+## `src/js/ui/05b-work.js` (284 linjer)
 
 the Mannskap page in the drawer (once «Arbeid»): the samhold on top, «På dekk nå» as chips of who stands where, and one card per
 
 - **1** the Mannskap page in the drawer (once «Arbeid»): the samhold on top, «På dekk nå» as chips of who stands where, and one card per
 - **40** «På dekk nå» (Jonas 23.10.2026: brikker): who stands where, nothing to tap, and in one line what waits on deck
-- **97** the orders (Mannskapsstyring S4, docs/planer/mannskapsstyring.md; the core: core/13-work.js POST_ST, postOf, ordRest, core/04-crew.js
-  - 235 `lagCardHtml()`
-  - 249 `energyUi()`
+- **100** the orders (Mannskapsstyring S4, docs/planer/mannskapsstyring.md; the core: core/13-work.js POST_ST, postOf, ordRest, core/04-crew.js
+  - 239 `lagCardHtml()`
+  - 253 `energyUi()`
 
 ## `src/js/ui/05d-plan2.js` (328 linjer)
 
@@ -4881,27 +4881,30 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 1984 `legDrop(hips, feet, L, most)`
   - 2003 `seaLegs(s, inp)`
 
-## `src/js/view3d/00-head.js` (190 linjer)
+## `src/js/view3d/00-head.js` (211 linjer)
 
 - **2** 3D VIEW (plain WebGL, no dependencies)
   - 62 `pxTick(dt, fps, now)`
   - 70 `qualSet()`
-  - 89 `qmDown(why)`
-  - 97 `qmAlive(on)`
-  - 102 `qmCrashCheck()`
-  - 110 `qmFrame(rdt, now)`
-  - 116 `qualTick(dt, fps, now)`
-- **162** math
-  - 163 `persp(fovy, asp, n, f)`
-  - 164 `viewDir(f, up)`
-  - 171 `mul(a, b)`
-  - 172 `model(px, py, pz, yaw, pitch, roll)`
-- **180** noise
-  - 181 `vn2(x, y, s)`
-  - 185 `vnh(a, b, s)`
-  - 186 `fbm(x, y, o, s)`
-  - 187 `ridged(x, y)`
-  - 188 `rng(seed)`
+  - 95 `aqSave()`
+  - 96 `aqTop()`
+  - 98 `qmDown(why)`
+  - 106 `qmAlive(on)`
+  - 111 `qmCrashCheck()`
+  - 119 `qmFrame(rdt, now)`
+  - 125 `qualTick(dt, fps, now)`
+  - 150 `aqTrial(dt, fps, now)`
+- **183** math
+  - 184 `persp(fovy, asp, n, f)`
+  - 185 `viewDir(f, up)`
+  - 192 `mul(a, b)`
+  - 193 `model(px, py, pz, yaw, pitch, roll)`
+- **201** noise
+  - 202 `vn2(x, y, s)`
+  - 206 `vnh(a, b, s)`
+  - 207 `fbm(x, y, o, s)`
+  - 208 `ridged(x, y)`
+  - 209 `rng(seed)`
 
 ## `src/js/view3d/01-shaders.js` (1099 linjer)
 
