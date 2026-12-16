@@ -21,13 +21,14 @@ def check(c, what, extra=''): print(('OK  ' if c else 'FEIL') + ' ' + what + (('
 RUN = """([L, secs, lvl, q, o]) => { o = o || {}; const D = G3._debug, Q = D.QUAL, A = D.AQ;
   if (!o.keep){ A.tr = null; A.hit = {miss:{}, nog:{}}; A.ses = {miss:{}, nog:{}}; A.bad = A.good = A.sf = 0; localStorage.removeItem('dsb_qauto'); }
   toastClear(); Q.fix = !!o.fix; S.settings.q3d = q || 'auto'; Q.lvl = lvl; Q.capT = -1e9;
-  let now = 1e7; const seen = [], taps = (o.taps || []).slice();
+  let now = 1e7, lv = -1, k = 0; const seen = [], taps = (o.taps || []).slice();
   for (let i = 0; i < secs * 10; i++){
-    while (taps.length && taps[0][0] * 10 <= i){ const w = taps.shift()[1]; if (w === 'qm') D.qmDown('test'); else G3.quality(w); }
-    D.qualTick(0.1, L[Math.min(Q.lvl, L.length - 1)], now); now += 100; if (seen[seen.length - 1] !== Q.lvl) seen.push(Q.lvl); }
+    while (taps.length && taps[0][0] * 10 <= i){ const w = taps.shift()[1]; if (w === 'qm') D.qmDown('test'); else { S.settings.q3d = w; G3.quality(w); } }   // (the phone's order: the setting, then G3.quality)
+    if (Q.lvl !== lv){ lv = Q.lvl; k = 0; } const f = L[Math.min(Q.lvl, L.length - 1)], fps = Array.isArray(f) ? (k % 10 === 9 ? f[1] : f[0]) : f; k++;   // ([a, b]: b the last tick of every second)
+    D.qualTick(0.1, fps, now); now += 100; if (seen[seen.length - 1] !== Q.lvl) seen.push(Q.lvl); }
   const st = JSON.parse(localStorage.getItem('dsb_qauto') || 'null'), n = k => st ? Object.fromEntries(Object.entries(st[k]).map(([l, v]) => [l, v.length])) : {};
   const ts = document.getElementById('toast'), told = ts.classList.contains('on') ? ts.textContent : '';
-  Q.fix = true; S.settings.q3d = 'auto';
+  Q.fix = !o.live; S.settings.q3d = 'auto';   // (live: the level stays auto's after, for a toast that waits)
   return {lvl:Q.lvl, seen, ses:Object.keys(A.ses.miss).map(Number), sesNog:Object.keys(A.ses.nog).map(Number), hit:n('miss'), nog:n('nog'), told, trial:!!A.tr}; }"""
 
 
@@ -73,14 +74,31 @@ async def main():
         check(r['lvl'] == 0 and r['ses'] == [1, 2], 'tapping Auto again in a trial does not stop it', r)
         r = await pg.evaluate(RUN, [PIX, 7, 2, None, {'taps': [[6, 'high']]}])
         check(not r['trial'] and r['lvl'] == 2 and not r['ses'], 'choosing a level by hand ends the trial, with no strike', r)
+        r = await pg.evaluate(RUN, [[60, 40, 40], 8.5, 2, None, {'taps': [[3, 'mid'], [4, 'auto']]}]); c = await pg.evaluate(RUN, [[60, 40, 40], 9.5, 2, None, {'taps': [[3, 'mid'], [4, 'auto']]}])
+        check(r['seen'] == [2, 1] and not r['trial'] and c['seen'] == [2, 1, 0], 'a level chosen in the phone and Auto again: the 5 s start over (no slow seconds carried from before)', [r['seen'], c['seen']])
+        r = await pg.evaluate(RUN, [[60, [30, 200], 36], 30, 2, None])
+        check(r['lvl'] == 0 and r['seen'] == [2, 1, 0], 'a trial judges the mean, not the last reading (Mid 30 with 200 each second\'s last tick: mean 47, steps on)', r)
         r = await pg.evaluate(RUN, [[60, 60, 60, 48], 5, 3, None])
         check(r['lvl'] == 2, 'ultra goes back to High after 3 s under 50', r)
+        # the toast waits while the time away is played back, and is dropped when the player chose a level meanwhile
+        await pg.evaluate("() => { CATCH_LEFT = 5; }")
+        r = await pg.evaluate(RUN, [PIX, 30, 2, None, {'live': True}])
+        await pg.evaluate("() => { CATCH_LEFT = 0; }"); await pg.wait_for_timeout(5600)
+        w = await pg.evaluate("() => { const t = document.getElementById('toast'); return t.classList.contains('on') ? t.textContent : ''; }")
+        check(not r['told'] and 'Lav' in w, 'during the time away nothing is shown; after it, the toast comes', [r['told'], w[:40]])
+        await pg.evaluate("() => { CATCH_LEFT = 5; }")
+        await pg.evaluate(RUN, [PIX, 30, 2, None, {'live': True}]); await pg.evaluate("() => { toastClear(); S.settings.q3d = 'low'; G3.quality('low'); CATCH_LEFT = 0; }"); await pg.wait_for_timeout(5600)
+        w = await pg.evaluate("() => { const t = document.getElementById('toast'); return t.classList.contains('on') ? t.textContent : ''; }")
+        check('Auto har satt' not in w, 'a level chosen by hand meanwhile: no Auto toast', w[:40])
+        await pg.evaluate("() => { S.settings.q3d = 'auto'; }")
         await ctx.close()
         # the next start: two strikes within 7 days hold, one does not, old ones are forgotten
         now = int(time.time() * 1000)
         for st, want, what in [({'2': [now]}, 2, 'one strike on High from an earlier session: the start is on High'),
                                ({'2': [now - 864e5, now]}, 1, 'two strikes on High this week: the next start is on Mid'),
-                               ({'2': [now - 9 * 864e5, now - 8 * 864e5]}, 2, 'two strikes 8 days old: forgotten, the start is on High')]:
+                               ({'2': [now - 9 * 864e5, now - 8 * 864e5]}, 2, 'two strikes 8 days old: forgotten, the start is on High'),
+                               ({'2': [now - 8.5 * 864e5, now - 864e5]}, 2, 'two strikes 7.5 days apart: not within a week, the start is on High'),
+                               ({'2': [now - 6.9 * 864e5, now - 6 * 864e5]}, 1, 'two strikes, the second 6 days ago: still held (7 days from the second)')]:
             ctx, pg = await page(b, errs, {'v': 'b', 'miss': st, 'nog': {}})
             check(await pg.evaluate("G3._debug.QUAL.lvl") == want, what, st)
             await ctx.close()

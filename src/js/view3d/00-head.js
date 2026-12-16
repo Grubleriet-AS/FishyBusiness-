@@ -91,15 +91,16 @@ const G3 = (() => {
   // strike: miss, a level that missed AQ_LO; nog, a level that Low did not beat. One strike holds for the session, two within AQ_DAYS
   // hold on the device (Magnus 16.12.2026: one slow spell in a busy harbour should not cost a week of High)
   const AQ_KEY = 'dsb_qauto', AQ_VER = 'b', AQ_DAYS = 7, AQ_LO = 50, AQ_UP = 57;
-  const AQ = {hit:{miss:{}, nog:{}}, ses:{miss:{}, nog:{}}, tr:null, bad:0, good:0, sf:0};
+  const AQ = {hit:{miss:{}, nog:{}}, ses:{miss:{}, nog:{}}, tr:null, bad:0, good:0, sf:0, set:null};
   try { const v = JSON.parse(localStorage.getItem(AQ_KEY) || 'null');
-    if (v && v.v === AQ_VER) for (const k of ['miss', 'nog']) for (const l in v[k] || {}){ const ts = (v[k][l] || []).filter(t => Date.now() - t < AQ_DAYS * 864e5); if (ts.length) AQ.hit[k][l] = ts; } } catch (e){}
+    if (v && v.v === AQ_VER) for (const k of ['miss', 'nog']) for (const l in v[k] || {}){ const ts = (v[k][l] || []).filter(t => Date.now() - t < 2 * AQ_DAYS * 864e5); if (ts.length) AQ.hit[k][l] = ts; } } catch (e){}
   function aqSave(){ try { localStorage.setItem(AQ_KEY, JSON.stringify({v:AQ_VER, miss:AQ.hit.miss, nog:AQ.hit.nog})); } catch (e){} }
-  const aqStruck = (k, l) => !!AQ.ses[k][l] || (AQ.hit[k][l] || []).length >= 2;
+  // (two strikes within AQ_DAYS hold for AQ_DAYS from the second)
+  const aqStruck = (k, l) => { const t = AQ.hit[k][l] || []; return !!AQ.ses[k][l] || (t.length >= 2 && t[1] - t[0] < AQ_DAYS * 864e5 && Date.now() - t[1] < AQ_DAYS * 864e5); };
   function aqStrike(k, l){ AQ.ses[k][l] = true; AQ.hit[k][l] = (AQ.hit[k][l] || []).concat(Date.now()).slice(-2); }
   // (Magnus 16.12.2026: the player is told, and where to choose a level of their own)
   function aqTell(lvl){
-    if (typeof toastAsk !== 'function' || QUAL.lvl !== lvl) return;
+    if (typeof toastAsk !== 'function' || QUAL.lvl !== lvl || qualSet() !== 'auto') return;
     if ((typeof booting === 'function' && booting()) || (typeof awayQuiet === 'function' && awayQuiet())) return void setTimeout(() => aqTell(lvl), 5000);
     const en = S.lang === 'en', name = (en ? ['Low', 'Medium', 'High'] : ['Lav', 'Middels', 'Høy'])[lvl];
     toastAsk(en ? 'Graphics on Auto set to ' + name + ' for a smoother picture. Prefer another level? Choose it under Settings → Graphics.'
@@ -112,7 +113,7 @@ const G3 = (() => {
     if (QUAL.fix || qualSet() !== 'auto') return false;
     if (AQ.tr) QUAL.lvl = AQ.tr.from;   // (a crash in a trial counts from the level the trial left, not one more down)
     const lvl = Math.max(0, Math.min(QM.cap, QUAL.lvl) - 1);
-    QM.cap = lvl; QM.last = why; QUAL.lvl = Math.min(QUAL.lvl, lvl); QUAL.capT = performance.now(); QU.good = QU.bad = 0; AQ.tr = null; AQ.bad = AQ.good = 0;
+    QM.cap = lvl; QM.last = why; QUAL.lvl = Math.min(QUAL.lvl, lvl); QUAL.capT = performance.now(); QU.good = QU.bad = 0; AQ.tr = null; AQ.bad = AQ.good = AQ.sf = 0;
     try { localStorage.setItem(QM_KEY, JSON.stringify({lvl, t:Date.now(), why})); } catch (e){}
     return true;
   }
@@ -140,7 +141,8 @@ const G3 = (() => {
     if (PGFX.fps && fps >= PGFX.fps * 0.85) fps = 60;   // (frames held back by the player's cap are not a slow device)
     if (!QM.chk){ QM.chk = true; qmCrashCheck(); }
     pxTick(dt, fps, now);
-    if (qualSet() !== 'auto' || QUAL.fix || !fps){ AQ.tr = null; return QUAL.lvl; }
+    const set = qualSet(); if (set !== AQ.set){ AQ.set = set; AQ.tr = null; AQ.bad = AQ.good = AQ.sf = 0; }   // (any change of the setting, however it was made, starts the counting over)
+    if (set !== 'auto' || QUAL.fix || !fps){ AQ.tr = null; return QUAL.lvl; }
     if (QUAL.lvl > QM.cap) QUAL.lvl = QM.cap;
     if (!AQ.tr && QUAL.lvl < 3 && QUAL.lvl > aqTop()) QUAL.lvl = aqTop();
     if (QUAL.lvl === 3){
