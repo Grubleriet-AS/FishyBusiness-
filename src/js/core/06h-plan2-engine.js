@@ -321,7 +321,13 @@ function plan2WxHome(o, H, wx){
 function plan2Cut(o, why){
   const b = S.boat, pl = S.plan, H = S.t / 60; if (!pl || pl.cut) return; pl.cut = why;
   // (a haul due within three hours is still done: she waits by the gear for it, without the jig; the rest stands until tomorrow)
-  const rest = pl.wps.slice(pl.idx), keep = rest.filter(w => w.leia || w.anchor || (w.port && (w.port !== o.M || holdTotal() >= 0.5 || w.port === o.home)) || (w.act && w.act.only === 'haul' && (!w.act.due || w.act.due <= H + DRP2.cutH)));
+  // (out of energy and alone aboard, only when the wait, the haul at your slower pace and the way home fit in the energy left: asleep alone
+  // she drifts with nobody hauling. Tilbakemelding #1245, 16.12.2026: ten tubs due in two hours at 15 %, and the skipper fell asleep by the gear)
+  const alone = why === 'energy' && !crewAboard().length && !lagOf(), v = Math.max(1, BOAT.vcruise || 7), wH = (k, n) => Math.max(0, n) * (DRP2.work.trekk[k] || 0) / meEff();
+  let eT = b.gop && b.gop.op === 'haul' ? wH(b.gop.kind, b.gop.n - b.gop.done) : 0, eP = b.pos;
+  const fits = w => { if (!alone) return true; const t = Math.max(eT + kmTrue(eP, w) / (v * NM), (w.act.due || H) - H) + wH(w.act.kind, w.act.n);
+    if (t + plan2LegH(o, w, null, plan2P(o, 'H'), plan2Port(o, 'H'), v) > (S.energy || 0) / (ENERGY.sea * 60)) return false; eT = t; eP = w; return true; };
+  const rest = pl.wps.slice(pl.idx), keep = rest.filter(w => w.leia || w.anchor || (w.port && (w.port !== o.M || holdTotal() >= 0.5 || w.port === o.home)) || (w.act && w.act.only === 'haul' && (!w.act.due || w.act.due <= H + DRP2.cutH) && fits(w)));
   for (let i = 0; i < keep.length; i++){ const w = keep[i]; if (w.act || w.port || w.anchor) continue; const nx = keep[i + 1]; w.fish = nx && nx.act && nx.act.due && nx.act.due > H ? Math.round((nx.act.due - H) * 10) / 10 : 0; }
   if (keep.some(w => w.fish > 0)) pl.noJig = true;
   pl.wps = pl.wps.slice(0, pl.idx).concat(keep); if (pl.unsafe) pl.unsafe = pl.unsafe.slice(0, pl.idx).concat(keep.map(() => false));
