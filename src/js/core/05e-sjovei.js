@@ -1117,7 +1117,8 @@ function sjvSweep(n, A, H, gs, on){
 
 // ---- Ø11.8: the fairway: the speed limits and the cardinal marks (docs/systemer/sjofart-og-lover.md kap. 9) ----
 // The speed limits (src/data/fart.json and fart-r.b64, tools/fart/fart.py). The state's limits for commercial vessels: Kystverket's
-// layer of FOR-2021-12-16-3622 (74 areas, NLOD 2.0, fetched 12.11.2026), each rasterised at 20 m as runs per row (fart-r, a data element
+// layer of FOR-2021-12-16-3622 (74 areas, NLOD 2.0, fetched 12.11.2026), each rasterised at 20 m as runs per row (the data element hfl-r, a
+// name without «fart», which school and office web filters stop with HTTP 403 in data/<id>-<hash>.bin, klynge:5b3cae73; a data element
 // the build takes out of the page and the page fetches late, as the models; until it has come there are no areas). Where an area holds
 // (in its period), its limit is the one, also when it is higher than the harbour's; where none does, Jonas' choice V4 A (28.10.2026):
 // 5 knots within half a kilometre of every harbour point (PORTS). Jonas 12.11.2026, «enig med ditt forslag» to both: the regulation's
@@ -1152,10 +1153,10 @@ function fartRunsFrom(b){
 function fartRuns(){
   if (FART.R !== null) return FART.R;
   let b = null;
-  if (typeof DATAB !== 'undefined' && DATAB.has('fart-r')) b = DATAB.get('fart-r');
-  else if (typeof document !== 'undefined'){ const el = document.getElementById('fart-r'); if (el && !(el.dataset && el.dataset.src) && el.textContent.trim()) b = b64bytes(el.textContent.trim()); }
-  if (!b){ if (typeof MODELS !== 'undefined' && MODELS.failed && MODELS.failed.includes('fart-r')) FART.R = false; return FART.R === false ? false : null; }
-  FART.R = fartRunsFrom(b) || false; FART.last = null; if (typeof DATAB !== 'undefined') DATAB.delete('fart-r');
+  if (typeof DATAB !== 'undefined' && DATAB.has('hfl-r')) b = DATAB.get('hfl-r');
+  else if (typeof document !== 'undefined'){ const el = document.getElementById('hfl-r'); if (el && !(el.dataset && el.dataset.src) && el.textContent.trim()) b = b64bytes(el.textContent.trim()); }
+  if (!b){ if (typeof MODELS !== 'undefined' && MODELS.failed && MODELS.failed.includes('hfl-r')) FART.R = false; return FART.R === false ? false : null; }
+  FART.R = fartRunsFrom(b) || false; FART.last = null; if (typeof DATAB !== 'undefined') DATAB.delete('hfl-r');
   return FART.R;
 }
 // in area i at cell (cx, cy) (game metres / R)

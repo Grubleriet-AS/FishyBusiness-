@@ -7,7 +7,7 @@
 //   for_3d        and the data the 3D view waits for (ui/11-boot.js dataLate: all but the other boat types' models; a boat type is a
 //                 model with a picture of its own for the yard, pic-<type>)
 // Not the map's packs: which ones a start fetches depends on where it starts (tools/oppstart/maal.py measures them).
-const EARLY = id => (/^pic-/.test(id) && id !== 'pic-items' && id !== 'pic-tat') || ['glb-worker', 'felt-s', 'fart-r', 'glb-trebat'].includes(id);
+const EARLY = id => (/^pic-/.test(id) && id !== 'pic-items' && id !== 'pic-tat') || ['glb-worker', 'felt-s', 'hfl-r', 'glb-trebat'].includes(id);
 
 export function sizes(dataFiles, pageBytes, pageBr){
   const ids = new Set(dataFiles.map(f => f.id)), boat = id => /^glb-/.test(id) && id !== 'glb-trebat' && ids.has('pic-' + id.slice(4));
