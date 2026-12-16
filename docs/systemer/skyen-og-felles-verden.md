@@ -1229,7 +1229,9 @@ Ved en feil i `Blob.stream()` kunne tre operasjoner stoppe med `NotReadableError
 
 ## Feilkoder for lagring (FS2, steg 259, 15.12.2026)
 
-Jonas valgte V3 A 15.12.2026 («Ja til alle tre»). Faste koder kommer først. Utvidelsen av sporet følger i steg 260. Jonas 16.12.2026 om den tredje kontrollen av FS2, «Jonas godkjenner én siste, avgrenset rettingsrunde på PR #727.» Ved et nytt nei stopper arbeidet. Fletting krever Jonas’ godkjenning.
+Jonas valgte V3 A 15.12.2026 («Ja til alle tre»). Faste koder kommer først. Utvidelsen av sporet følger i steg 260. Etter tredje nei godkjente Jonas én siste rettingsrunde 16.12.2026.
+
+[Claude Codes uavhengige kontroll](https://github.com/Grubleriet-AS/FishyBusiness-/pull/727#issuecomment-7767326965) ga ja til `b985ffb69`. Jonas skrev 16.12.2026 «Jeg godkjenner fletting av PR #727, commit `b985ffb69`, til arbeidsgrenen.» [PR #727](https://github.com/Grubleriet-AS/FishyBusiness-/pull/727) ble flettet som `8c7c6eec4`. [Appen på Hetzner](https://github.com/Grubleriet-AS/FishyBusiness-/actions/runs/49776224234) og `test.detstorebla.no/version.json` bekreftet versjon `1488af603afa` på testadressen. Godkjenningen gjaldt bare arbeidsgrenen.
 
 `errOp` bruker `cloudErr` med kilde `save`, slik at også en sjelden feil når feillista via `tech_save`. Den samme meldingen i konsollen telles bare én gang per økt. Dagsmeldingen leser også lagringslista og kjenner igjen kilden `save`, selv når meldingen mangler ordet «lagring».
 
