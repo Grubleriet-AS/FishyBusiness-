@@ -302,24 +302,19 @@ function plan2Shelter(W, hsOver){
 // fetched first when it is not there, drFetch), and waits there; in port plan2Landed lays the day again, and the engine sends her out
 // when the forecast lets her (the wait's hour, as before). True when she is on her way home or the way is being found. Not for an
 // ocean vessel (she lies to where she is, H2c), nor at the home anchorage
-function plan2WxHome(o, H, wx, to){
+function plan2WxHome(o, H, wx){
   const b = S.boat, here = plan2Here(o), home = portById(o.home); if (here.port || !home || BOAT.cls === 'hav' || (o.homeA && dist(b.pos, o.homeA) < 0.4)) return false;
-  // (to: where plan2MeLow sends her, the end of the trip she is on or the plan's home, a port or an anchorage; else the home quay)
-  const dp = to ? {x:to.x, y:to.y} : home.p, did = to ? to.port : home.id, dnm = did ? (portById(did) || home).name : null;
-  if (to && dist(b.pos, dp) < 0.4) return false;
   // (from the point the way was asked from while she is within 300 m of it: she drifts while it is fetched, tilbakemelding #166, plan2Trip)
   const f = o.seaFrom, from = f && dist(here.p, f) < 0.3 ? {x:f.x, y:f.y} : (o.seaFrom = {x:here.p.x, y:here.p.y});
-  const L = drLeg(o, from, null, dp, did);
-  if (!L){ plan2Wait(o, 'route', 'Finner veien hjem …', 'Finding the way home …', H + 10 / 60); drFetch(o, [{a:from, ap:null, b:dp, bp:did}]); return true; }
-  const wps = (L.w || []).map(z => ({x:z[0], y:z[1], port:null, fish:0, leia:true})).concat([did ? {x:dp.x, y:dp.y, port:did, fish:0} : {x:dp.x, y:dp.y, port:null, fish:0, anchor:true}]);
-  const r = o.run || (o.run = {day:null, i:0, trip:null, wait:null}); if (r.trip) plan2Caught(o, r.trip); r.i = r.day ? r.day.steps.length : 0; r.day = null; r.trip = null;
+  const L = drLeg(o, from, null, home.p, home.id);
+  if (!L){ plan2Wait(o, 'route', 'Finner veien hjem …', 'Finding the way home …', H + 10 / 60); drFetch(o, [{a:from, ap:null, b:home.p, bp:home.id}]); return true; }
+  const wps = (L.w || []).map(z => ({x:z[0], y:z[1], port:null, fish:0, leia:true})).concat([{x:home.p.x, y:home.p.y, port:home.id, fish:0}]);
+  const r = o.run || (o.run = {day:null, i:0, trip:null, wait:null}); if (r.trip) plan2Caught(o, r.trip); if (r.day && !r.replan && r.closed !== r.t0){ r.closed = r.t0; plan2CostDay(o, r); } r.i = r.day ? r.day.steps.length : 0; r.day = null; r.trip = null;
   if (b.gop) gopAbort('return'); if (b.status === 'fishing') endFishing('move');
   S.plan = {wps, idx:0, speed:BOAT.vmax, full:true, returning:true, ops:true, opsK:'ly', unsafe:wps.map(() => false), p2:{from:r.i, to:r.i, ly:true, start:{x:here.p.x, y:here.p.y, port:null}}};
-  // (no wx: you alone aboard, asleep or with only the way home left in you, plan2MeLow)
+  // (no wx: you alone aboard, asleep or with only the way home left in you, lying at sea between trips, plan2MeIn)
   const gear = (S.sets || []).some(s => s.vid === S.cur && !s.lost) ? [', og redskapet står til neste tur', ', and the gear stands until the next trip'] : ['', ''];
-  const tn = dnm ? ['til ' + dnm, 'to ' + dnm] : ['til ankerplassen', 'to the anchorage'];
-  if (!wx) plan2Wait(o, 'mehome', asleep() ? 'Du sovnet av utmattelse. Båten går ' + tn[0] + ' på autopiloten' + gear[0] + '.' : 'Du har bare krefter til veien inn (' + Math.round(S.energy) + ' % energi). Går ' + tn[0] + ' og hviler der' + gear[0] + '.',
-    asleep() ? 'You fell asleep from exhaustion. She goes ' + tn[1] + ' on the autopilot' + gear[1] + '.' : 'You have only the strength for the way in (' + Math.round(S.energy) + ' % energy). Going ' + tn[1] + ' to rest' + gear[1] + '.', null);
+  if (!wx) plan2Wait(o, 'mehome', 'Du er for sliten til å fortsette alene. Går hjem til ' + home.name + ' og hviler der' + gear[0] + '.', 'You are too tired to go on alone. Going home to ' + home.name + ' to rest' + gear[1] + '.', null);
   else { const why = wx.h > wx.lim ? ['sjøen blir ' + wx.h.toFixed(1).replace('.', ',') + ' m', 'the sea gets to ' + wx.h.toFixed(1) + ' m'] : ['vinden blir ' + Math.round(wx.w) + ' m/s', 'the wind gets to ' + Math.round(wx.w) + ' m/s'];
     plan2Wait(o, 'wxhome', 'Været holder båten inne: ' + why[0] + '. Går hjem til ' + home.name + ' og venter der, og går ut igjen når været tillater det.', 'The weather keeps her in: ' + why[1] + '. Going home to ' + home.name + ' to wait there, and out again when the weather allows.', null); }
   if (!depart()){ S.plan = null; plan2Wait(o, 'cant', 'Båten kom ikke av sted. Prøver igjen om en halv time.', 'The boat could not leave. Trying again in half an hour.', H + 0.5); }
@@ -327,16 +322,30 @@ function plan2WxHome(o, H, wx, to){
 }
 // you alone aboard at sea, asleep or with no more energy than the way in and an hour to spare (tilbakemelding #1364 and #1367,
 // 16.12.2026): asleep alone she only drifts (05-vessels.js sleepAlone), with no haul and no turning from the weather, and plan2Cut's
-// hauls within three hours came before the way home. Where she goes now, from any stage at sea, or null: the end of the trip she is on
-// (home, the plant, the rest anchorage of a trip of days), else the plan's home; on a route she sails on with you asleep
-function plan2MeLow(o, b){
-  if (!meAboard() || crewAboard().length || p2Lag() || S.energy == null || energyOff() || skipOn() || resting() || b.anch || b.hove || !['idle', 'fishing', 'sailing'].includes(b.status)) return null;
-  if (b.gop && !asleep()) return null;   // (awake, a set or a haul in hand is finished first; asleep alone it stands still anyway)
-  const pl = S.plan, rest = pl && pl.ops ? pl.wps.slice(pl.idx) : null, end = rest && rest.length ? rest[rest.length - 1] : null, endIn = !!(end && (end.port || end.anchor));
-  if (S.shelter || (pl && pl.returning) || (endIn && !rest.some(w => w.act || w.fish > 0))) return null;   // (on her way in already)
-  if (o.run && o.run.wait && ['route', 'cant'].includes(o.run.wait.k) && S.t / 60 < o.hold) return null;   // (the way is being found, or she could not leave: plan2WxHome)
-  const to = endIn ? {x:end.x, y:end.y, port:end.port || null} : (p => p && {x:p.x, y:p.y, port:plan2Port(o, 'H')})(plan2P(o, 'H')); if (!to) return null;
-  return asleep() || S.energy <= DRP2.enH * plan2LegH(o, b.pos, null, to, to.port) + DRP2.enMin / 3 ? to : null;
+// hauls within three hours came before the way home. On a trip the work left is dropped and she goes on to where the day laid the trip
+// to end (the plant, home, the rest anchorage), so the day goes on from there as laid; lying at sea between trips, home (plan2WxHome).
+// True when she was sent in
+const plan2MeCan = b => meAboard() && !crewAboard().length && !p2Lag() && S.energy != null && !energyOff() && !skipOn() && !resting() && !b.anch && !b.hove && BOAT.cls !== 'hav' && ['idle', 'fishing', 'sailing'].includes(b.status);
+// the plan will take her in when you fall asleep alone (the sleep screen and the log, 05b-work.js and 15-energy.js)
+function plan2TakesIn(){ const o = plan2Ops(); return !!(o && o.on && !o.held && !o.paused && plan2MeCan(S.boat)); }
+function plan2MeIn(o, b, H){
+  if (!plan2MeCan(b) || (b.gop && !asleep())) return false;   // (awake, a set or a haul in hand is finished first; asleep alone it stands still anyway)
+  const pl = S.plan, work = w => !w.port && !w.anchor && (w.act || w.fish > 0), rest = pl && pl.ops ? pl.wps.slice(pl.idx) : null, end = rest && rest[rest.length - 1];
+  if (S.shelter || (pl && pl.returning) || (rest && !rest.some(work))) return false;   // (on her way in already)
+  if (o.run && o.run.wait && ['route', 'cant'].includes(o.run.wait.k) && H < o.hold) return false;   // (the way home is being found, or she could not leave)
+  const low = h => asleep() || S.energy <= DRP2.enH * h + DRP2.enMin / 3;
+  if (rest){
+    if (!end || !(end.port || end.anchor)) return false;   // (a trip that ends at sea: plan2Cut's way, as before)
+    let km = 0, p = b.pos; for (const w of rest){ km += kmTrue(p, w); p = w; } if (!low(km / (Math.max(1, BOAT.vcruise || 7) * NM))) return false;
+    if (b.gop) gopAbort('return');
+    const keep = rest.map((w, k) => k).filter(k => !work(rest[k])), u = pl.unsafe;
+    pl.wps = pl.wps.slice(0, pl.idx).concat(keep.map(k => rest[k])); if (u) pl.unsafe = u.slice(0, pl.idx).concat(keep.map(k => !!u[pl.idx + k]));
+    pl.noJig = true; pl.cut = pl.cut || 'energy'; if (b.status === 'fishing') endFishing('move');
+    const to = end.port ? (portById(end.port) || {name:'?'}).name : null, no = 'Du er for sliten til å fortsette alene. Redskapet står, og båten går ' + (to ? 'til ' + to : 'til ankerplassen') + ' som dagen var lagt.', en = 'You are too tired to go on alone. The gear stands, and she goes ' + (to ? 'to ' + to : 'to the anchorage') + ' as the day was laid.';
+    plan2Say(o, no, en); plan2Note(o, 'wait', 'mehome', no, en); return true;
+  }
+  const home = portById(o.home); if (!home || !low(plan2LegH(o, b.pos, null, home.p, home.id))) return false;
+  return plan2WxHome(o, H, null);
 }
 // the day is cut short (you are out of energy, the crew are tired): no more jigging, the hauls that are due are still done, the rest stands
 function plan2Cut(o, why){
@@ -380,7 +389,7 @@ function plan2Minute(o, H, b){
   if (b.hove) return 'hove';   // lying to in the storm (05-vessels.js lieTo): the plan waits until it eases and she goes on (H2c)
   if (typeof mobWater === 'function' && mobWater()) return 'mob';   // a man overboard: the plan waits until she is up (14b-sikkerhet.js)
   if (o.v === DRV3) plan3JigWatch(o);   // (a jig place whose catch fell is searched again, 06k-plan3.js)
-  { const to = plan2MeLow(o, b); if (to && plan2WxHome(o, H, null, to)) return 'w:' + o.run.wait.k; }
+  if (plan2MeIn(o, b, H)) return S.plan && S.plan.ops && !S.plan.returning ? 'sea' : 'w:' + o.run.wait.k;
   if (S.plan && S.plan.ops){ plan2Sea(o, H); return 'sea'; }
   const g = plan2Guard(b); if (g) return 'g:' + g;
   if (b.status === 'port' && b.landWait && b.port === b.landWait) return 'land';
