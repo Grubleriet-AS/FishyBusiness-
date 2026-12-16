@@ -29,6 +29,7 @@ Før opp som et funn (P1, eller P0 når spillere kan miste lagring, kjøp eller 
 - **Det som ikke hører hjemme:** kode som snakker med andre verter, kjører tekst som kode, leser eller skriver `localStorage`, skyen eller nøkler, eller endrer tester som fantes fra før.
 - **Testen:** rettingen mangler en egen test, eller testen sjekker noe som alltid er sant eller noe annet enn feilen.
 - **Kanttilfeller:** prøv å få rettingen til å feile. En verdi som er `null`, `undefined` eller `NaN`; et tomt eller manglende svar fra skyen; to trykk rett etter hverandre; en spiller med 0 kr; fullt lasterom; en spiller midt i et hal eller en lossing; en lagring fra en eldre versjon. Før det opp når du kan peke på linja og si hva som går galt.
+- **Lesere som ikke er fulgt:** endrer diffen noe andre deler leser (et format, et felt, en melding, en feilkode, en merkelapp, et filnavn), finn leserne selv med søk i hele repoet, også `tools/`, `.github/workflows/` og `supabase/`, og sjekk at hver tåler endringen. En leser som brekker, eller som verken er nevnt under «Berørte systemer» i PR-beskrivelsen eller dekket av en test, er et funn.
 - **Reglene:** rettingen bryter en regel i en av de tre regelfilene over. Siter regelens linje ordrett. Kan du ikke sitere den, er det ikke et funn: nevn det som en merknad uten prioritet.
 
 Stil, navn og smak er ikke funn. Noe du mener skurrer, men som ingen regel sier, er ikke et funn.
