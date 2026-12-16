@@ -87,23 +87,30 @@ const G3 = (() => {
   const QM_KEY = 'dsb_qdown', QM_ALIVE = 'dsb_q3d_alive', QM_DAYS = 7, QM = {cap:3, hang:[], beat:0, chk:false, id:'q' + Math.random().toString(36).slice(2, 10), last:''};
   try { const v = JSON.parse(localStorage.getItem(QM_KEY) || 'null'); if (v && Date.now() - v.t < QM_DAYS * 864e5 && v.lvl >= 0 && v.lvl < 3){ QM.cap = v.lvl; QM.last = v.why || ''; } } catch (e){}
   // auto aims at 60 frames a second (Magnus 16.12.2026: a Pixel 10 Pro XL sat at about 40 with stutter on High, since auto stepped down
-  // only under 28): under AQ_LO it tries the levels below (aqTrial), up only at AQ_UP into a level not missed. What a trial found is kept
-  // per device for AQ_DAYS: miss, the levels that missed AQ_LO; nog, a level that Low did not beat
-  const AQ_KEY = 'dsb_qauto', AQ_VER = 'a', AQ_DAYS = 7, AQ_LO = 50, AQ_UP = 57, AQ = {miss:{}, nog:{}, tr:null, bad:0, good:0};
+  // only under 28): under AQ_LO it tries the levels below (aqTrial), up only at AQ_UP into a level not struck. What a trial finds is a
+  // strike: miss, a level that missed AQ_LO; nog, a level that Low did not beat. One strike holds for the session, two within AQ_DAYS
+  // hold on the device (Magnus 16.12.2026: one slow spell in a busy harbour should not cost a week of High)
+  const AQ_KEY = 'dsb_qauto', AQ_VER = 'b', AQ_DAYS = 7, AQ_LO = 50, AQ_UP = 57;
+  const AQ = {hit:{miss:{}, nog:{}}, ses:{miss:{}, nog:{}}, tr:null, bad:0, good:0, sf:0};
   try { const v = JSON.parse(localStorage.getItem(AQ_KEY) || 'null');
-    if (v && v.v === AQ_VER) for (const k of ['miss', 'nog']) for (const l in v[k] || {}) if (Date.now() - v[k][l] < AQ_DAYS * 864e5) AQ[k][l] = v[k][l]; } catch (e){}
-  function aqSave(){ try { localStorage.setItem(AQ_KEY, JSON.stringify({v:AQ_VER, miss:AQ.miss, nog:AQ.nog})); } catch (e){} }
+    if (v && v.v === AQ_VER) for (const k of ['miss', 'nog']) for (const l in v[k] || {}){ const ts = (v[k][l] || []).filter(t => Date.now() - t < AQ_DAYS * 864e5); if (ts.length) AQ.hit[k][l] = ts; } } catch (e){}
+  function aqSave(){ try { localStorage.setItem(AQ_KEY, JSON.stringify({v:AQ_VER, miss:AQ.hit.miss, nog:AQ.hit.nog})); } catch (e){} }
+  const aqStruck = (k, l) => !!AQ.ses[k][l] || (AQ.hit[k][l] || []).length >= 2;
+  function aqStrike(k, l){ AQ.ses[k][l] = true; AQ.hit[k][l] = (AQ.hit[k][l] || []).concat(Date.now()).slice(-2); }
   // (Magnus 16.12.2026: the player is told, and where to choose a level of their own)
   function aqTell(lvl){
-    if (typeof toastAsk !== 'function') return; const en = S.lang === 'en', name = (en ? ['Low', 'Medium', 'High'] : ['Lav', 'Middels', 'Høy'])[lvl];
+    if (typeof toastAsk !== 'function' || QUAL.lvl !== lvl) return;
+    if ((typeof booting === 'function' && booting()) || (typeof awayQuiet === 'function' && awayQuiet())) return void setTimeout(() => aqTell(lvl), 5000);
+    const en = S.lang === 'en', name = (en ? ['Low', 'Medium', 'High'] : ['Lav', 'Middels', 'Høy'])[lvl];
     toastAsk(en ? 'Graphics on Auto set to ' + name + ' for a smoother picture. Prefer another level? Choose it under Settings → Graphics.'
       : 'Auto har satt grafikken til ' + name + ' for et jevnere bilde. Vil du ha et annet nivå, velg det under Innstillinger → Grafikk.',
       en ? 'Settings' : 'Innstillinger', () => { PHONE.show(true); PHONE.open('innst:grafikk'); });
   }
-  function aqTop(){ let l = 0; while (l < 2 && !AQ.miss[l + 1]) l++; return l; }
+  function aqTop(){ let l = 0; while (l < 2 && !aqStruck('miss', l + 1)) l++; return l; }
   QUAL.lvl = Math.min(QUAL.lvl, aqTop());
   function qmDown(why){
     if (QUAL.fix || qualSet() !== 'auto') return false;
+    if (AQ.tr) QUAL.lvl = AQ.tr.from;   // (a crash in a trial counts from the level the trial left, not one more down)
     const lvl = Math.max(0, Math.min(QM.cap, QUAL.lvl) - 1);
     QM.cap = lvl; QM.last = why; QUAL.lvl = Math.min(QUAL.lvl, lvl); QUAL.capT = performance.now(); QU.good = QU.bad = 0; AQ.tr = null; AQ.bad = AQ.good = 0;
     try { localStorage.setItem(QM_KEY, JSON.stringify({lvl, t:Date.now(), why})); } catch (e){}
@@ -144,22 +151,24 @@ const G3 = (() => {
     if (QUAL.lvl === 2 && QM.cap >= 3 && QUAL.autoU && UINT && ultraSt() !== 'no' && now - QUAL.capT > 120000){
       if (fps > (ultraSt() === 'ok' ? 55 : 80)){ QU.good += dt; if (QU.good > 20){ QUAL.lvl = 3; QU.good = QU.bad = QU.held = 0; AQ.good = AQ.bad = 0; return 3; } } else QU.good = 0; }
     if (AQ.tr) return aqTrial(dt, fps, now);
-    const slowFor = fps < 28 ? 4 : fps < AQ_LO && !AQ.nog[QUAL.lvl] ? 5 : 0;
-    if (slowFor && QUAL.lvl > 0){ AQ.good = 0; AQ.bad += dt; if (AQ.bad > slowFor){ AQ.tr = {from:QUAL.lvl, fps0:fps, el:0}; AQ.bad = 0; QUAL.lvl--; } return QUAL.lvl; }
-    AQ.bad = 0;
-    if (fps >= AQ_UP && QUAL.lvl < Math.min(2, QM.cap) && !AQ.miss[QUAL.lvl + 1] && now - QUAL.capT > 120000){ AQ.good += dt; if (AQ.good > 20){ QUAL.lvl++; AQ.good = 0; } }
+    const slowFor = fps < 28 ? 4 : fps < AQ_LO && !aqStruck('nog', QUAL.lvl) ? 5 : 0;
+    if (slowFor && QUAL.lvl > 0){ AQ.good = 0; AQ.bad += dt; AQ.sf += fps * dt;
+      if (AQ.bad > slowFor){ AQ.tr = {from:QUAL.lvl, fps0:AQ.sf / AQ.bad, el:0, sf:0, st:0}; AQ.bad = AQ.sf = 0; QUAL.lvl--; } return QUAL.lvl; }
+    AQ.bad = AQ.sf = 0;
+    if (fps >= AQ_UP && QUAL.lvl < Math.min(2, QM.cap) && !aqStruck('miss', QUAL.lvl + 1) && now - QUAL.capT > 120000){ AQ.good += dt; if (AQ.good > 20){ QUAL.lvl++; AQ.good = 0; } }
     else AQ.good = 0;
     return QUAL.lvl;
   }
-  // a step down is a trial (8 s of drawn frames at each level): the first level at AQ_LO or over is kept; Low and still under is kept
-  // only if it is 8 % faster than where it started (or the start was under 28, the old floor), else auto goes back and does not try
-  // from there again (iPhones drew about 41 frames a second on every level, 16.12.2026)
+  // a step down is a trial (8 s of drawn frames at each level, judged on the mean of the last 5, after the level's rebuild): the first
+  // level at AQ_LO or over is kept; Low and still under is kept only if it is 8 % faster than where it started (or the start was under
+  // 28, the old floor), else auto goes back and does not try from there again (iPhones drew about 41 frames a second on every level)
   function aqTrial(dt, fps, now){
-    const T = AQ.tr; T.el += Math.min(dt, 0.25);
+    const T = AQ.tr, d = Math.min(dt, 0.25); T.el += d; if (T.el > 3){ T.sf += fps * d; T.st += d; }
     if (T.el < 8) return QUAL.lvl;
-    if (fps < AQ_LO && QUAL.lvl > 0){ QUAL.lvl--; T.el = 0; return QUAL.lvl; }
-    if (fps >= AQ_LO || fps >= T.fps0 * 1.08 || T.fps0 < 28){ for (let l = QUAL.lvl + 1; l <= T.from; l++) AQ.miss[l] = Date.now(); aqTell(QUAL.lvl); }
-    else { QUAL.lvl = T.from; AQ.nog[T.from] = Date.now(); }
+    const mean = T.sf / T.st; T.el = T.sf = T.st = 0;
+    if (mean < AQ_LO && QUAL.lvl > 0){ QUAL.lvl--; return QUAL.lvl; }
+    if (mean >= AQ_LO || mean >= T.fps0 * 1.08 || T.fps0 < 28){ for (let l = QUAL.lvl + 1; l <= T.from; l++) aqStrike('miss', l); aqTell(QUAL.lvl); }
+    else { QUAL.lvl = T.from; aqStrike('nog', T.from); }
     AQ.tr = null; QUAL.capT = now; aqSave(); return QUAL.lvl;
   }
   const T0 = performance.now(), DEG = Math.PI / 180;

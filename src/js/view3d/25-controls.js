@@ -219,9 +219,9 @@
     gfx(set){ if (set){ Object.assign(PGFX, set, {off:Object.assign({}, PGFX.off, set.off || {})}); try { localStorage.setItem(PGFX_KEY, JSON.stringify(PGFX)); } catch (e){} if (active) resize(); } return JSON.parse(JSON.stringify(PGFX)); },
     // (down: a marker from a failure is stored, which the button can forget; not what the device simply lacks, as WebGL 2 or a GPU)
     learned(){ const ls = k => { try { return localStorage.getItem(k) || ''; } catch (e){ return ''; } }; let ss = false; try { ss = !!sessionStorage.getItem(GL1_SESSION); } catch (e){}
-      const g1 = ls(GL1_KEY); return {down:g1 === GL1_VER || g1 === GL1_VER + ':1' || ss || +ls(SEA_KEY) > 0 || ls(SEA_MID) === SEA_VER + ':no2' || !!seaOkGet() || QM.cap < 3 || Object.keys(AQ.miss).length > 0}; },
+      const g1 = ls(GL1_KEY); return {down:g1 === GL1_VER || g1 === GL1_VER + ':1' || ss || +ls(SEA_KEY) > 0 || ls(SEA_MID) === SEA_VER + ':no2' || !!seaOkGet() || QM.cap < 3, auto:aqTop() < 2}; },
     unlearn(){ for (const k of LEARNED()) try { localStorage.removeItem(k); } catch (e){} for (const k of [GL1_SESSION, 'dsb_gl1_reload']) try { sessionStorage.removeItem(k); } catch (e){} },
-    quality(v){ if (v){ S.settings.q3d = v; AQ.tr = null; AQ.bad = AQ.good = 0; qualSet(); } return {lvl:QUAL.lvl, set:S.settings.q3d || 'auto', fps:FPS.v, ultra:UINT}; },
+    quality(v){ if (v){ if (v !== (S.settings.q3d || 'auto')){ AQ.tr = null; AQ.bad = AQ.good = AQ.sf = 0; } S.settings.q3d = v; qualSet(); } return {lvl:QUAL.lvl, set:S.settings.q3d || 'auto', fps:FPS.v, ultra:UINT}; },
     show, toggle(){ return show(!active); },
     // (steg 139, ui/10f-cloud.js hangWatch: f1 the longest frame was the first drawn since the view was shown; the longest is reset)
     hangInfo(){ const o = {on:active, up_s:active && HFR.t0 ? Math.round((performance.now() - HFR.t0) / 1000) : null, n:HFR.n, max_ms:Math.round(HFR.max), f1:HFR.max > 0 && HFR.i <= 1, part:HFR.part}; HFR.max = 0; HFR.i = 0; HFR.part = null; return o; }, hold(on){ HOLD = !!on; if (!on) lastF = 0; else qmAlive(false); }, isActive:() => active, say:say3d, crewFx:crewFx3d, sayWorker, sayBoat, anchorAlarm:anchorAlarm3d, haltNeed:() => dynLive() ? dynHaltNeed() : active ? trkHaltNeed() : 0, get failWhy(){ return failWhy; },
