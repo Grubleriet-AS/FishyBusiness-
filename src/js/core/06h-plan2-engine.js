@@ -145,6 +145,7 @@ const P2STATUS = {adrift:['er tom for drivstoff', 'out of fuel'], aground:['stå
 const plan2Ev = (k, d) => { if (hooks.onPlanEv) try { hooks.onPlanEv(k, d); } catch (e){} };
 function plan2Note(o, kind, k, no, en){
   if (!o) return null;
+  if ((kind === 'start' || kind === 'pause' || kind === 'stop') && typeof DSB_ERRTRAP !== 'undefined') DSB_ERRTRAP.spor(kind === 'start' ? 'plan-lagt' : 'plan-avbrutt');   // (steg 260 FS3)
   const b = S.boat, p = b && b.pos, H = S.t / 60, r1 = v => Math.round(v * 10) / 10;
   let hs = null, w = null; try { if (p){ hs = r1(hsAt(p, H)); w = r1(windAt(H, p)); } } catch (e){}
   const e = {t:Math.round(S.t), kind, k:k == null ? null : String(k), no:String(no || ''), en:String(en || no || ''), x:p ? r1(p.x) : null, y:p ? r1(p.y) : null, st:b ? b.status : null, e:Math.round(S.energy || 0), hs, w};

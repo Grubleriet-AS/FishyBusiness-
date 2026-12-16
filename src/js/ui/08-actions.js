@@ -165,6 +165,7 @@ document.addEventListener('pointercancel', e => { const q = rangeTouch; rangeTou
 function sell(){
   const b = S.boat, port = portById(b.port); if (!port || !(port.mottak || port.havOnly)) return;
   { const why = portWhy(port, b.type); if (why){ HJQ.toastHvorfor(S.lang === 'en' ? why[1] : why[0], 'levering'); return; } }   // an ocean vessel: a plant that takes her (havsteget H0)
+  if (typeof DSB_ERRTRAP !== 'undefined') DSB_ERRTRAP.spor('levering-start');   // (steg 260 FS3: the trace, errtrap.js)
   const H = S.t / 60, q = quotaState(), lines = {}, extra = [], acc = access(), kgOf = sp => S.hold.filter(x => x.sp === sp).reduce((a, x) => a + x.kg, 0);
   let kg = 0;
   const wk = weekOfH(H); if (q.ffW !== wk){ q.ffW = wk; q.ffTot = 0; q.ffCod = 0; }

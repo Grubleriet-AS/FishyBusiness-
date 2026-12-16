@@ -1269,3 +1269,7 @@ Ved manuell import leses koden i minnet. Etter andre kontroll av #727 (15.12.202
 | `SAVE_START_FAILED` | cloud / start | oppstarten fikk ikke lest kontoen |
 | `SAVE_SUMMARY_FAILED` | cloud / summary | sammendraget kunne ikke leses |
 | `SAVE_UPLOAD_FAILED` | cloud / upload | skylagringen feilet |
+
+### Sporet med lagringens feil (FS3, steg 260, 16.12.2026)
+
+Rapportene med fast kode har fra steg 260 også sporet (`errtrap.js`, «Sporet utvidet» i `tilbakemelding-og-admin.md`), som nøkkelen `spor` sist i JSON-en; FS2-feltene over er urørte. Lagringen selv står i sporet: lokal lagring (`lagring-*` i `save`), skyen (`sky-lagring-*`, `sky-henting-*` og `sikkerhetskopi-*`, alle fra `cloudRpc`), import (`import-*`) og gjenoppretting (`gjenoppretting-*`), hver med start, ferdig og feilet, så en `SAVE_UPLOAD_FAILED` viser `sky-lagring-start` og `sky-lagring-feilet` sist, og hva spilleren gjorde før. Ingen innhold fra lagringen, ingen tekst og ingen posisjon. Lagringsformatet er ikke endret.

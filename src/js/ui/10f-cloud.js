@@ -233,6 +233,11 @@ async function cloudRpc(fn, args, opt){
   // (opt.now: a timed call that must be asked now all the same: the player's own save, the handover, the question after the page slept)
   const keep = !!(opt && opt.keep), bg = RPC_BG.has(fn) && !keep && !(opt && opt.now), b = RPCB.get(fn);
   if (bg && b && Date.now() < b.until) throw new Error(fn + ' wait');
+  // (steg 260 FS3: the game up to the account, the account's game fetched, a copy kept on the server, each in the trace when it starts,
+  // when it is done and when it fails; once a call, not again for the second go with a fresh token. Never what goes or comes back)
+  const T = window.DSB_ERRTRAP, so = !T || opt && opt.spor ? '' : /^save_put\d?$/.test(fn) ? 'sky-lagring' : fn === 'save_get' ? 'sky-henting' : fn === 'save_side_put' || fn === 'save_keep_cloud' ? 'sikkerhetskopi' : '';
+  if (so){ T.spor(so + '-start');
+    try { const v = await cloudRpc(fn, args, {...(opt || {}), spor:1}); T.spor(so + '-ferdig'); return v; } catch (e){ T.spor(so + '-feilet'); throw e; } }
   const c = CLOUD_CFG, tok = opt && opt.anon ? null : await cloudToken(opt && opt.fresh);
   // without a token the game's functions but RPC_ANON are refused (401, or 400 «not signed in»), so such a call is never sent: not when the sign-in is lost (cloudLost), nor
   // when a refresh fails for a moment (the network as the phone wakes; 1 500 refused calls a day in production's logs, 10.12.2026), where
@@ -743,22 +748,24 @@ function errNoise(msg){
   return /Failed to start the audio device|The AudioContext was not allowed to start|ResizeObserver loop|^Script error\.?$|AbortError|The user aborted a request|Failed to fetch|NetworkError when attempting|^(TypeError: )?Load failed$|net::ERR_/i.test(msg);
 }
 // the trace (steg 139, errtrap.js DSB_ERRTRAP.spor) goes with a crash, a hang and the severe 3D faults (the ones the weekly report
-// counts, supabase/migrations/20261118220000_agent_uke.sql), never with the others: they stay small
+// counts, supabase/migrations/20261118220000_agent_uke.sql), and with the save's faults with a fixed code (errOp, steg 260 FS3: what
+// the save, the account and the player did just before), never with the others: they stay small
 const ERR_SEVERE3D = /^3D (svart skjerm|bildet er én farge|NaN i )/;
 function errSporOf(kind, msg){
-  if (kind !== 'hang' && !(kind === 'gfx' && ERR_SEVERE3D.test(msg))) return null;
+  if (kind !== 'hang' && !(kind === 'gfx' && ERR_SEVERE3D.test(msg)) && !(kind === 'save' && /^[A-Z][A-Z0-9_]+: /.test(msg))) return null;
   try { return window.DSB_ERRTRAP && DSB_ERRTRAP.spor ? DSB_ERRTRAP.spor() : null; } catch (e){ return null; }
 }
 // into the stack (tm_error keeps the stack up to 2000 characters and lets only the fields it knows through meta, so the trace goes
-// here): into its JSON when it is that, after it otherwise; the oldest entries go first when it would not fit
+// here): into its JSON when it is that (after its own fields, so a crash's starts with its version: brems_tall2.sql), after it
+// otherwise; when it would not fit, the oldest of the less important entries go first, then the oldest (steg 260 FS3, errtrap.js T.viktig)
 function errWithSpor(stack, spor){
   stack = String(stack || ''); if (!Array.isArray(spor) || !spor.length) return stack;
   let o = null; try { o = JSON.parse(stack); } catch (e){}
-  const sp = spor.slice();
+  const sp = spor.slice(), vk = e => { try { return !!(window.DSB_ERRTRAP && DSB_ERRTRAP.viktig && DSB_ERRTRAP.viktig(e)); } catch (x){ return false; } };
   for (;;){
     const s = o && typeof o === 'object' && !Array.isArray(o) ? JSON.stringify(Object.assign({}, o, {spor:sp})) : stack + (stack ? '\n' : '') + 'spor ' + JSON.stringify(sp);
     if (s.length <= 2000 || !sp.length) return s;
-    sp.shift();
+    const i = sp.findIndex(e => !vk(e)); sp.splice(i < 0 ? 0 : i, 1);
   }
 }
 // Filter the original failure before the fixed message hides it. Only safe categories reach the report.
@@ -1362,28 +1369,30 @@ async function cloudHist(){
   CLOUD.hist = {list, prev}; if (PHONE.isOpen()) PHONE.render();
 }
 async function cloudRestore(id){
-  let raw = null;
+  // (steg 260 FS3: in the trace, started when the player has said yes and the game is written, done just before the page loads it;
+  // failed also when the earlier game could not be had)
+  let raw = null; const T = window.DSB_ERRTRAP, sp = k => { if (T) T.spor('gjenoppretting-' + k); };
   if (id === 'local'){
     try { raw = localStorage.getItem(KEY_PREV); }
-    catch (e){ errOp(e, 'RESTORE_LOCAL_FAILED: forrige spill kunne ikke leses', 'restore', 'read', 'failed', 'skipped'); return; }
+    catch (e){ sp('feilet'); errOp(e, 'RESTORE_LOCAL_FAILED: forrige spill kunne ikke leses', 'restore', 'read', 'failed', 'skipped'); return; }
   }
   else {
     const [src, n] = String(id).includes(':') ? String(id).split(':') : ['hist', id];
     try {
       const h = src === 'side' ? await cloudRpc('save_side_get', {sid:+n}) : await cloudRpc('save_hist_get', {hid:+n});
       if (h && h.data) raw = (await codeRead(h.data)).raw;
-    } catch (e){ errOp(e, 'RESTORE_FETCH_FAILED: tidligere lagring kunne ikke hentes', 'restore', 'fetch', 'skipped', 'failed'); return; }
+    } catch (e){ sp('feilet'); errOp(e, 'RESTORE_FETCH_FAILED: tidligere lagring kunne ikke hentes', 'restore', 'fetch', 'skipped', 'failed'); return; }
   }
-  if (!raw) return toast(cloudL('Fant ikke lagringen.', 'Could not find the save.'));
+  if (!raw){ sp('feilet'); return toast(cloudL('Fant ikke lagringen.', 'Could not find the save.')); }
   if (!confirm(cloudL('Hente dette spillet? Spillet du har nå, blir tatt vare på og kan hentes igjen.', 'Take this game back? The game you have now is kept and can be had again.'))) return;
-  save(); const cur = saveRaw(); SAVE_OFF = true;
+  sp('start'); save(); const cur = saveRaw(); SAVE_OFF = true;
   try { localStorage.setItem(KEY_PREV, cur); } catch (e){}
   // (no room for it, steg 227: the game here stays and goes on being saved, and the player is told; before, the write threw with SAVE_OFF set)
   try { localStorage.setItem(KEY, raw); } catch (e){ try { localStorage.removeItem(KEY_PREV); localStorage.setItem(KEY, raw); } catch (e2){
-    errOp(e2, 'RESTORE_WRITE_FAILED: tidligere lagring fikk ikke plass', 'restore', 'write', 'failed', id === 'local' ? 'skipped' : 'ok', raw.length);
+    sp('feilet'); errOp(e2, 'RESTORE_WRITE_FAILED: tidligere lagring fikk ikke plass', 'restore', 'write', 'failed', id === 'local' ? 'skipped' : 'ok', raw.length);
     SAVE_OFF = false; save();
     return toast(cloudL('Enheten har ikke plass til dette spillet. Spillet du har nå, står som det var, men det forrige spillet som lå på denne enheten, er slettet i forsøket.', 'This device has no room for that game. The game you have now is as it was, but the earlier game kept on this device was deleted in the attempt.'), 10000); } }
-  SAVEFULL.raw = null; aheadSet(false); tabMark();
+  SAVEFULL.raw = null; aheadSet(false); tabMark(); sp('ferdig');
   sessionStorage.setItem('dsb_force', '1'); location.reload();
 }
 

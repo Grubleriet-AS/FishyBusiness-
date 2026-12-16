@@ -180,8 +180,8 @@ function saveFullTell(on, e){
   else SAVEFULL.at = 0;
   try { if (typeof syncBanner === 'function') syncBanner(); const el = document.getElementById('syncNote'); if (el && typeof cloudStatusText === 'function') el.textContent = cloudStatusText(); } catch (e2){}   // (not cloudStatus: it would move «saved at» to now)
 }
-function save(){ if (SAVE_OFF || !S || !tabMine()) return;   /* !S: the page went hidden while the map was still loading, before bootGame gave it a state; nothing to save yet */ let j = ''; try { S.lastReal = Date.now(); S.seq = (S.seq || 0) + 1; let o = S; if (S.fleet && S.fleet.length){ storeVessel(curVessel()); o = Object.assign({}, S); for (const k of VKEYS) delete o[k]; } j = saveJson(o); saveStore(j); SAVEFULL.savedAt = Date.now(); saveFullTell(false); if (SAVEFULL.ahead && typeof aheadSet === 'function'){ SAVEFULL.ahead = false; aheadSet(false); } }
-  catch (e){ if (j) saveFullTell(true, e);
+function save(){ if (SAVE_OFF || !S || !tabMine()) return;   /* !S: the page went hidden while the map was still loading, before bootGame gave it a state; nothing to save yet */ let j = ''; const T = typeof DSB_ERRTRAP !== 'undefined' ? DSB_ERRTRAP : null; if (T) T.spor('lagring-start');   /* (steg 260 FS3: the trace, errtrap.js; the saves in a row are one entry that counts) */ try { S.lastReal = Date.now(); S.seq = (S.seq || 0) + 1; let o = S; if (S.fleet && S.fleet.length){ storeVessel(curVessel()); o = Object.assign({}, S); for (const k of VKEYS) delete o[k]; } j = saveJson(o); saveStore(j); SAVEFULL.savedAt = Date.now(); saveFullTell(false); if (SAVEFULL.ahead && typeof aheadSet === 'function'){ SAVEFULL.ahead = false; aheadSet(false); } if (T) T.spor('lagring-ferdig'); }
+  catch (e){ if (T) T.spor('lagring-feilet'); if (j) saveFullTell(true, e);
     // (the sizes are worked out once a session: cloudErr sends each message once, and the saves come every five seconds)
     try { const m = 'Lagringen feilet: ' + (e && e.name || 'Error') + ': ' + String(e && e.message || e).slice(0, 120);
       if (typeof cloudErr === 'function' && !SAVEFULL.sized){ SAVEFULL.sized = true; cloudErr(m, 'save', JSON.stringify({kb:Math.round(j.length / 1024), store:saveStoreKb(), keys:saveStoreKeys(), freed:SAVEFULL.freed}), 'state'); } } catch (e2){} } }
@@ -297,7 +297,9 @@ async function saveCode(attempt){
 // a code read in: checked, then stored in place of the game here (the page is loaded again after it, ui/05-phone.js)
 // a save code read without loading it: the game as JSON text and as an object
 async function codeRead(code, manual = false){
-  const m = /^KYST2:([A-Za-z0-9+/=\s]+)$/.exec((code || '').trim()); if (!m) throw new Error('not a save code');
+  // (steg 260 FS3: a code the player reads in is in the trace when it starts and when it fails; done is when it is stored, loadCode)
+  const T = manual && typeof DSB_ERRTRAP !== 'undefined' ? DSB_ERRTRAP : null, fail = e => { if (T) T.spor('import-feilet'); return e; }; if (T) T.spor('import-start');
+  const m = /^KYST2:([A-Za-z0-9+/=\s]+)$/.exec((code || '').trim()); if (!m) throw fail(new Error('not a save code'));
   const bytes = b64bytes(m[1].replace(/\s/g, ''));
   // Setting up a gzip reader does not inspect the payload. Only the pending read can
   // reject bad gzip data. A TypeError during setup is a technical failure instead.
@@ -310,10 +312,11 @@ async function codeRead(code, manual = false){
   } catch (e){
     // Firefox rejects corrupt or truncated gzip with AbortError. This local stream has no abort signal.
     const invalid = reading && (e instanceof TypeError || e?.name === 'DataError' || e?.name === 'AbortError');
-    if (manual && !invalid) errOp(e, 'IMPORT_READ_FAILED: lagringskoden kunne ikke leses', 'import', 'read', 'skipped', 'skipped', code.length);
+    fail(); if (manual && !invalid) errOp(e, 'IMPORT_READ_FAILED: lagringskoden kunne ikke leses', 'import', 'read', 'skipped', 'skipped', code.length);
     throw e;
   }
-  const o = JSON.parse(raw); if (!o || o.v !== 2 || !(o.boat || (o.fleet && o.fleet.length))) throw new Error('not a game of this version');
+  let o = null; try { o = JSON.parse(raw); } catch (e){ throw fail(e); }
+  if (!o || o.v !== 2 || !(o.boat || (o.fleet && o.fleet.length))) throw fail(new Error('not a game of this version'));
   return {raw, o};
 }
 // the game on this device before another was loaded over it (cloud pulls, a code, a game taken back), so it can be had again
@@ -323,8 +326,8 @@ async function loadCode(code, fromCloud = false){
   try { const cur = saveRaw(); if (cur && cur !== raw) localStorage.setItem(KEY_PREV, cur); } catch (e){}
   // (two games may not fit the browser's storage: the game being loaded goes first, and what the game can do without goes for it,
   // saveStore. A device with no room for it at all keeps the game it has, loads nothing and says so: loadFull)
-  SAVE_OFF = true; try { localStorage.setItem(KEY, raw); } catch (e){ try { localStorage.removeItem(KEY_PREV); saveStore(raw); } catch (e2){ SAVEFULL.raw = held; return loadFull(raw, e2); } }
-  SAVEFULL.raw = null; if (typeof aheadSet === 'function') aheadSet(false); tabMark(); return o;   // (aheadSet: the game the player or the account chose is the device's game now)
+  SAVE_OFF = true; try { localStorage.setItem(KEY, raw); } catch (e){ try { localStorage.removeItem(KEY_PREV); saveStore(raw); } catch (e2){ SAVEFULL.raw = held; if (!fromCloud && typeof DSB_ERRTRAP !== 'undefined') DSB_ERRTRAP.spor('import-feilet'); return loadFull(raw, e2); } }
+  SAVEFULL.raw = null; if (typeof aheadSet === 'function') aheadSet(false); tabMark(); if (!fromCloud && typeof DSB_ERRTRAP !== 'undefined') DSB_ERRTRAP.spor('import-ferdig'); return o;   // (aheadSet: the game the player or the account chose is the device's game now)
 }
 // the game to be loaded does not fit the device (steg 227): nothing is changed and nothing more is saved from this page (SAVE_OFF stays,
 // so the game here is not written over the one on the account); the player is told, and the page waits for room and a reload
