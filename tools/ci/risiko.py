@@ -365,8 +365,36 @@ def from_git(base, head='HEAD', root=None, shots=None):
     return res
 
 
+def pakker(regresjon, autofix):
+    """What is wrong with the packages the two workflows install (#772, 16.12.2026; Codex on PR #774): every pip install in the
+    regression and in the gate's Playwright steps comes from tests/krav.txt, the gate's from porten/ (never the fix's checkout).
+    regresjon, autofix: the two files' text. Returns a list of the lines that do not, empty when all do."""
+    out = []
+    for i, l in enumerate(regresjon.splitlines(), 1):
+        if 'pip install' in l and '-r tests/krav.txt' not in l: out.append('regresjon.yml:%d %s' % (i, l.strip()[:80]))
+    steps = 0
+    for i, l in enumerate(autofix.splitlines(), 1):
+        if 'pip install' not in l or 'tools/map/game.py' in l: continue   # (the build of the map needs only the standard library)
+        steps += 1
+        if 'pip install -r porten/tests/krav.txt' not in l or ' tests/krav.txt' in l.replace('porten/tests/krav.txt', ''):
+            out.append('autofix.yml:%d %s' % (i, l.strip()[:80]))
+    if not steps: out.append('autofix.yml: ingen pip install funnet')
+    return out
+
+
 def selftest():
     bad = []
+    # (#772) the two workflows as they are, and a step that installs on its own again
+    try:
+        rot0 = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        wf = lambda n: open(os.path.join(rot0, '.github', 'workflows', n), encoding='utf-8').read()
+        reg, af = wf('regresjon.yml'), wf('autofix.yml')
+        if pakker(reg, af): bad.append('pakkelista: %s' % pakker(reg, af)[:3])
+        if not pakker(reg, af + '\n        run: pip install requests playwright==1.63.0\n'): bad.append('pakkelista: et steg med egne pakker ble ikke sett')
+        if not pakker(reg.replace('-r tests/krav.txt', 'requests numpy'), af): bad.append('pakkelista: regresjonen uten lista ble ikke sett')
+        if not pakker(reg, af.replace('porten/tests/krav.txt', 'tests/krav.txt')): bad.append('pakkelista: porten som leser rettingens liste ble ikke sett')
+    except OSError as e:
+        bad.append('pakkelista: %s' % e)
     def eq(what, got, want):
         if got != want: bad.append('%s: %r, ventet %r' % (what, got, want))
     for f, want in [('src/js/ui/10i-shop.js', HOY), ('src/js/ui/10u-hopp.js', HOY), ('src/js/core/06j-hopp.js', HOY), ('src/js/ui/10j-paint.js', HOY),
