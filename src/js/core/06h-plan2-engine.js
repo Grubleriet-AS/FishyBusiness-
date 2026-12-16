@@ -329,8 +329,8 @@ const plan2MeCan = b => meAboard() && !crewAboard().length && !p2Lag() && S.ener
 // the plan will take her in when you fall asleep alone (the sleep screen and the log, 05b-work.js and 15-energy.js)
 function plan2TakesIn(){ const o = plan2Ops(); return !!(o && o.on && !o.held && !o.paused && plan2MeCan(S.boat)); }
 function plan2MeIn(o, b, H){
-  if (!plan2MeCan(b) || (b.gop && !asleep())) return false;   // (awake, a set or a haul in hand is finished first; asleep alone it stands still anyway)
-  const pl = S.plan, work = w => !w.port && !w.anchor && (w.act || w.fish > 0), rest = pl && pl.ops ? pl.wps.slice(pl.idx) : null, end = rest && rest[rest.length - 1];
+  if (!plan2MeCan(b) || (!asleep() && (b.gop || plan2HandJig()))) return false;   // (awake, a set or a haul in hand and your own jigging are finished first; asleep alone they stand still anyway)
+  const pl = S.plan, work = w => !w.port && !w.anchor && !w.leia && (w.act || w.fish > 0), rest = pl && pl.ops ? pl.wps.slice(pl.idx) : null, end = rest && rest[rest.length - 1];
   if (S.shelter || (pl && pl.returning) || (rest && !rest.some(work))) return false;   // (on her way in already)
   if (o.run && o.run.wait && ['route', 'cant'].includes(o.run.wait.k) && H < o.hold) return false;   // (the way home is being found, or she could not leave)
   const low = h => asleep() || S.energy <= DRP2.enH * h + DRP2.enMin / 3;
@@ -339,7 +339,7 @@ function plan2MeIn(o, b, H){
     let km = 0, p = b.pos; for (const w of rest){ km += kmTrue(p, w); p = w; } if (!low(km / (Math.max(1, BOAT.vcruise || 7) * NM))) return false;
     if (b.gop) gopAbort('return');
     const keep = rest.map((w, k) => k).filter(k => !work(rest[k])), u = pl.unsafe;
-    pl.wps = pl.wps.slice(0, pl.idx).concat(keep.map(k => rest[k])); if (u) pl.unsafe = u.slice(0, pl.idx).concat(keep.map(k => !!u[pl.idx + k]));
+    pl.wps = pl.wps.slice(0, pl.idx).concat(keep.map(k => rest[k].fish > 0 ? Object.assign({}, rest[k], {fish:0}) : rest[k])); if (u) pl.unsafe = u.slice(0, pl.idx).concat(keep.map(k => !!u[pl.idx + k]));   // (a route point's bend stays, its wait from plan2Cut goes)
     pl.noJig = true; pl.cut = pl.cut || 'energy'; if (b.status === 'fishing') endFishing('move');
     const to = end.port ? (portById(end.port) || {name:'?'}).name : null, no = 'Du er for sliten til å fortsette alene. Redskapet står, og båten går ' + (to ? 'til ' + to : 'til ankerplassen') + ' som dagen var lagt.', en = 'You are too tired to go on alone. The gear stands, and she goes ' + (to ? 'to ' + to : 'to the anchorage') + ' as the day was laid.';
     plan2Say(o, no, en); plan2Note(o, 'wait', 'mehome', no, en); return true;

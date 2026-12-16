@@ -66,6 +66,13 @@ export default function (t){
     b.hove = {since:S.t}; t.ok(K.plan2TakesIn() === false, 'ligger bi: ikke lovet'); b.hove = null;
     b.status = 'adrift'; t.ok(K.plan2TakesIn() === false, 'tom for drivstoff: ikke lovet'); b.status = 'fishing';
     o.held = {t:S.t}; t.ok(K.plan2TakesIn() === false, 'du har tatt over båten: ikke lovet'); o.held = null;
+    // 10. your own jigging by hand, awake, with the plan on (plan2HandJig, not a takeover): the plan waits for you as before (the third
+    // check 16.12.2026: the jigging was stopped and she sailed home)
+    atSea(8); o.hold = 0; o.run.wait = null; b.status = 'fishing'; b.fishUntil = S.t + 60; step();
+    t.ok(departed === 0 && b.status === 'fishing', 'du jukser selv, våken: planen venter på deg som før', {st:b.status, departed});
+    // 11. a route point with a wait (plan2Cut gives the point before a haul its minutes): the bend stays, the wait goes
+    atLine(10); S.plan.idx = 0; b.status = 'sailing'; b.fishUntil = null; S.plan.wps.splice(1, 0, {x:F.x - 1, y:F.y + 1, port:null, fish:1.5, leia:true}); step();
+    { const bend = S.plan.wps.find(w => w.leia); t.ok(!haulLeft() && bend && bend.fish === 0 && endsAt() === 'husoy', 'rutepunkt med venting: svingen står, ventingen går', S.plan.wps.map(w => w.leia ? 'leia:' + w.fish : w.act ? 'trekk' : w.port || 'p')); }
     // 9. she could not leave (depart false): the plan's half hour wait holds, not a new try and two log lines every minute
     atSea(8); K.set('depart', () => false); step(); const n0 = (o.log || []).length; S.t += 1; step(); S.t += 1; step();
     t.ok(o.run.wait.k === 'cant' && (o.log || []).length === n0, 'kom seg ikke av sted: venter en halv time som før, uten nye linjer i loggen hvert minutt', [o.run.wait.k, n0, (o.log || []).length]);
