@@ -93,6 +93,13 @@ const G3 = (() => {
   try { const v = JSON.parse(localStorage.getItem(AQ_KEY) || 'null');
     if (v && v.v === AQ_VER) for (const k of ['miss', 'nog']) for (const l in v[k] || {}) if (Date.now() - v[k][l] < AQ_DAYS * 864e5) AQ[k][l] = v[k][l]; } catch (e){}
   function aqSave(){ try { localStorage.setItem(AQ_KEY, JSON.stringify({v:AQ_VER, miss:AQ.miss, nog:AQ.nog})); } catch (e){} }
+  // (Magnus 16.12.2026: the player is told, and where to choose a level of their own)
+  function aqTell(lvl){
+    if (typeof toastAsk !== 'function') return; const en = S.lang === 'en', name = (en ? ['Low', 'Medium', 'High'] : ['Lav', 'Middels', 'Høy'])[lvl];
+    toastAsk(en ? 'Graphics on Auto set to ' + name + ' for a smoother picture. Prefer another level? Choose it under Settings → Graphics.'
+      : 'Auto har satt grafikken til ' + name + ' for et jevnere bilde. Vil du ha et annet nivå, velg det under Innstillinger → Grafikk.',
+      en ? 'Settings' : 'Innstillinger', () => { PHONE.show(true); PHONE.open('innst:grafikk'); });
+  }
   function aqTop(){ let l = 0; while (l < 2 && !AQ.miss[l + 1]) l++; return l; }
   QUAL.lvl = Math.min(QUAL.lvl, aqTop());
   function qmDown(why){
@@ -151,7 +158,7 @@ const G3 = (() => {
     const T = AQ.tr; T.el += Math.min(dt, 0.25);
     if (T.el < 8) return QUAL.lvl;
     if (fps < AQ_LO && QUAL.lvl > 0){ QUAL.lvl--; T.el = 0; return QUAL.lvl; }
-    if (fps >= AQ_LO || fps >= T.fps0 * 1.08 || T.fps0 < 28) for (let l = QUAL.lvl + 1; l <= T.from; l++) AQ.miss[l] = Date.now();
+    if (fps >= AQ_LO || fps >= T.fps0 * 1.08 || T.fps0 < 28){ for (let l = QUAL.lvl + 1; l <= T.from; l++) AQ.miss[l] = Date.now(); aqTell(QUAL.lvl); }
     else { QUAL.lvl = T.from; AQ.nog[T.from] = Date.now(); }
     AQ.tr = null; QUAL.capT = now; aqSave(); return QUAL.lvl;
   }

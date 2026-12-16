@@ -11,7 +11,7 @@
   const gl1Want2 = (hash, stored, session) => !/gl1/.test(hash) && (/gl2/.test(hash) || (stored !== GL1_VER && !session));
   // what the device has learned from a failure, which «Prøv full grafikk igjen» in the settings forgets (G3.learned, G3.unlearn): never
   // the player's own settings (PGFX_KEY) or the save
-  const LEARNED = () => [GL1_KEY, SEA_KEY, SEA_TRY, SEA_GONE, SEA_MIDGONE, SEA_MID, SEA_MIDTRY, SEA_RE, SEA_OK, ULTRA_KEY, QM_KEY];
+  const LEARNED = () => [GL1_KEY, SEA_KEY, SEA_TRY, SEA_GONE, SEA_MIDGONE, SEA_MID, SEA_MIDTRY, SEA_RE, SEA_OK, ULTRA_KEY, QM_KEY, AQ_KEY];
   // How heavy a sea this device has managed, kept on the device (dsb_sea): 0 the full sea, 1 the far pass's simpler sea for both passes
   // (no sea-state texture in the vertex shader, four wind waves, no ripples), 2 the flat basic sea. On a PC the shaders are compiled by
   // Direct3D's compiler when they are linked, and the full sea can take it so long that the browser restarts the GPU and the page loses
