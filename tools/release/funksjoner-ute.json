@@ -22,9 +22,9 @@
     "versjon": 35
   },
   "stripe-webhook": {
-    "commit": "04a2a8a1",
-    "hash": "f91ae536ab6475c9e53418a5a044d93d",
-    "ute": "2026-12-15T12:42Z",
-    "versjon": 27
+    "commit": "8c7c6eec",
+    "hash": "5d2cd10da1f5ddf4167bbce6be5bc8f2",
+    "ute": "2026-12-16T10:39Z",
+    "versjon": 29
   }
 }
