@@ -34,6 +34,9 @@ issue per red test, labelled `regresjon`, which tools/triage/klynge.py reads as 
 
 GitHub is reached with `gh api` and the workflow's GH_TOKEN (issues: write). --dry prints what it would do and writes nothing.
 """
+from collections import defaultdict
+from pathlib import Path
+from statistics import median
 import argparse, datetime, hashlib, json, os, re, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -44,8 +47,15 @@ BAL_LIMIT = 0.15       # a balance number that moves more than this from last ni
 MARK = re.compile(r'<!-- regresjon (\{.*?\}) -->')
 BAL_MARK = '<!-- balanse -->'
 HIST = os.path.join(ROOT, 'tests', 'historikk.tsv')
+LOGS = Path(ROOT, 'tests', 'out', 'logs')
+MILJOMERKER = ('avhengighet', 'testmiljo', 'treg')
+SORTERINGSMERKER = (*MILJOMERKER, 'fantes-for')
 LABELS = {LABEL: ('d93f0b', 'En test som er rød i regresjonen (regresjon.yml); klynge.py leser den som en teknisk klynge'),
           KRONISK: ('b60205', 'Rød tre netter på rad på samme test'),
+          'avhengighet': ('c5def5', 'Testen mangler en pakke'),
+          'testmiljo': ('c5def5', 'Nettleseren startet ikke i testen'),
+          'treg': ('c5def5', 'Testen gikk ut på tid sammenlignet med vanlig kjøretid'),
+          'fantes-for': ('ededed', 'Samme sjekk feilet også på commiten før'),
           BALANSE: ('fbca04', 'Balansesjekken fra regresjonen: tallene natt for natt, rettes aldri av en rutine')}
 
 
@@ -118,6 +128,91 @@ def skal_igjen(r, saker):
     return r.get('status') == 'FEIL' and r.get('test') not in (saker or {})
 
 
+# ---------- FS4: test failure evidence, with no model ----------
+SJEKKFEIL = re.compile(r'^\s*(?:FEIL|FAIL)(?:\s|:|$)', re.M)
+PAKKEFEIL = re.compile(r'^\s*(?:ModuleNotFoundError:|ImportError:\s+(?:No module named|Missing optional dependency)\b)', re.M)
+STARTFEIL = re.compile(r'^\s*(?:[\w.]*Error):\s+BrowserType\.launch(?:_persistent_context)?:', re.M)
+
+
+def signal(logg, sjekk):
+    """Read the runner's timeout and the test's startup errors. A failing check takes precedence."""
+    text = (sjekk or '') + '\n' + (logg or '')
+    if SJEKKFEIL.search(text): return None
+    if PAKKEFEIL.search(text): return 'avhengighet'
+    if STARTFEIL.search(text): return 'testmiljo'
+    if sjekk == 'gikk ut på tid': return 'timeout'
+    return None
+
+
+def antall_sekunder(s):
+    try: return max(0, int(s))
+    except (TypeError, ValueError): return 0
+
+
+def sorteringshistorikk():
+    """Rows from run.py's TSV and the old regression copies, using the same deduplication key as run.py historikk."""
+    by = defaultdict(list)
+    sett = set()
+    for path in [*sorted(Path(ROOT, 'docs', 'regresjon').glob('*/historikk.tsv')), Path(HIST)]:
+        try: lines = path.read_text(encoding='utf-8').splitlines()
+        except OSError: continue
+        for line in lines:
+            r = line.split('\t')
+            k = tuple(r[:7])
+            if len(r) < 7 or k in sett: continue
+            sett.add(k)
+            try: dag = datetime.date.fromisoformat(r[0][:10])
+            except ValueError: continue
+            by[r[3]].append((dag, r[2], r[4], antall_sekunder(r[5]), r[6], r[8] if len(r) > 8 else ''))
+    return by
+
+
+def vanlig_tid(rows, day, mode):
+    """Median of up to five recent days' medians, with two days needed for a comparison."""
+    per_dag = defaultdict(list)
+    for dato, _, status, sek, form, _ in rows:
+        if status == 'OK' and form == mode and sek > 0 and 1 <= (day - dato).days <= 14:
+            per_dag[dato].append(sek)
+    return median([median(per_dag[d]) for d in sorted(per_dag, reverse=True)[:5]]) if len(per_dag) >= 2 else None
+
+
+def sortering(r, rows, day, previous):
+    """One label, or none. Only matching evidence from each red attempt can take a test out of triage."""
+    check = r.get('sjekk') or ''
+    attempts = r.get('fs4') or [(signal(r.get('logg'), check), r.get('sekunder', 0))]
+    names = {name for name, _ in attempts}
+    if len(names) == 1:
+        name = next(iter(names))
+        if name in ('avhengighet', 'testmiljo'): return name
+        if name == 'timeout':
+            typical = vanlig_tid(rows, day, 'lite' if r.get('lite') else '3d')
+            if typical and all(duration >= max(2 * typical, typical + 60) for _, duration in attempts):
+                return 'treg'
+    if previous and SJEKKFEIL.match(check):
+        mode = 'lite' if r.get('lite') else '3d'
+        base = [(status, earlier) for _, commit, status, _, form, earlier in rows
+                if form == mode and re.fullmatch(r'[0-9a-f]{7,40}', commit) and previous.startswith(commit)]
+        if base and all(status == 'FEIL' and earlier == check for status, earlier in base):
+            return 'fantes-for'
+    return None
+
+
+def test_signal(r):
+    if not NAVN.fullmatch(r['test']): return None, 0
+    try: log = (LOGS / (r['test'] + '.txt')).read_text(encoding='utf-8', errors='replace')
+    except OSError: log = ''
+    return signal(log, r.get('sjekk')), r.get('sekunder', 0)
+
+
+def forrige_commit():
+    p = subprocess.run(['git', 'rev-parse', '--verify', 'HEAD^1'], cwd=ROOT, capture_output=True, text=True)
+    return p.stdout.strip() if p.returncode == 0 else None
+
+
+def miljo_merke(labels):
+    return next((l for l in MILJOMERKER if l in labels), None)
+
+
 # ---------- igjen: in each part ----------
 def hist_rows(start):
     try: lines = open(HIST, encoding='utf-8').read().splitlines()
@@ -125,7 +220,8 @@ def hist_rows(start):
     rows = []
     for l in lines[start:]:
         r = l.split('\t')
-        if len(r) >= 5: rows.append({'test': r[3], 'status': r[4], 'lite': len(r) > 6 and r[6] == 'lite', 'sjekk': r[8] if len(r) > 8 else ''})
+        if len(r) >= 5: rows.append({'test': r[3], 'status': r[4], 'lite': len(r) > 6 and r[6] == 'lite', 'sjekk': r[8] if len(r) > 8 else '',
+                                     'sekunder': antall_sekunder(r[5]) if len(r) > 5 else 0})
     return rows
 
 
@@ -151,6 +247,8 @@ def igjen(a):
     out = []
     for r in first:
         r['del'] = a.del_ or ''; r['igjen'] = None
+        if r['status'] == 'FEIL' and r['test'] != 'unit':
+            r['fs4'] = [test_signal(r)]
         if r['status'] == 'FEIL' and not skal_igjen(r, saker):
             r['sak'] = saker[r['test']]   # (red with an open issue: not run again, the issue stands)
         elif r['status'] == 'FEIL' and r['test'] == 'unit':
@@ -162,6 +260,8 @@ def igjen(a):
             subprocess.run([sys.executable, os.path.join(ROOT, 'tests', 'run.py'), 'smoke', r['test']], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             again = [x for x in hist_rows(n) if x['test'] == r['test']]
             r['igjen'] = again[0]['status'] if again else 'FEIL'
+            if r['igjen'] == 'FEIL':
+                r['fs4'].append(test_signal(again[0]) if again else (None, 0))
             if again and again[0]['status'] == 'FEIL' and again[0]['sjekk']: r['sjekk'] = again[0]['sjekk']
         out.append(r)
     json.dump(out, open(a.out, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
@@ -190,29 +290,34 @@ def parse_issue(i):
     if not m: return None
     try: d = json.loads(m.group(1))
     except ValueError: return None
+    if not isinstance(d, dict): return None
     d['number'] = i['number']; d['labels'] = [l['name'] if isinstance(l, dict) else l for l in i.get('labels') or []]
     return d
 
 
-def plan(by, issues, today, modus):
+def plan(by, issues, today, modus, history=None, previous=None):
     """What to do with the issues, without doing it: [(action, test, data)]. action: open, update, close."""
     open_ = {}
     for i in issues:
         d = parse_issue(i)
         if d and d.get('test'): open_[d['test']] = d
     acts = []
+    history = history or {}
+    day = datetime.date.fromisoformat(today)
     for t, r in sorted(by.items()):
         v = verdict(r); d = open_.get(t)
         if v == 'rod':
+            if not d and r.get('sak') and r.get('igjen') is None:
+                continue   # one red run opens nothing if the issue disappeared after planning
+            label = sortering(r, history.get(t, ()), day, previous)
             if d:
                 nights = int(d.get('netter') or 1) + (0 if d.get('sist') == today else 1)
                 acts.append(('update', t, {'netter': nights, 'forst': d.get('forst') or today, 'sist': today, 'sjekk': r.get('sjekk') or d.get('sjekk', ''),
                                           'number': d['number'], 'kronisk': nights >= KRONISK_N, 'hadde_kronisk': KRONISK in d['labels'],
-                                          'en_gang': bool(r.get('sak')) and r.get('igjen') is None}))
-            elif r.get('sak') and r.get('igjen') is None:
-                pass   # (red once, not run again for an issue that is gone since: one red run opens nothing; tomorrow it is run twice)
+                                          'en_gang': bool(r.get('sak')) and r.get('igjen') is None, 'sortering': label,
+                                          'gamle_sorteringer': [l for l in SORTERINGSMERKER if l in d['labels']]}))
             else:
-                acts.append(('open', t, {'netter': 1, 'forst': today, 'sist': today, 'sjekk': r.get('sjekk', ''), 'kronisk': False}))
+                acts.append(('open', t, {'netter': 1, 'forst': today, 'sist': today, 'sjekk': r.get('sjekk', ''), 'kronisk': False, 'sortering': label}))
         elif v == 'gronn' and d:
             acts.append(('close', t, {'number': d['number']}))
     return acts
@@ -230,9 +335,15 @@ def body(t, d, files, commits, run_url, modus):
     if commits:
         L += ['Commitene fra regresjonen før den første røde natta som rører dem:', ''] + ['- %s' % c for c in commits[:12]] + ['']
     if run_url: L += ['Kjøringen og loggene (artefaktene `logg-…`): ' + run_url, '']
-    L += ['---', 'Driften (`tools/triage/klynge.py`) leser saken som en teknisk klynge og retter den innenfor Opus-taket, etter spillernes feil. '
-          'En PR som retter den, nevner `klynge:%s`. Koden rettes, ikke testen: å endre eller slå av en sjekk krever Jonas (`CLAUDE.md`). '
-          'Saken lukkes av regresjonen når testen er grønn igjen.' % cid]
+    label = d.get('sortering')
+    if label: L += ['Sortert som `%s`.' % label, '']
+    if label in MILJOMERKER:
+        oppfolging = 'Saken står i dagsmeldingen til Jonas.'
+    else:
+        oppfolging = ('Driften leser saken som en teknisk klynge og prioriterer spillernes feil først. '
+                       'En PR som retter feilen, nevner `klynge:%s`.' % cid)
+    L += ['---', oppfolging + ' Å endre eller slå av en sjekk krever Jonas (`CLAUDE.md`). '
+          'Saken lukkes av regresjonen når testen er grønn igjen.']
     return '\n'.join(L)
 
 
@@ -243,8 +354,21 @@ def gh(args, data=None):
     return json.loads(p.stdout) if p.stdout.strip() else None
 
 
+def sider(path):
+    sep = '&' if '?' in path else '?'
+    for page in range(1, 11):
+        rows = gh(['%s%sper_page=100&page=%d' % (path, sep, page)]) or []
+        yield from rows
+        if len(rows) < 100: return
+    raise RuntimeError('GitHub-lista er lengre enn ti sider: ' + path)
+
+
+def hent_regresjon():
+    return [i for i in sider('repos/%s/issues?state=open&labels=%s' % (REPO, LABEL)) if 'pull_request' not in i]
+
+
 def ensure_labels():
-    have = {l['name'] for l in gh(['repos/%s/labels?per_page=100' % REPO]) or []}
+    have = {l['name'] for l in sider('repos/%s/labels' % REPO)}
     for n, (c, d) in LABELS.items():
         if n not in have: gh(['-X', 'POST', 'repos/%s/labels' % REPO], {'name': n, 'color': c, 'description': d})
 
@@ -298,8 +422,8 @@ def load_results(d):
 def saker(a):
     today = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d')
     by = merge(load_results(a.dir))
-    issues = [] if a.dry and os.environ.get('SAKER_UTEN_GH') else gh(['repos/%s/issues?state=open&labels=%s&per_page=100' % (REPO, LABEL)]) or []
-    acts = plan(by, issues, today, a.modus)
+    issues = [] if a.dry and os.environ.get('SAKER_UTEN_GH') else hent_regresjon()
+    acts = plan(by, issues, today, a.modus, sorteringshistorikk(), forrige_commit())
     if not a.dry: ensure_labels()
     for act, t, d in acts:
         if act == 'close':
@@ -312,15 +436,22 @@ def saker(a):
         since = since_for(d['forst'], a.modus)
         b = body(t, d, files, commits_for(files, since), a.kjoring, a.modus)
         title = 'Regresjon: %s er rød%s' % (t, (' (%s)' % d['sjekk'][:70]) if d.get('sjekk') else '')
-        labels = [LABEL] + ([KRONISK] if d['kronisk'] else [])
+        label = d['sortering']
+        labels = [LABEL] + ([KRONISK] if d['kronisk'] else []) + ([label] if label else [])
+        sortert = ' [%s]' % label if label else ''
         if act == 'open':
-            print('åpner sak: %s' % title)
+            print('åpner sak: %s%s' % (title, sortert))
             if not a.dry: gh(['-X', 'POST', 'repos/%s/issues' % REPO], {'title': title, 'body': b, 'labels': labels})
         else:
-            print('oppdaterer #%d: %s, %d netter%s' % (d['number'], t, d['netter'], ', kronisk' if d['kronisk'] else ''))
+            print('oppdaterer #%d: %s, %d netter%s%s' % (d['number'], t, d['netter'], ', kronisk' if d['kronisk'] else '', sortert))
             if not a.dry:
-                gh(['-X', 'PATCH', 'repos/%s/issues/%d' % (REPO, d['number'])], {'title': title, 'body': b})
-                if d['kronisk'] and not d['hadde_kronisk']: gh(['-X', 'POST', 'repos/%s/issues/%d/labels' % (REPO, d['number'])], {'labels': [KRONISK]})
+                path = 'repos/%s/issues/%d' % (REPO, d['number'])
+                gamle = d['gamle_sorteringer']
+                for old in gamle:
+                    if old != label: gh(['-X', 'DELETE', path + '/labels/' + old])
+                add = ([KRONISK] if d['kronisk'] and not d['hadde_kronisk'] else []) + ([label] if label and label not in gamle else [])
+                if add: gh(['-X', 'POST', path + '/labels'], {'labels': add})
+                gh(['-X', 'PATCH', path], {'title': title, 'body': b})
     md, s = summary_md(by, acts, a.modus, a.kjoring)
     print(md)
     if os.environ.get('GITHUB_STEP_SUMMARY'): open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8').write(md + '\n')
@@ -411,9 +542,49 @@ def selftest():
     eq('id fast', cluster_id('errtest'), cluster_id('errtest')); eq('id 8 hex', bool(re.fullmatch(r'[0-9a-f]{8}', cluster_id('x'))), True)
     eq('rød', verdict({'status': 'FEIL', 'igjen': 'FEIL'}), 'rod'); eq('ustabil', verdict({'status': 'FEIL', 'igjen': 'OK'}), 'ustabil')
     eq('grønn', verdict({'status': 'OK'}), 'gronn'); eq('les', verdict({'status': 'LES'}), 'les')
+    samples = [
+        ('pakke', 'Traceback (most recent call last):\nModuleNotFoundError: No module named \'playwright\'\n', 'avhengighet'),
+        ('nettleser', 'playwright._impl._errors.Error: BrowserType.launch: Executable doesn\'t exist at /tmp/chromium\n', 'testmiljo'),
+        ('tid', 'OK båten er lastet\n', 'treg'),
+        ('gammel', 'FEIL samme sjekk som før\n', 'fantes-for'),
+        ('spill', 'FEIL båten kom aldri til kaia\n', None),
+    ]
+    red = {t: {'test': t, 'status': 'FEIL', 'igjen': 'FEIL', 'logg': log, 'lite': True,
+               'sjekk': 'gikk ut på tid' if t == 'tid' else log.strip().splitlines()[-1], 'sekunder': 900}
+           for t, log, _ in samples}
+    day = datetime.date(2026, 12, 16)
+    night1, night2 = day - datetime.timedelta(days=2), day - datetime.timedelta(days=1)
+    previous = 'a' * 40
+    history = {'tid': [(night1, 'b' * 7, 'OK', 120, 'lite', ''), (night2, 'c' * 7, 'OK', 180, 'lite', '')],
+               'gammel': [(night2, previous[:7], 'FEIL', 100, 'lite', 'FEIL samme sjekk som før')]}
+    sorted_acts = {t: d for _, t, d in plan(red, [], day.isoformat(), 'natt', history, previous)}
+    for t, _, label in samples:
+        eq('FS4: sorterer ' + t, sorted_acts[t].get('sortering'), label)
+    eq('FS4: gammel ImportError for en pakke', signal('ImportError: No module named pillow', ''), 'avhengighet')
+    eq('FS4: import av et internt symbol', signal('ImportError: cannot import name X from Y', ''), None)
+    eq('FS4: vanlig sjekk trumfer miljøsignal', signal('FEIL båten lå fast\nModuleNotFoundError: No module named X', ''), None)
+    eq('FS4: Playwright etter start er ikke nettleserstart', signal('TimeoutError: Page.click: Timeout 30000ms exceeded.', ''), None)
+    eq('FS4: ingen vanlig tid fra bare én dag', sortering(red['tid'], history['tid'][:1], day, previous), None)
+    eq('FS4: en annen tegnemodus kan ikke brukes', sortering(dict(red['tid'], lite=False), history['tid'], day, previous), None)
+    eq('FS4: ingen merkelapp nær vanlig tid', sortering(dict(red['tid'], sekunder=200), history['tid'], day, previous), None)
+    eq('FS4: begge forsøk må peke på samme årsak',
+       sortering(dict(red['pakke'], fs4=[(None, 40), ('avhengighet', 1)]), (), day, previous), None)
+    eq('FS4: timeout i begge forsøk blir treg',
+       sortering(dict(red['tid'], fs4=[('timeout', 800), ('timeout', 900)]), history['tid'], day, previous), 'treg')
+    eq('FS4: rødt på en annen commit teller ikke', sortering(red['gammel'], history['gammel'], day, 'd' * 40), None)
+    eq('FS4: grønt og rødt på samme commit er ikke sikkert fra før',
+       sortering(red['gammel'], history['gammel'] + [(night2, previous[:7], 'OK', 100, 'lite', '')], day, previous), None)
+    eq('FS4: annen rød sjekk på commiten før teller ikke',
+       sortering(dict(red['gammel'], sjekk='FEIL en annen sjekk'), history['gammel'], day, previous), None)
+    eq('FS4: flakete tester får ingen sak', plan({'pakke': dict(red['pakke'], igjen='OK')}, [], day.isoformat(), 'natt'), [])
     mk = lambda n, t, netter, sist, labels=(): {'number': n, 'labels': [{'name': l} for l in labels], 'body': '<!-- regresjon %s -->\ntekst' % json.dumps(
         {'test': t, 'netter': netter, 'forst': '2026-11-17', 'sist': sist, 'sjekk': 'gammel'})}
     issues = [mk(5, 'aaa', 2, '2026-11-18'), mk(6, 'bbb', 1, '2026-11-18'), mk(7, 'ccc', 3, '2026-11-19', ['regresjon', 'kronisk']), mk(8, 'ddd', 1, '2026-11-18')]
+    old = mk(9, 'pakke', 2, '2026-12-15', [LABEL, 'testmiljo', 'trenger-jonas'])
+    a = plan({'pakke': red['pakke']}, [old], day.isoformat(), 'natt')[0][2]
+    eq('FS4: ny årsak erstatter den gamle og natta kan fortsatt gi kronisk',
+       (a['sortering'], a['gamle_sorteringer'], a['kronisk']), ('avhengighet', ['testmiljo'], True))
+    eq('FS4: miljøsakens beskrivelse viser dagsmeldingen', 'Saken står i dagsmeldingen' in body('pakke', a, [], [], '', 'natt'), True)
     by = merge([{'test': 'aaa', 'status': 'FEIL', 'igjen': 'FEIL', 'sjekk': 'FEIL ny'}, {'test': 'bbb', 'status': 'OK', 'igjen': None},
                 {'test': 'ccc', 'status': 'FEIL', 'igjen': 'FEIL', 'sjekk': ''}, {'test': 'eee', 'status': 'FEIL', 'igjen': 'FEIL', 'sjekk': 'FEIL x'},
                 {'test': 'fff', 'status': 'FEIL', 'igjen': 'OK', 'sjekk': 'FEIL y'}, {'test': 'ggg', 'status': 'OK', 'igjen': None}])

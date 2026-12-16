@@ -39,6 +39,8 @@ import argparse, datetime, importlib.util, json, os, re, shutil, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, 'tools', 'regresjon'))
+import saker
 REPO = 'Grubleriet-AS/FishyBusiness-'
 WORK = 'ccr-5e1ba2f4-pusvyd'
 PROD = 'https://detstorebla.no/'
@@ -241,6 +243,16 @@ def tell(logg, dato, svar, mangel, ut):
 
 # ---------- the message ----------
 
+def regresjon_saker(issues):
+    out = []
+    for i in issues:
+        d = saker.parse_issue(i)
+        if not d or not isinstance(d.get('test'), str) or not saker.NAVN.fullmatch(d['test']): continue
+        label = saker.miljo_merke(d['labels'])
+        if label: out.append({'number': d['number'], 'test': d['test'], 'merke': label})
+    return sorted(out, key=lambda i: i['number'])
+
+
 def render(d):
     """d: {dato, venter_pr: [{number, title, alder}], venter_sak: [...], staar: [lines], ut: [{nr, tittel, klasse, nar, teller, hvorfor}],
     tilbake: [texts], punkter: [(answer, text)] * 5, uke: text}. -> (the message in Markdown, its top lines for the push)."""
@@ -248,6 +260,8 @@ def render(d):
     if v: top = ['**Venter på deg: %s%s, den eldste i %s.**' % (flere(len(d['venter_pr']), 'PR', 'PR-er'), ' og ' + flere(len(d['venter_sak']), 'sak', 'saker') if d['venter_sak'] else '', dogn(v[0]['alder']))]
     else: top = ['**Ingenting venter på deg.**']
     top += d['staar']
+    reg = d.get('regresjon') or []
+    if reg: top.append('Testmiljø, pakker eller tidsavbrudd: %s i regresjonen.' % flere(len(reg), 'åpen sak', 'åpne saker'))
     talt = [u for u in d['ut'] if u['teller']]
     top.append('Ut til spillerne av seg selv siste døgn: %s. Rullet tilbake: %d.' % (flere(len(talt), 'retting', 'rettinger'), len(d['tilbake'])))
     top.append(d['uke'])
@@ -257,6 +271,10 @@ def render(d):
         L += ['- %s #%s %s (%s)' % ('PR' if x in d['venter_pr'] else 'Sak', x['number'], x['title'][:90], dogn(x['alder'])) for x in v[:VIS]]
         if len(v) > VIS: L.append('- … og %d til (alle har merkelappen `venter-pa-jonas` eller `trenger-jonas` på GitHub).' % (len(v) - VIS))
         L.append('')
+    if reg:
+        L += ['## Testmiljø, pakker og tidsavbrudd', ''] + [
+            '- `%s` · `%s` · [#%s](https://github.com/%s/issues/%s)' % (x['test'], x['merke'], x['number'], REPO, x['number'])
+            for x in reg] + ['']
     L += ['## Gikk ut til spillerne (detstorebla.no) siste døgn', '']
     L += ['- #%s %s: %s risiko, %s, %s' % (u['nr'], u['tittel'][:80], {'hoy': 'høy'}.get(u['klasse'], u['klasse']), u['nar'], u['hvorfor'] if u['teller'] else 'telles ikke: ' + u['hvorfor']) for u in d['ut']] or ['Ingen rettinger.']
     L += ['', '## Rullet tilbake', ''] + (['- ' + t for t in d['tilbake']] or ['Ingenting.'])
@@ -386,6 +404,8 @@ def real(a):
         venter_pr = [{'number': p['number'], 'title': p['title'], 'alder': alder(p)} for p in prs if any(l['name'] == 'venter-pa-jonas' for l in p.get('labels') or [])]
         venter_sak = [{'number': i['number'], 'title': i['title'], 'alder': alder(i)} for i in gh('repos/%s/issues?state=open&labels=trenger-jonas&per_page=100' % REPO) if not i.get('pull_request')]
     except Exception as e: feil.append('det som venter: %s' % e); venter_pr, venter_sak = [], []
+    try: reg = regresjon_saker(saker.hent_regresjon())
+    except (RuntimeError, OSError) as e: feil.append('regresjonssakene: %s' % e); reg = []
     staar = [l for l in kjor('tools/release/slipp.py', '--staar') if not l.startswith('SLIPPET STÅR IKKE')]
     if staar and not staar[0].startswith('SLIPPET STÅR'): feil.append('slipp.py --staar: ' + staar[0][:120]); staar = []
     # what was rolled back: the canaries (the script's own lines) and the emergency brake
@@ -415,7 +435,8 @@ def real(a):
     talt = None if ut is None else sum(1 for u in ut if u['teller'])
     punkter = [punkt1(runs, now), punkt2(talt, [e.get('ut') or 0 for e in rekke(logg, dato)]), punkt3(tilbake, feilet, lagringsfeil, nye=nye), punkt4(auto), punkt5(les_grep(since, feil))]
     e, uke = tell(logg, dato, [p[0] for p in punkter], mangler(auto, kanari), talt)
-    body, top = render({'dato': oslo.strftime('%d.%m.%Y'), 'venter_pr': venter_pr, 'venter_sak': venter_sak, 'staar': staar, 'ut': ut or [], 'tilbake': tilbake, 'punkter': punkter, 'uke': uke})
+    body, top = render({'dato': oslo.strftime('%d.%m.%Y'), 'venter_pr': venter_pr, 'venter_sak': venter_sak, 'staar': staar, 'ut': ut or [],
+                        'tilbake': tilbake, 'punkter': punkter, 'uke': uke, 'regresjon': reg})
     if feil: body += '\nKunne ikke leses: ' + '; '.join(feil) + '\n'
     os.makedirs(a.out, exist_ok=True); path = os.path.join(a.out, 'dagsmelding.md'); open(path, 'w', encoding='utf-8').write(body)
     if a.send:

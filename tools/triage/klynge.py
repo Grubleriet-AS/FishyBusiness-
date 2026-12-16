@@ -67,7 +67,9 @@ import argparse, datetime, hashlib, json, os, re, subprocess, sys, urllib.error,
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, 'tools', 'ci')); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, 'tools', 'regresjon'))
 import risiko, prlaas, laas, viktighet as V
+from saker import miljo_merke
 
 REPO = 'Grubleriet-AS/FishyBusiness-'
 PROD_URL = 'https://detstorebla.no/version.json'
@@ -512,7 +514,8 @@ def reg_clusters(reg_issues, cover):
     """The open `regresjon` issues (tools/regresjon/saker.py, live-drift fase 5) as technical clusters: one per red test, its id the
     issue's (`klynge:<id>`), the files the test covers (cover(test)) as what a fix may touch, and the risk the highest of theirs. They
     are «new» while the issue is open (the test is red each night), so a PR naming the id or a `trenger-jonas` issue is what handles one.
-    One session each: a test is not the players', so the players' clusters (sessions × severity) come first."""
+    One session each: a test is not the players', so the players' clusters come first. The FS4 environment labels go to the daily
+    message directly from GitHub, even when the same issue is chronic."""
     out = []
     for i in reg_issues or []:
         if i.get('state', 'open') != 'open': continue
@@ -523,6 +526,7 @@ def reg_clusters(reg_issues, cover):
         t = d.get('test'); cid = d.get('id')
         if not t or not cid or not re.fullmatch(r'[0-9a-f]{8}', cid): continue
         labels = [l['name'] if isinstance(l, dict) else l for l in i.get('labels') or []]
+        if miljo_merke(labels): continue
         files = cover(t) if cover else []
         alvor = REG_KRONISK if 'kronisk' in labels else REG_ALVOR
         out.append({'id': cid, 'sig': 'regresjon ' + t, 'msg': 'Regresjon: %s er rød: %s' % (t, (d.get('sjekk') or '')[:120]), 'file': files[0] if files else '',
@@ -1071,6 +1075,18 @@ def selftest():
     eq('regresjon: risiko av filene testen dekker', (rc['aaaa1111']['risiko'], rc['bbbb2222']['risiko']), ('hoy', 'lav'))
     eq('regresjon: kronisk veier mer', (rc['aaaa1111']['score'], rc['bbbb2222']['score']), (3.0, 4.0))
     eq('regresjon: Opus for den som er lov', (s['trenger_opus'], s['kan_rettes'][:1]), (True, ['bbbb2222']))
+    import dagsmelding
+    for label in ('avhengighet', 'testmiljo', 'treg'):
+        r = ri(44, 'docktest', 'bbbb2222', ('regresjon', 'kronisk', label), 3)
+        s = summary(decide([], [], [], [], iso(0.5), now, open_lock, (), [r], cov), [], 0)
+        eq('FS4: %s vekker ikke Opus' % label, (s['trenger_opus'], s['kan_rettes']), (False, []))
+        md, _ = dagsmelding.render({'dato': '16.12.2026', 'venter_pr': [], 'venter_sak': [], 'staar': [], 'ut': [],
+                                    'tilbake': [], 'punkter': [], 'uke': '', 'regresjon': dagsmelding.regresjon_saker([r])})
+        eq('FS4: %s står i dagsmeldingen' % label, '#44' in md and label in md, True)
+    r = ri(44, 'docktest', 'bbbb2222', ('regresjon', 'fantes-for'))
+    s = summary(decide([], [], [], [], iso(0.5), now, open_lock, (), [r], cov), [], 0)
+    eq('FS4: fantes-for blir vurdert som før', (s['trenger_opus'], s['kan_rettes']), (True, ['bbbb2222']))
+    eq('FS4: bare miljømerkene går til dagsmeldingen', dagsmelding.regresjon_saker([r, REG[0]]), [])
     prs_r = [{'number': 9, 'state': 'open', 'title': 't', 'body': 'klynge:bbbb2222'}]
     s = summary(decide([], [], [], prs_r, iso(0.5), now, open_lock, (), REG, cov), [], 0)
     eq('regresjon: PR som nevner klyngen', 'bbbb2222' in s['kan_rettes'], False)
