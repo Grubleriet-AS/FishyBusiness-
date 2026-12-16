@@ -13,7 +13,12 @@ went out and the one before over the day before that, and decides (vurder):
   supabase/migrations/20261214160000_brems_tall2.sql, 14.12.2026: a release was pulled for seven crashes of the editions before it);
 - it waits until the new edition has MIN_OKTER sessions, or VENT_MIN minutes have gone and it has MIN_OKTER_SENT;
 - it pulls when the sessions with a severe fault are at least MIN_ALVORLIGE, their share is more than FAKTOR × the edition before
-  (at least GULV) and that many would come by chance less than once in a thousand (P_GRENSE, the binomial tail), or when a severe message the edition before did not have, has hit NY_SIGN sessions.
+  (at least GULV) and that many would come by chance less than once in a thousand (P_GRENSE, the binomial tail), or when a severe message the edition before did not have, has hit NY_SIGN sessions;
+- before it pulls, it asks once more for every edition the players had over the whole day before (releases/HISTORY.jsonl, numbers_dogn),
+  and the edition before's share is never taken lower than theirs together (DOGN_MIN sessions or more): the crashes rise and fall with the
+  hour, and on 16.12.2026 an edition that had only run in the night (5.5 %) pulled a release of eight lines of CSS in the morning (16.4 %),
+  while the edition before itself had 12 % that same morning and all of them together 11 % over the day. A message any of them had, is
+  not new either.
 
 The numbers are starting values (CLAUDE.md: tallene er startverdier). When it pulls:
 1. writes nodbrems.json into the edition before (so https://detstorebla.no/nodbrems.json answers once the pointer is back): from, to,
@@ -51,6 +56,8 @@ MIN_ALVORLIGE, FAKTOR, GULV = 5, 2.0, 0.01
 NY_SIGN = 3
 ANDRE_MIN = 30     # the canary: the others' sessions over the same minutes before their own share counts alone
 P_GRENSE = 0.001   # the brake and the canary: a share of severe sessions this unlikely by chance, given the stable edition's share
+DOGN_MIN = 200    # the brake: the sessions of the day before, all editions together, before their share counts
+DOGN_MAKS = 6     # the brake: at most this many editions asked for the day before (the timer has 50 s, and each answer up to 6 s)
 KANARI_STD = {'min_minutter': 60, 'maks_minutter': 150, 'min_okter': 60}   # when the state lacks them; tools/server/kanari.json has the real ones
 
 
@@ -64,16 +71,18 @@ def ts(s):
 
 def vurder(tall, minutter):
     """(pull, why) from brems_tall's numbers and the minutes since the release."""
-    ny, gml = tall.get('ny') or {}, tall.get('gml') or {}
+    ny, gml, dogn = tall.get('ny') or {}, tall.get('gml') or {}, tall.get('dogn') or {}
     n, bad = int(ny.get('okter') or 0), int(ny.get('alvorlige') or 0)
     if n < MIN_OKTER and not (minutter >= VENT_MIN and n >= MIN_OKTER_SENT): return False, 'venter på økter (%d)' % n
     rate = bad / max(n, 1)
-    base = max(int(gml.get('alvorlige') or 0) / max(int(gml.get('okter') or 0), 1), GULV)
+    dn = int(dogn.get('okter') or 0)
+    # the day before, all editions together (numbers_dogn), when there are enough of them: the hour of the day is not the release's fault
+    base = max(int(gml.get('alvorlige') or 0) / max(int(gml.get('okter') or 0), 1), (int(dogn.get('alvorlige') or 0) / dn) if dn >= DOGN_MIN else 0.0, GULV)
     # (and unlikely by chance, as for the canary: on 14.12.2026 7 of 20 against 16.5 % pulled a release, which chance gives once in 29;
     # the question is asked every minute for two hours, so the limit is the canary's strict one)
     if bad >= MIN_ALVORLIGE and rate > FAKTOR * base and hale(bad, n, base) < P_GRENSE:
         return True, '%d av %d økter med alvorlig feil (%.1f %%), mot %.1f %% i utgaven før' % (bad, n, rate * 100, base * 100)
-    old = {x.get('melding') for x in gml.get('signaturer') or []}
+    old = {x.get('melding') for x in (gml.get('signaturer') or []) + (dogn.get('signaturer') or [])}
     for x in ny.get('signaturer') or []:
         if x.get('melding') not in old and int(x.get('okter') or 0) >= NY_SIGN:
             return True, 'ny alvorlig feil i %d økter: %s' % (x['okter'], str(x['melding'])[:100])
@@ -130,6 +139,24 @@ def numbers(ny, gml, siden):
             with urllib.request.urlopen(req, timeout=6) as r: return json.load(r)   # (6 s each: the canary asks twice and the brake once, inside the timer's 50 s even when every one falls back)
         except urllib.error.HTTPError as e:
             if e.code != 404 or fn == 'brems_tall': raise
+
+
+def numbers_dogn(h, t0, cur):
+    """Every edition the players had in the day before t0 (HISTORY), the new one apart, over that day, added up: {okter, alvorlige,
+    signaturer, versjoner}. brems_tall2 counts its «gml» from gml_fra (t0 - 24 h) to siden (t0), so each is asked as «gml»."""
+    fra = t0 - datetime.timedelta(hours=24); vs = []
+    for i, e in enumerate(h):
+        at = ts(e.get('at'))
+        if not at or at >= t0: continue
+        nxt = next((ts(x.get('at')) for x in h[i + 1:] if ts(x.get('at'))), None)
+        if (nxt is None or nxt > fra) and e.get('v') and e['v'] != cur and e['v'] not in vs: vs.append(e['v'])
+    vs = vs[-DOGN_MAKS:]; ut = {'okter': 0, 'alvorlige': 0, 'signaturer': [], 'versjoner': vs}; sig = {}
+    for v in vs:
+        g = (numbers(cur, v, t0) or {}).get('gml') or {}
+        ut['okter'] += int(g.get('okter') or 0); ut['alvorlige'] += int(g.get('alvorlige') or 0)
+        for x in g.get('signaturer') or []: sig[x.get('melding')] = sig.get(x.get('melding'), 0) + int(x.get('okter') or 0)
+    ut['signaturer'] = [{'melding': m, 'okter': k} for m, k in sorted(sig.items(), key=lambda x: -x[1])[:10]]
+    return ut
 
 
 def numbers_kanari(kan, stabil, siden):
@@ -215,6 +242,15 @@ def run_brems(now):
     if st.get(cur, {}).get('trukket'): return 'alt trukket for %s' % cur
     tall = numbers(cur, prev, t0)
     pull_it, why = vurder(tall, (now - t0).total_seconds() / 60)
+    if pull_it:
+        # asked only when it would pull: the whole day before, every edition, so the hour of the day does not pull a release (16.12.2026)
+        dogn = st.get('dogn:' + cur)
+        if not dogn:
+            try: dogn = numbers_dogn(h, t0, cur)
+            except Exception: dogn = None
+            if dogn and dogn.get('okter', 0) >= DOGN_MIN: st['dogn:' + cur] = dogn   # (the day before does not change: asked once per release)
+        if dogn:
+            tall['dogn'] = dogn; pull_it, why = vurder(tall, (now - t0).total_seconds() / 60)
     st[cur] = {'sist': iso(now), 'vurdering': why, 'trukket': pull_it}
     if pull_it:
         lock, sent = pull(cur, prev, e, why, tall)
@@ -242,6 +278,25 @@ def selftest():
     eq('7 av 20 mot 16,5 % kan være tilfeldig', vurder({'ny': T(20, 7), 'gml': T(395, 65)}, 8)[0], False)
     eq('samme andel med flere økter er ikke tilfeldig', vurder({'ny': T(80, 28), 'gml': T(395, 65)}, 40)[0], True)
     eq('halvparten krasjer: trekker på 20 økter', vurder({'ny': T(20, 11), 'gml': T(395, 65)}, 8)[0], True)
+    # 16.12.2026: 12 of 73 in the morning against 10 of 181 in the night pulled eight lines of CSS; the day before, all editions, was 11 %
+    K16 = [('Krasj: siden stoppet mens den var på skjermen · 3d', 7), ('Krasj: siden stoppet mens den var på skjermen · kart', 4)]
+    eq('16.12: uten døgnet trekker den', vurder({'ny': T(73, 12, K16), 'gml': T(181, 10, K16)}, 111)[0], True)
+    eq('16.12: døgnet før holder den', vurder({'ny': T(73, 12, K16), 'gml': T(181, 10, K16), 'dogn': T(3604, 394, K16)}, 111)[0], False)
+    eq('døgnet med for få økter teller ikke', vurder({'ny': T(73, 12), 'gml': T(181, 10), 'dogn': T(150, 40)}, 111)[0], True)
+    eq('døgnet gjør aldri gulvet lavere', vurder({'ny': T(80, 28), 'gml': T(395, 65), 'dogn': T(3000, 30)}, 40)[0], True)
+    eq('dobbelt så mye som hele døgnet trekker fortsatt', vurder({'ny': T(100, 30), 'gml': T(181, 10), 'dogn': T(3604, 394)}, 60)[0], True)
+    eq('en melding fra døgnet er ikke ny', vurder({'ny': T(60, 3, [('3D svart skjerm på dagtid', 3)]), 'gml': T(200, 4), 'dogn': T(3000, 300, [('3D svart skjerm på dagtid', 9)])}, 20)[0], False)
+    # numbers_dogn: the editions live in the day before, the new one apart, asked as «gml» and added up
+    H = lambda v, h: {'v': v, 'at': iso(datetime.datetime(2026, 12, 16, 3, tzinfo=datetime.timezone.utc) - datetime.timedelta(hours=h)), 'av': 'slipp'}
+    t16 = datetime.datetime(2026, 12, 16, 3, tzinfo=datetime.timezone.utc); spurt = []
+    def fake_numbers(ny, gml, siden):
+        spurt.append((ny, gml, siden)); return {'gml': T({'b': 100, 'c': 50, 'd': 30}[gml], {'b': 10, 'c': 5, 'd': 3}[gml], [('Krasj: x', 2)])}
+    real_n = numbers; numbers = fake_numbers
+    try:
+        d = numbers_dogn([H('a', 40), H('b', 30), H('c', 10), H('d', 4), H('e', 0)], t16, 'e')
+        eq('døgnet: utgavene i døgnet før, den nye ikke', (d['versjoner'], d['okter'], d['alvorlige'], d['signaturer']), (['b', 'c', 'd'], 180, 18, [{'melding': 'Krasj: x', 'okter': 6}]))
+        eq('døgnet: spurt som «gml» fram til slippet', {(x[0], x[2]) for x in spurt}, {('e', t16)})
+    finally: numbers = real_n
     # the numbers: brems_tall2, and brems_tall when the database does not have it yet (404); any other answer is an error
     asked = []; real_open = urllib.request.urlopen; env = {k: os.environ.get(k) for k in ('SUPA_URL', 'SUPA_KEY')}
     def fake_open(mangler):
