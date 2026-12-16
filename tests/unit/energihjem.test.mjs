@@ -42,5 +42,11 @@ export default function (t){
     K.set('crewAboard', () => [{id:'h1'}]); atLine(12); step(); t.ok(haulLeft() && departed === 0, 'mannskap om bord: planens vanlige kutt ved 15 %, trekket innen tre timer gjøres');
     K.set('crewAboard', keep.crewAboard);
     atLine(8); S.plan.returning = true; S.plan.idx = 2; step(); t.ok(departed === 0, 'allerede på vei inn: ingenting gjøres om');
+    // the game's own turn to shelter (startReturn): a route that is not the plan's, returning; she goes on to the shelter, not home
+    atLine(8); b.status = 'sailing'; S.plan = {wps:[{x:F.x - 5, y:F.y, port:'senjahopen', fish:0}], idx:0, returning:true}; step();
+    t.ok(departed === 0 && S.plan.wps[0].port === 'senjahopen', 'spillets egen tur i ly (ikke planens rute): hun går dit, ikke hjem');
+    // she could not leave (depart false): the plan's half hour wait holds, not a new try and two log lines every minute
+    atLine(8); K.set('depart', () => false); step(); const n0 = (o.log || []).length; S.t += 1; step(); S.t += 1; step();
+    t.ok(o.run.wait.k === 'cant' && (o.log || []).length === n0, 'kom seg ikke av sted: venter en halv time som før, uten nye linjer i loggen hvert minutt', [o.run.wait.k, n0, (o.log || []).length]);
   } finally { for (const n in keep) K.set(n, keep[n]); S.ops = null; S.plan = null; S.sleep = null; }
 }

@@ -327,8 +327,8 @@ function plan2WxHome(o, H, wx){
 function plan2MeLow(o, b){
   if (!meAboard() || crewAboard().length || p2Lag() || S.energy == null || energyOff() || skipOn() || resting() || b.anch || b.hove || !['idle', 'fishing', 'sailing'].includes(b.status)) return false;
   const pl = S.plan, rest = pl && pl.ops ? pl.wps.slice(pl.idx) : null;
-  if (rest && (pl.returning || (rest.length && rest[rest.length - 1].port && !rest.some(w => w.act || w.fish > 0)))) return false;   // (on her way in already)
-  if (o.run && o.run.wait && o.run.wait.k === 'route' && S.t / 60 < o.hold) return false;   // (the way home is being found, plan2WxHome)
+  if (S.shelter || (pl && pl.returning) || (rest && rest.length && rest[rest.length - 1].port && !rest.some(w => w.act || w.fish > 0))) return false;   // (on her way in already)
+  if (o.run && o.run.wait && ['route', 'cant'].includes(o.run.wait.k) && S.t / 60 < o.hold) return false;   // (the way home is being found, or she could not leave: plan2WxHome)
   return asleep() || S.energy <= DRP2.enH * plan2LegH(o, b.pos, null, plan2P(o, 'H'), plan2Port(o, 'H')) + DRP2.enMin / 3;
 }
 // the day is cut short (you are out of energy, the crew are tired): no more jigging, the hauls that are due are still done, the rest stands
