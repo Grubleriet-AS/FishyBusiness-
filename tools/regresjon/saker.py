@@ -134,10 +134,25 @@ PAKKEFEIL = re.compile(r'^\s*(?:ModuleNotFoundError:|ImportError:\s+(?:No module
 STARTFEIL = re.compile(r'^\s*(?:[\w.]*Error):\s+BrowserType\.launch(?:_persistent_context)?:', re.M)
 
 
-def signal(logg, sjekk):
-    """Read the runner's timeout and the test's startup errors. A failing check takes precedence."""
+def sidefeil(name, text):
+    """The page errors in a test's log, by the test runner's own rule (tests/run.py sidefeil: one rule for both, 16.12.2026, Codex
+    on PR #769). None when the runner cannot be read: then nothing is taken out of the ordinary triage."""
+    try:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location('kyst_testrun', os.path.join(ROOT, 'tests', 'run.py'))
+        m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+        return m.sidefeil(name or '', (text or '').splitlines())
+    except Exception:
+        return None
+
+
+def signal(logg, sjekk, test=None):
+    """Read the runner's timeout and the test's startup errors. A failing check or a page error takes precedence: when it is unsure
+    whether the fault is the game's or the test machine's, the case stays in the ordinary triage."""
     text = (sjekk or '') + '\n' + (logg or '')
     if SJEKKFEIL.search(text): return None
+    pf = sidefeil(test, logg)
+    if pf is None or pf: return None   # (a fault in the game is never the test machine's, and a runner that cannot be read decides nothing)
     if PAKKEFEIL.search(text): return 'avhengighet'
     if STARTFEIL.search(text): return 'testmiljo'
     if sjekk == 'gikk ut på tid': return 'timeout'
@@ -179,7 +194,7 @@ def vanlig_tid(rows, day, mode):
 def sortering(r, rows, day, previous):
     """One label, or none. Only matching evidence from each red attempt can take a test out of triage."""
     check = r.get('sjekk') or ''
-    attempts = r.get('fs4') or [(signal(r.get('logg'), check), r.get('sekunder', 0))]
+    attempts = r.get('fs4') or [(signal(r.get('logg'), check, r.get('test')), r.get('sekunder', 0))]
     names = {name for name, _ in attempts}
     if len(names) == 1:
         name = next(iter(names))
@@ -201,7 +216,7 @@ def test_signal(r):
     if not NAVN.fullmatch(r['test']): return None, 0
     try: log = (LOGS / (r['test'] + '.txt')).read_text(encoding='utf-8', errors='replace')
     except OSError: log = ''
-    return signal(log, r.get('sjekk')), r.get('sekunder', 0)
+    return signal(log, r.get('sjekk'), r['test']), r.get('sekunder', 0)
 
 
 def forrige_commit():
@@ -563,6 +578,15 @@ def selftest():
     eq('FS4: gammel ImportError for en pakke', signal('ImportError: No module named pillow', ''), 'avhengighet')
     eq('FS4: import av et internt symbol', signal('ImportError: cannot import name X from Y', ''), None)
     eq('FS4: vanlig sjekk trumfer miljøsignal', signal('FEIL båten lå fast\nModuleNotFoundError: No module named X', ''), None)
+    # (16.12.2026, Codex om PR #763: en ekte feil på siden ved siden av en manglende pakke skal til vanlig triage, ikke forbi Opus)
+    eq('FS4: feil på siden trumfer pakkefeil', signal("errors: ['TypeError: x is undefined']\nModuleNotFoundError: No module named 'pyproj'", ''), None)
+    eq('FS4: sidefeil uten kolon trumfer pakkefeil', signal("sidefeil ['ReferenceError: y']\nModuleNotFoundError: No module named X", ''), None)
+    eq('FS4: page errors trumfer nettleserstart', signal("page errors: ['Error: z']\nError: BrowserType.launch: x", ''), None)
+    eq('FS4: page error i entall trumfer pakkefeil', signal("page error: ['TypeError']\nModuleNotFoundError: No module named X", ''), None)
+    eq('FS4: trip2 skriver sidefeil som en naken liste', signal("['TypeError: a']\nModuleNotFoundError: No module named X", '', 'trip2'), None)
+    eq('FS4: tut skriver sidefeil som en naken liste', signal("['TypeError: a']\nModuleNotFoundError: No module named X", '', 'tut'), None)
+    eq('FS4: en naken liste fra en annen test er ikke sidefeil', signal("['a', 'b']\nModuleNotFoundError: No module named X", '', 'geartest'), 'avhengighet')
+    eq('FS4: tomme sidefeil stopper ikke pakkefeilen', signal("errors: []\nsidefeil: []\nModuleNotFoundError: No module named 'pyproj'", ''), 'avhengighet')
     eq('FS4: Playwright etter start er ikke nettleserstart', signal('TimeoutError: Page.click: Timeout 30000ms exceeded.', ''), None)
     eq('FS4: ingen vanlig tid fra bare én dag', sortering(red['tid'], history['tid'][:1], day, previous), None)
     eq('FS4: en annen tegnemodus kan ikke brukes', sortering(dict(red['tid'], lite=False), history['tid'], day, previous), None)
