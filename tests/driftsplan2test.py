@@ -55,6 +55,11 @@ D2 = r"""window.D2 = (() => {
   const st = (b, o) => { const pl = S.plan, w = pl && pl.wps[pl.idx - 1], r = o.run; return (pl && pl.ops ? pl.opsK : pl ? (pl.returning ? 'ret' : 'own') : '-') + ':' + b.status + (b.port ? '@' + b.port : '') + (b.gop ? '/' + b.gop.op + '-' + b.gop.kind : '') + (b.status === 'fishing' && w && w.jc ? '/J' + w.jc : '') + (b.anch ? '/anch' : '') + (S.shelter ? '/shelter' : '') + (b.land ? '/land' : '') + (r && r.wait ? '?' + r.wait.k : '') + (r && r.day ? '#' + r.i : '') + (o.held ? '!held' : '') + (o.stop ? '!stop:' + o.stop.k : '') + (!o.on ? '!off' : '') + (asleep() ? '/zz' : ''); };
   async function run(mins, mode, tag, hook){
     const b = S.boat, o = S.ops, L = {tag, mode, ev:[], log0:S.log.length, msg0:S.msgs.length, t0:S.t, days:[]}; let was = null, dayT0 = null;
+    // the game's own clock is held while the test steps it (TAB.held, as the cloud does in 10f-cloud.js): in the 'open' mode the loop
+    // gives way every ten minutes, and the tick played minutes by the wall clock then, so the same seed gave different days and a
+    // different check went red from run to run (16.12.2026: S2 and S4 red in turn on the same build and seed)
+    const held0 = TAB.held; TAB.held = true;
+    try {
     for (let i = 0; i < mins; i++){
       if (hook) hook(i);
       DYN.on = false; step();
@@ -62,6 +67,7 @@ D2 = r"""window.D2 = (() => {
       const s2 = st(b, o); if (s2 !== was){ L.ev.push([when(S.t), s2, Math.round(S.energy), Math.round(Math.max(0, ...S.crew.map(c => c.fatigue))), Math.round(holdTotal())]); was = s2; }
       if (mode === 'open' && i % 10 === 9){ Math.random = NATIVE; await new Promise(r => setTimeout(r, 0)); Math.random = RNG.f; }
     }
+    } finally { TAB.held = held0; lastWall = Date.now(); }
     L.log = S.log.slice(L.log0).map(e => [when(e.t), (e.no || '').slice(0, 160)]); L.msgs = S.msgs.slice(L.msg0).map(m => [when(m.t), (m.no || '').slice(0, 200)]);
     L.gearLog = (S.gearLog || []).filter(e => (e.tSet || 0) >= L.t0).map(e => ({kind:e.kind, n:e.n, set:when(e.tSet), haul:e.tHaul ? when(e.tHaul) : null, soak:e.tHaul ? Math.round((e.tHaul - e.n * DRP2.work.trekk[e.kind] * 60 - e.tSet) / 6) / 10 : null, lost:e.lost ? when(e.lost) : null, kg:e.kg}));   // the soak: from the set to the start of the haul
     L.stats = JSON.parse(JSON.stringify(o.stats)); L.ops = {on:o.on, stop:o.stop, wait:o.run && o.run.wait, i:o.run && o.run.i, held:o.held, M:o.M, ly:o.ly};
