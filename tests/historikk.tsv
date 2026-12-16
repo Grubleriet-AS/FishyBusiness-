@@ -8877,3 +8877,5 @@
 2026-12-16 10:06	codex/259-fs2	84ba13747+	synctest	OK	76	lite	samtidig	
 2026-12-16 10:06	codex/259-fs2	84ba13747+	lagrefeiltest	OK	10	lite	samtidig	
 2026-12-16 10:07	codex/259-fs2	84ba13747+	lagringtest	OK	63	lite	samtidig	
+2026-12-16 21:44	fix/drift-energi-hjem	8e81e581e	driftsplan3test	OK	29	lite	alene	
+2026-12-16 21:45	fix/drift-energi-hjem	d35aae851	driftsplan2test	OK	78	lite	alene	
