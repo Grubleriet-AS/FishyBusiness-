@@ -29,7 +29,7 @@ RUN = """([L, secs, lvl, q, o]) => { o = o || {}; const D = G3._debug, Q = D.QUA
   const st = JSON.parse(localStorage.getItem('dsb_qauto') || 'null'), n = k => st ? Object.fromEntries(Object.entries(st[k]).map(([l, v]) => [l, v.length])) : {};
   const ts = document.getElementById('toast'), told = ts.classList.contains('on') ? ts.textContent : '';
   Q.fix = !o.live; S.settings.q3d = 'auto';   // (live: the level stays auto's after, for a toast that waits)
-  return {lvl:Q.lvl, seen, ses:Object.keys(A.ses.miss).map(Number), sesNog:Object.keys(A.ses.nog).map(Number), hit:n('miss'), nog:n('nog'), told, trial:!!A.tr}; }"""
+  return {lvl:Q.lvl, seen, ses:Object.keys(A.ses.miss).map(Number), sesNog:Object.keys(A.ses.nog).map(Number), hit:n('miss'), nog:n('nog'), told, trial:!!A.tr, fps0:A.tr ? A.tr.fps0 : null}; }"""
 
 
 async def page(b, errs, store=None):
@@ -80,14 +80,15 @@ async def main():
         check(r['lvl'] == 0 and r['seen'] == [2, 1, 0], 'a trial judges the mean, not the last reading (Mid 30 with 200 each second\'s last tick: mean 47, steps on)', r)
         r = await pg.evaluate(RUN, [[60, 60, 60, 48], 5, 3, None])
         check(r['lvl'] == 2, 'ultra goes back to High after 3 s under 50', r)
-        # the toast waits while the time away is played back, and is dropped when the player chose a level meanwhile
-        await pg.evaluate("() => { CATCH_LEFT = 5; }")
+        # the toast waits while the time away is played back (awayQuiet stood in for: setting CATCH_LEFT starts a real catch-up), and is dropped when the player chose a level meanwhile
+        await pg.evaluate("() => { window._aq = awayQuiet; window.awayQuiet = () => true; }")
         r = await pg.evaluate(RUN, [PIX, 30, 2, None, {'live': True}])
-        await pg.evaluate("() => { CATCH_LEFT = 0; }"); await pg.wait_for_timeout(5600)
-        w = await pg.evaluate("() => { const t = document.getElementById('toast'); return t.classList.contains('on') ? t.textContent : ''; }")
+        await pg.evaluate("() => { window.awayQuiet = window._aq; }")
+        try: w = await (await pg.wait_for_function("() => { const t = document.getElementById('toast'); return t.classList.contains('on') && t.textContent; }", timeout=20000)).json_value()
+        except Exception: w = ''
         check(not r['told'] and 'Lav' in w, 'during the time away nothing is shown; after it, the toast comes', [r['told'], w[:40]])
-        await pg.evaluate("() => { CATCH_LEFT = 5; }")
-        await pg.evaluate(RUN, [PIX, 30, 2, None, {'live': True}]); await pg.evaluate("() => { toastClear(); S.settings.q3d = 'low'; G3.quality('low'); CATCH_LEFT = 0; }"); await pg.wait_for_timeout(5600)
+        await pg.evaluate("() => { window._aq = awayQuiet; window.awayQuiet = () => true; }")
+        await pg.evaluate(RUN, [PIX, 30, 2, None, {'live': True}]); await pg.evaluate("() => { toastClear(); S.settings.q3d = 'low'; G3.quality('low'); window.awayQuiet = window._aq; }"); await pg.wait_for_timeout(15000)
         w = await pg.evaluate("() => { const t = document.getElementById('toast'); return t.classList.contains('on') ? t.textContent : ''; }")
         check('Auto har satt' not in w, 'a level chosen by hand meanwhile: no Auto toast', w[:40])
         await pg.evaluate("() => { S.settings.q3d = 'auto'; }")
@@ -98,7 +99,8 @@ async def main():
                                ({'2': [now - 864e5, now]}, 1, 'two strikes on High this week: the next start is on Mid'),
                                ({'2': [now - 9 * 864e5, now - 8 * 864e5]}, 2, 'two strikes 8 days old: forgotten, the start is on High'),
                                ({'2': [now - 8.5 * 864e5, now - 864e5]}, 2, 'two strikes 7.5 days apart: not within a week, the start is on High'),
-                               ({'2': [now - 6.9 * 864e5, now - 6 * 864e5]}, 1, 'two strikes, the second 6 days ago: still held (7 days from the second)')]:
+                               ({'2': [now - 6.9 * 864e5, now - 6 * 864e5]}, 1, 'two strikes, the second 6 days ago: still held (7 days from the second)'),
+                               ({'2': [now - 10 * 864e5, now - 5 * 864e5]}, 1, 'two strikes 10 and 5 days ago: the first is kept past 7 days, still held')]:
             ctx, pg = await page(b, errs, {'v': 'b', 'miss': st, 'nog': {}})
             check(await pg.evaluate("G3._debug.QUAL.lvl") == want, what, st)
             await ctx.close()
@@ -117,6 +119,13 @@ async def main():
         await pg.evaluate(RUN, [PIX, 7, 2, None, {'taps': [[6.5, 'qm']]}])
         qm = await pg.evaluate("G3._debug.qm")
         check(qm['cap'] == 1, 'a crash in a trial counts from the level the trial left', qm)
+        await ctx.close()
+        # a crash in a slow spell: the next trial starts from the frames after it (40), not from a sum carried over
+        ctx, pg = await page(b, errs)
+        r = await pg.evaluate(RUN, [[60, 40, 40], 8.5, 2, None, {'taps': [[3, 'qm']]}])
+        check(r['trial'] and abs(r['fps0'] - 40) < 1, 'a crash in a slow spell: the next trial\'s start is 40, not a sum from before it', r['fps0'])
+        r = await pg.evaluate(RUN, [[60, 40, 40], 8.5, 2, None, {'taps': [[4, 'mid'], [4, 'auto']]}])
+        check(r['seen'] == [1] and not r['trial'], 'Mid and back to Auto with no frame between (3D not drawing; capped on Mid by the crash above): the slow seconds start over', r)
         await ctx.close()
         check(not errs, 'no page errors', errs[:3])
         await b.close()

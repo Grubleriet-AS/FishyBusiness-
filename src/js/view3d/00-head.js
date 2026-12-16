@@ -100,7 +100,7 @@ const G3 = (() => {
   function aqStrike(k, l){ AQ.ses[k][l] = true; AQ.hit[k][l] = (AQ.hit[k][l] || []).concat(Date.now()).slice(-2); }
   // (Magnus 16.12.2026: the player is told, and where to choose a level of their own)
   function aqTell(lvl){
-    if (typeof toastAsk !== 'function' || QUAL.lvl !== lvl || qualSet() !== 'auto') return;
+    if (typeof toastAsk !== 'function' || QUAL.lvl !== lvl || (S.settings.q3d || 'auto') !== 'auto') return;
     if ((typeof booting === 'function' && booting()) || (typeof awayQuiet === 'function' && awayQuiet())) return void setTimeout(() => aqTell(lvl), 5000);
     const en = S.lang === 'en', name = (en ? ['Low', 'Medium', 'High'] : ['Lav', 'Middels', 'Høy'])[lvl];
     toastAsk(en ? 'Graphics on Auto set to ' + name + ' for a smoother picture. Prefer another level? Choose it under Settings → Graphics.'
