@@ -40,6 +40,9 @@ STATE = """(() => { const sv = JSON.parse(localStorage.getItem('kystfiske_v2') |
     next:ne ? ne.txt : null, cast:S.log.filter(l => l.no.includes('Kastet loss')).length, trips:S.stats.trips, saved:((sv ? (sv.fleet || []).map(v => v && v.plan).concat([sv.plan]) : []).find(p => p && p.depAt) || {}).depAt || null, t:S.t}; })()"""
 TAP = """(id => { DOCK.open('oppdrag'); const tab = document.querySelector('#drawerBody [data-pa=sub][data-s=turer]'); if (tab) tab.click();
   const b = document.querySelector('#drawerBody [data-pa=turgo][data-id="' + id + '"]'); if (!b) return false; b.click(); return true; })(%d)"""
+# the mission's card in Oppdrag › Turer, as text
+CARD = """(id => { DOCK.open('oppdrag'); const tab = document.querySelector('#drawerBody [data-pa=sub][data-s=turer]'); if (tab) tab.click();
+  const b = document.querySelector('#drawerBody [data-pa=turgo][data-id="' + id + '"]'), c = b && b.closest('.tur'); return c ? c.innerText : null; })(%d)"""
 away = [0]   # real minutes the test has moved the time on
 
 
@@ -66,9 +69,11 @@ async def main():
         t0 = await pg.evaluate("S.t")
         behind = await leave(pg, 24 * 60); day = await pg.evaluate("S.t") - t0
         await pg.evaluate("document.getElementById('modal').hidden = true")
+        await pg.wait_for_function("simAreaReady()", timeout=120000)   # (the map round her is in before the mission and the tap)
         m = await pg.evaluate(TAKE % 2)
         check(m and not m['err'] and m['job'] and m['stage'] == 'go' and behind <= 2 and day > 8000, 'a day away is played, and the freight taken at its quay is going aboard', [m, behind, day])
         s0 = await pg.evaluate(STATE)
+        card0 = await pg.evaluate(CARD % m['id'])
         tapped = await pg.evaluate(TAP % m['id'])
         try: await pg.wait_for_function("!!(S.plan && S.plan.depAt) || S.boat.status !== 'port'", timeout=15000)
         except Exception: pass
@@ -77,6 +82,9 @@ async def main():
         check(s1['dep'] is not None and s0['done'] is not None and s1['dep'] > s0['done'] and s1['saved'] == s1['dep'],
               'the departure is stored for when the freight is aboard, in the save too', {'dep': s1['dep'], 'loaded': s0['done'], 'saved': s1['saved']})
         check('Avgang' in s1['status'], 'the status says the departure and its time, not only the loading', [s1['status'], s1['next']])
+        card1 = await pg.evaluate(CARD % m['id'])
+        check(card0 and 'lasting pågår' in card0 and 'Avgang kl.' not in card0 and card1 and 'Avgang kl.' in card1,
+              'the card says the freight is being loaded, and the departure with its time once it is set', [card0 and card0[-120:], card1 and card1[-120:]])
         # 2. opened again 20 real minutes later
         await leave(pg, 20)
         s2 = await pg.evaluate(STATE)
