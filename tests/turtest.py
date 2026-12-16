@@ -14,6 +14,97 @@ def check(ok, what, extra=''):
     print(('OK  ' if ok else 'FEIL') + ' ' + what + (('  ' + json.dumps(extra, ensure_ascii=False, default=str)[:600]) if extra != '' else ''))
 
 
+async def freight_departure(br, errs):
+    """#777. Let the shared clock run across two reopenings of a guest save."""
+    from datetime import datetime, timedelta, timezone
+    from email.utils import format_datetime
+    pg = await br.new_page(viewport={'width': 800, 'height': 1280})
+    pg.on('pageerror', lambda e: errs.append(str(e)))
+    now = datetime(2026, 12, 15, 12, tzinfo=timezone.utc)
+
+    async def clock(route):
+        await route.fulfill(headers={'Date': format_datetime(now, usegmt=True)})
+
+    async def reopen(minutes):
+        nonlocal now
+        await pg.goto("about:blank")
+        now += timedelta(minutes=minutes)
+        await pg.clock.set_fixed_time(now)
+        await pg.goto(GAME + ',world')
+        await pg.wait_for_function("typeof SIMREADY !== 'undefined' && SIMREADY && !CATCH_LEFT && S.t === worldT() && !document.body.classList.contains('booting')", timeout=90000)
+        return await pg.evaluate("""() => { $('modal').hidden = true; hsAt = () => 0; return S.t; }""")
+
+    await pg.route('**/*?clock=*', clock)
+    await pg.clock.set_fixed_time(now)
+    await boot(pg, GAME + ',world')
+    start = await pg.evaluate("""() => {
+      Object.assign(S.boat, {status:'port', port:'finnsnes', pos:{...portById('finnsnes').p}, fuel:BOAT.fuelCap});
+      S.boatName = 'Prøve'; S.lang = 'no'; save(); return S.t;
+    }""")
+    day = await reopen(24 * 60)
+    await pg.evaluate("""() => {
+      const T = turEnsure(true);
+      T.board.unshift({id:777, k:'frakt', cls:'kort', from:'finnsnes', to:'botnhamn', kg:120,
+        what:['kasser','boxes'], h:3, hTot:20, nm:20, pay:1000, until:S.t + 600});
+      PHONE.open('ordl');
+    }""")
+    await pg.click('[data-pa=turtake][data-id="777"]', timeout=8000)
+    left = await pg.evaluate("jobsDone() - S.t")
+    # At 6x speed each game minute takes ten seconds.
+    now += timedelta(seconds=(left - 2) * 10)
+    await pg.clock.set_fixed_time(now)
+    await pg.wait_for_function("jobsDone() - S.t === 2", timeout=5000)
+    go = '[data-pa=turgo][data-id="777"]'
+    card = pg.locator('.tur').filter(has=pg.locator(go))
+    before = await card.inner_text()
+    await pg.screenshot(path='frakt-777.png')
+    # A real pointer press also works on the old, enabled button. Do not wait for loading to finish.
+    await pg.locator(go).click(force=True)
+    blocked = await pg.locator(go).is_disabled() if await card.is_visible() else False
+    result = await pg.evaluate("""() => {
+      save();
+      const raw = JSON.parse(saveRaw()), v = raw.fleet.find(x => x.id === raw.cur);
+      return {t:S.t, plan:!!S.plan, saved:!!v.plan, loading:v.jobs.some(j => j.kind === 'last' && j.until === S.t + 2),
+        event:nextEvent(), hud:$('hud').innerText, open:PHONE.isOpen(), toast:$('toast').innerText};
+    }""")
+    check(day - start == 8640 and result['loading'] and not result['plan'] and not result['saved']
+          and result['event']['t'] == result['t'] + 2 and 'Lasting' in result['event']['txt']
+          and 'Avgang ikke bestilt' in result['hud'] and result['open'] and blocked
+          and 'Avgang ikke bestilt' in before and 'Vent' in before and 'om bord' not in before
+          and 'Avgang ikke bestilt' in await card.inner_text(),
+          'freight at pickup: the two minutes are loading, no departure booked, the advice stays on the card', result)
+    back = await reopen(20)
+    state = """() => ({port:S.boat.port, status:S.boat.status, jobs:jobsLive().length, plan:!!S.plan,
+      trips:S.log.filter(l => l.no.includes('Kastet loss fra Finnsnes.')).length})"""
+    r = await pg.evaluate(state)
+    await pg.evaluate("PHONE.open('ordl')")
+    check(back - result['t'] == 120 and not r['jobs'] and not r['plan'] and r['port'] == 'finnsnes'
+          and r['status'] == 'port' and r['trips'] == 0 and 'om bord' in await card.inner_text()
+          and 'Avgang ikke bestilt' in await card.inner_text(), 'back after 20 real minutes: loaded, still alongside', r)
+    # A scheduled departure can be postponed or cancelled without closing the phone.
+    planned = await pg.evaluate("""() => {
+      const read = () => { PHONE.tickHome(); return $('phView').querySelector('.tur').innerText; };
+      S.plan = {wps:[{...portById('botnhamn').p, port:'botnhamn'}], idx:0, speed:6, depAt:S.t + 20};
+      const first = read().includes('Planlagt avgang kl. ' + hm(S.plan.depAt / 60));
+      S.plan.depAt += 60;
+      const later = read().includes('Planlagt avgang kl. ' + hm(S.plan.depAt / 60));
+      S.plan = null;
+      return [first, later, read().includes('Avgang ikke bestilt')];
+    }""")
+    check(all(planned), 'the open card follows a scheduled, postponed and cancelled departure', planned)
+    # Leave the board open across another load. The button must become usable on its own.
+    await pg.evaluate("""() => { cargoJob(120, 'Lasting', 'Loading'); PHONE.render(); }""")
+    check(await pg.locator(go).is_disabled(), 'a second load holds the boat too')
+    now += timedelta(seconds=60)
+    await pg.clock.set_fixed_time(now)
+    await pg.wait_for_function("!jobsLive().length", timeout=5000)
+    await pg.click(go, timeout=8000)
+    await pg.wait_for_function("S.boat.status === 'unmooring' || S.boat.status === 'sailing'", timeout=15000)
+    r = await pg.evaluate(state)
+    check(r['trips'] == 1 and r['plan'], 'one tap after loading casts off once', r)
+    await pg.close()
+
+
 async def main():
     async with async_playwright() as p:
         br = await p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
@@ -403,6 +494,7 @@ async def main():
               'the measuring board: «Senere» while the word shows closes it for good, and a station sent once is paid once (no board comes back with a second «Send»)', [mb.get('shut'), mb.get('stays'), mb.get('after'), mb.get('nev'), mb.get('doneN'), mb.get('kr'), mb.get('pay')])
         check(not mb.get('none') and e.get('err') == 1.07 and e.get('klo') == [2, 1.45] and e.get('rund') == [1, 0.3] and e.get('taps') == 5 and e.get('drag') == 1 and e.get('w', 0) > 100 and mb['idOk'] and mb['keys'],
               'the measuring board: the station sends its miss as an event with its id, by tail, with the taps and the drags of all its openings, and nothing new is kept in the mission', [e, mb.get('idOk'), mb.get('keys')])
+        await freight_departure(br, errs)
         check(errs == [], 'sidefeil', errs[:3])
         await br.close()
 

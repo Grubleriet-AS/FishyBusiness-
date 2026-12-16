@@ -167,6 +167,13 @@
   // the page anew once, so it goes from the strip and the strip goes with the last of them
   let jobAt = 0, jobOver = null;
   function jobTick(root, force){
+    // The drawer redraws itself. Refresh an open Trips card only when its loading or departure changes.
+    // render() itself calls jobTick(view, true) for the new strips.
+    if (!force && isOpen && app === 'ordl'){
+      const note = view.querySelector('[data-quay-work]');
+      if (note && (S.boat.status !== 'port' || note.dataset.quayWork !== turQuayWork() ||
+          +note.dataset.dep !== ((S.plan && S.plan.depAt) || 0))) render();
+    }
     const now = performance.now(); if (!force && now - jobAt < 250) return; jobAt = now;
     const strips = (root || document).querySelectorAll('.jstrip'); if (!strips.length) return;
     const t = S.t + (typeof liveFrac === 'function' ? liveFrac() : 0), rate = simRate(); let over = null;

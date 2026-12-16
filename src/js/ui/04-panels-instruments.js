@@ -42,7 +42,7 @@ function nextEvent(){
   if (b.fueling) add(b.fueling.until, L('Bunkringen er ferdig', 'Fuelling done'));
   if (b.shift) add(b.shift.until, L('Forhalingen er ferdig', 'Shifting done'));
   if (b.status === 'fishing' && b.fishUntil != null && !b.deckEnd && !gopAfter(b)) add(b.fishUntil, L('Fisket er ferdig', 'Fishing ends'));
-  if (b.status === 'port' && jobsDone()) add(jobsDone(), jobsFreight() ? (S.jobs.every(j => j.out) ? L('Lasta er i land', 'Freight ashore') : S.jobs.some(j => j.out) ? L('Lasta er på plass', 'Freight in place') : L('Lasta er om bord', 'Freight aboard')) : jobsCrewOnly() ? L('Mannskapet er ferdig', 'The crew is done') : L('Verkstedet er ferdig', 'The yard is done'));   // (freight alone says so: «Mannskapet er ferdig» said nothing of what they did, feedback #2 from the test edition)
+  if (b.status === 'port' && jobsDone()) add(jobsDone(), jobsFreight() ? (S.jobs.every(j => j.out) ? L('Lasta er i land', 'Freight ashore') : S.jobs.some(j => j.out) ? L('Lasta er på plass', 'Freight in place') : L('Lasting ferdig', 'Loading complete')) : jobsCrewOnly() ? L('Mannskapet er ferdig', 'The crew is done') : L('Verkstedet er ferdig', 'The yard is done'));   // (freight alone says so: «Mannskapet er ferdig» said nothing of what they did, feedback #2 from the test edition)
   if (b.status === 'sailing' && S.plan && S.plan.idx < S.plan.wps.length){
     const wps = S.plan.wps; let a = b.pos, km = 0, stop = null;
     for (let i = S.plan.idx; i < wps.length; i++){ km += kmTrue(a, wps[i]); a = wps[i]; if (wpStop(wps[i]) || i === wps.length - 1){ stop = wps[i]; break; } }
@@ -200,6 +200,9 @@ function hudGoYard(){
 }
 function renderHud(){
   const b = S.boat, H = S.t / 60, no = S.lang === 'no', L = (a, c) => no ? a : c, F = hudFigures(), {W, hs, lvl, atSea, HF} = F;
+  const atQuay = b.status === 'port' && !b.land && !b.shift && !b.fueling && !(S.plan && S.plan.depAt);
+  const unbooked = atQuay && S.turer && S.turer.act && S.turer.act.some(m => m.vid === S.cur && m.k === 'frakt' && m.stage === 'go');
+  const status = unbooked ? L('Avgang ikke bestilt', 'No departure scheduled') : statusText();
   const dot = b.status === 'adrift' || b.status === 'engine' ? 'bad' : (b.status === 'sailing' || b.status === 'fishing') ? 'go' : '';
   document.body.classList.toggle('sailing', b.status === 'sailing');
   const v3 = document.body.classList.contains('v3d'), up = hudPortrait(), strip = up || hudSheet() || !!S.settings.hudMin;
@@ -217,7 +220,7 @@ function renderHud(){
     const narrow = up && window.innerWidth <= 560;
     // (with the bleeding tub and the wind there are seven figures: on a phone up to 380 px the sea is its icon alone then, in its risk colour)
     const g2 = (k, f, lbl) => '<span class="g2 g-' + k + (f.cls ? ' ' + f.cls : '') + '" title="' + lbl + '">' + (k === 'wind' ? hudWindIcon(f.d) : HICON[k]) + '<b>' + (narrow ? (f.tiny || f.short || f.txt) : (f.short || f.txt)) + '</b></span>';
-    const stTxt = narrow && b.status === 'port' && !b.land && !b.shift && !b.fueling && !(S.plan && S.plan.depAt) ? L('I havn', 'In port') : statusText();
+    const stTxt = narrow && atQuay ? (unbooked ? L('Ingen avgang', 'No departure') : L('I havn', 'In port')) : status;
     setHtml(hud, '<div class="hs1"><span class="ht">' + hm(H) + '</span><i class="dot ' + dot + '"></i><span class="hs">' + stTxt + '</span><b class="hc' + (S.cash < 0 ? ' r2' : '') + '">' + kr(cashShown()) + '</b></div>' +
       '<div class="hs2">' + g2('fuel', F.fuel, 'Diesel') + g2('hold', F.hold, L('Last', 'Hold')) + (F.kar.on ? g2('kar', F.kar, L('Bløggekar', 'Bleeding tub')) : '') + g2('en', F.en, L('Energi', 'Energy')) + g2('sea', narrow && F.kar.on && window.innerWidth <= 380 ? {...F.sea, tiny:'\u200b'} : F.sea, L('Sjø', 'Sea')) + g2('wind', F.wind, L('Vind', 'Wind')) + '</div>' + hudLine3('strip') + hudBar());
   } else {
@@ -263,7 +266,7 @@ function renderHud(){
   // («?», OV8, steg 249: the strip's page, in the card the strip opens and in the whole box; the strip itself is one button already)
   setHtml(hud, '<div class="hd"><span>' + dayStr(H) + ' ' + hm(H) + '</span><b class="' + (S.cash < 0 ? 'r2' : '') + '">' + kr(cashShown()) + '</b>' +
     (typeof HJQ !== 'undefined' ? HJQ.flateKnapp('stripa', true) : '') + (card ? '<button type="button" class="hmin" data-hcard aria-label="' + L('Lukk', 'Close') + '">✕</button>' : '') + '</div>' +   // (no «–» on the whole box: a tap on it folds it, Jonas 07.11.2026)
-    '<div class="st"><i class="dot ' + dot + '"></i>' + statusText() + '</div>' + hudBar() + hudLine3(card ? 'card' : 'box') + gauges + (now.length ? '<div class="hnow">' + now.join('') + '</div>' : '') + full);
+    '<div class="st"><i class="dot ' + dot + '"></i>' + status + '</div>' + hudBar() + hudLine3(card ? 'card' : 'box') + gauges + (now.length ? '<div class="hnow">' + now.join('') + '</div>' : '') + full);
   }
   // the compass and the plotter's instruments take their room from the box (--hudW, --gpsTop): measured when its content has changed and
   // every 2 s (setting them on the chart's parent every tick restyled the whole chart), never while the card is open (it is wider, and
