@@ -99,7 +99,7 @@ jobs:
         run: |
           # (Playwright 1.63.0 as everywhere; the browser first, then its system packages tried three times and let go with a warning,
           # as deploy.yml does: Ubuntu's mirror has not always answered GitHub's machines)
-          pip install requests pillow numpy playwright==1.63.0
+          pip install requests pillow numpy pyproj scipy playwright==1.63.0   # (pyproj and scipy: dtmbake, tools/map/frame.py and dtm.py; #317)
           python3 -m playwright install chromium
           for i in 1 2 3; do
             if timeout 180 python3 -m playwright install-deps chromium; then break; fi
@@ -145,7 +145,7 @@ jobs:
           python-version: '3.11'
       - name: Playwright, the whole coast and the build
         run: |
-          pip install requests pillow numpy playwright==1.63.0
+          pip install requests pillow numpy pyproj scipy playwright==1.63.0   # (pyproj and scipy: dtmbake, tools/map/frame.py and dtm.py; #317)
           python3 -m playwright install chromium
           for i in 1 2 3; do
             if timeout 180 python3 -m playwright install-deps chromium; then break; fi
