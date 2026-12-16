@@ -41,3 +41,12 @@ Jonas valgte V1 A (`docs/planer/feilsporing-og-samarbeid.md`): den som ikke bygd
 - **Codex' PR-er:** Claude Code kontrollerer dem gjennom Driften (`tools/drift/RUTINE.md` punkt 6b, `tools/triage/kryss.py`), med merkelappene `kontroll-claude-ok` og `kontroll-claude-nei` og en maskinlinje for hele commit-nummeret. Jonas bærer ingen beskjeder mellom dem.
 - **Reserven:** svarer ikke den andre modellen (Codex på 30 minutter i en økt; Driften tar ikke Codex' PR fordi den står på pause eller Opus-taket er brukt), kontrollerer en fersk agent av samme modell som bygde. **Et nei fra den andre modellen overstyres aldri av reserven,** bare av Jonas, og en dom som kommer etter reserven, gjelder.
 - **Den nøyaktige commiten:** begge veier leser dommen for hele commit-nummeret, og en ny commit trenger ny dom.
+
+## Vanlige Claude-PR-er (FS8, steg 265)
+
+`/kontroll` ber uttrykkelig om `@codex review`. På en vanlig PR setter vi aldri `autofix`. `kontroll-codex.yml` merker bare automatiske rettinger. Driften 6c leser derfor appens dom med `codexdom.dom` direkte for siste commit. Første nei kan gi én retting på PR-ens egen gren. Neste nei gir `venter-pa-jonas`. Ingen av disse handlingene gir adgang til fletting eller slipp.
+
+- `bygget-av: claude` angir opphav. `retting: driften <40 tegn>` overleverer første retting av akkurat den commiten. Uten denne linjen beholder byggeren arbeidet. En PR fra et annet repo, et utkast, en opptatt fil eller en PR som venter på Jonas står i ro.
+- `python3 tools/triage/kryss_claude.py --liste` viser kandidatene uten å skrive til GitHub. `--liste --merk` merker dem som må vente på Jonas. Se `tools/drift/RUTINE.md` 6c for hele kjøringen.
+- `auto/kjorer` får én post per forsøk (`driften fs8 N S T`). S er den kontrollerte commiten og T er en tilfeldig id som skiller to samtidige låseforsøk. Historikken hindrer ny start på samme PR etter avbrudd. Ved mistet lås kan den gamle kjøringen verken publisere eller frigi den nye låsen.
+- `python3 tools/triage/kryss_claude.py --selftest` bruker to lokale kloner, et midlertidig Git-repo og simulerte GitHub-svar. Ingen modell startes.

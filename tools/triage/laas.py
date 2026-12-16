@@ -115,11 +115,14 @@ def parse(rows, now):
     return out
 
 
-def runs(cwd, remote, hours=24, now=None):
+def runs(cwd, remote, hours=24, now=None, *, snapshot=None):
     """parse() of the lock's history in the last hours ([] when the branch does not exist yet)."""
-    if not head(cwd, remote): return []
+    # FS8 counts on the exact lock parent it will push on. A second fetch failure must not look like zero agents.
+    if snapshot is None:
+        if not head(cwd, remote): return []
+        snapshot = 'refs/laas/' + BRANCH
     now = now or time.time()
-    out = git(cwd, 'log', '--format=%ct\x01%s', '--since=%d' % int(now - hours * 3600), 'refs/laas/' + BRANCH, check=True).stdout.strip().split('\n')
+    out = git(cwd, 'log', '--format=%ct\x01%s', '--since=%d' % int(now - hours * 3600), snapshot, check=True).stdout.strip().split('\n')
     return parse([(int(l.split('\x01', 1)[0]), l.split('\x01', 1)[1]) for l in reversed(out) if '\x01' in l], now)
 
 
@@ -127,15 +130,17 @@ def started(r):
     """True when the take started an Opus agent: it has an outcome (other than 'ingen'), it still holds the lock, or it held it for
     MIN_RUN_S or more. A take given back sooner with no outcome is the coordinator stepping past it."""
     if r.get('utfall'): return r['utfall'] != 'ingen'
+    # FS8 claims once at launch, including a short, interrupted repair.
+    if r.get('hva', '').startswith('fs8 '): return True
     return r.get('slutt') is None or r.get('sek', 0) >= MIN_RUN_S
 
 
-def takes(cwd, remote, hours=24, now=None, who=('driften', 'feilretting'), kind=None):
+def takes(cwd, remote, hours=24, now=None, who=('driften', 'feilretting'), kind=None, *, snapshot=None):
     """The Opus agents started in the last hours: a take (not a renewal) by one of `who`, for something else than the release («slipp»)
     or the emergency brake, that started an agent (started()). kind 'steg' counts only the queue steps («steg <N>»), 'retting' only the
     rest (the fixes); None both. Before 11.12.2026 every take counted, also one given back after 13 seconds."""
     n = 0
-    for r in runs(cwd, remote, hours, now):
+    for r in runs(cwd, remote, hours, now, snapshot=snapshot):
         k = r['hva'].split()[0] if r['hva'] else ''
         if r['hvem'] not in who or k in ('slipp', 'nodbrems'): continue   # (no Opus in those)
         if kind == 'steg' and k != 'steg' or kind == 'retting' and k == 'steg': continue
