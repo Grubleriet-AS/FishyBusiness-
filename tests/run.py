@@ -585,7 +585,9 @@ def changed_tests():
     return files, list(dict.fromkeys(out))
 
 
-ERRS = re.compile(r'^\s*(?:errors|sidefeil|page ?errors?)\s*:?\s*(\[.*\])\s*$', re.I)
+# (an addition in brackets, «errors (phone): [...]», counts too: tests/hudtest.py writes the device that way, and before 16.12.2026
+# a page error there did not make the test red, #771)
+ERRS = re.compile(r'^\s*(?:errors|sidefeil|page ?errors?)(?:\s*\([^)\n]*\))?\s*:?\s*(\[.*\])\s*$', re.I)
 
 
 def sidefeil(name, lines):
