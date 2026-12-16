@@ -625,7 +625,7 @@ function startHaul(sid, reset, fishAfter){
   const da = dist(b.pos, s.a), db = dist(b.pos, s.b); if (Math.min(da, db) > 0.3) return [gL('Gå helt inn til blåsa først.', 'Go right up to the buoy first.')];
   if (gearHands() < GEAR[s.kind].crewMin) return [gL('Garn krever minst to om bord: deg og én til, eller to fra mannskapet.', 'Nets need at least two aboard: you and one more, or two of the crew.') + crewBiOff()];
   if (s.kind === 'teine' && !isLepSet(s) && !hasHauler('teine')) return [gL('Teiner kan ikke trekkes for hånd. Du trenger en teinehaler.', 'Pots cannot be hauled by hand. You need a pot hauler.')];
-  s.hauling = true;
+  s.hauling = true; if (typeof DSB_ERRTRAP !== 'undefined') DSB_ERRTRAP.spor('hal-start');   // (steg 260 FS3: the trace, errtrap.js)
   const from = da <= db ? s.a : s.b, to = da <= db ? s.b : s.a;
   b.status = 'fishing'; b.fishUntil = null; b.deckStop = false; b.deckEnd = null;
   b.gop = {op:'haul', kind:s.kind, sid, n:s.n, done:0, prog:0, auto:s.kind === 'line' && isAuto(s.lk), sno:s.kind === 'teine' && !!(POTS[s.pot] || {}).sno, lep:isLepSet(s), a:{...from}, b:{...to}, reset:!!reset, fishAfter:fishAfter || 0, kg:0, rel:0, dead:0, hooksPer:s.kind === 'line' ? s.hooks / s.n : 0, soak:(S.t - s.tSet) / 60, sub:0, sl:HAUL_SLICES(s.kind, s.kind === 'line' ? s.hooks / s.n : 0), lead:endLines('haul', s.kind, s.depth || depthF(from)), thief:thiefOf(s)};

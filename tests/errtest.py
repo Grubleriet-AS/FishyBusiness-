@@ -86,6 +86,57 @@ IMPORT_CASES = """async () => {
 }"""
 
 
+# FS3 (steg 260): the trace before the fault, with the page's own cloudRpc and a stand-in for the network. (1) a save to the account
+# that fails gives one report with its fixed code, and the trace in it shows the save started and failed; (2) twenty saves in a row
+# are one entry that counts 20, on the device and to the account alike (each save to the account comes after a save on the device, so
+# its tries are never next to each other); (3) a full trace of the longest entries is under 2000 characters in a report and in the
+# watchdog's message, and the important entries are the ones left when some must go.
+FS3 = """async () => {
+  const T = DSB_ERRTRAP, N = T.spor.n, sent = [], out = {N};
+  const o = {on:cloudOn, tok:cloudToken, fetch:window.fetch, ready:ERR.ready, seen:CLOUD.errSeen, errs:CLOUD.errs, rv:TAB.rv,
+    cl:{on:CLOUD.on, ready:CLOUD.ready, user:CLOUD.user, guest:CLOUD.guest}};
+  const codes = a => (a || []).map(e => e[1]);
+  try {
+    cloudOn = () => true; cloudToken = async () => 'tok_test';
+    Object.assign(CLOUD, {on:true, ready:true, user:{id:'test'}, guest:false}); TAB.rv = 1; ERR.ready = true; CLOUD.errSeen = {}; CLOUD.errs = 0; RPCB.clear();
+    window.fetch = async (u, op) => { const fn = String(u).split('/rpc/')[1] || '';
+      if (fn === 'tm_error'){ sent.push(JSON.parse(op.body)); return new Response('', {status:204}); }
+      if (fn === 'save_put4') return new Response('{"message":"x"}', {status:409, headers:{'Content-Type':'application/json'}});
+      return new Response('null', {status:200, headers:{'Content-Type':'application/json'}}); };
+    S.t = Math.max(1, S.t);
+    await cloudSaveSoon(false, true);
+    const up = sent.filter(r => r.msg.startsWith('SAVE_UPLOAD_FAILED:'));
+    let sp = null; try { sp = JSON.parse(up[0].stack).spor; } catch (e){}
+    out.up = {n:up.length, codes:codes(sp)};
+    for (let i = 0; i < 20; i++) save();
+    out.local = T.spor().slice(-1)[0];
+    for (let i = 0; i < 19; i++){ RPCB.clear(); await cloudSaveSoon(false, true); }
+    out.fail = T.spor().slice(-3); out.reports = sent.filter(r => r.msg.startsWith('SAVE_UPLOAD_FAILED:')).length;
+    // (a call that takes seconds while the player does other things: its end still finds its start, and «ferdig» takes its place)
+    T.spor('sky-henting-start'); for (let i = 1; i <= 4; i++) T.spor('k:lang' + i); T.spor('sky-henting-ferdig');
+    out.long = codes(T.spor().slice(-6));
+    // (3) the important ones first, then twice the buffer of the longest entries there are (a button's id of 24 letters)
+    T.spor('offline'); T.spor('gl-mistet', 1); T.spor('catchup', 123456, 4321);
+    for (let i = 0; i < 2 * N; i++) T.spor('k:' + 'abcdefghijklmnopqrstuvw' + String.fromCharCode(97 + i % 26));
+    for (let i = 0; i < 2 * N; i++) T.spor('k:' + 'x' + i + 'bcdefghijklmnopqrstuv');
+    // (the watchdog, ui/11b-watchdog.js, sends the trace as it is, uncut, and the server keeps 2000 characters: N of the longest entry
+    // there can be, a page up for a day, a button's id of 24 letters pressed 12 345 times, must fit with the rest of its message)
+    const full = T.spor(), worst = Array(N).fill([86400.1, 'k:' + 'x'.repeat(24), 12345]), wdOf = sp => JSON.stringify({s:120, where:'oppstart: kart og data', version:'0123456789ab', ch:'test', spor:sp}).length;
+    out.full = {n:full.length, codes:codes(full), chars:JSON.stringify(full).length, per:JSON.stringify(full).length / full.length, wd:wdOf(full), wdWorst:wdOf(worst)};
+    CLOUD.errSeen = {}; CLOUD.errs = 0;
+    cloudErr('SAVE_FS3_FAILED: prøve', 'save', JSON.stringify({system:'save', op:'cloud', pad:'p'.repeat(1300)}), 'save');
+    for (let i = 0; i < 40 && !sent.some(r => r.msg.startsWith('SAVE_FS3_FAILED:')); i++) await new Promise(r => setTimeout(r, 50));
+    const big = sent.filter(r => r.msg.startsWith('SAVE_FS3_FAILED:'))[0];
+    let bj = null; try { bj = JSON.parse(big.stack); } catch (e){}
+    out.big = {len:big ? big.stack.length : 0, codes:codes(bj && bj.spor), pad:!!(bj && bj.pad)};
+  } finally {
+    cloudOn = o.on; cloudToken = o.tok; window.fetch = o.fetch; ERR.ready = o.ready; CLOUD.errSeen = o.seen; CLOUD.errs = o.errs; TAB.rv = o.rv;
+    Object.assign(CLOUD, o.cl); RPCB.clear();
+  }
+  return out;
+}"""
+
+
 async def until(cond, s=10):
     # (a reply in SwiftShader can take more than the half second these checks once waited, and then came in the next check's window:
     # four checks red in a row, before and after the change of 14.12.2026 alike; so each waits for what it looks for, at most s seconds)
@@ -234,6 +285,22 @@ async def main():
                   case['codes'] == (['IMPORT_READ_FAILED'] if expected else []) and
                   case['names'] == ([expected] if expected else []),
                   'FS2 import preserves both saves and classifies ' + case['label'], case)
+        fs3 = await pg.evaluate(FS3); N = fs3['N'] or 0
+        up = fs3['up']; uc = up['codes'] or []
+        check(up['n'] == 1 and uc[-2:] == ['sky-lagring-start', 'sky-lagring-feilet'],
+              'FS3 a failed save to the account gives one report with its fixed code, and its trace shows the save started and failed', up)
+        loc, fail = fs3['local'], fs3['fail']
+        check(loc[1:] == ['lagring-ferdig', 20], 'FS3 twenty saves on the device in a row are one entry that counts 20', loc)
+        check([e[1] for e in fail] == ['lagring-ferdig', 'sky-lagring-start', 'sky-lagring-feilet'] and fail[-1][2:] == [20] and fs3['reports'] == 1,
+              'FS3 twenty failed saves to the account (each after a save on the device) are one entry that counts 20, and one report', fail)
+        check(fs3['long'][-5:] == ['k:lang1', 'k:lang2', 'k:lang3', 'k:lang4', 'sky-henting-ferdig'] and 'sky-henting-start' not in fs3['long'],
+              'FS3 a call to the account that takes seconds, with buttons pressed meanwhile: its end takes the place of its start', fs3['long'])
+        fu = fs3['full']; imp = ['offline', 'gl-mistet', 'catchup']
+        check(fu['n'] == N and all(c in fu['codes'] for c in imp) and fu['wd'] < 2000 and fu['wdWorst'] < 2000,
+              'FS3 a full buffer keeps the important entries when the oldest must go, and the watchdog\'s message with it is under 2000 characters', fu)
+        bg = fs3['big']
+        check(0 < bg['len'] <= 2000 and bg['pad'] and all(c in bg['codes'] for c in imp) and 0 < len(bg['codes']) < N,
+              'FS3 a report with a full trace is under 2000 characters, and the less important entries are cut before the important ones', bg)
         # FS2: capture the complete RPC payload after cloudErr's filtering and formatting.
         result = await pg.evaluate("""async () => {
           const reports = [], stream = Blob.prototype.stream, gzip = CompressionStream;

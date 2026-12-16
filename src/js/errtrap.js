@@ -18,28 +18,69 @@
   // ===== THE TRACE (steg 139, DIAG1, 18.11.2026; Jonas: «den sirkulære loggbufferen skal fange opp de siste 8–10 abstrakte
   // tilstandsovergangene … fortsatt strengt uten fritekst fra spiller eller posisjonsdata») =====
   // A crash or a hang told nothing of what came before it (issue #124: the hangs in 3D could not be fixed for that). The last SPOR_N
-  // changes of state are kept here, the oldest out first, each [seconds since the page began, code, a number or two]: the view and the
+  // changes of state are kept here, each [seconds since the page began, code, a number or two]: the view and the
   // phone's page and the dock's drawer (the shop, the yard, the plant), the network, the screen hidden or shown, the time away played (catchUp: ms and game minutes), the WebGL context lost
   // and back, and a button pressed (its id or action, never its text). Only codes from KODER, or «telefon:» / «dokk:» / «k:» with a short code
   // name after; anything else is kept as «?». Never what the player wrote, never where the boat is. It goes with a crash (in the pulse,
-  // 10f-cloud.js aliveBeat), a hang (hangWatch, the watchdog) and the severe 3D faults (cloudErr), in the error's stack.
-  var SPOR_N = 10, SPOR = [], ST0 = Date.now();
+  // 10f-cloud.js aliveBeat), a hang (hangWatch, the watchdog), the severe 3D faults and the save's faults with a fixed code (cloudErr), in the error's stack.
+  // FS3 (steg 260, 16.12.2026, docs/planer/feilsporing-og-samarbeid.md): the save on the device, to and from the account, the backup,
+  // the import and taking an earlier game back, each started, done (ferdig) and failed (feilet); a plan laid and stopped; a haul and a
+  // landing begun. So many come and go (the save every five seconds) that the trace would hold nothing else, so:
+  //   - the same code with no numbers right after itself is one entry that counts: [t, code, n], t the last time (as a button pressed
+  //     again and again was before);
+  //   - a start told by its end (its start: the latest entry of the same work, when that is a start): «ferdig» takes its place (the
+  //     start alone tells nothing more); «feilet» keeps it, so the trace shows that it began and failed;
+  //   - an end that comes back takes the earlier one's place and count, with that one's start, over what came between (a save on the
+  //     device), but never over an important entry: twenty saves to the account that fail are [start, feilet, 20], not sixty entries;
+  //   - when the buffer is full, the oldest of the less important goes first; the important (VIKTIG: a failure, the WebGL context
+  //     lost, offline, the time away played) stay, but never more than half of the buffer.
+  // The codes that carry numbers (NUMK) are never counted together: their third place is a number, not how many. What each entry costs
+  // and how SPOR_N was set: «Sporet» in docs/systemer/tilbakemelding-og-admin.md.
+  var SPOR_N = 40, SPOR = [], ST0 = Date.now();
   var KODER = {start:1, kart:1, '3d':1, 'telefon-lukk':1, pub:1, 'pub-lukk':1, naust:1, 'naust-lukk':1, 'dokk-lukk':1,
-    online:1, offline:1, skjult:1, synlig:1, catchup:1, 'gl-mistet':1, 'gl-tilbake':1, 'pub-gl-mistet':1, 'naust-gl-mistet':1, '?':1, 'k:?':1, 'telefon:?':1, 'dokk:?':1};
-  var DEL = /^(telefon|dokk|k):([a-zA-Z][a-zA-Z0-9_+-]{0,23})$/;
+    online:1, offline:1, skjult:1, synlig:1, catchup:1, 'gl-mistet':1, 'gl-tilbake':1, 'pub-gl-mistet':1, 'pub-gl-tilbake':1, 'naust-gl-mistet':1,
+    'naust-gl-tilbake':1, 'plan-lagt':1, 'plan-avbrutt':1, 'hal-start':1, 'levering-start':1, 'autonav-start':1, 'autonav-stopp':1,
+    '?':1, 'k:?':1, 'telefon:?':1, 'dokk:?':1};
+  ['lagring', 'sky-lagring', 'sky-henting', 'sikkerhetskopi', 'import', 'gjenoppretting'].forEach(function(o){ KODER[o + '-start'] = KODER[o + '-ferdig'] = KODER[o + '-feilet'] = 1; });
+  var DEL = /^(telefon|dokk|k):([a-zA-Z][a-zA-Z0-9_+-]{0,23})$/, END = /^(.+)-(ferdig|feilet)$/, VIKTIG = /-feilet$|gl-mistet$|^offline$|^catchup$/;
+  var NUMK = {catchup:1, 'gl-mistet':1};
   function num(x){ return typeof x === 'number' && isFinite(x) ? Math.round(x) : undefined; }
+  function bare(e){ return !!e && !NUMK[e[1]] && (e.length === 2 || (e.length === 3 && typeof e[2] === 'number')); }
+  function cnt(e){ return e.length === 3 ? e[2] : 1; }
+  // (two entries next to each other with the same code and no numbers: one, with both counts and the later time)
+  function join(i){ var a = SPOR[i - 1], b = SPOR[i]; if (a && b && a[1] === b[1] && bare(a) && bare(b)){ a[0] = b[0]; a[2] = cnt(a) + cnt(b); SPOR.splice(i, 1); } }
+  function cut(i){ SPOR.splice(i, 1); if (i > 0) join(i); }
+  T.viktig = function(e){ return !!e && VIKTIG.test(String(e[1])); };
   T.spor = function(k, a, b){
     if (!arguments.length) return SPOR.map(function(e){ return e.slice(); });
     try {
       k = String(k); if (!KODER[k] && !DEL.test(k)) k = /^(telefon|dokk|k):/.test(k) ? k.split(':')[0] + ':?' : '?';
-      var t = Math.round((Date.now() - ST0) / 100) / 10, l = SPOR[SPOR.length - 1];
-      // (the same button again and again: one entry that counts, so a finger on one button does not push the rest out)
-      if (l && l[1] === k && k.slice(0, 2) === 'k:'){ l[0] = t; l[2] = (l[2] || 1) + 1; return; }
-      var e = [t, k], na = num(a), nb = num(b);
+      var t = Math.round((Date.now() - ST0) / 100) / 10, e = [t, k], na = num(a), nb = num(b), c = 1, m = END.exec(k), i, j, n;
       if (na !== undefined) e.push(na); if (nb !== undefined){ if (na === undefined) e.push(null); e.push(nb); }
-      SPOR.push(e); while (SPOR.length > SPOR_N) SPOR.shift();
+      if (m && e.length === 2){
+        // (its start: the latest entry of the same work, when that is a start; a save to the account can take seconds, and the player
+        // does other things meanwhile)
+        var s = m[1] + '-start', si = -1;
+        for (i = SPOR.length - 1; i >= 0; i--){ var ki = SPOR[i][1]; if (ki === s || ki === m[1] + '-ferdig' || ki === m[1] + '-feilet'){ if (ki === s) si = i; break; } }
+        if (si >= 0 && m[2] === 'ferdig'){ cut(si); si = -1; }
+        n = SPOR.length;
+        for (j = (si >= 0 ? si : n) - 1; j >= 0 && j >= n - 5; j--){
+          if (SPOR[j][1] === k && bare(SPOR[j])){ c += cnt(SPOR[j]); cut(j); if (j > 0 && SPOR[j - 1][1] === s) cut(j - 1); break; }
+          if (VIKTIG.test(SPOR[j][1])) break;
+        }
+      }
+      var l = SPOR[SPOR.length - 1];
+      if (e.length === 2 && l && l[1] === k && bare(l)){ l[0] = t; l[2] = cnt(l) + c; return; }
+      if (c > 1) e.push(c);
+      SPOR.push(e);
+      while (SPOR.length > SPOR_N){
+        var v = 0, o = -1;
+        for (i = 0; i < SPOR.length; i++){ if (VIKTIG.test(SPOR[i][1])) v++; else if (o < 0) o = i; }
+        SPOR.splice(o < 0 || v * 2 > SPOR_N ? 0 : o, 1);
+      }
     } catch (x){}
   };
+  T.spor.n = SPOR_N;
   T.spor('start');
   addEventListener('online', function(){ T.spor('online'); });
   addEventListener('offline', function(){ T.spor('offline'); });
