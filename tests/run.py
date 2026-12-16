@@ -588,6 +588,18 @@ def changed_tests():
 ERRS = re.compile(r'^\s*(?:errors|sidefeil|page ?errors?)\s*:?\s*(\[.*\])\s*$', re.I)
 
 
+def sidefeil(name, lines):
+    """The page errors test `name` printed: «errors: [...]», «sidefeil [...]», «page error(s): [...]», and for trip2 and tut a bare
+    list. An empty list is none. The one rule: tools/regresjon/saker.py asks it too, so a fault in the game is never sorted as the
+    test machine's (16.12.2026, Codex on PR #769: the two had their own patterns and did not agree)."""
+    out = []
+    for l in lines:
+        m = ERRS.match(l)
+        if not m and name in ('trip2', 'tut'): m = re.match(r'^\s*(\[.*\])\s*$', l)   # they print the page errors as a bare list
+        if m and m.group(1).strip() != '[]': out.append(m.group(1))
+    return out
+
+
 def run(name, lite):
     env = dict(os.environ, KYST_LITE='1' if lite else '0', PYTHONUNBUFFERED='1')
     t0 = time.time(); log = os.path.join(LOGS, name + '.txt')
@@ -605,10 +617,7 @@ def run(name, lite):
     if code == 'tid': why.append('gikk ut på tid')
     elif code != 0: why.append('avsluttet med kode ' + str(code))
     if 'Traceback' in out: why.append('Python-feil: ' + next((l for l in reversed(lines) if l.strip()), '')[:200])
-    for l in lines:
-        m = ERRS.match(l)
-        if not m and name in ('trip2', 'tut'): m = re.match(r'^\s*(\[.*\])\s*$', l)   # they print the page errors as a bare list
-        if m and m.group(1).strip() != '[]': why.append('sidefeil: ' + m.group(1)[:200])
+    for e in sidefeil(name, lines): why.append('sidefeil: ' + e[:200])
     if name in MUST and MUST[name][0] not in out: why.append(MUST[name][1])
     if name == 'dbg23o' and out.strip(): why.append('dbg23o skrev ut noe')
     status = 'FEIL' if bad or why else ('LES' if name in READ and not ok else 'OK')
