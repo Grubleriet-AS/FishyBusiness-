@@ -130,7 +130,13 @@ function doAct(el){
   else if (act === 'fuel'){ if (spendable() <= 0){ toast(t('no_cash')); return; } if (berthKind(b) === 'naust'){ toast(L(NAUST_SAIL[0], NAUST_SAIL[1])); return; } startFueling(false); }
   else if (act === 'ice'){ const why = shopBuy('ice', +el.dataset.kg || 50); if (why){ toast(L(why[0], why[1])); return; } }
   else if (act === 'gear' || act === 'kgear'){ PHONE.open('fiske'); return; }
-  else if (act === 'reset'){ if (confirm(t('reset_q'))){ const lang = S.lang; S = newState(); S.lang = lang; S.op = 0; S.draft = []; draftForget(true); ensureFleet(); LETTER.read = true; save(); refreshAll(); if (typeof PHONE !== 'undefined' && PHONE.show) PHONE.show(false); showIntro(); } return; }
+  else if (act === 'reset'){ if (confirm(t('reset_q'))){ const lang = S.lang; S = newState(); S.lang = lang; S.op = 0; S.draft = []; draftForget(true); ensureFleet(); LETTER.read = true; save(); refreshAll(); if (typeof PHONE !== 'undefined' && PHONE.show) PHONE.show(false); showIntro();
+    // the 3D view waits for the choice, as on a new game (ui/11-boot.js go3d): drawn on behind the opaque picker, it held the page
+    // for seconds a frame on a slow device, and the regression's «Start her» never came (klynge:8f24d3d2, tests/omstart.py). Father's
+    // naust or the pub left open would close on its next tick, the boat gone from there, and let the view go again: closed first
+    for (const R of [typeof NAUST3D !== 'undefined' && NAUST3D, typeof PUB3 !== 'undefined' && PUB3]) if (R && R.isOpen()) R.close();
+    if (typeof G3 !== 'undefined' && G3.hold && document.getElementById('startPick')){ G3.hold(true);
+      const back = () => { if (document.getElementById('startPick')) setTimeout(back, 400); else G3.hold(false); }; setTimeout(back, 400); } } return; }
   renderPanel(); renderDyn(); renderHud(); renderClock(); renderActs(); renderRouteTools(); save();
 }
 function panelInput(e){
