@@ -1,0 +1,9 @@
+# The Python packages the tests need, one list for the regression (.github/workflows/regresjon.yml) and the gate for automatic fixes
+# (.github/workflows/autofix.yml, read from the gate's own checkout porten/, never from the fix) (#772, 16.12.2026: the gate had
+# installed only requests and playwright, the regression six packages). pyproj and scipy: dtmbake (tools/map/frame.py, dtm.py).
+requests
+pillow
+numpy
+pyproj
+scipy
+playwright==1.63.0
