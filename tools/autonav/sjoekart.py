@@ -4,6 +4,8 @@
 Developer diagnostic only. Not for navigation. Requires requests and shapely 2.
 python3 tools/autonav/sjoekart.py /tmp/sjokart --fetch > /tmp/report.jsonl
 Add --sail to compare hull samples from a local Playwright build (KYST_DIST).
+Use --sail --channel alesund-verft --without-channels to try the same trip
+with the named depth overrides removed from the entire bench (harbour rules remain).
 Repeat without --fetch to work offline with the same local GML files.
 The buffer is the footprint of the depth override before clipping to water,
 not the hull track. A chart interval or a nearby sounding cannot certify a route.
@@ -17,7 +19,7 @@ from pathlib import Path
 import time
 import xml.etree.ElementTree as ET
 
-from shapely import LineString, Point, Polygon, make_valid, union_all
+from shapely import box, LineString, Point, Polygon, make_valid, union_all
 
 ROOT = Path(__file__).resolve().parents[2]
 URL = 'https://wfs.geonorge.no/skwms1/wfs.dybdedata'
@@ -132,8 +134,12 @@ def compare(area, features):
 CAPTURE = """limit => {
   const {L,B,T} = farbBoat();
   const [left,top,right,bottom] = limit;
-  const poses = [], sweep = BK.sweep;
-  let last;
+  const poses = [], sweep = BK.sweep, finish = BK.finish;
+  let last, own = [];
+  BK.finish = function(...args) {
+    if (BK.cur) own = BK.cur.hits.filter(h=>h.own);
+    return finish.apply(this,args);
+  };
   BK.sweep = function(c,p,v) {
     const {X:x,Z:z,psi:h} = last || p;
     const dx=p.X-x, dz=p.Z-z, dh=BKO.norm(p.psi-h);
@@ -147,11 +153,11 @@ CAPTURE = """limit => {
     last={X:p.X,Z:p.Z,psi:p.psi};
     return sweep.call(this,c,p,v);
   };
-  window.finishCapture = () => { BK.sweep=sweep; return {poses,T}; };
+  window.finishCapture = () => { BK.sweep=sweep; BK.finish=finish; return {poses,T,own}; };
 }"""
 
 
-async def sail(cases):
+async def sail(cases, args):
     import ast
     import os
     import sys
@@ -174,33 +180,61 @@ async def sail(cases):
         page.on('pageerror', lambda e: errors.append(str(e)))
         await boot(page, GAME if 'no3d' in GAME else GAME + ',no3d')
         await page.evaluate(setup, ['sjark', 0, True])
-        for name in ('benkobs.js', 'benk.js'):
-            await page.evaluate((Path(benk.HERE) / name).read_text(encoding='utf-8'))
         if await page.evaluate('()=>RENNER.renner') != channels:
             raise ValueError('Channel data differs from the local build')
+        if args.boat and not await page.evaluate('id=>Object.hasOwn(VESSELS,id)', args.boat):
+            raise ValueError('Unknown vessel type')
+        if args.without_channels:
+            # Reset navigation and the independent observer before its first
+            # read. This page is headless and never builds the 3D scene.
+            count = await page.evaluate('''()=>{
+              for(const k of Object.keys(RENNER.renner)) farbDig('renne:'+k,null);
+              RENNER.renner={};
+              return farbDug().length;
+            }''')
+            if count:
+                raise ValueError('Unexpected channels in test page')
+        for name in ('benkobs.js', 'benk.js'):
+            await page.evaluate((Path(benk.HERE) / name).read_text(encoding='utf-8'))
         for key, bed, features, result in cases:
             c = channels[key]
             leg = legs[c['strek']]
             await page.evaluate('s=>{BK.ny=true; BK.strek=s}', leg['id'])
-            prep = await page.evaluate(benk.PREP, [leg['fra'], leg['til'], c['for'], 3, 225])
+            start, end = leg['fra'], leg['til']
+            if args.reverse:
+                start, end = end, start
+            boat = args.boat or c['for']
+            result.update(boat=boat, reverse=args.reverse, withoutChannels=args.without_channels,
+                          engine=args.engine, tideM=args.tide)
+            prep = await page.evaluate(benk.PREP, [start, end, boat, 3, 225])
+            result['boat'] = prep.get('type', boat)
             if 'skip' in prep:
                 raise ValueError(prep['skip'])
+            if args.tide:
+                await page.evaluate('m => { tideH=(h,p)=>m-tideZC(p); }', args.tide)
             route = await page.evaluate(benk.ROUTE, True)
             if 'nm' not in route:
                 result['noRoute'] = route.get('why', 'unknown')
             else:
-                a, b, u, v = bed.bounds
+                # Also look outside the planned channels. Our WFS window
+                # extends 100 m from the centreline. Never count areas outside it.
+                window = bed.buffer(80).intersection(box(*result['bbox']))
+                a, b, u, v = window.bounds
                 await page.evaluate(CAPTURE, [a+250000, 8050000-v, u+250000, 8050000-b])
-                trip = await page.evaluate(benk.SAIL, 'modell')
+                trip = await page.evaluate(benk.SAIL, args.engine)
                 track = await page.evaluate('()=>finishCapture()')
                 if trip.get('err'):
                     raise RuntimeError(trip['err'])
-                if not track['poses']:
-                    result['noSamplesNearChannel'] = True
                 hulls = [Polygon([utm(x, z) for x, z in pose]) for pose in track['poses']]
-                area = union_all(hulls).intersection(bed)
-                result.update(boat=c['for'], draft=track['T'], arrived=trip['at'], nm=route['nm'],
-                              contacts=len(trip['hits']), own=trip['own'], hullInsideM2=compare(area, features))
+                area = union_all(hulls).intersection(window)
+                if len(track['own']) != trip['own']:
+                    raise ValueError('Incomplete contact log')
+                result.update(ownDetails=track['own'], hands=trip['hands'], minutes=trip['min'],
+                              hullNearbyM2=compare(area, features))
+                if area.is_empty:
+                    result['noSamplesNearChannel'] = True
+                result.update(draft=track['T'], arrived=trip['at'], nm=route['nm'],
+                              contacts=len(trip['hits']), own=trip['own'], hullInsideM2=compare(area.intersection(bed), features))
             if errors:
                 raise RuntimeError(errors)
             print(json.dumps(result, ensure_ascii=False), flush=True)
@@ -211,13 +245,30 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('directory', type=Path)
     parser.add_argument('--fetch', action='store_true', help='fetch missing GML files only')
-    parser.add_argument('--sail', action='store_true', help='also run the model once per channel')
+    parser.add_argument('--sail', action='store_true', help='also sail once per selected channel')
+    parser.add_argument('--channel', help='one channel id, e.g. kamoyvaer')
+    parser.add_argument('--without-channels', action='store_true', help='remove all channel cuts for this sailing')
+    parser.add_argument('--reverse', action='store_true')
+    parser.add_argument('--boat', help='bench vessel type, e.g. sjark')
+    parser.add_argument('--engine', choices=['modell', 'bakgrunn'])
+    parser.add_argument('--tide', type=float, help='fixed water level in metres above chart datum')
     args = parser.parse_args()
+    if not args.sail and (args.without_channels or args.reverse or args.boat or args.engine or args.tide is not None):
+        parser.error('sailing options require --sail')
+    args.tide = args.tide or 0
+    if not math.isfinite(args.tide) or args.tide < 0:
+        parser.error('expected a finite non-negative water level')
+    args.engine = args.engine or 'modell'
+    channels = list(footprints())
+    if args.channel is not None:
+        channels = [entry for entry in channels if entry[0] == args.channel]
+        if not channels:
+            parser.error('unknown channel')
     args.directory = args.directory.resolve()
     cases = []
     if args.fetch:
         args.directory.mkdir(exist_ok=True, parents=True)
-    for key, line, bed in footprints():
+    for key, line, bed in channels:
         bbox = bounds(line)
         path = args.directory / (key+'_'+'_'.join(map(str, bbox))+'.gml')
         download = args.fetch and not path.exists()
@@ -228,12 +279,13 @@ def main():
             time.sleep(.5)
         result = dict(id=key, date=stamp, centreM=compare(line, features), areaM2=compare(bed, features))
         if args.sail:
+            result['bbox'] = bbox
             cases.append((key, bed, features, result))
         else:
             print(json.dumps(result, ensure_ascii=False), flush=True)
     if args.sail:
         import asyncio
-        asyncio.run(sail(cases))
+        asyncio.run(sail(cases, args))
 
 
 if __name__ == '__main__':
