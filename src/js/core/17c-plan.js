@@ -288,6 +288,15 @@ const planTouchP = h => /^-?\d+,-?\d+$/.test(h.id);
 // A vessel lying still (hit.box: her axis, half her length and half her beam) is shut as her own box widened by the margins: circles
 // along her axis (a list), not one circle round her middle as wide as she is long, which shut the only way past a boat lying along a
 // floating dock (Urangsvåg with the skiff, steg 142)
+// A shoal along the way need not be at the waypoint. Check the hull again at the requested point, on the last
+// approach heading at the search's low water, even at rest. A missing chart or an obstruction elsewhere is no verdict.
+function planShallowEnd(B, x, z, boat, H, hit, opt){
+  if (hit.what !== 'grunn' || (opt && (opt.to || opt.dig))) return false;
+  const q = baneAt(B, B.len);
+  if (!q || Math.hypot(q.X - x, q.Z - z) > 0.01) return false;   // the bane rounds to centimetres
+  const h = farbPose(x, z, q.psi, boat, H, {keel:planKeel()});
+  return !!h && h.what === 'grunn' && Number.isFinite(h.keel);
+}
 // Whether the search gives up after what the check found (hit): n counts the tries, {tries, boats}, and is moved on. A vessel lying
 // still has a count of its own (PLAN.boatTries): each try learns one, and ten lay at anchor in the basin at Varangerbotn, so the way
 // in was given up after six though the way out went between them (the bench, 10.12.2026). What the map does not know, at once
@@ -482,7 +491,7 @@ async function planBane(a, b, type, opt){ const t0 = performance.now(), ty = typ
         if (R2 && R2.bane && R2.bane.len < B.len * PLAN.omveiWin){ R2.soft = true; R2.alt = R1.alt; R2.ms = Math.round(performance.now() - t0); R2.tiles += tiles; R2.exp += exp; return R2; } }
       R1.ms = Math.round(performance.now() - t0); PLAN.n.ms += R1.ms; return R1; }
     const cs = hit.what === 'ukjent' ? 'ukjent' : hit.what === 'grunn' ? 'grunt' : hit.what === 'brudekke' ? 'bru' : 'trangt';
-    if (planGiveUp(hit, gv, opt && opt.tries || PLAN.tries)){ tries = gv.tries; PLAN.n.plans++; return fail({why:'ingen vei', cause:cs, at:[hit.x, hit.z]}, {tiles, tries, exp, hit:hit.what + ':' + hit.id, shut, path:r.path}); }   // (path: the last way the search gave, for the bench's pictures)
+    if (planGiveUp(hit, gv, opt && opt.tries || PLAN.tries)){ tries = gv.tries; PLAN.n.plans++; return fail({why:'ingen vei', cause:cs, at:[hit.x, hit.z]}, {tiles, tries, exp, shallowEnd:planShallowEnd(B, bx, bz, boat, Hmin, hit, opt), hit:hit.what + ':' + hit.id, shut, path:r.path}); }   // (path: the last way the search gave, for the bench's pictures)
     // shut round what she touched, a cell wider for each time, and search again
     shut.push(hit.what + ':' + hit.id + '@' + Math.round(hit.x) + ',' + Math.round(hit.z) + (B.P[hit.i].k === 'a' ? ' (bue r ' + B.P[hit.i].r.toFixed(1) + ')' : ''));
     // (round the touch where that is known, the land's and the water's; round where she stood for a thing, whose touch is its middle)

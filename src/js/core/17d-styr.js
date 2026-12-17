@@ -25,14 +25,28 @@ function styrWait(pl){ const w = pl.b2w; if (!w) return false; if (w.id === STYR
 // nearest safe bane, and that bane is what she sails). Each way she is sent, to a stop or to a point the player drew himself, is
 // searched with her whole hull (17c-plan.js planBane), from her berth and to her berth where the end is a harbour, and put into the
 // plan in place of the route's own points (planInto) when all are searched and the plan is as it was. A way with no bane keeps the
-// route it had, and is sailed as before. She waits at the quay meanwhile (styrWait): the search takes seconds, the lines minutes.
+// route it had unless her hull lacks water at a sea point (styrShallowStop). She waits at the quay meanwhile (styrWait): the search takes seconds, the lines minutes.
 // (find: the search, planBane; the unit tests give their own. A plain function that hands back the promise, so the tests can ask for it by name)
 // One search at a time: the planner's worker holds one job, and a second search begun while the first is at it would take its
 // job from it and could be handed its way (the control 28.11.2026). And a bane is taken only where it starts and ends where it was
 // asked to (within 150 m: the harbour's point where no manoeuvre was found)
 function styrFind(find, a, z, ty, o){ const run = async () => { let R = null; try { R = await find(a, z, ty, o); } catch (e){} const Q = R && R.bane && R.bane.Q;
+    if (R && !R.bane && R.shallowEnd) return R;
     return Q && Math.hypot(Q[0][0] - a.x * 1000, Q[0][1] - a.y * 1000) < 150 && Math.hypot(Q[Q.length - 1][0] - z.x * 1000, Q[Q.length - 1][1] - z.y * 1000) < 150 ? R : null; };
   const p = (STYR.q || Promise.resolve()).then(run, run); STYR.q = p.catch(() => null); return p; }
+// Return the remaining route to the plotter through the ordinary stop. A renewed leg may already have hundreds of
+// generated samples: leave those out and number the point as it will appear in the draft. Never take over a standing plan.
+function styrShallowStop(pl, b, w){
+  if (!planOn() || w.port || pl.halt || pl.ops || pl.returning || !meAboard()) return;
+  const moored = b.port && (b.status === 'unmooring' || b.status === 'port');
+  if (!moored && b.status !== 'sailing') return;
+  const wps = pl.wps.slice(pl.idx).filter(p => !p.bane), n = wps.indexOf(w) + 1;
+  if (!n) return;
+  sailStop({...pl, wps, idx:0}, b, ['Autonav stoppet. For grunt ved WP' + n + '. Flytt punktet til dypere vann.',
+    'Autonav stopped. Too shallow at WP' + n + '. Move the waypoint into deeper water.']);
+  if (moored){ b.status = 'port'; b.castUntil = null; }
+  return true;
+}
 function styrPlan(pl, find){ if (!pl || pl.b2 || pl.b2w || !planOn()) return Promise.resolve(false); const b = S.boat, ty = b.type, id = ++STYR.job; pl.b2w = {id, t:S.t}; find = find || planBane;
   const mine = () => S.plan === pl && pl.b2w && pl.b2w.id === id, done = ok => { if (pl.b2w && pl.b2w.id === id) delete pl.b2w; return ok; }, kind = w => w.berth === 'naust' ? 'naust' : 'main';
   return (async () => { try { const n0 = pl.wps.length, i00 = pl.idx, via = []; for (let i = i00; i < n0; i++) if (!pl.wps[i].leia || i === n0 - 1) via.push(i);
@@ -40,6 +54,8 @@ function styrPlan(pl, find){ if (!pl || pl.b2 || pl.b2w || !planOn()) return Pro
     for (const i of via){ const w = pl.wps[i], to = w.port ? planEnd(w.port, ty, kind(w)) : null, z = to ? {x:to.x, y:to.y} : {x:w.x, y:w.y}, stop = wpStop(w) || i === n0 - 1; let R = null;
       R = await styrFind(find, a, z, ty, {kn:BOAT.vmax, from, to, end:stop});
       if (!mine() || pl.wps.length !== n0 || pl.idx !== i00 || pl.b2) return done(false);   // (the plan was changed or dropped meanwhile)
+      if (S.boat !== b || b.type !== ty || w !== pl.wps[i] || (!to && (w.x !== z.x || w.y !== z.y))) return done(false);
+      if (R && R.shallowEnd && styrShallowStop(pl, b, w)) return done(false);
       if (R && R.bane) legs.push({i0, i1:i + 1, R, sea:!from && i0 > i00});
       a = z; from = to; i0 = i + 1; }
     for (let k = legs.length - 1; k >= 0; k--){ planInto(pl, legs[k].R, legs[k].i0, legs[k].i1); if (legs[k].sea) pl.b2.legs[pl.b2.legs.length - 1].sea = true; }
@@ -48,9 +64,12 @@ function styrPlan(pl, find){ if (!pl || pl.b2 || pl.b2w || !planOn()) return Pro
 // the old one out of the plan and the new one in. Where there is none from here, the way's points stand and are sailed as before
 function styrLeg(pl, g, find){ if (!pl || pl.b2w || !pl.b2) return Promise.resolve(false); const b = S.boat, id = ++STYR.job; pl.b2w = {id, t:S.t}; find = find || planBane;
   const i1 = g.i0 + g.n, w = pl.wps[i1 - 1], n0 = pl.wps.length, idx0 = pl.idx, to = w && w.port ? planEnd(w.port, b.type, w.berth === 'naust' ? 'naust' : 'main') : null;
-  return (async () => { let R = null; R = await styrFind(find, {x:b.pos.x, y:b.pos.y}, to ? {x:to.x, y:to.y} : {x:w.x, y:w.y}, b.type, {kn:BOAT.vmax, to, end:g.end !== false, seaA:true});
-  const ok = S.plan === pl && pl.b2w && pl.b2w.id === id && pl.wps.length === n0 && pl.idx === idx0 && pl.b2 && pl.b2.legs.includes(g);
-  if (ok){ const Y = pl.b2; Y.legs.splice(Y.legs.indexOf(g), 1); if (R && R.bane){ planInto(pl, R, idx0, i1); Y.legs[Y.legs.length - 1].sea = true; } Y.at = -1; }
+  const ty = b.type, z = to ? {x:to.x, y:to.y} : {x:w.x, y:w.y};
+  return (async () => { const R = await styrFind(find, {x:b.pos.x, y:b.pos.y}, z, ty, {kn:BOAT.vmax, to, end:g.end !== false, seaA:true});
+  const ok = S.plan === pl && pl.b2w && pl.b2w.id === id && pl.wps.length === n0 && pl.idx === idx0 && pl.b2 && pl.b2.legs.includes(g)
+    && S.boat === b && b.type === ty && w === pl.wps[i1 - 1] && (to || (w.x === z.x && w.y === z.y));
+  if (ok && R && R.shallowEnd) styrShallowStop(pl, b, w);
+  if (ok && S.plan === pl){ const Y = pl.b2; Y.legs.splice(Y.legs.indexOf(g), 1); if (R && R.bane){ planInto(pl, R, idx0, i1); Y.legs[Y.legs.length - 1].sea = true; } Y.at = -1; }
   if (pl.b2w && pl.b2w.id === id) delete pl.b2w; return !!(ok && R && R.bane); })(); }
 // The watch (valg 1, «Liggende er hindre», and what was not there when the plan was made): what she may do along the bane now.
 // - A vessel she must keep clear of (05e-sjovei.js, the look-out's own verdict SJV.own): she does not leave the bane, which is

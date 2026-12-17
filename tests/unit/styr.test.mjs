@@ -35,6 +35,45 @@ export default async function (t){
       t.eq(K.baneLeg(pl), null, 'og der seiler hun som før (ingen bane der hun er)'); }
     // ---- none at all ----
     { const pl = plan(); S.plan = pl; boatAt(); t.eq(await K.styrPlan(pl, find(() => true)), false, 'ingen vei har bane: planen står som den var'); t.ok(!pl.b2 && !pl.b2w && pl.wps.length === 4, 'uten bane og uten venting'); }
+    // A shoal on the way is not evidence against the destination. Only the hull at the requested sea point counts.
+    { const boat = K.planBoat('sjark', far.x, far.z), B = K.baneBuild([[far.x, far.z, 0], [far.x + 600, far.z, 0]], bb);
+      const shallow = (hit = 'grunn', o = {}) => K.planShallowEnd(B, far.x + 600, far.z, boat, 0, {what:hit}, o);
+      FARB.w = sea({depth:x => x < far.x + 599 ? 0 : 50});
+      t.ok(shallow(), 'dypt i midten, men for grunt under hekken i siste kurs');
+      t.ok(!shallow('grunn', {to:{}}) && !shallow('grunn', {dig:true}) && !shallow('ukjent'), 'ingen avvisning av sjøpunkt ved havn, mudring eller ukjent kart');
+      FARB.w = sea({depth:x => x < far.x + 500 ? 0 : 50});
+      t.ok(!shallow(), 'grunne hundre meter tidligere er ikke grunn ved punktet');
+      FARB.w = sea({known:() => false, depth:() => 0});
+      t.ok(!shallow(), 'manglende kart ved målet gir ikke beskjed om grunt vann'); FARB.w = sea(); }
+    const shallowEnd = async () => ({cause:'grunt', shallowEnd:true});
+    { const pl = plan(); S.plan = pl; boatAt(); pl.full = true; S.draft = []; const before = S.log.length;
+      await K.styrPlan(pl, (a, z, ty, o) => o.end ? shallowEnd() : find()(a, z, ty, o));
+      t.ok(!S.plan && !pl.b2w && !pl.b2 && S.boat.status === 'idle' && S.boat.v === 0, 'siste sjøpunkt er utrygt, også første bane blir liggende');
+      t.ok(S.draft.length === 4 && S.draft[3].fish === 1 && S.draftSpeed === 8 && S.draftFull, 'hele ruta med fiske og fart kan redigeres igjen');
+      t.ok(S.log.slice(before).some(e => /grunt ved WP4/.test(e.no) && /shallow at WP4/.test(e.en)), 'dagboka forklarer stoppen på begge språk'); }
+    { const pl = plan(); S.plan = pl; boatAt(); S.boat.status = 'unmooring'; S.boat.port = 'husoy'; S.boat.castUntil = S.t + 1;
+      await K.styrPlan(pl, shallowEnd);
+      t.ok(!S.plan && !S.boat.castUntil && S.boat.status === 'port' && S.boat.port === 'husoy', 'med fortøyningene på blir hun liggende i havna'); }
+    { const pl = plan(); S.plan = pl; boatAt(); S.draft = []; await K.styrPlan(pl, find());
+      await K.styrLeg(pl, K.baneLeg(pl), shallowEnd);
+      t.ok(!S.plan && !pl.b2w && S.draft.length === 2 && S.draft[1].fish === 1 && S.draft.every(w => !w.bane), 'nytt søk gir de gjenværende målene tilbake uten banens hjelpepunkter'); }
+    for (const why of ['grunt', 'ukjent', 'bru']){
+      const pl = plan(); S.plan = pl; boatAt(); await K.styrPlan(pl, async () => ({cause:why}));
+      t.ok(S.plan === pl && !pl.b2w && !pl.b2, 'avvisningsgrunn alene endrer ikke styringen, ' + why); }
+    { const pl = plan(); S.plan = pl; boatAt(); const p = K.styrPlan(pl, shallowEnd); pl.wps[1].x++;
+      await p; t.ok(S.plan === pl && !pl.b2w, 'punkt flyttet under søket, uendret antall punkter, gammelt svar forkastes'); }
+    { const pl = plan(); S.plan = pl; boatAt(); const p = K.styrPlan(pl, shallowEnd); S.t += STYR.hold + 1; K.styrWait(pl);
+      await p; t.ok(S.plan === pl && !pl.b2w, 'gammelt svar etter ventefristen stopper ikke en båt i fart'); }
+    { const pl = plan(); S.plan = pl; boatAt(); pl.ops = true; await K.styrPlan(pl, shallowEnd);
+      t.ok(S.plan === pl, 'driftsplanen beholder sin egen rute'); }
+    { const pl = plan(); S.plan = pl; boatAt(); pl.ops = true;
+      await K.styrPlan(pl, (a, z, ty, o) => o.end ? shallowEnd() : find()(a, z, ty, o));
+      t.ok(pl.b2 && pl.b2.legs.length === 1, 'en avvisning i driftsplanen beholder den andre banen'); }
+    { const pl = plan(); S.plan = pl; boatAt(); await K.styrPlan(pl, find()); const g = K.baneLeg(pl);
+      const p = K.styrLeg(pl, g, shallowEnd); pl.wps[g.i0 + g.n - 1].y++;
+      await p; t.ok(S.plan === pl && !pl.b2w, 'endret mål under fornyet søk gir ingen stopp'); }
+    { const pl = plan(); S.plan = pl; boatAt(); pl.wps[1].port = 'missing'; pl.wps[3].port = 'missing';
+      await K.styrPlan(pl, shallowEnd); t.ok(S.plan === pl, 'havn uten kjent kaiplass regnes heller ikke som sjøpunkt'); }
     // ---- the plan changed while the search was at it ----
     { const pl = plan(); S.plan = pl; boatAt(); const pr = K.styrPlan(pl, find()); pl.wps.push(Object.assign(km(1500, 300), {port:null, fish:0})); t.eq(await pr, false, 'en plan som ble endret mens søket gikk, røres ikke'); t.ok(!pl.b2 && !pl.b2w && pl.wps.length === 5, 'den er som spilleren gjorde den'); }
     { const pl = plan(); S.plan = pl; boatAt(); const pr = K.styrPlan(pl, find()); S.plan = null; t.eq(await pr, false, 'og en plan som ble forkastet, heller ikke'); t.ok(!pl.b2, 'ingen bane lagt i den'); }
