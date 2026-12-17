@@ -1263,3 +1263,35 @@ Av de 42 har 35 både kai og kystlinje som mulig kilde, sju har brygge og kystli
 - **Lagring.** Lagde to syntetiske lokale flåtelagringer ved dagens verft med `storeVessel` og `saveJson`. `load()` i siste prøve beholdt ID, status `port` og posisjon for begge. For 21 m båten var det 22,5 m fra `quayPos` til `berthPose` før endringen og 184,8 m etter. `quayPos` bruker lagret posisjon ved vanlig kai. `planEnd` leser både båtplassen og havnepunktet. Benken setter båten på nytt ved start. Ankomsttallene beviser derfor ikke at en gammel lagring kan kaste loss uten sprang. Ingen spillerdata brukt.
 
 **Videre.** Følg samme lagrede båt fra åpning via kartplotteren til første bevegelse og tilbake til kai. Sammenlign lagret posisjon, 3D, planlagt bane, manuell styring og Hopp. Spor hvilke kartobjekter som gir strand- og fjæretreff før noen endrer et filter. Undersøk både rå landhøyder og sjøbunn. Avklar dagens kaitype og dybde med bedre kilder før plasseringen brukes. Hold terrenget uendret.
+
+### Rorbuer ved Vardø og Mandal, 17.12.2026
+
+**Ingen flytting anbefalt.** En båt kan komme fram i begge motorene selv om den fortøyde båten overlapper tørrfall, eller bygget havner inne i fjellet. Vurder hele plassen fra bakveggen til fritt farvann. Jonas ønsker naturlig strandlinje og samsvar mellom kart, 3D og seilas.
+
+![Kystbåtens skrog på tre ulike plasser ved hver rorbu](autonav-benk/rorbu143.svg)
+
+**Utvalg.** I en lokal gjennomgang uten eget naust fikk 509 av 517 aktive rorbuer en plass da kartet var klart. De åtte uten plass var rb122, rb189, rb199, rb272, rb320, rb341, rb383 og rb484. Undersøk utseilingen der. Behold kravet i `naustWay`. Ved å kontrollere strandpunktet med `naustClash` uten bygningssjekk fikk vi utslag ved rb28, rb110, rb499, rb512, rb515 og rb526. Ingen slike utslag ved 153 naust prøvd ved kystmottak. Dette er en siling. Den sier ikke om byggene står godt i terrenget. Ved rb28 (Vardø, en annen enn rb29) og rb526 (Mandal) overlapper skroget ved kai også brygger i spillets kollisjonskart.
+
+**Prøve.** Bygg `e741d5e07a38`, Playwright 1.63 med systemets Chromium. Autonav 2 med dagens renner, sjøkartnull, vind 3 m/s fra 225°. Sjark og kyst15, begge retninger mellom rorbua og henholdsvis mF104 og mVA90. Hver godkjente plan seilt i modell og bakgrunn uten 3D. Råtreff teller turer med minst ett treff før benken filtrerer bort egen kai. Tørrfall er overlapp med Kartverkets flate innen 90 m fra båtplassen. Stasjonært skrog og seilt spor er målt hver for seg.
+
+| Forsøk | Planer funnet | Ankomster | Råtreff | Spor over tørrfall | Fortøyd kyst15 over tørrfall, Vardø / Mandal |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Dagens plass | 4/8 | 8/8 | 2/8 | 2/8 | 41,04 / 61,85 m² |
+| Nytt strandpunkt med ekstra kontroll mot brygger | 8/8 | 16/16 | 12/16 | 12/16 | 63,56 / 90,91 m² |
+| Annet strandpunkt og fortøyning 14 m lenger ut | 8/8 | 16/16 | 0/16 | 0/16 | 0 / 0 m² |
+
+- I første rad ble alle fire planene i Mandal avvist. Tre var for trange, ett søk ble for stort. En ankomst i benken garanterer ikke at siste del av sporet dekker den fortøyde posisjonen.
+- I andre rad ga `shoreSpot` med ekstra `naustClash` plass i forhold til de andre bryggene. Hele det fortøyde skroget på 90,91 m² ligger likevel over tørrfall i Mandal. Alle tolv råtreff forsvant i filteret for egen kai. I to syntetiske lagringer beholdt `load` posisjonen, men da `rorbuSite` fant den nye plassen flyttet den fortøyde båten seg 48,4 og 40,3 m. Begge kom deretter fram i bakgrunnen. Ingen spillerdata brukt.
+- I tredje rad fikk hver rorbu et annet sted og 14 m utlegg. Vi tok bort den aktuelle rorbuas dybdeøkning og lokale unntak for fjære. Det er en prøve av fortøyningspunktet. Kollisjonsformen for hele den nye brygga og gamle lagringer er ikke prøvd her. Ved Vardø ligger det fortøyde skroget i intervallet 5–10 m, ved Mandal i 0,5–5 m. Siste intervall gir ingen sikker klaring for 3 m dypgang.
+
+**Gjenta.** Bruk samme `dist-vec` som for `tools/autonav/benk.py` med kartpakkene, requests og Shapely 2. Kjør `python3 tools/autonav/rorbuplass.py /tmp/rorbu --fetch --sail`. Gjenta uten `--fetch` med `--variant clear` og `--variant pier`. Verktøyet skriver én JSON-linje per sted og båttype. GML lagres lokalt for samme utsnitt i alle tre forsøkene. Kartgrunnlag bearbeidet fra [Kartverket, Sjøkart – Dybdedata](https://kartkatalog.geonorge.no/metadata/2751aacf-5472-4850-a208-3532a51c529a), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Bare for sammenligning i spillet.
+
+**Det Jonas så ved den lange brygga i Vardø.** To lokale 3D-kopier fra samme bygg, samme prøveplass og kamera. I begge ble `siteTerr` utelatt innen 100 m i hver akse fra strandpunktet, slik at rorbuas egen senking av bunnen var av. Andre terrengregler beholdt. I andre bilde hoppet vi i tillegg over rorbuenes vannfelt i `buildLandMask` i `view3d/17-draw.js`. Det tegner normalt en trapesform med høyde −4 m. Shaderen bruker masken til å skjule deler av bakken og plassere bølgekanten. Innhakket forsvant da dette feltet ble tatt bort. Bygget sto fortsatt i fjellet.
+
+| Med vannfelt | Uten vannfelt |
+| --- | --- |
+| ![Skarpt innhakk ved brygga](autonav-benk/bilder/rorbu143-med.png) | ![Strandlinja fortsetter under brygga](autonav-benk/bilder/rorbu143-uten.png) |
+
+- `siteLift` i `view3d/03-berths-naust.js` kan heve huset høyst 2,5 m. Prøvde `G3._debug.terrH` hver halve meter under huset i `SFOOT.rorbu`, fra −3,25 til 3,25 m langs kaia og 5,2 til 13,2 m innover, i stedets egne akser. I Vardø lå terrenget på 5,40–13,82 m over middelvann. Selv med fullt løft lå undersiden av gulvbjelkene på 5,12 m og gulvet på 5,70 m. Alle 238 punkter lå over bjelkenes underside. I Mandal lå alle under (2,00 m mot 2,62 m).
+- Midt i `berthPose` ved sjøkartnull ga `depthNav` og `farbDepth` begge 6,66 m i Vardø og 4,82 m i Mandal. På samme punkt ga `-terrH(x,z) - tideZC(p)` 2,60 og 2,02 m. Dette gjelder høydefunksjonen som ligger til grunn for terrenget, uten rorbuas egen senking. Det er ikke en måling av de ferdige trekantene i bildet eller en bekreftet grunnstøting. Begge verdier er mindre enn båtens dypgang på 3 m.
+- **Neste prøve.** Forkast steder der terrenget går gjennom bygget. Se etter naturlig plass til bygget, gangadkomst og fortøyning hver for seg. Kontroller også at kaidekket møter gangveien i høyde. Se på terrengtrekantene, landmasken og dybden under hele skroget før seilas. Unngå å flytte fjellet, endre bunnen eller fjerne eksisterende unntak på en bebodd plass før lagrede båter og alle inn- og utseilinger er prøvd.
