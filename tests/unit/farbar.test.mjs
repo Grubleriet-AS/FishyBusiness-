@@ -124,6 +124,20 @@ export default function (t){
     p = K.farbSweep({X:far.x, Z:far.z, psi:0}, {X:far.x, Z:far.z - 200, psi:0}, sn, 0); t.ok(p && p.what === 'grunn', 'et sveip over åpent vann med en båt på 7,9 m finner ei grunne på 4 m tvers over veien', p && p.what);
     p = K.farbSweep({X:far.x, Z:far.z, psi:Math.PI / 2}, {X:far.x, Z:far.z - 200, psi:Math.PI / 2}, sn, 0); t.ok(p && p.what === 'grunn', 'også når hun går sidelengs (2,7 m bred) over den', p && p.what);
     p = K.farbSweep({X:far.x + 300, Z:far.z, psi:0}, {X:far.x + 300, Z:far.z - 90, psi:0}, sn, 0); t.eq(p, null, 'og et sveip som stopper 10 m før grunna (6 m foran baugen), går fritt');
+    // Urangsvåg: deep enough at both ends of an open-water jump, short of the
+    // requested clearance between them. The keel itself still clears the bottom.
+    {
+      const a = {X:far.x, Z:far.z, psi:0}, b = {...a, Z:far.z - 10}, o = {keel:K.planKeel()};
+      const bank = low => sea({depth:(x,z) => low + 0.25 * Math.abs(z - far.z + 7)});
+      FARB.w = bank(1.9);
+      t.ok([a,b].every(q => !K.farbPose(q.X, q.Z, q.psi, boat, 0, o)), 'begge endene har minst en halv meter under kjølen');
+      for (const [u,v] of [[a,b],[b,a]]){
+        const h = K.farbSweep(u, v, boat, 0, o);
+        t.ok(h && h.what === 'grunn' && h.keel > 0 && h.keel < 0.5, 'for liten klaring mellom kontrollpunktene oppdages i begge retninger');
+      }
+      FARB.w = bank(2.01);
+      t.eq(K.farbSweep(a,b,boat,0,o), null, 'nok vann over samme grunne');
+    }
     // the foreshore: the ground stands 2 m over mean sea level on the coast line and falls 1 in 3 seaward (1 in 1.5 by a breakwater),
     // so with the sea at mean level (chart datum zc under it, the tide at zc) the water is d / 3 - 2 deep d metres out
     const shore = (zc, tide, moleK) => sea({rawDepth:() => 30, zc:() => zc, tide:() => tide, coast:(x, z) => [Math.abs(x - far.x), moleK || 0], depth:null});

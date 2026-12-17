@@ -559,14 +559,42 @@ function farbPose(X, Z, psi, boat, H, opt){ FARB.n.pose++; const m = opt && opt.
 //    lesser of them in a turn), so the water is asked under every metre she passes (a 7.9 m boat stepped 12.5 m over a bar).
 function farbSweep(p0, p1, boat, H, opt){ const dx = p1.X - p0.X, dz = p1.Z - p0.Z; let dpsi = p1.psi - p0.psi; while (dpsi > Math.PI) dpsi -= 2 * Math.PI; while (dpsi < -Math.PI) dpsi += 2 * Math.PI;
   const m = opt && opt.m || 0, tr = Math.hypot(dx, dz), move = tr + Math.abs(dpsi) * boat.L / 2, R = Math.hypot(boat.L, boat.B) / 2 + m + FARB.step + FARB.shore.reach + 2, o2 = Object.assign({}, opt, {m:m + FARB.step / 2}), sq = opt && opt.squat || 0, kl = opt && opt.keel || 0, sk = opt && opt.skip; let u = 0;
+  let prev = 0, thin = false, wasThin = false;
+  const water = (X, Z, psi) => {
+    const s = Math.sin(psi), cs = Math.cos(psi), lvl = farbTide(H, X, Z) - boat.T - sq;
+    thin = false;
+    for (const [f, g] of farbKeelPts(boat)){
+      const x = X + f * s + g * cs, z = Z - f * cs + g * s, k = farbDepth(x, z, true) + lvl;
+      if (k < kl + FARB.eps + 1) thin = true;
+      if (k >= kl + FARB.eps) continue;
+      const h = {what:k !== k ? 'ukjent' : 'grunn', id:Math.round(x / 50) + ',' + Math.round(z / 50), x, z, keel:k, px:X, pz:Z};
+      if (h.what === 'ukjent' || !(sk && sk(h, X, Z))) return h;
+    }
+    return null;
+  };
   for (let guard = 0; guard < 4e5; guard++){ const X = p0.X + dx * u, Z = p0.Z + dz * u, psi = p0.psi + dpsi * u; let adv = FARB.step;
     let c = farbClear(X, Z, boat, R + FARB.skip, opt); if (c !== c) return {what:'ukjent', id:'', x:X, z:Z};
     if (c > R){ const cr = farbCoast(X, Z, R + FARB.skip, true); if (cr !== cr) return {what:'ukjent', id:'', x:X, z:Z}; if (cr < c) c = cr; }
-    if (c > R){ const s = Math.sin(psi), cs = Math.cos(psi), lvl = farbTide(H, X, Z) - boat.T - sq, al = tr > 1e-6 ? Math.min(1, Math.abs((dx * s - dz * cs) / tr)) : 0;
+    if (c > R){ const s = Math.sin(psi), cs = Math.cos(psi), al = tr > 1e-6 ? Math.min(1, Math.abs((dx * s - dz * cs) / tr)) : 0;
       const ext = Math.abs(dpsi) > 0.02 || tr <= 1e-6 ? Math.min(boat.L, boat.B) : al * boat.L + Math.sqrt(1 - al * al) * boat.B;
       adv = Math.min(c - R, 12.5, Math.max(FARB.step, ext));
-      for (const [f, g] of farbKeelPts(boat)){ const x = X + f * s + g * cs, z = Z - f * cs + g * s, k = farbDepth(x, z, true) + lvl; if (!(k >= kl + FARB.eps)){ const h_ = {what:k !== k ? 'ukjent' : 'grunn', id:Math.round(x / 50) + ',' + Math.round(z / 50), x, z, keel:k, px:X, pz:Z}; if (h_.what === 'ukjent' || !(sk && sk(h_, X, Z))) return h_; } } }   // (the caller's rule for her own berth, as farbPose has it: a start on a shoal far from any coast)
-    else { const t = farbPose(X, Z, psi, boat, H, o2); if (t){ t.px = X; t.pz = Z; return t; } }   // (px, pz: where she stood when she touched)
+      const hit = water(X, Z, psi);
+      if (hit) return hit;
+    } else {
+      thin = true;
+      const t = farbPose(X, Z, psi, boat, H, o2); if (t){ t.px = X; t.pz = Z; return t; }
+    }
+    // A long step cleared the coast, not necessarily the bottom. At Urangsvåg the
+    // keel had 40 cm between two samples that both passed the 50 cm check. Keep
+    // the original samples and fill the gap if either end is within a metre of
+    // the limit. Only long steps over open water need this extra depth check.
+    const n = Math.ceil((u - prev) * move / FARB.step - 1e-8), endThin = thin;
+    if (wasThin || endThin) for (let i = 1; i < n; i++){
+      const t = prev + (u - prev) * i / n;
+      const hit = water(p0.X + dx * t, p0.Z + dz * t, p0.psi + dpsi * t);
+      if (hit) return hit;
+    }
+    prev = u; wasThin = endThin;
     if (u >= 1) return null; u = move > 0 ? Math.min(1, u + Math.max(adv, FARB.step) / move) : 1; }
   return {what:'ukjent', id:'', x:p1.X, z:p1.Z}; }   // (a way too long to be swept in one go is not known to be free)
 
