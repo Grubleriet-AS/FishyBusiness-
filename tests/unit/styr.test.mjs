@@ -112,6 +112,40 @@ export default async function (t){
       t.eq(await K.styrLeg(pl, g, find()), true, 'veien hun er på, søkes igjen fra der hun er'); const g2 = K.baneLeg(pl);
       t.ok(g2 && g2 !== g && Math.abs(g2.q[0][0] - (far.x + 40)) < 0.01 && Math.abs(g2.q[0][1] - (far.z + 80)) < 0.01, 'den nye banen starter der hun er', g2 && g2.q[0]);
       t.ok(pl.b2.legs.length === 2 && pl.b2.legs.some(q => q !== g2 && q.n === n1) && K.baneOf(pl.b2.legs.find(q => q !== g2)), 'og den andre veien står', pl.b2.legs.map(q => [q.i0, q.n])); }
+    // The offline minute may cover the whole obstruction in one step. Use the real hull geometry with a
+    // stationary vessel that was absent at plot time, then clear it without editing the route.
+    { const type = S.boat.type, old = K.get('farbBoats'), gc = K.groundCheck, world = FARB.w;
+      try {
+        S.boat.type = 'sjark'; FARB.w = null; K.set('groundCheck', () => null);
+        let traffic = []; K.set('farbBoats', () => traffic);
+        const start = async metres => {
+          boatAt(); S.plan = null;
+          return S.plan = await K.get('styrPlot')([{...km(metres, 0), port:null, fish:0}], 8, 12, find());
+        };
+        const next = pl => { S.t++; K.baneSail(pl, S.boat, Infinity); };
+        const ship = x => ({t:1, x:far.x+x, z:far.z, l:5, w:2, ux:0, uz:1});
+        const pl = await start(600), g = K.baneLeg(pl), log0 = S.log.length;
+        traffic = [ship(70)]; next(pl);
+        const s = pl.b2.s, idx = pl.idx;
+        t.ok(s > 0 && s < 60 && S.boat.v === 0, 'minuttsteget stopper før fartøyet midt i steget', s);
+        next(pl); next(pl);
+        t.ok(S.plan === pl && K.baneLeg(pl) === g && pl.idx === idx && pl.b2.s === s && S.boat.v === 0,
+          'båten venter på samme sted uten å passere rutepunkter');
+        t.eq(S.log.slice(log0).filter(e => /fartøy ligger i veien/.test(e.no)).length, 1, 'én beskjed mens båten venter');
+        traffic = []; next(pl);
+        t.ok(K.baneLeg(pl) === g && pl.b2.s > s && S.boat.v > 0, 'bakgrunnsseilas fortsetter når fartøyet er borte');
+        const end = await start(35);
+        traffic = [ship(35)]; next(end);
+        t.ok(S.plan === end && end.b2.s < 35 && S.boat.v === 0, 'et sperret sjøpunkt kan ikke nås i ett minutt');
+        traffic = []; next(end);
+        t.ok(Math.abs(S.boat.pos.x - km(35, 0).x) < 1e-6, 'kommer frem når sjøpunktet er ledig');
+        const buoy = await start(600);
+        traffic = [{t:0, x:far.x+10, z:far.z, r:4}]; next(buoy);
+        t.ok(buoy.b2.s === 0 && S.boat.v === 0, 'venter også ved svingområdet til en bøyefortøyd båt');
+        traffic = [{...ship(80), z:far.z+30}]; next(buoy);
+        t.ok(buoy.b2.s > 90 && S.boat.v > 0, 'går forbi et fartøy godt utenfor banen', buoy.b2.s);
+      } finally { K.set('farbBoats', old); K.set('groundCheck', gc); FARB.w = world; S.boat.type = type; S.plan = null; }
+    }
     // ---- the watch: a vessel she must keep clear of slows her on the bane, the look-out's stop holds her ----
     { const pl = plan(); S.plan = pl; boatAt(); await K.styrPlan(pl, find()); const SJV = K.get('SJV'), d = {u:3, v:0, r:0, psi:0, X:far.x, Y:far.z}, own0 = SJV.own;
       K.set('sjvFresh', () => {}); K.set('sjvCapV', () => 1e9);

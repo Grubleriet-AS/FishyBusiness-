@@ -505,9 +505,27 @@ function farbCoastSegs(x0, z0, x1, z1){ const out = FARB.cs; let n = 0;
 function farbWallTouch(P, X, Z, W, m, bb){ for (const w of W){ if (Math.max(w[0], w[2]) < bb[0] || Math.min(w[0], w[2]) > bb[2] || Math.max(w[1], w[3]) < bb[1] || Math.min(w[1], w[3]) > bb[3]) continue;
     const dW = farbSegPoly(P, w[0], w[1], w[2], w[3]); if (dW > m) continue; const dx = w[2] - w[0], dz = w[3] - w[1], L2 = dx * dx + dz * dz, u = L2 ? Math.max(0, Math.min(1, ((X - w[0]) * dx + (Z - w[1]) * dz) / L2)) : 0; return {x:w[0] + dx * u, z:w[1] + dz * u, d:dW}; }
   return null; }
+// The watch also runs during catch-up. Check only traffic on an already swept curve, building
+// the waterline lazily when a hull or mooring circle can actually reach the boat.
+function farbBoatTouch(X, Z, psi, boat, m, out, P){
+  const reach = Math.hypot(boat.L, boat.B) / 2 + m;
+  for (const o of farbBoats(X, Z)){
+    const limit = reach + (o.t === 0 ? o.r : o.l + o.w);
+    if (Math.abs(o.x - X) > limit || Math.abs(o.z - Z) > limit) continue;
+    if (!P) P = farbHull(X, Z, psi, boat);
+    const d = o.t === 0 ? Math.max(0, farbPtPoly(P, o.x, o.z) - o.r) : farbRingD(P, o.Q || (o.Q = farbBoxPts(o)));
+    if (d <= m){
+      const h = out({what:'båt', id:'båt#' + Math.round(o.x) + ',' + Math.round(o.z), x:o.x, z:o.z, R:o.t === 0 ? o.r : Math.hypot(o.l, o.w), box:o.t === 0 ? null : [o.ux, o.uz, o.l, o.w]});
+      if (h) return h;
+    }
+  }
+  return null;
+}
 // (a touch of the land, a quay or a thing carries d: how far from her outline it is, 0 where it is under her. The planner's rule
 // for her own berth asks it, 17c-plan.js planSkip: by her quay she may be nearer than the margin, but not in it)
-function farbPose(X, Z, psi, boat, H, opt){ FARB.n.pose++; const m = opt && opt.m || 0, sk = opt && opt.skip, out = h => (sk && sk(h, X, Z) ? null : h), P = farbHull(X, Z, psi, boat), R = Math.hypot(boat.L, boat.B) / 2 + m + 4;
+function farbPose(X, Z, psi, boat, H, opt){ FARB.n.pose++; const m = opt && opt.m || 0, sk = opt && opt.skip, out = h => (sk && sk(h, X, Z) ? null : h);
+  if (opt && opt.trafficOnly) return FARB.w ? null : farbBoatTouch(X, Z, psi, boat, m, out);
+  const P = farbHull(X, Z, psi, boat), R = Math.hypot(boat.L, boat.B) / 2 + m + 4;
   if (!farbKnown(X, Z, R)) return {what:'ukjent', id:'', x:X, z:Z};
   let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
   for (const [x, z] of P){ const l = farbLand(x, z); if (l !== l) return {what:'ukjent', id:'', x, z}; if (l) { const h_ = out({what:l === 2 ? 'kai' : 'land', id:Math.round(x / 50) + ',' + Math.round(z / 50), x, z, d:0}); if (h_) return h_; } if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; }
@@ -539,7 +557,7 @@ function farbPose(X, Z, psi, boat, H, opt){ FARB.n.pose++; const m = opt && opt.
   for (let i = 0; i < n; i++){ const o = buf[i]; if (o.k === 's' && !(farbUnder(o) < air)) continue; const b = o.bb || farbBB(o); if (b[0] > x1 || b[2] < x0 || b[1] > z1 || b[3] < z0) continue;
     const dT = o.molo ? farbCoreD(P, o) - farbMoloR(o, boat.T + (opt && opt.squat || 0) + (opt && opt.keel || 0) + FARB.eps - farbTide(H, X, Z) + farbZC(X, Z)) : farbPolyD(P, o);
     if (dT <= m && !farbGone(o, n)) { const h_ = out({what:o.what, id:o.id, x:o.x != null ? o.x : (b[0] + b[2]) / 2, z:o.z != null ? o.z : (b[1] + b[3]) / 2, d:Math.max(0, dT)}); if (h_) return h_; } }
-  if (opt && opt.boats && !FARB.w) try { for (const o of farbBoats(X, Z)){ const d = o.t === 0 ? Math.max(0, farbPtPoly(P, o.x, o.z) - o.r) : farbRingD(P, o.Q || (o.Q = farbBoxPts(o))); if (d <= m) { const h_ = out({what:'båt', id:'båt#' + Math.round(o.x) + ',' + Math.round(o.z), x:o.x, z:o.z, R:o.t === 0 ? o.r : Math.hypot(o.l, o.w), box:o.t === 0 ? null : [o.ux, o.uz, o.l, o.w]}); if (h_) return h_; } } } catch (e){}
+  if (opt && opt.boats && !FARB.w) try { const hit = farbBoatTouch(X, Z, psi, boat, m, out, P); if (hit) return hit; } catch (e){}
   // the water under her: with the foreshore where the coast is near enough for it to reach in under her, and then her outline closely
   const s = Math.sin(psi), c = Math.cos(psi), sq = opt && opt.squat || 0, kl = opt && opt.keel || 0, reach = Math.hypot(boat.L, boat.B) / 2 + FARB.shore.reach + 2, cd = farbCoast(X, Z, reach, true);
   if (cd !== cd) return {what:'ukjent', id:'', x:X, z:Z}; const off = cd >= reach;

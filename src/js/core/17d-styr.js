@@ -151,12 +151,44 @@ function styrLeg(pl, g, find){ if (!pl || pl.b2w || !pl.b2) return Promise.resol
   if (ok && R && R.shallowEnd) styrShallowStop(pl, b, w);
   if (ok && S.plan === pl && (!exact || (R && R.bane))){ const Y = pl.b2; Y.legs.splice(Y.legs.indexOf(g), 1); if (R && R.bane){ planInto(pl, R, idx0, i1); Y.legs[Y.legs.length - 1].sea = true; } Y.at = -1; }
   if (pl.b2w && pl.b2w.id === id) delete pl.b2w; return !!(ok && R && R.bane); })(); }
+// At rest the watch keeps two hull lengths and ten metres clear. Both engines sample the
+// actual curve, including its end. Only a berth may have a vessel alongside it.
+function styrRoom(boat){ return 2 * boat.L + 10; }
+function styrTraffic(pl, g, B, boat, start, end){
+  const own = BANE.own * boat.L, e0 = g.q[0], e1 = g.q[g.q.length - 1], plot = pl.b2.plot;
+  const from = !plot || (!g.sea && (g.i0 ? pl.wps[g.i0 - 1].port : plot.port));
+  const to = !plot || pl.wps[g.i0 + g.n - 1].port;
+  const skip = h => h.what !== 'båt' || (from && Math.hypot(h.x - e0[0], h.z - e0[1]) < own + (h.R || 0)) ||
+    (to && Math.hypot(h.x - e1[0], h.z - e1[1]) < own + (h.R || 0));
+  const opt = {m:1, boats:true, trafficOnly:true, skip}, step = Math.max(0.5, Math.min(2, boat.L / 2));
+  for (let s = start; s <= end; s = Math.min(end, s + step)){
+    const q = baneAt(B, s), h = farbPose(q.X, q.Z, q.psi, boat, S.t / 60, opt);
+    if (h && h.what === 'båt') return {s, step, hit:h};
+    if (s >= end) break;
+  }
+  return null;
+}
+// No asynchronous route search while catching up. Keep the checked leg and retry next minute.
+// Keep the notice out of the save and independent of the clock speed and other boats in the fleet.
+const STYR_WAITING = new WeakSet();
+function styrMinute(pl, g, B, b, start, end){
+  const boat = farbBoat(b.type), room = styrRoom(boat);
+  const touch = styrTraffic(pl, g, B, boat, start, Math.min(B.len, end + room));
+  if (!touch){ STYR_WAITING.delete(g); return end; }
+  if (!STYR_WAITING.has(g)){
+    STYR_WAITING.add(g);
+    log('Autonav venter: et fartøy ligger i veien.', 'Autonav is waiting: a vessel lies in the way.');
+  }
+  // Stop on the sampling grid. Otherwise rounding the next contact up to the next sample
+  // can move a waiting hull a fraction of a metre every minute.
+  return start + Math.max(0, Math.floor((touch.s - start - room) / touch.step)) * touch.step;
+}
 // The watch (valg 1, «Liggende er hindre», and what was not there when the plan was made): what she may do along the bane now.
 // - A vessel she must keep clear of (05e-sjovei.js, the look-out's own verdict SJV.own): she does not leave the bane, which is
 //   what was checked free; she slackens to 40 % of her speed, 1 m/s in a harbour, and lies still where the look-out says stop.
 //   In restricted visibility no more than the safe speed (sjvCapV).
 // - A vessel lying still in the bane ahead (it came after the plan was made: the planner goes round those that lie there then):
-//   looked for once a game second, her hull every half length as far as she needs to stop and two lengths more. She waits for
+//   looked for at intervals of at most two metres as far as she needs to stop and two lengths more. She waits for
 //   it, and after two game minutes the way is found again from where she is, round it.
 // Gives baneTick's o: {hold, v (m/s at most)}. Only while the game is looked at: the minute step has the bane's own speeds.
 function styrWatch(pl, b, d){ const o = {hold:false, v:1e9}, K = STYR.look;
@@ -167,13 +199,8 @@ function styrWatch(pl, b, d){ const o = {hold:false, v:1e9}, K = STYR.look;
     if (K.pl !== pl) K.again = -1e9;
     if (K.pl !== pl || K.leg !== g){ K.since = 0; K.told = false; }
     K.pl = pl; K.leg = g; K.t = S.t; K.s = s; K.hit = null;
-    try { const boat = planBoat(b.type, d.X, d.Y), L = boat.L, own = BANE.own * L, e0 = g.q[0], e1 = g.q[g.q.length - 1], v = Math.abs(d.u) + Math.abs(d.v), look = Math.min(B.len - s, v * v / 0.4 + 2 * L + 10);
-      // Use the same berth exemptions as the plotter. A renewed leg starts at sea even on the first leg.
-      const plot = pl.b2.plot, from = !plot || (!g.sea && (g.i0 ? pl.wps[g.i0 - 1].port : plot.port));
-      const to = !plot || pl.wps[g.i0 + g.n - 1].port;
-      const sk = h => h.what !== 'båt' || (from && Math.hypot(h.x - e0[0], h.z - e0[1]) < own + (h.R || 0)) ||
-        (to && Math.hypot(h.x - e1[0], h.z - e1[1]) < own + (h.R || 0));
-      for (let u = Math.min(look, L / 2); u <= look + 1e-6; u += L / 2){ const q = baneAt(B, s + u), h = farbPose(q.X, q.Z, q.psi, boat, S.t / 60, {m:1, boats:true, skip:sk}); if (h && h.what === 'båt'){ K.hit = h; break; } }
+    try { const boat = farbBoat(b.type), v = Math.abs(d.u) + Math.abs(d.v), look = Math.min(B.len - s, v * v / 0.4 + styrRoom(boat));
+      K.hit = styrTraffic(pl, g, B, boat, s, s + look);
       // (sea ice ahead stops her as it does in the minute step, baneSail: the planner's map knows the land and the water, not the ice)
       if (typeof groundCheck === 'function' && look > 1){ const q0 = baneAt(B, s), q1 = baneAt(B, s + Math.min(look, 60)); let gp = null; try { gp = groundCheck({x:q0.X / 1000, y:q0.Z / 1000}, {x:q1.X / 1000, y:q1.Z / 1000}, 0); } catch (e){} if (gp && gp.ice){ sailStop(pl, b, iceWhy(gp)); o.hold = true; return o; } } } catch (e){} }
   if (K.hit){ o.hold = true; if (!K.since) K.since = S.t; if (!K.told){ K.told = true; log('Autonav venter: et fartøy ligger i veien.', 'Autonav is waiting: a vessel lies in the way.'); }

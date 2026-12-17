@@ -122,10 +122,15 @@ function baneSail(pl, b, left0, W){ const g = baneLeg(pl), Y = g && baneOf(g); i
   if (R.at !== g.i0 || R.i !== pl.idx){ R.at = g.i0; R.s = pl.idx > g.i0 ? Y.at[pl.idx - g.i0 - 1] : 0; }
   const s0 = R.s; let s = s0, t = 0; const cap = left0 * 1000;
   while (t < 60 && s < B.len && s - s0 < cap){ const v = Math.max(BANE.vMin, Math.min(baneV(B, s), baneCap(pl, B, s))), dt = Math.min(1, 60 - t); s = Math.min(B.len, s + v * dt, s0 + cap); t += dt; }
+  const clear = R.plot ? styrMinute(pl, g, B, b, s0, s) : s;
+  const waiting = clear < s;
+  if (waiting && clear === s0){ b.v = 0; return true; }
+  s = clear;
   const q = baneAt(B, s);
   // (sea ice on the minute's way stops her as it does on any trip: the planner's map knows the land and the water, not the ice)
   if (typeof groundCheck === 'function'){ let gp = null; try { gp = groundCheck(b.pos, {x:q.X / 1000, y:q.Z / 1000}, 0); } catch (e){} if (gp && gp.ice){ sailStop(pl, b, iceWhy(gp)); return true; } }
   R.s = s; b.heading = q.psi; b.v = (s - s0) / 60 / KN_MS; if (W !== undefined) try { fuelUse(b, fuelLph(b.v, W) / 60); } catch (e){}   // (the diesel by the speed she had, not the minute's own before the bane)
+  if (waiting) b.v = 0;
   if (banePass(pl, b, g, Y, s)) return true;
   R.i = pl.idx; b.pos = {x:q.X / 1000, y:q.Z / 1000}; return true; }
 // the plan's points she has come to s metres along the leg's bane: the bane's own are passed without a line in the log (one in the

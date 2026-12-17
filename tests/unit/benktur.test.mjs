@@ -7,6 +7,7 @@ export default async function(t){
   const pl = {idx:0, b2:{at:-1, i:-1, s:0}}, g = {i0:0}, S = {plan:pl, boat:{}}, window = {};
   let request, exact;
   const world = {S, window, rorbuIn:t.K.rorbuIn, sitePockE:t.K.sitePockE, BOAT:{vmax:10}, FARB:{F:{n:{slice:0}}},
+    planInto:route => { route.b2 = {}; },
     planEnd:(id, type, kind = 'main') => ({x:kind === 'naust' ? 3 : 1, y:2, hd:0, kind}),
     planBane:(a, z, type, o) => { exact = o.exact; request = [a.x, z.x, o.from?.kind, o.to?.kind]; return {why:['probe']}; }, HIND:{C:1}, tideH:() => 0, dynTick:() => {}, KN_MS:0.51444,
     dynCalOf:() => ({P:{}}), dynSquat:() => 0, baneLeg:() => g, baneOf:() => ({B:{len:20}}),
@@ -38,6 +39,13 @@ export default async function(t){
   BK.A = house;
   await BK.route2(yard, house.p, null);
   t.eq(request, [3,1,'naust','main'], 'manøver fra naustkaia');
+  const checked = {wps:[yard.p], bane:{bane:{Q:[[3000, 2000]]}, havn:{dep:true}}};
+  BK.plan(checked, yard, null, true);
+  t.eq(S.plan.b2.plot, {port:house.id,kind:'naust'}, 'bakgrunnsbenken kjører vakta fra den faktiske kaiplassen');
+  BK.A = {kind:'ll',p:house.p};
+  BK.plan({...checked,bane:{...checked.bane,havn:{dep:false}}}, yard, null, true);
+  t.eq(S.plan.b2.plot, {port:null,kind:'main'}, 'sjøstart i benken har ingen kaiplass');
+  BK.A = house;
   BK.berthEnds = false;
   await BK.route2(yard, house.p, null);
   t.eq(request, [5,4,null,null], 'sammenligningen uten kaimanøver beholdes');
