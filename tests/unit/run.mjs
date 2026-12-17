@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// Unit tests for the core (29.10.2026): the pure simulation logic (quotas, rules, stability …) checked in Node in well under a second,
+// Unit tests for the core (29.10.2026): the pure simulation logic (quotas, rules, stability …) checked in Node,
 // without a build, a browser or Playwright. The core files cannot be imported one by one (they share one script scope and depend on
 // the order in src/index.html), so this assembles js/core/* in the template's order, expands the @include data as build.mjs does, and
-// runs the whole core once in a node:vm context with the browser stubbed (no location, so the world clock is off and the game keeps
+// runs the whole core once per test file with the browser stubbed (no location, so the world clock is off and the game keeps
 // its own clock from 0). Each *.test.mjs in this folder gets a context of its own and the core's functions by name.
 //
 //   node tests/unit/run.mjs            all the tests
@@ -15,7 +15,6 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, basename } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import vm from 'node:vm';
 import { utvid } from '../../tools/ci/byggmerke.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url)), ROOT = join(HERE, '..', '..'), SRC = join(ROOT, 'src');
@@ -99,18 +98,32 @@ function harness(name, K){
 
 const want = process.argv.slice(2);
 const files = readdirSync(HERE).filter(f => f.endsWith('.test.mjs') && (!want.length || want.some(w => f.includes(w)))).sort();
-if (!files.length){ console.error('ingen testfiler' + (want.length ? ' som passer ' + want.join(', ') : '') + ' i tests/unit/'); process.exit(2); }
+const missing = want.filter(w => !files.some(f => f.includes(w)));
+if (missing.length){ console.error('ukjent testfilter: ' + missing.join(', ')); process.exit(2); }
+if (!files.length){ console.error('ingen testfiler i tests/unit/'); process.exit(2); }
 const t0 = performance.now();
 let fails = 0, checks = 0;
 for (const f of files){
   const name = basename(f, '.test.mjs');
-  const mod = await import(pathToFileURL(join(HERE, f)).href);
-  const {K} = fresh(mod.stubs, mod.scripts, mod.data), t = harness(name, K);
-  t.fresh = stubs => fresh(stubs, mod.scripts, mod.data).K;   // another core, for a test that compares two runs
-  try { await mod.default(t); }   // (a test may be async: styr.test.mjs waits for the plan's banes)
-  catch (e){ t.out.push('FEIL ' + name + ': ' + (e && e.stack || e)); fails++; }
-  for (const line of t.out) console.log(line);
-  fails += t.fails; checks += t.out.filter(l => l.startsWith('OK ')).length;
+  // The files run serially. A caught exception logged by the core must still fail its file.
+  const report = console.error;
+  // tests/run.py extracts FEIL lines from stdout. Keep the full stack in the log too.
+  console.error = (...args) => {
+    fails++;
+    console.log('FEIL ' + name + ': console.error', ...args);
+  };
+  try {
+    const mod = await import(pathToFileURL(join(HERE, f)).href);
+    const {K} = fresh(mod.stubs, mod.scripts, mod.data), t = harness(name, K);
+    t.fresh = stubs => fresh(stubs, mod.scripts, mod.data).K;
+    try { await mod.default(t); }
+    catch (e){ t.out.push('FEIL ' + name + ': ' + (e && e.stack || e)); fails++; }
+    if (!t.out.some(line => /^(OK|FEIL) /.test(line))) t.ok(false, 'ingen sjekker utført');
+    for (const line of t.out) console.log(line);
+    fails += t.fails; checks += t.out.filter(l => l.startsWith('OK ')).length;
+  } finally {
+    console.error = report;
+  }
 }
 console.log(`\n${checks} OK, ${fails} FEIL i ${files.length} fil${files.length === 1 ? '' : 'er'}, på ${Math.round(performance.now() - t0)} ms (kjernen ${(CORE.length / 1e6).toFixed(2)} MB, ${NAMES.length} navn)`);
 process.exit(fails ? 1 : 0);
