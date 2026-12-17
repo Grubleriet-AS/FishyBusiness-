@@ -27,7 +27,8 @@ WATCH = """(() => { window.__ld = [];
 })()"""
 
 DONE = """(() => new Promise(res => { const t0 = performance.now();
-  const f = () => { if ((CATCH_LEFT === 0 && worldT() - S.t <= 2) || performance.now() - t0 > 300000) setTimeout(() => res({left:CATCH_LEFT, behind:worldT() - S.t}), 1500); else setTimeout(f, 100); }; f(); }))()"""
+  const f = () => { if ((CATCH_LEFT === 0 && worldT() - S.t <= 2 && window.__ld.length && !window.__ld.at(-1)[1]) ||
+      performance.now() - t0 > 300000) res({left:CATCH_LEFT, behind:worldT() - S.t}); else setTimeout(f, 100); }; f(); }))()"""
 
 
 def judge(ld, label):
@@ -58,16 +59,31 @@ async def main():
         said, pct, gone, early = judge(ld, 'wake')
         check(said and said[0][2].startswith('Spiller av de siste 2 dagene du var borte'), 'a tab that slept 48 h: the loading screen says the time away is played', said[:1])
         check(len(pct) > 2 and all(b >= a for a, b in zip(pct, pct[1:])), 'the bar only goes forward', pct[:3] + pct[-3:])
-        check(r['left'] == 0 and gone and not early and not ld[-1][1], 'it goes when all is played, not before', {'gone_left': gone, 'r': r})
+        check(r['left'] == 0 and abs(r['behind']) <= 2 and gone and not early and not ld[-1][1], 'it goes when all is played, not before', {'gone_left': gone, 'r': r})
         # 2. a save two weeks behind, reloaded
         await pg.evaluate("(m => { S.t = worldT() - m; S.intro = true; S.boatName = S.boatName || 'Prøve'; save(); window.removeEventListener('pagehide', save); })(%d)" % (14 * 24 * 60))
-        # (CPU 8x here: the time away must outlast the start's own loading, or the loading screen covers it anyway)
+        # The models and the simulation load independently. Hold the simulation at a real
+        # backlog until the view has had a chance to show it, even on a fast machine.
+        # The game still has to play every minute and dismiss the loader itself.
         await cdp.send('Emulation.setCPUThrottlingRate', {'rate': 8})
-        await pg.reload(); await pg.wait_for_function("typeof SIMREADY !== 'undefined' && SIMREADY", timeout=300000)
+        await pg.reload()
+        ready = await pg.wait_for_function("""() => {
+          if (typeof SIMREADY === 'undefined' || !SIMREADY || TAB.held) return false;
+          TAB.held = true;
+          return {left:CATCH_LEFT};
+        }""", timeout=300000)
+        left = (await ready.json_value())['left']
+        check(left > 0, 'the saved game still has time to play at boot', left)
+        try:
+            await pg.wait_for_function("window.__ld.some(r => r[1] && r[2].startsWith('Spiller av de siste'))", timeout=90000)
+        finally:
+            await pg.evaluate('TAB.held = false')
         r = await pg.evaluate(DONE); ld = await pg.evaluate("window.__ld")
         said, pct, gone, early = judge(ld, "boot")
-        check(said, 'the start two weeks behind: the loading screen says the time away is played', said[:1])
-        check(r['left'] == 0 and gone and not early and not ld[-1][1], 'the start: the loading screen goes when all is played, not before', {'gone_left': gone, 'r': r})
+        # Fourteen game days at six times real time round to two days away.
+        check(said and said[0][2].startswith('Spiller av de siste 2 dagene du var borte') and (said[0][4] or 0) > 0,
+              'the start fourteen game days behind shows time away with minutes still to play', said[:1])
+        check(r['left'] == 0 and abs(r['behind']) <= 2 and gone and not early and not ld[-1][1], 'the start: the loading screen goes when all is played, not before', {'gone_left': gone, 'r': r})
         await cdp.send('Emulation.setCPUThrottlingRate', {'rate': 1})
         check(not errs, 'ingen sidefeil', errs[:3])
         await br.close()

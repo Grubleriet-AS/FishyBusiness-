@@ -1,0 +1,9 @@
+# Steg 272 · Når er det riktig å kaste loss?
+
+Prøvd med Playwright 1.63.0 og systemets Chromium i skymiljøet. Kommandoen er `python3 tests/run.py smoke omstart innhenting routetest` med kartpakker for hele kysten. Tallene under er fra enkeltkjøringer, med varierende maskinlast.
+
+- **Omstart (#739).** Den gamle testen nådde den nye velgeren, men ventingen gikk ut etter to godkjente sjekker. Den brukte den vanlige opplæringsadressen og tegnet 3D også ved lett kjøring. Den følger nå KYST_LITE og venter på den synlige velgeren. Andre plass må være en annen enn den første. Den sjekker fortsatt brevene, pengene, båten, første tur og loggen. Fem sjekker på 21 sekunder mot avbrudd etter 132.
+- **Innhenting.** 14 spilldøgn er omtrent 2,33 døgn på veggklokka. Tidligere kunne simuleringen bli ferdig mens modeller fremdeles lastet. Ved ny innlasting holder prøven klokka med TAB.held til den har sett den ekte statuslinja og resttida, så slipper den klokka i en finally-blokk. Ingen endring av tekst, fremdrift eller antall minutter. Både simulering og lasteskjerm må bli ferdige. Ni OK med arbeidsgrenens bygg og ni med bygget til steg 143. Den gamle prøven var grønn på arbeidsgrenen og hadde sviktet på bygget til steg 143.
+- **Rute (#193).** På det aktuelle kartet er det en grunne i den håndtegnede ruta. Den gamle prøven fikk 47 OK og ventet avgang ved første trykk. Nå må båten bli ved kai med tilbud om Autonav. Først etter «Kast loss likevel» kan en merket rute starte med kartet åpent. 49 OK, inkludert rutesøk, avstand, framdrift og stopp. Ingen automatisk godkjenning av fare i spillet.
+
+Kartknapper og berøring skal fortsatt prøves både stående og liggende. De tunge søkene kjøres én gang. Testen av grunnevarselet er avhengig av kartet. Ved en kartendring må vi måle etappen på nytt og sikre at prøven fortsatt har et kjent farlig eksempel.
