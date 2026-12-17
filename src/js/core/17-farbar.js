@@ -608,6 +608,8 @@ function farbSweep(p0, p1, boat, H, opt){ const dx = p1.X - p0.X, dz = p1.Z - p0
 //      of the cell and its eight neighbours: 0 dry, 254 (12.7 m) that or more, 255 not known. (In dm till steg 142: a harbour dredged
 //      to 4.35 m was 4.3 in the field, and shut to the boats it is dredged for);
 //   u: the lowest underside (steps of 0.25 m) of a bridge's deck within FARB.F.deck m of the cell's middle; 255 none;
+//   du (only with a bridge): sixteenths of a quarter metre left over in u. Both parts together
+//     are rounded down once, to 1/64 m. The hull is still checked against the actual deck.
 //   m (only where the tile has a breakwater): the water over the breakwater's foot, as z; 255 off it.
 // The search goes on the field; the way it finds is checked on the geometry (farbSweep) before she is sent along it.
 // farbFieldJob gathers what a tile needs as plain numbers on the main thread, in slices; farbFieldBuild works the tile out from them
@@ -617,6 +619,7 @@ FARB.F = {N:250, cap:60, q:0.25, zs:20, deck:8, lat:40, pad:3.5, max:96, fld:new
 function farbFieldBuild(J){
   const N = J.N, cell = J.cell, cap = J.cap, NN = N * N, S = J.shore, reach = S.reach + 2, t0 = Date.now();
   const D = new Float32Array(NN).fill(cap), SH = new Float32Array(NN).fill(reach), MO = new Uint8Array(NN), U = new Uint8Array(NN).fill(255), Z = new Float32Array(NN);
+  let DU = null;
   const ML = J.molo ? new Float32Array(NN).fill(99) : null, mreach = J.molo ? J.molo.run * J.molo.foot : 0;   // (a breakwater's slope: metres out from where its rock meets mean sea level)
   const segD2 = (x, z, ax, az, bx, bz) => { const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz, u = L2 ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2)) : 0, ex = x - ax - dx * u, ez = z - az - dz * u; return ex * ex + ez * ez; };
   // the cells whose middles lie between lo - r and hi + r
@@ -648,8 +651,16 @@ function farbFieldBuild(J){
       for (let i = 1; i < n; i++){ line(D, cap, T[p + i * 2 - 2], T[p + i * 2 - 1], T[p + i * 2], T[p + i * 2 + 1], r0); if (ML) slope(T[p + i * 2 - 2], T[p + i * 2 - 1], T[p + i * 2], T[p + i * 2 + 1], base); } p += n * 2; }
     else if (k === 5){ const x = T[p], z = T[p + 1], a = T[p + 2], b = T[p + 3], th = T[p + 4], ct = Math.cos(th), st = Math.sin(th), mn = Math.min(a, b), e = Math.max(a, b) + cap; p += 5;
       for (let j = lo(z, e); j <= hi(z, e); j++) for (let i = lo(x, e); i <= hi(x, e); i++){ const dx = (i + 0.5) * cell - x, dz = (j + 0.5) * cell - z, q = Math.hypot((dx * ct + dz * st) / a, (-dx * st + dz * ct) / b), d = q <= 1 ? 0 : Math.max((q - 1) * mn, Math.hypot(dx, dz) - Math.max(a, b)); if (d < D[j * N + i]) D[j * N + i] = d; } }
-    else if (k === 6){ const ax = T[p], az = T[p + 1], bx = T[p + 2], bz = T[p + 3], R = T[p + 4] + J.deck, v = Math.max(0, Math.min(254, Math.floor(T[p + 5] / 0.25))); p += 6;
-      for (let j = lo(Math.min(az, bz), R); j <= hi(Math.max(az, bz), R); j++) for (let i = lo(Math.min(ax, bx), R); i <= hi(Math.max(ax, bx), R); i++) if (v < U[j * N + i] && segD2((i + 0.5) * cell, (j + 0.5) * cell, ax, az, bx, bz) <= R * R) U[j * N + i] = v; }
+    else if (k === 6){
+      const ax = T[p], az = T[p + 1], bx = T[p + 2], bz = T[p + 3], R = T[p + 4] + J.deck;
+      const v = Math.max(0, Math.min(254 * 16, Math.floor(T[p + 5] * 64))); p += 6;
+      for (let j = lo(Math.min(az, bz), R); j <= hi(Math.max(az, bz), R); j++) for (let i = lo(Math.min(ax, bx), R); i <= hi(Math.max(ax, bx), R); i++){
+        const k2 = j * N + i;
+        if (!(v < U[k2] * 16 + (DU ? DU[k2] : 0)) || segD2((i + 0.5) * cell, (j + 0.5) * cell, ax, az, bx, bz) > R * R) continue;
+        if (!DU) DU = new Uint8Array(NN);
+        U[k2] = v >> 4; DU[k2] = v & 15;
+      }
+    }
     else break; }
   // what is land: the coast's own (01d-coast.js coastQuery, on the cells that were sent), but for a harbour's pocket
   const C = J.co, PK = J.pk;
@@ -716,7 +727,7 @@ function farbFieldBuild(J){
   let mo = null; if (ML){ const run = J.molo.run; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++){ let m = Infinity;
       for (let b = j > 0 ? j - 1 : 0; b <= j + 1 && b < N; b++) for (let a = i > 0 ? i - 1 : 0; a <= i + 1 && a < N; a++){ const v = ML[b * N + a]; if (v < mreach && D[b * N + a] > 0){ const dm = v / run - J.zc; if (dm < m) m = dm; } }
       if (m < Infinity){ if (!mo) mo = new Uint8Array(NN).fill(255); mo[j * N + i] = m <= 0 ? 0 : Math.min(254, Math.floor(m * zs + 1e-3)); } } }
-  return {d, z, u:U, m:mo, ms:Date.now() - t0}; }
+  return {d, z, u:U, du:DU, m:mo, ms:Date.now() - t0}; }
 // the outside pieces of the line a-b: [t0, t1] along it, where it does not lie in a box of PK
 function farbSegOutParts(PK, ax, az, bx, bz){ const dx = bx - ax, dz = bz - az, ins = [];
   for (const b of PK){ const s0 = (ax - b.x) * b.ux + (az - b.z) * b.uz, ds = dx * b.ux + dz * b.uz, n0 = (ax - b.x) * b.nx + (az - b.z) * b.nz, dn = dx * b.nx + dz * b.nz; let t0 = 0, t1 = 1, ok = true;
@@ -796,7 +807,7 @@ function* farbFieldJob(cell, fx, fz){ const F = FARB.F, N = F.N, Tf = N * cell, 
   return {N, cell, cap, q:F.q, zs:F.zs, deck:F.deck, shore:FARB.shore, molo:FARB.molo, zc:farbZC(cx, cz), co, eo:eoA, ec:ecA, pk:Float32Array.from(pkA), th:thA, dep, dr, dug:Float32Array.from(dug), sit:Float32Array.from(sit), sitP:{a:SITE_POCK.a, w:SITE_POCK.w}}; }
 // the worker (false where one cannot start: then no field is built, and what asks goes to the geometry)
 function farbFieldWorker(){ const F = FARB.F; if (F.worker !== null) return F.worker;
-  try { const src = farbFieldBuild.toString() + '\nonmessage = e => { try { const r = farbFieldBuild(e.data.J); postMessage({id:e.data.id, r}, r.m ? [r.d.buffer, r.z.buffer, r.u.buffer, r.m.buffer] : [r.d.buffer, r.z.buffer, r.u.buffer]); } catch (err){ postMessage({id:e.data.id, err:String(err)}); } };';
+  try { const src = farbFieldBuild.toString() + '\nonmessage = e => { try { const r = farbFieldBuild(e.data.J); postMessage({id:e.data.id, r}, [r.d, r.z, r.u, r.du, r.m].filter(Boolean).map(a => a.buffer)); } catch (err){ postMessage({id:e.data.id, err:String(err)}); } };';
     const w = new Worker(URL.createObjectURL(new Blob([src], {type:'text/javascript'})));
     w.onmessage = e => { const q = F.wait.get(e.data.id); if (!q) return; F.wait.delete(e.data.id); if (e.data.err) q.rej(new Error(e.data.err)); else q.res(e.data.r); };
     w.onerror = () => { F.worker = false; for (const q of F.wait.values()) q.rej(new Error('the field worker failed')); F.wait.clear(); };
@@ -815,13 +826,13 @@ async function farbFieldNeed(x0, z0, x1, z1, cell = 2, opt){ const F = FARB.F, T
     if (farbFieldVer() !== ver){ all = false; continue; }   // (the map changed under it: asked for again)
     if (!J){ F.fld.set(key, {none:true, v:ver, use:++F.use, cell, fx, fz}); continue; }
     F.at = 'vent:worker'; let r; try { r = here ? farbFieldBuild(J) : await new Promise((res, rej) => { const id = ++F.id; F.wait.set(id, {res, rej}); w.postMessage({id, J}, [J.eo.buffer, J.th.buffer, (J.dr || J.dep).v.buffer]); }); } catch (e){ all = false; continue; }
-    F.fld.set(key, {d:r.d, z:r.z, u:r.u, m:r.m || null, v:ver, use:++F.use, cell, fx, fz, x0:fx * Tf, z0:fz * Tf}); F.n.built++; F.n.ms += r.ms; F.n.bytes = r.d.byteLength + r.z.byteLength + r.u.byteLength;
+    F.fld.set(key, {d:r.d, z:r.z, u:r.u, du:r.du, m:r.m || null, v:ver, use:++F.use, cell, fx, fz, x0:fx * Tf, z0:fz * Tf}); F.n.built++; F.n.ms += r.ms; F.n.bytes = r.d.byteLength + r.z.byteLength + r.u.byteLength + (r.du ? r.du.byteLength : 0);
     if (F.fld.size > F.max){ let old = null, ou = Infinity; for (const [k2, y] of F.fld) if (y.use < ou){ ou = y.use; old = k2; } F.fld.delete(old); } }
   return all; }
 // one cell read: {d (m to the nearest thing nobody can pass, from the cell's middle), z (m of water at chart datum, the least round
 // the cell; NaN not known), u (m, the lowest deck's underside near; Infinity none)}; null where the tile is not built or has no answer
 function farbFieldAt(x, z, cell = 2){ const F = FARB.F, Tf = F.N * cell, Y = farbFieldTile(cell, Math.floor(x / Tf), Math.floor(z / Tf)); if (!Y || Y.none) return null;
-  const k = Math.floor((z - Y.z0) / cell) * F.N + Math.floor((x - Y.x0) / cell), zz = Y.z[k], uu = Y.u[k]; return {d:Y.d[k] * F.q, z:zz === 255 ? NaN : zz / F.zs, u:uu === 255 ? Infinity : uu * 0.25}; }
+  const k = Math.floor((z - Y.z0) / cell) * F.N + Math.floor((x - Y.x0) / cell), zz = Y.z[k], uu = Y.u[k]; return {d:Y.d[k] * F.q, z:zz === 255 ? NaN : zz / F.zs, u:uu === 255 ? Infinity : uu * 0.25 + (Y.du ? Y.du[k] / 64 : 0)}; }
 // ---- the channels dredged along the coast (Jonas' choice 5, 23.11.2026: «Tilpass havna») ----
 // src/data/renner.json, made by tools/autonav/renner.py from the planner's own way with the water left out (17c-plan.js planDig):
 // {v, renner:{key:{for (the boat it is dug for), navn, segs:[[ax, az, bx, bz, r, d] ...]}}}, metres on the grid, d at chart datum.

@@ -211,6 +211,26 @@ export default function (t){
     t.eq(at2(fr, 101, 91)[0], 8, 'feltet: et merke med 2 m radius 10 m unna gir 8 m');
     t.eq(at2(fr, 81, 105)[0], 1.5, 'feltet: en molo som linje med 9 m bredde: 6 m fra midten er 1,5 m fra siden');
     t.eq(at2(fr, 81, 111)[0], 0, 'feltet: og 0 på den');
+    // Storvalen: discarding the fraction of a quarter metre on a low deck
+    // closed the sound even where the full hull check had room to spare.
+    {
+      const deck = h => [6, 0, 71, 120, 71, 4, h];
+      const tile = (...heights) => K.farbFieldBuild(job({th:Float32Array.from(heights.flatMap(deck))}));
+      const needs = K.planNeeds({B:7.2, T:3.4, air:5.78}, 0, 0, 2, FARB.F, 2);
+      const open = (field, needU) => {
+        const pl = K.planMake();
+        pl.start({...needs, N:60, c2:2, a:[51, 10], b:[51, 110], fineR:10, endR:4, pre:false, needU});
+        pl.put(2, 0, 0, field);
+        return pl.peek(51, 73)[0];
+      };
+      t.near(needs.needU * 0.25, 6.78, 1e-9, 'brua: høydekravet beholder hele marginen uten å rundes opp til 7 m');
+      t.eq(open(tile(6.87), 6.78 * 4), 1, 'brua: 6,87 m over 6,78 m er åpent');
+      t.eq(open(tile(6.77), 6.78 * 4), 0, 'brua: én cm for lavt er stengt');
+      t.eq(open(tile(6.87, 6.77), 6.78 * 4), 0, 'brua: laveste dekke avgjør også innenfor samme kvartmeter');
+      t.eq(open(tile(6.77, 6.87), 6.78 * 4), 0, 'brua: uavhengig av rekkefølge');
+      t.eq(open(tile(-0.1), 6.78 * 4), 0, 'brua: dekket under vann ved Straumen er fortsatt stengt');
+      t.eq(open(tile(), 6.78 * 4), 1, 'brua: ingen høydegrense på åpent vann');
+    }
     t.eq(at2(fr, 51, 73)[2], Math.floor(5.9 / 0.25), 'feltet: under et brudekke står underkanten (5,9 m, i trinn på 0,25 m)');
     t.eq(at2(fr, 51, 85)[2], 255, 'feltet: 14 m fra midten av et dekke på 8 m (10 m fra kanten) er det ingen bru');
     t.eq(at2(fr, 51, 73)[0] > 0, true, 'feltet: et brudekke er ikke en ting i avstanden (det stenger etter båtens høyde)');
