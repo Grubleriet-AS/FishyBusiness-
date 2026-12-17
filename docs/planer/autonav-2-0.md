@@ -1224,3 +1224,42 @@ KYST_DIST=dist-vec python3 tools/autonav/kaiprofil.py mTF9 --point 1143092.37323
 Utelat `--without-channels` for å måle med rennene. `renne0` alene slår bare av rennene i 3D. Verktøyet observerer indeksene til den tegnede `UPATCH` i WebGL og interpolerer høyden i trekanten ved hvert punkt. Høyden over middelvann regnes om med `-h - tideZC(p)`. `mesh: null` betyr ingen trekant, blant annet under kaiblokka. Det er ikke en dybde på null. Ingen måling av kaidekke, peler, bølger, steiner, hele 3D-bildet eller spillerens skjerm. Kartverket WFS som over. Verftets eget utsnitt var [42100, 6957800, 43000, 6958700] i EPSG 25833. Tørrfall og dybdeintervaller er ikke loddskudd.
 
 **Neste forsøk, isolert.** Finn først faktisk anlegg ved Ålesund verft. Nærmeste `KaiBrygge` i uttrekket ligger 117 m fra spillets kaimidte. Ikke anta at den tilhører verftet. Sammenlign med ortofoto, anleggets navn og kystlinjens alder. Skill mellom kartlagt kaifront, brygge på peler, molo og naturstrand. WFS skiller objektene, men sier ikke alene om en kant er loddrett eller om en naturlig strand er sand eller bratt fjell. Kontroller landhøyder mot terrengdata og sjø mot dybdepunkter, grunner og tørrfall. Hold usikre områder synlige i målingen. Prøv én dokumentert plassering mot 3D, instrument, planlegger, manuell seilas og inn- og utseiling fra gamle lagringer før det endres noe felles. Ingen nye inngrep i terrenget på dette grunnlaget.
+
+### Kilden til verftet i Ålesund
+
+**Behold plasseringen uendret mens vi undersøker den.** Autonav kan nå fram til et mål som er dårlig plassert i kartet. Den grunnleggende feilen her oppstår allerede når spillet velger ut en kai. En finere rute eller mindre svingradius alene løser den ikke.
+
+![Verftet, brygga og den delen av kaiblokka som ville ha ligget i sjøen](autonav-benk/kaikilde143.svg)
+
+**Hvordan kysten ble en kai.** I `tools/map/vectors.py` kan en rett kyststrekning på minst 25 m nær en brygge, kai eller stor industribygning bli en kandidat av type 3. Det fanger opp kaier som bare er tegnet som kystlinje. Det kan også fange opp fjell. Dybden kommer fra første positive verdi i et 50 m rutenett 25, 50 eller 75 m utover. `tools/steder/lukkflytt.py` kan godta slike kandidater når den leter etter en annen plassering.
+
+- I Ålesund er verftets kant i pakken 44 m lang med dybdefelt 11,5 m. Den matcher bare type 3. Dybdefeltet er ikke en måling ved skroget. Nærmeste dybdepunkt i Kartverkets uttrekk er 3,09 m, 11,4 m fra midten. Nærmeste `KaiBrygge` er 117 m unna.
+- `steder.json` beholder ID-en `sv292732_1091800` gjennom `was`. Også det opprinnelige punktet ved den ID-en matcher type 3. Verftet ble flyttet til dagens punkt i `3faf2357d`. ID-en sier altså lite om hvor båten ligger.
+- OpenStreetMap viser [kystlinje](https://www.openstreetmap.org/way/412801308) og [bart fjell](https://www.openstreetmap.org/way/941914815) ved dagens punkt. Kystlinjen oppgir Kartverket N50 fra 29.04.2009. Kildene kan ha felles opphav. [Brygga vi prøvde](https://www.openstreetmap.org/way/941914810) har en rett ytterside ved den gamle plasseringen. Ingen sikker kobling til en bestemt bedrift. Forsøket på å hente [ortofoto](https://kartkatalog.geonorge.no/metadata/d6611216-1c4a-4fed-9953-cbdee8832ee0) ga HTTP 403. Eier, bruk, bæreevne og dagens utforming er uavklart.
+
+**Omfang i bygg `e741d5e07a38`.** Kjør `KYST_DIST=dist-vec python3 tools/autonav/kaikilde.py > /tmp/kaier.json` med kartpakkene og testmiljøet. Verktøyet leser aktive kystanlegg fra `PORTS`, følger gamle ID-er og sammenligner midtpunkt, vinkel, lengde og dybde med `quay_faces`. Mottak har i tillegg en lagret kildetype. Verft og butikker mangler den. Ved flere mulige typer lar vi svaret stå åpent.
+
+| Anlegg | Kai eller brygge | Bare kystlinje | Flere mulige typer | I alt |
+|---|---:|---:|---:|---:|
+| Verft | 82 | 14 | 33 | 129 |
+| Utstyrsbutikker | 42 | 14 | 9 | 65 |
+| Mottak | 126 | 40 | 0 | 166 |
+| I alt | 250 | 68 | 42 | 360 |
+
+Av de 42 har 35 både kai og kystlinje som mulig kilde, sju har brygge og kystlinje. De 68 er steder å kontrollere. Antallet sier ingenting om hvor mange som faktisk er feilplassert.
+
+**Prøver i lokale kopier, 17.12.** Ålesund verft til Ålesund og tilbake. Sjark og 21 m kystbåt, modell og bakgrunn, vind 3 m/s fra 225°, sjøkartnull. Playwright 1.63 med systemets Chromium, uten 3D, `BK.ny` på og alle navngitte renner av. Ved det opprinnelige punktet (292732, 1091800, normal 2,585 rad) avviste planleggeren begge retninger før avgang. Den meldte for grunt for sjarken og for trangt for kystbåten.
+
+| Prøve ved yttersiden av brygga | Fram | Turer med råtreff | Etter filter for egen kai | Skrog over brygge i OSM | Skrog over dybdeflate med nedre grense under dypgangen |
+|---|---:|---:|---:|---:|---:|
+| Hele verftet flyttet | 8 | 0 | 0 | 0 | 4 |
+| Bare fortøyningen, avrundet kant fra pakken | 8 | 7 | 1 | 6 | 4 |
+| Bare fortøyningen, kant fra OSM før avrunding | 8 | 4 | 0 | 4 | 4 |
+| Samme kant, fortøyning 1,5 m lenger ut | 8 | 6 | 0 | 0 | 4 |
+
+- Første rad bruker pakkens (292733, 1091795, 5,726 rad, 31,5 m) i `STEDER_D` med vanlige havneregler. Av kaiblokka på 120 × 34 m ligger 2 601 m² over kartlagte dybdeflater mot 29 m² i dag. Alle fire turer med 21 m båt berører også flaten på 0,5–3 m. Dette er en dårlig løsning.
+- De tre andre radene lar bygget stå. Bare hovedfortøyningen i `quayFace` fikk den nye kanten, uten `unit`, med `depth=0`. Dybdeøkning i havn, enhetens basseng og `siteDredge` ble slått av i disse prøvene. Første rad endrer dermed mer enn bare plasseringen sammenlignet med de tre siste. De to siste bruker (292733,339 m, 1091794,977 m), normal −0,556758 rad og lengde 31,575 m. Siste rad endrer `out` fra 0 til 1,5 m som et forsøk. Ingen dokumentasjon på fendere eller utstyr som gir denne avstanden.
+- Råtreff er observasjoner fra benken før den tar bort `own`. I siste rad gjelder de strand og fjære. Ingen av de 32 rekonstruerte skrogsporene overlapper Kartverkets tørrfall i utsnittet. Målt innen 90 m av bryggas ytterside med skrog fra `benkobs.js` og høyst 0,5 m mellom interpolerte prøver. Dybdeflatene er fra samme WFS-uttrekk som i 3D-prøven. I siste rad er minste beregnede avstand til OSM-brygga omtrent 0,65 m. For 21 m båt dekker sporene 30–92 m² av dybdeintervallet 3–5 m. Med dypgang 3,4 m er klaringen uavklart, selv før sikkerhetsmargin. Verken råtreff eller en intervallgrense alene beviser grunnstøting.
+- **Lagring.** Lagde to syntetiske lokale flåtelagringer ved dagens verft med `storeVessel` og `saveJson`. `load()` i siste prøve beholdt ID, status `port` og posisjon for begge. For 21 m båten var det 22,5 m fra `quayPos` til `berthPose` før endringen og 184,8 m etter. `quayPos` bruker lagret posisjon ved vanlig kai. `planEnd` leser både båtplassen og havnepunktet. Benken setter båten på nytt ved start. Ankomsttallene beviser derfor ikke at en gammel lagring kan kaste loss uten sprang. Ingen spillerdata brukt.
+
+**Videre.** Følg samme lagrede båt fra åpning via kartplotteren til første bevegelse og tilbake til kai. Sammenlign lagret posisjon, 3D, planlagt bane, manuell styring og Hopp. Spor hvilke kartobjekter som gir strand- og fjæretreff før noen endrer et filter. Undersøk både rå landhøyder og sjøbunn. Avklar dagens kaitype og dybde med bedre kilder før plasseringen brukes. Hold terrenget uendret.
