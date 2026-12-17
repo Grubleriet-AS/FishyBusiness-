@@ -1353,7 +1353,7 @@ I sanntid ser `styrWatch` etter stillestående fartøy langs banen. Et sjøpunkt
 
 Med en rute fra kartplotteren gjelder unntaket ved kai bare i den enden der båten faktisk har kaiplass. Et nytt søk underveis starter i sjøen. Når det ikke finner noen omvei, beholdes banen og hvor langt båten var kommet. Vakta kan da fortsatt holde båten i ro og slippe henne videre når hindringen er borte. En ny etappe får ny kontroll også om klokkeslettet og avstanden langs banen er lik.
 
-Prøven bruker et simulert fartøy og et mislykket søk. Den gjelder vakta mens spillet er åpent. Bakgrunnsseilasen bruker minuttsteget. Hopp beregner tiden separat og flytter båten rett til neste stopp. Se prøven nedenfor. Kontroller også hva som skjer etter avdrift fra et fiskestopp. `baneAdrift` kan fortsatt gi styringen tilbake til enkeltpunktene.
+Prøven bruker et simulert fartøy og et mislykket søk. Den gjelder vakta mens spillet er åpent. Bakgrunnsseilasen bruker minuttsteget. Hopp beregner tiden separat og flytter båten rett til neste stopp. Se prøven nedenfor. Se «Veien videre fra fiskefeltet» nedenfor om avdrift etter fiskestopp.
 
 **Nettleserprøve.** I bygg `16ad382751e4` lot vi båten gå fra begynnelsen av banen ved Husøy med `styrTick` til 27,50 m langs kurven. Så ga `farbPose` et simulert fartøy ved sjøpunktet. Etter to spillminutter svarte søket én gang med «ingen vei». Båten lå stille på samme bane og fortsatte til 28,94 m etter at fartøyet ble fjernet. En første lokal prøve som satte bare avstanden uten å oppdatere indeksen, fikk båten tilbake til starten. Gjenta med faktisk seilas frem til hindringen, så indeksen følger avstanden.
 
@@ -1361,7 +1361,7 @@ Prøven bruker et simulert fartøy og et mislykket søk. Den gjelder vakta mens 
 
 **Autonav i bakgrunnen.** Ved Husøy lå det en simulert båt på sjøpunktet etter avgang. Før gikk båten gjennom sperringen i bakgrunnen selv om den ventet i sanntid. Seks sjekker i `styr.test.mjs` var røde. Etter første forsøk krøp båten framover mens den ventet. Nå runder vi ned til et helt måleintervall før stopp. To sjekker i `benktur.test.mjs` viste også at benken manglet opplysningen om at ruta var lagt i kartplotteren. Den er med for ny Autonav med kaimanøver der det trengs.
 
-`styrWatch` og `styrMinute` går langs samme kurve med høyst to meter mellom målingene og tar med endepunktet. De sjekker skroget mot stillestående fartøy og svingområdet ved bøyefortøyning. I bakgrunnen kontrolleres hele minuttets seilas og to båtlengder pluss ti meter videre, begrenset til etappen. Båten venter med samme rute og prøver igjen neste spillminutt. Det søkes bare etter omvei i sanntid. Båter i fart, avdrift og venting ved en varig sperring må undersøkes videre.
+`styrWatch` og `styrMinute` går langs samme kurve med høyst to meter mellom målingene og tar med endepunktet. De sjekker skroget mot stillestående fartøy og svingområdet ved bøyefortøyning. I bakgrunnen kontrolleres hele minuttets seilas og to båtlengder pluss ti meter videre, begrenset til etappen. Båten venter med samme rute og prøver igjen neste spillminutt. I denne versjonen ble det bare søkt etter omvei i sanntid. Se «Veien videre fra fiskefeltet» om senere forsøk i bakgrunnen. Båter i fart må undersøkes videre.
 
 Lokalt i bygg `d9c83b2ddcd7` la vi ut tre rundturer fra Husøy med trebåten, med sjøpunkt 35 m fra kaiplassen og retur til kai. Etter «Kast loss» la vi til en ankret båt ved punktet i `npcStates` til og med fjerde minutt. Alle tre holdt posisjonen, ga én beskjed, passerte innen én centimeter da det ble ledig og kom hjem uten registrerte hendelser. På fire gjentatte strekninger à 150 m ved Husøy tok 360 kall til vakta til sammen 0,86–1,05 s med spillets trafikk. Det er en lokal måling av vakta alene. Mål også innhenting etter lange fravær på telefon.
 
@@ -1370,3 +1370,27 @@ Lokalt i bygg `d9c83b2ddcd7` la vi ut tre rundturer fra Husøy med trebåten, me
 Jonas ønsker å levere hoppet også når målet er opptatt og foreslo å legge båtene side om side. Vi prøvde plasseringen isolert ved de tre sjøpunktene og ett lenger ute ved Husøy. Med en 7 × 2,26 m trebåt og et simulert 8 × 4 m skrog gjennom målet, orientert nord–sør, ga `farbPose` med to meters margin og `planKeel()` plass til et parallelt skrog på begge sider seks meter fra målet i alle fire prøvene. Langs banen var nærmeste ledige målepunkt 8–10 m før målet. Vi prøvde hele meter. Tallene gjelder disse skrogene og denne orienteringen. Ingen levering til alternativ posisjon er bygd.
 
 Forslag til steg 145. Kontroller før kjøp og rett før levering. Foretrekk nøyaktig mål. Vis spilleren en nær plass med trygg klaring hvis det er trangt, med grense for avvik avtalt før kjøpet. Bekreft at plass og kurs gir samme handling og en trygg fortsettelse. `startSet` bruker posisjon og kurs, `startHaul` bruker avstand til begge ender, `dropAnchor` sjekker bunn og svingrom. En kaiplass må fortsatt gi riktig fortøyning. Kontroller også sporet hjem og neste etappe fra faktisk posisjon så båten ikke flyttes tilbake til sperringen. Hvis ingen plass fungerer, må spilleren få et reelt valg før hoppet regnes som levert. Behold refusjon som siste utvei. Pris, kjøp og levering står uendret i 143.
+
+### Veien videre fra fiskefeltet, 17.12.2026
+
+**Feilen.** Ved Husøy flyttet vi båten 12 m mens den fisket. Før rettingen flyttet spillet den omtrent 12 m tilbake på et kvart spillsekund. Med 80 m avdrift mistet den kontrollerte banen i bakgrunnen. Grensen i `baneAdrift` var 25 m. Under grensen begynte båten på den gamle banen. Over grensen kunne den gå videre på enkeltpunktene etter et mislykket søk eller rett ved første minutt i bakgrunnen.
+
+**Ruter fra plotteren.** Når neste etappe begynner i sjøen, kontrollerer `styrTick` og `baneSail` avstanden fra faktisk posisjon til starten. To centimeter dekker avrundingen i kartkoordinatene. Ved større avstand søker `styrLeg` fra der båten ligger til det samme målet. Den venter under søket. Svar fra gammel posisjon forkastes. Bare denne etappen erstattes. Etter to mislykkede forsøk stopper Autonav og legger gjenværende mål tilbake i plotteren uten hjelpepunktene. Avvisningen ved for liten dybde gjelder fortsatt. Eldre planer uten `b2.plot` beholder sin tidligere behandling av avdrift.
+
+**Klokka.** `playMinutes` og bakgrunnsbenken gir søket tid til å svare. Innhentingen gir fra seg resten av minuttene til neste runde i opptil 20 sekunder per søk, som ved søk rundt grunt vann. Med den gamle løkka og det nye søket gikk alle 40 minuttene før svaret kom. Med endringen ble 39 av 40 minutter liggende igjen etter første steg, og båten kom hjem i løpet av dem. Dette prøves i `tests/autonav2.py`. To samtidige søk for ulike båter ga riktig startposisjon for begge. En kopi av planen lest tilbake fra JSON ventet ikke på den andre planens søk.
+
+**Målt lokalt i Chromium med hele kystkartet, bygg `8cbef9af9a03`.** Båten gikk fra Husøy til et fiskestopp med retur til samme kai. Vi flyttet trebåten henholdsvis 12 og 80 m ved fiskeslutt. Alle fire prøver fikk ny start innen fire millimeter av posisjonen. Tiden fra svaret til kai var 6 og 5 spillminutter i sanntid, 6 og 6 i bakgrunnen. Deretter fikk spillets egen vind og strøm flytte båten under fisket. Tabellen gjelder disse turene. Utseilasen gikk i bakgrunnen. Avstand ved fiskeslutt er målt fra det valgte sjøpunktet.
+
+| Havn | Båt | Planlagt fiske | Retur | Avstand ved fiskeslutt |
+|---|---|---|---|---|
+| Husøy | Trebåt | 1 og 2 t | Sanntid | 412 og 357 m |
+| Husøy | Trebåt | 1 og 2 t | Bakgrunn | 317 og 413 m |
+| Husøy | Sjark og kystbåt 15 m | 1 t | Bakgrunn | 349 og 296 m |
+| Gamvik | Sjark og kystbåt 15 m | 1 t | Bakgrunn | 370 og 339 m |
+| Lindesnes | Sjark og kystbåt 15 m | 1 t | Bakgrunn | 364 og 279 m |
+
+Alle ti kom til riktig havn uten registrerte hendelser. Det var ulike vind- og strømforhold gjennom prøven. Bruk de fire flyttingene med kjent avstand til å sammenligne motorene.
+
+**Stillestående fartøy.** Etter to spillminutter i ro prøver bakgrunnsseilasen én omvei per sammenhengende sperring. Hvis forsøket mislykkes, beholdes banen. Vakta sjekker hver gang båten skal videre. På en tur fra Husøy satte vi et simulert fartøy for anker 60 prosent ute på banen etter avgang. Båten kom til sjøpunktet i minutt 11. Minste målte klaring mellom skrogene på den nye banen var 5,09 m ved måling hver halve meter. Med sperringen på selve målet lå båten fortsatt 31 m fra målpunktet etter 40 minutter. Da vi fjernet sperringen, kom den fram i minutt 41. I begge tilfeller lå den innen en centimeter ved ankomst. Målingen er tatt i `arrive` siden båten kan drive etterpå.
+
+Ved et varig opptatt mål venter båten til det blir ledig eller spilleren endrer planen. Prøvene gjelder vanlige fiskestopp og stillestående hindre. Redskapsarbeid, fartøy i bevegelse og Hopp krever egne prøver.

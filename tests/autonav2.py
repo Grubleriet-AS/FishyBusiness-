@@ -102,6 +102,30 @@ PLOT = """async () => {
   } finally { planBane=find; }
 }"""
 
+# Finish fishing 12 m off the planned start. Catch-up must wait for a checked return
+# leg instead of spending all the minutes before the worker can answer.
+DRIFT = """async () => {
+  PLAN.on = true; DYN.on = false; CATCH_LEFT = 0;
+  const b = S.boat, sea = {...T2.open, port:null, fish:1};
+  const pl = await styrPlot([sea, {...portById(T2.pid).p, port:T2.pid}], BOAT.vcruise, S.t/60);
+  if (!pl?.b2) return {why:'no route'};
+  S.plan = pl; b.port = null; b.status = 'sailing';
+  for (let i=0; i<40 && b.status==='sailing'; i++) step();
+  if (b.status !== 'fishing') return {why:b.status};
+  const old = baneLeg(pl), start = {x:sea.x+0.012, y:sea.y};
+  b.pos = {...start}; endFishing('time');
+  const t = S.t, played = playMinutes(40, true), left = CATCH_LEFT;
+  const held = played === 1 && left === 39 && pl.b2w && dist(b.pos, start) < 1e-8 && !b.v;
+  const t0 = performance.now();
+  while (pl.b2w && performance.now()-t0 < 30000) await new Promise(r => setTimeout(r, 20));
+  const g = baneLeg(pl);
+  const from = g && Math.hypot(g.q[0][0]-1000*start.x, g.q[0][1]-1000*start.y);
+  CATCH_LEFT = 0; playMinutes(left, true);
+  return {held:!!held, checked:!!g && g !== old && from < 0.02, from, played, left,
+    home:b.status === 'port' && b.port === T2.pid && S.t-t === 40 && (S.incidents||[]).length === T2.inc0};
+}"""
+
+
 async def main():
     async with async_playwright() as p:
         br = await p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
@@ -136,5 +160,10 @@ async def main():
         check(plot.get('once') and plot.get('searches') == 0, 'a single departure, no second search or silent change of route')
         check(plot.get('offset', 1e9) < 0.02, 'WP0 is the start of the departure manoeuvre', plot.get('offset'))
         check(plot.get('estimate'), 'distance, duration and fuel refer to the plotted curves')
+        await pg.evaluate(PUT)
+        drift = await pg.evaluate(DRIFT); print('avdrift', json.dumps(drift))
+        check(drift.get('held'), 'catch-up keeps the remaining minutes and waits where fishing finished')
+        check(drift.get('checked'), 'the checked return leg starts where the vessel drifted to')
+        check(drift.get('home'), 'the remaining minutes play once and the boat gets home without incident')
         print('sidefeil', errs); await br.close()
 asyncio.run(main())

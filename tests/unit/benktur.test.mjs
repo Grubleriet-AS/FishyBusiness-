@@ -30,6 +30,20 @@ export default async function(t){
   t.eq(c.m, 20, 'siste del telles én gang ved ankomst');
   t.eq(seen.join(','), '2,4,6,8,10,12,14,16,18,20', 'hele skrogsjekken én gang');
 
+  // Catch-up yields until the new leg is in. The bench must not spend the minutes
+  // on the old leg while its search is still pending.
+  {
+    const sim = {boat:{pos:{x:0,y:0}}, t:0}, ui = {}, events = [];
+    const env = {...world, window:ui, S:sim, DYN:{}, LANDQ:{}, BOAT:{vcruise:8},
+      depart:() => true, simAreaReady:() => true, sailWaiting:() => false,
+      styrWaiting:() => { events.push('check'); return events.length === 1; },
+      step:() => { events.push('step'); sim.t++; sim.boat.status = 'port'; sim.boat.port = 'home'; }};
+    new Function(...Object.keys(env), '(' + src + ')()')(...Object.values(env));
+    Object.assign(ui.BK, {begin:() => {}, finish:x => x, banePre:() => null, watchBg:() => {}});
+    const result = await ui.BK.sailBg({nm:1}, {id:'home'}, {});
+    t.ok(result.at && result.min === 1 && events.join(',') === 'check,check,step',
+      'bakgrunnsbenken venter på ny bane før neste minutt', events);
+  }
   // Vallersund: the game asks for a manoeuvre at the naust's berth too (styrPlan).
   const yard = {id:'yard', kind:'port', p:{x:4, y:0}}, house = {id:'home', kind:'naust', p:{x:5, y:0}};
   BK.A = yard;

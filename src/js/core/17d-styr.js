@@ -11,16 +11,43 @@ const STYR = {job:0, hold:30, q:null, look:{t:-1, s:-1, hit:null, since:0, told:
 function styrTick(b, d, dtG){ const pl = S.plan; if (!pl) return false;
   if (pl.b2w && styrWait(pl)){ d.u = d.v = d.r = 0; b.v = 0; return true; }   // (her banes are being found: she lies where she is)
   if (!pl.b2) return false;
-  // (a way that starts where she is not: she has drifted on the fishing ground since the plan was made. Found again from where she is)
-  // (twice at most: a search that took longer than she waits is not started over and over, the control 28.11.2026; then the way's points are sailed as before)
-  const g = baneLeg(pl); if (g && baneAdrift(pl, g, d.X, d.Y)){ if ((g.tries = (g.tries || 0) + 1) > 2){ baneDrop(pl, g); return false; } styrLeg(pl, g); d.u = d.v = d.r = 0; b.v = 0; return true; }
+  const g = baneLeg(pl);
+  if (g && baneAdrift(pl, g, b.pos.x * 1000, b.pos.y * 1000)){
+    if (!styrDrift(pl, g, b)) return false;
+    d.u = d.v = d.r = 0; return true;
+  }
   const x0 = d.X, y0 = d.Y, W = styrWatch(pl, b, d); if (!baneTick(pl, b, d, dtG, W)) return false;
   DYN.nm = (DYN.nm || 0) + Math.hypot(d.X - x0, d.Y - y0) / 1852; return true; }
 // whether the plan has a bane where she is (the minute's books and the views ask)
 function styrOn(pl){ if (!pl || !pl.b2) return false; const g = baneLeg(pl); return !!(g && baneOf(g)); }   // (and the bane can be built again: where it cannot, the minute's books lay their detours as before)
 // whether she waits for her banes: the search this page started is still at it, and no longer than STYR.hold game minutes. A plan
 // saved while it waited (the game shut right after «Kast loss») has nobody searching for it when it is loaded: it sails as before
-function styrWait(pl){ const w = pl.b2w; if (!w) return false; if (w.id === STYR.job && S.t - w.t <= STYR.hold && S.t >= w.t) return true; delete pl.b2w; return false; }
+function styrWait(pl){ const w = pl.b2w; if (!w) return false; if ((pl.b2 && pl.b2.plot ? STYR_PENDING.has(w) : w.id === STYR.job) && S.t - w.t <= STYR.hold && S.t >= w.t) return true; delete pl.b2w; return false; }
+// Catch-up runs many minutes in one call. Give a live search time to finish, as sailWaiting
+// does for the old pilot. The wait is bounded even if the worker never answers. A saved
+// plan has no live search on reload.
+const STYR_PENDING = new Map();
+function styrWaiting(){
+  const now = Date.now();
+  for (const [job, start] of STYR_PENDING){
+    if (job !== start.pl.b2w){ STYR_PENDING.delete(job); continue; }
+    if (now - start.ms < 20000) return true;
+  }
+  return false;
+}
+// Only the current leg needs a new start. Never fall back to unchecked samples after
+// a fishing stop on a plotted route. Two failed attempts return the remaining goals.
+function styrDrift(pl, g, b){
+  if ((g.tries || 0) >= 2){
+    if (!pl.b2.plot){ baneDrop(pl, g); return false; }
+    const wps = pl.wps.slice(pl.idx).filter(w => !w.bane);
+    sailStop({...pl, wps, idx:0}, b, ['Autonav fant ingen trygg vei etter avdrift. Sjekk resten av ruta i kartplotteren.',
+      'Autonav found no safe route after drifting. Check the remaining route on the chart plotter.']);
+    return true;
+  }
+  if (!pl.b2w){ g.tries = (g.tries || 0) + 1; styrLeg(pl, g); }
+  b.v = 0; return true;
+}
 // The plan onto checked banes, at «Kast loss» (06-services.js depart, with #autonav2; Jonas' choices 2 and 10: a route is put on the
 // nearest safe bane, and that bane is what she sails). Each way she is sent, to a stop or to a point the player drew himself, is
 // searched with her whole hull (17c-plan.js planBane), from her berth and to her berth where the end is a harbour, and put into the
@@ -144,13 +171,34 @@ function styrPlan(pl, find){ if (!pl || pl.b2 || pl.b2w || !planOn()) return Pro
 function styrLeg(pl, g, find){ if (!pl || pl.b2w || !pl.b2) return Promise.resolve(false); const b = S.boat, id = ++STYR.job; pl.b2w = {id, t:S.t}; find = find || planBane;
   const i1 = g.i0 + g.n, w = pl.wps[i1 - 1], n0 = pl.wps.length, idx0 = pl.idx, to = w && w.port ? planEnd(w.port, b.type, w.berth === 'naust' ? 'naust' : 'main') : null;
   const ty = b.type, z = to ? {x:to.x, y:to.y} : {x:w.x, y:w.y};
-  const exact = !!pl.b2.plot;
-  return (async () => { const R = exact && w.port && !to ? null : await styrFind(find, {x:b.pos.x, y:b.pos.y}, z, ty, {kn:BOAT.vmax, to, end:g.end !== false, seaA:true, exact});
-  const ok = S.plan === pl && pl.b2w && pl.b2w.id === id && pl.wps.length === n0 && pl.idx === idx0 && pl.b2 && pl.b2.legs.includes(g)
-    && S.boat === b && b.type === ty && w === pl.wps[i1 - 1] && (to || (w.x === z.x && w.y === z.y));
-  if (ok && R && R.shallowEnd) styrShallowStop(pl, b, w);
-  if (ok && S.plan === pl && (!exact || (R && R.bane))){ const Y = pl.b2; Y.legs.splice(Y.legs.indexOf(g), 1); if (R && R.bane){ planInto(pl, R, idx0, i1); Y.legs[Y.legs.length - 1].sea = true; } Y.at = -1; }
-  if (pl.b2w && pl.b2w.id === id) delete pl.b2w; return !!(ok && R && R.bane); })(); }
+  const exact = !!pl.b2.plot, pos = {x:b.pos.x, y:b.pos.y}, job = pl.b2w;
+  const port = w.port, berth = w.berth;
+  const vessel = S.fleet && S.fleet.length ? curVessel() : null;
+  if (exact) STYR_PENDING.set(job, {pl, ms:Date.now()});
+  const apply = R => {
+    if (S.plan !== pl || pl.b2w !== job || pl.wps.length !== n0 || pl.idx !== idx0 || !pl.b2 || !pl.b2.legs.includes(g)
+        || S.boat !== b || b.type !== ty || w !== pl.wps[i1 - 1] || (!to && (w.x !== z.x || w.y !== z.y))) return false;
+    if (exact && (w.port !== port || w.berth !== berth || Math.hypot(b.pos.x - pos.x, b.pos.y - pos.y) > 0.00002 || baneLeg(pl) !== g)) return false;
+    if (R && R.shallowEnd) styrShallowStop(pl, b, w);
+    if (S.plan !== pl || (exact && !(R && R.bane))) return false;
+    const Y = pl.b2;
+    Y.legs.splice(Y.legs.indexOf(g), 1);
+    if (R && R.bane){ planInto(pl, R, idx0, i1); Y.legs[Y.legs.length - 1].sea = true; }
+    Y.at = -1;
+    return !!(R && R.bane);
+  };
+  return (async () => {
+    try {
+      const R = exact && w.port && !to ? null : await styrFind(find, pos, z, ty, {kn:BOAT.vmax, to, end:g.end !== false, seaA:true, exact});
+      // The fleet loop may have switched back to the player's boat while this one waited.
+      if (exact && b !== S.boat && vessel && S.fleet && S.fleet.includes(vessel)) return onVessel(vessel, () => apply(R));
+      return apply(R);
+    } finally {
+      STYR_PENDING.delete(job);
+      if (pl.b2w === job) delete pl.b2w;
+    }
+  })();
+}
 // At rest the watch keeps two hull lengths and ten metres clear. Both engines sample the
 // actual curve, including its end. Only a berth may have a vessel alongside it.
 function styrRoom(boat){ return 2 * boat.L + 10; }
@@ -168,20 +216,30 @@ function styrTraffic(pl, g, B, boat, start, end){
   }
   return null;
 }
-// No asynchronous route search while catching up. Keep the checked leg and retry next minute.
+// One detour search per continuous obstruction during catch-up. If no route is found,
+// keep the checked leg and test for clearance each minute without flooding the worker.
 // Keep the notice out of the save and independent of the clock speed and other boats in the fleet.
-const STYR_WAITING = new WeakSet();
+const STYR_WAITING = new WeakMap();
 function styrMinute(pl, g, B, b, start, end){
   const boat = farbBoat(b.type), room = styrRoom(boat);
   const touch = styrTraffic(pl, g, B, boat, start, Math.min(B.len, end + room));
-  if (!touch){ STYR_WAITING.delete(g); return end; }
-  if (!STYR_WAITING.has(g)){
-    STYR_WAITING.add(g);
+  if (!touch){ STYR_WAITING.delete(pl); return end; }
+  let wait = STYR_WAITING.get(pl);
+  if (!wait){
+    wait = {since:null, tried:false};
+    STYR_WAITING.set(pl, wait);
     log('Autonav venter: et fartøy ligger i veien.', 'Autonav is waiting: a vessel lies in the way.');
   }
   // Stop on the sampling grid. Otherwise rounding the next contact up to the next sample
   // can move a waiting hull a fraction of a metre every minute.
-  return start + Math.max(0, Math.floor((touch.s - start - room) / touch.step)) * touch.step;
+  const limit = start + Math.max(0, Math.floor((touch.s - start - room) / touch.step)) * touch.step;
+  if (limit > start) wait.since = null;
+  else if (wait.since == null) wait.since = S.t;
+  else if (!wait.tried && S.t - wait.since >= 2 && !pl.b2w){
+    wait.tried = true;
+    styrLeg(pl, g);
+  }
+  return limit;
 }
 // The watch (valg 1, «Liggende er hindre», and what was not there when the plan was made): what she may do along the bane now.
 // - A vessel she must keep clear of (05e-sjovei.js, the look-out's own verdict SJV.own): she does not leave the bane, which is

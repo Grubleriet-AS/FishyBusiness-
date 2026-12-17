@@ -94,8 +94,8 @@ function baneLeg(pl){ const Y = pl.b2; if (!Y || Y.len !== pl.wps.length) return
   return null; }
 // a way out of the plan's banes: its points stand, and are sailed from where she is as before the banes
 function baneDrop(pl, g){ const Y = pl.b2, i = Y ? Y.legs.indexOf(g) : -1; if (i >= 0){ Y.legs.splice(i, 1); Y.at = -1; } }
-// whether she is not where a way that starts at sea starts (g.sea: after a stop on the fishing ground, where she drifts): more than BANE.snap m off
-function baneAdrift(pl, g, x, z){ return !!g.sea && pl.idx === g.i0 && pl.b2.at !== g.i0 && Math.hypot(x - g.q[0][0], z - g.q[0][1]) > BANE.snap; }
+// At sea a plotted leg allows only the rounding of its stored start. Older plans retain their snap radius.
+function baneAdrift(pl, g, x, z){ return !!g.sea && pl.idx === g.i0 && pl.b2.at !== g.i0 && Math.hypot(x - g.q[0][0], z - g.q[0][1]) > (pl.b2.plot ? 0.02 : BANE.snap); }
 function baneOf(g){ let Y = BANE.of.get(g); if (Y) return Y.B ? Y : null;
   try { const B = baneBuild(g.q.map(q => q.slice()), Object.assign(baneBoat(g.type, g.kn), {end:g.end !== false})), at = banePts(B).map(q => q.s); Y = at.length === g.n ? {B, at} : {}; } catch (e){ Y = {}; }
   BANE.of.set(g, Y); return Y.B ? Y : null; }
@@ -115,9 +115,10 @@ function baneCap(pl, B, s){ const R = pl.b2, C = R.cap; if (C && C.t === S.t && 
   try { for (const P of PORTS) if (Math.abs(P.p.x - p.x) < 0.25 && Math.abs(P.p.y - p.y) < 0.25 && Math.hypot(P.p.x - p.x, P.p.y - p.y) < 0.25){ kn = Math.min(kn, 5); break; } } catch (e){}
   R.cap = {s:+s.toFixed(1), t:S.t, v:+(Math.max(0.5, kn) * KN_MS).toFixed(3)}; return R.cap.v; }
 function baneSail(pl, b, left0, W){ const g = baneLeg(pl), Y = g && baneOf(g); if (!Y) return false; const B = Y.B, R = pl.b2;
-  // (she has drifted from where the way starts and nobody is looking, so no new way is searched, 17d-styr.js styrLeg: the way's points
-  // are sailed from where she is as before the banes, not her set back on its start across whatever lies between)
-  if (baneAdrift(pl, g, b.pos.x * 1000, b.pos.y * 1000)){ baneDrop(pl, g); return false; }
+  if (baneAdrift(pl, g, b.pos.x * 1000, b.pos.y * 1000)){
+    if (R.plot) return styrDrift(pl, g, b);
+    baneDrop(pl, g); return false;
+  }
   // (how far along she is, from the plan's own place where something else has moved her on: the boat model while the game was open, a jump)
   if (R.at !== g.i0 || R.i !== pl.idx){ R.at = g.i0; R.s = pl.idx > g.i0 ? Y.at[pl.idx - g.i0 - 1] : 0; }
   const s0 = R.s; let s = s0, t = 0; const cap = left0 * 1000;

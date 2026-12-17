@@ -112,6 +112,42 @@ export default async function (t){
       t.eq(await K.styrLeg(pl, g, find()), true, 'veien hun er på, søkes igjen fra der hun er'); const g2 = K.baneLeg(pl);
       t.ok(g2 && g2 !== g && Math.abs(g2.q[0][0] - (far.x + 40)) < 0.01 && Math.abs(g2.q[0][1] - (far.z + 80)) < 0.01, 'den nye banen starter der hun er', g2 && g2.q[0]);
       t.ok(pl.b2.legs.length === 2 && pl.b2.legs.some(q => q !== g2 && q.n === n1) && K.baneOf(pl.b2.legs.find(q => q !== g2)), 'og den andre veien står', pl.b2.legs.map(q => [q.i0, q.n])); }
+    // A plotted leg must be checked from the boat's position after fishing, even inside the old snap radius.
+    { const b = S.boat, ty = b.type, old = K.get('planBane'), gc = K.groundCheck;
+      const field = async delta => {
+        boatAt(); b.type = 'sjark'; S.plan = null;
+        const pl = S.plan = await K.get('styrPlot')([{...km(600, 0), fish:1}, {...km(1200, 0), fish:2}, km(1400, 0)], 8, 12, find());
+        pl.idx = pl.b2.legs[1].i0; b.pos = km(600, delta); b.v = 0;
+        return pl;
+      };
+      const advance = (pl, live) => live ? K.styrTick(b, {X:b.pos.x*1000, Y:b.pos.y*1000, u:0, v:0, r:0}, 0.25) : K.baneSail(pl, b, Infinity);
+      try {
+        K.set('groundCheck', () => null);
+        for (const live of [false,true]) for (const delta of [12,80]){
+          const pl = await field(delta), g = K.baneLeg(pl), tail = pl.b2.legs.at(-1), p = {...b.pos};
+          K.set('planBane', find());
+          const desc = (live ? 'sanntid' : 'bakgrunn') + ', ' + delta + ' m';
+          t.ok(advance(pl, live) && pl.b2w && b.pos.x === p.x && b.pos.y === p.y && !b.v, 'venter der fisket sluttet, ' + desc);
+          t.ok(K.styrWaiting?.(), 'innhenting gir søket tid til å svare, ' + desc);
+          await STYR.q; await null;
+          const next = K.baneLeg(pl);
+          t.ok(next && next !== g && Math.abs(next.q[0][1] - p.y*1000) < 0.02 && !pl.b2w, 'ny bane fra faktisk posisjon, ' + desc);
+          t.ok(next && pl.wps[next.i0 + next.n - 1].fish === 2 && pl.b2.legs.includes(tail) && tail.i0 === next.i0 + next.n,
+            'neste fiske og siste etappe beholdes, ' + desc);
+        }
+        const pl = await field(80), g = K.baneLeg(pl), pos = {...b.pos};
+        K.set('planBane', find(() => true));
+        for (let i = 0; i < 2; i++){ advance(pl, true); await STYR.q; await null; }
+        t.ok(advance(pl, true) && !S.plan && b.status === 'idle' && !b.v && b.pos.y === pos.y && pl.b2.legs.includes(g),
+          'to avslag etter avdrift stopper båten uten å seile ukontrollerte punkt');
+        t.ok(S.draft.length === 2 && S.draft[0].fish === 2 && !S.draft.some(w => w.bane), 'bare gjenværende mål i plotteren');
+        const other = await field(12), original = K.baneLeg(other);
+        const pending = K.styrLeg(other, original, find()); b.pos = km(600, 100);
+        t.ok(!await pending && K.baneLeg(other) === original, 'et søk fra gammel posisjon kan ikke sette båten tilbake');
+        const still = await field(0);
+        t.ok(advance(still, false) && !still.b2w && still.b2.s > 0, 'ingen ny beregning uten avdrift');
+      } finally { b.type = ty; S.plan = null; K.set('planBane', old); K.set('groundCheck', gc); }
+    }
     // The offline minute may cover the whole obstruction in one step. Use the real hull geometry with a
     // stationary vessel that was absent at plot time, then clear it without editing the route.
     { const type = S.boat.type, old = K.get('farbBoats'), gc = K.groundCheck, world = FARB.w;
@@ -144,6 +180,19 @@ export default async function (t){
         t.ok(buoy.b2.s === 0 && S.boat.v === 0, 'venter også ved svingområdet til en bøyefortøyd båt');
         traffic = [{...ship(80), z:far.z+30}]; next(buoy);
         t.ok(buoy.b2.s > 90 && S.boat.v > 0, 'går forbi et fartøy godt utenfor banen', buoy.b2.s);
+        // A persistent obstruction mid-leg calls for a checked alternative. A failed search
+        // must not hold the catch-up clock indefinitely or issue a search every minute.
+        const orig = K.get('planBane'), blocked = await start(600), leg = K.baneLeg(blocked);
+        let searches = 0;
+        try {
+          K.set('planBane', async () => { searches++; return null; });
+          traffic = [ship(100)];
+          for (let i = 0; i < 15; i++){ next(blocked); await STYR.q; await null; }
+          t.eq(searches, 1, 'ett søk etter omvei ved vedvarende sperring i bakgrunnen');
+          t.ok(K.baneLeg(blocked) === leg && S.boat.v === 0 && !blocked.b2w, 'venter trygt etter avvist omvei');
+          traffic = []; next(blocked);
+          t.ok(blocked.b2.s > 100, 'fortsetter når den langvarige sperringen er borte');
+        } finally { K.set('planBane', orig); }
       } finally { K.set('farbBoats', old); K.set('groundCheck', gc); FARB.w = world; S.boat.type = type; S.plan = null; }
     }
     // ---- the watch: a vessel she must keep clear of slows her on the bane, the look-out's stop holds her ----

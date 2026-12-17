@@ -288,7 +288,7 @@
         LANDQ.away = true;
         while (S.t - T0 < limit){
           if (!simAreaReady()){ await mapNeed(b.pos, 4); await sleep(20); continue; }
-          if (sailWaiting() && waits++ < 1500){ await sleep(20); continue; }
+          if ((sailWaiting() || (typeof styrWaiting === 'function' && styrWaiting())) && waits++ < 1500){ await sleep(20); continue; }
           DYN.on = false; const pl0 = S.plan, p0 = {x:b.pos.x, y:b.pos.y}, i0 = pl0 ? pl0.idx : 0, w0 = pl0 ? {a:pl0.wps, n:pl0.wps.length, pts:pl0.wps.map(q => ({x:q.x, y:q.y}))} : null;
           if (samples) BK.hopSample(samples, S.t - T0);
           const bn = BK.banePre(pl0); if (R.bane === undefined) R.bane = pl0 && pl0.b2 ? !!bn : null; else if (pl0 && pl0.b2 && !bn && R.bane) R.bane = false; step(); BK.watchBg(c, p0, i0, w0, bn);   // (R.bane: false where the plan has a bane and the minute step does not follow it)
