@@ -37,6 +37,40 @@ export default function (t){
     t.ok(D(rock, 16, 0) > 0 && D(rock, 16, 0) <= 10 + 1e-9, 'skjær: aldri lenger unna enn det er (10 m på den lange aksen)', D(rock, 16, 0));
     const U = K.get('UNITA')[0], uw = K.get('unitW'), inU = uw(U, 0, -5), outU = uw(U, 0, 10);
     t.eq(K.farbD({k:'u', U}, inU[0], inU[1]), 0, 'havneenhet: 0 på blokka'); t.near(K.farbD({k:'u', U}, outU[0], outU[1]), 10, 1e-6, 'havneenhet: 10 m ut fra kaifronten');
+    // A water sample near one quay used to read every unit in the country.
+    // Count distant lookups after the spatial index is warm, not elapsed time.
+    {
+      const units = K.get('UNITA'), ground = K.get('onUnitGround'), local = K.get('unitL'), outside = K.get('groundOut');
+      const seaPt = {x:outU[0] / 1000, y:outU[1] / 1000};
+      const remote = units.find(v => Math.abs(v.o[0] - outU[0]) > 1000);
+      const origin = Object.getOwnPropertyDescriptor(remote, 'o');
+      let reads = 0;
+      t.eq(ground(seaPt), false, 'vann foran kaia før måling');
+      try {
+        Object.defineProperty(remote, 'o', {get(){ reads++; return origin.value; }, configurable:true});
+        ground(seaPt);
+      } finally { Object.defineProperty(remote, 'o', origin); }
+      t.eq(reads, 0, 'et lokalt oppslag om kai og fylling leser ingen fjern kai');
+      // Check against the full scan, including both sides of a cell boundary.
+      let mismatch = 0, across = 0, yards = 0;
+      for (const v of units){
+        if (v.y) yards++;
+        const cell = x => Math.floor(x / 200), [cx, cz] = v.o;
+        const edge = Math.round(cx / 200) * 200;
+        for (const [X, Z] of [uw(v, 0, -5), uw(v, 0, 10), uw(v, 25, -2), uw(v, -25, -2),
+          [edge - 0.01, cz], [edge, cz], [edge + 0.01, cz]]){
+          const p = {x:X / 1000, y:Z / 1000}, x = p.x * 1000, z = p.y * 1000;
+          const expected = units.some(u => {
+            const r = u.y ? 200 : 120;
+            return Math.abs(x - u.o[0]) <= r && Math.abs(z - u.o[1]) <= r && outside(u, ...local(u, x, z)) === 0;
+          });
+          if (expected && (cell(cx) !== cell(x) || cell(cz) !== cell(z))) across++;
+          if (ground(p) !== expected) mismatch++;
+        }
+      }
+      t.ok(yards && across, 'prøven omfatter verft og land i nabocella', [yards, across]);
+      t.eq(mismatch, 0, 'samme land og vann som full gjennomgang ved alle havneenhetene');
+    }
 
     // ---- 2. the nearest thing, and a bridge by the boat's height ----
     FARB.test = [{k:'c', what:'merke', id:'m1', x:far.x + 30, z:far.z, r:1}, {k:'c', what:'merke', id:'m2', x:far.x - 12, z:far.z, r:2}];

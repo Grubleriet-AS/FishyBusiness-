@@ -984,3 +984,32 @@ I #800 alene (`b20f74328eb8`, med vektorkart) ga `--bare-rute` for `reine,bru-st
 Ved en separat måling rundt `farbRunA` tok de fire kallene til `planHavnG` til sammen 5,11 av 9,98 s ut mot tre kall og 0,77 av 5,22 s hjem. Ved «Kast loss» tok `styrClearG` 1,73 av 1,80 s ut og 0,58 av 0,62 s hjem. Tidene inkluderer venting mellom arbeidsøktene i nettleseren. Undersøk først hvorfor manøveren ved kai prøves så mange ganger, og behold kontrollen av den viste ruta.
 
 **Tester.** 8 242 enhetssjekker i 263 filer (tre grupper, talt én gang per fil). Playwright 1.63.0 med systemets Chromium uten 3D. `autonav2` 20 OK, ingen sidefeil. `boottest` og `trip2` grønne i standardbygget `b662cc66c355`.
+
+### 17.12.2026 · Lokale oppslag ved kai
+
+**Hva tok tid ved Reine?** På `2c0187528` kom havnesøket fram til to forskjellige tilkoblingspunkt ved hver kai på vei ut. Dermed trengtes fire manøvrer i søket. Søkene prøvde skroget 16 589 ganger. Etter å ha fjernet like posisjoner med lik kurs innenfor hvert søk sto vi igjen med 16 462. I en egen profil i Chromium lå 1 892 av 4 614 målepunkter i `planHavnG` direkte i `onUnitGround`. I en ny profil etter endringen var det 47 av 1 662. For hvert punkt på eller nær et anlegg kunne spillet lese alle 368 anlegg i landet.
+
+**Endring.** `harbourNear` legger allerede hvert anlegg i egen 200 m-rute og de åtte rundt. `onUnitGround` leser nå bare anleggene i ruta til prøvepunktet. Et verft kan telle inntil 200 m unna langs hver akse, andre anlegg inntil 120 m. Derfor er også et anlegg på den andre siden av en rutegrense med. Samme kontroll av kaia og fyllingen for hvert aktuelt anlegg. Selve rutesøket, skrogprøvene, antall manøvrer og siste kontroll ved avgang er uendret. Oppslaget brukes også uten `#autonav2`.
+
+**Prøve mot gammel kode.** Med ferdig bygd indeks leste prøven i `tests/unit/farbar.test.mjs` fremdeles et fjernt anlegg på gammel kode. Etter endringen ble det null slike lesinger, og alle 179 sjekkene gikk grønt. Den faste prøven sammenligner også svarene med full gjennomgang ved alle anlegg, inkludert verft og land i nabocella. En separat sammenligning i Node brukte et 10 m rutenett fra −200 til +200 m om hvert anlegg og 30 ekstra oppslag på og 1 mm til begge sider av nærmeste rutegrenser. 629 648 oppslag ved 368 anlegg, derav 129 verft. Begge utgaver svarte land 10 057 ganger og var enige ved hvert oppslag.
+
+**Kartplotteren.** Bygg med vektorkart `b6ab672f56de` og `e741d5e07a38`, Playwright 1.63.0 med systemets Chromium uten 3D. Ved Reine brukte kystbåten de samme 145 og 99 punktene og de samme kurvene i begge bygg. Fra mål til synlig rute tok det 12,17 mot 6,54 s ut og 5,69 mot 4,76 s tilbake. Havnesøkene alene tok 6,19 mot 1,61 s ut og 0,87 mot 0,32 s tilbake. Begge ganger lå båten i havn til «Kast loss» og nådde riktig kai på 26 spillminutter hver vei. Én måling per retning og bygg med telling av skrogprøvene. Andre oppgaver på testmaskinen påvirker tiden.
+
+**Sjøprøve.** Samme fire strekninger som ved bruprøven, begge motorer og `--hopptid`. Alle åtte nådde målet uten inngrep eller treff. Samme rutepunkter, ruteform, seilt lengde, forbruk og ankomstminutt som sist på hver motor. Samme 60 Hopp-målinger, bare minsteprisen.
+
+**Flere kaier.** I en ny nettleserprøve sammenlignet vi selve punktene og kurvene (hele `wps` og `b2.legs`) med gammel `onUnitGround` hentet fra `2c0187528` i samme bygg. Begge veier ved Reine (kyst21), Engenes–Engenes verft (sjark) og Ålesund verft–Ålesund (skiff) var de identiske. Alle seks planene ventet på «Kast loss», beholdt punktene ved avgang og kom til riktig kai uten hendelser. Dette ble prøvd to ganger med motsatt rekkefølge, til sammen 24 seilaser. 11 av de 12 sammenligningene ga kortere tid til synlig rute. Tid i sekunder fra målvalg til visning i kartet (gammel → ny).
+
+| Strekning | Ny først | Gammel først |
+|---|---|---|
+| Reine til butikken | 31,40 → 16,30 | 20,99 → 11,58 |
+| Tilbake til Reine | 13,60 → 13,05 | 8,85 → 7,08 |
+| Engenes til verftet | 6,93 → 4,24 | 4,61 → 1,96 |
+| Tilbake til Engenes | 4,86 → 1,74 | 4,36 → 2,21 |
+| Ålesund verft til Ålesund | 9,62 → 10,08 | 9,01 → 8,82 |
+| Tilbake til verftet | 7,17 → 6,56 | 5,77 → 2,55 |
+
+Andre tester kjørte samtidig i begge runder. Tidene varierer med maskinbelastningen. Forskjellen ut fra Ålesund verft skiftet fortegn. Mål på nettbrettet før vi sier noe om ventetiden der.
+
+**Kalender, se #803.** `kalendertest` feilet i standardbygget `6a8dca5952f5`, også ved omkjøring alene. Samme avvik i resultatkontrollen i én av to kjøringer på uendret `2c0187528` (bygg `b662cc66c355`). 2025-resultatet var 298 400 kr i begge bygg. I den røde målingen trakk testen ut 59 669 kr i kostnader fra 2026, men samlet kostnad som den hadde lest tidligere var fortsatt 300 000 kr fra 2025. Testen setter nettleserens `Date.now` til 17.11.2026, mens `worldSync` henter datoen fra testserverens HEAD-svar. Spillet var allerede i juni 2026 da testen skulle spille til 3. januar. I en separat prøve med samme dato på HEAD-svaret til `?clock=` som i nettleseren stoppet spillet 3. januar kl. 06 og alle fem sjekkene gikk grønt. Ordinær test er fortsatt rød. Ingen endring av testen eller kalenderen.
+
+**Tester.** 8 246 enhetssjekker grønne i 263 filer (tre grupper, talt én gang per fil). Kjørte nettleserutvalget fra `changed_tests()` med `smoke`, pluss `autonav2` og `havnland`. Ni grønne av ti, inkludert 44 sjekker av avgang i `utfrakai` og sju i `unittest` med 3D i åtte havner. Bare `kalendertest` rød, se over.
