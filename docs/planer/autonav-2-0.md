@@ -873,3 +873,58 @@ Jonas om rekkefølgen for spilleren 17.12: «spillet beregner ruten og viser den
 **Seilas med flytebryggene fra #799 i eget prøvebygg** `2a01fc82ff29`. `benk.py --autonav ny --uten-cpu --strek urangsvag-bremnes,bremnes-urangsvag,urangsvag-inn --bat skiff,sjark,kyst21 --motor modell,bakgrunn`. Alle 18 turer fram og ingen registrerte treff eller sidefeil. Høyst ett spillminutt skilte motorene. Fra åpent hav inn til Urangsvåg tok søket med kyst21 73,071 s (11 653 772 celler), 13,01 nm og 78 spillminutter i begge motorer. Referansesøket fant ingen vei. Korteste trygge vei er fortsatt uavklart. Se nærmere på dette søket før utrulling.
 
 **Tester i #800 uten #799.** 8 221 OK i 263 enhetsfiler. `autonav2` 20 OK, `trip2` grønn. `boottest` nådde 710 av 720 spillminutter under belastning og 720 av 720 alene, 4 OK. Playwright 1.63.0 med systemets Chromium uten 3D, standardbygg `bb822d82a2be`, kartbygg `77d05f753ffe`. Hele kysten er ikke prøvd på nytt. Ingen ny prøve på nettbrett eller iPhone.
+
+### 17.12.2026 · Søket fra havet til Urangsvåg og tidsanslaget for Hopp
+
+**Hva som tar tid.** I et separat prøvebygg med `05-vessels.js` fra #799 (`bea0fe4d2`) fikk kystbåten på 21 m en vei på 13,009 nautiske mil inn fra havet. Avstanden i luftlinje er 1,221. I en ny måling ba første søk om en mildere vurdering av grunnen etter 242 celler. Neste søk måtte ha mer kart og brukte 6,47 millioner celler før første forslag. Skrogkontrollen fant fem grunner og en båt som lå i veien. Omtrent 0,83–0,90 millioner celler til per nytt forslag. Til sammen 11 654 129 celler i det siste søket med alle forsøkene. Det er fortsatt for mye. Ikke spar tid ved å ta bort skrogkontrollen.
+
+**Endringen i `planMake`.** Når alle naboene ligger inne på samme kartflis med samme oppløsning, leses tidligere svar rett fra flisa. Ved kantene og midtlinjene på en grov flis kan neste celle være finere. Der brukes de gamle oppslagene. Ingen ny grense for søket, ny kostnad for en sving eller endring av sikkerhetsmarginene. Nye grunner og fartøy som sperrer veien gir fortsatt nytt søk med nullstilt mellomlager.
+
+**Prøve mot `8cfcb1d54`.** Testen av en lav bru i `plan.test.mjs` var rød med 490 536 oppslag og grønn med 171 380 for de samme 25 522 cellene. Den teller oppslag i tabellene i minnet, ikke nettverkskall. 360 konstruerte kart ga samme 330 veier og samme 30 avvisninger, også samme årsaker. Med #799 i begge bygg (`2a01fc82ff29` og `2425ac1074b2`) sammenlignet vi hele banen (`bane.Q`) før og etter, også fartsgrensene. Alle fire var like. Én kjøring av hvert bygg i Chromium med samme rekkefølge, med `benk.PREP`, `benk.ROUTE(true)` og `benk.SAIL('bakgrunn')`. Vind 3 m/s fra 225°. Alle fire kom til kai uten registrerte treff også etter endringen.
+
+| Strekning | Båt | Før i sekunder | Etter i sekunder | Spillminutter til kai |
+|---|---|---:|---:|---:|
+| `urangsvag-inn` | kyst21 | 45,575 | 38,817 | 78 |
+| `urangsvag-inn` | sjark | 14,110 | 13,191 | 62 |
+| `urangsvag-inn` | skiff | 3,523 | 3,611 | 15 |
+| `bremnes-urangsvag` | sjark | 6,091 | 5,343 | 33 |
+
+Tidene varierer med last og hvilke kart som er inne. De 73 sekundene fra forrige runde er fra en annen kjøring. De kan ikke brukes som førmåling for disse tallene.
+
+**Samme kartgrunnlag.** En lokal prøve tok vare på alle 130 meldingene til arbeidstråden under søket med kyst21 og kjørte dem om igjen i nye tråder. Svarene var identiske, også alle forespørsler om kartfliser. Tid inne i tråden i kjørerekkefølge før 31,216 s, etter 22,330 s, etter 23,504 s, før 28,253 s. Rundt 23 % mindre i snitt i disse to parene. Henting av kart, kontrollen på skroget og kaimanøveren kommer i tillegg.
+
+**Hvorfor ikke følge småbåten rett inn?** Med `farbPose` hver andre meter på de to kortere banene, unntatt 150 m ved hver ende, og kystbåtens mål ved lavvann, uten fartsavhengig nedsynking eller andre båter, bryter begge banene kravene til vann under kjølen og fri høyde under ei bru. På småbåtens bane ligger brua ved `dekk#198945,1376124`, på sjarkens ved `dekk#197116,1371531`. Dette viser at disse banene ikke kan gjenbrukes direkte. Det beviser verken at kartets høyder er riktige eller at den lange veien er den korteste trygge.
+
+**Et åpent punkt fra samme måling.** Sjarkens egen bane ga to prøver under 0,50 m kjølklaring ved `3889,27472`, den første på 0,484 m. Det er fortsatt vann under båten. Se på avstanden mellom prøvene i `farbSweep` og sammenlign med `farbPose` på akkurat dette strekket. Ikke bruk 0 registrerte treff som bevis på at sikkerhetsmarginen holder overalt.
+
+### 17.12.2026 · Hopp målt mot faktisk ankomst (grunnlag for steg 145)
+
+Jonas opplyser at Hopp er det mest solgte produktet. Ingen salgsdata lest. Behold skillet mellom tiden kartplotteren bruker på å lete og tiden en seilas tar. Bare den siste kan spares ved å hoppe. Ikke bruk en omvei som grunnlag for høyere pris hvis det finnes en kortere trygg vei.
+
+**Gjenta prøven.** I et lokalt kartbygg med hele kysten, bruk en ny mappe per kjøring. Første kommando prøver #800 alene. Den andre trenger også flytebryggerettingen fra #799 i bygget.
+
+```sh
+python3 tools/autonav/benk.py --autonav ny --uten-cpu --uten-fasit --motor bakgrunn --hopptid --strek finnsnes-botnhamn --bat sjark --ut ../hopp-nord
+python3 tools/autonav/benk.py --autonav ny --uten-cpu --uten-fasit --motor bakgrunn --hopptid --strek urangsvag-inn --bat kyst21 --ut ../hopp-sor
+```
+
+`--hopptid` er valgfri. Den kan være tung på lange turer. Den spør `hopRun(false)` med båten holdt som ved åpning av kortet for hvert spillminutt under seilas. Legger tilbake fart og hold med en gang. Ingen butikk, kjøp, tildeling eller Stripe. I `turer.jsonl` har `bakgrunn.hopptid` ett svar per måling med tid siden start (`at`), anslått resttid i spillminutter (`min`), avrundede virkelige minutter (`realMin`) og kronebeløp (`kr`). Etter ankomst kommer `minSailed`, `realSailed` og `krSailed` fra faktisk resttid med den samme prisfunksjonen. Sjekk også at turen kom fram uten feil. Ingen prissammenligning ved avbrudd eller hvis neste stopp ligger før målet.
+
+**Hva som skiller.** `06j-hopp.js` bruker `sailV` fra punkt til punkt. Autonav 2.0 bruker `baneV` og `baneCap` langs kurven, også i bakgrunnen. Små tidsforskjeller kan gi ett helt minutts forskjell ved avrunding og dermed en krone. Første prøve hvert 15. minutt fanget ingen prisforskjell ved Urangsvåg. Ved å spørre hvert minutt fant vi disse fire tilfellene på fem turer i alt.
+
+| Bygg og tur | Spillminutt etter start | Anslag / faktisk i spillminutter | Kr fra anslag / faktisk |
+|---|---:|---:|---:|
+| #800 `0c793e72b45d`, Finnsnes til Botnhamn, sjark | 2 | 128 / 129 | 16 / 17 |
+| Med #799 `2425ac1074b2`, inn til Urangsvåg, kyst21 | 22 | 57 / 56 | 8 / 7 |
+| Samme | 28 | 51 / 50 | 7 / 6 |
+| Samme | 34 | 45 / 44 | 6 / 5 |
+
+130 målepunkter i nord og 187 i sør. I sør også sjark og skiff fra havet og sjark fra Bremnes, som alle hadde samme pris uansett tidskilde. 23 av 317 anslag avvek på avrundede virkelige minutter. Målepunktene på hver tur henger sammen. De viser ingen andel av kjøp i det levende spillet. Dette er en prøve med den nye Autonav, ikke en påvist feil i betalinger hos spillerne.
+
+**Lokal prøve av en felles klokke.** En separat måling utenfor repoet tok startposisjonen fra `BK.banePre`, gikk i steg på ett sekund som `baneSail` med `baneV`, og brukte en lokal kopi av `baneCap` med klokkeslettet for hvert framtidig spillminutt og eget mellomlager. Ingen endring av spillets klokke. I de samme 317 målepunktene traff den gjenværende antall spillminutter nøyaktig hver gang. Prøven gjelder enkeltturer i svak, fast vind ved lavvann. Den håndterer ikke utløp av trim, sammensatte turer, viking, tidsbruk på telefon eller faktisk betaling. Den er ikke en ny prisberegning i spillet.
+
+**Før steg 146.** Behold endringen av tidskilden i steg 145 i egen PR med Jonas' godkjenning. La spillet og Hopp bruke samme beregning uten å endre satser eller betalingsflyt. Kontroller også hold og gjenopptakelse, neste stopp, midlertidig trim, ruter uten ny bane, vekslende vær, fiskens kvalitet og leveringen av et kjøpt hopp. Kortet skal ikke kunne endre båten, ruta, annen flåte eller lagringen under tidsanslaget. Ikke sett Autonav 2.0 som standard mens dette er uavklart.
+
+**Verktøy.** Den nye målingen i benken var rød først i `benktur.test.mjs`. De to kommandoene over gjenskapte alle fire prisforskjellene. På Finnsnes–Botnhamn var ruta og hele resultatet i bakgrunnen uendret med og uten målingen etter at det valgfrie feltet var tatt ut. `--hopp` er fortsatt forskyvningen for `--hver` i havnelista.
+
+**Kontroller før endring av dybdemålingen.** 8 223 OK i 263 enhetsfiler. Etterpå 21 OK i `benktur.test.mjs` med fem nye sjekker for Hopp-målingen. Playwright 1.63.0 med systemets Chromium uten 3D, `boottest` 4 OK, `autonav2` 20 OK, `trip2` til kai, `hopptest` 24 OK. Standardbygg `7ba598417931`, kartbygg `0c793e72b45d`. Det gjenstår full kyst, trafikk, telefon og krysskontroll.

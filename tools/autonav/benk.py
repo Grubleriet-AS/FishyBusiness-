@@ -95,6 +95,7 @@ async def run(a):
             await boot(pg, GAME + ('' if 'no3d' in GAME else ',no3d'))
             await pg.evaluate(ns['SETUP'], ['kyst21', 0, True]); await pg.evaluate(obs_js); await pg.evaluate(bk_js)
             await pg.evaluate("v => { BK.ny = v; }", a.autonav == 'ny')
+            if a.hopptid: await pg.evaluate("() => { BK.hopptid = true; }")
             if a.uten_grenser: await pg.evaluate("() => { if (typeof INNSEILING !== 'undefined' && INNSEILING) INNSEILING.steder = {}; }")   # (the limits of src/data/innseiling.json off: a place measured again after it is moved, grenser.py)
             st['pg'] = pg; st['cdp'] = await pg.context.new_cdp_session(pg)
 
@@ -318,10 +319,13 @@ def main():
     ap.add_argument('--uten-cpu', action='store_true'); ap.add_argument('--uten-fasit', action='store_true'); ap.add_argument('--uten-grenser', action='store_true', help='the ocean vessels\' limits per place (src/data/innseiling.json) off, so a place is measured again for all the quay takes'); ap.add_argument('--bare-rute', action='store_true')
     ap.add_argument('--bare-cpu', action='store_true', help='the route and the first steps of the model with the CPU slowed, nothing sailed: run alone, so the times are the machine\'s own')
     ap.add_argument('--bilde', default='', help='a folder for a picture of each stretch and boat run: the route, the reference and the touches')
+    ap.add_argument('--hopptid', action='store_true', help='measure Hopp each sailing minute against the remaining background trip in bakgrunn.hopptid (extra work, no purchases)')
     ap.add_argument('--autonav', default='gammel', help='which Autonav is sailed (gammel: the game as it is; ny: the planner of F2, 17c-plan.js, as the background trip: --motor bakgrunn)')
     ap.add_argument('--alle', action='store_true', help='every place of the game (PORTS), out to open water by it and in again, instead of the list'); ap.add_argument('--hopp', type=int, default=0, help='with --hver n: which of the n (0 the first place and every nth after it, 1 the second ...)'); ap.add_argument('--hver', type=int, default=1, help='with --alle: every n-th place only')
     ap.add_argument('--liste', action='store_true'); ap.add_argument('--rapport', nargs='+'); ap.add_argument('--sammenlign', nargs=2, metavar=('A', 'B'))
     a = ap.parse_args()
+    if a.hopptid and (a.bare_rute or a.bare_cpu or 'bakgrunn' not in a.motor.split(',')):
+        ap.error('--hopptid needs --motor bakgrunn and a sailing trip')
     if a.rapport: return rapport(a.rapport)
     if a.sammenlign: return sammenlign(*a.sammenlign)
     if a.liste:

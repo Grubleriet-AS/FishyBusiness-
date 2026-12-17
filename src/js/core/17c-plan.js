@@ -170,19 +170,31 @@ function planMake(){
       if (lx < m || lz < m || lx >= N - m || lz >= N - m){ const need = missing(ix, iz, m * s); if (need.length){ push(top[0], ix, iz); return {need}; } }
       // (her neighbours first, bit i: the neighbour i is open. One whose tile is not in is asked for before the search is done with this
       // cell: a block of fine cells begins in the middle of a big tile, so a tile's own edge is not where they are all met)
+      // Inside a fine block all eight neighbours are on this tile and share its scale. A coarse
+      // tile spans four blocks, any of which can be fine, so also fall back at its midlines.
+      // Only reuse cached answers. A first visit still checks depth, beam, decks and blocks.
+      const local = lx > 0 && lx < N - 1 && lz > 0 && lz < N - 1 &&
+        (s === 1 || (Math.floor((ix - s) / N) === Math.floor((ix + s) / N) && Math.floor((iz - s) / N) === Math.floor((iz + s) / N)));
       let ok = 0, nd = null;
-      for (let i = 0; i < 8; i++){ const v = okAt(ix + DX[i] * s, iz + DZ[i] * s); if (v === 1) ok |= 1 << i; else if (v === -1){ const c = cS * c2, fx = cFx, fz = cFz; nd = nd || []; if (!nd.some(q => q[0] === c && q[1] === fx && q[2] === fz)) nd.push([c, fx, fz]); } }
+      for (let i = 0; i < 8; i++){
+        if (local){ const v = t.op[k + DX[i] + DZ[i] * N]; if (v){ if (v === 1) ok |= 1 << i; continue; } }
+        const v = okAt(ix + DX[i] * s, iz + DZ[i] * s); if (v === 1) ok |= 1 << i; else if (v === -1){ const c = cS * c2, fx = cFx, fz = cFz; nd = nd || []; if (!nd.some(q => q[0] === c && q[1] === fx && q[2] === fz)) nd.push([c, fx, fz]); } }
       if (nd){ push(top[0], ix, iz); return {need:nd}; }
       t.st[k] = 2; exp++; if (ix === gx && iz === gz) return pre === 1 ? preDone(true) : finish();
       const h = hh(ix, iz); if (!best || h < best[0]) best = [h, ix, iz];
       if (exp > lim){ hn = 0; far = true; break; }
       const g0 = t.g[k];
       for (let i = 0; i < 8; i++){ if (!(ok & (1 << i))) continue; if (i & 1){ if (!(ok & (1 << (i - 1))) || !(ok & (1 << ((i + 1) & 7)))) continue; }   // (no cutting a corner of what is shut)
-        let nx = ix + DX[i] * s, nz = iz + DZ[i] * s; at(nx, nz); const nt = cT, nk = cK, ns = cS, qx = cX, qz = cZ, ox = ns === 2 ? nx & 1 : 0, oz = ns === 2 ? nz & 1 : 0;
-        nx -= ox; nz -= oz;   // (a big cell is come to at its own place: its even one)
-        if (ns === 1 && s === 2 && okAt(ix + DX[i], iz + DZ[i]) !== 1) continue;   // (from a big cell into the fine ones: the fine cell stepped over is open too)
+        let nx = ix + DX[i] * s, nz = iz + DZ[i] * s, nt = t, nk = k + DX[i] + DZ[i] * N, ox = 0, oz = 0, step;
+        if (local) step = (i & 1 ? R2 : 1) * s * c2;
+        else {
+          at(nx, nz); nt = cT; nk = cK;
+          step = Math.hypot(cX - px, cZ - pz);
+          if (cS === 2){ ox = nx & 1; oz = nz & 1; nx -= ox; nz -= oz; }   // (a big cell is come to at its even place)
+          else if (s === 2 && okAt(ix + DX[i], iz + DZ[i]) !== 1) continue;   // (the fine cell stepped over must be open too)
+        }
         if (nt.st[nk] === 2) continue;
-        const dm = nt.d[nk] * J.q, ng = g0 + Math.hypot(qx - px, qz - pz) * (1 + (dm >= J.pref ? 0 : J.k * (1 - dm / J.pref))) * (nt.z[nk] < J.needZf ? J.slow : 1) * (J.dig && nt.z[nk] < J.needZ ? J.dig : 1);
+        const dm = nt.d[nk] * J.q, ng = g0 + step * (1 + (dm >= J.pref ? 0 : J.k * (1 - dm / J.pref))) * (nt.z[nk] < J.needZf ? J.slow : 1) * (J.dig && nt.z[nk] < J.needZ ? J.dig : 1);
         if (ng < nt.g[nk]){ nt.g[nk] = ng; nt.par[nk] = i + (s === 2 ? 8 : 0) + ox * 16 + oz * 32; push(ng + hh(nx, nz), nx, nz); } } }
     if (pre === 1) return preDone(false);
     if (far && J.cap) return {why:'for langt', at:J.b, cause:'ukjent', exp};   // (a search with a cap of its own, the second one for a shorter way: it gives up there, the way it is held against stands)

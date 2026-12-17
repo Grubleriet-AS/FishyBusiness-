@@ -14,7 +14,7 @@ export default function (t){
       const Y = {d, z, u}; T.set(key, Y); return Y; };
     return {tile}; };
   // the search run to its end, the tiles given as it asks (asked: how many; fineT: how many of them of the fine cells)
-  const solve = (W, J, blocks) => { const PL = K.planMake(), job = Object.assign({c2, N, q, clr:3.5, needD2:Math.ceil((3.5 + 1) / q), needD4:Math.ceil((3.5 + 2) / q), rb2:0, rb4:0, needZ:25, needZf:25, slow:3, needU:20, pref:25, k:0.35, w:1, endR:14, fineR:40, maxExp:1e6}, J); let asked = 0, fineT = 0;
+  const solve = (W, J, blocks, make = K.planMake) => { const PL = make(), job = Object.assign({c2, N, q, clr:3.5, needD2:Math.ceil((3.5 + 1) / q), needD4:Math.ceil((3.5 + 2) / q), rb2:0, rb4:0, needZ:25, needZf:25, slow:3, needU:20, pref:25, k:0.35, w:1, endR:14, fineR:40, maxExp:1e6}, J); let asked = 0, fineT = 0;
     PL.start(job); for (const b of blocks || []) PL.block(b[0], b[1], b[2]);
     for (let g = 0; g < 900; g++){ const r = PL.run(); if (r.needCo){ PL.co(job.coBig || null); job.coBig = null; continue; } if (!r.need) return Object.assign(r, {asked, fineT, PL}); for (const [c, fx, fz] of r.need){ asked++; if (c === c2) fineT++; PL.put(c, fx, fz, W.tile(c, fx, fz)); } }
     return {why:'løkke'}; };
@@ -28,6 +28,20 @@ export default function (t){
   t.ok(r.path && r.path.length === 2, 'åpent hav: den rette veien, to punkter', r.path && r.path.length); t.near(len(r.path), Math.hypot(400, 200), 1e-6, 'så lang som avstanden');
   t.ok(r.asked >= 4 && r.asked <= 40 && r.fineT >= 2 && r.fineT < r.asked, 'flisene hentes etter hvert som søket kommer til dem: fine ruter ved endene, grove imellom', [r.asked, r.fineT]);
   t.ok(r.PL.peek(50, 50)[2] === 1 && r.PL.peek(250, 150)[2] === 2, 'rutene er 2 m ved enden og 4 m midt på veien');
+
+  // Count tile lookups, not wall time. Load the planner as the worker does, with its own
+  // Map. A low deck forces a detour across both cell sizes and the middle of coarse tiles.
+  {
+    let reads = 0;
+    class Tiles extends Map { get(key){ reads++; return super.get(key); } }
+    const make = new Function('Map', 'return (' + K.planMake.toString() + ');')(Tiles);
+    const sea = world(box(), null, (x, z) => Math.abs(x - 322) < 6 && z < 250 ? 8 : 255);
+    const route = {a:[46, 42], b:[610, 42], fineR:80};
+    const trip = solve(sea, route, [], make);
+    console.log('plan: oppslag i kartfliser', reads, 'celler', trip.exp);
+    t.ok(trip.path && trip.path.some(p => p[1] >= 250) && len(trip.path) < 760, 'lav bru: rundt sørenden uten stor omvei', trip.path);
+    t.ok(reads < 7 * trip.exp, 'unngår gjentatte flisoppslag inne på samme flis', [reads, trip.exp]);
+  }
 
   // A shallow rim cuts the target off from the whole sea. Search from the outside, as when the
   // coast looks nearer the other berth. The preliminary pass can see water through the rim.

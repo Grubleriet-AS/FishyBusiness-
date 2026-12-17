@@ -254,9 +254,29 @@
       const nm = km0 / NM; return {nm:+nm.toFixed(3), n:wps.length, air:+(dist(from, P[P.length - 1]) / NM).toFixed(3), kinks, kinksNm:+(kinks / Math.max(nm, 0.05)).toFixed(2), turnNm:Math.round(turn / Math.max(nm, 0.05)), short, minLeg:Math.round(minLeg * 1000)}; },
     // ---- the sailing ----
     async sailModel(r, to, from){ BK.eng = 'modell'; BK.err = null; const R = {}; BK.begin(to, from, r); try { await ALS.sail(R, r, to, from); } catch (e){ R.why = 'error: ' + String(e && e.message).slice(0, 120); } return BK.finish(R, r); },
+    // --hopptid: time and price only, never a checkout. Mimic the hold when the card opens.
+    // The bench holds the tab lock itself, so ask the dry run directly, not the UI.
+    hopSample(rows, at){
+      const b = S.boat, pl = S.plan;
+      if (b.status !== 'sailing' || !pl || pl.replan || b.hopHold) return;
+      const v = b.v, held = b.hopHold, has = Object.prototype.hasOwnProperty.call(b, 'hopHold');
+      try {
+        if (!hopHoldOn()){ rows.push({at, why:'no stop'}); return; }
+        const q = hopRun(false);
+        if (q.why || q.stop !== pl.wps.length - 1){ rows.push({at, why:q.why ? q.why[0] : 'earlier stop'}); return; }
+        rows.push({at, min:q.min, realMin:q.realMin, kr:q.kr});
+      } finally { b.v = v; if (has) b.hopHold = held; else delete b.hopHold; }
+    },
+    hopTimes(rows, R){
+      return rows.map(q => {
+        if (q.why || !R.at || R.why || !(R.min > q.at)) return q;
+        const minSailed = R.min - q.at, realSailed = Math.max(1, Math.round(minSailed / GAME_RATE));
+        return {...q, minSailed, realSailed, krSailed:hopPrice(realSailed)};
+      });
+    },
     // the time away: the minute step alone with the model off, as playMinutes plays it (ui/08-actions.js: no step while the waters are
     // not in or a way round is being looked for), till she lies where she was sent or the time is out
-    async sailBg(r, to, from){ BK.eng = 'bakgrunn'; BK.err = null; const b = S.boat, R = {}; BK.begin(to, from, r); const c = BK.cur;
+    async sailBg(r, to, from){ BK.eng = 'bakgrunn'; BK.err = null; const b = S.boat, R = {}, samples = BK.hopptid ? [] : null; BK.begin(to, from, r); const c = BK.cur;
       try { const T0 = S.t, H0 = DYN.hands || 0; DYN.on = false; if (depart() === false){ R.why = 'depart: refused'; S.plan = null; return BK.finish(R, r); }
         const limit = 60 + Math.ceil(r.nm / Math.max(3, BOAT.vcruise) * 60 * 1.6); let best = 1e9, lastBest = S.t, stuck = null, waits = 0;
         LANDQ.away = true;
@@ -264,6 +284,7 @@
           if (!simAreaReady()){ await mapNeed(b.pos, 4); await sleep(20); continue; }
           if (sailWaiting() && waits++ < 1500){ await sleep(20); continue; }
           DYN.on = false; const pl0 = S.plan, p0 = {x:b.pos.x, y:b.pos.y}, i0 = pl0 ? pl0.idx : 0, w0 = pl0 ? {a:pl0.wps, n:pl0.wps.length, pts:pl0.wps.map(q => ({x:q.x, y:q.y}))} : null;
+          if (samples) BK.hopSample(samples, S.t - T0);
           const bn = BK.banePre(pl0); if (R.bane === undefined) R.bane = pl0 && pl0.b2 ? !!bn : null; else if (pl0 && pl0.b2 && !bn && R.bane) R.bane = false; step(); BK.watchBg(c, p0, i0, w0, bn);   // (R.bane: false where the plan has a bane and the minute step does not follow it)
           if (S.plan && S.plan.replan) await sleep(20);
           if (b.status === 'aground'){ stuck = 'aground'; break; }
@@ -274,7 +295,9 @@
         R.min = S.t - T0; R.end = b.status; R.hands = (DYN.hands || 0) - H0; R.at = to.id ? b.port === to.id : dist(b.pos, to.p) < 0.3; if (to.berth && R.at && b.berth !== to.berth) R.at = false;
         if (stuck) R.why = stuck; else if (!R.at) R.why = 'not in ' + to.name + ' after ' + R.min + ' min (' + b.status + ', ' + dist(b.pos, to.p).toFixed(2) + ' km off)';
       } catch (e){ R.why = 'error: ' + String(e && e.message).slice(0, 120); } finally { LANDQ.away = false; S.plan = null; }
-      return BK.finish(R, r); },
+      const result = BK.finish(R, r);
+      if (samples && result) result.hopptid = BK.hopTimes(samples, result);
+      return result; },
     // the first n steps of the boat model from the berth, each timed (the line she steers by is built in the first, dynLineBuild)
     // (the traffic round her is looked up first: the game pays for that when the chart or the 3D view draws the other vessels, whatever
     // Autonav does, and with no view open here it would land on her first step; `warm` is what it took)

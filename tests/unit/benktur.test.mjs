@@ -51,4 +51,27 @@ export default async function(t){
     t.ok(!pit(x + 4, z - 1) && !pit(x - 24, z + 6), name + ' gir ikke fritak bak kaia eller utenfor gropa');
     t.ok(!pit(x - 0.4, z), name + ' beholder den første meteren ved fronten');
   }
+  // Optional Hopp measurement in the background bench. The price comes from the game,
+  // and an incomplete trip must never be confused with a short one.
+  {
+    const b = {status:'sailing', v:9}, sim = {boat:b, plan:{wps:[{}, {}]}}, ui = {};
+    let stop = 1;
+    const env = {...world, window:ui, S:sim, GAME_RATE:6, hopPrice:t.K.hopPrice,
+      hopHoldOn:() => { b.v = 0; return b.hopHold = {}; },
+      hopRun:() => ({min:57, realMin:10, kr:t.K.hopPrice(10), stop})};
+    new Function(...Object.keys(env), '(' + src + ')()')(...Object.values(env));
+    const bench = ui.BK;
+    t.ok(typeof bench.hopSample === 'function', 'benken kan måle hva Hopp anslår før seilasen er ferdig');
+    if (bench.hopSample){
+      const rows = [];
+      bench.hopSample(rows, 22);
+      t.ok(b.v === 9 && !('hopHold' in b), 'målingen lar båten seile videre med samme fart');
+      t.eq(bench.hopTimes(rows, {at:false, min:26})[0].krSailed, undefined, 'ingen sammenligning ved brutt tur');
+      const priced = bench.hopTimes(rows, {at:true, min:78})[0];
+      t.eq([priced.kr, priced.krSailed, priced.min, priced.minSailed], [8, 7, 57, 56], 'ett spillminutt kan vippe Hopp én krone');
+      stop = 0;
+      bench.hopSample(rows, 23);
+      t.ok(rows[1].why && !bench.hopTimes(rows, {at:true, min:78})[1].krSailed, 'et tidligere stopp sammenlignes ikke med hele turen');
+    }
+  }
 }
