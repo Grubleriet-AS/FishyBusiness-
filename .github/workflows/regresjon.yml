@@ -69,7 +69,10 @@ jobs:
           apne=$(python3 tools/regresjon/saker.py apne || true)
           case "$apne" in '{'*'}') ;; *) apne='{}';; esac
           echo "apne=$apne" >> "$GITHUB_OUTPUT"
-          echo "deler=$(python3 tools/regresjon/deler.py --json "$modus" --lite 4 --apne "$apne")" >> "$GITHUB_OUTPUT"
+          deler=$(python3 tools/regresjon/deler.py --json "$modus" --lite 4 --apne "$apne")
+          python3 tools/regresjon/resultater.py --selftest
+          python3 tools/regresjon/resultater.py "$modus" "$deler"
+          echo "deler=$deler" >> "$GITHUB_OUTPUT"
           echo "Modus: $modus. Åpne saker: $apne"
 
   del:
@@ -114,7 +117,12 @@ jobs:
           n=$(cat tests/historikk.tsv 2>/dev/null | wc -l)
           echo "$n" > hist-start.txt
           # (red tests do not stop the job: they are the result. A job that stops is the machine or the build, and the run turns red)
-          python3 tests/run.py smoke $TESTER 2>&1 | tee del.log || true
+          set +e
+          python3 tests/run.py smoke $TESTER 2>&1 | tee del.log
+          rc=("${PIPESTATUS[@]}")
+          set -e
+          # A red test exits 1. A crash may do the same, so also verify the exact results below.
+          test "${rc[1]}" = 0 && test "${rc[0]}" -le 1 || exit 2
       - name: The red ones once more, alone
         env:
           NAVN: ${{ matrix.del.navn }}
@@ -158,9 +166,15 @@ jobs:
           KYST_LITE: '1'
         run: |
           mkdir -p balanse
+          failed=0
           for t in simday progweek fiskeplay; do
-            timeout 3000 python3 "tests/$t.py" > "balanse/balanse-$t.txt" 2>&1 || echo "::warning::$t stopped (see the artifact)"
+            timeout 3000 python3 "tests/$t.py" > "balanse/balanse-$t.txt" 2>&1 || {
+              echo "::error::$t stopped (see the artifact)"
+              failed=1
+            }
+            if ! test -s "balanse/balanse-$t.txt"; then failed=1; fi
           done
+          exit "$failed"
       - if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -186,6 +200,14 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: art
+      - name: Verify the full test plan before changing any issues
+        env:
+          PLAN: ${{ needs.plan.outputs.deler }}
+          MODUS: ${{ needs.plan.outputs.modus }}
+          PARTS: ${{ needs.del.result }}
+        run: |
+          python3 tools/regresjon/resultater.py "$MODUS" "$PLAN" --dir art
+          test "$PARTS" = success
       - name: The issues for the red tests
         env:
           GH_TOKEN: ${{ github.token }}
