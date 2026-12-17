@@ -34,6 +34,83 @@ function styrFind(find, a, z, ty, o){ const run = async () => { let R = null; tr
     if (R && !R.bane && R.shallowEnd) return R;
     return Q && Math.hypot(Q[0][0] - a.x * 1000, Q[0][1] - a.y * 1000) < 150 && Math.hypot(Q[Q.length - 1][0] - z.x * 1000, Q[Q.length - 1][1] - z.y * 1000) < 150 ? R : null; };
   const p = (STYR.q || Promise.resolve()).then(run, run); STYR.q = p.catch(() => null); return p; }
+// Plot before cast-off. The draft shows the samples of the same compact curves the two engines read.
+// Keep the curves in memory until accepted. A draft loaded again has to be plotted again.
+function styrOrigin(b){
+  const port = b.status === 'port' && b.port, kind = port && berthKind(b) === 'naust' ? 'naust' : 'main';
+  return {port:port || null, kind, point:port ? planEnd(port, b.type, kind) : {x:b.pos.x, y:b.pos.y}};
+}
+function styrAtOrigin(pl, b){
+  const Y = pl.b2, g = Y.legs[0], a = styrOrigin(b);
+  return !!(g && g.type === b.type && a.point && a.port === Y.plot.port && a.kind === Y.plot.kind &&
+    Math.hypot(a.point.x * 1000 - g.q[0][0], a.point.y * 1000 - g.q[0][1]) <= (a.port ? 0.02 : 1));
+}
+function styrHours(B, speed){ return Math.max(B.time, B.len / Math.max(1, speed * KN_MS)) / 3600; }
+async function styrPlot(goals, speed, hour, find){
+  const b = S.boat, ty = b.type, orig = styrOrigin(b), pl = {idx:0, speed, wps:[]};
+  let a = orig.point, from = orig.port && a;
+  if (!a) return null;
+  for (let i = 0; i < goals.length; i++){
+    const w = goals[i], to = w.port ? planEnd(w.port, ty, w.berth === 'naust' ? 'naust' : 'main') : null;
+    if ((w.port && !to) || S.boat !== b || b.type !== ty) return null;
+    const z = to || w, end = wpStop(w) || i === goals.length - 1;
+    const R = await styrFind(find || planBane, a, z, ty, {kn:BOAT.vmax, from, to, end, hour});
+    if (!R || !R.bane) return R;
+    const i0 = pl.wps.length;
+    pl.wps.push({...w, leia:true});
+    planInto(pl, R, i0, i0 + 1);
+    const g = pl.b2.legs[i], built = baneOf(g);
+    if (!built) return null;
+    if (i && !from) g.sea = true;
+    hour += styrHours(built.B, speed) + (w.fish || 0);
+    a = z; from = to;
+  }
+  if (!pl.b2) return null;
+  pl.b2.plot = {port:orig.port, kind:orig.kind};
+  return pl;
+}
+// Recheck the saved curves, never search for an unannounced replacement. The chart or the tide can have changed,
+// vessels can have moved, and a scheduled departure may have been delayed or loaded on another device.
+function* styrClearG(pl, b, hour){
+  const Y = pl.b2;
+  if (!Y || !Y.plot || pl.idx !== 0 || !styrAtOrigin(pl, b) || Y.len !== pl.wps.length) return false;
+  const orig = styrOrigin(b);
+  let from = orig.port && orig.point, i = 0, prev = null;
+  planFresh();
+  for (const g of Y.legs){
+    const last = pl.wps[i + g.n - 1], built = baneOf(g);
+    if (!built || !last || g.i0 !== i || g.type !== b.type) return false;
+    const B = built.B, a = g.q[0], z = g.q[g.q.length - 1], pts = banePts(B);
+    if (prev && Math.hypot(prev[0] - a[0], prev[1] - a[1]) > 0.02) return false;
+    for (const p of pts){
+      const w = pl.wps[i++];
+      if (!w || Math.hypot(p.x - w.x, p.y - w.y) > 0.00002) return false;
+    }
+    const to = last.port ? planEnd(last.port, b.type, last.berth === 'naust' ? 'naust' : 'main') : null;
+    if (last.port && (!to || Math.hypot(to.x * 1000 - z[0], to.y * 1000 - z[1]) > 0.02)) return false;
+    const boat = planBoat(b.type, a[0], a[1]), own = BANE.own * boat.L, side = FARB.side, ends = {from, to};
+    const hrs = styrHours(B, pl.speed), {Hmin} = planLowWater(hour, hrs * 1.5 + 0.25, a[0], a[1]);
+    const zn = planZones(boat, Hmin, side, own, a[0], a[1], z[0], z[1], ends, !!from, !!to);
+    const skip = (h, X, Z) => planSkip(h, X, Z, a, z, own, boat.L, false, zn, ends);
+    const opt = planSweepOpt(boat, side, 0, dynCal(b.type).P, skip);
+    if (yield* baneFriG(B, boat, Hmin, opt)) return false;
+    hour += hrs + (last.fish || 0);
+    prev = z; from = to;
+  }
+  return i === pl.wps.length;
+}
+// A scheduled cast-off is part of the synchronous minute step, also during catch-up.
+function styrDue(pl, b){
+  try {
+    const check = styrClearG(pl, b, S.t / 60);
+    let r; do { r = check.next(); } while (!r.done);
+    if (r.value) return true;
+  } catch (e){ console.error(e); }
+  const port = b.status === 'port';
+  sailStop(pl, b, ['Autonav kunne ikke bekrefte ruta. Sjekk den i kartplotteren.', 'Autonav could not verify the route. Check it on the chart plotter.']);
+  if (port) b.status = 'port';
+  return false;
+}
 // Return the remaining route to the plotter through the ordinary stop. A renewed leg may already have hundreds of
 // generated samples: leave those out and number the point as it will appear in the draft. Never take over a standing plan.
 function styrShallowStop(pl, b, w){

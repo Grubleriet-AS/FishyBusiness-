@@ -74,6 +74,29 @@ export default async function (t){
       await p; t.ok(S.plan === pl && !pl.b2w, 'endret mål under fornyet søk gir ingen stopp'); }
     { const pl = plan(); S.plan = pl; boatAt(); pl.wps[1].port = 'missing'; pl.wps[3].port = 'missing';
       await K.styrPlan(pl, shallowEnd); t.ok(S.plan === pl, 'havn uten kjent kaiplass regnes heller ikke som sjøpunkt'); }
+    // A plotted route is all or nothing. A delay may invalidate an otherwise unchanged route.
+    { const type = S.boat.type, plot = K.get('styrPlot'), check = K.get('styrClearG');
+      boatAt(); S.boat.type = 'sjark'; S.plan = null;
+      const verify = pl => K.get('farbRunA')(check(pl, S.boat, 12));
+      const goals = [plan().wps[1], plan().wps[3]];
+      calls.length = 0;
+      const pl = await plot(goals, 8, 12, find());
+      t.ok(pl && pl.b2.legs.length === 2 && pl.wps.at(-1).fish === 1 && !S.plan, 'begge veier klare i kartet før avgang, fisket beholdt');
+      t.ok(calls[1].o.hour > calls[0].o.hour, 'andre etappe bruker senere tidevann');
+      t.ok(await verify(pl), 'hele den viste ruta kan gå som planlagt');
+      const saved = JSON.parse(JSON.stringify(pl));
+      t.ok(await verify(saved), 'planlagt avgang kan kontrolleres etter lagring og lasting');
+      saved.wps[0].x += 0.1;
+      t.ok(!await verify(saved), 'et flyttet punkt med samme antall punkter avvises');
+      S.boat.pos = km(100, 0);
+      t.ok(!await verify(pl), 'ingen avgang fra ny posisjon etter drift');
+      boatAt();
+      FARB.w = sea({depth:x => x > far.x + 800 ? 0 : 50});
+      t.ok(!await verify(pl), 'ny grunne på den siste etappen hindrer hele avgangen');
+      const trips = S.stats.trips; pl.depAt = S.t + 60; S.plan = pl;
+      t.ok(!K.depart() && !S.plan && S.draft.length === pl.wps.length && S.stats.trips === trips, 'avvist utsatt avgang returnerer ruta uten å telle turen');
+      FARB.w = sea(); S.boat.type = type; S.draft = [];
+      t.ok(!await plot(goals, 8, 12, find((a, z) => z.y === goals[1].y)), 'ingen delrute når andre etappe er stengt'); }
     // ---- the plan changed while the search was at it ----
     { const pl = plan(); S.plan = pl; boatAt(); const pr = K.styrPlan(pl, find()); pl.wps.push(Object.assign(km(1500, 300), {port:null, fish:0})); t.eq(await pr, false, 'en plan som ble endret mens søket gikk, røres ikke'); t.ok(!pl.b2 && !pl.b2w && pl.wps.length === 5, 'den er som spilleren gjorde den'); }
     { const pl = plan(); S.plan = pl; boatAt(); const pr = K.styrPlan(pl, find()); S.plan = null; t.eq(await pr, false, 'og en plan som ble forkastet, heller ikke'); t.ok(!pl.b2, 'ingen bane lagt i den'); }
