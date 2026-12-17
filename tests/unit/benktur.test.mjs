@@ -2,10 +2,13 @@
 // Observe the real bench, including its hull samples, over a wait, a move and arrival.
 import {readFileSync} from 'node:fs';
 
-export default function(t){
+export default async function(t){
   const src = readFileSync(new URL('../../tools/autonav/benk.js', import.meta.url), 'utf8');
   const pl = {idx:0, b2:{at:-1, i:-1, s:0}}, g = {i0:0}, S = {plan:pl, boat:{}}, window = {};
-  const world = {S, window, HIND:{C:1}, tideH:() => 0, dynTick:() => {}, KN_MS:0.51444,
+  let request;
+  const world = {S, window, BOAT:{vmax:10}, FARB:{F:{n:{slice:0}}},
+    planEnd:(id, type, kind = 'main') => ({x:kind === 'naust' ? 3 : 1, y:2, hd:0, kind}),
+    planBane:(a, z, type, o) => { request = [a.x, z.x, o.from?.kind, o.to?.kind]; return {why:['probe']}; }, HIND:{C:1}, tideH:() => 0, dynTick:() => {}, KN_MS:0.51444,
     dynCalOf:() => ({P:{}}), dynSquat:() => 0, baneLeg:() => g, baneOf:() => ({B:{len:20}}),
     baneV:() => 1, baneAt:(B, s) => ({X:s, Z:0, psi:0})};
   new Function(...Object.keys(world), '(' + src + ')()')(...Object.values(world));
@@ -25,4 +28,16 @@ export default function(t){
   step(() => { pl.b2.s = 20; S.plan = null; });
   t.eq(c.m, 20, 'siste del telles én gang ved ankomst');
   t.eq(seen.join(','), '2,4,6,8,10,12,14,16,18,20', 'hele skrogsjekken én gang');
+
+  // Vallersund: the game asks for a manoeuvre at the naust's berth too (styrPlan).
+  const yard = {id:'yard', kind:'port', p:{x:4, y:0}}, house = {id:'home', kind:'naust', p:{x:5, y:0}};
+  BK.A = yard;
+  await BK.route2(house, yard.p, {x:6, y:0});
+  t.eq(request, [1,3,'main','naust'], 'manøver helt inn til naustkaia');
+  BK.A = house;
+  await BK.route2(yard, house.p, null);
+  t.eq(request, [3,1,'naust','main'], 'manøver fra naustkaia');
+  BK.berthEnds = false;
+  await BK.route2(yard, house.p, null);
+  t.eq(request, [5,4,null,null], 'sammenligningen uten kaimanøver beholdes');
 }
