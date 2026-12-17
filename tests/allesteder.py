@@ -84,8 +84,11 @@ SETUP = r"""([type, hh, low]) => { TAB.held = true; if (low){ tideH = (H, p) => 
     async sail(R, r, to, from){ const b = S.boat;
       // no leg over land (the route panel's check)
       let a = from, bad = 0; for (const w of S.plan.wps){ if (!legClear(a, w)) bad++; a = w; } R.overLand = bad;
-      const T0 = S.t, L0 = S.log.length, C0 = SJV.nClash, H0 = DYN.hands || 0, HK0 = {...(DYN.handsK || {})}; if (depart() === false){ R.why = 'depart: ' + (S.msgs && S.msgs.length ? '' : '') + 'refused'; S.plan = null; return R; }
+      const T0 = S.t, L0 = S.log[S.log.length - 1], C0 = SJV.nClash, H0 = DYN.hands || 0, HK0 = {...(DYN.handsK || {})}; if (depart() === false){ R.why = 'depart: ' + (S.msgs && S.msgs.length ? '' : '') + 'refused'; S.plan = null; return R; }
       // the game's loop (ui/08-actions.js): the model each frame, the minute step on the clock; she must lie in port at the end in time
+      // Requesting Autonav 2 does not mean it steered the boat. A failed or
+      // expired search can leave the old pilot at the helm.
+      if (planOn()) R.styrTicks = 0;
       const limit = 60 + Math.ceil(r.nm / Math.max(3, BOAT.vcruise) * 60 * 1.6); let k = 0, best = 1e9, lastBest = S.t, stuck = null, lh = b.hits && b.hits.length ? b.hits[b.hits.length - 1] : null; const pl0 = S.plan;
       // (the game's own fraction of the minute, ui/08-actions.js acc and lastWall, as its loop keeps them: the views' clock, liveFrac, and the
       // look's (sjvClock) read it. With the loop held it stood at the end of the minute, and the other vessels were looked at where they
@@ -93,6 +96,7 @@ SETUP = r"""([type, hh, low]) => { TAB.held = true; if (low){ tideH = (H, p) => 
       acc = 0; lastWall = Date.now();
       while (S.t - T0 < limit){
         if (!simAreaReady()){ await mapNeed(b.pos, 4); await new Promise(r2 => setTimeout(r2, 20)); continue; }
+        if (R.styrTicks != null && styrOn(S.plan) && dynLive()) R.styrTicks++;
         dynTick(0.25); acc += 0.25 * simRate() / 60; lastWall = Date.now(); while (acc >= 1){ step(); acc -= 1; }
         // what she struck, and where: every knock the model counts (b.hits), with her position then (the log says only «støt»)
         if (b.hits && b.hits.length && b.hits[b.hits.length - 1] !== lh){ const i0 = lh ? b.hits.indexOf(lh) + 1 : 0; for (const hh of b.hits.slice(i0)){ const l = natLL(b.pos); R.hits = (R.hits || []).concat([[hh.k, hh.kn, +l.lat.toFixed(5), +l.lon.toFixed(5), pl0 ? pl0.idx : -1]]).slice(-8); } lh = b.hits[b.hits.length - 1]; }
@@ -102,7 +106,9 @@ SETUP = r"""([type, hh, low]) => { TAB.held = true; if (low){ tideH = (H, p) => 
         // (the page's own time between: every 400 steps, and while a way round is being looked for (sailReplan) 40 ms a step of a quarter
         // of a game second, the game's own pace (a game second is a sixth of a real one), where a frame gives the search its slice; before
         // 14.11.2026 the search had a slice every 100 game seconds here and did not answer in the minutes she waited, Hestnes)
-        if (S.plan && S.plan.replan) await new Promise(r2 => setTimeout(r2, 40));
+        // Give a pending Autonav 2 search the same frame time. The game clock
+        // still advances, including the normal limit on waiting for the search.
+        if (S.plan && (S.plan.replan || S.plan.b2w)) await new Promise(r2 => setTimeout(r2, 40));
         else if (++k % 400 === 0) await new Promise(r2 => setTimeout(r2, 0));
         if (!R.outPt && b.status === 'sailing' && dist(b.pos, from) >= 1.5){ R.outPt = {x:b.pos.x, y:b.pos.y}; }   // (where the way in starts: on her own way out, 1.5 km off)
         if (b.status === 'aground'){ stuck = 'aground'; break; }
@@ -112,10 +118,12 @@ SETUP = r"""([type, hh, low]) => { TAB.held = true; if (low){ tideH = (H, p) => 
         const pl = S.plan; let d = 0; if (pl && pl.wps.length > pl.idx){ d = dist(b.pos, pl.wps[pl.idx]); for (let j = pl.idx + 1; j < pl.wps.length; j++) d += dist(pl.wps[j - 1], pl.wps[j]); }
         if (d < best - 0.03){ best = d; lastBest = S.t; } else if (S.t - lastBest > 40){ stuck = 'no headway for 40 min (' + b.status + ', at ' + JSON.stringify(natLL(b.pos)).slice(0, 60) + ', leg ' + (pl ? pl.idx + '/' + pl.wps.length : '-') + ')'; break; }
       }
-      R.log = S.log.slice(L0).map(e => e.no || '').filter(t => /grunn|traff|kollisjon|Kollisjon|støtte|Vann i båten|Motorrommet|slep|Slep|fast|venter|Venter|ly\b/i.test(t)).slice(0, 4);
+      // The log drops old entries at the front. Its old length is not a stable offset.
+      const lines = S.log.slice(S.log.lastIndexOf(L0) + 1).map(e => e.no || '');
+      R.log = lines.filter(t => /Smell i |støt|grunn|traff|kollisjon|Kollisjon|støtte|Vann i båten|Motorrommet|slep|Slep|fast|venter|Venter|ly\b/i.test(t)).slice(0, 4);
       R.min = S.t - T0; R.end = b.status; if (to.berth && b.status === 'port' && b.berth !== to.berth) R.berthAt = b.berth; R.hands = (DYN.hands || 0) - H0; R.handsK = {}; for (const k in (DYN.handsK || {})) if (DYN.handsK[k] - (HK0[k] || 0)) R.handsK[k] = DYN.handsK[k] - (HK0[k] || 0);   /* (the hands took her along the line: stuck, or a sharp corner by a mark, 16b-dyn.js) */ R.at = b.port === to.id; R.left = +dist(b.pos, from).toFixed(2); R.km = +dist(b.pos, to.p).toFixed(2);
       if (!to.id) R.at = R.km < 0.3; if (to.berth && R.at && b.berth !== to.berth) R.at = false;
-      R.dmg = typeof hullBad === 'function' && hullBad(b); if (R.dmg && !stuck){ const all = S.log.slice(L0).map(e => e.no || ''), why = all.filter(t => /støt|Støt|Smell|grunn|Grunn|Sammenstøt|skade|Skade|lekk/.test(t)); R.log = why.length ? why.slice(0, 6) : all.filter(t => !/^Kl\.|klokka|Posisjon/.test(t)).slice(-6); stuck = 'hull damaged on the way (' + (R.hits ? 'struck ' + JSON.stringify(R.hits) + ' ' : '') + R.log.join(' | ').slice(0, 300) + ')'; }
+      R.dmg = typeof hullBad === 'function' && hullBad(b); if (R.dmg && !stuck){ const all = lines, why = all.filter(t => /støt|Støt|Smell|grunn|Grunn|Sammenstøt|skade|Skade|lekk/.test(t)); R.log = why.length ? why.slice(0, 6) : all.filter(t => !/^Kl\.|klokka|Posisjon/.test(t)).slice(-6); stuck = 'hull damaged on the way (' + (R.hits ? 'struck ' + JSON.stringify(R.hits) + ' ' : '') + R.log.join(' | ').slice(0, 300) + ')'; }
       if (typeof asleep === 'function' && asleep()) R.asleep = true;
       if (stuck) R.why = stuck + ' ' + R.left + ' km out'; else if (!R.at) R.why = 'not in ' + to.name + ' after ' + R.min + ' min (' + b.status + ', ' + R.km + ' km off)';
       S.plan = null; return R; },
@@ -166,7 +174,7 @@ ONE = r"""async ([kind, id, type, big, inn, only]) => { const R = {kind, id, typ
   R.h = +((S.t - Math.round((Date.UTC(2027, 5, 15, 11) - EPOCH) / 6e4)) / 60).toFixed(2); ALS.put(pid, berth); R.lie = ALS.lie(pid, berth);
   try { Object.assign(R, await ALS.go(pid, only)); } catch (e){ R.why = 'error: ' + String(e && e.message).slice(0, 100); }
   // and back in from 1-3 km out, put at the place afresh first
-  if (inn && !R.noBoat){ ALS.put(pid, berth); const at = {...S.boat.pos}; try { const I = await ALS.back(kind, pid, at, R.outPt, only); R.inn = {why:I.why, overLand:I.overLand, nm:I.nm, min:I.min, end:I.end, hands:I.hands, hits:I.hits, clash:I.clash, log:I.log, berthAt:I.berthAt}; if (I.why && !R.why) R.why = I.why; } catch (e){ R.inn = {why:'in: error: ' + String(e && e.message).slice(0, 100)}; if (!R.why) R.why = R.inn.why; } }
+  if (inn && !R.noBoat){ ALS.put(pid, berth); const at = {...S.boat.pos}; try { const I = await ALS.back(kind, pid, at, R.outPt, only); R.inn = {why:I.why, styrTicks:I.styrTicks, overLand:I.overLand, nm:I.nm, min:I.min, end:I.end, hands:I.hands, hits:I.hits, clash:I.clash, log:I.log, berthAt:I.berthAt}; if (I.why && !R.why) R.why = I.why; } catch (e){ R.inn = {why:'in: error: ' + String(e && e.message).slice(0, 100)}; if (!R.why) R.why = R.inn.why; } }
   return R; }"""
 
 # the coast's harbours (07e-havn.js): every harbour of the vec packs, by tile; [tx, ty, hi, x, y]
@@ -192,6 +200,21 @@ SAIL = int(os.environ.get('KYST_ALLE_SAIL', '10'))
 # Father's naust by a start plant: the start (chooseStart) there, the naust found
 NAUST = r"""async (id) => { const pt = portById(id); await mapPreload([pt.p], [['sim', 3], ['chart', 3], ['vec', 1.5]]); S.home = id; S.naust = null;
   let n = null; for (let i = 0; i < 80 && !(n = naustSite()); i++) await new Promise(r => setTimeout(r, 100)); return !!n; }"""
+
+
+def report_contacts(rows):
+    # Arrival and a clear route do not imply an untouched hull. Count legs,
+    # not impacts: the model keeps a limited history and rounds the speed.
+    legs = 0
+    for row in rows:
+        for direction, leg in (('ut', row), ('inn', row.get('inn') or {})):
+            hits, clashes = leg.get('hits') or [], leg.get('clash') or []
+            if not hits and not clashes: continue
+            legs += 1
+            print('kontakt:', row['kind'], row.get('id'), row.get('name'), direction,
+                  'starttime', row.get('h'), 'treff', [(h[0], h[1]) for h in hits],
+                  'fartøykollisjoner', len(clashes), leg.get('log') or [])
+    print('Etapper med registrert kontakt:', legs)
 
 
 async def main():
@@ -228,7 +251,7 @@ async def main():
         if IDS: todo = [t for t in todo if t[1] in IDS]
         todo = todo[::EVERY]
         # KYST_ALLE_PART=k/n: every n-th place from the k-th (0-based), so the coast runs in n processes at once (each its own browser);
-        # the results go to allesteder<_type>_<k>.json and are read together by --join
+        # the results go to allesteder<_type>_<k>.json (separate results, no automatic join)
         if PART:
             if len(PART) != 2 or not 0 <= PART[0] < PART[1]:
                 print('FEIL allesteder: invalid part', PART)
@@ -253,6 +276,9 @@ async def main():
             if i % 25 == 0: print('   ', i, '/', len(todo), round(time.time() - t0), 's', flush=True)
         json.dump(res, open(os.path.join(ROOT, 'tests', 'out', 'allesteder%s%s.json' % ('_' + TYPE if TYPE != 'kyst21' else '', '_%d' % PART[0] if PART else '')), 'w'), ensure_ascii=False, indent=0)
         done = [r for r in res if not r.get('skip')]
+        print('Utvalg:', len(res), 'utelatt:', len(res) - len(done),
+              'uten egnet båt:', sum(bool(r.get('noBoat')) for r in done))
+        if not ROUTE: report_contacts(done)
         by = lambda k: [r for r in done if r['kind'] == k]
         print('places:', len(done), {k: len(by(k)) for k in ('port', 'rorbu', 'naust', 'havn')}, '| harbours with no berth for her:', sum(1 for r in res if r.get('none')), '| skipped:', [(r['kind'], r['id'], r['skip']) for r in res if r.get('skip')][:8])
         if not any(not r.get('noBoat') for r in done):
@@ -268,6 +294,9 @@ async def main():
         # In search-only mode there is no voyage to certify. The return search can still fail.
         voyages = [leg for r in done for leg in (r, r.get('inn', {})) if leg.get('end') is not None]
         sailed = len(voyages)
+        if sailed and 'autonav2' in os.environ.get('KYST_MERKE', '').split(','):
+            active = sum(1 for v in voyages if (v.get('styrTicks') or 0) > 0)
+            print(ok(active == sailed), 'Autonav 2 aktiv i båtmodellen på', active, 'av', sailed, 'etapper')
         if not ROUTE and not sailed and not noroute and not unsailed:
             print('FEIL allesteder: no simulated voyage')
             await br.close()
