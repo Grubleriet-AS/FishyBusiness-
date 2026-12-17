@@ -1013,3 +1013,71 @@ Andre tester kjørte samtidig i begge runder. Tidene varierer med maskinbelastni
 **Kalender, se #803.** `kalendertest` feilet i standardbygget `6a8dca5952f5`, også ved omkjøring alene. Samme avvik i resultatkontrollen i én av to kjøringer på uendret `2c0187528` (bygg `b662cc66c355`). 2025-resultatet var 298 400 kr i begge bygg. I den røde målingen trakk testen ut 59 669 kr i kostnader fra 2026, men samlet kostnad som den hadde lest tidligere var fortsatt 300 000 kr fra 2025. Testen setter nettleserens `Date.now` til 17.11.2026, mens `worldSync` henter datoen fra testserverens HEAD-svar. Spillet var allerede i juni 2026 da testen skulle spille til 3. januar. I en separat prøve med samme dato på HEAD-svaret til `?clock=` som i nettleseren stoppet spillet 3. januar kl. 06 og alle fem sjekkene gikk grønt. Ordinær test er fortsatt rød. Ingen endring av testen eller kalenderen.
 
 **Tester.** 8 246 enhetssjekker grønne i 263 filer (tre grupper, talt én gang per fil). Kjørte nettleserutvalget fra `changed_tests()` med `smoke`, pluss `autonav2` og `havnland`. Ni grønne av ti, inkludert 44 sjekker av avgang i `utfrakai` og sju i `unittest` med 3D i åtte havner. Bare `kalendertest` rød, se over.
+
+### 17.12.2026 · Båt og bru må prøves sammen før steg 141b
+
+**Behold dagens regler til vi har sjekket passasjene.** Med modellhøydene alene mistet vi seks av 60 ruter. Alle seks går under Storvalen, fire av dem mellom Reine og utstyrsbutikken. Med 12 m ved Storvalen fant vi alle seks igjen. Til verftet i Ålesund ble kystbåtens rute 66 % kortere med anslaget for Steinvågbrua. Forsøket endret bare nettleserminnet. Det dekker tre båter og et utvalg steder. Det avgjør ikke om alle hjemmehavner og kaiplasser forblir tilgjengelige.
+
+**Fire forsøk på samme bygg.** `e741d5e07a38` med vektorkart, `tools/autonav/benk.py --autonav ny --bat skiff,sjark,kyst21 --bare-rute --uten-fasit --uten-cpu`, vind 3 fra 225°, benkens faste vannstand. Alle 15 `bru-*`, begge retninger mellom Straumen og Engenes og begge veier på `reine`, `alesund-verft` og `sandshamn-verft` (bytt fra og til i minnet for retur). Av 69 kombinasjoner per forsøk stoppet stedets 15 m-grense kystbåten to ganger før søk. Alle kjøringene uten sidefeil.
+
+| Forsøk | Båthøyde og tidevann i planBoat | Bruer | Rute av 67 |
+|---|---|---|---:|
+| A | Dagens lengderegel med fratrekk for høyvann ved start | Dagens | 60 |
+| B | VESSELS.air med samme fratrekk og gulv på 0,5 m | Dagens | 54 |
+| C | PLAN.realAir på, uten fratrekk på båten | Dagens | 54 |
+| D | Som C | Prøvehøyder på 17 dekker | 60 |
+
+I alle fire trekker `farbUnder` fra høyeste astronomiske tidevann lokalt ved brua. Med 1 m reserve trenger skiff, sjark og kyst21 henholdsvis 3,07, 9,61 og 11,56 m i C og D. Benkens felt `air` fra `obsAir()` viser fremdeles den gamle regelen. B og C ga de samme seks bortfallene. Det holder altså å endre båthøyden for å utløse dem.
+
+**Alle endringer i funnet rute eller lengde** i nautiske mil, avrundet til 0,001. × betyr at søket ikke fant rute. På de øvrige 49 søkene var resultat og avrundet lengde like. Sju av disse manglet rute i alle forsøk, alle ved Straumen (tre i sundet og to hver vei til og fra Engenes).
+
+| Strekning | Båt | A | B | C | D |
+|---|---|---:|---:|---:|---:|
+| alesund-verft | sjark | 1,687 | 5,013 | 5,013 | 1,687 |
+| alesund-verft | kyst21 | 5,035 | 5,035 | 5,035 | 1,729 |
+| alesund-verft-retur | sjark | 1,709 | 4,972 | 4,972 | 1,709 |
+| alesund-verft-retur | kyst21 | 5,013 | 5,013 | 5,013 | 1,706 |
+| reine | sjark | 3,077 | × | × | 3,077 |
+| reine | kyst21 | 3,12 | × | × | 3,116 |
+| reine-retur | skiff | 3,059 | 3,059 | 3,062 | 3,059 |
+| reine-retur | sjark | 3,069 | × | × | 3,07 |
+| reine-retur | kyst21 | 3,085 | × | × | 3,101 |
+| bru-honebrua | sjark | 0,486 | 3,936 | 3,936 | 3,936 |
+| bru-steinvag | sjark | 0,491 | 6,286 | 6,286 | 0,491 |
+| bru-steinvag | kyst21 | 6,326 | 6,326 | 6,326 | 0,492 |
+| bru-reksund | sjark | 1,497 | 2,375 | 2,375 | 2,375 |
+| bru-reksund | kyst21 | 1,534 | 3,43 | 3,43 | 3,43 |
+| bru-henningsvar | sjark | 0,492 | 1,948 | 1,948 | 0,492 |
+| bru-henningsvar | kyst21 | 0,493 | 1,956 | 1,956 | 0,493 |
+| bru-storvalen | sjark | 0,486 | × | × | 0,488 |
+| bru-storvalen | kyst21 | 0,486 | × | × | 0,486 |
+
+**Kildene og forsøket.** Fra kystens vektorkart tok vi dekkene som krysser linja mellom hvert par prøvepunkter. Ved to parallelle dekker må båten under begge. I D beholdt vi pilarene, bredden, endehøyden og formen i `obsBridge`. Vi justerte buen slik at den største av de frie høydene på stykker på inntil 8 m, etter `farbHat`, ble lik prøvehøyden. Vi kontrollerte verdien for alle 17 i nettleseren. Dette er en følsomhetsprøve. Verken plassering av høyeste spenn, bredde på åpningen eller høydenes referansenivå er bekreftet i virkeligheten.
+
+| Bru | Dagens største frihøyde ved høyvann i spillet (m) | Vegbane NN2000 (m) | Prøve (m) | Kilde til prøven |
+|---|---:|---:|---:|---|
+| Karmsund | 24,37 | 48,09 | 45 | OSM w26943673 |
+| Puddefjord, to dekker | 12,66 / 12,66 | 30,00 / 29,90 | 26 / 26 | OSM a11798071 |
+| Marøyvegen | stengt | 7,75 | 5,05 | anslag |
+| Hønebrua | 4,75 | 7,19 | 4,49 | anslag |
+| Steinvågbrua | 4,71 | 20,16 | 16,06 | anslag |
+| Stavanger bybru | 37,32 | 28,12 | 24,02 | anslag |
+| Sørsund | 13,48 | 41,05 | 36,85 | anslag |
+| Reksundveien | stengt | 4,52 | 1,82 | anslag |
+| Nærøysund | 23,46 | 46,69 | 41 | OSM w26263137 |
+| Saltstraumen | 25,84 | 47,13 | 42,93 | anslag |
+| Henningsvær | 7,81 | 21,78 | 18 | OSM w71849877 |
+| Storvalen | 7,01 | 15,69 | 12 | OSM w75118329 |
+| Straumen, Andørjaveien og nabodekket | 4,59 / stengt | 6,52 / 4,52 | 3,82 / 1,82 | anslag |
+| Sortland | 31,93 | 35,20 | 31,00 | anslag |
+| Tromsø | 34,89 | 40,19 | 35,99 | anslag |
+
+© OpenStreetMap-bidragsytere ([ODbL](https://www.openstreetmap.org/copyright)), `seamark:bridge:clearance_height` i releasen `sjomerker-kilde`. Vegbane fra Statens vegvesen, [NVDB Vegnett Pluss](https://kartkatalog.geonorge.no/metadata/97e6a869-8dd4-4379-bf39-f7d7dbf94863) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), kommuneuttrekk i SOSI 5973 hentet 17.12.2026. Høyeste punkt på tilhørende veglenker med MEDIUM L. Anslagene bruker fratrekkene i «Bruene: kilden». Alle OSM-tallene er minst 1 m under vegbanen. Medianfeilen i den tidligere kalibreringen av anslagene var 1,3 m. Å åpne et nytt løp på anslag alene kan derfor spise opp hele sikkerhetsmarginen.
+
+**Tre kontroller før valg av regel**
+
+- Storvalen har bare 0,44 m til overs for kystbåten etter reserven, selv ved beste del av dekket. Ved 11,50 m i stedet for 12 m fant sjarken fortsatt rute på kortprøven. Kystbåten fikk «søket ble for stort». Kontroller fri høyde og seilbart spenn. Et avbrutt søk beviser ikke at havna er stengt.
+- Reksund viser hvorfor hele leia må med. Dagens omvei krysser Tjønnøybrua. Med den brua uendret i D gikk sjarken og kystbåten enda lenger rundt. I en ny prøve med også Tjønnøybrua endret fra 8,47 til anslått 16,32 m (veglenke 249321_38, 20,42 m) ble rutene 1,517 / 1,497 / 1,520 nautiske mil. Den korte brua på Reksundveien var fortsatt stengt for alle tre.
+- Sjarken måtte rundt Hønebrua på kortprøven. Ingen av de seks rutene mellom Sandshamn og verftet krysset denne brua. Ved Marøyvegen tok også skiffen omveien med 5,05 m. Undersøk bredde, pilarer og dybde før en konklusjon om årsaken.
+
+**Seilas i D.** Kystbåten seilte til verftet i Ålesund og til utstyrsbutikken ved Reine, begge veier med modell og bakgrunn. Benkens observatør sjekket dekket mot modellhøyde pluss 1 m med lokalt høyvannsfratrekk på dekket. Alle åtte turene endte i havn uten treff, inngrep eller sidefeil. Spillet brukte 19/20 og 17/18 spillminutter i Ålesund og 26/26 og 25/25 ved Reine (modell/bakgrunn). Alle 85 sammenligninger med `--hopptid` ga 5 kr både med beregnet og faktisk gjenværende tid, inntil tre spillminutters avvik. Bare minsteprisen ble prøvd. Ingen kjøp, ingen endring i 3D, spillregler eller Hopp.
