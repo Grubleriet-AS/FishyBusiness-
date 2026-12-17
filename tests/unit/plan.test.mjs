@@ -171,6 +171,16 @@ export default function (t){
     let cover = true; for (let a = -8; a <= 8; a += 0.5) for (const b of [-2.5 - half, 0, 2.5 + half]) if (!inBl(100 + a, 100 + b * 0.99)) cover = false;
     t.ok(cover, 'og hele skroget hennes med marginene er stengt, fra baug til hekk'); }
 
+  // When the search gives up: vessels lying still have a count of their own (ten at anchor in the basin at Varangerbotn, 10.12.2026)
+  { const n = {tries:0, boats:0}, boat = {what:'båt', id:'båt#1,1'}, shoal = {what:'grunn', id:'1,1'};
+    let gaveUp = false; for (let k = 0; k < 10; k++) gaveUp = gaveUp || K.planGiveUp(boat, n, 6);
+    t.ok(!gaveUp && n.tries === 0 && n.boats === 10, 'ti fartøy som ligger stille, gir ikke opp søket og teller ikke som forsøk', n);
+    let k = 0; while (!K.planGiveUp(shoal, n, 6)) k++;
+    t.ok(k === 6, 'grunn gir opp etter seks forsøk som før (' + k + ')');
+    const m = {tries:0, boats:0}; let kb = 0; while (!K.planGiveUp(boat, m, 6)) kb++;
+    t.ok(kb === K.PLAN.boatTries, 'fartøyene har et eget tak (' + kb + ')');
+    t.ok(K.planGiveUp({what:'ukjent', id:'x'}, {tries:0, boats:0}, 6), 'det kartet ikke kjenner, gir opp med en gang'); }
+
   // The words for it: a shoal across the whole way with a hull wide enough to ask the water a cell to the side (rb2, rb4: every boat
   // but the narrowest) is «for grunt», not «brua er for lav». Where the water under her side shut a cell, the search for the cause
   // took it for a deck (it was the one thing it did not ask), and Træna, Lindesnes and Øksfjord were told of a bridge that is not there

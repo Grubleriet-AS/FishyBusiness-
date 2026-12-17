@@ -141,7 +141,9 @@ function siteOut(s){
 // point) the water she sails in is at least the deepest draught of the boats up to 40 m and half a metre at chart datum. Only what she
 // sails by (keelClear, the model's shallow water and squat): the chart, the sounder, the fish and the 3D view keep the chart's depth
 const HARB_DRAFT = Math.max(...Object.values(VESSELS).filter(V => (V.len || 0) <= 40).map(V => V.draft || 0)) + 0.5;
-function depthNav(p){ const d = depthF(p); if (!(d > 0) || d >= HARB_DRAFT || !inHarbour(p)) return d; return HARB_DRAFT; }
+// (and a dredged channel, src/data/renner.json, as deep as the planner's map and the 3D view dig it: 17-farbar.js farbRenneD,
+// steg 143 10.12.2026; before, the keel and the sounder read the undug chart in a channel the planner sails)
+function depthNav(p){ let d = depthF(p); if (d > 0 && d < HARB_DRAFT && inHarbour(p)) d = HARB_DRAFT; return d === d && typeof farbRenneD === 'function' ? farbRenneD(p.x * 1000, p.y * 1000, d) : d; }
 function siteDredge(p, d){
   const want = SITE_DRAFT + 0.5; if (!(d > 0) || d >= want) return d;
   const x = p.x * 1000, z = p.y * 1000, one = s => { const e = sitePockE(s, x, z); if (e < Infinity) d = Math.max(d, want - SITE_POCK.slope * e); };

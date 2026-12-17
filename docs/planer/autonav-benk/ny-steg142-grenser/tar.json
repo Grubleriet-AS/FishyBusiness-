@@ -1,5 +1,5 @@
 {
-"laget": "2026-11-28",
+"laget": "2026-12-10",
 "steder": {
 "finnsnes": {
 "id": "finnsnes",
@@ -3952,14 +3952,14 @@
 "sv532088_1482291": {
 "id": "sv532088_1482291",
 "navn": "Skjeberg verft",
-"lat": 59.1925,
-"lon": 11.1845,
-"slag": "annet",
+"lat": 59.1944,
+"lon": 11.1846,
+"slag": "verft",
 "tar": {
 "snokrabbe": null,
 "autoliner": null,
 "bunntral": null,
-"pelagisk": "Det er ikke plass til å snu en båt på 75 m her.",
+"pelagisk": null,
 "ringnot38": null
 }
 },

@@ -58,6 +58,21 @@ export default async function (t){
       const d2 = {u:0, v:0, r:0, psi:0, X:far.x, Y:far.z}; K.baneTick(pl, S.boat, d2, 10, {hold:true}); t.ok(Math.hypot(d2.X - far.x, d2.Y - far.z) < 0.01 && pl.b2.s === 0, 'holdt ligger hun der hun var');
       for (let k = 0; k < 60; k++) K.baneTick(pl, S.boat, d2, 1, {hold:false, v:1}); t.ok(pl.b2.s > 30 && pl.b2.s <= 60.01, 'med 1 m/s som tak har hun gått høyst 60 m på ett minutt', pl.b2.s);
       SJV.own = own0; }
+    // ---- the watch: a vessel lying still in the bane ahead (it came after the plan was laid; steg 143 punkt 3, 10.12.2026): she waits,
+    // and after two game minutes the way is searched again round it; one lying at the end she started from (her own berth) is not counted
+    { const pl = plan(); S.plan = pl; boatAt(); await K.styrPlan(pl, find()); const SJV = K.get('SJV'), own0 = SJV.own, fp0 = K.farbPose, gc0 = K.groundCheck, sl0 = K.styrLeg, log0 = S.log.length;
+      SJV.own = null; K.set('sjvFresh', () => {}); K.set('sjvCapV', () => 1e9); K.set('groundCheck', () => null);
+      let at = null; const legs = []; K.set('styrLeg', (p, g) => { legs.push(g); });
+      K.set('farbPose', (X, Z, psi, boat, H, o) => { if (!at) return null; const h = {what:'båt', x:at.x, z:at.z, R:4}; return Math.hypot(X - h.x, Z - h.z) < 12 && !(o && o.skip && o.skip(h)) ? h : null; });
+      const d = {u:3, v:0, r:0, psi:0, X:far.x, Y:far.z}, STW = K.get('STYR').look; STW.pl = null;
+      at = {x:far.x + 35, z:far.z}; let o = K.styrWatch(pl, S.boat, d);
+      t.ok(o.hold && S.log.slice(log0).some(e => /fartøy ligger i veien/.test(e.no)), 'et fartøy ligger stille i banen 35 m foran: hun venter, og dagboka sier hvorfor', o);
+      o = K.styrWatch(pl, S.boat, d); t.ok(o.hold && legs.length === 0, 'første spillminutt: hun venter, veien søkes ikke ennå', legs.length);
+      S.t += 2; o = K.styrWatch(pl, S.boat, d); t.ok(o.hold && legs.length === 1 && legs[0] === K.baneLeg(pl), 'etter to spillminutter søkes veien hun er på igjen, rundt fartøyet', legs.length);
+      S.t += 1; K.styrWatch(pl, S.boat, d); t.eq(legs.length, 1, 'og ikke på nytt hvert minutt (høyst hvert femte)');
+      at = null; S.t += 1; o = K.styrWatch(pl, S.boat, d); t.ok(!o.hold, 'fartøyet er borte: hun går videre', o);
+      STW.pl = null; at = {x:far.x + 2, z:far.z}; S.t += 1; o = K.styrWatch(pl, S.boat, d); t.ok(!o.hold, 'et fartøy ved enden hun startet fra (egen kaiplass), regnes ikke', o);
+      K.set('farbPose', fp0); K.set('groundCheck', gc0); K.set('styrLeg', sl0); SJV.own = own0; }
     // ---- what the independent control found (28.11.2026) ----
     // the marks beside the points (pl.unsafe) are kept as long as the points
     { const pl = plan(); pl.unsafe = [false, true, false, true]; S.plan = pl; boatAt(); await K.styrPlan(pl, find()); t.ok(pl.unsafe.length === pl.wps.length && pl.unsafe.every(u => u === false), 'merkene ved siden av punktene (pl.unsafe) følger punktene, og en bane er aldri merket utrygg', [pl.unsafe.length, pl.wps.length]); }
