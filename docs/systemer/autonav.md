@@ -635,3 +635,17 @@ Jonas ba om å se på grunnstøtinger, sammenstøt og omveier. På vei ut av Gam
 **To forskjellige prøver.** `tests/allpairs.py` gir nå åtte punkter og ingen feil begge veier mellom Gamvik og Kjøllefjord (`mF295` og `mF260`). På den korte turen `gamvik-ut` i `tools/autonav/benk.py` er også det første punktet tilbake. Benken finner fortsatt strandkontakt med sjarken. Den måler hele skroget fra båtplassen, og en grønn ruteprøve er derfor ikke nok for steg 143. Styringen og båtens egenskaper er uendret.
 
 **Omveier, separat forsøk (17.12.2026).** I `tools/autonav/benk.py` med sjark, 3 m/s og kartnull ga `bru-steinvag` 6,851 nm. Søket på 50 m fant ingen gjennomgang. Med bare `LEIA.fineC` satt til 25 m lokalt ble det 1,037 nm, men strandkontakt i begge kjøremåter. Med steg 143 fra `6acbfdb65` og kystsjekken i en egen kopi ble det 0,491 nm uten registrerte treff, tre spillminutter i båtmodellen mot 47. På `alesund-verft` ga den samme prototypen 1,687 nm mot 5,580 nm. Testbenkens korte referanse ga treff med en fortøyd båt i bakgrunnen ved verftet, selv om den var nesten like lang som prototypens rute. Mål både treff og lengde. Ingen av disse forsøkene endret spillets rutesøk.
+
+**Fremkommelighet før og etter kystsjekken (17.12.2026).** Med hele kysten og frø 1 ble de 113 strekningene i `tools/autonav/strekninger.json` prøvd med tre båter hver. Kjør på hvert bygg med `python3 tools/autonav/benk.py --bare-rute --autonav gammel --uten-cpu --uten-fasit --bat sjark,skiff,kyst21 --del 1/2 --ut /tmp/kyst-del1` og tilsvarende for `2/2`, med egne resultatmapper per bygg og del. Sammenlign per strekning og båt. Dette måler om planleggeren finner en rute.
+
+| Utfall av 339 forsøk | Før (`aff454343ffd`) | Etter (`a47fa2c48ebe`) |
+|---|---:|---:|
+| Fant rute | 301 | 300 |
+| Over lengdegrensen | 13 | 13 |
+| For grunt | 1 | 1 |
+| Fant ingen rute | 21 | 21 |
+| Fant ingen trygg rute | 3 | 4 |
+
+Bare **Træna–Træna utstyrsbutikk** (`traena`) med `kyst21` skiftet utfall. Dette er ingen lengdesperre. Før fikk 21-metersbåten 5,993 nautiske mil. Etter fikk den «Fant ingen trygg rute dit». Sjarken fikk 6,093 og skiffen 6,018 nautiske mil i begge bygg. Den nye kjøringen med bare rutesøk ga samme utfall for alle 339 som den tidligere med seiling. Rutene kan være ulike selv når begge bygg finner vei.
+
+Den gamle ruta for `traena` ble også seilt separat med samme 21-metersbåt, uten `--bare-rute`. Modellen kom fram med fire treff (strand to ganger, grunn og sjømerke). I bakgrunnen kom båten ikke fram og sto uten framdrift i 40 spillminutter. Steg 143 følger opp en trygg passasje for hele skroget.
