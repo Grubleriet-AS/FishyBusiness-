@@ -110,8 +110,9 @@
     // the pit the 3D view digs in front of Father's naust's or a rorbu's quay (view3d/03-berths-naust.js siteTerr: the bank in front of
     // the face cut down to the berth's depth, the 3D shore too): no foreshore there, from a metre off the face out through the pocket
     // the simulation dredges (sitePockE). The observer drew the foreshore across it till steg 142 (26.11.2026)
+    // The index holds the candidate, up to 600 m from the shore chosen for the quay.
     pit(x, z){ const one = s => !!(s && s.o && s.u) && Math.abs(x - s.o[0]) < 80 && Math.abs(z - s.o[1]) < 80 && -(x - s.o[0]) * s.u[1] + (z - s.o[1]) * s.u[0] >= 1 && sitePockE(s, x, z) === 0;
-      try { if (S.naust && one(S.naust)) return true; for (const Rb of rorbuIn(x / 1000 - 0.1, z / 1000 - 0.1, x / 1000 + 0.1, z / 1000 + 0.1)) if (one(Rb.site)) return true; } catch (e){} return false; },
+      try { if (S.naust && one(S.naust)) return true; for (const Rb of rorbuIn(x / 1000 - 0.7, z / 1000 - 0.7, x / 1000 + 0.7, z / 1000 + 0.7)) if (one(Rb.site)) return true; } catch (e){} return false; },
     // ---- a trip's log ----
     begin(to, from, r, strek){ const pl = S.plan, endP = to && to.p ? to.p : (pl && pl.wps.length ? pl.wps[pl.wps.length - 1] : from);
       BK.cur = {to:to ? to.name : null, toPort:!!(to && to.id), from:{x:from.x, y:from.y}, endP:{x:endP.x, y:endP.y}, seen:new Map(), hits:[], left:false, rpAt:-1e9, st:{}, own:0, jumps:0, m:0, tN:0, tSum:0, tMax:0, fuel0:S.boat.fuel, bg:null, berth:new Set()}; },

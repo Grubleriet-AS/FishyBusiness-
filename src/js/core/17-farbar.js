@@ -377,7 +377,7 @@ const farbDug = () => FARB.dugL;
 // skiff had no bane to the naust at Tufjord and Vallersund, for the map had the foreshore across the berth the view digs out.)
 function farbSitePit(x, z){ if (FARB.w) return FARB.w.site ? !!FARB.w.site(x, z) : false;
   const one = s => { if (!s || !s.o || !s.u || Math.abs(x - s.o[0]) > 80 || Math.abs(z - s.o[1]) > 80) return false; return -(x - s.o[0]) * s.u[1] + (z - s.o[1]) * s.u[0] >= 1 && sitePockE(s, x, z) === 0; };
-  try { if (typeof S !== 'undefined' && S && S.naust && one(S.naust)) return true; for (const Rb of rorbuIn(x / 1000 - 0.1, z / 1000 - 0.1, x / 1000 + 0.1, z / 1000 + 0.1)) if (one(Rb.site)) return true; } catch (e){} return false; }
+  try { if (typeof S !== 'undefined' && S && S.naust && one(S.naust)) return true; for (const Rb of siteCandidates(x, z)) if (one(Rb.site)) return true; } catch (e){} return false; }
 // The depth at chart datum for navigation at x, z (m; under 0: dry at chart datum): the chart's, the foreshore's ramp where that is
 // shallower, and a dredged channel's where that is deeper. NaN where it is not known
 // (off: the caller knows the foreshore is not there, the coast being farther off than it reaches)
@@ -708,7 +708,7 @@ function* farbDepthJobG(x0, z0, Tf){ const L = MAPD.L.depth, c = L.c * 1000, i0 
   for (let by = Math.floor(j0 / L.n); by <= Math.floor(j1 / L.n); by++) for (let bx = Math.floor(i0 / L.n); bx <= Math.floor(i1 / L.n); bx++) if (!mapPackOf(L, bx, by)) return null;
   const v = new Float32Array(W * Hh); for (let j = j0; j <= j1; j++){ for (let i = i0; i <= i1; i++) v[(j - j0) * W + i - i0] = rcell(L, i, j); yield; }
   const un = []; for (const U of UNITA){ const R = U.y ? 200 : 100; if (U.o[0] + R < x0 || U.o[0] - R > x0 + Tf || U.o[1] + R < z0 || U.o[1] - R > z0 + Tf) continue; const g = ugeo(U), f = U.f || []; un.push(U.o[0] - x0, U.o[1] - z0, U.u[0], U.u[1], U.n[0], U.n[1], g.E, g.B, g.basinX, g.basinZ, g.dredge, R, f.length); for (const q of f) un.push(q); }
-  yield; const st = [], sites = []; if (S && S.naust) sites.push(S.naust); for (const Rb of rorbuIn((x0 - 700) / 1000, (z0 - 700) / 1000, (x0 + Tf + 700) / 1000, (z0 + Tf + 700) / 1000)) sites.push(Rb.site);
+  yield; const st = [], sites = []; if (S && S.naust) sites.push(S.naust); for (const Rb of siteCandidates(x0, z0, Tf)) sites.push(Rb.site);
   for (const q of sites){ if (!q || !q.o || !q.u) continue; yield 1; const o = siteOut(q); st.push(q.o[0] - x0, q.o[1] - z0, q.u[0], q.u[1], o === o ? o : 0); }
   yield; inHarbour({x:x0 / 1000, y:z0 / 1000}); const hb = [], seen = new Set();
   for (let gy = Math.floor((z0 - 600) / 1000); gy <= Math.floor((z0 + Tf + 600) / 1000); gy++) for (let gx = Math.floor((x0 - 600) / 1000); gx <= Math.floor((x0 + Tf + 600) / 1000); gx++) for (const pt of PCELL.get(gx * 65536 + gy) || []){ if (seen.has(pt)) continue; seen.add(pt); hb.push(pt.p.x * 1000 - x0, pt.p.y * 1000 - z0, 600); if (pt.app) hb.push(pt.app.x * 1000 - x0, pt.app.y * 1000 - z0, 350); }
@@ -757,14 +757,14 @@ function* farbFieldJob(cell, fx, fz){ const F = FARB.F, N = F.N, Tf = N * cell, 
   // valleys a lattice of 12.5 m stepped over)
   F.at = 'dybde'; let dr = null, dep = null;
   if (co && DEPTH && !(F.lattice)) try { if (mapSimAt({x:cx / 1000, y:cz / 1000})) dr = yield* farbDepthJobG(x0, z0, Tf); } catch (e){ dr = null; }
-  if (!dr){ let fine = PK.length > 0; if (!fine) try { fine = rorbuIn((x0 - 100) / 1000, (z0 - 100) / 1000, (x0 + Tf + 100) / 1000, (z0 + Tf + 100) / 1000).some(Rb => Rb.site) || !!(S && S.naust && S.naust.o && Math.abs(S.naust.o[0] - cx) < Tf && Math.abs(S.naust.o[1] - cz) < Tf); } catch (e){}
+  if (!dr){ let fine = PK.length > 0; if (!fine) try { fine = siteCandidates(x0, z0, Tf).some(Rb => Rb.site) || !!(S && S.naust && S.naust.o && Math.abs(S.naust.o[0] - cx) < Tf && Math.abs(S.naust.o[1] - cz) < Tf); } catch (e){}
     const nl = fine ? F.lat * 2 : F.lat, ln = nl + 1, step = Tf / nl, v = new Float32Array(ln * ln);
     for (let j = 0; j < ln; j++) for (let i = 0; i < ln; i++){ const x = x0 + i * step, z = z0 + j * step, l = farbLand(x, z); v[j * ln + i] = l !== l ? NaN : l ? -1 : farbDepthRaw(x, z); yield; }
     dep = {n:ln, step, v}; }
   const dug = []; for (const s of FARB.dugL) if (Math.max(s.ax, s.bx) + s.r > x0 && Math.min(s.ax, s.bx) - s.r < x0 + Tf && Math.max(s.az, s.bz) + s.r > z0 && Math.min(s.az, s.bz) - s.r < z0 + Tf) dug.push(s.ax - x0, s.az - z0, s.bx - x0, s.bz - z0, s.r, s.d);
   F.at = 'pakking'; yield; const eoA = yield* farbPackG(eo), ecA = ec ? yield* farbPackG(ec) : null, thA = yield* farbPackG(th);
   // (the naust's and the rorbuer's pits, farbSitePit: where the foreshore is dug out)
-  const sit = []; try { const ss = []; if (S && S.naust) ss.push(S.naust); for (const Rb of rorbuIn((x0 - 100) / 1000, (z0 - 100) / 1000, (x0 + Tf + 100) / 1000, (z0 + Tf + 100) / 1000)) ss.push(Rb.site); for (const q of ss){ if (!q || !q.o || !q.u) continue; yield 1; const o = siteOut(q); sit.push(q.o[0] - x0, q.o[1] - z0, q.u[0], q.u[1], o === o ? o : 0); } } catch (e){}
+  const sit = []; try { const ss = []; if (S && S.naust) ss.push(S.naust); for (const Rb of siteCandidates(x0, z0, Tf)) ss.push(Rb.site); for (const q of ss){ if (!q || !q.o || !q.u) continue; yield 1; const o = siteOut(q); sit.push(q.o[0] - x0, q.o[1] - z0, q.u[0], q.u[1], o === o ? o : 0); } } catch (e){}
   return {N, cell, cap, q:F.q, zs:F.zs, deck:F.deck, shore:FARB.shore, molo:FARB.molo, zc:farbZC(cx, cz), co, eo:eoA, ec:ecA, pk:Float32Array.from(pkA), th:thA, dep, dr, dug:Float32Array.from(dug), sit:Float32Array.from(sit), sitP:{a:SITE_POCK.a, w:SITE_POCK.w}}; }
 // the worker (false where one cannot start: then no field is built, and what asks goes to the geometry)
 function farbFieldWorker(){ const F = FARB.F; if (F.worker !== null) return F.worker;

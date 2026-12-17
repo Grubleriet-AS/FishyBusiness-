@@ -6,7 +6,7 @@ export default async function(t){
   const src = readFileSync(new URL('../../tools/autonav/benk.js', import.meta.url), 'utf8');
   const pl = {idx:0, b2:{at:-1, i:-1, s:0}}, g = {i0:0}, S = {plan:pl, boat:{}}, window = {};
   let request;
-  const world = {S, window, BOAT:{vmax:10}, FARB:{F:{n:{slice:0}}},
+  const world = {S, window, rorbuIn:t.K.rorbuIn, sitePockE:t.K.sitePockE, BOAT:{vmax:10}, FARB:{F:{n:{slice:0}}},
     planEnd:(id, type, kind = 'main') => ({x:kind === 'naust' ? 3 : 1, y:2, hd:0, kind}),
     planBane:(a, z, type, o) => { request = [a.x, z.x, o.from?.kind, o.to?.kind]; return {why:['probe']}; }, HIND:{C:1}, tideH:() => 0, dynTick:() => {}, KN_MS:0.51444,
     dynCalOf:() => ({P:{}}), dynSquat:() => 0, baneLeg:() => g, baneOf:() => ({B:{len:20}}),
@@ -40,4 +40,15 @@ export default async function(t){
   BK.berthEnds = false;
   await BK.route2(yard, house.p, null);
   t.eq(request, [5,4,null,null], 'sammenligningen uten kaimanøver beholdes');
+
+  // Havøysund. The candidate in the spatial index is about 180 m from the quay.
+  // The observer must find the pocket, without making the entire bay navigable.
+  const K = t.K, R = K.get('RBID').get('rb13'), x = 1098376.6, z = 145468.2;
+  R.site = {o:[x,z], u:[0.34,0.9404]};
+  K.set('siteOut', () => 0);
+  for (const [name, pit] of [['benk', BK.pit], ['kart', K.farbSitePit]]){
+    t.ok(pit(x - 4, z + 1), name + ' finner den mudrede gropa ved den faktiske rorbukaia');
+    t.ok(!pit(x + 4, z - 1) && !pit(x - 24, z + 6), name + ' gir ikke fritak bak kaia eller utenfor gropa');
+    t.ok(!pit(x - 0.4, z), name + ' beholder den første meteren ved fronten');
+  }
 }
