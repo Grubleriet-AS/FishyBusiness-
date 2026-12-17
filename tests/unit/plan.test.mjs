@@ -29,6 +29,25 @@ export default function (t){
   t.ok(r.asked >= 4 && r.asked <= 40 && r.fineT >= 2 && r.fineT < r.asked, 'flisene hentes etter hvert som søket kommer til dem: fine ruter ved endene, grove imellom', [r.asked, r.fineT]);
   t.ok(r.PL.peek(50, 50)[2] === 1 && r.PL.peek(250, 150)[2] === 2, 'rutene er 2 m ved enden og 4 m midt på veien');
 
+  // A shallow rim cuts the target off from the whole sea. Search from the outside, as when the
+  // coast looks nearer the other berth. The preliminary pass can see water through the rim.
+  const basin = (gap, cx = 416) => world(box(), (x, z) => {
+    const r = Math.max(Math.abs(x - cx), Math.abs(z - 96));
+    return r >= 15 && r <= 22 && !(gap && x < cx && Math.abs(z - 96) < 10) ? 12 : 200;
+  });
+  const into = {a:[100, 96], b:[416, 96]};
+  const closed = basin(false); r = solve(closed, into);
+  console.log('plan: stengt basseng', r.cause, r.exp);
+  t.ok(!r.path && r.cause === 'grunt' && r.exp < 2000, 'stengt havnebasseng: grunnen ved målet finnes uten å søke over hele sjøen', [r.cause, r.exp]);
+  r = solve(closed, {...into, dig:8});
+  t.ok(r.path && r.path.length === 2, 'neste søk kan prøve grunt vann med den vanlige kostnaden');
+  r = solve(closed, {...into, a:[410, 96]});
+  t.ok(r.path && r.path.length === 2, 'to punkt i samme basseng kan nå hverandre');
+  r = solve(basin(true), into);
+  t.ok(r.path && r.path.length === 2, 'åpent innløp fra sjøen, gjennom hele den smale åpningen');
+  r = solve(basin(true, 448), {...into, b:[448, 96]});
+  t.ok(r.path && r.path.length === 2, 'en flisgrense gjennom bassenget stenger ikke innløpet');
+
   // and the same way back (from the fine cells into the big ones towards the west and the north too)
   r = solve(W, {a:[450, 250], b:[50, 50]}); t.ok(r.path && Math.abs(len(r.path) - Math.hypot(400, 200)) < 1e-6, 'og samme vei tilbake: fra fine ruter til grove også mot vest og nord', r.path ? len(r.path) : [r.why, r.cause]);
 

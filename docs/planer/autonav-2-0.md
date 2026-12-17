@@ -835,3 +835,41 @@ Jonas om rekkefølgen for spilleren 17.12: «spillet beregner ruten og viser den
 **Sluttprøve av kartplotteren.** Standardbygg `4118f20bc6ae`, kartbygg `45d12f29701e`, Playwright 1.63.0 og systemets Chromium. 8 216 OK i 263 enhetsfiler. 10 av 11 utvalgte spilltester grønne uten 3D, med `boottest` grønn alene (først 520 av 720 spillminutter, så 720). Valgt rute, avgang, oppstart og seilas, utelatt blant annet handel og VHF som treffer samme store filer uten å bruke endringen.
 
 `routetest` feilet på manuell avgang både før (`ec74f95fa714`) og etter, 47 av 48 OK alene. Første runde manglet også ett trykk i liggende visning. Kjent [sak #193](https://github.com/Grubleriet-AS/FishyBusiness-/issues/193). Etter tre trykk på felt 4 ved Finnsnes venter spillet med rette på svar om WP1–WP2 (2,9 m, skjær, grense 3 m). Testen svarer ikke. Verken testen eller varselet er svekket. Ekstra prøve med `#autonav2` og «La Autonav legge ruta» viste 42 punkter og 0 turer. Et simulert trykk straks søket var ferdig ga ingen avgang i én prøve. Ved nytt forsøk med 600 ms til visning og trykk på «Kast loss» startet båten én gang med samme mål (under 1 cm forskjell). «Kast loss likevel» startet med alle de tre tegnede punktene, og bare WP1–WP2 var merket utrygg.
+
+### 17.12.2026 · Lange søk ved Urangsvåg
+
+**Hva som tok tid.** Sjark, lavvann, 3 m/s fra 225°, samme oppsett som «Kartplotteren før avgang». `planBane` velger søk fra enden nærmest kysten. Her ble det Bremnes i begge retninger. Når innløpet ved Urangsvåg var stengt, lette første forsøk i over 5,5 millioner celler på utsiden. Første mildere søk prøvde over 6,6 millioner til. Med søk fra Urangsvåg gjennom en midlertidig endring i nettleseren tok de to avvisningene 4,6 og 1,9 s. Behovet er å kjenne igjen et stengt basseng i begge ender.
+
+**Endring i `17c-plan.js`.** Før det grove søket sjekker `closedBasin` hvor langt båten kan komme fra hver ende. Det bruker det samme feltet for vann, bredde og høyde som det ordinære søket. Fire naboer er nok fordi et diagonalt steg krever begge sidene åpne. Et basseng teller bare hvis hele den sammenhengende flaten er undersøkt innenfor én fin kartflis med margin, uten å nå den andre enden. Ved fliskanten, etter 2 048 celler eller hvis årsaken er usikker, går vanlig søk videre. Det gjør også de vanlige forsøkene med mindre strenge krav til kartcellene ved grunn eller trangt løp. Alle foreslåtte baner må fortsatt gjennom skrogkontrollen. Ingen særregel for havna. Ingen endring i dybder, båter eller hindringer.
+
+| Forsøk gjennom kartplotteren | Urangsvåg–Bremnes | Bremnes–Urangsvåg |
+| --- | ---: | ---: |
+| Før, `45d12f29701e` | 38,835 s | 37,031 s |
+| Prøve etter grovsøket, `5d834c050188` | 9,960 s | 8,994 s |
+| Før grovsøket, `77d05f753ffe` | 3,085 s | 0,585 s |
+
+Én måling per retning per bygg i Chromium uten 3D. Returen i samme fane har varme kartdata. Andre jobber kan påvirke tidene. Begge retninger ble avvist med 0 turer. Siste bygg undersøkte 369, 972 og 972 celler i bassenget i de tre forsøkene. Tallene gjelder søket, uten arbeidet med kartdata og diagnose. Kontroll ved Sørarnøy ga 85 av 85 punkt ved avgang.
+
+**Åpent innløp.** Med bare `05-vessels.js` fra #799 (`bea0fe4d2`) i egne bygg ble begge retninger seilbare. Både før (`fb46aec2588e`) og etter (`2a01fc82ff29`) måtte sjarken rundt et fortøyd fartøy. Lengdene forble 7 369 og 7 380 m. Ved avgang fulgte 253 av 253 og 273 av 273 viste punkt med. Det er #799 som åpner innløpet i forsøket. Endringen er ikke tatt inn i #800.
+
+**Kontroll.** Samme prøve i `tests/unit/plan.test.mjs` med grunt vann rundt målet ga 57 171 undersøkte celler før (`d91565848`), 3 583 i mellomforsøket og 144 etter. Tilleggsprøve i Node med samme `planMake` før og etter på 360 konstruerte felt med varierende åpning, dybde, bruhøyde og bredde. Alle 330 funne stier var identiske og alle 30 avvisninger forble avvist. I tre sammensatte hindringer ble diagnosen «trangt» på innsiden i stedet for «bru» én gang og «grunt» to ganger på utsiden. `cause` beskriver funnstedet. Den beviser ikke at det bare finnes én årsak til avvisningen.
+
+**Utsatt avgang.** Ekstra prøve på `2a01fc82ff29`. Sjarken med full fart fra butikken i Urangsvåg til Bremnes, lavvann og avgang tre spillminutter fram. Samme 253 viste punkt etter «Kast loss». Lagret plan kopiert gjennom JSON. Minuttsteget ved avgang tok 1 332 ms i én måling med andre jobber i gang. Det omfatter også arbeid utenom `styrDue`. Anslag på seilingstid var 31,1 minutter. Sjarken la til i Bremnes etter 33 spillminutter fra avgangen, uten en registrert hendelse. Mål hva selve kontrollen koster og hvor lenge skjermen står stille før en endring. Ikke ta bort skrogkontrollen.
+
+### 17.12.2026 · Valen ved to avgangstider
+
+`valen-inn` har den største forskjellen mellom funnet bane og det første søket uten dybdekrav i målingen med 375 kombinasjoner. Prøvd med samme sjark, startpunkt i sjøen, mål `rb207`, full fart og vind 3 m/s fra 225° i bygg `77d05f753ffe`. Bruk `allesteder.py` sitt oppsett uten å tvinge lavvann, lagre spillets egen `tideH` før `benk.PREP`, gjeninnsett den etterpå, sett `ALS_LOW=false` og bruk minuttsteget. Tidene er fra `gDate`. 7. juli 2027 kl. 08.48 er det laveste av tidevannsminimaene ved målet de første 30 døgnene fra 15. juni kl. 11.00 i prøven.
+
+| Avgang | Vannstand ved målet over sjøkartnull | Vist rute | Resultat fra samme startpunkt |
+| --- | ---: | ---: | --- |
+| 08.48 | 0,33 m | 27,70 nm | I havn etter 169 min, kl. 11.37 |
+| 10.00 | 0,53 m | 27,62 nm | Bare beregnet |
+| 11.00 | 0,94 m | 1,80 nm | I havn etter 13 min, kl. 11.13 |
+
+**Ventetiden prøvd i spillet.** Med utsatt avgang til kl. 11.00, JSON-kopi av planen og 132 minuttsteg drev sjarken 508 m. `styrAtOrigin` avviste den gamle banen ved avgang. Alle 145 punkt kom tilbake i kartet. Ny beregning fra faktisk sted ga 1,56 nm og 135 punkt. Første trykk viste ruta, andre startet turen. Med umiddelbar bekreftelse la hun til kl. 11.11, 26 spillminutter før direkte avgang. Ingen registrerte hendelser på de tre gjennomførte turene. Ingen bevegelse av spillerens mål.
+
+**Tolkning.** Dette viser en betydelig forskjell ved ulike vannstander. Det sier ikke at 27,70 nm er den korteste trygge veien ved fjære. Tiden til ny bekreftelse er ikke medregnet. Undersøk først om slike omveier kan unngås med en annen avgang fra fast kaiplass. Et senere alternativ må velges av spilleren. Ikke lov automatisk avgang etter lang venting i sjøen. Avdrift kan gjøre den viste banen ugyldig. Dette er en observasjon, ingen ny funksjon i spillet.
+
+**Seilas med flytebryggene fra #799 i eget prøvebygg** `2a01fc82ff29`. `benk.py --autonav ny --uten-cpu --strek urangsvag-bremnes,bremnes-urangsvag,urangsvag-inn --bat skiff,sjark,kyst21 --motor modell,bakgrunn`. Alle 18 turer fram og ingen registrerte treff eller sidefeil. Høyst ett spillminutt skilte motorene. Fra åpent hav inn til Urangsvåg tok søket med kyst21 73,071 s (11 653 772 celler), 13,01 nm og 78 spillminutter i begge motorer. Referansesøket fant ingen vei. Korteste trygge vei er fortsatt uavklart. Se nærmere på dette søket før utrulling.
+
+**Tester i #800 uten #799.** 8 221 OK i 263 enhetsfiler. `autonav2` 20 OK, `trip2` grønn. `boottest` nådde 710 av 720 spillminutter under belastning og 720 av 720 alene, 4 OK. Playwright 1.63.0 med systemets Chromium uten 3D, standardbygg `bb822d82a2be`, kartbygg `77d05f753ffe`. Hele kysten er ikke prøvd på nytt. Ingen ny prøve på nettbrett eller iPhone.

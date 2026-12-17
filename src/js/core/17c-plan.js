@@ -84,9 +84,9 @@ function planMake(){
   // The cell at a place, open or not (kept per cell till the search is begun again). The field's water is the least within a cell and a
   // half of the cell's middle: a hull wider than that asks the cells rb out on every side too, so a shoal under her side shuts the
   // cell as one under her keel does
-  const okAt = (ix, iz, why) => { at(ix, iz); const t = cT, k = cK; if (t && t.op && !why){ const v = t.op[k]; if (v) return v === 1 ? 1 : 0; }
+  const okAt = (ix, iz, why) => { at(ix, iz); const t = cT, k = cK; if (pre !== 0 && t && t.op && !why){ const v = t.op[k]; if (v) return v === 1 ? 1 : 0; }
     let o = openC(why); if (o === 1 && pre !== 1 && (!J.dig || J.side) && !sideOk(ix, iz)){ if (why) why.grunt++; o = 0; }
-    if (t && t.op && o >= 0) t.op[k] = o === 1 ? 1 : 2; return o; };
+    if (pre !== 0 && t && t.op && o >= 0) t.op[k] = o === 1 ? 1 : 2; return o; };
   // (the water under her side: the cells rb out from the one at a place, whose size is the last looked up)
   const sideOk = (ix, iz) => { const rb = cS === 1 ? J.rb2 : J.rb4; if (!rb) return true; const s = cS * rb;
     for (let i = 0; i < 8; i++){ at(ix + DX[i] * s, iz + DZ[i] * s); const t2 = cT; if (!t2 || t2.none) continue; const zz = t2.z[cK]; if (zz !== 255 && t2.d[cK] > 0 && zz < zNeed(cX, cZ)) return false; } return true; };
@@ -95,6 +95,40 @@ function planMake(){
   // the nearest open cell to a place within the ends' reach (a port's point may lie on the quay)
   const nearest = (ix, iz) => { if (okAt(ix, iz) === 1) return [ix, iz]; const m = Math.ceil(J.endR / c2) + 2; let bd = Infinity, out = null;
     for (let b = -m; b <= m; b++) for (let a = -m; a <= m; a++){ const d = a * a + b * b; if (d < bd && okAt(ix + a, iz + b) === 1){ bd = d; out = [ix + a, iz + b]; } } return out; };
+  // A goal in a small enclosed basin can send the search across the whole sea outside (Urangsvåg).
+  // Try to exhaust its connected component on one fine tile. Four neighbours suffice: a diagonal
+  // requires both sides open. Keep even a two-cell step from a coarse tile and the beam checks
+  // inside the margin. Reaching the margin, the start or the work limit proves nothing: search as usual.
+  function closedBasin(s, g){
+    const tile = at(g[0], g[1]);
+    if (cS !== 1 || !tile || tile.none) return null;
+    const x0 = cFx * N, z0 = cFz * N, edge = Math.max(2, 1 + (J.rb2 || 0)), limit = 2048;
+    const seen = new Uint8Array(N * N), cells = [cK];
+    seen[cK] = 1;
+    let near = Infinity, bx, bz;
+    for (let h = 0; h < cells.length; h++){
+      const k = cells[h], x = k % N, z = (k - x) / N, ix = x0 + x, iz = z0 + z;
+      if (x < edge || z < edge || x >= N - edge || z >= N - edge || (ix === s[0] && iz === s[1])) return null;
+      const d = (ix - s[0]) ** 2 + (iz - s[1]) ** 2;
+      if (d < near){ near = d; bx = ix; bz = iz; }
+      for (let i = 0; i < 8; i += 2){
+        const n = k + DX[i] + DZ[i] * N;
+        if (seen[n]) continue;
+        seen[n] = 1;
+        if (okAt(ix + DX[i], iz + DZ[i]) === 1) cells.push(n);
+      }
+      if (cells.length > limit) return null;
+    }
+    // Only now mark the inside as explored for the usual diagnosis. The caller still retries
+    // a narrow or shallow entrance with its less conservative field and the full hull check.
+    for (const k of cells) tile.st[k] = 2;
+    const cs = cause(bx, bz, true);
+    for (const k of cells) tile.st[k] = 0;
+    if (cs && cs.need) return cs;
+    // Other diagnoses would skip the less conservative passes. Let the full search decide those.
+    if (cs !== 'grunt' && cs !== 'trangt') return null;
+    return {why:'ingen vei', at:[(bx + 0.5) * c2, (bz + 0.5) * c2], cause:cs, exp:exp + cells.length, decks, refined, fineN};
+  }
   const reset = () => { for (const M of [T2, T4]) for (const t of M.values()) if (t.g){ t.g.fill(Infinity); t.st.fill(0); t.op.fill(0); } hn = 0; best = null; far = false; J.ready = false; };
   const fineAt = (x, z, r) => { const Tb = N * c2; for (let bz = Math.floor((z - r) / Tb); bz <= Math.floor((z + r) / Tb); bz++) for (let bx = Math.floor((x - r) / Tb); bx <= Math.floor((x + r) / Tb); bx++) fine.add(key(bx, bz)); };
   function start(job){ J = job; N = J.N; c2 = J.c2; fine = new Set(); fineAt(J.a[0], J.a[1], J.fineR); fineAt(J.b[0], J.b[1], J.fineR); for (const f of J.fine || []) fineAt(f[0], f[1], f[2]); exp = 0; refined = 0; fineN = 0; decks = 0; h0 = 0; LT = null; LC = null; pre = J.pre === false ? 2 : 1; coarse(); reset(); }
@@ -119,6 +153,15 @@ function planMake(){
     if (!J.ready){ const ax = Math.floor(J.a[0] / c2), az = Math.floor(J.a[1] / c2), bx = Math.floor(J.b[0] / c2), bz = Math.floor(J.b[1] / c2), m = Math.min(N - 1, Math.ceil(J.endR / c2) + 3 + 2 * (J.rb2 || 0)), need = [];
       for (const [cx, cz] of [[ax, az], [bx, bz]]) for (const q of missing(cx, cz, m)) if (!need.some(v => v[0] === q[0] && v[1] === q[1] && v[2] === q[2])) need.push(q);
       if (need.length) return {need};
+      // Before the preliminary pass (which ignores depth), try both ends under the actual
+      // field rules. Stage 0 neither reads nor writes the preliminary pass's open-cell cache.
+      if (pre === 1 && !J.cap && J.fineR >= J.endR + 3 * c2){
+        pre = 0;
+        const a = nearest(ax, az), b = nearest(bx, bz);
+        const closed = a && b && (closedBasin(a, b) || closedBasin(b, a));
+        pre = 1;
+        if (closed) return closed;
+      }
       const s = nearest(ax, az), g = nearest(bx, bz); if (!s) return {why:'start', at:J.a, cause:cause(ax, az)}; if (!g) return {why:'mål', at:J.b, cause:cause(bx, bz)};
       sx = s[0]; sz = s[1]; gx = g[0]; gz = g[1]; at(sx, sz); cT.g[cK] = 0; push(hh(sx, sz), sx, sz); J.ready = true;
       lim = exp + Math.min(J.maxExp, 5e5 + 600 * hh(sx, sz) / (c2 * 2)); if (J.cap) lim = Math.min(lim, J.cap); }   // (a search that finds no way stops when it has looked at 600 cells for each one of the way it took to be left: the way round a bridge too low for her, which the chart's cells know nothing of, is found by filling the water this side of it)
