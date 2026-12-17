@@ -20,7 +20,6 @@ os.environ['KYST_DIST'] = os.environ.get('KYST_DIST') or os.path.join(ROOT, 'dis
 from _env import GAME, boot
 from playwright.async_api import async_playwright
 
-ok = lambda c: 'OK  ' if c else 'FEIL'
 KINDS = [k for k in os.environ.get('KYST_ALLE', 'ports,rorbu,naust').split(',') if k]   # (the coast's 3 300 harbours take hours: only with KYST_ALLE=havn)
 EVERY = int(os.environ.get('KYST_ALLE_N', '1'))
 IDS = [s for s in os.environ.get('KYST_ALLE_ID', '').split(',') if s]
@@ -167,7 +166,7 @@ ONE = r"""async ([kind, id, type, big, inn, only]) => { const R = {kind, id, typ
   R.h = +((S.t - Math.round((Date.UTC(2027, 5, 15, 11) - EPOCH) / 6e4)) / 60).toFixed(2); ALS.put(pid, berth); R.lie = ALS.lie(pid, berth);
   try { Object.assign(R, await ALS.go(pid, only)); } catch (e){ R.why = 'error: ' + String(e && e.message).slice(0, 100); }
   // and back in from 1-3 km out, put at the place afresh first
-  if (inn && !R.noBoat){ ALS.put(pid, berth); const at = {...S.boat.pos}; try { const I = await ALS.back(kind, pid, at, R.outPt, only); R.inn = {why:I.why, nm:I.nm, min:I.min, end:I.end, hands:I.hands, hits:I.hits, clash:I.clash, log:I.log, berthAt:I.berthAt}; if (I.why && !R.why) R.why = I.why; } catch (e){ R.inn = {why:'in: error: ' + String(e && e.message).slice(0, 100)}; if (!R.why) R.why = R.inn.why; } }
+  if (inn && !R.noBoat){ ALS.put(pid, berth); const at = {...S.boat.pos}; try { const I = await ALS.back(kind, pid, at, R.outPt, only); R.inn = {why:I.why, overLand:I.overLand, nm:I.nm, min:I.min, end:I.end, hands:I.hands, hits:I.hits, clash:I.clash, log:I.log, berthAt:I.berthAt}; if (I.why && !R.why) R.why = I.why; } catch (e){ R.inn = {why:'in: error: ' + String(e && e.message).slice(0, 100)}; if (!R.why) R.why = R.inn.why; } }
   return R; }"""
 
 # the coast's harbours (07e-havn.js): every harbour of the vec packs, by tile; [tx, ty, hi, x, y]
@@ -196,8 +195,15 @@ NAUST = r"""async (id) => { const pt = portById(id); await mapPreload([pt.p], [[
 
 
 async def main():
+    failed = False
+
+    def ok(condition):
+        nonlocal failed
+        if not condition: failed = True
+        return 'OK  ' if condition else 'FEIL'
+
     if not os.path.isdir(os.path.join(ROOT, 'tools', 'map', 'out', 'game')):
-        print('FEIL the whole coast is not in the build (tools/map/release.py, tools/map/game.py, KYST_VEC=1 node build.mjs)'); return
+        print('FEIL the whole coast is not in the build (tools/map/release.py, tools/map/game.py, KYST_VEC=1 node build.mjs)'); return 2
     async with async_playwright() as p:
         br = await p.chromium.launch()
         pg = await (await br.new_context(viewport={'width': 1280, 'height': 800})).new_page(); errs = []
@@ -212,11 +218,27 @@ async def main():
         if 'rorbu' in KINDS: todo += [('rorbu', i) for i in await pg.evaluate("() => RORBUER.map(R => R.id)")]   # (not the ones taken away, rorbuer.json «gone»)
         if 'naust' in KINDS: todo += [('naust', i) for i in await pg.evaluate("() => PORTS.filter(q => q.mottak && !q.sted).map(q => q.id)")]
         if 'havn' in KINDS: todo += [('havn', h) for h in await pg.evaluate(HAVNS)]
+        # Check names before sampling. A typo must not silently turn a two-place test into a one-place test.
+        unknown = sorted(set(KINDS) - {'ports', 'rorbu', 'naust', 'havn'})
+        missing = sorted(set(IDS) - {pid for _, pid in todo if isinstance(pid, str)})
+        if unknown or missing:
+            print('FEIL allesteder: unknown kinds', unknown, 'unknown place ids', missing)
+            await br.close()
+            return 2
         if IDS: todo = [t for t in todo if t[1] in IDS]
         todo = todo[::EVERY]
         # KYST_ALLE_PART=k/n: every n-th place from the k-th (0-based), so the coast runs in n processes at once (each its own browser);
         # the results go to allesteder<_type>_<k>.json and are read together by --join
-        if PART: todo = todo[PART[0]::PART[1]]
+        if PART:
+            if len(PART) != 2 or not 0 <= PART[0] < PART[1]:
+                print('FEIL allesteder: invalid part', PART)
+                await br.close()
+                return 2
+            todo = todo[PART[0]::PART[1]]
+        if not todo:
+            print('FEIL allesteder: no places selected', KINDS, IDS, PART)
+            await br.close()
+            return 2
         res = []; t0 = time.time()
         for i, (kind, pid) in enumerate(todo):
             if kind == 'naust':
@@ -233,17 +255,32 @@ async def main():
         done = [r for r in res if not r.get('skip')]
         by = lambda k: [r for r in done if r['kind'] == k]
         print('places:', len(done), {k: len(by(k)) for k in ('port', 'rorbu', 'naust', 'havn')}, '| harbours with no berth for her:', sum(1 for r in res if r.get('none')), '| skipped:', [(r['kind'], r['id'], r['skip']) for r in res if r.get('skip')][:8])
+        if not any(not r.get('noBoat') for r in done):
+            print('FEIL allesteder: no eligible places to try', KINDS, IDS, PART)
+            await br.close()
+            return 2
         noroute = [r for r in done if r.get('why', '').startswith(('route', 'no harbour'))]
         unsailed = [r for r in done if r.get('why') and r not in noroute]
         onland = [r for r in done if r.get('lie', {}).get('land')]
         bigin = [r for r in done if r['kind'] != 'port' and (r.get('bigOffered') or r.get('bigNaustKind', 'main') != 'main')]
         shallow = [r for r in done if r.get('lie', {}).get('pose') and r['lie'].get('dmin', 99) < (3.4 if r['kind'] == 'port' else 3.0)]
         print(ok(not noroute), 'Autonav finds a route from every place to a harbour 2-200 km off or open water (%d without)' % len(noroute), [(r['kind'], r.get('name'), r.get('why')) for r in noroute[:6]])
-        print(ok(not unsailed), 'she sails it from every place and lies in the harbour at the end, without running aground (%d did not)' % len(unsailed), [(r['kind'], r.get('name'), r.get('why')) for r in unsailed[:6]])
+        # In search-only mode there is no voyage to certify. The return search can still fail.
+        voyages = [leg for r in done for leg in (r, r.get('inn', {})) if leg.get('end') is not None]
+        sailed = len(voyages)
+        if not ROUTE and not sailed and not noroute and not unsailed:
+            print('FEIL allesteder: no simulated voyage')
+            await br.close()
+            return 2
+        trip = ('she sails it from every place and lies in the harbour at the end, without running aground'
+                if sailed else 'route checks only, no voyage completed')
+        print(ok(not unsailed), trip + ' (%d did not)' % len(unsailed), [(r['kind'], r.get('name'), r.get('why')) for r in unsailed[:6]])
         print(ok(not onland), 'where she lies, her hull is on water (%d with a hull point on land)' % len(onland), [(r['kind'], r.get('name')) for r in onland[:6]])
         print(ok(not bigin), 'the older coastal vessel (21 m) is not offered a rorbu or the naust, and the naust reads as the plant for her (%d were)' % len(bigin), [(r['kind'], r.get('name')) for r in bigin[:6]])
         print(ok(not shallow), 'her draught under her at the lowest tide where she lies (kyst21 3.4 m at the harbours, kyst15 3.0 m at the rorbuer and the naust; %d with less)' % len(shallow), [(r['kind'], r.get('name'), r['lie']['dmin']) for r in shallow[:6]])
-        print(ok(not any(r.get('overLand') for r in done)), 'no leg of a route over land')
+        # ALS.sail checks both directions. Do not count unsailed legs as checked.
+        if voyages:
+            print(ok(all(v.get('overLand') == 0 for v in voyages)), 'no leg of a route over land', sailed, 'routes checked')
         hd = [r for r in done if r.get('hands')]
         kinds = {}
         for r in hd:
@@ -262,4 +299,5 @@ async def main():
         gone = await pg.evaluate("() => [...RBID.values()].filter(R => R.gone).map(R => [R.id, R.name, Object.keys(VESSELS).some(t => siteFits(t, R.id)), (siteWhy('kyst15', R.id) || [''])[0]])")
         print(ok(all(not g[2] and g[3] for g in gone)), 'the rorbuer taken away (%d) are offered no boat, and the game says why' % len(gone), [(g[0], g[1]) for g in gone])
         print('errors:', errs[:4]); await br.close()
-asyncio.run(main())
+        return int(failed or bool(errs))
+raise SystemExit(asyncio.run(main()))
