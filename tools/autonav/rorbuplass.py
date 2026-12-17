@@ -4,11 +4,14 @@ KYST_DIST=dist-vec python3 tools/autonav/rorbuplass.py /tmp/rorbu --fetch
 Repeat with --variant clear or --variant pier, optionally --sail. Each variant
 uses a disposable no3d page. The pier variant tests a berth offset only, not
 the construction, rendering or clearance of the proposed extra deck.
+A second pair of sites uses a wider chart window. Use --variant unmapped
+--fetch to get that cache, then deck (T), left and right (straight).
 """
 import argparse
 import ast
 import asyncio
 import json
+import math
 import os
 from pathlib import Path
 import sys
@@ -23,6 +26,22 @@ CASES = {
     'rb28': ('mF104', (1348700, 160800), [1348829.2, 161070.5, .3928, .9196]),
     'rb526': ('mVA90', (303400, 1594000), [303283.4, 1594238, .5306, .8476]),
 }
+# Shore point in game metres, tangent, extension. These are experiments only.
+SITES = {
+    'rb28': [1348318.8909935297, 160981.07508219648, .890254486099154, .4554634452734174, 36],
+    'rb526': [303393.07179676974, 1594559, .460160082226296, .8878359638612803, 22],
+}
+
+
+def location(key, variant):
+    if variant in ('left', 'right'):
+        # Looking seaward, the positive tangent points left.
+        return SITES[key][:4] + [54 if key == 'rb28' else 36, 1 if variant == 'left' else -1]
+    if variant in ('deck', 'unmapped'):
+        return SITES[key]
+    return CASES[key][2]
+
+
 PLACE = """async ([id,variant,shore])=>{
   const r=RBID.get(id), p=r.cand;
   await mapPreload([p],[['sim',6],['chart',6],['vec',3]]);
@@ -31,7 +50,7 @@ PLACE = """async ([id,variant,shore])=>{
   if(!ready()) throw Error('Map unavailable '+id);
   delete r.site;
   ALS.clear();
-  if(variant==='pier'){
+  if(variant!=='clear'&&variant!=='original'){
     const [x,z,u,v]=shore;
     r.site={o:[x-v*RORBU.out,z+u*RORBU.out],u:[u,v]};
     const [a,b]=r.site.o;
@@ -41,9 +60,32 @@ PLACE = """async ([id,variant,shore])=>{
     // Remove only this site's depth override on both the page and the
     // worker (farbDepthJob), and the observer's local foreshore exemption.
     const s=r.site, out=siteOut, candidates=siteCandidates, pocket=sitePockE;
-    siteOut=t=>t===s?14:out(t);
+    siteOut=t=>t===s?(shore[4] ?? 14):out(t);
     siteCandidates=(...args)=>candidates(...args).filter(q=>q!==r);
     sitePockE=(t,...args)=>t===s?Infinity:pocket(t,...args);
+    if(variant==='deck'){
+      const stock=farbSiteM;
+      farbSiteM=()=>{
+        const m=stock(),out=shore[4],n=Math.ceil((BOAT.len+4)/6),rows=Math.ceil((out+.5)/4.2);
+        const add=(a,b,l,w,i)=>farbPut(m,{k:'b',x:s.o[0]+u*a-v*b,z:s.o[1]+v*a+u*b,l,w,ux:u,uz:v,what:'rorbukai',id:'deck#'+id+'#'+i});
+        add(0,out-2.3,n*3,2.1,0);
+        add(0,out-2.3-rows*2.1,3,(rows-1)*2.1,1);
+        return m;
+      };
+    }else if(variant==='left'||variant==='right'){
+      const sign=shore[5], len=shore[4], stockFace=rorbuFace, stockMap=farbSiteM;
+      rorbuFace=key=>{
+        const f=stockFace(key);
+        if(key!==id||!f)return f;
+        return {...f,x:a-v*(len-7.5)+sign*u*2.1,z:b+u*(len-7.5)+sign*v*2.1,
+          ux:-v,uz:u,nx:sign*u,nz:sign*v,hl:7.5,out:0};
+      };
+      farbSiteM=()=>{
+        const m=stockMap();
+        farbPut(m,{k:'b',x:a-v*len/2,z:b+u*len/2,l:2.1,w:len/2,ux:u,uz:v,what:'rorbukai',id:'deck#'+id});
+        return m;
+      };
+    }
   }else{
     const find=shoreSpot;
     if(variant==='clear') shoreSpot=(x,z,a,b,o)=>find(x,z,a,b,{
@@ -69,7 +111,7 @@ BERTH = """([id,type])=>{
     }
     for(const [P] of v.slabs) if(!farbPolyD(hull,{k:'p',P})) contacts.push('slab');
   }
-  return {x,z,hull,contacts,offset:bp.face.out,depth:depthF(bp)};
+  return {x,z,hull,contacts,offset:bp.face.out,depth:depthF(bp),length:bp.Lb,heading:bp.hd};
 }"""
 
 
@@ -77,11 +119,46 @@ def footprint(points):
     return Polygon([utm(x, z) for x, z in points])
 
 
+def dock_clearance(site, length, shore, area):
+    """Plan-view distances to the timber deck and its separate posts (kai_tre)."""
+    out = shore[4]
+    x, z = site['o']
+    u, v = site['u']
+
+    def at(a, b):
+        return utm(x+u*a-v*b, z+v*a+u*b)
+
+    # Six-metre modules in quayMod. For a straight pier rotate the module
+    # by 90 degrees, with its positive x-axis pointing seaward.
+    if len(shore) == 5:
+        n = math.ceil((length+4)/6)
+        bays = [((i-(n-1)/2)*6, out-2.3) for i in range(n)]
+        bays += [(0, out-2.3-4.2*j) for j in range(1, math.ceil((out+.5)/4.2))]
+    else:
+        bays = [(0, b) for b in range(3, out, 6)]
+    decks, posts, fenders = [], [], []
+    for ax, bz in bays:
+        def world(a, b):
+            return at(ax+a, bz+b) if len(shore) == 5 else at(ax-b, bz+a)
+
+        decks.append(Polygon([world(a, b) for a, b in
+                              [(-3, -2.1), (3, -2.1), (3, 2.1), (-3, 2.1)]]))
+        posts.extend(Point(world(a, b)) for a in (-3, 0) for b in (-1.75, 0, 1.75))
+        fenders.extend(Point(world(1.5, b)) for b in (-2.28, 2.28))
+
+    deck = union_all(decks)
+    return dict(overlap=area.intersection(deck).area, deck=area.distance(deck),
+                post=min(area.distance(p) for p in posts)-.16,
+                fender=min(area.distance(p) for p in fenders)-.14)
+
+
 async def measure(page, args, key, setup):
-    port, centre, shore = CASES[key]
+    port, centre, _ = CASES[key]
+    shore = location(key, args.variant)
     e, n = utm(*centre)
-    bbox = [e-400, n-400, e+400, n+400]
-    file = args.directory / (key+'.gml')
+    radius = 880 if len(shore) > 4 else 400
+    bbox = [e-radius, n-radius, e+radius, n+radius]
+    file = args.directory / (key+('-wide' if radius == 880 else '')+'.gml')
     content = fetch(bbox) if args.fetch else file.read_bytes()
     _, features = parse(content)
     if args.fetch:
@@ -107,6 +184,8 @@ async def measure(page, args, key, setup):
                 prep = await page.evaluate(benk.PREP, [b, a, boat, 3, 225] if reverse else [a, b, boat, 3, 225])
                 if 'skip' in prep:
                     raise ValueError(prep['skip'])
+                if args.variant == 'deck':
+                    await page.evaluate('()=>{RORBU.ver++;}')  # Deck width follows boat length.
                 route = await page.evaluate(benk.ROUTE, True)
                 if 'nm' not in route:
                     record['trips'].append(dict(reverse=reverse, refused=route.get('why')))
@@ -121,7 +200,9 @@ async def measure(page, args, key, setup):
                     area = union_all([footprint(v) for v in trace['poses']]).intersection(window)
                     if area.is_empty:
                         raise ValueError('No samples near berth')
+                    clearance = dock_clearance(site, prep['L'], shore, area) if len(shore) > 4 else None
                     record['trips'].append(dict(reverse=reverse, engine=engine, arrived=trip['at'],
+                                                clearance=clearance,
                                                 minutes=trip['min'], hits=trip['hits'], own=trace['own'],
                                                 nm=route['nm'], track=compare(area, features)))
         print(json.dumps(record, ensure_ascii=False), flush=True)
@@ -132,7 +213,7 @@ async def main():
     parser.add_argument('directory', type=Path)
     parser.add_argument('--fetch', action='store_true')
     parser.add_argument('--sail', action='store_true')
-    parser.add_argument('--variant', choices=['original', 'clear', 'pier'], default='original')
+    parser.add_argument('--variant', choices=['original', 'clear', 'pier', 'unmapped', 'deck', 'left', 'right'], default='original')
     args = parser.parse_args()
     args.directory = args.directory.resolve()
     args.directory.mkdir(exist_ok=True, parents=True)

@@ -1295,3 +1295,42 @@ Av de 42 har 35 både kai og kystlinje som mulig kilde, sju har brygge og kystli
 - `siteLift` i `view3d/03-berths-naust.js` kan heve huset høyst 2,5 m. Prøvde `G3._debug.terrH` hver halve meter under huset i `SFOOT.rorbu`, fra −3,25 til 3,25 m langs kaia og 5,2 til 13,2 m innover, i stedets egne akser. I Vardø lå terrenget på 5,40–13,82 m over middelvann. Selv med fullt løft lå undersiden av gulvbjelkene på 5,12 m og gulvet på 5,70 m. Alle 238 punkter lå over bjelkenes underside. I Mandal lå alle under (2,00 m mot 2,62 m).
 - Midt i `berthPose` ved sjøkartnull ga `depthNav` og `farbDepth` begge 6,66 m i Vardø og 4,82 m i Mandal. På samme punkt ga `-terrH(x,z) - tideZC(p)` 2,60 og 2,02 m. Dette gjelder høydefunksjonen som ligger til grunn for terrenget, uten rorbuas egen senking. Det er ikke en måling av de ferdige trekantene i bildet eller en bekreftet grunnstøting. Begge verdier er mindre enn båtens dypgang på 3 m.
 - **Neste prøve.** Forkast steder der terrenget går gjennom bygget. Se etter naturlig plass til bygget, gangadkomst og fortøyning hver for seg. Kontroller også at kaidekket møter gangveien i høyde. Se på terrengtrekantene, landmasken og dybden under hele skroget før seilas. Unngå å flytte fjellet, endre bunnen eller fjerne eksisterende unntak på en bebodd plass før lagrede båter og alle inn- og utseilinger er prøvd.
+
+### Rett brygge eller T-brygge, 17.12.2026
+
+Jonas foreslo å legge båten langs en rett brygge. Begge former er prøvd lokalt på to nye strandpunkter, innenfor rorbuas vanlige søkeradius på 600 m. Det er ingen endring av spillverdenen. Bildene viser kyst15 ved sjøkartnull. Samme strandpunkt i hver rad, ulike kameravinkler.
+
+| Sted | T-brygge | Rett brygge med båten på venstre side sett fra land |
+| --- | --- | --- |
+| Vardø | ![T, 36 m](autonav-benk/bilder/rorbu143-vardo-t.png) | ![Rett, 54 m](autonav-benk/bilder/rorbu143-vardo.png) |
+| Mandal | ![T, 22 m](autonav-benk/bilder/rorbu143-mandal-t.png) | ![Rett, 36 m](autonav-benk/bilder/rorbu143-mandal.png) |
+
+**Plassering.** I et lokalt søk med begge mønstrene i `shoreSpot`, `naustClash` med bygg og dagens utseilingssjekk var det 156 muligheter i Vardø og 81 i Mandal, medregnet ulike vinkler. Silte etter terrenget under rorbua, verandaen og kaia, deretter etter sjøbunn og Kartverkets dybdeflater under et rektangel på 15 × 6,6 m. Prøvde utlegg på 8–36 m med 2 m mellomrom. Ingen T-plass innenfor dagens 16 m grense besto samtidig med høyst 15 cm løft, minst 3,5 m i dybdeprøvene og hele rektangelet innenfor dybdeflater med nedre grense minst 3,5 m. Grensene er antakelser i forsøket. Utvalget er begrenset og omfatter ikke alle vinkler eller plasseringer.
+
+**3D-kontroll av de to valgte stedene.** Ingen egen mudring eller vannfelt ved disse rorbuene i prøven. Målt mot trekantene i den lokale terrengmodellen `FINEM.pos` (256 × 256 punkter, ca. 4 m mellom punktene). Klippet trekantene mot det faktiske skrogomrisset fra `farbHull` og fant høyeste punkt. Beregnet vanndybden ved sjøkartnull med `tideZC` i båtsenter. Dette er terrengnettet ved fortøyning, før skyggelegging og eventuell skjuling i grafikken. Det er ingen oppmåling i sjøen. Begge hus har klaring under gulvbjelkene, minst 51 cm i Vardø og 75 cm i Mandal. Huset i Mandal er løftet 14 cm. Sammen med bryggas modellhøyde gir det et trinn på ca. 15 cm som fortsatt må løses.
+
+| Sted og båtplass | Utlegg fra kaia | Minste dybde under kyst15 | Minste dybde under sjark | Ekkolodd midt under kyst15 |
+| --- | ---: | ---: | ---: | ---: |
+| Vardø, T | 36 m | 3,61 m | 3,73 m | 5,87 m |
+| Vardø, rett venstre | 54 m | 4,11 m | 4,14 m | 6,18 m |
+| Vardø, rett høyre | 54 m | 3,70 m | 3,95 m | 5,96 m |
+| Mandal, T | 22 m | 4,03 m | 4,37 m | 8,25 m |
+| Mandal, rett venstre | 36 m | 4,69 m | 4,84 m | 8,42 m |
+| Mandal, rett høyre | 36 m | 3,71 m | 4,38 m | 8,38 m |
+
+Dypgang 3,0 m og 1,6 m. Kolonnene med minste dybde gjelder hele skroget, ekkoloddet gjelder ett punkt. Alle de fortøyde skrogene ligger i Kartverkets intervall 5–10 m. Avvikene må forstås før en flytting. Den rette brygga er 4,2 m bred og bruker 6 m lange moduler. Flyttes 15-metersskroget innover til en rett brygge på 36 m i Vardø, blir minste dybde 3,03 m til venstre og 2,76 m til høyre. Ved 30 m i Mandal blir det 3,81 og 2,86 m. De korte lengdene er bare regnet på i samme terrengnett. Valgte lengder er forsøk, ingen fasit på hvor lang brygga må være.
+
+**Seilas.** Samme båter, mottak, vær og motorer som i forrige forsøk. To steder × to båter × to retninger × to motorer per rad. Ekstra kontroll av skrogsporene innen 90 m mot tredekket, pælene og fenderstolpene i `tools/harbour/brygge.py` og plasseringen i `view3d/22-docks-air.js`. Avstand fra skrog til utsiden av en stolpe i plan, uten bølger. Minste avstand er et anslag fra prøver langs sporet. Små positive tall kan ikke garantere fri passasje mellom prøvene.
+
+| Brygge i forsøket | Ankomster | Skrogspor over dekk | Minste avstand til fenderstolpe | Sum spillminutter |
+| --- | ---: | ---: | ---: | ---: |
+| T, bare opprinnelig kai i kollisjonskartet | 16/16 | 6 | Overlapp | 264 |
+| T med hele dekket i kollisjonskartet | 16/16 | 0 | ca. 2 cm | 266 |
+| Rett, venstre | 16/16 | 0 | ca. 8 cm | 266 |
+| Rett, høyre | 16/16 | 0 | ca. 7 cm | 273 |
+
+De seks overlappene var avganger i en lokal prøve med forlenget brygge. Benken registrerte ingen av dem på vanlig måte. Også den nye brygga må legges inn i `farbSiteM` og kontrolleres separat. Det er ikke påvist seks slike kollisjoner i dagens spill. Ingen av de 64 sporene overlappet kartlagt tørrfall i utsnittet. Begge båttypene kan ligge med baugen ut ved rett brygge, sjarken på venstre og kyst15 på høyre side med dagens `berthSide`. Ingen klar tidsgevinst.
+
+**Gjenta.** Samme avhengigheter som i forrige forsøk. Bruk `python3 tools/autonav/rorbuplass.py /tmp/rorbu --fetch --variant unmapped --sail` og gjenta uten `--fetch` med `deck`, `left` og `right`. De fire variantene bruker et eget, større kartutsnitt. For 3D, uten `KYST_LITE`, kjør `python3 tools/autonav/rorbuterreng.py /tmp/rorbu/venstre --variant left` og tilsvarende med egen mappe for `right` og `deck`. Dette er separate lokale målinger. Oppsettet gjelder disse to stedene og forutsetter dagens format på det lokale bygget.
+
+**Videre.** Velg side og form etter forholdene. T krever kortere utlegg her. Prøv også en gangvei på skrå ut til dypt vann. Før spillendring må fysisk brygge, kart, manuell styring, Hopp og autonav bruke samme geometri. Avklar dybdeavvik og stolper. Havnepunktet 15 m fra den gamle kaifronten havner inne i gangveien på begge prøveplassene. Kontroller særlig fallback uten havnemanøver og åpning av gamle lagringer. Ingen av disse nye plassene er godkjent for flytting.
