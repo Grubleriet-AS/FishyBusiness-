@@ -44,6 +44,25 @@ GO = """async ([to, eng]) => { const b = S.boat, T = window.T2, p0 = {x:b.pos.x,
   const end = to === 'sea' ? T.open : (planEnd(T.pid, b.type) || portById(T.pid).p); r.dEnd = Math.round(dist(b.pos, end) * 1000); return r; }"""
 
 
+# A sea stop inside the old minimum manoeuvre distance. The harbour pin is 12 m from the berth.
+SHORT = """async () => {
+  PLAN.on = true;
+  const b = S.boat, a = styrOrigin(b).point, sea = {x:a.x - 0.035*Math.cos(a.hd), y:a.y - 0.035*Math.sin(a.hd), port:null, fish:1};
+  const goals = [sea, {...portById(T2.pid).p, port:T2.pid, fish:0}];
+  const plot = () => styrPlot(goals, BOAT.vcruise, S.t/60), pl = await plot();
+  const at = (q, p) => Math.hypot(q[0]-1000*p.x, q[1]-1000*p.y) <= 0.02;
+  const [out, back] = pl?.b2?.legs || [];
+  const exact = !!back && at(out.q[0], a) && at(out.q.at(-1), sea) && at(back.q[0], sea) && at(back.q.at(-1), a);
+  const clear = !!back && await farbRunA(styrClearG(pl, b, S.t/60));
+  const search = planHavnG;
+  try {
+    planHavnG = function*(){ return null; };
+    const blocked = await plot();
+    return {exact, clear, refused:!blocked?.b2};
+  } finally { planHavnG = search; }
+}"""
+
+
 # The plotter must show the route before cast-off, including the berth manoeuvre.
 PLOT = """async () => {
   const b=S.boat, find=planBane, trials=S.stats.trips, goal=T2.open, start=()=>doAct({dataset:{act:'start'},disabled:false});
@@ -90,6 +109,9 @@ async def main():
         await boot(pg, GAME + ('' if 'no3d' in GAME else ',no3d'))
         put = await pg.evaluate(PUT); print('oppsett', json.dumps(put))
         check(put['open'], 'open water is found by Husøy')
+        short = await pg.evaluate(SHORT); print('kort tur', json.dumps(short))
+        check(short['exact'] and short['clear'], '35 m out of Husøy and back, both checked curves meet at the stop and use the real berth')
+        check(short['refused'], 'a failed berth manoeuvre cannot be replaced with a route to the harbour pin')
         off = await pg.evaluate(OFF); print('uten flagget', json.dumps(off))
         check(off['dep'] and not off['wait'] and not off['b2'] and off['n'] == 1, 'without the flag «Kast loss» leaves the plan as it was (no bane, no wait)')
         ut = await pg.evaluate(GO, ['sea', 'bakgrunn']); print('ut', json.dumps(ut))

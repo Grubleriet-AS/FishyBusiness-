@@ -29,10 +29,12 @@ function styrWait(pl){ const w = pl.b2w; if (!w) return false; if (w.id === STYR
 // (find: the search, planBane; the unit tests give their own. A plain function that hands back the promise, so the tests can ask for it by name)
 // One search at a time: the planner's worker holds one job, and a second search begun while the first is at it would take its
 // job from it and could be handed its way (the control 28.11.2026). And a bane is taken only where it starts and ends where it was
-// asked to (within 150 m: the harbour's point where no manoeuvre was found)
+// asked to. Older searches can use the harbour point if no manoeuvre was found.
 function styrFind(find, a, z, ty, o){ const run = async () => { let R = null; try { R = await find(a, z, ty, o); } catch (e){} const Q = R && R.bane && R.bane.Q;
     if (R && !R.bane && R.shallowEnd) return R;
-    return Q && Math.hypot(Q[0][0] - a.x * 1000, Q[0][1] - a.y * 1000) < 150 && Math.hypot(Q[Q.length - 1][0] - z.x * 1000, Q[Q.length - 1][1] - z.y * 1000) < 150 ? R : null; };
+    // Plot coordinates are rounded to centimetres. The plotted path must reach both ends.
+    const limit = o.exact ? 0.02 : 150;
+    return Q && Q.length >= 2 && Math.hypot(Q[0][0] - a.x * 1000, Q[0][1] - a.y * 1000) < limit && Math.hypot(Q[Q.length - 1][0] - z.x * 1000, Q[Q.length - 1][1] - z.y * 1000) < limit ? R : null; };
   const p = (STYR.q || Promise.resolve()).then(run, run); STYR.q = p.catch(() => null); return p; }
 // Plot before cast-off. The draft shows the samples of the same compact curves the two engines read.
 // Keep the curves in memory until accepted. A draft loaded again has to be plotted again.
@@ -54,7 +56,7 @@ async function styrPlot(goals, speed, hour, find){
     const w = goals[i], to = w.port ? planEnd(w.port, ty, w.berth === 'naust' ? 'naust' : 'main') : null;
     if ((w.port && !to) || S.boat !== b || b.type !== ty) return null;
     const z = to || w, end = wpStop(w) || i === goals.length - 1;
-    const R = await styrFind(find || planBane, a, z, ty, {kn:BOAT.vmax, from, to, end, hour});
+    const R = await styrFind(find || planBane, a, z, ty, {kn:BOAT.vmax, from, to, end, hour, exact:true});
     if (!R || !R.bane) return R;
     const i0 = pl.wps.length;
     pl.wps.push({...w, leia:true});

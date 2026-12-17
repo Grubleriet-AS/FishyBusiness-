@@ -3,6 +3,10 @@
 // that is too low, off a shoal, out from a quay, with the tiles given as it asks for them, and the words for a way that is not there.
 export default function (t){
   const K = t.K, N = 32, c2 = 2, q = 0.25;
+  const reach = K.planHavnReach;
+  t.ok(reach(35, 1, 8) === 26, '35 m ut fra kai gir plass til manøver og tilkobling');
+  t.ok(reach(68, 2, 10) === 23, 'to manøvre kan ikke krysse hverandre i midten');
+  t.ok(reach(30, 2, 8) === 0, 'ingen plass til to manøvre med hver sin tilkobling');
   // a world of tiles, in the two sizes of cell, made from what is land, how deep it is (dm) and how high a deck is (steps of 0.25 m; 255 none)
   const world = (land, depth, deck) => { const T = new Map();
     const tile = (cell, fx, fz) => { const key = cell + ',' + fx + ',' + fz; if (T.has(key)) return T.get(key); const d = new Uint8Array(N * N), z = new Uint8Array(N * N), u = new Uint8Array(N * N), R = 20, h = cell * 1.5;

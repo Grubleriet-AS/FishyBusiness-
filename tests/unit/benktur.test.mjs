@@ -5,10 +5,10 @@ import {readFileSync} from 'node:fs';
 export default async function(t){
   const src = readFileSync(new URL('../../tools/autonav/benk.js', import.meta.url), 'utf8');
   const pl = {idx:0, b2:{at:-1, i:-1, s:0}}, g = {i0:0}, S = {plan:pl, boat:{}}, window = {};
-  let request;
+  let request, exact;
   const world = {S, window, rorbuIn:t.K.rorbuIn, sitePockE:t.K.sitePockE, BOAT:{vmax:10}, FARB:{F:{n:{slice:0}}},
     planEnd:(id, type, kind = 'main') => ({x:kind === 'naust' ? 3 : 1, y:2, hd:0, kind}),
-    planBane:(a, z, type, o) => { request = [a.x, z.x, o.from?.kind, o.to?.kind]; return {why:['probe']}; }, HIND:{C:1}, tideH:() => 0, dynTick:() => {}, KN_MS:0.51444,
+    planBane:(a, z, type, o) => { exact = o.exact; request = [a.x, z.x, o.from?.kind, o.to?.kind]; return {why:['probe']}; }, HIND:{C:1}, tideH:() => 0, dynTick:() => {}, KN_MS:0.51444,
     dynCalOf:() => ({P:{}}), dynSquat:() => 0, baneLeg:() => g, baneOf:() => ({B:{len:20}}),
     baneV:() => 1, baneAt:(B, s) => ({X:s, Z:0, psi:0})};
   new Function(...Object.keys(world), '(' + src + ')()')(...Object.values(world));
@@ -33,6 +33,7 @@ export default async function(t){
   const yard = {id:'yard', kind:'port', p:{x:4, y:0}}, house = {id:'home', kind:'naust', p:{x:5, y:0}};
   BK.A = yard;
   await BK.route2(house, yard.p, {x:6, y:0});
+  t.ok(exact, 'benken krever samme kaiplass som kartplotteren');
   t.eq(request, [1,3,'main','naust'], 'manøver helt inn til naustkaia');
   BK.A = house;
   await BK.route2(yard, house.p, null);

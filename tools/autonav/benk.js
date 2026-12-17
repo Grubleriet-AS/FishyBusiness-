@@ -234,11 +234,11 @@
     async route2(Z, from, nt){ const ch = new MessageChannel(); let last = performance.now(), gap = 0, on = true; ch.port1.onmessage = () => { const t = performance.now(); if (t - last > gap) gap = t - last; last = t; if (on) ch.port2.postMessage(0); }; ch.port2.postMessage(0);
       const t0 = performance.now(), sl0 = FARB.F.n.slice; FARB.F.n.slice = 0; let R;
       // (the ends at her berths, planEnd, with the harbour search with her heading at each, planBane's opt.from and opt.to; BK.berthEnds false: the harbours' points, as before 27.11.2026)
-      // Match styrPlan for both kinds of berth. A naust needs the approach heading too.
+      // Match styrPlot for both kinds of berth. A naust needs the approach heading too.
       const berth = e => BK.berthEnds !== false && e && e.kind !== 'll' && e.id ? planEnd(e.id, S.boat.type, e.kind === 'naust' ? 'naust' : 'main') : null;
       const ba = berth(BK.A), bz = berth(Z);
       const pa = ba ? {x:ba.x, y:ba.y} : from, pz = bz ? {x:bz.x, y:bz.y} : nt ? {x:nt.x, y:nt.y} : Z.p;
-      try { R = await planBane(pa, pz, null, {kn:BOAT.vmax, from:ba, to:bz}); } catch (e){ R = {why:['error: ' + String(e && e.message).slice(0, 120)]}; }
+      try { R = await planBane(pa, pz, null, {kn:BOAT.vmax, from:ba, to:bz, exact:true}); } catch (e){ R = {why:['error: ' + String(e && e.message).slice(0, 120)]}; }
       const ms = performance.now() - t0; on = false; const t = performance.now(); if (t - last > gap) gap = t - last; ch.port1.close(); const slice = FARB.F.n.slice; FARB.F.n.slice = Math.max(sl0, slice);
       if (!R.bane) return {why:String(R.why ? R.why[0] : 'none').slice(0, 160), cause:R.cause, at:R.at, ms:Math.round(ms), gap:+gap.toFixed(1), tries:R.tries, tiles:R.tiles};
       return {r:{wps:R.pts.map(q => ({x:q.x, y:q.y})), nm:R.nm, bane:R}, nt, pa:R.ends ? R.ends.a : pa, pz:R.ends ? R.ends.b : pz, ms:Math.round(ms), gap:+gap.toFixed(1), st:{ms:R.ms, maxSlice:+slice.toFixed(1), expanded:R.exp, tiles:R.tiles, tries:R.tries, time:Math.round(R.bane.time), h0:Math.round(R.h0 || 0), soft:R.soft ? 1 : 0, alt:R.alt, havn:R.havn && [R.havn.dep ? 1 : 0, R.havn.arr ? 1 : 0, R.havn.n, R.havn.drop, R.havn.why || [], R.havn.ban || 0], cusp:R.bane.cusp.length}}; },

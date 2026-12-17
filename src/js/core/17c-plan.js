@@ -437,6 +437,12 @@ function planZones(boat, Hmin, side, own, ax, az, bx, bz, opt, dep, arr){
   return zn;
 }
 function planSweepOpt(boat, side, sq, P, skip){ return {m:side, keel:planKeel(), squat:sq, sqV:P ? v => planSquat(u => dynSquat(P, u, false), v) : null, boats:true, skip}; }
+// Reserve a straight join and one metre of the original path per manoeuvre. Each end needs at least
+// one join length for the harbour search itself. Split a short berth-to-berth trip before either end is built.
+function planHavnReach(total, ends, join){
+  const reach = total / ends - join - 1;
+  return reach >= join ? reach : 0;
+}
 // The bane from a to b (km) for a boat of the type (hers when left out): {bane, pts (for a plan, each with s), nm, ms, tiles, tries,
 // exp, Hmin} or {why (words), cause, at ([X, Z] m), ms}. opt: {kn (the speed she is sent at), end (false: she does not stop at b),
 // side (the margin to the side, m)}. Asynchronous: the tiles are built as the search asks for them
@@ -486,6 +492,7 @@ async function planBane(a, b, type, opt){ const t0 = performance.now(), ty = typ
   // (the harbour manoeuvres at the ends, where the caller gave her berths, opt.from and opt.to: planEnd's)
   const r2 = v => Math.round(v * 100) / 100;
   const hv = {dep:!!(opt && opt.from && opt.from.hd != null && !opt.dig), arr:!!(opt && opt.to && opt.to.hd != null && !opt.dig), Dh:Math.max(PLAN.havn.dMin, PLAN.havn.d * boat.L), join:Math.max(8, PLAN.havn.join * boat.L), n:0, drop:(opt && opt.hvDrop || []).slice(), why:(opt && opt.hvWhy || []).slice(), ban:{d:[], a:[]}, w2:0};
+  const exact = opt && opt.exact, nBerths = Number(hv.dep) + Number(hv.arr);
   if (hv.dep || hv.arr) try { await farbNeed([a, b], (hv.Dh + 3 * boat.L + 60) / 1000); } catch (e){}
   const zn = planZones(boat, Hmin, side, own, ax, az, bx, bz, opt, hv.dep, hv.arr);
   const sw = planSweepOpt(boat, side, sq, P, skip);
@@ -531,13 +538,24 @@ async function planBane(a, b, type, opt){ const t0 = performance.now(), ty = typ
       // (where on the way the manoeuvre meets it: Dh along, or up to two lengths farther where the search's own rule, which asks
       // a little more room than the way was found with, has her shut there: a mouth of the margin's own width, mNT92 with the
       // 21 m boat, --alle 28.11.2026: «the place on the way is shut», and no manoeuvre)
-      const meet = (fr, back) => { let dd = hv.Dh; for (let k = 0; k <= 4; k++){ const d2 = hv.Dh + k * boat.L / 2; if (k && d2 > tot * 0.45) break; const H = along(back ? tot - d2 : d2); if (fr(H.x, H.z, H.psi)){ dd = d2; break; } } return dd; };
-      if (hv.dep && tot > hv.Dh * (hv.arr ? 2.6 : 1.4)){ const fr = freeH([ax, az], zn.a, hv.ban.d), dd = meet(fr, false), H = along(dd), R = await havn('d', {x:ax, z:az, hd:opt.from.hd}, H, fr, null); if (R){ head = R.pts; d0 = dd + hv.join; hv.n += R.n; hv.dD = dd; } else hv.dep = false; }
-      if (hv.arr && tot > hv.Dh * (hv.dep ? 2.6 : 1.4)){ const fr = freeH([bx, bz], zn.b, hv.ban.a), dd = meet(fr, true), H = along(tot - dd), R = await havn('a', {x:bx, z:bz, hd:opt.to.hd}, H, fr, {kAhead:3, kAstern:1}); if (R){ tail = planHavnRev(R.pts); d1 = tot - dd - hv.join; hv.n += R.n; hv.dA = dd; } else hv.arr = false; }
+      const reach = exact && nBerths ? planHavnReach(tot, nBerths, hv.join) : Infinity;
+      const target = Math.min(reach, hv.Dh);
+      const meet = (fr, back) => { let dd = target; for (let k = 0; k <= 4; k++){ const d2 = target + k * boat.L / 2; if (k && d2 > Math.min(reach, tot * 0.45)) break; const H = along(back ? tot - d2 : d2); if (fr(H.x, H.z, H.psi)){ dd = d2; break; } } return dd; };
+      if (hv.dep && (exact ? reach > 0 : tot > hv.Dh * (hv.arr ? 2.6 : 1.4))){ const fr = freeH([ax, az], zn.a, hv.ban.d), dd = meet(fr, false), H = along(dd), R = await havn('d', {x:ax, z:az, hd:opt.from.hd}, H, fr, null); if (R){ head = R.pts; d0 = dd + hv.join; hv.n += R.n; hv.dD = dd; } else hv.dep = false; }
+      if (hv.arr && (exact ? reach > 0 : tot > hv.Dh * (hv.dep ? 2.6 : 1.4))){ const fr = freeH([bx, bz], zn.b, hv.ban.a), dd = meet(fr, true), H = along(tot - dd), R = await havn('a', {x:bx, z:bz, hd:opt.to.hd}, H, fr, {kAhead:3, kAstern:1}); if (R){ tail = planHavnRev(R.pts); d1 = tot - dd - hv.join; hv.n += R.n; hv.dA = dd; } else hv.arr = false; }
+      // A plotted trip must sail from and to the actual berths, including in the shorter alternative search.
+      if (exact && ((opt.from && !head) || (opt.to && !tail))){
+        PLAN.n.plans++;
+        return fail({why:'ingen vei', cause:'trangt', at:opt.from && !head ? [ax, az] : [bx, bz]}, {tiles, tries, exp, shut});
+      }
       // (an end with no manoeuvre goes to the harbour's own point as before the manoeuvres, opt.from.px: a bane that came to the
       // berth itself «as it came» swung her into the quay, and the check then shut the berth: Ålesund with kyst21, «no way»)
       { const na = opt && opt.from && opt.from.px != null && !head, nb = opt && opt.to && opt.to.px != null && !tail;
         if (na || nb) return planBane(na ? {x:opt.from.px, y:opt.from.py} : a, nb ? {x:opt.to.px, y:opt.to.py} : b, type, Object.assign({}, opt, {from:na ? null : opt.from, to:nb ? null : opt.to, keep:true, hvWhy:hv.why, hvDrop:hv.drop})); }
+      // The join drops path samples within one metre. Extend it to a nearby sea endpoint so that
+      // the selected stop survives that filter and does not get a second, metre-long final turn.
+      if (exact && head && !tail && tot - d0 < 2) d0 = tot;
+      if (exact && tail && !head && d1 < 2) d1 = 0;
       const mid = []; if (head){ const J = along(d0); mid.push([J.x, J.z, 0]); } for (let i = 0; i < P.length; i++) if ((!head || cum[i] > d0 + 1) && (!tail || cum[i] < d1 - 1)) mid.push([P[i][0], P[i][1], 0]); if (tail){ const J = along(d1); mid.push([J.x, J.z, 0]); }
       // (to the centimetre, as the plan keeps them, planInto: the bane the minute step builds again from the plan is then the very
       // one that is checked here. With the manoeuvres' corners, whose legs are made for their radius, a bane built from the rounded

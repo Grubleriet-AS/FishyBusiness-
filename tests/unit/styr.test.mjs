@@ -82,6 +82,9 @@ export default async function (t){
       calls.length = 0;
       const pl = await plot(goals, 8, 12, find());
       t.ok(pl && pl.b2.legs.length === 2 && pl.wps.at(-1).fish === 1 && !S.plan, 'begge veier klare i kartet før avgang, fisket beholdt');
+      t.ok(calls.every(c => c.o.exact), 'samtlige etapper låses til de valgte punktene');
+      const shifted = (a, z, ty, o) => find()(a, {...z, x:z.x + 0.012}, ty, o);
+      t.ok(!await plot(goals, 8, 12, shifted), 'ingen tegning når slutten er forskjøvet med tolv meter');
       t.ok(calls[1].o.hour > calls[0].o.hour, 'andre etappe bruker senere tidevann');
       t.ok(await verify(pl), 'hele den viste ruta kan gå som planlagt');
       const saved = JSON.parse(JSON.stringify(pl));
