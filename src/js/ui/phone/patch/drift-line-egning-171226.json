@@ -1,0 +1,4 @@
+["drift-line-egning-171226", "17.12.2026 01:16", "Driftsplanen setter lina når den er egnet", "The plan sets the line once it is baited", [
+  ["En driftsplan med line som startes med uegnede stamper, henter agn, egner og setter lina samme dag. Før sa planen «Ikke noe å gjøre i dag: lina er ikke egnet» mens stampene ble egnet, og ventet til neste morgen.", "An operations plan with line started with unbaited tubs fetches bait, baits and sets the line the same day. Before, the plan said «Nothing to do today: the line is not baited» while the tubs were being baited, and waited until the next morning."],
+  ["Planen kjøper agn ved leveringen også til stampene som ble satt og trukket samme dag, så lina egnes om kvelden og ikke en hel dag går med til å hente agn.", "The plan buys bait at the landing also for the tubs set and hauled the same day, so the line is baited in the evening and no whole day goes to fetching bait."]
+]]
