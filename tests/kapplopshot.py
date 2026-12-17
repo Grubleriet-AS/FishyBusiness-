@@ -194,12 +194,26 @@ async def one(p, name, vw, vh):
     await J("(id) => { const m = S.lop.run.tasks.find(x => x.id === id); m.leg = S.lop.run.legs.length; m.min = m.need; m.stage = 'measure'; m.got = {torsk:40, hyse:12}; }", s['id'])
     t = await tab()
     check(t and any(b[0] == 'turmeas' for b in t['btns']), name + ': 4b. «Mål fisken» i fanen', t and t['btns'])
-    await tap('#phone [data-pa="turmeas"]'); await pg.wait_for_timeout(500)
+    await tap('#phone [data-pa="turmeas"]')
+    # Mens fasiten står, ser vi fortsatt forrige fisk. Spilleren kan først måle
+    # igjen når den er borte. Den tiende fasiten går over i en oppsummering.
     for i in range(10):
-        f = await J("(id) => { const m = S.lop.run.tasks.find(x => x.id === id), f = m.fish[m.meas.length], sv = document.querySelector('#turMeas svg'); if (!f || !sv) return null; const q = sv.getBoundingClientRect(); return {x:q.left + (Math.round(f.cm) - f.c0 + 0.0) * 15 / 360 * q.width, y:q.top + q.height * 0.7}; }", s['id'])
-        if not f: break
-        await tap_xy(f['x'], f['y']); await tap('#turMeas [data-x="ok"]'); await pg.wait_for_timeout(1600)   # (1600: the word about the last fish stands 1100 ms before the summary, 07.12.2026)
-    await tap('#turMeas [data-x="send"]'); await pg.wait_for_timeout(400)
+        print('    %s: 4b. fisk %d/10' % (name, i + 1), flush=True)
+        await pg.wait_for_selector('#turMeas svg', timeout=60000)
+        f = await J("""([id, i]) => {
+            const m = S.lop.run.tasks.find(x => x.id === id), f = m.fish[i];
+            const q = document.querySelector('#turMeas svg').getBoundingClientRect();
+            return {x:q.left + (f.cm - f.c0) / 24 * q.width, y:q.top + q.height * 0.7};
+        }""", [s['id'], i])
+        await tap_xy(f['x'], f['y'])
+        await pg.wait_for_selector('#turMeas [data-x="ok"]:enabled', timeout=60000)
+        await tap('#turMeas [data-x="ok"]')
+        await pg.wait_for_function("""([id, n]) => {
+            const m = S.lop.run.tasks.find(x => x.id === id);
+            return m.meas.length === n && !document.querySelector('#turMeas .tm-right');
+        }""", arg=[s['id'], i + 1], polling=100, timeout=60000)
+    await pg.wait_for_selector('#turMeas [data-x="send"]:enabled', timeout=60000)
+    await tap('#turMeas [data-x="send"]')
     r = await J(RUN); st = [x for x in r['tasks'] if x[0] == s['id']]
     check(st and st[0][4] == 'done' and st[0][6] < 0, name + ': 4b. målebrettet fylt ut med berøring og sendt: oppgaven gjort, tid trukket fra', st)
     # 4c. the tow: lying still by the boat, the line goes over and the way to the harbour is found (turMinute calls turGo with the text id)
@@ -227,7 +241,7 @@ async def one(p, name, vw, vh):
     await J("() => { PHONE.show(true); PHONE.open('ordl'); }"); await pg.wait_for_timeout(400); await tap('#phone .ph-sub button[data-s="turer"]'); await J("() => PHONE.show(false)")
     # 6. the card at the checkpoint in Bergen (the leg's fixed task is done: the dock counts it, as the core does when she moors there)
     await J("() => { G3.show(true); }"); await pg.wait_for_function("G3.isActive()", timeout=120000)
-    c = await J("""async () => { const r = S.lop.run, pt = portById(LOP.cps[0].port), b = S.boat; await mapNeed(pt.p, 3);
+    c = await J(r"""async () => { const r = S.lop.run, pt = portById(LOP.cps[0].port), b = S.boat; await mapNeed(pt.p, 3);
       r.tasks = r.tasks.filter(m => !/:\dt/.test(m.id));   // (the tasks made for the test above; leg 1's own picture is taken)
       b.status = 'port'; b.port = pt.id; b.pos = {x:pt.p.x, y:pt.p.y}; S.plan = null; lopDock(pt.id); return {legs:r.legs.length}; }""")
     # (the card comes with the next tick of the game; while the 3D view draws Bergen for the first time that can take a while in SwiftShader)
@@ -266,10 +280,14 @@ async def one(p, name, vw, vh):
 
 async def main():
     one_f = os.environ.get('KYST_KL_ONE')
+    formats = [('staaende', 800, 1280), ('liggende', 1280, 800)]
+    if one_f and one_f not in {f[0] for f in formats}:
+        raise SystemExit('FEIL KYST_KL_ONE må være staaende eller liggende')
     async with async_playwright() as p:
-        for name, vw, vh in [('staaende', 800, 1280), ('liggende', 1280, 800)]:
+        for name, vw, vh in formats:
             if one_f and one_f != name: continue
             await one(p, name, vw, vh)
     print('FERDIG', 'FEIL: ' + ', '.join(FAIL) if FAIL else 'alt OK')
 
 asyncio.run(main())
+if FAIL: raise SystemExit(1)
