@@ -154,8 +154,14 @@
     // and is warped along by a quay (G2, steg 142) has her heading another way than she goes, and her speed by the quay is
     // under a knot where the minute's mean is three
     banePre(pl){ try { if (!pl || !pl.b2 || typeof baneLeg !== 'function') return null; const g = baneLeg(pl), Y = g && baneOf(g); if (!Y) return null;
-        const R = pl.b2, s = R.at === g.i0 && R.i === pl.idx ? R.s : pl.idx > g.i0 ? Y.at[pl.idx - g.i0 - 1] : 0; return {pl, g, B:Y.B, s}; } catch (e){ return null; } },
-    watchBane(c, bn){ const pl = S.plan, B = bn.B, s1 = pl === bn.pl && baneLeg(pl) === bn.g && pl.b2.at === bn.g.i0 ? Math.max(bn.s, pl.b2.s) : B.len, P = dynCalOf(S.boat).P; if (!(s1 > bn.s + 1e-6)) return true;
+        const R = pl.b2, s = R.at === g.i0 && R.i === pl.idx ? R.s : pl.idx > g.i0 ? Y.at[pl.idx - g.i0 - 1] : 0; return {R, g, B:Y.B, s}; } catch (e){ return null; } },
+    watchBane(c, bn){ const B = bn.B;
+      // baneSail records progress before arrive can clear the plan. Keep that cursor through
+      // the step: neither waiting to cast off nor cancelling means she sailed the entire leg.
+      if (bn.R.at !== bn.g.i0) return false; // watchBg checks any actual motion off the bane
+      const s1 = Math.min(B.len, bn.R.s);
+      if (!(s1 > bn.s + 1e-6)) return true;
+      const P = dynCalOf(S.boat).P;
       const n = Math.max(1, Math.ceil((s1 - bn.s) / 2)); let q0 = baneAt(B, bn.s);
       for (let k = 1; k <= n; k++){ const s = bn.s + (s1 - bn.s) * k / n, q = baneAt(B, s), v = baneV(B, s); BK.squat = dynSquat(P, v, false); c.m += (s1 - bn.s) / n;
         c.st.last = {X:q0.X, Z:q0.Z, psi:q0.psi}; BK.sweep(c, {X:q.X, Z:q.Z, psi:q.psi}, v / KN_MS); q0 = q; }
