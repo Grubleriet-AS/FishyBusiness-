@@ -382,7 +382,7 @@ function farbSitePit(x, z){ if (FARB.w) return FARB.w.site ? !!FARB.w.site(x, z)
 // shallower, and a dredged channel's where that is deeper. NaN where it is not known
 // (off: the caller knows the foreshore is not there, the coast being farther off than it reaches)
 function farbDepth(x, z, off){ if (FARB.w && FARB.w.depth) return FARB.w.depth(x, z);
-  let d = farbDepthRaw(x, z); if (d !== d) return NaN;
+  let d = farbDepthRaw(x, z); if (!(d > 0)) return d; // Keep dry land and unknown cells out of the cut.
   if (!off && !(FARB.w ? FARB.w.pocket(x, z) : inHarbourPocket({x:x / 1000, y:z / 1000}))){ const g = farbShoreG(x, z); if (g !== g) return NaN; if (g != null && !farbSitePit(x, z)) d = Math.min(d, -g - farbZC(x, z)); }
   return farbRenneD(x, z, d); }
 // the depth at chart datum where a dredged channel is deeper than d (inside its width), else d: the planner's map above, and the
@@ -797,7 +797,7 @@ function farbFieldAt(x, z, cell = 2){ const F = FARB.F, Tf = F.N * cell, Y = far
 // ---- the channels dredged along the coast (Jonas' choice 5, 23.11.2026: «Tilpass havna») ----
 // src/data/renner.json, made by tools/autonav/renner.py from the planner's own way with the water left out (17c-plan.js planDig):
 // {v, renner:{key:{for (the boat it is dug for), navn, segs:[[ax, az, bx, bz, r, d] ...]}}}, metres on the grid, d at chart datum.
-// Dug into the map as it is read. The 3D view does not dig them yet (docs/spill-dette/142.md): nothing of the game sails by this map
+// Read by the planner, the simulation (depthNav) and the 3D seabed (renneH).
 const RENNER = /*@include(data/renner.json)*/null;
 if (RENNER && RENNER.renner) for (const k of Object.keys(RENNER.renner)) farbDig('renne:' + k, RENNER.renner[k].segs.map(q => ({ax:q[0], az:q[1], bx:q[2], bz:q[3], r:q[4], d:q[5]})));
 const RENNER_N = FARB.dugL.length;
