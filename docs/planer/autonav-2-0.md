@@ -1346,3 +1346,13 @@ De seks overlappene var avganger i en lokal prøve med forlenget brygge. Benken 
 **Avgrensning.** Ingen endring av kaier, dybder, manuell seilas eller Hopp. Benkens eldre resultater der en havnemanøver manglet må skilles fra fullførte turer med den nye regelen. En avvisning teller fortsatt som manglende dekning.
 
 **Kontroll ved rorbuene.** Ved de opprinnelige plassene i `rorbuplass.py --variant original --sail` prøvde vi to båter i begge retninger. I Vardø rapporterte den gamle benken fire ruter. Med krav om manøver ved begge kaier gikk bare sjarken inn til rorbua. Begge motorene kom fram der. I Mandal ble alle fire fremdeles avvist. Dette er tall for benken. Plotteren hadde allerede en egen kontroll som avviste forskjøvet kaiplass før visning. Bruk samme krav ved videre arbeid med disse rutene.
+
+### Fartøy som kommer til etter avgang, 17.12.2026
+
+I sanntid ser `styrWatch` etter stillestående fartøy langs banen. Et sjøpunkt fikk samme unntak som en kaiplass. Hvis vakta oppdaget en sperring lenger ute, kunne et mislykket søk etter en omvei ta hele den kontrollerte etappen ut av planen. Da sto de enkelte punktene igjen uten banen vakta fulgte.
+
+Med en rute fra kartplotteren gjelder unntaket ved kai bare i den enden der båten faktisk har kaiplass. Et nytt søk underveis starter i sjøen. Når det ikke finner noen omvei, beholdes banen og hvor langt båten var kommet. Vakta kan da fortsatt holde båten i ro og slippe henne videre når hindringen er borte. En ny etappe får ny kontroll også om klokkeslettet og avstanden langs banen er lik.
+
+Prøven bruker et simulert fartøy og et mislykket søk. Den gjelder vakta mens spillet er åpent. Bakgrunnsseilas og Hopp bruker fortsatt minuttsteget, som trenger en egen vurdering av hindre som kommer til underveis. Kontroller også hva som skjer etter avdrift fra et fiskestopp. `baneAdrift` kan fortsatt gi styringen tilbake til enkeltpunktene.
+
+**Nettleserprøve.** I bygg `16ad382751e4` lot vi båten gå fra begynnelsen av banen ved Husøy med `styrTick` til 27,50 m langs kurven. Så ga `farbPose` et simulert fartøy ved sjøpunktet. Etter to spillminutter svarte søket én gang med «ingen vei». Båten lå stille på samme bane og fortsatte til 28,94 m etter at fartøyet ble fjernet. En første lokal prøve som satte bare avstanden uten å oppdatere indeksen, fikk båten tilbake til starten. Gjenta med faktisk seilas frem til hindringen, så indeksen følger avstanden.

@@ -140,15 +140,16 @@ function styrPlan(pl, find){ if (!pl || pl.b2 || pl.b2w || !planOn()) return Pro
     for (let k = legs.length - 1; k >= 0; k--){ planInto(pl, legs[k].R, legs[k].i0, legs[k].i1); if (legs[k].sea) pl.b2.legs[pl.b2.legs.length - 1].sea = true; }
     return done(legs.length > 0); } catch (e){ return done(false); } })(); }
 // one way of the plan found again from where she is (she drifted from where it starts; a vessel has come to lie in it, styrWatch):
-// the old one out of the plan and the new one in. Where there is none from here, the way's points stand and are sailed as before
+// The plotted route keeps its checked leg while waiting for a blocked passage. Only replace it on success.
 function styrLeg(pl, g, find){ if (!pl || pl.b2w || !pl.b2) return Promise.resolve(false); const b = S.boat, id = ++STYR.job; pl.b2w = {id, t:S.t}; find = find || planBane;
   const i1 = g.i0 + g.n, w = pl.wps[i1 - 1], n0 = pl.wps.length, idx0 = pl.idx, to = w && w.port ? planEnd(w.port, b.type, w.berth === 'naust' ? 'naust' : 'main') : null;
   const ty = b.type, z = to ? {x:to.x, y:to.y} : {x:w.x, y:w.y};
-  return (async () => { const R = await styrFind(find, {x:b.pos.x, y:b.pos.y}, z, ty, {kn:BOAT.vmax, to, end:g.end !== false, seaA:true});
+  const exact = !!pl.b2.plot;
+  return (async () => { const R = exact && w.port && !to ? null : await styrFind(find, {x:b.pos.x, y:b.pos.y}, z, ty, {kn:BOAT.vmax, to, end:g.end !== false, seaA:true, exact});
   const ok = S.plan === pl && pl.b2w && pl.b2w.id === id && pl.wps.length === n0 && pl.idx === idx0 && pl.b2 && pl.b2.legs.includes(g)
     && S.boat === b && b.type === ty && w === pl.wps[i1 - 1] && (to || (w.x === z.x && w.y === z.y));
   if (ok && R && R.shallowEnd) styrShallowStop(pl, b, w);
-  if (ok && S.plan === pl){ const Y = pl.b2; Y.legs.splice(Y.legs.indexOf(g), 1); if (R && R.bane){ planInto(pl, R, idx0, i1); Y.legs[Y.legs.length - 1].sea = true; } Y.at = -1; }
+  if (ok && S.plan === pl && (!exact || (R && R.bane))){ const Y = pl.b2; Y.legs.splice(Y.legs.indexOf(g), 1); if (R && R.bane){ planInto(pl, R, idx0, i1); Y.legs[Y.legs.length - 1].sea = true; } Y.at = -1; }
   if (pl.b2w && pl.b2w.id === id) delete pl.b2w; return !!(ok && R && R.bane); })(); }
 // The watch (valg 1, «Liggende er hindre», and what was not there when the plan was made): what she may do along the bane now.
 // - A vessel she must keep clear of (05e-sjovei.js, the look-out's own verdict SJV.own): she does not leave the bane, which is
@@ -162,9 +163,16 @@ function styrWatch(pl, b, d){ const o = {hold:false, v:1e9}, K = STYR.look;
   try { sjvFresh(true); const O = SJV.own, cap = sjvCapV(); if (cap < 1e8) o.v = cap;
     if (O && O.t1 == null){ if (O.harb){ if (O.stop) o.hold = true; else o.v = Math.min(o.v, 1); } else o.v = Math.min(o.v, Math.max(1, 0.4 * ((pl.speed || BOAT.vcruise || 6) * KN_MS))); } } catch (e){}
   const g = baneLeg(pl), Y = g && baneOf(g); if (!Y) return o; const B = Y.B, s = pl.b2.at === g.i0 ? pl.b2.s : 0;
-  if (K.pl !== pl || K.t !== S.t || Math.abs(s - K.s) > 3){ if (K.pl !== pl){ K.since = 0; K.told = false; K.again = -1e9; } K.pl = pl; K.t = S.t; K.s = s; K.hit = null;
+  if (K.pl !== pl || K.leg !== g || K.t !== S.t || Math.abs(s - K.s) > 3){
+    if (K.pl !== pl) K.again = -1e9;
+    if (K.pl !== pl || K.leg !== g){ K.since = 0; K.told = false; }
+    K.pl = pl; K.leg = g; K.t = S.t; K.s = s; K.hit = null;
     try { const boat = planBoat(b.type, d.X, d.Y), L = boat.L, own = BANE.own * L, e0 = g.q[0], e1 = g.q[g.q.length - 1], v = Math.abs(d.u) + Math.abs(d.v), look = Math.min(B.len - s, v * v / 0.4 + 2 * L + 10);
-      const sk = h => !(h.what === 'båt') || Math.hypot(h.x - e0[0], h.z - e0[1]) < own + (h.R || 0) || Math.hypot(h.x - e1[0], h.z - e1[1]) < own + (h.R || 0);
+      // Use the same berth exemptions as the plotter. A renewed leg starts at sea even on the first leg.
+      const plot = pl.b2.plot, from = !plot || (!g.sea && (g.i0 ? pl.wps[g.i0 - 1].port : plot.port));
+      const to = !plot || pl.wps[g.i0 + g.n - 1].port;
+      const sk = h => h.what !== 'båt' || (from && Math.hypot(h.x - e0[0], h.z - e0[1]) < own + (h.R || 0)) ||
+        (to && Math.hypot(h.x - e1[0], h.z - e1[1]) < own + (h.R || 0));
       for (let u = Math.min(look, L / 2); u <= look + 1e-6; u += L / 2){ const q = baneAt(B, s + u), h = farbPose(q.X, q.Z, q.psi, boat, S.t / 60, {m:1, boats:true, skip:sk}); if (h && h.what === 'båt'){ K.hit = h; break; } }
       // (sea ice ahead stops her as it does in the minute step, baneSail: the planner's map knows the land and the water, not the ice)
       if (typeof groundCheck === 'function' && look > 1){ const q0 = baneAt(B, s), q1 = baneAt(B, s + Math.min(look, 60)); let gp = null; try { gp = groundCheck({x:q0.X / 1000, y:q0.Z / 1000}, {x:q1.X / 1000, y:q1.Z / 1000}, 0); } catch (e){} if (gp && gp.ice){ sailStop(pl, b, iceWhy(gp)); o.hold = true; return o; } } } catch (e){} }

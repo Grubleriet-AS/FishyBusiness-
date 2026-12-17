@@ -137,6 +137,28 @@ export default async function (t){
       S.t += 1; K.styrWatch(pl, S.boat, d); t.eq(legs.length, 1, 'og ikke på nytt hvert minutt (høyst hvert femte)');
       at = null; S.t += 1; o = K.styrWatch(pl, S.boat, d); t.ok(!o.hold, 'fartøyet er borte: hun går videre', o);
       STW.pl = null; at = {x:far.x + 2, z:far.z}; S.t += 1; o = K.styrWatch(pl, S.boat, d); t.ok(!o.hold, 'et fartøy ved enden hun startet fra (egen kaiplass), regnes ikke', o);
+      // A fishing stop in the plotter has no berth exemption at either end.
+      const plotted = await K.get('styrPlot')([plan().wps[1]], 8, 12, find());
+      S.plan = plotted;
+      const g = K.baneLeg(plotted), end = g.q.at(-1), y = plotted.b2;
+      STW.pl = null; S.t++;
+      t.ok(K.styrWatch(plotted, S.boat, d).hold, 'et fartøy ved starten ute på sjøen teller også');
+      at = {x:end[0], z:end[1]}; S.t++;
+      y.at = g.i0; y.s = K.baneOf(g).B.len - 12;
+      const here = y.s;
+      S.boat.pos = {x:(end[0] - 12) / 1000, y:end[1] / 1000};
+      t.ok(K.styrWatch(plotted, S.boat, d).hold, 'et fartøy ved sjøpunktet stenger innseilingen');
+      let exact;
+      await sl0(plotted, g, async (a, z, ty, opt) => { exact = opt.exact; return {why:['ingen vei']}; });
+      t.ok(exact && K.baneLeg(plotted) === g && y.at === g.i0 && y.s === here && !plotted.b2w,
+        'mislykket søk etter omvei beholder banen og framdriften');
+      S.t++;
+      t.ok(K.styrWatch(plotted, S.boat, d).hold, 'fremdeles sperret etter søket');
+      at = null; S.t++;
+      t.ok(!K.styrWatch(plotted, S.boat, d).hold && K.styrOn(plotted), 'fortsetter på samme bane når veien er fri');
+      await sl0(plotted, g, find());
+      at = {x:end[0], z:end[1]};
+      t.ok(K.baneLeg(plotted) !== g && K.styrWatch(plotted, S.boat, d).hold, 'vakta følger også den nye banen');
       K.set('farbPose', fp0); K.set('groundCheck', gc0); K.set('styrLeg', sl0); SJV.own = own0; }
     // ---- what the independent control found (28.11.2026) ----
     // the marks beside the points (pl.unsafe) are kept as long as the points
