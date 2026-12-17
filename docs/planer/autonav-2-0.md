@@ -1189,3 +1189,38 @@ Langs senterlinjene målte vi 645 punkt (starten av hver del og videre med høys
 | 1143088,55 / 132360,63 | 11,56 m | 5,17 m | 0,62 m |
 
 **Gjenta grunnprøven.** Bruk samme bygg og GML som over. Kjør `KYST_DIST=dist-vec python3 tools/autonav/sjoekart.py /tmp/sjokart143 --sail --channel kamoyvaer --without-channels`. Legg til `--reverse` for motsatt vei, `--engine bakgrunn`, `--boat sjark` eller `--tide 1.5` for å variere prøven. Verktøyet tømmer alle renner på testsiden. Det beholder havnereglene og kaiene. `ownDetails` gir filtrerte treff, `hullNearbyM2` dekker opptil 80 m rundt renna innenfor kartutsnittet. Tomt utsnitt er ingen bekreftelse på trygg seilas. De utvidede lokale forsøkene med flytting og endrede havneregler er ikke del av kommandoen. I de tre nordlige havnene brukte vi egne WFS-utsnitt med 620 m i hver retning fra opprinnelig kai og klippet skrogmålingen til 590 m radius. Samme kilde, lisens og begrensninger som over. Ingen av forsøkene viser ferdig 3D eller verifiserer hele sjøbunnen.
+
+### Hva 3D faktisk tegner ved kaia (143, 17.12)
+
+[Se skroget ved Ålesund verft og fire dybdemålinger](autonav-benk/kaiprofil143.svg)
+
+**Stopp før havneendring.** Den forrige prøven viste at båtene kom fram i spillet. Nå har vi målt ved selve kaiene også. Rundt Ålesund verft overlapper det beregnede skrogsporet med kartlagt tørrfall på **80 av 80** turer uten renner. Ved mottaket i andre enden er tallet **0 av 80**. En endring som bare fjerner renna kan fortsatt la spilleren seile over tørrfall. En endring som bare gjeninnfører tørrfall, kan sperre en båt inne.
+
+**Hvor på turen.** Klipp de samme skrogsporene fra forrige prøve til 90 m rundt hvert anlegg. Verftet ligger ved (292565, 1091737) i spillets meter. Tallene i id-en `sv292732_1091800` er ikke dagens plassering. Fra midten av kaikanten er det ca. 210 m til nærmeste del av renna. Det forrige kartutsnittet på 80 m rundt renna dekket ikke verftet. Skrogets overlapp med tørrfall er 24–111 m² per tur. Båtens første registrerte midtpunkt ut eller siste inn lå på tørrfall i 38 av 40 turer ved hver vannstand. De to øvrige ved hver vannstand ville vært oversett om vi bare målte midtpunktet. Overlapp i kartplanet sier ikke hvor mye vann det er over tørrfallet ved høyvann.
+
+**Punkter ved sjøkartnull, uten renner.** Målt i meter fra midten av kaikanten langs normalen ut fra anlegget, eller i de angitte spillkoordinatene. Ekkolodd er dybden som instrumentet regner ut før avrunding ved denne vannstanden. Autonav er dybdeoppslaget i den nye planleggeren, før sikkerhetsmarginer og andre hindringer.
+
+| Sted | Kartverket | Ekkolodd | Autonav | 3D-nett |
+|---|---|---:|---:|---:|
+| Ålesund verft, 5 m ut | Tørrfall | 11,74 | 11,74 | 11,74 |
+| Ålesund mottak, 10 m ut | 6–7 | 14,62 | 14,62 | 5,34 |
+| Kamøyvær, første punkt fra forrige prøve | 5–10 | 4,93 | 4,93 | 4,93 |
+| Kamøyvær, andre punkt fra forrige prøve | 5–10 | 5,17 | 0,62 | 1,62 |
+| Kamøyvær, grunna (1143097,636 / 132387,757) | 2,08 | 4,93 | 4,93 | 4,93 |
+
+**Tre mekanismer vi målte hver for seg**
+
+- `UNIT_Y` og `UNIT` i `01-world.js` angir 13 og 6,6 m under middelvann. Ved verftet blir 13 − 1,26 ≈ 11,74 m ved sjøkartnull. `unitDredge` i `07-harbours.js` løfter dybdetallet i seilasen til minst denne verdien i bassenget. `unitTerr` i `03-berths-naust.js` senker terrenget uavhengig av denne beregningen. Ved mottaket i Ålesund starter seilasen allerede på 14,62 m. 3D-bunnen ender på 5,34 m. På grunna i Kamøyvær gir begge motorene for dybde samme feil mot sjøkartet. Alle fire skrogsporene med 21 m i forrige prøve dekket grunna.
+- `pocketHit` gir unntak fra strandprofilen i kaibassenget. Tallene −1,80 og 0,62 m i forrige prøve gjaldt en **flyttet** kai med unntakene slått av. I samme lokale variant målte vi nå 4,93 m i 3D ved begge punktene. `unitTerr` var fremdeles aktiv. Med opprinnelig kai er første punkt inne i bassenget og andre utenfor. En verdi fra strandprofilen alene sier ikke hva spilleren ser.
+- Ved andre punkt i Kamøyvær er det 1,39 m til utsiden av renna. `renneH` i `02-mesh-terrain.js` skråner opp utenfor renna. `farbRenneD` i `17-farbar.js` stopper ved radiusen. Med renna blir terrengfunksjonens dybde **3,74** og den tegnede trekantens **3,58**. Uten blir de **0,62** og **1,62**. Ekkolodd og autonav står på henholdsvis 5,17 og 0,62 i begge prøver. Forskjellen mellom terrengfunksjon og trekant kommer av at `unitPatch` bruker `nearSurf` og interpolerer mellom punkter i terrengnettet.
+
+**Gjenta med lokalt bygg og Playwright.** I bygg `e741d5e07a38` målte vi både i separate byggkopier og med verktøyet. Ingen endring av lagrede spill eller spillerdata.
+
+```sh
+KYST_DIST=dist-vec python3 tools/autonav/kaiprofil.py sv292732_1091800 mM317 --without-channels
+KYST_DIST=dist-vec python3 tools/autonav/kaiprofil.py mTF9 --point 1143092.37323 132369.00039 --point 1143088.54580 132360.62983 --point 1143097.636 132387.757 --without-channels
+```
+
+Utelat `--without-channels` for å måle med rennene. `renne0` alene slår bare av rennene i 3D. Verktøyet observerer indeksene til den tegnede `UPATCH` i WebGL og interpolerer høyden i trekanten ved hvert punkt. Høyden over middelvann regnes om med `-h - tideZC(p)`. `mesh: null` betyr ingen trekant, blant annet under kaiblokka. Det er ikke en dybde på null. Ingen måling av kaidekke, peler, bølger, steiner, hele 3D-bildet eller spillerens skjerm. Kartverket WFS som over. Verftets eget utsnitt var [42100, 6957800, 43000, 6958700] i EPSG 25833. Tørrfall og dybdeintervaller er ikke loddskudd.
+
+**Neste forsøk, isolert.** Finn først faktisk anlegg ved Ålesund verft. Nærmeste `KaiBrygge` i uttrekket ligger 117 m fra spillets kaimidte. Ikke anta at den tilhører verftet. Sammenlign med ortofoto, anleggets navn og kystlinjens alder. Skill mellom kartlagt kaifront, brygge på peler, molo og naturstrand. WFS skiller objektene, men sier ikke alene om en kant er loddrett eller om en naturlig strand er sand eller bratt fjell. Kontroller landhøyder mot terrengdata og sjø mot dybdepunkter, grunner og tørrfall. Hold usikre områder synlige i målingen. Prøv én dokumentert plassering mot 3D, instrument, planlegger, manuell seilas og inn- og utseiling fra gamle lagringer før det endres noe felles. Ingen nye inngrep i terrenget på dette grunnlaget.
