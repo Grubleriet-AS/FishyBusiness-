@@ -143,6 +143,15 @@ function planMake(){
     for (const [M, sz] of [[T2, c2], [T4, c2 * 2]]) for (const [kk, t] of M){ if (t.none) continue; const fz = kk % 100003, fx = (kk - fz) / 100003, x0 = fx * N * sz, z0 = fz * N * sz;
       for (let k = 0; k < N * N; k++){ if (t.g[k] === Infinity) continue; const i = Math.floor((x0 + (k % N + 0.5) * sz - CO.x0) / c), j = Math.floor((z0 + (Math.floor(k / N) + 0.5) * sz - CO.z0) / c); if (i < 0 || j < 0 || i >= W || j >= H) continue; tn[j * W + i] = 1; if (t.st[k] !== 2) pn[j * W + i] = 1; } }
     let ch = 0; for (let q = 0; q < n; q++) if (tn[q]){ if (!LT[q]){ LT[q] = 1; ch++; } if (!pn[q] && !LC[q]){ LC[q] = 1; ch++; } } return ch; };
+  // Reflect the goal across each edge: the shortest distance via any edge is
+  // a lower bound for a trip outside the chart. If the learned detour is longer,
+  // ask for more chart now, before a second full search. This only guides the
+  // search. It never closes water, shortens its budget or replaces the hull check.
+  function viaEdge(){
+    const x = J.a[0] + J.b[0] - 2 * CO.x0, z = J.a[1] + J.b[1] - 2 * CO.z0;
+    const dx = Math.min(x, 2 * CO.W * CO.c - x), dz = Math.min(z, 2 * CO.H * CO.c - z);
+    return hh(sx, sz) / (J.w || 1) > Math.min(Math.hypot(dx, J.b[1] - J.a[1]), Math.hypot(dz, J.b[0] - J.a[0]));
+  }
   // (wider cells of the chart's, given when the way round was not within the first: what the search has seen is put on them as on
   // those before; none to give, and the search goes on with what it has)
   function co(c){ if (c){ J.co = c; CO = c; LT = null; learn(); coarse(); } else J.coDone = true; reset(); }
@@ -208,7 +217,8 @@ function planMake(){
     if (CO && decks < 4 && learn()){ decks++; coarse();
       // (and where that leaves her no way to the goal over the cells she was given, the way round lies outside them: wider ones are asked for)
       const i = Math.floor((J.a[0] - CO.x0) / CO.c), j = Math.floor((J.a[1] - CO.z0) / CO.c); let ok = false; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++){ const x = i + a, z = j + b; if (x >= 0 && z >= 0 && x < CO.W && z < CO.H && CD[z * CO.W + x] < Infinity) ok = true; }
-      if (!ok && !J.coDone) return {needCo:true}; reset(); return {again:true}; }
+      if (!J.coDone && (!ok || (far && decks === 1 && !(J.dig && !J.side) && viaEdge()))) return {needCo:true};
+      reset(); return {again:true}; }
     if (far) return {why:'for langt', at:[bxm, bzm], cause:cs, exp, decks, refined, fineN};
     if (behind && (cs === 'grunt' || cs === 'trangt') && refined < 3 && behind.some(q => q[2] === 2)){ refined++; for (const q of behind) fineAt(q[0], q[1], 60); fineAt(bxm, bzm, 60); reset(); return {again:true}; }
     return {why:'ingen vei', at:[bxm, bzm], cause:cs, exp, decks, refined, fineN}; }
@@ -622,17 +632,22 @@ function* planHavnG(bp, goal, L, B, free, o){ o = o || {}; const HV = PLAN.havn,
   const take = () => { const k = hi[0], lf = hf.pop(), lk = hi.pop(), m = hf.length; if (m){ let i = 0; for (;;){ let q = 2 * i + 1; if (q >= m) break; if (q + 1 < m && hf[q + 1] < hf[q]) q++; if (hf[q] >= lf) break; hf[i] = hf[q]; hi[i] = hi[q]; i = q; } hf[i] = lf; hi[i] = lk; } return k; };
   const hh = (x, z) => Math.max(0, Math.hypot(goal.x - x, goal.z - z) - tol) * kMin;
   best.set(key(bp.x, bp.z, 0), 0); put(hh(bp.x, bp.z), 0); let n = 0, found = -1;
-  const add = (k, x, z, h, cost, len, mv, md) => { if (Math.hypot(x - bp.x, z - bp.z) > reach) return; const kk = key(x, z, h), ng = G[k] + cost + (MD[k] !== -1 && MD[k] !== md ? cuspC : 0), b = best.get(kk); if (b !== undefined && b <= ng + 1e-9) return;
+  const add = (k, x, z, h, cost, len, mv, md, clear) => { if (Math.hypot(x - bp.x, z - bp.z) > reach) return; const kk = key(x, z, h), ng = G[k] + cost + (MD[k] !== -1 && MD[k] !== md ? cuspC : 0), b = best.get(kk); if (b !== undefined && b <= ng + 1e-9) return;
+    // Only test a move that can improve the queue. A rejected or blocked
+    // move must not set best: another approach to this pose may be clear.
+    if (!clear()) return;
     best.set(kk, ng); const i = X.length; X.push(x); Z.push(z); Hh.push(h); G.push(ng); GL.push(GL[k] + len); par.push(k); MV.push(mv); MD.push(md); put(ng + hh(x, z), i); };
   while (hf.length){ const k = take(), x = X[k], z = Z[k], h = Hh[k]; if (G[k] > best.get(key(x, z, h)) + 1e-9) continue;
     if (h === hg && Math.hypot(goal.x - x, goal.z - z) <= tol){ found = k; break; }
     if (++n > maxN) break; if (!(n & 31)) yield;
     const psi = bp.hd + h * dphi, sn = Math.sin(psi), cs = Math.cos(psi);
     for (const dir of [1, -1]){ const md = dir > 0 ? 0 : 1, kc = dir > 0 ? kA : kS;
-      { const nx = x + dir * step * sn, nz = z - dir * step * cs; if (free(nx, nz, psi) && free((x + nx) / 2, (z + nz) / 2, psi)) add(k, nx, nz, h, step * kc, step, null, md); }   // (and half way: a corner she slides past between the two)
+      { const nx = x + dir * step * sn, nz = z - dir * step * cs; add(k, nx, nz, h, step * kc, step, null, md,
+          () => free(nx, nz, psi) && free((x + nx) / 2, (z + nz) / 2, psi)); }   // (and half way: a corner she slides past between the two)
       for (const sg of [1, -1]){ const h2 = (h + sg + NB) % NB, p2 = bp.hd + h2 * dphi, cx = x + dir * tt * sn, cz = z - dir * tt * cs, ex = cx + dir * tt * Math.sin(p2), ez = cz - dir * tt * Math.cos(p2);
-        if (free(((x + ex) / 2 + cx) / 2, ((z + ez) / 2 + cz) / 2, psi + sg * dphi / 2) && free(ex, ez, p2)) add(k, ex, ez, h2, arc * kc * 1.15, arc, [cx, cz], md); } }
-    if (Math.hypot(x - bp.x, z - bp.z) <= near) for (const sd of [1, -1]){ const nx = x + sd * sl * cs, nz = z + sd * sl * sn; if (free(nx, nz, psi)) add(k, nx, nz, h, sl * HV.kSide, sl, null, sd > 0 ? 3 : 2); } }
+        add(k, ex, ez, h2, arc * kc * 1.15, arc, [cx, cz], md,
+          () => free(((x + ex) / 2 + cx) / 2, ((z + ez) / 2 + cz) / 2, psi + sg * dphi / 2) && free(ex, ez, p2)); } }
+    if (Math.hypot(x - bp.x, z - bp.z) <= near) for (const sd of [1, -1]){ const nx = x + sd * sl * cs, nz = z + sd * sl * sn; add(k, nx, nz, h, sl * HV.kSide, sl, null, sd > 0 ? 3 : 2, () => free(nx, nz, psi)); } }
   // (why there is none, for the plan's own account and the bench: her berth itself is shut to her, the place on the way is, the
   // search came to its cap, or there is no way between them within reach)
   if (found < 0){ let w = 'stengt'; try { w = !free(bp.x, bp.z, bp.hd) ? 'plassen' : !free(goal.x, goal.z, goal.psi) ? 'målet' : n > maxN ? 'taket' : 'stengt'; } catch (e){} PLAN.hvWhy = w + ':' + n; return null; }

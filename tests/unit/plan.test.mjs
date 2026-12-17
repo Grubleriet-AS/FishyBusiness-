@@ -141,6 +141,18 @@ export default function (t){
   t.ok(med.PL.left(100, 300) > 1100 && med.PL.left(100, 300) < 1327 * 1.08 && uten.PL.left(100, 300) < 650, 'fra starten vet søket at det er over 1 100 m igjen (veien er 1 327), ikke 600 som den rette linja sier', [med.PL.left(100, 300), uten.PL.left(100, 300)]);
   console.log('plan: rundt en lang øy (' + (uten.path ? len(uten.path).toFixed(0) : '-') + ' og ' + (med.path ? len(med.path).toFixed(0) : '-') + ' m), ruter sett på uten og med sjøkartets avstand: ' + uten.exp + ' og ' + med.exp + ', fliser ' + uten.asked + ' og ' + med.asked);
 
+  // A deck closes the only shortcut through the island. The small chart ends at
+  // z=400 and shows a long way north. On the wider chart the south end is nearer.
+  {
+    const island = (x, z) => Math.abs(x - 400) < 40 && z >= -140 && z < 560 && Math.abs(z - 300) >= 30;
+    const big = chart(island, 20), small = {...big, H:40, v:big.v.slice(0, 40 * big.W)};
+    const sea = world(island, null, (x, z) => Math.abs(x - 400) < 8 && Math.abs(z - 300) < 30 ? 8 : 255);
+    const job = {a:[180, 300], b:[620, 300], w:1.15, maxExp:6000, co:small};
+    const wide = solve(sea, {...job, coBig:big}), fallback = solve(sea, job);
+    console.log('plan: lav bru, stort og lite kart', ...[wide, fallback].map(r => r.path ? [len(r.path), r.exp] : r.why));
+    t.ok(wide.path && wide.path.some(p => p[1] >= 560) && len(wide.path) < 800, 'lav bru: ber om mer kart når veien utenfor kan være kortere', wide.path);
+    t.ok(fallback.path && fallback.path.some(p => p[1] <= -140), 'uten større kart går det fortsatt rundt nordenden', fallback.path);
+  }
   // the same sound with a wide opening 300 m to the side (the independent control's case, 24.11.2026): the way goes through the sound, not
   // round by the opening, because the first search (only what is solid shuts a cell) shows where the fine cells are needed
   const gap2 = (x, z) => Math.abs(x - 400) < 4 && Math.abs(z - 100) > 6.5 && !(z > 380 && z < 440);
@@ -289,6 +301,17 @@ export default function (t){
       // open water: straight ahead, no astern, no sideways
       let h = run({x:0, z:0, hd:Math.PI / 2}, {x:60, z:0, psi:Math.PI / 2}, () => true);
       t.ok(h && h.pts.length === 2 && modes(h.pts) === '0' && Math.abs(h.len - 60) < 4, 'havnesøket i åpent vann: rett fram, bare forover', h && [h.pts.length, modes(h.pts), h.len]);
+      // Backtracking to the starting pose costs more than staying there. Only
+      // candidates that can enter the queue need the expensive hull checks.
+      {
+        let back = 0, mid = 0;
+        const r = run({x:0, z:0, hd:0}, {x:0, z:-60, psi:0}, (x, z, psi) => {
+          if (!psi && !x && !z) back++;
+          if (!psi && !x && z === -1.5) mid++;
+          return true;
+        });
+        t.ok(r && !back && mid > 0, 'sjekker midtpunktet framover, slipper å prøve returen til start', [back, mid]);
+      }
       // a quay along her port side (north of her, 0.4 m off): she may not touch it with any corner, and the goal lies astern and out
       const quay = (x, z, psi) => hull(x, z, psi).every(c => c[1] > -(Bm / 2 + 0.4) + 0.05);
       h = run({x:0, z:0, hd:Math.PI / 2}, {x:-40, z:40, psi:Math.PI * 1.25}, quay);
