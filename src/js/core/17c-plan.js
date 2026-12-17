@@ -310,12 +310,19 @@ function planBlockOf(hit, boat, side, c2, tries, seen){ const key = hit.what + '
 // and the check of the bane ask the same of the same place: with the whole berth let through within 0.9 of her length and the full
 // margin asked from there, the check found the manoeuvre «in the quay» a metre past that line, and it was thrown away at 66 of 77
 // harbours for the skiff on the way in (--alle, 28.11.2026); and within the line her stern could swing through the quay
-function planSkip(h, X, Z, a, b, own, L, dig, zn){ const nearE = (x, z, r) => Math.hypot(x - a[0], z - a[1]) < r || Math.hypot(x - b[0], z - b[1]) < r;
+// At an ordinary point at sea she has no berth. The two ends are independent, including on
+// a way from a quay to a fishing ground. The local harbour search only asks about one berth
+// (both points are that same berth), and a dredging survey keeps its own rules.
+function planSkip(h, X, Z, a, b, own, L, dig, zn, ends){
+  const atA = !ends || dig || (!!ends.from && !(ends.seaA && (h.box || h.R)));
+  const atB = !ends || dig || !!ends.to;
+  if (!atA && !atB) return false;
+  const nearE = (x, z, r) => (atA && Math.hypot(x - a[0], z - a[1]) < r) || (atB && Math.hypot(x - b[0], z - b[1]) < r);
   if (h.what === 'grunn') return dig || nearE(h.x, h.z, own); if (h.box) return nearE(h.x, h.z, own); if (h.R) return nearE(h.x, h.z, own + h.R);
   if (!zn || (!zn.a && !zn.b)) return planTouchP(h) ? nearE(h.x, h.z, own) : nearE(X, Z, 0.9 * L);
   for (const [E, z] of [[a, zn.a], [b, zn.b]]){ if (!z) continue; const D = Math.hypot(X - E[0], Z - E[1]), f0 = 0.5 * L; if (D >= z.r) continue;
     return (h.d || 0) >= (D <= f0 ? z.n0 : z.n0 + (zn.side - z.n0) * (D - f0) / Math.max(1e-6, z.r - f0)) - 1e-9; }
-  const o1 = (x, z, r) => (!zn.a && Math.hypot(x - a[0], z - a[1]) < r) || (!zn.b && Math.hypot(x - b[0], z - b[1]) < r);
+  const o1 = (x, z, r) => (atA && !zn.a && Math.hypot(x - a[0], z - a[1]) < r) || (atB && !zn.b && Math.hypot(x - b[0], z - b[1]) < r);
   return planTouchP(h) ? o1(h.x, h.z, own) : o1(X, Z, 0.9 * L); }
 // Whether a bane of len m is a clear detour, held against the way the search first found with only what is solid shutting a cell
 // (h0 m, planMake's preDone: land and a deck too low for her, on the field's own cells, pulled straight). No reference is asked,
@@ -379,7 +386,8 @@ async function planBane(a, b, type, opt){ const t0 = performance.now(), ty = typ
   // (the water under her counts the same way, by where it is: a naust's slip is dry under her for some metres. The bench has the same
   // rule for what its observer sees of the water; what the game itself calls a grounding always counts there)
   // (opt.seaA: she starts where she lies at sea, styrLeg: no vessel by that end is her own berth's, so one she stopped for is gone round, not through)
-  const skip = (h, X, Z) => opt && opt.seaA && (h.box || h.R) ? planSkip(h, X, Z, [bx, bz], [bx, bz], own, boat.L, false, null) : planSkip(h, X, Z, [ax, az], [bx, bz], own, boat.L, !!(opt && opt.dig), zn);   // (zn: by a berth she manoeuvres at, her own quay by how near she is it, not let through whole; set below, when the map round the ends is in)
+  const ends = opt || {}, endA = [ax, az], endB = [bx, bz];
+  const skip = (h, X, Z) => planSkip(h, X, Z, endA, endB, own, boat.L, !!ends.dig, zn, ends);
   // (the worker keeps the tiles it was given: thrown when the map has changed since, more of it come in or a channel dug, and when they are many)
   { const fv = farbFieldVer(); if (PLAN.ver !== fv || PLAN.sent > 300){ await send({op:'reset'}); PLAN.ver = fv; PLAN.sent = 0; } }
   let r = await send({op:'start', J}), tiles = 0, tries = 0, exp = 0, boatShut = null; const shut = [], gv = {tries:0, boats:0};   // (shut: what the check on the geometry found and shut, for the answer)

@@ -151,6 +151,19 @@ export default function (t){
     t.ok(K.planSkip(Object.assign({}, ship, {x:1040, z:30}), 1030, 10, a, b, own, 45.4, false), 'med midten innenfor er hun det');
     t.ok(K.planSkip({what:'båt', id:'båt#1080,0', x:1080, z:0, R:20}, 1050, 0, a, b, own, 45.4, false), 'en bøye regnes etter kanten av sirkelen hun svinger på');
     t.ok(!K.planSkip({what:'grunn', id:'1,2', x:500, z:0}, 500, 0, a, b, own, 45.4, false) && K.planSkip({what:'grunn', id:'1,2', x:500, z:0}, 500, 0, a, b, own, 45.4, true), 'grunt vann midt på veien teller, unntatt når det graves'); }
+  // Sørarnøy: a waypoint in the sea was given the same exemption as a berth.
+  {
+    const a = [0,0], b = [100,0], dep = {from:{hd:0}, to:null}, arr = {from:null, to:{hd:0}};
+    const skip = (h, x, ends) => K.planSkip(h, x, 0, a, b, 15, 10, false, null, ends);
+    const shoal = {what:'grunn', x:99, z:0};
+    t.ok(!skip(shoal, 99, {}), 'grunt sjøpunkt uten kai avvises');
+    t.ok(!skip(shoal, 99, dep), 'kai ved avgang gir ikke unntak ved målet');
+    t.ok(!skip({what:'land', x:1, z:0}, 1, arr), 'avgang ute i sjøen har ikke kaifritak');
+    t.ok(!skip({what:'brupilar', x:100, z:0}, 99, dep), 'pilar ved punkt i sjøen teller');
+    t.ok(!skip({what:'båt', R:3, x:101, z:0}, 99, dep), 'båt ved punkt i sjøen teller');
+    t.ok(skip(shoal, 99, arr), 'slippen ved eget naust beholder regelen for grunt vann');
+    t.ok(!K.planSkip(shoal, 99, 0, a, b, 15, 10, false, {side:2,a:{r:15,n0:0.2},b:null}, dep), 'manøver i den andre enden er ikke kaifritak');
+  }
   // by a berth she manoeuvres at (zn, G2): her own quay is not let through whole; how near she may be it grows evenly from the berth
   // (the skiff at 66 of 77 harbours on the way in, --alle 28.11.2026: the whole quay let through within 0.9 of her length and the
   // full 2 m asked from there, so the manoeuvre the search found was «in the quay» a metre past that line in the check)
