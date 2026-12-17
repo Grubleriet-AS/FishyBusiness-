@@ -96,6 +96,7 @@ SETUP = r"""([type, hh, low]) => { TAB.held = true; if (low){ tideH = (H, p) => 
       acc = 0; lastWall = Date.now();
       while (S.t - T0 < limit){
         if (!simAreaReady()){ await mapNeed(b.pos, 4); await new Promise(r2 => setTimeout(r2, 20)); continue; }
+        const waitingSince = S.plan && S.plan.b2w ? performance.now() : null;
         if (R.styrTicks != null && styrOn(S.plan) && dynLive()) R.styrTicks++;
         dynTick(0.25); acc += 0.25 * simRate() / 60; lastWall = Date.now(); while (acc >= 1){ step(); acc -= 1; }
         // what she struck, and where: every knock the model counts (b.hits), with her position then (the log says only «støt»)
@@ -103,12 +104,15 @@ SETUP = r"""([type, hh, low]) => { TAB.held = true; if (low){ tideH = (H, p) => 
         // a collision with a vessel (sjvBlow, S.clashes): where, at what speed, in a harbour or not, and what Autonav's giving way and the warning stood at then
         if (SJV.nClash > C0 + (R.clash || []).length){ const c = S.clashes[S.clashes.length - 1], l = natLL(b.pos), O = SJV.own, W = SJV.warn, pl2 = S.plan; let left = 0; if (pl2) for (let j = pl2.idx; j < pl2.wps.length; j++) left += dist(j === pl2.idx ? b.pos : pl2.wps[j - 1], pl2.wps[j]);
           R.clash = (R.clash || []).concat([{name:c.name, kn:c.kn, ll:[+l.lat.toFixed(5), +l.lon.toFixed(5)], harb:inHarbour(b.pos), sit:c.sit, law:c.law, own:O ? [O.why, O.slow, O.t1 != null] : null, warn:W ? [W.sit, W.give, W.cpa, +W.tcpa.toFixed(2)] : null, left:+left.toFixed(2), oth:(() => { try { const n = npcStates(S.t / 60).find(q => String(q.id) === c.id); return n ? [n.type, n.cls, +(n.v || 0).toFixed(1), n.st || null, Math.round(dist(n.p, b.pos) * 1000)] : null; } catch (e){ return String(e).slice(0, 40); } })()}]); }
-        // (the page's own time between: every 400 steps, and while a way round is being looked for (sailReplan) 40 ms a step of a quarter
-        // of a game second, the game's own pace (a game second is a sixth of a real one), where a frame gives the search its slice; before
-        // 14.11.2026 the search had a slice every 100 game seconds here and did not answer in the minutes she waited, Hestnes)
-        // Give a pending Autonav 2 search the same frame time. The game clock
-        // still advances, including the normal limit on waiting for the search.
-        if (S.plan && (S.plan.replan || S.plan.b2w)) await new Promise(r2 => setTimeout(r2, 40));
+        // dynTick takes wall seconds. simRate already scales the game clock.
+        // Only pace the pending Autonav 2 search in real time: 40 ms for a
+        // 250 ms frame ran out its 30 game minutes at Narvik before it answered.
+        if (S.plan && S.plan.b2w){
+          const used = waitingSince == null ? 0 : performance.now() - waitingSince;
+          await new Promise(resolve => setTimeout(resolve, Math.max(0, 250 - used)));
+        }
+        // Keep the separate sailReplan delay (Hestnes, steg 126).
+        else if (S.plan && S.plan.replan) await new Promise(r2 => setTimeout(r2, 40));
         else if (++k % 400 === 0) await new Promise(r2 => setTimeout(r2, 0));
         if (!R.outPt && b.status === 'sailing' && dist(b.pos, from) >= 1.5){ R.outPt = {x:b.pos.x, y:b.pos.y}; }   // (where the way in starts: on her own way out, 1.5 km off)
         if (b.status === 'aground'){ stuck = 'aground'; break; }
