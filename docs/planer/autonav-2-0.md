@@ -1081,3 +1081,50 @@ I alle fire trekker `farbUnder` fra høyeste astronomiske tidevann lokalt ved br
 - Sjarken måtte rundt Hønebrua på kortprøven. Ingen av de seks rutene mellom Sandshamn og verftet krysset denne brua. Ved Marøyvegen tok også skiffen omveien med 5,05 m. Undersøk bredde, pilarer og dybde før en konklusjon om årsaken.
 
 **Seilas i D.** Kystbåten seilte til verftet i Ålesund og til utstyrsbutikken ved Reine, begge veier med modell og bakgrunn. Benkens observatør sjekket dekket mot modellhøyde pluss 1 m med lokalt høyvannsfratrekk på dekket. Alle åtte turene endte i havn uten treff, inngrep eller sidefeil. Spillet brukte 19/20 og 17/18 spillminutter i Ålesund og 26/26 og 25/25 ved Reine (modell/bakgrunn). Alle 85 sammenligninger med `--hopptid` ga 5 kr både med beregnet og faktisk gjenværende tid, inntil tre spillminutters avvik. Bare minsteprisen ble prøvd. Ingen kjøp, ingen endring i 3D, spillregler eller Hopp.
+
+### 17.12.2026 · Det spilleren ser under brua
+
+Jonas vil at land, dybder, høyder og bredder i 3D skal stemme med de beste dataene vi har. Han er skeptisk til å grave for å få en båt gjennom. **Hold igjen rennene i #800 til de er vurdert hver for seg.** En faktisk mudret lei kan ha en målt dybde. At en båt trenger en bestemt dybde, sier ingenting om hva som finnes på stedet.
+
+Kjør `KYST_DIST=dist-vec python3 tools/autonav/brusnitt.py` mot et lokalt, ukomprimert bygg med kartpakkene. Bruk `--strek bru-straumen,bru-maroyvegen` for de to sundene. I bygg `e741d5e07a38` ga 15 strekninger 17 brudekker, 37 snitt og 9 368 posisjoner i vann. Vi prøvde skiff, sjark og kyst21 vinkelrett på brua, begge veier, med og uten høydekrav. Pilarene står i begge prøvene. En fri posisjon er ingen garanti for sammenhengende lei.
+
+**3D og hindringer.** Verktøyet henter geometrien fra `bridgeInto` i en separat kopi av 3D-koden med vanlig terreng, uten finlaget. Det måler laveste underside per del over vann, trekker fra samme lokale høyvann som `obsBridge` og sammenligner de høyeste resultatene. De var ulike ved alle 17 dekk. Dette er modellmål, ingen fasit for virkelig fri høyde. Ingen skjermbilder eller måling på enhet.
+
+| Bru | 3D (m) | Hindring (m) |
+| --- | ---: | ---: |
+| Karmsund | 44,41 | 24,37 |
+| Steinvåg | 14,77 | 4,71 |
+| Storvalen | 9,59 | 7,01 |
+| Nærøysund | 53,59 | 23,46 |
+
+3D bruker terrenget ved landfestene, minst 1 m. Hindringen starter på 1 m i begge ender. Begge legger til en bue ut fra lengden. Tre pilarer i vann stenger uten å bli tegnet, én ved Hønebrua og én under hvert dekke ved Straumen. 3D utelater korte pilarer. Hindringen har også 40 cm tillegg på hver side av veibanen. Hold sikkerhetstillegg adskilt fra selve målet. Ved 141b må bru, lys (`lightBridgeY`), pilarer, rutesøk og kollisjon bruke samme profil. Fri høyde trenger egen kilde og referansenivå. Veibanens høyde alene er utilstrekkelig.
+
+**Bunnen.** Største forskjell i snittet mellom `terrH` omregnet til sjøkartnull og `farbDepth` ved samme delmidtpunkter var 6,30 m ved Marøyvegen og 0,91 m ved Straumen. Det sier at modellene er ulike. For å avgjøre hvilken som treffer best må vi sammenholde med dybdedata og oppløsning. Ved akkurat disse tre dekkene manglet alle fire nærmeste celler i 50 m-rutenettet en positiv dybde ved midten. `depthWater` bruker da naboene lenger ute. De ga 2 m ved begge bruene i Straumen og 13,33 m ved Marøyvegen (9, 21 og 10 m). Ingen av tallene bekrefter en farbar renne.
+
+**Forsøk bare i nettleserminnet**, med modellhøyde og én meter reserve som i D i forrige avsnitt.
+
+- Straumen. Selv med 20 m høyde under begge bruene fikk sjarken og kyst21 avslag for dybde på kortprøven. Med hypotetisk 3,82 m på begge buene fikk skiffen avslag med dagens søk. Da grovsøket sjekket dekket i en radius på 3,25 m for skiffen i stedet for 8 m, med full skrogkontroll beholdt, fant den vei. Åtte seilaser på kortprøven og Straumen–Engenes, begge retninger og begge motorer, uten treff eller inngrep. Avstand til Engenes 2,141 nautiske mil, retur 2,025. Dette forutsetter en høyde vi ikke har bekreftet. Med dagens bruer og høydevalg ga endringen av søket ingen nye ruter på 23 prøver.
+- Marøyvegen. Selv med 20 m høyde tok skiffen 2,690 nautiske mil. Uten høydekravet var 8 av 65 posisjoner frie under brua. På den ene siden var 0 av 55 frie ti meter unna og 0 av 71 tjue meter unna. Skroget traff land eller grunn. En hypotetisk renne på 46 m med 1,4 m dybde i forsøket med 5,05 m og mindre søkeradius ga 0,527 nautiske mil på kortprøven. Bøvågen–Marøy ble uendret. Dette isolerer dybde som en begrensning. Det gir ikke grunnlag for å grave. Ingen forsøksverdier er lagt inn i spillet.
+- `17c-plan.js cause` prøver lokalt å lette ett krav om gangen. Ved flere samtidige hindringer kan svaret bli «land i veien» selv om også dybden stenger. Motsatt vei kan søket treffe grensen for antall undersøkte ruter først. Skill mellom avbrutt søk og bekreftet hindring før avgang.
+
+### 17.12.2026 · Renner og havnedybde før fletting
+
+`src/data/renner.json` i `main` (`3c145b1ac`) og arbeidsgrenen har tre renner, samlet lengde ca. 432 m. Utkastet til #800 har åtte til fra `94317f0ac`, i alt ca. 1 203 m langs senterlinjene. Dybdene på 2,4 og 4,2 m er valgt for båt. Utkastet kobler rennene til både 3D og `depthNav` også uten prøvevalget. Ikke overfør resultatene til produksjon uten å sjekke hvilken kode som leser dataene der.
+
+I et lokalt forsøk brukte vi `benk.PREP` og `benk.ROUTE` med `BK.ny=true`, 3 m/s fra 225°, strekning og båt fra hver oppføring. Første side hadde alle 99 delene. På ny side tok vi bort alle med `farbDig('renne:' + k, null)` før første søk. Øvrige regler sto som før. Alle elleve ga rute med rennene.
+
+| Sted | Renne i main | Uten rennene i samme bygg |
+| --- | --- | --- |
+| Ålesund verft | Ja | Sjark 1,688 nautiske mil mot 1,687 |
+| Lindesnes, Træna | Ja | For grunt |
+| Kamøyvær | Nei | Kyst21 1,780 nautiske mil mot 1,761 |
+| Flatanger, Linesøya butikk, Mausund, Norddyrøy, Samuelsberg, Valderøya | Nei | For grunt |
+| Sykkylven verft | Nei | For trangt |
+
+**Andre inngrep blir stående i begge prøver.** `depthF` har egne regler for havneanlegg og kaiplasser. I `depthNav` gir `inHarbour` minst 4,35 m ved positiv dybde innen 600 m fra havnepunktet eller 350 m fra innseilingspunktet der det finnes. Rutesøket tar i tillegg hensyn til strandens skråning. Ekkoloddet bruker `depthNav`, dybdetall på kartet bruker `depthF`.
+
+Langs senterlinjene målte vi 645 punkt (starten av hver del og videre med høyst to meter mellomrom). Uten rennene ga havneregelen større dybde enn `depthF` i 255 punkt. Rennene økte deretter `depthNav` i 50 punkt, alle ved Flatanger. I rutesøket økte de `farbDepth` i 144 punkt, hvorav 94 allerede hadde nok dybde i `depthNav` før strandens skråning ble regnet inn. Senterlinjene dekker verken hele bredden eller alle mulige ruter.
+
+**Åtte turer uten rennene.** I en separat prøve fjernet vi også oppføringene i `RENNER.renner` i minnet før `benk.js` leste dem. Begge motorene nådde målet begge veier ved Ålesund verft og Kamøyvær uten inngrep. Ved Ålesund verft var det ingen registrerte treff. Uten renne ved Kamøyvær registrerte begge motorene på vei ut et treff mot fjæra 22–23 m fra start (71,04245° N, 25,89343° Ø). Vi gjentok avgangen og tok med råtreff før filteret i `BK.hit` og resultatlista. Treffet ble merket `own` og falt ut av den vanlige tellingen nær egen kai. Med renne var det borte. Ingen grunnstøting i spillet. Undersøk avstanden fra hele skroget til fjæra før ruten regnes som trygg.
+
+**Videre.** Finn hva som kommer fra kart, antatt strandprofil, plassert kai og kunstig dybde hvert sted. Kontroller også sidene av rennene. Ved for grovt grunnlag må trygg gjennomfart stå uavklart. Prøv annen seilingslinje og sjekk plasseringen av spillbygde kaier før en innseiling begrenses. Sjekk begge veier, også for båter i gamle lagringer. En spiller må ikke bli liggende fast som følge av oppryddingen. Hopp og manuell seilas må vurderes mot samme geometri.
