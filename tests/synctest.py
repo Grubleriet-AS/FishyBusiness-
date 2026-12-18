@@ -223,6 +223,10 @@ async def verified_switch(br):
         await b.wait_for_function("document.body.innerText.includes('Henter spillet fra')")
         await a.evaluate('cloudWake()')
         await a.wait_for_selector('#cgPlay')
+        await b.wait_for_selector('#cgCloud')
+        check(await b.evaluate("TAB.held && !!document.querySelector('#cgHere')") and not DB['side'],
+              'the previous device must choose before an unconfirmed save can be replaced')
+        await b.click('#cgCloud')
         await b.wait_for_selector('#cgTransferRetry')
         check(await b.evaluate("TAB.held && JSON.parse(saveRaw()).cash===8000 && !localStorage.getItem(KEY_PREV)")
               and not DB['side'], 'the only copy stays in place when its archive is refused')
@@ -321,6 +325,91 @@ async def receipts(br):
     finally:
         await ctx.close()
 
+async def rejected_start(br):
+    """A new device must not read or play a save until it has actually claimed the account."""
+    for failure in ['503', 'timeout', 'empty']:
+        DB.update(row=None, side=[], side_reply='ok', hist=[], calls=[])
+        ctx, pg, errs = await device(br, IOS)
+        try:
+            async def reject(route):
+                if failure == 'timeout': return await route.abort('timedout')
+                await route.fulfill(status=503 if failure == '503' else 200, body='{}' if failure == '503' else '')
+            await pg.route('**/rpc/save_claim', reject)
+            await pg.goto(GAME)
+            for _ in range(600):
+                if 'save_get' in DB['calls'] or await pg.locator('#cgTransferRetry').count(): break
+                await asyncio.sleep(.1)
+            blocked = await pg.locator('#cgTransferRetry').is_visible()
+            check(blocked and 'save_get' not in DB['calls'] and not await pg.evaluate('CLOUD.ready'),
+                  'new device stays blocked before save_get on claim '+failure, DB['calls'][:8])
+            if blocked:
+                await pg.unroute('**/rpc/save_claim', reject)
+                await pg.click('#cgTransferRetry')
+                await pg.wait_for_function("CLOUD.ready", timeout=90000)
+                check('save_get' in DB['calls'] and not errs, 'confirmed empty account starts after '+failure, errs)
+        finally:
+            await ctx.close()
+
+
+async def skipped_transfer(br):
+    DB.update(row=None, side=[], side_reply='ok', hist=[], calls=[])
+    ctx, pg, errs = await device(br, TAB)
+    try:
+        await boot(pg)
+        await pg.evaluate("""async()=>{S.intro=true; S.tut=0; S.t=925; S.cash=111111; save();
+          await cloudSaveSoon(false,true); S.cash=123456; S.t=1570; save();}""")
+        n = DB['calls'].count('save_put4')
+        for reason in ['late', 'revision', 'not ready', 'old server']:
+            state = await pg.evaluate("""async why=>{
+              TAB.held=false; passSet(false); cloudGateHide();
+              CLOUD.beatAt=Date.now()-(why==='late'?44782:1); CLOUD.ready=why!=='not ready'; CLOUD.noPut4=why==='old server';
+              await cloudPassed({active_dev:'other',active_name:'iPhone',active_since:new Date().toISOString(),
+                active_age:1,rev:TAB.rv+(why==='revision'?1:0)});
+              return [passState(),TAB.held,JSON.parse(saveRaw()).cash];
+            }""", reason)
+            check(state==['2',True,123456] and DB['calls'].count('save_put4')==n,
+                  'skipping a handoff protects the tablet game: '+reason,state)
+        await pg.evaluate("()=>{CLOUD.noPut4=false;CLOUD.ready=true;passSet(true,true);}")
+        await pg.reload()
+        await pg.wait_for_function("!!document.querySelector('#cgHere') || ("+READY+")",timeout=120000)
+        if not await pg.locator('#cgHere').count():
+            check(False,'reload asks before taking even this device’s own older account game',await pg.evaluate('S.cash'))
+            return
+        choices = await pg.evaluate("""()=>['cgHere','cgCloud'].map(k=>document.getElementById(k).innerText)""")
+        check('123 456' in choices[0] and '111 111' in choices[1] and '02:10' in choices[0] and '15:25' in choices[1]
+              and not DB['side'] and DB['row']['rev']==1, 'reload compares both balances and game times before changes',choices)
+        await shots(pg,'recovery','#cgHere')
+        DB['side_reply']='deny'
+        await pg.click('#cgHere')
+        await pg.wait_for_selector('#cgTransferRetry')
+        check(await pg.locator('#cgExport').is_visible() and DB['row']['rev']==1 and await pg.evaluate('JSON.parse(saveRaw()).cash===123456'),
+              'archive limit offers verified file backup without overwriting either game')
+        DB['side_reply']='ok'
+        await pg.click('#cgTransferRetry')
+        await pg.wait_for_function(READY+' && S.cash===123456',timeout=120000)
+        check(len(DB['side'])==1 and await pg.evaluate("async d=>(await codeRead(d)).o.cash",DB['side'][0]['data'])==111111
+              and DB['row']['summary']['cash']==123456 and not DB['hist'] and not errs,
+              'local choice keeps the exact account game and uploads without force',errs)
+    finally:
+        await ctx.close()
+
+
+async def serialization_failure(br):
+    DB.update(row=None, side=[], side_reply='ok', hist=[], calls=[])
+    ctx, pg, errs = await device(br, TAB)
+    try:
+        await boot(pg)
+        failed = await pg.evaluate("""async()=>{
+          S.cash=5500;save();SAVEFULL.raw=saveRaw();S.cash=8800;
+          const original=saveJson;
+          try{saveJson=()=>{throw new Error('synthetic serialization failure')};await saveCode({});return false}
+          catch(e){return true}finally{saveJson=original}
+        }""")
+        check(failed and not errs, 'full storage plus serialization error cannot send old bytes as a new save',errs)
+    finally:
+        await ctx.close()
+
+
 async def main():
     async with async_playwright() as p:
         br = await p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
@@ -330,7 +419,14 @@ async def main():
           S.cash = 123456; save(); return {rv:TAB.rv, text:cloudStatusText()}; }""")
         check(r['rv'] == 1 and DB['row']['device_name'] == 'Android-nettbrett' and DB['row']['active_dev'] and 'Lagret på kontoen kl.' in r['text'], 'the tablet saves: revision 1, and it has the game', r)
         # 2. the phone starts: takes the game, waits for the tablet's last state, and goes on exactly from it
-        B = await device(br, IOS); await B[1].goto(GAME)
+        B = await device(br, IOS)
+        # Make the handoff case start with a fresh beat even when the phone takes a long time to start.
+        # The skipped case below covers a stale beat separately.
+        async def before_claim(route):
+            await A[1].evaluate('cloudBeat(true)')
+            await route.fallback()
+        await B[1].route('**/rpc/save_claim',before_claim, times=1)
+        await B[1].goto(GAME)
         waited = True
         try: await B[1].wait_for_function("/Henter spillet fra Android-nettbrett/.test(document.body.innerText)", timeout=60000, polling=100)
         except Exception: waited = False
@@ -415,6 +511,9 @@ async def main():
         await A[0].close()
         await verified_switch(br)
         await receipts(br)
+        await rejected_start(br)
+        await skipped_transfer(br)
+        await serialization_failure(br)
         await br.close()
     print('FEIL: ' + ', '.join(bad) if bad else 'alt OK')
     if bad: raise SystemExit(1)
