@@ -7,7 +7,7 @@ Ved prøving av én kai kunne en skrivefeil gi null steder og grønne påstander
 - Tomt eller uegnet utvalg gir FEIL. En ukjent id avvises også sammen med en gyldig id.
 - En gyldig avgang er prøvd med kartpakker i den opprinnelige økta. Kontroll av planlagte rutestreker dekker begge retninger.
 - Bud, de elleve parene og plotterdiagnosen beskriver hva prøvene målte. De opprinnelige tallene og forbeholdene er sporbare.
-- Oppfølgingen begrenser diffen til denne planen og oppdaterer beskrivelsen i #812.
+- Siste oppfølging dokumenterer målingene, systemene og leserne i #812. Testkoden er uendret siden `05968215ee32`.
 
 ## Planlagte rutestreker og seilt bane
 
@@ -15,13 +15,29 @@ Utseilingen og innseilingen er to simuleringer. Innseilingen starter på sjøen 
 
 ## Slik gjentas prøven
 
-Bruk et bygg med kartpakkene for hele kysten og `KYST_LITE=1`. Sett `KYST_DIST` til bygget om det ligger utenfor `dist-vec`. `KYST_NOHIST=1` holder testhistorikken urørt.
+Bruk et bygg med kartpakkene for hele kysten og `KYST_LITE=1`. Sett `KYST_DIST` til bygget om det ligger utenfor `dist-vec`. Kommandoene nedenfor kjører skriptet direkte og skriver ingen testhistorikk. Ved kjøring gjennom `tests/run.py` beskytter `KYST_NOHIST=1` historikken. Kopier `tests/out/allesteder.json` etter hver seilprøve før neste kjøring erstatter fila.
 
 - `KYST_ALLE=ports KYST_ALLE_ID=finnsnes,ukjent python3 tests/allesteder.py` må avvise ukjent.
 - `KYST_ALLE=ports KYST_ALLE_ID=finnsnes,mN411 python3 tests/allesteder.py` prøver Finnsnes og Stamsund. Kontroller både antall steder og antall ruter. Med standardvalgene skal to steder med vellykket inn- og utseiling gi fire ruter der strekene mellom veipunktene kontrolleres før avgang.
 - `KYST_ALLE=ports KYST_ALLE_ID=finnsnes KYST_ALLE_ROUTE=1 python3 tests/allesteder.py` prøver å finne ruter. Den skal ikke si at båten seilte dem.
 
-I tillegg ble det satt inn et svar med bare et utelatt sted og en kunstig planlagt rutestrek over land kun ved retur, i egne lokale prøver. Ingen spillfiler, kart eller lagringer ble endret. De lokale avgangene er stikkprøver. En skade i en annen kjøring, som #141, må fremdeles undersøkes med sine vilkår.
+I tillegg ble det satt inn et svar med bare et utelatt sted og en kunstig planlagt rutestrek over land kun ved retur, i egne lokale prøver. Ingen spillfiler, kart eller lagringer ble endret. De lokale avgangene er stikkprøver. Registrer starttiden `h` og se etter skade i begge retninger selv når sluttstatus er `port`.
+
+## Stamsund på arbeidsgrenen 18. desember 2026
+
+Den opprinnelige stikkprøven i #812 oppga fire ankomster ved Finnsnes og Stamsund. Det er ikke bevart et entydig byggmerke for akkurat denne kjøringen. `4a2aad6989f0` gjelder den separate kystprøven nedenfor. En ankomst alene sier ingenting om skroget er helt.
+
+Ny prøve med spill fra `efc20c0e4ee3`, bygg `2ac6805edc6f` (`KYST_VEC=1`, 3 087 kartpakker), Playwright 1.63.0 og Chromium. Bruk `KYST_LITE=1 KYST_SEED=1 KYST_ALLE=ports KYST_ALLE_TYPE=kyst21 KYST_ALLE_TIDE=cd KYST_ALLE_VIS=1` og velg `KYST_ALLE_ID` i tabellen. Ingen Autonav 2-bryter. `h` er spilltimer fra prøvens start. Klokka går videre mellom stedene.
+
+| Testversjon | Utvalg | Stamsund h | Treff på utseilingen | Sluttkode |
+|---|---|---:|---|---:|
+| Arbeidsgrenen `efc20c0e4ee3` | `finnsnes,mN411` | 1,85 | Kai, 5,3 knop | 0 med FEIL |
+| #812 `bfb0c0029c1c` | `finnsnes,mN411` | 1,93 | Kai, 5,3 knop | 1 med FEIL |
+| #812 `bfb0c0029c1c` | `mN411` | 0 | Kai, 5,3 knop | 1 med FEIL |
+
+Med `finnsnes,ukjent` på samme bygg prøvde arbeidsgrenens test bare Finnsnes og ga OK med kode 0. #812 avviste `ukjent` med FEIL og kode 2 før seilas.
+
+Alle tre Stamsund-forsøkene registrerte skrogskade ved 68,12273° N, 13,84886° Ø på turen fra Stamsund mot Leknes verft. Sluttstatus var `port`. I #812 fikk alle fire etapper i prøveparet null utslag på rutestrekene før avgang. Skaden under seilas gir likevel rødt. `tests/run.py` fanger også den gamle prøvens FEIL-linje. Behold Stamsund som referanse for [#141](https://github.com/Grubleriet-AS/FishyBusiness-/issues/141) og arbeidet med Autonav 2.0. Disse forsøkene avgjør ikke hvordan #800 styrer.
 
 ## Ankomst og kontakt med hindringer
 
@@ -79,10 +95,12 @@ Den opprinnelige registreringen oppga ingen registrerte treff, fartøykollisjone
 
 ## Kilder og kontroll av rettingen
 
-Testkoden er kontrollert på `05968215ee32`, før dokumentrettingen. Styringsveien er kontrollert i koden fra [#800](https://github.com/Grubleriet-AS/FishyBusiness-/pull/800) ved `0b74349087d9` og i et lokalt bygg fra den koden med tilgjengelige kartpakker (`d58ba9761da5`). `29df7d2cdbbe` er versjonsmerket til det opprinnelige prøvebygget. Det eksakte bygget og råloggene for Bud, de elleve parene, kystprøven og plotterdiagnosen var ikke tilgjengelige i denne økta. Tallene er bevart fra den opprinnelige registreringen. Tabellens 11 rader summerer til 1 050 og 1 010 spillminutter, fire par tok lengre tid med valget på, og 22/22 teller turer med utslag på `styrTicks`. Kodekontrollen underbygger tolkningen av målene. Ingen ny seilprøve ble kjørt. [Byggmerket i build.mjs](../../build.mjs#L175-L179) · [Krysskontrollen av 05968215ee32](https://github.com/Grubleriet-AS/FishyBusiness-/pull/812#issuecomment-7834117885)
+Testkoden er kontrollert på `05968215ee32`, før dokumentrettingen. Styringsveien er kontrollert i koden fra [#800](https://github.com/Grubleriet-AS/FishyBusiness-/pull/800) ved `0b74349087d9` og i et lokalt bygg fra den koden med tilgjengelige kartpakker (`d58ba9761da5`). `29df7d2cdbbe` er versjonsmerket til det opprinnelige prøvebygget. Det eksakte bygget og råloggene for Bud, de elleve parene, kystprøven og plotterdiagnosen var ikke tilgjengelige i denne økta. Tallene er bevart fra den opprinnelige registreringen. Tabellens 11 rader summerer til 1 050 og 1 010 spillminutter, fire par tok lengre tid med valget på, og 22/22 teller turer med utslag på `styrTicks`. Kodekontrollen underbygger tolkningen av målene. Det ble ikke kjørt nye seilprøver ved den første dokumentrettingen (`bfb0c0029c1c`). Den senere stikkprøven i Stamsund er beskrevet ovenfor. [Byggmerket i build.mjs](../../build.mjs#L175-L179) · [Krysskontrollen av 05968215ee32](https://github.com/Grubleriet-AS/FishyBusiness-/pull/812#issuecomment-7834117885)
 
 ## Berørte systemer
 
 - `tests/run.py` leser `FEIL`, sluttkode og sidefeil. `report_contacts` er en utskrift med oppsummering fra de samme JSON-radene. Ingen test er endret i dokumentrettingen. [Testkjøreren](../../tests/run.py#L609-L628)
 - `tools/rorbu/siteout.py`, `tools/rorbu/rorbuvei.py` og `tools/steder/lukkflytt.py` leser `kind`, `id` og `why` i `allesteder.json`. `tests/kaiut.py` og `tools/autonav/benk.py` henter oppsettet før `main`. Benken bruker også `ALS.sail`, inkludert ventingen mens `b2w` pågår. [siteout.py](../../tools/rorbu/siteout.py#L69-L73) · [rorbuvei.py](../../tools/rorbu/rorbuvei.py#L103-L107) · [lukkflytt.py](../../tools/steder/lukkflytt.py#L142-L146) · [kaiut.py](../../tests/kaiut.py#L15-L18) · [benk.py](../../tools/autonav/benk.py#L65-L73) · [benk.js](../../tools/autonav/benk.js#L228)
-- Oppfølgingen av sluttkoder og ventetid i systemdokumentene hører til samordningen med [#806](https://github.com/Grubleriet-AS/FishyBusiness-/pull/806) og [steg 143](https://github.com/Grubleriet-AS/FishyBusiness-/pull/800). Opplysningene for steg 276 står her.
+- `tools/autonav/jakt.py` henter `SETUP`, `ONE`, `HAVNS`, `ONE_HAVN` og `NAUST` og legger observasjon rundt `ALS.sail`. Argumentene er uendret. Den samme ventingen ved `b2w` gjelder også her.
+- `tools/autonav/farsjekk.py`, `tools/autonav/grenser.py`, `tools/autonav/hvorfor.py` og `tools/autonav/renner.py` henter `SETUP` fra koden før `main`. De leser ikke sluttkoden fra en kjøring av `allesteder.py`. Kildesøk og lesing bekreftet at inngangene finnes med samme navn og argumenter.
+- Se [testing](../systemer/testing.md) for sluttkodene og [Autonav](../systemer/autonav.md) for klokka i testen.
