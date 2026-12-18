@@ -562,7 +562,7 @@ async def delayed_handoff(br):
           const original=cloudRefreshStatus;
           try {cloudRefreshStatus=()=>{throw new Error('synthetic render error')}; save();}
           finally {cloudRefreshStatus=original}
-          const ok=!SAVEFULL.at && JSON.parse(saveRaw()).cash===1000;
+          const ok=!SAVEFULL.at && JSON.parse(localStorage.getItem(KEY)).cash===1000;
           await cloudSaveSoon(false,true); S.cash=8000; save(); return ok;
         }""")
         check(refresh, 'a failed status redraw cannot turn a successful local save into a storage failure')
@@ -580,6 +580,12 @@ async def delayed_handoff(br):
         await b.wait_for_function("document.body.innerText.includes('Henter spillet fra')",timeout=60000)
         await a.evaluate('cloudWake()')
         await b.wait_for_selector('#cgVerified',timeout=80000)
+        check(await b.evaluate('''()=>{
+          const node=document.createElement('div'), boat='A<B &lt; C', summary={day:1,cash:1000,boat};
+          node.innerHTML=sumText(summary);
+          return node.innerText.includes(boat) && !node.children.length &&
+                 sumText(summary,null,true).includes(boat);
+        }'''), 'vessel name survives HTML and plain-text summaries exactly')
         check(len(pending)==1 and DB['row']['summary']['cash']==1000 and
               await b.evaluate("!CLOUD.ready && transferRevision()===1") and
               await a.evaluate("TAB.held && passState()==='2'"), 'both devices wait while the handoff is still pending')

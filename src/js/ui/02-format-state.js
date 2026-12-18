@@ -177,7 +177,8 @@ const saveQuota = e => !!e && (e.name === 'QuotaExceededError' || e.name === 'NS
 function saveFullTell(on, e){
   if (!on && !SAVEFULL.at){
     // Revoke a visible "you can switch" immediately, without waiting for the next phone render.
-    if (typeof cloudRefreshStatus === 'function') cloudRefreshStatus();
+    try { if (typeof cloudRefreshStatus === 'function') cloudRefreshStatus(); }
+    catch (err){ console.error(err); }   // Rendering must not turn a completed write into a storage error.
     return;
   }
   if (on){ if (!SAVEFULL.at){ SAVEFULL.at = Date.now(); try { CLOUD.bannerFold = false; } catch (e2){} } SAVEFULL.quota = saveQuota(e); }

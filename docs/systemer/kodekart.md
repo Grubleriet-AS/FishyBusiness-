@@ -3081,7 +3081,7 @@ the logo (src/brand/logo.svg, the user's anchor of 03.11.2026), filled with curr
 - **10** i18n
   - 123 `t(k, ...a)`
 
-## `src/js/ui/02-format-state.js` (358 linjer)
+## `src/js/ui/02-format-state.js` (359 linjer)
 
 ---------- formatting ----------
 
@@ -3114,24 +3114,24 @@ the logo (src/brand/logo.svg, the user's anchor of 03.11.2026), filled with curr
   - 164 `saveFreedTell(j, still)`
   - 175 `saveRaw()`
   - 177 `saveFullTell(on, e)`
-  - 187 `save()`
-  - 193 `saveStoreKb()`
-  - 194 `saveStoreKeys()`
-  - 198 `migrateV2(o)`
-  - 210 `load()`
-- **233** UI state
-  - 244 `booting()`
-  - 245 `loaderGone()`
-  - 254 `toastPlace(el)`
-  - 260 `toastClear()`
-  - 264 `awayQuiet()`
-  - 265 `toast(msg, ms)`
-  - 284 `rawCode(raw)`
-  - 288 `saveCode(attempt)`
-  - 309 `codeRead(code, manual = false)`
-  - 334 `loadCode(code, fromCloud = false)`
-  - 337 `loadDecoded({raw, o}, fromCloud)`
-  - 347 `loadFull(raw, e)`
+  - 188 `save()`
+  - 194 `saveStoreKb()`
+  - 195 `saveStoreKeys()`
+  - 199 `migrateV2(o)`
+  - 211 `load()`
+- **234** UI state
+  - 245 `booting()`
+  - 246 `loaderGone()`
+  - 255 `toastPlace(el)`
+  - 261 `toastClear()`
+  - 265 `awayQuiet()`
+  - 266 `toast(msg, ms)`
+  - 285 `rawCode(raw)`
+  - 289 `saveCode(attempt)`
+  - 310 `codeRead(code, manual = false)`
+  - 335 `loadCode(code, fromCloud = false)`
+  - 338 `loadDecoded({raw, o}, fromCloud)`
+  - 348 `loadFull(raw, e)`
 
 ## `src/js/ui/03a-chart.js` (226 linjer)
 
@@ -4191,7 +4191,7 @@ SOUND (the user's wish 03.10.2026)
   - 20 `wakeDrop()`
   - 21 `wakeSet(on)`
 
-## `src/js/ui/10f-cloud.js` (2128 linjer)
+## `src/js/ui/10f-cloud.js` (2129 linjer)
 
 THE CLOUD (04.10.2026; docs/lansering.md E and F)
 
@@ -4283,7 +4283,7 @@ THE CLOUD (04.10.2026; docs/lansering.md E and F)
   - 1008 `cloudStatus(s)`
   - 1009 `cloudStatusText()`
   - 1041 `saveSum(o)`
-  - 1054 `sumText(m, clock)`
+  - 1054 `sumText(m, clock, plain = false)`
   - 1065 `cloudKeptNote(where)`
   - 1070 `cloudLocalCopy(raw, prepare)`
   - 1078 `cloudSideRetry(copy)`
@@ -4309,40 +4309,40 @@ THE CLOUD (04.10.2026; docs/lansering.md E and F)
   - 1479 `transferBackup(raw, damaged = false)`
   - 1515 `transferResolve(cs, decoded, raw)`
   - 1553 `cloudReceive(live, now)`
-  - 1611 `cloudPlayHere()`
-  - 1625 `cloudCheckHead()`
-  - 1634 `cloudConflict(cl, moved)`
-  - 1694 `cloudLogout(anyway)`
-  - 1716 `cloudWipe()`
-  - 1726 `cloudOutAsk()`
-  - 1739 `cloudHist()`
-  - 1747 `cloudRestore(id)`
-- **1775** what is measured: the game's own functions, wrapped once they are all defined
-  - 1776 `cloudHooks()`
-- **1807** the account card in Settings
-  - 1808 `cloudCard()`
-  - 1833 `histRows()`
-  - 1851 `cloudAccountDel()`
-  - 1862 `cloudMediaDel()`
-  - 1868 `cloudAct(a, d)`
-- **1906** registering, for a guest: in the game's own words, never a wall before the third landing
-  - 1915 `guestHave()`
-  - 1921 `guestAsk(why)`
-  - 1947 `nameWhy(v)`
-  - 1964 `namesKept()`
-  - 1965 `namesKeep(o)`
-  - 1967 `namesApply()`
-  - 1975 `nameTake(n, quiet)`
-  - 1985 `nameCheck()`
-  - 2006 `nameSuggest()`
-  - 2015 `nameAsk(why, reason)`
-  - 2044 `guestOpenAsk()`
-  - 2054 `boatNameAsk(nm, ok, bad)`
-  - 2067 `nameNudge(force)`
-  - 2085 `guestNudge(step)`
-  - 2097 `guestLogin(src)`
-  - 2103 `guestRegister(signIn)`
-  - 2122 `guestGift()`
+  - 1612 `cloudPlayHere()`
+  - 1626 `cloudCheckHead()`
+  - 1635 `cloudConflict(cl, moved)`
+  - 1695 `cloudLogout(anyway)`
+  - 1717 `cloudWipe()`
+  - 1727 `cloudOutAsk()`
+  - 1740 `cloudHist()`
+  - 1748 `cloudRestore(id)`
+- **1776** what is measured: the game's own functions, wrapped once they are all defined
+  - 1777 `cloudHooks()`
+- **1808** the account card in Settings
+  - 1809 `cloudCard()`
+  - 1834 `histRows()`
+  - 1852 `cloudAccountDel()`
+  - 1863 `cloudMediaDel()`
+  - 1869 `cloudAct(a, d)`
+- **1907** registering, for a guest: in the game's own words, never a wall before the third landing
+  - 1916 `guestHave()`
+  - 1922 `guestAsk(why)`
+  - 1948 `nameWhy(v)`
+  - 1965 `namesKept()`
+  - 1966 `namesKeep(o)`
+  - 1968 `namesApply()`
+  - 1976 `nameTake(n, quiet)`
+  - 1986 `nameCheck()`
+  - 2007 `nameSuggest()`
+  - 2016 `nameAsk(why, reason)`
+  - 2045 `guestOpenAsk()`
+  - 2055 `boatNameAsk(nm, ok, bad)`
+  - 2068 `nameNudge(force)`
+  - 2086 `guestNudge(step)`
+  - 2098 `guestLogin(src)`
+  - 2104 `guestRegister(signIn)`
+  - 2123 `guestGift()`
 
 ## `src/js/ui/10g-push.js` (211 linjer)
 

@@ -1051,11 +1051,11 @@ function saveSum(o){
   try { const op = typeof openSum === 'function' ? openSum(o, typeof TSTEPS !== 'undefined' ? TSTEPS.map(s => s.id) : []) : null; if (op) m.op = op; } catch (e){}
   return m;
 }
-function sumText(m, clock){
+function sumText(m, clock, plain = false){
   if (!m) return cloudL('ukjent', 'unknown');
   const V = typeof VESSELS !== 'undefined' && VESSELS[m.type], vn = V ? String(cloudL(V.name.no, V.name.en)).split(' (')[0] : '';
   const n = Math.round(m.cash || 0), cash = (n < 0 ? '−' : '') + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
-  return cloudL('Dag ', 'Day ') + m.day + (clock ? ' ' + clock : '') + ' · ' + cloudL(cash + ' kr', 'NOK ' + cash) + (m.boat ? ' · «' + String(m.boat).replace(/</g, '&lt;') + '»' : '') + (vn ? ' (' + vn + ')' : '') + (m.fleet > 1 ? ' · ' + m.fleet + cloudL(' båter', ' boats') : '') + (m.tut ? cloudL(' · i første tur', ' · on the first trip') : '');
+  return cloudL('Dag ', 'Day ') + m.day + (clock ? ' ' + clock : '') + ' · ' + cloudL(cash + ' kr', 'NOK ' + cash) + (m.boat ? ' · «' + (plain ? String(m.boat) : gEsc(m.boat)) + '»' : '') + (vn ? ' (' + vn + ')' : '') + (m.fleet > 1 ? ' · ' + m.fleet + cloudL(' båter', ' boats') : '') + (m.tut ? cloudL(' · i første tur', ' · on the first trip') : '');
 }
 // One game per account (Jonas 08.10.2026: «Det skulle bare vært sånn at det var EN lagring … Men alle må kunne stole på dette»): when
 // this device and the account have both been played since they were last in step, the one saved last (11.10.2026; before it was the one furthest in game time) goes on by
@@ -1109,7 +1109,7 @@ async function cloudTake(cs, copy, decoded){
   const o = decoded ? await loadDecoded(decoded, true) : await loadCode(cs.data, true); passSet(false); aheadSet(false); syncSet(cs.saved_at, o.lastReal || Date.parse(cs.saved_at), cs.rev, o.seq); sessionStorage.setItem('dsb_pulled', cs.saved_at);
   const other = cs.device && cs.device !== deviceId();
   if (other || copy){
-    const notes = [other ? cloudL('Fortsetter der du slapp på ' + (cs.device_name || 'en annen enhet') + '. ', 'Going on where you left off on ' + (cs.device_name || 'another device') + '. ') + sumText(cs.summary || saveSum(o)) + '.'
+    const notes = [other ? cloudL('Fortsetter der du slapp på ' + (cs.device_name || 'en annen enhet') + '. ', 'Going on where you left off on ' + (cs.device_name || 'another device') + '. ') + sumText(cs.summary || saveSum(o), null, true) + '.'
       : cloudL('Fortsetter med spillet fra kontoen.', 'Continuing with the game from your account.')];
     if (copy && copy.archived === true) notes.push(cloudL('Det andre spillet er lagret på kontoen i 30 dager under Innstillinger › Tidligere lagringer.', 'The other game is saved on your account for 30 days under Settings › Earlier saves.'));
     else if (copy && copy.file) notes.push(cloudL('Du har bekreftet en kopi av det andre spillet i filen du lagret.', 'You verified a copy of the other game in the file you saved.'));
@@ -1585,7 +1585,7 @@ async function cloudReceive(live, now){
             'The other device may have newer progress. Retry or compare the saves before choosing.') :
           cloudL('Den andre enheten kan ha nyere fremdrift. Prøv igjen, eller fortsett fra siste bekreftede lagring på kontoen. Nyere endringer følger da ikke med.',
             'The other device may have newer progress. Try again or use the last confirmed account save. More recent changes will not be included.') +
-          '<br>' + gEsc(sumText(saveSum(decoded.o))), true, compare);
+          '<br>' + gEsc(sumText(saveSum(decoded.o), null, true)), true, compare);
         if (!use) continue;
         cloudGateShow('<p>' + cloudL('Sjekker lagringen …', 'Checking the save …') + '</p>');
         await transferHead(cs.rev);
@@ -1601,7 +1601,8 @@ async function cloudReceive(live, now){
     } catch (e){
       if (!strict && !claiming) throw e;
       if (!tabMine()) return new Promise(() => {});
-      errOp(e, 'SAVE_FETCH_FAILED: spillet kunne ikke hentes fra kontoen', 'cloud', 'fetch', 'skipped', 'failed');
+      // Transport outages keep the gate shut. Report malformed replies and unexpected failures.
+      if (!['nett', 'tid', 'server'].includes(cloudWhy(e))) errOp(e, 'SAVE_FETCH_FAILED: spillet kunne ikke hentes fra kontoen', 'cloud', 'fetch', 'skipped', 'failed');
       await transferChoice(cloudL('Fikk ikke hentet spillet', 'Could not get your game'),
         cloudL('Byttet er ikke bekreftet. Spillet er satt på pause. Sjekk nettet og prøv igjen.',
           'The switch is not confirmed. The game is paused. Check your connection and try again.'), false);
