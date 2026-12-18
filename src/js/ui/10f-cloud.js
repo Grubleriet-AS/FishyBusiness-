@@ -510,19 +510,22 @@ async function cloudRecheck(){
 // the game on this device that the account did not take: kept on the server for 30 days (save_side), so the player, or support, can
 // have it back. A game not begun is nothing to keep; a server without the table (404) keeps nothing, and the game goes on all the same
 async function cloudSide(raw, kind){
-  if (CLOUD.guest) return;   // (the server keeps nothing for a guest: save_side_put says «not signed in»)
-  let o = null; try { o = raw ? JSON.parse(raw) : null; } catch (e){ return; }
-  if (!o || (o.t || 0) < 1 && !o.boatName) return;
+  // No copy needed for an untouched game. A real conflict must never pass as an acknowledged backup.
+  let o = null; try { o = raw ? JSON.parse(raw) : null; } catch (e){}
+  if (!o || CLOUD.guest) return kind === 'conflict' ? {archived:false, raw:null, kind} : undefined;
+  if (kind !== 'conflict' && (o.t || 0) < 1 && !o.boatName) return;
   let packed = false;
   try {
     const data = await rawCode(raw); packed = true;
     const r = await cloudRpc('save_side_put', {data, saved_at:new Date(o.lastReal || Date.now()).toISOString(), game_t:Math.round(o.t || 0), summary:saveSum(o), kind, device_name:deviceName()}, {now:true});
-    if (r && r.ok === false) throw new Error('save_side_put ' + (r.why || 'refused'));
+    if (!r || r.ok !== true || !Number.isSafeInteger(r.id) || r.id < 1) throw new Error('save_side_put ' + (r && r.why || 'unconfirmed'));
     cloudEvAny('side_put', {kind});
+    return {archived:true};
   } catch (e){
     const local = SAVEFULL.raw === raw ? 'failed' : 'ok';
     if (!packed) errOp(e, 'BACKUP_COMPRESS_FAILED: kopien kunne ikke pakkes', 'backup', 'compress', local, 'skipped', raw.length);
     else if (!/ 404$/.test(e.message)) errOp(e, 'BACKUP_UPLOAD_FAILED: kopien kunne ikke sendes', 'backup', 'upload', local, 'failed', raw.length);
+    return {archived:false, raw, kind};
   }
 }
 // the account's game, kept on the server as 'conflict' for 30 days before the player's chosen game here is forced over it
@@ -555,8 +558,8 @@ function cloudPick(here, cloud, opt){
           'The game was played on both ' + dev + ' and here, so there are two versions now. Look at the day, the money and the boat, and pick the one you know as your latest.')) + '</p>' +
         '<button class="cg-btn pick' + (best !== 'here' ? ' pri' : '') + '" id="cgCloud"><b>' + (opt.own ? cloudL('Spillet på kontoen', 'The game on your account') : cloudL('Spillet fra ', 'The game from ') + dev) + ' · ' + cloudL('lagret ', 'saved ') + tm + '</b><span>' + sumText(cloud) + '</span>' + tag('cloud') + '</button>' +
         '<button class="cg-btn pick' + (best === 'here' ? ' pri' : '') + '" id="cgHere"><b>' + cloudL('Spillet på denne enheten', 'The game on this device') + ' (' + gEsc(deviceName()) + ')' + (opt.hereAt ? ' · ' + cloudL('lagret ', 'saved ') + new Date(opt.hereAt).toLocaleString(cloudL('nb-NO', 'en-GB'), {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'}) : '') + '</b><span>' + sumText(here) + '</span>' + tag('here') + '</button>' +
-        '<p class="cg-fine">' + cloudL('Det du ikke velger, slettes ikke: det ligger under Innstillinger › Tidligere lagringer i 30 dager. Velger du feil, kan du hente det andre der, eller få hjelp under Tilbakemelding.',
-          'The one you do not pick is not deleted: it stays under Settings › Earlier saves for 30 days. If you pick wrong, you can take the other back there, or get help under Feedback.') + '</p></div>');
+        '<p class="cg-fine">' + cloudL('Vi prøver å lagre en kopi av det andre spillet på kontoen. Bekreftede kopier finner du under Innstillinger › Tidligere lagringer i 30 dager.',
+          'We will try to back up the other game to your account. Confirmed copies are available under Settings › Earlier saves for 30 days.') + '</p></div>');
       const go = k => () => { if (best && k !== best) sure(k); else done(k); };
       document.getElementById('cgCloud').onclick = go('cloud'); document.getElementById('cgHere').onclick = go('here');
     };
@@ -564,7 +567,7 @@ function cloudPick(here, cloud, opt){
       const mine = k === 'here' ? here : cloud, other = k === 'here' ? cloud : here;
       cloudGateShow('<div class="handoff"><p class="cg-lead">' + cloudL('Er du sikker?', 'Are you sure?') + '</p><p class="cg-small">' +
         cloudL('Utgaven du valgte, har kommet kortest: ', 'The version you picked has come the shortest way: ') + sumText(mine) + '. ' + cloudL('Den andre: ', 'The other: ') + sumText(other) + '.</p>' +
-        '<p class="cg-small">' + cloudL('Fortsetter du, ligger den andre under Tidligere lagringer i 30 dager.', 'If you go on, the other stays under Earlier saves for 30 days.') + '</p>' +
+        '<p class="cg-small">' + cloudL('Vi prøver å ta vare på den andre utgaven under Tidligere lagringer.', 'We will try to keep the other version under Earlier saves.') + '</p>' +
         '<div class="cg-btns">' + cloudBtn('cgBack', cloudL('Tilbake', 'Back'), true) + cloudBtn('cgSure', cloudL('Ja, fortsett med denne', 'Yes, go on with this one')) + '</div></div>');
       document.getElementById('cgBack').onclick = ask; document.getElementById('cgSure').onclick = () => done(k);
     };
@@ -1021,15 +1024,61 @@ function sumText(m){
 // itself, and the other is kept (the account's in its history, this device's as the save before), to be had back under Innstillinger
 // › Tidligere lagringer. The player is only told. (Old summaries without t: their day.)
 const sumT = s => !s ? -1 : s.t != null ? s.t : ((s.day || 1) - 1) * 1440;
-function cloudKeptNote(where){ const m = where === 'cloud' ? cloudL('Vi fant en nyere lagring på kontoen din, og fortsetter med den. Spillet som var på denne enheten, er tatt vare på under Innstillinger › Tidligere lagringer.', 'We found a newer save on your account, and go on with it. The game that was on this device is kept under Settings › Earlier saves.') : cloudL('Spillet på denne enheten er lagret sist og fortsetter. Det andre spillet på kontoen er tatt vare på under Innstillinger › Tidligere lagringer.', 'The game on this device was saved last and goes on. The other game on your account is kept under Settings › Earlier saves.');
+function cloudKeptNote(where){ const m = where === 'cloud' ? cloudL('Vi fortsetter fra den nyere lagringen på kontoen din.', 'Continuing from the newer save on your account.') : cloudL('Vi fortsetter fra den nyere lagringen på denne enheten.', 'Continuing from the newer save on this device.');
   if (typeof toast === 'function' && typeof S !== 'undefined' && S) toast(m); else try { sessionStorage.setItem('dsb_note', m); } catch (e){} }
 // the choice is open (or its summary on the way): no save goes to the account meanwhile; another dialog over it lets the next try ask again
 const cloudChoosing = () => CLOUD.choosing || CLOUD.picking || !!document.getElementById('cgHere');
-// the account's game onto this device (the one here kept), and start again with it
-async function cloudTake(cs, kept){
+// A previous local save is replaceable (loadCode may even evict it for space). Check the exact bytes again after loading.
+function cloudLocalCopy(raw, prepare){
+  if (!raw) return false;
+  try {
+    if (prepare && localStorage.getItem(KEY_PREV) == null) localStorage.setItem(KEY_PREV, raw);
+    return localStorage.getItem(KEY_PREV) === raw;
+  } catch (e){ return false; }
+}
+// The account game has already been chosen. Keep the original, including an in-memory-only save, throughout retries.
+async function cloudSideRetry(copy){
+  const off = SAVE_OFF;
+  SAVE_OFF = true; CLOUD.picking = true;
+  try {
+    while (copy.archived !== true){
+      if (!tabMine()) return new Promise(() => {});
+      const local = cloudLocalCopy(copy.raw, true);
+      cloudGateShow('<p class="cg-lead">' + cloudL('Kopien er ikke bekreftet på kontoen', 'Backup not confirmed on your account') + '</p><p class="cg-small">' +
+        cloudL('Spillet fra kontoen vil erstatte spillet her. ', 'The account save will replace the game here. ') +
+        (local ? cloudL('Lokal kopi av spillet her er lagret. Den kan forsvinne hvis enheten går tom for plass.',
+          'A local copy of this game is saved. It may be lost if this device runs out of space.')
+        : cloudL('Ingen sikkerhetskopi av spillet her er bekreftet. Fortsetter du nå, kan du miste det for godt.',
+          'No backup of the game on this device is confirmed. If you continue now, you may lose it permanently.')) +
+        '</p><div class="cg-btns">' + cloudBtn('cgSideRetry', cloudL('Prøv igjen', 'Try again'), true) +
+        cloudBtn('cgSideContinue', cloudL('Fortsett uten bekreftet kopi på kontoen', 'Continue without a confirmed account backup')) + '</div>');
+      const retry = await new Promise(resolve => {
+        document.getElementById('cgSideRetry').onclick = () => resolve(true);
+        document.getElementById('cgSideContinue').onclick = () => resolve(false);
+      });
+      if (!tabMine()) return new Promise(() => {});
+      cloudGateShow('<p>' + (retry ? cloudL('Lagrer sikkerhetskopi …', 'Saving backup …') : cloudL('Henter spillet ditt …', 'Fetching your game …')) + '</p>');
+      if (!retry) break;
+      copy = await cloudSide(copy.raw, copy.kind) || copy;
+    }
+    return copy;
+  } finally { CLOUD.picking = false; SAVE_OFF = off || !!TAB.lost; }
+}
+// The account's game onto this device, and start again with it.
+async function cloudTake(cs, copy){
+  if (copy && copy.archived !== true) copy = await cloudSideRetry(copy);
+  if (copy && !tabMine()) return new Promise(() => {});   // another tab took over while the choice or the upload was pending
   const o = await loadCode(cs.data, true); passSet(false); aheadSet(false); syncSet(cs.saved_at, o.lastReal || Date.parse(cs.saved_at), cs.rev, o.seq); sessionStorage.setItem('dsb_pulled', cs.saved_at);
-  if (cs.device && cs.device !== deviceId()){ try { sessionStorage.setItem('dsb_note', cloudL('Fortsetter der du slapp på ' + (cs.device_name || 'en annen enhet') + '. ', 'Going on where you left off on ' + (cs.device_name || 'another device') + '. ') + sumText(cs.summary || saveSum(o)) + '.' +
-    (kept ? cloudL(' Spillet som var på denne enheten, er tatt vare på under Innstillinger › Tidligere lagringer.', ' The game that was on this device is kept under Settings › Earlier saves.') : '')); } catch (e){} }
+  const other = cs.device && cs.device !== deviceId();
+  if (other || copy){
+    const notes = [other ? cloudL('Fortsetter der du slapp på ' + (cs.device_name || 'en annen enhet') + '. ', 'Going on where you left off on ' + (cs.device_name || 'another device') + '. ') + sumText(cs.summary || saveSum(o)) + '.'
+      : cloudL('Fortsetter med spillet fra kontoen.', 'Continuing with the game from your account.')];
+    if (copy && copy.archived === true) notes.push(cloudL('Det andre spillet er lagret på kontoen i 30 dager under Innstillinger › Tidligere lagringer.', 'The other game is saved on your account for 30 days under Settings › Earlier saves.'));
+    else if (copy) notes.push(cloudLocalCopy(copy.raw, false)
+      ? cloudL('Lokal kopi finnes under Innstillinger › Tidligere lagringer på denne enheten.', 'A local copy is available under Settings › Earlier saves on this device.')
+      : cloudL('Ingen sikkerhetskopi av det andre spillet er bekreftet.', 'No backup of the other game is confirmed.'));
+    try { sessionStorage.setItem('dsb_note', notes.join(' ')); } catch (e){}
+  }
   location.reload(); return new Promise(() => {});
 }
 // at the start: the account has a game; which goes on
@@ -1044,7 +1093,7 @@ async function cloudSync(cs){
   const passed = (() => { try { return !!localStorage.getItem(passKey()); } catch (e){ return false; } })(); passSet(false);
   const lostAt = (() => { try { const v = +localStorage.getItem(lostKey()) || 0; localStorage.removeItem(lostKey()); return v; } catch (e){ return 0; } })();
   if (passed && lo && cs.device && cs.device !== deviceId() && sessionStorage.getItem('dsb_pulled') !== rev){
-    cloudEvLater('sync_pick', {pick:'cloud', how:'passed'}); cloudGateShow('<p>' + cloudL('Henter spillet ditt …', 'Fetching your game …') + '</p>'); return cloudTake(cs, true); }
+    cloudEvLater('sync_pick', {pick:'cloud', how:'passed'}); cloudGateShow('<p>' + cloudL('Henter spillet ditt …', 'Fetching your game …') + '</p>'); return cloudTake(cs); }
   // the account has a game from this device that the storage here never got (aheadSet: the storage was full and the game went up from
   // the page), and this page did not send it: it started from the older game in the storage. Its count says nothing then (a lower
   // count is only fewer saves: half an hour played without a network from the older game is still behind the account's), so the time
@@ -1057,9 +1106,9 @@ async function cloudSync(cs){
     cloudGateShow('<p>' + cloudL('Henter spillet ditt …', 'Fetching your game …') + '</p>'); return cloudTake(cs); }
   if (marked){
     if (local <= ((sync && sync.at) || 0) + 150000){
-      cloudEvLater('sync_pick', {pick:'cloud', how:'ahead'}); cloudGateShow('<p>' + cloudL('Henter spillet ditt …', 'Fetching your game …') + '</p>'); await cloudSide(localRaw, 'local'); return cloudTake(cs, true); }
+      cloudEvLater('sync_pick', {pick:'cloud', how:'ahead'}); cloudGateShow('<p>' + cloudL('Henter spillet ditt …', 'Fetching your game …') + '</p>'); return cloudTake(cs, await cloudSide(localRaw, 'local')); }
     const k = await cloudPick(saveSum(lo), cs.summary, {dev:cs.device_name, own:!!cs.device && cs.device === deviceId(), when:cs.updated_at || rev, hereAt:local, how:'ahead'});
-    if (k === 'cloud'){ cloudGateShow('<p>' + cloudL('Henter spillet ditt …', 'Fetching your game …') + '</p>'); await cloudSide(localRaw, 'conflict'); return cloudTake(cs, true); }
+    if (k === 'cloud'){ cloudGateShow('<p>' + cloudL('Henter spillet ditt …', 'Fetching your game …') + '</p>'); return cloudTake(cs, await cloudSide(localRaw, 'conflict')); }
     await cloudKeepCloud(); cloudGateHide(); aheadSet(false);
     CLOUD.forceNext = true; syncSet(rev, 0, cs.rev); return;
   }
@@ -1075,8 +1124,8 @@ async function cloudSync(cs){
   // (at 0), and taking it set the game back hours; the safe start comes instead, with the game here. Tilbakemelding #989)
   const behind = local - (own ? Date.parse(rev) : (sync && sync.at) || 0);
   if (lo && sync && (Date.parse(sync.rev) === Date.parse(rev) && local > (sync.at || 0) + 1000 || own && local > Date.parse(rev) + 1000) && behind <= SYNC_BEHIND_MS && typeof bootgRescue === 'function' && bootgRescue()){
-    try { sessionStorage.setItem('dsb_note', cloudL('Spillet stoppet under oppstarten. Vi fortsetter fra den siste lagringen på kontoen din, litt før. Det nyeste fra denne enheten er tatt vare på under Innstillinger › Tidligere lagringer.',
-      'The game stopped while starting. We go on from the last save on your account, a little earlier. The newest from this device is kept under Settings › Earlier saves.')); } catch (e){}
+    try { sessionStorage.setItem('dsb_note', cloudL('Spillet stoppet under oppstarten. Vi fortsetter fra den siste lagringen på kontoen din, litt før. Se etter en lokal kopi under Innstillinger › Tidligere lagringer.',
+      'The game stopped while starting. We go on from the last save on your account, a little earlier. Check Settings › Earlier saves for a local copy.')); } catch (e){}
     cloudGateShow('<p>' + cloudL('Henter spillet ditt …', 'Fetching your game …') + '</p>'); return cloudTake(cs); }
   if (!lo || (lo.t || 0) < 1 && !lo.boatName){ cloudGateShow('<p>' + cloudL('Henter spillet ditt …', 'Fetching your game …') + '</p>'); return cloudTake(cs); }   // nothing here yet
   if (sync && Date.parse(sync.rev) === Date.parse(rev)){
@@ -1095,12 +1144,12 @@ async function cloudSync(cs){
   // a device that has never been in step with this account (signing in from a guest's game, or from the app on the home screen, which
   // keeps storage of its own): the account's game goes on, and the one here is kept (Tidligere lagringer). Before, the newest by the
   // clock went on, and a game just begun could pass a long-played one (13.10.2026)
-  if (!sync){ cloudKeptNote('cloud'); cloudEvLater('sync_pick', {pick:'cloud', how:'never'}); cloudGateShow('<p>' + cloudL('Henter spillet ditt …', 'Fetching your game …') + '</p>'); await cloudSide(localRaw, 'local'); return cloudTake(cs); }
+  if (!sync){ cloudEvLater('sync_pick', {pick:'cloud', how:'never'}); cloudGateShow('<p>' + cloudL('Henter spillet ditt …', 'Fetching your game …') + '</p>'); return cloudTake(cs, await cloudSide(localRaw, 'local')); }
   // both have been played since they were last in step: the player picks, guided (cloudPick; Magnus 06.12.2026, «Spilleren velger, med
   // advarsel»; before, the last save went on by itself, Jonas 11.10.2026: «alltid den siste lagringen»), and the other is kept on the
   // server for 30 days. The sign-in that ran out here while another device saved (lostAt) is told as the same choice
   const k = await cloudPick(saveSum(lo), cs.summary, {dev:cs.device_name, when:cs.updated_at || rev, hereAt:local, how:lostAt && cs.device && cs.device !== deviceId() && Date.parse(cs.updated_at || rev) > lostAt ? 'lost' : 'start'});
-  if (k === 'cloud'){ cloudGateShow('<p>' + cloudL('Henter spillet ditt …', 'Fetching your game …') + '</p>'); await cloudSide(localRaw, 'conflict'); return cloudTake(cs, true); }
+  if (k === 'cloud'){ cloudGateShow('<p>' + cloudL('Henter spillet ditt …', 'Fetching your game …') + '</p>'); return cloudTake(cs, await cloudSide(localRaw, 'conflict')); }
   await cloudKeepCloud(); cloudGateHide();
   CLOUD.forceNext = true; syncSet(rev, 0, cs.rev);   // the game here goes on; its first save replaces the account's (kept 30 days as 'conflict')
 }
@@ -1288,9 +1337,9 @@ async function cloudConflict(cl, moved){
     CLOUD.choosing = true; save(); const raw = saveRaw(); SAVE_OFF = true;
     cloudGateShow('<p>' + cloudL('Henter spillet ditt …', 'Fetching your game …') + '</p>');
     try {
-      await cloudSide(raw, 'local');
+      const copy = await cloudSide(raw, 'local');
       const cs = await cloudRpc('save_get', {}, {now:true});
-      if (cs && cs.data){ cloudEvAny('sync_pick', {pick:'cloud', how:'never'}); return cloudTake(cs, true); }
+      if (cs && cs.data){ cloudEvAny('sync_pick', {pick:'cloud', how:'never'}); return cloudTake(cs, copy); }
       throw new Error('save_get empty');
     } catch (e){ SAVE_OFF = false; CLOUD.choosing = false; cloudGateHide(); cloudUnsureNow(e, 'conflict'); }
     return;
@@ -1301,7 +1350,11 @@ async function cloudConflict(cl, moved){
   let sum = cl.summary, cs = null;
   try { if (!sum){ cs = await cloudRpc('save_get', {}); sum = cs && cs.data ? saveSum((await codeRead(cs.data)).o) : null; } } catch (e){ errOp(e, 'SAVE_SUMMARY_FAILED: sammendraget kunne ikke leses', 'cloud', 'summary', 'skipped', 'failed'); }
   CLOUD.choosing = false;
-  const take = async kept => { cs = cs || await cloudRpc('save_get', {}); if (cs && cs.data){ save(); await cloudTake(cs, kept); } };
+  const take = async copy => {
+    cs = cs || await cloudRpc('save_get', {});
+    if (cs && cs.data){ save(); await cloudTake(cs, copy); }
+    else if (copy) throw new Error('save_get empty');
+  };
   if (!other){
     // (a second tab, or a page with older code: no other device to ask about) the last save goes on, and the other is kept
     // (the account's save is this device's own, one whose answer never came back: its saved_at and the game's time here are one clock,
@@ -1319,7 +1372,11 @@ async function cloudConflict(cl, moved){
   const raw = saveRaw();
   const k = await cloudPick(saveSum(S), sum, {dev:cl.device_name, when:cl.updated_at || cl.saved_at, hereAt:S.lastReal, how:'asked'});
   try {
-    if (k === 'cloud'){ cloudGateShow('<p>' + cloudL('Henter spillet ditt …', 'Fetching your game …') + '</p>'); SAVE_OFF = true; await cloudSide(raw, 'conflict'); await take(true); SAVE_OFF = false; cloudGateHide(); TAB.held = false; return; }
+    if (k === 'cloud'){
+      cloudGateShow('<p>' + cloudL('Henter spillet ditt …', 'Fetching your game …') + '</p>'); SAVE_OFF = true;
+      const copy = await cloudSide(raw, 'conflict'); await take(copy);
+      SAVE_OFF = false; cloudGateHide(); TAB.held = false; return;
+    }
     await cloudKeepCloud();
   } catch (e){ SAVE_OFF = false; cloudGateHide(); TAB.held = false; cloudUnsureNow(e, 'conflict'); return; }
   cloudGateHide(); TAB.held = false; lastWall = Date.now(); CLOUD.forceNext = true; CLOUD.lastSave = 0; setTimeout(cloudSaveSoon, 50);
