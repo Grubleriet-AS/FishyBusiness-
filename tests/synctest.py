@@ -25,7 +25,7 @@ def check(c, msg, d=None):
     if not c: bad.append(msg)
 
 # the stand-in for the cloud: one save row with its revision and the active device, and what was written over
-DB = {'row': None, 'hist': [], 'calls': []}
+DB = {'side': [], 'side_reply': 'ok', 'row': None, 'hist': [], 'calls': []}
 iso = lambda t=None: datetime.fromtimestamp(t or time.time(), timezone.utc).isoformat()
 HEAD = ('rev', 'saved_at', 'game_t', 'summary', 'device', 'device_name', 'updated_at', 'active_dev', 'active_name', 'active_since')
 def head(): return dict({k: DB['row'][k] for k in HEAD}, now=iso(), active_age=(time.time() - DB['row']['active_at']) if DB['row'].get('active_at') else None) if DB['row'] else None
@@ -70,6 +70,14 @@ async def device(br, ua):
         elif fn == 'save_get': r = DB['row'] and {k: v for k, v in DB['row'].items() if k != 'active_at'}
         elif fn == 'save_head': r = head()
         elif fn in ('save_put4', 'save_put3'): r = put4(b)
+        elif fn == 'save_side_put':
+            if DB['side_reply'] == 'deny': r = {'ok': False, 'why': 'many'}
+            elif DB['side_reply'] == 'empty': r = None
+            else:
+                DB['side'].append(dict(b, src='side', id=len(DB['side']) + 1, at=iso()))
+                r = {'ok': True, 'id': len(DB['side'])}
+        elif fn == 'save_list2': r = [{k: v for k, v in x.items() if k != 'data'} for x in DB['side']]
+        elif fn == 'save_side_get': r = next((x for x in DB['side'] if x['id'] == b['sid']), None)
         elif fn == 'save_claim': r = claim(b)
         elif fn == 'save_beat': r = beat(b)
         else: r = ''
@@ -84,6 +92,68 @@ async def shots(pg, name, sel):
         box = await pg.evaluate("s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom, innerWidth, innerHeight]; }", sel)
         check(box[0] >= 0 and box[1] >= 0 and box[2] <= box[4] and box[3] <= box[5], 'the ' + name + ' card is inside the screen (' + nm + ')', box)
     await pg.set_viewport_size({'width': 1100, 'height': 800})
+
+async def backup_choice(pg, phone):
+    # Replay the real save sent by profile C against three different games played on A.
+    # Capture the notification before the new page consumes it, without replacing loadCode or cloudTake.
+    await pg.add_init_script("window.takeNote = sessionStorage.getItem('dsb_note') || ''")
+    for i, (full, retry, live) in enumerate(((False, False, False), (True, False, True), (True, True, False))):
+        cash = 410001 + i
+        await pg.wait_for_function("!CLOUD.saving && !CLOUD.beating && !TAB.held")
+        await pg.evaluate("""([cash, full]) => {
+          TAB.held = true; S.cash = cash; save(); window.beforeChoice = true;
+          syncSet('2026-01-01T00:00:00Z', Date.now() - 600000, TAB.rv, S.seq - 1);
+          sessionStorage.removeItem('dsb_pulled'); localStorage.removeItem(KEY_PREV);
+          if (full){
+            const set = Storage.prototype.setItem;
+            Storage.prototype.setItem = function(k, v){
+              if (k === KEY_PREV) throw new DOMException('quota', 'QuotaExceededError');
+              return set.call(this, k, v);
+            };
+          }
+        }""", [cash, full])
+        DB['row'] = dict(phone, rev=DB['row']['rev'] + 1, active_at=time.time() - 120)
+        DB['side_reply'] = 'deny'
+        n, calls = len(DB['side']), DB['calls'].count('save_side_put')
+        await pg.evaluate("""live => {
+          if (live) cloudRpc('save_head', {}).then(h => cloudConflict(h, true));
+          else cloudRpc('save_get', {}).then(cloudSync);
+        }""", live)
+        await pg.click('#cgCloud')
+        await pg.wait_for_selector('#cgSideRetry', timeout=20000)
+        if retry:
+            await shots(pg, 'backup', '#cloudGate .cg-card')
+        state = await pg.evaluate("""() => ({
+          text:document.getElementById('cloudGate').innerText, cash:JSON.parse(saveRaw()).cash,
+          prev:JSON.parse(localStorage.getItem(KEY_PREV))?.cash, held:cloudChoosing()
+        })""")
+        check(state['held'] and state['cash'] == cash and state.get('prev') == (None if full else cash)
+              and ('Ingen sikkerhetskopi' if full else 'Lokal kopi') in state['text']
+              and 'tatt vare på' not in state['text'] and len(DB['side']) == n and DB['row']['summary']['cash'] == 777777,
+              'rejected archive stops before replacement and reports the actual local copy, case %d' % i, state)
+        if retry:
+            DB['side_reply'] = 'empty'
+            await pg.click('#cgSideRetry')
+            await pg.wait_for_selector('#cgSideRetry', timeout=20000)
+            check(DB['calls'].count('save_side_put') == calls + 2 and len(DB['side']) == n,
+                  'an empty receipt keeps the choice open')
+            DB['side_reply'] = 'ok'
+        await pg.click('#cgSideRetry' if retry else '#cgSideContinue')
+        await pg.wait_for_function("!window.beforeChoice && " + READY + " && S.cash === 777777", timeout=180000)
+        after = await pg.evaluate("""async () => {
+          await cloudHist();
+          const h = CLOUD.hist.list.find(x => x.src === 'side' && x.kind === 'conflict');
+          const copy = h && await cloudRpc('save_side_get', {sid:+h.id.split(':')[1]});
+          return {note:window.takeNote, prev:CLOUD.hist.prev?.summary.cash,
+                  cash:copy && (await codeRead(copy.data)).o.cash};
+        }""")
+        check(len(DB['side']) == n + int(retry) and after.get('cash') == (cash if retry else None)
+              and after.get('prev') == (None if full else cash) and bool(after['note'])
+              and ('på kontoen i 30 dager' in after['note']) == retry
+              and ('tatt vare på' not in after['note'] or retry)
+              and ('på kontoen i 30 dager' if retry else 'Ingen sikkerhetskopi' if full else 'Lokal kopi') in after['note'],
+              'account save loaded, discarded game retrievable only where confirmed, case %d' % i, after)
+    DB['side_reply'] = 'ok'
 
 async def main():
     async with async_playwright() as p:
@@ -163,6 +233,7 @@ async def main():
         C = await device(br, IOS); await C[1].goto(GAME); await C[1].wait_for_function(READY, timeout=180000)
         await C[1].evaluate("(async () => { S.cash = 777777; save(); CLOUD.headT = 0; await cloudSaveSoon(false, true); })()")
         await A[1].wait_for_selector('#cgPlay', timeout=30000)
+        phone = dict(DB['row'])
         c0 = {'dev': DB['row']['device_name'], 'cash': (DB['row'].get('summary') or {}).get('cash'), 'hist': len(DB['hist'])}
         await C[0].close(); DB['row']['active_at'] -= 120
         # hours go by on the tablet with the card up; the page is hidden and then loaded again (what visibilitychange does: save())
@@ -173,6 +244,7 @@ async def main():
         a7 = await A[1].evaluate("(async () => { CLOUD.headT = 0; save(); await cloudSaveSoon(false, true); return {cash:S.cash, held:TAB.held}; })()")
         check(c0['dev'] == 'iPhone' and c0['cash'] == 777777 and a7['cash'] == 777777 and len(DB['hist']) == c0['hist'] and (DB['row'].get('summary') or {}).get('cash') == 777777,
               'a tablet that lost the game to the phone and is loaded again hours later goes on with the phone\'s game, and writes nothing over it', {'c0': c0, 'a7': a7, 'hist': len(DB['hist']), 'row': DB['row'].get('summary'), 'rowdev': DB['row']['device_name']})
+        await backup_choice(A[1], phone)
         check(not A[2] and not B[2] and not C[2], 'no page errors', (A[2] + B[2] + C[2])[:3])
         await A[0].close(); await br.close()
     print('FEIL: ' + ', '.join(bad) if bad else 'alt OK')
