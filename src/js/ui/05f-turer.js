@@ -15,7 +15,10 @@ function turCard(m, act, det){
   if (m.k === 'sesong'){ const st = turStages(m), i = Math.min(st.n - 1, m.stage || 0);
     extra = kv0(L0('Levert der', 'Landed there'), fmt(m.got || 0, 0) + ' / ' + fmt(m.kg, 0) + L0(' kg rund vekt', ' kg round weight')) + kv0(act ? L0('Etappe', 'Stage') : L0('Etapper', 'Stages'), act ? Math.min(st.n, (m.stage || 0) + 1) + L0(' av ', ' of ') + st.n + ' · ' + L0('til ', 'to ') + fmt(st.at[i], 0) + ' kg · ' + kr(st.part[i]) : st.n + L0(' · ca. ', ' · about ') + fmt(st.at[0], 0) + L0(' kg og ', ' kg and ') + kr(st.part[0]) + L0(' hver', ' each')) +
       (act && (m.paid || 0) > 0 ? kv0(L0('Betalt så langt', 'Paid so far'), kr(m.paid)) : '') + kv0(L0('Mottak innen', 'Plants within'), TUR.sesongR + ' km'); }
-  if (m.k === 'frakt') extra = kv0(L0('Hentes i', 'Picked up at'), portById(m.from).name + (act ? ' · ' + (m.stage === 'go' ? L0('om bord', 'aboard') : L0('venter på kaia', 'waits on the quay')) : '')) + (m.first ? kv0(L0('Om fristen går ut', 'If the deadline passes'), L0('ingenting skjer', 'nothing happens')) : '');
+  // (the freight has its room from the tap, but is aboard only when the crew's job is done: the card said «om bord» while she still loaded;
+  // and a departure waiting for it is said with its time, issue #777)
+  const atQuay = act && m.k === 'frakt' && m.stage === 'go' && m.vid === S.cur && S.boat.status === 'port', lding = atQuay && jobsLive().some(j => j.kind === 'last' && !j.out), dep = atQuay && S.plan && S.plan.depAt;
+  if (m.k === 'frakt') extra = kv0(L0('Hentes i', 'Picked up at'), portById(m.from).name + (act ? ' · ' + (m.stage !== 'go' ? L0('venter på kaia', 'waits on the quay') : lding ? L0('lasting pågår', 'loading') : L0('om bord', 'aboard')) : '')) + (m.first ? kv0(L0('Om fristen går ut', 'If the deadline passes'), L0('ingenting skjer', 'nothing happens')) : '');
   if (m.k === 'slep'){ let cd = null; try { cd = coastDistFar(m.p); } catch (e){}
     extra = kv0(L0('Båten', 'The boat'), '«' + turEsc(m.boat) + '», ' + fmt(m.L, 1) + ' m · ' + kr(m.value)) + kv0(L0(m.stage === 'tow' ? 'På slep til' : 'Driver ved', m.stage === 'tow' ? 'In tow to' : 'Drifting at'), m.stage === 'tow' ? turEsc(portById(m.to).name) : coordStr(m.p)) +
       (m.stage !== 'tow' && cd != null ? kv0(L0('Til land', 'To land'), fmt(cd, 1) + ' km') : ''); }
@@ -42,6 +45,7 @@ function turCard(m, act, det){
     kv0(L0('Avstand', 'Distance'), fmt(m.nm, 0) + ' nm') + kv0(L0('Seiling', 'Sailing'), L0('ca. ', 'about ') + turDur(m.h)) +
     (det != null ? kv0(L0('Omvei', 'Detour'), det <= 5 ? L0('på veien din', 'on your way') : '+' + turDur(det * GAME_RATE / 60)) : '') + extra +
     kv0(m.k === 'slep' ? L0('Bergelønn', 'Salvage') : L0('Belønning', 'Reward'), m.k === 'slep' && m.stage !== 'tow' ? kr(m.payLo) + ' – ' + kr(m.payHi) : kr(m.k === 'slep' ? turSalvage(m, m.danger || 0) : m.pay) + ((m.k === 'prove' || m.k === 'lete') && m.bonusMax ? L0(' + inntil ', ' + up to ') + kr(m.bonusMax) : '')) + (act ? kv0(L0('Frist', 'Deadline'), dayStr(m.due / 60) + ' ' + hm(m.due / 60) + ' · ' + inReal(m.due - S.t)) : kv0(L0('Tid til rådighet', 'Time allowed'), L0('ca. ', 'about ') + turDur(m.hTot))) +
+    (dep ? '<p class="ph-note" role="status">' + L0('Avgang kl. ' + hm(dep / 60) + ', når lasta er på plass.', 'Departs at ' + hm(dep / 60) + ', when the freight is in place.') + '</p>' : '') +
     '<div class="tur-b">' + (act ? (m.k === 'prove' && m.stage === 'measure' ? '<button class="ph-btn p" data-pa="turmeas" data-id="' + m.id + '">' + L0('Mål fisken', 'Measure the fish') + '</button>' : '') +
       (m.k === 'foto' && !turG3() && dist(S.boat.pos, m.fyr) <= TUR.fotoR ? '<button class="ph-btn p" data-pa="turfoto" data-id="' + m.id + '">' + L0('Ta bilde', 'Take the picture') + '</button>' : '') +
       (m.k === 'prove' && m.stage === 'measure' ? '' : '<button class="ph-btn' + (m.k === 'foto' && dist(S.boat.pos, m.fyr) <= TUR.fotoR ? '' : ' p') + '" data-pa="turgo" data-id="' + m.id + '">' + L0('Kjør dit', 'Go there') + '</button>') + '<button class="ph-btn alt" data-pa="turdrop" data-id="' + m.id + '">' + L0('Gi fra deg', 'Give up') + '</button>'
@@ -95,23 +99,29 @@ async function turGo(id){
 }
 // the way to end (a point, or the harbour toPort's) as Autonav finds it, and off she goes, from the quay too: «Kjør dit» for a mission
 // and the race's way to the next checkpoint (05l-kapplop.js lopGo). o.fish: game hours fished at the end; o.more: points after it; o.atSea:
-// called when she sets off from the sea. True when she went
+// called when she sets off from the sea. True when she went, or goes by herself when the freight is in place
+// (while the freight goes aboard or ashore the departure is stored, as a planned one (05-vessels.js vesselStep casts off when the queue
+// is done, and holds her for the weather as before): the tap was refused with a toast and stored nothing, issue #777)
 async function turSail(end, toPort, o = {}){
   const b = S.boat, L0 = (no, en) => S.lang === 'en' ? en : no, q = toPort ? portById(toPort) : null;
+  const loading = () => b.status === 'port' && jobsLive().length > 0 && jobsFreight();
+  if (S.plan && S.plan.depAt && b.status === 'port'){ toast(L0('Avgangen er bestilt til kl. ' + hm(S.plan.depAt / 60) + '.', 'Departure is set for ' + hm(S.plan.depAt / 60) + '.')); return false; }
   if (!['idle', 'port'].includes(b.status) || (S.plan && S.plan.depAt)){ toast(L0('Båten er opptatt. Stopp det den holder på med først.', 'The boat is busy. Stop what it is doing first.')); return false; }
   if (!meAboard() && !crewAboard().length){ toast(L0(...noCrewText())); return false; }
-  if (jobsHold()) return false;   // (the freight and the work in the queue first, as «Start», 08-actions.js)
+  if (!loading() && jobsHold()) return false;   // (the crew's work and the yard's in the queue first, as «Start», 08-actions.js)
   const aPort = b.status === 'port' ? b.port : null;
   if (q && aPort === toPort){ toast(L0('Du er allerede der.', 'You are there already.')); return false; }
   toast(L0('Finner veien …', 'Finding the way …'));
   let res; try { res = await leiaRoute({x:b.pos.x, y:b.pos.y}, end, aPort, toPort); } catch (e){ console.error(e); res = {why:['Fant ingen vei dit.', 'Found no way there.']}; }
   if (res.why){ toast(L0(res.why[0], res.why[1])); return false; }
-  if (!['idle', 'port'].includes(b.status) || jobsHold()) return false;   // something else started while the way was found (a job queued too)
+  if (!['idle', 'port'].includes(b.status) || (S.plan && S.plan.depAt) || (!loading() && jobsHold())) return false;   // something else started while the way was found (a job queued too)
   if (S.draft && S.draft.length) S.draft = [];
   const wps = res.wps.map((p, i) => i === res.wps.length - 1 ? {x:q ? q.p.x : p.x, y:q ? q.p.y : p.y, port:toPort, fish:o.fish || 0} : {x:p.x, y:p.y, port:null, fish:0, leia:true});
   for (const p of o.more || []) wps.push({x:p.x, y:p.y, port:null, fish:0});
   S.plan = {wps, idx:0, speed:S.draftSpeed || BOAT.vcruise || 6, full:!!S.draftFull, returning:false};
-  if (b.status === 'port') depart(); else { b.status = 'sailing'; if (o.atSea) o.atSea(); }
+  if (loading()){ const at = hm((S.plan.depAt = Math.max(S.t, jobsDone() || S.t) + 1) / 60);
+    log('Går når lasta er på plass, kl. ' + at + '.', 'Leaving when the freight is in place, at ' + at + '.'); toast(L0('Går når lasta er på plass, kl. ' + at + '.', 'Leaving when the freight is in place, at ' + at + '.')); }
+  else if (b.status === 'port') depart(); else { b.status = 'sailing'; if (o.atSea) o.atSea(); }
   save(); if (typeof refreshAll === 'function') refreshAll(); return true;
 }
 // the chart: a ring where each mission goes (and where freight waits), with its name when the chart is close enough
