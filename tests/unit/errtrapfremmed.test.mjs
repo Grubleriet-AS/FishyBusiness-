@@ -49,4 +49,9 @@ export default function (t){
   t.eq(csp('https://detstorebla.no/', 4100, 'https://x.example/a.js'), 1, 'CSP-brudd fra spillets egne linjer meldes fortsatt');
   t.eq(csp('https://detstorebla.no/data/worker-abc.js', 1, 'blob'), 1, 'CSP-brudd fra en egen fil (linje 1 der) meldes fortsatt');
   t.eq(csp('', 0, 'https://x.example/b.png'), 1, 'CSP-brudd uten kildefil meldes fortsatt');
+  // klynge:a7a4444c (18.12.2026): a user script (a userscript manager, an app's or a browser's own script) puts an inline script into the
+  // page; its source is «user-script», never the game's, on every platform
+  t.eq(csp('user-script', 1, 'inline'), 0, 'CSP-brudd fra et brukerskript (user-script) meldes ikke');
+  t.eq(csp('user-script:3', 1, 'inline'), 0, 'det samme med nummer i kilden');
+  t.eq(csp('https://detstorebla.no/', 4100, 'inline'), 1, 'inline stoppet på spillets egne linjer meldes fortsatt');
 }
