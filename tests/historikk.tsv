@@ -8893,3 +8893,50 @@
 2026-12-16 22:21	fix/drift-energi-hjem	c26ae701a+	driftsplan2test	OK	67	lite	alene	
 2026-12-16 22:22	fix/drift-energi-hjem	c26ae701a+	driftsplan3test	OK	21	lite	alene	
 2026-12-16 22:22	fix/drift-energi-hjem	c26ae701a+	planlaas_ui	OK	8	lite	alene	
+2026-12-18 12:35	claude/bold-franklin-d2kfkw	ae9680a+	autolinetest	OK	16	lite	samtidig	
+2026-12-18 12:35	claude/bold-franklin-d2kfkw	ae9680a+	tutfull	OK	11	lite	samtidig	
+2026-12-18 12:35	claude/bold-franklin-d2kfkw	ae9680a+	skattetest	OK	10	lite	samtidig	
+2026-12-18 12:35	claude/bold-franklin-d2kfkw	ae9680a+	lotttest	OK	12	lite	samtidig	
+2026-12-18 12:35	claude/bold-franklin-d2kfkw	ae9680a+	boktest	OK	13	lite	samtidig	
+2026-12-18 12:36	claude/bold-franklin-d2kfkw	ae9680a+	keeptest	OK	9	lite	samtidig	
+2026-12-18 12:36	claude/bold-franklin-d2kfkw	ae9680a+	decktest	OK	11	lite	samtidig	
+2026-12-18 12:36	claude/bold-franklin-d2kfkw	ae9680a+	simday	LES	12	lite	samtidig	
+2026-12-18 12:36	claude/bold-franklin-d2kfkw	ae9680a+	calib	LES	12	lite	samtidig	
+2026-12-18 12:36	claude/bold-franklin-d2kfkw	ae9680a+	vesseltest	FEIL	18	lite	samtidig	FEIL every vessel type has the full spec and the numbers hang together ['snekke: no GLB', 'hurtigsjark: no GLB', 'sjarkny: no GLB']
+2026-12-18 12:36	claude/bold-franklin-d2kfkw	ae9680a+	fuelcal	OK	11	lite	samtidig	
+2026-12-18 12:37	claude/bold-franklin-d2kfkw	ae9680a+	tidetest	OK	36	lite	samtidig	
+2026-12-18 12:37	claude/bold-franklin-d2kfkw	ae9680a+	climtest	OK	9	lite	samtidig	
+2026-12-18 12:37	claude/bold-franklin-d2kfkw	ae9680a+	bktest	OK	16	lite	samtidig	
+2026-12-18 12:37	claude/bold-franklin-d2kfkw	ae9680a+	yardupgtest	FEIL	10	lite	samtidig	FEIL the Trim app promises the top speed each trim gives, on the speed sjark with propeller 3 and engine 2 [[], [52.7, 52.7, 52.7, 52.7, 41.7, 47.2, 52.7]]
+2026-12-18 12:37	claude/bold-franklin-d2kfkw	ae9680a+	kvfulltest	OK	14	lite	samtidig	
+2026-12-18 12:38	claude/bold-franklin-d2kfkw	ae9680a+	bwtest	OK	73	lite	samtidig	
+2026-12-18 12:38	claude/bold-franklin-d2kfkw	ae9680a+	ordkvalitet	OK	6	lite	samtidig	
+2026-12-18 12:38	claude/bold-franklin-d2kfkw	ae9680a+	krabbefabrikktest	FEIL	26	lite	samtidig	FEIL lasten: 7938 kg i rommet (klør 7805, venter i fabrikken 6, død rund 130) mot 11764 kg rund vekt
+2026-12-18 12:38	claude/bold-franklin-d2kfkw	ae9680a+	fabrikktest	OK	20	lite	samtidig	
+2026-12-18 12:38	claude/bold-franklin-d2kfkw	ae9680a+	fleet3test	OK	9	lite	samtidig	
+2026-12-18 12:38	claude/bold-franklin-d2kfkw	ae9680a+	adminbuytest	OK	13	lite	samtidig	
+2026-12-18 12:38	claude/bold-franklin-d2kfkw	ae9680a+	havtur	FEIL	0	lite	samtidig	FEIL hele kysten mangler i tools/map/out/game (release.py og game.py)
+2026-12-18 12:39	claude/bold-franklin-d2kfkw	ae9680a+	opptest	OK	49	lite	samtidig	
+2026-12-18 12:39	claude/bold-franklin-d2kfkw	ae9680a+	trinntest	OK	23	lite	samtidig	
+2026-12-18 12:39	claude/bold-franklin-d2kfkw	ae9680a+	romtest	OK	27	lite	samtidig	
+2026-12-18 12:39	claude/bold-franklin-d2kfkw	58462a7	megletest	OK	29	lite	samtidig	
+2026-12-18 12:39	claude/bold-franklin-d2kfkw	58462a7	batkjoptest	OK	10	lite	samtidig	
+2026-12-18 12:39	claude/bold-franklin-d2kfkw	58462a7	baatbytte	OK	12	lite	samtidig	
+2026-12-18 12:39	claude/bold-franklin-d2kfkw	58462a7	lasterom	OK	9	lite	samtidig	
+2026-12-18 12:41	claude/bold-franklin-d2kfkw	58462a7+	docktest	OK	77	lite	samtidig	
+2026-12-18 12:41	claude/bold-franklin-d2kfkw	58462a7+	turtest	OK	17	lite	samtidig	
+2026-12-18 12:41	claude/bold-franklin-d2kfkw	58462a7+	fdownadm	OK	9	lite	samtidig	
+2026-12-18 12:41	claude/bold-franklin-d2kfkw	58462a7+	telefontilbake	OK	31	lite	samtidig	
+2026-12-18 12:41	claude/bold-franklin-d2kfkw	58462a7+	aerendshot	OK	27	lite	samtidig	
+2026-12-18 12:41	claude/bold-franklin-d2kfkw	58462a7+	laerlingshot	OK	29	lite	samtidig	
+2026-12-18 12:41	claude/bold-franklin-d2kfkw	58462a7+	avtaleshot	OK	25	lite	samtidig	
+2026-12-18 12:41	claude/bold-franklin-d2kfkw	58462a7+	mannskapflytt	OK	25	lite	samtidig	
+2026-12-18 12:42	claude/bold-franklin-d2kfkw	58462a7+	hbtest	OK	56	lite	samtidig	
+2026-12-18 12:43	claude/bold-franklin-d2kfkw	58462a7+	hjelpknapptest	OK	81	lite	samtidig	
+2026-12-18 12:43	claude/bold-franklin-d2kfkw	58462a7+	handboknett	OK	68	lite	samtidig	
+2026-12-18 12:43	claude/bold-franklin-d2kfkw	58462a7+	flaggtest	OK	36	lite	samtidig	
+2026-12-18 12:44	claude/bold-franklin-d2kfkw	58462a7+	batnavntest	FEIL	25	lite	samtidig	avsluttet med kode 1
+2026-12-18 12:44	claude/bold-franklin-d2kfkw	58462a7+	navntest	OK	21	lite	samtidig	
+2026-12-18 12:47	claude/bold-franklin-d2kfkw	58462a7+	vhfui	OK	174	lite	samtidig	
+2026-12-18 12:50	claude/bold-franklin-d2kfkw	58462a7+	unittest	OK	184	3d	alene	
+2026-12-18 12:54	claude/bold-franklin-d2kfkw	58462a7+	markettest	OK	275	lite	alene	
