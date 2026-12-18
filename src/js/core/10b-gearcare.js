@@ -112,7 +112,9 @@ const kitMax = () => ownedUnits('line') + ownedUnits('garn') + ownedUnits('teine
 const kitRoomNow = () => Math.max(0, kitMax() - S.pgear.kits.n - mySets().length);
 
 // ---- the crew's work in port (and the shop's, in half the time for a fee): hooks, line, pots, jig tackle, nets
-function hooksNeed(lk){ const L = careG().lines[lk]; return Math.round((L.miss + L.bent) * L.n * LINE_KINDS[lk].hooks); }
+// (a line with a hook change in the queue has nothing more to change until it is done or cancelled: tilbakemelding #1115, the same change
+// was ordered again and again, each job taking its hooks from the store)
+function hooksNeed(lk){ const L = careG().lines[lk]; return (S.jobs || []).some(j => j.kind === 'hk' && j.lk === lk) ? 0 : Math.round((L.miss + L.bent) * L.n * LINE_KINDS[lk].hooks); }
 // the crew's work at sea (Jonas 09.10.2026: «Agning av liner, reparering av kroker, bøting av garn og teiner og sånne ting skal kunne skje
 // mens båten seiler om mannskapet er ledig»): under way or lying still, with a crew aboard (the skipper alone steers); the jobs go at the
 // pace of the hands free for them (core/13-work.js workAssign, jobMinute): those fishing, hauling or gutting are not, and with nobody
@@ -129,7 +131,7 @@ function careQuote(what, key, shop){
   const pg = careG();
   if (what === 'hooks'){ const L = pg.lines[key], need = hooksNeed(key), n = shop ? need : Math.min(need, pg.hooks), ce = careHands('line'); if (n < 1 || !ce.hands) return null;
     return {n, need, tot:L.n * LINE_KINDS[key].hooks, fee:shop ? Math.round(n * (CARE.hookKr[100] / 100 + CARE.feeHook)) : 0, h:careJobHours(n / (CARE.hookRate * ce.eff), shop)}; }
-  if (what === 'line'){ const L = pg.lines[key], ce = careHands('line'); if (!L.n || L.cond >= L.max - 0.05 || !ce.hands) return null; const d = L.max - L.cond;
+  if (what === 'line'){ const L = pg.lines[key], ce = careHands('line'); if (!L.n || L.cond >= L.max - 0.05 || !ce.hands || (S.jobs || []).some(j => j.kind === 'lr' && j.lk === key)) return null; const d = L.max - L.cond;
     return {n:L.n, fee:shop ? Math.round(CARE.feeLine * L.n * d / 0.1) : Math.round(CARE.matLine * L.n * d / 0.1), h:careJobHours(L.n * d / 0.25 * 0.5 / ce.eff, shop)}; }
   if (what === 'pot'){ const c = pg.potc, n = potsAboard(pg), ce = careHands('teiner'); if (!n || c.cond >= c.max - 0.05 || !ce.hands) return null; const d = c.max - c.cond;
     return {n, fee:shop ? Math.round(CARE.feePot * n * d / 0.1) : Math.round(CARE.matPot * n * d / 0.1), h:careJobHours(n * d / 0.25 * 0.3 / ce.eff, shop)}; }
@@ -143,6 +145,7 @@ function careGate(shop){ return careWhy() || (shop ? careShopWhy() : null); }
 function careQueue(j, fee){ if (fee > 0 && fee > spendable()) return [gL('Ikke nok penger.', 'Not enough money.')]; if (!queueJob(j)) return [gL('Verkstedkøen er full.', 'The work queue is full.')]; book('redskap', -fee, j.no, j.en); return null; }
 function hooksJob(lk, shop){
   const pg = careG(), why = careGate(shop); if (why) return why;
+  if ((S.jobs || []).some(j => j.kind === 'hk' && j.lk === lk)) return [gL('Krokbyttet står alt i arbeidskøen.', 'The hook change is already in the work queue.')];
   if (hooksNeed(lk) < 1) return [gL('Kroken sitter som den skal.', 'The hooks are in order.')];
   const q = careQuote('hooks', lk, shop); if (!q) return !shop && pg.hooks < 1 ? [gL('Du har ingen kroker å bytte med. Kjøp en pakke i utstyrsbutikken.', 'You have no hooks to change with. Buy a pack at the tackle shop.')] : careNoHands();
   const e = careQueue({kind:'hk', lk, n:q.n, need0:q.need, tot0:q.tot, h:q.h, shop:!!shop, fee:q.fee, no:(shop ? 'Butikken bytter ' : 'Bytte ') + q.n + ' kroker på ' + LINE_KINDS[lk].no.toLowerCase(), en:(shop ? 'The shop changes ' : 'Changing ') + q.n + ' hooks on ' + LINE_KINDS[lk].en.toLowerCase()}, q.fee); if (e) return e;
@@ -154,6 +157,7 @@ function hooksJob(lk, shop){
 function lineFix(lk, shop){
   const pg = careG(), L = pg.lines[lk], why = careGate(shop); if (why) return why;
   if (!L.n || L.cond >= L.max - 0.05) return [gL('Lina trenger ikke reparasjon.', 'The line needs no repair.')];
+  if ((S.jobs || []).some(j => j.kind === 'lr' && j.lk === lk)) return [gL('Lina står alt i arbeidskøen.', 'The line is already in the work queue.')];
   const q = careQuote('line', lk, shop); if (!q) return careNoHands();
   const e = careQueue({kind:'lr', lk, h:q.h, shop:!!shop, fee:q.fee, no:(shop ? 'Butikken reparerer ' : 'Reparere ') + LINE_KINDS[lk].no.toLowerCase(), en:(shop ? 'The shop mends the ' : 'Mending the ') + LINE_KINDS[lk].en.toLowerCase()}, q.fee); if (e) return e;
   log((shop ? 'Butikken reparerer' : 'Reparerer') + ' lina, ca. ' + fmt(q.h, 1) + ' t.', (shop ? 'The shop mends' : 'Mending') + ' the line, about ' + fmt(q.h, 1) + ' h.');
