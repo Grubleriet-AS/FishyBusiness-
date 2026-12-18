@@ -321,8 +321,8 @@ async function codeRead(code, manual = false){
 }
 // the game on this device before another was loaded over it (cloud pulls, a code, a game taken back), so it can be had again
 const KEY_PREV = 'kystfiske_v2_prev';
-async function loadCode(code, fromCloud = false){
-  const {raw, o} = await codeRead(code, !fromCloud), held = SAVEFULL.raw;
+async function loadCode(code, fromCloud = false, decoded){
+  const {raw, o} = decoded || await codeRead(code, !fromCloud), held = SAVEFULL.raw;
   try { const cur = saveRaw(); if (cur && cur !== raw) localStorage.setItem(KEY_PREV, cur); } catch (e){}
   // (two games may not fit the browser's storage: the game being loaded goes first, and what the game can do without goes for it,
   // saveStore. A device with no room for it at all keeps the game it has, loads nothing and says so: loadFull)
