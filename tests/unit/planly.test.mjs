@@ -11,15 +11,26 @@ export default async function (t){
   const mk = () => { const o = plan3New({x:b.pos.x, y:b.pos.y}, 'juksa', {tackle:'mark'}); o.on = true; o.held = null; o.hold = S.t / 60 + 5; S.ops = o; return o; };
   const settle = async () => { for (let i = 0; i < 200 && S.shelter; i++) await new Promise(r => setTimeout(r, 5)); };
 
-  // 1. the coast's turn-back with the setting «home the way she came» (synchronous): the route is the plan's
+  // This unit has no map tiles. Exercise both outcomes of the search explicitly.
+  let found = false, calls = 0;
+  K.set('leiaRoute', async (from, to) => {
+    calls++;
+    return found ? {wps:[{x:(from.x + to.x) / 2, y:(from.y + to.y) / 2}, to]} : {why:['ingen lei']};
+  });
+
+  // 1. no route found: even the fallback along the trail belongs to the plan
   sea(); S.settings.autoTo = 'home'; let o = mk();
   K.startReturn(true, 20, false, 0); await settle();
+  t.ok(calls > 0 && !S.shelter && !S.plan?.wps.some(w => w.leia), 'søket fant ingen lei og reserveveien ble brukt');
   t.ok(!!S.plan && S.plan.returning, '(båten går i ly)');
   t.ok(!!S.plan && S.plan.ops === true && !K.drTook(), 'planbåt som ligger på sjøen uten rute, vinden over grensen: turen i ly er planens, ikke din');
 
   // 2. the anchor dragging in a gale: the nearest quay, as the plan's trip
   sea(); S.settings.autoTo = 'near'; o = mk();
+  found = true; calls = 0;
   K.shelterReturn(25, 0); await settle();
+  t.ok(calls > 0 && !S.shelter && S.plan?.wps[0]?.leia && S.plan.wps.at(-1).port === K.PORTS[0].id,
+    'Autonav satte mellompunkt og mål ved nærmeste kai');
   t.ok(!!S.plan && S.plan.returning, '(ankeret slapp i kuling: båten går til en kai)');
   t.ok(!!S.plan && S.plan.ops === true && !K.drTook(), 'ankeret slepper i kuling med planen på: turen til kaia er planens, og planen holdes ikke');
 
