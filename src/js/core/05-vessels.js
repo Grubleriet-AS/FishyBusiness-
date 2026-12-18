@@ -339,6 +339,13 @@ function dockFree(d, others, placed){
   const [ox, oz] = d.o, [nx, nz] = d.n, [ux, uz] = d.u, s1 = d.s0 + d.np * FDOCK.PL, P = (s, c) => ({x:(ox + nx * s + ux * c) / 1000, y:(oz + nz * s + uz * c) / 1000});
   for (let s = d.s0; s <= s1 + 0.01; s += 3) for (const c of [-1.5, 0, 1.5]){ const p = P(s, c); if (isLand(p) || depthF(p) < 1.2) return false; }
   if (obsSegHit(P(d.s0, 0), P(s1 + 1, 0), FDOCK.PW / 2 + 1)) return false;
+  // Leave a passage beyond the boats (Urangsvåg). The bow may project 2 m beyond the last pontoon.
+  // Centre a strip of open water past it, clear of the foreshore even on a sloping opposite bank.
+  const half = MOOR.LED / 2, room = MOOR.FORE + half;
+  for (const c of [0, -5, 5]){
+    const p = P(s1 + 2 + half, c), gap = coastDistM(p, room);
+    if (isLand(p) || (gap >= 0 && gap < room)) return false;
+  }
   for (let s = 0; s <= s1; s += 6) if (moorBlocked(ox + nx * s, oz + nz * s, 15)) return false;
   // the boats placed already (at the quays round it, or swinging on buoys) clear of the dock and the boats that will lie along it: her
   // hull's points in the dock's frame outside the gangway and pontoons with 5 m each side for those alongside and 2 m off the end
@@ -392,12 +399,14 @@ function moorHarbour(h){
   // a floating dock inside the harbour for the boats under 11 m the quays did not take (L1, choice 2: a bigger boat lies at a quay or
   // not at all; a dock on the open shore outside the harbour is no harbour)
   const dockable = need.filter(b => b.L < MOOR.SMALL);
+  let shortened = false;
   if (dockable.length){
     const others = docksIn(cx - 400, cz - 400, cx + 400, cz + 400);
     const avoid = (x, z) => moorBlocked(x, z, 20) || !dockInHarbour(x, z);
     for (const [r0, r1] of [[15, 150], [150, 300], [300, 450]]){
       const sp = shoreSpot(cx, cz, r0, r1, {half:5, bend:3, out:[6, 12, 20, 30], inl:[4, 10], avoid, pref:r0}); if (!sp) continue;
       const d = {o:sp.o, u:sp.u, n:[-sp.u[1], sp.u[0]], s0:FDOCK.GH - 0.6, np:Math.min(4, Math.max(1, Math.ceil(dockable.reduce((a, b) => a + b.L + 1.5, 0) / 2 / FDOCK.PL))), h};
+      const planned = d.np;
       for (; d.np >= 1 && !dockFree(d, others, placed); d.np--);
       if (d.np < 1) continue;
       // the boats along it, both sides, from the shore end out (a bow may stand 2 m past the last pontoon)
@@ -411,6 +420,7 @@ function moorHarbour(h){
         }
       }
       if (!got.length) continue;
+      shortened = d.np < planned;
       (h.docks = h.docks || []).push(d); FDOCK.ver++;
       for (const b of got) need.splice(need.indexOf(b), 1);
       break;
@@ -420,8 +430,9 @@ function moorHarbour(h){
   // berths and the rest. A bigger boat with no quay gets no place (none): she is not shown in port, and her day starts at the mouth
   for (const b of need){
     let m = null; if (b.L >= MOOR.SMALL){ b.moored = {p:b.p, hd:b.hd, st:'port', none:true}; continue; }
-    for (let r = 40; r <= 420 && !m; r += 30) for (let k = 0; k < 16 && !m; k++){
-      const a = (k + hash(hashStr(b.id) + r) * 0.9) / 16 * 2 * Math.PI, p = {x:h.x + Math.sin(a) * r / 1000, y:h.y - Math.cos(a) * r / 1000};
+    // A shortened dock may leave more boats to moor (Sørburøy). Try a finer sweep only if the usual one found no room.
+    for (const steps of (shortened ? [16, 32] : [16])) for (let r = 40; r <= 420 && !m; r += 30) for (let k = 0; k < steps && !m; k++){
+      const a = (k + hash(hashStr(b.id) + r) * 0.9) / steps * 2 * Math.PI, p = {x:h.x + Math.sin(a) * r / 1000, y:h.y - Math.cos(a) * r / 1000};
       if (!coastFine(p) || isLand(p) || coastDistM(p, 100) < moorBuoyRoom(b.L) || depthF(p) < b.T + 1.5) continue;
       const hd = mouth ? Math.atan2(mouth.x - p.x, -(mouth.y - p.y)) : b.hd;
       if (!docksIn(p.x * 1000 - 60, p.y * 1000 - 60, p.x * 1000 + 60, p.y * 1000 + 60).every(d => { const e1 = d.s0 + d.np * FDOCK.PL; for (let q = 0; q <= e1; q += 3) if (Math.hypot(p.x * 1000 - d.o[0] - d.n[0] * q, p.y * 1000 - d.o[1] - d.n[1] * q) < b.L + 8) return false; return true; })) continue;
