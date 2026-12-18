@@ -487,7 +487,8 @@ async def upgrade_recovery(br):
                 await shots(pg,'damaged','#cgVerify')
                 async with pg.expect_download() as pending:
                     await pg.click('#cgExport')
-                file = await (await (await pending.value).path()).read_bytes()
+                download = await pending.value
+                file = (await download.path()).read_bytes()
                 check(json.loads(file)['raw']==raw and await pg.evaluate("saveRaw()") == raw,
                       'private recovery file contains exact unreadable text')
                 for content in [b'?'*len(file),file]:
