@@ -1,5 +1,7 @@
 ["enhetsbytte-181226", "18.12.2026 21:09", "Tryggere bytte av enhet", "Safer device switching", [
   ["Hvis spillet ikke kan hentes, kan du prøve igjen uten at en gammel lagring åpnes. Hvis siste overføring mangler, får du en advarsel før du velger lagringen på kontoen.", "If your game can’t be fetched, you can retry without opening an old save. If the last transfer is missing, you’ll see a warning before choosing the account save."],
   ["Hvis siste overføring er usikker og lagringene er ulike, kan du sammenligne dem og velge. Den andre kopien sikres først.", "If the last transfer is uncertain and the saves differ, you can compare them and choose. The other save is backed up first."],
+  ["Du trenger nett ved oppstart. Ved problemer kan du prøve igjen. Har en tidligere enhet fortsatt spillet åpent, kan du se om en ny sending lyktes.", "You need an internet connection at startup. If there’s a problem you can retry. If your previous device still has the game open, you can see if resending worked."],
+  ["Hvis lagringen på enheten er skadet, kan du ta vare på filen før du åpner spillet på kontoen.", "If the save on this device is damaged, you can keep the file before opening your account save."],
   ["Under Innstillinger → Konto ser du når siste lagring er bekreftet og du kan bytte enhet.", "Settings → Account shows when your latest save is confirmed and you can switch devices."]
 ]]

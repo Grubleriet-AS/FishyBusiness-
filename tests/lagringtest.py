@@ -277,4 +277,5 @@ async def main():
         check(not A[2] and not B[2], 'no page errors', (A[2] + B[2])[:3])
         await A[0].close(); await br.close()
     print('FEIL: ' + ', '.join(bad) if bad else 'alt OK')
+    if bad: raise SystemExit(1)
 asyncio.run(main())
