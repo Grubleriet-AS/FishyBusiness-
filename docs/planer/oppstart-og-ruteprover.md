@@ -26,6 +26,15 @@ Spill fra `efc20c0e4ee3`, vanlig bygg `4a6629c0ba55` med 2 821 kartpakker, Chrom
 
 **Rute.** 49 OK uten sidefeil. Berøring og kartknapper ble prøvd liggende (1 293 × 830) og stående (915 × 1 208). Ved grunnevarslet lå båten ved kai uten aktiv plan og fikk tilbud om Autonav. «Kast loss likevel» startet en merket rute med plotteren åpen. Rutesøket og grunnevarslet ble prøvd én gang, liggende.
 
+**Feilforsøk med fjernet grunnevarsel (#193).** I en egen kopi av spillet med hele kysten ble `if (bad.length)` endret til `if (false && bad.length)` i `src/js/ui/08-actions.js`. Da kunne båten starte den håndtegnede ruta over grunna uten å spørre spilleren. [Resultatene fra forsøket](https://github.com/Grubleriet-AS/FishyBusiness-/pull/808#issuecomment-7850189121) viser forskjellen mellom de to versjonene av `tests/routetest.py`.
+
+| Prøve med feilen | Resultat | Hva prøven målte |
+|---|---|---|
+| Arbeidsgrenen | 48 OK, 0 FEIL, kode 0 | Båten startet og plotteren sto åpen. Prøven godtok at varselet manglet. |
+| #808 | Tidsavbrudd (`TimeoutError`), kode 1 | Knappen «Kast loss likevel» (`#modal #hzGo`) ble ikke synlig innen 10 sekunder. |
+
+Ruteprøven er identisk i `4d4e6e24d881` og `c3e12cf42f7c`. Med varselet på plass krever den både at båten venter på spillerens valg og at den deretter starter som beskrevet over. [Jonas godkjente de endrede sjekkene for #193 og #739](https://github.com/Grubleriet-AS/FishyBusiness-/pull/808#issuecomment-7850229443) 18. desember 2026.
+
 **Omstart.** Et nytt spill i Myre ble lagret med 99 999 kr og «før omstart» i loggen. Prøven leste disse verdiene fra `kystfiske_v2`. Da stedsvelgeren åpnet, viste den lagrede fila 2 000 kr, ingen hjemhavn og ingen gammel logglinje. Etter valg av Andenes og «Ta over båten» var den nye hjemhavna lagret. Etter omlasting var samme hjemhavn og beløp i bruk, uten den gamle logglinja. 9 OK.
 
 Fjern bare `save()` mellom `LETTER.read = true` og `refreshAll()` i `reset` i en isolert kopi av `ui/08-actions.js`. Med feilen ga `4d4e6e24d881` 5 OK. Den nye prøven ga 8 OK, én FEIL og kode 1. Ved åpning av stedsvelgeren lå Myre, 99 999 kr og den gamle logglinja fortsatt i lagringen. Valget av Andenes skrev senere over den. Derfor tar prøven et øyeblikksbilde når `#startPick` settes inn, før en ny lagring kan skjule feilen.
@@ -44,7 +53,7 @@ Arbeidsgrenen sjekket klassen etter 1,5 s. Første PR-versjon ventet på klassen
 
 ## Berørte systemer
 
-- `ui/08-actions.js` nullstiller spillet og `ui/08c-start.js` lagrer havnevalget. `ui/02-format-state.js` skriver og leser den aktive lagringen. `omstart.py` sjekker både lagret og innlastet tilstand. Testen bruker en egen nettleserprofil uten spillerkonto.
+- `ui/08-actions.js` nullstiller spillet og `ui/08c-start.js` lagrer havnevalget. `ui/02-format-state.js` skriver og leser den aktive lagringen. `omstart.py` sjekker både lagret og innlastet tilstand. Testen bruker en egen nettleserprofil uten spillerkonto. Når en sjekk feiler eller det oppstår en sidefeil, avslutter `omstart.py` med kode 1. `tests/run.py` leser både loggen og sluttkoden.
 - `tests/_env.py` leser `KYST_TIDSFAKTOR` fra `.github/workflows/regresjon.yml`. Ingen endring av tidsgrensene for spilleren eller av testkjørerens ytre frist.
 
 - Prøven leser resttida og klokka fra `ui/08-actions.js`, statuslinja fra `ui/11-boot.js` og skjulingen fra `ui/02-format-state.js` og `src/styles.css`. Før- og etterprøven påvirket bare nettleserens skjuling av lasteskjermen.
