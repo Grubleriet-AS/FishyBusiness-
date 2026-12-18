@@ -244,7 +244,9 @@ function plan2CrewWhy(o, work){
   if (meAboard() || p2Lag()) return null;   // (the ocean vessel's teams have a skipper and a mate on the bridge, a watch each, H2b)
   const V = VESSELS[S.boat.type];
   if ((V.crewMax || 0) < 2) return {wait:true, k:'one', no:'Båten har plass til bare én i mannskapet, så planen går bare når du er om bord. Mens du er i land, venter den.', en:'The boat has room for only one crew, so the plan runs only when you are aboard. While you are ashore, it waits.'};
-  const sk = crewSkipper(), mt = crewMate();
+  const sk = crewSkipper(), mt = crewMate(), n = crewAboard(null, true).length;
+  // (fewer than two aboard: nobody to appoint, so it says how many are aboard, as plan2Check does; tilbakemelding #1500)
+  if ((!sk || !mt || sk === mt) && n < 2) return {k:'roles', fix:'mannskap', no:'Når du ikke er om bord, må to i mannskapet være om bord: en skipper og en styrmann. Nå er det ' + (n ? 'bare én' : 'ingen') + ' om bord. Ansett flere på Mannskap-siden, eller gå om bord selv.', en:'When you are not aboard, two of the crew must be aboard: a skipper and a mate. Now there ' + (n ? 'is only one' : 'are none') + ' aboard. Hire more on the Crew page, or go aboard yourself.'};
   if (!sk || !mt || sk === mt) return {k:'roles', fix:'mannskap', no:'Når du ikke er om bord, må både en skipper og en styrmann være utnevnt. Gjør det under mannskapet i Om bord › Mannskap og drift.', en:'When you are not aboard, both a skipper and a mate must be appointed. Do it with the crew under Aboard › Crew and plan.'};
   const on = crewAboard(null, true); if (!on.includes(sk) || !on.includes(mt)) return {wait:true, k:'off', no:(on.includes(sk) ? mt : sk).name.split(' ')[0] + ' har fri, så båten venter.', en:(on.includes(sk) ? mt : sk).name.split(' ')[0] + ' has time off, so the boat waits.'};
   return null;
