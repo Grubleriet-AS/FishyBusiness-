@@ -5,7 +5,17 @@ from _env import GAME_TUT
 import asyncio, json, os
 from playwright.async_api import async_playwright
 
-ok = lambda c: 'OK  ' if c else 'FEIL'
+# Read only the fields that identify the game. A missing or invalid save must never pass as a clean restart.
+SUMMARY = """s => s && s.v === 2 && Array.isArray(s.log) && Number.isFinite(s.cash) ? {
+    home:s.home || null, intro:s.intro, cash:s.cash, old:s.log.some(l => /før omstart/.test(l.no))
+} : null"""
+STORED = f"({SUMMARY})(JSON.parse(localStorage.getItem('kystfiske_v2')))"
+
+
+def fresh(state, home, cash):
+    return (state is not None and state['home'] == home and state['intro'] is (home is not None)
+            and state['cash'] == cash and not state['old'])
+
 
 async def pick(pg, rx):
     await pg.wait_for_selector('#startPick', timeout=20000)
@@ -18,6 +28,15 @@ async def pick(pg, rx):
     return got
 
 async def main():
+    failed = False
+
+    def ok(condition):
+        nonlocal failed
+        if not condition:
+            failed = True
+            return 'FEIL'
+        return 'OK  '
+
     async with async_playwright() as p:
         b = await p.chromium.launch(args=['--disable-gpu-compositing'])
         pg = await (await b.new_context(viewport={'width': 1100, 'height': 760})).new_page(); errs = []
@@ -31,11 +50,23 @@ async def main():
         await pg.wait_for_selector('#ltGo.on', timeout=60000); await pg.click('#ltGo')
         first = await pick(pg, 'Egersund|Mandal|Farsund|Flekkefjord|Kristiansand')
         await pg.click('#obGo'); await pg.wait_for_function("S.intro === true && document.getElementById('modal').hidden", timeout=30000)
-        await pg.evaluate("S.cash = 99999; log('før omstart', 'before restart')")
+        await pg.evaluate("S.cash = 99999; log('før omstart', 'before restart'); save()")
+        old = await pg.evaluate(STORED)
+        print(ok(old and old['home'] == first['id'] and old['cash'] == 99999 and old['old']),
+              'the first home, money and log marker are in the active save before restart', old)
 
         # «Start på nytt» from Settings, as the player presses it
         await pg.evaluate("PHONE.open('innst')")
         await pg.click('#phone [data-pa=sub][data-s=konto]')
+        # Snapshot when the picker opens. A later autosave, home selection or pagehide could hide a missing reset write.
+        await pg.evaluate("""() => {
+          const observer = new MutationObserver(() => {
+            if (!document.getElementById('startPick')) return;
+            observer.disconnect();
+            window.resetSave = localStorage.getItem('kystfiske_v2');
+          });
+          observer.observe(document.body, {childList:true});
+        }""")
         await pg.click('#phone [data-act=reset]')
         await pg.wait_for_selector('#startPick', state='visible', timeout=20000)
         st = await pg.evaluate("""(() => ({pick:!!document.getElementById('startPick'), letter:!!document.getElementById('letter'), intro:S.intro, home:S.home || null,
@@ -43,6 +74,8 @@ async def main():
         print(json.dumps(st, ensure_ascii=False))
         print(ok(st['pick'] and not st['letter'] and not st['phone']), 'the restart opens «Hvor står fars naust?», without Father\'s letter again, and Settings is closed')
         print(ok(not st['intro'] and st['home'] is None and st['cash'] != 99999), 'the restart is a new game: no home and the boat not taken over yet, the old money gone')
+        reset = await pg.evaluate(f"({SUMMARY})(JSON.parse(window.resetSave || 'null'))")
+        print(ok(fresh(reset, None, st['cash'])), 'restart replaces the active save before choosing a new home', reset)
         if st['pick']:
             second = await pick(pg, 'Bodø|Svolvær|Andenes|Honningsvåg|Båtsfjord')
             r = await pg.evaluate("""(() => { const b = S.boat, pt = portById(S.home), f = S.tutStart && S.tutStart.f;
@@ -53,7 +86,15 @@ async def main():
             await pg.click('#obGo'); await pg.wait_for_function("S.intro === true && document.getElementById('modal').hidden", timeout=30000)
             t = await pg.evaluate("({phone:document.body.classList.contains('ph-on'), tut:!!(S.tut && S.tut.v === 2), took:S.log.some(l => /Tok over båten/.test(l.no)), old:S.log.some(l => /før omstart/.test(l.no))})")
             print(ok(t['tut'] and t['took'] and not t['old'] and not t['phone']), '«Ta over båten» starts the first trip again, in a fresh log, with the phone shut', t)
+            saved = await pg.evaluate(STORED)
+            print(ok(fresh(saved, second['id'], st['cash'])), 'the active save has the second home and fresh log', saved)
+            await pg.reload()
+            await pg.wait_for_function("typeof SIMREADY !== 'undefined' && SIMREADY", timeout=90000)
+            loaded = await pg.evaluate(f"({SUMMARY})(S)")
+            print(ok(fresh(loaded, second['id'], st['cash'])), 'reload keeps the new home without the old money or log', loaded)
         print('errors:', errs[:3])
         await b.close()
+        if failed or errs:
+            raise SystemExit(1)
 
 asyncio.run(main())

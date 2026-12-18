@@ -8,7 +8,7 @@ Checks, in the chart view, CPU 4x (8x for the start), the world's clock on (#wor
   3. no page errors
 KYST_LITE=1 python3 tests/innhenting.py. Prints OK or FEIL."""
 import asyncio, json
-from _env import GAME, boot
+from _env import GAME, TIDSFAKTOR, boot
 from playwright.async_api import async_playwright
 
 URL = (GAME if 'no3d' in GAME else GAME.replace('#notut', ',no3d#notut')) + '#world'
@@ -93,7 +93,8 @@ async def reload_for_playback(pg):
         }""", timeout=300000)
         left = (await ready.json_value())['left']
         check(left > 0, 'the saved game still has time to play at boot', left)
-        await pg.wait_for_function("window.__ld.some(r => r[1] && r[2].startsWith('Spiller av de siste'))", timeout=90000)
+        # Only scale renderer readiness. The 1.5 s visibility and 300 s total limits stay fixed.
+        await pg.wait_for_function("window.__ld.some(r => r[1] && r[2].startsWith('Spiller av de siste'))", timeout=90000 * TIDSFAKTOR)
     finally:
         # The total deadline closes the page with Playwright. Do not wait on a stalled renderer to release it.
         if not asyncio.current_task().cancelling():
