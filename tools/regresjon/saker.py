@@ -18,8 +18,12 @@ issue per red test, labelled `regresjon`, which tools/triage/klynge.py reads as 
         «la oss trimme testingen», valg 3 A of docs/planer/actions-gjennomgang.md): the answer is known, the issue stands and its
         nights are counted as before. Its row gets sak: the issue's number. From 27.11 to 11.12.2026, 2 012 of the 2 408 minutes
         of this step went to such tests (measured from the jobs' steps and logs).
+        Exits 2 before writing FILE if a retry lacks a single result matching its exit code, or if a final OK or LES lacks its
+        expected log evidence. A normal OK needs an OK line; trip2 and tut need their required final markers, dbg23o must be
+        silent, and a registered LES needs nonempty output. SKIP alone is no evidence for OK.
     python3 tools/regresjon/saker.py saker --dir DIR --modus natt|uke [--kjoring URL] [--dry]
-        Once, after the parts: every resultat*.json under DIR. A test red twice (with the same seed, so not a bad roll) opens or
+        Once, after the parts: every resultat*.json under DIR. The workflow's Verify step checks these files against the plan
+        and requires all parts to succeed before either issue step runs. A test red twice (with the same seed, so not a bad roll) opens or
         updates its issue `regresjon` (the check, the nights in a row, the files the test covers and the commits that touched them
         since it was green, the run); three nights in a row adds `kronisk`; a test green tonight closes its issue; red then green
         alone is «ustabil» (named in the summary, no issue). A test red once and not run again because its issue was open (sak)

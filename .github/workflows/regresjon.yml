@@ -207,7 +207,10 @@ jobs:
           PARTS: ${{ needs.del.result }}
         run: |
           python3 tools/regresjon/resultater.py "$MODUS" "$PLAN" --dir art
-          test "$PARTS" = success
+          if [ "$PARTS" != success ]; then
+            echo "::error::A part of the regression did not finish (matrix result: $PARTS). No issues were changed. See the run's parts." >&2
+            exit 1
+          fi
       - name: The issues for the red tests
         env:
           GH_TOKEN: ${{ github.token }}
@@ -225,8 +228,3 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           KJORING: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: python3 tools/regresjon/saker.py balanse --dir art/balanse --kjoring "$KJORING"
-      - name: A part that did not finish turns the run red
-        if: needs.del.result != 'success'
-        run: |
-          echo "::error::A part of the regression did not finish (the machine, the build or the time limit): its tests are not in tonight's issues. See the run's parts."
-          exit 1

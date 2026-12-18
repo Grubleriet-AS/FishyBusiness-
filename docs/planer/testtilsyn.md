@@ -18,6 +18,10 @@ Første tur (tut) brukte 26,8 timer over 63 forsøk. Kappløpet (kapplopshot) br
 
 ## Når en kjøring kan endre saker
 
-Planen sjekkes mot registeret og de nedlastede resultatene mot planen. En fil per del, ett svar per test, gyldig status og en ny kjøring ved rødt uten åpen sak. Et rødt spillresultat blir behandlet som før. Et avbrudd, tom logg uten forventet sjekk, feil del eller manglende svar stopper jobben før den kan åpne eller lukke saker. dbg23o forventer stillhet. trip2 og tut har egne sluttkrav. LES er for prøver som må leses. En feil i den separate balansejobben gir rødt der, og hindrer oppdatering av balansesaken.
+Planen sjekkes mot registeret. `del` beholder gyldige røde testresultater, og `igjen` krever ett entydig svar med samsvarende avslutningskode fra en ny kjøring ved rødt uten åpen sak. Grønt krever en OK-linje, med egne sluttkrav for `trip2` og `tut`. `dbg23o` skal være stille. LES krever utskrift fra en registrert leseprøve. Uklart svar fra ny kjøring eller manglende loggbevis gir kode 2 uten resultatfil. Det gjelder også `sqltest` når den skriver bare SKIP og gir kode 0 fordi PostgreSQL mangler.
+
+Verify sjekker at alle delene lyktes, med én resultatfil per del og ett gyldig svar per planlagte test. Før steg 271 kunne en avbrutt del la sakene for de andre delene og balansen bli oppdatert. Nå gjør én ufullstendig eller ugyldig del at alle saksoppdateringer venter, også balansen. Med komplett kjøring følger gyldig rødt vanlig saksgang. En feil i den separate balansejobben gir rødt der og hindrer oppdatering av balansesaken. Ved prøven tørrkjøres testsakene, og balansen kjøres bare ved natt og uke.
+
+Krysskontrollen av `f92dcd37d67d` viste også at feilmeldingen for en feilet del lå etter Verify og aldri ble kjørt. Med alle resultatfiler til stede og en feilet del ga Verify bare en avslutningskode. Meldingen ligger nå i Verify. Manglende eller ugyldige resultatfiler får fortsatt den konkrete feilen fra resultatkontrollen.
 
 Prøv med `python3 tools/regresjon/resultater.py --selftest` og `python3 tools/regresjon/saker.py --selftest`. Matrisetestene lager kunstige svar for alle tre kjøreplanene. De prøver at rapporteringen virker, og sier ingenting om nattens eller ukas spillresultater.
