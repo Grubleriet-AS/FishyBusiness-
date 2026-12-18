@@ -1,6 +1,9 @@
   // ---------- controls ----------
   const ptr = new Map(); let drag = null, pinch = null;
-  canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); ptr.set(e.pointerId, {x:e.clientX, y:e.clientY}); if (ptr.size === 1) drag = {x:e.clientX, y:e.clientY}; else if (ptr.size === 2){ const [a, b] = [...ptr.values()]; pinch = {d:Math.hypot(a.x - b.x, a.y - b.y) || 1, dist:cam.dist, zoom:cam.zoom}; } });
+  // a first finger (isPrimary: no other touch is on the screen) clears what an earlier touch left behind: a lift that never reached the
+  // view (iOS: a system gesture, the app sent away) kept its finger in ptr, and two new fingers were three and never zoomed until the
+  // game was started again (tilbakemelding #1427; the chart's own guard is #330 in ui/03-map.js)
+  canvas.addEventListener('pointerdown', e => { if (e.isPrimary && ptr.size){ ptr.clear(); pinch = null; drag = null; } canvas.setPointerCapture(e.pointerId); ptr.set(e.pointerId, {x:e.clientX, y:e.clientY}); if (ptr.size === 1) drag = {x:e.clientX, y:e.clientY}; else if (ptr.size === 2){ const [a, b] = [...ptr.values()]; pinch = {d:Math.hypot(a.x - b.x, a.y - b.y) || 1, dist:cam.dist, zoom:cam.zoom}; } });
   canvas.addEventListener('pointermove', e => {
     if (!ptr.has(e.pointerId)) return; ptr.set(e.pointerId, {x:e.clientX, y:e.clientY});
     if (ptr.size === 2 && pinch){ const [a, b] = [...ptr.values()], dd = Math.hypot(a.x - b.x, a.y - b.y) || 1; if (cam.helm) cam.zoom = clamp(pinch.zoom * dd / pinch.d, 1, 8); else cam.dist = clamp(pinch.dist * pinch.d / dd, cam.who != null ? 1.6 : 7, 8000); }
