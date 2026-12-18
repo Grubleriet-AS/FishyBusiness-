@@ -1296,7 +1296,7 @@ async function cloudClaim(wait){
   let cl = null;
   try { cl = await cloudRpc('save_claim', {device:deviceId(), device_name:deviceName()}); } catch (e){ if (/ 404$/.test(e.message)) CLOUD.noBeat = true; return null; }
   if (!wait || !cl || !cl.ok || !cl.prev_dev || cl.prev_dev === deviceId() || cl.prev_age == null || cl.prev_age > BEAT_MS / 1000 + 20) return cl;
-  transferRevision(cl.rev);
+  if (Number.isSafeInteger(cl.rev) && cl.rev >= 0) transferRevision(cl.rev);
   // the device that had the game was heard from just now: it is open, and sends its last state within a few seconds
   const nm = cl.prev_name || cloudL('den andre enheten', 'the other device');
   cloudGateShow('<p class="cg-lead">' + cloudL('Henter spillet fra ' + gEsc(nm) + ' …', 'Fetching the game from ' + gEsc(nm) + ' …') + '</p><p class="cg-small">' +
@@ -1372,10 +1372,14 @@ function transferRevision(rev){
   const key = 'dsb_transfer_' + (CLOUD.user && CLOUD.user.id || '');
   if (rev !== undefined){
     CLOUD.waitRev = rev;
-    transferMark(key, rev ? String(rev) : '');
+    transferMark(key, rev == null ? '' : String(rev));
   }
-  if (CLOUD.waitRev == null) CLOUD.waitRev = Number(transferMark(key));
-  return CLOUD.waitRev || 0;
+  // Old accounts may start at revision zero. Only a missing mark means no pending handover.
+  if (CLOUD.waitRev === undefined){
+    const mark = transferMark(key);
+    CLOUD.waitRev = mark == null ? null : Number(mark);
+  }
+  return CLOUD.waitRev;
 }
 function transferChoice(title, detail, allow){
   cloudGateShow('<p class="cg-lead">' + title + '</p><p class="cg-small">' + detail + '</p><div class="cg-btns">' +
@@ -1392,7 +1396,7 @@ async function transferHead(rev){
 }
 // Verify the actual payload. save_get does not say who controls the game. Never drop the gate on a failed transfer.
 async function cloudReceive(live, now){
-  let strict = live || !!transferRevision() || !!passState(), copy, archivedRaw;
+  let strict = live || transferRevision() != null || !!passState(), copy, archivedRaw;
   for (;;){
     if (!tabMine()) return new Promise(() => {});
     let protecting = false;
@@ -1400,15 +1404,16 @@ async function cloudReceive(live, now){
     try {
       if (strict) CLOUD.noBeat = false;
       const cl = await cloudClaim(true);
-      strict = strict || !!transferRevision();
+      const waiting = transferRevision();
+      strict = strict || waiting != null;
       if (!strict) return await cloudRpc('save_get', {}, {now});
-      if (!cl || cl.ok !== true || !Number.isSafeInteger(cl.rev) || cl.rev < 1) throw new Error('save_claim unconfirmed');
+      if (!cl || cl.ok !== true || !Number.isSafeInteger(cl.rev) || cl.rev < 0) throw new Error('save_claim unconfirmed');
       const cs = await cloudRpc('save_get', {}, {now:true});
-      if (!cs || !cs.data || !Number.isSafeInteger(cs.rev) || cs.rev < cl.rev || cs.rev < transferRevision() ||
+      if (!cs || !cs.data || !Number.isSafeInteger(cs.rev) || cs.rev < cl.rev || (waiting != null && cs.rev < waiting) ||
           (live && cs.rev < TAB.rv) || !Number.isFinite(Date.parse(cs.saved_at))) throw new Error('save_get invalid');
       const decoded = await codeRead(cs.data);
       await transferHead(cs.rev);
-      const missing = cs.rev === transferRevision();
+      const missing = cs.rev === waiting;
       if (missing){
         const use = await transferChoice(cloudL('Siste overføring er ikke bekreftet', 'Last transfer not confirmed'),
           cloudL('Den andre enheten kan ha nyere fremdrift. Prøv igjen, eller fortsett fra siste bekreftede lagring på kontoen. Nyere endringer følger da ikke med.',
@@ -1429,7 +1434,7 @@ async function cloudReceive(live, now){
         await transferHead(cs.rev);
       }
       if (!tabMine()) return new Promise(() => {});
-      transferRevision(0);
+      transferRevision(null);
       if ((live && (cs.rev !== TAB.rv || missing)) || (protect && !live)){
         SAVE_OFF = true;
         return cloudTake(cs, copy, decoded);

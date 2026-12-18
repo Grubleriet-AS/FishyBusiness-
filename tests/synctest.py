@@ -251,6 +251,15 @@ async def verified_switch(br):
         await a.click('#cgTransferRetry')
         await a.wait_for_function(READY+' && !TAB.held && S.cash===1200',timeout=120000)
         check(not ea and not eb and DB['row']['active_dev']==await a.evaluate('deviceId()'), 'normal retry restores control with no page errors', ea+eb)
+        # Existing saves received revision 0 when counting was introduced. A reload must keep a pending 0 distinct from no wait.
+        await a.evaluate("()=>{TAB.held=true; transferRevision(0)}")
+        DB['row']['rev']=0
+        await a.reload()
+        await a.wait_for_selector('#cgVerified',timeout=60000)
+        check(await a.evaluate("transferRevision()===0 && !CLOUD.ready"), 'revision zero still requires confirmation after reload')
+        await a.click('#cgVerified')
+        await a.wait_for_function(READY+' && S.cash===1200',timeout=120000)
+        check(await a.evaluate("transferRevision()===null") and not ea, 'confirmed pre-counter save opens and clears the wait',ea)
     finally:
         await pc.close()
         await mobile.close()
