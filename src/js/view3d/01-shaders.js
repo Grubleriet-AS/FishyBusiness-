@@ -1042,7 +1042,16 @@
     for (let i = 0; i < n; i++){ const info = gl.getActiveUniform(p, i); u[info.name.replace(/\[0\]$/, '')] = gl.getUniformLocation(p, info.name); }
     return {p, u};
   }
-  function program(vs, fs, attrs, nm = '?'){ return progEnd(progStart(vs, fs, attrs, nm)); }
+  // the programs made when first needed, started ahead in initGL and read at the end of init (klynge:f17c3d6e, 18.12.2026: «Spillet
+  // hang i 15 s · kart · port», the first frames compiled and read them one by one on the main thread, seconds each on Direct3D's and
+  // the slow phones' drivers): program() hands out the one read ahead with the same sources and attributes (or its error, as before)
+  const AHEAD = new Map(), aheadKey = (vs, fs, attrs) => vs + '\0' + fs + '\0' + attrs.join();
+  function progAhead(vs, fs, attrs, nm){ const k = aheadKey(vs, fs, attrs); if (!AHEAD.has(k)) AHEAD.set(k, progStart(vs, fs, attrs, nm)); }
+  // (one read a task, so a driver without KHR_parallel_shader_compile, which compiles as it is asked, never holds the page in one stretch)
+  async function aheadRead(){ const L = [...AHEAD.values()]; await progWait(L);
+    for (const P of L){ await new Promise(r => setTimeout(r, 0)); if (gl.isContextLost()) return; try { P.r = progEnd(P); } catch (e){ P.e = e; } } }
+  function program(vs, fs, attrs, nm = '?'){ const k = aheadKey(vs, fs, attrs), P = AHEAD.get(k); AHEAD.delete(k);
+    if (P && P.e) throw P.e; return P && P.r ? P.r : progEnd(P || progStart(vs, fs, attrs, nm)); }
   // until the driver says every program in the list is done (KPSC; without it at once): the main thread is free between the looks
   async function progWait(list){
     if (!KPSC) return;
