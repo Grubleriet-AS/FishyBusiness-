@@ -346,6 +346,8 @@ async def rejected_start(br):
             blocked = await pg.locator('#cgTransferRetry').is_visible()
             check(blocked and 'save_get' not in DB['calls'] and not await pg.evaluate('CLOUD.ready'),
                   'new device stays blocked before save_get on claim '+failure, DB['calls'][:8])
+            logged = await pg.evaluate("Object.keys(CLOUD.errSeen).some(k=>k.startsWith('SAVE_FETCH_FAILED:'))")
+            check(logged == (failure=='empty'), 'only invalid claim replies count as fetch faults: '+failure)
             if blocked:
                 await pg.unroute('**/rpc/save_claim', reject)
                 await pg.click('#cgTransferRetry')
@@ -436,6 +438,7 @@ async def recovery_options(br):
         await pg.click('#cgPlay')
         await pg.click('#cgCloud')
         await pg.wait_for_selector('#cgExport')
+        await shots(pg,'filecard','#cloudGate .cg-card')
         async with pg.expect_download() as pending:
             await pg.click('#cgExport')
         download = await pending.value
@@ -546,6 +549,57 @@ async def late_retry(br):
         await ctx.close()
 
 
+async def delayed_handoff(br):
+    """The old device times out, but the server commits the write after the warning is visible."""
+    DB.update(row=None, side=[], side_reply='ok', hist=[], calls=[])
+    old, a, ea = await device(br, TAB)
+    new, b, eb = await device(br, IOS)
+    pending = []
+    try:
+        await boot(a)
+        refresh = await a.evaluate("""async()=>{
+          S.intro=true; S.tut=0; S.t=900; S.cash=1000;
+          const original=cloudRefreshStatus;
+          try {cloudRefreshStatus=()=>{throw new Error('synthetic render error')}; save();}
+          finally {cloudRefreshStatus=original}
+          const ok=!SAVEFULL.at && JSON.parse(saveRaw()).cash===1000;
+          await cloudSaveSoon(false,true); S.cash=8000; save(); return ok;
+        }""")
+        check(refresh, 'a failed status redraw cannot turn a successful local save into a storage failure')
+        async def delay(route):
+            data = route.request.post_data_json
+            if not data.get('handoff'): return await route.fallback()
+            pending.append(data)
+            await route.abort('timedout')
+        async def fresh(route):
+            await a.evaluate('cloudBeat(true)')
+            await route.fallback()
+        await a.route('**/rpc/save_put4',delay)
+        await b.route('**/rpc/save_claim',fresh,times=1)
+        await b.goto(GAME)
+        await b.wait_for_function("document.body.innerText.includes('Henter spillet fra')",timeout=60000)
+        await a.evaluate('cloudWake()')
+        await b.wait_for_selector('#cgVerified',timeout=80000)
+        check(len(pending)==1 and DB['row']['summary']['cash']==1000 and
+              await b.evaluate("!CLOUD.ready && transferRevision()===1") and
+              await a.evaluate("TAB.held && passState()==='2'"), 'both devices wait while the handoff is still pending')
+        if len(pending)!=1: return
+        receipt=put4(pending[0])
+        await b.click('#cgVerified')
+        await b.wait_for_function("document.body.innerText.includes('Fikk ikke hentet spillet')")
+        check(receipt['ok'] and DB['row']['summary']['cash']==8000 and
+              await b.evaluate("!CLOUD.ready && !document.querySelector('#cgVerified')"),
+              'a handoff committed after the warning prevents opening the old account snapshot')
+        await b.click('#cgTransferRetry')
+        await b.wait_for_function(READY+' && S.cash===8000', timeout=120000)
+        check(not ea and not eb and not DB['hist'] and await b.evaluate("transferRevision()===null") and
+              await a.evaluate("TAB.held && JSON.parse(saveRaw()).cash===8000"),
+              'retry loads the delayed handoff and leaves the old device protected',ea+eb)
+    finally:
+        await old.close()
+        await new.close()
+
+
 async def main():
     async with async_playwright() as p:
         br = await p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
@@ -653,6 +707,7 @@ async def main():
         await recovery_options(br)
         await upgrade_recovery(br)
         await late_retry(br)
+        await delayed_handoff(br)
         await br.close()
     print('FEIL: ' + ', '.join(bad) if bad else 'alt OK')
     if bad: raise SystemExit(1)
