@@ -150,7 +150,10 @@
   // what a hang message tells of the 3D (steg 139, ui/10f-cloud.js hangWatch, G3.hangInfo): when the view was last shown (t0), the
   // frames drawn since (n), and the longest frame on the main thread since the last message (max ms, which frame it was, and the part
   // of the frame that had taken the most when the profile is on, #prof)
-  const HFR = {t0:0, n:0, max:0, i:0, part:null};
+  // (and without the profile: each frame's parts timed by HM, and part is the one that took the most in the longest frame; it was null
+  // outside #prof, so 2000 hangs in a week said only that a frame was long, klynge:3d38e0da, tests/hengdel.py)
+  const HFR = {t0:0, n:0, max:0, i:0, part:null, p:{}, k:null, t:0};
+  function HM(k){ const n = performance.now(); if (HFR.k) HFR.p[HFR.k] = (HFR.p[HFR.k] || 0) + n - HFR.t; HFR.k = k; HFR.t = n; }
   // held while the pub's own 3D is shown (ui/09b-pub.js): no frames drawn, the loop keeps ticking
   let HOLD = false;
   // the way out of Father's naust at a new game's start (docs/onboarding.md B5, Jonas 09.10.2026): the eye starts on the naust's
@@ -294,10 +297,11 @@
   if (STUDIO) studioSkip();
   function frame(){ const j0 = j0F = performance.now(), EQ0 = S.equip, TE = tryEq(); if (TE) S.equip = TE;
     FRAMEP = /rawclock/.test(location.hash) ? j0 : frameClock(j0); WALLF = /rawclock/.test(location.hash) ? 0 : FRAMEP + FCLK.off;
-    try { frame0(); } finally { S.equip = EQ0; WALLF = 0; FRAMEP = 0; }
+    for (const k in HFR.p) HFR.p[k] = 0; HFR.k = 'upd'; HFR.t = j0;   // (the same object every frame: nothing for the collector)
+    try { frame0(); } finally { S.equip = EQ0; WALLF = 0; FRAMEP = 0; HM(null); }
     const jms = performance.now() - j0; JSMS = JSMS ? JSMS * 0.92 + jms * 0.08 : jms;
     if (jms > HFR.max){ HFR.max = jms; HFR.i = HFR.n; HFR.part = null;
-      if (PROF.on && PROF.acc){ let b = null, v = 0; for (const k in PROF.acc.cpu) if (PROF.acc.cpu[k] > v){ v = PROF.acc.cpu[k]; b = k; } HFR.part = b; } } }
+      const P = PROF.on && PROF.acc ? PROF.acc.cpu : HFR.p; let b = null, v = 0; for (const k in P) if (P[k] > v){ v = P[k]; b = k; } HFR.part = b; } }
   let FRAMEN = 0;
   function frame0(){ FRAMEN++;
     if (!active){ raf = 0; return; }
@@ -315,7 +319,7 @@
     const now = FRAMEP || performance.now(), dt = Math.max(0, Math.min(0.1, (now - lastF) / 1000)), rdt = Math.max(1e-3, (now - lastF) / 1000); lastF = now;
     FPS.v = FPS.v ? FPS.v * 0.95 + 0.05 / rdt : 1 / rdt; FRAMEMS = FRAMEMS * 0.8 + Math.min(500, rdt * 1000) * 0.2; if (PROF.on) profBegin(rdt, j0F); if (BENCH.on){ if (BENCH.rec){ BENCH.sum += rdt; BENCH.cnt++; if (rdt > 1 / 50) BENCH.slow++; } } else if (!PROF.on) qualTick(dt, FPS.v, now); qmFrame(rdt, now); if (now - FPS.at > 500){ FPS.at = now; const fe = fpsEl(); if (fe) fe.textContent = Math.round(FPS.v) + ' bilder/s · ' + (1000 / FPS.v).toFixed(1) + ' ms · ' + ['Lav', 'Middels', 'Høy', 'Ultra'][QUAL.lvl]; }
     const t = (now - T0) / 1000, frac = currentFrac(), H = (S.t + frac) / 60;
-    computeEnv(H); updateBoat(dt, t, frac, rdt); updateWaves(dt, H); nfStep(); if (!STUDIO){ updateWake(); foamStep(dt, t); fftStep(t); updateNear(); ssStep(rdt); updateShadows(); updateChunks(CH.size ? 2 : 6); }   // (the white room needs no sea, no shadows and no land built: the boat and her people are what is looked at, Jonas 15.11.2026)
+    HM('env'); computeEnv(H); HM('boat'); updateBoat(dt, t, frac, rdt); HM('waves'); updateWaves(dt, H); nfStep(); if (!STUDIO){ HM('wake'); updateWake(); foamStep(dt, t); HM('fft'); fftStep(t); HM('near'); updateNear(); HM('ss'); ssStep(rdt); HM('shadow'); updateShadows(); HM('chunks'); updateChunks(CH.size ? 2 : 6); } HM('cam');   // (the white room needs no sea, no shadows and no land built: the boat and her people are what is looked at, Jonas 15.11.2026)
     // (the first squares of houses, roads and trees: the nearest six, then two a frame as the boat moves. All of them at once, 999,
     // was every square round the boat in the view's first frame, 35-120 of them, a town's thousands of houses in one stretch: «Heng:
     // spillet sto stille · 3d» with the first frame 5-41 s long, klynge:3d38e0da, tests/chunkstart.py)

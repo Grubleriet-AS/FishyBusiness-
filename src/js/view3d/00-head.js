@@ -33,7 +33,7 @@ const G3 = (() => {
   // nothing while it is off. skip: the parts left out ({all, terr, sea, trees, boats}), dpr: the drawing's pixels a CSS pixel (9 = the
   // screen's own), sync: read a pixel back at each mark (the GPU's time per part where there is no timer), wait: read one back at the end
   const PROF = {on:false, rec:false, skip:{}, dpr:0, sync:false, wait:false, acc:null, cur:null, t0:0, f0:0};
-  const PMK = k => { if (PROF.on) profMark(k); };
+  const PMK = k => { HM(k); if (PROF.on) profMark(k); };   // (HM: the hang message's parts, 24-cinema.js)
   // Low also draws at most px0 pixels (about 1920 x 1080) and lets the browser stretch them, so a big desktop screen on a weak GPU
   // gets the frames back (Iris Xe on 3440 x 1440 held 17 a second at low, 5 million pixels a frame); smaller screens are untouched.
   const GLMEM = {b:0, t:0};   // (the GPU's bytes of ours, 18-setup.js initGL: buffers and textures, for the crash report)
