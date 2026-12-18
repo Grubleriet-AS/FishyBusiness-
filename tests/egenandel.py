@@ -35,7 +35,8 @@ async def main():
               const box = dr.querySelector('[data-boatconfirm]');
               const picked = {box:!!box, v:sl() ? sl().value : null, txt:row() ? row().textContent : '', label:q().textContent, mid};
               // + moves a tenth of the span, − back
-              row().querySelector('.sb[aria-label=Mer]').click(); picked.plus = sl() ? sl().value : null; row().querySelector('.sb[aria-label=Mindre]').click(); picked.minus = sl() ? sl().value : null;
+              if (row()){ row().querySelector('.sb[aria-label=Mer]').click(); picked.plus = sl() ? sl().value : null; }
+              if (row()){ row().querySelector('.sb[aria-label=Mindre]').click(); picked.minus = sl() ? sl().value : null; }
               return {first, picked}; })()""")
             if r.get('no'):
                 print('FEIL', 'the buy button for the fleet is missing or grey', r); continue
@@ -43,7 +44,7 @@ async def main():
             print(ok(r['picked']['mid']['same'] and r['picked']['mid']['own'] not in r['first']['txt']), 'dragging changes the figures at once', r['picked']['mid'])
             print(ok(r['picked']['box'] and r['picked']['v'] == '0' and r['picked']['label'].startswith('Bekreft kjøp') and 'Du betaler' in r['picked']['txt']),
                   'let go at the left end: the box keeps asking, the least chosen', r['picked'])
-            print(ok(r['picked']['plus'] == '100' and r['picked']['minus'] == '0'), '+ and − move a tenth of the span', {k: r['picked'][k] for k in ('plus', 'minus')})
+            print(ok(r['picked'].get('plus') == '100' and r['picked'].get('minus') == '0'), '+ and − move a tenth of the span', {k: r['picked'].get(k) for k in ('plus', 'minus')})
             if shot:
                 await pg.evaluate("document.querySelector('[data-boatconfirm]').scrollIntoView({block:'center'})"); await pg.wait_for_timeout(300)
                 os.makedirs('tmp', exist_ok=True); await pg.screenshot(path='tmp/egenandel-%dx%d.png' % (w, h))

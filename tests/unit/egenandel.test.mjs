@@ -23,7 +23,12 @@ export default function (t){
   // the debt cap: the least one may pay keeps all debt within 80 % of the fleet
   S.loan = {bal:1500000, rate:0.069, pay:1, next:0};
   const cap = at(300000, 1200000, 0);
-  t.ok(cap.ok && cap.own >= cap.eqNeed, 'gjeldstaket: minst mulig holdes innenfor, kjøpet sier fortsatt ja (own ' + Math.round(cap.own) + ')');
+  // (the cap binds here: the least is more than the equity, and the choice is still used, not dropped back to «all»; all debt after the
+  // purchase stays within 80 % of the fleet with the new boat)
+  const fleetCap = (K.vesselValue(S.fleet[0]) + price) * 0.8;
+  t.ok(cap.ok && cap.ownMin > cap.eqNeed + 1000, 'gjeldstaket binder: det minste er mer enn egenkapitalen (' + Math.round(cap.ownMin) + ' mot ' + Math.round(cap.eqNeed) + ')');
+  t.ok(Math.round(cap.own) === Math.round(cap.ownMin) && cap.own < cap.ownMax - 1000, 'gjeldstaket: «minst» gir det minste, ikke stille «alt» (own ' + Math.round(cap.own) + ', spennet ' + Math.round(cap.ownMin) + '–' + Math.round(cap.ownMax) + ')');
+  t.ok(1500000 + cap.loanNeed <= fleetCap + 1 && 1500000 + cap.loanNeed >= fleetCap - 1, 'gjeldstaket: all gjeld etter kjøpet er akkurat 80 % av flåten (' + Math.round(1500000 + cap.loanNeed) + ' mot ' + Math.round(fleetCap) + ')');
   S.loan = null;
   moneyAddsUp(t);
 }
