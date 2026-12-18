@@ -625,3 +625,27 @@ Planen: `docs/planer/autonav-2-0.md`, valg 10 og «Sjuende økt». Startmeldinge
 **Rørvik og Givær (01.12.2026).** De to stedene som fortsatt hadde landtreff, fikk ikke ren avgang med noen avstand ut fra kaia (prøvd 1–3 bredder): begge kaiene hadde strand 20–30 m unna. Mottaket i Rørvik (kaiflaten i `mottak.json`) er flyttet 207 m og utstyrsbutikken på Givær 120 m (`tools/steder/lukkflytt.py --vei`, Jonas: «Flytt kaiene»; for Givær med den nye `KYST_MINFACE=0.1`, siden den første kaia med vei, 79 m unna, fortsatt ga land). Begge beholder id-en. Benken (kyst21, ut og inn): ingen landtreff. **Fjæra telles ikke:** 3D-bildet tegner strandgrunnen 1:3 fra kystlinja (`view3d/02-mesh-terrain.js` `COAST3`), så kjølen til kyst21 (3,4 m) er over den innenfor omtrent 16 m fra land ved nesten alle kaier; benken fører den i egen kolonne, og `tests/kaiut.py` teller som benken. Å grave ut fjæra ved kaiene ble ikke valgt (Jonas 01.12.2026).
 
 **Fjæra over og under vann (01.12.2026).** Havflata dekker alt under seg (`view3d/17-draw.js`), så en kjøl over fjæra under vann synes ikke. Benken skiller nå: `strand` er fjæra der grunnen står over vannflata ved tidevannet nå (skroget ses inne i stranda) og telles som treff; `fjære` er under vann og står i egen kolonne som før (`benk.js` `beach` gir 2 eller 1, `benkobs.js` `testPose`; `farsjekk.js` tar `strand` som `fjære`, som før). Strand over vannet går omtrent 5 m ut fra kystlinja (2 m over havet, 1:3). Med dagens Autonav har 9 av de 18 stedene med kai i en lomme (over) et `strand`-treff på vei ut for kyst21, 11–259 m ut, også i svinger og langs land: linja holder midten av båten klar av land, ikke skroget 5 m. Autonav 2.0 (`--autonav ny`) har ingen `strand` eller `fjære` på de samme veiene (8 av 9; Varangerbotn: et liggende fartøy stenger). Dette rettes derfor med Autonav 2.0 (steg 143–146), ikke i den gamle linja, som tas ut i steg 147. `tests/kaiut.py` teller land, kai og det faste, ikke fjæra.
+
+### Kystkanten på andre del av strekket (steg 268, 17.12.2026)
+
+Jonas ba om å se på grunnstøtinger, sammenstøt og omveier. På vei ut av Gamvik forsvant et punkt som var med på vei inn. Første strekk gikk da omtrent én meter over land. Grunnprøven hver femte meter traff ved 48,38 m, mens punktene med to meters mellomrom havnet på hver sin side.
+
+`coastSegHit` i `core/01d-coast.js` deler strekket i biter på høyst 50 m. Kystindeksen har celler på 100 m. En kant som lå i cella til første bit, ble merket som undersøkt for hele strekket selv om den først krysset neste bit. Nå prøves kanten mot hver bit som kan treffe den. Vannet foran kaiene har fortsatt samme unntak. `tests/unit/kystkant.test.mjs` bruker en smal molo i én celle og prøver begge retninger, delene hver for seg, åpent vann og unntaket.
+
+**To forskjellige prøver.** `tests/allpairs.py` gir nå åtte punkter og ingen feil begge veier mellom Gamvik og Kjøllefjord (`mF295` og `mF260`). På den korte turen `gamvik-ut` i `tools/autonav/benk.py` er også det første punktet tilbake. Benken finner fortsatt strandkontakt med sjarken. Den måler hele skroget fra båtplassen, og en grønn ruteprøve er derfor ikke nok for steg 143. Styringen og båtens egenskaper er uendret.
+
+**Omveier, separat forsøk (17.12.2026).** I `tools/autonav/benk.py` med sjark, 3 m/s og kartnull ga `bru-steinvag` 6,851 nm. Søket på 50 m fant ingen gjennomgang. Med bare `LEIA.fineC` satt til 25 m lokalt ble det 1,037 nm, men strandkontakt i begge kjøremåter. Med steg 143 fra `6acbfdb65` og kystsjekken i en egen kopi ble det 0,491 nm uten registrerte treff, tre spillminutter i båtmodellen mot 47. På `alesund-verft` ga den samme prototypen 1,687 nm mot 5,580 nm. Testbenkens korte referanse ga treff med en fortøyd båt i bakgrunnen ved verftet, selv om den var nesten like lang som prototypens rute. Mål både treff og lengde. Ingen av disse forsøkene endret spillets rutesøk.
+
+**Fremkommelighet før og etter kystsjekken (17.12.2026).** Med hele kysten og frø 1 ble de 113 strekningene i `tools/autonav/strekninger.json` prøvd med tre båter hver. Kjør på hvert bygg med `python3 tools/autonav/benk.py --bare-rute --autonav gammel --uten-cpu --uten-fasit --bat sjark,skiff,kyst21 --del 1/2 --ut /tmp/kyst-del1` og tilsvarende for `2/2`, med egne resultatmapper per bygg og del. Sammenlign per strekning og båt. Dette måler om planleggeren finner en rute.
+
+| Utfall av 339 forsøk | Før (`aff454343ffd`) | Etter (`a47fa2c48ebe`) |
+|---|---:|---:|
+| Fant rute | 301 | 300 |
+| Over lengdegrensen | 13 | 13 |
+| For grunt | 1 | 1 |
+| Fant ingen rute | 21 | 21 |
+| Fant ingen trygg rute | 3 | 4 |
+
+Bare **Træna–Træna utstyrsbutikk** (`traena`) med `kyst21` skiftet utfall. Dette er ingen lengdesperre. Før fikk 21-metersbåten 5,993 nautiske mil. Etter fikk den «Fant ingen trygg rute dit». Sjarken fikk 6,093 og skiffen 6,018 nautiske mil i begge bygg. Den nye kjøringen med bare rutesøk ga samme utfall for alle 339 som den tidligere med seiling. Rutene kan være ulike selv når begge bygg finner vei.
+
+Den gamle ruta for `traena` ble også seilt separat med samme 21-metersbåt, uten `--bare-rute`. Modellen kom fram med fire treff (strand to ganger, grunn og sjømerke). I bakgrunnen kom båten ikke fram og sto uten framdrift i 40 spillminutter. Steg 143 følger opp en trygg passasje for hele skroget.
