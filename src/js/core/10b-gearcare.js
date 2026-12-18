@@ -180,6 +180,7 @@ function netShop(nid){
 // changing the jig tackle: a spare set goes on, the old one is thrown out
 function jigJob(k){
   const pg = careG(), J = pg.jig[k], why = careWhy(); if (why) return why;
+  if ((S.jobs || []).some(j => j.kind === 'jg' && j.k === k)) return [gL('Et nytt sett er alt i arbeidskøen.', 'A new set is already in the work queue.')];   // (tilbakemelding #1471: each tap took one more spare set)
   if (J.n < 1) return [gL('Du har ingen reservesett. Kjøp i utstyrsbutikken.', 'You have no spare set. Buy one at the tackle shop.')];
   if (k === 'kveite' && !S.boat.kgear) return [gL('Du har ikke kveiteutstyr om bord.', 'You have no halibut gear aboard.')];
   const ce = careHands('juksa'); if (!ce.hands) return [gL('Ingen om bord kan bytte.', 'Nobody aboard can change.')];

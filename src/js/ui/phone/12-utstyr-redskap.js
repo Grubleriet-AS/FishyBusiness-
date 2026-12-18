@@ -178,7 +178,7 @@
     { const nL = lepAboard(pg), sL = lepInSea(); if (nL || sL) h.push('<div class="ph-card"><h4>' + L('Leppefiskteiner', 'Wrasse pots') + '</h4>' + kv(L('Om bord', 'Aboard'), nL) + kv(L('I sjøen', 'In the sea'), sL) + kv(L('Kvote igjen i år', 'Quota left this year'), fmtC(lepLeft()) + ' ' + L('av', 'of') + ' ' + fmtC(LEP.q) + L(' stk.', '')) + '</div>'); }
     // the jig: the pilk and hooks that are mounted, and the spare sets (not on a vessel that cannot jig, vesselJigs)
     if ((b.gear || b.kgear) && vesselJigs()){ h.push('<div class="ph-card"><h4>' + L('Juksa', 'Jig') + '</h4>'); const js = jigSets();
-      for (const k of ['mark', 'kveite']){ if (k === 'mark' ? !b.gear : !b.kgear) continue; const J = pg.jig[k], js1 = js.find(x => x.k === k), on = js1 ? js1.on : jigKind() === k, qj = 1;
+      for (const k of ['mark', 'kveite']){ if (k === 'mark' ? !b.gear : !b.kgear) continue; const J = pg.jig[k], js1 = js.find(x => x.k === k), on = js1 ? js1.on : jigKind() === k, qj = !(S.jobs || []).some(j => j.kind === 'jg' && j.k === k);
         h.push(kv(CARE.jig[k][S.lang] + (on ? ' · ' + L('i bruk', 'in use') : ''), pctOf(J.c) + ' · ' + J.n + ' ' + L('på lager', 'spare')) + cbar(J.c) + (js1 && js1.sp.length ? spChips(js1.sp) : js1 && js1.closed ? '<p class="ph-note">' + L('Kveita er fredet til og med 20. april.', 'Halibut is closed until 20 April.') + '</p>' : ''));
         const bt = []; if (!on) bt.push(cbtn('jigsel', 'data-k="' + k + '"', L('Bruk ', 'Use ') + CARE.jig[k][S.lang].toLowerCase(), true)); if (inPort && J.n > 0 && J.c < 0.98 && qj) bt.push(cbtn('carejig', 'data-k="' + k + '"', L('Bytt til nytt sett', 'Fit a new set'), true));
         if (bt.length) h.push('<div class="ph-btncol">' + bt.join('') + '</div>');
