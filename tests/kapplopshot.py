@@ -92,6 +92,9 @@ async def one(p, name, vw, vh):
     bad = await J("() => [...document.querySelectorAll('#phone .ph-c [data-pa]')].map(x => x.dataset.pa).filter(k => /shop|trim|haill|buy|nett|sk/.test(k))")
     check(bad == [], name + ': 1. ingen knapp i fanen peker til butikken eller Trim-appen', bad)
     await shot('for')
+    # Hold only the background while using the phone or computing a route.
+    # Keep real frames for screenshots, the GPS, camera and shutter.
+    await J("G3.hold(true)")
     # 9. KL3 (steg 118): the week's board from a fake cloud (as eventtest): the class's top 20 with the boat and the player's name, your
     # place under them, another class by touch, the leader and your place in the Sesong card; a guest's note; a server without lop_top
     # (404): no board and no error, your own time as before
@@ -114,7 +117,9 @@ async def one(p, name, vw, vh):
     await tap('#phone .lop-board .ph-sub button[data-s="rask"]'); await pg.wait_for_timeout(400); br_ = await J(BOARD)
     check(bs and len(bs['rows']) == 4 and bs['on'] == 'Sakte' and br_ and br_['rows'] == [] and 'Ingen i klassen rask' in br_['txt'], name + ': 9. en annen klasse med berøring: sakte har fire, rask ingen ennå', {'sakte': bs and bs['rows'][:2], 'rask': br_ and br_['txt'][:120]})
     await tap('#phone .lop-board .ph-sub button[data-s="middels"]'); await pg.wait_for_timeout(300)
+    await J("G3.hold(false)")
     await J("() => document.querySelector('#phone .lop-board').scrollIntoView({block:'start'})"); await shot('tavle')
+    await J("G3.hold(true)")
     # (the Sesong card asks for the board only for one who races: a time this week, put in for the look and taken out after)
     sc = await J("""() => { const L = lopState(), wk = lopWeek(lopMs(S.t)).id; L.best[wk] = 7000; PHONE.open('sesong');
       return new Promise(r => setTimeout(() => { PHONE.render(); setTimeout(() => { const c = document.querySelector('#phone .lop-s'); delete L.best[wk]; r(c ? c.innerText : null); }, 400); }, 500)); }""")
@@ -137,6 +142,7 @@ async def one(p, name, vw, vh):
     except Exception as e:
         print('     (ikke i gang:', await J("() => ({toast:(document.getElementById('toast') || {}).textContent, plan:!!S.plan, st:S.boat.status, run:S.lop && S.lop.run && S.lop.run.st, busy:typeof LEIA_RUN !== 'undefined' ? LEIA_RUN.length : null})"), ')'); raise
     print('     (ruta Lindesnes–Bergen funnet på %.1f s)' % (time.monotonic() - t_go))
+    await J("G3.hold(false)")
     r = await J(RUN)
     check(r['st'] == 'run' and r['t0'] is not None and r['plan'] and r['plan']['port'] == await J("() => LOP.cps[0].port") and len(r['tasks']) == 2, name + ': 2. «Kast loss mot Bergen» med berøring: ruta funnet, klokka går, oppgaven og overraskelsen vist', r)
     # a little way out under the clock, still weather
@@ -188,6 +194,7 @@ async def one(p, name, vw, vh):
     r = await J(RUN); st = [x for x in r['tasks'] if x[0] == fx]
     toast = await J("() => (document.getElementById('toast') || {}).textContent || ''")
     check(st and st[0][4] == 'done', name + ': 4a. bildet av Obrestad fyr er tatt med utløseren', {'aim': aim, 'task': st, 'toast': toast})
+    await J("G3.hold(true)")
     # 4b. the measuring board at a station (leg 3's fixed task, the station on Frohavet, made here for the screen): fished, then measured by touch
     s = await J(MAKE, {'j': 2, 'role': 'fix', 'k': 'st'})
     check(s.get('k') == 'prove' and s.get('kind') == 'stasjon', name + ': 4b. prøvestasjonen laget', s)
@@ -195,8 +202,8 @@ async def one(p, name, vw, vh):
     t = await tab()
     check(t and any(b[0] == 'turmeas' for b in t['btns']), name + ': 4b. «Mål fisken» i fanen', t and t['btns'])
     await tap('#phone [data-pa="turmeas"]')
-    # Mens fasiten står, ser vi fortsatt forrige fisk. Spilleren kan først måle
-    # igjen når den er borte. Den tiende fasiten går over i en oppsummering.
+    # The last fish is visible until feedback clears. Only then can the
+    # next one be measured. The tenth answer leads to the summary.
     for i in range(10):
         print('    %s: 4b. fisk %d/10' % (name, i + 1), flush=True)
         await pg.wait_for_selector('#turMeas svg', timeout=60000)
@@ -226,6 +233,7 @@ async def one(p, name, vw, vh):
     await J("() => { S.plan = null; S.boat.status = 'idle'; S.boat.v = 0; }")
     await tab(); await tap('#phone [data-pa="lopgo"]')
     await pg.wait_for_function("S.plan && S.plan.wps.length > 1 && S.plan.wps[S.plan.wps.length - 1].port === LOP.cps[0].port", timeout=300000)
+    await J("G3.hold(false)")
     await J("() => { S.boat.status = 'idle'; S.boat.v = 0; PHONE.show(false); G3.show(false); openPlotter(); }"); await pg.wait_for_timeout(800)
     await J("""() => { const P = [LOP.start.p].concat(LOP.cps.map(c => c.p), [LOP.goal.p]), y0 = Math.min(...P.map(q => q.y)), y1 = Math.max(...P.map(q => q.y)), x0 = Math.min(...P.map(q => q.x)), x1 = Math.max(...P.map(q => q.x)), r = document.getElementById('map').getBoundingClientRect();
       view.cx = (x0 + x1) / 2; view.cy = (y0 + y1) / 2; view.z = MAP_H / Math.max((y1 - y0) * 1.2, (x1 - x0) * 1.25 * r.height / r.width); applyView(); renderStatic(); }""")
@@ -252,6 +260,7 @@ async def one(p, name, vw, vh):
     if not pop: print('     (ingen kort: ' + json.dumps(await J("() => { const r = S.lop.run; try { lopUi(); } catch (e){ return String(e.stack).slice(0, 600); } return {seen:r.seenN, legs:r.legs.length, tut:typeof tutOn === 'function' && tutOn()}; }")) + ' sidefeil: ' + json.dumps(errs[:2])[:600] + ')')
     check(c['legs'] == 1 and pop and pop['shown'] and 'Sjekkpunkt Bergen' in pop['t'], name + ': 6. kortet ved sjekkpunktet i Bergen med etappetida', {'c': c, 'pop': pop})
     await shot('sjekkpunkt')
+    await J("G3.hold(true)")
     await tap('#lopPop [data-x="see"]'); await pg.wait_for_timeout(600)
     t = await J(TAB); hid = await J("() => { const e = document.getElementById('lopPop'); return !e || e.hidden; }")
     check(pop and pop['shown'] and hid and t and t['on'] == 'Kappløp' and 'Etappe 2' in t['txt'], name + ': 6. «Se kappløpet» med berøring åpner fanen', {'on': t and t['on']})
@@ -275,6 +284,7 @@ async def one(p, name, vw, vh):
     check(r1['st'] == 'run' and r2['st'] is None and r2['hist'] and r2['hist'][0][0] == 'dnf' and r2['hist'][0][1] == 'avbrutt', name + ': 7. «Begynn på nytt» med berøring (to trykk): forsøket er brutt', {'før': r1['st'], 'etter': r2})
     t = await J(TAB)
     check(t and any(b[0] == 'lopgo' for b in t['btns']) and 'Forsøkene dine' in t['txt'], name + ': 7. etterpå: veien til Lindesnes og forsøket i lista', t and t['btns'])
+    await J("G3.hold(false)")
     check(errs == [], name + ': 8. ingen sidefeil', errs[:3])
     await br.close()
 

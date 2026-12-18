@@ -20,3 +20,18 @@ Lokalt i en prøvekopi kan denne linja settes rett før del 4b. Den lar fasiten 
 ```
 
 Før endringen manglet sendeknappen i stående format med denne forsinkelsen. Dette gir samme symptom som #166. Den gamle GitHub-loggen beviser ikke hvilken forsinkelse som faktisk oppsto der. For motsatt prøve, hopp over det første trykket på skalaen. Testen skal da feile ved den deaktiverte bekreftelsesknappen.
+
+## Hva som tegnes underveis
+
+Programvarebasert 3D kan ta nesten all regnetiden på testmaskinen. Bruk spillets eksisterende `G3.hold` fra `view3d/25-controls.js` mens bare telefonen, målebrettet og ruteberegningen prøves. Det lar forrige bilde stå. Nettleseren sender berøringer, og spillet regner fremdeles ut rutene, viser fasit og avgjør oppgavene. Tegningen går som vanlig ved alle seks skjermbildene, klokka i 3D og fotograferingen av fyret. En egen prøve med kontinuerlig tegning er fortsatt relevant ved mistanke om ytelsesfeil mens en spiller seiler.
+
+På denne skymaskinen med Chromium, SwiftShader og frø 1 målte jeg to deler i stående format. Begge forsøkene hadde den samme ventingen på faktisk registrerte fisk. Første forsøk tegnet 3D hele tiden, det andre lot bakgrunnen stå i de nevnte delene. Les tiden til Bergen i testloggen. Bruk `DEBUG=pw:api` for å se tiden fra første venting på `#turMeas svg` til ventingen på aktiv sendeknapp.
+
+| Måling | Med kontinuerlig tegning | Med pauser i tegningen |
+|---|---:|---:|
+| Fra trykk på avgang til ruta Lindesnes–Bergen er klar | 640,1 s | 2,3 s |
+| Fra første fisk til ventingen på sendeknappen | 1 112,0 s | 16,6 s |
+
+Første forsøk fikk fullført oppgaven med ti fisk og tidsfradrag, men nådde den lokale grensen på 3 000 sekunder før stående format var ferdig. Tallene gjelder kjøring av testen på denne maskinen. De sier ikke hvordan spillet yter på spillerens telefon. Ingen tidsgrense er endret.
+
+Med pausene tok begge skjermretninger til sammen 22 min 10 s, med 29 godkjente sjekker og seks skjermbilder per retning. I liggende format tok avgangen til Bergen 1,8 s. Det finnes ingen sluttid for hele løpet uten pauser i denne sammenligningen.
