@@ -839,6 +839,9 @@ for _f in ('src/js/ui/11-boot.js', 'src/js/ui/08-actions.js', 'src/js/ui/10-rod-
 LITE += ['kjordit']
 for _f in ('src/js/ui/05f-turer.js', 'src/js/ui/08-actions.js', 'src/js/core/05-vessels.js', 'tests/kjordit.py'):
     COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['kjordit']))
+LITE += ['fraktavbrutt']   # the freight mission given up while it goes aboard: its departure and loading job go (issue #829, 18.12.2026)
+for _f in ('src/js/ui/05f-turer.js', 'src/js/core/09g-turer.js', 'tests/fraktavbrutt.py'):
+    COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['fraktavbrutt']))
 
 # the 3D view waits for the near models only (O0 of docs/planer/oppstart.md): the far boats' models held back, the fleet's box, the showroom
 D3 += ['modellnaer']
