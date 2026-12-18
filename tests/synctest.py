@@ -185,8 +185,10 @@ async def verified_switch(br):
         await a.unroute('**/rpc/save_claim', down)
         await b.evaluate("()=>{ S.cash=8000; save(); }")
         await b.route('**/rpc/save_put4', down)
-        await a.click('#cgTransferRetry')
+        claims = DB['calls'].count('save_claim')
+        await a.evaluate("()=>{ const retry=document.querySelector('#cgTransferRetry'); retry.click(); retry.click(); }")
         await a.wait_for_function("document.body.innerText.includes('Henter spillet fra')")
+        check(DB['calls'].count('save_claim') == claims+1, 'double tap starts only one transfer')
         await b.evaluate('cloudWake()')
         await b.wait_for_selector('#cgPlay')
         await a.wait_for_selector('#cgVerified', timeout=80000)
@@ -197,6 +199,15 @@ async def verified_switch(br):
         await a.click('#cgTransferRetry')
         await a.wait_for_selector('#cgVerified')
         check(await a.evaluate("TAB.held"), 'a second claim cannot erase an unresolved handover')
+        # A third device can take control while this warning is on screen.
+        async def stolen(route):
+            await route.fulfill(json=dict(head(),active_dev='third'))
+        await a.route('**/rpc/save_head', stolen)
+        await a.click('#cgVerified')
+        await a.wait_for_selector('#cgTransferRetry')
+        check(await a.evaluate("TAB.held && !document.querySelector('#cgVerified')"), 'ownership is checked again after accepting the warning')
+        await a.unroute('**/rpc/save_head', stolen)
+        await a.click('#cgTransferRetry')
         await a.click('#cgVerified')
         await a.wait_for_function(READY+' && S.cash===1000 && !TAB.held', timeout=120000)
         await a.evaluate("async()=>{ S.cash=1200; save(); await cloudSaveSoon(false,true); }")
@@ -281,6 +292,16 @@ async def receipts(br):
         check(DB['row']['rev']>row['rev'] and 'Du kan bytte enhet' in note
               and await pg.evaluate("async data=>(await codeRead(data)).o.cash",DB['row']['data'])==9000,
               'next ordinary upload acknowledges the remaining change',note)
+        changed=await pg.evaluate("""()=>{
+          const cash=S.cash;
+          S.cash++; save();
+          const dirty=document.getElementById('syncNote').innerText;
+          S.lang='en'; const english=cloudStatusText();
+          S.lang='no'; S.cash=cash; save();
+          return {dirty,english};
+        }""")
+        check('Vent' in changed['dirty'] and 'Du kan bytte' not in changed['dirty'] and 'Wait' in changed['english'],
+              'new local save immediately revokes the visible switch permission in Settings',changed)
         await ctx.close()
         DB['row']['active_at']-=120
         mobile,b,eb=await device(br,IOS)
@@ -298,7 +319,7 @@ async def main():
         A = await device(br, TAB); await boot(A[1])
         r = await A[1].evaluate("""async () => { S.intro = true; S.tut = 0; S.t = Math.max(S.t || 0, 900); S.cash = 111111; save(); CLOUD.headT = 0; await cloudSaveSoon(false, true);
           S.cash = 123456; save(); return {rv:TAB.rv, text:cloudStatusText()}; }""")
-        check(r['rv'] == 1 and DB['row']['device_name'] == 'Android-nettbrett' and DB['row']['active_dev'] and 'Lagret i skyen' in r['text'], 'the tablet saves: revision 1, and it has the game', r)
+        check(r['rv'] == 1 and DB['row']['device_name'] == 'Android-nettbrett' and DB['row']['active_dev'] and 'Lagret på kontoen kl.' in r['text'], 'the tablet saves: revision 1, and it has the game', r)
         # 2. the phone starts: takes the game, waits for the tablet's last state, and goes on exactly from it
         B = await device(br, IOS); await B[1].goto(GAME)
         waited = True

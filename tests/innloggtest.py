@@ -93,7 +93,7 @@ async def main():
         await boot(pg)
         # 1. signed in: the save reaches the account with the token
         r1 = await pg.evaluate(PLAYED, 101000)
-        check(DB['row'] and (DB['row']['summary'] or {}).get('cash') == 101000 and 'Lagret i skyen' in r1['text'], '1. signed in, the save reaches the account', {'r1': r1})
+        check(DB['row'] and (DB['row']['summary'] or {}).get('cash') == 101000 and 'Lagret på kontoen kl.' in r1['text'], '1. signed in, the save reaches the account', {'r1': r1})
         # 2. WorkOS turns the refresh down
         n0 = len(DB['calls'])
         await pg.evaluate("() => { __AK.lost = true; if (__AK.fail) __AK.fail({signIn:() => {}}); }")
@@ -149,7 +149,7 @@ async def main():
         await pg.evaluate("() => { RPCB.clear(); }")
         await pg.evaluate(PLAYED, 386000); c5 = await pg.evaluate(STRIP)
         cl = await pg.evaluate("() => { CLOUD.lost = true; syncBanner(); const b = !!document.getElementById('sbIn'); CLOUD.lost = false; syncBanner(); return b; }")
-        c6 = await pg.evaluate("async () => { CLOUD.lastSave = S.lastReal; await cloudSaveSoon(); return !!document.getElementById('syncBanner'); }")   # (nothing left to save: the account has it all)
+        c6 = await pg.evaluate("async () => { CLOUD.lastSave = S.lastReal; CLOUD.lastSeq = S.seq; await cloudSaveSoon(); return !!document.getElementById('syncBanner'); }")   # (nothing left to save: the account has it all)
         DB['refuse'] = False
         await pg.evaluate("() => { RPCB.clear(); }")
         await pg.evaluate(PLAYED, 390000); c4 = await pg.evaluate(STRIP)
