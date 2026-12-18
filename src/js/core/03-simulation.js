@@ -747,9 +747,17 @@ function denSp(sp, q, H, T){
   const s = SPECIES[sp], p = q.p;
   // the fishing grounds in their season lift the good spots (03j-felt.js, Ø14 F2), and the location's mean lift is divided out, so the
   // location has the fish it had and only where in it they stand moves (Senja's six grounds had a circle of their own here until then)
-  let v = s.base * (s.prod + (1 - s.prod) * q.E) * (0.6 + 0.4 * q.edge) * hotspot(sp, p, H, feltLiftP(sp, q, H, T)) / feltWl(q.c, sp, T) * 0.95;
+  let v = s.base * (s.prod + (1 - s.prod) * q.E) * (0.6 + 0.4 * q.edge) * hotspot(sp, p, H, feltLiftP(sp, q, H, T)) * 0.95;
   const day = 0.75 + 0.5 * vn(H / 24 + p.x * 0.05, 300 + ALLSP.indexOf(sp));
-  const av = denAv(sp, q, H, T);
+  // the location's level (denAv over the grounds' mean lift) is one figure per 2 km cell, and where two locations met, the fish jumped
+  // and the heat map stopped in a straight edge along the cells (tilbakemelding #1498, 07-24 against 07-08 off Smøla): where the four
+  // nearest cells' centres are not all in one location, the level is blended between them (q.cb, once per point); else as before
+  if (q.cb === undefined){ const gx = p.x / 2 - 0.5, gy = p.y / 2 - 0.5, ix = Math.floor(gx), iy = Math.floor(gy), fx = gx - ix, fy = gy - iy;
+    q.cb = [[0, 0, (1 - fx) * (1 - fy)], [1, 0, fx * (1 - fy)], [0, 1, (1 - fx) * fy], [1, 1, fx * fy]].map(([a, b, w]) => [lokOfCell({x:(ix + a + 0.5) * 2, y:(iy + b + 0.5) * 2}), w]);
+    if (q.cb.every(e => e[0].l === q.c.l)) q.cb = null; }
+  let av = 0;
+  if (q.cb){ const c0 = q.c; try { for (const [c, w] of q.cb) if (w > 0){ q.c = c; av += w * denAv(sp, q, H, T) / feltWl(c, sp, T); } } finally { q.c = c0; } }
+  else av = denAv(sp, q, H, T) / feltWl(q.c, sp, T);
   if (sp === 'krabbe') v *= kingArea(p); else if (!s.shell) v *= school(sp, p, H);   // (the brown crab's place is the notes', taskeAv, MK2)
   if (s.area) v *= AREAS[s.area](p, q.d, H, q.E);
   return 1.6 * s.k * v * day * av * depthFactor(sp, q.d, tempDepthK(sp, q.c, H)) * stockAt(p, sp, H) * (q.h || 1) + tutBonus(sp, p);   // k: calibration to 2025 catches per boat in Lofoten–Tromsø
