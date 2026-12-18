@@ -184,7 +184,7 @@ function saveFullTell(on, e){
   else SAVEFULL.at = 0;
   try { if (typeof syncBanner === 'function') syncBanner(); if (typeof cloudRefreshStatus === 'function') cloudRefreshStatus(); } catch (e2){}   // (not cloudStatus: it would move «saved at» to now)
 }
-function save(){ if (SAVE_OFF || !S || !tabMine()) return;   /* !S: the page went hidden while the map was still loading, before bootGame gave it a state; nothing to save yet */ let j = ''; const T = typeof DSB_ERRTRAP !== 'undefined' ? DSB_ERRTRAP : null; if (T) T.spor('lagring-start');   /* (steg 260 FS3: the trace, errtrap.js; the saves in a row are one entry that counts) */ try { S.lastReal = Date.now(); S.seq = (S.seq || 0) + 1; let o = S; if (S.fleet && S.fleet.length){ storeVessel(curVessel()); o = Object.assign({}, S); for (const k of VKEYS) delete o[k]; } j = saveJson(o); saveStore(j); SAVEFULL.savedAt = Date.now(); SAVEFULL.savedSeq = S.seq; saveFullTell(false); if (SAVEFULL.ahead && typeof aheadSet === 'function'){ SAVEFULL.ahead = false; aheadSet(false); } if (T) T.spor('lagring-ferdig'); }
+function save(){ if (SAVE_OFF || !S || !tabMine()) return;   /* !S: the page went hidden while the map was still loading, before bootGame gave it a state; nothing to save yet */ let j = ''; const T = typeof DSB_ERRTRAP !== 'undefined' ? DSB_ERRTRAP : null; if (T) T.spor('lagring-start');   /* (steg 260 FS3: the trace, errtrap.js; the saves in a row are one entry that counts) */ try { S.lastReal = Date.now(); S.seq = (S.seq || 0) + 1; let o = S; if (S.fleet && S.fleet.length){ storeVessel(curVessel()); o = Object.assign({}, S); for (const k of VKEYS) delete o[k]; } j = saveJson(o); SAVEFULL.encodedSeq = S.seq; saveStore(j); SAVEFULL.savedAt = Date.now(); SAVEFULL.savedSeq = S.seq; saveFullTell(false); if (SAVEFULL.ahead && typeof aheadSet === 'function'){ SAVEFULL.ahead = false; aheadSet(false); } if (T) T.spor('lagring-ferdig'); }
   catch (e){ if (T) T.spor('lagring-feilet'); if (j) saveFullTell(true, e);
     // (the sizes are worked out once a session: cloudErr sends each message once, and the saves come every five seconds)
     try { const m = 'Lagringen feilet: ' + (e && e.name || 'Error') + ': ' + String(e && e.message || e).slice(0, 120);
@@ -293,7 +293,7 @@ async function saveCode(attempt){
   if (attempt){
     attempt.local = local; attempt.size = raw.length;
     // If serialization failed, saveRaw() may still be an older snapshot.
-    if (local === 'ok' && SAVEFULL.savedSeq !== S.seq) throw new Error('save snapshot unavailable');
+    if (SAVEFULL.encodedSeq !== S.seq || (local === 'ok' && SAVEFULL.savedSeq !== S.seq)) throw new Error('save snapshot unavailable');
     // Capture all the metadata in the same turn as save(), before compression can yield.
     attempt.at = S.lastReal; attempt.seq = S.seq; attempt.summary = saveSum(S);
   }

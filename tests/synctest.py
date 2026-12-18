@@ -262,6 +262,10 @@ async def verified_switch(br):
         await a.wait_for_selector('#cgVerified',timeout=60000)
         check(await a.evaluate("transferRevision()===0 && !CLOUD.ready"), 'revision zero still requires confirmation after reload')
         await a.click('#cgVerified')
+        await a.wait_for_function("!!document.querySelector('#cgCloud') || ("+READY+")",timeout=120000)
+        if await a.locator('#cgCloud').count():
+            check(await a.evaluate("transferRevision()===0 && !CLOUD.ready"),'pending revision zero stays protected during comparison')
+            await a.click('#cgCloud')
         await a.wait_for_function(READY+' && S.cash===1200',timeout=120000)
         check(await a.evaluate("transferRevision()===null") and not ea, 'confirmed pre-counter save opens and clears the wait',ea)
     finally:
@@ -410,6 +414,52 @@ async def serialization_failure(br):
         await ctx.close()
 
 
+async def recovery_options(br):
+    """Test a real resend and a file verified by reading it back, not a click on a download link."""
+    DB.update(row=None, side=[], side_reply='ok', hist=[], calls=[])
+    ctx, pg, errs = await device(br, TAB)
+    try:
+        await boot(pg)
+        await pg.evaluate("""async()=>{S.intro=true; S.tut=0; S.t=900; S.cash=2000; save();
+          await cloudSaveSoon(false,true); S.cash=3000;save(); CLOUD.beatAt=Date.now()-45000;}""")
+        claim({'device':'other','device_name':'iPhone'})
+        await pg.evaluate("h=>cloudPassed(h)",head())
+        await pg.click('#cgSendAgain')
+        await pg.wait_for_function("passState()==='1' && !CLOUD.resending")
+        check(DB['row']['active_dev']=='other' and DB['row']['summary']['cash']==3000 and
+              await pg.evaluate("async d=>(await codeRead(d)).o.cash",DB['row']['data'])==3000,
+              'resend writes the tablet game without taking control from the other device')
+        await pg.evaluate("""()=>{cloudGateHide();TAB.held=false;S.cash=4000;save();CLOUD.beatAt=0;}""")
+        await pg.evaluate("h=>cloudPassed(h)",head())
+        DB['row']['active_at']-=120
+        DB['side_reply']='deny'
+        await pg.click('#cgPlay')
+        await pg.click('#cgCloud')
+        await pg.wait_for_selector('#cgExport')
+        async with pg.expect_download() as pending:
+            await pg.click('#cgExport')
+        download = await pending.value
+        raw = (await download.path()).read_bytes()
+        check(await pg.evaluate("async d=>(await codeRead(d)).o.cash",raw.decode())==4000 and
+              await pg.evaluate("TAB.held && JSON.parse(saveRaw()).cash===4000"),
+              'download contains the untransferred game and download alone does not release the gate')
+        for content in [b'x'*len(raw),raw]:
+            async with pg.expect_file_chooser() as picker:
+                await pg.click('#cgVerify')
+            await (await picker.value).set_files({'name':'save.txt','mimeType':'text/plain','buffer':content})
+            if content != raw:
+                await pg.wait_for_function("!!document.querySelector('#cgFileError')?.textContent")
+                check(await pg.evaluate("TAB.held && JSON.parse(saveRaw()).cash===4000"), 'wrong file leaves the tablet game protected')
+        await pg.wait_for_function(READY+' && S.cash===3000',timeout=120000)
+        check(not DB['side'] and await pg.evaluate("!passState() && !TAB.held"), 'only the verified backup allows the account game to open')
+        await pg.evaluate("async()=>{CLOUD.guest=true; await cloudPassed({active_dev:'other'})}")
+        await pg.click('#cgGuestStay')
+        check(await pg.evaluate("!CLOUD.ready && !TAB.held && !document.querySelector('#cloudGate') && S.cash===3000")
+              and not errs,'guest can keep playing locally without claiming or replacing a game',errs)
+    finally:
+        await ctx.close()
+
+
 async def main():
     async with async_playwright() as p:
         br = await p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
@@ -514,6 +564,7 @@ async def main():
         await rejected_start(br)
         await skipped_transfer(br)
         await serialization_failure(br)
+        await recovery_options(br)
         await br.close()
     print('FEIL: ' + ', '.join(bad) if bad else 'alt OK')
     if bad: raise SystemExit(1)
