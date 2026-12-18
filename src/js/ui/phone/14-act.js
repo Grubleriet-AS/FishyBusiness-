@@ -51,7 +51,7 @@
   }
   function act0(a, d){
     const b = S.boat;
-    if (a !== 'shop' && a !== 'equip' && a !== 'propup' && a !== 'buy' && a !== 'buylic' && a !== 'mbbuy') shopPend = null;   // (a boat's buy asks first too, 28.11.2026)
+    if (a !== 'shop' && a !== 'equip' && a !== 'propup' && a !== 'buy' && a !== 'buylic' && a !== 'mbbuy' && a !== 'ownpick') shopPend = null;   // (a boat's buy asks first too, 28.11.2026)
     if ((/^adm/.test(a) || (a === 'open' && d.a === 'admin')) && !adminOk()) return false;   // the Admin app is only Jonas's (adminOk)
     if (a === 'open' && d.a === 'profil') PROF.want = d.s || null;   // (the player's own from the home screen; another's from the leaderboard, ui/10v-profil.js)
     if (a === 'open' && d.a === 'garderobe'){ show(false); WARD.open(); return; }      // the wardrobe is a sheet of its own (ui/10g-wardrobe.js)
@@ -141,6 +141,7 @@
     else if (a === 'acy') sub.acy = d.y;                // the year shown in the bank's accounts
     else if (a === 'bkmv'){ const B = bankS(), k = d.k === 'skatt' ? 'skatt' : 'spare', v = d.v === '-all' ? -B[k] : +d.v; if (!bankMove(k, v)) toast(L(v > 0 ? 'Brukskontoen er tom.' : 'Kontoen er tom.', v > 0 ? 'The current account is empty.' : 'The account is empty.')); }
     else if (a === 'bkauto'){ const B = bankS(); if (d.v === 'auto') B.auto = true; else { B.auto = false; B.pct = clamp(+d.v || 0.4, 0, 0.6); } }
+    else if (a === 'ownpick'){ ownPick = clamp(+d.v || 0, 0, 1); if (shopPend) shopPend.t = Date.now(); }   // (how much one pays oneself, the box over a boat's buy button keeps asking, 10-fartoy.js ownPickRow)
     else if (a === 'bksp'){ bankS().spPct = clamp(+d.v || 0, 0, 0.5); }
     else if (a === 'ledmore') ledN += 50;             // more of the bank's statement
     else if (a === 'art'){ sub.postArt = d.k; }
@@ -279,11 +280,11 @@
       if (!ti && V2.len < 11 && !hasLic()){ toast(L('Et rederi kan bare ha én båt i åpen gruppe.', 'A company can only have one boat in the open group.')); return; }
       // an ocean vessel comes with her permit from an NPC owner in the register (H1 of the ocean step, 03d-quota.js havLicTake)
       const hw = V2.cls === 'hav' ? havLicWhy(d.k) : null; if (hw){ toast(L(hw[0], hw[1])); return; }
-      const x = deal(V2.cls === 'hav' ? havPrice(d.k, S.t / 60) : V2.price, ti); if (!x.ok){ toast(whyText(x) || t('no_cash')); return; }
+      const x = deal(V2.cls === 'hav' ? havPrice(d.k, S.t / 60) : V2.price, ti, false, ownPick); if (!x.ok){ toast(whyText(x) || t('no_cash')); return; }
       // (28.11.2026: the first tap asks, with the money, the water and «cannot be undone» over the button, 10-fartoy.js boatBtn; the second buys)
       { const bk = 'hull:' + d.k + ':' + (d.ti === '0' ? 0 : 1); if (!boatPendOn(bk)){ shopPend = {k:bk, kg:0, t:Date.now()}; return true; } shopPend = null; }
       // (steg 151) a purchase that takes access from the boat traded in asks first; the event for the funnel (K5), never who
-      { const q = ti ? buyAsk({kind:'hull', type:d.k, ti:true, keep:tiKeepOn(), move:tiMoveOn(d.k)}) : null; if (q){ if (!confirm(q)) return; if (typeof cloudEv === 'function') cloudEv('buy_noacc', {k:d.k}); } } finance(x, 120); achAdd('boat');
+      { const q = ti ? buyAsk({kind:'hull', type:d.k, ti:true, keep:tiKeepOn(), move:tiMoveOn(d.k)}) : null; if (q){ if (!confirm(q)) return; if (typeof cloudEv === 'function') cloudEv('buy_noacc', {k:d.k}); } } finance(x, 120); ownPick = 1; achAdd('boat');
       const hl = V2.cls === 'hav' ? havLicTake(d.k, S.t / 60) : null; let hn = '';
       // KM4 (V2 A, the same choice as at the broker): the right is kept as a free right for two game years, taken off her before she
       // is traded in (the trade-in was priced without it, tradeIn); else it follows her as before. The second quota from the special
@@ -433,7 +434,7 @@
       if (ti && S.boat.sale) return;   // (KM3: her right lies out in the quota market; the button is grey too, tiLocked)
       { const hw = ti ? tiHoldWhy() : null; if (hw){ toast(hw); return; } }   // (steg 148b, T2)
       if (!bladB()){ toast(L('Du må stå på blad B i fiskermanntallet for å kjøpe en båt med hjemmel. Se Papirer.', 'You must be on blad B of the fishermen\'s register to buy a boat with a right. See Papers.')); return; }
-      const inn = innOK(), x = deal(price, ti, inn); if (!x.ok){ toast(whyText(x) || t('no_cash')); return; }
+      const inn = innOK(), x = deal(price, ti, inn, ownPick); if (!x.ok){ toast(whyText(x) || t('no_cash')); return; }
       { const bk = 'lic:' + O.k + ':' + (d.ti === '0' ? 0 : 1); if (!boatPendOn(bk)){ shopPend = {k:bk, kg:0, t:Date.now()}; return true; } shopPend = null; }   // (28.11.2026: the first tap asks, boatBtn)
       if (!S.company){ const el = document.getElementById('coName'); let cn = String((el && el.value) || coDraft || '').trim().slice(0, 28);
         const coNo = () => toast(boatNameBad() + ' ' + L('Rederiet heter ' + coDefault() + ' til du gir det et nytt navn i Rederi-appen.', 'The company is called ' + coDefault() + ' until you give it a new name in the Rederi app.'), 8000);
@@ -441,7 +442,7 @@
         // (a name the server had not answered for yet is asked now: refused, the company takes the default name)
         else if (cn && typeof boatNameAsk === 'function'){ const asked = cn; boatNameAsk(asked, () => {}, () => { if (S.company === asked){ S.company = coDefault(); coNo(); save(); render(); } }); }
         S.company = cn || coDefault(); coDraft = null; log('Rederiet ' + S.company + ' er opprettet.', 'The company ' + S.company + ' is founded.'); }
-      finance(x, 180); if (inn) S.inUsed = true;
+      finance(x, 180); ownPick = 1; if (inn) S.inUsed = true;
       if (ti && tiKeepOn()) mbMove({v:curVessel()}, {free:true});   // (KM4: the old right kept as a free right, taken off her before the trade-in)
       sub.tikeep = null;
       const sl = regSeller(O.id, S.t / 60), lic = {id:O.id, hl:O.hl, kpk:O.kpk, since:yearH(S.t / 60), from:sl.name + ', ' + sl.home}, ov = openVesselId(), lost = ov && !(ti && ov === S.cur) ? vget(vesselById(ov), 'boatName') : null;
