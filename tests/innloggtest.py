@@ -68,6 +68,9 @@ async def handle(route):
         return await route.fulfill(status=401, content_type='application/json', body='{"code":"42501","message":"permission denied for function %s"}' % fn)
     if fn == 'tm_hello': r = {'consent': False, 'owned': []}
     elif fn == 'save_get': r = DB['row']
+    elif fn == 'save_side_put':
+        DB['copy'] = b
+        r = {'ok': True, 'id': 1}
     elif fn in ('save_head', 'save_beat'): r = head()
     elif fn == 'save_claim': r = {'ok': bool(DB['row']), 'rev': DB['row'] and DB['row']['rev'], 'now': iso(), 'prev_dev': DB['row'] and DB['row']['device'], 'prev_age': DB.get('prev_age', 0)}
     elif fn in ('save_put4', 'save_put3'): r = put4(b)
@@ -179,6 +182,8 @@ async def main():
         try: await pg.wait_for_selector('#cgCloud', timeout=120000)   # (before 02.12.2026 the clock picked the game here, and nobody was asked)
         except Exception: pass
         g7 = await pg.evaluate("() => { const g = document.getElementById('cloudGate'); return {text:g ? g.innerText : '', here:!!document.getElementById('cgHere'), cloud:!!document.getElementById('cgCloud')}; }")
+        before7 = await pg.evaluate("JSON.parse(saveRaw()).cash")
+        DB.pop('copy', None)
         if g7['cloud']:
             async with pg.expect_navigation(timeout=120000): await pg.click('#cgCloud')   # (the account's game is loaded with the page anew)
         await pg.wait_for_function(READY, timeout=240000)
@@ -186,6 +191,10 @@ async def main():
         check(g7['here'] and 'Hvilket spill vil du fortsette med?' in g7['text']   # (steg 197: the guided choice, cloudPick)
                and a7['cash'] == 999000 and not a7['lostMark'] and DB['row']['rev'] == rev7,
               '7. another device saved while the sign-in was gone here: at the next sign-in the player picks, and the account\'s game is had', {'g7': g7['text'][:160], 'a7': a7})
+        copy = DB.get('copy') or {}
+        archived = await pg.evaluate("async data => (await codeRead(data)).o.cash", copy['data']) if copy.get('data') else None
+        check(copy.get('kind') == 'conflict' and archived == before7 and before7 != a7['cash'],
+              '7b. the discarded game from the device is in the acknowledged backup', {'before': before7, 'archived': archived})
         # 8. signing out (the account card's «Logg ut»; the stand-in's signOut drops the session and stays on the page) is not a lost sign-in
         await pg.reload(); await pg.wait_for_function(READY, timeout=240000)
         r7 = await pg.evaluate("(async () => { cloudAct('cloudOut'); await cloudToken(); await new Promise(r => setTimeout(r, 200)); return {outs:__AK.outs, lost:!!CLOUD.lost, gate:!!document.getElementById('cloudGate')}; })()")

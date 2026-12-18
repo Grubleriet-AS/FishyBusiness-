@@ -73,6 +73,7 @@ async def device(br, ua):
         elif fn == 'save_side_put':
             if DB['side_reply'] == 'deny': r = {'ok': False, 'why': 'many'}
             elif DB['side_reply'] == 'empty': r = None
+            elif DB['side_reply'] == 'no_id': r = {'ok': True}
             else:
                 DB['side'].append(dict(b, src='side', id=len(DB['side']) + 1, at=iso()))
                 r = {'ok': True, 'id': len(DB['side'])}
@@ -119,6 +120,9 @@ async def backup_choice(pg, phone):
           if (live) cloudRpc('save_head', {}).then(h => cloudConflict(h, true));
           else cloudRpc('save_get', {}).then(cloudSync);
         }""", live)
+        await pg.wait_for_selector('#cgCloud')
+        prompt = await pg.evaluate("document.getElementById('cloudGate').innerText")
+        check('Vi prøver' in prompt and 'slettes ikke' not in prompt, 'the choice does not promise a backup in advance, case %d' % i)
         await pg.click('#cgCloud')
         await pg.wait_for_selector('#cgSideRetry', timeout=20000)
         if retry:
@@ -132,11 +136,13 @@ async def backup_choice(pg, phone):
               and 'tatt vare på' not in state['text'] and len(DB['side']) == n and DB['row']['summary']['cash'] == 777777,
               'rejected archive stops before replacement and reports the actual local copy, case %d' % i, state)
         if retry:
-            DB['side_reply'] = 'empty'
-            await pg.click('#cgSideRetry')
-            await pg.wait_for_selector('#cgSideRetry', timeout=20000)
-            check(DB['calls'].count('save_side_put') == calls + 2 and len(DB['side']) == n,
-                  'an empty receipt keeps the choice open')
+            for attempt, reply in enumerate(('empty', 'no_id'), 2):
+                DB['side_reply'] = reply
+                await pg.click('#cgSideRetry')
+                await pg.wait_for_selector('#cgSideRetry', timeout=20000)
+                check(DB['calls'].count('save_side_put') == calls + attempt and len(DB['side']) == n
+                      and await pg.evaluate("JSON.parse(saveRaw()).cash") == cash,
+                      'unconfirmed archive keeps the original and the choice open: ' + reply)
             DB['side_reply'] = 'ok'
         await pg.click('#cgSideRetry' if retry else '#cgSideContinue')
         await pg.wait_for_function("!window.beforeChoice && " + READY + " && S.cash === 777777", timeout=180000)
