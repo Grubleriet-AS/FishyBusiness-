@@ -72,8 +72,16 @@ function heatPaint(force){
   const X = x => (x - x0) * k, Y = y => (y - y0) * k, T = HEAT.tiers[tier], pose = livePose(), cx = X(pose.p.x), cy = Y(pose.p.y), rad = T.r * k;
   if (heatImage()){
     // softened, so the fish fades out towards the ring's edge instead of stopping at the cells' hard border (the user's wish 02.10.2026)
-    const cs = HEATC.cs; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.filter = 'blur(' + Math.max(2, rad * 0.05).toFixed(1) + 'px)';
-    ctx.drawImage(HP.off, X(HP.ix0 * cs), Y(HP.iy0 * cs), HP.w * cs * k, HP.h * cs * k); ctx.filter = 'none';
+    const cs = HEATC.cs, bl = Math.max(2, rad * 0.05), c = cs * k, CPX = 12; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    // zoomed far in a cell is hundreds of pixels and the blur as wide, painted again at every move (tilbakemelding #1420: the chart
+    // froze when zoomed out and in while fishing; the sonar at ZMAX took 0.4 s a paint on a PC): over CPX pixels a cell the picture is
+    // blurred once at CPX pixels a cell, with a margin for the blur, kept until the cells change, and scaled up. The blur is the same
+    // share of a cell either way, so it looks the same
+    if (c > CPX){ const f = CPX / c, m = Math.ceil(3 * bl * f), key = [HP.rev, HP.t, HP.sp, HP.tier, (bl * f).toFixed(2)].join('|'), bc = HP.big || (HP.big = document.createElement('canvas'));
+      if (HP.bk !== key){ HP.bk = key; bc.width = HP.w * CPX + 2 * m; bc.height = HP.h * CPX + 2 * m; const g = bc.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+        g.filter = 'blur(' + (bl * f).toFixed(2) + 'px)'; g.drawImage(HP.off, m, m, HP.w * CPX, HP.h * CPX); g.filter = 'none'; }
+      ctx.drawImage(bc, X(HP.ix0 * cs) - m / f, Y(HP.iy0 * cs) - m / f, bc.width / f, bc.height / f); }
+    else { ctx.filter = 'blur(' + bl.toFixed(1) + 'px)'; ctx.drawImage(HP.off, X(HP.ix0 * cs), Y(HP.iy0 * cs), HP.w * c, HP.h * c); ctx.filter = 'none'; }
   }
   heatCv.dataset.on = tier; heatCv.dataset.r = (rad / dpr).toFixed(1);
 }
