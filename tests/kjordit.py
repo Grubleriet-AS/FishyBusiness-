@@ -6,7 +6,9 @@ game sets the world's clock by, ui/10f-cloud.js worldSync):
      left: she stays at the quay, the departure is stored (in the save too) for when the freight is aboard, and the status says so
   2. the game opened again 20 real minutes later: she has cast off once, and only once
   3. the control: one tap after the loading is done casts off at once, with no departure waiting
-  4. no page errors
+  4. the mission given up while the freight goes aboard (issue #829): the departure the tap booked and the loading job go; a departure
+     the player planned on its own, and the crew's other work, stay
+  5. no page errors
 KYST_LITE=1 python3 tests/kjordit.py. Prints OK or FEIL."""
 import asyncio, json, time
 from email.utils import formatdate
@@ -104,6 +106,35 @@ async def main():
         except Exception: pass
         c1 = await pg.evaluate(STATE)
         check(tapped and c0['jobs'] == 0 and c1['st'] != 'port' and c1['cast'] - c0['cast'] == 1 and c1['dep'] is None, 'the loading done: one tap casts off at once', [c0['jobs'], c1['st'], c1['cast'] - c0['cast'], c1['dep']])
+        # 4. the mission given up while the freight goes aboard, after the tap booked the departure (issue #829): the departure it booked and
+        # its loading job go; a departure planned on its own and the crew's other work stay
+        for own in (False, True):
+            ctx = await br.new_context(viewport={'width': 800, 'height': 1280}); pg = await ctx.new_page()
+            pg.on('pageerror', lambda e: errs.append(str(e)))
+            await boot(pg, URL); await pg.wait_for_timeout(1000)
+            m = await pg.evaluate(TAKE % 30)
+            if own:   # a departure the player planned before, not booked by the mission
+                await pg.evaluate("S.plan = {wps:[{...portById('botnhamn').p, port:'botnhamn'}], idx:0, speed:6, full:false, returning:false, depAt:S.t + 120}; null")
+            else:
+                await pg.evaluate(TAP % m['id'])
+                try: await pg.wait_for_function("!!(S.plan && S.plan.depAt)", timeout=15000)
+                except Exception: pass
+            # (the crew's other work comes after the tap: with it in the queue first the tap is refused as before, jobsFreight)
+            await pg.evaluate("queueJob({kind:CREW_JOBS[0], crew:true, h:3, no:'Annet arbeid', en:'Other work'}); null")
+            d0 = await pg.evaluate(STATE); j0 = await pg.evaluate("S.jobs.map(j => j.kind)")
+            await pg.evaluate("(id => { window.confirm = () => true; turDrop(id); })(%d)" % m['id'])
+            d1 = await pg.evaluate(STATE); j1 = await pg.evaluate("S.jobs.map(j => j.kind)")
+            await pg.evaluate("(() => { for (let i = 0; i < 90; i++) step(); })()")
+            d2 = await pg.evaluate(STATE)
+            if own:
+                check(d0['dep'] and d1['dep'] == d0['dep'] and 'last' not in j1 and len(j1) == len(j0) - 1,
+                      'given up: a departure the player planned stays, the loading job goes, the other work stays', [d0['dep'], d1['dep'], j0, j1])
+            else:
+                check(d0['dep'] is not None and d1['dep'] is None and d2['st'] == 'port' and d2['cast'] == d0['cast'],
+                      'given up during the loading: the departure the tap booked is cancelled, she stays at the quay', {'dep': [d0['dep'], d1['dep']], 'st': d2['st'], 'cast': d2['cast'] - d0['cast']})
+                check('last' in j0 and 'last' not in j1 and len(j1) == len(j0) - 1,
+                      'given up during the loading: the loading job goes, the other work stays', [j0, j1])
+            await ctx.close()
         check(not errs, 'ingen sidefeil', errs[:3])
         await br.close()
     print('FEIL %d' % len(bad) if bad else 'OK alt')
