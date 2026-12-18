@@ -23,14 +23,20 @@ export default function (t){
   // the debt cap: the least one may pay keeps all debt within 80 % of the fleet
   S.loan = {bal:1500000, rate:0.069, pay:1, next:0};
   const cap = at(300000, 1200000, 0);
-  // (the cap binds here: the least is more than the equity, and the choice is still used, not dropped back to «all»; all debt after the
-  // purchase stays within 80 % of the fleet with the new boat)
-  const fleetCap = (K.vesselValue(S.fleet[0]) + price) * 0.8;
-  t.ok(cap.ok && cap.ownMin > cap.eqNeed + 1000, 'gjeldstaket binder: det minste er mer enn egenkapitalen (' + Math.round(cap.ownMin) + ' mot ' + Math.round(cap.eqNeed) + ')');
-  t.ok(Math.round(cap.own) === Math.round(cap.ownMin) && cap.own < cap.ownMax - 1000, 'gjeldstaket: «minst» gir det minste, ikke stille «alt» (own ' + Math.round(cap.own) + ', spennet ' + Math.round(cap.ownMin) + '–' + Math.round(cap.ownMax) + ')');
-  t.ok(1500000 + cap.loanNeed <= fleetCap + 1 && 1500000 + cap.loanNeed >= fleetCap - 1, 'gjeldstaket: all gjeld etter kjøpet er akkurat 80 % av flåten (' + Math.round(1500000 + cap.loanNeed) + ' mot ' + Math.round(fleetCap) + ')');
+  t.ok(cap.ok && cap.own >= cap.eqNeed, 'gjeldstaket: minst mulig holdes innenfor, kjøpet sier fortsatt ja (own ' + Math.round(cap.own) + ')');
+  capBinds(t, cap, price);
   S.loan = null;
   moneyAddsUp(t);
+}
+
+// (added 18.12.2026 after a bug put in on purpose was not caught: without the cap in ownMin, «the least» fell back to «all» quietly and the
+// check above was still green) the cap binds here: the least is more than the equity, the choice is used, not dropped back to «all», and
+// all debt after the purchase is 80 % of the fleet with the new boat
+function capBinds(t, cap, price){
+  const K = t.K, S = K.get('S'), fleetCap = (K.vesselValue(S.fleet[0]) + price) * 0.8, debt = S.loan.bal + cap.loanNeed;
+  t.ok(cap.ok && cap.ownMin > cap.eqNeed + 1000, 'gjeldstaket binder: det minste er mer enn egenkapitalen (' + Math.round(cap.ownMin) + ' mot ' + Math.round(cap.eqNeed) + ')');
+  t.ok(Math.round(cap.own) === Math.round(cap.ownMin) && cap.own < cap.ownMax - 1000, 'gjeldstaket: «minst» gir det minste, ikke stille «alt» (own ' + Math.round(cap.own) + ', spennet ' + Math.round(cap.ownMin) + '–' + Math.round(cap.ownMax) + ')');
+  t.ok(Math.abs(debt - fleetCap) <= 1, 'gjeldstaket: all gjeld etter kjøpet er akkurat 80 % av flåten (' + Math.round(debt) + ' mot ' + Math.round(fleetCap) + ')');
 }
 
 // The money adds up whatever is picked (Jonas 18.12.2026: «sikker på at alt av økonomi … stemmer»): a real purchase through finance(),
