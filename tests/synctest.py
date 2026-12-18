@@ -460,6 +460,91 @@ async def recovery_options(br):
         await ctx.close()
 
 
+async def upgrade_recovery(br):
+    """A legacy page wrote '1' before its first attempt. Preserve even bytes that cannot be decoded."""
+    for broken in (False, True):
+        DB.update(row=None, side=[], side_reply='ok', hist=[], calls=[])
+        ctx, pg, errs = await device(br, TAB)
+        try:
+            await boot(pg)
+            await pg.evaluate("""async()=>{S.intro=true; S.tut=0; S.t=925; S.cash=111111; save();
+              await cloudSaveSoon(false,true); S.t=1570; S.cash=123456; save()}""")
+            DB['row'].update(device='phone', device_name='iPhone', active_dev='phone', active_at=time.time()-180)
+            # Seed storage before the next script runs, not with the new writer.
+            await pg.evaluate("""broken=>{sessionStorage.setItem('seed_upgrade',broken?'bad':'good')}""", broken)
+            await pg.add_init_script("""const seed847=sessionStorage.getItem('seed_upgrade');
+                if(seed847){sessionStorage.removeItem('seed_upgrade');
+                  localStorage.setItem('dsb_passed_user_sync',seed847==='bad'?'2':'1');
+                  if(seed847==='bad')localStorage.setItem('kystfiske_v2','{"v":2,"cash":123456,');}""")
+            await pg.reload()
+            await pg.wait_for_function("!!document.querySelector('#cgHere,#cgDamaged,#cgTransferRetry') || ("+READY+")",timeout=120000)
+            if broken:
+                raw = '{"v":2,"cash":123456,'
+                seen = await pg.locator('#cgDamaged').is_visible()
+                check(seen and await pg.evaluate("saveRaw()") == raw and not DB['side'],
+                      'unreadable local game offers recovery without replacing or uploading it')
+                if not seen: continue
+                await shots(pg,'damaged','#cgVerify')
+                async with pg.expect_download() as pending:
+                    await pg.click('#cgExport')
+                file = await (await (await pending.value).path()).read_bytes()
+                check(json.loads(file)['raw']==raw and await pg.evaluate("saveRaw()") == raw,
+                      'private recovery file contains exact unreadable text')
+                for content in [b'?'*len(file),file]:
+                    async with pg.expect_file_chooser() as chooser:
+                        await pg.click('#cgVerify')
+                    await (await chooser.value).set_files({'name':'copy.json','mimeType':'application/json','buffer':content})
+                    if file!=content:
+                        await pg.wait_for_function("!!document.querySelector('#cgFileError')?.textContent")
+                        check(await pg.evaluate("saveRaw()") == raw, 'wrong recovery file preserves the original')
+                await pg.click('#cgUseAccount')
+            else:
+                choice = await pg.locator('#cgHere').is_visible()
+                check(choice and await pg.evaluate("JSON.parse(saveRaw()).cash===123456 && passState()==='2'") and
+                      not DB['side'] and '123 456' in await pg.inner_text('#cgHere') and '111 111' in await pg.inner_text('#cgCloud'),
+                      'legacy mark 1 cannot silently replace unsent progress')
+                if not choice: continue
+                await pg.click('#cgCloud')
+            await pg.wait_for_function(READY+' && S.cash===111111',timeout=120000)
+            archived = not DB['side'] if broken else len(DB['side'])==1 and await pg.evaluate(
+                "async data=>(await codeRead(data)).o.cash",DB['side'][0]['data'])==123456
+            check(archived and not errs and await pg.evaluate("!passState()") and DB['row']['summary']['cash']==111111,
+                  'account game opens only after protecting '+('damaged bytes' if broken else 'legacy local game'),errs)
+        finally:
+            await ctx.close()
+
+
+async def late_retry(br):
+    DB.update(row=None, side=[], side_reply='ok', hist=[], calls=[])
+    ctx, pg, errs = await device(br, TAB)
+    try:
+        await boot(pg)
+        await pg.evaluate("""async()=>{S.intro=true; S.tut=0; S.t=900; S.cash=2000;save();await cloudSaveSoon(false,true);
+          S.cash=3000;save();CLOUD.beatAt=0;}""")
+        claim({'device':'other','device_name':'iPhone'})
+        await pg.evaluate("h=>cloudPassed(h)",head())
+        # A phone waiting at the gate does not beat. Keep the same session and revision.
+        DB['row']['active_at']-=125
+        await pg.click('#cgSendAgain')
+        await pg.wait_for_function("!CLOUD.resending && !!document.getElementById('cgPlay')")
+        check(DB['row']['active_dev']=='other' and DB['row']['summary']['cash']==3000 and
+              await pg.evaluate("passState()==='1' && TAB.held && !!document.querySelector('#cgSendResult')"),
+              'resend still works after 125s on the same revision and reports success')
+        await pg.evaluate("""()=>{cloudGateHide();TAB.held=false;S.cash=4000;save();CLOUD.beatAt=0;}""")
+        DB['row']['active_at']=time.time()
+        await pg.evaluate("h=>cloudPassed(h)",head())
+        before = DB['calls'].count('save_put4')
+        claim({'device':'third','device_name':'PC'})
+        await pg.click('#cgSendAgain')
+        await pg.wait_for_function("!CLOUD.resending && !!document.getElementById('cgPlay')")
+        check(DB['calls'].count('save_put4')==before and not errs and await pg.evaluate("""passState()==='2' &&
+              JSON.parse(saveRaw()).cash===4000 && TAB.held && !document.querySelector('#cgSendAgain') &&
+              !!document.querySelector('#cgSendResult')?.innerText"""),
+              'changed receiver explicitly rejects retry and cannot silently become the new target',errs)
+    finally:
+        await ctx.close()
+
+
 async def main():
     async with async_playwright() as p:
         br = await p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
@@ -565,6 +650,8 @@ async def main():
         await skipped_transfer(br)
         await serialization_failure(br)
         await recovery_options(br)
+        await upgrade_recovery(br)
+        await late_retry(br)
         await br.close()
     print('FEIL: ' + ', '.join(bad) if bad else 'alt OK')
     if bad: raise SystemExit(1)
