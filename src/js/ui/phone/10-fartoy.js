@@ -11,18 +11,32 @@
   // monthly payment after it, the equity) and where she may not fish, and that it cannot be undone. The second tap within BOAT_CONFIRM_MS
   // buys (14-act.js buy, buylic; 13c-megler.js mgbuy). key: one per button, so the other buttons on the sheet are not confirmed by it
   const BOAT_CONFIRM_MS = 30000;
-  // how much of one's own money goes into a boat purchase (18.12.2026, code- on Discord): 1 all one has (the default, as before), 0.5 half
-  // way, 0 the least the bank asks (deal's pick); chosen in the box over the button, back to 1 after a purchase (14-act.js buy, buylic)
+  // how much of one's own money goes into a boat purchase (18.12.2026, code- on Discord; a slider at Jonas's word the same day): 1 all one
+  // has (the default, as before), 0 the least the bank asks, between them in thousandths of the span (deal's pick). Chosen in the box over
+  // the button, back to 1 after a purchase (14-act.js buy, buylic)
   let ownPick = 1;
-  // the choice and what it leaves, in the box: what goes in, and what stands in the account and the savings after (finance's order: the
-  // loan to the account, the account pays, the savings what it lacks)
+  // the slider and what it leaves: what goes in, the loan, and what stands in the account and the savings after (finance's order: the loan
+  // to the account, the account pays, the savings what it lacks). While it is dragged only the figures change (ownPickLive below); let go,
+  // the hidden button sends ownpick and the box is drawn again with the monthly payment; − and + move a tenth of the span
+  const ownLeft = own => { let cash = S.cash - own, sp = bankS().spare; if (cash < 0 && sp > 0){ const m = Math.min(-cash, sp); sp -= m; cash += m; } return [Math.round(cash), Math.round(sp)]; };
   function ownPickRow(x){
     if (!(x.ownMax - x.ownMin >= 1000)) return '';
-    let cash = S.cash + x.loanNeed - x.cost, sp = bankS().spare; if (cash < 0 && sp > 0){ const m = Math.min(-cash, sp); sp -= m; cash += m; }
-    return '<li data-ownpick="1">' + L('Hvor mye betaler du selv?', 'How much do you pay yourself?') + '<div class="ph-sub ph-pick">' + [[0, 'Minst mulig', 'The least'], [0.5, 'Halvparten', 'Half'], [1, 'Alt jeg kan', 'All I can']].map(([v, no, en]) => '<button class="' + (v === ownPick ? 'on' : '') + '" data-pa="ownpick" data-v="' + v + '">' + L(no, en) + '</button>').join('') + '</div>' +
-      L('Du betaler ' + kr(x.own) + ' selv (banken krever minst ' + kr(x.ownMin) + '). Igjen etter kjøpet: ' + kr(Math.round(cash)) + ' på kontoen og ' + kr(Math.round(sp)) + ' på sparekontoen. Mer lån gir høyere terminbeløp; lånet kan betales ned i Bank når du vil.',
-        'You pay ' + kr(x.own) + ' yourself (the bank asks at least ' + kr(x.ownMin) + '). Left after the purchase: ' + kr(Math.round(cash)) + ' in the account and ' + kr(Math.round(sp)) + ' in the savings. More loan means a higher monthly payment; the loan can be paid down in Bank whenever you like.') + '</li>';
+    const v = Math.round(ownPick * 1000), [cash, sp] = ownLeft(x.own), step = d => Math.round(Math.min(1, Math.max(0, ownPick + d)) * 1000) / 1000;
+    return '<li data-ownpick="1"><div class="ph-mix"><label for="ownPickR">' + L('Hvor mye betaler du selv?', 'How much do you pay yourself?') + '<small>' + L('Fra ' + kr(x.ownMin) + ' (det banken krever) til ' + kr(x.ownMax) + ' (alt du kan)', 'From ' + kr(x.ownMin) + ' (what the bank asks) to ' + kr(x.ownMax) + ' (all you can)') + '</small></label>' +
+      '<div class="range step2"><button class="sb" data-pa="ownpick" data-v="' + step(-0.1) + '" aria-label="' + L('Mindre', 'Less') + '">−</button><input id="ownPickR" type="range" min="0" max="1000" step="1" value="' + v + '" data-omin="' + Math.round(x.ownMin) + '" data-omax="' + Math.round(x.ownMax) + '" data-cost="' + Math.round(x.cost) + '"><button class="sb" data-pa="ownpick" data-v="' + step(0.1) + '" aria-label="' + L('Mer', 'More') + '">+</button></div></div>' +
+      '<button hidden data-pa="ownpick" data-ownset="1" data-v="' + ownPick + '"></button>' +
+      L('Du betaler <b data-op="own">' + kr(x.own) + '</b> selv og låner <b data-op="loan">' + kr(x.loanNeed) + '</b>. Igjen etter kjøpet: <span data-op="cash">' + kr(cash) + '</span> på kontoen og <span data-op="sp">' + kr(sp) + '</span> på sparekontoen. Mer lån gir høyere terminbeløp; lånet kan betales ned i Bank når du vil.',
+        'You pay <b data-op="own">' + kr(x.own) + '</b> yourself and borrow <b data-op="loan">' + kr(x.loanNeed) + '</b>. Left after the purchase: <span data-op="cash">' + kr(cash) + '</span> in the account and <span data-op="sp">' + kr(sp) + '</span> in the savings. More loan means a higher monthly payment; the loan can be paid down in Bank whenever you like.') + '</li>';
   }
+  // the figures while the slider moves (the same rounding as deal: whole thousands between the ends), and the choice sent when it is let go
+  function ownPickLive(e){
+    const r = e.target; if (!r || r.id !== 'ownPickR') return; const li = r.closest('[data-ownpick]'); if (!li) return;
+    const p = +r.value / 1000, lo = +r.dataset.omin, hi = +r.dataset.omax, own = p <= 0 ? lo : p >= 1 ? hi : Math.min(hi, Math.max(lo, Math.round((lo + p * (hi - lo)) / 1000) * 1000)), [cash, sp] = ownLeft(own);
+    const put = (k, t) => { const el = li.querySelector('[data-op=' + k + ']'); if (el) el.textContent = t; };
+    put('own', kr(own)); put('loan', kr(Math.max(0, +r.dataset.cost - own))); put('cash', kr(cash)); put('sp', kr(sp));
+    if (e.type === 'change'){ const b = li.querySelector('[data-ownset]'); if (b){ b.dataset.v = String(p); b.click(); } }
+  }
+  document.addEventListener('input', ownPickLive, true); document.addEventListener('change', ownPickLive, true);
   const boatPendOn = key => !!(shopPend && shopPend.k === key && Date.now() - shopPend.t <= BOAT_CONFIRM_MS);
   // the monthly payment once the purchase is done: the bank's loan (what is left after the trade-in paid down, plus the new) over the
   // purchase's years, Kystfondet's over 10 (takeLoan: the payment is the annuity of the whole balance over the new term)
