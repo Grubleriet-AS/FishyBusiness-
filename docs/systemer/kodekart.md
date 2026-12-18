@@ -3081,7 +3081,7 @@ the logo (src/brand/logo.svg, the user's anchor of 03.11.2026), filled with curr
 - **10** i18n
   - 123 `t(k, ...a)`
 
-## `src/js/ui/02-format-state.js` (345 linjer)
+## `src/js/ui/02-format-state.js` (358 linjer)
 
 ---------- formatting ----------
 
@@ -3114,23 +3114,24 @@ the logo (src/brand/logo.svg, the user's anchor of 03.11.2026), filled with curr
   - 164 `saveFreedTell(j, still)`
   - 175 `saveRaw()`
   - 177 `saveFullTell(on, e)`
-  - 183 `save()`
-  - 189 `saveStoreKb()`
-  - 190 `saveStoreKeys()`
-  - 194 `migrateV2(o)`
-  - 206 `load()`
-- **229** UI state
-  - 240 `booting()`
-  - 241 `loaderGone()`
-  - 250 `toastPlace(el)`
-  - 256 `toastClear()`
-  - 260 `awayQuiet()`
-  - 261 `toast(msg, ms)`
-  - 280 `rawCode(raw)`
-  - 284 `saveCode(attempt)`
-  - 299 `codeRead(code, manual = false)`
-  - 324 `loadCode(code, fromCloud = false)`
-  - 334 `loadFull(raw, e)`
+  - 187 `save()`
+  - 193 `saveStoreKb()`
+  - 194 `saveStoreKeys()`
+  - 198 `migrateV2(o)`
+  - 210 `load()`
+- **233** UI state
+  - 244 `booting()`
+  - 245 `loaderGone()`
+  - 254 `toastPlace(el)`
+  - 260 `toastClear()`
+  - 264 `awayQuiet()`
+  - 265 `toast(msg, ms)`
+  - 284 `rawCode(raw)`
+  - 288 `saveCode(attempt)`
+  - 309 `codeRead(code, manual = false)`
+  - 334 `loadCode(code, fromCloud = false)`
+  - 337 `loadDecoded({raw, o}, fromCloud)`
+  - 347 `loadFull(raw, e)`
 
 ## `src/js/ui/03a-chart.js` (226 linjer)
 
@@ -3342,7 +3343,7 @@ Search in the chart plotter (Jonas 09.10.2026: «Kan du bygge inn en søke-knapp
   - 89 `srchCard()`
   - 113 `srchSvg(u)`
 
-## `src/js/ui/04-panels-instruments.js` (432 linjer)
+## `src/js/ui/04-panels-instruments.js` (453 linjer)
 
 ---------- estimates ----------
 
@@ -3371,10 +3372,10 @@ Search in the chart plotter (Jonas 09.10.2026: «Kan du bygge inn en søke-knapp
   - 302 `vnoise2(x, y, s)`
   - 308 `microBottom(p, d)`
 - **310** instruments: GPS and echo sounder
-  - 398 `hudCardOpen(on)`
-  - 411 `chartRose(hd)`
-  - 423 `hudClasses(stripOn, cardOn)`
-  - 427 `hudFold(which)`
+  - 419 `hudCardOpen(on)`
+  - 432 `chartRose(hd)`
+  - 444 `hudClasses(stripOn, cardOn)`
+  - 448 `hudFold(which)`
 
 ## `src/js/ui/05-tattoo-art.js` (184 linjer)
 
@@ -4190,7 +4191,7 @@ SOUND (the user's wish 03.10.2026)
   - 20 `wakeDrop()`
   - 21 `wakeSet(on)`
 
-## `src/js/ui/10f-cloud.js` (1764 linjer)
+## `src/js/ui/10f-cloud.js` (1971 linjer)
 
 THE CLOUD (04.10.2026; docs/lansering.md E and F)
 
@@ -4227,106 +4228,116 @@ THE CLOUD (04.10.2026; docs/lansering.md E and F)
   - 282 `cloudGateHide()`
   - 286 `worldSync()`
   - 291 `cloudGate()`
-- **383** the account not read, and the game played without it (steg 197, issue #379)
-  - 385 `cloudWhy(e)`
-  - 403 `cloudStartFail(e)`
-  - 419 `syncBanner()`
-  - 452 `syncFullText(behind)`
-  - 470 `cloudUnsureNow(e, at)`
-  - 475 `cloudRecheckLoop()`
-  - 482 `syncBannerPlace(b)`
-  - 492 `cloudRecheck()`
-  - 512 `cloudSide(raw, kind)`
-  - 529 `cloudKeepCloud()`
-  - 540 `cloudPick(here, cloud, opt)`
-- **575** after the start: hooks, measurements, the save
-  - 576 `cloudStart()`
-  - 642 `termsNote(tries)`
-  - 660 `cloudAsk()`
-  - 680 `cloudLands()`
-  - 691 `cloudConsent(yes, by, cc)`
-  - 699 `cloudBegin()`
-  - 712 `cloudEv(k, d)`
-  - 713 `cloudFlush(end)`
-- **722** the errors (04.10.2026; caught everywhere since 02.11.2026, js/errtrap.js)
-  - 733 `srcMapStr(s)`
-  - 746 `errNoise(msg)`
-  - 755 `errSporOf(kind, msg)`
-  - 762 `errWithSpor(stack, spor)`
-  - 773 `errOp(e, msg, op, step, local = 'unknown', cloud = 'unknown', size)`
-  - 792 `cloudErr(msg, src, stack, kind, opt)`
-  - 806 `errSend(e)`
-  - 811 `errStored()`
-  - 812 `errQueue()`
-  - 813 `errKeep(list)`
-  - 819 `errFlush()`
-  - 843 `errStart()`
-- **855** a page that stops or stands still while it is on the screen
-  - 872 `aliveRead()`
-  - 873 `aliveBeat(gone)`
-  - 886 `aliveCheck()`
-  - 922 `hangWatch()`
-- **939** the save between devices (05.10.2026; supabase/migrations/20261005200000_save_sync.sql)
-  - 946 `syncGet()`
-  - 956 `aheadGet()`
-  - 957 `aheadSet(on)`
-  - 958 `passSet(on)`
-  - 961 `cloudEvLater(k, d)`
-  - 962 `syncSet(rev, at, rv, sq)`
-  - 968 `deviceId()`
-  - 972 `deviceName()`
-  - 977 `cloudStatus(s)`
-  - 978 `cloudStatusText()`
-  - 1000 `saveSum(o)`
-  - 1013 `sumText(m)`
-  - 1024 `cloudKeptNote(where)`
-  - 1029 `cloudTake(cs, kept)`
-  - 1036 `cloudSync(cs)`
-  - 1111 `cloudBehindClock()`
-  - 1120 `cloudBehind(failed, e)`
-  - 1133 `cloudSaveSoon(closing, manual)`
-  - 1187 `cloudSoon(ms)`
-- **1188** one device at a time (13.10.2026, supabase/migrations/20261013120000_active.sql)
-  - 1198 `cloudFp()`
-  - 1199 `cloudClaim(wait)`
-  - 1213 `cloudBeat(now)`
-  - 1229 `cloudWake()`
-  - 1235 `cloudPassed(h)`
-  - 1251 `cloudHeldShow(h)`
-  - 1260 `cloudPlayHere()`
-  - 1270 `cloudCheckHead()`
-  - 1279 `cloudConflict(cl, moved)`
-  - 1331 `cloudLogout(anyway)`
-  - 1353 `cloudWipe()`
-  - 1362 `cloudOutAsk()`
-  - 1375 `cloudHist()`
-  - 1383 `cloudRestore(id)`
-- **1411** what is measured: the game's own functions, wrapped once they are all defined
-  - 1412 `cloudHooks()`
-- **1443** the account card in Settings
-  - 1444 `cloudCard()`
-  - 1469 `histRows()`
-  - 1487 `cloudAccountDel()`
-  - 1498 `cloudMediaDel()`
-  - 1504 `cloudAct(a, d)`
-- **1542** registering, for a guest: in the game's own words, never a wall before the third landing
-  - 1551 `guestHave()`
-  - 1557 `guestAsk(why)`
-  - 1583 `nameWhy(v)`
-  - 1600 `namesKept()`
-  - 1601 `namesKeep(o)`
-  - 1603 `namesApply()`
-  - 1611 `nameTake(n, quiet)`
-  - 1621 `nameCheck()`
-  - 1642 `nameSuggest()`
-  - 1651 `nameAsk(why, reason)`
-  - 1680 `guestOpenAsk()`
-  - 1690 `boatNameAsk(nm, ok, bad)`
-  - 1703 `nameNudge(force)`
-  - 1721 `guestNudge(step)`
-  - 1733 `guestLogin(src)`
-  - 1739 `guestRegister(signIn)`
-  - 1758 `guestGift()`
+- **382** the account not read, and the game played without it (steg 197, issue #379)
+  - 384 `cloudWhy(e)`
+  - 402 `cloudStartFail(e)`
+  - 418 `syncBanner()`
+  - 451 `syncFullText(behind)`
+  - 469 `cloudUnsureNow(e, at)`
+  - 474 `cloudRecheckLoop()`
+  - 481 `syncBannerPlace(b)`
+  - 491 `cloudRecheck()`
+  - 510 `cloudSide(raw, kind)`
+  - 530 `cloudKeepCloud()`
+  - 541 `cloudPick(here, cloud, opt)`
+- **576** after the start: hooks, measurements, the save
+  - 577 `cloudStart()`
+  - 643 `termsNote(tries)`
+  - 661 `cloudAsk()`
+  - 681 `cloudLands()`
+  - 692 `cloudConsent(yes, by, cc)`
+  - 700 `cloudBegin()`
+  - 713 `cloudEv(k, d)`
+  - 714 `cloudFlush(end)`
+- **723** the errors (04.10.2026; caught everywhere since 02.11.2026, js/errtrap.js)
+  - 734 `srcMapStr(s)`
+  - 747 `errNoise(msg)`
+  - 756 `errSporOf(kind, msg)`
+  - 763 `errWithSpor(stack, spor)`
+  - 774 `errOp(e, msg, op, step, local = 'unknown', cloud = 'unknown', size)`
+  - 793 `cloudErr(msg, src, stack, kind, opt)`
+  - 807 `errSend(e)`
+  - 812 `errStored()`
+  - 813 `errQueue()`
+  - 814 `errKeep(list)`
+  - 820 `errFlush()`
+  - 844 `errStart()`
+- **856** a page that stops or stands still while it is on the screen
+  - 873 `aliveRead()`
+  - 874 `aliveBeat(gone)`
+  - 887 `aliveCheck()`
+  - 923 `hangWatch()`
+- **940** the save between devices (05.10.2026; supabase/migrations/20261005200000_save_sync.sql)
+  - 947 `syncGet()`
+  - 957 `aheadGet()`
+  - 958 `aheadSet(on)`
+  - 960 `transferMark(key, value)`
+  - 970 `passState()`
+  - 971 `passSet(on, unsafe)`
+  - 977 `cloudEvLater(k, d)`
+  - 978 `syncSet(rev, at, rv, sq)`
+  - 984 `deviceId()`
+  - 988 `deviceName()`
+  - 993 `cloudCurrent()`
+  - 996 `cloudRefreshStatus()`
+  - 1005 `cloudStatus(s)`
+  - 1006 `cloudStatusText()`
+  - 1038 `saveSum(o)`
+  - 1051 `sumText(m)`
+  - 1062 `cloudKeptNote(where)`
+  - 1067 `cloudLocalCopy(raw, prepare)`
+  - 1075 `cloudSideRetry(copy)`
+  - 1103 `cloudTake(cs, copy, decoded)`
+  - 1120 `cloudSync(cs)`
+  - 1195 `cloudBehindClock()`
+  - 1204 `cloudBehind(failed, e)`
+  - 1217 `cloudSaveSoon(closing, manual)`
+  - 1282 `cloudSoon(ms)`
+- **1283** one device at a time (13.10.2026, supabase/migrations/20261013120000_active.sql)
+  - 1293 `cloudFp()`
+  - 1294 `cloudClaim(wait)`
+  - 1317 `cloudBeat(now)`
+  - 1333 `cloudWake()`
+  - 1339 `cloudPassed(h)`
+  - 1360 `cloudHeldShow(h)`
+  - 1371 `transferRevision(rev)`
+  - 1384 `transferChoice(title, detail, allow)`
+  - 1393 `transferHead(rev)`
+  - 1398 `cloudReceive(live, now)`
+  - 1456 `cloudPlayHere()`
+  - 1468 `cloudCheckHead()`
+  - 1477 `cloudConflict(cl, moved)`
+  - 1537 `cloudLogout(anyway)`
+  - 1559 `cloudWipe()`
+  - 1569 `cloudOutAsk()`
+  - 1582 `cloudHist()`
+  - 1590 `cloudRestore(id)`
+- **1618** what is measured: the game's own functions, wrapped once they are all defined
+  - 1619 `cloudHooks()`
+- **1650** the account card in Settings
+  - 1651 `cloudCard()`
+  - 1676 `histRows()`
+  - 1694 `cloudAccountDel()`
+  - 1705 `cloudMediaDel()`
+  - 1711 `cloudAct(a, d)`
+- **1749** registering, for a guest: in the game's own words, never a wall before the third landing
+  - 1758 `guestHave()`
+  - 1764 `guestAsk(why)`
+  - 1790 `nameWhy(v)`
+  - 1807 `namesKept()`
+  - 1808 `namesKeep(o)`
+  - 1810 `namesApply()`
+  - 1818 `nameTake(n, quiet)`
+  - 1828 `nameCheck()`
+  - 1849 `nameSuggest()`
+  - 1858 `nameAsk(why, reason)`
+  - 1887 `guestOpenAsk()`
+  - 1897 `boatNameAsk(nm, ok, bad)`
+  - 1910 `nameNudge(force)`
+  - 1928 `guestNudge(step)`
+  - 1940 `guestLogin(src)`
+  - 1946 `guestRegister(signIn)`
+  - 1965 `guestGift()`
 
 ## `src/js/ui/10g-push.js` (211 linjer)
 
