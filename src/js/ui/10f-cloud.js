@@ -1677,10 +1677,17 @@ async function cloudReceive(live, now){
           if (CLOUD.banned){ SAVE_OFF = true; location.reload(); return new Promise(() => {}); }
         }
       }
-      if (!strict && !claiming) throw e;
+      // (19.12.2026, Driftens kontroll av d61919edb, funn 1: the account asked again mid-session, cloudRecheck, is no switch: a failed
+      // claim there goes back to it, which keeps the strip and the game, as before the PR. The start and «Spill her i stedet» keep the gate)
+      if (!strict && (!claiming || !startup)) throw e;
+      // (funn 2: the other device's late handoff landing while the warning shows is an expected race, not a fault: no SAVE_FETCH_FAILED
+      // for the error list, and the card says what happened)
+      const race = !!e && (e.message === 'save_head changed' || e.message === 'transfer changed');
       // Transport outages keep the gate shut. Report malformed replies and unexpected failures.
-      if (!['nett', 'tid', 'server'].includes(cloudWhy(e))) errOp(e, 'SAVE_FETCH_FAILED: spillet kunne ikke hentes fra kontoen', 'cloud', 'fetch', 'skipped', 'failed');
+      if (!race && !['nett', 'tid', 'server'].includes(cloudWhy(e))) errOp(e, 'SAVE_FETCH_FAILED: spillet kunne ikke hentes fra kontoen', 'cloud', 'fetch', 'skipped', 'failed');
       await transferChoice(cloudL('Fikk ikke hentet spillet', 'Could not get your game'),
+        race ? cloudL('Den andre enheten lagret nettopp. Spillet er satt på pause. Prøv igjen for å hente det nyeste.',
+          'The other device just saved. The game is paused. Try again to fetch the latest.') :
         cloudL('Byttet er ikke bekreftet. Spillet er satt på pause. Sjekk nettet og prøv igjen.',
           'The switch is not confirmed. The game is paused. Check your connection and try again.'), false);
     }

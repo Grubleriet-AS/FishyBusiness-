@@ -631,6 +631,12 @@ async def delayed_handoff(br):
         receipt=put4(pending[0])
         await b.click('#cgVerified')
         await b.wait_for_function("document.body.innerText.includes('Fikk ikke hentet spillet')")
+        # (19.12.2026, Driftens kontroll av d61919edb, funn 2: the late handoff is an expected race, not a fault: no SAVE_FETCH_FAILED
+        # for the error list, and the card says what happened, not «Sjekk nettet»)
+        race = await b.evaluate("""()=>({gate:document.getElementById('cloudGate').innerText,
+          fetch:Object.keys(CLOUD.errSeen||{}).filter(k=>k.startsWith('SAVE_FETCH_FAILED:'))})""")
+        check(not race['fetch'] and 'Sjekk nettet' not in race['gate'] and 'lagret nettopp' in race['gate'],
+              'a handoff that lands during the warning is no fetch failure and says the other device just saved', race)
         check(receipt['ok'] and DB['row']['summary']['cash']==8000 and
               await b.evaluate("!CLOUD.ready && !document.querySelector('#cgVerified')"),
               'a handoff committed after the warning prevents opening the old account snapshot')
@@ -842,6 +848,34 @@ async def wake_streak(br):
         await ctx.close()
 
 
+async def recheck_claim_fail(br):
+    """The account asked again mid-session (cloudRecheck: every 30 s, online again, the page shown) while save_claim fails a moment
+    (19.12.2026, Driftens kontroll av d61919edb, funn 1): no device has switched, so the game must not stop behind «Byttet er ikke
+    bekreftet»; the strip says the account could not be reached and the game goes on, as before the PR."""
+    DB.update(row=None, side=[], side_reply='ok', hist=[], calls=[])
+    ctx, pg, errs = await device(br, TAB)
+    try:
+        await boot(pg)
+        await pg.evaluate("async()=>{ S.intro=true; S.tut=0; S.t=900; S.cash=3100; await cloudSaveSoon(false,true); }")
+        await pg.wait_for_function("!CLOUD.saving")
+        for code in (503, 'timedout'):
+            async def fail(route, request=None, code=code):
+                if code == 'timedout': return await route.abort('timedout')
+                return await route.fulfill(status=code, content_type='application/json', body='{}')
+            await pg.route('https://sb.test/rest/v1/rpc/save_claim', fail)
+            r = await pg.evaluate("""async()=>{
+              cloudUnsureNow(new Error('save_get 503'), 'tid');
+              await Promise.race([cloudRecheck(), new Promise(res => setTimeout(res, 60000))]);
+              return {gate:(document.getElementById('cloudGate')||{}).innerText || '', held:TAB.held, ready:CLOUD.ready,
+                      unsure:!!CLOUD.unsure, fetch:Object.keys(CLOUD.errSeen||{}).filter(k=>k.startsWith('SAVE_FETCH_FAILED:'))};
+            }""")
+            await pg.unroute('https://sb.test/rest/v1/rpc/save_claim')
+            check(not r['gate'] and not r['held'] and r['unsure'] and not r['ready'] and not r['fetch'] and not errs,
+                  'a failed account check mid-session keeps playing with the strip, no switch card: %s' % code, r)
+    finally:
+        await ctx.close()
+
+
 async def main():
     async with async_playwright() as p:
         br = await p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
@@ -953,6 +987,7 @@ async def main():
         await expired_takeover(br)
         await banned_takeover(br)
         await wake_streak(br)
+        await recheck_claim_fail(br)
         await verified_switch(br)
         await receipts(br)
         await rejected_start(br)
