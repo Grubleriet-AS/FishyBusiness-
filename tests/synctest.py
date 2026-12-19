@@ -644,6 +644,121 @@ async def delayed_handoff(br):
         await new.close()
 
 
+async def confirmed_takeover(br):
+    """Drive the phone write before the tablet wakes. Never depend on the 30 s timer."""
+    for mode in ('silent', 'button', 'unsent', 'changed bytes', 'old mark'):
+        DB.update(row=None, side=[], side_reply='ok', hist=[], calls=[])
+        ctx, pg, errs = await device(br, TAB)
+        try:
+            await boot(pg)
+            sent = await pg.evaluate("""async()=>{
+              S.intro=true; S.tut=0; S.t=900; S.cash=3100; await cloudSaveSoon(false,true);
+              const next=JSON.parse(saveRaw()); next.cash=8400; next.seq++;
+              return {current:cloudCurrent(),data:await rawCode(JSON.stringify(next))};
+            }""")
+            assert sent['current'] and DB['row']['rev']==1
+            if mode=='unsent':
+                await pg.evaluate("()=>{S.cash=9700; save()}")
+            elif mode=='changed bytes':
+                await pg.evaluate("()=>{const o=JSON.parse(saveRaw());o.cash=9700;localStorage.setItem(KEY,JSON.stringify(o))}")
+            elif mode=='old mark':
+                await pg.evaluate("localStorage.setItem(passKey(),'1')")
+            uncertain = mode in ('unsent', 'changed bytes', 'old mark')
+            phone = {'device':'phone', 'device_name':'iPhone'}
+            claim(phone)
+            assert put4(dict(phone, base_rev=1, saved_at=iso(), game_t=900, data=sent['data'],
+                             summary=dict(DB['row']['summary'],cash=8400)))['rev']==2
+            if mode!='silent':
+                await pg.evaluate("cloudBeat(true)")
+                await pg.wait_for_selector('#cgPlay')
+                check(await pg.evaluate("passState()")==('2' if uncertain else '1'),
+                      'a skipped upload respects the exact previous receipt: '+mode)
+            DB['row']['active_at']-=120
+            if mode=='silent':
+                await pg.evaluate("cloudBeat(true)")
+            else:
+                await pg.click('#cgPlay')
+            await pg.wait_for_function("!!document.querySelector('#cgHere,#cgTransferRetry') || ("+READY+
+                                       " && !TAB.held && S.cash===8400)",timeout=120000)
+            result = await pg.evaluate("""()=>({cash:S.cash,held:TAB.held,pick:!!document.querySelector('#cgHere'),
+              gate:!!document.querySelector('#cloudGate'),rv:TAB.rv,pass:passState(),stored:JSON.parse(saveRaw()).cash})""")
+            if uncertain:
+                check(result['held'] and result['pick'] and result['stored']==(3100 if mode=='old mark' else 9700)
+                      and result['pass']=='2','uncertain progress still requires a choice: '+mode,result)
+            else:
+                check(not result['held'] and not result['gate'] and result['cash']==result['stored']==8400
+                      and result['rv']==2 and not result['pass'], 'confirmed tablet follows the phone without a choice: '+mode,result)
+            check(not errs and not DB['hist'] and not DB['side'] and DB['row']['summary']['cash']==8400
+                  and DB['row']['active_name']=='Android-nettbrett','no overwrite or side effects: '+mode,errs)
+        finally:
+            await ctx.close()
+
+
+async def expired_takeover(br):
+    """A held page must be able to renew its session without writing over either game."""
+    for failure in ('lost', 'save_claim', 'save_get', 'save_head', 'full'):
+        DB.update(row=None, side=[], side_reply='ok', hist=[], calls=[])
+        ctx, pg, errs = await device(br, TAB)
+        try:
+            await boot(pg)
+            await pg.evaluate("""async()=>{
+              S.intro=true; S.tut=0; S.t=900; S.cash=3100; await cloudSaveSoon(false,true);
+              S.cash=9700; save(); CLOUD.beatAt=0; window.signIns=0; CLOUD.ak.signIn=()=>signIns++;
+            }""")
+            if failure=='full':
+                await pg.evaluate('''()=>{
+                  const set=Storage.prototype.setItem;
+                  Storage.prototype.setItem=function(k,v){
+                    if(k===KEY)throw new DOMException('quota','QuotaExceededError');
+                    return set.call(this,k,v);
+                  };
+                  S.cash=9800;save();
+                }''')
+            claim({'device':'phone','device_name':'iPhone'})
+            await pg.evaluate("h=>cloudPassed(h)",head())
+            DB['row']['active_at']-=120
+            calls=[]
+            async def denied(route):
+                calls.append(route.request.url)
+                await route.fulfill(status=401,body='{}')
+            if failure in ('lost','full'):
+                await pg.evaluate("()=>{CLOUD.ak.getAccessToken=async()=>{throw new Error('No access token available')};cloudLost('refresh')}")
+            else:
+                await pg.route('**/rpc/'+failure, denied)
+            await pg.evaluate("()=>{window.original=saveRaw()}")
+            await pg.click('#cgPlay')
+            await pg.wait_for_selector('#cgIn,#cgTransferRetry,#cgExport')
+            if failure=='full':
+                export = await pg.is_visible('#cgExport')
+                check(export and await pg.evaluate("TAB.held && !signIns && !document.querySelector('#cgIn,#cgRetry')"),
+                      'a memory-only save must be secured before redirecting to sign-in')
+                if not export: continue
+                async with pg.expect_download() as pending:
+                    await pg.click('#cgExport')
+                raw = (await (await pending.value).path()).read_bytes()
+                check(await pg.evaluate("async d=>(await codeRead(d)).raw===original && JSON.parse(original).cash===9800",
+                                        raw.decode()), 'renewal backup contains the unsent game')
+                async with pg.expect_file_chooser() as picker:
+                    await pg.click('#cgVerify')
+                await (await picker.value).set_files({'name':'save.txt','mimeType':'text/plain','buffer':raw})
+                await pg.wait_for_selector('#cgIn')
+            sign = await pg.is_visible('#cgIn')
+            check(sign and await pg.inner_text('#cgIn')=='Logg inn' and
+                  await pg.evaluate("""TAB.held && SAVE_OFF && !document.querySelector('#cgLater') &&
+                  document.querySelector('#cloudGate').innerText.includes('Innloggingen må fornyes')"""),
+                  'held device can sign in directly: '+failure,await pg.inner_text('#cloudGate'))
+            if sign:
+                if failure=='save_claim': await shots(pg,'renewHeld','#cgIn')
+                await pg.click('#cgIn')
+            check(await pg.evaluate("""signIns===1 && TAB.held && original===saveRaw() && passState()==='2' &&
+                  !Object.keys(CLOUD.errSeen).some(k=>k.startsWith('SAVE_FETCH_FAILED:'))""")
+                  and len(calls)==(0 if failure in ('lost','full') else 2) and DB['row']['rev']==1
+                  and DB['row']['summary']['cash']==3100 and not DB['side'] and not errs,
+                  'renewal preserves both games and never reports a fetch failure: '+failure,errs)
+        finally:
+            await ctx.close()
+
+
 async def main():
     async with async_playwright() as p:
         br = await p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
@@ -689,19 +804,25 @@ async def main():
         w = await A[1].evaluate("(async () => { const t0 = S.t; lastWall = Date.now() - 60000; tick(); const waiting = TAB.wait; await new Promise(r => setTimeout(r, 2500)); return {waiting, held:TAB.held, same:S.t === t0}; })()")
         check(w['waiting'] and w['held'] and w['same'], 'a tablet that slept asks the account before it plays, and stays paused while the phone has the game open', w)
         # the phone's screen goes off (it is silent): the tablet opened again takes the game back by itself, no card, the time played on
+        previous = DB['row']['rev']
+        await B[1].wait_for_function("!CLOUD.saving")
+        await B[1].evaluate("async()=>{S.cash=222333; await cloudSaveSoon(false,true)}")
+        check(DB['row']['rev']>previous and DB['row']['summary']['cash']==222333 and
+              await A[1].evaluate("cloudCurrent() && TAB.rv<"+str(DB['row']['rev'])),
+              'phone advances after the tablet’s exact receipt, before going silent')
         await B[0].close(); DB['row']['active_at'] -= 120
-        await A[1].evaluate("(() => { document.getElementById('cloudGate').remove(); TAB.held = false; lastWall = Date.now() - 60000; tick(); })()")
+        await A[1].evaluate("(() => { window.__beforeTake = 1; document.getElementById('cloudGate').remove(); TAB.held = false; lastWall = Date.now() - 60000; tick(); })()")
         # (the phone saved after it took the game, so the tablet takes that save, and cloudTake loads it with a reload of the page: the
         # wait has to live through the reload and the new start, which takes over 30 s under SwiftShader; Ø2 05.11.2026)
-        await A[1].evaluate("window.__beforeTake = 1")
         s = {}
         for _ in range(240):
             try:
-                s = await A[1].evaluate("({held:typeof TAB !== 'undefined' && TAB.held, wait:typeof TAB !== 'undefined' && TAB.wait, gate:!!document.getElementById('cloudGate'), ready:typeof SIMREADY !== 'undefined' && !!SIMREADY, reloaded:!window.__beforeTake})")
-                if s['ready'] and not s['held'] and not s['wait'] and not s['gate']: break
+                s = await A[1].evaluate("({held:typeof TAB !== 'undefined' && TAB.held, wait:typeof TAB !== 'undefined' && TAB.wait, gate:!!document.getElementById('cloudGate'), ready:typeof SIMREADY !== 'undefined' && !!SIMREADY, pick:!!document.querySelector('#cgHere'), reloaded:!window.__beforeTake})")
+                if s['pick'] or (s['ready'] and not s['held'] and not s['wait'] and not s['gate']): break
             except Exception: s = {'loading': True}
             await asyncio.sleep(0.5)
-        check(s.get('ready') and not s.get('held') and not s.get('gate') and DB['row']['active_name'] == 'Android-nettbrett', 'with the phone silent (screen off), the tablet takes the game back by itself, without a card', {'s': s, 'active': DB['row']['active_name']})
+        check(s.get('ready') and not s.get('held') and not s.get('gate') and DB['row']['active_name'] == 'Android-nettbrett'
+              and s.get('reloaded') and await A[1].evaluate('S.cash===222333'), 'with the phone silent (screen off), the tablet takes the game back by itself, without a card', {'s': s, 'active': DB['row']['active_name']})
         # 6. two games that really went apart: both shown with what they are; «Spillet på denne enheten» writes over, the other kept
         await A[1].evaluate("(() => { const g = document.getElementById('cloudGate'); if (g) g.remove(); TAB.held = false; })()")
         await A[1].evaluate("(() => { cloudConflict({rev:99, device:'x', device_name:'iPhone', updated_at:new Date().toISOString(), summary:{t:70000, day:49, cash:333333, boat:'Havbris', type:'sjark', fleet:1}}, true); })()")
@@ -743,6 +864,8 @@ async def main():
         await backup_choice(A[1], phone)
         check(not A[2] and not B[2] and not C[2], 'no page errors', (A[2] + B[2] + C[2])[:3])
         await A[0].close()
+        await confirmed_takeover(br)
+        await expired_takeover(br)
         await verified_switch(br)
         await receipts(br)
         await rejected_start(br)

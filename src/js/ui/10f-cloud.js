@@ -405,18 +405,20 @@ const SYNC_WHY = {
 };
 const syncWhyText = w => cloudL(...(SYNC_WHY[w] || SYNC_WHY.annet));
 const cloudEvAny = (k, d) => { if (CLOUD.sid) cloudEv(k, d); else cloudEvLater(k, d); };
+// A held transfer, like startup, must not call cloudRelog (which saves before leaving).
+// Keep the gate closed until the new page has checked the account and the device again.
+function cloudRenewGate(){
+  cloudGateShow('<p class="cg-lead">' + syncWhyText('innlogging') + '</p><div class="cg-btns">' +
+    cloudBtn('cgIn', cloudL('Logg inn', 'Sign in'), true) + cloudBtn('cgRetry', cloudL('Prøv igjen', 'Try again')) + '</div>');
+  document.getElementById('cgIn').onclick = () => { if (tabMine()) CLOUD.ak.signIn(); };
+  document.getElementById('cgRetry').onclick = () => { if (tabMine()) location.reload(); };
+  return new Promise(() => {});
+}
 // Retrying or opening support must never bypass the account check.
 function cloudStartFail(e){
   const why = CLOUD.lost ? 'innlogging' : cloudWhy(e);
   cloudEvLater('sync_fail', {why, at:'start'});
-  if (why === 'innlogging' && CLOUD.ak && !CLOUD.guest && CLOUD.user){
-    // cloudRelog saves before leaving a running game. At startup there is no loaded game to save.
-    cloudGateShow('<p class="cg-lead">' + syncWhyText(why) + '</p><div class="cg-btns">' +
-      cloudBtn('cgIn', cloudL('Logg inn', 'Sign in'), true) + cloudBtn('cgRetry', cloudL('Prøv igjen', 'Try again')) + '</div>');
-    document.getElementById('cgIn').onclick = () => CLOUD.ak.signIn();
-    document.getElementById('cgRetry').onclick = () => location.reload();
-    return new Promise(() => {});
-  }
+  if (why === 'innlogging' && CLOUD.ak && !CLOUD.guest && CLOUD.user) return cloudRenewGate();
   if (why !== 'nett') errOp(e, 'SAVE_START_FAILED: oppstarten fikk ikke lest kontoen', 'cloud', 'start', 'skipped', 'failed');
   cloudGateShow('<p class="cg-lead">' + cloudL('Får ikke kontakt med kontoen', 'Cannot reach your account') + '</p><p class="cg-small">' + syncWhyText(why) + ' ' +
     cloudL('Du trenger nett for å spille. Prøv igjen når du har kontakt. Ikke slett lagrede data på enheten.',
@@ -1014,6 +1016,7 @@ function cloudCurrent(){
   return !!S && !!S.lastReal && S.lastReal === CLOUD.lastSave && S.seq === CLOUD.lastSeq && !CLOUD.forceNext;
 }
 function cloudRefreshStatus(){
+  if (CLOUD.receipt && !cloudCurrent()) CLOUD.receipt = null;
   const el = document.getElementById('syncNote'), t = CLOUD.saveToast && document.getElementById('toast');
   const visible = t && t.classList.contains('on') && t.textContent === CLOUD.saveToast;
   if (!visible) CLOUD.saveToast = null;
@@ -1302,6 +1305,7 @@ async function cloudSaveSoon(closing, manual){
       if (SAVEFULL.raw != null){ SAVEFULL.ahead = true; aheadSet(true); }
       if (!TAB.held) passSet(false);
       CLOUD.e401 = 0; cloudBehind(false); CLOUD.lastSave = at; CLOUD.lastSeq = seq;
+      CLOUD.receipt = S.seq === seq ? {raw:attempt.raw, rev:r.rev} : null;
       CLOUD.forceNext = false; TAB.rv = r.rev; CLOUD.fp0 = fp;
       syncSet(r.saved_at || iso, at, r.rev, seq); cloudStatus('ok');
     }
@@ -1357,7 +1361,7 @@ async function cloudClaim(wait){
     try {
       const h = await cloudRpc('save_head', {}, {now:true});
       if (h && h.rev > cl.rev){ cl.handed = true; break; }
-    } catch (e){}
+    } catch (e){ if (CLOUD.lost || cloudWhy(e) === 'innlogging') throw e; }
   }
   cloudEv('claim_wait', {handed:!!cl.handed});
   return cl;
@@ -1396,6 +1400,7 @@ async function sendHandoff(h){
     if (r && r.ok === true && Number.isSafeInteger(r.rev) && r.rev > h.rev && tabMine()){
       if (S.seq === seq) passSet(true);
       TAB.rv = r.rev; CLOUD.putAt = Date.now(); CLOUD.lastSave = at; CLOUD.lastSeq = seq;
+      CLOUD.receipt = S.seq === seq ? {raw:attempt.raw, rev:r.rev} : null;
       syncSet(r.saved_at, at, r.rev, seq); cloudEv('handoff', {});
     }
   } catch (e){ if (!attempt.reported) errOp(e, 'SAVE_HANDOFF_FAILED: overleveringen feilet', 'cloud', 'handoff', attempt.local, 'failed', attempt.size); }
@@ -1412,11 +1417,17 @@ async function cloudPassed(h){
     document.getElementById('cgGuestStay').onclick = () => { if (tabMine()){ TAB.held = false; lastWall = Date.now(); cloudGateHide(); } };
     return;
   }
-  passSet(true, true);
-  cloudEv('passed', {dev:h.active_name || null});
+  // A sleeping device may already have sent this exact snapshot. A later revision on the
+  // phone does not invalidate that receipt. Never promote a legacy or unresolved mark.
+  const receipt = CLOUD.receipt;
+  const confirmed = receipt && cloudCurrent() && receipt.rev === TAB.rv && Number.isSafeInteger(TAB.rv) &&
+    Number.isSafeInteger(h.rev) && h.rev >= TAB.rv && passState() !== '2' && receipt.raw === saveRaw();
   const since = Date.parse(h.active_since || '') || 0, fresh = since && CLOUD.beatAt && since - CLOUD.beatAt < BEAT_MS + 20000;
   const silent = h.active_age != null && h.active_age > BEAT_MS / 1000 + 30;
-  if (!silent && fresh && CLOUD.ready && TAB.rv != null && h.rev === TAB.rv && !SAVE_OFF && !CLOUD.noPut4) await sendHandoff(h);
+  const send = !silent && fresh && CLOUD.ready && TAB.rv != null && h.rev === TAB.rv && !SAVE_OFF && !CLOUD.noPut4;
+  passSet(true, send || !confirmed);
+  cloudEv('passed', {dev:h.active_name || null});
+  if (send) await sendHandoff(h);
   else if (!cloudCurrent()) save();
   if (!tabMine()) return;
   if (silent) return cloudPlayHere();
@@ -1511,25 +1522,28 @@ function transferPick(local, account, cs){
   });
 }
 // A download request is not a receipt. Require the exact save back from a file before accepting it as the backup.
-async function transferBackup(raw, damaged = false){
+async function transferBackup(raw, damaged = false, signedOut = false){
   for (;;){
-    const copy = damaged ? {archived:false} : await cloudSide(raw, 'conflict');
+    const copy = damaged || signedOut ? {archived:false} : await cloudSide(raw, 'conflict');
     if (copy.archived || !tabMine()) return copy;
     // Preserve the exact JS string, even malformed text. This is not an importable game code.
     const code = damaged ? JSON.stringify({raw}) : await rawCode(raw);
-    const details = damaged ? '<p class="cg-lead" id="cgDamaged">' + cloudL('Kan ikke lese spillet på enheten', 'Cannot read the game on this device') +
+    const details = signedOut ? '<p class="cg-lead">' + syncWhyText('innlogging') + '</p><p class="cg-small">' +
+      cloudL('Enheten er full. Last ned spillet og velg filen igjen for å sikre endringene før du logger inn. Filen kan leses inn under Innstillinger.',
+        'Your device is full. Download your game and select the file again to protect your changes before signing in. You can import the file in Settings.')
+      : damaged ? '<p class="cg-lead" id="cgDamaged">' + cloudL('Kan ikke lese spillet på enheten', 'Cannot read the game on this device') +
       '</p><p class="cg-small">' + cloudL('Ta vare på den skadde lagringen som en privat fil før du åpner kontolagringen. Velg filen igjen for å kontrollere den. Den kan kanskje repareres av support.',
         'Keep the damaged save in a private file before opening the account game. Select the file again to verify it. Support may be able to repair it.')
       : '<p class="cg-lead">' + cloudL('Kopien er ikke sikret ennå', 'Backup not confirmed') + '</p><p class="cg-small">' +
       (copy.limit ? cloudL('Du har nådd grensen for kopier på kontoen. ', 'You reached the account backup limit. ') : '') +
       cloudL('Prøv igjen senere, eller lagre den andre lagringen som en privat fil. Velg filen igjen for å bekrefte den. Du kan lese inn koden under Innstillinger.',
         'Retry later or save the other game as a private file. Select it again to verify it. You can import the code in Settings.');
-    cloudGateShow(details + '</p><div class="cg-btns">' + (damaged ? '' : cloudBtn('cgTransferRetry', cloudL('Prøv igjen','Try again'), true)) +
+    cloudGateShow(details + '</p><div class="cg-btns">' + (damaged || signedOut ? '' : cloudBtn('cgTransferRetry', cloudL('Prøv igjen','Try again'), true)) +
       cloudBtn('cgExport', cloudL('Last ned kopi','Download backup')) + cloudBtn('cgVerify', cloudL('Kontroller fil','Verify file')) +
       '</div><p class="cg-small" id="cgFileError" role="alert"></p>');
     const verified = await new Promise(resolve => {
       const file = document.createElement('input'); file.type = 'file';
-      if (!damaged) document.getElementById('cgTransferRetry').onclick = () => resolve(false);
+      if (!damaged && !signedOut) document.getElementById('cgTransferRetry').onclick = () => resolve(false);
       document.getElementById('cgExport').onclick = () => {
         const a = document.createElement('a'), url = URL.createObjectURL(new Blob([code], {type:'text/plain'}));
         a.href = url; a.download = damaged ? 'recovery-' + Date.now() + '.json' : 'backup-' + Date.now() + '.txt'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 60000);
@@ -1593,7 +1607,7 @@ async function cloudReceive(live, now){
     let claiming = true;
     if (strict) cloudGateShow('<p>' + cloudL('Henter spillet ditt …', 'Fetching your game …') + '</p>');
     try {
-      if (startup && CLOUD.lost) throw new Error('sign-in lost');
+      if (CLOUD.lost) throw new Error('sign-in lost');
       if (strict) CLOUD.noBeat = false;
       const cl = await cloudClaim(true);
       claiming = false;
@@ -1637,8 +1651,17 @@ async function cloudReceive(live, now){
       return cs;
     } catch (e){
       if (!tabMine()) return new Promise(() => {});
+      if (CLOUD.lost || cloudWhy(e) === 'innlogging'){
+        if (startup || !CLOUD.ak || CLOUD.guest || !CLOUD.user) throw e;
+        // cloudPlayHere already froze writes. Also freeze a background recheck before leaving.
+        SAVE_OFF = true;
+        if (SAVEFULL.raw != null && (!cloudCurrent() || passState() === '2')){
+          const copy = await transferBackup(SAVEFULL.raw, false, true);
+          if (!copy.file || !tabMine()) return new Promise(() => {});
+        }
+        return cloudRenewGate();
+      }
       if (startup){
-        if (CLOUD.lost || cloudWhy(e) === 'innlogging') throw e;
         // ban_block can refuse the UPDATE in save_claim. A 400 alone proves nothing.
         if (claiming && e && e.message === 'save_claim 400' && typeof banCheck === 'function'){
           await banCheck(true, true);

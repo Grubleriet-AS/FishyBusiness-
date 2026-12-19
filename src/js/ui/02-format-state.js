@@ -296,7 +296,7 @@ async function saveCode(attempt){
     // If serialization failed, saveRaw() may still be an older snapshot.
     if (SAVEFULL.encodedSeq !== S.seq || (local === 'ok' && SAVEFULL.savedSeq !== S.seq)) throw new Error('save snapshot unavailable');
     // Capture all the metadata in the same turn as save(), before compression can yield.
-    attempt.at = S.lastReal; attempt.seq = S.seq; attempt.summary = saveSum(S);
+    attempt.raw = raw; attempt.at = S.lastReal; attempt.seq = S.seq; attempt.summary = saveSum(S);
   }
   try { return await rawCode(raw); }
   catch (e){
