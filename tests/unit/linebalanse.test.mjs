@@ -16,6 +16,7 @@ export default function (t){
     t.near(K.gopUnitMin({kind:'line', op:'set', hooksPer:600}, 0, 0), 5 * 600 / 700, 1e-9, 'settingen av en stamp er som før (4,3 min)');
     Object.assign(B, VESSELS.kyst15); const one = K.gopUnitMin(line, 0, 0); team(2);
     t.near(one / K.gopUnitMin(line, 0, 0), 1.6, 1e-9, 'to ved linehaleren på 15-meteren: 60 % raskere (30 % før)');
+    t.near(K.gopUnitMin({kind:'line', op:'set', hooksPer:600}, 0, 0), 5 * 600 / 700 / 1.3, 1e-9, 'to som setter line: 30 % som før (3,3 min per stamp), 60 % gjelder bare trekket');   // (the cross-check of 5a5f3d054)
     team(3); t.near(K.gopUnitMin(garn, 0, 0), 4 / 1.4, 1e-9, 'garna: to som trekker gir 40 %, som før');
     Object.assign(B, VESSELS.kyst21); team(3); t.near(K.gopUnitMin(teine, 0, 0), 1.2 / 1.6, 1e-9, 'teinene: 30 % per mann til, som før');
   }

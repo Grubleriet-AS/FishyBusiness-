@@ -568,7 +568,7 @@ function gopUnitMin(g, H, hs){
   // only those at the haulers pull, as many as the boat has (BOAT.stations.hauler; Jonas 20.10.2026, tilbakemelding #75: one man hauls
   // while the others bleed, gut and ice): on a net haul the one picking the fish out does not pull, and on pots the one emptying,
   // baiting and stacking them keeps the hauler going
-  const hp = haulPlaces(), pull = g.kind === 'garn' && g.op === 'haul' ? Math.min(hp, Math.max(1, w - 1)) : Math.min(w, hp + (g.kind === 'teine' ? 1 : 0)), crewF = T.eff * (1 + (g.kind === 'garn' ? 0.4 : g.kind === 'line' ? 0.6 : 0.3) * (pull - 1));   // (the second man at the line hauler 0.3 → 0.6, 19.12.2026, issue #870, V4 A of docs/planer/line-og-15-meteren.md: the boats with two places at the hauler are the line boats)
+  const hp = haulPlaces(), pull = g.kind === 'garn' && g.op === 'haul' ? Math.min(hp, Math.max(1, w - 1)) : Math.min(w, hp + (g.kind === 'teine' ? 1 : 0)), crewF = T.eff * (1 + (g.kind === 'garn' ? 0.4 : g.kind === 'line' && g.op === 'haul' ? 0.6 : 0.3) * (pull - 1));   // (the second man at the line hauler 0.3 → 0.6, only as the line is hauled: the setting is as it was, 19.12.2026, issue #870, V4 A of docs/planer/line-og-15-meteren.md: the boats with two places at the hauler are the line boats)
   let base = g.op === 'set' ? G.set : G.haul;
   if (g.kind === 'line') base = g.op === 'set' ? G.set * g.hooksPer / 700 : G.haul * g.hooksPer;
   // the autoline runs at the machine's pace (LINE_KINDS.auto): the crew at the hauling port gaff the fish and mind the hook cleaner, more of

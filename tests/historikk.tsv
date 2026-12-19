@@ -8952,3 +8952,6 @@
 2026-12-19 18:31	claude/plan-line-balanse	7e1086207+	skipdrift	OK	18	lite	samtidig	
 2026-12-19 18:32	claude/plan-line-balanse	7e1086207+	driftsplan2test	FEIL	86	lite	alene	FEIL S1 home at Finnsnes each day, and the crew bait the tubs again (at sea on the way home, or at the quay) [3, 3]
 2026-12-19 18:47	claude/plan-line-balanse	7e1086207+	driftsplan2test	OK	87	lite	alene	
+2026-12-19 18:55	claude/plan-line-balanse	5a5f3d054+	geartest	OK	28	lite	samtidig	
+2026-12-19 18:55	claude/plan-line-balanse	5a5f3d054+	opptest	OK	48	lite	samtidig	
+2026-12-19 18:56	claude/plan-line-balanse	5a5f3d054+	driftsplan2test	FEIL	86	lite	alene	FEIL S9 30 h closed in the middle gives the same landings as open (kg within 2 %, kr within 3 %: the price follows the species and sizes, which vary a little be
