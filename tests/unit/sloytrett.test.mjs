@@ -20,6 +20,12 @@ export default function (t){
     t.ok(deckPending() < kg0 - 1, what + ': karet tømmes (' + kg0.toFixed(0) + ' kg → ' + deckPending().toFixed(0) + ' kg på ti minutter)', deckPending());
     t.ok(calls.filter(k => k === 'stop').length === 1 && !calls.includes('go'), what + ': «karet er fullt» sies én gang, ingen «ferdig på dekk» før det er gjort', calls.join(','));
   }
+  // the stop before leaving the grounds (05-vessels.js fish, deckFirst: alone with fish in the tub when the time is up) is not a full
+  // tub: worn out, you leave the grounds with it ungutted as before, and the gutting waits (the kontroll on PR #853)
+  full(10, []); S.hold[0].kg = 40; b.fishUntil = S.t; S.settings.deckFirst = true;
+  const ends = []; K.set('endFishing', why => { ends.push(why); b.status = 'sailing'; });   // (the route home needs the map, not loaded here)
+  for (let m = 0; m < 3 && b.status === 'fishing'; m++){ S.t++; K.fish(0, 5, 0.5); K.deckMinute(); }
+  t.ok(ends.join() === 'done' && !b.deckStop && !b.deckEnd && deckPending() > 30, 'utslitt alene når tida er ute: går fra feltet med fisken usløyd som før', [ends, b.deckStop, b.deckEnd, deckPending().toFixed(0)]);
   // not stopped: a worn-out hand may still take a breather while the tub fills (the 85 % rule as before)
   full(80, [hand(95)]); S.hold[0].kg = 20; S.t++; const A = workAssign();
   t.ok(A.some(p => p.c && p.st === 'pause'), 'ikke stoppet: den utslitte tar en pust i bakken som før', A.map(p => [p.c ? 'mann' : 'du', p.st]));
