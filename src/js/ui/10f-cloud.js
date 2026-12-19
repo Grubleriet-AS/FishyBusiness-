@@ -1265,6 +1265,10 @@ async function cloudSaveSoon(closing, manual){
     } catch (e){ /* Keep the device copy and retry on the next save. */ }
     finally { CLOUD.saving = false; }
   }
+  // (the save as the page is hidden or closed, while another is on its way: it goes as soon as that one is done. The beat stops while
+  // the page is hidden, so a device started later takes the account's game without a hand-over; before, this save gave up, and what was
+  // done after the one on its way never reached the account: tilbakemelding #1478, tests/lukkelagring.py)
+  if (closing && CLOUD.saving) CLOUD.again = true;
   if ((CLOUD.lost || CLOUD.on && !CLOUD.ready) && manual){ save(); cloudStatus(CLOUD.lost ? 'lost' : 'unsure'); return; }   // (the sign-in ran out: «Lagre nå» saves on the device, and says why not on the account)
   if (!CLOUD.on || !CLOUD.ready || !CLOUD.user || !S.lastReal || CLOUD.saving || cloudChoosing() || TAB.lost || TAB.held || SAVE_OFF || CLOUD.banned || CLOUD.lost) return;   // (CLOUD.lost: the sign-in ran out, cloudLost; SAVE_OFF: another game is about to be loaded here; CLOUD.banned: the account is closed, ui/10w-fix.js banCheck)
   if (manual) save();
@@ -1327,7 +1331,7 @@ async function cloudSaveSoon(closing, manual){
     if (/^save_put4 400$/.test(m) && typeof banCheck === 'function'){ try { await banCheck(true); } catch (e2){} if (!CLOUD.banned) errOp(e, 'SAVE_REFUSED: save_put4 avviste lagringen', 'cloud', 'upload', attempt.local, 'failed', attempt.size); }
     else if (!attempt.reported && !/ (wait|timeout|401|408|429|5\d\d)$/.test(m)) errOp(e, 'SAVE_UPLOAD_FAILED: skylagringen feilet', 'cloud', 'upload', attempt.local, 'failed', attempt.size);
     cloudStatus(navigator.onLine === false ? 'offline' : 'error');
-  } finally { CLOUD.saving = false; }
+  } finally { CLOUD.saving = false; if (CLOUD.again){ CLOUD.again = false; cloudSaveSoon(true); } }
 }
 // a save soon after what matters (a landing, casting off), not only on the minute: what a player does just before switching device
 function cloudSoon(ms){ if (!CLOUD.on) return; clearTimeout(CLOUD.soonT); CLOUD.soonT = setTimeout(() => { try { save(); } catch (e){} cloudSaveSoon(); }, ms || 8000); }
