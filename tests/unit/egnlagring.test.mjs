@@ -99,4 +99,16 @@ export default function (t){
   // one of two jobs done here, the other called off after a rollback: the old code takes the first entry that fits
   fresh(5); NEW.egn(4); NEW.egn(4); NEW.done(0); reload(); OLD.cancel(0);
   t.eq([L().n, L().baited, OLD.deck()], [8,4,4], 'en ferdig her, den andre avbrutt etter tilbakerulling');
+  // Codex' finding on 31c3c0095: after a rollback the old code calls the second job off and takes the first entry that fits;
+  // back in this code the first job is done at once, before anything has read the line. The job's own count must decide.
+  for (const read of [false, true]){
+    fresh(5); NEW.egn(4); NEW.egn(4); reload(); OLD.cancel(1); reload();
+    if (read) K.egnFreeAuto(L());
+    NEW.done(0);
+    t.eq([L().n, L().baited, K.egnDeckBare(L()), K.egnFreeAuto(L())], [8,4,4,0], 'tilbakerulling, andre jobb avbrutt der, første ferdig her' + (read ? ' (lina lest først)' : ' (uten lesing først)'));
+  }
+  // and the same with the two done in the same minute after the old code has been at the save
+  fresh(8); NEW.egn(1); NEW.egn(2); reload(); OLD.haul(4); reload();
+  { const done = S.jobs; S.jobs = []; done.forEach(j => K.gearJob(j)); }
+  t.eq([L().n, L().baited, K.egnDeckBare(L()), K.egnFreeAuto(L())], [12,3,5,4], 'etter tilbakerulling og tilbake: to jobber ferdige i samme minutt');
 }
