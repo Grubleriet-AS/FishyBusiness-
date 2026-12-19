@@ -85,6 +85,10 @@ def matrix(modus, nlite, saker=()):
         # on GitHub's machine, twice, 19.11.2026, and held its part back)
         d3l = [n for n in R.DRAWS3D if n in R.LITE]
         ps = [('lite-%d' % (i + 1), [n for n in p if n not in d3l]) for i, p in enumerate(parts('lite', nlite))]
+        # run.py runs unit first, then two light tests at a time. Start long tests early so
+        # short ones can finish alongside them. Stable ties keep the registry's order.
+        for _, queue in ps:
+            queue.sort(key=lambda n: (n != 'unit', -R.LONG.get(n, 900)))
         if d3l: ps.append(('tegner-3d', sorted(d3l)))
         if modus == 'uke':
             # (steg 228: by the time limits, pakk; before, eight 3D tests to a machine and all the timed ones on one)
@@ -156,6 +160,23 @@ def selftest():
     eq('åtte tunge etter hverandre får ikke plass på én maskin', len(pakk(['vessel3d', 'sea3d', 'teleport3d', 'stamper3d', 'merkeshot', 'hull3d', 'havshot', 'sp44shot'])) >= 6, True)
     eq('en test over budsjettet alene står alene', pakk(['a', 'b'], budsjett=50), [['a'], ['b']])
     eq('lette tester deles etter budsjettet', pakk(['a', 'b', 'c', 'd', 'e', 'f'], budsjett=300), [['a', 'b', 'c', 'd', 'e'], ['f']])
+    # tests/run.py starts two light tests at a time. Only change their queue, never a machine's contents.
+    for mode in ('natt', 'uke'):
+        jobs = matrix(mode, 4)
+        expected_parts = parts('lite', 4)
+        for i, part in enumerate(expected_parts):
+            before = [n for n in part if n not in R.DRAWS3D]
+            after = jobs[i]['tester'].split()
+            eq('samme maskin', jobs[i]['navn'], 'lite-%d' % (i + 1))
+            eq('samme innhold', sorted(after), sorted(before))
+            if 'unit' in before: eq('unit først', after[0], 'unit')
+            queues = [n for n in after if n != 'unit']
+            if queues:
+                eq('lengste tidsgrense først i ' + jobs[i]['navn'], R.LONG.get(queues[0], 900),
+                   max(R.LONG.get(n, 900) for n in queues))
+            eq('stabil ved samme tidsgrense',
+               [n for n in after if n not in R.LONG], [n for n in before if n not in R.LONG])
+    eq('prøve som før', matrix('prove', 4), [{'navn': 'prove-1', 'tester': 'unit boottest errtest'}])
     m = matrix('uke', 4)
     navn = [x['navn'] for x in m]
     eq('uka: hver del har sitt navn', len(navn), len(set(navn)))

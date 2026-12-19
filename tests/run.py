@@ -760,6 +760,7 @@ for _f in ('src/js/ui/10f-cloud.js', 'src/js/ui/10i-shop.js', 'src/js/ui/10u-hop
 LITE += ['innloggtest']
 for _f in ('src/js/ui/10f-cloud.js', 'src/vendor/authkit.js', 'tests/innloggtest.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['innloggtest']))
 COVER['tests/batkjoptest.py'] = ['batkjoptest']; COVER['src/js/ui/phone/10-fartoy.js'] = COVER.get('src/js/ui/phone/10-fartoy.js', []) + ['batkjoptest']; LITE += ['batkjoptest']   # the boat purchase confirmed (28.11.2026)
+COVER['tests/egenandel.py'] = ['egenandel']; COVER['src/js/ui/phone/10-fartoy.js'] += ['egenandel']; COVER['src/js/ui/phone/14-act.js'] = COVER.get('src/js/ui/phone/14-act.js', []) + ['egenandel']; COVER['src/js/core/03-simulation.js'] = COVER.get('src/js/core/03-simulation.js', []) + ['egenandel']; LITE += ['egenandel']   # how much one pays oneself for a boat (Discord 18.12.2026)
 for _f in ('tests/baatbytte.py', 'src/js/ui/phone/10-fartoy.js', 'src/js/ui/phone/13c-megler.js', 'src/js/ui/phone/14-act.js', 'src/js/core/03l-room.js'): COVER[_f] = COVER.get(_f, []) + ['baatbytte']   # (14.12.2026: no quota said before the purchase; the right moved to the new boat at a trade-in)
 for _f in ('src/js/core/06b-coastports.js', 'src/js/ui/03-map.js', 'src/data/innseiling.json'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['havkart']))
 COVER['tests/havkart.py'] = ['havkart']; COVER['tests/unit/havplass.test.mjs'] = COVER.get('tests/unit/havplass.test.mjs', [])
@@ -834,6 +835,11 @@ for _f in ('src/js/ui/11-boot.js', 'src/js/core/01b-mapdata.js', 'tests/lastebar
 LITE += ['innhenting']
 for _f in ('src/js/ui/11-boot.js', 'src/js/ui/08-actions.js', 'src/js/ui/10-rod-acts.js', 'tests/innhenting.py'):
     COVER[_f] = COVER.get(_f, []) + ['innhenting']
+
+# «Kjør dit» while the freight goes aboard stores the departure (issue #777): the real button, a day away, opened again 20 minutes later
+LITE += ['kjordit']
+for _f in ('src/js/ui/05f-turer.js', 'src/js/ui/08-actions.js', 'src/js/core/05-vessels.js', 'tests/kjordit.py'):
+    COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['kjordit']))
 
 # the 3D view waits for the near models only (O0 of docs/planer/oppstart.md): the far boats' models held back, the fleet's box, the showroom
 D3 += ['modellnaer']
