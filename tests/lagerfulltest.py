@@ -143,6 +143,7 @@ async def main():
 
         # ---- F. the account asked again in the middle of a session while the game is only on the page (cloudRecheck -> cloudSync): the game
         # that is played is the one judged, not the older one the storage holds; and the mark «the account is ahead of this device»
+        mode['save_claim'] = (200, json.dumps({'ok': True, 'rev': 7, 'now': '2026-12-11T12:00:00Z'}))
         mode['save_get'] = (200, json.dumps({'data': 'KYST2:x', 'saved_at': '2026-12-11T12:00:00Z', 'rev': 7}))
         f = await pg.evaluate("""(async () => { RPCB.clear(); const rev = '2026-12-11T12:00:00Z', k = 'dsb_ahead_' + CLOUD.user.id; S.t = Math.max(S.t, 10); save(); const s0 = S.seq;   // (a game that has been played: one at t 0 is «nothing here yet»)
           syncSet(rev, Date.now(), 7, s0 + 2); const o = {key0:localStorage.getItem(k)};
@@ -173,6 +174,7 @@ async def main():
           await cloudRecheck(); o.forced = {mark:localStorage.getItem(k), ready:CLOUD.ready}; CLOUD.forceNext = false; CLOUD.unsure = null; CLOUD.ready = true; syncBanner(); localStorage.setItem(k, '0');
           return o; })()""")
         mode.pop('save_get')
+        mode.pop('save_claim')
         check(ah.get('cloud') == {'take': 1, 'side': 1, 'pick': 1} and ah.get('how') == 'ahead', 'F: a start from the older game on a device marked as behind: the player picks; the account\'s game is taken and the one here kept', ah)
         check(ah.get('here') == {'take': 0, 'side': 0, 'pick': 1, 'kept': 1, 'force': True, 'mark': '0'}, 'F: picking the game here keeps the account\'s on the server, and the mark goes', ah.get('here'))
         check(ah.get('forced') == {'mark': '0', 'ready': True}, 'F: a forced start (a game taken back, a code) clears the mark: the game the player chose is not rolled back at the next start', ah.get('forced'))

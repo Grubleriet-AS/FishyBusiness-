@@ -47,7 +47,7 @@ async def main():
                 if sum(1 for q in st['claims'].values() if q == ME) >= 10: await route.fulfill(status=400, content_type='application/json', body='{"message":"too many"}'); return
                 st['claims'][body['mark']] = ME; await route.fulfill(status=200, content_type='application/json', body='true'); return
             if fn.startswith('reg_c'): await route.fulfill(status=404, content_type='application/json', body='{"code":"PGRST202"}'); return
-            r = {'tm_hello': {'consent': True, 'owned': []}, 'save_get': None, 'shop_pending': st['pending']}.get(fn, '')
+            r = {'tm_hello': {'consent': True, 'owned': []}, 'save_claim': {'ok': False, 'now': '2026-12-18T10:00:00Z'}, 'save_get': None, 'shop_pending': st['pending']}.get(fn, '')
             await route.fulfill(status=200, content_type='application/json', body=r if isinstance(r, str) else json.dumps(r))
         await ctx.add_init_script(STUB)
         await ctx.route('https://sb.test/**', handle)

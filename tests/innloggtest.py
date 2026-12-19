@@ -83,6 +83,90 @@ PLAYED = """async (cash) => { for (let i = 0; i < 200 && CLOUD.saving; i++) awai
 STRIP = "() => { const b = document.getElementById('syncBanner'); return b ? {text:b.innerText, inn:!!document.getElementById('sbIn')} : null; }"
 GATE = "() => { const g = document.getElementById('cloudGate'); return g ? {text:g.innerText, inn:!!document.getElementById('cgIn'), later:!!document.getElementById('cgLater')} : null; }"
 
+async def startup_access(br, raw):
+    """A refused claim must neither strand a player nor let an unverified account through."""
+    for case in ('closed', 'lost', '401', 'get401', 'other400', 'unknown', 'ban401', 'ban503'):
+        ctx = await br.new_context(viewport={'width': 390, 'height': 844})
+        pg = await ctx.new_page()
+        calls, errors = [], []
+        pg.on('pageerror', lambda e: errors.append(str(e)))
+        try:
+            async def server(route):
+                fn = route.request.url.rsplit('/', 1)[-1]
+                calls.append(fn)
+                status, reply = 200, None
+                if fn == 'tm_hello': reply = {'consent': False}
+                if fn == 'save_claim':
+                    if case == 'get401': reply = {'ok': True, 'rev': 3}
+                    elif case == '401': status = 401
+                    else: status, reply = 400, {'message': 'banned' if case == 'closed' else 'rejected'}
+                if fn == 'ban_state':
+                    reply = {'ok': True, 'banned': case == 'closed', 'why':'admin', 'note':'Kontroll 847'}
+                    if case == 'unknown': reply = {'ok':True, 'banned':'false'}
+                    if case in ('ban401','ban503'): status, reply = int(case[3:]), None
+                if fn == 'save_get': status = 401
+                if fn == 'fb_send2': reply = 847
+                await route.fulfill(status=status, json=reply)
+            await pg.route('https://sb.test/**', server)
+            await pg.add_init_script(STUB + "localStorage.setItem('kystfiske_v2'," + json.dumps(raw) + ");" +
+                                     ("__AK.lost=true;" if case == 'lost' else '') +
+                                     ("localStorage.setItem('dsb_passed_user_inn','2');" if case == 'get401' else ''))
+            await pg.goto(GAME)
+            # Wait for the final decision even when AuthKit briefly shows the in-game card.
+            await pg.wait_for_selector('#banFb, #cgTransferRetry, #cgRetry, #obGo', timeout=90000)
+            if case == 'closed':
+                shown = await pg.is_visible('#banFb')
+                if shown:
+                    await pg.wait_for_function('SIMREADY', timeout=90000)
+                    for w, h in [(1280,800), (800,1280), (844,390), (390,844)]:
+                        await pg.set_viewport_size({'width':w,'height':h})
+                        await pg.locator('#banFb').click(trial=True, timeout=10000)
+                        await pg.screenshot(path=f'closed-{w}.png')
+                    check('Kontroll 847' in await pg.inner_text('#modal') and 'Kontoen er stengt' in await pg.inner_text('#modal'),
+                          'the closure notice explains the reason')
+                    await pg.click('#banFb')
+                    await pg.wait_for_selector('#fbBody')
+                    await pg.locator('[data-pa="fbTopic"]').first.click()
+                    await pg.fill('#fbBody','Klage fra en syntetisk konto')
+                    async with pg.expect_request('**/rpc/fb_send2'):
+                        await pg.click('[data-pa="fbSend"]')
+                    await pg.wait_for_selector('.fb-ok')
+                    await pg.evaluate('async()=>{save(); await cloudSaveSoon(false,true); await cloudBeat(true)}')
+                check(shown and 'fb_send2' in calls and 'save_get' not in calls and
+                      await pg.evaluate('CLOUD.banned && S.cash===101000'), 'closed account can appeal with its local game intact', calls[:12])
+            elif case == 'ban503':
+                check(await pg.is_visible('#cgRetry') and 'save_get' not in calls and
+                      await pg.evaluate('!CLOUD.banned && !CLOUD.ready && !SIMREADY'), 'ban check unavailable blocks startup')
+            elif case in ('other400','unknown'):
+                check(await pg.is_visible('#cgTransferRetry') and 'save_get' not in calls and
+                      await pg.evaluate('!CLOUD.banned && !CLOUD.ready && !SIMREADY'),
+                      'unconfirmed ban never releases the gate: '+case, calls[:10])
+            else:
+                gate = await pg.evaluate(GATE)
+                login = gate and gate['inn'] and not gate['later'] and 'Innloggingen må fornyes' in gate['text']
+                if login:
+                    for w, h in [(1280,800), (800,1280), (844,390), (390,844)]:
+                        await pg.set_viewport_size({'width':w,'height':h})
+                        await pg.locator('#cgIn').click(trial=True, timeout=10000)
+                        if case == 'lost': await pg.screenshot(path=f'renew-{w}.png')
+                    await pg.click('#cgIn')
+                check(login and 'Sjekk nettet' not in gate['text'] and
+                      await pg.evaluate("raw=>!CLOUD.ready && !SIMREADY && __AK.signIns===1 && !document.querySelector('#cgOffline') && saveRaw()===raw",raw),
+                      'startup offers sign-in without saving or opening an old game: '+case, gate)
+                if login and case == '401':
+                    async with pg.expect_navigation():
+                        await pg.click('#cgRetry')
+                    await pg.wait_for_selector('#cgIn')
+                    check(await pg.evaluate('!CLOUD.ready && !SIMREADY'), 'retry reloads the page and checks access again')
+            if case not in ('other400','unknown','ban503'):
+                check(not await pg.evaluate("Object.keys(CLOUD.errSeen).some(k=>/^SAVE_(FETCH|START)_FAILED:/.test(k))"),
+                      'account state is not reported as a fetch failure: '+case)
+            check(not errors and not any(f.startswith('save_put') or f=='save_beat' for f in calls),
+                  'no page errors or writes before a confirmed claim: '+case, errors)
+        finally:
+            await ctx.close()
+
+
 async def main():
     async with async_playwright() as p:
         br = await p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
@@ -93,7 +177,8 @@ async def main():
         await boot(pg)
         # 1. signed in: the save reaches the account with the token
         r1 = await pg.evaluate(PLAYED, 101000)
-        check(DB['row'] and (DB['row']['summary'] or {}).get('cash') == 101000 and 'Lagret i skyen' in r1['text'], '1. signed in, the save reaches the account', {'r1': r1})
+        check(DB['row'] and (DB['row']['summary'] or {}).get('cash') == 101000 and 'Lagret på kontoen kl.' in r1['text'], '1. signed in, the save reaches the account', {'r1': r1})
+        startup_raw = await pg.evaluate('saveRaw()')
         # 2. WorkOS turns the refresh down
         n0 = len(DB['calls'])
         await pg.evaluate("() => { __AK.lost = true; if (__AK.fail) __AK.fail({signIn:() => {}}); }")
@@ -149,7 +234,7 @@ async def main():
         await pg.evaluate("() => { RPCB.clear(); }")
         await pg.evaluate(PLAYED, 386000); c5 = await pg.evaluate(STRIP)
         cl = await pg.evaluate("() => { CLOUD.lost = true; syncBanner(); const b = !!document.getElementById('sbIn'); CLOUD.lost = false; syncBanner(); return b; }")
-        c6 = await pg.evaluate("async () => { CLOUD.lastSave = S.lastReal; await cloudSaveSoon(); return !!document.getElementById('syncBanner'); }")   # (nothing left to save: the account has it all)
+        c6 = await pg.evaluate("async () => { CLOUD.lastSave = S.lastReal; CLOUD.lastSeq = S.seq; await cloudSaveSoon(); return !!document.getElementById('syncBanner'); }")   # (nothing left to save: the account has it all)
         DB['refuse'] = False
         await pg.evaluate("() => { RPCB.clear(); }")
         await pg.evaluate(PLAYED, 390000); c4 = await pg.evaluate(STRIP)
@@ -234,6 +319,9 @@ async def main():
               '9a. ten visible online minutes across app switches, excluding overlapping breaks', pause)
         check(pause['cleared'] and not pause['fresh'] and not pause['early'] and pause['online'],
               '9b. success resets the clock, reconnecting only resumes it', pause)
+        await ctx.close()
+        await startup_access(br, startup_raw)
         await br.close()
     print('FEIL: ' + ', '.join(FAIL) if FAIL else 'alt OK')
+    if FAIL: raise SystemExit(1)
 if __name__ == "__main__": asyncio.run(main())

@@ -32,7 +32,7 @@ async def page(br, calls, replies, init='', delays=None):
         calls.append((fn, body, req.headers.get('authorization', '')))
         if delays and fn in delays: await asyncio.sleep(delays[fn]); calls.append((fn + ':svar', {}, ''))
         if fn == 'signup': return await route.fulfill(status=200, content_type='application/json', body=json.dumps({'access_token': 'gtok', 'refresh_token': 'grt', 'expires_in': 3600, 'user': {'id': 'g-1'}}))
-        r = replies.get(fn, 404 if fn in ('save_put3', 'save_head') else '')
+        r = replies.get(fn, 404 if fn in ('save_put3', 'save_head', 'save_claim') else '')
         if r == 404: return await route.fulfill(status=404, content_type='application/json', body='{"code":"PGRST202"}')
         await route.fulfill(status=200, content_type='application/json', body=r if isinstance(r, str) else json.dumps(r))
     await pg.route('https://sb.test/**', handle)
