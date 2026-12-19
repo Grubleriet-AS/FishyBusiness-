@@ -1661,13 +1661,20 @@ async function cloudReceive(live, now){
         }
         return cloudRenewGate();
       }
-      if (startup){
-        // ban_block can refuse the UPDATE in save_claim. A 400 alone proves nothing.
-        if (claiming && e && e.message === 'save_claim 400' && typeof banCheck === 'function'){
+      // ban_block can refuse the UPDATE in save_claim. A 400 alone proves nothing.
+      if (claiming && e && e.message === 'save_claim 400' && typeof banCheck === 'function'){
+        if (startup){
           await banCheck(true, true);
           if (!tabMine()) return new Promise(() => {});
           if (CLOUD.lost) throw e;
           if (CLOUD.banned) return null;
+        } else {
+          // (19.12.2026, the check of d61919edb: closed while held or on the background recheck, the account looped on «Sjekk
+          // nettet»). Nothing is written: the page starts again and the start shows the closed account with feedback, on this
+          // device's own game, as at any start
+          try { await banCheck(true, true); } catch (e2){}
+          if (!tabMine()) return new Promise(() => {});
+          if (CLOUD.banned){ SAVE_OFF = true; location.reload(); return new Promise(() => {}); }
         }
       }
       if (!strict && !claiming) throw e;

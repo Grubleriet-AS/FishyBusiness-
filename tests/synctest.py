@@ -759,6 +759,52 @@ async def expired_takeover(br):
             await ctx.close()
 
 
+async def banned_takeover(br):
+    """A closed account mid-game (19.12.2026, kontrollen av d61919edb): «Spill her i stedet» on a held device gets save_claim 400
+    from ban_block. The start's way must take it: the card about the closed account with feedback, this device's own game, and no
+    loop of «Sjekk nettet», no SAVE_FETCH_FAILED and nothing written to the account."""
+    DB.update(row=None, side=[], side_reply='ok', hist=[], calls=[])
+    ctx, pg, errs = await device(br, TAB)
+    try:
+        await boot(pg)
+        await pg.evaluate("async()=>{ S.intro=true; S.tut=0; S.t=900; S.cash=3100; await cloudSaveSoon(false,true); }")
+        # (the account must hold this device's game before the other device takes it: wait for the save to land)
+        await pg.wait_for_function("!CLOUD.saving")
+        for _ in range(100):
+            if DB['row']: break
+            await asyncio.sleep(0.1)
+        claim({'device': 'phone', 'device_name': 'iPhone'})
+        await pg.evaluate("h=>cloudPassed(h)", head())
+        await pg.wait_for_selector('#cgPlay')
+        rev0, claims = DB['row']['rev'], []
+        async def banned(route):
+            fn = route.request.url.rsplit('/', 1)[-1]
+            if fn == 'save_claim':
+                claims.append(1)
+                return await route.fulfill(status=400, content_type='application/json', body='{"message":"banned"}')
+            return await route.fulfill(status=200, content_type='application/json',
+                                       body=json.dumps({'ok': True, 'banned': True, 'at': iso(), 'max': 3, 'why': 'admin'}))
+        await pg.route('https://sb.test/rest/v1/rpc/save_claim', banned)
+        await pg.route('https://sb.test/rest/v1/rpc/ban_state', banned)
+        await pg.evaluate("()=>{ window.beforeBan = true; }")
+        await pg.click('#cgPlay')
+        try:
+            await pg.wait_for_function("""!window.beforeBan && typeof BAN !== 'undefined' && BAN.shown &&
+              document.getElementById('modal').innerText.includes('Kontoen er stengt')""", timeout=180000)
+        except Exception:
+            pass
+        r = await pg.evaluate("""()=>({reloaded:!window.beforeBan, shown:typeof BAN !== 'undefined' && BAN.shown,
+          card:(document.getElementById('modal')||{}).innerText || '', gate:(document.getElementById('cloudGate')||{}).innerText || '',
+          fetch:Object.keys(CLOUD.errSeen||{}).filter(k=>k.startsWith('SAVE_FETCH_FAILED:')), cash:typeof S !== 'undefined' && S.cash})""")
+        check(r['reloaded'] and r['shown'] and 'Kontoen er stengt' in r['card'] and 'Tilbakemelding' in r['card']
+              and 'Sjekk nettet' not in r['gate'] and not r['fetch'] and r['cash'] == 3100
+              and DB['row']['rev'] == rev0 and len(claims) <= 2 and not errs,
+              'a closed account on «Spill her i stedet» shows the closed-account card, plays this device\'s game, no fetch loop',
+              dict(r, claims=len(claims), errs=errs[:2]))
+    finally:
+        await ctx.close()
+
+
 async def main():
     async with async_playwright() as p:
         br = await p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
@@ -866,6 +912,7 @@ async def main():
         await A[0].close()
         await confirmed_takeover(br)
         await expired_takeover(br)
+        await banned_takeover(br)
         await verified_switch(br)
         await receipts(br)
         await rejected_start(br)
