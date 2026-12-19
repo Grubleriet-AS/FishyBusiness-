@@ -8948,3 +8948,7 @@
 2026-12-19 18:19	claude/plan-line-balanse	b42999eab+	caretest	OK	9	lite	samtidig	
 2026-12-19 18:21	claude/plan-line-balanse	b42999eab+	geartest	FEIL	27	lite	samtidig	FEIL 200 mm nets take bigger cod than 156 mm
 2026-12-19 18:21	claude/plan-line-balanse	b42999eab+	opptest	OK	47	lite	samtidig	
+2026-12-19 18:31	claude/plan-line-balanse	7e1086207+	driftsplan3test	OK	29	lite	samtidig	
+2026-12-19 18:31	claude/plan-line-balanse	7e1086207+	skipdrift	OK	18	lite	samtidig	
+2026-12-19 18:32	claude/plan-line-balanse	7e1086207+	driftsplan2test	FEIL	86	lite	alene	FEIL S1 home at Finnsnes each day, and the crew bait the tubs again (at sea on the way home, or at the quay) [3, 3]
+2026-12-19 18:47	claude/plan-line-balanse	7e1086207+	driftsplan2test	OK	87	lite	alene	

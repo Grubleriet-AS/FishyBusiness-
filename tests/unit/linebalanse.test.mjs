@@ -19,6 +19,10 @@ export default function (t){
     team(3); t.near(K.gopUnitMin(garn, 0, 0), 4 / 1.4, 1e-9, 'garna: to som trekker gir 40 %, som før');
     Object.assign(B, VESSELS.kyst21); team(3); t.near(K.gopUnitMin(teine, 0, 0), 1.2 / 1.6, 1e-9, 'teinene: 30 % per mann til, som før');
   }
+  // the plan's own estimate of a tub hauled (DRP2.work.trekk.line, 06g-plan2.js: planDay sets the day's hours by it) follows the gear's
+  // pace: within a tenth of a tub of haddock line hauled by one hand with the hauler (found by the cross-check of PR #871)
+  { const real = GEAR.line.haul * K.LINE_KINDS.hyse.hooks / 60, plan = K.DRP2.work.trekk.line;
+    t.ok(Math.abs(plan / real - 1) <= 0.1, 'driftsplanens anslag for en stamp trukket (' + (plan * 60).toFixed(1) + ' min) følger redskapets ' + (real * 60).toFixed(1) + ' min'); }
   t.eq(VESSELS.kyst15.gearMax.stamp, 45, '15-meteren tar 45 stamper');
   t.eq([VESSELS.sjark, VESSELS.breisjark, VESSELS.kyst21].map(v => v.gearMax.stamp), [24, 33, 33], 'havsjarken, breisjarken og 21-meteren som før');
   t.eq(VESSELS.kyst15.gearMax.garn, 160, '15-meterens garn som før');
