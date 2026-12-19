@@ -805,6 +805,43 @@ async def banned_takeover(br):
         await ctx.close()
 
 
+async def wake_streak(br):
+    """A device woken a new day (19.12.2026, the check of d61919edb, funn 1): the screen comes on, the day's bonus is counted
+    (streakTouch) and the page used to save at once (ui/11-boot.js visibilitychange), before the loop asked the account. The device's
+    exact receipt was then gone, and a tablet the phone had passed while it slept got the choice between two saves it did not need.
+    Now the bonus waits for the next save, after the account is asked: the confirmed tablet follows the phone without a choice."""
+    DB.update(row=None, side=[], side_reply='ok', hist=[], calls=[])
+    ctx, pg, errs = await device(br, TAB)
+    try:
+        await boot(pg)
+        sent = await pg.evaluate("""async()=>{
+          S.intro=true; S.tut=0; S.t=900; S.cash=3100; await cloudSaveSoon(false,true);
+          const next=JSON.parse(saveRaw()); next.cash=8400; next.seq++;
+          return {current:cloudCurrent(),data:await rawCode(JSON.stringify(next))};
+        }""")
+        check(sent['current'] and DB['row'] and DB['row']['rev'] == 1, 'the tablet holds the exact receipt before it sleeps')
+        phone = {'device': 'phone', 'device_name': 'iPhone'}
+        claim(phone)
+        put4(dict(phone, base_rev=1, saved_at=iso(), game_t=900, data=sent['data'], summary=dict(DB['row']['summary'], cash=8400)))
+        DB['row']['active_at'] -= 120
+        # the page slept: no loop since (lastWall), then the screen comes on a new day
+        await pg.evaluate("""()=>{
+          window.streakTouch=()=>true; lastWall=Date.now()-60000; CLOUD.beatAt=0;
+          Object.defineProperty(document,'hidden',{value:false,configurable:true});
+          document.dispatchEvent(new Event('visibilitychange'));
+          sessionStorage.setItem('afterWake', JSON.stringify({current:cloudCurrent()}));   // (the take reloads the page)
+        }""")
+        await pg.wait_for_function("!!document.querySelector('#cgHere,#cgTransferRetry') || (" + READY +
+                                   " && !TAB.held && S.cash===8400)", timeout=120000)
+        r = await pg.evaluate("""()=>({wake:JSON.parse(sessionStorage.getItem('afterWake') || '{}'), cash:S.cash, held:TAB.held, pick:!!document.querySelector('#cgHere'),
+          gate:!!document.querySelector('#cloudGate'), stored:JSON.parse(saveRaw()).cash, pass:passState()})""")
+        check(r['wake'].get('current') and not r['held'] and not r['pick'] and not r['gate'] and r['cash'] == r['stored'] == 8400
+              and not r['pass'] and not errs and not DB['side'] and DB['row']['summary']['cash'] == 8400,
+              'a tablet woken a new day keeps its receipt and follows the phone without a choice', r)
+    finally:
+        await ctx.close()
+
+
 async def main():
     async with async_playwright() as p:
         br = await p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
@@ -846,7 +883,9 @@ async def main():
         await B[1].click('#cgPlay'); await B[1].wait_for_function(READY + " && !TAB.held", timeout=120000)
         await A[1].wait_for_selector('#cgPlay', timeout=20000)
         await B[1].evaluate("(() => { TAB.held = false; })()")
-        await A[1].evaluate("(() => { document.getElementById('cloudGate').remove(); TAB.held = false; CLOUD.beatAt = 0; })()")   # as if it slept through it
+        # as if it slept through it (19.12.2026: a sleeping page runs no loop; with TAB.held off and lastWall fresh between these two
+        # steps the loop autosaved once, 1 of 8 runs, and the tablet lost its exact receipt; the receipt is what the next check needs)
+        await A[1].evaluate("(() => { document.getElementById('cloudGate').remove(); TAB.held = false; CLOUD.beatAt = 0; lastSave = Date.now(); })()")
         w = await A[1].evaluate("(async () => { const t0 = S.t; lastWall = Date.now() - 60000; tick(); const waiting = TAB.wait; await new Promise(r => setTimeout(r, 2500)); return {waiting, held:TAB.held, same:S.t === t0}; })()")
         check(w['waiting'] and w['held'] and w['same'], 'a tablet that slept asks the account before it plays, and stays paused while the phone has the game open', w)
         # the phone's screen goes off (it is silent): the tablet opened again takes the game back by itself, no card, the time played on
@@ -913,6 +952,7 @@ async def main():
         await confirmed_takeover(br)
         await expired_takeover(br)
         await banned_takeover(br)
+        await wake_streak(br)
         await verified_switch(br)
         await receipts(br)
         await rejected_start(br)
