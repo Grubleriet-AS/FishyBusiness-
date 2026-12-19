@@ -31,6 +31,10 @@ export default function (t){
     // 2. 20 kg herring and 20 kg mackerel: 40 kg in all, but eight tubs take 40 kg of one kind. The day goes to the plant for bait
     { const o = fresh({sild:20, makrell:20}), ks = K.planDay(o, H, K.plan2State(o)).steps.map(s => s.k);
       t.ok(ks.includes('agn'), 'agnet fordelt på to slag (20 + 20 kg, lina trenger 40 kg av ett slag): dagen henter agn på mottaket', ks); }
+    // 2b. four haddock tubs and four bank tubs, 20 kg herring and 20 kg mackerel: each kind is baited by itself (plan2Egn), the haddock
+    // with 20 kg herring and the bank line with 12 kg mackerel, so no trip for bait (Codex on PR #851: the first fix asked 40 kg of one kind)
+    { const o = fresh({sild:20, makrell:20}); S.pgear.lines.hyse.n = 4; S.pgear.lines.bank.n = 4; S.pgear.lines.bank.baited = 0; const ks = K.planDay(o, H, K.plan2State(o)).steps.map(s => s.k);
+      t.ok(!ks.includes('agn') && ks.includes('egning'), 'hyseline og bankline uegnet, 20 kg sild og 20 kg makrell: hver linetype egnes med sitt slag, ingen tur etter agn', ks); }
     // 3. what stays as it was: the tubs baited, the day sets them first (and bakes the hauled tubs again at home after)
     { const o = fresh({}); S.pgear.lines.hyse.baited = 8; S.pgear.lines.hyse.bt = {sild:8}; const ks = K.planDay(o, H, K.plan2State(o)).steps.map(s => s.k);
       t.ok(ks.includes('sett') && ks.indexOf('sett') < ks.indexOf('hjem') && !ks.includes('agn'), 'egnet line: dagen setter den, uten agn', ks); }
