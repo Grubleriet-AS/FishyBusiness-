@@ -152,7 +152,7 @@ function plan2State(o){
     : o.homeA && dist(b.pos, o.homeA) < 0.4 ? {p:o.homeA, port:null} : o.restA && dist(b.pos, o.restA) < 0.4 ? {p:o.restA, port:null} : {p:{x:b.pos.x, y:b.pos.y}, port:null};
   const V = VESSELS[b.type] || {};
   return {H:S.t / 60, at, hold, cap:capHold(), fresh:S.hold.length ? Math.min(...S.hold.map(x => x.fresh)) : 100,
-    sets:mySets().map(s => ({fid:s.fid || null, kind:s.kind, n:s.n, tSet:s.tSet, x:setMid(s).x, y:setMid(s).y, a:{x:s.a.x, y:s.a.y}, b:{x:s.b.x, y:s.b.y}})),
+    sets:mySets().map(s => ({fid:s.fid || null, kind:s.kind, lk:s.lk, n:s.n, tSet:s.tSet, x:setMid(s).x, y:setMid(s).y, a:{x:s.a.x, y:s.a.y}, b:{x:s.b.x, y:s.b.y}})),
     aboard:{line:{n:(pg.lines.hyse.n || 0) + (pg.lines.bank.n || 0), baited:(pg.lines.hyse.baited || 0) + (pg.lines.bank.baited || 0), kinds:{hyse:{n:pg.lines.hyse.n || 0, baited:pg.lines.hyse.baited || 0, bare:pg.lines.hyse.bare || 0}, bank:{n:pg.lines.bank.n || 0, baited:pg.lines.bank.baited || 0, bare:pg.lines.bank.bare || 0}}}, garn:pg.nets.reduce((a, l) => a + l.n, 0), teine:potsAboard(pg), bait:Object.values(baitOf(pg)).reduce((a, v) => a + v, 0)},
     crew:crewAboard(null, true).map(c => ({name:c.name, fat:c.fatigue || 0, sk:!!c.sk, mate:!!c.mate, rate:6 * (1.4 - 0.16 * ((c.attr && c.attr.uth) || 2.5)) * ((BOAT.fx && BOAT.fx.fat) || 1) * (V.fac && V.fac.house === 'open' ? 1.1 : 1)})),   // fatigue an hour of fishing (04-crew.js crewTick)
     me:{aboard:meAboard(), energy:S.energy == null ? 100 : S.energy, homeRate:p2MeRate(o.home, !!o.homeA), anchRate:p2MeRate(null, true)}, bunks:V.berths || 0, house:!!V.watch, crewMax:V.crewMax || 0, v:BOAT.vcruise || 7,
@@ -296,7 +296,7 @@ function planDay(o, H0, st){
   }
   if (fetch) why = ['henter redskapet, så er planen av', 'fetches the gear, then the plan is off'];
   const endBy = H0 + dayMax, legH = (a, ap, b, bp) => plan2LegH(o, a, ap, b, bp, v);
-  let t = H0, at = st.at.p, atPort = st.at.port, ready = kind ? plan2Ready(kind, st) : 0, setToday = 0, hauledLine = 0;
+  let t = H0, at = st.at.p, atPort = st.at.port, ready = kind ? plan2Ready(kind, st) : 0, setToday = 0;
   steps.push({t, k:'avgang', from:atPort});
   if (watch){ const w = plan2Watch(t), R = plan2Roles(st); steps.push({t, k:'vakt', w:w.w, who:w.w === 'A' ? R.A : R.B, until:w.until}); }
   const go = (q, port) => { const h = legH(at, atPort, q, port); t += h; at = q; atPort = port || null; return h; };
@@ -334,8 +334,8 @@ function planDay(o, H0, st){
     const s = st.sets.find(x => x.fid === q.id);
     if (s){
       const due = s.tSet / 60 + q.soak, hArr = legH(at, atPort, q, null);
-      if (fetch || due <= t + hArr){ go(q); const soakH = t - s.tSet / 60; steps.push({t, k:'trekk', pid:q.id, n:s.n, kind, h:s.n * W.trekk[kind], soakH, reset:false, due:fetch ? t : due}); t += s.n * W.trekk[kind]; if (kind === 'line') hauledLine += s.n;
-        pending.push({q, due:null, hauled:true}); }
+      if (fetch || due <= t + hArr){ go(q); const soakH = t - s.tSet / 60; steps.push({t, k:'trekk', pid:q.id, n:s.n, kind, h:s.n * W.trekk[kind], soakH, reset:false, due:fetch ? t : due}); t += s.n * W.trekk[kind];
+        pending.push({q, s, due:null, hauled:true}); }
       else pending.push({q, due, s});
     } else if (fetch) skipped.push({id:q.id, no:'ingenting står her', en:'nothing stands here'});
     else {
@@ -349,14 +349,20 @@ function planDay(o, H0, st){
   const mustFresh = st.hold > 0.5 && keepF(keepDay(st.fresh) + 1) < DRP2.freshLand, L = o.land || {when:'full'};
   const willFish = (jig && (jigs.length || preJigs.length || dueToday.length)) || dueToday.length > 0;
   const land = watch ? false : fetch ? (st.sets.length > 0 || st.hold > 0.5) : L.when === 'trip' ? (willFish || st.hold > 0.5) : L.when === 'days' ? (p2LandsToday(o, st.dayIndex) && (willFish || st.hold > 0.5)) || st.hold >= DRP2.full * st.cap || mustFresh : st.hold >= DRP2.full * st.cap || mustFresh;
+  const multi = o.rhythm === 'multi', last = multi && p2TripLast(o, st.dayIndex);
+  const shed = st.homeShed && !(multi && !last);
   // A stripped tub the player wants to keep bare is never part of an automatic order (#1419).
   let lineUn = 0, lnK = 0;
   if (kind === 'line'){
     const L = st.aboard.line, K = L.kinds;
     const un = K ? {hyse:egnFreeAuto(K.hyse), bank:egnFreeAuto(K.bank)} : {hyse:egnFreeAuto(L), bank:0};
+    // Count each haul once for both the purchase and tonight's work, using the actual size of a partial set.
+    for (const p of pending) if (p.hauled || p.due <= endBy){
+      const lk = (p.s && p.s.lk) || p.q.lk;
+      un[lk === 'bank' ? 'bank' : 'hyse'] += p.s ? p.s.n : p.n;
+    }
     lineUn = un.hyse + un.bank;
-    for (const p of dueToday) if (p.s) un[p.q.lk === 'bank' ? 'bank' : 'hyse'] += p.s.n;
-    if (un.hyse || un.bank) lnK = DRP2.egn.missing(S.pgear || newPGear(), un.hyse, un.bank);
+    if (lineUn && !shed && !watch && !fetch) lnK = DRP2.egn.missing(S.pgear || newPGear(), un.hyse, un.bank);
   }
   const needBait = (kind === 'teine' && (st.aboard.teine + potsSea) >= 1 && st.aboard.bait < baitRound - 1e-6) || lnK > 0, toM = (land || needBait) && !!plan2P(o, 'M');
   const tailH = () => { let h = 0, a = at, ap = atPort; for (const p of dueToday){ if (p.done) continue; h += legH(a, ap, p.q, null) + p.q.n * (W.trekk[kind] + W.sett[kind]); a = p.q; ap = null; }
@@ -382,7 +388,7 @@ function planDay(o, H0, st){
     go(p.q); const tArr = t; t = Math.max(t, p.due);
     const n = p.s ? p.s.n : p.setToday ? p.n : Math.min(p.q.n, kind === 'line' ? readyOf(p.q) : ready); const soakH = p.s ? t - p.s.tSet / 60 : p.q.soak, wait = t - tArr;   // (a string set today is hauled whole: its units, not the tubs left aboard)
     let reset = kind !== 'line'; if (kind === 'line'){ const left = readyOf(p.q); reset = left >= 1 && t + n * W.trekk.line + p.q.soak + n * W.trekk.line + DRP2.landH + 2 <= endBy; }
-    steps.push({t, k:'trekk', pid:p.q.id, n, kind, h:n * W.trekk[kind], soakH, reset, wait, due:p.due}); t += n * W.trekk[kind]; if (kind === 'line') hauledLine += n;
+    steps.push({t, k:'trekk', pid:p.q.id, n, kind, h:n * W.trekk[kind], soakH, reset, wait, due:p.due}); t += n * W.trekk[kind];
     if (reset){ steps.push({t, k:'sett', pid:p.q.id, n, kind, lk:p.q.lk || null, h:n * W.sett[kind]}); t += n * W.sett[kind]; if (kind === 'line'){ setToday += n; setTodayK[p.q.lk || 'hyse'] = (setTodayK[p.q.lk || 'hyse'] || 0) + n; } }
     p.done = true;
   }
@@ -396,13 +402,12 @@ function planDay(o, H0, st){
   else if (st.hold > 0.5) steps.push({t, k:'behold', kg:Math.round(st.hold)});
   // home (or the night aboard on a long trip), the baiting, the rest
   if (!watch){
-    const multi = o.rhythm === 'multi', last = multi && p2TripLast(o, st.dayIndex);
     if (multi && !last){ const A = plan2P(o, 'A'), M = plan2P(o, 'M'); if (A){ go(A); steps.push({t, k:'hvile', where:'anker', until:null}); } else if (M){ go(M, o.M); steps.push({t, k:'hvile', where:'kai', until:null}); } }
     else { const H = plan2P(o, 'H'), hp = plan2Port(o, 'H'); go(H, hp); steps.push({t, k:'hjem', port:o.home, anchor:!!o.homeA}); }
     const home = t;
     let ready2 = home;
-    if (kind === 'line'){ const un = lineUn + hauledLine; if (un >= 1){ const hands = Math.max(1, st.crew.length + (st.me.aboard ? 1 : 0)), coop = DRP2.egn.coop[Math.min(hands, DRP2.egn.coop.length - 1)];
-      const where = st.homeShed && !(multi && !last) ? 'egnebu' : 'mannskapet', h = where === 'egnebu' ? DRP2.egn.shedH + un * DRP2.egn.shedPer : un * DRP2.egn.selfH / coop; ready2 = home + h; steps.push({t:home, k:'egning', where, n:un, ready:ready2}); } }
+    if (kind === 'line'){ const un = lineUn; if (un >= 1){ const hands = Math.max(1, st.crew.length + (st.me.aboard ? 1 : 0)), coop = DRP2.egn.coop[Math.min(hands, DRP2.egn.coop.length - 1)];
+      const where = shed ? 'egnebu' : 'mannskapet', h = where === 'egnebu' ? DRP2.egn.shedH + un * DRP2.egn.shedPer : un * DRP2.egn.selfH / coop; ready2 = home + h; steps.push({t:home, k:'egning', where, n:un, ready:ready2}); } }
     // (Skippertak: tired only by the hours after it runs out, from rested; skH the hour it ends)
     const skH = p2SkipH(), seaH = home - H0, awakeH = skH > H0 ? Math.max(0, home - skH) : seaH, fatEnd = (skH > H0 ? 0 : fat0) + awakeH * (st.crew.length ? Math.max(...st.crew.map(c => c.rate || DRP2.fatH)) : DRP2.fatH), rate = multi && !last ? p2RestRate('anker') : st.homeRest ? p2RestRate('bunks') : p2RestRate('quay');
     // (you too: the night must give you a full day's energy again, at the home's or the anchorage's rest, U11)

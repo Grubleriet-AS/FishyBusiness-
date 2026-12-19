@@ -765,6 +765,8 @@ function plan2Bait(o, s){
   if (p2Auto(o)){ const kg = Math.ceil((s && s.kg) || 0); if (kg < 1) return; const c0 = S.cash, half = Math.ceil(kg / 2), got = [];
     for (const [k, n] of [['blekksprut', half], ['saury', kg - half]]){ if (n < 1) continue; const why = buyGear('bait', k, n); if (why) log('Fikk ikke kjøpt agn: ' + why[0], 'Could not buy bait: ' + why[0]); else got.push(n + ' kg ' + BAITS[k].no.toLowerCase()); }
     if (got.length) log('Kjøpte agn for turen: ' + got.join(' og ') + ' for ' + kr(Math.round(c0 - S.cash)) + '.', 'Bought bait for the trip: ' + kg + ' kg for ' + kr(Math.round(c0 - S.cash)) + '.'); return; }
+  // An older day can still have a bait stop even though the shed supplies the bait.
+  if (kind === 'line' && o.run?.day?.steps?.some(step => step.k === 'egning' && step.where === 'egnebu')) return;
   const k = BAITS[pg.baitPref] ? pg.baitPref : 'makrell', have = baitOf(pg)[k] || 0;
   const potsSea = mySets().filter(x => x.kind === 'teine' && !isLepSet(x)).reduce((a, x) => a + x.n, 0);   // (not the wrasse pots, which take no bait, S5)
   const need = kind === 'teine' ? (potsAboard(pg) + potsSea) * potBaitKg(potK()) * 2 - have : kind === 'line' ? DRP2.egn.missing(pg, egnFreeAuto(pg.lines.hyse), egnFreeAuto(pg.lines.bank)) : 0;

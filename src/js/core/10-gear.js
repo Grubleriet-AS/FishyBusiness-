@@ -745,6 +745,8 @@ function gopAbort(why){
 // gear back on deck after hauling (or a stopped set); nets with their condition
 function gearBack(s, n, cond, W){
   const pg = S.pgear; careInit(pg);
+  // Old saves may still count tubs baited by hand. Never carry that excess into a new haul.
+  if (n > 0 && s.kind === 'line' && !isAuto(s.lk)) egnTrimBare(pg.lines[s.lk]);
   if (s.kind === 'garn'){ if (n > 0) pg.nets.push({id:s.lid && !pg.nets.some(l => l.id === s.lid) ? s.lid : gid('n'), mesh:s.mesh, ty:s.ty, n, cond:cond != null ? cond : s.cond, max:s.max == null ? 0.95 : s.max}); }
   else careBack(s, n, W);   // line and pots: condition averaged with what is aboard (10b-gearcare.js)
   if (n > 0 && (s.kind === 'garn' || s.kind === 'line')) achAdd('haul');   // «Garn eller line satt og trukket» (09f-merker.js)
@@ -1191,6 +1193,8 @@ const egnCoop = k => k <= 2 ? k : 2 + 0.5 * (k - 2);
 const egnShown = (n, h) => { const all = handsAboard(), T = (BOAT.stations && BOAT.stations.table) || 1, k = Math.min(all, clamp(Math.round(n || 1), 1, T + 1)); return k > 0 && k < all ? Math.round(h * egnCoop(all) / egnCoop(k) * 10) / 10 : h; };
 const egnHours = (lk, n, eff) => Math.round(n * LINE_KINDS[lk].hooks / (GPRICE.egnRate * eff) * 10) / 10;
 const stripHours = (lk, n, eff) => Math.max(0.1, Math.round(n * LINE_KINDS[lk].hooks / (GPRICE.egnRate * eff) / 3 * 10) / 10);   // a third of the baiting
+// Use ordinary tubs first. Release only the excess on completion, so cancelling leaves the player's choice intact.
+function egnTrimBare(L){ if (L.bare > L.n - L.baited) L.bare = Math.max(0, L.n - L.baited); }
 // the unbaited tubs the crew may bait by itself (no bait named): not those the player stripped and asked to keep bare (stripSelf)
 const egnFreeAuto = L0 => Math.max(0, L0.n - L0.baited - Math.min(L0.bare || 0, L0.n - L0.baited));
 function egnSelf(lk, n, bait){
@@ -1252,7 +1256,7 @@ function botOrder(nid){
 // jobs done by the crew in port, and gear to pick up from the shed or the loft when the boat is there
 function gearJob(j){
   const pg = S.pgear;
-  if (j.kind === 'egn'){ const i = pg.shore.findIndex(x => x.kind === 'egnself' && x.lk === j.lk && x.n === j.n); if (i >= 0) pg.shore.splice(i, 1); const L0 = pg.lines[j.lk], bt = btOf(L0); L0.n += j.n; L0.baited += j.n; bt[j.bait || 'makrell'] = (bt[j.bait || 'makrell'] || 0) + j.n; log(j.n + ' stamper er egnet.', j.n + ' tubs are baited.'); return true; }
+  if (j.kind === 'egn'){ const i = pg.shore.findIndex(x => x.kind === 'egnself' && x.lk === j.lk && x.n === j.n); if (i >= 0) pg.shore.splice(i, 1); const L0 = pg.lines[j.lk], bt = btOf(L0); L0.n += j.n; L0.baited += j.n; egnTrimBare(L0); bt[j.bait || 'makrell'] = (bt[j.bait || 'makrell'] || 0) + j.n; log(j.n + ' stamper er egnet.', j.n + ' tubs are baited.'); return true; }
   // the stripped tubs come back unbaited (the old bait is gone), and are baited at once with the bait chosen, or kept bare
   if (j.kind === 'strip'){ const i = pg.shore.findIndex(x => x.kind === 'stripself' && x.lk === j.lk && x.n === j.n && x.bait === j.bait); if (i >= 0) pg.shore.splice(i, 1); const L0 = pg.lines[j.lk]; btOf(L0); L0.n += j.n;
     log(j.n + ' stamper er renset.', j.n + ' tubs are stripped.');
@@ -1274,7 +1278,7 @@ function shoreTick(){
   if (!pg || !pg.shore.length || b.status !== 'port') return;
   for (const j of pg.shore.slice()){
     if (j.port !== b.port || S.t < j.ready) continue;
-    if (j.kind === 'egn'){ const L0 = pg.lines[j.lk], bt = btOf(L0); L0.n += j.n; L0.baited += j.n; bt[j.bait || 'makrell'] = (bt[j.bait || 'makrell'] || 0) + j.n; log('Hentet ' + j.n + ' egnede stamper fra egnebua.', 'Picked up ' + j.n + ' baited tubs from the baiting shed.'); }
+    if (j.kind === 'egn'){ const L0 = pg.lines[j.lk], bt = btOf(L0); L0.n += j.n; L0.baited += j.n; egnTrimBare(L0); bt[j.bait || 'makrell'] = (bt[j.bait || 'makrell'] || 0) + j.n; log('Hentet ' + j.n + ' egnede stamper fra egnebua.', 'Picked up ' + j.n + ' baited tubs from the baiting shed.'); }
     else if (j.kind === 'bot'){ netMended(j.lenke); pg.nets.push(j.lenke); log('Hentet ' + j.n + ' bøtede garn fra bøteriet.', 'Picked up ' + j.n + ' mended nets from the net loft.'); }
     else continue;
     pg.shore.splice(pg.shore.indexOf(j), 1);

@@ -3,8 +3,8 @@ export default function (t){
   const K = t.K, S = K.newState(); K.set('S', S);
   S.lang = 'no'; S.me = S.cur; S.tut = 0; S.cash = 1e6; S.crew = []; S.energy = 100;
   const b = S.boat; b.type = 'sjark'; K.applyVessel(); S.plan = null; S.equip.linehaler = true;
-  const home = K.portById('husoy'), M = K.PORTS.find(q => q.mottak && q.id !== home.id);
-  const fresh = (bare, bait) => {
+  const fresh = (bare, bait, id = 'vangshamn') => {
+    const home = K.portById(id), M = K.portById('botnhamn'); S.jobs = [];
     b.status = 'port'; b.port = home.id; b.pos = {...home.p}; S.sets = []; S.hold = [];
     const pg = S.pgear = K.newPGear(); pg.bait = bait; pg.baitPref = 'sild';
     Object.assign(pg.lines.hyse, {n:8, baited:0, bare});
@@ -18,7 +18,9 @@ export default function (t){
   t.ok(!day.some(s => s.k === 'agn'), 'fire av åtte holdes bare, 20 kg sild holder uten tur til mottaket');
   t.eq(day.find(s => s.k === 'egning')?.n, 4, 'dagen setter av tid til fire stamper');
   K.set('hsWork', () => 0); globalThis.fmt = globalThis.fmt || String;
-  K.plan2Egn(o, {where:'mannskapet'});
+  globalThis.kr = globalThis.kr || String;
+  globalThis.hm = globalThis.hm || String;
+  K.plan2Egn(o, day.find(s => s.k === 'egning'));
   t.eq(S.pgear.lines.hyse.n, 4, 'de fire bare stampene ligger igjen');
   t.eq(S.pgear.lines.hyse.bare, 4, 'alle de gjenværende skal fortsatt være bare');
   t.eq(S.pgear.bait.makrell, 20, 'makrellen er urørt');
@@ -46,5 +48,76 @@ export default function (t){
     K.plan2Bait(o, topUp);
     t.eq(orders, [['bait','sild',4]], 'kjøper de fire som mangler');
     t.eq(S.pgear.bait, {sild:8, makrell:20}, 'planlegging og avvist kjøp forbruker ikke agn');
+    orders.length = 0;
+    o = fresh(0, {makrell:30}, 'husoy');
+    const shed = steps(o);
+    t.ok(!shed.some(s => s.k === 'agn') && shed.find(s => s.k === 'egning')?.where === 'egnebu', 'egnebua har eget agn, ingen ekstra agntur');
+    o.run = {day:{steps:shed}};
+    K.plan2Bait(o, stop);
+    t.eq(orders, [], 'selv en eldre plan med agnstopp kjøper ikke til egnebua');
+    orders.length = 0;
+    K.plan2Egn(o, shed.find(s => s.k === 'egning'));
+    t.ok(S.pgear.shore.some(j => j.kind === 'egn' && j.n === 8) && S.pgear.bait.makrell === 30, 'egnebua tar alle åtte uten å ta av agnet om bord');
+    o = fresh(0, {}, 'husoy'); o.rhythm = 'multi'; o.days = 2;
+    const away = steps(o);
+    t.eq(away.find(s => s.k === 'agn')?.kg, 40, 'første natt borte trenger mannskapet eget agn');
+    o.run = {day:{steps:away}};
+    K.plan2Bait(o, away.find(s => s.k === 'agn'));
+    t.eq(orders, [['bait','sild',40]], 'innkjøpet gjennomføres selv med egnebu hjemme');
   } finally { K.set('buyGear', buy); }
+  // Count the actual tubs hauled today, including a partial set and a line already due on arrival.
+  o = fresh(0, {}); o.places[0].n = 8;
+  Object.assign(S.pgear.lines.hyse, {baited:8, bt:{sild:8}});
+  const trip = steps(o);
+  t.eq(trip.find(s => s.k === 'agn')?.kg, 40, 'åtte satt og trukket i dag trenger 40 kg til kvelden');
+  t.eq(trip.find(s => s.k === 'egning')?.n, 8, 'dagens trekk telles én gang');
+  // Return the eight unbaited, run the real purchase and job, then ask for the next day's set.
+  const tubs = S.pgear.lines.hyse;
+  tubs.n = tubs.baited = 0; tubs.bt = {};
+  K.gearBack({kind:'line', lk:'hyse'}, 8);
+  b.port = o.M; o.run = {day:{steps:trip}};
+  const refill = trip.find(s => s.k === 'agn'); if (refill) K.plan2Bait(o, refill);
+  t.eq(S.pgear.bait.sild, 40, 'mottaket selger nøyaktig 40 kg');
+  b.port = o.home;
+  K.plan2Egn(o, trip.find(s => s.k === 'egning'));
+  if (S.jobs.length) K.gearJob(S.jobs.shift());
+  t.ok(tubs.baited === 8 && S.pgear.bait.sild === 0 && steps(o).some(s => s.k === 'sett' && s.n === 8), 'etter kveldens egning setter neste tur alle åtte');
+  o = fresh(0, {}); o.places[0].n = 8;
+  Object.assign(S.pgear.lines.hyse, {n:3, baited:3, bt:{sild:3}});
+  t.eq(steps(o).find(s => s.k === 'agn')?.kg, 15, 'bare tre satt av åtte ønsket');
+  o.places[0].soak = 48;
+  t.ok(!steps(o).some(s => s.k === 'agn' || s.k === 'egning'), 'line som står over natta trenger ikke agn i kveld');
+  o = fresh(4, {}); o.places[0].lk = 'bank';
+  for (const hours of [6, 0]){
+    const st = K.plan2State(o);
+    st.sets = [{fid:'f1', kind:'line', lk:'bank', n:3, tSet:S.t - hours * 60}];
+    const d = K.planDay(o, S.t / 60, st).steps;
+    t.eq(d.find(s => s.k === 'agn')?.kg, 29, 'fire frie hysestamper og tre bankstamper etter ' + hours + ' timer i sjøen');
+    t.eq(d.find(s => s.k === 'egning')?.n, 7, 'alle sju egnes én gang');
+  }
+  o = fresh(0, {sild:20});
+  const line = S.pgear.lines.hyse;
+  Object.assign(line, {baited:8, bt:{sild:8}});
+  t.ok(!K.stripSelf('hyse','sild',4), 'tar agnet av fire stamper');
+  K.gearJob(S.jobs.shift());
+  t.eq(line.bare, 4, 'de fire skal holdes bare');
+  t.ok(!!K.egnSelf('hyse',4,'makrell') && line.bare === 4, 'avvist egning beholder valget');
+  K.egnSelf('hyse',4,'sild'); K.gearJobCancel(S.jobs.shift());
+  t.eq([line.bare, line.n, S.pgear.bait.sild], [4,8,20], 'avbrutt egning gir stampene og agnet tilbake');
+  t.ok(!K.egnSelf('hyse',4,'sild'), 'spilleren egner de fire igjen');
+  K.gearJob(S.jobs.shift());
+  t.eq([line.baited, line.bare], [8,0], 'ingen skal lenger holdes bare');
+  line.n = line.baited = 0; line.bt = {};
+  K.gearBack({kind:'line', lk:'hyse'}, 8);
+  t.eq(steps(o).find(s => s.k === 'egning')?.n, 8, 'planen egner hele lina etter neste trekk');
+  o = fresh(6, {}, 'husoy');
+  S.cash = 0;
+  t.ok(!!K.egnOrder('hyse',4,'sild') && S.pgear.lines.hyse.bare === 6, 'avvist bestilling bevarer alle seks');
+  S.cash = 1e6;
+  t.ok(!K.egnOrder('hyse',4,'sild'), 'to frie og to av seks bare bestilles egnet');
+  S.t = S.pgear.shore[0].ready; K.shoreTick();
+  t.eq([S.pgear.lines.hyse.baited, S.pgear.lines.hyse.bare], [4,4], 'bare de fire uberørte er fortsatt reservert');
+  o = fresh(4, {}); S.pgear.lines.hyse.n = 0;
+  K.gearBack({kind:'line', lk:'hyse'}, 8);
+  t.eq(steps(o).find(s => s.k === 'egning')?.n, 8, 'et gammelt merke uten stamper om bord smitter ikke over på trekket');
 }
