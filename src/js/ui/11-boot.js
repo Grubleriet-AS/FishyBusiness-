@@ -609,7 +609,10 @@ if (WCLOCK.on && S.intro && S.boatName && worldT() - S.t > 1) AWAY = Math.max(AW
 lastWall = Date.now();
 streakTouch();
 refreshAll();
-document.addEventListener('visibilitychange', () => { if (!document.hidden && streakTouch()){ save(); refreshAll(); } });
+// (19.12.2026, the check of PR #847: a page woken a new day saved the bonus at once, before the loop asked the account whether another
+// device had the game, and lost its exact receipt; a passed tablet then got a choice between two saves it did not need. A page held,
+// waiting or back from sleep, lastWall more than 8 s old as tick reckons a wake, keeps the bonus for the loop's next save)
+document.addEventListener('visibilitychange', () => { if (!document.hidden && streakTouch()){ if (!TAB.held && !TAB.wait && Date.now() - lastWall <= 8000) save(); refreshAll(); } });
 INSTR.show(); tab = 'route'; setBodyView(true);
 // G3 comes from a later <script> (view3d.js): the clock starts when the whole page is read (it may be read already)
 // the 3D view starts after Father's letter is put down: building it takes the main thread for seconds, and the letter's animation

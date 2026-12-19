@@ -315,6 +315,27 @@ const INSTR = (() => {
   // the skiff's console follow
   const echoOn = () => !S.settings || S.settings.echo !== false;
   function show(){ renderGPS(); }
+  // the echogram on the skiff's console screen (view3d/13-instruments.js paintPlotter draws #echo on the right of its live plotter;
+  // tilbakemelding #1494: the canvas went with the little echogram box on 02.10.2026, and the console's sounder stood empty but for the
+  // depth): the bottom and the fish under the boat, a column each half second with the newest on the right, the fish in the heat map's
+  // colours from the same cells (03c-heat.js), high in the water by night and near the bottom by day as echoSvg has them (07-guide.js)
+  const ECV = Object.assign(document.createElement('canvas'), {id:'echo', width:190, height:276, hidden:true}), ECH = [];
+  document.body.appendChild(ECV);
+  let ECT = 0;
+  function echoPaint(p, H){
+    const now = performance.now(); if (now - ECT < 450 || !echoOn()) return; ECT = now;
+    const g = ECV.getContext('2d'), W = ECV.width, Hc = ECV.height, tier = heatTier(); let i = 0, z = 0.1;
+    if (tier && S.boat.status !== 'port'){ const v = heatAt(p); i = v ? heatIndex(heatShown(v, heatSpecies()), tier === 'basic') : 0; try { z = vertZ('torsk', cellNight(lokOfCell(p), H).nt); } catch (e){ z = 0.1; } }
+    let d; try { d = depthNav(p) + tideCD(H); } catch (e){ return; }   // (a map block not yet in: the next half second)
+    ECH.push({d:Math.max(0.8, d), i, z, s:ECH.length ? ECH[ECH.length - 1].s + 1 : 0}); if (ECH.length > W / 3) ECH.shift();
+    const mx = Math.max(...ECH.map(e => e.d)), R = [5, 10, 20, 30, 50, 100, 150, 200, 300, 500, 1000, 2000, 4000].find(v => v >= mx * 1.15) || Math.ceil(mx * 1.15), ky = Hc / R;
+    g.fillStyle = '#021628'; g.fillRect(0, 0, W, Hc);
+    ECH.forEach((e, k) => { const x = W - (ECH.length - k) * 3, yb = e.d * ky;
+      g.fillStyle = '#b04a16'; g.fillRect(x, yb, 3, Hc - yb); g.fillStyle = '#f2d33a'; g.fillRect(x, yb, 3, 2);
+      if (!e.i) return; const j = e.i * 4; g.fillStyle = 'rgb(' + HEATPAL[j] + ',' + HEATPAL[j + 1] + ',' + HEATPAL[j + 2] + ')';
+      for (let q = 0, n = 1 + (e.i >> 6); q < n; q++){ const f = Math.abs(Math.sin(e.s * 12.9898 + q * 78.233) * 43758.5453 % 1); g.fillRect(x, yb * (1 - 0.03 - e.z * 0.9 - 0.25 * f * (0.4 + e.z)) - 4, 3, 3); } });
+    g.fillStyle = '#9fc3d6'; g.font = '600 13px ui-monospace, monospace'; g.textAlign = 'right'; g.fillText(R + ' m', W - 5, Hc - 6); g.textAlign = 'left';
+  }
   // a grid heading (radians) as the true bearing the instruments show
   const deg3 = (r, p) => String(Math.round(trueDeg(r, p || S.boat.pos)) % 360).padStart(3, '0') + '°';
   function gpsLL(p){
@@ -356,7 +377,7 @@ const INSTR = (() => {
   function renderGPS(){
     const v3 = document.body.classList.contains('v3d'); if (!v3 && !document.body.classList.contains('vplot')) return;
     const pose = livePose(), b = S.boat, H = (S.t + pose.frac) / 60, g0 = COGNOW = b.status === 'tow' || b.status === 'port' ? null : dynSog(b), sog = g0 ? g0.kn : b.status === 'tow' && b.tow && b.tow.ph === 'tow' ? b.v : 0, ll = gpsLL(pose.p), no = S.lang === 'no', nv = navOf(pose, H, b.status === 'sailing' ? Math.max(sog, 1) : 0);   // (the route's times from her way over the ground under way, never from a drift)
-    if (v3){ render3d(pose, H, sog, ll, nv); return; }
+    if (v3){ echoPaint(pose.p, H); render3d(pose, H, sog, ll, nv); return; }
     const nav = !!nv;
     chartRose(pose.hd);
     if (document.body.classList.contains('navon') !== nav) document.body.classList.toggle('navon', nav);

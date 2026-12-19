@@ -48,7 +48,18 @@ const CFEED = (() => {
       const v = c.who ? null : worth(c.sp, c.kg), nm = (c.who ? esc(c.who) + ': ' : '') + spName(c.sp);   // (another boat's card: her name, and no price from where you are)
       return '<div class="cf-c' + (now - c.t < 400 ? ' new' : '') + '"><i style="background:' + (SPC[c.sp] || '#8fd3ff') + '"></i><b>' + (c.n > 1 ? c.n + ' × ' : '') + nm + '</b><span>' + (c.n ? fmt(c.kg, 1) + ' kg' + (v ? ' · ' + L('ca. ', 'c. ') + kr(v) : '') : '') + '</span>' + (c.rec ? '<em class="cf-rec">' + L('Ny rekord · ', 'New record · ') + fmt(c.rec, 1) + ' kg</em>' : '') + '</div>';
     }).join('');
-    if (h !== last){ last = h; el.innerHTML = h; el.hidden = !h; }
+    const key = h && h + innerWidth + 'x' + innerHeight + document.body.className;   // (a turn of the phone or a panel shut fits the list again)
+    if (key !== last){ last = key; el.innerHTML = h; el.hidden = !h; if (h) fit(); }
+  }
+  // the list keeps to its corner (tilbakemelding #1557): on a phone the four cards and the rate stood up to the middle of the picture, over
+  // the boat in portrait, and in landscape up over the camera, film and shop buttons and off the top; the oldest cards give way first, then
+  // the rate line, and the newest card always stays. In portrait the boat stands in the middle, so the list stays in the lowest 40 %
+  function fit(){
+    const r0 = el.getBoundingClientRect(); if (!r0.height) return;
+    let top = innerHeight > innerWidth ? innerHeight * 0.6 : 0, n;
+    for (const id of ['camBtn', 'kinoBtn', 'kbBtn']){ const q = document.getElementById(id)?.getBoundingClientRect(); if (q && q.height && q.left < r0.right && q.right > r0.left) top = Math.max(top, q.bottom + 8); }
+    while (el.getBoundingClientRect().top < top && (n = el.querySelectorAll('.cf-c')).length > 1) n[0].remove();
+    const rt = el.querySelector('.cf-rate'); if (rt && el.getBoundingClientRect().top < top) rt.remove();
   }
   setInterval(tick, 400);
   return {add, rec, get cards(){ return cards.slice(); }};
