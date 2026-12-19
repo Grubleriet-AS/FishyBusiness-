@@ -511,6 +511,8 @@ async function cloudRecheck(){
     try { save(); } catch (e){}
     // (as at the start: a device that had the game just now sends its last state first, else that state is read over here; kontrollen 08.12.2026)
     const cs = await cloudReceive(false, true); cloudGateHide();
+    // (a closed account found on the way, cloudReceive: the game goes on here without the account, as after a start)
+    if (CLOUD.banned){ CLOUD.unsure = null; syncBanner(); cloudStatus('banned'); return; }
     if (cs && cs.data && !CLOUD.forceNext) await cloudSync(cs); else if (cs && cs.data){ syncSet(cs.saved_at, 0); aheadSet(false); }   // (a game taken back goes on: its first save replaces the account's)
     try { sessionStorage.removeItem('dsb_force'); } catch (e){}
     const u = CLOUD.unsure; CLOUD.ready = true; CLOUD.unsure = null;
@@ -1670,11 +1672,13 @@ async function cloudReceive(live, now){
           if (CLOUD.banned) return null;
         } else {
           // (19.12.2026, the check of d61919edb: closed while held or on the background recheck, the account looped on «Sjekk
-          // nettet»). Nothing is written: the page starts again and the start shows the closed account with feedback, on this
-          // device's own game, as at any start
+          // nettet»). As the start leaves a closed account (cloudStart): the card with feedback, no claim and no cloud save
+          // (cloudSaveSoon and cloudBeat stop on CLOUD.banned), and this page's game goes on. In place, not by a reload: on a full
+          // device the newest progress is only in memory (SAVEFULL.raw), and a reload read the older save from storage (Codex
+          // 19.12.2026: 9 800 kr in memory, 3 100 kr after the reload)
           try { await banCheck(true, true); } catch (e2){}
           if (!tabMine()) return new Promise(() => {});
-          if (CLOUD.banned){ SAVE_OFF = true; location.reload(); return new Promise(() => {}); }
+          if (CLOUD.banned){ CLOUD.ready = false; cloudStatus('banned'); if (typeof banShow === 'function') banShow(); return null; }
         }
       }
       // (19.12.2026, Driftens kontroll av d61919edb, funn 1: the account asked again mid-session, cloudRecheck, is no switch: a failed

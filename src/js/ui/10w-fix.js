@@ -73,6 +73,8 @@ async function banCheck(now, startup = false){
   BAN.notice = r.banned ? r : null;
   if (!CLOUD.banned) return;
   cloudStatus('banned');
+  // (Codex 19.12.2026: the strip promised the account for up to 5 s after the closure, until the next failed save drew it again)
+  if (typeof syncBanner === 'function') syncBanner();
   if (!startup) banShow();   // on a refused claim cloudStart shows it after bootGame
 }
 function banShow(){

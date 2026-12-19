@@ -795,18 +795,105 @@ async def banned_takeover(br):
         await pg.evaluate("()=>{ window.beforeBan = true; }")
         await pg.click('#cgPlay')
         try:
-            await pg.wait_for_function("""!window.beforeBan && typeof BAN !== 'undefined' && BAN.shown &&
+            await pg.wait_for_function("""typeof BAN !== 'undefined' && BAN.shown && !TAB.held &&
               document.getElementById('modal').innerText.includes('Kontoen er stengt')""", timeout=180000)
         except Exception:
             pass
-        r = await pg.evaluate("""()=>({reloaded:!window.beforeBan, shown:typeof BAN !== 'undefined' && BAN.shown,
+        r = await pg.evaluate("""()=>({reloaded:!window.beforeBan, held:typeof TAB !== 'undefined' && TAB.held, shown:typeof BAN !== 'undefined' && BAN.shown,
           card:(document.getElementById('modal')||{}).innerText || '', gate:(document.getElementById('cloudGate')||{}).innerText || '',
           fetch:Object.keys(CLOUD.errSeen||{}).filter(k=>k.startsWith('SAVE_FETCH_FAILED:')), cash:typeof S !== 'undefined' && S.cash})""")
-        check(r['reloaded'] and r['shown'] and 'Kontoen er stengt' in r['card'] and 'Tilbakemelding' in r['card']
+        check(r['shown'] and not r['held'] and 'Kontoen er stengt' in r['card'] and 'Tilbakemelding' in r['card']
               and 'Sjekk nettet' not in r['gate'] and not r['fetch'] and r['cash'] == 3100
               and DB['row']['rev'] == rev0 and len(claims) <= 2 and not errs,
               'a closed account on «Spill her i stedet» shows the closed-account card, plays this device\'s game, no fetch loop',
               dict(r, claims=len(claims), errs=errs[:2]))
+    finally:
+        await ctx.close()
+
+
+async def banned_full(br):
+    """A closed account on «Spill her i stedet» while the device is full (Codex 19.12.2026, after the merge of #847): the newest
+    progress (9 800 kr) is only in memory, the device's storage holds 3 100 kr. A reload read the storage and the progress was gone.
+    The closed account is shown in place, nothing goes to the account, and the game goes on from memory with 9 800 kr."""
+    DB.update(row=None, side=[], side_reply='ok', hist=[], calls=[])
+    ctx, pg, errs = await device(br, TAB)
+    try:
+        await boot(pg)
+        await pg.evaluate("async()=>{ S.intro=true; S.tut=0; S.t=900; S.cash=3100; await cloudSaveSoon(false,true); }")
+        await pg.wait_for_function("!CLOUD.saving")
+        for _ in range(100):
+            if DB['row']: break
+            await asyncio.sleep(0.1)
+        await pg.evaluate('''()=>{
+          const set=Storage.prototype.setItem;
+          Storage.prototype.setItem=function(k,v){ if(k===KEY) throw new DOMException('quota','QuotaExceededError'); return set.call(this,k,v); };
+          S.cash=9800; save();
+        }''')
+        check(await pg.evaluate("SAVEFULL.raw != null && JSON.parse(localStorage.getItem(KEY)).cash === 3100 && S.cash === 9800"),
+              'the newest progress is only in memory: the device holds 3 100 kr, the game 9 800 kr')
+        claim({'device': 'phone', 'device_name': 'iPhone'})
+        await pg.evaluate("h=>cloudPassed(h)", head())
+        await pg.wait_for_selector('#cgPlay')
+        rev0 = DB['row']['rev']
+        async def banned(route, request=None):
+            fn = route.request.url.rsplit('/', 1)[-1]
+            if fn == 'save_claim':
+                return await route.fulfill(status=400, content_type='application/json', body='{"message":"banned"}')
+            return await route.fulfill(status=200, content_type='application/json',
+                                       body=json.dumps({'ok': True, 'banned': True, 'at': iso(), 'max': 3, 'why': 'admin'}))
+        await pg.route('https://sb.test/rest/v1/rpc/save_claim', banned)
+        await pg.route('https://sb.test/rest/v1/rpc/ban_state', banned)
+        # (lastSave now: no autosave for 5 s, so the strip read below is what the closure itself drew, not the next failed save)
+        await pg.evaluate("()=>{ window.beforeBan = true; lastSave = Date.now(); }")
+        await pg.click('#cgPlay')
+        try:
+            await pg.wait_for_function("typeof BAN !== 'undefined' && BAN.shown && !TAB.held", timeout=120000)
+        except Exception:
+            pass
+        # (Codex 19.12.2026, on fd6189b31: the strip still promised the account for up to 5 s after the closure)
+        strip = await pg.evaluate("(document.getElementById('syncBanner')||{}).innerText || ''")
+        check('lagres på kontoen' not in strip and 'Rydd plass i nettleseren' in strip and 'ikke lagret noe sted' in strip,
+              'the strip says at once that the game is saved nowhere, not that the account takes it', strip)
+        await pg.wait_for_timeout(1500)
+        r = await pg.evaluate("""()=>({same:!!window.beforeBan, cash:typeof S !== 'undefined' && S.cash, held:typeof TAB !== 'undefined' && TAB.held,
+          shown:typeof BAN !== 'undefined' && BAN.shown, card:(document.getElementById('modal')||{}).innerText || '',
+          gate:!!document.getElementById('cloudGate'), fetch:Object.keys(CLOUD.errSeen||{}).filter(k=>k.startsWith('SAVE_FETCH_FAILED:'))})""")
+        check(r['same'] and r['cash'] == 9800 and not r['held'] and r['shown'] and 'Kontoen er stengt' in r['card'] and not r['gate']
+              and not r['fetch'] and DB['row']['rev'] == rev0 and not errs,
+              'a closed account on a full device keeps the progress in memory (9 800 kr), shows the card, writes nothing after the closure', dict(r, errs=errs[:2]))
+    finally:
+        await ctx.close()
+
+
+async def banned_recheck(br):
+    """A closed account found by the account check mid-session (cloudRecheck, 19.12.2026): the game goes on here without the account,
+    as after a start: no reload, CLOUD.ready stays false (no cloud save), the status says the account is closed, no switch card."""
+    DB.update(row=None, side=[], side_reply='ok', hist=[], calls=[])
+    ctx, pg, errs = await device(br, TAB)
+    try:
+        await boot(pg)
+        await pg.evaluate("async()=>{ S.intro=true; S.tut=0; S.t=900; S.cash=3100; await cloudSaveSoon(false,true); S.cash=4200; save(); }")
+        await pg.wait_for_function("!CLOUD.saving")
+        rev0 = DB['row']['rev'] if DB['row'] else None
+        async def banned(route, request=None):
+            fn = route.request.url.rsplit('/', 1)[-1]
+            if fn == 'save_claim':
+                return await route.fulfill(status=400, content_type='application/json', body='{"message":"banned"}')
+            return await route.fulfill(status=200, content_type='application/json',
+                                       body=json.dumps({'ok': True, 'banned': True, 'at': iso(), 'max': 3, 'why': 'admin'}))
+        await pg.route('https://sb.test/rest/v1/rpc/save_claim', banned)
+        await pg.route('https://sb.test/rest/v1/rpc/ban_state', banned)
+        r = await pg.evaluate("""async()=>{
+          window.beforeBan = true; cloudUnsureNow(new Error('save_get 503'), 'tid');
+          await Promise.race([cloudRecheck(), new Promise(res => setTimeout(res, 60000))]);
+          await new Promise(res => setTimeout(res, 1500));
+          return {same:!!window.beforeBan, banned:CLOUD.banned, ready:CLOUD.ready, held:TAB.held, cash:S.cash,
+                  gate:!!document.getElementById('cloudGate'), shown:typeof BAN !== 'undefined' && BAN.shown,
+                  fetch:Object.keys(CLOUD.errSeen||{}).filter(k=>k.startsWith('SAVE_FETCH_FAILED:'))};
+        }""")
+        check(r['same'] and r['banned'] and not r['ready'] and not r['held'] and r['cash'] == 4200 and not r['gate'] and r['shown']
+              and not r['fetch'] and (DB['row']['rev'] if DB['row'] else None) == rev0 and not errs,
+              'a closed account found by the account check mid-session goes on here without the account, no reload', r)
     finally:
         await ctx.close()
 
@@ -986,6 +1073,8 @@ async def main():
         await confirmed_takeover(br)
         await expired_takeover(br)
         await banned_takeover(br)
+        await banned_full(br)
+        await banned_recheck(br)
         await wake_streak(br)
         await recheck_claim_fail(br)
         await verified_switch(br)
