@@ -120,4 +120,61 @@ export default function (t){
   o = fresh(4, {}); S.pgear.lines.hyse.n = 0;
   K.gearBack({kind:'line', lk:'hyse'}, 8);
   t.eq(steps(o).find(s => s.k === 'egning')?.n, 8, 'et gammelt merke uten stamper om bord smitter ikke over på trekket');
+  // A job temporarily moves tubs off deck. Check the player's choice both during the job and after it ends.
+  const start = (bare = 8, lk = 'hyse') => {
+    fresh(0, {sild:100}, 'finnsnes');
+    S.crew = []; b.berth = 'main';
+    const L = S.pgear.lines[lk]; Object.assign(L, {n:8, baited:0, bare}); return L;
+  };
+  const stock = L => [L.n, L.baited, L.bare, K.egnFreeAuto(L)];
+  const haul = () => K.gearBack({kind:'line', lk:'hyse'}, 4);
+  let L = start();
+  b.status = 'idle'; b.port = null; S.crew = [Object.assign(K.genCrew(), {bi:false, off:false})];
+  t.ok(K.seaWork() && !K.egnSelf('hyse',4,'sild'), 'mannskapet starter egning på sjøen');
+  haul();
+  t.eq(stock(L), [8,0,4,4], 'trekket gir fire frie mens jobben går');
+  K.gearJobCancel(S.jobs.shift());
+  t.eq(stock(L), [12,0,8,4], 'avbrudd etter trekk gir alle åtte bare tilbake');
+  t.eq(S.pgear.bait.sild, 100, 'avbrudd gir agnet tilbake én gang');
+  L = start();
+  t.ok(!K.egnSelf('hyse',4,'sild') && !K.buyGear('stamp','hyse',4), 'kjøper fire nye stamper på Finnsnes mens fire egnes');
+  t.eq(stock(L), [8,0,4,4], 'nye stamper er frie med en gang');
+  K.gearJob(S.jobs.shift());
+  t.eq(stock(L), [12,4,4,4], 'kjøpet holdes utenfor de fire bare etter fullført egning');
+  L = start(5);
+  t.ok(!K.egnSelf('hyse',4,'sild') && !K.egnSelf('hyse',4,'sild'), 'to like jobber bruker først tre frie, deretter fem bare');
+  haul();
+  K.gearJob(S.jobs.pop());
+  K.gearJobCancel(S.jobs.shift());
+  t.eq(stock(L), [12,4,1,7], 'siste jobb fullført først, den første gir én reservert stamp tilbake');
+  L = start(5);
+  K.egnSelf('hyse',4,'sild'); K.egnSelf('hyse',4,'sild');
+  S.jobs = JSON.parse(JSON.stringify(S.jobs)); S.pgear = JSON.parse(JSON.stringify(S.pgear)); L = S.pgear.lines.hyse;
+  haul();
+  K.gearJobCancel(S.jobs.pop());
+  K.gearJob(S.jobs.shift());
+  t.eq(stock(L), [12,4,4,4], 'etter innlasting gir den siste jobben fire bare tilbake');
+  L = start(8, 'bank');
+  t.ok(!K.egnSelf('bank',3,'sild'), 'banklina har sin egen jobb');
+  K.gearBack({kind:'line', lk:'bank'}, 2);
+  K.gearJobCancel(S.jobs.shift());
+  t.eq(stock(L), [10,0,8,2], 'banklina beholder valget ved avbrudd');
+  L = start(); b.port = 'husoy';
+  t.ok(!K.egnOrder('hyse',4,'sild'), 'egnebua tar fire bare');
+  haul();
+  t.eq(stock(L), [8,0,4,4], 'egnebua binder ikke nye trekk');
+  S.t = S.pgear.shore[0].ready; K.shoreTick();
+  t.eq(stock(L), [12,4,4,4], 'egnebua leverer uten å reservere det som kom inn senere');
+  L = start();
+  S.jobs = Array.from({length:6}, () => ({kind:'egn', lk:'bank', n:1}));
+  t.ok(!!K.egnSelf('hyse',4,'sild') && L.bare === 8 && S.pgear.bait.sild === 100, 'full kø endrer verken agn eller bare stamper');
+  // Older saves kept the reservation on the line, even for the four tubs off deck.
+  for (const cancel of [true, false]){
+    L = start(); L.n = 4;
+    S.jobs = [{kind:'egn', lk:'hyse', bait:'sild', n:4}];
+    S.pgear.shore = [{kind:'egnself', lk:'hyse', bait:'sild', n:4}];
+    if (cancel){ haul(); K.gearJobCancel(S.jobs.shift()); }
+    else { K.buyGear('stamp','hyse',4); K.gearJob(S.jobs.shift()); }
+    t.eq(stock(L), cancel ? [12,0,8,4] : [12,4,4,4], 'eldre jobb uten eget merke ved ' + (cancel ? 'avbrudd' : 'kjøp'));
+  }
 }
