@@ -57,10 +57,10 @@ def beat(b):
     elif cur['active_dev'] == b['device']: cur['active_at'] = time.time()
     return head()
 
-async def device(br, ua):
+async def device(br, ua, guest=False):
     ctx = await br.new_context(user_agent=ua, viewport={'width': 1100, 'height': 800}); pg = await ctx.new_page(); errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
-    await pg.add_init_script(STUB)
+    await pg.add_init_script(STUB + ("window.DSB_AUTHKIT.createClient=async()=>({getUser:()=>null})" if guest else ""))
     async def handle(route):
         req = route.request; fn = req.url.rsplit('/', 1)[-1]
         try: b = json.loads(req.post_data or '{}')
@@ -463,9 +463,40 @@ async def recovery_options(br):
         await ctx.close()
 
 
+async def guest_resume(br):
+    """A guest must not claim another device's game or stay disconnected after ownership returns."""
+    DB.update(row=None, side=[], side_reply='ok', hist=[], calls=[])
+    ctx, pg, errs = await device(br, TAB, guest=True)
+    try:
+        await pg.route('**/auth/v1/signup', lambda route: route.fulfill(json={
+            'access_token':'test_guest','refresh_token':'refresh','expires_in':3600,'user':{'id':'guest_847'}}))
+        await boot(pg)
+        await pg.evaluate("""async()=>{S.intro=true; S.t=900; S.cash=4000; save(); await cloudSaveSoon(false,true)}""")
+        rev, owner = DB['row']['rev'], DB['row']['active_dev']
+        claim({'device':'other','device_name':'other'})
+        await pg.evaluate("""async()=>{S.cash=5000; save(); await cloudSaveSoon(false,true)}""")
+        await pg.click('#cgGuestStay')
+        puts = DB['calls'].count('save_put4')
+        await pg.evaluate("cloudSaveSoon(false,true)")
+        check(await pg.evaluate("CLOUD.guest && !CLOUD.ready && S.cash===5000") and DB['calls'].count('save_put4')==puts
+              and DB['row']['active_dev']=='other', 'guest stays local while another device owns the game')
+        DB['row'].update(active_dev=owner, rev=rev+1)
+        await pg.evaluate("cloudSaveSoon(false,true)")
+        check(DB['calls'].count('save_put4')==puts and not await pg.evaluate('CLOUD.ready'),
+              'even the right device cannot resume from a different revision')
+        DB['row']['rev'] = rev
+        await pg.evaluate("cloudSaveSoon(false,true)")
+        check(await pg.evaluate('CLOUD.ready && S.cash===5000') and DB['row']['summary']['cash']==5000
+              and DB['row']['rev']==rev+1 and not DB['hist'] and 'save_claim' not in DB['calls'] and not errs,
+              'guest resumes ordinary saving only on the same device and revision', DB['calls'])
+    finally:
+        await ctx.close()
+
+
 async def upgrade_recovery(br):
     """A legacy page wrote '1' before its first attempt. Preserve even bytes that cannot be decoded."""
-    for broken in (False, True):
+    for scenario in ('legacy', 'damaged', 'late'):
+        broken = scenario == 'damaged'
         DB.update(row=None, side=[], side_reply='ok', hist=[], calls=[])
         ctx, pg, errs = await device(br, TAB)
         try:
@@ -474,7 +505,14 @@ async def upgrade_recovery(br):
               await cloudSaveSoon(false,true); S.t=1570; S.cash=123456; save()}""")
             DB['row'].update(device='phone', device_name='iPhone', active_dev='phone', active_at=time.time()-180)
             # Seed storage before the next script runs, not with the new writer.
-            await pg.evaluate("""broken=>{sessionStorage.setItem('seed_upgrade',broken?'bad':'good')}""", broken)
+            if scenario == 'late':
+                # A legacy tab writes after cloudReceive has checked the mark but before cloudSync.
+                async def mark(route):
+                    await pg.evaluate("localStorage.setItem('dsb_passed_user_sync','1')")
+                    await route.fallback()
+                await pg.route('**/rpc/save_get', mark, times=1)
+            else:
+                await pg.evaluate("broken=>sessionStorage.setItem('seed_upgrade',broken?'bad':'good')", broken)
             await pg.add_init_script("""const seed847=sessionStorage.getItem('seed_upgrade');
                 if(seed847){sessionStorage.removeItem('seed_upgrade');
                   localStorage.setItem('dsb_passed_user_sync',seed847==='bad'?'2':'1');
@@ -506,7 +544,7 @@ async def upgrade_recovery(br):
                 choice = await pg.locator('#cgHere').is_visible()
                 check(choice and await pg.evaluate("JSON.parse(saveRaw()).cash===123456 && passState()==='2'") and
                       not DB['side'] and '123 456' in await pg.inner_text('#cgHere') and '111 111' in await pg.inner_text('#cgCloud'),
-                      'legacy mark 1 cannot silently replace unsent progress')
+                      'legacy mark 1 cannot silently replace unsent progress: '+scenario)
                 if not choice: continue
                 await pg.click('#cgCloud')
             await pg.wait_for_function(READY+' && S.cash===111111',timeout=120000)
@@ -711,6 +749,7 @@ async def main():
         await skipped_transfer(br)
         await serialization_failure(br)
         await recovery_options(br)
+        await guest_resume(br)
         await upgrade_recovery(br)
         await late_retry(br)
         await delayed_handoff(br)

@@ -93,12 +93,13 @@ const secStep = s => s < 0 ? '?' : s < 30 ? '<30 s' : s < 300 ? '<5 min' : s < 3
 function cloudLost(why){
   if (CLOUD.lost || CLOUD.out || CLOUD.guest || !CLOUD.on || !CLOUD.user || CLOUD.user.guest) return;
   CLOUD.lost = {why, at:Date.now()}; try { localStorage.setItem(lostKey(), String(CLOUD.lost.at)); } catch (e){}
+  if (CLOUD.starting) return;   // The startup gate owns sign-in until a game has been selected.
   const s = t => t ? Math.round((Date.now() - t) / 1000) : -1;
   console.error(new Error('Innloggingen gikk ut midt i spillet (' + why + ', ' + (appMode() ? 'app' : 'fane') + ', synlig ' + secStep(s(CLOUD.visAt)) + ', lagret ' + secStep(s(CLOUD.okAt)) + ')'));
   cloudStatus('lost'); cloudLostShow();
 }
 function cloudLostShow(){
-  if (!CLOUD.lost || document.getElementById('cloudGate')) return;
+  if (CLOUD.starting || !CLOUD.lost || document.getElementById('cloudGate')) return;
   cloudGateShow('<p class="cg-lead">' + cloudL('Innloggingen har gått ut', 'Your sign-in has run out') + '</p><p class="cg-small">' +
     (typeof SAVEFULL !== 'undefined' && SAVEFULL.at   // (the device would not take the save either, steg 227: never «safe on this device» then)
       ? cloudL('Enheten har ikke plass til å lagre spillet, så det du har spilt siden sist, er ikke lagret noe sted. Logger du inn nå, blir det ikke med. Rydd plass i nettleseren først hvis du kan.',
@@ -345,6 +346,7 @@ async function cloudGate(){
     document.getElementById('cgUp').onclick = () => CLOUD.ak.signUp();
     return new Promise(() => {});
   }
+  CLOUD.starting = true;
   try { localStorage.setItem(CLOUD_SIGNED, '1'); } catch (e){}   // (a full storage must not stop the start, steg 227)
   // back from registering as a guest: what the guest had moves to the account first, so the save below is the guest's game
   const gc = (() => { try { return JSON.parse(localStorage.getItem(GUEST_CODE) || 'null'); } catch (e){ return null; } })();
@@ -368,13 +370,19 @@ async function cloudGate(){
   try {
     if (sessionStorage.getItem('dsb_force')) CLOUD.forceNext = true;   // a game taken back (cloudRestore); the mark goes once the account is read, so «Prøv igjen» keeps it
     const cs = await cloudReceive(false, false);
+    if (CLOUD.lost) throw new Error('sign-in lost');
+    // A verified closed account has device play and appeals, never a claim or a cloud save.
+    // Keep ready false even if the closure is lifted mid-session. A fresh start must claim first.
+    if (CLOUD.banned){ CLOUD.starting = false; cloudGateHide(); return; }
     // (a game the player took back on purpose goes on, whatever the account has: its first save replaces the account's, kept in the history)
     if (typeof banCheck === 'function') banCheck(true);   // a closed account (steg 180): asked beside the start, not waited for (the first save is minutes away, and a save refused asks again)
     if (cs && cs.data && !CLOUD.forceNext) await cloudSync(cs); else if (cs && cs.data){ syncSet(cs.saved_at, 0); aheadSet(false); }
+    if (CLOUD.lost) throw new Error('sign-in lost');
     try { sessionStorage.removeItem('dsb_force'); } catch (e){}
     CLOUD.ready = true;
   } catch (e){ fail = e; }
-  if (fail) await cloudStartFail(fail);
+  if (fail) return cloudStartFail(fail);
+  CLOUD.starting = false;
   cloudGateHide();
 }
 
@@ -399,8 +407,16 @@ const syncWhyText = w => cloudL(...(SYNC_WHY[w] || SYNC_WHY.annet));
 const cloudEvAny = (k, d) => { if (CLOUD.sid) cloudEv(k, d); else cloudEvLater(k, d); };
 // Retrying or opening support must never bypass the account check.
 function cloudStartFail(e){
-  const why = cloudWhy(e);
+  const why = CLOUD.lost ? 'innlogging' : cloudWhy(e);
   cloudEvLater('sync_fail', {why, at:'start'});
+  if (why === 'innlogging' && CLOUD.ak && !CLOUD.guest && CLOUD.user){
+    // cloudRelog saves before leaving a running game. At startup there is no loaded game to save.
+    cloudGateShow('<p class="cg-lead">' + syncWhyText(why) + '</p><div class="cg-btns">' +
+      cloudBtn('cgIn', cloudL('Logg inn', 'Sign in'), true) + cloudBtn('cgRetry', cloudL('Prøv igjen', 'Try again')) + '</div>');
+    document.getElementById('cgIn').onclick = () => CLOUD.ak.signIn();
+    document.getElementById('cgRetry').onclick = () => location.reload();
+    return new Promise(() => {});
+  }
   if (why !== 'nett') errOp(e, 'SAVE_START_FAILED: oppstarten fikk ikke lest kontoen', 'cloud', 'start', 'skipped', 'failed');
   cloudGateShow('<p class="cg-lead">' + cloudL('Får ikke kontakt med kontoen', 'Cannot reach your account') + '</p><p class="cg-small">' + syncWhyText(why) + ' ' +
     cloudL('Du trenger nett for å spille. Prøv igjen når du har kontakt. Ikke slett lagrede data på enheten.',
@@ -572,6 +588,7 @@ function cloudPick(here, cloud, opt){
 
 // ---------- after the start: hooks, measurements, the save ----------
 function cloudStart(){
+  if (CLOUD.banned && typeof banShow === 'function') banShow();
   // what the start chose between two games, told once the game is up (cloudKeptNote)
   try { const n = sessionStorage.getItem('dsb_note'); if (n){ sessionStorage.removeItem('dsb_note'); setTimeout(() => toast(n), 1500); } } catch (e){}
   try { const w = sessionStorage.getItem('dsb_warn'); if (w){ sessionStorage.removeItem('dsb_warn'); setTimeout(() => strikeShow(w), 1500); } } catch (e){}   // (steg 180: ui/10w-fix.js)
@@ -1018,6 +1035,7 @@ function cloudStatusText(){
         : L2('Det lagres på kontoen i stedet, hvert halve minutt så lenge du har nett. Klokkeslettet for siste lagring kommer her.', 'It is saved to your account instead, every half minute as long as you are online. The time of the last save will show here.'))
       : L2('Spillet er ikke lagret noe sted akkurat nå. Ikke lukk spillet.', 'The game is not saved anywhere right now. Do not close the game.'));
   }
+  if (CLOUD.guest && CLOUD.pausedGuest) return L2('Gjestespillet kan bare lagres på denne enheten nå.', 'Your guest game can only be saved on this device now.');
   if (navigator.onLine === false || CLOUD.stat === 'offline') return L2('Ikke lagret i skyen ennå: ingen nett. Spillet lagres på kontoen så snart du er på nett igjen. Vent med å bytte enhet til det står «Lagret».', 'Not saved to the cloud yet: no network. The game is saved to the account as soon as you are online again. Wait with switching devices until it says «Saved».');
   if (CLOUD.stat === 'banned' || CLOUD.banned) return L2('Kontoen er stengt: spillet lagres bare på denne enheten.', 'The account is closed: the game is saved on this device only.');
   if (CLOUD.on && !CLOUD.ready && !CLOUD.guest) return L2('Uten kontakt med kontoen: spillet lagres bare på denne enheten til kontoen svarer igjen. Vent med å bytte enhet til det står «Lagret».', 'No contact with your account: the game is saved on this device only until the account answers again. Wait to switch device until it says «Saved».');
@@ -1226,6 +1244,22 @@ function cloudBehind(failed, e){
   else if (CLOUD.behind.why !== why){ CLOUD.behind.why = why; syncBanner(); }
 }
 async function cloudSaveSoon(closing, manual){
+  // A guest cannot take control from another device. Only resume ordinary, revision-checked
+  // writes if the server already has this same guest, device and unchanged revision again.
+  if (CLOUD.guest && CLOUD.pausedGuest && !closing && !TAB.held && !CLOUD.saving && tabMine() &&
+      !SAVE_OFF && !CLOUD.banned && !CLOUD.forceNext && !CLOUD.noPut4 && !CLOUD.noPut3 &&
+      Number.isSafeInteger(TAB.rv) && navigator.onLine !== false && !document.hidden){
+    CLOUD.saving = true;
+    try {
+      const h = await cloudRpc('save_head', {});
+      if (h && h.active_dev === deviceId() && h.rev === TAB.rv && CLOUD.guest &&
+          CLOUD.user && CLOUD.user.id === CLOUD.pausedGuest && (guestGet() || {}).id === CLOUD.pausedGuest && tabMine()){
+        CLOUD.pausedGuest = null;
+        CLOUD.ready = true;
+      }
+    } catch (e){ /* Keep the device copy and retry on the next save. */ }
+    finally { CLOUD.saving = false; }
+  }
   if ((CLOUD.lost || CLOUD.on && !CLOUD.ready) && manual){ save(); cloudStatus(CLOUD.lost ? 'lost' : 'unsure'); return; }   // (the sign-in ran out: «Lagre nå» saves on the device, and says why not on the account)
   if (!CLOUD.on || !CLOUD.ready || !CLOUD.user || !S.lastReal || CLOUD.saving || cloudChoosing() || TAB.lost || TAB.held || SAVE_OFF || CLOUD.banned || CLOUD.lost) return;   // (CLOUD.lost: the sign-in ran out, cloudLost; SAVE_OFF: another game is about to be loaded here; CLOUD.banned: the account is closed, ui/10w-fix.js banCheck)
   if (manual) save();
@@ -1372,6 +1406,7 @@ async function cloudPassed(h){
   // A guest has no account archive or transferable claim. Never replace the device game.
   if (CLOUD.guest){
     CLOUD.ready = false;
+    CLOUD.pausedGuest = CLOUD.user.id;
     cloudGateShow('<p>' + cloudL('Gjestespillet kan bare lagres på denne enheten nå.', 'Your guest game can only be saved on this device now.') + '</p>' +
       cloudBtn('cgGuestStay', cloudL('Fortsett på denne enheten', 'Continue on this device'), true));
     document.getElementById('cgGuestStay').onclick = () => { if (tabMine()){ TAB.held = false; lastWall = Date.now(); cloudGateHide(); } };
@@ -1551,12 +1586,14 @@ async function transferResolve(cs, decoded, raw){
   return cloudTake(cs, copy, decoded);
 }
 async function cloudReceive(live, now){
+  const startup = CLOUD.starting;
   let strict = live || transferRevision() != null || !!passState();
   for (;;){
     if (!tabMine()) return new Promise(() => {});
     let claiming = true;
     if (strict) cloudGateShow('<p>' + cloudL('Henter spillet ditt …', 'Fetching your game …') + '</p>');
     try {
+      if (startup && CLOUD.lost) throw new Error('sign-in lost');
       if (strict) CLOUD.noBeat = false;
       const cl = await cloudClaim(true);
       claiming = false;
@@ -1599,8 +1636,18 @@ async function cloudReceive(live, now){
       }
       return cs;
     } catch (e){
-      if (!strict && !claiming) throw e;
       if (!tabMine()) return new Promise(() => {});
+      if (startup){
+        if (CLOUD.lost || cloudWhy(e) === 'innlogging') throw e;
+        // ban_block can refuse the UPDATE in save_claim. A 400 alone proves nothing.
+        if (claiming && e && e.message === 'save_claim 400' && typeof banCheck === 'function'){
+          await banCheck(true, true);
+          if (!tabMine()) return new Promise(() => {});
+          if (CLOUD.lost) throw e;
+          if (CLOUD.banned) return null;
+        }
+      }
+      if (!strict && !claiming) throw e;
       // Transport outages keep the gate shut. Report malformed replies and unexpected failures.
       if (!['nett', 'tid', 'server'].includes(cloudWhy(e))) errOp(e, 'SAVE_FETCH_FAILED: spillet kunne ikke hentes fra kontoen', 'cloud', 'fetch', 'skipped', 'failed');
       await transferChoice(cloudL('Fikk ikke hentet spillet', 'Could not get your game'),
