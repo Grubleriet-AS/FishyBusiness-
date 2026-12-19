@@ -66,4 +66,37 @@ export default function (t){
   ];
   for (const [bare, before, after] of seqs)
     t.eq(run(bare, before, after, NEW, OLD), run(bare, before, after, OLD, OLD), 'den gamle koden leser lagringen som sin egen: ' + JSON.stringify(before));
+  // Jobs done in the same minute are all taken off the queue before the first is finished (05-vessels.js): the tubs the
+  // others kept bare must not be dropped meanwhile. Found by Codex and the control on e9cacb81e.
+  const same = (lk, bare, n, baited, ops, order, reloadFirst) => {
+    fresh(0); const X = S.pgear.lines[lk]; Object.assign(X, {n, baited, bare, bt:{sild:baited}});
+    for (const [op, k] of ops) t.ok(!(op === 'egn' ? K.egnSelf(lk, k, 'sild') : K.stripSelf(lk, 'sild', k)), op + ' ' + k + ' godtatt');
+    if (reloadFirst) reload();
+    const Y = S.pgear.lines[lk], done = order.map(i => S.jobs[i]); S.jobs = S.jobs.filter(j => !done.includes(j)); done.forEach(j => K.gearJob(j));
+    return [Y.n, Y.baited, K.egnDeckBare(Y), K.egnFreeAuto(Y)];
+  };
+  for (const lk of ['hyse', 'bank']) for (const rl of [false, true]){
+    const nm = ' (' + lk + (rl ? ', etter lagring' : '') + ')';
+    t.eq(same(lk, 12, 12, 0, [['egn',1],['egn',1]], [0,1], rl), [12,2,10,0], 'to egnejobber ferdige i samme minutt holder ti bare' + nm);
+    t.eq(same(lk, 12, 12, 0, [['egn',1],['egn',1]], [1,0], rl), [12,2,10,0], 'samme, i motsatt rekkefølge' + nm);
+    t.eq(same(lk, 12, 12, 0, [['egn',1],['egn',2],['egn',3]], [0,1,2], rl), [12,6,6,0], 'tre egnejobber i samme minutt' + nm);
+    t.eq(same(lk, 5, 8, 0, [['egn',4],['egn',4]], [0,1], rl), [8,8,0,0], 'tre frie og fem bare, begge ferdige i samme minutt' + nm);
+    t.eq(same(lk, 8, 12, 4, [['egn',2],['strip',2]], [0,1], rl), [12,4,8,0], 'egning og rensing ferdige i samme minutt' + nm);
+    t.eq(same(lk, 8, 12, 4, [['egn',2],['strip',2]], [1,0], rl), [12,4,8,0], 'rensing og egning ferdige i samme minutt' + nm);
+    t.eq(same(lk, 6, 12, 4, [['strip',2],['egn',3],['egn',3]], [1,0], rl), [9,5,4,0], 'egning og rensing ferdige mens en egnejobb står igjen' + nm);
+  }
+  // a strip that goes straight on to baiting (then), done in the same minute as a baiting job of the same size
+  for (const order of [[1,0],[0,1]]){
+    fresh(0); Object.assign(L(), {n:12, baited:4, bare:6, bt:{sild:4}});
+    t.ok(!K.egnSelf('hyse', 4, 'sild') && !K.stripSelf('hyse', 'sild', 4, 'sild'), 'egning av fire og rensing av fire som egnes på nytt');
+    const done = order.map(i => S.jobs[i]); S.jobs = S.jobs.filter(j => !done.includes(j)); done.forEach(j => K.gearJob(j));
+    t.eq([L().n, L().baited, K.egnDeckBare(L()), K.egnFreeAuto(L()), S.jobs.map(j => j.returnBare)], [8,4,4,0,[0]], 'rensing med ny egning i samme minutt som en egnejobb, rekkefølge ' + order);
+  }
+  // an older save, two jobs with no mark of their own done in the same minute
+  fresh(12); L().n = 10; S.jobs = [1, 1].map(n => ({kind:'egn', lk:'hyse', n, h:1, bait:'sild'})); S.pgear.shore = [1, 1].map(n => ({kind:'egnself', lk:'hyse', n, bait:'sild'}));
+  { const done = S.jobs; S.jobs = []; done.forEach(j => K.gearJob(j)); }
+  t.eq([L().n, L().baited, K.egnDeckBare(L()), K.egnFreeAuto(L())], [12,2,10,0], 'eldre lagring: to jobber ferdige i samme minutt');
+  // one of two jobs done here, the other called off after a rollback: the old code takes the first entry that fits
+  fresh(5); NEW.egn(4); NEW.egn(4); NEW.done(0); reload(); OLD.cancel(0);
+  t.eq([L().n, L().baited, OLD.deck()], [8,4,4], 'en ferdig her, den andre avbrutt etter tilbakerulling');
 }
