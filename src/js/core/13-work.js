@@ -181,7 +181,7 @@ function workCtx(as){
   // (lying still, the minute the engine runs her back up over the ground, to her gear or holds her off the land, someone is at the helm:
   // 16b-dyn.js lieDrift, b.lieHelm; Jonas 15.11.2026, never by herself)
   const lieHelm = as !== 'fishing' && (s === 'fishing' || s === 'idle') && !g && !b.anch && !b.port && b.lieHelm != null && S.t - b.lieHelm <= 1;
-  return {s, stop, mp, fort:!!mp, ror:s === 'sailing' || s === 'unmooring' || s === 'engine' || mp === 'in' || mp === 'lines' || mp === 'out' || lieHelm, lieHelm, fiske:s === 'fishing' && !g && !stop, haling:!!g && !stop, gk, setting:!!g && g.op === 'set' && (gk === 'line' || gk === 'garn') && !g.auto,
+  return {s, stop, deckEnd:stop && !!b.deckEnd, mp, fort:!!mp, ror:s === 'sailing' || s === 'unmooring' || s === 'engine' || mp === 'in' || mp === 'lines' || mp === 'out' || lieHelm, lieHelm, fiske:s === 'fishing' && !g && !stop, haling:!!g && !stop, gk, setting:!!g && g.op === 'set' && (gk === 'line' || gk === 'garn') && !g.auto,
     blogg:!!g && g.op === 'haul' && gk !== 'teine' && !stop && s !== 'aground', gutKg:cg ? gut : 0, iceKg:icing ? gut + ice : 0,
     sort:!!g && gk === 'teine' && g.op === 'haul', hands:g && gk === 'garn' && g.op === 'haul' ? 2 : 1, sloy:deck && gut > 0.01, is:deck && icing && (ice > 0.01 || gut > 0.01), iceNow:icing ? ice : 0, kokk:as !== 'fishing' && mealDue(), pause:true};
 }
@@ -376,7 +376,7 @@ function workAssign(as){
   // stopped before leaving the grounds, deckEnd, the worn out leave with it ungutted as before)
   const stopGo = p => (p.st === 'pause' || (alone && p.st === 'haling')) && !pRest(p) && (ctx.sloy || ctx.is), stopK = () => ctx.sloy && room('sloy') ? 'sloy' : ctx.is && room('is') && iceOpen() ? 'is' : null;
   if (ctx.stop) for (const p of P) if (stopGo(p) && pTired(p) < 0.85){ const k = stopK(); if (k) put(p, k, 'stop'); }
-  if (ctx.stop && !S.boat.deckEnd && !cnt('sloy') && !cnt('is')){ const q = P.find(p => !p.c && stopGo(p)), k = q && stopK(); if (k) put(q, k, 'stop'); }
+  if (ctx.stop && !ctx.deckEnd && !cnt('sloy') && !cnt('is')){ const q = P.find(p => !p.c && stopGo(p)), k = q && stopK(); if (k) put(q, k, 'stop'); }
   // the reels standing with nobody at them while she jigs (tilbakemelding #900, 08.12.2026, the havsjark with two hands: «står 2 stk og
   // sløyer og ingen og fisker»): the tub fills faster than the table guts, so the hands see to it first, and the reels wait. Measured on
   // 09.12.2026 over 108 runs of ten hours (2 to 8 reels, 1 to 4 hands, with and without you, three catch rates): sending a hand to the
