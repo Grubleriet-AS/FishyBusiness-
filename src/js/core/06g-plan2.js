@@ -15,7 +15,24 @@ const DRP2 = {
   work:{sett:{line:5 / 60, garn:1 / 60, teine:1 / 60}, trekk:{line:20 / 60, garn:4.3 / 60, teine:1 / 60}},   // hours a unit, the engine's own pace (measured 26.10.2026)
   landH:1, stockH:10 / 60, legF:1.25, full:0.8, freshLand:65, jigMin:0.5, placesMax:12, fcH:5, cutH:3,                     // the forecast she goes out on: the next 5 hours; a haul due within 3 hours is still done when the day is cut
   rest:{quay:8, night:12},                                                             // the crew's fatigue an hour of rest without bunks (04-crew.js crewTick); with bunks or a rorbu RORBU.rate (p2RestRate)
-  egn:{selfH:1 / 3, coop:[0, 1, 2, 2.5, 3, 3.5, 4], shedH:3, shedPer:1 / 3},           // baiting: a third of an hour a tub by one hand, the shed 3 h plus 20 min a tub
+  egn:{selfH:1 / 3, coop:[0, 1, 2, 2.5, 3, 3.5, 4], shedH:3, shedPer:1 / 3,
+    // Try the same order as plan2Egn on a copy. With two batches the preferred stock only needs to cover
+    // the first, the second or both. Recheck at the plant, since the stock and the tubs may have changed.
+    missing(pg, hyse, bank){
+      const pref = BAITS[pg.baitPref] ? pg.baitPref : 'makrell', stock = baitOf(pg);
+      const a = hyse * LINE_KINDS.hyse.baitKg, b = bank * LINE_KINDS.bank.baitKg;
+      for (const target of [0, Math.min(a, b), Math.max(a, b), a + b]){
+        const extra = Math.max(0, target - (stock[pref] || 0)), bait = {...stock, [pref]:(stock[pref] || 0) + extra};
+        const enough = [a, b].every(kg => {
+          if (!kg) return true;
+          const key = baitPick({bait, baitPref:pref}, kg);
+          if (!key) return false;
+          bait[key] -= kg; return true;
+        });
+        if (enough) return extra;
+      }
+      return a + b;
+    }},
   soak:{line:[4, 6, 20, 30], garn:[8, 12, 36, 60], teine:[18, 24, 60, 96]}, soakDef:{line:8, garn:24, teine:48},   // (the nets a day: 16 hours, tried with ST1 30.11.2026, sent a day plan out twice a day, in the
   // morning to set and at night to haul (driftsplan2kyst, Bodø and Hammerfest); at 24 hours she hauls and sets on one trip, and the nets
   // hold 99 % of their most then)
@@ -136,7 +153,7 @@ function plan2State(o){
   const V = VESSELS[b.type] || {};
   return {H:S.t / 60, at, hold, cap:capHold(), fresh:S.hold.length ? Math.min(...S.hold.map(x => x.fresh)) : 100,
     sets:mySets().map(s => ({fid:s.fid || null, kind:s.kind, n:s.n, tSet:s.tSet, x:setMid(s).x, y:setMid(s).y, a:{x:s.a.x, y:s.a.y}, b:{x:s.b.x, y:s.b.y}})),
-    aboard:{line:{n:(pg.lines.hyse.n || 0) + (pg.lines.bank.n || 0), baited:(pg.lines.hyse.baited || 0) + (pg.lines.bank.baited || 0), kinds:{hyse:{n:pg.lines.hyse.n || 0, baited:pg.lines.hyse.baited || 0}, bank:{n:pg.lines.bank.n || 0, baited:pg.lines.bank.baited || 0}}}, garn:pg.nets.reduce((a, l) => a + l.n, 0), teine:potsAboard(pg), bait:Object.values(baitOf(pg)).reduce((a, v) => a + v, 0)},
+    aboard:{line:{n:(pg.lines.hyse.n || 0) + (pg.lines.bank.n || 0), baited:(pg.lines.hyse.baited || 0) + (pg.lines.bank.baited || 0), kinds:{hyse:{n:pg.lines.hyse.n || 0, baited:pg.lines.hyse.baited || 0, bare:pg.lines.hyse.bare || 0}, bank:{n:pg.lines.bank.n || 0, baited:pg.lines.bank.baited || 0, bare:pg.lines.bank.bare || 0}}}, garn:pg.nets.reduce((a, l) => a + l.n, 0), teine:potsAboard(pg), bait:Object.values(baitOf(pg)).reduce((a, v) => a + v, 0)},
     crew:crewAboard(null, true).map(c => ({name:c.name, fat:c.fatigue || 0, sk:!!c.sk, mate:!!c.mate, rate:6 * (1.4 - 0.16 * ((c.attr && c.attr.uth) || 2.5)) * ((BOAT.fx && BOAT.fx.fat) || 1) * (V.fac && V.fac.house === 'open' ? 1.1 : 1)})),   // fatigue an hour of fishing (04-crew.js crewTick)
     me:{aboard:meAboard(), energy:S.energy == null ? 100 : S.energy, homeRate:p2MeRate(o.home, !!o.homeA), anchRate:p2MeRate(null, true)}, bunks:V.berths || 0, house:!!V.watch, crewMax:V.crewMax || 0, v:BOAT.vcruise || 7,
     homeRest:plan2RestOk(o.home), homeShed:!!(portById(o.home) || {}).mottak, dayIndex:o.t0 == null ? 0 : Math.floor((S.t - o.t0) / 1440),
@@ -332,13 +349,15 @@ function planDay(o, H0, st){
   const mustFresh = st.hold > 0.5 && keepF(keepDay(st.fresh) + 1) < DRP2.freshLand, L = o.land || {when:'full'};
   const willFish = (jig && (jigs.length || preJigs.length || dueToday.length)) || dueToday.length > 0;
   const land = watch ? false : fetch ? (st.sets.length > 0 || st.hold > 0.5) : L.when === 'trip' ? (willFish || st.hold > 0.5) : L.when === 'days' ? (p2LandsToday(o, st.dayIndex) && (willFish || st.hold > 0.5)) || st.hold >= DRP2.full * st.cap || mustFresh : st.hold >= DRP2.full * st.cap || mustFresh;
-  const lineUn = kind === 'line' ? st.aboard.line.n - st.aboard.line.baited + dueToday.reduce((a, p) => a + (p.s ? p.s.n : 0), 0) : 0;
-  // (the line is baited kind by kind, each with bait of one kind, as plan2Egn does (10-gear.js egnSelf, baitPick): 20 kg herring and 20 kg
-  // mackerel do not bait eight haddock tubs, #1419, but do bait four haddock and four bank tubs, Codex on PR #851; lnK the kg it lacks, as plan2Bait buys)
-  let lnK = 0; if (kind === 'line' && lineUn >= 1){ const pg = S.pgear || newPGear(), B = Object.assign({}, baitOf(pg)), K = st.aboard.line.kinds, Ln = st.aboard.line, un = K ? {hyse:K.hyse.n - K.hyse.baited, bank:K.bank.n - K.bank.baited} : {hyse:Ln.n - Ln.baited, bank:0};
+  // A stripped tub the player wants to keep bare is never part of an automatic order (#1419).
+  let lineUn = 0, lnK = 0;
+  if (kind === 'line'){
+    const L = st.aboard.line, K = L.kinds;
+    const un = K ? {hyse:egnFreeAuto(K.hyse), bank:egnFreeAuto(K.bank)} : {hyse:egnFreeAuto(L), bank:0};
+    lineUn = un.hyse + un.bank;
     for (const p of dueToday) if (p.s) un[p.q.lk === 'bank' ? 'bank' : 'hyse'] += p.s.n;
-    let ok = true, kgAll = 0; for (const lk of ['hyse', 'bank']){ if (un[lk] < 1) continue; const kg = un[lk] * LINE_KINDS[lk].baitKg, bk = baitPick({bait:B, baitPref:pg.baitPref}, kg); kgAll += kg; if (bk) B[bk] -= kg; else ok = false; }
-    if (!ok || st.aboard.bait < kgAll - 1e-6) lnK = Math.max(1, kgAll - (baitOf(pg)[pg.baitPref] || 0)); }
+    if (un.hyse || un.bank) lnK = DRP2.egn.missing(S.pgear || newPGear(), un.hyse, un.bank);
+  }
   const needBait = (kind === 'teine' && (st.aboard.teine + potsSea) >= 1 && st.aboard.bait < baitRound - 1e-6) || lnK > 0, toM = (land || needBait) && !!plan2P(o, 'M');
   const tailH = () => { let h = 0, a = at, ap = atPort; for (const p of dueToday){ if (p.done) continue; h += legH(a, ap, p.q, null) + p.q.n * (W.trekk[kind] + W.sett[kind]); a = p.q; ap = null; }
     if (toM){ h += legH(a, ap, plan2P(o, 'M'), o.M) + (land ? DRP2.landH : 0) + (needBait ? DRP2.stockH : 0); a = plan2P(o, 'M'); ap = o.M; }
@@ -382,7 +401,7 @@ function planDay(o, H0, st){
     else { const H = plan2P(o, 'H'), hp = plan2Port(o, 'H'); go(H, hp); steps.push({t, k:'hjem', port:o.home, anchor:!!o.homeA}); }
     const home = t;
     let ready2 = home;
-    if (kind === 'line'){ const un = Math.max(0, st.aboard.line.n - st.aboard.line.baited + hauledLine); if (un >= 1){ const hands = Math.max(1, st.crew.length + (st.me.aboard ? 1 : 0)), coop = DRP2.egn.coop[Math.min(hands, DRP2.egn.coop.length - 1)];
+    if (kind === 'line'){ const un = lineUn + hauledLine; if (un >= 1){ const hands = Math.max(1, st.crew.length + (st.me.aboard ? 1 : 0)), coop = DRP2.egn.coop[Math.min(hands, DRP2.egn.coop.length - 1)];
       const where = st.homeShed && !(multi && !last) ? 'egnebu' : 'mannskapet', h = where === 'egnebu' ? DRP2.egn.shedH + un * DRP2.egn.shedPer : un * DRP2.egn.selfH / coop; ready2 = home + h; steps.push({t:home, k:'egning', where, n:un, ready:ready2}); } }
     // (Skippertak: tired only by the hours after it runs out, from rested; skH the hour it ends)
     const skH = p2SkipH(), seaH = home - H0, awakeH = skH > H0 ? Math.max(0, home - skH) : seaH, fatEnd = (skH > H0 ? 0 : fat0) + awakeH * (st.crew.length ? Math.max(...st.crew.map(c => c.rate || DRP2.fatH)) : DRP2.fatH), rate = multi && !last ? p2RestRate('anker') : st.homeRest ? p2RestRate('bunks') : p2RestRate('quay');
