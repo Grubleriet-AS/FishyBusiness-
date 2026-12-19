@@ -1354,7 +1354,10 @@ function bycConf(){ const b = S.boat, by = {}; let kg = 0, left = S.hold.reduce(
 // your own bites are read as they come aboard. The operations plan fishes through the same functions, so the same rule holds there (V-C).
 // A marked lot is confiscated without compensation at the landing (sell, confPay in 03l-room.js); a lot without the mark (also every lot from before the
 // rule, V-D) gets it as before. Species the sales organisation never confiscates (king crab, the wrasse with its count) are never marked.
-const TI = {share:0.5};
+// (tilbakemelding #1563, 19.12.2026) and only where the sounder shows the species when it is picked: its kg an hour against its own level
+// (heatShown, HEATSC in 12-heat.js) at the first colour (10, HEAT_STEPS in ui/03c-heat.js) or over. Off Smøla in July mackerel stood at
+// 18 kg an hour against 14.5 of the bottom fish, «mostly mackerel», but the sounder with mackerel picked was white (6.3 on its scale)
+const TI = {share:0.5, seen:10};
 // the sounder's «all fish» counts this species (heatSample: cod, haddock, saithe and the Greenland halibut, and every other bottom fish)
 const tiInAll = sp => SP.includes(sp) && ([0, 1, 2, 4].includes(HEATI[sp]) || !SPECIES[sp].ocean);
 // the species that are at least TI.share of what the sounder measures at p at the hour H (at most two)
@@ -1362,7 +1365,7 @@ function tiMain(p, H){
   const q = denPlace(p); if (!q) return [];
   const T = denTime(H), own = {}; let all = 0;
   for (const sp of SP.concat(SHELL)){ const d = denSp(sp, q, H, T); if (!(d > 0)) continue; own[sp] = d; if (tiInAll(sp)) all += d; }
-  const out = []; for (const sp in own){ const den = all + (tiInAll(sp) ? 0 : own[sp]); if (den > 0 && own[sp] / den >= TI.share) out.push(sp); }
+  const out = []; for (const sp in own){ const den = all + (tiInAll(sp) ? 0 : own[sp]); if (den > 0 && own[sp] / den >= TI.share && 30 * own[sp] * (HEATSC[sp] || 1) >= TI.seen) out.push(sp); }
   return out;
 }
 // the quota for sp is full: kg more of it in the hold, and landConf would confiscate some of the species if she landed now
