@@ -843,12 +843,17 @@ async def banned_full(br):
                                        body=json.dumps({'ok': True, 'banned': True, 'at': iso(), 'max': 3, 'why': 'admin'}))
         await pg.route('https://sb.test/rest/v1/rpc/save_claim', banned)
         await pg.route('https://sb.test/rest/v1/rpc/ban_state', banned)
-        await pg.evaluate("()=>{ window.beforeBan = true; }")
+        # (lastSave now: no autosave for 5 s, so the strip read below is what the closure itself drew, not the next failed save)
+        await pg.evaluate("()=>{ window.beforeBan = true; lastSave = Date.now(); }")
         await pg.click('#cgPlay')
         try:
             await pg.wait_for_function("typeof BAN !== 'undefined' && BAN.shown && !TAB.held", timeout=120000)
         except Exception:
             pass
+        # (Codex 19.12.2026, on fd6189b31: the strip still promised the account for up to 5 s after the closure)
+        strip = await pg.evaluate("(document.getElementById('syncBanner')||{}).innerText || ''")
+        check('lagres på kontoen' not in strip and 'Rydd plass i nettleseren' in strip and 'ikke lagret noe sted' in strip,
+              'the strip says at once that the game is saved nowhere, not that the account takes it', strip)
         await pg.wait_for_timeout(1500)
         r = await pg.evaluate("""()=>({same:!!window.beforeBan, cash:typeof S !== 'undefined' && S.cash, held:typeof TAB !== 'undefined' && TAB.held,
           shown:typeof BAN !== 'undefined' && BAN.shown, card:(document.getElementById('modal')||{}).innerText || '',
