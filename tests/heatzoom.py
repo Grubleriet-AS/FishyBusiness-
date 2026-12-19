@@ -4,16 +4,22 @@ ring is thousands of pixels and the blur hundreds, painted anew every 100 ms whi
 in portrait on a phone-like screen (two device pixels a CSS pixel), off Trøndelag with the simple sounder and the sonar:
 - a paint of the heat (with the canvas flushed) far in costs no more than at the plotter's usual zoom (twice that, or 40 ms);
 - it looks the same as before: the heat picture painted the old way (blur in screen pixels) and the new differ by under 2 of 255 on
-  average per channel, at a zoom between and at ZMAX;
+  average per channel, at ten zoom levels up to ZMAX;
 - a zoom in and out, 1.5 s each way, holds no frame up longer with the heat on than with the echo sounder off (plus 150 ms).
 Prints OK or FEIL per check, then the page errors.
 """
-from _env import GAME, boot
+from _env import boot
 import asyncio, json
 from playwright.async_api import async_playwright
 
 
+failures = 0
+
+
 def check(ok, what, extra=''):
+    global failures
+    if not ok:
+        failures += 1
     print(('OK  ' if ok else 'FEIL') + ' ' + what + (('  ' + str(extra)) if extra else ''))
 
 
@@ -58,23 +64,33 @@ async def main():
         errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
         await boot(pg)
         await pg.wait_for_function("typeof DEPTH !== 'undefined' && DEPTH", timeout=60000)
+        # The start harbour can be hundreds of km away. Load the fishing ground before isLand or the first sample.
+        await pg.evaluate('() => mapNeed(P(63.85, 9.3), MAPD.simR)')
         for tier in ('basic', 'sonar'):
             r = json.loads(await pg.evaluate(SETUP, [tier, True])); await pg.wait_for_function(DONE, timeout=30000); await pg.wait_for_timeout(500)
             check(not r['land'] and r['tier'] == tier, f'{tier}: båten fisker på sjøen utenfor Trøndelag med {tier}', r)
             z0, zmax = await pg.evaluate('[MAP_H / 9, ZMAX]')
             usual = await pg.evaluate(COST, z0); far = await pg.evaluate(COST, zmax)
             check(far <= max(40, 2 * usual), f'{tier}: varmen tegnes helt inne (ZMAX) like raskt som på vanlig zoom (høyst det doble, eller 40 ms)', {'vanlig ms': round(usual, 1), 'ZMAX ms': round(far, 1)})
-            for z, name in ((40, 'z 40'), (zmax, 'ZMAX')):
+            for z in (40, 60, 80, 100, 120, 160, 200, 240, 280, zmax):
+                name = 'ZMAX' if z == zmax else f'z {z}'
                 r = json.loads(await pg.evaluate(LOOK, z))
                 check(r['diff'] < 2 and r['on'] > 0.02 and abs(r['on'] - r['ref']) < 0.01, f'{tier}: varmen ser ut som før ved {name} (snittavvik under 2 av 255)', {k: round(v, 3) for k, v in r.items()})
-            await pg.screenshot(path=f'tests/out/heatzoom_{tier}.png')
-            # (the echo sounder off first, after a sweep that paints the chart's tiles and coast once, so both runs find the same left)
+            await pg.screenshot(path=f'heatzoom_{tier}.png')
+            # Warm the chart once. Toggle only the instruments between measured sweeps. Reopening the plotter
+            # only for the second sweep also resets the view, stock and base layers on that side of the comparison.
             await pg.evaluate(SETUP, [tier, False]); await pg.wait_for_timeout(500); await pg.evaluate(SWEEP)
+            check(await pg.evaluate("heatCv.dataset.on === ''"), f'{tier}: varmelaget er av under referansemålingen')
             without = await pg.evaluate(SWEEP)
-            await pg.evaluate(SETUP, [tier, True]); await pg.wait_for_function(DONE, timeout=30000); await pg.wait_for_timeout(500)
+            await pg.evaluate("() => { S.settings.echo = S.settings.sonar = true; heatReset(); heatTick(); }")
+            await pg.wait_for_function(DONE, timeout=30000)
+            await pg.wait_for_function('tier => heatCv.dataset.on === tier', arg=tier, timeout=30000)
+            check(await pg.evaluate('heatCv.dataset.on') == tier, f'{tier}: varmelaget er på før zoom')
             with_heat = await pg.evaluate(SWEEP)
+            check(await pg.evaluate('heatCv.dataset.on') == tier, f'{tier}: varmelaget er fortsatt på etter zoom')
             check(with_heat <= without + 150, f'{tier}: zoom inn og ut holder ingen skjermramme lenger med varmen på enn uten (+150 ms)', {'med ms': round(with_heat), 'uten ms': round(without)})
-        print(errs)
+        check(not errs, 'ingen sidefeil', errs)
         await b.close()
 
 asyncio.run(main())
+raise SystemExit(1 if failures else 0)

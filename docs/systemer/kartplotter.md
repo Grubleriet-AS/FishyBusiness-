@@ -5,6 +5,8 @@
 ## 4.10 Sjøkartet i 2D (kystplanen, fase K7, 02.10.2026)
 
 - **Zoom:** fra hele landet (`ZMIN = MAP_H / 1800`, utsnittet 1 800 km høyt) til en havn (`ZMAX = 320` fra 11.11.2026, før 160, en halv kilometer). `view.z` er fortsatt målt mot `MAP_H` (Senja-boksen).
+- **Varmekart ved stor zoom (#1420).** Ved stor zoom gjør `heatPaint` uskarpheten på et mellomliggende bilde og skalerer det opp. Enkelt ekkolodd har skarpe fargetrinn og bruker 24 piksler per rute. CHIRP og sonar bruker 12. Ved minst åtte gangers forstørrelse av sonarbildet brukes enklere interpolering. Bildet gjenbrukes til rutenes revisjon, spillminutt, art, instrument eller uskarphet endres. Tegningen på konsollen i 3D bruker fortsatt `heatDrawInto`.
+- **Prøve utenfor Trøndelag.** `tests/heatzoom.py` trenger kystpakkene. Den henter området rundt båten før første sjekk og sammenligner varmen med den gamle tegningen i samme bilde ved ti nivåer fra zoom 40 til maksimal zoom. For målingen med og uten varme beholdes kartet åpent og bare instrumentene slås på. Hele kartets lengste bildetid omfatter også sjøkartet og andre lag. Den må leses sammen med tegnetiden for selve varmen.
 - **Kartpakkene får vektorer** (`tools/map/chart.py`, som `region.py` legger ved):
 
   | Oppføring | Hvor | Innhold |

@@ -1,3 +1,3 @@
-["varmekart-zoom-181226", "18.12.2026 11:13", "Kartet henger ikke når du zoomer inn", "The chart no longer hangs when you zoom in", [
-  ["Med ekkoloddet eller sonaren på kunne kartplotteren henge når du zoomet langt inn og ut igjen mens du fisket. Nå går zoomen jevnt, og fisken på kartet ser ut som før.", "With the echo sounder or the sonar on, the chart plotter could hang when you zoomed far in and out again while fishing. Now the zoom runs smoothly, and the fish on the chart looks as before."]
+["varmekart-zoom-181226", "18.12.2026 11:13", "Raskere zoom med varmekart", "Faster zoom with the heat map", [
+  ["Med ekkoloddet eller sonaren på kunne kartplotteren henge når du zoomet langt inn og ut igjen mens du fisket. Nå krever det mindre arbeid å tegne fiskefeltene ved stor zoom.", "With the echo sounder or the sonar on, the chart plotter could hang when you zoomed far in and out again while fishing. Drawing the fishing grounds now takes less work at high zoom."]
 ]]
