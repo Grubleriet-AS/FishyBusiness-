@@ -111,4 +111,16 @@ export default function (t){
   fresh(8); NEW.egn(1); NEW.egn(2); reload(); OLD.haul(4); reload();
   { const done = S.jobs; S.jobs = []; done.forEach(j => K.gearJob(j)); }
   t.eq([L().n, L().baited, K.egnDeckBare(L()), K.egnFreeAuto(L())], [12,3,5,4], 'etter tilbakerulling og tilbake: to jobber ferdige i samme minutt');
+  // Reading the line changes nothing in the save, also with older jobs and an excess nothing accounts for (Codex on 04e877b55).
+  for (const [bare, n, jobs] of [[5, 0, [4, 4]], [12, 2, [1, 2]], [8, 8, []], [3, 4, [4]]]){
+    fresh(bare); L().n = n;
+    S.jobs = jobs.map(k => ({kind:'egn', lk:'hyse', n:k, h:1, bait:'sild'})); S.pgear.shore = jobs.map(k => ({kind:'egnself', lk:'hyse', n:k, bait:'sild'}));
+    const snap = () => JSON.stringify([S.jobs, S.pgear]), was = snap();
+    K.egnFreeAuto(L()); K.egnDeckBare(L()); K.egnFreeAuto(S.pgear.lines.bank);
+    t.eq(snap(), was, 'lesing endrer ikke lagringen: ' + JSON.stringify([bare, n, jobs]));
+  }
+  // a full queue turns the baiting down and settles nothing on the older jobs
+  fresh(5); L().n = 4; S.jobs = [{kind:'egn', lk:'hyse', n:4, h:1, bait:'sild'}].concat(Array.from({length:5}, () => ({kind:'egn', lk:'bank', n:1})));
+  S.pgear.shore = [{kind:'egnself', lk:'hyse', n:4, bait:'sild'}];
+  { const was = JSON.stringify([S.jobs, S.pgear]); t.ok(!!K.egnSelf('hyse', 2, 'sild') && JSON.stringify([S.jobs, S.pgear]) === was, 'full kø: avvist egning endrer ingenting, heller ikke på eldre jobber'); }
 }

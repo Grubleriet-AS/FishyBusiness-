@@ -177,4 +177,22 @@ export default function (t){
     else { K.buyGear('stamp','hyse',4); K.gearJob(S.jobs.shift()); }
     t.eq(stock(L), cancel ? [12,0,8,4] : [12,4,4,4], 'eldre jobb uten eget merke ved ' + (cancel ? 'avbrudd' : 'kjøp'));
   }
+  // Codex on 04e877b55: an older save with two pending jobs. Working out the plan's status must not change what happens next.
+  for (const lk of ['hyse', 'bank']) for (const order of [[1,0],[0,1]]){
+    const res = [false, true].map(calc => {
+      const o2 = fresh(0, {sild:200}); o2.places[0].lk = lk; b.berth = 'main';
+      S.pgear.lines.hyse.n = 0; const X = S.pgear.lines[lk]; Object.assign(X, {n:0, baited:0, bare:5});
+      S.jobs = [4, 4].map(n => ({kind:'egn', lk, n, h:1, bait:'sild'})); S.pgear.shore = [4, 4].map(n => ({kind:'egnself', lk, n, bait:'sild'}));
+      S.jobs = JSON.parse(JSON.stringify(S.jobs)); S.pgear = JSON.parse(JSON.stringify(S.pgear));
+      const Y = S.pgear.lines[lk], [fin, can] = order.map(i => S.jobs[i]);
+      if (calc){ K.plan2State(o2); steps(o2); K.egnFreeAuto(Y); }
+      S.jobs = S.jobs.filter(j => j !== fin); K.gearJob(fin);
+      if (calc) K.plan2State(o2);
+      S.jobs = S.jobs.filter(j => j !== can); K.gearJobCancel(can);
+      const before = S.pgear.bait.sild; K.plan2Egn(o2, {k:'egning', where:'mannskapet'});
+      return [Y.n + S.jobs.reduce((a, j) => a + j.n, 0), Y.baited, K.egnDeckBare(Y), before - S.pgear.bait.sild];
+    });
+    t.eq(res[1], res[0], 'eldre lagring, to jobber (' + lk + ', ferdig/avbrutt ' + order + '): planens beregning endrer ikke utfallet');
+    t.eq(res[0], [8,4,4,0], 'og de fire uegnede holdes bare, uten ny egning, som i spillet før (' + lk + ', ' + order + ')');
+  }
 }
