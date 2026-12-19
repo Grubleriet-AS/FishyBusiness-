@@ -126,7 +126,7 @@ export default function (t){
     S.crew = []; b.berth = 'main';
     const L = S.pgear.lines[lk]; Object.assign(L, {n:8, baited:0, bare}); return L;
   };
-  const stock = L => [L.n, L.baited, L.bare, K.egnFreeAuto(L)];
+  const stock = L => [L.n, L.baited, K.egnDeckBare(L), K.egnFreeAuto(L)];
   const haul = () => K.gearBack({kind:'line', lk:'hyse'}, 4);
   let L = start();
   b.status = 'idle'; b.port = null; S.crew = [Object.assign(K.genCrew(), {bi:false, off:false})];
