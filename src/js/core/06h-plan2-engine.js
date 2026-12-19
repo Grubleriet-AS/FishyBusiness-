@@ -498,8 +498,12 @@ function plan2NewDay(o, H){
   else if (!full) o.fullSaid = null;
   // a day with nothing to sail waits for the next: the reasons are the day's own
   if (!day.steps.some(s => ['sett', 'trekk', 'juks', 'vent', 'lever', 'agn'].includes(s.k) || (s.k === 'hjem' && !plan2Here(o).port))){
-    const why = day.skipped.map(x => x.no).join('; ') || day.why[0], whyEn = day.skipped.map(x => x.en).join('; ') || day.why[1];
-    o.run.i = day.steps.length; plan2Wait(o, 'idle', 'Ikke noe å gjøre i dag: ' + why + '.', 'Nothing to do today: ' + whyEn + '.', day.idleUntil != null ? day.idleUntil : plan2NextDep(o, H + 0.5, H + 0.5)); return;   // (the snow crab's day says when, H3c)
+    // (the baiting the day holds at home is done now, where she lies: before, a line plan with the tubs unbaited and the bait aboard waited
+    // for baited tubs and never baited them, «Ikke noe å gjøre i dag: lina er ikke egnet» every day, tilbakemelding #1419)
+    const eg = day.steps.find(s => s.k === 'egning'); if (eg) plan2Egn(o, eg);
+    const egn = p2Kind(o) === 'line' && !!S.pgear && S.pgear.shore.some(j => j.kind === 'egnself' || (j.kind === 'egn' && j.ready > S.t)), one = a => [...new Set(a)].join('; ');   // (the tubs away being baited; a reason once, not once a field)
+    const why = one(day.skipped.map(x => x.no)) || day.why[0], whyEn = one(day.skipped.map(x => x.en)) || day.why[1];
+    o.run.i = day.steps.length; plan2Wait(o, 'idle', egn ? 'Lina egnes nå, og settes på neste tur.' : 'Ikke noe å gjøre i dag: ' + why + '.', egn ? 'The line is being baited now, and goes out on the next trip.' : 'Nothing to do today: ' + whyEn + '.', day.idleUntil != null ? day.idleUntil : plan2NextDep(o, H + 0.5, H + 0.5)); return;   // (the snow crab's day says when, H3c)
   }
   o.hold = 0; plan2Decide(o, H);
 }

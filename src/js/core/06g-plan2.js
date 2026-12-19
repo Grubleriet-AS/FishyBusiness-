@@ -333,7 +333,13 @@ function planDay(o, H0, st){
   const willFish = (jig && (jigs.length || preJigs.length || dueToday.length)) || dueToday.length > 0;
   const land = watch ? false : fetch ? (st.sets.length > 0 || st.hold > 0.5) : L.when === 'trip' ? (willFish || st.hold > 0.5) : L.when === 'days' ? (p2LandsToday(o, st.dayIndex) && (willFish || st.hold > 0.5)) || st.hold >= DRP2.full * st.cap || mustFresh : st.hold >= DRP2.full * st.cap || mustFresh;
   const lineUn = kind === 'line' ? st.aboard.line.n - st.aboard.line.baited + dueToday.reduce((a, p) => a + (p.s ? p.s.n : 0), 0) : 0;
-  const needBait = (kind === 'teine' && (st.aboard.teine + potsSea) >= 1 && st.aboard.bait < baitRound - 1e-6) || (kind === 'line' && lineUn >= 1 && st.aboard.bait < lineUn * LINE_KINDS.hyse.baitKg - 1e-6), toM = (land || needBait) && !!plan2P(o, 'M');
+  // (the line is baited kind by kind, each with bait of one kind, as plan2Egn does (10-gear.js egnSelf, baitPick): 20 kg herring and 20 kg
+  // mackerel do not bait eight haddock tubs, #1419, but do bait four haddock and four bank tubs, Codex on PR #851; lnK the kg it lacks, as plan2Bait buys)
+  let lnK = 0; if (kind === 'line' && lineUn >= 1){ const pg = S.pgear || newPGear(), B = Object.assign({}, baitOf(pg)), K = st.aboard.line.kinds, Ln = st.aboard.line, un = K ? {hyse:K.hyse.n - K.hyse.baited, bank:K.bank.n - K.bank.baited} : {hyse:Ln.n - Ln.baited, bank:0};
+    for (const p of dueToday) if (p.s) un[p.q.lk === 'bank' ? 'bank' : 'hyse'] += p.s.n;
+    let ok = true, kgAll = 0; for (const lk of ['hyse', 'bank']){ if (un[lk] < 1) continue; const kg = un[lk] * LINE_KINDS[lk].baitKg, bk = baitPick({bait:B, baitPref:pg.baitPref}, kg); kgAll += kg; if (bk) B[bk] -= kg; else ok = false; }
+    if (!ok || st.aboard.bait < kgAll - 1e-6) lnK = Math.max(1, kgAll - (baitOf(pg)[pg.baitPref] || 0)); }
+  const needBait = (kind === 'teine' && (st.aboard.teine + potsSea) >= 1 && st.aboard.bait < baitRound - 1e-6) || lnK > 0, toM = (land || needBait) && !!plan2P(o, 'M');
   const tailH = () => { let h = 0, a = at, ap = atPort; for (const p of dueToday){ if (p.done) continue; h += legH(a, ap, p.q, null) + p.q.n * (W.trekk[kind] + W.sett[kind]); a = p.q; ap = null; }
     if (toM){ h += legH(a, ap, plan2P(o, 'M'), o.M) + (land ? DRP2.landH : 0) + (needBait ? DRP2.stockH : 0); a = plan2P(o, 'M'); ap = o.M; }
     return h + (watch ? 0 : legH(a, ap, plan2P(o, 'H'), plan2Port(o, 'H'))); };
@@ -367,7 +373,7 @@ function planDay(o, H0, st){
   if (!watch && jig && dueToday.length){ const left = endBy - tailH() - t; if (left >= DRP2.jigMin){ const j = jigs.length ? jigs[jigs.length - 1] : null; if (j) go(j); steps.push({t, k:'juks', pid:j ? j.id : null, h:left, until:t + left}); t += left; } }
   // the landing: every trip, when the hold is full or the fish must go, or every N days (the engine lands sooner when the hold fills)
   if (watch){ steps.push({t:null, k:'lever', port:o.M, full:true}); steps.push({t:null, k:'ut'}); }
-  else if (toM){ const M = plan2P(o, 'M'); { go(M, o.M); if (land){ steps.push({t, k:'lever', port:o.M, h:DRP2.landH}); t += DRP2.landH; } if (needBait){ steps.push({t, k:'agn', port:o.M, kg:Math.ceil((kind === 'teine' ? baitRound * 2 : lineUn * LINE_KINDS.hyse.baitKg) - st.aboard.bait)}); t += DRP2.stockH; } } }
+  else if (toM){ const M = plan2P(o, 'M'); { go(M, o.M); if (land){ steps.push({t, k:'lever', port:o.M, h:DRP2.landH}); t += DRP2.landH; } if (needBait){ steps.push({t, k:'agn', port:o.M, kg:Math.ceil(kind === 'teine' ? baitRound * 2 - st.aboard.bait : lnK)}); t += DRP2.stockH; } } }
   else if (st.hold > 0.5) steps.push({t, k:'behold', kg:Math.round(st.hold)});
   // home (or the night aboard on a long trip), the baiting, the rest
   if (!watch){
