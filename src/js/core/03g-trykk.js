@@ -200,7 +200,11 @@ function fleetU(sp, p, H){ const s = TRK_SP.indexOf(sp); return s < 0 ? 0 : trkC
 // the baseline at a point: the balance between the fleet's take and the regrowth, in closed form (r / (r + u)); 1 where nobody fishes
 function baseAt(p, sp, H){
   const s = TRK_SP.indexOf(sp); if (s < 0 || !fkData() || !RU.ok) return 1;
-  const u = trkCell(trkCellOf(p), H).tU[s]; return TRK.r / (TRK.r + u);
+  // between the four nearest 2 km cells, as the stock is read (tilbakemelding #1498: one cell at a time, the heat stepped along the
+  // cells' edges where the fleet's pressure changed, one location to the next), round the point moved as denPlace moves it
+  const gx = (p.x + 2 * noise2(p.x / 5, p.y / 5, 1498) - 1) / 2 - 0.5, gy = (p.y + 2 * noise2(p.x / 5, p.y / 5, 1499) - 1) / 2 - 0.5, ix = Math.floor(gx), iy = Math.floor(gy), fx = gx - ix, fy = gy - iy; let v = 0;
+  for (const [a, b, w] of [[0, 0, (1 - fx) * (1 - fy)], [1, 0, fx * (1 - fy)], [0, 1, (1 - fx) * fy], [1, 1, fx * fy]]) if (w > 0) v += w * TRK.r / (TRK.r + trkCell(trkCellOf({x:(ix + a + 0.5) * 2, y:(iy + b + 0.5) * 2}), H).tU[s]);
+  return v;
 }
 // the share of the year's skrei not yet taken at an hour: the skrei season's catch so far (the national cod over the summer level in
 // January-May, scaled to this year's quotas, the month in progress counted by its days) against the skrei that came (the spawning stock)

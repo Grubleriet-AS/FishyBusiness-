@@ -698,10 +698,16 @@ function uerOpen(H){ const m = gDate(H).getUTCMonth(); return m >= 5 && m <= 7; 
 // per point), what the hour gives (denTime, once per hour), and the species' own sum (denSp). density() gives the same numbers.
 function denPlace(p){
   if (isLand(p)) return null;
-  const d = depthF(p), E = exposure(p);
+  const d = depthF(p), E = exposure(p), c = lokOfCell(p);
+  // cw: the four nearest 2 km cells and their weights, where they lie in more than one location (denSp reads the location's part
+  // between them; tilbakemelding #1498: the heat stopped in a straight line along the cells where one location met the next), taken
+  // round the point moved up to a kilometre by a smooth noise, so the edge between two locations winds instead of running straight
+  const gx = (p.x + 2 * noise2(p.x / 5, p.y / 5, 1498) - 1) / 2 - 0.5, gy = (p.y + 2 * noise2(p.x / 5, p.y / 5, 1499) - 1) / 2 - 0.5, ix = Math.floor(gx), iy = Math.floor(gy), fx = gx - ix, fy = gy - iy;
+  let cw = [[0, 0, (1 - fx) * (1 - fy)], [1, 0, fx * (1 - fy)], [0, 1, (1 - fx) * fy], [1, 1, fx * fy]].map(([a, b, w]) => [lokOfCell({x:(ix + a + 0.5) * 2, y:(iy + b + 0.5) * 2}), w]);
+  if (cw.every(([k]) => k.l === c.l)) cw = null;
   // c: the 2 km cell's location (03f-fiske.js); fl: the fishing grounds whose shape reaches the point (03j-felt.js, Ø14 F2);
   // h: the harbour basin (inBasin, below) holds a tenth of the fish (Ø8b S3)
-  return {p, d, E, edge:sstep(1.5, 12, slopeAt(p)), skr:-1, c:lokOfCell(p), fl:feltAt(p), h:inBasin(p) ? HARBF : 1};
+  return {p, d, E, edge:sstep(1.5, 12, slopeAt(p)), skr:-1, c, cw, fl:feltAt(p), h:inBasin(p) ? HARBF : 1};
 }
 // Little fish stands inside a harbour (Ø8b S3, docs/planer/spillbarhet-fangst.md V5 B, 09.11.2026): measured in ten basins along the
 // coast (tests/havnmaal.py), the basin gave 15-160 % of the nearest fishing ground's fish (median 51 %) and over 20 % in 17 of 19
@@ -747,9 +753,11 @@ function denSp(sp, q, H, T){
   const s = SPECIES[sp], p = q.p;
   // the fishing grounds in their season lift the good spots (03j-felt.js, Ø14 F2), and the location's mean lift is divided out, so the
   // location has the fish it had and only where in it they stand moves (Senja's six grounds had a circle of their own here until then)
-  let v = s.base * (s.prod + (1 - s.prod) * q.E) * (0.6 + 0.4 * q.edge) * hotspot(sp, p, H, feltLiftP(sp, q, H, T)) / feltWl(q.c, sp, T) * 0.95;
+  let v = s.base * (s.prod + (1 - s.prod) * q.E) * (0.6 + 0.4 * q.edge) * hotspot(sp, p, H, feltLiftP(sp, q, H, T)) * 0.95;
   const day = 0.75 + 0.5 * vn(H / 24 + p.x * 0.05, 300 + ALLSP.indexOf(sp));
-  const av = denAv(sp, q, H, T);
+  // the location's own part (the notes' level over the grounds' mean lift), between the nearest cells where they are in two locations (#1498)
+  let av = 0; if (!q.cw) av = denAv(sp, q, H, T) / feltWl(q.c, sp, T);
+  else { const c0 = q.c; try { for (const [c, w] of q.cw) if (w > 0){ q.c = c; av += w * denAv(sp, q, H, T) / feltWl(c, sp, T); } } finally { q.c = c0; } }
   if (sp === 'krabbe') v *= kingArea(p); else if (!s.shell) v *= school(sp, p, H);   // (the brown crab's place is the notes', taskeAv, MK2)
   if (s.area) v *= AREAS[s.area](p, q.d, H, q.E);
   return 1.6 * s.k * v * day * av * depthFactor(sp, q.d, tempDepthK(sp, q.c, H)) * stockAt(p, sp, H) * (q.h || 1) + tutBonus(sp, p);   // k: calibration to 2025 catches per boat in Lofoten–Tromsø

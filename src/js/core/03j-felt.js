@@ -116,11 +116,13 @@ const feltSeason = (g, sp, fk) => { const b = g.sm[sp]; return b ? ((b >> fk.i0)
 // how well the depth suits the species (0-1): depthFactor without its floor
 const feltDepth = (sp, d) => depthFit(sp, d);
 function feltLiftP(sp, q, H, T){
-  const fl = q.fl; if (!fl || q.c.l < 0) return 1;
+  // (in: the share of the nearest 2 km cells inside a location, denPlace's cw, so the lift fades out over a cell at the locations' outer
+  // edge instead of stopping at it, tilbakemelding #1498)
+  const fl = q.fl, inL = q.cw ? q.cw.reduce((a, [c, w]) => a + (c.l >= 0 ? w : 0), 0) : q.c.l >= 0 ? 1 : 0; if (!fl || !inL) return 1;
   let P = 1, dp = -1;
   for (let i = 0; i < fl.F.length; i++){ const g = fl.F[i], s = feltSeason(g, sp, T.fk); if (s <= 0) continue;
     if (dp < 0) dp = feltDepth(sp, q.d); P *= 1 - feltPull(g, H) * fl.m[i] * s * dp; }
-  return P;
+  return 1 + (P - 1) * inL;
 }
 // the expected lift where the grounds give c = mask × season × depth each: E[hotspot with n' = 1 - P (1 - n)] / E[hotspot], with P the
 // product over the grounds of (1 - pull × c) and the pulls independent of each other and of n (EP = E[P], EP2 = E[P²])
