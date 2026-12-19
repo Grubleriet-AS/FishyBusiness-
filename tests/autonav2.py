@@ -44,6 +44,88 @@ GO = """async ([to, eng]) => { const b = S.boat, T = window.T2, p0 = {x:b.pos.x,
   const end = to === 'sea' ? T.open : (planEnd(T.pid, b.type) || portById(T.pid).p); r.dEnd = Math.round(dist(b.pos, end) * 1000); return r; }"""
 
 
+# A sea stop inside the old minimum manoeuvre distance. The harbour pin is 12 m from the berth.
+SHORT = """async () => {
+  PLAN.on = true;
+  const b = S.boat, a = styrOrigin(b).point, sea = {x:a.x - 0.035*Math.cos(a.hd), y:a.y - 0.035*Math.sin(a.hd), port:null, fish:1};
+  const goals = [sea, {...portById(T2.pid).p, port:T2.pid, fish:0}];
+  const plot = () => styrPlot(goals, BOAT.vcruise, S.t/60), pl = await plot();
+  const at = (q, p) => Math.hypot(q[0]-1000*p.x, q[1]-1000*p.y) <= 0.02;
+  const [out, back] = pl?.b2?.legs || [];
+  const exact = !!back && at(out.q[0], a) && at(out.q.at(-1), sea) && at(back.q[0], sea) && at(back.q.at(-1), a);
+  const clear = !!back && await farbRunA(styrClearG(pl, b, S.t/60));
+  const search = planHavnG;
+  try {
+    planHavnG = function*(){ return null; };
+    const blocked = await plot();
+    return {exact, clear, refused:!blocked?.b2};
+  } finally { planHavnG = search; }
+}"""
+
+
+# The plotter must show the route before cast-off, including the berth manoeuvre.
+PLOT = """async () => {
+  const b=S.boat, find=planBane, trials=S.stats.trips, goal=T2.open, start=()=>doAct({dataset:{act:'start'},disabled:false});
+  PLAN.on=true; S.draft=[]; S.draftDep=null; view.px=500; const r={};
+  try {
+    planBane=async()=>({why:['Ingen vei','No route'],cause:'trangt'});
+    await leiaTo(goal); r.refused=!S.draft.length && !S.plan && S.stats.trips===trials;
+    S.draft=[]; planBane=find;
+    await leiaTo(goal);
+    // New obstruction AFTER plotting, before any cast-off effects.
+    const sweep=baneFriG, old=JSON.stringify(S.draft);
+    try {
+      baneFriG=function*(){return {what:'båt'}};
+      await start();
+      r.blocked=!S.plan && S.stats.trips===trials && b.status==='port' && S.draft.length>0 && old===JSON.stringify(S.draft);
+    } finally { baneFriG=sweep; }
+    if (!r.blocked) return r;
+    S.draft=[{x:goal.x,y:goal.y,port:null,fish:1}];
+    await draftToLeia();
+    r.stop=S.draft.at(-1)?.fish===1;
+    // An edit between plotting and cast-off requires the new drawing to be shown first.
+    S.draft.at(-1).fish=2; await start();
+    r.edit=!S.plan && S.stats.trips===trials && S.draft.at(-1)?.fish===2;
+    const shown=JSON.stringify(S.draft), count=S.draft.length, origin=draftOrigin(), timeline=draftTimeline();
+    r.count=count; r.ready=!!count && !S.plan && S.boat.status==='port' && S.stats.trips===trials;
+    let searches=0; planBane=async(...args)=>{searches++;return find(...args)};
+    const first=start(); start(); await first;
+    r.searches=searches; r.taken=S.plan?.wps.length;
+    r.exact=!!S.plan?.b2 && !!baneLeg(S.plan) && shown===JSON.stringify(S.plan.wps);
+    r.once=S.stats.trips===trials+1;
+    if(r.exact){
+      const g=baneLeg(S.plan), B=baneOf(g).B;
+      r.offset=Math.hypot(origin.x*1000-g.q[0][0],origin.y*1000-g.q[0][1]);
+      r.estimate=!!timeline.plot && Math.abs(timeline.plot.nm*1852-B.len)<0.01 && timeline.plot.hours*3600>=B.time-0.01 && timeline.plot.fuel>0;
+    }
+    return r;
+  } finally { planBane=find; }
+}"""
+
+# Finish fishing 12 m off the planned start. Catch-up must wait for a checked return
+# leg instead of spending all the minutes before the worker can answer.
+DRIFT = """async () => {
+  PLAN.on = true; DYN.on = false; CATCH_LEFT = 0;
+  const b = S.boat, sea = {...T2.open, port:null, fish:1};
+  const pl = await styrPlot([sea, {...portById(T2.pid).p, port:T2.pid}], BOAT.vcruise, S.t/60);
+  if (!pl?.b2) return {why:'no route'};
+  S.plan = pl; b.port = null; b.status = 'sailing';
+  for (let i=0; i<40 && b.status==='sailing'; i++) step();
+  if (b.status !== 'fishing') return {why:b.status};
+  const old = baneLeg(pl), start = {x:sea.x+0.012, y:sea.y};
+  b.pos = {...start}; endFishing('time');
+  const t = S.t, played = playMinutes(40, true), left = CATCH_LEFT;
+  const held = played === 1 && left === 39 && pl.b2w && dist(b.pos, start) < 1e-8 && !b.v;
+  const t0 = performance.now();
+  while (pl.b2w && performance.now()-t0 < 30000) await new Promise(r => setTimeout(r, 20));
+  const g = baneLeg(pl);
+  const from = g && Math.hypot(g.q[0][0]-1000*start.x, g.q[0][1]-1000*start.y);
+  CATCH_LEFT = 0; playMinutes(left, true);
+  return {held:!!held, checked:!!g && g !== old && from < 0.02, from, played, left,
+    home:b.status === 'port' && b.port === T2.pid && S.t-t === 40 && (S.incidents||[]).length === T2.inc0};
+}"""
+
+
 async def main():
     async with async_playwright() as p:
         br = await p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
@@ -51,6 +133,9 @@ async def main():
         await boot(pg, GAME + ('' if 'no3d' in GAME else ',no3d'))
         put = await pg.evaluate(PUT); print('oppsett', json.dumps(put))
         check(put['open'], 'open water is found by Husøy')
+        short = await pg.evaluate(SHORT); print('kort tur', json.dumps(short))
+        check(short['exact'] and short['clear'], '35 m out of Husøy and back, both checked curves meet at the stop and use the real berth')
+        check(short['refused'], 'a failed berth manoeuvre cannot be replaced with a route to the harbour pin')
         off = await pg.evaluate(OFF); print('uten flagget', json.dumps(off))
         check(off['dep'] and not off['wait'] and not off['b2'] and off['n'] == 1, 'without the flag «Kast loss» leaves the plan as it was (no bane, no wait)')
         ut = await pg.evaluate(GO, ['sea', 'bakgrunn']); print('ut', json.dumps(ut))
@@ -66,5 +151,19 @@ async def main():
         check(inn['on'] > 0.9 * inn['n'] and inn['n'] > 100, 'the boat model\'s tick carries her along it (the game looked at)', [inn['on'], inn['n']])
         check(inn['st'] == 'port' and inn['port'] == 'husoy' and inn['inc'] == 0, 'and she is in port at Husøy, never aground', [inn['st'], inn['port'], inn['inc']])
         check(inn['time'] is not None and inn['min'] <= inn['time'] / 60 * 3 + 6, 'in the same time as the minute step would take her', [inn['min'], inn['time']])
+        await pg.evaluate(PUT)
+        plot = await pg.evaluate(PLOT); print('kartplotter', json.dumps(plot))
+        check(plot['refused'], 'a rejected search leaves no unchecked draft or departure')
+        check(plot.get('blocked'), 'an obstruction after plotting prevents cast-off without losing the draft or counting a trip')
+        check(plot.get('stop') and plot.get('edit'), 'conversion preserves fishing and editing requires a new confirmation')
+        check(plot.get('ready') and plot.get('exact'), 'cast-off takes precisely the points the player saw, with a checked bane')
+        check(plot.get('once') and plot.get('searches') == 0, 'a single departure, no second search or silent change of route')
+        check(plot.get('offset', 1e9) < 0.02, 'WP0 is the start of the departure manoeuvre', plot.get('offset'))
+        check(plot.get('estimate'), 'distance, duration and fuel refer to the plotted curves')
+        await pg.evaluate(PUT)
+        drift = await pg.evaluate(DRIFT); print('avdrift', json.dumps(drift))
+        check(drift.get('held'), 'catch-up keeps the remaining minutes and waits where fishing finished')
+        check(drift.get('checked'), 'the checked return leg starts where the vessel drifted to')
+        check(drift.get('home'), 'the remaining minutes play once and the boat gets home without incident')
         print('sidefeil', errs); await br.close()
 asyncio.run(main())

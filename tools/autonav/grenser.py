@@ -3,7 +3,8 @@
 has a bane for, out to open water and in again, and what each part of the coast has left of plants and yards for each size
 (Autonav 2.0, steg 142; Jonas 28.11.2026: places an ocean vessel has no way in to are shut to her in the chart plotter).
 
-    python3 tools/autonav/grenser.py --tar FILE.json                      the places and the ocean vessels each takes today (the game's own rule, on the bench's page)
+    python3 tools/autonav/grenser.py --tar FILE.json [--bare id,id]       the places and the ocean vessels each takes today (the game's own rule, on the bench's page;
+                                                                          --bare: only those, into FILE as it is, after a place is moved)
     python3 tools/autonav/grenser.py --tabell TAR.json TURER.jsonl [...]  the table, from that and the bench's runs (benk.py --alle --bare-rute)
     python3 tools/autonav/grenser.py --data TAR.json TURER.jsonl [...]    writes src/data/innseiling.json: per place, the ocean vessels the quay rule takes that have no way in, and why
 
@@ -18,14 +19,14 @@ OUT = os.path.join(ROOT, 'src', 'data', 'innseiling.json')
 HAV = ['ringnot38', 'autoliner', 'snokrabbe', 'bunntral', 'pelagisk']   # by length
 LEN = {'ringnot38': 38.55, 'autoliner': 45.4, 'snokrabbe': 50, 'bunntral': 60.3, 'pelagisk': 75}
 LIST = r"""() => PORTS.filter(q => !(typeof HAVN !== 'undefined' && HAVN.shut && typeof isBerth === 'function' && isBerth(q.id))).map(q => ({id:q.id, navn:q.name, lat:+natLL(q.p).lat.toFixed(4), lon:+natLL(q.p).lon.toFixed(4), slag:q.mottak || q.havOnly ? 'mottak' : /verft/.test(q.sted || '') ? 'verft' : /butikk/.test(q.sted || '') ? 'butikk' : 'annet'}))"""
-TAR = r"""async (id) => { const E = await BK.end({port:id}); if (E.skip) return {skip:E.skip}; const out = {}; for (const t of Object.keys(VESSELS)) if (VESSELS[t].cls === 'hav'){ const w = BK.takes(E, t); out[t] = w ? String(w) : null; } return {tar:out}; }"""
+TAR = r"""async (id) => { if (typeof INNSEILING !== 'undefined' && INNSEILING) INNSEILING.steder = {};   /* (the quay rule alone, not the limits this file is made from) */ const E = await BK.end({port:id}); if (E.skip) return {skip:E.skip}; const out = {}; for (const t of Object.keys(VESSELS)) if (VESSELS[t].cls === 'hav'){ const w = BK.takes(E, t); out[t] = w ? String(w) : null; } return {tar:out}; }"""
 
 
 def kind(pid): return 'mottak' if pid.startswith('m') and pid[1:2].isupper() else 'verft' if pid.startswith('sv') else 'butikk' if pid.startswith('sb') else 'annet'
 def del_(lat): return 'sør' if lat < 63 else 'midt' if lat < 67 else 'nord'
 
 
-async def tar(path):
+async def tar(path, only=()):
     sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(ROOT, 'tests'))
     os.environ.setdefault('KYST_DIST', os.path.join(ROOT, 'dist-vec'))
     import benk  # noqa: F401 (the bench's own environment)
@@ -39,12 +40,14 @@ async def tar(path):
             pg = await (await br.new_context(viewport={'width': 1280, 'height': 800})).new_page(); await boot(pg, GAME + ('' if 'no3d' in GAME else ',no3d'))
             await pg.evaluate(ns['SETUP'], ['kyst21', 0, True]); await pg.evaluate(open(os.path.join(HERE, 'benkobs.js'), encoding='utf-8').read()); await pg.evaluate(open(os.path.join(HERE, 'benk.js'), encoding='utf-8').read()); return pg
         pg = await page(); P = await pg.evaluate(LIST)
+        if only: P = [q for q in P if q['id'] in only]   # (--bare: these places measured again, the rest of FILE kept)
         for k, q in enumerate(P):
             if k and k % 60 == 0: await pg.context.close(); pg = await page()   # (a fresh page: the map of the whole coast is not kept in one)
             try: r = await asyncio.wait_for(pg.evaluate(TAR, q['id']), 120)
             except Exception as e: r = {'skip': 'feil: ' + str(e)[:80]}
             res[q['id']] = dict(q, **r); print('%-22s %-28s %s' % (q['id'], q['navn'][:28], ' '.join(t for t in HAV if r.get('tar') and r['tar'].get(t) is None) or (r.get('skip') or '-')), flush=True)
         await br.close()
+    if only and os.path.exists(path): res = dict(json.load(open(path, encoding='utf-8'))['steder'], **res)
     json.dump({'laget': datetime.date.today().isoformat(), 'steder': res}, open(path, 'w', encoding='utf-8'), ensure_ascii=False, indent=0); print('skrev', path, len(res))
 
 
@@ -111,8 +114,8 @@ def data(rows):
 
 
 if __name__ == '__main__':
-    ap = argparse.ArgumentParser(); ap.add_argument('--tar'); ap.add_argument('--tabell', nargs='+'); ap.add_argument('--data', nargs='+'); ap.add_argument('--rest', nargs='+', help='the places where a type the place takes is not planned yet, for benk.py --alle --strek'); a = ap.parse_args()
-    if a.tar: asyncio.run(tar(a.tar))
+    ap = argparse.ArgumentParser(); ap.add_argument('--tar'); ap.add_argument('--bare', default='', help='with --tar: only these places (ids), measured again into FILE, the rest of it kept'); ap.add_argument('--tabell', nargs='+'); ap.add_argument('--data', nargs='+'); ap.add_argument('--rest', nargs='+', help='the places where a type the place takes is not planned yet, for benk.py --alle --strek'); a = ap.parse_args()
+    if a.tar: asyncio.run(tar(a.tar, [x for x in a.bare.split(',') if x]))
     elif a.tabell: tabell(les(a.tabell[0], a.tabell[1:]))
     elif a.data: data(les(a.data[0], a.data[1:]))
     elif a.rest: print(','.join(sorted(r['id'] for r in les(a.rest[0], a.rest[1:]).values() if any(v is False for v in r['bane'].values()) and any(t not in r['why'] and r['bane'][t] is not True for t in r['tar_']) or any(v is None for v in r['bane'].values()))))

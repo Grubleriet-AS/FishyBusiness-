@@ -38,7 +38,7 @@ function routeKeep(rest){
   log('Resten av ruta ligger i kartet. Legg til eller endre punkter, og kast loss igjen når du vil.', 'The rest of the route lies on the chart. Add or change points, and cast off again when you like.');
   if (typeof routeChanged === 'function') routeChanged();
 }
-function doAct(el){
+function doAct(el, checkedPlot){
   const act = el.dataset.act, i = +el.dataset.i, b = S.boat, L = (no, en) => S.lang === 'no' ? no : en;
   if (act === 'gset' || act === 'ghaul' || act === 'gstop') gearDoAct(act, el);
   // every change to the draft is a step in the route history (03b-route.js)
@@ -53,7 +53,9 @@ function doAct(el){
   else if (act === 'clear') draftEdit(() => { S.draft = []; });
   else if (act === 'start'){
     if (!S.draft.length || !['port', 'idle'].includes(b.status)) return;
-    if (!tutAllow('start')) return;
+    if (!tutAllow('start') || LEIA_BUSY) return;
+    const plotted = planOn() && S.draft.some(w => w.leia || w.bane);
+    if (plotted && (!checkedPlot || checkedPlot !== draftPlotCurrent())) return draftPlotStart(el, draftPlotCurrent());
     if (!el.dataset.ruok && !tutOn()){ const bad = S.draft.map((w, k) => [k, ruWpMsg(w)]).filter(x => x[1]);
       if (bad.length){ modal('<h3>' + L('Reglene stopper båten på ruta', 'The rules stop the boat on the route') + '</h3>' + bad.map(([k, m]) => '<p class="bad"><b>' + wpName(k + 1) + ':</b> ' + m + '</p>').join('') +
         '<p class="note">' + L('Der venter båten uten å fiske eller sette redskap. Flytt punktet, eller kast loss likevel.', 'There the boat waits without fishing or setting gear. Move the point, or cast off anyway.') + '</p>' +
@@ -82,6 +84,8 @@ function doAct(el){
     // (05-vessels.js sailReplan, 16b-dyn.js); a leg is Autonav's when it ends at a point it put there (the fairway, a way round, a
     // harbour's way out or in), as runAground's «how» reads it (core/01-world.js). Tilbakemelding #126, 17.11.2026, Røst, in the first trip)
     S.plan = {wps:S.draft.map(w => ({...w})), idx:0, speed:S.draftSpeed, full:!!S.draftFull, returning:false, depAt:later, unsafe:draftHazards().map((h, i) => h.unsafe && !autonavLegAt(S.draft, i)), from:{x:b.pos.x, y:b.pos.y}};
+    if (plotted){ S.plan.b2 = checkedPlot.b2; DRAFT_PLOT = null; }
+    else if (planOn()) S.plan.manual = true;   // an explicit drawing, including «Cast off anyway»
     S.draft = []; S.draftDep = null; draftForget();
     if (later) log('Avgang planlagt ' + dayStr(later / 60) + ' kl. ' + hm(later / 60) + '.', 'Departure planned for ' + dayStr(later / 60) + ' at ' + hm(later / 60) + '.');
     else { if (b.status === 'idle') log('Ny rute satt.', 'New route set.'); depart();
@@ -471,7 +475,7 @@ let CATCH_LEFT = 0;
 // played in one stretch when a slept tab came back held a phone's page 15 s, «Heng: spillet sto stille» in the error list; the tick
 // plays in bits of 250 ms, tests/hengkart.py, and so does the start, ui/11-boot.js, tests/hengboot.py. Called without it, as in the
 // tests, all is played at once as before)
-function playMinutes(n, away, ms){ let i = 0; const end = ms ? performance.now() + ms : Infinity; LANDQ.away = !!away; try { for (; i < n; i++){ if (!simAreaReady() || (away && (sailWaiting() || drWaiting())) || (i && performance.now() > end)){ CATCH_LEFT += n - i; break; } step(); } } finally { LANDQ.away = false; } return i; }   // (LANDQ.away: no queue at the plants while the time away is played, core/07-harbours.js)
+function playMinutes(n, away, ms){ let i = 0; const end = ms ? performance.now() + ms : Infinity; LANDQ.away = !!away; try { for (; i < n; i++){ if (!simAreaReady() || (away && (sailWaiting() || drWaiting() || styrWaiting())) || (i && performance.now() > end)){ CATCH_LEFT += n - i; break; } step(); } } finally { LANDQ.away = false; } return i; }   // (LANDQ.away: no queue at the plants while the time away is played, core/07-harbours.js)
 // on the world's clock (core/01-world.js) the time away is what the game is behind it, all of it; more than two weeks is skipped to the
 // last two (the clock moves on, the simulation plays the last two weeks)
 const WORLD_SIM_MAX = 14 * 24 * 60;

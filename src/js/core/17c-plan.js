@@ -12,7 +12,7 @@
 //     search goes again, a few times at most.
 // Within a length and a half of the two ends her own quay does not count (the bench's rule for her own berth, tools/autonav/benk.js).
 // Where there is no way, the answer says why and where. Nothing calls this but the bench (--autonav ny) and the flag (planOn).
-const PLAN = {on:null, realAir:false, digK:8, ver:'', sent:0, cell:2, co:100, fineR:350, k:1, w8:1.15, tries:6, maxExp:6e6, w:null, id:0, wait:new Map(), n:{plans:0, ms:0, tiles:0}};
+const PLAN = {on:null, realAir:false, digK:8, ver:'', sent:0, cell:2, co:100, fineR:350, k:1, w8:1.15, tries:6, boatTries:16, maxExp:6e6, w:null, id:0, wait:new Map(), n:{plans:0, ms:0, tiles:0}};
 // The search: self-contained (it runs in the worker, and in Node for the unit tests). start(J) begins one; run() goes on till it has a
 // way {path, exp}, has none {why, at, cause}, or needs tiles {need:[[cell, fx, fz] ...]}, which put() gives it; block() shuts a disc.
 // Two sizes of cell on one lattice: the fine one (J.c2 m; a tile of it is a block) within J.fineR of the two ends and where a search
@@ -22,7 +22,7 @@ const PLAN = {on:null, realAir:false, digK:8, ver:'', sent:0, cell:2, co:100, fi
 // J: {c2, N, q (metres a step of d), a, b ([X, Z] metres), clr (metres she needs to the side: half her beam and the margin), needD2,
 // needD4 (steps of q: clr and half a cell), rb2, rb4 (cells to the side a wide hull asks the water of), needZ (dm: the water she
 // needs to float over a place slowly), needZf (with her squat at full speed), slow (how much longer the way takes where she must go
-// slowly), needU (steps of 0.25 m),
+// slowly), needU (quarter metres, including fractions),
 // turnR (her turning radius, m: finish's gentle; left out, a jog is left as it is),
 // dig (where a channel is to be dredged, planDig: water too shallow for her does not shut a cell, the way over it costs this many times as much),
 // side (with dig: the water to her sides shuts a cell all the same, the second search's), cap (the search gives up past this many cells),
@@ -73,7 +73,8 @@ function planMake(){
   const zNeed = (x, z) => J.needZ;
   const nearEnd = (x, z) => { const e = J.endR; return (x - J.a[0]) * (x - J.a[0]) + (z - J.a[1]) * (z - J.a[1]) < e * e || (x - J.b[0]) * (x - J.b[0]) + (z - J.b[1]) * (z - J.b[1]) < e * e; };
   // whether the cell last looked up is open to her (-1 its tile is not in, 0 shut, 1 open); why: counts what shut it
-  const openC = why => { const t = cT; if (!t) return -1; if (t.none){ if (why) why.ukjent++; return 0; } const zz = t.z[cK], u = t.u[cK], d = t.d[cK], x = cX, z = cZ;
+  const deck = (t, k) => t.u[k] + (t.du ? t.du[k] / 16 : 0);
+  const openC = why => { const t = cT; if (!t) return -1; if (t.none){ if (why) why.ukjent++; return 0; } const zz = t.z[cK], u = deck(t, cK), d = t.d[cK], x = cX, z = cZ;
     if (pre === 1){ if (zz === 255 || d < 1 || (u !== 255 && u < J.needU && !nearEnd(x, z))) return 0; for (const b of blocks) if ((x - b[0]) * (x - b[0]) + (z - b[1]) * (z - b[1]) < b[2] * b[2]) return 0; return 1; }
     if (zz === 255){ if (why) why.ukjent++; return 0; } if (zz < zNeed(x, z) && !(J.dig && d > 0 && !(t.m && t.m[cK] < zNeed(x, z)))){ if (why && d > 0) why.grunt++; else if (why) why.land++; return 0; }   // (J.dig: where to dredge is what is asked, and water too shallow costs instead of shutting; but for a breakwater's foot, the tile's m, which is stone)
     const ne = nearEnd(x, z);   // (at her own berth a quay's deck over her is the quay she lies at: the check on the geometry has the rule)
@@ -84,9 +85,9 @@ function planMake(){
   // The cell at a place, open or not (kept per cell till the search is begun again). The field's water is the least within a cell and a
   // half of the cell's middle: a hull wider than that asks the cells rb out on every side too, so a shoal under her side shuts the
   // cell as one under her keel does
-  const okAt = (ix, iz, why) => { at(ix, iz); const t = cT, k = cK; if (t && t.op && !why){ const v = t.op[k]; if (v) return v === 1 ? 1 : 0; }
+  const okAt = (ix, iz, why) => { at(ix, iz); const t = cT, k = cK; if (pre !== 0 && t && t.op && !why){ const v = t.op[k]; if (v) return v === 1 ? 1 : 0; }
     let o = openC(why); if (o === 1 && pre !== 1 && (!J.dig || J.side) && !sideOk(ix, iz)){ if (why) why.grunt++; o = 0; }
-    if (t && t.op && o >= 0) t.op[k] = o === 1 ? 1 : 2; return o; };
+    if (pre !== 0 && t && t.op && o >= 0) t.op[k] = o === 1 ? 1 : 2; return o; };
   // (the water under her side: the cells rb out from the one at a place, whose size is the last looked up)
   const sideOk = (ix, iz) => { const rb = cS === 1 ? J.rb2 : J.rb4; if (!rb) return true; const s = cS * rb;
     for (let i = 0; i < 8; i++){ at(ix + DX[i] * s, iz + DZ[i] * s); const t2 = cT; if (!t2 || t2.none) continue; const zz = t2.z[cK]; if (zz !== 255 && t2.d[cK] > 0 && zz < zNeed(cX, cZ)) return false; } return true; };
@@ -95,10 +96,44 @@ function planMake(){
   // the nearest open cell to a place within the ends' reach (a port's point may lie on the quay)
   const nearest = (ix, iz) => { if (okAt(ix, iz) === 1) return [ix, iz]; const m = Math.ceil(J.endR / c2) + 2; let bd = Infinity, out = null;
     for (let b = -m; b <= m; b++) for (let a = -m; a <= m; a++){ const d = a * a + b * b; if (d < bd && okAt(ix + a, iz + b) === 1){ bd = d; out = [ix + a, iz + b]; } } return out; };
+  // A goal in a small enclosed basin can send the search across the whole sea outside (Urangsvåg).
+  // Try to exhaust its connected component on one fine tile. Four neighbours suffice: a diagonal
+  // requires both sides open. Keep even a two-cell step from a coarse tile and the beam checks
+  // inside the margin. Reaching the margin, the start or the work limit proves nothing: search as usual.
+  function closedBasin(s, g){
+    const tile = at(g[0], g[1]);
+    if (cS !== 1 || !tile || tile.none) return null;
+    const x0 = cFx * N, z0 = cFz * N, edge = Math.max(2, 1 + (J.rb2 || 0)), limit = 2048;
+    const seen = new Uint8Array(N * N), cells = [cK];
+    seen[cK] = 1;
+    let near = Infinity, bx, bz;
+    for (let h = 0; h < cells.length; h++){
+      const k = cells[h], x = k % N, z = (k - x) / N, ix = x0 + x, iz = z0 + z;
+      if (x < edge || z < edge || x >= N - edge || z >= N - edge || (ix === s[0] && iz === s[1])) return null;
+      const d = (ix - s[0]) ** 2 + (iz - s[1]) ** 2;
+      if (d < near){ near = d; bx = ix; bz = iz; }
+      for (let i = 0; i < 8; i += 2){
+        const n = k + DX[i] + DZ[i] * N;
+        if (seen[n]) continue;
+        seen[n] = 1;
+        if (okAt(ix + DX[i], iz + DZ[i]) === 1) cells.push(n);
+      }
+      if (cells.length > limit) return null;
+    }
+    // Only now mark the inside as explored for the usual diagnosis. The caller still retries
+    // a narrow or shallow entrance with its less conservative field and the full hull check.
+    for (const k of cells) tile.st[k] = 2;
+    const cs = cause(bx, bz, true);
+    for (const k of cells) tile.st[k] = 0;
+    if (cs && cs.need) return cs;
+    // Other diagnoses would skip the less conservative passes. Let the full search decide those.
+    if (cs !== 'grunt' && cs !== 'trangt') return null;
+    return {why:'ingen vei', at:[(bx + 0.5) * c2, (bz + 0.5) * c2], cause:cs, exp:exp + cells.length, decks, refined, fineN};
+  }
   const reset = () => { for (const M of [T2, T4]) for (const t of M.values()) if (t.g){ t.g.fill(Infinity); t.st.fill(0); t.op.fill(0); } hn = 0; best = null; far = false; J.ready = false; };
   const fineAt = (x, z, r) => { const Tb = N * c2; for (let bz = Math.floor((z - r) / Tb); bz <= Math.floor((z + r) / Tb); bz++) for (let bx = Math.floor((x - r) / Tb); bx <= Math.floor((x + r) / Tb); bx++) fine.add(key(bx, bz)); };
   function start(job){ J = job; N = J.N; c2 = J.c2; fine = new Set(); fineAt(J.a[0], J.a[1], J.fineR); fineAt(J.b[0], J.b[1], J.fineR); for (const f of J.fine || []) fineAt(f[0], f[1], f[2]); exp = 0; refined = 0; fineN = 0; decks = 0; h0 = 0; LT = null; LC = null; pre = J.pre === false ? 2 : 1; coarse(); reset(); }
-  function put(c, fx, fz, t){ const Y = t && !t.none ? {d:t.d, z:t.z, u:t.u, m:t.m || null, g:new Float32Array(N * N).fill(Infinity), par:new Int8Array(N * N), st:new Uint8Array(N * N), op:new Uint8Array(N * N)} : {none:true}; (c === c2 ? T2 : T4).set(key(fx, fz), Y); }
+  function put(c, fx, fz, t){ const Y = t && !t.none ? {d:t.d, z:t.z, u:t.u, du:t.du, m:t.m || null, g:new Float32Array(N * N).fill(Infinity), par:new Int8Array(N * N), st:new Uint8Array(N * N), op:new Uint8Array(N * N)} : {none:true}; (c === c2 ? T2 : T4).set(key(fx, fz), Y); }
   function block(x, z, r){ blocks.push([x, z, r]); }
   // What the search has seen, for the chart's cells: LT a cell of theirs the search has been in (one of its own cells there was come
   // to), LC one it is done with (been in, and nothing there left to look at). From a cell it is done with there is no way into a
@@ -109,6 +144,15 @@ function planMake(){
     for (const [M, sz] of [[T2, c2], [T4, c2 * 2]]) for (const [kk, t] of M){ if (t.none) continue; const fz = kk % 100003, fx = (kk - fz) / 100003, x0 = fx * N * sz, z0 = fz * N * sz;
       for (let k = 0; k < N * N; k++){ if (t.g[k] === Infinity) continue; const i = Math.floor((x0 + (k % N + 0.5) * sz - CO.x0) / c), j = Math.floor((z0 + (Math.floor(k / N) + 0.5) * sz - CO.z0) / c); if (i < 0 || j < 0 || i >= W || j >= H) continue; tn[j * W + i] = 1; if (t.st[k] !== 2) pn[j * W + i] = 1; } }
     let ch = 0; for (let q = 0; q < n; q++) if (tn[q]){ if (!LT[q]){ LT[q] = 1; ch++; } if (!pn[q] && !LC[q]){ LC[q] = 1; ch++; } } return ch; };
+  // Reflect the goal across each edge: the shortest distance via any edge is
+  // a lower bound for a trip outside the chart. If the learned detour is longer,
+  // ask for more chart now, before a second full search. This only guides the
+  // search. It never closes water, shortens its budget or replaces the hull check.
+  function viaEdge(){
+    const x = J.a[0] + J.b[0] - 2 * CO.x0, z = J.a[1] + J.b[1] - 2 * CO.z0;
+    const dx = Math.min(x, 2 * CO.W * CO.c - x), dz = Math.min(z, 2 * CO.H * CO.c - z);
+    return hh(sx, sz) / (J.w || 1) > Math.min(Math.hypot(dx, J.b[1] - J.a[1]), Math.hypot(dz, J.b[0] - J.a[0]));
+  }
   // (wider cells of the chart's, given when the way round was not within the first: what the search has seen is put on them as on
   // those before; none to give, and the search goes on with what it has)
   function co(c){ if (c){ J.co = c; CO = c; LT = null; learn(); coarse(); } else J.coDone = true; reset(); }
@@ -119,6 +163,15 @@ function planMake(){
     if (!J.ready){ const ax = Math.floor(J.a[0] / c2), az = Math.floor(J.a[1] / c2), bx = Math.floor(J.b[0] / c2), bz = Math.floor(J.b[1] / c2), m = Math.min(N - 1, Math.ceil(J.endR / c2) + 3 + 2 * (J.rb2 || 0)), need = [];
       for (const [cx, cz] of [[ax, az], [bx, bz]]) for (const q of missing(cx, cz, m)) if (!need.some(v => v[0] === q[0] && v[1] === q[1] && v[2] === q[2])) need.push(q);
       if (need.length) return {need};
+      // Before the preliminary pass (which ignores depth), try both ends under the actual
+      // field rules. Stage 0 neither reads nor writes the preliminary pass's open-cell cache.
+      if (pre === 1 && !J.cap && J.fineR >= J.endR + 3 * c2){
+        pre = 0;
+        const a = nearest(ax, az), b = nearest(bx, bz);
+        const closed = a && b && (closedBasin(a, b) || closedBasin(b, a));
+        pre = 1;
+        if (closed) return closed;
+      }
       const s = nearest(ax, az), g = nearest(bx, bz); if (!s) return {why:'start', at:J.a, cause:cause(ax, az)}; if (!g) return {why:'mål', at:J.b, cause:cause(bx, bz)};
       sx = s[0]; sz = s[1]; gx = g[0]; gz = g[1]; at(sx, sz); cT.g[cK] = 0; push(hh(sx, sz), sx, sz); J.ready = true;
       lim = exp + Math.min(J.maxExp, 5e5 + 600 * hh(sx, sz) / (c2 * 2)); if (J.cap) lim = Math.min(lim, J.cap); }   // (a search that finds no way stops when it has looked at 600 cells for each one of the way it took to be left: the way round a bridge too low for her, which the chart's cells know nothing of, is found by filling the water this side of it)
@@ -127,19 +180,31 @@ function planMake(){
       if (lx < m || lz < m || lx >= N - m || lz >= N - m){ const need = missing(ix, iz, m * s); if (need.length){ push(top[0], ix, iz); return {need}; } }
       // (her neighbours first, bit i: the neighbour i is open. One whose tile is not in is asked for before the search is done with this
       // cell: a block of fine cells begins in the middle of a big tile, so a tile's own edge is not where they are all met)
+      // Inside a fine block all eight neighbours are on this tile and share its scale. A coarse
+      // tile spans four blocks, any of which can be fine, so also fall back at its midlines.
+      // Only reuse cached answers. A first visit still checks depth, beam, decks and blocks.
+      const local = lx > 0 && lx < N - 1 && lz > 0 && lz < N - 1 &&
+        (s === 1 || (Math.floor((ix - s) / N) === Math.floor((ix + s) / N) && Math.floor((iz - s) / N) === Math.floor((iz + s) / N)));
       let ok = 0, nd = null;
-      for (let i = 0; i < 8; i++){ const v = okAt(ix + DX[i] * s, iz + DZ[i] * s); if (v === 1) ok |= 1 << i; else if (v === -1){ const c = cS * c2, fx = cFx, fz = cFz; nd = nd || []; if (!nd.some(q => q[0] === c && q[1] === fx && q[2] === fz)) nd.push([c, fx, fz]); } }
+      for (let i = 0; i < 8; i++){
+        if (local){ const v = t.op[k + DX[i] + DZ[i] * N]; if (v){ if (v === 1) ok |= 1 << i; continue; } }
+        const v = okAt(ix + DX[i] * s, iz + DZ[i] * s); if (v === 1) ok |= 1 << i; else if (v === -1){ const c = cS * c2, fx = cFx, fz = cFz; nd = nd || []; if (!nd.some(q => q[0] === c && q[1] === fx && q[2] === fz)) nd.push([c, fx, fz]); } }
       if (nd){ push(top[0], ix, iz); return {need:nd}; }
       t.st[k] = 2; exp++; if (ix === gx && iz === gz) return pre === 1 ? preDone(true) : finish();
       const h = hh(ix, iz); if (!best || h < best[0]) best = [h, ix, iz];
       if (exp > lim){ hn = 0; far = true; break; }
       const g0 = t.g[k];
       for (let i = 0; i < 8; i++){ if (!(ok & (1 << i))) continue; if (i & 1){ if (!(ok & (1 << (i - 1))) || !(ok & (1 << ((i + 1) & 7)))) continue; }   // (no cutting a corner of what is shut)
-        let nx = ix + DX[i] * s, nz = iz + DZ[i] * s; at(nx, nz); const nt = cT, nk = cK, ns = cS, qx = cX, qz = cZ, ox = ns === 2 ? nx & 1 : 0, oz = ns === 2 ? nz & 1 : 0;
-        nx -= ox; nz -= oz;   // (a big cell is come to at its own place: its even one)
-        if (ns === 1 && s === 2 && okAt(ix + DX[i], iz + DZ[i]) !== 1) continue;   // (from a big cell into the fine ones: the fine cell stepped over is open too)
+        let nx = ix + DX[i] * s, nz = iz + DZ[i] * s, nt = t, nk = k + DX[i] + DZ[i] * N, ox = 0, oz = 0, step;
+        if (local) step = (i & 1 ? R2 : 1) * s * c2;
+        else {
+          at(nx, nz); nt = cT; nk = cK;
+          step = Math.hypot(cX - px, cZ - pz);
+          if (cS === 2){ ox = nx & 1; oz = nz & 1; nx -= ox; nz -= oz; }   // (a big cell is come to at its even place)
+          else if (s === 2 && okAt(ix + DX[i], iz + DZ[i]) !== 1) continue;   // (the fine cell stepped over must be open too)
+        }
         if (nt.st[nk] === 2) continue;
-        const dm = nt.d[nk] * J.q, ng = g0 + Math.hypot(qx - px, qz - pz) * (1 + (dm >= J.pref ? 0 : J.k * (1 - dm / J.pref))) * (nt.z[nk] < J.needZf ? J.slow : 1) * (J.dig && nt.z[nk] < J.needZ ? J.dig : 1);
+        const dm = nt.d[nk] * J.q, ng = g0 + step * (1 + (dm >= J.pref ? 0 : J.k * (1 - dm / J.pref))) * (nt.z[nk] < J.needZf ? J.slow : 1) * (J.dig && nt.z[nk] < J.needZ ? J.dig : 1);
         if (ng < nt.g[nk]){ nt.g[nk] = ng; nt.par[nk] = i + (s === 2 ? 8 : 0) + ox * 16 + oz * 32; push(ng + hh(nx, nz), nx, nz); } } }
     if (pre === 1) return preDone(false);
     if (far && J.cap) return {why:'for langt', at:J.b, cause:'ukjent', exp};   // (a search with a cap of its own, the second one for a shorter way: it gives up there, the way it is held against stands)
@@ -153,7 +218,8 @@ function planMake(){
     if (CO && decks < 4 && learn()){ decks++; coarse();
       // (and where that leaves her no way to the goal over the cells she was given, the way round lies outside them: wider ones are asked for)
       const i = Math.floor((J.a[0] - CO.x0) / CO.c), j = Math.floor((J.a[1] - CO.z0) / CO.c); let ok = false; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++){ const x = i + a, z = j + b; if (x >= 0 && z >= 0 && x < CO.W && z < CO.H && CD[z * CO.W + x] < Infinity) ok = true; }
-      if (!ok && !J.coDone) return {needCo:true}; reset(); return {again:true}; }
+      if (!J.coDone && (!ok || (far && decks === 1 && !(J.dig && !J.side) && viaEdge()))) return {needCo:true};
+      reset(); return {again:true}; }
     if (far) return {why:'for langt', at:[bxm, bzm], cause:cs, exp, decks, refined, fineN};
     if (behind && (cs === 'grunt' || cs === 'trangt') && refined < 3 && behind.some(q => q[2] === 2)){ refined++; for (const q of behind) fineAt(q[0], q[1], 60); fineAt(bxm, bzm, 60); reset(); return {again:true}; }
     return {why:'ingen vei', at:[bxm, bzm], cause:cs, exp, decks, refined, fineN}; }
@@ -166,7 +232,7 @@ function planMake(){
     const reach = Math.ceil(300 / c2), need = [];   // (the way through is looked for within 300 m; the tiles it comes to that are not in are asked for first)
     // whether she could be at a place were she without what the kind names (-1: the tile is not in, and is asked for)
     const pass = (nx, nz, kind) => { const t = at(nx, nz); if (!t){ const c = cS * c2, fx = cFx, fz = cFz; if (!need.some(v => v[0] === c && v[1] === fx && v[2] === fz)) need.push([c, fx, fz]); return -1; } if (t.none) return 0;
-      const k = cK, zz = t.z[k], u = t.u[k], d = t.d[k]; if (zz === 255 || d < 1) return 0;
+      const k = cK, zz = t.z[k], u = deck(t, k), d = t.d[k]; if (zz === 255 || d < 1) return 0;
       if (kind === 'bru' && zz < zNeed(cX, cZ)) return 0;   // (through a gap too narrow the water is not asked for either: a cell's water is the least a cell and a half round it, land too)
       if (kind !== 'bru' && u !== 255 && u < J.needU) return 0; if (kind !== 'trangt' && d < (cS === 1 ? J.needD2 : J.needD4)) return 0;
       // (and were she without a deck's height, the water under her side still shuts the cell as the search has it: asked last, for it looks up the cells round this one)
@@ -272,7 +338,9 @@ function* planCoarseG(ax, az, bx, bz, grow){ const L = MAPD.L && MAPD.L.depth; i
 // takes (07-harbours.js HARB_DRAFT, SITE_DRAFT, a unit's basin), so nothing is put on top of it here: FARB.eps is the map's own
 // tolerance where the question is whether she touches, and the check asks with planKeel(), which takes it off again
 function planNeeds(boat, sq, lv, side, F, c2){ const clr = boat.B / 2 + side, nd = c => Math.ceil((clr + c * 0.5) / F.q), rb = c => clr > c * 1.5 ? Math.ceil((clr - c * 1.5) / c) : 0, nz = m => Math.max(1, Math.min(254, Math.ceil(m * F.zs - 1e-6)));
-  return {clr, needD2:nd(c2), needD4:nd(c2 * 2), rb2:rb(c2), rb4:rb(c2 * 2), needZ:nz(boat.T + FARB.keel - lv), needZf:nz(boat.T + sq + FARB.keel - lv)}; }
+  // Compare the same hull and overhead margin as farbPose. Rounding this
+  // up to a whole quarter metre closed the centre of Storvalen bridge.
+  return {clr, needU:(boat.air + FARB.airOver) * 4, needD2:nd(c2), needD4:nd(c2 * 2), rb2:rb(c2), rb4:rb(c2 * 2), needZ:nz(boat.T + FARB.keel - lv), needZf:nz(boat.T + sq + FARB.keel - lv)}; }
 const planKeel = () => FARB.keel - FARB.eps - 1e-6;
 // Her squat at the speed v for the check (sqV: hers by the speed). At BANE.vSlow and under it is counted as nothing: it is under
 // 7 cm for every boat at 3 knots (16b-dyn.js dynSquat: Cb v² / 100, v in knots), and a harbour dredged to her draught and half a
@@ -288,6 +356,19 @@ const planTouchP = h => /^-?\d+,-?\d+$/.test(h.id);
 // A vessel lying still (hit.box: her axis, half her length and half her beam) is shut as her own box widened by the margins: circles
 // along her axis (a list), not one circle round her middle as wide as she is long, which shut the only way past a boat lying along a
 // floating dock (Urangsvåg with the skiff, steg 142)
+// A shoal along the way need not be at the waypoint. Check the hull again at the requested point, on the last
+// approach heading at the search's low water, even at rest. A missing chart or an obstruction elsewhere is no verdict.
+function planShallowEnd(B, x, z, boat, H, hit, opt){
+  if (hit.what !== 'grunn' || (opt && (opt.to || opt.dig))) return false;
+  const q = baneAt(B, B.len);
+  if (!q || Math.hypot(q.X - x, q.Z - z) > 0.01) return false;   // the bane rounds to centimetres
+  const h = farbPose(x, z, q.psi, boat, H, {keel:planKeel()});
+  return !!h && h.what === 'grunn' && Number.isFinite(h.keel);
+}
+// Whether the search gives up after what the check found (hit): n counts the tries, {tries, boats}, and is moved on. A vessel lying
+// still has a count of its own (PLAN.boatTries): each try learns one, and ten lay at anchor in the basin at Varangerbotn, so the way
+// in was given up after six though the way out went between them (the bench, 10.12.2026). What the map does not know, at once
+function planGiveUp(hit, n, max){ if (hit.what === 'ukjent') return true; return hit.what === 'båt' ? ++n.boats > PLAN.boatTries : ++n.tries > max; }
 function planBlockOf(hit, boat, side, c2, tries, seen){ const key = hit.what + ':' + hit.id, n = seen.get(key) || 0; seen.set(key, n + 1);
   const tp = (hit.R || planTouchP(hit) || hit.px == null) && !n, half = boat.B / 2 + side;
   if (tp && hit.box){ const [ux, uz, l, w] = hit.box, r = w + half + c2 * (1 + tries), k = Math.max(1, Math.ceil(2 * l / r)), list = [];
@@ -306,12 +387,19 @@ function planBlockOf(hit, boat, side, c2, tries, seen){ const key = hit.what + '
 // and the check of the bane ask the same of the same place: with the whole berth let through within 0.9 of her length and the full
 // margin asked from there, the check found the manoeuvre «in the quay» a metre past that line, and it was thrown away at 66 of 77
 // harbours for the skiff on the way in (--alle, 28.11.2026); and within the line her stern could swing through the quay
-function planSkip(h, X, Z, a, b, own, L, dig, zn){ const nearE = (x, z, r) => Math.hypot(x - a[0], z - a[1]) < r || Math.hypot(x - b[0], z - b[1]) < r;
+// At an ordinary point at sea she has no berth. The two ends are independent, including on
+// a way from a quay to a fishing ground. The local harbour search only asks about one berth
+// (both points are that same berth), and a dredging survey keeps its own rules.
+function planSkip(h, X, Z, a, b, own, L, dig, zn, ends){
+  const atA = !ends || dig || (!!ends.from && !(ends.seaA && (h.box || h.R)));
+  const atB = !ends || dig || !!ends.to;
+  if (!atA && !atB) return false;
+  const nearE = (x, z, r) => (atA && Math.hypot(x - a[0], z - a[1]) < r) || (atB && Math.hypot(x - b[0], z - b[1]) < r);
   if (h.what === 'grunn') return dig || nearE(h.x, h.z, own); if (h.box) return nearE(h.x, h.z, own); if (h.R) return nearE(h.x, h.z, own + h.R);
   if (!zn || (!zn.a && !zn.b)) return planTouchP(h) ? nearE(h.x, h.z, own) : nearE(X, Z, 0.9 * L);
   for (const [E, z] of [[a, zn.a], [b, zn.b]]){ if (!z) continue; const D = Math.hypot(X - E[0], Z - E[1]), f0 = 0.5 * L; if (D >= z.r) continue;
     return (h.d || 0) >= (D <= f0 ? z.n0 : z.n0 + (zn.side - z.n0) * (D - f0) / Math.max(1e-6, z.r - f0)) - 1e-9; }
-  const o1 = (x, z, r) => (!zn.a && Math.hypot(x - a[0], z - a[1]) < r) || (!zn.b && Math.hypot(x - b[0], z - b[1]) < r);
+  const o1 = (x, z, r) => (atA && !zn.a && Math.hypot(x - a[0], z - a[1]) < r) || (atB && !zn.b && Math.hypot(x - b[0], z - b[1]) < r);
   return planTouchP(h) ? o1(h.x, h.z, own) : o1(X, Z, 0.9 * L); }
 // Whether a bane of len m is a clear detour, held against the way the search first found with only what is solid shutting a cell
 // (h0 m, planMake's preDone: land and a deck too low for her, on the field's own cells, pulled straight). No reference is asked,
@@ -335,18 +423,38 @@ function planBoat(type, x, z){ const b = farbBoat(type); if (!PLAN.realAir){ let
 // and the bench, which puts the clock back for every trip) then had the vessels round the place before: Senjahopen out, steg 142,
 // planned past nothing and sailed at 5 knots through two ships lying 262 m from the quay
 function planFresh(){ try { FIX.boats = null; } catch (e){} PLAN.hvMemo = new Map(); }   // (and the harbour manoeuvres found for the plan before: the vessels may lie otherwise)
+// Shared by the search and the last check of the actual plotted geometry at departure.
+function planLowWater(H0, hrs, ax, az){
+  let Hmin = H0, lv = Infinity; for (let h = 0; h <= hrs + 1e-9; h += 1 / 6){ const v = farbTide(H0 + h, ax, az); if (v < lv){ lv = v; Hmin = H0 + h; } }
+  return {Hmin, lv};
+}
+function planZones(boat, Hmin, side, own, ax, az, bx, bz, opt, dep, arr){
+  // (what she has to the land, the quay and the things at the berth itself, PLAN.havn.fend at most: n0 for the check, n0s for the
+  // search, which asks PLAN.havn.strict more of every place so that what it finds stands in the check)
+  const zn = dep || arr ? {side, a:null, b:null} : null;
+  if (zn){ const HV = PLAN.havn, at0 = (x, z, hd) => { let m = HV.fend; try { farbPose(x, z, hd, boat, Hmin, {m:HV.fend, skip:h => { if (h.what !== 'grunn' && !h.box && !h.R && (h.d || 0) < m) m = h.d || 0; return true; }}); } catch (e){} const n0s = Math.max(0, m - 0.05); return {r:own, n0:Math.max(0, n0s - HV.strict), n0s}; };
+    if (dep) zn.a = at0(ax, az, opt.from.hd); if (arr) zn.b = at0(bx, bz, opt.to.hd); }
+  return zn;
+}
+function planSweepOpt(boat, side, sq, P, skip){ return {m:side, keel:planKeel(), squat:sq, sqV:P ? v => planSquat(u => dynSquat(P, u, false), v) : null, boats:true, skip}; }
+// Reserve a straight join and one metre of the original path per manoeuvre. Each end needs at least
+// one join length for the harbour search itself. Split a short berth-to-berth trip before either end is built.
+function planHavnReach(total, ends, join){
+  const reach = total / ends - join - 1;
+  return reach >= join ? reach : 0;
+}
 // The bane from a to b (km) for a boat of the type (hers when left out): {bane, pts (for a plan, each with s), nm, ms, tiles, tries,
 // exp, Hmin} or {why (words), cause, at ([X, Z] m), ms}. opt: {kn (the speed she is sent at), end (false: she does not stop at b),
 // side (the margin to the side, m)}. Asynchronous: the tiles are built as the search asks for them
-async function planBane(a, b, type, opt){ const t0 = performance.now(), ty = type || S.boat.type, boat = planBoat(ty, a.x * 1000, a.y * 1000), bb = baneBoat(ty, opt && opt.kn), F = FARB.F, c2 = PLAN.cell, H0 = S.t / 60;
+async function planBane(a, b, type, opt){ const t0 = performance.now(), ty = type || S.boat.type, boat = planBoat(ty, a.x * 1000, a.y * 1000), bb = baneBoat(ty, opt && opt.kn), F = FARB.F, c2 = PLAN.cell, H0 = opt && opt.hour != null ? opt.hour : S.t / 60;
   const ax = a.x * 1000, az = a.y * 1000, bx = b.x * 1000, bz = b.y * 1000, fail = (r, extra) => Object.assign({why:planWhy(r), cause:r.cause || r.why, at:r.at || null, decks:r.decks, refined:r.refined, fineN:r.fineN, ms:Math.round(performance.now() - t0)}, extra || {});
   const w = planWorker(); if (!w) return fail({why:'feil', cause:'ukjent'});
   if (!(opt && (opt.soft || opt.dig || opt.keep))) planFresh();
   // the lowest water while she is on the way (the tide where she starts: it is the same within a trip of this length)
-  const hrs = Math.hypot(bx - ax, bz - az) / bb.vmax / 3600 * 1.5 + 0.25; let Hmin = H0, lv = Infinity; for (let h = 0; h <= hrs + 1e-9; h += 1 / 6){ const v = farbTide(H0 + h, ax, az); if (v < lv){ lv = v; Hmin = H0 + h; } }
+  const {Hmin, lv} = planLowWater(H0, Math.hypot(bx - ax, bz - az) / bb.vmax / 3600 * 1.5 + 0.25, ax, az);
   let sq = 0, P = null; try { P = dynCal(ty).P; sq = dynSquat(P, bb.vmax, false); } catch (e){}
   const side = opt && opt.side != null ? opt.side : FARB.side, own = BANE.own * boat.L;
-  const J = Object.assign({c2, N:F.N, q:F.q, a:[ax, az], b:[bx, bz], turnR:bb.R, slow:Math.max(1.5, Math.min(4, bb.vmax / BANE.vSlow)), needU:Math.ceil((boat.air + FARB.airOver) / 0.25),
+  const J = Object.assign({c2, N:F.N, q:F.q, a:[ax, az], b:[bx, bz], turnR:bb.R, slow:Math.max(1.5, Math.min(4, bb.vmax / BANE.vSlow)),
     pref:Math.min(F.cap - 1, Math.max(25, boat.B * 3)), k:PLAN.k, w:PLAN.w8, endR:own + c2 * 2, fineR:PLAN.fineR, maxExp:PLAN.maxExp}, planNeeds(boat, sq, lv, side, F, c2));
   if (opt && (opt.dig || opt.soft)) J.dig = PLAN.digK;
   // (and the distance on the fine cells without the half cell the field's rounding is given: a mouth of 15 m is open to a hull that needs 11.2 with her margins, and shut where 13.5 is asked. The check has the last word)
@@ -375,25 +483,24 @@ async function planBane(a, b, type, opt){ const t0 = performance.now(), ty = typ
   // (the water under her counts the same way, by where it is: a naust's slip is dry under her for some metres. The bench has the same
   // rule for what its observer sees of the water; what the game itself calls a grounding always counts there)
   // (opt.seaA: she starts where she lies at sea, styrLeg: no vessel by that end is her own berth's, so one she stopped for is gone round, not through)
-  const skip = (h, X, Z) => opt && opt.seaA && (h.box || h.R) ? planSkip(h, X, Z, [bx, bz], [bx, bz], own, boat.L, false, null) : planSkip(h, X, Z, [ax, az], [bx, bz], own, boat.L, !!(opt && opt.dig), zn);   // (zn: by a berth she manoeuvres at, her own quay by how near she is it, not let through whole; set below, when the map round the ends is in)
+  const ends = opt || {}, endA = [ax, az], endB = [bx, bz];
+  const skip = (h, X, Z) => planSkip(h, X, Z, endA, endB, own, boat.L, !!ends.dig, zn, ends);
   // (the worker keeps the tiles it was given: thrown when the map has changed since, more of it come in or a channel dug, and when they are many)
   { const fv = farbFieldVer(); if (PLAN.ver !== fv || PLAN.sent > 300){ await send({op:'reset'}); PLAN.ver = fv; PLAN.sent = 0; } }
-  let r = await send({op:'start', J}), tiles = 0, tries = 0, exp = 0, boatShut = null; const shut = [];   // (shut: what the check on the geometry found and shut, for the answer)
-  const o = Object.assign({}, bb, {end:!(opt && opt.end === false)}), sw = {m:side, keel:planKeel(), squat:sq, sqV:P ? v => planSquat(u => dynSquat(P, u, false), v) : null, boats:true, skip}, memo = new Map(), rMin = Math.max(boat.B / 2, bb.R / 16);
+  let r = await send({op:'start', J}), tiles = 0, tries = 0, exp = 0, boatShut = null; const shut = [], gv = {tries:0, boats:0};   // (shut: what the check on the geometry found and shut, for the answer)
+  const o = Object.assign({}, bb, {end:!(opt && opt.end === false)}), memo = new Map(), rMin = Math.max(boat.B / 2, bb.R / 16);
   // (the harbour manoeuvres at the ends, where the caller gave her berths, opt.from and opt.to: planEnd's)
   const r2 = v => Math.round(v * 100) / 100;
   const hv = {dep:!!(opt && opt.from && opt.from.hd != null && !opt.dig), arr:!!(opt && opt.to && opt.to.hd != null && !opt.dig), Dh:Math.max(PLAN.havn.dMin, PLAN.havn.d * boat.L), join:Math.max(8, PLAN.havn.join * boat.L), n:0, drop:(opt && opt.hvDrop || []).slice(), why:(opt && opt.hvWhy || []).slice(), ban:{d:[], a:[]}, w2:0};
+  const exact = opt && opt.exact, nBerths = Number(hv.dep) + Number(hv.arr);
   if (hv.dep || hv.arr) try { await farbNeed([a, b], (hv.Dh + 3 * boat.L + 60) / 1000); } catch (e){}
-  // (what she has to the land, the quay and the things at the berth itself, PLAN.havn.fend at most: n0 for the check, n0s for the
-  // search, which asks PLAN.havn.strict more of every place so that what it finds stands in the check)
-  const zn = hv.dep || hv.arr ? {side, a:null, b:null} : null;
-  if (zn){ const HV = PLAN.havn, at0 = (x, z, hd) => { let m = HV.fend; try { farbPose(x, z, hd, boat, Hmin, {m:HV.fend, skip:h => { if (h.what !== 'grunn' && !h.box && !h.R && (h.d || 0) < m) m = h.d || 0; return true; }}); } catch (e){} const n0s = Math.max(0, m - 0.05); return {r:own, n0:Math.max(0, n0s - HV.strict), n0s}; };
-    if (hv.dep) zn.a = at0(ax, az, opt.from.hd); if (hv.arr) zn.b = at0(bx, bz, opt.to.hd); }
+  const zn = planZones(boat, Hmin, side, own, ax, az, bx, bz, opt, hv.dep, hv.arr);
+  const sw = planSweepOpt(boat, side, sq, P, skip);
   for (;;){
     if (r.need){ const out = [], tr = [];
       for (const [cell, fx, fz] of r.need){ const Tf = F.N * cell; let Y = farbFieldTile(cell, fx, fz); tiles++;
         for (let k = 0; k < 5 && !Y; k++){ await farbFieldNeed(fx * Tf + 1, fz * Tf + 1, (fx + 1) * Tf - 1, (fz + 1) * Tf - 1, cell); Y = farbFieldTile(cell, fx, fz); }   // (a tile is asked for again where the map changed under it: more of it came in)
-        if (Y && !Y.none){ const d = Y.d.slice(), z = Y.z.slice(), u = Y.u.slice(), m = Y.m ? Y.m.slice() : null; out.push({c:cell, fx, fz, d, z, u, m}); tr.push(d.buffer, z.buffer, u.buffer); if (m) tr.push(m.buffer); } else out.push({c:cell, fx, fz, none:true}); }
+        if (Y && !Y.none){ const d = Y.d.slice(), z = Y.z.slice(), u = Y.u.slice(), du = Y.du ? Y.du.slice() : null, m = Y.m ? Y.m.slice() : null; out.push({c:cell, fx, fz, d, z, u, du, m}); tr.push(d.buffer, z.buffer, u.buffer); if (du) tr.push(du.buffer); if (m) tr.push(m.buffer); } else out.push({c:cell, fx, fz, none:true}); }
       PLAN.sent += out.length; r = await new Promise(res => { const id = ++PLAN.id; PLAN.wait.set(id, res); w.postMessage({id, op:'tiles', tiles:out}, tr); }); continue; }
     // (the way round a bridge too low for her was not within the chart's cells it was given: wider ones, twice at most)
     if (r.needCo){ const co = grow < 2 ? await chart(++grow) : null; r = await send({op:'co', co}); continue; }
@@ -431,13 +538,24 @@ async function planBane(a, b, type, opt){ const t0 = performance.now(), ty = typ
       // (where on the way the manoeuvre meets it: Dh along, or up to two lengths farther where the search's own rule, which asks
       // a little more room than the way was found with, has her shut there: a mouth of the margin's own width, mNT92 with the
       // 21 m boat, --alle 28.11.2026: «the place on the way is shut», and no manoeuvre)
-      const meet = (fr, back) => { let dd = hv.Dh; for (let k = 0; k <= 4; k++){ const d2 = hv.Dh + k * boat.L / 2; if (k && d2 > tot * 0.45) break; const H = along(back ? tot - d2 : d2); if (fr(H.x, H.z, H.psi)){ dd = d2; break; } } return dd; };
-      if (hv.dep && tot > hv.Dh * (hv.arr ? 2.6 : 1.4)){ const fr = freeH([ax, az], zn.a, hv.ban.d), dd = meet(fr, false), H = along(dd), R = await havn('d', {x:ax, z:az, hd:opt.from.hd}, H, fr, null); if (R){ head = R.pts; d0 = dd + hv.join; hv.n += R.n; hv.dD = dd; } else hv.dep = false; }
-      if (hv.arr && tot > hv.Dh * (hv.dep ? 2.6 : 1.4)){ const fr = freeH([bx, bz], zn.b, hv.ban.a), dd = meet(fr, true), H = along(tot - dd), R = await havn('a', {x:bx, z:bz, hd:opt.to.hd}, H, fr, {kAhead:3, kAstern:1}); if (R){ tail = planHavnRev(R.pts); d1 = tot - dd - hv.join; hv.n += R.n; hv.dA = dd; } else hv.arr = false; }
+      const reach = exact && nBerths ? planHavnReach(tot, nBerths, hv.join) : Infinity;
+      const target = Math.min(reach, hv.Dh);
+      const meet = (fr, back) => { let dd = target; for (let k = 0; k <= 4; k++){ const d2 = target + k * boat.L / 2; if (k && d2 > Math.min(reach, tot * 0.45)) break; const H = along(back ? tot - d2 : d2); if (fr(H.x, H.z, H.psi)){ dd = d2; break; } } return dd; };
+      if (hv.dep && (exact ? reach > 0 : tot > hv.Dh * (hv.arr ? 2.6 : 1.4))){ const fr = freeH([ax, az], zn.a, hv.ban.d), dd = meet(fr, false), H = along(dd), R = await havn('d', {x:ax, z:az, hd:opt.from.hd}, H, fr, null); if (R){ head = R.pts; d0 = dd + hv.join; hv.n += R.n; hv.dD = dd; } else hv.dep = false; }
+      if (hv.arr && (exact ? reach > 0 : tot > hv.Dh * (hv.dep ? 2.6 : 1.4))){ const fr = freeH([bx, bz], zn.b, hv.ban.a), dd = meet(fr, true), H = along(tot - dd), R = await havn('a', {x:bx, z:bz, hd:opt.to.hd}, H, fr, {kAhead:3, kAstern:1}); if (R){ tail = planHavnRev(R.pts); d1 = tot - dd - hv.join; hv.n += R.n; hv.dA = dd; } else hv.arr = false; }
+      // A plotted trip must sail from and to the actual berths, including in the shorter alternative search.
+      if (exact && ((opt.from && !head) || (opt.to && !tail))){
+        PLAN.n.plans++;
+        return fail({why:'ingen vei', cause:'trangt', at:opt.from && !head ? [ax, az] : [bx, bz]}, {tiles, tries, exp, shut});
+      }
       // (an end with no manoeuvre goes to the harbour's own point as before the manoeuvres, opt.from.px: a bane that came to the
       // berth itself «as it came» swung her into the quay, and the check then shut the berth: Ålesund with kyst21, «no way»)
       { const na = opt && opt.from && opt.from.px != null && !head, nb = opt && opt.to && opt.to.px != null && !tail;
         if (na || nb) return planBane(na ? {x:opt.from.px, y:opt.from.py} : a, nb ? {x:opt.to.px, y:opt.to.py} : b, type, Object.assign({}, opt, {from:na ? null : opt.from, to:nb ? null : opt.to, keep:true, hvWhy:hv.why, hvDrop:hv.drop})); }
+      // The join drops path samples within one metre. Extend it to a nearby sea endpoint so that
+      // the selected stop survives that filter and does not get a second, metre-long final turn.
+      if (exact && head && !tail && tot - d0 < 2) d0 = tot;
+      if (exact && tail && !head && d1 < 2) d1 = 0;
       const mid = []; if (head){ const J = along(d0); mid.push([J.x, J.z, 0]); } for (let i = 0; i < P.length; i++) if ((!head || cum[i] > d0 + 1) && (!tail || cum[i] < d1 - 1)) mid.push([P[i][0], P[i][1], 0]); if (tail){ const J = along(d1); mid.push([J.x, J.z, 0]); }
       // (to the centimetre, as the plan keeps them, planInto: the bane the minute step builds again from the plan is then the very
       // one that is checked here. With the manoeuvres' corners, whose legs are made for their radius, a bane built from the rounded
@@ -470,11 +588,11 @@ async function planBane(a, b, type, opt){ const t0 = performance.now(), ty = typ
         if (R2 && R2.bane && R2.bane.len < B.len * PLAN.omveiWin){ R2.soft = true; R2.alt = R1.alt; R2.ms = Math.round(performance.now() - t0); R2.tiles += tiles; R2.exp += exp; return R2; } }
       R1.ms = Math.round(performance.now() - t0); PLAN.n.ms += R1.ms; return R1; }
     const cs = hit.what === 'ukjent' ? 'ukjent' : hit.what === 'grunn' ? 'grunt' : hit.what === 'brudekke' ? 'bru' : 'trangt';
-    if (hit.what === 'ukjent' || ++tries > (opt && opt.tries || PLAN.tries)){ PLAN.n.plans++; return fail({why:'ingen vei', cause:cs, at:[hit.x, hit.z]}, {tiles, tries, exp, hit:hit.what + ':' + hit.id, shut, path:r.path}); }   // (path: the last way the search gave, for the bench's pictures)
+    if (planGiveUp(hit, gv, opt && opt.tries || PLAN.tries)){ tries = gv.tries; PLAN.n.plans++; return fail({why:'ingen vei', cause:cs, at:[hit.x, hit.z]}, {tiles, tries, exp, shallowEnd:planShallowEnd(B, bx, bz, boat, Hmin, hit, opt), hit:hit.what + ':' + hit.id, shut, path:r.path}); }   // (path: the last way the search gave, for the bench's pictures)
     // shut round what she touched, a cell wider for each time, and search again
     shut.push(hit.what + ':' + hit.id + '@' + Math.round(hit.x) + ',' + Math.round(hit.z) + (B.P[hit.i].k === 'a' ? ' (bue r ' + B.P[hit.i].r.toFixed(1) + ')' : ''));
     // (round the touch where that is known, the land's and the water's; round where she stood for a thing, whose touch is its middle)
-    const bl = planBlockOf(hit, boat, side, c2, tries, seen); if (hit.what === 'båt') boatShut = [hit.x, hit.z];
+    tries = gv.tries; const bl = planBlockOf(hit, boat, side, c2, tries, seen); if (hit.what === 'båt') boatShut = [hit.x, hit.z];
     r = await send({op:'block', x:bl.x, z:bl.z, r:bl.r, list:bl.list}); } }
 // ---- where to dredge (Jonas' choice 5, 23.11.2026: «Tilpass havna») ----
 // The channel along a way: P its points [[X, Z] ...] close together (2 m), sh which of them lie where the water is too shallow for
@@ -535,17 +653,22 @@ function* planHavnG(bp, goal, L, B, free, o){ o = o || {}; const HV = PLAN.havn,
   const take = () => { const k = hi[0], lf = hf.pop(), lk = hi.pop(), m = hf.length; if (m){ let i = 0; for (;;){ let q = 2 * i + 1; if (q >= m) break; if (q + 1 < m && hf[q + 1] < hf[q]) q++; if (hf[q] >= lf) break; hf[i] = hf[q]; hi[i] = hi[q]; i = q; } hf[i] = lf; hi[i] = lk; } return k; };
   const hh = (x, z) => Math.max(0, Math.hypot(goal.x - x, goal.z - z) - tol) * kMin;
   best.set(key(bp.x, bp.z, 0), 0); put(hh(bp.x, bp.z), 0); let n = 0, found = -1;
-  const add = (k, x, z, h, cost, len, mv, md) => { if (Math.hypot(x - bp.x, z - bp.z) > reach) return; const kk = key(x, z, h), ng = G[k] + cost + (MD[k] !== -1 && MD[k] !== md ? cuspC : 0), b = best.get(kk); if (b !== undefined && b <= ng + 1e-9) return;
+  const add = (k, x, z, h, cost, len, mv, md, clear) => { if (Math.hypot(x - bp.x, z - bp.z) > reach) return; const kk = key(x, z, h), ng = G[k] + cost + (MD[k] !== -1 && MD[k] !== md ? cuspC : 0), b = best.get(kk); if (b !== undefined && b <= ng + 1e-9) return;
+    // Only test a move that can improve the queue. A rejected or blocked
+    // move must not set best: another approach to this pose may be clear.
+    if (!clear()) return;
     best.set(kk, ng); const i = X.length; X.push(x); Z.push(z); Hh.push(h); G.push(ng); GL.push(GL[k] + len); par.push(k); MV.push(mv); MD.push(md); put(ng + hh(x, z), i); };
   while (hf.length){ const k = take(), x = X[k], z = Z[k], h = Hh[k]; if (G[k] > best.get(key(x, z, h)) + 1e-9) continue;
     if (h === hg && Math.hypot(goal.x - x, goal.z - z) <= tol){ found = k; break; }
     if (++n > maxN) break; if (!(n & 31)) yield;
     const psi = bp.hd + h * dphi, sn = Math.sin(psi), cs = Math.cos(psi);
     for (const dir of [1, -1]){ const md = dir > 0 ? 0 : 1, kc = dir > 0 ? kA : kS;
-      { const nx = x + dir * step * sn, nz = z - dir * step * cs; if (free(nx, nz, psi) && free((x + nx) / 2, (z + nz) / 2, psi)) add(k, nx, nz, h, step * kc, step, null, md); }   // (and half way: a corner she slides past between the two)
+      { const nx = x + dir * step * sn, nz = z - dir * step * cs; add(k, nx, nz, h, step * kc, step, null, md,
+          () => free(nx, nz, psi) && free((x + nx) / 2, (z + nz) / 2, psi)); }   // (and half way: a corner she slides past between the two)
       for (const sg of [1, -1]){ const h2 = (h + sg + NB) % NB, p2 = bp.hd + h2 * dphi, cx = x + dir * tt * sn, cz = z - dir * tt * cs, ex = cx + dir * tt * Math.sin(p2), ez = cz - dir * tt * Math.cos(p2);
-        if (free(((x + ex) / 2 + cx) / 2, ((z + ez) / 2 + cz) / 2, psi + sg * dphi / 2) && free(ex, ez, p2)) add(k, ex, ez, h2, arc * kc * 1.15, arc, [cx, cz], md); } }
-    if (Math.hypot(x - bp.x, z - bp.z) <= near) for (const sd of [1, -1]){ const nx = x + sd * sl * cs, nz = z + sd * sl * sn; if (free(nx, nz, psi)) add(k, nx, nz, h, sl * HV.kSide, sl, null, sd > 0 ? 3 : 2); } }
+        add(k, ex, ez, h2, arc * kc * 1.15, arc, [cx, cz], md,
+          () => free(((x + ex) / 2 + cx) / 2, ((z + ez) / 2 + cz) / 2, psi + sg * dphi / 2) && free(ex, ez, p2)); } }
+    if (Math.hypot(x - bp.x, z - bp.z) <= near) for (const sd of [1, -1]){ const nx = x + sd * sl * cs, nz = z + sd * sl * sn; add(k, nx, nz, h, sl * HV.kSide, sl, null, sd > 0 ? 3 : 2, () => free(nx, nz, psi)); } }
   // (why there is none, for the plan's own account and the bench: her berth itself is shut to her, the place on the way is, the
   // search came to its cap, or there is no way between them within reach)
   if (found < 0){ let w = 'stengt'; try { w = !free(bp.x, bp.z, bp.hd) ? 'plassen' : !free(goal.x, goal.z, goal.psi) ? 'målet' : n > maxN ? 'taket' : 'stengt'; } catch (e){} PLAN.hvWhy = w + ':' + n; return null; }
