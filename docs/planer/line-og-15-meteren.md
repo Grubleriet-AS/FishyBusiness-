@@ -1,6 +1,6 @@
 # Lina mot juksa, og 15-meteren (plan 19.12.2026)
 
-Status: **venter på valgene V1–V4 og klarsignal. Ingenting er bygd.**
+Status: **V1 A, V2 A, V3 A og V4 A bygd 19.12.2026** (Jonas i sak #870: «100%. Vurderer å kjøre en skikkelig runde på balansering av alle arter og redskap»; Marius: «Da kjører vi ut en oppdatering med det anbefalte forslaget»). Se «Status» nederst.
 
 ## Hva det ble bedt om
 
@@ -120,4 +120,22 @@ Både A og B bryter med kalibreringen mot fangstdagbøkene, slik juksa gjør fra
 
 ## Status
 
-- 19.12.2026: målt og skrevet. Venter på V1–V4.
+- 19.12.2026: målt og skrevet.
+- 19.12.2026, bygd (grenen `claude/plan-line-balanse`, PR #871): `GEAR.line.q` 0,045 → 0,09, `GEAR.line.haul` 25/700 → 12,5/700, mann nummer to ved linehaleren 0,3 → 0,6 (`gopUnitMin`), `VESSELS.kyst15.gearMax.stamp` 33 → 45. `AUTOQ` regnes nå mot `GEAR.line.q`, så autolina står der den er kalibrert (uten det ville den blitt doblet: `soakHour` ganger `G.q` med `AUTOQ`). Egningen står (V2 A). Test: `tests/unit/linebalanse.test.mjs`.
+- **Målt etter** (samme måling, det nye bygget), tusen kroner per arbeidstime, lina med agnet trukket fra:
+
+  | Havn, måned | Juksa | Line, 15-meteren (45 stamper, 7,0 t) | Line, havsjarken (24 stamper, 6,0 t) | Garn, 15-meteren |
+  |---|---|---|---|---|
+  | Husøy, mars | 113 | 50 | 31 | 95 |
+  | Husøy, juni | 22 | 17 | 10 | 15 |
+  | Husøy, oktober | 40 | 27 | 17 | 29 |
+  | Gryllefjord, juni | 22 | 18 | 11 | 24 |
+  | Henningsvær, mars | 23 | 17 | 11 | 28 |
+  | Henningsvær, juni | 15 | 14 | 9 | 9,5 |
+  | Båtsfjord, mars | 74 | 64 | 40 | 61 |
+  | Båtsfjord, juni | 30 | 37 | 23 | 25 |
+  | Båtsfjord, oktober | 35 | 25 | 15 | 27 |
+
+  Lina er 44–124 % av juksa per arbeidstime på 15-meteren og 27–77 % på havsjarken. En stamp hyseline gir 63–223 kg (før 34–132).
+- **V3, banklina:** påstanden over om at målingen valgte plass etter hyselina, var feil: hvert redskap fikk sin egen beste plass (banklina sto på 55–384 m). Per krok gir banklina 50–120 % av hyselina (300 mot 600 kroker per stamp, samme trekketid per krok), så den er ikke svakere enn hyselina der lange, brosme og blåkveite står, og er løftet like mye av V1. Ingenting endret.
+- **Ikke gjort:** de 45 stampene er ikke sett på dekket i 3D (tegningen stopper på fire lag, `view3d/09-landing-deck.js`, som før), og en spilt dag med `fiskeplay.py` er ikke kjørt.

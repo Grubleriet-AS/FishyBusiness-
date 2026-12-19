@@ -107,6 +107,10 @@ Jonas' valg: alle tre kystredskapene i samme runde, ståtid for line som avveiin
   - En dag med håndjuksa samme sted: ca. 430 kg for én person.
 - **Priser (startverdier):** garn 1 500 kr, stamp hyseline 2 100 og bankline 1 700, teine 550/850, blåsesett 2 500, tung dregg 1 500, agn 18 kr/kg.
 
+## Lina mot juksa (19.12.2026, sak #870, `docs/planer/line-og-15-meteren.md`)
+
+Målt på beste plass innen 20 km fra fem havner ga lina 10–35 % av juksa per arbeidstime, garna 60–120 %. Jonas: «100%». Kystlina tar dobbelt så mye per krok (`GEAR.line.q` 0,045 → 0,09) og trekkes på halve tiden (`GEAR.line.haul` 12,5/700 min per krok: 10,7 min per stamp hyseline), mann nummer to ved linehaleren gir 60 % (før 30 %; garn 40 % og teiner 30 % som før), og 15-meteren tar 45 stamper (før 33). **Kystlina følger ikke lenger kalibreringen mot fangstdagbøkene** (111 kg per stamp): en stamp gir 63–223 kg på beste plass. Autolina er holdt: `AUTOQ` regnes mot `GEAR.line.q`. Etter: 44–124 % av juksa på 15-meteren, 27–77 % på havsjarken. Test: `tests/unit/linebalanse.test.mjs`.
+
 ## Redskap som driver, og funnet med radar (steg 183, 02.12.2026, R3 av `docs/planer/radar.md`)
 
 Jonas 01.12.2026 («Kjør på»): «Med radar ser du dem i tåke og mørke, og redskap som har drevet av i storm eller is kan finnes og hentes i stedet for å gå tapt.» Valget fra R1 står: uten radar er alt som før.

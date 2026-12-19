@@ -8940,3 +8940,11 @@
 2026-12-18 12:47	claude/bold-franklin-d2kfkw	58462a7+	vhfui	OK	174	lite	samtidig	
 2026-12-18 12:50	claude/bold-franklin-d2kfkw	58462a7+	unittest	OK	184	3d	alene	
 2026-12-18 12:54	claude/bold-franklin-d2kfkw	58462a7+	markettest	OK	275	lite	alene	
+2026-12-19 18:18	claude/plan-line-balanse	b42999eab+	geartest	FEIL	26	lite	samtidig	FEIL haddock line, 12 hours in February on the eight best haddock spots: 60–115 kg a tub (600 hooks), mostly haddock
+2026-12-19 18:18	claude/plan-line-balanse	b42999eab+	autolinetest	OK	10	lite	samtidig	
+2026-12-19 18:19	claude/plan-line-balanse	b42999eab+	opptest	FEIL	49	lite	samtidig	FEIL linehaleren: trinn 1 om bord, «Kjøp trinn 2 · 34 000 kr», en stamp hyseline på 19,3 min mot 21,4 (−10 %)  {'name': 'Linehaler trinn 1 / 3', 'fx': 'Trinn 2:
+2026-12-19 18:19	claude/plan-line-balanse	b42999eab+	vesseltest	OK	13	lite	samtidig	
+2026-12-19 18:19	claude/plan-line-balanse	b42999eab+	shoptest	OK	18	lite	samtidig	
+2026-12-19 18:19	claude/plan-line-balanse	b42999eab+	caretest	OK	9	lite	samtidig	
+2026-12-19 18:21	claude/plan-line-balanse	b42999eab+	geartest	FEIL	27	lite	samtidig	FEIL 200 mm nets take bigger cod than 156 mm
+2026-12-19 18:21	claude/plan-line-balanse	b42999eab+	opptest	OK	47	lite	samtidig	
