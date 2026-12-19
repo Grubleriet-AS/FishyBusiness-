@@ -30,8 +30,11 @@ function cashFx(delta){
   const el = $('cash'); if (!el) return;
   const to = S.cash, from = CASHFX.on ? CASHFX.v : to - delta, calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const f = document.createElement('div'); f.className = 'cashfx'; f.textContent = '+' + kr(delta).replace(/^NOK /, 'NOK ');
-  const r = el.getBoundingClientRect(); f.style.left = Math.round(r.left + r.width / 2) + 'px'; f.style.top = Math.round(r.bottom + 2) + 'px';
+  // it rises from the cash the player sees, the HUD's: the header's #cash is hidden (styles.css), and its empty box at 0,0 put the
+  // amount half outside the left edge (tilbakemelding #1326); kept wholly inside the window
+  const at = [...document.querySelectorAll('#hud .hc, #hud .hd b')].find(x => x.getClientRects().length) || el, r = at.getBoundingClientRect();
   document.body.appendChild(f); setTimeout(() => f.remove(), 2400);
+  const hw = f.offsetWidth / 2 + 6; f.style.left = Math.round(clamp(r.left + r.width / 2, hw, Math.max(hw, innerWidth - hw))) + 'px'; f.style.top = Math.round(r.bottom + 2) + 'px';
   if (calm){ return; }
   Object.assign(CASHFX, {on:true, from, to, v:from, t0:performance.now(), dur:Math.min(2600, Math.max(1100, 700 + Math.log10(delta + 10) * 330)), blip:0});
   el.classList.add('cashup'); cancelAnimationFrame(CASHFX.raf);
