@@ -73,6 +73,21 @@ D2 = r"""window.D2 = (() => {
 
 def steps(d): return [s['k'] + (':' + s['pid'] if s.get('pid') else '') for s in d['steps']]
 
+def egn_ok(hauls, egn):
+    """S1 (19.12.2026, PR #871): every fishing day's tubs are baited again before the boat goes out next (05:00 the day after). hauls: the
+    gear log's hauled rows ({'n', 'haul': 'D2 12:30'}); egn: the log's «N stamper er egnet» rows (['D2 15:46', '4 stamper er egnet.']).
+    Counted in tubs and by day: a line count let four baitings of one tub pass for twelve hauled, and a sum over the run let a whole day
+    without baiting pass (the cross-check of b2f7ba0b1). A lost line is not hauled, so its tubs are not asked for. Returns (ok, [[day,
+    tubs hauled till then, tubs baited before the next morning], …])."""
+    days = sorted({g['haul'][:2] for g in hauls}); rows = []
+    for d in days:
+        nxt = 'D%d 05:00' % (int(d[1:]) + 1)
+        h = sum(g['n'] for g in hauls if g['haul'][:2] <= d)
+        e = sum(int(x[1].split()[0]) for x in egn if x[0] < nxt and x[1].split()[0].isdigit())
+        rows.append([d, h, e])
+    return bool(rows) and all(e >= h for _, h, e in rows), rows
+
+
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
@@ -200,11 +215,9 @@ async def main():
             print(ok(len(lost) <= 1 and len(days) >= 3 and len(hauls) >= (6 if not lost else 3) and all(6.0 - 0.05 <= g['soak'] <= 7.5 for g in hauls)), 'S1 the line is set on both fields and hauled after 6-7.5 h each day (a line lost in the weather is not hauled, and its field is left after)', [(g['set'], g['soak']) for g in hauls], 'tapt', [(g['set'], g['lost']) for g in lost])
             print(ok(len(logs(L, 'Ferdig med fisket')) >= 3), 'S1 the jig fishes each day', len(logs(L, 'Ferdig med fisket')))
             print(ok(len(L['stats']['days']) >= 3 and all(d['trips'] >= 1 and d['kg'] > 0 for d in L['stats']['days'][:3])), 'S1 landed each day: the statistics have three days with kg and kr', [(d['d'], d['trips'], d['kg'], d['kr']) for d in L['stats']['days']])
-            # (19.12.2026, PR #871: the tubs baited are counted, not the log lines: with the haul halved the crew bait all four in one job a day,
-            # three lines for six hauls, where the line count asked for four; every tub hauled but the last day's four must be baited again,
-            # and there is a baiting each day)
-            egnet = [int(x[1].split()[0]) for x in logs(L, 'stamper er egnet') if x[1].split()[0].isdigit()]; hauled = sum(g.get('n', 2) for g in hauls)
-            print(ok(len(logs(L, 'Fortøyd i Finnsnes')) >= 3 and sum(egnet) >= max(2, hauled - 4) and len(egnet) >= max(1, len(hauls) // 2 - 1)), 'S1 home at Finnsnes each day, and the crew bait the tubs again (at sea on the way home, or at the quay)', [len(logs(L, 'Fortøyd i Finnsnes')), len(egnet), sum(egnet), hauled])
+            # (19.12.2026, PR #871: the tubs baited are counted by day, egn_ok above; before, the log lines were counted, four asked for)
+            eok, erows = egn_ok(hauls, logs(L, 'stamper er egnet'))
+            print(ok(len(logs(L, 'Fortøyd i Finnsnes')) >= 3 and eok), 'S1 home at Finnsnes each day, and every day\'s tubs hauled are baited again before the next morning (at sea on the way home, or at the quay)', [len(logs(L, 'Fortøyd i Finnsnes')), erows])
             print(ok(L['ops']['on'] and not L['ops']['stop']), 'S1 the plan is still on after three days', L['ops'])
             S1L = L
         print('== S2 med motoren: garn 6 + 6 + 6 ved 24 t, mannskapet alene, tre døgn')
