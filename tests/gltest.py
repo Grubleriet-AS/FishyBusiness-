@@ -4,6 +4,7 @@
 2. The browser started as a 3D test starts it draws with the renderer asked for: SwiftShader by default, llvmpipe with
    KYST_GL=mesa. With KYST_GL set, _env writes one «gl:» line with the renderer the browser got.
 3. An unknown KYST_GL stops the test before it starts a browser.
+4. run.py's rule for a silent test (dbg23o must print nothing): the renderer's line does not count, a FEIL line and anything else do.
 Seen red: with GL_FLAGS['mesa'] set to SwiftShader's flags, KYST_GL=mesa gives «FEIL gl: ba om mesa, fikk … SwiftShader» from _env
 and a red check 2 here; with the swap in gl_args taken out, check 1 is red.
 Prints OK or FEIL per check."""
@@ -29,6 +30,10 @@ async def main():
           '1. a test that asked for no software renderer gets none')
     check(gl_args(both, 'swiftshader') == ['--disable-gpu-compositing', '--enable-precise-memory-info'] + SWIFT, '1. swiftshader asked for by name gives SwiftShader\'s flags')
     check(not any('swiftshader' in a for a in GL_FLAGS['mesa']) and sorted(GL_SAYS) == sorted(GL_FLAGS), '1. Mesa\'s flags name no SwiftShader, and each renderer has the name the browser says')
+
+    import run as R
+    check(R.stille('') and R.stille('   gl: ANGLE (Mesa, llvmpipe (LLVM 22.1.2 256 bits), OpenGL ES 3.2)\n') and not R.stille('FEIL gl: ba om mesa, fikk SwiftShader\n')
+          and not R.stille('   gl: ANGLE (Mesa)\nen linje til\n') and not R.stille('x   gl: y\n'), '4. the renderer\'s line is not output of the test\'s own (dbg23o stays silent with it); anything else is')
 
     want = GL or 'swiftshader'
     async with async_playwright() as p:

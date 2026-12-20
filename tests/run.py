@@ -606,6 +606,15 @@ def sidefeil(name, lines):
     return out
 
 
+# The one line tests/_env.py writes when KYST_GL is set and the browser got the renderer asked for («   gl: ANGLE (…)», #405). It is
+# not output of the test's own: dbg23o, which must print nothing, is still silent with it. «FEIL gl: …» (the wrong renderer) is not
+# this line and stays what it is. The one rule: tools/regresjon/saker.py asks it too.
+GLLINJE = re.compile(r'^   gl: [^\n]*\n?', re.M)
+def stille(out):
+    """True when a test printed nothing of its own."""
+    return not GLLINJE.sub('', out or '').strip()
+
+
 def run(name, lite):
     env = dict(os.environ, KYST_LITE='1' if lite else '0', PYTHONUNBUFFERED='1')
     t0 = time.time(); log = os.path.join(LOGS, name + '.txt')
@@ -625,7 +634,7 @@ def run(name, lite):
     if 'Traceback' in out: why.append('Python-feil: ' + next((l for l in reversed(lines) if l.strip()), '')[:200])
     for e in sidefeil(name, lines): why.append('sidefeil: ' + e[:200])
     if name in MUST and MUST[name][0] not in out: why.append(MUST[name][1])
-    if name == 'dbg23o' and out.strip(): why.append('dbg23o skrev ut noe')
+    if name == 'dbg23o' and not stille(out): why.append('dbg23o skrev ut noe')
     status = 'FEIL' if bad or why else ('LES' if name in READ and not ok else 'OK')
     return {'name':name, 'lite':lite, 'dt':dt, 'ok':ok, 'bad':bad, 'why':why, 'status':status, 'tail':lines[-12:]}
 
