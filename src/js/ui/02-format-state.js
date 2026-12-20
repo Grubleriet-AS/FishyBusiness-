@@ -30,7 +30,9 @@ function cashFx(delta){
   const el = $('cash'); if (!el) return;
   const to = S.cash, from = CASHFX.on ? CASHFX.v : to - delta, calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const f = document.createElement('div'); f.className = 'cashfx'; f.textContent = '+' + kr(delta).replace(/^NOK /, 'NOK ');
-  const r = el.getBoundingClientRect(); f.style.left = Math.round(r.left + r.width / 2) + 'px'; f.style.top = Math.round(r.bottom + 2) + 'px';
+  // it rises from the till the player sees: the status box's (#hud), as the header's #cash is never shown (tilbakemelding #1542)
+  const at = [el, ...document.querySelectorAll('#hud .hc, #hud .hd > b')].find(e => e.getBoundingClientRect().width > 0);
+  const r = at ? at.getBoundingClientRect() : {left:innerWidth / 2, width:0, bottom:56}; f.style.left = Math.round(r.left + r.width / 2) + 'px'; f.style.top = Math.round(r.bottom + 2) + 'px';
   document.body.appendChild(f); setTimeout(() => f.remove(), 2400);
   if (calm){ return; }
   Object.assign(CASHFX, {on:true, from, to, v:from, t0:performance.now(), dur:Math.min(2600, Math.max(1100, 700 + Math.log10(delta + 10) * 330)), blip:0});
