@@ -23,14 +23,23 @@ const CFEED = (() => {
   function add(sp, kg, who){ buf.push({sp, kg, who:who == null ? null : who, t:performance.now()}); }
   // a new record (core/09b-records.js recCatch): marked on the species' card, which stays a little longer (spilltest 3, U4)
   function rec(sp, kg){ tick(); const now = performance.now(); let c = cards.find(z => z.sp === sp && !z.who && now - z.t < 4200); if (!c){ c = {sp, n:0, kg:0, t:now}; cards.push(c); } c.rec = kg; c.t = now + 2500; }
+  // a haill switched on while fishing starts the rate over (tilbakemelding #1606): the rate was the kilos an hour since the boat came to
+  // the place, so a haill switched on after hours there moved it only a little, and 100 % or 200 % showed as no change. hk: the haill
+  // aboard as last seen (type and minute; undefined till the first tick, so a game opened with a haill on keeps the place's count);
+  // hb: where the rate starts over, for that spell on the place only. Watched on every tick, also while the phone it is switched on in
+  // is open
+  let hk, hb = null;
+  function luckSeen(){ if (typeof SIMREADY === 'undefined' || !SIMREADY || !S) return; const fs = S.fsess, k = S.haill ? S.haill.type + '@' + S.haill.t0 : '';
+    if (hk !== undefined && k && k !== hk && fs) hb = {fs, t:S.t, kg:fs.kg}; hk = k; }
   function rate(){
     const fs = S.fsess, b = S.boat; if (!fs || b.status !== 'fishing') return '';
-    const h = (S.t - fs.t0) / 60; if (h < 0.08) return '';
+    const z = hb && hb.fs === fs ? hb : {t:fs.t0, kg:0}, h = (S.t - z.t) / 60; if (h < 0.08) return '';
     // only the rate (Jonas 06.11.2026, Tony's test: «Fjern HER, vis kun kg/t»): the kg so far are in the hold gauge and the strip
-    return '<div class="cf-rate"><b>' + fmt(fs.kg / h, 0) + L(' kg/t', ' kg/h') + '</b></div>';
+    return '<div class="cf-rate"><b>' + fmt((fs.kg - z.kg) / h, 0) + L(' kg/t', ' kg/h') + '</b></div>';
   }
   function tick(){
     if (!el) mk();
+    luckSeen();
     const now = performance.now();
     if (buf.length){
       // a burst (the time played away, a fast clock) is a summary card, never a stream
