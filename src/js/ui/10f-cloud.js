@@ -376,6 +376,25 @@ async function cloudGate(){
     if (CLOUD.banned){ CLOUD.starting = false; cloudGateHide(); return; }
     // (a game the player took back on purpose goes on, whatever the account has: its first save replaces the account's, kept in the history)
     if (typeof banCheck === 'function') banCheck(true);   // a closed account (steg 180): asked beside the start, not waited for (the first save is minutes away, and a save refused asks again)
+    // the account has no game, and the game here was last with another account that never signed out here (its record, dsb_sync_<id>):
+    // signed in another way after the sign-in ran out (Apple's «Hide My Email», another e-mail), WorkOS made a new, empty account, and
+    // the game here went up to it in silence, without the friends, the fiskarlag and the user name (tilbakemelding #1607). Asked first;
+    // «the other account» signs out of WorkOS and keeps the device as it is (the game here is that account's), so nothing goes here
+    const other = !(cs && cs.data) && !CLOUD.forceNext && (() => { try { const lo = JSON.parse(saveRaw() || 'null');
+      return !!lo && ((lo.t || 0) >= 1 || !!lo.boatName) && Object.keys(localStorage).some(k => /^dsb_sync_user_/.test(k) && k !== syncKey()); } catch (e){ return false; } })();
+    if (other && !(await new Promise(res => {
+      cloudGateShow('<p class="cg-lead">' + cloudL('Dette er en ny konto', 'This is a new account') + '</p><p class="cg-small">' +
+        cloudL('Spillet på denne enheten hører til en annen konto, med vennene dine, fiskarlaget og brukernavnet. Logg inn på samme måte og med samme e-post som sist, så er alt der.',
+          'The game on this device belongs to another account, with your friends, your fiskarlag and your user name. Sign in the same way and with the same e-mail as last time, and it is all there.') + '</p>' +
+        '<div class="cg-btns">' + cloudBtn('cgOther', cloudL('Logg inn med den andre kontoen', 'Sign in with the other account'), true) + cloudBtn('cgKeep', cloudL('Bruk denne kontoen', 'Use this account')) + '</div>');
+      document.getElementById('cgOther').onclick = () => res(false);
+      document.getElementById('cgKeep').onclick = () => res(true);
+    }))){
+      CLOUD.out = true; cloudEvLater('acct_other', {pick:'other'}); cloudGateShow('<p>' + cloudL('Logger ut …', 'Signing out …') + '</p>');
+      try { await CLOUD.ak.signOut({returnTo:location.origin + location.pathname}); } catch (e){ console.error(e); location.reload(); }
+      return new Promise(() => {});
+    }
+    if (other) cloudEvLater('acct_other', {pick:'keep'});
     if (cs && cs.data && !CLOUD.forceNext) await cloudSync(cs); else if (cs && cs.data){ syncSet(cs.saved_at, 0); aheadSet(false); }
     if (CLOUD.lost) throw new Error('sign-in lost');
     try { sessionStorage.removeItem('dsb_force'); } catch (e){}
