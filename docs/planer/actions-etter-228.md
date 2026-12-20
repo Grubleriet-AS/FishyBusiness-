@@ -12,7 +12,7 @@ Til Jonas, Magnus og Marius. Denne økta har bare lest og målt. Ingen test, ter
 
 - **Periodene er ikke like lange:** 15 døgn før og 8 døgn etter. Saken ba om 14 på hver side; det finnes ikke ennå. Kommandoen kan kjøres igjen 26.12.2026 med `--etter 2026-12-12..2026-12-25`.
 - **Testomfanget har vokst.** En natt hadde i snitt 229 tester før og 265 etter (16 % flere). En ukesrunde hadde 320 og har 364.
-- **Det ble rettet mer.** Porten hadde 6,9 kjøringer i døgnet som testet noe før, og 11,0 etter. Summer per døgn går derfor opp selv om hver kjøring er blitt billigere; se på tallene per kjøring.
+- **Det ble rettet mer.** Porten hadde 6,1 kjøringer i døgnet som testet noe før, og 9,4 etter. Summer per døgn går derfor opp selv om hver kjøring er blitt billigere; se på tallene per kjøring.
 - **Bare én ukesrunde** ligger i perioden etter (14.12). Tallene for den er én måling.
 
 ## Det som er målt
@@ -25,10 +25,10 @@ Til Jonas, Magnus og Marius. Denne økta har bare lest og målt. Ingen test, ter
 | Ukesrunden: ble sakene skrevet? | 0 av 2 | 1 av 1 | Tiltak 3 virker: runden ble ferdig. Før ble begge avbrutt, og ingen saker ble skrevet selv om 99,4 % av testene hadde et resultat i filene |
 | Ukesrunden: jobbminutter per kjøring | 3 080, avbrutt | 3 326, ferdig | Ikke billigere, som gjennomgangen sa. Den anslo rundt 3 560 første gang |
 | Ukesrunden: køtid per jobb, median | 0 min | 27 min (p90 125) | Nytt: 40 maskiner og høyst 16 om gangen. Faktureres ikke, men runden tar fem timer |
-| Porten: jobbminutter per kjøring som testet noe | 84 | 66 | 21 % ned |
+| Porten: jobbminutter per kjøring som testet noe | 94 | 78 | 17 % ned |
 | Porten, lav risiko: jobbminutter per kjøring | 105 | 52 | Halvert etter at 3D-testene gikk ut av porten for lav risiko (valg 4 A) |
 | Porten, middels risiko: jobbminutter per kjøring | 102 | 117 | Ikke billigere. Middels 3D-testes fortsatt, og tester nå også rettingen alene mot `main` |
-| Porten: veggtid, p90 | 101 min | 60 min | |
+| Porten: veggtid, p90 | 117 min | 75 min | |
 
 Det som **ikke** kan leses av tallene: hvor mye av endringen i porten som skyldes trimmingen, og hvor mye som skyldes at rettingene var andre. Periodene har ulike rettinger.
 
@@ -57,7 +57,9 @@ Det målte grunnlaget: de to største radene er begge 3D-tester på maskiner ute
 
 ## Ikke målt
 
+- En kjøring «testet noe» når et teststeg faktisk gikk på en maskin, også når det bare var enhetstestene i jobben `siste`. En kjøring som ble avbrutt før teststeget, står under «testet ikke noe».
+
 - Tid per test i porten. Resultatfilene der er ikke lest; tallene per jobb er alt.
-- Om en kjøring ble avbrutt av en ny commit eller av en merkelapp. 27 av 88 kjøringer i porten ble avbrutt i perioden etter (18 av 104 før); de som ble avbrutt før porten skrev svaret, står som «risikoklassen ikke kjent» (48 jobbminutter per døgn).
+- Om en kjøring ble avbrutt av en ny commit eller av en merkelapp. 12 av de 75 kjøringene som testet noe, ble avbrutt i perioden etter (6 av 92 før); de som ble avbrutt før porten skrev svaret, står som «risikoklassen ikke kjent» (56 jobbminutter per døgn). I tillegg ble 16 kjøringer i hver periode avbrutt før de kom til en test; de kostet nesten ingenting.
 - Utrullingen til testadressen (`deploy.yml`) og migreringene er ikke med; saken gjaldt regresjonen og porten.
 - For en del som ble ferdig, er planen satt lik testene den leverte resultat for. Regresjonen sjekker selv at planen og resultatene stemmer (`tools/regresjon/resultater.py`), men bare for kjøringer etter at den sjekken kom.

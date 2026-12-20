@@ -88,17 +88,17 @@ Alt er lest fra GitHubs API: kjøringene, jobbene med stegene sine, og resultatf
 
 | | Før | Etter | Før per døgn | Etter per døgn |
 |---|---|---|---|---|
-| Kjøringer | 104 | 88 | 6,9 | 11,0 |
-| Utfall | cancelled 18, failure 7, success 79 | cancelled 27, failure 6, success 55 | | |
-| Veggtid per kjøring, median (min) | 31 | 28 | | |
-| Veggtid per kjøring, p90 (min) | 101 | 60 | | |
-| Jobber som fikk en maskin | 928 | 1 038 | 61,9 | 129,8 |
-| **Jobbminutter** (fakturert, rundet opp per jobb) | 8 698 | 5 812 | 579,9 | 726,5 |
-| Jobbminutter per kjøring | 84 | 66 | | |
-| av dette: oppsett (min, målt per steg) | 530 | 518 | 35,3 | 64,8 |
-| av dette: testene | 4 677 | 3 893 | 311,8 | 486,6 |
-| av dette: røde tester én gang til | 1 284 | 759 | 85,6 | 94,8 |
-| av dette: resten (planen, avgjørelsen, opplasting) | 1 663 | 260 | 110,9 | 32,5 |
+| Kjøringer | 92 | 75 | 6,1 | 9,4 |
+| Utfall | cancelled 6, failure 7, success 79 | cancelled 12, failure 6, success 57 | | |
+| Veggtid per kjøring, median (min) | 35 | 32 | | |
+| Veggtid per kjøring, p90 (min) | 117 | 75 | | |
+| Jobber som fikk en maskin | 857 | 860 | 57,1 | 107,5 |
+| **Jobbminutter** (fakturert, rundet opp per jobb) | 8 690 | 5 877 | 579,3 | 734,6 |
+| Jobbminutter per kjøring | 94 | 78 | | |
+| av dette: oppsett (min, målt per steg) | 530 | 525 | 35,3 | 65,7 |
+| av dette: testene | 4 677 | 3 929 | 311,8 | 491,2 |
+| av dette: røde tester én gang til | 1 284 | 761 | 85,6 | 95,1 |
+| av dette: resten (planen, avgjørelsen, opplasting) | 1 663 | 277 | 110,8 | 34,6 |
 | Køtid per jobb, median (min; ikke fakturert) | 0,0 | 0,0 | | |
 | Køtid per jobb, p90 (min) | 0,0 | 0,1 | | |
 
@@ -110,15 +110,15 @@ Alt er lest fra GitHubs API: kjøringene, jobbene med stegene sine, og resultatf
 | `igjen` | 1 649 | 892 | 109,9 | 111,5 |
 | `siste` | 28 | 683 | 1,9 | 85,4 |
 | `gate` | 905 | 68 | 60,3 | 8,5 |
-| `utfall` | 747 | 80 | 49,8 | 10,0 |
-| `mm-tester` | 38 | 250 | 2,5 | 31,2 |
-| `mot-main` | 9 | 168 | 0,6 | 21,0 |
-| `plan` | 104 | 86 | 6,9 | 10,8 |
+| `utfall` | 747 | 84 | 49,8 | 10,5 |
+| `mm-tester` | 38 | 275 | 2,5 | 34,4 |
+| `mot-main` | 9 | 191 | 0,6 | 23,9 |
+| `plan` | 96 | 79 | 6,4 | 9,9 |
 | `rode` | 92 | 68 | 6,1 | 8,5 |
-| `slipp` | 5 | 64 | 0,3 | 8,0 |
-| `mm-igjen` | 5 | 47 | 0,3 | 5,9 |
-| `mm-plan` | 1 | 17 | 0,1 | 2,1 |
-| `mm-rode` | 1 | 15 | 0,1 | 1,9 |
+| `slipp` | 5 | 77 | 0,3 | 9,6 |
+| `mm-igjen` | 5 | 50 | 0,3 | 6,2 |
+| `mm-plan` | 1 | 19 | 0,1 | 2,4 |
+| `mm-rode` | 1 | 17 | 0,1 | 2,1 |
 
 ### Lav risiko
 
@@ -178,17 +178,17 @@ Alt er lest fra GitHubs API: kjøringene, jobbene med stegene sine, og resultatf
 
 | | Før | Etter | Før per døgn | Etter per døgn |
 |---|---|---|---|---|
-| Kjøringer | 13 | 26 | 0,9 | 3,2 |
-| Utfall | cancelled 13 | cancelled 26 | | |
-| Veggtid per kjøring, median (min) | 0 | 0 | | |
-| Veggtid per kjøring, p90 (min) | 0 | 21 | | |
-| Jobber som fikk en maskin | 78 | 360 | 5,2 | 45,0 |
-| **Jobbminutter** (fakturert, rundet opp per jobb) | 216 | 383 | 14,4 | 47,9 |
-| Jobbminutter per kjøring | 17 | 15 | | |
-| av dette: oppsett (min, målt per steg) | 5 | 49 | 0,3 | 6,1 |
-| av dette: testene | 138 | 273 | 9,2 | 34,1 |
-| av dette: røde tester én gang til | 0 | 10 | 0,0 | 1,3 |
-| av dette: resten (planen, avgjørelsen, opplasting) | 2 | 14 | 0,1 | 1,7 |
+| Kjøringer | 1 | 13 | 0,1 | 1,6 |
+| Utfall | cancelled 1 | cancelled 11, success 2 | | |
+| Veggtid per kjøring, median (min) | 117 | 18 | | |
+| Veggtid per kjøring, p90 (min) | 117 | 22 | | |
+| Jobber som fikk en maskin | 7 | 182 | 0,5 | 22,8 |
+| **Jobbminutter** (fakturert, rundet opp per jobb) | 208 | 448 | 13,9 | 56,0 |
+| Jobbminutter per kjøring | 208 | 34 | | |
+| av dette: oppsett (min, målt per steg) | 5 | 56 | 0,3 | 7,0 |
+| av dette: testene | 138 | 310 | 9,2 | 38,7 |
+| av dette: røde tester én gang til | 0 | 12 | 0,0 | 1,5 |
+| av dette: resten (planen, avgjørelsen, opplasting) | 1 | 30 | 0,1 | 3,8 |
 | Køtid per jobb, median (min; ikke fakturert) | 0,0 | 0,0 | | |
 | Køtid per jobb, p90 (min) | 0,0 | 0,1 | | |
 
@@ -196,19 +196,19 @@ Alt er lest fra GitHubs API: kjøringene, jobbene med stegene sine, og resultatf
 
 | | Før | Etter | Før per døgn | Etter per døgn |
 |---|---|---|---|---|
-| Kjøringer | 6 | 12 | 0,4 | 1,5 |
-| Utfall | cancelled 4, failure 2 | cancelled 1, failure 3, success 8 | | |
+| Kjøringer | 18 | 25 | 1,2 | 3,1 |
+| Utfall | cancelled 16, failure 2 | cancelled 16, failure 3, success 6 | | |
 | Veggtid per kjøring, median (min) | 0 | 0 | | |
-| Veggtid per kjøring, p90 (min) | 3 | 18 | | |
-| Jobber som fikk en maskin | 17 | 39 | 1,1 | 4,9 |
-| **Jobbminutter** (fakturert, rundet opp per jobb) | 7 | 90 | 0,5 | 11,2 |
-| Jobbminutter per kjøring | 1 | 8 | | |
-| av dette: oppsett (min, målt per steg) | 0 | 7 | 0,0 | 0,9 |
-| av dette: testene | 0 | 37 | 0,0 | 4,6 |
-| av dette: røde tester én gang til | 0 | 2 | 0,0 | 0,3 |
-| av dette: resten (planen, avgjørelsen, opplasting) | 5 | 23 | 0,3 | 2,9 |
+| Veggtid per kjøring, p90 (min) | 2 | 2 | | |
+| Jobber som fikk en maskin | 88 | 217 | 5,9 | 27,1 |
+| **Jobbminutter** (fakturert, rundet opp per jobb) | 15 | 25 | 1,0 | 3,1 |
+| Jobbminutter per kjøring | 1 | 1 | | |
+| av dette: oppsett (min, målt per steg) | 0 | 0 | 0,0 | 0,0 |
+| av dette: testene | 0 | 0 | 0,0 | 0,0 |
+| av dette: røde tester én gang til | 0 | 0 | 0,0 | 0,0 |
+| av dette: resten (planen, avgjørelsen, opplasting) | 5 | 6 | 0,3 | 0,8 |
 | Køtid per jobb, median (min; ikke fakturert) | 0,0 | 0,0 | | |
-| Køtid per jobb, p90 (min) | 0,0 | 0,1 | | |
+| Køtid per jobb, p90 (min) | 0,0 | 0,0 | | |
 
 ## De største gjenværende kostnadene (perioden etter, jobbminutter per døgn)
 
@@ -220,11 +220,11 @@ Alt er lest fra GitHubs API: kjøringene, jobbene med stegene sine, og resultatf
 | Porten: røde tester én gang til (`igjen`) | 111,5 | 3 345 |
 | Regresjonen, ukesrunden: røde tester én gang til | 107,4 | 3 221 |
 | Porten: enhetstestene og det avgjørelsen mangler (`siste`) | 85,4 | 2 561 |
-| Porten: rettingen alene mot `main` (`mm-tester`, `mm-igjen`, `mot-main`, `slipp`) | 70,1 | 2 104 |
+| Porten: rettingen alene mot `main` (`mm-tester`, `mm-igjen`, `mot-main`, `slipp`) | 78,6 | 2 359 |
 | Regresjonen, nettene: røde tester én gang til | 24,9 | 748 |
-| Porten: kjøringer som ikke testet noe (merkelapper, avbrutt før testene) | 11,2 | 338 |
 | Regresjonen, nettene: oppsett | 8,2 | 246 |
 | Regresjonen, ukesrunden: oppsett | 7,8 | 235 |
+| Porten: kjøringer som ikke testet noe (merkelapper, avbrutt før testene) | 3,1 | 94 |
 
 Regresjonens rader er stegenes tider; portens er jobbminutter per jobb, med oppsettet i seg.
 
@@ -274,7 +274,7 @@ Hver kjøring kan åpnes på `https://github.com/Grubleriet-AS/FishyBusiness-/ac
 - **Regresjonen, nettene, etter** (7): 48992567877, 49121633694, 49638530771, 49796415760, 49999723891, 50241710678, 50453287965
 - **Regresjonen, ukesrunden, før** (2): 46394901227, 47794438293
 - **Regresjonen, ukesrunden, etter** (1): 49324946758
-- **Porten, testet noe, før** (104): 45958514818, 45968132951, 46094744527, 46110545909, 46129274864, 46137360721, 46255920167, 46255920264, 46263611286, 46267458725, 46348476541, 46398349119, 46419673562, 46434898806, 46434931472, 46434980347, 46436394963, 46573639961, 46639043660, 46790015840, 46790058373, 46823405214, 46878475088, 46917988562, 46918176319, 46923099291, 46923280264, 47526328699, 47529373448, 47529424981, 47529429229, 47529433745, 47529439444, 47529446639, 47529451832, 47529457502, 47536752308, 47536789437, 47541611506, 47572185100, 47583473119, 47583474466, 47601773069, 47709032051, 47726491432, 47754555950, 47754556496, 47761879911, 47772999360, 47781167695, 47781233891, 47781347174, 47799468356, 47814929172, 47814930398, 47898628385, 47946031226, 48008783718, 48024774262, 48024834677, 48024884832, 48050969156, 48057942354, 48058736273, 48064029780, 48066452342, 48066452412, 48075385924, 48089913257, 48090553060, 48151661836, 48151663780, 48197105835, 48211189846, 48211190902, 48262848405, 48262980332, 48268877530, 48285578153, 48302630839, 48308824681, 48360952535, 48505898304, 48505949458, 48505991971, 48506078793, 48695517173, 48714570993, 48756923397, 48756924316, 48763191483, 48763191724, 48773281988, 48773673635, 48790914923, 48794139834, 48802150032, 48807199974, 48807202710, 48810873837, 48833308291, 48848993306, 48866096911, 48884579811
-- **Porten, testet noe, etter** (88): 48937500770, 48983581152, 48988640097, 48990294131, 48990294635, 48992355788, 48995095003, 49002447445, 49017118683, 49030307813, 49130513320, 49131141532, 49133810148, 49133810160, 49136982815, 49151403261, 49163102406, 49265893372, 49265893376, 49270752979, 49306982529, 49311653239, 49311657567, 49348523073, 49356395746, 49370039010, 49380695704, 49410786875, 49515606107, 49515606425, 49550374945, 49552177608, 49552671174, 49613679035, 49643332930, 49643334345, 49648695247, 49648695340, 49690466941, 49690467187, 49701358094, 49707632733, 49730951344, 49730953035, 49795400024, 49883301008, 49883303336, 49886610331, 49890247143, 49930609320, 50222549255, 50233733254, 50233734292, 50250279479, 50250280649, 50264696187, 50264696733, 50269700809, 50269701764, 50276580485, 50314392639, 50314393480, 50452454459, 50454354604, 50465379497, 50466743159, 50466800076, 50474844763, 50480326497, 50508033988, 50517882856, 50517895859, 50518632996, 50519044921, 50526014516, 50527771039, 50529392240, 50530068340, 50532961955, 50535554458, 50535946895, 50538993204, 50539421039, 50543234901, 50546189070, 50549985090, 50551911805, 50553964597
+- **Porten, testet noe, før** (92): 45958514818, 45968132951, 46094744527, 46110545909, 46129274864, 46137360721, 46255920167, 46263611286, 46267458725, 46348476541, 46398349119, 46419673562, 46434898806, 46434931472, 46434980347, 46436394963, 46573639961, 46639043660, 46790015840, 46790058373, 46823405214, 46878475088, 46917988562, 46918176319, 46923099291, 46923280264, 47526328699, 47529373448, 47529424981, 47529429229, 47529433745, 47529439444, 47529446639, 47529451832, 47529457502, 47536752308, 47536789437, 47541611506, 47572185100, 47583474466, 47601773069, 47709032051, 47726491432, 47754556496, 47761879911, 47772999360, 47781167695, 47781233891, 47781347174, 47799468356, 47814930398, 47898628385, 47946031226, 48008783718, 48024774262, 48024834677, 48024884832, 48050969156, 48057942354, 48058736273, 48064029780, 48066452412, 48075385924, 48089913257, 48090553060, 48151663780, 48197105835, 48211190902, 48262848405, 48262980332, 48268877530, 48285578153, 48302630839, 48308824681, 48505949458, 48505991971, 48506078793, 48695517173, 48714570993, 48756924316, 48763191724, 48773281988, 48773673635, 48790914923, 48794139834, 48802150032, 48807202710, 48810873837, 48833308291, 48848993306, 48866096911, 48884579811
+- **Porten, testet noe, etter** (75): 48937500770, 48983581152, 48988640097, 48990294635, 48992355788, 48995095003, 49002447445, 49017118683, 49030307813, 49130513320, 49131141532, 49133810148, 49133810160, 49136982815, 49151403261, 49163102406, 49169503384, 49265893372, 49270752979, 49306982529, 49311657567, 49348523073, 49356395746, 49380695704, 49410786875, 49515606425, 49550374945, 49552177608, 49552671174, 49613679035, 49643334345, 49648695247, 49669084599, 49690466941, 49690467187, 49701358094, 49707632733, 49730953035, 49795400024, 49883303336, 49886610331, 49890247143, 49930609320, 50222549255, 50233734292, 50250280649, 50264696733, 50269701764, 50276580485, 50314393480, 50452454459, 50454354604, 50465379497, 50466800076, 50474844763, 50480326497, 50508033988, 50517882856, 50517895859, 50518632996, 50519044921, 50526014516, 50527771039, 50529392240, 50530068340, 50532961955, 50535554458, 50535946895, 50538993204, 50539421039, 50543234901, 50546189070, 50549985090, 50551911805, 50553964597
 
 0 kall til GitHub i denne kjøringen (resten fra mellomlageret).

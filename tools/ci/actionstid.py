@@ -90,6 +90,16 @@ def name_plan(name):
     return m.group(2).split() or None
 
 
+def ran_tests(jobs):
+    """True when a run ran a test step on a machine, in whatever job: the matrix («tester»), a red test again («igjen»), or the
+    unit tests alone in «siste» when the plan had no browser tests. A run that only planned, decided or was cut before is False."""
+    for j in jobs:
+        if j.get('conclusion') == 'skipped' or not j.get('started_at'): continue
+        for st in j.get('steps') or []:
+            if (TEST_STEP.match(st['name']) or AGAIN_STEP.match(st['name'])) and st.get('started_at') and st.get('conclusion') != 'skipped': return True
+    return False
+
+
 def modus(run, jobs):
     """natt, uke or prove for a run of the regression: a trial on a pull request, the week when a part draws 3D or measures time."""
     if run.get('event') == 'pull_request': return 'prove'
@@ -306,7 +316,7 @@ def porten(hub, a, b, note):
         if not in_period(run, a, b) or run.get('conclusion') in ('action_required', 'skipped'): continue
         jobs = hub.jobs(run)
         if not any(j.get('started_at') and j.get('conclusion') != 'skipped' for j in jobs): continue
-        tested = any(job_group(j['name']) == 'tester' and j.get('started_at') and j.get('conclusion') != 'skipped' for j in jobs)
+        tested = ran_tests(jobs)
         k = 'utentest'
         if tested:
             k = 'ukjent'
@@ -494,6 +504,12 @@ def selftest():
     ok(why and [acc5['planned'], acc5['result'], acc5['norun_other'], acc5['res_unknown']] == [0, 0, 0, 1], 'tally: a green part whose result files are gone is unknown, not two tests that did not run')
     acc6 = empty(); tally(acc6, {'name': 'del (3d-2, second)', 'conclusion': 'cancelled', 'started_at': None, 'completed_at': None, 'steps': []}, {}, nolog, has_art=False)
     ok([acc6['planned'], acc6['norun_cut'], acc6['res_unknown']] == [1, 1, 0], 'tally: a part that never got a machine has no files to miss: its test did not run')
+    unit_only = [j('plan', '2026-12-01T00:00:30Z', '2026-12-01T00:01:00Z'), j('tester (pr-1, a)', None, None, 'skipped'),
+                 j('siste', '2026-12-01T00:02:00Z', '2026-12-01T00:10:00Z', steps=[('Playwright', '2026-12-01T00:02:00Z', '2026-12-01T00:03:00Z'), ('The unit tests, and what the decision still lacks', '2026-12-01T00:03:00Z', '2026-12-01T00:10:00Z')])]
+    ok(ran_tests(unit_only), 'ran_tests: the unit tests alone in «siste» is a run that tested')
+    ok(not ran_tests([j('plan', '2026-12-01T00:00:30Z', '2026-12-01T00:01:00Z'), j('gate', '2026-12-01T00:01:00Z', '2026-12-01T00:02:00Z', steps=[('Porten', '2026-12-01T00:01:00Z', '2026-12-01T00:02:00Z')])])
+       and not ran_tests([j('tester (pr-1, a)', '2026-12-01T00:00:00Z', '2026-12-01T00:01:00Z', 'cancelled', steps=[('Playwright', '2026-12-01T00:00:00Z', '2026-12-01T00:01:00Z', 'cancelled'), ('The tests (pr-1)', None, None, 'skipped')])]),
+       'ran_tests: a run that only decided, or was cut before its test step, tested nothing')
     acc2 = empty(); acc2['tid'] = {'a': [60.0, 180.0], 'b': [60.0]}
     ok(slowest('x', acc2)[4:6] == ['| `a` | 2,0 | 66,7 % | 2 |', '| `b` | 1,0 | 33,3 % | 1 |'], 'slowest: the mean per run, largest first, with its share')
     acc = empty()
@@ -501,7 +517,7 @@ def selftest():
                                                       j('del (lite-1, a)', '2026-12-01T00:02:00Z', '2026-12-01T00:12:30Z', steps=[('The tests (lite-1)', '2026-12-01T00:03:00Z', '2026-12-01T00:12:00Z')])])
     ok(acc['runs'] == 1 and acc['jobs'] == 2 and acc['jobmin'] == 12 and acc['groups'] == {'plan': 1, 'del': 11} and acc['wall'] == [12.5] and acc['queue'] == [0.5, 2.0] and acc['steps']['test'] == 9.0,
        'add_run: minutes per job rounded up, wall from first created to last finished, queue per job  ' + json.dumps([acc['jobmin'], acc['wall'], acc['queue']]))
-    print('%d OK, %d FEIL' % (27 - len(bad), len(bad)))
+    print('%d OK, %d FEIL' % (29 - len(bad), len(bad)))
     return 1 if bad else 0
 
 
