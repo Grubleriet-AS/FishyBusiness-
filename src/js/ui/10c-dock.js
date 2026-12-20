@@ -164,8 +164,8 @@ const DOCK = (() => {
   // why «Sett ut» has nothing to show: rigged for the jig, no gear of the rig aboard, or it is with the crew (baiting, stripping, mending)
   // or ashore. {off: the toast, why: the short reason under the label (U2-3, V4 A)}, or null when something can be set
   function setOff(ch){
+    if (ch.length) return null;   // (the wrasse pots go out whatever the rig, S5; tilbakemelding #1620: the jig's reason came first)
     if (rigJig()) return {off:[L('Båten er rigget for juksa. Rigg om til line, garn eller teiner under Om bord.', 'The boat is rigged for jigging. Re-rig for line, nets or pots under Aboard.')], why:L('Rigget for juksa', 'Rigged for the jig')};
-    if (ch.length) return null;
     const pg = S.pgear, R = RIGS[rigOf()], k = R.kind, sh = (pg && pg.shore) || [];
     if (k === 'line' && sh.some(j => j.kind === 'egnself' || j.kind === 'stripself' || j.kind === 'egn')) return {off:[L('Stampene er hos mannskapet eller i egnebua.', 'The tubs are with the crew or at the baiting shed.')], why:L('Hos mannskapet', 'With the crew')};
     if (k === 'garn' && sh.some(j => j.kind === 'mendself' || j.kind === 'bot')) return {off:[L('Garna bøtes.', 'The nets are being mended.')], why:L('Garna bøtes', 'Being mended')};
@@ -183,7 +183,7 @@ const DOCK = (() => {
   // the boat has set gear: aboard, with the crew or at the shed (the shore jobs), or the autoliner's line on the magazines
   function gearOwned(){
     const pg = S.pgear; if (!pg) return false; const A = typeof autoL === 'function' ? autoL(pg) : null;
-    return pg.nets.length > 0 || pg.lines.hyse.n > 0 || pg.lines.bank.n > 0 || (pg.pots.big || 0) > 0 || (pg.shore || []).length > 0 || !!(A && A.n);
+    return pg.nets.length > 0 || pg.lines.hyse.n > 0 || pg.lines.bank.n > 0 || (pg.pots.big || 0) > 0 || lepAboard(pg) > 0 || (pg.shore || []).length > 0 || !!(A && A.n);
   }
   // «Redskap» (UI 2, U2-3, plan 4.3, Jonas' V7 A): «Sett ut», «Ta opp» and «Trekk og sett igjen» as one button with a fan, only when the
   // boat has set gear (aboard, with the crew or in the sea). Never on a boat that cannot be rigged for line, nets or pots, and never on
@@ -191,7 +191,7 @@ const DOCK = (() => {
   // (plan principle 6). Greyed, with the reason under the label (K3), when nothing in the fan can be used now: the haul's reason when
   // gear is in the sea, else the set's
   function gearItem(s, nb, ch){
-    const eq = S.equip || {}, hauler = !!(eq.linehaler || eq.garnhaler || eq.teinehaler) || handGear('garn'), inSea = mySets().length > 0;   // (nets by hand need none, OB1)
+    const eq = S.equip || {}, hauler = !!(eq.linehaler || eq.garnhaler || eq.teinehaler) || handGear('garn') || lepAboard() > 0, inSea = mySets().length > 0;   // (nets by hand need none, OB1; nor the wrasse pots, #1620)
     const rigs = (VESSELS[S.boat.type] || {}).rigs || [];
     if (!rigs.some(r => r !== 'juksa' && RIGS[r]) || (!gearOwned() && !inSea) || (rigJig() && !hauler && !inSea)) return null;
     const so = setOff(ch), ho = haulOff(s, nb), off = so && ho ? (inSea ? ho : so) : null;
