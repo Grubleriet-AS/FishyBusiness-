@@ -231,7 +231,7 @@ function plan2HandJig(){ const b = S.boat; return b.status === 'fishing' && !b.g
 function plan2Resume(o){
   const b = S.boat;
   if (plan2HandJig()){ S.plan = null; endFishing('move'); }
-  else if (b.status === 'sailing' && !b.tow && !S.shelter && ((S.plan && !S.plan.ops) || (typeof helmOn === 'function' && helmOn()))){
+  else if (b.status === 'sailing' && !b.tow && !shelterBusy() && ((S.plan && !S.plan.ops) || (typeof helmOn === 'function' && helmOn()))){
     S.plan = null; if (typeof helmOff === 'function') helmOff(); b.status = 'idle'; b.v = 0; }
   o.held = null; o.hold = 0; o.blk = null; if (o.run){ o.run.wait = null; o.run.trip = null; o.run.replan = true; }
   plan2Note(o, 'resume', null, 'Du ga båten tilbake til planen.', 'You gave the boat back to the plan.');
@@ -331,7 +331,7 @@ function plan2TakesIn(){ const o = plan2Ops(); return !!(o && o.on && !o.held &&
 function plan2MeIn(o, b, H){
   if (!plan2MeCan(b) || (!asleep() && (b.gop || plan2HandJig()))) return false;   // (awake, a set or a haul in hand and your own jigging are finished first; asleep alone they stand still anyway)
   const pl = S.plan, work = w => !w.port && !w.anchor && !w.leia && (w.act || w.fish > 0), rest = pl && pl.ops ? pl.wps.slice(pl.idx) : null, end = rest && rest[rest.length - 1];
-  if (S.shelter || (pl && pl.returning) || (rest && !rest.some(work))) return false;   // (on her way in already)
+  if (shelterBusy() || (pl && pl.returning) || (rest && !rest.some(work))) return false;   // (on her way in already)
   if (o.run && o.run.wait && ['route', 'cant'].includes(o.run.wait.k) && H < o.hold) return false;   // (the way home is being found, or she could not leave)
   const low = h => asleep() || S.energy <= DRP2.enH * h + DRP2.enMin / 3;
   if (rest){
@@ -403,7 +403,7 @@ function plan2Minute(o, H, b){
   return 'act';
 }
 // what keeps the plan from its day at the quay or lying still, in the order the engine asks it; null when nothing does
-const plan2Guard = b => !['port', 'idle'].includes(b.status) ? 'st:' + b.status : S.shelter ? 'shelter' : S.plan ? 'route' : b.land ? 'landing' : b.shift ? 'shift' : b.status === 'port' && portBusy(b) ? 'busy' : null;
+const plan2Guard = b => !['port', 'idle'].includes(b.status) ? 'st:' + b.status : shelterBusy() ? 'shelter' : S.plan ? 'route' : b.land ? 'landing' : b.shift ? 'shift' : b.status === 'port' && portBusy(b) ? 'busy' : null;
 function plan2Decide(o, H){
   if (++P2_DEPTH > 40) return;
   const b = S.boat, r = o.run;
