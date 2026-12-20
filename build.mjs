@@ -104,11 +104,13 @@ if (!ONE){
   });
   writeFileSync(join(DATAOUT, 'manifest.json'), JSON.stringify({v:1, files:dataFiles}));
 }
-// the manifest and the icon in the head of the app; the service worker registered once the page has loaded, and the storage asked to be kept
+// the manifest and the icon in the head of the app; the service worker registered once the page has loaded, and the storage asked to be kept.
+// (A failed registration is told by console.warn to the error trap, except when Google's renderer, its crawler, refuses it: its stack has
+// «wrsParams.», the page never has; klynge:c00449ac, 20.12.2026, 68 «sw Error: Rejected» a week with no game session; swcrawler.test.mjs)
 const PWA_HEAD = '<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0b1622"><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="icon-192.png" sizes="192x192"><link rel="apple-touch-icon" href="icon-192.png"><meta name="mobile-web-app-capable" content="yes">';
 if (PWA){
   const head = PWA_HEAD;
-  const reg = '<script>if (\'serviceWorker\' in navigator) addEventListener(\'load\', () => navigator.serviceWorker.register(\'sw.js\').catch(e => console.warn(\'sw\', e)));' +
+  const reg = '<script>if (\'serviceWorker\' in navigator) addEventListener(\'load\', () => navigator.serviceWorker.register(\'sw.js\').catch(e => { if (!/\\bwrsParams\\./.test(e && e.stack)) console.warn(\'sw\', e); }));' +
     'if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});</script>';
   const h = page.indexOf('</head>'), b = page.lastIndexOf('</body>');
   if (h < 0 || b < 0) { console.error('build: no </head> or </body> for the app'); process.exit(1); }
