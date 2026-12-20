@@ -206,8 +206,8 @@ async def opp2(pg, J, card):
     gh = json.loads(await card('garnhalerLv')); ls = json.loads(await card('linesetterLv'))
     check(jl and 'Om bord · trinn 1' in jl['have'] and 'Kjøp trinn 2' in jl['btn'] and '48 000' in jl['btn'] and '12 000 kr per maskin, 4 om bord' in jl['have'] and 'passer 4 maskiner (3 før)' in jl['fx'] and 'samme fangst per maskin' in jl['fx'],
       'juksamaskinene: trinn 1 om bord, «Kjøp trinn 2 · 48 000 kr» for fire maskiner, én person passer 4 (3 før), samme fangst per maskin', jl)
-    check(lh and 'Linehaler' in lh['name'] and 'Om bord · trinn 1: linehaleren' in lh['have'] and 'Kjøp trinn 2' in lh['btn'] and '34 000' in lh['btn'] and '19,3 min mot 21,4 (−10 %)' in lh['fx'],
-      'linehaleren: trinn 1 om bord, «Kjøp trinn 2 · 34 000 kr», en stamp hyseline på 19,3 min mot 21,4 (−10 %)', lh)
+    check(lh and 'Linehaler' in lh['name'] and 'Om bord · trinn 1: linehaleren' in lh['have'] and 'Kjøp trinn 2' in lh['btn'] and '34 000' in lh['btn'] and '9,6 min mot 10,7 (−10 %)' in lh['fx'],
+      'linehaleren: trinn 1 om bord, «Kjøp trinn 2 · 34 000 kr», en stamp hyseline på 9,6 min mot 10,7 (−10 %)', lh)
     check(js and 'Kjøp trinn 2' in js['btn'] and '175' in js['btn'] and 'slites 50 % saktere' in js['fx'], 'juksasettene: «Kjøp trinn 2 · 175 kr» (halve prisen for settet om bord), slites 50 % saktere', js)
     check(gh is None and ls is None, 'garnhaleren og linesetteren har ingen trinnkort før de er kjøpt', {'garnhaler': gh, 'linesetter': ls})
     check(all(c and c['more'] for c in (jl, lh, js)), 'trinnkortene har «Mer» til Håndboka')
@@ -219,7 +219,7 @@ async def opp2(pg, J, card):
     await pg.evaluate("document.querySelector('#drawerBody [data-ic=linehalerLv] [data-pa=equip]').click()"); await pg.wait_for_timeout(300)
     lh = json.loads(await card('linehalerLv')); r = json.loads(await J("{lh:S.equip.linehalerLv, h:S.equip.linehaler, cash:S.cash, fit:(S.jobs || []).length, x:haulerX('line'), log:S.log[S.log.length - 1].no}"))
     check(r['lh'] == 2 and r['h'] is True and r['cash'] == 466000 and r['fit'] == 0 and abs(r['x'] - 0.1) < 1e-9 and 'trinn 2' in r['log'], 'andre trykk kjøper trinn 2 for 34 000 kr, med en gang og uten montering', r)
-    check(lh and 'Om bord · trinn 2' in lh['have'] and 'Kjøp trinn 3' in lh['btn'] and '68 000' in lh['btn'] and '17,1 min mot 21,4 (−20 %)' in lh['fx'], 'kortet viser trinn 2 om bord og «Kjøp trinn 3 · 68 000 kr» med 17,1 min', lh)
+    check(lh and 'Om bord · trinn 2' in lh['have'] and 'Kjøp trinn 3' in lh['btn'] and '68 000' in lh['btn'] and '8,6 min mot 10,7 (−20 %)' in lh['fx'], 'kortet viser trinn 2 om bord og «Kjøp trinn 3 · 68 000 kr» med 8,6 min', lh)
 
     # the reels' tier confirms in the button too (48 000 kr for four: tierKr, 14-act.js), then tier 3 is refused on a boat with room for four
     await pg.evaluate("document.querySelector('#drawerBody [data-ic=jukseLv] [data-pa=equip]').click()"); await pg.wait_for_timeout(300)

@@ -901,13 +901,13 @@ function turDrop(id){
   turEnd(m, false, turL('Gav fra deg oppdraget.', 'Gave up the mission.'), 'drop');
 }
 // the crew's job of getting the freight aboard or ashore (cargoMin, 03-simulation.js): the boat stays at the quay until it is done
-function cargoJob(kg, no, en, out){ if (typeof queueJob !== 'function' || S.boat.status !== 'port') return; queueJob({kind:'last', crew:true, h:cargoMin(kg) / 60, no, en, ...(out ? {out:1} : {})}); }   // (out: landing, for the status line)
+function cargoJob(kg, no, en, out, tur){ if (typeof queueJob !== 'function' || S.boat.status !== 'port') return; queueJob({kind:'last', crew:true, h:cargoMin(kg) / 60, no, en, ...(out ? {out:1} : {}), ...(tur != null ? {tur} : {})}); }   // (out: landing, for the status line)
 function turLoad(m){
   if (cargoRoom() < m.kg){ log('Lasta til ' + portById(m.to).name + ' venter på kaia. Det er ikke plass på dekk eller i lasterommet.', 'The freight for ' + portById(m.to).name + ' waits on the quay. There is no room on deck or in the hold.'); return false; }
   const onDeck = cargoKg() + m.kg <= (BOAT.deckCargo || 0);
   S.cargo = (S.cargo || []).concat([{tur:m.id, kg:m.kg, no:m.what[0], en:m.what[1]}]); m.stage = 'go'; m.vid = S.cur;
   log('Lastet ' + fmt(m.kg, 0) + ' kg ' + m.what[0] + ' for ' + portById(m.to).name + (onDeck ? ' på dekk.' : '.'), 'Loaded ' + fmt(m.kg, 0) + ' kg of ' + m.what[1] + ' for ' + portById(m.to).name + (onDeck ? ' on deck.' : '.'));
-  cargoJob(m.kg, 'Lasting av ' + m.what[0], 'Loading the ' + m.what[1]);
+  cargoJob(m.kg, 'Lasting av ' + m.what[0], 'Loading the ' + m.what[1], false, m.id);
   return true;
 }
 // the lost gear goes into the sea as a set of the boat's own, marked as found: hauled, the fish is yours and the gear goes to its owner
@@ -940,6 +940,12 @@ function turEnd(m, ok, why, how){
   else if (!ok && m.chain && how !== 'drop') try { turChainEnd(m, false); } catch (e){ console.warn('turChain', e); }
   if (!ok){
     if (m.k === 'frakt') S.cargo = (S.cargo || []).filter(c => c.tur !== m.id);
+    // (the freight gone, its loading job and the departure «Kjør dit» booked for it go too, on the boat that has them; a departure the
+    // player planned on his own and the crew's other work stay, issue #829)
+    if (m.k === 'frakt') (m.vid != null && typeof withVesselId === 'function' ? fn => withVesselId(m.vid, fn) : fn => fn())(() => {
+      S.jobs = (S.jobs || []).filter(j => !(j.kind === 'last' && j.tur === m.id && !j.out));
+      if (S.plan && S.plan.depTur === m.id && S.boat.status === 'port'){ S.plan = null; log('Avgangen er avlyst: oppdraget er gitt fra seg.', 'Departure cancelled: the mission was given up.'); }
+    });
     if (m.k === 'garn') S.sets = (S.sets || []).filter(s => s.tur !== m.id);
     if (m.k === 'best'){ const O = ordState(); O.active = O.active.filter(o => o.tur !== m.id); }
   }
