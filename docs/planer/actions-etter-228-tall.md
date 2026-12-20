@@ -29,9 +29,10 @@ Alt er lest fra GitHubs API: kjøringene, jobbene med stegene sine, og resultatf
 | Deler (maskiner med tester) | 60 | 35 | | |
 | Planlagte tester | 2 742 | 1 858 | | |
 | **Fikk et resultat** | 2742 (100,0 %) | 1858 (100,0 %) | | |
-| av dem røde | 281 | 189 | | |
+| av dem røde (`FEIL`) | 209 | 147 | | |
+| av dem tall til lesing (`LES`, aldri en feil) | 72 | 42 | | |
 | Ikke kjørt: delen ble avbrutt eller gikk ut på tid | 0 tester i 0 deler | 0 tester i 0 deler | | |
-| Ikke kjørt: annet | 0 | 0 | | |
+| Ikke kjørt: teststeget stoppet før alle var kjørt | 0 | 0 | | |
 | Deler der planen ikke kunne leses (ikke med over) | 0 | 0 | | |
 
 ### Ukesrunden (med 3D og tidsmålingene)
@@ -55,9 +56,10 @@ Alt er lest fra GitHubs API: kjøringene, jobbene med stegene sine, og resultatf
 | Deler (maskiner med tester) | 35 | 40 | | |
 | Planlagte tester | 641 | 364 | | |
 | **Fikk et resultat** | 637 (99,4 %) | 364 (100,0 %) | | |
-| av dem røde | 112 | 61 | | |
+| av dem røde (`FEIL`) | 100 | 55 | | |
+| av dem tall til lesing (`LES`, aldri en feil) | 12 | 6 | | |
 | Ikke kjørt: delen ble avbrutt eller gikk ut på tid | 4 tester i 2 deler | 0 tester i 0 deler | | |
-| Ikke kjørt: annet | 0 | 0 | | |
+| Ikke kjørt: teststeget stoppet før alle var kjørt | 0 | 0 | | |
 | Deler der planen ikke kunne leses (ikke med over) | 0 | 0 | | |
 
 ### Prøvekjøringene på pull requests (tre tester; ikke med i tallene over)
@@ -231,7 +233,7 @@ Regresjonens rader er stegenes tider; portens er jobbminutter per jobb, med opps
 | Test | Minutter per kjøring (snitt) | Andel av testtiden | Målinger |
 |---|---|---|---|
 | `allesteder` | 74,1 | 18,9 % | 7 |
-| `engelsk10` | 54,8 | 14,0 % | 5 |
+| `engelsk10` | 54,8 | 13,9 % | 5 |
 | `tut` | 40,2 | 10,2 % | 7 |
 | `havplantest` | 17,8 | 4,5 % | 7 |
 | `markettest` | 14,6 | 3,7 % | 7 |
@@ -260,7 +262,7 @@ Regresjonens rader er stegenes tider; portens er jobbminutter per jobb, med opps
 | `hull3d` | 58,4 | 2,4 % | 1 |
 | `tut` | 50,6 | 2,0 % | 1 |
 | `havshot` | 48,1 | 1,9 % | 1 |
-| *de 12 tregeste av 358* | 1020,5 | 41,3 % | |
+| *de 12 tregeste av 364* | 1020,5 | 41,3 % | |
 
 ## Kjøringene
 

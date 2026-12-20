@@ -101,7 +101,7 @@ def parse_results(dirpath):
             except (ValueError, KeyError, TypeError): pass
     if not res and os.path.isfile(os.path.join(dirpath, 'del.log')):
         for l in open(os.path.join(dirpath, 'del.log'), errors='replace'):
-            m = re.match(r'^(OK|FEIL)\s+(\S+)\s+\d+ s\b', l)
+            m = re.match(r'^(OK|FEIL|LES)\s+(\S+)\s+\d+ s\b', l)
             if m: res.setdefault(m.group(2), m.group(1))
     return res
 
@@ -118,9 +118,22 @@ def parse_secs(dirpath):
             except (ValueError, KeyError, TypeError, AttributeError): pass
     if not out and os.path.isfile(os.path.join(dirpath, 'del.log')):
         for l in open(os.path.join(dirpath, 'del.log'), errors='replace'):
-            m = re.match(r'^(?:OK|FEIL)\s+(\S+)\s+(\d+) s\b', l)
+            m = re.match(r'^(?:OK|FEIL|LES)\s+(\S+)\s+(\d+) s\b', l)
             if m: out.setdefault(m.group(1), float(m.group(2)))
     return out
+
+
+def test_step_ok(job):
+    """True when the part's test step itself finished well: only then has the part a result for every test it was given (the
+    step is red when run.py stopped before the end; a red test does not make it red)."""
+    return job.get('conclusion') == 'success' and any(TEST_STEP.match(s['name']) and not AGAIN_STEP.match(s['name']) and s.get('conclusion') == 'success' for s in job.get('steps') or [])
+
+
+def count_part(plan, res):
+    """(planned, with a result, red, to read) for one part. Red is FEIL only: LES is numbers to read, never a failure
+    (tools/regresjon/saker.py verdict). A planned test without a result is in neither."""
+    got = [t for t in plan if t in res]
+    return len(plan), len(got), sum(1 for t in got if res[t] == 'FEIL'), sum(1 for t in got if res[t] == 'LES')
 
 
 def in_period(run, a, b):
@@ -215,7 +228,7 @@ class Hub:
 
 def empty():
     return {'runs': 0, 'ids': [], 'wall': [], 'jobmin': 0, 'jobs': 0, 'queue': [], 'steps': {'oppsett': 0.0, 'test': 0.0, 'igjen': 0.0, 'annet': 0.0},
-            'groups': {}, 'concl': {}, 'saker': 0, 'tid': {}, 'planned': 0, 'result': 0, 'red': 0, 'norun_cut': 0, 'norun_other': 0, 'cut_parts': 0, 'parts': 0, 'plan_unknown': 0}
+            'groups': {}, 'concl': {}, 'saker': 0, 'les': 0, 'tid': {}, 'planned': 0, 'result': 0, 'red': 0, 'norun_cut': 0, 'norun_other': 0, 'cut_parts': 0, 'parts': 0, 'plan_unknown': 0}
 
 
 def add_run(acc, run, jobs):
@@ -250,17 +263,18 @@ def regresjon(hub, a, b, note):
         for p, j in sorted(latest.items()):
             res = parse_results(os.path.join(art, 'logg-' + p)); acc['parts'] += 1
             for t, sek in parse_secs(os.path.join(art, 'logg-' + p)).items(): acc['tid'].setdefault(t, []).append(sek)
-            done = j.get('conclusion') in ('success', 'failure') and any(TEST_STEP.match(s['name']) and s.get('conclusion') in ('success', 'failure') for s in j['steps'])
-            if done and res: plan = list(res)
+            # (a part whose test step did not finish well may have stopped half-way: its plan is read from its log, never from
+            # what it happened to leave results for)
+            if test_step_ok(j) and res: plan = list(res)
             else:
                 plan = hub.planned(j)
                 if plan is None:
                     acc['plan_unknown'] += 1; note.append('%s %d, del %s: planen kunne ikke leses (loggen er borte); delen er ikke med i andelen' % (m, run['id'], p)); continue
-            got = [t for t in plan if t in res]
-            acc['planned'] += len(plan); acc['result'] += len(got); acc['red'] += sum(1 for t in got if res[t] != 'OK')
-            if len(got) < len(plan):
-                if j.get('conclusion') in ('cancelled', 'timed_out') or not done: acc['norun_cut'] += len(plan) - len(got); acc['cut_parts'] += 1
-                else: acc['norun_other'] += len(plan) - len(got)
+            np_, ng, nr, nl = count_part(plan, res)
+            acc['planned'] += np_; acc['result'] += ng; acc['red'] += nr; acc['les'] += nl
+            if ng < np_:
+                if j.get('conclusion') in ('cancelled', 'timed_out'): acc['norun_cut'] += np_ - ng; acc['cut_parts'] += 1
+                else: acc['norun_other'] += np_ - ng
     return out
 
 
@@ -293,7 +307,7 @@ def n(v): return ('%d' % round(v)).replace(',', ' ') if abs(v) < 1000 else ('{:,
 def total(accs):
     t = empty()
     for acc in accs:
-        for k in ('runs', 'jobmin', 'jobs', 'saker', 'planned', 'result', 'red', 'norun_cut', 'norun_other', 'cut_parts', 'parts', 'plan_unknown'): t[k] += acc[k]
+        for k in ('runs', 'jobmin', 'jobs', 'saker', 'les', 'planned', 'result', 'red', 'norun_cut', 'norun_other', 'cut_parts', 'parts', 'plan_unknown'): t[k] += acc[k]
         for k in ('ids', 'wall', 'queue'): t[k] += acc[k]
         for k, v in acc['steps'].items(): t['steps'][k] += v
         for k, v in acc['groups'].items(): t['groups'][k] = t['groups'].get(k, 0) + v
@@ -328,9 +342,10 @@ def block(title, f, e, df, de, results=False):
         L.append(row('Deler (maskiner med tester)', f, e, df, de, lambda a: a['parts']) + ' | |')
         L.append(row('Planlagte tester', f, e, df, de, lambda a: a['planned']) + ' | |')
         L.append(row('**Fikk et resultat**', f, e, df, de, lambda a: '%d (%s %%)' % (a['result'], f1(100.0 * a['result'] / a['planned'])) if a['planned'] else '–') + ' | |')
-        L.append(row('av dem røde', f, e, df, de, lambda a: a['red']) + ' | |')
+        L.append(row('av dem røde (`FEIL`)', f, e, df, de, lambda a: a['red']) + ' | |')
+        L.append(row('av dem tall til lesing (`LES`, aldri en feil)', f, e, df, de, lambda a: a['les']) + ' | |')
         L.append(row('Ikke kjørt: delen ble avbrutt eller gikk ut på tid', f, e, df, de, lambda a: '%d tester i %d deler' % (a['norun_cut'], a['cut_parts'])) + ' | |')
-        L.append(row('Ikke kjørt: annet', f, e, df, de, lambda a: a['norun_other']) + ' | |')
+        L.append(row('Ikke kjørt: teststeget stoppet før alle var kjørt', f, e, df, de, lambda a: a['norun_other']) + ' | |')
         L.append(row('Deler der planen ikke kunne leses (ikke med over)', f, e, df, de, lambda a: a['plan_unknown']) + ' | |')
     return L + ['']
 
@@ -434,6 +449,14 @@ def selftest():
         ok(parse_secs(d) == {'dekk125d': 2121.0, 'kapplopshot': 6000.0}, 'parse_secs: seconds from run.py\'s lines')
         json.dump([{'test': 'a', 'status': 'OK', 'sekunder': 27}, {'test': 'b', 'status': 'FEIL'}], open(os.path.join(d, 'resultat-x.json'), 'w'))
         ok(parse_secs(d) == {'a': 27.0}, 'parse_secs: the result file goes before the log, a test without seconds is left out')
+    ok(count_part(['first', 'second'], {'first': 'OK'}) == (2, 1, 0, 0), 'count_part: a planned test without a result is counted as planned, not as run')
+    ok(count_part(['a', 'b', 'c'], {'a': 'LES', 'b': 'FEIL', 'c': 'OK', 'x': 'FEIL'}) == (3, 3, 1, 1), 'count_part: only FEIL is red, LES is numbers to read, a result outside the plan is not counted')
+    st = lambda jc, sc: j('del (lite-1, a b)', '2026-12-01T00:00:00Z', '2026-12-01T01:00:00Z', jc, steps=[('The tests (lite-1)', '2026-12-01T00:05:00Z', '2026-12-01T00:35:00Z', sc), ('The red ones once more, alone', '2026-12-01T00:35:00Z', '2026-12-01T00:55:00Z', 'success')])
+    ok(test_step_ok(st('success', 'success')) and not test_step_ok(st('failure', 'failure')) and not test_step_ok(st('cancelled', 'cancelled')) and not test_step_ok(st('failure', 'success')),
+       'test_step_ok: a failed or cancelled test step, or a failed part, never stands for a full plan')
+    with tempfile.TemporaryDirectory() as d:
+        open(os.path.join(d, 'del.log'), 'w').write('LES  simday        300 s  uten 3D  · tall\nOK   first          10 s  uten 3D  · 1 OK\n')
+        ok(parse_results(d) == {'simday': 'LES', 'first': 'OK'} and parse_secs(d) == {'simday': 300.0, 'first': 10.0}, 'parse_results: LES is read from the log as its own status')
     acc2 = empty(); acc2['tid'] = {'a': [60.0, 180.0], 'b': [60.0]}
     ok(slowest('x', acc2)[4:6] == ['| `a` | 2,0 | 66,7 % | 2 |', '| `b` | 1,0 | 33,3 % | 1 |'], 'slowest: the mean per run, largest first, with its share')
     acc = empty()
@@ -441,7 +464,7 @@ def selftest():
                                                       j('del (lite-1, a)', '2026-12-01T00:02:00Z', '2026-12-01T00:12:30Z', steps=[('The tests (lite-1)', '2026-12-01T00:03:00Z', '2026-12-01T00:12:00Z')])])
     ok(acc['runs'] == 1 and acc['jobs'] == 2 and acc['jobmin'] == 12 and acc['groups'] == {'plan': 1, 'del': 11} and acc['wall'] == [12.5] and acc['queue'] == [0.5, 2.0] and acc['steps']['test'] == 9.0,
        'add_run: minutes per job rounded up, wall from first created to last finished, queue per job  ' + json.dumps([acc['jobmin'], acc['wall'], acc['queue']]))
-    print('%d OK, %d FEIL' % (17 - len(bad), len(bad)))
+    print('%d OK, %d FEIL' % (21 - len(bad), len(bad)))
     return 1 if bad else 0
 
 
