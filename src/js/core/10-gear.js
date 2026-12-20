@@ -1203,13 +1203,14 @@ function egnOut(L, lk){
   return known + Math.min(js.reduce((a, j) => a + (j.returnBare == null ? j.n : 0), 0), Math.max(0, (L.bare || 0) - Math.max(0, L.n - L.baited) - known));
 }
 // Before something that changes the tubs on deck (a haul, a purchase, new baiting, tubs back from the shed), which would hide what
-// the older jobs hold: write it on them, in queue order, and drop an excess nothing accounts for. Only with the queue whole (as many
+// the older jobs hold: write it on them, newest first (as this code takes free tubs first and the bare ones last, and as a finished
+// older job takes what the ones still queued leave), and drop an excess nothing accounts for. Only with the queue whole (as many
 // baiting jobs as lots of tubs off deck): jobs done in the same minute are all off the queue before the first is finished (05-vessels.js).
 function egnTrimBare(L, lk, skip){   // (skip: a job just queued, its tubs still on deck)
   const un = Math.max(0, L.n - L.baited), js = (S.jobs || []).filter(j => j.kind === 'egn' && j.lk === lk && j !== skip);
   if (js.length !== ((S.pgear && S.pgear.shore) || []).filter(x => x.kind === 'egnself' && x.lk === lk).length) return;
   let out = js.reduce((a, j) => a + (j.returnBare || 0), 0), left = Math.max(0, (L.bare || 0) - un - out);
-  for (const j of js) if (j.returnBare == null){ j.returnBare = Math.min(j.n, left); left -= j.returnBare; out += j.returnBare; }
+  for (const j of js.slice().reverse()) if (j.returnBare == null){ j.returnBare = Math.min(j.n, left); left -= j.returnBare; out += j.returnBare; }
   if ((L.bare || 0) > un + out) L.bare = un + out;
 }
 // The shed's baiting, after payment: free tubs first, and the bare ones it takes are bare no more (it cannot be called off).

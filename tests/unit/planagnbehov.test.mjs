@@ -195,4 +195,45 @@ export default function (t){
     t.eq(res[1], res[0], 'eldre lagring, to jobber (' + lk + ', ferdig/avbrutt ' + order + '): planens beregning endrer ikke utfallet');
     t.eq(res[0], [8,4,4,0], 'og de fire uegnede holdes bare, uten ny egning, som i spillet før (' + lk + ', ' + order + ')');
   }
+  // Codex on 7c073c41e: an older save, two pending jobs, the oldest done and the other called off. A tub bought or hauled before
+  // the job is done must not change the outcome (the newest job holds the bare tubs first, as this code takes free tubs first).
+  for (const lk of ['hyse', 'bank']) for (const ev of ['buy', 'haul']){
+    const res = ['none', 'before', 'after'].map(when => {
+      const o2 = fresh(0, {sild:200}); o2.places[0].lk = lk; b.berth = 'main'; b.port = 'finnsnes';
+      S.pgear.lines.hyse.n = 0; const X = S.pgear.lines[lk]; Object.assign(X, {n:0, baited:0, bare:5});
+      S.jobs = [4, 4].map(n => ({kind:'egn', lk, n, h:1, bait:'sild'})); S.pgear.shore = [4, 4].map(n => ({kind:'egnself', lk, n, bait:'sild'}));
+      const Y = S.pgear.lines[lk], [old, young] = S.jobs, more = () => ev === 'buy' ? K.buyGear('stamp', lk, 1) : K.gearBack({kind:'line', lk}, 1);
+      if (when === 'before') more();
+      S.jobs = S.jobs.filter(j => j !== old); K.gearJob(old);
+      S.jobs = S.jobs.filter(j => j !== young); K.gearJobCancel(young);
+      if (when === 'after') more();
+      return [Y.n - (when === 'none' ? 0 : 1), Y.baited, K.egnDeckBare(Y)];
+    });
+    t.eq(res[1], res[2], 'eldre lagring, eldste jobb ferdig, nyeste avbrutt (' + lk + '): ' + ev + ' før eller etter gir det samme');
+    t.eq(res[1], res[0], 'og det samme som uten (' + lk + ', ' + ev + ')');
+    t.eq(res[0], [8,4,4], 'fire holdes bare (' + lk + ', ' + ev + ')');
+  }
+  // Several fishing days on the plan's own baiting, with the crew (Vangshamn) and with the shed (Husøy): four tubs are kept bare
+  // all the way, and tubs bought or hauled on the way are baited the same evening, never left standing.
+  for (const [home, where] of [['vangshamn', 'mannskapet'], ['husoy', 'egnebu']]) for (const oldJobs of [false, true]){
+    const o3 = fresh(4, {sild:2000}, home), Y = S.pgear.lines.hyse; b.berth = 'main';
+    if (oldJobs){ Object.assign(Y, {n:2, bare:5}); S.jobs = [3, 3].map(n => ({kind:'egn', lk:'hyse', n, h:1, bait:'sild'})); S.pgear.shore = [3, 3].map(n => ({kind:'egnself', lk:'hyse', n, bait:'sild'})); }
+    const keep = () => K.egnDeckBare(Y), nm = ' (' + where + (oldJobs ? ', eldre jobber ved start' : '') + ')';
+    const evening = () => {
+      K.plan2Egn(o3, {k:'egning', where});
+      const done = S.jobs.filter(j => j.kind === 'egn'); S.jobs = S.jobs.filter(j => !done.includes(j)); done.forEach(j => K.gearJob(j));
+      for (const j of S.pgear.shore.filter(x => x.kind === 'egn')) S.t = Math.max(S.t, j.ready); K.shoreTick();
+    };
+    const log = [];
+    for (let day = 1; day <= 5; day++){
+      if (day === 2){ b.port = 'finnsnes'; t.ok(!K.buyGear('stamp', 'hyse', 2), 'dag 2: to nye stamper' + nm); b.port = home; }
+      evening();
+      log.push([Y.n, Y.baited, keep(), K.egnFreeAuto(Y)]);
+      const out = Y.baited; Y.n -= out; Y.baited = 0; Y.bt = {};           // the day's set: every baited tub goes in the sea
+      K.gearBack({kind:'line', lk:'hyse'}, out); S.t += 1440;              // and is hauled, back on deck unbaited
+    }
+    const bare0 = oldJobs ? 2 : 4;   // (older jobs: the two bare on deck stay; the three out are baited by the jobs)
+    t.ok(log.every(r => r[2] === bare0 && r[3] === 0 && r[1] === r[0] - bare0), 'fem fiskedager: hver kveld er alt unntatt de bare egnet' + nm + ' ' + JSON.stringify(log));
+    t.eq(log[4][0], 10, 'de to kjøpte er med og egnes, ingen blir stående' + nm);
+  }
 }
