@@ -5,7 +5,7 @@ Til Jonas, Magnus og Marius. Denne økta har bare lest og målt. Ingen test, ter
 [Actions-gjennomgangen](actions-gjennomgang.md) (steg 224 og 228, 11.12.2026) regnet ut hva trimmingen **ville** spart, på tallene fra før den kom. Her er det målt etterpå.
 
 - **Tallene:** [actions-etter-228-tall.md](actions-etter-228-tall.md). Fila er laget av verktøyet og rettes ikke for hånd.
-- **Kommandoen:** `python3 tools/ci/actionstid.py --for 2026-11-27..2026-12-11 --etter 2026-12-12..2026-12-19 --ut docs/planer/actions-etter-228-tall.md`. Den leser kjøringene, jobbene med stegene og resultatfilene fra GitHub med `gh`, og holder svarene i `tests/out/actionstid/`, så neste kjøring spør bare om det som er nytt. Hver kjøring den har regnet med, står nederst i tallfila.
+- **Kommandoen:** `python3 tools/ci/actionstid.py --for 2026-11-27..2026-12-11 --etter 2026-12-12..2026-12-19 --ut docs/planer/actions-etter-228-tall.md`. Den leser kjøringene, jobbene med stegene og resultatfilene fra GitHub med `gh`, og holder svarene i `tests/out/actionstid/`, så neste kjøring bare henter lista over kjøringer på nytt og det som er nytt i den (en kjøring som er kjørt om igjen, får et nytt forsøksnummer og leses på nytt). Hver kjøring den har regnet med, står nederst i tallfila.
 - **Fagord:** en *jobb* er én maskin; *jobbminutter* er det GitHub fakturerer, rundet opp per jobb; *veggtid* er klokketiden fra kjøringen starter til siste jobb er ferdig; *køtid* er ventingen på en ledig maskin og faktureres ikke.
 
 ## Før tallene sammenlignes

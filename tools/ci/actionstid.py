@@ -6,7 +6,8 @@
   python3 tools/ci/actionstid.py --selftest
 
 It reads the runs, the jobs with their steps and the small result artifacts with `gh` (logged in as whoever runs it), keeps every
-answer in --cache (tests/out/actionstid/, outside git; a finished run never changes, so a second run asks GitHub for nothing), and
+answer in --cache (tests/out/actionstid/, outside git; a finished attempt of a run never changes, so a second run asks GitHub only for
+the lists of runs), and
 writes one markdown report. It changes nothing: no test, no threshold, no decision of the gate.
 
 The numbers, and where each comes from:
@@ -163,6 +164,12 @@ def days(a, b):
     return (datetime.date.fromisoformat(b) - datetime.date.fromisoformat(a)).days + 1
 
 
+def run_key(run):
+    """What a run's kept answers are filed under: its id and its attempt. A run that is run again keeps the id, so the id alone
+    would hand back the first attempt's jobs and results for ever."""
+    return '%d-%d' % (run['id'], run.get('run_attempt') or 1)
+
+
 # ---- GitHub, with everything kept on disk
 
 class Hub:
@@ -186,20 +193,20 @@ class Hub:
         return v
 
     def runs(self, wf, a, b):
-        """Every run created a..b. Kept only when the period is over and every run in it is finished."""
-        def make():
-            out, page = [], 1
-            while True:
-                d = json.loads(self.gh(['api', 'repos/%s/actions/workflows/%s/runs?created=%s..%s&per_page=100&page=%d' % (REPO, wf, a, b, page)]))
-                out += [{k: r.get(k) for k in ('id', 'event', 'status', 'conclusion', 'created_at', 'updated_at', 'run_started_at', 'head_branch', 'head_sha', 'run_attempt')} for r in d['workflow_runs']]
-                if len(d['workflow_runs']) < 100: break
-                page += 1
-            done = all(r['status'] == 'completed' for r in out) and b < datetime.datetime.now(datetime.timezone.utc).date().isoformat()
-            if not done: self.fresh = out; return None
-            return out
-        self.fresh = None
-        v = self.kept('runs-%s-%s-%s.json' % (wf, a, b), make)
-        return v if v is not None else self.fresh
+        """Every run created a..b, asked for anew each time: a run that is run again keeps its id and gets a new attempt, and
+        only a fresh list shows it. The last answer is kept for --offline."""
+        p = os.path.join(self.cache, 'runs-%s-%s-%s.json' % (wf, a, b))
+        if self.offline:
+            if not os.path.isfile(p): raise RuntimeError('lista over kjøringer er ikke i mellomlageret, og --offline er satt: ' + p)
+            return json.load(open(p))
+        out, page = [], 1
+        while True:
+            d = json.loads(self.gh(['api', 'repos/%s/actions/workflows/%s/runs?created=%s..%s&per_page=100&page=%d' % (REPO, wf, a, b, page)]))
+            out += [{k: r.get(k) for k in ('id', 'event', 'status', 'conclusion', 'created_at', 'updated_at', 'run_started_at', 'head_branch', 'head_sha', 'run_attempt')} for r in d['workflow_runs']]
+            if len(d['workflow_runs']) < 100: break
+            page += 1
+        json.dump(out, open(p, 'w'))
+        return out
 
     def jobs(self, run):
         def make():
@@ -214,12 +221,12 @@ class Hub:
             if run['status'] != 'completed': self.fresh = out; return None
             return out
         self.fresh = None
-        v = self.kept('jobs/%d.json' % run['id'], make)
+        v = self.kept('jobs/%s.json' % run_key(run), make)
         return v if v is not None else self.fresh
 
     def artifacts(self, run, pattern):
         """The folder with the run's artifacts whose names match the pattern (downloaded once; an empty folder when there are none)."""
-        d = os.path.join(self.cache, 'art', str(run['id']))
+        d = os.path.join(self.cache, 'art', run_key(run))
         mark = os.path.join(d, '.hentet-' + re.sub(r'[^a-z0-9]', '_', pattern))
         if not os.path.isfile(mark):
             os.makedirs(d, exist_ok=True)
@@ -442,7 +449,7 @@ def report(a1, b1, a2, b2, reg1, reg2, por1, por2, note, calls):
     for lab, x in (('Regresjonen, nettene, før', reg1['natt']), ('Regresjonen, nettene, etter', reg2['natt']), ('Regresjonen, ukesrunden, før', reg1['uke']), ('Regresjonen, ukesrunden, etter', reg2['uke']),
                    ('Porten, testet noe, før', t1), ('Porten, testet noe, etter', t2)):
         L.append('- **%s** (%d): %s' % (lab, len(x['ids']), ', '.join(str(i) for i in sorted(x['ids'])) or '–'))
-    L += ['', '%d kall til GitHub i denne kjøringen (resten fra mellomlageret).' % calls, '']
+    L += ['']   # (how many calls this run made is said on the screen, not in the file: the same command must write the same file)
     return '\n'.join(L)
 
 
@@ -510,6 +517,7 @@ def selftest():
     ok(not ran_tests([j('plan', '2026-12-01T00:00:30Z', '2026-12-01T00:01:00Z'), j('gate', '2026-12-01T00:01:00Z', '2026-12-01T00:02:00Z', steps=[('Porten', '2026-12-01T00:01:00Z', '2026-12-01T00:02:00Z')])])
        and not ran_tests([j('tester (pr-1, a)', '2026-12-01T00:00:00Z', '2026-12-01T00:01:00Z', 'cancelled', steps=[('Playwright', '2026-12-01T00:00:00Z', '2026-12-01T00:01:00Z', 'cancelled'), ('The tests (pr-1)', None, None, 'skipped')])]),
        'ran_tests: a run that only decided, or was cut before its test step, tested nothing')
+    ok(run_key({'id': 7, 'run_attempt': 1}) == '7-1' and run_key({'id': 7, 'run_attempt': 2}) == '7-2' and run_key({'id': 7}) == '7-1', 'run_key: a run run again is filed anew')
     acc2 = empty(); acc2['tid'] = {'a': [60.0, 180.0], 'b': [60.0]}
     ok(slowest('x', acc2)[4:6] == ['| `a` | 2,0 | 66,7 % | 2 |', '| `b` | 1,0 | 33,3 % | 1 |'], 'slowest: the mean per run, largest first, with its share')
     acc = empty()
@@ -517,7 +525,7 @@ def selftest():
                                                       j('del (lite-1, a)', '2026-12-01T00:02:00Z', '2026-12-01T00:12:30Z', steps=[('The tests (lite-1)', '2026-12-01T00:03:00Z', '2026-12-01T00:12:00Z')])])
     ok(acc['runs'] == 1 and acc['jobs'] == 2 and acc['jobmin'] == 12 and acc['groups'] == {'plan': 1, 'del': 11} and acc['wall'] == [12.5] and acc['queue'] == [0.5, 2.0] and acc['steps']['test'] == 9.0,
        'add_run: minutes per job rounded up, wall from first created to last finished, queue per job  ' + json.dumps([acc['jobmin'], acc['wall'], acc['queue']]))
-    print('%d OK, %d FEIL' % (29 - len(bad), len(bad)))
+    print('%d OK, %d FEIL' % (30 - len(bad), len(bad)))
     return 1 if bad else 0
 
 
