@@ -1163,6 +1163,28 @@ async function cloudSync(cs){
   const lostAt = (() => { try { const v = +localStorage.getItem(lostKey()) || 0; localStorage.removeItem(lostKey()); return v; } catch (e){ return 0; } })();
   if (passed && lo && cs.device && cs.device !== deviceId() && sessionStorage.getItem('dsb_pulled') !== rev){
     cloudEvLater('sync_pick', {pick:'cloud', how:'passed'}); cloudGateShow('<p>' + cloudL('Henter spillet ditt …', 'Fetching your game …') + '</p>'); return cloudTake(cs); }
+  // The tab can disappear before the queued save is sent (#1478). A short interval is no receipt:
+  // even in the same millisecond a later local save has a different sequence number. If another
+  // device moved the account, secure the other snapshot before switching, even with no room for KEY_PREV.
+  const recent = sync && local <= sync.at + 150000;
+  const sameTime = sync && Date.parse(sync.rev) === Date.parse(rev);
+  // Older clients can advance the revision without identifying the device.
+  const remoteChange = sync && cs.device !== deviceId() &&
+    (!sameTime || (sync.rv != null && cs.rev != null && sync.rv !== cs.rev));
+  const confirmed = sync && lo && Number.isSafeInteger(sync.sq) && sync.sq === lo.seq && sync.at === local;
+  if (remoteChange && lo && !passed && !confirmed && (recent || sameTime)){
+    const decoded = await codeRead(cs.data);
+    await transferHead(cs.rev);
+    if (saveRaw() !== localRaw) throw new Error('transfer changed');
+    if (localRaw === decoded.raw){ syncSet(rev, local, cs.rev, lo.seq); return; }
+    const off = SAVE_OFF;
+    CLOUD.picking = true; SAVE_OFF = true;
+    try { return await transferResolve(cs, decoded, localRaw); }
+    finally {
+      if (CLOUD.rechecking && tabMine()) cloudGateHide();
+      CLOUD.picking = false; SAVE_OFF = off || !!TAB.lost;
+    }
+  }
   // the account has a game from this device that the storage here never got (aheadSet: the storage was full and the game went up from
   // the page), and this page did not send it: it started from the older game in the storage. Its count says nothing then (a lower
   // count is only fewer saves: half an hour played without a network from the older game is still behind the account's), so the time
@@ -1181,7 +1203,7 @@ async function cloudSync(cs){
     await cloudKeepCloud(); cloudGateHide(); aheadSet(false);
     CLOUD.forceNext = true; syncSet(rev, 0, cs.rev); return;
   }
-  if (sessionStorage.getItem('dsb_pulled') === rev) return;                                        // just loaded it (never in a loop)
+  if (!remoteChange && sessionStorage.getItem('dsb_pulled') === rev) return;                                        // just loaded it (never in a loop)
   // the game here locked the page twice in a row as it was built (11-boot.js BOOTG; Adrian 06.11.2026: Autonav set just before the app
   // was closed, the route never sent): the account's copy of this device's game, from before what was played here since, goes on, and
   // the one here is kept (Tidligere lagringer). Once: the start after it tries that game, and the safe start comes after that
@@ -1197,7 +1219,7 @@ async function cloudSync(cs){
       'The game stopped while starting. We go on from the last save on your account, a little earlier. Check Settings › Earlier saves for a local copy.')); } catch (e){}
     cloudGateShow('<p>' + cloudL('Henter spillet ditt …', 'Fetching your game …') + '</p>'); return cloudTake(cs); }
   if (!lo || (lo.t || 0) < 1 && !lo.boatName){ cloudGateShow('<p>' + cloudL('Henter spillet ditt …', 'Fetching your game …') + '</p>'); return cloudTake(cs); }   // nothing here yet
-  if (sync && Date.parse(sync.rev) === Date.parse(rev)){
+  if (sameTime && !remoteChange){
     // the account has this device's game: on with it
     if (cs.rev != null && sync.rv !== cs.rev) syncSet(sync.rev, sync.at, cs.rev, sync.sq); return; }
   // the account's game is this device's own, and the game here is that one or later: a save that reached the account as the page went
@@ -1207,8 +1229,8 @@ async function cloudSync(cs){
   // Stripe, and the hop was marked for a refund (ten of 276 paid hops, Jonas 27.11.2026; tests/hoppskytest.py). saved_at is this
   // device's own clock (S.lastReal of the save sent), as `local` is, so the two are compared on one clock
   if (own){ syncSet(rev, Date.parse(rev), cs.rev, sync.sq); cloudEvLater('sync_pick', {pick:'here', how:'own'}); return; }
-  // (not played here since it was last in step, but for the last minute that may not have reached the account as the page closed)
-  if (sync && local <= sync.at + 150000){ cloudGateShow('<p>' + cloudL('Henter spillet ditt …', 'Fetching your game …') + '</p>'); return cloudTake(cs); }   // not played here since: the newer one from elsewhere
+  // Unconfirmed local changes in this window were handled before the automatic paths above.
+  if (recent){ cloudGateShow('<p>' + cloudL('Henter spillet ditt …', 'Fetching your game …') + '</p>'); return cloudTake(cs); }   // not played here since: the newer one from elsewhere
   if (!sync && Math.abs(local - Date.parse(rev)) < 3000){ syncSet(rev, local, cs.rev); return; }            // the same save, from before devices kept count
   // a device that has never been in step with this account (signing in from a guest's game, or from the app on the home screen, which
   // keeps storage of its own): the account's game goes on, and the one here is kept (Tidligere lagringer). Before, the newest by the

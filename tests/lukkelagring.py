@@ -48,8 +48,8 @@ def beat(b):
     if cur['active_dev'] == b['device']: cur['active_at'] = time.time()
     return head()
 
-async def device(br, ua):
-    ctx = await br.new_context(user_agent=ua, viewport={'width': 1100, 'height': 800}); pg = await ctx.new_page(); errs = []
+async def device(br, ua, state=None):
+    ctx = await br.new_context(user_agent=ua, storage_state=state, viewport={'width': 1100, 'height': 800}); pg = await ctx.new_page(); errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
     await pg.add_init_script(STUB)
     async def handle(route):
@@ -63,12 +63,100 @@ async def device(br, ua):
             # the ordinary save on its way: the answer takes a moment (a slow network), and the account has it when the answer comes
             if DB['slow']: DB['slow'] -= 1; await asyncio.sleep(2.5)
             r = put4(b)
+            if DB.get('hold'):
+                arrived, release = DB.pop('hold')
+                arrived.set()
+                await release.wait()
+                if pg.is_closed(): return
+        elif fn == 'save_side_put':
+            if DB.get('refuse'): r = {'ok': False}
+            else:
+                DB['side'].append(b['data'])
+                r = {'ok': True, 'id': len(DB['side'])}
         elif fn == 'save_claim': r = claim(b)
         elif fn == 'save_beat': r = beat(b)
         else: r = ''
         await route.fulfill(status=200, content_type='application/json', body=r if isinstance(r, str) else json.dumps(r))
     await pg.route('https://sb.test/**', handle)
     return ctx, pg, errs
+
+async def reopen(br, state, account, choice):
+    # Start each branch from the same two snapshots. Only the backup slot runs out of space.
+    DB.update(row=dict(account, active_at=time.time()-120), side=[], refuse=True)
+    ctx, pg, errors = await device(br, TAB, state)
+    try:
+        await pg.add_init_script("""const write = Storage.prototype.setItem;
+          Storage.prototype.setItem = function(k,v){
+            if (k === 'kystfiske_v2_prev') throw new DOMException('full','QuotaExceededError');
+            return write.apply(this, arguments);
+          }""")
+        await pg.goto(GAME)
+        await pg.wait_for_function("!!document.querySelector('#cgHere') || ("+READY+")", timeout=60000)
+        pick = await pg.locator('#cgHere').is_visible()
+        if not choice:
+            check(not pick and await pg.evaluate("S.cash === 26789") and not DB['side'],
+                  'an acknowledged tablet follows the PC without a choice')
+            return
+        check(pick and await pg.evaluate("JSON.parse(saveRaw()).cash === 24200"),
+              'an unconfirmed tablet keeps its changes before choosing '+choice)
+        if not pick: return
+        await pg.click('#'+choice)
+        await pg.wait_for_selector('#cgTransferRetry')
+        check(await pg.evaluate("JSON.parse(saveRaw()).cash === 24200") and DB['row']['rev']==account['rev']
+              and not DB['side'], 'a refused backup stops the switch to '+choice)
+        DB['refuse'] = False
+        await pg.click('#cgTransferRetry')
+        await pg.wait_for_function(READY, timeout=60000)
+        keep, other = (24200,26789) if choice=='cgHere' else (26789,24200)
+        saved = await pg.evaluate("async data => (await codeRead(data)).o.cash", DB['side'][0])
+        check(len(DB['side'])==1 and saved==other and DB['row']['summary']['cash']==keep
+              and await pg.evaluate("S.cash")==keep, 'verified backup of the other game after '+choice)
+    finally:
+        await ctx.close()
+        check(not errors, 'no page errors on return '+str(choice), errors[:3])
+
+async def closed_tab(br):
+    # Keep the reply in flight until the tab has actually gone away.
+    DB.update(row=None, puts=0, slow=0, side=[])
+    ctx, pg, errors = await device(br, TAB)
+    await boot(pg)
+    await pg.wait_for_function("CLOUD.ready && !CLOUD.saving", timeout=60000)
+    await pg.evaluate("""async () => {
+      S.intro=true; S.tut=0; S.t=Math.max(S.t||0,900); S.cash=10000;
+      await cloudSaveSoon(false,true);
+    }""")
+    assert DB['row']['summary']['cash']==10000 and await pg.evaluate('cloudCurrent()')
+    confirmed = await ctx.storage_state()
+    arrived, release = DB['hold'] = asyncio.Event(), asyncio.Event()
+    await pg.evaluate("()=>{ S.cash=25000; save(); void cloudSaveSoon(); }")
+    await asyncio.wait_for(arrived.wait(),timeout=15)
+    try:
+        pending = await pg.evaluate("""()=>{
+          S.cash=24200; save();
+          Object.defineProperty(document,'hidden',{configurable:true,get:()=>true});
+          document.dispatchEvent(new Event('visibilitychange'));
+          window.dispatchEvent(new Event('pagehide'));
+          const local=JSON.parse(saveRaw()), sync=syncGet();
+          return CLOUD.saving && local.cash===24200 && local.seq>sync.sq && local.lastReal-sync.at<=150000;
+        }""")
+        assert pending and DB['row']['summary']['cash']==25000
+        await pg.close()
+    finally:
+        release.set()
+    tablet = await ctx.storage_state()
+    await ctx.close()
+    DB['row']['active_at'] -= 120
+    pc, page, pc_errors = await device(br, PC)
+    await page.goto(GAME)
+    await page.wait_for_function(READY, timeout=60000)
+    await page.evaluate('async()=>{ S.cash=26789; await cloudSaveSoon(false,true); }')
+    await pc.close()
+    assert DB['row']['summary']['cash']==26789
+    account = DB['row']
+    check(not errors and not pc_errors, 'no page errors during actual close and PC play', errors+pc_errors)
+    await reopen(br, confirmed, account, None)
+    for choice in ('cgCloud','cgHere'):
+        await reopen(br, tablet, account, choice)
 
 async def main():
     async with async_playwright() as p:
@@ -105,7 +193,9 @@ async def main():
         cash = await B[1].evaluate("S.cash")
         check(cash == 24200, 'the PC starts from the tablet\'s last state (the sale and the ice)', cash)
         check(not errs_a and not B[2], 'no page errors', (errs_a + B[2])[:3])
-        await B[0].close(); await br.close()
+        await B[0].close()
+        await closed_tab(br)
+        await br.close()
     print('FEIL: ' + ', '.join(bad) if bad else 'alt OK')
     if bad: raise SystemExit(1)
 asyncio.run(main())

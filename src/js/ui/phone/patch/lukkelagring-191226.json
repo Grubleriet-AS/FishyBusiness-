@@ -1,3 +1,3 @@
-["lukkelagring-191226", "19.12.2026 21:12", "Lagringen når appen lukkes", "The save when the app is closed", [
-  ["Lukket du appen rett etter en levering på mottaket, kunne det siste du gjorde, mangle på kontoen, og en annen enhet startet da litt bak. Nå kommer det med.", "If you closed the app just after a landing at the fish buyer, the last thing you did could be missing on your account, and another device then started a little behind. Now it comes along."]
+["lukkelagring-191226", "20.12.2026 10:17", "Når du bytter enhet", "Switching devices", [
+  ["Lukker du spillet før den siste lagringen når kontoen, kan endringene ligge igjen på enheten. Har du spilt videre et annet sted, får du velge mellom spillene når du kommer tilbake. Vi sikrer den andre lagringen før du bytter.", "If you close the game before your last save reaches your account, the changes may still be on your device. If you played on another device in the meantime, you can choose which game to keep when you return. We back up the other save before switching."]
 ]]
