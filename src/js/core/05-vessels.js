@@ -1419,20 +1419,26 @@ function tiHere(p, H){
   return sp;
 }
 // the warning for the species sps where she is, [no, en] or null: the species named in words, so it holds without CHIRP too
-function tiWarn(sps){
+// Only an advance warning from tiHere has checked the sounder. A set or catch reports the quota consequence,
+// including when the gear was set elsewhere or the species is below the first colour.
+function tiWarn(sps, event = false){
   if (!sps || !sps.length) return null;
   // (in English a name that begins with a place keeps its capital: Greenland halibut, Norway lobster, European lobster)
   const low = (n, k) => k === 'en' && /^(Greenland|Norway|European)\b/.test(n) ? n : n.toLowerCase();
   const nm = k => sps.map(sp => low(SPECIES[sp][k], k)), no = nm('no'), en = nm('en'), two = sps.length > 1;
   const jn = (a, w) => a.length > 1 ? a.slice(0, -1).join(', ') + ' ' + w + ' ' + a[a.length - 1] : a[0], N = jn(no, 'og'), E = jn(en, 'and');
-  return [(two ? 'Kvotene for ' + N + ' er fulle' : 'Kvoten for ' + N + ' er full') + ', og det er mest ' + N + ' her: ' + N + ' som tas her, inndras uten vederlag.',
-    (two ? 'The quotas for ' + E + ' are full' : 'The quota for ' + E + ' is full') + ', and this is mostly ' + E + ': ' + E + ' taken here is confiscated without compensation.'];
+  const quotaNo = two ? 'Kvotene for ' + N + ' er fulle' : 'Kvoten for ' + N + ' er full';
+  const quotaEn = two ? 'The quotas for ' + E + ' are full' : 'The quota for ' + E + ' is full';
+  if (event) return [quotaNo + '. Tilsiktet fangst over kvoten inndras uten vederlag.',
+    quotaEn + '. Intentional catch over quota is confiscated without compensation.'];
+  return [quotaNo + ', og det er mest ' + N + ' her: ' + N + ' som tas her, inndras uten vederlag.',
+    quotaEn + ', and this is mostly ' + E + ': ' + E + ' taken here is confiscated without compensation.'];
 }
-// the jig and your own bites: said once a fishing spell, when the first catch taken on purpose comes aboard (the field and the deck said it before)
+// The jig and your own bites: once per fishing spell, even if there was no advance warning.
 function tiTold(sp){
   const fs = S.fsess; if (!fs) return; fs.tiTold = fs.tiTold || [];
   if (fs.tiTold.includes(sp)) return; fs.tiTold.push(sp);
-  const w = tiWarn([sp]); log(w[0], w[1]);
+  const w = tiWarn([sp], true); log(w[0], w[1]);
   if (typeof toast === 'function' && vSeen()) toast(S.lang === 'no' ? w[0] : w[1], 8000);
 }
 // is this catch on purpose: opt.ti when the caller knows; gear hauled reads what its set stored; the jig and your own bites the place now

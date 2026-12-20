@@ -35,4 +35,38 @@ export default function (t){
   t.ok(/^Kvoten for makrell er full, og det er mest makrell her/.test((tiWarn(tiHere(S.boat.pos, S.t / 60)) || [''])[0]), 'og varselet sier det');
   S = mk(); sea({torsk:40, sei:10});
   t.eq(tiMain(S.boat.pos, S.t / 60), ['torsk'], 'et tett torskefelt: torsken er hovedarten som før');
+  checkQuotaMessages(t, mk, sea);
+}
+
+// A catch or a set can still be intentional on a white sounder. The log, toast and plan must explain the loss of
+// compensation without claiming to see the species. A haul may even be in a different place from the set.
+function checkQuotaMessages(t, mk, sea){
+  const K = t.K, toasts = [];
+  globalThis.fmt = globalThis.fmt || String;
+  globalThis.toast = text => toasts.push(text);
+  globalThis.coordStr = () => '63°N';
+  globalThis.gearLogEntry = s => ({id:s.id});
+  K.set('depthF', () => 30);
+  for (const lang of ['no', 'en']) for (const how of ['juksa', 'garn']){
+    const S = mk(), p = S.boat.pos, H = S.t / 60;
+    S.lang = lang; S.ops = {on:true}; toasts.length = 0;
+    sea({makrell:18.1, torsk:5, hyse:2.5, sei:7});
+    K.quotaState().makrell = K.makLimit(K.access());
+    const id = how + ' ' + lang;
+    t.eq(K.tiHere(p, H), [], id + ' white sounder before fishing');
+    if (how === 'juksa'){
+      S.boat.status = 'fishing'; S.fsess = {x:p.x, y:p.y, t0:S.t, kg:0};
+      K.addCatch('makrell', 5, null, true, {how});
+      t.ok(S.hold.some(l => l.sp === 'makrell' && l.kg === 5 && l.ti), id + ' intentional lot');
+    } else {
+      S.sets = [];
+      K.finishSet({s:{kind:'garn', n:4, mesh:180}, a:p, b:{x:p.x+0.2, y:p.y}, n:4, done:4}, H);
+      t.eq(S.sets[0].ti, ['makrell'], id + ' intentional set');
+    }
+    const ok = lang === 'no' ? /Kvoten for makrell er full.*uten vederlag/ : /The quota for mackerel is full.*without compensation/;
+    for (const [channel, texts] of [['log', S.log.map(e => e[lang])], ['toast', toasts], ['plan', S.msgs.map(e => e[lang])]]){
+      t.eq(texts.filter(s => ok.test(s)).length, 1, id + ' ' + channel + ' compensation warning retained');
+      t.ok(!texts.some(s => /mest makrell|mostly mackerel/i.test(s)), id + ' ' + channel + ' no main species claim');
+    }
+  }
 }

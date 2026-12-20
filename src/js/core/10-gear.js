@@ -693,7 +693,7 @@ function finishSet(g, H){
   const whatEn = s.kind === 'garn' ? netN(s, s.n)[1] : auto ? s.n + ' ' + unitName('line', s.n, 'auto') + ' of autoline (' + fmt(s.hooks, 0) + ' hooks)' : s.kind === 'line' ? s.n + ' ' + (s.n === 1 ? 'tub' : 'tubs') + ' of ' + LINE_KINDS[s.lk].en.toLowerCase() : s.n + ' ' + POTS[s.pot].en.toLowerCase();
   log('Satte ' + what + ' på ' + s.depth + ' m, ' + coordStr(setMid(s)) + '.', 'Set ' + whatEn + ' at ' + s.depth + ' m, ' + coordStr(setMid(s)) + '.', 'nav');
   // (steg 162: what is set where the quota is full and the species is most of the fish says so as it is set, V-B; a plan in its word, V-C)
-  if (s.ti){ const w = tiWarn(s.ti), k = s.kind === 'garn' ? ['Garna', 'The nets'] : s.kind === 'line' ? ['Lina', 'The line'] : ['Teinene', 'The pots'];
+  if (s.ti){ const w = tiWarn(s.ti, true), k = s.kind === 'garn' ? ['Garna', 'The nets'] : s.kind === 'line' ? ['Lina', 'The line'] : ['Teinene', 'The pots'];
     const no = w[0] + ' ' + k[0] + ' fisker etter det som gjaldt da ' + (s.kind === 'line' ? 'den' : 'de') + ' ble satt.', en = w[1] + ' ' + k[1] + ' fish' + (s.kind === 'line' ? 'es' : '') + ' by what held when ' + (s.kind === 'line' ? 'it was' : 'they were') + ' set.';
     log(no, en); if (typeof toast === 'function' && vSeen()) toast(S.lang === 'no' ? no : en, 8000); plan2TiSay(s.ti); }
   gopEnd(g);
