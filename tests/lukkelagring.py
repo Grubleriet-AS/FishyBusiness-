@@ -56,6 +56,7 @@ async def device(br, ua, state=None):
         req = route.request; fn = req.url.rsplit('/', 1)[-1]
         try: b = json.loads(req.post_data or '{}')
         except Exception: b = {}
+        if fn.startswith('save_'): DB.setdefault('calls', []).append(fn)
         if fn == 'tm_hello': r = {'consent': False, 'owned': []}
         elif fn == 'save_get': r = DB['row'] and {k: v for k, v in DB['row'].items() if not k.startswith('active_')}
         elif fn == 'save_head': r = head()
@@ -100,6 +101,8 @@ async def reopen(br, state, account, choice):
         check(pick and await pg.evaluate("JSON.parse(saveRaw()).cash === 24200"),
               'an unconfirmed tablet keeps its changes before choosing '+choice)
         if not pick: return
+        expected = (await pg.evaluate("async data => (await codeRead(data)).raw", account['data'])
+                    if choice=='cgHere' else await pg.evaluate('saveRaw()'))
         await pg.click('#'+choice)
         await pg.wait_for_selector('#cgTransferRetry')
         check(await pg.evaluate("JSON.parse(saveRaw()).cash === 24200") and DB['row']['rev']==account['rev']
@@ -109,6 +112,8 @@ async def reopen(br, state, account, choice):
         await pg.wait_for_function(READY, timeout=60000)
         keep, other = (24200,26789) if choice=='cgHere' else (26789,24200)
         saved = await pg.evaluate("async data => (await codeRead(data)).o.cash", DB['side'][0])
+        archived = await pg.evaluate("async data => (await codeRead(data)).raw", DB['side'][0])
+        check(archived==expected, 'the entire archived game matches the unchosen snapshot after '+choice)
         check(len(DB['side'])==1 and saved==other and DB['row']['summary']['cash']==keep
               and await pg.evaluate("S.cash")==keep, 'verified backup of the other game after '+choice)
     finally:
@@ -158,6 +163,102 @@ async def closed_tab(br):
     for choice in ('cgCloud','cgHere'):
         await reopen(br, tablet, account, choice)
 
+def stored(state, key):
+    return json.loads(next(x['value'] for x in state['origins'][0]['localStorage'] if x['name'] == key))
+
+async def round_trip(br):
+    # Hold only the simulation tick between the receipt and the real close. The browser
+    # still dispatches pagehide and visibilitychange and all save handlers run.
+    DB.update(row=None, puts=0, slow=0, side=[], calls=[])
+    ctx, pg, errors = await device(br, TAB)
+    await boot(pg)
+    await pg.wait_for_function('CLOUD.ready && !CLOUD.saving && !CLOUD.beating')
+    sent = await pg.evaluate("""async () => {
+      TAB.wait=true; S.intro=true; S.tut=0; S.t=Math.max(S.t||0,900); S.cash=10000; S.equip.jukse=1;
+      await cloudSaveSoon(false,true);
+      return JSON.parse(CLOUD.receipt.raw);
+    }""")
+    confirmed = await ctx.storage_state()
+    await pg.close()
+    closed = await ctx.storage_state()
+    await ctx.close()
+    receipt = stored(closed, 'dsb_sync_user_close')
+    here = stored(closed, 'kystfiske_v2')
+    print('close', receipt['sq'], here['seq'], here['t'], DB['calls'])
+    check(here['seq'] > receipt['sq'] == sent['seq'] and
+          dict(here, seq=sent['seq'], lastReal=sent['lastReal']) == sent,
+          'a real close saves again without changing the game')
+    DB['row']['active_at'] -= 120
+    pc, page, pc_errors = await device(br, PC)
+    await page.goto(GAME)
+    await page.wait_for_function(READY, timeout=90000)
+    check(await page.evaluate('[S.cash,S.equip.jukse,TAB.rv]') == [10000,1,DB['row']['rev']],
+          'PC receives money, gear and revision from tablet')
+    # A later PC save puts its local timestamp beyond the tablet's 150 s window on reload.
+    await page.evaluate("""async () => {
+      S.cash=26789; S.equip.jukse=0; S.t+=500;
+      const now=Date.now; Date.now=()=>now()+300000;
+      try { await cloudSaveSoon(false,true); } finally { Date.now=now; }
+    }""")
+    await pc.close()
+    account = DB['row']
+    assert account['summary']['cash'] == 26789
+    check(not errors and not pc_errors, 'no page errors during ordinary close or PC play', errors+pc_errors)
+    for mode, state in [('normal',closed), ('sync full',confirmed)]:
+        DB.update(row=dict(account, active_at=time.time()-120), side=[], calls=[])
+        ctx, page, errors = await device(br, TAB, state)
+        navigations = []
+        async def bounded(route):
+            navigations.append(route.request.url)
+            if len(navigations)>2: return await route.abort()
+            await route.continue_()
+        await page.route('**/index.html', bounded)
+        if mode == 'sync full':
+            await page.add_init_script("""const write = Storage.prototype.setItem;
+              Storage.prototype.setItem = function(k,v){
+                if (k === 'dsb_sync_user_close'){
+                  sessionStorage.syncFailed='yes';
+                  throw new DOMException('full','QuotaExceededError');
+                }
+                return write.apply(this, arguments);
+              }""")
+        await page.goto(GAME)
+        await page.wait_for_function("!!document.querySelector('#cgHere,#cgRetry') || ("+READY+")", timeout=90000)
+        result = await page.evaluate("""() => {
+          const game = typeof S === 'undefined' ? null : S;
+          return {pick:!!document.querySelector('#cgHere,#cgRetry'), cash:game?.cash, gear:game?.equip?.jukse,
+            t:game?.t, rv:TAB.rv, failed:sessionStorage.syncFailed};
+        }""")
+        print(mode, result, DB['calls'], 'loads', len(navigations), 'copies', len(DB['side']))
+        check(not result['pick'] and result['cash']==26789 and result['gear']==0 and
+              result['t']>=account['summary']['t'] and result['rv']==account['rev'] and
+              (mode=='normal' or result.get('failed')=='yes') and len(navigations)==DB['calls'].count('save_get')==2 and
+              'save_side_put' not in DB['calls'] and not DB['side'] and not errors,
+              mode+': one pull, PC game playable without a choice or backup', [result, errors])
+        await ctx.close()
+
+    # A restored snapshot can have the very same clock, counter and balance. Only
+    # the equipment differs. A new account revision during the choice must stop it.
+    entry = next(x for x in confirmed['origins'][0]['localStorage'] if x['name']=='kystfiske_v2')
+    changed = json.loads(entry['value'])
+    changed['fleet'][0]['equip']['jukse'] = 2
+    entry['value'] = json.dumps(changed, ensure_ascii=False, separators=(',',':'))
+    DB.update(row=dict(account, active_at=time.time()-120), side=[], calls=[])
+    ctx, page, errors = await device(br, TAB, confirmed)
+    await page.goto(GAME)
+    await page.wait_for_function("!!document.querySelector('#cgHere,#cgRetry') || ("+READY+")", timeout=90000)
+    pick = await page.locator('#cgHere').is_visible() and await page.locator('#cgCloud').is_visible()
+    check(pick and await page.evaluate('JSON.parse(saveRaw()).fleet[0].equip.jukse===2'),
+          'equipment alone needs a choice even at the same balance, time and counter')
+    if pick:
+        DB['row']['rev'] += 1
+        await page.click('#cgHere')
+        await page.wait_for_selector('#cgRetry')
+        check(not errors and not DB['side'] and 'save_put4' not in DB['calls'] and
+              await page.evaluate('JSON.parse(saveRaw()).fleet[0].equip.jukse===2'),
+              'revision changed before choice: retry, no overwrite or copy', [DB['calls'],errors])
+    await ctx.close()
+
 async def main():
     async with async_playwright() as p:
         br = await p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
@@ -195,6 +296,7 @@ async def main():
         check(not errs_a and not B[2], 'no page errors', (errs_a + B[2])[:3])
         await B[0].close()
         await closed_tab(br)
+        await round_trip(br)
         await br.close()
     print('FEIL: ' + ', '.join(bad) if bad else 'alt OK')
     if bad: raise SystemExit(1)
