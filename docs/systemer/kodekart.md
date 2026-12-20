@@ -1340,7 +1340,7 @@ The plan's shared parts (Ø12 C, 08.11.2026). The old operations plan (23.10.202
 - **83** a closed place at the hour H (Jonas 23.10.2026); o: {fields, jigs, rig, jig}. (plan2Check asks it; the quota is not the plan's
   - 85 `drRulesWhy(o, H)`
 
-## `src/js/core/06g-plan2.js` (523 linjer)
+## `src/js/core/06g-plan2.js` (535 linjer)
 
 Driftsplan 2: the day is the plan (26.10.2026, docs/planer/driftsplan-2/02-design.md). Part 1: the model, the day and the check.
 
@@ -1371,15 +1371,15 @@ Driftsplan 2: the day is the plan (26.10.2026, docs/planer/driftsplan-2/02-desig
   - 267 `p2TripLen(o)`
   - 268 `p2TripLast(o, dayIndex)`
   - 273 `p2LandsToday(o, dayIndex)`
-  - 279 `planDay(o, H0, st)`
-- **426** the day as text: [[clock, no, en], …], one line a step, the skipped places and the reason last
-  - 427 `planDayText(o, day)`
-- **464** the check: errors keep the plan from being switched on, warnings only inform (as driftCheck; the rhythm's rules from Jonas 26.10.2026)
-  - 468 `plan2WatchWhy(st, aboard, short)`
-  - 478 `p2Kits()`
-  - 479 `plan2Check(o, st)`
+  - 280 `planDay(o, H0, st, timing)`
+- **438** the day as text: [[clock, no, en], …], one line a step, the skipped places and the reason last
+  - 439 `planDayText(o, day)`
+- **476** the check: errors keep the plan from being switched on, warnings only inform (as driftCheck; the rhythm's rules from Jonas 26.10.2026)
+  - 480 `plan2WatchWhy(st, aboard, short)`
+  - 490 `p2Kits()`
+  - 491 `plan2Check(o, st)`
 
-## `src/js/core/06h-plan2-engine.js` (799 linjer)
+## `src/js/core/06h-plan2-engine.js` (812 linjer)
 
 Driftsplan 2, part 2: the engine (26.10.2026, docs/planer/driftsplan-2/02-design.md chapter 2). It follows the day that planDay
 
@@ -1434,22 +1434,22 @@ Driftsplan 2, part 2: the engine (26.10.2026, docs/planer/driftsplan-2/02-design
   - 460 `p2DayEnd(d)`
   - 462 `plan2Boundary(o, H)`
   - 481 `plan2Spent(o, H)`
-  - 490 `plan2NewDay(o, H)`
-  - 511 `plan2CostDay(o, r)`
-  - 514 `plan2Caught(o, tr)`
-  - 515 `plan2StatDay(o, d)`
-- **516** a trip: the steps from i0 to the next port call, as waypoints on the kept legs
-  - 517 `plan2Trip(o, D, i0)`
-  - 606 `plan2JobsHold()`
-  - 608 `plan2Go(o, H, i0)`
-  - 660 `plan2Sea(o, H)`
-  - 714 `plan2WorkStop(o, H, W, hs)`
-  - 725 `plan2WorkWait(o, H, wx, pts, port)`
-  - 736 `plan2Landed(pid, k)`
-  - 745 `plan2Report(pid, kg, total, landed)`
-  - 759 `plan2Bait(o, s)`
-  - 779 `plan2Egn(o, s)`
-  - 786 `plan2WatchTick(H)`
+  - 491 `plan2NewDay(o, H)`
+  - 522 `plan2CostDay(o, r)`
+  - 525 `plan2Caught(o, tr)`
+  - 526 `plan2StatDay(o, d)`
+- **527** a trip: the steps from i0 to the next port call, as waypoints on the kept legs
+  - 528 `plan2Trip(o, D, i0)`
+  - 617 `plan2JobsHold()`
+  - 619 `plan2Go(o, H, i0)`
+  - 673 `plan2Sea(o, H)`
+  - 727 `plan2WorkStop(o, H, W, hs)`
+  - 738 `plan2WorkWait(o, H, wx, pts, port)`
+  - 749 `plan2Landed(pid, k)`
+  - 758 `plan2Report(pid, kg, total, landed)`
+  - 772 `plan2Bait(o, s)`
+  - 792 `plan2Egn(o, s)`
+  - 799 `plan2WatchTick(H)`
 
 ## `src/js/core/06i-plan2-sno.js` (235 linjer)
 
@@ -4617,7 +4617,7 @@ The profile and the founders' badge (Jonas 16.11.2026, before the launch: «prof
   - 104 `fixBackNow()`
   - 109 `fixClaim()`
 
-## `src/js/ui/11-boot.js` (681 linjer)
+## `src/js/ui/11-boot.js` (684 linjer)
 
 ---------- boot ----------
 
@@ -4670,8 +4670,8 @@ The profile and the founders' badge (Jonas 16.11.2026, before the launch: «prof
   - 402 `bootMapLoad()`
   - 433 `chart0Load()`
   - 434 `bootGame()`
-  - 650 `hbLinkOpen()`
-  - 663 `bootFail(e)`
+  - 653 `hbLinkOpen()`
+  - 666 `bootFail(e)`
 
 ## `src/js/ui/11b-watchdog.js` (91 linjer)
 
