@@ -36,7 +36,7 @@ JS = r"""async ([c, others]) => {
   // the line as it was, or with one of the two changes of 19.12.2026 only
   const G0 = {q:GEAR.line.q, haul:GEAR.line.haul, trekk:DRP2.work.trekk.line};
   if (c.line === 'gammel' || c.line === 'tid') GEAR.line.q = 0.045;
-  if (c.line === 'gammel' || c.line === 'fangst'){ GEAR.line.haul = 25 / 700; DRP2.work.trekk.line = 20; }
+  if (c.line === 'gammel' || c.line === 'fangst'){ GEAR.line.haul = 25 / 700; DRP2.work.trekk.line = 20 / 60; }   // (the plan's own pace is in hours a tub)
   // the stock: nothing taken, or the others' takes laid in first
   const take0 = takeStock; if (c.stock === 'none') takeStock = () => {};
   if (c.stock === 'others' && others){ for (const [k, kg] of others) if (kg) wshTake(k, kg); R.othersN = others.length; }   // what a player who logs in is handed (world_get's cells)

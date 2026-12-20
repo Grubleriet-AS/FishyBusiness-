@@ -1,6 +1,6 @@
 # Balansen mellom redskapene, og bestanden (plan 20.12.2026)
 
-Status: **B1 (den spilte uka) er målt 20.12.2026 og står under «B1: den spilte uka». Ingenting i spillet er endret, og ingenting endres før Jonas har sett funnene.** Slipp-PR #833 venter fortsatt. Valgene V1–V4 er bekreftet som A (Codex' svar 20.12.2026, limt inn av Jonas).
+Status: **B1 (den spilte uka) er målt 20.12.2026 og står under «B1: den spilte uka (målt 20.12.2026)». Ingenting i spillet er endret, og ingenting endres før Jonas har sett funnene og anbefalingene der.** Slipp-PR #833 venter fortsatt. Valgene V1–V4 er bekreftet som A (Codex' svar 20.12.2026, limt inn av Jonas).
 
 ## Hva det ble bedt om
 
@@ -94,8 +94,8 @@ Tabellen `catches` (uttaket per rute; den holder fire døgn):
 ### Funnene
 
 1. **Regnestykket overdriver alt rundt ti ganger.** Det sier 333 000 kr for en juksadag på havsjarken; spillerne får 34 500. Bløggekaret, sløyinga, turen ut og inn og nedfiskingen er ikke med. Forholdet mellom redskapene i regnestykket er derfor heller ikke til å stole på alene. **Gårsdagens lineløft ble bestemt ut fra det samme regnestykket** (lina 10–35 % av juksa); hos spillerne var den gamle lina 49–72 % av juksa per dag.
-2. **Lineløftet kan ha gått for langt.** Dobbel fangst per krok og halv trekketid oppå 49–72 % kan gi 130–250 % av juksa per dag, avhengig av om dagen var begrenset av tiden eller av antall stamper. Det er ikke målt.
-3. **Garna er omtrent i balanse med juksa hos spillerne** (80–112 % per dag, unntatt de minste båtene uten haler), og teinene også (83–95 %).
+2. **Lineløftet kan ha gått for langt.** Dobbel fangst per krok og halv trekketid oppå 49–72 % kan gi 130–250 % av juksa per dag, avhengig av om dagen var begrenset av tiden eller av antall stamper. Det er ikke målt. **Målt i B1: det holder ikke.** Den nye lina er 24–50 % av juksa alene (83 % på trebåten, 75 % på breisjarken) og slår ikke juksa på noen båt.
+3. **Garna er omtrent i balanse med juksa hos spillerne** (80–112 % per dag, unntatt de minste båtene uten haler), og teinene også (83–95 %). **B1 forklarer tallet:** dagene er juksadager med redskap ved siden av; garnet alene er 5–23 % av juksa.
 4. **Line og garn er like gode som hverandre etter løftet** i regnestykket (innen ti prosentpoeng på hver båt).
 5. **Juksa vokser med maskinene, redskapet ikke.** Per arbeidstime er line og garn bedre enn juksa på de minste båtene og under halvparten på havsjarken og 21-meteren. Havsjarken til 1,15 mill. har samme juksainnsats som 15-meteren til 18 mill. (22), og mer enn begge hurtigsjarkene (14 og 16) og breisjarken (10).
 6. **De smale redskapene er svake nesten overalt:** blåkveitegarn (lønner seg bare der blåkveita står), breiflabbgarn (høyst 960 kr per garn på tre døgn), leppefiskteiner (14–51 % av juksa), juksa fisket høyt (halvparten av vanlig juksa). Makrellharpa er sterk i sesongen i sør (tre ganger juksa), men åpen gruppe har 10 tonn.
@@ -185,11 +185,144 @@ Fra `plan_day` siste fem døgn, juksa der ikke annet står. Uten kostnader, lån
 
 Det går seks spilldøgn på et ekte døgn. Havsjarken er det klart beste kjøpet, og hver båt mellom den og 21-meteren er et dårligere kjøp enn å bli stående.
 
+## B1: den spilte uka (målt 20.12.2026)
+
+**Hva som er målt.** `tests/redskapsdag.py` lar spillets egen driftsplan (Driftsplan 3, uten 3D) spille én uke (sju spilldøgn) om gangen: båten med fullt mannskap og spilleren om bord, alle juksamaskinene, alt redskapet båten tar (torskegarn 180 mm, hyseline egnet med sild, krabbeteiner), agn om bord for uka, vær og sjø med fast frø. `tests/redskapsdag_les.py` leser ukene: netto til rederen per spilldøgn er salget og tilleggene minus alt regnskapet fører ut (lott, mannskap, diesel, is, agn, havn, proviant, forsikring, avgifter). 855 uker er spilt, og 741 er brukt: 82 uker med gammel line er forkastet (måleskriptet satte trekketiden feil; rettet og spilt på nytt), og 32 fant ingen lovlig plass (mest 15- og 21-meteren).
+
+| Sett | Hva | Uker brukt |
+|---|---|---|
+| A | Erfaren (beste plass innen en times seiling), eget uttak, ti båter, alle redskapene, Husøy, Rørvik og Egersund, mars og august | 211 |
+| G | Det samme med juksa ved siden av redskapet (driftsplanens eget valg) | 140 |
+| B | Nybegynner (nærmeste lovlige plass 5–10 km ut), mars | 92 |
+| C | Lina i fire utgaver, mars | 87 |
+| D | Bestanden: uten uttak, eget uttak, og med de andre spillernes uttak (fra `catches` 20.12.2026) på Husøy og Myre | 70 |
+| E | Én mann færre, mars | 25 |
+| V | Spillernes sesong (juli) med lina de har i dag, seks oppsett, med og uten juksa ved siden av | 116 |
+
+### Hovedtabellen: netto per spilldøgn, i prosent av juksa på samme båt
+
+Median over tre havner og to måneder, frø 1 (seks uker bak hvert tall). «+ juksa» er redskapet med juksa ved siden av.
+
+| Båt | Juksa, kr | Line | Line + juksa | Garn | Garn + juksa | Teiner | Teiner + juksa |
+|---|---|---|---|---|---|---|---|
+| Åpen plastbåt | 6 600 | 44 % | 103 % | 5 % | 91 % | | |
+| Trebåt | 8 000 | 58 % | 91 % | 13 % | 100 % | | |
+| Snekke | 18 000 | 50 % | 92 % | 18 % | 87 % | | |
+| Plastsjark | 35 000 | 40 % | 71 % | 10 % | 100 % | | |
+| Havsjark | 40 700 | 29 % | 47 % | 9 % | 88 % | | |
+| Brukt hurtigsjark | 34 400 | 42 % | 80 % | 13 % | 97 % | −1 % | 107 % |
+| Ny hurtigsjark | 36 300 | 27 % | 63 % | 12 % | 89 % | −3 % | 106 % |
+| Breisjark | 23 600 | 68 % | 57 % | 23 % | 96 % | −1 % | 98 % |
+| 15-meteren | 10 500 | −44 % | −10 % | −1 % | 75 % | | |
+| 21-meteren | 25 700 | −11 % | 59 % | −3 % | 59 % | −9 % | 69 % |
+
+I garnets egen sesong (mars) er garnet alene 23–64 % av juksa på Husøy, 11–54 % på Rørvik og 8–39 % på Egersund (én uke bak hvert tall); i august 3–17 %, men da er 180 mm torskegarn feil garn, så det tallet er urettferdig mot garnet.
+
+### Hvorfor: det hver enhet gir, og hvor tiden går
+
+| | Kilo per enhet trukket | Spillets «vanlig» (`HEATG.fair`) | Andel av båtens redskap trukket per døgn | Ledig tid |
+|---|---|---|---|---|
+| Line (stamp; 20 på 15- og 21-meteren) | 66–93 | 100 | 41–76 % | 0–10 % |
+| Garn | 17–23 | 40 | 50–71 % (30–32 % på 15- og 21-meteren) | 16–34 % på dagbåtene |
+| Krabbeteiner | 9–12 | 20 | 43 % | 84–88 % på dagbåtene |
+
+- **Havsjarken som eksempel:** juksa gir 2 700 kg i døgnet. Garna gir 29 garn × 18 kg = 500 kg. Selv med alle 40 garna trukket hvert døgn og «vanlig» fangst (40 kg) blir det 1 600 kg. Garnet kan altså ikke nå juksa på den båten uten flere garn, mer per garn eller begge.
+- **Lotten er den største kostnaden:** 37 400 av 83 700 kr brutto per døgn på havsjarken med juksa. Agnet til lina er 900–2 000 kr per døgn.
+- **Døgndrift:** havsjarken, den nye hurtigsjarken, 15- og 21-meteren går i vakter (85–93 % av tiden på sjøen); de andre går dagsturer (16–53 %).
+
+### Lina: gammel, ny, og de to delene hver for seg (mars, tre uker bak hvert tall)
+
+Netto per spilldøgn i prosent av juksa på samme båt.
+
+| Båt | Gammel (før 19.12) | Bare halv trekketid | Bare dobbel fangst | Ny (begge) |
+|---|---|---|---|---|
+| Åpen plastbåt | 20 % | 18 % | 25 % | 37 % |
+| Trebåt | 50 % | 39 % | 88 % | 83 % |
+| Snekke | 35 % | 37 % | 33 % | 50 % |
+| Plastsjark | 16 % | 26 % | 37 % | 40 % |
+| Havsjark | 8 % | 21 % | 33 % | 37 % |
+| Brukt hurtigsjark | 23 % | 34 % | 23 % | 46 % |
+| Ny hurtigsjark | 7 % | 17 % | 23 % | 24 % |
+| Breisjark | 17 % | 21 % | 38 % | 75 % |
+
+**Lineløftet går ikke for langt.** Det mer enn dobler lina på de fleste båtene, begge delene trengs, og lina slår ikke juksa på noen båt. Frykten i funn 2 over (130–250 % av juksa) holder ikke i en spilt uke.
+
+### Bestanden: eget og andres uttak (mars, frø 1, median av snekke, havsjark og ny hurtigsjark)
+
+De andre spillernes uttak er hentet fra `catches`: 19 tonn per spilldøgn innen 22 km fra Husøy, 37 tonn rundt Myre (den mest brukte havna).
+
+| Havn | Bestand | Juksa | Line | Garn |
+|---|---|---|---|---|
+| Husøy | uten uttak | 46 700 | 20 000 | 18 300 |
+| Husøy | eget uttak | 46 200 | 17 600 | 15 100 |
+| Husøy | eget og de andres | 42 300 | 10 800 | 12 000 |
+| Myre | uten uttak | 52 500 | 8 600 | 12 000 |
+| Myre | eget uttak | 35 200 | 5 600 | 10 400 |
+| Myre | eget og de andres, beste plass | 24 500 | 7 600 | 6 900 |
+| Myre | eget og de andres, nærmeste plass | 19 700 | 3 900 | 4 600 |
+
+**De andres uttak halverer inntekten i den mest brukte havna, for alle redskapene.** Det er ikke redskapet som rammes skjevt, det er stedet. En nybegynner i Myre som setter på nærmeste plass, får under 40 % av det samme båt og redskap gir uten uttak; å lete fram beste plass innen 20 km gir bare 24 % mer.
+
+### Mot spillernes egne tall (juli, lina de har i dag)
+
+Kroner per dag ute etter lott, slik `plan_day` fører dagen. Simuleringen er median av seks oppsett (tre havner, og Husøy og Myre med de andres uttak).
+
+| Båt | Juksa: spilt uke | Juksa: spillerne | Garn alene | Garn + juksa | Garn: spillerne | Line alene | Line + juksa | Line: spillerne |
+|---|---|---|---|---|---|---|---|---|
+| Trebåt | 9 200 | 7 400 | 1 000 | 8 600 | 5 100 | 2 200 | 9 600 | |
+| Snekke | 17 400 | 9 800 | 3 200 | 16 300 | 10 900 | 5 500 | 18 600 | 5 100 |
+| Plastsjark | 26 700 | 19 600 | 8 700 | 27 500 | 15 600 | 7 500 | 28 100 | 14 100 |
+| Havsjark | 38 600 | 34 800 | 5 000 | 37 500 | 29 900 | 7 600 | 19 200 | 22 000 |
+| Brukt hurtigsjark | 29 300 | 34 700 | | | | | | |
+
+- **Juksa treffer:** kiloene per dag ute er 500, 1 000, 1 900, 3 000 og 2 000 i den spilte uka mot 449, 753, 1 859, 3 059 og 2 495 hos spillerne, og timene på sjøen ligger innen 25 %. Kronene er 10–80 % høyere i den spilte uka på alle unntatt den brukte hurtigsjarken, som ligger 16 % under (fullt mannskap, alle maskinene, beste plass, og markedet er ikke mettet: spillerne får 11 kr kiloen etter lott mot 21 i simuleringen i mars).
+- **Spillernes redskapsdager ligger mellom «redskapet alene» og «redskapet + juksa».** Det forklarer funn 3 over: garndagene hos spillerne så ut som 80–112 % av juksa fordi de er juksadager med garn ved siden av. Garnet alene bærer ikke dagen.
+
+### De tre tilleggene fra Codex' andre runde
+
+- **Spillerprofilene (delvis målt).** Nybegynneren (nærmeste lovlige plass) mot den erfarne (beste plass innen en times seiling, mars, tre uker bak hvert tall): på juksa gir den erfarne 76–138 % av nybegynneren, på redskapet 100–190 %. Dyktighet i valg av plass lønner seg altså lite i dag, langt under 125–150 %: forskjellene i fisketetthet innen rekkevidde er små, og tettest fisk ligger ofte lengst ut og mest værutsatt. Eksperten (rett garn for sesongen, flytting i uka) er ikke målt.
+- **Båtenes egenskaper.** Den brukte hurtigsjarken tjener mer per time på sjøen enn havsjarken (2 600 mot 1 700 kr), men det samme per døgn (34 400 mot 40 700), fordi den har tre juksaplasser mot fem, to mann mot tre, og to køyer, så den går dagsturer (13,5 timer på sjøen mot 21,7) mens havsjarken går døgndrift. Farten sparer lite når feltene ligger 10–15 km ut. Spillernes tall sier det samme (34 700 mot 34 800 per dag ute; 2 460 mot 1 540 kr per time på sjøen). Redskapskapasiteten betaler seg ikke, siden redskapet gir mindre enn juksa. 15- og 21-meteren går i minus på kystredskapet i målingen, men de tallene er svake (få uker, plassen søkt bare 20 km ut).
+- **Én mann færre** (Husøy og Rørvik, én uke bak hvert tall, svakt): rederen sitter igjen med like mye eller mer (havsjark juksa 52 100 med én færre mot 38 700 med fullt mannskap). Den siste mannen koster mer i lott enn han fisker. Tas med i B7.
+- **Delvis skalering av bestanden:** tallene over (Myre) er grunnlaget for B4.
+
+### Feil i spillet som målingen fant (ikke balanse, ikke rettet)
+
+1. **I døgndrift kjøper driftsplanen ikke agn** til line og teiner (`planDay` i `core/06g-plan2.js`: agnet regnes bare når båten ikke går i vakter). Når de egnede stampene er brukt, blir døgnet «kast loss, vakt, lever, ut» med tomt rom, om og om igjen med få minutters mellomrom.
+2. **Samme sløyfe ut og inn av havna for garn i døgndrift** mens garna står (6–8 % av tiden på havsjarken og den nye hurtigsjarken).
+Hos spillerne: dager med minst en time ut og inn av havna er 13 av 536 garndager (9 av 79 spillere) og 13 av 638 linedager (8 av 78). Begge rammer nettopp båtene som skulle bruke redskapet mest.
+
+### Funnene fra B1
+
+1. **Redskapet alene gir langt under juksa på alle båtene:** line 27–68 % (i minus på 15- og 21-meteren), garn 5–23 % (i sesong 8–64 %), krabbeteiner rundt null. Spillerne har rett.
+2. **Å sette redskap ved siden av juksa lønner seg ikke:** garn + juksa gir 87–100 % av juksa alene, line + juksa 47–103 %. Tiden redskapet tar, er verdt mer brukt på juksa. Bare teinene legger noe til (98–107 %).
+3. **Lineløftet er riktig vei og for lite**, ikke for mye.
+4. **Garnet er lengst unna:** halvparten av det spillet selv kaller vanlig per garn, og båtene rekker 50–71 % av garna i døgnet. Spillets egen dom («under vanlig» på sluttseddelen) forsterker inntrykket.
+5. **De andres uttak er like viktig som redskapstallene** der mange fisker, og rammer alle redskapene.
+6. **Dyktighet og dyrere båt lønner seg lite på juksa.**
+
+### Anbefalingene
+
+- **V1: slipp lineløftet.** Det er trygt (lina når ikke juksa), og det er en klar bedring for dem som fisker med line. Patchnotatet bør ikke love at lina er like god som juksa.
+- **Rett de to feilene i døgndriften først,** som egen liten retting; de trekker ned nettopp line, garn og teiner på de største sjarkene.
+- **B2 som planlagt** (redskapet inn i hendelsene), så spillernes dager kan leses per redskap uten gjetting.
+- **B4 før B3 som planlagt,** med delvis skalering som en av modellene.
+- **B3 trenger et valg av mål før tallene settes:** målet på 80–120 % «mellom hovedredskapene» kan leses som redskapet alene eller som dagen slik spillerne spiller den (redskapet med juksa ved siden av). Anbefalingen er det siste: *redskapet + juksa skal gi 115–140 % av juksa alene i redskapets sesong, og redskapet alene 60–80 %.* Da lønner det seg alltid å ha redskap ute, juksa er fortsatt grunnfisket, og løftet blir mindre brutalt enn å gjøre garnet fem ganger så godt. For garnet betyr det grovt regnet dobbelt så mye per garn og at båten rekker alle garna i døgnet; for lina at egningen og trekkingen tar mindre av juksatiden.
+- **Teinene tas i B5** (kongekrabbe og hummer er ikke målt; krabbeteinene er et tillegg, ikke et hovedredskap).
+
+### Svakt i B1
+
+- Ett frø for det meste (tre til seks uker bak hvert tall, én bak tallene per havn og måned); planen sa minst fem frø. Retningene er entydige, enkelttallene er ikke nøyaktige.
+- Bare 180 mm torskegarn, hyseline og krabbeteiner. Garnet i august er derfor ikke rettferdig målt.
+- 15- og 21-meteren: få gyldige uker og plassen søkt for kort ut.
+- Markedet er ikke mettet i simuleringen, og kostnaden til agn er grovt ført.
+- Den «erfarne» velger plass etter spillets sanne tetthet, som er mer enn spilleren ser på varmekartet.
+- Eksperten, og den gamle faktoren for mann nummer to ved haleren, er ikke målt.
+
 ## Antatt og usikkert
 
 - **Regnestykket er uten bløggekar, sløying, turen og nedfisking**, og antar alle juksamaskinene kjøpt og alt redskapet båten tar. Det viser forholdet mellom redskapenes tall, ikke inntekten.
 - **Spillernes dager er ført på redskap etter nærmeste hendelse fra driftsplanen**, ikke etter hva som faktisk ga fisken; en linedag kan ha juksa i seg. Få spillere bak noen tall (4–8). Kronene er salg, uten agn og egning.
-- **At lineløftet går for langt, er regnet og ikke målt** (funn 2). B1 svarer.
+- **At lineløftet går for langt, var regnet og ikke målt** (funn 2). B1 har målt det: det går ikke for langt.
 - **Nedfiskingen er regnet med serverens formel.** Spillerens egen sjø vokser tilbake raskere mellom nedlastingene, så tallene er en øvre grense. `slip_why` skiller ikke nedfisking fra sjø og kulde.
 - Prisen per art er regnet på artens snittvekt, og markedet er ikke mettet. Garnets maskevidde endrer størrelsene, ikke kiloene.
 - Stengte områder og tider er bare delvis med (breiflabb nord for 62° N, hummer- og leppefisksesongen, kveitefredningen); kongekrabbens kvoteområde og fjordlinjene er ikke.
@@ -208,3 +341,4 @@ Det går seks spilldøgn på et ekte døgn. Havsjarken er det klart beste kjøpe
 
 - 20.12.2026: målt (B0) og skrevet. Slippet (PR #833) venter på V1.
 - 20.12.2026: skrevet om etter Codex' gjennomgang: designmålet og identitetene, netto per spilldøgn som hovedmål, B1 utvidet, B4 før B3, B7 ny, og den foreløpige båtstigen. Venter på «kjør på» for B1.
+- 20.12.2026: B1 målt (741 spilte uker brukt) og ført inn over. Venter på Jonas: V1 (slippe lineløftet), rettingen av de to feilene i døgndriften, og målet for B3 (redskapet alene eller med juksa ved siden av).

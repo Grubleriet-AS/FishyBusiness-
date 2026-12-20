@@ -31,15 +31,17 @@ def row(r):
     tot = sum(m.values()) or 1
     sea = m.get('sea', 0) + sum(v for k, v in m.items() if k.startswith('g:st:'))
     land = r.get('land') or []
+    g = r.get('gear')
     out = sum(1 for d in r.get('days') or [] if d.get('out'))
     return {'boat': c['boat'], 'rig': c['rig'], 'port': c['port'], 'month': c['month'], 'seed': c['seed'], 'tag': c.get('tag'), 'place': c.get('place', 'best'),
             'stock': c.get('stock', 'own'), 'line': c.get('line', 'ny'), 'crewless': 'crew' in c, 'rhythm': (r.get('made') or {}).get('rhythm'),
             'gross': gross / days, 'net': (gross - cost) / days, 'lott': -a.get('mannskap', 0) / days, 'fuel': -a.get('diesel', 0) / days,
             'bait': (-a.get('agn', 0) + (r.get('bait') or {}).get('kr', 0)) / days, 'kg': (r.get('sum') or {}).get('kg', 0) / days,
-            'kr_out': (r.get('sum') or {}).get('kr', 0) / out if out else 0, 'out': out / max(1, len(r.get('days') or [1])),
+            'kr_out': (r.get('sum') or {}).get('kr', 0) / out if out else 0, 'kg_out': (r.get('sum') or {}).get('kg', 0) / out if out else 0, 'sea_out': sea / 60 / out if out else 0, 'kr_sea': (r.get('sum') or {}).get('kr', 0) / (sea / 60) if sea > 30 else 0, 'jigAdd': bool(c.get('jigAdd')), 'out': out / max(1, len(r.get('days') or [1])),
             'seaH': sea / 60 / days, 'netH': (gross - cost) / (sea / 60) if sea > 30 else 0,
             'p_sea': sea / tot, 'p_wx': (m.get('w:wx', 0) + m.get('g:shelter', 0)) / tot, 'p_rest': (m.get('w:rest', 0) + m.get('w:dep', 0) + m.get('w:energy', 0)) / tot,
             'p_act': m.get('act', 0) / tot, 'p_jobs': m.get('w:jobs', 0) / tot, 'p_idle': m.get('w:idle', 0) / tot,
+            'unitKg': (g['kg'] / g['units'] if g and g.get('units') else 0), 'unitsDay': (g['units'] / days if g else 0), 'cap': sum(q[1] for q in (r.get('made') or {}).get('places', [])),
             'full': sum(1 for k in land if k >= 0.9 * (r.get('hold') or 1e9)) / len(land) if land else 0, 'trips': len(land) / days, 'err': r.get('err')}
 
 
@@ -78,6 +80,10 @@ num = lambda f, d=1: (lambda g: f'{st.median(r[f] for r in g):.{d}f}')
 
 def main():
     R = [row(r) for r in load([a for a in sys.argv[1:] if not a.startswith('--')]) if not r.get('err')]
+    # (the first old-line weeks had the plan's hauling pace in the wrong unit, 20 hours a tub: left out, and played again as C2 and V2)
+    R = [r for r in R if not ((r['tag'] == 'C' and r['line'] in ('gammel', 'fangst')) or (r['tag'] == 'V' and r['rig'] == 'line'))]
+    for r in R:
+        r['tag'] = {'C2': 'C', 'V2': 'V'}.get(r['tag'], r['tag'])
     E = [r for r in load([a for a in sys.argv[1:] if not a.startswith('--')]) if r.get('err')]
     print(f'{len(R)} weeks read, {len(E)} with an error')
     for e in E[:8]:
@@ -89,9 +95,10 @@ def main():
         base[b] = st.median(v) if v else 0
     rel = lambda g: (f"{100 * st.median(r['net'] for r in g) / base[g[0]['boat']]:.0f} %" if base.get(g[0]['boat']) else '–')
     C1 = [('brutto/dag', med('gross')), ('netto/dag', med('net')), ('netto kvartiler', spread('net')), ('av juksa', rel), ('netto/time på sjøen', med('netH')), ('kg/dag', med('kg')),
-          ('lott/dag', med('lott')), ('diesel/dag', med('fuel')), ('agn/dag', med('bait')), ('turer/dag', num('trips', 2)), ('fullt rom', pct('full'))]
+          ('lott/dag', med('lott')), ('diesel/dag', med('fuel')), ('agn/dag', med('bait')), ('turer/dag', num('trips', 2)), ('fullt rom', pct('full')), ('kr/dag ute etter lott', med('kr_out')), ('timer på sjøen/dag', num('seaH', 1))]
     table(A, ['boat', 'rig'], C1, 'A. Erfaren (beste plass innen en times seiling), egen nedfisking, fullt mannskap: alle havner og begge måneder')
     table(A, ['boat', 'rig'], [('på sjøen', pct('p_sea')), ('vær og ly', pct('p_wx')), ('hvile og avgang', pct('p_rest')), ('egning/arbeid', pct('p_jobs')), ('ut og inn av havna', pct('p_act')), ('ledig', pct('p_idle')), ('dager ute', pct('out')), ('døgndrift', lambda g: f"{100 * sum(1 for r in g if r['rhythm'] == 'watch') / len(g):.0f} %")], 'A. Hvor minuttene gikk')
+    table([r for r in A if r['rig'] != 'juksa'], ['boat', 'rig'], [('enheter om bord', num('cap', 0)), ('trukket per dag', num('unitsDay', 1)), ('andel av det båten har', lambda g: f"{100 * st.median(r['unitsDay'] / r['cap'] for r in g if r['cap']):.0f} %" if any(r['cap'] for r in g) else '–'), ('kg per enhet trukket', num('unitKg', 0)), ('kvartiler', lambda g: f"{q([r['unitKg'] for r in g], .25):.0f}–{q([r['unitKg'] for r in g], .75):.0f}")], 'A. Redskapet: hvor mye som trekkes, og hva hver enhet gir (spillets «vanlig»: 40 kg per garn, 100 per stamp, 20 per teine)')
     table(A, ['port', 'month', 'rig'], [('netto/dag median over båtene', med('net')), ('kg/dag', med('kg')), ('dager ute', pct('out'))], 'A. Havn og måned')
     for port in sorted({r['port'] for r in A}):
         for mth in sorted({r['month'] for r in A}):
@@ -118,7 +125,22 @@ def main():
         for r in Am:
             r['crewless'] = False
         table(Ex + Am, ['boat', 'rig', 'crewless'], [('rytme', lambda g: '/'.join(sorted({str(r['rhythm']) for r in g}))), ('netto/dag', med('net')), ('kg/dag', med('kg')), ('lott/dag', med('lott')), ('ut og inn av havna', pct('p_act'))], 'E. Fullt mannskap mot én mann færre (mars, Husøy og Rørvik)')
-    json.dump(R, open('/tmp/redskapsdag_rows.json', 'w') if False else open(sys.argv[sys.argv.index('--rows') + 1], 'w'), ensure_ascii=False) if '--rows' in sys.argv else None
+    V = [r for r in R if r['tag'] == 'V']
+    if V:
+        cols = [('kr per dag ute, etter lott', med('kr_out')), ('kg per dag ute', med('kg_out')), ('kr per time på sjøen', med('kr_sea')), ('timer på sjøen per dag ute', num('sea_out', 1))]
+        table(V, ['boat', 'rig'], cols + [('laveste–høyeste kr per dag ute', lambda g: kr(min(r['kr_out'] for r in g)) + '–' + kr(max(r['kr_out'] for r in g)))], 'V. Spillernes sesong (juli) og lina de har (gammel): slik plan_day fører dagen, alle seks oppsett')
+        table(V, ['port', 'place', 'stock', 'rig'], cols, 'V. Det samme per oppsett, median over båtene')
+    VG = [r for r in R if r['tag'] == 'VG']
+    if VG:
+        table(VG, ['boat', 'rig'], cols + [('laveste–høyeste kr per dag ute', lambda g: kr(min(r['kr_out'] for r in g)) + '–' + kr(max(r['kr_out'] for r in g)))], 'VG. Det samme med juksa ved siden av redskapet (fire oppsett)')
+    G = [r for r in R if r['tag'] == 'G']
+    if G:
+        A1 = [r for r in A if r['seed'] == 1]
+        for r in A1:
+            r['jigAdd'] = False
+        table(G + A1, ['boat', 'rig', 'jigAdd'], [('netto/dag', med('net')), ('kvartiler', spread('net')), ('av juksa', rel), ('kg/dag', med('kg')), ('netto/time på sjøen', med('netH')), ('timer på sjøen/dag', num('seaH', 1)), ('ledig', pct('p_idle'))], 'G. Redskapet alene og med juksa ved siden av (frø 1, tre havner, mars og august)')
+    if '--rows' in sys.argv:
+        json.dump(R, open(sys.argv[sys.argv.index('--rows') + 1], 'w'), ensure_ascii=False)
 
 
 if __name__ == '__main__':
