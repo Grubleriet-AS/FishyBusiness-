@@ -4617,7 +4617,7 @@ The profile and the founders' badge (Jonas 16.11.2026, before the launch: «prof
   - 104 `fixBackNow()`
   - 109 `fixClaim()`
 
-## `src/js/ui/11-boot.js` (681 linjer)
+## `src/js/ui/11-boot.js` (684 linjer)
 
 ---------- boot ----------
 
@@ -4670,8 +4670,8 @@ The profile and the founders' badge (Jonas 16.11.2026, before the launch: «prof
   - 402 `bootMapLoad()`
   - 433 `chart0Load()`
   - 434 `bootGame()`
-  - 650 `hbLinkOpen()`
-  - 663 `bootFail(e)`
+  - 653 `hbLinkOpen()`
+  - 666 `bootFail(e)`
 
 ## `src/js/ui/11b-watchdog.js` (91 linjer)
 

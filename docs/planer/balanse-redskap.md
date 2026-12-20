@@ -351,7 +351,9 @@ PR #893 mot arbeidsgrenen (`core/06g-plan2.js`, `core/06h-plan2-engine.js`, `tes
 2. **Sløyfa ut og inn av havna:** en dag uten noe å seile gjør det som er å gjøre ved kaia én gang, og venter så til hun må gå for å være ved første trekk når ståtida er ute.
 3. **En tredje feil, funnet i kontrollmålingen:** en dag lagt mens båten lå på sjøen (etter søket i ringen når garna ga lite) ventet på skipperens energi der det ikke fantes hvile, time etter time, resten av uka (80 timer). Den fantes før de to rettingene også (2 av 32 garnuker), men ble vanligere etter dem (7 av 49). Nå går hun videre på turen, og vaktene gir køya. Etter rettingen: 0 av 12 garnuker på båten og havna der den var vanligst, og 0 av 23 line- og juksauker på de to båtene i døgndrift (ny line 13 300 og 11 500 kr per spilldøgn, som i kontrollen under).
 
-Testene: 23 sjekker i `plandogn` (15 røde før de to første rettingene, 2 røde uten den tredje), og testene som dekker filene.
+Testene: 33 sjekker i `plandogn` (15 røde før de to første rettingene, 2 røde uten den tredje), og testene som dekker filene.
+
+**Kontrollen (Codex, 20.12.2026) fant tre ting, alle rettet før fletting:** (1) merket for «arbeidet ved kaia gjøres» var et nytt felt i den lagrede turen; det er nå turobjektet selv i et sett i minnet. (2) Timen for trekket vant over egningen som var ferdig før; planen våkner nå for det som kommer først. (3) Timen båten skal vente til, lå som et nytt felt i den lagrede dagen for kystbåtene; Codex rettet det selv (PR #899: planleggeren gir timen til motoren i et lokalt objekt, og ventetiden huskes i feltene som fantes fra før), og Claude Code kontrollerte den rettingen og kjørte hele snøkrabbesesongen (`havplantest`, 56 OK).
 
 ### Kontrollen: gammel og ny line, fem frø (354 spilte uker)
 
