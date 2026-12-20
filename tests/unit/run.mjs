@@ -7,6 +7,7 @@
 //
 //   node tests/unit/run.mjs            all the tests
 //   node tests/unit/run.mjs quota      the files whose name has «quota»
+//   KYST_UNIT_JOBS=1 node tests/unit/run.mjs   one after the other in this process (the default: one worker process a core, at most eight)
 //
 // A test file exports `export default function (t){ … }` and uses t.eq, t.near, t.ok, t.throws and t.K (the core's names), and may export
 // `stubs` to change the browser it runs in (location, localStorage …) and call t.fresh(stubs) for a second core. It prints one
@@ -21,6 +22,11 @@ import { inspect } from 'node:util';
 import { utvid } from '../../tools/ci/byggmerke.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url)), ROOT = join(HERE, '..', '..'), SRC = join(ROOT, 'src');
+// the folder the test files are read from: this one, or the runner's own fixtures when its test asks (tests/unit/kjorer.test.mjs
+// sets KYST_UNIT_DIR=kjorer; only a folder inside this one, and the last line says so, so a run of the fixtures is never taken for the real one)
+const SUB = process.env.KYST_UNIT_DIR || '';
+if (SUB && !/^[a-z0-9_-]+$/.test(SUB)) throw new Error('KYST_UNIT_DIR: bare en mappe rett under tests/unit/');
+const DIR = SUB ? join(HERE, SUB) : HERE;
 
 // the same expansion as build.mjs, by the same reader (tools/ci/byggmerke.mjs): a target outside src/ or a mark in a comment stops it
 const expand = file => utvid(SRC, file);
@@ -106,7 +112,7 @@ async function runFile(f){
   let fails = 0;
   console.error = (...args) => { fails++; lines.push(['FEIL ' + name + ': console.error', ...args.map(a => typeof a === 'string' ? a : inspect(a))].join(' ')); };
   try {
-    const mod = await import(pathToFileURL(join(HERE, f)).href);
+    const mod = await import(pathToFileURL(join(DIR, f)).href);
     const {K} = fresh(mod.stubs, mod.scripts, mod.data), t = harness(name, K);
     t.fresh = stubs => fresh(stubs, mod.scripts, mod.data).K;
     try { await mod.default(t); }
@@ -129,7 +135,7 @@ if (process.env.KYST_UNIT_WORKER){
   });
 } else {
   const want = process.argv.slice(2);
-  const files = readdirSync(HERE).filter(f => f.endsWith('.test.mjs') && (!want.length || want.some(w => f.includes(w)))).sort();
+  const files = readdirSync(DIR).filter(f => f.endsWith('.test.mjs') && (!want.length || want.some(w => f.includes(w)))).sort();
   const missing = want.filter(w => !files.some(f => f.includes(w)));
   if (missing.length){ console.error('ukjent testfilter: ' + missing.join(', ')); process.exit(2); }
   if (!files.length){ console.error('ingen testfiler i tests/unit/'); process.exit(2); }
@@ -175,6 +181,6 @@ if (process.env.KYST_UNIT_WORKER){
     for (const f of files) if (!done[f]) done[f] = {lines:['FEIL ' + basename(f, '.test.mjs') + ': fila fikk ikke noe svar'], fails:1, checks:0};
     show();
   }
-  console.log(`\n${checks} OK, ${fails} FEIL i ${files.length} fil${files.length === 1 ? '' : 'er'}, på ${Math.round(performance.now() - t0)} ms (kjernen ${(CORE.length / 1e6).toFixed(2)} MB, ${NAMES.length} navn)`);
+  console.log(`\n${checks} OK, ${fails} FEIL i ${files.length} fil${files.length === 1 ? '' : 'er'}, på ${Math.round(performance.now() - t0)} ms (kjernen ${(CORE.length / 1e6).toFixed(2)} MB, ${NAMES.length} navn)${SUB ? ', fra tests/unit/' + SUB + '/' : ''}`);
   process.exit(fails ? 1 : 0);
 }
