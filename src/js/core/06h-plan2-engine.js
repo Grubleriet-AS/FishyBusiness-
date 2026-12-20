@@ -411,7 +411,7 @@ function plan2Decide(o, H){
   const s = r.day.steps[r.i], here = plan2Here(o), atM = !!here.port && here.port === o.M, atH = here.port === o.home || (!!o.homeA && !here.port && dist(b.pos, o.homeA) < 0.4);
   const next = () => { r.i++; r.wait = null; o.hold = 0; plan2Decide(o, H); };
   switch (s.k){
-    case 'avgang': return plan2Go(o, H, r.i + 1);
+    case 'avgang': if (r.kai) return next(); return plan2Go(o, H, r.i + 1);   // (r.kai: only the chores at the plant where she lies, no trip, plan2NewDay)
     case 'sett': case 'trekk': case 'juks': case 'vent': case 'sok': return plan2Go(o, H, r.i);
     case 'lever':
       if (!atM) return plan2Go(o, H, r.i);
@@ -496,14 +496,20 @@ function plan2NewDay(o, H){
   const full = day.auto && !day.sno && st.hold >= DRP2.hav.full * st.cap, M = (portById(o.M) || {name:'mottaket'}).name, pc = Math.round(100 * st.hold / st.cap);
   if (full && !o.fullSaid){ o.fullSaid = true; log('Lasten er ' + pc + ' % full. ' + (st.sets.length ? 'Trekker det som står inn på magasinene, så går skipet til ' : 'Skipet går til ') + M + '.', 'The hold is ' + pc + ' % full. ' + (st.sets.length ? 'Hauling what stands back to the magazines, then the ship goes to ' : 'The ship goes to ') + M + '.'); }
   else if (!full) o.fullSaid = null;
+  // (round the clock, lying at the plant with nothing to sail: the chores there (a landing, bait, baiting) are done once, with no trip
+  // (r.kai, plan2Decide), and then she waits. Before 20.12.2026 such a day was sailed: cast off, moored at the plant with an empty hold,
+  // and the next day laid at once, every few minutes while the nets soaked or the line had no bait, B1 in docs/planer/balanse-redskap.md)
+  const kai = o.rhythm === 'watch' && !day.auto && !day.sno && !!o.M && plan2Here(o).port === o.M && !day.steps.some(s => P2_SEA.includes(s.k));
+  const chores = kai && !(r0 && r0.kai) && (holdTotal() >= 0.5 || day.steps.some(s => s.k === 'agn' || s.k === 'egning'));
+  if (chores) o.run.kai = true;
   // a day with nothing to sail waits for the next: the reasons are the day's own
-  if (!day.steps.some(s => ['sett', 'trekk', 'juks', 'vent', 'lever', 'agn'].includes(s.k) || (s.k === 'hjem' && !plan2Here(o).port))){
+  if ((kai && !chores) || !day.steps.some(s => ['sett', 'trekk', 'juks', 'vent', 'lever', 'agn'].includes(s.k) || (s.k === 'hjem' && !plan2Here(o).port))){
     // (the baiting the day holds at home is done now, where she lies: before, a line plan with the tubs unbaited and the bait aboard waited
     // for baited tubs and never baited them, «Ikke noe å gjøre i dag: lina er ikke egnet» every day, tilbakemelding #1419)
     const eg = day.steps.find(s => s.k === 'egning'); if (eg) plan2Egn(o, eg);
     const egn = p2Kind(o) === 'line' && !!S.pgear && S.pgear.shore.some(j => j.kind === 'egnself' || (j.kind === 'egn' && j.ready > S.t)), one = a => [...new Set(a)].join('; ');   // (the tubs away being baited; a reason once, not once a field)
     const why = one(day.skipped.map(x => x.no)) || day.why[0], whyEn = one(day.skipped.map(x => x.en)) || day.why[1];
-    o.run.i = day.steps.length; plan2Wait(o, 'idle', egn ? 'Lina egnes nå, og settes på neste tur.' : 'Ikke noe å gjøre i dag: ' + why + '.', egn ? 'The line is being baited now, and goes out on the next trip.' : 'Nothing to do today: ' + whyEn + '.', day.idleUntil != null ? day.idleUntil : plan2NextDep(o, H + 0.5, H + 0.5)); return;   // (the snow crab's day says when, H3c)
+    o.run.i = day.steps.length; plan2Wait(o, 'idle', egn ? 'Lina egnes nå, og settes på neste tur.' : 'Ikke noe å gjøre i dag: ' + why + '.', egn ? 'The line is being baited now, and goes out on the next trip.' : 'Nothing to do today: ' + whyEn + '.', day.idleUntil != null ? day.idleUntil : kai && egn && jobsDone() ? Math.max(H + 5 / 60, jobsDone() / 60 + 1 / 60) : plan2NextDep(o, H + 0.5, H + 0.5)); return;   // (the snow crab's day says when, H3c)
   }
   o.hold = 0; plan2Decide(o, H);
 }
