@@ -261,7 +261,7 @@ async def main():
           let jig = 0; for (let h = 0; h < 8; h++) for (const sp of SP) jig += 30 * density(sp, GROUNDS[2].p, Hm + h); R.jigOneHand8h = Math.round(jig);
           return R; })()""")
         print('calibration:', json.dumps(r))
-        print(ok(60 <= r['linePerTub'] <= 115 and r['lineHyse'] >= 50), 'haddock line, 12 hours in February on the eight best haddock spots: 60–115 kg a tub (600 hooks), mostly haddock')
+        print(ok(120 <= r['linePerTub'] <= 230 and r['lineHyse'] >= 50), 'haddock line, 12 hours in February on the eight best haddock spots: 120–230 kg a tub (600 hooks), mostly haddock')   # (60–115 until 19.12.2026, issue #870: the line takes twice as much a hook)
         print(ok(55 <= r['netPerNet'] <= 95), 'cod nets of 180 mm, 20 hours in March west of Gryllefjord: 55–95 kg a net (ERS 2024-2026, 15-21 m: median 72 kg of cod a net in March, 05.11.2026)')
         print(ok(2.0 <= r['potPerPot'] <= 12), 'big king crab pots, 24 hours in September in West Finnmark: 2–12 kg a pot (an estimate)')
         # bait (04.10.2026): five kinds with their own species, a set line keeps the tubs' bait, and own saithe as bait counts on the quota
