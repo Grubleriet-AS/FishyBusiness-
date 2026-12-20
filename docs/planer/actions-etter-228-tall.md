@@ -33,6 +33,7 @@ Alt er lest fra GitHubs API: kjøringene, jobbene med stegene sine, og resultatf
 | av dem tall til lesing (`LES`, aldri en feil) | 72 | 42 | | |
 | Ikke kjørt: delen ble avbrutt eller gikk ut på tid | 0 tester i 0 deler | 0 tester i 0 deler | | |
 | Ikke kjørt: teststeget stoppet før alle var kjørt | 0 | 0 | | |
+| Deler der resultatfilene mangler (ikke med over) | 0 | 0 | | |
 | Deler der planen ikke kunne leses (ikke med over) | 0 | 0 | | |
 
 ### Ukesrunden (med 3D og tidsmålingene)
@@ -60,6 +61,7 @@ Alt er lest fra GitHubs API: kjøringene, jobbene med stegene sine, og resultatf
 | av dem tall til lesing (`LES`, aldri en feil) | 12 | 6 | | |
 | Ikke kjørt: delen ble avbrutt eller gikk ut på tid | 4 tester i 2 deler | 0 tester i 0 deler | | |
 | Ikke kjørt: teststeget stoppet før alle var kjørt | 0 | 0 | | |
+| Deler der resultatfilene mangler (ikke med over) | 0 | 0 | | |
 | Deler der planen ikke kunne leses (ikke med over) | 0 | 0 | | |
 
 ### Prøvekjøringene på pull requests (tre tester; ikke med i tallene over)

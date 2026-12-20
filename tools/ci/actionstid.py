@@ -236,7 +236,7 @@ class Hub:
 
 def empty():
     return {'runs': 0, 'ids': [], 'wall': [], 'jobmin': 0, 'jobs': 0, 'queue': [], 'steps': {'oppsett': 0.0, 'test': 0.0, 'igjen': 0.0, 'annet': 0.0},
-            'groups': {}, 'concl': {}, 'saker': 0, 'les': 0, 'tid': {}, 'planned': 0, 'result': 0, 'red': 0, 'norun_cut': 0, 'norun_other': 0, 'cut_parts': 0, 'parts': 0, 'plan_unknown': 0}
+            'groups': {}, 'concl': {}, 'saker': 0, 'les': 0, 'res_unknown': 0, 'tid': {}, 'planned': 0, 'result': 0, 'red': 0, 'norun_cut': 0, 'norun_other': 0, 'cut_parts': 0, 'parts': 0, 'plan_unknown': 0}
 
 
 def add_run(acc, run, jobs):
@@ -253,10 +253,14 @@ def add_run(acc, run, jobs):
         for k, v in split_steps(j).items(): acc['steps'][k] += v / 60.0
 
 
-def tally(acc, j, res, logplan):
+def tally(acc, j, res, logplan, has_art=True):
     """One part of the regression into the account: its plan against the results it left. The plan is the results only when the
     part's test step itself finished well; else the tests in the part's name, else its log (logplan(job), only for a part that
-    ran: one cancelled while it waited for a machine has no log). Returns why the part could not be counted, or ''."""
+    ran: one cancelled while it waited for a machine has no log). A part that ran and whose result files are not to be had
+    (expired at GitHub, or never uploaded) is unknown, not «not run». Returns why the part could not be counted, or ''."""
+    if j.get('started_at') and billed(j) and not has_art:
+        acc['res_unknown'] += 1
+        return 'resultatfilene mangler (utløpt hos GitHub, eller aldri lastet opp); delen er ikke med i andelen'
     if test_step_ok(j) and res: plan = list(res)
     else:
         plan = name_plan(j['name'])
@@ -291,7 +295,7 @@ def regresjon(hub, a, b, note):
         for p, j in sorted(latest.items()):
             res = parse_results(os.path.join(art, 'logg-' + p)); acc['parts'] += 1
             for t, sek in parse_secs(os.path.join(art, 'logg-' + p)).items(): acc['tid'].setdefault(t, []).append(sek)
-            why = tally(acc, j, res, hub.planned)
+            why = tally(acc, j, res, hub.planned, os.path.isdir(os.path.join(art, 'logg-' + p)))
             if why: note.append('%s %d, del %s: %s' % (m, run['id'], p, why))
     return out
 
@@ -325,7 +329,7 @@ def n(v): return ('%d' % round(v)).replace(',', ' ') if abs(v) < 1000 else ('{:,
 def total(accs):
     t = empty()
     for acc in accs:
-        for k in ('runs', 'jobmin', 'jobs', 'saker', 'les', 'planned', 'result', 'red', 'norun_cut', 'norun_other', 'cut_parts', 'parts', 'plan_unknown'): t[k] += acc[k]
+        for k in ('runs', 'jobmin', 'jobs', 'saker', 'les', 'res_unknown', 'planned', 'result', 'red', 'norun_cut', 'norun_other', 'cut_parts', 'parts', 'plan_unknown'): t[k] += acc[k]
         for k in ('ids', 'wall', 'queue'): t[k] += acc[k]
         for k, v in acc['steps'].items(): t['steps'][k] += v
         for k, v in acc['groups'].items(): t['groups'][k] = t['groups'].get(k, 0) + v
@@ -364,6 +368,7 @@ def block(title, f, e, df, de, results=False):
         L.append(row('av dem tall til lesing (`LES`, aldri en feil)', f, e, df, de, lambda a: a['les']) + ' | |')
         L.append(row('Ikke kjørt: delen ble avbrutt eller gikk ut på tid', f, e, df, de, lambda a: '%d tester i %d deler' % (a['norun_cut'], a['cut_parts'])) + ' | |')
         L.append(row('Ikke kjørt: teststeget stoppet før alle var kjørt', f, e, df, de, lambda a: a['norun_other']) + ' | |')
+        L.append(row('Deler der resultatfilene mangler (ikke med over)', f, e, df, de, lambda a: a['res_unknown']) + ' | |')
         L.append(row('Deler der planen ikke kunne leses (ikke med over)', f, e, df, de, lambda a: a['plan_unknown']) + ' | |')
     return L + ['']
 
@@ -485,6 +490,10 @@ def selftest():
     ok(why and acc3['plan_unknown'] == 1 and acc3['planned'] == 2, 'tally: a part whose plan cannot be read is said to be unknown, never left out in silence')
     acc4 = empty(); tally(acc4, st('failure', 'failure'), {'a': 'OK'}, lambda job: ['a', 'b'])
     ok([acc4['planned'], acc4['result'], acc4['norun_other']] == [2, 1, 1], 'tally: a failed test step takes its plan from the name or the log, never from the results it left')
+    acc5 = empty(); why = tally(acc5, {**st('success', 'success'), 'name': 'del (lite-1, first second)'}, {}, nolog, has_art=False)
+    ok(why and [acc5['planned'], acc5['result'], acc5['norun_other'], acc5['res_unknown']] == [0, 0, 0, 1], 'tally: a green part whose result files are gone is unknown, not two tests that did not run')
+    acc6 = empty(); tally(acc6, {'name': 'del (3d-2, second)', 'conclusion': 'cancelled', 'started_at': None, 'completed_at': None, 'steps': []}, {}, nolog, has_art=False)
+    ok([acc6['planned'], acc6['norun_cut'], acc6['res_unknown']] == [1, 1, 0], 'tally: a part that never got a machine has no files to miss: its test did not run')
     acc2 = empty(); acc2['tid'] = {'a': [60.0, 180.0], 'b': [60.0]}
     ok(slowest('x', acc2)[4:6] == ['| `a` | 2,0 | 66,7 % | 2 |', '| `b` | 1,0 | 33,3 % | 1 |'], 'slowest: the mean per run, largest first, with its share')
     acc = empty()
@@ -492,7 +501,7 @@ def selftest():
                                                       j('del (lite-1, a)', '2026-12-01T00:02:00Z', '2026-12-01T00:12:30Z', steps=[('The tests (lite-1)', '2026-12-01T00:03:00Z', '2026-12-01T00:12:00Z')])])
     ok(acc['runs'] == 1 and acc['jobs'] == 2 and acc['jobmin'] == 12 and acc['groups'] == {'plan': 1, 'del': 11} and acc['wall'] == [12.5] and acc['queue'] == [0.5, 2.0] and acc['steps']['test'] == 9.0,
        'add_run: minutes per job rounded up, wall from first created to last finished, queue per job  ' + json.dumps([acc['jobmin'], acc['wall'], acc['queue']]))
-    print('%d OK, %d FEIL' % (25 - len(bad), len(bad)))
+    print('%d OK, %d FEIL' % (27 - len(bad), len(bad)))
     return 1 if bad else 0
 
 
