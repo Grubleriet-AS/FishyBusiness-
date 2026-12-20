@@ -219,7 +219,11 @@ function radarFrame(now){
     if (R0 >= 24){
       // the precipitation under everything else (steg 184), its cells stretched over the scale and smoothed into soft patches
       if (WF && nW){ const c = WF.cell * WF.gs * kp; g.save(); g.beginPath(); g.arc(cx, cy, R0, 0, 2 * Math.PI); g.clip();
-        g.imageSmoothingEnabled = true; g.drawImage(RADV.wx.cv, X(WF.x0), Y(WF.y0), WF.G * c, WF.G * c); g.restore(); }
+        g.imageSmoothingEnabled = true; g.drawImage(RADV.wx.cv, X(WF.x0), Y(WF.y0), WF.G * c, WF.G * c);
+        // (tilbakemelding #1594) the rain is taken away where the sounder's heat map shows fish (it lies under this canvas in the same
+        // place and pixels), so a shower never hides the fish
+        if (heatCv.dataset.on && heatCv.width === W && heatCv.height === H){ g.globalCompositeOperation = 'destination-out'; g.drawImage(heatCv, 0, 0); }
+        g.restore(); }
       const C = RADV.off.width / 2, sc = kp / RADV.opx;
       g.imageSmoothingEnabled = true; g.globalAlpha = RADV.COL.LANDA; g.drawImage(RADV.off, X(RADV.oc.x) - C * sc, Y(RADV.oc.y) - C * sc, RADV.off.width * sc, RADV.off.height * sc); g.globalAlpha = 1;
       // the range rings: the scale and half of it
