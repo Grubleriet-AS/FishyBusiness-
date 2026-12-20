@@ -550,7 +550,10 @@ if (S.equip) delete S.equip.elhaler;
 // 08.10.2026: the yard's «Klargjøring til neste tur» jobs are gone; one still queued in an old save is dropped
 for (const v of S.fleet) withVessel(v, () => { if (S.jobs) S.jobs = S.jobs.filter(j => j.kind !== 'prep'); S.prep = {}; S.tripBuff = null; });
 for (const v of S.fleet) withVessel(v, () => { const p = S.pgear.pots; if (p.small){ p.big = (p.big || 0) + p.small; } delete p.small; if (!p.big) p.big = 0; });
-for (const s of S.sets || []) if (s.kind === 'teine') s.pot = 'big';
+// (tilbakemelding #1622, 20.12.2026: only the old small pots; this turned the wrasse strings and the snow crab strings in the sea into crab
+// pots on every load, and the wrasse pots could then not be hauled without a pot hauler. A wrasse string it already turned is known by
+// having no bait, which every crab pot set has, startSet; S5)
+for (const s of S.sets || []) if (s.kind === 'teine'){ if (!POTS[s.pot]) s.pot = 'big'; else if (s.pot === 'big' && !s.bait) s.pot = 'lep'; }
 // 09.11.2026 (OB1, Jonas: «Jeg tror ikke den trebåten skal kunne holde på med krabbeteiner. Det har den åpenbart ikke plass til»): the wooden
 // boat and the skiff have no pots in their datasheet any more; what a save has of them goes ashore and is paid back (core/10-gear.js
 // potsUnfit: the pots in port once none are in the sea, the pot hauler and the crab tank at the next yard; every game hour after this too)
