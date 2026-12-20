@@ -1,12 +1,14 @@
 # Balansen mellom redskapene, og bestanden (plan 20.12.2026)
 
-Status: **venter på valgene V1–V4 og klarsignal. Ingenting i spillet er endret.** Målingen (B0) er gjort i denne økta.
+Status: **venter på Jonas' «kjør på» for B1. Ingenting i spillet er endret.** Målingen (B0) er gjort 20.12.2026. Planen er skrevet om samme dag etter Codex' gjennomgang (rekkefølgen, B1 utvidet, B7 ny); valgene står med hans anbefalinger lagt til grunn.
 
 ## Hva det ble bedt om
 
 Jonas 20.12.2026: «jeg tror vi må se på balanseringen mellom fiskeredskaper. Folk virker å være litt irriterte og mener kun juksa fungerer godt nok. Vi må sikkert se på fiskebestandene også. Nå har vi jo ganske mange spillere også, og burde dermed se i hvilken grad bestander fiskes med.» Og etter første oversikt: «Ja, planlegg først før slippet. Vi må få oversikt over alle redskaper og se at de er nogenlunde balanserte.»
 
 Forhistorien: lina ble løftet 19.12.2026 (sak #870, PR #871, `docs/planer/line-og-15-meteren.md`): dobbel fangst per krok, halv trekketid, 45 stamper på 15-meteren. Det ligger på testadressen og i slipp-PR #833, ikke hos spillerne. I #870 skrev Jonas: «Vurderer å kjøre en skikkelig runde på balansering av alle arter og redskap». Dette er den runden.
+
+Samme dag limte Jonas inn Codex' gjennomgang av første utkast («Bruk det til å legge en plan»). Føringene derfra som planen nå følger: målet er at spillerne velger redskap «ut fra fiskeri, sesong, strategi og personlige preferanser – uten å føle seg økonomisk tvunget til å velge ett bestemt redskap»; hvert redskap skal ha sin egen identitet; bestanden undersøkes før hovedredskapene balanseres («en risiko for at vi da må balansere redskapene to ganger»); båtstigen får sin egen fase med tilbakebetalingstid; og «Ingen produksjonsendringer eller databaseendringer nå». Codex hadde ikke lest koden eller måleskriptet; det han foreslår, er holdt mot koden her.
 
 ## Hva som finnes i dag
 
@@ -95,38 +97,88 @@ Tabellen `catches` (uttaket per rute; den holder fire døgn):
 7. **Teinene er svært gode per time, men båtene tar få** (6–30), så de fyller en liten del av dagen.
 8. **Nedfiskingen er trolig en større grunn til at fisket kjennes dårlig enn tallene på redskapene.** Fire av fem turer mister minst 30 % av det plassen sto til, og en tredel av fangsten tas i ruter som er på gulvet for alle andre.
 
+## Designmålet
+
+**En fisker som kjenner sesongene, artene, plassene og redskapene, skal tjene klart bedre enn en som velger standardoppsettet og trykker start, og ingen skal føle seg tvunget til ett redskap.**
+
+| Redskap | Identitet | Økonomisk egenskap | I koden i dag |
+|---|---|---|---|
+| Juksa | Enkelt, fleksibelt, tilgjengelig | Stabil grunninntekt; referansen | Ingen kostnad utover slitasje på pilk og kroker, virker overalt, fyller dødtiden mens annet redskap står |
+| Line | Planlegging, agn, større innsats | God lønnsomhet ved riktig bruk | Agnet velger arten (`BAITS`), egning i bua eller av mannskapet, kort ståtid (τ 3 t) |
+| Garn | Effektivt, avhengig av kapasitet | Store fangster, mer variasjon | Maskevidden velger størrelsen, skreifaktoren, tak per garn, fisken spises etter et døgn |
+| Teiner | Langsiktig plassering, lokalkunnskap | God avkastning per aktiv arbeidstime | Står i døgn, få minutter per teine, krabben dør etter to døgn |
+| Spesialredskap | Sesong, kunnskap, spesialisering | Svært lønnsomt under riktige forhold | Blåkveitegarn, breiflabbgarn, hummer- og sjøkrepsrigg, leppefiskteiner, makrellharp, kveitepilk |
+
+**Målene** (Codex 20.12.2026): hovedmålet er **nettoinntekt per spilldøgn** (salget minus drivstoff, is, agn, egning, slitasje, service og mannskapets lott), supplert med **netto per aktiv arbeidstime**. Juksa er foreløpig referanse. Egnede hovedredskap skal gi 80–120 % av juksas netto per spilldøgn; et redskap som krever lite aktiv tid (teiner), kan ligge lavere per døgn når det ligger høyere per aktiv time. Forskjellene i arbeidsmengde, risiko, sesong og strategi skal bevares, ikke jevnes ut.
+
 ## Valgene
 
+Codex anbefaler A på alle fire, med presiseringene under. De er lagt til grunn i fasene; Jonas bekrefter eller endrer.
+
 **V1 Lineløftet og slippet.**
-- **A (anbefalt): mål en spilt dag først (B1, én økt), og slipp så alt samlet.** Hvorfor: å gi spillerne en line som er bedre enn juksa og ta den ned igjen uka etter er verre enn ett døgn til med den gamle.
+- **A (lagt til grunn): mål en spilt dag først (B1), og slipp så.** Ingen slipp og ingen endring i balansen før resultatene er gjennomgått. Hvorfor: en line som er bedre enn juksa og tas ned igjen uka etter, er verre enn noen døgn til med den gamle.
 - B: slipp nå med lineløftet, les `plan_day` per redskap i to–tre døgn, og juster.
-- C: ta lineløftet ut av slippet, slipp resten nå, og lina kommer etter B1.
+- C: ta lineløftet ut av slippet, slipp resten nå (106 andre endringer venter, blant dem feilrettinger), og lina kommer etter B1.
 
 **V2 Hva «balansert» skal bety.**
-- **A (anbefalt): hovedredskapene (juksa, line, garn, teiner) gir 80–120 % av hverandre i kroner per dag ute på en båt de passer, og de smale redskapene (blåkveite, breiflabb, hummer, sjøkreps, leppefisk, makrell) gir 120–150 % i sin sesong og på sitt sted.** Målt i spilte dager, og så hos spillerne. Hvorfor: da er valget av redskap et valg av sted, årstid og båt, og de smale redskapene er verdt å rigge om for.
+- **A (lagt til grunn), med Codex' justering: «Designmålet» over.** Netto per spilldøgn 80–120 % mellom egnede hovedredskap, netto per aktiv arbeidstime ved siden av, spesialredskapene 120–150 % i sin sesong og på sitt sted.
 - B: alt likt overalt.
 - C: juksa skal alltid være best, de andre 70–90 %.
 
 **V3 Juksa og båtstigen.**
-- **A (anbefalt): la juksa stå, og løft de dyre båtene gjennom redskapet de tar** (stamper, garn, teiner, plasser ved haleren), etter B1. Hvorfor: spillerne mister ingen inntekt de har vent seg til, og hos spillerne fisker hurtigsjarken (innsats 14) allerede like mye som havsjarken (innsats 22), så det er ikke maskinene som begrenser juksa i praksis.
-- B: senk maskinen fra innsats 4 til 3. Juksa ned 20–25 % på alle båter med maskiner.
-- C: flere juksaplasser på de dyre båtene. Krever nye plasser på modellene.
+- **A (lagt til grunn): la juksa stå som referanse**, og vurder båtene for seg i B7 (tilbakebetalingstid). At havsjarken og 15-meteren har samme juksainnsats, trenger ikke være feil når den større båten er ment for større redskap; B7 viser om oppgraderingen lønner seg.
+- B: senk maskinen fra innsats 4 til 3.
+- C: flere juksaplasser på de dyre båtene (nye plasser på modellene).
 
 **V4 Bestanden.**
-- **A (anbefalt): mål først hvor mye av turenes tap som er nedfisking (B4), og løft så det ruta tåler og la de andres uttak glemmes like fort som ens eget.** Størrelsen velges etter målingen. Den siste delen er en ny databasefunksjon ved siden av den gamle (du kjører migreringen). Hvorfor: tallene over er regnet slik serveren ser det, ikke lest i spillernes egen sjø, og 2 600 kg per rute ble satt da det var få spillere.
-- B: bare databaseendringen.
-- C: la bestanden stå, og se hva redskapene gjør alene.
+- **A (lagt til grunn), med Codex' forbehold: mål fire modeller før noe velges** (B4): dagens, økt kapasitet per rute (2×, 5×, 10×), raskere gjenvekst, og en kombinert der de andres uttak også teller mindre enn ens eget. Konsekvensen av overfiske skal stå: det skal lønne seg å lete og flytte på seg.
+- B: bare raskere avskriving på serveren.
+- C: la bestanden stå.
+
+Det koden sier om V4, som Codex ikke kunne se:
+- **Kapasiteten er fast** (`STK.K` 2 600 kg per rute) og uttaket vokser rett fram med antall spillere. Med 727 aktive står 775 ruter på gulvet; med 5 000 er trykket sju ganger så stort på de samme rutene.
+- **I dag teller de andres uttak mer enn ens eget**, ikke mindre: det står lenger (serveren 0,996 i timen mot spillets egen gjenvekst).
+- **Vekten på de andres uttak kan settes i spillet** (`wshTake` i `core/03-simulation.js`, én faktor) uten databaseendring. Raskere avskriving på serveren krever en migrering; en vekt i spillet gjør mye av det samme og kan prøves først.
+- Skalering etter aktivitet (kapasiteten følger antall aktive spillere i området) er en femte modell som svarer direkte på «hva skjer med 10 000 spillere»; den tas med i B4.
 
 ## Fasene
 
+Rekkefølgen er Codex': bestanden før hovedredskapene, fordi en bestandsendring flytter forholdet mellom redskapene.
+
 - **B0 Målingen** (gjort 20.12.2026): `tests/redskapsmaal.py` og spørringene over.
-- **B1 Spilt dag** (én økt, før slippet om V1 A): nytt måleskript `tests/redskapsdag.py` som kjører driftsplanen en spilluke per redskap og båt på tre steder (sør, midt, nord), med uttaket på og uten 3D. Det skal først treffe spillernes tall for den gamle lina (bygget fra `main`, 49–72 % av juksa), og måler så det nye. Ingen endring i `src/`. Ut av økta: lineløftet står, eller et nytt tall for `GEAR.line.q` og trekketiden (`core/10-gear.js`, `tests/unit/linebalanse.test.mjs`, `tests/geartest.py`).
-- **B2 Redskapet i hendelsene** (kort økt): `plan_day` og `sale` får redskapet turen brukte (`b.tripGear` finnes fra før), og admin-dashbordet får kortet «Kroner per dag ute, per redskap og båt». Filer: `core/06h-plan2-engine.js`, `ui/08-actions.js`, `ui/10f-cloud.js`, `src/admin/index.html`. Ingen migrering (hendelsene er fritt formet). Test: enhetstest av innholdet, sett rød først. Middels risiko: PR.
-- **B3 Hovedredskapene på hver båt** (én økt): det B1 viser at mangler for V2 og V3: `gearMax` og plassene ved haleren i `VESSELS`, garn for hånd på de minste båtene, tiden per teine. `tests/vesseltest.py`, `tests/unit/`, stampene og garna på dekket i 3D i begge formater. Patchnotat.
-- **B4 Bestanden** (én–to økter): et nytt felt i `slip_why` som skiller nedfiskingen fra sjø og kulde (to–tre døgn måling), så V4: `STK.K` og `STKR` i `core/03-simulation.js` (`tests/unit/gjenvekst.test.mjs`, `nedfisket.test.mjs`), og en ny utgave av `world_get` med raskere avskriving ved siden av den gamle, som migrering (`hoy`: PR til Jonas).
-- **B5 De smale redskapene** (én økt): blåkveitegarn, breiflabbgarn, leppefiskteiner, juksa fisket høyt og bankline mot V2. Kalibreringen mot sluttsedlene (`tests/garnkal.py`, `leppekal.py`, `teinekal.py`) kjøres før og etter, og kilden oppgis for hvert tall som flyttes bort fra sedlene.
-- **B6 Havbåtene** (egen økt, om Jonas vil): autolina og snøkrabben måles med samme metode. De er ikke målt her.
-- Etter hver fase: kortet fra B2 leses i to–tre døgn før neste, og stikkprøver i sør, midt og nord.
+- **B1 Spilt dag** (én til to økter; starter på «kjør på»). Nytt måleskript `tests/redskapsdag.py`, bygd på selen i `tests/driftsplan2test.py` (fast dato, frø, spillets egen motor for driftsplanen, uten 3D). Ingen endring i `src/`, ingen slipp, ingen database.
+  - **Oppsettet:** hvert redskap båten kan bære, på hver kystbåt, på tre steder (sør, midt, nord) i to årstider, en spilluke per kjøring og minst fem frø. Like forhold for alle redskapene: samme havn, uke, vær, mannskap og startbestand.
+  - **Økonomi per kjøring:** brutto og netto per spilldøgn, netto per aktiv arbeidstime, kilo per døgn. Kostnadene fra spillets egne tall: drivstoff, is og agn (`tripCost`), egning, lott (`LOTT`), slitasje og service. Tiden delt på transport, setting, venting, trekking, juksa og dekksarbeid (minuttene driftsplanen selv fører). Hvor ofte rommet og bløggekaret blir fulle.
+  - **Lina i fire utgaver:** gammel, ny, bare dobbel fangst, bare halv trekketid (`GEAR.line.q` og `GEAR.line.haul` settes i siden før kjøringen), så de to kan justeres hver for seg.
+  - **Bestanden:** hver kjøring med og uten nedfisking, og med de andres uttak lagt inn fra et øyeblikksbilde av `catches`, så eget og andres uttak skilles, og det vises om nedfiskingen rammer noen redskap hardere.
+  - **Resultatene:** median, midtre halvdel, laveste og høyeste, og antall kjøringer for hvert tall.
+  - **Validering før noe brukes:** simuleringen skal treffe spillernes tall (gammel line 49–72 % av juksa per dag, garn 80–112 %, teiner 83–95 %, og kronene per dag per båt). Vesentlige avvik forklares før tallene brukes. Egen deloppgave: hvorfor en juksatur gir 142 % av det spillet kaller vanlig og en redskapstur 46 % (`HEATG.fair`, `tripSum` i `core/04-crew.js`): er det målestokken eller fisket som er skjevt?
+  - **Ut av B1:** en resultatrapport til Jonas og Codex, og V1 avgjøres. Ingen tall i spillet røres i B1.
+- **B2 Redskapet i hendelsene** (kort økt): `plan_day` og `sale` får redskapet turen brukte (`b.tripGear` finnes fra før), `slip_why` får nedfiskingens andel for seg, og admin-dashbordet får kortet «Kroner per dag ute, per redskap og båt». Filer: `core/06h-plan2-engine.js`, `ui/08-actions.js`, `ui/10f-cloud.js`, `src/admin/index.html`. Ingen migrering (hendelsene er fritt formet). Test: enhetstest av innholdet, sett rød først. Middels risiko: PR. Dette er måling, ikke balanse, og kan slippes før resten.
+- **B4 Bestanden** (to økter, før B3): de fem modellene kjørt i B1s sele mot samme uttak som spillerne har i dag og mot 3×, 7× og 14× så mange spillere (2 000, 5 000, 10 000): andelen ruter på gulvet, andelen fangst tatt i nedfisket rute, tapet per tur, og hvor mye det lønner seg å flytte. Så velger Jonas modell. Bygges i `core/03-simulation.js` (`STK`, `STKR`, `wshTake`; `tests/unit/gjenvekst.test.mjs`, `nedfisket.test.mjs`); en endring på serveren er en ny funksjon ved siden av `world_get` som migrering (`hoy`: PR til Jonas).
+- **B3 Hovedredskapene på hver båt** (én økt, etter B4): B1s måling kjørt på nytt med den valgte bestanden, og så tallene som mangler for målet: `GEAR` (lina endelig), `gearMax` og plassene ved haleren i `VESSELS`, garn for hånd på de minste båtene. `tests/vesseltest.py`, `tests/unit/`, redskapet på dekket i 3D i begge formater. Patchnotat.
+- **B5 Spesialredskapene** (én økt): blåkveitegarn, breiflabbgarn, leppefiskteiner, hummer- og sjøkrepsriggen, makrellharpa, kveitepilken, juksa fisket høyt og bankline mot 120–150 % i sesong og på sted. Kalibreringen mot sluttsedlene (`tests/garnkal.py`, `leppekal.py`, `teinekal.py`) kjøres før og etter, og kilden oppgis for hvert tall som flyttes bort fra sedlene.
+- **B6 Havbåtene** (egen økt): autolina og snøkrabben med samme metode.
+- **B7 Økonomien og båtstigen samlet** (én økt): for hver båt kjøpspris, brutto, driftskostnader og netto per døgn, beste redskap, fiskedøgn for å tjene inn båten, og fiskedøgn for å tjene inn steget fra forrige båt. Tallene som da må flyttes (pris, `gearMax`, mannskap, rom), er valg for Jonas.
+- Etter hver fase som endrer spillet: kortet fra B2 leses i to–tre døgn før neste, og stikkprøver i sør, midt og nord.
+
+### Båtstigen slik spillerne har den i dag (foreløpig, brutto)
+
+Fra `plan_day` siste fem døgn, juksa der ikke annet står. Uten kostnader, lån og innbytte; B7 gjør den ordentlig.
+
+| Båt | Pris | Brutto per dag ute | Dager for å tjene inn båten | Steget fra forrige |
+|---|---|---|---|---|
+| Trebåt | 45 000 | 7 400 | 6 | |
+| Snekke | 245 000 | 9 700 | 25 | +2 300 per dag for 200 000: 87 dager |
+| Plastsjark | 850 000 | 19 600 | 43 | +9 900 for 605 000: 61 dager |
+| Havsjark | 1,15 mill. | 34 500 | 33 | +14 900 for 300 000: 20 dager |
+| Brukt hurtigsjark | 4,9 mill. | 34 600 | 142 | +100 for 3,75 mill.: tjenes aldri inn på juksa |
+| Ny hurtigsjark | 10,5 mill. | 58 100 (6 spillere) | 181 | fra havsjarken: +23 600 for 9,35 mill.: 396 dager |
+| Breisjark | 9 mill. | 23 300 (garn, 7 spillere) | 386 | under havsjarken |
+| 21-meteren | 9 mill. | 84 000 | 107 | fra havsjarken: +49 500 for 7,85 mill.: 159 dager |
+| 15-meteren | 18 mill. | for få spillere | | |
+
+Det går seks spilldøgn på et ekte døgn. Havsjarken er det klart beste kjøpet, og hver båt mellom den og 21-meteren er et dårligere kjøp enn å bli stående.
 
 ## Antatt og usikkert
 
@@ -142,10 +194,12 @@ Tabellen `catches` (uttaket per rute; den holder fire døgn):
 
 - Endrer ikke kvotene, hjemlene, prisene på mottaket eller minsteprisene.
 - Endrer ikke antall teiner der det følger av forskrift, uten at kilden er lest først (Fiskeridirektoratets J-meldinger).
-- Sier aldri til spilleren at et sted er nedfisket (regelen fra 14.12.2026 står).
+- Sier aldri til spilleren at et sted er nedfisket (regelen fra 14.12.2026 står): at det lønner seg å lete, skal merkes på ekkoloddet og varmekartet.
+- Gjør ingen endring i produksjonen eller databasen før målingene er gjennomgått (Codex 20.12.2026).
 - Rører ikke haill og andre kjøp.
 - Gjør ikke lina enklere å bruke (stamper i driftsplanen, egningen): det står i backloggen under driftsplanen.
 
 ## Status
 
 - 20.12.2026: målt (B0) og skrevet. Slippet (PR #833) venter på V1.
+- 20.12.2026: skrevet om etter Codex' gjennomgang: designmålet og identitetene, netto per spilldøgn som hovedmål, B1 utvidet, B4 før B3, B7 ny, og den foreløpige båtstigen. Venter på «kjør på» for B1.
