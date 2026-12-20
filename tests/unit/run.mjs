@@ -15,6 +15,9 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, basename } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fork } from 'node:child_process';
+import { availableParallelism } from 'node:os';
+import { inspect } from 'node:util';
 import { utvid } from '../../tools/ci/byggmerke.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url)), ROOT = join(HERE, '..', '..'), SRC = join(ROOT, 'src');
@@ -96,22 +99,12 @@ function harness(name, K){
   };
 }
 
-const want = process.argv.slice(2);
-const files = readdirSync(HERE).filter(f => f.endsWith('.test.mjs') && (!want.length || want.some(w => f.includes(w)))).sort();
-const missing = want.filter(w => !files.some(f => f.includes(w)));
-if (missing.length){ console.error('ukjent testfilter: ' + missing.join(', ')); process.exit(2); }
-if (!files.length){ console.error('ingen testfiler i tests/unit/'); process.exit(2); }
-const t0 = performance.now();
-let fails = 0, checks = 0;
-for (const f of files){
-  const name = basename(f, '.test.mjs');
-  // The files run serially. A caught exception logged by the core must still fail its file.
-  const report = console.error;
-  // tests/run.py extracts FEIL lines from stdout. Keep the full stack in the log too.
-  console.error = (...args) => {
-    fails++;
-    console.log('FEIL ' + name + ': console.error', ...args);
-  };
+// one test file, in this process: the lines it printed, its failures and its checks. A caught exception logged by the core
+// (console.error) must still fail its file; tests/run.py extracts FEIL lines from stdout, and the full stack stays in the log too.
+async function runFile(f){
+  const name = basename(f, '.test.mjs'), report = console.error, lines = [];
+  let fails = 0;
+  console.error = (...args) => { fails++; lines.push(['FEIL ' + name + ': console.error', ...args.map(a => typeof a === 'string' ? a : inspect(a))].join(' ')); };
   try {
     const mod = await import(pathToFileURL(join(HERE, f)).href);
     const {K} = fresh(mod.stubs, mod.scripts, mod.data), t = harness(name, K);
@@ -119,11 +112,69 @@ for (const f of files){
     try { await mod.default(t); }
     catch (e){ t.out.push('FEIL ' + name + ': ' + (e && e.stack || e)); fails++; }
     if (!t.out.some(line => /^(OK|FEIL) /.test(line))) t.ok(false, 'ingen sjekker utført');
-    for (const line of t.out) console.log(line);
-    fails += t.fails; checks += t.out.filter(l => l.startsWith('OK ')).length;
+    lines.push(...t.out);
+    return {lines, fails:fails + t.fails, checks:t.out.filter(l => l.startsWith('OK ')).length};
   } finally {
     console.error = report;
   }
 }
-console.log(`\n${checks} OK, ${fails} FEIL i ${files.length} fil${files.length === 1 ? '' : 'er'}, på ${Math.round(performance.now() - t0)} ms (kjernen ${(CORE.length / 1e6).toFixed(2)} MB, ${NAMES.length} navn)`);
-process.exit(fails ? 1 : 0);
+
+// a worker (#366, 20.12.2026): one file at a time from the parent, the answer back, until the parent hangs up
+if (process.env.KYST_UNIT_WORKER){
+  process.on('message', async f => {
+    let r;
+    try { r = await runFile(f); }
+    catch (e){ r = {lines:['FEIL ' + basename(f, '.test.mjs') + ': ' + (e && e.stack || e)], fails:1, checks:0}; }   // (the file could not be loaded)
+    process.send({f, ...r});
+  });
+} else {
+  const want = process.argv.slice(2);
+  const files = readdirSync(HERE).filter(f => f.endsWith('.test.mjs') && (!want.length || want.some(w => f.includes(w)))).sort();
+  const missing = want.filter(w => !files.some(f => f.includes(w)));
+  if (missing.length){ console.error('ukjent testfilter: ' + missing.join(', ')); process.exit(2); }
+  if (!files.length){ console.error('ingen testfiler i tests/unit/'); process.exit(2); }
+  const t0 = performance.now();
+  let fails = 0, checks = 0;
+  // The files ran one after the other in one process until 20.12.2026 (#366: 3–5 of the roll-out's 7 minutes). Each file has a core
+  // of its own and shares nothing with the next, so they are dealt to worker processes, one file at a time to whoever is free, and
+  // printed in the files' order as before. KYST_UNIT_JOBS=1 runs them here, one after the other (as do fewer than four files, where
+  // starting a worker costs more than it saves); the default is the machine's cores, at most eight.
+  const asked = Number(process.env.KYST_UNIT_JOBS);
+  const jobs = Math.max(1, Math.min(asked >= 1 ? Math.floor(asked) : Math.min(availableParallelism(), 8), files.length));
+  const done = {};
+  let shown = 0;
+  const show = () => { for (; shown < files.length && done[files[shown]]; shown++){ const r = done[files[shown]]; for (const line of r.lines) console.log(line); fails += r.fails; checks += r.checks; } };
+  if (jobs === 1 || files.length < 4){
+    for (const f of files){
+      try { done[f] = await runFile(f); }
+      catch (e){ done[f] = {lines:['FEIL ' + basename(f, '.test.mjs') + ': ' + (e && e.stack || e)], fails:1, checks:0}; }
+      show();
+    }
+  } else {
+    let next = 0;
+    await new Promise(resolve => {
+      let alive = 0;
+      const start = () => {
+        if (next >= files.length) return;
+        const w = fork(fileURLToPath(import.meta.url), [], {env:{...process.env, KYST_UNIT_WORKER:'1'}});
+        let has = null;
+        const give = () => { if (next < files.length){ has = files[next++]; w.send(has); } else { has = null; w.disconnect(); } };
+        alive++;
+        w.on('message', r => { done[r.f] = {lines:r.lines, fails:r.fails, checks:r.checks}; show(); give(); });
+        // a worker that dies with a file in hand (process.exit in a test, a rejection nobody caught, out of memory) fails that file,
+        // and another worker takes its place: no file is left without an answer, and none counts as green without having run
+        w.on('exit', (code, sig) => {
+          alive--;
+          if (has){ done[has] = {lines:['FEIL ' + basename(has, '.test.mjs') + ': arbeideren døde før fila var ferdig (' + (sig || 'kode ' + code) + ')'], fails:1, checks:0}; show(); start(); }
+          if (!alive) resolve();
+        });
+        give();
+      };
+      for (let i = 0; i < jobs; i++) start();
+    });
+    for (const f of files) if (!done[f]) done[f] = {lines:['FEIL ' + basename(f, '.test.mjs') + ': fila fikk ikke noe svar'], fails:1, checks:0};
+    show();
+  }
+  console.log(`\n${checks} OK, ${fails} FEIL i ${files.length} fil${files.length === 1 ? '' : 'er'}, på ${Math.round(performance.now() - t0)} ms (kjernen ${(CORE.length / 1e6).toFixed(2)} MB, ${NAMES.length} navn)`);
+  process.exit(fails ? 1 : 0);
+}
