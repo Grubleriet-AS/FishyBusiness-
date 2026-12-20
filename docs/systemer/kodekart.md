@@ -1379,7 +1379,7 @@ Driftsplan 2: the day is the plan (26.10.2026, docs/planer/driftsplan-2/02-desig
   - 488 `p2Kits()`
   - 489 `plan2Check(o, st)`
 
-## `src/js/core/06h-plan2-engine.js` (805 linjer)
+## `src/js/core/06h-plan2-engine.js` (807 linjer)
 
 Driftsplan 2, part 2: the engine (26.10.2026, docs/planer/driftsplan-2/02-design.md chapter 2). It follows the day that planDay
 
@@ -1442,14 +1442,14 @@ Driftsplan 2, part 2: the engine (26.10.2026, docs/planer/driftsplan-2/02-design
   - 523 `plan2Trip(o, D, i0)`
   - 612 `plan2JobsHold()`
   - 614 `plan2Go(o, H, i0)`
-  - 666 `plan2Sea(o, H)`
-  - 720 `plan2WorkStop(o, H, W, hs)`
-  - 731 `plan2WorkWait(o, H, wx, pts, port)`
-  - 742 `plan2Landed(pid, k)`
-  - 751 `plan2Report(pid, kg, total, landed)`
-  - 765 `plan2Bait(o, s)`
-  - 785 `plan2Egn(o, s)`
-  - 792 `plan2WatchTick(H)`
+  - 668 `plan2Sea(o, H)`
+  - 722 `plan2WorkStop(o, H, W, hs)`
+  - 733 `plan2WorkWait(o, H, wx, pts, port)`
+  - 744 `plan2Landed(pid, k)`
+  - 753 `plan2Report(pid, kg, total, landed)`
+  - 767 `plan2Bait(o, s)`
+  - 787 `plan2Egn(o, s)`
+  - 794 `plan2WatchTick(H)`
 
 ## `src/js/core/06i-plan2-sno.js` (235 linjer)
 

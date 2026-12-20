@@ -30,8 +30,10 @@ JS = r"""async ([c, others]) => {
   if (kind === 'line') D2.gear('line', c.n || M.stamp); if (kind === 'garn') D2.gear('garn', c.n || M.garn); if (kind === 'teine') D2.gear('teine', c.n || M.teine);
   // (the bait for the week is aboard, as one who buys it himself has it: round the clock the plan buys none, planDay's «!watch», and what is
   // used is counted and priced after)
-  if (kind === 'line'){ const L = S.pgear.lines.hyse; L.bt = {sild:L.n}; S.pgear.bait = {sild:L.n * 5 * 30}; S.pgear.baitPref = 'sild'; }
-  if (kind === 'teine') S.pgear.bait = {makrell:(c.n || M.teine) * GPRICE.potBait * 30};
+  // (agn:'plan': no stock aboard, the plan buys what it needs, as the players' boats do; the control after the fix of 20.12.2026)
+  const stock = c.agn !== 'plan';
+  if (kind === 'line'){ const L = S.pgear.lines.hyse; L.bt = {sild:L.n}; S.pgear.bait = stock ? {sild:L.n * 5 * 30} : {}; S.pgear.baitPref = 'sild'; }
+  if (kind === 'teine'){ S.pgear.bait = stock ? {makrell:(c.n || M.teine) * GPRICE.potBait * 30} : {}; S.pgear.baitPref = 'makrell'; }
   const baitKg = () => Object.values(S.pgear.bait || {}).reduce((a, v) => a + v, 0), bait0 = baitKg(), baitKr = kind === 'line' ? BAITS.sild.kr : kind === 'teine' ? BAITS.makrell.kr : 0;
   // the line as it was, or with one of the two changes of 19.12.2026 only
   const G0 = {q:GEAR.line.q, haul:GEAR.line.haul, trekk:DRP2.work.trekk.line};
@@ -57,18 +59,20 @@ JS = r"""async ([c, others]) => {
     const o = S.ops, cash0 = S.cash, cost0 = S.stats.costs, rev0 = S.stats.revenue, fuel0 = S.boat.fuel, Y0 = Object.assign({}, bookYear()), s0 = (S.sales || []).length;
     R.made = {r:o.ring.r, km:+dist(C, pt.p).toFixed(1), places:o.places.map(q => [q.k, q.n || 0, Math.round(depthF(q))]), M:o.M, jig:o.jig, rhythm:o.rhythm};
     plan2Start(o); const L = await D2.run((c.days || 7) * 1440, c.mode || 'open', 'x', i => { if (c.stock === 'others' && others && i % 60 === 0) for (const [k,, r] of others) if (r) wshTake(k, r);   // and what they take every game hour after
-      if (c.dbg && c.dbg.includes(i)){ const r = o.run || {}; (R.dbg = R.dbg || []).push({i, t:D2.when(S.t), steps:r.day ? r.day.steps.map(s => s.k + (s.port ? '@' + s.port : '')) : null, ri:r.i, wait:r.wait && r.wait.k, here:plan2Here(o), M:o.M, home:o.home, st:S.boat.status, port:S.boat.port, berth:S.boat.berth, bk:berthKind(S.boat), hold:Math.round(holdTotal()), open:mottakOpen(S.t / 60), plan:S.plan ? {k:S.plan.opsK, wps:S.plan.wps.length} : null}); } });
+      if (c.dbg && c.dbg.includes(i)){ const r = o.run || {}; (R.dbg = R.dbg || []).push({i, t:D2.when(S.t), en:Math.round(S.energy), rest:S.rest ? S.rest.w : null, sleep:!!S.sleep, anch:!!S.boat.anch, wno:r.wait ? String(r.wait.no || '').slice(0, 70) : null, steps:r.day ? r.day.steps.map(s => s.k + (s.port ? '@' + s.port : '')) : null, ri:r.i, wait:r.wait && r.wait.k, here:plan2Here(o), M:o.M, home:o.home, st:S.boat.status, port:S.boat.port, berth:S.boat.berth, bk:berthKind(S.boat), hold:Math.round(holdTotal()), open:mottakOpen(S.t / 60), plan:S.plan ? {k:S.plan.opsK, wps:S.plan.wps.length} : null}); } });
     if (o.dag) plan2DayEv(o, o.dag);
     const sum = L.stats.sum, m = {}; for (const d of ev) for (const k in d.min) m[k] = (m[k] || 0) + d.min[k];
     R.sum = {trips:sum.trips, kg:Math.round(sum.kg), kr:Math.round(sum.kr), lott:Math.round(sum.lott), cost:Math.round(sum.cost), conf:Math.round(sum.conf || 0), sp:Object.fromEntries(Object.entries(sum.sp || {}).map(([k, v]) => [k, Math.round(v.kg != null ? v.kg : v)]))};
     R.book = {cash:Math.round(S.cash - cash0), costs:Math.round(S.stats.costs - cost0), rev:Math.round(S.stats.revenue - rev0)};
     const Y1 = bookYear(), acct = {}; for (const k in Y1){ const v = Math.round(Y1[k] - (Y0[k] || 0)); if (v) acct[k] = v; } R.acct = acct;
-    R.bait = {kg:Math.round(bait0 - baitKg()), kr:Math.round((bait0 - baitKg()) * baitKr)};   // (on top of what the plan bought, acct.agn)
+    R.bait = {kg:Math.round(Math.max(0, bait0 - baitKg())), kr:Math.round(Math.max(0, bait0 - baitKg()) * baitKr)};   // (on top of what the plan bought, acct.agn)
     R.hold = BOAT.holdCap; R.crew = (S.crew || []).length; R.land = (S.sales || []).slice(s0).map(x => Math.round(x.kg || 0));
     R.days = ev.map(d => ({d:d.d, kg:Math.round(d.kg), kr:Math.round(d.kr), caught:Math.round(d.caught), out:d.out, trips:d.trips}));
     R.min = m; R.fin = L.fin; R.ops = {on:L.ops.on, stop:L.ops.stop && L.ops.stop.k, wait:L.ops.wait && L.ops.wait.k};
     R.gear = L.gearLog.length ? {n:L.gearLog.length, kg:Math.round(L.gearLog.reduce((a, e) => a + (e.kg || 0), 0)), units:L.gearLog.reduce((a, e) => a + (e.haul ? e.n : 0), 0), lost:L.gearLog.filter(e => e.lost).length} : null;
-    R.msgs = L.msgs.slice(-3).map(x => x[1].slice(0, 110)); if (c.trace){ R.ev = L.ev.slice(0, c.trace); R.log = L.log.slice(-25); R.allmsgs = L.msgs.slice(0, 40); }
+    // (the end state for a week that stood still: who rests where, the wait and the step; read at the end, so the week is not touched)
+    { const o1 = plan2Ops(), r1 = (o1 && o1.run) || {}; R.end = {rest:(S.rest && S.rest.w) || null, sleep:!!S.sleep, anch:!!S.boat.anch, hove:!!S.boat.hove, restWhere:restWhere(S.boat), watch:plan2Watch(S.t / 60).w, crew:(S.crew || []).map(c => [c.off ? 1 : 0, c.sleepW ? 1 : 0]), wait:r1.wait ? {k:r1.wait.k, until:r1.wait.until != null ? +(r1.wait.until - S.t / 60).toFixed(1) : null} : null, i:r1.i, steps:r1.day ? r1.day.steps.map(x => x.k) : null, kai:!!r1.kai}; }
+    R.msgs = L.msgs.slice(-3).map(x => x[1].slice(0, 110)); if (c.trace){ R.ev = L.ev.slice(0, c.trace); R.log = c.trace >= 9 ? L.log.filter(x => !/«|laget |Ny rekord|WP\d+ passert/.test(x[1])).slice(-260) : L.log.slice(-25); R.allmsgs = L.msgs.slice(0, 40); }
     return R;
   } catch (e){ return Object.assign(R, {err:String(e && e.stack || e).slice(0, 400)}); }
   finally { GEAR.line.q = G0.q; GEAR.line.haul = G0.haul; DRP2.work.trekk.line = G0.trekk; takeStock = take0; hooks.onPlanEv = ev0; lifeDay = life0[0]; lifeInjury = life0[1]; }

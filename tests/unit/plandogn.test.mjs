@@ -5,7 +5,7 @@
 // 13 of 536 net days and 13 of 638 line days at the players had an hour or more of it).
 export default function (t){
   const K = t.K; K.set('S', K.newState()); const S = K.get('S'), b = S.boat;
-  const keep = {}; for (const n of ['egnSelf', 'egnOrder', 'buyGear']) keep[n] = K.get(n);
+  const keep = {}; for (const n of ['egnSelf', 'egnOrder', 'buyGear', 'drFetch']) keep[n] = K.get(n);
   const orders = [], egned = [];
   const egn = (lk, n) => { egned.push([lk, n]); S.pgear.lines[lk].n -= n; S.pgear.shore.push({kind:'egnself', lk, n}); return null; };
   const sea = ['sett', 'trekk', 'juks', 'vent', 'sok'];
@@ -77,5 +77,20 @@ export default function (t){
     { const o = fresh('line', 'day'); S.pgear.lines.hyse.n = 8; S.pgear.bait = {sild:60};
       const d = K.planDay(o, H, K.plan2State(o)), k = ks(d);
       t.ok(k.includes('egning') && k.includes('hvile') && !k.includes('ut') && d.idleUntil == null, 'dagdrift er som før', k); }
+    // 8. a day laid while she lies at sea (after the search in the ring, a stop at sea): your energy is below what a watch needs, and
+    // there is nothing to wait for out there: the watches give you the bunk once she works again. Before, the plan waited for energy
+    // hour after hour with you awake, for the rest of the week (measured 20.12.2026: «Du har 47 % energi og trenger 65 % til dagen», 80 h)
+    { const o = fresh('garn'); o.on = true; S.pgear.nets = [{id:'n1', n:10, cond:1, max:1}];
+      S.crew = [{name:'A B', fatigue:0}, {name:'C D', fatigue:0}, {name:'E F', fatigue:0}];
+      b.status = 'idle'; b.port = null; b.pos = {x:F.x, y:F.y}; S.energy = 40;
+      let ways = 0; K.set('drFetch', () => { ways++; });   // (the way is asked for and not found here: no route job is left running after the test)
+      K.plan2NewDay(o, H);
+      t.ok(!(o.run.wait && o.run.wait.k === 'energy'), 'døgndrift, dagen lagt på sjøen med 40 % energi: planen venter ikke på energi der ingen hvile er', o.run.wait);
+      t.ok(!!o.run.trip || (ways === 1 && o.run.wait && o.run.wait.k === 'route'), 'hun går videre til turen (veien finnes), der vaktene gir deg køya', o.run.wait);
+      // at the quay the day still waits for your rest, as before
+      const o2 = fresh('garn'); o2.on = true; S.pgear.nets = [{id:'n1', n:10, cond:1, max:1}]; S.energy = 40;
+      K.plan2NewDay(o2, H);
+      t.ok(o2.run.wait && o2.run.wait.k === 'energy', 'ved kaia venter dagen fortsatt på hvilen din', o2.run.wait);
+      S.crew = []; S.energy = 100; }
   } finally { for (const n in keep) K.set(n, keep[n]); S.ops = null; S.plan = null; }
 }

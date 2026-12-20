@@ -33,7 +33,7 @@ def row(r):
     land = r.get('land') or []
     g = r.get('gear')
     out = sum(1 for d in r.get('days') or [] if d.get('out'))
-    return {'boat': c['boat'], 'rig': c['rig'], 'port': c['port'], 'month': c['month'], 'seed': c['seed'], 'tag': c.get('tag'), 'place': c.get('place', 'best'),
+    return {'boat': c['boat'], 'rig': c['rig'], 'port': c['port'], 'month': c['month'], 'seed': c['seed'], 'tag': c.get('tag'), 'kode': c.get('kode', ''), 'place': c.get('place', 'best'),
             'stock': c.get('stock', 'own'), 'line': c.get('line', 'ny'), 'crewless': 'crew' in c, 'rhythm': (r.get('made') or {}).get('rhythm'),
             'gross': gross / days, 'net': (gross - cost) / days, 'lott': -a.get('mannskap', 0) / days, 'fuel': -a.get('diesel', 0) / days,
             'bait': (-a.get('agn', 0) + (r.get('bait') or {}).get('kr', 0)) / days, 'kg': (r.get('sum') or {}).get('kg', 0) / days,
@@ -139,6 +139,20 @@ def main():
         for r in A1:
             r['jigAdd'] = False
         table(G + A1, ['boat', 'rig', 'jigAdd'], [('netto/dag', med('net')), ('kvartiler', spread('net')), ('av juksa', rel), ('kg/dag', med('kg')), ('netto/time på sjøen', med('netH')), ('timer på sjøen/dag', num('seaH', 1)), ('ledig', pct('p_idle'))], 'G. Redskapet alene og med juksa ved siden av (frø 1, tre havner, mars og august)')
+    # K: the control after the fix of the round-the-clock plan (20.12.2026): the plan buys the bait itself (agn:'plan'), the old and the
+    # new line and the jig alone, five seeds; `kode` says which build the week was played on ('før' the fix, 'etter' it)
+    Kc = [r for r in R if r['tag'] == 'K']
+    if Kc:
+        for r in Kc:
+            r['line'] = r['line'] if r['rig'] == 'line' else ''
+        kb = {}
+        for r in Kc:
+            if r['rig'] == 'juksa':
+                kb.setdefault((r['boat'], r['kode']), []).append(r['net'])
+        relk = lambda g: (lambda b: f"{100 * st.median(r['net'] for r in g) / st.median(b):.0f} %" if b else '–')(kb.get((g[0]['boat'], g[0]['kode'])) or kb.get((g[0]['boat'], 'etter')))
+        table(Kc, ['boat', 'rig', 'line', 'kode'], [('netto/dag', med('net')), ('kvartiler', spread('net')), ('laveste–høyeste', lambda g: kr(min(r['net'] for r in g)) + '–' + kr(max(r['net'] for r in g))), ('av juksa', relk), ('kg/dag', med('kg')),
+              ('enheter trukket/dag', num('unitsDay', 1)), ('agn/dag', med('bait')), ('på sjøen', pct('p_sea')), ('egning/arbeid', pct('p_jobs')), ('ut og inn av havna', pct('p_act')), ('ledig', pct('p_idle')), ('døgndrift', lambda g: f"{100 * sum(1 for r in g if r['rhythm'] == 'watch') / len(g):.0f} %")],
+              'K. Kontrollen etter rettingen av døgndriften: planen kjøper agnet selv, fem frø')
     if '--rows' in sys.argv:
         json.dump(R, open(sys.argv[sys.argv.index('--rows') + 1], 'w'), ensure_ascii=False)
 

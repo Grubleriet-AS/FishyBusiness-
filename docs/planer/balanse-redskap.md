@@ -15,6 +15,15 @@ Andre runde samme dag (Jonas limte inn Codex' svar på den omskrevne planen): «
 - **Båtenes egenskaper:** gir fart, rekkevidde, lasterom og redskapskapasitet faktisk uttelling, og hvorfor tjener den brukte hurtigsjarken ikke mer enn havsjarken?
 - **Bestanden (B4):** delvis, ikke full, skalering av kapasiteten med antall spillere: en naturlig grunnkapasitet per område, gradvis tilpasning, eget uttak teller mer enn andres, og det skal fortsatt lønne seg å lete. Et sted skal kunne fiskes ned, og en ny spiller i en populær havn skal likevel ha en god opplevelse.
 
+Tredje runde samme dag (Codex' svar på B1, limt inn av Jonas): «Ja, rett begge feilene i døgndriften nå, som en egen PR mot arbeidsgrenen. Legg ved regresjonstester som viser at feilene er rettet, og kontroller at vanlig dagdrift fortsatt fungerer. Ingen andre endringer i spillbalansen i denne PR-en.» Og:
+- **Slippet:** «Vent med slippet til vi har gjennomført en kontrollmåling etter feilrettingene. Mål gammel og ny line med minst fem forskjellige tilfeldige frø på relevante båter, særlig båtene med døgndrift.»
+- **Målet for B3:** «Juksa skal ikke være obligatorisk for å oppnå konkurransedyktig økonomi.» Anbefalingen fra B1 (redskapet alene 60–80 %, med juksa 115–140 %) er **forkastet**: den ville gjort «alltid redskap + juksa» til den ene riktige strategien. De nye, foreløpige målene står under «Designmålet» og brukes foreløpig til analyse.
+- **Videre B1:** et detaljert tidsregnskap per redskap (seiling, setting, trekking, venting, egning, hvile, levering, havneopphold, tid uten produktiv aktivitet); hvorfor garnet gir så lav netto og båtene bare rekker deler av garna; hvorfor line med juksa taper så mye på havsjarken; og skillet mellom svakheter i driftsplanens valg, tekniske feil, redskapets egenskaper og selve fangstberegningen. Og de manglende målingene: riktig redskap per sesong, flere frø, ekspertprofilen, kongekrabbe og de større båtene.
+- **B2:** målingen skal skille rent redskapsfiske fra kombinasjonsfiske, gjerne med fangst, salgsverdi og tidsbruk per redskap innenfor samme spilldøgn.
+- **Tre spørsmål holdes fra hverandre:** hvor godt er redskapet brukt optimalt, hvor godt bruker driftsplanen det, og hvor godt bruker en vanlig spiller det? «Dersom et redskap fungerer godt ved manuell drift, men dårlig i driftsplanen, kan en generell fangstøkning gjøre det altfor kraftig for manuelle spillere.»
+- **Bestanden:** forskjellen mellom «uten uttak» og «alles uttak» inneholder også eget uttak (det står i tabellen i B1: Myre 52 500 uten, 35 200 med eget, 24 500 med alles). Foreløpige mål for gjenværende fangstpotensial: lite beskattet område 90–100 %, normalt 75–90 %, populært felt 55–75 %, kraftig overfisket 25–55 %.
+- **Juksa** står foreløpig, men kan være for effektiv i enkelte situasjoner; å løfte alt annet opp til juksa gir inflasjon i spilløkonomien, særlig om bestanden bedres samtidig.
+
 ## Hva som finnes i dag
 
 - **Juksa** (`fish()` i `core/05-vessels.js`, `JIG` og `effortOf` i `core/03-simulation.js`): 30 × innsats × tetthet kg i timen. En mann med håndjuksa er innsats 2, en maskin 4, og én mann passer tre maskiner. Varianter valgt som mål: fisket høyt etter sei (`jigHighF`), makrellharp (`jigMakF`), kveitepilk (`targetF`).
@@ -114,7 +123,21 @@ Tabellen `catches` (uttaket per rute; den holder fire døgn):
 | Teiner | Langsiktig plassering, lokalkunnskap | God avkastning per aktiv arbeidstime | Står i døgn, få minutter per teine, krabben dør etter to døgn |
 | Spesialredskap | Sesong, kunnskap, spesialisering | Svært lønnsomt under riktige forhold | Blåkveitegarn, breiflabbgarn, hummer- og sjøkrepsrigg, leppefiskteiner, makrellharp, kveitepilk |
 
-**Målene** (Codex 20.12.2026): hovedmålet er **nettoinntekt per spilldøgn** (salget minus drivstoff, is, agn, egning, slitasje, service og mannskapets lott), supplert med **netto per aktiv arbeidstime**. Juksa er foreløpig referanse. Egnede hovedredskap skal gi 80–120 % av juksas netto per spilldøgn; et redskap som krever lite aktiv tid (teiner), kan ligge lavere per døgn når det ligger høyere per aktiv time. Forskjellene i arbeidsmengde, risiko, sesong og strategi skal bevares, ikke jevnes ut.
+**Målene** (Codex 20.12.2026): hovedmålet er **nettoinntekt per spilldøgn** (salget minus drivstoff, is, agn, egning, slitasje, service og mannskapets lott), supplert med **netto per aktiv arbeidstime**. Juksa er foreløpig referanse. Forskjellene i arbeidsmengde, risiko, sesong og strategi skal bevares, ikke jevnes ut.
+
+**Foreløpige mål, tredje runde 20.12.2026** (netto per spilldøgn på samme båt under egnede forhold; brukes foreløpig til analyse, ikke til å sette tall). En rendyrket garn-, line-, teine- eller juksabåt skal kunne drives lønnsomt; juksa skal ikke være obligatorisk.
+
+| Fiskeri | Mål mot juksa alene |
+|---|---|
+| Juksa alene | 100 % |
+| Line alene | 85–115 % |
+| Garn alene | 85–115 % |
+| Teiner alene | 75–110 % |
+| Line eller garn + juksa | 105–125 % |
+| Teiner + juksa | 100–120 % |
+| Spesialredskap i riktig sesong og område | 120–150 % |
+
+Kombinasjonsfiske vurderes mot faktisk merarbeid, kostnader og risiko: automatiserer driftsplanen alt uten ulempe, skal fordelen være mindre. (Før tredje runde: 80–120 % mellom egnede hovedredskap.)
 
 ## Valgene
 
@@ -149,6 +172,8 @@ Det koden sier om V4, som Codex ikke kunne se:
 ## Fasene
 
 Rekkefølgen er Codex': bestanden før hovedredskapene, fordi en bestandsendring flytter forholdet mellom redskapene.
+
+**Rekkefølgen nå (tredje runde 20.12.2026):** (1) de to feilene i døgndriften rettes (PR #893, se «Feilene i døgndriften rettet» under); (2) kontrollmåling av gammel og ny line etter rettingen, fem frø; (3) Jonas avgjør PR #833; (4) B2; (5) resten av B1 (tidsregnskapet, garnet, line med juksa på havsjarken, riktig redskap per sesong, flere frø, eksperten, kongekrabbe, de større båtene); (6) B4; (7) B3; (8) B5–B7. Ingen endring i produksjonen eller databasen og ingen slipp uten egen godkjenning.
 
 - **B0 Målingen** (gjort 20.12.2026): `tests/redskapsmaal.py` og spørringene over.
 - **B1 Spilt dag** (målt 20.12.2026, se «B1: den spilte uka»; «kjør på» kom samme dag). Nytt måleskript `tests/redskapsdag.py`, bygd på selen i `tests/driftsplan2test.py` (fast dato, frø, spillets egen motor for driftsplanen, uten 3D). Ingen endring i `src/`, ingen slipp, ingen database.
@@ -285,7 +310,7 @@ Kroner per dag ute etter lott, slik `plan_day` fører dagen. Simuleringen er med
 - **Én mann færre** (Husøy og Rørvik, én uke bak hvert tall, svakt): rederen sitter igjen med like mye eller mer (havsjark juksa 52 100 med én færre mot 38 700 med fullt mannskap). Den siste mannen koster mer i lott enn han fisker. Tas med i B7.
 - **Delvis skalering av bestanden:** tallene over (Myre) er grunnlaget for B4.
 
-### Feil i spillet som målingen fant (ikke balanse, ikke rettet)
+### Feil i spillet som målingen fant (ikke balanse; rettet 20.12.2026, se «Feilene i døgndriften rettet»)
 
 1. **I døgndrift kjøper driftsplanen ikke agn** til line og teiner (`planDay` i `core/06g-plan2.js`: agnet regnes bare når båten ikke går i vakter). Når de egnede stampene er brukt, blir døgnet «kast loss, vakt, lever, ut» med tomt rom, om og om igjen med få minutters mellomrom.
 2. **Samme sløyfe ut og inn av havna for garn i døgndrift** mens garna står (6–8 % av tiden på havsjarken og den nye hurtigsjarken).
@@ -306,7 +331,7 @@ Hos spillerne: dager med minst en time ut og inn av havna er 13 av 536 garndager
 - **Rett de to feilene i døgndriften først,** som egen liten retting; de trekker ned nettopp line, garn og teiner på de største sjarkene.
 - **B2 som planlagt** (redskapet inn i hendelsene), så spillernes dager kan leses per redskap uten gjetting.
 - **B4 før B3 som planlagt,** med delvis skalering som en av modellene.
-- **B3 trenger et valg av mål før tallene settes:** målet på 80–120 % «mellom hovedredskapene» kan leses som redskapet alene eller som dagen slik spillerne spiller den (redskapet med juksa ved siden av). Anbefalingen er det siste: *redskapet + juksa skal gi 115–140 % av juksa alene i redskapets sesong, og redskapet alene 60–80 %.* Da lønner det seg alltid å ha redskap ute, juksa er fortsatt grunnfisket, og løftet blir mindre brutalt enn å gjøre garnet fem ganger så godt. For garnet betyr det grovt regnet dobbelt så mye per garn og at båten rekker alle garna i døgnet; for lina at egningen og trekkingen tar mindre av juksatiden.
+- **Forkastet i tredje runde (se «Designmålet»):** B3 trenger et valg av mål før tallene settes: målet på 80–120 % «mellom hovedredskapene» kan leses som redskapet alene eller som dagen slik spillerne spiller den (redskapet med juksa ved siden av). Anbefalingen er det siste: *redskapet + juksa skal gi 115–140 % av juksa alene i redskapets sesong, og redskapet alene 60–80 %.* Da lønner det seg alltid å ha redskap ute, juksa er fortsatt grunnfisket, og løftet blir mindre brutalt enn å gjøre garnet fem ganger så godt. For garnet betyr det grovt regnet dobbelt så mye per garn og at båten rekker alle garna i døgnet; for lina at egningen og trekkingen tar mindre av juksatiden.
 - **Teinene tas i B5** (kongekrabbe og hummer er ikke målt; krabbeteinene er et tillegg, ikke et hovedredskap).
 
 ### Svakt i B1
@@ -317,6 +342,68 @@ Hos spillerne: dager med minst en time ut og inn av havna er 13 av 536 garndager
 - Markedet er ikke mettet i simuleringen, og kostnaden til agn er grovt ført.
 - Den «erfarne» velger plass etter spillets sanne tetthet, som er mer enn spilleren ser på varmekartet.
 - Eksperten, og den gamle faktoren for mann nummer to ved haleren, er ikke målt.
+
+## Feilene i døgndriften rettet, og kontrollmålingen (20.12.2026)
+
+PR #893 mot arbeidsgrenen (`core/06g-plan2.js`, `core/06h-plan2-engine.js`, `tests/unit/plandogn.test.mjs`; beskrevet i `docs/systemer/driftsplan.md`). Ingen fangst-, pris- eller tidstall er endret, og dagdriften er urørt.
+
+1. **Agnet og egningen i døgndrift:** døgnet slutter på mottaket med levering, agnkjøp når agnet mangler, og mannskapet egner de uegnede stampene der før hun går ut igjen. Teinene får også agn.
+2. **Sløyfa ut og inn av havna:** en dag uten noe å seile gjør det som er å gjøre ved kaia én gang, og venter så til hun må gå for å være ved første trekk når ståtida er ute.
+3. **En tredje feil, funnet i kontrollmålingen:** en dag lagt mens båten lå på sjøen (etter søket i ringen når garna ga lite) ventet på skipperens energi der det ikke fantes hvile, time etter time, resten av uka (80 timer). Den fantes før de to rettingene også (2 av 32 garnuker), men ble vanligere etter dem (7 av 49). Nå går hun videre på turen, og vaktene gir køya. Etter rettingen: 0 av 12 garnuker på båten og havna der den var vanligst, og 0 av 23 line- og juksauker på de to båtene i døgndrift (ny line 13 300 og 11 500 kr per spilldøgn, som i kontrollen under).
+
+Testene: 23 sjekker i `plandogn` (15 røde før de to første rettingene, 2 røde uten den tredje), og testene som dekker filene.
+
+### Kontrollen: gammel og ny line, fem frø (354 spilte uker)
+
+Mars, tre havner (Egersund, Rørvik, Husøy), frø 1–5, den erfarne profilen, eget uttak, og planen kjøper agnet selv (ikke agn lagt om bord på forhånd, som i B1). «Før» er koden før rettingene, bygd for seg; «etter» er med de to første. Netto per spilldøgn, median av 15 uker.
+
+| Båt | Drift | Juksa | Gammel line | Ny line | Ny line av juksa | Høyeste enkeltuke, ny line |
+|---|---|---|---|---|---|---|
+| Snekke | dag | 17 500 | 3 300 | 6 900 | 40 % | 13 500 |
+| Plastsjark | dag | 33 600 | 3 800 | 11 800 | 35 % | 19 800 |
+| Brukt hurtigsjark | dag | 32 800 | 4 500 | 17 300 | 53 % | 26 100 |
+| Bred sjark | dag | 21 600 | 4 100 | 13 000 | 60 % | 18 700 |
+| Havsjark | døgn | 32 300 | 6 100 | 11 700 | 36 % | 26 000 |
+| Ny hurtigsjark | døgn | 32 400 | 3 700 | 12 300 | 38 % | 23 900 |
+
+Båtene i døgndrift, før og etter rettingene:
+
+| Båt | Line | Før | Etter | Stamper trukket per døgn | Ut og inn av havna |
+|---|---|---|---|---|---|
+| Havsjark | gammel | 2 500 | 6 100 | 3,4 → 8,6 | 19 % → 0 % |
+| Havsjark | ny | 4 800 | 11 700 | 3,4 → 10,3 | 20 % → 0 % |
+| Ny hurtigsjark | gammel | 2 100 | 3 700 | 4,3 → 10,9 | 11 % → 0 % |
+| Ny hurtigsjark | ny | 5 100 | 12 300 | 4,3 → 11,9 | 11 % → 0 % |
+
+- **Lineløftet går ikke for langt.** Den nye lina gir 35–60 % av juksa på samme båt (den gamle 11–19 %), og ingen enkeltuke med ny line når medianen for juksa på samme båt. Løftet er to til fire ganger den gamle lina, og lina alene er fortsatt langt under målet på 85–115 %.
+- **Rettingene mer enn dobler lina i døgndrift,** og tiden ut og inn av havna er borte. Båtene trekker likevel bare 9–12 av 24–30 stamper i døgnet, og ligger 14–16 % av tiden ved kaia mens lina egnes: det er stoff til tidsregnskapet.
+- **Anbefaling om PR #833:** slipp lineløftet. Avgjørelsen er Jonas'.
+
+### Garnet i døgndrift, før og etter (93 uker)
+
+Havsjarken og den nye hurtigsjarken, frø 1–7 i Husøy og Rørvik og frø 1–2 i Egersund. Netto per spilldøgn, median.
+
+| Båt | Havn | Før | Etter | Timer på sjøen i uka | Uker |
+|---|---|---|---|---|---|
+| Havsjark | Egersund | 3 700 | 5 700 | 153 → 43 | 2 + 2 |
+| Havsjark | Husøy | 14 600 | 15 500 | 107 → 41 | 7 + 7 |
+| Havsjark | Rørvik | 10 300 | 7 100 | 155 → 60 | 7 + 7 |
+| Ny hurtigsjark | Egersund | 5 500 | 7 900 | 117 → 52 | 2 + 2 |
+| Ny hurtigsjark | Husøy | 19 400 | 15 500 (15 600 med den tredje rettingen, 12 uker) | 114 → 47 | 7 + 24 |
+| Ny hurtigsjark | Rørvik | 7 700 | 8 900 | 160 → 60 | 7 + 7 |
+
+Fire av seks går opp og to ned; samlet er medianen lik (11 900 før, 11 600 etter). Båten ligger nå ved kaia der hun før lå på feltet og ventet (41–60 timer på sjøen i uka mot 107–160), og trekkingen starter på samme tid i forhold til ståtida: tidslinjene for samme uke før og etter viser samme setting, samme ståtid og samme trekketid. De to som går ned, er ikke forklart: spredningen mellom to kjøringer av samme uke er ±25 % per garnsett, så sju uker skiller ikke 20 % fra tilfeldig, og jeg fant ingen mekanisme i koden som gir mindre fangst av at båten ligger ved kaia. Det bør måles med flere uker i tidsregnskapet.
+
+### Det kontrollmålingen fant ellers (til «Videre B1», ikke rørt)
+
+- **En uke kan ikke spilles likt to ganger med samme frø:** samme oppsett ga 2 700 og 3 500 kg på første garnsett i to kjøringer. Målingene må derfor ha mange uker bak hvert tall, og par av enkeltuker sier lite.
+- **Tapt garnsett stopper planen:** rundt 2 % av garnsettene tapes mens de står (8 sett på 93 uker), og er det båtens eneste, står planen med «ingen garn om bord» resten av uka; den kjøper ikke nye. Én slik uke ga null fangst.
+- **Garnets trekketid:** et sett på 37–47 garn tar 8–16 timer med bløggekaret fullt flere ganger («Stopper fisket for å sløye og ise»), mot 4,3 minutter per garn (rundt tre timer) i planens regnestykke. Det er trolig hovedgrunnen til at garnet gir lite per døgn.
+- **Lina går tom for kroker og agn underveis** («Ikke en krok igjen i kassa», «Agnet er tomt»): planen kjøper ikke kroker.
+- **Dagdrift, åpen båt, en havn uten hvile (mulig feil, ikke gjenskapt, ikke rettet):** snekka ble i 2 av 15 lineuker liggende 72–75 timer i en havn som verken er hjemhavna eller har rorbu, med «Du har 25 % energi og trenger 27 % til dagen. Hvil i naustet, på en rorbu eller i køya først». Der finnes ingen hvile for en åpen båt, så planen står til spilleren griper inn. Hva planen skal gjøre da (gå hjem, eller ta inn på nærmeste rorbu og betale), er et valg for Jonas; det tas i tidsregnskapet.
+- **Samme stillstand på sjøen i døgndrift rammet også juksa** (2 av 30 uker på havsjarken, 56–57 timer) og lina (1 av 60); den tredje rettingen gjelder alle redskapene.
+- **Dagdriftens hvile:** 11–17 timer i uka «må hvile før dagen kan begynne» på den brukte hurtigsjarken og den brede sjarken med line; det er regelen for hvile, ikke en feil, men det hører hjemme i tidsregnskapet.
+- **Dagsteksten i døgndrift** sier «Leverer i … når lasten er full», mens motoren går til mottaket når døgnets arbeid er gjort.
 
 ## Antatt og usikkert
 
@@ -342,3 +429,4 @@ Hos spillerne: dager med minst en time ut og inn av havna er 13 av 536 garndager
 - 20.12.2026: målt (B0) og skrevet. Slippet (PR #833) venter på V1.
 - 20.12.2026: skrevet om etter Codex' gjennomgang: designmålet og identitetene, netto per spilldøgn som hovedmål, B1 utvidet, B4 før B3, B7 ny, og den foreløpige båtstigen. Venter på «kjør på» for B1.
 - 20.12.2026: B1 målt (741 spilte uker brukt) og ført inn over. Venter på Jonas: V1 (slippe lineløftet), rettingen av de to feilene i døgndriften, og målet for B3 (redskapet alene eller med juksa ved siden av).
+- 20.12.2026, tredje runde: de to feilene i døgndriften og en tredje funnet underveis er rettet (PR #893 mot arbeidsgrenen), kontrollmålingen er gjort (354 uker for lina, 93 for garnet) og ført inn, og de foreløpige målene og rekkefølgen er oppdatert. Venter på Jonas: PR #833 (anbefalt: slipp lineløftet). Neste: B2.
