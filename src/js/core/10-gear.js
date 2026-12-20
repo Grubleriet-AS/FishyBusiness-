@@ -495,7 +495,7 @@ function buyGear(what, spec, n){
   book(what === 'bait' ? 'agn' : 'redskap', -cost, what === 'bait' ? 'Agn' : 'Redskap', what === 'bait' ? 'Bait' : 'Gear');
   if (what === 'net'){ const o = NETOPT.find(x => netKey(x[0], x[1]) === String(spec)); pg.nets.push({id:gid('n'), mesh:o[1], ty:o[0], n, cond:1, max:0.95}); }
   else if (what === 'stamp' && isAuto(spec)){ const L = autoL(pg), tot = L.n + n; L.cond = careRound((L.cond * L.n + n) / tot); L.miss = careRound(L.miss * L.n / tot); L.bent = careRound(L.bent * L.n / tot); L.n = tot; L.baited = tot; }
-  else if (what === 'stamp'){ const L = pg.lines[spec], tot = L.n + n; L.cond = careRound((L.cond * L.n + n) / tot); L.miss = careRound(L.miss * L.n / tot); L.bent = careRound(L.bent * L.n / tot); L.max = careRound((L.max * L.n + n) / tot); L.n = tot; }   // new line comes complete with its hooks
+  else if (what === 'stamp'){ const L = pg.lines[spec], tot = L.n + n; egnTrimBare(L, spec); L.cond = careRound((L.cond * L.n + n) / tot); L.miss = careRound(L.miss * L.n / tot); L.bent = careRound(L.bent * L.n / tot); L.max = careRound((L.max * L.n + n) / tot); L.n = tot; }   // new line comes complete with its hooks
   // (one condition for all the pots aboard, the wrasse pots too: weighed by all of them, S5)
   else if (what === 'pot'){ const c = pg.potc, h = Object.values(pg.pots).reduce((a, v) => a + (v || 0), 0), tot = h + n; c.cond = careRound((c.cond * h + n) / tot); c.max = careRound((c.max * h + n) / tot); pg.pots[spec] = (pg.pots[spec] || 0) + n;
     if (POTS[spec].sno){ const k = Math.ceil(n / SNOC.lenke); pg.kits.n += k; pg.kits.heavy += k; } }   // (a snow crab string comes with its anchor and buoy at each end)
@@ -745,6 +745,8 @@ function gopAbort(why){
 // gear back on deck after hauling (or a stopped set); nets with their condition
 function gearBack(s, n, cond, W){
   const pg = S.pgear; careInit(pg);
+  // Old saves may still count tubs baited by hand. Never carry that excess into a new haul.
+  if (n > 0 && s.kind === 'line' && !isAuto(s.lk)) egnTrimBare(pg.lines[s.lk], s.lk);
   if (s.kind === 'garn'){ if (n > 0) pg.nets.push({id:s.lid && !pg.nets.some(l => l.id === s.lid) ? s.lid : gid('n'), mesh:s.mesh, ty:s.ty, n, cond:cond != null ? cond : s.cond, max:s.max == null ? 0.95 : s.max}); }
   else careBack(s, n, W);   // line and pots: condition averaged with what is aboard (10b-gearcare.js)
   if (n > 0 && (s.kind === 'garn' || s.kind === 'line')) achAdd('haul');   // «Garn eller line satt og trukket» (09f-merker.js)
@@ -1175,7 +1177,7 @@ function egnOrder(lk, n, bait){
   if (b.status !== 'port' || !egnPort(p)) return [gL('Det er ingen egnebu her.', 'There is no baiting shed here.')];
   if (n < 1 || free < n) return [gL('Du har ikke så mange uegnede stamper om bord.', 'You do not have that many unbaited tubs aboard.')];
   const bk = BAITS[bait] ? bait : BAITS[pg.baitPref] ? pg.baitPref : 'makrell', fee = egnFee(lk, n, bk); if (fee > spendable()) return [gL('Ikke nok penger.', 'Not enough money.')];
-  book('agn', -fee, 'Egning i egnebua', 'Baiting at the shed'); tripAdd(b, 'egnKr', n * LINE_KINDS[lk].egn); L0.n -= n; if (BAITS[bait]) pg.baitPref = bait;   // the bait is counted when the line is set
+  book('agn', -fee, 'Egning i egnebua', 'Baiting at the shed'); tripAdd(b, 'egnKr', n * LINE_KINDS[lk].egn); egnTake(L0, lk, n); if (BAITS[bait]) pg.baitPref = bait;   // the bait is counted when the line is set
   const busy = pg.shore.filter(j => j.kind === 'egn' && j.port === b.port && j.ready > S.t).reduce((a, j) => Math.max(a, j.ready), S.t);
   const ready = Math.max(S.t, busy) + 180 + n * 20;
   pg.shore.push({kind:'egn', port:b.port, lk, n, ready, fee, bait:bk});
@@ -1191,9 +1193,40 @@ const egnCoop = k => k <= 2 ? k : 2 + 0.5 * (k - 2);
 const egnShown = (n, h) => { const all = handsAboard(), T = (BOAT.stations && BOAT.stations.table) || 1, k = Math.min(all, clamp(Math.round(n || 1), 1, T + 1)); return k > 0 && k < all ? Math.round(h * egnCoop(all) / egnCoop(k) * 10) / 10 : h; };
 const egnHours = (lk, n, eff) => Math.round(n * LINE_KINDS[lk].hooks / (GPRICE.egnRate * eff) * 10) / 10;
 const stripHours = (lk, n, eff) => Math.max(0.1, Math.round(n * LINE_KINDS[lk].hooks / (GPRICE.egnRate * eff) / 3 * 10) / 10);   // a third of the baiting
+// L.bare: the unbaited tubs the player keeps bare, also those a pending crew job has taken off deck, as older code and saves count
+// them: calling a job off then gives them back without touching L.bare, also after a rollback. How many a job took stands in one
+// place only, on the job (j.returnBare), and a finished job takes its own count off L.bare whatever else is going on.
+// egnOut: the tubs kept bare that are out with the jobs in the queue. It only reads. Jobs from older saves carry no count: together
+// they hold the excess of L.bare over the unbaited tubs on deck (at most their own tubs), not shared out between them.
+function egnOut(L, lk){
+  const js = (S.jobs || []).filter(j => j.kind === 'egn' && j.lk === lk), known = js.reduce((a, j) => a + (j.returnBare || 0), 0);
+  return known + Math.min(js.reduce((a, j) => a + (j.returnBare == null ? j.n : 0), 0), Math.max(0, (L.bare || 0) - Math.max(0, L.n - L.baited) - known));
+}
+// Before something that changes the tubs on deck (a haul, a purchase, new baiting, tubs back from the shed), which would hide what
+// the older jobs hold: write it on them, newest first (as this code takes free tubs first and the bare ones last, and as a finished
+// older job takes what the ones still queued leave), and drop an excess nothing accounts for. Only with the queue whole (as many
+// baiting jobs as lots of tubs off deck): jobs done in the same minute are all off the queue before the first is finished (05-vessels.js).
+function egnTrimBare(L, lk, skip){   // (skip: a job just queued, its tubs still on deck)
+  const un = Math.max(0, L.n - L.baited), js = (S.jobs || []).filter(j => j.kind === 'egn' && j.lk === lk && j !== skip);
+  if (js.length !== ((S.pgear && S.pgear.shore) || []).filter(x => x.kind === 'egnself' && x.lk === lk).length) return;
+  let out = js.reduce((a, j) => a + (j.returnBare || 0), 0), left = Math.max(0, (L.bare || 0) - un - out);
+  for (const j of js.slice().reverse()) if (j.returnBare == null){ j.returnBare = Math.min(j.n, left); left -= j.returnBare; out += j.returnBare; }
+  if ((L.bare || 0) > un + out) L.bare = un + out;
+}
+// The shed's baiting, after payment: free tubs first, and the bare ones it takes are bare no more (it cannot be called off).
+function egnTake(L, lk, n){
+  egnTrimBare(L, lk);
+  L.bare = Math.max(0, (L.bare || 0) - Math.max(0, n - egnFreeAuto(L)));
+  L.n -= n;
+}
+// the tubs kept bare that are on deck now: L.bare less those out with a pending crew job (a copy, as the plan's, carries them already)
+function egnDeckBare(L0){
+  const pg = S && S.pgear, lk = pg && pg.lines && ['hyse', 'bank'].find(k => pg.lines[k] === L0), un = Math.max(0, L0.n - L0.baited);
+  return clamp((L0.bare || 0) - (lk ? egnOut(L0, lk) : 0), 0, un);
+}
 // the unbaited tubs the crew may bait by itself (no bait named): not those the player stripped and asked to keep bare (stripSelf)
-const egnFreeAuto = L0 => Math.max(0, L0.n - L0.baited - Math.min(L0.bare || 0, L0.n - L0.baited));
-function egnSelf(lk, n, bait){
+const egnFreeAuto = L0 => Math.max(0, L0.n - L0.baited - egnDeckBare(L0));
+function egnSelf(lk, n, bait, own){
   const b = S.boat, pg = S.pgear, L0 = pg.lines[lk], auto = !bait;
   if (b.status !== 'port' && !seaWork()) return [gL('Lina egnes i havn, eller av mannskapet på sjøen.', 'The line is baited in port, or by the crew at sea.')];
   const free = auto ? egnFreeAuto(L0) : L0.n - L0.baited; if (auto && free >= 1) n = Math.min(n, free);
@@ -1205,7 +1238,9 @@ function egnSelf(lk, n, bait){
     : [gL('Du trenger ' + fmt(kg, 0) + ' kg agn av samme slag.', 'You need ' + fmt(kg, 0) + ' kg of bait of one kind.')];
   const {hands, eff} = egnHands(); if (!hands) return [gL('Ingen om bord kan egne.', 'Nobody aboard can bait.')];
   const h = egnHours(lk, n, eff);
-  if (!queueJob({kind:'egn', lk, n, h, bait:bk, no:'Egne ' + n + ' stamper med ' + BAITS[bk].no.toLowerCase(), en:'Bait ' + n + ' tubs with ' + BAITS[bk].en.toLowerCase()})) return [gL('Verkstedkøen er full.', 'The work queue is full.')];
+  const job = {kind:'egn', lk, n, h, bait:bk, returnBare:0, no:'Egne ' + n + ' stamper med ' + BAITS[bk].no.toLowerCase(), en:'Bait ' + n + ' tubs with ' + BAITS[bk].en.toLowerCase()};
+  if (!queueJob(job)) return [gL('Verkstedkøen er full.', 'The work queue is full.')];
+  if (!own){ egnTrimBare(L0, lk, job); job.returnBare = Math.max(0, n - egnFreeAuto(L0)); }   // (the tubs just stripped are its own: none of them bare)
   B[bk] -= kg; L0.n -= n; pg.shore.push({kind:'egnself', lk, n, bait:bk}); if (bait) pg.baitPref = bait;
   log('Egner ' + n + ' stamper med ' + BAITS[bk].no.toLowerCase() + ', ca. ' + fmt(egnShown(n, h), 1) + ' t.', 'Baiting ' + n + ' tubs with ' + BAITS[bk].en.toLowerCase() + ', about ' + fmt(egnShown(n, h), 1) + ' h.');
   return null;
@@ -1252,18 +1287,22 @@ function botOrder(nid){
 // jobs done by the crew in port, and gear to pick up from the shed or the loft when the boat is there
 function gearJob(j){
   const pg = S.pgear;
-  if (j.kind === 'egn'){ const i = pg.shore.findIndex(x => x.kind === 'egnself' && x.lk === j.lk && x.n === j.n); if (i >= 0) pg.shore.splice(i, 1); const L0 = pg.lines[j.lk], bt = btOf(L0); L0.n += j.n; L0.baited += j.n; bt[j.bait || 'makrell'] = (bt[j.bait || 'makrell'] || 0) + j.n; log(j.n + ' stamper er egnet.', j.n + ' tubs are baited.'); return true; }
+  // (a job from an older save with no count: the older jobs still queued keep their claim, it takes what is left of the excess)
+  if (j.kind === 'egn'){ const L0 = pg.lines[j.lk], bt = btOf(L0), q = (S.jobs || []).filter(x => x.kind === 'egn' && x.lk === j.lk);
+    const rb = j.returnBare != null ? j.returnBare : Math.min(j.n, Math.max(0, (L0.bare || 0) - Math.max(0, L0.n - L0.baited) - q.reduce((a, x) => a + (x.returnBare != null ? x.returnBare : x.n), 0)));
+    const i = pg.shore.findIndex(x => x.kind === 'egnself' && x.lk === j.lk && x.n === j.n); if (i >= 0) pg.shore.splice(i, 1); L0.n += j.n; L0.baited += j.n; L0.bare = Math.max(0, (L0.bare || 0) - rb); bt[j.bait || 'makrell'] = (bt[j.bait || 'makrell'] || 0) + j.n; log(j.n + ' stamper er egnet.', j.n + ' tubs are baited.'); return true; }
   // the stripped tubs come back unbaited (the old bait is gone), and are baited at once with the bait chosen, or kept bare
   if (j.kind === 'strip'){ const i = pg.shore.findIndex(x => x.kind === 'stripself' && x.lk === j.lk && x.n === j.n && x.bait === j.bait); if (i >= 0) pg.shore.splice(i, 1); const L0 = pg.lines[j.lk]; btOf(L0); L0.n += j.n;
     log(j.n + ' stamper er renset.', j.n + ' tubs are stripped.');
-    if (j.then){ const why = egnSelf(j.lk, j.n, j.then); if (why) log('Stampene ble ikke egnet med ' + BAITS[j.then].no.toLowerCase() + ': ' + why[0], 'The tubs were not baited with ' + BAITS[j.then].en.toLowerCase() + ': ' + why[0]); }
-    else L0.bare = Math.min((L0.bare || 0) + j.n, L0.n - L0.baited);
+    if (j.then){ const why = egnSelf(j.lk, j.n, j.then, true); if (why) log('Stampene ble ikke egnet med ' + BAITS[j.then].no.toLowerCase() + ': ' + why[0], 'The tubs were not baited with ' + BAITS[j.then].en.toLowerCase() + ': ' + why[0]); }
+    else L0.bare = (L0.bare || 0) + j.n;   // (no ceiling here: other jobs done this minute are off the queue; egnTrimBare drops an excess when it is whole)
     return true; }
   if (j.kind === 'mend'){ const i = pg.shore.findIndex(x => x.kind === 'mendself' && x.lenke.id === j.nid); if (i >= 0){ const l = pg.shore[i].lenke; pg.shore.splice(i, 1); netMended(l); pg.nets.push(l); log(l.n + ' garn er bøtet.', l.n + ' nets are mended.'); } return true; }
   return careJobDone(j);
 }
 function gearJobCancel(j){
   const pg = S.pgear; if (!pg) return; careJobCancel(j);
+  // the tubs kept bare are still in L.bare (egnTrimBare): they are bare on deck again once the job is gone
   if (j.kind === 'egn'){ const i = pg.shore.findIndex(x => x.kind === 'egnself' && x.lk === j.lk && x.n === j.n); if (i >= 0) pg.shore.splice(i, 1); pg.lines[j.lk].n += j.n; const k = j.bait || 'makrell'; baitOf(pg)[k] = (baitOf(pg)[k] || 0) + j.n * LINE_KINDS[j.lk].baitKg; }
   // a strip called off: the tubs come back with their bait on
   if (j.kind === 'strip'){ const i = pg.shore.findIndex(x => x.kind === 'stripself' && x.lk === j.lk && x.n === j.n && x.bait === j.bait); if (i >= 0) pg.shore.splice(i, 1); const L0 = pg.lines[j.lk], bt = btOf(L0); L0.n += j.n; L0.baited += j.n; bt[j.bait] = (bt[j.bait] || 0) + j.n; }
@@ -1274,7 +1313,7 @@ function shoreTick(){
   if (!pg || !pg.shore.length || b.status !== 'port') return;
   for (const j of pg.shore.slice()){
     if (j.port !== b.port || S.t < j.ready) continue;
-    if (j.kind === 'egn'){ const L0 = pg.lines[j.lk], bt = btOf(L0); L0.n += j.n; L0.baited += j.n; bt[j.bait || 'makrell'] = (bt[j.bait || 'makrell'] || 0) + j.n; log('Hentet ' + j.n + ' egnede stamper fra egnebua.', 'Picked up ' + j.n + ' baited tubs from the baiting shed.'); }
+    if (j.kind === 'egn'){ const L0 = pg.lines[j.lk], bt = btOf(L0); L0.n += j.n; L0.baited += j.n; egnTrimBare(L0, j.lk); bt[j.bait || 'makrell'] = (bt[j.bait || 'makrell'] || 0) + j.n; log('Hentet ' + j.n + ' egnede stamper fra egnebua.', 'Picked up ' + j.n + ' baited tubs from the baiting shed.'); }
     else if (j.kind === 'bot'){ netMended(j.lenke); pg.nets.push(j.lenke); log('Hentet ' + j.n + ' bøtede garn fra bøteriet.', 'Picked up ' + j.n + ' mended nets from the net loft.'); }
     else continue;
     pg.shore.splice(pg.shore.indexOf(j), 1);
