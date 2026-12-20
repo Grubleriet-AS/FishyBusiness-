@@ -68,7 +68,7 @@ async def device(br, ua, state=None):
                 arrived, release = DB.pop('hold')
                 arrived.set()
                 await release.wait()
-                if pg.is_closed(): return
+                if pg.is_closed(): return await route.abort()
         elif fn == 'save_side_put':
             if DB.get('refuse'): r = {'ok': False}
             else:
@@ -130,7 +130,8 @@ async def closed_tab(br):
       S.intro=true; S.tut=0; S.t=Math.max(S.t||0,900); S.cash=10000;
       await cloudSaveSoon(false,true);
     }""")
-    assert DB['row']['summary']['cash']==10000 and await pg.evaluate('cloudCurrent()')
+    check(DB['row']['summary']['cash']==10000 and await pg.evaluate('cloudCurrent()'),
+          'tablet has an exact receipt before the next upload', DB['row']['summary'])
     confirmed = await ctx.storage_state()
     arrived, release = DB['hold'] = asyncio.Event(), asyncio.Event()
     await pg.evaluate("()=>{ S.cash=25000; save(); void cloudSaveSoon(); }")
@@ -144,7 +145,8 @@ async def closed_tab(br):
           const local=JSON.parse(saveRaw()), sync=syncGet();
           return CLOUD.saving && local.cash===24200 && local.seq>sync.sq && local.lastReal-sync.at<=150000;
         }""")
-        assert pending and DB['row']['summary']['cash']==25000
+        check(pending and DB['row']['summary']['cash']==25000,
+              '25 000 reached the account while 24 200 is pending locally',[pending,DB['row']['summary']])
         await pg.close()
     finally:
         release.set()
@@ -156,7 +158,7 @@ async def closed_tab(br):
     await page.wait_for_function(READY, timeout=60000)
     await page.evaluate('async()=>{ S.cash=26789; await cloudSaveSoon(false,true); }')
     await pc.close()
-    assert DB['row']['summary']['cash']==26789
+    check(DB['row']['summary']['cash']==26789,'PC progressed after the missed reply',DB['row']['summary'])
     account = DB['row']
     check(not errors and not pc_errors, 'no page errors during actual close and PC play', errors+pc_errors)
     await reopen(br, confirmed, account, None)
@@ -202,9 +204,13 @@ async def round_trip(br):
     }""")
     await pc.close()
     account = DB['row']
-    assert account['summary']['cash'] == 26789
+    check(account['summary']['cash']==26789,'PC saved its progress after ordinary close',account['summary'])
     check(not errors and not pc_errors, 'no page errors during ordinary close or PC play', errors+pc_errors)
-    for mode, state in [('normal',closed), ('sync full',confirmed)]:
+    legacy = json.loads(json.dumps(closed))
+    for entry in legacy['origins'][0]['localStorage']:
+        if entry['name']=='dsb_sync_user_close':
+            entry['value'] = json.dumps({k:receipt[k] for k in ('rev','at','rv','sq')})
+    for mode, state in [('normal',closed), ('upgraded',legacy), ('sync full',confirmed)]:
         DB.update(row=dict(account, active_at=time.time()-120), side=[], calls=[])
         ctx, page, errors = await device(br, TAB, state)
         navigations = []
@@ -232,7 +238,7 @@ async def round_trip(br):
         print(mode, result, DB['calls'], 'loads', len(navigations), 'copies', len(DB['side']))
         check(not result['pick'] and result['cash']==26789 and result['gear']==0 and
               result['t']>=account['summary']['t'] and result['rv']==account['rev'] and
-              (mode=='normal' or result.get('failed')=='yes') and len(navigations)==DB['calls'].count('save_get')==2 and
+              (mode!='sync full' or result.get('failed')=='yes') and len(navigations)==DB['calls'].count('save_get')==2 and
               'save_side_put' not in DB['calls'] and not DB['side'] and not errors,
               mode+': one pull, PC game playable without a choice or backup', [result, errors])
         await ctx.close()
@@ -258,6 +264,106 @@ async def round_trip(br):
               await page.evaluate('JSON.parse(saveRaw()).fleet[0].equip.jukse===2'),
               'revision changed before choice: retry, no overwrite or copy', [DB['calls'],errors])
     await ctx.close()
+
+async def moving(br, direct=False):
+    # Let the simulation run between the last receipt and the closing upload.
+    # One branch guarantees delivery without a reply. In the other only the
+    # browser closes the tab: decide what is safe from what actually arrived.
+    DB.update(row=None, puts=0, slow=0, side=[], calls=[])
+    ctx, pg, errors = await device(br, TAB)
+    await boot(pg)
+    await pg.wait_for_function('CLOUD.ready && !CLOUD.saving && !CLOUD.beating')
+    first = await pg.evaluate("""async () => {
+      S.intro=true; S.tut=0; S.t=Math.max(S.t||0,900); S.cash=10000; S.equip.jukse=1;
+      await cloudSaveSoon(false,true);
+      return JSON.parse(CLOUD.receipt.raw).t;
+    }""")
+    await pg.wait_for_timeout(25000)
+    # The periodic upload might have run during those 25 seconds. Close on
+    # a new game minute so that the last receipt alone cannot pass this test.
+    await pg.wait_for_function('!CLOUD.saving')
+    previous = DB['row']['summary']['t']
+    await pg.wait_for_function('t => !CLOUD.saving && S.t > t', arg=previous)
+    if direct:
+        await pg.close()
+    else:
+        arrived, release = asyncio.Event(), asyncio.Event()
+        DB['hold'] = arrived, release
+        try:
+            await pg.evaluate("""() => {
+              Object.defineProperty(document,'hidden',{configurable:true,get:()=>true});
+              document.dispatchEvent(new Event('visibilitychange'));
+            }""")
+            await asyncio.wait_for(arrived.wait(), 15)
+            await pg.close()
+        finally:
+            release.set()
+    closed = await ctx.storage_state()
+    await ctx.close()
+    local = stored(closed, 'kystfiske_v2')
+    receipt = stored(closed, 'dsb_sync_user_close')
+    row = DB['row']
+    pc, page, pc_errors = await device(br, PC)
+    row['active_at'] -= 120
+    await page.goto(GAME)
+    await page.wait_for_function(READY, timeout=90000)
+    sent = await page.evaluate("async d => (await codeRead(d)).o", row['data'])
+    start = await page.evaluate('[S.cash,S.equip.jukse,TAB.rv,S.t]')
+    same = dict(local,seq=sent['seq'],lastReal=sent['lastReal'])==sent
+    print('direct' if direct else 'moving',first,previous,sent['t'],local['t'],receipt['rv'],row['rev'],start,same)
+    check(local['t']>previous>=first and start[:3]==[10000,1,row['rev']] and start[3]>=sent['t'],
+          'PC starts from what actually reached the account after 25 seconds of play', [first,local['t'],start])
+    if not direct:
+        check(same and sent['t']>previous and receipt['rv']<row['rev'],
+              'the closing upload arrived but its reply was lost', [receipt['rv'],row['rev'],local['t'],sent['t']])
+    # Two PC writes must still trace back to the game actually loaded.
+    await page.evaluate("""async () => {
+      S.cash=24500; await cloudSaveSoon(false,true);
+      S.equip.jukse=0; S.cash=26789; S.t+=500; await cloudSaveSoon(false,true);
+    }""")
+    await pc.close()
+    account = DB['row']
+    check(account['summary']['cash']==26789 and account['rev']>=row['rev']+2 and not errors+pc_errors,
+          'two confirmed PC saves after the closing save', [account['summary'],errors+pc_errors])
+    modes = ('direct',) if direct else ('moving','old receipt','unsent gear','old PC','invalid revision')
+    for mode in modes:
+        # The first two are the same game the PC received. In the rest the
+        # local bytes differ, or there is no valid link to the PC's game.
+        remote = json.loads(json.dumps(account))
+        if mode=='old PC':
+            remote['summary'].pop('continued',None)
+        if mode=='invalid revision':
+            for origin in remote['summary'].get('continued',[]):
+                origin['rv'] = remote['rev']
+        state = json.loads(json.dumps(closed))
+        for entry in state['origins'][0]['localStorage']:
+            if mode=='old receipt' and entry['name']=='dsb_sync_user_close':
+                entry['value'] = json.dumps({k:receipt[k] for k in ('rev','at','rv','sq')})
+            if mode=='unsent gear' and entry['name']=='kystfiske_v2':
+                game = json.loads(entry['value'])
+                game['fleet'][0]['equip']['jukse'] += 1
+                entry['value'] = json.dumps(game,ensure_ascii=False,separators=(',',':'))
+        DB.update(row=dict(remote,active_at=time.time()-120),side=[],calls=[])
+        ctx, page, errors = await device(br,TAB,state)
+        await page.goto(GAME)
+        await page.wait_for_function("!!document.querySelector('#cgHere,#cgRetry') || ("+READY+")", timeout=90000)
+        pick = await page.locator('#cgHere').is_visible() and await page.locator('#cgCloud').is_visible()
+        result = await page.evaluate("""() => typeof S !== 'undefined' && S && [S.cash,S.equip.jukse,TAB.rv,S.t]""")
+        print(mode,pick,result,DB['calls'])
+        safe = not errors and not DB['side'] and 'save_side_put' not in DB['calls']
+        if direct and not same:
+            here = await page.evaluate('JSON.parse(saveRaw())')
+            check(safe and pick and here==local, 'direct close: protect the entire unsent game', [result,errors])
+        elif mode=='unsent gear':
+            check(safe and pick and await page.evaluate('JSON.parse(saveRaw()).fleet[0].equip.jukse===2'),
+                  'an unsent change after the snapshot the PC took must still be protected',errors)
+        elif mode in ('old PC','invalid revision'):
+            check(safe and pick and await page.evaluate('JSON.parse(saveRaw()).t')==local['t'],
+                  mode+': no automatic replacement with missing or invalid evidence', [result,errors])
+        else:
+            check(safe and not pick and result and result[:3]==[26789,0,account['rev']] and
+                  result[3]>=account['summary']['t'], mode+': follow the PC without choice or copy', [result,errors])
+        await ctx.close()
 
 async def main():
     async with async_playwright() as p:
@@ -297,6 +403,8 @@ async def main():
         await B[0].close()
         await closed_tab(br)
         await round_trip(br)
+        await moving(br)
+        await moving(br, direct=True)
         await br.close()
     print('FEIL: ' + ', '.join(bad) if bad else 'alt OK')
     if bad: raise SystemExit(1)

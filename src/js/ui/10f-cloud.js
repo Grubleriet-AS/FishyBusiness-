@@ -1010,6 +1010,43 @@ async function syncContent(raw){
     return b64of(new Uint8Array(await crypto.subtle.digest('SHA-256', data)));
   } catch (e){ return null; }   // No proof of equality on older browsers.
 }
+// A closing upload can reach the account after its page dies. The next device
+// carries the snapshot it actually took in its ordinary save summary. Keep a
+// bounded history across switches, not a log of every half-minute upload.
+function syncOrigins(cs){
+  const list = cs.summary?.continued;
+  if (!Array.isArray(list) || list.length > 4 || !Number.isSafeInteger(cs.rev)) return [];
+  return list.filter(e => Number.isSafeInteger(e?.rv) && e.rv > 0 && e.rv < cs.rev &&
+    typeof e.content === 'string' && /^[A-Za-z0-9+/]{43}=$/.test(e.content))
+    .map(({rv, content}) => ({rv, content}));
+}
+function syncContinue(cs, content){
+  const origins = syncOrigins(cs);
+  if (content && cs.device && cs.device !== deviceId() && Number.isSafeInteger(cs.rev) && cs.rev > 0){
+    origins.unshift({rv:cs.rev, content});
+  }
+  CLOUD.origins = origins.slice(0, 4);
+  CLOUD.originUser = CLOUD.user?.id;
+}
+function syncSummary(summary){
+  if (!CLOUD.guest && !CLOUD.forceNext && CLOUD.origins?.length && CLOUD.originUser && CLOUD.originUser === CLOUD.user?.id){
+    summary.continued = CLOUD.origins;
+  }
+}
+// Recover a receipt from the actual account file. A device that missed its
+// own reply can have a newer, different local game. Never sign that as sent.
+async function syncRemember(cs, localRaw, sync, at){
+  const snapshot = await codeRead(cs.data);
+  const content = await syncContent(snapshot.raw);
+  if (!tabMine() || saveRaw() !== localRaw) throw new Error('transfer changed');
+  if (cs.device === deviceId() || snapshot.raw === localRaw ||
+      (content && sync.rv === cs.rev && sync.content === content)){
+    syncContinue(cs, content);
+  }
+  if (sync.rv !== cs.rev || sync.content !== content){
+    syncSet(cs.saved_at, at, cs.rev, sync.sq, content);
+  }
+}
 function syncSet(rev, at, rv, sq, content){
   try { if (aheadUser() && localStorage.getItem(aheadKey()) == null) localStorage.setItem(aheadKey(), '0'); } catch (e){}
   try { localStorage.setItem(syncKey(), JSON.stringify({rev, at, rv:rv ?? null, sq:sq ?? null, content:content || undefined})); } catch (e){}
@@ -1166,6 +1203,7 @@ async function cloudTake(cs, copy, decoded){
 }
 // at the start: the account has a game; which goes on
 async function cloudSync(cs){
+  CLOUD.origins = [];
   // (saveRaw: the game that is played, also when the storage would not take it and still holds an older one, steg 227: asked again in
   // the middle of a session, cloudRecheck, the older one in the storage read as «behind the account» and the page was swapped for it)
   const rev = cs.saved_at, localRaw = saveRaw(), lo = (() => { try { return localRaw ? JSON.parse(localRaw) : null; } catch (e){ return null; } })(), local = lo ? (lo.lastReal || 0) : 0, sync = syncGet();
@@ -1196,16 +1234,22 @@ async function cloudSync(cs){
   // the short window verify the file itself before trusting a reload marker.
   const pulled = sessionStorage.getItem('dsb_pulled') === rev;
   const stalePull = pulled && cs.rev != null && (!sync || !sameTime || sync.rv !== cs.rev);
-  if (lo && !passed && (stalePull || (remoteChange && (recent || sameTime)))){
+  // A legacy receipt need not have a fingerprint. The receiving device saw
+  // the original bytes, including the last upload whose reply never arrived.
+  const origins = remoteChange && Number.isSafeInteger(sync.rv) && sync.rv > 0
+    ? syncOrigins(cs).filter(e => e.rv > sync.rv || (e.rv === sync.rv && !sync.content)) : [];
+  if (lo && !passed && (stalePull || (remoteChange && (recent || sameTime || origins.length)))){
     const decoded = await codeRead(cs.data);
     const content = await syncContent(localRaw);
     await transferHead(cs.rev);
     if (saveRaw() !== localRaw) throw new Error('transfer changed');
     if (localRaw === decoded.raw){
       TAB.rv = cs.rev;   // The next save must use this revision even if the receipt still won't fit.
+      syncContinue(cs, content);
       syncSet(rev, local, cs.rev, lo.seq, content); return;
     }
-    if (remoteChange && content && sync.content === content && !aheadGet()){
+    if (remoteChange && content && !aheadGet() &&
+        (sync.content === content || origins.some(e => e.content === content))){
       cloudGateShow('<p>' + cloudL('Henter spillet ditt …', 'Fetching your game …') + '</p>');
       return cloudTake(cs, null, decoded);
     }
@@ -1235,6 +1279,12 @@ async function cloudSync(cs){
     await cloudKeepCloud(); cloudGateHide(); aheadSet(false);
     CLOUD.forceNext = true; syncSet(rev, 0, cs.rev); return;
   }
+  // On reload derive the origin from the account's bytes, never copy
+  // arbitrary local storage into the outgoing summary.
+  if (lo && sameTime && !remoteChange && cs.rev != null){
+    if (sync.rv !== cs.rev || (cs.device && cs.device !== deviceId())) await syncRemember(cs, localRaw, sync, sync.at);
+    else syncContinue(cs, null);
+  }
   if (!remoteChange && pulled) return;                                        // just loaded it (never in a loop)
   // the game here locked the page twice in a row as it was built (11-boot.js BOOTG; Adrian 06.11.2026: Autonav set just before the app
   // was closed, the route never sent): the account's copy of this device's game, from before what was played here since, goes on, and
@@ -1251,16 +1301,17 @@ async function cloudSync(cs){
       'The game stopped while starting. We go on from the last save on your account, a little earlier. Check Settings › Earlier saves for a local copy.')); } catch (e){}
     cloudGateShow('<p>' + cloudL('Henter spillet ditt …', 'Fetching your game …') + '</p>'); return cloudTake(cs); }
   if (!lo || (lo.t || 0) < 1 && !lo.boatName){ cloudGateShow('<p>' + cloudL('Henter spillet ditt …', 'Fetching your game …') + '</p>'); return cloudTake(cs); }   // nothing here yet
-  if (sameTime && !remoteChange){
-    // the account has this device's game: on with it
-    if (cs.rev != null && sync.rv !== cs.rev) syncSet(sync.rev, sync.at, cs.rev, sync.sq); return; }
+  if (sameTime && !remoteChange) return;   // the account has this device's game
   // the account's game is this device's own, and the game here is that one or later: a save that reached the account as the page went
   // (to the payment, the app closed, the tab ended) and whose answer never came back, so this device still counts from the save before
   // it. The game here goes on, counted from the account's revision. Before, it was taken for «the newer one from elsewhere» just below
   // and the game here was swapped for the older one: a boat held for a hop paid for was held no more when the page came back from
   // Stripe, and the hop was marked for a refund (ten of 276 paid hops, Jonas 27.11.2026; tests/hoppskytest.py). saved_at is this
   // device's own clock (S.lastReal of the save sent), as `local` is, so the two are compared on one clock
-  if (own){ syncSet(rev, Date.parse(rev), cs.rev, sync.sq); cloudEvLater('sync_pick', {pick:'here', how:'own'}); return; }
+  if (own){
+    await syncRemember(cs, localRaw, sync, Date.parse(rev));
+    cloudEvLater('sync_pick', {pick:'here', how:'own'}); return;
+  }
   // Unconfirmed local changes in this window were handled before the automatic paths above.
   if (recent){ cloudGateShow('<p>' + cloudL('Henter spillet ditt …', 'Fetching your game …') + '</p>'); return cloudTake(cs); }   // not played here since: the newer one from elsewhere
   if (!sync && Math.abs(local - Date.parse(rev)) < 3000){ syncSet(rev, local, cs.rev); return; }            // the same save, from before devices kept count
@@ -1317,7 +1368,10 @@ async function cloudSaveSoon(closing, manual){
         CLOUD.ready = true;
       }
     } catch (e){ /* Keep the device copy and retry on the next save. */ }
-    finally { CLOUD.saving = false; }
+    finally {
+      CLOUD.saving = false;
+      if (CLOUD.again){ CLOUD.again = false; closing = true; }
+    }
   }
   // (the save as the page is hidden or closed, while another is on its way: it goes as soon as that one is done. The beat stops while
   // the page is hidden, so a device started later takes the account's game without a hand-over; before, this save gave up, and what was
@@ -1333,7 +1387,7 @@ async function cloudSaveSoon(closing, manual){
     const fp = cloudFp(), data = await saveCode(attempt);
     if (!data){ cloudStatus('error'); return; }
     const {at, seq, summary} = attempt;
-    const content = syncContent(attempt.raw);   // In parallel with the upload, never wait to send on close.
+    syncSummary(summary);
     const iso = new Date(at).toISOString(), keep = {keep:closing && data.length < 60000, now:!!(closing || manual)};
     let r;
     // the server counts the saves (save_put3): the game says which revision it comes from, and the cloud having moved on is refused.
@@ -1362,13 +1416,15 @@ async function cloudSaveSoon(closing, manual){
       if (CLOUD.oldPut) r = await cloudRpc('save_put', {data, saved_at:iso, game_t:summary.t, force:!!CLOUD.forceNext}, keep);
     }
     if (r && r.ok === true && (CLOUD.noPut3 || (Number.isSafeInteger(r.rev) && r.rev > 0))){
-      const acknowledged = await content;
+      // Even the synchronous JSON work must wait until after the upload.
+      const acknowledged = await syncContent(attempt.raw);
       if (!tabMine()) return;
       CLOUD.putAt = Date.now(); CLOUD.putN = (CLOUD.putN || 0) + 1;
       if (SAVEFULL.raw != null){ SAVEFULL.ahead = true; aheadSet(true); }
       if (!TAB.held) passSet(false);
       CLOUD.e401 = 0; cloudBehind(false); CLOUD.lastSave = at; CLOUD.lastSeq = seq;
       CLOUD.receipt = S.seq === seq ? {raw:attempt.raw, rev:r.rev} : null;
+      if (CLOUD.forceNext) CLOUD.origins = [];
       CLOUD.forceNext = false; TAB.rv = r.rev; CLOUD.fp0 = fp;
       syncSet(r.saved_at || iso, at, r.rev, seq, acknowledged); cloudStatus('ok');
     }
@@ -1458,13 +1514,16 @@ async function sendHandoff(h){
   try {
     const data = await saveCode(attempt), {at, seq, summary} = attempt;
     if (!data || !tabMine()) return;
+    syncSummary(summary);
     const r = await cloudRpc('save_put4', {data, saved_at:new Date(at).toISOString(), game_t:summary.t, base_rev:h.rev, force:false, summary,
       device:deviceId(), device_name:deviceName(), handoff:true}, {now:true});
     if (r && r.ok === true && Number.isSafeInteger(r.rev) && r.rev > h.rev && tabMine()){
+      const content = await syncContent(attempt.raw);
+      if (!tabMine()) return;
       if (S.seq === seq) passSet(true);
       TAB.rv = r.rev; CLOUD.putAt = Date.now(); CLOUD.lastSave = at; CLOUD.lastSeq = seq;
       CLOUD.receipt = S.seq === seq ? {raw:attempt.raw, rev:r.rev} : null;
-      syncSet(r.saved_at, at, r.rev, seq); cloudEv('handoff', {});
+      syncSet(r.saved_at, at, r.rev, seq, content); cloudEv('handoff', {});
     }
   } catch (e){ if (!attempt.reported) errOp(e, 'SAVE_HANDOFF_FAILED: overleveringen feilet', 'cloud', 'handoff', attempt.local, 'failed', attempt.size); }
 }
