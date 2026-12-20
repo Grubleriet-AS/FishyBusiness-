@@ -1813,7 +1813,9 @@ body.pm #ecdisTop{visibility:hidden}
 #dockFan:has(.dk-row){flex-direction:column;align-items:center} #dockFan .dk-row{display:flex;justify-content:center;gap:6px}
 @media (max-width:560px){.dk-b.off[data-why]::after{max-width:72px;font-size:9px;letter-spacing:-.15px} .dk-b .dk-sub{max-width:96px;font-size:9px}}
 /* the catch as it comes aboard (ui/05j-catchfeed.js, U4): instrument cards at the right over the sea, the spot's kg an hour above them */
-#catchFeed{position:absolute;z-index:5;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 96px);display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;max-width:min(260px,46vw)}
+/* fixed, in the screen's frame like the compass band and the buttons (main{position:fixed}), not the page's: on an iPhone the page's
+   frame can part from the screen's, and the list went up over them (tilbakemelding #1618) */
+#catchFeed{position:fixed;z-index:5;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 96px);display:flex;flex-direction:column;align-items:flex-end;gap:6px;pointer-events:none;max-width:min(260px,46vw)}
 #catchFeed[hidden]{display:none}
 #catchFeed .cf-rate{display:flex;gap:6px;align-items:baseline;padding:6px 12px;border-radius:var(--r-pill);background:var(--s-glass);border:1px solid rgba(238,244,247,.14);color:var(--t-on-dark);font:600 var(--fs-sm) var(--sans);font-variant-numeric:tabular-nums}
 #catchFeed .cf-rate span{color:var(--t-on-dark-2);font-weight:500} #catchFeed .cf-rate b{font-weight:700}
