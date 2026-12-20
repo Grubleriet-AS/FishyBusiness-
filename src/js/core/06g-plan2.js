@@ -277,7 +277,7 @@ function p2LandsToday(o, dayIndex){
   return d === T - 1 || (N < T && (d + 1) % N === 0);
 }
 const P2_SEA = ['sett', 'trekk', 'juks', 'vent', 'sok'];   // the steps that take her to sea
-function planDay(o, H0, st){
+function planDay(o, H0, st, timing){
   st = st || plan2StateOf(o);
   if (p2Sno(o)){ const s2 = Object.assign({}, st, {H:H0}); if (!s2.sno || Math.abs(st.H - H0) > 1) s2.sno = p2SnoState(o, s2); return planDaySno(o, H0, s2); }   // (the snow crab vessel's strings, H3c)
   if (p2Auto(o)) return planDayAuto(o, H0, st);   // (the ocean vessel's autoline, H2c)
@@ -428,10 +428,12 @@ function planDay(o, H0, st){
   // round the clock: the watches of the coming 24 hours
   { let w = plan2Watch(H0); const R = plan2Roles(st); for (let k = 0; k < 2; k++){ const nw = plan2Watch(w.until + 0.01); steps.push({t:w.until, k:'vakt', w:nw.w, who:nw.w === 'A' ? R.A : R.B, until:nw.until}); w = nw; } }
   steps.sort((a, b) => (a.t == null ? 1e9 : a.t) - (b.t == null ? 1e9 : b.t));
-  // (a day with nothing to sail while the gear stands: the hour she must leave to be at the first haul when its soak is up; the engine
-  // waits at the quay until then, plan2NewDay. Before, the day ended at once and the next was laid, cast off and moored, for hours)
-  let idleUntil = null; if (!steps.some(s => P2_SEA.includes(s.k))){ const nd = pending.filter(p => p.due != null); if (nd.length) idleUntil = Math.max(H0 + 5 / 60, Math.min(...nd.map(p => p.due - legH(at, atPort, p.q, null))) - 0.1); }
-  return {t0:H0, steps, end:H0 + 24, home:null, why:['døgndrift: to vakter à ' + DRP2.watch + ' t', 'round the clock: two watches of ' + DRP2.watch + ' h'], skipped, dayMax:24, idleUntil};
+  // Only the engine needs the departure for the first haul. Keep it off the day saved in the coastal vessel's ops.run.
+  if (timing && !steps.some(s => P2_SEA.includes(s.k))){
+    const due = pending.filter(p => p.due != null);
+    if (due.length) timing.idleUntil = Math.max(H0 + 5 / 60, Math.min(...due.map(p => p.due - legH(at, atPort, p.q, null))) - 0.1);
+  }
+  return {t0:H0, steps, end:H0 + 24, home:null, why:['døgndrift: to vakter à ' + DRP2.watch + ' t', 'round the clock: two watches of ' + DRP2.watch + ' h'], skipped, dayMax:24};
 }
 // ---- the day as text: [[clock, no, en], …], one line a step, the skipped places and the reason last
 function planDayText(o, day){

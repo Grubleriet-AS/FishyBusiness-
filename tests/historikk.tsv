@@ -8999,3 +8999,11 @@
 2026-12-20 19:09	claude/trusting-dirac-va84wl	321cc7c+	vhfui	OK	163	lite	samtidig	
 2026-12-20 19:11	claude/trusting-dirac-va84wl	321cc7c+	driftsplan2test	FEIL	117	lite	alene	FEIL S2 three strings stand at the end, and the catch was landed on day 2 and 3 [[['g1', 6], ['g2', 6]], [('2028-03-06', 11), ('2028-03-07', 257), ('2028-03-08'
 2026-12-20 19:14	claude/trusting-dirac-va84wl	321cc7c+	driftsplan2test	OK	128	lite	alene	
+2026-12-20 19:50	codex/893-kystdogn-lokalt	297bc4e56+	skipdrift	OK	244	lite	samtidig	
+2026-12-20 19:50	codex/893-kystdogn-lokalt	297bc4e56+	driftsplan3test	FEIL	120	lite	samtidig	avsluttet med kode 1
+2026-12-20 19:50	codex/893-kystdogn-lokalt	297bc4e56+	havplantest	FEIL	133	lite	samtidig	avsluttet med kode 1
+2026-12-20 19:52	codex/893-kystdogn-lokalt	297bc4e56+	driftsplan2kyst	FEIL	122	lite	samtidig	FEIL boot: Page.wait_for_selector: Timeout 90000ms exceeded.
+2026-12-20 19:52	codex/893-kystdogn-lokalt	297bc4e56+	planlaas_ui	FEIL	136	lite	samtidig	avsluttet med kode 1
+2026-12-20 19:54	codex/893-kystdogn-lokalt	297bc4e56+	fleet2test	FEIL	131	lite	samtidig	avsluttet med kode 1
+2026-12-20 19:54	codex/893-kystdogn-lokalt	297bc4e56+	planstartkai	FEIL	124	lite	samtidig	avsluttet med kode 1
+2026-12-20 20:09	codex/893-kystdogn-lokalt	297bc4e56+	driftsplan2test	FEIL	900	lite	alene	gikk ut på tid

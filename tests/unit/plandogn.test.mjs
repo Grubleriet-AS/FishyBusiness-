@@ -3,6 +3,7 @@
 // «lever» and «ut», so the engine (core/06h-plan2-engine.js) cast off, moored at the plant with an empty hold and laid the next day at
 // once, again and again («Kastet loss fra X. Fortøyd i X.» every few minutes; measured in docs/planer/balanse-redskap.md, B1 20.12.2026:
 // 13 of 536 net days and 13 of 638 line days at the players had an hour or more of it).
+export const scripts = ['js/ui/02-format-state.js'];
 export default function (t){
   const K = t.K; K.set('S', K.newState()); const S = K.get('S'), b = S.boat;
   const keep = {}; for (const n of ['egnSelf', 'egnOrder', 'buyGear', 'drFetch']) keep[n] = K.get(n);
@@ -11,6 +12,15 @@ export default function (t){
   const sea = ['sett', 'trekk', 'juks', 'vent', 'sok'];
   try {
     K.set('egnSelf', egn); K.set('egnOrder', egn);
+    K.ensureFleet();
+    const savedRun = () => {
+      K.save();
+      const saved = JSON.parse(K.get('localStorage').getItem(K.get('KEY')));
+      const ops = saved.fleet.find(v => v.id === saved.cur).ops;
+      t.eq(saved.seq, S.seq, 'siste lagring ble lest tilbake');
+      t.eq(ops.hold, S.ops.hold, 'planen husker hvor lenge båten skal ligge etter innlasting');
+      return ops.run;
+    };
     S.lang = 'no'; S.me = S.cur; S.tut = 0; S.cash = 1e6; S.crew = []; S.energy = 100; b.type = 'sjark'; K.applyVessel();
     globalThis.fmt = globalThis.fmt || String; globalThis.kr = globalThis.kr || String; globalThis.hm = globalThis.hm || String;
     const M = K.portById('botnhamn'), F = {x:M.p.x + 4, y:M.p.y};
@@ -55,14 +65,17 @@ export default function (t){
     // it is time to go out for the haul (before: cast off, moored, new day, for hours)
     { const o = fresh('garn'); o.on = true; S.crew = [{name:'A B', fatigue:0}, {name:'C D', fatigue:0}];
       S.sets = [{vid:S.cur, kind:'garn', n:10, fid:'f1', id:'w1', a:{x:F.x, y:F.y}, b:{x:F.x + 0.3, y:F.y}, tSet:S.t - 4 * 60}];
-      const d = K.planDay(o, H, K.plan2State(o));
+      const timing = {}, d = K.planDay(o, H, K.plan2State(o), timing);
       t.ok(!ks(d).some(k => sea.includes(k)), 'garna står, og ståtida er ute om 20 timer: dagen har ingenting å seile', ks(d));
-      t.ok(d.idleUntil > H + 1 && d.idleUntil < H + 20, 'dagen sier når båten må gå for å rekke trekkingen', {idleUntil:d.idleUntil, H});
+      t.ok(timing.idleUntil > H + 1 && timing.idleUntil < H + 20, 'dagen sier når båten må gå for å rekke trekkingen', {idleUntil:timing.idleUntil, H});
       K.plan2NewDay(o, H);
       t.ok(!S.plan && b.status === 'port', 'motoren blir liggende ved kaia', {plan:!!S.plan, st:b.status});
-      t.ok(o.run.wait && o.run.wait.k === 'idle' && Math.abs(o.run.wait.until - d.idleUntil) < 0.01, 'og venter til den timen', o.run.wait);
+      t.ok(o.run.wait && o.run.wait.k === 'idle' && Math.abs(o.run.wait.until - timing.idleUntil) < 0.01, 'og venter til den timen', o.run.wait);
+      const saved = savedRun();
+      t.ok(!('idleUntil' in saved.day), 'garna står: ingen ekstra trekketid i den lagrede kystdagen');
+      t.eq(saved.wait.until, o.run.wait.until, 'den vanlige ventetiden følger med i lagringen');
       // the day laid at that hour has the haul in it
-      const d2 = K.planDay(o, d.idleUntil, K.plan2State(o));
+      const d2 = K.planDay(o, timing.idleUntil, K.plan2State(o));
       t.ok(ks(d2).includes('trekk'), 'dagen som legges da, trekker garna', ks(d2));
       S.sets = []; S.crew = []; }
     // 6. as before: nets aboard and nothing in the sea, the day sets them and ends at the plant; baited tubs are set, with no bait bought
@@ -90,6 +103,7 @@ export default function (t){
       // at the quay the day still waits for your rest, as before
       const o2 = fresh('garn'); o2.on = true; S.pgear.nets = [{id:'n1', n:10, cond:1, max:1}]; S.energy = 40;
       K.plan2NewDay(o2, H);
+      t.ok(!('idleUntil' in savedRun().day), 'garn om bord: heller ikke et tomt ventetidspunkt i den lagrede kystdagen');
       t.ok(o2.run.wait && o2.run.wait.k === 'energy', 'ved kaia venter dagen fortsatt på hvilen din', o2.run.wait);
       S.crew = []; S.energy = 100; }
     // 9. four tubs stand with 22 hours left of their soak, four more are being baited for the empty field and are ready in two hours:
@@ -98,8 +112,8 @@ export default function (t){
       o.places.push({id:'f2', k:'felt', x:F.x, y:F.y + 2, n:4, soak:24, lk:'hyse'});
       S.sets = [{vid:S.cur, kind:'line', lk:'hyse', n:4, hooks:1200, fid:'f1', id:'w2', a:{x:F.x, y:F.y}, b:{x:F.x + 0.3, y:F.y}, tSet:S.t - 2 * 60}];
       S.pgear.shore.push({kind:'egnself', lk:'hyse', n:4}); S.jobs = [{until:S.t + 120}];
-      const d = K.planDay(o, H, K.plan2State(o));
-      t.ok(!ks(d).some(k => sea.includes(k)) && d.idleUntil > H + 15, 'fire stamper står, fire egnes: dagen har ingenting å seile før trekket om et knapt døgn', {k:ks(d), idleUntil:d.idleUntil - H});
+      const timing = {}, d = K.planDay(o, H, K.plan2State(o), timing);
+      t.ok(!ks(d).some(k => sea.includes(k)) && timing.idleUntil > H + 15, 'fire stamper står, fire egnes: dagen har ingenting å seile før trekket om et knapt døgn', {k:ks(d), idleUntil:timing.idleUntil - H});
       K.plan2NewDay(o, H);
       t.ok(o.run.wait && o.run.wait.k === 'idle' && o.run.wait.until > H + 1.9 && o.run.wait.until < H + 2.2, 'planen våkner når egningen er ferdig om to timer, ikke når trekket forfaller', o.run.wait && o.run.wait.until - H);
       S.sets = []; S.jobs = []; }

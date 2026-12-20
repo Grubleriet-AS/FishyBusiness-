@@ -489,7 +489,7 @@ function plan2Spent(o, H){
 }
 const P2_KAI = new WeakSet();   // the runs that only do the chores at the quay (plan2NewDay); not saved
 function plan2NewDay(o, H){
-  const st = plan2State(o), day = planDay(o, H, st), r0 = o.run;
+  const st = plan2State(o), timing = {}, day = planDay(o, H, st, timing), r0 = o.run;
   o.run = {day, i:0, t0:H, dayN:(r0 && r0.dayN || 0) + 1, cost0:S.stats.costs, trip:null, wait:day.auto && r0 && r0.wait && (r0.wait.k === 'wx' || (day.sno && r0.wait.k === 'idle')) ? r0.wait : null, closed:null};   // (the ocean vessel's wait for the weather is said once while it lasts, H2c; the snow crab's wait for the season, the quota or the soak too, H3c)
   if (o.t0 == null) o.t0 = S.t;
   // (the ocean vessel's hold past DRP2.hav.full when the day is laid, not in the middle of a trip (plan2Sea): the same word to the player, once
@@ -511,7 +511,10 @@ function plan2NewDay(o, H){
     const eg = day.steps.find(s => s.k === 'egning'); if (eg) plan2Egn(o, eg);
     const egn = p2Kind(o) === 'line' && !!S.pgear && S.pgear.shore.some(j => j.kind === 'egnself' || (j.kind === 'egn' && j.ready > S.t)), one = a => [...new Set(a)].join('; ');   // (the tubs away being baited; a reason once, not once a field)
     const why = one(day.skipped.map(x => x.no)) || day.why[0], whyEn = one(day.skipped.map(x => x.en)) || day.why[1];
-    o.run.i = day.steps.length; plan2Wait(o, 'idle', egn ? 'Lina egnes nå, og settes på neste tur.' : 'Ikke noe å gjøre i dag: ' + why + '.', egn ? 'The line is being baited now, and goes out on the next trip.' : 'Nothing to do today: ' + whyEn + '.', kai && egn && jobsDone() ? Math.min(day.idleUntil != null ? day.idleUntil : Infinity, Math.max(H + 5 / 60, jobsDone() / 60 + 1 / 60)) : day.idleUntil != null ? day.idleUntil : plan2NextDep(o, H + 0.5, H + 0.5)); return;   // (the snow crab's day says when, H3c; at the quay round the clock the baiting done or the haul due, whichever comes first)
+    // Snow crab days already carry their own deadline. At the coastal quay, wake for the haul or the baiting, whichever comes first.
+    const idleUntil = day.sno ? day.idleUntil : timing.idleUntil, done = kai && egn && jobsDone();
+    const until = done ? Math.min(idleUntil ?? Infinity, Math.max(H + 5 / 60, done / 60 + 1 / 60)) : idleUntil ?? plan2NextDep(o, H + 0.5, H + 0.5);
+    o.run.i = day.steps.length; plan2Wait(o, 'idle', egn ? 'Lina egnes nå, og settes på neste tur.' : 'Ikke noe å gjøre i dag: ' + why + '.', egn ? 'The line is being baited now, and goes out on the next trip.' : 'Nothing to do today: ' + whyEn + '.', until); return;
   }
   o.hold = 0; plan2Decide(o, H);
 }
