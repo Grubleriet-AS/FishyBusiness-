@@ -82,6 +82,14 @@ def part_name(name):
     return m.group(1) if m else ''
 
 
+def name_plan(name):
+    """The tests in a part's own name, «del (3d-3, a b c)» → [a, b, c]; None when GitHub has cut the name («…») or it has no
+    list: then the plan is not known from the name, and must not be guessed."""
+    m = re.match(r'^[a-z-]+ \(([A-Za-z0-9_-]+), ([^)]*)\)$', name)
+    if not m or '...' in name or '…' in name: return None
+    return m.group(2).split() or None
+
+
 def modus(run, jobs):
     """natt, uke or prove for a run of the regression: a trial on a pull request, the week when a part draws 3D or measures time."""
     if run.get('event') == 'pull_request': return 'prove'
@@ -245,6 +253,25 @@ def add_run(acc, run, jobs):
         for k, v in split_steps(j).items(): acc['steps'][k] += v / 60.0
 
 
+def tally(acc, j, res, logplan):
+    """One part of the regression into the account: its plan against the results it left. The plan is the results only when the
+    part's test step itself finished well; else the tests in the part's name, else its log (logplan(job), only for a part that
+    ran: one cancelled while it waited for a machine has no log). Returns why the part could not be counted, or ''."""
+    if test_step_ok(j) and res: plan = list(res)
+    else:
+        plan = name_plan(j['name'])
+        if plan is None and j.get('started_at') and billed(j): plan = logplan(j)
+        if plan is None:
+            acc['plan_unknown'] += 1
+            return 'planen kunne ikke leses (navnet er kuttet, og delen har ingen logg); delen er ikke med i andelen'
+    np_, ng, nr, nl = count_part(plan, res)
+    acc['planned'] += np_; acc['result'] += ng; acc['red'] += nr; acc['les'] += nl
+    if ng < np_:
+        if j.get('conclusion') in ('cancelled', 'timed_out'): acc['norun_cut'] += np_ - ng; acc['cut_parts'] += 1
+        else: acc['norun_other'] += np_ - ng
+    return ''
+
+
 def regresjon(hub, a, b, note):
     out = {'natt': empty(), 'uke': empty(), 'prove': empty()}
     for run in hub.runs(WF['regresjon'], a, b):
@@ -257,24 +284,15 @@ def regresjon(hub, a, b, note):
         art = hub.artifacts(run, 'logg-*')
         latest = {}
         for j in jobs:   # (the last attempt of each part is the one whose results stand)
-            if job_group(j['name']) == 'del' and j.get('started_at') and j.get('conclusion') != 'skipped':
-                p = part_name(j['name'])
+            # (a part cancelled while it waited for a machine never started, and is still a part of the plan: its tests did not run)
+            if job_group(j['name']) == 'del' and j.get('conclusion') != 'skipped':
+                p = part_name(j['name']) or 'uten-navn-%d' % j['id']
                 if p not in latest or (j.get('run_attempt') or 1) >= (latest[p].get('run_attempt') or 1): latest[p] = j
         for p, j in sorted(latest.items()):
             res = parse_results(os.path.join(art, 'logg-' + p)); acc['parts'] += 1
             for t, sek in parse_secs(os.path.join(art, 'logg-' + p)).items(): acc['tid'].setdefault(t, []).append(sek)
-            # (a part whose test step did not finish well may have stopped half-way: its plan is read from its log, never from
-            # what it happened to leave results for)
-            if test_step_ok(j) and res: plan = list(res)
-            else:
-                plan = hub.planned(j)
-                if plan is None:
-                    acc['plan_unknown'] += 1; note.append('%s %d, del %s: planen kunne ikke leses (loggen er borte); delen er ikke med i andelen' % (m, run['id'], p)); continue
-            np_, ng, nr, nl = count_part(plan, res)
-            acc['planned'] += np_; acc['result'] += ng; acc['red'] += nr; acc['les'] += nl
-            if ng < np_:
-                if j.get('conclusion') in ('cancelled', 'timed_out'): acc['norun_cut'] += np_ - ng; acc['cut_parts'] += 1
-                else: acc['norun_other'] += np_ - ng
+            why = tally(acc, j, res, hub.planned)
+            if why: note.append('%s %d, del %s: %s' % (m, run['id'], p, why))
     return out
 
 
@@ -457,6 +475,16 @@ def selftest():
     with tempfile.TemporaryDirectory() as d:
         open(os.path.join(d, 'del.log'), 'w').write('LES  simday        300 s  uten 3D  · tall\nOK   first          10 s  uten 3D  · 1 OK\n')
         ok(parse_results(d) == {'simday': 'LES', 'first': 'OK'} and parse_secs(d) == {'simday': 300.0, 'first': 10.0}, 'parse_results: LES is read from the log as its own status')
+    ok(name_plan('del (3d-3, sp44shot trytest gfxtest)') == ['sp44shot', 'trytest', 'gfxtest'] and name_plan('del (lite-3, regnrtest r4test tutdrift ma...') is None and name_plan('del') is None and name_plan('plan') is None,
+       'name_plan: the tests from a whole name, never from one GitHub has cut')
+    acc3 = empty(); nolog = lambda job: None
+    tally(acc3, st('success', 'success'), {'first': 'OK'}, nolog)
+    tally(acc3, {'name': 'del (3d-2, second)', 'conclusion': 'cancelled', 'started_at': None, 'completed_at': '2026-12-01T00:10:00Z', 'steps': []}, {}, nolog)
+    ok([acc3['planned'], acc3['result'], acc3['norun_cut'], acc3['cut_parts']] == [2, 1, 1, 1], 'tally: a part cancelled before it got a machine is half the plan not run  ' + json.dumps([acc3['planned'], acc3['result'], acc3['norun_cut']]))
+    why = tally(acc3, {'name': 'del (lite-3, a b c...', 'conclusion': 'cancelled', 'started_at': None, 'completed_at': None, 'steps': []}, {}, nolog)
+    ok(why and acc3['plan_unknown'] == 1 and acc3['planned'] == 2, 'tally: a part whose plan cannot be read is said to be unknown, never left out in silence')
+    acc4 = empty(); tally(acc4, st('failure', 'failure'), {'a': 'OK'}, lambda job: ['a', 'b'])
+    ok([acc4['planned'], acc4['result'], acc4['norun_other']] == [2, 1, 1], 'tally: a failed test step takes its plan from the name or the log, never from the results it left')
     acc2 = empty(); acc2['tid'] = {'a': [60.0, 180.0], 'b': [60.0]}
     ok(slowest('x', acc2)[4:6] == ['| `a` | 2,0 | 66,7 % | 2 |', '| `b` | 1,0 | 33,3 % | 1 |'], 'slowest: the mean per run, largest first, with its share')
     acc = empty()
@@ -464,7 +492,7 @@ def selftest():
                                                       j('del (lite-1, a)', '2026-12-01T00:02:00Z', '2026-12-01T00:12:30Z', steps=[('The tests (lite-1)', '2026-12-01T00:03:00Z', '2026-12-01T00:12:00Z')])])
     ok(acc['runs'] == 1 and acc['jobs'] == 2 and acc['jobmin'] == 12 and acc['groups'] == {'plan': 1, 'del': 11} and acc['wall'] == [12.5] and acc['queue'] == [0.5, 2.0] and acc['steps']['test'] == 9.0,
        'add_run: minutes per job rounded up, wall from first created to last finished, queue per job  ' + json.dumps([acc['jobmin'], acc['wall'], acc['queue']]))
-    print('%d OK, %d FEIL' % (21 - len(bad), len(bad)))
+    print('%d OK, %d FEIL' % (25 - len(bad), len(bad)))
     return 1 if bad else 0
 
 
