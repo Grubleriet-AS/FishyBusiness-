@@ -92,5 +92,22 @@ export default function (t){
       K.plan2NewDay(o2, H);
       t.ok(o2.run.wait && o2.run.wait.k === 'energy', 'ved kaia venter dagen fortsatt på hvilen din', o2.run.wait);
       S.crew = []; S.energy = 100; }
+    // 9. four tubs stand with 22 hours left of their soak, four more are being baited for the empty field and are ready in two hours:
+    // she waits for the baiting, not for the haul (before: the hour of the haul won, and the baited tubs lay ashore for most of a day)
+    { const o = fresh('line'); o.on = true; o.places[0].n = 4; o.places[0].soak = 24;
+      o.places.push({id:'f2', k:'felt', x:F.x, y:F.y + 2, n:4, soak:24, lk:'hyse'});
+      S.sets = [{vid:S.cur, kind:'line', lk:'hyse', n:4, hooks:1200, fid:'f1', id:'w2', a:{x:F.x, y:F.y}, b:{x:F.x + 0.3, y:F.y}, tSet:S.t - 2 * 60}];
+      S.pgear.shore.push({kind:'egnself', lk:'hyse', n:4}); S.jobs = [{until:S.t + 120}];
+      const d = K.planDay(o, H, K.plan2State(o));
+      t.ok(!ks(d).some(k => sea.includes(k)) && d.idleUntil > H + 15, 'fire stamper står, fire egnes: dagen har ingenting å seile før trekket om et knapt døgn', {k:ks(d), idleUntil:d.idleUntil - H});
+      K.plan2NewDay(o, H);
+      t.ok(o.run.wait && o.run.wait.k === 'idle' && o.run.wait.until > H + 1.9 && o.run.wait.until < H + 2.2, 'planen våkner når egningen er ferdig om to timer, ikke når trekket forfaller', o.run.wait && o.run.wait.until - H);
+      S.sets = []; S.jobs = []; }
+    // 10. the mark for «the chores at the quay are being done» is not in what is saved for the player
+    { const o = fresh('line'); S.pgear.lines.hyse.n = 8; o.on = true;
+      let seen = null;   // (the run as it is while the chores are done: read when the bait is bought)
+      K.set('buyGear', (what, k, kg) => { seen = Object.keys(o.run); S.pgear.bait[k] = (S.pgear.bait[k] || 0) + kg; return null; });
+      K.plan2NewDay(o, H);
+      t.eq(seen && seen.filter(k => !['day', 'i', 't0', 'dayN', 'cost0', 'trip', 'wait', 'closed'].includes(k)), [], 'turen som lagres, har ingen nye felt mens arbeidet ved kaia gjøres', seen); }
   } finally { for (const n in keep) K.set(n, keep[n]); S.ops = null; S.plan = null; }
 }

@@ -1379,7 +1379,7 @@ Driftsplan 2: the day is the plan (26.10.2026, docs/planer/driftsplan-2/02-desig
   - 488 `p2Kits()`
   - 489 `plan2Check(o, st)`
 
-## `src/js/core/06h-plan2-engine.js` (807 linjer)
+## `src/js/core/06h-plan2-engine.js` (809 linjer)
 
 Driftsplan 2, part 2: the engine (26.10.2026, docs/planer/driftsplan-2/02-design.md chapter 2). It follows the day that planDay
 
@@ -1434,22 +1434,22 @@ Driftsplan 2, part 2: the engine (26.10.2026, docs/planer/driftsplan-2/02-design
   - 460 `p2DayEnd(d)`
   - 462 `plan2Boundary(o, H)`
   - 481 `plan2Spent(o, H)`
-  - 490 `plan2NewDay(o, H)`
-  - 517 `plan2CostDay(o, r)`
-  - 520 `plan2Caught(o, tr)`
-  - 521 `plan2StatDay(o, d)`
-- **522** a trip: the steps from i0 to the next port call, as waypoints on the kept legs
-  - 523 `plan2Trip(o, D, i0)`
-  - 612 `plan2JobsHold()`
-  - 614 `plan2Go(o, H, i0)`
-  - 668 `plan2Sea(o, H)`
-  - 722 `plan2WorkStop(o, H, W, hs)`
-  - 733 `plan2WorkWait(o, H, wx, pts, port)`
-  - 744 `plan2Landed(pid, k)`
-  - 753 `plan2Report(pid, kg, total, landed)`
-  - 767 `plan2Bait(o, s)`
-  - 787 `plan2Egn(o, s)`
-  - 794 `plan2WatchTick(H)`
+  - 491 `plan2NewDay(o, H)`
+  - 519 `plan2CostDay(o, r)`
+  - 522 `plan2Caught(o, tr)`
+  - 523 `plan2StatDay(o, d)`
+- **524** a trip: the steps from i0 to the next port call, as waypoints on the kept legs
+  - 525 `plan2Trip(o, D, i0)`
+  - 614 `plan2JobsHold()`
+  - 616 `plan2Go(o, H, i0)`
+  - 670 `plan2Sea(o, H)`
+  - 724 `plan2WorkStop(o, H, W, hs)`
+  - 735 `plan2WorkWait(o, H, wx, pts, port)`
+  - 746 `plan2Landed(pid, k)`
+  - 755 `plan2Report(pid, kg, total, landed)`
+  - 769 `plan2Bait(o, s)`
+  - 789 `plan2Egn(o, s)`
+  - 796 `plan2WatchTick(H)`
 
 ## `src/js/core/06i-plan2-sno.js` (235 linjer)
 
