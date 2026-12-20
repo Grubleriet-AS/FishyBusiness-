@@ -1004,8 +1004,10 @@ function turHour(){
   if (Object.keys(T.rep || {}).length) try { turAsk(T); } catch (e){ console.warn('turAsk', e); }
   if (S.boat.status === 'sailing' || S.boat.status === 'fishing') L[d] = (L[d] || 0) + 1;   // the sea hours for the player's own rate (turOwn)
   for (const k in L) if (+k < d - 15) delete L[k];
-  // the freight of a mission that has ended (a save from before 20.12.2026: one ended while another boat was bound kept it, #1540)
-  const keep = c => !T.done.some(x => x.id === c.tur) || T.act.some(m => m.id === c.tur);
+  // the freight of a board mission that has ended (a save from before 20.12.2026: one ended while another boat was bound kept it, #1540).
+  // The board numbers its missions (++T.seq), so a numbered one not among those under way has ended, also once T.done (the last 20) has
+  // let it go; the race's tasks ('L…:n') and freight with no number (the 3D tests put some aboard) stay
+  const keep = c => typeof c.tur !== 'number' || T.act.some(m => m.id === c.tur);
   for (const v of S.fleet && S.fleet.length ? S.fleet : [{id:S.cur}]){ const C = vget(v, 'cargo'); if (C && !C.every(keep)){ if (v.id === S.cur) S.cargo = C.filter(keep); else v.cargo = C.filter(keep); } }
   for (const m of T.act.slice()) if (m.due && S.t > m.due){
     // an order out of time is the orders' own to end and tell (ordersTick); once it has, the mission goes with it
