@@ -1,0 +1,43 @@
+"""The software renderer of the 3D tests, chosen in one place (#405, 20.12.2026; tests/_env.py gl_args and KYST_GL).
+1. gl_args: without KYST_GL a test's arguments are untouched; with it, a test that asked for a software renderer gets that
+   renderer's flags and keeps its other arguments in their order; a test that asked for none (no 3D) gets none.
+2. The browser started as a 3D test starts it draws with the renderer asked for: SwiftShader by default, llvmpipe with
+   KYST_GL=mesa. With KYST_GL set, _env writes one «gl:» line with the renderer the browser got.
+3. An unknown KYST_GL stops the test before it starts a browser.
+Seen red: with GL_FLAGS['mesa'] set to SwiftShader's flags, KYST_GL=mesa gives «FEIL gl: ba om mesa, fikk … SwiftShader» from _env
+and a red check 2 here; with the swap in gl_args taken out, check 1 is red.
+Prints OK or FEIL per check."""
+from _env import GL, GL_FLAGS, GL_SAYS, GL_ASK, gl_args, HERE
+import asyncio, json, os, subprocess, sys
+from playwright.async_api import async_playwright
+
+SWIFT = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']
+
+
+def check(ok, what, extra=''):
+    print(('OK  ' if ok else 'FEIL') + ' ' + what + (('  ' + json.dumps(extra, ensure_ascii=False, default=str)[:400]) if extra != '' else ''), flush=True)
+
+
+async def main():
+    both = SWIFT + ['--disable-gpu-compositing', '--enable-precise-memory-info']
+    check(gl_args(both, '') == both and gl_args(None, '') == [] and gl_args(['--disable-gpu-compositing'], '') == ['--disable-gpu-compositing'], '1. without KYST_GL the arguments are untouched')
+    check(gl_args(both, 'mesa') == ['--disable-gpu-compositing', '--enable-precise-memory-info', '--use-angle=gl-egl', '--ignore-gpu-blocklist'],
+          '1. with mesa a 3D test gets Mesa\'s flags and keeps its other arguments in their order', gl_args(both, 'mesa'))
+    check(gl_args(['--disable-gpu-compositing', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'], 'mesa') == ['--disable-gpu-compositing', '--use-angle=gl-egl', '--ignore-gpu-blocklist'],
+          '1. the older flag (--use-gl=swiftshader) is swapped too')
+    check(gl_args(['--disable-gpu-compositing'], 'mesa') == ['--disable-gpu-compositing'] and gl_args(None, 'mesa') == [] and gl_args(['--ignore-gpu-blocklist'], 'mesa') == ['--ignore-gpu-blocklist'],
+          '1. a test that asked for no software renderer gets none')
+    check(gl_args(both, 'swiftshader') == ['--disable-gpu-compositing', '--enable-precise-memory-info'] + SWIFT, '1. swiftshader asked for by name gives SwiftShader\'s flags')
+    check(not any('swiftshader' in a for a in GL_FLAGS['mesa']) and sorted(GL_SAYS) == sorted(GL_FLAGS), '1. Mesa\'s flags name no SwiftShader, and each renderer has the name the browser says')
+
+    want = GL or 'swiftshader'
+    async with async_playwright() as p:
+        br = await p.chromium.launch(args=SWIFT)
+        pg = await br.new_page(); got = await pg.evaluate(GL_ASK)
+        check(GL_SAYS[want].lower() in got.lower(), '2. started as a 3D test starts it, the browser draws with ' + want, got)
+        await br.close()
+
+    r = subprocess.run([sys.executable, '-c', 'import _env'], cwd=HERE, env=dict(os.environ, KYST_GL='tull'), capture_output=True, text=True)
+    check(r.returncode != 0 and 'KYST_GL=tull' in (r.stdout + r.stderr), '3. an unknown KYST_GL stops the test', (r.stdout + r.stderr)[-120:])
+
+asyncio.run(main())

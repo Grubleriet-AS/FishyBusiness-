@@ -377,6 +377,10 @@ for _f in ('src/js/view3d/08-plants.js', 'src/js/view3d/13-instruments.js', 'src
 LITE += ['csptest']
 COVER['tests/csptest.py'] = ['csptest']; COVER['tests/_env.py'] = COVER.get('tests/_env.py', []) + ['csptest', 'boottest']
 COVER['tools/server/Caddyfile'] = COVER.get('tools/server/Caddyfile', [])
+# #405 (20.12.2026): the software renderer of the 3D tests chosen in one place (tests/_env.py gl_args, KYST_GL=mesa). gltest checks the
+# swap of the flags and that the browser draws with the renderer asked for. Without 3D of the game, so LITE. On lines of their own
+LITE += ['gltest']
+COVER['tests/gltest.py'] = ['gltest']; COVER['tests/_env.py'] = COVER.get('tests/_env.py', []) + ['gltest']
 for _f in ('build.mjs', 'src/js/errtrap.js', 'src/data/cloud.json', 'src/index.html'):
     COVER[_f] = COVER.get(_f, []) + ['csptest']
 # the opening's funnel from the saves (01.12.2026): the server's sum for admin (and the summary the game sends, guesttest, cloudtest)
