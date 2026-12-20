@@ -1,6 +1,6 @@
 # Balansen mellom redskapene, og bestanden (plan 20.12.2026)
 
-Status: **B1 (den spilte uka) er målt 20.12.2026 og står under «B1: den spilte uka (målt 20.12.2026)». Ingenting i spillet er endret, og ingenting endres før Jonas har sett funnene og anbefalingene der.** Slipp-PR #833 venter fortsatt. Valgene V1–V4 er bekreftet som A (Codex' svar 20.12.2026, limt inn av Jonas).
+Status: **B1 (den spilte uka) er målt 20.12.2026. Feilene i døgndriften som målingen fant, er rettet og flettet inn i arbeidsgrenen 20.12.2026 (PR #893, flettingen `9ce9254`, etter Codex' ja for `b9466dc`; Codex' egen retting #899 er med): på testadressen, ikke sluppet.** Kontrollmålingen av gammel og ny line er gjort (354 uker, under «Feilene i døgndriften rettet, og kontrollmålingen»). Ingenting annet i spillbalansen er endret. **Neste, i Jonas' rekkefølge (20.12.2026):** hans avgjørelse om slipp-PR #833 (lineløftet; anbefalt sluppet), så B2, resten av B1, B4, B3 og B5–B7. Jonas 20.12.2026: «Ingen produksjonsutrulling ennå. La #833 og de øvrige åpne punktene stå urørt inntil videre.» Valgene V1–V4 er bekreftet som A (Codex' svar 20.12.2026, limt inn av Jonas).
 
 ## Hva det ble bedt om
 
@@ -406,6 +406,7 @@ Fire av seks går opp og to ned; samlet er medianen lik (11 900 før, 11 600 ett
 - **Samme stillstand på sjøen i døgndrift rammet også juksa** (2 av 30 uker på havsjarken, 56–57 timer) og lina (1 av 60); den tredje rettingen gjelder alle redskapene.
 - **Dagdriftens hvile:** 11–17 timer i uka «må hvile før dagen kan begynne» på den brukte hurtigsjarken og den brede sjarken med line; det er regelen for hvile, ikke en feil, men det hører hjemme i tidsregnskapet.
 - **Dagsteksten i døgndrift** sier «Leverer i … når lasten er full», mens motoren går til mottaket når døgnets arbeid er gjort.
+- **To sjekker i eksisterende tester er ustabile** (sett 20.12.2026, ikke rørt; å endre en eksisterende test krever Jonas' ja): S2 i `tests/driftsplan2test.py` («three strings stand at the end»: et garnsett tapt i været i dagdrift, rød én gang og grønn på neste kjøring, også rød på grenen `claude/awesome-cori-8zttqj` samme dag), og «juksa med alle i arbeid: han på 80 jukser videre» i `tests/unit/hvilesjo.test.mjs` (rød én gang i en hel kjøring av enhetstestene, grønn alene to ganger og i de hele kjøringene før og etter; årsaken er ikke undersøkt).
 
 ## Antatt og usikkert
 
