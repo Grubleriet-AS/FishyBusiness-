@@ -1,0 +1,38 @@
+OK   the trace is there (DSB_ERRTRAP.spor)
+FEIL the crash goes with the dead page's session (meta.sid) and its trace from the pulse  []
+FEIL the buffer keeps N, the oldest goes first; numbers rounded; what is read is a copy  [[294.1, "catchup", 10, 12], [294.1, "k:t6", 6], [294.1, "k:t7", 7], [294.1, "k:t8", 8], [294.1, "k:t9", 9], [294.1, "k:t10", 10], [294.1, "k:t11", 11], [294.1, "k:t12", 12], [294.1, "k:t13", 13], [294.1, "k:t14", 14], [294.1, "k:t15", 15], [294.1, "k:t16", 16], [294.1, "k:t17", 17], [294.1, "k:t18", 18], [294.1, "k:t19", 19], [294.1, "k:t20", 20], [294.1, "k:t21", 21], [294.1, "k:t22", 22], [294.1, "k:t23", 23], [294.1, "k:t24", 24], [294.1, "k:t25", 25], [294.1, "k:t26", 26], [294.1, "k:t27", 27], [294.1, "k:t28", 28], [294.1, "k:t29", 29], [294.1, "k:t30", 30], [294.1, "k:t31", 31], [294.1,
+OK   an unknown code is kept as «?» («k:?», «telefon:?»), the same button again is one entry that counts  [[294.1, "?"], [294.1, "k:?"], [294.1, "telefon:?"], [294.1, "k:rep", 3]]
+Traceback (most recent call last):
+  File "/tmp/autofix-base-s4qyqs4i/tests/sportest.py", line 171, in <module>
+    asyncio.run(main())
+  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/asyncio/runners.py", line 190, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/asyncio/base_events.py", line 654, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/tmp/autofix-base-s4qyqs4i/tests/sportest.py", line 92, in main
+    await pg.click('#sporBox button.ph-btn'); await pg.click('#sporBox [data-pa=sportestgo]')
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/playwright/async_api/_generated.py", line 11067, in click
+    await self._impl_obj.click(
+  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/playwright/_impl/_page.py", line 889, in click
+    return await self._main_frame._click(**locals_to_params(locals()))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/playwright/_impl/_frame.py", line 594, in _click
+    await self._channel.send("click", self._timeout, locals_to_params(locals()))
+  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/playwright/_impl/_connection.py", line 76, in send
+    return await self._connection.wrap_api_call(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/playwright/_impl/_connection.py", line 632, in wrap_api_call
+    raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+playwright._impl._errors.TimeoutError: Page.click: Timeout 120000ms exceeded.
+Call log:
+  - waiting for locator("#sporBox button.ph-btn")
+    - locator resolved to <button type="button" class="ph-btn">Hemmelig Blåskjell</button>
+  - attempting click action
+    - waiting for element to be visible, enabled and stable
+
