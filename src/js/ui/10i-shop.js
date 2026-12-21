@@ -151,6 +151,9 @@ async function shopGo(k, extra){
 // the yard done now, on the boat aboard: the yard jobs running are finished, or with none a credit is kept. Returns the jobs finished
 function shopYard(){ let n = 0; for (const j of S.jobs || []) if (YARD_KINDS.includes(j.kind) && j.until != null && j.until > S.t){ j.until = S.t; n++; }
   if (!n) S.yardCredit = (S.yardCredit || 0) + 1; return n; }
+// was this «Ferdig nå» bought by itself for a job that ran (the product verft_na, paid)? Only then can «the job was done before the
+// purchase came» be true: one from the starter pack or a hatch of the calendar (steg 270) came with no job to finish
+const yardAlone = g => g.product === SHOP_PRODUCT.yard && !(g.data || {}).comp;
 // what the server has granted and the game has not given yet: given now, and the server told. Each gift leaves a line for the
 // confirmation (SHOP.rc, shopThanks): what it did, and on which boat
 function shopGive(g, srv){
@@ -160,8 +163,8 @@ function shopGive(g, srv){
   if (d.give === 'trim' && BOOSTS[d.k]) return withVessel(v, () => { const B = BOOSTS[d.k], w = trimWords(d.k, trimSet(d.k)); log(w.no, w.en); say(w.no, w.en); return B[S.lang === 'en' ? 'en' : 'no']; });
   // (nothing left to finish when it came, the job done during the payment: kept as a credit for the next yard job, YARD_NOW_MIN)
   if (d.give === 'yard') return withVessel(v, () => { const n = shopYard();
-    const no = n ? 'Verftet gjorde ' + (n > 1 ? n + ' jobber' : 'jobben') + ' på «' + S.boatName + '» ferdig med én gang.' : 'Jobben på «' + S.boatName + '» ble ferdig før kjøpet kom fram. «Ferdig nå» ligger klar og gjør neste verftsjobb ferdig med én gang.',
-      en = n ? 'The yard finished ' + (n > 1 ? n + ' jobs' : 'the job') + ' on the «' + S.boatName + '» straight away.' : 'The job on the «' + S.boatName + '» was done before the purchase came. «Done now» is kept and finishes the next yard job at once.';
+    const no = n ? 'Verftet gjorde ' + (n > 1 ? n + ' jobber' : 'jobben') + ' på «' + S.boatName + '» ferdig med én gang.' : (yardAlone(g) ? 'Jobben på «' + S.boatName + '» ble ferdig før kjøpet kom fram. ' : '') + '«Ferdig nå» ligger klar og gjør neste verftsjobb ferdig med én gang.',
+      en = n ? 'The yard finished ' + (n > 1 ? n + ' jobs' : 'the job') + ' on the «' + S.boatName + '» straight away.' : (yardAlone(g) ? 'The job on the «' + S.boatName + '» was done before the purchase came. ' : '') + '«Done now» is kept and finishes the next yard job at once.';
     log(no, en); say(no, en); return shopL('Verftet er ferdig', 'The yard is done'); });
   if (d.give === 'skip' && SKIP[d.k]){ const nm = giveSkip(d.k);   // Skippertak, for the whole fleet (core/15-energy.js)
     if (nm){ const h = Math.max(0, (S.skip.until - boostT()) / 60), r = fmt(h / GAME_RATE, h / GAME_RATE < 10 ? 1 : 0); say('Du og mannskapet på hele flåten er uthvilt i ' + fmt(h, 0) + ' timer (' + r + ' timer i virkeligheten), også på driftsplanene.', 'You and the crews of the whole fleet are rested for ' + fmt(h, 0) + ' hours (' + r + ' hours in real life), on the operations plans too.'); }
@@ -385,8 +388,8 @@ function srvApply(st){
     for (const g of ys) if (isNew(g)){ given.push(g.id); seen[g.id] = wn; if (g.data.imp) continue; const v = (S.fleet || []).find(x => x.id === g.data.boat) || curVessel();
       withVessel(v, () => { let n = 0; for (const j of S.jobs || []) if (YARD_KINDS.includes(j.kind) && j.until != null && j.until > S.t){ j.until = S.t; n++; }
         if (n){ const i = S.yardSrv.indexOf(g.id); if (i >= 0) S.yardSrv.splice(i, 1); S.yardCredit = S.yardSrv.length; q.push(g.id); }
-        const no = n ? 'Verftet gjorde ' + (n > 1 ? n + ' jobber' : 'jobben') + ' på «' + S.boatName + '» ferdig med én gang.' : 'Jobben på «' + S.boatName + '» ble ferdig før kjøpet kom fram. «Ferdig nå» ligger klar og gjør neste verftsjobb ferdig med én gang.',
-          en = n ? 'The yard finished ' + (n > 1 ? n + ' jobs' : 'the job') + ' on the «' + S.boatName + '» straight away.' : 'The job on the «' + S.boatName + '» was done before the purchase came. «Done now» is kept and finishes the next yard job at once.';
+        const no = n ? 'Verftet gjorde ' + (n > 1 ? n + ' jobber' : 'jobben') + ' på «' + S.boatName + '» ferdig med én gang.' : (yardAlone(g) ? 'Jobben på «' + S.boatName + '» ble ferdig før kjøpet kom fram. ' : '') + '«Ferdig nå» ligger klar og gjør neste verftsjobb ferdig med én gang.',
+          en = n ? 'The yard finished ' + (n > 1 ? n + ' jobs' : 'the job') + ' on the «' + S.boatName + '» straight away.' : (yardAlone(g) ? 'The job on the «' + S.boatName + '» was done before the purchase came. ' : '') + '«Done now» is kept and finishes the next yard job at once.';
         log(no, en); say(g, no, en); names.push(shopL('Verftet er ferdig', 'The yard is done')); }); } }
   // 5b. the hop over the rest of a route (HO3, ui/10u-hopp.js): a grant not used is a hop paid for and not made yet. It is made when the
   // boat it was bought for lies held for it (hopHoldFor: the fast-forward button stopped her, and the hold is in the save, so another

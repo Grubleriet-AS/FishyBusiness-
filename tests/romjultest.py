@@ -80,6 +80,9 @@ async def one(br, name, w, h):
     s3 = await jj(STATE); n = await pg.evaluate("(document.querySelector('.jul-kort') || {}).textContent || ''")
     check(s3['h'] - s2['h'] == 1 and s3['yard'] - s2['yard'] == 1 and s3['flagg'] and not s2['flagg'] and s3['skip'] == 4 and s3['trim'] == 6 and 'Du har åpnet 9 av 9' in n and 'Ny luke i morgen' not in n,
           name + ': de sju andre lukene gir ett haill til, «Ferdig nå» til gode, flaggene, Skippertak 2 + 2 timer og Turbotrim 2 + 2 timer til', [s2, s3, n[:120]])
+    # «Ferdig nå» from a hatch or the starter pack with no job running says it is kept, never that a job was done before a purchase came
+    yt = await pg.evaluate("(() => { const out = []; for (const g of [{id:1, product:'verft_na', data:{give:'yard', comp:true}}, {id:2, product:'pakke_start', data:{give:'yard'}}, {id:3, product:'verft_na', data:{give:'yard'}}]){ SHOP.rc = []; const c0 = S.yardCredit || 0; shopGive(g); out.push(SHOP.rc[0].no); S.yardCredit = c0; } SHOP.rc = []; return out; })()")
+    check(all('ligger klar' in x for x in yt) and 'før kjøpet kom fram' not in yt[0] + yt[1] and 'før kjøpet kom fram' in yt[2], name + ': «Ferdig nå» fra en luke eller Startpakken uten jobb på verftet sier at den ligger klar, ikke at jobben ble ferdig før kjøpet', yt)
     # after the last day: gone by itself
     await pg.evaluate("JUL.until = worldNow() - 1000; PHONE.render()"); await pg.wait_for_timeout(300)
     check(not await pg.evaluate("!!document.querySelector('.jul-kort') || !!julVenter() || julForst()"), name + ': etter 1.1 er kalenderen borte av seg selv')
