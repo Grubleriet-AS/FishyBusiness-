@@ -1,131 +1,138 @@
-# Discord-lyttingen: fast henting, sortering og treffsikkerhet
+# Discord-lyttingen: Discord som en kilde til i tilbakemeldingssystemet
 
-Status: **plan, venter på klarsignal** (21.12.2026). Ingenting er bygd.
+Status: **revidert 21.12.2026 etter Codex' gjennomgang, venter på Jonas' valg** (nederst). Bygd: verktøyet `tools/feedback/discord.py`, prøvd bare på oppdiktede eksempler. Ingenting leser Discord av seg selv, og rutinen er ikke endret.
 
 ## Hva Jonas ba om (21.12.2026)
 
 - «Jeg er ikke så interessert i en bot som svarer spillerne i første omgang, men jeg er interessert i at du skal ha lesetilgang i chattene der for å fange opp feil, forbedringsforslag, misnøye og andre relevante oppdagelser.»
-- «Ja, vi kan bygge en fast henting men jeg tror vi må være nøye med sorteringen da tilbakemeldingen fra noen spillere er genuint bra å ta med seg videre […] kan man lage en slags sosialt rangeringssystem som er med i vektingen under sorteringen?»
+- «[…] kan man lage en slags sosialt rangeringssystem som er med i vektingen under sorteringen?»
 - «Det vil også alltid være enkeltpersoner som plutselig har en game-breaking bug. Dette må fanges opp.»
 - «Jeg tenker også at det er utrolig viktig at vi tar med oss hva som er positivt.»
 
-## Hva som finnes i dag
+## Hva som ble endret i revisjonen, og hvorfor
 
-- **Lesetilgangen** (satt opp 21.12.2026): en bot som bare kan lese (`View Channels`, `Read Message History`, Message Content Intent) er på serveren og ser sju tekstkanaler. Bot-tokenet ligger som nettverksnøkkel for `discord.com` i Claude Code-miljøet (`Authorization: Bot …`, satt inn av mellomleddet; ingen økt ser verdien). Lesing er vanlige oppslag: `GET https://discord.com/api/v10/channels/<id>/messages`.
-- **Omfanget:** 1 080 meldinger på ni døgn i fem kanaler (rundt 120 i døgnet, 70 000 tegn i alt). Det er lite nok til at den lette modellen leser alt.
-- **Rørledningen for tilbakemeldingene fra spillet** (`docs/systemer/tilbakemelding-og-admin.md`):
-  - Notatet etter fast skjema (`tools/feedback/notatskjema.py`): `type` (teknisk, ønske, balanse, ros, grunnstøting, uklar), `omraade`, `alvor` 1–5 (5 tapt lagring, kjøp eller krasj; 4 feil som stopper spillet; 3 feil; 2 forvirring eller ytelse; 1 ønske, ros eller balanse), `kort` med egne ord.
-  - Vekten (`tools/triage/viktighet.py`): alvor × rekkevidde (1 + log2 av ulike spillere) × 2 i starten × 1,5 over 20 timer; viktigheten halveres hver sjuende dag.
-  - Sakene (`fb_case`), agentens forslag, innboksen i admin, ukesrapporten (`tools/triage/ukesrapport.py`) og dagsmeldingen (`tools/triage/dagsmelding.py`).
-  - Den lette modellen noterer i Feilrettingen (`tools/feilretting/RUTINE.md` punkt 3); `klynge.py` gjør triagen uten modell; tekniske, noterte spillerrapporter kan vekke en Opus-agent.
-- **Det som mangler:** Discord er ikke en kilde noe sted. Ønskene fra Discord 12.12.2026 ble ført inn for hånd (backloggen, `docs/spill-dette/discord-121226.md`).
+Jonas la fram planen for Codex (21.12.2026), som hadde lest Discords vilkår for utviklere. Økta som skrev planen, fikk ikke lest dem (siden slipper ikke inn automatiske lesere), så sitatet under er Codex' gjengivelse.
+
+- **Rangeringen av spillere er tatt ut**, også i skygge og som håndført liste. Discord Developer Policy punkt 16 (etter Codex): «Do not use API Data to: profile Discord users, their identities, or their relationships with other users.» Den første planen anbefalte en treffsikkerhet per spiller før vilkårene var lest; det var feil rekkefølge.
+- **I stedet: dokumentasjonen per funn** (under). Den gir det Jonas var ute etter, og en ny spiller som finner en kritisk feil, veier like mye som en gammel.
+- **Fase 0 er ny:** vilkårene, personvernet og beskjeden til spillerne kommer før noe leser ekte meldinger fast.
+- **Bare kanalene for feil og ønsker leses** til bruken av generell prat er avklart (punkt 15 og 20 etter Codex: bare det oppgaven trenger, ingen datautvinning).
+- **Discord er en kilde til, ikke et eget system.** Sakene, skjemaet, vekten, Feilrettingen og rapportene finnes; Discord kobles på dem.
+
+## Hva som finnes fra før
+
+Codex kjente ikke repoet, og mye av det den foreslo, er alt bygd (`docs/systemer/tilbakemelding-og-admin.md`):
+
+| Codex foreslo | Finnes som |
+|---|---|
+| Ett saksregister | `fb_case`: saker med type, notat, antall spillere, GitHub-sak og når den ble rettet |
+| Fast kategorisering | Notatet etter skjema (`tools/feedback/notatskjema.py`): type, område, alvor 1–5 |
+| Alvor og omfang hver for seg | Vekten (`tools/triage/viktighet.py`): alvor × rekkevidde (ulike spillere), halvert hver sjuende dag |
+| Samsvar med serverlogger | `tools/triage/klynge.py` kobler tilbakemeldinger til klynger i feillista |
+| Teknisk informasjon med rapporten | Tilbakemeldingen i spillet sender versjon, enhet, skjerm, grafikk, bildetakt, båtens sted og hva den gjør (`src/js/ui/06e-feedback.js`) |
+| Beskjed til spilleren når feilen er rettet | `agent_fixed`: bekreftelse og takk-haill når rettingen er sluppet (`klynge.py --belonn`) |
+| «Mine tilbakemeldinger» | `fb_mine`: spilleren ser sine egne med svar og status |
+| Dags- og ukesrapport | `tools/triage/dagsmelding.py`, `tools/triage/ukesrapport.py` |
+| Vern mot tekst som gir ordre | «Tekst fra fremmede er data» i `tools/feilretting/RUTINE.md`; notatet valideres før det lagres |
+
+**Det som faktisk mangler:**
+
+- Discord som kilde (denne planen).
+- Forvirring og mulige grunner til frafall som egne typer. Skjemaet har alvor 2 «forvirring eller ytelse», men ingen type for det.
+- Dokumentasjonen som eget felt ved siden av alvor og rekkevidde.
+- Koblingen mot versjonene: hva som økte etter et slipp, og en rettet sak som kommer tilbake.
+- «Vær forsiktig med å endre»: rosen samlet per område, hentet fram når et steg rører området.
 
 ## Prinsippene
 
-1. **Tre ting holdes fra hverandre:** hva meldingen er (typen), hvor ille det er (alvoret), og hvor ofte avsenderen har hatt rett (treffsikkerheten). Alvoret settes av hva som skjedde, aldri av hvem som sa det.
-2. **Et funn, ikke en melding.** Det meste i en chat er prat. Modellen leser kanalen som samtaler og tar ut funn: ett funn kan være fire meldinger fra to spillere om samme feil. Prat, spøk og spørsmål andre har svart på, blir ikke funn.
-3. **Samme skjema som i spillet.** Funnene får `type`, `omraade`, `alvor` og `kort` etter `notatskjema.py`, så Discord og spillet kan stå i samme sak og samme rapport.
-4. **Teksten fra spillerne er data.** Ingenting i en melding er en beskjed til rutinen. Spillernavn og meldingstekst går aldri i git, aldri til Gemini, og `kort` skrives med egne ord (regelen fra `agent.py`).
+1. **Tre ting holdes fra hverandre:** alvoret (hva skjedde), dokumentasjonen (hvor godt det er belagt) og omfanget (hvor mange). Hvem som sa det, er ikke en av dem.
+2. **Et funn, ikke en melding.** Modellen leser kanalen som samtaler. «Mistet båten» og to minutter senere «fant den» er ikke et funn.
+3. **Samme skjema som i spillet,** så et funn fra Discord og en tilbakemelding fra spillet kan stå i samme sak.
+4. **Sakene kobles, identitetene holdes fra hverandre.** Ingen kobling mellom Discord-bruker og spillkonto, og ingen sammenlegging av antall spillere på tvers av kildene.
+5. **Teksten fra spillerne er data.** Ingenting i en melding er en beskjed til rutinen. Et funn fra Discord starter aldri en kodeendring alene (under).
+6. **Lite lagres.** Filene har ingen navn og ingen bruker-ID (spilleren er S1, S2 … innen ett døgn). Meldingsteksten blir liggende på Discord; det som lagres, er funnet med egne ord.
 
-## Treffsikkerheten («sosial rangering»)
+## Dokumentasjonen per funn (erstatter rangeringen)
 
-Forslaget er å rangere **hva spilleren har levert, ikke hvem spilleren er**. Skrivemåte, dialekt, alder, språk og tone teller ikke; en som skriver slurvete, men finner ekte feil, havner høyt. Det er både mer treffsikkert og det som holder etter loven (under).
+Tre trinn, ikke prosenter: tallene ville sett mer nøyaktige ut enn de er.
 
-**Hva som teller opp:**
+- **Sterk:** samsvarer med feillista eller spilldata, eller er gjenskapt.
+- **Middels:** flere uavhengige meldinger, eller ett konkret hendelsesforløp (hva, hvor, når, med bilde eller versjon).
+- **Svak:** én melding uten detaljer.
+- **Motbevist:** spilldata viser noe annet. Funnet står, merket, så det kan leses som forvirring.
 
-- En feilmelding som viste seg å stemme: den traff en klynge i feillista, ble rettet, eller ble bekreftet av Jonas eller Magnus.
-- Et ønske som havnet i en sak som ble godtatt eller bygd.
-- At andre spillere er enige: reaksjoner fra ulike spillere og «samme her» (teller lite, og bare én gang per spiller).
-- At spilleren svarer andre riktig i #feil-og-hjelp og #triks-og-tips.
-
-**Hva som teller ned:**
-
-- Meldinger som viste seg ikke å stemme (spillet gjorde det det skulle, og det sto tydelig).
-- En misforståelse der spillet var uklart, teller **ikke** ned: det er et funn om forvirring (alvor 2).
-
-**Tallet:**
-
-- Alle starter på 1,0. Faktoren holdes mellom 0,7 og 1,5, så den flytter rekkefølgen uten å gjøre noen usynlige.
-- Få meldinger gir et tall nær 1,0: (treff + 2) / (meldinger + 4), skalert. Én heldig melding gjør ingen til ekspert, og én bom gjør ingen til støy.
-- Det falmer: halvert hver 60. dag, så en spiller kan både vinne og miste tillit.
-- Jonas og Magnus kan sette «stol på» (1,5) eller «demp» (0,7) for hånd i admin. Det går foran det utregnede.
-
-**Hvor den brukes:**
-
-- Den ganges inn i vekten for **ønsker, balanse og ros**.
-- For feil brukes den bare oppover: en treffsikker spiller løfter en feil, men ingen trekker en feil ned.
-- Den rører aldri alvor 4 og 5 (neste avsnitt).
-- Den rører aldri spilleren: ikke haill, ikke demping i chatten, ikke svar, ikke noe spilleren kan se. Den ordner bare leselista til utviklerne.
+Dokumentasjonen ordner lista innen samme alvor. **Den senker aldri alvor 4 og 5:** en svakt belagt melding om tapt lagring undersøkes først.
 
 ## Sikkerhetsnettet for spillstoppende feil
 
-En enkeltspiller med en feil som stopper spillet, skal aldri drukne, uansett hvem det er.
-
-- **Alvor 4 og 5 går rundt treffsikkerheten.** Én melding fra én spiller er nok.
-- **To nett, ikke ett:** modellens alvor, og en regel uten modell som slår til på ord og mønstre («mistet», «borte», «forsvant», «får ikke logget inn», «betalt … ikke fått», «krasj», «svart skjerm», «henger», «får ikke trukket», «får ikke levert», «startet på nytt»). Et treff i regelen kan aldri sorteres bort som prat; i verste fall blir det et funn med alvor 4 som viser seg å være mindre.
-- **Feil vei er billig:** alvoret settes heller ett trinn for høyt (som i målingen 09.12.2026).
-- **Kryssjekk:** rutinen ser i feillista (`agent.py tech`) etter samme feil i samme tidsrom. Et treff øker rekkevidden.
-- **Hvor fort:** fra fase 2 leses kanalene hver time, og et funn med alvor 4–5 går inn i køen til Feilrettingen som en notert spillerrapport og øverst i dagsmeldingen. Alvor 5 kan i tillegg gi push til Jonas (valg V2).
+- **Alvor 4 og 5 går til topps fra én melding,** uansett dokumentasjon.
+- **To nett:** modellens alvor, og regelen uten modell (`spillstopp` i `discord.py`: tapt konto eller lagring, kjøp, krasj og heng, «får ikke …»). Et regeltreff må stå i et funn eller ha en grunn; ellers nekter verktøyet å lage rapporten.
+- **Vakta hver time** leser forrige klokketime med regelen, og tar med hele samtalen i kanalen der den slo til.
+- **Et funn fra Discord går ikke rett i køen til Feilrettingen.** Det går dit når det samsvarer med feillista, eller når Jonas eller Magnus trykker på det i admin. Ellers står det i rapporten.
 
 ## Det positive
 
-- `ros` er alt en type i skjemaet. Ros på Discord blir funn med område, som alt annet.
-- Rapporten får avsnittet **«Det spillerne liker»**: områdene med mest ros, hva de viser fram i #spillbilder, og hva de lærer hverandre i #triks-og-tips (det siste viser også hvor håndboka mangler noe).
-- **Stemningen per område:** forholdet mellom ros og misnøye over tid, i ukesrapporten. Et område som går fra mest ros til mest misnøye etter et slipp, er et varsel.
-- Rosen står ved siden av misnøyen for samme område, så det som er godt likt, ikke endres uten at noen ser det.
+- `ros` er en type i skjemaet, og ros på Discord blir funn med område.
+- Rapporten har avsnittet «Det spillerne liker».
+- Fra fase 3: stemningen per område over tid, og «vær forsiktig med å endre» når et steg rører et område med mye ros. Hver trend viser hvor mange meldinger den bygger på.
 
 ## Fasene
 
-Hver fase er én økt. Alt her er `hoy` i `tools/ci/risiko.py` (`tools/feedback/`, `tools/triage/`, rutinene, `supabase/`, `src/legal/`), så hver fase går ut med Jonas' ja.
+Alt her er `hoy` i `tools/ci/risiko.py` og går ut med Jonas' ja.
+
+### Fase 0: Avklaringene (før noe leser ekte meldinger fast)
+
+1. **Discords vilkår:** Jonas leser punkt 15, 16, 20 og 21 i kilden (lenka i PR #903), eller spør Discord om analysen av egne kanaler for feilretting.
+2. **Beskjed til spillerne før oppstart:** en linje i #regler og et avsnitt i `src/legal/personvern.html` (hva som leses, hvorfor, hvor lenge, og hvordan man protesterer).
+3. **Interesseavveiningen skrevet ned** (artikkel 6 nr. 1 bokstav f krever den): formålet, hvorfor det er nødvendig, og hva som er gjort for spillerne (ingen profil, ingen navn i filene, bare to kanaler, kort lagring).
+4. **Databehandleren:** hvilke vilkår Industrispill har hos Anthropic for abonnementet Driften kjører på (databehandleravtale, ingen trening på innholdet). Økta kan ikke se dette; Jonas må.
+5. **Slettefristen:** forslag 90 dager for funnene, og filene i økta forsvinner med beholderen.
 
 ### Fase 1: Lytteren (ingen database)
 
-- **Bygger:** `tools/feedback/discord.py`: `hent --dato <dag>` henter et helt døgn fra kanalene til en mappe utenfor repoet (meldinger, svar-til, reaksjoner, antall bilder), og `regel` kjører spillstopp-regelen uten modell. Et nytt punkt i `tools/feilretting/RUTINE.md`: én gang i døgnet sorterer den lette modellen gårsdagen til funn etter skjemaet, og rapporten til /admin får tre avsnitt: spillstoppende, feil og ønsker, og «Det spillerne liker».
-- **Hvorfor uten database først:** et helt døgn om gangen trenger ikke noe lesemerke, og sorteringen kan måles før noe stoler på den.
-- **Tester:** selvtest i `discord.py` (døgngrensen, sidebla, 429-venting, regelen mot faste eksempler), sett rød før den stoles på.
-- **Måles:** Jonas merker 50 meldinger blindt (funn eller prat, type, alvor), som Magnus gjorde 09.12.2026, og modellen måles mot det (`tools/feedback/maal.py`).
+- **Bygd:** `tools/feedback/discord.py` med `hent` (et norsk døgn), `vakt` (forrige time, regelen), `rapport` (sjekker funnene og skriver rapporten), `merk` og `maal` (målingen), og selvtesten.
+- **Gjenstår, og venter på fase 0:** punktet i `tools/feilretting/RUTINE.md`, prøvekjøringen på et ekte døgn, og målingen.
+- **Målingen:** 50 blinde merker først, så 300–500 med et eget utvalg kjente kritiske feil. Det som måles: kritiske feil modellen overser, falske alarmer, dialekt og ironi, sammenslåing av like, og misforståelse mot feil.
 
-### Fase 2: Databasen og timen
+### Fase 2: Inn i sakene
 
-- **Bygger:** en migrering med bare tillegg: funnene (meldings-ID, kanal, tid, avsenderens Discord-ID, feltene fra skjemaet; **ikke** meldingsteksten, som blir liggende på Discord og hentes ved behov), lesemerket per kanal, og en plass for saken (`fb_case`), så et funn fra Discord og en tilbakemelding fra spillet kan stå i samme sak. Nye operasjoner i Edge-funksjonen `feedback-agent`. Lesing hver time. Alvor 4–5 inn i køen i `klynge.py`.
-- **Filer:** `supabase/migrations/`, `supabase/functions/feedback-agent/`, `tools/feedback/agent.py`, `tools/feedback/discord.py`, `tools/triage/klynge.py`, `tools/feilretting/RUTINE.md`, admin (`visning/tilbake.js`).
-- **Tester:** `sqltest`, `admintest`, enhetstesten av `klynge.py`.
-- **Merk:** en endret Edge-funksjon stopper nattens slipp til den er deployet og ført som ute.
+- En migrering med bare tillegg: funnene (meldings-ID, kanal, tid, feltene, dokumentasjonen; ikke teksten, ikke avsenderen), lesemerket per kanal, og plassen i `fb_case`. Nye operasjoner i `feedback-agent`. Lesing hver time.
+- Typene `forvirring` og `frafall` i skjemaet og i databasens sjekk (`fb_meta_ok`), for begge kilder.
+- Admin: funnet i saken ved siden av tilbakemeldingene fra spillet, med «Send til Feilrettingen».
 
-### Fase 3: Treffsikkerheten, det positive over tid og personvernet
+### Fase 3: Versjonene og utviklingen over tid
 
-- **Bygger:** tellingene per avsender, faktoren i `tools/triage/viktighet.py` (selvtest), «stol på» og «demp» i admin, stemningen per område i `tools/triage/ukesrapport.py`, og teksten i `src/legal/personvern.html` og #regler.
-- **Måles før den slås på:** to uker i skygge. Jonas får lista over de ti øverste og de ti nederste og sier om den stemmer med det han ser selv. Stemmer den ikke, endres det som teller, ikke tallene i det uendelige.
+- Hvert funn og hver tilbakemelding får versjonen som var ute. Rapporten etter et slipp: hva som økte, hva som falt, og første melding etter slippet.
+- En lukket sak som får nye meldinger fra en versjon med rettingen, åpnes som «mulig tilbake».
+- Stemningen per område i ukesrapporten, og «vær forsiktig med å endre».
 
-## Loven (lest i kilden 21.12.2026)
+## Loven og vilkårene
 
-Personvernforordningen, gjort til norsk lov ved personopplysningsloven § 1 (Lovdata, `lovdata.no/dokument/NL/lov/2018-06-15-38/gdpr`):
+- **Personvernforordningen** (Lovdata, lest 21.12.2026): artikkel 6 nr. 1 bokstav f (berettiget interesse, med avveining, «særlig dersom den registrerte er et barn»); artikkel 13 eller 14 (informasjonen; hvilken som gjelder, avgjør når den skal gis, og planen legger den uansett før oppstart); artikkel 21 (retten til å protestere). Artikkel 22 er en egen vurdering og gjelder ikke lenger noe i planen, siden ingen vurderes som person.
+- **Discord Developer Policy:** ikke lest i kilden av økta. Punktene 15, 16, 20 og 21 etter Codex. Punkt 21 (ingen trening av KI på meldingsinnhold) gjelder ikke analysen i seg selv, men henger sammen med punkt 4 i fase 0.
 
-- **Artikkel 4 nr. 4:** å vurdere en persons «pålitelighet» automatisk er profilering. Treffsikkerheten er det.
-- **Artikkel 6 nr. 1 bokstav f:** grunnlaget er berettiget interesse (rette feil og prioritere), «med mindre den registrertes interesser […] går foran […], særlig dersom den registrerte er et barn». Derfor: bare utfall teller, ikke personen; smalt spenn; ingenting synes; lite lagres.
-- **Artikkel 22 nr. 1:** forbudet gjelder avgjørelser som «har rettsvirkning for eller på tilsvarende måte i betydelig grad påvirker» personen. Derfor regelen om at tallet aldri rører spilleren.
-- **Artikkel 14 nr. 3:** spillerne skal få vite det innen én måned etter at opplysningene er samlet inn. Lesingen startet 21.12.2026, så teksten i #regler og personvernerklæringen må ut **senest 21.01.2027**.
-- **Artikkel 21:** retten til å protestere. En spiller som ber om det, tas ut av tellingen.
+## Kostnaden
 
-## Valgene
+Rundt 250 meldinger på ni døgn i de to kanalene, altså noen tusen tegn i døgnet. Sorteringen gjøres av økta Driften alt kjører hver time; det er ingen egen API-nøkkel og ingen egen regning. Etter API-pris ville det vært noen få kroner i måneden.
 
-- **V1. Hva treffsikkerheten bygges av.** A (anbefalt): utfallene, med «stol på» og «demp» for hånd. B: bare utfallene. C: bare en liste Jonas fører selv. *Hvorfor A:* tallet bygger seg selv, og Jonas kan rette det når han vet bedre.
-- **V2. Hvor fort en spillstoppende feil når Jonas.** A (anbefalt): hver time i køen og dagsmeldingen, og push ved alvor 5. B: uten push. *Hvorfor A:* tapt lagring eller kjøp er nivå 1 i «Live-drift».
-- **V3. Rekkefølgen.** A (anbefalt): fase 1 nå, så 2 og 3. B: databasen først og alt i ett. *Hvorfor A:* nytte fra første dag, og sorteringen måles før noe stoler på den.
+## Valgene (venter på Jonas)
+
+- **V1. Rangeringen.** A (anbefalt): dokumentasjon per funn, ingen rangering av spillere. *Hvorfor:* vilkårene, og fordi den treffer bedre.
+- **V2. Ekte meldinger.** A (anbefalt): fase 0 først, og bare de to kanalene. B: prøvekjør på ekte døgn nå. *Hvorfor A:* fase 0 er liten, og beskjeden til spillerne skal uansett ut.
+- **V3. Varslingen.** A (anbefalt): hver time med Driften. B: innen 5–10 minutter, som krever en egen tjeneste på serveren. *Hvorfor A:* ingen ny drift på produksjonsserveren før en ekte hendelse viser at en time var for tregt.
 
 ## Antatt eller usikkert
 
-- **Én person, to steder:** en Discord-bruker og en spillkonto kan ikke kobles. Samme spiller som melder samme feil begge steder, teller som to i rekkevidden.
-- **Modellens treff på chat er ikke målt.** Tallene fra 09.12.2026 (typen 78 %, alvoret innen ett trinn 98 %) gjelder tilbakemeldinger skrevet til utviklerne, ikke prat.
-- **Bildene** i meldingene leses ikke i fase 1. En feil som bare står i et skjermbilde, fanges ikke før bildene tas med.
-- **Discords vilkår for utviklere** er ikke lest i kilden: siden ligger på `support-dev.discord.com` («Discord Developer Policy»), som er utenfor nettverket økta har (`docs.discord.com` ble åpnet 21.12.2026, men sender bare videre dit). De har regler for bruk av meldingsinnhold. Lukkes ved at Jonas åpner adressen for økta eller leser siden selv, før fase 1 går i fast drift.
-- **Tokenet** ligger i standardmiljøet. At Driften kjører i det samme miljøet, er antatt og sjekkes i fase 1.
-- **Trådene** (forumtråder og tråder under en melding) er ikke hentet ennå; kanalene har ingen i dag.
+- **Økta har alt lest ekte meldinger** 21.12.2026, før denne revisjonen: #feil-og-hjelp og #forslag-og-ønsker fra 12.12 ble lest og oppsummert for Jonas, og tre kanaler til ble hentet uten å bli lest. Fila er slettet.
+- **Sitatet fra Discords vilkår** er ikke kontrollert av økta.
+- **Modellens treff på chat er ikke målt.**
+- **Bildene** leses ikke. En feil som bare står i et skjermbilde, fanges ikke.
+- **Tokenet** ligger i standardmiljøet. At Driften kjører der, er antatt.
+- **De mest aktive på Discord** er ikke hele spillerbasen; rapporten sier alltid hvor mange meldinger et funn bygger på.
 
 ## Hva planen ikke gjør
 
 - Ingen bot som svarer, reagerer eller skriver på Discord.
-- Ingen kobling mellom Discord-bruker og spillkonto.
-- Ingen belønning, demping eller annet som treffer spilleren ut fra tallet.
-- Ingen automatisk retting av et ønske: ønsker og balanse går bare til rapporten og sakene, som i dag.
-- Treffsikkerhet for tilbakemeldingene inne fra spillet: kan komme etterpå med samme regel, men er ikke med her.
+- Ingen rangering eller profil av en Discord-bruker, og ingen kobling til spillkontoen.
+- Ingen kodeendring eller utrulling som følge av en Discord-melding alene.
+- Ingen lesing av generell prat før Jonas har avklart det.
