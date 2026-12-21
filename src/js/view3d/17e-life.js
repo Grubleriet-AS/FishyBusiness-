@@ -84,8 +84,12 @@
       const L = cum[n - 1]; if (L < 30) continue;
       let town = 0;
       for (let s = 17; s < L; s += 35){ const p = roadAt(xs, zs, cum, s); if (lifeCls(p[0], p[1]) !== 9) continue; town++; const y = terrH(p[0], p[1]); if (y > 0.5 && lamps.length < 4500) lamps.push(p[0], y + 6.5, p[1]); }
+      // where the road runs on into the sea (a ferry quay's ramp, tilbakemelding #1590) the cars turn back 6 m before the water
+      const dry = s => { const p = roadAt(xs, zs, cum, s); return terrH(p[0], p[1]) >= 0.3; };
+      let a = 0, b = L; while (a < L && !dry(a)) a += 2; while (b > a && !dry(b)) b -= 2;
+      const back = a > 0 || b < L; if (a > 0) a += 6; if (b < L) b -= 6; if (b - a < 30) continue;
       const urb = town * 35 / L, k = Math.round(L / 1000 * (urb > 0.3 ? 6 : r.c <= 2 ? 0.6 : 0.15) + hash(cum[1] + xs[0]) - 0.5), rh = hash(xs[0] * 3.1 + zs[0]);
-      for (let q = 0; q < k && cars.length < 400; q++) cars.push({xs, zs, cum, L, s0:hash(rh * 1e4 + q) * L, v:(r.c <= 2 ? 19 : 12) * (0.75 + 0.5 * hash(rh * 2e4 + q)) * (hash(rh * 3e4 + q) < 0.5 ? 1 : -1), col:Math.floor(hash(rh * 4e4 + q) * 5)});
+      for (let q = 0; q < k && cars.length < 400; q++) cars.push({xs, zs, cum, a, L:b - a, back, s0:hash(rh * 1e4 + q) * (b - a), v:(r.c <= 2 ? 19 : 12) * (0.75 + 0.5 * hash(rh * 2e4 + q)) * (hash(rh * 3e4 + q) < 0.5 ? 1 : -1), col:Math.floor(hash(rh * 4e4 + q) * 5)});
     }
     LIFE.lamps = lamps; LIFE.cars = cars;
     // the bird cliffs within 7 km: their birds round anchors over the water in front of the cliff, 10-140 m up
@@ -99,6 +103,13 @@
   function roadAt(xs, zs, cum, s){
     let lo = 0, hi = cum.length - 1; while (hi - lo > 1){ const m = (lo + hi) >> 1; if (cum[m] < s) lo = m; else hi = m; }
     const f = (s - cum[lo]) / Math.max(1e-3, cum[hi] - cum[lo]); return [xs[lo] + (xs[hi] - xs[lo]) * f, zs[lo] + (zs[hi] - zs[lo]) * f, Math.atan2(xs[hi] - xs[lo], -(zs[hi] - zs[lo]))];
+  }
+  // where a car is at t, keeping to the right: x, z, the ground under it and its heading; round its road, or back and forth on one
+  // that runs into the sea
+  function carAt(c, t){
+    const T = c.back ? 2 * c.L : c.L; let s = (c.s0 + t * c.v) % T; if (s < 0) s += T; const ret = s > c.L;
+    const p = roadAt(c.xs, c.zs, c.cum, c.a + (ret ? T - s : s)), hd = p[2] + ((c.v < 0) !== ret ? Math.PI : 0), x = p[0] + Math.cos(hd) * 1.8, z = p[1] + Math.sin(hd) * 1.8;
+    return [x, z, terrH(x, z), hd];
   }
   function drawLife(eye, t, VP){
     if (!LIFE.on) return;
@@ -122,8 +133,7 @@
       // the sheep graze, turning now and then
       for (const h of LIFE.shp){ if (Math.hypot(h.x - eye[0], h.z - eye[2]) > 900) continue; drawLit(h.dk ? M.sauM : M.sauK, model(h.x - eye[0], h.y - eye[1], h.z - eye[2], h.hd + 0.7 * Math.sin(t * 0.04 + h.ph), 0, 0)); nh++; }
       // the cars by day, within 1.5 km
-      if (!night) for (const c of LIFE.cars){ let s = (c.s0 + t * c.v) % c.L; if (s < 0) s += c.L; const p = roadAt(c.xs, c.zs, c.cum, s), hd = p[2] + (c.v < 0 ? Math.PI : 0), ox = Math.cos(hd) * 1.8, oz = Math.sin(hd) * 1.8;
-        const x = p[0] + ox, z = p[1] + oz; if (Math.hypot(x - eye[0], z - eye[2]) > 1500) continue; const y = terrH(x, z); if (y < 0.3) continue;
+      if (!night) for (const c of LIFE.cars){ const [x, z, y, hd] = carAt(c, t); if (Math.hypot(x - eye[0], z - eye[2]) > 1500 || y < 0.3) continue;
         drawLit(M.cars[c.col], model(x - eye[0], y - eye[1], z - eye[2], -hd, 0, 0)); ncar++; }
     }
     gl.enable(gl.BLEND); gl.depthMask(false); let n = 0;
@@ -154,8 +164,8 @@
       if (!far) LIFE.nLamp = n; if (n) drawPts(n, gl.POINTS, VP, [1, 0.86, 0.62], 900, true);
       // the cars' lights: two white ahead, two red behind, within 4 km
       let w = 0, r = 0; const RB = PFL;
-      for (const c of LIFE.cars){ let s = (c.s0 + t * c.v) % c.L; if (s < 0) s += c.L; const p = roadAt(c.xs, c.zs, c.cum, s), hd = p[2] + (c.v < 0 ? Math.PI : 0), fx = Math.sin(hd), fz = -Math.cos(hd), rx = Math.cos(hd), rz = Math.sin(hd);
-        const x = p[0] + rx * 1.8, z = p[1] + rz * 1.8; if (Math.hypot(x - eye[0], z - eye[2]) > 4000 || cut(x - eye[0], z - eye[2])) continue; const y = terrH(x, z) + 0.7 - eye[1]; if (y + eye[1] < 1) continue;
+      for (const c of LIFE.cars){ const [x, z, h, hd] = carAt(c, t), fx = Math.sin(hd), fz = -Math.cos(hd), rx = Math.cos(hd), rz = Math.sin(hd);
+        if (Math.hypot(x - eye[0], z - eye[2]) > 4000 || cut(x - eye[0], z - eye[2]) || h < 0.3) continue; const y = h + 0.7 - eye[1];
         for (const sd of [-0.65, 0.65]){ if (w < 1300){ PB[w * 3] = x + fx * 2.1 + rx * sd - eye[0]; PB[w * 3 + 1] = y; PB[w * 3 + 2] = z + fz * 2.1 + rz * sd - eye[2]; PA[w] = A; w++; }
           if (r < 1300){ RB[r * 3] = x - fx * 2.1 + rx * sd - eye[0]; RB[r * 3 + 1] = y; RB[r * 3 + 2] = z - fz * 2.1 + rz * sd - eye[2]; r++; } } ncar += 1; }
       if (!far) LIFE.nCar = ncar;   // (at night the cars are their lights)
