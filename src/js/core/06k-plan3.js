@@ -101,7 +101,11 @@ function plan3New(ring, rig, pick){
 // Reads the map, so the ring's blocks must be in (plan3Make loads them); a block that is not in counts as no water there
 // (gk0 'juksa': the jig's spots in a plan with gear, plan3JigPlaces)
 // the depth band a plan's gear is set in: its kind's, and for nets of Greenland halibut nets (the first lot, as plan3Take reads them) the slope's
-function plan3Band(gk){ return gk === 'garn' && netTy((S.pgear && S.pgear.nets && S.pgear.nets[0]) || null) === 'kveite' ? DRP3.depth.garnK : DRP3.depth[gk]; }
+// (with none aboard, the first in the sea or at the net loft: a plan's nets standing while its ring is moved read as cod nets, and a ring
+// on the slope was refused as too deep; tilbakemelding #1510)
+function plan3Band(gk){ if (gk !== 'garn') return DRP3.depth[gk];
+  const pg = S.pgear || {}, l = (pg.nets && pg.nets[0]) || mySets().find(s => s.kind === 'garn') || ((pg.shore || []).find(j => j.lenke) || {}).lenke || null;
+  return netTy(l) === 'kveite' ? DRP3.depth.garnK : DRP3.depth.garn; }
 function plan3Spots(o, gk0, band0){
   const gk = gk0 || plan3GearKey(o.rig), band = band0 || plan3Band(gk), kind = gk0 === 'juksa' ? null : p2Kind(o), out = [];
   // (g: the ring a spot is in, 0 or 1; the second ring's spots inside the first are the first's)
