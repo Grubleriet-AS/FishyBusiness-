@@ -33,7 +33,10 @@ const OPPSLAG = (() => {
     const v = (document.querySelector('meta[name=dsb-version]') || {}).content || 'dev';
     laster = fetch('handbok.json?v=' + encodeURIComponent(v)).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(j => { if (!j || !Array.isArray(j.sider)) throw new Error('not the pages'); sider = j.sider; laster = null; dokC = {}; return sider; })
-      .catch(e => { feilet = true; laster = null; try { if (typeof cloudErr === 'function') cloudErr('handbok: ' + (e && e.message || e), 'oppslag', '', 'slow'); } catch (e2){} return null; });
+      // (klynge:4e30536c, 21.12.2026: a fetch the network dropped, Safari's «Load failed», was told as «handbok: Load failed», which
+      // the noise filter did not know with the prefix, though Chrome's «Failed to fetch» for the same was dropped: the network's own
+      // failure is not told; the player's tap tries again, ui/07e-hjelpknapp.js medSider)
+      .catch(e => { feilet = true; laster = null; const m = e && e.message || e; try { if (typeof cloudErr === 'function' && !(typeof errNoise === 'function' && errNoise(m))) cloudErr('handbok: ' + m, 'oppslag', '', 'slow'); } catch (e2){} return null; });
     return laster;
   }
   const side = id => (sider || []).find(s => s.id === id) || null;
