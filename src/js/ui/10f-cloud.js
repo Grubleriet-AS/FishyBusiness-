@@ -1073,7 +1073,15 @@ function saveSum(o){
   // from 6.12.2026 the account is out of the lists until a save has them again, 20261130120000_cheat_shared.sql)
   try { if (typeof saveWorth === 'function' && (o.fleet || []).length) Object.assign(m, saveWorth(o)); } catch (e){}
   // (07.12.2026: the fleet's quota lengths, for the quota cooperation between members, 20261208010000_lag2_coop.sql: who can lend or take)
-  try { m.hj = fleet.map(v => v && v.id === o.cur && o.lic !== undefined ? o.lic : v && v.lic).filter(l => l && l.id).map(l => String(l.id).slice(0, 8)).slice(0, 12); } catch (e){}
+  try {
+    // The server checks membership, so count a length only once before limiting the list.
+    const rights = new Set();
+    for (const v of fleet){
+      const lic = v && v.id === o.cur && o.lic !== undefined ? o.lic : v && v.lic;
+      if (lic && lic.id) rights.add(String(lic.id).slice(0, 8));
+    }
+    m.hj = [...rights].slice(0, 12);
+  } catch (e){}
   // (01.12.2026: how far a new game has come in the opening, for the server's funnel, core/05-vessels.js openSum; Jonas «Tell fra lagringene»)
   try { const op = typeof openSum === 'function' ? openSum(o, typeof TSTEPS !== 'undefined' ? TSTEPS.map(s => s.id) : []) : null; if (op) m.op = op; } catch (e){}
   return m;
