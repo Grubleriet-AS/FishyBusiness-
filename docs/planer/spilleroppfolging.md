@@ -294,6 +294,7 @@ Valgene V1–V3 i `discord-lytting.md` gjelder fortsatt for fase F.
 - **B: API på en bedriftskonto for sorteringen.** Dekker bare det som bygges om til å gå gjennom API-et. Øktene Jonas starter, og resten av Driften, går fortsatt på det personlige abonnementet, så de kan da ikke lese spillerdata.
 - **C: stans KI-lesingen av tilbakemeldingene til A er på plass.** Det finnes ingen bryter for bare lesingen: den er en del av Driften, som også retter feil og slipper om natta. Enten settes hele Driften på pause, eller rutinen får en bryter som hopper over tilbakemeldingene (en endring i rutinen, `hoy`, Jonas' klikk).
 - **Uansett, nå:** slå av trening på innholdet i kontoinnstillingene.
+- **Valgt 21.12.2026 (Jonas): lesingen går som før** til avtalen er på plass («La den gå»). Ingen bryter bygges, og Driften står urørt. Byttet til Team og treningsbryteren står igjen hos Jonas.
 - Personvernerklæringen godkjennes først når A er på plass, så den sier det som er sant om Anthropic.
 
 **Sladdingen** (kontrollert 21.12.2026): `agent_scrub` skjuler e-postadresser og norske telefonnumre i teksten med to mønstre. Den tar ikke navn, utenlandske numre eller noe i bildene. Utkastet til personvernerklæring sier nå det: kontoens navn, e-post og bruker-ID sendes ikke, men det spilleren selv skriver eller viser i bilder, kan assistenten få se.
