@@ -410,7 +410,22 @@ def main():
         sql("insert into public.errors (ts, session_id, msg, src, stack, version) values (now() - interval '9 minutes', null, 'Krasj: siden stoppet mens den var på skjermen · 3d', 'crash', '{\"version\":\"bn1\",\"up_s\":30,\"spor\":[[0', 'bx9')")
         R['brems2'] = json.loads(sql("select public.brems_tall2('bn1', 'bg1', now() - interval '1 hour', now() - interval '25 hours')", {}, 'anon'))
         R['brems2Gml'] = json.loads(sql("select public.brems_tall('bn1', 'bg1', now() - interval '1 hour', now() - interval '25 hours')", {}, 'anon'))
-        sql("delete from public.errors where version in ('bn1', 'bg1')"); sql("delete from public.sessions where version in ('bn1', 'bg1')")   # (the checks below count errors)
+        # brems_tall3 (20261221120000_brems_tall3.sql, 21.12.2026): a device that restarts over and over is one bout, not a session
+        # per row. The same rows asked both ways: one phone without consent in a loop (eleven crashes and a black picture in four
+        # minutes, and one more half an hour later), another phone once, a player with three sessions that die within two minutes,
+        # another player once; and a loop of four in the edition before
+        sql("insert into public.sessions (id, player_id, started_at, version) select gen_random_uuid(), 'user_01AAA', now() - interval '55 minutes', 'bn3' from generate_series(1, 20)")
+        sql("insert into public.sessions (id, player_id, started_at, version) select gen_random_uuid(), 'user_01AAA', now() - interval '5 hours', 'bg3' from generate_series(1, 10)")
+        kr = lambda v, ago, who, dev: "(now() - interval '%s', %s, 'Krasj: siden stoppet mens den var på skjermen · 3d', 'crash', '{\"version\":\"%s\",\"up_s\":12,\"min_ago\":1}', '%s', 'iOS', 'Safari', 'Apple GPU', '%s')" % (ago, who, v, v, dev)
+        ins = lambda rows: sql("insert into public.errors (ts, player_id, session_id, msg, src, stack, version, platform, browser, gpu, scr) values " + ', '.join(rows))
+        ins([kr('bn3', '%d seconds' % (3000 - 20 * i), 'null, null', '393x852@3') for i in range(11)] + [kr('bn3', '15 minutes', 'null, null', '393x852@3'), kr('bn3', '14 minutes', 'null, null', '390x844@3')])
+        sql("insert into public.errors (ts, session_id, msg, src, version, platform, browser, gpu, scr) values (now() - interval '2900 seconds', null, '3D svart skjerm på dagtid 42', 'view3d gfx', 'bn3', 'iOS', 'Safari', 'Apple GPU', '393x852@3')")
+        ins([kr('bn3', '%d seconds' % (1500 - 40 * i), "'user_01AAA', gen_random_uuid()", '412x915@2.6') for i in range(3)] + [kr('bn3', '20 minutes', "'user_01BBB', gen_random_uuid()", '412x915@2.6')])
+        ins([kr('bg3', '%d seconds' % (14400 - 30 * i), 'null, null', '393x852@3') for i in range(4)])
+        R['brems3'] = json.loads(sql("select public.brems_tall3('bn3', 'bg3', now() - interval '1 hour', now() - interval '25 hours')", {}, 'anon'))
+        R['brems3Gml'] = json.loads(sql("select public.brems_tall2('bn3', 'bg3', now() - interval '1 hour', now() - interval '25 hours')", {}, 'anon'))
+        R['brems3Lik'] = [json.loads(sql("select public.%s('bn1', 'bg1', now() - interval '1 hour', now() - interval '25 hours')" % f, {}, 'anon')) for f in ('brems_tall2', 'brems_tall3')]
+        sql("delete from public.errors where version in ('bn1', 'bg1', 'bn3', 'bg3')"); sql("delete from public.sessions where version in ('bn1', 'bg1', 'bn3', 'bg3')")   # (the checks below count errors)
         # the week's numbers (20261118220000_agent_uke.sql): sessions without a crash, hang or severe 3D fault (with consent), and crashes and
         # hangs from the error list itself, also those without a session; service_role only
         U0 = json.loads(sql("select public.agent_uke()", None, 'service_role'))
@@ -987,6 +1002,13 @@ def main():
                  and 'user_01' not in json.dumps(R['brems2'])),
               "the brake's numbers, brems_tall2: a crash counts for the edition that died, not the one whose page told of it (two crashes of the edition before, told by the new one's pages, are not the new one's; one of the new edition's, told by another, is), where brems_tall counted the two against the new edition",
               {'ny': b2, 'gml': b2g, 'gammel funksjon': b1})
+        b3, b3g, b3o, b3og = R['brems3'].get('ny') or {}, R['brems3'].get('gml') or {}, R['brems3Gml'].get('ny') or {}, R['brems3Gml'].get('gml') or {}
+        sg3 = {x['melding']: x['okter'] for x in b3.get('signaturer', [])}; ulik = lambda d: {k: {kk: vv for kk, vv in (d.get(k) or {}).items() if kk != 'signaturer'} for k in ('ny', 'gml')}
+        print(ok(b3.get('okter') == 20 and b3.get('alvorlige') == 5 and b3o.get('alvorlige') == 18 and b3g.get('okter') == 10 and b3g.get('alvorlige') == 1 and b3og.get('alvorlige') == 4
+                 and sg3 == {'Krasj: siden stoppet mens den var på skjermen · 3d': 5, '3D svart skjerm på dagtid #': 1}
+                 and ulik(R['brems3Lik'][0]) == ulik(R['brems3Lik'][1]) and 'user_01' not in json.dumps(R['brems3'])),
+              "the brake's numbers, brems_tall3: a device that restarts over and over counts once (eleven crashes and a black picture in four minutes from one phone without consent are one bout, the same phone half an hour later one more, another phone one, a player with three dying sessions in two minutes one, another player one: 5, where brems_tall2 says 18; four in the edition before: 1, not 4), and rows that are no loop count as before",
+              {'ny': b3, 'gml': b3g, 'brems_tall2 på de samme radene': {'ny': b3o.get('alvorlige'), 'gml': b3og.get('alvorlige')}, 'uten sløyfe (tall2, tall3)': [ulik(x) for x in R['brems3Lik']]})
         print(ok(R['ukeDelta'] == {'denne': {'okter': 10, 'okter_med_feil': 2, 'krasj': 3, 'heng': 1, 'alvorlig3d': 0, 'uten_okt': 1},
                                    'forrige': {'okter': 4, 'okter_med_feil': 1, 'krasj': 0, 'heng': 0, 'alvorlig3d': 1, 'uten_okt': 0}}
                  and R['ukeFeilfri'] is not None and 0 < R['ukeFeilfri'] < 1 and R['ukeAnon'][0] and R['ukePl'][0]),
@@ -1886,8 +1908,8 @@ def main():
         RY['anonTab'] = [sql("select count(*) from public.%s" % tb, {}, 'anon', expect_err=True)[0] for tb in ('berths', 'cash_flags', 'sponsors', 'sponsor_placements')]
         RY['anonYes'] = sql("select jsonb_typeof(public.sp_now())", {}, 'anon')
         print(ok(RY['err'][0] == RY['err'][1] and RY['err'][0] < 400 and RY['perf'][0] == RY['perf'][1] and RY['perf'][0] < NP and RY['ev'] == 'big={} small={"x": 1}'
-                 and RY['bSeen'] == [1, 0] and RY['bTake'] == 'ok' and RY['bBack'] == 'taken' and all(RY['anonNo']) and all(RY['authYes']) and RY['anonList'] in ('brems_tall,brems_tall2,sp_now,sp_paint,tm_error,tm_perf', 'brems_tall,brems_tall2,sp_now,sp_paint,tm_error,tm_perf,vhf_stats_put') and all(RY['anonTab']) and RY['anonYes'] == 'array'),
-              "without a sign-in the errors and the frame rate stop at a ceiling that grows with the active players; an event's data has a size; a guest's berth gives way to an account and is not shown to it; anon runs only tm_error, tm_perf, sp_now, sp_paint (a paint design's colours, steg 44), brems_tall and brems_tall2 (the emergency brake's counts, live-drift fase 4) and vhf_stats_put (the VHF relay's counts, signed, steg 210) (Ø6 funn 9, 10, 12)", RY)
+                 and RY['bSeen'] == [1, 0] and RY['bTake'] == 'ok' and RY['bBack'] == 'taken' and all(RY['anonNo']) and all(RY['authYes']) and RY['anonList'] in ('brems_tall,brems_tall2,brems_tall3,sp_now,sp_paint,tm_error,tm_perf', 'brems_tall,brems_tall2,brems_tall3,sp_now,sp_paint,tm_error,tm_perf,vhf_stats_put') and all(RY['anonTab']) and RY['anonYes'] == 'array'),
+              "without a sign-in the errors and the frame rate stop at a ceiling that grows with the active players; an event's data has a size; a guest's berth gives way to an account and is not shown to it; anon runs only tm_error, tm_perf, sp_now, sp_paint (a paint design's colours, steg 44), brems_tall, brems_tall2 and brems_tall3 (the emergency brake's counts, live-drift fase 4) and vhf_stats_put (the VHF relay's counts, signed, steg 210) (Ø6 funn 9, 10, 12)", RY)
         # Ø16 (20261105160000_rt_ticket.sql): the real-time relay's ticket. Without the secret in Vault it refuses; with it, a ticket of
         # «1.<id>.<guest>.<expiry>.<nonce>.<hmac>» signed with the secret (checked here as the relay checks it), the public id pos_world
         # gives, the guest flag for a guest, 60 s, a new nonce each time; anon cannot ask, nor a player who is not there
