@@ -326,8 +326,11 @@
   // NOSST: the phone keeps the Gerstner shape). The displacement and height at the mip level whose texel is a grid cell (uFvO.z), scaled
   // to the sea here as the fragment shader scales the light (fe2 / A0), the crest sharpened as the waves are (x - Q D, Q held under the
   // tile's limit). uFv*: the vertex stage's own names (the phone that would link no sea had trouble with uniforms shared by both stages).
-  const FFT_VS_U = '\n#if !defined(NOSST) && !defined(NOFFT)\nuniform sampler2D uFftD;uniform vec4 uFvO;uniform vec4 uFvP;uniform vec4 uFvQ;\n#else\nconst vec4 uFvP=vec4(0.0);\n#endif\n';
-  const FFT_VS = '\n#if !defined(NOSST) && !defined(NOFFT)\nif(uFvP.z>0.5){float fs=sqrt(fe2/uFvP.w);vec4 D=texture2DLod(uFftD,(wxz-uNFD-uFvO.xy)*uFvP.x,mix(uInner.w,uFvO.z,fl));float lam=min(Qw,0.27/max(fs*uFvQ.z,1e-4));d.x-=lam*fs*D.x;d.z-=lam*fs*D.y;d.y+=fs*D.z;}\n#endif\n';
+  const FFT_VS_U = '\n#if !defined(NOSST) && !defined(NOFFT)\nuniform highp sampler2D uFftD;uniform vec4 uFvO;uniform vec4 uFvP;uniform vec4 uFvQ;\n#else\nconst vec4 uFvP=vec4(0.0);\n#endif\n';
+  // A bad displacement loses every triangle sharing this vertex (Tunstad). Test the raw tile before scaling:
+  // Hs = 1 here, so 4 is 16 standard deviations of the full spectrum. On a bad read keep the long waves.
+  const FFT_VS = '\n#if !defined(NOSST) && !defined(NOFFT)\nif(uFvP.z>0.5){vec4 D=texture2DLod(uFftD,(wxz-uNFD-uFvO.xy)*uFvP.x,mix(uInner.w,uFvO.z,fl));' +
+    'if(all(lessThan(abs(D.xyz),vec3(4.0)))){float fs=sqrt(fe2/uFvP.w);float lam=min(Qw,0.27/max(fs*uFvQ.z,1e-4));d.x-=lam*fs*D.x;d.z-=lam*fs*D.y;d.y+=fs*D.z;}}\n#endif\n';
   const seaVS = lite => 'precision highp float;attribute vec2 aXZ;uniform mat4 uVP;uniform vec2 uOrigin;uniform vec3 uOriginRel;uniform float uTime;uniform float uHalf;uniform float uFlat;uniform vec2 uScale;uniform float uCell;uniform vec4 uInner;uniform vec2 uInB;' +
     'uniform vec4 uWa[13];uniform vec4 uWb[13];uniform float uNFp[13];uniform float uNFg[13];uniform vec2 uNFD;varying vec3 vW;varying vec2 vXZ;' + SEA_STATE + SHOAL + (lite ? '' : WAKE_GLSL + FFT_VS_U) +
     'void main(){vec2 lxz=aXZ*uScale;vec2 wxz=uOrigin+lxz;vec3 d=vec3(0.0);float cl=uCell;float fl=1.0;if(uInner.x>0.0){fl=smoothstep(uInner.y,uInner.z,max(abs(lxz.x-uInB.x),abs(lxz.y-uInB.y)));cl=mix(uInner.x,uCell,fl);}' +
