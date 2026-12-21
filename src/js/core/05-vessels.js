@@ -1277,8 +1277,10 @@ function fish(H, W, hs){
   // (the mackerel has no local stock: gotFree, MK1)
   takeStock(b.pos, (got - gotTop - gotFree) * (dsum > 0 ? Math.max(0, (dsum - tsum) / dsum) : 1)); S.fsess.kg += got; if (got > 0) (b.tripGear = b.tripGear || {}).juksa = S.t;
   // (MK1) mackerel on a boat with no mackerel quota (13 m and over, or the owner not aboard): confiscated at the landing (J-191-2026 § 23:
-  // no bycatch of mackerel unless it goes on the vessel's own quota). Said once a spell, so the player can change place or tackle
-  if (gotFree > 0 && !S.fsess.mkTold && makLimit(access()) === 0){ S.fsess.mkTold = 1; const R = makNoAccess();
+  // no bycatch of mackerel unless it goes on the vessel's own quota). Said when the trip's first mackerel comes aboard, so the player can
+  // change place or tackle (tilbakemelding #1636: before, once a spell, S.fsess, which starts afresh each 300 m she drifts: the toast
+  // stood over the chart again and again, also on the plain jig, which takes a mackerel now and then)
+  if (gotFree > 0 && !S.fsess.mkTold && S.hold.reduce((a, x) => a + (x.sp === 'makrell' ? x.kg : 0), 0) <= gotFree + 0.01 && makLimit(access()) === 0){ S.fsess.mkTold = 1; const R = makNoAccess();
     log(R[0], R[1]); if (typeof toast === 'function' && vSeen()) toast(S.lang === 'no' ? R[0] : R[1], 8000); }
   // Ø10b: the cod where it may only be a bycatch (the Skagerrak outside the baseline, § 5: 5 % «i de enkelte fangster»). Over the share
   // in this spell on the place (S.fsess, from 20 kg), the game says so once for the spell, with the reason and the paragraph, and asks
