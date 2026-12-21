@@ -271,22 +271,30 @@ Valgene V1–V3 i `discord-lytting.md` gjelder fortsatt for fase F.
 **Vilkårene** (lest 21.12.2026 på Anthropics egne sider: databehandleravtalen fra 24.02.2025, bedriftsvilkårene fra 17.06.2025 og forbrukervilkårene fra 08.10.2025):
 
 - **Databehandleravtalen gjelder bare bedriftsavtalene** (API, Team, Enterprise). Den har EUs standardavtaler for overføring ut av EØS, og bedriftsvilkårene sier at Anthropic ikke trener modeller på kundens innhold.
-- **Et personlig abonnement (Pro eller Max) går på forbrukervilkårene,** uten databehandleravtale, og innholdet kan brukes til trening med mindre det er slått av i kontoinnstillingene.
+- **Et personlig abonnement (Pro, Max eller Ultra) går på forbrukervilkårene,** uten databehandleravtale, og innholdet kan brukes til trening med mindre det er slått av i kontoinnstillingene.
 - Ikke lest: Anthropics side om lagringstid (siden var ikke tilgjengelig herfra).
 
 **Hva som faktisk kjører** (kartlagt 21.12.2026):
 
 - **Driften** er en planlagt oppgave i Claude Code på nett, hver time, på samme konto som Jonas' egne økter, uten API-nøkkel. Den går altså på kontoens abonnement. Det samme gjelder øktene Jonas starter selv.
-- **Hvilket abonnement kontoen har, kan ikke leses herfra.** Det ser bare Jonas (Innstillinger i Claude).
+- **Kontoen har Ultra** (Jonas 21.12.2026: «ultra-abonnement, betalt av selskapet»). Ultra er et personlig abonnement (før: Max 20x), og Anthropics side om databruk i Claude Code regner det som forbruker: «Consumer users (Free, Pro, Max, and Ultra plans)», mot «Commercial users (Team and Enterprise plans, API …)». At selskapet betaler, endrer ikke hvilke vilkår som gjelder.
 - **Det som går gjennom assistenten:** tilbakemeldingene (teksten, bildene, opplysningene om spillet) gjennom `feedback-agent`, og i økter med databaseverktøyet alt økta slår opp i produksjonsdatabasen. Avtalen gjelder derfor mer enn tilbakemeldingene.
 - **Ingen API-nøkkel til Anthropic er i bruk:** `admin-github` kan bruke en, men den er ikke satt. GitHub Actions kjører ingen modell.
 - **Codex** leser PR-ene gjennom OpenAIs app på ChatGPT-abonnementet. PR-ene skal ikke ha spillertekst, men OpenAI står ikke i personvernerklæringen, så spillernes tekst må aldri limes inn der.
 
-**Det som må avgjøres** (Jonas; juss, så ingen rutine eller økt velger):
+**Det følger av dette** (lest 21.12.2026; ikke juridisk rådgivning):
 
-- Er kontoen på Team eller Enterprise, gjelder databehandleravtalen, og teksten i personvernerklæringen stemmer.
-- Er den på Pro eller Max, finnes det ingen databehandleravtale. Da er valgene: (A) flytte kontoen rutinen og øktene bruker, til en bedriftsavtale; (B) la sorteringen gå gjennom API-et på en bedriftskonto (kostnaden står i tabellen over); (C) stanse KI-behandlingen av tilbakemeldingene til A eller B er på plass. Å slå av de automatiske svarene stanser ikke lesingen. Uansett: slå av trening på innholdet i kontoinnstillingene nå.
-- Personvernerklæringen godkjennes først når dette er avklart, så den sier det som er sant om Anthropic.
+- **Det finnes ingen databehandleravtale** for behandlingen i dag. Personvernerklæringen som er ute, sier at Anthropic er databehandler med avtale og overføring på EUs standardavtaler. Det stemmer ikke, og det gjelder også utkastet.
+- **Trening:** forbrukervilkårene lar Anthropic bruke innholdet til trening med mindre det er slått av i kontoinnstillingene. Med trening på lagres innholdet fra Claude Code i 5 år, med trening av i 30 dager (Anthropics side om databruk i Claude Code). Om bryteren står på eller av, ser bare Jonas.
+- Ingen av sidene som er lest, gir en vei til databehandleravtalen for et personlig abonnement.
+
+**Valgene** (Jonas; juss, så ingen rutine eller økt velger):
+
+- **A, anbefalt: Team-abonnement for selskapet.** Bedriftsvilkårene og databehandleravtalen gjelder, ingen trening som standard, 30 dagers lagring. Minst to medlemmer (Jonas og Magnus). Pris per medlem i måneden: 25 dollar for vanlig sete, 125 for premium (20 og 100 ved årsbetaling). Claude Code og øktene i skyen er med. Det dekker både rutinen og øktene med databasetilgang, så personvernerklæringen blir sann. **Ikke avklart:** om bruksgrensen på et premium-sete holder for Driften (Ultra gir 10 ganger Pro per uke, premium 6,25 ganger Pro per økt; tallene kan ikke sammenlignes direkte), og hva som må settes opp på nytt (den planlagte oppgaven, miljøet med nøklene, GitHub- og Supabase-koblingene); Anthropic har ingen hjelpeside om flyttingen.
+- **B: API på en bedriftskonto for sorteringen.** Dekker bare det som bygges om til å gå gjennom API-et. Øktene Jonas starter, og resten av Driften, går fortsatt på det personlige abonnementet, så de kan da ikke lese spillerdata.
+- **C: stans KI-lesingen av tilbakemeldingene til A er på plass.** Det finnes ingen bryter for bare lesingen: den er en del av Driften, som også retter feil og slipper om natta. Enten settes hele Driften på pause, eller rutinen får en bryter som hopper over tilbakemeldingene (en endring i rutinen, `hoy`, Jonas' klikk).
+- **Uansett, nå:** slå av trening på innholdet i kontoinnstillingene.
+- Personvernerklæringen godkjennes først når A er på plass, så den sier det som er sant om Anthropic.
 
 **Sladdingen** (kontrollert 21.12.2026): `agent_scrub` skjuler e-postadresser og norske telefonnumre i teksten med to mønstre. Den tar ikke navn, utenlandske numre eller noe i bildene. Utkastet til personvernerklæring sier nå det: kontoens navn, e-post og bruker-ID sendes ikke, men det spilleren selv skriver eller viser i bilder, kan assistenten få se.
 
