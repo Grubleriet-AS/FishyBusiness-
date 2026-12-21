@@ -339,8 +339,9 @@
     // who stands on the deck work (13-work.js workAssign): the skipper when alone or when the work chains put him there, and one of the crew
     // at the tub when they are on it too (tilbakemelding #42: with both on «Sløying» the skipper was left at the wheel while the one hand
     // gutted alone)
+    // (alone is whoever is aboard: with you ashore the one hand left aboard is crew, not you, tilbakemelding #1682)
     const alone = handsAboard() === 1, WA = !alone && typeof workAssign === 'function' ? waNow().filter(p => p.st === 'sloy' || p.st === 'is') : [];
-    return {on:true, alone, me:alone || WA.some(p => !p.c), crew:WA.some(p => p.c), task:catchGut() && S.hold.some(x => !x.gut && !x.iced) ? 'gut' : 'ice'};
+    return {on:true, alone, me:alone ? meAboard() : WA.some(p => !p.c), crew:alone ? !meAboard() : WA.some(p => p.c), task:catchGut() && S.hold.some(x => !x.gut && !x.iced) ? 'gut' : 'ice'};
   }
   // ---------- the deck kit (the user's wish 19.10.2026, tools/deck/*.py): the fish tubs, the gaff and the knife, the gutting table and
   // bench, the line tubs and the net in its tub, the crates, each a part of its own GLB (src/data/deck-*.b64) drawn like the fish; a part
