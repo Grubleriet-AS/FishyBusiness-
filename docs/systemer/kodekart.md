@@ -3978,13 +3978,13 @@ Håndboka: chapters 2–6 of the on-boarding as drips, and the app that keeps ev
   - 204 `appSeen(id)`
   - 205 `hbUpdate()`
 
-## `src/js/ui/07d-oppslag.js` (224 linjer)
+## `src/js/ui/07d-oppslag.js` (227 linjer)
 
 The handbook's pages in the game (OV1–OV2, 14.12.2026, docs/planer/handbok-oppslagsverk.md)
 
 - **1** The handbook's pages in the game (OV1–OV2, 14.12.2026, docs/planer/handbok-oppslagsverk.md)
-- **46** the search (OV2). The words of the search, without the small ones, each matched against the words of a page: the title counts
-- **145** one page as HTML, by its type: a fakta page as it is written, sideomside with the table first, veivalg with each way (a
+- **49** the search (OV2). The words of the search, without the small ones, each matched against the words of a page: the title counts
+- **148** one page as HTML, by its type: a fakta page as it is written, sideomside with the table first, veivalg with each way (a
 
 ## `src/js/ui/07e-hjelpknapp.js` (126 linjer)
 
@@ -4418,7 +4418,7 @@ PUSH NOTIFICATIONS (05.10.2026, the list's 9: «Push-varsler i appen»; supabase
   - 443 `rtTurn(B)`
   - 477 `worldStart()`
 
-## `src/js/ui/10i-shop.js` (560 linjer)
+## `src/js/ui/10i-shop.js` (563 linjer)
 
 THE SHOP (05.10.2026; supabase/migrations/20261006040000_shop.sql, supabase/functions/shop-checkout and stripe-webhook)
 
@@ -4434,26 +4434,26 @@ THE SHOP (05.10.2026; supabase/migrations/20261006040000_shop.sql, supabase/func
   - 111 `shopLeaveSave(ms)`
   - 127 `shopGo(k, extra)`
   - 152 `shopYard()`
-  - 156 `shopGive(g, srv)`
-  - 178 `shopThanks(rc)`
-  - 218 `shopBack(list)`
-  - 248 `haillProbe()`
-  - 256 `haillTell(now)`
-  - 262 `haillTell1()`
-- **284** HS4: the server is the truth
-  - 288 `srvOnly()`
-  - 291 `pubAsk()`
-  - 298 `achHaillAsk()`
-  - 303 `yardUsed()`
-  - 313 `srvImport(st)`
-  - 326 `shopClaim4()`
-  - 342 `srvApply(st)`
-  - 432 `shopWords(gifts, thanks, refs)`
-  - 442 `shopClaim()`
-  - 502 `shopVerify(sid)`
-  - 514 `shopStart()`
+  - 159 `shopGive(g, srv)`
+  - 181 `shopThanks(rc)`
+  - 221 `shopBack(list)`
+  - 251 `haillProbe()`
+  - 259 `haillTell(now)`
+  - 265 `haillTell1()`
+- **287** HS4: the server is the truth
+  - 291 `srvOnly()`
+  - 294 `pubAsk()`
+  - 301 `achHaillAsk()`
+  - 306 `yardUsed()`
+  - 316 `srvImport(st)`
+  - 329 `shopClaim4()`
+  - 345 `srvApply(st)`
+  - 435 `shopWords(gifts, thanks, refs)`
+  - 445 `shopClaim()`
+  - 505 `shopVerify(sid)`
+  - 517 `shopStart()`
 
-## `src/js/ui/10ia-romjul.js` (126 linjer)
+## `src/js/ui/10ia-romjul.js` (129 linjer)
 
 Romjula 2026 (Jonas 21.12.2026, docs/planer/romjul.md; steg 270): the calendar's window and card, the starter pack's and the
 
@@ -4463,17 +4463,17 @@ Romjula 2026 (Jonas 21.12.2026, docs/planer/romjul.md; steg 270): the calendar's
   - 31 `startOn()`
   - 33 `julPakkeOn()`
   - 38 `tilbudKort(key, pend)`
-  - 50 `startVerft()`
-  - 56 `startHopp()`
-  - 61 `startHoppBind()`
-- **62** the calendar
-  - 63 `julApnet()`
-  - 66 `julVenter()`
-  - 68 `julForst()`
-  - 73 `julApne()`
-  - 91 `julKort()`
-  - 104 `julVindu()`
-  - 120 `tilbudTick()`
+  - 53 `startVerft()`
+  - 59 `startHopp()`
+  - 64 `startHoppBind()`
+- **65** the calendar
+  - 66 `julApnet()`
+  - 69 `julVenter()`
+  - 71 `julForst()`
+  - 76 `julApne()`
+  - 94 `julKort()`
+  - 107 `julVindu()`
+  - 123 `tilbudTick()`
 
 ## `src/js/ui/10j-paint.js` (274 linjer)
 
