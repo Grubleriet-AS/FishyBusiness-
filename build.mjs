@@ -92,8 +92,11 @@ const DATAOUT = join(DIST, 'data'); if (existsSync(DATAOUT)) rmSync(DATAOUT, {re
 let dataFiles = [], dataBytes = 0;
 if (!ONE){
   mkdirSync(DATAOUT, {recursive:true});
+  // (a file named other than its element where the id would not do: klynge:5b3cae73, 21.12.2026, a word filter on school and office
+  // machines gave data/fart-r-….bin a 403 at every start, «fart» being an English word, so those players had no speed limits; tests/fartfilter.py)
+  const NAME = {'fart-r':'grense-r'};
   page = page.replace(/<script id="([^"]+)" type="application\/octet-stream"([^>]*)>([^<]*)<\/script>/g, (m, id, attrs, b64) => {
-    const bytes = Buffer.from(b64.trim(), 'base64'), file = id + '-' + createHash('sha256').update(bytes).digest('hex').slice(0, 12) + '.bin';
+    const bytes = Buffer.from(b64.trim(), 'base64'), file = (NAME[id] || id) + '-' + createHash('sha256').update(bytes).digest('hex').slice(0, 12) + '.bin';
     writeFileSync(join(DATAOUT, file), bytes); hashTime(join(DATAOUT, file)); dataFiles.push({id, file, bytes:bytes.length}); dataBytes += bytes.length;
     // the app's files also compressed beside them (04.11.2026): Caddy serves an octet-stream as it is (its encode compresses only text,
     // JSON, wasm and the like), so the 66 MB went over the net uncompressed; with «file_server { precompressed br gzip }»
