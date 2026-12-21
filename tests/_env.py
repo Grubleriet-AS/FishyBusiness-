@@ -153,18 +153,26 @@ except ImportError: pass
 # with SwiftShader's flags of its own; with KYST_GL=mesa those flags are swapped, as the browser starts, for ANGLE on Mesa's llvmpipe
 # through EGL (no X display). Measured on eight 3D tests on four threads: 2 057 s with SwiftShader, 809 s with Mesa, the same answers
 # (docs/systemer/testing.md). The game treats the two alike (GFX.soft in view3d/24-cinema.js). Without KYST_GL nothing here changes
-# anything: the default is SwiftShader, exactly as each test asks for it. With KYST_GL set (to either) the test's log also gets one
+# anything: the default is SwiftShader, exactly as each test asks for it (or, for the six that ask for nothing, the browser's own). With KYST_GL set (to either) the test's log also gets one
 # line with the renderer the browser really got, and a FEIL line when it is not the one asked for, so a silent fall back is red.
 GL_FLAGS = {'swiftshader':['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'], 'mesa':['--use-angle=gl-egl', '--ignore-gpu-blocklist']}
 GL_SAYS = {'swiftshader':'SwiftShader', 'mesa':'llvmpipe'}
 GL = os.environ.get('KYST_GL') or ''
 if GL and GL not in GL_FLAGS: raise SystemExit('KYST_GL=%s: ukjent, bruk %s' % (GL, ' eller '.join(sorted(GL_FLAGS))))
-def gl_args(args, gl):
-    """The browser's arguments with the renderer's flags swapped for gl's. Only a test that asked for a software renderer itself
-    gets them swapped (a test without 3D starts the browser without, and keeps it so); its other arguments stay, in their order."""
+# A test that draws 3D: every test but those tests/run.py starts with KYST_LITE=1 (also one run by hand, without the runner). Six
+# of the 108 start the browser without flags of their own (saytest, chunkstart, krengtest, fotgli, folk2fall, lastebar) and drew
+# with the browser's own fall back, SwiftShader, whatever KYST_GL said (Jonas on PR #889, 21.12.2026)
+GL_D3 = os.environ.get('KYST_LITE') != '1'
+def gl_asks(args):
+    """True when the arguments ask for a renderer themselves."""
+    return any(a.startswith(('--use-angle=', '--use-gl=')) for a in (args or []))
+def gl_args(args, gl, d3=False):
+    """The browser's arguments with the renderer's flags swapped for gl's: for a test that asked for a software renderer itself,
+    and for a test that draws 3D (d3) whatever it asked for. A test without 3D that asked for none keeps it so. The other
+    arguments stay, in their order."""
     args = list(args or [])
+    if not gl or not (d3 or gl_asks(args)): return args
     own = [a for a in args if a.startswith(('--use-angle=', '--use-gl=')) or a in ('--enable-unsafe-swiftshader', '--ignore-gpu-blocklist')]
-    if not gl or not any(a.startswith(('--use-angle=', '--use-gl=')) for a in own): return args
     return [a for a in args if a not in own] + GL_FLAGS[gl]
 if GL == 'mesa':
     # (before Playwright starts its driver, which the browser inherits the environment from: the CPU, not a graphics card the
@@ -180,9 +188,9 @@ def _gl_launch():
     launch0 = BrowserType.launch
     async def launch(self, **kw):
         asked = kw.get('args')
-        kw['args'] = gl_args(asked, GL)
+        kw['args'] = gl_args(asked, GL, GL_D3)
         br = await launch0(self, **kw)
-        if any(a.startswith(('--use-angle=', '--use-gl=')) for a in (asked or [])):   # (a test that draws 3D)
+        if GL_D3 or gl_asks(asked):   # (every browser whose renderer was chosen here is asked what it got)
             ctx = await br.new_context(); pg = await ctx.new_page()
             try: got = await pg.evaluate(GL_ASK)
             except Exception as e: got = 'ukjent: ' + str(e)[:80]
