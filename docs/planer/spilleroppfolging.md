@@ -1,6 +1,6 @@
 # Spilleroppfølgingen: tilbakemeldingene, svarene og Discord under ett tak
 
-Status: **valgene er tatt 21.12.2026** (Jonas, etter gjennomgang med Codex; se «Valgene» nederst), og planen er justert etter dem. **I gang:** rettingen av personvernerklæringen (bygd, venter på Jonas' godkjenning før den publiseres) og første bolk av etterslepet (lagt fram for Jonas, ingenting sendt). Resten av fasene er ikke bygd, og ingenting er slått på. Den samler tre ting som til nå har hatt hver sin plan: tilbakemeldingene i admin (`admin-tilbakemeldinger.md`, AT0–AT7, alt bygd), de automatiske svarene (G3 i `grunnmuren.md`, bygd) og Discord (`discord-lytting.md`, som fra nå er delplanen for fase F her).
+Status: **valgene er tatt 21.12.2026** (Jonas, etter gjennomgang med Codex; se «Valgene» nederst), og planen er justert etter dem. **I gang:** rettingen av personvernerklæringen (bygd; Jonas godkjenner den ikke før avtalen med Anthropic er avklart, se nederst) og etterslepet (bolk 1 lagt fram, tilstanden for bolk 2 og 3 kartlagt uten å lese spillertekst; ingenting sendt). Resten av fasene er ikke bygd, og ingenting er slått på. Den samler tre ting som til nå har hatt hver sin plan: tilbakemeldingene i admin (`admin-tilbakemeldinger.md`, AT0–AT7, alt bygd), de automatiske svarene (G3 i `grunnmuren.md`, bygd) og Discord (`discord-lytting.md`, som fra nå er delplanen for fase F her).
 
 ## Målet (Jonas 21.12.2026)
 
@@ -35,6 +35,8 @@ De 379 som venter, er 126 under sju dager gamle, 122 mellom 7 og 14 dager, 113 m
 **Hva vi ikke kan måle.** Databasen har ikke noe felt for hvem som svarte. «Ikke automatisk» er derfor en øvre grense for personlige svar: 180 av de 354 er «rettet»-bekreftelser som i hovedsak skrives av systemet, 132 er ordrett lik assistentens forslag, og 164 «Lest»-svar har bare 103 ulike tekster (den vanligste er brukt 35 ganger). Hvor mange svar Jonas og Magnus har skrevet selv, kan ingen si i dag.
 
 **Automatikken (sikkert).** Bryteren «Automatiske svar» har stått på siden 11.12.2026. Lukkingen av meldinger eldre enn 30 dager er aktiv, men har bare lukket 2. Takk-haill er gitt for 234 meldinger til 92 spillere. Rutinen har levert 129 rapporter siste sju dager.
+
+**Rettinger som legges bort (sikkert, 21.12.2026).** 44 ventende meldinger er notert som «rettet» eller «på vei». For 19 av dem er rettingen **lukket uten å være flettet**: den ventet på Jonas' klikk i 24 timer og ble lukket av rutinen (noen etter nei fra kontrollen, to fordi testen den skrev selv, var rød). 6 har en retting som står åpen, 4 er flettet men ikke sluppet, 2 er ute, og 13 er notert som rettet for 26 til 33 dager siden uten at spilleren har fått beskjed. Spilleren ser «Mottatt» i alle 44, og svarforslaget som ligger klart, sier i mange av dem at en retting er på vei.
 
 **Sakene (sikkert).** 133 saker: 131 åpne, 114 av dem er assistentens forslag som ingen har godtatt. 344 meldinger ligger i slike ubehandlede forslag. 7 saker har en sak på GitHub, og ingen er ført som rettet. Svaret spilleren får på et ønske, sier «notert, samles i én sak», og det er sant, men for de fleste har ingen av oss sett saken.
 
@@ -71,8 +73,9 @@ De 379 som venter, er 126 under sju dager gamle, 122 mellom 7 og 14 dager, 113 m
 6. **Ingen nye løfter fra en maskin.** Assistenten foreslår, et menneske lover. Sperren mot svar som lover noe (`fb_reply_why`), står.
 7. **Spillerens tekst er upålitelig innhold.** Den styrer aldri en handling, og den går aldri til Discord, GitHub eller git.
 8. **Et navn under et svar betyr at den personen har lest og godkjent det.** Et automatisk svar signeres aldri med Jonas eller Magnus, og et gammelt svar med ukjent avsender tilskrives aldri dem.
-9. **En kvittering er ikke oppfølging.** En automatisk mottakskvittering tar aldri en melding ut av køen eller ut av tallene for hva som er fulgt opp.
-10. **Discord er en ekstra kilde inn i de samme sakene,** aldri et eget system, og kobles aldri til spillkontoen.
+9. **Et svarforslag kontrolleres mot i dag før det sendes** (Jonas 21.12.2026), også framover, ikke bare i etterslepet. Et forslag som sier at noe er rettet, kommer, jobbes med eller kan løses på en bestemt måte, bærer grunnlaget sitt med seg (hvilken retting, hvilken versjon, hvilken regel i spillet), og admin viser grunnlagets tilstand nå. Har grunnlaget endret seg siden forslaget ble skrevet, kan det ikke sendes urørt.
+10. **En kvittering er ikke oppfølging.** En automatisk mottakskvittering tar aldri en melding ut av køen eller ut av tallene for hva som er fulgt opp.
+11. **Discord er en ekstra kilde inn i de samme sakene,** aldri et eget system, og kobles aldri til spillkontoen.
 
 ## Vurderingen av forslagene
 
@@ -155,7 +158,15 @@ Nesten alt her er `hoy` i `tools/ci/risiko.py` (tilbakemeldingsappen, admin, rut
 
 **Én handling for mange.** Når flere spillere har meldt det samme (samme sak eller samme feil i feillista), vises de som ett kort, og ett svar går til alle, ført som «samlet svar».
 
-**Kortet** har meldingen, historikken, assistentens forslag med hva det bygger på og når det ble skrevet, og knappene Send, Rett og send, Spør spilleren, Ikke nå.
+**Kortet** har meldingen, historikken, assistentens forslag og knappene Send, Rett og send, Spør spilleren, Ikke nå.
+
+**Grunnlaget under forslaget.** Under hvert forslag står når det ble skrevet og hva det bygger på, med tilstanden nå, hentet uten modell: rettingen (åpen, lukket uten fletting, flettet, ute hos spillerne og i hvilken versjon), feilen i feillista (kommer den fortsatt?), og spillets versjon da og nå. Et forslag med ordene «rettet», «kommer», «jobber med» eller et råd («du kan …») får merket «må kontrolleres» når grunnlaget har endret seg eller mangler, og Send er da sperret til et menneske har rettet eller bekreftet teksten.
+
+**«Rettingen stoppet»** er en egen linje som alltid vises: en retting av noe en spiller har meldt, som er lukket uten å gå ut, eller har stått stoppet i mer enn et døgn. Den hindrer at en feil forsvinner fordi et klikk ble glemt.
+
+**Oppfølging over tid.** En sak der et menneske har svart «vi ser på det», og ingenting nytt er sendt på en uke, kommer tilbake på lista med historikken («meldt for 11 dager siden, Jonas svarte for 9 dager siden, ingenting siden») og knappene Skriv oppdatering, Minn meg om N dager, Avslutt oppfølging. Påminnelsen kan også settes for hånd på et hvilket som helst kort, med valgfritt antall dager.
+
+**Mellommeldingen.** For tekniske feil som ikke er løst, finnes en mal et menneske kan sende til alle i samme sak: at feilen er sett på, at flere har meldt det samme, at årsaken ikke er funnet ennå, og takk. Den lover ingenting og går bare ut med et navn under.
 
 **Saksforslagene** (114 venter): tre handlinger holdes fra hverandre. At flere meldinger handler om det samme, kan assistenten avgjøre selv. At det er et reelt problem eller et godt forslag, og at det skal bygges, avgjør et menneske. En sak som samles av seg selv, er derfor ikke godtatt og lover ingenting. Flyten endres ikke før den er avklart med Magnus.
 
@@ -201,6 +212,7 @@ Bare tillegg («expand»), ingenting tas bort eller endrer type:
 | `fb_mine2`, `fb_seen` | B | Nye navn; `fb_mine` står |
 | `feedback.parent_id`, `fb_send3` | D | `fb_send2` står |
 | `admin_contact` (bare lesing) | C | |
+| Tabellen `fb_follow` (påminnelser: melding, hvem, forfall, ferdig) og grunnlaget for forslaget i `ai_meta` | C | Grunnlaget er rettingens nummer og versjonen; tilstanden hentes av GitHub-sløyfa som finnes |
 | Notatfeltene dokumentasjon og «forvirring» | E | I `ai_meta` (JSON), sjekket i `feedback-agent` og `notatskjema.py` |
 | Discord-radene | F | Som i `discord-lytting.md` |
 
@@ -254,14 +266,29 @@ Jonas sendte valgene i teksten Codex skrev for ham etter å ha lest planen.
 
 Valgene V1–V3 i `discord-lytting.md` gjelder fortsatt for fase F.
 
-## Avtalen med Anthropic (lest 21.12.2026)
+## Avtalen med Anthropic (det viktigste åpne punktet)
 
-Lest på Anthropics egne sider: databehandleravtalen (gjelder fra 24.02.2025), bedriftsvilkårene (17.06.2025) og forbrukervilkårene (08.10.2025).
+**Vilkårene** (lest 21.12.2026 på Anthropics egne sider: databehandleravtalen fra 24.02.2025, bedriftsvilkårene fra 17.06.2025 og forbrukervilkårene fra 08.10.2025):
 
 - **Databehandleravtalen gjelder bare bedriftsavtalene** (API, Team, Enterprise). Den har EUs standardavtaler for overføring ut av EØS, og bedriftsvilkårene sier at Anthropic ikke trener modeller på kundens innhold.
 - **Et personlig abonnement (Pro eller Max) går på forbrukervilkårene,** uten databehandleravtale, og innholdet kan brukes til trening med mindre det er slått av i kontoinnstillingene.
-- **Det må avklares hvilken avtale rutinen og øktene går på.** Personvernerklæringen sier at Anthropic er databehandler «med avtaler» og at overføringen skjer etter standardavtalene. Det stemmer for en bedriftsavtale. Går behandlingen på et personlig abonnement, stemmer det ikke, og da må enten avtalen eller teksten endres. Dette er Jonas' å sjekke: hvilken plan kontoen har, og om databehandleravtalen er godtatt.
 - Ikke lest: Anthropics side om lagringstid (siden var ikke tilgjengelig herfra).
+
+**Hva som faktisk kjører** (kartlagt 21.12.2026):
+
+- **Driften** er en planlagt oppgave i Claude Code på nett, hver time, på samme konto som Jonas' egne økter, uten API-nøkkel. Den går altså på kontoens abonnement. Det samme gjelder øktene Jonas starter selv.
+- **Hvilket abonnement kontoen har, kan ikke leses herfra.** Det ser bare Jonas (Innstillinger i Claude).
+- **Det som går gjennom assistenten:** tilbakemeldingene (teksten, bildene, opplysningene om spillet) gjennom `feedback-agent`, og i økter med databaseverktøyet alt økta slår opp i produksjonsdatabasen. Avtalen gjelder derfor mer enn tilbakemeldingene.
+- **Ingen API-nøkkel til Anthropic er i bruk:** `admin-github` kan bruke en, men den er ikke satt. GitHub Actions kjører ingen modell.
+- **Codex** leser PR-ene gjennom OpenAIs app på ChatGPT-abonnementet. PR-ene skal ikke ha spillertekst, men OpenAI står ikke i personvernerklæringen, så spillernes tekst må aldri limes inn der.
+
+**Det som må avgjøres** (Jonas; juss, så ingen rutine eller økt velger):
+
+- Er kontoen på Team eller Enterprise, gjelder databehandleravtalen, og teksten i personvernerklæringen stemmer.
+- Er den på Pro eller Max, finnes det ingen databehandleravtale. Da er valgene: (A) flytte kontoen rutinen og øktene bruker, til en bedriftsavtale; (B) la sorteringen gå gjennom API-et på en bedriftskonto (kostnaden står i tabellen over); (C) stanse KI-behandlingen av tilbakemeldingene til A eller B er på plass. Å slå av de automatiske svarene stanser ikke lesingen. Uansett: slå av trening på innholdet i kontoinnstillingene nå.
+- Personvernerklæringen godkjennes først når dette er avklart, så den sier det som er sant om Anthropic.
+
+**Sladdingen** (kontrollert 21.12.2026): `agent_scrub` skjuler e-postadresser og norske telefonnumre i teksten med to mønstre. Den tar ikke navn, utenlandske numre eller noe i bildene. Utkastet til personvernerklæring sier nå det: kontoens navn, e-post og bruker-ID sendes ikke, men det spilleren selv skriver eller viser i bilder, kan assistenten få se.
 
 ## Antatt eller usikkert
 
