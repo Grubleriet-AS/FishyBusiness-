@@ -480,11 +480,13 @@ function plan2Boundary(o, H){
 // crew are rested (DRP2.rested) where she lies; your own energy is the departure's (plan2Go)
 function plan2Spent(o, H){
   if (o.rhythm === 'watch' || skipOn()) return 0;
-  const st = plan2State(o), here = plan2Here(o);
-  const left = Math.min(...st.crew.map(c => (DRP2.tired - c.fat) / Math.max(1, c.rate || DRP2.fatH)), st.me.aboard ? (st.me.energy - DRP2.enMin) / DRP2.enH : Infinity);
+  const st = plan2State(o), here = plan2Here(o), meR = S.boat.anch ? p2MeRate(null, true) : p2MeRate(here.port);
+  // (your energy holds the day only where you can rest: at sea with no rest for you it waited half an hour at a time for good, #1653)
+  const me = st.me.aboard && (S.boat.status === 'port' || meR > 0 || resting());
+  const left = Math.min(...st.crew.map(c => (DRP2.tired - c.fat) / Math.max(1, c.rate || DRP2.fatH)), me ? (st.me.energy - DRP2.enMin) / DRP2.enH : Infinity);
   if (!(left < DRP2.minDay)) return 0;
   const fat = st.crew.length ? Math.max(...st.crew.map(c => c.fat)) : 0, where = S.boat.anch ? 'anker' : here.port && plan2RestOk(here.port) ? 'bunks' : 'quay';
-  const meH = st.me.aboard ? p2MeRestH(st.me.energy, S.boat.anch ? p2MeRate(null, true) : p2MeRate(here.port)) : 0;   // (and you, U11)
+  const meH = me ? p2MeRestH(st.me.energy, meR) : 0;   // (and you, U11)
   return Math.max(0.5, (fat - DRP2.rested) / p2RestRate(where), meH);
 }
 const P2_KAI = new WeakSet();   // the runs that only do the chores at the quay (plan2NewDay); not saved
@@ -632,8 +634,10 @@ function plan2Go(o, H, i0){
   if (i0 === 1 && meAboard() && S.energy != null && !(o.rhythm === 'watch' && b.status !== 'port' && restWhere(b) === 'koye')){ const seaH = D.home != null ? D.home - D.t0 : DRP2.watch, need = Math.min(100, DRP2.enMin + DRP2.enH * seaH);   // (round the clock: your watch, you sleep in the bunk the other)
     if (S.energy < need - 0.5){ const here = plan2Here(o), rate = resting() ? restRate(b) * 60 : Math.max(restRate(b) * 60, b.anch ? p2MeRate(null, true) : p2MeRate(here.port)), hours = rate > 0 ? (need - S.energy) / rate : null;   // (you go in to rest by yourself, plan2MeRest)
       if (hours == null && here.port && isRorbu(here.port) && spendable() < RORBU.kr){ plan2Wait(o, 'energy', 'Du har ' + Math.round(S.energy) + ' % energi og trenger ' + Math.round(need) + ' % til dagen, men ikke ' + kr(RORBU.kr) + ' til en natt på rorbua. Planen venter til du har pengene.', 'You have ' + Math.round(S.energy) + ' % energy and need ' + Math.round(need) + ' % for the day, but not ' + kr(RORBU.kr) + ' for a night at the rorbu. The plan waits until you have the money.', H + 1); return; }
-      if (hours == null){ plan2Wait(o, 'energy', 'Du har ' + Math.round(S.energy) + ' % energi og trenger ' + Math.round(need) + ' % til dagen. Hvil i naustet, på en rorbu eller i køya først.', 'You have ' + Math.round(S.energy) + ' % energy and need ' + Math.round(need) + ' % for the day. Rest in the boathouse, at a rorbu or in the bunk first.', H + 1); return; }
-      const at = H + hours; plan2Wait(o, 'energy', 'Du må hvile til kl. ' + driftClock(driftHod(at)) + ' før dagen kan begynne (' + Math.round(S.energy) + ' % energi, dagen trenger ' + Math.round(need) + ' %).', 'You must rest until ' + driftClock(driftHod(at)) + ' before the day can begin (' + Math.round(S.energy) + ' % energy, the day needs ' + Math.round(need) + ' %).', at); return; } }
+      // (at sea with no rest to be had where she lies, the wait never ended: your energy only fell, and the gear stood, tilbakemelding
+      // #1653. She goes on with the day: the crew work on if you fall asleep, and alone plan2MeIn takes her in when you are spent)
+      if (hours == null && b.status === 'port'){ plan2Wait(o, 'energy', 'Du har ' + Math.round(S.energy) + ' % energi og trenger ' + Math.round(need) + ' % til dagen. Hvil i naustet, på en rorbu eller i køya først.', 'You have ' + Math.round(S.energy) + ' % energy and need ' + Math.round(need) + ' % for the day. Rest in the boathouse, at a rorbu or in the bunk first.', H + 1); return; }
+      if (hours != null){ const at = H + hours; plan2Wait(o, 'energy', 'Du må hvile til kl. ' + driftClock(driftHod(at)) + ' før dagen kan begynne (' + Math.round(S.energy) + ' % energi, dagen trenger ' + Math.round(need) + ' %).', 'You must rest until ' + driftClock(driftHod(at)) + ' before the day can begin (' + Math.round(S.energy) + ' % energy, the day needs ' + Math.round(need) + ' %).', at); return;} } }
   // (a jig plan needs no rig: the jig is worked on any rig, with nets, lines or pots in the sea too (05-vessels.js), so it goes on rigged
   // as she is when she cannot re-rig; it stopped for good with nets in the sea, #627)
   if (rigOf() !== o.rig){ const why = rigSet(o.rig); if (why && RIGS[o.rig] && RIGS[o.rig].kind){ plan2Stop(o, 'rig', 'kan ikke rigge om til ' + rigName(o.rig).toLowerCase() + ': ' + why[0], 'cannot re-rig for ' + rigName(o.rig).toLowerCase() + ': ' + why[0], 'rig'); return; } }
