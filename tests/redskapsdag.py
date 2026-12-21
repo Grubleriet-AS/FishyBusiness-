@@ -12,7 +12,8 @@ players' days are read from in the events table): kilos caught and landed, krone
            the catches table)
   line     ny (as built) | gammel (q and hauling time as before 19.12.2026) | fangst (only the catch doubled) | tid (only the time halved);
            on the boats with two places at the hauler the old second man's share (0.3) is in the build from main only: use KYST_DIST for those
-A measurement, run by hand; not in run.py. Needs the whole coast in the build.
+A measurement, run by hand; not in run.py. Needs the whole coast in the build. The same run gives the same week (the numbers start anew when the plan is
+switched on, and every run has a page of its own), so a week before a change and after it can be laid side by side: tests/redskapsdag_par.py.
   python3 tests/redskapsdag.py '<json list of runs>|@file.json' [--andre file.json] [--ut name]     each run {boat, port, rig, month, seed, days, place, stock, line, jigAdd, crew}
   -> one JSON line a run on stdout, all in tests/out/<name>.json (redskapsdag.json)
 """
@@ -58,6 +59,10 @@ JS = r"""async ([c, others]) => {
     if (err) return Object.assign(R, {err});
     const o = S.ops, cash0 = S.cash, cost0 = S.stats.costs, rev0 = S.stats.revenue, fuel0 = S.boat.fuel, Y0 = Object.assign({}, bookYear()), s0 = (S.sales || []).length;
     R.made = {r:o.ring.r, km:+dist(C, pt.p).toFixed(1), places:o.places.map(q => [q.k, q.n || 0, Math.round(depthF(q))]), M:o.M, jig:o.jig, rhythm:o.rhythm};
+    // (a week that can be played again, 21.12.2026: the numbers start anew here and the search's own seed is the run's. Before, the seed was
+    // set at D2.reset and the search's drawn in plan3New, with mapNeed and plan3Make awaited in between: the page's own frames draw from the
+    // seeded numbers too while those wait, so the same run set its nets at 86 m one time and 104 m the next, 3 780 to 4 840 kg a week)
+    D2.seed(c.seed || 1); o.sokSeed = 7919 * (c.seed || 1);
     plan2Start(o); const L = await D2.run((c.days || 7) * 1440, c.mode || 'open', 'x', i => { if (c.stock === 'others' && others && i % 60 === 0) for (const [k,, r] of others) if (r) wshTake(k, r);   // and what they take every game hour after
       if (c.dbg && c.dbg.includes(i)){ const r = o.run || {}; (R.dbg = R.dbg || []).push({i, t:D2.when(S.t), en:Math.round(S.energy), rest:S.rest ? S.rest.w : null, sleep:!!S.sleep, anch:!!S.boat.anch, wno:r.wait ? String(r.wait.no || '').slice(0, 70) : null, steps:r.day ? r.day.steps.map(s => s.k + (s.port ? '@' + s.port : '')) : null, ri:r.i, wait:r.wait && r.wait.k, here:plan2Here(o), M:o.M, home:o.home, st:S.boat.status, port:S.boat.port, berth:S.boat.berth, bk:berthKind(S.boat), hold:Math.round(holdTotal()), open:mottakOpen(S.t / 60), plan:S.plan ? {k:S.plan.opsK, wps:S.plan.wps.length} : null}); } });
     if (o.dag) plan2DayEv(o, o.dag);
@@ -72,7 +77,7 @@ JS = r"""async ([c, others]) => {
     R.gear = L.gearLog.length ? {n:L.gearLog.length, kg:Math.round(L.gearLog.reduce((a, e) => a + (e.kg || 0), 0)), units:L.gearLog.reduce((a, e) => a + (e.haul ? e.n : 0), 0), lost:L.gearLog.filter(e => e.lost).length} : null;
     // (the end state for a week that stood still: who rests where, the wait and the step; read at the end, so the week is not touched)
     { const o1 = plan2Ops(), r1 = (o1 && o1.run) || {}; R.end = {rest:(S.rest && S.rest.w) || null, sleep:!!S.sleep, anch:!!S.boat.anch, hove:!!S.boat.hove, restWhere:restWhere(S.boat), watch:plan2Watch(S.t / 60).w, crew:(S.crew || []).map(c => [c.off ? 1 : 0, c.sleepW ? 1 : 0]), wait:r1.wait ? {k:r1.wait.k, until:r1.wait.until != null ? +(r1.wait.until - S.t / 60).toFixed(1) : null} : null, i:r1.i, steps:r1.day ? r1.day.steps.map(x => x.k) : null, kai:!!r1.kai}; }
-    R.msgs = L.msgs.slice(-3).map(x => x[1].slice(0, 110)); if (c.trace){ R.ev = L.ev.slice(0, c.trace); R.log = c.trace >= 9 ? L.log.filter(x => !/«|laget |Ny rekord|WP\d+ passert/.test(x[1])).slice(-260) : L.log.slice(-25); R.allmsgs = L.msgs.slice(0, 40); }
+    R.msgs = L.msgs.slice(-3).map(x => x[1].slice(0, 110)); if (c.trace){ R.ev = L.ev.slice(0, c.trace); R.log = c.trace >= 9 ? L.log.filter(x => !/«|laget |Ny rekord|WP\d+ passert|^Fortøyd|^Kaste[rt] loss|^Går til .* for å levere|Synkronrulling/.test(x[1])).slice(-600) : L.log.slice(-25); R.allmsgs = L.msgs.slice(0, 40); }
     return R;
   } catch (e){ return Object.assign(R, {err:String(e && e.stack || e).slice(0, 400)}); }
   finally { GEAR.line.q = G0.q; GEAR.line.haul = G0.haul; DRP2.work.trekk.line = G0.trekk; takeStock = take0; hooks.onPlanEv = ev0; lifeDay = life0[0]; lifeInjury = life0[1]; }
@@ -87,8 +92,11 @@ async def main():
         pg.on('pageerror', lambda e: errs.append(str(e)[:300]))
         os.environ.setdefault('KYST_LITE', '1')
         await boot(pg); await pg.evaluate(D2)
-        for c in runs:
+        for i, c in enumerate(runs):
             t = time.time()
+            # (a page of its own for every run: the second and third week in a page fished 1-20 % apart from the first with the same seed)
+            if i:
+                await pg.close(); pg = await (await br.new_context(viewport={'width': 1100, 'height': 800})).new_page(); pg.on('pageerror', lambda e: errs.append(str(e)[:300])); await boot(pg); await pg.evaluate(D2)
             try: r = await asyncio.wait_for(pg.evaluate(JS, [c, (others or {}).get(c['port']) if c.get('stock') == 'others' else None]), 420)
             except Exception as e:   # a run that hangs or kills the page: noted, and the page is made again for the next
                 r = {'c': c, 'err': 'py: ' + str(e)[:200]}
