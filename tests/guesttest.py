@@ -105,12 +105,13 @@ async def main():
         check(errs == [], 'sidefeil med treg hello', errs)
         await ctx.close()
 
+        # (the buttons over the 3D view are clicked in the page: Playwright's click waits for a still picture, which 3D never gives)
         # 1c. a player with an account who opens the game on a new device (#831): «Logg inn» is easy to see on the letter, stands on the choice
         # of place and on the guide's tips, and goes straight to the sign-in without guest_claim (which would move the guest's landings into
         # the account); back signed in the account's game goes on, the guest's is kept as a copy, and nothing is written over the account's
         calls = []; replies = {'tm_hello': {'consent': False, 'owned': []}, 'save_put2': {'ok': True, 'saved_at': '2026-10-06T10:00:00Z'}, 'save_side_put': {'ok': True, 'id': 1}}
         ctx, pg, errs = await page(br, calls, replies, "window.__noUser = !sessionStorage.getItem('inn');")
-        pg.set_default_timeout(120000); await pg.set_viewport_size({'width': 1280, 'height': 800}); await pg.goto(GAME_TUT)
+        pg.set_default_timeout(120000); await pg.set_viewport_size({'width': 1280, 'height': 800}); await pg.goto(GAME_TUT + ',no3d')
         await pg.wait_for_selector('#ltEnv', state='visible')
         lt = await pg.evaluate("(() => { const b = document.getElementById('ltLogin'), r = b.getBoundingClientRect(); return {h:r.height, px:parseFloat(getComputedStyle(b).fontSize)}; })()")
         check(lt['h'] >= 48 and lt['px'] >= 16, 'the letter: «Logg inn» is at least 48 px high with 16 px text', lt)
@@ -122,14 +123,14 @@ async def main():
         await shots('sted')
         st = await pg.evaluate("(() => { const b = document.getElementById('stLogin'); if (!b) return null; window.__signIn = 0; b.click(); return {t:b.innerText, h:b.getBoundingClientRect().height, go:window.__signIn}; })()")
         check(bool(st) and 'Logg inn' in st['t'] and st['h'] >= 48 and st['go'] == 1, 'the choice of place: «Logg inn» goes to the sign-in', st)
-        await pg.click('#stGo'); await pg.wait_for_selector('#obGo', state='visible'); await pg.click('#obGo')
+        await pg.click('#stGo'); await pg.wait_for_selector('#obGo', state='visible'); await pg.evaluate("document.getElementById('obGo').click()")
         await pg.wait_for_selector('#tip', state='visible'); await shots('tips')
         tip = await pg.evaluate("(() => { const b = document.getElementById('tipAlt'); return {t:b.hidden ? null : b.textContent, step:tutCur && tutCur.st.id, ok:!document.getElementById('tipOk').hidden}; })()")
         check(tip['t'] == 'Logg inn' and tip['step'] == 'n1' and tip['ok'], 'the first tip of the guide has «Logg inn» beside «Skjønner»', tip)
         late = await pg.evaluate("(() => { const out = {}; S.landN = 1; tutUpdate(); out.landed = document.getElementById('tipAlt').hidden; S.landN = 0; CLOUD.guest = false; tutUpdate(); out.account = document.getElementById('tipAlt').hidden; CLOUD.guest = true; tutUpdate(); out.back = !document.getElementById('tipAlt').hidden; return out; })()")
         check(all(late.values()), '«Logg inn» leaves the tips after the first landing (then registering moves the game along) and is not there with an account', late)
         if tip['t']:
-            await pg.evaluate("window.__signIn = 0; S.cash = 4321"); await pg.click('#tipAlt')
+            await pg.evaluate("window.__signIn = 0; S.cash = 4321"); await pg.evaluate("document.getElementById('tipAlt').click()")
             go = await pg.evaluate("({go:window.__signIn, cash:JSON.parse(saveRaw()).cash, code:localStorage.getItem('dsb_guest_code'), step:tutCur && tutCur.st.id})")
             check(go['go'] == 1 and go['cash'] == 4321 and not go['code'] and not any(c[0] == 'guest_claim' for c in calls) and go['step'] == 'n1',
                   'the tip\'s «Logg inn» saves the game here and goes to the sign-in, takes no code for a merge, and leaves the guide where it was', go)
@@ -145,6 +146,26 @@ async def main():
             check(back == {'cash': 777000, 'guest': False, 'tut': False, 'letter': False} and 'guest_merge' not in names and kept == 4321 and names.index('save_side_put') < first,
                   'back signed in the account\'s game goes on without the guide, the guest\'s is kept as a copy, and nothing is merged or written before that', {'back': back, 'kept': kept, 'names': names[:14]})
         check(errs == [], 'sidefeil ved innlogging fra veiledningen', errs)
+        await ctx.close()
+
+        # 1d. inside the game without an account (#831, what the report was about): a fixed «Logg inn» under the status box, in the
+        # game's view (laid out as with 3D, only not drawn) and in the chart plotter, and never twice when the tip has it
+        PILL = """(() => { GUEST_IN.at = -1e9; guestInTick(); const b = document.getElementById('guestIn'); if (!b || b.hidden) return null; const r = b.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          return {t:b.textContent, h:Math.round(r.height), on:e === b ? 'fri' : (e && (e.id || e.className)), inn:r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, at:[r.left, r.top].map(Math.round)}; })()"""
+        calls = []; ctx, pg, errs = await page(br, calls, {'tm_hello': {'consent': False, 'owned': []}}, "window.__noUser = 1;"); await boot(pg, GAME_TUT + ',vis1#notut,no3d')
+        for view in ('spill', 'kart'):
+            await pg.evaluate("document.getElementById('modal').hidden = true"); seen = {}
+            if view == 'kart': await pg.evaluate("document.getElementById('miniPlot').click()"); await pg.wait_for_function("document.body.classList.contains('vplot')", timeout=30000)
+            for f, w, h in (('staaende', 800, 1280), ('mobil', 390, 844), ('mobil-liggende', 844, 390), ('liggende', 1280, 800)):
+                await pg.set_viewport_size({'width': w, 'height': h}); await pg.wait_for_timeout(500); seen[f] = await pg.evaluate(PILL); await pg.screenshot(path=os.path.join(OUT, 'guest-logginn-%s-%s.png' % (view, f)))
+            check(all(v and v['t'] == 'Logg inn' and v['h'] >= 48 and v['on'] == 'fri' and v['inn'] for v in seen.values()), view + ': inside the game a guest has «Logg inn» under the status box, whole and free to tap', seen)
+            if view == 'spill':
+                act = await pg.evaluate("""(() => { const b = document.getElementById('guestIn'), o = {}, m = document.getElementById('modal'), T = () => { GUEST_IN.at = -1e9; tutUpdate(); }; if (!b) return o;
+                  window.__signIn = 0; b.click(); o.go = window.__signIn; S.landN = 1; window.__signIn = 0; b.click(); o.card = !!m.querySelector('#regIn') && window.__signIn === 0; m.hidden = true; S.landN = 0;
+                  S.tut = tutNew(); T(); T(); o.tip = !document.getElementById('tipAlt').hidden && b.hidden; S.tut = 0; T(); T(); o.back = !b.hidden;
+                  CLOUD.guest = false; T(); o.gone = !document.getElementById('guestIn'); CLOUD.guest = true; return o; })()""")
+                check(act == {'go': 1, 'card': True, 'tip': True, 'back': True, 'gone': True}, 'it goes to the sign-in, after a landing to the card with both ways, gives way to the tip\'s own, and is gone with an account', act)
+        check(errs == [], 'sidefeil: Logg inn i spillet', errs)
         await ctx.close()
 
         # 5b. another dialog (a badge, the landing note) takes the card's place just after it opened: the card is not counted as asked, and comes again

@@ -226,7 +226,26 @@ function tutTip(st){
 // is something to move, and the step «reg» asks
 function tutLogin(T0){
   if (T0.alt || S.landN > 0 || typeof isGuest !== 'function' || !isGuest()) return T0;
-  return Object.assign({}, T0, {alt:['Logg inn', 'Sign in'], altAct:() => { save(); guestLogin('tut'); }});
+  return Object.assign({}, T0, {login:true, alt:['Logg inn', 'Sign in'], altAct:() => { save(); guestLogin('tut'); }});
+}
+// «Logg inn» under the status box for as long as the player is a guest, in 3D and in the chart plotter, also after the first trip (#831:
+// inside the game without an account, the only way in was deep in Settings). Away while the tip has its own, and wherever the status box
+// is. After the first landing it opens the register's card (guestAsk), which has both ways: a new account must take the landings along
+const GUEST_IN = {at:0};
+function guestInTick(){
+  const now = performance.now(); if (now - GUEST_IN.at < 400) return; GUEST_IN.at = now;
+  let b = $('guestIn'); const hud = $('hud'), B = document.body.classList;
+  if (typeof isGuest !== 'function' || !isGuest() || !S.intro){ if (b) b.remove(); return; }
+  const q = hud.getBoundingClientRect(), tipHas = !$('tip').hidden && !$('tipAlt').hidden && tutCur && tutCur.T0.login;
+  const show = q.width > 0 && getComputedStyle(hud).visibility !== 'hidden' && !B.contains('hudcard') && !window.jigActive && !tipHas;
+  if (!b){ if (!show) return;
+    b = document.createElement('button'); b.id = 'guestIn'; b.type = 'button';
+    b.style.cssText = 'position:absolute;z-index:5;min-height:48px;padding:0 18px;border-radius:12px;border:1px solid rgba(242,214,160,.8);background:rgba(11,23,32,.92);color:#f3e6c8;font:600 15px var(--sans);cursor:pointer';
+    b.onclick = () => { if (S.landN > 0){ guestAsk('soft'); return; } save(); guestLogin('hud'); };
+    hud.parentElement.appendChild(b); }
+  b.hidden = !show; if (!show) return;
+  const tx = S.lang === 'en' ? 'Sign in' : 'Logg inn'; if (b.textContent !== tx) b.textContent = tx;
+  const p = hud.parentElement.getBoundingClientRect(); b.style.left = (q.left - p.left) + 'px'; b.style.top = (q.bottom - p.top + 8) + 'px';
 }
 // where the guide points: the hole in the dimmed layer and the ring, round a button or round a place on the chart
 // scroll a button into view, and clear of the sticky bar at the foot of its list (the route's «Tøm»/«Kast loss», .btns.rbar), which
@@ -301,6 +320,7 @@ function tutView(st){
   applyView(); scheduleStatic(); renderDyn(); S.tut.m['view_' + st.id] = 1;
 }
 function tutUpdate(){
+  guestInTick();
   if (tutOn() && S.boat && !S.boat.gear && !S.tut.m.free_jig) S.boat.gear = true;   // a first trip begun before the jig came with the boat
   if (tutOn() && !S.tut.m.nout) tutNaustTry();
   if (tutOn() && !S.apps && !S.tut.m.gps) S.apps = {};   // a new game: the phone shows what the first trip uses (07c-handbook.js appShown, O5)
