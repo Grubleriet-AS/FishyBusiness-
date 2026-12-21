@@ -78,7 +78,7 @@ async def main():
         calls = []; replies = {'tm_hello': {'consent': None, 'owned': []}, 'save_get': 'null', 'save_put2': {'ok': True, 'saved_at': '2026-10-05T10:00:00.123+00:00'}}
         ctx, pg, errs = await page(br, calls, replies)
         await boot(pg)
-        first = [c[0] for c in calls if c[0] != 'save_claim'][:2]   # (the claim, 20261013120000_active.sql, is answered 404 here: a database before it)
+        first = [c[0] for c in calls if c[0] != 'save_claim' and not anon_sp(c)][:2]   # (the claim, 20261013120000_active.sql, is answered 404 here: a database before it)
         await pg.wait_for_selector('#cgYes', timeout=15000)
         await pg.fill('#cgYear', '1990'); await pg.click('#cgYes'); await pg.wait_for_timeout(500)
         cons = [c[1] for c in calls if c[0] == 'tm_consent']; closed = await pg.evaluate("document.getElementById('modal').hidden")

@@ -69,6 +69,7 @@ Jonas' valg: gratis å spille med kjøp via Stripe, påkrevd innlogging med Work
   - **Lagringen mellom enhetene** (05.10.2026, `supabase/migrations/20261005200000_save_sync.sql`, etter at Jonas mistet et spill: «Har plutselig mistet progresjon og fått denne båten igjen. Hvorfor?»):
     - **Årsaken var:** den nyeste lagringen etter klokka vant. En enhet med et gammelt spill åpent (en telefon i bakgrunnen) lagret det hvert tredje minutt og var derfor alltid «nyest». Neste start på nettbrettet hentet det over spillet der.
     - **Nå** husker hver enhet hvilken skylagring spillet kommer fra (`dsb_sync_<bruker>` i `localStorage`: skyens `saved_at` som `rev`, og tiden på den lokale lagringen da som `at`). `save_put2` får den som `base` og avviser lagringen når skyen har gått videre siden (en annen enhet har lagret).
+    - **Valgt båt i sammendraget (21.12.2026, #908).** Når `saveSum` leser en lagringsfil, ligger båttype, navn og hjemmel i flåteraden med id lik `cur`. Under spilling har feltene på `S` forrang, også når navnet er tomt eller hjemmelen er fjernet. Valgkortet og kopien som sendes til kontoen bruker samme sammendrag. Listen `hj` for kvotesamarbeid teller hver hjemmelslengde én gang før den avgrenses til tolv, slik at flere like hjemler ikke skyver ut en annen lengde. Selve lagringsfilen og tidligere sammendrag på serveren skrives ikke om.
     - **Ved start** (`cloudSync`):
       - Ingen spill her: kontoens hentes.
       - Kontoen har spillet herfra (`rev` stemmer): videre med det.
