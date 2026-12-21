@@ -1277,10 +1277,8 @@ function fish(H, W, hs){
   // (the mackerel has no local stock: gotFree, MK1)
   takeStock(b.pos, (got - gotTop - gotFree) * (dsum > 0 ? Math.max(0, (dsum - tsum) / dsum) : 1)); S.fsess.kg += got; if (got > 0) (b.tripGear = b.tripGear || {}).juksa = S.t;
   // (MK1) mackerel on a boat with no mackerel quota (13 m and over, or the owner not aboard): confiscated at the landing (J-191-2026 § 23:
-  // no bycatch of mackerel unless it goes on the vessel's own quota). Said when the trip's first mackerel comes aboard, so the player can
-  // change place or tackle (tilbakemelding #1636: before, once a spell, S.fsess, which starts afresh each 300 m she drifts: the toast
-  // stood over the chart again and again, also on the plain jig, which takes a mackerel now and then)
-  if (gotFree > 0 && !S.fsess.mkTold && S.hold.reduce((a, x) => a + (x.sp === 'makrell' ? x.kg : 0), 0) <= gotFree + 0.01 && makLimit(access()) === 0){ S.fsess.mkTold = 1; const R = makNoAccess();
+  // no bycatch of mackerel unless it goes on the vessel's own quota). Said once a spell, so the player can change place or tackle
+  if (gotFree > 0 && !S.fsess.mkTold && makLimit(access()) === 0){ S.fsess.mkTold = 1; const R = makNoAccess();
     log(R[0], R[1]); if (typeof toast === 'function' && vSeen()) toast(S.lang === 'no' ? R[0] : R[1], 8000); }
   // Ø10b: the cod where it may only be a bycatch (the Skagerrak outside the baseline, § 5: 5 % «i de enkelte fangster»). Over the share
   // in this spell on the place (S.fsess, from 20 kg), the game says so once for the spell, with the reason and the paragraph, and asks
@@ -1359,12 +1357,14 @@ function bycConf(){ const b = S.boat, by = {}; let kg = 0, left = S.hold.reduce(
 const TI = {share:0.5};
 // the sounder's «all fish» counts this species (heatSample: cod, haddock, saithe and the Greenland halibut, and every other bottom fish)
 const tiInAll = sp => SP.includes(sp) && ([0, 1, 2, 4].includes(HEATI[sp]) || !SPECIES[sp].ocean);
-// the species that are at least TI.share of what the sounder measures at p at the hour H (at most two)
+// the species that are at least TI.share of what the sounder measures at p at the hour H (at most two). Not those § 3 leaves out of the
+// compensation (CONF_NOPAY: mackerel, herring, king crab): over the quota they are confiscated without it wherever they are taken, so
+// «intended» says nothing (tilbakemelding #1636: «Kvoten for makrell er full …» stood over the chart, also with gear that takes none)
 function tiMain(p, H){
   const q = denPlace(p); if (!q) return [];
   const T = denTime(H), own = {}; let all = 0;
   for (const sp of SP.concat(SHELL)){ const d = denSp(sp, q, H, T); if (!(d > 0)) continue; own[sp] = d; if (tiInAll(sp)) all += d; }
-  const out = []; for (const sp in own){ const den = all + (tiInAll(sp) ? 0 : own[sp]); if (den > 0 && own[sp] / den >= TI.share) out.push(sp); }
+  const out = []; for (const sp in own){ const den = all + (tiInAll(sp) ? 0 : own[sp]); if (den > 0 && own[sp] / den >= TI.share && !CONF_NOPAY.includes(sp)) out.push(sp); }
   return out;
 }
 // the quota for sp is full: kg more of it in the hold, and landConf would confiscate some of the species if she landed now
