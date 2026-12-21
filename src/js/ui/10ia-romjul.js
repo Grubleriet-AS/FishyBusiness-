@@ -40,17 +40,20 @@ function tilbudKort(key, pend){
   const txt = key === 'start' ? L('Turbotrim og Skippertak i 8 timer, 2 haill og én «Ferdig nå» på verftet. Dobbel fart og uthvilt mannskap på hele flåten.', 'Turbo tune and Skippertak for 8 hours, 2 luck and one «Done now» at the yard. Double speed and rested crews on the whole fleet.')
     : L((P.haill - P.bonus) + ' haill, Turbotrim og Skippertak i 24 timer. Alt du trenger for en lang økt på feltet.', (P.haill - P.bonus) + ' luck, Turbo tune and Skippertak for 24 hours. All you need for a long run on the grounds.');
   return '<div class="kbs-hero tilbud ' + key + '"><span class="kbs-hpic">' + kbPic(pic) + '</span><div>' +
-    '<span class="kbs-tag hero">' + L('Spar ' + tilbudSave(P) + ' %', 'Save ' + tilbudSave(P) + ' %') + '</span><h4>' + L(P.no, P.en) + '</h4><p>' + txt + '</p>' +
-    (P.bonus ? '<p class="kbs-bonus">' + L('+' + P.bonus + ' haill i julegave, til og med ' + P.day[0].replace(/^\S+ /, ''), '+' + P.bonus + ' luck as a Christmas gift, through ' + P.day[1].replace(/^\S+ /, '')) + '</p>' : '') +
+    '<span class="kbs-tag hero">' + L('Spar ' + tilbudSave(P) + ' %', 'Save ' + tilbudSave(P) + ' %') + '</span><h4>' + L(P.no, P.en) + '</h4>' +
+    // (the condition right under the name, before the content and the button: seen before the purchase)
+    (P.first ? '<p class="kbs-til">' + L('Tilbud på første kjøp, én gang per konto', 'An offer on your first purchase, once per account') + '</p>' : '') + '<p>' + txt + '</p>' +
+    // (the bonus as a line of its own, with the sum, so nobody wonders whether it is in the four: «5 haill i alt»)
+    (P.bonus ? '<p class="kbs-bonus">' + L('+' + P.bonus + ' haill i julegave: ' + P.haill + ' haill i alt', '+' + P.bonus + ' luck as a Christmas gift: ' + P.haill + ' luck in all') + '</p>' : '') +
     '<p class="ph-note">' + L('Koster ellers: ', 'Costs otherwise: ') + fmt(worth, 0) + ' kr</p>' +
-    '<p class="kbs-til">' + (P.first ? L('Tilbud på første kjøp, én gang per konto', 'An offer on your first purchase, once per account') : L('Selges til og med ' + P.day[0], 'On sale through ' + P.day[1])) + '</p>' +
+    (P.first ? '' : '<p class="kbs-til">' + L('Selges til og med ' + P.day[0], 'On sale through ' + P.day[1]) + '</p>') +
     '</div><button class="ph-btn p kbs-buy" data-pa="kbbuy" data-k="pk_' + key + '">' + (live ? L('Kjøp · ', 'Buy · ') + realKr(P.nok) : shopLabel(P.nok)) + '</button></div>' + (pend || '');
 }
 // the starter pack beside «Ferdig nå» at the yard: the pack has the yard done now in it, so it finishes the job at once too
 function startVerft(){
   if (!startOn()) return ''; const P = PACKS.start, L = tilbudL;
-  return '<button class="ph-btn start-y" data-pa="kbbuy" data-k="pk_start">' + L(P.no, P.en) + ' · ' + (shopMode() === 'live' ? realKr(P.nok) : shopLabel(P.nok)) + '</button>' +
-    '<span class="js-k">' + L('Tilbud på første kjøp: «Ferdig nå» med én gang, og Turbotrim og Skippertak i 8 timer og 2 haill i tillegg. Koster ellers ' + tilbudWorth(P) + ' kr.', 'An offer on your first purchase: «Done now» at once, with Turbo tune and Skippertak for 8 hours and 2 luck as well. Costs ' + tilbudWorth(P) + ' kr otherwise.') + '</span>';
+  return '<div class="start-rad"><button class="ph-btn p start-y" data-pa="kbbuy" data-k="pk_start">' + L(P.no + ' med «Ferdig nå»', P.en + ' with «Done now»') + ' · ' + (shopMode() === 'live' ? realKr(P.nok) : shopLabel(P.nok)) + '</button>' +
+    '<span class="js-k">' + L('Tilbud på første kjøp: «Ferdig nå» med én gang, og Turbotrim og Skippertak i 8 timer og 2 haill i tillegg. Koster ellers ' + tilbudWorth(P) + ' kr.', 'An offer on your first purchase: «Done now» at once, with Turbo tune and Skippertak for 8 hours and 2 luck as well. Costs ' + tilbudWorth(P) + ' kr otherwise.') + '</span></div>';
 }
 // one quiet line on the hop's card: where the pack is, and that the hop is not in it. Bought in Kaiboden, never here
 function startHopp(){
@@ -92,7 +95,7 @@ function julKort(){
   if (!tilbudOk() || !julIdag()) return '';
   const L = tilbudL, en = S.lang === 'en', ap = julApnet(), idag = julIdag(), n = JUL.luker.filter(l => ap.includes(l.d)).length, open = ap.includes(idag.d);
   const cell = l => { const is = l.d === idag.d, got = ap.includes(l.d), past = l.d < idag.d;
-    return '<div class="jul-l' + (got ? ' apen' : is ? ' idag' : past ? ' gatt' : '') + '"' + (got ? ' title="' + L(l.no, l.en).replace(/"/g, '') + '"' : '') + '><b>' + julDato(l.d, S.lang) + '</b><span>' + (got ? '\u2713' : is ? L('I dag', 'Today') : past ? '\u2013' : '?') + '</span></div>'; };
+    return '<div class="jul-l' + (got ? ' apen' : is ? ' idag' : past ? ' gatt' : '') + '"' + (got ? ' title="' + L(l.no, l.en).replace(/"/g, '') + '"' : is && !TILBUD.busy ? ' data-pa="julopen" role="button"' : '') + '><b>' + julDato(l.d, S.lang) + '</b><span>' + (got ? '\u2713' : is ? L('I dag', 'Today') : past ? '\u2013' : '?') + '</span></div>'; };
   return '<div class="jul-kort"><h4>' + L('Romjulskalenderen', 'The Christmas calendar') + '</h4>' +
     '<p class="ph-note">' + L('En gratis luke hver dag til og med fredag 1.1. Du har åpnet ' + n + ' av ' + JUL.luker.length + '.', 'A free hatch every day through Friday 1 Jan. You have opened ' + n + ' of ' + JUL.luker.length + '.') + '</p>' +
     '<div class="jul-row">' + JUL.luker.map(cell).join('') + '</div>' +

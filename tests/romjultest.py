@@ -70,7 +70,7 @@ async def one(br, name, w, h):
     check(b['on'] and b['h'] >= 48 and b['idag'] == 1 and 'Første juledag' in b['txt'] and 'Åpne dagens luke' in b['txt'], name + ': neste dag har kortet dagens linje og knappen «Åpne dagens luke», minst 48 px høy', b)
     await pg.wait_for_timeout(600)
     await pg.screenshot(path=os.path.join(OUT, 'romjul-kort-%s.png' % name))
-    s1 = await jj(STATE); await pg.evaluate("document.querySelector('.jul-go').click()"); await pg.wait_for_timeout(700)
+    s1 = await jj(STATE); await pg.evaluate("document.querySelector('.jul-l.idag').click()"); await pg.wait_for_timeout(700)   # (the day's own cell is a button too)
     s2 = await jj(STATE); await pg.evaluate("julApne()"); await pg.wait_for_timeout(300); s2b = await jj(STATE)
     check(s2['h'] - s1['h'] == 1 and s2b == s2 and not await pg.evaluate("!!document.querySelector('.jul-go')"), name + ': luka 25.12 gir 1 haill, og et trykk til gir ingenting', [s1, s2, s2b])
     await pg.evaluate(SHUT)
@@ -96,7 +96,7 @@ async def one(br, name, w, h):
     check(all(x in en for x in ('The starter pack', 'Save 81 %', 'Costs otherwise: 255 kr', 'An offer on your first purchase, once per account')), name + ': Startpakkens kort på engelsk', en[:200])
     # the yard's line and the hop's line
     y = await jj("(() => { PHONE.open('service'); const b = document.querySelector('.js-now .start-y'), r = b && b.getBoundingClientRect(), n = document.querySelector('.js-now'); return {on:!!b, h:r ? Math.round(r.height) : 0, txt:n ? n.textContent : ''}; })()")
-    check(y['on'] and y['h'] >= 48 and all(x in y['txt'] for x in ('Ferdig nå', 'Startpakken', 'Tilbud på første kjøp', 'Koster ellers 255 kr')), name + ': på verftet står Startpakken ved siden av «Ferdig nå»', y)
+    check(y['on'] and y['h'] >= 48 and all(x in y['txt'] for x in ('Ferdig nå', 'Startpakken med «Ferdig nå»', 'Tilbud på første kjøp', 'Koster ellers 255 kr')), name + ': på verftet står Startpakken ved siden av «Ferdig nå»', y)
     await pg.wait_for_timeout(500); await pg.screenshot(path=os.path.join(OUT, 'romjul-verft-%s.png' % name))
     hp = await jj("(() => { PHONE.show(false); modal('<h3>Hopp</h3><div class=\"btns\"><button class=\"btn\" data-close>Avbryt</button></div>' + startHopp()); startHoppBind(); const p = document.querySelector('#modal .start-hop'), txt = p ? p.textContent : ''; return {txt, link:!!document.getElementById('startSe')}; })()")
     await pg.screenshot(path=os.path.join(OUT, 'romjul-hopp-%s.png' % name))
@@ -121,11 +121,11 @@ async def one(br, name, w, h):
     await drain()
     await pg.evaluate("PACKS.jul.until = worldNow() + 3 * 864e5; PHONE.open('trim')"); await pg.wait_for_timeout(500)
     r = await jj(HERO + "('jul')"); t = r['txt']
-    check(r['on'] and r['n'] == 1 and r['pic'] and r['btnH'] >= 48 and r['inside'] and all(x in t for x in ('Sjøværspakken, juleutgaven', 'Spar 43 %', 'Koster ellers: 436 kr', '+1 haill i julegave, til og med 1.1', 'Selges til og med fredag 1.1', '4 haill', '24 timer')) and 'Spar 48' not in t,
+    check(r['on'] and r['n'] == 1 and r['pic'] and r['btnH'] >= 48 and r['inside'] and all(x in t for x in ('Sjøværspakken, juleutgaven', 'Spar 43 %', 'Koster ellers: 436 kr', '+1 haill i julegave: 5 haill i alt', 'Selges til og med fredag 1.1', '4 haill', '24 timer')) and 'Spar 48' not in t,
           name + ': juleutgaven står i stedet for Sjøværspakken, med standardinnholdet, «Spar 43 %» mot 436 kr og bonusen som egen linje', r)
     await pg.wait_for_timeout(900); await pg.screenshot(path=os.path.join(OUT, 'romjul-jul-%s.png' % name))
     en = await pg.evaluate("(() => { S.lang = 'en'; PHONE.render(); const t = document.querySelector('.kbs-hero.jul').textContent; S.lang = 'no'; PHONE.render(); return t; })()")
-    check(all(x in en for x in ('The fishing trip pack, Christmas edition', 'Save 43 %', '+1 luck as a Christmas gift, through 1 Jan', 'On sale through Friday 1 Jan')), name + ': juleutgavens kort på engelsk', en[:220])
+    check(all(x in en for x in ('The fishing trip pack, Christmas edition', 'Save 43 %', '+1 luck as a Christmas gift: 5 luck in all', 'On sale through Friday 1 Jan')), name + ': juleutgavens kort på engelsk', en[:220])
     s6 = await jj(STATE); await pg.evaluate("document.querySelector('.kbs-hero.jul .kbs-buy').click()"); await pg.wait_for_timeout(500); s7 = await jj(STATE)
     check(s7['h'] - s6['h'] == 5 and s7['trim'] - s6['trim'] == 24 and s7['skip'] - s6['skip'] == 24, name + ': juleutgaven gir 5 haill, Turbotrim 24 timer og Skippertak 24 timer', [s6, s7])
     await pg.evaluate("PACKS.jul.until = worldNow() - 1000; document.querySelector('.kbs-hero.jul .kbs-buy').click()"); await pg.wait_for_timeout(400)
