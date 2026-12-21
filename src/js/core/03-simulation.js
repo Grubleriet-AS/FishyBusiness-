@@ -675,11 +675,13 @@ function skreiSpot(p, d = depthF(p), E = exposure(p)){
   return clamp(v, 0, 1.2) * (insideFjord(p) ? 0.35 : 1);
 }
 function gauss(u1, u2){ return Math.sqrt(-2 * Math.log(Math.max(1e-9, u1))) * Math.cos(2 * Math.PI * u2); }
-// one fish's round weight (kg): cod mixes resident coastal cod with larger spawning cod in the season
+// one fish's round weight (kg): cod mixes resident coastal cod with larger spawning cod in the season. The draw stops at five spreads
+// over the middle (LAG_REC.sd, 09r-lag.js): the lag's record ceiling (lagRecCap, lag2_rec_cap) is the heaviest fish the sea gives, and
+// before (#1654) the draw went to 6.4 spreads, so a saithe up to 69 kg could become a record the server never takes
 function sampleFish(sp, p, H){
   const s = SPECIES[sp]; let sz = s.size;
   if (sp === 'torsk' && Math.random() < skreiShare(p, H)) sz = s.skreiSize;
-  return Math.round(sz[0] * Math.exp(sz[1] * gauss(Math.random(), Math.random())) * 100) / 100;
+  return Math.round(sz[0] * Math.exp(sz[1] * Math.min(5, gauss(Math.random(), Math.random()))) * 100) / 100;
 }
 function clsOf(sp, kg){ const c = SPECIES[sp].cls; for (let i = 0; i < c.length; i++) if (kg >= c[i][0]) return i; return c.length - 1; }
 // directed fishing for redfish is only allowed with jigs in June–August for boats under 15 m; otherwise only as bycatch
