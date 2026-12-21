@@ -37,7 +37,8 @@ const SHOP_PRODUCT = {haill:'haill', luksus:'luksus', pump:'trim_pump', ic:'trim
   // lengths, the season pack
   hp_h1:'haill', hp_h3:'haill_3', hp_h8:'haill_8', t2:'trim_2', t8:'trim_8', t24:'trim_24', t72:'trim_72',
   sk_s2:'skip_2', sk_s8:'skip_8', sk_s24:'skip_24', sk_s72:'skip_72', pk_sesong:'pakke_sesong',
-  pk_blackweek:'pakke_blackweek'};   // (Black Week, 27.11.2026, supabase/migrations/20261127130000_blackweek.sql: sold till PACKS.blackweek.until)
+  pk_blackweek:'pakke_blackweek',   // (Black Week, 27.11.2026, supabase/migrations/20261127130000_blackweek.sql: sold till PACKS.blackweek.until)
+  pk_start:'pakke_start', pk_jul:'pakke_jul'};   // (romjula 2026, steg 270, supabase/migrations/20261221150000_romjul.sql; core/03t-tilbud.js)
   // (the hop over the rest of a route, HO3, ui/10u-hopp.js: the price is the server's for the minutes, shop_quote_hop)
 const shopFn = () => CLOUD_CFG.supabaseUrl.replace(/\/$/, '') + '/functions/v1/shop-checkout';
 const shopL = (no, en) => S.lang === 'en' ? en : no;
@@ -176,9 +177,11 @@ function shopGive(g, srv){
 // so, without a price. It waits while another window is open
 function shopThanks(rc){
   const L = shopL, gift = rc.every(r => (r.g.data || {}).comp);
+  // (something paid for has come: the starter pack, an offer on a first purchase, is no longer this account's, ui/10ia-romjul.js; the server says the same at the next ask)
+  if (!gift && typeof TILBUD !== 'undefined' && rc.some(r => !(r.g.data || {}).comp && r.g.id != null && shopMode() === 'live')){ TILBUD.start = false; if (typeof tilbudAsk === 'function') tilbudAsk(); }
   // (a pack is one purchase that gives several grants, 20261116180000_prisstige.sql: the grants of one product are one line, with the
   // price once per purchase, never once per grant; the purchases are the grants over what one purchase gives, rounded up)
-  const per = k => /^hp_/.test(k) && HAILL_PACKS[k.slice(3)] ? HAILL_PACKS[k.slice(3)].n : /^pk_/.test(k) && PACKS[k.slice(3)] ? PACKS[k.slice(3)].haill + 2 : 1;
+  const per = k => /^hp_/.test(k) && HAILL_PACKS[k.slice(3)] ? HAILL_PACKS[k.slice(3)].n : /^pk_/.test(k) && PACKS[k.slice(3)] ? PACKS[k.slice(3)].haill + 2 + (PACKS[k.slice(3)].yard || 0) : 1;   // (the starter pack has the yard done now too, steg 270)
   const grp = new Map(); for (const r of rc){ const k = Object.keys(SHOP_PRODUCT).find(x => SHOP_PRODUCT[x] === r.g.product), key = String(r.g.product || '') + ((r.g.data || {}).comp ? ':comp' : '') + (k && per(k) > 1 ? '' : ':' + r.g.id); if (!grp.has(key)) grp.set(key, []); grp.get(key).push(r); }
   const its = [...grp.values()].map(rs => { const r = rs[0], k = Object.keys(SHOP_PRODUCT).find(x => SHOP_PRODUCT[x] === r.g.product), w = k ? shopWhat(k, r.g) : null, n = Math.ceil(rs.length / (k ? per(k) : 1));
     const uniq = a => [...new Set(a)].join(' ');

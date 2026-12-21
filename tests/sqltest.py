@@ -105,6 +105,7 @@ def main():
             if os.environ.get('SQL_PKB') == '0' and m.endswith('_poker_bord.sql'): continue   # (Puben 2 P4: the table's checks seen red without the file)
             if os.environ.get('SQL_STAKK') == '0' and m.endswith('_poker_bordstakk.sql'): continue   # (table stakes and the check on time, 09.12.2026: seen red without the file)
             if (os.environ.get('SQL_BW') == '0' and m.endswith('_blackweek.sql')) or (os.environ.get('SQL_BW') in ('0', 'lop') and m.endswith('_lop_trim.sql')): continue   # (Black Week: its checks seen red without the file; SQL_BW=lop leaves out only the race's trim)
+            if os.environ.get('SQL_JUL') == '0' and m.endswith('_romjul.sql'): continue   # (steg 270, romjula: its checks seen red without the file)
             p = run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', m)
             print(ok(p.returncode == 0), 'the migration runs on PostgreSQL:', os.path.basename(m), p.stderr.strip()[-300:] if p.returncode else '')
             if p.returncode: return
@@ -189,6 +190,71 @@ def main():
               'Black Week: the pack is quoted at 499 kr while it lasts, and a paid pack gives 10 haill, Turbotrim t72 and Skippertak s72', {k: BW['quote'].get(k) for k in ('id', 'price_nok', 'err')}, BW['paid'])
         print(ok(BW['bad'] is False and BW['badN'] == '1/0'), 'Black Week: an end that cannot be read gives no gift and does not stop a new account from coming in', BW['bad'], BW['badN'])
         print(ok(BW['after'] == ['0', True, False, '1', '1']), 'Black Week: from the end a new account gets no gift and the pack is refused, the other products are sold, and the gifts given stay', BW['after'])
+        # Romjula 2026 (steg 270, 20261221150000_romjul.sql, docs/planer/romjul.md): the starter pack is sold to an account that has never
+        # paid and refused after its first paid purchase (a refunded one counts), and gives 2 haill, a trim, a Skippertak and the yard
+        # done now; the Christmas edition is sold till its end and gives 5 haill; a hatch is opened once on its own date and on no other
+        # date, each gives the gift of the plan marked as a gift, the flags of 29.12 as an entitlement too; a guest opens none; the
+        # game is told the hatches and whether the starter pack can be bought; and nobody calls the inner function from outside.
+        # The dates are the file's own: the checks give the date themselves (jul_luke_gi) and move the pack's end round their «now»
+        JF = os.path.join(ROOT, 'supabase', 'migrations', '20261221150000_romjul.sql'); JS = open(JF, encoding='utf-8').read() if os.path.exists(JF) and os.environ.get('SQL_JUL') != '0' else ''
+        J0 = {'sub': 'user_01JUL0', 'role': 'authenticated'}; J1 = {'sub': 'user_01JUL1', 'role': 'authenticated'}; JG = {'sub': '9a1c2a3e-0000-4000-8000-0000000000c8', 'role': 'authenticated', 'is_anonymous': True}
+        jQ = lambda prod, who: sql("select public.shop_quote('%s')" % prod, who, 'authenticated', expect_err=True)[0]
+        # (one call each, for opening a hatch is not to be asked twice; a function that is not there, the file left out, answers an error)
+        def jJ(q, who=None, role=None):
+            try: return json.loads(sql(q, who, role) or 'null') or {}
+            except RuntimeError as e: return {'err': str(e)[-80:]}
+        def jS(q):
+            try: return sql(q)
+            except RuntimeError: return ''
+        jEnd = lambda iso: sql("update public.products set data = jsonb_set(data, '{until}', to_jsonb('%s'::text)) where id = 'pakke_jul'" % iso, expect_err=True)
+        jGr = lambda sid: jS("select coalesce(string_agg(x, ',' order by x), '') from (select (data ->> 'give') || coalesce(':' || (data ->> 'k'), '') || 'x' || count(*) x from public.grants where purchase_id = '%s' group by data ->> 'give', data ->> 'k') y" % sid)
+        # (the Black Week checks above ran that file again, and with it the shop_quote of before: this file again, twice, as a release
+        # runs them in order; it is safe to run again)
+        if JS:
+            for _ in (1, 2): sql(JS)
+        JU = {'date': JS.count('2027-01-01T23:00:00Z')}
+        for w in (J0, J1, JG): sql("select public.tm_hello('{}')", w, 'authenticated')
+        JU['st0'] = [jJ("select public.tilbud_state()", w, 'authenticated').get('start') for w in (J0, JG)]
+        q = jJ("select public.shop_quote('pakke_start')", J0, 'authenticated'); JU['q'] = [q.get('id'), q.get('price_nok')]
+        # (a purchase begun and not paid does not close the offer; the paid one does, and a refund does not open it again)
+        sql("insert into public.purchases (id, player_id, product_id, amount_nok, status, data) values ('cs_jst0', 'user_01JUL0', 'pakke_start', 49, 'open', '{\"boat\":\"v1\"}'), ('cs_jst1', 'user_01JUL0', 'pakke_start', 49, 'open', '{\"boat\":\"v1\"}') on conflict do nothing", expect_err=True)
+        JU['open'] = jQ('pakke_start', J0)
+        sql("select public.shop_paid('cs_jst1', 'pi_jst1')", expect_err=True); JU['paid'] = jGr('cs_jst1')
+        JU['yard'] = jS("select coalesce((select data::text from public.grants where purchase_id = 'cs_jst1' and data ->> 'give' = 'yard'), '')")
+        JU['after'] = [jQ('pakke_start', J0), jQ('trim_24', J0), jQ('pakke_start', J1), jJ("select public.tilbud_state()", J0, 'authenticated').get('start'), jJ("select public.tilbud_state()", J1, 'authenticated').get('start')]
+        sql("select public.shop_refund('pi_jst1')", expect_err=True); JU['ref'] = jQ('pakke_start', J0)
+        jEnd('2099-01-01T00:00:00Z'); q = jJ("select public.shop_quote('pakke_jul')", J1, 'authenticated'); JU['jq'] = [q.get('id'), q.get('price_nok')]
+        sql("insert into public.purchases (id, player_id, product_id, amount_nok, status, data) values ('cs_jjul', 'user_01JUL1', 'pakke_jul', 249, 'open', '{\"boat\":\"v1\"}') on conflict do nothing", expect_err=True)
+        jEnd('2000-01-01T00:00:00Z'); JU['jover'] = [jQ('pakke_jul', J1), jQ('pakke_sesong', J1)]
+        sql("select public.shop_paid('cs_jjul', 'pi_jjul')", expect_err=True); JU['jpaid'] = jGr('cs_jjul')   # (begun before the end, paid after: delivered)
+        jEnd('2027-01-01T23:00:00Z')
+        # the hatches: every date of the plan, the days round them, and a second opening
+        DAYS = {'2026-12-24': 'trim_2', '2026-12-25': 'haill', '2026-12-26': 'skip_2', '2026-12-27': 'verft_na', '2026-12-28': 'trim_2', '2026-12-29': 'des_flagg', '2026-12-30': 'skip_2', '2026-12-31': 'haill', '2027-01-01': 'trim_2'}
+        gi = lambda d, who='user_01JUL1': jJ("select public.jul_luke_gi('%s', '%s')" % (who, d))
+        JU['out'] = [gi(d).get('why') for d in ('2026-12-23', '2027-01-02', '2025-12-24')]
+        JU['gi'] = {d: gi(d).get('product') for d in DAYS}; JU['two'] = [gi(d).get('why') for d in ('2026-12-24', '2026-12-29')]
+        JU['gr'] = jS("select coalesce(string_agg((data ->> 'jul') || '=' || product_id || ':' || (data ->> 'give') || ':' || (data ->> 'comp'), ',' order by data ->> 'jul'), '') from public.grants where player_id = 'user_01JUL1' and data ? 'jul'")
+        JU['ent'] = sql("select coalesce(string_agg(product_id || '/' || source, ','), '') from public.entitlements where player_id = 'user_01JUL1'")
+        t = jJ("select public.tilbud_state()", J1, 'authenticated'); JU['tl'] = t.get('luker'); JU['tdag'] = t.get('dag')
+        st = jJ("select public.shop_state()", J1, 'authenticated'); JU['ss'] = [sorted(g['data'].get('jul') for g in st.get('list', []) if g['data'].get('jul') and g['data'].get('comp')), 'des_flagg' in st.get('owned', [])]
+        JU['lop'] = jS("select public.lop_trim('user_01JUL1')")   # (the race's speed guard knows the Turbotrim of a hatch)
+        # today's hatch, the date the server's own in Norwegian time: opened on a date of the calendar, refused on any other; a guest never; and the inner function is not the player's to call
+        import datetime, zoneinfo
+        today = datetime.datetime.now(zoneinfo.ZoneInfo('Europe/Oslo')).date().isoformat()
+        r = jJ("select public.jul_luke()", J0, 'authenticated'); JU['now'] = [JU['tdag'] == today, r.get('ok') is True and r.get('dag') == today if today in DAYS else r.get('why') == 'date']
+        JU['guest'] = jJ("select public.jul_luke()", JG, 'authenticated').get('why')
+        JU['deny'] = [sql("select public.jul_luke_gi('user_01JUL0', '2026-12-25')", J0, 'authenticated', expect_err=True)[0], sql("select count(*) from public.jul_luker", J0, 'authenticated', expect_err=True)[0], sql("select public.jul_luke()", None, 'anon', expect_err=True)[0]]
+        jIds = "('user_01JUL0', 'user_01JUL1', '%s')" % JG['sub']
+        sql("delete from public.grants where player_id in %s; delete from public.purchases where id in ('cs_jst0', 'cs_jst1', 'cs_jjul'); delete from public.players where id in %s" % (jIds, jIds))
+        print(ok(JU['st0'] == [True, False] and JU['q'] == ['pakke_start', 49] and JU['open'] is False), 'Romjula: the starter pack is quoted at 49 kr for an account that has never paid, also with a purchase begun and not paid, and the game is told it can be bought (a guest: not)', JU['st0'], JU['q'], JU['open'])
+        print(ok(JU['paid'] == 'haillx2,skip:s8x1,trim:t8x1,yardx1' and json.loads(JU['yard'] or '{}') == {'give': 'yard', 'boat': 'v1'}), 'Romjula: a paid starter pack gives 2 haill, Turbotrim t8, Skippertak s8 and the yard done now for the boat it was bought on', JU['paid'], JU['yard'])
+        print(ok(JU['after'] == [True, False, False, False, True] and JU['ref'] is True), 'Romjula: after its first paid purchase the account is refused the starter pack (also after a refund) and told so, the other products are sold, and another account can still buy it', JU['after'], JU['ref'])
+        print(ok(JU['date'] == 1 and JU['jq'] == ['pakke_jul', 249] and JU['jover'] == [True, False] and JU['jpaid'] == 'haillx5,skip:s24x1,trim:t24x1'), 'Romjula: the Christmas edition is quoted at 249 kr till its end and refused from it while Sjøværspakken is sold, and one begun before the end and paid after gives 5 haill, Turbotrim t24 and Skippertak s24', JU['date'], JU['jq'], JU['jover'], JU['jpaid'])
+        print(ok(JU['out'] == ['date'] * 3 and JU['gi'] == DAYS and JU['two'] == ['open', 'open']), 'Romjula: a hatch is opened on each of the nine dates with the gift of the plan, never on another date, and never twice', JU['out'], JU['gi'], JU['two'])
+        print(ok(JU['gr'] == ','.join('%s=%s:%s:true' % (d, p_, {'trim_2': 'trim', 'haill': 'haill', 'skip_2': 'skip', 'verft_na': 'yard', 'des_flagg': 'cos'}[p_]) for d, p_ in sorted(DAYS.items())) and JU['ent'] == 'des_flagg/jul:2026-12-29'),
+              'Romjula: each hatch is one grant with no purchase, marked as a gift and with its date, and the flags of 29.12 are an entitlement too', JU['gr'], JU['ent'])
+        print(ok(JU['tl'] == sorted(DAYS) and JU['ss'] == [sorted(DAYS), True] and JU['lop'] == '2'), 'Romjula: the game is told the hatches opened (tilbud_state), gets the gifts from shop_state with the flags as owned, and the race counts the Turbotrim', JU['tl'], JU['ss'], JU['lop'])
+        print(ok(JU['now'] == [True, True] and JU['guest'] == 'guest' and JU['deny'] == [True, True, True]), 'Romjula: today\'s hatch goes by the date in Norway (opened inside the calendar, refused outside it), a guest opens none, and the inner function, the table and an unsigned call are refused', today, JU['now'], JU['guest'], JU['deny'])
         A = {'sub': 'user_01AAA', 'role': 'authenticated'}; B = {'sub': 'user_01BBB', 'role': 'authenticated'}
         ADMIN_ID = '7f1c2a3e-0000-4000-8000-000000000001'
         sql("insert into public.admins values ('%s', 'Jonas')" % ADMIN_ID)

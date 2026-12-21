@@ -1,6 +1,6 @@
 # Romjula 2026: kalenderen, Startpakken og juleutgaven (plan 21.12.2026)
 
-Status: **plan, ingenting bygd. Klarsignal gitt** (Jonas 21.12.2026: «Ja, kjør på i en ny økt»). Steg 270 bygger kalenderen, Startpakken og juleutgaven som én PR til Jonas; steg 271 bygger juleflagget som en egen liten PR. Codex bygger Romjulskampen og Kystens julepost etterpå (egne steg, egne PR-er).
+Status: **steg 270 bygd 21.12.2026** (kalenderen, Startpakken og juleutgaven; PR #917 mot arbeidsgrenen, venter på Jonas: alt er `hoy`). Steg 271 (juleflagget) har startmelding i `docs/planer/start/271.md`. Codex bygger Romjulskampen og Kystens julepost etterpå (egne steg, egne PR-er). Slik det ble bygd: «Romjula 2026» i `docs/systemer/haill-pub-og-bonus.md`.
 
 ## Hva Jonas ba om
 
