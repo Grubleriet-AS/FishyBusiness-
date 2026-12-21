@@ -362,6 +362,17 @@ async def skipped_transfer(br):
     ctx, pg, errs = await device(br, TAB)
     try:
         await boot(pg)
+        # A handoff sends the stored fleet, whereas an ordinary upload reads the bound vessel from the live game.
+        summaries = await pg.evaluate("""() => {
+          const fleet = [{id:4, boatName:'Nord', boat:{type:'trebat'}, lic:{id:'a'}},
+                         {id:7, boatName:'Sør', boat:{type:'sjark'}, lic:{id:'h9'}}];
+          const stored = {v:2, cur:7, fleet}, raw = JSON.stringify(stored);
+          const pick = o => { const m = saveSum(o); return [m.boat, m.type, m.hj]; };
+          return [pick(stored), pick({...stored, boatName:'', boat:{type:'snekke'}, lic:null}),
+                  pick({boatName:'Sol', boat:{type:'trebat'}}), JSON.stringify(stored) === raw];
+        }""")
+        check(summaries == [['Sør','sjark',['a','h9']], ['','snekke',['a']], ['Sol','trebat',[]], True],
+              'stored summary follows the selected vessel, live clears win, old saves still work, input is unchanged', summaries)
         await pg.evaluate("""async()=>{S.intro=true; S.tut=0; S.t=925; S.cash=111111; save();
           await cloudSaveSoon(false,true); S.cash=123456; S.t=1570; save();}""")
         n = DB['calls'].count('save_put4')

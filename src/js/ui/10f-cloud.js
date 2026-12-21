@@ -1062,14 +1062,18 @@ function cloudStatusText(){
 }
 // what a game is: its day, money and boat (sent with every save, shown when two games meet)
 function saveSum(o){
-  if (!o) return null; const b = o.boat || (((o.fleet || [])[0] || {}).boat) || {};
-  const m = {t:Math.round(o.t || 0), day:Math.floor((o.t || 0) / 1440) + 1, cash:Math.round(o.cash || 0), boat:o.boatName || '', type:b.type || '', tut:!!(o.tut && o.tut.v), fleet:(o.fleet || []).length || 1};
+  if (!o) return null;
+  // save() stores the bound vessel's fields in her fleet row. During play the live fields take precedence, even an empty name or a cleared licence.
+  const fleet = Array.isArray(o.fleet) ? o.fleet : [];
+  const cur = fleet.find(v => v && v.id === o.cur) || fleet[0] || {};
+  const b = o.boat || cur.boat || {}, name = o.boatName !== undefined ? o.boatName : cur.boatName;
+  const m = {t:Math.round(o.t || 0), day:Math.floor((o.t || 0) / 1440) + 1, cash:Math.round(o.cash || 0), boat:name || '', type:b.type || '', tut:!!(o.tut && o.tut.v), fleet:fleet.length || 1};
   // (HS5b, 27.11.2026: the accounts beside the cash, the loans, every vessel's type and the rights' value, for the server's check of the
   // kroner, core/03-simulation.js saveWorth. A summary without them is one the check cannot read: the kroner are not checked on it, and
   // from 6.12.2026 the account is out of the lists until a save has them again, 20261130120000_cheat_shared.sql)
   try { if (typeof saveWorth === 'function' && (o.fleet || []).length) Object.assign(m, saveWorth(o)); } catch (e){}
   // (07.12.2026: the fleet's quota lengths, for the quota cooperation between members, 20261208010000_lag2_coop.sql: who can lend or take)
-  try { m.hj = (o.fleet || []).map(v => v.id === o.cur ? o.lic : v.lic).filter(l => l && l.id).map(l => String(l.id).slice(0, 8)).slice(0, 12); } catch (e){}
+  try { m.hj = fleet.map(v => v && v.id === o.cur && o.lic !== undefined ? o.lic : v && v.lic).filter(l => l && l.id).map(l => String(l.id).slice(0, 8)).slice(0, 12); } catch (e){}
   // (01.12.2026: how far a new game has come in the opening, for the server's funnel, core/05-vessels.js openSum; Jonas «Tell fra lagringene»)
   try { const op = typeof openSum === 'function' ? openSum(o, typeof TSTEPS !== 'undefined' ? TSTEPS.map(s => s.id) : []) : null; if (op) m.op = op; } catch (e){}
   return m;
@@ -1502,8 +1506,7 @@ async function transferHead(rev){
 // Verify the actual payload. save_get does not say who controls the game. Never drop the gate on a failed transfer.
 // A sequence number, wall clock or balance cannot establish ancestry across devices.
 function transferSummary(o, at){
-  const sum = saveSum(o), boat = (o.fleet || []).find(v => v.id === o.cur);
-  if (boat){ sum.type = boat.boat && boat.boat.type || sum.type; sum.boat = boat.boatName || sum.boat; }
+  const sum = saveSum(o);
   const minutes = Math.max(0, sum.t), pad = n => String(n).padStart(2, '0');
   const time = new Date(at);
   const stamp = Number.isFinite(time.getTime()) ? time.toLocaleString(cloudL('nb-NO','en-GB'), {dateStyle:'short',timeStyle:'short'}) : cloudL('ukjent tid','unknown time');
