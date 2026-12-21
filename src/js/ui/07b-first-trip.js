@@ -221,6 +221,13 @@ function tutTip(st){
   if (T0.el && typeof hudCardOpen === 'function' && document.body.classList.contains('hudcard') && !T0.el.closest('#hud')) hudCardOpen(false);
   return T0;
 }
+// «Logg inn» on the guide's tips for a guest, until the first landing (#831): a player with an account who went past the letter had only
+// Settings. The plain sign-in, not guestRegister: that one moves the guest's landings into the account. From the first landing on there
+// is something to move, and the step «reg» asks
+function tutLogin(T0){
+  if (T0.alt || S.landN > 0 || typeof isGuest !== 'function' || !isGuest()) return T0;
+  return Object.assign({}, T0, {alt:['Logg inn', 'Sign in'], altAct:() => { save(); guestLogin('tut'); }});
+}
 // where the guide points: the hole in the dimmed layer and the ring, round a button or round a place on the chart
 // scroll a button into view, and clear of the sticky bar at the foot of its list (the route's «Tøm»/«Kast loss», .btns.rbar), which
 // would otherwise lie over it and take the tap
@@ -309,7 +316,7 @@ function tutUpdate(){
   const st = tutStep(); if (!st){ tutFinish(); return; }
   tutView(st);
   if (window.jigActive) tutMark('jigOn');
-  const T0 = tutTip(st), txt = S.lang === 'no' ? T0.no : T0.en; tutCur = {st, T0};
+  const T0 = tutLogin(tutTip(st)), txt = S.lang === 'no' ? T0.no : T0.en; tutCur = {st, T0};
   if (JIG_OPEN()){ hide(); return; }   // the jig game has its own controls on screen
   if (T0.small){ if (TUTSM.txt !== txt){ TUTSM.txt = txt; TUTSM.t0 = Date.now(); TUTSM.hid = false; } if (TUTSM.hid || Date.now() - TUTSM.t0 > 9000){ hide(); return; } }
   tipPlace(txt, T0, {ok:(st.ok && !T0.noOk) || T0.okAct});

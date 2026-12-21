@@ -105,6 +105,48 @@ async def main():
         check(errs == [], 'sidefeil med treg hello', errs)
         await ctx.close()
 
+        # 1c. a player with an account who opens the game on a new device (#831): «Logg inn» is easy to see on the letter, stands on the choice
+        # of place and on the guide's tips, and goes straight to the sign-in without guest_claim (which would move the guest's landings into
+        # the account); back signed in the account's game goes on, the guest's is kept as a copy, and nothing is written over the account's
+        calls = []; replies = {'tm_hello': {'consent': False, 'owned': []}, 'save_put2': {'ok': True, 'saved_at': '2026-10-06T10:00:00Z'}, 'save_side_put': {'ok': True, 'id': 1}}
+        ctx, pg, errs = await page(br, calls, replies, "window.__noUser = !sessionStorage.getItem('inn');")
+        pg.set_default_timeout(120000); await pg.set_viewport_size({'width': 1280, 'height': 800}); await pg.goto(GAME_TUT)
+        await pg.wait_for_selector('#ltEnv', state='visible')
+        lt = await pg.evaluate("(() => { const b = document.getElementById('ltLogin'), r = b.getBoundingClientRect(); return {h:r.height, px:parseFloat(getComputedStyle(b).fontSize)}; })()")
+        check(lt['h'] >= 48 and lt['px'] >= 16, 'the letter: «Logg inn» is at least 48 px high with 16 px text', lt)
+        async def shots(name):
+            for f, w, h in (('staaende', 800, 1280), ('mobil', 390, 844), ('liggende', 1280, 800)):
+                await pg.set_viewport_size({'width': w, 'height': h}); await pg.wait_for_timeout(400); await pg.screenshot(path=os.path.join(OUT, 'guest-logginn-%s-%s.png' % (name, f)))
+        await pg.wait_for_timeout(3500); await shots('brev')
+        await pg.click('#ltEnv'); await pg.wait_for_selector('#ltGo.on'); await pg.click('#ltGo'); await pg.wait_for_selector('#stGo', state='visible')
+        await shots('sted')
+        st = await pg.evaluate("(() => { const b = document.getElementById('stLogin'); if (!b) return null; window.__signIn = 0; b.click(); return {t:b.innerText, h:b.getBoundingClientRect().height, go:window.__signIn}; })()")
+        check(bool(st) and 'Logg inn' in st['t'] and st['h'] >= 48 and st['go'] == 1, 'the choice of place: «Logg inn» goes to the sign-in', st)
+        await pg.click('#stGo'); await pg.wait_for_selector('#obGo', state='visible'); await pg.click('#obGo')
+        await pg.wait_for_selector('#tip', state='visible'); await shots('tips')
+        tip = await pg.evaluate("(() => { const b = document.getElementById('tipAlt'); return {t:b.hidden ? null : b.textContent, step:tutCur && tutCur.st.id, ok:!document.getElementById('tipOk').hidden}; })()")
+        check(tip['t'] == 'Logg inn' and tip['step'] == 'n1' and tip['ok'], 'the first tip of the guide has «Logg inn» beside «Skjønner»', tip)
+        late = await pg.evaluate("(() => { const out = {}; S.landN = 1; tutUpdate(); out.landed = document.getElementById('tipAlt').hidden; S.landN = 0; CLOUD.guest = false; tutUpdate(); out.account = document.getElementById('tipAlt').hidden; CLOUD.guest = true; tutUpdate(); out.back = !document.getElementById('tipAlt').hidden; return out; })()")
+        check(all(late.values()), '«Logg inn» leaves the tips after the first landing (then registering moves the game along) and is not there with an account', late)
+        if tip['t']:
+            await pg.evaluate("window.__signIn = 0; S.cash = 4321"); await pg.click('#tipAlt')
+            go = await pg.evaluate("({go:window.__signIn, cash:JSON.parse(saveRaw()).cash, code:localStorage.getItem('dsb_guest_code'), step:tutCur && tutCur.st.id})")
+            check(go['go'] == 1 and go['cash'] == 4321 and not go['code'] and not any(c[0] == 'guest_claim' for c in calls) and go['step'] == 'n1',
+                  'the tip\'s «Logg inn» saves the game here and goes to the sign-in, takes no code for a merge, and leaves the guide where it was', go)
+            data = await pg.evaluate("async () => { const c = S.cash, i = S.tut; S.cash = 777000; S.tut = 0; const d = await saveCode(); S.cash = c; S.tut = i; save(); return d; }")
+            replies['save_get'] = {'data': data, 'saved_at': '2026-10-01T10:00:00+00:00', 'game_t': 9999, 'rev': 5, 'device': 'd_annen', 'device_name': 'PC', 'updated_at': '2026-10-01T10:00:00+00:00', 'summary': {'cash': 777000}}
+            replies['save_claim'] = {'ok': True, 'rev': 5, 'prev_dev': 'd_annen', 'prev_age': 9999}
+            n = len(calls); await pg.evaluate("sessionStorage.setItem('inn', 1)"); await pg.reload()
+            await pg.wait_for_function("typeof SIMREADY !== 'undefined' && SIMREADY && !document.getElementById('cloudGate') && S.cash === 777000")
+            back = await pg.evaluate("({cash:S.cash, guest:!!CLOUD.guest, tut:tutOn(), letter:!!document.getElementById('letter')})")
+            names = [c[0] for c in calls[n:]]; first = next((i for i, c in enumerate(names) if c.startswith('save_put')), len(names))
+            side = [c[1] for c in calls[n:] if c[0] == 'save_side_put']
+            kept = await pg.evaluate("async d => (await codeRead(d)).o.cash", side[0]['data']) if side else None
+            check(back == {'cash': 777000, 'guest': False, 'tut': False, 'letter': False} and 'guest_merge' not in names and kept == 4321 and names.index('save_side_put') < first,
+                  'back signed in the account\'s game goes on without the guide, the guest\'s is kept as a copy, and nothing is merged or written before that', {'back': back, 'kept': kept, 'names': names[:14]})
+        check(errs == [], 'sidefeil ved innlogging fra veiledningen', errs)
+        await ctx.close()
+
         # 5b. another dialog (a badge, the landing note) takes the card's place just after it opened: the card is not counted as asked, and comes again
         calls = []; replies = {'tm_hello': {'consent': True, 'owned': []}, 'save_put2': {'ok': True, 'saved_at': '2026-10-06T10:00:00Z'}}
         ctx, pg, errs = await page(br, calls, replies, "window.__noUser = 1;")
