@@ -2,7 +2,7 @@
 
 Seksjonene og funksjonene i hver kildefil, med linjenummer, i rekkefølgen malen setter dem sammen i (`src/index.html`). Lages av `python3 tools/docs/kodekart.py` og skrives på nytt av `/lever`, så linjenumrene kan være litt gamle; navnene og rekkefølgen stemmer. Slå opp her og bruk `grep` i stedet for å lese en stor fil hel.
 
-## `src/js/errtrap.js` (176 linjer)
+## `src/js/errtrap.js` (179 linjer)
 
 THE ERROR TRAP (02.11.2026; Jonas: «det viktigste er at vi klarer å fange opp så mange feil automatisk som mulig slik at vi
 
@@ -1318,7 +1318,7 @@ the tackle shops and the yards along the coast: the other two places of trade (0
   - 36 `portServices(pt, berth)`
   - 44 `placesNear(p, kind, n = 3)`
 
-## `src/js/core/06d-plan-felles.js` (75 linjer)
+## `src/js/core/06d-plan-felles.js` (92 linjer)
 
 The plan's shared parts (Ø12 C, 08.11.2026). The old operations plan (23.10.2026: its engine and its page, DRIFTUI) was
 
@@ -1331,54 +1331,55 @@ The plan's shared parts (Ø12 C, 08.11.2026). The old operations plan (23.10.202
   - 36 `drLegPut(o, key, r, a, b)`
   - 42 `drFetch(o, pairs, vid)`
   - 54 `drWaiting()`
-  - 56 `drLegsStale(o)`
-- **58** the crew: rested, and had enough (Driftsplan 2's limits, DRP2 in 06g-plan2.js)
-  - 60 `drFat()`
-  - 61 `drRested()`
-  - 62 `drTired()`
-- **66** a closed place at the hour H (Jonas 23.10.2026); o: {fields, jigs, rig, jig}. (plan2Check asks it; the quota is not the plan's
-  - 68 `drRulesWhy(o, H)`
+  - 66 `shelterBusy()`
+  - 73 `drLegsStale(o)`
+- **75** the crew: rested, and had enough (Driftsplan 2's limits, DRP2 in 06g-plan2.js)
+  - 77 `drFat()`
+  - 78 `drRested()`
+  - 79 `drTired()`
+- **83** a closed place at the hour H (Jonas 23.10.2026); o: {fields, jigs, rig, jig}. (plan2Check asks it; the quota is not the plan's
+  - 85 `drRulesWhy(o, H)`
 
-## `src/js/core/06g-plan2.js` (493 linjer)
+## `src/js/core/06g-plan2.js` (535 linjer)
 
 Driftsplan 2: the day is the plan (26.10.2026, docs/planer/driftsplan-2/02-design.md). Part 1: the model, the day and the check.
 
 - **1** Driftsplan 2: the day is the plan (26.10.2026, docs/planer/driftsplan-2/02-design.md). Part 1: the model, the day and the check.
-  - 28 `p2When(H, H0)`
-  - 38 `p2MeRate(pid, anchor)`
-  - 49 `p2MeRestH(e, rate)`
-  - 54 `p2Units(kind, lk)`
-  - 61 `p2Left(o, q)`
-  - 63 `p2LineKind(o)`
-  - 85 `plan2New(over)`
-  - 95 `plan2Ops()`
-- **114** the places: a point, a port, or a key ('H' home, 'Q' the home quay, 'M' the plant, 'A' the rest anchorage)
-  - 115 `plan2P(o, k)`
-  - 124 `plan2LegH(o, a, ap, b, bp, v)`
-- **131** the state the day is reckoned from: where she lies, the hold, the gear in the sea and aboard, the crew, you. Tests pass their own
-  - 132 `plan2State(o)`
-  - 150 `plan2StateOf(o)`
-  - 151 `plan2RestOk(pid)`
-  - 153 `plan2Ready(kind, st, lk)`
-  - 157 `plan2NextDep(o, H, from)`
-  - 167 `plan2Watch(H)`
-  - 168 `plan2Roles(st)`
-- **174** the ocean vessel's day (H2c of docs/planer/havsteget-h2-autoline.md, 05.11.2026): the autoline in a loop on the fields, round the
-  - 182 `p2AutoEnd(o, st)`
-  - 192 `planDayAuto(o, H0, st)`
-- **246** the day. H0: the hour the day begins (the departure). Returns {t0, steps:[{t, k, …}], end, why:[no, en], skipped:[{id, no, en}]}.
-  - 250 `p2TripLen(o)`
-  - 251 `p2TripLast(o, dayIndex)`
-  - 256 `p2LandsToday(o, dayIndex)`
-  - 262 `planDay(o, H0, st)`
-- **396** the day as text: [[clock, no, en], …], one line a step, the skipped places and the reason last
-  - 397 `planDayText(o, day)`
-- **434** the check: errors keep the plan from being switched on, warnings only inform (as driftCheck; the rhythm's rules from Jonas 26.10.2026)
-  - 438 `plan2WatchWhy(st, aboard, short)`
-  - 448 `p2Kits()`
-  - 449 `plan2Check(o, st)`
+  - 45 `p2When(H, H0)`
+  - 55 `p2MeRate(pid, anchor)`
+  - 66 `p2MeRestH(e, rate)`
+  - 71 `p2Units(kind, lk)`
+  - 78 `p2Left(o, q)`
+  - 80 `p2LineKind(o)`
+  - 102 `plan2New(over)`
+  - 112 `plan2Ops()`
+- **131** the places: a point, a port, or a key ('H' home, 'Q' the home quay, 'M' the plant, 'A' the rest anchorage)
+  - 132 `plan2P(o, k)`
+  - 141 `plan2LegH(o, a, ap, b, bp, v)`
+- **148** the state the day is reckoned from: where she lies, the hold, the gear in the sea and aboard, the crew, you. Tests pass their own
+  - 149 `plan2State(o)`
+  - 167 `plan2StateOf(o)`
+  - 168 `plan2RestOk(pid)`
+  - 170 `plan2Ready(kind, st, lk)`
+  - 174 `plan2NextDep(o, H, from)`
+  - 184 `plan2Watch(H)`
+  - 185 `plan2Roles(st)`
+- **191** the ocean vessel's day (H2c of docs/planer/havsteget-h2-autoline.md, 05.11.2026): the autoline in a loop on the fields, round the
+  - 199 `p2AutoEnd(o, st)`
+  - 209 `planDayAuto(o, H0, st)`
+- **263** the day. H0: the hour the day begins (the departure). Returns {t0, steps:[{t, k, …}], end, why:[no, en], skipped:[{id, no, en}]}.
+  - 267 `p2TripLen(o)`
+  - 268 `p2TripLast(o, dayIndex)`
+  - 273 `p2LandsToday(o, dayIndex)`
+  - 280 `planDay(o, H0, st, timing)`
+- **438** the day as text: [[clock, no, en], …], one line a step, the skipped places and the reason last
+  - 439 `planDayText(o, day)`
+- **476** the check: errors keep the plan from being switched on, warnings only inform (as driftCheck; the rhythm's rules from Jonas 26.10.2026)
+  - 480 `plan2WatchWhy(st, aboard, short)`
+  - 490 `p2Kits()`
+  - 491 `plan2Check(o, st)`
 
-## `src/js/core/06h-plan2-engine.js` (793 linjer)
+## `src/js/core/06h-plan2-engine.js` (812 linjer)
 
 Driftsplan 2, part 2: the engine (26.10.2026, docs/planer/driftsplan-2/02-design.md chapter 2). It follows the day that planDay
 
@@ -1433,22 +1434,22 @@ Driftsplan 2, part 2: the engine (26.10.2026, docs/planer/driftsplan-2/02-design
   - 460 `p2DayEnd(d)`
   - 462 `plan2Boundary(o, H)`
   - 481 `plan2Spent(o, H)`
-  - 490 `plan2NewDay(o, H)`
-  - 507 `plan2CostDay(o, r)`
-  - 510 `plan2Caught(o, tr)`
-  - 511 `plan2StatDay(o, d)`
-- **512** a trip: the steps from i0 to the next port call, as waypoints on the kept legs
-  - 513 `plan2Trip(o, D, i0)`
-  - 602 `plan2JobsHold()`
-  - 604 `plan2Go(o, H, i0)`
-  - 656 `plan2Sea(o, H)`
-  - 710 `plan2WorkStop(o, H, W, hs)`
-  - 721 `plan2WorkWait(o, H, wx, pts, port)`
-  - 732 `plan2Landed(pid, k)`
-  - 741 `plan2Report(pid, kg, total, landed)`
-  - 755 `plan2Bait(o, s)`
-  - 773 `plan2Egn(o, s)`
-  - 780 `plan2WatchTick(H)`
+  - 491 `plan2NewDay(o, H)`
+  - 522 `plan2CostDay(o, r)`
+  - 525 `plan2Caught(o, tr)`
+  - 526 `plan2StatDay(o, d)`
+- **527** a trip: the steps from i0 to the next port call, as waypoints on the kept legs
+  - 528 `plan2Trip(o, D, i0)`
+  - 617 `plan2JobsHold()`
+  - 619 `plan2Go(o, H, i0)`
+  - 673 `plan2Sea(o, H)`
+  - 727 `plan2WorkStop(o, H, W, hs)`
+  - 738 `plan2WorkWait(o, H, wx, pts, port)`
+  - 749 `plan2Landed(pid, k)`
+  - 758 `plan2Report(pid, kg, total, landed)`
+  - 772 `plan2Bait(o, s)`
+  - 792 `plan2Egn(o, s)`
+  - 799 `plan2WatchTick(H)`
 
 ## `src/js/core/06i-plan2-sno.js` (235 linjer)
 
@@ -1839,7 +1840,7 @@ Merker: «Første uke på sjøen» and the long badges (Jonas 07.10.2026; docs/e
 - **248** the first tow and the first repair are free (core/05-vessels.js rescue, hullRepair)
   - 249 `freeFirst(k)`
 
-## `src/js/core/09g-turer.js` (1071 linjer)
+## `src/js/core/09g-turer.js` (1077 linjer)
 
 Turoppdrag: missions from where the boat is (07.10.2026; docs/engasjement.md point 4)
 
@@ -1918,20 +1919,20 @@ Turoppdrag: missions from where the boat is (07.10.2026; docs/engasjement.md poi
 - **870** taking, doing and finishing
   - 871 `turTake(id)`
   - 899 `turDrop(id)`
-  - 904 `cargoJob(kg, no, en, out)`
+  - 904 `cargoJob(kg, no, en, out, tur)`
   - 905 `turLoad(m)`
   - 914 `turSpawn(m)`
   - 933 `turEnd(m, ok, why, how)`
-  - 952 `turPayOut(m, from, no, en, part)`
-  - 961 `turDock(pid)`
-  - 978 `turSale(pid, bySp)`
-  - 991 `turHauled(s)`
-  - 995 `turHour()`
-  - 1014 `turWhat(m)`
-- **1026** the trip as it starts: when it will be there, and a word from the crew (or the memory of Father, alone aboard)
-  - 1040 `turSay(who, no, en, k)`
-  - 1045 `turDepart()`
-  - 1065 `turMechanic()`
+  - 958 `turPayOut(m, from, no, en, part)`
+  - 967 `turDock(pid)`
+  - 984 `turSale(pid, bySp)`
+  - 997 `turHauled(s)`
+  - 1001 `turHour()`
+  - 1020 `turWhat(m)`
+- **1032** the trip as it starts: when it will be there, and a word from the crew (or the memory of Father, alone aboard)
+  - 1046 `turSay(who, no, en, k)`
+  - 1051 `turDepart()`
+  - 1071 `turMechanic()`
 
 ## `src/js/core/09h-press.js` (274 linjer)
 
@@ -2012,7 +2013,7 @@ Kystvakta: the inspection at the quay or on the field (Oppdrag 2 V1, 30.10.2026;
   - 320 `kvWhatSno(r)`
   - 339 `kvFinish()`
 
-## `src/js/core/10-gear.js` (1283 linjer)
+## `src/js/core/10-gear.js` (1322 linjer)
 
 passive gear: nets, line and pots that stand in the sea while the boat is away
 
@@ -2085,48 +2086,52 @@ passive gear: nets, line and pots that stand in the sea while the boat is away
   - 709 `gearUnset(s, n)`
   - 722 `gopAbort(why)`
   - 746 `gearBack(s, n, cond, W)`
-  - 753 `wearNets(s, g)`
-  - 762 `haulUnit(g, H, SL)`
-  - 783 `haulRest(g, s)`
-  - 790 `haulWaits(g)`
-  - 792 `landFish(sp, kg, key, mesh, p, H, hook, fresh, g)`
-  - 814 `landLep(kg, p, H, g)`
-  - 831 `netLen(w)`
-  - 832 `retain(sp, key, mesh, w)`
-  - 839 `sampleSel(sp, key, mesh, p, H)`
-  - 842 `landCrabs(g, n, kg)`
-  - 856 `haulLast(g, s, H)`
-  - 861 `finishHaul(g, H)`
-- **906** a station on a route or the standing plan: haul what stands here and set it again, or set new gear if nothing stands here.
-  - 910 `cycleSpec(kind, want, n)`
-  - 928 `gearCycle(w, fishAfter)`
-  - 946 `opsGearNeeds(o)`
-  - 956 `opsGearAfter()`
-  - 963 `setPts(s)`
-- **965** in the sea, every hour: catch, losses, weather and deadlines (company level)
-  - 966 `soakHour(s, H)`
-  - 1033 `potsOver(type = S.boat && S.boat.type, pg = S.pgear, sets = mySets()`
-  - 1037 `lepOver(type = S.boat && S.boat.type, pg = S.pgear, sets = mySets()`
-  - 1038 `lepUnfit()`
-  - 1042 `potsUnfit()`
-  - 1065 `gearHour(H)`
-- **1110** gear that drifts (steg 183, R3 of docs/planer/radar.md)
-  - 1121 `gearDriftStep(a, b, W, wd, c, h, land, gs)`
-  - 1128 `gearAdrift(s, kr)`
-  - 1134 `gearDriftHour(s, H, land)`
-  - 1147 `gearFound(s, k)`
-  - 1158 `reportLost(sid)`
-  - 1166 `netMended(l)`
-- **1167** in port: baiting at the shed or by the crew, mending by the crew or at the net loft in Finnsnes
-  - 1173 `egnOrder(lk, n, bait)`
-  - 1187 `egnHands()`
-  - 1196 `egnSelf(lk, n, bait)`
-  - 1217 `stripSelf(lk, bait, n, then)`
-  - 1231 `mendSelf(nid)`
-  - 1242 `botOrder(nid)`
-  - 1253 `gearJob(j)`
-  - 1265 `gearJobCancel(j)`
-  - 1272 `shoreTick()`
+  - 755 `wearNets(s, g)`
+  - 764 `haulUnit(g, H, SL)`
+  - 785 `haulRest(g, s)`
+  - 792 `haulWaits(g)`
+  - 794 `landFish(sp, kg, key, mesh, p, H, hook, fresh, g)`
+  - 816 `landLep(kg, p, H, g)`
+  - 833 `netLen(w)`
+  - 834 `retain(sp, key, mesh, w)`
+  - 841 `sampleSel(sp, key, mesh, p, H)`
+  - 844 `landCrabs(g, n, kg)`
+  - 858 `haulLast(g, s, H)`
+  - 863 `finishHaul(g, H)`
+- **908** a station on a route or the standing plan: haul what stands here and set it again, or set new gear if nothing stands here.
+  - 912 `cycleSpec(kind, want, n)`
+  - 930 `gearCycle(w, fishAfter)`
+  - 948 `opsGearNeeds(o)`
+  - 958 `opsGearAfter()`
+  - 965 `setPts(s)`
+- **967** in the sea, every hour: catch, losses, weather and deadlines (company level)
+  - 968 `soakHour(s, H)`
+  - 1035 `potsOver(type = S.boat && S.boat.type, pg = S.pgear, sets = mySets()`
+  - 1039 `lepOver(type = S.boat && S.boat.type, pg = S.pgear, sets = mySets()`
+  - 1040 `lepUnfit()`
+  - 1044 `potsUnfit()`
+  - 1067 `gearHour(H)`
+- **1112** gear that drifts (steg 183, R3 of docs/planer/radar.md)
+  - 1123 `gearDriftStep(a, b, W, wd, c, h, land, gs)`
+  - 1130 `gearAdrift(s, kr)`
+  - 1136 `gearDriftHour(s, H, land)`
+  - 1149 `gearFound(s, k)`
+  - 1160 `reportLost(sid)`
+  - 1168 `netMended(l)`
+- **1169** in port: baiting at the shed or by the crew, mending by the crew or at the net loft in Finnsnes
+  - 1175 `egnOrder(lk, n, bait)`
+  - 1189 `egnHands()`
+  - 1201 `egnOut(L, lk)`
+  - 1209 `egnTrimBare(L, lk, skip)`
+  - 1217 `egnTake(L, lk, n)`
+  - 1223 `egnDeckBare(L0)`
+  - 1229 `egnSelf(lk, n, bait, own)`
+  - 1252 `stripSelf(lk, bait, n, then)`
+  - 1266 `mendSelf(nid)`
+  - 1277 `botOrder(nid)`
+  - 1288 `gearJob(j)`
+  - 1303 `gearJobCancel(j)`
+  - 1311 `shoreTick()`
 
 ## `src/js/core/10b-gearcare.js` (277 linjer)
 
@@ -3253,12 +3258,12 @@ THE CHART'S VECTORS (phase K7 of the coast plan): the coast by level of detail, 
   - 358 `routeSeaWatch()`
   - 363 `routeSeaDraw()`
 
-## `src/js/ui/03g-planmap.js` (80 linjer)
+## `src/js/ui/03g-planmap.js` (88 linjer)
 
 The operations plan on the chart plotter (Driftsplan 3, DP3-3, 16.11.2026, docs/planer/driftsplan-3.md): «Velg sted i kartet» on
 
 - **1** The operations plan on the chart plotter (Driftsplan 3, DP3-3, 16.11.2026, docs/planer/driftsplan-3.md): «Velg sted i kartet» on
-- **47** the chart: a tap sets or moves the ring (03-map.js pointer handlers); nothing is dragged
+- **54** the chart: a tap sets or moves the ring (03-map.js pointer handlers); nothing is dragged
 
 ## `src/js/ui/03c-heat.js` (140 linjer)
 
@@ -3275,7 +3280,7 @@ The operations plan on the chart plotter (Driftsplan 3, DP3-3, 16.11.2026, docs/
   - 106 `heatBar(steps)`
   - 115 `heatBox(on)`
 
-## `src/js/ui/03h-radar.js` (284 linjer)
+## `src/js/ui/03h-radar.js` (288 linjer)
 
 ---------- the radar picture on the chart plotter (steg 181; the radar itself: core/12r-radar.js, docs/planer/radar.md) ----------
 
@@ -3293,7 +3298,7 @@ The operations plan on the chart plotter (Driftsplan 3, DP3-3, 16.11.2026, docs/
   - 143 `radarWxPaint()`
   - 150 `radarClear()`
   - 153 `radarFrame(now)`
-  - 278 `radarPaint()`
+  - 282 `radarPaint()`
 
 ## `src/js/ui/03d-setmode.js` (99 linjer)
 
@@ -3707,7 +3712,7 @@ the Mannskap page in the drawer (once «Arbeid»): the samhold on top, «På dek
   - 239 `lagCardHtml()`
   - 253 `energyUi()`
 
-## `src/js/ui/05d-plan2.js` (329 linjer)
+## `src/js/ui/05d-plan2.js` (338 linjer)
 
 The operations plan's page (the Drift app; phone/06-render.js, 14-act.js). Driftsplan 3 since DP3-3 (16.11.2026,
 
@@ -3802,13 +3807,13 @@ The operations plan's page (the Drift app; phone/06-render.js, 14-act.js). Drift
   - 98 `ukeLogo()`
   - 103 `ukeShare(w)`
 
-## `src/js/ui/05j-catchfeed.js` (69 linjer)
+## `src/js/ui/05j-catchfeed.js` (74 linjer)
 
 ---------- «Kystlys» U4: the catch as it comes over the rail (docs/planer/ui-redesign.md, 04.11.2026) ----------
 
 - **1** «Kystlys» U4: the catch as it comes over the rail (docs/planer/ui-redesign.md, 04.11.2026)
-  - 67 `catchFeed(sp, kg, who)`
-  - 68 `catchRec(sp, kg)`
+  - 72 `catchFeed(sp, kg, who)`
+  - 73 `catchRec(sp, kg)`
 
 ## `src/js/ui/05k-ordbok.js` (96 linjer)
 
@@ -4612,7 +4617,7 @@ The profile and the founders' badge (Jonas 16.11.2026, before the launch: «prof
   - 104 `fixBackNow()`
   - 109 `fixClaim()`
 
-## `src/js/ui/11-boot.js` (681 linjer)
+## `src/js/ui/11-boot.js` (684 linjer)
 
 ---------- boot ----------
 
@@ -4665,8 +4670,8 @@ The profile and the founders' badge (Jonas 16.11.2026, before the launch: «prof
   - 402 `bootMapLoad()`
   - 433 `chart0Load()`
   - 434 `bootGame()`
-  - 650 `hbLinkOpen()`
-  - 663 `bootFail(e)`
+  - 653 `hbLinkOpen()`
+  - 666 `bootFail(e)`
 
 ## `src/js/ui/11b-watchdog.js` (91 linjer)
 

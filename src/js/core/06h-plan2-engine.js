@@ -231,7 +231,7 @@ function plan2HandJig(){ const b = S.boat; return b.status === 'fishing' && !b.g
 function plan2Resume(o){
   const b = S.boat;
   if (plan2HandJig()){ S.plan = null; endFishing('move'); }
-  else if (b.status === 'sailing' && !b.tow && !S.shelter && ((S.plan && !S.plan.ops) || (typeof helmOn === 'function' && helmOn()))){
+  else if (b.status === 'sailing' && !b.tow && !shelterBusy() && ((S.plan && !S.plan.ops) || (typeof helmOn === 'function' && helmOn()))){
     S.plan = null; if (typeof helmOff === 'function') helmOff(); b.status = 'idle'; b.v = 0; }
   o.held = null; o.hold = 0; o.blk = null; if (o.run){ o.run.wait = null; o.run.trip = null; o.run.replan = true; }
   plan2Note(o, 'resume', null, 'Du ga båten tilbake til planen.', 'You gave the boat back to the plan.');
@@ -331,7 +331,7 @@ function plan2TakesIn(){ const o = plan2Ops(); return !!(o && o.on && !o.held &&
 function plan2MeIn(o, b, H){
   if (!plan2MeCan(b) || (!asleep() && (b.gop || plan2HandJig()))) return false;   // (awake, a set or a haul in hand and your own jigging are finished first; asleep alone they stand still anyway)
   const pl = S.plan, work = w => !w.port && !w.anchor && !w.leia && (w.act || w.fish > 0), rest = pl && pl.ops ? pl.wps.slice(pl.idx) : null, end = rest && rest[rest.length - 1];
-  if (S.shelter || (pl && pl.returning) || (rest && !rest.some(work))) return false;   // (on her way in already)
+  if (shelterBusy() || (pl && pl.returning) || (rest && !rest.some(work))) return false;   // (on her way in already)
   if (o.run && o.run.wait && ['route', 'cant'].includes(o.run.wait.k) && H < o.hold) return false;   // (the way home is being found, or she could not leave)
   const low = h => asleep() || S.energy <= DRP2.enH * h + DRP2.enMin / 3;
   if (rest){
@@ -403,7 +403,7 @@ function plan2Minute(o, H, b){
   return 'act';
 }
 // what keeps the plan from its day at the quay or lying still, in the order the engine asks it; null when nothing does
-const plan2Guard = b => !['port', 'idle'].includes(b.status) ? 'st:' + b.status : S.shelter ? 'shelter' : S.plan ? 'route' : b.land ? 'landing' : b.shift ? 'shift' : b.status === 'port' && portBusy(b) ? 'busy' : null;
+const plan2Guard = b => !['port', 'idle'].includes(b.status) ? 'st:' + b.status : shelterBusy() ? 'shelter' : S.plan ? 'route' : b.land ? 'landing' : b.shift ? 'shift' : b.status === 'port' && portBusy(b) ? 'busy' : null;
 function plan2Decide(o, H){
   if (++P2_DEPTH > 40) return;
   const b = S.boat, r = o.run;
@@ -411,7 +411,7 @@ function plan2Decide(o, H){
   const s = r.day.steps[r.i], here = plan2Here(o), atM = !!here.port && here.port === o.M, atH = here.port === o.home || (!!o.homeA && !here.port && dist(b.pos, o.homeA) < 0.4);
   const next = () => { r.i++; r.wait = null; o.hold = 0; plan2Decide(o, H); };
   switch (s.k){
-    case 'avgang': return plan2Go(o, H, r.i + 1);
+    case 'avgang': if (P2_KAI.has(r)) return next(); return plan2Go(o, H, r.i + 1);   // (P2_KAI: only the chores at the plant where she lies, no trip, plan2NewDay)
     case 'sett': case 'trekk': case 'juks': case 'vent': case 'sok': return plan2Go(o, H, r.i);
     case 'lever':
       if (!atM) return plan2Go(o, H, r.i);
@@ -487,8 +487,9 @@ function plan2Spent(o, H){
   const meH = st.me.aboard ? p2MeRestH(st.me.energy, S.boat.anch ? p2MeRate(null, true) : p2MeRate(here.port)) : 0;   // (and you, U11)
   return Math.max(0.5, (fat - DRP2.rested) / p2RestRate(where), meH);
 }
+const P2_KAI = new WeakSet();   // the runs that only do the chores at the quay (plan2NewDay); not saved
 function plan2NewDay(o, H){
-  const st = plan2State(o), day = planDay(o, H, st), r0 = o.run;
+  const st = plan2State(o), timing = {}, day = planDay(o, H, st, timing), r0 = o.run;
   o.run = {day, i:0, t0:H, dayN:(r0 && r0.dayN || 0) + 1, cost0:S.stats.costs, trip:null, wait:day.auto && r0 && r0.wait && (r0.wait.k === 'wx' || (day.sno && r0.wait.k === 'idle')) ? r0.wait : null, closed:null};   // (the ocean vessel's wait for the weather is said once while it lasts, H2c; the snow crab's wait for the season, the quota or the soak too, H3c)
   if (o.t0 == null) o.t0 = S.t;
   // (the ocean vessel's hold past DRP2.hav.full when the day is laid, not in the middle of a trip (plan2Sea): the same word to the player, once
@@ -496,14 +497,24 @@ function plan2NewDay(o, H){
   const full = day.auto && !day.sno && st.hold >= DRP2.hav.full * st.cap, M = (portById(o.M) || {name:'mottaket'}).name, pc = Math.round(100 * st.hold / st.cap);
   if (full && !o.fullSaid){ o.fullSaid = true; log('Lasten er ' + pc + ' % full. ' + (st.sets.length ? 'Trekker det som står inn på magasinene, så går skipet til ' : 'Skipet går til ') + M + '.', 'The hold is ' + pc + ' % full. ' + (st.sets.length ? 'Hauling what stands back to the magazines, then the ship goes to ' : 'The ship goes to ') + M + '.'); }
   else if (!full) o.fullSaid = null;
+  // (round the clock, lying at the plant with nothing to sail: the chores there (a landing, bait, baiting) are done once, with no trip
+  // (P2_KAI, plan2Decide), and then she waits. The mark is the run itself in P2_KAI, kept in this session only and never saved: a run
+  // read from a save is not in it, so after a reload the chores may be tried once more. Before 20.12.2026 such a day was sailed: cast off, moored at the plant with an empty hold,
+  // and the next day laid at once, every few minutes while the nets soaked or the line had no bait, B1 in docs/planer/balanse-redskap.md)
+  const kai = o.rhythm === 'watch' && !day.auto && !day.sno && !!o.M && plan2Here(o).port === o.M && !day.steps.some(s => P2_SEA.includes(s.k));
+  const chores = kai && !(r0 && P2_KAI.has(r0)) && (holdTotal() >= 0.5 || day.steps.some(s => s.k === 'agn' || s.k === 'egning'));
+  if (chores) P2_KAI.add(o.run);
   // a day with nothing to sail waits for the next: the reasons are the day's own
-  if (!day.steps.some(s => ['sett', 'trekk', 'juks', 'vent', 'lever', 'agn'].includes(s.k) || (s.k === 'hjem' && !plan2Here(o).port))){
+  if ((kai && !chores) || !day.steps.some(s => ['sett', 'trekk', 'juks', 'vent', 'lever', 'agn'].includes(s.k) || (s.k === 'hjem' && !plan2Here(o).port))){
     // (the baiting the day holds at home is done now, where she lies: before, a line plan with the tubs unbaited and the bait aboard waited
     // for baited tubs and never baited them, «Ikke noe å gjøre i dag: lina er ikke egnet» every day, tilbakemelding #1419)
     const eg = day.steps.find(s => s.k === 'egning'); if (eg) plan2Egn(o, eg);
     const egn = p2Kind(o) === 'line' && !!S.pgear && S.pgear.shore.some(j => j.kind === 'egnself' || (j.kind === 'egn' && j.ready > S.t)), one = a => [...new Set(a)].join('; ');   // (the tubs away being baited; a reason once, not once a field)
     const why = one(day.skipped.map(x => x.no)) || day.why[0], whyEn = one(day.skipped.map(x => x.en)) || day.why[1];
-    o.run.i = day.steps.length; plan2Wait(o, 'idle', egn ? 'Lina egnes nå, og settes på neste tur.' : 'Ikke noe å gjøre i dag: ' + why + '.', egn ? 'The line is being baited now, and goes out on the next trip.' : 'Nothing to do today: ' + whyEn + '.', day.idleUntil != null ? day.idleUntil : plan2NextDep(o, H + 0.5, H + 0.5)); return;   // (the snow crab's day says when, H3c)
+    // Snow crab days already carry their own deadline. At the coastal quay, wake for the haul or the baiting, whichever comes first.
+    const idleUntil = day.sno ? day.idleUntil : timing.idleUntil, done = kai && egn && jobsDone();
+    const until = done ? Math.min(idleUntil ?? Infinity, Math.max(H + 5 / 60, done / 60 + 1 / 60)) : idleUntil ?? plan2NextDep(o, H + 0.5, H + 0.5);
+    o.run.i = day.steps.length; plan2Wait(o, 'idle', egn ? 'Lina egnes nå, og settes på neste tur.' : 'Ikke noe å gjøre i dag: ' + why + '.', egn ? 'The line is being baited now, and goes out on the next trip.' : 'Nothing to do today: ' + whyEn + '.', until); return;
   }
   o.hold = 0; plan2Decide(o, H);
 }
@@ -616,7 +627,9 @@ function plan2Go(o, H, i0){
   // the day was laid for an earlier departure (the weather, the quay): it is made again from now, so the soak and the hours are right
   if (i0 === 1 && D.t0 < H - 0.5 && !r.remade){ r.remade = true; return plan2NewDay(o, H); }
   // with you aboard the day needs your energy: 15 % left when she is home, at 4.2 % an hour (15-energy.js ENERGY.sea)
-  if (i0 === 1 && meAboard() && S.energy != null){ const seaH = D.home != null ? D.home - D.t0 : DRP2.watch, need = Math.min(100, DRP2.enMin + DRP2.enH * seaH);   // (round the clock: your watch, you sleep in the bunk the other)
+  // (round the clock a day laid while she lies at sea, after the search in the ring or a stop out there, waits for no energy: there is
+  // no rest to wait for, and the watches give you the bunk once she works again, plan2WatchTick; before, the plan stood there for days)
+  if (i0 === 1 && meAboard() && S.energy != null && !(o.rhythm === 'watch' && b.status !== 'port' && restWhere(b) === 'koye')){ const seaH = D.home != null ? D.home - D.t0 : DRP2.watch, need = Math.min(100, DRP2.enMin + DRP2.enH * seaH);   // (round the clock: your watch, you sleep in the bunk the other)
     if (S.energy < need - 0.5){ const here = plan2Here(o), rate = resting() ? restRate(b) * 60 : Math.max(restRate(b) * 60, b.anch ? p2MeRate(null, true) : p2MeRate(here.port)), hours = rate > 0 ? (need - S.energy) / rate : null;   // (you go in to rest by yourself, plan2MeRest)
       if (hours == null && here.port && isRorbu(here.port) && spendable() < RORBU.kr){ plan2Wait(o, 'energy', 'Du har ' + Math.round(S.energy) + ' % energi og trenger ' + Math.round(need) + ' % til dagen, men ikke ' + kr(RORBU.kr) + ' til en natt på rorbua. Planen venter til du har pengene.', 'You have ' + Math.round(S.energy) + ' % energy and need ' + Math.round(need) + ' % for the day, but not ' + kr(RORBU.kr) + ' for a night at the rorbu. The plan waits until you have the money.', H + 1); return; }
       if (hours == null){ plan2Wait(o, 'energy', 'Du har ' + Math.round(S.energy) + ' % energi og trenger ' + Math.round(need) + ' % til dagen. Hvil i naustet, på en rorbu eller i køya først.', 'You have ' + Math.round(S.energy) + ' % energy and need ' + Math.round(need) + ' % for the day. Rest in the boathouse, at a rorbu or in the bunk first.', H + 1); return; }
