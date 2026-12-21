@@ -1,6 +1,6 @@
 # Discord-lyttingen: Discord som en kilde til i tilbakemeldingssystemet
 
-Status: **revidert 21.12.2026 etter Codex' gjennomgang, venter på Jonas' valg** (nederst). Bygd: verktøyet `tools/feedback/discord.py`, prøvd bare på oppdiktede eksempler. Ingenting leser Discord av seg selv, og rutinen er ikke endret.
+Status: **revidert 21.12.2026 etter Codex' gjennomgang, venter på Jonas' valg** (nederst). **Fra 21.12.2026 er dette delplanen for fase F i den samlede planen `spilleroppfolging.md`** (spilleroppfølgingen, tilbakemeldingene og Discord under ett tak): Discord kommer sist der, etter at de egne spillerne har fått bedre oppfølging. Bygd: verktøyet `tools/feedback/discord.py`, prøvd bare på oppdiktede eksempler. Ingenting leser Discord av seg selv, og rutinen er ikke endret.
 
 ## Hva Jonas ba om (21.12.2026)
 
