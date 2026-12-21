@@ -103,7 +103,14 @@ async def one(br, name, w, h):
     await pg.wait_for_timeout(500); await pg.screenshot(path=os.path.join(OUT, 'romjul-verft-%s.png' % name))
     hp = await jj("(() => { PHONE.show(false); modal('<h3>Hopp</h3><div class=\"btns\"><button class=\"btn\" data-close>Avbryt</button></div>' + startHopp()); startHoppBind(); const p = document.querySelector('#modal .start-hop'), txt = p ? p.textContent : ''; return {txt, link:!!document.getElementById('startSe')}; })()")
     await pg.screenshot(path=os.path.join(OUT, 'romjul-hopp-%s.png' % name))
+    # (outside the calendar's days, with haill in store and the haill app used last: the link still opens the shop's tab, where the pack is)
+    await pg.evaluate("(() => { window._jo = JUL.off; JUL.off = true; S.haillInv = {haill:2, luksus:0}; PHONE.open('haill'); PHONE.show(false); })()"); await pg.wait_for_timeout(300)
     await pg.evaluate("document.getElementById('startSe').click()"); await pg.wait_for_timeout(500)
+    lk = await pg.evaluate("(() => { const on = !!document.querySelector('.kbs-hero.start'); JUL.off = window._jo; PHONE.show(false); PHONE.open('trim'); return on; })()"); await pg.wait_for_timeout(300)
+    check(lk, name + ': lenka ved hoppet åpner butikkfanen med Startpakken også utenom kalenderdagene, med haill på lager', lk)
+    # (the live shop: the line of consent stands right after each offer card's own button)
+    fn = await jj("(() => { const o = [CLOUD.on, CLOUD.user, SHOP.ready, CLOUD.shopOff]; CLOUD.on = true; CLOUD.user = CLOUD.user || {id:'t'}; SHOP.ready = true; CLOUD.shopOff = false; const r = ['start', 'jul'].map(k => /<\\/button><\\/div><p class=\"ph-note shop-fine tilbud-fine\">[^<]*angreretten/.test(tilbudKort(k, ''))); r.push(shopMode()); [CLOUD.on, CLOUD.user, SHOP.ready, CLOUD.shopOff] = o; return r; })()")
+    check(fn == [True, True, 'live'], name + ': i butikken med ekte penger står samtykkelinja rett under knappen på Startpakken og på juleutgaven', fn)
     check(hp['link'] and all(x in hp['txt'] for x in ('Første kjøp?', 'Startpakken til', '49 kr', 'Den inneholder ikke hoppet')) and await pg.evaluate("document.getElementById('modal').hidden && !!document.querySelector('.kbs-hero.start')"),
           name + ': ved hoppet står én linje om Startpakken som sier at hoppet ikke er med, og lenka åpner Kaiboden på kortet', hp)
     # the purchase (a test without payment): what the card says is what is given, the yard's job is done, and the offer is gone

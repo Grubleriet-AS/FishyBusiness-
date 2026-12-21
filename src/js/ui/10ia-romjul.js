@@ -47,7 +47,9 @@ function tilbudKort(key, pend){
     (P.bonus ? '<p class="kbs-bonus">' + L('+' + P.bonus + ' haill i julegave: ' + P.haill + ' haill i alt', '+' + P.bonus + ' luck as a Christmas gift: ' + P.haill + ' luck in all') + '</p>' : '') +
     '<p class="ph-note">' + L('Koster ellers: ', 'Costs otherwise: ') + fmt(worth, 0) + ' kr</p>' +
     (P.first ? '' : '<p class="kbs-til">' + L('Selges til og med ' + P.day[0], 'On sale through ' + P.day[1]) + '</p>') +
-    '</div><button class="ph-btn p kbs-buy" data-pa="kbbuy" data-k="pk_' + key + '">' + (live ? L('Kjøp · ', 'Buy · ') + realKr(P.nok) : shopLabel(P.nok)) + '</button></div>' + (pend || '');
+    '</div><button class="ph-btn p kbs-buy" data-pa="kbbuy" data-k="pk_' + key + '">' + (live ? L('Kjøp · ', 'Buy · ') + realKr(P.nok) : shopLabel(P.nok)) + '</button></div>' +
+    // (the line of consent right under this card's own button, not only at the foot of the shop: seen before the tap)
+    shopFine().replace('shop-fine', 'shop-fine tilbud-fine') + (pend || '');
 }
 // the starter pack beside «Ferdig nå» at the yard: the pack has the yard done now in it, so it finishes the job at once too
 function startVerft(){
@@ -61,7 +63,7 @@ function startHopp(){
   return '<p class="note start-hop">' + L('Første kjøp? ', 'Your first purchase? ') + '<a href="#" id="startSe">' + L(P.no + ' til ', P.en + ' at ') + realKr(P.nok) + '</a>' +
     L(' har Turbotrim og Skippertak i 8 timer, 2 haill og én «Ferdig nå». Den inneholder ikke hoppet.', ' has Turbo tune and Skippertak for 8 hours, 2 luck and one «Done now». The hop is not in it.') + '</p>';
 }
-function startHoppBind(){ const a = document.getElementById('startSe'); if (a) a.onclick = e => { e.preventDefault(); document.getElementById('modal').hidden = true; if (typeof cloudEv === 'function') cloudEv('shop_view', {pg:'start_hopp'}); PHONE.open('kaiboden'); }; }
+function startHoppBind(){ const a = document.getElementById('startSe'); if (a) a.onclick = e => { e.preventDefault(); document.getElementById('modal').hidden = true; if (typeof cloudEv === 'function') cloudEv('shop_view', {pg:'start_hopp'}); PHONE.open('trim'); }; }   // (the shop's tab itself: «kaiboden» opens the app used last, and that is «Mine» for one with haill in store outside the calendar's days)
 // ---- the calendar ----
 function julApnet(){ if (CLOUD.on) return TILBUD.luker; try { const a = JSON.parse(localStorage.getItem(JUL_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e){ return []; } }
 const julIdag = () => julOn(worldNow()) ? julLuke(julDag(worldNow())) : null;
