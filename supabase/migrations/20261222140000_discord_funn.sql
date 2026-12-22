@@ -93,7 +93,7 @@ end $$;
 
 -- funn: [{…new: server, kanal_id, kanal, msg_id, ts, siste, type, omraade, alvor, kort, dok, meldinger, skrivere, enige}
 --        | {id, …the same fields without server, kanal_id, kanal, msg_id, ts}]: with an id the open finding grows (the counts are
---        added, the severity and the documentation never sink, the description is the new one).
+--        added, the severity and the documentation never sink, the description is the new one; a fixed one is open again).
 -- les:  {"<kanal_id>": {"kanal", "fra", "til"}}: the bookmark is moved from fra to til only when it still stands at fra (null: no
 --        row yet). Otherwise another run has read the same messages, and nothing is stored: the same message is never counted twice.
 create or replace function public.agent_discord_put(funn jsonb, les jsonb) returns jsonb
@@ -130,7 +130,10 @@ begin
       update discord_funn d set meldinger = d.meldinger + (f->>'meldinger')::int, skrivere = d.skrivere + (f->>'skrivere')::int,
              enige = d.enige + (f->>'enige')::int, siste = greatest(d.siste, coalesce((f->>'siste')::timestamptz, now())),
              alvor = greatest(d.alvor, (f->>'alvor')::smallint), kort = btrim(f->>'kort'), type = f->>'type', omraade = f->>'omraade',
-             dok = case when (rank->>coalesce(f->>'dok', 'svak'))::int > (rank->>d.dok)::int then f->>'dok' else d.dok end
+             dok = case when (rank->>coalesce(f->>'dok', 'svak'))::int > (rank->>d.dok)::int then f->>'dok' else d.dok end,
+             -- new messages on a finding set to «Fikset» open it again (handled_at stays: when it was closed); one set to «Ikke nå»
+             -- counts on as it stands
+             status = case when d.status = 'fixed' then 'new' else d.status end
        where d.id = (f->>'id')::bigint returning d.id into fid;
       if fid is null then raise exception 'no finding %', f->>'id'; end if;
       insert into discord_vekst (funn_id, ny, meldinger, skrivere, enige) values (fid, false, (f->>'meldinger')::int, (f->>'skrivere')::int, (f->>'enige')::int);
@@ -155,7 +158,7 @@ begin
   return jsonb_build_object(
     'rows', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'ts', ts, 'siste', siste, 'server', server, 'kanal_id', kanal_id, 'kanal', kanal,
                'msg_id', msg_id, 'type', type, 'omraade', omraade, 'alvor', alvor, 'kort', kort, 'dok', dok, 'meldinger', meldinger, 'skrivere', skrivere,
-               'enige', enige, 'status', status) order by siste desc), '[]'::jsonb)
+               'enige', enige, 'status', status, 'handled_at', handled_at) order by siste desc), '[]'::jsonb)
              from (select * from discord_funn order by siste desc limit greatest(1, least(coalesce(lim, 300), 1000))) r),
     'les', (select coalesce(jsonb_agg(jsonb_build_object('kanal', kanal, 'at', at) order by kanal), '[]'::jsonb) from discord_les));
 end $$;

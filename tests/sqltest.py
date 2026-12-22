@@ -547,13 +547,18 @@ def main():
         second = run(*psq(race('900005'))); first.communicate()
         dd['race'] = [first.returncode, second.returncode != 0, json.loads(sql("select public.agent_discord_les()", None, 'service_role')).get('888888'),
                       int(sql("select count(*) from discord_funn where kanal_id = '888888'"))]
-        print(ok(dd['put1'] == {'nye': 1, 'vokst': 0} and dd['put2'] == {'nye': 0, 'vokst': 1} and dd['stale'] and all(dd['bad']) and dd['n'] == 1 and dd['les'] == {'222222': '500001'}
+        # new messages on a finding Jonas has set to «Fikset» open it again (Codex on PR 946: they were stored on a closed row that the
+        # admin's list hides); one set to «Ikke nå» counts on and stays as he set it
+        dstat = lambda: sql("select status || ' ' || meldinger from discord_funn where id = %d" % did)
+        sql("select public.admin_discord_set(%d, 'fixed')" % did, AD2, 'authenticated'); dput([DF(id=did, meldinger=1, enige=0)], LES('500001', '500002')); dd['reopen'] = [dstat()]
+        sql("select public.admin_discord_set(%d, 'no')" % did, AD2, 'authenticated'); dput([DF(id=did, meldinger=1, enige=0)], LES('500002', '500003')); dd['reopen'].append(dstat())
+        print(ok(dd['put1'] == {'nye': 1, 'vokst': 0} and dd['put2'] == {'nye': 0, 'vokst': 1} and dd['stale'] and dd['reopen'] == ['new 7', 'no 8'] and all(dd['bad']) and dd['n'] == 1 and dd['les'] == {'222222': '500001'}
                  and dd['race'] == [0, True, '900000', 1]
                  and dd['dag'] == [[(True, {'ny': True, 'meldinger': 6, 'skrivere': 4, 'enige': 1})], [], 3, True, True]
                  and dd['row'] == {'alvor': 4, 'dok': 'middels', 'meldinger': 6, 'skrivere': 4, 'enige': 1, 'kort': 'Garn som står ute, lar seg ikke hale inn', 'status': 'new'}
                  and all(dd['pl']) and dd['adm'] == ['seen', '333333', ['feil-og-hjelp']]
                  and dd['cols'] == 'alvor,dok,enige,handled_at,id,kanal,kanal_id,kort,meldinger,msg_id,omraade,server,siste,skrivere,status,ts,type'),
-              'Discord findings: one is stored and grows, its severity and documentation never sink, a stale bookmark and a finding outside the schema store nothing, two runs at once in a new channel store one, the report of a day is what was stored in that day, no column holds a text or a name, and only the agent writes and the admin reads', dd)
+              'Discord findings: one is stored and grows, its severity and documentation never sink, a stale bookmark and a finding outside the schema store nothing, two runs at once in a new channel store one, a fixed finding that gets new messages is open again, the report of a day is what was stored in that day, no column holds a text or a name, and only the agent writes and the admin reads', dd)
         # the groundings and the blows for the agent (20261117160000_agent_incidents.sql): agent_incidents, service_role only, never who; and
         # the grounding report's meta.ag in agent_feedback
         sql("insert into public.events (session_id, player_id, kind, data) values ('%s', 'user_01AAA', 'aground', '{\"x\":1071.94,\"y\":148.71,\"boat\":\"trebat\",\"v\":3.9,\"how\":\"leia\"}'),"

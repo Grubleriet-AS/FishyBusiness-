@@ -9,6 +9,8 @@ const DC_DOK = {sterk:'Godt belagt', middels:'Flere eller konkret', svak:'Én me
 const dcReach = n => 1 + Math.log2(Math.max(1, n));   // as reach() in tools/triage/viktighet.py
 const dcImp = (r, now) => r.alvor * dcReach(r.skrivere) * Math.pow(0.5, (now - Date.parse(r.siste)) / 864e5 / 7);
 const dcOpen = r => r.status === 'new' || r.status === 'seen' || r.status === 'planned';
+// a finding set to «Fikset» that got new messages is opened again by the database (status new, handled_at kept from when it was closed)
+const dcAgain = r => r.status === 'new' && r.handled_at && Date.parse(r.siste) > Date.parse(r.handled_at);
 VIEW.discord = () => {
   if (!DC){ dcLoad(); return '<p class="note">Henter …</p>'; }
   if (DC.err) return card('Discord', '<p class="warn">' + esc(DC.err) + '</p>', 'Er migreringen supabase/migrations/20261222140000_discord_funn.sql kjørt?');
@@ -23,7 +25,7 @@ VIEW.discord = () => {
     '<button id="dcR">Oppdater</button></div><p class="note">Assistenten leser det nye i kanalene hver time og skriver hvert funn med egne ord. Ingen navn og ingen meldingstekst lagres her: «Åpne på Discord» viser meldingen der den står. Skriverne telles per lesing, så samme person kan være talt flere ganger.</p></div>' +
     (L.length ? L.map(r => '<div class="card fbrow" data-dc="' + r.id + '"><p><span class="fcmark">Discord</span> <span class="fcmark">' + esc(INB_KIND[r.type] || r.type) + '</span> <span class="fcmark">' + esc(r.omraade) +
         '</span> <span class="fcmark' + (r.alvor >= 4 ? ' inbimp' : '') + '">Alvor ' + nf(r.alvor, 0) + '</span> <span class="fcmark inbimp" title="Vekten halvert for hver uke siden siste melding">Viktighet ' + nf(r.imp, 1) + '</span></p>' +
-        '<div class="fbbody">' + esc(r.kort) + '</div>' +
+        '<div class="fbbody">' + esc(r.kort) + '</div>' + (dcAgain(r) ? '<p class="warn">Åpnet igjen: nye meldinger etter at funnet ble satt til Fikset ' + new Date(r.handled_at).toLocaleDateString('nb-NO') + '.</p>' : '') +
         '<p class="note">' + nf(r.meldinger, 0) + (r.meldinger === 1 ? ' melding' : ' meldinger') + ' fra ' + nf(r.skrivere, 0) + (r.skrivere === 1 ? ' skriver' : ' skrivere') + (r.enige ? ' · ' + nf(r.enige, 0) + ' reaksjoner' : '') +
         ' · #' + esc(r.kanal) + ' · først ' + new Date(r.ts).toLocaleString('nb-NO') + ' · sist ' + new Date(r.siste).toLocaleString('nb-NO') + ' · ' + esc(DC_DOK[r.dok] || r.dok) + '</p>' +
         '<div class="fbset"><a href="https://discord.com/channels/' + encodeURIComponent(r.server) + '/' + encodeURIComponent(r.kanal_id) + '/' + encodeURIComponent(r.msg_id) + '" target="_blank" rel="noopener">Åpne på Discord</a> ' +
@@ -41,7 +43,8 @@ function dcWire(){
 }
 function dcDemo(){
   const h = n => new Date(Date.now() - n * 36e5).toISOString(), row = (id, type, omraade, alvor, kort, meldinger, skrivere, enige, kanal, first, lastH, dok, status) =>
-    ({id, type, omraade, alvor, kort, meldinger, skrivere, enige, kanal, server:'100000000000000001', kanal_id:'100000000000000002', msg_id:String(100000000000000100 + id), ts:h(first), siste:h(lastH), dok, status:status || 'new'});
+    ({id, type, omraade, alvor, kort, meldinger, skrivere, enige, kanal, server:'100000000000000001', kanal_id:'100000000000000002', msg_id:String(100000000000000100 + id), ts:h(first), siste:h(lastH), dok, status:status || 'new',
+      handled_at:id === 2 ? h(30) : null});
   return {rows:[
     row(1, 'teknisk', 'lagring og konto', 4, 'Kastet ut av spillet; etter ny innlogging er vennelista tom og plassen i fiskarlaget borte', 1, 1, 0, 'feil-og-hjelp', 5, 5, 'svak'),
     row(2, 'teknisk', 'fiske', 3, 'Teiner satt før oppdateringen lar seg ikke trekke fra små båter uten haler', 6, 3, 2, 'feil-og-hjelp', 60, 3, 'middels'),

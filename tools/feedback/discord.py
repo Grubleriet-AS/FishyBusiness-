@@ -47,8 +47,8 @@ rule that needs no model, and refuses a report where a hit of that rule is not a
 FUNN.json, written by the model:
     {"funn": [{"type": "teknisk", "omraade": "fiske", "alvor": 4, "kort": "in your own words", "meldinger": ["<id>", …]}, …],
      "ikke_funn": {"<id of a hit that is no finding>": "why, in your own words"}}
-For lagre a finding may also have "id" (the number of the open finding in «aapne» it is more of: that one grows, and no new one is
-made) and "dok" («svak» or «middels»: how well it is documented; left out, it is «middels» with two writers or a picture).
+For lagre a finding may also have "id" (the number of the finding in «aapne» it is more of: that one grows, and no new one is made;
+one that was set to fixed is opened again, one that was rejected counts on as it stands) and "dok" («svak» or «middels»: how well it is documented; left out, it is «middels» with two writers or a picture).
 
 --test (before the command) uses the test project's store.
 """
@@ -357,7 +357,7 @@ def nye(out, now=None):
     uids = sorted({m['author']['id'] for _, _, ms in per for m in ms if not m['author'].get('bot')})
     rows = shape(per, staff(gid, uids))
     aapne = [dict({k: f.get(k) for k in ('id', 'type', 'omraade', 'alvor', 'kort', 'meldinger', 'status')}, lenke=link(f.get('server'), f.get('kanal_id'), f.get('msg_id')))
-             for f in (store('list', days=OPEN_DAYS, lim=300) or []) if f.get('status') != 'no'] if rows else []
+             for f in (store('list', days=OPEN_DAYS, lim=300) or [])] if rows else []   # also the closed ones: more of a fixed one opens it again (the database), more of a rejected one counts on
     d = {'server': gid, 'lest': now.astimezone(OSLO).strftime('%Y-%m-%d %H:%M'), 'kanaler': [n for _, n, _ in per], 'ulest': closed,
          'mangler': [n for n in wanted() if n not in {c[1] for c in cs}], 'meldinger': rows, 'treff': hits(rows), 'aapne': aapne, 'les': les}
     if not rows and les: store('put', funn=[], les=les)   # only joins, pins and empty messages: nothing to sort, and the bookmark moves
@@ -391,7 +391,8 @@ def lagre(funn, d):
     for it in sorted(its, key=lambda i: -i['alvor']):
         if it['alvor'] < STOP_SEV: continue
         url = old[it['id']]['lenke'] if 'id' in it else link(it['server'], it['kanal_id'], it['msg_id'])
-        L.append('ALVOR %d: %s: %s (%d meldinger%s) %s' % (it['alvor'], it['omraade'], it['kort'], it['meldinger'], ', vokser' if 'id' in it else '', url))
+        more = '' if 'id' not in it else ', åpnet igjen etter «Fikset»' if old[it['id']].get('status') == 'fixed' else ', vokser'
+        L.append('ALVOR %d: %s: %s (%d meldinger%s) %s' % (it['alvor'], it['omraade'], it['kort'], it['meldinger'], more, url))
     return L
 
 
@@ -729,7 +730,7 @@ def selftest():
         raise Http(404, path)
     puts = []; dager = []; lager = {'les': {'6': kan['6'][0]['id']},
                         'list': [dict(x, ts='2026-12-20T07:00:00+00:00', siste='2026-12-21T07:00:00+00:00', server='1', kanal_id='7', kanal='forslag-og-ønsker', dok='svak', skrivere=1, enige=0)
-                                 for x in ({'id': 41, 'type': 'ønske', 'omraade': 'knapper og skjerm', 'alvor': 1, 'kort': 'En knapp som fyller inn det meste', 'meldinger': 4, 'status': 'new', 'msg_id': '777'},
+                                 for x in ({'id': 41, 'type': 'ønske', 'omraade': 'knapper og skjerm', 'alvor': 1, 'kort': 'En knapp som fyller inn det meste', 'meldinger': 4, 'status': 'fixed', 'msg_id': '777'},
                                            {'id': 42, 'type': 'uklar', 'omraade': 'annet', 'alvor': 1, 'kort': 'Avvist av Jonas', 'meldinger': 1, 'status': 'no', 'msg_id': '778'})]}
     def store2(op, **kw):
         if op == 'put': puts.append(kw); return {'nye': sum(1 for f in kw['funn'] if 'id' not in f), 'vokst': sum(1 for f in kw['funn'] if 'id' in f)}
@@ -745,17 +746,20 @@ def selftest():
                (ut[0][:11], dn['les'], [r['tekst'][:6] for r in dn['meldinger']], len(dn['treff']), puts),
                ('DISCORD NYE', {'6': {'kanal': 'feil-og-hjelp', 'fra': kan['6'][0]['id'], 'til': kan['6'][3]['id']}, '7': {'kanal': 'forslag-og-ønsker', 'fra': None, 'til': kan['7'][0]['id']}},
                 ['får ik', 'vi ser', 'samme ', 'kunne '], 1, []))
-            eq('de åpne funnene følger med til modellen, uten de avviste, med lenke', [(a['id'], a['lenke']) for a in dn['aapne']], [(41, 'https://discord.com/channels/1/7/777')])
+            eq('de kjente funnene følger med til modellen med status og lenke, også de lukkede', [(a['id'], a['status'], a['lenke']) for a in dn['aapne']],
+               [(41, 'fixed', 'https://discord.com/channels/1/7/777'), (42, 'no', 'https://discord.com/channels/1/7/778')])
             ids = [r['id'] for r in dn['meldinger']]
             f1 = {'type': 'teknisk', 'omraade': 'fiske', 'alvor': 4, 'kort': 'Teiner lar seg ikke hale inn fra små båter', 'meldinger': ids[:3]}
             f2 = {'type': 'ønske', 'omraade': 'knapper og skjerm', 'alvor': 1, 'kort': 'En knapp som fyller inn det meste', 'meldinger': [ids[3]], 'id': 41, 'dok': 'middels'}
             eq('lagringen tar «id» og «dok», rapporten gjør ikke', (check({'funn': [f1, f2]}, dn, lager=True), len(check({'funn': [f1, f2]}, dn))), ([], 1))
-            eq('et funn som vokser, må peke på et åpent funn', [e[8:12] for e in check({'funn': [f1, dict(f2, id=42)]}, dn, lager=True)], ['«id»'])
+            eq('et funn som vokser, må peke på et funn lageret kjenner', [e[8:12] for e in check({'funn': [f1, dict(f2, id=43)]}, dn, lager=True)], ['«id»'])
             eq('«sterk» er ikke modellens å sette', [e[8:13] for e in check({'funn': [dict(f1, dok='sterk'), f2]}, dn, lager=True)], ['«dok»'])
             its = items({'funn': [f1, f2]}, dn)
             eq('det som lagres: tellingen uten stabens svar, første melding for et nytt funn, bare nummeret for et som vokser',
                [(i.get('id'), i.get('msg_id'), i['meldinger'], i['skrivere'], i['enige'], i['dok']) for i in its], [(None, ids[0], 2, 2, 0, 'middels'), (41, None, 1, 1, 3, 'middels')])
             eq('ingen tekst og ingen alias i det som lagres', [w for w in ('teinene', 'maks-knapp', 'S1', 'S2', 'hvem', 'tekst') if w in json.dumps(its, ensure_ascii=False)], [])
+            igjen = lagre({'funn': [dict(f2, alvor=4)], 'ikke_funn': {}}, dict(dn, les={}))[1]; puts.pop()
+            eq('nye meldinger på et funn som var satt til Fikset, sies som åpnet igjen', (igjen[:8], 'åpnet igjen etter «Fikset»' in igjen, igjen.endswith('https://discord.com/channels/1/7/777')), ('ALVOR 4:', True, True))
             ln = lagre({'funn': [f1, f2]}, dn)
             eq('lagre: funnene og lesemerkene i ett kall, og en linje for det som stopper spillet',
                (ln[0], [l[:8] for l in ln[1:]], ln[1].endswith('https://discord.com/channels/1/6/%s' % ids[0]), puts[-1]['les'] == dn['les'], len(puts)),
