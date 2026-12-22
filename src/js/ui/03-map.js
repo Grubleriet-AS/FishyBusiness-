@@ -735,7 +735,8 @@ function renderDyn(){
   if (S.plan){
     const i0 = Math.max(S.plan.idx, lp.idx || 0), pts = [bp].concat(S.plan.wps.slice(i0)), uz = S.plan.unsafe || [];
     for (let i = 1; i < pts.length; i++) g.push('<line x1="' + pts[i - 1].x + '" y1="' + pts[i - 1].y + '" x2="' + pts[i].x + '" y2="' + pts[i].y + '" class="route' + (uz[i0 + i - 1] ? ' unsafe' : '') + '" stroke-width="' + (2.5 * u) + '"/>');
-    S.plan.wps.slice(i0).forEach((w, k) => { if (!w.port) g.push('<circle cx="' + w.x + '" cy="' + w.y + '" r="' + ((w.auto ? 3.5 : 5) * u) + '" class="wp' + (w.fish > 0 ? ' fish' : '') + (w.auto ? ' auto' : '') + '" stroke-width="' + (2 * u) + '"/>'); if (view.z > 3) g.push(txt({x:w.x + 7 * u, y:w.y - 6 * u}, wpName(S.plan.idx + k + 1), 'wpn' + (w.auto ? ' auto' : ''), 10 * u, 'stroke-width="' + (3 * u) + '"')); });
+    const nos = wpNos(S.plan.wps);
+    S.plan.wps.slice(i0).forEach((w, k) => { if (wpMid(w, i0 + k, S.plan.wps)) return; if (!w.port) g.push('<circle cx="' + w.x + '" cy="' + w.y + '" r="' + ((w.auto ? 3.5 : 5) * u) + '" class="wp' + (w.fish > 0 ? ' fish' : '') + (w.auto ? ' auto' : '') + '" stroke-width="' + (2 * u) + '"/>'); if (view.z > 3) g.push(txt({x:w.x + 7 * u, y:w.y - 6 * u}, wpName(nos[i0 + k]), 'wpn' + (w.auto ? ' auto' : ''), 10 * u, 'stroke-width="' + (3 * u) + '"')); });
   }
   // draft: the legs, the «+» handle on each long leg, the points named WP1 … and the start WP0
   if (S.draft.length){
@@ -748,10 +749,12 @@ function renderDyn(){
     });
     if (!RDRAG) for (const hd of insHandles()) g.push('<g class="wpins"><circle cx="' + hd.p.x + '" cy="' + hd.p.y + '" r="' + (8 * u) + '" stroke-width="' + (1.5 * u) + '"/><path d="M' + (hd.p.x - 4 * u) + ',' + hd.p.y + 'h' + (8 * u) + 'M' + hd.p.x + ',' + (hd.p.y - 4 * u) + 'v' + (8 * u) + '" stroke-width="' + (1.8 * u) + '"/></g>');
     g.push(txt({x:a0.x + 9 * u, y:a0.y + 16 * u}, wpName(0), 'wpn wp0', 11 * u, 'stroke-width="' + (3 * u) + '"'));
+    const nos = wpNos(S.draft);
     S.draft.forEach((w, i) => {
+      if (wpMid(w, i, S.draft)) return;   // (the bane's own points: 03b-route.js wpNos)
       const drg = RDRAG && RDRAG.i === i, cls = 'wp' + (w.fish > 0 ? ' fish' : '') + (w.auto ? ' auto' : '') + (drg ? ' drag' + (RDRAG.land ? ' landed' : '') : '');
       if (!w.port) g.push('<circle cx="' + w.x + '" cy="' + w.y + '" r="' + ((drg ? 9 : w.auto ? 4.5 : 6) * u) + '" class="' + cls + '" stroke-width="' + (2 * u) + '"/>');
-      g.push(txt({x:w.x + 8 * u, y:w.y - 7 * u}, wpName(i + 1), 'wpn' + (w.auto ? ' auto' : ''), (w.auto ? 10 : 12) * u, 'stroke-width="' + (3 * u) + '"'));
+      g.push(txt({x:w.x + 8 * u, y:w.y - 7 * u}, wpName(nos[i]), 'wpn' + (w.auto ? ' auto' : ''), (w.auto ? 10 : 12) * u, 'stroke-width="' + (3 * u) + '"'));
     });
   }
   // passive gear in the sea

@@ -3,6 +3,10 @@
 // that is too low, off a shoal, out from a quay, with the tiles given as it asks for them, and the words for a way that is not there.
 export default function (t){
   const K = t.K, N = 32, c2 = 2, q = 0.25;
+  const reach = K.planHavnReach;
+  t.ok(reach(35, 1, 8) === 26, '35 m ut fra kai gir plass til manøver og tilkobling');
+  t.ok(reach(68, 2, 10) === 23, 'to manøvre kan ikke krysse hverandre i midten');
+  t.ok(reach(30, 2, 8) === 0, 'ingen plass til to manøvre med hver sin tilkobling');
   // a world of tiles, in the two sizes of cell, made from what is land, how deep it is (dm) and how high a deck is (steps of 0.25 m; 255 none)
   const world = (land, depth, deck) => { const T = new Map();
     const tile = (cell, fx, fz) => { const key = cell + ',' + fx + ',' + fz; if (T.has(key)) return T.get(key); const d = new Uint8Array(N * N), z = new Uint8Array(N * N), u = new Uint8Array(N * N), R = 20, h = cell * 1.5;
@@ -14,7 +18,7 @@ export default function (t){
       const Y = {d, z, u}; T.set(key, Y); return Y; };
     return {tile}; };
   // the search run to its end, the tiles given as it asks (asked: how many; fineT: how many of them of the fine cells)
-  const solve = (W, J, blocks) => { const PL = K.planMake(), job = Object.assign({c2, N, q, clr:3.5, needD2:Math.ceil((3.5 + 1) / q), needD4:Math.ceil((3.5 + 2) / q), rb2:0, rb4:0, needZ:25, needZf:25, slow:3, needU:20, pref:25, k:0.35, w:1, endR:14, fineR:40, maxExp:1e6}, J); let asked = 0, fineT = 0;
+  const solve = (W, J, blocks, make = K.planMake) => { const PL = make(), job = Object.assign({c2, N, q, clr:3.5, needD2:Math.ceil((3.5 + 1) / q), needD4:Math.ceil((3.5 + 2) / q), rb2:0, rb4:0, needZ:25, needZf:25, slow:3, needU:20, pref:25, k:0.35, w:1, endR:14, fineR:40, maxExp:1e6}, J); let asked = 0, fineT = 0;
     PL.start(job); for (const b of blocks || []) PL.block(b[0], b[1], b[2]);
     for (let g = 0; g < 900; g++){ const r = PL.run(); if (r.needCo){ PL.co(job.coBig || null); job.coBig = null; continue; } if (!r.need) return Object.assign(r, {asked, fineT, PL}); for (const [c, fx, fz] of r.need){ asked++; if (c === c2) fineT++; PL.put(c, fx, fz, W.tile(c, fx, fz)); } }
     return {why:'løkke'}; };
@@ -28,6 +32,39 @@ export default function (t){
   t.ok(r.path && r.path.length === 2, 'åpent hav: den rette veien, to punkter', r.path && r.path.length); t.near(len(r.path), Math.hypot(400, 200), 1e-6, 'så lang som avstanden');
   t.ok(r.asked >= 4 && r.asked <= 40 && r.fineT >= 2 && r.fineT < r.asked, 'flisene hentes etter hvert som søket kommer til dem: fine ruter ved endene, grove imellom', [r.asked, r.fineT]);
   t.ok(r.PL.peek(50, 50)[2] === 1 && r.PL.peek(250, 150)[2] === 2, 'rutene er 2 m ved enden og 4 m midt på veien');
+
+  // Count tile lookups, not wall time. Load the planner as the worker does, with its own
+  // Map. A low deck forces a detour across both cell sizes and the middle of coarse tiles.
+  {
+    let reads = 0;
+    class Tiles extends Map { get(key){ reads++; return super.get(key); } }
+    const make = new Function('Map', 'return (' + K.planMake.toString() + ');')(Tiles);
+    const sea = world(box(), null, (x, z) => Math.abs(x - 322) < 6 && z < 250 ? 8 : 255);
+    const route = {a:[46, 42], b:[610, 42], fineR:80};
+    const trip = solve(sea, route, [], make);
+    console.log('plan: oppslag i kartfliser', reads, 'celler', trip.exp);
+    t.ok(trip.path && trip.path.some(p => p[1] >= 250) && len(trip.path) < 760, 'lav bru: rundt sørenden uten stor omvei', trip.path);
+    t.ok(reads < 7 * trip.exp, 'unngår gjentatte flisoppslag inne på samme flis', [reads, trip.exp]);
+  }
+
+  // A shallow rim cuts the target off from the whole sea. Search from the outside, as when the
+  // coast looks nearer the other berth. The preliminary pass can see water through the rim.
+  const basin = (gap, cx = 416) => world(box(), (x, z) => {
+    const r = Math.max(Math.abs(x - cx), Math.abs(z - 96));
+    return r >= 15 && r <= 22 && !(gap && x < cx && Math.abs(z - 96) < 10) ? 12 : 200;
+  });
+  const into = {a:[100, 96], b:[416, 96]};
+  const closed = basin(false); r = solve(closed, into);
+  console.log('plan: stengt basseng', r.cause, r.exp);
+  t.ok(!r.path && r.cause === 'grunt' && r.exp < 2000, 'stengt havnebasseng: grunnen ved målet finnes uten å søke over hele sjøen', [r.cause, r.exp]);
+  r = solve(closed, {...into, soft:8});
+  t.ok(r.path && r.path.length === 2, 'neste søk kan prøve grunt vann med den vanlige kostnaden');
+  r = solve(closed, {...into, a:[410, 96]});
+  t.ok(r.path && r.path.length === 2, 'to punkt i samme basseng kan nå hverandre');
+  r = solve(basin(true), into);
+  t.ok(r.path && r.path.length === 2, 'åpent innløp fra sjøen, gjennom hele den smale åpningen');
+  r = solve(basin(true, 448), {...into, b:[448, 96]});
+  t.ok(r.path && r.path.length === 2, 'en flisgrense gjennom bassenget stenger ikke innløpet');
 
   // and the same way back (from the fine cells into the big ones towards the west and the north too)
   r = solve(W, {a:[450, 250], b:[50, 50]}); t.ok(r.path && Math.abs(len(r.path) - Math.hypot(400, 200)) < 1e-6, 'og samme vei tilbake: fra fine ruter til grove også mot vest og nord', r.path ? len(r.path) : [r.why, r.cause]);
@@ -108,6 +145,18 @@ export default function (t){
   t.ok(med.PL.left(100, 300) > 1100 && med.PL.left(100, 300) < 1327 * 1.08 && uten.PL.left(100, 300) < 650, 'fra starten vet søket at det er over 1 100 m igjen (veien er 1 327), ikke 600 som den rette linja sier', [med.PL.left(100, 300), uten.PL.left(100, 300)]);
   console.log('plan: rundt en lang øy (' + (uten.path ? len(uten.path).toFixed(0) : '-') + ' og ' + (med.path ? len(med.path).toFixed(0) : '-') + ' m), ruter sett på uten og med sjøkartets avstand: ' + uten.exp + ' og ' + med.exp + ', fliser ' + uten.asked + ' og ' + med.asked);
 
+  // A deck closes the only shortcut through the island. The small chart ends at
+  // z=400 and shows a long way north. On the wider chart the south end is nearer.
+  {
+    const island = (x, z) => Math.abs(x - 400) < 40 && z >= -140 && z < 560 && Math.abs(z - 300) >= 30;
+    const big = chart(island, 20), small = {...big, H:40, v:big.v.slice(0, 40 * big.W)};
+    const sea = world(island, null, (x, z) => Math.abs(x - 400) < 8 && Math.abs(z - 300) < 30 ? 8 : 255);
+    const job = {a:[180, 300], b:[620, 300], w:1.15, maxExp:6000, co:small};
+    const wide = solve(sea, {...job, coBig:big}), fallback = solve(sea, job);
+    console.log('plan: lav bru, stort og lite kart', ...[wide, fallback].map(r => r.path ? [len(r.path), r.exp] : r.why));
+    t.ok(wide.path && wide.path.some(p => p[1] >= 560) && len(wide.path) < 800, 'lav bru: ber om mer kart når veien utenfor kan være kortere', wide.path);
+    t.ok(fallback.path && fallback.path.some(p => p[1] <= -140), 'uten større kart går det fortsatt rundt nordenden', fallback.path);
+  }
   // the same sound with a wide opening 300 m to the side (the independent control's case, 24.11.2026): the way goes through the sound, not
   // round by the opening, because the first search (only what is solid shuts a cell) shows where the fine cells are needed
   const gap2 = (x, z) => Math.abs(x - 400) < 4 && Math.abs(z - 100) > 6.5 && !(z > 380 && z < 440);
@@ -147,21 +196,34 @@ export default function (t){
   // the autoliner, steg 142: a ship of 75 m whose middle lay 97 m from the quay, outside a length and a half of 45 m, was let pass
   // by her nearest point and touched); a mooring buoy's circle by its edge; the water by where it is
   { const a = [0, 0], b = [1000, 0], own = 1.5 * 45.4, ship = {what:'båt', id:'båt#1080,57', x:1080, z:57, R:Math.hypot(37.5, 7), box:[1, 0, 37.5, 7]};
-    t.ok(!K.planSkip(ship, 1050, 20, a, b, own, 45.4, false), 'et fartøy som ligger stille med midten utenfor halvannen båtlengde fra kaia, er ikke egen kaiplass');
-    t.ok(K.planSkip(Object.assign({}, ship, {x:1040, z:30}), 1030, 10, a, b, own, 45.4, false), 'med midten innenfor er hun det');
-    t.ok(K.planSkip({what:'båt', id:'båt#1080,0', x:1080, z:0, R:20}, 1050, 0, a, b, own, 45.4, false), 'en bøye regnes etter kanten av sirkelen hun svinger på');
-    t.ok(!K.planSkip({what:'grunn', id:'1,2', x:500, z:0}, 500, 0, a, b, own, 45.4, false) && K.planSkip({what:'grunn', id:'1,2', x:500, z:0}, 500, 0, a, b, own, 45.4, true), 'grunt vann midt på veien teller, unntatt når det graves'); }
+    t.ok(!K.planSkip(ship, 1050, 20, a, b, own, 45.4), 'et fartøy som ligger stille med midten utenfor halvannen båtlengde fra kaia, er ikke egen kaiplass');
+    t.ok(K.planSkip(Object.assign({}, ship, {x:1040, z:30}), 1030, 10, a, b, own, 45.4), 'med midten innenfor er hun det');
+    t.ok(K.planSkip({what:'båt', id:'båt#1080,0', x:1080, z:0, R:20}, 1050, 0, a, b, own, 45.4), 'en bøye regnes etter kanten av sirkelen hun svinger på');
+    t.ok(!K.planSkip({what:'grunn', id:'1,2', x:500, z:0}, 500, 0, a, b, own, 45.4), 'grunt vann midt på veien teller'); }
+  // Sørarnøy: a waypoint in the sea was given the same exemption as a berth.
+  {
+    const a = [0,0], b = [100,0], dep = {from:{hd:0}, to:null}, arr = {from:null, to:{hd:0}};
+    const skip = (h, x, ends) => K.planSkip(h, x, 0, a, b, 15, 10, null, ends);
+    const shoal = {what:'grunn', x:99, z:0};
+    t.ok(!skip(shoal, 99, {}), 'grunt sjøpunkt uten kai avvises');
+    t.ok(!skip(shoal, 99, dep), 'kai ved avgang gir ikke unntak ved målet');
+    t.ok(!skip({what:'land', x:1, z:0}, 1, arr), 'avgang ute i sjøen har ikke kaifritak');
+    t.ok(!skip({what:'brupilar', x:100, z:0}, 99, dep), 'pilar ved punkt i sjøen teller');
+    t.ok(!skip({what:'båt', R:3, x:101, z:0}, 99, dep), 'båt ved punkt i sjøen teller');
+    t.ok(skip(shoal, 99, arr), 'slippen ved eget naust beholder regelen for grunt vann');
+    t.ok(!K.planSkip(shoal, 99, 0, a, b, 15, 10, {side:2,a:{r:15,n0:0.2},b:null}, dep), 'manøver i den andre enden er ikke kaifritak');
+  }
   // by a berth she manoeuvres at (zn, G2): her own quay is not let through whole; how near she may be it grows evenly from the berth
   // (the skiff at 66 of 77 harbours on the way in, --alle 28.11.2026: the whole quay let through within 0.9 of her length and the
   // full 2 m asked from there, so the manoeuvre the search found was «in the quay» a metre past that line in the check)
   { const L = 6, own = 9, a = [0, 0], b = [1000, 0], zn = {side:2, a:null, b:{r:own, n0:0.25}}, kai = d => ({what:'kai', id:'enhet#x', x:1003, z:30, d}), at = D => [1000 - D, 0];
-    t.ok(K.planSkip(kai(0.3), ...at(0), a, b, own, L, false, zn) && !K.planSkip(kai(0.1), ...at(0), a, b, own, L, false, zn) && !K.planSkip(kai(0), ...at(2), a, b, own, L, false, zn), 'ved kaiplassen kan hun ligge 0,3 m fra kaia, men ikke nærmere enn hun ligger der, og ikke i den');
-    t.ok(K.planSkip(kai(0.3), ...at(3), a, b, own, L, false, zn) && !K.planSkip(kai(0.3), ...at(6), a, b, own, L, false, zn) && K.planSkip(kai(1.2), ...at(6), a, b, own, L, false, zn), 'en halv båtlengde ut holder fortsatt 0,3 m; seks meter ut må hun ha vel en meter');
-    let jump = 0, prev = null, jumpAt = null; for (let D = 0; D <= 12; D += 0.05){ let need = 0; while (need < 3 && !K.planSkip(kai(need), ...at(D), a, b, own, L, false, zn)) need += 0.01; if (need >= 3) need = 2; if (prev != null && Math.abs(need - prev) > jump){ jump = Math.abs(need - prev); jumpAt = [+D.toFixed(2), +prev.toFixed(2), +need.toFixed(2)]; } prev = need; }
+    t.ok(K.planSkip(kai(0.3), ...at(0), a, b, own, L, zn) && !K.planSkip(kai(0.1), ...at(0), a, b, own, L, zn) && !K.planSkip(kai(0), ...at(2), a, b, own, L, zn), 'ved kaiplassen kan hun ligge 0,3 m fra kaia, men ikke nærmere enn hun ligger der, og ikke i den');
+    t.ok(K.planSkip(kai(0.3), ...at(3), a, b, own, L, zn) && !K.planSkip(kai(0.3), ...at(6), a, b, own, L, zn) && K.planSkip(kai(1.2), ...at(6), a, b, own, L, zn), 'en halv båtlengde ut holder fortsatt 0,3 m; seks meter ut må hun ha vel en meter');
+    let jump = 0, prev = null, jumpAt = null; for (let D = 0; D <= 12; D += 0.05){ let need = 0; while (need < 3 && !K.planSkip(kai(need), ...at(D), a, b, own, L, zn)) need += 0.01; if (need >= 3) need = 2; if (prev != null && Math.abs(need - prev) > jump){ jump = Math.abs(need - prev); jumpAt = [+D.toFixed(2), +prev.toFixed(2), +need.toFixed(2)]; } prev = need; }
     t.ok(jump < 0.05, 'kravet øker jevnt ut til full margin ved sonens kant, uten sprang (5 cm steg gir under 5 cm endring)', jumpAt);
-    t.ok(!K.planSkip(kai(1.9), ...at(9.5), a, b, own, L, false, zn), 'utenfor sonen slippes ingenting forbi');
-    const z2 = {side:2, a:{r:own, n0:0}, b:null}; t.ok(K.planSkip(kai(0), 995, 0, a, b, own, L, false, z2) && K.planSkip(kai(0), 2, 0, a, b, own, L, false, z2), 'enden uten manøver har regelen som før (alt innen 0,9 båtlengder); en kaiplass som selv ligger i kaia (n0 0), slipper den forbi der');
-    t.ok(K.planSkip({what:'grunn', id:'1,2', x:1001, z:0}, 1000, 0, a, b, own, L, false, zn) && K.planSkip({what:'båt', id:'båt#1004,0', x:1004, z:0, R:3, box:[1, 0, 3, 1]}, 1000, 0, a, b, own, L, false, zn), 'vannet og et fartøy som ligger stille, regnes som før'); }
+    t.ok(!K.planSkip(kai(1.9), ...at(9.5), a, b, own, L, zn), 'utenfor sonen slippes ingenting forbi');
+    const z2 = {side:2, a:{r:own, n0:0}, b:null}; t.ok(K.planSkip(kai(0), 995, 0, a, b, own, L, z2) && K.planSkip(kai(0), 2, 0, a, b, own, L, z2), 'enden uten manøver har regelen som før (alt innen 0,9 båtlengder); en kaiplass som selv ligger i kaia (n0 0), slipper den forbi der');
+    t.ok(K.planSkip({what:'grunn', id:'1,2', x:1001, z:0}, 1000, 0, a, b, own, L, zn) && K.planSkip({what:'båt', id:'båt#1004,0', x:1004, z:0, R:3, box:[1, 0, 3, 1]}, 1000, 0, a, b, own, L, zn), 'vannet og et fartøy som ligger stille, regnes som før'); }
   // a vessel lying still along a floating dock (Urangsvåg with the skiff, steg 142): shut as her own box widened by the margins, not as
   // a circle round her middle as wide as she is long, which shut the only way past her
   { const seen = new Map(), sk = {L:5.9, B:2.45, T:0.6}, h = {what:'båt', id:'båt#100,100', x:100, z:100, R:Math.hypot(8, 2.5), box:[1, 0, 8, 2.5]}, bl = K.planBlockOf(h, sk, 2, 2, 1, seen), half = sk.B / 2 + 2;
@@ -171,36 +233,36 @@ export default function (t){
     let cover = true; for (let a = -8; a <= 8; a += 0.5) for (const b of [-2.5 - half, 0, 2.5 + half]) if (!inBl(100 + a, 100 + b * 0.99)) cover = false;
     t.ok(cover, 'og hele skroget hennes med marginene er stengt, fra baug til hekk'); }
 
+  // When the search gives up: vessels lying still have a count of their own (ten at anchor in the basin at Varangerbotn, 10.12.2026)
+  { const n = {tries:0, boats:0}, boat = {what:'båt', id:'båt#1,1'}, shoal = {what:'grunn', id:'1,1'};
+    let gaveUp = false; for (let k = 0; k < 10; k++) gaveUp = gaveUp || K.planGiveUp(boat, n, 6);
+    t.ok(!gaveUp && n.tries === 0 && n.boats === 10, 'ti fartøy som ligger stille, gir ikke opp søket og teller ikke som forsøk', n);
+    let k = 0; while (!K.planGiveUp(shoal, n, 6)) k++;
+    t.ok(k === 6, 'grunn gir opp etter seks forsøk som før (' + k + ')');
+    const m = {tries:0, boats:0}; let kb = 0; while (!K.planGiveUp(boat, m, 6)) kb++;
+    t.ok(kb === K.PLAN.boatTries, 'fartøyene har et eget tak (' + kb + ')');
+    t.ok(K.planGiveUp({what:'ukjent', id:'x'}, {tries:0, boats:0}, 6), 'det kartet ikke kjenner, gir opp med en gang'); }
+
   // The words for it: a shoal across the whole way with a hull wide enough to ask the water a cell to the side (rb2, rb4: every boat
   // but the narrowest) is «for grunt», not «brua er for lav». Where the water under her side shut a cell, the search for the cause
   // took it for a deck (it was the one thing it did not ask), and Træna, Lindesnes and Øksfjord were told of a bridge that is not there
   // (a slot of deep water 10 m wide through the shoal: deep enough along its middle, too shallow under her side)
   { W = world(box(), (x, z) => Math.abs(x - 250) < 20 && Math.abs(z - 100) >= 5 ? 15 : 200); r = solve(W, {a:[100, 100], b:[400, 100], rb2:1, rb4:1, fineR:400});
     t.eq(r.cause, 'grunt', 'ei renne som er dyp nok i midten, men for grunn under siden hennes: grunnen er at det er for grunt, ikke en bru', [r.why, r.cause]); }
-  // ---- the dredged channels (Jonas' choice 5, «Tilpass havna»): where to dig ----
-  // The search with J.dig: water too shallow for her does not shut a cell, it costs J.dig times as much, so the way goes where the
-  // least is to be dug: through a deep gap where there is one near, and straight over the shoal where there is none
+  // ---- the second search ----
+  // The search with J.soft: water too shallow for her on the field's coarse floor does not shut a cell, it costs J.soft times as much,
+  // so the way goes through a deep gap where there is one near, and straight over the shoal where there is none (the check decides)
   { const band = hull => (x, z) => Math.abs(x - 250) < 20 && !(hull && Math.abs(z - 220) < 30) ? 15 : 200;
     W = world(box(), band(false)); r = solve(W, {a:[100, 100], b:[400, 100]}); t.eq(r.cause, 'grunt', 'ei grunne på tvers av hele veien: ingen vei');
-    r = solve(W, {a:[100, 100], b:[400, 100], dig:8}); t.ok(r.path && len(r.path) < 305, 'med J.dig går veien rett over grunna (der skal det graves)', r.path ? len(r.path) : [r.why, r.cause]);
-    W = world(box(), band(true)); r = solve(W, {a:[100, 100], b:[400, 100], dig:8});
-    t.ok(r.path && r.path.some(p => Math.abs(p[0] - 250) < 60 && Math.abs(p[1] - 220) < 30), 'og gjennom det dype løpet der det finnes et like ved: det graves ikke mer enn det må', r.path && r.path.map(p => p.map(Math.round)));
-    W = world(box((x, z) => Math.abs(x - 250) < 4), () => 200); r = solve(W, {a:[100, 100], b:[400, 100], dig:8}); t.eq(r.cause, 'land', 'land graves det ikke gjennom'); }
-  // A breakwater's foot is not dug through: the tiles' layer m (the water over the slope) shuts a cell when digging as the water does otherwise
+    r = solve(W, {a:[100, 100], b:[400, 100], soft:8}); t.ok(r.path && len(r.path) < 305, 'med J.soft går veien rett over grunna (kontrollen avgjør om hun kan)', r.path ? len(r.path) : [r.why, r.cause]);
+    W = world(box(), band(true)); r = solve(W, {a:[100, 100], b:[400, 100], soft:8});
+    t.ok(r.path && r.path.some(p => Math.abs(p[0] - 250) < 60 && Math.abs(p[1] - 220) < 30), 'og gjennom det dype løpet der det finnes et like ved', r.path && r.path.map(p => p.map(Math.round)));
+    W = world(box((x, z) => Math.abs(x - 250) < 4), () => 200); r = solve(W, {a:[100, 100], b:[400, 100], soft:8}); t.eq(r.cause, 'land', 'land går den aldri gjennom'); }
+  // A breakwater's foot shuts a cell in the second search too: the tiles' layer m (the water over the slope), as the water does otherwise
   { const foot = (x, z) => Math.abs(x - 250) < 20 && Math.abs(z - 100) < 150; const W0 = world(box(), (x, z) => Math.abs(x - 250) < 20 ? 15 : 200);
     const Wm = {tile:(c, fx, fz) => { const Y = W0.tile(c, fx, fz); if (!Y.m){ Y.m = new Uint8Array(N * N).fill(255); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (foot((fx * N + i + 0.5) * c, (fz * N + j + 0.5) * c)) Y.m[j * N + i] = 10; } return Y; }};
-    r = solve(Wm, {a:[100, 100], b:[400, 100], dig:8}); console.log('plan: graving rundt moloens fot: ' + JSON.stringify(r.path ? r.path.map(p => p.map(Math.round)) : [r.why, r.cause]));
-    t.ok(r.path && r.path.some(p => Math.abs(p[0] - 250) < 40 && Math.abs(p[1] - 100) >= 148) && !r.path.some(p => Math.abs(p[0] - 250) < 18 && Math.abs(p[1] - 100) < 140), 'gravingen går rundt moloens fot, og over grunna der foten slutter', r.path ? JSON.stringify(r.path.map(p => p.map(Math.round))) : [r.why, r.cause]); }
-  // The channel from a way and where along it the water is too shallow (planDigRuns): the shallow runs, joined where they lie
-  // close, reaching a little past each end, as straight pieces with the channel's half width and depth
-  { const line = []; for (let x = 0; x <= 200; x += 2) line.push([x, 50]); const sh = line.map(p => (p[0] >= 80 && p[0] <= 120 ? 1 : 0));
-    let G = K.planDigRuns(line, sh, {ext:10, gap:12, r:8, d:4.1});
-    t.ok(G.length === 1 && Math.abs(G[0][0] - 70) < 0.01 && Math.abs(G[0][2] - 130) < 0.01 && G[0][1] === 50 && G[0][4] === 8 && G[0][5] === 4.1, 'ei grunne fra 80 til 120 m langs en rett vei: én renne fra 70 til 130 m, med bredden og dybden', G);
-    const sh2 = line.map(p => ((p[0] >= 40 && p[0] <= 60) || (p[0] >= 70 && p[0] <= 90) || p[0] >= 190 ? 1 : 0)); G = K.planDigRuns(line, sh2, {ext:10, gap:12, r:8, d:4.1});
-    t.ok(G.length === 2 && Math.abs(G[0][0] - 30) < 0.01 && Math.abs(G[0][2] - 100) < 0.01 && Math.abs(G[1][0] - 180) < 0.01 && Math.abs(G[1][2] - 200) < 0.01, 'to grunner 10 m fra hverandre blir én renne, og en ved veiens ende stopper der', G);
-    const bend = []; for (let x = 0; x <= 100; x += 2) bend.push([x, 0]); for (let z = 2; z <= 100; z += 2) bend.push([100, z]);
-    G = K.planDigRuns(bend, bend.map(() => 1), {ext:10, gap:12, r:8, d:4.1}); t.ok(G.length === 2 && G[0][2] === 100 && G[0][3] === 0 && G[1][0] === 100 && G[1][3] === 100, 'rundt et hjørne: to rette stykker som møtes i hjørnet', G);
-    t.eq(K.planDigRuns(line, line.map(() => 0), {ext:10, gap:12, r:8, d:4.1}).length, 0, 'ingen grunne: ingen renne'); }
+    r = solve(Wm, {a:[100, 100], b:[400, 100], soft:8}); console.log('plan: det andre søket rundt moloens fot: ' + JSON.stringify(r.path ? r.path.map(p => p.map(Math.round)) : [r.why, r.cause]));
+    t.ok(r.path && r.path.some(p => Math.abs(p[0] - 250) < 40 && Math.abs(p[1] - 100) >= 148) && !r.path.some(p => Math.abs(p[0] - 250) < 18 && Math.abs(p[1] - 100) < 140), 'det andre søket går rundt moloens fot, og over grunna der foten slutter', r.path ? JSON.stringify(r.path.map(p => p.map(Math.round))) : [r.why, r.cause]); }
 
   // the words
   const S0 = K.get('S'); K.set('S', K.newState());
@@ -233,6 +295,17 @@ export default function (t){
       // open water: straight ahead, no astern, no sideways
       let h = run({x:0, z:0, hd:Math.PI / 2}, {x:60, z:0, psi:Math.PI / 2}, () => true);
       t.ok(h && h.pts.length === 2 && modes(h.pts) === '0' && Math.abs(h.len - 60) < 4, 'havnesøket i åpent vann: rett fram, bare forover', h && [h.pts.length, modes(h.pts), h.len]);
+      // Backtracking to the starting pose costs more than staying there. Only
+      // candidates that can enter the queue need the expensive hull checks.
+      {
+        let back = 0, mid = 0;
+        const r = run({x:0, z:0, hd:0}, {x:0, z:-60, psi:0}, (x, z, psi) => {
+          if (!psi && !x && !z) back++;
+          if (!psi && !x && z === -1.5) mid++;
+          return true;
+        });
+        t.ok(r && !back && mid > 0, 'sjekker midtpunktet framover, slipper å prøve returen til start', [back, mid]);
+      }
       // a quay along her port side (north of her, 0.4 m off): she may not touch it with any corner, and the goal lies astern and out
       const quay = (x, z, psi) => hull(x, z, psi).every(c => c[1] > -(Bm / 2 + 0.4) + 0.05);
       h = run({x:0, z:0, hd:Math.PI / 2}, {x:-40, z:40, psi:Math.PI * 1.25}, quay);
@@ -273,9 +346,9 @@ export default function (t){
   // A clear detour, measured without the reference (steg 142, point 4): the search says how far it took the goal to be from the start
   // with only what is solid shutting a cell (h0), and planOmvei holds the bane's length against it. A
   // belt of water the field calls too shallow (a shore's foot) across the short way: the first search goes round it, the second
-  // (J.dig: the water costs instead of shutting, the check on the geometry has the last word) goes over it
-  { const belt = (x, z) => Math.abs(x - 250) < 2 && z > -200 && z < 440 ? 10 : 200;   // (4 m of shoal: on the field it is 16 m, at 24 times the cost (J.dig and J.slow) still far less than the way round)
-    const W2 = world(box(), belt), r1 = solve(W2, {a:[100, 100], b:[400, 100]}), r2 = solve(W2, {a:[100, 100], b:[400, 100], dig:8});
+  // (J.soft: the water costs instead of shutting, the check on the geometry has the last word) goes over it
+  { const belt = (x, z) => Math.abs(x - 250) < 2 && z > -200 && z < 440 ? 10 : 200;   // (4 m of shoal: on the field it is 16 m, at 24 times the cost (J.soft and J.slow) still far less than the way round)
+    const W2 = world(box(), belt), r1 = solve(W2, {a:[100, 100], b:[400, 100]}), r2 = solve(W2, {a:[100, 100], b:[400, 100], soft:8});
     t.ok(r1.path && r1.h0 > 290 && r1.h0 <= 300.01, 'søket sier hvor lang veien er når bare det faste stenger (h0)', r1.h0);
     // (and round a breakwater that way is the way round, not the straight line: a way that must go round is no detour)
     const rm = solve(world(molo), {a:[100, 100], b:[400, 100], k:1}); t.ok(rm.path && rm.h0 > 500 && rm.h0 <= len(rm.path) && K.planOmvei(len(rm.path), rm.h0) === false, 'rundt en molo er det minste veien rundt, og banen ingen omvei', [rm.h0, rm.path && len(rm.path)]);
@@ -284,12 +357,12 @@ export default function (t){
     t.ok(r2.path && len(r2.path) < 310, 'det andre søket går over beltet', r2.path && len(r2.path));
     t.ok(K.planOmvei(len(r2.path), r2.h0) === false && K.planOmvei(1000, 960) === false && K.planOmvei(200, 150) === false && K.planOmvei(2000, 1600) === true, 'en bane nær det minste er ingen omvei, og en kort tur prøves ikke på nytt for noen meter');
     // (the second search has a cap of its own: past it, it gives up and says so, and the first way stands)
-    const r3 = solve(W2, {a:[100, 100], b:[400, 100], dig:8, cap:40}); t.ok(!r3.path && r3.why === 'for langt', 'det andre søket gir opp ved taket sitt', [r3.why, r3.path && len(r3.path)]);
+    const r3 = solve(W2, {a:[100, 100], b:[400, 100], soft:8, cap:40}); t.ok(!r3.path && r3.why === 'for langt', 'det andre søket gir opp ved taket sitt', [r3.why, r3.path && len(r3.path)]);
     // (the second search on a sound whose big cells have the foreshore's water in them (the least within 6 m) and whose fine cells
     // have water enough down the middle: the big cells on the first way are made fine there too, though they are not shut when the
     // water only costs. They were left big, the sound cost 24 times its length, and the way round won: Stamsund with kyst21)
     { const gapW = (x, z) => Math.abs(x - 250) < 4 && z > -200 && z < 400 && Math.abs(z - 100) > 10, fore = (x, z) => Math.abs(x - 250) < 10 && Math.abs(z - 100) > 6 ? 10 : 200;
-      const r4 = solve(world(box(gapW), fore), {a:[100, 100], b:[400, 100], dig:8});
+      const r4 = solve(world(box(gapW), fore), {a:[100, 100], b:[400, 100], soft:8});
       t.ok(r4.path && len(r4.path) < 320 && r4.fineN > 0, 'det andre søket gjør rutene fine langs et sund der de grove bare har fjæras vann, og går gjennom', [r4.path && len(r4.path), r4.fineN]); }
     t.ok(K.planOmvei(500, 0) === false && K.planOmvei(500, undefined) === false, 'uten et mål for avstanden prøves ingenting'); }
 

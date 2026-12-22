@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1340" height="1040" viewBox="0 0 1340 1040" font-family="DejaVu Sans, sans-serif"><title>Skroget ved to rorbuer i Det Store Blå</title>
+<rect x="0" y="0" width="1340" height="1040" fill="#f5f8f6"/>
+<text x="44" y="44" font-size="17" fill="#277e91" font-weight="700">DET STORE BLÅ    /    AUTONAV    •    LOKALE PRØVER    /    17.12.2026</text>
+<text x="42" y="101" font-size="44" fill="#102e42" font-weight="700">Hvor ligger båten når den er fortøyd?</text>
+<text x="44" y="142" font-size="22" fill="#415d70" font-weight="400">Kystbåt på 15 m med 3 m dypgang. Rødt viser den delen av skroget som ligger over kartlagt tørrfall.</text>
+<rect x="44" y="172" width="28" height="15" fill="#277e91"/>
+<text x="81" y="186" font-size="18" fill="#102e42" font-weight="400">Minst 5 m</text>
+<rect x="206" y="172" width="28" height="15" fill="#a9dade"/>
+<text x="243" y="186" font-size="18" fill="#102e42" font-weight="400">0,5–5 m</text>
+<rect x="363" y="172" width="28" height="15" fill="#fac15b"/>
+<text x="400" y="186" font-size="18" fill="#102e42" font-weight="400">Tørrfall</text>
+<rect x="508" y="172" width="28" height="15" fill="#e6e4db"/>
+<text x="545" y="186" font-size="18" fill="#102e42" font-weight="400">Øvrig areal</text>
+<rect x="708" y="172" width="28" height="15" fill="#445468"/>
+<text x="745" y="186" font-size="18" fill="#102e42" font-weight="400">Kai (skisse)</text>
+<rect x="916" y="172" width="28" height="15" fill="#fff"/>
+<text x="953" y="186" font-size="18" fill="#102e42" font-weight="400">Skrog</text>
+<rect x="1057" y="172" width="28" height="15" fill="#bc2645"/>
+<text x="1094" y="186" font-size="18" fill="#102e42" font-weight="400">Skrog over tørrfall</text>
+<text x="44" y="242" font-size="21" fill="#102e42" font-weight="700">Dagens plass</text>
+<text x="468" y="242" font-size="21" fill="#102e42" font-weight="700">Flyttet for å unngå brygger</text>
+<text x="892" y="242" font-size="21" fill="#102e42" font-weight="700">Annet sted og 14 m lenger ut</text>
+<path d="M446.0,503.0 L44.0,503.0 L44.0,263.0 L446.0,263.0 L446.0,503.0 Z" fill="#e6e4db" stroke="none" stroke-width="1" fill-rule="evenodd" />
+<path d="M248.1,280.4 L243.0,386.6 L282.4,501.3 L282.7,503.0 L44.0,503.0 L44.0,263.0 L244.6,263.0 L248.1,280.4 Z" fill="#a9dade" stroke="none" stroke-width="1" fill-rule="evenodd" />
+<path d="M97.9,503.0 L44.0,503.0 L44.0,361.4 L97.9,503.0 Z" fill="#277e91" stroke="none" stroke-width="1" fill-rule="evenodd" />
+<path d="M298.4,273.2 L302.6,336.7 L300.3,385.9 L301.9,422.8 L319.5,468.7 L326.4,503.0 L282.7,503.0 L282.4,501.3 L243.0,386.6 L248.1,280.4 L244.6,263.0 L297.3,263.0 L298.4,273.2 Z" fill="#fac15b" stroke="none" stroke-width="1" fill-rule="evenodd" />
+<path d="M298.3,418.9 L272.1,422.0 L262.0,338.6 L288.2,335.5 L298.3,418.9 Z" fill="#445468" stroke="none" stroke-width="1" fill-rule="evenodd" />
+<path d="M239.1,423.6 L230.9,414.6 L227.5,403.2 L220.0,340.7 L259.3,336.0 L266.8,398.5 L266.2,410.3 L260.3,421.0 L250.4,427.6 L239.1,423.6 Z" fill="#fff" stroke="none" stroke-width="1" fill-rule="evenodd" />
+<path d="M266.8,398.5 L266.2,410.3 L260.3,421.0 L255.9,424.0 L243.0,386.6 L245.4,337.7 L259.3,336.0 L266.8,398.5 Z" fill="#bc2645" stroke="none" stroke-width="1" fill-rule="evenodd" />
+<path d="M239.1,423.6 L230.9,414.6 L227.5,403.2 L220.0,340.7 L259.3,336.0 L266.8,398.5 L266.2,410.3 L260.3,421.0 L250.4,427.6 L239.1,423.6 Z" fill="none" stroke="#102e42" stroke-width="2" fill-rule="evenodd" />
+<rect x="53" y="272" width="92" height="31" fill="#f5f8f6"/>
+<text x="62" y="294" font-size="18" fill="#102e42" font-weight="700">Vardø</text>
+<rect x="358" y="461" width="79" height="33" fill="#f5f8f6"/>
+<rect x="367" y="485" width="60" height="3" fill="#102e42"/>
+<text x="378" y="481" font-size="15" fill="#102e42" font-weight="400">10 m</text>
+<text x="44" y="533" font-size="20" fill="#bc2645" font-weight="700">41,0 m² over tørrfall</text>
+<path d="M870.0,503.0 L468.0,503.0 L468.0,263.0 L870.0,263.0 L870.0,503.0 Z" fill="#e6e4db" stroke="none" stroke-width="1" fill-rule="evenodd" />
+<path d="M606.4,318.3 L668.1,384.8 L691.8,503.0 L468.0,503.0 L468.0,263.0 L581.2,263.0 L606.4,318.3 Z" fill="#a9dade" stroke="none" stroke-width="1" fill-rule="evenodd" />
+<path d="M716.4,292.7 L722.1,348.1 L736.0,418.8 L747.1,487.1 L748.8,503.0 L691.8,503.0 L668.1,384.8 L606.4,318.3 L581.2,263.0 L719.0,263.0 L716.4,292.7 Z" fill="#fac15b" stroke="none" stroke-width="1" fill-rule="evenodd" />
+<path d="M721.8,419.6 L695.5,422.4 L686.6,338.9 L712.8,336.1 L721.8,419.6 Z" fill="#445468" stroke="none" stroke-width="1" fill-rule="evenodd" />
+<path d="M662.6,423.5 L654.4,414.4 L651.2,403.0 L644.5,340.4 L683.9,336.2 L690.6,398.8 L689.9,410.6 L683.8,421.2 L673.8,427.7 L662.6,423.5 Z" fill="#fff" stroke="none" stroke-width="1" fill-rule="evenodd" />
+<path d="M683.9,336.2 L690.6,398.8 L689.9,410.6 L683.8,421.2 L676.4,426.0 L668.1,384.8 L646.8,361.8 L644.5,340.4 L683.9,336.2 Z" fill="#bc2645" stroke="none" stroke-width="1" fill-rule="evenodd" />
+<path d="M662.6,423.5 L654.4,414.4 L651.2,403.0 L644.5,340.4 L683.9,336.2 L690.6,398.8 L689.9,410.6 L683.8,421.2 L673.8,427.7 L662.6,423.5 Z" fill="none" stroke="#102e42" stroke-width="2" fill-rule="evenodd" />
+<rect x="477" y="272" width="92" height="31" fill="#f5f8f6"/>
+<text x="486" y="294" font-size="18" fill="#102e42" font-weight="700">Vardø</text>
+<rect x="782" y="461" width="79" height="33" fill="#f5f8f6"/>
+<rect x="791" y="485" width="60" height="3" fill="#102e42"/>
+<text x="802" y="481" font-size="15" fill="#102e42" font-weight="400">10 m</text>
+<text x="468" y="533" font-size="20" fill="#bc2645" font-weight="700">63,6 m² over tørrfall</text>
+<path d="M1294.0,503.0 L892.0,503.0 L892.0,263.0 L1294.0,263.0 L1294.0,503.0 Z" fill="#e6e4db" stroke="none" stroke-width="1" fill-rule="evenodd" />
+<path d="M1166.3,327.5 L1250.0,460.1 L1271.2,503.0 L892.0,503.0 L892.0,263.0 L1150.3,263.0 L1166.3,327.5 Z" fill="#a9dade" stroke="none" stroke-width="1" fill-rule="evenodd" />
+<path d="M1111.7,280.7 L1138.1,348.9 L1151.7,401.3 L1164.6,415.2 L1172.9,416.9 L1176.0,466.3 L1192.0,503.0 L892.0,503.0 L892.0,263.0 L1096.7,263.0 L1111.7,280.7 Z" fill="#277e91" stroke="none" stroke-width="1" fill-rule="evenodd" />
+<path d="M1215.4,293.4 L1227.6,319.3 L1258.3,355.0 L1285.0,391.7 L1294.0,412.8 L1294.0,503.0 L1271.2,503.0 L1250.0,460.1 L1166.3,327.5 L1150.3,263.0 L1206.8,263.0 L1215.4,293.4 Z" fill="#fac15b" stroke="none" stroke-width="1" fill-rule="evenodd" />
+<path d="M1185.9,330.2 L1174.2,302.7 L1198.4,292.3 L1231.4,369.5 L1207.2,379.9 L1195.4,352.3 L1134.7,378.2 L1146.5,405.8 L1129.9,412.9 L1096.9,335.7 L1113.5,328.6 L1125.3,356.2 L1185.9,330.2 Z" fill="#445468" stroke="none" stroke-width="1" fill-rule="evenodd" />
+<path d="M1098.7,423.6 L1088.3,417.3 L1081.9,407.3 L1057.1,349.4 L1093.5,333.9 L1118.3,391.8 L1121.0,403.3 L1118.4,415.2 L1110.7,424.4 L1098.7,423.6 Z" fill="#fff" stroke="none" stroke-width="1" fill-rule="evenodd" />
+<path d="M1098.7,423.6 L1088.3,417.3 L1081.9,407.3 L1057.1,349.4 L1093.5,333.9 L1118.3,391.8 L1121.0,403.3 L1118.4,415.2 L1110.7,424.4 L1098.7,423.6 Z" fill="none" stroke="#102e42" stroke-width="2" fill-rule="evenodd" />
+<rect x="901" y="272" width="92" height="31" fill="#f5f8f6"/>
+<text x="910" y="294" font-size="18" fill="#102e42" font-weight="700">Vardø</text>
+<rect x="1206" y="461" width="79" height="33" fill="#f5f8f6"/>
+<rect x="1215" y="485" width="60" height="3" fill="#102e42"/>
+<text x="1226" y="481" font-size="15" fill="#102e42" font-weight="400">10 m</text>
+<text x="892" y="533" font-size="20" fill="#102e42" font-weight="700">0,0 m² over tørrfall</text>
+<path d="M446.0,819.0 L44.0,819.0 L44.0,579.0 L446.0,579.0 L446.0,819.0 Z" fill="#e6e4db" stroke="none" stroke-width="1" fill-rule="evenodd" />
+<path d="M175.3,651.1 L172.6,668.4 L135.1,745.6 L79.9,785.6 L44.0,803.3 L44.0,579.0 L173.1,579.0 L175.3,651.1 Z" fill="#a9dade" stroke="none" stroke-width="1" fill-rule="evenodd" />
+<path d="M79.9,785.6 L135.1,745.6 L172.6,668.4 L171.7,673.9 L302.6,694.3 L277.8,801.4 L272.9,819.0 L44.0,819.0 L44.0,803.3 L79.9,785.6 Z M317.4,605.8 L308.4,667.6 L175.6,649.9 L175.3,651.1 L173.1,579.0 L320.6,579.0 L317.4,605.8 Z" fill="#fac15b" stroke="none" stroke-width="1" fill-rule="evenodd" />
+<path d="M279.2,753.4 L253.9,745.7 L278.5,665.4 L303.8,673.1 L279.2,753.4 Z" fill="#445468" stroke="none" stroke-width="1" fill-rule="evenodd" />
+<path d="M223.2,733.7 L219.3,722.2 L220.8,710.4 L239.3,650.2 L277.1,661.8 L258.7,722.0 L253.3,732.6 L243.6,740.0 L231.8,742.0 L223.2,733.7 Z" fill="#fff" stroke="none" stroke-width="1" fill-rule="evenodd" />
+<path d="M219.3,722.2 L220.8,710.4 L229.2,682.9 L268.8,689.0 L258.7,722.0 L253.3,732.6 L243.6,740.0 L231.8,742.0 L223.2,733.7 L219.3,722.2 Z M277.1,661.8 L276.6,663.4 L236.8,658.1 L239.3,650.2 L277.1,661.8 Z" fill="#bc2645" stroke="none" stroke-width="1" fill-rule="evenodd" />
+<path d="M223.2,733.7 L219.3,722.2 L220.8,710.4 L239.3,650.2 L277.1,661.8 L258.7,722.0 L253.3,732.6 L243.6,740.0 L231.8,742.0 L223.2,733.7 Z" fill="none" stroke="#102e42" stroke-width="2" fill-rule="evenodd" />
+<rect x="53" y="588" width="92" height="31" fill="#f5f8f6"/>
+<text x="62" y="610" font-size="18" fill="#102e42" font-weight="700">Mandal</text>
+<rect x="358" y="777" width="79" height="33" fill="#f5f8f6"/>
+<rect x="367" y="801" width="60" height="3" fill="#102e42"/>
+<text x="378" y="797" font-size="15" fill="#102e42" font-weight="400">10 m</text>
+<text x="44" y="849" font-size="20" fill="#bc2645" font-weight="700">61,9 m² over tørrfall</text>
+<path d="M870.0,819.0 L468.0,819.0 L468.0,579.0 L870.0,579.0 L870.0,819.0 Z" fill="#e6e4db" stroke="none" stroke-width="1" fill-rule="evenodd" />
+<path d="M547.1,596.3 L468.0,604.1 L468.0,579.0 L582.2,579.0 L547.1,596.3 Z" fill="#a9dade" stroke="none" stroke-width="1" fill-rule="evenodd" />
+<path d="M547.1,596.3 L582.2,579.0 L825.3,579.0 L808.8,639.2 L780.3,684.9 L766.7,701.7 L745.0,738.9 L714.4,775.4 L693.8,800.6 L682.3,819.0 L468.0,819.0 L468.0,604.1 L547.1,596.3 Z" fill="#fac15b" stroke="none" stroke-width="1" fill-rule="evenodd" />
+<path d="M685.7,761.0 L663.8,746.2 L710.9,676.7 L732.8,691.5 L685.7,761.0 Z" fill="#445468" stroke="none" stroke-width="1" fill-rule="evenodd" />
+<path d="M638.0,725.8 L637.6,713.6 L642.5,702.8 L677.8,650.7 L710.6,672.9 L675.3,725.0 L667.1,733.6 L655.7,737.8 L643.8,736.2 L638.0,725.8 Z" fill="#fff" stroke="none" stroke-width="1" fill-rule="evenodd" />
+<path d="M637.6,713.6 L642.5,702.8 L677.8,650.7 L710.6,672.9 L675.3,725.0 L667.1,733.6 L655.7,737.8 L643.8,736.2 L638.0,725.8 L637.6,713.6 Z" fill="#bc2645" stroke="none" stroke-width="1" fill-rule="evenodd" />
+<path d="M638.0,725.8 L637.6,713.6 L642.5,702.8 L677.8,650.7 L710.6,672.9 L675.3,725.0 L667.1,733.6 L655.7,737.8 L643.8,736.2 L638.0,725.8 Z" fill="none" stroke="#102e42" stroke-width="2" fill-rule="evenodd" />
+<rect x="477" y="588" width="92" height="31" fill="#f5f8f6"/>
+<text x="486" y="610" font-size="18" fill="#102e42" font-weight="700">Mandal</text>
+<rect x="782" y="777" width="79" height="33" fill="#f5f8f6"/>
+<rect x="791" y="801" width="60" height="3" fill="#102e42"/>
+<text x="802" y="797" font-size="15" fill="#102e42" font-weight="400">10 m</text>
+<text x="468" y="849" font-size="20" fill="#bc2645" font-weight="700">90,9 m² over tørrfall</text>
+<path d="M1294.0,819.0 L892.0,819.0 L892.0,579.0 L1294.0,579.0 L1294.0,819.0 Z" fill="#e6e4db" stroke="none" stroke-width="1" fill-rule="evenodd" />
+<path d="M1158.0,596.6 L1176.0,628.6 L1200.2,661.1 L1208.0,674.0 L1220.4,691.7 L1214.7,698.7 L1247.4,735.1 L1294.0,737.2 L1294.0,819.0 L892.0,819.0 L892.0,579.0 L1151.1,579.0 L1158.0,596.6 Z" fill="#a9dade" stroke="none" stroke-width="1" fill-rule="evenodd" />
+<path d="M920.8,800.5 L1005.9,819.0 L920.9,819.0 L920.8,800.5 Z" fill="#277e91" stroke="none" stroke-width="1" fill-rule="evenodd" />
+<path d="M1247.4,735.1 L1264.7,712.6 L1276.1,719.7 L1294.0,718.5 L1294.0,737.2 L1247.4,735.1 Z M1165.6,579.3 L1188.4,593.5 L1206.6,625.5 L1219.4,647.7 L1221.1,663.1 L1231.1,678.4 L1220.4,691.7 L1208.0,674.0 L1200.2,661.1 L1176.0,628.6 L1158.0,596.6 L1151.1,579.0 L1165.5,579.0 L1165.6,579.3 Z" fill="#fac15b" stroke="none" stroke-width="1" fill-rule="evenodd" />
+<path d="M1176.6,632.5 L1160.7,607.1 L1183.1,593.0 L1227.7,664.2 L1205.3,678.2 L1189.4,652.8 L1133.4,687.8 L1149.4,713.3 L1134.1,722.8 L1089.5,651.6 L1104.8,642.1 L1120.7,667.5 L1176.6,632.5 Z" fill="#445468" stroke="none" stroke-width="1" fill-rule="evenodd" />
+<path d="M1104.9,738.2 L1093.6,733.6 L1085.8,724.8 L1052.4,671.4 L1085.9,650.4 L1119.3,703.7 L1123.9,714.7 L1123.1,726.9 L1116.9,737.1 L1104.9,738.2 Z" fill="#fff" stroke="none" stroke-width="1" fill-rule="evenodd" />
+<path d="M1104.9,738.2 L1093.6,733.6 L1085.8,724.8 L1052.4,671.4 L1085.9,650.4 L1119.3,703.7 L1123.9,714.7 L1123.1,726.9 L1116.9,737.1 L1104.9,738.2 Z" fill="none" stroke="#102e42" stroke-width="2" fill-rule="evenodd" />
+<rect x="901" y="588" width="92" height="31" fill="#f5f8f6"/>
+<text x="910" y="610" font-size="18" fill="#102e42" font-weight="700">Mandal</text>
+<rect x="1206" y="777" width="79" height="33" fill="#f5f8f6"/>
+<rect x="1215" y="801" width="60" height="3" fill="#102e42"/>
+<text x="1226" y="797" font-size="15" fill="#102e42" font-weight="400">10 m</text>
+<text x="892" y="849" font-size="20" fill="#102e42" font-weight="700">0,0 m² over tørrfall</text>
+<rect x="44" y="891" width="1250" height="2" fill="#c1d1cf"/>
+<text x="44" y="928" font-size="20" fill="#102e42" font-weight="400">Hvert utsnitt er sentrert på båten med nord opp. Utsnittene viser ulike steder. Kaia er tegnet skjematisk.</text>
+<text x="44" y="960" font-size="20" fill="#102e42" font-weight="400">Ingen av forslagene er godkjent. Sjøkartet alene sier lite om fjellet bak rorbua eller bunnen som vises i spillet.</text>
+<text x="44" y="1006" font-size="17" fill="#415d70" font-weight="400">Bearbeidet fra Kartverket, Sjøkart – Dybdedata (WFS, CC BY 4.0). Kun for spillutvikling. Skal ikke brukes til navigasjon.</text>
+</svg>
