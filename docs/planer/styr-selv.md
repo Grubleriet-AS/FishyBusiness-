@@ -1,6 +1,6 @@
 # Styr båten selv (plan 22.12.2026)
 
-Status: **S1 er bygd 22.12.2026 (steg 291, Jonas: «Start S1»), på grenen `claude/gracious-davinci-lwn719`, ikke flettet.** Valgene V1–V5 er tatt («Valgene» under). S2 er neste.
+Status: **S1 er bygd 22.12.2026 (steg 291, Jonas: «Start S1»), flettet samme dag (PR #951) og på testadressen, bare i Admin-appen.** Valgene V1–V5 er tatt («Valgene» under). S2 er neste.
 
 ## Hva Jonas ba om
 
@@ -271,3 +271,4 @@ Sikksakk: første utslag 3,5–13,4° på 10° og 11–25° på 20°. De fem øv
 - 22.12.2026: planen skrevet, med V1–V5 som spørsmål.
 - 22.12.2026: Jonas svarte. V1 løst med tempo etter fart, V2 uten hjelp, V3 med kjøp der det er realistisk, V4 B, V5 etter åpningen, og førsteperson lagt til som S11. Venter på klarsignal til S1.
 - 22.12.2026: S1 bygd (steg 291) etter «Start S1». Fasiten lest og ført inn, svingen stemt mot den. Ikke sett på skjerm av Jonas: kontrollene er de gamle til S3, og tempoet er seks ganger til S2.
+- 22.12.2026: S1 flettet (PR #951, `452ec1802`, testversjon `549df706bd71`). Codex sa nei to ganger. Det første funnet (sidepropellene ble lagret) er rettet. Det andre godtok Jonas uten endring: `S.helm.thr` lagres, og tallet betyr nå turtall, ikke skyv.
