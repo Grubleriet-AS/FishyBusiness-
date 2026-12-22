@@ -120,7 +120,7 @@
       };
       const flo = H - rise, rowsFor = (per, first) => { const r = []; for (let y = first; y < flo - 0.9 && r.length < 12; y += per) r.push(floor + y); return r; };
       const bx = -sa, bz = ca, dside = hash(i * 19) < 0.5 ? 1 : -1;
-      if (jul && lit && gable && (ty === 1 || ty === 4) && hash(i * 43 + 9) < 0.6) julaString(GLm, x, z, l, w, base + H, roofH, ca, sa, hash(i * 47) < 0.35);
+      if (jul && lit && gable && QUAL.lvl > 0 && (ty === 1 || ty === 4) && hash(i * 43 + 9) < 0.5) julaString(GLm, x, z, l, w, base + H, roofH, ca, sa, hash(i * 47) < 0.35);
       if (ty === 1 || ty === 0 || ty === 4 || ty === 11){
         const cab = ty === 4, ch = ty === 11, rows = ch ? [floor + 2.6] : rowsFor(2.7, 1.25), ww = cab ? 0.9 : ch ? 1.1 : 1.0, wh = cab ? 1.0 : ch ? 2.6 : 1.25;
         wins(l, w / 2, bx * dside, bz * dside, ca, sa, rows, ww, wh, ch ? 3.2 : 2.8, ch ? -1 : 0);
@@ -211,17 +211,17 @@
     }
   }
   // Christmas (steg 277): a paper star at a lit window, and a string of lights along a house's eaves and up its gables, in with the lit
-  // windows' mesh, so they glow as those do after dark and cost no draw of their own
+  // windows' mesh, so they glow as those do after dark and cost no draw of their own (the strings not on «Lav»)
   function julaStar(G, x, y, z, ux, uz, R){
-    const at = (a, r) => [x + ux * Math.sin(a) * r, y + Math.cos(a) * r, z + uz * Math.sin(a) * r], C = [x, y, z], K = [1, 0.3, 0.08];
-    for (let k = 0; k < 5; k++){ const a = k * Math.PI * 0.4, tip = at(a, R), s0 = at(a - Math.PI / 5, R * 0.42), s1 = at(a + Math.PI / 5, R * 0.42); G.tri(C, s0, tip, K); G.tri(C, tip, s1, K); }
+    const at = a => [x + ux * Math.sin(a) * R, y + Math.cos(a) * R, z + uz * Math.sin(a) * R], K = [1, 0.3, 0.08], q = Math.PI / 3;   // six points: two triangles
+    G.tri(at(0), at(2 * q), at(4 * q), K); G.tri(at(q), at(3 * q), at(5 * q), K);
   }
   const JULC = [[1, 0.2, 0.1], [0.25, 0.95, 0.35], [0.3, 0.5, 1], [1, 0.75, 0.25]], JULW = [1, 0.8, 0.45];
   function julaString(G, x, z, l, w, y, rh, ca, sa, multi){
     const bx = -sa, bz = ca; let i = 0; const bulb = (px, py, pz, ux, uz) => G.panel(px, py, pz, ux, uz, 0.46, 0.46, multi ? JULC[i++ % 4] : JULW);
-    const n = Math.max(3, Math.min(24, Math.round(l / 1.6)));
+    const n = Math.max(3, Math.min(14, Math.round(l / 1.9)));
     for (const s of [1, -1]) for (let k = 0; k <= n; k++){ const u = (k / n - 0.5) * l, e = s * (w / 2 + 0.46); bulb(x + ca * u + bx * e, y - 0.02, z + sa * u + bz * e, ca, sa); }
-    const m = Math.max(2, Math.min(8, Math.round(w / 2 / 1.5)));
+    const m = Math.max(2, Math.min(5, Math.round(w / 2 / 1.9)));
     for (const s of [1, -1]) for (const q of [1, -1]) for (let k = 1; k <= m; k++){ const v = q * (1 - k / m) * w / 2, e = s * (l / 2 + 0.46); bulb(x + ca * e + bx * v, y + rh * k / m - 0.05, z + sa * e + bz * v, bx, bz); }
   }
   // the nearest church's bells: [x, y, z] (m) within 4 km of the boat, while they ring in Christmas; else null
