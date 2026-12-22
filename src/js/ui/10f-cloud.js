@@ -350,27 +350,6 @@ async function cloudGate(){
   try { localStorage.setItem(CLOUD_SIGNED, '1'); } catch (e){}   // (a full storage must not stop the start, steg 227)
   // back from registering as a guest: what the guest had moves to the account first, so the save below is the guest's game
   const gc = (() => { try { return JSON.parse(localStorage.getItem(GUEST_CODE) || 'null'); } catch (e){ return null; } })();
-  // signed in with another account than the one the game here belongs to (tilbakemelding #1607, 22.12.2026): this device has been in step
-  // with another account at WorkOS («user_…»; a guest's id is not one) and never with this one. The sign-in ran out, and the next was
-  // made another way (Google, Apple, e-mail): the game went on and was saved to the new account without a word, and the friends and the
-  // fiskarlag, kept by account on the server, seemed gone. Asked before anything is sent for this account; the game here is not touched
-  if (!(gc && gc.code) && !syncGet() && saveRaw() && Object.keys(localStorage).some(k => k.startsWith('dsb_sync_user_'))){
-    const other = await new Promise(res => {
-      cloudGateShow('<p class="cg-lead">' + cloudL('Er dette riktig konto?', 'Is this the right account?') + '</p><p class="cg-small">' +
-        (CLOUD.user.email ? cloudL('Du er logget inn som ', 'You are signed in as ') + '<b>' + gEsc(CLOUD.user.email) + '</b>. ' : '') +
-        cloudL('Spillet på denne enheten hører til en annen konto. Vennene og fiskarlaget ditt følger kontoen, så logg inn på samme måte som før (Google, Apple eller e-post) for å ha dem med.',
-          'The game on this device belongs to another account. Your friends and your fishing club follow the account, so sign in the same way as before (Google, Apple or e-mail) to have them with you.') + '</p>' +
-        '<div class="cg-btns">' + cloudBtn('cgOther', cloudL('Bytt konto', 'Switch account'), true) + cloudBtn('cgKeep', cloudL('Fortsett med denne', 'Go on with this one')) + '</div>');
-      document.getElementById('cgOther').onclick = () => res(true); document.getElementById('cgKeep').onclick = () => res(false);
-    });
-    cloudEvLater('sync_pick', {pick:other ? 'other' : 'here', how:'account'});
-    if (other){   // (signed out at WorkOS too, or its page signs the same account in again; the start after it is the sign-in)
-      CLOUD.out = true;
-      try { await CLOUD.ak.signOut({returnTo:location.origin + location.pathname}); } catch (e){ console.error(e); location.reload(); }
-      return new Promise(() => {});
-    }
-    cloudGateHide();
-  }
   if (gc && gc.code){
     try { const m = await cloudRpc('guest_merge', {code:gc.code});
       if (m && m.merged && m.save){ const gs = localStorage.getItem('dsb_sync_' + gc.gid); if (gs) localStorage.setItem(syncKey(), gs); } } catch (e){ errOp(e, 'SAVE_MERGE_FAILED: gjestespillet kunne ikke flyttes', 'cloud', 'merge', 'unknown', 'failed'); }
@@ -397,7 +376,7 @@ async function cloudGate(){
     if (CLOUD.banned){ CLOUD.starting = false; cloudGateHide(); return; }
     // (a game the player took back on purpose goes on, whatever the account has: its first save replaces the account's, kept in the history)
     if (typeof banCheck === 'function') banCheck(true);   // a closed account (steg 180): asked beside the start, not waited for (the first save is minutes away, and a save refused asks again)
-    if (cs && cs.data && !CLOUD.forceNext) await cloudSync(cs); else if (cs && cs.data){ syncSet(cs.saved_at, 0); aheadSet(false); }
+    if (!CLOUD.forceNext) await cloudSync(cs); else if (cs && cs.data){ syncSet(cs.saved_at, 0); aheadSet(false); }   // (an account with no game too: whose the game here is, cloudSync)
     if (CLOUD.lost) throw new Error('sign-in lost');
     try { sessionStorage.removeItem('dsb_force'); } catch (e){}
     CLOUD.ready = true;
@@ -1180,7 +1159,33 @@ async function cloudTake(cs, copy, decoded){
 async function cloudSync(cs){
   // (saveRaw: the game that is played, also when the storage would not take it and still holds an older one, steg 227: asked again in
   // the middle of a session, cloudRecheck, the older one in the storage read as «behind the account» and the page was swapped for it)
-  const rev = cs.saved_at, localRaw = saveRaw(), lo = (() => { try { return localRaw ? JSON.parse(localRaw) : null; } catch (e){ return null; } })(), local = lo ? (lo.lastReal || 0) : 0, sync = syncGet();
+  const rev = cs && cs.saved_at, localRaw = saveRaw(), lo = (() => { try { return localRaw ? JSON.parse(localRaw) : null; } catch (e){ return null; } })(), local = lo ? (lo.lastReal || 0) : 0, sync = syncGet();
+  // signed in with another account than the one the game here belongs to (tilbakemelding #1607, 22.12.2026): the game bears a player name
+  // (only a registered account has one) that the server does not hold for this account, and this device was never in step with it. The
+  // sign-in ran out, and the next was made another way (Google, Apple, e-mail): the game went on and was saved to the new account without
+  // a word, and the friends and the fiskarlag, kept by account on the server, seemed gone. Asked before either game goes on; the one here
+  // is not touched. No answer about the name fails the start, as the account's save does; a server without names (404) asks nothing
+  if (lo && lo.user && !sync){
+    let nm = null; try { nm = await cloudRpc('name_mine', {}) || {}; } catch (e){ if (!/ 404$/.test(e.message)) throw e; }
+    if (nm && !nm.removed && nm.name !== lo.user){   // (removed: a name the admin took away was this account's all the same)
+      const other = await new Promise(res => {
+        cloudGateShow('<p class="cg-lead">' + cloudL('Er dette riktig konto?', 'Is this the right account?') + '</p><p class="cg-small">' +
+          (CLOUD.user.email ? cloudL('Du er logget inn som ', 'You are signed in as ') + '<b>' + gEsc(CLOUD.user.email) + '</b>. ' : '') +
+          cloudL('Spillet på denne enheten hører til en annen konto. Vennene og fiskarlaget ditt følger kontoen, så logg inn på samme måte som før (Google, Apple eller e-post) for å ha dem med.',
+            'The game on this device belongs to another account. Your friends and your fishing club follow the account, so sign in the same way as before (Google, Apple or e-mail) to have them with you.') + '</p>' +
+          '<div class="cg-btns">' + cloudBtn('cgOther', cloudL('Bytt konto', 'Switch account'), true) + cloudBtn('cgKeep', cloudL('Fortsett med denne', 'Go on with this one')) + '</div>');
+        document.getElementById('cgOther').onclick = () => res(true); document.getElementById('cgKeep').onclick = () => res(false);
+      });
+      cloudEvLater('sync_pick', {pick:other ? 'other' : 'here', how:'account'});
+      if (other){   // (signed out at WorkOS too, or its page signs the same account in again; the start after it is the sign-in)
+        CLOUD.out = true;
+        try { await CLOUD.ak.signOut({returnTo:location.origin + location.pathname}); } catch (e){ console.error(e); location.reload(); }
+        return new Promise(() => {});
+      }
+      cloudGateHide();
+    }
+  }
+  if (!cs || !cs.data) return;   // the account has no game: the one here goes on
   // this device lost the game to another one and has not had it since: the account's game goes on, and the one here is kept (Tidligere
   // lagringer). The time of the game here says nothing then: every save on the page that was passed, the one as it is hidden or closed
   // too, sets it to now, so a PC left open since the day before read as «played here since», was the last by the clock, and wrote its
