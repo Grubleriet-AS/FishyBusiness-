@@ -7,7 +7,7 @@
   }
   // the boat in 3D follows the simulated track like a real boat: it speeds up and slows down gradually, turns on an arc,
   // pivots about a point a third of its length from the bow (so the stern swings out), skids a little in turns and banks
-  const KNV = () => 1852 / 3600 * simRate();      // on-screen metres per real second per knot (real time with the hand on the helm)
+  const KNV = () => 1852 / 3600 * boatRate();     // on-screen metres per real second per knot (by hand at her own pace: core/16-helm.js)
   // ---------- along the route (Jonas 06.10.2026: «båten strengt må følge rutestreken som lages i kartplotteren», «Svingingen kan være
   // litt smooth akkurat der båten endrer kurs, men det må være ganske nøyaktige kursendringer», «båten må stoppe på nøyaktig den plassen
   // siste endepunkt er … at den slakker av og stopper nøyaktig der den skal», and «Stopp» underway the same, not all at once) ----------
@@ -131,7 +131,7 @@
   // the manoeuvring model has her (core/16b-dyn.js, Fysikk 1): she is drawn where it puts her, a little on from its last tick, with
   // the way and the turn it gives her (the wake, the banking and the skid come from those, as under the follower)
   function dynFollow(dt){
-    TRK = null; const q = dynPose(), x = q.x * 1000, z = q.y * 1000, k = 1 - Math.exp(-dt * 10), rate = simRate();
+    TRK = null; const q = dynPose(), x = q.x * 1000, z = q.y * 1000, k = 1 - Math.exp(-dt * 10), rate = boatRate();
     bv.spd = q.spd * rate; bv.yr += (q.r * rate - bv.yr) * (1 - Math.exp(-dt * 6));
     // the hull's heading is the model's: the skid the common code adds (bv.beta, from the yaw rate) is taken off the course here
     const bt = clamp(bv.yr * 0.14 * sstep(0.5, 6, bv.spd / KNV()), -0.18, 0.18), hd = q.hd - bt;
@@ -159,7 +159,7 @@
         // has come from the helm, so she banks and makes her wake as under a route
         const h = S.helm, k = 1 - Math.exp(-dt * 6);
         bv.px += (tx - bv.px) * k; bv.pz += (tz - bv.pz) * k; bv.cog += angDiff(bv.cog, pr.hd) * k;
-        bv.yr += (h.yaw * simRate() - bv.yr) * (1 - Math.exp(-dt * 3)); bv.spd = Math.abs(h.v) * KNV();
+        bv.yr += (h.yaw * boatRate() - bv.yr) * (1 - Math.exp(-dt * 3)); bv.spd = Math.abs(h.v) * KNV();
       }
       else if (b.status === 'tow' && b.tow && b.tow.ph === 'tow'){
         // under tow (the rescue boat, core towPose): she keeps close behind the tow line's end, with way on

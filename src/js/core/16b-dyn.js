@@ -520,6 +520,8 @@ function gearWatch(b){
   b.gearFar = far;
 }
 function lieDrift(H){
+  // (the hand's time caught up, with the model off: the game was closed or slept, and nobody stands at the helm; from this minute she drifts)
+  if (S.boat.status === 'sailing' && !S.boat.anch && !DYN.on && helmOn()) helmLeave();
   const b = S.boat, dv = b.drv, ok = ['fishing', 'idle', 'adrift'].includes(b.status) && !b.anch && !b.port && !b.gop && !helmOn() && !(typeof tutOn === 'function' && tutOn());
   b.drv = null; b.lieHelm = null; b.lieHd = null;
   if (!ok){ b.driftHome = null; return; }
@@ -599,7 +601,7 @@ function dynLive(){ const b = S.boat; return DYN.on && b === DYN.b && !!b.dyn &&
 // where she is now, a little on from the last tick (km, radians, m/s): for the chart plotter and the 3D view
 // (waiting for the map, she stands where the last frame had her: the way on from the tick is frozen at the hold, never taken back)
 function dynPose(){
-  const d = S.boat.dyn, s = clamp(((DYN.hold ? DYN.holdAt : wallNow()) - d.wall) / 1000, -0.02, 0.5) * simRate(), c = Math.cos(d.psi), sn = Math.sin(d.psi);
+  const d = S.boat.dyn, s = clamp(((DYN.hold ? DYN.holdAt : wallNow()) - d.wall) / 1000, -0.02, 0.5) * boatRate(), c = Math.cos(d.psi), sn = Math.sin(d.psi);
   // (over the ground the stream is added, F8b: gE, gN her way east and north; sog and cog are the GPS's)
   const E = DYN.env, sd = E && E.cm ? (E.side == null ? 1 : E.side) : 0, cx = sd ? E.cx * sd : 0, cy = sd ? E.cy * sd : 0, gE = d.u * sn + d.v * c + cx, gN = d.u * c - d.v * sn - cy;
   const X = d.X + gE * s, Y = d.Y - gN * s, psi = d.psi + d.r * s;
@@ -615,15 +617,17 @@ function dynHaltNeed(){ const b = S.boat; if (!dynLive()) return 0; return (dynE
 function dynTick(dt){
   const b = S.boat; DYN.on = true;
   if (typeof anvTick === 'function') anvTick();   // (what the players' boats touch, 16e-anvtreff.js)
-  if (!dynCan()){ DYN.b = null; DYN.hold = false; return; }
+  if (!dynCan()){ DYN.b = null; DYN.hold = false; HELM.pace = null; return; }
   const d = dynState(b); DYN.b = b;
   // the map round her is not in yet: she waits where she is, as the minute step does (the 3D view keeps her, no follower takes over)
   // (the time she waited, up to twenty seconds, is made up at double pace once the map is in: no jump, and she keeps the world's clock
   // as nearly as the minute step does)
   if (typeof simAreaReady === 'function' && !simAreaReady()){ if (!DYN.hold){ DYN.hold = true; DYN.holdAt = Date.now(); } DYN.debt = Math.min(DYN.debt + dt, 20); return; }
   DYN.hold = false;
-  const dtR = Math.min(dt, 20), pay = Math.min(DYN.debt, dtR), dtG = (dtR + pay) * simRate(); DYN.debt -= pay;   // a stall longer than twenty seconds is lost (the minute steps go on without moving her)
-  if (helmOn()) dynHelm(d, dtG); else if (!styrTick(b, d, dtG)) dynAuto(d, dtG);   // (Autonav 2.0: a plan with a bane carries her along it, 17d-styr.js)
+  const dtR = Math.min(dt, 20), pay = Math.min(DYN.debt, dtR), dtW = dtR + pay; DYN.debt -= pay;   // a stall longer than twenty seconds is lost (the minute steps go on without moving her)
+  if (helmOn()){ helmRun(d, dtW); return; }   // (by hand at her own pace: 16-helm.js boatRate)
+  const dtG = dtW * boatRate(); paceFree(dtW);   // (the clock's pace but for the first seconds after the hand)
+  if (!styrTick(b, d, dtG)) dynAuto(d, dtG);   // (Autonav 2.0: a plan with a bane carries her along it, 17d-styr.js)
 }
 // the minute step while the model has her: the fuel, the detours round obstacles, the distance for the tattoos; nothing moves her
 function dynMinute(H, W){
@@ -1205,4 +1209,4 @@ function dynAuto(d, dtG){
   dynWrite(b, d);
 }
 // for the 3D view's tests: the line and where she is on it, in the shape the old follower had (trackfollow.py)
-function dynTrackView(){ const T = DYN.line; if (!T || !dynLive()) return null; const d = S.boat.dyn; return {s:T.s, v:Math.abs(d.u) * simRate(), end:T.end, done:false, n:T.P.length, P:T.P, back:T.back, sOut:T.sOut}; }
+function dynTrackView(){ const T = DYN.line; if (!T || !dynLive()) return null; const d = S.boat.dyn; return {s:T.s, v:Math.abs(d.u) * boatRate(), end:T.end, done:false, n:T.P.length, P:T.P, back:T.back, sOut:T.sOut}; }

@@ -2,14 +2,15 @@
 // With «Manuell styring» on in the settings, a throttle (ahead, neutral, astern; it stays where it is left) and a joystick (the rudder;
 // it springs back) on the screen steer the boat themselves (ui/10d-helm.js). Touching them at sea takes over from a route or Autonav.
 // The clock is the game's own (one for every player, the user 03.10.2026, so the helm cannot slow it): the boat moves every tick
-// (200 ms) by the game seconds that have passed, by the manoeuvring model (16b-dyn.js dynHelm) with the engine, the load and the turn
-// below, burns fuel by fuelLph, and runs aground by groundCheck like the simulation. Slow near a harbour, «Fortøy» moors her; in port
+// (200 ms) by the seconds that have passed at her own pace (boatRate, below), by the manoeuvring model (16b-dyn.js dynHelm) with the
+// engine, the load and the turn below, burns fuel by fuelLph, and runs aground by groundCheck like the simulation. Slow near a harbour, «Fortøy» moors her; in port
 // «Kast loss» lets go with the hand on the helm. S.helm = {on, thr (-1..1, the revolutions asked for), rud (-1..1), v (kn, negative
 // astern), yaw (rad a game second)}; it is saved with S, so nothing new goes on it.
 // HELM: t the wall time of the last helm step (ms), so the pose between ticks follows on; nm the distance for the tattoos; sh the shaft
-// (shaftStep), par her hull as loaded (helmPar), tb and ts the bow and the stern thruster asked for (-1..1). None of it is saved: after
-// a load the engine runs as the lever stands and the thrusters are still
-const HELM = {t:0, nm:0, sh:null, par:null, tb:0, ts:0};
+// (shaftStep), par her hull as loaded (helmPar), tb and ts the bow and the stern thruster asked for (-1..1), pace her own pace (boatRate;
+// null: the clock's), away the page hidden (helmHidden). None of it is saved: after a load the engine runs as the lever stands and the
+// thrusters are still
+const HELM = {t:0, nm:0, sh:null, par:null, tb:0, ts:0, pace:null, away:false};
 // the engine and the thrusters let go: another hand, or none
 function helmIdle(){ HELM.sh = null; HELM.tb = 0; HELM.ts = 0; }
 // ---- the engine between the lever and the screw (S1 of docs/planer/styr-selv.md, 22.12.2026) ----
@@ -91,6 +92,51 @@ function helmShaft(h){ return HELM.sh || (HELM.sh = Math.abs(h.v || 0) > 0.5 && 
 function helmOn(){ const b = S.boat; return !!(S.settings && S.settings.manual && S.helm && S.helm.on && !S.plan && b.status === 'sailing'); }
 // game minutes per real minute (the pace S.mult is the admin's, for tests)
 function simRate(){ return GAME_RATE * (WCLOCK.on ? 1 : (S.mult || 1)); }   // (one clock for everyone: no pace of one's own, core/01-world.js)
+// ---- her own pace under the hand (S2 of docs/planer/styr-selv.md, 22.12.2026; Jonas: «Jeg mener fortsatt at båtene må kunne gå "like
+// fort" som de gjør i dag, men det må gå ant å kontrollere båten til å fra kai på en kontrollert og realistisk måte uansett. Det må jo
+// også være en følelse av å bygge fart») ----
+// The world's clock runs six times real time for everyone (simRate), and Autonav's boat with it. Under the hand she goes at a pace of
+// her own: real time when slow and always astern, the clock's from 0.8 of the speed she can make now, smoothly between. The model is
+// reckoned in game seconds, so only how fast it is played changes: her turn, her stop and her drift are the same in metres. boatRate is
+// for what shows or carries her own movement; whatever is the clock's (the minutes, the tide, the other boats, the work) has simRate.
+// - kn, lo, hi: real time up to four knots, or 0.35 of top speed on the slow ones; the clock's at hi of the speed she can make;
+// - up, down: how fast it goes up and down with her speed, a real second: she gathers way (V1: a quarter a second), and it slides down
+//   from the clock's when the hand takes her from Autonav (free: back up to it when Autonav takes her);
+// - yaw: under the rudder she never turns faster on the screen than this (rad a real second) but where she does in real time. At six
+//   times the clock half a second is three of hers, and nobody could hold a course; weighed by the rudder (rud: the whole of it from a
+//   tenth), so the sea that swings her about with the rudder amidships takes no speed from her; open and shut as up and down
+const PACE = {kn:4, lo:0.35, hi:0.8, up:0.25, down:2.5, free:1, yaw:0.2, rud:0.1, open:0.3, shut:5};
+function boatRate(){ return HELM.pace ? HELM.pace.r : simRate(); }
+// the pace for the speed u (m/s, negative astern), with the top speed and the speed she can make now (cap: the sea, the load, shallow
+// water), R the clock's
+function paceAt(u, top, cap, R){
+  if (!(R > 1)) return R;
+  const lo = Math.min(PACE.kn * KN_MS, PACE.lo * top), hi = Math.max(1.25 * lo, PACE.hi * Math.min(top, cap)), x = clamp((u - lo) / (hi - lo), 0, 1);
+  return 1 + (R - 1) * x * x * (3 - 2 * x);
+}
+// q = {v the pace by her speed, w the most her turn leaves, r the pace}, dt real seconds on; T paceAt's, yr her turn (rad a game second)
+function paceStep(q, dt, T, yr, rud, R){
+  const W = clamp(PACE.yaw / Math.max(1e-6, Math.abs(yr) * Math.min(1, Math.abs(rud) / PACE.rud)), Math.min(1, R), R);
+  q.v = T > q.v ? Math.min(T, q.v + PACE.up * dt) : Math.max(T, q.v - PACE.down * dt);
+  q.w = W > q.w ? Math.min(W, q.w + PACE.open * dt) : Math.max(W, q.w - PACE.shut * dt);
+  q.r = Math.min(q.v, q.w); return q;
+}
+// the hand's boat dt real seconds on (dynTick, half a second at a time after a stall): moved at the pace the screen has carried her at
+// since the last tick, then the pace for the next (no leap between them)
+function helmRun(d, dt){
+  const b = S.boat, R = simRate();
+  for (let left = dt; left > 1e-6 && helmOn(); left -= 0.5){
+    const s = Math.min(0.5, left), top = BOAT.vmax * KN_MS, at = () => paceAt(d.u, top, DYN.env ? DYN.env.cap : top, R);
+    if (!HELM.pace){ const r = at(); HELM.pace = {v:r, w:R, r}; }
+    dynHelm(d, s * HELM.pace.r); if (helmOn()) paceStep(HELM.pace, s, at(), d.r, S.helm.rud, R);
+  }
+  // the page hidden and the way off her: nobody is at the helm (helmHidden)
+  if (HELM.away && helmOn() && Math.abs(d.u) < 0.3) helmLeave();
+}
+// Autonav has her again: the pace slides back to the clock's, and is the clock's from there on
+function paceFree(dt){ const q = HELM.pace, R = simRate(); if (!q) return; q.r = Math.min(R, q.r + PACE.free * dt); q.v = q.w = q.r; if (q.r >= R - 1e-9) HELM.pace = null; }
+// her speed (knots) in the others' time, for what carries her on between two reports and meets her with them (ui/10h-world.js, sjvOwn)
+function seenKn(b = S.boat){ return HELM.pace && b === S.boat ? (b.v || 0) * HELM.pace.r / simRate() : b.v || 0; }
 function helmCan(){ const b = S.boat; return !!(S.settings && S.settings.manual) && ['sailing', 'idle'].includes(b.status) && !b.gop && !sleepAlone(); }
 // the controls were touched: the hand takes the helm (from a route, Autonav or lying still), at the speed she has
 function helmTake(){
@@ -99,22 +145,33 @@ function helmTake(){
   if (S.plan){ S.plan = null; log('Du tok roret. Ruta er stoppet.', 'You took the helm. The route is stopped.'); }
   if (!S.helm) S.helm = {on:false, thr:0, rud:0, v:0, yaw:0};
   const h = S.helm;
+  // (from Autonav at the clock's pace, which slides down to her own; from lying still at her own at once, helmRun)
+  if (!had && !HELM.pace && b.status === 'sailing'){ const R = simRate(); HELM.pace = {v:R, w:R, r:R}; }
   if (!had){ const v = b.status === 'sailing' ? b.v || 0 : 0, u = b.dyn ? b.dyn.u : 0; h.on = true; h.v = u < 0 && Math.abs(u + v * KN_MS) < 0.01 ? -v : v; h.thr = helmLever(helmPar(b, dynCalOf(b)), h.v * KN_MS); h.rud = 0; h.yaw = 0; helmIdle(); }
   b.status = 'sailing'; b.fishUntil = null; HELM.t = Date.now();
   return true;
 }
 function helmOff(){ if (S.helm){ S.helm.on = false; S.helm.thr = 0; S.helm.rud = 0; S.helm.v = 0; S.helm.yaw = 0; } helmIdle(); }
-// one step of dt real seconds (from the tick), dt x the rate in game seconds
+// Nobody at the helm any more: the game was closed or slept with the hand on it (the minute step, lieDrift), or the page is hidden and
+// she has lost her way (helmRun). The engine in neutral, and she lies and drifts by the rules for a boat lying still (16b-dyn.js lieDrift)
+function helmLeave(){
+  const b = S.boat; helmOff(); HELM.pace = null; b.status = 'idle'; b.v = 0;
+  log('Ingen står ved roret. Motoren går i fri, og båten driver.', 'Nobody is at the helm. The engine is in neutral, and the boat drifts.', 'nav');
+}
+// the page hidden (ui/08-actions.js, before the save): the rudder amidships and the engine in neutral at once, and she runs on with the
+// way she has. She is not taken again when the page is back: the lever stands in neutral till the hand moves it
+function helmHidden(hid){ HELM.away = !!hid; if (hid && S && helmOn()){ S.helm.thr = 0; S.helm.rud = 0; } }
+// one step of dt real seconds, as a tick has it (the tests)
 function helmStep(dt){
   // the manoeuvring model (16b-dyn.js) moves her with the throttle and the rudder, in game seconds
-  const b = S.boat, h = S.helm; dt = Math.min(dt, 20) * simRate(); HELM.t = Date.now();
+  const b = S.boat, h = S.helm; HELM.t = Date.now();
   if (b.fuel <= 0){ b.fuel = 0; b.status = 'adrift'; b.v = 0; h.v = 0; log('Tom for drivstoff. Båten driver.', 'Out of fuel. The boat is adrift.'); return; }
-  DYN.on = true; const d = dynState(b); DYN.b = b; dynHelm(d, dt);
+  DYN.on = true; const d = dynState(b); DYN.b = b; helmRun(d, Math.min(dt, 20));
 }
 // where she is between ticks: on along her course at her speed, turning at her rate
 function helmPose(frac){
   if (dynLive()) return dynLivePose(frac);
-  const b = S.boat, h = S.helm, s = Math.min(0.5, (Date.now() - HELM.t) / 1000) * simRate(), hd = b.heading + h.yaw * s, d = h.v * NM / 3600 * s * gridScale(b.pos);
+  const b = S.boat, h = S.helm, s = Math.min(0.5, (Date.now() - HELM.t) / 1000) * boatRate(), hd = b.heading + h.yaw * s, d = h.v * NM / 3600 * s * gridScale(b.pos);
   return {p:{x:b.pos.x + Math.sin(hd) * d, y:b.pos.y - Math.cos(hd) * d}, hd, frac};
 }
 // the places to lie within r km of p, nearest first: a harbour (its berth or its harbour point), Father's naust or a rorbu's quay
@@ -142,7 +199,7 @@ function helmMoor(){ const q = helmMoorable(); if (!q) return false; helmOff(); 
 function helmCast(){
   const b = S.boat; if (!(S.settings && S.settings.manual) || b.status !== 'port') return false;
   S.plan = null; if (!depart()) return false;
-  S.helm = {on:true, thr:0, rud:0, v:0, yaw:0, berth:true}; helmIdle(); return true;
+  S.helm = {on:true, thr:0, rud:0, v:0, yaw:0, berth:true}; helmIdle(); HELM.pace = null; return true;
 }
 // when the lines are in (vesselStep): she starts from where she lay, not from the harbour point
 function helmCastDone(pid, kind){
