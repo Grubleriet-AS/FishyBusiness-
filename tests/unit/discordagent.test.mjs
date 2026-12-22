@@ -1,0 +1,34 @@
+// The Discord listener's door (22.12.2026; supabase/functions/discord-agent/index.ts): only with the agent's token, and with it only
+// the three agent_discord_* functions, with the numbers held inside their bounds. The function's own source is run here: its two
+// imports and Deno.env are swapped for stand-ins, and the types are stripped by Node.
+import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
+import { tmpdir } from 'node:os';
+import { join, dirname } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+export default async function (t){
+  const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../supabase/functions/discord-agent/index.ts'), 'utf8');
+  const TOKEN = 'k'.repeat(40), calls = []; let handler = null;
+  globalThis.__dc = {env: k => ({FEEDBACK_AGENT_TOKEN: TOKEN, SUPABASE_URL: 'http://x', SUPABASE_SERVICE_ROLE_KEY: 'y'})[k],
+    serve: (name, h) => { handler = h; }, createClient: () => ({rpc: async (fn, args) => { calls.push([fn, args]); return {data: fn, error: null}; }})};
+  const warn = process.emitWarning; process.emitWarning = (w, ...a) => /stripTypeScriptTypes/.test(String(w)) ? undefined : warn.call(process, w, ...a);   // (Node says the stripper is experimental)
+  let js; try { js = strip(src); } finally { process.emitWarning = warn; }
+  function strip(s){ return stripTypeScriptTypes(s.replace(/^import \{ createClient \}.*$/m, 'const createClient = globalThis.__dc.createClient;')
+    .replace(/^import \{ serveReported \}.*$/m, 'const serveReported = globalThis.__dc.serve;').replaceAll('Deno.env.get(', 'globalThis.__dc.env(')); }
+  t.ok(!/^import /m.test(js), 'the door imports nothing but the client and the error reporter');
+  const dir = mkdtempSync(join(tmpdir(), 'dc-')), file = join(dir, 'door.mjs');
+  try {
+    writeFileSync(file, js); await import(pathToFileURL(file).href);
+    const ask = async (body, tok, method = 'POST') => { const r = await handler(new Request('http://x/', {method, headers: tok ? {authorization: 'Bearer ' + tok} : {},
+      body: method === 'POST' ? (typeof body === 'string' ? body : JSON.stringify(body)) : undefined})); return [r.status, (await r.json()).ok]; };
+    t.eq([await ask({op: 'les'}, null), await ask({op: 'les'}, 'k'.repeat(39)), await ask({op: 'put', funn: [], les: {}}, TOKEN + 'x'), await ask(null, TOKEN, 'GET'), calls.length],
+      [[401, false], [401, false], [401, false], [405, false], 0], 'without the token, with a wrong one or with GET the door stays shut and the database is not asked');
+    t.eq([await ask('{', TOKEN), await ask({op: 'agent_reply'}, TOKEN), await ask({op: 'admin_discord_set', fid: 1, st: 'no'}, TOKEN), await ask({}, TOKEN), calls.length],
+      [[400, false], [400, false], [400, false], [400, false], 0], 'with the token: bad JSON and any other operation reach nothing');
+    t.eq([await ask({op: 'les'}, TOKEN), await ask({op: 'list', days: 999, lim: 0}, TOKEN), await ask({op: 'list', days: -3, lim: 9999}, TOKEN), await ask({op: 'list'}, TOKEN),
+      await ask({op: 'put', funn: [{alvor: 4}], les: {7: {til: '9'}}}, TOKEN), await ask({op: 'put', funn: 'x', les: []}, TOKEN)], Array(6).fill([200, true]), 'the three operations answer');
+    t.eq(calls, [['agent_discord_les', {}], ['agent_discord_list', {days: 90, lim: 200}], ['agent_discord_list', {days: 1, lim: 500}], ['agent_discord_list', {days: 14, lim: 200}],
+      ['agent_discord_put', {funn: [{alvor: 4}], les: {7: {til: '9'}}}], ['agent_discord_put', {funn: null, les: null}]],
+      'each reaches its own agent_discord_* function, the numbers inside their bounds, and what is not a list or an object goes as null for the database to refuse');
+  } finally { rmSync(dir, {recursive: true, force: true}); delete globalThis.__dc; }
+}

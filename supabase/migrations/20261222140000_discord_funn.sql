@@ -1,0 +1,136 @@
+-- The findings from the game's Discord server as rows (22.12.2026; docs/planer/discord-lytting.md, fase 2a).
+--
+-- Jonas 22.12.2026: «Claude burde jo kunne ta alle nye meldinger, analysere dem og kjøre det inn i systemet vårt», and «Det skal
+-- fanges opp og sorteres på lik linje som tilbakemeldingssystemet i spillet, der skal det også settes en alvorlighetsgrad».
+--
+-- Until now a finding was a line in a report's text (agent_runs). Here it is a row with the same fields as a note on a feedback from
+-- the game (tools/feedback/notatskjema.py; fb_meta_ok checks them), so it can be counted, sorted and, from fase 2b, stand in a case.
+--
+-- What is NOT kept: the text of a message, a Discord name, a user id. A finding is the agent's own words, the channel, when, how many
+-- messages and writers it builds on, and the id of the first message (the link back to Discord, where the text stays). The count of
+-- writers is per reading and has no identity behind it (V5 A): the same person may be counted again another day.
+--
+-- Only additions, safe to run twice (tools/ci/migsjekk.py: ok). The agent's door is the Edge Function discord-agent (service_role);
+-- the admin reads with admin_discord.
+
+create table if not exists public.discord_funn (
+  id bigint generated always as identity primary key,
+  ts timestamptz not null default now(),          -- when the first message it builds on was written
+  siste timestamptz not null default now(),       -- when the latest message counted was written
+  server text not null check (server ~ '^[0-9]{5,25}$'),
+  kanal_id text not null check (kanal_id ~ '^[0-9]{5,25}$'),
+  kanal text not null check (char_length(kanal) between 1 and 100),
+  msg_id text not null check (msg_id ~ '^[0-9]{5,25}$'),   -- the first message: https://discord.com/channels/<server>/<kanal_id>/<msg_id>
+  type text not null,
+  omraade text not null,
+  alvor smallint not null check (alvor between 1 and 5),
+  kort text not null check (char_length(kort) between 3 and 200),
+  dok text not null default 'svak' check (dok in ('sterk', 'middels', 'svak')),   -- how well it is documented, never who said it
+  meldinger int not null default 1 check (meldinger >= 1),
+  skrivere int not null default 1 check (skrivere >= 1),
+  enige int not null default 0 check (enige >= 0),          -- reactions on the messages
+  status text not null default 'new' check (status in ('new', 'seen', 'fixed', 'planned', 'no')),
+  handled_at timestamptz
+);
+create index if not exists discord_funn_siste on public.discord_funn (siste desc);
+alter table public.discord_funn enable row level security;
+revoke all on public.discord_funn from anon, authenticated;
+
+-- how far each channel is read: the id of the last message fetched. The agent moves it in the same call that stores the findings.
+create table if not exists public.discord_les (
+  kanal_id text primary key check (kanal_id ~ '^[0-9]{5,25}$'),
+  kanal text not null check (char_length(kanal) between 1 and 100),
+  sist text not null check (sist ~ '^[0-9]{5,25}$'),
+  at timestamptz not null default now()
+);
+alter table public.discord_les enable row level security;
+revoke all on public.discord_les from anon, authenticated;
+
+-- ---------- the agent (service_role, through the Edge Function discord-agent) ----------
+create or replace function public.agent_discord_les() returns jsonb language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_object_agg(kanal_id, sist), '{}'::jsonb) from discord_les;
+$$;
+
+-- the findings whose latest message is newer than days: what the model matches the new messages against, and the morning's report
+create or replace function public.agent_discord_list(days int default 14, lim int default 200) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(jsonb_build_object('id', id, 'ts', ts, 'siste', siste, 'server', server, 'kanal_id', kanal_id, 'kanal', kanal, 'msg_id', msg_id,
+           'type', type, 'omraade', omraade, 'alvor', alvor, 'kort', kort, 'dok', dok, 'meldinger', meldinger, 'skrivere', skrivere, 'enige', enige,
+           'status', status) order by siste desc), '[]'::jsonb)
+    from (select * from discord_funn where siste > now() - make_interval(days => greatest(1, least(coalesce(days, 14), 90)))
+          order by siste desc limit greatest(1, least(coalesce(lim, 200), 500))) r;
+$$;
+
+-- funn: [{…new: server, kanal_id, kanal, msg_id, ts, siste, type, omraade, alvor, kort, dok, meldinger, skrivere, enige}
+--        | {id, …the same fields without server, kanal_id, kanal, msg_id, ts}]: with an id the open finding grows (the counts are
+--        added, the severity and the documentation never sink, the description is the new one).
+-- les:  {"<kanal_id>": {"kanal", "fra", "til"}}: the bookmark is moved from fra to til only when it still stands at fra (null: no
+--        row yet). Otherwise another run has read the same messages, and nothing is stored: the same message is never counted twice.
+create or replace function public.agent_discord_put(funn jsonb, les jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare f jsonb; k text; v jsonb; fid bigint; nye int := 0; vokst int := 0; cur text; rank jsonb := '{"svak": 1, "middels": 2, "sterk": 3}';
+begin
+  if funn is null or jsonb_typeof(funn) <> 'array' then raise exception 'funn must be an array'; end if;
+  if jsonb_array_length(funn) > 100 then raise exception 'more than 100 findings in one call'; end if;
+  if les is null or jsonb_typeof(les) <> 'object' then raise exception 'les must be an object'; end if;
+  for k, v in select * from jsonb_each(les) loop
+    if k !~ '^[0-9]{5,25}$' or coalesce(v->>'til', '') !~ '^[0-9]{5,25}$' or (v->>'fra' is not null and v->>'fra' !~ '^[0-9]{5,25}$') then
+      raise exception 'les: the ids must be digits (%)', k;
+    end if;
+    select sist into cur from discord_les where kanal_id = k for update;
+    if cur is distinct from (v->>'fra') then raise exception 'the bookmark of % has moved: read again', k; end if;
+    if v->>'fra' is not null and (v->>'til')::numeric < (v->>'fra')::numeric then raise exception 'les: til is before fra (%)', k; end if;
+    insert into discord_les (kanal_id, kanal, sist) values (k, left(coalesce(nullif(v->>'kanal', ''), '?'), 100), v->>'til')
+      on conflict (kanal_id) do update set sist = excluded.sist, kanal = excluded.kanal, at = now();
+  end loop;
+  for f in select * from jsonb_array_elements(funn) loop
+    if not fb_meta_ok(jsonb_build_object('type', f->'type', 'omraade', f->'omraade', 'alvor', f->'alvor', 'penger', false, 'kort', f->'kort')) then
+      raise exception 'a finding does not hold the schema (tools/feedback/notatskjema.py)';
+    end if;
+    if coalesce(f->>'dok', 'svak') not in ('sterk', 'middels', 'svak') then raise exception 'dok must be sterk, middels or svak'; end if;
+    if coalesce((f->>'meldinger')::int, 0) < 1 or coalesce((f->>'skrivere')::int, 0) < 1 or coalesce((f->>'enige')::int, 0) < 0 then
+      raise exception 'the counts of a finding must be 1 or more (enige: 0 or more)';
+    end if;
+    if f ? 'id' and f->>'id' is not null then
+      update discord_funn d set meldinger = d.meldinger + (f->>'meldinger')::int, skrivere = d.skrivere + (f->>'skrivere')::int,
+             enige = d.enige + (f->>'enige')::int, siste = greatest(d.siste, coalesce((f->>'siste')::timestamptz, now())),
+             alvor = greatest(d.alvor, (f->>'alvor')::smallint), kort = btrim(f->>'kort'), type = f->>'type', omraade = f->>'omraade',
+             dok = case when (rank->>coalesce(f->>'dok', 'svak'))::int > (rank->>d.dok)::int then f->>'dok' else d.dok end
+       where d.id = (f->>'id')::bigint returning d.id into fid;
+      if fid is null then raise exception 'no finding %', f->>'id'; end if;
+      vokst := vokst + 1;
+    else
+      insert into discord_funn (ts, siste, server, kanal_id, kanal, msg_id, type, omraade, alvor, kort, dok, meldinger, skrivere, enige)
+      values (coalesce((f->>'ts')::timestamptz, now()), coalesce((f->>'siste')::timestamptz, now()), f->>'server', f->>'kanal_id', left(f->>'kanal', 100),
+              f->>'msg_id', f->>'type', f->>'omraade', (f->>'alvor')::smallint, btrim(f->>'kort'), coalesce(f->>'dok', 'svak'),
+              (f->>'meldinger')::int, (f->>'skrivere')::int, (f->>'enige')::int);
+      nye := nye + 1;
+    end if;
+  end loop;
+  delete from discord_funn where siste < now() - interval '2 years';   -- as the feedback from the game: two years
+  return jsonb_build_object('nye', nye, 'vokst', vokst);
+end $$;
+
+-- ---------- the admin (/admin, the tab Discord) ----------
+create or replace function public.admin_discord(lim int default 300) returns jsonb language plpgsql stable security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'not admin'; end if;
+  return jsonb_build_object(
+    'rows', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'ts', ts, 'siste', siste, 'server', server, 'kanal_id', kanal_id, 'kanal', kanal,
+               'msg_id', msg_id, 'type', type, 'omraade', omraade, 'alvor', alvor, 'kort', kort, 'dok', dok, 'meldinger', meldinger, 'skrivere', skrivere,
+               'enige', enige, 'status', status) order by siste desc), '[]'::jsonb)
+             from (select * from discord_funn order by siste desc limit greatest(1, least(coalesce(lim, 300), 1000))) r),
+    'les', (select coalesce(jsonb_agg(jsonb_build_object('kanal', kanal, 'at', at) order by kanal), '[]'::jsonb) from discord_les));
+end $$;
+
+create or replace function public.admin_discord_set(fid bigint, st text) returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'not admin'; end if;
+  update discord_funn set status = st, handled_at = now() where id = fid;
+end $$;
+
+revoke all on function public.agent_discord_les(), public.agent_discord_list(int, int), public.agent_discord_put(jsonb, jsonb),
+  public.admin_discord(int), public.admin_discord_set(bigint, text) from public, anon, authenticated;
+grant execute on function public.agent_discord_les(), public.agent_discord_list(int, int), public.agent_discord_put(jsonb, jsonb) to service_role;
+grant execute on function public.admin_discord(int), public.admin_discord_set(bigint, text) to authenticated;
+revoke all on all sequences in schema public from anon, authenticated;
