@@ -91,7 +91,9 @@ async def main():
           const g0 = GROUNDS[2].p, N = (H0) => { const s = dry('garn', {mesh:156, n:20}, g0, H0, 20); let kg = 0, ts = 0; for (const k in s.acc){ kg += s.acc[k].kg; ts += s.acc[k].ts; } const ag = H0 + 20 - ts / kg; return 84 - (1 + 0.3 * Math.max(0, seasonal(SST, H0) - 3)) * ag; };
           R.netFresh = {winter:Math.round(N(Hf)), summer:Math.round(N(Hs))};
           const P = h => dry('teine', {pot:'big', n:50}, window.CRABSPOT, Hc, h); R.pots = [20, 48].map(h => Math.round(kgOf(P(h)))); R.dead60 = Math.round(P(60).dead);
-          const mean = (mesh) => { let s = 0; for (let i = 0; i < 400; i++) s += sampleSel('torsk', 'garn', mesh, g0, HOUR(2028, 2, 5, 6)); return s / 400; };
+          // 8 000 fish a mesh (22.12.2026, steg 278; 400 before: the true ratio is 1.36, and with 400 the draw alone put it under 1.3 in
+          // 5-7 % of the runs, while a net that chose as 185 mm (1.26) still passed in one of eight; now none and none)
+          const mean = (mesh) => { let s = 0; for (let i = 0; i < 8000; i++) s += sampleSel('torsk', 'garn', mesh, g0, HOUR(2028, 2, 5, 6)); return s / 8000; };
           R.mesh = [+mean(156).toFixed(2), +mean(200).toFixed(2)];
           return R; })()""")
         print('soak:', json.dumps(r))

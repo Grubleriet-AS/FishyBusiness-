@@ -1,6 +1,6 @@
-# Bedre dybder nær land (forslag, 22.12.2026)
+# Bedre dybder nær land (22.12.2026)
 
-**Status:** forslag. Ingenting er bygd. Venter på klarsignal fra Jonas.
+**Status:** valgene er tatt (Jonas 22.12.2026, alle tre som anbefalt). Ingenting er bygd. Første fase er steg 287 i køen (`start/287.md`).
 
 Jonas 22.12.2026, da han ble spurt om de gravde rennene i Autonav 2.0: «Jeg vil ikke at vi endrer verden med å drive med utgraving av renner og endring av ekte kartdata på den måten. Kanskje vi heller burde ha dybdedata med høyere oppløsning nært landmasser? har du noen gode forslag?» Rennene er tatt ut (valg 12 i `autonav-2-0.md`).
 
@@ -55,14 +55,16 @@ Fire ting følger av dette:
 
 | Fase | Hva | Ferdig når |
 |---|---|---|
-| D1 | Last ned per fylke i GitHub Actions, som `dybde.yml`. Lag 5 m-ruter rundt alle havner og handelssteder (rundt 370). Legg dem ut som egne pakker. | Avviket er målt per havn, og havner med tynt kart er listet. |
-| D2 | La 3D, ekkoloddet, grunnstøtingen og Autonav lese laget, bak et prøvevalg. Den antatte fjæra gjelder bare der laget mangler. | Alle fire gir samme dybde på samme sted. Minne og bildetakt er målt på en telefon. |
-| D3 | Gå gjennom kaiene som ligger for grunt: flytt til ekte kai, ellers grense for båten. Ta bort «Mudre havnene» der laget er på plass. | Alle steder har trygg vei inn for båtene de tar. |
-| D4 | Resten av kysten i et belte langs land. | Bare hvis D1–D3 er bra på mobil. |
+| D1 (steg 287) | Last ned per fylke i GitHub Actions, som `dybde.yml`. Lag 5 m-ruter rundt alle havner og handelssteder (rundt 370). Legg dem i en egen release. | Avviket er målt per havn, og havner med tynt kart er listet. |
+| D2 (steg 288) | La 3D, ekkoloddet, grunnstøtingen og Autonav lese laget, bak et prøvevalg. Den antatte fjæra gjelder bare der laget mangler. | Alle fire gir samme dybde på samme sted. Minne og bildetakt er målt på en telefon. |
+| D3 (steg 289) | Gå gjennom kaiene som ligger for grunt: flytt til ekte kai, ellers grense for båten. Ta bort «Mudre havnene» der laget er på plass. | Alle steder har trygg vei inn for båtene de tar. |
+| D4 (steg 290) | Resten av kysten i et belte langs land. | Bare hvis D1–D3 er bra på mobil. |
 
 **Vekt:** de elleve prøvene tok 15–36 kB hver ferdig pakket. Rundt 370 steder blir omtrent 9 MB på serveren, og en spiller henter bare dem han er i nærheten av. Resten av kysten (D4) er ikke målt.
 
 ## Valgene
+
+**Jonas 22.12.2026 valgte A på alle tre:** «Havnene først», «Flytt til ekte kai» og «Ta bort havn for havn».
 
 **1. Hvor først?**
 - **A (anbefalt): havnene først, så resten av kysten.** Båtene møter land der, og feilen er størst innen 50 m fra land.
