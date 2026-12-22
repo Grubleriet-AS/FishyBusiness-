@@ -1,5 +1,6 @@
 // Her own pace under the hand (steg 292, S2 of docs/planer/styr-selv.md; core/16-helm.js boatRate, helmRun): real time by the quay and
 // astern, the game's six times at speed, and up between them so slowly that she gathers way. The world's clock and Autonav are as they were
+import fs from 'node:fs';
 export default function (t){
   const K = t.K, KN = K.NM * 1000 / 3600, V = K.VESSELS, ALL = Object.keys(V), D = 180 / Math.PI, f = (x, d = 1) => x == null || !isFinite(x) ? '–' : x.toFixed(d);
   const E0 = {wE:0, wN:0, kT:1, kR:1, fe:0, fn:0, dq:0, cm:0, cx:0, cy:0, capF:1, cap:99, narrow:false}; let E = E0, SEA = 0, G = 0;
@@ -57,6 +58,13 @@ export default function (t){
   // 6. another player carries her on from her report to where she is (05-vessels.js ptPred), by the quay and at speed
   { const off = {}; for (const [nm, u, thr] of [['3 knop', 3, null], ['full fart', V.sjark.vmax * 0.985, 1]]){ const B = boat('sjark', u); sail(B, nm === '3 knop' ? 1 : 30, h => { if (thr) h.thr = thr; }); const {b, d} = B, q = {st:'sailing', v:K.seenKn ? K.seenKn(b) : b.v, x:d.X / 1000, y:d.Y / 1000, hd:d.psi}; const R = sail(B, 10), P = K.ptPred(q, 0, 10); off[nm] = {m:Math.hypot(P.x * 1000 - d.X, P.y * 1000 - d.Y), way:R[R.length - 1].way}; }
     t.ok(Object.values(off).every(q => q.m < 0.05 * q.way + 1), 'en annen spiller ser henne der hun er ti sekunder etter en melding (' + Object.entries(off).map(([k, q]) => k + ': ' + f(q.m) + ' m feil av ' + f(q.way, 0)).join(', ') + ')'); }
+  // and one without the relay, who has only the reports of the world tick (ui/10h-world.js worldStart: every 15 s, or once worldSig is another
+  // and three seconds have gone): full ahead from still, where the pace goes on rising long after the knots stand (Codex on PR #960)
+  { const src = fs.readFileSync(new URL('../../src/js/ui/10h-world.js', import.meta.url), 'utf8').match(/^function worldSig\(\)\{.*\}$/m)[0], sigOf = new Function('S', 'seenKn', src + '; return worldSig();');
+    const o = {}; for (const k of ['skiff', 'sjark', 'kyst21']){ const B = boat(k), {S, b, d, h} = B; let q = null, at = -99, sig = '', n = 0, off = 0, k4 = 0; const know = K.seenKn || (x => x.v);
+      sail(B, 60, (h, T) => { h.thr = 1; if (k4++ % 4 === 0){ const s = sigOf(S, know); if (T - at >= 15 || (T - at > 3 && s !== sig)){ q = {st:'sailing', v:know(b), x:d.X / 1000, y:d.Y / 1000, hd:d.psi}; at = T; sig = s; n++; } }
+        const P = K.ptPred(q, 0, T - at); off = Math.max(off, Math.hypot(P.x * 1000 - d.X, P.y * 1000 - d.Y)); }); o[k] = {off, n, top:V[k].vmax * KN * 6}; }
+    t.ok(Object.values(o).every(q => q.off < 2 * q.top), 'uten direktekoblingen ser de andre henne innen to sekunders fart mens hun bygger fart (' + Object.entries(o).map(([k, q]) => k + ' ' + f(q.off, 0) + ' m, ' + q.n + ' meldinger på et minutt').join(', ') + ')'); }
   { const B = boat('sjark', 3); sail(B, 1); t.near(K.sjvOwn().v, B.b.v / 6, 0.02, 'varslene om sammenstøt regner med farten hun har i de andres tid'); }
   // rule 35 a and b: one prolonged blast when she makes way through the water, two when she lies still; by her own speed, not the others' time
   { const B = boat('sjark', 2), F = K.SJV, H = 10; sail(B, 1); F.sig.length = 0; F.fogT.clear(); for (let k = 0; k < 130; k++) K.sjvFogSigs(H + k / 3600, [], K.sjvOwn(), 1, 0.4, false);

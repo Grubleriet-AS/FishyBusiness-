@@ -8,10 +8,10 @@
 // Without the database function (before the migration) or offline, nothing goes, and the boats heard last go after a minute.
 const WORLDP = {last:0, busy:false, err:0, off:false};
 const WORLD_R = 25;   // km round the boat: about the AIS range
-// what the others' prediction of this boat rests on: her state, her route and the leg she is on, rounded speed. When it changes (she sets
+// what the others' prediction of this boat rests on: her state, her route and the leg she is on, rounded speed as it is sent (seenKn: by hand her pace is in it). When it changes (she sets
 // off, stops, gets a new route, changes speed), the position goes up at once instead of at the next 15 s tick (at most every 3 s), so
 // the others' games are told of a turn or a stop as soon as it is made, not up to 15 s later (worldStart checks it every second)
-function worldSig(){ const b = S && S.boat; if (!b) return ''; const pl = S.plan; return [b.status, Math.round((b.v || 0) * 2), pl ? pl.wps.length + ':' + pl.idx : '-', b.anch ? 'a' : ''].join('|'); }
+function worldSig(){ const b = S && S.boat; if (!b) return ''; const pl = S.plan; return [b.status, Math.round(seenKn(b) * 2), pl ? pl.wps.length + ':' + pl.idx : '-', b.anch ? 'a' : ''].join('|'); }
 // timed (the 15 s tick): while the relay is open (RT.st), the boats near by come live through it, so the database is asked only once a
 // minute, for the AIS far off, the leaderboards and the others' games that cannot reach the relay (docs/planer/drift-billig-og-stabil.md
 // V2 A, 17.11.2026: pos_put and pos_world were a third of all calls). A change she makes (worldSig) and the page coming back go at once.
