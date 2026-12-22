@@ -639,7 +639,7 @@ function dynHelm(d, dtG){
   const b = S.boat, h = S.helm, cal = dynCalOf(b), P = helmPar(b, cal), H = S.t / 60, sh = helmShaft(h), C = shaftPar(P.L), q = {thr:0, cap:0};
   if (Math.abs(h.v * KN_MS - d.u) > 0.6) d.u = h.v * KN_MS;   // set from outside (a test, «Fortøy» undone): the model takes it
   const E = dynEnv(b, d, cal, H, dtG), capF = E.capF, X0 = d.X, Y0 = d.Y, O = dynObsNear(d.X, d.Y, P.L + Math.abs(d.u) * dtG + 20);
-  for (let left = dtG; left > 1e-6;){ const s = Math.min(DYN_H, left); left -= s; dynBank(E, d, P); shaftStep(sh, h.thr, s, C); screwAt(P, sh.n, d.u, q); dynInt(P, d, q.thr, h.rud, s, capF * (d.u < 0 ? P.kb : 1) + q.cap, E, h.tb, h.ts); dynMove(d, s, E); dynContact(b, d, P, O); }
+  for (let left = dtG; left > 1e-6;){ const s = Math.min(DYN_H, left); left -= s; dynBank(E, d, P); shaftStep(sh, h.thr, s, C); screwAt(P, sh.n, d.u, q); dynInt(P, d, q.thr, h.rud, s, capF * (d.u < 0 ? P.kb : 1) + q.cap, E, HELM.tb, HELM.ts); dynMove(d, s, E); dynContact(b, d, P, O); }
   if (!h.thr && !sh.n && Math.abs(d.u) < 0.04){ d.u = 0; }
   // land: over 3 knots she runs aground on it, slower she comes to a stop against it (every 10 m, then the thin breakwaters, then
   // the depth under her)

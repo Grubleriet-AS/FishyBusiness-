@@ -4,11 +4,14 @@
 // The clock is the game's own (one for every player, the user 03.10.2026, so the helm cannot slow it): the boat moves every tick
 // (200 ms) by the game seconds that have passed, by the manoeuvring model (16b-dyn.js dynHelm) with the engine, the load and the turn
 // below, burns fuel by fuelLph, and runs aground by groundCheck like the simulation. Slow near a harbour, «Fortøy» moors her; in port
-// «Kast loss» lets go with the hand on the helm. S.helm = {on, thr (-1..1, the revolutions asked for), rud (-1..1), tb, ts (the bow and
-// the stern thruster, -1..1), v (kn, negative astern), yaw (rad a game second)}.
+// «Kast loss» lets go with the hand on the helm. S.helm = {on, thr (-1..1, the revolutions asked for), rud (-1..1), v (kn, negative
+// astern), yaw (rad a game second)}; it is saved with S, so nothing new goes on it.
 // HELM: t the wall time of the last helm step (ms), so the pose between ticks follows on; nm the distance for the tattoos; sh the shaft
-// (shaftStep), par her hull as loaded (helmPar). None of it is saved: after a load the engine runs as the lever stands
-const HELM = {t:0, nm:0, sh:null, par:null};
+// (shaftStep), par her hull as loaded (helmPar), tb and ts the bow and the stern thruster asked for (-1..1). None of it is saved: after
+// a load the engine runs as the lever stands and the thrusters are still
+const HELM = {t:0, nm:0, sh:null, par:null, tb:0, ts:0};
+// the engine and the thrusters let go: another hand, or none
+function helmIdle(){ HELM.sh = null; HELM.tb = 0; HELM.ts = 0; }
 // ---- the engine between the lever and the screw (S1 of docs/planer/styr-selv.md, 22.12.2026) ----
 // The lever asks for revolutions, not for thrust. The telegraph's steps as a share of full revolutions, astern the same ones:
 const HELM_STEPS = {meget:0.15, sakte:0.3, halv:0.6, full:1};
@@ -94,13 +97,13 @@ function helmTake(){
   const b = S.boat, had = helmOn(); if (!helmCan()) return false;   // (had: the hand has her already; after a route it has not, whatever S.helm.on was left at)
   if (b.anch){ weighAnchor(); toast(gL('Hiver ankeret først.', 'Weighing the anchor first.')); return false; }   // (06e-anchor.js: the helm when it is up)
   if (S.plan){ S.plan = null; log('Du tok roret. Ruta er stoppet.', 'You took the helm. The route is stopped.'); }
-  if (!S.helm) S.helm = {on:false, thr:0, rud:0, tb:0, ts:0, v:0, yaw:0};
+  if (!S.helm) S.helm = {on:false, thr:0, rud:0, v:0, yaw:0};
   const h = S.helm;
-  if (!had){ const v = b.status === 'sailing' ? b.v || 0 : 0, u = b.dyn ? b.dyn.u : 0; h.on = true; h.v = u < 0 && Math.abs(u + v * KN_MS) < 0.01 ? -v : v; h.thr = helmLever(helmPar(b, dynCalOf(b)), h.v * KN_MS); h.rud = 0; h.tb = 0; h.ts = 0; h.yaw = 0; HELM.sh = null; }
+  if (!had){ const v = b.status === 'sailing' ? b.v || 0 : 0, u = b.dyn ? b.dyn.u : 0; h.on = true; h.v = u < 0 && Math.abs(u + v * KN_MS) < 0.01 ? -v : v; h.thr = helmLever(helmPar(b, dynCalOf(b)), h.v * KN_MS); h.rud = 0; h.yaw = 0; helmIdle(); }
   b.status = 'sailing'; b.fishUntil = null; HELM.t = Date.now();
   return true;
 }
-function helmOff(){ if (S.helm){ S.helm.on = false; S.helm.thr = 0; S.helm.rud = 0; S.helm.tb = 0; S.helm.ts = 0; S.helm.v = 0; S.helm.yaw = 0; } HELM.sh = null; }
+function helmOff(){ if (S.helm){ S.helm.on = false; S.helm.thr = 0; S.helm.rud = 0; S.helm.v = 0; S.helm.yaw = 0; } helmIdle(); }
 // one step of dt real seconds (from the tick), dt x the rate in game seconds
 function helmStep(dt){
   // the manoeuvring model (16b-dyn.js) moves her with the throttle and the rudder, in game seconds
@@ -139,7 +142,7 @@ function helmMoor(){ const q = helmMoorable(); if (!q) return false; helmOff(); 
 function helmCast(){
   const b = S.boat; if (!(S.settings && S.settings.manual) || b.status !== 'port') return false;
   S.plan = null; if (!depart()) return false;
-  S.helm = {on:true, thr:0, rud:0, tb:0, ts:0, v:0, yaw:0, berth:true}; HELM.sh = null; return true;
+  S.helm = {on:true, thr:0, rud:0, v:0, yaw:0, berth:true}; helmIdle(); return true;
 }
 // when the lines are in (vesselStep): she starts from where she lay, not from the harbour point
 function helmCastDone(pid, kind){
