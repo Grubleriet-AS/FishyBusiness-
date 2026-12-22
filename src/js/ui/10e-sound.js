@@ -23,9 +23,9 @@
 // in the air, where only the music is left). The bridge watch alarm is never under
 // half. In the 2D chart the ear is aboard, as before.
 const SNDMIX = ['eng', 'nat', 'work', 'npc', 'sig'];   // your engine; the sea, the weather, the gulls and the naust; the work aboard and in the harbour; the other boats (their engines and whistles) and the aircraft; your own signals and the alarms
-const SNDREF = {eng:12, wash:10, haul:5, reel:4, slap:8, gull:12, crane:18, beep:20, chute:15, pump:6, alarm:8, npc:12, npcBig:30, air:350};
+const SNDREF = {eng:12, wash:10, haul:5, reel:4, slap:8, gull:12, crane:18, beep:20, chute:15, pump:6, alarm:8, npc:12, npcBig:30, air:350, kirke:260, jul:600};
 const SND = (() => {
-  let ac = null, master = null, BUS = null, LP = null, RB = null, dest = null, roomOn = false, roomO = {}, L = null, started = false, lastIce = null, craneT = 0, beepT = 0, alarmT = 0, EAR = null, semiT = 0, tickAt = 0, tickGap = 0;
+  let ac = null, master = null, BUS = null, LP = null, RB = null, dest = null, roomOn = false, roomO = {}, L = null, started = false, lastIce = null, craneT = 0, beepT = 0, alarmT = 0, EAR = null, semiT = 0, tickAt = 0, tickGap = 0, kirkeT = 0, kirkeN = 0, julT = 0, julN = 0;
   const FIRES = [];   // the semi-diesel's firings ahead, as performance.now() times (the 3D view puffs black smoke at each)
   const LV = {};   // the levels set at the last tick (for the tests)
   const vol = () => S.settings.sound === false ? 0 : (S.settings.vol == null ? 0.6 : S.settings.vol);
@@ -80,6 +80,19 @@ const SND = (() => {
   const place = (k, a) => { const P = L[k].p; LV[k + 'Pan'] = a.pan; if (P && Number.isFinite(a.pan)) P.pan.setTargetAtTime(a.pan, ac.currentTime, 0.1); };
   // a one-shot's own panner (the gull, the slap, the beeps, the chute, the alarm)
   const oneOut = (pan, grp) => { const out = dest || BUS[grp] || master; if (!pan || !ac.createStereoPanner) return out; const p = ac.createStereoPanner(); p.pan.value = pan; p.connect(out); return p; };
+  // Christmas (steg 277; core/05c-air.js JULA): the nearest church's two bells, swung in turn, on Christmas Eve at five, and the small
+  // bells on the reins as the sleigh goes by (the places from the 3D view: JULA.snd)
+  function strike(f, parts, peak, t, pan){
+    for (const [k, a, len] of parts){ const o = ac.createOscillator(), g = gain(0, oneOut(pan, 'nat')); o.type = 'sine'; o.frequency.value = f * k; o.connect(g);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak * a), t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + len); o.start(t); o.stop(t + len + 0.05); }
+  }
+  const KIRKE = [[0.5, 0.5, 5.5], [1, 0.7, 4], [1.19, 0.5, 3], [1.5, 0.22, 2], [2, 0.6, 2.2], [2.66, 0.2, 1.1], [3.01, 0.14, 0.8]], BJELLE = [[1, 1, 0.16], [1.52, 0.5, 0.1], [2.24, 0.3, 0.07]];
+  function julaSounds(SRC, now){
+    LV.kirke = LV.jul = 0;
+    if (SRC.kirke){ const a = at(SRC.kirke, SNDREF.kirke); LV.kirke = a.g; if (now > kirkeT - 0.15){ const t = Math.max(now + 0.02, kirkeT); strike(kirkeN++ % 2 ? 349 : 294, KIRKE, 0.09 * a.g, t, a.pan); kirkeT = t + 1.55 + Math.random() * 0.1; } }
+    if (SRC.jul){ const a = at(SRC.jul, SNDREF.jul); LV.jul = a.g; if (julT < now) julT = now + 0.02;
+      while (a.g > 0.05 && julT < now + 0.25){ strike(2500 + 1400 * Math.random(), BJELLE, 0.045 * a.g * (julN++ % 4 ? 0.55 : 1), julT, a.pan); julT += 0.115 + Math.random() * 0.02; } }
+  }
   // a burst of noise through a filter, with an attack and a decay (a slap, the chute)
   function burst(type, f, q, peak, dur, att, pan, grp){
     const s = ac.createBufferSource(); s.buffer = PINK; const x = filt(type, f, q), g = gain(0, oneOut(pan, grp)), t = ac.currentTime;
@@ -215,7 +228,7 @@ const SND = (() => {
     if (LV.alarm && now > alarmT){ const a = at(boat, SNDREF.alarm), t = Math.max(now, alarmT), g = gain(0, oneOut(a.pan, 'sig')), o = osc('square', 2900); o.connect(g); LV.alarmG = Math.max(0.5, a.g);
       g.gain.setValueAtTime(0.09 * LV.alarmG, t); g.gain.setValueAtTime(0, t + 0.22); o.stop(t + 0.25); alarmT = t + 0.5; }
     const atSea = !['port', 'unmooring'].includes(b.status), v = b.status === 'sailing' || b.gop ? (b.v || 0) : 0, frac = clamp(v / Math.max(1, BOAT.vmax), 0, 1);
-    const W = windAt(H), hs = atSea ? hsAt(b.pos, H) : 0.1, rain = precipAt(H), snow = airTemp(H) < 1;
+    const W = windAt(H), hs = atSea ? hsAt(b.pos, H) : 0.1, rain = precipAt(H), snow = airTemp(H) < 1 || julaSnow();   // (24-26 December what falls is seen as snow, so it is heard as snow)
     // the engine
     const run = ['sailing', 'unmooring', 'fishing', 'idle'].includes(b.status) || !!b.gop, dsl = !!BOAT.diesel || !BOAT.planing;
     const rpm = dsl ? 650 + frac * 1500 : 900 + Math.pow(frac, 0.85) * 5100, fire = rpm / 60 * (dsl ? 3 : 2), E = L.eng;
@@ -233,6 +246,7 @@ const SND = (() => {
       if (semiT < now) semiT = now + 0.03;
       while (semiT < now + ahead){ thump(semiT, T, aB, frac); semiT += T * (0.96 + Math.random() * 0.08); }
     } else semiT = 0;
+    julaSounds(SND.testSrc || (EAR && p3 && JULA.snd) || {}, now);
     // the sea round you, and the wash along her hull from where she is; the wind, the rain
     // (the sea, the wind and the rain are round the ear when it is down by the water; up in the air they die away with the camera's
     // height, so far up only the music is left: Jonas 05.10.2026, «Det burde være nesten helt stille når jeg zoomer så langt unna»)
