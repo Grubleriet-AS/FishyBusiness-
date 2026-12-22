@@ -200,12 +200,12 @@ async def main():
           for (let i = 0; i < 40; i++){ step(); if (isLand(b.pos)) land = true; minC = Math.min(minC, coastDist(b.pos)); }
           out.land = {start:+coastDist(q).toFixed(3), min:+minC.toFixed(3), land, said:S.log.slice(-15).some(l => /holder henne unna/.test(l.no || ''))};
           WX_FORCE = null;
-          // by hand into the quay of Senjahopen at about 6 knots
+          // by hand into the quay of Senjahopen at about 6 knots (slow, she goes in real time: steg 292, the same 48 of her seconds)
           const U = UNITS['senjahopen']; await mapNeed(portById('senjahopen').p, 9); b.status = 'idle'; b.drv = null; b.dyn = null;
           b.pos = {x:(U.o[0] + U.n[0] * 40) / 1000, y:(U.o[1] + U.n[1] * 40) / 1000}; b.heading = Math.atan2(-U.n[0], U.n[1]); b.v = 0; S.settings.manual = true; helmTake(); S.helm.thr = 0.35; S.helm.rud = 0;
           const h0 = (b.hits || []).length; let minZ = 99;
-          for (let i = 0; i < 40; i++){ helmStep(0.2); const [lx, lz] = unitL(U, b.pos.x * 1000, b.pos.y * 1000); minZ = Math.min(minZ, lz); }
-          S.helm.thr = -0.3; for (let i = 0; i < 25; i++) helmStep(0.2); const [lx2, lz2] = unitL(U, b.pos.x * 1000, b.pos.y * 1000);
+          for (let i = 0; i < 240; i++){ helmStep(0.2); const [lx, lz] = unitL(U, b.pos.x * 1000, b.pos.y * 1000); minZ = Math.min(minZ, lz); }
+          S.helm.thr = -0.3; for (let i = 0; i < 150; i++) helmStep(0.2); const [lx2, lz2] = unitL(U, b.pos.x * 1000, b.pos.y * 1000);
           out.quay = {hits:(b.hits || []).slice(h0), minZ:+minZ.toFixed(1), half:+(VESSELS.sjark.len / 2).toFixed(1), backed:+lz2.toFixed(1), said:S.log.slice(-5).some(l => /støt mot kaia|Smell i kaia/.test(l.no || ''))};
           helmOff(); b.type = 'trebat'; applyVessel(); return out; }""")
         lie, jig, land, quay = e['lie'], e['jig'], e['land'], e['quay']

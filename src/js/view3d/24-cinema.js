@@ -681,7 +681,7 @@
       // the waterline a little aft of the stem, as a fine mist, and keeps most of the boat's way: it fans out beside the bow and falls
       // astern of it (Jonas 21.10.2026, #90: the spray did not look real. Thrown from a point at the stem with no way on, it hung in the
       // air as a trail of round blobs behind the boat)
-      const bowP = xf(BM, [0, 0.15, VG.bow]), bowSea = wk.bowSea = seaH(bowP[0], bowP[2], t), imm = bowP[1] - bowSea, sink = wk.imm == null ? 0 : (imm - wk.imm) / Math.max(dt, 1e-3) / (NF.on ? 1 : Math.max(1, simRate())); wk.imm = imm;   // (5.20x: the sea stands in the world and passes her bow at the game's rate, six times a real boat's; unscaled, every crest that passed threw a burst of spray, Jonas' video 13.11.2026)
+      const bowP = xf(BM, [0, 0.15, VG.bow]), bowSea = wk.bowSea = seaH(bowP[0], bowP[2], t), imm = bowP[1] - bowSea, sink = wk.imm == null ? 0 : (imm - wk.imm) / Math.max(dt, 1e-3) / (NF.on ? 1 : Math.max(1, boatRate())); wk.imm = imm;   // (5.20x: the sea stands in the world and passes her bow at the game's rate, six times a real boat's; unscaled, every crest that passed threw a burst of spray, Jonas' video 13.11.2026)
       const wv = (env.wind || 0) * 0.35, wx = env.windDir[0] * wv, wz = env.windDir[1] * wv, Lb = VG.stern - VG.bow, fx = Math.sin(bv.head), fz = -Math.cos(bv.head), way = (bv.spd || 0) * 0.9;
       if (v > 3 && sink < -0.5 && imm < 0.6) wk.sacc += Math.min(100, -sink * v * 1.25);
       if (WK.Fr > 0.9) wk.sacc += dt * v * WV.hs * 2;

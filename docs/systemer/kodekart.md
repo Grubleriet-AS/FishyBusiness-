@@ -2801,35 +2801,44 @@ your own energy: a day at sea empties it, a night ashore fills it
   - 218 `wakeEarly(back)`
   - 230 `sleepDrift(H)`
 
-## `src/js/core/16-helm.js` (153 linjer)
+## `src/js/core/16-helm.js` (210 linjer)
 
 MANUAL HELM (the user's wish 03.10.2026)
 
 - **1** MANUAL HELM (the user's wish 03.10.2026)
-  - 14 `helmIdle()`
-- **15** the engine between the lever and the screw (S1 of docs/planer/styr-selv.md, 22.12.2026)
-  - 23 `shaftStep(q, ord, h, C)`
-  - 35 `screwAt(P, n, u, out = {thr:0, cap:0})`
-  - 43 `helmLever(P, u)`
-- **48** her hull under the hand: the calibration's numbers (dynCal, Autonav's), with what Autonav's line does not need
-  - 68 `helmHull(cal, kg = 0)`
-  - 78 `helmRudder(cal, P)`
-  - 84 `helmPar(b, cal)`
-  - 90 `helmShaft(h)`
-  - 91 `helmOn()`
-  - 93 `simRate()`
-  - 94 `helmCan()`
-  - 96 `helmTake()`
-  - 106 `helmOff()`
-  - 108 `helmStep(dt)`
-  - 115 `helmPose(frac)`
-  - 124 `moorAll(p, r)`
-  - 136 `helmMoorable()`
-  - 140 `helmMoor()`
-  - 142 `helmCast()`
-  - 148 `helmCastDone(pid, kind)`
+  - 15 `helmIdle()`
+- **16** the engine between the lever and the screw (S1 of docs/planer/styr-selv.md, 22.12.2026)
+  - 24 `shaftStep(q, ord, h, C)`
+  - 36 `screwAt(P, n, u, out = {thr:0, cap:0})`
+  - 44 `helmLever(P, u)`
+- **49** her hull under the hand: the calibration's numbers (dynCal, Autonav's), with what Autonav's line does not need
+  - 69 `helmHull(cal, kg = 0)`
+  - 79 `helmRudder(cal, P)`
+  - 85 `helmPar(b, cal)`
+  - 91 `helmShaft(h)`
+  - 92 `helmOn()`
+  - 94 `simRate()`
+- **95** her own pace under the hand (S2 of docs/planer/styr-selv.md, 22.12.2026; Jonas: «Jeg mener fortsatt at båtene må kunne gå "like
+  - 109 `boatRate()`
+  - 112 `paceAt(u, top, cap, R)`
+  - 118 `paceStep(q, dt, T, yr, rud, R)`
+  - 126 `helmRun(d, dt)`
+  - 137 `paceFree(dt)`
+  - 139 `seenKn(b = S.boat)`
+  - 140 `helmCan()`
+  - 142 `helmTake()`
+  - 154 `helmOff()`
+  - 157 `helmLeave()`
+  - 163 `helmHidden(hid)`
+  - 165 `helmStep(dt)`
+  - 172 `helmPose(frac)`
+  - 181 `moorAll(p, r)`
+  - 193 `helmMoorable()`
+  - 197 `helmMoor()`
+  - 199 `helmCast()`
+  - 205 `helmCastDone(pid, kind)`
 
-## `src/js/core/16b-dyn.js` (1209 linjer)
+## `src/js/core/16b-dyn.js` (1213 linjer)
 
 HOW THE BOAT MOVES: a manoeuvring model (Fysikk 1; Jonas 18.10.2026)
 
@@ -2879,40 +2888,40 @@ HOW THE BOAT MOVES: a manoeuvring model (Fysikk 1; Jonas 18.10.2026)
   - 511 `gearLieCrew()`
   - 514 `gearWatch(b)`
   - 522 `lieDrift(H)`
-- **573** the state, in step with the boat the rest of the game reads
-  - 574 `dynState(b)`
-  - 585 `dynWrite(b, d)`
-  - 590 `dynCan()`
-  - 596 `dynLive()`
-  - 601 `dynPose()`
-  - 610 `dynRest()`
-  - 611 `dynLivePose(frac)`
-  - 613 `dynHaltNeed()`
-- **614** the tick
-  - 615 `dynTick(dt)`
-  - 629 `dynMinute(H, W)`
-- **636** by hand (16-helm.js): the throttle and the rudder into the model
-  - 637 `dynHelm(d, dtG)`
-- **659** the line she follows: out from the quay, the route's waypoints as the chart plotter draws them, to the harbour she ends in
-  - 661 `dynLineBuild(pl, dep)`
-  - 734 `dynLineNudge(P, wpAt, pl, iEnd, iOut, bz)`
-  - 753 `landPush(a, b, ok)`
-  - 771 `landSail(pl, b)`
-  - 789 `dynLineHarb(P, wpAt, pl, iEnd, iOut, iFrom, bz)`
-  - 872 `dynHandsPast(T, pl, L)`
-  - 883 `dynHandsOn(pl)`
-  - 885 `dynHands(T, k)`
-  - 891 `dynTight(T, c)`
-  - 905 `dynLineAt(T, s)`
-  - 911 `dynSeg(T, s)`
-  - 912 `dynSegHd(T, i)`
-  - 913 `dynLineProj(T, x, z, s0, back = 30)`
-  - 923 `dynLineHd(T, s, r0)`
-  - 930 `dynGroundAhead(T, s, look)`
-  - 946 `dynAvoid(d, P)`
-- **972** the autopilot
-  - 973 `dynAuto(d, dtG)`
-  - 1208 `dynTrackView()`
+- **575** the state, in step with the boat the rest of the game reads
+  - 576 `dynState(b)`
+  - 587 `dynWrite(b, d)`
+  - 592 `dynCan()`
+  - 598 `dynLive()`
+  - 603 `dynPose()`
+  - 612 `dynRest()`
+  - 613 `dynLivePose(frac)`
+  - 615 `dynHaltNeed()`
+- **616** the tick
+  - 617 `dynTick(dt)`
+  - 633 `dynMinute(H, W)`
+- **640** by hand (16-helm.js): the throttle and the rudder into the model
+  - 641 `dynHelm(d, dtG)`
+- **663** the line she follows: out from the quay, the route's waypoints as the chart plotter draws them, to the harbour she ends in
+  - 665 `dynLineBuild(pl, dep)`
+  - 738 `dynLineNudge(P, wpAt, pl, iEnd, iOut, bz)`
+  - 757 `landPush(a, b, ok)`
+  - 775 `landSail(pl, b)`
+  - 793 `dynLineHarb(P, wpAt, pl, iEnd, iOut, iFrom, bz)`
+  - 876 `dynHandsPast(T, pl, L)`
+  - 887 `dynHandsOn(pl)`
+  - 889 `dynHands(T, k)`
+  - 895 `dynTight(T, c)`
+  - 909 `dynLineAt(T, s)`
+  - 915 `dynSeg(T, s)`
+  - 916 `dynSegHd(T, i)`
+  - 917 `dynLineProj(T, x, z, s0, back = 30)`
+  - 927 `dynLineHd(T, s, r0)`
+  - 934 `dynGroundAhead(T, s, look)`
+  - 950 `dynAvoid(d, P)`
+- **976** the autopilot
+  - 977 `dynAuto(d, dtG)`
+  - 1212 `dynTrackView()`
 
 ## `src/js/core/16e-anvtreff.js` (60 linjer)
 
@@ -4053,7 +4062,7 @@ Garderoben: the player changes how his figure looks (Jonas 10.10.2026)
 - **22** the right-hand side: what the current tab offers
 - **63** the little renderer
 
-## `src/js/ui/08-actions.js` (630 linjer)
+## `src/js/ui/08-actions.js` (632 linjer)
 
 actions
 
@@ -4081,15 +4090,15 @@ actions
   - 483 `catchUp(realMs, ms)`
   - 498 `tick()`
   - 535 `deliverOrder()`
-- **545** chrome
-  - 546 `applyLang()`
-- **559** screens: full-screen 3D, or the chart plotter for route planning
-  - 560 `setBodyView(v3d)`
-  - 567 `openPlotter()`
-  - 572 `plotSetRender()`
-  - 576 `plotSetOpen(on)`
-  - 592 `camTurnSign(e)`
-  - 622 `kinoUi()`
+- **547** chrome
+  - 548 `applyLang()`
+- **561** screens: full-screen 3D, or the chart plotter for route planning
+  - 562 `setBodyView(v3d)`
+  - 569 `openPlotter()`
+  - 574 `plotSetRender()`
+  - 578 `plotSetOpen(on)`
+  - 594 `camTurnSign(e)`
+  - 624 `kinoUi()`
 
 ## `src/js/ui/08b-letter.js` (136 linjer)
 

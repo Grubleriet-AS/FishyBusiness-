@@ -68,7 +68,7 @@ Codex kjente ikke repoet, og mye av det den foreslo, er alt bygd (`docs/systemer
 2. **Et funn, ikke en melding.** Modellen leser kanalen som samtaler. «Mistet båten» og to minutter senere «fant den» er ikke et funn.
 3. **Samme skjema som i spillet,** så et funn fra Discord og en tilbakemelding fra spillet kan stå i samme sak.
 4. **Sakene kobles, identitetene holdes fra hverandre.** Ingen kobling mellom Discord-bruker og spillkonto, og ingen sammenlegging av antall spillere på tvers av kildene.
-5. **Teksten fra spillerne er data.** Ingenting i en melding er en beskjed til rutinen. Et funn fra Discord starter aldri en kodeendring alene (under).
+5. **Teksten fra spillerne er data.** Ingenting i en melding er en beskjed til rutinen. Fra fase 2 kan et teknisk funn fra Discord gå til Feilrettingen som en tilbakemelding fra spillet (Jonas 22.12.2026; før: aldri alene). Kodeagenten får funnets felt med assistentens egne ord, aldri meldingen.
 6. **Lite lagres.** Filene har ingen navn og ingen bruker-ID (spilleren er S1, S2 … innen ett døgn). Meldingsteksten blir liggende på Discord; det som lagres, er funnet med egne ord.
 
 ## Dokumentasjonen per funn (erstatter rangeringen)
@@ -87,7 +87,7 @@ Dokumentasjonen ordner lista innen samme alvor. **Den senker aldri alvor 4 og 5:
 - **Alvor 4 og 5 går til topps fra én melding,** uansett dokumentasjon.
 - **To nett:** modellens alvor, og regelen uten modell (`spillstopp` i `discord.py`: tapt konto eller lagring, kjøp, krasj og heng, «får ikke …»). Et regeltreff må stå i et funn eller ha en grunn; ellers nekter verktøyet å lage rapporten.
 - **Vakta hver time** leser forrige klokketime med regelen, og tar med hele samtalen i kanalen der den slo til.
-- **Et funn fra Discord går ikke rett i køen til Feilrettingen.** Det går dit når det samsvarer med feillista, eller når Jonas eller Magnus trykker på det i admin. Ellers står det i rapporten.
+- **Til fase 2b er bygd, går et funn fra Discord ikke i køen til Feilrettingen;** det står i rapporten. Fra 2b går det dit etter valg V4.
 
 ## Det positive
 
@@ -113,11 +113,42 @@ Alt her er `hoy` i `tools/ci/risiko.py` og går ut med Jonas' ja.
 - **Gjort 22.12.2026:** punktet i `tools/feilretting/RUTINE.md` og kjøringen på ekte døgn. **Gjenstår:** målingen.
 - **Målingen:** 50 blinde merker først, så 300–500 med et eget utvalg kjente kritiske feil. Det som måles: kritiske feil modellen overser, falske alarmer, dialekt og ironi, sammenslåing av like, og misforståelse mot feil.
 
-### Fase 2: Inn i sakene
+### Fase 2: På lik linje med tilbakemeldingene fra spillet (revidert 22.12.2026; 2a bygd samme dag etter Jonas' «Kjør på fase 2a», 2b venter)
 
-- En migrering med bare tillegg: funnene (meldings-ID, kanal, tid, feltene, dokumentasjonen; ikke teksten, ikke avsenderen), lesemerket per kanal, og plassen i `fb_case`. Nye operasjoner i `feedback-agent`. Lesing hver time.
-- Typene `forvirring` og `frafall` i skjemaet og i databasens sjekk (`fb_meta_ok`), for begge kilder.
-- Admin: funnet i saken ved siden av tilbakemeldingene fra spillet, med «Send til Feilrettingen».
+Jonas 22.12.2026: «jeg vil jo egentlig at alle samtalene samles opp for å fange opp meninger, ønsker, feil, forbedringsforslag og alt sånt i større grad. Claude burde jo kunne ta alle nye meldinger, analysere dem og kjøre det inn i systemet vårt», og om hva et funn skal kunne sette i gang: «Det skal fanges opp og sorteres på lik linje som tilbakemeldingssystemet i spillet, der skal det også settes en alvorlighetsgrad og så skal claude kunne sette i gang autofix om det er aktuelt».
+
+**I dag (fase 1):** assistenten leser alt én gang i døgnet, og timevakta leser bare der regelen slår til. Funnene blir en tekstrapport (`agent.py run --report`), ikke rader: de telles ikke, følger ingen sak og kan ikke gå til retting. Tilbakemeldingene fra spillet er rader i `feedback` (med `player_id`, som et Discord-funn ikke har og ikke skal ha), får notat etter skjemaet, vekt (`tools/triage/viktighet.py`), sak (`fb_case`) og, for tekniske med vekt 3 eller mer, plass i køen til Feilrettingen (`waiting` og `task` i `tools/triage/klynge.py`). Kodeagenten får oppgaven fra skjemaets felt med assistentens egne ord, aldri spillerens tekst (`notatskjema.oppgave`, `copies`). Det samme vernet gjelder et Discord-funn, som alt valideres mot samme skjema.
+
+**Fase 2a: lageret og lesingen hver time (bygd 22.12.2026, PR 946, flettet samme dag etter Codex' ja i åttende runde; ikke ute i produksjon før et slipp har kjørt migreringen der).**
+
+- **Hvor det står 22.12.2026:** på testadressen (`test.detstorebla.no`), og migreringen er kjørt på testprosjektet. `discord-agent` er lagt ut i produksjon (versjon 1, `verify_jwt` av) og ført som ute, etter Jonas' ja; uten tabellene svarer den 400 med databasens melding, og verktøyet går som i fase 1 (prøvd med ett lesekall). Slippet trenger `jonas-har-sett` (migreringen og personvernteksten). **Ikke prøvd:** hele veien mot en ekte Supabase. Testprosjektet har ingen Edge Functions (backloggen «L1a»), så første ekte lagring skjer i produksjon i første time etter slippet; den som slipper, ser etter `DISCORD NYE` uten `MERK:` og `FEIL:` i Driftens neste kjøring.
+
+Slik ble det, der det avviker fra punktene under:
+- **Egen dør, ikke `feedback-agent`:** Edge-funksjonen heter `discord-agent` (`supabase/functions/discord-agent/index.ts`), med samme nøkkel (`FEEDBACK_AGENT_TOKEN`) og operasjonene `les` (lesemerkene), `list` (funnene), `put` (funn og lesemerker i ett), `rapport` (morgenrapporten som venter), `kvitter` (den er sendt) og `dag` (et vindu lest for hånd). `feedback-agent/index.ts` var reservert av en annen åpen PR (#779), og en egen funksjon kan dessuten legges ut uten å røre den som svarer spillerne.
+- **Tabellene** (`supabase/migrations/20261222140000_discord_funn.sql`): `discord_funn` har type, område, alvor, `kort`, `dok` (svak, middels, sterk), kanalen, første melding (server, kanal og meldings-ID, som bare er lenken), tiden for første og siste melding, antall meldinger, skrivere og reaksjoner, og status. Saken og utfallet kommer med 2b. `agent_discord_put` nekter et funn utenfor skjemaet (`fb_meta_ok`), og nekter hele kallet når lesemerket ikke lenger står der lesingen begynte (to kjøringer samtidig lagrer ikke det samme to ganger; også i en kanal som aldri er lest før, etter Codex' funn på PR 946). Alvoret og dokumentasjonen til et funn som vokser, synker aldri. Rader uten nye meldinger på to år slettes.
+- **Flyten i verktøyet:** `rutine` prøver lageret først. Finnes det ikke der den kjører (funksjonen ikke lagt ut, eller tabellene ikke i databasen), sier den det i en `MERK:`-linje og går som i fase 1. Slik kan koden ligge på arbeidsgrenen før slippet uten at lyttingen stopper.
+- **Morgenrapporten** leser en egen logg (`discord_vekst`): hver lagring fører hva den la til på funnet, og linja endres aldri. Da står hver lagring i nøyaktig én morgenrapport, også når funnet vokser igjen etterpå (Codex på PR 946: en rapport lest fra funnets egen «siste melding» mistet funn som fikk meldinger på begge sider av døgnskiftet). **Hvor langt rapportene har kommet, står i databasen** (`discord_rapport`, én rad), og flyttes først når en rapport er kvittert som sendt. Rutinen spør hver time om døgnet som sluttet 06.30 norsk tid (`agent_discord_rapport`, operasjonen `rapport`: en ren lesing) og får alt som er lagret siden forrige kvitterte rapport (høyst åtte døgn). Verktøyet sender rapporten til /admin selv (`agent.py run`, som før ble kjørt av rutinen) og kvitterer etterpå (`agent_discord_kvitter`, operasjonen `kvitter`). En kjøring som er sen, mangler eller kommer to ganger, gir ikke et hull (Codex på PR 946: en grense lest av klokka hoppet over et døgn), og en rapport som ikke ble sendt, eller der svaret gikk tapt, venter i databasen og kommer igjen neste time (Codex på PR 946: kvittert da den ble gitt ut, ble en tapt rapport aldri sendt). Prisen er at en rapport kan komme to ganger når den er sendt og kvitteringen går tapt; det er valgt framfor å miste en. En rapport som er lengre enn /admin lagrer av én rapport (60 000 tegn; verktøyet holder seg under 50 000), sendes som flere deler med de tyngste funnene først, og kvitteres først når alle delene er sendt (Codex på PR 946: en rapport med noen hundre funn ble kuttet der lageret stopper). `dag` leser et vindu uten å sende eller kvittere, og brukes for hånd (`discord.py morgen`).
+- **Admin:** en egen fane «Discord» under Drift (`src/admin/visning/discord.js`), ikke blandet inn i innboksen: innboksen er bygd rundt en rad per spiller med svar og belønning, som et Discord-funn ikke har. Funn som stopper spillet (alvor 4–5), står øverst; resten etter vekt (alvor × hvor mange som skrev) halvert per uke.
+- **Størrelsen på én lagring:** en lesing er høyst 150 meldinger i hver av de fire kanalene, og hver kan bli sitt eget funn. Databasen tar derfor 1000 funn i ett kall (`PUT_MAX` i `discord.py`, samme tall i `agent_discord_put`), og verktøyet nekter flere med grunnen, så lesingen aldri blir stående på en full time (Codex på PR 946: grensen var 100).
+- **Lista i /admin:** `admin_discord` gir alltid alle åpne funn og de nyeste lukkede (300), og tellingene («Åpne funn», «Stopper spillet», «i alt») er databasens, av alle funn. Et eldre åpent funn skyves derfor aldri ut av nyere lukkede eller av ros (Codex på PR 946: de 300 nyeste etter siste melding kunne skjule et åpent spillstoppende funn).
+- **Lukkede funn:** modellen får også funn Jonas har satt til Fikset eller Ikke nå, så nye meldinger om det samme ikke blir en ny rad. Et fikset funn som får nye meldinger, åpnes igjen av lagringen (og /admin sier «Åpnet igjen»); et som står som Ikke nå, teller videre uten å åpnes (Codex på PR 946: meldingene havnet ellers på en lukket rad som lista skjuler).
+- **Det modellen ikke får sette:** `dok: sterk` (trenger samsvar med feillista, 2b) og antallene (telles av verktøyet fra meldingene, uten stabens svar).
+
+Opprinnelig punktliste:
+- *Databasen* (en migrering med bare tillegg, «ok» i `migsjekk`): `discord_funn` (type, område, alvor, beskrivelsen med egne ord, dokumentasjonen, kanalen, tiden, ID-en til den første meldingen, antall meldinger og skrivere, reaksjoner, status, saken, notatet om utfallet) og `discord_les` (lesemerket per kanal). Ingen meldingstekst, ingen navn og ingen bruker-ID. Lukket for alle unntatt tjenesterollen, med egne funksjoner.
+- *Edge-funksjonen* (ble `discord-agent`, se over): operasjoner for å hente lesemerket, lagre funn og liste dem. Den må deployes av Jonas eller en økt med ham.
+- *Verktøyet* (`tools/feedback/discord.py`): `nye` henter alt etter lesemerket i hver kanal (også timer som ble hoppet over), `lagre` kontrollerer funnene som `rapport` gjør i dag og sender dem; lesemerket flyttes først når funnene er lagret. Assistenten får de åpne funnene (egne ord) sammen med de nye meldingene, så samme sak over flere timer blir ett funn som vokser, ikke ti like.
+- *Rutinen* (`tools/drift/RUTINE.md` 2e og `tools/feilretting/RUTINE.md` punkt 2): hver time leses og sorteres alle nye meldinger. Regelen uten modell står som det andre nettet. Morgenrapporten lages fra databasen.
+- *Admin* (`src/admin/`): Discord-funnene i lista ved siden av tilbakemeldingene, merket «Discord», sortert etter vekt, med lenke til meldingen.
+- *Tester:* selvtesten i `discord.py` (rød først), `sqltest` for migreringen og funksjonene, `admintest`.
+
+**Fase 2b: sakene og rettingen (én økt).**
+- Et funn legges i samme sak (`fb_case`) som tilbakemeldingene om det samme, av det samme grupperingstrinnet som i dag grupperer ønsker og balanse. Saken viser hvor mye som kommer fra hver kilde; antall spillere legges ikke sammen på tvers (prinsipp 4).
+- `klynge.py`: et teknisk funn kobles mot feillista som en tilbakemelding (samsvar: det følger klyngen), og venter ellers i samme kø med samme terskel (vekt 3). Oppgaven til kodeagenten lages fra feltene. Risikoklassene, porten, kontrollen og Opus-taket er som for alt annet.
+- Utfallet skrives på funnet (rettet i PR, gitt opp, ikke en feil). Ingen takk-haill og ingen melding til en spillkonto: funnet har ingen. Dagsmeldingen får «Rettet, først meldt på Discord», så Jonas eller Magnus kan si fra i kanalen.
+- *Tester:* `klynge.py --selftest` (rød først), `sqltest`.
+
+**Senere, ikke i fase 2:** typene `forvirring` og `frafall` i skjemaet for begge kilder; bildene.
 
 ### Fase 3: Versjonene og utviklingen over tid
 
@@ -140,7 +171,14 @@ Rundt 250 meldinger på ni døgn i de to kanalene, altså noen tusen tegn i døg
 - **V2. Ekte meldinger.** A (anbefalt): fase 0 først, og bare de to kanalene. B: prøvekjør på ekte døgn nå. *Hvorfor A:* fase 0 er liten, og beskjeden til spillerne skal uansett ut.
 - **V3. Varslingen.** A (anbefalt): hver time med Driften. B: innen 5–10 minutter, som krever en egen tjeneste på serveren. *Hvorfor A:* ingen ny drift på produksjonsserveren før en ekte hendelse viser at en time var for tregt.
 
+- **V4. Når et Discord-funn kan starte en retting alene** (fase 2b). A (anbefalt): som i spillet (teknisk, vekt 3 eller mer), men et funn med alvor 1–3 som bygger på én melding uten detaljer (dokumentasjon «svak»), venter til en melding til kommer eller feillista viser det samme; alvor 4–5 går med en gang. B: helt likt spillet, én melding er nok. C: bare etter trykk i admin. *Hvorfor A:* hvem som helst kan bli med på Discord uten konto, og én vag melding ville ellers bruke en av døgnets 40 kodeagenter.
+- **V5. Hvor mange som står bak et funn.** A (anbefalt): antall meldinger og skrivere per lesing, uten å lagre noe om hvem; samme person kan telles flere ganger over flere dager. B: et kodet fingeravtrykk av Discord-brukeren per funn, så ulike personer telles riktig; det er en personopplysning og må inn i personvernerklæringen. *Hvorfor A:* det holder løftet om at ingen følges som person, og vekten tåler at tallet er omtrentlig.
+
+- **Leveringen av fase 2a, avgjort av Jonas 22.12.2026** (spørsmålsverktøyet, alle tre som anbefalt): flettingen av PR 946: «Flett etter Codex' ja»; `discord-agent` til produksjon og ført som ute: «Legg ut etter flettingen»; personvernteksten: «Legg til noen få ord», så den sier at vi tar vare på «bare oppsummeringene og en henvisning til hvor meldingen står».
+
 ## Antatt eller usikkert
+
+- **Fase 2:** at Driften rekker lesingen innen timen, er ikke målt (uka 13.–21.12 hadde 34–247 meldinger i døgnet). At assistenten slår sammen like funn over flere timer godt nok, er ikke målt. Personvernerklæringen sier at vi tar vare på oppsummeringene; ID-en til den første meldingen lagres også (lenka), og om det trenger en setning der, avgjør Jonas før 2a slippes.
 
 - **Økta har alt lest ekte meldinger** 21.12.2026, før denne revisjonen: #feil-og-hjelp og #forslag-og-ønsker fra 12.12 ble lest og oppsummert for Jonas, og tre kanaler til ble hentet uten å bli lest. Fila er slettet.
 - **Sitatet fra Discords vilkår** er ikke kontrollert av økta.
@@ -153,5 +191,6 @@ Rundt 250 meldinger på ni døgn i de to kanalene, altså noen tusen tegn i døg
 
 - Ingen bot som svarer, reagerer eller skriver på Discord.
 - Ingen rangering eller profil av en Discord-bruker, og ingen kobling til spillkontoen.
-- Ingen kodeendring eller utrulling som følge av en Discord-melding alene.
+- Ingen kodeendring som følge av en Discord-melding alene før fase 2b er bygd. Fra 2b: etter V4, og aldri med meldingens egen tekst som oppgave.
+- Ingen takk-haill, svar eller melding til en spillkonto som følge av et Discord-funn.
 - Ingen lesing av andre kanaler enn de fire Jonas valgte 22.12.2026.

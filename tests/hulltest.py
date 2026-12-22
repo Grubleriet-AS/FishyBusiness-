@@ -27,12 +27,13 @@ def check(ok, what, extra=''):
 OUT = os.path.join(os.path.dirname(__file__), 'out')
 
 # 7a: a calm June morning; the ferry under way clear of the harbours; the boat you follow T game minutes off the point the ferry is at
-# then, on her port side, heading across her course (the ferry comes from her starboard side: rule 15, she gives way), at 6 knots by hand
+# then, on her port side, heading across her course (the ferry comes from her starboard side: rule 15, she gives way), at 18 knots by hand
+# (steg 292: by hand she goes at her own pace, the clock's six times only from 0.8 of top speed: at 10 knots the ferry at 12 ran from her)
 CLASH_SETUP = """async () => { PHONE.show(false); if (typeof DOCK !== 'undefined') DOCK.close(); S.jobs = []; S.cash = 1e6; S.free = {tow:1, rep:1}; WX_FORCE = {w:4, d:200};
   S.t = Math.round((Date.UTC(2027, 5, 15, 8, 5) - EPOCH) / 6e4); acc = 0;
   SJV.ghost = false; SJV.E.clear(); SJV.sits.clear(); SJV.trail.clear(); SJV.lp.clear(); SJV.clash.clear(); SJV.own = null; SJV.warn = null; SJV.at = -1; SJV.tl = null;
   const b = S.boat; b.type = 'hurtigsjark'; applyVessel(); b.dmg = null; b.damage = 0; b.kasko = null; b.tow = null; b.anch = null; b.hove = null; b.gop = null; S.boatName = 'Havbris'; S.home = 'finnsnes';
-  const T = 2.5, vp = 10, H0 = S.t / 60;
+  const T = 2.5, vp = 18, H0 = S.t / 60;
   for (let k = 0; k < 120; k++){
     const n = npcStates(H0 + k / 60, 'ferje')[0], q = npcStates(H0 + (k + T) / 60, 'ferje')[0], q2 = npcStates(H0 + (k + T + 1) / 60, 'ferje')[0];
     if (!n || !q || !q2 || !(n.v >= 6) || !(q.v >= 6) || !(q2.v >= 6) || inHarbour(n.p) || inHarbour(q.p)) continue;
@@ -43,12 +44,12 @@ CLASH_SETUP = """async () => { PHONE.show(false); if (typeof DOCK !== 'undefined
     S.log.push({t:S.t, no:'Kastet loss fra Botnhamn.', en:'Cast off from Botnhamn.', k:'nav'});
     return {k, M, st, hd:b.heading, n0:SJV.nClash, t0:S.t, r0:(S.radio || []).length, c0:S.cash}; }
   return {err:'ferja går ikke under fart innen to timer'}; }"""
-# one look: on the collision course across hers, and the last 250 m at full speed for the point ahead of her (she turns away, 17 a ii)
+# one look: on the collision course across hers, for the point ahead of her (she turns away, 17 a ii)
 CLASH_STEER = """(L0) => { const H = (S.t + liveFrac()) / 60, f = npcStates(H).find(q => q.id === 'ferje'), p = livePose().p, hd = S.boat.heading, gs = gridScale(p);
-  if (!f) return {gone:true}; const r = dist(f.p, p) / gs * 1000, want = r < 250 ? 18 : 10, v = S.helm.v || 0;
-  S.helm.thr = clamp((S.helm.thr || 0) + 0.06 * (want - v) / want, 0, 1);   // (the throttle for the speed wanted: 10 knots, the last 250 m 18)
-  // (for the point ahead of her where they meet at the speed she has now)
-  const tg = r / Math.max(3, v * KN_MS), c = f.cog != null ? f.cog : f.hd, k = (f.v || 0) * NM / 3600 * gs * tg, q = {x:f.p.x + Math.sin(c) * k, y:f.p.y - Math.cos(c) * k}, aim = Math.atan2(q.x - p.x, -(q.y - p.y));
+  if (!f) return {gone:true}; const r = dist(f.p, p) / gs * 1000, want = 18, v = S.helm.v || 0;
+  S.helm.thr = clamp((S.helm.thr || 0) + 0.06 * (want - v) / want, 0, 1);   // (the throttle for the speed wanted)
+  // (for the point ahead of her where they meet at the speed she has now, in the ferry's time)
+  const tg = r / Math.max(3, seenKn() * KN_MS), c = f.cog != null ? f.cog : f.hd, k = (f.v || 0) * NM / 3600 * gs * tg, q = {x:f.p.x + Math.sin(c) * k, y:f.p.y - Math.cos(c) * k}, aim = Math.atan2(q.x - p.x, -(q.y - p.y));
   const err = sjvWrap(aim - hd); S.helm.rud = clamp(2.5 * err, -1, 1);
   return {n:SJV.nClash, rng:Math.round(dist(f.p, p) / gridScale(p) * 1000), err:+(err * 180 / Math.PI).toFixed(0), v:+(S.helm.v || 0).toFixed(1), fv:f.v, st:S.boat.status}; }"""
 CLASH_READ = """(L0) => { const b = S.boat, rec = (S.clashes || [])[(S.clashes || []).length - 1], Hs = (S.t + liveFrac()) / 60;
@@ -110,7 +111,7 @@ async def collisions(pg):
       const gs = gridScale(b.pos), n0 = SJV.nClash, c0 = S.cash, m0 = S.log.length; SJV.E.clear(); SJV.clash.clear(); SJV.tl = null;
       const t0 = S.t, ahead = 14 / 1000 * gs; PEERS.length = 0; PEERS.push({id:'zz1', x:b.pos.x + Math.sin(b.heading) * ahead, y:b.pos.y - Math.cos(b.heading) * ahead, hd:b.heading + Math.PI / 2, v:0, st:'idle', vtype:'sjark', boat:'Nordlys', user:'Testspiller', at:Date.now()});
       helmTake(); S.helm.thr = 0.35; S.helm.v = 3; S.helm.rud = 0; let hooked = null; const h0 = hooks.onClash; hooks.onClash = (n, r) => { hooked = r; if (h0) h0(n, r); };
-      for (let i = 0; i < 120 && SJV.nClash === n0; i++) helmStep(0.2);
+      for (let i = 0; i < 720 && SJV.nClash === n0; i++) helmStep(0.2);   // (slow, she goes in real time: steg 292, the same 144 of her seconds)
       hooks.onClash = h0; PEERS.length = 0; const rec = (S.clashes || []).slice(-1)[0];
       return {n:SJV.nClash - n0, peer:rec && rec.peer, oth:rec && rec.oth, owe:rec && rec.owe, got:rec && rec.got, paid:c0 - S.cash, stood:SJV.E.has('pzz1'), hooked:!!(hooked && hooked.peer), log:S.log.filter(l => l.t >= t0 && l.k === 'nav').map(l => l.no).join(' | ')}; }""", L0)
     print(json.dumps(r, ensure_ascii=False))
@@ -123,7 +124,7 @@ async def collisions(pg):
       const o = {t:0, x:p.x * 1000, z:p.y * 1000, r:1, why:'mark', id:'testmerke'}, C = HIND.C;
       for (let j = Math.floor((o.z - 40) / C); j <= Math.floor((o.z + 40) / C); j++) for (let i = Math.floor((o.x - 40) / C); i <= Math.floor((o.x + 40) / C); i++){ const k = i * 1048576 + j; if (!idx.has(k)) idx.set(k, []); idx.get(k).push(o); }
       b.pos = {x:p.x - Math.sin(b.heading) * 0.015, y:p.y + Math.cos(b.heading) * 0.015}; b.dyn = null; helmTake(); S.helm.thr = 0.18; S.helm.v = 3.5; S.helm.rud = 0;
-      for (let i = 0; i < 120 && !S.log.some(l => l.t >= t0 && /sjømerket/.test(l.no)); i++) helmStep(0.2);
+      for (let i = 0; i < 720 && !S.log.some(l => l.t >= t0 && /sjømerket/.test(l.no)); i++) helmStep(0.2);
       return {log:S.log.filter(l => l.t >= t0 && /sjømerket/.test(l.no)).map(l => l.no), ds:+(b.dmg ? b.dmg.s : 0).toFixed(2)}; })()""")
     print(json.dumps(r, ensure_ascii=False))
     check(not r.get('err') and r['log'] and r['ds'] > 0, '7i. by hand into a sea mark: a knock on the hull, in the log', r)
