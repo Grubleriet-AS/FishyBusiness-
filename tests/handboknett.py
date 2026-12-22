@@ -53,6 +53,15 @@ def statisk(tmp):
     # no mark left, no «?» for a number the game does not know (a «?» in the text is the end of a question; never alone in a number's place)
     igjen = [d + '/' + i for (d, i), h in alle.items() if re.search(r'\[\[|\]\]|@@', utenSvg(h)) or re.search(r'(?<![\w?])\?(?= (?:kg|tonn|tonnes|t|%|kr|knop|knots|m|timer|hours|cm)\b)', h)]
     check(not igjen, 'ingen merker står igjen, og ingen «?» der et tall skulle stått', igjen[:5])
+    # The footer must reach the published pages in the reader's language, even on the front page.
+    legal = {'handbok': [('personvern', 'Personvern'), ('vilkar', 'Vilkår'), ('kontakt', 'Kontakt')],
+             'handbook': [('privacy', 'Privacy'), ('terms', 'Terms'), ('contact', 'Contact')]}
+    wrong = []
+    for (d, i), h in alle.items():
+        footer = h.partition('<footer>')[2].partition('</footer>')[0]
+        links = re.findall(r'<a href="/([^"]+)">([^<]+)</a>', footer)
+        if links != legal[d]: wrong.append((d, i, links))
+    check(not wrong, 'personvern, vilkår og kontakt i bunnteksten følger språket på alle sider', wrong[:2])
     # 2: canonical to itself, hreflang both ways, x-default the English
     def url(host_dir, i): return 'https://%s/%s/%s' % (host_dir[0], host_dir[1], '' if i == 'index' else i)
     feil = []
