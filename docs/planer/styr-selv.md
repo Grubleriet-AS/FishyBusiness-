@@ -1,6 +1,6 @@
 # Styr båten selv (plan 22.12.2026)
 
-Status: **venter på valgene V1–V5 og klarsignal fra Jonas. Ingenting er bygd.** Stegene får nummer i køen når klarsignalet kommer.
+Status: **valgene V1–V5 er tatt 22.12.2026 («Valgene» under). Venter på klarsignal til å bygge S1. Ingenting er bygd.** Stegene får nummer i køen når klarsignalet kommer.
 
 ## Hva Jonas ba om
 
@@ -18,7 +18,7 @@ Fysikken er det minste problemet. Spillet har alt en manøvreringsmodell av samm
 
 1. **Båten går seks ganger så fort som i virkeligheten.** I 2 knop glir hun over 6 meter i sekundet på skjermen. Ingen kan legge til kai i det tempoet.
 2. **Gassen har ingen sakte fart.** Ti prosent på spaken gir havsjarken 4,7 knop, nesten halv toppfart.
-3. **Kontrollene og hjelpen rundt mangler:** ingen tastatur eller håndkontroll, ingen kurslås, sidepropellene er ikke koblet til hånda, og båten kan ikke kjenne land med baugen, bare med midten.
+3. **Kontrollene mangler:** ingen tastatur eller håndkontroll, ingen kurslås, sidepropellene er ikke koblet til hånda, og båten kan ikke kjenne land med baugen, bare med midten.
 
 ## Hva som finnes, mot ønskene
 
@@ -29,8 +29,8 @@ Målt i Node mot kjernen 22.12.2026 (`dynInt` og `dynCal`, stille vann der ikke 
 | Treghet og stopplengde | Finnes. Fra marsjfart til 1 knop i fri: havsjarken 121 m (98 s), kyst21 577 m (7 min), bunntråleren 1 635 m (18 min) | Motoren svarer på null sekunder, så full bakk stopper havsjarken på **én båtlengde**. Med 4 s omstyring blir det 1,9, med 8 s 2,8. Lasten er ikke med: 6,5 t i havsjarken er halve vekta hennes, men hun manøvrerer som tom |
 | Ror og hekk som svinger ut | Finnes. Dreiepunktet ligger 0,3–0,8 lengder foran midten. Roret biter dårlig uten fart: kyst21 i 2 knop i fri dreier 9° på 30 s | De tunge båtene driver litt for mye ut i svingen (20–22°, dreiepunktet foran baugen på kyst15). Stemmes mot ekte prøver |
 | Bakk og propellvandring | Hekken går til babord på bakk, men bare 1–4° på 20 s med halv bakk | For svakt, og likt for alle båter. Forsinkelsen i omstyringen mangler |
-| Baugpropell | Sju båttyper (fra kyst15 og opp) har baug- og hekkpropell, og dreier 12–49° på 30 s på stedet | **De virker bare for autopiloten.** `dynHelm` sender dem ikke videre. Småbåtene kan ikke kjøpe |
-| Vind og strøm | Finnes, etter sideflaten til hver båt. 8 m/s tvers flytter havsjarken 14 m på et minutt, 14 m/s 32 m | Spilleren ser ikke hvor vinden setter henne |
+| Baugpropell | Sju båttyper (fra kyst15 og opp) har baug- og hekkpropell, og dreier 12–49° på 30 s på stedet | **De virker bare for autopiloten.** `dynHelm` sender dem ikke videre. De andre kan ikke kjøpe |
+| Vind og strøm | Finnes, etter sideflaten til hver båt. 8 m/s tvers flytter havsjarken 14 m på et minutt, 14 m/s 32 m | I seks ganger tempo rekker ingen å rette det opp. Det løses av V1 |
 | Krenging, stamp, hekkbølge, baugsprut | Finnes: krenging i sving, oppdrift i ni snitt, planing, slag, kjølvann og sprut etter fart | I seks ganger tempo må sjøen glattes ut, ellers rister båten. I ekte tid møter hun bølgene riktig, uten glatting |
 | Dybde og grunnstøting | Finnes: squat, fjell eller sand, lekkasje, skade, vann under kjølen i instrumentet | Varsler i trinn, skraping før hun står, og hele skroget mot land. I dag spør modellen bare om båtens midtpunkt er på land |
 | Tastatur | Ingenting | Alt |
@@ -55,13 +55,13 @@ Spaken er skyvekraft rett fram. På en ekte båt er den turtall, og kraften går
 
 ## Forslagene mine utover lista
 
-1. **Ekte tid ved roret (V1).** Verdensklokka går som før, seks ganger, likt for alle. Bare *din båts bevegelse* går i ekte tid mens du styrer. Ingen andre merker det, og regelen om én klokke står. Dette er det som betyr mest.
-2. **Linja som viser hvor hun havner.** En svak, buet strek i vannet viser hvor båten er om 10, 20 og 30 sekunder med gassen og roret som nå. Ekte skip har det på kartskjermen (predictor). Den lærer bort treghet bedre enn noen tekst, og den er spesielt viktig på en liten skjerm.
-3. **Manøverkamera.** Under 4 knop nær en kai går kameraet høyere og ser litt ned, så avstanden til kaia synes. Et trykk gir styrhuset som før.
-4. **Fortøyning i trinn.** Spring først, så for- og akterfortøyning, og båten hales inn med tauene. Slik gjøres det på ekte, og det tilgir den siste meteren.
-5. **Påhengsmotoren styrer med skyvet.** Skiffen har ikke ror. Hun svinger på stedet med et gasstøt og styrer godt på bakk, men dårlig i fri.
-6. **Ekte skippere som fasit.** Flere av spillerne har fisket selv. Tre–fire av dem prøver sin egen båttype på testadressen og sier hva som er feil, før det åpnes for alle. Jeg kan regne, men ikke kjenne etter.
-7. **Øvingsløype.** Fem korte øvelser ved hjemmekaia: fra kai, stopp ved blåsa, sving i trangt farvann, bakk rett, legg til i sidevind.
+1. **Tempoet følger farten (V1).** Verdensklokka går som før, likt for alle. Bare *din båts bevegelse* går i ekte tid når hun går sakte, og opp i dagens tempo når hun får fart.
+2. **Manøverkamera.** Under 4 knop nær en kai kan kameraet gå høyere og se litt ned, så avstanden til kaia synes. Det er et kamera å velge, ikke hjelp, og bro-visningen er ett trykk unna som før.
+3. **Fortøyning i trinn.** Spring først, så for- og akterfortøyning, og båten hales inn med tauene. Slik gjøres det på ekte.
+4. **Påhengsmotoren styrer med skyvet.** Skiffen har ikke ror. Hun svinger på stedet med et gasstøt og styrer godt på bakk, men dårlig i fri.
+5. **Ekte skippere som fasit.** Flere av spillerne har fisket selv. Tre–fire av dem prøver sin egen båttype på testadressen og sier hva som er feil, før det åpnes for alle.
+
+**Tatt ut etter V2 («Vi trenger ikke med hjelp»):** linja i vannet som viser hvor hun havner, varselet om for høy fart mot kaia, merket for ledig plass, pilen for avdriften, fortøyning på avstand og øvingsløypa. Instrumentene står (fart, kurs, dybde, vind), og dybdevarslene står, fordi Jonas ba om dem selv.
 
 ## Regler for alt som bygges
 
@@ -73,32 +73,61 @@ Spaken er skyvekraft rett fram. På en ekte båt er den turtall, og kraften går
 6. **Jevnt på mobil.** Ingen ny tung grafikk. Bildetakten måles før og etter i hver fase som rører 3D.
 7. **Skjult for spillerne til alt under «Åpningen» holder.** Fram til da ligger den i Admin-appen, som nå.
 
-## Valgene
+## Valgene (Jonas 22.12.2026)
 
-**V1. Hvor fort går båten når du styrer selv?**
-- **A (anbefalt): ekte tid med hånda på roret, verdens tempo med kurslås og Autonav.** En regel alle forstår, og det eneste som gir ekte treghet, bølger og tillegging. Prisen er at en tillegging på 400 m i 3 knop tar rundt 4 ekte minutter, altså 26 spillminutter mot rundt 4 med Autonav.
-- B: glidende, ekte tid nær land og opp mot seks ganger på åpent hav. Kortere turer for hånd, men båten oppfører seg ulikt fra sted til sted.
-- C: seks ganger overalt, som i dag. Da blir tillegging for hånd aldri realistisk.
+### V1 Tempoet: like fort som i dag i fart, i ekte tid ved kaia
+Jonas: «Jeg mener fortsatt at båtene må kunne gå "like fort" som de gjør i dag, men det må gå ant å kontrollere båten til å fra kai på en kontrollert og realistisk måte uansett. Det må jo også være en følelse av å bygge fart, ikke at båten bare skyter fart fremover eller bakover.»
 
-**V2. Hvor mye hjelp får spilleren?**
-- **A (anbefalt): «Med hjelp» som standard og «Ekte» som valg i innstillingene.** Samme fysikk i begge. Hjelpen er linja i vannet, varsler når farten er for høy mot kaia, og fortøyning fra 25 m. «Ekte» har ingen linje, og fortøyning først når hun ligger inntil.
-- B: bare «Ekte». Mange på mobil gir opp.
-- C: bare «Med hjelp».
+Ingen av A, B og C ga begge deler. Løsningen er en fjerde: **tempoet følger farten hennes.**
 
-**V3. Baugpropell å kjøpe?** 18.11.2026 valgte du at den følger båttypen og ikke kjøpes. Nå foreslår du den som oppgradering.
-- **A (anbefalt): begge deler.** Båtene fra 15 m har den som før. Plastsjarken, havsjarken, hurtigsjarkene og breisjarken kan kjøpe baugpropell på verftet for spillpenger. Skiffen, trebåten og snekka får den ikke.
-- B: som i dag, ingen kjøp.
-- C: ingen har den før den er kjøpt, heller ikke de store. Det tar noe fra spillere som alt eier dem, og Autonav bruker den.
+- Opp til 4 knop (eller 35 % av toppfarten på de trege båtene) går hun i ekte tid. Mellom der og 80 % av toppfarten glir tempoet opp til dagens seks ganger. Akterover går hun alltid i ekte tid.
+- Tempoet øker aldri fortere enn en firedel i sekundet, og motoren bygger turtall. Det er det som gir følelsen av å bygge fart.
+- Kurslås og Autonav går i verdens tempo som nå.
+- **Veien er alltid ekte.** Bare avspillingen går fortere eller saktere, så svingen og stoppveien i meter er de samme i alle tempo.
+- Samme regel overalt. Den bryr seg ikke om hvor kaia er, så ingen usynlig grense endrer båten midt i en manøver.
 
-**V4. Hva skjer mot andre båter?** 16.11.2026 bestemte du at båten går gjennom kystens egne båter, så ingen blir påkjørt og må slepes.
-- **A (anbefalt): båter som ligger stille, gir et mykt dytt og et dunk, uten skade. Båter i fart går hun gjennom som nå.** De går i verdens tempo og ville truffet deg uten at du rakk å vike.
-- B: alle båter dytter.
-- C: som i dag, gjennom alle.
+Regnet i Node 22.12.2026 med motor med omstyring, kvadratisk skyv og denne regelen (startverdier):
 
-**V5. Sette bruk for hånd** (kjøre lina, garna eller teinelenka ut selv)?
-- **A (anbefalt): ja, som egen fase etter at styringen er åpnet.** Det rører redskapet, reglene og fangsten, og bør ikke forsinke resten.
-- B: med fra første dag.
-- C: nei, bare sette ut som nå.
+| Båt | Toppfart på skjermen, i dag og nytt | Fra stille til 90 % av den | Akterover etter 5 s full bakk | Marsjfart til stopp med full bakk |
+|---|---|---|---|---|
+| Skiffen | 73 m/s | 2 s → 22 s | 58 → 1,7 m/s | 1 → 3 s, 9,8 lengder |
+| Trebåten | 21 | 2 → 25 | 18 → 0,4 | 2 → 4 s, 3,7 |
+| Havsjarken | 30 | 1 → 24 | 25 → 0,7 | 1 → 3 s, 2,6 |
+| Kyst21 | 34 | 4 → 31 | 25 → 0,1 | 4 → 15 s, 4,0 |
+| Bunntråleren | 46 | 10 → 46 | 18 → 0 | 8 → 34 s, 3,8 |
+
+Et helt anløp fra marsjfart 400–650 m ute til stille ved kaia tok en skriptet skipper 65 sekunder med havsjarken, rundt halvannet minutt med skiffen og trebåten, 3 minutter med kyst21 og 4–5 med bunntråleren. Med ringnotbåten klarte skriptet det ikke (5 knop i kaia).
+
+Prisen:
+- **Sakte langt ute er saktere enn i dag.** I 4 knop på åpent hav går hun en sjettedel så fort på skjermen som nå. Kurslåsen gir dagens tempo.
+- **En nødstopp fra marsjfart ser brå ut på småbåtene** (havsjarken 27 m på 3 sekunder). Veien er ekte, men farten inn i den er seks ganger.
+
+### V2 Hjelp: ingen
+Jonas: «Vi trenger ikke med hjelp.» Én måte å styre på, den ekte, og ingen innstilling for det. Hun kan fortøyes først når hun ligger inntil (skutesida innen 2 m og under en halv knop, startverdi), ikke fra 120 m som i dag. Autonav, «Kjør til kai» og kurslåsen er valg og ikke hjelp; dem ba Jonas om å beholde.
+
+### V3 Baugpropell: noen har den, andre kan kjøpe
+Jonas: «Ja, noen båter har det fra før, andre skal kunne oppgradere til det, litt avhengig av om det er realistisk at den båten kan ha en baugthruster.»
+
+| | Båter | Hvorfor |
+|---|---|---|
+| **Har den fra før** (baug og hekk) | kyst15, kyst21, autoliner, snøkrabbe, bunntråler, ringnot38, pelagisk | som i dag |
+| **Kan kjøpe** (bare baug) | plastsnekka 26 fot, plastsjarken 31 fot, havsjarken, begge hurtigsjarkene, sjarken på 36 fot, og juksebåten og garnsjarken når de kommer | Tunnelpropeller på 125 mm selges til båter på 20–28 fot. Skroget må ha plass til tunnelen under vann, motor og batteri |
+| **Kan ikke** | skiffen, trebåten, teinekatamaranen | Skiffen er en åpen båt med påhengsmotor og grunn baug. Trebåten har 8 hk og ikke noe eget strømanlegg å drive den med. Katamaranen har to motorer langt fra hverandre og svinger på dem |
+
+Snekka sto som nei i første utkast. Hun er i plast, 26 fot og stikker 1,2 m, så det går. At trebåten ikke kan, er min vurdering, ikke en kilde.
+
+### V4 Andre båter: alle dytter
+Jonas: «B». Det snur valget fra 16.11.2026 (`SJV.ghost`) når spilleren styrer selv.
+
+- **Dyttet må være mykt.** Slås dagens støt bare på igjen, skyver en kystbåt på 21 m i 8 knop havsjarken foran seg i 25 m/s på skjermen og flytter henne 109 m før hun ligger stille, fordi kystbåten går i seks ganger tempo. Med et dytt på høyst 3 m/s ble hun flyttet 34 m, i 2 knop på det meste, og var fri etter ett sekund (regnet i Node med havsjarken og kyst21; tolv møter ga 6–34 m).
+- Uten skade og uten slep, som bestemt 16.11.2026 (`SJV.harm` står av), og aldri fast: hun glir av den andre.
+- **Bare når spilleren styrer selv eller har kurslås.** På Autonav og med spillet lukket går hun gjennom som nå, fordi ingen står ved roret og kan vike. Det er min tolkning av valget.
+- Andre spilleres båter: samme myke dytt på din egen båt. Du kan ikke flytte en annens båt som ligger fortøyd.
+
+### V5 Sette bruk selv: ja, etter åpningen
+Jonas: «Ja etter at styringen er åpen. Jeg tenker faktisk kanskje at man skal kunne spille i first-person på et tidspunkt om man ønsker det.»
+
+**Førsteperson er kommet et stykke:** bro-visningen finnes på alle båter (kameraknappen, `cam.helm` i `view3d/24-cinema.js`), med øyet der hodet til den som styrer er, og styrhusene er prøvd innenfra (`brotest`). Det som mangler, er hender på rattet, ekte instrumenter i konsollen og å gå på dekk. Om den gamle styringen virker derfra, er ikke prøvd. Se S11. Kontrollene i S3 lages så de virker fra broa fra dag én.
 
 ## Fasene
 
@@ -113,34 +142,34 @@ Hver fase er én økt. S1–S3 gir noe du kan prøve på nettbrettet. **Der stop
 - Filer: `core/16b-dyn.js` (bare `dynHelm` og nye hjelpefunksjoner), `core/16-helm.js`, `core/02-species-gear.js` (felt). Test: ny `tests/unit/styrselv.test.mjs`.
 - **Ferdig når:** havsjarken holder under 2,5 knop på laveste trinn; full bakk fra marsjfart stopper henne på 2–4 lengder (startverdi til fasiten er inne); ingen båt over 30 m bruker mer enn 15 lengder; full last gir målbart lengre stopp; Autonavs ruter er uendret.
 
-### S2 Ekte tid ved roret (V1)
-- Båtens eget tempo (`boatRate`) i stedet for klokkas (`simRate`) overalt der *båtens* bevegelse leses: modellen, 3D-båten, sjøen rundt skroget, kjølvannet, vikeplikten, og farten andre spillere får tilsendt. Diesel og nautiske mil følger båtens tid.
-- Overgangen fra Autonav og tilbake går over 3–4 sekunder, uten rykk.
+### S2 Tempoet etter farten (V1)
+- Båtens eget tempo (`boatRate`, 1–6 etter farten) i stedet for klokkas (`simRate`) overalt der *båtens* bevegelse leses: modellen, 3D-båten, sjøen rundt skroget, kjølvannet, vikeplikten, og farten andre spillere får tilsendt. Diesel og nautiske mil følger båtens tid.
+- Overgangen til og fra Autonav og kurslås går over noen sekunder, uten rykk.
 - **Lukker du spillet,** går motoren i fri og båten driver etter reglene som finnes. Mannskapet holder henne unna land når noen er våkne. Skjules fanen, går roret midtskips og gassen i fri med en gang.
 - Filer: `core/16b-dyn.js`, `core/16-helm.js`, `core/05-vessels.js`, `core/05e-sjovei.js`, `view3d/16-motion.js`, `view3d/14-sea.js`, `view3d/24-cinema.js`, `ui/10h-world.js`.
-- **Ferdig når:** 6 knop er 3,1 m/s på skjermen for hånd og 18,5 med Autonav; verdensklokka går likt i begge; en annen spiller ser henne der hun er; en lukket økt for hånd ender med at hun driver.
+- **Ferdig når:** toppfarten på skjermen er den samme for hånd som med Autonav for alle båttypene; under grensa i V1 (4 knop, lavere på de trege båtene) går hun i ekte tid; havsjarken bruker 20–30 sekunder fra stille til full fart, og ingen båt øker farten på skjermen med mer enn 6 m/s i sekundet; stoppveien i meter er den samme i alle tempo; verdensklokka går likt; en annen spiller ser henne der hun er; en lukket økt for hånd ender med at hun driver.
 
 ### S3 Kontrollene
 - **Telegrafen:** Full, Halv, Sakte og Meget sakte forover, Stopp, Meget sakte, Sakte, Halv og Full akterover. «Meget sakte» er lagt til dine trinn, fordi det er den man legger til kai med.
-- **Berøring:** telegrafen til høyre, roret til venstre som blir stående der du slipper, og «Midtskips». Knapper for sidepropellene når båten har dem. Minst 48 px, i begge formater, uten å dekke skuffen, VHF-en eller kartet.
+- **Berøring:** telegrafen til høyre, roret til venstre som blir stående der du slipper, og «Midtskips». Knapper for sidepropellene når båten har dem. Minst 48 px, i begge formater, uten å dekke skuffen, VHF-en eller kartet, og de samme i bro-visningen.
 - **Tastatur:** W/S og pil opp/ned ett trinn, A/D og pilene roret, X midtskips, mellomrom stopp, Q/E baugpropell, F fortøy, R kurslås. Aldri mens et tekstfelt er i bruk.
 - **PS5 og Xbox:** gass i trinn på RT/LT (R2/L2), roret på venstre stikke, kamera på høyre, sidepropeller på LB/RB (L1/R1), midtskips, fortøy, horn og kurslås på knappene. Tegnene på skjermen følger kontrolleren.
 - **Kurslås:** hold kursen, og juster den med 1 og 10 grader. Et varsel om land eller grunne slår den av.
 - Filer: `ui/10d-helm.js`, ny `ui/10z-kontroll.js`, `src/index.html`, `styles.css`. Tester: `helmtest.py`, ny test med en etterlignet kontroller.
-- **Ferdig når:** alle tre styremåtene gir samme bevegelse i en test; skjermbildene i 800×1280 og 1280×800 er sett; **Jonas har prøvd på nettbrettet og på PC.**
+- **Ferdig når:** alle tre styremåtene gir samme bevegelse i en test, også fra broa; skjermbildene i 800×1280 og 1280×800 er sett; **Jonas har prøvd på nettbrettet og på PC.**
 
 ### S4 Grunn, kai og andre båter (V4)
 - **Hele skroget mot land,** de samme sju punktene som mot kaia. Under 2 knop glir hun langs og kan alltid bakke av.
 - **Tre trinn på grunna:** varsel når vannet under kjølen minker (tall, farge og lyd), så skraping med fartstap og skrammer, så grunnstøting i fart. Ekkoloddet teller ned mot null.
-- **Båter som ligger stille,** gir et mykt dytt. Kaia har fendere og friksjon som før.
+- **Alle båter dytter mykt** når spilleren styrer selv, både de som ligger stille og de i fart, uten skade (V4). Kaia har fendere og friksjon som før.
 - Filer: `core/16b-dyn.js`, `core/05e-sjovei.js`, `core/16c-hull.js`, `ui/04-panels-instruments.js`. Stikkprøver i minst tre havner sør, midt og nord.
-- **Ferdig når:** 500 tilfeldige påkjørsler i land, kai og båt ender alle med at hun kommer løs på egen motor; ingen skade under 1 knop; varselet kommer minst 10 sekunder før hun tar grunn i Sakte.
+- **Ferdig når:** 500 tilfeldige påkjørsler i land, kai og båt ender alle med at hun kommer løs på egen motor; ingen båt i fart flytter henne fortere enn 3 knop; med Autonav går hun gjennom kystens båter som før; ingen skade under 1 knop; varselet kommer minst 10 sekunder før hun tar grunn i Sakte.
 
-### S5 Legge til (V2)
-- Linja i vannet, manøverkameraet, vindpil med avdriften, og fortøyning i trinn. Fri plass ved kaia merkes i vannet.
-- «Legg til for meg» gir roret til Autonav når som helst.
+### S5 Legge til
+- Fortøyning i trinn når hun ligger inntil, og manøverkameraet som valg. Ingen linje, merker eller fartsvarsel (V2).
+- «Kjør til kai» gir roret til Autonav når som helst.
 - Filer: `core/16-helm.js`, `ui/10d-helm.js`, `ui/10c-dock.js`, `view3d/15-env-mooring.js`, `view3d/23-camera-frame.js`.
-- **Ferdig når:** en skriptet skipper legger til med skiffen, havsjarken, kyst21 og ringnotbåten i stille og i 10 m/s sidevind; linja treffer innen en halv båtlengde etter 20 sekunder.
+- **Ferdig når:** en skriptet skipper legger til med skiffen, havsjarken, kyst21 og ringnotbåten i stille og i 10 m/s sidevind; hun kan ikke fortøyes fra avstand.
 
 ### S6 Følelsen
 - Motorlyden følger turtallet og ikke farten, med dunket når den kobles inn, sidepropellens dur og propellvannet mot kaia. Vibrasjon ved støt og skraping der enheten har det.
@@ -148,18 +177,22 @@ Hver fase er én økt. S1–S3 gir noe du kan prøve på nettbrettet. **Der stop
 - Filer: `ui/10e-sound.js`, `view3d/16-motion.js`, `view3d/14-sea.js`. Klipp av bevegelsen til Gemini med ja/nei-spørsmål.
 
 ### S7 Åpningen
-- Øvingsløypa, siden i håndboka, patchnotatet og måling i admin: hvor mange som tar roret, hvor mange som legger til, og hvor mange som gir opp.
+- Siden i håndboka om kontrollene, patchnotatet og måling i admin: hvor mange som tar roret, hvor mange som legger til, og hvor mange som gir opp.
 - Ekte skippere prøver på testadressen først. Etterpå åpnes det for alle, med Autonav som standard og en tydelig «Styr selv».
 - **Ferdig når:** alt over holder, skipperne har prøvd og innvendingene er rettet, bildetakten er målt, og Jonas har sagt ja.
 
 ### S8 Baugpropell på verftet (V3)
-- Oppgradering ved siden av motor og propell, med pris i spillpenger, gjennom `buyGate`. Autonav bruker den også.
+- Oppgradering ved siden av motor og propell, med pris i spillpenger, gjennom `buyGate`, for båtene i tabellen under V3. Hvem som kan, er et felt i `VESSELS`. Autonav bruker den også.
 
 ### S9 Sett bruket selv (V5)
 - «Kast blåsa», kjør, og redskapet går ut etter båten så lenge farten er riktig. Lina ligger der du kjørte. Egen plan før den bygges.
 
 ### S10 Noe å komme tilbake til
 - Hver tillegging får en linje i dagboka (fart mot kaia, vinkel, vind), egne rekorder og merker, og en ukentlig havn med toppliste. Ingen penger for det, så ingen må.
+
+### S11 Førsteperson
+- Styre, sette bruk og legge til fra broa: hender på ratt og telegraf, instrumentene i konsollen viser de ekte tallene, og et valg i innstillingene om å starte der. Så dekket, når S9 er bygd.
+- **Må avgjøres da:** regelen fra 06.10.2026 sier bare utsiden av båtene, ingen innredning. Førsteperson trenger en konsoll som tåler å ses på nært hold. Egen plan før den bygges, med måling på en vanlig telefon.
 
 ## Rekkefølge og hva som er i veien
 
@@ -173,7 +206,8 @@ Hver fase er én økt. S1–S3 gir noe du kan prøve på nettbrettet. **Der stop
 - **Fasiten mangler.** En studie har målt sving og stopp i full skala med en hekktråler, en ringnotbåt og en blekksprutbåt, men siden lot seg ikke åpne fra denne økta. Tallene hentes i S1. Målene for stopplengde over er mine startverdier til da.
 - **Omstyringstida** (4–8 sekunder) er mitt anslag. Jeg fant ingen kilde med tall.
 - **Propellvandringen:** kildene spriker, fra 5–10 % av akterkraften til 10–14 % av skyvet. Vi har 7 %.
-- **Kystens egne båter går i verdens tempo.** Styrer du i ekte tid, passerer rutebåten deg like fort som den gjør i dag når du ligger stille. Det kan ikke rettes uten å bryte den felles klokka.
+- **Kystens egne båter går i verdens tempo.** Går du sakte, passerer rutebåten deg like fort som den gjør i dag når du ligger stille, og med V4 kan den dytte deg. De viker etter sjøveisreglene som før, men hvor ofte de treffer en som manøvrerer i en travel havn, er ikke målt. S4 måler det.
+- **Tallene for tempoet** er regnet med mine startverdier for motoren, og er ikke sett på skjermen. Følelsen avgjør Jonas etter S3.
 - **Havnene regnes som mudret** innen 600 m fra havnepunktet, så grunne merkes bare utenfor. Inne i havna er det land, kai og båter som stopper henne.
 - **iPhone:** kontrolleren skal virke i Safari, men vibrasjonen gjør det ikke. Ingen her kan prøve på iPhone.
 - **Hvor mange som vil styre selv,** er ikke målt. Jeg fant én tilbakemelding (#164) i backloggen og har ikke talt resten. S7 måler det.
@@ -193,8 +227,10 @@ Hver fase er én økt. S1–S3 gir noe du kan prøve på nettbrettet. **Der stop
 - Propellvandring: https://cultofsea.com/ship-handling/transverse-thrust og https://www.marineinsight.com/transverse-thrust-in-ships/ (lest i søketreff, ikke hele).
 - Dreiepunktet flytter seg akterover på bakk: https://man.fas.org/dod-101/navy/docs/swos/cmd/ms/Ms4-1/tsld013.htm (US Navy, lest i søketreff).
 - Kontrollere i nettleseren: https://caniuse.com/gamepad og https://caniuse.com/mdn-api_gamepad_vibrationactuator.
+- Baugpropell på småbåter: 125 mm tunnel til 20–28 fot (Side-Power SE30, https://www.fisheriessupply.com/side-power-se30-12v-single-prop-thruster-2-0-hp-motor-66-lb-thrust/se30-125s, lest i søketreff), tunnelens topp minst en halv diameter under vannlinja (https://www.fisheriessupply.com/side-power-steel-bow-thruster-tunnels/sm13021, lest i søketreff). Forbildet til juksebåten på 10,65 m har sidepropeller for og akter (`docs/skipsmodeller/juksebat-grunnlag.md` i PR #932).
 - IMO MSC.137(76): krasjstopp innen 15 lengder. Gjelder skip fra 100 m, brukt her som yttergrense.
 
 ## Status
 
-- 22.12.2026: planen skrevet. Venter på V1–V5 og klarsignal.
+- 22.12.2026: planen skrevet, med V1–V5 som spørsmål.
+- 22.12.2026: Jonas svarte. V1 løst med tempo etter fart, V2 uten hjelp, V3 med kjøp der det er realistisk, V4 B, V5 etter åpningen, og førsteperson lagt til som S11. Venter på klarsignal til S1.
