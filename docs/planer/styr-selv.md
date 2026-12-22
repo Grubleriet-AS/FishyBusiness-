@@ -230,6 +230,7 @@ Sikksakk: første utslag 3,5–13,4° på 10° og 11–25° på 20°. De fem øv
 
 ## Rekkefølge og hva som er i veien
 
+- **I full fart og dagens tempo er hun for kvikk for en hånd** (målt i steg 287, `docs/planer/start/288.md`): S2 må løse det før noen spiller får styringen.
 - **S2 rører kallene i `16b-dyn.js`,** som økta bak steg 143 (Autonav langs banen) eier. Det må avtales eller vente.
 - **De tre nye båtene i PR #932** trenger ingen nye felter for S1. Katamaranen har to motorer, og det regner ikke modellen med ennå.
 - **S3 trenger `styles.css`** etter PR #934 (Romjulskampen).
