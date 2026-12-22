@@ -27,10 +27,10 @@ Hver båt er kjørt en uke per rute i Node med spillets egen dagsplan (samme man
 
 | Art og sted | Den nye båten | Båtene rundt i pris |
 |---|---|---|
-| Hummer | teinekatamaranen 691 | hurtigsjarken 109 |
-| Taskekrabbe, Rørvik | teinekatamaranen 1 025 | hurtigsjarken −12 |
-| Sjøkreps, snitt av Ålesund, Fosnavåg, Averøy, Smøla og Kvitsøy i september (ett frø) | teinekatamaranen 345 | hurtigsjarken −174 |
-| Kongekrabbe | teinekatamaranen 12 774 | hurtigsjarken 11 622 |
+| Taskekrabbe i august og september: Rørvik, Kvitsøy, Egersund (tre frø) | teinekatamaranen 1 088, 105, 187 | hurtigsjarken 278, −223, −256 |
+| Sjøkreps i september, snitt av Ålesund, Fosnavåg, Averøy, Smøla og Kvitsøy (to frø) | teinekatamaranen 639 | hurtigsjarken −271 |
+| Hummer, Egersund i november (tre frø) | teinekatamaranen 820 | hurtigsjarken −20 |
+| Kongekrabbe, Honningsvåg i oktober (tre frø) | teinekatamaranen 21 800 | hurtigsjarken 11 488, den nye hurtigsjarken til 10,5 mill. 19 809 (to frø) |
 | Makrell, Egersund i august (tre frø) | juksebåten 29 083 | havsjarken 25 919, plastsjarken 22 350, hurtigsjarken 22 105 |
 | Juksa etter torsk og sei, snitt av seks ruter (ett frø) | juksebåten 40 169 | havsjarken 35 204, plastsjarken 33 041 |
 | Breiflabb, Bodø i september | garnsjarken 3 757 | havsjarken 2 670, hurtigsjarken 1 974 |
@@ -39,9 +39,11 @@ Hver båt er kjørt en uke per rute i Node med spillets egen dagsplan (samme man
 
 **Veien til havflåten er ikke kortere.** Den raskeste stigen fra start (kjøpene i beste rekkefølge, 70 % av prisen tilbake ved salg, 20 % egenkapital per kjøp, og hver båt regnet med det beste som er målt for den: havsjarken 45 300 om dagen, juksebåten 44 614, garnsjarken 30 500, teinekatamaranen 28 338) er snekke, havsjark og så spare: 85 døgn til 3 mill. (egenkapital til kystbåten med kvote) og 284 døgn til 12 mill. (egenkapital til snøkrabbebåten). Med hver av de tre båtene og med alle er tallene de samme, +0,0 %: ingen av dem er bedre å spare med enn havsjarken til 1,15 mill. Det holder også om juksebåten tjener 48 000 om dagen.
 
-Teinekatamaranen fikk én køye til slutt (regelen i `vesseltest`: en båt med styrhus har køye). Målt med og uten på seks ruter: kongekrabbe i Honningsvåg 18 623 mot 21 650, taskekrabbe 151 mot 138, hummer 495 mot 812, altså ikke mer inntekt med køya enn uten (to frø, forskjellen er mindre enn mellom frøene for krabben). Døgndrift krever to køyer.
+Skalldyrradene er målt på nytt 22.12.2026 kl. 14 med den ferdige båten (femti uker, `sum` av inntekt minus utgifter delt på sju døgn). Den første utgaven av tabellen hadde bare det beste stedet for taskekrabben (Rørvik).
 
-Skalldyr unntatt kongekrabbe gir lite for alle båtene i spillet, også for denne: fra noen hundrelapper til tusen kroner døgnet med tolv teiner. Katamaranen lever av kongekrabben i nord og av juksa, line og garn ved siden av.
+**Skalldyr utenom kongekrabbe gir lite for alle båtene i spillet, også for denne:** noen hundrelapper til tusen kroner døgnet med tolv teiner, og enkelte uker i minus. Katamaranen er den båten som taper minst eller tjener noe på det; pengene ligger i kongekrabben i nord, og i juksa, line og garn ved siden av. På kongekrabbe tjener hun så godt som båten til 10,5 mill., men bare der. Stigen til havflåten over er regnet med 28 338 om dagen for henne, altså mer enn hun tjener, og er like lang.
+
+Hun fikk én køye til slutt (regelen i `vesseltest`: en båt med styrhus har køye). Målt med og uten på seks ruter ga den ikke mer inntekt; døgndrift krever to køyer.
 
 **Det som ble endret underveis:**
 
