@@ -1386,7 +1386,7 @@ Driftsplan 2: the day is the plan (26.10.2026, docs/planer/driftsplan-2/02-desig
   - 490 `p2Kits()`
   - 491 `plan2Check(o, st)`
 
-## `src/js/core/06h-plan2-engine.js` (820 linjer)
+## `src/js/core/06h-plan2-engine.js` (812 linjer)
 
 Driftsplan 2, part 2: the engine (26.10.2026, docs/planer/driftsplan-2/02-design.md chapter 2). It follows the day that planDay
 
@@ -1427,36 +1427,36 @@ Driftsplan 2, part 2: the engine (26.10.2026, docs/planer/driftsplan-2/02-design
 - **275** shelter without a search (part 3): back the way she came to the last place or port she passed, and from a place the kept leg to its
   - 278 `plan2Shelter(W, hsOver)`
   - 305 `plan2WxHome(o, H, wx)`
-  - 334 `plan2TakesIn()`
-  - 335 `plan2MeIn(o, b, H)`
-  - 355 `plan2Cut(o, why)`
-  - 367 `plan2RulesWhy(o, H, placesOnly)`
-  - 376 `plan2RulesOpenAt(o, H)`
-- **377** the engine: each minute, on each vessel (05-vessels.js calls it)
-  - 379 `plan2Step(H)`
-  - 388 `plan2Minute(o, H, b)`
-  - 411 `plan2Decide(o, H)`
-  - 442 `plan2MeRest(o, H)`
-  - 454 `plan2SkipGiven()`
-  - 464 `p2DayEnd(d)`
-  - 466 `plan2Boundary(o, H)`
-  - 488 `plan2Spent(o, H)`
-  - 498 `plan2NewDay(o, H)`
-  - 529 `plan2CostDay(o, r)`
-  - 532 `plan2Caught(o, tr)`
-  - 533 `plan2StatDay(o, d)`
-- **534** a trip: the steps from i0 to the next port call, as waypoints on the kept legs
-  - 535 `plan2Trip(o, D, i0)`
-  - 624 `plan2JobsHold()`
-  - 626 `plan2Go(o, H, i0)`
-  - 681 `plan2Sea(o, H)`
-  - 735 `plan2WorkStop(o, H, W, hs)`
-  - 746 `plan2WorkWait(o, H, wx, pts, port)`
-  - 757 `plan2Landed(pid, k)`
-  - 766 `plan2Report(pid, kg, total, landed)`
-  - 780 `plan2Bait(o, s)`
-  - 800 `plan2Egn(o, s)`
-  - 807 `plan2WatchTick(H)`
+  - 330 `plan2TakesIn()`
+  - 331 `plan2MeIn(o, b, H)`
+  - 351 `plan2Cut(o, why)`
+  - 363 `plan2RulesWhy(o, H, placesOnly)`
+  - 372 `plan2RulesOpenAt(o, H)`
+- **373** the engine: each minute, on each vessel (05-vessels.js calls it)
+  - 375 `plan2Step(H)`
+  - 384 `plan2Minute(o, H, b)`
+  - 407 `plan2Decide(o, H)`
+  - 438 `plan2MeRest(o, H)`
+  - 450 `plan2SkipGiven()`
+  - 460 `p2DayEnd(d)`
+  - 462 `plan2Boundary(o, H)`
+  - 481 `plan2Spent(o, H)`
+  - 491 `plan2NewDay(o, H)`
+  - 522 `plan2CostDay(o, r)`
+  - 525 `plan2Caught(o, tr)`
+  - 526 `plan2StatDay(o, d)`
+- **527** a trip: the steps from i0 to the next port call, as waypoints on the kept legs
+  - 528 `plan2Trip(o, D, i0)`
+  - 617 `plan2JobsHold()`
+  - 619 `plan2Go(o, H, i0)`
+  - 673 `plan2Sea(o, H)`
+  - 727 `plan2WorkStop(o, H, W, hs)`
+  - 738 `plan2WorkWait(o, H, wx, pts, port)`
+  - 749 `plan2Landed(pid, k)`
+  - 758 `plan2Report(pid, kg, total, landed)`
+  - 772 `plan2Bait(o, s)`
+  - 792 `plan2Egn(o, s)`
+  - 799 `plan2WatchTick(H)`
 
 ## `src/js/core/06i-plan2-sno.js` (235 linjer)
 
@@ -2794,34 +2794,25 @@ your own energy: a day at sea empties it, a night ashore fills it
   - 218 `wakeEarly(back)`
   - 230 `sleepDrift(H)`
 
-## `src/js/core/16-helm.js` (150 linjer)
+## `src/js/core/16-helm.js` (74 linjer)
 
 MANUAL HELM (the user's wish 03.10.2026)
 
 - **1** MANUAL HELM (the user's wish 03.10.2026)
-- **12** the engine between the lever and the screw (S1 of docs/planer/styr-selv.md, 22.12.2026)
-  - 20 `shaftStep(q, ord, h, C)`
-  - 32 `screwAt(P, n, u, out = {thr:0, cap:0})`
-  - 40 `helmLever(P, u)`
-- **45** her hull under the hand: the calibration's numbers (dynCal, Autonav's), with what Autonav's line does not need
-  - 65 `helmHull(cal, kg = 0)`
-  - 75 `helmRudder(cal, P)`
-  - 81 `helmPar(b, cal)`
-  - 87 `helmShaft(h)`
-  - 88 `helmOn()`
-  - 90 `simRate()`
-  - 91 `helmCan()`
-  - 93 `helmTake()`
-  - 103 `helmOff()`
-  - 105 `helmStep(dt)`
-  - 112 `helmPose(frac)`
-  - 121 `moorAll(p, r)`
-  - 133 `helmMoorable()`
-  - 137 `helmMoor()`
-  - 139 `helmCast()`
-  - 145 `helmCastDone(pid, kind)`
+  - 11 `helmOn()`
+  - 13 `simRate()`
+  - 14 `helmCan()`
+  - 16 `helmTake()`
+  - 26 `helmOff()`
+  - 29 `helmStep(dt)`
+  - 36 `helmPose(frac)`
+  - 45 `moorAll(p, r)`
+  - 57 `helmMoorable()`
+  - 61 `helmMoor()`
+  - 63 `helmCast()`
+  - 69 `helmCastDone(pid, kind)`
 
-## `src/js/core/16b-dyn.js` (1209 linjer)
+## `src/js/core/16b-dyn.js` (1200 linjer)
 
 HOW THE BOAT MOVES: a manoeuvring model (Fysikk 1; Jonas 18.10.2026)
 
@@ -2829,82 +2820,82 @@ HOW THE BOAT MOVES: a manoeuvring model (Fysikk 1; Jonas 18.10.2026)
   - 33 `dynHumpG(Fr)`
   - 35 `dynRes(P, u, capF = 1)`
   - 38 `dynPar(V)`
-  - 73 `dynInt(P, s, thr, rud, h, capF, E, tb, ts)`
-  - 121 `dynMove(s, h, E)`
-- **127** the stream (Ø9 F8b, docs/planer/fysikk-4-sjo-og-skrog.md F8)
-  - 137 `curSogF(C, hd, v)`
-  - 146 `curLegH(a, w, vKn, H)`
-  - 158 `dynSog(b = S.boat)`
-  - 165 `sailSogF(b = S.boat)`
-  - 169 `driftVec(b = S.boat)`
-  - 194 `dynThrEq(P, u, capF)`
-  - 196 `dynUeq(P)`
-- **197** the calibration: measured on the model itself, once a vessel
-  - 198 `dynTurn(P, V, u0 = V.vcruise * KN_MS)`
-  - 209 `dynAccel(P)`
-  - 215 `dynStops(P)`
-  - 220 `dynCal(key, sx = 1)`
-  - 244 `dynCalEng(base, sx, ck)`
-  - 251 `dynCalOf(b = S.boat)`
-  - 253 `dynCalRun(key, V, P, sx)`
-  - 270 `dynStopDist(cal, v)`
-  - 274 `dynVStop(cal, d)`
-- **275** the wind and the sea on her this tick (Fysikk 2)
-  - 288 `dynEnv(b, d, cal, H, dtG = 0)`
-- **327** squat, the bank and the shallow water (Ø9 F5, docs/planer/fysikk-4-sjo-og-skrog.md; Barrass, Norrbin, Schlichting)
-  - 333 `dynSquat(P, u, narrow)`
-  - 340 `dynShallowF(P, h, v)`
-  - 347 `dynWall(O, x, z, cap)`
-  - 360 `dynBankF(P, d0, gl, h)`
-  - 366 `dynBank(E, d, P, force)`
-  - 372 `dynBankAt(E, d, P, k, force)`
-  - 385 `keelClear(b = S.boat, H = S.t / 60)`
-- **389** contact: the hull against the piers, the breakwaters and the harbour units' quays (Fysikk 2)
-  - 404 `dynObsNear(X, Y, R, free)`
-  - 411 `dynInside(O, x, z)`
-  - 420 `dynContact(b, d, P, O)`
-- **447** with no way on: she drifts (Fysikk 2)
-  - 453 `dynDrift(type, p, H)`
-  - 492 `lieHelmCan(why)`
-  - 498 `lieTurn(type, hd, D, U, drogue)`
-  - 509 `gearBuoyNear(p)`
-  - 511 `gearLieCrew()`
-  - 514 `gearWatch(b)`
-  - 522 `lieDrift(H)`
-- **573** the state, in step with the boat the rest of the game reads
-  - 574 `dynState(b)`
-  - 585 `dynWrite(b, d)`
-  - 590 `dynCan()`
-  - 596 `dynLive()`
-  - 601 `dynPose()`
-  - 610 `dynRest()`
-  - 611 `dynLivePose(frac)`
-  - 613 `dynHaltNeed()`
-- **614** the tick
-  - 615 `dynTick(dt)`
-  - 629 `dynMinute(H, W)`
-- **636** by hand (16-helm.js): the throttle and the rudder into the model
-  - 637 `dynHelm(d, dtG)`
-- **659** the line she follows: out from the quay, the route's waypoints as the chart plotter draws them, to the harbour she ends in
-  - 661 `dynLineBuild(pl, dep)`
-  - 734 `dynLineNudge(P, wpAt, pl, iEnd, iOut, bz)`
-  - 753 `landPush(a, b, ok)`
-  - 771 `landSail(pl, b)`
-  - 789 `dynLineHarb(P, wpAt, pl, iEnd, iOut, iFrom, bz)`
-  - 872 `dynHandsPast(T, pl, L)`
-  - 883 `dynHandsOn(pl)`
-  - 885 `dynHands(T, k)`
-  - 891 `dynTight(T, c)`
-  - 905 `dynLineAt(T, s)`
-  - 911 `dynSeg(T, s)`
-  - 912 `dynSegHd(T, i)`
-  - 913 `dynLineProj(T, x, z, s0, back = 30)`
-  - 923 `dynLineHd(T, s, r0)`
-  - 930 `dynGroundAhead(T, s, look)`
-  - 946 `dynAvoid(d, P)`
-- **972** the autopilot
-  - 973 `dynAuto(d, dtG)`
-  - 1208 `dynTrackView()`
+  - 68 `dynInt(P, s, thr, rud, h, capF, E, tb, ts)`
+  - 113 `dynMove(s, h, E)`
+- **119** the stream (Ø9 F8b, docs/planer/fysikk-4-sjo-og-skrog.md F8)
+  - 129 `curSogF(C, hd, v)`
+  - 138 `curLegH(a, w, vKn, H)`
+  - 150 `dynSog(b = S.boat)`
+  - 157 `sailSogF(b = S.boat)`
+  - 161 `driftVec(b = S.boat)`
+  - 186 `dynThrEq(P, u, capF)`
+  - 188 `dynUeq(P)`
+- **189** the calibration: measured on the model itself, once a vessel
+  - 190 `dynTurn(P, V, u0 = V.vcruise * KN_MS)`
+  - 201 `dynAccel(P)`
+  - 207 `dynStops(P)`
+  - 212 `dynCal(key, sx = 1)`
+  - 236 `dynCalEng(base, sx, ck)`
+  - 243 `dynCalOf(b = S.boat)`
+  - 245 `dynCalRun(key, V, P, sx)`
+  - 262 `dynStopDist(cal, v)`
+  - 266 `dynVStop(cal, d)`
+- **267** the wind and the sea on her this tick (Fysikk 2)
+  - 280 `dynEnv(b, d, cal, H, dtG = 0)`
+- **319** squat, the bank and the shallow water (Ø9 F5, docs/planer/fysikk-4-sjo-og-skrog.md; Barrass, Norrbin, Schlichting)
+  - 325 `dynSquat(P, u, narrow)`
+  - 332 `dynShallowF(P, h, v)`
+  - 339 `dynWall(O, x, z, cap)`
+  - 352 `dynBankF(P, d0, gl, h)`
+  - 358 `dynBank(E, d, P, force)`
+  - 364 `dynBankAt(E, d, P, k, force)`
+  - 377 `keelClear(b = S.boat, H = S.t / 60)`
+- **381** contact: the hull against the piers, the breakwaters and the harbour units' quays (Fysikk 2)
+  - 396 `dynObsNear(X, Y, R, free)`
+  - 403 `dynInside(O, x, z)`
+  - 412 `dynContact(b, d, P, O)`
+- **439** with no way on: she drifts (Fysikk 2)
+  - 445 `dynDrift(type, p, H)`
+  - 484 `lieHelmCan(why)`
+  - 490 `lieTurn(type, hd, D, U, drogue)`
+  - 501 `gearBuoyNear(p)`
+  - 503 `gearLieCrew()`
+  - 506 `gearWatch(b)`
+  - 514 `lieDrift(H)`
+- **565** the state, in step with the boat the rest of the game reads
+  - 566 `dynState(b)`
+  - 577 `dynWrite(b, d)`
+  - 582 `dynCan()`
+  - 588 `dynLive()`
+  - 593 `dynPose()`
+  - 602 `dynRest()`
+  - 603 `dynLivePose(frac)`
+  - 605 `dynHaltNeed()`
+- **606** the tick
+  - 607 `dynTick(dt)`
+  - 621 `dynMinute(H, W)`
+- **628** by hand (16-helm.js): the throttle and the rudder into the model
+  - 629 `dynHelm(d, dtG)`
+- **650** the line she follows: out from the quay, the route's waypoints as the chart plotter draws them, to the harbour she ends in
+  - 652 `dynLineBuild(pl, dep)`
+  - 725 `dynLineNudge(P, wpAt, pl, iEnd, iOut, bz)`
+  - 744 `landPush(a, b, ok)`
+  - 762 `landSail(pl, b)`
+  - 780 `dynLineHarb(P, wpAt, pl, iEnd, iOut, iFrom, bz)`
+  - 863 `dynHandsPast(T, pl, L)`
+  - 874 `dynHandsOn(pl)`
+  - 876 `dynHands(T, k)`
+  - 882 `dynTight(T, c)`
+  - 896 `dynLineAt(T, s)`
+  - 902 `dynSeg(T, s)`
+  - 903 `dynSegHd(T, i)`
+  - 904 `dynLineProj(T, x, z, s0, back = 30)`
+  - 914 `dynLineHd(T, s, r0)`
+  - 921 `dynGroundAhead(T, s, look)`
+  - 937 `dynAvoid(d, P)`
+- **963** the autopilot
+  - 964 `dynAuto(d, dtG)`
+  - 1199 `dynTrackView()`
 
 ## `src/js/core/16e-anvtreff.js` (60 linjer)
 

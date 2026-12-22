@@ -9009,19 +9009,6 @@
 2026-12-20 20:09	codex/893-kystdogn-lokalt	297bc4e56+	driftsplan2test	FEIL	900	lite	alene	gikk ut på tid
 2026-12-20 21:55	HEAD	aee2b49	havplantest	OK	1275	lite	alene	
 2026-12-21 20:00	claude/quirky-cray-uovmi9	929f091+	romjultest	OK	158	lite	alene	
-2026-12-22 13:21	claude/gracious-davinci-lwn719	e57b79b+	helmtest	OK	27	lite	samtidig	
-2026-12-22 13:24	claude/gracious-davinci-lwn719	e57b79b+	dyntest	FEIL	255	lite	samtidig	FEIL the tactical diameter is under 7.5 lengths and the advance under 7 (IMO asks 5 and 4.5 of ships over 100 m; the planing boats and the big ones run wide int
-2026-12-22 13:27	claude/gracious-davinci-lwn719	e57b79b+	farttest	OK	385	lite	samtidig	
-2026-12-22 13:27	claude/gracious-davinci-lwn719	e57b79b+	hulltest	FEIL	64	lite	samtidig	FEIL 7a. by hand into the ferry: the contact in the manoeuvring model's steps, damage to your hull, and to hers when her blow is a knot or more  [{"id": "ferje"
-2026-12-22 13:38	claude/gracious-davinci-lwn719	e57b79b+	dyntest	FEIL	253	lite	alene	FEIL the tactical diameter is under 7.5 lengths and the advance under 7 (IMO asks 5 and 4.5 of ships over 100 m; the planing boats and the big ones run wide int
-2026-12-22 13:52	claude/gracious-davinci-lwn719	1942706+	helmtest	OK	27	lite	samtidig	
-2026-12-22 13:56	claude/gracious-davinci-lwn719	1942706+	dyntest	FEIL	255	lite	samtidig	FEIL the tactical diameter is under 7.5 lengths and the advance under 7 (IMO asks 5 and 4.5 of ships over 100 m; the planing boats and the big ones run wide int
-2026-12-22 13:59	claude/gracious-davinci-lwn719	ed13d42	farttest	FEIL	428	lite	samtidig	FEIL én linje i dagboka om passeringen, med havna
-2026-12-22 13:59	claude/gracious-davinci-lwn719	ed13d42	hulltest	FEIL	63	lite	samtidig	FEIL 7a. by hand into the ferry: the contact in the manoeuvring model's steps, damage to your hull, and to hers when her blow is a knot or more  [{"id": "ferje"
-2026-12-22 14:06	claude/gracious-davinci-lwn719	ed13d4219+	helmtest	OK	27	lite	samtidig	
-2026-12-22 14:10	claude/gracious-davinci-lwn719	ed13d4219+	dyntest	FEIL	256	lite	samtidig	FEIL the tactical diameter is under 7.5 lengths and the advance under 7 (IMO asks 5 and 4.5 of ships over 100 m; the planing boats and the big ones run wide int
-2026-12-22 14:16	claude/gracious-davinci-lwn719	ed13d4219+	farttest	OK	383	lite	alene	
-2026-12-22 14:17	claude/gracious-davinci-lwn719	ed13d4219+	hulltest	FEIL	69	lite	alene	FEIL 7a. by hand into the ferry: the contact in the manoeuvring model's steps, damage to your hull, and to hers when her blow is a knot or more  [{"id": "ferje"
 2026-12-22 11:12	claude/serene-goldberg-0yyn7f	50dfd7f+	trip2	FEIL	142	lite	samtidig	avsluttet med kode 1
 2026-12-22 11:12	claude/serene-goldberg-0yyn7f	50dfd7f+	lybtest	OK	38	lite	samtidig	
 2026-12-22 11:12	claude/serene-goldberg-0yyn7f	50dfd7f+	fleet2test	OK	37	lite	samtidig	
@@ -9046,7 +9033,6 @@
 2026-12-22 13:36	claude/serene-goldberg-0yyn7f	54ff2c669+	autonavtest	OK	32	lite	samtidig	
 2026-12-22 13:46	claude/serene-goldberg-0yyn7f	54ff2c669+	routetest	OK	44	lite	alene	
 2026-12-22 13:46	claude/serene-goldberg-0yyn7f	54ff2c669+	driftsplan2test	FEIL	86	lite	alene	FEIL S2 three strings stand at the end, and the catch was landed on day 2 and 3 [[['g2', 6], ['g3', 6]], [('2028-03-06', 9), ('2028-03-07', 243), ('2028-03-08',
-2026-12-22 14:26	claude/gracious-davinci-lwn719	32a55d017	helmtest	OK	26	lite	alene	
 2026-12-22 14:04	claude/serene-goldberg-0yyn7f	8a2deff74	colregtest	OK	734	lite	samtidig	
 2026-12-22 14:04	claude/serene-goldberg-0yyn7f	8a2deff74	boottest	OK	11	lite	samtidig	
 2026-12-22 14:11	claude/serene-goldberg-0yyn7f	bdd92f9e2	fleet2test	OK	23	lite	samtidig	
