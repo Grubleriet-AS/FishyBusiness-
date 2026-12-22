@@ -766,10 +766,10 @@ Valg 30 (Jonas 10.11.2026: «V1 C / V2 A / V3 A»): to skip fra samme skript, `t
 | Tapt redskap | Fiskeridirektoratet, «Meld tapt redskap» | Meldes til Kystvakten med type, mengde og posisjon |
 | Kongekrabbe | Fiskeridirektoratet J-136-2026 og J-138-2026; Råfisklagets minstepriser fra 5.10.2026 og prisstatistikk; Havforskningsinstituttets tokt 2023–2026 | Kvoteområde øst for 26° Ø for Finnmark. Fritt fiske vest for linja uten kvote og minstemål, alt skal landes. Stengt 1.–9.11 ved Nordkapp. Minstepris for levende krabbe per klasse, død krabbe 0 kr. Nesten ingen i Troms, mest vest for Nordkapp og i kvoteområdet |
 | Line | Store norske leksikon, «line» | Ca. 300 kroker per stamp bankline og 700 hyseline. Snøreline står 3–4 t, annen line over natta |
-| Deltakelse | Deltakerforskriften 2025/2026 (Lovdata) | Eier med ≥ 50 % i båt i lukket gruppe gjør at andre båter ikke kan være i åpen gruppe. Eier med båt i åpen gruppe kan ikke ha flere der |
+| Deltakelse | Deltakerforskriften for 2026, J-66-2026 §§ 6 og 13 (lest på fiskeridir.no 22.12.2026; gjelder til 31.12.2026, så J-242-2026 for 2027). Spillet viste til J-30-2026, som var kvoteforskriften, til 22.12.2026; `handbok.test.mjs` vokter nummeret | Eier med ≥ 50 % i båt i lukket gruppe gjør at andre båter ikke kan være i åpen gruppe, også når eieren selv er om bord. Eier med båt i åpen gruppe kan ikke ha flere der |
 | Eier om bord | Fiskeridirektoratets høringsnotat 26.03.2026 | I åpen gruppe må eieren selv være høvedsmann om bord (unntak ved sykdom, graviditet med mer) |
 | Én båt | NFD pressemelding 19.12.2025 | «Ein person, ein båt, ein kvote» |
-| Bifangst uten adgang | J-161-2026 § 35 (sjekket 04.10.2026) | Høyst 10 % torsk, hyse og sei samlet per landing, og høyst 2 t torsk |
+| Bifangst uten adgang | J-209-2026 § 35 (sjekket 22.12.2026; samme ordlyd som J-161-2026) | Høyst 10 % torsk, hyse og sei samlet per landing, og høyst 2 t torsk |
 | Kveite | Høstingsforskriften § 39, 2026 | Fredet 20.12–20.4, 84 cm / 7,2 kg, slippes over 200 cm |
 | Minstepriser | Råfisklaget: dynamiske minstepriser for torsk, hyse og sei, og rundskriv 13/2026 for de andre artene (21.09–13.12.2026, kontrollert 24.10.2026) | Se `SPECIES.cls` |
 | Priser og sesong | Råfisklaget, salgsstatistikk 2025 | Troms-sonen, fersk |
