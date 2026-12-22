@@ -103,7 +103,7 @@ Jonas 22.12.2026 (V1): «båtene må kunne gå "like fort" som de gjør i dag, m
 - **Fra og til Autonav:** tar du roret, glir tempoet ned over et par sekunder. Får Autonav henne tilbake, glir det opp til klokkas over fem (`paceFree`).
 - **Lukket spill:** minuttsteget som tar igjen tiden, slipper roret (`helmLeave`). Motoren går i fri, dekksdagboka sier «Ingen står ved roret», og hun driver etter reglene for en båt som ligger stille (`lieDrift`), også at mannskapet holder henne unna land. Før sto hun helt stille.
 - **Skjult fane:** roret midtskips og gassen i fri med en gang, før lagringen (`helmHidden`, kalt fra `ui/08-actions.js`). Hun glir på farten hun har og slippes når den er ute av henne.
-- **De andre** får farten hennes i sin egen tid (`seenKn`: knop ganger `boatRate()` over `simRate()`), både i rapporten hvert 15. sekund og i reléet, så båten hos dem føres dit hun er. Varslene om sammenstøt (`sjvOwn`) bruker den samme. Fartsgrensa, HUD-en og loggen viser ekte knop.
+- **De andre** får farten hennes i sin egen tid (`seenKn`: knop ganger `boatRate()` over `simRate()`), både i rapporten hvert 15. sekund og i reléet, så båten hos dem føres dit hun er. Varslene om sammenstøt (`sjvOwn().v`) bruker den samme; tåkesignalet hennes går etter farten gjennom vannet (`sjvOwn().kn`). Hos de andre står hun derfor med lavere fart enn på sin egen HUD når hun går sakte, og hun gir to støt i tåke der når hun går under tre knop. Fartsgrensa, HUD-en og loggen viser ekte knop.
 - **Test:** `tests/unit/baatempo.test.mjs` (alle femten båttypene gjennom `dynTick`), og første punkt etter «Kast loss» i `helmtest.py`.
 
 ## 5.58 Fysikk 1: manøvreringsmodellen (Jonas 18.10.2026: «fullverdig fysikkmotor til båtene»)
