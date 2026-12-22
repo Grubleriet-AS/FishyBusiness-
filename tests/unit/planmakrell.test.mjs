@@ -29,5 +29,12 @@ export default function (t){
   // a new quota year: the harp again
   q.makrell = 0; const free = oth(); t.ok(free.every(v => v > 0), 'markkroker, høyt i sjøen og kveitepilk med kvote igjen: makrellen teller', free);
   t.eq(full, free, 'de samme med full kvote: søket er som før'); t.eq(ashore, free, 'og med deg i land'); t.eq(big, free, 'og på en båt på 15 m');
-  plan3JigWatch(o); t.eq([S.target, plan3SokNeed(o, plan2State(o)).length], ['makrell', ids.length], 'ny kvote: harpa igjen, og et nytt søk');
+  // with quota left a harp plan is as before (the control of #953): the tackle is the departure's to put back (plan2Go, plan3Target), no place
+  // is marked for a new search, and the search weighs the mackerel with the mark hooks when you are ashore
+  const idle = () => { plan3JigWatch(o); return [S.target, o.places.some(x => x.move), plan3SokNeed(o, plan2State(o)).length]; };
+  S.target = 'mix'; t.eq([idle(), plan3Tackle(o)], [['mix', false, 0], 'makrell'], 'ny kvote: harpa igjen fra avgangen, uten nytt søk'); for (const x of o.places) x.move = false;
+  S.target = 'hoyt'; t.eq([idle(), plan3Tackle(o)], [['hoyt', false, 0], 'makrell'], 'ledig kvote, du bytter utstyr for hånd: plassene står'); for (const x of o.places) x.move = false;
+  S.target = 'makrell'; S.me = 'ikke-' + S.cur; t.eq([idle(), plan3Tackle(o)], [['makrell', false, 0], 'mark'], 'ledig kvote, du går i land: plassene står'); for (const x of o.places) x.move = false;
+  t.near(plan3Take(o, H).makrell || 0, 0.15, 1e-9, 'og søket teller makrellen med markkrokenes 0,15');
+  S.target = 'mix'; S.me = S.cur; t.eq([idle(), plan3Tackle(o)], [['mix', false, 0], 'makrell'], 'ledig kvote, du går om bord igjen: plassene står');
 }
