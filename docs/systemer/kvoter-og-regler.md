@@ -586,6 +586,26 @@ Bestillingen (steg 68 i `docs/planer/koen.md`, fra backloggen «Regelmotoren sø
 
 **Tilbakerulling:** en sluttseddel med raden `nsjo3` eller `skag3` har en grunn den forrige versjonen ikke kjenner (som `byc5` fra Ø10b hadde); rulles spillet tilbake, feiler visningen av akkurat den seddelen i den gamle siden.
 
+## 5.28f Snurrevad: reglene og ringen (SN1, steg 278, 22.12.2026)
+
+Planen med kildene, tabellen over reglene og målingen: `docs/planer/snurrevad.md`. **Ingen spiller har snurrevad ennå:** ingenting kaller ringen, og ingen vare, rigg eller knapp er laget. Det eneste en spiller merker, er at garn og line får riktig beskjed i line- og snurrevadfeltene i Lofoten (patchnotatet `lofotfelt-221226`).
+
+**Reglene** (`rulesAt` i `core/03e-rules.js` med `gear:'snurrevad'`):
+- **Nye felter i spørsmålet:** `wid` (største bredde, m) og `rom` (lasterom, m³). Mangler ett av dem, er svaret nei innenfor fjordlinjene, for unntaket i § 32 d krever dokumenterte mål. Grensene er `RU_SNV` (11 m, 4,5 m, 20 m³).
+- **Nøklene:** `snvf` og `snvfd` (fjordlinjene, og unntaket), `snvl` (lokalt forbud), `snvnl` (natt i Nordland), `snv50a`, `snvg` (redskapets mål innenfor 4 nm), `snvb` (breiflabb), `snvn` (torsk kl. 20–06 i Lofotfisket), `snvu` (uer), `lofotl`, `lofots` og `lofotv` (linefelt, snurrevadfelt og felleshav). `lofot` (redskap om bord kl. 10–17) gis bare i felleshavene, ikke lenger i line- og snurrevadfeltene.
+- **Snurrevad er et konvensjonelt redskap** (`RU_CONV`), så J-209-2026 § 32 gjelder, men § 31 svarer ikke for den (unntakene der holder snurrevad utenfor).
+- **De lokale forbudene** (`ruSnvLokal`, `RU.lokal`): 71 fjorder og Nordland fylke. `a` sier hva som er forbudt: `alt`, `np` (alt unntatt sild, brisling og makrell), `torsk`, `tid` (bare om dagen) og `natt`. De gjelder også breisjarken.
+- **Klokkeslettene** gjelder timen i spørsmålet (`H`), på spillets klokke.
+- **Lengdegrensene** i § 50 a og § 41 står i `RU_LEN` med de andre (`lenarea.test.mjs` vokter at `rulesAt` ikke har egne).
+
+**Kartdataene** (`lokal` i `rules.json`, 18,5 kB): `tools/rules/lokal.py` har linjene fra forskriftene og tegner områdene mot spillets kystlinje (50 m). Hver linje er en vegg, og området er sjøen på innsiden. Lekker en linje, stopper skriptet uten å skrive noe. Nordland er fylkesflata fra Kartverket. `regler.py` tar dem med når alt lages på nytt. Alene: `python3 tools/rules/lokal.py`, rundt 10 s.
+
+**Ringen** (`core/10g-snurrevad.js`): `snvPlace(p, h, q)` legger ringen fra bøya på kursen `h` med tauet båten kan bruke der (880 m, 1 100 m innenfor linja Lofotodden–Landegode i Lofotfisket, ellers 1 980 m), og `snvCheck(ring, q)` gir grunnene til nei: `kart`, `land`, `grunt`, `dypt`, `bratt`, en regel et sted langs tauet, `tau` eller `redskap` (0,2 nm fra redskap i sjøen, 0,5 nm i 00–03 og 00–04).
+
+**Leserne:** ingen av dem som spør `rulesAt` i dag, sender `wid` eller `rom`. Kartlaget, statuslinja og ruta (`ruLayerTail`, `ruNow`, `ruWpMsg`) husker svaret uten timen, og må ha den med når redskapet kan brukes (står i `docs/planer/start/279.md`).
+
+**Tester:** `tests/unit/snurrevad.test.mjs` (hver rad i tabellen, de lokale forbudene og ringen). Målingen og stikkprøven: `tools/kalibrering/snurrevad_lov.mjs`.
+
 ## 5.29 Regler-appen, statuslinja og regellaget (R3 av regelplanen, 05.10.2026)
 
 Jonas: «mange som skal spille dette har kanskje ikke så mye erfaring med fiskeri fra før, så vi blir nødt til å lage en intuitiv løsning der hvordan vi skal vise og lære dem hvilke regelverk som gjelder».
