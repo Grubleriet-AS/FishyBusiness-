@@ -313,21 +313,21 @@ def main():
             return jS("select liv from public.presence where player_id = '%s'" % w['sub'])
         F['prod'] = jS("select kind || '|' || price_nok || '|' || active || '|' || (data ->> 'k') from public.products where id = 'des_julflagg'"); F['quote'] = jQ('des_julflagg', FA)
         # (five hatches, none of them the flags' own of 29.12: no flag, and the others are not shown one)
-        F['five'] = [gi(d, 'user_01JULA').get('ok') for d in ('2026-12-24', '2026-12-25', '2026-12-26', '2026-12-27', '2026-12-28')] + [fEnt('user_01JULA'), fLiv(FA, 'f:JUL.vimpel')]
+        F['five'] = [gi(d, 'user_01JULA').get('ok') for d in ('2026-12-24', '2026-12-25', '2026-12-26', '2026-12-27', '2026-12-28')] + [fEnt('user_01JULA'), fLiv(FA, 'f:JUL.nisse')]
         # (the sixth: the flag, once, and the seventh changes nothing; the game is told with what the account owns; the others see the
         # Christmas flag, and no nation's flag or house flag with it)
         F['six'] = [gi('2026-12-30', 'user_01JULA').get('ok'), fEnt('user_01JULA'), gi('2026-12-31', 'user_01JULA').get('ok'), fEnt('user_01JULA')]
         F['told'] = ['des_julflagg' in jJ("select public.tm_hello('{}')", FA, 'authenticated').get('owned', []), 'des_julflagg' in jJ("select public.shop_state()", FA, 'authenticated').get('owned', [])]
-        F['seen'] = [fLiv(FA, 'f:JUL.vimpel'), fLiv(FA, 'f:JUL.rekt'), fLiv(FA, 'f:SE.vimpel'), fLiv(FA, 'f:LOGO.rekt')]
+        F['seen'] = [fLiv(FA, 'f:JUL.nisse'), fLiv(FA, 'f:JUL.rekt'), fLiv(FA, 'f:SE.vimpel'), fLiv(FA, 'f:LOGO.rekt')]
         # (the flags alone, the hatch of 29.12: a nation's flag and not the Christmas flag; an account with neither is shown with none)
-        F['flagg'] = [gi('2026-12-29', 'user_01JULB').get('ok'), fEnt('user_01JULB'), fLiv(FB, 'f:JUL.vimpel'), fLiv(FB, 'f:SE.vimpel'), fLiv(FC, 'f:JUL.vimpel;f:SE.rekt')]
+        F['flagg'] = [gi('2026-12-29', 'user_01JULB').get('ok'), fEnt('user_01JULB'), fLiv(FB, 'f:JUL.nisse'), fLiv(FB, 'f:SE.vimpel'), fLiv(FC, 'f:JUL.nisse;f:SE.rekt')]
         F['deny'] = [sql("select public.jul_flagg()", FA, 'authenticated', expect_err=True)[0], jS("select count(*) from pg_trigger where tgname = 'jul_flagg' and not tgisinternal")]
         # (those who had six before the file was run: their rows taken away, as it was before the file, and the file run again, twice)
         jS("delete from public.entitlements where product_id = 'des_julflagg'"); F['gone'] = fEnt('user_01JULA')
         jfMig = os.path.join(ROOT, 'supabase', 'migrations', '20261222100000_juleflagg.sql')
         F['run'] = [run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', jfMig).returncode for _ in (0, 1)] if os.environ.get('SQL_JULF') != '0' else []
         F['back'] = [fEnt('user_01JULA'), fEnt('user_01JULB'), fEnt('user_01JULC'), jS("select coalesce(string_agg(player_id, ',' order by player_id), '') from public.entitlements where product_id = 'des_julflagg'")]
-        F['seen2'] = fLiv(FA, 'f:JUL.vimpel')
+        F['seen2'] = fLiv(FA, 'f:JUL.nisse')
         sql("delete from public.grants where player_id in ('user_01JULA', 'user_01JULB', 'user_01JULC'); delete from public.players where id in ('user_01JULA', 'user_01JULB', 'user_01JULC')")
         jIds = "('user_01JUL0', 'user_01JUL1', 'user_01JUL2', 'user_01JUL3', 'user_01JUL4', 'user_01JUL5', 'user_01JUL6', 'user_01JUL7', '%s')" % JG['sub']
         sql("delete from public.grants where player_id in %s; delete from public.purchases where id in ('cs_jst1', 'cs_jjul') or player_id in %s; delete from public.players where id in %s" % (jIds, jIds, jIds))
@@ -348,9 +348,9 @@ def main():
               'Romjula: each hatch is one grant with no purchase, marked as a gift and with its date, the flags of 29.12 are an entitlement too, and so is the Christmas flag for the account that opened them all (steg 271)', JU['gr'], JU['ent'])
         print(ok(F['prod'] == 'skin|0|false|julflagg' and F['quote'] is True and F['five'] == [True] * 5 + ['', 'h:gul;m:T.1.LK']), 'Juleflagget: the product is a skin that is not sold, and an account with five hatches has no flag and is shown with none', F['prod'], F['quote'], F['five'])
         print(ok(F['six'] == [True, 'des_julflagg/jul:6', True, 'des_julflagg/jul:6'] and F['told'] == [True, True]), 'Juleflagget: the sixth hatch gives the flag, once (the seventh changes nothing), and the game is told with what the account owns (tm_hello, shop_state)', F['six'], F['told'])
-        print(ok(F['seen'] == ['h:gul;f:JUL.vimpel;m:T.1.LK', 'h:gul;f:JUL.rekt;m:T.1.LK', 'h:gul;m:T.1.LK', 'h:gul;m:T.1.LK']), 'Juleflagget: the others see it on the boat of the account that owns it, without the flags bought: no nation\'s flag and no house flag with it', F['seen'])
+        print(ok(F['seen'] == ['h:gul;f:JUL.nisse;m:T.1.LK', 'h:gul;f:JUL.rekt;m:T.1.LK', 'h:gul;m:T.1.LK', 'h:gul;m:T.1.LK']), 'Juleflagget: the others see it on the boat of the account that owns it, without the flags bought: no nation\'s flag and no house flag with it', F['seen'])
         print(ok(F['flagg'] == [True, 'des_flagg/jul:2026-12-29', 'h:gul;m:T.1.LK', 'h:gul;f:SE.vimpel;m:T.1.LK', 'h:gul;m:T.1.LK'] and F['deny'] == [True, '1']), 'Juleflagget: an account with the flags and not the Christmas flag flies a nation\'s and not it, an account with neither flies none, and the trigger\'s function is no one\'s to call', F['flagg'], F['deny'])
-        print(ok(F['gone'] == '' and F['run'] == [0, 0] and F['back'] == ['des_julflagg/jul:6', 'des_flagg/jul:2026-12-29', '', 'user_01JUL1,user_01JULA'] and F['seen2'] == 'h:gul;f:JUL.vimpel;m:T.1.LK'), 'Juleflagget: the accounts that had six hatches when the file is run get the flag from it (run twice), and no one else', F['gone'], F['run'], F['back'], F['seen2'])
+        print(ok(F['gone'] == '' and F['run'] == [0, 0] and F['back'] == ['des_julflagg/jul:6', 'des_flagg/jul:2026-12-29', '', 'user_01JUL1,user_01JULA'] and F['seen2'] == 'h:gul;f:JUL.nisse;m:T.1.LK'), 'Juleflagget: the accounts that had six hatches when the file is run get the flag from it (run twice), and no one else', F['gone'], F['run'], F['back'], F['seen2'])
         print(ok(JU['tl'] == sorted(DAYS) and JU['ss'] == [sorted(DAYS), True] and JU['lop'] == '2'), 'Romjula: the game is told the hatches opened (tilbud_state), gets the gifts from shop_state with the flags as owned, and the race counts the Turbotrim', JU['tl'], JU['ss'], JU['lop'])
         print(ok(JU['now'] == [True, True] and JU['guest'] == 'guest' and JU['deny'] == [True, True, True]), 'Romjula: today\'s hatch goes by the date in Norway (opened inside the calendar, refused outside it), a guest opens none, and the inner function, the table and an unsigned call are refused', today, JU['now'], JU['guest'], JU['deny'])
         A = {'sub': 'user_01AAA', 'role': 'authenticated'}; B = {'sub': 'user_01BBB', 'role': 'authenticated'}

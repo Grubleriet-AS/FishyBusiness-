@@ -17,7 +17,7 @@ var PAINT = (() => {
     reg:['Ønskenummer', 'Own number', 'Velg løpenummeret i registreringsmerket selv.', 'Choose the serial number in the registration mark yourself.'],
     logo:['Rederilogo', 'Company logo', 'Logoen på skroget midtskips og som rederiflagg på alle båtene dine. Lag den av et tegn, bokstaver og to farger, eller last opp et eget bilde.',
       'The logo on the hull midships and as the house flag on all your boats. Make it from a sign, letters and two colours, or upload a picture of your own.'],
-    julflagg:['Juleflagget', 'The Christmas flag', 'En vimpel til den som åpnet seks luker i romjulskalenderen 2026.', 'A pennant for those who opened six hatches in the Christmas calendar of 2026.'],
+    julflagg:['Juleflagget', 'The Christmas flag', 'En nisse i flaggstanga til den som åpnet seks luker i romjulskalenderen 2026.', 'A nisse on the flagpole for those who opened six hatches in the Christmas calendar of 2026.'],
     navn:['Navnet', 'The name', 'Skriften og fargen på navnet på styrhuset og hekken. Kjøpt én gang kan du bruke det på alle båtene dine. Registreringsmerket og kallesignalet står i svart eller hvitt, som loven sier.',
       'The lettering and colour of the name on the wheelhouse and the transom. Bought once, you can use it on all your boats. The registration mark and the call sign stay black or white, as the law says.']};
   const LGNAME = {anker:['Anker', 'Anchor'], fisk:['Fisk', 'Fish'], bolge:['Bølger', 'Waves'], stjerne:['Stjerne', 'Star'], ring:['Ring', 'Ring'], kompass:['Kompassrose', 'Compass rose']};
@@ -27,7 +27,7 @@ var PAINT = (() => {
   const DNOK = 29, NOK = {flagg:19, reg:29, logo:49, navn:29}, nok = k => NOK[k] || DNOK;
   const SHAPE = {rekt:['Rektangel', 'Rectangle'], vimpel:['Vimpel', 'Pennant'], splitt:['Splitt', 'Swallowtail']};
   // the flags as small pictures for the picker, drawn once
-  const FPIC = {}; const fpic = (code, shape) => { const k = code + '|' + shape; if (!FPIC[k]){ const cv = document.createElement('canvas'); cv.width = 64; cv.height = 47; flagCanvas(cv, code, shape); FPIC[k] = cv.toDataURL(); } return FPIC[k]; };
+  const FPIC = {}; const fpic = (code, shape) => { const k = code + '|' + shape; if (!FPIC[k]){ const cv = document.createElement('canvas'); cv.width = shape === 'nisse' ? 192 : 64; cv.height = shape === 'nisse' ? 87 : 47; flagCanvas(cv, code, shape); FPIC[k] = cv.toDataURL(); } return FPIC[k]; };
   const flagCh = (b, p) => { const a = flagOf(p), c = flagOf(b.liv); return a.code !== c.code || a.shape !== c.shape; };
   const flagFree = p => { const f = flagOf(p); return f.code === 'NO' && f.shape === 'rekt'; };
   // a flag the player may fly: Norway's rectangle; any nation with the flags; the house flag with the logo; a won flag (the Christmas
@@ -37,7 +37,7 @@ var PAINT = (() => {
   const wonFlag = k => FLAGS[k] && FLAGS[k][3] ? FLAGS[k][3] : null, flagShown = k => !wonFlag(k) || owned(wonFlag(k).own) || (typeof julForst === 'function' && julForst());
   // the line under a won flag: yours, or how far there is to it (the Christmas flag: the hatches opened of the six, core/03t-tilbud.js
   // julFlagg; it is tried on the boat like any flag and stays on her only when it is won)
-  const wonNote = k => { const X = wonFlag(k); if (owned(X.own)) return L('Juleflagget er ditt: du åpnet seks luker i romjulskalenderen. Det er en vimpel, og følger deg på alle båtene dine.', 'The Christmas flag is yours: you opened six hatches in the Christmas calendar. It is a pennant, and it is yours on all your boats.');
+  const wonNote = k => { const X = wonFlag(k); if (owned(X.own)) return L('Juleflagget er ditt: du åpnet seks luker i romjulskalenderen. Nissen henger i flaggstanga på alle båtene dine.', 'The Christmas flag is yours: you opened six hatches in the Christmas calendar. The nisse hangs on the flagpole on all your boats.');
     const n = typeof julApnet === 'function' ? julFlagg(julApnet(), julDag(worldNow())).n : 0;
     return L('Juleflagget kan ikke kjøpes. Du får det når du har åpnet ' + JUL.flagg + ' luker i romjulskalenderen i Kaiboden. Du har åpnet ' + n + '.', 'The Christmas flag cannot be bought. It is yours when you have opened ' + JUL.flagg + ' hatches in the Christmas calendar in Kaiboden. You have opened ' + n + '.'); };
   const price = b => Math.max(1500, Math.round((VESSELS[b.type].price || 0) * 0.01 / 100) * 100);
@@ -123,11 +123,11 @@ var PAINT = (() => {
     { const f = flagOf(pre), has = owned('flagg'), N = DNAME.flagg;
       h.push('<div class="ph-card pnt-d"><h4>' + L(N[0], N[1]) + '<span class="pnt-own">' + (has ? L('Dine', 'Yours') : realKr(nok('flagg'))) + '</span></h4><p class="ph-note">' + L(N[2], N[3]) + '</p>' +
         '<div class="pnt-flags">' + ((pre.logo !== undefined ? pre.logo : S.logo) ? '<button class="pnt-fl' + (f.code === 'LOGO' ? ' on' : '') + '" data-pa="pntf" data-k="LOGO" title="' + L('Rederiflagg', 'House flag') + '" aria-label="' + L('Rederiflagg', 'House flag') + '"><img alt="" src="' + logoPic(pre.logo !== undefined ? pre.logo : S.logo) + '"></button>' : '') + Object.keys(FLAGS).filter(flagShown).sort((a, c) => !!wonFlag(c) - !!wonFlag(a)).map(k => { const X = wonFlag(k), lock = X && !owned(X.own);   // (a won flag first, where it is seen)
-          return '<button class="pnt-fl' + (k === f.code ? ' on' : '') + (lock ? ' laas' : '') + '" data-pa="pntf" data-k="' + k + '" title="' + L(FLAGS[k][0], FLAGS[k][1]) + '" aria-label="' + L(FLAGS[k][0], FLAGS[k][1]) + (lock ? L(' (ikke vunnet)', ' (not won)') : '') + '"><img alt="" src="' + fpic(k, X ? X.shape : 'rekt') + '"></button>'; }).join('') + '</div>' +
+          return '<button class="pnt-fl' + (X ? ' won' : '') + (k === f.code ? ' on' : '') + (lock ? ' laas' : '') + '" data-pa="pntf" data-k="' + k + '" title="' + L(FLAGS[k][0], FLAGS[k][1]) + '" aria-label="' + L(FLAGS[k][0], FLAGS[k][1]) + (lock ? L(' (ikke vunnet)', ' (not won)') : '') + '"><img alt="" src="' + fpic(k, X ? X.shape : 'rekt') + '"></button>'; }).join('') + '</div>' +
         '<p class="pnt-name"><b>' + (f.code === 'LOGO' ? L('Rederiflagg', 'House flag') : L(FLAGS[f.code][0], FLAGS[f.code][1])) + '</b></p>' +
         (wonFlag(f.code) ? '<p class="pnt-won">' + wonNote(f.code) + '</p>' : '') +   // (right under its name, before anything of the flags that are sold)
-        '<div class="pnt-row">' +
-        FLAGSHAPES.map(k => '<button class="ph-btn sm' + (k === f.shape ? ' on' : '') + '" data-pa="pntfs" data-k="' + k + '"' + ((k === 'splitt' && f.code === 'NO') || (wonFlag(f.code) && k !== f.shape) ? ' disabled' : '') + '>' + L(SHAPE[k][0], SHAPE[k][1]) + '</button>').join(' ') + '</div>' +
+        (wonFlag(f.code) ? '' : '<div class="pnt-row">' +   // (a won flag has one shape, its own, which is none of these)
+        FLAGSHAPES.map(k => '<button class="ph-btn sm' + (k === f.shape ? ' on' : '') + '" data-pa="pntfs" data-k="' + k + '"' + (k === 'splitt' && f.code === 'NO' ? ' disabled' : '') + '>' + L(SHAPE[k][0], SHAPE[k][1]) + '</button>').join(' ') + '</div>') +
         (f.code === 'NO' ? '<p class="ph-note">' + L('Det norske splittflagget er statsflagget og brukes bare av staten.', 'The Norwegian swallow-tailed flag is the state\'s flag and is flown only by the state.') + '</p>' : '') +
         (!has && !flagFree(pre) && flagOwn(f.code) === 'flagg' ? '<button class="ph-btn" data-pa="pntbuy" data-d="flagg">' + shopLabel(nok('flagg')) + '</button>' + shopFine() : '') + '</div>'); }
     // the name's lettering and colour (TP2): three letterings and an ink, tried on the boat before it is bought; an ink that would not

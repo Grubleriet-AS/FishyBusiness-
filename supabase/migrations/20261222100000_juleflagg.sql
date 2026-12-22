@@ -1,6 +1,7 @@
 -- Juleflagget (steg 271, docs/planer/romjul.md «Juleflagget», valg 1 A; Jonas 21.12.2026: «juleflagg i vimpelform i Malerverkstedet;
 -- låses opp ved seks av ni kalenderluker; synlig for andre spillere; skal fungere uten kjøp av den vanlige flaggpakken; skal fungere
 -- for spillere som allerede har åpnet seks luker når funksjonen lanseres»). Needs 20261221150000_romjul.sql (jul_luker).
+-- (Its shape is the game's: a nisse from 22.12.2026, 'f:JUL.nisse'. Nothing here reads the shape.)
 --
 --   des_julflagg   the product the entitlement points at (entitlements.product_id references products): a skin that is not active,
 --                  so shop_quote never sells it. It is won, and it does not hang on the flags (des_flagg).

@@ -68,14 +68,16 @@ export default function (t){
   t.eq(typeof livFlag === 'function' && [livFlag(A), livFlag(''), livFlag('h:hvit;f:LOGO.splitt'), livFlag('f:XX.rekt'), livFlag('f:SE.bred')].map(f => f.code + '.' + f.shape),
     ['SE.vimpel', 'NO.rekt', 'LOGO.splitt', 'NO.rekt', 'SE.rekt'], 'livFlag: det kjøpte flagget, ellers Norge i rektangel');
   // Juleflagget (steg 271): a flag that is won, with one shape of its own and its own thing to own (not the flags). Seen red 22.12.2026
-  // against vessel3d.js before the change: 'f:JUL.vimpel' was read as Norway's flag, and flagOwn and COSWON were not there.
+  // against vessel3d.js before the change: the code was read as Norway's flag, and flagOwn and COSWON were not there. Its shape is the
+  // nisse from 22.12.2026 (a pennant before; the checks of the shape seen red against that)
   { const {FLAGS, flagOf, flagOwn, COS, COSWON, livStr} = t.K;
-    t.eq(typeof livFlag === 'function' && ['f:JUL.vimpel', 'h:hvit;f:JUL.rekt;m:T.1.LK', 'f:JUL.splitt'].map(c => { const f = livFlag(c); return f.code + '.' + f.shape; }), ['JUL.vimpel', 'JUL.vimpel', 'JUL.vimpel'], 'juleflagget hos en annen spiller: alltid en vimpel, uansett hva koden sier om formen');
-    t.eq(flagOf({flag:{c:'JUL', s:'rekt'}}), {code:'JUL', shape:'vimpel'}, 'flagOf: juleflagget har én form');
+    t.eq(typeof livFlag === 'function' && ['f:JUL.nisse', 'h:hvit;f:JUL.rekt;m:T.1.LK', 'f:JUL.vimpel'].map(c => { const f = livFlag(c); return f.code + '.' + f.shape; }), ['JUL.nisse', 'JUL.nisse', 'JUL.nisse'], 'juleflagget hos en annen spiller: alltid nissen, uansett hva koden sier om formen');
+    t.eq(flagOf({flag:{c:'JUL', s:'rekt'}}), {code:'JUL', shape:'nisse'}, 'flagOf: juleflagget har én form');
+    t.eq(flagOf({flag:{c:'SE', s:'nisse'}}), {code:'SE', shape:'rekt'}, 'flagOf: en nasjons flagg kan ikke være nissen');
     t.eq(flagOf({flag:{c:'SE', s:'splitt'}}), {code:'SE', shape:'splitt'}, 'flagOf: en nasjons flagg har formen som er valgt, som før');
     t.eq(typeof flagOwn === 'function' && ['JUL', 'SE', 'NO', 'LOGO', 'XX'].map(flagOwn), ['julflagg', 'flagg', 'flagg', 'logo', 'flagg'], 'flagOwn: juleflagget trenger sitt eget (ikke flaggpakken), rederiflagget logoen, alle andre flaggpakken');
     t.ok(Array.isArray(COSWON) && COSWON.includes('julflagg') && !COS.includes('julflagg'), 'juleflagget er vunnet, ikke solgt: i COSWON og ikke i COS');
     t.eq(Object.keys(FLAGS).filter(k => FLAGS[k][3]), ['JUL'], 'bare juleflagget er et vunnet flagg');
     t.K.set('S', t.K.newState());   // (livStr asks whose boat it is)
-    t.ok(/(^|;)f:JUL\.vimpel(;|$)/.test(livStr({type:'sjark', liv:{flag:{c:'JUL', s:'vimpel'}}})), 'livStr: juleflagget sendes som f:JUL.vimpel (serveren avgjør om de andre får se det)'); }
+    t.ok(/(^|;)f:JUL\.nisse(;|$)/.test(livStr({type:'sjark', liv:{flag:{c:'JUL', s:'nisse'}}})), 'livStr: juleflagget sendes som f:JUL.nisse (serveren avgjør om de andre får se det)'); }
 }

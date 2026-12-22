@@ -105,7 +105,7 @@ async def one(br, name, w, h):
     check(not await pg.evaluate("!!document.querySelector('.jul-kort') || !!julVenter() || julForst()"), name + ': etter 1.1 er kalenderen borte av seg selv')
     await pg.evaluate("PHONE.show(false)")
     # (the account owns it: the server's list, as tm_hello and shop_state give it; nothing in the save and no hatches on this device)
-    # Juleflagget in the paint shop: yours without the flags bought, a pennant and nothing else, on the boat and in what the others are
+    # Juleflagget in the paint shop: yours without the flags bought, a nisse and nothing else (no shapes to choose), on the boat and in what the others are
     # sent; a nation's flag is still the flags'. Not won and the calendar running: shown as not won, tried on the boat and not kept,
     # and not sold. Not won and the calendar over: not there
     await pg.evaluate("S.boat.status = 'port'; S.cos = {}; localStorage.setItem('kyst_jul_luker', '[]'); CLOUD.owned = ['des_julflagg']; delete S.boat.liv; DOCK.render(); DOCK.open('maler')"); await pg.wait_for_selector('#drawerBody .pnt-fl')
@@ -113,19 +113,20 @@ async def one(br, name, w, h):
       out.first = [fl()[0], q('.pnt-fl[data-k=JUL]').classList.contains('laas'), PAINT.owned('flagg'), PAINT.owned('julflagg')];
       q('.pnt-fl[data-k=JUL]').click();
       out.tried = {f:flagOf(PAINTPRE), shapes:[...document.querySelectorAll('#drawerBody [data-pa=pntfs]')].map(e => e.dataset.k + (e.disabled ? ':av' : '') + (e.classList.contains('on') ? ':on' : '')), note:(q('.pnt-won') || {}).textContent || '', buy:!!q('[data-pa=pntbuy][data-d=flagg]'), go:q('[data-pa=pntgo]').disabled,
-        noteFirst:!!(q('.pnt-won').compareDocumentPosition(q('[data-pa=pntfs]')) & 4) && q('.pnt-won').previousElementSibling.classList.contains('pnt-name'), noteSize:parseFloat(getComputedStyle(q('.pnt-won')).fontSize),
+        noteFirst:q('.pnt-won').previousElementSibling.classList.contains('pnt-name'), noteSize:parseFloat(getComputedStyle(q('.pnt-won')).fontSize),
+        pic:(() => { const e = q('.pnt-fl[data-k=JUL]'), im = e.querySelector('img'), r = im.getBoundingClientRect(), n = q('.pnt-fl[data-k=SE] img').getBoundingClientRect(); return [im.naturalWidth, Math.round(r.width), Math.round(n.width), +(r.width / r.height / (im.naturalWidth / im.naturalHeight)).toFixed(2)]; })(),
         hit:[...document.querySelectorAll('#drawerBody .pnt-fl, #drawerBody [data-pa=pntfs]')].map(e => { const r = e.getBoundingClientRect(); return Math.round(Math.min(r.width, r.height)); }).reduce((a, c) => Math.min(a, c), 999)};
-      q('[data-pa=pntfs][data-k=rekt]').click(); out.shape = flagOf(PAINTPRE).shape;
+      PAINT.act('pntfs', {k:'rekt'}); out.shape = flagOf(PAINTPRE).shape;
       q('[data-pa=pntgo]').click(); out.on = {flag:S.boat.liv && S.boat.liv.flag, str:livStr(S.boat), seen:livFlag(livStr(S.boat)), cos:JSON.stringify(S.cos || {}), save:/julflagg/.test(JSON.stringify(S))};
-      q('.pnt-fl[data-k=SE]').click(); out.se = {f:flagOf(PAINTPRE), buy:!!q('[data-pa=pntbuy][data-d=flagg]'), won:!!q('.pnt-won'), go:q('[data-pa=pntgo]').disabled};
+      q('.pnt-fl[data-k=SE]').click(); out.se = {f:flagOf(PAINTPRE), shapes:document.querySelectorAll('#drawerBody [data-pa=pntfs]').length, buy:!!q('[data-pa=pntbuy][data-d=flagg]'), won:!!q('.pnt-won'), go:q('[data-pa=pntgo]').disabled};
       q('.pnt-fl[data-k=NO]').click(); out.no = {f:flagOf(PAINTPRE), buy:!!q('[data-pa=pntbuy][data-d=flagg]')}; q('[data-pa=pntgo]').click(); out.off = (S.boat.liv && S.boat.liv.flag) || null;
       return out; })()""")
-    check(pm['first'] == ['JUL', False, False, True] and pm['tried']['f'] == {'code': 'JUL', 'shape': 'vimpel'} and pm['tried']['shapes'] == ['rekt:av', 'vimpel:on', 'splitt:av'] and 'Juleflagget er ditt' in pm['tried']['note']
-          and not pm['tried']['buy'] and not pm['tried']['go'] and pm['shape'] == 'vimpel' and pm['on']['flag'] == {'c': 'JUL', 's': 'vimpel'} and 'f:JUL.vimpel' in pm['on']['str'] and pm['on']['seen'] == {'code': 'JUL', 'shape': 'vimpel'} and pm['on']['cos'] == '{}' and not pm['on']['save'],
-          name + ': juleflagget står først i Malerverkstedet hos den som har vunnet det, uten flaggpakken; det er en vimpel og bare det, heises på båten og sendes til de andre, og eierskapet står ikke i lagringen', pm)
-    check(pm['tried']['noteFirst'] and pm['tried']['noteSize'] >= 14 and pm['tried']['hit'] >= 48,
-          name + ': linja om juleflagget står rett under navnet, før formknappene, i minst 14 px, og hver flaggrute og formknapp er minst 48 px', pm['tried'])
-    check(pm['se']['f'] == {'code': 'SE', 'shape': 'rekt'} and pm['se']['buy'] and not pm['se']['won'] and pm['se']['go'] and pm['no']['f'] == {'code': 'NO', 'shape': 'rekt'} and not pm['no']['buy'] and pm['off'] is None,
+    check(pm['first'] == ['JUL', False, False, True] and pm['tried']['f'] == {'code': 'JUL', 'shape': 'nisse'} and pm['tried']['shapes'] == [] and 'Juleflagget er ditt' in pm['tried']['note']
+          and not pm['tried']['buy'] and not pm['tried']['go'] and pm['shape'] == 'nisse' and pm['on']['flag'] == {'c': 'JUL', 's': 'nisse'} and 'f:JUL.nisse' in pm['on']['str'] and pm['on']['seen'] == {'code': 'JUL', 'shape': 'nisse'} and pm['on']['cos'] == '{}' and not pm['on']['save'],
+          name + ': juleflagget står først i Malerverkstedet hos den som har vunnet det, uten flaggpakken; det er nissen og bare den (ingen former å velge), heises på båten og sendes til de andre, og eierskapet står ikke i lagringen', pm)
+    check(pm['tried']['noteFirst'] and pm['tried']['noteSize'] >= 14 and pm['tried']['hit'] >= 48 and pm['tried']['pic'][1] >= 1.8 * pm['tried']['pic'][2] and 0.97 <= pm['tried']['pic'][3] <= 1.03,
+          name + ': linja om juleflagget står rett under navnet, i minst 14 px, hver flaggrute er minst 48 px, og nissen har en rute så bred som to flagg og er ikke strukket', pm['tried'])
+    check(pm['se']['f'] == {'code': 'SE', 'shape': 'rekt'} and pm['se']['shapes'] == 3 and pm['se']['buy'] and not pm['se']['won'] and pm['se']['go'] and pm['no']['f'] == {'code': 'NO', 'shape': 'rekt'} and not pm['no']['buy'] and pm['off'] is None,
           name + ': en nasjons flagg må fortsatt kjøpes med flaggpakken, og Norges flagg i rektangel er gratis rett etter juleflagget', [pm['se'], pm['no'], pm['off']])
     await pg.evaluate("document.querySelector('#drawerBody .pnt-fl[data-k=JUL]').click()"); await pg.wait_for_timeout(300)
     await pg.evaluate("(() => { const e = document.querySelector('#drawerBody .pnt-flags'); if (e) e.scrollIntoView({block:'center'}); })()"); await pg.wait_for_timeout(300)
@@ -140,7 +141,7 @@ async def one(br, name, w, h):
       DOCK.render(); DOCK.redraw(); out.won = !!q('.pnt-fl[data-k=JUL]') && !q('.pnt-fl[data-k=JUL]').classList.contains('laas');
       const m0 = S.msgs.length; tilbudTick(); tilbudTick(); out.said = [S.msgs.length - m0, localStorage.getItem('kyst_jul_flagg')]; CLOUD.owned = [];
       DOCK.close(); return out; })()""" % DAY)
-    check(pl['locked'][:3] == [True, True, True] and pl['locked'][3] >= 48 and pl['tried']['f'] == {'code': 'JUL', 'shape': 'vimpel'} and 'kan ikke kjøpes' in pl['tried']['note'] and 'Du har åpnet 1.' in pl['tried']['note']
+    check(pl['locked'][:3] == [True, True, True] and pl['locked'][3] >= 48 and pl['tried']['f'] == {'code': 'JUL', 'shape': 'nisse'} and 'kan ikke kjøpes' in pl['tried']['note'] and 'Du har åpnet 1.' in pl['tried']['note']
           and not pl['tried']['buy'] and pl['tried']['go'] and not pl['tried']['tried'] and pl['kept'] is None,
           name + ': mens kalenderen går, vises juleflagget som ikke vunnet: det kan prøves på båten, men ikke beholdes og ikke kjøpes, og kortet sier hvor mange luker som er åpnet', pl)
     check(pl['over'] == [False, False] and pl['srv'] == [True, '{"flagg":1}', False] and pl['won'] and pl['said'] == [0, None],

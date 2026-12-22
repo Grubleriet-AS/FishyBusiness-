@@ -78,22 +78,22 @@ const julDato = (d, lang) => { const t = new Date(d + 'T12:00:00Z'), dn = t.getU
 // claim after a hatch, tm_hello's at the start. Nothing of it is saved with the game: with no cloud it is the player's when the
 // calendar's own hatches say so (julFlaggLokal, asked by the paint shop's owned) ----
 const julFlaggLokal = k => k === 'julflagg' && !CLOUD.on && !julFlagg(julApnet(), julDag(worldNow())).mangler;
-let JULPIC = null; const julFlaggPic = () => { if (!JULPIC){ const cv = document.createElement('canvas'); cv.width = 128; cv.height = 60; flagCanvas(cv, 'JUL', 'vimpel'); JULPIC = cv.toDataURL(); } return JULPIC; };
+let JULPIC = null; const julFlaggPic = () => { if (!JULPIC){ const cv = document.createElement('canvas'); cv.width = 264; cv.height = 120; flagCanvas(cv, 'JUL', 'nisse'); JULPIC = cv.toDataURL(); } return JULPIC; };
 const julFlaggHar = () => typeof PAINT !== 'undefined' && PAINT.owned('julflagg');
 // the calendar's line about the flag: yours, how many hatches are missing, or nothing when the days left cannot give it
 function julFlaggLinje(ap, d){
   const L = tilbudL, F = julFlagg(ap, d), har = julFlaggHar(); let t = '';
   if (har) t = L('Juleflagget er ditt. Du heiser det i Malerverkstedet på verftet.', 'The Christmas flag is yours. You hoist it in the paint shop at the yard.');
   else if (!F.mangler) t = L('Du har åpnet ' + JUL.flagg + ' luker: juleflagget er på vei til Malerverkstedet.', 'You have opened ' + JUL.flagg + ' hatches: the Christmas flag is on its way to the paint shop.');
-  else if (F.kan) t = L('Åpne ' + JUL.flagg + ' luker, så er juleflagget ditt: en vimpel til båten, som de andre på sjøen ser. ' + (F.mangler === 1 ? 'Du mangler én luke.' : 'Du mangler ' + F.mangler + ' luker.'),
-    'Open ' + JUL.flagg + ' hatches and the Christmas flag is yours: a pennant for the boat, which the others at sea see. ' + (F.mangler === 1 ? 'One hatch to go.' : F.mangler + ' hatches to go.'));
+  else if (F.kan) t = L('Åpne ' + JUL.flagg + ' luker, så er juleflagget ditt: en nisse som henger i flaggstanga på båten, og som de andre på sjøen ser. ' + (F.mangler === 1 ? 'Du mangler én luke.' : 'Du mangler ' + F.mangler + ' luker.'),
+    'Open ' + JUL.flagg + ' hatches and the Christmas flag is yours: a nisse who hangs on your boat\'s flagpole, and whom the others at sea see. ' + (F.mangler === 1 ? 'One hatch to go.' : F.mangler + ' hatches to go.'));
   return t ? '<p class="jul-flagg' + (har ? ' har' : '') + '"><img alt="" src="' + julFlaggPic() + '"><span>' + t + '</span></p>' : '';
 }
 // said when the hatch just opened made the flag the account's (julApne: not hers before it, hers after): in Meldinger, and a line on
 // the screen. Nothing is stored for it: an account that has the flag already is told by the calendar's card and the paint shop
 function julFlaggSi(){
-  msg(gameName(S.lang), 'Du har åpnet ' + JUL.flagg + ' luker i romjulskalenderen, og juleflagget er ditt. Det er en vimpel som du heiser i Malerverkstedet på verftet, på alle båtene dine, og de andre på sjøen ser den.',
-    'You have opened ' + JUL.flagg + ' hatches in the Christmas calendar, and the Christmas flag is yours. It is a pennant that you hoist in the paint shop at the yard, on all your boats, and the others at sea see it.');
+  msg(gameName(S.lang), 'Du har åpnet ' + JUL.flagg + ' luker i romjulskalenderen, og juleflagget er ditt. Det er en nisse som holder seg fast i flaggstanga. Du heiser den i Malerverkstedet på verftet, på alle båtene dine, og de andre på sjøen ser den.',
+    'You have opened ' + JUL.flagg + ' hatches in the Christmas calendar, and the Christmas flag is yours. It is a nisse holding on to the flagpole. You hoist him in the paint shop at the yard, on all your boats, and the others at sea see him.');
   toast(tilbudL('Juleflagget er ditt! Du finner det i Malerverkstedet.', 'The Christmas flag is yours! You find it in the paint shop.'));
 }
 // today's hatch opened: the server gives the gift and the shop delivers it with its own confirmation («En gave fra Det Store Blå»,

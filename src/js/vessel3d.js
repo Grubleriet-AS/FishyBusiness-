@@ -807,6 +807,42 @@ const FLAGS = (() => {
   const vs = (cs, ws) => (g, W, H) => { const t = (ws || cs.map(() => 1)).reduce((a, b) => a + b, 0); let x = 0; cs.forEach((c, i) => { const w = W * (ws ? ws[i] : 1) / t; g.fillStyle = c; g.fillRect(x, 0, w + 1, H); x += w; }); };
   const disc = (bg, c, r, cx) => (g, W, H) => { g.fillStyle = bg; g.fillRect(0, 0, W, H); g.fillStyle = c; g.beginPath(); g.arc(W * (cx || 0.5), H / 2, H * r, 0, 7); g.fill(); };
   const star = (g, x, y, r, c) => { g.fillStyle = c; g.beginPath(); for (let i = 0; i < 10; i++){ const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.4 : r; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.fill(); };
+  // the nisse of the Christmas flag, clear outside his figure. Drawn upright, 100 wide and 220 tall, his hands at the top, and laid on his
+  // side: his height is the flag's length, so the hands are at the hoist and the boots at the fly (the cloth: view3d/13-instruments.js
+  // clothNisse, 1.26 x 0.57 m). Every part has a thin dark edge, so the white of him reads against a light sky too
+  const nisse = (g, W, H) => {
+    const RED = '#CC1730', DARK = '#8C0F20', FUR = '#F8F5EE', SHADE = '#CFCBC0', EDGE = '#4A0A14';
+    g.save(); g.transform(0, H / 100, W / 220, 0, 0, 0); g.lineJoin = 'round';   // (x across him is down the flag, y down him is out along it)
+    const part = (c, draw, e) => { g.beginPath(); draw(); g.closePath(); if (e !== 0){ g.lineWidth = e || 3; g.strokeStyle = EDGE; g.stroke(); } g.fillStyle = c; g.fill(); };
+    const line = (c, w, draw, cap) => { g.beginPath(); draw(); g.strokeStyle = c; g.lineWidth = w; g.lineCap = cap || 'butt'; g.stroke(); };
+    const two = f => { f(x => x); f(x => 100 - x); };   // (the same on both sides of him)
+    // trousers and boots
+    two(m => { part(RED, () => { g.moveTo(m(49), 146); g.lineTo(m(42), 196); g.lineTo(m(21), 196); g.lineTo(m(22), 140); g.lineTo(m(49), 140); });
+      part('#84532E', () => { g.moveTo(m(40), 198); g.lineTo(m(41), 212); g.quadraticCurveTo(m(40), 218, m(33), 218); g.lineTo(m(12), 218); g.quadraticCurveTo(m(3), 216.5, m(5), 209); g.quadraticCurveTo(m(10), 204, m(21), 203); g.lineTo(m(21), 198); });
+      part(FUR, () => { g.moveTo(m(45), 190); g.lineTo(m(44), 201); g.lineTo(m(17.5), 201); g.lineTo(m(18), 190); }); });
+    // arms, from the shoulders out and up to the pole, the cuffs and the mittens closed round it
+    two(m => { const arm = () => { g.moveTo(m(36), 88); g.quadraticCurveTo(m(17), 76, m(15), 46); g.lineTo(m(14), 20); };
+      line(EDGE, 21, arm); line(RED, 18, arm); line(DARK, 2, () => { g.moveTo(m(30), 78); g.quadraticCurveTo(m(24), 70, m(22), 56); });
+      part('#0E6B41', () => { g.moveTo(m(3), 16); g.lineTo(m(2), 2); g.quadraticCurveTo(m(3), 0, m(6), 0); g.lineTo(m(18), 0); g.quadraticCurveTo(m(24), 1, m(26), 7); g.quadraticCurveTo(m(24), 12, m(20), 11); g.lineTo(m(20), 16); }, 2);
+      part(FUR, () => { g.moveTo(m(2), 14); g.lineTo(m(26), 14); g.lineTo(m(26.5), 25); g.lineTo(m(2.5), 25); }); });
+    // the coat with its hem, the belt with the buckle
+    part(RED, () => { g.moveTo(30, 80); g.quadraticCurveTo(50, 72, 70, 80); g.quadraticCurveTo(79, 104, 80, 140); g.lineTo(20, 140); g.quadraticCurveTo(21, 104, 30, 80); });
+    line(DARK, 2, () => { g.moveTo(50, 100); g.lineTo(50, 136); });
+    part('#1C1B20', () => { g.moveTo(22, 116); g.lineTo(78, 116); g.lineTo(79, 127); g.lineTo(21, 127); }, 0);
+    part('#F2C230', () => { g.rect(42, 113.5, 16, 16); }, 2); part('#1C1B20', () => { g.rect(46, 117.5, 8, 8); }, 0);
+    part(FUR, () => { g.moveTo(17, 137); g.lineTo(83, 137); g.quadraticCurveTo(86, 143, 83, 150); g.lineTo(17, 150); g.quadraticCurveTo(14, 143, 17, 137); });
+    // the hat between his arms, its tip hanging over to one side with the tassel
+    part(RED, () => { g.moveTo(31, 53); g.quadraticCurveTo(32, 28, 47, 19); g.quadraticCurveTo(62, 14, 72, 30); g.lineTo(68, 35); g.quadraticCurveTo(64, 32, 62, 34); g.quadraticCurveTo(68, 42, 69, 53); });
+    line(DARK, 2, () => { g.moveTo(62, 34); g.quadraticCurveTo(57, 30, 52, 31); });
+    part(FUR, () => { g.arc(70, 36, 6.5, 0, 7); });
+    // the face, the beard down over the chest, the moustache and the nose
+    part('#F3C39C', () => { g.arc(50, 64, 17, 0, 7); });
+    part('#FFFFFF', () => { g.moveTo(32, 62); g.quadraticCurveTo(28, 82, 36, 94); g.quadraticCurveTo(41, 99, 42, 103); g.quadraticCurveTo(47, 104, 50, 110); g.quadraticCurveTo(53, 104, 58, 103); g.quadraticCurveTo(59, 99, 64, 94); g.quadraticCurveTo(72, 82, 68, 62); g.quadraticCurveTo(63, 73, 50, 72); g.quadraticCurveTo(37, 73, 32, 62); });
+    two(m => { line(SHADE, 1.8, () => { g.moveTo(m(41), 82); g.quadraticCurveTo(m(42), 92, m(46), 99); }); part('#1C1B20', () => { g.arc(m(43.5), 62, 2.5, 0, 7); }, 0);
+      part('#FFFFFF', () => { g.moveTo(50, 71); g.quadraticCurveTo(m(42), 67, m(34), 75); g.quadraticCurveTo(m(42), 81, 50, 76); }, 1.2); });
+    part('#E77F6B', () => { g.arc(50, 69, 4.6, 0, 7); }, 1.2);
+    part(FUR, () => { g.moveTo(31, 46); g.quadraticCurveTo(50, 41, 69, 46); g.quadraticCurveTo(73, 51, 69, 57); g.quadraticCurveTo(50, 52, 31, 57); g.quadraticCurveTo(27, 51, 31, 46); });
+    g.restore(); };
   const uk = (g, W, H) => { g.fillStyle = '#012169'; g.fillRect(0, 0, W, H); g.lineCap = 'butt';
     g.strokeStyle = '#fff'; g.lineWidth = H * 0.2; g.beginPath(); g.moveTo(0, 0); g.lineTo(W, H); g.moveTo(W, 0); g.lineTo(0, H); g.stroke();
     g.strokeStyle = '#C8102E'; g.lineWidth = H * 0.067; g.beginPath(); g.moveTo(0, 0); g.lineTo(W, H); g.moveTo(W, 0); g.lineTo(0, H); g.stroke();
@@ -845,11 +881,11 @@ const FLAGS = (() => {
     SY:['Syria', 'Syria', (g, W, H) => { hs(['#CE1126', '#fff', '#000'])(g, W, H); star(g, W * 0.38, H / 2, H * 0.1, '#007A3D'); star(g, W * 0.62, H / 2, H * 0.1, '#007A3D'); }],
     PK:['Pakistan', 'Pakistan', (g, W, H) => { vs(['#fff', '#01411C'], [1, 3])(g, W, H); g.fillStyle = '#fff'; g.beginPath(); g.arc(W * 0.6, H / 2, H * 0.24, 0, 7); g.fill(); g.fillStyle = '#01411C'; g.beginPath(); g.arc(W * 0.64, H * 0.45, H * 0.2, 0, 7); g.fill(); }],
     CN:['Kina', 'China', (g, W, H) => { g.fillStyle = '#EE1C25'; g.fillRect(0, 0, W, H); star(g, W * 0.17, H * 0.27, H * 0.15, '#FFFF00'); for (const [x, y] of [[0.33, 0.1], [0.4, 0.2], [0.4, 0.35], [0.33, 0.45]]) star(g, W * x, H * y, H * 0.05, '#FFFF00'); }],
-    // the Christmas flag (steg 271, Jonas 21.12.2026: «juleflagg i vimpelform»): no nation's, won in the calendar and never sold. A fourth
-    // part says what is its own: the thing the account must have to fly it (flagOwn; not the flags, des_flagg) and the one shape it
-    // has (flagOf). Drawn for the pennant: a green hoist with a gold star, and a white line down the middle of the red fly to the point
-    JUL:['Juleflagget', 'The Christmas flag', (g, W, H) => { g.fillStyle = '#B3122A'; g.fillRect(0, 0, W, H); g.fillStyle = '#fff'; g.fillRect(W * 0.3, H * 0.45, W * 0.7, H * 0.1);
-      g.fillStyle = '#0F5C3A'; g.fillRect(0, 0, W * 0.3, H); g.fillStyle = '#fff'; g.fillRect(W * 0.3, 0, W * 0.03, H); star(g, W * 0.15, H / 2, H * 0.2, '#F2C230'); }, {own:'julflagg', shape:'vimpel'}]};
+    // the Christmas flag (steg 271): no nation's, won in the calendar and never sold. A fourth part says what is its own: the thing the
+    // account must have to fly it (flagOwn; not the flags, des_flagg) and the one shape it has (flagOf). A nisse cut out of the cloth
+    // (Jonas 22.12.2026: «et flagg som er formet som en nisse som henger med bare hendene i flaggstang og flagrer i vinden … en utklipt
+    // nisse»; a pennant before that), hanging on to the pole by his hands
+    JUL:['Juleflagget', 'The Christmas flag', nisse, {own:'julflagg', shape:'nisse'}]};
 })();
 // ---- the company logo (Malerverkstedet, 07.10.2026): made here from a sign, initials and two colours, or the player's own picture
 // (ui/10j-paint.js, supabase/migrations/20261007110000_logos.sql). On the hull midships, and on the house flag ('LOGO'). ----
