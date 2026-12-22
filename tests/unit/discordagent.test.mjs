@@ -28,11 +28,13 @@ export default async function (t){
     t.eq([await ask({op: 'les'}, TOKEN), await ask({op: 'list', days: 999, lim: 0}, TOKEN), await ask({op: 'list', days: -3, lim: 9999}, TOKEN), await ask({op: 'list'}, TOKEN),
       await ask({op: 'put', funn: [{alvor: 4}], les: {7: {til: '9'}}}, TOKEN), await ask({op: 'put', funn: 'x', les: []}, TOKEN),
       await ask({op: 'dag', fra: '2026-12-21T07:30:00+01:00', til: '2026-12-22T06:30:00Z'}, TOKEN), await ask({op: 'dag', fra: 'i går', til: 7}, TOKEN),
-      await ask({op: 'rapport', til: '2026-12-22T06:30:00+01:00'}, TOKEN), await ask({op: 'rapport'}, TOKEN)], Array(10).fill([200, true]), 'the five operations answer');
+      await ask({op: 'rapport', til: '2026-12-22T06:30:00+01:00'}, TOKEN), await ask({op: 'rapport'}, TOKEN),
+      await ask({op: 'kvitter', fra: '2026-12-21T06:30:00+01:00', til: '2026-12-22T06:30:00+01:00'}, TOKEN), await ask({op: 'kvitter', til: 'nå'}, TOKEN)], Array(12).fill([200, true]), 'the six operations answer');
     t.eq(calls, [['agent_discord_les', {}], ['agent_discord_list', {days: 90, lim: 200}], ['agent_discord_list', {days: 1, lim: 500}], ['agent_discord_list', {days: 14, lim: 200}],
       ['agent_discord_put', {funn: [{alvor: 4}], les: {7: {til: '9'}}}], ['agent_discord_put', {funn: null, les: null}],
       ['agent_discord_dag', {fra: '2026-12-21T06:30:00.000Z', til: '2026-12-22T06:30:00.000Z'}], ['agent_discord_dag', {fra: null, til: null}],
-      ['agent_discord_rapport', {slutt: '2026-12-22T05:30:00.000Z'}], ['agent_discord_rapport', {slutt: null}]],
+      ['agent_discord_rapport', {slutt: '2026-12-22T05:30:00.000Z'}], ['agent_discord_rapport', {slutt: null}],
+      ['agent_discord_kvitter', {fra: '2026-12-21T05:30:00.000Z', til: '2026-12-22T05:30:00.000Z'}], ['agent_discord_kvitter', {fra: null, til: null}]],
       'each reaches its own agent_discord_* function, the numbers inside their bounds, and what is not a list or an object goes as null for the database to refuse');
   } finally { rmSync(dir, {recursive: true, force: true}); delete globalThis.__dc; }
 }

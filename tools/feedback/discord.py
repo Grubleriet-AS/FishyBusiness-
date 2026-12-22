@@ -17,8 +17,9 @@ rule that needs no model, and refuses a report where a hit of that rule is not a
 
     python3 tools/feedback/discord.py rutine --out DIR       what Driften runs every hour. With the store out (the tables and the
                                                              Edge Function discord-agent): nye, and once a day (the first run
-                                                             after 06.30 Norwegian time; the store keeps which day is reported)
-                                                             the morning's report. Without it (a line MERK: …): as in fase 1, the watch
+                                                             after 06.30 Norwegian time) the morning's report, sent to /admin
+                                                             from here and then acknowledged in the store, so one that was not
+                                                             sent comes again the next hour. Without it (MERK: …): fase 1, the watch
                                                              always and yesterday (hent) in the hour 07. A line FEIL: … when a
                                                              channel was not read
     python3 tools/feedback/discord.py nye --out DIR          everything written since the bookmark of each channel (also the hours
@@ -29,7 +30,7 @@ rule that needs no model, and refuses a report where a hit of that rule is not a
                                                              bookmarks in one call. LAGRET {…} and a line ALVOR n: … per finding
                                                              that stops the game; IKKE LAGRET and the reasons otherwise
     python3 tools/feedback/discord.py morgen --out DIR       by hand: the report of the last whole day (to 06.30 Norwegian time),
-                                                             to DIR/discord-morgen.md, without marking it as reported. Prints
+                                                             to DIR/discord-morgen.md, neither sent nor acknowledged. Prints
                                                              DISCORD MORGEN {…}
     python3 tools/feedback/discord.py hent --dato 2026-12-20 --out DIR
                                                              a whole Norwegian day from the channels that are read (KANALER), to
@@ -53,7 +54,7 @@ one that was set to fixed is opened again, one that was rejected counts on as it
 
 --test (before the command) uses the test project's store.
 """
-import argparse, csv, datetime, glob, json, os, random, re, sys, tempfile, time, urllib.error, urllib.request
+import argparse, csv, datetime, glob, json, os, random, re, subprocess, sys, tempfile, time, urllib.error, urllib.request
 from zoneinfo import ZoneInfo
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -432,9 +433,20 @@ def day_end(now):
     return til if til <= local else til - datetime.timedelta(days=1)
 
 
+def send(path):
+    """The report in the file to /admin (the Agent tab), as agent.py run does it. The text never passes a shell here, so agent.py's
+    guard against words lost in one (--likevel) cannot be what stops it. Stop when it was not sent."""
+    r = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'agent.py')] + (['--test'] if TEST else []) +
+                       ['run', '--report', path, '--n', '0', '--likevel'], capture_output=True, text=True, timeout=180)
+    if r.returncode != 0 or not r.stdout.startswith('report '): raise Stop('morgenrapporten ble ikke sendt til /admin (%s): den kommer igjen neste time' % ((r.stderr or r.stdout).strip()[-200:] or r.returncode))
+
+
 def morgen(out, now=None, given=None):
-    """The morning's report from the store, to OUT/discord-morgen.md. Returns the line DISCORD MORGEN {…}. given: what the store gave
-    out to the routine ({fra, til, funn}); without it (by hand) the last whole day is read, and nothing is marked as reported."""
+    """The morning's report from the store, to OUT/discord-morgen.md. Returns the line DISCORD MORGEN {…}. given: the report that
+    waits in the store ({fra, til, funn}, the routine's): it is sent to /admin when it has a finding, and only then acknowledged in
+    the store, so a report that was not sent (Stop) waits there and comes again the next hour (Codex on PR 946: acknowledged when it
+    was given out, one whose answer was lost on the way was never sent). The other way round it can come twice: sent, and the
+    acknowledgement lost. Without given (by hand) the last whole day is read, and nothing is sent or acknowledged."""
     T = datetime.datetime.fromisoformat
     if given: fra, til, rows = T(given['fra']), T(given['til']), given['funn']
     else:
@@ -443,14 +455,17 @@ def morgen(out, now=None, given=None):
     n, text = morning_report(rows, fra, til)
     path = os.path.join(outside(out), 'discord-morgen.md'); os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, 'w', encoding='utf-8') as f: f.write(text)
-    return 'DISCORD MORGEN %s' % json.dumps({'funn': n, 'fil': path}, ensure_ascii=False)
+    if given:
+        if n: send(path)
+        store('kvitter', fra=given['fra'], til=given['til'])
+    return 'DISCORD MORGEN %s' % json.dumps({'funn': n, 'fil': path, 'sendt': bool(given and n)}, ensure_ascii=False)
 
 
 def rutine(out, now=None):
-    """What Driften runs every hour: with the store, everything new, and the morning's report when the store gives one out; without
-    it, fase 1. The store is asked every hour for the day that ended 06.30 and gives it out once, with everything since the last
-    report (Codex on PR 946: a report chosen by the clock of the run skipped a day, or sent one twice, when the runs started on
-    different sides of a line), so a run that is late, missing or doubled changes nothing."""
+    """What Driften runs every hour: with the store, everything new, and the morning's report when one waits; without it, fase 1.
+    The store is asked every hour for the day that ended 06.30 and gives everything since the last report that was acknowledged
+    (Codex on PR 946: a report chosen by the clock of the run skipped a day, or sent one twice, when the runs started on different
+    sides of a line), so a run that is late, missing or doubled changes nothing."""
     now = now or datetime.datetime.now(datetime.timezone.utc); local = now.astimezone(OSLO)
     try: nye(out, now)
     except NoStore as e:
@@ -582,7 +597,7 @@ def compare(fasit, modell):
 
 
 def selftest():
-    global api, store
+    global api, store, send
     bad = 0
     def eq(name, got, want):
         nonlocal bad
@@ -741,19 +756,22 @@ def selftest():
         mm = re.match(r'/channels/(\d+)/messages\?limit=100&after=(\d+)', path)
         if mm: return sorted((x for x in kan.get(mm.group(1), []) if int(x['id']) > int(mm.group(2))), key=lambda x: -int(x['id']))[-100:]
         raise Http(404, path)
-    puts = []; dager = []; spurt = []; meldt = ['2026-12-20T05:30:00+00:00']; lager = {'les': {'6': kan['6'][0]['id']},
+    puts = []; dager = []; spurt = []; meldt = ['2026-12-20T05:30:00+00:00']; venter = []; sendt = []; real_send = send; lager = {'les': {'6': kan['6'][0]['id']},
                         'list': [dict(x, ts='2026-12-20T07:00:00+00:00', siste='2026-12-21T07:00:00+00:00', server='1', kanal_id='7', kanal='forslag-og-ønsker', dok='svak', skrivere=1, enige=0)
                                  for x in ({'id': 41, 'type': 'ønske', 'omraade': 'knapper og skjerm', 'alvor': 1, 'kort': 'En knapp som fyller inn det meste', 'meldinger': 4, 'status': 'fixed', 'msg_id': '777'},
                                            {'id': 42, 'type': 'uklar', 'omraade': 'annet', 'alvor': 1, 'kort': 'Avvist av Jonas', 'meldinger': 1, 'status': 'no', 'msg_id': '778'})]}
     def store2(op, **kw):
         if op == 'put': puts.append(kw); return {'nye': sum(1 for f in kw['funn'] if 'id' not in f), 'vokst': sum(1 for f in kw['funn'] if 'id' in f)}
         if op == 'dag': dager.append(kw); return []
-        if op == 'rapport':   # as the database: the day is given out once, from where the last report ended
+        if op == 'rapport':   # as the database: the time since the last acknowledged report, until it is acknowledged
             spurt.append(kw['til']); T = datetime.datetime.fromisoformat
-            if T(kw['til']) <= T(meldt[-1]): return None
-            meldt.append(kw['til']); return {'fra': meldt[-2], 'til': kw['til'], 'funn': []}
+            return None if T(kw['til']) <= T(meldt[-1]) else {'fra': meldt[-1], 'til': kw['til'], 'funn': venter[:]}
+        if op == 'kvitter': meldt.append(kw['til']); return True
         return lager[op]
-    api, store = api2, store2
+    def send2(path):
+        if sendt and sendt[-1] == 'feiler': sendt.pop(); raise Stop('morgenrapporten ble ikke sendt til /admin')
+        sendt.append(open(path, encoding='utf-8').read().splitlines()[0])
+    api, store, send = api2, store2, send2
     try:
         eq('etter lesemerket: bare det nyere, eldst først, og høyst taket', ([x['id'] for x in after('6', kan['6'][0]['id'])], len(after('6', kan['6'][0]['id'], cap=2))),
            ([x['id'] for x in kan['6'][1:]], 2))
@@ -793,7 +811,13 @@ def selftest():
         with tempfile.TemporaryDirectory() as td:
             R = lambda d, h, m: [l.split(' {')[0] for l in printed(rutine, td, datetime.datetime(2026, 12, d, h, m, tzinfo=utc))]   # (UTC: Norwegian time is an hour later)
             med = [R(21, 5, 15), R(21, 6, 15), R(21, 6, 45), R(21, 14, 0), R(22, 6, 45), R(23, 6, 2), R(23, 6, 58), R(25, 9, 0)]
-            hode = open(os.path.join(td, 'discord-morgen.md'), encoding='utf-8').read().splitlines()[0]; morgen(td, datetime.datetime(2026, 12, 26, 9, 0, tzinfo=utc))   # (by hand, a day the routine has not asked for yet)
+            hode = open(os.path.join(td, 'discord-morgen.md'), encoding='utf-8').read().splitlines()[0]; tomme = (sendt[:], len(meldt)); m2 = meldt[-2:]
+            # a day with a finding: the report is sent and then acknowledged; when the sending fails, it waits and comes the next hour
+            venter.append(dict(lager['list'][0], status='new', dag={'ny': True, 'meldinger': 2, 'skrivere': 2, 'enige': 0})); sendt.append('feiler')
+            try: R(26, 6, 5); feil = 'ingen feil'
+            except Stop as e: feil = str(e)[:30]
+            etter_feil = (len(meldt), sendt[:]); igjen = [printed(rutine, td, datetime.datetime(2026, 12, 26, 7, 5, tzinfo=utc))[-1].split(' {')[1], R(26, 8, 5)]
+            morgen(td, datetime.datetime(2026, 12, 27, 9, 0, tzinfo=utc))   # (by hand, a day the routine has not asked for yet)
             kl7 = datetime.datetime(2026, 12, 21, 6, 58, tzinfo=utc)   # 07.58 Norwegian time
             store = nostore
             uten = [l.split(' {')[0][:12] for l in printed(rutine, td, nu)]; uten7 = [l.split(' {')[0][:12] for l in printed(rutine, td, kl7)]
@@ -801,11 +825,24 @@ def selftest():
         eq('rutinen med lageret: alt nytt hver time, og morgenrapporten én gang per døgn uansett når i timen kjøringene starter (før og etter halv, to i samme time, en dag uten)',
            med, [N, M, N, N, M, M, N, M])
         eq('lageret spørres hver time om døgnet som sluttet 06.30 norsk tid, og det som gis ut etter en dag uten rapport, går fra forrige rapport',
-           (spurt[:3], meldt[-2:], hode), (['2026-12-20T06:30:00+01:00', '2026-12-21T06:30:00+01:00', '2026-12-21T06:30:00+01:00'], ['2026-12-23T06:30:00+01:00', '2026-12-25T06:30:00+01:00'],
+           (spurt[:3], m2, hode), (['2026-12-20T06:30:00+01:00', '2026-12-21T06:30:00+01:00', '2026-12-21T06:30:00+01:00'], ['2026-12-23T06:30:00+01:00', '2026-12-25T06:30:00+01:00'],
                                              '# Discord, fra 23.12.2026 kl. 06.30 til 25.12.2026 kl. 06.30'))
-        eq('morgenrapporten for hånd leser siste hele døgn uten å melde det som rapportert', ([(k['fra'], k['til']) for k in dager], len(meldt)), ([('2026-12-25T06:30:00+01:00', '2026-12-26T06:30:00+01:00')], 5))
+        eq('en rapport uten funn sendes ikke, men kvitteres', tomme, ([], 5))
+        eq('en rapport som ikke ble sendt, kvitteres ikke: den venter i lageret og sendes neste time, og så ikke igjen',
+           (feil, etter_feil, '"sendt": true' in igjen[0], igjen[1], sendt, len(meldt)), ('morgenrapporten ble ikke sendt', (5, []), True, N, ['# Discord, døgnet til 26.12.2026 kl. 06.30'], 6))
+        eq('morgenrapporten for hånd leser siste hele døgn uten å sende eller kvittere', ([(k['fra'], k['til']) for k in dager], len(meldt), len(sendt)), ([('2026-12-26T06:30:00+01:00', '2026-12-27T06:30:00+01:00')], 6, 1))
         eq('rutinen uten lageret: sier det i en MERK-linje og går som i fase 1', (uten, uten7), (['MERK: Discor', 'DISCORD VAKT'], ['MERK: Discor', 'DISCORD VAKT', 'DISCORD']))
-    finally: api, store = real_api, real_store
+    finally: api, store, send = real_api, real_store, real_send
+    class Ran:
+        def __init__(self, rc, out): self.returncode, self.stdout, self.stderr = rc, out, ''
+    real_run = subprocess.run; kalt = []
+    def sending(rc, out):
+        subprocess.run = lambda a, **k: (kalt.append(a[2:]), Ran(rc, out))[1]
+        try: send('/x/r.md'); return 'sendt'
+        except Stop: return 'stopp'
+        finally: subprocess.run = real_run
+    eq('sendingen: bare «report N» med kode 0 fra agent.py er sendt, alt annet stopper (og rapporten venter)',
+       ([sending(0, 'report 41\n'), sending(1, ''), sending(0, 'IKKE SENDT: linje 3'), sending(1, 'report 41\n')], kalt[0]), (['sendt', 'stopp', 'stopp', 'stopp'], ['run', '--report', '/x/r.md', '--n', '0', '--likevel']))
     class R2:
         def __init__(self, o): self.o = o
         def __enter__(self): return self

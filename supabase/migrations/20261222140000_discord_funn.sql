@@ -91,9 +91,11 @@ begin
     join discord_funn d on d.id = v.funn_id);
 end $$;
 
--- which time the morning's reports have covered up to: one row. The routine asks every hour for the day that is over; the first
--- asking gets it, with everything since the last report (a morning that was missed is in the next one, at most eight days back),
--- and asking again gives nothing. So no day is left out and none is sent twice, whatever minute the runs start in.
+-- which time the morning's reports have covered up to: one row, moved only when a report is acknowledged as sent. The routine asks
+-- every hour for the day that is over (agent_discord_rapport: a read) and gets everything stored since the last acknowledged report
+-- (a morning that was missed is in the next one, at most eight days back), sends it to /admin, and then acknowledges it
+-- (agent_discord_kvitter). A report that was not sent, or whose answer was lost on the way, is given out again the next hour; one
+-- that is acknowledged is never given out again. So no day is left out, whatever minute the runs start in and whatever fails.
 create table if not exists public.discord_rapport (
   en boolean primary key default true check (en),
   til timestamptz not null,
@@ -102,20 +104,33 @@ create table if not exists public.discord_rapport (
 alter table public.discord_rapport enable row level security;
 revoke all on public.discord_rapport from anon, authenticated;
 
+-- the report that waits: {fra, til, funn} for the time from the last acknowledged report up to slutt, or null when the reports
+-- have come that far. Whole milliseconds (the Edge Function's times are), so what is given out can be acknowledged exactly.
 create or replace function public.agent_discord_rapport(slutt timestamptz) returns jsonb
-language plpgsql security definer set search_path = public as $$
-declare forrige timestamptz; fra timestamptz;
+language plpgsql stable security definer set search_path = public as $$
+declare forrige timestamptz; fra timestamptz; t timestamptz := date_trunc('milliseconds', slutt);
 begin
-  if slutt is null or slutt > now() then raise exception 'the day to report must be over'; end if;
-  insert into discord_rapport (en, til) values (true, slutt) on conflict (en) do nothing;
-  if found then fra := slutt - interval '1 day';   -- (the first report ever: one day)
-  else
-    select r.til into forrige from discord_rapport r where r.en for update;   -- (two runs at once: the second waits here and sees the first's)
-    if forrige >= slutt then return null; end if;
-    update discord_rapport set til = slutt, at = now() where en;
-    fra := greatest(forrige, slutt - interval '8 days');
-  end if;
-  return jsonb_build_object('fra', fra, 'til', slutt, 'funn', agent_discord_dag(fra, slutt));
+  if t is null or slutt > now() then raise exception 'the day to report must be over'; end if;
+  select r.til into forrige from discord_rapport r where r.en;
+  if forrige >= t then return null; end if;
+  -- (the first report ever: one day. greatest() skips a null, so the two cases are told apart here)
+  fra := case when forrige is null then t - interval '1 day' else greatest(forrige, t - interval '8 days') end;
+  return jsonb_build_object('fra', fra, 'til', t, 'funn', agent_discord_dag(fra, t));
+end $$;
+
+-- the report for fra up to til is sent: the reports have come to til. True when this call moved them; false when they no longer
+-- stood where the report began (another run acknowledged the same one), and nothing is changed then.
+create or replace function public.agent_discord_kvitter(fra timestamptz, til timestamptz) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare forrige timestamptz; t timestamptz := date_trunc('milliseconds', til);
+begin
+  if fra is null or t is null or t <= fra or til > now() then raise exception 'the report must be for a time that is over'; end if;
+  insert into discord_rapport (en, til) values (true, t) on conflict (en) do nothing;
+  if found then return true; end if;   -- (the first report ever)
+  select r.til into forrige from discord_rapport r where r.en for update;   -- (two runs at once: the second waits here and sees the first's)
+  if forrige >= t or fra < forrige then return false; end if;
+  update discord_rapport set til = t, at = now() where en;
+  return true;
 end $$;
 
 -- funn: [{…new: server, kanal_id, kanal, msg_id, ts, siste, type, omraade, alvor, kort, dok, meldinger, skrivere, enige}
@@ -198,9 +213,10 @@ begin
 end $$;
 
 revoke all on function public.agent_discord_les(), public.agent_discord_list(int, int), public.agent_discord_put(jsonb, jsonb),
-  public.agent_discord_dag(timestamptz, timestamptz), public.agent_discord_rapport(timestamptz), public.admin_discord(int), public.admin_discord_set(bigint, text)
-  from public, anon, authenticated;
+  public.agent_discord_dag(timestamptz, timestamptz), public.agent_discord_rapport(timestamptz), public.agent_discord_kvitter(timestamptz, timestamptz),
+  public.admin_discord(int), public.admin_discord_set(bigint, text) from public, anon, authenticated;
 grant execute on function public.agent_discord_les(), public.agent_discord_list(int, int), public.agent_discord_put(jsonb, jsonb),
-  public.agent_discord_dag(timestamptz, timestamptz), public.agent_discord_rapport(timestamptz) to service_role;
+  public.agent_discord_dag(timestamptz, timestamptz), public.agent_discord_rapport(timestamptz),
+  public.agent_discord_kvitter(timestamptz, timestamptz) to service_role;
 grant execute on function public.admin_discord(int), public.admin_discord_set(bigint, text) to authenticated;
 revoke all on all sequences in schema public from anon, authenticated;
