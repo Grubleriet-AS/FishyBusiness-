@@ -1,8 +1,8 @@
 // The Discord listener's door (22.12.2026; supabase/functions/discord-agent/index.ts): only with the agent's token, and with it only
 // the four agent_discord_* functions, with the numbers held inside their bounds and the times as ISO. The function's own source is run here: its two
-// imports and Deno.env are swapped for stand-ins, and the types are stripped by Node.
+// imports and Deno.env are swapped for stand-ins, and its few type annotations are taken away here (not by Node's own stripper, which the
+// Node 20 of the workflows does not have: the rollout stopped on it). An annotation this does not know leaves a syntax error, so the test is red, never silent.
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
-import { stripTypeScriptTypes } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -11,9 +11,9 @@ export default async function (t){
   const TOKEN = 'k'.repeat(40), calls = []; let handler = null;
   globalThis.__dc = {env: k => ({FEEDBACK_AGENT_TOKEN: TOKEN, SUPABASE_URL: 'http://x', SUPABASE_SERVICE_ROLE_KEY: 'y'})[k],
     serve: (name, h) => { handler = h; }, createClient: () => ({rpc: async (fn, args) => { calls.push([fn, args]); return {data: fn, error: null}; }})};
-  const warn = process.emitWarning; process.emitWarning = (w, ...a) => /stripTypeScriptTypes/.test(String(w)) ? undefined : warn.call(process, w, ...a);   // (Node says the stripper is experimental)
-  let js; try { js = strip(src); } finally { process.emitWarning = warn; }
-  function strip(s){ return stripTypeScriptTypes(s.replace(/^import \{ createClient \}.*$/m, 'const createClient = globalThis.__dc.createClient;')
+  const untyped = s => s.replace(/(\w)\s*:\s*(?:unknown|string|Record<string, unknown>)(?=\s*[,)=;])/g, '$1').replace(/\)!(?=[,)])/g, ')');
+  const js = strip(src);
+  function strip(s){ return untyped(s.replace(/^import \{ createClient \}.*$/m, 'const createClient = globalThis.__dc.createClient;')
     .replace(/^import \{ serveReported \}.*$/m, 'const serveReported = globalThis.__dc.serve;').replaceAll('Deno.env.get(', 'globalThis.__dc.env(')); }
   t.ok(!/^import /m.test(js), 'the door imports nothing but the client and the error reporter');
   const dir = mkdtempSync(join(tmpdir(), 'dc-')), file = join(dir, 'door.mjs');
