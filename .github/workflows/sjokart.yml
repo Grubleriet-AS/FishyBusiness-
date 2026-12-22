@@ -1,0 +1,67 @@
+# The chart's own depths round every harbour and trade place (tools/map/sjokart.py, steg 287): Kartverket's «Sjøkart - Dybdedata» per
+# county from Geonorge, 5 m grids round the game's places, the error at the soundings kept out, kept as a release sjokart-<run number>.
+# Started by a push that changes tools/map/sjokart.json (on any branch), or by hand. Nothing in the game reads the release before
+# steg 288. The places and the depth the game has today come from the game itself, so the whole coast is built here first.
+name: Sjøkartets dybder ved havnene
+on:
+  push:
+    paths: ['tools/map/sjokart.json']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: sjokart-${{ github.ref }}
+env:
+  PYTHONUNBUFFERED: '1'
+jobs:
+  sjokart:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - id: seen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/ci/seen.py sjokart tools/map/sjokart.json
+      - if: steps.seen.outputs.skip != 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - if: steps.seen.outputs.skip != 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: The whole coast's map packs and the game
+        if: steps.seen.outputs.skip != 'true'
+        run: |
+          # (the browser as in autonav.yml)
+          pip install numpy scipy 'shapely>=2,<3' requests playwright==1.63.0
+          python3 -m playwright install chromium
+          for i in 1 2 3; do
+            if timeout 180 python3 -m playwright install-deps chromium; then break; fi
+            if [ "$i" = 3 ]; then echo "::warning::Chromium's system packages could not be installed. Going on: the next step says whether the browser starts."; else sleep 15; fi
+          done
+          python3 tools/map/release.py
+          KYST_DTM=0 python3 tools/map/game.py
+          KYST_VEC=1 KYST_DIST=dist-vec node build.mjs
+      - name: The game's places, the counties and the grids
+        if: steps.seen.outputs.skip != 'true'
+        run: |
+          set -e
+          # (each part on its own process; a part that fails stops the job: no release with places missing)
+          part(){ local p=(); for i in 1 2 3; do python3 tools/map/sjokart.py "$1" ut --dele $i/3 & p+=($!); done; for q in "${p[@]}"; do wait "$q"; done; }
+          part steder
+          python3 tools/map/sjokart.py hent ut --jobber 3
+          python3 tools/map/sjokart.py lag ut
+          part spill
+          python3 tools/map/sjokart.py rapport ut
+          cat ut/rapport.md >> "$GITHUB_STEP_SUMMARY"
+      - name: The release
+        if: steps.seen.outputs.skip != 'true' && hashFiles('ut/sjokart/manifest.json') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=sjokart-${{ github.run_number }}
+          tar czf sjokart.tgz -C ut sjokart
+          gh release create "$TAG" sjokart.tgz ut/rapport.md --target "${{ github.sha }}" --title "Sjøkart $TAG" \
+            --notes "Kartverkets Sjøkart – Dybdedata (CC BY 4.0, Geonorge) som 5 m-ruter rundt spillets havner og handelssteder, tools/map/sjokart.py, commit ${{ github.sha }}. Ikke til navigasjon. ${{ steps.seen.outputs.mark }}"
