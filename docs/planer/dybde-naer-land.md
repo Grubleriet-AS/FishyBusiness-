@@ -91,7 +91,7 @@ Kartets egne tall er altså best også der de er usikre. Forslaget om å bruke 5
 
 **Bare ekte data** (Jonas 22.12.2026: «Vi må forholde oss til ekte dybdedata»). Ingen dybde er satt for hånd eller etter hva noen husker. Vi prøvde om en annen høyde på strandkanten enn høyvannsmerket ga en riktigere rute (0, 0,5 og 2 m under sjøkartnull, 2 121 lodd ved 40 steder). Avviket ble det samme, så metoden er som i målingen av de elleve. Kartets grunneste arealer begynner på 0,5 m, og tørrfallet går opp til kystlinja. Ruta setter kanten av tørrfallet til 0 m og kan derfor være inntil 0,5 m for grunn akkurat der; også det er prøvd uten utslag på avviket.
 
-**Mausund er et eksempel på et tynt kart.** Kartet har tre tall i sundet: 6 m i innløpet, 4 m ved kaia, og ellers «0,5–10 m». Ruta sier 0,5–2 m mellom dem og er merket usikker. Det er trolig for grunt, men kartet har ikke noe som viser hvor dypt det er.
+**Mausund er et eksempel på et tynt kart.** Kartet har tre tall i sundet: 6 m i innløpet, 4 m ved kaia, og ellers «0,5–10 m». Ruta sier 0,5–2 m mellom dem og er merket usikker. Det er trolig for grunt, men kartet har ikke noe som viser hvor dypt det er. Å la loddene råde alene i de usikre rutene, helt eller delvis, er prøvd på 533 lodd og ble ikke bedre (2,3 m i vanlig avvik for alle fire variantene). Grensen er kartet, ikke måten ruta tegnes på.
 
 **Vekt:** 25 kB per sted i midten (9–64 kB), 9,8 MB samlet. 34 par av vinduer dekker det samme vannet, og der er 0,04 % av rutene ulike.
 
