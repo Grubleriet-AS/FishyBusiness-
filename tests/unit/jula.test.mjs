@@ -21,7 +21,7 @@ export default function (t){
   const near = [bodo, bergen, vardo].map(p => { const s = at(mid, p); return s ? K.dist(s.p, p) : null; });
   t.ok(near.every(d => d != null && Math.abs(d - near[0]) < 0.01), 'Bodø, Bergen og Vardø har ham nærmest i samme sekund, like langt unna');
   t.ok(near[0] > 0.8 && near[0] < 2, 'og da er han mellom 0,8 og 2 km fra båten (' + near[0].toFixed(2) + ')');
-  t.ok(at(mid, bodo).alt > 150 && at(mid, bodo).alt < 500, 'lavt nok til å ses');
+  t.ok(at(mid, bodo).alt > 80 && at(mid, bodo).alt < 200, 'lavt nok til å ses');
   const sec = []; for (let s = 0; s < 180; s++) if (at(T0.ms + s * 1000, bodo)) sec.push(s);
   t.eq(sec.length, sec[sec.length - 1] - sec[0] + 1, 'han er på himmelen i ett strekk');
   t.ok(sec.length >= 90 && sec.length <= 110, 'i rundt hundre sekunder (' + sec.length + ')');
@@ -71,6 +71,12 @@ export default function (t){
     t.ok(b.every(s => s.h.length === 2 && s.ing.length === 2 && s.body.every(q => q.length === 2 && q[0] && q[1]) && s.big && !s.me && s.t <= st.t), 'begge språk, stor sak, aldri datert fram i tid');
     t.eq(new Set(b.map(s => s.key)).size, 2, 'hver sin nøkkel'); t.eq(list(cet(2026, 12, 29, 12)).length, 0, 'gamle saker går ut av avisa');
     J.at = T0.ms + 200e3; J.at0 = Date.now(); t.ok(K.pressList(false).some(s => s.kind === 'jul') && !K.pressList(true).some(s => s.kind === 'jul'), 'på forsiden, ikke i lokalsidene'); J.at = null; }
+
+  // ---- the address: «jul=» on a test address only, and «bw0» goes before it ----
+  { const at = (hash, hostname) => t.fresh({location:{hash, hostname, search:'', href:'https://' + hostname + '/' + hash}}).JULA;
+    const a = at('#jul=2412-1859', 'test.detstorebla.no'); t.ok(!a.off && a.at === cet(2026, 12, 24, 18, 59), 'testadressen: juleklokka stilles'); t.eq(at('#jul=0301-1200', 'localhost').at, cet(2027, 1, 3, 12), 'januar er 2027');
+    for (const h of ['detstorebla.no', 'www.detstorebla.no', 'thecoldbluegame.com', 'mintest.eksempel.no']) t.eq(at('#jul=2412-1859', h).at, null, h + ': den stilles ikke');
+    const b = at('#qfix,bw0,seed=1,jul=2412-1859', 'localhost'); t.ok(b.off && b.at === null, 'bw0 slår av jula også når jul= står der'); }
 
   // ---- off, and nothing the game reckons with changes ----
   const H = hOf(cet(2026, 12, 24, 20)), look = () => JSON.stringify([bodo, bergen, vardo].map(p => [K.snowLineAt(H, p), K.airTemp(H, p), K.precipAt(H, p), K.windAt(H, p), K.seasonAt(H, p).grass]).concat([K.marketPrice('torsk', H)]));

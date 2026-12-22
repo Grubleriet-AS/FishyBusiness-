@@ -89,7 +89,7 @@ const SND = (() => {
   const KIRKE = [[0.5, 0.5, 5.5], [1, 0.7, 4], [1.19, 0.5, 3], [1.5, 0.22, 2], [2, 0.6, 2.2], [2.66, 0.2, 1.1], [3.01, 0.14, 0.8]], BJELLE = [[1, 1, 0.16], [1.52, 0.5, 0.1], [2.24, 0.3, 0.07]];
   function julaSounds(SRC, now){
     LV.kirke = LV.jul = 0;
-    if (SRC.kirke){ const a = at(SRC.kirke, SNDREF.kirke); LV.kirke = a.g; if (now > kirkeT - 0.15){ const t = Math.max(now + 0.02, kirkeT); strike(kirkeN++ % 2 ? 349 : 294, KIRKE, 0.13 * a.g, t, a.pan); kirkeT = t + 1.55 + Math.random() * 0.1; } }
+    if (SRC.kirke){ const a = at(SRC.kirke, SNDREF.kirke); LV.kirke = a.g; if (now > kirkeT - 0.15){ const t = Math.max(now + 0.02, kirkeT); strike(kirkeN++ % 2 ? 349 : 294, KIRKE, 0.09 * a.g, t, a.pan); kirkeT = t + 1.55 + Math.random() * 0.1; } }
     if (SRC.jul){ const a = at(SRC.jul, SNDREF.jul); LV.jul = a.g; if (julT < now) julT = now + 0.02;
       while (a.g > 0.05 && julT < now + 0.25){ strike(2500 + 1400 * Math.random(), BJELLE, 0.045 * a.g * (julN++ % 4 ? 0.55 : 1), julT, a.pan); julT += 0.115 + Math.random() * 0.02; } }
   }

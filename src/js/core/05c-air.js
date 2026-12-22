@@ -79,7 +79,7 @@ const JULA = {
   // [when, his true course]: the game's midnight falls at 19 and 23 Norwegian time, so it is dark along the whole coast
   trips:[[Date.UTC(2026, 11, 24, 18), 195], [Date.UTC(2026, 11, 24, 22), 15], [Date.UTC(2026, 11, 26, 18, 12), 200], [Date.UTC(2026, 11, 28, 21, 49), 170],
     [Date.UTC(2026, 11, 30, 18, 5), 20], [Date.UTC(2026, 11, 31, 22, 8), 190], [Date.UTC(2027, 0, 2, 17, 52), 165], [Date.UTC(2027, 0, 3, 22, 2), 10]].map(([ms, crs]) => ({ms, crs})),
-  lead:90, END:50, near:950, low:170, v0:100, kn:480,
+  lead:90, END:50, near:950, low:115, v0:100, kn:480,
   snd:null,   // where the 3D view has the church and the sleigh, {kirke, jul} ([x, y, z] m), for the sound (ui/10e-sound.js)
   run:null, off:false, at:null, at0:0
 };
@@ -87,8 +87,8 @@ const JULA = {
 // test address sets the Christmas clock (day, month, hour, minute, Norwegian time) and lets it run, to see what comes; not on the players' site
 if (typeof location !== 'undefined'){
   const h = location.hash || '', m = /(?:^#|[#,])jul=(\d\d)(\d\d)-(\d\d)(\d\d)/.exec(h);
-  if (/(^|[#,])bw0(?![\w=])/.test(h)) JULA.off = true;
-  if (m && /^(localhost$|127\.0\.0\.1$|\[::1\]$|test\.)/.test(location.hostname)){ JULA.off = false; JULA.at = Date.UTC(+m[2] === 1 ? 2027 : 2026, +m[2] - 1, +m[1], +m[3] - 1, +m[4]); JULA.at0 = Date.now(); }
+  if (/(^|[#,])bw0(?![\w=])/.test(h)) JULA.off = true;   // (goes before «jul=»)
+  else if (m && /^(localhost$|127\.0\.0\.1$|\[::1\]$|test\.)/.test(location.hostname)){ JULA.at = Date.UTC(+m[2] === 1 ? 2027 : 2026, +m[2] - 1, +m[1], +m[3] - 1, +m[4]); JULA.at0 = Date.now(); }
 }
 const julaMs = () => JULA.at != null ? JULA.at + (Date.now() - JULA.at0) : worldNow();
 const julaIn = (W, ms) => !JULA.off && ms >= W[0] && ms < W[1];
@@ -112,16 +112,17 @@ function julaSleigh(ms, R){
   const h0 = (q.crs + R.dc) * Math.PI / 180 - gridGamma(R.p0) * Math.PI / 180, s = Math.sin(h0), o = Math.cos(h0), e = R.side * c;
   return {p:{x:R.p0.x + (s * a + o * e) / 1000, y:R.p0.y + (-o * a + s * e) / 1000}, alt:JULA.low + R.alt + 500 * Math.abs(a) / 28000, hd:h0 + R.side * Math.atan(2 * B * a), v:va / GAME_RATE * 3.6 / NM, T};
 }
-// the pass turned so he is seen: the side, a turn of up to 40 degrees and the height with most of the pass over the ground between, by the
+// the pass turned so he is seen: the side, a turn of up to 40 degrees and the height with most of the pass over the ground between (low
+// unless much is gained: high up he is above the picture where the camera looks down on the boat), by the
 // heights hgt(x, z) (m); once a pass, from the 3D view, which has them (view3d/22-docks-air.js)
 function julaAim(R, hgt){
   if (!R || R.aimed) return R; R.aimed = true; const q = JULA.trips[R.i], ex = R.p0.x * 1000, ez = R.p0.y * 1000, eh = Math.max(0, hgt(ex, ez) || 0) + 6; let best = null;
-  for (const alt of [0, 260]) for (const dc of [0, -20, 20, -40, 40]) for (const side of [1, -1]){
+  for (const alt of [0, 90, 280]) for (const dc of [0, -20, 20, -40, 40]) for (const side of [1, -1]){
     const r = {i:R.i, p0:R.p0, side, dc, alt}; let n = 0;
     for (let T = -20; T <= 20; T += 5){ const s = julaSleigh(q.ms + (JULA.lead + T) * 1000, r), x = s.p.x * 1000, z = s.p.y * 1000; let ok = true;
       for (let u = 0.1; ok && u <= 1.001; u += 0.1){ const g = hgt(ex + (x - ex) * u, ez + (z - ez) * u); if (g > eh + (s.alt - eh) * u - (u > 0.95 ? 60 : 0)) ok = false; }
       if (ok) n += T ? 1 : 3; }
-    const w = n - Math.abs(dc) / 40 - (alt ? 0.5 : 0); if (!best || w > best.w) best = {w, r}; }
+    const w = n - Math.abs(dc) / 40 - alt / 90; if (!best || w > best.w) best = {w, r}; }
   Object.assign(R, {side:best.r.side, dc:best.r.dc, alt:best.r.alt}); return R;
 }
 // his echo on a radar of rk km at p (grid km; gs: the grid's scale), as one of radarTargets' (core/12r-radar.js), or null: up in the air, so no

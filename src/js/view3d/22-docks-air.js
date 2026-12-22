@@ -199,7 +199,7 @@
   // small at the masthead of your boat and the nearest of the others. The lights are points, drawn with the lanterns (drawJulaLights);
   // beyond 450 m a quay's tree is one warm glow. The sleigh is drawn six times its size, so it can be made out on a phone at the kilometre it passes
   // at, and nearer than it is when it is further off than the near pass reaches (JUD), as large as it would look.
-  let JUM = null; const JUV = {trees:[], at:-9, near:[], nearAt:-9, L:[], sl:null, sg:0, see:1, seeAt:0, last:0}, JUD = 2500, JUS = 6;
+  let JUM = null; const JUV = {trees:[], at:-9, near:new Set(), nearAt:-9, L:[], sl:null, sg:0, see:1, seeAt:0, last:0}, JUD = 2500, JUS = 6;
   function buildJula(){
     const T = MB(), ring = (y, r, h, k, k2) => { for (let i = 0; i < 9; i++){ const a = i * Math.PI * 2 / 9, b = (i + 1) * Math.PI * 2 / 9, A = [Math.cos(a) * r, y, Math.sin(a) * r], B = [Math.cos(b) * r, y, Math.sin(b) * r]; T.tri(A, [0, y + h, 0], B, i % 2 ? k : k2); T.tri(A, B, [0, y + 0.25, 0], k2); } };
     T.box(0, 0, 0, 1.1, 0.45, 1.1, [0.42, 0.42, 0.4]); T.box(0, 0.45, 0, 0.26, 0.9, 0.26, [0.3, 0.2, 0.13]);
@@ -242,12 +242,12 @@
     for (const q of JUV.trees){ const M = model(q[0] - eye[0], q[1] - eye[1], q[2] - eye[2], q[0] % 6, 0, 0), d = Math.hypot(M[12], M[13], M[14]) / Z; if (d < far) drawLit(JUM.tree, M); JUV.L.push([M, d, 1, q.b]); }
     const mast = (G, M, len, d) => { const p = julaTop(G); if (!p) return; const T = chain(M, M4.T(p[0], p[1] + 0.12, p[2]), M4.S(clamp(len * 0.085, 0.8, 2.4) / 7)); drawLit(JUM.tree, T); JUV.L.push([T, d, 0]); };
     if (!PAINTV && !SHOW) mast(GEO(vtype()), model(bv.x - eye[0], bv.y - eye[1], bv.z - eye[2], -bv.head, bv.pitch, bv.roll), (VESSELS[vtype()] || {}).len || 8, Math.hypot(bv.x - eye[0], bv.z - eye[2]) / Z);
-    // (the nearest others: picked once a second)
-    if (Math.abs(t - JUV.nearAt) > 1){ JUV.nearAt = t; const D = n => Math.hypot(n.M[12], n.M[14]); JUV.near = npcNow.filter(n => n.K && n.K.geo && n.M && D(n) < 600 * Z).sort((a, b) => D(a) - D(b)).slice(0, QUAL.lvl === 0 ? 4 : 14); }
-    for (const n of JUV.near){ if (n.K && n.K.geo && n.M && npcNow.includes(n)) mast(n.K.geo, n.rev ? chain(n.M, n.K.S, M4.RY(Math.PI)) : chain(n.M, n.K.S), n.L || 10, Math.hypot(n.M[12], n.M[14]) / Z); }
+    // (the nearest others: picked once a second, kept by their ids, for the boats themselves are made anew each frame)
+    if (Math.abs(t - JUV.nearAt) > 1){ JUV.nearAt = t; const D = n => Math.hypot(n.M[12], n.M[14]); JUV.near = new Set(npcNow.filter(n => n.K && n.K.geo && n.M && D(n) < 600 * Z).sort((a, b) => D(a) - D(b)).slice(0, QUAL.lvl === 0 ? 4 : 14).map(n => n.id)); }
+    for (const n of npcNow){ if (JUV.near.has(n.id) && n.K && n.K.geo && n.M) mast(n.K.geo, n.rev ? chain(n.M, n.K.S, M4.RY(Math.PI)) : chain(n.M, n.K.S), n.L || 10, Math.hypot(n.M[12], n.M[14]) / Z); }
     // the sleigh
     const ms = julaMs(), R = julaRun(ms, {x:bv.x / 1000, y:bv.z / 1000}), s = R && julaSleigh(ms, julaAim(R, terrRaw)); if (!s){ JUV.last = 0; return; }
-    const x = s.p.x * 1000, z = s.p.y * 1000, fx = Math.sin(s.hd), fz = -Math.cos(s.hd), g = Math.max(terrRaw(x, z), terrRaw(x + fx * 700, z + fz * 700), 0) + 150, dt = JUV.last ? Math.min(1, t - JUV.last) : 9; JUV.last = t;
+    const x = s.p.x * 1000, z = s.p.y * 1000, fx = Math.sin(s.hd), fz = -Math.cos(s.hd), g = Math.max(terrRaw(x, z), terrRaw(x + fx * 700, z + fz * 700), 0) + 100, dt = JUV.last ? Math.min(1, t - JUV.last) : 9; JUV.last = t;
     JUV.sg += (Math.max(0, g - s.alt) - JUV.sg) * Math.min(1, dt); const y = s.alt + JUV.sg + 6 * Math.sin(t * 0.9), d = Math.hypot(x - eye[0], y - eye[1], z - eye[2]), f = Math.min(1, JUD / d);
     // behind the fells, looked for four times a second along the line of sight; and the air's sight
     if (t - JUV.seeAt > 0.25 || t < JUV.seeAt){ JUV.seeAt = t; let ok = 1; for (let u = 0.06; u < 0.97; u += 0.05) if (terrRaw(eye[0] + (x - eye[0]) * u, eye[2] + (z - eye[2]) * u) > eye[1] + (y - eye[1]) * u){ ok = 0; break; } JUV.want = ok; }
