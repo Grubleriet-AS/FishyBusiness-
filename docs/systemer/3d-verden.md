@@ -497,3 +497,15 @@ Gardinene sto på en linje med små folder langs den magnetiske øst-vest-retnin
 - **Der det gjelder:** brua og kameraet rundt båten (`view3d/25-controls.js`), puben (`ui/09b-pub.js`) og naustet (`ui/09c-naust3d.js`). Garderoben (`ui/10g-wardrobe.js`) snur figuren, ikke kameraet, og følger ikke bryteren. Endringen gjelder fra neste drag, uten ny lasting.
 - `tests/kamerasnudd.py`: rød før (8 feil), grønn etter.
 
+
+## 5.73 Jul på kysten (steg 277, Jonas 22.12.2026: «gjøre verden litt mer "julete" … frem mot den ekte 3. januar»)
+
+- **Klokka** er den ekte norske, ikke spillets dato (jula faller midt i spillets august): `JULA` og `julaMs()`, `julaOn()`, `julaSnow()`, `julaBells()` i `core/05c-air.js`. Pynten er oppe fra den er sluppet til midnatt etter 3. januar 2027, snøen ligger 24.–26. desember, klokkene ringer julaften kl. 17.00–17.05. Neste jul kommer ikke av seg selv: datoene står i `JULA`.
+- **Bare utseende og lyd.** Snøgrensa, temperaturen, nedbøren, vinden, fisket og prisene spør aldri om jula. Snøen er `env.jul` i `15-env-mooring.js`: tegningens snøgrense −120 m, temperatur høyst −2 og litt nedbør (lett snøfall).
+- **Nissen med sleden:** åtte turer (`JULA.trips`), den første julaften kl. 19.00, alle når det er natt i spillet (kl. 19, 23 …). Passeringen legges rundt hver båts egen plass (`julaRun`), så alle ser ham i samme minutt: nærmest 90 sekunder etter klokkeslettet, 950 m fra båten og 115 m høyt (høyere over land og fjell). `julaAim` velger siden, dreiningen og høyden med mest fri sikt. Modellen er seks ganger så stor som i virkeligheten; lengre unna enn 2,5 km tegnes den nærmere og mindre, for nærpasset når ikke lenger.
+- **Trærne** (`drawJula` i `22-docks-air.js`): ett på hver kaienhet, ved butikken og ved naustet, og ett lite i mastetoppen på din båt og de nærmeste andre (4 på «Lav», ellers 14). Plassen på kaia finnes av modellens egne hindringer (`julaSpot`). Lengre unna enn 450 m er treet ett varmt lys.
+- **Husene:** stjerner i en del av de opplyste vinduene og lyslenker på en del av husene ligger i vindusmeshen (`julaStar`, `julaString` i `06-buildings-lights.js`), så de koster ingen egne tegnekall. Husene bygges på nytt én gang når pynten kommer og når den går.
+- **Radaren** får ekkoet (`julaEcho`) bare i bildet, ikke i AIS, autopiloten eller kollisjonsvarselet.
+- **Av for spillerne til den er målt på en telefon** (Jonas 22.12.2026): `JULA.open` er `false`, og da er alt dette av på alle andre adresser enn `test.*` og localhost, også avissakene, radioen og lyden. Patchnotatet legges inn når den slås på. `#julmaal` på testadressen gir tabellen fra `#prof` med og uten jul (`docs/spill-dette/277.md`). Målt i testmiljøet på Finnsnes om natta: 4–13 tegnekall mer av 153–233 og rundt 1 % flere trekanter; tida per bilde var innenfor støyen.
+- **Se det:** `#jul=2412-1859` på testadressen eller lokalt stiller juleklokka til 24.12 kl. 18.59 og lar den gå. Virker ikke på detstorebla.no. `bw0` (alle testene) slår jula av, også når `jul=` står der.
+- **Test:** `tests/unit/jula.test.mjs`.

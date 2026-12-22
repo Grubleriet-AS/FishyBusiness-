@@ -78,3 +78,5 @@ const FOLKAPP = (() => {
   }
   return {page};
 })();
+// Christmas (steg 277; core/05c-air.js JULA_VHF): the coast radio's two messages on Christmas Eve, said once by a page that is open then
+{ let last = NaN; setInterval(() => { try { if (!SIMREADY) return; const now = julaMs(); if (!tutOn()) for (const q of julaVhf(last, now)) radio(q[2], q[3]); last = now; } catch (e){ console.warn('jul', e); } }, 1000); }
