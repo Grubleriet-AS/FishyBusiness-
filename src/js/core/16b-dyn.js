@@ -520,6 +520,8 @@ function gearWatch(b){
   b.gearFar = far;
 }
 function lieDrift(H){
+  // (the hand's time caught up, with the model off: the game was closed or slept, and nobody stands at the helm; from this minute she drifts)
+  if (S.boat.status === 'sailing' && !S.boat.anch && !DYN.on && helmOn()) helmLeave();
   const b = S.boat, dv = b.drv, ok = ['fishing', 'idle', 'adrift'].includes(b.status) && !b.anch && !b.port && !b.gop && !helmOn() && !(typeof tutOn === 'function' && tutOn());
   b.drv = null; b.lieHelm = null; b.lieHd = null;
   if (!ok){ b.driftHome = null; return; }

@@ -1,6 +1,6 @@
 # Styr båten selv (plan 22.12.2026)
 
-Status: **S1 er bygd 22.12.2026 (steg 291, Jonas: «Start S1»), flettet samme dag (PR #951) og på testadressen, bare i Admin-appen.** **S2 er bygd samme dag (steg 292, Jonas: «Start S2»),** også bare i Admin-appen. Valgene V1–V5 er tatt («Valgene» under). S3 er neste (`docs/planer/start/293.md`).
+Status: **S1 er bygd 22.12.2026 (steg 291, Jonas: «Start S1»), flettet samme dag (PR #951) og på testadressen, bare i Admin-appen.** **S2 er bygd samme dag (steg 292, Jonas: «Start S2»),** også bare i Admin-appen. Valgene V1–V5 er tatt («Valgene» under). S3 er neste (`docs/planer/start/294.md`).
 
 ## Hva Jonas ba om
 
@@ -39,7 +39,7 @@ Målt i Node mot kjernen 22.12.2026 (`dynInt` og `dynCal`, stille vann der ikke 
 | Autopilot som valg | Autonav finnes og stopper når du tar roret | Kurslås, og en myk overgang begge veier |
 | Kollisjon uten å sette seg fast | Kai, brygge og molo dytter tilbake med en femtedel av farten, stille under 1 knop, skade fra 3 | Land stopper henne brått. Andre båter går hun gjennom (Jonas 16.11.2026) |
 
-**Et hull til:** lukker spilleren spillet med hånda på roret, blir båten stående stille på sjøen uten å drive (lest i `05-vessels.js`, minuttsteget hopper over henne; ikke kjørt). Det bryter regelen om at verden går videre.
+**Et hull til:** lukker spilleren spillet med hånda på roret, blir båten stående stille på sjøen uten å drive (lest i `05-vessels.js`, minuttsteget hopper over henne; ikke kjørt). Det bryter regelen om at verden går videre. (Rettet i S2: hun driver.)
 
 **Slik er spaken i dag** (jevn fart i knop):
 
@@ -147,7 +147,7 @@ Bygd i `core/16-helm.js`, `dynInt` og `dynHelm` (`core/16b-dyn.js`), med `tests/
 - Båtens eget tempo (`boatRate`, 1–6 etter farten) i stedet for klokkas (`simRate`) overalt der *båtens* bevegelse leses: modellen, 3D-båten, sjøen rundt skroget, kjølvannet, vikeplikten, og farten andre spillere får tilsendt. Diesel og nautiske mil følger båtens tid.
 - Overgangen til og fra Autonav og kurslås går over noen sekunder, uten rykk.
 - **Lukker du spillet,** går motoren i fri og båten driver etter reglene som finnes. Mannskapet holder henne unna land når noen er våkne. Skjules fanen, går roret midtskips og gassen i fri med en gang.
-- Filer: `core/16b-dyn.js`, `core/16-helm.js`, `core/05-vessels.js`, `core/05e-sjovei.js`, `view3d/16-motion.js`, `view3d/14-sea.js`, `view3d/24-cinema.js`, `ui/10h-world.js`.
+- Filer: `core/16b-dyn.js`, `core/16-helm.js`, `core/05e-sjovei.js`, `view3d/16-motion.js`, `view3d/14-sea.js`, `view3d/24-cinema.js`, `ui/10h-world.js`.
 - **Ferdig når:** toppfarten på skjermen er den samme for hånd som med Autonav for alle båttypene; under grensa i V1 (4 knop, lavere på de trege båtene) går hun i ekte tid; havsjarken bruker 20–30 sekunder fra stille til full fart, og ingen båt øker farten på skjermen med mer enn 6 m/s i sekundet; stoppveien i meter er den samme i alle tempo; verdensklokka går likt; en annen spiller ser henne der hun er; en lukket økt for hånd ender med at hun driver.
 
 ### S3 Kontrollene

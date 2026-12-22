@@ -152,7 +152,7 @@ function helmTake(){
   return true;
 }
 function helmOff(){ if (S.helm){ S.helm.on = false; S.helm.thr = 0; S.helm.rud = 0; S.helm.v = 0; S.helm.yaw = 0; } helmIdle(); }
-// Nobody at the helm any more: the game was closed or slept with the hand on it (the minute step, vesselStep), or the page is hidden and
+// Nobody at the helm any more: the game was closed or slept with the hand on it (the minute step, lieDrift), or the page is hidden and
 // she has lost her way (helmRun). The engine in neutral, and she lies and drifts by the rules for a boat lying still (16b-dyn.js lieDrift)
 function helmLeave(){
   const b = S.boat; helmOff(); HELM.pace = null; b.status = 'idle'; b.v = 0;
