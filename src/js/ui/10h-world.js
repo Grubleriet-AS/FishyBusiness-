@@ -37,7 +37,7 @@ async function worldTick(timed){
     let L = null; try { L = typeof livePose === 'function' ? livePose() : null; } catch (e){ L = null; }
     const lp = L && L.p && isFinite(L.p.x) && isFinite(L.p.y) && dist(L.p, b.pos) < 2 ? L.p : b.pos, lh = L && isFinite(L.hd) ? L.hd : b.heading || 0;
     const a = {x:+lp.x.toFixed(4), y:+lp.y.toFixed(4), hd:+(((lh % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)).toFixed(3),
-      v:+(b.status === 'sailing' ? b.v || 0 : 0).toFixed(1), st:String(b.status || ''), boat:S.boatName || '', vtype:b.type || ''}, lv = livStr(b);
+      v:+(b.status === 'sailing' ? seenKn(b) : 0).toFixed(1), st:String(b.status || ''), boat:S.boatName || '', vtype:b.type || ''}, lv = livStr(b);
     if (lv && !WORLDP.noLiv) a.liv = lv;
     // the figures: the skipper's look and the first four hands' (core/09i-look.js; supabase/migrations/20261010140000_look.sql)
     if (!WORLDP.noLk && typeof lookKey === 'function'){ a.lk = lookKey(lookMe()); a.ck = crewAboard().slice(0, 4).map(c => lookKey(lookOf(c))).join(';'); }
@@ -376,9 +376,9 @@ function rtSend(now){
   let L = null; try { L = typeof livePose === 'function' ? livePose() : null; } catch (e){ L = null; }
   const p = L && L.p && isFinite(L.p.x) && isFinite(L.p.y) && dist(L.p, b.pos) < 2 ? L.p : b.pos, hd = ptAng(0, L && isFinite(L.hd) ? L.hd : b.heading || 0);
   const inPub = b.status === 'port' && typeof PUB3 !== 'undefined' && PUB3.isOpen();
-  const st = Math.max(0, RT_ST.indexOf(inPub ? 'pub' : String(b.status || ''))), v = b.status === 'sailing' ? Math.max(0, Math.min(60, b.v || 0)) : 0;
+  const st = Math.max(0, RT_ST.indexOf(inPub ? 'pub' : String(b.status || ''))), kn = b.status === 'sailing' ? b.v || 0 : 0, v = b.status === 'sailing' ? Math.max(0, Math.min(60, seenKn(b))) : 0;   // (v: her speed in the others' time, 16-helm.js)
   const o = RT.last, moved = !o || o.st !== st || Math.hypot(p.x - o.x, p.y - o.y) > 0.001;
-  if (!(v > 0.2) && !moved && now - RT.sent < RT_STILL) return;
+  if (!(kn > 0.2) && !moved && now - RT.sent < RT_STILL) return;
   const buf = new ArrayBuffer(18), d = new DataView(buf);
   d.setUint8(0, 1); d.setUint8(1, st); d.setUint16(2, Math.round(v * 100), true);
   d.setInt32(4, Math.round(p.x * 1e4), true); d.setInt32(8, Math.round(p.y * 1e4), true); d.setInt16(12, Math.round(hd * 1e4), true);

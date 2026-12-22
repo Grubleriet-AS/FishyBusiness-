@@ -539,8 +539,10 @@ function deliverOrder(){
   const b = vget(tv, 'boat'); if (b.status !== 'port' || !b.port) return;
   S.order = null; onVessel(tv, () => PHONE.switchVessel(k)); save();
 }
-document.addEventListener('visibilitychange', () => { if (document.hidden) save(); else tabMine(); });
-window.addEventListener('pagehide', save);
+// (the hand off the helm first, so the save has the engine in neutral: core/16-helm.js helmHidden)
+document.addEventListener('visibilitychange', () => { helmHidden(document.hidden); if (document.hidden) save(); else tabMine(); });
+window.addEventListener('pagehide', () => { helmHidden(true); save(); });
+window.addEventListener('pageshow', () => helmHidden(document.hidden));
 
 // ---------- chrome ----------
 function applyLang(){

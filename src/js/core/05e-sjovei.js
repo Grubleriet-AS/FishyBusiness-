@@ -233,7 +233,7 @@ function sjvLive(){ try { return typeof DYN !== 'undefined' && DYN.on && simRate
 function sjvOwn(){
   const b = S.boat, cls = colregOwnCls(b);
   let p = b.pos, hd = b.heading || 0, cog = hd, v = b.status === 'sailing' ? (b.v || 0) : 0;
-  if (typeof dynLive === 'function' && dynLive()){ const q = dynPose(); p = {x:q.x, y:q.y}; hd = q.hd; cog = q.cog; v = q.spd / KN_MS; }
+  if (typeof dynLive === 'function' && dynLive()){ const q = dynPose(); p = {x:q.x, y:q.y}; hd = q.hd; cog = q.cog; v = q.spd / KN_MS * boatRate() / simRate(); }   // (in the others' time: by hand she goes at her own pace, 16-helm.js)
   else if (b.status !== 'sailing' && b.drv && b.drv.t >= S.t - 1){ const k = Math.hypot(b.drv.x, b.drv.y); if (k > 1e-6){ v = k / gridScale(b.pos) * 60 / NM; cog = Math.atan2(b.drv.x, -b.drv.y); } }
   return {p, hd, cog, v, cls, L:BOAT.len || 10, T:BOAT.draft || 1.5, B:BOAT.beam || 3};
 }
