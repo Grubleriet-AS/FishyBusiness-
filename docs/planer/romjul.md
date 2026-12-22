@@ -95,6 +95,6 @@ Leses i `purchases`, `grants` og hendelsene, bare summer, 27.12 og 4.1: åpnede 
 
 - Anslagene er regneeksempler. Det finnes ingen tidligere julekampanje å måle mot.
 - En som kjøper Startpakken til 49 kr, kan bruke mindre videre enn dagens førstegangskjøper (rundt 200 kr første uke).
-- To åpne betalingsvinduer kan gi to Startpakker til samme konto. Det er ufarlig (spilleren betaler to ganger og får innholdet to ganger) og sperres ikke.
+- ~~To åpne betalingsvinduer kan gi to Startpakker til samme konto.~~ Rettet 21.12.2026 (Jonas, etter Codex' funn): én Startpakke per konto er håndhevet på serveren, og to enheter får samme betalingsvindu («Startpakken» i `docs/systemer/haill-pub-og-bonus.md`). Det som står igjen som antakelse, er Stripes eget ord: et vindu som er fullført eller utløpt, tar ikke imot en betaling til (`docs.stripe.com/api/checkout/sessions/object`, lest 21.12.2026). Gjenbruket av vinduet er prøvd mot en liksom-Stripe, ikke mot Stripes testmodus.
 - Stripe-tallene (betalingsmåtene, gebyrene) er lest av Codex, ikke av Claude Code. Vipps står som utilgjengelig i Stripe.
 - Ikke prøvd på iPhone.

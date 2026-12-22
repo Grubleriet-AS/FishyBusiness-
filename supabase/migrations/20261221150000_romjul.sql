@@ -9,8 +9,22 @@
 --                       meanwhile, and a page that stood open over the release can still buy it
 --   shop_quote(product) as in 20261127130000_blackweek.sql, and a product with data.first is refused for an account with a purchase
 --                       that was paid (paid_at set: a refunded one counts too, it was a first purchase). A purchase begun and not
---                       paid does not count, so two payment windows open at once can give two (the player pays twice and gets the
---                       content twice; not locked, docs/planer/romjul.md «Usikkert»)
+--                       paid does not count: the player can leave the page and come back to it
+--   purchases_first_open  one starter pack per account (Jonas 21.12.2026, after Codex paid two pages opened at once on one account
+--                       in a local PostgreSQL: 98 kr and the content twice): an account has one page for it open at a time. A second
+--                       purchase begun while one is open is refused here, whoever asks and however close in time, and shop-checkout
+--                       hands the open page out again (_shared/forstekjop.mjs firstPage), so the pages of two devices are one page, which
+--                       Stripe lets be paid once. A new page is begun only when the one before is final at Stripe: run out
+--                       (shop_ended 'expired'), a payment that failed ('failed'), or paid, and then shop_quote refuses. shop_paid is
+--                       as it was: it books a purchase once however often it is told, and one held as run out is still delivered if
+--                       Stripe says it is paid (nobody pays for nothing). The index names the product: a new product with
+--                       data.first is added to it (tests/sqltest.py reads that none is missing)
+--   purchases_first_only  the same rule as shop_quote's, kept by the database when the purchase is written: a starter pack begun
+--                       by an account that has paid for something is refused («not a first purchase»). shop_quote is asked before
+--                       the page is made at Stripe, and a payment booked in between (the account's other page, paid on another
+--                       device) would else leave a new page open beside the paid one. A trigger after the insert: the index above
+--                       makes the insert wait for a booking that is under way, and the trigger then sees it. Only the starter
+--                       pack's rows reach it (its «when»); every other purchase is written as before
 --   jul_luker           the hatches an account has opened, one row each. Row level security on and no policy: only the functions
 --                       below read and write it (steg 271 reads it for the Christmas flag at six hatches)
 --   jul_gave(dag)       what the hatch of a date gives: the product and the grant's data, or null for a date with no hatch. The
@@ -51,6 +65,19 @@ begin
   return jsonb_build_object('pid', p, 'id', r.id, 'name_no', r.name_no, 'name_en', r.name_en, 'price_nok', r.price_nok, 'data', r.data);
 end $$;
 -- (the rights stay as they are: «or replace» keeps them, and the signed-in player calls it through shop-checkout, 20261006040000_shop.sql)
+
+create unique index if not exists purchases_first_open on public.purchases (player_id) where product_id = 'pakke_start' and status = 'open';
+
+create or replace function public.purchases_first_only() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if new.player_id is not null and exists (select 1 from purchases u where u.player_id = new.player_id and u.id <> new.id and u.paid_at is not null) then
+    raise exception 'not a first purchase';
+  end if;
+  return null;
+end $$;
+revoke all on function public.purchases_first_only() from public, anon, authenticated;
+drop trigger if exists purchases_first_only on public.purchases;
+create trigger purchases_first_only after insert on public.purchases for each row when (new.product_id = 'pakke_start') execute function public.purchases_first_only();
 
 create table if not exists public.jul_luker (
   player_id text not null references public.players(id) on delete cascade, dag date not null,

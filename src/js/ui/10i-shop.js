@@ -137,6 +137,15 @@ async function shopGo(k, extra){
       // passes on only a plain address, supabase/functions/_shared/kjop.mjs checkoutEmail)
       body:JSON.stringify(Object.assign({product:SHOP_PRODUCT[k], boat:S.cur, lang:S.lang, back:location.origin + location.pathname, email:(CLOUD.user && CLOUD.user.email) || undefined, consent:SHOP_CONSENT}, extra || {}))});
     const j = await r.json().catch(() => ({}));
+    // (a product sold once per account, the starter pack: the page before turned out to be paid, on this device or another, and the
+    // server booked it now: it is fetched, and nothing is paid again; or the account has paid for something since the card was drawn,
+    // so it is not a first purchase; or a payment for it is under way. shop-checkout, forstekjop.mjs firstPage)
+    if (r.status === 409 && (j.error === 'bought' || j.error === 'first')){
+      SHOP.busy = false; toast(j.error === 'bought' ? shopL('Den er alt betalt på kontoen din, og ligger klar i spillet.', 'It is paid for on your account already, and is in the game.')
+        : shopL('Tilbudet gjelder bare det første kjøpet på kontoen, og du har alt handlet. Ingenting er trukket.', 'The offer is for the first purchase on the account only, and you have bought something already. Nothing was charged.'));
+      if (typeof TILBUD !== 'undefined') TILBUD.start = false;
+      shopClaim(); if (typeof tilbudAsk === 'function') tilbudAsk(); if (typeof PHONE !== 'undefined' && PHONE.isOpen()) PHONE.render(); return; }
+    if (r.status === 409 && j.error === 'pending') throw new Error(shopL('en betaling for den er alt i gang. Vent til den er ferdig, og se i Kaiboden.', 'a payment for it is under way already. Wait until it is done, and look in Kaiboden.'));
     if (!r.ok || !j.url) throw new Error(j.error === 'unavailable' || r.status >= 500 ? shopL('betalingen er ikke tilgjengelig akkurat nå. Prøv igjen senere.', 'the payment is not available just now. Try again later.') : j.error || String(r.status));
     save(); if (typeof cloudSaveSoon === 'function') cloudSaveSoon(true);   // the game as it is, before the page goes to Stripe
     // (the purchase's session kept on the device before the page goes, KEY_KJOP: back without ?kjop, a payment finished in another window

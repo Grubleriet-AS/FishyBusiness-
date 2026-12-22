@@ -159,12 +159,27 @@ async def one(br, name, w, h):
       TILBUD.luker = []; CLOUD.guest = true; guestAsk = w => { asked = w; }; const n0 = calls.length; await julApne(); out.guest = [asked, calls.slice(n0).includes('jul_luke')]; CLOUD.guest = false; guestAsk = ga0;
       if (TILBUD.asking) await TILBUD.asking;   // (the page's own clock may have asked meanwhile)
       TILBUD.srv = null; TILBUD.at = Date.now(); cloudRpc = async fn => { throw new Error(fn + ' 404'); }; await tilbudAsk(); out.old = [TILBUD.srv, tilbudOk(), !!julVenter(), julKort(), startOn(), julPakkeOn()];
+      // (the starter pack's page: the server says the page before is paid already, or that a payment is under way; shop-checkout 409)
+      { const f0 = window.fetch, ct0 = cloudToken, ls0 = shopLeaveSave, sc0 = shopClaim; let claimed = 0, sent = null;
+        cloudToken = async () => 'tok'; shopLeaveSave = async () => true; shopClaim = async () => { claimed++; };
+        cloudRpc = async fn => { calls.push(fn); if (fn === 'tilbud_state') return {v:1, dag:JUL.luker[0].d, luker:[], start:false}; throw new Error(fn + ' 500'); };
+        const ans = (st, o) => { window.fetch = async (u, q) => { sent = JSON.parse(q.body).product; return {ok:st < 400, status:st, json:async () => o}; }; };
+        const here = location.href; TILBUD.srv = true; TILBUD.start = true; SHOP.busy = false; ans(409, {error:'bought'}); await shopGo('pk_start');
+        out.bought = [sent, document.getElementById('toast').textContent, TILBUD.start, SHOP.busy, claimed, location.href === here];
+        if (TILBUD.asking) await TILBUD.asking;
+        TILBUD.start = true; ans(409, {error:'pending'}); await shopGo('pk_start'); out.pending = [document.getElementById('toast').textContent, TILBUD.start, SHOP.busy, claimed, location.href === here];
+        ans(409, {error:'first'}); await shopGo('pk_start'); out.first = [document.getElementById('toast').textContent, TILBUD.start, SHOP.busy, claimed, location.href === here];
+        if (TILBUD.asking) await TILBUD.asking;
+        window.fetch = f0; cloudToken = ct0; shopLeaveSave = ls0; shopClaim = sc0; }
       CLOUD.on = false; CLOUD.user = null; cloudRpc = rpc0; return out; })()""" % DAY)
     check(sv['before'] == [False, False, False] and sv['state'] == [True, True, True], name + ': med sky vises ingenting før serveren har svart, og svaret slår på kalenderen og Startpakken', [sv['before'], sv['state']])
     check(len(sv['opened'][0]) == 1 and sv['opened'][1:] == [False, True, True], name + ': luka åpnes på serveren (jul_luke), og leveringen hentes med butikkens vanlige spørsmål (shop_state)', sv['opened'])
     check(sv['twice'][0] == 1 and 'alt åpnet' in sv['twice'][1], name + ': serverens «alt åpnet» merker luka som åpnet og sier det', sv['twice'])
     check(sv['guest'] == ['jul', False], name + ': en gjest blir bedt om å lage konto, og serveren spørres ikke', sv['guest'])
     check(sv['old'] == [False, False, False, '', False, False], name + ': en server fra før migreringen (404) viser verken kalenderen, Startpakken eller juleutgaven', sv['old'])
+    check(sv['bought'][0] == 'pakke_start' and 'alt betalt' in sv['bought'][1] and sv['bought'][2:] == [False, False, 1, True], name + ': serveren svarer at Startpakken alt er betalt (et vindu betalt på en annen enhet): spillet sier det, henter leveringen, tar bort tilbudet og åpner ingen betaling', sv['bought'])
+    check('alt i gang' in sv['pending'][0] and sv['pending'][1:] == [True, False, 1, True], name + ': serveren svarer at en betaling er i gang: spillet sier det, og åpner ingen betaling', sv['pending'])
+    check('første kjøpet' in sv['first'][0] and 'Ingenting er trukket' in sv['first'][0] and sv['first'][1:] == [False, False, 2, True], name + ': serveren svarer at kontoen alt har handlet: spillet sier det, tar bort tilbudet og åpner ingen betaling', sv['first'])
     check(not errs, name + ': ingen sidefeil', errs)
     await pg.close()
 

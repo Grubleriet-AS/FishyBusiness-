@@ -213,11 +213,12 @@ def main():
         if JS:
             for _ in (1, 2): sql(JS)
         JU = {'date': JS.count('2027-01-01T23:00:00Z')}
-        for w in (J0, J1, JG): sql("select public.tm_hello('{}')", w, 'authenticated')
+        JD = [{'sub': 'user_01JUL%d' % i, 'role': 'authenticated'} for i in (2, 3, 4, 5, 6, 7)]   # (the accounts of the double-purchase checks below)
+        for w in [J0, J1, JG] + JD: sql("select public.tm_hello('{}')", w, 'authenticated')
         JU['st0'] = [jJ("select public.tilbud_state()", w, 'authenticated').get('start') for w in (J0, JG)]
         q = jJ("select public.shop_quote('pakke_start')", J0, 'authenticated'); JU['q'] = [q.get('id'), q.get('price_nok')]
         # (a purchase begun and not paid does not close the offer; the paid one does, and a refund does not open it again)
-        sql("insert into public.purchases (id, player_id, product_id, amount_nok, status, data) values ('cs_jst0', 'user_01JUL0', 'pakke_start', 49, 'open', '{\"boat\":\"v1\"}'), ('cs_jst1', 'user_01JUL0', 'pakke_start', 49, 'open', '{\"boat\":\"v1\"}') on conflict do nothing", expect_err=True)
+        sql("insert into public.purchases (id, player_id, product_id, amount_nok, status, data) values ('cs_jst1', 'user_01JUL0', 'pakke_start', 49, 'open', '{\"boat\":\"v1\"}') on conflict do nothing", expect_err=True)
         JU['open'] = jQ('pakke_start', J0)
         sql("select public.shop_paid('cs_jst1', 'pi_jst1')", expect_err=True); JU['paid'] = jGr('cs_jst1')
         JU['yard'] = jS("select coalesce((select data::text from public.grants where purchase_id = 'cs_jst1' and data ->> 'give' = 'yard'), '')")
@@ -244,11 +245,64 @@ def main():
         r = jJ("select public.jul_luke()", J0, 'authenticated'); JU['now'] = [JU['tdag'] == today, r.get('ok') is True and r.get('dag') == today if today in DAYS else r.get('why') == 'date']
         JU['guest'] = jJ("select public.jul_luke()", JG, 'authenticated').get('why')
         JU['deny'] = [sql("select public.jul_luke_gi('user_01JUL0', '2026-12-25')", J0, 'authenticated', expect_err=True)[0], sql("select count(*) from public.jul_luker", J0, 'authenticated', expect_err=True)[0], sql("select public.jul_luke()", None, 'anon', expect_err=True)[0]]
-        jIds = "('user_01JUL0', 'user_01JUL1', '%s')" % JG['sub']
-        sql("delete from public.grants where player_id in %s; delete from public.purchases where id in ('cs_jst0', 'cs_jst1', 'cs_jjul'); delete from public.players where id in %s" % (jIds, jIds))
+        # One starter pack per account (Jonas 21.12.2026, after Codex paid two pages opened at once on one account in a local PostgreSQL:
+        # 98 kr and the content twice): an account has one page for it open at a time (purchases_first_open), so a second request gets
+        # the same page again (shop-checkout, _shared/forstekjop.mjs firstPage; tests/unit/forstekjop.test.mjs) and a page is paid once.
+        #   two pages: the second purchase begun while the first is open is refused, and a confirmation for each id books one pack
+        #   at once from two devices: two connections that insert in the same moment leave one page
+        #   again after a page that ran out or a payment that failed; a page left (cancelled) is still the one page, and still sold
+        #   confirmations late and again: booked once; one for a page held as run out is still delivered (nobody pays for nothing)
+        #   paid while a request is on its way: a purchase begun after the account's pack is paid is refused by the database itself
+        #     (purchases_first_only), also when the payment is booked in the same moment by another connection, for shop_quote was
+        #     asked before it and said yes
+        #   other products as before: two pages of one product open at once, both paid, both delivered; and another account its own
+        jIns = lambda sid, who, prod='pakke_start', kr=49: sql("insert into public.purchases (id, player_id, product_id, amount_nok, status, data) values ('%s', '%s', '%s', %d, 'open', '{\"boat\":\"v1\"}')" % (sid, who, prod, kr), expect_err=True)[0]
+        jPay = lambda sid: jS("select public.shop_paid('%s', 'pi_%s')" % (sid, sid))
+        jHas = lambda who: [jS("select count(*) || '/' || coalesce(sum(amount_nok), 0) from public.purchases where player_id = '%s' and product_id = 'pakke_start' and paid_at is not null" % who),
+                            jS("select coalesce(string_agg(x, ',' order by x), '') from (select (data ->> 'give') || coalesce(':' || (data ->> 'k'), '') || 'x' || count(*) x from public.grants where player_id = '%s' and product_id = 'pakke_start' group by data ->> 'give', data ->> 'k') y" % who)]
+        PACK = 'haillx2,skip:s8x1,trim:t8x1,yardx1'
+        D = {'two': [jIns('cs_jd0', 'user_01JUL2'), jIns('cs_jd1', 'user_01JUL2'), jIns('cs_jdo', 'user_01JUL6')]}
+        D['twoN'] = jS("select count(*) from public.purchases where player_id = 'user_01JUL2' and status = 'open'")
+        D['twoPay'] = [jPay('cs_jd0'), jPay('cs_jd1'), jPay('cs_jd0')] + jHas('user_01JUL2')
+        D['twoQ'] = jQ('pakke_start', JD[0])
+        # (two connections: the first holds its insert open for a second and a half, the second comes in 0.4 s later and must wait for it)
+        one = lambda q: subprocess.Popen(['psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-qAt', '-c', q], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        row = "insert into public.purchases (id, player_id, product_id, amount_nok, status) values ('%s', 'user_01JUL3', 'pakke_start', 49, 'open')"
+        a = one("begin; " + row % 'cs_je0' + "; select pg_sleep(1.5); commit;"); time.sleep(0.4); b = one(row % 'cs_je1')
+        a.communicate(); b.communicate()
+        D['sim'] = [a.returncode, b.returncode != 0, jS("select count(*) from public.purchases where player_id = 'user_01JUL3' and status = 'open'")]
+        D['simPay'] = [jPay('cs_je0'), jPay('cs_je1')] + jHas('user_01JUL3')
+        # (again: the page left is the one open; run out, a new one; a payment that failed, a new one; paid, and the confirmations again)
+        D['again'] = [jIns('cs_jf0', 'user_01JUL4'), jS("select string_agg(id, ',') from public.purchases where player_id = 'user_01JUL4' and product_id = 'pakke_start' and status = 'open'"), jQ('pakke_start', JD[2])]
+        jS("select public.shop_ended('cs_jf0', 'expired')"); D['again'] += [jIns('cs_jf1', 'user_01JUL4')]
+        jS("select public.shop_ended('cs_jf1', 'failed')"); D['again'] += [jIns('cs_jf2', 'user_01JUL4'), jIns('cs_jf3', 'user_01JUL4')]
+        D['late'] = [jPay('cs_jf2'), jPay('cs_jf2'), jPay('cs_jf2')] + jHas('user_01JUL4') + [jQ('pakke_start', JD[2])]
+        # (paid, and a purchase begun after it: refused by the database, whatever shop_quote said a moment before; and booked in the
+        # same moment: the payment's connection holds its booking open, the new purchase waits for it and is refused when it is in)
+        D['after'] = [jIns('cs_jf4', 'user_01JUL4'), jS("select count(*) from public.purchases where player_id = 'user_01JUL4' and status = 'open'")]
+        jIns('cs_jk0', 'user_01JUL7')
+        a = one("begin; select public.shop_paid('cs_jk0', 'pi_cs_jk0'); select pg_sleep(1.5); commit;"); time.sleep(0.4); b = one(row.replace('user_01JUL3', 'user_01JUL7') % 'cs_jk1')
+        a.communicate(); b.communicate()
+        D['race'] = [a.returncode, b.returncode != 0, jS("select coalesce(string_agg(id || ':' || status, ',' order by id), '') from public.purchases where player_id = 'user_01JUL7'"), jPay('cs_jk1')] + jHas('user_01JUL7')
+        jIns('cs_jg0', 'user_01JUL5'); jS("select public.shop_ended('cs_jg0', 'expired')"); D['ranout'] = [jPay('cs_jg0'), jPay('cs_jg0')] + jHas('user_01JUL5')
+        # (the other products: two pages of one product at once, as before, and both delivered)
+        D['other'] = [jIns('cs_jh0', 'user_01JUL5', 'trim_24', 99), jIns('cs_jh1', 'user_01JUL5', 'trim_24', 99), jPay('cs_jh0'), jPay('cs_jh1'),
+                      jS("select count(*) from public.grants where player_id = 'user_01JUL5' and product_id = 'trim_24'")]
+        # (the index names the product: a product sold once that it does not know would be sold twice)
+        D['idx'] = [jS("select count(*) from public.products where data ? 'first' and id <> 'pakke_start'"), jS("select count(*) from pg_indexes where schemaname = 'public' and indexname = 'purchases_first_open'"),
+                    jS("select count(*) from pg_trigger where tgname = 'purchases_first_only' and not tgisinternal")]
+        jIds = "('user_01JUL0', 'user_01JUL1', 'user_01JUL2', 'user_01JUL3', 'user_01JUL4', 'user_01JUL5', 'user_01JUL6', 'user_01JUL7', '%s')" % JG['sub']
+        sql("delete from public.grants where player_id in %s; delete from public.purchases where id in ('cs_jst1', 'cs_jjul') or player_id in %s; delete from public.players where id in %s" % (jIds, jIds, jIds))
         print(ok(JU['st0'] == [True, False] and JU['q'] == ['pakke_start', 49] and JU['open'] is False), 'Romjula: the starter pack is quoted at 49 kr for an account that has never paid, also with a purchase begun and not paid, and the game is told it can be bought (a guest: not)', JU['st0'], JU['q'], JU['open'])
         print(ok(JU['paid'] == 'haillx2,skip:s8x1,trim:t8x1,yardx1' and json.loads(JU['yard'] or '{}') == {'give': 'yard', 'boat': 'v1'}), 'Romjula: a paid starter pack gives 2 haill, Turbotrim t8, Skippertak s8 and the yard done now for the boat it was bought on', JU['paid'], JU['yard'])
         print(ok(JU['after'] == [True, False, False, False, True] and JU['ref'] is True), 'Romjula: after its first paid purchase the account is refused the starter pack (also after a refund) and told so, the other products are sold, and another account can still buy it', JU['after'], JU['ref'])
+        print(ok(D['two'] == [False, True, False] and D['twoN'] == '1' and D['twoPay'] == ['t', 'f', 'f', '1/49', PACK] and D['twoQ'] is True),
+              'Startpakken: a second page begun while one is open on the account is refused (another account has its own), a confirmation for each of the two ids books one pack for 49 kr, and the account is then refused it', D['two'], D['twoN'], D['twoPay'], D['twoQ'])
+        print(ok(D['sim'] == [0, True, '1'] and D['simPay'][2:] == ['1/49', PACK] and sorted(D['simPay'][:2]) == ['f', 't']), 'Startpakken: two connections that begin a purchase in the same moment leave one page, and one pack for 49 kr when both ids are confirmed', D['sim'], D['simPay'])
+        print(ok(D['again'] == [False, 'cs_jf0', False, False, False, True]), 'Startpakken: a page left open is still the one page and the pack still sold; after a page that ran out, and after a payment that failed, a new page can be begun (and no second beside it)', D['again'])
+        print(ok(D['late'] == ['t', 'f', 'f', '1/49', PACK, True] and D['ranout'] == ['t', 'f', '1/49', PACK]), 'Startpakken: a confirmation that comes again, and again, books nothing more; one that comes for a page held as run out is delivered, once', D['late'], D['ranout'])
+        print(ok(D['other'] == [False, False, 't', 't', '2'] and D['idx'] == ['0', '1', '1']), 'Startpakken: another product is sold as before (two pages open at once, both paid, both delivered), and the index and the trigger know every product sold once', D['other'], D['idx'])
+        print(ok(D['after'] == [True, '0'] and D['race'] == [0, True, 'cs_jk0:paid', 'f', '1/49', PACK]), 'Startpakken: a purchase begun after the pack is paid is refused by the database, also when the payment is booked by another connection in the same moment: one pack for 49 kr', D['after'], D['race'])
         print(ok(JU['date'] == 1 and JU['jq'] == ['pakke_jul', 249] and JU['jover'] == [True, False] and JU['jpaid'] == 'haillx5,skip:s24x1,trim:t24x1'), 'Romjula: the Christmas edition is quoted at 249 kr till its end and refused from it while Sjøværspakken is sold, and one begun before the end and paid after gives 5 haill, Turbotrim t24 and Skippertak s24', JU['date'], JU['jq'], JU['jover'], JU['jpaid'])
         print(ok(JU['out'] == ['date'] * 3 and JU['gi'] == DAYS and JU['two'] == ['open', 'open']), 'Romjula: a hatch is opened on each of the nine dates with the gift of the plan, never on another date, and never twice', JU['out'], JU['gi'], JU['two'])
         print(ok(JU['gr'] == ','.join('%s=%s:%s:true' % (d, p_, {'trim_2': 'trim', 'haill': 'haill', 'skip_2': 'skip', 'verft_na': 'yard', 'des_flagg': 'cos'}[p_]) for d, p_ in sorted(DAYS.items())) and JU['ent'] == 'des_flagg/jul:2026-12-29'),
