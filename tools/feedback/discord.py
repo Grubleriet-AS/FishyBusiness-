@@ -74,6 +74,8 @@ STOP_SEV = 4                                 # the severity from which a finding
 # the two for reports and wishes). DISCORD_KANALER=a,b reads others for one run; widening this list is a choice Jonas makes.
 KANALER = ('feil-og-hjelp', 'forslag-og-ønsker', 'triks-og-tips', 'generell-chat')
 PER_CHANNEL = 150                            # the messages of one channel in one reading; the rest wait an hour, the bookmark at the last one read
+REPORT_MAX = 50000                           # the characters of one report sent to /admin: agent_run keeps the first 60 000 and
+                                             # says nothing about the rest, so a longer morning's report goes as several
 PUT_MAX = 1000                               # the findings the database takes in one storing (agent_discord_put). A full reading is
                                              # PER_CHANNEL messages in each channel, and each can be a finding of its own: it must fit
 FIRST_HOURS = 24                             # a channel with no bookmark yet is read from this far back
@@ -400,9 +402,9 @@ def lagre(funn, d):
     return L
 
 
-def morning_report(rows, fra, til):
+def morning_report(rows, fra, til, av=None):
     """The findings from the store, in Markdown, for the time from fra up to til (aware datetimes; a day, or more when a morning was
-    missed). rows: agent_discord_dag's, the findings stored into in that time, each with «dag»: what those storings added, and whether
+    missed). av: (this part, the parts, the findings in all) when the report is too long for one (report_parts). rows: agent_discord_dag's, the findings stored into in that time, each with «dag»: what those storings added, and whether
     one of them made the finding. The time is by when it was stored and is never rewritten, so a finding that grows again later is
     still in the report of the day it grew in."""
     T = datetime.datetime.fromisoformat
@@ -416,6 +418,7 @@ def morning_report(rows, fra, til):
     stop = [f for f in L if f['alvor'] >= STOP_SEV]; rest = [f for f in L if f['alvor'] < STOP_SEV]
     kl = lambda t: t.astimezone(OSLO).strftime('%d.%m.%Y kl. %H.%M')
     out = ['# Discord, døgnet til %s' % kl(til) if til - fra == datetime.timedelta(days=1) else '# Discord, fra %s til %s' % (kl(fra), kl(til)), '',
+           ('Del %d av %d: %d av %d funn, de tyngste i første del. ' % (av[0], av[1], len(L), av[2]) if av else '') +
            '%d funn fikk nye meldinger. Tallet i klammer er alvoret (1–5). Skriverne telles per lesing, uten å vite hvem de er. Det som er lest etter dette, står i /admin under Discord og kommer i morgen.' % len(L)]
     out += part('Spillstoppende', stop, True, 'Ingen dette døgnet.')
     out += part('Feil', [f for f in rest if f['type'] in ('teknisk', 'grunnstøting')], True)
@@ -424,6 +427,19 @@ def morning_report(rows, fra, til):
     uklar = [f for f in rest if f['type'] == 'uklar']
     if uklar: out += part('Uklart', uklar, True)
     return len(L), '\n'.join(out) + '\n'
+
+
+def report_parts(rows, fra, til):
+    """(the findings, [the report's texts]): one text when it is within what /admin stores of a report (REPORT_MAX), otherwise several,
+    each within it, the heaviest findings in the first (Codex on PR 946: a report of some hundred findings was cut where the store
+    stops, and the rest was acknowledged as reported)."""
+    n, text = morning_report(rows, fra, til)
+    if len(text) <= REPORT_MAX: return n, [text]
+    L = sorted((f for f in rows if f.get('status') != 'no'), key=lambda f: (-viktighet.weight(f['alvor'], f['skrivere']), f['id'])); groups = [[]]
+    for f in L:   # (9999: room for the widest numbers the heading can get)
+        if groups[-1] and len(morning_report(groups[-1] + [f], fra, til, (9999, 9999, 9999))[1]) > REPORT_MAX: groups.append([])
+        groups[-1].append(f)
+    return n, [morning_report(g, fra, til, (k, len(groups), n))[1] for k, g in enumerate(groups, 1)]
 
 
 def day_end(now):
@@ -443,7 +459,8 @@ def send(path):
 
 def morgen(out, now=None, given=None):
     """The morning's report from the store, to OUT/discord-morgen.md. Returns the line DISCORD MORGEN {…}. given: the report that
-    waits in the store ({fra, til, funn}, the routine's): it is sent to /admin when it has a finding, and only then acknowledged in
+    waits in the store ({fra, til, funn}, the routine's): it is sent to /admin when it has a finding (in several parts when it is long:
+    -2.md, -3.md …), and only then acknowledged in
     the store, so a report that was not sent (Stop) waits there and comes again the next hour (Codex on PR 946: acknowledged when it
     was given out, one whose answer was lost on the way was never sent). The other way round it can come twice: sent, and the
     acknowledgement lost. Without given (by hand) the last whole day is read, and nothing is sent or acknowledged."""
@@ -452,13 +469,14 @@ def morgen(out, now=None, given=None):
     else:
         til = day_end(now or datetime.datetime.now(datetime.timezone.utc)); fra = til - datetime.timedelta(days=1)
         rows = store('dag', fra=fra.isoformat(), til=til.isoformat()) or []
-    n, text = morning_report(rows, fra, til)
-    path = os.path.join(outside(out), 'discord-morgen.md'); os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, 'w', encoding='utf-8') as f: f.write(text)
-    if given:
-        if n: send(path)
+    n, texts = report_parts(rows, fra, til); base = os.path.join(outside(out), 'discord-morgen'); os.makedirs(os.path.dirname(base), exist_ok=True)
+    paths = [base + ('.md' if k == 1 else '-%d.md' % k) for k in range(1, len(texts) + 1)]
+    for path, text in zip(paths, texts):
+        with open(path, 'w', encoding='utf-8') as f: f.write(text)
+    if given:   # (every part is sent before the report is acknowledged: one that fails leaves all of it waiting)
+        for path in paths if n else []: send(path)
         store('kvitter', fra=given['fra'], til=given['til'])
-    return 'DISCORD MORGEN %s' % json.dumps({'funn': n, 'fil': path, 'sendt': bool(given and n)}, ensure_ascii=False)
+    return 'DISCORD MORGEN %s' % json.dumps({'funn': n, 'fil': paths[0], 'deler': len(paths), 'sendt': bool(given and n)}, ensure_ascii=False)
 
 
 def rutine(out, now=None):
@@ -816,7 +834,15 @@ def selftest():
             venter.append(dict(lager['list'][0], status='new', dag={'ny': True, 'meldinger': 2, 'skrivere': 2, 'enige': 0})); sendt.append('feiler')
             try: R(26, 6, 5); feil = 'ingen feil'
             except Stop as e: feil = str(e)[:30]
-            etter_feil = (len(meldt), sendt[:]); igjen = [printed(rutine, td, datetime.datetime(2026, 12, 26, 7, 5, tzinfo=utc))[-1].split(' {')[1], R(26, 8, 5)]
+            etter_feil = (len(meldt), sendt[:]); n_for = len(sendt)   # (and a report in parts: when the second part fails, none is acknowledged)
+            venter.extend(dict(venter[0], id=100 + k, kort='Funn nummer %d ' % k + 'x' * 170) for k in range(600))
+            def send3(path):
+                if path.endswith('-2.md') and not delt: delt.append(1); raise Stop('morgenrapporten ble ikke sendt til /admin')
+                sendt.append('del')
+            delt = []; send = send3
+            try: R(26, 6, 30); feil2 = 'ingen feil'
+            except Stop: feil2 = 'stopp'
+            antall = len(glob.glob(os.path.join(td, 'discord-morgen*.md'))); delvis = (feil2, len(meldt), len(sendt) - n_for); del sendt[n_for:]; send = send2; del venter[1:]; igjen = [printed(rutine, td, datetime.datetime(2026, 12, 26, 7, 5, tzinfo=utc))[-1].split(' {')[1], R(26, 8, 5)]
             morgen(td, datetime.datetime(2026, 12, 27, 9, 0, tzinfo=utc))   # (by hand, a day the routine has not asked for yet)
             kl7 = datetime.datetime(2026, 12, 21, 6, 58, tzinfo=utc)   # 07.58 Norwegian time
             store = nostore
@@ -830,6 +856,7 @@ def selftest():
         eq('en rapport uten funn sendes ikke, men kvitteres', tomme, ([], 5))
         eq('en rapport som ikke ble sendt, kvitteres ikke: den venter i lageret og sendes neste time, og så ikke igjen',
            (feil, etter_feil, '"sendt": true' in igjen[0], igjen[1], sendt, len(meldt)), ('morgenrapporten ble ikke sendt', (5, []), True, N, ['# Discord, døgnet til 26.12.2026 kl. 06.30'], 6))
+        eq('en rapport i flere deler kvitteres ikke før alle delene er sendt', (antall > 1, delvis), (True, ('stopp', 5, 1)))
         eq('morgenrapporten for hånd leser siste hele døgn uten å sende eller kvittere', ([(k['fra'], k['til']) for k in dager], len(meldt), len(sendt)), ([('2026-12-26T06:30:00+01:00', '2026-12-27T06:30:00+01:00')], 6, 1))
         eq('rutinen uten lageret: sier det i en MERK-linje og går som i fase 1', (uten, uten7), (['MERK: Discor', 'DISCORD VAKT'], ['MERK: Discor', 'DISCORD VAKT', 'DISCORD']))
     finally: api, store, send = real_api, real_store, real_send
@@ -868,6 +895,13 @@ def selftest():
     eq('morgenrapporten fra lageret: det døgnet la til, det spillstoppende først med lenke, nytt og voksende skilt, det avviste ute',
        (nr, mr.splitlines()[0], mr.split('## Feil')[0].count('- **[4] fiske:** Teiner lar seg ikke hale inn (3 meldinger fra 2 skrivere, 1 reaksjoner; #feil-og-hjelp; ny; dokumentasjon middels) https://discord.com/channels/1/6/5'),
         '(1 melding; #feil-og-hjelp; vokser, først meldt 19.12, 7 meldinger i alt; dokumentasjon middels)' in mr, 'Avvist' in mr), (2, '# Discord, døgnet til 21.12.2026 kl. 06.30', 1, True, False))
+    mange = [rad(id=k, alvor=1 + k % 5, kort='Funn nummer %d ' % k + 'x' * 170, dag=dag()) for k in range(1, 601)]
+    fra6, til6 = datetime.datetime(2026, 12, 20, 5, 30, tzinfo=utc), datetime.datetime(2026, 12, 21, 5, 30, tzinfo=utc)
+    n6, deler = report_parts(mange, fra6, til6); en = report_parts(mange[:3], fra6, til6)
+    eq('en morgenrapport lengre enn /admin lagrer, deles: hver del får plass, hvert funn står i nøyaktig én, de tyngste først, og en kort er én',
+       (n6, len(deler) > 1, all(len(t) <= REPORT_MAX for t in deler), sorted(int(x) for t in deler for x in re.findall(r'Funn nummer (\d+) ', t)) == list(range(1, 601)),
+        deler[0].splitlines()[2][:12], '[5]' in deler[0] and '[5]' not in deler[-1], len(en[1]), 'Del ' in en[1][0]),
+       (600, True, True, True, 'Del 1 av %d: ' % len(deler), True, 1, False))
     de = lambda d, h, m: day_end(datetime.datetime(2026, 12, d, h, m, tzinfo=utc)).strftime('%d. %H.%M')   # (UTC in, Norwegian time out: an hour later)
     eq('døgnet slutter 06.30 norsk tid, likt for hver kjøring fram til neste morgen',
        [de(21, 6, 0), de(21, 6, 15), de(21, 6, 59), de(22, 6, 45), de(22, 6, 2), de(23, 6, 15)], ['21. 06.30', '21. 06.30', '21. 06.30', '22. 06.30', '22. 06.30', '23. 06.30'])
