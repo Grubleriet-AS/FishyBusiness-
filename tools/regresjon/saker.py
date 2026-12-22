@@ -264,9 +264,9 @@ def evidence(name, status, text):
         sys.path.insert(0, os.path.join(ROOT, 'tests'))
     import run as R
     if status == 'LES':
-        return name in R.READ and bool(text.strip())
+        return name in R.READ and not R.stille(text)   # (the renderer's line alone is no measurement)
     if name == 'dbg23o':
-        return not text.strip()
+        return R.stille(text)   # (the renderer's line from tests/_env.py is not the test's own output: run.py's rule)
     if name in R.MUST:
         return R.MUST[name][0] in text
     return any(line.startswith('OK') for line in text.splitlines())
@@ -592,7 +592,10 @@ def selftest():
             ('unit', 'OK', '0 OK, 0 FEIL', False), ('unit', 'OK', 'OK første', True),
             ('boottest', 'OK', 'startet', False), ('boottest', 'OK', '', False),
             ('boottest', 'OK', 'startet\nOK meny', True), ('dbg23o', 'OK', '', True),
+            ('dbg23o', 'OK', '   gl: ANGLE (Mesa, llvmpipe (LLVM 22.1.2 256 bits), OpenGL ES 3.2)\n', True), ('dbg23o', 'OK', 'FEIL gl: ba om mesa, fikk SwiftShader\n', False),
+            ('dbg23o', 'OK', '   gl: ANGLE (Mesa)\nnoe annet\n', False), ('dbg23o', 'OK', 'gl: uten innrykk\n', False),
             ('calib', 'LES', '', False), ('calib', 'LES', '12.4', True),
+            ('calib', 'LES', '   gl: ANGLE (Mesa, llvmpipe)\n', False), ('calib', 'LES', '   gl: ANGLE (Mesa, llvmpipe)\n12.4\n', True),
             ('trip2', 'OK', 'OK start', False), ('trip2', 'OK', '{"st":"port"}', True)]:
         eq('spor av sjekk ' + name, evidence(name, status, text), expected)
     for test in ('unit', 'boottest'):
