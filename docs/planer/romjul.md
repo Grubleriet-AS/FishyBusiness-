@@ -1,6 +1,6 @@
 # Romjula 2026: kalenderen, Startpakken og juleutgaven (plan 21.12.2026)
 
-Status: **steg 270 bygd 21.12.2026** (kalenderen, Startpakken og juleutgaven; PR #917 mot arbeidsgrenen, venter på Jonas: alt er `hoy`). Steg 271 (juleflagget) har startmelding i `docs/planer/start/271.md`. Codex bygger Romjulskampen og Kystens julepost etterpå (egne steg, egne PR-er). Slik det ble bygd: «Romjula 2026» i `docs/systemer/haill-pub-og-bonus.md`.
+Status: **steg 270 bygd 21.12.2026** (kalenderen, Startpakken og juleutgaven; PR #917 mot arbeidsgrenen, venter på Jonas: alt er `hoy`). Steg 271 (juleflagget) er **bygd 22.12.2026** (grenen `claude/271-juleflagg`, PR #929 oppå #917, venter på Jonas: alt er `hoy`; må være ute senest 28.12.2026). Codex bygger Romjulskampen og Kystens julepost etterpå (egne steg, egne PR-er). Slik det ble bygd: «Romjula 2026» i `docs/systemer/haill-pub-og-bonus.md`.
 
 ## Hva Jonas ba om
 
@@ -63,6 +63,7 @@ Jonas 21.12.2026: «Jeg ønsker å prøve å øke inntjeningen og salg i spillet
 ### Juleflagget (steg 271, egen PR)
 
 - **Valg 1 A:** et juleflagg i vimpelform i Malerverkstedet, gratis for den som har åpnet seks luker, og synlig for andre. Vimplene på masta ble tatt bort 09.11.2026, så dette er et flagg (`FLAGS` i `vessel3d.js`), ikke en vimpel på masta.
+- **Slik det ble bygd (22.12.2026):** utløseren `jul_flagg` på `jul_luker` gir raden i `entitlements` ved den sjette luka, og migreringen gir den til dem som alt har seks (`supabase/migrations/20261222100000_juleflagg.sql`); `pos_put` slipper `f:JUL` gjennom for den som eier `des_julflagg`. Flagget er vunnet, ikke solgt (`active = false`, `COSWON`), har bare sin egen form, og flaggpakken gir det ikke. **Utseendet ble byttet samme dag:** Jonas 22.12.2026: «Jeg hater den julevimpelen du har laget, den ser ikke noe jul ut. Hva med å heller lage et flagg som er formet som en nisse som henger med bare hendene i flaggstang og flagrer i vinden? … Flagget kan ikke være firkantig da, det må liksom være en utklipt nisse». Vimpelen er borte, og juleflagget er en utklipt nisse («Nissen i flaggstanga» i `docs/systemer/baater.md`). Valgene økta tok, som kan gjøres om: de som ikke har vunnet det, ser det merket «ikke vunnet» i Malerverkstedet bare mens kalenderen går; kalenderkortet sier ingenting om flagget til den som ikke lenger kan nå seks; beskjeden «Juleflagget er ditt» kommer når den sjette luka åpnes (den som alt eier flagget, ser det på kalenderkortet og i Malerverkstedet). Etter Codex' gjennomgang 22.12.2026 lagres ingenting om flagget hos spilleren: eierskapet er kontoens rad på serveren. Alt står i «Romjula 2026» i `docs/systemer/haill-pub-og-bonus.md` og «Det de andre ser» i `docs/systemer/baater.md`.
 - **Egen PR** fordi serverfunksjonen som tar imot alle båtposisjoner (`pos_put`), må slippe flagget gjennom for den som eier det. Ingen kan ha seks luker før 29.12, så slippet 23.12 avhenger ikke av den. Den må være ute senest 28.12.
 
 ## Det som ikke er med

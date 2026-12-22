@@ -19,7 +19,7 @@ const tilbudSave = P => Math.round((1 - P.nok / tilbudWorth(P)) * 100);
 // server decides the date (jul_luke) and gives the gift (jul_gave: the same dates and gifts as here). gi is what the game gives itself
 // where there is no cloud (the tests): the product and the grant's data. do is the day's line, something to do that is there that day;
 // the gift does not hang on it
-const JUL = {from:Date.UTC(2026, 11, 23, 23), until:Date.UTC(2027, 0, 1, 23), off:false, luker:[
+const JUL = {from:Date.UTC(2026, 11, 23, 23), until:Date.UTC(2027, 0, 1, 23), off:false, flagg:6, luker:[
   {d:'2026-12-24', p:'trim_2', gi:{give:'trim', k:'t2'}, no:'Turbotrim i 2 timer', en:'Turbo tune for 2 hours', doNo:'God jul! Ta en tur ut og land en fangst i dag.', doEn:'Merry Christmas! Take a trip out and land a catch today.'},
   {d:'2026-12-25', p:'haill', gi:{give:'haill', type:'haill'}, no:'1 haill', en:'1 luck', doNo:'Første juledag: prøv et felt du ikke har fisket på før.', doEn:'Christmas Day: try a ground you have not fished before.'},
   {d:'2026-12-26', p:'skip_2', gi:{give:'skip', k:'s2'}, no:'Skippertak i 2 timer', en:'Skippertak for 2 hours', doNo:'Andre juledag: mannskapet er uthvilt. Ta en lengre tur enn dere pleier.', doEn:'Boxing Day: the crew is rested. Take a longer trip than you usually do.'},
@@ -32,6 +32,11 @@ const JUL = {from:Date.UTC(2026, 11, 23, 23), until:Date.UTC(2027, 0, 1, 23), of
 // the date in Norway at the moment ms, 'YYYY-MM-DD' (the calendar is all in winter time, UTC+1, so no time zone table is needed)
 const julDag = ms => new Date(ms + 3600e3).toISOString().slice(0, 10);
 const julOn = ms => !JUL.off && ms >= JUL.from && ms < JUL.until;
+// the Christmas flag (steg 271): the account's when it has opened JUL.flagg of the hatches (the server counts and gives it,
+// supabase/migrations/20261222100000_juleflagg.sql). From the dates opened (ap) and the date today (d): how many are opened, how many
+// are missing, and whether the days left (today's too, when it is not opened) can still give them. Dates outside the calendar count for nothing
+const julFlagg = (ap, d) => { const n = JUL.luker.filter(l => ap.includes(l.d)).length, left = JUL.luker.filter(l => l.d >= d && !ap.includes(l.d)).length, mangler = Math.max(0, JUL.flagg - n);
+  return {n, mangler, kan:mangler <= left}; };
 // the hatch of the date d (the server's date when it has said it, else the clock's), or null outside the calendar
 const julLuke = d => JUL.off ? null : JUL.luker.find(l => l.d === d) || null;
 // («bw0» in the address, the tests' games, tests/_env.py, as Black Week: an offer that is there or not by the day the test runs is off,

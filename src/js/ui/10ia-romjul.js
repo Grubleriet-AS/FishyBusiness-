@@ -73,19 +73,43 @@ function julVenter(){ const l = tilbudOk() ? julIdag() : null; return l && !julA
 function julForst(){ return tilbudOk() && !!julIdag(); }
 const julDato = (d, lang) => { const t = new Date(d + 'T12:00:00Z'), dn = t.getUTCDate(), m = t.getUTCMonth();
   return lang === 'en' ? dn + (m === 11 ? ' Dec' : ' Jan') : dn + '.' + (m + 1) + '.'; };
+// ---- the Christmas flag (steg 271): the account's when JUL.flagg hatches are opened. The server counts and gives it (an entitlement,
+// supabase/migrations/20261222100000_juleflagg.sql), and the game hears of it with what the account owns: shop_state's owned at the
+// claim after a hatch, tm_hello's at the start. Nothing of it is saved with the game: with no cloud it is the player's when the
+// calendar's own hatches say so (julFlaggLokal, asked by the paint shop's owned) ----
+const julFlaggLokal = k => k === 'julflagg' && !CLOUD.on && !julFlagg(julApnet(), julDag(worldNow())).mangler;
+let JULPIC = null; const julFlaggPic = () => { if (!JULPIC){ const cv = document.createElement('canvas'); cv.width = 264; cv.height = 120; flagCanvas(cv, 'JUL', 'nisse'); JULPIC = cv.toDataURL(); } return JULPIC; };
+const julFlaggHar = () => typeof PAINT !== 'undefined' && PAINT.owned('julflagg');
+// the calendar's line about the flag: yours, how many hatches are missing, or nothing when the days left cannot give it
+function julFlaggLinje(ap, d){
+  const L = tilbudL, F = julFlagg(ap, d), har = julFlaggHar(); let t = '';
+  if (har) t = L('Juleflagget er ditt. Du heiser det i Malerverkstedet på verftet.', 'The Christmas flag is yours. You hoist it in the paint shop at the yard.');
+  else if (!F.mangler) t = L('Du har åpnet ' + JUL.flagg + ' luker: juleflagget er på vei til Malerverkstedet.', 'You have opened ' + JUL.flagg + ' hatches: the Christmas flag is on its way to the paint shop.');
+  else if (F.kan) t = L('Åpne ' + JUL.flagg + ' luker, så er juleflagget ditt: en nisse som henger i flaggstanga på båten, og som de andre på sjøen ser. ' + (F.mangler === 1 ? 'Du mangler én luke.' : 'Du mangler ' + F.mangler + ' luker.'),
+    'Open ' + JUL.flagg + ' hatches and the Christmas flag is yours: a nisse who hangs on your boat\'s flagpole, and whom the others at sea see. ' + (F.mangler === 1 ? 'One hatch to go.' : F.mangler + ' hatches to go.'));
+  return t ? '<p class="jul-flagg' + (har ? ' har' : '') + '"><img alt="" src="' + julFlaggPic() + '"><span>' + t + '</span></p>' : '';
+}
+// said when the hatch just opened made the flag the account's (julApne: not hers before it, hers after): in Meldinger, and a line on
+// the screen. Nothing is stored for it: an account that has the flag already is told by the calendar's card and the paint shop
+function julFlaggSi(){
+  msg(gameName(S.lang), 'Du har åpnet ' + JUL.flagg + ' luker i romjulskalenderen, og juleflagget er ditt. Det er en nisse som holder seg fast i flaggstanga. Du heiser den i Malerverkstedet på verftet, på alle båtene dine, og de andre på sjøen ser den.',
+    'You have opened ' + JUL.flagg + ' hatches in the Christmas calendar, and the Christmas flag is yours. It is a nisse holding on to the flagpole. You hoist him in the paint shop at the yard, on all your boats, and the others at sea see him.');
+  toast(tilbudL('Juleflagget er ditt! Du finner det i Malerverkstedet.', 'The Christmas flag is yours! You find it in the paint shop.'));
+}
 // today's hatch opened: the server gives the gift and the shop delivers it with its own confirmation («En gave fra Det Store Blå»,
 // shopClaim); with no cloud the game gives it itself. A guest is asked to register
 async function julApne(){
   const l = julVenter(); if (!l || TILBUD.busy) return;
   if (typeof isGuest === 'function' && isGuest()){ guestAsk('jul'); return; }
   const L = tilbudL, draw = () => { if (typeof PHONE !== 'undefined' && PHONE.isOpen()) PHONE.render(); };
+  const har0 = julFlaggHar();
   if (!CLOUD.on){
     const a = julApnet(); a.push(l.d); try { localStorage.setItem(JUL_KEY, JSON.stringify(a)); } catch (e){}
     SHOP.rc = []; shopGive({id:'jul' + l.d, product:l.p, data:Object.assign({comp:true, jul:l.d}, l.gi)}); save();
-    if (SHOP.rc.length) shopThanks(SHOP.rc); draw(); return; }
+    if (SHOP.rc.length) shopThanks(SHOP.rc); if (!har0 && julFlaggHar()) julFlaggSi(); draw(); return; }
   TILBUD.busy = true; draw();
   try { const r = await cloudRpc('jul_luke', {});
-    if (r && r.ok){ if (!TILBUD.luker.includes(r.dag)) TILBUD.luker.push(r.dag); if (typeof cloudEv === 'function') cloudEv('jul_luke', {d:r.dag}); await shopClaim(); }
+    if (r && r.ok){ if (!TILBUD.luker.includes(r.dag)) TILBUD.luker.push(r.dag); if (typeof cloudEv === 'function') cloudEv('jul_luke', {d:r.dag}); await shopClaim(); if (!har0 && julFlaggHar()) julFlaggSi(); }
     else if (r && r.why === 'open'){ if (!TILBUD.luker.includes(l.d)) TILBUD.luker.push(l.d); toast(L('Dagens luke er alt åpnet.', 'Today\'s hatch is opened already.')); tilbudAsk(); }
     else if (r && r.why === 'guest') guestAsk('jul');
     else { toast(L('Luka kan ikke åpnes akkurat nå.', 'The hatch cannot be opened just now.')); tilbudAsk(); } }
@@ -100,7 +124,7 @@ function julKort(){
     return '<div class="jul-l' + (got ? ' apen' : is ? ' idag' : past ? ' gatt' : '') + '"' + (got ? ' title="' + L(l.no, l.en).replace(/"/g, '') + '"' : is && !TILBUD.busy ? ' data-pa="julopen" role="button"' : '') + '><b>' + julDato(l.d, S.lang) + '</b><span>' + (got ? '\u2713' : is ? L('I dag', 'Today') : past ? '\u2013' : '?') + '</span></div>'; };
   return '<div class="jul-kort"><h4>' + L('Romjulskalenderen', 'The Christmas calendar') + '</h4>' +
     '<p class="ph-note">' + L('En gratis luke hver dag til og med fredag 1.1. Du har åpnet ' + n + ' av ' + JUL.luker.length + '.', 'A free hatch every day through Friday 1 Jan. You have opened ' + n + ' of ' + JUL.luker.length + '.') + '</p>' +
-    '<div class="jul-row">' + JUL.luker.map(cell).join('') + '</div>' +
+    '<div class="jul-row">' + JUL.luker.map(cell).join('') + '</div>' + julFlaggLinje(ap, idag.d) +
     (open ? '<p class="jul-do">' + L('Dagens luke er åpnet: ' + idag.no + '. ', 'Today\'s hatch is opened: ' + idag.en + '. ') + (idag.d < JUL.luker[JUL.luker.length - 1].d ? L('Ny luke i morgen.', 'A new hatch tomorrow.') : '') + '</p>'
       : '<p class="jul-do">' + (en ? idag.doEn : idag.doNo) + '</p><button class="ph-btn p jul-go" data-pa="julopen"' + (TILBUD.busy ? ' disabled' : '') + '>' + L('Åpne dagens luke', 'Open today\'s hatch') + '</button>') + '</div>';
 }
@@ -115,7 +139,8 @@ function julVindu(){
   modal('<div class="ob julv"><p class="reg-from">' + gameName(S.lang) + '</p><h2>' + L('Romjulskalenderen', 'The Christmas calendar') + '</h2>' +
     '<p class="julv-n">' + L('Luke ' + i + ' av ' + JUL.luker.length + ' · ' + julDato(l.d, 'no'), 'Hatch ' + i + ' of ' + JUL.luker.length + ' · ' + julDato(l.d, 'en')) + '</p>' +
     '<p>' + (S.lang === 'en' ? l.doEn : l.doNo) + '</p>' +
-    '<p class="note">' + L('En gratis luke hver dag til og med fredag 1.1. Kalenderen står øverst i Kaiboden.', 'A free hatch every day through Friday 1 Jan. The calendar stands at the top of Kaiboden.') + '</p>' +
+    '<p class="note">' + L('En gratis luke hver dag til og med fredag 1.1. Kalenderen står øverst i Kaiboden.', 'A free hatch every day through Friday 1 Jan. The calendar stands at the top of Kaiboden.') +
+      (!julFlaggHar() && julFlagg(julApnet(), l.d).kan ? L(' Åpner du ' + JUL.flagg + ' luker, er juleflagget ditt.', ' Open ' + JUL.flagg + ' hatches and the Christmas flag is yours.') : '') + '</p>' +
     '<div class="btns"><button class="btn" data-close>' + L('Senere', 'Later') + '</button><button class="btn primary" id="julGo">' + L('Åpne luka', 'Open the hatch') + '</button></div></div>');
   if (typeof cloudEv === 'function') cloudEv('shop_view', {pg:'jul_vindu'});
   document.getElementById('julGo').onclick = () => { m.hidden = true; julApne(); };
