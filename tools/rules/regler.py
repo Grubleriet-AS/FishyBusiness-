@@ -15,6 +15,7 @@
 #  - sea, shelf (H1b R4, 04.11.2026): the zones off the coast (Norway's, the neighbours', the international waters) and Norway's
 #    continental shelf, see seas() below.
 #  - skag (Ø10, 07.11.2026): the Skagerrak of the cod regulation, see skagerrak() below.
+#  - lokal (steg 278, 22.12.2026): the fjords where a local regulation bans snurrevad, made by lokal.py from the lines in the regulations.
 # Coordinates: in units of 10 m, every ring or line as [x0, y0, dx1, dy1, ...].
 #   python3 tools/rules/regler.py [map dir]      (default tools/map/out/game, else the newest kart- release through game.py)
 #   python3 tools/rules/regler.py --skag         only skag, put into the rules.json there is (after fetch.py --skag), the rest untouched
@@ -585,14 +586,14 @@ def main():
     for l in llog: print(l)
     hom, lok = stats()
     sea, shelf, _ = seas(md)
-    skag = skagerrak(blin)
+    skag = skagerrak(blin); sys.path.insert(0, HERE); import lokal
     meta = json.load(open(os.path.join(CACHE, 'fd-meta.json')))
     R = dict(v=1, made=meta['fetched'], unit=U,
              src=dict(fd='Fiskeridirektoratet, Yggdrasil/Fiskerireguleringer og Statistikområder (NLOD), hentet ' + meta['fetched'],
                       nmg='Kartverket, Norges maritime grenser (CC BY 4.0, Geonorge)',
                       sjo='Fiskeridirektoratet, Yggdrasil/Sjøgrenser_linje (NLOD): nabolandenes 200 nm og grenselinjene mellom dem',
-                      ices=skag_src()),
-             bl=enc(bl.coords), blin=rings(blin.simplify(0.05)), nm=nm_lines(bl, blin, off), zones=Z, L=Lyr, hom=hom, lok=lok, sea=sea, shelf=shelf, skag=skag)
+                      ices=skag_src(), lokal=lokal.SRC),
+             bl=enc(bl.coords), blin=rings(blin.simplify(0.05)), nm=nm_lines(bl, blin, off), zones=Z, L=Lyr, hom=hom, lok=lok, sea=sea, shelf=shelf, skag=skag, lokal=lokal.areas(land, rings(blin.simplify(0.05))))
     s = json.dumps(R, separators=(',', ':'), ensure_ascii=False)
     open(OUT, 'w').write(s)
     print(f'{OUT}: {len(s) / 1e6:.2f} MB, {time.time() - t0:.0f} s')

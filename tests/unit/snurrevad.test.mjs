@@ -122,6 +122,29 @@ export default function (t){
   t.eq([...seen.values()].filter(i => !i.no || !i.en || i.no === i.en || !i.ref || /undefined|NaN/.test(i.no + i.en)).map(i => i.k), [], 'alle grunnene (' + [...seen.keys()].length + ') har tekst på norsk og engelsk og en kilde');
   t.eq([...seen.keys()].filter(k => /^(snv|lofot)/.test(k) && !(RS[k] && RS[k][0] && RS[k][1])), [], '… og de nye har en kort tekst til skjermen');
 
+  // the local regulations (§ 32 d gives way to them; tools/rules/lokal.py): a point in the fjord, one outside its line, and the boat that else may cast there
+  const f17 = P(69.65, 17.2), LO = [['Mefjorden på Senja', P(69.56, 17.44), 'alt'], ['Lyngenfjorden', P(69.6, 20.3), 'alt'], ['Verrasundet', P(63.8771, 10.8592), 'alt'], ['Bremangerpollen', P(61.8275, 4.9288), 'alt'], ['Midtgulenfjorden', P(61.7284, 5.1752), 'alt']];
+  for (const [n, p] of LO) for (const H of [okt, jan, at(7, 1)]) t.ok(stop(ask(p, bk, H)).includes('snvl') && stop(ask(p, k15, H)).includes('snvl') && !it(ask(p, bk, H), 'snvfd'), n + ': snurrevad er forbudt hele året, også for breisjarken');
+  t.ok(!insideFjord(LO[3][1]) && LL(LO[3][1]).lat < 62, 'Bremangerpollen er sør for 62° N, der det ikke er fjordlinjer');
+  t.ok(!it(ask(f17, bk, okt), 'snvl') && !it(ask(P(61.83, 4.80), bk, okt), 'snvl'), 'utenfor linja i Mefjorden og Bremangerpollen gjelder ikke de lokale forbudene');
+  { const p = P(69.30, 19.38), s = (H, sp) => stop(ask(p, bk, H, {sp})).includes('snvl');
+    t.eq([s(at(1, 31)), s(at(2, 1)), s(at(4, 30)), s(at(5, 1)), s(at(3, 1), 'hyse'), s(at(3, 1), 'sild')], [false, true, true, false, true, false], 'Balsfjorden: 1. februar–30. april, og ikke for sild'); }
+  { const p = P(70.6, 28.35), s = (H, sp) => stop(ask(p, bk, H, {sp})).includes('snvl');
+    t.eq([s(at(1, 31), 'torsk'), s(at(2, 1), 'torsk'), s(at(5, 31), 'torsk'), s(at(6, 1), 'torsk'), s(at(3, 1), 'hyse'), s(at(3, 1))], [false, true, true, false, false, true], 'Tanafjorden: ikke torsk med snurrevad 1. februar–31. mai, hyse går'); }
+  { const p = P(70.2337, 21.454); t.eq([stop(ask(p, bk, okt, {sp:'torsk'})).includes('snvl'), stop(ask(p, bk, okt, {sp:'sei'})).includes('snvl')], [true, false], 'Frakkfjorden: torsk hele året'); }
+  { const p = P(63.8096, 9.637), s = (m, d, h) => stop(ask(p, bk, at(m, d, h))).includes('snvl');
+    t.eq([s(2, 14, 20), s(2, 15, 9), s(2, 15, 10), s(3, 14, 15), s(3, 14, 16), s(3, 15, 10), s(3, 15, 11), s(4, 30, 16), s(4, 30, 17), s(5, 1, 20)], [false, true, false, false, true, true, false, false, true, false], 'Valsfjorden: kl. 10–16 fra 15. februar og kl. 11–17 fra 15. mars'); }
+  // Nordland: no seine 18-08 from 1 October to 30 April inside the baseline, but in the Lofoten fishery's own area its own hours hold
+  { const p = P(68.05, 15.2), s = (m, d, h, q = p) => stop(ask(q, bk, at(m, d, h))).includes('snvnl');
+    t.ok(insideBaseline(p), 'Vestfjorden innenfor grunnlinja');
+    t.eq([s(9, 30, 20), s(10, 1, 17), s(10, 1, 18), s(1, 10, 7), s(1, 10, 8), s(4, 30, 19), s(5, 1, 19)], [false, false, true, true, false, true, false], 'Nordland: nattforbudet kl. 18–08 fra 1. oktober til 30. april');
+    const l = find(67.95, 68.2, 13.5, 14.8, q => ruLok(q) === '00-48' && insideBaseline(q)); t.ok(l, 'fant et sted innenfor grunnlinja i lokasjon 00–48'); if (l) t.eq([s(2, 20, 19, l), s(3, 10, 19, l), s(4, 20, 19, l)], [true, false, true], 'under Lofotfisket gjelder dets egne tider der');
+    t.ok(!s(1, 10, 20, P(69.3, 17.9)) && !s(1, 10, 20, P(64.8, 11.0)) && !s(1, 10, 20, find(67.2, 67.6, 11.2, 12.2, q => !insideBaseline(q))), 'ikke i Troms, ikke i Trøndelag og ikke utenfor grunnlinja'); }
+  { const all = RU.lokal || []; t.ok(all.length === 72 && all.every(a => a.P.length && a.f && a.n), 'alle 72 områdene er med (' + all.length + ')');
+    for (const g of ['juksa', 'line', 'garn', 'teiner', null]) t.ok(!LO.some(([, p]) => rulesAt({p, H:jan, len:10.99, gear:g, sp:null}).items.some(i => /^snvn?l$/.test(i.k))), 'de lokale snurrevadforbudene står ikke for ' + (g || 'uten redskap')); }
+  { const W = [LO[0][1], P(69.30, 19.38), P(70.6, 28.35), P(70.2337, 21.454), P(63.8096, 9.637), P(68.05, 15.2)].flatMap(p => ask(p, bk, at(3, 1, 20)).items.filter(i => /^snvn?l$/.test(i.k)));
+    t.ok(W.length >= 6 && W.every(i => i.no && i.en && i.no !== i.en && i.ref && /^https:\/\/lovdata\.no\//.test(i.url) && !/undefined|NaN/.test(i.no + i.en)), 'hvert lokalt forbud har tekst på norsk og engelsk, hjemmel og lenke', W.map(i => i.no + ' | ' + i.en)); }
+
   // ---- the ring (core/10g-snurrevad.js), on a flat sea 100 m deep that the test shapes: the unit tests have no chart
   const {snvRing, snvPlace, snvCheck, snvRopeMax, gridScale, kmTrue, dist, SNV, PEERGEAR, NPCGEAR} = t.K;
   let land = () => false, dyp = () => 100, inne = true;

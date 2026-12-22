@@ -6,6 +6,7 @@
 //
 // Needs the whole coast: python3 tools/map/release.py && python3 tools/map/game.py
 //   node tools/kalibrering/snurrevad_lov.mjs casts.json [--del 1/4] [--ut result.json]
+//   node tools/kalibrering/snurrevad_lov.mjs --steder Myre:68.98,15.0 …   (the spot check of the ring, without the casts)
 // With --del i/n it takes every n-th tile of the chart, so several run side by side; --ut writes the answers (one line a cast) and
 // --samle a.json b.json … adds such files up and prints the tables.
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -27,7 +28,7 @@ function core(){
     requestAnimationFrame:() => 0, setInterval:() => 0, Worker:undefined, Image:function (){}, Audio:function (){}, screen:{width:1280, height:800},
     fetch:async url => { const b = readFileSync(join(GAME, String(url).split('?')[0].replace(/^map\//, ''))); return {ok:true, status:200, json:async () => JSON.parse(b.toString('utf8')), arrayBuffer:async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)}; }};
   w.window = w.self = w; globalThis.fflate = {inflateSync:b => new Uint8Array(zlib.inflateRawSync(b))};
-  const P = Object.keys(w), names = ['MAPD', 'mapStart', 'mapNeed', 'mapDrop', 'mapSimAt', 'P', 'LL', 'EPOCH', 'rulesAt', 'isLand', 'depthF', 'newState', 'ruHom', 'ruLok', 'gridGamma', 'snvPlace', 'snvCheck', 'snvBottom'];
+  const P = Object.keys(w), names = ['MAPD', 'mapStart', 'mapNeed', 'mapDrop', 'mapSimAt', 'VESSELS', 'P', 'LL', 'EPOCH', 'rulesAt', 'isLand', 'depthF', 'newState', 'ruHom', 'ruLok', 'gridGamma', 'snvPlace', 'snvCheck', 'snvBottom'];
   return new Function(...P, src + `\nconst K = {set:(n, v) => { K.v = v; eval(n + ' = K.v'); }}; for (const n of ${JSON.stringify(names)}) { try { K[n] = eval(n); } catch (e) {} } K.S = () => S; return K;`)(...P.map(k => w[k]));
 }
 // Norwegian clock time of an instant in UTC, as the game's own hour (gDate reads its fields as UTC)
@@ -40,11 +41,12 @@ const ART = {COD:'torsk', HAD:'hyse', POK:'sei', RED:'uer', REB:'uer', REG:'uer'
 // from 1 January 2026), and in 2026 the Directorate opened, a part at a time from 10 April, 2–4 nm all along and the sea in to the baseline
 // off Kongsfjorden and from Sprengneset to Svartneset (J-56-, J-60-, J-64- and J-73-2026; the whole of J-73 is used from the first day)
 const a50 = (c, art, ll, nm) => c.t < '2026' ? art !== 'hyse' : nm >= 2 || (ll.lon >= 29 + 23.3 / 60 && ll.lon <= 29 + 47.5 / 60) || ll.lat <= 70 + 24.6 / 60;
+const pct = (a, b) => (100 * a / Math.max(1, b)).toFixed(1) + ' %';
 const HD = 8;   // the logbook has no course, so the ring is tried on this many
 
 const qt = (a, p) => { if (!a.length) return NaN; const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(p * s.length))]; };
 function tables(R){
-  const pct = (a, b) => (100 * a / Math.max(1, b)).toFixed(1) + ' %', by = (rows, f) => { const m = new Map(); for (const r of rows) for (const k of [].concat(f(r))) m.set(k, (m.get(k) || 0) + 1); return [...m].sort((a, b) => b[1] - a[1]); };
+  const by = (rows, f) => { const m = new Map(); for (const r of rows) for (const k of [].concat(f(r))) m.set(k, (m.get(k) || 0) + 1); return [...m].sort((a, b) => b[1] - a[1]); };
   const list = (S, f, N) => by(S, f).map(([k, v]) => `${k} ${v} (${pct(v, N)})`).join(', ');
   // three counts: every cast; without those whose start lies on land in the chart (the logbook's place is a harbour or is rounded: nobody
   // casts there); and those again with § 50 a as it was on the day (a50, below)
@@ -67,10 +69,26 @@ function tables(R){
   row('bratteste 200 m, beste kurs', best(b => b[2], Math.min), [0.5, 0.75, 0.9, 0.95, 0.98, 0.99, 0.995], 3);
 }
 
+const steder = argv.indexOf('--steder') >= 0; if (steder) argv.splice(argv.indexOf('--steder'), 1);
 const samle = argv.indexOf('--samle');
 if (samle >= 0){ tables(argv.slice(samle + 1).flatMap(f => JSON.parse(readFileSync(f, 'utf8')))); process.exit(0); }
 const del = (opt('--del') || '1/1').split('/').map(Number), ut = opt('--ut'), K = core(), {MAPD, P, EPOCH} = K;
 K.set('S', K.newState()); K.S().zlic = {ru:1, gb:1, fo:1, gl:1}; await K.mapStart(); MAPD.budget = 400e6;
+// --steder navn:lat,lon …: the spot check of the ring on the game's own chart (steg 278): every sea point of a 1 km grid within 12 km, the game's
+// four boats on 15 October at noon, the best of the courses; how many can cast, and what stops the rest
+if (steder){
+  const H = (Date.UTC(2027, 9, 15, 12) - EPOCH) / 36e5, B = [['breisjark', 19], ['sjarkny', 12], ['kyst15', 40], ['kyst21', 90]];
+  for (const a of argv){ const [n, ll] = a.split(':'), c = P(...ll.split(',').map(Number)), pts = [];
+    await K.mapNeed(c, 16);
+    for (let x = -12; x <= 12; x++) for (let y = -12; y <= 12; y++){ const p = {x:c.x + x, y:c.y + y}; if (x * x + y * y <= 144 && !K.isLand(p) && K.mapSimAt(p)) pts.push(p); }
+    console.log(`${n}: ${pts.length} punkter i sjøen`);
+    for (const [id, rom] of B){ const v = K.VESSELS[id], q = {H, len:v.len, wid:v.beam, rom, sp:'torsk', hav:null}, no = {}; let ok = 0, eks = null;
+      for (const p of pts){ let best = null; for (let i = 0; i < HD; i++){ const w = K.snvCheck(K.snvPlace(p, i * 2 * Math.PI / HD, q), q); if (!best || w.length < best.length) best = w; if (!w.length) break; }
+        if (!best.length) ok++; else { no[best[0].k] = (no[best[0].k] || 0) + 1; if (!eks || (/^(land|grunt|bratt|dypt)$/.test(best[0].k) && !/^(land|grunt|bratt|dypt)$/.test(eks.k))) eks = best[0]; } }
+      console.log(`   ${id} (${v.len} m): kan kaste ${pct(ok, pts.length)}, ellers ${Object.entries(no).sort((a, b) => b[1] - a[1]).map(([k, m]) => k + ' ' + m).join(', ')}` + (eks ? `\n      «${eks.no}» / “${eks.en}”` : '')); }
+  }
+  process.exit(0);
+}
 const T = MAPD.man.tile, groups = new Map();
 for (const c of JSON.parse(readFileSync(argv[0], 'utf8'))){ const [t, la, lo, lb, lp, len, beam, min, dep, sp] = c; if (la == null || lo == null) continue; const p = P(la, lo), k = Math.floor(p.x / T) + ':' + Math.floor(p.y / T); (groups.get(k) || groups.set(k, []).get(k)).push({t, p, q:lb == null ? null : P(lb, lp), len, beam, min, dep, sp}); }
 const R = []; let i = 0;
