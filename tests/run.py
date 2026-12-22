@@ -73,7 +73,7 @@ LITE += ['anvtreff']   # fangsten: det spillernes båter kommer borti (autonav-r
 # Scripts in tests/ that are tools run by hand, not tests (15.11.2026): measurements and balance runs (the regression routine runs
 # fiskeplay and the others itself), pictures of one boat model or one place for the docs, the people's clips, and tutcoast (the whole
 # coast, 15 min). run.py never runs them; «utenfor» lists what is in none of D3, LITE, SOLO or HAND, which should be nothing
-HAND = ['allpairs', 'animshot', 'berth3d', 'berthtest', 'charm', 'coneshot', 'crewtest', 'fasit', 'fasit_ref', 'finshot', 'fiskeplay', 'fleet1mig',
+HAND = ['allpairs', 'animshot', 'artsbatshot', 'berth3d', 'berthtest', 'charm', 'coneshot', 'crewtest', 'fasit', 'fasit_ref', 'finshot', 'fiskeplay', 'fleet1mig',
         'fleet1test', 'folk2boats', 'folk2diag', 'folk2klipp', 'folk2live', 'folk2poses', 'havnmaal', 'sormaal', 'hs11shot', 'hs35shot', 'hu11shot', 'hullshot',
         'karland', 'karshot', 'kvshot', 'ky15shot', 'leiaprobe', 'luck2', 'lybshot', 'ma36shot', 'mannskapsplay', 'mediekortshot', 'mobrate',
         'motion2', 'motiontest', 'npcmaal', 'npcshot_skip', 'ombord', 'p31shot', 'r38shot', 'scuppershot', 'shot', 'skiffshot', 'sn26shot',
@@ -888,6 +888,13 @@ for _f in ('src/js/ui/04-panels-instruments.js', 'src/js/core/10-gear.js', 'src/
 D3 += ['kamerasnudd']
 for _f in ('src/js/ui/08-actions.js', 'src/js/view3d/25-controls.js', 'src/js/ui/09b-pub.js', 'src/js/ui/09c-naust3d.js', 'src/js/ui/phone/05-rigg-innst-admin.js', 'src/js/ui/phone/14-act.js', 'tests/kamerasnudd.py'):
     COVER[_f] = COVER.get(_f, []) + ['kamerasnudd']
+
+# three boats made for certain species (steg 272, 22.12.2026): the models, their side pictures and the types the server knows
+for _f in ('teinekat', 'juksebat', 'garnsjark'):
+    COVER['src/data/boat-%s.b64' % _f] = ['vessel3d', 'vesseltest', 'walktest', 'brotest', 'lanterntest', 'regmarktest', 'maletest']; COVER['src/data/boat-%s-side.b64' % _f] = ['vesseltest']
+COVER['supabase/migrations/20261222141500_nye_bater.sql'] = ['sqltest']
+D3 += ['heng3d']; COVER['tests/heng3d.py'] = ['heng3d']; COVER['src/js/view3d/16-motion.js'] += ['heng3d']   # (22.12.2026: a frame of a second made the bow slam a boat lying still)
+LITE += ['artsbater']; COVER['tests/artsbater.py'] = ['artsbater']; COVER['src/js/core/02-species-gear.js'] = COVER.get('src/js/core/02-species-gear.js', []) + ['artsbater']
 
 # (last in the file, steg 225, 11.12.2026: it stood above the lines from «S5» on, so run as a script the tests registered below it
 # (leppetest, ordkvalitet, landfast, chunkstart) were in no list and covered no file: «changed» and «all» never ran them, and chunkstart,
