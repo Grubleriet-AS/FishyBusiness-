@@ -1,0 +1,93 @@
+#!/usr/bin/env node
+// The real Danish seine casts asked of the game (steg 278, SN1 of docs/planer/snurrevad.md, «Måles»): for each cast that
+// tools/kalibrering/ers_snurrevad.py --kast wrote, the game's own rules (rulesAt) and chart (the ring of core/10g-snurrevad.js over the
+// whole coast's packs) at the same place, date, hour and vessel length. Prints the share that is lawful, the reasons of the rest and
+// where they lie. No vessel is named: the file has none.
+//
+// Needs the whole coast: python3 tools/map/release.py && python3 tools/map/game.py
+//   node tools/kalibrering/snurrevad_lov.mjs casts.json [--del 1/4] [--ut result.json]
+// With --del i/n it takes every n-th tile of the chart, so several run side by side; --ut writes the answers (one line a cast) and
+// --samle a.json b.json … adds such files up and prints the tables.
+import { readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import zlib from 'node:zlib';
+import { utvid } from '../ci/byggmerke.mjs';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..'), SRC = join(ROOT, 'src'), GAME = join(ROOT, 'tools', 'map', 'out', 'game');
+const argv = process.argv.slice(2), opt = k => { const i = argv.indexOf(k); return i < 0 ? null : argv.splice(i, 2)[1]; };
+
+// the core as tests/unit/run.mjs puts it together, with this step's file when the template does not have it yet, and a fetch that reads the packs
+function core(){
+  const files = [...readFileSync(join(SRC, 'index.html'), 'utf8').matchAll(/@include\((js\/core\/[^)]+)\)/g)].map(m => m[1]), own = 'js/core/10g-snurrevad.js';
+  if (!files.includes(own)) files.push(own);
+  const src = files.map(f => `// ---- ${f}\n` + utvid(SRC, f)).join('\n'), noop = () => {};
+  const w = {Math:Object.create(Math), document:{getElementById:() => null, querySelector:() => null, querySelectorAll:() => [], createElement:() => ({style:{}, getContext:() => null}), addEventListener:noop, readyState:'complete', hidden:false, body:{}, documentElement:{}},
+    localStorage:{getItem:() => null, setItem:noop, removeItem:noop}, navigator:{userAgent:'node', language:'nb'}, location:undefined, addEventListener:noop, matchMedia:() => ({matches:false, addEventListener:noop}),
+    requestAnimationFrame:() => 0, setInterval:() => 0, Worker:undefined, Image:function (){}, Audio:function (){}, screen:{width:1280, height:800},
+    fetch:async url => { const b = readFileSync(join(GAME, String(url).split('?')[0].replace(/^map\//, ''))); return {ok:true, status:200, json:async () => JSON.parse(b.toString('utf8')), arrayBuffer:async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)}; }};
+  w.window = w.self = w; globalThis.fflate = {inflateSync:b => new Uint8Array(zlib.inflateRawSync(b))};
+  const P = Object.keys(w), names = ['MAPD', 'mapStart', 'mapNeed', 'mapDrop', 'mapSimAt', 'P', 'LL', 'EPOCH', 'rulesAt', 'isLand', 'depthF', 'newState', 'ruHom', 'ruLok', 'gridGamma', 'snvPlace', 'snvCheck', 'snvBottom'];
+  return new Function(...P, src + `\nconst K = {set:(n, v) => { K.v = v; eval(n + ' = K.v'); }}; for (const n of ${JSON.stringify(names)}) { try { K[n] = eval(n); } catch (e) {} } K.S = () => S; return K;`)(...P.map(k => w[k]));
+}
+// Norwegian clock time of an instant in UTC, as the game's own hour (gDate reads its fields as UTC)
+const OSLO = new Intl.DateTimeFormat('sv-SE', {timeZone:'Europe/Oslo', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit'});
+const localMs = iso => Date.parse(OSLO.format(new Date(iso)).replace(' ', 'T') + 'Z');
+
+// the ERS species codes of the catch as the game's own keys; another species is asked as «annet» (not cod, haddock or saithe)
+const ART = {COD:'torsk', HAD:'hyse', POK:'sei', RED:'uer', REB:'uer', REG:'uer', HAL:'kveite', MON:'breiflabb', ANF:'breiflabb', LIN:'lange', USK:'brosme', GHL:'blakveite'};
+// § 50 a on the day (read 22.12.2026): in 2025 it banned fishing for haddock only (FOR-2025-03-10-413; FOR-2025-12-22-2946 made it all fishing
+// from 1 January 2026), and in 2026 the Directorate opened, a part at a time from 10 April, 2–4 nm all along and the sea in to the baseline
+// off Kongsfjorden and from Sprengneset to Svartneset (J-56-, J-60-, J-64- and J-73-2026; the whole of J-73 is used from the first day)
+const a50 = (c, art, ll, nm) => c.t < '2026' ? art !== 'hyse' : nm >= 2 || (ll.lon >= 29 + 23.3 / 60 && ll.lon <= 29 + 47.5 / 60) || ll.lat <= 70 + 24.6 / 60;
+const HD = 8;   // the logbook has no course, so the ring is tried on this many
+
+const qt = (a, p) => { if (!a.length) return NaN; const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(p * s.length))]; };
+function tables(R){
+  const pct = (a, b) => (100 * a / Math.max(1, b)).toFixed(1) + ' %', by = (rows, f) => { const m = new Map(); for (const r of rows) for (const k of [].concat(f(r))) m.set(k, (m.get(k) || 0) + 1); return [...m].sort((a, b) => b[1] - a[1]); };
+  const list = (S, f, N) => by(S, f).map(([k, v]) => `${k} ${v} (${pct(v, N)})`).join(', ');
+  // three counts: every cast; without those whose start lies on land in the chart (the logbook's place is a harbour or is rounded: nobody
+  // casts there); and those again with § 50 a as it was on the day (a50, below)
+  const ok = r => !r.rule.length && !r.ring.length, sea = R.filter(r => !r.land), day = r => ok({rule:r.a50 ? r.rule.filter(k => k !== 'snv50a') : r.rule, ring:r.a50 ? r.ring.filter(k => k !== 'snv50a') : r.ring});
+  for (const [lab, f] of [['alle under 28 m', () => true], ['15-21 m', r => r.len < 21], ['21-28 m', r => r.len >= 21], ['alle i 2025', r => r.t < '2026'], ['alle i 2026', r => r.t >= '2026']]){
+    const A = R.filter(f), S = sea.filter(f), N = S.length;
+    console.log(`${lab}: ${A.length} kast, lov ${pct(A.filter(ok).length, A.length)}; uten de ${A.length - N} som starter på land i kartet: ${N} kast, stedet lov ${pct(S.filter(r => !r.rule.length).length, N)}, hele ringen lov ${pct(S.filter(ok).length, N)}, og ${pct(S.filter(day).length, N)} med § 50 a slik den var den dagen`);
+    console.log('   nei på stedet: ' + list(S.filter(r => r.rule.length), r => r.rule, N));
+    console.log('   nei av ringen: ' + list(S.filter(r => !r.rule.length && r.ring.length), r => r.ring, N));
+  }
+  const nul = sea.filter(r => r.rule0.length); console.log('stedet lov når spørsmålet ikke sier arten: ' + pct(sea.length - nul.length, sea.length) + ', nei: ' + list(nul, r => r.rule0, sea.length));
+  const bad = sea.filter(r => !ok(r));
+  console.log('nei etter hovedområde: ' + by(sea, r => r.hom || 'uten').map(([k, v]) => `${k} ${bad.filter(r => (r.hom || 'uten') === k).length}/${v}`).join(', '));
+  // the bottom under the rings: the best of the courses of each cast that has one free of land, on tiles with the detailed chart
+  const B = R.filter(r => r.sim && r.b.some(b => b)), best = (f, g) => B.map(r => g(...r.b.filter(b => b).map(f)));
+  console.log(`bunnen under ringen (${B.length} kast med detaljert kart og minst én ring uten land; ${R.filter(r => r.sim && !r.b.some(b => b)).length} har land i alle retninger, ${R.filter(r => r.land).length} starter på land i kartet)`);
+  const row = (n, a, ps, d) => console.log('   ' + n + ': ' + ps.map(p => `${p * 100} % ${qt(a, p).toFixed(d)}`).join(', '));
+  row('grunneste i ringen, beste kurs (m)', best(b => b[0], Math.max), [0.005, 0.01, 0.02, 0.05, 0.1, 0.5], 0);
+  row('dypeste i ringen, beste kurs (m)', best(b => b[1], Math.min), [0.5, 0.9, 0.95, 0.98, 0.99, 0.995, 0.999], 0);
+  row('bratteste 200 m, beste kurs', best(b => b[2], Math.min), [0.5, 0.75, 0.9, 0.95, 0.98, 0.99, 0.995], 3);
+}
+
+const samle = argv.indexOf('--samle');
+if (samle >= 0){ tables(argv.slice(samle + 1).flatMap(f => JSON.parse(readFileSync(f, 'utf8')))); process.exit(0); }
+const del = (opt('--del') || '1/1').split('/').map(Number), ut = opt('--ut'), K = core(), {MAPD, P, EPOCH} = K;
+K.set('S', K.newState()); K.S().zlic = {ru:1, gb:1, fo:1, gl:1}; await K.mapStart(); MAPD.budget = 400e6;
+const T = MAPD.man.tile, groups = new Map();
+for (const c of JSON.parse(readFileSync(argv[0], 'utf8'))){ const [t, la, lo, lb, lp, len, beam, min, dep, sp] = c; if (la == null || lo == null) continue; const p = P(la, lo), k = Math.floor(p.x / T) + ':' + Math.floor(p.y / T); (groups.get(k) || groups.set(k, []).get(k)).push({t, p, q:lb == null ? null : P(lb, lp), len, beam, min, dep, sp}); }
+const R = []; let i = 0;
+for (const [k, L] of [...groups].sort()){
+  if (i++ % del[1] !== del[0] - 1) continue;
+  const ringT = 3; for (const c of L) await K.mapNeed(c.p, ringT);
+  for (const c of L){
+    const H = (localMs(c.t) - EPOCH) / 36e5, art = Object.keys(c.sp).sort((a, b) => c.sp[b] - c.sp[a])[0], q = {H, len:c.len, wid:c.beam, rom:null, sp:art ? ART[art] || 'annet' : null, hav:null};
+    const no = r => [...new Set(r.items.filter(x => x.v === 'no' && x.block).map(x => x.k))], r = K.rulesAt({...q, gear:'snurrevad', p:c.p}), r0 = K.rulesAt({...q, sp:null, gear:'snurrevad', p:c.p});
+    const o = {t:c.t, x:+c.p.x.toFixed(3), y:+c.p.y.toFixed(3), len:c.len, hom:K.ruHom(c.p), sim:K.mapSimAt(c.p), sp:q.sp, land:K.isLand(c.p), dep:Math.round(K.depthF(c.p)), a50:a50(c, q.sp, K.LL(c.p), r.nm), rule:no(r), rule0:no(r0), ring:null, b:[]};
+    for (let i = 0; i < HD; i++){ const g = K.snvPlace(c.p, i * 2 * Math.PI / HD, q), b = K.snvBottom(g); o.b.push(b.land ? null : [+b.min.toFixed(1), Math.round(b.max), +b.steep.toFixed(3)]);
+      if (o.ring && !o.ring.length) continue; const w = K.snvCheck(g, q).map(x => x.k); if (!o.ring || w.length < o.ring.length) o.ring = w; }
+    R.push(o);
+  }
+  for (const pk of MAPD.packs) if (pk.kind !== 'core' && pk.buf){ pk.buf = null; pk.idx = null; pk.vec = null; pk.load = null; pk.coast = null; pk.coastQ = null; }
+  for (const pk of MAPD.byTile.values()) if (pk.buf){ pk.buf = null; pk.idx = null; pk.vec = null; pk.load = null; pk.coast = null; pk.coastQ = null; }
+  MAPD.blk.clear(); MAPD.bytes = 0; for (const n in MAPD.L){ const l = MAPD.L[n]; l.bx = l.by = l.ox = l.oy = NaN; l.b = null; }
+}
+if (ut) writeFileSync(ut, JSON.stringify(R));
+tables(R);
