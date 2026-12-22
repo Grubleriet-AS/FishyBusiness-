@@ -131,6 +131,86 @@ async def main():
             await pg.evaluate("document.querySelector('#phView [data-pa=open][data-a=handbok]').click()"); await pg.wait_for_timeout(300)
             ic = await pg.evaluate("(() => { const v = document.getElementById('phView'); return {app:PHONE.app, front:!!v.querySelector('[data-pa=hbtips]'), ch:v.querySelectorAll('.hb-ch').length}; })()")
             check(ic['app'] == 'handbok' and ic['front'] and ic['ch'] == 0, tag + ': the icon on the home screen opens the front page, not the part it stood in', ic)
+            # Trip two. Keep the phone open across the gift, as it is when the guide ends.
+            gift = await pg.evaluate("""() => {
+              window.__achOn = true; S.landN = 1; S.tutDone = 1; S.tut = 0;
+              S.cash = 1000; S.iceFree = 1; S.boat.ice = BOAT.iceCap;
+              S.hb = {seen:{}, skip:{}, cur:null, at:0}; PHONE.open('home');
+              const goal = () => document.querySelector('#phView .ph-goal[data-a=fartoy] small')?.innerText;
+              const before = goal(); S.cash = 80000;
+              const items = ACH.slice(0,3).map(a => ({a, g:{tier:0, t:['Gave','Gift']}}));
+              achShow(items); PHONE.tickHome(); tutUpdate();
+              const after = goal(), clear = $('tip').hidden;
+              PHONE.render(); return {before, after, reopened:goal(), clear};
+            }""")
+            check(gift['before'] != gift['after'] == gift['reopened'] and gift['clear'],
+                  tag + ': the open goal follows the gift and stays readable', gift)
+            await pg.wait_for_selector('#achOpen', timeout=7000)
+            check(await pg.evaluate("$('modal').innerText.includes('Iskassa er full')"), tag + ': full ice box after gifts')
+            await pg.evaluate("""() => {
+              $('modal').hidden = true; PHONE.show(false); window.__achOn = false;
+              S.boat.ice = 30; S.boat.gear = true; S.boat.rig = 'juksa'; S.draft = [];
+              S.turer = null; S.hb = {seen:{},skip:{},cur:null,at:Date.now()};
+              if (!inPlot()) $('miniPlot').click();
+            }""")
+            await pg.wait_for_function("inPlot() && RU.ok")
+            # The same point off Finnsnes as trip2. Use the game's own route finder.
+            await pg.evaluate("async () => { await leiaTo({x:867.3466, y:364.3926}); tutUpdate(); }")
+            await pg.wait_for_timeout(450)
+            pick = await pg.evaluate("""() => {
+              const last = S.draft.at(-1), before = JSON.stringify(S.draft);
+              const offered = !$('tip').hidden && $('tipOk').innerText.includes('Fisk her') && $('tipAlt').innerText.includes('Bare seil');
+              const fits = [$('tipOk'),$('tipAlt')].every(b => { const r=b.getBoundingClientRect();
+                return r.width>=48 && r.height>=48 && r.left>=0 && r.right<=innerWidth && r.top>=0 && r.bottom<=innerHeight;
+              });
+              if (offered) $('tipOk').click();
+              const added = last?.fish, sum = S.draft.reduce((n,w)=>n+w.fish,0), port = S.boat.status;
+              const undo = offered && draftUndo() && JSON.stringify(S.draft) === before;
+              tutUpdate(); return {offered,fits,added,sum,port,undo,hidden:$('tip').hidden};
+            }""")
+            check(pick['offered'] and pick['fits'] and pick['added'] == pick['sum'] == 1 and pick['port'] == 'port' and pick['undo'] and pick['hidden'],
+                  tag + ': only the chosen end point gets an hour, once, undoable and still at the quay', pick)
+            opt = await pg.evaluate("""() => {
+              S.lang='en'; const point = {x:867.3466, y:364.3926, port:null, fish:0};
+              const offer = () => {tutUpdate();return !$('tip').hidden && $('tipOk').innerText.includes('Fish here');};
+              S.hb = {seen:{},skip:{},cur:null,at:Date.now()}; S.draft=[{...point}];
+              const before = JSON.stringify(S.draft), en = offer() && $('tipAlt').innerText.includes('Just sail');
+              if (en) $('tipAlt').click();
+              const sail = JSON.stringify(S.draft) === before && !offer() && !S.hb.skip[2];
+              S.hb = {seen:{},skip:{},cur:null,at:Date.now()};
+              const stale = offer(); S.draft=[{...point}]; if(stale) $('tipOk').click();
+              const safe = !S.draft[0].fish;
+              const blocked = [];
+              for (const extra of [{port:'finnsnes'}, {act:{op:'haul'}}, {fish:2}, {anchor:true}]){
+                S.draft=[{...point,...extra}]; blocked.push(!offer());
+              }
+              S.draft=[{...point}]; S.turer={act:[{k:'frakt'}]}; blocked.push(!offer()); S.turer=null;
+              S.boat.gear=false; blocked.push(!offer()); S.boat.gear=true;
+              S.landN=2; blocked.push(!offer()); S.landN=1;
+              S.hb.skip[2]=1; blocked.push(!offer()); S.hb.skip={};
+              const rule = ruWpMsg;
+              try { ruWpMsg = w => w.fish > 0 ? 'Closed' : null; blocked.push(!offer()); }
+              finally { ruWpMsg = rule; }
+              const moved = offer(); S.draft[0].x += 0.001; if (moved) $('tipOk').click();
+              blocked.push(moved && !S.draft[0].fish); S.draft=[{...point}];
+              const back = offer(); return {en,sail,stale,safe,blocked,back};
+            }""")
+            check(opt['en'] and opt['sail'] and opt['stale'] and opt['safe'] and all(opt['blocked']) and opt['back'],
+                  tag + ': just sail keeps the draft, no stale action or prompt for a different job', opt)
+            await pg.evaluate("""() => {
+              S.boat.port='botnhamn'; S.boat.berth='main'; S.boat.ice=12; S.draft=[]; S.lang='en';
+            }""")
+            async def ice_lead(free):
+                await pg.evaluate("""free => {
+                  S.iceFree=free; achCard('Test','Default',[{a:achOf('land')}]);
+                }""", free)
+                lead = pg.locator('#modal .achc p').first
+                await lead.wait_for(state='visible', timeout=8000)
+                text = await lead.inner_text()
+                await pg.evaluate("$('modal').hidden=true")
+                return text
+            free, used = await ice_lead(1), await ice_lead(0)
+            check('for free' in free and used=='Default', tag + ': only an unused free fill at a plant is promised', [free,used])
             print('sidefeil', json.dumps(errs[:5]))   # (labelled, so tests/run.py reads it: an unlabelled list let «PHONE.app is not a function» through, OV1 14.12.2026)
             await ctx.close()
         await br.close()
