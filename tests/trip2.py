@@ -6,22 +6,23 @@ from playwright.async_api import async_playwright, TimeoutError
 from _env import boot, ROUTES
 
 # The old trip crossed a shoal between its first two points. For the sail, go
-# 1.8 km north instead, outside the harbour's exemption from depth checks.
+# 1.8 km north and 0.4 km west instead, outside the harbour's exemption from depth checks.
 with open(ROUTES) as routes:
     SHOAL = json.load(routes)['4'][:2]
-GROUND = {'x': 867.7466, 'y': 364.3926}
+GROUND = {'x': 867.3466, 'y': 364.3926}
 
 
-async def plot(pg, points):
-    await pg.evaluate("""points => {
+async def plot(pg, points, *, retrace=False):
+    await pg.evaluate("""([points, retrace]) => {
         const home = portById('finnsnes').p;
         S.settings.autoOn = false;
         S.draft = points.map((p, i) => ({...p, port:null, fish:i === points.length - 1 ? 1 : 0}));
+        if (retrace) S.draft.push({...S.draft[0], fish:0});
         S.draft.push({x:home.x, y:home.y, port:'finnsnes', fish:0});
         routeChanged();
         renderPanel();
         document.body.classList.add('drawer');
-    }""", points)
+    }""", [points, retrace])
     # A leg awaiting its map pack is provisionally shown as clear.
     await pg.wait_for_function("S.draft.every((w,i) => legReady(i ? S.draft[i-1] : S.boat.pos, w))", timeout=15000)
 
@@ -45,7 +46,16 @@ async def trip(pg):
     await pg.wait_for_function("document.body.classList.contains('vplot')")
     start = pg.locator('#panel [data-act=start]')
 
+    # The direct leg from the second point back to Finnsnes cuts the coast (step 268).
+    # Keep the blocked route as a separate check, then retrace the outbound legs for the shoal warning.
     await plot(pg, SHOAL)
+    if not await check(pg, """estimate().bad === 2 && document.querySelector('#panel [data-act=start]').disabled
+            && !S.plan && S.boat.status === 'port'""", 'the direct return over land blocks departure'):
+        return
+    await plot(pg, SHOAL, retrace=True)
+    if not await check(pg, "estimate().bad < 0 && draftHazards().some(h => h.unsafe)",
+                       'the same shoal on a route with no land crossing'):
+        return
     await start.click()
     if not await check(pg, """document.querySelector('#modal:not([hidden]) #hzGo') &&
             !S.plan && S.boat.status === 'port' && S.boat.port === 'finnsnes'""",
