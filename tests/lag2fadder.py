@@ -145,7 +145,7 @@ async def main():
         r = await ev("""(async () => { const R = {}, A = achState(), m0 = S.msgs.length; window.__achOn = true;
           R.b0 = [achC('fadder'), achC('lverv'), A.l.fadder || 0, A.l.lverv || 0];
           __DB.fd.n = 1; __DB.fd.laer[0].ch = [0]; __DB.fd.verv = {max:5, total:2, week:2, rows:[{id:'3333333333', user:'Vera_Ny', st:'ok'}, {id:'4444444444', user:'Ulf_Ny', st:'over'}, {id:'5555555555', user:'Siv_Ny', st:'wait'}]};
-          await __fd(); R.b1 = [achC('fadder'), achC('lverv'), A.l.fadder || 0, A.l.lverv || 0]; const ms = __msgs(m0);
+          await __fd(); R.stock = [S.boat.ice, Math.round(baitOf(S.pgear).sild)]; R.b1 = [achC('fadder'), achC('lverv'), A.l.fadder || 0, A.l.lverv || 0]; const ms = __msgs(m0);
           R.msg = [ms.filter(x => /Nils_Ny har fullført kapittelet «Fars båt»/.test(x)).length, ms.filter(x => /Vera_Ny kom inn i laget med lenka di og har levert fisk. 5 poeng/.test(x)).length, ms.filter(x => /Ulf_Ny/.test(x) && /gir ingen/.test(x)).length, ms.filter(x => /Siv_Ny/.test(x)).length];
           await __fd(); R.once = __msgs(m0).length === ms.length;
           __DB.fd.n = 0; __DB.fd.verv.total = 0; await __fd(); R.b2 = [achC('fadder'), achC('lverv')]; R.cash = S.cash === __cash0; R.nogift = !A.g.fadder0 && !A.g.lverv0;
@@ -156,8 +156,14 @@ async def main():
               'the badges «Læremester i laget» and «Verver» follow the server\'s counts, are honour only (no gift, no kroner), and never go down', r['b0'], r['b1'], r['b2'], r['cash'], r['nogift'])
         print(ok(r['msg'] == [1, 1, 1, 0] and r['once'] and r['week'] and r['uke']), 'an apprentice\'s chapter and a new member by the link are said once each, the sixth with why it gives nothing, one who has not landed not at all; the cards count the week', r['msg'], r['once'], r['week'], r['uke'], r['app'])
 
+        print(ok(r['stock'] == [300, 5]), 'the two honorary badges leave ice and bait unchanged', r['stock'])
+
         # the apprentice: told first, then the ids only, once per change, and nothing when turned off
         r = await ev("""(async () => { const R = {}, m0 = S.msgs.length; __DB.fd.laer = []; __DB.fd.on = false; __DB.fd.fadder = {id:'aaaaaaaaaa', user:'Oda_Nord', vis:true, gift:true};
+          // Switching roles: the apprentice has already collected the gifts for the simulated milestones.
+          // Otherwise achCheck can roll a fresh ice or bait gift into the fadder's inventory before reload.
+          const A = achState();
+          for (const key of ['took', 'fish', 'land', 'own', 'l10']) if (!A.g[key]) A.g[key] = ['', '', -1];
           achState().d = {took:1, fish:2, land:3, hemmelig:4}; S.lgFad.sent = ''; S.lgFad.to = '';
           __calls.length = 0; await __fd(); R.first = [__fn('lag2_laer_put').length, __msgs(m0).filter(x => /Oda_Nord i laget er fadderen din/.test(x) && /bare hakene/.test(x) && /slå det av/.test(x)).length];
           await __fd(); const p1 = __fn('lag2_laer_put'); R.to = (p1[0] || {}).p_to; R.put = [p1.length, Object.keys(p1[0] || {}).join(), ((p1[0] || {}).p_d || []).every(id => typeof id === 'string' && ACH.some(a => a.id === id)), ((p1[0] || {}).p_d || []).includes('took'), ((p1[0] || {}).p_d || []).includes('hemmelig'), ((p1[0] || {}).p_d || []).includes('own')]; await __fd(); R.same = __fn('lag2_laer_put').length;
