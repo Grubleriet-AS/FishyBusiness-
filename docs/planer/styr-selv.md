@@ -1,6 +1,6 @@
 # Styr båten selv (plan 22.12.2026)
 
-Status: **valgene V1–V5 er tatt 22.12.2026 («Valgene» under). Venter på klarsignal til å bygge S1. Ingenting er bygd.** Stegene får nummer i køen når klarsignalet kommer.
+Status: **S1 er bygd 22.12.2026 (steg 287, Jonas: «Start S1»), på grenen `claude/gracious-davinci-lwn719`, ikke flettet.** Valgene V1–V5 er tatt («Valgene» under). S2 er neste.
 
 ## Hva Jonas ba om
 
@@ -133,14 +133,14 @@ Jonas: «Ja etter at styringen er åpen. Jeg tenker faktisk kanskje at man skal 
 
 Hver fase er én økt. S1–S3 gir noe du kan prøve på nettbrettet. **Der stopper vi, og du sier om følelsen er riktig, før S4–S7 bygges.**
 
-### S1 Maskinen, spaken og fasiten
-- **Fasiten først:** ekte prøver av fiskefartøy (svingsirkel, stoppvei, omstyring) hentes og skrives i denne fila. Modellen måles mot dem, båt for båt.
-- **Motoren mellom spaken og propellen:** turtall som bygger seg opp, kobling gjennom fri, og omstyring etter båtens størrelse. Kraften går med kvadratet av turtallet. Stående propell bremser i fri.
-- **Lasten veier med** i treghet, sving og stopp.
-- **Propellvandringen** opp til det kildene sier, med propellens dreieretning som felt per båt.
-- **Påhengsmotoren** som skyv i stedet for ror. **Sidepropellene** kobles til hånda.
-- Filer: `core/16b-dyn.js` (bare `dynHelm` og nye hjelpefunksjoner), `core/16-helm.js`, `core/02-species-gear.js` (felt). Test: ny `tests/unit/styrselv.test.mjs`.
-- **Ferdig når:** havsjarken holder under 2,5 knop på laveste trinn; full bakk fra marsjfart stopper henne på 2–4 lengder (startverdi til fasiten er inne); ingen båt over 30 m bruker mer enn 15 lengder; full last gir målbart lengre stopp; Autonavs ruter er uendret.
+### S1 Maskinen, spaken og fasiten (bygd 22.12.2026, steg 287)
+Bygd i `core/16-helm.js`, `dynInt` og `dynHelm` (`core/16b-dyn.js`), med `tests/unit/styrselv.test.mjs`. Slik virker det: «Maskinen mellom spaken og propellen» under 5.22 i `docs/systemer/fysikk-og-styring.md`.
+
+- Spaken er turtall, motoren bygger det opp over noen sekunder, og omstyringen går gjennom fri. Stående propell bremser i fri og skygger for roret.
+- Lasten er med i treghet, sving og stopp.
+- Propellvandringen er 12 % av skyvet på bakk (påhengsmotoren 4 %). Dreieretningen er feltet `prop` i `VESSELS`; ingen båt har det satt, så alle er høyredreide (`core/02-species-gear.js` er i PR #932).
+- Påhengsmotoren styrer med skyvet, og sidepropellene tar imot hånda. Knappene kommer i S3.
+- Autonav er uendret til siste bit.
 
 ### S2 Tempoet etter farten (V1)
 - Båtens eget tempo (`boatRate`, 1–6 etter farten) i stedet for klokkas (`simRate`) overalt der *båtens* bevegelse leses: modellen, 3D-båten, sjøen rundt skroget, kjølvannet, vikeplikten, og farten andre spillere får tilsendt. Diesel og nautiske mil følger båtens tid.
@@ -194,18 +194,53 @@ Hver fase er én økt. S1–S3 gir noe du kan prøve på nettbrettet. **Der stop
 - Styre, sette bruk og legge til fra broa: hender på ratt og telegraf, instrumentene i konsollen viser de ekte tallene, og et valg i innstillingene om å starte der. Så dekket, når S9 er bygd.
 - **Må avgjøres da:** regelen fra 06.10.2026 sier bare utsiden av båtene, ingen innredning. Førsteperson trenger en konsoll som tåler å ses på nært hold. Egen plan før den bygges, med måling på en vanlig telefon.
 
+## Fasiten (lest 22.12.2026)
+
+Ekte prøver av fiskefartøy. L er lengden mellom perpendikulærene, satt til 0,92 av hele lengden på våre båter (mitt anslag).
+
+| Fartøy | Framløp | Taktisk diameter | Full bakk fra full fart |
+|---|---|---|---|
+| Hekktråler 64,5 m | 2,43 L | 2,91 L | 4,6 L, 300 m, 60 s fra 16,1 kn |
+| Hekktråler 63 m | 2,17 | 2,68 | 7,0 L |
+| Hekktråler 85 m | 2,50 | 2,88 | 10,1 L |
+| Ringnotbåt 72,5 m | 3,51–3,55 | 3,16–3,34 | 13,8 L, 1 007 m, 195 s fra 17,1 kn |
+| Blekksprutbåt 64 m | 2,30–3,15 | 3,30–3,44 | 6,2 L, 402 m, 113 s fra 11,8 kn |
+| Modell av båt på 27,5 m | 3,60–3,75 | 2,58–2,80 | – |
+| Modell, 33,7 m | 2,96–3,08 | 2,64–2,73 | – |
+| Modell, 26,9 m | 3,01–3,23 | 2,49–2,61 | – |
+| Modell, 26,2 m, svært bred, klaffror | 2,75–2,81 | 1,59–1,84 | – |
+
+Sikksakk: første utslag 3,5–13,4° på 10° og 11–25° på 20°. De fem øverste er målt i full skala, de fire nederste er modellforsøk lest av figur 14 i studien.
+
+**Modellen vår for hånd** (`styrselv.test.mjs` skriver tallene):
+
+| Båt | Framløp | Taktisk diameter | Full bakk fra full fart |
+|---|---|---|---|
+| Havsjarken | 2,9 L | 3,0 L | 2,9 L, 11 s |
+| Kyst21 | 3,0 | 3,0 | 4,7 L, 32 s |
+| Bunntråleren | 2,8 | 3,0 | 5,2 L, 75 s |
+| Pelagisk | 2,9 | 3,1 | 10,9 L, 181 s |
+| Ringnot38 | 3,4 | 3,8 | 13,5 L, 149 s |
+
+- Svingen er stemt mot fasiten. **Stoppene og sikksakken er ikke stemt:** de er modellens egne svar, og treffer. Sikksakken gir 3,7–5,4° og 10–15°, i den nedre delen av det målte (ringnot38 ligger så vidt under, med 10,1° mot 11,0°). Bunntråleren bruker 75 s på å stoppe mot 60 s på den som er målt.
+- Med fullt rom blir svingen 16–54 % romsligere (ringnot38 4,7 av hele lengden) og stoppen 18–47 % lengre. Ringnot38 med fullt rom bruker da 14,8 lengder fra marsjfart, rett under grensa i «Ferdig når».
+- Ringnot38 er litt romsligere enn den romsligste i tabellen. Hun har lite motor for vekta.
+- Skiffen og hurtigsjarken planer og beholder svingen de hadde (6 lengder). For dem fant jeg ingen prøver.
+- **Under 26 m finnes det ingen prøver i kildene.** Sjarkene er regnet med de samme formlene. Der avgjør de ekte skipperne i S7.
+
 ## Rekkefølge og hva som er i veien
 
-- **S1 og S2 rører `16b-dyn.js`,** som økta bak steg 143 (Autonav langs banen) eier kallene i. De må avtales eller vente. S1 kan begynne med fasiten og testen uten å røre fila.
-- **S1 trenger `02-species-gear.js`** etter PR #932 (de tre nye båtene). De nye båtene må få de samme feltene.
+- **S2 rører kallene i `16b-dyn.js`,** som økta bak steg 143 (Autonav langs banen) eier. Det må avtales eller vente.
+- **De tre nye båtene i PR #932** trenger ingen nye felter for S1. Katamaranen har to motorer, og det regner ikke modellen med ennå.
 - **S3 trenger `styles.css`** etter PR #934 (Romjulskampen).
 - **S9 venter på snurrevaden** (steg 279), som eier `core/10-gear.js`.
 
 ## Det som er usikkert
 
-- **Fasiten mangler.** En studie har målt sving og stopp i full skala med en hekktråler, en ringnotbåt og en blekksprutbåt, men siden lot seg ikke åpne fra denne økta. Tallene hentes i S1. Målene for stopplengde over er mine startverdier til da.
-- **Omstyringstida** (4–8 sekunder) er mitt anslag. Jeg fant ingen kilde med tall.
-- **Propellvandringen:** kildene spriker, fra 5–10 % av akterkraften til 10–14 % av skyvet. Vi har 7 %.
+- **Småbåtene har ingen fasit** («Fasiten» over): kildene starter på 26 m.
+- **Omstyringstida** er vår: fra full forover til halvt turtall bakover 5 s på havsjarken, 9 på 30 m, 14 på 60 m. Kilden har 10 s for en taubåt. Stoppetida til tråleren (75 s mot 60 målt) sier at den ikke er for kort.
+- **Propellvandringen:** kildene spriker, fra 5–10 % av akterkraften til 10–14 % av skyvet. Hånda har 12 %, Autonav 7.
+- **Roret kan høyst snu 40 % av skyvet til siden.** Det er vårt tall. Uten et tak ga de tunge båtene mer sidekraft enn hele skyvet.
 - **Kystens egne båter går i verdens tempo.** Går du sakte, passerer rutebåten deg like fort som den gjør i dag når du ligger stille, og med V4 kan den dytte deg. De viker etter sjøveisreglene som før, men hvor ofte de treffer en som manøvrerer i en travel havn, er ikke målt. S4 måler det.
 - **Tallene for tempoet** er regnet med mine startverdier for motoren, og er ikke sett på skjermen. Følelsen avgjør Jonas etter S3.
 - **Havnene regnes som mudret** innen 600 m fra havnepunktet, så grunne merkes bare utenfor. Inne i havna er det land, kai og båter som stopper henne.
@@ -223,7 +258,7 @@ Hver fase er én økt. S1–S3 gir noe du kan prøve på nettbrettet. **Der stop
 ## Kilder
 
 - Modellen og målingene fra før: `docs/systemer/fysikk-og-styring.md` (5.22, 5.58–5.62), sidepropellene: `docs/planer/thrustere.md`.
-- Ekte prøver med fiskefartøy, ikke lest ennå: https://www.mdpi.com/2077-1312/13/12/2256 og Yoshimura og Ma 2003, https://hdl.handle.net/2115/757.
+- Ekte prøver med fiskefartøy (lest hele 22.12.2026): tabell 3, 5 og 9 i https://www.mdpi.com/2077-1312/13/12/2256, avsnitt 3.2 i https://doi.org/10.3390/jmse14171580, og tabell 1 og 3 og figur 14 i Yoshimura og Ma 2003, https://hdl.handle.net/2115/757. Fartstapet i svingen (0,63 av massen) er snittet av de seks skrogene i den siste.
 - Propellvandring: https://cultofsea.com/ship-handling/transverse-thrust og https://www.marineinsight.com/transverse-thrust-in-ships/ (lest i søketreff, ikke hele).
 - Dreiepunktet flytter seg akterover på bakk: https://man.fas.org/dod-101/navy/docs/swos/cmd/ms/Ms4-1/tsld013.htm (US Navy, lest i søketreff).
 - Kontrollere i nettleseren: https://caniuse.com/gamepad og https://caniuse.com/mdn-api_gamepad_vibrationactuator.
@@ -234,3 +269,4 @@ Hver fase er én økt. S1–S3 gir noe du kan prøve på nettbrettet. **Der stop
 
 - 22.12.2026: planen skrevet, med V1–V5 som spørsmål.
 - 22.12.2026: Jonas svarte. V1 løst med tempo etter fart, V2 uten hjelp, V3 med kjøp der det er realistisk, V4 B, V5 etter åpningen, og førsteperson lagt til som S11. Venter på klarsignal til S1.
+- 22.12.2026: S1 bygd (steg 287) etter «Start S1». Fasiten lest og ført inn, svingen stemt mot den. Ikke sett på skjerm av Jonas: kontrollene er de gamle til S3, og tempoet er seks ganger til S2.

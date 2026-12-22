@@ -13,8 +13,8 @@ const HELM = {t:0, nm:0, sh:null, par:null};
 // The lever asks for revolutions, not for thrust. The telegraph's steps as a share of full revolutions, astern the same ones:
 const HELM_STEPS = {meget:0.15, sakte:0.3, halv:0.6, full:1};
 // The revolutions come up over some seconds (tau), and from ahead to astern the engine is eased down, the clutch goes out, stands a
-// moment in neutral (gear) and in again the other way: about 6 s on a 10 m boat, 10 s at 30 m (a tug's is about 10 s in the
-// sources), 16 s at 60 m. From neutral the clutch goes in at once. (The times by length are ours, fitted to the tug's.)
+// moment in neutral (gear) and in again the other way: to half the revolutions astern it is 5 s on a 10 m boat, 9 s at 30 m (a tug's is
+// about 10 s in the sources), 14 s at 60 m. From neutral the clutch goes in at once. (The times by length are ours, fitted to the tug's.)
 const shaftPar = L => ({tau:1.2 + L / 12, gear:1 + L / 20});
 // q = {n the revolutions (-1..1), g the clutch (-1, 0, 1), t how long it has been out, s}; ord the lever; h seconds; C shaftPar's
 function shaftStep(q, ord, h, C){
@@ -25,11 +25,12 @@ function shaftStep(q, ord, h, C){
 }
 // what the screw gives at the revolutions n and the speed u (m/s): the thrust goes as n^2 less 0.35 n u (a propeller's straight thrust
 // line; at full ahead what dynInt has), and turning slower than the water runs past it, it brakes: P.pd (helmHull) is the screw let go
-// in neutral. Astern 0.6 of the thrust, less while she still runs ahead, when the screw works in its own torn wake (SCREW.lost).
+// in neutral. Astern 0.6 of the thrust, less while she still runs ahead, when the screw works in its own torn wake (SCREW.lost); turned
+// against her way it brakes from what the screw let go does up to that, more with every revolution (ours).
 // {thr: the thrust for dynInt, cap: the braking, as more of the hull's resistance}
 const SCREW = {fall:0.35, back:0.6, lost:0.5};
 function screwAt(P, n, u, out = {thr:0, cap:0}){
-  const a = Math.abs(n), U = u / P.umax, A = Math.abs(U), s = Math.sign(n), brake = P.pd * A * A * (1 - a) * (1 - a);
+  const a = Math.abs(n), U = u / P.umax, A = Math.abs(U), s = Math.sign(n), brake = P.pd * A * A * (s * U < 0 ? 1 - a * a : (1 - a) * (1 - a));
   let T = 0; if (s) T = s * U >= 0 ? a * a - SCREW.fall * a * A : a * a * (1 - (s < 0 ? SCREW.lost * Math.min(1, A) : 0));
   let D = brake; if (T < 0){ D -= T; T = 0; } if (s && s * U < 0){ T += brake / (s < 0 ? SCREW.back : 1); D = 0; }
   out.thr = s * T / (1 - SCREW.fall * Math.max(0, s * U)); out.cap = D > 0 && A > 1e-4 ? D * P.Tmax / (P.k2 * u * u * (1 + P.cw * dynHumpG(Math.abs(u) / P.sgL))) : 0;
@@ -43,32 +44,37 @@ function helmLever(P, u){
 }
 // ---- her hull under the hand: the calibration's numbers (dynCal, Autonav's), with what Autonav's line does not need ----
 // - the load aboard (kg): heavier and deeper, so she gathers way, stops and turns slower. Her top speed is what it was;
-// - the turn: Autonav's rudder is sized for a steady circle of four lengths, so the big ones came round in 5 to 8 (tactical diameter).
-//   Trials of three fishing vessels gave an advance of 2.4 to 3.6 lengths and a tactical diameter of 2.9 to 3.9 (docs/planer/styr-selv.md,
-//   «Fasiten»): the rudder is sized for 3.4, never so hard that she keeps under two fifths of her way in the turn. For that the model
-//   needs the drag across her (yvv, a cross-flow drag of 1.0 on her side) and only a part of the added mass in the way lost (mvr, 0.3
-//   of it, Hasegawa's reduction); without them a heavy boat stopped and spun. A planing boat keeps the turn she has;
+// - the turn, as fishing vessels turn in the trials (docs/planer/styr-selv.md, «Fasiten»: eight of 27 to 85 m, full scale or model, an
+//   advance of 2.2 to 3.8 lengths between the perpendiculars and a tactical diameter of 2.5 to 3.4; Autonav's big ones take 5 to 8). The
+//   rudder is sized for a tactical diameter of 2.8 of her whole length, never so hard that she keeps under a third of her way
+//   (helmRudder). For that the hull has:
+//   the water across it strip by strip (xf, the cross-flow drag with a coefficient of 1); the way lost in the turn, 0.63 of her mass
+//   beside the mass itself (mvr: the mean of six fishing hulls in Yoshimura and Ma 2003, table 3); and a rudder that never turns more
+//   than 0.4 of the screw's thrust aside (race: ours; on the heavy ones the calibration's gave more than the whole thrust, and they
+//   stopped and spun). A planing boat keeps the turn she has;
 // - the screw's walk: 0.12 of the thrust astern (the sources give 5 to 14 %), to port, or to starboard with VESSELS prop:-1 (a
 //   left-handed screw; none is given yet); and astern the screw throws its race away from the rudder, which gets a tenth of it (raceB), and
 //   a rudder run backwards bites a third as well (rudB); the hull drags twice as much (kb) and runs less straight (ast), so the walk shows;
 // - an outboard has no rudder: the thrust itself is turned, and the leg does what a rudder does with the way she has (skeg, set so her
 //   turn at cruising speed is the one she had);
 // - uf: Autonav's damping never goes under 12 % of top speed, which held her too stiff at a quay; the hand's goes down to 8 %;
+// - shade: a screw let go stands in the rudder's water and takes 0.3 of its force (momentum theory on the disc under pd), and one going
+//   astern while she runs ahead twice that: she steers poorly in neutral and hardly with the engine astern;
 // - pd: the screw's drag at top speed over the full thrust when it is let go (0.3 on a disc of 0.6 of her draught)
-const HELM_RS = {};
+const HELM_RS = {}, HELM_RACE = 0.4;
 function helmHull(cal, kg = 0){
   const V = cal.V, P = Object.assign({}, cal.P), h = hullOf(cal.key.split('@')[0]), w = Math.max(0, kg) / 1000, dT = w / (1.025 * h.Awp);
   if (w){ const N = dynPar(Object.assign({}, V, {disp:V.disp + w, draft:V.draft + dT})); for (const k of ['T', 'Cb', 'm', 'mx', 'my', 'Iz', 'Yv', 'Yr', 'Nv', 'Nr', 'kNr', 'Nrr']) P[k] = N[k]; P.Tm += dT; P.AL = Math.max(0.5 * P.AL, P.AL - V.len * dT); }
-  P.walk = (V.outboard ? 0.04 : 0.12) * (V.prop || 1); P.raceB = 0.1; P.rudB = 0.3; P.uf = 0.08; P.ast = 0.4; P.kb = 2; P.pd = Math.min(0.3, 0.5 * 1025 * 0.3 * Math.PI / 4 * (0.6 * V.draft) ** 2 * P.umax * P.umax / P.Tmax);
-  P.mvr = P.m + 0.3 * (P.my - P.m); P.yvv = 0.5 * 1025 * V.len * P.Tm;
+  P.walk = (V.outboard ? 0.04 : 0.12) * (V.prop || 1); P.raceB = 0.1; P.rudB = 0.3; P.shade = 0.3; P.uf = 0.08; P.ast = 0.4; P.kb = 2; P.pd = Math.min(0.3, 0.5 * 1025 * 0.3 * Math.PI / 4 * (0.6 * V.draft) ** 2 * P.umax * P.umax / P.Tmax);
+  P.mvr = 1.63 * P.m; P.xf = 0.5 * 1025 * P.Tm;
   if (V.outboard){ P.vec = 1; P.skeg = 1.1; }
-  if (V.planing){ P.mvr = P.my; P.yvv = 0; }
-  else P.rs = HELM_RS[cal.key] || (HELM_RS[cal.key] = helmRudder(cal, w ? helmHull(cal) : P));   // (sized on the empty hull: the load is not to buy a bigger rudder)
+  if (V.planing){ P.mvr = P.my; P.xf = 0; }
+  else { P.rs = HELM_RS[cal.key] || (HELM_RS[cal.key] = w ? helmHull(cal).rs : helmRudder(cal, P)); P.race = HELM_RACE / (P.Ydc * P.rs * DYN_RUD); }   // (sized on the empty hull: the load is not to buy a bigger rudder)
   return P;
 }
 function helmRudder(cal, P){
-  const Q = Object.assign({}, P), L = cal.V.len; let lo = 0.5 * cal.P.rs, hi = 4 * cal.P.rs;
-  for (let i = 0; i < 10; i++){ Q.rs = Math.sqrt(lo * hi); const c = dynTurn(Q, cal.V); if (c.td / L > 3.4 && c.uss > 0.4 * c.Uc) lo = Q.rs; else hi = Q.rs; }
+  const Q = Object.assign({}, P), L = cal.V.len; let lo = 0.5 * cal.P.rs, hi = 12 * cal.P.rs;
+  for (let i = 0; i < 12; i++){ Q.rs = Math.sqrt(lo * hi); Q.race = HELM_RACE / (Q.Ydc * Q.rs * DYN_RUD); const c = dynTurn(Q, cal.V); if (c.td / L > 2.8 && c.uss > c.Uc / 3) lo = Q.rs; else hi = Q.rs; }
   return lo;
 }
 // the same for the player's boat with what she carries now, weighed once a game minute, in steps of a hundredth of her weight
@@ -85,12 +91,12 @@ function simRate(){ return GAME_RATE * (WCLOCK.on ? 1 : (S.mult || 1)); }   // (
 function helmCan(){ const b = S.boat; return !!(S.settings && S.settings.manual) && ['sailing', 'idle'].includes(b.status) && !b.gop && !sleepAlone(); }
 // the controls were touched: the hand takes the helm (from a route, Autonav or lying still), at the speed she has
 function helmTake(){
-  const b = S.boat; if (!helmCan()) return false;
+  const b = S.boat, had = helmOn(); if (!helmCan()) return false;   // (had: the hand has her already; after a route it has not, whatever S.helm.on was left at)
   if (b.anch){ weighAnchor(); toast(gL('Hiver ankeret først.', 'Weighing the anchor first.')); return false; }   // (06e-anchor.js: the helm when it is up)
   if (S.plan){ S.plan = null; log('Du tok roret. Ruta er stoppet.', 'You took the helm. The route is stopped.'); }
   if (!S.helm) S.helm = {on:false, thr:0, rud:0, tb:0, ts:0, v:0, yaw:0};
   const h = S.helm;
-  if (!h.on || b.status !== 'sailing'){ h.on = true; h.v = b.status === 'sailing' ? (b.v || 0) : 0; h.thr = helmLever(helmPar(b, dynCalOf(b)), h.v * KN_MS); h.rud = 0; h.tb = 0; h.ts = 0; h.yaw = 0; HELM.sh = null; }
+  if (!had){ const v = b.status === 'sailing' ? b.v || 0 : 0, u = b.dyn ? b.dyn.u : 0; h.on = true; h.v = u < 0 && Math.abs(u + v * KN_MS) < 0.01 ? -v : v; h.thr = helmLever(helmPar(b, dynCalOf(b)), h.v * KN_MS); h.rud = 0; h.tb = 0; h.ts = 0; h.yaw = 0; HELM.sh = null; }
   b.status = 'sailing'; b.fishUntil = null; HELM.t = Date.now();
   return true;
 }
