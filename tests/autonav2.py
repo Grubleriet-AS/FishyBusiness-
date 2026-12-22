@@ -83,6 +83,16 @@ MOORED = """async () => {
   return {out, B}; }"""
 
 
+# The search for the berth manoeuvre came to its cap: greedier tries and then a bigger one for a plotted trip, the big ones counted
+# over the whole plan, so a quay with no way out does not cost a search of seconds for each new way tried.
+CAP = """async () => {
+  PLAN.on = true;
+  const a = planEnd(T2.pid, S.boat.type), G0 = planHavnG, run = async (exact, from) => { const seen = [];
+    planHavnG = function*(bp, goal, L, B, free, o){ seen.push([o && o.w || 1, (o && o.maxN || PLAN.havn.maxN) / PLAN.havn.maxN]); if (seen.length < from){ PLAN.hvWhy = 'taket:1'; return null; } return yield* G0(bp, goal, L, B, free, o); };
+    try { const R = await planBane(a, T2.open, S.boat.type, {from:a, exact}); return {found:!!R.bane, berth:!!R.havn?.dep, seen, big:PLAN.hvBig}; } finally { planHavnG = G0; } };
+  const r = {last:await run(true, 4), free:await run(false, 1e9)}, big = PLAN.havn.big; PLAN.havn.big = 0; try { r.none = await run(true, 4); } finally { PLAN.havn.big = big; } planFresh(); return r; }"""
+
+
 # The plotter must show the route before cast-off, including the berth manoeuvre.
 PLOT = """async () => {
   const b=S.boat, find=planBane, trials=S.stats.trips, goal=T2.open, start=()=>doAct({dataset:{act:'start'},disabled:false});
@@ -164,6 +174,9 @@ async def main():
         check(short['refused'], 'a failed berth manoeuvre cannot be replaced with a route to the harbour pin')
         still = await pg.evaluate(MOORED); print('båt som ligger stille', json.dumps(still, ensure_ascii=False))
         check(all(r.get('found') and r['berth'] and r['gap'] > still['B'] / 2 + 1.1 for r in still['out']) and len(still['out']) == 2, 'a vessel lying still just past the berth manoeuvre is gone round, out and in, and the manoeuvre is kept')
+        cap = await pg.evaluate(CAP); print('taket', json.dumps(cap))
+        check(cap['last']['found'] and cap['last']['berth'] and cap['last']['seen'] == [[1, 1], [1.5, 2], [4, 2], [1.5, 6]], 'where the search for the manoeuvre comes to its cap, a plotted trip gets the greedier and then the bigger one', cap['last']['seen'])
+        check(not cap['none']['found'] and cap['none']['seen'] == [[1, 1], [1.5, 2], [4, 2]] and cap['free']['seen'] == [[1, 1], [1.5, 2]], 'the big one is not run past PLAN.havn.big in a plan, and neither where the harbour point is there to end at', [cap['none']['seen'], cap['free']['seen']])
         off = await pg.evaluate(OFF); print('uten flagget', json.dumps(off))
         check(off['dep'] and not off['wait'] and not off['b2'] and off['n'] == 1, 'without the flag «Kast loss» leaves the plan as it was (no bane, no wait)')
         ut = await pg.evaluate(GO, ['sea', 'bakgrunn']); print('ut', json.dumps(ut))

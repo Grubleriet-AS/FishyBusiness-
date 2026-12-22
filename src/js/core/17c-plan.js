@@ -422,7 +422,7 @@ function planBoat(type, x, z){ const b = farbBoat(type); if (!PLAN.realAir){ let
 // those within AIS range of where she was when it was made. A plan made in the same minute from another place (another of her boats,
 // and the bench, which puts the clock back for every trip) then had the vessels round the place before: Senjahopen out, steg 142,
 // planned past nothing and sailed at 5 knots through two ships lying 262 m from the quay
-function planFresh(){ try { FIX.boats = null; } catch (e){} PLAN.hvMemo = new Map(); }   // (and the harbour manoeuvres found for the plan before: the vessels may lie otherwise)
+function planFresh(){ try { FIX.boats = null; } catch (e){} PLAN.hvMemo = new Map(); PLAN.hvBig = 0; }   // (and the harbour manoeuvres found for the plan before: the vessels may lie otherwise)
 // Shared by the search and the last check of the actual plotted geometry at departure.
 function planLowWater(H0, hrs, ax, az){
   let Hmin = H0, lv = Infinity; for (let h = 0; h <= hrs + 1e-9; h += 1 / 6){ const v = farbTide(H0 + h, ax, az); if (v < lv){ lv = v; Hmin = H0 + h; } }
@@ -532,15 +532,18 @@ async function planBane(a, b, type, opt){ const t0 = performance.now(), ty = typ
       // mostly the same place on the way, and searching it again each time took a plan from 6 s to 57)
       const havn = async (k, bp, H, fr, oo) => { const M = PLAN.hvMemo || (PLAN.hvMemo = new Map()), key = k + ty + '|' + [bp.x, bp.z, H.x, H.z].map(v => Math.round(v / 2)).join(',') + '|' + Math.round(H.psi * 8) + '|' + hv.ban[k].map(q => Math.round(q[0] * 2) + ',' + Math.round(q[1] * 2)).join(';'); if (M.has(key)){ const R0 = M.get(key); if (!R0) hv.why.push(k + ':' + (M.get(key + '?') || '')); return R0; } PLAN.hvWhy = ''; let R = await farbRunA(planHavnG(bp, H, boat.L, boat.B, fr, oo));
         // (the search came to its cap: once more, greedier, the way left weighing PLAN.havn.w2 times and twice the places. A longer manoeuvre than the best is still a manoeuvre: the big boats at 25 of 372 berths, --alle 28.11.2026)
-        if (!R && /^taket/.test(PLAN.hvWhy)){ PLAN.hvWhy = ''; R = await farbRunA(planHavnG(bp, H, boat.L, boat.B, fr, Object.assign({}, oo || {}, {w:PLAN.havn.w2, maxN:2 * PLAN.havn.maxN}))); if (R) hv.w2++; }
+        // (and for a plotted trip, which has no other end to go to: greedier still, and then over six times the places, PLAN.havn.big of
+        // those in a plan at most, for they take seconds each. 43 of the 52 the big boats lacked came to the cap, --alle 22.12.2026)
+        const HV = PLAN.havn; for (const [w, f] of exact ? [[HV.w2, 2], [HV.w3, 2], [HV.w2, 6]] : [[HV.w2, 2]]){ if (R || !/^taket/.test(PLAN.hvWhy) || f > 2 && (PLAN.hvBig = (PLAN.hvBig || 0) + 1) > HV.big) break;
+          PLAN.hvWhy = ''; R = await farbRunA(planHavnG(bp, H, boat.L, boat.B, fr, Object.assign({}, oo || {}, {w, maxN:f * HV.maxN}))); if (R) hv.w2++; }
         M.set(key, R); if (!R){ M.set(key + '?', PLAN.hvWhy); hv.why.push(k + ':' + PLAN.hvWhy); } return R; };
       head = null; tail = null; let d0 = 0, d1 = tot;
       // (where on the way the manoeuvre meets it: Dh along, or up to two lengths farther where the search's own rule, which asks
       // a little more room than the way was found with, has her shut there: a mouth of the margin's own width, mNT92 with the
-      // 21 m boat, --alle 28.11.2026: «the place on the way is shut», and no manoeuvre)
+      // 21 m boat, --alle 28.11.2026: «the place on the way is shut», and no manoeuvre. A plotted trip, which must have one, up to five lengths)
       const reach = exact && nBerths ? planHavnReach(tot, nBerths, hv.join) : Infinity;
       const target = Math.min(reach, hv.Dh);
-      const meet = (fr, back) => { let dd = target; for (let k = 0; k <= 4; k++){ const d2 = target + k * boat.L / 2; if (k && d2 > Math.min(reach, tot * 0.45)) break; const H = along(back ? tot - d2 : d2); if (fr(H.x, H.z, H.psi)){ dd = d2; break; } } return dd; };
+      const meet = (fr, back) => { let dd = target; for (let k = 0; k <= (exact ? 10 : 4); k++){ const d2 = target + k * boat.L / 2; if (k && d2 > Math.min(reach, tot * 0.45)) break; const H = along(back ? tot - d2 : d2); if (fr(H.x, H.z, H.psi)){ dd = d2; break; } } return dd; };
       if (hv.dep && (exact ? reach > 0 : tot > hv.Dh * (hv.arr ? 2.6 : 1.4))){ const fr = freeH([ax, az], zn.a, hv.ban.d), dd = meet(fr, false), H = along(dd), R = await havn('d', {x:ax, z:az, hd:opt.from.hd}, H, fr, null); if (R){ head = R.pts; d0 = dd + hv.join; hv.n += R.n; hv.dD = dd; } else hv.dep = false; }
       if (hv.arr && (exact ? reach > 0 : tot > hv.Dh * (hv.dep ? 2.6 : 1.4))){ const fr = freeH([bx, bz], zn.b, hv.ban.a), dd = meet(fr, true), H = along(tot - dd), R = await havn('a', {x:bx, z:bz, hd:opt.to.hd}, H, fr, {kAhead:3, kAstern:1}); if (R){ tail = planHavnRev(R.pts); d1 = tot - dd - hv.join; hv.n += R.n; hv.dA = dd; } else hv.arr = false; }
       // A plotted trip must sail from and to the actual berths, including in the shorter alternative search.
@@ -620,7 +623,7 @@ function planEnd(pid, type, kind){ if (!pid) return null; try { const bp = berth
 // radius, the speed, 0, how she lies on the leg and 4 where the radius stands]), len, n} or null where there is none within
 // o.maxN places or o.reach m of the berth
 PLAN.revM = 20;   // (m: the goal is searched from when the coast is this much nearer it than the start)
-PLAN.havn = {r:0.8, rMin:5, maxN:2000, cusp:0.5, kSide:4, near:1.0, tol:3, v0:0.5, v1:1.5, d:2.5, dMin:30, join:1.0, fend:0.3, strict:0.15, retry:6, w2:1.5};   // (w2: 1.5 looked at 3 to 12 times fewer places than 1 in the unit test's slot, for a way 5 % longer; 2.5 and 4 dive into the dead ends and are no better than 1)
+PLAN.havn = {r:0.8, rMin:5, maxN:2000, cusp:0.5, kSide:4, near:1.0, tol:3, v0:0.5, v1:1.5, d:2.5, dMin:30, join:1.0, fend:0.3, strict:0.15, retry:6, w2:1.5, w3:4, big:2};   // (w2: 1.5 looked at 3 to 12 times fewer places than 1 in the unit test's slot, for a way 5 % longer; 2.5 and 4 dive into the dead ends and are no better than 1. w3, big: planBane's further tries for a plotted trip)
 function* planHavnG(bp, goal, L, B, free, o){ o = o || {}; const HV = PLAN.havn, NB = 16, dphi = 2 * Math.PI / NB, r = Math.max(HV.rMin, HV.r * L), tt = r * Math.tan(dphi / 2), chord = 2 * r * Math.sin(dphi / 2), arc = r * dphi;
   const step = Math.max(2.5, Math.min(8, 0.3 * L)), g = Math.max(0.75, Math.min(2, 0.5 * Math.min(step, chord))), sl = Math.max(1.5, Math.min(4, B / 2)), near = HV.near * L, D0 = Math.hypot(goal.x - bp.x, goal.z - bp.z), reach = o.reach || D0 + 3 * L + 20, tol = Math.max(1.5 * g, HV.tol), maxN = o.maxN || HV.maxN;
   const kA = o.kAhead || 1, kS = o.kAstern || 3, kMin = Math.min(kA, kS) * (o.w || 1), cuspC = HV.cusp * L, hg = ((Math.round((goal.psi - bp.hd) / dphi) % NB) + NB) % NB;
