@@ -23,7 +23,7 @@ Valgene er tatt av økta, siden Jonas overlot dem til den, og kan gjøres om: en
 
 ## Balansen, målt 22.12.2026
 
-Hver båt er kjørt en uke per rute i Node med spillets egen dagsplan (samme mannskap og redskap som båten tar, to frø der det ikke står noe annet). Tallene er kroner per døgn etter diesel, is, agn, hyre og avgifter.
+Hver båt er kjørt en uke per rute i det ferdige bygget uten 3D, med spillets egen dagsplan (samme mannskap og redskap som båten tar, to frø der det ikke står noe annet). Tallene er kroner per døgn etter diesel, is, agn, hyre og avgifter.
 
 | Art og sted | Den nye båten | Båtene rundt i pris |
 |---|---|---|
@@ -43,7 +43,7 @@ Skalldyrradene er målt på nytt 22.12.2026 kl. 14 med den ferdige båten (femti
 
 **Skalldyr utenom kongekrabbe gir lite for alle båtene i spillet, også for denne:** noen hundrelapper til tusen kroner døgnet med tolv teiner, og enkelte uker i minus. Katamaranen er den båten som taper minst eller tjener noe på det; pengene ligger i kongekrabben i nord, og i juksa, line og garn ved siden av. På kongekrabbe tjener hun så godt som båten til 10,5 mill., men bare der. Stigen til havflåten over er regnet med 28 338 om dagen for henne, altså mer enn hun tjener, og er like lang.
 
-Hun fikk én køye til slutt (regelen i `vesseltest`: en båt med styrhus har køye). Målt med og uten på seks ruter ga den ikke mer inntekt; døgndrift krever to køyer.
+Hun fikk én køye til slutt (regelen i `vesseltest`: en båt med styrhus har køye). Målt med og uten på fire ruter ga den ikke mer inntekt; døgndrift krever to køyer.
 
 **Det som ble endret underveis:**
 
