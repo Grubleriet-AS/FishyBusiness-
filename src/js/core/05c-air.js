@@ -81,24 +81,28 @@ const JULA = {
     [Date.UTC(2026, 11, 30, 18, 5), 20], [Date.UTC(2026, 11, 31, 22, 8), 190], [Date.UTC(2027, 0, 2, 17, 52), 165], [Date.UTC(2027, 0, 3, 22, 2), 10]].map(([ms, crs]) => ({ms, crs})),
   lead:90, END:50, near:950, low:115, v0:100, kn:480,
   snd:null,   // where the 3D view has the church and the sleigh, {kirke, jul} ([x, y, z] m), for the sound (ui/10e-sound.js)
-  run:null, off:false, at:null, at0:0
+  run:null, off:false, at:null, at0:0,
+  // open: Christmas on the players' site too. Not before it is measured on an ordinary phone (Jonas 22.12.2026, docs/spill-dette/277.md); until
+  // then on the test addresses only. maal: the measuring link there («#julmaal»); skip: left out for a row of it (view3d/22-docks-air.js)
+  open:false, maal:false, skip:false
 };
 // «bw0» in the address (the tests' games, tests/_env.py): off, so no test says one thing in Christmas week and another after. «#jul=2412-1859» on a
 // test address sets the Christmas clock (day, month, hour, minute, Norwegian time) and lets it run, to see what comes; not on the players' site
 if (typeof location !== 'undefined'){
-  const h = location.hash || '', m = /(?:^#|[#,])jul=(\d\d)(\d\d)-(\d\d)(\d\d)/.exec(h);
-  if (/(^|[#,])bw0(?![\w=])/.test(h)) JULA.off = true;   // (goes before «jul=»)
-  else if (m && /^(localhost$|127\.0\.0\.1$|\[::1\]$|test\.)/.test(location.hostname)){ JULA.at = Date.UTC(+m[2] === 1 ? 2027 : 2026, +m[2] - 1, +m[1], +m[3] - 1, +m[4]); JULA.at0 = Date.now(); }
+  const h = location.hash || '', m = /(?:^#|[#,])jul=(\d\d)(\d\d)-(\d\d)(\d\d)/.exec(h), test = /^(localhost$|127\.0\.0\.1$|\[::1\]$|test\.)/.test(location.hostname);
+  if (/(^|[#,])bw0(?![\w=])/.test(h) || !test && !JULA.open) JULA.off = true;   // (goes before «jul=»)
+  else if (test && /(^|[#,])julmaal/.test(h)){ JULA.maal = true; JULA.at = JULA.trips[0].ms + (JULA.lead - 8) * 1000; JULA.at0 = Date.now(); }   // (Christmas Eve, the sleigh near, snow: all there is to draw)
+  else if (m && test){ JULA.at = Date.UTC(+m[2] === 1 ? 2027 : 2026, +m[2] - 1, +m[1], +m[3] - 1, +m[4]); JULA.at0 = Date.now(); }
 }
 const julaMs = () => JULA.at != null ? JULA.at + (Date.now() - JULA.at0) : worldNow();
-const julaIn = (W, ms) => !JULA.off && ms >= W[0] && ms < W[1];
+const julaIn = (W, ms) => !JULA.off && !JULA.skip && ms >= W[0] && ms < W[1];
 const julaOn = (ms = julaMs()) => julaIn([JULA.from, JULA.to], ms);
 const julaSnow = (ms = julaMs()) => julaIn(JULA.snow, ms);
 const julaBells = (ms = julaMs()) => julaIn(JULA.bells, ms);
 // the pass under way at ms for a boat at p, or null: laid round the place she had when he was first asked for, and kept there (the boat sails on);
 // another place altogether (more than 10 km off: another boat of the company) gets a pass of its own
 function julaRun(ms, p){
-  const i = JULA.off || !p ? -1 : JULA.trips.findIndex(q => ms >= q.ms && ms < q.ms + (JULA.lead + JULA.END) * 1000);
+  const i = JULA.off || JULA.skip || !p ? -1 : JULA.trips.findIndex(q => ms >= q.ms && ms < q.ms + (JULA.lead + JULA.END) * 1000);
   if (i < 0) return JULA.run = null;
   if (!JULA.run || JULA.run.i !== i || dist(JULA.run.p0, p) > 10) JULA.run = {i, p0:{x:p.x, y:p.y}, side:1, dc:0, alt:0};
   return JULA.run;

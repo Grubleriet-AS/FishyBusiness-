@@ -230,7 +230,12 @@
   }
   // the top lantern of a boat's model: the highest that is no work light, where the tree stands
   const julaTop = G => { if (!G || !G.lights || !G.lights.length) return null; if (G.jul === undefined){ let q = null; for (const l of G.lights) if (l[2] !== 'work' && (!q || l[0][1] > q[1])) q = l[0]; G.jul = q; } return G.jul; };
+  // «#julmaal» on a test address (Jonas 22.12.2026: measured on the phone before the players have it): the profile's table (25-controls.js) with and
+  // without all of Christmas, twice, the clock held where the sleigh is near. The houses are built anew between, so those rows are not to be read
+  if (JULA.maal) setTimeout(function go(){ const W = {skip:{jul:1}}, B = '(bytter)';
+    if (active && S.boat) setTimeout(() => prof([[B, {}], ['MED jul', {}], [B, W], ['UTEN jul', W], [B, {}], ['MED jul', {}], [B, W], ['UTEN jul', W]]), 8000); else setTimeout(go, 1000); }, 1000);
   function drawJula(eye, t, VP){
+    JULA.skip = !!PROF.skip.jul; if (JULA.maal) JULA.at0 = Date.now();
     JUV.L.length = 0; JUV.sl = null; JULA.snd = null; if (!julaOn()){ JUV.trees.length = 0; JUV.at = -9; return; }
     if (!JUM) buildJula(); JULA.snd = {kirke:julaKirke(), jul:null};
     if (Math.abs(t - JUV.at) > 2){ JUV.at = t; const L = JUV.trees = [];

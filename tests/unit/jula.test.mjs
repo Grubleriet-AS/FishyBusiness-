@@ -76,6 +76,8 @@ export default function (t){
   { const at = (hash, hostname) => t.fresh({location:{hash, hostname, search:'', href:'https://' + hostname + '/' + hash}}).JULA;
     const a = at('#jul=2412-1859', 'test.detstorebla.no'); t.ok(!a.off && a.at === cet(2026, 12, 24, 18, 59), 'testadressen: juleklokka stilles'); t.eq(at('#jul=0301-1200', 'localhost').at, cet(2027, 1, 3, 12), 'januar er 2027');
     for (const h of ['detstorebla.no', 'www.detstorebla.no', 'thecoldbluegame.com', 'mintest.eksempel.no']) t.eq(at('#jul=2412-1859', h).at, null, h + ': den stilles ikke');
+    for (const h of ['detstorebla.no', 'thecoldbluegame.com']){ const q = at('', h); t.eq(q.off, !q.open, h + ': jula er av til JULA.open er satt'); t.ok(!at('#julmaal', h).maal, h + ': ingen målelenke'); }
+    t.ok(!at('', 'test.detstorebla.no').off, 'testadressen: jula er på'); const q = at('#julmaal', 'test.detstorebla.no'); t.ok(q.maal && q.at > cet(2026, 12, 24, 19) && q.at < cet(2026, 12, 24, 19, 2), 'målelenka: julaften, sleden er nær');
     const b = at('#qfix,bw0,seed=1,jul=2412-1859', 'localhost'); t.ok(b.off && b.at === null, 'bw0 slår av jula også når jul= står der'); }
 
   // ---- off, and nothing the game reckons with changes ----
