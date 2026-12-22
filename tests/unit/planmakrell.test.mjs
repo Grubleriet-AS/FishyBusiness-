@@ -22,9 +22,12 @@ export default function (t){
   plan3JigWatch(o); t.eq([S.target, plan3SokNeed(o, plan2State(o)).join()], ['mix', ids.join()], 'båten rigges om, og ringen søkes på nytt før neste juksing');
   t.eq(go().join(), ids.map(() => 'sei').join(), 'søket velger bort plassene med makrell');
   plan3JigWatch(o); t.eq(plan3SokNeed(o, plan2State(o)).length, 0, 'og det søkes bare én gang');
-  // a plan made with the mark hooks leaves the mackerel out too, and weighs it while there is quota
-  const m = {v:K.get('DRV3'), rig:'juksa', tackle:'mark'}; t.ok(!plan3Take(m, H).makrell, 'markkroker med full makrellkvote: søket teller ikke makrellen');
+  // the plans with other tackle search as before, with the quota taken, you ashore or a boat of 13 m and over: only the harp plan's change to the
+  // mark hooks leaves the mackerel out
+  const oth = () => ['mark', 'hoyt', 'kveite'].map(k => plan3Take({v:K.get('DRV3'), rig:'juksa', tackle:k}, H).makrell || 0), full = oth(), B = K.get('BOAT'), len = B.len;
+  S.me = 'ikke-' + S.cur; const ashore = oth(); S.me = S.cur; B.len = 15; const big = oth(); B.len = len;
   // a new quota year: the harp again
-  q.makrell = 0; t.ok(plan3Take(m, H).makrell > 0, 'markkroker med kvote igjen: makrellen teller som før');
+  q.makrell = 0; const free = oth(); t.ok(free.every(v => v > 0), 'markkroker, høyt i sjøen og kveitepilk med kvote igjen: makrellen teller', free);
+  t.eq(full, free, 'de samme med full kvote: søket er som før'); t.eq(ashore, free, 'og med deg i land'); t.eq(big, free, 'og på en båt på 15 m');
   plan3JigWatch(o); t.eq([S.target, plan3SokNeed(o, plan2State(o)).length], ['makrell', ids.length], 'ny kvote: harpa igjen, og et nytt søk');
 }

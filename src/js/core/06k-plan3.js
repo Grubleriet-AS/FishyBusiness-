@@ -330,9 +330,9 @@ const plan3Sig = erf => { const [a, b] = DRP3.sok.sig; return a + (b - a) * clam
 // bait for pots, jigTake for the jig); a weight a species, the sum against density is what the gear would see
 function plan3Take(o, H){
   const kind = p2Kind(o), w = {}, bait = o.bait || (S.pgear && S.pgear.baitPref) || 'makrell';
-  // (mak: mackerel that would be confiscated draws no plan, whatever its tackle; the harp's own rule, plan3Tackle; #1644)
-  if (!kind){ const mak = plan3Tackle({rig:'juksa', tackle:'makrell'}) === 'makrell';
-    for (const sp of SP){ const f = jigTake(sp, H, plan3Tackle(o) || 'mark'); if (f > 0 && (mak || sp !== 'makrell')) w[sp] = f; } return w; }
+  // (a harp plan that fishes the mark hooks because the mackerel cannot be kept does not look for it; the other tackle as before; #1644)
+  if (!kind){ const tk = plan3Tackle(o) || 'mark', no = o.tackle === 'makrell' && tk !== 'makrell';
+    for (const sp of SP){ const f = jigTake(sp, H, tk); if (f > 0 && !(no && sp === 'makrell')) w[sp] = f; } return w; }
   if (kind === 'teine'){ const sp = potSp(); if (sp === 'sjokreps'){ const b = baitF(bait, 'krabbe'); return {sjokreps:b * KR.q / KC.q, krabbe:b * KR.crab, taskekrabbe:b * KR.crab * TK.q / KC.q}; } if (sp === 'hummer'){ const b = baitF(bait, 'krabbe'); return {hummer:b * HU.q / KC.q, krabbe:b * HU.crab, taskekrabbe:b * HU.crab * TK.q / KC.q}; }   // (the pots set for the Norway lobster, S6: the plan looks for it, and for the crab they still take)
     w[sp] = baitF(bait, sp); if (sp === 'krabbe') w.taskekrabbe = baitF(bait, 'krabbe') * TK.q / KC.q; return w; }   // (the brown crab in the same pots, MK2: the plan looks for both)
   const ty = kind === 'garn' ? ((S.pgear && S.pgear.nets[0]) || {}).ty : null, key = kind === 'line' ? 'line:' + (o.lk || 'hyse') : ty && ty !== 'bunn' ? 'garn:' + ty : 'garn', sel = SELQ[key] || {};
