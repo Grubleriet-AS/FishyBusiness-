@@ -211,11 +211,25 @@ export default async function (t){
       const still = ship(300, 60, 0, 0.6); o = look(still); t.ok(near(still, 1) < 0.9 * lim && o.f === 1, 'et fartøy som ligger og fisker ved banen: lavere fart gir ikke mer avstand, så hun holder den', [o.f, near(still, 1)]);
       const past = ship(900, 0, -Math.PI / 2, 2), R = K.colregSit({p:S.boat.pos, hd:Math.PI / 2, cog:Math.PI / 2, v:8, L:10, cls:'pow'}, past, {});
       o = look(past); t.ok(R.risk && o.f === 1, 'en møtende forbi enden av banen: på rett kurs er det fare, langs banen kommer hun aldri dit', [o.f, R.cpa]);
+      // a ferry on her way in to her quay, 60 m to the side of the bane, slows down for it: she is there in three minutes, and never crosses
+      const inn = ship(60, 150, 0, 8, {L:40, dock:{x:(far.x + 60) / 1000, y:(far.z + 60) / 1000, t:180 / 3600}}); o = look(inn);
+      t.ok(near(inn, 1) > 55 && o.f === 1, 'ei ferje som legger til ved siden av banen, regnes fram til kaia si, ikke forbi den: hun holder farten', [o.f, near(inn, 1)]);
+      const gone = ship(300, 300, 0, 8, {dock:{x:(far.x + 300) / 1000, y:(far.z - 9000) / 1000, t:2}}); t.ok(look(gone).f < 1, 'men en som skal til en kai langt unna, krysser som før', near(gone, 1));
+      // a long ferry crossing slowly right ahead, from starboard: neither 70 nor 40 % takes her clear of it, lying still does
+      const slow = ship(100, 60, 0, 2.5, {L:64}); o = look(slow); t.ok([1, 0.7, 0.4].every(f => near(slow, f) < 37 + 15) && near(slow, 0) > Math.max(near(slow, 1), near(slow, 0.7), near(slow, 0.4)) + 5 && o.hold, 'hjelper ikke lavere fart mot ei stor, sakte ferje tett foran, stopper hun (regel 8 e)', [o, [1, 0.7, 0.4, 0].map(f => near(slow, f))]);
       // the same minute in both engines
       const y = pl.b2; list = [cross]; G.t = -1; y.s = 0; const da = {u:0, v:0, r:0, psi:0, X:far.x, Y:far.z}; for (let k = 0; k < 240; k++) K.baneTick(pl, S.boat, da, 0.25, {f:K.styrGive(pl, g, B, S.boat, y.s)}); const sT = y.s;
       const pl2 = plan(); S.plan = pl2; boatAt(); await K.styrPlan(pl2, find()); const gc0 = K.groundCheck; K.set('groundCheck', () => null); G.t = -1; K.baneSail(pl2, S.boat, Infinity); const sB = pl2.b2.s; list = []; G.t = -1;
       const pl3 = plan(); S.plan = pl3; boatAt(); await K.styrPlan(pl3, find()); K.baneSail(pl3, S.boat, Infinity); K.set('groundCheck', gc0);
       t.ok(Math.abs(sT - sB) < 3 && sB < 0.8 * pl3.b2.s, 'samme vikeplikt i sanntid og når spillet er lukket', [sT, sB, pl3.b2.s]);
+      // and by the same clock: the minute step carries the minute that has gone (step counts S.t up first), so it must see the traffic as it
+      // was when that minute began, as the tick did (22.12.2026: a minute late, and the skiff to Botnhamn gave way in one engine only)
+      { const gc = K.groundCheck, T0 = S.t; K.set('groundCheck', () => null); const move = x0 => H => { const t = (H * 60 - T0) * 60; return [{...ship(x0, 420, 0, 5), p:{x:(far.x + x0) / 1000, y:(far.z + 420 - 5 * 0.514444 * t) / 1000}}]; };
+        const run = async (eng, x0) => { S.t = T0; const p = plan(); S.plan = p; boatAt(); await K.styrPlan(p, find()); K.set('npcStates', move(x0)); const at = [], g = K.baneLeg(p), BB = K.baneOf(g).B, d = {u:0, v:0, r:0, psi:0, X:far.x, Y:far.z};
+          for (let m = 0; m < 4; m++){ if (eng === 'tick'){ for (let k = 0; k < 240; k++) K.baneTick(p, S.boat, d, 0.25, {f:K.styrGive(p, g, BB, S.boat, p.b2.s)}); S.t++; } else { S.t++; K.baneSail(p, S.boat, Infinity); } at.push(Math.round(p.b2.s)); } return at; };
+        const A = [], M = []; for (const x0 of [330, 420, 520]){ A.push(await run('tick', x0)); M.push(await run('minutt', x0)); }
+        t.ok(A.every((q, i) => q.every((v, k) => Math.abs(v - M[i][k]) <= 10)) && A[2][1] < A[0][1] - 200, 'samme minutt ser begge samme trafikk, og hun er på samme sted minutt for minutt, også over et punkt på ruta', [A, M]);
+        K.set('npcStates', () => list); K.set('groundCheck', gc); S.t = T0; S.plan = pl; }
       // in a harbour she may stop, and never longer than a manoeuvre lasts
       S.plan = pl; boatAt(); y.s = 0; y.i = pl.idx; K.set('inHarbour', () => true); const ferry = ship(110, 90, 0, 3, {L:20, id:'ferje'}); o = look(ferry);
       t.ok(near(ferry, 0.4) < near(ferry, 0) && o.hold, 'i havn ligger hun stille til ferja har gått forbi foran henne', [o, near(ferry, 1), near(ferry, 0.4), near(ferry, 0)]);
@@ -224,7 +238,7 @@ export default async function (t){
       { const plB = plan(); boatAt(); S.plan = plB; await K.styrPlan(plB, find()); const gB = K.baneLeg(plB), BB = K.baneOf(gB).B, t0 = S.t, vis0 = K.sjvVisAt, f = []; list = [ferry];
         for (let k = 0; k < 20; k++){ S.t = t0 + 1000 + k; f.push(K.styrGive(pl, g, B, S.boat, 0)); K.styrGive(plB, gB, BB, S.boat, 0); }
         t.ok(f[0] < 1 && f[14] < 1 && f[16] === 1, 'to båter på hver sin bane: kvarteret telles for hver av dem', f);
-        S.t = t0 + 2000; K.set('inHarbour', () => false); K.set('sjvVisAt', () => 0.02); const a = K.styrFogV(pl, S.boat.pos, S.t / 60); K.set('sjvVisAt', () => 20); const b = K.styrFogV(plB, S.boat.pos, S.t / 60);
+        S.t = t0 + 2000; K.set('inHarbour', () => false); K.set('sjvVisAt', () => 0.02); const a = K.styrFogV(pl, S.boat.pos, S.t); K.set('sjvVisAt', () => 20); const b = K.styrFogV(plB, S.boat.pos, S.t);
         t.ok(a < 1e8 && b > 1e8, 'og tåka der den ene er, tar ikke farten av den andre', [a, b]); K.set('sjvVisAt', vis0); S.t = t0; }
       K.set('npcStates', np0); K.set('inHarbour', ih0); K.set('gridScale', gs0); list = []; G.t = -1;
       // the tick obeys: held she stays, slowed she is no faster than told

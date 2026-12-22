@@ -122,6 +122,10 @@ export default function (t){
         const end = K.baneAt(B3, B3.len); K.set('fartAt', p => p.x * 1000 > end.X + 5 || Math.abs(p.y * 1000 - end.Z) > 400 ? {kn:5} : null);
         t.ok(cap(B3.len - 20) > lim + 0.5 || K.baneV(B3, B3.len - 20) < lim, 'en grense rett fram som banen ikke går inn i, gjelder henne ikke', cap(B3.len - 20));
         K.set('fartAt', () => null); const v0 = cap(200); K.set('fartAt', fk0);
+        // the two engines ask at the same places along the bane, wherever they last asked, so a limit ends at the same metre for both (22.12.2026:
+        // out of Finnsnes one had her 5 knots 6 s longer, and only that one came to give way for a vessel an hour on)
+        { K.set('fartAt', p => p.x * 1000 < zone ? {kn:5} : null); const leaves = from => { plF.b2.cap = null; for (let q = from; q < 460; q += 1) if (K.baneCap(plF, B3, q) > lim + 0.5) return q; return null; }; const L = [300, 303.7, 308.2, 311.9].map(leaves);
+          t.ok(L.every(q => Math.abs(q - L[0]) < 1.01), 'fartsgrensa slutter på samme sted uansett hvor det sist ble spurt', L); K.set('fartAt', () => null); plF.b2.cap = null; }
         // restricted visibility: the safe speed in both engines, once a game minute
         const vis0 = K.sjvVisAt, ih0 = K.inHarbour, F = K.styrMem(plF).fog; K.set('inHarbour', () => false); K.set('sjvVisAt', () => 0.02); F.t = -1; const fog = cap(200); K.set('sjvVisAt', vis0); K.set('inHarbour', ih0); F.t = -1;
         t.ok(fog < v0 && fog > 0.4, 'i tett tåke går hun i sikker fart, også når spillet er lukket (regel 6 og 19 b)', [fog, v0]); } }

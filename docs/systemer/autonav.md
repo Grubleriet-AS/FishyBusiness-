@@ -595,7 +595,9 @@ Planen: `docs/planer/autonav-2-0.md`, valg 10 og «Sjuende økt». Startmeldinge
 | Spillet er lukket, planen har bane | `sail` → `baneSail` (`05-vessels.js`, før `sailV`) | Samme bane på klokka, ett spillminutt om gangen. |
 | Planen har ikke bane der hun er | `dynAuto` og `sail` som før | Gammel Autonav. |
 
-- **Samme klokke:** begge spør `baneCap(pl, B, s)`: planens fart, det sjøen lar henne gjøre (`speedCap`, `seaDirF`), fartsgrensene **langs banen** så langt fram som hun trenger for å bremse (`fartKn`, `B.o.stop`; en grense rett fram som banen ikke går inn i, gjelder henne ikke), sikker fart i tåke (`styrFogV`, regel 6 og 19 b) og 5 knop innen 250 m fra en havn. Spurt etter hvor hun er på banen, ikke etter minuttet, så de to er på samme sted til samme tid (før tok bakgrunnsturen 2–3 ganger banens tid). Dieselen bokføres etter farten hun hadde.
+- **Samme klokke:** begge spør `baneCap(pl, B, s)`: planens fart, det sjøen lar henne gjøre (`speedCap`, `seaDirF`), fartsgrensene **langs banen** så langt fram som hun trenger for å bremse (`fartKn`, `B.o.stop`; en grense rett fram som banen ikke går inn i, gjelder henne ikke), sikker fart i tåke (`styrFogV`, regel 6 og 19 b) og 5 knop innen 250 m fra en havn. Spurt for hver 15. meter av banen, de samme stedene i begge, etter hvor hun er på banen, ikke etter minuttet, så de to er på samme sted til samme tid (før tok bakgrunnsturen 2–3 ganger banens tid). Dieselen bokføres etter farten hun hadde.
+- **Minuttsteget ser trafikken og sjøen som da minuttet begynte** (`t0` i `baneSail`, 22.12.2026): `step` teller klokka opp først, så hun så alt ett minutt for sent. Kommer hun til enden av en etappe midt i minuttet, går hun videre på neste med resten; før gikk resten tapt ved hvert punkt på ruta.
+- **Forskjellen som er igjen:** de andre fartøyene viker for henne bare mens spillet er åpent (`sjvStates`). I et møte kan det skille opptil ett minutt.
 - **Minuttets bokføring mens modellen har henne** (`dynMinute`) legger ikke omveier inn i en plan med bane (`obsSail`, `landSail`): de ville gjort den til en plan uten bane.
 - **Planen mister banen sin** når antallet punkter endres av noe annet (`baneLeg`: `b2.len` er ikke planens lengde): omlegging, vending, en rute spilleren endrer. Da seiles punktene som før.
 
@@ -604,11 +606,12 @@ Planen: `docs/planer/autonav-2-0.md`, valg 10 og «Sjuende økt». Startmeldinge
 **En vei søkes igjen (`styrLeg`)** fra der hun er når hun har drevet mer enn `BANE.snap` (25 m) fra der veien starter (etter fiske; høyst to forsøk), eller når et fartøy har lagt seg i banen (da regnes ingen fartøy ved starten som egen kaiplass, `opt.seaA`). Bare mens spillet er åpent; i minuttsteget, og etter to forsøk, tas veien ut av banene (`baneDrop`), og punktene seiles som før fra der hun er. En bane er planens bare så lenge antallet punkter står og punktet den ender i, er der banen ender (`baneLeg`).
 
 **Vikeplikten på banen (`styrGive`, 22.12.2026), lik med spillet åpent og lukket:**
-- En gang i spillminuttet regnes hvert fartøy innen 2,5 km langs veiene de to går: hun langs banen (`styrPass`), den andre rett fram eller til kaia si. Går de klar, holder hun farten. Rollene er sjøveisreglenes (`colregSit`), og holdes i tre minutter.
+- En gang i spillminuttet regnes hvert fartøy innen 2,5 km langs veiene de to går: hun langs banen (`styrPass`), den andre rett fram. Ei ferje som er framme innen åtte minutter (`n.dock`), regnes fram til kaia si, ikke forbi. Går de klar, holder hun farten. Rollene er sjøveisreglenes (`colregSit`), og holdes i tre minutter.
 - **Hun har vikeplikt:** hun prøver 70 og 40 % av farten (i havn 40 % og stille) og tar den første som gir avstanden regelen krever (`R.lim`; 40 m mellom skrogene i havn og ved forbikjøring). Hun går aldri ut av banen.
+- **Blir det for nært likevel** (under 15 m mellom skrogene), stopper hun der det er bedre (regel 8 e).
 - **Lavere fart hjelper ikke** (møte rett forfra, eller den andre ligger og fisker): hun holder farten. Banen er kontrollert fri.
 - **Den andre har vikeplikt, men går rett i henne** (under 15 m mellom skrogene innen tre minutter): hun tar av farten likevel (regel 17 b).
-- Høyst 15 spillminutter for samme fartøy (`GIVE.max`).
+- Høyst 15 spillminutter for samme fartøy (`GIVE.max`). Husket per plan (`styrMem`), så to båter i flåten ikke deler tellingen.
 - **Hvorfor:** til da gjaldt utkikkens dom (`SJV.own`, 40 % gjennom hele møtet) bare med spillet åpent. Det ga 2–5 minutter forskjell mellom motorene ved Lindesnes, Vardø, Bokn og Tustna, mest for fartøy som lå og fisket. Utkikken regner som om hun holder rett kurs; på en bane svinger hun.
 - Hun gir ikke eget lydsignal på en bane (`05e-sjovei.js`): signalet sier at hun svinger, og det gjør hun ikke.
 
