@@ -29,9 +29,9 @@ const VHFA = (() => {
   const T = {pcm:[], rate:SR, keep:false};   // for the tests (keep on): the last over decoded, at its rate
 
   // the audio context: the game's own (SND), so a phone plays from one, or one of our own when the game's sound has not started.
-  // One that was closed takes what was built in it along (the chain, the microphone's nodes, the receivers)
+  // One that was closed, or that SND gave up (gone, #1735), takes what was built in it along (the chain, the microphone's nodes, the receivers)
   function ctx(){
-    if (ST.ac && ST.ac.state !== 'closed'){ if (ST.ac.state !== 'running') ST.ac.resume().catch(() => {}); return ST.ac; }
+    if (ST.ac && ST.ac.state !== 'closed' && !ST.ac.gone){ if (ST.ac.state !== 'running') ST.ac.resume().catch(() => {}); return ST.ac; }
     if (ST.ac){ ST.chain = null; micClose(); for (const k in ST.rx) drop(k); }
     ST.ac = (typeof SND !== 'undefined' && SND.ac) || new (window.AudioContext || window.webkitAudioContext)();
     if (ST.ac.state !== 'running') ST.ac.resume().catch(() => {});
@@ -216,7 +216,7 @@ const VHFA = (() => {
 
   // a frame that came in: from whom (the relay's id), and the distance 0-1. Played in order, LEAD seconds behind, per sender. A frame
   // of an older over, or one older than the last played, is dropped; an over whose sender went quiet long ago may start at any number
-  function drop(key){ const r = ST.rx[key]; if (!r) return; r.gone = true; clearTimeout(r.idle); if (r.dec) try { r.dec.close(); } catch (e){} delete ST.rx[key]; }
+  function drop(key){ const r = ST.rx[key]; if (!r) return; r.gone = true; r.nextT = 0; clearTimeout(r.idle); if (r.dec) try { r.dec.close(); } catch (e){} delete ST.rx[key]; }
   function recv(b, from, dist){
     if (!(b instanceof Uint8Array) || b.length < 6 || b[0] !== 0x56) return;
     const codec = b[1], flags = b[4], over = b[5], seq = b[2] | (b[3] << 8), key = String(from);

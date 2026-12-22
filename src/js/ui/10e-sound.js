@@ -406,7 +406,34 @@ const SND = (() => {
   function jingle(){ if (!ac || ac.state !== 'running' || !vol()) return; const t = ac.currentTime + 0.02; [1568, 1976, 2349, 1976, 3136].forEach((f, i) => strike(f, BJELLE, 0.05, t + i * 0.11, 0)); }
   function start(){
     if (started || (!vol() && !musVol())) return;
-    try { build(); started = true; setInterval(tick, 100); } catch (e){ console.warn('sound', e); }
+    try { build(); started = true; setInterval(() => { watch(); tick(); }, 100); } catch (e){ console.warn('sound', e); }
+  }
+  // The iPhone may hand the audio back broken after the phone was used for something else (tilbakemelding #1735, 23.12.2026; reported to
+  // WebKit as 276016, 281566 and 291892): the context says «running» while its clock stands still, or resume() never answers. Neither was
+  // seen here, as the state was all that was asked. A clock that has stood for 15 ticks running (counted in ticks, so a stalled main
+  // thread is not taken for it) gets one suspend and resume; if it still stands, or two seconds after a tap that was not answered, the
+  // next tap builds the sound anew (at most every ten seconds: during a call no context may start)
+  let clkT = -1, still = 0, kicked = false, dead = false, askedAt = 0, madeAt = -1e9;
+  function watch(){
+    if (document.hidden || ac.state !== 'running'){ still = 0; clkT = -1; return; }
+    askedAt = 0;
+    if (ac.currentTime !== clkT){ clkT = ac.currentTime; still = Math.min(still, 0) - 1; if (still < -10) kicked = dead = false; return; }   // (well again after a second of moving, not a twitch)
+    still = Math.max(still, 0) + 1; if (still < 15) return;
+    still = 0; if (kicked){ dead = true; return; }
+    kicked = true; const a = ac; quiet(a.suspend().then(() => { if (!document.hidden && a === ac) return a.resume(); }));
+  }
+  function rebuild(){
+    const old = ac; madeAt = performance.now();
+    try { build(); } catch (e){ ac = old; console.warn('sound', e); return; }
+    MUS.out = null; MUS.next = MUS.nextBell = craneT = beepT = alarmT = semiT = tickAt = kirkeT = julT = askedAt = still = 0; clkT = -1; kicked = dead = false;   // (the new clock starts at zero)
+    old.gone = true; quiet(old.close()); quiet(ac.resume());   // (gone: the VHF lets go of it, ui/10y-vhf-audio.js, also when it never closes)
+  }
+  // a tap iOS counts
+  function wake(){
+    if (!started || document.hidden || ac.state === 'closed') return;
+    const n = performance.now(), run = ac.state === 'running';
+    if ((run ? dead : askedAt && n - askedAt > 2000) && n - madeAt > 10000) return rebuild();
+    if (!run){ askedAt = askedAt || n; quiet(ac.resume()); }
   }
   // the first touch starts it; a hidden page is silent
   // (a tap at the sign-in gate comes before the game is there: the sound waits for it)
@@ -414,11 +441,11 @@ const SND = (() => {
   // the error log 05.10.2026), and may leave the context «interrupted»: such a refusal is quiet, and the next tap tries again
   const quiet = p => { if (p && p.catch) p.catch(() => {}); };
   document.addEventListener('pointerdown', () => { if (!started){ if (S && S.settings) start(); } else if (ac && ac.state !== 'running' && ac.state !== 'closed' && !document.hidden) quiet(ac.resume()); }, true);
-  document.addEventListener('visibilitychange', () => { if (!ac || ac.state === 'closed') return; quiet(document.hidden ? ac.suspend() : ac.resume()); });
+  document.addEventListener('visibilitychange', () => { askedAt = 0; if (!ac || ac.state === 'closed') return; quiet(document.hidden ? ac.suspend() : ac.resume()); });
   // (Safari on the iPhone counts a touchend or a click as the tap that may start the audio, not always a pointerdown: after iOS took
   // the audio (a notification, a call, the silent switch) the sound stayed away until a tap it would take, tilbakemelding #162,
   // 18.11.2026: «Lyd kommer og går». The same resume on those too, quiet as above)
-  for (const k of ['touchend', 'click']) document.addEventListener(k, () => { if (started && ac && ac.state !== 'running' && ac.state !== 'closed' && !document.hidden) quiet(ac.resume()); }, true);
+  for (const k of ['touchend', 'click']) document.addEventListener(k, wake, true);
   // testEar / testSrc (for the tests): an ear and the places, as G3.ear and G3.sndSrc give them in 3D
   return {start, cash, coin, jingle, nudge, horn, blasts, hornHz, room, anchorAlarm, mobAlarm, slam, FIRES, MUS, get started(){ return started; }, get state(){ return ac ? ac.state : 'none'; }, get ac(){ return ac; },   // (the VHF's talk plays from the same context, ui/10y-vhf-audio.js)
    suspendT(){ return ac ? ac.suspend() : null; }, LV, tick, mixGain:() => BUS ? Object.fromEntries(SNDMIX.map(k => [k, BUS[k].gain.value])) : null, at:(q, ref, e) => { const k = EAR; EAR = e; const r = at(q, ref); EAR = k; return r; }, testEar:null, testSrc:null};
