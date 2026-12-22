@@ -16,7 +16,7 @@ rule that needs no model, and refuses a report where a hit of that rule is not a
 
     python3 tools/feedback/discord.py rutine --out DIR       what Driften runs every hour: the watch (below) always, and in the hour
                                                              07 Norwegian time also yesterday (hent). Prints DISCORD VAKT {…} and,
-                                                             in that hour, DISCORD {…}
+                                                             in that hour, DISCORD {…}; a line FEIL: … when a channel was not read
     python3 tools/feedback/discord.py hent --dato 2026-12-20 --out DIR
                                                              a whole Norwegian day from the channels that are read (KANALER), to
                                                              DIR/discord-2026-12-20.json, with the hits of the rule
@@ -220,14 +220,22 @@ def context(rows, treff):
 
 def fetch(a, b):
     """Everything written in [a, b) in the channels that are read: {'server', 'kanaler', 'ulest', 'meldinger', 'treff'}."""
-    gid = guild(); per = []; closed = []
-    for cid, name in channels(gid):
+    gid = guild(); per = []; closed = []; cs = channels(gid)
+    for cid, name in cs:
         ms = messages(cid, a, b)
         if ms is None: closed.append(name)
         else: per.append((cid, name, ms))
     uids = sorted({m['author']['id'] for _, _, ms in per for m in ms if not m['author'].get('bot')})
     rows = shape(per, staff(gid, uids))
-    return {'server': gid, 'kanaler': [n for _, n, _ in per], 'ulest': closed, 'meldinger': rows, 'treff': hits(rows)}
+    return {'server': gid, 'kanaler': [n for _, n, _ in per], 'ulest': closed, 'mangler': [n for n in wanted() if n not in {c[1] for c in cs}],
+            'meldinger': rows, 'treff': hits(rows)}
+
+
+def gaps(d):
+    """The line that says a channel was not read (None when all were): the bot is not let in, or no channel has that name any more. Without
+    it a watch that cannot read a channel looks like a quiet hour."""
+    no = ['#%s (boten slipper ikke inn)' % n for n in d.get('ulest') or ()] + ['#%s (finnes ikke på serveren)' % n for n in d.get('mangler') or ()]
+    return 'FEIL: Discord: ikke lest: %s' % ', '.join(no) if no else None
 
 
 def outside(path):
@@ -245,20 +253,22 @@ def save(d, path):
 def summary(d, path):
     rows = d['meldinger']
     return {'meldinger': len(rows), 'spillere': len({r['hvem'] for r in rows if not r['stab']}), 'kanaler': len(d['kanaler']), 'ulest': d['ulest'],
-            'treff': len(d['treff']), 'fil': path}
+            'mangler': d.get('mangler') or [], 'treff': len(d['treff']), 'fil': path}
 
 
 def hent(dato, out):
     a, b = day_bounds(dato); d = dict(fetch(a, b), dato=dato)
     path = save(d, os.path.join(outside(out), 'discord-%s.json' % dato))
     print('DISCORD %s' % json.dumps(dict(summary(d, path), dato=dato), ensure_ascii=False))
+    if gaps(d): print(gaps(d))
 
 
 def vakt(out, now=None):
     a, b = hour_bounds(now or datetime.datetime.now(datetime.timezone.utc)); d = fetch(a, b)
     d['timen'] = a.astimezone(OSLO).strftime('%Y-%m-%d %H'); d['meldinger'] = context(d['meldinger'], d['treff'])
     path = save(d, os.path.join(outside(out), 'discord-vakt.json'))
-    print('DISCORD VAKT %s' % json.dumps({'timen': d['timen'], 'treff': len(d['treff']), 'fil': path}, ensure_ascii=False))
+    print('DISCORD VAKT %s' % json.dumps({'timen': d['timen'], 'treff': len(d['treff']), 'ulest': d['ulest'], 'mangler': d['mangler'], 'fil': path}, ensure_ascii=False))
+    if gaps(d): print(gaps(d))
 
 
 # ---- the report: the model's findings, checked, in three parts ----
@@ -315,6 +325,7 @@ def report(funn, d):
            '%d meldinger fra %d spillere i %d kanaler, %d funn. Tallet i klammer er alvoret (1–5).' % (
                len(rows), len({r['hvem'] for r in rows if not r['stab']}), len(d['kanaler']), len(L))]
     if d.get('ulest'): out.append('Ikke lest (boten slipper ikke inn): %s.' % ', '.join('#' + n for n in d['ulest']))
+    if d.get('mangler'): out.append('Ikke lest (finnes ikke på serveren): %s.' % ', '.join('#' + n for n in d['mangler']))
     out += part('Spillstoppende', stop, True, 'Ingen i dag.')
     out += part('Feil', [f for f in rest if f['type'] in ('teknisk', 'grunnstøting')], True)
     out += part('Ønsker og balanse', [f for f in rest if f['type'] in ('ønske', 'balanse')])
@@ -427,6 +438,24 @@ def selftest():
                             {'id': '11', 'type': 5, 'name': 'nyheter', 'position': 5}]
         eq('bare de fire kanalene Jonas valgte, leses', (channels('1'), channels('1', ('spillbilder',))),
            ([('5', 'generell-chat'), ('7', 'forslag-og-ønsker'), ('6', 'feil-og-hjelp'), ('10', 'triks-og-tips')], [('9', 'spillbilder')]))
+        # a channel that is not read must be said, also by the watch: a watch that cannot read #feil-og-hjelp and says «treff: 0» is
+        # a watch that is off without anyone knowing (Codex on #903, 22.12.2026)
+        def halv(path):
+            if path == '/users/@me/guilds': return [{'id': '1'}]
+            if path == '/guilds/1/channels': return [{'id': '6', 'type': 0, 'name': 'feil-og-hjelp'}, {'id': '7', 'type': 0, 'name': 'forslag-og-ønsker'}, {'id': '5', 'type': 0, 'name': 'generell-chat'}]
+            if path.startswith('/channels/6/'): raise Http(403, 'Missing Access')
+            if path.startswith('/channels/'): return []
+            return {} if path == '/guilds/1' else []
+        api = halv
+        import contextlib, io
+        buf = io.StringIO()
+        with tempfile.TemporaryDirectory() as td, contextlib.redirect_stdout(buf): vakt(td, datetime.datetime(2026, 12, 21, 9, 14, tzinfo=utc))
+        ut = buf.getvalue().splitlines()
+        eq('vakta sier fra om en kanal den ikke fikk lest, og en som ikke finnes', [l[:6] for l in ut] + ['feil-og-hjelp' in ut[-1], 'triks-og-tips' in ut[-1]], ['DISCOR', 'FEIL: ', True, True])
+        def hel(path): return [] if path.startswith('/channels/6/') else halv(path) if path != '/guilds/1/channels' else halv(path) + [{'id': '10', 'type': 0, 'name': 'triks-og-tips'}]
+        api = hel; buf = io.StringIO()
+        with tempfile.TemporaryDirectory() as td, contextlib.redirect_stdout(buf): vakt(td, datetime.datetime(2026, 12, 21, 9, 14, tzinfo=utc))
+        eq('en vakt som leste alle fire, har ingen feillinje', [l[:12] for l in buf.getvalue().splitlines()], ['DISCORD VAKT'])
         api = lambda path: [{'id': '1'}, {'id': '2'}]
         try: guild(); two = 'ingen feil'
         except Stop as e: two = 'stoppet'
