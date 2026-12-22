@@ -43,12 +43,18 @@ async def main():
         await pg.mouse.move(box['x'] + box['width'] / 2, box['y'] + 22); await pg.mouse.down(); await pg.mouse.up()
         # the start boat's old semi-diesel gathers way slowly (BOAT.accel): hold on until she is over 3 knots, at most 40 s
         s0 = await pg.evaluate(ST)
+        # (steg 292: from the quay she goes in real time, the metres on the chart her knots times the seconds on the wall; six times that before)
+        slow = await pg.evaluate("""async () => { const b = S.boat, KM = NM * 1000 / 3600; await new Promise(r => { const f = () => S.helm.v > 0.8 ? r() : setTimeout(f, 50); f(); });
+          let w0 = b.dyn.wall, x = b.dyn.X, y = b.dyn.Y, m = 0, k = 0, T = 0, r = []; for (let i = 0; i < 60 && S.helm.v < 2.3 && T < 3; i++){ await new Promise(q => setTimeout(q, 60)); const d = b.dyn; if (d.wall === w0) continue;
+            const s = (d.wall - w0) / 1000; m += Math.hypot(d.X - x, d.Y - y); k += S.helm.v * KM * s; T += s; w0 = d.wall; x = d.X; y = d.Y; r.push(boatRate()); }
+          return {m, k, T, r:Math.max(...r), clock:simRate()}; }""")
+        check(slow['T'] > 0.5 and slow['r'] == 1 and 0.6 < slow['m'] / slow['k'] < 1.5 and slow['clock'] == 6, 'fra kaia går hun i ekte tid, mens klokka går seks ganger', {k: round(v, 2) for k, v in slow.items()})
         try: await pg.wait_for_function("Math.abs(S.helm.v) > 3.2", timeout=40000)
         except Exception: pass
-        await pg.wait_for_timeout(1500)   # (the manoeuvring model has her up to speed in seconds: let her go a few lengths)
+        await pg.wait_for_timeout(1500)   # (let her go a length or so: some nine metres at her own pace, steg 292)
         s1 = await pg.evaluate(ST)
         moved = ((s1['x'] - s0['x']) ** 2 + (s1['y'] - s0['y']) ** 2) ** 0.5 * 1000
-        check(s0['thr'] > 0.9 and s1['hv'] > 2 and moved > 10 and s1['fuel'] < s0['fuel'], 'gassen helt fram gir fart og fremdrift, og drivstoff går', {'thr': s0['thr'], 'kn': round(s1['hv'], 1), 'm': round(moved), 'fuel': round(s0['fuel'] - s1['fuel'], 3)})
+        check(s0['thr'] > 0.9 and s1['hv'] > 2 and moved > 6 and s1['fuel'] < s0['fuel'], 'gassen helt fram gir fart og fremdrift, og drivstoff går', {'thr': s0['thr'], 'kn': round(s1['hv'], 1), 'm': round(moved), 'fuel': round(s0['fuel'] - s1['fuel'], 3)})
         check(s1['rate'] == s0['rate'] == 6, 'klokka er den felles: den går som ellers mens du styrer', (s0['rate'], s1['rate']))
         check(not s1['btn'] or 'Fortøy' not in s1['btn'], 'i fart er det ingen «Fortøy»-knapp', s1['btn'])
         # 4. the joystick held to starboard turns her to starboard; let go, it springs back

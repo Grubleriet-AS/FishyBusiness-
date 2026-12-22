@@ -1,6 +1,6 @@
 # Styr båten selv (plan 22.12.2026)
 
-Status: **S1 er bygd 22.12.2026 (steg 291, Jonas: «Start S1»), flettet samme dag (PR #951) og på testadressen, bare i Admin-appen.** Valgene V1–V5 er tatt («Valgene» under). S2 er neste.
+Status: **S1 er bygd 22.12.2026 (steg 291, Jonas: «Start S1»), flettet samme dag (PR #951) og på testadressen, bare i Admin-appen.** **S2 er bygd samme dag (steg 292, Jonas: «Start S2»),** også bare i Admin-appen. Valgene V1–V5 er tatt («Valgene» under). S3 er neste (`docs/planer/start/293.md`).
 
 ## Hva Jonas ba om
 
@@ -82,6 +82,7 @@ Ingen av A, B og C ga begge deler. Løsningen er en fjerde: **tempoet følger fa
 
 - Opp til 4 knop (eller 35 % av toppfarten på de trege båtene) går hun i ekte tid. Mellom der og 80 % av toppfarten glir tempoet opp til dagens seks ganger. Akterover går hun alltid i ekte tid.
 - Tempoet øker aldri fortere enn en firedel i sekundet, og motoren bygger turtall. Det er det som gir følelsen av å bygge fart.
+- **Lagt til i S2:** i en sving går tempoet ned, så hun høyst svinger rundt 11° i sekundet på skjermen. Uten det kunne ingen holde kursen i full fart.
 - Kurslås og Autonav går i verdens tempo som nå.
 - **Veien er alltid ekte.** Bare avspillingen går fortere eller saktere, så svingen og stoppveien i meter er de samme i alle tempo.
 - Samme regel overalt. Den bryr seg ikke om hvor kaia er, så ingen usynlig grense endrer båten midt i en manøver.
@@ -230,7 +231,8 @@ Sikksakk: første utslag 3,5–13,4° på 10° og 11–25° på 20°. De fem øv
 
 ## Rekkefølge og hva som er i veien
 
-- **I full fart og dagens tempo er hun for kvikk for en hånd** (målt i steg 291, `docs/planer/start/292.md`): S2 må løse det før noen spiller får styringen.
+- **I full fart var hun for kvikk for en hånd** (målt i steg 291). Løst i S2 med tempoet i sving: en rormann som ser hvert halve sekund, holder kursen innen 5° på alle båttypene (før: 62°). Ser han bare hvert 0,75 sekund, holder han den innen 8°. Om det føles riktig, avgjør Jonas og skipperne med kontrollene fra S3.
+- **I halv fart går hun saktere på skjermen enn andre båter i samme fart** (V1): havsjarken i 5 knop går i 2,3 ganger ekte tid, ferja i seks. Hun tar igjen de andre først i full fart.
 - **S2 rører kallene i `16b-dyn.js`,** de samme som steg 143 (Autonav langs banen). Koden derfra er på arbeidsgrenen siden 22.12.2026 (PR #800), og ingen økt eide filene da.
 - **De tre nye båtene i PR #932** trenger ingen nye felter for S1. Katamaranen har to motorer, og det regner ikke modellen med ennå.
 - **S3 trenger `styles.css`** etter PR #934 (Romjulskampen).
