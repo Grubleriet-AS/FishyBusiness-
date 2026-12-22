@@ -471,7 +471,9 @@ let CATCH_LEFT = 0;
 // played in one stretch when a slept tab came back held a phone's page 15 s, «Heng: spillet sto stille» in the error list; the tick
 // plays in bits of 250 ms, tests/hengkart.py, and so does the start, ui/11-boot.js, tests/hengboot.py. Called without it, as in the
 // tests, all is played at once as before)
-function playMinutes(n, away, ms){ let i = 0; const end = ms ? performance.now() + ms : Infinity; LANDQ.away = !!away; try { for (; i < n; i++){ if (!simAreaReady() || (away && (sailWaiting() || drWaiting())) || (i && performance.now() > end)){ CATCH_LEFT += n - i; break; } step(); } } finally { LANDQ.away = false; } return i; }   // (LANDQ.away: no queue at the plants while the time away is played, core/07-harbours.js)
+// (simMin: a minute, and Santa's parcels on the way she went in it, ui/06d-season-folk.js JULUI; left: the minutes still to be played after it)
+function simMin(left){ const a = JULUI.fra(); step(); JULUI.minutt(a, left); }
+function playMinutes(n, away, ms){ let i = 0; const end = ms ? performance.now() + ms : Infinity; LANDQ.away = !!away; try { for (; i < n; i++){ if (!simAreaReady() || (away && (sailWaiting() || drWaiting())) || (i && performance.now() > end)){ CATCH_LEFT += n - i; break; } simMin(CATCH_LEFT + n - i - 1); } } finally { LANDQ.away = false; } return i; }   // (LANDQ.away: no queue at the plants while the time away is played, core/07-harbours.js)
 // on the world's clock (core/01-world.js) the time away is what the game is behind it, all of it; more than two weeks is skipped to the
 // last two (the clock moves on, the simulation plays the last two weeks)
 const WORLD_SIM_MAX = 14 * 24 * 60;
@@ -504,15 +506,15 @@ function tick(){
     // before that is ahead goes at half pace until the world has caught up with it
     const wf = worldTf(), gap = wf - S.t;
     if (gap > 10){ DYN.on = false; catchUp(0, 250); }   // (time caught up plays the kinematic minute step: she keeps the world's clock, and the model takes over again from where that put her)
-    else { dynTick(dt); let n = 0;
+    else { const jul = JULUI.fra(); dynTick(dt); let n = 0;   // (jul: Santa's parcels on the way she went, the model's metres too)
       if (gap >= 0){ while (S.t + 1 <= wf && n < 3000 && simAreaReady()){ step(); n++; } acc = clamp(wf - S.t, 0, 0.999); }
       else { acc += dt * GAME_RATE / 120; while (acc >= 1 && n < 3000 && simAreaReady()){ step(); acc -= 1; n++; } }
-      if (n) panelDirty = true; }
+      JULUI.minutt(jul, 0); if (n) panelDirty = true; }
   }
   // (as on the world's clock: a real stall of more than ten game minutes is caught up with the kinematic minute step; a shorter one is
   // stepped as usual, with the model moving her through it, so no game time is lost and she is not moved under the 3D view; the admin
   // tempo, S.mult, makes a tick worth many minutes and is stepped, never caught up: catchUp counts real time at the base rate)
-  else if (dt > 6 && dt * simRate() / 60 > 10){ DYN.on = false; catchUp(dt * 1000, 250); acc += (dt * simRate() / 60) % 1; } else { dynTick(dt); acc += dt * simRate() / 60; let n = 0; while (acc >= 1 && n < 3000 && simAreaReady()){ step(); acc -= 1; n++; } } }
+  else if (dt > 6 && dt * simRate() / 60 > 10){ DYN.on = false; catchUp(dt * 1000, 250); acc += (dt * simRate() / 60) % 1; } else { const jul = JULUI.fra(); dynTick(dt); acc += dt * simRate() / 60; let n = 0; while (acc >= 1 && n < 3000 && simAreaReady()){ step(); acc -= 1; n++; } JULUI.minutt(jul, 0); } }
   if (WAKE_BACK && !CATCH_LEFT){ WAKE_BACK = false; if (asleep()) wakeEarly(true); }
   heatTick();
   if (!G3.isActive()){ renderDyn(); if (AISSEL) renderAisCard(); heatPaint(); } renderHud(); renderClock(); renderActs(); DOCK.tick(); showroomTick(); HUI.tick(); energyUi(); turFotoUi(); lopUi(); hopUi(); INSTR.renderGPS(); renderRouteTools(); tutUpdate(); PHONE.status(); PHONE.tickHome();
