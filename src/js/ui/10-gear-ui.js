@@ -107,7 +107,11 @@ function setChoices(all){
 // what the boat is doing with gear, for the status line and the action bar
 function gopText(){
   const g = S.boat.gop; if (!g) return null;
-  const k = g.auto ? {no:'Autoline', en:'Autoline'} : GEAR[g.kind], left = Math.max(0, (g.n - g.done - g.prog) * gopUnitMin(g, S.t / 60, hsAt(S.boat.pos, S.t / 60)) / haulSlow(g)) + (g.lead || 0);
+  // on deep water the end lines go down or come up first (g.lead, core gearOpMinute), and she lies still with 0 of n done: said as it is,
+  // since «Setter line 0/3» for minutes on end looked like a set that had stopped (tilbakemelding #1729)
+  if (g.lead > 0){ const set = g.op === 'set', d = ' · ' + dur(g.lead / 60);
+    return [(set ? 'Endetauene går ned' : 'Endetauene kommer opp') + d, (set ? 'End lines going down' : 'End lines coming up') + d, set ? 'Endetau ned' : 'Endetau opp', set ? 'End lines down' : 'End lines up']; }
+  const k = g.auto ? {no:'Autoline', en:'Autoline'} : GEAR[g.kind], left = Math.max(0, (g.n - g.done - g.prog) * gopUnitMin(g, S.t / 60, hsAt(S.boat.pos, S.t / 60)) / haulSlow(g));
   const slow = haulSlow(g) < 0.95;   // the bleeding tub is filling: the haul goes slower
   return [(g.op === 'set' ? 'Setter ' : 'Trekker ') + k.no.toLowerCase() + ' ' + g.done + '/' + g.n + ' · ' + (isFinite(left) ? dur(left / 60) : GL('ingen haler', 'nobody hauling')) + (slow ? ' · saktere, karet fylles' : ''), (g.op === 'set' ? 'Setting ' : 'Hauling ') + k.en.toLowerCase() + ' ' + g.done + '/' + g.n + ' · ' + (isFinite(left) ? dur(left / 60) : GL('ingen haler', 'nobody hauling')) + (slow ? ' · slower, the tub is filling' : ''),
     (g.op === 'set' ? 'Setter ' : 'Trekker ') + g.done + '/' + g.n, (g.op === 'set' ? 'Setting ' : 'Hauling ') + g.done + '/' + g.n];
