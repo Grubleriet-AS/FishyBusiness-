@@ -64,8 +64,7 @@ Brukerens ønske: en frivillig mulighet til å styre båten selv, med gass og ra
 - **Å ta roret:** rører du kontrollene på sjøen (`helmTake`), stopper ruta eller Autonav. Lager du en ny rute, styrer ruta igjen (`helmOn` krever at det ikke finnes noen `S.plan`).
 - **Klokka er den felles** (6×). Jonas ville ikke ha ekte tid mens man styrer, fordi alle spillerne deler klokka.
 - **Simuleringen** (`helmStep`) flytter båten hvert tikk (200 ms) med spillsekundene som har gått:
-  - Farten følger `BOAT.accel` per spillminutt.
-  - Svingen følger `turnR` når båten har fart, med litt propellstrøm når den står stille i gir. På skjermen svinger den høyst ½ rad/s.
+  - Farten og svingen kommer av manøvreringsmodellen (5.58) med håndas egne tall, se «Maskinen» under.
   - Drivstoff går etter `fuelLph`.
   - Grunnstøting skjer som med en rute.
   - **Land** stopper båten. Over 3 knop går den på grunn med skade, saktere legger den bare an. Grunnsjekken regner bare grunt vann som grunn, fordi rutene holdes unna land.
@@ -73,6 +72,24 @@ Brukerens ønske: en frivillig mulighet til å styre båten selv, med gass og ra
   - «Kast loss» i havna lar deg starte fra kaiplassen (`helmCast`, `helmCastDone`).
   - «Fortøy i …» kommer når du er under 3 knop innen 80 m fra kaiplassen eller 120 m fra havnepunktet (`helmMoorable`).
 - **3D:** båten følger simuleringens posisjon tett, og svingen gir krenging og kjølvann som med en rute.
+
+### Maskinen mellom spaken og propellen (steg 291, S1 i `docs/planer/styr-selv.md`, 22.12.2026)
+
+Jonas 22.12.2026: «det må gå ant å kontrollere båten til å fra kai på en kontrollert og realistisk måte», og «ikke at båten bare skyter fart fremover eller bakover». Styringen er fortsatt bare i Admin-appen.
+
+Alt ligger i `core/16-helm.js` og `dynHelm` (`core/16b-dyn.js`). **Autonav har ingenting av det:** `dynCal(...).P` mangler feltene, og `tests/unit/styrselv.test.mjs` holder fast tallene dens og stegene i vind, strøm, bakk og lav fart.
+
+- **Spaken er turtall.** `HELM_STEPS` er trinnene (Meget sakte 15 %, Sakte 30, Halv 60, Full 100). Skyvet går med kvadratet av turtallet (`screwAt`). Havsjarken holder 1,6 / 3,4 / 6,4 / 9,8 knop på de fire. Toppfarten er som før på alle.
+- **Motoren tar tid** (`shaftPar`, `shaftStep`): turtallet bygger seg opp, og fra forover til akterover lettes motoren ned, koblingen går ut, står et øyeblikk i fri og går inn igjen. Fra full forover til halvt turtall bakover tar det 5 s på havsjarken, 9 s på 30 m og 14 s på 60 m. En taubåt bruker rundt 10 s ifølge kilden; tidene etter lengde er våre.
+- **I fri bremser propellen** (`P.pd`): havsjarken glir 7,7 lengder fra marsjfart til 1 knop. Bakk bremser alltid mer enn fri, og mer jo høyere turtall.
+- **Lasten er med** (`helmPar`, veid en gang per spillminutt med `stabLoad`): masse, dypgang og treghet regnes på nytt. Fullt rom gir havsjarken 31 m til stopp mot 24 tom, og tregere sving. Toppfarten endres ikke av lasten.
+- **Propellvandringen** er 12 % av skyvet på bakk (4 på påhengsmotoren), mot 7 for Autonav. Havsjarken får baugen 9° til styrbord på 20 s med halv bakk. Feltet `prop:-1` i `VESSELS` snur den for en venstredreid propell, også forover; ingen båt har det ennå.
+- **Roret på bakk** biter ikke før hun har fart akterover: under 1° etter 8 s, rundt 60° etter 30 s på havsjarken. I fri tar den hengende propellen 0,3 av kraften på roret (`shade`).
+- **Påhengsmotoren** (`V.outboard`) har ikke ror. Skyvet selv dreies, så hun svinger med et gasstøt og styrer dårlig i fri.
+- **Sidepropellene** går fra `HELM.tb` og `HELM.ts` (−1 til 1). De ligger ikke i `S.helm`, for den lagres med spilleren, og S1 endrer ikke det som lagres. Knappene kommer i S3.
+- **Svingen** er stemt mot prøver av åtte fiskefartøy på 27–85 m (planens «Fasiten»): roret dimensjoneres til 2,8 av hele lengden i taktisk diameter (`helmRudder`), men aldri så hardt at hun har under en tredel av farten igjen. Tolv av tretten deplasementsbåter er innenfor det målte; ringnot38 er litt romsligere. De planende beholder svingen de hadde. Tre ting måtte til: vannet på tvers regnes i ni skiver av skroget (`xf`), fartstapet i svingen er 0,63 av massen (Yoshimura og Ma 2003), og roret snur høyst 0,4 av skyvet til siden (`HELM_RACE`).
+- **Å ta roret i fart** setter spaken der den holder farten hun har (`helmLever`), så hun ikke rykker. Det gjelder også etter en rute og når hun går akterover: `helmTake` spør `helmOn()` før ruta stoppes, for `S.helm.on` blir stående mens ruta styrer.
+- **Målt:** full bakk fra marsjfart stopper havsjarken på 2,3 lengder og båtene over 30 m på 3,8 til 10,0. Stopp og sikksakk er ikke stemt og treffer prøvene likevel.
 
 ## 5.58 Fysikk 1: manøvreringsmodellen (Jonas 18.10.2026: «fullverdig fysikkmotor til båtene»)
 

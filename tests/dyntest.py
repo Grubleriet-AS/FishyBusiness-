@@ -133,9 +133,13 @@ async def main():
         h = await pg.evaluate("""() => { S.settings.manual = true; const b = S.boat; b.status = 'idle'; S.plan = null; helmTake(); S.helm.thr = 1; S.helm.rud = 0; return {on:helmOn(), v:S.helm.v}; }""")
         await pg.wait_for_timeout(8000)
         s1 = await pg.evaluate(ST)
-        await pg.evaluate("S.helm.rud = 1"); await pg.wait_for_timeout(3000); s2 = await pg.evaluate(ST)
+        # (the turn summed in small steps, as in helmtest: with the hand's own rudder she turns more than half a circle in the three seconds,
+        # and the difference of the two headings alone read 230 degrees to starboard as 130 to port, 22.12.2026)
+        await pg.evaluate("S.helm.rud = 1")
+        turn = await pg.evaluate("""async () => { let h = S.boat.heading, sum = 0; const t0 = performance.now();
+          while (performance.now() - t0 < 3000){ await new Promise(r => setTimeout(r, 50)); const h2 = S.boat.heading; sum += Math.atan2(Math.sin(h2 - h), Math.cos(h2 - h)); h = h2; }
+          return sum * 180 / Math.PI; }"""); s2 = await pg.evaluate(ST)
         await pg.evaluate("S.helm.rud = 0; S.helm.thr = 0"); await pg.wait_for_timeout(5000); s3 = await pg.evaluate(ST)
-        turn = math.degrees((s2['hd'] - s1['hd'] + math.pi) % (2 * math.pi) - math.pi)
         check(h['on'] and s1['v'] > 2 and s1['live'], 'by hand: full ahead gathers way on the model', {'kn': round(s1['v'], 1), 'live': s1['live']})
         check(turn > 15 and abs(s2['sv']) > 0.02, 'the rudder hard over turns her to starboard with a drift angle', {'deg': round(turn, 1), 'sway': round(s2['sv'], 2), 'r': round(s2['r'], 3)})
         check(s3['v'] < s1['v'] - 0.8, 'neutral: she loses way', {'kn': [round(s1['v'], 1), round(s3['v'], 1)]})
