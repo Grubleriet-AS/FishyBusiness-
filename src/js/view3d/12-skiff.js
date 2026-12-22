@@ -100,7 +100,7 @@
   // the life jacket on your own boat's people (Ø11.5, Jonas 28.10.2026: «alltid på dekk til sjøs, ikke i havn eller på kaia»): at sea, on
   // deck; the one at the wheel only where the helm is out on deck (an open boat, the hard top), not inside a wheelhouse
   const ownAtSea = () => { const b = S.boat; return !!b && b.status !== 'port' && !b.land; };
-  // Christmas's red hat (steg 295; core/05c-air.js julaLook, the part name in core/09i-look.js LOOK_NISSE), put among the worker model's parts the first time it is
+  // Christmas's red hat (steg 296; core/05c-air.js julaLook, the part name in core/09i-look.js LOOK_NISSE), put among the worker model's parts the first time it is
   // worn: a white fur brim where the knitted cap (beanie) has its fold, and over the cap a red cone that leans back and falls to the right, with a white bobble.
   // Made in the cap's own frame: O the middle of its rim, U out of it (the hats sit tilted 20 degrees back), F forward (the face is to -z)
   function julaHat(){

@@ -80,7 +80,7 @@ const FOLKAPP = (() => {
 })();
 // Christmas (steg 277; core/05c-air.js JULA_VHF): the coast radio's two messages on Christmas Eve, said once by a page that is open then
 { let last = NaN; setInterval(() => { try { if (!SIMREADY) return; const now = julaMs(); if (!tutOn()) for (const q of julaVhf(last, now)) radio(q[2], q[3]); last = now; JULUI.tick(now); } catch (e){ console.warn('jul', e); } }, 1000); }
-// The parcels and the nisse (steg 295; core/05c-air.js JULP): once a second the boat's way since the last one is held against the parcels near her, and
+// The parcels and the nisse (steg 296; core/05c-air.js JULP): once a second the boat's way since the last one is held against the parcels near her, and
 // the one she has come to is taken aboard; the radio says once a trip that there are parcels in the sea, and once a day where the nisse has been
 // seen when she is by a harbour. The parcels on the chart (svg, tap: 03-map.js), and the tap on the nisse in the 3D view (found: view3d/22-docks-air.js)
 const JULUI = (() => {
@@ -108,15 +108,16 @@ const JULUI = (() => {
   function ta(q){
     const g = julaTa(q); if (!g) return; const n = julaHar(q.i).length; JULA.opp = {q, t0:performance.now()}; lyd();
     const no = 'Pakke fra nissen: ' + g.t[0] + '. ' + (n < JULP.max ? 'Det er ' + n + ' av ' + JULP.max + '.' : 'Det var den siste av tre. Resten får ligge til de andre.'), en = 'A parcel from Santa: ' + g.t[1] + '. ' + (n < JULP.max ? 'That is ' + n + ' of ' + JULP.max + '.' : 'That was the last of three. The rest are for the others.');
-    log(no, en); toast('🎁 ' + L(no, en), 7000); if (typeof cloudEv === 'function') cloudEv('jul_pakke', {i:q.i, n, k:g.k}); ferdig();
+    log(no, en); toast('🎁 ' + L(no, en), 7000); if (typeof cloudEv === 'function') cloudEv('action', {app:'jul:pakke', i:q.i, n, k:g.k}); ferdig();
   }
   // a tap on him: the first of the day gives the day's gift, and one more says where the next will be. True when it was for him
   function found(N){
     if (held() || !N) return false; if (N.found){ toast(L('Du har funnet nissen i dag. I morgen gjemmer han seg et nytt sted.', 'You have found the nisse today. Tomorrow he hides in a new place.')); return true; }
     const g = julaFant(N); if (!g) return false; const n = S.jul.n, T = TALL[n - 1]; lyd();
     const no = 'Du fant nissen! Han gir deg ' + g.t[0] + '.' + (n > 1 && T ? ' Det er ' + T[0] + ' gangen i jula.' : '') + ' I morgen gjemmer han seg et nytt sted.', en = 'You found the nisse! He gives you ' + g.t[1] + '.' + (n > 1 && T ? ' It is the ' + T[1] + ' time this Christmas.' : '') + ' Tomorrow he hides in a new place.';
-    log(no, en); toast('🎅 ' + L(no, en), 8000); if (typeof cloudEv === 'function') cloudEv('jul_nisse', {n, k:N.k, g:g.k}); ferdig(); return true;
+    log(no, en); toast('🎅 ' + L(no, en), 8000); if (typeof cloudEv === 'function') cloudEv('action', {app:'jul:nisse', n, k:N.k, g:g.k}); ferdig(); return true;
   }
+  // (the events are 'action' ones, which the admin dashboard counts by their app: «Appene og knappene som brukes», jul:pakke and jul:nisse)
   const ferdig = () => { save(); if (typeof refreshAll === 'function') refreshAll(); };
   // the chart: a parcel's mark by each within JULP.see km of the boat, once they are down
   const pa = () => { const now = julaMs(); return !S || !S.boat || held() || julaTur(now) < 0 ? [] : julaPakker(now, here(), JULP.see).filter(q => now >= q.land); };

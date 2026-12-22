@@ -72,7 +72,7 @@ export default function (t){
     t.eq(new Set(b.map(s => s.key)).size, 2, 'hver sin nøkkel'); t.eq(list(cet(2026, 12, 29, 12)).length, 0, 'gamle saker går ut av avisa');
     J.at = T0.ms + 200e3; J.at0 = Date.now(); t.ok(K.pressList(false).some(s => s.kind === 'jul') && !K.pressList(true).some(s => s.kind === 'jul'), 'på forsiden, ikke i lokalsidene'); J.at = null; }
 
-  // ---- the parcels in the sea (steg 295) ----
+  // ---- the parcels in the sea (steg 296) ----
   // (no maps here: a stand-in coast with a stripe of land every 5 km; the real one is held in the browser)
   const kyst = Q => { if (Q !== K) Q.set('S', Q.newState()); Q.set('farL', () => ({})); Q.set('isLandFar', p => (p.x % 5 + 5) % 5 < 2); Q.set('coastDistFar', p => { const u = (p.x % 5 + 5) % 5; return Math.max(0, Math.min(u - 2, 5 - u)); }); return Q; };
   t.eq(K.julaPakker(mid + 60e3, bodo, 40).length, 0, 'ingen pakker før kartet er inne'); const keepK = {}; for (const n of ['farL', 'isLandFar', 'coastDistFar']) keepK[n] = K.get(n); kyst(K);
@@ -92,8 +92,8 @@ export default function (t){
     st.pgear = K.newPGear(); set(K.BOAT.iceCap, K.BOAT.fuelCap); t.eq(kinds('a'), K.BOAT.iceCap ? 'diesel,is' : 'diesel', 'uten line og teiner: is og drivstoff'); set(0, 0); t.eq(kinds('a'), 'kake', 'fullt om bord: pepperkaker'); st.pgear.lines.hyse.n = 1; t.eq(kinds('a'), 'agn', 'med line: agn');
     set(0, 6); let ok = true; for (let i = 0; i < 60; i++){ const g = K.julaGave('b' + i); if (g.k === 'diesel' && g.n > 6) ok = false; } t.ok(ok, 'aldri mer enn det er plass til'); t.eq(K.julaGave('b7'), K.julaGave('b7'), 'samme pakke gir det samme');
     // taken: at most three a trip, once each, no money
-    set(K.BOAT.iceCap, K.BOAT.fuelCap); const kr = st.money, fu = b.fuel + (b.ice || 0) * 1e-9; let n = 0; for (const x of near.Bodo.concat(near.Bodo)) if (K.julaTa(x)) n++;
-    t.eq(n, 3, 'høyst tre pakker per tur'); t.eq(st.jul.p.length, 3, 'og de tre står i lagringen'); t.eq(st.money, kr, 'ingen penger'); t.ok(b.fuel + b.ice + Object.values(K.baitOf(st.pgear)).reduce((a, c) => a + c, 0) > fu, 'gaven er om bord');
+    set(K.BOAT.iceCap, K.BOAT.fuelCap); st.cash = 5000; const kr = st.cash, fu = b.fuel + (b.ice || 0) * 1e-9; let n = 0; for (const x of near.Bodo.concat(near.Bodo)) if (K.julaTa(x)) n++;
+    t.eq(n, 3, 'høyst tre pakker per tur'); t.eq(st.jul.p.length, 3, 'og de tre står i lagringen'); t.eq(st.cash, kr, 'ingen penger'); t.ok(b.fuel + b.ice + Object.values(K.baitOf(st.pgear)).reduce((a, c) => a + c, 0) > fu, 'gaven er om bord');
     t.eq(K.julaPakker(after(0), p, 40).length, 0, 'etter tre er resten borte for deg'); t.ok(K.julaPakker(after(1), p, 40).length > 0, 'til neste tur'); t.ok(!K.julaTa(K.julaPakker(after(1), p, 40)[0]), 'en pakke fra en annen tur enn den som ligger ute, gis ikke'); J.at = null;
     K.JULPM.clear(); K.set('farL', () => null); t.eq(K.julaPakker(after(1), p, 40).length, 0, 'mens kartet hentes: ingen'); K.set('farL', () => ({})); delete st.jul; t.ok(K.julaPakker(after(1), p, 40).length > 0, 'og de kommer når det er inne');
     for (const n in keepK) K.set(n, keepK[n]); K.JULPM.clear(); }
@@ -104,8 +104,8 @@ export default function (t){
     const all = D.map(d => HN.map(([id, p]) => K.julaNisse(id, p, d))), cnt = {}; for (const L of all) for (const N of L) cnt[N.k] = (cnt[N.k] || 0) + 1; t.ok(all.every(L => L.every(N => N && !N.found)), 'hver dag, i hver havn'); t.ok(cnt.tak && cnt.brygge && cnt.fyr, 'på tak, brygge og fyr (' + JSON.stringify(cnt) + ')');
     t.ok(HN.every((h, i) => all.every((L, d) => !d || L[i].r !== all[d - 1][i].r && (L[i].k !== all[d - 1][i].k || L[i].k === 'tak'))), 'et nytt sted hver dag'); t.ok(all.every(L => L.every(N => N.k !== 'fyr' || N.f && Number.isFinite(N.f[0]))), 'fyret er et ekte fyr i nærheten');
     t.eq(K.julaDag(cet(2026, 12, 27, 0, 0)), '2026-12-27', 'dagen skifter ved midnatt norsk tid'); t.eq(K.julaDag(cet(2026, 12, 26, 23, 59)), '2026-12-26', 'og ikke før'); t.eq(K.julaNisse(...HN[0], cet(2027, 1, 4, 0, 1)), null, 'borte 4. januar');
-    J.at = D[2]; J.at0 = Date.now(); const N = K.julaNisse(...HN[3]), kr = st.money; t.ok(K.julaFant(N), 'funnet: en gave'); t.ok(!K.julaFant(N) && !K.julaFant(K.julaNisse(...HN[3])), 'én om dagen'); t.eq(K.julaNisse(...HN[4]), null, 'han er ikke i de andre havnene den dagen'); t.ok(K.julaNisse(...HN[3]).found, 'men der han ble funnet');
-    t.eq(st.money, kr, 'ingen penger'); J.at = D[3]; J.at0 = Date.now(); t.ok(!K.julaFant(N), 'gårsdagens nisse gir ingenting i dag'); t.ok(K.julaFant(K.julaNisse(...HN[4])), 'neste dag, et annet sted'); t.eq(st.jul.n, 2, 'to dager'); J.at = null; delete st.jul; }
+    J.at = D[2]; J.at0 = Date.now(); st.cash = 5000; const N = K.julaNisse(...HN[3]), kr = st.cash; t.ok(K.julaFant(N), 'funnet: en gave'); t.ok(!K.julaFant(N) && !K.julaFant(K.julaNisse(...HN[3])), 'én om dagen'); t.eq(K.julaNisse(...HN[4]), null, 'han er ikke i de andre havnene den dagen'); t.ok(K.julaNisse(...HN[3]).found, 'men der han ble funnet');
+    t.eq(st.cash, kr, 'ingen penger'); J.at = D[3]; J.at0 = Date.now(); t.ok(!K.julaFant(N), 'gårsdagens nisse gir ingenting i dag'); t.ok(K.julaFant(K.julaNisse(...HN[4])), 'neste dag, et annet sted'); t.eq(st.jul.n, 2, 'to dager'); J.at = null; delete st.jul; }
 
   // ---- the red hats: only drawn ----
   { J.at = cet(2026, 12, 29, 12); J.at0 = Date.now(); const l = K.lookClean({ht:'sixpence', hk:3, g:'m'}), was = JSON.stringify(l), j = K.julaLook(l), set = st.settings;

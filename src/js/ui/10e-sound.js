@@ -402,7 +402,7 @@ const SND = (() => {
     const t = ac.currentTime, o = ac.createOscillator(), g = gain(0, BUS.work); o.type = 'sine'; o.frequency.value = 1500 + 1500 * Math.min(1, Math.max(0, u)); o.connect(g);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.07, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05); o.start(t); o.stop(t + 0.07);
   }
-  // the small bells when a parcel comes aboard or the nisse is found (steg 295, ui/06d-season-folk.js JULUI): five notes upward
+  // the small bells when a parcel comes aboard or the nisse is found (steg 296, ui/06d-season-folk.js JULUI): five notes upward
   function jingle(){ if (!ac || ac.state !== 'running' || !vol()) return; const t = ac.currentTime + 0.02; [1568, 1976, 2349, 1976, 3136].forEach((f, i) => strike(f, BJELLE, 0.05, t + i * 0.11, 0)); }
   function start(){
     if (started || (!vol() && !musVol())) return;

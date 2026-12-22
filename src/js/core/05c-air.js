@@ -142,7 +142,7 @@ const JULA_VHF = [
 ];
 const julaVhf = (a, b) => JULA.off ? [] : JULA_VHF.filter(q => b >= q[0] && b < q[0] + q[1] && !(a >= q[0]));
 
-// ---- what he drops, where he hides, and the hats (steg 295, Jonas 22.12.2026: «Kjør på med pakke 2») ----
+// ---- what he drops, where he hides, and the hats (steg 296, Jonas 22.12.2026: «Kjør på med pakke 2») ----
 // The parcels: from a trip's nearest moment till the next one there are parcels in the sea along the whole coast, at the same places for
 // every player, and far between (Jonas 22.12.2026: «Sørg for at tettheten mellom pakkene ikke er så tett … folk må ut å seile»): one to a cell of
 // JULP.cell km, kept «edge» of the cell from its sides so no two lie close, at least «shore» km from land and «havn» km from a harbour. The chart

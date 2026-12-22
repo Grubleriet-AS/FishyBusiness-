@@ -218,7 +218,7 @@
       m.box(0, 1.0, 2.6, 0.72, 0.95, 0.6, RED); m.box(0, 1.72, 2.36, 0.4, 0.42, 0.2, [0.92, 0.92, 0.9]); m.box(0, 1.95, 2.6, 0.38, 0.32, 0.38, [0.85, 0.62, 0.5]); m.box(0, 2.24, 2.6, 0.48, 0.1, 0.48, [0.92, 0.92, 0.9]); m.spire(0, 2.32, 2.6, 0.2, 0.5, RED);
       for (const s of [-1, 1]) m.beam([s * 0.36, 1.75, 2.55], [s * 0.3, 1.35, 1.9], 0.1, RED);
       return m.mesh(); };
-    // the parcels (steg 295): a cube of 1 m with ribbons and a bow, in three papers; and the nisse, 1 m tall with his hat, his face to -z, a lantern in his right hand:
+    // the parcels (steg 296): a cube of 1 m with ribbons and a bow, in three papers; and the nisse, 1 m tall with his hat, his face to -z, a lantern in his right hand:
     // standing still, and with his left arm up
     const paper = (k, b) => { const m = MB(); m.box(0, 0, 0, 1, 0.82, 1, k); m.box(0, -0.01, 0, 0.17, 0.85, 1.03, b); m.box(0, -0.01, 0, 1.03, 0.85, 0.17, b); for (const q of [1, -1]) for (const [x, z] of [[1, 0], [0, 1]]){ m.beam([0, 0.84, 0], [x * q * 0.24, 1.06, z * q * 0.24], 0.05, b); m.beam([x * q * 0.24, 1.06, z * q * 0.24], [x * q * 0.3, 0.85, z * q * 0.3], 0.05, b); } return m.mesh(); };
     const nisse = up => { const m = MB(), RD = [0.68, 0.05, 0.05], WH = [0.92, 0.91, 0.87], SK = [0.88, 0.63, 0.5], GR = [0.36, 0.37, 0.4], DK = [0.1, 0.08, 0.07];
@@ -229,7 +229,7 @@
       turn([[0.13, 0.72], [0.155, 0.735], [0.155, 0.765], [0.12, 0.785]], WH); turn([[0.14, 0.77], [0.115, 0.86], [0.075, 0.95, 0.01, 0.02], [0.045, 1.02, 0.04, 0.06], [0.025, 1.02, 0.09, 0.1], [0.012, 0.96, 0.125, 0.12]], RD); turn([[0.005, 0.9, 0.13, 0.12], [0.04, 0.925, 0.13, 0.12], [0.04, 0.955, 0.13, 0.12], [0.005, 0.98, 0.13, 0.12]], WH, 6);
       const arm = (a, b) => { m.beam(a, b, 0.055, GR); m.box(b[0], b[1] - 0.04, b[2], 0.09, 0.09, 0.09, RD); }; arm([0.14, 0.52, 0], [0.29, 0.4, -0.14]); arm([-0.14, 0.52, 0], up ? [-0.32, 0.82, -0.05] : [-0.25, 0.32, -0.06]);
       m.beam([0.29, 0.38, -0.14], [0.29, 0.31, -0.14], 0.012, DK); m.box(0.29, 0.14, -0.14, 0.13, 0.03, 0.13, DK); m.box(0.29, 0.17, -0.14, 0.09, 0.12, 0.09, [1, 0.85, 0.45]); m.box(0.29, 0.28, -0.14, 0.13, 0.03, 0.13, DK); return m.mesh(); };
-    JUM = {tree:T.mesh(), bulbs, star:[0, 7.05, 0], pakke:[paper([0.72, 0.05, 0.07], [0.95, 0.72, 0.2]), paper([0.05, 0.36, 0.18], [0.93, 0.92, 0.86]), paper([0.93, 0.66, 0.12], [0.68, 0.05, 0.07])], nisse:[nisse(false), nisse(true)], sleigh:[0, 1, 2, 3].map(pose), nose:[0, 1.95, -13.95], lamps:[[-0.72, 1.35, 1.35], [0.72, 1.35, 1.35], [0, 2.0, 4.35]], team};
+    JUM = {tree:T.mesh(), bulbs, star:[0, 7.05, 0], pakke:[paper([0.72, 0.05, 0.07], [0.95, 0.72, 0.2]), paper([0.07, 0.5, 0.22], [0.95, 0.93, 0.86]), paper([0.93, 0.66, 0.12], [0.68, 0.05, 0.07])], nisse:[nisse(false), nisse(true)], sleigh:[0, 1, 2, 3].map(pose), nose:[0, 1.95, -13.95], lamps:[[-0.72, 1.35, 1.35], [0.72, 1.35, 1.35], [0, 2.0, 4.35]], team};
   }
   // the free place on a unit's deck for the tree, in its frame: clear of the plant, the silo with its chute (at rest along the quay), the pump and the tank, forward where it
   // is seen from the sea (the crane, the forklift and the ice chute work west of the middle, x < 5); kept on the model
@@ -245,15 +245,15 @@
   // without all of Christmas, twice, the clock held where the sleigh is near. The houses are built anew between, so those rows are not to be read
   if (JULA.maal) setTimeout(function go(){ const W = {skip:{jul:1}}, B = '(bytter)';
     if (active && S.boat) setTimeout(() => prof([[B, {}], ['MED jul', {}], [B, W], ['UTEN jul', W], [B, {}], ['MED jul', {}], [B, W], ['UTEN jul', W]]), 8000); else setTimeout(go, 1000); }, 1000);
-  // ---- the parcels in the sea and the nisse in the harbour (steg 295; core/05c-air.js JULP, ui/06d-season-folk.js JULUI) ----
+  // ---- the parcels in the sea and the nisse in the harbour (steg 296; core/05c-air.js JULP, ui/06d-season-folk.js JULUI) ----
   // The parcels near the boat are asked for once a second. One comes down out of the dark as the sleigh passes, floats with the waves, and is drawn
   // larger the further off it is, so it is a few pixels on a phone within the kilometre; the one just taken goes up in an arc to the deck
   function drawPakker(eye, t, ms, Z){
     if (Math.abs(t - JUV.pkAt) > 1){ JUV.pkAt = t; JUV.pk = tutOn() ? [] : julaPakker(ms, {x:bv.x / 1000, y:bv.z / 1000}, 2.4 * Math.min(2, Z)); }
     JUV.PL.length = 0; const put = (q, x, y, z, s, a) => { const M = chain(model(x - eye[0], y - eye[1], z - eye[2], h2(q.k + 1, Math.round(q.p.x * 1000)) * 6 + a, 0.12 * Math.sin(t * 1.1 + q.p.x * 900), 0.1 * Math.sin(t * 0.9 + q.p.y * 700)), M4.S(s)); drawLit(JUM.pakke[q.k], M); JUV.PL.push([M, Math.hypot(M[12], M[13], M[14]) / Z]); };
-    for (const q of JUV.pk){ const up = (q.land - ms) / 1000; if (up > 7) continue; const x = q.p.x * 1000, z = q.p.y * 1000, d = Math.hypot(x - eye[0], z - eye[2]) / Z, s = clamp(d / 170, 1.25, 6);
-      put(q, x, up > 0 ? up * 24 : seaH(x, z, t) - 0.3 * s, z, s, up > 0 ? up * 2 : 0); }
-    const O = JULA.opp, u = O ? (performance.now() - O.t0) / 1100 : 1; if (u < 1){ JUV.pk = JUV.pk.filter(q => q.id !== O.q.id); const x0 = O.q.p.x * 1000, z0 = O.q.p.y * 1000, e = u * u * (3 - 2 * u); put(O.q, x0 + (bv.x - x0) * e, bv.y + 1.5 * e + 14 * u * (1 - u), z0 + (bv.z - z0) * e, 1.25 - 0.6 * e, u * 5); }
+    for (const q of JUV.pk){ const up = (q.land - ms) / 1000; if (up > 7) continue; const x = q.p.x * 1000, z = q.p.y * 1000, d = Math.hypot(x - eye[0], z - eye[2]) / Z, s = clamp(d / 95, 1.6, 7);
+      put(q, x, up > 0 ? up * 24 : seaH(x, z, t) - 0.38 * s, z, s, up > 0 ? up * 2 : 0); }
+    const O = JULA.opp, u = O ? (performance.now() - O.t0) / 1100 : 1; if (u < 1){ JUV.pk = JUV.pk.filter(q => q.id !== O.q.id); const x0 = O.q.p.x * 1000, z0 = O.q.p.y * 1000, e = u * u * (3 - 2 * u); put(O.q, x0 + (bv.x - x0) * e, bv.y + 1.5 * e + 14 * u * (1 - u), z0 + (bv.z - z0) * e, 1.6 - 0.9 * e, u * 5); }
   }
   // where he hides at the unit U: [x, y, z (m), his height (m)], or null while the houses round are not built yet (nok: he has waited long enough, the map's pack is not coming). Seen from the water in front of the
   // quay: the line there from a camera 9 m up is held against the ground, the houses and the unit's own buildings, and the day draws among the
@@ -267,9 +267,9 @@
     const eyes = [[-22, 16], [0, 24], [22, 16]].map(q => unitW(U, q[0], q[1])), sees = (x, y, z, me) => eyes.reduce((n, e) => { for (let k = 1; k < 25; k++){ const u = k / 25, px = e[0] + (x - e[0]) * u, py = 9 + (y - 9) * u, pz = e[1] + (z - e[1]) * u; if (terrH(px, pz) > py) return n;
       for (const h of T) if (h !== me && py < h[1] && Math.abs((px - h[0]) * h[3] + (pz - h[2]) * h[4]) < h[5] / 2 && Math.abs((pz - h[2]) * h[3] - (px - h[0]) * h[4]) < h[6] / 2) return n;
       const l = unitL(U, px, pz); for (const s of sol) if (py < s[5] && Math.abs(l[0] - s[0]) < s[2] / 2 && Math.abs(l[1] - s[1]) < s[3] / 2) return n; } return n + 1; }, 0);
-    const pick = L => { const m = L.reduce((a, q) => Math.max(a, q[4]), 0), B = m ? L.filter(q => q[4] === m) : []; return B.length ? B.sort((a, b) => a[5] - b[5])[0].slice(0, 4) : null; }, dr = (x, z) => h2(N.r, Math.round(x) * 7 + Math.round(z));
+    const pick = L => { const m = L.reduce((a, q) => Math.max(a, q[4]), 0), B = m > 0 ? L.filter(q => q[4] === m) : []; return B.length ? B.sort((a, b) => a[5] - b[5])[0].slice(0, 4) : null; }, dr = (x, z) => h2(N.r, Math.round(x) * 7 + Math.round(z));
     if (N.k === 'tak'){ const L = [];
-      for (const h of T){ if (!h[7] || Math.hypot(h[0] - U.o[0], h[2] - U.o[1]) > R) continue; const e = h[5] / 2 - 0.7, s = Math.hypot(h[0] + h[3] * e - U.o[0], h[2] + h[4] * e - U.o[1]) < Math.hypot(h[0] - h[3] * e - U.o[0], h[2] - h[4] * e - U.o[1]) ? 1 : -1, x = h[0] + h[3] * e * s, z = h[2] + h[4] * e * s; L.push([x, h[1] - 0.05, z, 1.9, sees(x, h[1] + 1, z, h), dr(x, z)]); }
+      for (const h of T){ if (!h[7] || Math.hypot(h[0] - U.o[0], h[2] - U.o[1]) > R) continue; const e = h[5] / 2 - 0.7, s = Math.hypot(h[0] + h[3] * e - U.o[0], h[2] + h[4] * e - U.o[1]) < Math.hypot(h[0] - h[3] * e - U.o[0], h[2] - h[4] * e - U.o[1]) ? 1 : -1, x = h[0] + h[3] * e * s, z = h[2] + h[4] * e * s; L.push([x, h[1] - 0.05, z, 2.2, sees(x, h[1] + 1, z, h) - (h[1] > 0.08 * (20 + Math.hypot(x - U.o[0], z - U.o[1])) ? 1.5 : 0), dr(x, z)]); }   // (a roof so high that he is over the top of the picture from the boat, only when no lower one is seen)
       const q = pick(L); if (q) return q; N.k = 'brygge'; }
     const L = [], tr = !U.q && julaSpot(U) || [1e3, 1e3];
     for (let x = 6 - g.E; x <= g.E - 1.5; x += 1.5) for (let z = -1.2; z >= -(g.B - 5); z -= 1.5){ let c = 9; for (const s of sol) if (s[5] > QTOP + 0.4) c = Math.min(c, Math.hypot(Math.max(0, Math.abs(x - s[0]) - s[2] / 2), Math.max(0, Math.abs(z - s[1]) - s[3] / 2)));
@@ -282,7 +282,7 @@
       if (!N) JUV.ni = null; else if (W && W.id === N.id && W.day === N.day){ if (N.found && !W.found) W.t0 = t; W.found = N.found; } else JUV.ni = N; const M = JUV.ni; if (M && !M.p){ if (M.t1 == null) M.t1 = t; M.p = julaPlass(M, U, t - M.t1 > 45); } JULA.nis = M && M.p ? M : null; }
     const N = JUV.ni; JUV.nl = null; if (!N || !N.p) return; const [x, y, z, h] = N.p, d = Math.hypot(x - eye[0], y - eye[1], z - eye[2]) / Z; if (d > (N.k === 'fyr' ? 2500 : 900)){ N.s = null; return; }
     // (he turns to the boat; found, he jumps and waves for some seconds, and waves now and then after)
-    const dt = N.found && N.t0 != null ? t - N.t0 : 99, wave = N.found && (dt < 6 || t % 9 < 1.6) && t % 0.6 < 0.3, hd = Math.atan2(bv.x - x, -(bv.z - z)), M = chain(model(x - eye[0], y - eye[1] + (dt < 4 ? 0.5 * h * Math.abs(Math.sin(t * 5)) : 0), z - eye[2], -hd, 0, 0.05 * Math.sin(t * 1.3)), M4.S(h * clamp(d / 260, 1, 4)));
+    const dt = N.found && N.t0 != null ? t - N.t0 : 99, wave = N.found && (dt < 6 || t % 9 < 1.6) && t % 0.6 < 0.3, hd = Math.atan2(bv.x - x, -(bv.z - z)), M = chain(model(x - eye[0], y - eye[1] + (dt < 4 ? 0.5 * h * Math.abs(Math.sin(t * 5)) : 0), z - eye[2], -hd, 0, 0.05 * Math.sin(t * 1.3)), M4.S(h * clamp(d / 130, 1, 5)));
     drawLit(JUM.nisse[wave ? 1 : 0], M); JUV.nl = xf(M, [0.29, 0.23, -0.14]);
     // where he is on the screen (parts of the picture from the upper left corner, and his height), for the tap
     const sc = q => { const w = VP[3] * q[0] + VP[7] * q[1] + VP[11] * q[2] + VP[15]; return w > 0.1 ? [(VP[0] * q[0] + VP[4] * q[1] + VP[8] * q[2] + VP[12]) / w * 0.5 + 0.5, 0.5 - (VP[1] * q[0] + VP[5] * q[1] + VP[9] * q[2] + VP[13]) / w * 0.5] : null; };
@@ -332,7 +332,7 @@
     for (const [M, d, big] of JUV.L) if (!big) put(xf(M, JUM.star), A); draw([1, 0.88, 0.5], 330, 12);
     // a light on each parcel, slowly on and off, and the nisse's lantern
     for (const [M, d] of JUV.PL) if (d < 2600) put(xf(M, [0, 1.12, 0]), A * (0.55 + 0.45 * Math.sin(t * 2.2 + M[12] * 0.01))); draw([1, 0.62, 0.3], 1500, 20);
-    if (JUV.nl){ put(JUV.nl, 0.25 + 0.6 * env.night); draw(W, 420, 14); }
+    if (JUV.nl){ put(JUV.nl, 0.25 + env.night * (0.6 + 0.15 * Math.sin(t * 1.7))); draw(W, 420 + 900 * env.night, 14 + 6 * env.night); }
     const s = JUV.sl;
     if (s && s.a > 0.02){ const M = s.M, k = Math.max(0.35, env.night), a = s.a;
       // the glitter behind him: where he was, a tenth of a second apart, falling and going out
