@@ -90,6 +90,7 @@ serveReported('shop-checkout', async (req) => {
     try {
       r = await firstPage({
         open: async () => { const {data, error} = await admin.from('purchases').select('id').eq('player_id', q.pid).eq('product_id', q.id).eq('status', 'open').limit(1); if (error) throw new Error(error.message); return data && data[0] ? String(data[0].id) : null; },
+        slot: async (sid: string) => { const {data, error} = await admin.rpc('shop_first_slot', {sid}); if (error) throw new Error(error.message); return data === true; },
         retrieve: (sid: string) => stripe.checkout.sessions.retrieve(sid, {expand: ['payment_intent.latest_charge']}),
         create: make,
         // (23505: the account has an open purchase of it already, purchases_first_open; another request of the account came first.
@@ -106,7 +107,9 @@ serveReported('shop-checkout', async (req) => {
     } catch (e){ console.error('stripe', (e as Error).message); return json({error: 'unavailable'}, 502); }
     await told();
     if ('url' in r) return json({url: r.url});
-    return r.stop === 'paid' ? json({error: 'bought'}, 409) : r.stop === 'wait' ? json({error: 'pending'}, 409) : r.stop === 'first' ? json({error: 'first'}, 409) : json({error: 'unavailable'}, 503);
+    // ('busy': Stripe was asked about the open purchase a moment ago, and is not asked again so soon. The game says «try again»)
+    return r.stop === 'paid' ? json({error: 'bought'}, 409) : r.stop === 'wait' ? json({error: 'pending'}, 409) : r.stop === 'first' ? json({error: 'first'}, 409)
+      : r.stop === 'busy' ? json({error: 'unavailable'}, 429) : json({error: 'unavailable'}, 503);
   }
 
   let s: Stripe.Checkout.Session;

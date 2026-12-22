@@ -292,6 +292,16 @@ def main():
         # (the index names the product: a product sold once that it does not know would be sold twice)
         D['idx'] = [jS("select count(*) from public.products where data ? 'first' and id <> 'pakke_start'"), jS("select count(*) from pg_indexes where schemaname = 'public' and indexname = 'purchases_first_open'"),
                     jS("select count(*) from pg_trigger where tgname = 'purchases_first_only' and not tgisinternal")]
+        # (Stripe is asked about an open starter pack at most once in 3 s, shop_first_slot: the reuse of a page writes no purchase, so
+        # shop_quote's 30 an hour does not count it. A clock of its own, first_at: the game's own questions about a purchase, verify
+        # at the start and every 30 s, do not hold a tap on «Kjøp» back. user_01JUL6's page cs_jdo is open, user_01JUL2's cs_jd0 is paid)
+        def jSl(q, role='service_role'):
+            try: return sql(q, None, role)
+            except RuntimeError: return 'ERR'
+        D['slot'] = [jSl("select public.shop_verify_slot('cs_jdo', 'user_01JUL6')"), jSl("select public.shop_first_slot('cs_jdo')"), jSl("select public.shop_first_slot('cs_jdo')"), jSl("select public.shop_verify_slot('cs_jdo', 'user_01JUL6')")]
+        jSl("update public.purchases set first_at = now() - interval '4 seconds' where id = 'cs_jdo'", None)
+        D['slot'] += [jSl("select public.shop_first_slot('cs_jdo')"), jSl("select public.shop_first_slot('cs_jd0')"), jSl("select public.shop_first_slot('cs_finnes_ikke')"),
+                      jSl("select public.shop_first_slot('cs_jdo')", 'authenticated'), jSl("select public.shop_first_slot('cs_jdo')", 'anon')]
         # Juleflagget (steg 271, 20261222100000_juleflagg.sql; Jonas 21.12.2026): the Christmas flag is the account's when it has opened
         # six hatches, given by the server at the sixth (a trigger on jul_luker) and to those who had six when the file was run; no one
         # else has it, it is not sold, and the others see it on the boat only of an account that owns it, with or without the flags
@@ -330,6 +340,7 @@ def main():
         print(ok(D['again'] == [False, 'cs_jf0', False, False, False, True]), 'Startpakken: a page left open is still the one page and the pack still sold; after a page that ran out, and after a payment that failed, a new page can be begun (and no second beside it)', D['again'])
         print(ok(D['late'] == ['t', 'f', 'f', '1/49', PACK, True] and D['ranout'] == ['t', 'f', '1/49', PACK]), 'Startpakken: a confirmation that comes again, and again, books nothing more; one that comes for a page held as run out is delivered, once', D['late'], D['ranout'])
         print(ok(D['other'] == [False, False, 't', 't', '2'] and D['idx'] == ['0', '1', '1']), 'Startpakken: another product is sold as before (two pages open at once, both paid, both delivered), and the index and the trigger know every product sold once', D['other'], D['idx'])
+        print(ok(D['slot'] == ['ask', 't', 'f', 'wait', 't', 'f', 'f', 'ERR', 'ERR']), 'Startpakken: Stripe is asked about an open purchase at most once in 3 s by a request for its page (shop_first_slot: yes right after verify has asked, then no; yes again after 3 s), never about one that is paid or unknown, verify keeps its own clock, and only the service role may ask', D['slot'])
         print(ok(D['after'] == [True, '0'] and D['race'] == [0, True, 'cs_jk0:paid', 'f', '1/49', PACK]), 'Startpakken: a purchase begun after the pack is paid is refused by the database, also when the payment is booked by another connection in the same moment: one pack for 49 kr', D['after'], D['race'])
         print(ok(JU['date'] == 1 and JU['jq'] == ['pakke_jul', 249] and JU['jover'] == [True, False] and JU['jpaid'] == 'haillx5,skip:s24x1,trim:t24x1'), 'Romjula: the Christmas edition is quoted at 249 kr till its end and refused from it while Sjøværspakken is sold, and one begun before the end and paid after gives 5 haill, Turbotrim t24 and Skippertak s24', JU['date'], JU['jq'], JU['jover'], JU['jpaid'])
         print(ok(JU['out'] == ['date'] * 3 and JU['gi'] == DAYS and JU['two'] == ['open', 'open']), 'Romjula: a hatch is opened on each of the nine dates with the gift of the plan, never on another date, and never twice', JU['out'], JU['gi'], JU['two'])

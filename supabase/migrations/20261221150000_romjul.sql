@@ -23,8 +23,17 @@
 --                       by an account that has paid for something is refused («not a first purchase»). shop_quote is asked before
 --                       the page is made at Stripe, and a payment booked in between (the account's other page, paid on another
 --                       device) would else leave a new page open beside the paid one. A trigger after the insert: the index above
---                       makes the insert wait for a booking that is under way, and the trigger then sees it. Only the starter
+--                       makes the insert wait for a booking of the account's own starter pack that is under way, and the
+--                       trigger then sees it. (A booking of another product in the same moment is not waited for: the pack is
+--                       then begun as shop_quote allowed a moment before, and is still one per account.) Only the starter
 --                       pack's rows reach it (its «when»); every other purchase is written as before
+--   shop_first_slot(sid)  true when Stripe may be asked now about an open purchase: at most once every 3 s per purchase.
+--                       shop-checkout asks Stripe about the account's open starter pack to hand its page out again (firstPage,
+--                       supabase/functions/_shared/forstekjop.mjs), and that writes no purchase, so shop_quote's 30 an hour
+--                       does not count it: without this a request sent in a loop would ask Stripe each time. A clock of its own
+--                       (purchases.first_at), not verify's (verify_at, shop_verify_slot, 20261118180000_kjop_verify.sql): the
+--                       game asks verify about a purchase begun at its start and every 30 s, and a tap on «Kjøp» right after one
+--                       of those must not be told to wait. Only shop-checkout calls it (the service role)
 --   jul_luker           the hatches an account has opened, one row each. Row level security on and no policy: only the functions
 --                       below read and write it (steg 271 reads it for the Christmas flag at six hatches)
 --   jul_gave(dag)       what the hatch of a date gives: the product and the grant's data, or null for a date with no hatch. The
@@ -78,6 +87,18 @@ end $$;
 revoke all on function public.purchases_first_only() from public, anon, authenticated;
 drop trigger if exists purchases_first_only on public.purchases;
 create trigger purchases_first_only after insert on public.purchases for each row when (new.product_id = 'pakke_start') execute function public.purchases_first_only();
+
+alter table public.purchases add column if not exists first_at timestamptz;
+
+create or replace function public.shop_first_slot(sid text) returns boolean
+language plpgsql security definer set search_path = public as $$
+begin
+  update purchases set first_at = now()
+   where id = shop_first_slot.sid and status = 'open' and (first_at is null or first_at < now() - interval '3 seconds');
+  return found;
+end $$;
+revoke all on function public.shop_first_slot(text) from public, anon, authenticated;
+grant execute on function public.shop_first_slot(text) to service_role;
 
 create table if not exists public.jul_luker (
   player_id text not null references public.players(id) on delete cascade, dag date not null,
