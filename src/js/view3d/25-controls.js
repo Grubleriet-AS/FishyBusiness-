@@ -272,7 +272,7 @@
     // came out, so a change in meshRows can be shown to give the same mesh)
     glMB:() => Math.round((GLMEM.b + GLMEM.t) / 1048576),
     initT:() => INITT,   // (O6: ms per stage of the 3D view's start, with t0 and t1 its start and end; ui/11-boot.js boot3dShown)
-    _debug:{get bv(){ return bv; }, get flk(){ return FLK; }, wlOf,
+    _debug:{get bv(){ return bv; }, get flk(){ return FLK; }, wlOf, cloth(shape, ph, w){ const a = new Float32Array(FW * FH * 18); (shape === 'nisse' ? clothNisse : clothInto)(a, ph, w); return Array.from(a); },
       // (O0, tests/modellnaer.py: the own boat's type drawn, and the near boats' types with whether each has her model or the far box)
       get vt(){ return vtype(); }, get npcK(){ return npcNow.map(n => [npcType(n), !!n.K, n.M ? Math.round(Math.hypot(n.M[12], n.M[14])) : null]); },
       // (steg 182, tests/fugletest.py: the camera on a point, P [x, y, z] world metres, from yaw (radians, grid, absolute); null lets go)

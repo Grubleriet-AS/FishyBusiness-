@@ -1403,14 +1403,16 @@ const TI_RULE = ['Fangst over kvoten inndras ved levering; var den ikke tilsikte
   'Catch over the quota is confiscated at the landing; if it was not intended, you get 20% of its value as compensation for landing it (not for mackerel). If you fish where the species is at least half of the fish after its quota is full, the catch is intended and is confiscated without compensation; nets, lines and pots count by how it was when they were set.'];
 // what a marked catch is, where the hold list, the quay and the landing note name it
 const TI_WHY = ['tilsiktet over kvoten: fisket der arten var minst halvparten av fisken etter at kvoten for den var full', 'intended over the quota: fished where the species was at least half of the fish after its quota was full'];
-// the species a catch at p would be taken on purpose now (as setIntent), kept a game minute for the vessel, the place (50 m) and the hold
+// the species a catch at p would be taken on purpose now (as setIntent), kept a game minute for the vessel, the place (50 m) and the hold.
+// The warning only: not those § 3 leaves out of the compensation (CONF_NOPAY: mackerel, herring, king crab), confiscated without it
+// wherever they are taken (tilbakemelding #1636: «Kvoten for makrell er full …» stood over the chart, also with gear that takes none)
 let TI_HERE = null;
 function tiHere(p, H){
   if (!p) return [];
   const T = TI_HERE;
   if (T && T.S === S && T.v === S.cur && T.t === S.t && T.n === S.hold.length && dist(T.p, p) <= 0.05) return T.sp;
   let sp = [];
-  try { sp = tiMain(p, H).filter(x => tiFull(x, 1, H, {p, gear:'juksa'})); } catch (e){ sp = []; }
+  try { sp = tiMain(p, H).filter(x => !CONF_NOPAY.includes(x) && tiFull(x, 1, H, {p, gear:'juksa'})); } catch (e){ sp = []; }
   TI_HERE = {S, v:S.cur, t:S.t, n:S.hold.length, p:{x:p.x, y:p.y}, sp};
   return sp;
 }

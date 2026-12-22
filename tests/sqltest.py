@@ -105,6 +105,8 @@ def main():
             if os.environ.get('SQL_PKB') == '0' and m.endswith('_poker_bord.sql'): continue   # (Puben 2 P4: the table's checks seen red without the file)
             if os.environ.get('SQL_STAKK') == '0' and m.endswith('_poker_bordstakk.sql'): continue   # (table stakes and the check on time, 09.12.2026: seen red without the file)
             if (os.environ.get('SQL_BW') == '0' and m.endswith('_blackweek.sql')) or (os.environ.get('SQL_BW') in ('0', 'lop') and m.endswith('_lop_trim.sql')): continue   # (Black Week: its checks seen red without the file; SQL_BW=lop leaves out only the race's trim)
+            if os.environ.get('SQL_JUL') == '0' and m.endswith('_romjul.sql'): continue   # (steg 270, romjula: its checks seen red without the file)
+            if os.environ.get('SQL_JULF') == '0' and m.endswith('_juleflagg.sql'): continue   # (steg 271, the Christmas flag: its checks seen red without the file)
             p = run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', m)
             print(ok(p.returncode == 0), 'the migration runs on PostgreSQL:', os.path.basename(m), p.stderr.strip()[-300:] if p.returncode else '')
             if p.returncode: return
@@ -189,6 +191,168 @@ def main():
               'Black Week: the pack is quoted at 499 kr while it lasts, and a paid pack gives 10 haill, Turbotrim t72 and Skippertak s72', {k: BW['quote'].get(k) for k in ('id', 'price_nok', 'err')}, BW['paid'])
         print(ok(BW['bad'] is False and BW['badN'] == '1/0'), 'Black Week: an end that cannot be read gives no gift and does not stop a new account from coming in', BW['bad'], BW['badN'])
         print(ok(BW['after'] == ['0', True, False, '1', '1']), 'Black Week: from the end a new account gets no gift and the pack is refused, the other products are sold, and the gifts given stay', BW['after'])
+        # Romjula 2026 (steg 270, 20261221150000_romjul.sql, docs/planer/romjul.md): the starter pack is sold to an account that has never
+        # paid and refused after its first paid purchase (a refunded one counts), and gives 2 haill, a trim, a Skippertak and the yard
+        # done now; the Christmas edition is sold till its end and gives 5 haill; a hatch is opened once on its own date and on no other
+        # date, each gives the gift of the plan marked as a gift, the flags of 29.12 as an entitlement too; a guest opens none; the
+        # game is told the hatches and whether the starter pack can be bought; and nobody calls the inner function from outside.
+        # The dates are the file's own: the checks give the date themselves (jul_luke_gi) and move the pack's end round their «now»
+        JF = os.path.join(ROOT, 'supabase', 'migrations', '20261221150000_romjul.sql'); JS = open(JF, encoding='utf-8').read() if os.path.exists(JF) and os.environ.get('SQL_JUL') != '0' else ''
+        J0 = {'sub': 'user_01JUL0', 'role': 'authenticated'}; J1 = {'sub': 'user_01JUL1', 'role': 'authenticated'}; JG = {'sub': '9a1c2a3e-0000-4000-8000-0000000000c8', 'role': 'authenticated', 'is_anonymous': True}
+        jQ = lambda prod, who: sql("select public.shop_quote('%s')" % prod, who, 'authenticated', expect_err=True)[0]
+        # (one call each, for opening a hatch is not to be asked twice; a function that is not there, the file left out, answers an error)
+        def jJ(q, who=None, role=None):
+            try: return json.loads(sql(q, who, role) or 'null') or {}
+            except RuntimeError as e: return {'err': str(e)[-80:]}
+        def jS(q):
+            try: return sql(q)
+            except RuntimeError: return ''
+        jEnd = lambda iso: sql("update public.products set data = jsonb_set(data, '{until}', to_jsonb('%s'::text)) where id = 'pakke_jul'" % iso, expect_err=True)
+        jGr = lambda sid: jS("select coalesce(string_agg(x, ',' order by x), '') from (select (data ->> 'give') || coalesce(':' || (data ->> 'k'), '') || 'x' || count(*) x from public.grants where purchase_id = '%s' group by data ->> 'give', data ->> 'k') y" % sid)
+        # (the Black Week checks above ran that file again, and with it the shop_quote of before: this file again, twice, as a release
+        # runs them in order; it is safe to run again)
+        if JS:
+            for _ in (1, 2): sql(JS)
+        JU = {'date': JS.count('2027-01-01T23:00:00Z')}
+        JD = [{'sub': 'user_01JUL%d' % i, 'role': 'authenticated'} for i in (2, 3, 4, 5, 6, 7)]   # (the accounts of the double-purchase checks below)
+        for w in [J0, J1, JG] + JD: sql("select public.tm_hello('{}')", w, 'authenticated')
+        JU['st0'] = [jJ("select public.tilbud_state()", w, 'authenticated').get('start') for w in (J0, JG)]
+        q = jJ("select public.shop_quote('pakke_start')", J0, 'authenticated'); JU['q'] = [q.get('id'), q.get('price_nok')]
+        # (a purchase begun and not paid does not close the offer; the paid one does, and a refund does not open it again)
+        sql("insert into public.purchases (id, player_id, product_id, amount_nok, status, data) values ('cs_jst1', 'user_01JUL0', 'pakke_start', 49, 'open', '{\"boat\":\"v1\"}') on conflict do nothing", expect_err=True)
+        JU['open'] = jQ('pakke_start', J0)
+        sql("select public.shop_paid('cs_jst1', 'pi_jst1')", expect_err=True); JU['paid'] = jGr('cs_jst1')
+        JU['yard'] = jS("select coalesce((select data::text from public.grants where purchase_id = 'cs_jst1' and data ->> 'give' = 'yard'), '')")
+        JU['after'] = [jQ('pakke_start', J0), jQ('trim_24', J0), jQ('pakke_start', J1), jJ("select public.tilbud_state()", J0, 'authenticated').get('start'), jJ("select public.tilbud_state()", J1, 'authenticated').get('start')]
+        sql("select public.shop_refund('pi_jst1')", expect_err=True); JU['ref'] = jQ('pakke_start', J0)
+        jEnd('2099-01-01T00:00:00Z'); q = jJ("select public.shop_quote('pakke_jul')", J1, 'authenticated'); JU['jq'] = [q.get('id'), q.get('price_nok')]
+        sql("insert into public.purchases (id, player_id, product_id, amount_nok, status, data) values ('cs_jjul', 'user_01JUL1', 'pakke_jul', 249, 'open', '{\"boat\":\"v1\"}') on conflict do nothing", expect_err=True)
+        jEnd('2000-01-01T00:00:00Z'); JU['jover'] = [jQ('pakke_jul', J1), jQ('pakke_sesong', J1)]
+        sql("select public.shop_paid('cs_jjul', 'pi_jjul')", expect_err=True); JU['jpaid'] = jGr('cs_jjul')   # (begun before the end, paid after: delivered)
+        jEnd('2027-01-01T23:00:00Z')
+        # the hatches: every date of the plan, the days round them, and a second opening
+        DAYS = {'2026-12-24': 'trim_2', '2026-12-25': 'haill', '2026-12-26': 'skip_2', '2026-12-27': 'verft_na', '2026-12-28': 'trim_2', '2026-12-29': 'des_flagg', '2026-12-30': 'skip_2', '2026-12-31': 'haill', '2027-01-01': 'trim_2'}
+        gi = lambda d, who='user_01JUL1': jJ("select public.jul_luke_gi('%s', '%s')" % (who, d))
+        JU['out'] = [gi(d).get('why') for d in ('2026-12-23', '2027-01-02', '2025-12-24')]
+        JU['gi'] = {d: gi(d).get('product') for d in DAYS}; JU['two'] = [gi(d).get('why') for d in ('2026-12-24', '2026-12-29')]
+        JU['gr'] = jS("select coalesce(string_agg((data ->> 'jul') || '=' || product_id || ':' || (data ->> 'give') || ':' || (data ->> 'comp'), ',' order by data ->> 'jul'), '') from public.grants where player_id = 'user_01JUL1' and data ? 'jul'")
+        JU['ent'] = sql("select coalesce(string_agg(product_id || '/' || source, ',' order by product_id), '') from public.entitlements where player_id = 'user_01JUL1'")
+        t = jJ("select public.tilbud_state()", J1, 'authenticated'); JU['tl'] = t.get('luker'); JU['tdag'] = t.get('dag')
+        st = jJ("select public.shop_state()", J1, 'authenticated'); JU['ss'] = [sorted(g['data'].get('jul') for g in st.get('list', []) if g['data'].get('jul') and g['data'].get('comp')), 'des_flagg' in st.get('owned', [])]
+        JU['lop'] = jS("select public.lop_trim('user_01JUL1')")   # (the race's speed guard knows the Turbotrim of a hatch)
+        # today's hatch, the date the server's own in Norwegian time: opened on a date of the calendar, refused on any other; a guest never; and the inner function is not the player's to call
+        import datetime, zoneinfo
+        today = datetime.datetime.now(zoneinfo.ZoneInfo('Europe/Oslo')).date().isoformat()
+        r = jJ("select public.jul_luke()", J0, 'authenticated'); JU['now'] = [JU['tdag'] == today, r.get('ok') is True and r.get('dag') == today if today in DAYS else r.get('why') == 'date']
+        JU['guest'] = jJ("select public.jul_luke()", JG, 'authenticated').get('why')
+        JU['deny'] = [sql("select public.jul_luke_gi('user_01JUL0', '2026-12-25')", J0, 'authenticated', expect_err=True)[0], sql("select count(*) from public.jul_luker", J0, 'authenticated', expect_err=True)[0], sql("select public.jul_luke()", None, 'anon', expect_err=True)[0]]
+        # One starter pack per account (Jonas 21.12.2026, after Codex paid two pages opened at once on one account in a local PostgreSQL:
+        # 98 kr and the content twice): an account has one page for it open at a time (purchases_first_open), so a second request gets
+        # the same page again (shop-checkout, _shared/forstekjop.mjs firstPage; tests/unit/forstekjop.test.mjs) and a page is paid once.
+        #   two pages: the second purchase begun while the first is open is refused, and a confirmation for each id books one pack
+        #   at once from two devices: two connections that insert in the same moment leave one page
+        #   again after a page that ran out or a payment that failed; a page left (cancelled) is still the one page, and still sold
+        #   confirmations late and again: booked once; one for a page held as run out is still delivered (nobody pays for nothing)
+        #   paid while a request is on its way: a purchase begun after the account's pack is paid is refused by the database itself
+        #     (purchases_first_only), also when the payment is booked in the same moment by another connection, for shop_quote was
+        #     asked before it and said yes
+        #   other products as before: two pages of one product open at once, both paid, both delivered; and another account its own
+        jIns = lambda sid, who, prod='pakke_start', kr=49: sql("insert into public.purchases (id, player_id, product_id, amount_nok, status, data) values ('%s', '%s', '%s', %d, 'open', '{\"boat\":\"v1\"}')" % (sid, who, prod, kr), expect_err=True)[0]
+        jPay = lambda sid: jS("select public.shop_paid('%s', 'pi_%s')" % (sid, sid))
+        jHas = lambda who: [jS("select count(*) || '/' || coalesce(sum(amount_nok), 0) from public.purchases where player_id = '%s' and product_id = 'pakke_start' and paid_at is not null" % who),
+                            jS("select coalesce(string_agg(x, ',' order by x), '') from (select (data ->> 'give') || coalesce(':' || (data ->> 'k'), '') || 'x' || count(*) x from public.grants where player_id = '%s' and product_id = 'pakke_start' group by data ->> 'give', data ->> 'k') y" % who)]
+        PACK = 'haillx2,skip:s8x1,trim:t8x1,yardx1'
+        D = {'two': [jIns('cs_jd0', 'user_01JUL2'), jIns('cs_jd1', 'user_01JUL2'), jIns('cs_jdo', 'user_01JUL6')]}
+        D['twoN'] = jS("select count(*) from public.purchases where player_id = 'user_01JUL2' and status = 'open'")
+        D['twoPay'] = [jPay('cs_jd0'), jPay('cs_jd1'), jPay('cs_jd0')] + jHas('user_01JUL2')
+        D['twoQ'] = jQ('pakke_start', JD[0])
+        # (two connections: the first holds its insert open for a second and a half, the second comes in 0.4 s later and must wait for it)
+        one = lambda q: subprocess.Popen(['psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-qAt', '-c', q], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        row = "insert into public.purchases (id, player_id, product_id, amount_nok, status) values ('%s', 'user_01JUL3', 'pakke_start', 49, 'open')"
+        a = one("begin; " + row % 'cs_je0' + "; select pg_sleep(1.5); commit;"); time.sleep(0.4); b = one(row % 'cs_je1')
+        a.communicate(); b.communicate()
+        D['sim'] = [a.returncode, b.returncode != 0, jS("select count(*) from public.purchases where player_id = 'user_01JUL3' and status = 'open'")]
+        D['simPay'] = [jPay('cs_je0'), jPay('cs_je1')] + jHas('user_01JUL3')
+        # (again: the page left is the one open; run out, a new one; a payment that failed, a new one; paid, and the confirmations again)
+        D['again'] = [jIns('cs_jf0', 'user_01JUL4'), jS("select string_agg(id, ',') from public.purchases where player_id = 'user_01JUL4' and product_id = 'pakke_start' and status = 'open'"), jQ('pakke_start', JD[2])]
+        jS("select public.shop_ended('cs_jf0', 'expired')"); D['again'] += [jIns('cs_jf1', 'user_01JUL4')]
+        jS("select public.shop_ended('cs_jf1', 'failed')"); D['again'] += [jIns('cs_jf2', 'user_01JUL4'), jIns('cs_jf3', 'user_01JUL4')]
+        D['late'] = [jPay('cs_jf2'), jPay('cs_jf2'), jPay('cs_jf2')] + jHas('user_01JUL4') + [jQ('pakke_start', JD[2])]
+        # (paid, and a purchase begun after it: refused by the database, whatever shop_quote said a moment before; and booked in the
+        # same moment: the payment's connection holds its booking open, the new purchase waits for it and is refused when it is in)
+        D['after'] = [jIns('cs_jf4', 'user_01JUL4'), jS("select count(*) from public.purchases where player_id = 'user_01JUL4' and status = 'open'")]
+        jIns('cs_jk0', 'user_01JUL7')
+        a = one("begin; select public.shop_paid('cs_jk0', 'pi_cs_jk0'); select pg_sleep(1.5); commit;"); time.sleep(0.4); b = one(row.replace('user_01JUL3', 'user_01JUL7') % 'cs_jk1')
+        a.communicate(); b.communicate()
+        D['race'] = [a.returncode, b.returncode != 0, jS("select coalesce(string_agg(id || ':' || status, ',' order by id), '') from public.purchases where player_id = 'user_01JUL7'"), jPay('cs_jk1')] + jHas('user_01JUL7')
+        jIns('cs_jg0', 'user_01JUL5'); jS("select public.shop_ended('cs_jg0', 'expired')"); D['ranout'] = [jPay('cs_jg0'), jPay('cs_jg0')] + jHas('user_01JUL5')
+        # (the other products: two pages of one product at once, as before, and both delivered)
+        D['other'] = [jIns('cs_jh0', 'user_01JUL5', 'trim_24', 99), jIns('cs_jh1', 'user_01JUL5', 'trim_24', 99), jPay('cs_jh0'), jPay('cs_jh1'),
+                      jS("select count(*) from public.grants where player_id = 'user_01JUL5' and product_id = 'trim_24'")]
+        # (the index names the product: a product sold once that it does not know would be sold twice)
+        D['idx'] = [jS("select count(*) from public.products where data ? 'first' and id <> 'pakke_start'"), jS("select count(*) from pg_indexes where schemaname = 'public' and indexname = 'purchases_first_open'"),
+                    jS("select count(*) from pg_trigger where tgname = 'purchases_first_only' and not tgisinternal")]
+        # (Stripe is asked about an open starter pack at most once in 3 s, shop_first_slot: the reuse of a page writes no purchase, so
+        # shop_quote's 30 an hour does not count it. A clock of its own, first_at: the game's own questions about a purchase, verify
+        # at the start and every 30 s, do not hold a tap on «Kjøp» back. user_01JUL6's page cs_jdo is open, user_01JUL2's cs_jd0 is paid)
+        def jSl(q, role='service_role'):
+            try: return sql(q, None, role)
+            except RuntimeError: return 'ERR'
+        D['slot'] = [jSl("select public.shop_verify_slot('cs_jdo', 'user_01JUL6')"), jSl("select public.shop_first_slot('cs_jdo')"), jSl("select public.shop_first_slot('cs_jdo')"), jSl("select public.shop_verify_slot('cs_jdo', 'user_01JUL6')")]
+        jSl("update public.purchases set first_at = now() - interval '4 seconds' where id = 'cs_jdo'", None)
+        D['slot'] += [jSl("select public.shop_first_slot('cs_jdo')"), jSl("select public.shop_first_slot('cs_jd0')"), jSl("select public.shop_first_slot('cs_finnes_ikke')"),
+                      jSl("select public.shop_first_slot('cs_jdo')", 'authenticated'), jSl("select public.shop_first_slot('cs_jdo')", 'anon')]
+        # Juleflagget (steg 271, 20261222100000_juleflagg.sql; Jonas 21.12.2026): the Christmas flag is the account's when it has opened
+        # six hatches, given by the server at the sixth (a trigger on jul_luker) and to those who had six when the file was run; no one
+        # else has it, it is not sold, and the others see it on the boat only of an account that owns it, with or without the flags
+        F = {}; FA, FB, FC = [{'sub': 'user_01JUL' + c, 'role': 'authenticated'} for c in 'ABC']
+        for w in (FA, FB, FC): sql("select public.tm_hello('{}')", w, 'authenticated')
+        fEnt = lambda who: jS("select coalesce(string_agg(product_id || '/' || coalesce(source, ''), ',' order by product_id), '') from public.entitlements where player_id = '%s'" % who)
+        def fLiv(w, code):
+            sql("select public.pos_put(850, 350, 90, 7, 'sailing', 'Jul', 'trebat', 'h:gul;%s;m:T.1.LK')" % code, w, 'authenticated', expect_err=True)
+            return jS("select liv from public.presence where player_id = '%s'" % w['sub'])
+        F['prod'] = jS("select kind || '|' || price_nok || '|' || active || '|' || (data ->> 'k') from public.products where id = 'des_julflagg'"); F['quote'] = jQ('des_julflagg', FA)
+        # (five hatches, none of them the flags' own of 29.12: no flag, and the others are not shown one)
+        F['five'] = [gi(d, 'user_01JULA').get('ok') for d in ('2026-12-24', '2026-12-25', '2026-12-26', '2026-12-27', '2026-12-28')] + [fEnt('user_01JULA'), fLiv(FA, 'f:JUL.nisse')]
+        # (the sixth: the flag, once, and the seventh changes nothing; the game is told with what the account owns; the others see the
+        # Christmas flag, and no nation's flag or house flag with it)
+        F['six'] = [gi('2026-12-30', 'user_01JULA').get('ok'), fEnt('user_01JULA'), gi('2026-12-31', 'user_01JULA').get('ok'), fEnt('user_01JULA')]
+        F['told'] = ['des_julflagg' in jJ("select public.tm_hello('{}')", FA, 'authenticated').get('owned', []), 'des_julflagg' in jJ("select public.shop_state()", FA, 'authenticated').get('owned', [])]
+        F['seen'] = [fLiv(FA, 'f:JUL.nisse'), fLiv(FA, 'f:JUL.rekt'), fLiv(FA, 'f:SE.vimpel'), fLiv(FA, 'f:LOGO.rekt')]
+        # (the flags alone, the hatch of 29.12: a nation's flag and not the Christmas flag; an account with neither is shown with none)
+        F['flagg'] = [gi('2026-12-29', 'user_01JULB').get('ok'), fEnt('user_01JULB'), fLiv(FB, 'f:JUL.nisse'), fLiv(FB, 'f:SE.vimpel'), fLiv(FC, 'f:JUL.nisse;f:SE.rekt')]
+        F['deny'] = [sql("select public.jul_flagg()", FA, 'authenticated', expect_err=True)[0], jS("select count(*) from pg_trigger where tgname = 'jul_flagg' and not tgisinternal")]
+        # (those who had six before the file was run: their rows taken away, as it was before the file, and the file run again, twice)
+        jS("delete from public.entitlements where product_id = 'des_julflagg'"); F['gone'] = fEnt('user_01JULA')
+        jfMig = os.path.join(ROOT, 'supabase', 'migrations', '20261222100000_juleflagg.sql')
+        F['run'] = [run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', jfMig).returncode for _ in (0, 1)] if os.environ.get('SQL_JULF') != '0' else []
+        F['back'] = [fEnt('user_01JULA'), fEnt('user_01JULB'), fEnt('user_01JULC'), jS("select coalesce(string_agg(player_id, ',' order by player_id), '') from public.entitlements where product_id = 'des_julflagg'")]
+        F['seen2'] = fLiv(FA, 'f:JUL.nisse')
+        sql("delete from public.grants where player_id in ('user_01JULA', 'user_01JULB', 'user_01JULC'); delete from public.players where id in ('user_01JULA', 'user_01JULB', 'user_01JULC')")
+        jIds = "('user_01JUL0', 'user_01JUL1', 'user_01JUL2', 'user_01JUL3', 'user_01JUL4', 'user_01JUL5', 'user_01JUL6', 'user_01JUL7', '%s')" % JG['sub']
+        sql("delete from public.grants where player_id in %s; delete from public.purchases where id in ('cs_jst1', 'cs_jjul') or player_id in %s; delete from public.players where id in %s" % (jIds, jIds, jIds))
+        print(ok(JU['st0'] == [True, False] and JU['q'] == ['pakke_start', 49] and JU['open'] is False), 'Romjula: the starter pack is quoted at 49 kr for an account that has never paid, also with a purchase begun and not paid, and the game is told it can be bought (a guest: not)', JU['st0'], JU['q'], JU['open'])
+        print(ok(JU['paid'] == 'haillx2,skip:s8x1,trim:t8x1,yardx1' and json.loads(JU['yard'] or '{}') == {'give': 'yard', 'boat': 'v1'}), 'Romjula: a paid starter pack gives 2 haill, Turbotrim t8, Skippertak s8 and the yard done now for the boat it was bought on', JU['paid'], JU['yard'])
+        print(ok(JU['after'] == [True, False, False, False, True] and JU['ref'] is True), 'Romjula: after its first paid purchase the account is refused the starter pack (also after a refund) and told so, the other products are sold, and another account can still buy it', JU['after'], JU['ref'])
+        print(ok(D['two'] == [False, True, False] and D['twoN'] == '1' and D['twoPay'] == ['t', 'f', 'f', '1/49', PACK] and D['twoQ'] is True),
+              'Startpakken: a second page begun while one is open on the account is refused (another account has its own), a confirmation for each of the two ids books one pack for 49 kr, and the account is then refused it', D['two'], D['twoN'], D['twoPay'], D['twoQ'])
+        print(ok(D['sim'] == [0, True, '1'] and D['simPay'][2:] == ['1/49', PACK] and sorted(D['simPay'][:2]) == ['f', 't']), 'Startpakken: two connections that begin a purchase in the same moment leave one page, and one pack for 49 kr when both ids are confirmed', D['sim'], D['simPay'])
+        print(ok(D['again'] == [False, 'cs_jf0', False, False, False, True]), 'Startpakken: a page left open is still the one page and the pack still sold; after a page that ran out, and after a payment that failed, a new page can be begun (and no second beside it)', D['again'])
+        print(ok(D['late'] == ['t', 'f', 'f', '1/49', PACK, True] and D['ranout'] == ['t', 'f', '1/49', PACK]), 'Startpakken: a confirmation that comes again, and again, books nothing more; one that comes for a page held as run out is delivered, once', D['late'], D['ranout'])
+        print(ok(D['other'] == [False, False, 't', 't', '2'] and D['idx'] == ['0', '1', '1']), 'Startpakken: another product is sold as before (two pages open at once, both paid, both delivered), and the index and the trigger know every product sold once', D['other'], D['idx'])
+        print(ok(D['slot'] == ['ask', 't', 'f', 'wait', 't', 'f', 'f', 'ERR', 'ERR']), 'Startpakken: Stripe is asked about an open purchase at most once in 3 s by a request for its page (shop_first_slot: yes right after verify has asked, then no; yes again after 3 s), never about one that is paid or unknown, verify keeps its own clock, and only the service role may ask', D['slot'])
+        print(ok(D['after'] == [True, '0'] and D['race'] == [0, True, 'cs_jk0:paid', 'f', '1/49', PACK]), 'Startpakken: a purchase begun after the pack is paid is refused by the database, also when the payment is booked by another connection in the same moment: one pack for 49 kr', D['after'], D['race'])
+        print(ok(JU['date'] == 1 and JU['jq'] == ['pakke_jul', 249] and JU['jover'] == [True, False] and JU['jpaid'] == 'haillx5,skip:s24x1,trim:t24x1'), 'Romjula: the Christmas edition is quoted at 249 kr till its end and refused from it while Sjøværspakken is sold, and one begun before the end and paid after gives 5 haill, Turbotrim t24 and Skippertak s24', JU['date'], JU['jq'], JU['jover'], JU['jpaid'])
+        print(ok(JU['out'] == ['date'] * 3 and JU['gi'] == DAYS and JU['two'] == ['open', 'open']), 'Romjula: a hatch is opened on each of the nine dates with the gift of the plan, never on another date, and never twice', JU['out'], JU['gi'], JU['two'])
+        print(ok(JU['gr'] == ','.join('%s=%s:%s:true' % (d, p_, {'trim_2': 'trim', 'haill': 'haill', 'skip_2': 'skip', 'verft_na': 'yard', 'des_flagg': 'cos'}[p_]) for d, p_ in sorted(DAYS.items())) and JU['ent'] == 'des_flagg/jul:2026-12-29,des_julflagg/jul:6'),
+              'Romjula: each hatch is one grant with no purchase, marked as a gift and with its date, the flags of 29.12 are an entitlement too, and so is the Christmas flag for the account that opened them all (steg 271)', JU['gr'], JU['ent'])
+        print(ok(F['prod'] == 'skin|0|false|julflagg' and F['quote'] is True and F['five'] == [True] * 5 + ['', 'h:gul;m:T.1.LK']), 'Juleflagget: the product is a skin that is not sold, and an account with five hatches has no flag and is shown with none', F['prod'], F['quote'], F['five'])
+        print(ok(F['six'] == [True, 'des_julflagg/jul:6', True, 'des_julflagg/jul:6'] and F['told'] == [True, True]), 'Juleflagget: the sixth hatch gives the flag, once (the seventh changes nothing), and the game is told with what the account owns (tm_hello, shop_state)', F['six'], F['told'])
+        print(ok(F['seen'] == ['h:gul;f:JUL.nisse;m:T.1.LK', 'h:gul;f:JUL.rekt;m:T.1.LK', 'h:gul;m:T.1.LK', 'h:gul;m:T.1.LK']), 'Juleflagget: the others see it on the boat of the account that owns it, without the flags bought: no nation\'s flag and no house flag with it', F['seen'])
+        print(ok(F['flagg'] == [True, 'des_flagg/jul:2026-12-29', 'h:gul;m:T.1.LK', 'h:gul;f:SE.vimpel;m:T.1.LK', 'h:gul;m:T.1.LK'] and F['deny'] == [True, '1']), 'Juleflagget: an account with the flags and not the Christmas flag flies a nation\'s and not it, an account with neither flies none, and the trigger\'s function is no one\'s to call', F['flagg'], F['deny'])
+        print(ok(F['gone'] == '' and F['run'] == [0, 0] and F['back'] == ['des_julflagg/jul:6', 'des_flagg/jul:2026-12-29', '', 'user_01JUL1,user_01JULA'] and F['seen2'] == 'h:gul;f:JUL.nisse;m:T.1.LK'), 'Juleflagget: the accounts that had six hatches when the file is run get the flag from it (run twice), and no one else', F['gone'], F['run'], F['back'], F['seen2'])
+        print(ok(JU['tl'] == sorted(DAYS) and JU['ss'] == [sorted(DAYS), True] and JU['lop'] == '2'), 'Romjula: the game is told the hatches opened (tilbud_state), gets the gifts from shop_state with the flags as owned, and the race counts the Turbotrim', JU['tl'], JU['ss'], JU['lop'])
+        print(ok(JU['now'] == [True, True] and JU['guest'] == 'guest' and JU['deny'] == [True, True, True]), 'Romjula: today\'s hatch goes by the date in Norway (opened inside the calendar, refused outside it), a guest opens none, and the inner function, the table and an unsigned call are refused', today, JU['now'], JU['guest'], JU['deny'])
         A = {'sub': 'user_01AAA', 'role': 'authenticated'}; B = {'sub': 'user_01BBB', 'role': 'authenticated'}
         ADMIN_ID = '7f1c2a3e-0000-4000-8000-000000000001'
         sql("insert into public.admins values ('%s', 'Jonas')" % ADMIN_ID)
@@ -410,7 +574,22 @@ def main():
         sql("insert into public.errors (ts, session_id, msg, src, stack, version) values (now() - interval '9 minutes', null, 'Krasj: siden stoppet mens den var på skjermen · 3d', 'crash', '{\"version\":\"bn1\",\"up_s\":30,\"spor\":[[0', 'bx9')")
         R['brems2'] = json.loads(sql("select public.brems_tall2('bn1', 'bg1', now() - interval '1 hour', now() - interval '25 hours')", {}, 'anon'))
         R['brems2Gml'] = json.loads(sql("select public.brems_tall('bn1', 'bg1', now() - interval '1 hour', now() - interval '25 hours')", {}, 'anon'))
-        sql("delete from public.errors where version in ('bn1', 'bg1')"); sql("delete from public.sessions where version in ('bn1', 'bg1')")   # (the checks below count errors)
+        # brems_tall3 (20261221120000_brems_tall3.sql, 21.12.2026): a device that restarts over and over is one bout, not a session
+        # per row. The same rows asked both ways: one phone without consent in a loop (eleven crashes and a black picture in four
+        # minutes, and one more half an hour later), another phone once, a player with three sessions that die within two minutes,
+        # another player once; and a loop of four in the edition before
+        sql("insert into public.sessions (id, player_id, started_at, version) select gen_random_uuid(), 'user_01AAA', now() - interval '55 minutes', 'bn3' from generate_series(1, 20)")
+        sql("insert into public.sessions (id, player_id, started_at, version) select gen_random_uuid(), 'user_01AAA', now() - interval '5 hours', 'bg3' from generate_series(1, 10)")
+        kr = lambda v, ago, who, dev: "(now() - interval '%s', %s, 'Krasj: siden stoppet mens den var på skjermen · 3d', 'crash', '{\"version\":\"%s\",\"up_s\":12,\"min_ago\":1}', '%s', 'iOS', 'Safari', 'Apple GPU', '%s')" % (ago, who, v, v, dev)
+        ins = lambda rows: sql("insert into public.errors (ts, player_id, session_id, msg, src, stack, version, platform, browser, gpu, scr) values " + ', '.join(rows))
+        ins([kr('bn3', '%d seconds' % (3000 - 20 * i), 'null, null', '393x852@3') for i in range(11)] + [kr('bn3', '15 minutes', 'null, null', '393x852@3'), kr('bn3', '14 minutes', 'null, null', '390x844@3')])
+        sql("insert into public.errors (ts, session_id, msg, src, version, platform, browser, gpu, scr) values (now() - interval '2900 seconds', null, '3D svart skjerm på dagtid 42', 'view3d gfx', 'bn3', 'iOS', 'Safari', 'Apple GPU', '393x852@3')")
+        ins([kr('bn3', '%d seconds' % (1500 - 40 * i), "'user_01AAA', gen_random_uuid()", '412x915@2.6') for i in range(3)] + [kr('bn3', '20 minutes', "'user_01BBB', gen_random_uuid()", '412x915@2.6')])
+        ins([kr('bg3', '%d seconds' % (14400 - 30 * i), 'null, null', '393x852@3') for i in range(4)])
+        R['brems3'] = json.loads(sql("select public.brems_tall3('bn3', 'bg3', now() - interval '1 hour', now() - interval '25 hours')", {}, 'anon'))
+        R['brems3Gml'] = json.loads(sql("select public.brems_tall2('bn3', 'bg3', now() - interval '1 hour', now() - interval '25 hours')", {}, 'anon'))
+        R['brems3Lik'] = [json.loads(sql("select public.%s('bn1', 'bg1', now() - interval '1 hour', now() - interval '25 hours')" % f, {}, 'anon')) for f in ('brems_tall2', 'brems_tall3')]
+        sql("delete from public.errors where version in ('bn1', 'bg1', 'bn3', 'bg3')"); sql("delete from public.sessions where version in ('bn1', 'bg1', 'bn3', 'bg3')")   # (the checks below count errors)
         # the week's numbers (20261118220000_agent_uke.sql): sessions without a crash, hang or severe 3D fault (with consent), and crashes and
         # hangs from the error list itself, also those without a session; service_role only
         U0 = json.loads(sql("select public.agent_uke()", None, 'service_role'))
@@ -987,6 +1166,13 @@ def main():
                  and 'user_01' not in json.dumps(R['brems2'])),
               "the brake's numbers, brems_tall2: a crash counts for the edition that died, not the one whose page told of it (two crashes of the edition before, told by the new one's pages, are not the new one's; one of the new edition's, told by another, is), where brems_tall counted the two against the new edition",
               {'ny': b2, 'gml': b2g, 'gammel funksjon': b1})
+        b3, b3g, b3o, b3og = R['brems3'].get('ny') or {}, R['brems3'].get('gml') or {}, R['brems3Gml'].get('ny') or {}, R['brems3Gml'].get('gml') or {}
+        sg3 = {x['melding']: x['okter'] for x in b3.get('signaturer', [])}; ulik = lambda d: {k: {kk: vv for kk, vv in (d.get(k) or {}).items() if kk != 'signaturer'} for k in ('ny', 'gml')}
+        print(ok(b3.get('okter') == 20 and b3.get('alvorlige') == 5 and b3o.get('alvorlige') == 18 and b3g.get('okter') == 10 and b3g.get('alvorlige') == 1 and b3og.get('alvorlige') == 4
+                 and sg3 == {'Krasj: siden stoppet mens den var på skjermen · 3d': 5, '3D svart skjerm på dagtid #': 1}
+                 and ulik(R['brems3Lik'][0]) == ulik(R['brems3Lik'][1]) and 'user_01' not in json.dumps(R['brems3'])),
+              "the brake's numbers, brems_tall3: a device that restarts over and over counts once (eleven crashes and a black picture in four minutes from one phone without consent are one bout, the same phone half an hour later one more, another phone one, a player with three dying sessions in two minutes one, another player one: 5, where brems_tall2 says 18; four in the edition before: 1, not 4), and rows that are no loop count as before",
+              {'ny': b3, 'gml': b3g, 'brems_tall2 på de samme radene': {'ny': b3o.get('alvorlige'), 'gml': b3og.get('alvorlige')}, 'uten sløyfe (tall2, tall3)': [ulik(x) for x in R['brems3Lik']]})
         print(ok(R['ukeDelta'] == {'denne': {'okter': 10, 'okter_med_feil': 2, 'krasj': 3, 'heng': 1, 'alvorlig3d': 0, 'uten_okt': 1},
                                    'forrige': {'okter': 4, 'okter_med_feil': 1, 'krasj': 0, 'heng': 0, 'alvorlig3d': 1, 'uten_okt': 0}}
                  and R['ukeFeilfri'] is not None and 0 < R['ukeFeilfri'] < 1 and R['ukeAnon'][0] and R['ukePl'][0]),
@@ -1886,8 +2072,8 @@ def main():
         RY['anonTab'] = [sql("select count(*) from public.%s" % tb, {}, 'anon', expect_err=True)[0] for tb in ('berths', 'cash_flags', 'sponsors', 'sponsor_placements')]
         RY['anonYes'] = sql("select jsonb_typeof(public.sp_now())", {}, 'anon')
         print(ok(RY['err'][0] == RY['err'][1] and RY['err'][0] < 400 and RY['perf'][0] == RY['perf'][1] and RY['perf'][0] < NP and RY['ev'] == 'big={} small={"x": 1}'
-                 and RY['bSeen'] == [1, 0] and RY['bTake'] == 'ok' and RY['bBack'] == 'taken' and all(RY['anonNo']) and all(RY['authYes']) and RY['anonList'] in ('brems_tall,brems_tall2,sp_now,sp_paint,tm_error,tm_perf', 'brems_tall,brems_tall2,sp_now,sp_paint,tm_error,tm_perf,vhf_stats_put') and all(RY['anonTab']) and RY['anonYes'] == 'array'),
-              "without a sign-in the errors and the frame rate stop at a ceiling that grows with the active players; an event's data has a size; a guest's berth gives way to an account and is not shown to it; anon runs only tm_error, tm_perf, sp_now, sp_paint (a paint design's colours, steg 44), brems_tall and brems_tall2 (the emergency brake's counts, live-drift fase 4) and vhf_stats_put (the VHF relay's counts, signed, steg 210) (Ø6 funn 9, 10, 12)", RY)
+                 and RY['bSeen'] == [1, 0] and RY['bTake'] == 'ok' and RY['bBack'] == 'taken' and all(RY['anonNo']) and all(RY['authYes']) and RY['anonList'] in ('brems_tall,brems_tall2,brems_tall3,sp_now,sp_paint,tm_error,tm_perf', 'brems_tall,brems_tall2,brems_tall3,sp_now,sp_paint,tm_error,tm_perf,vhf_stats_put') and all(RY['anonTab']) and RY['anonYes'] == 'array'),
+              "without a sign-in the errors and the frame rate stop at a ceiling that grows with the active players; an event's data has a size; a guest's berth gives way to an account and is not shown to it; anon runs only tm_error, tm_perf, sp_now, sp_paint (a paint design's colours, steg 44), brems_tall, brems_tall2 and brems_tall3 (the emergency brake's counts, live-drift fase 4) and vhf_stats_put (the VHF relay's counts, signed, steg 210) (Ø6 funn 9, 10, 12)", RY)
         # Ø16 (20261105160000_rt_ticket.sql): the real-time relay's ticket. Without the secret in Vault it refuses; with it, a ticket of
         # «1.<id>.<guest>.<expiry>.<nonce>.<hmac>» signed with the secret (checked here as the relay checks it), the public id pos_world
         # gives, the guest flag for a guest, 60 s, a new nonce each time; anon cannot ask, nor a player who is not there

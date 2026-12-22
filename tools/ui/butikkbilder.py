@@ -42,13 +42,16 @@ SHEETS = {
     # the Black Week pack (27.11.2026, PACKS.blackweek): one picture, a black crate with the turbo kit, the cans and the clovers, made
     # with pakke, t72, s72 and hp8 as its references
     'ark-blackweek': (1, 1, ['bwpakke']),
+    # romjula 2026 (steg 270, PACKS.start and PACKS.jul in core/03t-tilbud.js): one sheet with the starter pack (a small crate) and the
+    # Christmas edition of Sjøværspakken (the crate with a red ribbon and spruce), made with pakke, hp3 and ic as its references
+    'ark-romjul': (2, 1, ['startpakke', 'julpakke']),
 }
 ORDER = ['jig', 'kgear', 'jigset', 'hooks', 'net', 'line', 'pot', 'kit', 'heavy',
          'jukse', 'linehaler', 'garnhaler', 'teinehaler', 'linesetter', 'garnrenne', 'krabbekar', 'kniv', 'hott',
          'vhf', 'ais', 'plotter', 'chirp', 'sonar', 'radar', 'radarA', 'brovakt', 'olje',
          'varme', 'ice', 'bait', 'antigro', 'motor90', 'motor', 'prop', 'hold', 'tank',
          'cabin', 'galley', 'dry', 'insul', 'stab', 'gut', 'icemaker', 'box', 'potsno',
-         'haill', 'luksus', 'pump', 'ic', 'turbo', 'sk_light', 'sk_std', 'sk_max', 'hp3', 'hp8', 't72', 's72', 'pakke', 'drivanker', 'bwpakke']
+         'haill', 'luksus', 'pump', 'ic', 'turbo', 'sk_light', 'sk_std', 'sk_max', 'hp3', 'hp8', 't72', 's72', 'pakke', 'drivanker', 'bwpakke', 'startpakke', 'julpakke']
 
 
 def cut(a, x0, y0, x1, y1):
@@ -88,6 +91,7 @@ def cut(a, x0, y0, x1, y1):
 
 # the order of the atlas in src/data/items.b64 before the price ladder (for the sheets that are not here)
 OLD = ORDER[:ORDER.index('sk_max') + 1]
+PREV = ORDER[:ORDER.index('bwpakke') + 1]   # (and before romjula 2026: a fresh checkout has that atlas when the new sheet is added)
 
 
 def from_atlas():
@@ -95,7 +99,8 @@ def from_atlas():
     p = os.path.join(DATA, 'items.b64')
     if not os.path.exists(p): return {}
     im = Image.open(io.BytesIO(base64.b64decode(open(p).read()))).convert('RGB'); n = (im.width // CW) * (im.height // CH)
-    keys = ORDER if n >= len(ORDER) and im.height // CH == -(-len(ORDER) // COLS) else OLD
+    full = lambda o: n >= len(o) and im.height // CH == -(-len(o) // COLS)
+    keys = ORDER if full(ORDER) else PREV if full(PREV) else OLD
     return {k: im.crop(((i % COLS) * CW, (i // COLS) * CH, (i % COLS + 1) * CW, (i // COLS + 1) * CH)) for i, k in enumerate(keys)}
 
 

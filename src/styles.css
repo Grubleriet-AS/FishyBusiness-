@@ -1402,6 +1402,8 @@ body.vplot .depc{display:none}
 .dr-w7l{display:flex;gap:6px;margin-bottom:6px}.dr-w7l span{flex:1;text-align:center;font-size:11px;opacity:.7}
 .dr-log .ph-kv{align-items:flex-start}.dr-log .ph-kv>span:first-child{flex:none;white-space:nowrap;margin-right:10px;opacity:.75}.dr-log .ph-kv>span:last-child{text-align:right;white-space:normal;min-width:0}.dr-log small{display:block;font-size:11px;opacity:.7;margin-top:2px}
 .dr-line{display:flex;justify-content:space-between;align-items:center;gap:10px}.dr-line b{display:block}.dr-line small{display:block;font-size:12.5px;opacity:.8;margin-top:2px}.dr-line .ph-btn{margin:0;flex:0 0 auto}
+/* tilbakemelding #1666: the plan's rows (Planen valgte: Mannskapet, Rytme) wrap their value instead of pushing the page wider than a phone */
+.dr-page .ph-kv:not(.dr-kv)>span:last-child{flex:1 1 0;min-width:0}.dr-page .ph-kv:not(.dr-kv) span:last-child{white-space:normal;overflow-wrap:break-word}
 .dr-kv{flex-wrap:wrap;gap:4px 8px}.dr-kv>span:last-child{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end;align-items:center;max-width:100%}
 
 /* the anchor alarm in 3D (view3d.js ANCHAL) */
@@ -2618,3 +2620,38 @@ body.hudcard #hud .hd .hj-f{right:calc(41px / var(--hz,1))}
 .ob.inst .btns .btn{min-height:48px}
 .inst .inst-help p{margin:4px 0}
 .inst .inst-reg{font-weight:700;margin:8px 0}
+
+/* Romjula 2026 (steg 270, ui/10ia-romjul.js): the calendar's card and window, the starter pack and the Christmas edition */
+.jul-kort{margin:0 0 14px;padding:14px 16px;border-radius:16px;background:linear-gradient(135deg,rgba(150,34,34,.34),rgba(22,70,46,.34));border:1px solid rgba(232,201,106,.55)}
+.jul-kort h4{margin:0 0 4px;font:800 20px/1.2 var(--sans)}
+.jul-row{display:grid;grid-template-columns:repeat(9,1fr);gap:6px;margin:10px 0}
+.jul-l{min-height:56px;padding:6px 2px;border-radius:10px;text-align:center;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.16)}
+.jul-l b{display:block;font:800 15px/1.3 var(--sans)} .jul-l span{display:block;font:700 13px/1.3 var(--sans);color:#d5dde3}
+.jul-l.idag{border:2px solid #e8c96a;background:rgba(232,201,106,.2)} .jul-l.idag span{color:#e8c96a}
+.jul-l.apen{background:rgba(52,130,84,.38);border-color:rgba(120,210,150,.6)} .jul-l.apen span{color:#9be3b4;font-size:16px}
+.jul-l.gatt{opacity:.5}
+.jul-do{margin:8px 0;font:600 15px/1.4 var(--sans)}
+.jul-go{min-height:48px;font-size:16px}
+.julv-n{font:700 15px/1.3 var(--sans);color:#e8c96a}
+.kbs-bonus{margin:4px 0!important;font:800 15px/1.3 var(--sans);color:#e8c96a}
+.kbs-hero.jul{background:linear-gradient(135deg,rgba(150,34,34,.38),rgba(22,70,46,.38));border:2px solid #e8c96a}
+.kbs-hero.start{border:2px solid #e8c96a}
+.js-now .start-rad{flex:1 0 100%;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-top:10px;padding-top:10px;border-top:1px dashed rgba(232,201,106,.5)}
+.js-now .ph-btn.start-y{min-height:48px!important;border:1px solid #e8c96a}
+.jul-l.idag{cursor:pointer}
+.start-hop{margin-top:10px;opacity:.9} .start-hop a{color:#e8c96a;font-weight:700}
+@media (max-width:560px){.jul-row{grid-template-columns:repeat(5,1fr)}}
+.julv .btn{min-height:48px}
+.ph-note.shop-fine.tilbud-fine{margin:-8px 4px 14px}
+/* the Christmas flag (steg 271): its line in the calendar's card, and a flag in the paint shop's picker that is not won yet */
+.jul-flagg{display:flex;align-items:center;gap:12px;margin:10px 0 0;font:600 15px/1.4 var(--sans)}
+.jul-flagg img{width:96px;height:auto;flex:none}
+.jul-flagg.har{color:#e8c96a}
+.pnt-fl.laas img{opacity:.45}
+.pnt-fl.laas{border-style:dashed}
+.pnt-fl.won{grid-column:span 2}
+.pnt-flags{padding:4px;margin:4px -4px}
+/* (the paint shop's flags and their shapes are a finger's size, 48 px, and a won flag's own line reads as text, not as a footnote) */
+.pnt-fl{min-height:48px;display:flex;align-items:center}
+#drawerBody .pnt-d [data-pa=pntfs]{min-height:48px;min-width:72px;font-size:14px}
+#drawerBody .pnt-d .pnt-won{margin:4px 0 10px;font:600 14px/1.45 var(--sans);color:var(--m-ink,#15252f)}
