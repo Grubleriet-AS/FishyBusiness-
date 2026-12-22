@@ -1,4 +1,4 @@
-// The hand on the helm (steg 287, S1 of docs/planer/styr-selv.md; core/16-helm.js, dynHelm in core/16b-dyn.js): the engine between the
+// The hand on the helm (steg 291, S1 of docs/planer/styr-selv.md; core/16-helm.js, dynHelm in core/16b-dyn.js): the engine between the
 // lever and the screw, the load, the screw's walk, the outboard, the thrusters, the turn; and Autonav's boat, which is what she was
 export default function (t){
   const K = t.K, KN = K.NM * 1000 / 3600, V = K.VESSELS, ALL = Object.keys(V), f = (x, d = 1) => x.toFixed(d);

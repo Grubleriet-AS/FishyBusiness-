@@ -38,7 +38,7 @@ SAMPLE = """(C) => { const live = dynLive(), q = live ? dynPose() : null, p = q 
 
 # the hand on the wheel: the rudder towards a point 150 m on along the line (the wind and the stream set her off it else). A gentle
 # hand: it looks every half second, three of the boat's own, and hard over for 19 degrees as it was before 22.12.2026 swung a boat that
-# answers her rudder (steg 287) sixty degrees from side to side, and she lost her way
+# answers her rudder (steg 291) sixty degrees from side to side, and she lost her way
 STEER = """(C) => { if (!helmOn()) return; const q = dynLive() ? dynPose() : {x:S.boat.pos.x, y:S.boat.pos.y, hd:S.boat.heading}, ux = Math.sin(C.hd), uy = -Math.cos(C.hd), s = (q.x - C.st.x) * ux + (q.y - C.st.y) * uy + 0.15 * C.gs;
   const tx = C.st.x + ux * s, ty = C.st.y + uy * s; let e = Math.atan2(tx - q.x, -(ty - q.y)) - q.hd; e = Math.atan2(Math.sin(e), Math.cos(e)); S.helm.thr = 1; S.helm.rud = Math.max(-1, Math.min(1, e)); }"""
 

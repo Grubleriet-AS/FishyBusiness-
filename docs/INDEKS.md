@@ -55,7 +55,7 @@ Les denne først, så bare dokumentet for systemet du skal endre, og `docs/BACKL
 
 | Dokument | Hva det er |
 |---|---|
-| `docs/planer/styr-selv.md` | Styr båten selv (22.12.2026, S1 bygd som steg 287, resten er plan): ombyggingen av manuell styring med tempo etter farten, telegraf, tastatur, håndkontroller, kurslås, grunn og kai, tillegging, baugpropell, bruk for hånd og førsteperson (S1–S11). Med prøvene av ekte fiskefartøy («Fasiten»). Neste er S2, steg 288. |
+| `docs/planer/styr-selv.md` | Styr båten selv (22.12.2026, S1 bygd som steg 291, resten er plan): ombyggingen av manuell styring med tempo etter farten, telegraf, tastatur, håndkontroller, kurslås, grunn og kai, tillegging, baugpropell, bruk for hånd og førsteperson (S1–S11). Med prøvene av ekte fiskefartøy («Fasiten»). Neste er S2, steg 292. |
 | `docs/planer/oppstart-og-ruteprover.md` | Steg 272. Omstart med lagret spill, frist for å skjule lasteskjermen og grunnevarsel før avgang. |
 | `docs/planer/feilsporing-og-samarbeid.md` | Feilsporing og samarbeid (15.12.2026, plan, ikke bygd): Claude Code og Codex på samme spill, `main` vernet i GitHub, faste feilkoder og sporet utvidet, testfeil sortert uten modell, saker lukket etter faktisk bruk, vakten over automatiseringen og helsestripa i admin (FS1–FS7, steg 258–264). |
 | `docs/planer/koen.md` | **Køen: det som skal bygges, i rekkefølge** (fra 07.11.2026, slanket 09.11.2026): bare det som er åpent: lanseringslinja, øktene som kjører, valgene som venter på Jonas, og stegene med status, hva de venter på og filene de eier. Kort nok til å leses hel. |

@@ -1,6 +1,6 @@
 # Styr båten selv (plan 22.12.2026)
 
-Status: **S1 er bygd 22.12.2026 (steg 287, Jonas: «Start S1»), på grenen `claude/gracious-davinci-lwn719`, ikke flettet.** Valgene V1–V5 er tatt («Valgene» under). S2 er neste.
+Status: **S1 er bygd 22.12.2026 (steg 291, Jonas: «Start S1»), på grenen `claude/gracious-davinci-lwn719`, ikke flettet.** Valgene V1–V5 er tatt («Valgene» under). S2 er neste.
 
 ## Hva Jonas ba om
 
@@ -133,7 +133,7 @@ Jonas: «Ja etter at styringen er åpen. Jeg tenker faktisk kanskje at man skal 
 
 Hver fase er én økt. S1–S3 gir noe du kan prøve på nettbrettet. **Der stopper vi, og du sier om følelsen er riktig, før S4–S7 bygges.**
 
-### S1 Maskinen, spaken og fasiten (bygd 22.12.2026, steg 287)
+### S1 Maskinen, spaken og fasiten (bygd 22.12.2026, steg 291)
 Bygd i `core/16-helm.js`, `dynInt` og `dynHelm` (`core/16b-dyn.js`), med `tests/unit/styrselv.test.mjs`. Slik virker det: «Maskinen mellom spaken og propellen» under 5.22 i `docs/systemer/fysikk-og-styring.md`.
 
 - Spaken er turtall, motoren bygger det opp over noen sekunder, og omstyringen går gjennom fri. Stående propell bremser i fri og skygger for roret.
@@ -230,8 +230,8 @@ Sikksakk: første utslag 3,5–13,4° på 10° og 11–25° på 20°. De fem øv
 
 ## Rekkefølge og hva som er i veien
 
-- **I full fart og dagens tempo er hun for kvikk for en hånd** (målt i steg 287, `docs/planer/start/288.md`): S2 må løse det før noen spiller får styringen.
-- **S2 rører kallene i `16b-dyn.js`,** som økta bak steg 143 (Autonav langs banen) eier. Det må avtales eller vente.
+- **I full fart og dagens tempo er hun for kvikk for en hånd** (målt i steg 291, `docs/planer/start/292.md`): S2 må løse det før noen spiller får styringen.
+- **S2 rører kallene i `16b-dyn.js`,** de samme som steg 143 (Autonav langs banen). Koden derfra er på arbeidsgrenen siden 22.12.2026 (PR #800), og ingen økt eide filene da.
 - **De tre nye båtene i PR #932** trenger ingen nye felter for S1. Katamaranen har to motorer, og det regner ikke modellen med ennå.
 - **S3 trenger `styles.css`** etter PR #934 (Romjulskampen).
 - **S9 venter på snurrevaden** (steg 279), som eier `core/10-gear.js`.
@@ -270,4 +270,4 @@ Sikksakk: første utslag 3,5–13,4° på 10° og 11–25° på 20°. De fem øv
 
 - 22.12.2026: planen skrevet, med V1–V5 som spørsmål.
 - 22.12.2026: Jonas svarte. V1 løst med tempo etter fart, V2 uten hjelp, V3 med kjøp der det er realistisk, V4 B, V5 etter åpningen, og førsteperson lagt til som S11. Venter på klarsignal til S1.
-- 22.12.2026: S1 bygd (steg 287) etter «Start S1». Fasiten lest og ført inn, svingen stemt mot den. Ikke sett på skjerm av Jonas: kontrollene er de gamle til S3, og tempoet er seks ganger til S2.
+- 22.12.2026: S1 bygd (steg 291) etter «Start S1». Fasiten lest og ført inn, svingen stemt mot den. Ikke sett på skjerm av Jonas: kontrollene er de gamle til S3, og tempoet er seks ganger til S2.

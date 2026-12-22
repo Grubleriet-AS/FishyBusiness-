@@ -73,7 +73,7 @@ Brukerens ønske: en frivillig mulighet til å styre båten selv, med gass og ra
   - «Fortøy i …» kommer når du er under 3 knop innen 80 m fra kaiplassen eller 120 m fra havnepunktet (`helmMoorable`).
 - **3D:** båten følger simuleringens posisjon tett, og svingen gir krenging og kjølvann som med en rute.
 
-### Maskinen mellom spaken og propellen (steg 287, S1 i `docs/planer/styr-selv.md`, 22.12.2026)
+### Maskinen mellom spaken og propellen (steg 291, S1 i `docs/planer/styr-selv.md`, 22.12.2026)
 
 Jonas 22.12.2026: «det må gå ant å kontrollere båten til å fra kai på en kontrollert og realistisk måte», og «ikke at båten bare skyter fart fremover eller bakover». Styringen er fortsatt bare i Admin-appen.
 
