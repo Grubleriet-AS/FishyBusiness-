@@ -4,11 +4,13 @@
 //   POST {op:'les'}                -> agent_discord_les(): how far each channel is read, {"<channel id>": "<last message id>"}
 //   POST {op:'list', days, lim}    -> agent_discord_list(days, lim): the findings whose latest message is newer than days
 //   POST {op:'dag', fra, til}      -> agent_discord_dag(fra, til): the findings stored into in that window and what was added then (the
-//                                     morning's report)
+//                                     morning's report by hand)
+//   POST {op:'rapport', til}       -> agent_discord_rapport(slutt): the same for the time since the last report up to til, given out
+//                                     once (null when that day is reported already), so no morning is left out or sent twice
 //   POST {op:'put', funn, les}     -> agent_discord_put(funn, les): new findings and the ones that grow, and the bookmarks moved in the
 //                                     same transaction (a stale bookmark stores nothing, so a message is never counted twice)
 //
-// A door of its own, beside feedback-agent: with the token it reaches only the four agent_discord_* functions, so nothing about a
+// A door of its own, beside feedback-agent: with the token it reaches only the five agent_discord_* functions, so nothing about a
 // player, a feedback, a save or a purchase can be read or changed through it. A finding holds no message text, no Discord name and no
 // user id; the database checks its fields (fb_meta_ok).
 //
@@ -49,6 +51,7 @@ serveReported('discord-agent', async (req) => {
     case 'les': return call('agent_discord_les', {});
     case 'list': return call('agent_discord_list', {days: Math.max(1, Math.min(90, num(b.days) || 14)), lim: Math.max(1, Math.min(500, num(b.lim) || 200))});
     case 'dag': return call('agent_discord_dag', {fra: iso(b.fra), til: iso(b.til)});
+    case 'rapport': return call('agent_discord_rapport', {slutt: iso(b.til)});
     // (what may be stored is decided in the database: the schema, the counts, the bookmark)
     case 'put': return call('agent_discord_put', {funn: Array.isArray(b.funn) ? b.funn : null, les: obj(b.les)});
     default: return json({ok: false, why: 'unknown op'}, 400);

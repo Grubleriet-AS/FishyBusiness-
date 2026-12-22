@@ -76,8 +76,8 @@ language sql stable security definer set search_path = public as $$
           order by siste desc limit greatest(1, least(coalesce(lim, 200), 500))) r;
 $$;
 
--- the findings stored into from fra up to til, with what those storings added (dag): the morning's report. A window that is over
--- gives the same answer whenever it is asked for.
+-- the findings stored into from fra up to til, with what those storings added (dag): what the morning's report is made of
+-- (agent_discord_rapport, below, and by hand). A window that is over gives the same answer whenever it is asked for.
 create or replace function public.agent_discord_dag(fra timestamptz, til timestamptz) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 begin
@@ -89,6 +89,33 @@ begin
     from (select funn_id, bool_or(ny) as ny, sum(meldinger) as meldinger, sum(skrivere) as skrivere, sum(enige) as enige
             from discord_vekst where at >= fra and at < til group by funn_id) v
     join discord_funn d on d.id = v.funn_id);
+end $$;
+
+-- which time the morning's reports have covered up to: one row. The routine asks every hour for the day that is over; the first
+-- asking gets it, with everything since the last report (a morning that was missed is in the next one, at most eight days back),
+-- and asking again gives nothing. So no day is left out and none is sent twice, whatever minute the runs start in.
+create table if not exists public.discord_rapport (
+  en boolean primary key default true check (en),
+  til timestamptz not null,
+  at timestamptz not null default now()
+);
+alter table public.discord_rapport enable row level security;
+revoke all on public.discord_rapport from anon, authenticated;
+
+create or replace function public.agent_discord_rapport(slutt timestamptz) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare forrige timestamptz; fra timestamptz;
+begin
+  if slutt is null or slutt > now() then raise exception 'the day to report must be over'; end if;
+  insert into discord_rapport (en, til) values (true, slutt) on conflict (en) do nothing;
+  if found then fra := slutt - interval '1 day';   -- (the first report ever: one day)
+  else
+    select r.til into forrige from discord_rapport r where r.en for update;   -- (two runs at once: the second waits here and sees the first's)
+    if forrige >= slutt then return null; end if;
+    update discord_rapport set til = slutt, at = now() where en;
+    fra := greatest(forrige, slutt - interval '8 days');
+  end if;
+  return jsonb_build_object('fra', fra, 'til', slutt, 'funn', agent_discord_dag(fra, slutt));
 end $$;
 
 -- funn: [{…new: server, kanal_id, kanal, msg_id, ts, siste, type, omraade, alvor, kort, dok, meldinger, skrivere, enige}
@@ -170,8 +197,9 @@ begin
 end $$;
 
 revoke all on function public.agent_discord_les(), public.agent_discord_list(int, int), public.agent_discord_put(jsonb, jsonb),
-  public.agent_discord_dag(timestamptz, timestamptz), public.admin_discord(int), public.admin_discord_set(bigint, text) from public, anon, authenticated;
+  public.agent_discord_dag(timestamptz, timestamptz), public.agent_discord_rapport(timestamptz), public.admin_discord(int), public.admin_discord_set(bigint, text)
+  from public, anon, authenticated;
 grant execute on function public.agent_discord_les(), public.agent_discord_list(int, int), public.agent_discord_put(jsonb, jsonb),
-  public.agent_discord_dag(timestamptz, timestamptz) to service_role;
+  public.agent_discord_dag(timestamptz, timestamptz), public.agent_discord_rapport(timestamptz) to service_role;
 grant execute on function public.admin_discord(int), public.admin_discord_set(bigint, text) to authenticated;
 revoke all on all sequences in schema public from anon, authenticated;

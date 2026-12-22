@@ -16,8 +16,9 @@ happened, never by who said it. The model sorts the day into findings after the 
 rule that needs no model, and refuses a report where a hit of that rule is not accounted for.
 
     python3 tools/feedback/discord.py rutine --out DIR       what Driften runs every hour. With the store out (the tables and the
-                                                             Edge Function discord-agent): nye, and in the hour 07 Norwegian time
-                                                             also morgen. Without it (a line MERK: …): as in fase 1, the watch
+                                                             Edge Function discord-agent): nye, and once a day (the first run
+                                                             after 06.30 Norwegian time; the store keeps which day is reported)
+                                                             the morning's report. Without it (a line MERK: …): as in fase 1, the watch
                                                              always and yesterday (hent) in the hour 07. A line FEIL: … when a
                                                              channel was not read
     python3 tools/feedback/discord.py nye --out DIR          everything written since the bookmark of each channel (also the hours
@@ -27,8 +28,8 @@ rule that needs no model, and refuses a report where a hit of that rule is not a
                                                              checks the model's findings as rapport does, stores them and moves the
                                                              bookmarks in one call. LAGRET {…} and a line ALVOR n: … per finding
                                                              that stops the game; IKKE LAGRET and the reasons otherwise
-    python3 tools/feedback/discord.py morgen --out DIR       the morning's report: the findings stored into in the last whole day
-                                                             (to 07.30 Norwegian time), to DIR/discord-morgen.md. Prints
+    python3 tools/feedback/discord.py morgen --out DIR       by hand: the report of the last whole day (to 06.30 Norwegian time),
+                                                             to DIR/discord-morgen.md, without marking it as reported. Prints
                                                              DISCORD MORGEN {…}
     python3 tools/feedback/discord.py hent --dato 2026-12-20 --out DIR
                                                              a whole Norwegian day from the channels that are read (KANALER), to
@@ -396,10 +397,11 @@ def lagre(funn, d):
     return L
 
 
-def morning_report(rows, til):
-    """The day's findings from the store, in Markdown. rows: agent_discord_dag's, the findings stored into in the day up to til (an
-    aware datetime), each with «dag»: what the day's storings added, and whether one of them made the finding. The day is by when it
-    was stored and is never rewritten, so a finding that grows again later is still in the report of the day it grew in."""
+def morning_report(rows, fra, til):
+    """The findings from the store, in Markdown, for the time from fra up to til (aware datetimes; a day, or more when a morning was
+    missed). rows: agent_discord_dag's, the findings stored into in that time, each with «dag»: what those storings added, and whether
+    one of them made the finding. The time is by when it was stored and is never rewritten, so a finding that grows again later is
+    still in the report of the day it grew in."""
     T = datetime.datetime.fromisoformat
     L = sorted((dict(f, vekt=viktighet.weight(f['alvor'], f['skrivere'])) for f in rows if f.get('status') != 'no'), key=lambda f: (-f['vekt'], f['id']))
     def item(f, lnk):
@@ -409,7 +411,8 @@ def morning_report(rows, til):
                                                                        f['kanal'], age, f['dok'], ' ' + link(f['server'], f['kanal_id'], f['msg_id']) if lnk else '')
     def part(title, fs, lnk=False, none='Ingen.'): return ['', '## %s' % title, ''] + ([item(f, lnk) for f in fs] or [none])
     stop = [f for f in L if f['alvor'] >= STOP_SEV]; rest = [f for f in L if f['alvor'] < STOP_SEV]
-    out = ['# Discord, døgnet til %s' % til.astimezone(OSLO).strftime('%d.%m.%Y kl. %H.%M'), '',
+    kl = lambda t: t.astimezone(OSLO).strftime('%d.%m.%Y kl. %H.%M')
+    out = ['# Discord, døgnet til %s' % kl(til) if til - fra == datetime.timedelta(days=1) else '# Discord, fra %s til %s' % (kl(fra), kl(til)), '',
            '%d funn fikk nye meldinger. Tallet i klammer er alvoret (1–5). Skriverne telles per lesing, uten å vite hvem de er. Det som er lest etter dette, står i /admin under Discord og kommer i morgen.' % len(L)]
     out += part('Spillstoppende', stop, True, 'Ingen dette døgnet.')
     out += part('Feil', [f for f in rest if f['type'] in ('teknisk', 'grunnstøting')], True)
@@ -421,25 +424,31 @@ def morning_report(rows, til):
 
 
 def day_end(now):
-    """The end of the last whole day of storings: 07.30 Norwegian time, between two of the routine's hourly storings (they come just
-    after the hour), so the hour's own storing never falls on the line."""
-    local = now.astimezone(OSLO); til = local.replace(hour=MORNING, minute=30, second=0, microsecond=0)
+    """The end of the last whole day of storings: 06.30 Norwegian time, between two of the routine's hourly storings (they come just
+    after the hour), so a storing never falls on the line."""
+    local = now.astimezone(OSLO); til = local.replace(hour=MORNING - 1, minute=30, second=0, microsecond=0)
     return til if til <= local else til - datetime.timedelta(days=1)
 
 
-def morgen(out, now=None):
-    """The morning's report from the store: what was stored in the last whole day (to 07.30 Norwegian time). Returns the line
-    DISCORD MORGEN {…}. The window is over when it is asked for, so the answer is the same whenever the report is made."""
-    til = day_end(now or datetime.datetime.now(datetime.timezone.utc))
-    n, text = morning_report(store('dag', fra=(til - datetime.timedelta(days=1)).isoformat(), til=til.isoformat()) or [], til)
+def morgen(out, now=None, given=None):
+    """The morning's report from the store, to OUT/discord-morgen.md. Returns the line DISCORD MORGEN {…}. given: what the store gave
+    out to the routine ({fra, til, funn}); without it (by hand) the last whole day is read, and nothing is marked as reported."""
+    T = datetime.datetime.fromisoformat
+    if given: fra, til, rows = T(given['fra']), T(given['til']), given['funn']
+    else:
+        til = day_end(now or datetime.datetime.now(datetime.timezone.utc)); fra = til - datetime.timedelta(days=1)
+        rows = store('dag', fra=fra.isoformat(), til=til.isoformat()) or []
+    n, text = morning_report(rows, fra, til)
     path = os.path.join(outside(out), 'discord-morgen.md'); os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, 'w', encoding='utf-8') as f: f.write(text)
     return 'DISCORD MORGEN %s' % json.dumps({'funn': n, 'fil': path}, ensure_ascii=False)
 
 
 def rutine(out, now=None):
-    """What Driften runs every hour: with the store, everything new, and in the hour 07 the report of the day that is over; without
-    it, fase 1."""
+    """What Driften runs every hour: with the store, everything new, and the morning's report when the store gives one out; without
+    it, fase 1. The store is asked every hour for the day that ended 06.30 and gives it out once, with everything since the last
+    report (Codex on PR 946: a report chosen by the clock of the run skipped a day, or sent one twice, when the runs started on
+    different sides of a line), so a run that is late, missing or doubled changes nothing."""
     now = now or datetime.datetime.now(datetime.timezone.utc); local = now.astimezone(OSLO)
     try: nye(out, now)
     except NoStore as e:
@@ -447,7 +456,8 @@ def rutine(out, now=None):
         vakt(out, now)
         if local.hour == MORNING: hent((local.date() - datetime.timedelta(days=1)).isoformat(), out)
         return
-    if local.hour == MORNING: print(morgen(out, now))
+    given = store('rapport', til=day_end(now).isoformat())
+    if given: print(morgen(out, now, given))
 
 
 # ---- the report: the model's findings, checked, in three parts ----
@@ -728,13 +738,17 @@ def selftest():
         mm = re.match(r'/channels/(\d+)/messages\?limit=100&after=(\d+)', path)
         if mm: return sorted((x for x in kan.get(mm.group(1), []) if int(x['id']) > int(mm.group(2))), key=lambda x: -int(x['id']))[-100:]
         raise Http(404, path)
-    puts = []; dager = []; lager = {'les': {'6': kan['6'][0]['id']},
+    puts = []; dager = []; spurt = []; meldt = ['2026-12-20T05:30:00+00:00']; lager = {'les': {'6': kan['6'][0]['id']},
                         'list': [dict(x, ts='2026-12-20T07:00:00+00:00', siste='2026-12-21T07:00:00+00:00', server='1', kanal_id='7', kanal='forslag-og-ønsker', dok='svak', skrivere=1, enige=0)
                                  for x in ({'id': 41, 'type': 'ønske', 'omraade': 'knapper og skjerm', 'alvor': 1, 'kort': 'En knapp som fyller inn det meste', 'meldinger': 4, 'status': 'fixed', 'msg_id': '777'},
                                            {'id': 42, 'type': 'uklar', 'omraade': 'annet', 'alvor': 1, 'kort': 'Avvist av Jonas', 'meldinger': 1, 'status': 'no', 'msg_id': '778'})]}
     def store2(op, **kw):
         if op == 'put': puts.append(kw); return {'nye': sum(1 for f in kw['funn'] if 'id' not in f), 'vokst': sum(1 for f in kw['funn'] if 'id' in f)}
         if op == 'dag': dager.append(kw); return []
+        if op == 'rapport':   # as the database: the day is given out once, from where the last report ended
+            spurt.append(kw['til']); T = datetime.datetime.fromisoformat
+            if T(kw['til']) <= T(meldt[-1]): return None
+            meldt.append(kw['til']); return {'fra': meldt[-2], 'til': kw['til'], 'funn': []}
         return lager[op]
     api, store = api2, store2
     try:
@@ -771,12 +785,19 @@ def selftest():
         kan = kan2
         def nostore(op, **kw): raise NoStore('tabellene for Discord-funnene er ikke i databasen ennå')
         with tempfile.TemporaryDirectory() as td:
-            med = [l.split(' {')[0] for l in printed(rutine, td, nu)]; kl7 = datetime.datetime(2026, 12, 21, 6, 58, tzinfo=utc)   # 07.58 Norwegian time
-            m7 = printed(rutine, td, kl7)
+            R = lambda d, h, m: [l.split(' {')[0] for l in printed(rutine, td, datetime.datetime(2026, 12, d, h, m, tzinfo=utc))]   # (UTC: Norwegian time is an hour later)
+            med = [R(21, 5, 15), R(21, 6, 15), R(21, 6, 45), R(21, 14, 0), R(22, 6, 45), R(23, 6, 2), R(23, 6, 58), R(25, 9, 0)]
+            hode = open(os.path.join(td, 'discord-morgen.md'), encoding='utf-8').read().splitlines()[0]; morgen(td, datetime.datetime(2026, 12, 26, 9, 0, tzinfo=utc))   # (by hand, a day the routine has not asked for yet)
+            kl7 = datetime.datetime(2026, 12, 21, 6, 58, tzinfo=utc)   # 07.58 Norwegian time
             store = nostore
             uten = [l.split(' {')[0][:12] for l in printed(rutine, td, nu)]; uten7 = [l.split(' {')[0][:12] for l in printed(rutine, td, kl7)]
-        eq('rutinen med lageret: alt nytt hver time, og i timen 07 også rapporten for døgnet som er over', (med, [l.split(' {')[0] for l in m7]), (['DISCORD NYE'], ['DISCORD NYE', 'DISCORD MORGEN']))
-        eq('morgenrapporten spør lageret om et helt døgn som er over: til 07.30 norsk tid', [(k['fra'], k['til']) for k in dager], [('2026-12-20T07:30:00+01:00', '2026-12-21T07:30:00+01:00')])
+        N, M = ['DISCORD NYE'], ['DISCORD NYE', 'DISCORD MORGEN']
+        eq('rutinen med lageret: alt nytt hver time, og morgenrapporten én gang per døgn uansett når i timen kjøringene starter (før og etter halv, to i samme time, en dag uten)',
+           med, [N, M, N, N, M, M, N, M])
+        eq('lageret spørres hver time om døgnet som sluttet 06.30 norsk tid, og det som gis ut etter en dag uten rapport, går fra forrige rapport',
+           (spurt[:3], meldt[-2:], hode), (['2026-12-20T06:30:00+01:00', '2026-12-21T06:30:00+01:00', '2026-12-21T06:30:00+01:00'], ['2026-12-23T06:30:00+01:00', '2026-12-25T06:30:00+01:00'],
+                                             '# Discord, fra 23.12.2026 kl. 06.30 til 25.12.2026 kl. 06.30'))
+        eq('morgenrapporten for hånd leser siste hele døgn uten å melde det som rapportert', ([(k['fra'], k['til']) for k in dager], len(meldt)), ([('2026-12-25T06:30:00+01:00', '2026-12-26T06:30:00+01:00')], 5))
         eq('rutinen uten lageret: sier det i en MERK-linje og går som i fase 1', (uten, uten7), (['MERK: Discor', 'DISCORD VAKT'], ['MERK: Discor', 'DISCORD VAKT', 'DISCORD']))
     finally: api, store = real_api, real_store
     class R2:
@@ -800,12 +821,14 @@ def selftest():
                             'type': 'teknisk', 'omraade': 'fiske', 'alvor': 4, 'kort': 'Teiner lar seg ikke hale inn', 'dok': 'middels', 'meldinger': 3, 'skrivere': 2, 'enige': 1, 'status': 'new'}, **k)
     dag = lambda **k: dict({'ny': True, 'meldinger': 3, 'skrivere': 2, 'enige': 1}, **k)
     nr, mr = morning_report([rad(meldinger=9, skrivere=5, dag=dag()), rad(id=2, alvor=1, type='ros', kort='Lyden av motoren', ts='2026-12-19T07:00:00+00:00', meldinger=7, dag=dag(ny=False, meldinger=1, skrivere=1, enige=0)),
-                             rad(id=3, status='no', kort='Avvist', dag=dag())], datetime.datetime(2026, 12, 21, 6, 30, tzinfo=utc))
+                             rad(id=3, status='no', kort='Avvist', dag=dag())], datetime.datetime(2026, 12, 20, 5, 30, tzinfo=utc), datetime.datetime(2026, 12, 21, 5, 30, tzinfo=utc))
     eq('morgenrapporten fra lageret: det døgnet la til, det spillstoppende først med lenke, nytt og voksende skilt, det avviste ute',
        (nr, mr.splitlines()[0], mr.split('## Feil')[0].count('- **[4] fiske:** Teiner lar seg ikke hale inn (3 meldinger fra 2 skrivere, 1 reaksjoner; #feil-og-hjelp; ny; dokumentasjon middels) https://discord.com/channels/1/6/5'),
-        '(1 melding; #feil-og-hjelp; vokser, først meldt 19.12, 7 meldinger i alt; dokumentasjon middels)' in mr, 'Avvist' in mr), (2, '# Discord, døgnet til 21.12.2026 kl. 07.30', 1, True, False))
-    eq('døgnet slutter 07.30 norsk tid, og før det er det gårsdagens som er over', [day_end(datetime.datetime(2026, 12, 21, h, m, tzinfo=utc)).isoformat() for h, m in ((6, 58), (6, 29), (14, 0))],
-       ['2026-12-21T07:30:00+01:00', '2026-12-20T07:30:00+01:00', '2026-12-21T07:30:00+01:00'])
+        '(1 melding; #feil-og-hjelp; vokser, først meldt 19.12, 7 meldinger i alt; dokumentasjon middels)' in mr, 'Avvist' in mr), (2, '# Discord, døgnet til 21.12.2026 kl. 06.30', 1, True, False))
+    de = lambda d, h, m: day_end(datetime.datetime(2026, 12, d, h, m, tzinfo=utc)).strftime('%d. %H.%M')   # (UTC in, Norwegian time out: an hour later)
+    eq('døgnet slutter 06.30 norsk tid, likt for hver kjøring fram til neste morgen',
+       [de(21, 6, 0), de(21, 6, 15), de(21, 6, 59), de(22, 6, 45), de(22, 6, 2), de(23, 6, 15)], ['21. 06.30', '21. 06.30', '21. 06.30', '22. 06.30', '22. 06.30', '23. 06.30'])
+    eq('for hånd: før 06.30 er det gårsdagens døgn som er over, senere på dagen dagens', [de(21, 5, 29), de(21, 5, 30), de(21, 14, 0)], ['20. 06.30', '21. 06.30', '21. 06.30'])
     try: outside(os.path.join(ROOT, 'tmp', 'x')); inne = 'ingen feil'
     except Stop: inne = 'stoppet'
     eq('ingenting skrives inne i repoet', inne, 'stoppet')
