@@ -1,6 +1,6 @@
 # Bedre dybder nær land (22.12.2026)
 
-**Status:** valgene er tatt (Jonas 22.12.2026, alle tre som anbefalt). Steg 287 (dataene) er bygd og målt på alle 370 stedene, se «Resultatet av steg 287». Ingenting i spillet leser dem ennå. Neste er steg 288 (`start/288.md`).
+**Status:** valgene er tatt (Jonas 22.12.2026, alle tre som anbefalt). Steg 287 (dataene) er bygd og målt på alle 370 stedene, se «Resultatet av steg 287». Dataene ligger i releasen `sjokart-1` (22.12.2026). Ingenting i spillet leser dem ennå. Neste er steg 288 (`start/288.md`).
 
 Jonas 22.12.2026, da han ble spurt om de gravde rennene i Autonav 2.0: «Jeg vil ikke at vi endrer verden med å drive med utgraving av renner og endring av ekte kartdata på den måten. Kanskje vi heller burde ha dybdedata med høyere oppløsning nært landmasser? har du noen gode forslag?» Rennene er tatt ut (valg 12 i `autonav-2-0.md`).
 
