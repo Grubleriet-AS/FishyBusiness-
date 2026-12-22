@@ -350,6 +350,27 @@ async function cloudGate(){
   try { localStorage.setItem(CLOUD_SIGNED, '1'); } catch (e){}   // (a full storage must not stop the start, steg 227)
   // back from registering as a guest: what the guest had moves to the account first, so the save below is the guest's game
   const gc = (() => { try { return JSON.parse(localStorage.getItem(GUEST_CODE) || 'null'); } catch (e){ return null; } })();
+  // signed in with another account than the one the game here belongs to (tilbakemelding #1607, 22.12.2026): this device has been in step
+  // with another account at WorkOS («user_…»; a guest's id is not one) and never with this one. The sign-in ran out, and the next was
+  // made another way (Google, Apple, e-mail): the game went on and was saved to the new account without a word, and the friends and the
+  // fiskarlag, kept by account on the server, seemed gone. Asked before anything is sent for this account; the game here is not touched
+  if (!(gc && gc.code) && !syncGet() && saveRaw() && Object.keys(localStorage).some(k => k.startsWith('dsb_sync_user_'))){
+    const other = await new Promise(res => {
+      cloudGateShow('<p class="cg-lead">' + cloudL('Er dette riktig konto?', 'Is this the right account?') + '</p><p class="cg-small">' +
+        (CLOUD.user.email ? cloudL('Du er logget inn som ', 'You are signed in as ') + '<b>' + gEsc(CLOUD.user.email) + '</b>. ' : '') +
+        cloudL('Spillet på denne enheten hører til en annen konto. Vennene og fiskarlaget ditt følger kontoen, så logg inn på samme måte som før (Google, Apple eller e-post) for å ha dem med.',
+          'The game on this device belongs to another account. Your friends and your fishing club follow the account, so sign in the same way as before (Google, Apple or e-mail) to have them with you.') + '</p>' +
+        '<div class="cg-btns">' + cloudBtn('cgOther', cloudL('Bytt konto', 'Switch account'), true) + cloudBtn('cgKeep', cloudL('Fortsett med denne', 'Go on with this one')) + '</div>');
+      document.getElementById('cgOther').onclick = () => res(true); document.getElementById('cgKeep').onclick = () => res(false);
+    });
+    cloudEvLater('sync_pick', {pick:other ? 'other' : 'here', how:'account'});
+    if (other){   // (signed out at WorkOS too, or its page signs the same account in again; the start after it is the sign-in)
+      CLOUD.out = true;
+      try { await CLOUD.ak.signOut({returnTo:location.origin + location.pathname}); } catch (e){ console.error(e); location.reload(); }
+      return new Promise(() => {});
+    }
+    cloudGateHide();
+  }
   if (gc && gc.code){
     try { const m = await cloudRpc('guest_merge', {code:gc.code});
       if (m && m.merged && m.save){ const gs = localStorage.getItem('dsb_sync_' + gc.gid); if (gs) localStorage.setItem(syncKey(), gs); } } catch (e){ errOp(e, 'SAVE_MERGE_FAILED: gjestespillet kunne ikke flyttes', 'cloud', 'merge', 'unknown', 'failed'); }
