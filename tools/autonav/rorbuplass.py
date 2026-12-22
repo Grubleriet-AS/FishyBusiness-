@@ -14,11 +14,12 @@ import json
 import math
 import os
 from pathlib import Path
+from collections import defaultdict
 import sys
 
 from shapely import Point, Polygon, box, union_all
 import benk
-from sjoekart import CAPTURE, ROOT, compare, fetch, parse, utm
+from sjoekart import CRS, LAYERS, ROOT, URL, parse
 
 # Fixed WFS windows for all three experiments. Shore point (game metres) and
 # tangent from shoreSpot, retaining the game's own 4.4 m rorbu face offset.
@@ -31,6 +32,73 @@ SITES = {
     'rb28': [1348318.8909935297, 160981.07508219648, .890254486099154, .4554634452734174, 36],
     'rb526': [303393.07179676974, 1594559, .460160082226296, .8878359638612803, 22],
 }
+
+
+def utm(x, z):
+    return x - 250000, 8050000 - z
+
+
+def fetch(bbox):
+    import requests
+    params = dict(request='GetFeature', service='WFS', version='2.0.0',
+                  typeNames=','.join('app:'+v for v in LAYERS), srsName=CRS,
+                  bbox=','.join(map(str, bbox))+','+CRS)
+    response = requests.get(URL, params=params, timeout=90)
+    response.raise_for_status()
+    return response.content
+
+
+def compare(area, features):
+    """Lengths in m for centre lines, areas in m² for footprints, counts for points."""
+    measure = (lambda g: g.length) if area.area == 0 else (lambda g: g.area)
+    result = {'total': round(measure(area), 2)}
+    layers = defaultdict(list)
+    for name in ['Dybdeareal', 'Tørrfall', 'MudretOmråde', 'IkkeKartlagtSjømåltOmr']:
+        for obj, attrs in features[name]:
+            if not area.intersects(obj):
+                continue
+            label = name
+            if name == 'Dybdeareal':
+                label = attrs['minimumsdybde'] + '..' + attrs['maksimumsdybde']
+            layers[label].append(area.intersection(obj))
+    for label, parts in sorted(layers.items()):
+        result[label] = round(measure(union_all(parts)), 2)
+    depths = [g for g, _ in features['Dybdeareal'] if g.intersects(area)]
+    result['outsideDepthAreas'] = round(measure(area.difference(union_all(depths))), 2)
+    result['crosses'] = [name for name in ('Kystkontur', 'KaiBrygge', 'Molo', 'Skjær')
+                         if any(area.intersects(g) for g, _ in features[name])]
+    result['depthPoints'] = sorted(float(d['dybde']) for name in ('Dybdepunkt', 'Grunne')
+                                   for g, d in features[name] if area.intersects(g))
+    return result
+
+
+# Capture the hull on the same model ticks the bench observes. Subdivide between
+# ticks to bound the motion of any vertex, including during turns. Keep the
+# observer and the game untouched on disk. Coordinates here are game metres.
+CAPTURE = """limit => {
+  const {L,B,T} = farbBoat();
+  const [left,top,right,bottom] = limit;
+  const poses = [], sweep = BK.sweep, finish = BK.finish;
+  let last, own = [];
+  BK.finish = function(...args) {
+    if (BK.cur) own = BK.cur.hits.filter(h=>h.own);
+    return finish.apply(this,args);
+  };
+  BK.sweep = function(c,p,v) {
+    const {X:x,Z:z,psi:h} = last || p;
+    const dx=p.X-x, dz=p.Z-z, dh=BKO.norm(p.psi-h);
+    const move = Math.hypot(dx,dz)+Math.abs(dh)*Math.hypot(L,B)/2;
+    const n = Math.max(1,Math.ceil(move/BKO.STEP));
+    for (let i=last?1:0;i<=n;i++){
+      const a=x+dx*i/n,b=z+dz*i/n;
+      if(a>=left-L && a<=right+L && b>=top-L && b<=bottom+L)
+        poses.push(BKO.hull(a,b,h+dh*i/n,L,B));
+    }
+    last={X:p.X,Z:p.Z,psi:p.psi};
+    return sweep.call(this,c,p,v);
+  };
+  window.finishCapture = () => { BK.sweep=sweep; BK.finish=finish; return {poses,T,own}; };
+}"""
 
 
 def location(key, variant):

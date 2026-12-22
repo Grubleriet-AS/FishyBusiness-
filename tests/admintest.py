@@ -24,7 +24,8 @@ async def main():
             if t in ('status', 'oversikt', 'tid', 'penger', 'mediekort', 'kapplop'): await pg.wait_for_timeout(300 if t == 'mediekort' else 0); await pg.screenshot(path='admin_%s.png' % t, full_page=True)
         demo = await pg.evaluate("!!document.querySelector('.demo') && !document.getElementById('login')")
         # (22 tabs from 17.11.2026: Status first; Lansering, the founders' count and the profile pictures from 16.11.2026; Kappløp from KL3)
-        check(len(tabs) == 26 and 'vhf' in tabs and 'avgjor' in tabs and tabs[0] == "status" and all(v > 40 for v in seen.values()), 'every tab of the dashboard draws in the demo', seen)
+        # (27 tabs from 22.12.2026: Discord, the findings from the Discord server)
+        check(len(tabs) == 27 and 'discord' in tabs and 'vhf' in tabs and 'avgjor' in tabs and tabs[0] == "status" and all(v > 40 for v in seen.values()), 'every tab of the dashboard draws in the demo', seen)
         # 15.12.2026: «Til avgjørelse» (visning/avgjor.js, vurdering.js): a strip over the other tabs says how many wait; the tab has a
         # card per thing with what happened, the judgement and the buttons, the recommended one filled, in both formats
         await pg.click('nav button[data-t="status"]'); await pg.wait_for_timeout(150)
@@ -130,6 +131,29 @@ async def main():
         await pg.screenshot(path='admin_agent.png', full_page=True)
         check('Gibostad' in ag and 'Åpne PR-er' in ag and before == '' and after == ['seen', 'Takk! Vi ser på Autonav ved Gibostad.'],
               'the Agent tab shows the reports, and «Bruk forslaget» fills in the suggested status and reply without saving', {'after': after})
+        # the Discord tab (fase 2a of docs/planer/discord-lytting.md): the findings heaviest first with the one that stops the game on
+        # top, a closed one out of the open list, a status set from the row, the link to the message, and nothing wider than the screen
+        # in either format
+        await pg.click('nav button[data-t="discord"]'); await pg.wait_for_selector('[data-dc]', timeout=5000)
+        dq = "({ids:[...document.querySelectorAll('[data-dc]')].map(e => +e.dataset.dc), kpi:document.querySelector('.kpi b').innerText, " \
+             "link:document.querySelector('[data-dc] a').href, txt:document.querySelector('main').innerText})"
+        d0 = await pg.evaluate(dq)
+        await pg.select_option('[data-dc="2"] [data-dcst]', 'fixed'); await pg.click('[data-dcsave="2"]'); await pg.wait_for_timeout(150); d1 = await pg.evaluate(dq)
+        await pg.select_option('#dcF', 'all'); await pg.wait_for_timeout(150); d2 = await pg.evaluate(dq)
+        # the counts are the database's when it gives them (every finding, not only the rows given), and the tab says when closed ones are not shown
+        d3 = await pg.evaluate("""(() => { DC.tall = {aapne:7, stopper:3, alle:20}; render();
+            const o = {kpi:[...document.querySelectorAll('.kpi b')].slice(0, 2).map(b => b.textContent.trim()), alt:document.body.innerText.includes('20 i alt'),
+                       skjult:document.body.innerText.includes('11 eldre lukkede funn vises ikke her')}; delete DC.tall; render(); return o; })()""")
+        wide = {}
+        for w, h in ((800, 1280), (1280, 800)):
+            await pg.set_viewport_size({'width': w, 'height': h}); await pg.wait_for_timeout(150)
+            wide['%dx%d' % (w, h)] = await pg.evaluate("[document.documentElement.scrollWidth > innerWidth, Math.min(...[...document.querySelectorAll('[data-dc] button, [data-dc] select')].map(e => e.getBoundingClientRect().height))]")
+            await pg.screenshot(path='admin_discord_%dx%d.png' % (w, h), full_page=True)
+        await pg.set_viewport_size({'width': 1100, 'height': 900})
+        check(d0['ids'][0] == 1 and 6 not in d0['ids'] and len(d0['ids']) == 5 and d0['kpi'] == '5' and d0['link'].startswith('https://discord.com/channels/100000000000000001/100000000000000002/')
+              and 'Ingen navn og ingen meldingstekst lagres' in d0['txt'] and d0['txt'].count('Åpnet igjen: nye meldinger etter at funnet ble satt til Fikset') == 1 and 2 not in d1['ids'] and d1['kpi'] == '4' and sorted(d2['ids']) == [1, 2, 3, 4, 5, 6] and d3 == {'kpi': ['7', '3'], 'alt': True, 'skjult': True}
+              and all(not v[0] and v[1] >= 48 for v in wide.values()),
+              'the Discord tab: the findings heaviest first, one opened again says so, a closed one out of the open list, a status set from the row, the link to the message, and it fits both formats', {'først': d0['ids'], 'etter': d1['ids'], 'alle': d2['ids'], 'åpne': [d0['kpi'], d1['kpi']], 'tall': d3, 'lenke': d0['link'][:60], 'bredde': wide})
         check(demo, 'without keys (or with ?demo) the numbers are marked made-up and there is no sign-in')
         # the batches (09.12.2026, AT5a of docs/planer/admin-tilbakemeldinger.md): the list opens on the new ones; the game's grounding
         # reports and the praise that asks for nothing stand in two cards above it, each handled at once, and the list keeps the rest
