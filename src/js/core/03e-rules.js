@@ -204,9 +204,9 @@ const ruLineIn = f => [...(S.sets || []).filter(s => !s.lost), ...PEERGEAR, ...N
 const RU_MND = [['januar', 'January'], ['februar', 'February'], ['mars', 'March'], ['april', 'April'], ['mai', 'May'], ['juni', 'June'], ['juli', 'July'], ['august', 'August'], ['september', 'September'], ['oktober', 'October'], ['november', 'November'], ['desember', 'December']];
 function ruSnvLokal(p, md, H, sp){
   const out = [], h = gDate(H).getUTCHours(), dag = (d, en) => d % 100 + (en ? ' ' : '. ') + RU_MND[Math.floor(d / 100) - 1][en ? 1 : 0];
-  const engelsk = n => n.replace(/^Indre /, 'Inner ').replace(' innenfor straumen', ' inside the narrows').replace(' og utenfor ', ' and outside ').replace(' øst for ', ' east of ').replace(/ og /g, ' and ').replace(' på ', ' on ').replace(' i ', ' in ');
+  const engelsk = n => n.replace(/^Indre /, 'inner ').replace(' innenfor straumen', ' inside the narrows').replace(' og utenfor ', ' and outside ').replace(' øst for ', ' east of ').replace(/ og /g, ' and ').replace(' på ', ' on ').replace(' i ', ' in ');
   for (const z of RU.lokal){ if (z.t && !ruIn2(md, z.t[0], z.t[1])) continue; if (!ruIn(z.P, p.x, p.y)) continue;
-    const no = z.n, en = engelsk(z.n), url = 'https://lovdata.no/dokument/LF/forskrift/' + z.f.slice(4), ref = z.f + (z.p === 'I' ? '' : ' ' + z.p);
+    const no = z.n.replace(/^Indre /, 'indre '), en = engelsk(z.n), url = 'https://lovdata.no/dokument/LF/forskrift/' + z.f.slice(4), ref = z.f + (z.p === 'I' ? '' : ' ' + z.p);
     const naar = z.t ? ' fra ' + dag(z.t[0]) + ' til ' + dag(z.t[1]) : ' hele året', when = z.t ? ' from ' + dag(z.t[0], 1) + ' to ' + dag(z.t[1], 1) : ' all year';
     let a = null;
     if (z.a === 'natt'){ if ((h >= 18 || h < 8) && ruBits(p) & 1 && !ruLofot(p, md)) out.push({k:'snvnl', no:'I Nordland er det forbudt å fiske med snurrevad fra kl. 18 til 08' + naar + '.', en:'In Nordland fishing with Danish seine is banned from 18:00 to 08:00' + when + '.', ref, url}); continue; }
