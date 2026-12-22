@@ -377,6 +377,10 @@ for _f in ('src/js/view3d/08-plants.js', 'src/js/view3d/13-instruments.js', 'src
 LITE += ['csptest']
 COVER['tests/csptest.py'] = ['csptest']; COVER['tests/_env.py'] = COVER.get('tests/_env.py', []) + ['csptest', 'boottest']
 COVER['tools/server/Caddyfile'] = COVER.get('tools/server/Caddyfile', [])
+# #405 (20.12.2026): the software renderer of the 3D tests chosen in one place (tests/_env.py gl_args, KYST_GL=mesa). gltest checks the
+# swap of the flags and that the browser draws with the renderer asked for. Without 3D of the game, so LITE. On lines of their own
+LITE += ['gltest']
+COVER['tests/gltest.py'] = ['gltest']; COVER['tests/_env.py'] = COVER.get('tests/_env.py', []) + ['gltest']
 for _f in ('build.mjs', 'src/js/errtrap.js', 'src/data/cloud.json', 'src/index.html'):
     COVER[_f] = COVER.get(_f, []) + ['csptest']
 # the opening's funnel from the saves (01.12.2026): the server's sum for admin (and the summary the game sends, guesttest, cloudtest)
@@ -612,6 +616,15 @@ def sidefeil(name, lines):
     return out
 
 
+# The one line tests/_env.py writes when KYST_GL is set and the browser got the renderer asked for («   gl: ANGLE (…)», #405). It is
+# not output of the test's own: dbg23o, which must print nothing, is still silent with it. «FEIL gl: …» (the wrong renderer) is not
+# this line and stays what it is. The one rule: tools/regresjon/saker.py asks it too.
+GLLINJE = re.compile(r'^   gl: [^\n]*\n?', re.M)
+def stille(out):
+    """True when a test printed nothing of its own."""
+    return not GLLINJE.sub('', out or '').strip()
+
+
 def run(name, lite):
     env = dict(os.environ, KYST_LITE='1' if lite else '0', PYTHONUNBUFFERED='1')
     t0 = time.time(); log = os.path.join(LOGS, name + '.txt')
@@ -631,7 +644,7 @@ def run(name, lite):
     if 'Traceback' in out: why.append('Python-feil: ' + next((l for l in reversed(lines) if l.strip()), '')[:200])
     for e in sidefeil(name, lines): why.append('sidefeil: ' + e[:200])
     if name in MUST and MUST[name][0] not in out: why.append(MUST[name][1])
-    if name == 'dbg23o' and out.strip(): why.append('dbg23o skrev ut noe')
+    if name == 'dbg23o' and not stille(out): why.append('dbg23o skrev ut noe')
     status = 'FEIL' if bad or why else ('LES' if name in READ and not ok else 'OK')
     return {'name':name, 'lite':lite, 'dt':dt, 'ok':ok, 'bad':bad, 'why':why, 'status':status, 'tail':lines[-12:]}
 
