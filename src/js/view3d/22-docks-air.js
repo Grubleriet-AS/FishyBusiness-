@@ -231,8 +231,8 @@
   // the top lantern of a boat's model: the highest that is no work light, where the tree stands
   const julaTop = G => { if (!G || !G.lights || !G.lights.length) return null; if (G.jul === undefined){ let q = null; for (const l of G.lights) if (l[2] !== 'work' && (!q || l[0][1] > q[1])) q = l[0]; G.jul = q; } return G.jul; };
   function drawJula(eye, t, VP){
-    JUV.L.length = 0; JUV.sl = null; if (typeof julaOn !== 'function' || !julaOn()){ JUV.trees.length = 0; JUV.at = -9; return; }
-    if (!JUM) buildJula();
+    JUV.L.length = 0; JUV.sl = null; JULA.snd = null; if (!julaOn()){ JUV.trees.length = 0; JUV.at = -9; return; }
+    if (!JUM) buildJula(); JULA.snd = {kirke:julaKirke(), jul:null};
     if (Math.abs(t - JUV.at) > 2){ JUV.at = t; const L = JUV.trees = [];
       for (const U of UNITA){ if (Math.abs(U.o[0] - eye[0]) > 5000 || Math.abs(U.o[1] - eye[2]) > 5000) continue; const s = julaSpot(U); if (s){ const w = unitW(U, s[0], s[1]); L.push([w[0], QTOP, w[1]]); } }
       for (const s of sitesNow()){ const q = s.k === 'shop' ? [-2.8, 5.2] : s.k === 'naust' ? [9, 8] : null; if (!q) continue; const x = s.o[0] + s.u[0] * q[0] - s.n[0] * q[1], z = s.o[1] + s.u[1] * q[0] - s.n[1] * q[1]; L.push([x, s.k === 'shop' && s.lev === undefined ? QTOP : terrH(x, z), z]); } }
@@ -249,7 +249,7 @@
     // behind the fells, looked for four times a second along the line of sight; and the air's sight
     if (t - JUV.seeAt > 0.25 || t < JUV.seeAt){ JUV.seeAt = t; let ok = 1; for (let u = 0.06; u < 0.97; u += 0.05) if (terrRaw(eye[0] + (x - eye[0]) * u, eye[2] + (z - eye[2]) * u) > eye[1] + (y - eye[1]) * u){ ok = 0; break; } JUV.want = ok; }
     JUV.see += ((JUV.want == null ? 1 : JUV.want) - JUV.see) * Math.min(1, dt * 4);
-    JUV.sl = {w:[x, y, z], d, f, ms, R, dy:y - s.alt, a:JUV.see * Math.exp(-0.9 * d / Math.max(500, (env.vis || 20) * 1000)), v:s.v};
+    JUV.sl = {w:[x, y, z], d, f, ms, R, dy:y - s.alt, a:JUV.see * Math.exp(-0.9 * d / Math.max(500, (env.vis || 20) * 1000)), v:s.v}; if (d < 9000) JULA.snd.jul = JUV.sl.w;
     if (JUV.sl.a > 0.05 && d < 9000){ const M = JUV.sl.M = chain(model((x - eye[0]) * f, (y - eye[1]) * f, (z - eye[2]) * f, -s.hd, 0.04 * Math.sin(t * 0.7), 0.03 * Math.sin(t * 0.5)), M4.S(4 * f)); gl.uniform1f(PL.u.uEmis, 0.9 * env.night); drawLit(JUM.sleigh[Math.floor(t * 9) % 4], M); gl.uniform1f(PL.u.uEmis, 0); }
     else JUV.sl.M = chain(model((x - eye[0]) * f, (y - eye[1]) * f, (z - eye[2]) * f, -s.hd, 0, 0), M4.S(4 * f));
   }

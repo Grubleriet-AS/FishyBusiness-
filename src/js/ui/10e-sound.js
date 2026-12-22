@@ -81,7 +81,7 @@ const SND = (() => {
   // a one-shot's own panner (the gull, the slap, the beeps, the chute, the alarm)
   const oneOut = (pan, grp) => { const out = dest || BUS[grp] || master; if (!pan || !ac.createStereoPanner) return out; const p = ac.createStereoPanner(); p.pan.value = pan; p.connect(out); return p; };
   // Christmas (steg 277; core/05c-air.js JULA): the nearest church's two bells, swung in turn, on Christmas Eve at five, and the small
-  // bells on the reins as the sleigh goes by (the places from the 3D view, sndSrc)
+  // bells on the reins as the sleigh goes by (the places from the 3D view: JULA.snd)
   function strike(f, parts, peak, t, pan){
     for (const [k, a, len] of parts){ const o = ac.createOscillator(), g = gain(0, oneOut(pan, 'nat')); o.type = 'sine'; o.frequency.value = f * k; o.connect(g);
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak * a), t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + len); o.start(t); o.stop(t + len + 0.05); }
@@ -246,7 +246,7 @@ const SND = (() => {
       if (semiT < now) semiT = now + 0.03;
       while (semiT < now + ahead){ thump(semiT, T, aB, frac); semiT += T * (0.96 + Math.random() * 0.08); }
     } else semiT = 0;
-    julaSounds(SRC, now);
+    julaSounds(SND.testSrc || (EAR && p3 && JULA.snd) || {}, now);
     // the sea round you, and the wash along her hull from where she is; the wind, the rain
     // (the sea, the wind and the rain are round the ear when it is down by the water; up in the air they die away with the camera's
     // height, so far up only the music is left: Jonas 05.10.2026, «Det burde være nesten helt stille når jeg zoomer så langt unna»)

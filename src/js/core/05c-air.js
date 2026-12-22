@@ -80,6 +80,7 @@ const JULA = {
   trips:[[Date.UTC(2026, 11, 24, 18), 195], [Date.UTC(2026, 11, 24, 22), 15], [Date.UTC(2026, 11, 26, 18, 12), 200], [Date.UTC(2026, 11, 28, 21, 49), 170],
     [Date.UTC(2026, 11, 30, 18, 5), 20], [Date.UTC(2026, 11, 31, 22, 8), 190], [Date.UTC(2027, 0, 2, 17, 52), 165], [Date.UTC(2027, 0, 3, 22, 2), 10]].map(([ms, crs]) => ({ms, crs})),
   lead:90, END:50, near:1300, low:190, v0:100, kn:480,
+  snd:null,   // where the 3D view has the church and the sleigh, {kirke, jul} ([x, y, z] m), for the sound (ui/10e-sound.js)
   run:null, off:false, at:null, at0:0
 };
 // «bw0» in the address (the tests' games, tests/_env.py): off, so no test says one thing in Christmas week and another after. «#jul=2412-1859» on a

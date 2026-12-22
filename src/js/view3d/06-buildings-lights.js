@@ -225,7 +225,7 @@
     for (const s of [1, -1]) for (const q of [1, -1]) for (let k = 1; k <= m; k++){ const v = q * (1 - k / m) * w / 2, e = s * (l / 2 + 0.46); bulb(x + ca * e + bx * v, y + rh * k / m - 0.05, z + sa * e + bz * v, bx, bz); }
   }
   // the nearest church's bells: [x, y, z] (m) within 4 km of the boat, while they ring in Christmas; else null
-  function julaKirke(){ if (typeof julaBells !== 'function' || !julaBells()) return null; let q = null, bd = 4000; for (const c of CH.values()) for (const k of c.kirke || []){ const d = Math.hypot(k[0] - bv.x, k[2] - bv.z); if (d < bd){ bd = d; q = k; } } return q; }
+  function julaKirke(){ if (!julaBells()) return null; let q = null, bd = 4000; for (const c of CH.values()) for (const k of c.kirke || []){ const d = Math.hypot(k[0] - bv.x, k[2] - bv.z); if (d < bd){ bd = d; q = k; } } return q; }
   function freeChunk(c){ treeFree(c); const del = mm => { if (mm.parts) mm.parts.forEach(del); else { gl.deleteBuffer(mm.pb); gl.deleteBuffer(mm.cb); } }; for (const mm of [c.rd, c.mesh, c.dm, c.gd, c.gl]) if (mm) del(mm); if (c.lights) gl.deleteBuffer(c.lights); }
   function updateChunks(maxBuilds){
     if (!NEARM) return;
