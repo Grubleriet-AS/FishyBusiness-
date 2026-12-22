@@ -119,7 +119,9 @@ Jonas 22.12.2026: «jeg vil jo egentlig at alle samtalene samles opp for å fang
 
 **I dag (fase 1):** assistenten leser alt én gang i døgnet, og timevakta leser bare der regelen slår til. Funnene blir en tekstrapport (`agent.py run --report`), ikke rader: de telles ikke, følger ingen sak og kan ikke gå til retting. Tilbakemeldingene fra spillet er rader i `feedback` (med `player_id`, som et Discord-funn ikke har og ikke skal ha), får notat etter skjemaet, vekt (`tools/triage/viktighet.py`), sak (`fb_case`) og, for tekniske med vekt 3 eller mer, plass i køen til Feilrettingen (`waiting` og `task` i `tools/triage/klynge.py`). Kodeagenten får oppgaven fra skjemaets felt med assistentens egne ord, aldri spillerens tekst (`notatskjema.oppgave`, `copies`). Det samme vernet gjelder et Discord-funn, som alt valideres mot samme skjema.
 
-**Fase 2a: lageret og lesingen hver time (bygd 22.12.2026, PR 946; ikke ute før PR-en er flettet, funksjonen er lagt ut og et slipp har kjørt migreringen).**
+**Fase 2a: lageret og lesingen hver time (bygd 22.12.2026, PR 946, flettet samme dag etter Codex' ja i åttende runde; ikke ute i produksjon før et slipp har kjørt migreringen der).**
+
+- **Hvor det står 22.12.2026:** på testadressen (`test.detstorebla.no`), og migreringen er kjørt på testprosjektet. `discord-agent` er lagt ut i produksjon (versjon 1, `verify_jwt` av) og ført som ute, etter Jonas' ja; uten tabellene svarer den 400 med databasens melding, og verktøyet går som i fase 1 (prøvd med ett lesekall). Slippet trenger `jonas-har-sett` (migreringen og personvernteksten). **Ikke prøvd:** hele veien mot en ekte Supabase. Testprosjektet har ingen Edge Functions (backloggen «L1a»), så første ekte lagring skjer i produksjon i første time etter slippet; den som slipper, ser etter `DISCORD NYE` uten `MERK:` og `FEIL:` i Driftens neste kjøring.
 
 Slik ble det, der det avviker fra punktene under:
 - **Egen dør, ikke `feedback-agent`:** Edge-funksjonen heter `discord-agent` (`supabase/functions/discord-agent/index.ts`), med samme nøkkel (`FEEDBACK_AGENT_TOKEN`) og operasjonene `les` (lesemerkene), `list` (funnene), `put` (funn og lesemerker i ett), `rapport` (morgenrapporten som venter), `kvitter` (den er sendt) og `dag` (et vindu lest for hånd). `feedback-agent/index.ts` var reservert av en annen åpen PR (#779), og en egen funksjon kan dessuten legges ut uten å røre den som svarer spillerne.
@@ -171,6 +173,8 @@ Rundt 250 meldinger på ni døgn i de to kanalene, altså noen tusen tegn i døg
 
 - **V4. Når et Discord-funn kan starte en retting alene** (fase 2b). A (anbefalt): som i spillet (teknisk, vekt 3 eller mer), men et funn med alvor 1–3 som bygger på én melding uten detaljer (dokumentasjon «svak»), venter til en melding til kommer eller feillista viser det samme; alvor 4–5 går med en gang. B: helt likt spillet, én melding er nok. C: bare etter trykk i admin. *Hvorfor A:* hvem som helst kan bli med på Discord uten konto, og én vag melding ville ellers bruke en av døgnets 40 kodeagenter.
 - **V5. Hvor mange som står bak et funn.** A (anbefalt): antall meldinger og skrivere per lesing, uten å lagre noe om hvem; samme person kan telles flere ganger over flere dager. B: et kodet fingeravtrykk av Discord-brukeren per funn, så ulike personer telles riktig; det er en personopplysning og må inn i personvernerklæringen. *Hvorfor A:* det holder løftet om at ingen følges som person, og vekten tåler at tallet er omtrentlig.
+
+- **Leveringen av fase 2a, avgjort av Jonas 22.12.2026** (spørsmålsverktøyet, alle tre som anbefalt): flettingen av PR 946: «Flett etter Codex' ja»; `discord-agent` til produksjon og ført som ute: «Legg ut etter flettingen»; personvernteksten: «Legg til noen få ord», så den sier at vi tar vare på «bare oppsummeringene og en henvisning til hvor meldingen står».
 
 ## Antatt eller usikkert
 
