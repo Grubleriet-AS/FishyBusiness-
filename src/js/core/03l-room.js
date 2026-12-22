@@ -51,7 +51,7 @@ function landConf(H, q, acc){
   const codAll = kgOf('torsk'), Z = bycConf(), SQ = sorConf(S.boat.byc, codAll - Z.kg, q, sorAcc()), codKg = Math.max(0, codAll - Z.kg - SQ.cod), confBy = {};   // share of each species that is confiscated
   let codFF = 0, codQ = 0, codConf = 0, byCod = 0;
   if (acc === 'none'){
-    // no access (J-30-2026 § 35): cod, haddock and saithe together at most 10 % of the landing, cut back evenly, and at most 2 t of cod a year
+    // no access (J-209-2026 § 35): cod, haddock and saithe together at most 10 % of the landing, cut back evenly, and at most 2 t of cod a year
     const ths = codKg + kgOf('hyse') + kgOf('sei'), f = ths > 0 ? Math.min(1, BYCATCH.share * holdTotal() / ths) : 1;
     byCod = Math.min(codKg * f, Math.max(0, BYCATCH.cod - (q.byCod || 0))); codConf = codKg - byCod;
     if (f < 1){ confBy.hyse = 1 - f; confBy.sei = 1 - f; }
@@ -293,7 +293,7 @@ const RM_WHY = {
   yard:{t:['Båter kjøpes og selges på verftet.', 'Boats are bought and sold at the yard.'], fix:['Seil til et verft.', 'Sail to a yard.']},
   order:{t:['Verftet har alt en bestilling fra deg.', 'The yard already has an order from you.']},
   sale:{t:['«{boat}» har noe til salgs. Vent til salget er over.', 'The «{boat}» has something for sale. Wait until the sale is over.']},
-  open:{t:['Rederiet kan bare ha én båt på felleskvoten for småbåter (åpen gruppe).', 'The company can only have one boat on the small boats\' shared quota (the open group).'], fix:['Bytt inn båten din, eller kjøp en båt med kvoterett.', 'Trade in your boat, or buy a boat with a quota right.'], law:'Deltakerforskriften (J-30-2026)'},
+  open:{t:['Rederiet kan bare ha én båt på felleskvoten for småbåter (åpen gruppe).', 'The company can only have one boat on the small boats\' shared quota (the open group).'], fix:['Bytt inn båten din, eller kjøp en båt med kvoterett.', 'Trade in your boat, or buy a boat with a quota right.'], law:'Deltakerforskriften (J-66-2026)'},
   'km.gone':{t:['Den er ikke til salgs lenger.', 'It is no longer for sale.']},
   'km.own':{t:['Dette er din egen.', 'This one is your own.']},
   'km.how':{t:['En kvote slått sammen fra en annen båt kan bare legges til en båt som alt har kvoterett.', 'A quota merged from another boat can only be added to a boat that already has a quota right.']},
@@ -324,7 +324,7 @@ const RM_WHY = {
   'mv.order':{t:['Båten byttes inn. Vent til det er gjort.', 'The boat is being traded in. Wait until that is done.']},
   'mv.same':{t:['Kvoteretten står alt på den båten.', 'The quota right is already on that boat.']},
   'mv.tolisted':{t:['Båten den skulle til, ligger til salgs.', 'The boat it would go to is for sale.']},
-  'mb.open':{t:['Rederiet kan bare ha én båt på felleskvoten for småbåter (åpen gruppe).', 'The company can only have one boat on the small boats\' shared quota (the open group).'], fix:['Kjøp en båt med kvoterett, eller selg båten din først.', 'Buy a boat with a quota right, or sell your boat first.'], law:'Deltakerforskriften (J-30-2026)'}};
+  'mb.open':{t:['Rederiet kan bare ha én båt på felleskvoten for småbåter (åpen gruppe).', 'The company can only have one boat on the small boats\' shared quota (the open group).'], fix:['Kjøp en båt med kvoterett, eller selg båten din først.', 'Buy a boat with a quota right, or sell your boat first.'], law:'Deltakerforskriften (J-66-2026)'}};
 // mbMoveWhy and mbBuyWhy share the quota market's words where they mean the same
 for (const k of ['gone', 'none', 'hav', 'listed', 'sea', 'busy', 'coop', 'drift', 'two', 'short', 'boat', 'type', 'haslic', 'len', 'hold', 'ops']) RM_WHY['mv.' + k] = RM_WHY['km.' + k];
 for (const k of ['listed', 'type', 'sea', 'busy', 'hold', 'ops', 'many', 'coop']) RM_WHY['mb.' + k] = RM_WHY['km.' + k];   // (coop: the passive boat of a quota cooperation, mbWhy)

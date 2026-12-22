@@ -17,7 +17,7 @@ function eachVessel(fn){ for (const v of S.fleet.slice()) onVessel(v, fn); }
 // a vessel's own field; the bound vessel's live values are in S
 function vget(v, k){ return v.id === S.cur ? S[k] : v[k]; }
 function vesselById(id){ return S.fleet.find(v => v.id === id) || null; }
-// ---- fleet rules (deltakerforskriften, J-30-2026): the company can have one vessel in the open group, and none there if it owns a
+// ---- fleet rules (deltakerforskriften, J-66-2026 § 6): the company can have one vessel in the open group, and none there if it owns a
 // vessel in the closed group. In the open group the owner must be aboard as skipper; S.me is the vessel you are aboard. ----
 function openVesselId(){ if (S.fleet.some(v => vget(v, 'lic'))) return null; const v = S.fleet.find(x => (VESSELS[vget(x, 'boat').type] || {}).len < 11); return v ? v.id : null; }
 // a waypoint where the boat stops: a port, fishing hours, or work with passive gear (set or haul)
@@ -29,7 +29,7 @@ function noCrewText(){ const v = !meAboard() && typeof vesselById === 'function'
   return n ? ['Båten har ikke mannskap. Du er om bord på «' + n + '». Gå om bord på denne i Rederi-appen, eller mønstre på folk.', 'The boat has no crew. You are aboard the «' + n + '». Go aboard this one in the Company app, or sign on hands.']
     : ['Båten har ikke mannskap. Uten deg om bord trenger den folk.', 'The boat has no crew. Without you aboard it needs hands.']; }
 // what the bound vessel may land of cod, haddock and saithe: 'lukket' with a closed-group right, 'open' on the open-group vessel when
-// the owner was aboard for the trip, otherwise 'none': bycatch only (J-30-2026 § 35)
+// the owner was aboard for the trip, otherwise 'none': bycatch only (J-209-2026 § 35)
 function access(){ if (S.lic) return 'lukket'; return S.cur === openVesselId() && S.tripOwner !== false ? 'open' : 'none'; }
 const BYCATCH = {share:0.1, cod:2000};
 function vesselValue(v){ const b = vget(v, 'boat'), eq = vget(v, 'equip') || {}; return Math.round(VESSELS[b.type].price * 0.7 + (eq.motor90 ? EQUIP.motor90.price * 0.5 : 0) + licValue(vget(v, 'lic')) * 0.95); }
