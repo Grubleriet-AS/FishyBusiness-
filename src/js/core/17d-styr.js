@@ -7,7 +7,7 @@
 // propeller, the wind's push) has her only where the plan has no bane, and when the player steers himself.
 // One call in 16b-dyn.js dynTick, before dynAuto; the minute's books while the model has her leave a plan with a bane as it is
 // (dynMinute: no detours laid into it, obsSail and landSail, which would make it a plan without a bane).
-const STYR = {job:0, hold:30, q:null, look:{t:-1, s:-1, hit:null, since:0, told:false, again:-1e9}, give:{pl:null, leg:null, t:-1, f:1, on:new Map()}, fog:{t:-1, v:1e9}};   // (hold: game minutes she waits for her banes before she sails as before; snap: m from where a way starts within which she is set on it)
+const STYR = {job:0, hold:30, q:null, look:{t:-1, s:-1, hit:null, since:0, told:false, again:-1e9}, mem:new WeakMap()};   // (hold: game minutes she waits for her banes before she sails as before; snap: m from where a way starts within which she is set on it)
 function styrTick(b, d, dtG){ const pl = S.plan; if (!pl) return false;
   if (pl.b2w && styrWait(pl)){ d.u = d.v = d.r = 0; b.v = 0; return true; }   // (her banes are being found: she lies where she is)
   if (!pl.b2) return false;
@@ -260,10 +260,13 @@ function styrPass(B, s, f, vc, n, gs){ const c = n.cog != null ? n.cog : n.hd, k
     if (u >= B.len) break;   // (come to the end: what passes her there is no meeting under way)
     if (f > 0) u = Math.min(B.len, u + Math.max(BANE.vMin, f * Math.min(baneV(B, u), vc)) * GIVE.dt); }
   return {d, at}; }
+// what is remembered from minute to minute, by the plan: two boats of the fleet may both be on banes, played in turn. on: the vessels
+// she gives way for, by id: {t0, t, give}
+function styrMem(pl){ let m = STYR.mem.get(pl); if (!m) STYR.mem.set(pl, m = {leg:null, t:-1, f:1, on:new Map(), fog:{t:-1, v:1e9}}); return m; }
 // the part of her speed she has this game minute, s metres along the leg's bane (0: she lies still)
-function styrGive(pl, g, B, b, s){ const K = STYR.give; if (K.pl === pl && K.leg === g && K.t === S.t) return K.f;
-  if (K.pl !== pl || S.t < K.t) K.on.clear();
-  K.pl = pl; K.leg = g; K.t = S.t; K.f = 1;
+function styrGive(pl, g, B, b, s){ const K = styrMem(pl); if (K.leg === g && K.t === S.t) return K.f;
+  if (S.t < K.t) K.on.clear();
+  K.leg = g; K.t = S.t; K.f = 1;
   try { const H = S.t / 60, q = baneAt(B, s), p = {x:q.X / 1000, y:q.Z / 1000}, gs = gridScale(p), harb = inHarbour(p), vc = baneCap(pl, B, s), L = BOAT.len || 10;
     const v = Math.min(vc, Math.max(baneV(B, s), baneV(B, Math.min(B.len, s + 50)))) / KN_MS, A = {p, hd:q.psi, cog:q.psi, v, L, cls:colregOwnCls(b)}, vis = sjvVisAt(H, p), dark = sjvDark(H, p);
     for (const n of npcStates(H)){ if (!n.p || sjvSkip(n) || !((n.v || 0) >= 1) || Math.abs(n.p.x - p.x) > 2.5 * gs || Math.abs(n.p.y - p.y) > 2.5 * gs) continue;
@@ -286,7 +289,7 @@ function styrGive(pl, g, B, b, s){ const K = STYR.give; if (K.pl === pl && K.leg
   return K.f; }
 // the safe speed in restricted visibility (m/s, 1e9 for none; rule 6 and 19 b), outside a harbour: the look-out's own (05e-sjovei.js
 // sjvEval, SJV.cap), for both engines. Once a game minute
-function styrFogV(p, H){ const F = STYR.fog; if (F.t === S.t) return F.v; F.t = S.t; F.v = 1e9;
+function styrFogV(pl, p, H){ const F = styrMem(pl).fog; if (F.t === S.t) return F.v; F.t = S.t; F.v = 1e9;
   const vis = sjvVisAt(H, p); if (!(vis < SJV.FOG) || inHarbour(p)) return F.v;
   const eye = sjvSeenKm(10, vis, sjvDark(H, p)) * 1000, rk = typeof radarKind === 'function' ? radarKind() : null;
   return F.v = sjvSafeMs(rk ? sjvSeenSafeM(eye / 1000, rk) : eye); }

@@ -112,11 +112,12 @@ function baneCap(pl, B, s){ const R = pl.b2, C = R.cap; if (C && C.t === S.t && 
   const q = baneAt(B, s), p = {x:q.X / 1000, y:q.Z / 1000}, H = S.t / 60; let kn = pl.speed > 0 ? pl.speed : 99;
   try { kn = Math.min(kn, speedCap(hsAt(p, H), seaDirF(p, H, q.psi))); } catch (e){}
   // (the speed limit where she is, and those along the bane as far as she needs to slow down for them, so she is down to each when she
-  // comes to it: a step and 15 m before, for the limit may begin between two steps and this stands 15 m. Along the bane, not straight ahead as fartCapMs looks: that gave her the limit
-  // of waters she turns away from, in the tick only, and a minute between the engines at Lindesnes; 22.12.2026)
+  // comes to it: a step and 15 m before, for the limit may begin between two steps and this stands 15 m. Along the bane, not straight
+  // ahead as fartCapMs looks: that gave her the limit of waters she turns away from, in the tick only, and a minute between the
+  // engines at Lindesnes; 22.12.2026)
   try { const o = B.o, far = o.stop(Math.min(o.vmax, kn * KN_MS)), st = Math.max(10, far / 12);
     for (let d = 0; d <= far && s + d <= B.len; d += st){ const e = d ? baneAt(B, s + d) : q, l = fartKn({x:e.X / 1000, y:e.Z / 1000}, H); if (l > 0 && l < kn) kn = Math.min(kn, d ? baneBefore(o, l * KN_MS, Math.max(0, d - st - 15)) / KN_MS : l); } } catch (e){}
-  try { const v = styrFogV(p, H); if (v < 1e8) kn = Math.min(kn, v / KN_MS); } catch (e){}
+  try { const v = styrFogV(pl, p, H); if (v < 1e8) kn = Math.min(kn, v / KN_MS); } catch (e){}
   try { for (const P of PORTS) if (Math.abs(P.p.x - p.x) < 0.25 && Math.abs(P.p.y - p.y) < 0.25 && Math.hypot(P.p.x - p.x, P.p.y - p.y) < 0.25){ kn = Math.min(kn, 5); break; } } catch (e){}
   R.cap = {s:+s.toFixed(1), t:S.t, v:+(Math.max(0.5, kn) * KN_MS).toFixed(3)}; return R.cap.v; }
 function baneSail(pl, b, left0, W){ const g = baneLeg(pl), Y = g && baneOf(g); if (!Y) return false; const B = Y.B, R = pl.b2;

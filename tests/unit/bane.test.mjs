@@ -123,7 +123,7 @@ export default function (t){
         t.ok(cap(B3.len - 20) > lim + 0.5 || K.baneV(B3, B3.len - 20) < lim, 'en grense rett fram som banen ikke går inn i, gjelder henne ikke', cap(B3.len - 20));
         K.set('fartAt', () => null); const v0 = cap(200); K.set('fartAt', fk0);
         // restricted visibility: the safe speed in both engines, once a game minute
-        const vis0 = K.sjvVisAt, ih0 = K.inHarbour, F = K.get('STYR').fog; K.set('inHarbour', () => false); K.set('sjvVisAt', () => 0.02); F.t = -1; const fog = cap(200); K.set('sjvVisAt', vis0); K.set('inHarbour', ih0); F.t = -1;
+        const vis0 = K.sjvVisAt, ih0 = K.inHarbour, F = K.styrMem(plF).fog; K.set('inHarbour', () => false); K.set('sjvVisAt', () => 0.02); F.t = -1; const fog = cap(200); K.set('sjvVisAt', vis0); K.set('inHarbour', ih0); F.t = -1;
         t.ok(fog < v0 && fog > 0.4, 'i tett tåke går hun i sikker fart, også når spillet er lukket (regel 6 og 19 b)', [fog, v0]); } }
   } finally { FARB.w = null; FARB.test = null; }
 }

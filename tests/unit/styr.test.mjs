@@ -197,11 +197,11 @@ export default async function (t){
     }
     // ---- the watch: she gives way on the bane, by where it takes the two of them, the same in the tick and in the minute step (22.12.2026) ----
     // (east along the bane, 600 m at 8 knots; starboard is south, z growing. Till now the look-out's verdict alone gave 40 %, in the tick only)
-    { const pl = plan(); S.plan = pl; boatAt(); await K.styrPlan(pl, find()); const SJV = K.get('SJV'), G = K.get('STYR').give, d = {u:3, v:0, r:0, psi:0, X:far.x, Y:far.z}, own0 = SJV.own, np0 = K.npcStates, ih0 = K.inHarbour;
+    { const pl = plan(); S.plan = pl; boatAt(); await K.styrPlan(pl, find()); const SJV = K.get('SJV'), G = K.styrMem(pl), d = {u:3, v:0, r:0, psi:0, X:far.x, Y:far.z}, own0 = SJV.own, np0 = K.npcStates, ih0 = K.inHarbour;
       K.set('sjvFresh', () => {}); K.set('sjvCapV', () => 1e9); K.set('sjvFogCapV', () => 1e9); K.set('inHarbour', () => false); const gs0 = K.gridScale; K.set('gridScale', () => 1);   // (the test's sea lies far outside the grid, where its scale is 1.97)
       let list = []; K.set('npcStates', () => list); SJV.own = null;
       const g = K.baneLeg(pl), B = K.baneOf(g).B, vc = K.baneCap(pl, B, 0), ship = (dx, dz, hd, v, o = {}) => ({id:'x' + dx, name:'Prøve', p:{x:(far.x + dx) / 1000, y:(far.z + dz) / 1000}, hd, cog:hd, v, cls:'pow', L:12, B:4, ...o});
-      const look = (...n) => { list = n; G.pl = null; return K.styrWatch(pl, S.boat, d); }, near = (n, f) => K.styrPass(B, 0, f, vc, n, 1).d, lim = K.colregLim(S.boat.L || 10, 12);
+      const look = (...n) => { list = n; G.t = -1; return K.styrWatch(pl, S.boat, d); }, near = (n, f) => K.styrPass(B, 0, f, vc, n, 1).d, lim = K.colregLim(S.boat.L || 10, 12);
       let o = look(); t.ok(!o.hold && o.v > 1e8 && o.f === 1, 'ingen å vike for: banens egen fart', o);
       const cross = ship(265, 300, 0, 8); o = look(cross);
       t.ok(near(cross, 1) < 40 && !o.hold && o.f < 1 && near(cross, o.f) >= 0.9 * lim, 'et fartøy kryssende fra styrbord: hun slakker nok til å gå klar, og blir på banen', [o.f, near(cross, 1), near(cross, o.f), lim]);
@@ -212,15 +212,21 @@ export default async function (t){
       const past = ship(900, 0, -Math.PI / 2, 2), R = K.colregSit({p:S.boat.pos, hd:Math.PI / 2, cog:Math.PI / 2, v:8, L:10, cls:'pow'}, past, {});
       o = look(past); t.ok(R.risk && o.f === 1, 'en møtende forbi enden av banen: på rett kurs er det fare, langs banen kommer hun aldri dit', [o.f, R.cpa]);
       // the same minute in both engines
-      const y = pl.b2; list = [cross]; G.pl = null; y.s = 0; const da = {u:0, v:0, r:0, psi:0, X:far.x, Y:far.z}; for (let k = 0; k < 240; k++) K.baneTick(pl, S.boat, da, 0.25, {f:K.styrGive(pl, g, B, S.boat, y.s)}); const sT = y.s;
-      const pl2 = plan(); S.plan = pl2; boatAt(); await K.styrPlan(pl2, find()); const gc0 = K.groundCheck; K.set('groundCheck', () => null); G.pl = null; K.baneSail(pl2, S.boat, Infinity); const sB = pl2.b2.s; list = []; G.pl = null;
+      const y = pl.b2; list = [cross]; G.t = -1; y.s = 0; const da = {u:0, v:0, r:0, psi:0, X:far.x, Y:far.z}; for (let k = 0; k < 240; k++) K.baneTick(pl, S.boat, da, 0.25, {f:K.styrGive(pl, g, B, S.boat, y.s)}); const sT = y.s;
+      const pl2 = plan(); S.plan = pl2; boatAt(); await K.styrPlan(pl2, find()); const gc0 = K.groundCheck; K.set('groundCheck', () => null); G.t = -1; K.baneSail(pl2, S.boat, Infinity); const sB = pl2.b2.s; list = []; G.t = -1;
       const pl3 = plan(); S.plan = pl3; boatAt(); await K.styrPlan(pl3, find()); K.baneSail(pl3, S.boat, Infinity); K.set('groundCheck', gc0);
       t.ok(Math.abs(sT - sB) < 3 && sB < 0.8 * pl3.b2.s, 'samme vikeplikt i sanntid og når spillet er lukket', [sT, sB, pl3.b2.s]);
       // in a harbour she may stop, and never longer than a manoeuvre lasts
       S.plan = pl; boatAt(); y.s = 0; y.i = pl.idx; K.set('inHarbour', () => true); const ferry = ship(110, 90, 0, 3, {L:20, id:'ferje'}); o = look(ferry);
       t.ok(near(ferry, 0.4) < near(ferry, 0) && o.hold, 'i havn ligger hun stille til ferja har gått forbi foran henne', [o, near(ferry, 1), near(ferry, 0.4), near(ferry, 0)]);
-      G.on.set('ferje', {t0:S.t - 16, t:S.t - 1, give:'a'}); list = [ferry]; G.t = -1; G.pl = pl; o = K.styrWatch(pl, S.boat, d); t.ok(!o.hold && o.f === 1, 'men ikke lenger enn et kvarter for den samme', o); G.on.clear();
-      K.set('npcStates', np0); K.set('inHarbour', ih0); K.set('gridScale', gs0); list = []; G.pl = null;
+      G.on.set('ferje', {t0:S.t - 16, t:S.t - 1, give:'a'}); list = [ferry]; G.t = -1; o = K.styrWatch(pl, S.boat, d); t.ok(!o.hold && o.f === 1, 'men ikke lenger enn et kvarter for den samme', o); G.on.clear();
+      // two boats of the fleet on banes, played in turn minute by minute: each keeps her own count and her own fog
+      { const plB = plan(); boatAt(); S.plan = plB; await K.styrPlan(plB, find()); const gB = K.baneLeg(plB), BB = K.baneOf(gB).B, t0 = S.t, vis0 = K.sjvVisAt, f = []; list = [ferry];
+        for (let k = 0; k < 20; k++){ S.t = t0 + 1000 + k; f.push(K.styrGive(pl, g, B, S.boat, 0)); K.styrGive(plB, gB, BB, S.boat, 0); }
+        t.ok(f[0] < 1 && f[14] < 1 && f[16] === 1, 'to båter på hver sin bane: kvarteret telles for hver av dem', f);
+        S.t = t0 + 2000; K.set('inHarbour', () => false); K.set('sjvVisAt', () => 0.02); const a = K.styrFogV(pl, S.boat.pos, S.t / 60); K.set('sjvVisAt', () => 20); const b = K.styrFogV(plB, S.boat.pos, S.t / 60);
+        t.ok(a < 1e8 && b > 1e8, 'og tåka der den ene er, tar ikke farten av den andre', [a, b]); K.set('sjvVisAt', vis0); S.t = t0; }
+      K.set('npcStates', np0); K.set('inHarbour', ih0); K.set('gridScale', gs0); list = []; G.t = -1;
       // the tick obeys: held she stays, slowed she is no faster than told
       const d2 = {u:0, v:0, r:0, psi:0, X:far.x, Y:far.z}; K.baneTick(pl, S.boat, d2, 10, {hold:true}); t.ok(Math.hypot(d2.X - far.x, d2.Y - far.z) < 0.01 && pl.b2.s === 0, 'holdt ligger hun der hun var');
       for (let k = 0; k < 60; k++) K.baneTick(pl, S.boat, d2, 1, {hold:false, v:1}); t.ok(pl.b2.s > 30 && pl.b2.s <= 60.01, 'med 1 m/s som tak har hun gått høyst 60 m på ett minutt', pl.b2.s);
