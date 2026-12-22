@@ -243,12 +243,14 @@ function plan3Derive(o, spots){
 // rigged and her harbour berth held, once the plan is made (nothing of it stays when the making fails)
 // the jig's tackle a plan fishes with ('mark', 'hoyt', 'makrell', 'kveite'), or null for a plan that names none: what it was made for, as far
 // as the trip allows. The halibut pilk only with the halibut gear aboard; the mackerel harp only where the mackerel may be kept (makLimit: the
-// open group's mackerel is the owner's, aboard, on a boat under 13 m), else the plain jig, not mackerel that is confiscated at the landing (#340)
+// open group's mackerel is the owner's, aboard, on a boat under 13 m), else the plain jig, not mackerel that is confiscated at the landing (#340);
+// nor with the quota taken, by what is landed and what is in the hold (tilbakemelding #1644)
 function plan3Tackle(o){
   if (!o || o.rig !== 'juksa' || !o.tackle) return null;
   const t = o.tackle;
   if (t === 'kveite') return S.boat.kgear ? 'kveite' : 'mark';
-  if (t === 'makrell') return meAboard() && (BOAT.len || 0) < MAKQ.len && (S.lic || S.fleet && S.cur === openVesselId()) ? 'makrell' : 'mark';
+  if (t === 'makrell') return meAboard() && (BOAT.len || 0) < MAKQ.len && (S.lic || S.fleet && S.cur === openVesselId())
+    && MAKQ.open - (quotaState().makrell || 0) - S.hold.reduce((a, x) => a + (x.sp === 'makrell' ? x.kg : 0), 0) > 0.5 ? 'makrell' : 'mark';
   return t === 'hoyt' ? 'hoyt' : 'mark';
 }
 // the same as S.target (jigChoose's values): set when the plan is made and at each departure (06h-plan2-engine.js), so the plan fishes what its
@@ -328,7 +330,9 @@ const plan3Sig = erf => { const [a, b] = DRP3.sok.sig; return a + (b - a) * clam
 // bait for pots, jigTake for the jig); a weight a species, the sum against density is what the gear would see
 function plan3Take(o, H){
   const kind = p2Kind(o), w = {}, bait = o.bait || (S.pgear && S.pgear.baitPref) || 'makrell';
-  if (!kind){ for (const sp of SP){ const f = jigTake(sp, H, plan3Tackle(o) || 'mark'); if (f > 0) w[sp] = f; } return w; }
+  // (mak: mackerel that would be confiscated draws no plan, whatever its tackle; the harp's own rule, plan3Tackle; #1644)
+  if (!kind){ const mak = plan3Tackle({rig:'juksa', tackle:'makrell'}) === 'makrell';
+    for (const sp of SP){ const f = jigTake(sp, H, plan3Tackle(o) || 'mark'); if (f > 0 && (mak || sp !== 'makrell')) w[sp] = f; } return w; }
   if (kind === 'teine'){ const sp = potSp(); if (sp === 'sjokreps'){ const b = baitF(bait, 'krabbe'); return {sjokreps:b * KR.q / KC.q, krabbe:b * KR.crab, taskekrabbe:b * KR.crab * TK.q / KC.q}; } if (sp === 'hummer'){ const b = baitF(bait, 'krabbe'); return {hummer:b * HU.q / KC.q, krabbe:b * HU.crab, taskekrabbe:b * HU.crab * TK.q / KC.q}; }   // (the pots set for the Norway lobster, S6: the plan looks for it, and for the crab they still take)
     w[sp] = baitF(bait, sp); if (sp === 'krabbe') w.taskekrabbe = baitF(bait, 'krabbe') * TK.q / KC.q; return w; }   // (the brown crab in the same pots, MK2: the plan looks for both)
   const ty = kind === 'garn' ? ((S.pgear && S.pgear.nets[0]) || {}).ty : null, key = kind === 'line' ? 'line:' + (o.lk || 'hyse') : ty && ty !== 'bunn' ? 'garn:' + ty : 'garn', sel = SELQ[key] || {};
@@ -510,6 +514,10 @@ function plan3SokEnd(o, tr, H){
 // and the search leaves the spot that fell (plan3Search). True when a place was marked
 function plan3JigWatch(o){
   if (p2Kind(o)) return false;
+  // (a harp plan whose tackle changes between two trips, the mackerel quota taken or new, or you ashore or back: the places were found for
+  // the other fish, so they are searched again; tilbakemelding #1644)
+  if (o.tackle === 'makrell' && !S.plan && S.target !== plan3Target(o)){ S.target = plan3Target(o); for (const q of o.places) if (q.k === 'juks') q.move = true;
+    if (S.target === 'mix' && meAboard()) plan2Say(o, 'Makrellen kan ikke beholdes nå. Planen fisker med markkroker og søker etter annen fisk før neste juksing.', 'The mackerel cannot be kept now. The plan fishes with mark hooks and searches for other fish before the next jigging.'); }
   const b = S.boat, pl = S.plan, w = pl && pl.ops && b.status === 'fishing' ? pl.wps[pl.idx - 1] : null, J = o.places.filter(q => q.k === 'juks'), cur = w && w.jc ? J[w.jc - 1] : null;
   if (cur){ if (!o.p3j || o.p3j.id !== cur.id) o.p3j = {id:cur.id, t:S.t}; return false; }
   const was = o.p3j; if (!was) return false; o.p3j = null;
