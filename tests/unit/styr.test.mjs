@@ -195,13 +195,32 @@ export default async function (t){
         } finally { K.set('planBane', orig); }
       } finally { K.set('farbBoats', old); K.set('groundCheck', gc); FARB.w = world; S.boat.type = type; S.plan = null; }
     }
-    // ---- the watch: a vessel she must keep clear of slows her on the bane, the look-out's stop holds her ----
-    { const pl = plan(); S.plan = pl; boatAt(); await K.styrPlan(pl, find()); const SJV = K.get('SJV'), d = {u:3, v:0, r:0, psi:0, X:far.x, Y:far.z}, own0 = SJV.own;
-      K.set('sjvFresh', () => {}); K.set('sjvCapV', () => 1e9);
-      SJV.own = null; let o = K.styrWatch(pl, S.boat, d); t.ok(!o.hold && o.v > 1e8, 'ingen å vike for: banens egen fart', o);
-      SJV.own = {t1:null, harb:false}; o = K.styrWatch(pl, S.boat, d); t.ok(!o.hold && Math.abs(o.v - 0.4 * 8 * 0.514444) < 0.01, 'viker hun for et fartøy, slakker hun til 40 % på banen (hun forlater den ikke)', o);
-      SJV.own = {t1:null, harb:true, stop:false}; o = K.styrWatch(pl, S.boat, d); t.ok(!o.hold && o.v === 1, 'i havn 1 m/s', o);
-      SJV.own = {t1:null, harb:true, stop:true}; o = K.styrWatch(pl, S.boat, d); t.ok(o.hold, 'og hun ligger stille der utkikken sier stopp', o);
+    // ---- the watch: she gives way on the bane, by where it takes the two of them, the same in the tick and in the minute step (22.12.2026) ----
+    // (east along the bane, 600 m at 8 knots; starboard is south, z growing. Till now the look-out's verdict alone gave 40 %, in the tick only)
+    { const pl = plan(); S.plan = pl; boatAt(); await K.styrPlan(pl, find()); const SJV = K.get('SJV'), G = K.get('STYR').give, d = {u:3, v:0, r:0, psi:0, X:far.x, Y:far.z}, own0 = SJV.own, np0 = K.npcStates, ih0 = K.inHarbour;
+      K.set('sjvFresh', () => {}); K.set('sjvCapV', () => 1e9); K.set('sjvFogCapV', () => 1e9); K.set('inHarbour', () => false); const gs0 = K.gridScale; K.set('gridScale', () => 1);   // (the test's sea lies far outside the grid, where its scale is 1.97)
+      let list = []; K.set('npcStates', () => list); SJV.own = null;
+      const g = K.baneLeg(pl), B = K.baneOf(g).B, vc = K.baneCap(pl, B, 0), ship = (dx, dz, hd, v, o = {}) => ({id:'x' + dx, name:'Prøve', p:{x:(far.x + dx) / 1000, y:(far.z + dz) / 1000}, hd, cog:hd, v, cls:'pow', L:12, B:4, ...o});
+      const look = (...n) => { list = n; G.pl = null; return K.styrWatch(pl, S.boat, d); }, near = (n, f) => K.styrPass(B, 0, f, vc, n, 1).d, lim = K.colregLim(S.boat.L || 10, 12);
+      let o = look(); t.ok(!o.hold && o.v > 1e8 && o.f === 1, 'ingen å vike for: banens egen fart', o);
+      const cross = ship(265, 300, 0, 8); o = look(cross);
+      t.ok(near(cross, 1) < 40 && !o.hold && o.f < 1 && near(cross, o.f) >= 0.9 * lim, 'et fartøy kryssende fra styrbord: hun slakker nok til å gå klar, og blir på banen', [o.f, near(cross, 1), near(cross, o.f), lim]);
+      SJV.own = {t1:null, harb:false}; o = look(); t.ok(!o.hold && o.v > 1e8 && o.f === 1, 'utkikkens dom alene tar ikke farten av henne: det gjelder bare med spillet åpent', o); SJV.own = null;
+      const port = ship(300, -420, Math.PI, 8); o = look(port); t.ok(near(port, 1) < 0.9 * lim && o.f === 1, 'fra babord holder hun farten: den andre viker (regel 15 og 17)', [o.f, near(port, 1)]);
+      const run = ship(265, -300, Math.PI, 8); o = look(run); t.ok(near(run, 1) < 25 && o.f < 1 && near(run, o.f) > near(run, 1) + 20, 'men går den andre rett i henne, tar hun av farten likevel (regel 17 b)', [o.f, near(run, 1), near(run, o.f)]);
+      const still = ship(300, 60, 0, 0.6); o = look(still); t.ok(near(still, 1) < 0.9 * lim && o.f === 1, 'et fartøy som ligger og fisker ved banen: lavere fart gir ikke mer avstand, så hun holder den', [o.f, near(still, 1)]);
+      const past = ship(900, 0, -Math.PI / 2, 2), R = K.colregSit({p:S.boat.pos, hd:Math.PI / 2, cog:Math.PI / 2, v:8, L:10, cls:'pow'}, past, {});
+      o = look(past); t.ok(R.risk && o.f === 1, 'en møtende forbi enden av banen: på rett kurs er det fare, langs banen kommer hun aldri dit', [o.f, R.cpa]);
+      // the same minute in both engines
+      const y = pl.b2; list = [cross]; G.pl = null; y.s = 0; const da = {u:0, v:0, r:0, psi:0, X:far.x, Y:far.z}; for (let k = 0; k < 240; k++) K.baneTick(pl, S.boat, da, 0.25, {f:K.styrGive(pl, g, B, S.boat, y.s)}); const sT = y.s;
+      const pl2 = plan(); S.plan = pl2; boatAt(); await K.styrPlan(pl2, find()); const gc0 = K.groundCheck; K.set('groundCheck', () => null); G.pl = null; K.baneSail(pl2, S.boat, Infinity); const sB = pl2.b2.s; list = []; G.pl = null;
+      const pl3 = plan(); S.plan = pl3; boatAt(); await K.styrPlan(pl3, find()); K.baneSail(pl3, S.boat, Infinity); K.set('groundCheck', gc0);
+      t.ok(Math.abs(sT - sB) < 3 && sB < 0.8 * pl3.b2.s, 'samme vikeplikt i sanntid og når spillet er lukket', [sT, sB, pl3.b2.s]);
+      // in a harbour she may stop, and never longer than a manoeuvre lasts
+      S.plan = pl; boatAt(); y.s = 0; y.i = pl.idx; K.set('inHarbour', () => true); const ferry = ship(110, 90, 0, 3, {L:20, id:'ferje'}); o = look(ferry);
+      t.ok(near(ferry, 0.4) < near(ferry, 0) && o.hold, 'i havn ligger hun stille til ferja har gått forbi foran henne', [o, near(ferry, 1), near(ferry, 0.4), near(ferry, 0)]);
+      G.on.set('ferje', {t0:S.t - 16, t:S.t - 1, give:'a'}); list = [ferry]; G.t = -1; G.pl = pl; o = K.styrWatch(pl, S.boat, d); t.ok(!o.hold && o.f === 1, 'men ikke lenger enn et kvarter for den samme', o); G.on.clear();
+      K.set('npcStates', np0); K.set('inHarbour', ih0); K.set('gridScale', gs0); list = []; G.pl = null;
       // the tick obeys: held she stays, slowed she is no faster than told
       const d2 = {u:0, v:0, r:0, psi:0, X:far.x, Y:far.z}; K.baneTick(pl, S.boat, d2, 10, {hold:true}); t.ok(Math.hypot(d2.X - far.x, d2.Y - far.z) < 0.01 && pl.b2.s === 0, 'holdt ligger hun der hun var');
       for (let k = 0; k < 60; k++) K.baneTick(pl, S.boat, d2, 1, {hold:false, v:1}); t.ok(pl.b2.s > 30 && pl.b2.s <= 60.01, 'med 1 m/s som tak har hun gått høyst 60 m på ett minutt', pl.b2.s);
