@@ -178,7 +178,7 @@
   function nfStep(){
     const TAU = 2 * Math.PI, now = performance.now() / 1000, dtr = NF.lt ? Math.max(0, now - NF.lt) : 0, dtn = Math.min(dtr, 0.25); NF.lt = now;
     const dx = NF.lx == null ? 0 : bv.px - NF.lx, dz = NF.lz == null ? 0 : bv.pz - NF.lz; NF.lx = bv.px; NF.lz = bv.pz;
-    const rate = typeof simRate === 'function' ? simRate() : 6;
+    const rate = typeof boatRate === 'function' ? boatRate() : 6;
     NF.R = NF.on ? clamp(1 - 1 / rate, 0, 1) : 0;
     // B4: how much of the sea round her glides back to the shared one: all of it lying still, none of it under way (her real speed
     // through the water, 0.5 to 2.5 m/s), smoothly between, so there is never a moment the sea «changes»
@@ -497,9 +497,9 @@
     // the wake's foam (r, g) lies still in the water where the boat made it, not in the near field's frame (it slid with the boat's way,
     // straight through a breakwater when she turned into a harbour, Jonas 29.10.2026): its frame is the map's plus G, kept within half a
     // texel of the near field's D by shifting its content by whole texels (gs) each frame; the water itself drifts with the current
-    // (curAt, the tide's stream and the wind's drift, along the shore near land), at the game's rate. FOAM_FS drops what drifts onto land.
+    // (curAt, the tide's stream and the wind's drift, along the shore near land), at the rate it carries the boat (boatRate). FOAM_FS drops what drifts onto land.
     if (t - FOAM.curT > 0.5 && typeof curAt === 'function'){ try { FOAM.cur = curAt({x:bv.x / 1000, y:bv.z / 1000}, S.t / 60); } catch (e){ FOAM.cur = {x:0, y:0}; } FOAM.curT = t; }
-    const rate = typeof simRate === 'function' ? simRate() : 6, cdx = (FOAM.cur.x || 0) * dt * rate, cdz = (FOAM.cur.y || 0) * dt * rate;
+    const rate = typeof boatRate === 'function' ? boatRate() : 6, cdx = (FOAM.cur.x || 0) * dt * rate, cdz = (FOAM.cur.y || 0) * dt * rate;
     FOAM.C[0] += cdx; FOAM.C[1] += cdz;
     for (let k = 0; k < 2; k++){ const d = (k ? Dz : Dx) - FOAM.G[k]; if (Math.abs(d) > 30000) FOAM.G[k] += Math.round(d / 65536) * 65536; }   // (nfStep folds D by 65 536 m)
     const gsx = Math.round((Dx - FOAM.G[0] - cdx) / px), gsz = Math.round((Dz - FOAM.G[1] - cdz) / px);
