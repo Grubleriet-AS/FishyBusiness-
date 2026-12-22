@@ -299,6 +299,23 @@ const SPEC3D = {
     parts:[['house', {zf:-2.4, za:0.6, w:3.0, h:2.0, rake:0.4, sill:1.0, nwin:3, nside:2, col:VC.white, roof:VC.white, frame:VC.black}], ['mast', {z:0.1, h:1.7, radar:'open', radarL:1.5, on:'house'}],
       ['raft', {x:-0.8, z:-0.5, on:'house'}], ['hauler', {z:1.4, kind:'line'}], ['gallows', {z:5.1, h:2.4, col:VC.white}], ['rails', {s0:0.82, s1:0.99, h:0.7}], ['tubs', {z:2.6, n:2}], ['fenders', {at:[0.3, 0.5, 0.7]}]],
     work:{z:2.8}, crew:[[0.8, 2.2, -1.6], [-0.8, 3.4, 1.6], [0.2, 4.2, 3.14]]},
+  // three boats made for certain species (steg 272, 22.12.2026; tools/boats/teinekat.py, juksebat.py, garnsjark.py are the detailed models).
+  // npc:false: npcKit does not give them to the local fleet, whose boats are the common ones
+  teinekat:{npc:false, hull:{form:'chine', F:1.05, fr:0.4, ar:0, rake:0.5, srake:0, tw:0.97, smax:0.6, entry:2.4, run:1.2, Tc:0.45, dr:10, drF:30, flare:0.03, flareFwd:0.05, trise:0.6, bulH:0.5, NS:36,
+      col:{hull:[0.22, 0.3, 0.37, 0.6], stripe:VC.white, bottom:VC.afBlack, boot:VC.black, deck:VC.deck, inner:VC.inner, rail:VC.white}, stripeW:0.29, noRudder:true},
+    parts:[['house', {zf:-2.95, za:-0.85, w:2.12, h:2.0, rake:0.4, sill:1.0, nwin:3, nside:2, col:VC.white, roof:VC.white, frame:VC.black}], ['mast', {z:-1.26, h:1.6, radar:'dome', on:'house'}],
+      ['hauler', {z:-0.02, kind:'line'}], ['rails', {s0:0.8, s1:0.99, h:0.42}], ['tubs', {z:1.0, n:2}]],
+    work:{z:1.6}, crew:[[1.08, 0.05, -1.6]]},
+  juksebat:{npc:false, hull:{form:'chine', F:0.92, fr:0.54, ar:0, rake:0.7, srake:0, tw:0.94, smax:0.55, entry:1.8, run:1.4, Tc:0.6, dr:17, drF:42, flare:0.1, flareFwd:0.14, trise:0.85, bulH:0.55, NS:38,
+      col:{hull:[0.045, 0.30, 0.20, 0.75], stripe:[0.66, 0.80, 0.16, 0.6], bottom:VC.afRed, boot:VC.white, deck:VC.deck, inner:VC.inner, rail:VC.white}, stripeW:0.12},
+    parts:[['house', {zf:-2.82, za:-0.06, w:1.96, h:2.0, rake:0.62, sill:1.1, nwin:3, nside:2, col:VC.white, roof:VC.white, frame:VC.black}], ['mast', {z:0.3, h:1.9, radar:'dome', on:'house'}],
+      ['hauler', {z:0.66, kind:'line'}], ['rails', {s0:0.5, s1:0.99, h:0.5}], ['tubs', {z:2.0, n:1}]],
+    work:{z:2.4}, crew:[[0.92, 0.7, -1.6], [0.72, 3.3, -1.6]]},
+  garnsjark:{npc:false, hull:{form:'round', F:0.98, fr:0.9, ar:0.6, rake:0.85, srake:0, tw:0.72, smax:0.48, entry:2.0, run:2.0, Tc:1.0, n:2.2, flare:0.08, trise:0.2, bulH:0.6, NS:38,
+      col:{hull:[0.80, 0.25, 0.05, 0.55], stripe:VC.white, bottom:VC.afRed, boot:VC.white, deck:[0.40, 0.47, 0.44, 0.2], inner:VC.cream, rail:VC.teak}, stripeW:0.36},
+    parts:[['house', {zf:-2.06, za:-0.12, w:2.2, h:2.0, rake:0.2, sill:1.0, nwin:3, nside:2, col:VC.white, roof:VC.white}], ['mast', {z:-0.32, h:2.4, radar:'dome', on:'house'}],
+      ['exhaust', {x:-0.74, z:-0.62, h:0.8}], ['hauler', {z:0.5, kind:'line'}], ['rails', {s0:0.02, s1:0.2, h:0.4}], ['tubs', {z:1.6, n:1}]],
+    work:{z:2.4}, crew:[[1.2, 0.55, -1.6], [0.86, 2.49, -1.6]]},
   sjarkny:{hull:{form:'chine', F:1.2, fr:0.45, ar:0.08, rake:0.85, srake:-0.12, tw:0.94, smax:0.56, entry:1.9, run:1.4, Tc:0.85, dr:15, drF:40, flare:0.1, flareFwd:0.12, trise:0.85, bulH:0.6, NS:40,
       col:{hull:VC.navy, stripe:VC.white, bottom:VC.afRed, boot:VC.white, deck:VC.deck, inner:VC.inner, rail:VC.white}, stripeW:0.1, noRudder:false},
     parts:[['house', {zf:-2.7, za:0.5, w:3.3, h:2.1, rake:0.45, sill:1.0, nwin:3, nside:2, col:VC.white, roof:VC.white, frame:VC.black}], ['mast', {z:0.0, h:1.8, radar:'open', radarL:1.8, on:'house'}],
@@ -474,7 +491,7 @@ function glbPaint(part, liv){
 // which paint zones a type's model has ({1:1, 3:1, ...}): the paint shop offers the superstructure and the decks only where they exist
 const GLBZ = {};
 function glbZones(type){
-  if (type in GLBZ) return GLBZ[type]; const G = glbHas(type) ? glbLoad(type) : null, P = G && G.parts.lod0, z = {};
+  if (type in GLBZ) return GLBZ[type]; glbDue(type); const G = glbHas(type) ? glbLoad(type) : null, P = G && G.parts.lod0, z = {};
   if (P && P.zone) for (let i = 0; i < P.zone.length; i++) z[P.zone[i]] = 1;
   return GLBZ[type] = z;
 }
@@ -543,6 +560,10 @@ const LADDERS = {
   sjark:[{c:[[1.23, 1.46, 5.2], [1.23, 1.46, 5.44], [1.23, 1.03, 5.354], [1.23, -0.42, 4.94]], a:[1, 0, 0], w:0.4, r:[-0.35, -0.07, 0.21, 0.49, 0.77]}],
   breisjark:[{c:[[1.26, 1.66, 5.45], [1.26, 1.66, 5.7], [1.26, 1.22, 5.628], [1.26, -0.42, 5.55]], a:[1, 0, 0], w:0.4, r:[-0.35, -0.07, 0.21, 0.49, 0.77, 1.05]}],
   hurtigsjark:[{c:[[1.0, -0.25, 5.545], [1.0, -0.57, 5.545]], a:[1, 0, 0], w:0.3, r:[-0.5], ext:1}],   // (OB9: 5 cm up with the empty boat's waterline, hurtig11.py WLE)
+  // (steg 272: the catamaran's between the two motors, over the platform's edge; under the juksebåt's and the garnsjark's own folded ones)
+  teinekat:[{c:[[0, 0.52, 3.62], [0, 0.52, 3.86], [0, -0.42, 3.86]], a:[1, 0, 0], w:0.4, r:[-0.35, -0.07, 0.21]}],
+  juksebat:[{c:[[-1.04, 0.03, 4.87], [-1.04, -0.42, 4.87]], a:[1, 0, 0], w:0.28, r:[-0.36, -0.14], ext:1}],
+  garnsjark:[{c:[[-0.42, 0.03, 5.5], [-0.42, -0.42, 5.5]], a:[1, 0, 0], w:0.28, r:[-0.36, -0.14], ext:1}],
   sjarkny:[{c:[[1.7, -0.3, 5.545], [1.7, -0.62, 5.545]], a:[1, 0, 0], w:0.3, r:[-0.55], ext:1}],
   kyst15:[{c:[[1.55, -0.45, 7.555], [1.55, -0.52, 7.555]], a:[1, 0, 0], w:0.4, r:[-0.45], ext:1},
     {c:[[1.55, 3.21, 7.555], [1.55, 3.75, 7.555], [1.55, 3.75, 7.47], [1.55, 3.37, 7.47]], a:[1, 0, 0], w:0.4, r:[]}]};
@@ -560,6 +581,8 @@ const SETTERS = {
   sjark:[-0.85, 1.78, 5.10, 0, 1],          // (on the guard rail over the low bulwark: its panels lean in from the bulwark's top)
   hurtigsjark:[-0.75, 1.93, 5.50, 0, 1],
   sjarkny:[-0.75, 2.36, 5.50, 0, 1],
+  // (steg 272: on the catamaran's after bulwark, over the juksebåt's transom rail, on the roller in the garnsjark's transom)
+  teinekat:[0, 1.03, 3.21, 0, 1], juksebat:[0, 1.2, 4.775, 0, 1], garnsjark:[0, 1.33, 5.38, 0, 1],
   // (the 15 m boat carries the place herself, kyst15.py kit.setter: the sill of the setting port in her stern, OB12 11.11.2026; and
   // the 21 m one, kyst21.py kit.setter: the roller in her round stern's bulwark, OB13 11.11.2026)
   breisjark:[0.05, 1.62, 5.58, 0, 1]};       // (the low middle of her stern bulwark, OB11 valg 32, between the high corners)
@@ -633,7 +656,11 @@ function vesselGeo(type, hs, sp, house, anch){
     skipperAt:house ? house.helm : [0, dY, L * 0.3], crewSpots:(sp.crew || []).map(c => [c[0], dY, c[1], c[2]]),
     hauler:anch.hauler || [sx * 0.92, gw + 0.35, wz - 1.3], filler:[sx * 0.85, gw + 0.15, hs.zAt(0.3, 1)], beam:B, hand:false};
 }
-function vesselModel(type){ if (!(type in VMODEL)) VMODEL[type] = buildVesselModel(type, 1); return VMODEL[type]; }
+// Her Blender model still on its way, or not asked for yet: she is asked for here, and what is worked out meanwhile is the kit's and lasts
+// till she is in (vesselFresh below, ui/11-boot.js modelIn). It was kept for good: the gillnetter's net tub stood by the hauler and not in
+// her bin, and the paint shop found no zones on a boat just bought (steg 272, 22.12.2026)
+const glbDue = type => typeof glbWaits === 'function' && glbWaits(type) && (glbAsk(type), true);
+function vesselModel(type){ if (!(type in VMODEL)){ glbDue(type); VMODEL[type] = buildVesselModel(type, 1); } return VMODEL[type]; }
 function geoOf(type){ const m = vesselModel(type); return m ? m.geo : null; }
 // the steel gutting bench (1.6 m) from 10 m, else the plastic table (1.15 m); work.bord: the plastic table on a bigger boat where the rail between
 // the hauler and the crane is short (the used fast sjark, steg 125d, Jonas 15.11.2026 «Kortere bord»)
@@ -1384,7 +1411,7 @@ function nameInk(under, c){
   const k = c && c !== 'auto' ? inkRGB(c) : null; if (k && contrastOf(k, under) >= NAMEMIN) return k;
   return nameInkLight(under) ? NAMEINK.hvit[2].slice() : NAMEINK.sort[2].slice();
 }
-function npcKit(L, B){ let best = null, bd = 1e9; for (const t in SPEC3D){ const V = VESSELS[t], sp = SPEC3D[t]; if (!V || sp.hand || sp.open || V.cls === 'hav') continue; const d = Math.abs(Math.log(V.len / L)) + 0.7 * Math.abs(Math.log(V.beam / B)); if (d < bd){ bd = d; best = t; } } return best; }
+function npcKit(L, B){ let best = null, bd = 1e9; for (const t in SPEC3D){ const V = VESSELS[t], sp = SPEC3D[t]; if (!V || sp.hand || sp.open || sp.npc === false || V.cls === 'hav') continue; const d = Math.abs(Math.log(V.len / L)) + 0.7 * Math.abs(Math.log(V.beam / B)); if (d < bd){ bd = d; best = t; } } return best; }
 const NPCMOD = {};
 // liv: one of LIVERY for the local fleet, or another player's paint as it came with her position (livStr)
 // (a paint code with a partner's design, 'x:<id>', is read against the list of active agreements, so the model is kept apart by whether it was found: a list that comes later, or an agreement that ends, gives a new model)
@@ -1934,3 +1961,5 @@ function deckPoints(type){
   Object.defineProperty(pt, 'leanAll', {value:rail, enumerable:false});   // (not among the places others go through; every place along her rail: the one who gives the crane signs looks for a free one there, steg 125d: on the breisjark the ten were all by the tub, the hauler and the table)
   DECKPTS[type] = pt; return pt;
 }
+// a type's model has come in after something was asked about her: what was worked out without it is dropped, and read again from the model
+function vesselFresh(type){ for (const C of [VMODEL, GLBZ, TOPS, LOGOSTRIP, BARE, NAMESTRIP, HULLT, PROUD, PROUDB, MARKSTRIP, MARKPAINT, CALLSTRIP, CALLPAINT, HULLRGB, NAMEPLC, DECKMAP, DECKPTS]) delete C[type]; }

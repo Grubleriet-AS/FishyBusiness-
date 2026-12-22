@@ -712,6 +712,27 @@ viser noe som ikke kan stemme, før modellen rettes.
 **Ved kai er `b.pos` havnas punkt, ikke båtens plass.** Kystvakta lå 28 m om styrbord for havnas punkt, altså ofte på kaia (kaia er alltid
 om styrbord, `berthPose`). Det som skal ligge ved båten i havn, må regnes fra `berthPose`.
 
+## 23. Lært av de tre artsbåtene (steg 272, 22.12.2026)
+
+Teinekatamaranen, juksebåten og garnsjarken ble bygd to ganger samme dag. De første utgavene var regnet fram fra mål og regler, holdt alle
+kravene i `check()`, og Jonas sa: «jeg synes båtene du har laget ser ganske dårlige ut».
+
+**Se på foto av ekte båter før skriptet skrives, ikke etter.** `check()` måler vekt, høyder og lanterner, ikke om båten ligner en båt.
+Lag en liste over det bildet viser som modellen mangler (tabellen i kap. 1 i `juksebat-grunnlag.md`), og bygg etter lista. Det som gjorde
+mest: baugens form i ripa, svaien, fenderlista på knekken, enkeltvinduer med runde hjørner i stedet for et mørkt belte, og farger ingen annen båt har.
+
+**Baughøyden måles mot et bilde.** Garnsjarkens baug sto 2,10 m over vannet; på bildene er den rundt en sjettedel av lengden. Den er 1,74 m nå.
+
+**Antallet i spillet følger modellen.** `gearMax.teine` må være det stablene rommer (`potplaces.json`), og `jukseMax` høyst antall festeplater
+(`jigZ`). Endres tallet etter balansemålingen, endres modellen også.
+
+**Balansen før skroget låses.** Døgndrift krever fire køyer og fire om bord (`plan2WatchWhy`); en båt med to køyer går én tur om dagen og taper
+mot en langsommere båt som går hele døgnet. Mål en uke per rute i Node (metoden: `docs/planer/nye-bater.md`) før antall køyer og last låses.
+
+**Nesten vannrette kanter og designlinjene.** `glbm.test.mjs` ble rød for katamaranen: en vannrett kant under nesen lå tilfeldigvis nøyaktig på
+en designlinje, så skjæringen ble bestemt av siste siffer i en float32. Å minke mellommodellen eller slå sammen små trekanter hjalp ikke nok;
+å heve kanten 1,5 cm gjorde det. Skriv ut linjenes høyde (`designLines`) der avviket er, før modellen endres.
+
 ## Endringslogg
 
 - 10.11.2026: kap. 22, det kystvaktskipene lærte (merker på et krumt skrog i biter, kildens dypgang og Cb, to skip fra ett skript, vannflata i kontrollbildene, en modell som ikke kan kjøpes, båtens plass ved kai).
