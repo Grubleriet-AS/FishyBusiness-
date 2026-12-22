@@ -491,7 +491,7 @@ function glbPaint(part, liv){
 // which paint zones a type's model has ({1:1, 3:1, ...}): the paint shop offers the superstructure and the decks only where they exist
 const GLBZ = {};
 function glbZones(type){
-  if (type in GLBZ) return GLBZ[type]; const G = glbHas(type) ? glbLoad(type) : null, P = G && G.parts.lod0, z = {};
+  if (type in GLBZ) return GLBZ[type]; if (glbDue(type)) return {}; const G = glbHas(type) ? glbLoad(type) : null, P = G && G.parts.lod0, z = {};
   if (P && P.zone) for (let i = 0; i < P.zone.length; i++) z[P.zone[i]] = 1;
   return GLBZ[type] = z;
 }
@@ -656,7 +656,11 @@ function vesselGeo(type, hs, sp, house, anch){
     skipperAt:house ? house.helm : [0, dY, L * 0.3], crewSpots:(sp.crew || []).map(c => [c[0], dY, c[1], c[2]]),
     hauler:anch.hauler || [sx * 0.92, gw + 0.35, wz - 1.3], filler:[sx * 0.85, gw + 0.15, hs.zAt(0.3, 1)], beam:B, hand:false};
 }
-function vesselModel(type){ if (!(type in VMODEL)) VMODEL[type] = buildVesselModel(type, 1); return VMODEL[type]; }
+// (her Blender model still on its way, or not asked for yet: there is no model of her now, and she is asked for. The kit built in its place
+// was kept for good, so a boat asked about before her model came in had the stand-in's deck and places under the real hull: the
+// gillnetter's net tub stood by the hauler instead of in her bin, steg 272, 22.12.2026. ui/11-boot.js modelIn drops what was kept meanwhile)
+const glbDue = type => typeof glbWaits === 'function' && glbWaits(type) && (glbAsk(type), true);
+function vesselModel(type){ if (!(type in VMODEL)){ if (glbDue(type)) return null; VMODEL[type] = buildVesselModel(type, 1); } return VMODEL[type]; }
 function geoOf(type){ const m = vesselModel(type); return m ? m.geo : null; }
 // the steel gutting bench (1.6 m) from 10 m, else the plastic table (1.15 m); work.bord: the plastic table on a bigger boat where the rail between
 // the hauler and the crane is short (the used fast sjark, steg 125d, Jonas 15.11.2026 «Kortere bord»)
@@ -1957,3 +1961,5 @@ function deckPoints(type){
   Object.defineProperty(pt, 'leanAll', {value:rail, enumerable:false});   // (not among the places others go through; every place along her rail: the one who gives the crane signs looks for a free one there, steg 125d: on the breisjark the ten were all by the tub, the hauler and the table)
   DECKPTS[type] = pt; return pt;
 }
+// a type's model has come in after something was asked about her: what was worked out without it is dropped, and read again from the model
+function vesselFresh(type){ for (const C of [VMODEL, GLBZ, TOPS, LOGOSTRIP, BARE, NAMESTRIP, HULLT, PROUD, PROUDB, MARKSTRIP, MARKPAINT, CALLSTRIP, CALLPAINT, HULLRGB, NAMEPLC, DECKMAP, DECKPTS]) delete C[type]; }

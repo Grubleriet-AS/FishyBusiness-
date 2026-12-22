@@ -45,7 +45,7 @@ Skalldyrradene er målt på nytt 22.12.2026 kl. 14 med den ferdige båten (femti
 
 Hun fikk én køye til slutt (regelen i `vesseltest`: en båt med styrhus har køye). Målt med og uten på fire ruter ga den ikke mer inntekt; døgndrift krever to køyer.
 
-**På telefonen:** de nye modellene har 91 799, 67 367 og 74 527 trekanter nær (dagens småbåter 55 035 til 81 616, kyst21 152 556), 40 000 på mellomavstand og under 4 000 langt unna, som de andre, og bruker de samme nivåene per enhet (`QUAL.blod`). De hentes når noen ber om dem, ikke av alle. Bildetakten på en ekte telefon er ikke målt; det må Jonas gjøre før salget åpnes.
+**På telefonen:** de nye modellene har 91 799, 67 367 og 74 527 trekanter nær (dagens småbåter 55 035 til 81 616, kyst21 152 556), 40 000 på mellomavstand og under 4 000 langt unna, som de andre, og bruker de samme nivåene per enhet (`QUAL.blod`). De hentes når noen ber om dem, ikke av alle. Målt i samme scene i programvaretegning («Se båten i 3D», 412×860, 15 s hver; sier noe om forholdet mellom båtene, ikke om en telefon): havsjark (to ganger), plastsjark og hurtigsjark 747–862 ms per bilde, juksebåt 837, garnsjark 860, katamaran 944. Modellene i minnet etter start er 56,1 MB; med de tre ville det vært 71,7. Bildetakten på en ekte telefon er ikke målt; det må Jonas gjøre før salget åpnes.
 
 **Det som ble endret underveis:**
 
@@ -53,3 +53,7 @@ Hun fikk én køye til slutt (regelen i `vesseltest`: en båt med styrhus har k�
 - Toppfarten hennes er satt til 26 knop, ikke 29: med alle motoroppgraderingene ble 29 til 40,5 knop, mot hurtigsjarkens 30,7. Nå 36,3.
 - Garnsjarken gikk fra 2,9 til 1,65 mill.: til 2,9 var hun et dårligere kjøp enn havsjarken til alt.
 - Teinekatamaranen blir stående på 12 teiner. Med 18 tjente hun 28 338 om dagen på kongekrabbe, 43 % mer enn båten til 10,5 mill.
+
+## Mannskapet om bord (Jonas 22.12.2026: «Har du … tatt høyde for plassering av utstyr og hvordan mannskapet skal kunne bevege seg»)
+
+Dekket lest av de ferdige modellene (`tests/walktest.py`): gangbart 18,5 m² på katamaranen, 10,5 på juksebåten og 19,2 på garnsjarken, og en vei til fots mellom hvert par av arbeidsplasser og rekkeplasser på samme dekk. Testen leste før reservemodellen for båtene som hentes etter oppstart (juksebåten: 15,2 m²); den venter nå på modellene. Den krevde også en plass for ising på dekk, som båtene der fisken ises i rommet ikke skal ha (`work.nopack`, steg 125d).

@@ -1,6 +1,6 @@
 # Spill dette, samlet
 
-Skrevet av `python3 tools/plan/venter.py --liste`; rediger ikke for hånd. 168 steg venter på at Jonas ser på dem: 30 fra før 2026-11-12 og 138 nye. Sortert etter hvor i spillet det prøves.
+Skrevet av `python3 tools/plan/venter.py --liste`; rediger ikke for hånd. 169 steg venter på at Jonas ser på dem: 30 fra før 2026-11-12 og 139 nye. Sortert etter hvor i spillet det prøves.
 
 ## Til havs (havbåtene)
 

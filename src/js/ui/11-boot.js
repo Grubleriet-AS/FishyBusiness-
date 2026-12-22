@@ -277,20 +277,26 @@ function ownWait(){
   const on = own || OWNW.show > 0, now = performance.now();
   if (on && !OWNW.on){ OWNW.on = true; OWNW.since = now; ldCover(true); }
   else if (!on && OWNW.on){ OWNW.on = false; if (!CATCHS.on) ldCover(false); }
-  else if (on && now - OWNW.since > 60000 && own){ MODELS.failed.push('glb-' + t); for (const r of (MODELS.come[t] || []).splice(0)) r(); }
+  else if (on && now - OWNW.since > 60000 && own){ MODELS.failed.push('glb-' + t); modelIn(t); }
 }
 function showroomWait(type){
   OWNW.show++; ownWait(); const t0 = performance.now();
   const stall = new Promise(r => setTimeout(r, 60000));
-  return Promise.race([glbWant(type), stall]).then(() => { if (glbWaits(type) && performance.now() - t0 >= 60000) MODELS.failed.push('glb-' + type); OWNW.show--; ownWait(); });
+  return Promise.race([glbWant(type), stall]).then(() => { if (glbWaits(type) && performance.now() - t0 >= 60000){ MODELS.failed.push('glb-' + type); modelIn(type); } OWNW.show--; ownWait(); });
 }
 // one model in: its bytes, the loading bar (the near queue's, and those counted), and those who wait for it
 async function modelGet(el, near){
-  const n = +el.dataset.b || 1, t = el.id.slice(4); MODELS.busy.add(t);
-  try { await dataGet(el, {priority:MODELS.come[t] ? 'high' : 'low'}); }
+  const n = +el.dataset.b || 1, t = el.id.slice(4); let late = false; MODELS.busy.add(t);
+  try { await dataGet(el, {priority:MODELS.come[t] ? 'high' : 'low'}); late = MODELS.failed.includes(el.id); }   // (late: given up already, and drawn as the kit since)
   catch (e){ MODELS.failed.push(el.id); try { if (typeof cloudErr === 'function') cloudErr('data: ' + (e && e.message || e), 'boot', '', 'slow'); } catch (e2){} }
   MODELS.busy.delete(t);
   if (near || MODELS.counted.has(t)){ MODELS.got += n; modelsLabel(); }
+  if (!late) modelIn(t);
+}
+// her model is in, or given up: nothing worked out while it was on its way is kept (vessel3d.js vesselFresh; the crew find her deck
+// anew), and those who wait for it go on
+function modelIn(t){
+  if (VESSELS[t] && typeof vesselFresh === 'function'){ vesselFresh(t); if (typeof CREW3D !== 'undefined' && S && S.boat && S.boat.type === t) CREW3D.reset(); }
   for (const r of (MODELS.come[t] || []).splice(0)) r();
 }
 function bootDataLate(){
