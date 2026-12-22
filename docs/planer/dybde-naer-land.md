@@ -1,6 +1,6 @@
 # Bedre dybder nær land (22.12.2026)
 
-**Status:** valgene er tatt (Jonas 22.12.2026, alle tre som anbefalt). Ingenting er bygd. Første fase er steg 287 i køen (`start/287.md`).
+**Status:** valgene er tatt (Jonas 22.12.2026, alle tre som anbefalt). Steg 287 (dataene) er bygd og målt på alle 370 stedene, se «Resultatet av steg 287». Dataene ligger i releasen `sjokart-1` (22.12.2026). Ingenting i spillet leser dem ennå. Neste er steg 288 (`start/288.md`).
 
 Jonas 22.12.2026, da han ble spurt om de gravde rennene i Autonav 2.0: «Jeg vil ikke at vi endrer verden med å drive med utgraving av renner og endring av ekte kartdata på den måten. Kanskje vi heller burde ha dybdedata med høyere oppløsning nært landmasser? har du noen gode forslag?» Rennene er tatt ut (valg 12 i `autonav-2-0.md`).
 
@@ -49,6 +49,54 @@ Fire ting følger av dette:
 3. **Ekte dybder stenger mer for de store båtene, og det er prisen.** Ved Træna og Lindesnes ser havna i spillet i dag åpen og blå ut, fordi den er mudret til 4,35 m. I sjøkartet er mesteparten av havnebassenget grunnere enn 3,4 m ved fjære sjø, så kystbåten på 21 m må vente på flo eller bruke en annen kai. Sjarken og skiffen merker lite.
 4. **Kartet er tynt noen steder.** Ved Mausund, Linesøya og Norddyrøy sier det bare «0,5–10 m» ved kaia. Der er det nye rutenettet ikke bedre enn dagens: avviket er 3–5 m i begge.
 
+## Resultatet av steg 287 (22.12.2026)
+
+Kjørt på alle 370 havner og handelssteder med `tools/map/sjokart.py`. Kartet er hentet per fylke fra Geonorge, og hvert tredje lodd er holdt utenfor ruta og brukt til å måle avviket. De elleve havnene over gir samme tall fra fylkesfilene som fra tjenesten (`sjokart.py prove`). Tallene sted for sted står i `dybde-naer-land-havner.md`.
+
+| Avstand fra land | Lodd | Spillet i dag, vanlig avvik | Fra sjøkartet, vanlig avvik | Mer enn 2 m for dypt i dag | Mer enn 2 m for dypt fra sjøkartet |
+|---|---|---|---|---|---|
+| 0–50 m | 18 240 | 3,9 m | 0,4 m | 30 % | 3 % |
+| 50–150 m | 17 511 | 2,6 m | 0,5 m | 30 % | 7 % |
+| 150–300 m | 10 918 | 2,2 m | 0,6 m | 29 % | 8 % |
+| over 300 m | 5 588 | 1,9 m | 0,6 m | 27 % | 10 % |
+
+De tetteste kartene teller mest i tabellen. Regnet med ett tall per havn (363 havner med minst tre lodd) er avviket i den midterste havna 3,5 m i dag og 0,8 m fra sjøkartet. Mer enn 2 m er det i 312 havner i dag og i 38 fra sjøkartet. Ni havner blir ikke bedre: Sørburøy, Lebesby, Norheimsund verft, Helligvær, Russenes, Linesøya utstyrsbutikk, Tustna, Sørvær verft og Måsøy utstyrsbutikk. Alle har få lodd (3–22).
+
+**Hvor sikker.** Hver rute er merket. «Usikker» betyr at kartet bare gir et vidt intervall der, og at nærmeste kurve eller lodd er mer enn 10 m unna.
+
+| Ruta sier | Lodd | Fra sjøkartet | For dypt | 50 m-modellen, holdt i kartets intervall | For dypt |
+|---|---|---|---|---|---|
+| sikker | 48 226 | 0,4 m | 6 % | 1,0 m | 18 % |
+| usikker | 853 | 2,5 m | 21 % | 3,5 m | 47 % |
+
+Kartets egne tall er altså best også der de er usikre. Forslaget om å bruke 50 m-modellen i de usikre rutene er derfor forkastet.
+
+**Tynt kart: 68 steder.** Ved 66 av dem sier kartet bare et vidt intervall ved kaia, oftest «0,5–10 m», eller er ikke kartlagt der. Sju har for få lodd til å måle avviket (fem av dem er også blant de 66).
+
+**Kaiene.** 362 av stedene har en båtplass i spillet. Etter sjøkartet, ved sjøkartnull (omtrent den laveste fjæra):
+
+| Båt | Steder som tar den | For grunt ved fjære | For grunt også ved middelvann | Av de grunne ved fjære: ekte kai som er dyp og lang nok innen 900 m |
+|---|---|---|---|---|
+| skiff | 357 | 192 | 114 | 142 |
+| sjark | 357 | 223 | 147 | 165 |
+| kystbåt 15 m | 357 | 269 | 228 | 191 |
+| kystbåt 21 m | 357 | 285 | 243 | 196 |
+| autoliner | 117 | 88 | 79 | 59 |
+| pelagisk tråler | 56 | 50 | 49 | 18 |
+
+- Ved 318 steder er det for grunt for minst én båt ved fjære, ved 182 for alle. Ved middelvann er 96 stengt for alle.
+- **Mest av feilen er kaiplassen, ikke havna.** For skiffen er veien inn dyp nok ved 121 av de 192 stedene; det er bare plassen den ligger på som er tørr eller land i kartet. Spillets plasser ble satt etter spillets kystlinje.
+- **Den ekte kaia er ofte like ved.** Der det finnes en som er dyp nok, er den i midten 35 m unna, og en fjerdedel er nærmere enn 6 m.
+- Dette er større enn planen ventet, og det må løses i steg 289 før mudringen tas bort. Tas den bort uten at kaiene er flyttet, blir de fleste båtene stengt ute de fleste stedene.
+
+**Bare ekte data** (Jonas 22.12.2026: «Vi må forholde oss til ekte dybdedata»). Ingen dybde er satt for hånd eller etter hva noen husker. Vi prøvde om en annen høyde på strandkanten enn høyvannsmerket ga en riktigere rute (0, 0,5 og 2 m under sjøkartnull, 2 121 lodd ved 40 steder). Avviket ble det samme, så metoden er som i målingen av de elleve. Kartets grunneste arealer begynner på 0,5 m, og tørrfallet går opp til kystlinja. Ruta setter kanten av tørrfallet til 0 m og kan derfor være inntil 0,5 m for grunn akkurat der; også det er prøvd uten utslag på avviket.
+
+**Mausund er et eksempel på et tynt kart.** Kartet har tre tall i sundet: 6 m i innløpet, 4 m ved kaia, og ellers «0,5–10 m». Ruta sier 0,5–2 m mellom dem og er merket usikker. Det er trolig for grunt, men kartet har ikke noe som viser hvor dypt det er. Å la loddene råde alene i de usikre rutene, helt eller delvis, er prøvd på 533 lodd og ble ikke bedre (2,3 m i vanlig avvik for alle fire variantene). Grensen er kartet, ikke måten ruta tegnes på.
+
+**Vekt:** 25 kB per sted i midten (9–64 kB), 9,8 MB samlet. 34 par av vinduer dekker det samme vannet, og der er 0,04 % av rutene ulike.
+
+Bilder av sjøkartet ved siden av ruta: `docs/okter/2026-12-22-287/` (Lindesnes, Mausund, Kamøyvær).
+
 ## Forslaget
 
 **Et fint dybdelag nær land, laget av sjøkartets egne tall, som 3D, ekkoloddet og Autonav leser likt.**
@@ -60,7 +108,7 @@ Fire ting følger av dette:
 | D3 (steg 289) | Gå gjennom kaiene som ligger for grunt: flytt til ekte kai, ellers grense for båten. Ta bort «Mudre havnene» der laget er på plass. | Alle steder har trygg vei inn for båtene de tar. |
 | D4 (steg 290) | Resten av kysten i et belte langs land. | Bare hvis D1–D3 er bra på mobil. |
 
-**Vekt:** de elleve prøvene tok 15–36 kB hver ferdig pakket. Rundt 370 steder blir omtrent 9 MB på serveren, og en spiller henter bare dem han er i nærheten av. Resten av kysten (D4) er ikke målt.
+**Vekt:** 370 steder blir 9,8 MB på serveren (målt i 287), og en spiller henter bare dem han er i nærheten av. Resten av kysten (D4) er ikke målt.
 
 ## Valgene
 
@@ -83,7 +131,7 @@ Fire ting følger av dette:
 
 - Loddene i et sjøkart er valgt for å vise grunnene, mens 50 m-modellen viser mer av gjennomsnittet. Noe av forskjellen i tabellen kommer av det.
 - 439 av 1 032 lodd i tabellen er fra Ålesund, som har det tetteste kartet.
-- Der kartet bare gir «0,5–10 m», må vi velge en dybde selv. Forslaget er å si det i dataene og bruke 50 m-modellen innenfor det kartet tillater.
+- Der kartet bare gir «0,5–10 m», er dybden usikker, og ruta sier det. Forslaget om å bruke 50 m-modellen der er forkastet etter måling («Hvor sikker» over).
 - Kostnaden på mobil er ikke målt. 3D må tegne mer bunn nær kaia.
 - Kartet er ikke til navigasjon, og spillet skal si det som i dag.
 

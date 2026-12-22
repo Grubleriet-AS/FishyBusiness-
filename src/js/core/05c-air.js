@@ -82,9 +82,9 @@ const JULA = {
   lead:90, END:50, near:950, low:115, v0:100, kn:480,
   snd:null,   // where the 3D view has the church and the sleigh, {kirke, jul} ([x, y, z] m), for the sound (ui/10e-sound.js)
   run:null, off:false, at:null, at0:0,
-  // open: Christmas on the players' site too. Not before it is measured on an ordinary phone (Jonas 22.12.2026, docs/spill-dette/277.md); until
-  // then on the test addresses only. maal: the measuring link there («#julmaal»); skip: left out for a row of it (view3d/22-docks-air.js)
-  open:false, maal:false, skip:false
+  // open: Christmas on the players' site too (on 22.12.2026, after Jonas had tried it on the test address, docs/spill-dette/277.md); false leaves
+  // it on the test addresses only. maal: the measuring link there («#julmaal»); skip: left out for a row of it (view3d/22-docks-air.js)
+  open:true, maal:false, skip:false
 };
 // «bw0» in the address (the tests' games, tests/_env.py): off, so no test says one thing in Christmas week and another after. «#jul=2412-1859» on a
 // test address sets the Christmas clock (day, month, hour, minute, Norwegian time) and lets it run, to see what comes; not on the players' site

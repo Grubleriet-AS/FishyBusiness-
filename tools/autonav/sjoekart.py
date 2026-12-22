@@ -17,12 +17,12 @@ from collections import defaultdict
 from pathlib import Path
 
 import numpy as np
-from shapely import LineString, Point, Polygon, contains_xy, make_valid
+from shapely import LineString, Point, Polygon, contains_xy, make_valid, union_all
 
 ROOT = Path(__file__).resolve().parents[2]
 URL = 'https://wfs.geonorge.no/skwms1/wfs.dybdedata'
 CRS = 'urn:ogc:def:crs:EPSG::25833'
-LAYERS = ['Dybdeareal', 'Dybdekurve', 'Dybdepunkt', 'Grunne', 'MudretOmråde', 'Tørrfall', 'Kystkontur', 'KaiBrygge', 'Molo', 'Skjær']
+LAYERS = ['Dybdeareal', 'Dybdekurve', 'Dybdepunkt', 'Grunne', 'MudretOmråde', 'Tørrfall', 'Kystkontur', 'KaiBrygge', 'Molo', 'Skjær', 'IkkeKartlagtSjømåltOmr']
 HALF, CELL, ROOM = 900, 5.0, 5.0   # metres: half the window, the grid, the room to each side of the way
 # the berth (game metres) and the largest boat the bench sailed there (the places the draft of steg 143 dug channels at)
 PLACES = {'lindesnes': (287353, 1589780, 'kyst21'), 'alesund-verft': (292750, 1091852, 'sjark'), 'valderoya': (294207, 1085552, 'sjark'),
@@ -46,6 +46,10 @@ def coords(node):
     return list(zip(xy[::2], xy[1::2]))
 
 
+def ring(shape):
+    return Polygon(coords(shape.find('{*}exterior/{*}LinearRing/{*}posList')), [coords(v) for v in shape.findall('{*}interior/{*}LinearRing/{*}posList')])
+
+
 def geometry(feature):
     shapes = [v for v in feature.iter() if v.get('srsName')]
     if len(shapes) != 1 or shapes[0].get('srsName') != CRS: raise ValueError('Expected one EPSG:25833 geometry')
@@ -53,8 +57,11 @@ def geometry(feature):
     if kind == 'Point': return Point(coords(shape.find('{*}pos'))[0])
     if kind == 'LineString': return LineString(coords(shape.find('{*}posList')))
     if kind == 'Polygon':
-        holes = [coords(v) for v in shape.findall('{*}interior/{*}LinearRing/{*}posList')]
-        return make_valid(Polygon(coords(shape.find('{*}exterior/{*}LinearRing/{*}posList')), holes))
+        return make_valid(ring(shape))
+    if kind == 'Surface':   # (the county files have the areas so, the service as Polygon)
+        G = [make_valid(ring(v)) for v in shape.findall('{*}patches/{*}PolygonPatch')]
+        if not G: raise ValueError('A surface with no polygon patch')
+        return G[0] if len(G) == 1 else union_all(G)
     raise ValueError(kind)
 
 
@@ -82,10 +89,10 @@ def verts(g):
     return pts
 
 
-def grid(F, e, n, zc, soundings):
-    """The chart as a grid (metres under chart datum, positive down; NaN on land). Between the curves and the soundings the depth is
-    linear, and never outside the interval the chart gives its own depth area. The coast is at mean high water, about 1.8 zc over chart
-    datum; at a quay the water does not shelve, so its line says nothing about the depth."""
+def surface(F, zc, soundings):
+    """The depth between the chart's own numbers, as a function of east and north (metres under chart datum, positive down): linear between
+    the curves and the soundings. The coast is at mean high water, about 1.8 zc over chart datum; at a quay the water does not shelve, so
+    its line says nothing about the depth."""
     from scipy.interpolate import LinearNDInterpolator, NearestNDInterpolator
     from scipy.spatial import cKDTree
     pts, val = [], []
@@ -101,18 +108,31 @@ def grid(F, e, n, zc, soundings):
     # one value per half metre: the shallowest
     key = np.round(pts * 2).astype(np.int64); order = np.lexsort((val, key[:, 1], key[:, 0])); key, pts, val = key[order], pts[order], val[order]
     keep = np.r_[True, np.any(np.diff(key, axis=0) != 0, axis=1)]; pts, val = pts[keep], val[keep]
-    m = int(2 * HALF / CELL); xs = e - HALF + (np.arange(m) + .5) * CELL; ys = n + HALF - (np.arange(m) + .5) * CELL
-    X, Y = np.meshgrid(xs, ys)
     lin, near = LinearNDInterpolator(pts, val), NearestNDInterpolator(pts, val)
-    lo, hi, sea = np.full(X.shape, np.nan), np.full(X.shape, np.nan), np.zeros(X.shape, bool)
-    for g, a in F['Dybdeareal']:
-        w = contains_xy(g, X, Y); lo[w], hi[w] = float(a['minimumsdybde']), float(a['maksimumsdybde']); sea |= w
-    for g, _ in F['Tørrfall']:
-        w = contains_xy(g, X, Y); lo[w], hi[w] = -1.8 * zc, 0; sea |= w
     def at(x, y):
         v = lin(x, y); return np.where(np.isnan(v), near(x, y), v)
-    Z = np.where(sea, np.clip(at(X, Y), lo, hi), np.nan)
-    return X, Y, Z, at
+    return at
+
+
+def interval(F, X, Y, zc):
+    """The least and the greatest depth the chart gives its own depth area at each point; NaN where it gives none (land)."""
+    lo, hi = np.full(X.shape, np.nan), np.full(X.shape, np.nan)
+    for g, a in F['Dybdeareal']:
+        w = contains_xy(g, X, Y); lo[w], hi[w] = float(a['minimumsdybde']), float(a['maksimumsdybde'])
+    for g, _ in F['Tørrfall']:
+        w = contains_xy(g, X, Y); lo[w], hi[w] = -1.8 * zc, 0
+    return lo, hi
+
+
+def cells(e, n):
+    m = int(2 * HALF / CELL); return np.meshgrid(e - HALF + (np.arange(m) + .5) * CELL, n + HALF - (np.arange(m) + .5) * CELL)
+
+
+def grid(F, e, n, zc, soundings):
+    """The chart as a grid (metres under chart datum, positive down; NaN on land): the surface between its numbers, never outside the
+    interval of its own depth area."""
+    at = surface(F, zc, soundings); X, Y = cells(e, n); lo, hi = interval(F, X, Y, zc)
+    return X, Y, np.clip(at(X, Y), lo, hi), at
 
 
 # the game's own answer at points in game metres: the 50 m model, what the sounder and Autonav read, and land
@@ -122,8 +142,8 @@ PROBE = """async pts => { const P = pts.map(p => ({x:p[0] / 1000, y:p[1] / 1000}
     return [land ? null : +depthWater(P[i]).toFixed(2), land ? null : +depthNav(P[i]).toFixed(2), f !== f ? null : +f.toFixed(2)]; })}; }"""
 
 
-def neck(Z, start, cell):
-    """The shallowest depth on the best way from the deep water at the window's edge to within 25 m of the berth (row, column)."""
+def way_in(Z, cell):
+    """For every cell the shallowest depth on the best way to it from the water at the window's edge, with ROOM to each side."""
     from heapq import heappush, heappop
     from scipy.ndimage import distance_transform_edt, grey_erosion
     r = int(round(ROOM / cell)); W = np.where(np.isnan(Z), -99.0, Z); W = grey_erosion(W, footprint=np.hypot(*np.mgrid[-r:r+1, -r:r+1]) <= r + .1)
@@ -138,7 +158,13 @@ def neck(Z, start, cell):
             for b in (-1, 0, 1):
                 u, v = i + a, j + b
                 if 0 <= u < R and 0 <= v < C and min(d, W[u, v]) > best[u, v]: best[u, v] = min(d, W[u, v]); heappush(q, (-best[u, v], u, v))
-    i, j = np.mgrid[0:R, 0:C]; near = np.hypot(i - start[0], j - start[1]) * cell <= 25
+    return best
+
+
+def neck(Z, start, cell, best=None):
+    """The shallowest depth on the best way from the deep water at the window's edge to within 25 m of the berth (row, column)."""
+    if best is None: best = way_in(Z, cell)
+    i, j = np.mgrid[0:Z.shape[0], 0:Z.shape[1]]; near = np.hypot(i - start[0], j - start[1]) * cell <= 25
     return float(best[near].max())
 
 
