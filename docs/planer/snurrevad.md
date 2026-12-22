@@ -1,6 +1,6 @@
 # Snurrevad på kystbåtene (plan 22.12.2026)
 
-Status: **planen er skrevet og venter på Jonas (V1–V4). Ingenting er bygd.** Stegnumrene 278–284 er foreslått og står ikke i køen før han har sagt ja.
+Status: **valgene er tatt (Jonas 22.12.2026: «A på alle fire»). Ingenting er bygd.** Fasene er steg 278–284 i køen, og den egne snurrevadbåten er steg 285. Startmeldingen for det første: `docs/planer/start/278.md`.
 
 ## Hva det ble bedt om
 
@@ -68,7 +68,7 @@ Høstingsforskriften er FOR-2021-12-23-3910. Kvotereguleringen er J-209-2026. Lo
 - **Redskapene** (`src/js/core/10-gear.js`): `GEAR` har garn, line og teiner. De settes, står i sjøen (`S.sets`, `SOAK`) og trekkes. `RIGS` sier hva båten er rigget for, og `buyGate` er kjøpslogikken. Et redskap man kaster og tar opp i samme arbeid, finnes ikke.
 - **Trålen** (steg 32a, `havsteget-h4-tral.md`) er planlagt, men ikke bygd. Den blir også et aktivt redskap. Jonas har valgt styringen der: «automatisk med valg, og hånda på rattet når man vil» (V6 A, 03.11.2026) og ett trykk i kartet (V2 A, 11.11.2026). Snurrevaden følger det samme.
 - **Kartet:** «Sett ut» (`ui/03d-setmode.js`) tegner redskapet ut fra båten, lar det dras og blir rødt med grunnen når det ikke går. Kastet kan bruke det samme.
-- **Reglene** (`rulesAt` i `core/03e-rules.js`, `src/data/rules.json`): fjordlinjene, grunnlinja, 4 mil, Henningsværboksen og stengte felt ligger inne. Snurrevad er nevnt i `RU_BOTTOM`, men mangler i `RU_CONV`. Fra Lofotfisket finnes bare felleshavene for stående redskap, ikke snurrevadfeltene.
+- **Reglene** (`rulesAt` i `core/03e-rules.js`, `src/data/rules.json`): fjordlinjene, grunnlinja, 4 mil, Henningsværboksen og stengte felt ligger inne. Snurrevad er nevnt i `RU_BOTTOM`, men mangler i `RU_CONV`. Kartlaget for Lofotfisket (lag 1) har alle ti områdene for 2026: fem felleshav, to linefelt og tre snurrevadfelt. Motoren behandler dem likt og gir garn og line beskjeden om klokka 10–17 i alle ti, også i linefeltene og snurrevadfeltene, der regelen er en annen. Det rettes i S1.
 - **3D** (`view3d/20-trawl-seine.js`, `drawSeine`): NPC-båtene på havet kaster snurrevad med ringen, tauene og hivingen etter klokka (`havFish` i `core/05d-hav.js`). NPC-båten med nettrommel (`tools/ships/snurrevad.py`) finnes. På kysten driver NPC-snurrevadbåtene bare som juksebåter.
 - **Fiskeplassene** (`src/data/felt.json`): 396 av dem er meldt inn med snurrevad som redskap. De ligger ujevnt: innen 40 km er det 50 ved Ålesund, 29 ved Myre, 22 ved Måløy, 21 ved Henningsvær, 10 ved Båtsfjord og 7 ved Egersund, men ingen ved Bodø, Rørvik og Hvaler. Sedlene har snurrevad også uten felt, så feltene kan ikke alene avgjøre hvor det går an å kaste.
 - **Bunntypen finnes ikke i spillet.** Bare dybden.
@@ -89,6 +89,8 @@ Høstingsforskriften er FOR-2021-12-23-3910. Kvotereguleringen er J-209-2026. Lo
 **Hver båt får sin egen rolle:** breisjarken er den eneste som kan kaste i fjordene, med liten not. 15-meteren kaster langs kysten, helt inn til fjordlinja. 21-meteren tar de store fangstene utenfor grunnlinja.
 
 ## Valgene
+
+**Besvart 22.12.2026 (Jonas): «A på alle fire».** Breisjarken, 15-meteren og 21-meteren får snurrevad (V1), redskapet kommer først og en egen båt etterpå (V2), rødspetta er siste fase (V3), og styrken settes så båtene blir et steg opp fra havsjarken (V4).
 
 **V1 Hvilke båter får snurrevad?**
 - **A (anbefalt): breisjarken, 15-meteren og 21-meteren.** Det er de tre båtene som lønner seg dårligst i dag, de har plass på dekk, og reglene gir dem hver sin rolle.
@@ -112,11 +114,11 @@ Høstingsforskriften er FOR-2021-12-23-3910. Kvotereguleringen er J-209-2026. Lo
 
 ## Fasene
 
-Hver fase er én økt. **Ingenting er til salgs for spillerne før S6.** Til da ligger utstyret bak `adminOk()`, som er på for alle på testadressen, fordi arbeidsgrenen slippes hver natt.
+Hver fase er én økt. **Ingenting er til salgs for spillerne før S6.** Til da ligger utstyret bak `adminOk()`, fordi arbeidsgrenen slippes hver natt. Den er på i lokale bygg og for Jonas' adminkonto, også på testadressen, men av for alle andre begge steder.
 
 ### S1 Reglene og ringen (steg 278)
 
-- **Hva:** `rulesAt` svarer for snurrevad etter tabellen over, med båtens lengde, bredde og lasterom. Snurrevadfeltene, linefeltene, klokkeslettene og avstandene i Lofotfisket legges inn som data. Ringen: formen etter taulengden (880, 1 100 og 1 980 m per side), prøvd mot land, dybde, helning, regler og redskap i sjøen, langs hele ringen og ikke bare der båten ligger.
+- **Hva:** `rulesAt` svarer for snurrevad etter tabellen over, med båtens lengde, bredde og lasterom. Områdene i Lofotfisket ligger i kartdataene, men får hver sin regel i stedet for den ene de deler i dag. Klokkeslettene og avstandene til stående redskap legges til. Ringen: formen etter taulengden (880, 1 100 og 1 980 m per side), prøvd mot land, dybde, helning, regler og redskap i sjøen, langs hele ringen og ikke bare der båten ligger.
 - **Filer:** ny `core/10g-snurrevad.js` (inn i malen etter `10e-krabbefabrikk.js`, og i `COVER` i `tests/run.py`), `core/03e-rules.js`, `tools/rules/` og `src/data/rules.json`.
 - **Tester:** ny `tests/unit/snurrevad.test.mjs` (hver rad i regeltabellen med dato, sted og båt, sett rød først), `rules.test.mjs`.
 - **Måles:** de 24 100 ekte kastene har posisjon. Hvor mange av dem sier spillet nei til? Et ja under 95 % betyr at en regel eller helningen er feil.
@@ -165,6 +167,10 @@ Hver fase er én økt. **Ingenting er til salgs for spillerne før S6.** Til da 
 - **Hva:** arten med utbredelse, sesong og pris fra sedlene, minstemål, og flyndrefisket innenfor fjordlinjene 1.6–31.12 med 170 mm for båter under 11 m.
 - **Filer:** `core/02-species-gear.js`, `core/03f-fiske.js`, `tools/npc/fiske.py`, `src/data/fiske.json`, mottakene, Fiskeguiden, og en rad i `cheat_sp` (ny migrering, så PR til Jonas).
 
+### Etterpå: egen snurrevadbåt (steg 285, V2 A)
+
+Planlegges for seg når S6 er ute og tallene for redskapet er lest. Ønskene fra spillerne står øverst.
+
 ## Rekkefølgen
 
 - **S1 kan starte når PR #932 og #889 er flettet.** De eier `src/index.html` og `tests/run.py`, der en ny fil må føres inn. S2 kommer rett etter; den trenger også `core/03c-stability.js`, som #932 eier.
@@ -187,7 +193,7 @@ Hver fase er én økt. **Ingenting er til salgs for spillerne før S6.** Til da 
 ## Hva planen ikke gjør
 
 - Ingen snurrevad på kystnotbåten eller andre båter over 28 m (H6).
-- Ingen egen snurrevadbåt (V2 A: eget steg).
+- Ingen egen snurrevadbåt (V2 A: steg 285, med egen plan).
 - Ikke rattet under kastet i første omgang. Det hører til «hånda på rattet når man vil», og kan tas når steg 143 er ferdig med styringen.
 - Ingen levendelagring av torsk, ingen småmasket snurrevad etter sild, og ingen deling av store kast mellom båter.
 - Ikke lysing og andre flyndrer enn rødspette.
@@ -204,4 +210,6 @@ Hver fase er én økt. **Ingenting er til salgs for spillerne før S6.** Til da 
 
 ## Status
 
-- 22.12.2026: planen skrevet på grenen `claude/sweet-wozniak-psjxf1`. Venter på V1–V4. Linja i `docs/INDEKS.md` legges inn når PR #885, som eier fila, er flettet.
+- 22.12.2026: planen skrevet på grenen `claude/sweet-wozniak-psjxf1`.
+- 22.12.2026: valgene tatt (A på alle fire), steg 278–285 lagt i køen og startmeldingen for 278 skrevet. To feil i planen rettet: områdene i Lofotfisket ligger i kartdataene fra før, og `adminOk()` er av for vanlige spillere også på testadressen.
+- Linja i `docs/INDEKS.md` legges inn når PR #885, som eier fila, er flettet.
