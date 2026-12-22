@@ -242,7 +242,7 @@ function kvNpcs(H){ const K = S.kv; if (!K || !K.visit) return []; const v = K.v
   return [{id:'kv', name:'Kystvakta', type:'kyst', vtype:sh.t, p, hd:v.hd, cog:v.hd, v:Math.round((v.v || 0) * 10) / 10, st:v.v > 0.5 ? 'sailing' : 'idle', coast:true, kv:true, L:sh.L, B:sh.B, liv:1,
     rib:v.hav && sh.rib ? {t0:v.t0, L:sh.rib.L, B:sh.rib.B} : null}]; }
 // the sums of gear in the sea where a predicate holds (§ 33 and § 33a inside the fjord lines); pure, for tests/unit
-function kvSums(sets, inside){ let nets = 0, hooks = 0; for (const s of sets || []){ if (!inside(s)) continue; if (s.kind === 'garn') nets += s.n || 0; else if (s.kind === 'line') hooks += s.hooks || 0; } return {nets, hooks}; }
+function kvSums(sets, inside){ let nets = 0, hooks = 0; for (const s of sets || []){ if (!inside(s)) continue; if (s.kind === 'garn' && s.ty !== 'breiflabb') nets += s.n || 0; else if (s.kind === 'line') hooks += s.hooks || 0; } return {nets, hooks}; }
 // the species a set or the hold mostly holds (for the rules that ask what you fish for)
 function kvMostSp(sets){ const kg = {}; for (const s of sets) for (const sp in (s.acc || {})) kg[sp] = (kg[sp] || 0) + ((s.acc[sp] || {}).kg || 0); for (const x of S.hold || []) kg[x.sp] = (kg[x.sp] || 0) + x.kg;
   let best = null; for (const sp in kg) if (kg[sp] > 0 && (!best || kg[sp] > kg[best])) best = sp; return best; }
@@ -260,7 +260,8 @@ function kvCheck(b){
   // § 33a and § 33: at most 80 nets in the cod fishery and 5 000 hooks a day inside the fjord lines (fjordLimits: no hook limit in the six Finnmark fjords in winter)
   const inF = s => { try { return insideFjord(setMid(s)); } catch (e){ return false; } }, sums = kvSums(sets, inF);
   if (sums.nets > KV.nets && (most === 'torsk' || !most)) add('f33a', 'Høyst 80 garn i fisket etter torsk innenfor fjordlinjene; dere har ' + sums.nets + ' i sjøen.', 'At most 80 nets in the cod fishery inside the fjord lines; you have ' + sums.nets + ' in the sea.', 'Høstingsforskriften § 33a', RU_HF);
-  if (sums.hooks > KV.hooks && sets.some(s => s.kind === 'line' && inF(s) && (fjordLimits(setMid(s), H) || {}).hooks)) add('f33', 'Høyst 5 000 kroker per døgn på bunnline innenfor fjordlinjene; dere har ' + fmt(sums.hooks, 0) + ' i sjøen.', 'At most 5,000 hooks a day on bottom line inside the fjord lines; you have ' + fmt(sums.hooks, 0) + ' in the sea.', 'Høstingsforskriften § 33', RU_HF);
+  const usedHooks = fjordUse(sets,H).hooks;
+  if (usedHooks > KV.hooks) add('f33', 'Høyst 5 000 kroker per døgn på bunnline innenfor fjordlinjene. Kontrollen teller ' + fmt(usedHooks, 0) + '.', 'At most 5,000 bottom-line hooks per day inside the fjord lines. The inspection counts ' + fmt(usedHooks, 0) + '.', 'Høstingsforskriften § 33', RU_HF);
   // the catch aboard: cod, haddock and saithe without access are bycatch, at most 10 % of what is aboard (ui/08-actions.js takes the rest at the landing)
   const kgOf = sp => (S.hold || []).filter(x => x.sp === sp).reduce((a, x) => a + x.kg, 0), tot = (S.hold || []).reduce((a, x) => a + x.kg, 0), c3 = kgOf('torsk') + kgOf('hyse') + kgOf('sei');
   if (access() === 'none' && tot > 0 && c3 > BYCATCH.share * tot + 0.5) add('byc', 'Båten har ikke adgang til å fiske torsk, hyse og sei; de kan bare være bifangst, høyst 10 % av fangsten. Om bord er ' + fmt(c3, 0) + ' av ' + fmt(tot, 0) + ' kg. Det som er over, blir inndratt ved levering.', 'The boat has no access to fish cod, haddock and saithe; they can only be bycatch, at most 10% of the catch. Aboard are ' + fmt(c3, 0) + ' of ' + fmt(tot, 0) + ' kg. What is over is confiscated at the landing.', 'Deltakerforskriften, J-209-2026 § 32', RU_J187);

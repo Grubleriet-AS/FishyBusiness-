@@ -2,6 +2,12 @@
 
 > Flyttet ordrett fra `docs/OVERLEVERING.md` 26.10.2026 (`docs/utviklingsplan.md`, fase A). Tallene i overskriftene er de gamle kapittelnumrene; `docs/systemer/gamle-numre.md` viser hvor hvert nummer havnet. Nytt skrives inn her, under det systemet det gjelder.
 
+## Lott ved båtbytte (steg 293, 22.12.2026)
+
+Ved flytting gjør `crewSettle` opp for det som ligger i lasterommet. `boat.trip.settled` holder på andelene som gjenstår per person. `addCatch` markerer deltakelse og legger ny rundvekt til `added`. Ved neste oppgjør vekter `lottSplit` gammel og ny fordeling etter rundvekt. Den som kommer tilbake kan dermed tjene lott på den nye fisken. Oppgjøret på kaia følger verdien da personen gikk i land. Eventuell bonus som først blir kjent ved salg, kan gi noen kroner i forskjell.
+
+Ved salg tømmes turen som før. Gamle lagringer uten informasjon om deltakelse bruker folk om bord. Oppgjør fra før rettingen kan ikke rekonstrueres sikkert.
+
 ## 5.4 Priser, kvalitet og salg
 
 - **Prismodell:** `clsPrice = max(minstepris × kroktillegg, markedspris × havnefaktor × tilbudsfaktor × klasseforhold × metningsfaktor)`.

@@ -19,7 +19,7 @@ function setLabelNow(){
 function setWhy(){
   const p = S.boat.pos, e = setEnd(), L = (no, en) => S.lang === 'no' ? no : en;
   if (S.boat.status !== 'idle') return L('Båten må ligge stille for å sette.', 'The boat must lie still to set.');
-  const r = gearRules(SETM.kind, setSpec(), p); if (r) return r[0];
+  const r = gearRules(SETM.kind, setSpec(), p, SETM.hdg); if (r) return r[0];
   if (isLand(e)) return L('Enden av redskapet havner på land.', 'The end of the gear lands on land.');
   if (!legClear(p, e)) return L('Redskapet krysser land.', 'The gear crosses land.');
   if (depthF(e) < 5) return L('For grunt ved enden: under 5 m.', 'Too shallow at the end: under 5 m.');

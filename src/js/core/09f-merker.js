@@ -240,7 +240,7 @@ function achSeed(){
   A.best = achBest();
   for (const s of S.sales || []) for (const r of (s.det && s.det.ln) || []) A.sp[r[0]] = 1;
   if ((S.log || []).some(l => /våknet|hviler|Hvilte|sov /.test(l.no || ''))) A.c.sleep = 1;
-  if ((S.gearLog || []).length) A.c.haul = 1;
+  if ((S.gearLog || []).some(e => e.tHaul != null && (e.kind === 'line' || e.kind === 'garn'))) A.c.haul = 1;
   for (const L0 of ACHL){ const v = L0.v(); let k = 0; while (k < L0.tiers.length && v >= L0.tiers[k]) k++; A.l[L0.id] = k; }
   delete A.seeding;
 }

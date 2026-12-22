@@ -2,6 +2,10 @@
 
 > Flyttet ordrett fra `docs/OVERLEVERING.md` 26.10.2026 (`docs/utviklingsplan.md`, fase A). Tallene i overskriftene er de gamle kapittelnumrene; `docs/systemer/gamle-numre.md` viser hvor hvert nummer havnet. Nytt skrives inn her, under det systemet det gjelder.
 
+## Påmønstring og hvile (steg 293, 22.12.2026)
+
+«Mannskap og drift» teller alle som er om bord, også den som hviler i køya. Antallet som hviler står for seg. Arbeidsstasjonene bruker fremdeles bare våkne folk. Den som har fri på land, er ute av begge tall. Se også oppgjør ved båtbytte i [priser og salg](priser-og-salg.md).
+
 ## 5.6 Mannskap
 
 - **Mannskapsbørsen** (app `bors`):

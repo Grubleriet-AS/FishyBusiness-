@@ -108,6 +108,25 @@ function plan2New(over){
     legs:{}, M:null, homeA:null, restA:null, made:null, err:null, t0:null, run:null, held:null, stop:null, hold:0,
     stats:{days:[], sum:{trips:0, kg:0, kr:0, lott:0, cost:0, conf:0, sp:{}, port:{}}}}, over || {});
 }
+// Attribute each expense immediately, including days starting from zero.
+// plan2CostDay also settles the old company counter on days opened above
+// zero. Advance that baseline on all running plans, preserving the opening
+// zero (no deferred costs). A save from before the change may still have
+// a pending balance when its first posting arrives.
+function planBookCost(vid, before){
+  for (const vessel of S.fleet || []){
+    const o = vget(vessel,'ops'), r = o?.run;
+    if (!o?.on || !r?.day || r.closed === r.t0 || !o.stats?.sum) continue;
+    const pending = r.cost0 > 0 ? Math.max(0, before - r.cost0) : 0;
+    if (r.cost0 > 0) r.cost0 = S.stats.costs;
+    const cost = pending + (vessel.id === vid ? S.stats.costs - before : 0);
+    if (!cost) continue;
+    const d = plan2StatDay(o, gDate(r.t0).toISOString().slice(0,10));
+    d.cost = (d.cost || 0) + cost;
+    const M = o.stats.sum;
+    M.cost = Number.isFinite(M.cost) ? M.cost + cost : o.stats.days.reduce((a,x) => a + (x.cost || 0),0);
+  }
+}
 // the plan the engine runs: a v4, and an older plan is switched off with a word
 function plan2Ops(){
   const o = S.ops; if (!o) return null;
@@ -152,7 +171,7 @@ function plan2State(o){
     : o.homeA && dist(b.pos, o.homeA) < 0.4 ? {p:o.homeA, port:null} : o.restA && dist(b.pos, o.restA) < 0.4 ? {p:o.restA, port:null} : {p:{x:b.pos.x, y:b.pos.y}, port:null};
   const V = VESSELS[b.type] || {};
   return {H:S.t / 60, at, hold, cap:capHold(), fresh:S.hold.length ? Math.min(...S.hold.map(x => x.fresh)) : 100,
-    sets:mySets().map(s => ({fid:s.fid || null, kind:s.kind, lk:s.lk, n:s.n, tSet:s.tSet, x:setMid(s).x, y:setMid(s).y, a:{x:s.a.x, y:s.a.y}, b:{x:s.b.x, y:s.b.y}})),
+    sets:mySets().map(s => ({fid:s.fid || null, kind:s.kind, lk:s.lk, ty:s.ty, hooks:s.hooks, n:s.n, tSet:s.tSet, x:setMid(s).x, y:setMid(s).y, a:{x:s.a.x, y:s.a.y}, b:{x:s.b.x, y:s.b.y}})),
     aboard:{line:{n:(pg.lines.hyse.n || 0) + (pg.lines.bank.n || 0), baited:(pg.lines.hyse.baited || 0) + (pg.lines.bank.baited || 0), kinds:{hyse:{n:pg.lines.hyse.n || 0, baited:pg.lines.hyse.baited || 0, bare:egnDeckBare(pg.lines.hyse)}, bank:{n:pg.lines.bank.n || 0, baited:pg.lines.bank.baited || 0, bare:egnDeckBare(pg.lines.bank)}}}, garn:pg.nets.reduce((a, l) => a + l.n, 0), teine:potsAboard(pg), bait:Object.values(baitOf(pg)).reduce((a, v) => a + v, 0)},
     crew:crewAboard(null, true).map(c => ({name:c.name, fat:c.fatigue || 0, sk:!!c.sk, mate:!!c.mate, rate:6 * (1.4 - 0.16 * ((c.attr && c.attr.uth) || 2.5)) * ((BOAT.fx && BOAT.fx.fat) || 1) * (V.fac && V.fac.house === 'open' ? 1.1 : 1)})),   // fatigue an hour of fishing (04-crew.js crewTick)
     me:{aboard:meAboard(), energy:S.energy == null ? 100 : S.energy, homeRate:p2MeRate(o.home, !!o.homeA), anchRate:p2MeRate(null, true)}, bunks:V.berths || 0, house:!!V.watch, crewMax:V.crewMax || 0, v:BOAT.vcruise || 7,
@@ -277,6 +296,60 @@ function p2LandsToday(o, dayIndex){
   return d === T - 1 || (N < T && (d + 1) % N === 0);
 }
 const P2_SEA = ['sett', 'trekk', 'juks', 'vent', 'sok'];   // the steps that take her to sea
+// A closed game cannot wait for a new chart search. Return along the
+// string to its start, then via the field's saved route to the plant.
+function planFullHold(){
+  const o = S.ops, r = o?.run, pl = S.plan;
+  if (!o?.on || !r?.trip || !r.day || r.day.auto || r.day.sno || !pl?.ops || !pl.p2 || pl.returning || !o.M) return;
+  const rest = pl.wps.slice(pl.idx);
+  if (!rest.some(w => w.act) && rest.some(w => w.port === o.M) && r.day.steps[r.trip.to]?.k === 'lever') return;
+  const last = pl.wps[pl.idx-1], q = last?.act && o.places.find(x => x.id === last.act.fid);
+  const plant = plan2P(o, 'M'), leg = q && plant && drLeg(o, q, null, plant, o.M);
+  const via = p => ({x:p.x, y:p.y, port:null, fish:0, leia:true});
+  if (leg && !groundCheck(S.boat.pos, last) && !groundCheck(last, q)){
+    const way = [];
+    if (dist(S.boat.pos,last) > 0.005) way.push(via(last));
+    if (dist(last,q) > 0.005) way.push(via(q));
+    for (const [x,y] of leg.w) way.push(via({x,y}));
+    way.push({x:plant.x, y:plant.y, port:o.M, fish:0});
+    pl.wps.splice(pl.idx,rest.length,...way);
+    if (pl.unsafe) pl.unsafe.splice(pl.idx,rest.length,...way.map(() => false));
+    r.trip.anchor = false;
+    const steps = r.day.steps, to = r.trip.to;
+    if (steps[to]?.k !== 'lever') steps.splice(to,0,{k:'lever', t:S.t/60, port:o.M, h:DRP2.landH});
+    log('Full last. Går til ' + portById(o.M).name + ' for å levere. Redskap som står igjen hentes senere.', 'Full hold. Going to ' + portById(o.M).name + ' to land. Any gear left will be hauled later.');
+  } else {
+    // Keep all existing navigation points if the direct leg is unavailable.
+    for (const w of rest){ delete w.act; w.fish = 0; }
+  }
+  pl.noJig = true;
+}
+// Reserve the actual units of each planned set, not whole fields. After the
+// search q.st is the start of the string. A shorter string has a new midpoint.
+function planFjord(kind, st, H){
+  if (kind !== 'line' && kind !== 'garn') return (q,n) => n;
+  const nets = S.pgear?.nets;
+  if (kind === 'garn' && nets?.length && nets.every(l => netTy(l) === 'breiflabb')) return (q,n) => n;
+  const used = fjordUse(st.sets,H);
+  return (q,n,whole = false) => {
+    if (!(n > 0)) return 0;
+    const lk = q.lk || 'hyse', line = kind === 'line', per = line ? LINE_KINDS[lk].hooks : 1;
+    const k = line ? 'hooks' : 'nets', a = q.st || q.at || q;
+    const limit = count => {
+      const km = line ? lineKm(lk, count * per) : count * GEAR.garn.km;
+      // Before the search there is only a field centre. Once the heading
+      // is known the midpoint needs no depth or coastline tiles.
+      const mid = q.hdg == null ? a : {x:a.x + Math.sin(q.hdg)*km/2, y:a.y - Math.cos(q.hdg)*km/2};
+      return fjordLimits(mid,H)?.[k];
+    };
+    const cap = limit(n);
+    if (!cap) return n;
+    const take = Math.max(0, Math.min(n, Math.floor((cap - used[k])/per)));
+    if (whole && take < n) return 0;
+    if (take && (take === n || limit(take))) used[k] += take * per;
+    return take;
+  };
+}
 function planDay(o, H0, st, timing){
   st = st || plan2StateOf(o);
   if (p2Sno(o)){ const s2 = Object.assign({}, st, {H:H0}); if (!s2.sno || Math.abs(st.H - H0) > 1) s2.sno = p2SnoState(o, s2); return planDaySno(o, H0, s2); }   // (the snow crab vessel's strings, H3c)
@@ -289,7 +362,11 @@ function planDay(o, H0, st, timing){
   if (!watch){
     // (each hand tires at their own rate, by their stamina: the one who reaches 72 first sets the day)
     // (Skippertak: nobody tires before it runs out, so the hours it covers come first, sk; Jonas 06.11.2026, «Døgnet rundt»)
-    const sk = Math.max(0, p2SkipH() - H0), cF = st.crew.map(c => ({c, h:sk + (DRP2.tired - c.fat) / Math.max(1, c.rate || DRP2.fatH)})).sort((a, b) => a.h - b.h)[0], bF = cF ? cF.h : Infinity, bE = st.me.aboard ? sk + (st.me.energy - DRP2.enMin) / DRP2.enH : Infinity;
+    // At the quay, budget the whole line trip before plan2Go checks the
+    // owner's energy. Otherwise a short day drops both haul and landing,
+    // so she leaves exhausted just to set, then comes straight back.
+    const canRestFirst = kind === 'line' && !fetch && st.at.port === o.home && st.at.port && !st.sets.length && st.hold < 0.5 && plan2Ready(kind,st) > 0;
+    const sk = Math.max(0, p2SkipH() - H0), cF = st.crew.map(c => ({c, h:sk + (DRP2.tired - c.fat) / Math.max(1, c.rate || DRP2.fatH)})).sort((a, b) => a.h - b.h)[0], bF = cF ? cF.h : Infinity, bE = st.me.aboard && !canRestFirst ? sk + (st.me.energy - DRP2.enMin) / DRP2.enH : Infinity;
     // (already past the limit: said as it is, never as negative hours; the engine rests first, plan2Spent, GUI review F7)
     if (bF < dayMax){ dayMax = bF; const c = cF.c, n = c.name.split(' ')[0]; why = bF > 0.05 ? [n + ' blir sliten (' + DRP2.tired + ') etter ' + fmt(bF, 1) + ' t', n + ' is tired (' + DRP2.tired + ') after ' + fmt(bF, 1) + ' h'] : [n + ' er sliten nå (' + Math.round(c.fat) + ') og må hvile først', n + ' is tired now (' + Math.round(c.fat) + ') and must rest first']; }
     if (bE < dayMax){ dayMax = bE; why = bE > 0.05 ? ['energien din holder ' + fmt(bE, 1) + ' t', 'your energy lasts ' + fmt(bE, 1) + ' h'] : ['energien din er nesten brukt opp (' + Math.round(st.me.energy) + ' %): du må hvile først', 'your energy is nearly spent (' + Math.round(st.me.energy) + ' %): you must rest first']; }
@@ -314,6 +391,7 @@ function planDay(o, H0, st, timing){
   // the day's free hours first (jig most of the day, set the line before going home); those after the fields get the hours until the
   // first haul is due and the rest of the day, as before. A line field names its kind (lk, hyse or bank): its tubs, not the other's
   const pending = [], jigs = [], preJigs = []; { let seen = false; for (const q of o.places){ if (q.k === 'juks'){ if (!seen && kind) preJigs.push(q); } else seen = true; } }
+  const reserve = planFjord(kind, st, H0);
   const setTodayK = {}, readyOf = q => kind === 'line' ? plan2Ready(kind, st, q.lk) - (setTodayK[q.lk || 'hyse'] || 0) : ready - setToday;
   // (gear3: a Driftsplan 3 plan with gear and the jig besides, 09.12.2026: a jig place gets no more than is left to `until`, and one with
   // too little left after the leg to it is passed by, so the gear is never hauled late for the jig; the floor of half the least jig let
@@ -340,15 +418,16 @@ function planDay(o, H0, st, timing){
       else pending.push({q, due, s});
     } else if (fetch) skipped.push({id:q.id, no:'ingenting står her', en:'nothing stands here'});
     else {
-      const n = Math.min(q.n, readyOf(q));
+      const readyN = Math.min(q.n, readyOf(q)), n = reserve(q,readyN);
+      if (n < readyN) skipped.push({id:q.id, no:'grensen innenfor fjordlinja gir plass til ' + n + ' av ' + readyN, en:'the fjord limit leaves room for ' + n + ' of ' + readyN});
       if (n >= 1){ go(q); steps.push({t, k:'sett', pid:q.id, n, kind, lk:q.lk || null, h:n * W.sett[kind]}); t += n * W.sett[kind]; setToday += n; if (kind === 'line') setTodayK[q.lk || 'hyse'] = (setTodayK[q.lk || 'hyse'] || 0) + n; pending.push({q, due:t + q.soak, setToday:true, n}); }
-      else { const lost = (st.lost || []).find(e => e.kind === kind && dist(e, q) < 0.5); skipped.push(lost ? {id:q.id, no:'redskapet gikk tapt i været (' + lost.n + ' ' + unitName(kind, lost.n) + '). Meld det til Kystvakten under Beholdning', en:'the gear was lost in the weather (' + lost.n + ' ' + unitName(kind, lost.n) + '). Report it to the Coast Guard under Inventory'} : {id:q.id, no:kind === 'line' ? 'lina er ikke egnet' : kind === 'teine' ? (st.aboard.teine < 1 ? 'ingen teiner om bord' : 'ikke nok agn til teinene') : 'ingen garn om bord', en:kind === 'line' ? 'the line is not baited' : kind === 'teine' ? (st.aboard.teine < 1 ? 'no pots aboard' : 'not enough bait for the pots') : 'no nets aboard'}); }
+      else if (!readyN){ const lost = (st.lost || []).find(e => e.kind === kind && dist(e, q) < 0.5); skipped.push(lost ? {id:q.id, no:'redskapet gikk tapt i været (' + lost.n + ' ' + unitName(kind, lost.n) + '). Meld det til Kystvakten under Beholdning', en:'the gear was lost in the weather (' + lost.n + ' ' + unitName(kind, lost.n) + '). Report it to the Coast Guard under Inventory'} : {id:q.id, no:kind === 'line' ? 'lina er ikke egnet' : kind === 'teine' ? (st.aboard.teine < 1 ? 'ingen teiner om bord' : 'ikke nok agn til teinene') : 'ingen garn om bord', en:kind === 'line' ? 'the line is not baited' : kind === 'teine' ? (st.aboard.teine < 1 ? 'no pots aboard' : 'not enough bait for the pots') : 'no nets aboard'}); }
     }
   }
   // what the day must still hold after the fishing: the hauls due today, the landing (decided now, from the rule and the hold) and the way home
   const dueToday = pending.filter(p => p.due != null && p.due <= endBy).sort((a, b) => a.due - b.due);
   const mustFresh = st.hold > 0.5 && keepF(keepDay(st.fresh) + 1) < DRP2.freshLand, L = o.land || {when:'full'};
-  const willFish = (jig && (jigs.length || preJigs.length || dueToday.length)) || dueToday.length > 0;
+  const willFish = steps.some(s => s.k === 'trekk') || (jig && (jigs.length || preJigs.length || dueToday.length)) || dueToday.length > 0;
   const land = watch ? false : fetch ? (st.sets.length > 0 || st.hold > 0.5) : L.when === 'trip' ? (willFish || st.hold > 0.5) : L.when === 'days' ? (p2LandsToday(o, st.dayIndex) && (willFish || st.hold > 0.5)) || st.hold >= DRP2.full * st.cap || mustFresh : st.hold >= DRP2.full * st.cap || mustFresh;
   const multi = o.rhythm === 'multi', last = multi && p2TripLast(o, st.dayIndex);
   const shed = st.homeShed && !(multi && !last);
@@ -389,7 +468,7 @@ function planDay(o, H0, st, timing){
   for (const p of dueToday){
     go(p.q); const tArr = t; t = Math.max(t, p.due);
     const n = p.s ? p.s.n : p.setToday ? p.n : Math.min(p.q.n, kind === 'line' ? readyOf(p.q) : ready); const soakH = p.s ? t - p.s.tSet / 60 : p.q.soak, wait = t - tArr;   // (a string set today is hauled whole: its units, not the tubs left aboard)
-    let reset = kind !== 'line'; if (kind === 'line'){ const left = readyOf(p.q); reset = left >= 1 && t + n * W.trekk.line + p.q.soak + n * W.trekk.line + DRP2.landH + 2 <= endBy; }
+    let reset = kind !== 'line'; if (kind === 'line'){ const left = readyOf(p.q); reset = left >= n && t + n * W.trekk.line + p.q.soak + n * W.trekk.line + DRP2.landH + 2 <= endBy && reserve(p.q,n,true) === n; }
     steps.push({t, k:'trekk', pid:p.q.id, n, kind, h:n * W.trekk[kind], soakH, reset, wait, due:p.due}); t += n * W.trekk[kind];
     if (reset){ steps.push({t, k:'sett', pid:p.q.id, n, kind, lk:p.q.lk || null, h:n * W.sett[kind]}); t += n * W.sett[kind]; if (kind === 'line'){ setToday += n; setTodayK[p.q.lk || 'hyse'] = (setTodayK[p.q.lk || 'hyse'] || 0) + n; } }
     p.done = true;
@@ -401,11 +480,14 @@ function planDay(o, H0, st, timing){
   // the landing: every trip, when the hold is full or the fish must go, or every N days (the engine lands sooner when the hold fills)
   // (round the clock the day ends at the plant: the bait short is bought there and the crew bait the unbaited tubs, as the day rhythm
   // does at home. Before 20.12.2026 a plan in watches had neither, and a line or pot plan fished what was baited once, B1)
+  // The time budget can drop every jig stop, in particular after an early
+  // return. A landing requires cargo or an actual fishing step. Keep bait calls.
+  const deliver = land && (st.hold >= 0.5 || steps.some(s => s.k === 'trekk' || s.k === 'juks'));
   if (watch){ steps.push({t:null, k:'lever', port:o.M, full:true});
     if (needBait && plan2P(o, 'M')) steps.push({t:null, k:'agn', port:o.M, kg:Math.ceil(kind === 'teine' ? baitRound * 2 - st.aboard.bait : lnK)});
     if (kind === 'line' && lineUn >= 1 && !fetch) steps.push({t:null, k:'egning', where:'mannskapet', n:lineUn, ready:H0 + 24});
     steps.push({t:null, k:'ut'}); }
-  else if (toM){ const M = plan2P(o, 'M'); { go(M, o.M); if (land){ steps.push({t, k:'lever', port:o.M, h:DRP2.landH}); t += DRP2.landH; } if (needBait){ steps.push({t, k:'agn', port:o.M, kg:Math.ceil(kind === 'teine' ? baitRound * 2 - st.aboard.bait : lnK)}); t += DRP2.stockH; } } }
+  else if (toM && (deliver || needBait)){ const M = plan2P(o, 'M'); { go(M, o.M); if (deliver){ steps.push({t, k:'lever', port:o.M, h:DRP2.landH}); t += DRP2.landH; } if (needBait){ steps.push({t, k:'agn', port:o.M, kg:Math.ceil(kind === 'teine' ? baitRound * 2 - st.aboard.bait : lnK)}); t += DRP2.stockH; } } }
   else if (st.hold > 0.5) steps.push({t, k:'behold', kg:Math.round(st.hold)});
   // home (or the night aboard on a long trip), the baiting, the rest
   if (!watch){
@@ -505,6 +587,11 @@ function plan2Check(o, st){
     // (the sets of the gear standing in the sea come back aboard when it is hauled, and the plan hauls before it sets)
     { const k = p2Kits(); if (F.length && k < 1){ ER(no('Hver lenke i sjøen trenger et blåsesett, og båten har ingen. Blåsesett kjøpes i utstyrsbutikken.', 'Every string in the sea needs a buoy set, and the boat has none. Buoy sets are bought at the tackle shop.'), 'butikk'); }
       else if (F.length > k) Wn.push(no('Hver lenke i sjøen trenger et blåsesett, og båten har ' + k + ' til ' + F.length + ' felt. Kjøp i utstyrsbutikken.', 'Every string in the sea needs a buoy set, and the boat has ' + k + ' for ' + F.length + ' fields. Buy them at the gear shop.')); }
+    if (!p2Auto(o) && (kind === 'line' || kind === 'garn')){
+      const reserve = planFjord(kind, st, st.H), empty = F.filter(q => !st.sets.some(s => s.fid === q.id));
+      const total = empty.reduce((sum,q) => sum + q.n, 0), fits = empty.reduce((sum,q) => sum + reserve(q,q.n), 0);
+      if (fits < total) Wn.push(no('Fjordgrensen gir plass til ' + fits + ' av ' + total + ' ' + unitName(kind,total) + ' nå. Resten blir om bord.', 'The fjord limit allows ' + fits + ' of ' + total + ' ' + unitName(kind,total) + ' now. The rest stay aboard.'));
+    }
     if (want > own) Wn.push(no('Feltene vil ha ' + want + ' ' + unitName(kind, want) + ', men båten eier ' + own + '. De første feltene får det som finnes.', 'The fields want ' + want + ' ' + unitName(kind, want) + ', but the boat owns ' + own + '. The first fields get what there is.'));
     for (const [i, f] of F.entries()){ const km = kind === 'line' ? lineKm(f.lk || 'hyse', f.n * LINE_KINDS[f.lk || 'hyse'].hooks) : f.n * GEAR[kind].km; let room = true; try { room = !!(f.hdg != null ? setGeomExact(f, f.hdg, km) : setGeom(f, 0, km)); } catch (e){}
       if (!room) Wn.push(no('Lenka på felt ' + (i + 1) + ' er ' + fmt(km, 1) + ' km og får ikke plass der' + (f.hdg != null ? ' i den retningen' : ' i noen retning') + '. Flytt feltet lenger ut, gi lenka en annen retning i kartet, eller del stampene på flere felt.', 'The string at field ' + (i + 1) + ' is ' + fmt(km, 1) + ' km and has no room there' + (f.hdg != null ? ' on that heading' : ' in any direction') + '. Move the field further out, give the string another heading in the chart, or split the tubs over more fields.')); }

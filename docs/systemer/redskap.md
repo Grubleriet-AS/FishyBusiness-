@@ -2,6 +2,14 @@
 
 > Flyttet ordrett fra `docs/OVERLEVERING.md` 26.10.2026 (`docs/utviklingsplan.md`, fase A). Tallene i overskriftene er de gamle kapittelnumrene; `docs/systemer/gamle-numre.md` viser hvor hvert nummer havnet. Nytt skrives inn her, under det systemet det gjelder.
 
+## Setting, avbrudd og deltrekk (steg 293, 22.12.2026)
+
+`gearUnset` gir tilbake det som aldri gikk i sjøen, med riktig agntype, og trekker samme mengde fra turens agn og felleskostnader. Garn tar med bøtegrensa `max` ut og inn. `haulRecord` fører vekta på turen idet trekket avbrytes og legger den i `gearLog[].partialKg` til siste del er trukket. Hele trekket avrundes én gang i loggen.
+
+For fjordgrensene bruker kart, setting, plan og kontroll midtpunktet på lenka. `pgear.fjordDay` teller krokene som faktisk er satt på båten i spilldøgnet, også etter trekking og levering. Spillet beholder kontrollen av kroker som står i sjøen. Største tall gjelder, slik at samme krok ikke telles dobbelt. Vinterunntaket i `fjordLimits` gjelder fortsatt. Den gamle lagringen viser bare det som står ute når tellingen starter. Grensa på 80 garn gjelder torskegarn i sjøen. Breiflabbgarn er unntatt.
+
+Bekreftelse på agnkjøp viser kilo og agnslag på valgt språk.
+
 ## 5.31 De andres redskap i havet (tilbakemelding #35, 07.10.2026)
 
 - **Hva:** garn, liner og teiner som andre spillere har stående, vises uten navn i kartet: grå streker med bøyer i kartplotteren (`gearSvg`, `10-gear-ui.js`), i 3D-plotteren og som bøyene i 3D (`drawGearSea`). De stopper ikke setting eller ruter.

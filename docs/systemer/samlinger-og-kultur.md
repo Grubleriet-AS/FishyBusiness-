@@ -2,6 +2,10 @@
 
 > Flyttet ordrett fra `docs/OVERLEVERING.md` 26.10.2026 (`docs/utviklingsplan.md`, fase A). Tallene i overskriftene er de gamle kapittelnumrene; `docs/systemer/gamle-numre.md` viser hvor hvert nummer havnet. Nytt skrives inn her, under det systemet det gjelder.
 
+## Merket for garn eller line (steg 293, 22.12.2026)
+
+Stopp ved null satte enheter gir utstyret tilbake uten å telle som et trekk. For gamle lagringer uten merker krever `achSeed` et registrert trekk av garn eller line. En line i sjøen og en trukket teinelenke gir ikke merket. Allerede opptjente merker beholdes.
+
 ## 4.25 Merker: «Første uke på sjøen» og de langsiktige merkene (07.10.2026)
 
 Jonas' avgjørelser står i `docs/engasjement.md`, arbeidslista punkt 1.5 og 3. Milepælene er kalibrert etter når de to første spillerne som leverte, gjorde ting. Ingen av dem hadde prøvd garn eller line, eller levert til et annet mottak, før dag 3. Ingen hadde levert over 100 000 kr på én gang.
