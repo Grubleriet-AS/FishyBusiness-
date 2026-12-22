@@ -10,6 +10,18 @@
   "linestamper": [-0.6, 3.5, 3.142],
   "ut": ["bløgger"]
  },
+ "teinekat": {
+  "bløggekar": [1.27, 0.87, 0],
+  "sløyebord": [1.38, 1.465, 0, 0.54, 0.57],
+  "sløyer": [0.9, 1.5, 1.5708],
+  "ut": ["bløgger", "pakker"]
+ },
+ "juksebat": {
+  "bløggekar": [0.95, 2.08, 0],
+  "sløyebord": [1.22, 3.35, 0, 0.5, 0.6],
+  "sløyer": [0.7, 3.3, 1.5708],
+  "ut": ["bløgger"]
+ },
  "sjark": {
   "bløggekar": [1.2, 2.1, 0],
   "sløyebord": [1.45, 3.5, 0],

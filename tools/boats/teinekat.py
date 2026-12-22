@@ -264,7 +264,7 @@ def arch(A, crown, fine=True):
 # ---------- on deck ----------
 POLE = (1.40, 1.02)                                             # the flag staff on the after bulwark's cap to port (x, y)
 FIL = (2.55, 1.0)
-GUT = (2.98, 3.62); ZG = ZD + 0.90                              # the boat's own sorting table over the starboard rail aft of the hauler
+GUT = (2.85, 3.42); ZG = ZD + 0.90                              # the boat's own sorting table over the starboard rail aft of the hauler
 def cap_y(x): return ysh(x) - CAP * 0.52
 def cap_z(x): return zs(x) + 0.006
 def bolt(A, c, n, r=0.008): lathe(A, c, n, [(-0.002, r), (0.005, r), (0.007, r * 0.6)], C['steel'], 6)
@@ -325,7 +325,7 @@ def deck_fittings(A, fine=True):
         sweep(A, [c + t * (0.023 * math.cos(a_)) + w_ * (0.013 * math.sin(a_)) for a_ in [2 * math.pi * i / 8 for i in range(8)]], 0.0045, s, 5, closed=True)
     F.bitts(A, 7.78, 0.0, ZFD + 0.018, s, h=0.24, r=0.036, gap=0.22, along=(0, 1))
     # the sorting table over the starboard rail: a stainless tray with its lip, the drain at its outer edge, bearers, two braced legs, a shelf
-    x0, x1 = GUT; yo, yi = -(ysh(x0) + 0.045), -1.06; rbox(A, x0, x1, yo, yi, ZG - 0.022, ZG, s, 0.006)
+    x0, x1 = GUT; yo, yi = -(ysh(x0) + 0.045), -1.11; rbox(A, x0, x1, yo, yi, ZG - 0.022, ZG, s, 0.006)
     for a, b, c, d in ((x0, x1, yi - 0.012, yi), (x0, x0 + 0.012, yo + 0.10, yi), (x1 - 0.012, x1, yo + 0.10, yi)): rbox(A, a, b, c, d, ZG - 0.02, ZG + 0.055, s, 0.004)
     sweep(A, [(x0, yi - 0.006, ZG + 0.056), (x1, yi - 0.006, ZG + 0.056)], 0.010, s, 8)
     for x in (x0 + 0.08, x1 - 0.08):
@@ -336,8 +336,8 @@ def deck_fittings(A, fine=True):
     # the hose on its hanger on the after wall's port side, the bait crates against the house, the rope coils, a bucket
     hx, hy, hz = WX0 - 0.03, 0.885, Z0 + 0.60; rbox(A, WX0 - 0.10, WX0 + 0.004, hy - 0.035, hy + 0.035, hz + 0.13, hz + 0.165, s, 0.005)
     for k in range(5): R_ = 0.155 - 0.004 * k; sweep(A, [(hx - 0.012 - 0.030 * (k % 3) - 0.004 * k, hy + R_ * math.sin(a) * 0.80, hz + R_ * math.cos(a) * 1.15) for a in [2 * math.pi * i / 26 for i in range(26)]], 0.013, C['hose'], 8, closed=True)
-    K.crate(A, (5.16, 1.20, deck_z(5.16, 1.2) + 0.012), 0.60, 0.40, 0.21, C['crate'], ang=math.pi / 2, m_in=C['crate']); K.crate(A, (5.16, 1.205, deck_z(5.16, 1.2) + 0.215), 0.60, 0.40, 0.21, C['orange'], ang=math.pi / 2 + 0.03, m_in=C['orange'])
-    K.coil(A, (4.58, 1.34, deck_z(4.58, 1.34) + 0.012), 0.15, 0.011, 5, C['rope'], tail=(4.36, 1.50, ZD + 0.03)); K.coil(A, (7.95, 0.02, ZFD + 0.022), 0.13, 0.010, 4, C['rope2'], tail=(7.78, 0.11, ZFD + 0.05))
+    K.crate(A, (5.02, 1.39, deck_z(5.02, 1.39) + 0.012), 0.60, 0.40, 0.21, C['crate'], ang=0.0, m_in=C['crate']); K.crate(A, (5.02, 1.385, deck_z(5.02, 1.39) + 0.215), 0.60, 0.40, 0.21, C['orange'], ang=0.03, m_in=C['orange'])
+    K.coil(A, (4.42, 1.36, deck_z(4.42, 1.36) + 0.012), 0.14, 0.011, 5, C['rope'], tail=(4.22, 1.55, ZD + 0.03)); K.coil(A, (7.95, 0.02, ZFD + 0.022), 0.13, 0.010, 4, C['rope2'], tail=(7.78, 0.11, ZFD + 0.05))
     # the fenders on the port rail, the fillers and the vents
     for x in (3.05, 4.55): y = cap_y(x); K.fender(A, (x, 1.555, cap_z(x) + 0.16), 0.50, 0.082, C['orange'], C['black'], C['rope2'], hang=0.05); sweep(A, [(x, 1.555, cap_z(x) + 0.155), (x + 0.01, y - 0.02, cap_z(x) + 0.335), (x + 0.02, y + 0.018, cap_z(x) + 0.345), (x + 0.025, y - 0.01, cap_z(x) + 0.30), (x + 0.02, 1.565, cap_z(x) + 0.15)], 0.0065, C['rope2'], 6)
     # the stainless wear plate where the pots come in over the starboard rail: down the bulwark's outside, over the cap, its bolts
@@ -390,8 +390,8 @@ def names(G):
     ys = [0.40 - 0.80 * k / 12 for k in range(13)]; out.append([[G(XBD - 0.012, y, z) for y in ys] for z in (ZD + 0.13, ZD + 0.39)]); return out
 
 HX = 4.62; TUBS = [(2.42, 0.0)]                                 # the hauler's station on the starboard rail under the roof's after edge
-KAR = [(3.62, 1.02, 0.0), (3.62, 0.02, 0.0), (4.62, 0.62, 0.0)]
-JIG = [(1, 3.95), (-1, 5.20), (1, 2.30), (-1, 2.60)]
+KAR = [(3.50, 0.98, 0.0), (3.50, -0.04, 0.0), (4.73, 0.62, 0.0)]                 # (1.0 m across, 1.2 along: clear of each other, tests/unit/dekkplan)
+JIG = [(1, 4.20), (-1, 5.20), (1, 2.30), (-1, 2.60)]
 HP, FOV = -0.34, 62
 def anchors():
     G = lambda x, y, z: [round(v, 3) for v in to_game((x, y, z))]; r = lambda a: round(a, 3); q = math.pi / 2; px = POLE[0]; dy = WY - sum(DU) / 2; ztop = H.zr + BRIM_H + 0.05
@@ -399,11 +399,11 @@ def anchors():
            'tubs': [G(x, y, ZD + 0.03) + [r(a), 460, -1] for x, y, a in KAR], 'garn': {'at': G(2.10, 0.0, ZD + 0.03), 'ry': 0.0}, 'stamps': {'at': G(2.05, 0.40, ZD + 0.03), 'ry': r(q)}, 'cargo': [G(2.15, 0.0, ZD + 0.03) + [0.0]]}
     return {'bower': {'kind': 'plog', 'kg': 12, 'fair': G(XF + 0.10, 0, cap_z(XF) + 0.09), 'gypsy': G(8.52, -0.157, ZFD + 0.21), 'side': 0, 'deck': True},
             'eye': G(SKIP[0], SKIP[1], Z0 + 1.65), 'skipperAt': G(SKIP[0], SKIP[1], Z0), 'hp': HP, 'fov': FOV,
-            'crewSpots': [G(HX - 0.05, -1.08, ZD + 0.03) + [1.57], G(3.30, -0.72, ZD + 0.03) + [1.57], G(5.05, 0.10, ZD + 0.03) + [3.14]],
+            'crewSpots': [G(HX - 0.05, -1.08, ZD + 0.03) + [1.57], G(3.13, -0.90, ZD + 0.03) + [1.57], G(5.05, 0.10, ZD + 0.03) + [3.14]],
             'lights': [[G(WHITE[0], 0, WHITE[2]), [1, 0.95, 0.85], 'allround'], [G(LAMP[0] + 0.012, WY + 0.072, LAMP[1]), [1, 0.12, 0.1], 'port'], [G(LAMP[0] + 0.012, -(WY + 0.072), LAMP[1]), [0.1, 1, 0.35], 'stbd'],
                        [G(px - 0.105, POLE[1], cap_z(px) + 1.15), [1, 0.95, 0.85], 'stern'], [G(WX0 - AFT_O - 0.06, 0.0, H.zr - 0.09), [1, 0.95, 0.85], 'work']],
             'doors': [{'at': G(WX0 - 0.03, dy, ZD), 'w': 0.66, 'h': DZ, 'in': G(WX0 + 0.55, dy, Z0), 'to': 'helm', 'hinge': 'stbd'}],
-            'names': names(G), 'work': {'table': G(sum(GUT) / 2, -1.36, ZD), 'tub': G(4.02, -1.24, ZD + 0.03), 's': 0.75, 'own': True, 'top': r(ZG - WLE), 'gut': G(3.30, -0.72, ZD + 0.03) + [1.571], 'solo': True, 'nopack': True},
+            'names': names(G), 'work': {'table': G(sum(GUT) / 2, -1.38, ZD), 'tub': G(3.73, -1.27, ZD + 0.03), 's': 0.58, 'own': True, 'top': r(ZG - WLE), 'gut': G(3.13, -0.90, ZD + 0.03) + [1.571], 'solo': True, 'nopack': True},
             'jigZ': [[sd, r(XM - x)] for sd, x in JIG], 'deck': {'y': r(ZD + 0.03 - WLE), 'z': r(-(3.0 - XM))}, 'gw': r(zs(3.0) - WLE),
             'stern': r(XM - XA), 'bow': r(-(XF + BULGE - XM)), 'side': HB, 'beam': BEAM, 'pl': 3.4, 'rl': 1.2, 'open': False, 'hand': False,
             'pole': G(px - 0.10, POLE[1], cap_z(px) + 1.10), 'hauler': G(HX, -(cap_y(HX) - 0.02), cap_z(HX) + 0.42), 'filler': G(FIL[0], 1.50, deck_z(FIL[0], 1.5) + 0.05), 'kit': dict(kit, **potplaces.kit('teinekat'))}

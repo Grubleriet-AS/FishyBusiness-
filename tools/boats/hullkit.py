@@ -320,6 +320,87 @@ def louvre(A, c, n, along, w, h, m, m_dark, k=5):
     for i in range(k): obox(A, c + u * (-h / 2 + h * (i + 0.5) / k) + n * 0.009, a * (w / 2 - 0.012), n * 0.007 - u * 0.007, (n * 0.7 + u * 0.7) * 0.0015, m)
 
 
+# ---------- pieces the three boats of steg 272 share ----------
+def dfender(A, path, nrm, m, hw=0.040, out=0.038, closed=False):
+    """a D-shaped rubber fender along path, nrm(i) its outward normal at each point (horizontal); tapered ends"""
+    pr = [(-hw, -0.004), (-hw * 0.92, out * 0.62), (-hw * 0.5, out), (hw * 0.5, out), (hw * 0.92, out * 0.62), (hw, -0.004)]; n = len(path); R = []
+    for i, p in enumerate(path): k = 0.55 if i in (0, n - 1) else 1.0; o = V(nrm(i)).normalized(); R.append([V(p) + o * (b * k if b > 0 else b) + V((0, 0, a * (0.75 + 0.25 * k))) for a, b in pr])
+    F.loft(A, R, lambda i: m, cap0=True, cap1=True)
+
+def flood(A, c, d, C, post=None, w=0.078, h=0.036, dep=0.030):
+    """a work light at c shining along d: the case, the lens, its bracket to the height post"""
+    c = V(c); d = V(d); f = V((d.x, d.y, 0)).normalized(); s = V((-f.y, f.x, 0)); obb(A, c, f * dep, s * w, (0, 0, h), C['dark'], 0.008)
+    A.poly([c + f * (dep + 0.0006) + s * a + V((0, 0, b)) for a, b in ((-w + 0.013, -h + 0.010), (w - 0.013, -h + 0.010), (w - 0.013, h - 0.010), (-w + 0.013, h - 0.010))], C['lens'], d)
+    if post is not None: sweep(A, [(c.x, c.y, c.z + (h if post > c.z else -h)), (c.x, c.y, post)], 0.012, C['steel'], 8)
+
+def wipers(A, H, lst, C):
+    """a wiper on each pane of lst [(wall, u, the blade's u)]: the motor's cap over the pane, the arm, the blade parked upright"""
+    for w, u, ub in lst:
+        q = lambda a, z, o: H.P(w, a, z, -o); n = H.nrm(w); lathe(A, q(u, H.zh + 0.075, -0.002), n, [(0, 0.030), (0.018, 0.028), (0.030, 0.016)], C['gasket'], 14); zm = lerp(H.zs, H.zh, 0.50); hb = min(0.24, (H.zh - H.zs) * 0.34)
+        sweep(A, [q(u, H.zh + 0.075, 0.026), q(ub, zm, 0.020)], 0.007, C['gasket'], 6); a, b = q(ub, zm + hb, 0.012), q(ub, zm - hb, 0.012); obb(A, (a + b) / 2, (a - b) / 2, q(ub + 0.01, zm, 0) - q(ub, zm, 0), n * 0.010, C['rubber'], 0.003)
+
+def windlass(A, x, zd, C):
+    """the anchor winch on the centre line at x: the bed, the gear case, the warping head to port, the chain's gypsy to starboard. Returns the gypsy's top"""
+    s = C['steel']; rbox(A, x - 0.17, x + 0.17, -0.15, 0.15, zd - 0.01, zd + 0.045, C['alu'], 0.012); rbox(A, x - 0.11, x + 0.11, -0.10, 0.10, zd + 0.04, zd + 0.24, C['house'], 0.030)
+    lathe(A, (x, 0.10, zd + 0.15), (0, 1, 0), [(0, 0.05), (0.02, 0.05), (0.025, 0.085), (0.045, 0.085), (0.055, 0.050), (0.10, 0.045), (0.13, 0.075), (0.145, 0.075)], s, 18)
+    lathe(A, (x, -0.10, zd + 0.15), (0, -1, 0), [(0, 0.05), (0.02, 0.05), (0.025, 0.09), (0.040, 0.09), (0.048, 0.062), (0.066, 0.062), (0.074, 0.09), (0.089, 0.09), (0.095, 0.03)], s, 18); return V((x + 0.05, -0.157, zd + 0.215))
+
+def chain(A, pts, m, pitch=0.034, sag=0.02):
+    """a chain along pts, its links in turn flat and on edge"""
+    P = [V(p) for p in pts]; L_ = [(b - a).length for a, b in zip(P, P[1:])]; tot = sum(L_); n = int(tot / pitch)
+    for k in range(n):
+        d = tot * (k + 0.5) / n; i = 0; e = d
+        while i < len(L_) - 1 and e > L_[i]: e -= L_[i]; i += 1
+        t = (P[i + 1] - P[i]).normalized(); c = P[i] + t * e - V((0, 0, sag * math.sin(math.pi * d / tot))); sd = t.cross(V((0, 0, 1))).normalized(); w = sd if k % 2 else sd.cross(t)
+        sweep(A, [c + t * (0.023 * math.cos(a)) + w * (0.013 * math.sin(a)) for a in [2 * math.pi * j / 8 for j in range(8)]], 0.0045, m, 5, closed=True)
+
+def headliner(A, x0, x1, y0, y1, zr, C, vhf=0.75):
+    """the panel under the wheelhouse's roof forward: the VHF with its microphone on a curly lead, two gauges, a row of switches"""
+    rbox(A, x0, x1, y0, y1, zr - 0.17, zr - 0.02, C['lin'], 0.012); vy = lerp(y0, y1, vhf); vc = V((x0 - 0.008, vy, zr - 0.095)); obb(A, vc, (0.02, 0, 0), (0, 0.10, 0), (0, 0, 0.045), C['dark'], 0.006)
+    A.poly([vc + V((-0.0205, a, b)) for a, b in ((-0.07, -0.02), (0.03, -0.02), (0.03, 0.03), (-0.07, 0.03))], C['plot'], (-1, 0, 0)); obb(A, vc + V((-0.03, 0.16, -0.02)), (0.018, 0, 0), (0, 0.022, 0), (0, 0, 0.038), C['black'], 0.006)
+    sweep(A, [vc + V(q) for q in ((-0.03, 0.16, -0.06), (-0.04, 0.12, -0.16), (-0.03, 0.05, -0.13), (-0.01, 0.02, -0.045))], 0.005, C['black'], 6)
+    for k in (0.24, 0.42): lathe(A, (x0, lerp(y0, y1, k), zr - 0.095), (-1, 0, 0), [(0, 0.052), (0.012, 0.052), (0.016, 0.046), (0.010, 0.044), (0.010, 0.0)], [C['chrome']] * 3 + [C['screen']], 18)
+    for k in range(4): obb(A, (x0 - 0.005, y0 + 0.06, zr - 0.14 + 0.028 * k), (0.008, 0, 0), (0, 0.016, 0), (0, 0, 0.008), C['switch'], 0.003)
+
+def hose_hank(A, x, y, z, C, R=0.155, turns=5):
+    """a wash-down hose hung in a hank on its bracket on a wall that faces aft at x"""
+    rbox(A, x - 0.10, x + 0.004, y - 0.035, y + 0.035, z + R * 0.84, z + R * 0.84 + 0.035, C['steel'], 0.005)
+    for k in range(turns): r = R - 0.004 * k; sweep(A, [(x - 0.042 - 0.030 * (k % 3) - 0.004 * k, y + r * math.sin(a) * 0.80, z + r * math.cos(a) * 1.15) for a in [2 * math.pi * i / 26 for i in range(26)]], 0.013, C['hose'], 8, closed=True)
+
+def scupper(A, sy, fy, xc, zc, l, h, sg, C, r=0.045):
+    """a freeing port's lining through the bulwark (sy, fy: the outside's and the inside's half-breadth at (x, z)), its stainless flange and two bars"""
+    P = rr(xc, zc, l, h, r, 5); ring = [V((p, sg * (sy(p, q) + 0.001), q)) for p, q in P]; tube(A, ring, (0, -sg, 0), sy(xc, zc) - fy(xc, zc) + 0.004, C['inner'])
+    sweep(A, [(p, sg * (sy(p, q) + 0.002), q) for p, q in rr(xc, zc, l + 0.03, h + 0.03, r + 0.010, 5)], 0.014, C['steel'], closed=True, prof=[(-0.015, -0.002), (-0.012, 0.005), (0.012, 0.005), (0.015, -0.002)], up=(0, sg, 0))
+    for dx in (-l * 0.2, l * 0.2): sweep(A, [(xc + dx, sg * (sy(xc, zc) - 0.012), zc - h / 2 - 0.004), (xc + dx, sg * (sy(xc, zc) - 0.012), zc + h / 2 + 0.004)], 0.007, C['steel'], 8)
+
+def outlet(A, sy, x, z, sg, C, r=0.020):
+    """a through-hull outlet with its flange"""
+    tube(A, [(x + p, sg * (sy(x + p, z + q) + 0.001), z + q) for p, q in circle(r, 14)], (0, -sg, 0), 0.04, C['dark'], C['black']); F.atorus(A, (x, sg * (sy(x, z) + 0.004), z), (0, sg, 0), r + 0.006, 0.008, lambda a: C['steel'], seg=18, rseg=6)
+
+def tabletop(A, x0, x1, yo, yi, z, zcap, zdeck, ycap, C, shelf=0.34):
+    """the boat's own table over a rail: a stainless tray with its lip, the drain at the outer edge, two legs on the cap and two on the deck"""
+    s = C['steel']; sg = 1 if yo > 0 else -1; lo, hi = min(yo, yi), max(yo, yi); rbox(A, x0, x1, lo, hi, z - 0.022, z, s, 0.006); yq = yi - sg * 0.006
+    rbox(A, x0, x1, min(yq - 0.006, yq + 0.006), max(yq - 0.006, yq + 0.006), z - 0.02, z + 0.055, s, 0.004); sweep(A, [(x0, yq, z + 0.056), (x1, yq, z + 0.056)], 0.010, s, 8)
+    for a in (x0, x1 - 0.012): rbox(A, a, a + 0.012, min(yo - sg * 0.10, yi), max(yo - sg * 0.10, yi), z - 0.02, z + 0.055, s, 0.004)
+    for x in (x0 + 0.08, x1 - 0.08):
+        rbox(A, x - 0.018, x + 0.018, min(yo - sg * 0.06, yi + sg * 0.02), max(yo - sg * 0.06, yi + sg * 0.02), z - 0.055, z - 0.020, s, 0.004)
+        for y, zf in ((sg * ycap(x), zcap(x)), (yi + sg * 0.06, zdeck(x, yi))): lathe(A, (x, y, zf - 0.002), (0, 0, 1), [(0, 0.038), (0.007, 0.038), (0.011, 0.019)], s, 14); sweep(A, [(x, y, zf), (x, y, z - 0.05)], 0.017, s, 10)
+    zl = zdeck((x0 + x1) / 2, yi) + shelf; sweep(A, [(x0 + 0.08, yi + sg * 0.06, zl), (x1 - 0.08, yi + sg * 0.06, zl)], 0.012, s, 8); n = max(3, int((x1 - x0 - 0.2) / 0.08))
+    for k in range(n): obb(A, (lerp(x0 + 0.13, x1 - 0.13, k / (n - 1)), yo - sg * 0.20, z + 0.003), (0.022, 0, 0), (0, 0.05, 0), (0, 0, 0.0035), C['dark'], 0.002)
+
+def horn(A, c, l, m):
+    """a trumpet horn from c forward"""
+    lathe(A, c, (1, 0, 0), [(0, 0.022), (0.05, 0.022), (0.055, 0.012), (l * 0.7, 0.017), (l * 0.92, 0.036), (l, 0.052), (l - 0.006, 0.046), (l * 0.8, 0.012)], m, 16)
+
+def foot(A, p, r, m, n=(0, 0, 1)): lathe(A, p, n, [(-0.002, r), (0.006, r), (0.010, r * 0.5)], m, 14)
+
+def blade(A, a, b, m, sg=1, n=4, seg=3):
+    """a moulded fin between two level sections a and b = (x0, x1, y, z, thickness): lofted with rounded edges, bowed a little between them"""
+    R = [];
+    for i in range(n + 1): t = i / n; x0, x1, y, z, w = [lerp(p, q, t) for p, q in zip(a, b)]; R.append([(x, y_, z) for x, y_ in rrect((x0 + x1) / 2, y, x1 - x0, w, w * 0.42, seg)])
+    F.loft(A, R, lambda i: m, cap0=False, cap1=True)
+
+
 def round_plan(poly, r, n=5):
     """a convex counter-clockwise plan with its corners rounded (r one radius, or one per corner): the same count of points whatever r"""
     out = []; k = len(poly); R = r if isinstance(r, (list, tuple)) else [r] * k

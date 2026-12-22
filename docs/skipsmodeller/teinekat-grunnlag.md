@@ -47,13 +47,13 @@
 | B2 | Skroget | Én flate gjennom begge skrogene, tunneltaket, plattformen, skansen og dekkene (`hullkit.shell` og `nose()`), 0,06–0,08 m mellom stasjonene |
 | B3 | Porten i akterskansen | Midt mellom motorene, 0,92 m bred, med løst bord: der settes teinene |
 | B4 | Styreplassen inne | Til babord, midt bak babord frontrute; døra akter til styrbord, rett ved haleren |
-| B5 | Arbeidsflyten | Teina tas inn over slitasjeplata ved haleren (x 4,62), tømmes på sorteringsbordet rett akter (x 2,98–3,62), stables på gummimattene og settes gjennom porten |
+| B5 | Arbeidsflyten | Teina tas inn over slitasjeplata ved haleren (x 4,62), tømmes på sorteringsbordet rett akter (x 2,85–3,42), stables på gummimattene og settes gjennom porten. Fisken: haler → bløggekar 0,70 m → bord 0,36 m → fiskekar 0,95 m, i alt 2,0 m (`dekkplan`, reglene fra steg 125c) |
 | B6 | Lufteventiler på taket | Tatt ut: flåten står der |
 
 ## 4. Målene
 
-Tabellene står øverst i skriptet (`SHEER`, `ysh`, `zc`, `zk`, `zt`, `STEM`). Trekanter: rundt 93 000 nær (plastsjarken 76 600), mellom- og
-fjernmodellen etter grensene i `sulebas-bygging.md` kap. 15.
+Tabellene står øverst i skriptet (`SHEER`, `ysh`, `zc`, `zk`, `zt`, `STEM`). Trekanter: 91 929 nær (plastsjarken 76 600), 40 000
+i mellommodellen og 3 388 i fjernmodellen (grensene i `sulebas-bygging.md` kap. 15). Fila er 5,6 MB (plastsjarken 5,7 MB som tekst).
 
 ## 5. Lanternene
 
@@ -70,3 +70,30 @@ fjernmodellen etter grensene i `sulebas-bygging.md` kap. 15.
 | 1 | Bygd på nytt; formen lest mot bildene (kap. 1). Døra var en flat plate, veggen ved siden av tom | `hullkit.door`: gummi, ramme, hengsler, sparkeplate, rute med runde hjørner; styreplass ute, rister, landstrøm |
 | 2 | Sklimatta på fordekket stakk ut gjennom skroget ved hjørnet; stevnen kantete; skjøt i lista ved hjørnet | Matta følger skansens fot; tolv rader under slaget; gummistykke rundt hjørnet |
 | 3 | Hjørnestykket klemt sammen | Bygd som rund overgang (`F.loft` med egen retning per snitt) |
+| 4 | Dekkplanen (`tests/unit/dekkplan`) viste at to av de tre karene sto i hverandre, og at bløggekaret og bordet sto for tett for den som sløyer | Karene flyttet så de går klar av hverandre og av kassene, bløggekaret 0,7 m fra haleren, bordet 0,57 × 0,54 m rett akter for det |
+
+Klasjsjekken (`qa/clip_teinekat.py`): 64 301 punkter; det som står gjennom noe, gjør det med vilje (slitasjeplata, bolter, stussene i skrogets hull) og står
+i skriptet med grunnen.
+
+## 7. Kravlista (`planliste-fiskefartoy.md`), det som gjelder en åpen arbeidsbåt på 9 m
+
+| Gruppe | Slik er det |
+|---|---|
+| Skroget (SJK) | Én flate, to skrog med tunnel, kimmingslister, bunnstoff og hvit vannlinjestripe, offeranoder, lufteventiler, gjennomføringer med flens |
+| Dekket (DKS) | Sklimatter, surreskinner, lensporter med spiler og flens på hver side, luker med hengsler, rekker og håndløpere |
+| Fortøyning og anker (FOR) | Klyss, seks klamper, pullert, ankervinsj med kjetting over baugrull |
+| Styrhuset (SIK, HUS) | Skipperen midt bak en rute, 48° ned til dashbordet, visker på hver frontrute, dør med terskel, VHF og kartplotter, kompass |
+| Lys (LYS) | Kap. 5; fire arbeidslys akter, søkelys |
+| Teiner (TEI) | Haler, sorteringsbord, stabelplass, port i akterskansen; selve utstyret settes av spillet |
+
+## 8. Selvvurderingen
+
+| Del | Vekt | Poeng | Hvorfor ikke mer |
+|---|---|---|---|
+| Skrogets form mot bildene | 25 | 20 | Bildene er tatt skrått; ingen tegning å legge over i skala |
+| Styrhus, bue og mast | 20 | 16 | Taket er stort og rent; konsollen enkel |
+| Dekk og arbeidsplass | 20 | 16 | Karene og teinene er spillets egne og settes på |
+| Beslag, slitasje, farger | 15 | 12 | Slitasjen er lik på begge sider |
+| Lanterner, regler, mål | 10 | 9 | |
+| I spillet | 10 | 6 | Se kap. 9 |
+| **Sum** | **100** | **79** | Grensen er 75 |
