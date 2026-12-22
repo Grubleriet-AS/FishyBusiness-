@@ -546,7 +546,7 @@ async function planBane(a, b, type, opt){ const t0 = performance.now(), ty = typ
       // A plotted trip must sail from and to the actual berths, including in the shorter alternative search.
       if (exact && ((opt.from && !head) || (opt.to && !tail))){
         PLAN.n.plans++;
-        return fail({why:'ingen vei', cause:'trangt', at:opt.from && !head ? [ax, az] : [bx, bz]}, {tiles, tries, exp, shut});
+        return fail({why:'ingen vei', cause:'trangt', at:opt.from && !head ? [ax, az] : [bx, bz]}, {tiles, tries, exp, shut, drop:hv.drop, hvWhy:hv.why});   // (drop, hvWhy: what the manoeuvre touched and why there was none, for the bench)
       }
       // (an end with no manoeuvre goes to the harbour's own point as before the manoeuvres, opt.from.px: a bane that came to the
       // berth itself «as it came» swung her into the quay, and the check then shut the berth: Ålesund with kyst21, «no way»)
@@ -570,7 +570,11 @@ async function planBane(a, b, type, opt){ const t0 = performance.now(), ty = typ
         // PLAN.havn.retry times; the search asks her hull at its places and half way between, the check every 0.3 m. Past that, or
         // on the way beyond the manoeuvre, the manoeuvre is given up as before and the end goes to the harbour's point)
         if (inD || inA){ const kk = inD ? 'd' : 'a', bn = hv.ban[kk], dE = Math.hypot(hx - (inD ? ax : bx), hz - (inD ? az : bz)); if (bn.length < PLAN.havn.retry && dE < ((inD ? hv.dD : hv.dA) || hv.Dh) + 2){ bn.push([hx, hz]); redo = true; break; } }
-        if (inD || inA){ if (inD) hv.dep = false; if (inA) hv.arr = false; hv.drop.push((inD ? 'd:' : 'a:') + hit.what + ':' + hit.id + '@' + Math.round(hit.x) + ',' + Math.round(hit.z) + ' s' + Math.round(hit.s) + '/' + Math.round(B.len) + ' ' + Math.round(Math.hypot(hx - (inD ? ax : bx), hz - (inD ? az : bz))) + 'm'); redo = true; break; } }
+        // (a plotted trip keeps its berths, opt.exact: there is no harbour's point to give the end to, so a touch past the manoeuvre,
+        // or one left when it has been found again those times, is a touch on the way like any other: its arc is made tighter, the
+        // place is shut and the way searched again round it. Until 22.12.2026 the plan was given up there, and places had a way in
+        // and none out, most of them for a vessel lying still 30 to 50 m from the berth, --alle)
+        if ((inD || inA) && !exact){ if (inD) hv.dep = false; if (inA) hv.arr = false; hv.drop.push((inD ? 'd:' : 'a:') + hit.what + ':' + hit.id + '@' + Math.round(hit.x) + ',' + Math.round(hit.z) + ' s' + Math.round(hit.s) + '/' + Math.round(B.len) + ' ' + Math.round(Math.hypot(hx - (inD ? ax : bx), hz - (inD ? az : bz))) + 'm'); redo = true; break; } }
       const p = B.P[hit.i];
       // (water too shallow for her squat at the speed she has there: she goes slower over it, down to BANE.vSlow, before it is shut)
       if (hit.what === 'grunn' && p.vl > BANE.vSlow + 1e-6){ const v2 = r2(Math.max(BANE.vSlow, p.vl / 2));

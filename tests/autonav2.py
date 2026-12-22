@@ -63,6 +63,26 @@ SHORT = """async () => {
 }"""
 
 
+# A vessel lying still on the way just past the berth manoeuvre: she goes round it, out and in. Until 22.12.2026 the plan was given up
+# there (a touch near a berth took the manoeuvre away, and a plotted trip has no harbour's point to end at instead), so places had no way.
+MOORED = """async () => {
+  PLAN.on = true;
+  const b = S.boat, a = planEnd(T2.pid, b.type), sea = T2.open, {L, B} = farbBoat(b.type), N0 = npcStates, opt = back => ({[back ? 'to' : 'from']:a, exact:true});
+  const plan = back => back ? planBane(sea, a, b.type, opt(true)) : planBane(a, sea, b.type, opt(false));
+  const out = [], near = Math.max(PLAN.havn.dMin, PLAN.havn.d * L) + Math.max(8, PLAN.havn.join * L);
+  try { for (const back of [false, true]){
+    const R0 = await plan(back); if (!R0.bane){ out.push({back, why:R0.why}); continue; }
+    const P = R0.pts.map(q => [q.x * 1000, q.y * 1000]); if (back) P.reverse();
+    let s = 0, X = null; for (let i = 1; i < P.length && !X; i++){ const l = Math.hypot(P[i][0] - P[i-1][0], P[i][1] - P[i-1][1]), at = d => { const u = d / l; return [P[i-1][0] + (P[i][0] - P[i-1][0]) * u, P[i-1][1] + (P[i][1] - P[i-1][1]) * u]; };
+      for (let d = 0; d < l && !X; d += 0.5){ const q = at(d); if (Math.hypot(q[0] - a.x * 1000, q[1] - a.y * 1000) > near) X = [q[0], q[1], Math.atan2(P[i][0] - P[i-1][0], -(P[i][1] - P[i-1][1]))]; } }
+    npcStates = h => N0(h).concat([{id:'t143', p:{x:X[0] / 1000, y:X[1] / 1000}, cls:'moor', v:0, L:6, B:2.2, hd:X[2]}]);
+    const R = await plan(back); npcStates = N0;
+    const gap = R.bane ? Math.min(...Array.from({length:Math.ceil(R.bane.len)}, (_, i) => { const q = baneAt(R.bane, i); return Math.hypot(q.X - X[0], q.Z - X[1]); })) : null;
+    out.push({back, found:!!R.bane, m0:Math.round(R0.bane.len), m:R.bane && Math.round(R.bane.len), gap:gap && +gap.toFixed(1), off:Math.round(Math.hypot(X[0] - a.x * 1000, X[1] - a.y * 1000)), berth:!!R.havn?.[back ? 'arr' : 'dep'], shut:R.shut, why:R.why}); }
+  } finally { npcStates = N0; planFresh(); }
+  return {out, B}; }"""
+
+
 # The plotter must show the route before cast-off, including the berth manoeuvre.
 PLOT = """async () => {
   const b=S.boat, find=planBane, trials=S.stats.trips, goal=T2.open, start=()=>doAct({dataset:{act:'start'},disabled:false});
@@ -142,6 +162,8 @@ async def main():
         short = await pg.evaluate(SHORT); print('kort tur', json.dumps(short))
         check(short['exact'] and short['clear'], '35 m out of Husøy and back, both checked curves meet at the stop and use the real berth')
         check(short['refused'], 'a failed berth manoeuvre cannot be replaced with a route to the harbour pin')
+        still = await pg.evaluate(MOORED); print('båt som ligger stille', json.dumps(still, ensure_ascii=False))
+        check(all(r.get('found') and r['berth'] and r['gap'] > still['B'] / 2 + 1.1 for r in still['out']) and len(still['out']) == 2, 'a vessel lying still just past the berth manoeuvre is gone round, out and in, and the manoeuvre is kept')
         off = await pg.evaluate(OFF); print('uten flagget', json.dumps(off))
         check(off['dep'] and not off['wait'] and not off['b2'] and off['n'] == 1, 'without the flag «Kast loss» leaves the plan as it was (no bane, no wait)')
         ut = await pg.evaluate(GO, ['sea', 'bakgrunn']); print('ut', json.dumps(ut))
