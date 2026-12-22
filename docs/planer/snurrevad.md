@@ -196,7 +196,7 @@ Planlegges for seg når S6 er ute og tallene for redskapet er lest. Ønskene fra
 
 ## Rekkefølgen
 
-- **S1 er bygd uten å vente på PR #932 og #889,** men de to linjene som kobler ringen inn (`src/index.html` og `COVER` i `tests/run.py`), legges inn når de er flettet. S2 kommer rett etter; den trenger også `core/03c-stability.js`, som #932 eier.
+- **S1 er ferdig (22.12.2026).** Ringen er koblet inn i `src/index.html` og `COVER` i `tests/run.py` etter at PR #932 og #889 ble flettet. S2 er neste.
 - **S6 bør ikke komme før B4.** Ett kast tømmer halve ruta. Settes styrken før bestanden er endret, må den settes to ganger, som balanseplanen advarer mot for de andre redskapene.
 - **Trålen (32a) får det lettere.** Prøven av en hel linje mot regler og bunn, og et redskap som går mot klokka, blir bygd her først.
 
