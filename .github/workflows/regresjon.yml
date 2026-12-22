@@ -110,6 +110,14 @@ jobs:
           done
           python3 tools/map/game.py
           node build.mjs
+      - name: MIDLERTIDIG gltest without and with Mesa's EGL (taken out before the merge)
+        if: github.event_name == 'pull_request'
+        run: |
+          grep PRETTY /etc/os-release; dpkg -l | grep -iE 'libegl|mesa' || echo 'no EGL or Mesa packages'
+          echo '=== without'; python3 tests/run.py smoke gltest || true
+          sudo apt-get install -yq --no-install-recommends libegl1 libegl-mesa0
+          echo '=== with'; python3 tests/run.py smoke gltest || true
+          git checkout -- tests/historikk.tsv
       - name: The tests (${{ matrix.del.navn }})
         env:
           TESTER: ${{ matrix.del.tester }}
