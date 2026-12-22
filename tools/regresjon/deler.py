@@ -79,7 +79,7 @@ def pakk(names, saker=(), budsjett=BUDSJETT_MIN):
 
 def matrix(modus, nlite, saker=()):
     """[{navn, tester}] for GitHub Actions: natt the tests without 3D, uke all, prove two light tests."""
-    if modus == 'prove': ps = [('prove-1', ['unit', 'boottest', 'errtest'])]
+    if modus == 'prove': ps = [('prove-1', ['unit', 'boottest', 'errtest', 'gltest'])]
     else:
         # (the tests without 3D that draw 3D all the same, tut and markettest, on a machine of their own: tut alone took the hour it has
         # on GitHub's machine, twice, 19.11.2026, and held its part back)
@@ -176,7 +176,7 @@ def selftest():
                    max(R.LONG.get(n, 900) for n in queues))
             eq('stabil ved samme tidsgrense',
                [n for n in after if n not in R.LONG], [n for n in before if n not in R.LONG])
-    eq('prøve som før', matrix('prove', 4), [{'navn': 'prove-1', 'tester': 'unit boottest errtest'}])
+    eq('prøve som før', matrix('prove', 4), [{'navn': 'prove-1', 'tester': 'unit boottest errtest gltest'}])
     m = matrix('uke', 4)
     navn = [x['navn'] for x in m]
     eq('uka: hver del har sitt navn', len(navn), len(set(navn)))
