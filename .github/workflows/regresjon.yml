@@ -102,11 +102,13 @@ jobs:
         run: |
           # (Playwright 1.63.0 as everywhere; the browser first, then its system packages tried three times and let go with a warning,
           # as deploy.yml does: Ubuntu's mirror has not always answered GitHub's machines)
+          # (Mesa's EGL is for gltest, which draws with KYST_GL=mesa, #405: neither the runner's image nor Playwright's packages have it,
+          # and without it the browser falls back to SwiftShader and the test is red; seen on the runner 22.12.2026)
           pip install -r tests/krav.txt   # (one list with autofix.yml, #772; pyproj and scipy: dtmbake, #317)
           python3 -m playwright install chromium
           for i in 1 2 3; do
-            if timeout 180 python3 -m playwright install-deps chromium; then break; fi
-            if [ "$i" = 3 ]; then echo "::warning::Chromium's system packages could not be installed. Going on: the tests say whether the browser starts."; else sleep 15; fi
+            if timeout 180 python3 -m playwright install-deps chromium && sudo timeout 120 apt-get install -yq --no-install-recommends libegl1 libegl-mesa0; then break; fi
+            if [ "$i" = 3 ]; then echo "::warning::Chromium's or Mesa's system packages could not be installed. Going on: the tests say whether the browser starts."; else sleep 15; fi
           done
           python3 tools/map/game.py
           node build.mjs
