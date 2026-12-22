@@ -46,12 +46,27 @@ create table if not exists public.discord_les (
 alter table public.discord_les enable row level security;
 revoke all on public.discord_les from anon, authenticated;
 
+-- what each storing added to a finding, never changed afterwards: the morning's report is the findings stored into in a day (Codex on
+-- PR 946: «siste» on the finding is overwritten when it grows, so a report read from it lost a finding that grew after the day's end)
+create table if not exists public.discord_vekst (
+  id bigint generated always as identity primary key,
+  funn_id bigint not null references public.discord_funn(id) on delete cascade,
+  at timestamptz not null default now(),          -- when it was stored (the database's clock), not when the messages were written
+  ny boolean not null default false,              -- the storing that made the finding
+  meldinger int not null check (meldinger >= 1),
+  skrivere int not null check (skrivere >= 1),
+  enige int not null default 0 check (enige >= 0)
+);
+create index if not exists discord_vekst_at on public.discord_vekst (at);
+alter table public.discord_vekst enable row level security;
+revoke all on public.discord_vekst from anon, authenticated;
+
 -- ---------- the agent (service_role, through the Edge Function discord-agent) ----------
 create or replace function public.agent_discord_les() returns jsonb language sql stable security definer set search_path = public as $$
   select coalesce(jsonb_object_agg(kanal_id, sist), '{}'::jsonb) from discord_les;
 $$;
 
--- the findings whose latest message is newer than days: what the model matches the new messages against, and the morning's report
+-- the findings whose latest message is newer than days: what the model matches the new messages against
 create or replace function public.agent_discord_list(days int default 14, lim int default 200) returns jsonb
 language sql stable security definer set search_path = public as $$
   select coalesce(jsonb_agg(jsonb_build_object('id', id, 'ts', ts, 'siste', siste, 'server', server, 'kanal_id', kanal_id, 'kanal', kanal, 'msg_id', msg_id,
@@ -60,6 +75,21 @@ language sql stable security definer set search_path = public as $$
     from (select * from discord_funn where siste > now() - make_interval(days => greatest(1, least(coalesce(days, 14), 90)))
           order by siste desc limit greatest(1, least(coalesce(lim, 200), 500))) r;
 $$;
+
+-- the findings stored into from fra up to til, with what those storings added (dag): the morning's report. A window that is over
+-- gives the same answer whenever it is asked for.
+create or replace function public.agent_discord_dag(fra timestamptz, til timestamptz) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if fra is null or til is null or til <= fra or til - fra > interval '8 days' then raise exception 'the window must be from fra up to til, 8 days or less'; end if;
+  return (select coalesce(jsonb_agg(jsonb_build_object('id', d.id, 'ts', d.ts, 'siste', d.siste, 'server', d.server, 'kanal_id', d.kanal_id, 'kanal', d.kanal,
+             'msg_id', d.msg_id, 'type', d.type, 'omraade', d.omraade, 'alvor', d.alvor, 'kort', d.kort, 'dok', d.dok, 'meldinger', d.meldinger,
+             'skrivere', d.skrivere, 'enige', d.enige, 'status', d.status,
+             'dag', jsonb_build_object('ny', v.ny, 'meldinger', v.meldinger, 'skrivere', v.skrivere, 'enige', v.enige)) order by d.id), '[]'::jsonb)
+    from (select funn_id, bool_or(ny) as ny, sum(meldinger) as meldinger, sum(skrivere) as skrivere, sum(enige) as enige
+            from discord_vekst where at >= fra and at < til group by funn_id) v
+    join discord_funn d on d.id = v.funn_id);
+end $$;
 
 -- funn: [{…new: server, kanal_id, kanal, msg_id, ts, siste, type, omraade, alvor, kort, dok, meldinger, skrivere, enige}
 --        | {id, …the same fields without server, kanal_id, kanal, msg_id, ts}]: with an id the open finding grows (the counts are
@@ -103,12 +133,14 @@ begin
              dok = case when (rank->>coalesce(f->>'dok', 'svak'))::int > (rank->>d.dok)::int then f->>'dok' else d.dok end
        where d.id = (f->>'id')::bigint returning d.id into fid;
       if fid is null then raise exception 'no finding %', f->>'id'; end if;
+      insert into discord_vekst (funn_id, ny, meldinger, skrivere, enige) values (fid, false, (f->>'meldinger')::int, (f->>'skrivere')::int, (f->>'enige')::int);
       vokst := vokst + 1;
     else
       insert into discord_funn (ts, siste, server, kanal_id, kanal, msg_id, type, omraade, alvor, kort, dok, meldinger, skrivere, enige)
       values (coalesce((f->>'ts')::timestamptz, now()), coalesce((f->>'siste')::timestamptz, now()), f->>'server', f->>'kanal_id', left(f->>'kanal', 100),
               f->>'msg_id', f->>'type', f->>'omraade', (f->>'alvor')::smallint, btrim(f->>'kort'), coalesce(f->>'dok', 'svak'),
-              (f->>'meldinger')::int, (f->>'skrivere')::int, (f->>'enige')::int);
+              (f->>'meldinger')::int, (f->>'skrivere')::int, (f->>'enige')::int) returning id into fid;
+      insert into discord_vekst (funn_id, ny, meldinger, skrivere, enige) values (fid, true, (f->>'meldinger')::int, (f->>'skrivere')::int, (f->>'enige')::int);
       nye := nye + 1;
     end if;
   end loop;
@@ -135,7 +167,8 @@ begin
 end $$;
 
 revoke all on function public.agent_discord_les(), public.agent_discord_list(int, int), public.agent_discord_put(jsonb, jsonb),
-  public.admin_discord(int), public.admin_discord_set(bigint, text) from public, anon, authenticated;
-grant execute on function public.agent_discord_les(), public.agent_discord_list(int, int), public.agent_discord_put(jsonb, jsonb) to service_role;
+  public.agent_discord_dag(timestamptz, timestamptz), public.admin_discord(int), public.admin_discord_set(bigint, text) from public, anon, authenticated;
+grant execute on function public.agent_discord_les(), public.agent_discord_list(int, int), public.agent_discord_put(jsonb, jsonb),
+  public.agent_discord_dag(timestamptz, timestamptz) to service_role;
 grant execute on function public.admin_discord(int), public.admin_discord_set(bigint, text) to authenticated;
 revoke all on all sequences in schema public from anon, authenticated;

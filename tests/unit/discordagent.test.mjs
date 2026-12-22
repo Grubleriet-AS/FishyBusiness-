@@ -1,5 +1,5 @@
 // The Discord listener's door (22.12.2026; supabase/functions/discord-agent/index.ts): only with the agent's token, and with it only
-// the three agent_discord_* functions, with the numbers held inside their bounds. The function's own source is run here: its two
+// the four agent_discord_* functions, with the numbers held inside their bounds and the times as ISO. The function's own source is run here: its two
 // imports and Deno.env are swapped for stand-ins, and the types are stripped by Node.
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
@@ -26,9 +26,11 @@ export default async function (t){
     t.eq([await ask('{', TOKEN), await ask({op: 'agent_reply'}, TOKEN), await ask({op: 'admin_discord_set', fid: 1, st: 'no'}, TOKEN), await ask({}, TOKEN), calls.length],
       [[400, false], [400, false], [400, false], [400, false], 0], 'with the token: bad JSON and any other operation reach nothing');
     t.eq([await ask({op: 'les'}, TOKEN), await ask({op: 'list', days: 999, lim: 0}, TOKEN), await ask({op: 'list', days: -3, lim: 9999}, TOKEN), await ask({op: 'list'}, TOKEN),
-      await ask({op: 'put', funn: [{alvor: 4}], les: {7: {til: '9'}}}, TOKEN), await ask({op: 'put', funn: 'x', les: []}, TOKEN)], Array(6).fill([200, true]), 'the three operations answer');
+      await ask({op: 'put', funn: [{alvor: 4}], les: {7: {til: '9'}}}, TOKEN), await ask({op: 'put', funn: 'x', les: []}, TOKEN),
+      await ask({op: 'dag', fra: '2026-12-21T07:30:00+01:00', til: '2026-12-22T06:30:00Z'}, TOKEN), await ask({op: 'dag', fra: 'i går', til: 7}, TOKEN)], Array(8).fill([200, true]), 'the four operations answer');
     t.eq(calls, [['agent_discord_les', {}], ['agent_discord_list', {days: 90, lim: 200}], ['agent_discord_list', {days: 1, lim: 500}], ['agent_discord_list', {days: 14, lim: 200}],
-      ['agent_discord_put', {funn: [{alvor: 4}], les: {7: {til: '9'}}}], ['agent_discord_put', {funn: null, les: null}]],
+      ['agent_discord_put', {funn: [{alvor: 4}], les: {7: {til: '9'}}}], ['agent_discord_put', {funn: null, les: null}],
+      ['agent_discord_dag', {fra: '2026-12-21T06:30:00.000Z', til: '2026-12-22T06:30:00.000Z'}], ['agent_discord_dag', {fra: null, til: null}]],
       'each reaches its own agent_discord_* function, the numbers inside their bounds, and what is not a list or an object goes as null for the database to refuse');
   } finally { rmSync(dir, {recursive: true, force: true}); delete globalThis.__dc; }
 }

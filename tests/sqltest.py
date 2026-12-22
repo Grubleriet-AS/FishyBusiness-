@@ -525,8 +525,16 @@ def main():
         dd['bad'] = [dput([DF(**k)], LES('500001', '700000'), expect_err=True)[0] for k in ({'type': 'rangering'}, {'kort': 'x' * 201}, {'meldinger': 0}, {'alvor': 6}, {'id': 999999})]
         dd['row'] = {k: v for k, v in dlist()[0].items() if k in ('alvor', 'dok', 'meldinger', 'skrivere', 'enige', 'kort', 'status')}; dd['n'] = len(dlist())
         dd['les'] = json.loads(sql("select public.agent_discord_les()", None, 'service_role'))
+        # the day's report reads what each storing added (discord_vekst), not the finding's own latest time: the three storings above
+        # are in the day they were made in whatever the finding's «siste» says, and a day before them has nothing
+        ddag = lambda fra, til: json.loads(sql("select public.agent_discord_dag(now() + interval '%s', now() + interval '%s')" % (fra, til), None, 'service_role'))
+        sql("update discord_funn set siste = now() + interval '3 days' where id = %d" % did)   # (as when it grows again after the day is over)
+        dd['dag'] = [[(r['id'] == did, r['dag']) for r in ddag('-1 hour', '1 hour')], ddag('-2 days', '-1 hour'), int(sql("select count(*) from discord_vekst where funn_id = %d" % did)),
+                     sql("select public.agent_discord_dag(now(), now() - interval '1 hour')", None, 'service_role', expect_err=True)[0],
+                     sql("select public.agent_discord_dag(now() - interval '9 days', now())", None, 'service_role', expect_err=True)[0]]
         dd['pl'] = [sql(q, A, 'authenticated', expect_err=True)[0] for q in ("select public.agent_discord_list(14, 50)", "select public.agent_discord_les()", "select count(*) from discord_funn",
-                                                                             "select count(*) from discord_les", "select public.admin_discord(50)", "select public.admin_discord_set(%d, 'no')" % did)]
+                                                                             "select count(*) from discord_les", "select count(*) from discord_vekst",
+                                                                             "select public.agent_discord_dag(now() - interval '1 day', now())", "select public.admin_discord(50)", "select public.admin_discord_set(%d, 'no')" % did)]
         sql("select public.admin_discord_set(%d, 'seen')" % did, AD2, 'authenticated'); dadm = json.loads(sql("select public.admin_discord(50)", AD2, 'authenticated'))
         dd['adm'] = [dadm['rows'][0]['status'], dadm['rows'][0]['msg_id'], [x['kanal'] for x in dadm['les']]]
         dd['cols'] = sql("select string_agg(column_name, ',' order by column_name) from information_schema.columns where table_schema = 'public' and table_name = 'discord_funn'")
@@ -541,10 +549,11 @@ def main():
                       int(sql("select count(*) from discord_funn where kanal_id = '888888'"))]
         print(ok(dd['put1'] == {'nye': 1, 'vokst': 0} and dd['put2'] == {'nye': 0, 'vokst': 1} and dd['stale'] and all(dd['bad']) and dd['n'] == 1 and dd['les'] == {'222222': '500001'}
                  and dd['race'] == [0, True, '900000', 1]
+                 and dd['dag'] == [[(True, {'ny': True, 'meldinger': 6, 'skrivere': 4, 'enige': 1})], [], 3, True, True]
                  and dd['row'] == {'alvor': 4, 'dok': 'middels', 'meldinger': 6, 'skrivere': 4, 'enige': 1, 'kort': 'Garn som står ute, lar seg ikke hale inn', 'status': 'new'}
                  and all(dd['pl']) and dd['adm'] == ['seen', '333333', ['feil-og-hjelp']]
                  and dd['cols'] == 'alvor,dok,enige,handled_at,id,kanal,kanal_id,kort,meldinger,msg_id,omraade,server,siste,skrivere,status,ts,type'),
-              'Discord findings: one is stored and grows, its severity and documentation never sink, a stale bookmark and a finding outside the schema store nothing, two runs at once in a new channel store one, no column holds a text or a name, and only the agent writes and the admin reads', dd)
+              'Discord findings: one is stored and grows, its severity and documentation never sink, a stale bookmark and a finding outside the schema store nothing, two runs at once in a new channel store one, the report of a day is what was stored in that day, no column holds a text or a name, and only the agent writes and the admin reads', dd)
         # the groundings and the blows for the agent (20261117160000_agent_incidents.sql): agent_incidents, service_role only, never who; and
         # the grounding report's meta.ag in agent_feedback
         sql("insert into public.events (session_id, player_id, kind, data) values ('%s', 'user_01AAA', 'aground', '{\"x\":1071.94,\"y\":148.71,\"boat\":\"trebat\",\"v\":3.9,\"how\":\"leia\"}'),"
