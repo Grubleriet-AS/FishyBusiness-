@@ -3029,7 +3029,7 @@ BANEN: THE WAY AS A TRAJECTORY SHE CAN SAIL (Autonav 2.0 F2, steg 142, 24.11.202
   - 150 `banePass(pl, b, g, Y, s)`
   - 161 `baneTick(pl, b, d, dt, o)`
 
-## `src/js/core/17c-plan.js` (668 linjer)
+## `src/js/core/17c-plan.js` (675 linjer)
 
 PLANLEGGEREN: THE WAY FOUND ON THE FIELD, AND CHECKED ON THE MAP (Autonav 2.0 F2, steg 142, 24.11.2026)
 
@@ -3052,14 +3052,14 @@ PLANLEGGEREN: THE WAY FOUND ON THE FIELD, AND CHECKED ON THE MAP (Autonav 2.0 F2
   - 439 `planSweepOpt(boat, side, sq, P, skip)`
   - 442 `planHavnReach(total, ends, join)`
   - 449 `planBane(a, b, type, opt)`
-  - 603 `planEnd(pid, type, kind)`
-- **604** the harbour search with her heading (G2, steg 142, 27.11.2026)
-  - 653 `planHavn(bp, goal, L, B, free, o)`
-  - 656 `planHavnRev(P)`
-  - 660 `planInto(pl, R, i0, i1)`
-  - 667 `planOn()`
+  - 610 `planEnd(pid, type, kind)`
+- **611** the harbour search with her heading (G2, steg 142, 27.11.2026)
+  - 660 `planHavn(bp, goal, L, B, free, o)`
+  - 663 `planHavnRev(P)`
+  - 667 `planInto(pl, R, i0, i1)`
+  - 674 `planOn()`
 
-## `src/js/core/17d-styr.js` (326 linjer)
+## `src/js/core/17d-styr.js` (342 linjer)
 
 STYRINGEN: SHE IS CARRIED ALONG THE BANE WHILE THE GAME IS LOOKED AT (Autonav 2.0 F3, steg 143, 27.11.2026)
 
@@ -3082,11 +3082,12 @@ STYRINGEN: SHE IS CARRIED ALONG THE BANE WHILE THE GAME IS LOOKED AT (Autonav 2.
   - 205 `styrTraffic(pl, g, B, boat, start, end)`
   - 223 `styrMinute(pl, g, B, b, start, end)`
 - **244** giving way on the bane (22.12.2026)
-  - 259 `styrPass(B, s, f, vc, n, gs)`
-  - 269 `styrMem(pl)`
-  - 271 `styrGive(pl, g, B, b, s, t = S.t)`
-  - 298 `styrFogV(pl, p, t)`
-  - 310 `styrWatch(pl, b, d)`
+  - 260 `styrLeaves(K, n, t)`
+  - 269 `styrPass(B, s, f, vc, n, gs)`
+  - 281 `styrMem(pl)`
+  - 283 `styrGive(pl, g, B, b, s, t = S.t)`
+  - 314 `styrFogV(pl, p, t)`
+  - 326 `styrWatch(pl, b, d)`
 
 ## `src/js/core/18-fakta.js` (248 linjer)
 
