@@ -234,6 +234,13 @@ export default async function (t){
       S.plan = pl; boatAt(); y.s = 0; y.i = pl.idx; K.set('inHarbour', () => true); const ferry = ship(110, 90, 0, 3, {L:20, id:'ferje'}); o = look(ferry);
       t.ok(near(ferry, 0.4) < near(ferry, 0) && o.hold, 'i havn ligger hun stille til ferja har gått forbi foran henne', [o, near(ferry, 1), near(ferry, 0.4), near(ferry, 0)]);
       G.on.set('ferje', {t0:S.t - 16, t:S.t - 1, give:'a'}); list = [ferry]; G.t = -1; o = K.styrWatch(pl, S.boat, d); t.ok(!o.hold && o.f === 1, 'men ikke lenger enn et kvarter for den samme', o); G.on.clear();
+      // a ferry lying at her quay beside the bane, who by the timetable leaves it in two minutes, right across the bane: she gives way
+      // before the ferry moves, and not to one who stays, or to one who goes the other way
+      { const T0 = S.t, quay = (x, z, dep, vz, id = 'j1.0') => H => { const k = H * 60 - T0, u = Math.max(0, k - dep) * 60; return [{id, name:'MF Prøve', type:'ferry', cls:k >= dep ? 'pow' : 'moor', p:{x:(far.x + x) / 1000, y:(far.z + z + vz * u) / 1000}, hd:vz < 0 ? 0 : Math.PI, v:k >= dep ? Math.abs(vz) / 0.514444 : 0, L:64, B:13}]; };
+        const go = fn => { K.set('npcStates', (H, only) => fn(H).filter(n => !only || n.id === only)); G.t = -1; G.on.clear(); G.lv.clear(); const f = []; for (let k = 0; k < 8; k++){ S.t = T0 + k; f.push(K.styrGive(pl, g, B, S.boat, 0)); } S.t = T0; return f; };
+        const a = go(quay(490, -75, 2, 3.5)), b = go(quay(490, -75, 1e9, 3.5)), c = go(quay(490, -75, 2, -3.5));
+        t.ok(a[0] < 1 && a[7] === 1, 'ei ferje ved kai som om to minutter går rett i veien hennes: hun viker alt før ferja går, og tar opp farten når den er borte', a);
+        t.ok(b.every(f => f === 1) && c.every(f => f === 1), 'men ikke for ei som blir liggende, eller som går en annen vei', [b, c]); K.set('npcStates', () => list); G.on.clear(); G.lv.clear(); G.t = -1; }
       // two boats of the fleet on banes, played in turn minute by minute: each keeps her own count and her own fog
       { const plB = plan(); boatAt(); S.plan = plB; await K.styrPlan(plB, find()); const gB = K.baneLeg(plB), BB = K.baneOf(gB).B, t0 = S.t, vis0 = K.sjvVisAt, f = []; list = [ferry];
         for (let k = 0; k < 20; k++){ S.t = t0 + 1000 + k; f.push(K.styrGive(pl, g, B, S.boat, 0)); K.styrGive(plB, gB, BB, S.boat, 0); }
