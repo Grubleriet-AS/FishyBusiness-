@@ -28,7 +28,7 @@ const RU = (() => {
   const zones = (D.zones || []).map(z => ({f:z.f || '', l:z.l || [], km2:z.km2, P:polys(z.r)}));
   return {D, ok:!!D.bl, made:D.made || '', bl:D.bl ? dec(D.bl) : new Float64Array(0), blin:polys(D.blin), zones, L,
     hom:(D.hom || []).map(h => ({c:h.c, P:polys(h.r)})), lok:(D.lok || []).map(h => ({c:h.c, P:polys(h.r)})), nm:D.nm || {}, dec,
-    sea:(D.sea || []).map(z => ({c:z.c, P:polys(z.r)})), shelf:polys(D.shelf), skag:polys(D.skag)};
+    sea:(D.sea || []).map(z => ({c:z.c, P:polys(z.r)})), shelf:polys(D.shelf), skag:polys(D.skag), lokal:(D.lokal || []).map(z => ({id:z.id, n:z.n, f:z.f, p:z.p, a:z.a, t:z.t || null, P:polys(z.r)}))};
 })();
 function ruPip(rings, x, y){ let c = false; for (const r of rings){ const n = r.length; for (let i = 0, j = n - 2; i < n; j = i, i += 2){ const yi = r[i + 1], yj = r[j + 1]; if ((yi > y) !== (yj > y) && x < (r[j] - r[i]) * (y - yi) / (yj - yi) + r[i]) c = !c; } } return c; }
 function ruIn(P, x, y){ for (const p of P){ const b = p.bb; if (x < b[0] || x > b[2] || y < b[1] || y > b[3]) continue; if (ruPip(p.rings, x, y)) return true; } return false; }
@@ -138,7 +138,7 @@ function insideBaseline(p){ return !!(ruBits(p) & 1); }
 // the baseline, 28 m and over within 4 nm of it, north of 62° N, with the exceptions rulesAt has by area and season). [] under 15 m.
 // Each line {no, en, ref}; the card says «most places» where rulesAt has exceptions, and the map and Regler-appen say where
 // the lengths both rulesAt and lenArea read (one place, so the card never says other than the check does)
-const RU_LEN = {f31:15, f31b:21, j32:21, j32c:28};
+const RU_LEN = {f31:15, f31b:21, j32:21, j32c:28, f50:15, uer:21};
 function lenArea(len){
   const out = [], add = (no, en, ref) => out.push({no, en, ref});
   if (!(len >= RU_LEN.f31)) return out;
@@ -177,7 +177,47 @@ const RU_SK = 'https://lovdata.no/forskrift/2025-12-19-2805', RU_SKF = 'Forskrif
 // the line in Vestfjorden (J-187-2026 § 32 tredje ledd): 28 m and over may fish haddock and saithe in area 00 on the outer side of it
 const RU_VF = [P(67 + 49.61 / 60, 12 + 49.25 / 60), P(67 + 15.20 / 60, 14 + 18.90 / 60)], RU_SVV = P(68.234, 14.568);
 const ruVfIn = p => { const [a, b] = RU_VF, s = q => Math.sign((b.x - a.x) * (q.y - a.y) - (b.y - a.y) * (q.x - a.x)); return s(p) === s(RU_SVV); };
-const RU_COD = ['torsk', 'hyse', 'sei'], RU_CONV = ['juksa', 'line', 'garn', 'teiner'];
+const RU_COD = ['torsk', 'hyse', 'sei'], RU_CONV = ['juksa', 'line', 'garn', 'teiner', 'snurrevad'];
+// Danish seine (snurrevad; steg 278, SN1 of docs/planer/snurrevad.md), read on Lovdata and fiskeridir.no 22.12.2026. No boat has it yet.
+//  - høstingsforskriften § 32: «Det er forbudt å bruke snurrevad innenfor fjordlinjene», but not (d) «Fartøy under 11 meter største lengde og
+//    4,5 meter største bredde, som i tillegg har lasteromstørrelse under 20 m3, og hvor dette er dokumentert», with a net of at most 90 m
+//    ground rope and circumference and 880 m of rope (4 coils of 220 m). Its other exceptions, for flatfish with 170 mm mesh (1.6–31.12) and
+//    haddock with a species separator (1.7–30.9), need a net of their own, which the game does not have: said in the reason, not opened
+//  - § 50 a: 15 m and over, 1.4–15.6, within 4 nm from Kinnarodden (Ø 27° 39,42′) to Svartnes (N 70° 21,70′). The Directorate opened parts
+//    of it in 2026 (J-56-, J-60- and J-64-2026, with a separator panel); those are decisions of the day, so the game keeps the main rule
+//  - forskrift om lofotfisket (1.3–14.4, the year's own as RU_GYTE is): § 1 its area by the locations, § 7 the common grounds 10–17,
+//    §§ 2 and 3 the line fields, §§ 4–6 the seine fields, § 9 no fishing for cod 20–06. § 1 also names «§ 9, § 10 og § 11 om rapportering,
+//    merking og røkting av faststående redskap» for the outer side (05–08 and so on): those words are about fixed gear, so § 9's rule for
+//    the seine holds in § 1's own area only. § 8 (the distance to gear) and § 9's five coils are the ring's: 10g-snurrevad.js
+const RU_SNV = {len:11, wid:4.5, rom:20}, RU_LF = 'https://lovdata.no/dokument/LTII/forskrift/2025-12-19-2914', RU_LFF = 'Forskrift om lofotfisket 2026 (FOR-2025-12-19-2914)';
+const RU_LFLOK = ['00-03', '00-04', '00-10', '00-46', '00-47', '00-48', '00-49', '05-09'];
+// inside § 1's area in the season (md: ruMD)
+const ruLofot = (p, md) => ruIn2(md, 301, 414) && RU_LFLOK.includes(ruLok(p));
+// whether a line stands in a field of the layer: ours (any of our boats), the other players' or the coast's boats' (what this game knows of)
+const ruLineIn = f => [...(S.sets || []).filter(s => !s.lost), ...PEERGEAR, ...NPCGEAR].some(s => (s.kind || s.k) === 'line' && s.a && s.b && [0, 0.25, 0.5, 0.75, 1].some(u => ruIn(f.P, s.a.x + (s.b.x - s.a.x) * u, s.a.y + (s.b.y - s.a.y) * u)));
+// the local regulations that ban the seine in a fjord (RU.lokal, made by tools/rules/lokal.py from the lines in them, each read at Lovdata
+// 22.12.2026): § 32 d holds only «med mindre det gjelder forbud mot fiske med snurrevad i medhold av lokal reguleringsforskrift», and south of
+// 62° N, where there are no fjord lines, they are the only bans. a: 'alt' every seine, 'np' all but sild, brisling and makrell, 'torsk' the seine
+// for cod, 'tid' only by day (cod's own hours in Sør-Trøndelag), 'natt' Nordland's 18–08 (FOR-1989-10-04-999 § 1), asked inside the baseline, the
+// county's own waters for certain; in the Lofoten fishery the year's own regulation has its own hours (§ 9) and holds instead. The logbooks of
+// 2025 and 2026 show casts in Nordland at night all the same (docs/planer/snurrevad.md); the game keeps the regulation as it stands
+const RU_MND = [['januar', 'January'], ['februar', 'February'], ['mars', 'March'], ['april', 'April'], ['mai', 'May'], ['juni', 'June'], ['juli', 'July'], ['august', 'August'], ['september', 'September'], ['oktober', 'October'], ['november', 'November'], ['desember', 'December']];
+function ruSnvLokal(p, md, H, sp){
+  const out = [], h = gDate(H).getUTCHours(), dag = (d, en) => d % 100 + (en ? ' ' : '. ') + RU_MND[Math.floor(d / 100) - 1][en ? 1 : 0];
+  const engelsk = n => n.replace(/^Indre /, 'inner ').replace(' innenfor straumen', ' inside the narrows').replace(' og utenfor ', ' and outside ').replace(' øst for ', ' east of ').replace(/ og /g, ' and ').replace(' på ', ' on ').replace(' i ', ' in ');
+  for (const z of RU.lokal){ if (z.t && !ruIn2(md, z.t[0], z.t[1])) continue; if (!ruIn(z.P, p.x, p.y)) continue;
+    const no = z.n.replace(/^Indre /, 'indre '), en = engelsk(z.n), url = 'https://lovdata.no/dokument/LF/forskrift/' + z.f.slice(4), ref = z.f + (z.p === 'I' ? '' : ' ' + z.p);
+    const naar = z.t ? ' fra ' + dag(z.t[0]) + ' til ' + dag(z.t[1]) : ' hele året', when = z.t ? ' from ' + dag(z.t[0], 1) + ' to ' + dag(z.t[1], 1) : ' all year';
+    let a = null;
+    if (z.a === 'natt'){ if ((h >= 18 || h < 8) && ruBits(p) & 1 && !ruLofot(p, md)) out.push({k:'snvnl', no:'I Nordland er det forbudt å fiske med snurrevad fra kl. 18 til 08' + naar + '.', en:'In Nordland fishing with Danish seine is banned from 18:00 to 08:00' + when + '.', ref, url}); continue; }
+    if (z.a === 'tid'){ const [f, t] = md < 315 ? [10, 16] : [11, 17]; if (h < f || h >= t) a = ['I ' + no + ' er snurrevad bare lov fra kl. 10 til 16 (15. februar–14. mars) og fra kl. 11 til 17 (15. mars–30. april).', 'In ' + en + ' Danish seine is only allowed from 10:00 to 16:00 (15 February–14 March) and from 11:00 to 17:00 (15 March–30 April).']; }
+    else if (z.a === 'np'){ if (!['sild', 'brisling', 'makrell'].includes(sp)) a = ['I ' + no + ' er snurrevad forbudt' + naar + ', unntatt etter sild, brisling og makrell.', 'In ' + en + ' Danish seine is banned' + when + ', except for herring, sprat and mackerel.']; }
+    else if (z.a === 'torsk'){ if (!sp || sp === 'torsk') a = ['I ' + no + ' er det forbudt å fiske torsk med snurrevad' + naar + '.', 'In ' + en + ' fishing for cod with Danish seine is banned' + when + '.']; }
+    else a = ['I ' + no + ' er snurrevad forbudt' + naar + ', også for små båter.', 'In ' + en + ' Danish seine is banned' + when + ', for small boats too.'];
+    if (a) out.push({k:'snvl', no:a[0] + ' Det er en lokal forskrift.', en:a[1] + ' It is a local regulation.', ref, url});
+  }
+  return out;
+}
 const RU_KC1 = 'https://www.fiskeridir.no/yrkesfiske/j-meldinger/j-136-2026', RU_KC2 = 'https://www.fiskeridir.no/yrkesfiske/j-meldinger/J-138-2026';
 const RU_BK = 'https://www.fiskeridir.no/yrkesfiske/j-meldinger/j-241-2025', RU_BUNN = 'https://lovdata.no/dokument/LTI/forskrift/2019-03-29-416';
 // the king crab's quota area (J-136-2026 § 2), by an approximation of its lines in lat/lon: east of 26° E up to 71°30′ N, and west of
@@ -269,8 +309,9 @@ function ruSeaRules(c, q, ll, md, add){
       break;
   }
 }
-// The rules at a place. q: {p, H, len (m), gear ('juksa' | 'line' | 'garn' | 'teiner' | null), sp (a species key or null for any),
-// hand (a hand jig, which counts as a hand line)}. Each reason: {v:'no' | 'warn' | 'ok' | 'info', k, no, en, ref, url, block}, where
+// The rules at a place. q: {p, H, len (m), gear ('juksa' | 'line' | 'garn' | 'teiner' | 'snurrevad' | null), sp (a species key or null for any),
+// hand (a hand jig, which counts as a hand line), wid (m) and rom (m³): the boat's beam and hold, which the seine's exception inside the
+// fjord lines asks for (not given: the answer there is no)}. Each reason: {v:'no' | 'warn' | 'ok' | 'info', k, no, en, ref, url, block}, where
 // block marks what the game stops you doing today; the answer is the worst of them.
 function rulesAt(q){
   if (q.hav === undefined) q = {...q, hav:S.lic && S.lic.hav ? S.lic.id : null};   // the boat's ocean permit when the caller does not say
@@ -280,8 +321,22 @@ function rulesAt(q){
   const ll = LL(p), n62 = ll.lat >= 62, bits = ruBits(p), F = !!(bits & 2), inBL = !!(bits & 1), nm = blNm(p), hom = n62 ? ruHom(p) : null;
   const add = (v, k, no, en, ref, url, block) => out.push({v, k, no, en, ref, url, block:!!block});
   const isSp = s => !sp || sp === s, cod3 = !sp || RU_COD.includes(sp), conv = !gear || RU_CONV.includes(gear);
+  const sv = gear === 'snurrevad';
+  // høstingsforskriften § 32: the seine inside the fjord lines. The outer edge of the Henningsvær box is a fjord line all year (J-209-2026
+  // § 32). § 31 stops 15 m and over there too, and its exceptions leave the seine out (h: «andre konvensjonelle redskaper enn snurrevad»),
+  // so § 32 answers alone for the seine
+  const lokal = sv ? ruSnvLokal(p, md, H, sp) : [], lok = lokal.some(l => l.k === 'snvl'); for (const l of lokal) add('no', l.k, l.no, l.en, l.ref, l.url, true);
+  if (sv && (F || ruAt(6, p).length)){
+    if (len > 0 && len < RU_SNV.len && q.wid > 0 && q.wid < RU_SNV.wid && q.rom > 0 && q.rom < RU_SNV.rom){ if (!lok) add('ok', 'snvfd', 'Båten er under 11 m lang og 4,5 m bred og har lasterom under 20 m³. Da er snurrevad lov innenfor fjordlinjene, med liten not (høyst 90 m telne og omkrets) og høyst 880 m tau på hver side.', 'The boat is under 11 m long and 4.5 m wide with a hold under 20 m³. Danish seine is then allowed inside the fjord lines, with a small net (at most 90 m of ground rope and circumference) and at most 880 m of rope on each side.', 'Høstingsforskriften § 32 d', RU_HF); }
+    else add('no', 'snvf', 'Snurrevad er forbudt innenfor fjordlinjene. Unntaket er fartøy under 11 m lengde og 4,5 m bredde med lasterom under 20 m³.' + (len > 0 && len < RU_SNV.len ? ' Andre fartøy under 11 m kan bare fiske flyndre (1. juni–31. desember) og hyse (1. juli–30. september) der, med egen not.' : ''), 'Danish seine is banned inside the fjord lines. The exception is vessels under 11 m long and 4.5 m wide with a hold under 20 m³.' + (len > 0 && len < RU_SNV.len ? ' Other vessels under 11 m may only fish flatfish (1 June–31 December) and haddock (1 July–30 September) there, with a net made for it.' : ''), 'Høstingsforskriften § 32', RU_HF, true);
+  }
+  // § 50 a, against the small fish off East Finnmark
+  if (sv && len >= RU_LEN.f50 && ruIn2(md, 401, 615) && nm < 4 && ll.lon > 27 + 39.42 / 60 && ll.lat > 70 + 21.70 / 60 && ll.lat < 72) add('no', 'snv50a', 'Fra 1. april til 15. juni kan ikke fartøy på 15 m eller mer fiske med snurrevad innenfor 4 nm av grunnlinjen fra Kinnarodden til Svartnes.', 'From 1 April to 15 June vessels of 15 m or more may not fish with Danish seine within 4 nm of the baseline from Kinnarodden to Svartnes.', 'Høstingsforskriften § 50 a', RU_HF, true);
+  // §§ 15 and 49 within 4 nm: the size of the gear (the game's own net and ropes keep it) and the share of small fish
+  if (sv && nm < 4 && !F) add('ok', 'snvg', 'Snurrevad innenfor 4 nm av grunnlinjen: høyst 123 m telne, 156 m omkrets og 1 980 m tau på hver side (ni kveiler). Høyst 15 % av torsken, hysa og seien kan være under minstemålet.', 'Danish seine within 4 nm of the baseline: at most 123 m of ground rope, 156 m of circumference and 1,980 m of rope on each side (nine coils). At most 15% of the cod, haddock and saithe may be under the minimum size.', 'Høstingsforskriften §§ 15 og 49', RU_HF);
+  if (sv && sp === 'breiflabb') add('no', 'snvb', 'Det er forbudt å fiske breiflabb med snurrevad.', 'Fishing anglerfish with Danish seine is banned.', 'Høstingsforskriften § 15', RU_HF, true);
   // høstingsforskriften § 31: 15 m and over inside the fjord lines
-  if (F && len >= RU_LEN.f31){
+  if (F && len >= RU_LEN.f31 && !sv){
     if (isSp('torsk')) add('no', 'f31', 'Fartøy på 15 m eller mer kan ikke fiske torsk innenfor fjordlinjene.', 'Vessels of 15 m or more may not fish cod inside the fjord lines.', 'Høstingsforskriften § 31', RU_HF, true);
     if (sp && sp !== 'torsk'){
       if (len < RU_LEN.f31b) add('ok', 'f31h', 'Under 21 m kan du fiske andre arter enn torsk med konvensjonelle redskap innenfor fjordlinjene, med høyst 5 % torsk som bifangst.', 'Under 21 m you may fish species other than cod with conventional gear inside the fjord lines, with at most 5% cod as bycatch.', 'Høstingsforskriften § 31 h, J-209-2026 § 32', RU_HF);
@@ -335,14 +390,30 @@ function rulesAt(q){
   // the areas: Henningsvær, Borgundfjorden, Lofoten's common grounds, the closed fields, the spawning areas in the south, the Oslo fjord, Lopphavet
   if (ruIn2(md, 101, 630) && len > 11 && ruAt(6, p).length) add('no', 'henn', 'Henningsværboksen er stengt for alt fiske 1.1–30.6 for fartøy over 11 m.', 'The Henningsvær box is closed to all fishing 1.1–30.6 for vessels over 11 m.', 'J-209-2026 § 32 fjerde ledd', RU_J187, true);
   if (ruIn2(md, 301, 531) && ruAt(24, p).length && !(gear === 'juksa' && q.hand)) add('no', 'borg', 'Alt fiske er forbudt i Borgundfjorden 1.3–31.5, unntatt med håndsnøre og fiskestang.', 'All fishing is banned in Borgundfjorden 1.3–31.5, except with hand line and rod.', 'J-209-2026 § 32 sjuende ledd', RU_J187, true);
-  if (ruIn2(md, 301, 414) && (!gear || gear === 'garn' || gear === 'line')) for (const f of ruAt(1, p)) add('warn', 'lofot', (f.a.navn || 'Fleksibelt felleshav') + ': faststående redskap skal være om bord fra kl. 10 til 17.', (f.a.navn || 'Flexible common ground') + ': fixed gear must be aboard from 10:00 to 17:00.', f.a.jmelding || 'J-236-2025', f.a.url);
-  for (const f of ruAt(0, p)){ const t = (f.a.type_text || '').toLowerCase(), hit = gear && ((gear === 'line' && /line/.test(t)) || (gear === 'garn' && /garn/.test(t)) || /konvensjonell|alle redskap/.test(t));
-    add(hit ? 'no' : 'info', 'stengt', (f.a.navn || 'Stengt felt') + ': stengt for ' + (f.a.type_text || 'fiske') + (f.a.jmelding_navn ? ' (' + f.a.jmelding_navn + ')' : '') + '.', (f.a.navn || 'Closed field') + ': closed to ' + (f.a.type_text || 'fishing') + (f.a.jmelding_navn ? ' (' + f.a.jmelding_navn + ')' : '') + '.', f.a.jmelding_navn || 'J-melding', f.a.url, hit); }
+  // Lofotfisket: the layer has the five common grounds (§ 7), two line fields (§§ 2 and 3) and three seine fields (§§ 4–6), each with its own
+  // rule (steg 278, 22.12.2026; before, all ten said the common grounds' hours). A line field is closed to nets and seine «unntatt når feltet
+  // ikke benyttes av fartøy som fisker med line»: the seine is stopped when a line stands there (ruLineIn) and told so otherwise; in the
+  // real logbooks 30 casts lie in the field off Røst in the seasons of 2025 and 2026. The nets are told, as before not stopped. A common ground
+  // is counted as used the whole season (§ 7 fourth paragraph opens one that is not), so its hours always hold for the seine
+  if (ruIn2(md, 301, 414) && (!gear || gear === 'garn' || gear === 'line' || sv)) for (const f of ruAt(1, p)){
+    const n0 = f.a.navn || '', n = n0.replace(/^§\s*\d+\s*/, ''), R = f.a.jmelding || 'J-236-2025', U = f.a.url;
+    if (/linefelt/i.test(n0)){ if (gear === 'line') continue; const on = sv && ruLineIn(f);
+      add(on ? 'no' : 'warn', 'lofotl', n + ': garn og snurrevad er forbudt her når feltet brukes av båter som fisker med line (1. mars–14. april).' + (on ? ' Det står line i feltet nå.' : ''), n + ': nets and Danish seine are banned here while the field is used by boats fishing with line (1 March–14 April).' + (on ? ' There is a line in the field now.' : ''), R, U, on); }
+    else if (/snurrevadfelt/i.test(n0)) add(sv ? 'ok' : 'warn', 'lofots', n + ': garn og line er forbudt her når feltet brukes av båter som fisker med snurrevad (1. mars–14. april).', n + ': nets and lines are banned here while the field is used by boats fishing with Danish seine (1 March–14 April).', R, U);
+    else if (sv){ const h = gDate(H).getUTCHours(), val = /valberg/i.test(n0) && !(len > 0 && len < 11), shut = h < 10 || h >= 17;
+      add(val || shut ? 'no' : 'ok', 'lofotv', n + ': snurrevad er bare lov fra kl. 10 til 17' + (/valberg/i.test(n0) ? ', og bare for fartøy under 11 m' : '') + ' (1. mars–14. april).', n + ': Danish seine is only allowed from 10:00 to 17:00' + (/valberg/i.test(n0) ? ', and only for vessels under 11 m' : '') + ' (1 March–14 April).', R, U, val || shut); }
+    else add('warn', 'lofot', (f.a.navn || 'Fleksibelt felleshav') + ': faststående redskap skal være om bord fra kl. 10 til 17.', (f.a.navn || 'Flexible common ground') + ': fixed gear must be aboard from 10:00 to 17:00.', R, U);
+  }
+  if (sv && isSp('torsk') && ruLofot(p, md)){ const h = gDate(H).getUTCHours(); if (h >= 20 || h < 6) add('no', 'snvn', 'I Lofotfisket (1. mars–14. april) er det forbudt å fiske etter torsk med snurrevad fra kl. 20 til 06.', 'In the Lofoten fishery (1 March–14 April) fishing for cod with Danish seine is banned from 20:00 to 06:00.', RU_LFF + ' § 9', RU_LF, true); }
+  for (const f of ruAt(0, p)){ const t = (f.a.type_text || '').toLowerCase(); if (!sv && /snurrevad/.test(t) && !/line|garn|konvensjonell|alle/.test(t)) continue;   // (shut for cod trawl and seine only: nothing to the others)
+    const hit = gear && ((gear === 'line' && /line/.test(t)) || (gear === 'garn' && /garn/.test(t)) || (sv && /snurrevad/.test(t)) || /konvensjonell|alle redskap/.test(t));
+    const tr = sv && /^torsketrål\/snurrevad$/.test(t);
+    add(hit ? 'no' : 'info', 'stengt', (f.a.navn || 'Stengt felt') + ': stengt for ' + (tr ? 'torsketrål og snurrevad' : f.a.type_text || 'fiske') + (f.a.jmelding_navn ? ' (' + f.a.jmelding_navn + ')' : '') + '.', (f.a.navn || 'Closed field') + ': closed to ' + (tr ? 'cod trawl and Danish seine' : f.a.type_text || 'fishing') + (f.a.jmelding_navn ? ' (' + f.a.jmelding_navn + ')' : '') + '.', f.a.jmelding_navn || 'J-melding', f.a.url, hit); }
   if (ruIn2(md, 101, 430)) for (const f of ruAt(16, p)) add('no', 'gyte', (f.a.navn || 'Gytefelt') + ': alt fiske er forbudt 1.1–30.4 (gytefelt for kysttorsk).', (f.a.navn || 'Spawning area') + ': all fishing is banned 1.1–30.4 (coastal cod spawning area).', 'Forskrift om fredningsområder for kysttorsk', f.a.forskrift || f.a.url, true);
   if (ruAt(37, p).length) add('no', 'null', 'Nullfiskeområde i indre Oslofjord: alt fiske er forbudt.', 'No-fishing area in the inner Oslo fjord: all fishing is banned.', 'Oslofjordforskriften', null, true);
   else if (ruAt(8, p).length){
     if (isSp('torsk')) add('no', 'oslo', 'Det er forbudt å fiske torsk i Oslofjorden hele året.', 'Fishing cod in the Oslo fjord is banned all year.', 'Oslofjordforskriften', null, true);
-    if (gear === 'garn' || gear === 'line' || (gear === 'juksa' && !q.hand)) add('no', 'oslog', 'I Oslofjorden er bare håndsnøre, stang og lignende håndholdte redskap lov for fisk.', 'In the Oslo fjord only hand lines, rods and similar hand-held gear are allowed for fish.', 'Oslofjordforskriften', null, true);
+    if (gear === 'garn' || gear === 'line' || sv || (gear === 'juksa' && !q.hand)) add('no', 'oslog', 'I Oslofjorden er bare håndsnøre, stang og lignende håndholdte redskap lov for fisk.', 'In the Oslo fjord only hand lines, rods and similar hand-held gear are allowed for fish.', 'Oslofjordforskriften', null, true);
     if (gear === 'teiner') add('warn', 'oslot', 'I Oslofjorden kan du ha høyst 10 teiner for skalldyr.', 'In the Oslo fjord you may have at most 10 pots for shellfish.', 'Oslofjordforskriften', null);
   }
   for (const f of ruAt(39, p)) add('no', 'lopp', (f.a.navn || 'Lopphavet') + ': det er forbudt å fiske i dette området (Lopphavet marine verneområde).', (f.a.navn || 'Lopphavet') + ': fishing is banned in this area (Lopphavet marine protected area).', 'Verneforskriften for Lopphavet', f.a.forskrift, true);
@@ -397,15 +468,16 @@ function rulesAt(q){
     if (left4 > 0)
         add('warn', 'skag4', 'Unntaket i Skagerrak: fartøy under 11 m med eier på blad B kan fiske og lande høyst 3 tonn torsk med juksa utenfor grunnlinjen fra 1. april til 30. juni. Du har ' + ruF1(left4 / 1000) + ' tonn igjen. Ellers er torsk forbudt her. Hele den norske kvoten i Skagerrak er 52 tonn i 2026.', 'The Skagerrak exception: vessels under 11 m whose owner is on blad B may fish and land at most 3 tonnes of cod with jig outside the baseline from 1 April to 30 June. You have ' + ruF1(left4 / 1000) + ' tonnes left. Otherwise cod is banned here. Norway\'s whole quota in the Skagerrak is 52 tonnes in 2026.', RU_SKF + ' §§ 1, 2 og 4', RU_SK);
       else if (sp === 'torsk') add('no', 'skag', 'Norske fartøy kan ikke fiske torsk i Skagerrak utenfor grunnlinjen (øst for linja Lindesnes–Hanstholmen). Unntaket er juksa fra fartøy under 11 m med eier på blad B, 1. april–30. juni, høyst 3 tonn.', 'Norwegian vessels may not fish cod in the Skagerrak outside the baseline (east of the line Lindesnes–Hanstholm). The exception is jig from vessels under 11 m whose owner is on blad B, 1 April–30 June, at most 3 tonnes.', RU_SKF + ' § 1 og § 4', RU_SK, true);
-    else add('warn', 'skag5', 'I Skagerrak utenfor grunnlinjen kan du ha høyst 5 % torsk som bifangst når du fisker andre arter. Fiske etter torsk er forbudt. Er det mer torsk enn det i fangsten, flytter du, og det som er over ved levering, blir inndratt.', 'In the Skagerrak outside the baseline you may have at most 5% cod as bycatch when fishing other species. Fishing for cod is banned. With more cod than that in the catch you move, and what is over at the landing is confiscated.', RU_SKF + ' § 5', RU_SK);
+    else add('warn', 'skag5', 'I Skagerrak utenfor grunnlinjen kan du ha høyst ' + (sv ? '2,5' : '5') + ' % torsk som bifangst når du fisker andre arter. Fiske etter torsk er forbudt. Er det mer torsk enn det i fangsten, flytter du, og det som er over ved levering, blir inndratt.', 'In the Skagerrak outside the baseline you may have at most ' + (sv ? '2.5' : '5') + '% cod as bycatch when fishing other species. Fishing for cod is banned. With more cod than that in the catch you move, and what is over at the landing is confiscated.', RU_SKF + ' § 5', RU_SK);
   }
   // Ø10c: the North Sea (§ 1 a, ruNsjo), the fjords too. The open group's maximum quota is 3 tonnes of cod a year (§ 4, 2 guaranteed),
   // and after it, or for a vessel without access, cod is a bycatch of at most 15 % (§ 5). Nothing is stopped: while there is room it is
   // said and no more (ok, so the Regler app lists it and nothing turns yellow), and when the cap is taken the answer is yellow. The count is the landing's (03d-quota.js sorConf)
-  if (!n62 && !shell && isSp('torsk') && (!gear || gear === 'juksa' || gear === 'line' || gear === 'garn') && ruNsjo(p, ll)){
+  if (!n62 && !shell && isSp('torsk') && (!gear || gear === 'juksa' || gear === 'line' || gear === 'garn' || sv) && ruNsjo(p, ll)){
+    const by = sv ? '8,5' : '15', byE = sv ? '8.5' : '15';   // (§ 5: the seine's share is its own, here and in the Skagerrak above)
     const left = sorLeft('nsjo'); let acc = 'open'; try { acc = sorAcc(); } catch (e){}
-    if (left > 0) add('ok', 'nsjo', 'Nordsjøen (sør for 62° N, vest for linja Lindesnes–Hanstholmen): i åpen gruppe kan fartøyet fiske og lande høyst 3 tonn torsk i året (2 tonn er garantert). Du har ' + ruF1(left / 1000) + ' tonn igjen. Etter det kan torsk bare være bifangst, høyst 15 % i hver fangst og ved landing.', 'The North Sea (south of 62° N, west of the line Lindesnes–Hanstholm): in the open group the vessel may fish and land at most 3 tonnes of cod a year (2 tonnes are guaranteed). You have ' + ruF1(left / 1000) + ' tonnes left. After that cod may only be a bycatch, at most 15% in each catch and at the landing.', RU_SKF + ' §§ 1, 4 og 5', RU_SK);
-    else add('warn', 'nsjoby', sorWhy(acc)[0] + ': torsk kan bare være bifangst, høyst 15 % i hver fangst og ved landing. Det som er over ved levering, blir inndratt.', sorWhy(acc)[1] + ': cod may only be a bycatch, at most 15% in each catch and at the landing. What is over at the landing is confiscated.', RU_SKF + ' §§ 1, 4 og 5', RU_SK);
+    if (left > 0) add('ok', 'nsjo', 'Nordsjøen (sør for 62° N, vest for linja Lindesnes–Hanstholmen): i åpen gruppe kan fartøyet fiske og lande høyst 3 tonn torsk i året (2 tonn er garantert). Du har ' + ruF1(left / 1000) + ' tonn igjen. Etter det kan torsk bare være bifangst, høyst ' + by + ' % i hver fangst og ved landing.', 'The North Sea (south of 62° N, west of the line Lindesnes–Hanstholm): in the open group the vessel may fish and land at most 3 tonnes of cod a year (2 tonnes are guaranteed). You have ' + ruF1(left / 1000) + ' tonnes left. After that cod may only be a bycatch, at most ' + byE + '% in each catch and at the landing.', RU_SKF + ' §§ 1, 4 og 5', RU_SK);
+    else add('warn', 'nsjoby', sorWhy(acc)[0] + ': torsk kan bare være bifangst, høyst ' + by + ' % i hver fangst og ved landing. Det som er over ved levering, blir inndratt.', sorWhy(acc)[1] + ': cod may only be a bycatch, at most ' + byE + '% in each catch and at the landing. What is over at the landing is confiscated.', RU_SKF + ' §§ 1, 4 og 5', RU_SK);
   }
   // the species and the seasons (§ 39, § 40)
   if (sp === 'kveite'){
@@ -417,10 +489,10 @@ function rulesAt(q){
   // In the direct fishery up to the maximum quota, otherwise only bycatch (at most 7 % a week); nothing deeper than 1000 m with bottom
   // gear: «nye fiskeområder» need a permit of their own (the bottom gear regulation), shut in the game. Depth from the map where it
   // is in (a reader far from the boats may not have it)
-  if (gear === 'line' || gear === 'garn' || sp === 'blakveite'){
+  if (gear === 'line' || gear === 'garn' || sv || sp === 'blakveite'){
     let dep = null; try { dep = depthF(p); } catch (e){}
     if (dep != null && dep > 1000 && gear !== 'juksa') add('no', 'bk1000', 'Dypere enn 1000 m er nye fiskeområder: bunnredskap, også garn og line, krever egen tillatelse.', 'Deeper than 1000 m is new fishing ground: bottom gear, nets and line too, needs a permit of its own.', 'Forskrift om bunnredskap', RU_BUNN, true);
-    else if (n62 && (sp === 'blakveite' || (dep != null && dep >= 400))){
+    else if (n62 && (sp === 'blakveite' || (!sv && dep != null && dep >= 400))){
       const ss = bkSeason(yearH(H)), open = H >= ss.open && H < ss.stop;
       if (len >= 28) add('warn', 'bk7', 'Fartøy på 28 m og over kan bare ta blåkveite som bifangst, høyst ' + ruF1(bkMax(len, yearH(H)) / 1000) + ' tonn i året.', 'Vessels of 28 m and over may only take Greenland halibut as bycatch, at most ' + ruF1(bkMax(len, yearH(H)) / 1000) + ' tonnes a year.', 'J-241-2025 § 7', RU_BK);
       else if (!open) add('warn', 'bk5c', 'Direktefisket etter blåkveite er stengt (det åpner 25. mai). Blåkveite er bare lov som bifangst, høyst 7 % av ukas landinger.', 'The direct fishery for Greenland halibut is closed (it opens on 25 May). It is only allowed as bycatch, at most 7% of the week\'s landings.', 'J-241-2025 §§ 5, 7', RU_BK);
@@ -429,6 +501,8 @@ function rulesAt(q){
     }
   }
   if (sp === 'uer' && n62 && !(len < 15 && gear === 'juksa' && ruIn2(md, 601, 831))) add('no', 'uer39', 'Uer kan bare fiskes med juksa fra båt under 15 m, 1. juni–31. august, nord for 62° N.', 'Redfish may only be fished by jig from a boat under 15 m, 1 June–31 August, north of 62° N.', 'Høstingsforskriften § 39', RU_HF);
+  // § 41: what the seine may have of it all the same
+  if (sv && sp === 'uer'){ const pc = len < RU_LEN.uer && ruIn2(md, 801, 1231) ? 30 : 10; add('warn', 'snvu', 'Med snurrevad kan høyst ' + pc + ' % av fangsten være uer' + (pc === 30 ? ' (fartøy under 21 m, 1. august–31. desember).' : '.'), 'With Danish seine at most ' + pc + '% of the catch may be redfish' + (pc === 30 ? ' (vessels under 21 m, 1 August–31 December).' : '.'), 'Høstingsforskriften § 41', RU_HF); }
   // king crab (J-136-2026 and J-138-2026, § 2 the same in both): east of the line at 26° E, with all of Porsangerfjorden and
   // Kamøyfjorden and Magerøysundet south-east of its line, is the quota area, for vessels registered in Finnmark whose owner lives there;
   // west of it the fishing is free: no quota and no minimum size, but all king crab caught must be landed (§ 5: it is forbidden to put
@@ -598,7 +672,8 @@ const RU_SHORT = {lb28:['Lange og brosme over 28 m', 'Ling and tusk over 28 m'],
   nsjoby:['Nordsjøen: torsk bare bifangst', 'North Sea: cod as bycatch only'], null:['Nullfiskeområde', 'No-fishing area'], oslo:['Ikke torsk i Oslofjorden', 'No cod in the Oslo fjord'],
   oslog:['Bare håndredskap her', 'Hand gear only here'], lopp:['Verneområde', 'Protected area'], kv39:['Kveita er fredet', 'Halibut is protected'], kv40:['Forbudsområde for kveite', 'No-fishing area for halibut'],
   uer39:['Uer er ikke lov', 'Redfish not allowed'], f33:['Høyst 5 000 kroker', 'At most 5,000 hooks'], f33a:['Høyst 80 torskegarn', 'At most 80 cod nets'], j32by:['Bifangst høyst 20 %', 'Bycatch at most 20%'],
-  lofot:['Felleshav: om bord 10–17', 'Common ground: aboard 10–17'], raet:['Raet: egne regler', 'Raet: own rules'], oslot:['Høyst 10 teiner', 'At most 10 pots'],
+  lofot:['Felleshav: om bord 10–17', 'Common ground: aboard 10–17'], lofotl:['Linefelt i Lofotfisket', 'Line field in the Lofoten fishery'], lofots:['Snurrevadfelt i Lofotfisket', 'Seine field in the Lofoten fishery'], lofotv:['Felleshav: snurrevad 10–17', 'Common ground: seine 10–17'],
+  snvf:['Ikke snurrevad i fjordene', 'No seine in the fjords'], snvfd:['Snurrevad: liten not', 'Seine: small net'], snv50a:['Ikke snurrevad til 15. juni', 'No seine until 15 June'], snvg:['Snurrevad innenfor 4 nm', 'Seine within 4 nm'], snvb:['Ikke breiflabb med snurrevad', 'No anglerfish with seine'], snvn:['Ikke torsk kl. 20–06', 'No cod 20–06'], snvl:['Lokalt forbud mot snurrevad', 'Local ban on seine'], snvnl:['Ikke snurrevad kl. 18–08', 'No seine 18–08'], snvu:['Uer er bare bifangst', 'Redfish as bycatch only'], raet:['Raet: egne regler', 'Raet: own rules'], oslot:['Høyst 10 teiner', 'At most 10 pots'],
   kr47:['Sjøkreps', 'Norway lobster'], lp4:['Leppefisket er stengt', 'The wrasse fishery is closed'], lp3:['Leppefisk', 'Wrasse'], hu8:['Fredningstid for hummer', 'Lobster closed season'], hu10:['Hummer', 'Lobster'], hf1:['Fredningsområde for hummer: bare juksa', 'Lobster reserve: jig only'], hf2:['Fredningsområde for hummer: ingen teiner', 'Lobster reserve: no pots'], hf4:['Fredningsområde for hummer: ingen hummerteiner', 'Lobster reserve: no lobster pots'], kc2:['Kvoteområde for kongekrabbe', 'King crab quota area'], kc10:['Stengt for kongekrabbe', 'Closed to king crab'], kc5:['Fritt fiske: alt landes', 'Free fishing: land all'], tk47:['Taskekrabbe: minstemål', 'Brown crab: minimum size'],
   bk1000:['Over 1000 m: egen tillatelse', 'Over 1000 m: permit needed'], bk5o:['Blåkveite: direktefiske åpent', 'Greenland halibut: open'], bk5c:['Blåkveite: bare bifangst', 'Greenland halibut: bycatch only'],
   bkB:['Blåkveite: krever blad B', 'Greenland halibut: needs blad B'], bk7:['Blåkveite: bare bifangst over 28 m', 'Greenland halibut: bycatch only over 28 m'],

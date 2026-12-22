@@ -602,7 +602,10 @@ const groundOut = (U, lx, lz) => Math.min(blockOut(lx, lz, ugeo(U)), fillOut(U, 
 // whether p (km) is on a unit's block or fill
 function onUnitGround(p){
   const x = p.x * 1000, z = p.y * 1000; if (!harbourNear(x, z)) return false;
-  for (const U of UNITA){ const R = U.y ? 200 : 120; if (Math.abs(x - U.o[0]) > R || Math.abs(z - U.o[1]) > R) continue; const [lx, lz] = unitL(U, x, z); if (groundOut(U, lx, lz) === 0) return true; }
+  // harbourNear indexes each unit in its own 200 m cell and all eight
+  // neighbours. Both cutoffs below fit within that one-cell margin.
+  const c = HCELL.get(Math.floor(x / 200) * 65536 + Math.floor(z / 200));
+  for (const U of c.U){ const R = U.y ? 200 : 120; if (Math.abs(x - U.o[0]) > R || Math.abs(z - U.o[1]) > R) continue; const [lx, lz] = unitL(U, x, z); if (groundOut(U, lx, lz) === 0) return true; }
   return false;
 }
 // whether a point (m) is on a unit's block or fill, within m metres of it, or in its basin (the pack's piers, slabs and roads under a unit are dropped,
