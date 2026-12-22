@@ -106,6 +106,7 @@ function doAct(el, checkedPlot){
   else if (act === 'target'){ if (kveiteClosed(S.t / 60)){ S.target = 'mix'; toast(L('Kveita er fredet fra 20. desember til og med 20. april.', 'Halibut is closed from 20 December to 20 April.')); } else S.target = S.target === 'kveite' ? 'mix' : 'kveite'; renderActs(); return; }
   else if (act === 'depcancel'){ S.plan = null; log('Avgangen er avlyst.', 'Departure cancelled.'); }
   else if (act === 'stop'){
+    if (S.plan && typeof DSB_ERRTRAP !== 'undefined') DSB_ERRTRAP.spor('autonav-stopp');   // (steg 260 FS3: the trace, errtrap.js)
     // on a route she slacks off and stops a little ahead on it (core haltPlan); by hand, or already slacking off, she stops here.
     // Held while the anchor comes up (06e-anchor.js), she has no way on: she stops at once and the anchor goes on coming up
     // (tilbakemelding #120: the route waited for the anchor, and «Stopp båten» only made a halt that waited for it too)

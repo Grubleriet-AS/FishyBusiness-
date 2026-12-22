@@ -262,6 +262,7 @@ function depart(){
   if (access() === 'none' && !(S.plan && S.plan.ops && !S.tripOwner) && !(S.target === 'kveite' && b.kgear)) log('Båten har ikke adgang til å fiske torsk, hyse og sei. De kan bare være bifangst, høyst 10 % av landingen.', 'The boat has no access to fish cod, haddock and saithe. They can only be bycatch, at most 10% of the landing.');
   S.tripBuff = null; S.prep = {};
   if (S.plan) S.plan.depAt = null;
+  if (S.plan && vSeen() && typeof DSB_ERRTRAP !== 'undefined') DSB_ERRTRAP.spor('autonav-start');   // (steg 260 FS3: the trace, errtrap.js)
   // from the quay the lines come in first; the boat moves when they are aboard
   if (b.status === 'port'){ b.status = 'unmooring'; b.castUntil = S.t + CAST_MIN; } else { b.status = 'sailing'; b.port = null; }
   turDepart();   // when she will be there, and a word about the trip (09g-turer.js)
@@ -338,17 +339,21 @@ function jobsDone(){ if (!S.jobs || !S.jobs.length) return null; let m = null; f
 // in a wind over the turn-back limit the boat goes by Autonav to the nearest quay (S.settings.autoTo 'near', the default; Jonas
 // 08.10.2026: «båten går til nærmeste kai om været blir for dårlig i stedet for å returnere»), or home the way she came ('home').
 // She lies still while the way is found; the three nearest places are tried, and found none, she goes home the way she came.
-const SHELTER = {tries:5, n:0};
+// Each boat of the fleet has her own search (SHELTER.run, by her id: {tok, t}, t the real time it began): two that turned in the same
+// minute shared one flag till 22.12.2026, and the first lay on in the sea. S.shelter says only that one runs (06d-plan-felles.js shelterBusy).
+const SHELTER = {tries:5, n:0, run:new Map()};
 function shelterReturn(W, hsOver){
   // (a plan boat lying at sea between its trips, at anchor or by her gear, has no route: the way is the plan's trip, else the engine
   // holds the plan as taken over, drTook, and with the game closed she lay at the quay out of the plan; tilbakemelding #1005)
   const b = S.boat, from = {x:b.pos.x, y:b.pos.y}, vid = S.cur, tok = ++SHELTER.n, speed = S.plan ? S.plan.speed : S.draftSpeed, ops = S.plan ? !!S.plan.ops : !!(typeof plan2Ops === 'function' && (o => o && o.on && !o.held)(plan2Ops()) && !plan2HandJig());
   const why = hsOver ? ['Sjøen økte til ' + hsOver.toFixed(1).replace('.', ',') + ' m', 'The sea rose to ' + hsOver.toFixed(1) + ' m'] : ['Vinden økte til ' + W.toFixed(1).replace('.', ',') + ' m/s', 'Wind rose to ' + W.toFixed(1) + ' m/s'];
   if (b.gop) gopAbort('return');
-  S.plan = null; b.status = 'idle'; b.v = 0; b.fishUntil = null; S.shelter = {tok, W};
+  S.plan = null; b.status = 'idle'; b.v = 0; b.fishUntil = null; S.shelter = {tok, W}; SHELTER.run.set(vid, {tok, t:Date.now()});
   const cand = PORTS.filter(q => !q.rorbu).map(q => [q, dist(q.p, from)]).sort((x, y) => x[1] - y[1]).slice(0, SHELTER.tries);
   const bound = fn => { const v = typeof vesselById === 'function' ? vesselById(vid) : null; if (v && v.id !== S.cur) onVessel(v, fn); else fn(); };
-  const still = () => S.shelter && S.shelter.tok === tok && !S.plan && S.boat.status === 'idle';
+  // the answer is hers while she still lies idle and waits for this search; used or not, her search is over with it
+  const mine = () => { const r = SHELTER.run.get(vid); return !!r && r.tok === tok; };
+  const still = () => { if (!mine()) return false; SHELTER.run.delete(vid); if (!SHELTER.run.size) S.shelter = null; return !S.plan && S.boat.status === 'idle'; };
   (async () => {
     // the shortest way, not the first found (H1b R8, 05.11.2026: from Sentralbanken the nearest quay by the straight line was Longyearbyen,
     // 481 nm round Sørkapp, and Vardø about 340): the next candidates are tried while their straight line is shorter than the best way
@@ -359,12 +364,12 @@ function shelterReturn(W, hsOver){
       if (res && !res.why && res.wps && res.wps.length){ let km = 0, a = from; for (const w of res.wps){ km += dist(a, w); a = w; } if (!best || km < best.km) best = {q, res, km}; }
     }
     if (best){ const {q, res} = best;
-      bound(() => { if (!still()) return; S.shelter = null;
+      bound(() => { if (!still()) return;
         const wps = res.wps.map((w, i) => i === res.wps.length - 1 ? {x:q.p.x, y:q.p.y, port:q.id, fish:0} : {x:w.x, y:w.y, port:null, fish:0, leia:true});
         S.plan = {wps, idx:0, speed, returning:true, unsafe:wps.map(() => false), ops}; S.boat.status = 'sailing';
         log(why[0] + '. Autonav tar båten til nærmeste kai, ' + q.name + '.', why[1] + '. Autonav takes the boat to the nearest quay, ' + q.name + '.'); }); return;
     }
-    bound(() => { if (!still()) return; S.shelter = null; startReturn(true, W, true, hsOver, ops); });
+    bound(() => { if (!still()) return; startReturn(true, W, true, hsOver, ops); });
   })();
 }
 function startReturn(auto, W, home, hsOver, opsKeep){
