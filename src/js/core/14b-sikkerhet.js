@@ -560,7 +560,7 @@ function sosDecline(){ const Q = S.sos; if (Q && !Q.ans && Q.vid === S.cur) sosO
 // the answer: «we are coming» on channel 16, then the man in the water as Ø11.6's event, or the tow as a turoppdrag. Returns what came of it
 function sosAnswer(){
   const Q = S.sos, b = S.boat; if (!Q || Q.ans || Q.vid !== S.cur || S.mob || S.t >= Q.until || !['sailing', 'fishing', 'idle'].includes(b.status)) return null;   // (never over your own man overboard, nor from the quay)
-  Q.ans = S.t; SHELTER.run.delete(S.cur); if (!SHELTER.run.size) S.shelter = null; b.windArm = false;   // (a turn for the nearest quay still finding its way is called off: you answered, 06-services.js shelterReturn; the stikkprøve at Bodø)
+  Q.ans = S.t; S.shelter = null; b.windArm = false;   // (a turn for the nearest quay still finding its way is called off: you answered, 06-services.js shelterReturn; the stikkprøve at Bodø)
   const nm = '«' + (S.boatName || 'Havbris') + '»', P = {x:Q.x, y:Q.y}, nmi = kmTrue(b.pos, P) / NM, eta = Math.max(1, Math.round(nmi / mobSpeed() * 60));
   sosRadio(nm + ' til «' + Q.boat + '»: Vi har dere ' + nmi.toFixed(1).replace('.', ',') + ' nautiske mil unna og kommer. Vi er hos dere om rundt ' + eta + ' minutter.',
     nm + ' to the «' + Q.boat + '»: We have you ' + nmi.toFixed(1) + ' nautical miles off and are coming. We will be with you in about ' + eta + ' minutes.');

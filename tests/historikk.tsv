@@ -9026,3 +9026,10 @@
 2026-12-22 11:36	claude/serene-goldberg-0yyn7f	ba8ab55	navntest	OK	21	lite	samtidig	
 2026-12-22 11:38	claude/serene-goldberg-0yyn7f	ba8ab55+	driftsplan2test	OK	109	lite	alene	
 2026-12-22 11:39	claude/serene-goldberg-0yyn7f	ba8ab55+	routetest	OK	49	lite	alene	
+2026-12-22 13:35	claude/serene-goldberg-0yyn7f	54ff2c669+	stedertest	OK	14	lite	samtidig	
+2026-12-22 13:35	claude/serene-goldberg-0yyn7f	54ff2c669+	harbourtest	OK	15	lite	samtidig	
+2026-12-22 13:36	claude/serene-goldberg-0yyn7f	54ff2c669+	wpchiptest	OK	10	lite	samtidig	
+2026-12-22 13:36	claude/serene-goldberg-0yyn7f	54ff2c669+	rutestopp	OK	7	lite	samtidig	
+2026-12-22 13:36	claude/serene-goldberg-0yyn7f	54ff2c669+	autonavtest	OK	32	lite	samtidig	
+2026-12-22 13:46	claude/serene-goldberg-0yyn7f	54ff2c669+	routetest	OK	44	lite	alene	
+2026-12-22 13:46	claude/serene-goldberg-0yyn7f	54ff2c669+	driftsplan2test	FEIL	86	lite	alene	FEIL S2 three strings stand at the end, and the catch was landed on day 2 and 3 [[['g2', 6], ['g3', 6]], [('2028-03-06', 9), ('2028-03-07', 243), ('2028-03-08',

@@ -662,7 +662,7 @@ Quotas for cod, haddock and saithe north of 62° N. The regulation as it stands 
   - 665 `sorConf(byc, codHold, q, acc)`
   - 674 `sorLanded(q, ok)`
 
-## `src/js/core/03e-rules.js` (678 linjer)
+## `src/js/core/03e-rules.js` (753 linjer)
 
 The rules along the coast (R2 of the rules plan, 05.10.2026). rulesAt() takes a place, a time, the boat's length, the gear and the
 
@@ -687,23 +687,24 @@ The rules along the coast (R2 of the rules plan, 05.10.2026). rulesAt() takes a 
   - 167 `ruZone(p)`
   - 168 `ruAt(id, p)`
   - 170 `ruLineName(ref)`
-  - 185 `kcQuota(ll)`
-  - 202 `ruSeaRules(c, q, ll, md, add)`
-  - 275 `rulesAt(q)`
-  - 533 `f26In(f, ll)`
-  - 553 `ruMeshNow()`
-  - 557 `ruBycWarn(k, pc)`
-  - 568 `ruByc(q)`
-  - 584 `ruBlockMsg(q)`
-  - 586 `ruMinSize(sp, p)`
-  - 591 `fjordLimits(p, H)`
-  - 619 `ruCtx()`
-  - 623 `ruNow()`
-  - 634 `ruLayerBlock(bx, by, q, budget, tail)`
-  - 648 `ruWpQ(w)`
-  - 653 `ruWpMsg(w)`
-  - 660 `ruOpenNear(p, q, maxKm)`
-  - 669 `ruTips()`
+  - 205 `ruSnvLokal(p, md, H, sp)`
+  - 225 `kcQuota(ll)`
+  - 242 `ruSeaRules(c, q, ll, md, add)`
+  - 316 `rulesAt(q)`
+  - 607 `f26In(f, ll)`
+  - 627 `ruMeshNow()`
+  - 631 `ruBycWarn(k, pc)`
+  - 642 `ruByc(q)`
+  - 658 `ruBlockMsg(q)`
+  - 660 `ruMinSize(sp, p)`
+  - 665 `fjordLimits(p, H)`
+  - 694 `ruCtx()`
+  - 698 `ruNow()`
+  - 709 `ruLayerBlock(bx, by, q, budget, tail)`
+  - 723 `ruWpQ(w)`
+  - 728 `ruWpMsg(w)`
+  - 735 `ruOpenNear(p, q, maxKm)`
+  - 744 `ruTips()`
 
 ## `src/js/core/03f-fiske.js` (497 linjer)
 
@@ -1261,7 +1262,7 @@ The boat's wake as one profile (issue #461, 08.12.2026): what the sea shader and
   - 48 `hullWay(b)`
   - 62 `slowWater(b, way, ca)`
 
-## `src/js/core/06-services.js` (397 linjer)
+## `src/js/core/06-services.js` (393 linjer)
 
 ---------- services behind the phone ----------
 
@@ -1293,9 +1294,9 @@ The boat's wake as one profile (issue #461, 08.12.2026): what the sea shader and
   - 323 `jobOk(j)`
   - 328 `queueJob(j)`
   - 337 `jobsDone()`
-  - 345 `shelterReturn(W, hsOver)`
-  - 375 `startReturn(auto, W, home, hsOver, opsKeep)`
-- **395** CORE END
+  - 343 `shelterReturn(W, hsOver)`
+  - 371 `startReturn(auto, W, home, hsOver, opsKeep)`
+- **391** CORE END
 
 ## `src/js/core/06b-coastports.js` (212 linjer)
 
@@ -1324,7 +1325,7 @@ the tackle shops and the yards along the coast: the other two places of trade (0
   - 36 `portServices(pt, berth)`
   - 44 `placesNear(p, kind, n = 3)`
 
-## `src/js/core/06d-plan-felles.js` (90 linjer)
+## `src/js/core/06d-plan-felles.js` (92 linjer)
 
 The plan's shared parts (Ø12 C, 08.11.2026). The old operations plan (23.10.2026: its engine and its page, DRIFTUI) was
 
@@ -1338,13 +1339,13 @@ The plan's shared parts (Ø12 C, 08.11.2026). The old operations plan (23.10.202
   - 42 `drFetch(o, pairs, vid)`
   - 54 `drWaiting()`
   - 66 `shelterBusy()`
-  - 71 `drLegsStale(o)`
-- **73** the crew: rested, and had enough (Driftsplan 2's limits, DRP2 in 06g-plan2.js)
-  - 75 `drFat()`
-  - 76 `drRested()`
-  - 77 `drTired()`
-- **81** a closed place at the hour H (Jonas 23.10.2026); o: {fields, jigs, rig, jig}. (plan2Check asks it; the quota is not the plan's
-  - 83 `drRulesWhy(o, H)`
+  - 73 `drLegsStale(o)`
+- **75** the crew: rested, and had enough (Driftsplan 2's limits, DRP2 in 06g-plan2.js)
+  - 77 `drFat()`
+  - 78 `drRested()`
+  - 79 `drTired()`
+- **83** a closed place at the hour H (Jonas 23.10.2026); o: {fields, jigs, rig, jig}. (plan2Check asks it; the quota is not the plan's
+  - 85 `drRulesWhy(o, H)`
 
 ## `src/js/core/06g-plan2.js` (535 linjer)
 
@@ -3029,7 +3030,7 @@ BANEN: THE WAY AS A TRAJECTORY SHE CAN SAIL (Autonav 2.0 F2, steg 142, 24.11.202
   - 150 `banePass(pl, b, g, Y, s)`
   - 161 `baneTick(pl, b, d, dt, o)`
 
-## `src/js/core/17c-plan.js` (675 linjer)
+## `src/js/core/17c-plan.js` (681 linjer)
 
 PLANLEGGEREN: THE WAY FOUND ON THE FIELD, AND CHECKED ON THE MAP (Autonav 2.0 F2, steg 142, 24.11.2026)
 
@@ -3057,7 +3058,9 @@ PLANLEGGEREN: THE WAY FOUND ON THE FIELD, AND CHECKED ON THE MAP (Autonav 2.0 F2
   - 660 `planHavn(bp, goal, L, B, free, o)`
   - 663 `planHavnRev(P)`
   - 667 `planInto(pl, R, i0, i1)`
-  - 674 `planOn()`
+  - 677 `planEdition(host, ch)`
+  - 678 `planChannel()`
+  - 680 `planOn()`
 
 ## `src/js/core/17d-styr.js` (342 linjer)
 

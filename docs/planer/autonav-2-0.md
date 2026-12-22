@@ -722,6 +722,14 @@ Alle sju ble som anbefalt. Det som ikke ble valgt, står med for sammenhengen.
 
 **Valg 12 (Jonas 22.12.2026): ingen utgraving.** «Jeg vil ikke at vi endrer verden med å drive med utgraving av renner og endring av ekte kartdata på den måten. Kanskje vi heller burde ha dybdedata med høyere oppløsning nært landmasser?» Valg 12 erstatter valg 5 («Tilpass havna») og «grav to» i valg 11. Alle elleve rennene, `renner.json`, `renner.py`, `planDig` og `farbDig` er tatt ut, og 3D graver ingenting. Trondheim verft og Sistranda verft beholder grensene i `innseiling.json`. Avsnittene under som handler om renner, er historie. Forslaget til bedre dybder står i `docs/planer/dybde-naer-land.md`.
 
+**Valg 13 (Jonas 22.12.2026): stengt for spillerne til den er ferdig.** «Ja flett, men vi må passe på at det ikke slippes ut til spillerne før autonav 2.0 er helt ferdig og trygt i 100% av alle tilfeller.» Koden kan ligge på arbeidsgrenen og bli med i et slipp, men ingen spiller kan slå den på.
+
+- **Låsen** er `planOn()` i `core/17c-plan.js`: `#autonav2` virker bare i testutgaven (merket `dsb-channel` = `test`, som `build.mjs` skriver) og på utviklernes egen maskin (`127.0.0.1`, `localhost`). Alle andre sider er stengt, også når utgaven er ukjent og når spillernes bygg prøves på `test.detstorebla.no/auto/`. Før 22.12 virket flagget også på detstorebla.no for den som skrev det i adressen.
+- **Vakta på låsen:** `tests/unit/autonavlaas.test.mjs`. Den kjøres før hver utrulling (`deploy.yml`), så en utrulling med åpen lås stopper. Testen endres bare med Jonas' ja.
+- **Holdt tilbake fra #800**, fordi det gjaldt alle spillere også uten flagget: den nye kaia på Skjeberg verft (commit `2f1e17139`; tas i 289) og søket etter ly per båt (commit `3b8279d39`; en feilretting som ikke trenger Autonav 2.0, venter på Jonas).
+- **Åpnes først når alt dette holder**, i steg 146 og med Jonas' ja: (1) hvert sted har vei ut og inn for båtene stedet tar (punkt 5 i 143), (2) 0 treff på hele kysten og på lista i begge motorene, (3) spillernes egne ruter er prøvd i full jakt, (4) regresjonen er grønn, og (5) Jonas har prøvd den på nettbrettet.
+- «100 % av alle tilfeller» kan ikke bevises for alt som kan skje; det som kan vises, er at alt som er målt, holder. Derfor åpnes det gradvis (valg 7), med gammel Autonav som vei tilbake.
+
 ## Antatt eller usikkert
 
 - ~~Hvorfor spillernes båter kommer under brudekk på Autonavs egne ruter (29 berøringer, tre bruer), er ikke forklart.~~ Forklart og gjenskapt i F0 (23.11.2026): «Det benken fant», punkt 1.

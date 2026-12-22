@@ -591,6 +591,8 @@ Planen: `docs/planer/autonav-2-0.md`, «Planleggeren (F2, steg 142)». Ingenting
 
 Planen: `docs/planer/autonav-2-0.md`, valg 10 og «Sjuende økt». Startmeldingen: `docs/planer/start/143.md`. **Bak flagget `#autonav2`**: uten det kaller ingenting i spillet planleggeren, og gammel Autonav seiler som før.
 
+**Låsen (valg 13, 22.12.2026; Jonas: «vi må passe på at det ikke slippes ut til spillerne før autonav 2.0 er helt ferdig og trygt»):** flagget virker bare i testutgaven (`dsb-channel` = `test`) og på `127.0.0.1` og `localhost` (`planOn`, `planEdition` og `planChannel` i `core/17c-plan.js`). Alle andre sider er stengt, også når utgaven er ukjent. `tests/unit/autonavlaas.test.mjs` holder låsen, og kjøres før hver utrulling. En plan som alt har en bane (`pl.b2`), seiles ferdig også der låsen er stengt; testutgaven har egen sky, så en slik plan når ikke spillerne av seg selv. Kravene for å åpne står i valg 13 i `docs/planer/autonav-2-0.md`.
+
 **Valget (Jonas 27.11.2026):** under Autonav følger båten banen nøyaktig i sted, kurs og fart, likt når spillet er åpent og lukket. Det planleggeren har kontrollert hele skroget langs, er det som seiles. Full fysikk (ror, propell, vindens skyv) gjelder når spilleren styrer selv, og der planen ikke har bane.
 
 **Hvem som flytter henne (`core/17d-styr.js`, `17b-bane.js`):**
@@ -638,7 +640,7 @@ Planen: `docs/planer/autonav-2-0.md`, valg 10 og «Sjuende økt». Startmeldinge
 - **Søkeretningen:** søket går fra den enden som ligger mest innestengt (kystavstanden, `PLAN.revM`), og veien snus.
 - **En kystlinje som går inn i et basseng,** måles bare der den er utenfor bassenget.
 
-**Testene:** `tests/unit/bane.test.mjs` (tikken, klokka, fartsgrensa langs banen, tåka), `styr.test.mjs` (planen på baner, ventingen, en vei igjen, vikeplikten i begge motorene), `plan.test.mjs` (regelen ved kaiplassen, taket), `farbar.test.mjs` (`d`), og `tests/autonav2.py` (med flagget ved Husøy: ut som bakgrunnstur, inn med båtmodellen; trenger `dist-vec/`). Dekningen langs kysten: `python3 tools/autonav/benk.py --alle [--hver n] --autonav ny --motor bakgrunn --uten-cpu --uten-fasit`.
+**Testene:** `tests/unit/bane.test.mjs` (tikken, klokka, fartsgrensa langs banen, tåka), `styr.test.mjs` (planen på baner, ventingen, en vei igjen, vikeplikten i begge motorene), `plan.test.mjs` (regelen ved kaiplassen, taket), `farbar.test.mjs` (`d`), `autonavlaas.test.mjs` (låsen), og `tests/autonav2.py` (med flagget ved Husøy: ut som bakgrunnstur, inn med båtmodellen; trenger `dist-vec/`). Dekningen langs kysten: `python3 tools/autonav/benk.py --alle [--hver n] --autonav ny --motor bakgrunn --uten-cpu --uten-fasit`.
 
 **Ikke bygd ennå:** rutepanelets varsler og den grå «Kast loss»-knappen følger ikke den rettede banen (valg 2 i kartplotteren); baner for turer som starter mens spillet er lukket (driftsplanen, retur).
 

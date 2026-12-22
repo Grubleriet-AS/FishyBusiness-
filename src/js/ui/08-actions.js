@@ -53,7 +53,7 @@ function doAct(el, checkedPlot){
   else if (act === 'clear') draftEdit(() => { S.draft = []; });
   else if (act === 'start'){
     if (!S.draft.length || !['port', 'idle'].includes(b.status)) return;
-    if (!tutAllow('start') || LEIA_BUSY) return;
+    if (!tutAllow('start') || planOn() && LEIA_BUSY) return;
     const plotted = planOn() && S.draft.some(w => w.leia || w.bane);
     if (plotted && (!checkedPlot || checkedPlot !== draftPlotCurrent())) return draftPlotStart(el, draftPlotCurrent());
     if (!el.dataset.ruok && !tutOn()){ const bad = S.draft.map((w, k) => [k, ruWpMsg(w)]).filter(x => x[1]);

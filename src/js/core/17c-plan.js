@@ -670,5 +670,11 @@ function planInto(pl, R, i0, i1){ const last = pl.wps[i1 - 1], n = R.pts.length,
   if (pl.unsafe){ const u = pl.unsafe[i1 - 1]; pl.unsafe.splice(i0, i1 - i0, ...pts.map((q, i) => i === n - 1 ? !!u && !R.bane : false)); }
   pl.wps.splice(i0, i1 - i0, ...pts); const Y = pl.b2 || (pl.b2 = {legs:[], at:-1, s:0}); for (const g of Y.legs) if (g.i0 >= i1) g.i0 += n - (i1 - i0);
   Y.legs.push({i0, n, q:B.Q.map(q => [+q[0].toFixed(2), +q[1].toFixed(2), +(q[2] || 0).toFixed(2), +(q[3] || 0).toFixed(2), +(q[4] || 0).toFixed(2), q[5] || 0]), kn:+(B.o.vmax / KN_MS).toFixed(2), end:B.o.end !== false, type:B.o.type}); Y.len = pl.wps.length; return pl; }
-// whether the new Autonav is the one that sails: #autonav2 in the address (and what the bench sets)
-function planOn(){ if (PLAN.on == null){ PLAN.on = false; try { PLAN.on = /[#&,]autonav2\b/.test(location.hash); } catch (e){} } return PLAN.on; }
+// The lock (Jonas 22.12.2026: «vi må passe på at det ikke slippes ut til spillerne før autonav 2.0 er helt ferdig og trygt»;
+// docs/planer/autonav-2-0.md, valg 13): the new Autonav can be tried in the test edition (the channel build.mjs writes in the page) and
+// in a build opened on one's own machine. Every other page is the players' and is shut whatever its address says, also when the
+// edition is not known. Opened only with Jonas' yes (steg 146); tests/unit/autonavlaas.test.mjs holds it.
+function planEdition(host, ch){ return ch === 'test' || host === '127.0.0.1' || host === 'localhost'; }
+function planChannel(){ const m = document.querySelector('meta[name=dsb-channel]'); return m ? m.content : ''; }
+// whether the new Autonav is the one that sails: #autonav2 in the address, where the lock is open (and what the bench sets)
+function planOn(){ if (PLAN.on == null){ PLAN.on = false; try { PLAN.on = /[#&,]autonav2\b/.test(location.hash) && planEdition(location.hostname, planChannel()); } catch (e){} } return PLAN.on; }
