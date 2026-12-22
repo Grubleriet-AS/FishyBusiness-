@@ -8,9 +8,9 @@ Jonas 11.12.2026: «Jeg kjøpte et domene i går som heter "thecoldbluegame.com"
 
 ### Invitasjon på engelsk
 
-> Your father left you his old fishing boat on Norway’s coast. Can you land your first catch in Botnhamn?
+> Your father left you his old fishing boat on Norway’s coast. Can you bring home your first catch?
 >
-> We’re inviting a few players to try The Cold Blue in English. You’ll share the water with players in Norway. Set out from Vangshamn, follow “First trip” and see what you earn at the dock.
+> We’re inviting a few players to try The Cold Blue in English. You’ll fish alongside players in Norway. Choose a home port, follow the guide out to the fishing grounds and see what your catch earns you at the dock.
 >
 > Play free in your browser at https://thecoldbluegame.com/
 >

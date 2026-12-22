@@ -10,6 +10,14 @@ Jonas 22.12.2026 «Jobb videre med den utenlanske lanseringen av the cold blue. 
 
 ## Hva prøven dekker
 
-På publisert utgave var bunnlenkene norske. Under første tur i en lokal kopi av .com kom det også et norsk tips mens kartet ble lastet. De nye sjekkene fant begge feil før retting. Turen i kartvisning bruker samme veiledning og språksøk som `tests/engelsk10.py` med `no3d` lagt til i nettadressen lokalt. 3D-prøven med programvaregrafikk ble avbrutt etter at båten var kommet til fiskefeltet. Ikke prøvd på iPhone. Se etter rapporter fra iOS i feillista etter deling.
+På publisert utgave var bunnlenkene norske. Under første tur i en lokal kopi av .com kom det også et norsk tips mens kartet ble lastet. De nye sjekkene fant begge feil før retting. Turen i kartvisning bruker samme veiledning og språksøk som `tests/engelsk10.py` med `no3d` lagt til i nettadressen lokalt. Både stående og liggende fullførte vi turen fra Vangshamn til levering i Botnhamn i kartvisning etter rettingen. Språksøket fant ingen uventede norske ord i de to rundene. Testen velger Vangshamn uttrykkelig. En ny spiller velger selv hjemhavn, og spillet kan foreslå andre steder (`src/js/ui/08c-start.js`). Leveringsstedet avhenger av valget. 3D-prøven med programvaregrafikk ble avbrutt etter at båten var kommet til fiskefeltet. Ikke prøvd på iPhone. Se etter rapporter fra iOS i feillista etter deling.
 
 En lokal prøve med testdoblene fra `tests/cloudtest.py` sjekket engelsk innlogging, vilkår og personvern, ingen statistikk før samtykke og én start med `site=com` og `lang=en` etter samtykke. `node tests/unit/run.mjs kasse` dekker engelsk kasse og retur til .com. Verken dette eller de målte kjøpene på .no bekrefter et virkelig kjøp på .com eller ordlyden i e-posten fra Link. Bruk [prøven på nettbrettet](../spill-dette/236.md) for å sjekke ekte innlogging, lagring og en eksisterende kvittering.
+
+## Kontroller fra 236
+
+Disse prøvene fra #693 er ikke bekreftet i denne runden. Bruk testadressen og prøvekontoer.
+
+- I Innstillinger → Spill velger du Norge under «Flagg på topplista». Se at flagget vises ved båten, og at «Ikke vis flagg» fjerner det.
+- Prøv ordfilteret i puben. Et engelsk skjellsord skal stoppes, mens «cockpit» skal slippe gjennom.
+- I Admin → Trakt velger du thecoldbluegame.com og engelsk. Starter fra før 14. desember 2026 har ukjent adresse.
