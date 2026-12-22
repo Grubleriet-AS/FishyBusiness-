@@ -726,7 +726,7 @@ Alle sju ble som anbefalt. Det som ikke ble valgt, står med for sammenhengen.
 
 - **Låsen** er `planOn()` i `core/17c-plan.js`: `#autonav2` virker bare i testutgaven (merket `dsb-channel` = `test`, som `build.mjs` skriver) og på utviklernes egen maskin (`127.0.0.1`, `localhost`). Alle andre sider er stengt, også når utgaven er ukjent og når spillernes bygg prøves på `test.detstorebla.no/auto/`. Før 22.12 virket flagget også på detstorebla.no for den som skrev det i adressen.
 - **Vakta på låsen:** `tests/unit/autonavlaas.test.mjs`. Den kjøres før hver utrulling (`deploy.yml`), så en utrulling med åpen lås stopper. Testen endres bare med Jonas' ja.
-- **Holdt tilbake fra #800**, fordi det gjaldt alle spillere også uten flagget: den nye kaia på Skjeberg verft (commit `2f1e17139`; tas i 289) og søket etter ly per båt (commit `3b8279d39`; en feilretting som ikke trenger Autonav 2.0, venter på Jonas).
+- **Holdt tilbake fra #800**, fordi det gjaldt alle spillere også uten flagget: den nye kaia på Skjeberg verft (commit `2f1e17139`; tas i 289) og søket etter ly per båt (en feilretting som ikke trenger Autonav 2.0; gikk ut for seg selv etter Jonas' ja 22.12.2026).
 - **Åpnes først når alt dette holder**, i steg 146 og med Jonas' ja: (1) hvert sted har vei ut og inn for båtene stedet tar (punkt 5 i 143), (2) 0 treff på hele kysten og på lista i begge motorene, (3) spillernes egne ruter er prøvd i full jakt, (4) regresjonen er grønn, og (5) Jonas har prøvd den på nettbrettet.
 - «100 % av alle tilfeller» kan ikke bevises for alt som kan skje; det som kan vises, er at alt som er målt, holder. Derfor åpnes det gradvis (valg 7), med gammel Autonav som vei tilbake.
 
