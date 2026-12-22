@@ -141,3 +141,82 @@ const JULA_VHF = [
   [JULA.trips[0].ms, 60000, 'Ukjent ekko i 480 knop, kurs sør. Ni trekkdyr, én rød lanterne i baugen. Se mot nord.', 'Unknown echo at 480 knots, course south. Nine draught animals, one red light at the bow. Look to the north.']
 ];
 const julaVhf = (a, b) => JULA.off ? [] : JULA_VHF.filter(q => b >= q[0] && b < q[0] + q[1] && !(a >= q[0]));
+
+// ---- what he drops, where he hides, and the hats (steg 295, Jonas 22.12.2026: «Kjør på med pakke 2») ----
+// The parcels: from a trip's nearest moment till the next one there are parcels in the sea along the whole coast, at the same places for
+// every player, and far between (Jonas 22.12.2026: «Sørg for at tettheten mellom pakkene ikke er så tett … folk må ut å seile»): one to a cell of
+// JULP.cell km, kept «edge» of the cell from its sides so no two lie close, at least «shore» km from land and «havn» km from a harbour. The chart
+// shows those within «see» km. A boat that comes within «r» m takes one aboard; each player has at most «max» of a trip's, and the rest lie there for the
+// others. What has been taken is in the save, S.jul = {i: the trip, p: [the cells taken of it], r: the trip the radio has told of, d: the day he was
+// last found (and the harbour, at), n: how many days he has been found, h: the day the radio last told of him}; a game without it has taken nothing.
+const JULP = {cell:20, edge:0.15, shore:0.5, havn:4, r:60, max:3, see:40, spread:14};
+const julaHar = i => S.jul && S.jul.i === i && Array.isArray(S.jul.p) ? S.jul.p : [];
+const julaSt = () => S.jul && typeof S.jul === 'object' ? S.jul : (S.jul = {});
+// the trip whose parcels are out at ms (the first are in the air a few seconds before he is at his nearest), or -1
+function julaTur(ms = julaMs()){ let i = -1; if (julaOn(ms)) JULA.trips.forEach((q, k) => { if (ms >= q.ms + (JULA.lead - JULP.spread / 2 - 8) * 1000) i = k; }); return i; }
+const JULPM = new Map();   // a cell's parcel (or null: no water for one there), kept, for the chart and the 3D view ask every second
+// open water for a parcel, by the national core's coast alone (200 m; it is in from the start, so the chart has them 40 km off with no map to
+// fetch), hence the wide berth; null before the core is in
+const julaVann = p => !farL('land', p) || !farL('dc', p) ? null : !isLandFar(p) && coastDistFar(p) >= JULP.shore && !julaHavn(p, JULP.havn * 1000);
+function julaCelle(i, cx, cy){
+  const id = i + ':' + cx + ':' + cy; if (JULPM.has(id)) return JULPM.get(id); let q = null; const s = Math.imul(i + 1, 7919);
+  const at = u => JULP.edge + u * (1 - 2 * JULP.edge);
+  for (let k = 0; k < 24 && !q; k++){ const p = {x:(cx + at(h2(cx * 31 + s + k, cy * 17 + 3))) * JULP.cell, y:(cy + at(h2(cy * 31 + s + k, cx * 17 + 5))) * JULP.cell}; let ok = null;
+    try { ok = julaVann(p); } catch (e){} if (ok === null) return null;   // (the map is on its way)
+    if (ok) q = {id, i, p, land:JULA.trips[i].ms + (JULA.lead + (h2(cx * 7 + s, cy * 13) - 0.5) * JULP.spread) * 1000, k:Math.floor(h2(cx + s, cy) * 3)}; }
+  if (JULPM.size > 900) JULPM.clear(); JULPM.set(id, q); return q;
+}
+// the parcels left for this player within R km of p: {id, i, p, land: when it is down on the sea (ms), k: its paper}
+function julaPakker(ms, p, R){
+  const i = julaTur(ms), out = [], C = JULP.cell; if (i < 0 || !p) return out; const got = julaHar(i); if (got.length >= JULP.max) return out;
+  for (let cy = Math.floor((p.y - R) / C); cy <= Math.floor((p.y + R) / C); cy++) for (let cx = Math.floor((p.x - R) / C); cx <= Math.floor((p.x + R) / C); cx++){
+    const q = julaCelle(i, cx, cy); if (q && dist(q.p, p) <= R && !got.includes(q.id)) out.push(q); }
+  return out;
+}
+// the one a boat L m long has come to on her way from a to b (km), or null
+function julaVed(ms, a, b, L = 10){
+  const r = (JULP.r + L / 2) / 1000, dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy;
+  return julaPakker(ms, b, r + Math.sqrt(l2)).find(q => { if (ms < q.land) return false; const u = l2 ? clamp(((q.p.x - a.x) * dx + (q.p.y - a.y) * dy) / l2, 0, 1) : 0; return dist(q.p, {x:a.x + dx * u, y:a.y + dy * u}) <= r; }) || null;
+}
+// what is in it: ice, bait or fuel, of what there is room for aboard (a fifth of the ice bin, 15 kg of bait, a tenth of the tank, and never more
+// than a small boat can use); gingerbread when nothing has room. Drawn from the key, so opening it again gives the same. {k, n, bait, t:[no, en]}
+function julaGave(key){
+  const b = S.boat, pg = S.pgear || {}, ice = (BOAT.iceCap || 0) - (b.ice || 0), fuel = (BOAT.fuelCap || 0) - (b.fuel || 0), any = o => Object.values(o || {}).some(q => (q && typeof q === 'object' ? q.n : q) > 0), L = [];
+  if (ice >= 10) L.push({k:'is', n:Math.round(Math.min(ice, clamp(BOAT.iceCap * 0.2, 30, 300)))});
+  if (fuel >= 5) L.push({k:'diesel', n:Math.round(Math.min(fuel, clamp(BOAT.fuelCap * 0.1, 10, 120)))});
+  if (any(pg.lines) || any(pg.pots)) L.push({k:'agn', n:15, bait:BAITS[pg.baitPref] ? pg.baitPref : 'makrell'});
+  const g = L.length ? L[hashStr(key) % L.length] : {k:'kake', n:0}, B = BAITS[g.bait];
+  g.t = g.k === 'is' ? [g.n + ' kg is', g.n + ' kg of ice'] : g.k === 'diesel' ? [g.n + (BOAT.diesel ? ' liter diesel' : ' liter bensin'), g.n + (BOAT.diesel ? ' litres of diesel' : ' litres of petrol')]
+    : g.k === 'agn' ? [g.n + ' kg ' + B.no.toLowerCase() + ' til agn', g.n + ' kg of ' + B.en.toLowerCase() + ' for bait'] : ['pepperkaker til alle om bord', 'gingerbread for all on board'];
+  return g;
+}
+function julaGi(g){
+  const b = S.boat; if (g.k === 'is') b.ice = Math.min(BOAT.iceCap, (b.ice || 0) + g.n); else if (g.k === 'diesel') fuelAdd(b, Math.min(g.n, BOAT.fuelCap - (b.fuel || 0)), 0);
+  else if (g.k === 'agn'){ const B = baitOf(S.pgear); B[g.bait] = (B[g.bait] || 0) + g.n; } return g;
+}
+// a parcel taken aboard: the gift, or null when it is gone already or the trip's three are taken
+function julaTa(q){
+  const got = julaHar(q.i).slice(); if (got.includes(q.id) || got.length >= JULP.max || q.i !== julaTur()) return null;
+  got.push(q.id); Object.assign(julaSt(), {i:q.i, p:got}); return julaGi(julaGave('jp' + q.id));
+}
+// Santa's helper, the nisse: in every harbour (a unit's place id at p, km) one hides, at a new place each Norwegian day: on a roof, on the quay or at the
+// top of a lighthouse within 4 km; found by a tap on him in the 3D view, which picks the roof (view3d/22-docks-air.js). Once a day, wherever it is
+// the harbours he hides in: the units (01-world.js UNITA) and the quays without one (07-harbours.js QUAYS, Finnsnes), in a unit's frame {id, o, u, n; q: the quay's face};
+// the nearest within R m of p (km)
+const JULH = {n:-1, l:[]};
+function julaHavn(p, R = 2000){
+  if (JULH.n !== UNITA.length){ JULH.n = UNITA.length; JULH.l = UNITA.concat(Object.keys(QUAYS).filter(k => !UNITS[k] && QUAYS[k].main).map(k => { const f = quayFace(k, 'main'); return {id:k, o:[f.x, f.z], u:[f.ux, f.uz], n:[f.nx, f.nz], q:f}; })); }
+  let U = null, bd = R; for (const q of JULH.l){ const d = Math.hypot(q.o[0] - p.x * 1000, q.o[1] - p.y * 1000); if (d < bd){ bd = d; U = q; } } return U;
+}
+const julaDag = (ms = julaMs()) => new Date(ms + 3600000).toISOString().slice(0, 10);
+function julaNisse(id, p, ms = julaMs()){
+  if (!julaOn(ms)) return null; const J = S.jul || {}, day = julaDag(ms), dn = Math.floor((ms + 3600000) / 864e5); if (J.d === day && J.at !== id) return null;   // (found today: he is where he was found, and nowhere else)
+  let k = ['tak', 'brygge', 'fyr'][(hashStr(id) + dn) % 3], f = null;
+  if (k === 'fyr'){ let bd = 4; for (const q of FYR || []){ const d = Math.hypot(q[0] - p.x, q[1] - p.y); if (d < bd){ bd = d; f = q; } } if (!f) k = 'tak'; }
+  return {id, day, k, f, r:hashStr(day + '|' + id), found:J.d === day};
+}
+// he is found: the day's gift, or null when it has been given
+function julaFant(N){ const J = julaSt(); if (!N || J.d === N.day || N.day !== julaDag()) return null; J.d = N.day; J.at = N.id; J.n = (J.n || 0) + 1; return julaGi(julaGave('jn' + N.day + N.id)); }
+// the look with a red hat for everyone aboard in Christmas, his own back after (S.settings.jlue false: off, in the wardrobe). Only drawn: what is
+// saved and what the others are sent is the look as it is
+const julaLook = l => !l || typeof l !== 'object' || !julaOn() || (S.settings || {}).jlue === false ? l : Object.assign({}, l, {ht:'nisse', hk:null});
