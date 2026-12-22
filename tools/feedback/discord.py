@@ -18,7 +18,7 @@ rule that needs no model, and refuses a report where a hit of that rule is not a
                                                              07 Norwegian time also yesterday (hent). Prints DISCORD VAKT {…} and,
                                                              in that hour, DISCORD {…}
     python3 tools/feedback/discord.py hent --dato 2026-12-20 --out DIR
-                                                             a whole Norwegian day from the channels for reports and wishes (KANALER), to
+                                                             a whole Norwegian day from the channels that are read (KANALER), to
                                                              DIR/discord-2026-12-20.json, with the hits of the rule
     python3 tools/feedback/discord.py vakt --out DIR         the previous clock hour, the rule only: the channels it hit in, to DIR/discord-vakt.json
     python3 tools/feedback/discord.py rapport --funn FUNN.json --fra DIR/discord-2026-12-20.json --out RAPPORT.md
@@ -51,9 +51,9 @@ SAID = (0, 19)                               # an ordinary message and a reply; 
 STAFF_BITS = 0x8 | 0x20 | 0x2000 | 0x2 | 0x4 | (1 << 40)   # administrator, manage server, manage messages, kick, ban, time out
 MORNING = 7                                  # the hour (Norwegian time) the day before is read, as dagsmelding.py --bare-morgen
 STOP_SEV = 4                                 # the severity from which a finding stops the game (notatskjema.SEV_TEXT)
-# Only the channels made for reports and wishes are read: no more than the task needs. DISCORD_KANALER=a,b reads others, and
-# widening this list is a choice Jonas makes (general talk is not read until the use is settled, docs/planer/discord-lytting.md).
-KANALER = ('feil-og-hjelp', 'forslag-og-ønsker')
+# The channels Jonas chose 22.12.2026 («Den må lese: #feil-og-hjelp, #forslag-og-ønsker, #triks-og-tips, #generell-chat»; before: only
+# the two for reports and wishes). DISCORD_KANALER=a,b reads others for one run; widening this list is a choice Jonas makes.
+KANALER = ('feil-og-hjelp', 'forslag-og-ønsker', 'triks-og-tips', 'generell-chat')
 
 # The rule that needs no model: words and patterns a player uses when the game has stopped for them. It errs on the side of a hit: a
 # hit only means that the message must be accounted for (a finding, or a reason why not), never that it is a finding. Norwegian with
@@ -422,8 +422,11 @@ def selftest():
         api = closed
         eq('en kanal boten ikke slipper inn i, er None og stopper ikke resten', messages('7', a, b), None)
         api = lambda path: [{'id': '5', 'type': 0, 'name': 'generell-chat', 'position': 0}, {'id': '6', 'type': 0, 'name': 'feil-og-hjelp', 'position': 2},
-                            {'id': '7', 'type': 0, 'name': 'forslag-og-ønsker', 'position': 1}, {'id': '8', 'type': 2, 'name': 'feil-og-hjelp'}]
-        eq('bare kanalene for feil og ønsker leses', (channels('1'), channels('1', ('generell-chat',))), ([('7', 'forslag-og-ønsker'), ('6', 'feil-og-hjelp')], [('5', 'generell-chat')]))
+                            {'id': '7', 'type': 0, 'name': 'forslag-og-ønsker', 'position': 1}, {'id': '8', 'type': 2, 'name': 'feil-og-hjelp'},
+                            {'id': '9', 'type': 0, 'name': 'spillbilder', 'position': 3}, {'id': '10', 'type': 0, 'name': 'triks-og-tips', 'position': 4},
+                            {'id': '11', 'type': 5, 'name': 'nyheter', 'position': 5}]
+        eq('bare de fire kanalene Jonas valgte, leses', (channels('1'), channels('1', ('spillbilder',))),
+           ([('5', 'generell-chat'), ('7', 'forslag-og-ønsker'), ('6', 'feil-og-hjelp'), ('10', 'triks-og-tips')], [('9', 'spillbilder')]))
         api = lambda path: [{'id': '1'}, {'id': '2'}]
         try: guild(); two = 'ingen feil'
         except Stop as e: two = 'stoppet'

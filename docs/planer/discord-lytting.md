@@ -1,6 +1,25 @@
 # Discord-lyttingen: Discord som en kilde til i tilbakemeldingssystemet
 
-Status: **revidert 21.12.2026 etter Codex' gjennomgang, venter på Jonas' valg** (nederst). **Fra 21.12.2026 er dette delplanen for fase F i den samlede planen `spilleroppfolging.md`** (spilleroppfølgingen, tilbakemeldingene og Discord under ett tak): Discord kommer sist der, etter at de egne spillerne har fått bedre oppfølging. Bygd: verktøyet `tools/feedback/discord.py`, prøvd bare på oppdiktede eksempler. Ingenting leser Discord av seg selv, og rutinen er ikke endret.
+Status: **slått på av Jonas 22.12.2026** («Greit, la oss bare si at alt er avklart og greit. Vi må få dette i gang», og «Den må lese: #feil-og-hjelp, #forslag-og-ønsker, #triks-og-tips, #generell-chat»). Fase 0 er dermed avgjort av ham, ikke gjennomført punkt for punkt: se «Slått på 22.12.2026» under for hva som er gjort, og hva som fortsatt ikke er det. Før det: revidert 21.12.2026 etter Codex' gjennomgang. **Fra 21.12.2026 er dette delplanen for fase F i den samlede planen `spilleroppfolging.md`** (spilleroppfølgingen, tilbakemeldingene og Discord under ett tak): Discord kommer sist der, etter at de egne spillerne har fått bedre oppfølging. Bygd: verktøyet `tools/feedback/discord.py` og punktet i `tools/feilretting/RUTINE.md` (punkt 2, «Discord først, hver kjøring»), som Driften følger fra PR #903 er flettet.
+
+## Slått på 22.12.2026
+
+**Gjort:**
+
+- **Kanalene:** de fire Jonas nevnte (`KANALER` i `discord.py`). #regler, #nyheter og #spillbilder leses ikke.
+- **Første lesing av ekte meldinger:** 13.–21.12.2026, 854 meldinger i de fire kanalene, lest av økta. Rapportene for 20. og 21.12 er laget og kontrollert av verktøyet (`rapport`: skjemaet, egne ord, hvert regeltreff gjort rede for); resten av uka er oppsummert for hånd til Jonas. Filene lå utenfor git og er borte med økta.
+- **Rutinen:** hver time vakta (regelen uten modell; modellen leser bare timen der den slo til), og i timen 07 gårsdagen sortert til funn og sendt som egen rapport til /admin (Agent-fana) med `agent.py run`. Et funn med alvor 4 eller 5 fra vakta sendes med en gang og står først i varselet til Jonas.
+- **Opplysningen til spillerne:** delen «Det du skriver på Discord-serveren vår» i `src/legal/personvern.html` og `privacy.html`, med et kort øverst og et patchnotat. Går ut med Jonas' klikk og neste slipp.
+
+**Ikke gjort, og hvem som har det:**
+
+- **Avtalen med Anthropic** (Jonas): kontoen har Ultra, et personlig abonnement uten databehandleravtale. Personvernerklæringen sier fortsatt at Anthropic er databehandler med avtale; det blir sant først med Team-abonnementet (se `spilleroppfolging.md`, «Avtalen med Anthropic»). Bryteren for trening i kontoinnstillingene ser bare Jonas; med den på kan innholdet brukes til trening, som Discords vilkår (punkt 21 etter Codex) ikke tillater for meldingsinnhold.
+- **Linja i #regler** (Jonas): boten skriver ikke på Discord, så Jonas legger den ut selv. Teksten fikk han i økta 22.12.
+- **Discords vilkår er ikke lest i kilden** av noen økt (siden slipper ikke inn automatiske lesere).
+- **Interesseavveiningen er ikke skrevet ned** som eget dokument. Det som står i personvernerklæringen (formålet, hva som ikke gjøres), er det nærmeste.
+- **Slettefristen:** rapportene i /admin har ingen automatisk sletting, og erklæringen sier det. En frist krever en migrering.
+- **Målingen** (50 blinde merker) er ikke gjort. Hvor ofte modellen overser en kritisk melding, er ikke kjent; regelen uten modell er nettet under.
+- **Bildene leses ikke.** I uka som ble lest, sto flere feil bare i et skjermbilde.
 
 ## Hva Jonas ba om (21.12.2026)
 
@@ -16,7 +35,7 @@ Jonas la fram planen for Codex (21.12.2026), som hadde lest Discords vilkår for
 - **Rangeringen av spillere er tatt ut**, også i skygge og som håndført liste. Discord Developer Policy punkt 16 (etter Codex): «Do not use API Data to: profile Discord users, their identities, or their relationships with other users.» Den første planen anbefalte en treffsikkerhet per spiller før vilkårene var lest; det var feil rekkefølge.
 - **I stedet: dokumentasjonen per funn** (under). Den gir det Jonas var ute etter, og en ny spiller som finner en kritisk feil, veier like mye som en gammel.
 - **Fase 0 er ny:** vilkårene, personvernet og beskjeden til spillerne kommer før noe leser ekte meldinger fast.
-- **Bare kanalene for feil og ønsker leses** til bruken av generell prat er avklart (punkt 15 og 20 etter Codex: bare det oppgaven trenger, ingen datautvinning).
+- **Bare kanalene for feil og ønsker leses** til bruken av generell prat er avklart (punkt 15 og 20 etter Codex: bare det oppgaven trenger, ingen datautvinning). *Endret 22.12.2026: Jonas valgte fire kanaler, også #triks-og-tips og #generell-chat.*
 - **Discord er en kilde til, ikke et eget system.** Sakene, skjemaet, vekten, Feilrettingen og rapportene finnes; Discord kobles på dem.
 
 ## Hva som finnes fra før
@@ -91,7 +110,7 @@ Alt her er `hoy` i `tools/ci/risiko.py` og går ut med Jonas' ja.
 ### Fase 1: Lytteren (ingen database)
 
 - **Bygd:** `tools/feedback/discord.py` med `hent` (et norsk døgn), `vakt` (forrige time, regelen), `rapport` (sjekker funnene og skriver rapporten), `merk` og `maal` (målingen), og selvtesten.
-- **Gjenstår, og venter på fase 0:** punktet i `tools/feilretting/RUTINE.md`, prøvekjøringen på et ekte døgn, og målingen.
+- **Gjort 22.12.2026:** punktet i `tools/feilretting/RUTINE.md` og kjøringen på ekte døgn. **Gjenstår:** målingen.
 - **Målingen:** 50 blinde merker først, så 300–500 med et eget utvalg kjente kritiske feil. Det som måles: kritiske feil modellen overser, falske alarmer, dialekt og ironi, sammenslåing av like, og misforståelse mot feil.
 
 ### Fase 2: Inn i sakene
@@ -115,7 +134,7 @@ Alt her er `hoy` i `tools/ci/risiko.py` og går ut med Jonas' ja.
 
 Rundt 250 meldinger på ni døgn i de to kanalene, altså noen tusen tegn i døgnet. Sorteringen gjøres av økta Driften alt kjører hver time; det er ingen egen API-nøkkel og ingen egen regning. Etter API-pris ville det vært noen få kroner i måneden.
 
-## Valgene (venter på Jonas)
+## Valgene (V2 avgjort av Jonas 22.12.2026: ekte meldinger nå, fire kanaler; V1 og V3 som anbefalt)
 
 - **V1. Rangeringen.** A (anbefalt): dokumentasjon per funn, ingen rangering av spillere. *Hvorfor:* vilkårene, og fordi den treffer bedre.
 - **V2. Ekte meldinger.** A (anbefalt): fase 0 først, og bare de to kanalene. B: prøvekjør på ekte døgn nå. *Hvorfor A:* fase 0 er liten, og beskjeden til spillerne skal uansett ut.
@@ -135,4 +154,4 @@ Rundt 250 meldinger på ni døgn i de to kanalene, altså noen tusen tegn i døg
 - Ingen bot som svarer, reagerer eller skriver på Discord.
 - Ingen rangering eller profil av en Discord-bruker, og ingen kobling til spillkontoen.
 - Ingen kodeendring eller utrulling som følge av en Discord-melding alene.
-- Ingen lesing av generell prat før Jonas har avklart det.
+- Ingen lesing av andre kanaler enn de fire Jonas valgte 22.12.2026.
