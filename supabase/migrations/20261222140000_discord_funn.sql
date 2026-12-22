@@ -128,7 +128,8 @@ language plpgsql security definer set search_path = public as $$
 declare f jsonb; k text; v jsonb; fid bigint; nye int := 0; vokst int := 0; moved int; rank jsonb := '{"svak": 1, "middels": 2, "sterk": 3}';
 begin
   if funn is null or jsonb_typeof(funn) <> 'array' then raise exception 'funn must be an array'; end if;
-  if jsonb_array_length(funn) > 100 then raise exception 'more than 100 findings in one call'; end if;
+  -- (one reading is up to 150 messages in each of four channels, and each can be a finding of its own: PUT_MAX in discord.py)
+  if jsonb_array_length(funn) > 1000 then raise exception 'more than 1000 findings in one call'; end if;
   if les is null or jsonb_typeof(les) <> 'object' then raise exception 'les must be an object'; end if;
   for k, v in select * from jsonb_each(les) loop
     if k !~ '^[0-9]{5,25}$' or coalesce(v->>'til', '') !~ '^[0-9]{5,25}$' or (v->>'fra' is not null and v->>'fra' !~ '^[0-9]{5,25}$') then

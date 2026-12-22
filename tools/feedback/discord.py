@@ -73,6 +73,8 @@ STOP_SEV = 4                                 # the severity from which a finding
 # the two for reports and wishes). DISCORD_KANALER=a,b reads others for one run; widening this list is a choice Jonas makes.
 KANALER = ('feil-og-hjelp', 'forslag-og-ønsker', 'triks-og-tips', 'generell-chat')
 PER_CHANNEL = 150                            # the messages of one channel in one reading; the rest wait an hour, the bookmark at the last one read
+PUT_MAX = 1000                               # the findings the database takes in one storing (agent_discord_put). A full reading is
+                                             # PER_CHANNEL messages in each channel, and each can be a finding of its own: it must fit
 FIRST_HOURS = 24                             # a channel with no bookmark yet is read from this far back
 OPEN_DAYS = 14                               # the findings the model matches the new messages against: the ones that grew this lately
 DOK = ('svak', 'middels')                    # what the model may say of the documentation; «sterk» needs the error list (fase 2b)
@@ -467,6 +469,7 @@ def check(funn, d, lager=False):
     the findings go to the store, where one may name the open finding it is more of (id) and how well it is documented (dok)."""
     if not isinstance(funn, dict) or not isinstance(funn.get('funn'), list): return ['fila må være {"funn": [...], "ikke_funn": {...}}']
     by = {r['id']: r for r in d['meldinger']}; err = []; used = set()
+    if lager and len(funn['funn']) > PUT_MAX: return ['%d funn: høyst %d kan lagres i én lagring. Slå sammen det som er samme sak' % (len(funn['funn']), PUT_MAX)]
     for k, f in enumerate(funn['funn'], 1):
         if not isinstance(f, dict): err.append('funn %d: ikke et objekt' % k); continue
         ids = f.get('meldinger')
@@ -767,6 +770,9 @@ def selftest():
             f2 = {'type': 'ønske', 'omraade': 'knapper og skjerm', 'alvor': 1, 'kort': 'En knapp som fyller inn det meste', 'meldinger': [ids[3]], 'id': 41, 'dok': 'middels'}
             eq('lagringen tar «id» og «dok», rapporten gjør ikke', (check({'funn': [f1, f2]}, dn, lager=True), len(check({'funn': [f1, f2]}, dn))), ([], 1))
             eq('et funn som vokser, må peke på et funn lageret kjenner', [e[8:12] for e in check({'funn': [f1, dict(f2, id=43)]}, dn, lager=True)], ['«id»'])
+            alle = {'funn': [dict(f1, meldinger=[i]) for i in ids] * (PUT_MAX // len(ids)), 'ikke_funn': {}}
+            eq('en full lesing der hver melding er sitt eget funn, får plass i én lagring, og flere funn enn databasen tar, nektes med grunnen',
+               (PER_CHANNEL * len(KANALER) <= PUT_MAX, check(alle, dn, lager=True), [e[:9] for e in check(dict(alle, funn=alle['funn'] + [f1]), dn, lager=True)]), (True, [], ['%d funn' % (PUT_MAX + 1)]))
             eq('«sterk» er ikke modellens å sette', [e[8:13] for e in check({'funn': [dict(f1, dok='sterk'), f2]}, dn, lager=True)], ['«dok»'])
             its = items({'funn': [f1, f2]}, dn)
             eq('det som lagres: tellingen uten stabens svar, første melding for et nytt funn, bare nummeret for et som vokser',
