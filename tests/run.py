@@ -486,6 +486,11 @@ for _f in ('src/js/core/03t-tilbud.js', 'src/js/ui/10ia-romjul.js', 'src/js/ui/1
     COVER[_f] = COVER.get(_f, []) + ['romjultest']
 # (one starter pack per account, 21.12.2026: what a request for its page gets, and the database's own lock in sqltest's «Startpakken:» lines)
 COVER['supabase/functions/_shared/forstekjop.mjs'] = ['unit']; COVER['tests/unit/forstekjop.test.mjs'] = ['unit']
+# steg 271 (22.12.2026): juleflagget, the flag won with six hatches: the card and the paint shop in romjultest, the database's trigger,
+# the accounts that had six already and what the others are sent in sqltest's «Juleflagget:» lines, and the flag on the boats in 3D
+D3 += ['julflagg3d']; COVER['tests/julflagg3d.py'] = ['julflagg3d']; COVER['supabase/migrations/20261222100000_juleflagg.sql'] = ['sqltest']
+for _f in ('src/js/ui/10j-paint.js', 'src/js/vessel3d.js'): COVER[_f] = COVER.get(_f, []) + ['romjultest', 'julflagg3d']
+COVER['src/js/view3d/13-instruments.js'] = COVER.get('src/js/view3d/13-instruments.js', []) + ['julflagg3d']
 for _f in ('src/js/deckcrew.js', 'src/js/view3d/08-plants.js', 'src/js/view3d/20-trawl-seine.js'):
     COVER[_f] = COVER.get(_f, []) + ['fotgli']
 

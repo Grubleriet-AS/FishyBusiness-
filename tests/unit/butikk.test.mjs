@@ -77,7 +77,19 @@ export default function (t){
     t.eq(Object.keys(srv).sort().join(), K.JUL.luker.map(l => l.d).join(), 'serveren har de samme ni datoene som spillet');
     for (const l of K.JUL.luker){ const g = srv[l.d] || {};
       t.ok(g.product === l.p && JSON.stringify(g.data) === JSON.stringify(l.gi) && !!DB[l.p], 'luka ' + l.d + ': serveren og spillet gir det samme (' + l.p + '), et produkt butikken kjenner'); }
-    t.eq(K.JUL.luker.reduce((a, l) => a + DB[l.p].nok, 0), 261, 'butikkverdien av alle ni lukene er 261 kr (planen)'); }
+    t.eq(K.JUL.luker.reduce((a, l) => a + DB[l.p].nok, 0), 261, 'butikkverdien av alle ni lukene er 261 kr (planen)')
+    // Juleflagget (steg 271): six hatches, and whether the days left can still give them. Seen red 22.12.2026 against core/03t-tilbud.js
+    // before the change (julFlagg and JUL.flagg were not there). The server counts the same six (the trigger jul_flagg)
+    const D = K.JUL.luker.map(l => l.d), jf = readFileSync(join(MIG, '20261222100000_juleflagg.sql'), 'utf8');
+    t.eq(K.JUL.flagg, 6, 'juleflagget: seks luker');
+    t.eq(K.julFlagg([], D[0]), {n:0, mangler:6, kan:true}, 'ingen luker åpnet første dag: seks mangler, og de kan nås');
+    t.eq(K.julFlagg(D.slice(0, 5), D[5]), {n:5, mangler:1, kan:true}, 'fem åpnet: én mangler');
+    t.eq(K.julFlagg(D.slice(0, 6), D[6]), {n:6, mangler:0, kan:true}, 'seks åpnet: ingen mangler');
+    t.eq(K.julFlagg(D, D[8]), {n:9, mangler:0, kan:true}, 'alle ni åpnet: ingen mangler');
+    t.eq([K.julFlagg([], D[3]).kan, K.julFlagg([], D[4]).kan, K.julFlagg([D[0]], D[4]).kan, K.julFlagg([D[0], D[1], D[2], D[3], D[4]], D[8]).kan, K.julFlagg([D[0], D[1], D[2], D[3], D[8]], D[8]).kan], [true, false, true, true, false],
+      'kan flagget nås: fra 27.12 uten luker ja, fra 28.12 uten luker nei, med én fra før ja; siste dag med fem og dagens uåpnet ja, med dagens alt åpnet nei');
+    t.eq(K.julFlagg(['2026-12-23', '2027-01-02', 'x', D[0]], D[1]).n, 1, 'datoer utenfor kalenderen teller ikke');
+    t.ok(new RegExp('count\\(\\*\\) from jul_luker[^;]*>= ' + K.JUL.flagg + ' then').test(jf) && new RegExp('having count\\(\\*\\) >= ' + K.JUL.flagg).test(jf), 'serveren gir flagget ved det samme antallet luker som spillet sier, i utløseren og til dem som alt har dem'); }
   // and the other way: every product the database sells (not the thank-you, which is never bought) is one the game sells
   const sold = new Set(Object.values(SP));
   for (const id of Object.keys(DB).filter(id => !DB[id].data.reward)) t.ok(sold.has(id), id + ': databasens produkt selges i spillet');

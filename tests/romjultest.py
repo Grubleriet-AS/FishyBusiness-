@@ -49,6 +49,7 @@ async def one(br, name, w, h):
     m = await jj("(() => { const m = document.getElementById('modal'), b = m.querySelector('#julGo'), r = b.getBoundingClientRect(); return {txt:m.textContent, btnH:Math.round(r.height), sett:localStorage.getItem('kyst_jul_sett') === JUL.luker[0].d}; })()")
     check(all(x in m['txt'] for x in ('Romjulskalenderen', 'Luke 1 av 9', 'God jul!', 'En gratis luke hver dag til og med fredag 1.1', 'Åpne luka', 'Senere')) and 'kr' not in m['txt'] and m['btnH'] >= 48 and m['sett'],
           name + ': vinduet kommer én gang for dagens luke, med dagens linje og uten et ord om kjøp eller pris', m)
+    check('Åpner du 6 luker, er juleflagget ditt.' in m['txt'], name + ': vinduet sier at seks luker gir juleflagget (steg 271)', m['txt'][-160:])
     await pg.screenshot(path=os.path.join(OUT, 'romjul-vindu-%s.png' % name))
     s0 = await jj(STATE)
     await pg.evaluate("document.getElementById('julGo').click()")
@@ -64,6 +65,12 @@ async def one(br, name, w, h):
     await pg.evaluate("S.haillInv = Object.assign({haill:0, luksus:0}, S.haillInv); S.haillInv.haill += 2; PHONE.open('kaiboden')"); await pg.wait_for_timeout(500)
     c = await jj("(() => { const k = document.querySelector('.jul-kort'), b = document.querySelector('.ph-body, .phone') , r = k && k.getBoundingClientRect(); return {on:!!k, first:!!k && !k.previousElementSibling, n:k ? k.querySelectorAll('.jul-l').length : 0, apen:k ? k.querySelectorAll('.jul-l.apen').length : 0, btn:!!document.querySelector('.jul-go'), txt:k ? k.textContent : '', inside:!!r && r.left >= 0 && r.right <= innerWidth + 1}; })()")
     check(c['on'] and c['n'] == 9 and c['apen'] == 1 and not c['btn'] and c['inside'] and all(x in c['txt'] for x in ('Romjulskalenderen', 'Du har åpnet 1 av 9', 'Dagens luke er åpnet: Turbotrim i 2 timer', 'Ny luke i morgen')), name + ': kortet i Kaiboden har ni luker, den åpnede krysset av, og sier at ny luke kommer i morgen', c)
+    # Juleflagget (steg 271): the card says how many hatches are missing, with the flag's picture; an account that can no longer reach
+    # six in the days left is told nothing about it
+    await pg.evaluate("localStorage.removeItem('kyst_jul_flagg')")
+    f1 = await jj("(() => { const e = document.querySelector('.jul-kort .jul-flagg'), r = e && e.getBoundingClientRect(), im = e && e.querySelector('img'); return {txt:e ? e.textContent : '', img:!!im && im.naturalWidth > 0, inside:!!r && r.left >= 0 && r.right <= innerWidth + 1, own:PAINT.owned('julflagg'), late:[julFlaggLinje([], JUL.luker[3].d).includes('Du mangler 6 luker'), julFlaggLinje([], JUL.luker[4].d), julFlaggLinje([JUL.luker[0].d], JUL.luker[4].d).includes('Du mangler 5 luker')]}; })()")
+    check('Åpne 6 luker, så er juleflagget ditt' in f1['txt'] and 'Du mangler 5 luker' in f1['txt'] and f1['img'] and f1['inside'] and not f1['own'] and f1['late'] == [True, '', True],
+          name + ': kortet sier hvor mange luker som mangler til juleflagget, med bilde av det, og sier ingenting om flagget til den som ikke lenger kan nå seks', f1)
     # ---- the next day: the card's own button, and each of the other gifts ----
     await pg.evaluate("(%s)(1, [0]); PHONE.render()" % DAY); await pg.wait_for_timeout(300)
     b = await jj("(() => { const b = document.querySelector('.jul-go'), r = b && b.getBoundingClientRect(), k = document.querySelector('.jul-kort'); return {on:!!b, h:r ? Math.round(r.height) : 0, idag:k.querySelectorAll('.jul-l.idag').length, txt:k.textContent}; })()")
@@ -74,12 +81,23 @@ async def one(br, name, w, h):
     s2 = await jj(STATE); await pg.evaluate("julApne()"); await pg.wait_for_timeout(300); s2b = await jj(STATE)
     check(s2['h'] - s1['h'] == 1 and s2b == s2 and not await pg.evaluate("!!document.querySelector('.jul-go')"), name + ': luka 25.12 gir 1 haill, og et trykk til gir ingenting', [s1, s2, s2b])
     await pg.evaluate(SHUT)
+    fs = []
     for i in range(2, 9):
         await pg.evaluate("(%s)(%d, %s); julApne(); %s" % (DAY, i, json.dumps(list(range(i))), SHUT)); await pg.wait_for_timeout(250)
+        fs.append(await jj("{own:PAINT.owned('julflagg'), txt:(document.querySelector('.jul-kort .jul-flagg') || {}).textContent || '', msg:S.msgs.filter(m => /juleflagget er ditt/.test(m.no)).length, toast:document.getElementById('toast').textContent}"))
     await drain(); await pg.evaluate("PHONE.render()")
     s3 = await jj(STATE); n = await pg.evaluate("(document.querySelector('.jul-kort') || {}).textContent || ''")
     check(s3['h'] - s2['h'] == 1 and s3['yard'] - s2['yard'] == 1 and s3['flagg'] and not s2['flagg'] and s3['skip'] == 4 and s3['trim'] == 6 and 'Du har åpnet 9 av 9' in n and 'Ny luke i morgen' not in n,
           name + ': de sju andre lukene gir ett haill til, «Ferdig nå» til gode, flaggene, Skippertak 2 + 2 timer og Turbotrim 2 + 2 timer til', [s2, s3, n[:120]])
+    await pg.wait_for_timeout(400); await pg.screenshot(path=os.path.join(OUT, 'romjul-flagg-kort-%s.png' % name))
+    fe = await jj("(() => { const l0 = S.lang, c0 = S.cos, D = JUL.luker.map(l => l.d); S.lang = 'en'; const a = julFlaggLinje(D, D[8]); S.cos = {}; const b = julFlaggLinje([D[0]], D[1]), c = julFlaggLinje(D.slice(0, 5), D[5]), d = julFlaggLinje(D.slice(0, 6), D[6]); S.cos = c0; S.lang = l0; return [a, b, c, d].map(x => x.replace(/<[^>]*>/g, '')); })()")
+    check('The Christmas flag is yours' in fe[0] and 'Open 6 hatches and the Christmas flag is yours' in fe[1] and '5 hatches to go' in fe[1] and 'One hatch to go' in fe[2] and 'on its way to the paint shop' in fe[3],
+          name + ': kortets linje om juleflagget på engelsk: vunnet, fem igjen, én igjen, og seks åpnet før kontoens eierskap er hentet', fe)
+    # Juleflagget: the fifth hatch says one is missing, the sixth gives the flag and says so once (Meldinger and a line on the
+    # screen), and the seventh, eighth and ninth give nothing more
+    check([f['own'] for f in fs] == [False, False, False, True, True, True, True] and 'Du mangler én luke' in fs[2]['txt'] and all('Juleflagget er ditt' in f['txt'] for f in fs[3:])
+          and [f['msg'] for f in fs] == [0, 0, 0, 1, 1, 1, 1] and 'Juleflagget er ditt' in fs[3]['toast'] and await pg.evaluate("localStorage.getItem('kyst_jul_flagg') === '1' && !COS.includes('julflagg')"),
+          name + ': den sjette luka gir juleflagget og sier det én gang (i Meldinger og på skjermen); den femte sier at én mangler, og de neste gir ikke noe mer', fs)
     # «Ferdig nå» from a hatch or the starter pack with no job running says it is kept, never that a job was done before a purchase came
     yt = await pg.evaluate("(() => { const out = []; for (const g of [{id:1, product:'verft_na', data:{give:'yard', comp:true}}, {id:2, product:'pakke_start', data:{give:'yard'}}, {id:3, product:'verft_na', data:{give:'yard'}}]){ SHOP.rc = []; const c0 = S.yardCredit || 0; shopGive(g); out.push(SHOP.rc[0].no); S.yardCredit = c0; } SHOP.rc = []; return out; })()")
     check(all('ligger klar' in x for x in yt) and 'før kjøpet kom fram' not in yt[0] + yt[1] and 'før kjøpet kom fram' in yt[2], name + ': «Ferdig nå» fra en luke eller Startpakken uten jobb på verftet sier at den ligger klar, ikke at jobben ble ferdig før kjøpet', yt)
@@ -87,6 +105,47 @@ async def one(br, name, w, h):
     await pg.evaluate("JUL.until = worldNow() - 1000; PHONE.render()"); await pg.wait_for_timeout(300)
     check(not await pg.evaluate("!!document.querySelector('.jul-kort') || !!julVenter() || julForst()"), name + ': etter 1.1 er kalenderen borte av seg selv')
     await pg.evaluate("PHONE.show(false)")
+    # Juleflagget in the paint shop: yours without the flags bought, a pennant and nothing else, on the boat and in what the others are
+    # sent; a nation's flag is still the flags'. Not won and the calendar running: shown as not won, tried on the boat and not kept,
+    # and not sold. Not won and the calendar over: not there
+    await pg.evaluate("S.boat.status = 'port'; S.cos = {julflagg:1}; delete S.boat.liv; DOCK.render(); DOCK.open('maler')"); await pg.wait_for_selector('#drawerBody .pnt-fl')
+    pm = await jj("""(() => { const q = s => document.querySelector('#drawerBody ' + s), fl = () => [...document.querySelectorAll('#drawerBody .pnt-fl')].map(e => e.dataset.k), out = {};
+      out.first = [fl()[0], q('.pnt-fl[data-k=JUL]').classList.contains('laas'), PAINT.owned('flagg'), PAINT.owned('julflagg')];
+      q('.pnt-fl[data-k=JUL]').click();
+      out.tried = {f:flagOf(PAINTPRE), shapes:[...document.querySelectorAll('#drawerBody [data-pa=pntfs]')].map(e => e.dataset.k + (e.disabled ? ':av' : '') + (e.classList.contains('on') ? ':on' : '')), note:(q('.pnt-won') || {}).textContent || '', buy:!!q('[data-pa=pntbuy][data-d=flagg]'), go:q('[data-pa=pntgo]').disabled,
+        noteFirst:!!(q('.pnt-won').compareDocumentPosition(q('[data-pa=pntfs]')) & 4) && q('.pnt-won').previousElementSibling.classList.contains('pnt-name'), noteSize:parseFloat(getComputedStyle(q('.pnt-won')).fontSize),
+        hit:[...document.querySelectorAll('#drawerBody .pnt-fl, #drawerBody [data-pa=pntfs]')].map(e => { const r = e.getBoundingClientRect(); return Math.round(Math.min(r.width, r.height)); }).reduce((a, c) => Math.min(a, c), 999)};
+      q('[data-pa=pntfs][data-k=rekt]').click(); out.shape = flagOf(PAINTPRE).shape;
+      q('[data-pa=pntgo]').click(); out.on = {flag:S.boat.liv && S.boat.liv.flag, str:livStr(S.boat), seen:livFlag(livStr(S.boat))};
+      q('.pnt-fl[data-k=SE]').click(); out.se = {f:flagOf(PAINTPRE), buy:!!q('[data-pa=pntbuy][data-d=flagg]'), won:!!q('.pnt-won'), go:q('[data-pa=pntgo]').disabled};
+      q('.pnt-fl[data-k=NO]').click(); out.no = {f:flagOf(PAINTPRE), buy:!!q('[data-pa=pntbuy][data-d=flagg]')}; q('[data-pa=pntgo]').click(); out.off = (S.boat.liv && S.boat.liv.flag) || null;
+      return out; })()""")
+    check(pm['first'] == ['JUL', False, False, True] and pm['tried']['f'] == {'code': 'JUL', 'shape': 'vimpel'} and pm['tried']['shapes'] == ['rekt:av', 'vimpel:on', 'splitt:av'] and 'Juleflagget er ditt' in pm['tried']['note']
+          and not pm['tried']['buy'] and not pm['tried']['go'] and pm['shape'] == 'vimpel' and pm['on']['flag'] == {'c': 'JUL', 's': 'vimpel'} and 'f:JUL.vimpel' in pm['on']['str'] and pm['on']['seen'] == {'code': 'JUL', 'shape': 'vimpel'},
+          name + ': juleflagget står først i Malerverkstedet hos den som har vunnet det, uten flaggpakken; det er en vimpel og bare det, heises på båten og sendes til de andre', pm)
+    check(pm['tried']['noteFirst'] and pm['tried']['noteSize'] >= 14 and pm['tried']['hit'] >= 48,
+          name + ': linja om juleflagget står rett under navnet, før formknappene, i minst 14 px, og hver flaggrute og formknapp er minst 48 px', pm['tried'])
+    check(pm['se']['f'] == {'code': 'SE', 'shape': 'rekt'} and pm['se']['buy'] and not pm['se']['won'] and pm['se']['go'] and pm['no']['f'] == {'code': 'NO', 'shape': 'rekt'} and not pm['no']['buy'] and pm['off'] is None,
+          name + ': en nasjons flagg må fortsatt kjøpes med flaggpakken, og Norges flagg i rektangel er gratis rett etter juleflagget', [pm['se'], pm['no'], pm['off']])
+    await pg.evaluate("document.querySelector('#drawerBody .pnt-fl[data-k=JUL]').click()"); await pg.wait_for_timeout(300)
+    await pg.evaluate("(() => { const e = document.querySelector('#drawerBody .pnt-flags'); if (e) e.scrollIntoView({block:'center'}); })()"); await pg.wait_for_timeout(300)
+    await pg.screenshot(path=os.path.join(OUT, 'romjul-flagg-maler-%s.png' % name))
+    pl = await jj("""(() => { const q = s => document.querySelector('#drawerBody ' + s), out = {};
+      S.cos = {}; (%s)(1, [0]); DOCK.render(); DOCK.redraw(); const e = q('.pnt-fl[data-k=JUL]'), r = e && e.getBoundingClientRect();
+      out.locked = [!!e, !!e && e.classList.contains('laas'), !!e && /ikke vunnet/.test(e.getAttribute('aria-label')), r ? Math.round(Math.min(r.width, r.height)) : 0];
+      e.click(); out.tried = {f:flagOf(PAINTPRE), note:(q('.pnt-won') || {}).textContent || '', buy:!!q('[data-pa=pntbuy]'), go:q('[data-pa=pntgo]').disabled, tried:document.getElementById('drawerBody').textContent.includes('Du prøver')};
+      q('[data-pa=pntgo]').click(); out.kept = (S.boat.liv && S.boat.liv.flag) || null;
+      JUL.until = worldNow() - 1000; DOCK.render(); DOCK.redraw(); out.over = [!!q('.pnt-fl[data-k=JUL]'), PAINT.act('pntf', {k:'JUL'})];
+      S.cos = {}; CLOUD.owned = ['des_julflagg']; const viaAccount = PAINT.owned('julflagg'); CLOUD.owned = []; cosSrv(['des_julflagg', 'des_flagg', 'des_finnesikke']); out.srv = [viaAccount, JSON.stringify(S.cos)];
+      DOCK.render(); DOCK.redraw(); out.won = !!q('.pnt-fl[data-k=JUL]') && !q('.pnt-fl[data-k=JUL]').classList.contains('laas');
+      const m0 = S.msgs.length; localStorage.removeItem('kyst_jul_flagg'); julFlaggSi(); julFlaggSi(); out.said = S.msgs.length - m0;
+      DOCK.close(); return out; })()""" % DAY)
+    check(pl['locked'][:3] == [True, True, True] and pl['locked'][3] >= 48 and pl['tried']['f'] == {'code': 'JUL', 'shape': 'vimpel'} and 'kan ikke kjøpes' in pl['tried']['note'] and 'Du har åpnet 1.' in pl['tried']['note']
+          and not pl['tried']['buy'] and pl['tried']['go'] and not pl['tried']['tried'] and pl['kept'] is None,
+          name + ': mens kalenderen går, vises juleflagget som ikke vunnet: det kan prøves på båten, men ikke beholdes og ikke kjøpes, og kortet sier hvor mange luker som er åpnet', pl)
+    check(pl['over'] == [False, False] and pl['srv'] == [True, '{"julflagg":1,"flagg":1}'] and pl['won'] and pl['said'] == 1,
+          name + ': etter kalenderen er juleflagget borte for den som ikke vant det; kontoens eierskap fra serveren gir det (også etter kalenderen), og det sies én gang på enheten', pl)
+    await pg.evaluate("S.cos = {flagg:1}; localStorage.setItem('kyst_jul_flagg', '1')")
 
     # ---- the starter pack ----
     await pg.evaluate("TILBUD.start = true; S.yardCredit = 0; S.jobs = (S.jobs || []).concat([{kind:'svc', no:'Service', en:'Service', h:10, until:S.t + 600}]); PHONE.open('trim')"); await pg.wait_for_timeout(500)

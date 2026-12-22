@@ -2643,3 +2643,13 @@ body.hudcard #hud .hd .hj-f{right:calc(41px / var(--hz,1))}
 @media (max-width:560px){.jul-row{grid-template-columns:repeat(5,1fr)}}
 .julv .btn{min-height:48px}
 .ph-note.shop-fine.tilbud-fine{margin:-8px 4px 14px}
+/* the Christmas flag (steg 271): its line in the calendar's card, and a flag in the paint shop's picker that is not won yet */
+.jul-flagg{display:flex;align-items:center;gap:12px;margin:10px 0 0;font:600 15px/1.4 var(--sans)}
+.jul-flagg img{width:56px;height:auto;flex:none}
+.jul-flagg.har{color:#e8c96a}
+.pnt-fl.laas img{opacity:.45}
+.pnt-fl.laas{border-style:dashed}
+/* (the paint shop's flags and their shapes are a finger's size, 48 px, and a won flag's own line reads as text, not as a footnote) */
+.pnt-fl{min-height:48px;display:flex;align-items:center}
+#drawerBody .pnt-d [data-pa=pntfs]{min-height:48px;min-width:72px;font-size:14px}
+#drawerBody .pnt-d .pnt-won{margin:4px 0 10px;font:600 14px/1.45 var(--sans);color:var(--m-ink,#15252f)}

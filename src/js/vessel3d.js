@@ -658,6 +658,9 @@ const palOk = x => x[4] !== 'ach' || !!(typeof S !== 'undefined' && S.ach && S.a
 // {hull:[r, g, b, gloss], ripe:[r, g, b], ..., lakk:true}. PAINTPRE is the paint being tried in the paint shop on the boat you are aboard.
 let PAINTPRE = null;
 const DESIGNS = ['ripe', 'totone', 'vann', 'stripe', 'lakk'], COS = [...DESIGNS, 'flagg', 'reg', 'logo', 'navn'];   // (navn: the name's lettering, TP2)
+// what is won and never sold (steg 271): the Christmas flag, the account's when it has opened six of the calendar's hatches (the server
+// gives it: supabase/migrations/20261222100000_juleflagg.sql). The account's like the things in COS, with no price and no purchase
+const COSWON = ['julflagg'];
 const COSOWN = k => !!((typeof S !== 'undefined' && S.cos && S.cos[k]) || (typeof CLOUD !== 'undefined' && (CLOUD.owned || []).includes('des_' + k)));   // a paint shop thing is the player's   // COS: what the paint shop sells (ui/10j-paint.js)
 const palRGB = k => { const e = k && HULLPAL.find(x => x[0] === k); return e && e[3] ? e[3].slice() : null; };
 function modelLiv(L){
@@ -841,7 +844,12 @@ const FLAGS = (() => {
     ER:['Eritrea', 'Eritrea', (g, W, H) => { hs(['#12AD2B', '#4189DD'])(g, W, H); g.fillStyle = '#EA0437'; g.beginPath(); g.moveTo(0, 0); g.lineTo(W, H / 2); g.lineTo(0, H); g.fill(); }],
     SY:['Syria', 'Syria', (g, W, H) => { hs(['#CE1126', '#fff', '#000'])(g, W, H); star(g, W * 0.38, H / 2, H * 0.1, '#007A3D'); star(g, W * 0.62, H / 2, H * 0.1, '#007A3D'); }],
     PK:['Pakistan', 'Pakistan', (g, W, H) => { vs(['#fff', '#01411C'], [1, 3])(g, W, H); g.fillStyle = '#fff'; g.beginPath(); g.arc(W * 0.6, H / 2, H * 0.24, 0, 7); g.fill(); g.fillStyle = '#01411C'; g.beginPath(); g.arc(W * 0.64, H * 0.45, H * 0.2, 0, 7); g.fill(); }],
-    CN:['Kina', 'China', (g, W, H) => { g.fillStyle = '#EE1C25'; g.fillRect(0, 0, W, H); star(g, W * 0.17, H * 0.27, H * 0.15, '#FFFF00'); for (const [x, y] of [[0.33, 0.1], [0.4, 0.2], [0.4, 0.35], [0.33, 0.45]]) star(g, W * x, H * y, H * 0.05, '#FFFF00'); }]};
+    CN:['Kina', 'China', (g, W, H) => { g.fillStyle = '#EE1C25'; g.fillRect(0, 0, W, H); star(g, W * 0.17, H * 0.27, H * 0.15, '#FFFF00'); for (const [x, y] of [[0.33, 0.1], [0.4, 0.2], [0.4, 0.35], [0.33, 0.45]]) star(g, W * x, H * y, H * 0.05, '#FFFF00'); }],
+    // the Christmas flag (steg 271, Jonas 21.12.2026: «juleflagg i vimpelform»): no nation's, won in the calendar and never sold. A fourth
+    // part says what is its own: the thing the account must have to fly it (flagOwn; not the flags, des_flagg) and the one shape it
+    // has (flagOf). Drawn for the pennant: a green hoist with a gold star, and a white line down the middle of the red fly to the point
+    JUL:['Juleflagget', 'The Christmas flag', (g, W, H) => { g.fillStyle = '#B3122A'; g.fillRect(0, 0, W, H); g.fillStyle = '#fff'; g.fillRect(W * 0.3, H * 0.45, W * 0.7, H * 0.1);
+      g.fillStyle = '#0F5C3A'; g.fillRect(0, 0, W * 0.3, H); g.fillStyle = '#fff'; g.fillRect(W * 0.3, 0, W * 0.03, H); star(g, W * 0.15, H / 2, H * 0.2, '#F2C230'); }, {own:'julflagg', shape:'vimpel'}]};
 })();
 // ---- the company logo (Malerverkstedet, 07.10.2026): made here from a sign, initials and two colours, or the player's own picture
 // (ui/10j-paint.js, supabase/migrations/20261007110000_logos.sql). On the hull midships, and on the house flag ('LOGO'). ----
@@ -923,7 +931,9 @@ function flagCanvas(cv, code, shape, logo){
   else g.rect(0, 0, W, H);
   g.closePath(); g.clip(); F[2](g, W, H); g.restore();
 }
-function flagOf(L){ const f = L && L.flag || {}; return {code:FLAGS[f.c] || f.c === 'LOGO' ? f.c : 'NO', shape:FLAGSHAPES.includes(f.s) ? f.s : 'rekt'}; }
+function flagOf(L){ const f = L && L.flag || {}, c = FLAGS[f.c] || f.c === 'LOGO' ? f.c : 'NO', X = FLAGS[c] && FLAGS[c][3]; return {code:c, shape:(X && X.shape) || (FLAGSHAPES.includes(f.s) ? f.s : 'rekt')}; }   // (a flag with one shape of its own flies in that)
+// what the account must have to fly a flag: the logo for the house flag, a won flag's own thing (the Christmas flag), else the flags
+const flagOwn = c => c === 'LOGO' ? 'logo' : (FLAGS[c] && FLAGS[c][3] && FLAGS[c][3].own) || 'flagg';
 // ---- the boat's name on her hull (Jonas 07.10.2026: «Pass på at båtnavnet vises godt på skroget på alle båtene»): a strip on each side
 // forward, on the hull's own surface, found from the model: the hull's triangles (a detailed model's paint zone 1, a kit model's hull)
 // that face out to starboard are cut at each station, which gives the topsides' top and bottom there and the hull's breadth at any
