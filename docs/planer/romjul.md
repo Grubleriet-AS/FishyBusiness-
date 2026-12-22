@@ -1,6 +1,6 @@
 # Romjula 2026: kalenderen, Startpakken og juleutgaven (plan 21.12.2026)
 
-Status: **steg 270** (kalenderen, Startpakken og juleutgaven; PR #917) og **steg 271** (juleflagget; PR #929) er flettet inn i arbeidsgrenen 22.12.2026 med Jonas' ja og står på testadressen. De er ikke sluppet: slippet venter på at `shop-checkout` legges ut og på «slipp nå» fra Jonas (kalenderen starter 24.12, og juleflagget må være ute senest 28.12.2026). Codex bygger Romjulskampen og Kystens julepost etterpå (egne steg, egne PR-er). Slik det ble bygd: «Romjula 2026» i `docs/systemer/haill-pub-og-bonus.md`.
+Status: **steg 270** (kalenderen, Startpakken og juleutgaven; PR #917) og **steg 271** (juleflagget; PR #929) er flettet inn i arbeidsgrenen 22.12.2026 med Jonas' ja og står på testadressen. De er ikke sluppet: `shop-checkout` er ute i produksjon (versjon 36, 22.12.2026), og slippet venter på «slipp nå» fra Jonas (kalenderen starter 24.12, og juleflagget må være ute senest 28.12.2026). Codex bygger Romjulskampen og Kystens julepost etterpå (egne steg, egne PR-er). Slik det ble bygd: «Romjula 2026» i `docs/systemer/haill-pub-og-bonus.md`.
 
 ## Hva Jonas ba om
 
