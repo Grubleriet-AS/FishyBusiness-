@@ -93,6 +93,24 @@ CAP = """async () => {
   const r = {last:await run(true, 4), free:await run(false, 1e9)}, big = PLAN.havn.big; PLAN.havn.big = 0; try { r.none = await run(true, 4); } finally { PLAN.havn.big = big; } planFresh(); return r; }"""
 
 
+# What the route keeps in the save (b2 with the plotted route's own mark, and «manual» on a drawn one): the game is saved, under way on the
+# plotted one and at the quay before a planned departure on the drawn one, loaded again, and the trip goes on as it was. The page is loaded without the flag, as for one who takes it out of the address.
+SAVE = """async kind => {
+  PLAN.on = true; TAB.held = true; const b = S.boat, sea = {...T2.open, port:null, fish:0};
+  S.plan = await styrPlot([sea], BOAT.vcruise, S.t / 60); if (!S.plan?.b2) return {why:'no route'};
+  if (kind === 'manual') S.plan = {wps:S.plan.wps.map(w => ({x:w.x, y:w.y, port:null, fish:0})), idx:0, speed:BOAT.vcruise, returning:false, depAt:S.t + 30, manual:true};
+  if (kind === 'plot'){ b.port = null; b.status = 'sailing'; step(); } S.lastReal = Date.now(); save();
+  const pl = JSON.parse(localStorage.getItem('kystfiske_v2')).plan || S.plan;
+  return {plot:pl.b2?.plot, manual:pl.manual, n:pl.wps.length, s:pl.b2 && Math.round(pl.b2.s), sea, inc:S.incidents.length}; }"""
+LOADED = """async ([kind, was]) => {
+  TAB.held = true; DYN.on = false; const b = S.boat, pl = S.plan, r = {flag:planOn(), st:b.status, plan:!!pl}; if (!pl) return r;
+  r.plot = pl.b2?.plot; r.manual = pl.manual; r.n = pl.wps.length; r.leg = !!baneLeg(pl) && !!baneOf(baneLeg(pl)); r.s = pl.b2 && Math.round(pl.b2.s);
+  if (kind === 'manual') PLAN.on = true;   // (with the flag still there: a drawn route is not searched for at its planned departure)
+  let n = 0, on = 0, found = 0, waits = 0; await mapNeed(b.pos, 6);
+  while (S.plan === pl && n < 200){ if (!simAreaReady() || sailWaiting() && waits++ < 1500){ await mapNeed(b.pos, 4); await new Promise(q => setTimeout(q, 20)); continue; } n++; if (styrOn(pl)) on++; if (pl.b2w || kind === 'manual' && pl.b2) found++; step(); }
+  return Object.assign(r, {min:n, on, found, end:b.status, dEnd:Math.round(dist(b.pos, was.sea) * 1000), inc:S.incidents.length - was.inc}); }"""
+
+
 # The plotter must show the route before cast-off, including the berth manoeuvre.
 PLOT = """async () => {
   const b=S.boat, find=planBane, trials=S.stats.trips, goal=T2.open, start=()=>doAct({dataset:{act:'start'},disabled:false});
@@ -211,5 +229,15 @@ async def main():
         check(drift.get('held'), 'catch-up keeps the remaining minutes and waits where fishing finished')
         check(drift.get('checked'), 'the checked return leg starts where the vessel drifted to')
         check(drift.get('home'), 'the remaining minutes play once and the boat gets home without incident')
+        for kind in ('plot', 'manual'):
+            await pg.evaluate(PUT); was = await pg.evaluate(SAVE, kind); print('lagret', kind, json.dumps(was))
+            await pg.reload(); await pg.wait_for_function("typeof S === 'object' && !!S && !!S.boat && typeof TAB === 'object' && document.getElementById('modal') && simAreaReady()", timeout=90000)
+            got = await pg.evaluate(LOADED, [kind, was]); print('lastet', kind, json.dumps(got))
+            if kind == 'plot':
+                check(was.get('plot') and got.get('plot') == was['plot'] and got.get('n') == was['n'] and got.get('leg') and got.get('s', -1) >= was['s'], 'a plotted route saved under way is the same checked bane when the game is loaded', got)
+                check(not got['flag'] and got.get('on') == got.get('min') and got.get('min', 0) > 0, 'and she follows it on every minute, also without the flag', [got['flag'], got.get('on'), got.get('min')])
+            else:
+                check(was.get('manual') is True and got.get('manual') is True and got.get('n') == was['n'] and got.get('found') == 0, 'a drawn route is still a drawn route when the game is loaded: Autonav does not take it over', got)
+            check(got.get('end') == 'idle' and got.get('dEnd', 99) <= 3 and got.get('inc') == 0, 'she ends where the player set the stop, never aground (%s)' % kind, [got.get('end'), got.get('dEnd'), got.get('inc')])
         print('sidefeil', errs); await br.close()
 asyncio.run(main())
