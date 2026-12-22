@@ -22,12 +22,15 @@
     env.snowC = Math.max(snowNow == null ? 0 : clamp(1 - snowNow / 60, 0, 1) * 0.6, WETQ.fresh * 0.95);   // (the old snow on a quay or a road is cleared and trodden; the fresh fall lies white)
   }
   const CDR = {t:0, d:[0, 0, 1700, 2900]};   // the drift of the cloud on the fells (two layers, m), see computeEnv
+  // (24-26 December in real time the snow lies down to the sea in the middle of the game's August, steg 277: core/05c-air.js julaSnow. In
+  // the picture only: the ground, the roofs and the trees white as in the game's own winter, what falls falls as snow, and a little
+  // always does; the weather the game reckons with is what it is)
   function computeEnv(H){
     // the sun's and the moon's true azimuths onto the grid the world is drawn on
     const s = sunAt(H), el = s.el, er = el * DEG, gz = gridGamma({x:bv.x / 1000, y:bv.z / 1000}) * DEG, saz = s.az - gz; env.el = el;
     env.sunDir = [Math.cos(er) * Math.sin(saz), Math.sin(er), -Math.cos(er) * Math.cos(saz)];
     const ly = Math.max(env.sunDir[1], 0.25), ll = Math.hypot(env.sunDir[0], ly, env.sunDir[2]); env.lightDir = [env.sunDir[0] / ll, ly / ll, env.sunDir[2] / ll];
-    env.cloud = cloudAt(H); env.precip = precipAt(H); env.temp = airTemp(H); env.vis = visibility(H); env.aur = auroraAt(H);
+    env.cloud = cloudAt(H); env.precip = precipAt(H); env.temp = airTemp(H); env.jul = julaSnow(); if (env.jul){ env.temp = Math.min(env.temp, -2); env.precip = Math.max(env.precip, 0.12); } env.vis = visibility(H); env.aur = auroraAt(H);
     wetSet(H);
     let [zen, hor] = pal(el); const lum = 0.3 * hor[0] + 0.59 * hor[1] + 0.11 * hor[2], grey = [lum * 0.92, lum * 0.96, lum * 1.02];
     zen = mix3(zen, grey.map(v => v * 0.9), env.cloud * 0.8); hor = mix3(hor, grey, env.cloud * 0.85);
@@ -64,7 +67,7 @@
     if (mlight > 0.02){ const ml = [0.62, 0.7, 0.9].map(v => v * mlight * 0.32); env.sunCol = env.sunCol.map((v, k) => v + ml[k]); env.amb = env.amb.map((v, k) => v + [0.02, 0.025, 0.04][k] * mlight); const my = Math.max(env.moonDir[1], 0.25), mll = Math.hypot(env.moonDir[0], my, env.moonDir[2]); env.lightDir = [env.moonDir[0] / mll, my / mll, env.moonDir[2] / mll]; }
     env.shadowDir = el > -1 ? env.sunDir : mlight > 0.02 ? env.moonDir : null;
     env.tide = tideH(H);
-    const sn = Math.round(snowLine(H) / 20) * 20, rk = ruskNow(), gn = grassNow() + rk[0] * 10 + rk[1] * 100; if (sn !== snowNow || gn !== grassAt){ snowNow = sn; grassAt = gn; recolorAll(sn); }   // (a slice a frame: 04-vec-packs.js)
+    const sn = env.jul ? -120 : Math.round(snowLine(H) / 20) * 20, rk = ruskNow(), gn = grassNow() + rk[0] * 10 + rk[1] * 100; if (sn !== snowNow || gn !== grassAt){ snowNow = sn; grassAt = gn; recolorAll(sn); }   // (a slice a frame: 04-vec-packs.js)
   }
 
 

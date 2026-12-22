@@ -61,3 +61,77 @@ function airStates(H, p, km){
   }
   return out;
 }
+
+// ---------- Christmas on the coast (steg 277; Jonas 22.12.2026: «gjøre verden litt mer "julete" … frem mot den ekte 3. januar») ----------
+// The players' Christmas falls in the middle of the game's August (a game day is four real hours), so all of this goes by the real
+// Norwegian clock (worldNow, the server's), the same moment for everyone, and the game says so itself: Santa has come in the wrong month.
+// Until 3 January: trees with lights on the quays and at the mastheads, stars and coloured lights at the windows (06-buildings-lights.js,
+// 22-docks-air.js); snow down to the sea on 24-26 December (15-env-mooring.js); the church bells on Christmas Eve at five (10e-sound.js);
+// Santa's sleigh over the harbour at seven, and a few times later without notice; an echo of him on the radar (03h-radar.js); and
+// Kystposten (09h-press.js). It is looks and sound only: nothing here is asked by the weather, the fish, the prices or the boats.
+// The sleigh passes every boat in the same minute, wherever she is: the pass is laid round the boat's own place. «lead» seconds after a
+// trip's moment he is at his nearest; «near» m off at «low» m; the speed is 480 knots by the game's clock where he comes in and leaves
+// (END s from the nearest point) and some 30 over the boat, so there is time to look up.
+const JULA = {
+  from:Date.UTC(2026, 11, 22, 11), to:Date.UTC(2027, 0, 3, 23),                 // Norwegian winter time is UTC + 1: gone at midnight after 3 January
+  snow:[Date.UTC(2026, 11, 23, 23), Date.UTC(2026, 11, 26, 23)],                // 24, 25 and 26 December
+  bells:[Date.UTC(2026, 11, 24, 16), Date.UTC(2026, 11, 24, 16, 5)],            // Christmas Eve 17:00, five minutes
+  // [when, his true course]: the game's midnight falls at 19 and 23 Norwegian time, so it is dark along the whole coast
+  trips:[[Date.UTC(2026, 11, 24, 18), 195], [Date.UTC(2026, 11, 24, 22), 15], [Date.UTC(2026, 11, 26, 18, 12), 200], [Date.UTC(2026, 11, 28, 21, 49), 170],
+    [Date.UTC(2026, 11, 30, 18, 5), 20], [Date.UTC(2026, 11, 31, 22, 8), 190], [Date.UTC(2027, 0, 2, 17, 52), 165], [Date.UTC(2027, 0, 3, 22, 2), 10]].map(([ms, crs]) => ({ms, crs})),
+  lead:90, END:50, near:1300, low:190, v0:100, kn:480,
+  run:null, off:false, at:null, at0:0
+};
+// «bw0» in the address (the tests' games, tests/_env.py): off, so no test says one thing in Christmas week and another after. «#jul=2412-1859» on a
+// test address sets the Christmas clock (day, month, hour, minute, Norwegian time) and lets it run, to see what comes; not on the players' site
+if (typeof location !== 'undefined'){
+  const h = location.hash || '', m = /(?:^#|[#,])jul=(\d\d)(\d\d)-(\d\d)(\d\d)/.exec(h);
+  if (/(^|[#,])bw0(?![\w=])/.test(h)) JULA.off = true;
+  if (m && /^(localhost$|127\.0\.0\.1$|\[::1\]$|test\.)/.test(location.hostname)){ JULA.off = false; JULA.at = Date.UTC(+m[2] === 1 ? 2027 : 2026, +m[2] - 1, +m[1], +m[3] - 1, +m[4]); JULA.at0 = Date.now(); }
+}
+const julaMs = () => JULA.at != null ? JULA.at + (Date.now() - JULA.at0) : worldNow();
+const julaIn = (W, ms) => !JULA.off && ms >= W[0] && ms < W[1];
+const julaOn = (ms = julaMs()) => julaIn([JULA.from, JULA.to], ms);
+const julaSnow = (ms = julaMs()) => julaIn(JULA.snow, ms);
+const julaBells = (ms = julaMs()) => julaIn(JULA.bells, ms);
+// the pass under way at ms for a boat at p, or null: laid round the place she had when he was first asked for, and kept there (the boat sails on);
+// another place altogether (more than 10 km off: another boat of the company) gets a pass of its own
+function julaRun(ms, p){
+  const i = JULA.off || !p ? -1 : JULA.trips.findIndex(q => ms >= q.ms && ms < q.ms + (JULA.lead + JULA.END) * 1000);
+  if (i < 0) return JULA.run = null;
+  if (!JULA.run || JULA.run.i !== i || dist(JULA.run.p0, p) > 10) JULA.run = {i, p0:{x:p.x, y:p.y}, side:1, dc:0, alt:0};
+  return JULA.run;
+}
+// where he is at ms on the pass R: {p (km), alt (m over the sea), hd (the grid's heading), v (knots by the game's clock), T (s from his nearest)}, or null
+function julaSleigh(ms, R){
+  const q = R && JULA.trips[R.i]; if (!q) return null; const T = (ms - q.ms) / 1000 - JULA.lead; if (!(Math.abs(T) <= JULA.END)) return null;
+  // along: v0 at the nearest point and 480 knots at the ends (m/s on the screen, where the game's clock runs GAME_RATE times); across: a
+  // shallow bow with the boat on its outside
+  const vE = JULA.kn * NM / 3.6 * GAME_RATE, k = (vE - JULA.v0) / (3 * JULA.END * JULA.END), a = JULA.v0 * T + k * T * T * T, va = JULA.v0 + 3 * k * T * T, B = 2.2e-6, c = JULA.near + B * a * a;
+  const h0 = (q.crs + R.dc) * Math.PI / 180 - gridGamma(R.p0) * Math.PI / 180, s = Math.sin(h0), o = Math.cos(h0), e = R.side * c;
+  return {p:{x:R.p0.x + (s * a + o * e) / 1000, y:R.p0.y + (-o * a + s * e) / 1000}, alt:JULA.low + R.alt + 500 * Math.abs(a) / 28000, hd:h0 + R.side * Math.atan(2 * B * a), v:va / GAME_RATE * 3.6 / NM, T};
+}
+// the pass turned so he is seen: the side, a turn of up to 40 degrees and the height with most of the pass over the ground between, by the
+// heights hgt(x, z) (m); once a pass, from the 3D view, which has them (view3d/22-docks-air.js)
+function julaAim(R, hgt){
+  if (!R || R.aimed) return R; R.aimed = true; const q = JULA.trips[R.i], ex = R.p0.x * 1000, ez = R.p0.y * 1000, eh = Math.max(0, hgt(ex, ez) || 0) + 6; let best = null;
+  for (const alt of [0, 260]) for (const dc of [0, -20, 20, -40, 40]) for (const side of [1, -1]){
+    const r = {i:R.i, p0:R.p0, side, dc, alt}; let n = 0;
+    for (let T = -20; T <= 20; T += 5){ const s = julaSleigh(q.ms + (JULA.lead + T) * 1000, r), x = s.p.x * 1000, z = s.p.y * 1000; let ok = true;
+      for (let u = 0.1; ok && u <= 1.001; u += 0.1){ const g = hgt(ex + (x - ex) * u, ez + (z - ez) * u); if (g > eh + (s.alt - eh) * u - (u > 0.95 ? 60 : 0)) ok = false; }
+      if (ok) n += T ? 1 : 3; }
+    const w = n - Math.abs(dc) / 40 - (alt ? 0.5 : 0); if (!best || w > best.w) best = {w, r}; }
+  Object.assign(R, {side:best.r.side, dc:best.r.dc, alt:best.r.alt}); return R;
+}
+// his echo on a radar of rk km at p (grid km; gs: the grid's scale), as one of radarTargets' (core/12r-radar.js), or null: up in the air, so no
+// land shades him, and no risk of collision. The speed is what the watch at the coast radio has, 480 knots
+function julaEcho(ms, p, rk, gs){
+  const s = julaSleigh(ms, julaRun(ms, p)); if (!s) return null; const dx = s.p.x - p.x, dy = s.p.y - p.y, rng = Math.hypot(dx, dy) / (gs || 1); if (rng > rk) return null;
+  return {id:'_jul', p:s.p, L:12, brg:Math.atan2(dx, -dy), rng, cog:s.hd, v:JULA.kn, cpa:Infinity, tcpa:-1, risk:false, lim:0, air:true};
+}
+// what the coast radio says of it, once each (ui/06d-season-folk.js asks every second): [when, how long it is news (ms), no, en]
+const JULA_VHF = [
+  [JULA.bells[0], 240000, 'Kirkeklokkene ringer jula inn langs kysten. God jul til alle om bord.', 'The church bells are ringing in Christmas along the coast. Merry Christmas to all on board.'],
+  [JULA.trips[0].ms, 60000, 'Ukjent ekko i 480 knop, kurs sør. Ni trekkdyr, én rød lanterne i baugen. Se mot nord.', 'Unknown echo at 480 knots, course south. Nine draught animals, one red light at the bow. Look to the north.']
+];
+const julaVhf = (a, b) => JULA.off ? [] : JULA_VHF.filter(q => b >= q[0] && b < q[0] + q[1] && !(a >= q[0]));

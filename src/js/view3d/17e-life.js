@@ -120,7 +120,7 @@
         const y = seaH(x, z, t), sx = seaH(x + 0.4, z, t) - seaH(x - 0.4, z, t), sz = seaH(x, z + 0.4, t) - seaH(x, z - 0.4, t);
         drawLit(d.m ? M.ternM : M.ternF, model(x - eye[0], y - 0.04 - eye[1], z - eye[2], -(d.hd + a), -sz, sx)); nd++; }
       // the sheep graze, turning now and then
-      for (const h of LIFE.shp){ if (Math.hypot(h.x - eye[0], h.z - eye[2]) > 900) continue; drawLit(h.dk ? M.sauM : M.sauK, model(h.x - eye[0], h.y - eye[1], h.z - eye[2], h.hd + 0.7 * Math.sin(t * 0.04 + h.ph), 0, 0)); nh++; }
+      if (!env.jul) for (const h of LIFE.shp){ if (Math.hypot(h.x - eye[0], h.z - eye[2]) > 900) continue; drawLit(h.dk ? M.sauM : M.sauK, model(h.x - eye[0], h.y - eye[1], h.z - eye[2], h.hd + 0.7 * Math.sin(t * 0.04 + h.ph), 0, 0)); nh++; }
       // the cars by day, within 1.5 km
       if (!night) for (const c of LIFE.cars){ let s = (c.s0 + t * c.v) % c.L; if (s < 0) s += c.L; const p = roadAt(c.xs, c.zs, c.cum, s), hd = p[2] + (c.v < 0 ? Math.PI : 0), ox = Math.cos(hd) * 1.8, oz = Math.sin(hd) * 1.8;
         const x = p[0] + ox, z = p[1] + oz; if (Math.hypot(x - eye[0], z - eye[2]) > 1500) continue; const y = terrH(x, z); if (y < 0.3) continue;
