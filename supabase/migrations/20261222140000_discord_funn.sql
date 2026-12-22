@@ -68,7 +68,7 @@ $$;
 --        row yet). Otherwise another run has read the same messages, and nothing is stored: the same message is never counted twice.
 create or replace function public.agent_discord_put(funn jsonb, les jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare f jsonb; k text; v jsonb; fid bigint; nye int := 0; vokst int := 0; cur text; rank jsonb := '{"svak": 1, "middels": 2, "sterk": 3}';
+declare f jsonb; k text; v jsonb; fid bigint; nye int := 0; vokst int := 0; moved int; rank jsonb := '{"svak": 1, "middels": 2, "sterk": 3}';
 begin
   if funn is null or jsonb_typeof(funn) <> 'array' then raise exception 'funn must be an array'; end if;
   if jsonb_array_length(funn) > 100 then raise exception 'more than 100 findings in one call'; end if;
@@ -77,11 +77,16 @@ begin
     if k !~ '^[0-9]{5,25}$' or coalesce(v->>'til', '') !~ '^[0-9]{5,25}$' or (v->>'fra' is not null and v->>'fra' !~ '^[0-9]{5,25}$') then
       raise exception 'les: the ids must be digits (%)', k;
     end if;
-    select sist into cur from discord_les where kanal_id = k for update;
-    if cur is distinct from (v->>'fra') then raise exception 'the bookmark of % has moved: read again', k; end if;
     if v->>'fra' is not null and (v->>'til')::numeric < (v->>'fra')::numeric then raise exception 'les: til is before fra (%)', k; end if;
-    insert into discord_les (kanal_id, kanal, sist) values (k, left(coalesce(nullif(v->>'kanal', ''), '?'), 100), v->>'til')
-      on conflict (kanal_id) do update set sist = excluded.sist, kanal = excluded.kanal, at = now();
+    -- compare and set in one statement, also for a channel with no row yet: of two runs at once the second waits for the first and
+    -- then moves nothing (the insert meets the first one's row, the update no longer finds the bookmark at fra), and is refused
+    if v->>'fra' is null then
+      insert into discord_les (kanal_id, kanal, sist) values (k, left(coalesce(nullif(v->>'kanal', ''), '?'), 100), v->>'til') on conflict (kanal_id) do nothing;
+    else
+      update discord_les set sist = v->>'til', kanal = left(coalesce(nullif(v->>'kanal', ''), '?'), 100), at = now() where kanal_id = k and sist = v->>'fra';
+    end if;
+    get diagnostics moved = row_count;
+    if moved = 0 then raise exception 'the bookmark of % has moved: read again', k; end if;
   end loop;
   for f in select * from jsonb_array_elements(funn) loop
     if not fb_meta_ok(jsonb_build_object('type', f->'type', 'omraade', f->'omraade', 'alvor', f->'alvor', 'penger', false, 'kort', f->'kort')) then

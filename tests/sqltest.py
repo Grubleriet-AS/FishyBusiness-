@@ -530,11 +530,21 @@ def main():
         sql("select public.admin_discord_set(%d, 'seen')" % did, AD2, 'authenticated'); dadm = json.loads(sql("select public.admin_discord(50)", AD2, 'authenticated'))
         dd['adm'] = [dadm['rows'][0]['status'], dadm['rows'][0]['msg_id'], [x['kanal'] for x in dadm['les']]]
         dd['cols'] = sql("select string_agg(column_name, ',' order by column_name) from information_schema.columns where table_schema = 'public' and table_name = 'discord_funn'")
+        # two runs at once in a channel that has no bookmark yet (Codex on PR 946): the first holds its transaction open while the
+        # second stores the same hour; the second is refused, so the messages are counted once and the bookmark is the first run's
+        race = lambda til, tail='': "set role service_role; select public.agent_discord_put('%s'::jsonb, '%s'::jsonb)%s" % (
+            json.dumps([DF(kanal_id='888888', msg_id='900001')]).replace("'", "''"), json.dumps({'888888': {'kanal': 'generell-chat', 'fra': None, 'til': til}}), tail)
+        psq = lambda q: ['psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-qAt', '-c', q]
+        first = subprocess.Popen(psq(race('900000', '; select pg_sleep(1.5)')), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True); time.sleep(0.6)
+        second = run(*psq(race('900005'))); first.communicate()
+        dd['race'] = [first.returncode, second.returncode != 0, json.loads(sql("select public.agent_discord_les()", None, 'service_role')).get('888888'),
+                      int(sql("select count(*) from discord_funn where kanal_id = '888888'"))]
         print(ok(dd['put1'] == {'nye': 1, 'vokst': 0} and dd['put2'] == {'nye': 0, 'vokst': 1} and dd['stale'] and all(dd['bad']) and dd['n'] == 1 and dd['les'] == {'222222': '500001'}
+                 and dd['race'] == [0, True, '900000', 1]
                  and dd['row'] == {'alvor': 4, 'dok': 'middels', 'meldinger': 6, 'skrivere': 4, 'enige': 1, 'kort': 'Garn som står ute, lar seg ikke hale inn', 'status': 'new'}
                  and all(dd['pl']) and dd['adm'] == ['seen', '333333', ['feil-og-hjelp']]
                  and dd['cols'] == 'alvor,dok,enige,handled_at,id,kanal,kanal_id,kort,meldinger,msg_id,omraade,server,siste,skrivere,status,ts,type'),
-              'Discord findings: one is stored and grows, its severity and documentation never sink, a stale bookmark and a finding outside the schema store nothing, no column holds a text or a name, and only the agent writes and the admin reads', dd)
+              'Discord findings: one is stored and grows, its severity and documentation never sink, a stale bookmark and a finding outside the schema store nothing, two runs at once in a new channel store one, no column holds a text or a name, and only the agent writes and the admin reads', dd)
         # the groundings and the blows for the agent (20261117160000_agent_incidents.sql): agent_incidents, service_role only, never who; and
         # the grounding report's meta.ag in agent_feedback
         sql("insert into public.events (session_id, player_id, kind, data) values ('%s', 'user_01AAA', 'aground', '{\"x\":1071.94,\"y\":148.71,\"boat\":\"trebat\",\"v\":3.9,\"how\":\"leia\"}'),"
