@@ -186,6 +186,8 @@
         while (Qf.length){ const k = Qf.pop(), i = k % W, j = (k - i) / W; for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){ const a = i + di, b = j + dj, n = b * W + a; if (a < 0 || b < 0 || a >= W || b >= W || wet[n]) continue; wet[n] = 2; if (at(a, b)){ wet[n] = 1; Qf.push(n); } } }
         const same = c => { const i = Math.round((c.x - pt.p.x) / G) + R, j = Math.round((c.y - pt.p.y) / G) + R; return i >= 0 && j >= 0 && i < W && j < W && wet[j * W + i] === 1; };
         for (let rr = 0.5; rr <= 3 && !open; rr += 0.25) for (let a = 0; a < 6.28; a += 0.26){ const c = {x:pt.p.x + Math.cos(a) * rr, y:pt.p.y + Math.sin(a) * rr}; try { if (!isLand(c) && depthF(c) > 15 && coastDist(c) > 0.3){ if (!any) any = c; if (same(c)){ open = c; break; } } } catch (e2){} }
+        // (a harbour deep in the skerries has no such point: Arendal, Egersund. Then the nearest in the same water 100 m from the coast)
+        for (let rr = 0.5; rr <= 3 && !open && !any; rr += 0.05) for (let a = 0; a < 6.28; a += 0.05){ const c = {x:pt.p.x + Math.cos(a) * rr, y:pt.p.y + Math.sin(a) * rr}; try { if (!isLand(c) && depthF(c) > 15 && coastDist(c) > 0.1 && same(c)){ open = c; break; } } catch (e2){} }
         open = open || any;
         if (!open) return {skip:'no open water within 3 km'}; await mapPreload([open], kinds); return {kind:'ll', id:null, p:open, name:pt.name + ' (åpent vann)'}; }
       if (e.rorbu){ const R = await ALS.place('rorbu', e.rorbu); return R ? {kind:'rorbu', id:R.id, p:R.p, name:R.name, pt:R} : {skip:'no shore found for the rorbu'}; }
