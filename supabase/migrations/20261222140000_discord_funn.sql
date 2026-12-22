@@ -202,7 +202,14 @@ begin
     'rows', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'ts', ts, 'siste', siste, 'server', server, 'kanal_id', kanal_id, 'kanal', kanal,
                'msg_id', msg_id, 'type', type, 'omraade', omraade, 'alvor', alvor, 'kort', kort, 'dok', dok, 'meldinger', meldinger, 'skrivere', skrivere,
                'enige', enige, 'status', status, 'handled_at', handled_at) order by siste desc), '[]'::jsonb)
-             from (select * from discord_funn order by siste desc limit greatest(1, least(coalesce(lim, 300), 1000))) r),
+             -- every open finding, the worst first should there ever be more than the cap, and the newest lim of the closed ones:
+             -- an open finding is never cut away by newer closed ones (the tab's list and «Stopper spillet» are made of these rows)
+             from ((select * from discord_funn where status in ('new', 'seen', 'planned') order by alvor desc, siste desc limit 2000)
+                   union all
+                   (select * from discord_funn where status not in ('new', 'seen', 'planned') order by siste desc limit greatest(1, least(coalesce(lim, 300), 1000)))) r),
+    -- the counts are of every finding, not of the rows given
+    'tall', (select jsonb_build_object('aapne', count(*) filter (where status in ('new', 'seen', 'planned')),
+                                       'stopper', count(*) filter (where status in ('new', 'seen', 'planned') and alvor >= 4), 'alle', count(*)) from discord_funn),
     'les', (select coalesce(jsonb_agg(jsonb_build_object('kanal', kanal, 'at', at) order by kanal), '[]'::jsonb) from discord_les));
 end $$;
 

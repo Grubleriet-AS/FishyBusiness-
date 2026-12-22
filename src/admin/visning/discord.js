@@ -18,8 +18,11 @@ VIEW.discord = () => {
   const last = (DC.les || []).map(l => l.at).sort().pop();
   const L = all.filter(r => DCF === 'all' || (DCF === 'open' ? dcOpen(r) : r.type === DCF && dcOpen(r))).map(r => ({...r, imp:dcImp(r, now)})).sort((a, b) => (b.alvor >= 4 && dcOpen(b)) - (a.alvor >= 4 && dcOpen(a)) || b.imp - a.imp || b.id - a.id);   // what stops the game stands first from one message
   const opt = [['open', 'Åpne'], ['teknisk', 'Feil'], ['ønske', 'Ønsker'], ['balanse', 'Balanse'], ['ros', 'Ros'], ['all', 'Alle, også lukkede']];
-  return '<div class="grid">' + kpi('Åpne funn', nf(open.length, 0), nf(all.length, 0) + ' i alt') +
-    kpi('Stopper spillet', nf(stop.length, 0), stop.length ? 'Alvor 4 eller 5, ikke lukket' : 'Ingen åpne') +
+  // the counts are the database's, of every finding; the rows are every open one and the newest closed ones (an old open one is
+  // never cut away by newer closed ones). The demo has no counts and counts its rows
+  const T = DC.tall || {aapne:open.length, stopper:stop.length, alle:all.length}, closed = all.length - open.length, cut = T.alle - T.aapne - closed;
+  return '<div class="grid">' + kpi('Åpne funn', nf(T.aapne, 0), nf(T.alle, 0) + ' i alt') +
+    kpi('Stopper spillet', nf(T.stopper, 0), T.stopper ? 'Alvor 4 eller 5, ikke lukket' : 'Ingen åpne') +
     kpi('Sist lest', last ? new Date(last).toLocaleString('nb-NO') : '–', (DC.les || []).length ? (DC.les || []).map(l => '#' + esc(l.kanal)).join(' ') : 'Ingen kanal lest ennå') + '</div>' +
     '<div class="card"><div class="inbf"><select id="dcF" aria-label="Vis">' + opt.map(([k, v]) => '<option value="' + k + '"' + (k === DCF ? ' selected' : '') + '>' + v + '</option>').join('') + '</select>' +
     '<button id="dcR">Oppdater</button></div><p class="note">Assistenten leser det nye i kanalene hver time og skriver hvert funn med egne ord. Ingen navn og ingen meldingstekst lagres her: «Åpne på Discord» viser meldingen der den står. Skriverne telles per lesing, så samme person kan være talt flere ganger.</p></div>' +
@@ -31,7 +34,8 @@ VIEW.discord = () => {
         '<div class="fbset"><a href="https://discord.com/channels/' + encodeURIComponent(r.server) + '/' + encodeURIComponent(r.kanal_id) + '/' + encodeURIComponent(r.msg_id) + '" target="_blank" rel="noopener">Åpne på Discord</a> ' +
         '<select data-dcst aria-label="Status">' + Object.entries(FBS).map(([k, v]) => '<option value="' + k + '"' + (k === r.status ? ' selected' : '') + '>' + v + '</option>').join('') + '</select> ' +
         '<button data-dcsave="' + r.id + '">Lagre status</button></div></div>').join('')
-      : '<p class="note">Ingen funn her ennå.</p>');
+      : '<p class="note">Ingen funn her ennå.</p>') +
+    (DCF === 'all' && cut > 0 ? '<p class="note">' + nf(cut, 0) + ' eldre lukkede funn vises ikke her. Alle åpne funn vises alltid.</p>' : '');
 };
 function dcWire(){
   if ($('#dcR')) $('#dcR').onclick = () => { DC = null; render(); };

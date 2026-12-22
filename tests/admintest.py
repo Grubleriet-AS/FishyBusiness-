@@ -140,6 +140,10 @@ async def main():
         d0 = await pg.evaluate(dq)
         await pg.select_option('[data-dc="2"] [data-dcst]', 'fixed'); await pg.click('[data-dcsave="2"]'); await pg.wait_for_timeout(150); d1 = await pg.evaluate(dq)
         await pg.select_option('#dcF', 'all'); await pg.wait_for_timeout(150); d2 = await pg.evaluate(dq)
+        # the counts are the database's when it gives them (every finding, not only the rows given), and the tab says when closed ones are not shown
+        d3 = await pg.evaluate("""(() => { DC.tall = {aapne:7, stopper:3, alle:20}; render();
+            const o = {kpi:[...document.querySelectorAll('.kpi b')].slice(0, 2).map(b => b.textContent.trim()), alt:document.body.innerText.includes('20 i alt'),
+                       skjult:document.body.innerText.includes('11 eldre lukkede funn vises ikke her')}; delete DC.tall; render(); return o; })()""")
         wide = {}
         for w, h in ((800, 1280), (1280, 800)):
             await pg.set_viewport_size({'width': w, 'height': h}); await pg.wait_for_timeout(150)
@@ -147,9 +151,9 @@ async def main():
             await pg.screenshot(path='admin_discord_%dx%d.png' % (w, h), full_page=True)
         await pg.set_viewport_size({'width': 1100, 'height': 900})
         check(d0['ids'][0] == 1 and 6 not in d0['ids'] and len(d0['ids']) == 5 and d0['kpi'] == '5' and d0['link'].startswith('https://discord.com/channels/100000000000000001/100000000000000002/')
-              and 'Ingen navn og ingen meldingstekst lagres' in d0['txt'] and d0['txt'].count('Åpnet igjen: nye meldinger etter at funnet ble satt til Fikset') == 1 and 2 not in d1['ids'] and d1['kpi'] == '4' and sorted(d2['ids']) == [1, 2, 3, 4, 5, 6]
+              and 'Ingen navn og ingen meldingstekst lagres' in d0['txt'] and d0['txt'].count('Åpnet igjen: nye meldinger etter at funnet ble satt til Fikset') == 1 and 2 not in d1['ids'] and d1['kpi'] == '4' and sorted(d2['ids']) == [1, 2, 3, 4, 5, 6] and d3 == {'kpi': ['7', '3'], 'alt': True, 'skjult': True}
               and all(not v[0] and v[1] >= 48 for v in wide.values()),
-              'the Discord tab: the findings heaviest first, one opened again says so, a closed one out of the open list, a status set from the row, the link to the message, and it fits both formats', {'først': d0['ids'], 'etter': d1['ids'], 'alle': d2['ids'], 'åpne': [d0['kpi'], d1['kpi']], 'lenke': d0['link'][:60], 'bredde': wide})
+              'the Discord tab: the findings heaviest first, one opened again says so, a closed one out of the open list, a status set from the row, the link to the message, and it fits both formats', {'først': d0['ids'], 'etter': d1['ids'], 'alle': d2['ids'], 'åpne': [d0['kpi'], d1['kpi']], 'tall': d3, 'lenke': d0['link'][:60], 'bredde': wide})
         check(demo, 'without keys (or with ?demo) the numbers are marked made-up and there is no sign-in')
         # the batches (09.12.2026, AT5a of docs/planer/admin-tilbakemeldinger.md): the list opens on the new ones; the game's grounding
         # reports and the praise that asks for nothing stand in two cards above it, each handled at once, and the list keeps the rest
