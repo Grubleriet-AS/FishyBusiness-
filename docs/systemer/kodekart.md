@@ -237,7 +237,7 @@ fleet: each vessel keeps its own state; the company holds the rest. The simulati
   - 16 `eachVessel(fn)`
   - 18 `vget(v, k)`
   - 19 `vesselById(id)`
-- **20** fleet rules (deltakerforskriften, J-66-2026 § 6): the company can have one vessel in the open group, and none there if it owns a
+- **20** fleet rules (deltakerforskriften, J-30-2026): the company can have one vessel in the open group, and none there if it owns a
   - 22 `openVesselId()`
   - 24 `wpStop(w)`
   - 25 `meAboard()`
