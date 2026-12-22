@@ -1,7 +1,7 @@
 """The fast jigging boat (juksebåt, steg 272, 22.12.2026; docs/planer/nye-bater.md, docs/skipsmodeller/juksebat-grunnlag.md): a 9.6 m planing
 fibreglass boat for the mackerel and the saithe that move: a blunt, broad bow with a deep flare over a fine stem, a raised foredeck, a low
 wheelhouse well forward whose roof runs aft over the hauler, a moulded arch with the side lights and the radar's shelf, a tall thin mast
-in two stays, and a long open deck aft with the hold and four jigging places. Jonas 22.12.2026: boats made for certain species; the
+in two stays, and a long open deck aft with the hold and six jigging places. Jonas 22.12.2026: boats made for certain species; the
 players had asked for a fast small boat for the jig.
 
 Second version, the same day: Jonas on the first, «jeg synes båtene du har laget ser ganske dårlige ut» and «se gjerne også på bilder av
@@ -221,7 +221,7 @@ def arch(A, crown, fine=True):
 
 # ---------- on deck ----------
 def cap_y(x): return ysh(x) - CAP * 0.52
-POLE = (0.055, 0.95); FIL = 4.42; HX = 4.14; GUT = (1.15, 1.75); ZG = ZD + 0.90; JIG = [(1, 2.05), (-1, 2.10), (1, 0.60), (-1, 0.85)]
+POLE = (0.055, 0.95); FIL = 4.42; HX = 4.14; GUT = (1.15, 1.75); ZG = ZD + 0.90; JIG = [(1, 2.05), (-1, 2.10), (1, 0.60), (-1, 0.85), (1, 3.56), (-1, 3.50)]
 def deck_fittings(A, fine=True):
     s = C['steel']; sf = lambda q: s; px, py = POLE; zp = zs(0)
     acyl(A, (px, py, zp - 0.004), (px, py, zp + 0.12), 0.022, sf, seg=10); acyl(A, (px, py, zp + 0.02), (px - 0.09, py, zp + 1.10), 0.013, lambda q: C['alu'], seg=8); F.stern_lantern(A, (px - 0.095, py, zp + 1.15), (-1, 0, 0), C['lampW'], C['gasket'])
@@ -240,7 +240,7 @@ def deck_fittings(A, fine=True):
         K.rail(A, ft, 0.60, s, r=0.018, rp=0.014, posts=[1, 2, 3, 4, 5, 6, 7], mid=(0.52,), br=0.16, lean=lambda i, sg=sg: (0.05 * max(0, i - 3) / 5, 0.05 * sg * (1 if i < 7 else 0.3), 0))
         # the low rail along the after bulwark's top between the jigging places, and the mounting plates for the jigging machines
         K.rail(A, [(x, sg * cap_y(x), capz(x)) for x in ((2.62, 2.90, 3.18) if sg < 0 else (2.62, 2.96, 3.30))], 0.26, s, r=0.015, rp=0.012, br=0.08)
-        for x in (0.30, 3.36 if sg < 0 else 1.46, 5.42, 7.72, 8.86): F.cleat(A, (xof(x, zs(x)), sg * (cap_y(x) - 0.002), capz(x)), (0, 0, 1), (0.1, sg * (cap_y(x + 0.05) - cap_y(x - 0.05)), zs(x + 0.05) - zs(x - 0.05)), 0.21, C['alu'])
+        for x in (0.30, 3.30 if sg < 0 else 1.46, 5.42, 7.72, 8.86): F.cleat(A, (xof(x, zs(x)), sg * (cap_y(x) - 0.002), capz(x)), (0, 0, 1), (0.1, sg * (cap_y(x + 0.05) - cap_y(x - 0.05)), zs(x + 0.05) - zs(x - 0.05)), 0.21, C['alu'])
         # the way up from the working deck to the raised one: two moulded steps against the bulkhead on each side of the house
         for k, (xa, zz) in enumerate(((XS - 0.46, 0.29), (XS - 0.23, 0.58))): rbox(A, xa, XS + 0.004, sg * (1.02 + 0.006 * k), sg * (1.352 - 0.006 * k), ZD + (0.004 if k == 0 else 0.20), ZD + zz, C['inner'], 0.016); rbox(A, xa + 0.03, xa + 0.205, sg * 1.055, sg * 1.315, ZD + zz - 0.004, ZD + zz + 0.006, C['mat'], 0.004)
         rbox(A, 0.62, 3.95, sg * 1.265, sg * 1.300, ZD + 0.004, ZD + 0.028, C['alu'], 0.004)                                                    # the lashing rail with its eyes

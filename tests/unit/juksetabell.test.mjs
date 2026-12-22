@@ -26,15 +26,25 @@ export default function (t){
   // (and from MK1, 01.12.2026, a species with no local stock at all: nostk, the mackerel)
   t.eq(Object.keys(SPECIES).filter(k => N[k] !== !!(SPECIES[k].stk || SPECIES[k].shell || SPECIES[k].nostk)), [], 'cheat_sp.nocatch er satt for artene spillet ikke melder fangst for (stk, shell eller nostk), og bare dem');
 
+  // the broker (20261107140000_broker.sql; steg 272, 22.12.2026): a type that is not in broker_types cannot be sold between players
+  // (listing_put refuses her), and one with an old price is held against the wrong value. Every migration adds rows, the later one stands
+  const br = {}; for (const f of readdirSync(dir).sort()) for (const m of readFileSync(join(dir, f), 'utf8').matchAll(/insert into public\.broker_types \(type, price, cls\) values([\s\S]*?)on conflict/g))
+    for (const r of m[1].matchAll(/\('([a-z0-9_]+)',\s*([0-9.]+),\s*'([a-z]+)'\)/g)) br[r[1]] = [+r[2], r[3]];
+  t.eq(Object.keys(VESSELS).filter(k => VESSELS[k].cls !== 'hav' && (!br[k] || br[k][0] !== VESSELS[k].price || br[k][1] !== VESSELS[k].cls)), [], 'broker_types har hver båt under havflåten med prisen og gruppa');
+
   // KL3 (20261113200000_kapplop.sql, steg 118): the race's checks on the server read the type's highest top speed without trim and its
   // class (cheat_vt.vmax, vcls), and the course (lop_legs). A type the table has no vmax for is checked at 60 knots, and a course that
   // differs from LOP would flag honest attempts at the checkpoints: both held against the game here
   const {LOP, lopVcap, lopCls} = t.K, src = f => readFileSync(join(dir, f), 'utf8'), files = readdirSync(dir).sort();
-  let vm = null, legs = null;
+  let vm = null, legs = null; const hp5 = {};
   for (const f of files){ const s = src(f), m = s.match(/update public\.cheat_vt v set vmax = x\.vmax, vcls = x\.vcls from \(values([\s\S]*?)\) as x/);
     if (m) vm = Object.fromEntries([...m[1].matchAll(/\('([a-z0-9_]+)',\s*([0-9.]+),\s*'([a-z]+)'\)/g)].map(r => [r[1], [+r[2], r[3]]]));
+    // (steg 272, 22.12.2026: or a new type's whole row, inserted with all five columns; the later row stands, as in the table)
+    const n = s.match(/insert into public\.cheat_vt \(vtype, hold, price, vmax, vcls\) values([\s\S]*?)on conflict \(vtype\) do update set [^;]*vmax = excluded\.vmax, vcls = excluded\.vcls/);
+    if (n) for (const r of n[1].matchAll(/\('([a-z0-9_]+)',\s*([0-9.]+),\s*([0-9.]+),\s*([0-9.]+),\s*'([a-z]+)'\)/g)){ (vm = vm || {})[r[1]] = [+r[4], r[5]]; hp5[r[1]] = [+r[2], +r[3]]; }
     const g = s.match(/insert into public\.lop_legs \([^)]*\) values([\s\S]*?)on conflict/);
     if (g) legs = [...g[1].matchAll(/\('([a-z]+)',\s*(\d+),\s*([-0-9.,\s]+)\)/g)].map(r => [r[1], +r[2]].concat(r[3].split(',').map(Number))); }
+  t.eq(Object.keys(hp5).filter(k => !VESSELS[k] || hp5[k][0] !== VESSELS[k].holdCap || hp5[k][1] !== VESSELS[k].price), [], 'en hel rad i cheat_vt har samme last og pris som spillet');
   t.ok(vm && Object.keys(vm).length > 0, 'en migrering setter cheat_vt.vmax og vcls');
   t.eq(Object.keys(VESSELS).filter(k => !vm || !vm[k] || vm[k][0] !== lopVcap(k) || vm[k][1] !== lopCls(VESSELS[k])), [],
     'cheat_vt.vmax er lopVcap og vcls er lopCls for hver båttype; en ny eller endret båt trenger en ny migrering');

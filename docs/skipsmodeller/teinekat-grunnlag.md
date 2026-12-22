@@ -52,8 +52,8 @@
 
 ## 4. Målene
 
-Tabellene står øverst i skriptet (`SHEER`, `ysh`, `zc`, `zk`, `zt`, `STEM`). Trekanter: 91 929 nær (plastsjarken 76 600), 40 000
-i mellommodellen og 3 388 i fjernmodellen (grensene i `sulebas-bygging.md` kap. 15). Fila er 5,6 MB (plastsjarken 5,7 MB som tekst).
+Tabellene står øverst i skriptet (`SHEER`, `ysh`, `zc`, `zk`, `zt`, `STEM`). Trekanter: 91 799 nær (plastsjarken 76 600), 40 000
+i mellommodellen og 3 384 i fjernmodellen (grensene i `sulebas-bygging.md` kap. 15). Fila er 5,6 MB (plastsjarken 5,7 MB som tekst).
 
 ## 5. Lanternene
 

@@ -21,7 +21,7 @@ for o in solids:
             if (vi, mn) in seen: continue
             seen.add((vi, mn)); n += 1; x, y, z = o.matrix_world @ me.vertices[vi].co; a = abs(y)
             if not (0.02 < x < B.XF - 0.12): continue
-            s = B.zs(x); port = any(x0 - 0.05 < x < x0 + l + 0.05 for x0, l in B.FREE) and abs(z - B.ZFR) < 0.13; lo = B.chine(x) + 0.05
+            s = B.zs(x); port = any(x0 - 0.05 < x < x0 + l + 0.05 for x0, l in B.FREE) and abs(z - B.ZFR) < 0.13; lo = B.chine(x) + 0.05 if hasattr(B, "chine") else B.ZWK + 0.02   # (a round bilge has no chine: from the waterline up)
             if o.name == 'hull':
                 if mn in ('deck', 'inner', 'nonslip', 'lin') and lo < z < s - 0.002 and a > B.side_y(x, z) + 0.002 and not port: report(o, 'the deck outside the side', mn, (x, y, z))
                 continue

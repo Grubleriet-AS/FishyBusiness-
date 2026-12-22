@@ -14,6 +14,7 @@
 | Forbilde | [Makrellbåt på 10,65 m levert til Bergen i 2021](https://www.bairdmaritime.com/fishing-boat-world/other-fishing-methods/new-mackerel-boat-delivered-to-bergen-fisherman): 11 BT, 387 kW, sidepropeller for og akter, femten kar på 380 l | F, R | Formen er lest av bildet (tabellen under). Navnene står bare her |
 | Lengde og bredde | 9,6 × 3,0 m | S (31-fots juksebåt: 9,60 × 3,0 m, 420 hk, tolv kar på 380 l, tre juksamaskiner) | `check()`: lengde innen 1 %, bredde 2,99 m med fenderlista |
 | Dypgang | 1,1 m til propellen | A | Aksel og propell under en kort kjølfinne |
+| Køyer | Fire | A (en annen 31-foting er bygd med lugar til tre: søkeutdrag fra fiskerforum.com om en garnbåt levert til Tromsø, S; siden selv kunne ikke åpnes). Den fjerde er sofaen i styrhuset, og er spillets krav til døgndrift | Synes ikke utenfra |
 | Deplasement | 6,5 t tom | A (11 BT på 10,65 m, skalert) | `check()`: innen 5 % |
 | Farger | Sjøgrønt skrog, limegrønt bånd under ripa og på bremmen, hvitt hus | A | Ingen annen kjøpbar båt er grønn. Den første utgaven var grafitt; på mørkt skrog forsvant formen i baugen |
 
@@ -29,7 +30,7 @@
 | 6 | Støpt bue med sidelanterner og radarhylle, tynn høy mast med stag | To rør | `arch()` |
 | 7 | Rekke rundt fordekket, høy og utoverhellende | Lav rekke | `K.rail`, 0,60 m, to bommer |
 
-Ikke tatt med: overbygget akter på bildet (dekket er åpent, så de fire juksaplassene ligger fritt).
+Ikke tatt med: overbygget akter på bildet (dekket er åpent, så de seks juksaplassene ligger fritt).
 
 ## 2. Reglene som gjelder modellen
 
@@ -44,13 +45,13 @@ Ikke tatt med: overbygget akter på bildet (dekket er åpent, så de fire juksap
 | B1 | Husets dørk | Senket til 7 cm over arbeidsdekket, så huset er lavt og døra uten trapp |
 | B2 | Haleren | Styrbord under taket (x 4,14), med spaker, skjerm og nødstopp på husveggen |
 | B3 | Arbeidsflyten | Haler → stort bløggekar 1,23 m → sløyebord 0,73 m → luka 0,56 m, i alt 2,5 m (`dekkplan`, reglene fra steg 125c). Bordet på halerens side |
-| B4 | Juksaplassene | To på hver side (x 2,05 og 0,60 styrbord, 2,10 og 0,85 babord) |
+| B4 | Juksaplassene | Tre på hver side (x 3,56, 2,05 og 0,60 styrbord; 3,50, 2,10 og 0,85 babord). Fire i første utgave; målingen 22.12.2026 ga for lite på makrell (`docs/planer/nye-bater.md`) |
 | B5 | Lasteluka | 1,20 × 1,10 m midt på dekket, smalere enn i første utgave så sløyeren får plass mellom den og bordet |
 | B6 | Mannhullsleider | Sammenlagt leider på speilet babord; spillet legger et trinn under vannet (`LADDERS`) |
 
 ## 4. Målene
 
-Tabellene står øverst i skriptet (`SHEER`, `zkn`, `ykn`, `YC`, `ZC_`, `zk`). Trekanter: 66 775 nær, 40 000 i mellommodellen, 3 455 i
+Tabellene står øverst i skriptet (`SHEER`, `zkn`, `ykn`, `YC`, `ZC_`, `zk`). Trekanter: 67 367 nær, 40 000 i mellommodellen, 3 455 i
 fjernmodellen. Fila er 4,7 MB. V-bunnen er 17° midtskips.
 
 ## 5. Lanternene

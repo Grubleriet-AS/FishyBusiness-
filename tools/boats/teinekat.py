@@ -39,9 +39,9 @@ Z_AF = WL + 0.05; Z_BT = WL + 0.13; Z_LN = WL + 0.175           # the antifoulin
 # ---------- the lines ----------
 SHEER = K.smooth([(XR1, 1.60), (3.4, 1.61), (5.4, 1.67), (7.0, 1.79), (8.2, 1.91), (XF, 2.00)])
 ysh = K.smooth([(XA, 1.755), (5.2, 1.755), (6.6, 1.735), (7.6, 1.670), (8.4, 1.535), (XF, 1.285)])         # the sheer's half-breadth (the fender 3.5 cm outside it)
-zc = K.smooth([(XA, 0.34), (4.6, 0.36), (6.2, 0.43), (7.2, 0.57), (8.0, 0.79), (8.6, 1.06), (9.0, 1.33), (XF, 1.44)])   # both chines, sweeping up to the nose's corners
+zc = K.smooth([(XA, 0.34), (4.6, 0.36), (6.2, 0.43), (7.2, 0.57), (8.0, 0.79), (8.6, 1.06), (9.0, 1.335), (XF, 1.455)])  # both chines, sweeping up to the nose's corners
 zk = K.smooth([(XA, 0.02), (1.6, 0.0), (8.1, 0.0), (8.7, 0.03), (XF, 0.12)])                                # the keels
-zt = K.smooth([(XA, 0.82), (5.4, 0.83), (7.0, 0.92), (8.0, 1.10), (8.7, 1.29), (XF, 1.44)])                 # the tunnel's roof
+zt = K.smooth([(XA, 0.82), (5.4, 0.83), (7.0, 0.92), (8.0, 1.10), (8.7, 1.29), (XF, 1.455)])                # the tunnel's roof (1.44 put the nose's under edge on a design's line, glbm.test.mjs)
 STEM = K.smooth([(-0.02, -0.80), (0.05, -0.44), (0.13, -0.27), (0.23, -0.20), (0.36, -0.22), (0.52, -0.31), (0.70, -0.385), (0.90, -0.40), (1.15, -0.33), (1.42, -0.20), (1.70, -0.08), (2.00, 0.0)])
 AO_, AI_, WK = 0.435, 0.405, 0.030                              # the outer and the inner chine from the keel, the keel's half-breadth
 XB0 = 5.0
@@ -371,7 +371,11 @@ def under(A, fine=True):
     acyl(A, (3.0, 1.35, 0.06), (3.0, 1.35, 0.16), 0.045, lambda q: C['dark'], seg=16)                                                 # the sounder's transducer
 
 def build(fine=True):
-    EXTRA.clear(); M = K.Mesh('hull'); hull_shell(M, fine); K.paint_lines(M, [Z_AF, Z_BT, Z_LN], [C['af'], C['boot'], C['line'], C['hull']])
+    EXTRA.clear(); M = K.Mesh('hull'); hull_shell(M, fine); bmesh.ops.remove_doubles(M.bm, verts=M.bm.verts[:], dist=6e-4)   # (the chine's rail shrinks to 0.1 mm forward)
+    # (and the nose's lower corners, where the inner side, the bottom and the topsides run together in triangles of some millimetres: one
+    # point each, or a design's line that follows the topsides' lower edge cuts there at a float32's last digits, tests/unit/glbm.test.mjs)
+    for sg in (1, -1): bmesh.ops.remove_doubles(M.bm, verts=[v for v in M.bm.verts if v.co.y * sg > 1.21 and 1.395 < v.co.z < 1.475 and v.co.x > 8.88], dist=0.014)
+    K.paint_lines(M, [Z_AF, Z_BT, Z_LN], [C['af'], C['boot'], C['line'], C['hull']])
     h = M.done(28)
     if fine: K.cut_holes(h, cutters())
     K.tint(h, wear); A = Acc('fit'); G = Acc('glass'); U = Acc('under')
@@ -390,13 +394,13 @@ def names(G):
     ys = [0.40 - 0.80 * k / 12 for k in range(13)]; out.append([[G(XBD - 0.012, y, z) for y in ys] for z in (ZD + 0.13, ZD + 0.39)]); return out
 
 HX = 4.62; TUBS = [(2.42, 0.0)]                                 # the hauler's station on the starboard rail under the roof's after edge
-KAR = [(3.50, 0.98, 0.0), (3.50, -0.04, 0.0), (4.73, 0.62, 0.0)]                 # (1.0 m across, 1.2 along: clear of each other, tests/unit/dekkplan)
+KAR = [(3.50, 0.98, 0.0), (3.50, -0.04, 0.0), (4.73, 1.10, 0.0)]                 # (1.0 m across, 1.2 along: clear of each other, tests/unit/dekkplan)
 JIG = [(1, 4.20), (-1, 5.20), (1, 2.30), (-1, 2.60)]
 HP, FOV = -0.34, 62
 def anchors():
     G = lambda x, y, z: [round(v, 3) for v in to_game((x, y, z))]; r = lambda a: round(a, 3); q = math.pi / 2; px = POLE[0]; dy = WY - sum(DU) / 2; ztop = H.zr + BRIM_H + 0.05
     kit = {'raft': [G(5.24, 0.0, ztop) + [r(q)]], 'buoys': [G(WX0 - 0.03, 0.30, Z0 + 0.58) + [0.0], G(XD0 + 0.03, 1.06, ZD + 0.36) + [r(math.pi)]], 'radar': G(RXY[0], RXY[1], ZARCH + 0.045),
-           'tubs': [G(x, y, ZD + 0.03) + [r(a), 460, -1] for x, y, a in KAR], 'garn': {'at': G(2.10, 0.0, ZD + 0.03), 'ry': 0.0}, 'stamps': {'at': G(2.05, 0.40, ZD + 0.03), 'ry': r(q)}, 'cargo': [G(2.15, 0.0, ZD + 0.03) + [0.0]]}
+           'tubs': [G(x, y, ZD + 0.03) + [r(a), 460, -1] for x, y, a in KAR], 'garn': {'at': G(2.10, 0.0, ZD + 0.03), 'ry': 0.0}, 'iskasse': G(5.02, 0.30, ZD + 0.03) + [0.0, 0.45], 'stamps': {'at': G(2.05, 0.40, ZD + 0.03), 'ry': r(q)}, 'cargo': [G(2.15, 0.0, ZD + 0.03) + [0.0]]}
     return {'bower': {'kind': 'plog', 'kg': 12, 'fair': G(XF + 0.10, 0, cap_z(XF) + 0.09), 'gypsy': G(8.52, -0.157, ZFD + 0.21), 'side': 0, 'deck': True},
             'eye': G(SKIP[0], SKIP[1], Z0 + 1.65), 'skipperAt': G(SKIP[0], SKIP[1], Z0), 'hp': HP, 'fov': FOV,
             'crewSpots': [G(HX - 0.05, -1.08, ZD + 0.03) + [1.57], G(3.13, -0.90, ZD + 0.03) + [1.57], G(5.05, 0.10, ZD + 0.03) + [3.14]],
