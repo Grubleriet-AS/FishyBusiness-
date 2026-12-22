@@ -50,5 +50,54 @@ export default function (t){
       o = atSea(95, 0); K.plan2Step(S.t / 60);
       t.ok(!(S.plan && S.plan.returning), id + ': uthvilt ute: ikke hjem for å hvile', o.run.wait && o.run.wait.no);
     }
+
+    // ---- every coastal boat, every rig she takes, every rhythm, with and without a crew (the check of PR #945: the rule asks for neither
+    // boat nor gear). «before» is the engine as it was: the two new calls in plan2Boundary and plan2Go get no for an answer, while
+    // plan2MeIn's own (you alone, nearly spent, 16.12.2026) and the weather's still get theirs. The whole trace, minute by minute, is held
+    // against the engine as it is: the same to the letter when she is not lying out there with you in need of rest
+    K.set('isLand', () => false); K.set('drFetch', () => {}); K.set('depart', () => { b.status = 'sailing'; return true; });
+    const hid = 'husoy', H0 = K.portById(hid), FF = {x:H0.p.x - 30, y:H0.p.y}, T0 = 4585, real = K.get('plan2WxHome'), meIn = K.get('plan2MeIn');
+    keep.plan2WxHome = real; keep.plan2MeIn = meIn;
+    for (const n of ['hsAt', 'hsWork']){ keep[n] = K.get(n); K.set(n, () => 0.3); }   // (no map tiles here)
+    let own = false, before = false; K.set('plan2MeIn', (o, q, H) => { own = true; try { return meIn(o, q, H); } finally { own = false; } });
+    K.set('plan2WxHome', (o, H, wx) => before && !own && !wx ? false : real(o, H, wx));
+    K.set('drLeg', (o, a) => ({w:[[(a.x + H0.p.x) / 2, H0.p.y]], d:K.kmTrue(a, H0.p), h:2}));
+    const V = K.VESSELS, coast = Object.keys(V).filter(k => V[k].cls !== 'hav' && V[k].rigs && k !== 'snokrabbe'), kindOf = {line:'line', garn:'garn', teiner:'teine'};
+    const hands = [0, 1].map(i => Object.assign(K.genCrew(), {id:'h' + i, name:'A' + i + ' B', fatigue:20, bi:false, off:false, traits:[]}));
+    for (const c of hands) for (const k of ['attr', 'gear']) for (const n in c[k]) c[k][n] = 3;   // (genCrew draws them: the same hands every time)
+    const at = (type, rig, rhythm, crew, where, energy) => {
+      S.t = T0; b.type = type; b.fuel = 1e4; K.applyVessel(); S.crew = hands.slice(0, crew).map(c => JSON.parse(JSON.stringify(c))); S.energy = energy; S.sleep = null; S.rest = null; S.restBack = null; S.plan = null; S.drowsy = false; S.enWarn = false;
+      S.hold = []; S.jobs = []; S.pgear = K.newPGear(); S.home = null; S.log = []; S.cash = 1e6; S.stats.costs = 0;
+      const k = kindOf[rig], place = k ? {id:'f1', k:'felt', x:FF.x, y:FF.y, n:4, soak:12, lk:k === 'line' ? 'hyse' : undefined} : {id:'f1', k:'juks', x:FF.x, y:FF.y};
+      S.sets = k ? [{vid:S.cur, kind:k, lk:place.lk, n:4, hooks:1200, fid:'f1', id:'w1', a:{x:FF.x, y:FF.y}, b:{x:FF.x - 0.3, y:FF.y}, tSet:S.t - 14 * 60}] : [];
+      S.ops = K.plan2New({v:K.get('DRV3'), home:hid, M:hid, rig, jig:!k, places:[place], dep:5, rhythm:'day', wx:{wind:99, hs:99}, land:{mode:'near', port:null, when:'full'}});
+      b.rig = rig; const o = K.plan2Ops(); o.rhythm = rhythm; o.on = true; o.made = {key:K.plan2Key(o)}; o.run = {day:null, i:0, trip:null, wait:null, replan:true};
+      for (const n of ['shift', 'fueling', 'after', 'land', 'landQ', 'landWait', 'gop', 'hove', 'fishUntil', 'anch']) b[n] = null;
+      b.status = where === 'port' ? 'port' : 'idle'; b.port = where === 'port' ? hid : null; b.pos = where === 'port' ? {...H0.p} : {x:FF.x, y:FF.y};
+      if (where === 'anchor') b.anch = {x:FF.x, y:FF.y, t0:S.t}; if (where === 'bunk') S.rest = {port:null, w:'koye', t0:S.t, paid:0};
+      return o; };
+    const stopped = new Set(); const play = (a, old) => { before = old; const o = at(...a), tr = []; let i = 0, low = S.energy, up = false;
+      for (; i < 480 && !S.plan && o.on; i++){ K.energyMinute(); K.plan2Step(S.t / 60); S.t++; if (S.energy > low && low > 0) up = true; low = Math.min(low, S.energy); tr.push(JSON.stringify([S.energy, S.plan, o.run, o.hold, o.stop, S.rest, S.sleep, b.status])); }
+      before = false; if (!o.on || o.stop || !tr.length) stopped.add(a.join('/')); return {tr:tr.join('\n'), min:i, e:S.energy, home:!!(S.plan && S.plan.returning), wait:o.run && o.run.wait, on:o.on, rested:up || !!S.rest, low}; };
+    const cases = []; for (const type of coast) for (const rig of V[type].rigs) for (const rhythm of ['day', 'multi', 'watch']) for (const crew of [0, 2]) if ((rhythm !== 'multi' || V[type].berths > 0) && crew < (V[type].crewMax || 1) + 1) cases.push([type, rig, rhythm, crew]);
+    t.ok(coast.length >= 9 && new Set(cases.map(c => c[1])).size === 4, cases.length + ' tilfeller: ' + coast.length + ' kystbåter, line, garn, teiner og juksa');
+    // 1. not in need of rest out there: nothing is changed
+    for (const [where, energy, no] of [['sea', 95, 'uthvilt ute'], ['port', 22, 'sliten ved kai'], ['port', 95, 'uthvilt ved kai'], ['anchor', 22, 'sliten til ankers'], ['bunk', 22, 'sliten, i køya ute']]){
+      const L = cases.filter(c => where !== 'bunk' || (V[c[0]].berths > 0 && c[3] > 0)), diff = L.filter(c => play([...c, where, energy], true).tr !== play([...c, where, energy], false).tr);
+      t.ok(L.length > 20 && !diff.length, no + ': nøyaktig som før, minutt for minutt i åtte timer, i alle ' + L.length + ' tilfeller' + (diff.length ? ' (ikke ' + diff.slice(0, 6).map(c => c.join('/')).join(', ') + ')' : '')); }
+    // 2. in need of it: whoever goes home now had the fault before (no rest, the energy only falling, for as long as she lay there)
+    { const L = [22, 40].flatMap(e => cases.map(c => [...c, 'sea', e])).map(a => ({a, n:play(a, false), o:play(a, true)})), sent = L.filter(x => x.n.home && x.n.tr !== x.o.tr), same = L.filter(x => x.n.tr === x.o.tr);
+      const bad = sent.filter(x => x.o.rested || !(x.o.min > 30) || !(x.o.low < x.n.low - 2));
+      t.ok(sent.length && !bad.length, 'sliten ute, hjem nå: i alle ' + sent.length + ' tilfeller lå hun før uten hvile mens energien bare falt' + (bad.length ? ' (ikke ' + bad.slice(0, 6).map(x => x.a.join('/') + ' ' + x.o.min + ' min').join(', ') + ')' : ''));
+      t.eq(L.length - sent.length - same.length, 0, 'ellers er alt som før (' + same.length + ' tilfeller)');
+      t.eq([...new Set(sent.map(x => x.a[0]))].sort(), coast.slice().sort(), 'feilen var der på alle kystbåtene');
+      t.eq([...new Set(sent.map(x => x.a[1]))].sort(), ['garn', 'juksa', 'line', 'teiner'], 'og med alt redskap');
+      t.ok(!sent.some(x => x.a[2] === 'watch' && x.a[3] > 0 && V[x.a[0]].berths > 0), 'døgndrift med køyer og mannskap på vakt sendes ikke hjem'); }
+    t.ok(!stopped.size, 'ingen av planene stoppet underveis: sammenlikningen gjelder planer som går' + (stopped.size ? ' (' + [...stopped].slice(0, 5).join(', ') + ')' : ''));
+    // 3. what «Nå» promises: rest at home only where there is rest for you (the naust, a rorbu with money for it, bunks aboard)
+    { const quay = K.PORTS.find(p => p.mottak && !K.isRorbu(p.id) && p.id !== (S.home || K.HOME0)), say = (type, crew, hp) => { const o = at(type, 'juksa', 'day', crew, 'sea', 22); o.home = hp; o.made = {key:K.plan2Key(o)}; real(o, S.t / 60, null); return [o.run.wait.no, o.run.wait.en]; };
+      for (const crew of [0, 1]){ const n = say('skiff', crew, quay.id), y = say('sjark', crew, quay.id);
+        t.ok(!/hviler der/.test(n[0]) && /får du ikke hvilt/.test(n[0]) && /no rest for you there/.test(n[1]), 'åpen båt, hjemmet er en vanlig kai, ' + (crew ? 'med mannskap' : 'alene') + ': lover ikke hvile der', n);
+        t.ok(/ og hviler der/.test(y[0]), 'båt med køyer ved samme kai: hviler der', y); } }
   } finally { for (const n in keep) K.set(n, keep[n]); S.ops = null; S.plan = null; S.sleep = null; S.rest = null; S.crew = []; S.sets = []; }
 }

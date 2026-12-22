@@ -314,9 +314,11 @@ function plan2WxHome(o, H, wx){
   S.plan = {wps, idx:0, speed:BOAT.vmax, full:true, returning:true, ops:true, opsK:'ly', unsafe:wps.map(() => false), p2:{from:r.i, to:r.i, ly:true, start:{x:here.p.x, y:here.p.y, port:null}}};
   // (no wx: you alone aboard, asleep or with only the way home left in you, lying at sea between trips, plan2MeIn)
   const gear = (S.sets || []).some(s => s.vid === S.cur && !s.lost) ? [', og redskapet står til neste tur', ', and the gear stands until the next trip'] : ['', ''];
+  // (a home with no rest for you, an ordinary quay and no bunks aboard, or no money for the rorbu: said, not promised)
+  const bed = p2MeRate(home.id) > 0 ? [' og hviler der', ' to rest'] : [', men der får du ikke hvilt', ', but there is no rest for you there'];
   // (with a crew aboard: your rest is needed, and the plan gives none out there, plan2Boundary and plan2Go, tilbakemelding #1653)
-  if (!wx && crewAboard().length) plan2Wait(o, 'mehome', 'Du må hvile før neste tur. Går hjem til ' + home.name + ' og hviler der' + gear[0] + '.', 'You must rest before the next trip. Going home to ' + home.name + ' to rest' + gear[1] + '.', null);
-  else if (!wx) plan2Wait(o, 'mehome', 'Du er for sliten til å fortsette alene. Går hjem til ' + home.name + ' og hviler der' + gear[0] + '.', 'You are too tired to go on alone. Going home to ' + home.name + ' to rest' + gear[1] + '.', null);
+  if (!wx && crewAboard().length) plan2Wait(o, 'mehome', 'Du må hvile før neste tur. Går hjem til ' + home.name + bed[0] + gear[0] + '.', 'You must rest before the next trip. Going home to ' + home.name + bed[1] + gear[1] + '.', null);
+  else if (!wx) plan2Wait(o, 'mehome', 'Du er for sliten til å fortsette alene. Går hjem til ' + home.name + bed[0] + gear[0] + '.', 'You are too tired to go on alone. Going home to ' + home.name + bed[1] + gear[1] + '.', null);
   else { const why = wx.h > wx.lim ? ['sjøen blir ' + wx.h.toFixed(1).replace('.', ',') + ' m', 'the sea gets to ' + wx.h.toFixed(1) + ' m'] : ['vinden blir ' + Math.round(wx.w) + ' m/s', 'the wind gets to ' + Math.round(wx.w) + ' m/s'];
     plan2Wait(o, 'wxhome', 'Været holder båten inne: ' + why[0] + '. Går hjem til ' + home.name + ' og venter der, og går ut igjen når været tillater det.', 'The weather keeps her in: ' + why[1] + '. Going home to ' + home.name + ' to wait there, and out again when the weather allows.', null); }
   if (!depart()){ S.plan = null; if (!wx) r.replan = true; plan2Wait(o, 'cant', 'Båten kom ikke av sted. Prøver igjen om en halv time.', 'The boat could not leave. Trying again in half an hour.', H + 0.5); }
