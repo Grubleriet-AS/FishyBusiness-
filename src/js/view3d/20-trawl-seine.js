@@ -367,7 +367,7 @@
   const npcType = n => (n.player || n.hav) && SPEC3D[n.vtype] ? n.vtype : n.kv && n.vtype && glbHas(n.vtype) ? n.vtype : shipT(n) || npcGearT(n) || leisT(n) || npcKit(n.L, n.B);   // the ocean fleet (05d-hav.js) as their own kind too
   const NKN = {}; function npcNear(n){ if (!n.player && shipT(n)) return 500; if (npcGearT(n) || leisT(n)) return 300; const k = n.player ? 'p|' + n.vtype : n.kv ? 'kv' : n.L + '|' + n.B; if (!(k in NKN)){ if (!n.kv && glbWaitsOf(npcType(n))) return 150; NKN[k] = n.kv ? 500 : glbHas(npcType(n)) ? 150 : 300; } return NKN[k]; }   // (a gear model is some 4 000 triangles: near within 300 m as the kit's own)
   const NKB = {};
-  const glbWaitsOf = t => typeof glbWaits === 'function' && glbWaits(t);   // (a boat model still on its way, ui/11-boot.js, O0)
+  const glbWaitsOf = t => typeof glbWaits === 'function' && glbWaits(t) && (glbAsk(t), true);   // (a boat model still on its way, ui/11-boot.js, O0; one fetched only when asked for is asked for here, steg 272)
   // a model's buffers by type, lod and livery (npcMesh and npcWarm). Another player's by her paint only (TP1, steg 108: vessel3d.js
   // livPaint; her flag, mark and logo are drawn over it), so boats painted alike share them, and one with nothing painted shares the
   // local fleet's unpainted model (0). The painted ones (NKBP.n) are held up to NKBP.cap: past it, the one longest out of use (not drawn

@@ -14,10 +14,12 @@ async def main():
         br = await p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
         pg = await br.new_page(viewport={'width': 1280, 'height': 800})
         await boot(pg); await pg.wait_for_function("G3.isActive()", timeout=120000)
+        # (22.12.2026: the models are fetched after the start, and before that geoOf gives the kit model's places; wait for hers)
+        await pg.evaluate("t => glbWant(t)", T); await pg.wait_for_function("(t => glbHas(t))(%s)" % json.dumps(T), timeout=120000)
         r = await pg.evaluate("""((t) => { const G = geoOf(t), D = deckPoints(t), M = deckMap(t); if (!D || !M) return null;
           const pts = {}; for (const k in D) if (D[k] && D[k].k != null) pts[k] = M.at(D[k].k).map(v => Math.round(v * 100) / 100);
           let maxy = -9; for (let k = 0; k < M.nx * M.nz; k++){ if (!M.ok(k)) continue; maxy = Math.max(maxy, M.at(k)[1]); }
-          return {deck:G.deck, skipperAt:G.skipperAt, door:G.doors && G.doors[0] ? G.doors[0].at : null, places:pts, highestDeckCell:Math.round(maxy * 100) / 100}; })""", T)
+          return {deck:G.deck, skipperAt:G.skipperAt, door:G.doors && G.doors[0] ? G.doors[0].at : null, places:pts, highestDeckCell:Math.round(maxy * 100) / 100, glb:glbHas(t)}; })""", T)
         print(json.dumps(r))
         await br.close()
 asyncio.run(main())
