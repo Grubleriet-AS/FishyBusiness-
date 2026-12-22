@@ -429,7 +429,7 @@
     for (const [t, rows] of secs.slice(1)) h.push(sec(t, rows));
     // buying
     if (!V.lock && !mine && free) h.push(tiLicRow(k, !!O));   // (KM4: the right follows the boat traded in, or is kept as a free right; 13c-megler.js)
-    if (V.lock) h.push('<p class="ph-note">' + (hid ? L('Kan ikke kjøpes ennå. Prisen er skroget og kvotene: ' + HAVLIC[hid].no.toLowerCase() + ' med selgerens kvote (kvotefaktorene) følger med båten. Det krever blad B.', 'Cannot be bought yet. The price is the hull and the quotas: the ' + HAVLIC[hid].en.toLowerCase() + ' with the seller\'s quota factors comes with her. It needs blad B.') : L('Kan ikke kjøpes ennå.', 'Cannot be bought yet.')) + '</p>');
+    if (V.lock) h.push('<p class="ph-note">' + (hid ? L('Kan ikke kjøpes ennå. Prisen er skroget og kvotene: ' + HAVLIC[hid].no.toLowerCase() + ' med selgerens kvote (kvotefaktorene) følger med båten. Det krever blad B.', 'Cannot be bought yet. The price is the hull and the quotas: the ' + HAVLIC[hid].en.toLowerCase() + ' with the seller\'s quota factors comes with her. It needs blad B.') : L('Kommer snart til verftet. Du kan se henne i 3D nå.', 'Coming to the yard soon. You can see her in 3D now.')) + '</p>');
     else if (hid && !mine && havLicWhy(k)) h.push('<p class="ph-note"><b>' + L(havLicWhy(k)[0], havLicWhy(k)[1]) + '</b></p>');
     else if (mine) h.push('<p class="ph-note">' + L(bn + ' er en slik båt.', bn + ' is one of these.') + '</p>');
     else if (O){ const mineO = S.lic && S.lic.id === O.id && S.boat.type === O.ves, inn = innOK(), A = deal(price, ti, inn, ownPick), B = deal(price, 0, inn, ownPick), F = S.fm || {n:0, kr:0}, bb = bladB();

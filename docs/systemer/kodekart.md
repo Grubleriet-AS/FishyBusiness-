@@ -185,7 +185,7 @@ THE SEA MARKS ALONG THE WHOLE COAST (05.10.2026; Jonas: «Sjømerker må ordnes 
   - 129 `feltShapesFrom(bytes)`
   - 142 `feltShape(f)`
 
-## `src/js/core/02-species-gear.js` (672 linjer)
+## `src/js/core/02-species-gear.js` (674 linjer)
 
 Placeholder prices (NOK/kg, grade A) – to be tuned
 
@@ -204,25 +204,25 @@ Placeholder prices (NOK/kg, grade A) – to be tuned
   - 305 `relNote(sp, kg)`
 - **311** vessels, equipment, crew
 - **386** three boats made for certain species (steg 272, 22.12.2026, Jonas: «vi kan sannsynligvis lage båter som er mer spisset inn mot
-  - 489 `fuelWeek(w)`
-  - 491 `fuelPrice(H = S.t / 60, pid = S.boat && S.boat.port, diesel = BOAT.die…)`
-  - 583 `equipFits(k, type)`
-- **584** the upgrades in tiers (OPP1 of docs/planer/oppgraderinger.md, 07.11.2026)
-  - 588 `upgSum(...p)`
-  - 593 `equipLv(k, eq = S.equip, type = S.boat && S.boat.type)`
-  - 597 `equipTier(k, eq, type)`
-  - 601 `tierUnits(k, lv, type = S.boat && S.boat.type, eq = S.equip)`
-  - 607 `tierKr(k, lv, type = S.boat && S.boat.type, eq = S.equip)`
-  - 612 `equipKr(k, eq = S.equip, type = S.boat && S.boat.type)`
-  - 618 `knifeX(eq, type)`
-  - 619 `hookX(f, eq, type)`
-  - 622 `jigSlip(eq, type)`
-  - 625 `fuelBase(v, vmax, planing)`
-  - 626 `fuelKOf(V)`
-  - 628 `vesselDerive(V)`
-  - 641 `reqOf(V)`
-  - 647 `reqFill(eq, type)`
-  - 665 `lsaOf(V)`
+  - 491 `fuelWeek(w)`
+  - 493 `fuelPrice(H = S.t / 60, pid = S.boat && S.boat.port, diesel = BOAT.die…)`
+  - 585 `equipFits(k, type)`
+- **586** the upgrades in tiers (OPP1 of docs/planer/oppgraderinger.md, 07.11.2026)
+  - 590 `upgSum(...p)`
+  - 595 `equipLv(k, eq = S.equip, type = S.boat && S.boat.type)`
+  - 599 `equipTier(k, eq, type)`
+  - 603 `tierUnits(k, lv, type = S.boat && S.boat.type, eq = S.equip)`
+  - 609 `tierKr(k, lv, type = S.boat && S.boat.type, eq = S.equip)`
+  - 614 `equipKr(k, eq = S.equip, type = S.boat && S.boat.type)`
+  - 620 `knifeX(eq, type)`
+  - 621 `hookX(f, eq, type)`
+  - 624 `jigSlip(eq, type)`
+  - 627 `fuelBase(v, vmax, planing)`
+  - 628 `fuelKOf(V)`
+  - 630 `vesselDerive(V)`
+  - 643 `reqOf(V)`
+  - 649 `reqFill(eq, type)`
+  - 667 `lsaOf(V)`
 
 ## `src/js/core/03-simulation.js` (1752 linjer)
 
@@ -4650,7 +4650,7 @@ The profile and the founders' badge (Jonas 16.11.2026, before the launch: «prof
   - 104 `fixBackNow()`
   - 109 `fixClaim()`
 
-## `src/js/ui/11-boot.js` (684 linjer)
+## `src/js/ui/11-boot.js` (694 linjer)
 
 ---------- boot ----------
 
@@ -4684,27 +4684,29 @@ The profile and the founders' badge (Jonas 16.11.2026, before the launch: «prof
   - 220 `bootData()`
   - 237 `nearTypes()`
   - 244 `dataLate()`
-  - 247 `glbWaits(type)`
-  - 249 `glbWant(type)`
-  - 260 `ldCover(on)`
-  - 265 `ownWait()`
-  - 275 `showroomWait(type)`
-  - 280 `bootDataLate()`
-  - 298 `modelsLabel()`
-  - 307 `catchWatch()`
-  - 308 `catchHold(then)`
-  - 309 `catchShow()`
-  - 318 `catchText(ms, pct, en)`
-  - 323 `catchTick()`
-  - 345 `ldBarAt()`
-  - 353 `ldBar()`
-  - 371 `ldEn()`
-  - 385 `ldTip(ld, now)`
-  - 402 `bootMapLoad()`
-  - 433 `chart0Load()`
-  - 434 `bootGame()`
-  - 653 `hbLinkOpen()`
-  - 666 `bootFail(e)`
+  - 252 `glbWaits(type)`
+  - 253 `glbAsk(type)`
+  - 255 `glbWant(type)`
+  - 267 `ldCover(on)`
+  - 272 `ownWait()`
+  - 282 `showroomWait(type)`
+  - 288 `modelGet(el, near)`
+  - 296 `bootDataLate()`
+  - 308 `modelsLabel()`
+  - 317 `catchWatch()`
+  - 318 `catchHold(then)`
+  - 319 `catchShow()`
+  - 328 `catchText(ms, pct, en)`
+  - 333 `catchTick()`
+  - 355 `ldBarAt()`
+  - 363 `ldBar()`
+  - 381 `ldEn()`
+  - 395 `ldTip(ld, now)`
+  - 412 `bootMapLoad()`
+  - 443 `chart0Load()`
+  - 444 `bootGame()`
+  - 663 `hbLinkOpen()`
+  - 676 `bootFail(e)`
 
 ## `src/js/ui/11b-watchdog.js` (91 linjer)
 

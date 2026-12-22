@@ -276,6 +276,15 @@ Mister du juksa, fisker bare juksamaskinene til du kjøper ny i utstyrsbutikken.
 
 **Salg av egen båt (07.11.2026, B i `docs/planer/etter-tonys-test.md`; Jonas: V4 A, V5 A, V6 A):** «Selg for» full verdi i Rederi er erstattet av **«Selg nå til Kystmegleren»** for 90 % av `vesselValue` (B4, `mbQuickSell` i `core/09k-market.js`: lånene innfris først, mannskapet går i land, hjemmelen går tilbake til eierne i registeret, og båten forsvinner). Innbytte på verftet gir fortsatt hele `vesselValue`. **«Legg ut til salgs»** selger henne til en annen spiller hos Kystmegleren (startpris 40–160 % av verdien, «Kjøp nå», 1 t, 6 t, 1 døgn eller 3 døgn i ekte tid): hun flyttes til nærmeste verft og er låst (`b.sale`: kan ikke gå ut, «Ta roret» er grått, verken levering, innbytte eller hurtigsalg) til salget er over; solgt går hun ut av flåten med prisen minus 5 %, usolgt er hun din igjen. Det som følger henne til kjøperen: navnet, byggeåret, motortimene og servicen, groen og skaden, verftets ombygginger, utstyret, redskapet om bord og hjemmelen med årets fangst på den (merket på kortet, B8). Malingsdesignet og registreringsmerket blir hos selgeren. Hele systemet står i `handel-og-steder.md` («B Båtsalg mellom spillere»).
 
+### En ny båttype går ut i to slipp (22.12.2026, steg 272)
+
+En utgave som ikke kjenner båttypen i lagringen, åpner ikke spillet: `applyVessel` finner ingen rad i `VESSELS`, og spilleren får «Spillet startet ikke». Det skjer når nødbremsen ruller tilbake til utgaven før, og kortet der tilbyr «Hent forrige lagring», så spilleren kan miste fremdrift. Funnet av Codex i PR #932. Derfor:
+
+1. **Første slipp:** raden i `VESSELS` med `lock:true`, modellen, `STAB_AT` og migreringen for serverens tabeller. Verftet viser båten merket «kommer», og hun kan ses i 3D, men ingen får kjøpt henne (`14-act.js` `buy`, `mbSellable`), og håndbokas tabeller hopper over henne.
+2. **Neste slipp**, når det første har ligget ute i minst ett døgn: `lock` bort, patchnotatet om salget og teksten i håndboka. Rulles det tilbake, kjenner utgaven før båten.
+
+**Modellen hentes når noen ber om den** når den lokale flåten ikke bruker båten (`npc:false` i `SPEC3D`; `askOnly` i `ui/11-boot.js`): egen båt, en annen spillers innen 5 km (`glbAsk` fra `glbWaitsOf`), eller «Se båten i 3D». Før ville de tre modellene fra steg 272 ligget som 15,6 MB i minnet på alle enheter. Dekkes av `tests/artsbater.py`.
+
 ## 5.12 Verksted
 
 - **Tid og samtidighet** (05.10.2026, Jonas: «Montering av utstyr og vedlikehold skal ta 30 ekte minutter, og man kan gjøre flere oppgaver samtidig»; `core/06-services.js`):

@@ -1,5 +1,7 @@
-"""The three boats made for certain species (steg 272, 22.12.2026: teinekat, juksebat, garnsjark), bought and used as a player does, in
-both formats: her card and sheet in the market with the picture, traded in for at her own price, and a trip from Finnsnes to the ground at her
+"""The three boats made for certain species (steg 272, 22.12.2026: teinekat, juksebat, garnsjark), in both formats. First as they go out,
+known to the game but not for sale (VESSELS lock; docs/systemer/baater.md «En ny båttype går ut i to slipp»): her card says «kommer», the
+sheet has no button to buy and one to see her in 3D, and the purchase is refused if asked for all the same; and her model stays on the
+server until it is asked for (ui/11-boot.js askOnly). Then with the sale open, bought and used as a player does: her card and sheet in the market with the picture, traded in for at her own price, and a trip from Finnsnes to the ground at her
 own speed, an hour of jigging and home again with fish aboard (the other gear: the week's plans in docs/planer/nye-bater.md). Without 3D.
 Pictures artsbater_<type>_<format>.png and artsbater_kjop_… (the contract, the boat at the quay) in tests/out. Prints OK or FEIL."""
 import asyncio, json, os
@@ -14,8 +16,11 @@ SHEET = """(async t => { const b = S.boat; await mapNeed(PORTS.find(q => q.sted 
   const dr = () => document.getElementById('drawerBody'), tap = q => { const e = dr().querySelector(q); if (e) e.click(); return !!e; };
   DOCK.open('fartoy'); tap('[data-pa=mksel]:not([data-k])'); tap('[data-pa=mktab][data-s=open]');
   const c = dr().querySelector('.vcard[data-k=' + t + ']'), pic = !!(c && c.querySelector('svg polygon, img.vimg')); tap('[data-pa=mksel][data-k=' + t + ']'); const sh = dr().querySelector('.vsheet'), bt = dr().querySelector('[data-pa=buy][data-ti="1"]');
-  return {pic, secs:sh ? sh.querySelectorAll('.vsec h5').length : 0, img:!!(sh && sh.querySelector('img, svg')), buy:!!bt && !bt.disabled, side:dr().scrollWidth > dr().clientWidth + 1,
+  return {tag:c ? c.textContent : '', se3d:!!dr().querySelector('[data-pa=mk3d][data-k=' + t + ']'), pic, secs:sh ? sh.querySelectorAll('.vsec h5').length : 0, img:!!(sh && sh.querySelector('img, svg')), buy:!!bt && !bt.disabled, side:dr().scrollWidth > dr().clientWidth + 1,
     small:[...dr().querySelectorAll('button')].filter(e => e.offsetParent && e.getBoundingClientRect().height < 43).map(e => e.textContent.slice(0, 24))}; })"""
+# (the purchase asked for without the button, as an old page or a script would)
+LAAST = """(t => { const c0 = S.cash, was = S.boat.type, tap = () => { const e = document.createElement('button'); e.dataset.pa = 'buy'; e.dataset.ti = '1'; e.dataset.k = t; document.getElementById('drawerBody').firstElementChild.appendChild(e); e.click(); if (e.isConnected) e.remove(); };
+  tap(); if (S.boat.type === was) tap(); DOCK.close(); return {type:S.boat.type, was, cash:S.cash - c0}; })"""   # (twice: the first asks, the second buys. Seen to buy with the lock off, 22.12.2026)
 BUY = """(t => { const c0 = S.cash, dr = document.getElementById('drawerBody'), q = '[data-pa=buy][data-ti="1"]'; dr.querySelector(q).click(); const b2 = dr.querySelector(q); if (b2) b2.click(); DOCK.close();
   return {type:S.boat.type, paid:Math.round(c0 - S.cash), price:VESSELS[t].price, hold:BOAT.holdCap}; })"""
 PLOT = """async ([t, g, fish]) => { await mapNeed(portById('finnsnes').p, 14); const b = S.boat, h = portById('finnsnes').p; b.type = t; applyVessel(); b.status = 'port'; b.port = 'finnsnes'; b.pos = {...h}; b.fuel = BOAT.fuelCap; b.gop = null; b.rig = 'juksa'; S.energy = 100; S.hold = []; S.equip.jukse = VESSELS[t].jukseMax;
@@ -30,6 +35,16 @@ async def main():
         br = await p.chromium.launch()
         for f, (w, h) in {'liggende': (1280, 800), 'staaende': (800, 1280)}.items():
             pg = await br.new_page(viewport={'width': w, 'height': h}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); await boot(pg)
+            await pg.evaluate("bootDataLate()"); await pg.wait_for_function("MODELS.done", timeout=120000)
+            r = await pg.evaluate("ks => ({ute:Object.keys(VESSELS).filter(k => glbWaits(k)), bytes:ks.filter(k => DATAB.has('glb-' + k)), failed:MODELS.failed})", list(PRIS))
+            print(ok(sorted(r['ute']) == sorted(PRIS) and not r['bytes'] and not r['failed']), f, 'every model is in but the three, which nobody has asked for', json.dumps(r))
+            for t, kr in PRIS.items():
+                u = await pg.evaluate(SHEET, t); await pg.wait_for_timeout(600); await pg.screenshot(path=os.path.join(OUT, 'artsbater_kommer_%s_%s.png' % (t, f)))
+                print(ok(u['pic'] and 'kommer' in u['tag'] and u['se3d'] and u['secs'] >= 3 and not u['buy'] and not u['side'] and not u['small']), f, t, 'not for sale yet: the card says so, the sheet shows her in 3D and has no button to buy', json.dumps(u, ensure_ascii=False))
+                r = await pg.evaluate(LAAST, t); print(ok(r['type'] == r['was'] == 'skiff' and r['cash'] == 0), f, t, 'and the purchase is refused', json.dumps(r))
+            r = await pg.evaluate("async ks => { await Promise.all([glbWant(ks[0]), glbWant(ks[0]), glbWant(ks[1])]); glbAsk(ks[2]); glbAsk(ks[2]); for (let i = 0; i < 400 && glbWaits(ks[2]); i++) await new Promise(r => setTimeout(r, 50)); return ks.map(k => [k, glbWaits(k), glbHas(k)]); }", list(PRIS))
+            print(ok(all(not w and h for _, w, h in r)), f, 'and in when they are asked for', json.dumps(r))
+            await pg.evaluate("ks => { for (const k of ks) delete VESSELS[k].lock; }", list(PRIS))   # the sale opened
             for t, kr in PRIS.items():
                 u = await pg.evaluate(SHEET, t); await pg.wait_for_timeout(900); await pg.screenshot(path=os.path.join(OUT, 'artsbater_%s_%s.png' % (t, f)))
                 print(ok(u['pic'] and u['img'] and u['buy'] and u['secs'] >= 3 and not u['side'] and not u['small']), f, t, 'card with a picture, sheet, a button to buy, nothing too wide or too small', json.dumps(u, ensure_ascii=False))

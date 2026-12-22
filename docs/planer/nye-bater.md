@@ -45,6 +45,8 @@ Skalldyrradene er målt på nytt 22.12.2026 kl. 14 med den ferdige båten (femti
 
 Hun fikk én køye til slutt (regelen i `vesseltest`: en båt med styrhus har køye). Målt med og uten på fire ruter ga den ikke mer inntekt; døgndrift krever to køyer.
 
+**På telefonen:** de nye modellene har 91 799, 67 367 og 74 527 trekanter nær (dagens småbåter 55 035 til 81 616, kyst21 152 556), 40 000 på mellomavstand og under 4 000 langt unna, som de andre, og bruker de samme nivåene per enhet (`QUAL.blod`). De hentes når noen ber om dem, ikke av alle. Bildetakten på en ekte telefon er ikke målt; det må Jonas gjøre før salget åpnes.
+
 **Det som ble endret underveis:**
 
 - Juksebåten hadde fire maskiner, to køyer og 4 000 kg i første utgave, og var dårligere enn havsjarken på makrell (21 780 mot 25 209): rommet ble fullt på de gode dagene, og hun gikk én tur om dagen fordi døgndrift krever fire om bord (`plan2WatchWhy`). Nå har hun seks maskiner, fire køyer og 5 000 kg. En ekte 31-foting har femten kar på 380 l (5,7 m³) i rommet; kilden for køyene i en annen 31-foting sier tre, så den fjerde er en tilpasning til spillets vaktordning.
