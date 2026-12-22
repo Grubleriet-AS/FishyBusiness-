@@ -1,6 +1,6 @@
 """Compare a harbour's rendered terrain with the sounder and Autonav, in game metres.
 
-KYST_DIST=dist-vec python3 tools/autonav/kaiprofil.py mTF9 [--without-channels]
+KYST_DIST=dist-vec python3 tools/autonav/kaiprofil.py mTF9
 Requires the local map packs and Playwright. Development only, not for navigation.
 The triangles here are the harbour terrain patch, not other meshes (decks, rocks,
 ships) or the final shaded pixels. A hole in the patch has no measured depth.
@@ -89,7 +89,7 @@ SAMPLE = """([id,extra])=>{
       raw:cd(D.terrRaw(x,z)),terrain:cd(D.terrH(x,z)),mesh:cd(mesh(x,z))};
   }
   const line=[1,3,5,8,10,15,20,25,30,35,40,45,50,55,60].map(t=>unitW(U,0,t));
-  return {id,origin:m.o,normal:U.n,triangles:m.n/3,channels:farbDug().length,
+  return {id,origin:m.o,normal:U.n,triangles:m.n/3,
           points:extra.concat(line).map(sample)};
 }"""
 
@@ -121,15 +121,8 @@ async def measure(args):
         page.on('pageerror', lambda e: errors.append(str(e)))
         await page.add_init_script(HOOK)
         url = GAME + ',trees0,life0,vind0,marina0,near0'
-        await boot(page, url + (',renne0' if args.without_channels else ''))
+        await boot(page, url)
         await page.wait_for_function('G3.isActive()', timeout=120000)
-        if args.without_channels:
-            # renne0 skips only the 3D cuts. Clear them in navigation as well.
-            await page.evaluate("""()=>{
-              for (const k of Object.keys(RENNER.renner)) farbDig('renne:'+k,null);
-              RENNER.renner={};
-              if (farbDug().length) throw Error('Channel cuts remain');
-            }""")
         for unit in args.units:
             await page.evaluate(MOVE, unit)
             previous = None
@@ -157,7 +150,6 @@ def main():
     parser.add_argument('units', nargs='+', help='harbour unit ids, e.g. mTF9')
     parser.add_argument('--point', type=float, nargs=2, action='append', default=[], metavar=('X', 'Z'),
                         help='extra point in game metres, for a single harbour')
-    parser.add_argument('--without-channels', action='store_true')
     args = parser.parse_args()
     if args.point and (len(args.units) != 1 or not all(math.isfinite(x) for p in args.point for x in p)):
         parser.error('--point needs finite coordinates and a single harbour')

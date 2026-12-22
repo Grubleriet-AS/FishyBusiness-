@@ -1,292 +1,209 @@
 #!/usr/bin/env python3
-"""Compare proposed channels with Kartverket's public Sjøkart - Dybdedata WFS.
+"""Hold the game's depth near land against Kartverket's public «Sjøkart - Dybdedata» (WFS, CC BY 4.0) at named harbours.
 
-Developer diagnostic only. Not for navigation. Requires requests and shapely 2.
-python3 tools/autonav/sjoekart.py /tmp/sjokart --fetch > /tmp/report.jsonl
-Add --sail to compare hull samples from a local Playwright build (KYST_DIST).
-Use --sail --channel alesund-verft --without-channels to try the same trip
-with the named depth overrides removed from the entire bench (harbour rules remain).
-Repeat without --fetch to work offline with the same local GML files.
-The buffer is the footprint of the depth override before clipping to water,
-not the hull track. A chart interval or a nearby sounding cannot certify a route.
+Developer diagnostic only, not for navigation, and nothing here changes the game or its map (Jonas 22.12.2026: no dredging to make
+room for a boat; docs/planer/autonav-2-0.md, valg 12). It answers two questions for a finer depth layer near land:
+  - which is closer to the soundings, by how far they are from land: the game's depth today (the 50 m model and the assumed foreshore, and what
+    the harbours are dredged to), or a 5 m grid drawn from the chart's own curves, soundings, shoals and drying areas. A third of the
+    soundings are kept out of the grid and used for the check;
+  - how deep the shallowest place is on the best way from open water to the berth, in each, with 5 m of room to each side.
+Needs requests, shapely 2, numpy, scipy, playwright and dist-vec/ with the whole coast (as benk.py).
+    python3 tools/autonav/sjoekart.py DIR --fetch [--sted kamoyvaer,traena] [--bilde DIR]     (without --fetch: the GML already in DIR)
 Source: https://kartkatalog.geonorge.no/metadata/2751aacf-5472-4850-a208-3532a51c529a
 """
-import argparse
-from collections import defaultdict
-import json
-import math
-from pathlib import Path
-import time
+import argparse, asyncio, json, os, sys, time, zlib
 import xml.etree.ElementTree as ET
+from collections import defaultdict
+from pathlib import Path
 
-from shapely import box, LineString, Point, Polygon, make_valid, union_all
+import numpy as np
+from shapely import LineString, Point, Polygon, contains_xy, make_valid
 
 ROOT = Path(__file__).resolve().parents[2]
 URL = 'https://wfs.geonorge.no/skwms1/wfs.dybdedata'
 CRS = 'urn:ogc:def:crs:EPSG::25833'
-LAYERS = ['Dybdeareal', 'Dybdepunkt', 'Grunne', 'MudretOmråde', 'Tørrfall', 'Kystkontur',
-          'KaiBrygge', 'Molo', 'Skjær', 'IkkeKartlagtSjømåltOmr']
+LAYERS = ['Dybdeareal', 'Dybdekurve', 'Dybdepunkt', 'Grunne', 'MudretOmråde', 'Tørrfall', 'Kystkontur', 'KaiBrygge', 'Molo', 'Skjær']
+HALF, CELL, ROOM = 900, 5.0, 5.0   # metres: half the window, the grid, the room to each side of the way
+# the berth (game metres) and the largest boat the bench sailed there (the places the draft of steg 143 dug channels at)
+PLACES = {'lindesnes': (287353, 1589780, 'kyst21'), 'alesund-verft': (292750, 1091852, 'sjark'), 'valderoya': (294207, 1085552, 'sjark'),
+          'sykkylven-verft': (315566, 1103316, 'kyst21'), 'linesoya-butikk': (502661, 940149, 'sjark'), 'mausund': (439084, 952117, 'kyst21'),
+          'norddyroy': (439003, 959873, 'kyst21'), 'flatanger': (543222, 892939, 'kyst21'), 'traena': (620403, 671835, 'kyst21'),
+          'samuelsberg': (966055, 325036, 'kyst21'), 'kamoyvaer': (1143102, 132388, 'kyst21')}
 
 
-def utm(x, z):
-    return x - 250000, 8050000 - z
-
-
-def footprints():
-    data = json.loads((ROOT / 'src/data/renner.json').read_text(encoding='utf-8'))
-    for key, channel in data['renner'].items():
-        lines, beds = [], []
-        for x, z, u, v, r, depth in channel['segs']:
-            seg = LineString([utm(x, z), utm(u, v)])
-            lines.append(seg)
-            beds.append(seg.buffer(r, quad_segs=32))
-        yield key, union_all(lines), union_all(beds)
-
-
-def bounds(line):
-    a, b, c, d = line.bounds
-    return [math.floor(a)-100, math.floor(b)-100, math.ceil(c)+100, math.ceil(d)+100]
-
-
-def fetch(bbox):
+def fetch(x, z):
     import requests
-    params = dict(request='GetFeature', service='WFS', version='2.0.0',
-                  typeNames=','.join('app:'+v for v in LAYERS), srsName=CRS,
-                  bbox=','.join(map(str, bbox))+','+CRS)
-    response = requests.get(URL, params=params, timeout=90)
-    response.raise_for_status()
-    return response.content
+    e, n = x - 250000, 8050000 - z
+    r = requests.get(URL, timeout=90, params=dict(request='GetFeature', service='WFS', version='2.0.0', srsName=CRS,
+                     typeNames=','.join('app:' + v for v in LAYERS), bbox=f'{e-HALF},{n-HALF},{e+HALF},{n+HALF},{CRS}'))
+    r.raise_for_status()
+    return r.content
 
 
 def coords(node):
     xy = list(map(float, node.text.split()))
-    if len(xy) % 2 or node.get('srsDimension', '2') != '2':
-        raise ValueError('Expected coordinate pairs')
+    if len(xy) % 2 or node.get('srsDimension', '2') != '2': raise ValueError('Expected coordinate pairs')
     return list(zip(xy[::2], xy[1::2]))
 
 
 def geometry(feature):
     shapes = [v for v in feature.iter() if v.get('srsName')]
-    if len(shapes) != 1 or shapes[0].get('srsName') != CRS:
-        raise ValueError('Expected one EPSG:25833 geometry')
-    shape = shapes[0]
-    kind = shape.tag.split('}')[-1]
-    if kind == 'Point':
-        return Point(coords(shape.find('{*}pos'))[0])
-    if kind == 'LineString':
-        return LineString(coords(shape.find('{*}posList')))
+    if len(shapes) != 1 or shapes[0].get('srsName') != CRS: raise ValueError('Expected one EPSG:25833 geometry')
+    shape = shapes[0]; kind = shape.tag.split('}')[-1]
+    if kind == 'Point': return Point(coords(shape.find('{*}pos'))[0])
+    if kind == 'LineString': return LineString(coords(shape.find('{*}posList')))
     if kind == 'Polygon':
-        shell = coords(shape.find('{*}exterior/{*}LinearRing/{*}posList'))
         holes = [coords(v) for v in shape.findall('{*}interior/{*}LinearRing/{*}posList')]
-        return make_valid(Polygon(shell, holes))
+        return make_valid(Polygon(coords(shape.find('{*}exterior/{*}LinearRing/{*}posList')), holes))
     raise ValueError(kind)
 
 
 def parse(content):
-    root = ET.fromstring(content)
-    members = root.findall('{*}member')
-    # The service may report numberReturned=0 even when it sends members.
+    root = ET.fromstring(content); members = root.findall('{*}member')
     if not root.tag.endswith('}FeatureCollection') or root.get('next') or not members or root.find('.//{*}Exception') is not None:
         raise ValueError('Missing or incomplete feature collection')
-    count = root.get('numberMatched', 'unknown')
-    if count != 'unknown' and int(count) != len(members):
-        raise ValueError('Truncated feature collection')
-    features = defaultdict(list)
-    for member in members:
-        item = member[0]
-        kind = item.tag.split('}')[-1]
-        if kind not in LAYERS:
-            raise ValueError(kind)
-        attrs = {v.tag.split('}')[-1]: v.text for v in item if v.text and v.text.strip()}
-        features[kind].append((geometry(item), attrs))
-    if not features['Dybdeareal']:
-        raise ValueError('No charted depth areas returned in window')
-    return root.get('timeStamp'), features
+    out = defaultdict(list)
+    for m in members:
+        item = m[0]; kind = item.tag.split('}')[-1]
+        if kind not in LAYERS: raise ValueError(kind)
+        out[kind].append((geometry(item), {v.tag.split('}')[-1]: v.text for v in item if v.text and v.text.strip()}))
+    if not out['Dybdeareal']: raise ValueError('No charted depth areas returned in window')
+    return root.get('timeStamp'), out
 
 
-def compare(area, features):
-    """Lengths in m for centre lines, areas in m² for footprints, counts for points."""
-    measure = (lambda g: g.length) if area.area == 0 else (lambda g: g.area)
-    result = {'total': round(measure(area), 2)}
-    layers = defaultdict(list)
-    for name in ['Dybdeareal', 'Tørrfall', 'MudretOmråde', 'IkkeKartlagtSjømåltOmr']:
-        for obj, attrs in features[name]:
-            if not area.intersects(obj):
-                continue
-            label = name
-            if name == 'Dybdeareal':
-                label = attrs['minimumsdybde'] + '..' + attrs['maksimumsdybde']
-            layers[label].append(area.intersection(obj))
-    for label, parts in sorted(layers.items()):
-        result[label] = round(measure(union_all(parts)), 2)
-    depths = [g for g, _ in features['Dybdeareal'] if g.intersects(area)]
-    result['outsideDepthAreas'] = round(measure(area.difference(union_all(depths))), 2)
-    result['crosses'] = [name for name in ('Kystkontur', 'KaiBrygge', 'Molo', 'Skjær')
-                         if any(area.intersects(g) for g, _ in features[name])]
-    result['depthPoints'] = sorted(float(d['dybde']) for name in ('Dybdepunkt', 'Grunne')
-                                   for g, d in features[name] if area.intersects(g))
-    return result
+def verts(g):
+    """The vertices of a line or of a polygon's edges, no more than a cell apart."""
+    parts = getattr(g, 'geoms', [g]); pts = []
+    for p in parts:
+        if p.geom_type.startswith('Multi') or p.geom_type == 'GeometryCollection': pts += verts(p); continue
+        for r in ([p.exterior, *p.interiors] if p.geom_type == 'Polygon' else [p]):
+            if r.geom_type == 'Point': continue
+            pts += list(r.segmentize(CELL).coords)
+    return pts
 
 
-# Capture the hull on the same model ticks the bench observes. Subdivide between
-# ticks to bound the motion of any vertex, including during turns. Keep the
-# observer and the game untouched on disk. Coordinates here are game metres.
-CAPTURE = """limit => {
-  const {L,B,T} = farbBoat();
-  const [left,top,right,bottom] = limit;
-  const poses = [], sweep = BK.sweep, finish = BK.finish;
-  let last, own = [];
-  BK.finish = function(...args) {
-    if (BK.cur) own = BK.cur.hits.filter(h=>h.own);
-    return finish.apply(this,args);
-  };
-  BK.sweep = function(c,p,v) {
-    const {X:x,Z:z,psi:h} = last || p;
-    const dx=p.X-x, dz=p.Z-z, dh=BKO.norm(p.psi-h);
-    const move = Math.hypot(dx,dz)+Math.abs(dh)*Math.hypot(L,B)/2;
-    const n = Math.max(1,Math.ceil(move/BKO.STEP));
-    for (let i=last?1:0;i<=n;i++){
-      const a=x+dx*i/n,b=z+dz*i/n;
-      if(a>=left-L && a<=right+L && b>=top-L && b<=bottom+L)
-        poses.push(BKO.hull(a,b,h+dh*i/n,L,B));
-    }
-    last={X:p.X,Z:p.Z,psi:p.psi};
-    return sweep.call(this,c,p,v);
-  };
-  window.finishCapture = () => { BK.sweep=sweep; BK.finish=finish; return {poses,T,own}; };
-}"""
+def grid(F, e, n, zc, soundings):
+    """The chart as a grid (metres under chart datum, positive down; NaN on land). Between the curves and the soundings the depth is
+    linear, and never outside the interval the chart gives its own depth area. The coast is at mean high water, about 1.8 zc over chart
+    datum; at a quay the water does not shelve, so its line says nothing about the depth."""
+    from scipy.interpolate import LinearNDInterpolator, NearestNDInterpolator
+    from scipy.spatial import cKDTree
+    pts, val = [], []
+    def add(p, d): pts.extend(p); val.extend([d] * len(p))
+    for g, a in F['Dybdekurve']: add(verts(g), float(a['dybde']))
+    for g, a in F['Tørrfall']: add(verts(g), 0.0)
+    quay = [q for name in ('KaiBrygge', 'Molo') for g, _ in F[name] for q in verts(g)]
+    coast = [q for g, _ in F['Kystkontur'] for q in verts(g)]
+    if quay and coast: d, _ = cKDTree(quay).query(coast); coast = [c for c, k in zip(coast, d) if k > 4]
+    add(coast, -1.8 * zc)
+    for x, y, d in soundings: add([(x, y)], d)
+    pts, val = np.array(pts), np.array(val)
+    # one value per half metre: the shallowest
+    key = np.round(pts * 2).astype(np.int64); order = np.lexsort((val, key[:, 1], key[:, 0])); key, pts, val = key[order], pts[order], val[order]
+    keep = np.r_[True, np.any(np.diff(key, axis=0) != 0, axis=1)]; pts, val = pts[keep], val[keep]
+    m = int(2 * HALF / CELL); xs = e - HALF + (np.arange(m) + .5) * CELL; ys = n + HALF - (np.arange(m) + .5) * CELL
+    X, Y = np.meshgrid(xs, ys)
+    lin, near = LinearNDInterpolator(pts, val), NearestNDInterpolator(pts, val)
+    lo, hi, sea = np.full(X.shape, np.nan), np.full(X.shape, np.nan), np.zeros(X.shape, bool)
+    for g, a in F['Dybdeareal']:
+        w = contains_xy(g, X, Y); lo[w], hi[w] = float(a['minimumsdybde']), float(a['maksimumsdybde']); sea |= w
+    for g, _ in F['Tørrfall']:
+        w = contains_xy(g, X, Y); lo[w], hi[w] = -1.8 * zc, 0; sea |= w
+    def at(x, y):
+        v = lin(x, y); return np.where(np.isnan(v), near(x, y), v)
+    Z = np.where(sea, np.clip(at(X, Y), lo, hi), np.nan)
+    return X, Y, Z, at
 
 
-async def sail(cases, args):
-    import ast
-    import os
-    import sys
-    import benk
-    os.environ.setdefault('KYST_DIST', str(ROOT / 'dist-vec'))
-    sys.path.insert(0, str(ROOT / 'tests'))
-    from _env import GAME, boot
+# the game's own answer at points in game metres: the 50 m model, what the sounder and Autonav read, and land
+PROBE = """async pts => { const P = pts.map(p => ({x:p[0] / 1000, y:p[1] / 1000}));
+  await farbNeed([P[0], P[P.length >> 1], P[P.length - 1]], 1.6);
+  return {zc:tideZC(P[P.length >> 1]), v:pts.map((p, i) => { const land = isLand(P[i]), f = farbDepth(p[0], p[1]);
+    return [land ? null : +depthWater(P[i]).toFixed(2), land ? null : +depthNav(P[i]).toFixed(2), f !== f ? null : +f.toFixed(2)]; })}; }"""
+
+
+def neck(Z, start, cell):
+    """The shallowest depth on the best way from the deep water at the window's edge to within 25 m of the berth (row, column)."""
+    from heapq import heappush, heappop
+    from scipy.ndimage import distance_transform_edt, grey_erosion
+    r = int(round(ROOM / cell)); W = np.where(np.isnan(Z), -99.0, Z); W = grey_erosion(W, footprint=np.hypot(*np.mgrid[-r:r+1, -r:r+1]) <= r + .1)
+    R, C = W.shape; best = np.full(W.shape, -np.inf); q = []
+    for i in range(R):
+        for j in range(C):
+            if (i in (0, R-1) or j in (0, C-1)) and W[i, j] > 0: best[i, j] = W[i, j]; heappush(q, (-W[i, j], i, j))
+    while q:
+        d, i, j = heappop(q); d = -d
+        if d < best[i, j]: continue
+        for a in (-1, 0, 1):
+            for b in (-1, 0, 1):
+                u, v = i + a, j + b
+                if 0 <= u < R and 0 <= v < C and min(d, W[u, v]) > best[u, v]: best[u, v] = min(d, W[u, v]); heappush(q, (-best[u, v], u, v))
+    i, j = np.mgrid[0:R, 0:C]; near = np.hypot(i - start[0], j - start[1]) * cell <= 25
+    return float(best[near].max())
+
+
+async def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('directory', type=Path); ap.add_argument('--fetch', action='store_true'); ap.add_argument('--sted'); ap.add_argument('--bilde', type=Path); ap.add_argument('--rader', type=Path, help='write every sounding checked to a JSON file')
+    a = ap.parse_args(); a.directory.mkdir(parents=True, exist_ok=True)
+    names = a.sted.split(',') if a.sted else list(PLACES)
     from playwright.async_api import async_playwright
-
-    # As in brusnitt.py, take only the setup from allesteder.
-    code = ast.parse((ROOT / 'tests/allesteder.py').read_text(encoding='utf-8'))
-    setup = next(ast.literal_eval(n.value) for n in code.body if isinstance(n, ast.Assign)
-                 and any(isinstance(t, ast.Name) and t.id == 'SETUP' for t in n.targets))
-    legs = {s['id']: s for s in benk.load_list()}
-    channels = json.loads((ROOT / 'src/data/renner.json').read_text(encoding='utf-8'))['renner']
-    errors = []
+    os.environ.setdefault('KYST_DIST', str(ROOT / 'dist-vec')); sys.path.append(str(ROOT / 'tests'))   # (last: tests/ has a unittest.py of its own)
+    from _env import GAME, boot
+    from scipy.spatial import cKDTree
+    rows = []
     async with async_playwright() as pw:
-        browser = await pw.chromium.launch()
-        page = await browser.new_page()
-        page.on('pageerror', lambda e: errors.append(str(e)))
-        await boot(page, GAME if 'no3d' in GAME else GAME + ',no3d')
-        await page.evaluate(setup, ['sjark', 0, True])
-        if await page.evaluate('()=>RENNER.renner') != channels:
-            raise ValueError('Channel data differs from the local build')
-        if args.boat and not await page.evaluate('id=>Object.hasOwn(VESSELS,id)', args.boat):
-            raise ValueError('Unknown vessel type')
-        if args.without_channels:
-            # Reset navigation and the independent observer before its first
-            # read. This page is headless and never builds the 3D scene.
-            count = await page.evaluate('''()=>{
-              for(const k of Object.keys(RENNER.renner)) farbDig('renne:'+k,null);
-              RENNER.renner={};
-              return farbDug().length;
-            }''')
-            if count:
-                raise ValueError('Unexpected channels in test page')
-        for name in ('benkobs.js', 'benk.js'):
-            await page.evaluate((Path(benk.HERE) / name).read_text(encoding='utf-8'))
-        for key, bed, features, result in cases:
-            c = channels[key]
-            leg = legs[c['strek']]
-            await page.evaluate('s=>{BK.ny=true; BK.strek=s}', leg['id'])
-            start, end = leg['fra'], leg['til']
-            if args.reverse:
-                start, end = end, start
-            boat = args.boat or c['for']
-            result.update(boat=boat, reverse=args.reverse, withoutChannels=args.without_channels,
-                          engine=args.engine, tideM=args.tide)
-            prep = await page.evaluate(benk.PREP, [start, end, boat, 3, 225])
-            result['boat'] = prep.get('type', boat)
-            if 'skip' in prep:
-                raise ValueError(prep['skip'])
-            if args.tide:
-                await page.evaluate('m => { tideH=(h,p)=>m-tideZC(p); }', args.tide)
-            route = await page.evaluate(benk.ROUTE, True)
-            if 'nm' not in route:
-                result['noRoute'] = route.get('why', 'unknown')
-            else:
-                # Also look outside the planned channels. Our WFS window
-                # extends 100 m from the centreline. Never count areas outside it.
-                window = bed.buffer(80).intersection(box(*result['bbox']))
-                a, b, u, v = window.bounds
-                await page.evaluate(CAPTURE, [a+250000, 8050000-v, u+250000, 8050000-b])
-                trip = await page.evaluate(benk.SAIL, args.engine)
-                track = await page.evaluate('()=>finishCapture()')
-                if trip.get('err'):
-                    raise RuntimeError(trip['err'])
-                hulls = [Polygon([utm(x, z) for x, z in pose]) for pose in track['poses']]
-                area = union_all(hulls).intersection(window)
-                if len(track['own']) != trip['own']:
-                    raise ValueError('Incomplete contact log')
-                result.update(ownDetails=track['own'], hands=trip['hands'], minutes=trip['min'],
-                              hullNearbyM2=compare(area, features))
-                if area.is_empty:
-                    result['noSamplesNearChannel'] = True
-                result.update(draft=track['T'], arrived=trip['at'], nm=route['nm'],
-                              contacts=len(trip['hits']), own=trip['own'], hullInsideM2=compare(area.intersection(bed), features))
-            if errors:
-                raise RuntimeError(errors)
-            print(json.dumps(result, ensure_ascii=False), flush=True)
-        await browser.close()
+        b = await pw.chromium.launch(); pg = await b.new_page(); err = []; pg.on('pageerror', lambda e: err.append(str(e)))
+        await boot(pg, GAME if 'no3d' in GAME else GAME + ',no3d')
+        for k in names:
+            x, z, boat = PLACES[k]; e, n = x - 250000, 8050000 - z; f = a.directory / (k + '.gml')
+            if a.fetch and not f.exists(): f.write_bytes(fetch(x, z)); time.sleep(.5)
+            stamp, F = parse(f.read_bytes())
+            snd = [(g.x, g.y, float(t['dybde'])) for name in ('Dybdepunkt', 'Grunne') for g, t in F[name] if 'dybde' in t and abs(g.x - e) < HALF and abs(g.y - n) < HALF]
+            coast = cKDTree([q for name in ('Kystkontur', 'KaiBrygge', 'Molo') for g, _ in F[name] for q in verts(g)])
+            near = [s for s in snd if s[2] > 0]; test = near[::3]; away = coast.query([s[:2] for s in test])[0]; rest = [s for s in snd if s not in set(test)]
+            G = await pg.evaluate(PROBE, [[x, z]] + [[s[0] + 250000, 8050000 - s[1]] for s in test]); zc = G['zc']
+            *_, at = grid(F, e, n, zc, rest)
+            T = np.array([s[2] for s in test]); new = np.array([float(at(s[0], s[1])) for s in test]); game = np.array([np.nan if v[2] is None else v[2] for v in G['v'][1:]], float)
+            model = np.array([np.nan if v[0] is None else v[0] for v in G['v'][1:]], float)
+            X, Y, Z, _ = grid(F, e, n, zc, snd)
+            cells = np.c_[X.ravel() + 250000, 8050000 - Y.ravel()].tolist(); V = []
+            for i in range(0, len(cells), 20000): V += (await pg.evaluate(PROBE, cells[i:i+20000]))['v']
+            now = np.array([np.nan if v[2] is None else v[2] for v in V], float).reshape(X.shape)
+            c = (int(HALF / CELL), int(HALF / CELL)); draft = await pg.evaluate('t => VESSELS[t].draft', boat)
+            def err3(v): d = np.abs(np.nan_to_num(v, nan=-1.8 * zc) - T); return [round(float(np.median(d)), 2), round(float(np.quantile(d, .9)), 2), round(float(np.mean(np.nan_to_num(v, nan=-1.8 * zc) - T > 2) * 100))] if len(T) else None
+            rows += [dict(sted=k, land=round(float(w)), lodd=float(t), modell50=None if np.isnan(m) else float(m), spillet=None if np.isnan(g) else float(g), sjokart5=round(float(c5), 2)) for w, t, m, g, c5 in zip(away, T, model, game, new)]
+            packed = len(zlib.compress(np.nan_to_num(np.clip(np.round((Z + 5) / .2), 1, 255), nan=0).astype(np.uint8).tobytes(), 9))
+            print(json.dumps({'sted': k, 'dato': stamp, 'lodd': len(snd), 'sjekk': len(T), 'zc': round(zc, 2), 'avvik50_90_dypere2m': {'modell50': err3(model), 'spillet': err3(game), 'sjokart5': err3(new)},
+                              'bat': boat, 'dypgang': draft, 'pakket_kB': round(packed / 1024, 1), 'grunnest_inn': {'spillet': round(neck(now, c, CELL), 1), 'sjokart5': round(neck(Z, c, CELL), 1)}}, ensure_ascii=False), flush=True)
+            if a.bilde: draw(a.bilde, k, now, Z, snd, e, n)
+        await b.close()
+    if a.rader: a.rader.write_text(json.dumps(rows))
+    report(rows)
+    if err: print('sidefeil', err)
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('directory', type=Path)
-    parser.add_argument('--fetch', action='store_true', help='fetch missing GML files only')
-    parser.add_argument('--sail', action='store_true', help='also sail once per selected channel')
-    parser.add_argument('--channel', help='one channel id, e.g. kamoyvaer')
-    parser.add_argument('--without-channels', action='store_true', help='remove all channel cuts for this sailing')
-    parser.add_argument('--reverse', action='store_true')
-    parser.add_argument('--boat', help='bench vessel type, e.g. sjark')
-    parser.add_argument('--engine', choices=['modell', 'bakgrunn'])
-    parser.add_argument('--tide', type=float, help='fixed water level in metres above chart datum')
-    args = parser.parse_args()
-    if not args.sail and (args.without_channels or args.reverse or args.boat or args.engine or args.tide is not None):
-        parser.error('sailing options require --sail')
-    args.tide = args.tide or 0
-    if not math.isfinite(args.tide) or args.tide < 0:
-        parser.error('expected a finite non-negative water level')
-    args.engine = args.engine or 'modell'
-    channels = list(footprints())
-    if args.channel is not None:
-        channels = [entry for entry in channels if entry[0] == args.channel]
-        if not channels:
-            parser.error('unknown channel')
-    args.directory = args.directory.resolve()
-    cases = []
-    if args.fetch:
-        args.directory.mkdir(exist_ok=True, parents=True)
-    for key, line, bed in channels:
-        bbox = bounds(line)
-        path = args.directory / (key+'_'+'_'.join(map(str, bbox))+'.gml')
-        download = args.fetch and not path.exists()
-        content = fetch(bbox) if download else path.read_bytes()
-        stamp, features = parse(content)
-        if download:
-            path.write_bytes(content)
-            time.sleep(.5)
-        result = dict(id=key, date=stamp, centreM=compare(line, features), areaM2=compare(bed, features))
-        if args.sail:
-            result['bbox'] = bbox
-            cases.append((key, bed, features, result))
-        else:
-            print(json.dumps(result, ensure_ascii=False), flush=True)
-    if args.sail:
-        import asyncio
-        asyncio.run(sail(cases, args))
+def report(rows):
+    """The error (metres) at the soundings kept out: the median, the 90th percentile, and the share more than 2 m deeper than sounded."""
+    for lo, hi in ((0, 50), (50, 150), (150, 300), (300, 1e9), (0, 300)):
+        R = [r for r in rows if lo <= r['land'] < hi]; out = {'fra_land_m': [lo, hi if hi < 1e9 else None], 'lodd': len(R)}
+        for w in ('modell50', 'spillet', 'sjokart5'):
+            d = np.array([(r[w] if r[w] is not None else -2.0) - r['lodd'] for r in R])
+            if len(R): out[w] = [round(float(np.median(np.abs(d))), 2), round(float(np.quantile(np.abs(d), .9)), 2), '%d %%' % round(100 * np.mean(d > 2))]
+        print(json.dumps(out, ensure_ascii=False))
+
+
+def draw(out, k, now, Z, snd, e, n):
+    import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
+    out.mkdir(parents=True, exist_ok=True); fig, ax = plt.subplots(1, 2, figsize=(13, 6.6)); lev = [-3, 0, 1, 2, 3, 4.5, 6, 10, 15, 20, 30, 50, 100]
+    cmap = plt.get_cmap('Blues', len(lev) - 1); norm = matplotlib.colors.BoundaryNorm(lev, cmap.N); cmap.set_bad('#e9dcb8'); r = 400
+    for x, v, t in ((ax[0], now, 'I spillet i dag'), (ax[1], Z, 'Fra sjøkartet, rute 5 m')):
+        im = x.imshow(np.where(v < -2.9, np.nan, v), cmap=cmap, norm=norm, extent=(e - HALF, e + HALF, n - HALF, n + HALF), interpolation='nearest')
+        x.set_xlim(e - r, e + r); x.set_ylim(n - r, n + r); x.set_title(t); x.plot([e], [n], 'r+', ms=14, mew=2); x.set_xticks([]); x.set_yticks([])
+        for sx, sy, d in snd:
+            if abs(sx - e) < r and abs(sy - n) < r: x.text(sx, sy, f'{d:g}', fontsize=6, ha='center', va='center', color='#5a1a1a')
+    fig.colorbar(im, ax=ax, label='meter under sjøkartnull', ticks=lev, shrink=.8); fig.suptitle(k); fig.savefig(out / f'dybde_{k}.png', dpi=110, bbox_inches='tight'); plt.close(fig)
 
 
 if __name__ == '__main__':
-    main()
+    asyncio.run(main())

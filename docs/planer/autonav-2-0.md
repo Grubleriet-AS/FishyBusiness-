@@ -720,6 +720,8 @@ Alle sju ble som anbefalt. Det som ikke ble valgt, står med for sammenhengen.
 - Valg 6 legger en kildesjekk og et datasteg inn i F1 (`tools/map/`), og et felt i `VESSELS`.
 - Valg 7 trenger et flagg som ikke ligger i lagringen (egen nøkkel, ikke `kystfiske_v2`) og et felt for motoren i fangstens hendelser (F6).
 
+**Valg 12 (Jonas 22.12.2026): ingen utgraving.** «Jeg vil ikke at vi endrer verden med å drive med utgraving av renner og endring av ekte kartdata på den måten. Kanskje vi heller burde ha dybdedata med høyere oppløsning nært landmasser?» Valg 12 erstatter valg 5 («Tilpass havna») og «grav to» i valg 11. Alle elleve rennene, `renner.json`, `renner.py`, `planDig` og `farbDig` er tatt ut, og 3D graver ingenting. Trondheim verft og Sistranda verft beholder grensene i `innseiling.json`. Avsnittene under som handler om renner, er historie. Forslaget til bedre dybder står i `docs/planer/dybde-naer-land.md`.
+
 ## Antatt eller usikkert
 
 - ~~Hvorfor spillernes båter kommer under brudekk på Autonavs egne ruter (29 berøringer, tre bruer), er ikke forklart.~~ Forklart og gjenskapt i F0 (23.11.2026): «Det benken fant», punkt 1.

@@ -7,7 +7,7 @@
 //   - the fine coast and the harbour units' ground (isLand), and the distance to the coast line;
 //   - the water there is: the chart's depth with the tide, the foreshore as the 3D view draws it (the ground stands FARB.shore.top
 //     over mean sea level on the coast line and falls 1 in 3 seaward, 1 in 1.5 by a breakwater: view3d/02-mesh-terrain.js COAST3,
-//     whose numbers these are), and a channel dredged for the boats a place takes (farbDig, Jonas' choice 5: «Tilpass havna»);
+//     whose numbers these are). Nothing is dug for a boat: Jonas 22.12.2026, no dredged channels (docs/planer/autonav-2-0.md, valg 12);
 //   - everything that stands in the sea, each in its own shape: Senja's and the coast's piers, quay decks, slab piers and
 //     breakwaters as the 3D view builds them, the floating docks, Father's naust's and the rorbuer's quays, the harbour units, the
 //     sea marks, the wind turbines, the rocks as the 3D view shapes them, the bridges' piers, and a bridge's deck where it is lower
@@ -26,7 +26,7 @@ const FARB = {C:250, cap:100, airOver:1, keel:0.5, side:2, eps:0.03, step:0.3, s
   molo:{half:8, run:1.4, foot:6},
   // her waterline, the starboard half from the bow aft: fractions of L forward and of B abeam (a rounded bow, a square stern)
   hullF:[[0.5, 0], [0.44, 0.27], [0.33, 0.45], [0.2, 0.5], [-0.5, 0.5]],
-  lay:{stat:null, statN:-1, unit:null, unitN:-1, site:null, siteKey:null}, til:new WeakMap(), nTil:0, mk:new Map(), rk:new Map(), dug:new Map(), dugL:[], dugM:new Map(), keelP:new Map(),
+  lay:{stat:null, statN:-1, unit:null, unitN:-1, site:null, siteKey:null}, til:new WeakMap(), nTil:0, mk:new Map(), rk:new Map(), keelP:new Map(),
   kn:new Map(), knV:'', buf:[], cs:[], pk:new WeakMap(), tp:new Map(), rkm:new Map(), rkV:-1, ovr:new Map(), ovd:new Set(), pz:null, q:0, mole:0, test:null, w:null, n:{pose:0, near:0, ms:0}};
 const FARB_UNK = {d:NaN, what:'ukjent', id:'', x:0, z:0, o:null}, FARB_NONE = [];
 // (the 3D view's own generator for a rock's shape, view3d/00-head.js rng)
@@ -350,7 +350,7 @@ function farbCoast(x, z, cap, raw){ FARB.mole = 0;
     if (PK) for (const b of PK) for (const w of farbWalls(b)){ const d = farbSegD(x, z, w[0], w[1], w[2], w[3]); if (d * d < d2){ d2 = d * d; mole = 0; } }
     if (!own){ const far = Math.min(cap, coastDist(p) * 1000), near = Math.sqrt(d2); if (near < far){ FARB.mole = mole; return near; } return far; }   // (the coarse distance, or a neighbour tile's fine line where that is nearer)
     FARB.mole = mole; return Math.sqrt(d2); } catch (e){ return NaN; } }
-// the chart's depth for navigation at chart datum (07-harbours.js depthNav: the harbours dredged), before the foreshore and the dredging
+// the chart's depth for navigation at chart datum (07-harbours.js depthNav: the harbours dredged), before the foreshore
 function farbDepthRaw(x, z){ if (FARB.w) return FARB.w.rawDepth ? FARB.w.rawDepth(x, z) : 50; try { return depthNav({x:x / 1000, y:z / 1000}); } catch (e){ return NaN; } }
 // (the tide's place by the km, kept: 03-simulation.js tidePlace keeps only the last km asked for and sorts the stations for every other,
 // 40 µs, and a hull or a lattice over a km's border asked for the two in turn)
@@ -362,14 +362,6 @@ const farbHat = (x, z) => { if (FARB.w) return FARB.w.hat ? FARB.w.hat(x, z) : 0
 const farbUnder = o => o.uh !== undefined ? o.uh : (o.uh = o.under - farbHat((o.ax + o.bx) / 2, (o.az + o.bz) / 2));
 // the water level over chart datum at H (game hours)
 const farbTide = (H, x, z) => FARB.w ? FARB.w.tide(H, x, z) : tideCD(H, {x:x / 1000, y:z / 1000});
-// A channel dredged for the boats a place takes (Jonas' choice 5, 23.11.2026: «Tilpass havna»): pieces {ax, az, bx, bz, r (half its
-// width), d (its depth at chart datum)} under a key (the place's id); null takes the key's away. Inside one the water is at least
-// that deep, the foreshore too. (What the map digs, the 3D view must dig: 141b and F2.)
-// (kept by the cell of FARB.C m each piece reaches, FARB.dugM: the depth is asked at every point of her keel, and the coast's
-// channels are some hundreds of pieces. farbDug: all of them, for the field's job and the bench)
-function farbDig(key, segs){ if (segs && segs.length) FARB.dug.set(key, segs); else FARB.dug.delete(key); FARB.dugL = [].concat(...FARB.dug.values()); if (FARB.F) FARB.F.dugV++;
-  const M = FARB.dugM = new Map(), C = FARB.C; for (const s of FARB.dugL) for (let j = Math.floor((Math.min(s.az, s.bz) - s.r) / C); j <= Math.floor((Math.max(s.az, s.bz) + s.r) / C); j++) for (let i = Math.floor((Math.min(s.ax, s.bx) - s.r) / C); i <= Math.floor((Math.max(s.ax, s.bx) + s.r) / C); i++){ const k = i * 1048576 + j, a = M.get(k); if (a) a.push(s); else M.set(k, [s]); } }
-const farbDug = () => FARB.dugL;
 // Whether x, z lies in the pit the 3D view digs in front of Father's naust's or a rorbu's quay (view3d/03-berths-naust.js siteTerr:
 // the bank in front of the face cut down to the berth's depth, «also where the 3D shore stood over the sea there»): the pocket the
 // simulation dredges (07-harbours.js sitePockE: 12 m each way along the face, 14 m out and as far as the quay is built to her),
@@ -378,17 +370,12 @@ const farbDug = () => FARB.dugL;
 function farbSitePit(x, z){ if (FARB.w) return FARB.w.site ? !!FARB.w.site(x, z) : false;
   const one = s => { if (!s || !s.o || !s.u || Math.abs(x - s.o[0]) > 80 || Math.abs(z - s.o[1]) > 80) return false; return -(x - s.o[0]) * s.u[1] + (z - s.o[1]) * s.u[0] >= 1 && sitePockE(s, x, z) === 0; };
   try { if (typeof S !== 'undefined' && S && S.naust && one(S.naust)) return true; for (const Rb of siteCandidates(x, z)) if (one(Rb.site)) return true; } catch (e){} return false; }
-// The depth at chart datum for navigation at x, z (m; under 0: dry at chart datum): the chart's, the foreshore's ramp where that is
-// shallower, and a dredged channel's where that is deeper. NaN where it is not known
+// The depth at chart datum for navigation at x, z (m; under 0: dry at chart datum): the chart's, and the foreshore's ramp where that
+// is shallower. NaN where it is not known
 // (off: the caller knows the foreshore is not there, the coast being farther off than it reaches)
 function farbDepth(x, z, off){ if (FARB.w && FARB.w.depth) return FARB.w.depth(x, z);
-  let d = farbDepthRaw(x, z); if (!(d > 0)) return d; // Keep dry land and unknown cells out of the cut.
+  let d = farbDepthRaw(x, z); if (d !== d) return NaN;
   if (!off && !(FARB.w ? FARB.w.pocket(x, z) : inHarbourPocket({x:x / 1000, y:z / 1000}))){ const g = farbShoreG(x, z); if (g !== g) return NaN; if (g != null && !farbSitePit(x, z)) d = Math.min(d, -g - farbZC(x, z)); }
-  return farbRenneD(x, z, d); }
-// the depth at chart datum where a dredged channel is deeper than d (inside its width), else d: the planner's map above, and the
-// chart's depth the simulation sails by (07-harbours.js depthNav: the keel, the sounder, the shallow water; steg 143, 10.12.2026)
-function farbRenneD(x, z, d){ const G = FARB.dugM.size ? FARB.dugM.get(Math.floor(x / FARB.C) * 1048576 + Math.floor(z / FARB.C)) : null;
-  if (G) for (const s of G) if (s.d > d && farbSegD(x, z, s.ax, s.az, s.bx, s.bz) < s.r) d = s.d;
   return d; }
 // the water under her keel at x, z now (m; under 0 she is on the bottom): squat is hers at the speed she has, when the caller knows it
 function farbKeel(x, z, boat, H, squat, off){ return farbDepth(x, z, off) + farbTide(H, x, z) - boat.T - (squat || 0); }
@@ -622,7 +609,7 @@ function farbSweep(p0, p1, boat, H, opt){ const dx = p1.X - p0.X, dz = p1.Z - p0
 //   d: metres from the cell's middle to the nearest thing nobody can pass (the land, the coast's line outside the harbours' pockets
 //      and the pockets' walls, everything fixed in the sea but the bridges' decks), in steps of FARB.F.q rounded down, FARB.F.cap at
 //      most. Never more than the geometry's answer at the middle; anywhere else in the cell up to 0.71 x cell less is true;
-//   z: the least water (steps of 1 / FARB.F.zs m, 5 cm, at chart datum; the foreshore and the dredged channels in it) at the middles
+//   z: the least water (steps of 1 / FARB.F.zs m, 5 cm, at chart datum; the foreshore in it) at the middles
 //      of the cell and its eight neighbours: 0 dry, 254 (12.7 m) that or more, 255 not known. (In dm till steg 142: a harbour dredged
 //      to 4.35 m was 4.3 in the field, and shut to the boats it is dredged for);
 //   u: the lowest underside (steps of 0.25 m) of a bridge's deck within FARB.F.deck m of the cell's middle; 255 none;
@@ -633,7 +620,7 @@ function farbSweep(p0, p1, boat, H, opt){ const dx = p1.X - p0.X, dz = p1.Z - p0
 // farbFieldJob gathers what a tile needs as plain numbers on the main thread, in slices; farbFieldBuild works the tile out from them
 // in a worker (it is self-contained, and runs in Node for the unit tests); farbFieldNeed asks for the tiles over a box, and
 // farbFieldAt reads a cell. The vessels lying still are not in it (they come and go): the geometry has them.
-FARB.F = {N:250, cap:60, q:0.25, zs:20, deck:8, lat:40, pad:3.5, max:96, fld:new Map(), use:0, worker:null, id:0, wait:new Map(), dugV:0, at:'', steps:false, n:{built:0, ms:0, job:0, slice:0, step:0, bytes:0, long:[], h:[0, 0, 0, 0, 0, 0, 0, 0, 0]}};   // (h: the slices by their length, whole ms, 8 and over last)
+FARB.F = {N:250, cap:60, q:0.25, zs:20, deck:8, lat:40, pad:3.5, max:96, fld:new Map(), use:0, worker:null, id:0, wait:new Map(), at:'', steps:false, n:{built:0, ms:0, job:0, slice:0, step:0, bytes:0, long:[], h:[0, 0, 0, 0, 0, 0, 0, 0, 0]}};   // (h: the slices by their length, whole ms, 8 and over last)
 function farbFieldBuild(J){
   const N = J.N, cell = J.cell, cap = J.cap, NN = N * N, S = J.shore, reach = S.reach + 2, t0 = Date.now();
   const D = new Float32Array(NN).fill(cap), SH = new Float32Array(NN).fill(reach), MO = new Uint8Array(NN), U = new Uint8Array(NN).fill(255), Z = new Float32Array(NN);
@@ -732,16 +719,13 @@ function farbFieldBuild(J){
       if (!pk && SH[k] < reach && !inSite(x, z)){ const g = S.top - SH[k] * (MO[k] ? S.gMole : S.g); if (g > S.deep) d = Math.min(d, -g - J.zc); }
       if (ML && ML[k] < mreach){ const dm = ML[k] / J.molo.run - J.zc; if (dm < d) d = dm; }   // (a breakwater's slope)
       Z[k] = d; } }
-  // the dredged channels
-  const G = J.dug; for (let q = 0; q < G.length; q += 6){ const ax = G[q], az = G[q + 1], bx = G[q + 2], bz = G[q + 3], r = G[q + 4], dd = G[q + 5];
-    for (let j = lo(Math.min(az, bz), r); j <= hi(Math.max(az, bz), r); j++) for (let i = lo(Math.min(ax, bx), r); i <= hi(Math.max(ax, bx), r); i++){ const k = j * N + i; if (dd > Z[k] && segD2((i + 0.5) * cell, (j + 0.5) * cell, ax, az, bx, bz) < r * r) Z[k] = dd; } }
   const d = new Uint8Array(NN), z = new Uint8Array(NN), dmax = Math.round(cap / J.q), zs = J.zs || 10;   // (zs: the water's steps to the metre; the game's field has 20)
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++){ const k = j * N + i; d[k] = Math.min(dmax, Math.floor(D[k] / J.q + 1e-6)); let m = Infinity;
     for (let b = j > 0 ? j - 1 : 0; b <= j + 1 && b < N; b++) for (let a = i > 0 ? i - 1 : 0; a <= i + 1 && a < N; a++){ const v = Z[b * N + a]; if (v !== v){ m = NaN; break; } if (v < m) m = v; }
     z[k] = m !== m ? 255 : m <= 0 ? 0 : Math.min(254, Math.floor(m * zs + 1e-3)); }   // (1e-3 of a step: the lattice is kept as 32-bit numbers, where 4.35 is 4.3499999)
   // (a breakwater's foot as a layer of its own, m: the water over its slope in the same steps, the least at the cell and its eight
-  // neighbours, 255 off it; null where the tile has none. Its stone is in z as depth, where the foreshore is too: a search for
-  // where to dredge, 17c-plan.js planDig, digs through the one and never the other)
+  // neighbours, 255 off it; null where the tile has none. Its stone is in z as depth, where the foreshore is too: the second
+  // search, 17c-plan.js J.soft, goes over the one at a cost and never over the other)
   let mo = null; if (ML){ const run = J.molo.run; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++){ let m = Infinity;
       for (let b = j > 0 ? j - 1 : 0; b <= j + 1 && b < N; b++) for (let a = i > 0 ? i - 1 : 0; a <= i + 1 && a < N; a++){ const v = ML[b * N + a]; if (v < mreach && D[b * N + a] > 0){ const dm = v / run - J.zc; if (dm < m) m = dm; } }
       if (m < Infinity){ if (!mo) mo = new Uint8Array(NN).fill(255); mo[j * N + i] = m <= 0 ? 0 : Math.min(254, Math.floor(m * zs + 1e-3)); } } }
@@ -754,7 +738,7 @@ function farbSegOutParts(PK, ax, az, bx, bz){ const dx = bx - ax, dz = bz - az, 
   if (!ins.length) return [[0, 1]]; ins.sort((p, q) => p[0] - q[0]); const out = []; let t = 0;
   for (const [a, c] of ins){ if (a > t) out.push([t, a]); if (c > t) t = c; } if (t < 1) out.push([t, 1]); return out; }
 // what the field's tiles were built from: a tile is built again when any of it has changed
-const farbFieldVer = () => VEC.ver + '|' + COAST.built + '|' + MARKS.ver + '|' + UNITA.length + '|' + FDOCK.ver + '|' + (FARB.lay.siteKey || '') + '|' + FARB.F.dugV;   // (siteKey: the naust, the rorbuer and the berths held, farbGlob)
+const farbFieldVer = () => VEC.ver + '|' + COAST.built + '|' + MARKS.ver + '|' + UNITA.length + '|' + FDOCK.ver + '|' + (FARB.lay.siteKey || '');   // (siteKey: the naust, the rorbuer and the berths held, farbGlob)
 function* farbPackG(a){ const out = new Float32Array(a.length); for (let i = 0; i < a.length;){ const e = Math.min(a.length, i + 1024); for (; i < e; i++) out[i] = a[i]; yield; } return out; }
 // The chart's depth over a tile for the worker: the depth layer's own cells (two round the tile, as depthWater reads), the harbour units
 // near with what unitDredge needs, the naust's and the rorbuer's berths with what siteDredge needs, and the harbours' circles
@@ -818,11 +802,10 @@ function* farbFieldJob(cell, fx, fz){ const F = FARB.F, N = F.N, Tf = N * cell, 
     const nl = fine ? F.lat * 2 : F.lat, ln = nl + 1, step = Tf / nl, v = new Float32Array(ln * ln);
     for (let j = 0; j < ln; j++) for (let i = 0; i < ln; i++){ const x = x0 + i * step, z = z0 + j * step, l = farbLand(x, z); v[j * ln + i] = l !== l ? NaN : l ? -1 : farbDepthRaw(x, z); yield; }
     dep = {n:ln, step, v}; }
-  const dug = []; for (const s of FARB.dugL) if (Math.max(s.ax, s.bx) + s.r > x0 && Math.min(s.ax, s.bx) - s.r < x0 + Tf && Math.max(s.az, s.bz) + s.r > z0 && Math.min(s.az, s.bz) - s.r < z0 + Tf) dug.push(s.ax - x0, s.az - z0, s.bx - x0, s.bz - z0, s.r, s.d);
   F.at = 'pakking'; yield; const eoA = yield* farbPackG(eo), ecA = ec ? yield* farbPackG(ec) : null, thA = yield* farbPackG(th);
   // (the naust's and the rorbuer's pits, farbSitePit: where the foreshore is dug out)
   const sit = []; try { const ss = []; if (S && S.naust) ss.push(S.naust); for (const Rb of siteCandidates(x0, z0, Tf)) ss.push(Rb.site); for (const q of ss){ if (!q || !q.o || !q.u) continue; yield 1; const o = siteOut(q); sit.push(q.o[0] - x0, q.o[1] - z0, q.u[0], q.u[1], o === o ? o : 0); } } catch (e){}
-  return {N, cell, cap, q:F.q, zs:F.zs, deck:F.deck, shore:FARB.shore, molo:FARB.molo, zc:farbZC(cx, cz), co, eo:eoA, ec:ecA, pk:Float32Array.from(pkA), th:thA, dep, dr, dug:Float32Array.from(dug), sit:Float32Array.from(sit), sitP:{a:SITE_POCK.a, w:SITE_POCK.w}}; }
+  return {N, cell, cap, q:F.q, zs:F.zs, deck:F.deck, shore:FARB.shore, molo:FARB.molo, zc:farbZC(cx, cz), co, eo:eoA, ec:ecA, pk:Float32Array.from(pkA), th:thA, dep, dr, sit:Float32Array.from(sit), sitP:{a:SITE_POCK.a, w:SITE_POCK.w}}; }
 // the worker (false where one cannot start: then no field is built, and what asks goes to the geometry)
 function farbFieldWorker(){ const F = FARB.F; if (F.worker !== null) return F.worker;
   try { const src = farbFieldBuild.toString() + '\nonmessage = e => { try { const r = farbFieldBuild(e.data.J); postMessage({id:e.data.id, r}, [r.d, r.z, r.u, r.du, r.m].filter(Boolean).map(a => a.buffer)); } catch (err){ postMessage({id:e.data.id, err:String(err)}); } };';
@@ -851,10 +834,3 @@ async function farbFieldNeed(x0, z0, x1, z1, cell = 2, opt){ const F = FARB.F, T
 // the cell; NaN not known), u (m, the lowest deck's underside near; Infinity none)}; null where the tile is not built or has no answer
 function farbFieldAt(x, z, cell = 2){ const F = FARB.F, Tf = F.N * cell, Y = farbFieldTile(cell, Math.floor(x / Tf), Math.floor(z / Tf)); if (!Y || Y.none) return null;
   const k = Math.floor((z - Y.z0) / cell) * F.N + Math.floor((x - Y.x0) / cell), zz = Y.z[k], uu = Y.u[k]; return {d:Y.d[k] * F.q, z:zz === 255 ? NaN : zz / F.zs, u:uu === 255 ? Infinity : uu * 0.25 + (Y.du ? Y.du[k] / 64 : 0)}; }
-// ---- the channels dredged along the coast (Jonas' choice 5, 23.11.2026: «Tilpass havna») ----
-// src/data/renner.json, made by tools/autonav/renner.py from the planner's own way with the water left out (17c-plan.js planDig):
-// {v, renner:{key:{for (the boat it is dug for), navn, segs:[[ax, az, bx, bz, r, d] ...]}}}, metres on the grid, d at chart datum.
-// Read by the planner, the simulation (depthNav) and the 3D seabed (renneH).
-const RENNER = /*@include(data/renner.json)*/null;
-if (RENNER && RENNER.renner) for (const k of Object.keys(RENNER.renner)) farbDig('renne:' + k, RENNER.renner[k].segs.map(q => ({ax:q[0], az:q[1], bx:q[2], bz:q[3], r:q[4], d:q[5]})));
-const RENNER_N = FARB.dugL.length;

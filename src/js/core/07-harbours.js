@@ -141,14 +141,7 @@ function siteOut(s){
 // point) the water she sails in is at least the deepest draught of the boats up to 40 m and half a metre at chart datum. Only what she
 // sails by (keelClear, the model's shallow water and squat): the chart, the sounder, the fish and the 3D view keep the chart's depth
 const HARB_DRAFT = Math.max(...Object.values(VESSELS).filter(V => (V.len || 0) <= 40).map(V => V.draft || 0)) + 0.5;
-// (and a dredged channel, src/data/renner.json, as deep as the planner's map and the 3D view dig it: 17-farbar.js farbRenneD,
-// steg 143 10.12.2026; before, the keel and the sounder read the undug chart in a channel the planner sails)
-function depthNav(p){
-  let d = depthF(p);
-  if (!(d > 0)) return d; // A channel may overlap the bank. It deepens water only.
-  if (d < HARB_DRAFT && inHarbour(p)) d = HARB_DRAFT;
-  return typeof farbRenneD === 'function' ? farbRenneD(p.x * 1000, p.y * 1000, d) : d;
-}
+function depthNav(p){ const d = depthF(p); if (!(d > 0) || d >= HARB_DRAFT || !inHarbour(p)) return d; return HARB_DRAFT; }
 // rorbuIn indexes the original candidate. rorbuSite can place the quay up to 600 m
 // away. Include that offset and the pocket, then test the actual site in metres.
 function siteCandidates(x, z, span = 0){

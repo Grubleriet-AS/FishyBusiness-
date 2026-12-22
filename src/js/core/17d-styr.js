@@ -120,7 +120,7 @@ function* styrClearG(pl, b, hour){
     const boat = planBoat(b.type, a[0], a[1]), own = BANE.own * boat.L, side = FARB.side, ends = {from, to};
     const hrs = styrHours(B, pl.speed), {Hmin} = planLowWater(hour, hrs * 1.5 + 0.25, a[0], a[1]);
     const zn = planZones(boat, Hmin, side, own, a[0], a[1], z[0], z[1], ends, !!from, !!to);
-    const skip = (h, X, Z) => planSkip(h, X, Z, a, z, own, boat.L, false, zn, ends);
+    const skip = (h, X, Z) => planSkip(h, X, Z, a, z, own, boat.L, zn, ends);
     const opt = planSweepOpt(boat, side, 0, dynCal(b.type).P, skip);
     if (yield* baneFriG(B, boat, Hmin, opt)) return false;
     hour += hrs + (last.fish || 0);

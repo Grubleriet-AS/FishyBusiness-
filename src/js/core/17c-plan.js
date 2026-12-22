@@ -12,7 +12,7 @@
 //     search goes again, a few times at most.
 // Within a length and a half of the two ends her own quay does not count (the bench's rule for her own berth, tools/autonav/benk.js).
 // Where there is no way, the answer says why and where. Nothing calls this but the bench (--autonav ny) and the flag (planOn).
-const PLAN = {on:null, realAir:false, digK:8, ver:'', sent:0, cell:2, co:100, fineR:350, k:1, w8:1.15, tries:6, boatTries:16, maxExp:6e6, w:null, id:0, wait:new Map(), n:{plans:0, ms:0, tiles:0}};
+const PLAN = {on:null, realAir:false, softK:8, ver:'', sent:0, cell:2, co:100, fineR:350, k:1, w8:1.15, tries:6, boatTries:16, maxExp:6e6, w:null, id:0, wait:new Map(), n:{plans:0, ms:0, tiles:0}};
 // The search: self-contained (it runs in the worker, and in Node for the unit tests). start(J) begins one; run() goes on till it has a
 // way {path, exp}, has none {why, at, cause}, or needs tiles {need:[[cell, fx, fz] ...]}, which put() gives it; block() shuts a disc.
 // Two sizes of cell on one lattice: the fine one (J.c2 m; a tile of it is a block) within J.fineR of the two ends and where a search
@@ -24,8 +24,8 @@ const PLAN = {on:null, realAir:false, digK:8, ver:'', sent:0, cell:2, co:100, fi
 // needs to float over a place slowly), needZf (with her squat at full speed), slow (how much longer the way takes where she must go
 // slowly), needU (quarter metres, including fractions),
 // turnR (her turning radius, m: finish's gentle; left out, a jog is left as it is),
-// dig (where a channel is to be dredged, planDig: water too shallow for her does not shut a cell, the way over it costs this many times as much),
-// side (with dig: the water to her sides shuts a cell all the same, the second search's), cap (the search gives up past this many cells),
+// soft (the second search: water too shallow for her on the field's coarse floor does not shut a cell, the way over it costs this many
+// times as much, and the check on the geometry has the last word), side (with soft: the water to her sides shuts a cell all the same), cap (the search gives up past this many cells),
 // pref (metres off the land she keeps where there is room), k (how much longer a way she takes for that), w (the weight on what is
 // left), endR (metres round the ends where only what is solid shuts a cell), fineR, maxExp}
 function planMake(){
@@ -76,7 +76,7 @@ function planMake(){
   const deck = (t, k) => t.u[k] + (t.du ? t.du[k] / 16 : 0);
   const openC = why => { const t = cT; if (!t) return -1; if (t.none){ if (why) why.ukjent++; return 0; } const zz = t.z[cK], u = deck(t, cK), d = t.d[cK], x = cX, z = cZ;
     if (pre === 1){ if (zz === 255 || d < 1 || (u !== 255 && u < J.needU && !nearEnd(x, z))) return 0; for (const b of blocks) if ((x - b[0]) * (x - b[0]) + (z - b[1]) * (z - b[1]) < b[2] * b[2]) return 0; return 1; }
-    if (zz === 255){ if (why) why.ukjent++; return 0; } if (zz < zNeed(x, z) && !(J.dig && d > 0 && !(t.m && t.m[cK] < zNeed(x, z)))){ if (why && d > 0) why.grunt++; else if (why) why.land++; return 0; }   // (J.dig: where to dredge is what is asked, and water too shallow costs instead of shutting; but for a breakwater's foot, the tile's m, which is stone)
+    if (zz === 255){ if (why) why.ukjent++; return 0; } if (zz < zNeed(x, z) && !(J.soft && d > 0 && !(t.m && t.m[cK] < zNeed(x, z)))){ if (why && d > 0) why.grunt++; else if (why) why.land++; return 0; }   // (J.soft: water too shallow costs instead of shutting; but for a breakwater's foot, the tile's m, which is stone)
     const ne = nearEnd(x, z);   // (at her own berth a quay's deck over her is the quay she lies at: the check on the geometry has the rule)
     if (u !== 255 && u < J.needU && !ne){ if (why) why.bru++; return 0; }
     if (d < (ne ? 1 : cS === 1 ? J.needD2 : J.needD4)){ if (why){ if (d === 0) why.land++; else why.trangt++; } return 0; }
@@ -86,7 +86,7 @@ function planMake(){
   // half of the cell's middle: a hull wider than that asks the cells rb out on every side too, so a shoal under her side shuts the
   // cell as one under her keel does
   const okAt = (ix, iz, why) => { at(ix, iz); const t = cT, k = cK; if (pre !== 0 && t && t.op && !why){ const v = t.op[k]; if (v) return v === 1 ? 1 : 0; }
-    let o = openC(why); if (o === 1 && pre !== 1 && (!J.dig || J.side) && !sideOk(ix, iz)){ if (why) why.grunt++; o = 0; }
+    let o = openC(why); if (o === 1 && pre !== 1 && (!J.soft || J.side) && !sideOk(ix, iz)){ if (why) why.grunt++; o = 0; }
     if (pre !== 0 && t && t.op && o >= 0) t.op[k] = o === 1 ? 1 : 2; return o; };
   // (the water under her side: the cells rb out from the one at a place, whose size is the last looked up)
   const sideOk = (ix, iz) => { const rb = cS === 1 ? J.rb2 : J.rb4; if (!rb) return true; const s = cS * rb;
@@ -204,7 +204,7 @@ function planMake(){
           else if (s === 2 && okAt(ix + DX[i], iz + DZ[i]) !== 1) continue;   // (the fine cell stepped over must be open too)
         }
         if (nt.st[nk] === 2) continue;
-        const dm = nt.d[nk] * J.q, ng = g0 + step * (1 + (dm >= J.pref ? 0 : J.k * (1 - dm / J.pref))) * (nt.z[nk] < J.needZf ? J.slow : 1) * (J.dig && nt.z[nk] < J.needZ ? J.dig : 1);
+        const dm = nt.d[nk] * J.q, ng = g0 + step * (1 + (dm >= J.pref ? 0 : J.k * (1 - dm / J.pref))) * (nt.z[nk] < J.needZf ? J.slow : 1) * (J.soft && nt.z[nk] < J.needZ ? J.soft : 1);
         if (ng < nt.g[nk]){ nt.g[nk] = ng; nt.par[nk] = i + (s === 2 ? 8 : 0) + ox * 16 + oz * 32; push(ng + hh(nx, nz), nx, nz); } } }
     if (pre === 1) return preDone(false);
     if (far && J.cap) return {why:'for langt', at:J.b, cause:'ukjent', exp};   // (a search with a cap of its own, the second one for a shorter way: it gives up there, the way it is held against stands)
@@ -218,7 +218,7 @@ function planMake(){
     if (CO && decks < 4 && learn()){ decks++; coarse();
       // (and where that leaves her no way to the goal over the cells she was given, the way round lies outside them: wider ones are asked for)
       const i = Math.floor((J.a[0] - CO.x0) / CO.c), j = Math.floor((J.a[1] - CO.z0) / CO.c); let ok = false; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++){ const x = i + a, z = j + b; if (x >= 0 && z >= 0 && x < CO.W && z < CO.H && CD[z * CO.W + x] < Infinity) ok = true; }
-      if (!J.coDone && (!ok || (far && decks === 1 && !(J.dig && !J.side) && viaEdge()))) return {needCo:true};
+      if (!J.coDone && (!ok || (far && decks === 1 && !(J.soft && !J.side) && viaEdge()))) return {needCo:true};
       reset(); return {again:true}; }
     if (far) return {why:'for langt', at:[bxm, bzm], cause:cs, exp, decks, refined, fineN};
     if (behind && (cs === 'grunt' || cs === 'trangt') && refined < 3 && behind.some(q => q[2] === 2)){ refined++; for (const q of behind) fineAt(q[0], q[1], 60); fineAt(bxm, bzm, 60); reset(); return {again:true}; }
@@ -252,7 +252,7 @@ function planMake(){
     for (let guard = 0; guard < 1e6; guard++){ const x = ax + (bx - ax) * (L ? u / L : 0), z = az + (bz - az) * (L ? u / L : 0), ix = Math.floor(x / c2), iz = Math.floor(z / c2); if (okAt(ix, iz) !== 1) return -1;
       at(ix, iz); const dm = cT.d[cK] * J.q, st = Math.min(cS * c2 * 0.5, Math.max(L - u, 1e-9));
       if (dm - Math.hypot(x - cX, z - cZ) < J.clr + cS * c2 * 0.25 && !nearEnd(x, z)) return -1;   // (the distance is from the cell's middle: no nearer than that less the way from the middle)
-      if (u >= L) break; c += st * (1 + (dm >= J.pref ? 0 : J.k * (1 - dm / J.pref))) * (cT.z[cK] < J.needZf ? J.slow : 1) * (J.dig && cT.z[cK] < J.needZ ? J.dig : 1); u = Math.min(L, u + st); }
+      if (u >= L) break; c += st * (1 + (dm >= J.pref ? 0 : J.k * (1 - dm / J.pref))) * (cT.z[cK] < J.needZf ? J.slow : 1) * (J.soft && cT.z[cK] < J.needZ ? J.soft : 1); u = Math.min(L, u + st); }
     return c; };
   // The first time round (pre 1) only what is solid shuts a cell: the way then found shows where she would go were the big cells not
   // too coarse for a narrow sound or a harbour's mouth, and the big cells on it that are shut to her are made fine before the search
@@ -266,10 +266,10 @@ function planMake(){
       len += Math.hypot(P[k][0] - P[i][0], P[k][1] - P[i][1]); i = k; } return len; };
   function preDone(found){ const C = []; if (found){ let ix = gx, iz = gz; for (let guard = 0; guard < 4e6; guard++){ at(ix, iz); C.push(ix, iz); if (ix === sx && iz === sz) break; const p = cT.par[cK], s = p & 8 ? 2 : 1; ix += (p & 16 ? 1 : 0) - DX[p & 7] * s; iz += (p & 32 ? 1 : 0) - DZ[p & 7] * s; } }
     if (C.length && !h0) h0 = preLen(C);
-    pre = 2; reset(); const n0 = fine.size; // (and where the water costs instead of shutting, J.dig, a big cell with too little of it is not shut but is as coarse: its water
+    pre = 2; reset(); const n0 = fine.size; // (and where the water costs instead of shutting, J.soft, a big cell with too little of it is not shut but is as coarse: its water
     // is the least within 6 m, the foreshore's on both sides of a sound that has enough down its middle. Left big, the sound cost
-    // J.dig and J.slow times its length in the second search, and the way round won: Stamsund with kyst21, steg 142)
-    for (let q = 0; q < C.length && fine.size - n0 < 16; q += 2){ const o = okAt(C[q], C[q + 1]); at(C[q], C[q + 1]); if (cS === 2 && (o === 0 || (J.dig && cT && !cT.none && cT.z[cK] < J.needZ))) fineAt(cX, cZ, 30); }
+    // J.soft and J.slow times its length in the second search, and the way round won: Stamsund with kyst21, steg 142)
+    for (let q = 0; q < C.length && fine.size - n0 < 16; q += 2){ const o = okAt(C[q], C[q + 1]); at(C[q], C[q + 1]); if (cS === 2 && (o === 0 || (J.soft && cT && !cT.none && cT.z[cK] < J.needZ))) fineAt(cX, cZ, 30); }
     fineN += fine.size - n0; reset(); return {again:true}; }
   function finish(){ const C = []; let ix = gx, iz = gz;
     for (let guard = 0; guard < 4e6; guard++){ at(ix, iz); C.push([cX, cZ, cT.g[cK]]); if (ix === sx && iz === sz) break; const p = cT.par[cK], s = p & 8 ? 2 : 1; ix += (p & 16 ? 1 : 0) - DX[p & 7] * s; iz += (p & 32 ? 1 : 0) - DZ[p & 7] * s; }
@@ -359,7 +359,7 @@ const planTouchP = h => /^-?\d+,-?\d+$/.test(h.id);
 // A shoal along the way need not be at the waypoint. Check the hull again at the requested point, on the last
 // approach heading at the search's low water, even at rest. A missing chart or an obstruction elsewhere is no verdict.
 function planShallowEnd(B, x, z, boat, H, hit, opt){
-  if (hit.what !== 'grunn' || (opt && (opt.to || opt.dig))) return false;
+  if (hit.what !== 'grunn' || (opt && opt.to)) return false;
   const q = baneAt(B, B.len);
   if (!q || Math.hypot(q.X - x, q.Z - z) > 0.01) return false;   // the bane rounds to centimetres
   const h = farbPose(x, z, q.psi, boat, H, {keel:planKeel()});
@@ -376,7 +376,7 @@ function planBlockOf(hit, boat, side, c2, tries, seen){ const key = hit.what + '
     return {x:hit.x, z:hit.z, r:Math.hypot(l, r), list}; }
   return tp ? {x:hit.x, z:hit.z, r:(hit.R || 0) + half + c2 * (1 + tries)} : {x:hit.px != null ? hit.px : hit.x, z:hit.pz != null ? hit.pz : hit.z, r:half / 2 + c2 * (1 + tries)}; }
 // Whether a touch at X, Z (her middle) is her own berth (the bench's rule, tools/autonav/benk.js), a and b the ends ([x, z] m), own
-// how far from them (m), L her length, dig: the water does not count (a channel is looked for). The water by where it is; a vessel
+// how far from them (m), L her length. The water by where it is; a vessel
 // lying still (her box) by her middle, as the observer counts her (Sandshamn with the autoliner, steg 142: a ship of 75 m whose middle
 // lay 97 m from the quay was let pass by her nearest point, and touched); a boat on a mooring buoy by the edge of the circle she swings
 // on; a touch with a place of its own (the land's, by its id) where it is; a thing, whose touch is its middle, by where she is
@@ -389,13 +389,13 @@ function planBlockOf(hit, boat, side, c2, tries, seen){ const key = hit.what + '
 // harbours for the skiff on the way in (--alle, 28.11.2026); and within the line her stern could swing through the quay
 // At an ordinary point at sea she has no berth. The two ends are independent, including on
 // a way from a quay to a fishing ground. The local harbour search only asks about one berth
-// (both points are that same berth), and a dredging survey keeps its own rules.
-function planSkip(h, X, Z, a, b, own, L, dig, zn, ends){
-  const atA = !ends || dig || (!!ends.from && !(ends.seaA && (h.box || h.R)));
-  const atB = !ends || dig || !!ends.to;
+// (both points are that same berth).
+function planSkip(h, X, Z, a, b, own, L, zn, ends){
+  const atA = !ends || (!!ends.from && !(ends.seaA && (h.box || h.R)));
+  const atB = !ends || !!ends.to;
   if (!atA && !atB) return false;
   const nearE = (x, z, r) => (atA && Math.hypot(x - a[0], z - a[1]) < r) || (atB && Math.hypot(x - b[0], z - b[1]) < r);
-  if (h.what === 'grunn') return dig || nearE(h.x, h.z, own); if (h.box) return nearE(h.x, h.z, own); if (h.R) return nearE(h.x, h.z, own + h.R);
+  if (h.what === 'grunn') return nearE(h.x, h.z, own); if (h.box) return nearE(h.x, h.z, own); if (h.R) return nearE(h.x, h.z, own + h.R);
   if (!zn || (!zn.a && !zn.b)) return planTouchP(h) ? nearE(h.x, h.z, own) : nearE(X, Z, 0.9 * L);
   for (const [E, z] of [[a, zn.a], [b, zn.b]]){ if (!z) continue; const D = Math.hypot(X - E[0], Z - E[1]), f0 = 0.5 * L; if (D >= z.r) continue;
     return (h.d || 0) >= (D <= f0 ? z.n0 : z.n0 + (zn.side - z.n0) * (D - f0) / Math.max(1e-6, z.r - f0)) - 1e-9; }
@@ -449,14 +449,14 @@ function planHavnReach(total, ends, join){
 async function planBane(a, b, type, opt){ const t0 = performance.now(), ty = type || S.boat.type, boat = planBoat(ty, a.x * 1000, a.y * 1000), bb = baneBoat(ty, opt && opt.kn), F = FARB.F, c2 = PLAN.cell, H0 = opt && opt.hour != null ? opt.hour : S.t / 60;
   const ax = a.x * 1000, az = a.y * 1000, bx = b.x * 1000, bz = b.y * 1000, fail = (r, extra) => Object.assign({why:planWhy(r), cause:r.cause || r.why, at:r.at || null, decks:r.decks, refined:r.refined, fineN:r.fineN, ms:Math.round(performance.now() - t0)}, extra || {});
   const w = planWorker(); if (!w) return fail({why:'feil', cause:'ukjent'});
-  if (!(opt && (opt.soft || opt.dig || opt.keep))) planFresh();
+  if (!(opt && (opt.soft || opt.keep))) planFresh();
   // the lowest water while she is on the way (the tide where she starts: it is the same within a trip of this length)
   const {Hmin, lv} = planLowWater(H0, Math.hypot(bx - ax, bz - az) / bb.vmax / 3600 * 1.5 + 0.25, ax, az);
   let sq = 0, P = null; try { P = dynCal(ty).P; sq = dynSquat(P, bb.vmax, false); } catch (e){}
   const side = opt && opt.side != null ? opt.side : FARB.side, own = BANE.own * boat.L;
   const J = Object.assign({c2, N:F.N, q:F.q, a:[ax, az], b:[bx, bz], turnR:bb.R, slow:Math.max(1.5, Math.min(4, bb.vmax / BANE.vSlow)),
     pref:Math.min(F.cap - 1, Math.max(25, boat.B * 3)), k:PLAN.k, w:PLAN.w8, endR:own + c2 * 2, fineR:PLAN.fineR, maxExp:PLAN.maxExp}, planNeeds(boat, sq, lv, side, F, c2));
-  if (opt && (opt.dig || opt.soft)) J.dig = PLAN.digK;
+  if (opt && opt.soft) J.soft = PLAN.softK;
   // (and the distance on the fine cells without the half cell the field's rounding is given: a mouth of 15 m is open to a hull that needs 11.2 with her margins, and shut where 13.5 is asked. The check has the last word)
   // (the water to her sides is still asked, a cell nearer than the first search asks it: the ring rb2 cells out and the cell and a half
   // each cell's water is the least within reach 3 m past her half beam and margin; one cell in, they reach what she needs. With no
@@ -472,7 +472,7 @@ async function planBane(a, b, type, opt){ const t0 = performance.now(), ty = typ
   // look at till it is out, and from open water towards a harbour it floods the sea round the mouth first. --alle 28.11.2026: out
   // of Smøla nord and Varangerbotn with the skiff a bane, in to them «the search grew too large» after 30 s; and where there is no
   // way, in said so after 14 to 70 s with no reason, out after 2 to 6 with one. How shut in: the coast's distance at the end)
-  let rev = false; if (!(opt && opt.dig)) try { await farbNeed([a], 0.45); await farbNeed([b], 0.45); const ca = farbCoast(ax, az, 400, true), cb = farbCoast(bx, bz, 400, true); rev = ca === ca && cb === cb && cb < ca - PLAN.revM; } catch (e){}
+  let rev = false; try { await farbNeed([a], 0.45); await farbNeed([b], 0.45); const ca = farbCoast(ax, az, 400, true), cb = farbCoast(bx, bz, 400, true); rev = ca === ca && cb === cb && cb < ca - PLAN.revM; } catch (e){}
   if (rev){ J.a = [bx, bz]; J.b = [ax, az]; }
   PLAN.J = J;
   const send = msg => new Promise(res => { const id = ++PLAN.id; PLAN.wait.set(id, res); w.postMessage(Object.assign({id}, msg)); });
@@ -484,14 +484,14 @@ async function planBane(a, b, type, opt){ const t0 = performance.now(), ty = typ
   // rule for what its observer sees of the water; what the game itself calls a grounding always counts there)
   // (opt.seaA: she starts where she lies at sea, styrLeg: no vessel by that end is her own berth's, so one she stopped for is gone round, not through)
   const ends = opt || {}, endA = [ax, az], endB = [bx, bz];
-  const skip = (h, X, Z) => planSkip(h, X, Z, endA, endB, own, boat.L, !!ends.dig, zn, ends);
-  // (the worker keeps the tiles it was given: thrown when the map has changed since, more of it come in or a channel dug, and when they are many)
+  const skip = (h, X, Z) => planSkip(h, X, Z, endA, endB, own, boat.L, zn, ends);
+  // (the worker keeps the tiles it was given: thrown when the map has changed since, more of it come in, and when they are many)
   { const fv = farbFieldVer(); if (PLAN.ver !== fv || PLAN.sent > 300){ await send({op:'reset'}); PLAN.ver = fv; PLAN.sent = 0; } }
   let r = await send({op:'start', J}), tiles = 0, tries = 0, exp = 0, boatShut = null; const shut = [], gv = {tries:0, boats:0};   // (shut: what the check on the geometry found and shut, for the answer)
   const o = Object.assign({}, bb, {end:!(opt && opt.end === false)}), memo = new Map(), rMin = Math.max(boat.B / 2, bb.R / 16);
   // (the harbour manoeuvres at the ends, where the caller gave her berths, opt.from and opt.to: planEnd's)
   const r2 = v => Math.round(v * 100) / 100;
-  const hv = {dep:!!(opt && opt.from && opt.from.hd != null && !opt.dig), arr:!!(opt && opt.to && opt.to.hd != null && !opt.dig), Dh:Math.max(PLAN.havn.dMin, PLAN.havn.d * boat.L), join:Math.max(8, PLAN.havn.join * boat.L), n:0, drop:(opt && opt.hvDrop || []).slice(), why:(opt && opt.hvWhy || []).slice(), ban:{d:[], a:[]}, w2:0};
+  const hv = {dep:!!(opt && opt.from && opt.from.hd != null), arr:!!(opt && opt.to && opt.to.hd != null), Dh:Math.max(PLAN.havn.dMin, PLAN.havn.d * boat.L), join:Math.max(8, PLAN.havn.join * boat.L), n:0, drop:(opt && opt.hvDrop || []).slice(), why:(opt && opt.hvWhy || []).slice(), ban:{d:[], a:[]}, w2:0};
   const exact = opt && opt.exact, nBerths = Number(hv.dep) + Number(hv.arr);
   if (hv.dep || hv.arr) try { await farbNeed([a, b], (hv.Dh + 3 * boat.L + 60) / 1000); } catch (e){}
   const zn = planZones(boat, Hmin, side, own, ax, az, bx, bz, opt, hv.dep, hv.arr);
@@ -509,9 +509,9 @@ async function planBane(a, b, type, opt){ const t0 = performance.now(), ty = typ
     // water costing instead of shutting (as when a channel is looked for, but for a breakwater's foot), and the check on the
     // geometry, which asks her keel's own points, says whether she floats there. The same where it says «too narrow»: the
     // distance then without the half cell of rounding. The bench, steg 142: the skiff out of Øksfjord)
-    if (r.why){ if ((r.cause === 'grunt' || r.cause === 'trangt') && !(opt && (opt.dig || opt.soft))){ const R2 = await planBane(a, b, type, Object.assign({}, opt || {}, {soft:true})); if (R2.bane){ R2.soft = true; return R2; } }
+    if (r.why){ if ((r.cause === 'grunt' || r.cause === 'trangt') && !(opt && opt.soft)){ const R2 = await planBane(a, b, type, Object.assign({}, opt || {}, {soft:true})); if (R2.bane){ R2.soft = true; return R2; } }
       // (and where the second search with its ring to the side has none either, once more with no ring at all, as it was before 27.11.2026: a 75 m hull out of a basin whose own dredged water the ring reaches past, Sandshamn verft)
-      if ((r.cause === 'grunt' || r.cause === 'trangt') && opt && opt.soft && !opt.bare && !opt.cap && !opt.dig){ const R3 = await planBane(a, b, type, Object.assign({}, opt, {bare:true})); if (R3.bane){ R3.soft = true; return R3; } }
+      if ((r.cause === 'grunt' || r.cause === 'trangt') && opt && opt.soft && !opt.bare && !opt.cap){ const R3 = await planBane(a, b, type, Object.assign({}, opt, {bare:true})); if (R3.bane){ R3.soft = true; return R3; } }
       // (a vessel lying still was shut on the way and then there was none: she is what stands in the way, not the place the search
       // gave up at. Urangsvåg with the skiff, steg 142: «the bridge is too low» where a boat lay along a floating dock)
       if (boatShut) r = Object.assign({}, r, {cause:'båt', at:boatShut});
@@ -527,7 +527,7 @@ async function planBane(a, b, type, opt){ const t0 = performance.now(), ty = typ
     { const P = rev ? r.path.slice().reverse() : r.path, cum = [0]; for (let i = 1; i < P.length; i++) cum.push(cum[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); const tot = cum[P.length - 1];
       const along = d => { let i = 1; while (i < P.length - 1 && cum[i] < d) i++; const l = cum[i] - cum[i - 1], u = l > 0 ? Math.max(0, Math.min(1, (d - cum[i - 1]) / l)) : 0; return {x:P[i - 1][0] + (P[i][0] - P[i - 1][0]) * u, z:P[i - 1][1] + (P[i][1] - P[i - 1][1]) * u, psi:Math.atan2(P[i][0] - P[i - 1][0], -(P[i][1] - P[i - 1][1])), i}; };
       const freeH = (e0, z0, ban) => { const zs = {side:side + PLAN.havn.strict, a:{r:z0.r, n0:z0.n0s}, b:null}, rB = Math.max(1, 0.12 * boat.L);
-        return (x, z, psi) => { for (const q of ban) if (Math.hypot(x - q[0], z - q[1]) < rB) return false; try { return !farbPose(x, z, psi, boat, Hmin, {m:side + 2 * PLAN.havn.strict, keel:planKeel(), squat:0, boats:true, skip:(h, X, Z) => planSkip(h, X, Z, e0, e0, own, boat.L, false, zs)}); } catch (e){ return false; } }; };
+        return (x, z, psi) => { for (const q of ban) if (Math.hypot(x - q[0], z - q[1]) < rB) return false; try { return !farbPose(x, z, psi, boat, Hmin, {m:side + 2 * PLAN.havn.strict, keel:planKeel(), squat:0, boats:true, skip:(h, X, Z) => planSkip(h, X, Z, e0, e0, own, boat.L, zs)}); } catch (e){ return false; } }; };
       // (a manoeuvre found is kept through the plan, PLAN.hvMemo: the second search and each new try come to the same berth and
       // mostly the same place on the way, and searching it again each time took a plan from 6 s to 57)
       const havn = async (k, bp, H, fr, oo) => { const M = PLAN.hvMemo || (PLAN.hvMemo = new Map()), key = k + ty + '|' + [bp.x, bp.z, H.x, H.z].map(v => Math.round(v / 2)).join(',') + '|' + Math.round(H.psi * 8) + '|' + hv.ban[k].map(q => Math.round(q[0] * 2) + ',' + Math.round(q[1] * 2)).join(';'); if (M.has(key)){ const R0 = M.get(key); if (!R0) hv.why.push(k + ':' + (M.get(key + '?') || '')); return R0; } PLAN.hvWhy = ''; let R = await farbRunA(planHavnG(bp, H, boat.L, boat.B, fr, oo));
@@ -583,7 +583,7 @@ async function planBane(a, b, type, opt){ const t0 = performance.now(), ty = typ
     if (!hit){ PLAN.n.plans++; PLAN.n.tiles += tiles; const R1 = {bane:B, pts:banePts(B), nm:B.len / 1852, ms:0, tiles, tries, exp, Hmin, need:J, shut, h0:r.h0 || 0, havn:{dep:!!head, arr:!!tail, n:hv.n, drop:hv.drop, why:hv.why, ban:hv.ban.d.length + hv.ban.a.length, n0:zn ? [zn.a ? zn.a.n0s : null, zn.b ? zn.b.n0s : null] : null}, ends:{a:{x:a.x, y:a.y}, b:{x:b.x, y:b.y}}};
       // (a clear detour: the second search too, and the shorter of the two that the check let through. Only then, so a trip that goes
       // nearly straight is searched once)
-      if (!(opt && (opt.dig || opt.soft || opt.alt === false)) && planOmvei(B.len, r.h0)){ let R2 = null; try { R2 = await planBane(a, b, type, Object.assign({}, opt || {}, {soft:true, cap:Math.round(PLAN.omveiCap[0] + PLAN.omveiCap[1] * exp), tries:PLAN.omveiCap[2]})); } catch (e){}
+      if (!(opt && (opt.soft || opt.alt === false)) && planOmvei(B.len, r.h0)){ let R2 = null; try { R2 = await planBane(a, b, type, Object.assign({}, opt || {}, {soft:true, cap:Math.round(PLAN.omveiCap[0] + PLAN.omveiCap[1] * exp), tries:PLAN.omveiCap[2]})); } catch (e){}
         R1.alt = R2 && R2.bane ? +(R2.bane.len / B.len).toFixed(3) : 0;
         if (R2 && R2.bane && R2.bane.len < B.len * PLAN.omveiWin){ R2.soft = true; R2.alt = R1.alt; R2.ms = Math.round(performance.now() - t0); R2.tiles += tiles; R2.exp += exp; return R2; } }
       R1.ms = Math.round(performance.now() - t0); PLAN.n.ms += R1.ms; return R1; }
@@ -594,34 +594,6 @@ async function planBane(a, b, type, opt){ const t0 = performance.now(), ty = typ
     // (round the touch where that is known, the land's and the water's; round where she stood for a thing, whose touch is its middle)
     tries = gv.tries; const bl = planBlockOf(hit, boat, side, c2, tries, seen); if (hit.what === 'båt') boatShut = [hit.x, hit.z];
     r = await send({op:'block', x:bl.x, z:bl.z, r:bl.r, list:bl.list}); } }
-// ---- where to dredge (Jonas' choice 5, 23.11.2026: «Tilpass havna») ----
-// The channel along a way: P its points [[X, Z] ...] close together (2 m), sh which of them lie where the water is too shallow for
-// her. The shallow runs, joined where less than o.gap m of the way lies between two, each reaching o.ext m past its ends (never
-// past the way's own), as straight pieces [ax, az, bx, bz, o.r, o.d] to a decimetre
-function planDigRuns(P, sh, o){ const n = P.length, Sx = new Float64Array(n); for (let i = 1; i < n; i++) Sx[i] = Sx[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]);
-  const runs = []; for (let i = 0; i < n; i++){ if (!sh[i]) continue; let j = i; while (j + 1 < n && sh[j + 1]) j++; const a = Math.max(0, Sx[i] - o.ext), b = Math.min(Sx[n - 1], Sx[j] + o.ext), l = runs[runs.length - 1]; if (l && a - l[1] <= o.gap) l[1] = Math.max(l[1], b); else runs.push([a, b]); i = j; }
-  const at = s => { let i = 1; while (i < n - 1 && Sx[i] < s) i++; const l = Sx[i] - Sx[i - 1], u = l > 0 ? Math.max(0, Math.min(1, (s - Sx[i - 1]) / l)) : 0; return [P[i - 1][0] + (P[i][0] - P[i - 1][0]) * u, P[i - 1][1] + (P[i][1] - P[i - 1][1]) * u]; };
-  const out = [], r1 = v => Math.round(v * 10) / 10;
-  for (const [a, b] of runs){ const Q = [at(a)]; for (let i = 0; i < n; i++) if (Sx[i] > a + 1e-6 && Sx[i] < b - 1e-6) Q.push(P[i]); Q.push(at(b));
-    // (straight where the points lie within 0.3 m of the line between two of them)
-    const keep = new Uint8Array(Q.length), st = [[0, Q.length - 1]]; keep[0] = keep[Q.length - 1] = 1;
-    while (st.length){ const [i0, i1] = st.pop(); let m = 0, mi = -1; const dx = Q[i1][0] - Q[i0][0], dz = Q[i1][1] - Q[i0][1], L2 = dx * dx + dz * dz;
-      for (let i = i0 + 1; i < i1; i++){ const u = L2 ? Math.max(0, Math.min(1, ((Q[i][0] - Q[i0][0]) * dx + (Q[i][1] - Q[i0][1]) * dz) / L2)) : 0, d = Math.hypot(Q[i][0] - Q[i0][0] - dx * u, Q[i][1] - Q[i0][1] - dz * u); if (d > m){ m = d; mi = i; } }
-      if (m > 0.3){ keep[mi] = 1; st.push([i0, mi], [mi, i1]); } }
-    let p = null; for (let i = 0; i < Q.length; i++){ if (!keep[i]) continue; if (p && Math.hypot(Q[i][0] - p[0], Q[i][1] - p[1]) > 0.05) out.push([r1(p[0]), r1(p[1]), r1(Q[i][0]), r1(Q[i][1]), o.r, o.d]); p = Q[i]; } }
-  return out; }
-// The channel a boat of the type needs from a to b (km): the planner's own way with the water left out (the search goes where the
-// least is to be dug, the check takes the land and the things as ever), and the pieces of it where her hull, with the planner's
-// margins, has too little water: {segs, nm, dug (m of way)} or planBane's own answer where there is no way even so. The channel is
-// her beam, the margin to the side and PLAN.digSide m more on each side (the field has the least water within a cell and a half),
-// and her draught, half a metre and PLAN.digDeep m deep at chart datum. tools/autonav/renner.py writes them to src/data/renner.json
-PLAN.digSide = 4; PLAN.digDeep = 0.3;
-async function planDig(a, b, type, opt){ const R = await planBane(a, b, type, Object.assign({}, opt || {}, {dig:true})); if (!R.bane) return R;
-  const ty = type || S.boat.type, boat = planBoat(ty, a.x * 1000, a.y * 1000), side = opt && opt.side != null ? opt.side : FARB.side, B = R.bane, P = [], sh = [], own = BANE.own * boat.L;
-  const e0 = [a.x * 1000, a.y * 1000], e1 = [b.x * 1000, b.y * 1000], o = {m:side, keel:planKeel(), squat:0, skip:h => h.what !== 'grunn' || Math.hypot(h.x - e0[0], h.z - e0[1]) < own || Math.hypot(h.x - e1[0], h.z - e1[1]) < own};
-  for (let s = 0; ; s += 2){ const q = baneAt(B, Math.min(s, B.len)); P.push([q.X, q.Z]); let h = null; try { h = farbPose(q.X, q.Z, q.psi, boat, R.Hmin, o); } catch (e){} sh.push(h && h.what === 'grunn' ? 1 : 0); if (s >= B.len) break; if (!(P.length & 63)) await farbBreath(); }
-  const segs = planDigRuns(P, sh, {ext:boat.L / 2 + 5, gap:boat.L, r:+(boat.B / 2 + side + PLAN.digSide).toFixed(1), d:+(boat.T + FARB.keel + PLAN.digDeep).toFixed(2)});
-  return {segs, nm:R.nm, dug:Math.round(segs.reduce((t, g) => t + Math.hypot(g[2] - g[0], g[3] - g[1]), 0)), ms:R.ms}; }
 // Where a bane to or from a place ends: at her berth there (07-harbours.js berthPose: where her middle lies by the quay, {x, y} km and
 // her heading hd), not at the harbour's point. The simulation keeps her at the harbour's point while she is in port and the views
 // draw her at the berth, so a bane to the point ended some tens of metres from where she lies, and the last of the way was a jump

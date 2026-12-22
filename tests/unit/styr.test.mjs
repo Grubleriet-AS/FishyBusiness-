@@ -40,7 +40,7 @@ export default async function (t){
       const shallow = (hit = 'grunn', o = {}) => K.planShallowEnd(B, far.x + 600, far.z, boat, 0, {what:hit}, o);
       FARB.w = sea({depth:x => x < far.x + 599 ? 0 : 50});
       t.ok(shallow(), 'dypt i midten, men for grunt under hekken i siste kurs');
-      t.ok(!shallow('grunn', {to:{}}) && !shallow('grunn', {dig:true}) && !shallow('ukjent'), 'ingen avvisning av sjøpunkt ved havn, mudring eller ukjent kart');
+      t.ok(!shallow('grunn', {to:{}}) && !shallow('ukjent'), 'ingen avvisning av sjøpunkt ved havn eller ukjent kart');
       FARB.w = sea({depth:x => x < far.x + 500 ? 0 : 50});
       t.ok(!shallow(), 'grunne hundre meter tidligere er ikke grunn ved punktet');
       FARB.w = sea({known:() => false, depth:() => 0});

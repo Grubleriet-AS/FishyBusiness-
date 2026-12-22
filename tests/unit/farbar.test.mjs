@@ -1,6 +1,6 @@
 // Farbarhetskartet (core/17-farbar.js; Autonav 2.0 F1, steg 141, docs/planer/autonav-2-0.md): one answer about what a boat can sail
 // over and under. Each kind of thing against known geometry, a bridge by the boat's height, her hull as the outline the bench sees,
-// the sweep between two poses, the foreshore as depth, a dredged channel, and «not known» where the map is not in. The world (coast,
+// the sweep between two poses, the foreshore as depth, and «not known» where the map is not in. The world (coast,
 // depth, tide) is a stub here (FARB.w); the things are put in as FARB.test, and Senja's own (bridges, marks) are read as the game has them.
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -137,7 +137,7 @@ export default function (t){
     FARB.test = [{k:'c', what:'merke', id:'turn', x:far.x + 3.4, z:far.z - 3.4, r:0.4}];
     t.ok(K.farbPose(far.x, far.z, 0, boat, 0) === null && K.farbPose(far.x, far.z, Math.PI / 2, boat, 0) === null && K.farbSweep(A, {X:far.x, Z:far.z, psi:Math.PI / 2}, boat, 0), 'en stake baugen sveiper over i en sving på stedet, blir funnet');
 
-    // ---- 6. the water under her: the chart's depth, the foreshore as the 3D view draws it, a dredged channel ----
+    // ---- 6. the water under her: the chart's depth, the foreshore as the 3D view draws it ----
     FARB.test = [];
     FARB.w = sea({depth:() => 2.0}); t.near(K.farbKeel(far.x, far.z, boat, 0), 0.5, 1e-9, 'kjølen: 2 m på kartet og 1,5 m dypgang gir 0,5 m');
     FARB.w = sea({depth:() => 2.0, tide:() => 1.2}); t.near(K.farbKeel(far.x, far.z, boat, 0), 1.7, 1e-9, 'og tidevannet over sjøkartnull kommer i tillegg');
@@ -185,10 +185,6 @@ export default function (t){
     p = K.farbPose(far.x + 8.5, far.z, 0, {L:6, B:2, T:0.6, air:3}, 0);
     t.ok(p && p.what === 'grunn', 'en båt som stikker 0,6 m, berører fjæra når skutesida er 7,5 m fra kystlinja (0,5 m vann; 0,6 m er det først 7,8 m ut)', p && p.what);
     t.eq(K.farbPose(far.x + 12, far.z, 0, {L:6, B:2, T:0.6, air:3}, 0), null, 'og går klar 12 m ut (skutesida 11 m ut: 1,67 m vann)');
-    K.farbDig('test', [{ax:far.x + 2, az:far.z - 50, bx:far.x + 2, bz:far.z + 50, r:6, d:4}]);
-    t.near(K.farbDepth(far.x + 3, far.z), 4, 1e-9, 'en mudret renne (valg 5) gir sin dybde der fjæra ellers står');
-    t.near(K.farbDepth(far.x + 9, far.z), 1, 1e-9, 'og ingenting utenfor renna (7 m fra midten)');
-    K.farbDig('test', null); t.near(K.farbDepth(far.x + 3, far.z), -1, 1e-9, 'renna tatt bort: fjæra igjen');
 
     // ---- 7. not known is never free ----
     FARB.w = sea({coast:() => null});
@@ -232,7 +228,7 @@ export default function (t){
     for (let i = 0; i < 4; i++){ const a = sq[i], b = sq[(i + 1) % 4]; ed.push(a[0], a[1], b[0], b[1]); eo.push(a[0], a[1], b[0], b[1], 0); }
     const lat = new Float32Array(7 * 7).fill(30); lat[1 * 7 + 1] = -1;   // (the lattice point at 20, 20 is on the island)
     const job = o => Object.assign({N:60, cell:2, cap:60, q:0.25, deck:8, shore:FARB.shore, zc:0, co:{CC:1000, n:1, m:1, cx0:-10, cz0:-10, wl:new Int8Array(1), wb:new Int8Array(1), cs:Int32Array.from([0, 4]), ce:Int32Array.from([0, 1, 2, 3]), ed:Float32Array.from(ed), K:new Uint8Array(4)},
-      eo:Float32Array.from(eo), ec:null, pk:new Float32Array(0), th:new Float32Array(0), dep:{n:7, step:20, v:lat}, dug:new Float32Array(0)}, o || {});
+      eo:Float32Array.from(eo), ec:null, pk:new Float32Array(0), th:new Float32Array(0), dep:{n:7, step:20, v:lat}}, o || {});
     const at2 = (r, x, z) => { const k = Math.floor(z / 2) * 60 + Math.floor(x / 2); return [r.d[k] * 0.25, r.z[k], r.u[k]]; };
     let fr = K.farbFieldBuild(job());
     t.eq(at2(fr, 31, 31).slice(0, 2).join(), '0,0', 'feltet: på øya er avstanden 0 og det er tørt');
@@ -282,9 +278,7 @@ export default function (t){
     t.eq(at2(fr, 31, 31)[0] > 0 && at2(fr, 31, 31)[1] > 0, true, 'feltet: i ei lomme over øya er det vann, og avstanden er til landet utenfor lomma', at2(fr, 31, 31));
     t.eq(at2(fr, 31, 23)[0], 0, 'feltet: øya utenfor lomma er fortsatt land');
     t.eq(at2(fr, 45, 31)[0], Math.floor(Math.hypot(5, 3) / 0.25) * 0.25, 'feltet: der kystkanten går gjennom lomma, er nærmeste land der den kommer ut (3 m til siden)');
-    // a dredged channel, and a lattice that is not known
-    fr = K.farbFieldBuild(job({dug:Float32Array.from([44, 0, 44, 120, 5, 4])}));
-    t.eq(at2(fr, 43, 31)[1], 40, 'feltet: en mudret renne gir sin dybde i fjæra (4 m, der alle naborutene ligger i renna)');
+    // a lattice that is not known
     const unk = lat.slice(); unk[3 * 7 + 4] = NaN; fr = K.farbFieldBuild(job({dep:{n:7, step:20, v:unk}}));
     t.eq(at2(fr, 71, 51)[1] + '|' + at2(fr, 111, 111)[1], '255|254', 'feltet: der kartets dybde ikke er kjent, er vannet ukjent (255), ikke dypt');
 
@@ -363,21 +357,9 @@ export default function (t){
     t.ok(zS < 254 && fr.z[5 * 60 + 25] === zS, 'feltet: 20 m til siden for naustet er fjæra som før', [zS, fr.z[5 * 60 + 25]]);
     FARB.w = Object.assign(shore(0, 0), {site:(x, z) => Math.abs(z - far.z) < 12}); t.near(K.farbDepth(far.x + 9, far.z), 30, 1e-9, 'geometrien: i naustets grop gjelder kartets dybde, ikke fjæra');
     t.near(K.farbDepth(far.x + 9, far.z + 20), 1, 1e-9, 'og utenfor gropa er fjæra som før');
-    // the dredged channels by the place: two keys far from each other, each found where it lies and nowhere else, and one taken away
-    FARB.w = shore(0, 0); K.farbDig('a', [{ax:far.x + 2, az:far.z - 50, bx:far.x + 2, bz:far.z + 50, r:6, d:4}]); K.farbDig('b', [{ax:far.x + 2, az:far.z + 5000, bx:far.x + 2, bz:far.z + 5600, r:6, d:5}]);
-    t.eq(K.farbDepth(far.x + 3, far.z) + '|' + K.farbDepth(far.x + 3, far.z + 5300) + '|' + K.farbDepth(far.x + 3, far.z + 2000), '4|5|-1', 'to renner langt fra hverandre: hver gir sin dybde der den ligger, og fjæra står imellom');
-    K.farbDig('a', null); t.eq(K.farbDepth(far.x + 3, far.z) + '|' + K.farbDepth(far.x + 3, far.z + 5590), '-1|5', 'den ene tatt bort: den andre står, også ved enden 590 m fra starten');
-    K.farbDig('b', null); t.ok(K.farbDug().length === K.get('RENNER_N'), 'og tatt bort begge: bare rennene fra datafila er igjen', [K.farbDug().length, K.get('RENNER_N')]);
-    // a breakwater's foot as a layer of its own (m, the water over the slope in the field's steps): what a channel is never dug through
+    // a breakwater's foot as a layer of its own (m, the water over the slope in the field's steps)
     fr = K.farbFieldBuild(job({co:null, eo:new Float32Array(0), molo:FARB.molo, th:Float32Array.from([7, 8, 5.9, 2, 20, 60, 100, 60])}));
     t.ok(fr.m && fr.m[35 * 60 + 30] < 30 && fr.m[45 * 60 + 30] === 255 && fr.m[5 * 60 + 30] === 255, 'feltet: moloens fot står i et eget lag (11 m fra linja under 3 m vann, 31 m fra ingenting)', fr.m && [fr.m[35 * 60 + 30], fr.m[45 * 60 + 30]]);
     t.eq(K.farbFieldBuild(job()).m, null, 'feltet: ingen molo i flisa, intet lag');
-    // the dredged channel in the chart's depth the simulation sails by (07-harbours.js depthNav, through farbRenneD; steg 143, 10.12.2026):
-    // inside its width the depth is the channel's, outside and where the chart is deeper it is the chart's
-    { const W = FARB.w; FARB.w = null; const dF = K.depthF, iH = K.inHarbour; K.set('depthF', () => 1.1); K.set('inHarbour', () => false);
-      K.farbDig('rtest', [{ax:500000, az:500000, bx:500100, bz:500000, r:8, d:3.5}]);
-      t.eq([K.farbRenneD(500050, 500004, 1.1), K.farbRenneD(500050, 500012, 1.1), K.farbRenneD(500050, 500004, 6)], [3.5, 1.1, 6], 'renna: 3,5 m inne i bredden, kartets 1,1 m utenfor, og kartet der det er dypere');
-      t.eq([K.depthNav({x:500.05, y:500.004}), K.depthNav({x:500.05, y:500.012})], [3.5, 1.1], 'depthNav (kjølen og loddet) har renna som planleggeren og 3D graver den');
-      K.farbDig('rtest', null); K.set('depthF', dF); K.set('inHarbour', iH); FARB.w = W; }
-  } finally { FARB.w = null; FARB.test = null; K.farbDig('test', null); }
+  } finally { FARB.w = null; FARB.test = null; }
 }
