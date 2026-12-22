@@ -2022,9 +2022,10 @@ function guestAsk(why){
   if (!isGuest()) return false;
   const due = why === 'due' || why === 'cast', left = Math.max(0, GUEST_LANDS - (S.landN || 0));
   const bn = S.unnamed ? cloudL('båten', 'the boat') : '«' + gEsc(S.boatName || 'Havbris') + '»';
-  const head = due ? cloudL('Fiskermanntallet', 'The fishermen’s register') : why === 'shop' ? cloudL('Kjøp krever registrering', 'Buying needs registering') : cloudL('Ta vare på ' + bn, 'Keep ' + bn + ' safe');
+  const head = due ? cloudL('Fiskermanntallet', 'The fishermen’s register') : why === 'shop' ? cloudL('Kjøp krever registrering', 'Buying needs registering') : why === 'jul' ? cloudL('Romjulskalenderen', 'The Christmas calendar') : cloudL('Ta vare på ' + bn, 'Keep ' + bn + ' safe');
   const lead = due ? cloudL('Du har levert ' + (S.landN || 0) + ' ganger på fars papirer. For å selge fisk i eget navn må du føres i fiskermanntallet. Det tar ti sekunder.', 'You have landed ' + (S.landN || 0) + ' times on Father’s papers. To sell fish in your own name you must be in the fishermen’s register. It takes ten seconds.')
     : why === 'shop' ? cloudL('Et kjøp må knyttes til en konto, så du har kvitteringen og får det du kjøper på alle enhetene dine.', 'A purchase must be tied to an account, so you have the receipt and get what you buy on all your devices.')
+    : why === 'jul' ? cloudL('Lukene åpnes på en konto, så gavene følger deg på alle enhetene dine. Dagens luke venter på deg når du er tilbake.', 'The hatches are opened on an account, so the gifts follow you to all your devices. Today’s hatch waits for you when you are back.')
     : left === 1 ? cloudL('Én landing til på fars papirer. Etter den må du føres i fiskermanntallet for å selge fisk i eget navn.', 'One more landing on Father’s papers. After it you must be in the fishermen’s register to sell fish in your own name.')
     : cloudL('Godt levert! Nå har du noe å ta vare på.', 'Well landed! Now you have something to keep.');
   modal('<div class="ob reg"><p class="reg-from">' + (due ? cloudL('Fiskeridirektoratet', 'The Directorate of Fisheries') : gameName(cloudLang())) + '</p><h2>' + head + '</h2><p>' + lead + '</p>' + guestHave() +

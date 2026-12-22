@@ -235,14 +235,18 @@
       // (the first luxury luck is free: taken first, as haillbuy asks; and a pack whose trim would take the place of an old one of another
       // kind on now asks first, as trimbuy does: trimPend, the note at the top of kbShop)
       if (/^hp_/.test(k) && tutFree('haill')){ toast(L('Hent den gratis luksushaillen først.', 'Take the free luxury luck first.')); return true; }
-      if (/^pk_/.test(k) && PACKS[k.slice(3)] && !packOn(PACKS[k.slice(3)], worldNow())){ toast(L('Tilbudet er over.', 'The offer is over.')); return true; }   // (Black Week: the card stood open over its end; the server refuses it too)
+      if (/^pk_/.test(k) && PACKS[k.slice(3)] && !packOn(PACKS[k.slice(3)], worldNow())){ toast(L('Tilbudet er over.', 'The offer is over.')); return true; }
+      if (k === 'pk_start' && !startOn()){ toast(L('Startpakken er et tilbud på første kjøp.', 'The starter pack is an offer on a first purchase.')); return true; }   // (steg 270; the server refuses it too)
+      // (Black Week: the card stood open over its end; the server refuses it too)
       if (/^pk_/.test(k) && PACKS[k.slice(3)]){ const on = trimOn(S.boat); if (on && boostKind(trimRec(S.boat).k) !== boostKind(PACKS[k.slice(3)].trim) && trimPend !== k){ trimPend = k; return true; } trimPend = null; }
       if (/^hp_/.test(k) && HAILL_PACKS[k.slice(3)]){ const P = HAILL_PACKS[k.slice(3)]; payBuy(k, () => { for (let i = 0; i < P.n; i++) giveHaill('haill', 'shop'); toast(L(P.n + ' haill ligger i Mine boostere. Slå på når du vil.', P.n + ' luck wait in My boosters. Switch on when you want.')); }); }
       else if (k === 'luksus') return act0('haillbuy', {k:'luksus'});
-      else if (/^pk_/.test(k) && PACKS[k.slice(3)]){ const P = PACKS[k.slice(3)]; payBuy(k, () => { for (let i = 0; i < P.haill; i++) giveHaill('haill', 'shop'); const w = trimWords(P.trim, trimSet(P.trim)); log(w.no, w.en); giveSkip(P.skip); toast(L(P.no + ': haill i Mine boostere, Turbotrim og Skippertak er på.', P.en + ': luck in My boosters, Turbo tune and Skippertak are on.')); }); }
+      else if (/^pk_/.test(k) && PACKS[k.slice(3)]){ const P = PACKS[k.slice(3)]; payBuy(k, () => { for (let i = 0; i < P.haill; i++) giveHaill('haill', 'shop'); const w = trimWords(P.trim, trimSet(P.trim)); log(w.no, w.en); giveSkip(P.skip); if (P.yard) shopYard(); if (P.first) TILBUD.start = false;   // (the starter pack, steg 270: the yard done now, and bought once)
+        toast(L(P.no + ': haill i Mine boostere, Turbotrim og Skippertak er på.', P.en + ': luck in My boosters, Turbo tune and Skippertak are on.')); }); }
       else if (BOOSTS[k]) return act0('trimbuy', {k});
       else if (/^sk_/.test(k)) return act0('skipbuy', {k:k.slice(3)});
     }
+    else if (a === 'julopen'){ julApne(); }   // (the calendar's hatch of today, ui/10ia-romjul.js)
     else if (a === 'trimbuy'){ const b = S.boat, B = BOOSTS[d.k], on = trimOn(b); if (!B || !canBoost(VESSELS[b.type])) return; if (on && boostKind(trimRec(b).k) !== boostKind(d.k) && trimPend !== d.k){ trimPend = d.k; return true; } trimPend = null;
       payBuy(d.k, () => { const w = trimWords(d.k, trimSet(d.k)); log(w.no, w.en); toast(L(B.no + ': ', B.en + ': ') + fmt(BOAT.vmax, 1) + ' kn'); }); }
     else if (a === 'trim0'){ trimPend = null; return true; }

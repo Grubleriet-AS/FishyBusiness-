@@ -58,7 +58,12 @@
       // (not where the shop is closed, «Snart i salg»: a last day of sale beside a thing that cannot be bought)
       if (packOn(PACKS.blackweek, worldNow()) && shopMode() !== 'off'){ const P = PACKS.blackweek, d = hrs(BOOSTS[P.trim].h);
         body += hero('blackweek', L(P.haill + ' haill, Turbotrim og Skippertak i ' + d + '. Dobbel fart og uthvilt mannskap på hele flåten, og haill du slår på når du vil.', P.haill + ' luck, Turbo tune and Skippertak for ' + d + '. Double speed and rested crews on the whole fleet, and luck to switch on when you want.')); }
-      { const P = PACKS.sesong;
+      // (romjula 2026, steg 270, ui/10ia-romjul.js: the calendar first, then the starter pack for an account that has never paid, and
+      // the Christmas edition in the place of Sjøværspakken while it is sold)
+      body = julKort() + body;
+      if (startOn()) body += tilbudKort('start', trimPend === 'pk_start' ? pend : '');
+      if (julPakkeOn()) body += tilbudKort('jul', trimPend === 'pk_jul' ? pend : '');
+      else { const P = PACKS.sesong;
         body += hero('sesong', L(P.haill + ' haill, Turbotrim og Skippertak i 24 timer. Alt du trenger for en lang økt på feltet.', P.haill + ' luck, Turbo tune and Skippertak for 24 hours. All you need for a long run on the grounds.')); }
       body += row(L('Haill · dobbel fangst', 'Luck · double catch'), L('Full kraft de første ' + fmt(HAILL.haill.steps[0][0] / GAME_RATE, 0) + ' timene, så svakere til den er borte etter ' + fmt(HAILL.haill.steps[HAILL.haill.steps.length - 1][0] / GAME_RATE, 0) + ' timer. Ligger i Mine boostere til du slår den på.', 'Full strength the first ' + fmt(HAILL.haill.steps[0][0] / GAME_RATE, 0) + ' hours, then weaker till it is gone after ' + fmt(HAILL.haill.steps[HAILL.haill.steps.length - 1][0] / GAME_RATE, 0) + ' hours. Waits in My boosters till you switch it on.'),
         Object.entries(HAILL_PACKS).map(([k, X]) => card('×' + X.n, L(X.n === 1 ? ' haill' : ' haill', ' luck'), X.n === 1 ? L('Én haill', 'One luck') : X.n + L(' haill', ' luck'), fmt(X.nok / X.n, 0) + L(' kr per haill', ' kr each'), 'hp_' + k, X.nok, X.best, KB_PIC['hp_' + k] || 'haill')).join('') +
@@ -159,7 +164,7 @@
     // page with another boat chosen it is not offered: the code review 13.11.2026)
     if (yardNowOk() && (aboard == null || aboard === S.cur)){ const m = shopMode();
       h.push('<div class="js-now"><button class="ph-btn p" data-pa="yardnow">' + (m === 'live' ? L('Ferdig nå · ', 'Done now · ') + realKr(YARD_NOW_NOK) : m === 'test' ? L('Ferdig nå', 'Done now') + ' · ' + shopLabel(YARD_NOW_NOK) : shopLabel(YARD_NOW_NOK)) + '</button>' +
-        '<span class="js-k">' + L('Verftet gjør alle verftsjobbene på båten ferdige med én gang.', 'The yard finishes all the yard\'s jobs on the boat at once.') + '</span>' + shopFine() + '</div>'); }
+        '<span class="js-k">' + L('Verftet gjør alle verftsjobbene på båten ferdige med én gang.', 'The yard finishes all the yard\'s jobs on the boat at once.') + '</span>' + startVerft() + shopFine() + '</div>'); }   // (startVerft: the starter pack, which has «Ferdig nå» in it, steg 270)
     h.push('</div>');
     return h.join('');
   }

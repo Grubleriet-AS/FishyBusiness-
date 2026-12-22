@@ -37,7 +37,8 @@ const SHOP_PRODUCT = {haill:'haill', luksus:'luksus', pump:'trim_pump', ic:'trim
   // lengths, the season pack
   hp_h1:'haill', hp_h3:'haill_3', hp_h8:'haill_8', t2:'trim_2', t8:'trim_8', t24:'trim_24', t72:'trim_72',
   sk_s2:'skip_2', sk_s8:'skip_8', sk_s24:'skip_24', sk_s72:'skip_72', pk_sesong:'pakke_sesong',
-  pk_blackweek:'pakke_blackweek'};   // (Black Week, 27.11.2026, supabase/migrations/20261127130000_blackweek.sql: sold till PACKS.blackweek.until)
+  pk_blackweek:'pakke_blackweek',   // (Black Week, 27.11.2026, supabase/migrations/20261127130000_blackweek.sql: sold till PACKS.blackweek.until)
+  pk_start:'pakke_start', pk_jul:'pakke_jul'};   // (romjula 2026, steg 270, supabase/migrations/20261221150000_romjul.sql; core/03t-tilbud.js)
   // (the hop over the rest of a route, HO3, ui/10u-hopp.js: the price is the server's for the minutes, shop_quote_hop)
 const shopFn = () => CLOUD_CFG.supabaseUrl.replace(/\/$/, '') + '/functions/v1/shop-checkout';
 const shopL = (no, en) => S.lang === 'en' ? en : no;
@@ -136,6 +137,15 @@ async function shopGo(k, extra){
       // passes on only a plain address, supabase/functions/_shared/kjop.mjs checkoutEmail)
       body:JSON.stringify(Object.assign({product:SHOP_PRODUCT[k], boat:S.cur, lang:S.lang, back:location.origin + location.pathname, email:(CLOUD.user && CLOUD.user.email) || undefined, consent:SHOP_CONSENT}, extra || {}))});
     const j = await r.json().catch(() => ({}));
+    // (a product sold once per account, the starter pack: the page before turned out to be paid, on this device or another, and the
+    // server booked it now: it is fetched, and nothing is paid again; or the account has paid for something since the card was drawn,
+    // so it is not a first purchase; or a payment for it is under way. shop-checkout, forstekjop.mjs firstPage)
+    if (r.status === 409 && (j.error === 'bought' || j.error === 'first')){
+      SHOP.busy = false; toast(j.error === 'bought' ? shopL('Den er alt betalt på kontoen din, og ligger klar i spillet.', 'It is paid for on your account already, and is in the game.')
+        : shopL('Tilbudet gjelder bare det første kjøpet på kontoen, og du har alt handlet. Ingenting er trukket.', 'The offer is for the first purchase on the account only, and you have bought something already. Nothing was charged.'));
+      if (typeof TILBUD !== 'undefined') TILBUD.start = false;
+      shopClaim(); if (typeof tilbudAsk === 'function') tilbudAsk(); if (typeof PHONE !== 'undefined' && PHONE.isOpen()) PHONE.render(); return; }
+    if (r.status === 409 && j.error === 'pending') throw new Error(shopL('en betaling for den er alt i gang. Vent til den er ferdig, og se i Kaiboden.', 'a payment for it is under way already. Wait until it is done, and look in Kaiboden.'));
     if (!r.ok || !j.url) throw new Error(j.error === 'unavailable' || r.status >= 500 ? shopL('betalingen er ikke tilgjengelig akkurat nå. Prøv igjen senere.', 'the payment is not available just now. Try again later.') : j.error || String(r.status));
     save(); if (typeof cloudSaveSoon === 'function') cloudSaveSoon(true);   // the game as it is, before the page goes to Stripe
     // (the purchase's session kept on the device before the page goes, KEY_KJOP: back without ?kjop, a payment finished in another window
@@ -150,6 +160,9 @@ async function shopGo(k, extra){
 // the yard done now, on the boat aboard: the yard jobs running are finished, or with none a credit is kept. Returns the jobs finished
 function shopYard(){ let n = 0; for (const j of S.jobs || []) if (YARD_KINDS.includes(j.kind) && j.until != null && j.until > S.t){ j.until = S.t; n++; }
   if (!n) S.yardCredit = (S.yardCredit || 0) + 1; return n; }
+// was this «Ferdig nå» bought by itself for a job that ran (the product verft_na, paid)? Only then can «the job was done before the
+// purchase came» be true: one from the starter pack or a hatch of the calendar (steg 270) came with no job to finish
+const yardAlone = g => g.product === SHOP_PRODUCT.yard && !(g.data || {}).comp;
 // what the server has granted and the game has not given yet: given now, and the server told. Each gift leaves a line for the
 // confirmation (SHOP.rc, shopThanks): what it did, and on which boat
 function shopGive(g, srv){
@@ -159,8 +172,8 @@ function shopGive(g, srv){
   if (d.give === 'trim' && BOOSTS[d.k]) return withVessel(v, () => { const B = BOOSTS[d.k], w = trimWords(d.k, trimSet(d.k)); log(w.no, w.en); say(w.no, w.en); return B[S.lang === 'en' ? 'en' : 'no']; });
   // (nothing left to finish when it came, the job done during the payment: kept as a credit for the next yard job, YARD_NOW_MIN)
   if (d.give === 'yard') return withVessel(v, () => { const n = shopYard();
-    const no = n ? 'Verftet gjorde ' + (n > 1 ? n + ' jobber' : 'jobben') + ' på «' + S.boatName + '» ferdig med én gang.' : 'Jobben på «' + S.boatName + '» ble ferdig før kjøpet kom fram. «Ferdig nå» ligger klar og gjør neste verftsjobb ferdig med én gang.',
-      en = n ? 'The yard finished ' + (n > 1 ? n + ' jobs' : 'the job') + ' on the «' + S.boatName + '» straight away.' : 'The job on the «' + S.boatName + '» was done before the purchase came. «Done now» is kept and finishes the next yard job at once.';
+    const no = n ? 'Verftet gjorde ' + (n > 1 ? n + ' jobber' : 'jobben') + ' på «' + S.boatName + '» ferdig med én gang.' : (yardAlone(g) ? 'Jobben på «' + S.boatName + '» ble ferdig før kjøpet kom fram. ' : '') + '«Ferdig nå» ligger klar og gjør neste verftsjobb ferdig med én gang.',
+      en = n ? 'The yard finished ' + (n > 1 ? n + ' jobs' : 'the job') + ' on the «' + S.boatName + '» straight away.' : (yardAlone(g) ? 'The job on the «' + S.boatName + '» was done before the purchase came. ' : '') + '«Done now» is kept and finishes the next yard job at once.';
     log(no, en); say(no, en); return shopL('Verftet er ferdig', 'The yard is done'); });
   if (d.give === 'skip' && SKIP[d.k]){ const nm = giveSkip(d.k);   // Skippertak, for the whole fleet (core/15-energy.js)
     if (nm){ const h = Math.max(0, (S.skip.until - boostT()) / 60), r = fmt(h / GAME_RATE, h / GAME_RATE < 10 ? 1 : 0); say('Du og mannskapet på hele flåten er uthvilt i ' + fmt(h, 0) + ' timer (' + r + ' timer i virkeligheten), også på driftsplanene.', 'You and the crews of the whole fleet are rested for ' + fmt(h, 0) + ' hours (' + r + ' hours in real life), on the operations plans too.'); }
@@ -176,9 +189,11 @@ function shopGive(g, srv){
 // so, without a price. It waits while another window is open
 function shopThanks(rc){
   const L = shopL, gift = rc.every(r => (r.g.data || {}).comp);
+  // (something paid for has come: the starter pack, an offer on a first purchase, is no longer this account's, ui/10ia-romjul.js; the server says the same at the next ask)
+  if (!gift && typeof TILBUD !== 'undefined' && rc.some(r => !(r.g.data || {}).comp && r.g.id != null && shopMode() === 'live')){ TILBUD.start = false; if (typeof tilbudAsk === 'function') tilbudAsk(); }
   // (a pack is one purchase that gives several grants, 20261116180000_prisstige.sql: the grants of one product are one line, with the
   // price once per purchase, never once per grant; the purchases are the grants over what one purchase gives, rounded up)
-  const per = k => /^hp_/.test(k) && HAILL_PACKS[k.slice(3)] ? HAILL_PACKS[k.slice(3)].n : /^pk_/.test(k) && PACKS[k.slice(3)] ? PACKS[k.slice(3)].haill + 2 : 1;
+  const per = k => /^hp_/.test(k) && HAILL_PACKS[k.slice(3)] ? HAILL_PACKS[k.slice(3)].n : /^pk_/.test(k) && PACKS[k.slice(3)] ? PACKS[k.slice(3)].haill + 2 + (PACKS[k.slice(3)].yard || 0) : 1;   // (the starter pack has the yard done now too, steg 270)
   const grp = new Map(); for (const r of rc){ const k = Object.keys(SHOP_PRODUCT).find(x => SHOP_PRODUCT[x] === r.g.product), key = String(r.g.product || '') + ((r.g.data || {}).comp ? ':comp' : '') + (k && per(k) > 1 ? '' : ':' + r.g.id); if (!grp.has(key)) grp.set(key, []); grp.get(key).push(r); }
   const its = [...grp.values()].map(rs => { const r = rs[0], k = Object.keys(SHOP_PRODUCT).find(x => SHOP_PRODUCT[x] === r.g.product), w = k ? shopWhat(k, r.g) : null, n = Math.ceil(rs.length / (k ? per(k) : 1));
     const uniq = a => [...new Set(a)].join(' ');
@@ -382,8 +397,8 @@ function srvApply(st){
     for (const g of ys) if (isNew(g)){ given.push(g.id); seen[g.id] = wn; if (g.data.imp) continue; const v = (S.fleet || []).find(x => x.id === g.data.boat) || curVessel();
       withVessel(v, () => { let n = 0; for (const j of S.jobs || []) if (YARD_KINDS.includes(j.kind) && j.until != null && j.until > S.t){ j.until = S.t; n++; }
         if (n){ const i = S.yardSrv.indexOf(g.id); if (i >= 0) S.yardSrv.splice(i, 1); S.yardCredit = S.yardSrv.length; q.push(g.id); }
-        const no = n ? 'Verftet gjorde ' + (n > 1 ? n + ' jobber' : 'jobben') + ' på «' + S.boatName + '» ferdig med én gang.' : 'Jobben på «' + S.boatName + '» ble ferdig før kjøpet kom fram. «Ferdig nå» ligger klar og gjør neste verftsjobb ferdig med én gang.',
-          en = n ? 'The yard finished ' + (n > 1 ? n + ' jobs' : 'the job') + ' on the «' + S.boatName + '» straight away.' : 'The job on the «' + S.boatName + '» was done before the purchase came. «Done now» is kept and finishes the next yard job at once.';
+        const no = n ? 'Verftet gjorde ' + (n > 1 ? n + ' jobber' : 'jobben') + ' på «' + S.boatName + '» ferdig med én gang.' : (yardAlone(g) ? 'Jobben på «' + S.boatName + '» ble ferdig før kjøpet kom fram. ' : '') + '«Ferdig nå» ligger klar og gjør neste verftsjobb ferdig med én gang.',
+          en = n ? 'The yard finished ' + (n > 1 ? n + ' jobs' : 'the job') + ' on the «' + S.boatName + '» straight away.' : (yardAlone(g) ? 'The job on the «' + S.boatName + '» was done before the purchase came. ' : '') + '«Done now» is kept and finishes the next yard job at once.';
         log(no, en); say(g, no, en); names.push(shopL('Verftet er ferdig', 'The yard is done')); }); } }
   // 5b. the hop over the rest of a route (HO3, ui/10u-hopp.js): a grant not used is a hop paid for and not made yet. It is made when the
   // boat it was bought for lies held for it (hopHoldFor: the fast-forward button stopped her, and the hold is in the save, so another

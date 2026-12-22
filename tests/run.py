@@ -479,6 +479,13 @@ LITE += ['bwtest']   # the Black Week pack and the gift in Kaiboden and in the c
 COVER['tests/bwtest.py'] = ['bwtest']; COVER['supabase/migrations/20261127130000_blackweek.sql'] = ['sqltest']
 for _f in ('src/js/ui/10i-shop.js', 'src/js/ui/10u-hopp.js', 'src/js/ui/phone/00-shell.js', 'src/js/ui/phone/01-haill-fiske-service.js', 'src/js/ui/phone/06-render.js', 'src/js/ui/phone/14-act.js', 'src/js/core/03-simulation.js'): COVER[_f] = COVER.get(_f, []) + ['bwtest']
 COVER['supabase/migrations/20261127131000_lop_trim.sql'] = ['sqltest']
+# steg 270 (21.12.2026): romjula, the calendar, the starter pack and the Christmas edition of the pack in Kaiboden, both formats
+LITE += ['romjultest']
+COVER['tests/romjultest.py'] = ['romjultest']; COVER['supabase/migrations/20261221150000_romjul.sql'] = ['sqltest']
+for _f in ('src/js/core/03t-tilbud.js', 'src/js/ui/10ia-romjul.js', 'src/js/ui/10i-shop.js', 'src/js/ui/10u-hopp.js', 'src/js/ui/phone/00-shell.js', 'src/js/ui/phone/01-haill-fiske-service.js', 'src/js/ui/phone/14-act.js'):
+    COVER[_f] = COVER.get(_f, []) + ['romjultest']
+# (one starter pack per account, 21.12.2026: what a request for its page gets, and the database's own lock in sqltest's «Startpakken:» lines)
+COVER['supabase/functions/_shared/forstekjop.mjs'] = ['unit']; COVER['tests/unit/forstekjop.test.mjs'] = ['unit']
 for _f in ('src/js/deckcrew.js', 'src/js/view3d/08-plants.js', 'src/js/view3d/20-trawl-seine.js'):
     COVER[_f] = COVER.get(_f, []) + ['fotgli']
 
