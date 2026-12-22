@@ -126,7 +126,7 @@ async def main():
         await pg.click('#stGo'); await pg.wait_for_selector('#obGo', state='visible'); await pg.evaluate("document.getElementById('obGo').click()")
         await pg.wait_for_selector('#tip', state='visible'); await shots('tips')
         tip = await pg.evaluate("(() => { const b = document.getElementById('tipAlt'); return {t:b.hidden ? null : b.textContent, step:tutCur && tutCur.st.id, ok:!document.getElementById('tipOk').hidden}; })()")
-        check(tip['t'] == 'Logg inn' and tip['step'] == 'n1' and tip['ok'], 'the first tip of the guide has «Logg inn» beside «Skjønner»', tip)
+        check(tip['t'] == 'Har du konto? Logg inn' and tip['step'] == 'n1' and tip['ok'], 'the first tip of the guide has «Har du konto? Logg inn» beside «Skjønner»', tip)
         late = await pg.evaluate("(() => { const out = {}; S.landN = 1; tutUpdate(); out.landed = document.getElementById('tipAlt').hidden; S.landN = 0; CLOUD.guest = false; tutUpdate(); out.account = document.getElementById('tipAlt').hidden; CLOUD.guest = true; tutUpdate(); out.back = !document.getElementById('tipAlt').hidden; return out; })()")
         check(all(late.values()), '«Logg inn» leaves the tips after the first landing (then registering moves the game along) and is not there with an account', late)
         if tip['t']:
@@ -165,6 +165,13 @@ async def main():
                   S.tut = tutNew(); T(); T(); o.tip = !document.getElementById('tipAlt').hidden && b.hidden; S.tut = 0; T(); T(); o.back = !b.hidden;
                   CLOUD.guest = false; T(); o.gone = !document.getElementById('guestIn'); CLOUD.guest = true; return o; })()""")
                 check(act == {'go': 1, 'card': True, 'tip': True, 'back': True, 'gone': True}, 'it goes to the sign-in, after a landing to the card with both ways, gives way to the tip\'s own, and is gone with an account', act)
+        # «Kast loss» on an upright phone: the tip lies below the screen's edge, and the fixed button stands in for its «Logg inn» (Jonas on #927)
+        await pg.set_viewport_size({'width': 390, 'height': 844})
+        await pg.evaluate("(() => { S.landN = 0; S.tut = tutNew(); for (const k of ['n1', 'nout', 'intro', 'gps']) S.tut.m[k] = 1; const g = tutField().p; S.draft = [{x:g.x, y:g.y, fish:TUT_FISH_H}]; const e0 = window.__est = estimate; estimate = (...q) => Object.assign({}, e0(...q), {bad:-1, fuel:0}); panelDirty = true; })()"); await pg.wait_for_timeout(1500)
+        cast = await pg.evaluate("(() => { tutUpdate(); const step = tutCur && tutCur.st.id, a = document.getElementById('tipAlt').getBoundingClientRect(); const pill = " + PILL + "; return {step, tipAlt:[a.top, a.bottom].map(Math.round), below:a.bottom > innerHeight, pill}; })()")
+        await pg.screenshot(path=os.path.join(OUT, 'guest-logginn-kastloss-mobil.png'))
+        check(cast['step'] == 'cast1' and cast['below'] and cast['pill'] and cast['pill']['on'] == 'fri' and cast['pill']['inn'], 'the tip below the edge of the screen («Kast loss» on an upright phone): the fixed «Logg inn» is there instead', cast)
+        await pg.evaluate("(() => { estimate = window.__est; S.draft = []; S.tut = 0; tutUpdate(); })()")
         # 1e. the storage full (Jonas on #927): neither button leaves the page with the newest game only on it; the player is told, and the next
         # tap, with room again, goes with the game saved
         await pg.evaluate("document.getElementById('ecClose').click()"); await pg.set_viewport_size({'width': 390, 'height': 844})

@@ -223,10 +223,11 @@ function tutTip(st){
 }
 // «Logg inn» on the guide's tips for a guest, until the first landing (#831): a player with an account who went past the letter had only
 // Settings. The plain sign-in, not guestRegister: that one moves the guest's landings into the account. From the first landing on there
-// is something to move, and the step «reg» asks
+// is something to move, and the step «reg» asks. The words say who it is for: on most tips it is the only button, and a bare «Logg inn»
+// read as the next step (Jonas on #927)
 function tutLogin(T0){
   if (T0.alt || S.landN > 0 || typeof isGuest !== 'function' || !isGuest()) return T0;
-  return Object.assign({}, T0, {login:true, alt:['Logg inn', 'Sign in'], altAct:() => guestLoginSaved('tut')});
+  return Object.assign({}, T0, {login:true, alt:['Har du konto? Logg inn', 'Have an account? Sign in'], altAct:() => guestLoginSaved('tut')});
 }
 // the sign-in from inside the game leaves the page, and what comes back is read from the device: with the storage full the newest game is
 // only on the page (SAVEFULL, ui/02-format-state.js) and would be gone, so the player stays, is told, and tries again (Jonas on #927)
@@ -245,7 +246,8 @@ function guestInTick(){
   const now = performance.now(); if (now - GUEST_IN.at < 400) return; GUEST_IN.at = now;
   let b = $('guestIn'); const hud = $('hud'), B = document.body.classList;
   if (typeof isGuest !== 'function' || !isGuest() || !S.intro){ if (b) b.remove(); return; }
-  const q = hud.getBoundingClientRect(), tipHas = !$('tip').hidden && !$('tipAlt').hidden && tutCur && tutCur.T0.login;
+  const q = hud.getBoundingClientRect(), a = $('tipAlt').getBoundingClientRect(),
+    tipHas = !$('tip').hidden && !$('tipAlt').hidden && tutCur && tutCur.T0.login && a.top >= 0 && a.bottom <= innerHeight;   // (the tip can lie below the screen's edge: «Kast loss» on an upright phone)
   const show = q.width > 0 && getComputedStyle(hud).visibility !== 'hidden' && !B.contains('hudcard') && !window.jigActive && !tipHas;
   if (!b){ if (!show) return;
     b = document.createElement('button'); b.id = 'guestIn'; b.type = 'button';
