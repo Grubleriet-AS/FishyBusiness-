@@ -605,6 +605,12 @@ Planen: `docs/planer/autonav-2-0.md`, valg 10 og «Sjuende økt». Startmeldinge
 
 **En vei søkes igjen (`styrLeg`)** fra der hun er når hun har drevet mer enn `BANE.snap` (25 m) fra der veien starter (etter fiske; høyst to forsøk), eller når et fartøy har lagt seg i banen (da regnes ingen fartøy ved starten som egen kaiplass, `opt.seaA`). Bare mens spillet er åpent; i minuttsteget, og etter to forsøk, tas veien ut av banene (`baneDrop`), og punktene seiles som før fra der hun er. En bane er planens bare så lenge antallet punkter står og punktet den ender i, er der banen ender (`baneLeg`).
 
+**Banens egne punkter er formen på veien, ikke steder (`wpMid`, `wpNos` i `ui/03b-route.js`, 22.12.2026).** De ligger noen få meter fra hverandre ved kaia (25 ut fra Husøy, over 200 på en lang tur), og hvert av dem hadde kort, sirkel og navn. Nå har lista, kartet og advarslene ett punkt per stopp:
+- Kortet har hele veien dit: «Autonav» i stedet for kursen, lengden, ankomsten, og den høyeste sjøen og sterkeste strømmen underveis (`routeSeaDraw`).
+- Et svingpunkt kan ikke gripes med fingeren. «+» på de lange strekkene virker som før.
+- Slettes et stopp, går svingene til og fra det med (`draftRemove`).
+- En rute uten bane nummereres og slettes som før.
+
 **Vikeplikten på banen (`styrGive`, 22.12.2026), lik med spillet åpent og lukket:**
 - En gang i spillminuttet regnes hvert fartøy innen 2,5 km langs veiene de to går: hun langs banen (`styrPass`), den andre rett fram. Ei ferje som er framme innen åtte minutter (`n.dock`), regnes fram til kaia si, ikke forbi. Går de klar, holder hun farten. Rollene er sjøveisreglenes (`colregSit`), og holdes i tre minutter.
 - **Hun har vikeplikt:** hun prøver 70 og 40 % av farten (i havn 40 % og stille) og tar den første som gir avstanden regelen krever (`R.lim`; 40 m mellom skrogene i havn og ved forbikjøring). Hun går aldri ut av banen.

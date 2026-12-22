@@ -47,7 +47,7 @@ function doAct(el, checkedPlot){
   else if (act === 'spdstep'){ const r = $(el.dataset.id); if (r){ r.value = clamp(+r.value + +el.dataset.d, +r.min, +r.max); panelInput({target:r}); panelChange({target:r}); } return; }
   else if (act === 'fp' || act === 'fm'){ const w = S.draft[i], f0 = w ? w.fish || 0 : 0; draftEdit(() => { if (w) w.fish = clamp((w.fish || 0) + (act === 'fp' ? 1 : -1), 0, 12); });
     if (w && !f0 && w.fish > 0){ const rb = ruWpMsg(w); if (rb) toast(rb + L(' Båten vil vente der uten å fiske.', ' The boat will wait there without fishing.')); } }
-  else if (act === 'rm') draftEdit(() => S.draft.splice(i, 1));
+  else if (act === 'rm') draftEdit(() => draftRemove(i));
   else if (act === 'undo') draftUndo();
   else if (act === 'redo') draftRedo();
   else if (act === 'clear') draftEdit(() => { S.draft = []; });
@@ -57,7 +57,7 @@ function doAct(el, checkedPlot){
     const plotted = planOn() && S.draft.some(w => w.leia || w.bane);
     if (plotted && (!checkedPlot || checkedPlot !== draftPlotCurrent())) return draftPlotStart(el, draftPlotCurrent());
     if (!el.dataset.ruok && !tutOn()){ const bad = S.draft.map((w, k) => [k, ruWpMsg(w)]).filter(x => x[1]);
-      if (bad.length){ modal('<h3>' + L('Reglene stopper båten på ruta', 'The rules stop the boat on the route') + '</h3>' + bad.map(([k, m]) => '<p class="bad"><b>' + wpName(k + 1) + ':</b> ' + m + '</p>').join('') +
+      if (bad.length){ modal('<h3>' + L('Reglene stopper båten på ruta', 'The rules stop the boat on the route') + '</h3>' + bad.map(([k, m]) => '<p class="bad"><b>' + wpName(wpNos(S.draft)[k]) + ':</b> ' + m + '</p>').join('') +
         '<p class="note">' + L('Der venter båten uten å fiske eller sette redskap. Flytt punktet, eller kast loss likevel.', 'There the boat waits without fishing or setting gear. Move the point, or cast off anyway.') + '</p>' +
         '<div class="btns"><button class="btn primary" data-close>' + L('Endre ruta', 'Change the route') + '</button><button class="btn" id="ruGo">' + L('Kast loss likevel', 'Cast off anyway') + '</button></div>');
         $('ruGo').onclick = () => { $('modal').hidden = true; doAct({dataset:{act:'start', ruok:'1'}, disabled:false}); }; return; } }

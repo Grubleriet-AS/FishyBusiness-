@@ -87,6 +87,12 @@ PLOT = """async () => {
     S.draft.at(-1).fish=2; await start();
     r.edit=!S.plan && S.stats.trips===trials && S.draft.at(-1)?.fish===2;
     const shown=JSON.stringify(S.draft), count=S.draft.length, origin=draftOrigin(), timeline=draftTimeline();
+    // The bane's own points are the shape of her way: one card, one name on the chart and one leg in the warnings per stop.
+    panelDirty=true; renderPanel(); renderDyn(); { const c=[...document.querySelectorAll('#panel .wpcards .wpc[data-i]')], n=[...document.querySelectorAll('#map .wpn')].map(e=>e.textContent), nm=timeline.legs.reduce((a,l)=>a+l.nm,0);
+      r.list={cards:c.length, name:c[0]?.querySelector('.n').textContent, nm:Math.abs(parseFloat((c[0]?.querySelectorAll('.wg b')[0]?.textContent||'').replace(',','.'))-nm)<0.006, sea:!!c[0], map:n.filter(x=>/^WP/.test(x)).join(), leg:[legName(0),legName(count-1)].join(), grab:routeGrab({x:S.draft[Math.floor(count/2)].x,y:S.draft[Math.floor(count/2)].y})?.i};
+      const keep=JSON.stringify(S.draft), m=q=>({x:goal.x+q,y:goal.y,port:null,fish:0,leia:true,bane:true}), p=q=>({x:goal.x+q,y:goal.y,port:null,fish:1});
+      S.draft=[m(1),m(2),p(3),m(4),m(5),p(6)]; const nos=wpNos(S.draft).join(); draftRemove(2); r.list.rm=[nos,S.draft.map(w=>Math.round(w.x-goal.x)).join()].join(' ');
+      S.draft=[p(1),p(2),p(3)]; const nos0=wpNos(S.draft).join(); draftRemove(1); r.list.old=[nos0,S.draft.map(w=>Math.round(w.x-goal.x)).join()].join(' '); S.draft=JSON.parse(keep); }
     r.count=count; r.ready=!!count && !S.plan && S.boat.status==='port' && S.stats.trips===trials;
     let searches=0; planBane=async(...args)=>{searches++;return find(...args)};
     const first=start(); start(); await first;
@@ -156,6 +162,11 @@ async def main():
         check(plot['refused'], 'a rejected search leaves no unchecked draft or departure')
         check(plot.get('blocked'), 'an obstruction after plotting prevents cast-off without losing the draft or counting a trip')
         check(plot.get('stop') and plot.get('edit'), 'conversion preserves fishing and editing requires a new confirmation')
+        li = plot.get('list') or {}
+        check(plot.get('count', 0) > 5 and li.get('cards') == 1 and li.get('name') == 'WP1' and li.get('nm'), 'the list has one card per stop, with the whole way there on it, not one per small turn', li)
+        check(li.get('map') == 'WP0,WP1' and li.get('leg') == 'WP0→WP1,WP0→WP1', 'and the chart and the warnings use the same names', li)
+        check(li.get('rm') == '1,1,1,2,2,2 6' and li.get('old') == '1,2,3 1,3', 'a stop taken out takes the turns to it and from it along, and a drawn route is numbered and cut as before', li)
+        check(li.get('grab') is None or li.get('grab') == plot['count'] - 1, 'a turn without a mark cannot be grabbed by a finger', li.get('grab'))
         check(plot.get('ready') and plot.get('exact'), 'cast-off takes precisely the points the player saw, with a checked bane')
         check(plot.get('once') and plot.get('searches') == 0, 'a single departure, no second search or silent change of route')
         check(plot.get('offset', 1e9) < 0.02, 'WP0 is the start of the departure manoeuvre', plot.get('offset'))

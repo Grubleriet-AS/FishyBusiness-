@@ -2,7 +2,17 @@
 // Waypoints are named for the route as it is sailed: WP0 is where it starts (the harbour or the boat), then WP1, WP2 … The points a
 // harbour adds on the way out and in (w.auto 'out' or 'in') are shown dimmed and marked so.
 const wpName = i => 'WP' + i;
-const legName = i => wpName(i) + '→' + wpName(i + 1);   // the leg that ends at draft index i
+// The bane's own points (Autonav 2.0, w.bane) are the shape of her way, up to a few metres apart by the quay, not places the player set:
+// they have no card, no mark and no name of their own. wpNos: each point's number, a bane point's that of the stop it leads to, so a
+// route without a bane is numbered as before (22.12.2026: 25 cards of 0,00 nm out of Husøy, over 200 on a long trip)
+const wpMid = (w, i, list) => !!w.bane && !wpStop(w) && i < list.length - 1;
+function wpNos(list){ let n = 0; return list.map((w, i) => wpMid(w, i, list) ? n + 1 : ++n); }
+const legName = i => { const n = wpNos(S.draft)[i] || i + 1; return wpName(n - 1) + '→' + wpName(n); };   // the leg that ends at draft index i
+// a stop taken out goes with the bane's own points to it and from it: they were the way by that place
+function draftRemove(i){ const D = S.draft; let a = i, c = i + 1; while (a > 0 && wpMid(D[a - 1], a - 1, D)) a--; while (c < D.length && wpMid(D[c], c, D)) c++; D.splice(a, c - a); }
+// [value, draft index] of some legs, as one per leg between the stops: join makes one value of two
+function legJoin(rows, join){ const nos = wpNos(S.draft), m = new Map(); for (const [q, i] of rows){ const o = m.get(nos[i]); m.set(nos[i], o ? [join(o[0], q), o[1]] : [q, i]); } return [...m.values()]; }
+const hzJoin = (a, c) => ({...a, minD:Math.min(a.minD, c.minD), rocks:a.rocks || c.rocks});   // (draftHazards' rows)
 function wpTag(w){ return w.auto === 'out' ? (S.lang === 'no' ? 'utseiling' : 'way out') : w.auto === 'in' ? (S.lang === 'no' ? 'innseiling' : 'way in') : ''; }
 const courseDeg = (a, c) => trueDeg(Math.atan2(c.x - a.x, -(c.y - a.y)), a);   // the chart is grid north up: the true course is the grid's + gamma
 const deg3s = d => String(Math.round(d) % 360).padStart(3, '0') + '°';
@@ -110,7 +120,7 @@ function routeGrab(mp){
   let best = null, bd = WP_HIT / view.px;
   // (a port's point nearer than the waypoint takes the tap: the route ends there; the ways out and in lie close by the harbour)
   for (const p of PORTS){ const d = dist(p.p, mp); if (d < bd) bd = d; }
-  S.draft.forEach((w, i) => { if (w.port) return; const d = dist(w, mp); if (d < bd){ bd = d; best = {kind:'move', i}; } });
+  S.draft.forEach((w, i) => { if (w.port || wpMid(w, i, S.draft)) return; const d = dist(w, mp); if (d < bd){ bd = d; best = {kind:'move', i}; } });
   if (!best){ let hd = INS_HIT / view.px; for (const hdl of insHandles()){ const d = dist(hdl.p, mp); if (d < hd){ hd = d; best = {kind:'ins', i:hdl.i, p:hdl.p}; } } }
   if (best){ best.before = JSON.stringify(S.draft); best.land = false; best.moved = false; }
   return best;
@@ -149,9 +159,9 @@ function wpChip(i){
   const w = S.draft[i]; if (!w || w.port || !canEditDraft()) return;
   const c = mapToClient(w), L = (no, en) => S.lang === 'no' ? no : en;
   const at = document.elementFromPoint(c.x, c.y); if (!at || !(at === svg || svg.contains(at))) return;
-  el = document.createElement('div'); el.id = 'wpChip'; el.className = 'wpchip'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', wpName(i + 1));
+  el = document.createElement('div'); el.id = 'wpChip'; el.className = 'wpchip'; el.setAttribute('role', 'dialog'); const nr = wpName(wpNos(S.draft)[i]); el.setAttribute('aria-label', nr);
   const fishTxt = () => w.fish > 0 ? t('fish_h', w.fish) : t('no_fish');
-  el.innerHTML = '<div class="wpchip-h"><b>' + wpName(i + 1) + '</b><small>' + coordStr(w) + '</small><button type="button" class="wpchip-x" aria-label="' + L('Lukk', 'Close') + '">×</button></div>' +
+  el.innerHTML = '<div class="wpchip-h"><b>' + nr + '</b><small>' + coordStr(w) + '</small><button type="button" class="wpchip-x" aria-label="' + L('Lukk', 'Close') + '">×</button></div>' +
     '<div class="wpchip-f"><span>' + L('Fisketid', 'Fishing') + '</span><button type="button" data-d="-1" aria-label="−">−</button><output>' + fishTxt() + '</output><button type="button" data-d="1" aria-label="+">+</button></div>' +
     '<button type="button" class="wpchip-del">' + L('Slett punktet', 'Delete the point') + '</button><i class="wpchip-arrow"></i>';
   document.body.appendChild(el);
@@ -163,7 +173,7 @@ function wpChip(i){
   const away = e => { if (!el.contains(e.target)) go(); };
   el.querySelector('.wpchip-x').onclick = go;
   for (const b of el.querySelectorAll('.wpchip-f button')) b.onclick = () => { if (S.draft[i] !== w) return go(); doAct({dataset:{act:+b.dataset.d > 0 ? 'fp' : 'fm', i:String(i)}, disabled:false}); el.querySelector('output').textContent = fishTxt(); arm(); };
-  el.querySelector('.wpchip-del').onclick = () => { go(); if (S.draft[i] === w){ draftEdit(() => S.draft.splice(i, 1)); routeChanged(); save(); toast(L('Punktet er slettet. Angre med pila ved kartet.', 'The point is deleted. Undo with the arrow by the chart.')); } };
+  el.querySelector('.wpchip-del').onclick = () => { go(); if (S.draft[i] === w){ draftEdit(() => draftRemove(i)); routeChanged(); save(); toast(L('Punktet er slettet. Angre med pila ved kartet.', 'The point is deleted. Undo with the arrow by the chart.')); } };
   setTimeout(() => document.addEventListener('pointerdown', away, true), 0); arm();
 }
 // a map point on the screen (for the tests and the first-trip guide)
@@ -463,6 +473,8 @@ function routeSeaDraw(){
   const el = document.getElementById('panel'); if (!el || el.querySelector('.wsea')) return;   // (drawn already: our own nodes wake the observer too)
   const ul = el.querySelector('ul.wpcards'); if (!ul || !S.draft.length) return;
   const L = (no, en) => S.lang === 'no' ? no : en, sea = draftSea(draftTimeline()), over = [], strom = [];
+  // (a stop's card has the whole way there: the highest sea and the strongest stream on the bane's own legs before it)
+  for (let i = 1; i < sea.length; i++) if (wpMid(S.draft[i - 1], i - 1, S.draft)){ const a = sea[i - 1], q = sea[i]; sea[i] = {hs:Math.max(a.hs, q.hs), lvl:Math.max(a.lvl, q.lvl), cur:!q.cur || (a.cur && a.cur.m > q.cur.m) ? a.cur : q.cur}; }
   ul.querySelectorAll('li.wpc[data-i]').forEach(li => {
     const i = +li.dataset.i, q = sea[i], wg = li.querySelector('.wg'); if (!q || !wg) return;
     const sp = document.createElement('span'); sp.className = 'wsea';

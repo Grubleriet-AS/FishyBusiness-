@@ -1261,7 +1261,7 @@ The boat's wake as one profile (issue #461, 08.12.2026): what the sea shader and
   - 48 `hullWay(b)`
   - 62 `slowWater(b, way, ca)`
 
-## `src/js/core/06-services.js` (392 linjer)
+## `src/js/core/06-services.js` (397 linjer)
 
 ---------- services behind the phone ----------
 
@@ -1287,15 +1287,15 @@ The boat's wake as one profile (issue #461, 08.12.2026): what the sea shader and
 - **227** standing operations plan: a hired skipper runs a saved route on set days, lands the catch and restocks
   - 229 `autoRestock()`
   - 237 `depart()`
-  - 277 `yardStale(j, b)`
-  - 285 `finishJob(j)`
-  - 319 `fitHours(k)`
-  - 322 `jobOk(j)`
-  - 327 `queueJob(j)`
-  - 336 `jobsDone()`
-  - 342 `shelterReturn(W, hsOver)`
-  - 370 `startReturn(auto, W, home, hsOver, opsKeep)`
-- **390** CORE END
+  - 278 `yardStale(j, b)`
+  - 286 `finishJob(j)`
+  - 320 `fitHours(k)`
+  - 323 `jobOk(j)`
+  - 328 `queueJob(j)`
+  - 337 `jobsDone()`
+  - 345 `shelterReturn(W, hsOver)`
+  - 375 `startReturn(auto, W, home, hsOver, opsKeep)`
+- **395** CORE END
 
 ## `src/js/core/06b-coastports.js` (212 linjer)
 
@@ -1324,7 +1324,7 @@ the tackle shops and the yards along the coast: the other two places of trade (0
   - 36 `portServices(pt, berth)`
   - 44 `placesNear(p, kind, n = 3)`
 
-## `src/js/core/06d-plan-felles.js` (92 linjer)
+## `src/js/core/06d-plan-felles.js` (90 linjer)
 
 The plan's shared parts (Ø12 C, 08.11.2026). The old operations plan (23.10.2026: its engine and its page, DRIFTUI) was
 
@@ -1338,13 +1338,13 @@ The plan's shared parts (Ø12 C, 08.11.2026). The old operations plan (23.10.202
   - 42 `drFetch(o, pairs, vid)`
   - 54 `drWaiting()`
   - 66 `shelterBusy()`
-  - 73 `drLegsStale(o)`
-- **75** the crew: rested, and had enough (Driftsplan 2's limits, DRP2 in 06g-plan2.js)
-  - 77 `drFat()`
-  - 78 `drRested()`
-  - 79 `drTired()`
-- **83** a closed place at the hour H (Jonas 23.10.2026); o: {fields, jigs, rig, jig}. (plan2Check asks it; the quota is not the plan's
-  - 85 `drRulesWhy(o, H)`
+  - 71 `drLegsStale(o)`
+- **73** the crew: rested, and had enough (Driftsplan 2's limits, DRP2 in 06g-plan2.js)
+  - 75 `drFat()`
+  - 76 `drRested()`
+  - 77 `drTired()`
+- **81** a closed place at the hour H (Jonas 23.10.2026); o: {fields, jigs, rig, jig}. (plan2Check asks it; the quota is not the plan's
+  - 83 `drRulesWhy(o, H)`
 
 ## `src/js/core/06g-plan2.js` (535 linjer)
 
@@ -3006,7 +3006,7 @@ FARBARHETSKARTET: ONE TRUTH ABOUT WHAT A BOAT CAN SAIL OVER AND UNDER (Autonav 2
   - 821 `farbFieldNeed(x0, z0, x1, z1, cell = 2, opt)`
   - 835 `farbFieldAt(x, z, cell = 2)`
 
-## `src/js/core/17b-bane.js` (158 linjer)
+## `src/js/core/17b-bane.js` (169 linjer)
 
 BANEN: THE WAY AS A TRAJECTORY SHE CAN SAIL (Autonav 2.0 F2, steg 142, 24.11.2026)
 
@@ -3024,10 +3024,10 @@ BANEN: THE WAY AS A TRAJECTORY SHE CAN SAIL (Autonav 2.0 F2, steg 142, 24.11.202
   - 96 `baneDrop(pl, g)`
   - 98 `baneAdrift(pl, g, x, z)`
   - 99 `baneOf(g)`
-  - 111 `baneCap(pl, B, s)`
-  - 117 `baneSail(pl, b, left0, W)`
-  - 139 `banePass(pl, b, g, Y, s)`
-  - 150 `baneTick(pl, b, d, dt, o)`
+  - 111 `baneCap(pl, B, s, t = S.t)`
+  - 124 `baneSail(pl, b, left0, W, T = 60)`
+  - 150 `banePass(pl, b, g, Y, s)`
+  - 161 `baneTick(pl, b, d, dt, o)`
 
 ## `src/js/core/17c-plan.js` (668 linjer)
 
@@ -3059,7 +3059,7 @@ PLANLEGGEREN: THE WAY FOUND ON THE FIELD, AND CHECKED ON THE MAP (Autonav 2.0 F2
   - 660 `planInto(pl, R, i0, i1)`
   - 667 `planOn()`
 
-## `src/js/core/17d-styr.js` (268 linjer)
+## `src/js/core/17d-styr.js` (326 linjer)
 
 STYRINGEN: SHE IS CARRIED ALONG THE BANE WHILE THE GAME IS LOOKED AT (Autonav 2.0 F3, steg 143, 27.11.2026)
 
@@ -3081,7 +3081,12 @@ STYRINGEN: SHE IS CARRIED ALONG THE BANE WHILE THE GAME IS LOOKED AT (Autonav 2.
   - 204 `styrRoom(boat)`
   - 205 `styrTraffic(pl, g, B, boat, start, end)`
   - 223 `styrMinute(pl, g, B, b, start, end)`
-  - 252 `styrWatch(pl, b, d)`
+- **244** giving way on the bane (22.12.2026)
+  - 259 `styrPass(B, s, f, vc, n, gs)`
+  - 269 `styrMem(pl)`
+  - 271 `styrGive(pl, g, B, b, s, t = S.t)`
+  - 298 `styrFogV(pl, p, t)`
+  - 310 `styrWatch(pl, b, d)`
 
 ## `src/js/core/18-fakta.js` (248 linjer)
 
@@ -3178,7 +3183,7 @@ THE CHART'S VECTORS (phase K7 of the coast plan): the coast by level of detail, 
   - 190 `chartNamesOf(pk, entry, sc, ox, oy)`
   - 203 `chartNamesSvg(vx0, vy0, vx1, vy1, u, taken, part)`
 
-## `src/js/ui/03-map.js` (976 linjer)
+## `src/js/ui/03-map.js` (979 linjer)
 
 ---------- map ----------
 
@@ -3228,63 +3233,66 @@ THE CHART'S VECTORS (phase K7 of the coast plan): the coast by level of detail, 
   - 691 `curArrowsOf(q, u, H, lab, halo)`
   - 704 `curArrowsSvg(u)`
   - 722 `renderDyn()`
-  - 824 `pinAdd(mp)`
-  - 829 `pinOpen(id, fresh)`
-  - 849 `pinKb()`
-  - 884 `ptrUp(e)`
-  - 914 `unzoom()`
-  - 921 `portByLabel(pt)`
-  - 926 `addWaypoint(pt)`
+  - 827 `pinAdd(mp)`
+  - 832 `pinOpen(id, fresh)`
+  - 852 `pinKb()`
+  - 887 `ptrUp(e)`
+  - 917 `unzoom()`
+  - 924 `portByLabel(pt)`
+  - 929 `addWaypoint(pt)`
 
-## `src/js/ui/03b-route.js` (484 linjer)
+## `src/js/ui/03b-route.js` (496 linjer)
 
 ---------- the route editor: waypoint names, a timeline for the list, undo and redo, moving and inserting points ----------
 
 - **1** the route editor: waypoint names, a timeline for the list, undo and redo, moving and inserting points
-  - 6 `wpTag(w)`
-  - 12 `draftOrigin()`
-  - 17 `draftTimeline()`
-- **36** history: every change to the draft can be undone and redone, 100 steps per vessel; it is not saved
-  - 39 `draftEdit(fn)`
-  - 44 `draftUndo()`
-  - 45 `draftRedo()`
-  - 46 `draftForget(all)`
-  - 50 `routeChanged()`
-- **52** the floating undo and redo buttons over the zoom buttons on the chart
-  - 54 `renderRouteTools()`
-  - 72 `routePlayMode()`
-  - 80 `routePause()`
-  - 87 `routePlay()`
-  - 94 `routeUndoRedo(redo)`
-- **96** moving a point with a finger, and inserting one on a leg with its «+» handle
-  - 101 `legEnds(i)`
-  - 103 `insHandles()`
-  - 108 `routeGrab(mp)`
-  - 119 `routeDragMove(g, mp)`
-  - 124 `routeDragCancel(g)`
-  - 125 `routeDragEnd(g)`
-  - 137 `routeFocus(i)`
-  - 147 `wpChip(i)`
-  - 170 `mapToClient(p)`
-- **172** «Autonav» (the button in the chart plotter, and the dock's Auto-nav): the next tap on the chart is where to go, and the route
-  - 175 `leiaArm(on)`
-  - 185 `draftWay(start, goal, aPort, gPort, atN, port, nt)`
-  - 233 `draftPlotKey()`
-  - 234 `draftPlotCurrent()`
-  - 238 `draftPlotGoals()`
-  - 239 `draftPlotHour()`
-  - 240 `draftPlotError(shallow)`
-  - 270 `draftPlot(goals, review)`
-  - 294 `draftPlotStart(el, pl)`
-  - 309 `leiaTo(pt, buoy, act)`
-  - 376 `deepNear(p, maxKm)`
-  - 388 `draftToLeia()`
-  - 408 `leiaStops()`
-  - 413 `leiaCompare()`
-- **430** the sea along the route (Ø8, 06.11.2026): the wave height on each leg at the minute the boat is there, as the local forecast gives it
-  - 438 `draftSea(tl)`
-  - 457 `routeSeaWatch()`
-  - 462 `routeSeaDraw()`
+  - 9 `wpNos(list)`
+  - 12 `draftRemove(i)`
+  - 14 `legJoin(rows, join)`
+  - 16 `wpTag(w)`
+  - 22 `draftOrigin()`
+  - 27 `draftTimeline()`
+- **46** history: every change to the draft can be undone and redone, 100 steps per vessel; it is not saved
+  - 49 `draftEdit(fn)`
+  - 54 `draftUndo()`
+  - 55 `draftRedo()`
+  - 56 `draftForget(all)`
+  - 60 `routeChanged()`
+- **62** the floating undo and redo buttons over the zoom buttons on the chart
+  - 64 `renderRouteTools()`
+  - 82 `routePlayMode()`
+  - 90 `routePause()`
+  - 97 `routePlay()`
+  - 104 `routeUndoRedo(redo)`
+- **106** moving a point with a finger, and inserting one on a leg with its «+» handle
+  - 111 `legEnds(i)`
+  - 113 `insHandles()`
+  - 118 `routeGrab(mp)`
+  - 129 `routeDragMove(g, mp)`
+  - 134 `routeDragCancel(g)`
+  - 135 `routeDragEnd(g)`
+  - 147 `routeFocus(i)`
+  - 157 `wpChip(i)`
+  - 180 `mapToClient(p)`
+- **182** «Autonav» (the button in the chart plotter, and the dock's Auto-nav): the next tap on the chart is where to go, and the route
+  - 185 `leiaArm(on)`
+  - 195 `draftWay(start, goal, aPort, gPort, atN, port, nt)`
+  - 243 `draftPlotKey()`
+  - 244 `draftPlotCurrent()`
+  - 248 `draftPlotGoals()`
+  - 249 `draftPlotHour()`
+  - 250 `draftPlotError(shallow)`
+  - 280 `draftPlot(goals, review)`
+  - 304 `draftPlotStart(el, pl)`
+  - 319 `leiaTo(pt, buoy, act)`
+  - 386 `deepNear(p, maxKm)`
+  - 398 `draftToLeia()`
+  - 418 `leiaStops()`
+  - 423 `leiaCompare()`
+- **440** the sea along the route (Ø8, 06.11.2026): the wave height on each leg at the minute the boat is there, as the local forecast gives it
+  - 448 `draftSea(tl)`
+  - 467 `routeSeaWatch()`
+  - 472 `routeSeaDraw()`
 
 ## `src/js/ui/03g-planmap.js` (88 linjer)
 
@@ -3922,7 +3930,7 @@ the phone's Fiskeguide app (08.10.2026; Jonas: «en intuitiv app til telefonen d
 - **194** the species card
 - **253** the gear (FG1, 29.11.2026; Jonas: «fiskeguiden mye mer detaljert slik at den faktisk forteller hvordan utstyr brukes og til
 
-## `src/js/ui/07-guide.js` (489 linjer)
+## `src/js/ui/07-guide.js` (492 linjer)
 
   - 1 `renderClock()`
   - 10 `mottakShut()`
@@ -3931,25 +3939,25 @@ the phone's Fiskeguide app (08.10.2026; Jonas: «en intuitiv app til telefonen d
   - 15 `echoSettings()`
   - 30 `chartSettings()`
   - 43 `panelRoute()`
-  - 120 `echoSvg()`
-  - 139 `panelFish()`
-  - 173 `gutToggle(b)`
-  - 178 `valueEst(sp, g)`
-  - 179 `panelHold()`
-  - 210 `fcChart()`
-  - 224 `panelWx()`
-  - 256 `landText(short)`
-  - 269 `deckText(short)`
-  - 289 `quayText(short)`
-  - 295 `panelPort()`
-  - 325 `portSlip()`
-  - 418 `landWarn(p)`
-  - 444 `landQText(short)`
-  - 452 `landQOthers()`
-  - 461 `landPage()`
-  - 478 `panelLog()`
-  - 483 `renderPanel()`
-  - 487 `panelBusy()`
+  - 123 `echoSvg()`
+  - 142 `panelFish()`
+  - 176 `gutToggle(b)`
+  - 181 `valueEst(sp, g)`
+  - 182 `panelHold()`
+  - 213 `fcChart()`
+  - 227 `panelWx()`
+  - 259 `landText(short)`
+  - 272 `deckText(short)`
+  - 292 `quayText(short)`
+  - 298 `panelPort()`
+  - 328 `portSlip()`
+  - 421 `landWarn(p)`
+  - 447 `landQText(short)`
+  - 455 `landQOthers()`
+  - 464 `landPage()`
+  - 481 `panelLog()`
+  - 486 `renderPanel()`
+  - 490 `panelBusy()`
 
 ## `src/js/ui/07b-first-trip.js` (350 linjer)
 
@@ -4024,7 +4032,7 @@ Garderoben: the player changes how his figure looks (Jonas 10.10.2026)
 - **22** the right-hand side: what the current tab offers
 - **63** the little renderer
 
-## `src/js/ui/08-actions.js` (629 linjer)
+## `src/js/ui/08-actions.js` (630 linjer)
 
 actions
 
@@ -4034,33 +4042,33 @@ actions
   - 30 `routeRest(skip)`
   - 35 `routeKeep(rest)`
   - 41 `doAct(el, checkedPlot)`
-  - 140 `panelInput(e)`
-  - 146 `panelChange(e)`
-  - 169 `sell()`
-- **348** modal
-  - 350 `modal(html)`
-  - 359 `boatUnnamed()`
-  - 360 `boatChristen(nm)`
-  - 368 `boatChristenAsk(nm, bad, done)`
-  - 372 `showIntro(namesOnly)`
-- **390** «Mens du var borte» (Jonas 07.10.2026: «en følelse av instant-belønning»)
-  - 400 `awayStart(mins, realMs)`
-  - 405 `awayEnd()`
-  - 406 `showAway(A)`
-- **468** time
-  - 478 `playMinutes(n, away, ms)`
-  - 482 `catchUp(realMs, ms)`
-  - 497 `tick()`
-  - 534 `deliverOrder()`
-- **544** chrome
-  - 545 `applyLang()`
-- **558** screens: full-screen 3D, or the chart plotter for route planning
-  - 559 `setBodyView(v3d)`
-  - 566 `openPlotter()`
-  - 571 `plotSetRender()`
-  - 575 `plotSetOpen(on)`
-  - 591 `camTurnSign(e)`
-  - 621 `kinoUi()`
+  - 141 `panelInput(e)`
+  - 147 `panelChange(e)`
+  - 170 `sell()`
+- **349** modal
+  - 351 `modal(html)`
+  - 360 `boatUnnamed()`
+  - 361 `boatChristen(nm)`
+  - 369 `boatChristenAsk(nm, bad, done)`
+  - 373 `showIntro(namesOnly)`
+- **391** «Mens du var borte» (Jonas 07.10.2026: «en følelse av instant-belønning»)
+  - 401 `awayStart(mins, realMs)`
+  - 406 `awayEnd()`
+  - 407 `showAway(A)`
+- **469** time
+  - 479 `playMinutes(n, away, ms)`
+  - 483 `catchUp(realMs, ms)`
+  - 498 `tick()`
+  - 535 `deliverOrder()`
+- **545** chrome
+  - 546 `applyLang()`
+- **559** screens: full-screen 3D, or the chart plotter for route planning
+  - 560 `setBodyView(v3d)`
+  - 567 `openPlotter()`
+  - 572 `plotSetRender()`
+  - 576 `plotSetOpen(on)`
+  - 592 `camTurnSign(e)`
+  - 622 `kinoUi()`
 
 ## `src/js/ui/08b-letter.js` (136 linjer)
 
