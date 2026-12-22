@@ -3,5 +3,19 @@
  {"id": "alesund-verft", "strek": "alesund-verft", "bat": "størst"},
  {"id": "oksfjord", "strek": "oksfjord-ut", "bat": "størst"},
  {"id": "lindesnes", "strek": "lindesnes", "bat": "størst"},
- {"id": "sandshamn-verft", "strek": "sandshamn-verft-ost", "bat": "størst"}
+ {"id": "sandshamn-verft", "strek": "sandshamn-verft-ost", "bat": "størst"},
+ {"id": "mausund", "strek": "mausund-ut-sjo", "bat": "størst"},
+ {"id": "vallersund", "strek": "vallersund-ut-sjo", "bat": "størst"},
+ {"id": "valderoya", "strek": "valderoya-ut-sjo", "bat": "størst"},
+ {"id": "flatanger", "strek": "flatanger-ut-sjo", "bat": "størst"},
+ {"id": "norddyroy", "strek": "norddyroy-ut-sjo", "bat": "størst"},
+ {"id": "samuelsberg", "strek": "samuelsberg-ut-sjo", "bat": "størst"},
+ {"id": "varangerbotn", "strek": "varangerbotn-ut-sjo", "bat": "størst"},
+ {"id": "kamoyvaer", "strek": "kamoyvaer-ut-sjo", "bat": "størst"},
+ {"id": "sykkylven-verft", "strek": "sykkylven-verft-ut-sjo", "bat": "størst"},
+ {"id": "linesoya-butikk", "strek": "linesoya-butikk-ut-sjo", "bat": "størst"},
+ {"id": "skjeberg-verft", "strek": "skjeberg-verft-ut-sjo", "bat": "størst"},
+ {"id": "alesund-butikk", "strek": "alesund-butikk-ut-sjo", "bat": "størst"},
+ {"id": "trondheim-verft", "strek": "trondheim-verft-ut-sjo", "bat": "størst"},
+ {"id": "sistranda-verft", "strek": "sistranda-verft-ut-sjo", "bat": "størst"}
 ]

@@ -37,6 +37,40 @@ export default function (t){
     t.ok(D(rock, 16, 0) > 0 && D(rock, 16, 0) <= 10 + 1e-9, 'skjær: aldri lenger unna enn det er (10 m på den lange aksen)', D(rock, 16, 0));
     const U = K.get('UNITA')[0], uw = K.get('unitW'), inU = uw(U, 0, -5), outU = uw(U, 0, 10);
     t.eq(K.farbD({k:'u', U}, inU[0], inU[1]), 0, 'havneenhet: 0 på blokka'); t.near(K.farbD({k:'u', U}, outU[0], outU[1]), 10, 1e-6, 'havneenhet: 10 m ut fra kaifronten');
+    // A water sample near one quay used to read every unit in the country.
+    // Count distant lookups after the spatial index is warm, not elapsed time.
+    {
+      const units = K.get('UNITA'), ground = K.get('onUnitGround'), local = K.get('unitL'), outside = K.get('groundOut');
+      const seaPt = {x:outU[0] / 1000, y:outU[1] / 1000};
+      const remote = units.find(v => Math.abs(v.o[0] - outU[0]) > 1000);
+      const origin = Object.getOwnPropertyDescriptor(remote, 'o');
+      let reads = 0;
+      t.eq(ground(seaPt), false, 'vann foran kaia før måling');
+      try {
+        Object.defineProperty(remote, 'o', {get(){ reads++; return origin.value; }, configurable:true});
+        ground(seaPt);
+      } finally { Object.defineProperty(remote, 'o', origin); }
+      t.eq(reads, 0, 'et lokalt oppslag om kai og fylling leser ingen fjern kai');
+      // Check against the full scan, including both sides of a cell boundary.
+      let mismatch = 0, across = 0, yards = 0;
+      for (const v of units){
+        if (v.y) yards++;
+        const cell = x => Math.floor(x / 200), [cx, cz] = v.o;
+        const edge = Math.round(cx / 200) * 200;
+        for (const [X, Z] of [uw(v, 0, -5), uw(v, 0, 10), uw(v, 25, -2), uw(v, -25, -2),
+          [edge - 0.01, cz], [edge, cz], [edge + 0.01, cz]]){
+          const p = {x:X / 1000, y:Z / 1000}, x = p.x * 1000, z = p.y * 1000;
+          const expected = units.some(u => {
+            const r = u.y ? 200 : 120;
+            return Math.abs(x - u.o[0]) <= r && Math.abs(z - u.o[1]) <= r && outside(u, ...local(u, x, z)) === 0;
+          });
+          if (expected && (cell(cx) !== cell(x) || cell(cz) !== cell(z))) across++;
+          if (ground(p) !== expected) mismatch++;
+        }
+      }
+      t.ok(yards && across, 'prøven omfatter verft og land i nabocella', [yards, across]);
+      t.eq(mismatch, 0, 'samme land og vann som full gjennomgang ved alle havneenhetene');
+    }
 
     // ---- 2. the nearest thing, and a bridge by the boat's height ----
     FARB.test = [{k:'c', what:'merke', id:'m1', x:far.x + 30, z:far.z, r:1}, {k:'c', what:'merke', id:'m2', x:far.x - 12, z:far.z, r:2}];
@@ -124,6 +158,20 @@ export default function (t){
     p = K.farbSweep({X:far.x, Z:far.z, psi:0}, {X:far.x, Z:far.z - 200, psi:0}, sn, 0); t.ok(p && p.what === 'grunn', 'et sveip over åpent vann med en båt på 7,9 m finner ei grunne på 4 m tvers over veien', p && p.what);
     p = K.farbSweep({X:far.x, Z:far.z, psi:Math.PI / 2}, {X:far.x, Z:far.z - 200, psi:Math.PI / 2}, sn, 0); t.ok(p && p.what === 'grunn', 'også når hun går sidelengs (2,7 m bred) over den', p && p.what);
     p = K.farbSweep({X:far.x + 300, Z:far.z, psi:0}, {X:far.x + 300, Z:far.z - 90, psi:0}, sn, 0); t.eq(p, null, 'og et sveip som stopper 10 m før grunna (6 m foran baugen), går fritt');
+    // Urangsvåg: deep enough at both ends of an open-water jump, short of the
+    // requested clearance between them. The keel itself still clears the bottom.
+    {
+      const a = {X:far.x, Z:far.z, psi:0}, b = {...a, Z:far.z - 10}, o = {keel:K.planKeel()};
+      const bank = low => sea({depth:(x,z) => low + 0.25 * Math.abs(z - far.z + 7)});
+      FARB.w = bank(1.9);
+      t.ok([a,b].every(q => !K.farbPose(q.X, q.Z, q.psi, boat, 0, o)), 'begge endene har minst en halv meter under kjølen');
+      for (const [u,v] of [[a,b],[b,a]]){
+        const h = K.farbSweep(u, v, boat, 0, o);
+        t.ok(h && h.what === 'grunn' && h.keel > 0 && h.keel < 0.5, 'for liten klaring mellom kontrollpunktene oppdages i begge retninger');
+      }
+      FARB.w = bank(2.01);
+      t.eq(K.farbSweep(a,b,boat,0,o), null, 'nok vann over samme grunne');
+    }
     // the foreshore: the ground stands 2 m over mean sea level on the coast line and falls 1 in 3 seaward (1 in 1.5 by a breakwater),
     // so with the sea at mean level (chart datum zc under it, the tide at zc) the water is d / 3 - 2 deep d metres out
     const shore = (zc, tide, moleK) => sea({rawDepth:() => 30, zc:() => zc, tide:() => tide, coast:(x, z) => [Math.abs(x - far.x), moleK || 0], depth:null});
@@ -197,6 +245,26 @@ export default function (t){
     t.eq(at2(fr, 101, 91)[0], 8, 'feltet: et merke med 2 m radius 10 m unna gir 8 m');
     t.eq(at2(fr, 81, 105)[0], 1.5, 'feltet: en molo som linje med 9 m bredde: 6 m fra midten er 1,5 m fra siden');
     t.eq(at2(fr, 81, 111)[0], 0, 'feltet: og 0 på den');
+    // Storvalen: discarding the fraction of a quarter metre on a low deck
+    // closed the sound even where the full hull check had room to spare.
+    {
+      const deck = h => [6, 0, 71, 120, 71, 4, h];
+      const tile = (...heights) => K.farbFieldBuild(job({th:Float32Array.from(heights.flatMap(deck))}));
+      const needs = K.planNeeds({B:7.2, T:3.4, air:5.78}, 0, 0, 2, FARB.F, 2);
+      const open = (field, needU) => {
+        const pl = K.planMake();
+        pl.start({...needs, N:60, c2:2, a:[51, 10], b:[51, 110], fineR:10, endR:4, pre:false, needU});
+        pl.put(2, 0, 0, field);
+        return pl.peek(51, 73)[0];
+      };
+      t.near(needs.needU * 0.25, 6.78, 1e-9, 'brua: høydekravet beholder hele marginen uten å rundes opp til 7 m');
+      t.eq(open(tile(6.87), 6.78 * 4), 1, 'brua: 6,87 m over 6,78 m er åpent');
+      t.eq(open(tile(6.77), 6.78 * 4), 0, 'brua: én cm for lavt er stengt');
+      t.eq(open(tile(6.87, 6.77), 6.78 * 4), 0, 'brua: laveste dekke avgjør også innenfor samme kvartmeter');
+      t.eq(open(tile(6.77, 6.87), 6.78 * 4), 0, 'brua: uavhengig av rekkefølge');
+      t.eq(open(tile(-0.1), 6.78 * 4), 0, 'brua: dekket under vann ved Straumen er fortsatt stengt');
+      t.eq(open(tile(), 6.78 * 4), 1, 'brua: ingen høydegrense på åpent vann');
+    }
     t.eq(at2(fr, 51, 73)[2], Math.floor(5.9 / 0.25), 'feltet: under et brudekke står underkanten (5,9 m, i trinn på 0,25 m)');
     t.eq(at2(fr, 51, 85)[2], 255, 'feltet: 14 m fra midten av et dekke på 8 m (10 m fra kanten) er det ingen bru');
     t.eq(at2(fr, 51, 73)[0] > 0, true, 'feltet: et brudekke er ikke en ting i avstanden (det stenger etter båtens høyde)');
@@ -304,5 +372,12 @@ export default function (t){
     fr = K.farbFieldBuild(job({co:null, eo:new Float32Array(0), molo:FARB.molo, th:Float32Array.from([7, 8, 5.9, 2, 20, 60, 100, 60])}));
     t.ok(fr.m && fr.m[35 * 60 + 30] < 30 && fr.m[45 * 60 + 30] === 255 && fr.m[5 * 60 + 30] === 255, 'feltet: moloens fot står i et eget lag (11 m fra linja under 3 m vann, 31 m fra ingenting)', fr.m && [fr.m[35 * 60 + 30], fr.m[45 * 60 + 30]]);
     t.eq(K.farbFieldBuild(job()).m, null, 'feltet: ingen molo i flisa, intet lag');
+    // the dredged channel in the chart's depth the simulation sails by (07-harbours.js depthNav, through farbRenneD; steg 143, 10.12.2026):
+    // inside its width the depth is the channel's, outside and where the chart is deeper it is the chart's
+    { const W = FARB.w; FARB.w = null; const dF = K.depthF, iH = K.inHarbour; K.set('depthF', () => 1.1); K.set('inHarbour', () => false);
+      K.farbDig('rtest', [{ax:500000, az:500000, bx:500100, bz:500000, r:8, d:3.5}]);
+      t.eq([K.farbRenneD(500050, 500004, 1.1), K.farbRenneD(500050, 500012, 1.1), K.farbRenneD(500050, 500004, 6)], [3.5, 1.1, 6], 'renna: 3,5 m inne i bredden, kartets 1,1 m utenfor, og kartet der det er dypere');
+      t.eq([K.depthNav({x:500.05, y:500.004}), K.depthNav({x:500.05, y:500.012})], [3.5, 1.1], 'depthNav (kjølen og loddet) har renna som planleggeren og 3D graver den');
+      K.farbDig('rtest', null); K.set('depthF', dF); K.set('inHarbour', iH); FARB.w = W; }
   } finally { FARB.w = null; FARB.test = null; K.farbDig('test', null); }
 }

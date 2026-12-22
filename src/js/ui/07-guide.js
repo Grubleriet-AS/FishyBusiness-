@@ -85,7 +85,7 @@ function panelRoute(){
       '<div class="wg"><span>' + L('Kurs ', 'Course ') + '<b>' + deg3s(lg.crs) + '</b></span><span><b>' + fmt(lg.nm, lg.nm < 10 ? 2 : 1) + '</b> nm</span><span>ETA <b>' + when(lg.arrive) + '</b></span></div>' +
       (w.port ? '' : '<div class="wf">' + ctl + gch + '</div>') + ((rb => rb ? '<p class="bad wrule">✕ ' + rb + '</p>' : '')(ruWpMsg(w))) + '</li>';
   }).join('') + '</ul>');
-  const e = estimate();
+  const e = tl.plot || estimate();
   h.push('<div class="range step2"><button class="sb" data-act="spdstep" data-id="spd" data-d="-1" aria-label="−">−</button><input type="range" min="2" max="' + spdTop() + '" step="1" value="' + spdVal(S.draftSpeed, S.draftFull) + '" id="spd" aria-label="' + t('speed') + '"><button class="sb" data-act="spdstep" data-id="spd" data-d="1" aria-label="+">+</button><output id="spdOut">' + spdTxt(S.draftSpeed, S.draftFull) + ', ' + t('lpnm', fmt(fuelLph(S.draftSpeed, windAt(S.t / 60)) / S.draftSpeed, 2)) + '</output></div>');
   { const H0 = S.t / 60, opts = ['<option value="">' + t('dep_now') + '</option>'];
     for (let k = 1; k <= 36; k++){ const m = (Math.floor(H0) + k) * 60, H1 = m / 60; opts.push('<option value="' + m + '"' + (S.draftDep === m ? ' selected' : '') + '>' + (gDate(H1).getUTCDate() !== gDate(H0).getUTCDate() ? dayStr(H1).split(' ')[0] + ' ' : '') + hm(H1) + ' · ' + dirName(windDir(H1)) + ' ' + fmt(fcWind(H1, H0), 0) + ' m/s</option>'); }
@@ -99,7 +99,7 @@ function panelRoute(){
     if (S.draft.every(w => w.leia || w.port || w.auto) && S.draft.some(w => w.leia)) h.push('<p class="note leiacmp">' + L('Ruta følger leia.', 'The route follows the fairway.') + '</p>');
     else if (c){ const hrs = c.nm / e.v, fl = fuelLph(e.v, windAt(S.t / 60)) * hrs, sg = v => (v < 0 ? '−' : '+') + fmt(Math.abs(v), 1), sgm = m => (m < 0 ? '−' : '+') + Math.round(Math.abs(m)) + ' min';
       h.push('<p class="note leiacmp">' + L('Autonav: ', 'Autonav: ') + fmt(c.nm, 1) + ' nm · ' + dur(hrs) + ' · ' + fmt(fl, 1) + ' L. ' + L('Din rute: ', 'Your route: ') + sg(e.nm - c.nm) + ' nm, ' + sgm((e.hours - hrs) * 60) + ', ' + sg(e.fuel - fl) + ' L.</p>'); } }
-  let can = true;
+  let can = !LEIA_BUSY;
   if (e.bad >= 0){ h.push('<p class="bad">' + t('crosses', legName(e.bad)) + '</p>'); can = false; }
   { const hz = draftHazards(), sd = safeDepth(), bad = hz.map((q, i) => [q, i]).filter(x => x[0].unsafe); if (bad.length) h.push('<p class="warn">' + (S.lang === 'no' ? 'Gult: ' : 'Yellow: ') + bad.slice(0, 4).map(([q, i]) => (S.lang === 'no' ? 'etappe ' : 'leg ') + legName(i) + ' ('  + (q.minD < sd ? fmt(q.minD, 1) + ' m' : '') + (q.minD < sd && q.rocks ? ', ' : '') + (q.rocks ? (S.lang === 'no' ? 'skjær' : 'rocks') : '') + ')').join(', ') + '. ' + (S.lang === 'no' ? 'Sikker dybde er ' + sd + ' m, båten stikker ' + fmt(BOAT.draft, 1) + ' m. Du kan kjøre ruten, men da på egen risiko.' : 'Safety depth is ' + sd + ' m, the boat draws ' + fmt(BOAT.draft, 1) + ' m. You can run the route, at your own risk.') + '</p>'); }
   if (false){ let rk = 0, a0 = b.pos; for (const w of S.draft){ rk += rocksNear(a0, w, 0.03); a0 = w; } if (rk) h.push('<p class="warn">' + (S.lang === 'no' ? 'Ruten går tett forbi ' + rk + (rk === 1 ? ' skjær eller båe' : ' skjær og båer') + '. Sjekk kartet.' : 'The route passes close to ' + rk + (rk === 1 ? ' rock' : ' rocks') + '. Check the chart.') + '</p>'); }
