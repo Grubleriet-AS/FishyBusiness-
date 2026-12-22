@@ -662,7 +662,7 @@ Quotas for cod, haddock and saithe north of 62° N. The regulation as it stands 
   - 665 `sorConf(byc, codHold, q, acc)`
   - 674 `sorLanded(q, ok)`
 
-## `src/js/core/03e-rules.js` (678 linjer)
+## `src/js/core/03e-rules.js` (753 linjer)
 
 The rules along the coast (R2 of the rules plan, 05.10.2026). rulesAt() takes a place, a time, the boat's length, the gear and the
 
@@ -687,23 +687,24 @@ The rules along the coast (R2 of the rules plan, 05.10.2026). rulesAt() takes a 
   - 167 `ruZone(p)`
   - 168 `ruAt(id, p)`
   - 170 `ruLineName(ref)`
-  - 185 `kcQuota(ll)`
-  - 202 `ruSeaRules(c, q, ll, md, add)`
-  - 275 `rulesAt(q)`
-  - 533 `f26In(f, ll)`
-  - 553 `ruMeshNow()`
-  - 557 `ruBycWarn(k, pc)`
-  - 568 `ruByc(q)`
-  - 584 `ruBlockMsg(q)`
-  - 586 `ruMinSize(sp, p)`
-  - 591 `fjordLimits(p, H)`
-  - 619 `ruCtx()`
-  - 623 `ruNow()`
-  - 634 `ruLayerBlock(bx, by, q, budget, tail)`
-  - 648 `ruWpQ(w)`
-  - 653 `ruWpMsg(w)`
-  - 660 `ruOpenNear(p, q, maxKm)`
-  - 669 `ruTips()`
+  - 205 `ruSnvLokal(p, md, H, sp)`
+  - 225 `kcQuota(ll)`
+  - 242 `ruSeaRules(c, q, ll, md, add)`
+  - 316 `rulesAt(q)`
+  - 607 `f26In(f, ll)`
+  - 627 `ruMeshNow()`
+  - 631 `ruBycWarn(k, pc)`
+  - 642 `ruByc(q)`
+  - 658 `ruBlockMsg(q)`
+  - 660 `ruMinSize(sp, p)`
+  - 665 `fjordLimits(p, H)`
+  - 694 `ruCtx()`
+  - 698 `ruNow()`
+  - 709 `ruLayerBlock(bx, by, q, budget, tail)`
+  - 723 `ruWpQ(w)`
+  - 728 `ruWpMsg(w)`
+  - 735 `ruOpenNear(p, q, maxKm)`
+  - 744 `ruTips()`
 
 ## `src/js/core/03f-fiske.js` (497 linjer)
 
