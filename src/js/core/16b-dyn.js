@@ -65,17 +65,22 @@ function dynPar(V){
 // (tb, ts: the bow and the stern thruster, -1 to 1, + pushing that end to starboard; P.thr, its thrust in newtons, on the types that
 // have them, VESSELS thrusters: the same way she goes sideways, opposite ways she turns on the spot. A tunnel thruster's thrust is
 // gone at about four knots, as the water runs past the tunnel; Jonas 18.11.2026, docs/planer/thrustere.md)
+// The hand on the helm runs the same step with its own numbers on P (helmHull, 16-helm.js; docs/planer/styr-selv.md S1): walk the
+// screw's walk, raceB and rudB the race and the water over the rudder astern, shade what a screw let go takes from the rudder's water, mvr
+// and xf the way lost and the water across her in a turn, uf how slow the damping's floor goes, ast the yaw's damping astern, vec and
+// skeg an outboard, which steers with its thrust. dynCal's P has none of them, so Autonav's boat is what she was
+// (tests/unit/styrselv.test.mjs)
 function dynInt(P, s, thr, rud, h, capF, E, tb, ts){
   s.dl += clamp(clamp(rud, -1, 1) * DYN_RUD - s.dl, -P.drate * h, P.drate * h);
   thr = clamp(thr, -1, 1);
-  const u = s.u, U = Math.max(Math.abs(u), 0.12 * P.umax), kT = E ? E.kT : 1, kR = E ? E.kR : 1;
+  const u = s.u, U = Math.max(Math.abs(u), (P.uf || 0.12) * P.umax), kT = E ? E.kT : 1, kR = E ? E.kR : 1;
   const Tx = kT * (thr >= 0 ? P.Tmax * thr * (1 - 0.35 * Math.max(0, u) / P.umax) : 0.6 * P.Tmax * thr * (1 - 0.35 * Math.max(0, -u) / P.umax));
   const R = dynRes(P, u, capF);
   // the water over the rudder: the way she has and the screw's race (sign with the direction; less when the screw is in the air)
   // (the race goes with the thrust the screw gives, P.race = 0.35 umax^2 / Tmax of the type's own engine, so a bigger engine at the same
   // thrust puts the same race over the rudder, F5: with the wave hump a Trim's thrust no longer goes as sx^2)
-  const uR2 = u * Math.abs(u) + P.race * kT * thr * P.Tmax * (thr > 0 ? 1 : 0.5);
-  const Yd = -P.Ydc * P.rs * kR * (s.dl + (E ? E.dq * (E.side == null ? 1 : E.side) : 0)) * uR2, Nd = P.xR * Yd;   // the lift on a rudder put to starboard is to port: the stern goes to port, the bow to starboard (E.dq: the sea setting her off, as a rudder angle)
+  const uR2 = P.vec ? P.skeg * u * Math.abs(u) : u * Math.abs(u) * (u < 0 ? P.rudB || 1 : P.shade ? 1 - P.shade * clamp(1 - 10 * thr, 0, 2) : 1) + P.race * kT * thr * P.Tmax * (thr > 0 ? 1 : P.raceB == null ? 0.5 : P.raceB);
+  const Yd = -P.Ydc * P.rs * kR * (s.dl + (E ? E.dq * (E.side == null ? 1 : E.side) : 0)) * uR2 - (P.vec ? Tx * Math.sin(s.dl) : 0), Nd = P.xR * Yd;   // the lift on a rudder put to starboard is to port: the stern goes to port, the bow to starboard (E.dq: the sea setting her off, as a rudder angle)
   let Ye = 0, Ne = 0, Nvu = U, Uv = U;
   if (E){
     // the wind across her above the water (the pressure on the side, 0.9 of it, from the wind she feels: the true wind less her own
@@ -83,9 +88,9 @@ function dynInt(P, s, thr, rud, h, capF, E, tb, ts){
     const c = Math.cos(s.psi), sn = Math.sin(s.psi), wrV = (E.wE - (u * sn + s.v * c)) * c - (E.wN - (u * c - s.v * sn)) * sn;
     const sd = E.side == null ? 1 : E.side, Yw = sd * 0.5 * DYN_AIR * 0.9 * P.AL * (wrV * Math.abs(wrV) + s.v * Math.abs(s.v));
     // the screw walks the stern: to port astern (a right-handed screw), a little to starboard ahead, mostly at low speed
-    const Ypw = (thr < 0 ? 0.07 : 0.012) * Tx * Math.exp(-Math.abs(u) / (0.25 * P.umax));
+    const Ypw = (thr < 0 ? P.walk || 0.07 : P.walk < 0 ? -0.012 : 0.012) * Tx * Math.exp(-Math.abs(u) / (0.25 * P.umax));
     // (and the water across her at low speed: the cross-flow drag on her side, 0.5 of L x her mean draught, which the linear hull has not got)
-    const Ycf = -0.5 * 1025 * 0.5 * P.L * P.Tm * s.v * Math.abs(s.v) * Math.exp(-Math.abs(u) / (0.2 * P.umax));
+    const Ycf = P.xf ? 0 : -0.5 * 1025 * 0.5 * P.L * P.Tm * s.v * Math.abs(s.v) * Math.exp(-Math.abs(u) / (0.2 * P.umax));
     Ye = Yw + sd * (E.fe * c - E.fn * sn) + Ypw + Ycf; Ne = P.xw * Yw + P.xR * Ypw;
     // the bank (F5, dynBank): the water between her and a wall close abeam runs faster, its pressure drops, and her stern is drawn in
     // to the wall while the bow is pushed off (Norrbin's bank suction), as the square of her way
@@ -100,10 +105,13 @@ function dynInt(P, s, thr, rud, h, capF, E, tb, ts){
   let Yt = 0, Nt = 0;
   if (P.thr && (tb || ts)){ const ef = clamp(1 - Math.abs(u) / (4 * KN_MS), 0, 1), xb = 0.45 * P.L, Fb = P.thr * clamp(tb || 0, -1, 1) * ef, Fs = P.thrN > 1 ? P.thr * clamp(ts || 0, -1, 1) * ef : 0;
     Yt = Fb + Fs; Nt = xb * (Fb - Fs); }
-  s.u += h * (Tx - R + P.my * s.v * s.r) / P.mx;
-  const vd = (P.Yr * U * s.r + Yd + Ye + Yt - P.mx * s.u * s.r) / P.my, va = -P.Yv * Uv / P.my;
+  s.u += h * ((P.vec ? Tx * Math.cos(s.dl) : Tx) - R + (P.mvr || P.my) * s.v * s.r) / P.mx;
+  // the water across the hull strip by strip, as she both slides and swings (P.xf, by hand): each ninth of her length feels its own speed
+  let c0 = 0, c1 = 0, c2 = 0;
+  if (P.xf) for (let i = -4; i <= 4; i++){ const x = i * P.L / 9, w = P.xf * P.L / 9 * Math.abs(s.v + x * s.r); c0 += w; c1 += w * x; c2 += w * x * x; }
+  const vd = (P.Yr * U * s.r + Yd + Ye + Yt - P.mx * s.u * s.r - c1 * s.r) / P.my, va = (c0 - P.Yv * Uv) / P.my;
   s.v = (s.v + h * vd) / (1 + h * va);
-  const rd = (P.Nv * Nvu * s.v + Nd + Ne + Nt) / P.Iz, ra = (-P.Nr * U + Math.abs(P.Nrr * s.r)) / P.Iz;
+  const rd = (P.Nv * Nvu * s.v + Nd + Ne + Nt - c1 * s.v) / P.Iz, ra = (-P.Nr * U * (u < 0 && P.ast || 1) + (P.xf ? c2 : Math.abs(P.Nrr * s.r))) / P.Iz;
   s.r = (s.r + h * rd) / (1 + h * ra);
   const rcap = P.alat / Math.max(0.5, Math.abs(s.u)); s.r = clamp(s.r, -rcap, rcap);
 }
@@ -627,11 +635,12 @@ function dynMinute(H, W){
 }
 // ---- by hand (16-helm.js): the throttle and the rudder into the model ----
 function dynHelm(d, dtG){
-  const b = S.boat, h = S.helm, cal = dynCalOf(b), P = cal.P, H = S.t / 60;
+  // (her hull as loaded, with the rudder and the screw the hand has, and the engine between the lever and the screw: 16-helm.js)
+  const b = S.boat, h = S.helm, cal = dynCalOf(b), P = helmPar(b, cal), H = S.t / 60, sh = helmShaft(h), C = shaftPar(P.L), q = {thr:0, cap:0};
   if (Math.abs(h.v * KN_MS - d.u) > 0.6) d.u = h.v * KN_MS;   // set from outside (a test, «Fortøy» undone): the model takes it
   const E = dynEnv(b, d, cal, H, dtG), capF = E.capF, X0 = d.X, Y0 = d.Y, O = dynObsNear(d.X, d.Y, P.L + Math.abs(d.u) * dtG + 20);
-  for (let left = dtG; left > 1e-6;){ const s = Math.min(DYN_H, left); left -= s; dynBank(E, d, P); dynInt(P, d, h.thr, h.rud, s, capF, E); dynMove(d, s, E); dynContact(b, d, P, O); }
-  if (!h.thr && Math.abs(d.u) < 0.04){ d.u = 0; }
+  for (let left = dtG; left > 1e-6;){ const s = Math.min(DYN_H, left); left -= s; dynBank(E, d, P); shaftStep(sh, h.thr, s, C); screwAt(P, sh.n, d.u, q); dynInt(P, d, q.thr, h.rud, s, capF * (d.u < 0 ? P.kb : 1) + q.cap, E, HELM.tb, HELM.ts); dynMove(d, s, E); dynContact(b, d, P, O); }
+  if (!h.thr && !sh.n && Math.abs(d.u) < 0.04){ d.u = 0; }
   // land: over 3 knots she runs aground on it, slower she comes to a stop against it (every 10 m, then the thin breakwaters, then
   // the depth under her)
   const a = {x:X0 / 1000, y:Y0 / 1000}, to = {x:d.X / 1000, y:d.Y / 1000}, dd = Math.hypot(d.X - X0, d.Y - Y0) / 1000;
