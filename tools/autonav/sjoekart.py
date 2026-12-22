@@ -176,7 +176,7 @@ async def main():
             packed = len(zlib.compress(np.nan_to_num(np.clip(np.round((Z + 5) / .2), 1, 255), nan=0).astype(np.uint8).tobytes(), 9))
             print(json.dumps({'sted': k, 'dato': stamp, 'lodd': len(snd), 'sjekk': len(T), 'zc': round(zc, 2), 'avvik50_90_dypere2m': {'modell50': err3(model), 'spillet': err3(game), 'sjokart5': err3(new)},
                               'bat': boat, 'dypgang': draft, 'pakket_kB': round(packed / 1024, 1), 'grunnest_inn': {'spillet': round(neck(now, c, CELL), 1), 'sjokart5': round(neck(Z, c, CELL), 1)}}, ensure_ascii=False), flush=True)
-            if a.bilde: draw(a.bilde, k, now, Z, snd, e, n)
+            if a.bilde: draw(a.bilde, k, now, Z, snd, e, n, draft)
         await b.close()
     if a.rader: a.rader.write_text(json.dumps(rows))
     report(rows)
@@ -193,16 +193,20 @@ def report(rows):
         print(json.dumps(out, ensure_ascii=False))
 
 
-def draw(out, k, now, Z, snd, e, n):
+def draw(out, k, now, Z, snd, e, n, draft):
+    # where the boat floats at chart datum: dry, too shallow for her, and the depths she has water in. The land is the chart's in both
     import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
-    out.mkdir(parents=True, exist_ok=True); fig, ax = plt.subplots(1, 2, figsize=(13, 6.6)); lev = [-3, 0, 1, 2, 3, 4.5, 6, 10, 15, 20, 30, 50, 100]
-    cmap = plt.get_cmap('Blues', len(lev) - 1); norm = matplotlib.colors.BoundaryNorm(lev, cmap.N); cmap.set_bad('#e9dcb8'); r = 400
-    for x, v, t in ((ax[0], now, 'I spillet i dag'), (ax[1], Z, 'Fra sjøkartet, rute 5 m')):
-        im = x.imshow(np.where(v < -2.9, np.nan, v), cmap=cmap, norm=norm, extent=(e - HALF, e + HALF, n - HALF, n + HALF), interpolation='nearest')
-        x.set_xlim(e - r, e + r); x.set_ylim(n - r, n + r); x.set_title(t); x.plot([e], [n], 'r+', ms=14, mew=2); x.set_xticks([]); x.set_yticks([])
-        for sx, sy, d in snd:
-            if abs(sx - e) < r and abs(sy - n) < r: x.text(sx, sy, f'{d:g}', fontsize=6, ha='center', va='center', color='#5a1a1a')
-    fig.colorbar(im, ax=ax, label='meter under sjøkartnull', ticks=lev, shrink=.8); fig.suptitle(k); fig.savefig(out / f'dybde_{k}.png', dpi=110, bbox_inches='tight'); plt.close(fig)
+    from matplotlib.colors import BoundaryNorm, ListedColormap
+    from matplotlib.patches import Patch
+    m = lambda v: f'{v:g}'.replace('.', ',')
+    out.mkdir(parents=True, exist_ok=True); r = 400; lev = [-99, 0, draft, 10, 30, 9999]; col = ['#f3c56b', '#e2703a', '#a9d3ea', '#5fa3d0', '#1f5f99']
+    names = ['Tørt ved fjære sjø', f'For grunt for båten (under {m(draft)} m)', f'{m(draft)}–10 m', '10–30 m', 'Over 30 m']; land = ~(Z >= -2.9)
+    cmap = ListedColormap(col); cmap.set_bad('#d9d4c7'); fig, ax = plt.subplots(1, 2, figsize=(13, 7.4), layout='constrained')
+    for x, v, t in ((ax[0], now, 'I spillet i dag'), (ax[1], Z, 'Fra sjøkartet, ruter på 5 m')):
+        x.imshow(np.where(land, np.nan, np.where(np.isnan(v), -9, v)), cmap=cmap, norm=BoundaryNorm(lev, cmap.N), extent=(e - HALF, e + HALF, n - HALF, n + HALF), interpolation='nearest')
+        x.set_xlim(e - r, e + r); x.set_ylim(n - r, n + r); x.set_title(t, fontsize=17); x.plot([e], [n], 'k+', ms=18, mew=3); x.set_xticks([]); x.set_yticks([])
+    fig.legend(handles=[Patch(color='#d9d4c7', label='Land')] + [Patch(color=c, label=t) for c, t in zip(col, names)] + [plt.Line2D([], [], color='k', marker='+', ms=12, mew=3, ls='', label='Kaia')], loc='outside lower center', ncols=4, fontsize=13, frameon=False)
+    fig.savefig(out / f'dybde_{k}.png', dpi=110); plt.close(fig)
 
 
 if __name__ == '__main__':

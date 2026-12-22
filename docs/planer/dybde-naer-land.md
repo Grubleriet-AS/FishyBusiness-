@@ -42,11 +42,12 @@ Vanlig avvik er medianen. Grunneste sted på beste vei fra åpent vann til 25 m 
 | Samuelsberg | kystbåt 21 m | tørt | tørt | tørrfall rundt kaiplassen; nærmeste tegnede kai er 780 m unna |
 | Kamøyvær | kystbåt 21 m | 4,3 m | 6,4 m | 29 lodd |
 
-Tre ting følger av dette:
+Fire ting følger av dette:
 
 1. **Mye av «for grunt» er vår egen antatte fjære.** Lindesnes, Træna, Flatanger og Kamøyvær er dypere på ekte enn i spillet. Kystbåten på 21 m må likevel ofte vente på flo ved de tre første.
 2. **Noen kaier står feil.** Ved Sykkylven verft og Samuelsberg ligger kaiplassen på tørrfall i kartet. Ved Sykkylven er det en ekte kai 3 m unna, mot dypere vann på den andre siden.
-3. **Kartet er tynt noen steder.** Ved Mausund, Linesøya og Norddyrøy sier det bare «0,5–10 m» ved kaia. Der er det nye rutenettet ikke bedre enn dagens: avviket er 3–5 m i begge.
+3. **Ekte dybder stenger mer for de store båtene, og det er prisen.** Ved Træna og Lindesnes ser havna i spillet i dag åpen og blå ut, fordi den er mudret til 4,35 m. I sjøkartet er mesteparten av havnebassenget grunnere enn 3,4 m ved fjære sjø, så kystbåten på 21 m må vente på flo eller bruke en annen kai. Sjarken og skiffen merker lite.
+4. **Kartet er tynt noen steder.** Ved Mausund, Linesøya og Norddyrøy sier det bare «0,5–10 m» ved kaia. Der er det nye rutenettet ikke bedre enn dagens: avviket er 3–5 m i begge.
 
 ## Forslaget
 
