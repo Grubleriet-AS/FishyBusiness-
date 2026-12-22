@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""The Discord listener, phase 1 (21.12.2026; docs/planer/discord-lytting.md): reads the game's Discord server, never writes there.
+"""The Discord listener (21.12.2026; the store from 22.12.2026; docs/planer/discord-lytting.md): reads the game's Discord server, never
+writes there.
 
 Jonas 21.12.2026: «lesetilgang i chattene der for å fange opp feil, forbedringsforslag, misnøye og andre relevante oppdagelser»,
 «det vil også alltid være enkeltpersoner som plutselig har en game-breaking bug. Dette må fanges opp», «utrolig viktig at vi tar med
@@ -14,9 +15,22 @@ Three things are kept apart: what a message is (the type), how bad it is (the se
 happened, never by who said it. The model sorts the day into findings after the schema in notatskjema.py; this file fetches, runs the
 rule that needs no model, and refuses a report where a hit of that rule is not accounted for.
 
-    python3 tools/feedback/discord.py rutine --out DIR       what Driften runs every hour: the watch (below) always, and in the hour
-                                                             07 Norwegian time also yesterday (hent). Prints DISCORD VAKT {…} and,
-                                                             in that hour, DISCORD {…}; a line FEIL: … when a channel was not read
+    python3 tools/feedback/discord.py rutine --out DIR       what Driften runs every hour. With the store out (the tables and the
+                                                             Edge Function discord-agent): nye. Without it (a line MERK: …): as
+                                                             in fase 1, the watch
+                                                             always and yesterday (hent) in the hour 07. A line FEIL: … when a
+                                                             channel was not read
+    python3 tools/feedback/discord.py nye --out DIR          everything written since the bookmark of each channel (also the hours
+                                                             that were skipped), to DIR/discord-nye.json with the rule's hits and
+                                                             the open findings to match against. Prints DISCORD NYE {…}
+    python3 tools/feedback/discord.py lagre --funn FUNN.json --fra DIR/discord-nye.json
+                                                             checks the model's findings as rapport does, stores them and moves the
+                                                             bookmarks in one call. LAGRET {…} and a line ALVOR n: … per finding
+                                                             that stops the game; IKKE LAGRET and the reasons otherwise. Read in
+                                                             the hour 07 Norwegian time, it also makes the morning's report
+                                                             (DISCORD MORGEN {…}); nye does when there was nothing to sort
+    python3 tools/feedback/discord.py morgen --out DIR       the morning's report by hand: the findings of the day up to the last
+                                                             07.00 from the store, to DIR/discord-morgen.md
     python3 tools/feedback/discord.py hent --dato 2026-12-20 --out DIR
                                                              a whole Norwegian day from the channels that are read (KANALER), to
                                                              DIR/discord-2026-12-20.json, with the hits of the rule
@@ -34,6 +48,10 @@ rule that needs no model, and refuses a report where a hit of that rule is not a
 FUNN.json, written by the model:
     {"funn": [{"type": "teknisk", "omraade": "fiske", "alvor": 4, "kort": "in your own words", "meldinger": ["<id>", …]}, …],
      "ikke_funn": {"<id of a hit that is no finding>": "why, in your own words"}}
+For lagre a finding may also have "id" (the number of the open finding in «aapne» it is more of: that one grows, and no new one is
+made) and "dok" («svak» or «middels»: how well it is documented; left out, it is «middels» with two writers or a picture).
+
+--test (before the command) uses the test project's store.
 """
 import argparse, csv, datetime, glob, json, os, random, re, sys, tempfile, time, urllib.error, urllib.request
 from zoneinfo import ZoneInfo
@@ -54,6 +72,11 @@ STOP_SEV = 4                                 # the severity from which a finding
 # The channels Jonas chose 22.12.2026 («Den må lese: #feil-og-hjelp, #forslag-og-ønsker, #triks-og-tips, #generell-chat»; before: only
 # the two for reports and wishes). DISCORD_KANALER=a,b reads others for one run; widening this list is a choice Jonas makes.
 KANALER = ('feil-og-hjelp', 'forslag-og-ønsker', 'triks-og-tips', 'generell-chat')
+PER_CHANNEL = 150                            # the messages of one channel in one reading; the rest wait an hour, the bookmark at the last one read
+FIRST_HOURS = 24                             # a channel with no bookmark yet is read from this far back
+OPEN_DAYS = 14                               # the findings the model matches the new messages against: the ones that grew this lately
+DOK = ('svak', 'middels')                    # what the model may say of the documentation; «sterk» needs the error list (fase 2b)
+TEST = False                                 # --test: the test project's store (the «test» block in src/data/cloud.json)
 
 # The rule that needs no model: words and patterns a player uses when the game has stopped for them. It errs on the side of a hit: a
 # hit only means that the message must be accounted for (a finding, or a reason why not), never that it is a finding. Norwegian with
@@ -183,6 +206,52 @@ def staff(gid, uids):
     return out
 
 
+class NoStore(Exception):
+    """The store is not out where this runs (the tables come with a release, the Edge Function when Jonas deploys it): the routine goes
+    as in fase 1 and says so in a line MERK, never FEIL."""
+
+
+def store(op, _open=urllib.request.urlopen, **kw):
+    """One call to the Edge Function discord-agent (supabase/functions/discord-agent): les, list or put. The token is the feedback
+    agent's, added by the environment's proxy (or FEEDBACK_AGENT_TOKEN)."""
+    cloud = json.load(open(os.path.join(ROOT, 'src', 'data', 'cloud.json'), encoding='utf-8'))
+    url = (cloud['test']['supabaseUrl'] if TEST else cloud['supabaseUrl']).rstrip('/') + '/functions/v1/discord-agent'
+    tok = os.environ.get('FEEDBACK_AGENT_TOKEN', '')
+    hdr = {'Content-Type': 'application/json', **({'Authorization': 'Bearer ' + tok} if tok else {})}
+    try:
+        with _open(urllib.request.Request(url, data=json.dumps({'op': op, **kw}).encode(), method='POST', headers=hdr), timeout=120) as r:
+            out = json.load(r)
+    except urllib.error.HTTPError as e:
+        body = e.read().decode(errors='replace')[:300]
+        if e.code == 404: raise NoStore('Edge-funksjonen discord-agent er ikke lagt ut')
+        if e.code == 401: raise Stop('lageret tok ikke imot nøkkelen (401): FEEDBACK_AGENT_TOKEN i miljøet er ikke den samme som i Supabase')
+        try: out = json.loads(body)
+        except ValueError: raise Stop('lageret %s: HTTP %d %s' % (op, e.code, body))
+    except urllib.error.URLError as e:
+        raise Stop('når ikke lageret: %s' % e.reason)
+    if not out.get('ok'):
+        why = str(out.get('why') or '')
+        if re.search(r'could not find the function|does not exist|schema cache', why, re.I): raise NoStore('tabellene for Discord-funnene er ikke i databasen ennå')
+        raise Stop('lageret %s: %s' % (op, why[:300]))
+    return out.get('data')
+
+
+def after(cid, last, cap=PER_CHANNEL):
+    """The messages in the channel written after the message with id last, oldest first, at most cap of them (the oldest: the rest are
+    read next time). None when the bot may not read the channel."""
+    out = []; a = int(last)
+    while len(out) < cap:
+        try: page = api('/channels/%s/messages?limit=100&after=%d' % (cid, a))
+        except Http as e:
+            if e.code in (403, 404): return None
+            raise
+        if not page: break
+        page.sort(key=lambda m: int(m['id'])); out += [m for m in page if int(m['id']) > a]
+        if len(page) < 100: break
+        a = int(page[-1]['id'])
+    return out[:cap]
+
+
 MENTION = re.compile(r'<@!?(\d+)>'); ROLE = re.compile(r'<@&\d+>'); CHAN = re.compile(r'<#\d+>')
 
 
@@ -271,10 +340,115 @@ def vakt(out, now=None):
     if gaps(d): print(gaps(d))
 
 
+# ---- the store (fase 2a): everything new since the bookmark, the findings as rows ----
+
+def link(server, kanal_id, msg_id): return 'https://discord.com/channels/%s/%s/%s' % (server, kanal_id, msg_id)
+
+
+def nye(out, now=None):
+    """Everything written since each channel's bookmark, with the rule's hits and the open findings: what the model sorts this hour."""
+    now = now or datetime.datetime.now(datetime.timezone.utc); marks = store('les') or {}
+    gid = guild(); cs = channels(gid); per = []; closed = []; les = {}
+    for cid, name in cs:
+        fra = marks.get(cid)
+        ms = after(cid, fra if fra else snowflake(now - datetime.timedelta(hours=FIRST_HOURS)) - 1)
+        if ms is None: closed.append(name); continue
+        per.append((cid, name, ms))
+        if ms: les[cid] = {'kanal': name, 'fra': fra, 'til': ms[-1]['id']}
+    uids = sorted({m['author']['id'] for _, _, ms in per for m in ms if not m['author'].get('bot')})
+    rows = shape(per, staff(gid, uids))
+    aapne = [dict({k: f.get(k) for k in ('id', 'type', 'omraade', 'alvor', 'kort', 'meldinger', 'status')}, lenke=link(f.get('server'), f.get('kanal_id'), f.get('msg_id')))
+             for f in (store('list', days=OPEN_DAYS, lim=300) or []) if f.get('status') != 'no'] if rows else []
+    d = {'server': gid, 'lest': now.astimezone(OSLO).strftime('%Y-%m-%d %H:%M'), 'kanaler': [n for _, n, _ in per], 'ulest': closed,
+         'mangler': [n for n in wanted() if n not in {c[1] for c in cs}], 'meldinger': rows, 'treff': hits(rows), 'aapne': aapne, 'les': les,
+         'morgen': now.astimezone(OSLO).hour == MORNING}
+    if not rows and les: store('put', funn=[], les=les)   # only joins, pins and empty messages: nothing to sort, and the bookmark moves
+    path = save(d, os.path.join(outside(out), 'discord-nye.json'))
+    print('DISCORD NYE %s' % json.dumps({'meldinger': len(rows), 'spillere': len({r['hvem'] for r in rows if not r['stab']}), 'treff': len(d['treff']), 'aapne': len(aapne),
+                                         'ulest': closed, 'mangler': d['mangler'], 'fil': path}, ensure_ascii=False))
+    if gaps(d): print(gaps(d))
+    if d['morgen'] and not rows: print(morgen(out, now))   # nothing to store first: the morning's report now
+
+
+def items(funn, d):
+    """The checked findings as the store takes them: the counts from the messages (the players' own, never the staff's answers), and for
+    a new finding where the first message stands. No text and no alias goes along."""
+    by = {r['id']: r for r in d['meldinger']}; out = []
+    for f in funn['funn']:
+        rs = [by[i] for i in f['meldinger']]; pl = [r for r in rs if not r['stab']] or rs
+        first = min(rs, key=lambda r: int(r['id'])); last = max(rs, key=lambda r: int(r['id'])); n = len({r['hvem'] for r in pl})
+        it = {'type': f['type'], 'omraade': f['omraade'], 'alvor': f['alvor'], 'kort': f['kort'].strip(), 'meldinger': len(pl), 'skrivere': n,
+              'enige': sum(r['enige'] for r in pl), 'siste': when(last['id']).isoformat(),
+              'dok': f.get('dok') or ('middels' if n > 1 or any(r['bilder'] for r in pl) else 'svak')}
+        if f.get('id') is not None: it['id'] = f['id']
+        else: it.update(server=d['server'], kanal_id=first['kanal_id'], kanal=first['kanal'], msg_id=first['id'], ts=when(first['id']).isoformat())
+        out.append(it)
+    return out
+
+
+def lagre(funn, d, out=None):
+    """Stores the findings and moves the bookmarks in one call. Returns the lines to print: LAGRET {…}, then one line per finding that
+    stops the game, heaviest first, with the link (the model's own words, never the players'), and in the morning's hour the report's
+    line: it is made here, after the hour's findings are in, so nothing read in that hour falls between two reports."""
+    its = items(funn, d); res = store('put', funn=its, les=d['les'])
+    old = {a['id']: a for a in d.get('aapne') or []}; L = ['LAGRET %s' % json.dumps(res, ensure_ascii=False)]
+    for it in sorted(its, key=lambda i: -i['alvor']):
+        if it['alvor'] < STOP_SEV: continue
+        url = old[it['id']]['lenke'] if 'id' in it else link(it['server'], it['kanal_id'], it['msg_id'])
+        L.append('ALVOR %d: %s: %s (%d meldinger%s) %s' % (it['alvor'], it['omraade'], it['kort'], it['meldinger'], ', vokser' if 'id' in it else '', url))
+    if d.get('morgen') and out: L.append(morgen(out, datetime.datetime.strptime(d['lest'], '%Y-%m-%d %H:%M').replace(tzinfo=OSLO)))
+    return L
+
+
+def morning_report(rows, fra, til):
+    """The day's findings from the store, in Markdown. rows: agent_discord_list's; fra and til: aware datetimes, the day is the
+    findings whose latest message is from fra up to til (a fixed day by the clock, so a finding is in one morning's report whenever the
+    routine ran); a finding first seen in the day is new, the others have grown."""
+    T = datetime.datetime.fromisoformat
+    L = sorted((dict(f, vekt=viktighet.weight(f['alvor'], f['skrivere'])) for f in rows if f.get('status') != 'no' and fra <= T(f['siste']) < til), key=lambda f: (-f['vekt'], f['id']))
+    def item(f, lnk):
+        n = '%d meldinger fra %d skrivere' % (f['meldinger'], f['skrivere']) if f['meldinger'] > 1 else '1 melding'
+        age = 'ny' if T(f['ts']) >= fra else 'vokser, først meldt %s' % T(f['ts']).astimezone(OSLO).strftime('%d.%m')
+        return '- **[%d] %s:** %s (%s%s; #%s; %s; dokumentasjon %s)%s' % (f['alvor'], f['omraade'], f['kort'].strip(), n, ', %d reaksjoner' % f['enige'] if f['enige'] else '',
+                                                                       f['kanal'], age, f['dok'], ' ' + link(f['server'], f['kanal_id'], f['msg_id']) if lnk else '')
+    def part(title, fs, lnk=False, none='Ingen.'): return ['', '## %s' % title, ''] + ([item(f, lnk) for f in fs] or [none])
+    stop = [f for f in L if f['alvor'] >= STOP_SEV]; rest = [f for f in L if f['alvor'] < STOP_SEV]
+    out = ['# Discord, døgnet til %s' % til.astimezone(OSLO).strftime('%d.%m.%Y kl. %H'), '', '%d funn fikk nye meldinger. Tallet i klammer er alvoret (1–5). Skriverne telles per lesing, uten å vite hvem de er.' % len(L)]
+    out += part('Spillstoppende', stop, True, 'Ingen siste døgn.')
+    out += part('Feil', [f for f in rest if f['type'] in ('teknisk', 'grunnstøting')], True)
+    out += part('Ønsker og balanse', [f for f in rest if f['type'] in ('ønske', 'balanse')])
+    out += part('Det spillerne liker', [f for f in rest if f['type'] == 'ros'], none='Ingen ros siste døgn.')
+    uklar = [f for f in rest if f['type'] == 'uklar']
+    if uklar: out += part('Uklart', uklar, True)
+    return len(L), '\n'.join(out) + '\n'
+
+
+def morgen(out, now=None):
+    """The morning's report from the store: the day up to the last 07.00 Norwegian time. Returns the line DISCORD MORGEN {…}."""
+    local = (now or datetime.datetime.now(datetime.timezone.utc)).astimezone(OSLO); til = local.replace(hour=MORNING, minute=0, second=0, microsecond=0)
+    if til > local: til -= datetime.timedelta(days=1)
+    n, text = morning_report(store('list', days=3, lim=500) or [], til - datetime.timedelta(days=1), til)
+    path = os.path.join(outside(out), 'discord-morgen.md'); os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, 'w', encoding='utf-8') as f: f.write(text)
+    return 'DISCORD MORGEN %s' % json.dumps({'funn': n, 'fil': path}, ensure_ascii=False)
+
+
+def rutine(out, now=None):
+    """What Driften runs every hour: with the store, everything new (the morning's report in the hour 07 comes from nye or lagre);
+    without it, fase 1."""
+    local = (now or datetime.datetime.now(datetime.timezone.utc)).astimezone(OSLO)
+    try: nye(out, now)
+    except NoStore as e:
+        print('MERK: Discord-lageret er ikke ute (%s): går som før, med vakta hver time og hele døgnet i timen 07' % e)
+        vakt(out, now)
+        if local.hour == MORNING: hent((local.date() - datetime.timedelta(days=1)).isoformat(), out)
+
+
 # ---- the report: the model's findings, checked, in three parts ----
 
-def check(funn, d):
-    """Why the findings cannot become a report ([] when they can): the schema, the model's own words, every hit accounted for."""
+def check(funn, d, lager=False):
+    """Why the findings cannot become a report ([] when they can): the schema, the model's own words, every hit accounted for. lager:
+    the findings go to the store, where one may name the open finding it is more of (id) and how well it is documented (dok)."""
     if not isinstance(funn, dict) or not isinstance(funn.get('funn'), list): return ['fila må være {"funn": [...], "ikke_funn": {...}}']
     by = {r['id']: r for r in d['meldinger']}; err = []; used = set()
     for k, f in enumerate(funn['funn'], 1):
@@ -285,8 +459,11 @@ def check(funn, d):
         body = '\n'.join(by[i]['tekst'] for i in ids)
         m = {'type': f.get('type'), 'omraade': f.get('omraade'), 'alvor': f.get('alvor'), 'kort': f.get('kort'), 'penger': False, 'gjentakbar': None}
         err += ['funn %d: %s' % (k, e) for e in notatskjema.validate(m, body)]
-        extra = set(f) - {'type', 'omraade', 'alvor', 'kort', 'meldinger'}
+        extra = set(f) - {'type', 'omraade', 'alvor', 'kort', 'meldinger'} - ({'id', 'dok'} if lager else set())
         if extra: err.append('funn %d: ukjente felt: %s' % (k, ', '.join(sorted(extra))))
+        if lager and f.get('id') is not None and (isinstance(f['id'], bool) or f['id'] not in {a['id'] for a in d.get('aapne') or []}):
+            err.append('funn %d: «id» må være nummeret til et funn i «aapne», eller utelates for et nytt funn' % k)
+        if lager and f.get('dok') is not None and f['dok'] not in DOK: err.append('funn %d: «dok» må være %s' % (k, ' eller '.join(DOK)))
         used |= set(ids)
     no = funn.get('ikke_funn') or {}
     if not isinstance(no, dict): return err + ['«ikke_funn» må være {"<id>": "hvorfor"}']
@@ -386,7 +563,7 @@ def compare(fasit, modell):
 
 
 def selftest():
-    global api
+    global api, store
     bad = 0
     def eq(name, got, want):
         nonlocal bad
@@ -524,6 +701,103 @@ def selftest():
         open(c, 'w', encoding='utf-8-sig', newline='').write(txt)
         eq('fila til merking: bare spillernes tekst, og det som er merket, leses', (txt.count('\n'), read_labels(c), list(json.load(open(os.path.join(t, 'merk-nokkel.json'))).values())),
            (2, {'1': {'funn': True, 'type': 'teknisk', 'alvor': 4}}, [i0]))
+    # ---- the store (fase 2a): the bookmark, the findings as rows, the routine with and without the store ----
+    import contextlib, io
+    real_api, real_store = api, store
+    def printed(fn, *a, **k):
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf): fn(*a, **k)
+        return buf.getvalue().splitlines()
+    nu = datetime.datetime(2026, 12, 21, 9, 14, tzinfo=utc); base = snowflake(nu - datetime.timedelta(hours=2))
+    def m2(k, uid='1', text='hei', **kw): return dict({'id': str(base + (k << 22)), 'type': 0, 'content': text, 'author': {'id': uid}}, **kw)
+    kan = {'6': [m2(1, '111', 'gammel, lest før'), m2(5, '111', 'får ikke trukket teinene fra sjarken'), m2(6, '222', 'vi ser på det'), m2(7, '333', 'samme her', attachments=[{}])],
+           '7': [m2(8, '333', 'kunne vi fått en maks-knapp', reactions=[{'count': 3}])]}
+    def api2(path):
+        if path == '/users/@me/guilds': return [{'id': '1'}]
+        if path == '/guilds/1/channels': return [{'id': '6', 'type': 0, 'name': 'feil-og-hjelp'}, {'id': '7', 'type': 0, 'name': 'forslag-og-ønsker'},
+                                                 {'id': '5', 'type': 0, 'name': 'generell-chat'}, {'id': '10', 'type': 0, 'name': 'triks-og-tips'}]
+        if path == '/guilds/1/roles': return [{'id': '90', 'permissions': '8'}]
+        if path == '/guilds/1': return {'owner_id': '999'}
+        if path.startswith('/guilds/1/members/'): return {'roles': ['90'] if path.endswith('/222') else []}
+        mm = re.match(r'/channels/(\d+)/messages\?limit=100&after=(\d+)', path)
+        if mm: return sorted((x for x in kan.get(mm.group(1), []) if int(x['id']) > int(mm.group(2))), key=lambda x: -int(x['id']))[-100:]
+        raise Http(404, path)
+    puts = []; lager = {'les': {'6': kan['6'][0]['id']},
+                        'list': [dict(x, ts='2026-12-20T07:00:00+00:00', siste='2026-12-21T07:00:00+00:00', server='1', kanal_id='7', kanal='forslag-og-ønsker', dok='svak', skrivere=1, enige=0)
+                                 for x in ({'id': 41, 'type': 'ønske', 'omraade': 'knapper og skjerm', 'alvor': 1, 'kort': 'En knapp som fyller inn det meste', 'meldinger': 4, 'status': 'new', 'msg_id': '777'},
+                                           {'id': 42, 'type': 'uklar', 'omraade': 'annet', 'alvor': 1, 'kort': 'Avvist av Jonas', 'meldinger': 1, 'status': 'no', 'msg_id': '778'})]}
+    def store2(op, **kw):
+        if op == 'put': puts.append(kw); return {'nye': sum(1 for f in kw['funn'] if 'id' not in f), 'vokst': sum(1 for f in kw['funn'] if 'id' in f)}
+        return lager[op]
+    api, store = api2, store2
+    try:
+        eq('etter lesemerket: bare det nyere, eldst først, og høyst taket', ([x['id'] for x in after('6', kan['6'][0]['id'])], len(after('6', kan['6'][0]['id'], cap=2))),
+           ([x['id'] for x in kan['6'][1:]], 2))
+        with tempfile.TemporaryDirectory() as td:
+            ut = printed(nye, td, nu); dn = json.load(open(os.path.join(td, 'discord-nye.json'), encoding='utf-8'))
+            eq('nye: alt etter lesemerket, en kanal uten merke fra et døgn tilbake, og merket flyttes ikke før funnene er lagret',
+               (ut[0][:11], dn['les'], [r['tekst'][:6] for r in dn['meldinger']], len(dn['treff']), puts),
+               ('DISCORD NYE', {'6': {'kanal': 'feil-og-hjelp', 'fra': kan['6'][0]['id'], 'til': kan['6'][3]['id']}, '7': {'kanal': 'forslag-og-ønsker', 'fra': None, 'til': kan['7'][0]['id']}},
+                ['får ik', 'vi ser', 'samme ', 'kunne '], 1, []))
+            eq('de åpne funnene følger med til modellen, uten de avviste, med lenke', [(a['id'], a['lenke']) for a in dn['aapne']], [(41, 'https://discord.com/channels/1/7/777')])
+            ids = [r['id'] for r in dn['meldinger']]
+            f1 = {'type': 'teknisk', 'omraade': 'fiske', 'alvor': 4, 'kort': 'Teiner lar seg ikke hale inn fra små båter', 'meldinger': ids[:3]}
+            f2 = {'type': 'ønske', 'omraade': 'knapper og skjerm', 'alvor': 1, 'kort': 'En knapp som fyller inn det meste', 'meldinger': [ids[3]], 'id': 41, 'dok': 'middels'}
+            eq('lagringen tar «id» og «dok», rapporten gjør ikke', (check({'funn': [f1, f2]}, dn, lager=True), len(check({'funn': [f1, f2]}, dn))), ([], 1))
+            eq('et funn som vokser, må peke på et åpent funn', [e[8:12] for e in check({'funn': [f1, dict(f2, id=42)]}, dn, lager=True)], ['«id»'])
+            eq('«sterk» er ikke modellens å sette', [e[8:13] for e in check({'funn': [dict(f1, dok='sterk'), f2]}, dn, lager=True)], ['«dok»'])
+            its = items({'funn': [f1, f2]}, dn)
+            eq('det som lagres: tellingen uten stabens svar, første melding for et nytt funn, bare nummeret for et som vokser',
+               [(i.get('id'), i.get('msg_id'), i['meldinger'], i['skrivere'], i['enige'], i['dok']) for i in its], [(None, ids[0], 2, 2, 0, 'middels'), (41, None, 1, 1, 3, 'middels')])
+            eq('ingen tekst og ingen alias i det som lagres', [w for w in ('teinene', 'maks-knapp', 'S1', 'S2', 'hvem', 'tekst') if w in json.dumps(its, ensure_ascii=False)], [])
+            ln = lagre({'funn': [f1, f2]}, dn)
+            eq('lagre: funnene og lesemerkene i ett kall, og en linje for det som stopper spillet',
+               (ln[0], [l[:8] for l in ln[1:]], ln[1].endswith('https://discord.com/channels/1/6/%s' % ids[0]), puts[-1]['les'] == dn['les'], len(puts)),
+               ('LAGRET {"nye": 1, "vokst": 1}', ['ALVOR 4:'], True, True, 1))
+        kan2 = dict(kan); kan = {'6': [m2(1), dict(m2(9), type=7)]}
+        with tempfile.TemporaryDirectory() as td:
+            n0 = len(puts); printed(nye, td, nu)
+            eq('bare en innmelding: ingenting å sortere, og lesemerket flyttes', (len(puts) - n0, puts[-1]['funn'], puts[-1]['les']['6']['til']), (1, [], str(base + (9 << 22))))
+        kan = kan2
+        def nostore(op, **kw): raise NoStore('tabellene for Discord-funnene er ikke i databasen ennå')
+        with tempfile.TemporaryDirectory() as td:
+            med = [l.split(' {')[0] for l in printed(rutine, td, nu)]; ellers = json.load(open(os.path.join(td, 'discord-nye.json'), encoding='utf-8'))['morgen']; kl7 = datetime.datetime(2026, 12, 21, 6, 58, tzinfo=utc)   # 07.58 Norwegian time
+            m7 = printed(rutine, td, kl7); d7 = json.load(open(os.path.join(td, 'discord-nye.json'), encoding='utf-8'))
+            l7 = [l.split(' {')[0] for l in lagre({'funn': [], 'ikke_funn': {i['id']: 'løst av staben i samme samtale' for i in d7['treff']}}, d7, td)]
+            tom = dict(kan); kan = {}; tomt7 = [l.split(' {')[0] for l in printed(rutine, td, kl7)]; kan = tom
+            store = nostore
+            uten = [l.split(' {')[0][:12] for l in printed(rutine, td, nu)]; uten7 = [l.split(' {')[0][:12] for l in printed(rutine, td, kl7)]
+        eq('rutinen med lageret: alt nytt hver time, og i timen 07 morgenrapporten etter at timens funn er lagret, eller straks når det ikke var noe å sortere',
+           (med, [l.split(' {')[0] for l in m7], l7, tomt7), (['DISCORD NYE'], ['DISCORD NYE'], ['LAGRET', 'DISCORD MORGEN'], ['DISCORD NYE', 'DISCORD MORGEN']))
+        eq('morgenrapporten lages bare av lesingen i timen 07', (ellers, d7['morgen']), (False, True))
+        eq('rutinen uten lageret: sier det i en MERK-linje og går som i fase 1', (uten, uten7), (['MERK: Discor', 'DISCORD VAKT'], ['MERK: Discor', 'DISCORD VAKT', 'DISCORD']))
+    finally: api, store = real_api, real_store
+    class R2:
+        def __init__(self, o): self.o = o
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def read(self): return json.dumps(self.o).encode()
+    def svar(o=None, code=0):
+        def op(req, timeout=0):
+            if code: raise urllib.error.HTTPError(req.full_url, code, 'x', {}, io.BytesIO(json.dumps(o or {}).encode()))
+            return R2(o)
+        return op
+    def utfall(o=None, code=0):
+        try: return store('les', _open=svar(o, code))
+        except NoStore: return 'ikke ute'
+        except Stop: return 'stopp'
+    eq('lageret: svaret, og «ikke ute» når funksjonen eller tabellene mangler, ellers en feil',
+       [utfall({'ok': True, 'data': {'6': '9'}}), utfall(code=404), utfall({'ok': False, 'why': 'Could not find the function public.agent_discord_les without parameters in the schema cache'}, 400),
+        utfall({'ok': False, 'why': 'a finding does not hold the schema'}, 400), utfall(code=401)], [{'6': '9'}, 'ikke ute', 'ikke ute', 'stopp', 'stopp'])
+    rad = lambda **k: dict({'id': 1, 'ts': '2026-12-21T07:00:00+00:00', 'siste': '2026-12-21T08:00:00+00:00', 'server': '1', 'kanal_id': '6', 'kanal': 'feil-og-hjelp', 'msg_id': '5',
+                            'type': 'teknisk', 'omraade': 'fiske', 'alvor': 4, 'kort': 'Teiner lar seg ikke hale inn', 'dok': 'middels', 'meldinger': 3, 'skrivere': 2, 'enige': 1, 'status': 'new'}, **k)
+    d0 = datetime.datetime(2026, 12, 21, 6, 0, tzinfo=utc)   # 07.00 Norwegian time
+    nr, mr = morning_report([rad(siste='2026-12-21T05:59:00+00:00'), rad(id=2, alvor=1, type='ros', kort='Lyden av motoren', ts='2026-12-19T07:00:00+00:00', siste='2026-12-20T06:00:00+00:00', meldinger=1, skrivere=1, enige=0),
+                             rad(id=3, status='no', kort='Avvist', siste='2026-12-21T05:00:00+00:00'), rad(id=4, kort='Etter klokka sju, kommer i morgen', siste='2026-12-21T06:00:00+00:00'),
+                             rad(id=5, kort='Sto i gårsdagens rapport', siste='2026-12-20T05:59:59+00:00')], d0 - datetime.timedelta(days=1), d0)
+    eq('morgenrapporten fra lageret: et fast døgn til klokka 07, det spillstoppende først med lenke, nytt og voksende skilt, det avviste ute',
+       (nr, mr.splitlines()[0], mr.split('## Feil')[0].count('- **[4] fiske:** Teiner lar seg ikke hale inn (3 meldinger fra 2 skrivere, 1 reaksjoner; #feil-og-hjelp; ny; dokumentasjon middels) https://discord.com/channels/1/6/5'),
+        'vokser, først meldt 19.12' in mr, [w for w in ('Avvist', 'kommer i morgen', 'gårsdagens') if w in mr]), (2, '# Discord, døgnet til 21.12.2026 kl. 07', 1, True, []))
     try: outside(os.path.join(ROOT, 'tmp', 'x')); inne = 'ingen feil'
     except Stop: inne = 'stoppet'
     eq('ingenting skrives inne i repoet', inne, 'stoppet')
@@ -533,22 +807,29 @@ def selftest():
 
 def main():
     if '--selftest' in sys.argv: return selftest()
-    ap = argparse.ArgumentParser(); sub = ap.add_subparsers(dest='cmd', required=True)
+    global TEST
+    ap = argparse.ArgumentParser(); ap.add_argument('--test', action='store_true'); sub = ap.add_subparsers(dest='cmd', required=True)
     tmp = os.path.join(tempfile.gettempdir(), 'dsb-discord')
-    for name in ('rutine', 'vakt'): sub.add_parser(name).add_argument('--out', default=tmp)
+    for name in ('rutine', 'vakt', 'nye', 'morgen'): sub.add_parser(name).add_argument('--out', default=tmp)
+    lg = sub.add_parser('lagre'); lg.add_argument('--funn', required=True); lg.add_argument('--fra', required=True)
     h = sub.add_parser('hent'); h.add_argument('--dato', required=True); h.add_argument('--out', default=tmp)
     r = sub.add_parser('rapport'); r.add_argument('--funn', required=True); r.add_argument('--fra', required=True); r.add_argument('--out', required=True)
     m = sub.add_parser('merk'); m.add_argument('--fra', nargs='+', required=True); m.add_argument('--n', type=int, default=50); m.add_argument('--out', required=True)
     m.add_argument('--seed', type=int, default=1)
     c = sub.add_parser('maal'); c.add_argument('--fasit', required=True); c.add_argument('--modell', required=True)
-    o = ap.parse_args()
+    o = ap.parse_args(); TEST = o.test
     try:
         if o.cmd == 'hent': hent(o.dato, o.out)
+        elif o.cmd == 'nye': nye(o.out)
+        elif o.cmd == 'morgen': print(morgen(o.out))
+        elif o.cmd == 'lagre':
+            d = json.load(open(o.fra, encoding='utf-8')); funn = json.load(open(o.funn, encoding='utf-8'))
+            err = check(funn, d, lager=True)
+            if err:
+                print('IKKE LAGRET: %d ting holder ikke' % len(err)); print('\n'.join('- ' + e for e in err)); return 1
+            print('\n'.join(lagre(funn, d, os.path.dirname(os.path.abspath(o.fra)))))
         elif o.cmd == 'vakt': vakt(o.out)
-        elif o.cmd == 'rutine':
-            vakt(o.out)
-            now = datetime.datetime.now(OSLO)
-            if now.hour == MORNING: hent((now.date() - datetime.timedelta(days=1)).isoformat(), o.out)
+        elif o.cmd == 'rutine': rutine(o.out)
         elif o.cmd == 'rapport':
             d = json.load(open(o.fra, encoding='utf-8')); funn = json.load(open(o.funn, encoding='utf-8'))
             err = check(funn, d)
@@ -562,8 +843,10 @@ def main():
             fas = read_labels(o.fasit); mod = json.load(open(o.modell, encoding='utf-8'))
             print('MÅLT %d merkede meldinger (%d av dem har modellen merket)' % (len(fas), sum(1 for k in fas if k in mod)))
             for name, hit, n in compare(fas, mod): print('- %s: %d av %d%s' % (name, hit, n, ' (%d %%)' % round(100 * hit / n) if n else ''))
+    except NoStore as e:
+        print('MERK: Discord-lageret er ikke ute (%s)' % e); return 1
     except (Stop, Http) as e:
-        print('FEIL: %s' % e); return 1
+        print('FEIL: Discord: %s' % e); return 1
     return 0
 
 
