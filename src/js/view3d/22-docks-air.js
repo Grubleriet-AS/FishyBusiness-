@@ -197,9 +197,9 @@
   // ---------- Christmas (steg 277; core/05c-air.js JULA): the trees on the quays and at the mastheads, and Santa's sleigh ----------
   // One spruce (7 m, its foot at 0) for them all: on each harbour unit's quay and by the shop, on a free place of the deck (julaSpot), and
   // small at the masthead of your boat and the nearest of the others. The lights are points, drawn with the lanterns (drawJulaLights);
-  // beyond 450 m a quay's tree is one warm glow. The sleigh is drawn four times its size, so it can be made out at the 1.3 km it passes
+  // beyond 450 m a quay's tree is one warm glow. The sleigh is drawn six times its size, so it can be made out on a phone at the kilometre it passes
   // at, and nearer than it is when it is further off than the near pass reaches (JUD), as large as it would look.
-  let JUM = null; const JUV = {trees:[], at:-9, L:[], sl:null, sg:0, see:1, seeAt:0, last:0}, JUD = 2500;
+  let JUM = null; const JUV = {trees:[], at:-9, near:[], nearAt:-9, L:[], sl:null, sg:0, see:1, seeAt:0, last:0}, JUD = 2500, JUS = 6;
   function buildJula(){
     const T = MB(), ring = (y, r, h, k, k2) => { for (let i = 0; i < 9; i++){ const a = i * Math.PI * 2 / 9, b = (i + 1) * Math.PI * 2 / 9, A = [Math.cos(a) * r, y, Math.sin(a) * r], B = [Math.cos(b) * r, y, Math.sin(b) * r]; T.tri(A, [0, y + h, 0], B, i % 2 ? k : k2); T.tri(A, B, [0, y + 0.25, 0], k2); } };
     T.box(0, 0, 0, 1.1, 0.45, 1.1, [0.42, 0.42, 0.4]); T.box(0, 0.45, 0, 0.26, 0.9, 0.26, [0.3, 0.2, 0.13]);
@@ -220,12 +220,12 @@
       return m.mesh(); };
     JUM = {tree:T.mesh(), bulbs, star:[0, 7.05, 0], sleigh:[0, 1, 2, 3].map(pose), nose:[0, 1.95, -13.95], lamps:[[-0.72, 1.35, 1.35], [0.72, 1.35, 1.35], [0, 2.0, 4.35]], team};
   }
-  // the free place on a unit's deck for the tree, in its frame: three metres clear of the plant, the silo and the tank, forward where it
+  // the free place on a unit's deck for the tree, in its frame: clear of the plant, the silo with its chute (at rest along the quay), the pump and the tank, forward where it
   // is seen from the sea (the crane, the forklift and the ice chute work west of the middle, x < 5); kept on the model
   function julaSpot(U){
-    const A = unitModel(U.v) && unitModel(U.v).A; if (!A) return null; if (A.jul !== undefined) return A.jul; const g = ugeo(U), sol = (A.solids || []).filter(s => s[5] > QTOP + 0.5); let best = null;
+    const A = unitModel(U.v) && unitModel(U.v).A; if (!A) return null; if (A.jul !== undefined) return A.jul; const g = ugeo(U), sol = (A.solids || []).filter(s => s[5] > QTOP + 0.5).concat(A.silo ? [[A.silo.axis[0] + A.silo.chute / 2, A.silo.axis[2], A.silo.chute + 1, 1], [17.5, -1.7, 1.6, 1.6]] : []); let best = null;
     for (let x = 5; x <= g.E - 3; x++) for (let z = -5; z >= -(g.B - 4); z--){ let c = 9; for (const [cx, cz, sx, sz] of sol) c = Math.min(c, Math.hypot(Math.max(0, Math.abs(x - cx) - sx / 2), Math.max(0, Math.abs(z - cz) - sz / 2)));
-      if (c < 2.6) continue; const w = Math.min(c, 4) - 0.12 * Math.abs(z + 8) - 0.05 * Math.abs(x - 11); if (!best || w > best[2]) best = [x, z, w]; }
+      if (c < 2.6) continue; const w = Math.min(c, 4) - 0.12 * Math.abs(z + 8) - 0.05 * Math.abs(x - 14); if (!best || w > best[2]) best = [x, z, w]; }
     return A.jul = best;
   }
   // the top lantern of a boat's model: the highest that is no work light, where the tree stands
@@ -235,13 +235,16 @@
     if (!JUM) buildJula(); JULA.snd = {kirke:julaKirke(), jul:null};
     if (Math.abs(t - JUV.at) > 2){ JUV.at = t; const L = JUV.trees = [];
       for (const U of UNITA){ if (Math.abs(U.o[0] - eye[0]) > 5000 || Math.abs(U.o[1] - eye[2]) > 5000) continue; const s = julaSpot(U); if (s){ const w = unitW(U, s[0], s[1]); L.push([w[0], QTOP, w[1]]); } }
-      for (const s of sitesNow()){ const q = s.k === 'shop' ? [-2.8, 5.2] : s.k === 'naust' ? [9, 8] : null; if (!q) continue; const x = s.o[0] + s.u[0] * q[0] - s.n[0] * q[1], z = s.o[1] + s.u[1] * q[0] - s.n[1] * q[1]; L.push([x, s.k === 'shop' && s.lev === undefined ? QTOP : terrH(x, z), z]); } }
+      for (const s of sitesNow()){ const q = s.k === 'shop' ? [17.8, 8.2] : s.k === 'naust' ? [9, 8] : null; if (!q) continue; const x = s.o[0] + s.u[0] * q[0] - s.n[0] * q[1], z = s.o[1] + s.u[1] * q[0] - s.n[1] * q[1]; L.push([x, s.k === 'shop' && s.lev === undefined ? QTOP : terrH(x, z), z]); }
+      // (the bulbs of the trees that stand still, in the world, so nothing is reckoned for them each frame)
+      for (const q of L){ const c = Math.cos(q[0] % 6), n = Math.sin(q[0] % 6); q.b = JUM.bulbs.map(b => [q[0] + c * b[0] + n * b[2], q[1] + b[1], q[2] - n * b[0] + c * b[2]]); } }
     litSetup(VP); const Z = ZF(), far = 900 * QUAL.lodK[QUAL.lvl];
-    for (const q of JUV.trees){ const M = model(q[0] - eye[0], q[1] - eye[1], q[2] - eye[2], q[0] % 6, 0, 0), d = Math.hypot(M[12], M[13], M[14]) / Z; if (d < far) drawLit(JUM.tree, M); JUV.L.push([M, d, 1]); }
+    for (const q of JUV.trees){ const M = model(q[0] - eye[0], q[1] - eye[1], q[2] - eye[2], q[0] % 6, 0, 0), d = Math.hypot(M[12], M[13], M[14]) / Z; if (d < far) drawLit(JUM.tree, M); JUV.L.push([M, d, 1, q.b]); }
     const mast = (G, M, len, d) => { const p = julaTop(G); if (!p) return; const T = chain(M, M4.T(p[0], p[1] + 0.12, p[2]), M4.S(clamp(len * 0.085, 0.8, 2.4) / 7)); drawLit(JUM.tree, T); JUV.L.push([T, d, 0]); };
     if (!PAINTV && !SHOW) mast(GEO(vtype()), model(bv.x - eye[0], bv.y - eye[1], bv.z - eye[2], -bv.head, bv.pitch, bv.roll), (VESSELS[vtype()] || {}).len || 8, Math.hypot(bv.x - eye[0], bv.z - eye[2]) / Z);
-    { let k = QUAL.lvl === 0 ? 4 : 14; const L = npcNow.filter(n => n.K && n.K.geo && n.M).map(n => [Math.hypot(n.M[12], n.M[14]) / Z, n]).filter(a => a[0] < 600).sort((a, b) => a[0] - b[0]);
-      for (const [d, n] of L){ if (!k--) break; mast(n.K.geo, n.rev ? chain(n.M, n.K.S, M4.RY(Math.PI)) : chain(n.M, n.K.S), n.L || 10, d); } }
+    // (the nearest others: picked once a second)
+    if (Math.abs(t - JUV.nearAt) > 1){ JUV.nearAt = t; const D = n => Math.hypot(n.M[12], n.M[14]); JUV.near = npcNow.filter(n => n.K && n.K.geo && n.M && D(n) < 600 * Z).sort((a, b) => D(a) - D(b)).slice(0, QUAL.lvl === 0 ? 4 : 14); }
+    for (const n of JUV.near){ if (n.K && n.K.geo && n.M && npcNow.includes(n)) mast(n.K.geo, n.rev ? chain(n.M, n.K.S, M4.RY(Math.PI)) : chain(n.M, n.K.S), n.L || 10, Math.hypot(n.M[12], n.M[14]) / Z); }
     // the sleigh
     const ms = julaMs(), R = julaRun(ms, {x:bv.x / 1000, y:bv.z / 1000}), s = R && julaSleigh(ms, julaAim(R, terrRaw)); if (!s){ JUV.last = 0; return; }
     const x = s.p.x * 1000, z = s.p.y * 1000, fx = Math.sin(s.hd), fz = -Math.cos(s.hd), g = Math.max(terrRaw(x, z), terrRaw(x + fx * 700, z + fz * 700), 0) + 150, dt = JUV.last ? Math.min(1, t - JUV.last) : 9; JUV.last = t;
@@ -250,15 +253,15 @@
     if (t - JUV.seeAt > 0.25 || t < JUV.seeAt){ JUV.seeAt = t; let ok = 1; for (let u = 0.06; u < 0.97; u += 0.05) if (terrRaw(eye[0] + (x - eye[0]) * u, eye[2] + (z - eye[2]) * u) > eye[1] + (y - eye[1]) * u){ ok = 0; break; } JUV.want = ok; }
     JUV.see += ((JUV.want == null ? 1 : JUV.want) - JUV.see) * Math.min(1, dt * 4);
     JUV.sl = {w:[x, y, z], d, f, ms, R, dy:y - s.alt, a:JUV.see * Math.exp(-0.9 * d / Math.max(500, (env.vis || 20) * 1000)), v:s.v}; if (d < 9000) JULA.snd.jul = JUV.sl.w;
-    if (JUV.sl.a > 0.05 && d < 9000){ const M = JUV.sl.M = chain(model((x - eye[0]) * f, (y - eye[1]) * f, (z - eye[2]) * f, -s.hd, 0.04 * Math.sin(t * 0.7), 0.03 * Math.sin(t * 0.5)), M4.S(4 * f)); gl.uniform1f(PL.u.uEmis, 0.9 * env.night); drawLit(JUM.sleigh[Math.floor(t * 9) % 4], M); gl.uniform1f(PL.u.uEmis, 0); }
-    else JUV.sl.M = chain(model((x - eye[0]) * f, (y - eye[1]) * f, (z - eye[2]) * f, -s.hd, 0, 0), M4.S(4 * f));
+    if (JUV.sl.a > 0.05 && d < 9000){ const M = JUV.sl.M = chain(model((x - eye[0]) * f, (y - eye[1]) * f, (z - eye[2]) * f, -s.hd, 0.04 * Math.sin(t * 0.7), 0.03 * Math.sin(t * 0.5)), M4.S(JUS * f)); gl.uniform1f(PL.u.uEmis, 0.9 * env.night); drawLit(JUM.sleigh[Math.floor(t * 9) % 4], M); gl.uniform1f(PL.u.uEmis, 0); }
+    else JUV.sl.M = chain(model((x - eye[0]) * f, (y - eye[1]) * f, (z - eye[2]) * f, -s.hd, 0, 0), M4.S(JUS * f));
   }
   function drawJulaLights(VP, eye, t){
     if (!JUV.L.length && !JUV.sl) return;
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.depthMask(false); const A = 0.22 + 0.78 * env.night, W = [1, 0.76, 0.42]; let n = 0;
     const put = (q, a) => { if (n < 3900){ PB[n * 3] = q[0]; PB[n * 3 + 1] = q[1]; PB[n * 3 + 2] = q[2]; PA[n++] = a; } }, draw = (c, sz, mx) => { if (n) drawPts(n, gl.POINTS, VP, c, sz, true, null, mx); n = 0; };
     // the quays' trees near by, the small ones at the mastheads, the far ones as a glow, and the stars on top
-    for (const [M, d, big] of JUV.L) if (big && d < 450) JUM.bulbs.forEach((b, i) => put(xf(M, b), A * (0.8 + 0.2 * Math.sin(t * 1.6 + i * 2.1)))); draw(W, 260, 9);
+    for (const [, d, big, B] of JUV.L) if (big && d < 450) for (let i = 0; i < B.length && n < 3900; i++){ PB[n * 3] = B[i][0] - eye[0]; PB[n * 3 + 1] = B[i][1] - eye[1]; PB[n * 3 + 2] = B[i][2] - eye[2]; PA[n++] = A * (0.8 + 0.2 * Math.sin(t * 1.6 + i * 2.1)); } draw(W, 260, 9);
     for (const [M, d, big] of JUV.L) if (!big && d < 260) for (let i = 0; i < JUM.bulbs.length; i += 3) put(xf(M, JUM.bulbs[i]), A * (0.8 + 0.2 * Math.sin(t * 1.6 + i))); draw(W, 95, 6);
     for (const [M, d, big] of JUV.L) if (big && d >= 450) put(xf(M, [0, 3.6, 0]), A); draw(W, 3600, 30);
     for (const [M, d, big] of JUV.L) if (big) put(xf(M, JUM.star), A); draw([1, 0.88, 0.5], 900, 22);
