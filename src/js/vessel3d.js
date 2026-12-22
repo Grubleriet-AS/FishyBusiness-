@@ -582,7 +582,7 @@ const SETTERS = {
   hurtigsjark:[-0.75, 1.93, 5.50, 0, 1],
   sjarkny:[-0.75, 2.36, 5.50, 0, 1],
   // (steg 272: on the catamaran's after bulwark, over the juksebåt's transom rail, on the roller in the garnsjark's transom)
-  teinekat:[0, 1.03, 3.21, 0, 1], juksebat:[0, 1.2, 4.75, 0, 1], garnsjark:[0, 1.33, 5.38, 0, 1],
+  teinekat:[0, 1.03, 3.21, 0, 1], juksebat:[0, 1.2, 4.775, 0, 1], garnsjark:[0, 1.33, 5.38, 0, 1],
   // (the 15 m boat carries the place herself, kyst15.py kit.setter: the sill of the setting port in her stern, OB12 11.11.2026; and
   // the 21 m one, kyst21.py kit.setter: the roller in her round stern's bulwark, OB13 11.11.2026)
   breisjark:[0.05, 1.62, 5.58, 0, 1]};       // (the low middle of her stern bulwark, OB11 valg 32, between the high corners)

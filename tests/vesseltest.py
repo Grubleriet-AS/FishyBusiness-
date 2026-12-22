@@ -37,6 +37,8 @@ async def main():
         br = await p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
         pg = await (await br.new_context(viewport={'width':1100, 'height':800})).new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
         await boot(pg)
+        # (the models come after the start, a file each: the check of them below read those not in yet as missing; steg 272, 22.12.2026)
+        await pg.evaluate("(async () => { for (const k in VESSELS) await glbWant(k); })()")
         r = await pg.evaluate("""(()=>{ const R = {bad:[]}, need = ['name', 'len', 'beam', 'draft', 'disp', 'holdCap', 'iceCap', 'fuelCap', 'hp', 'engine', 'vmax', 'vcruise', 'accel', 'turnR',
             'planing', 'outboard', 'diesel', 'fuelK', 'risk', 'sea', 'crewMax', 'berths', 'tubCap', 'land', 'std', 'rigs', 'jukseMax', 'gearMax', 'svcH', 'svcCost', 'svcJobH', 'cls', 'price', 'year', 'desc',
             // schema v2 (docs/batplan.md del 4): the fields, and what vesselDerive adds
@@ -142,7 +144,7 @@ async def main():
             await pg.screenshot(path=os.path.join(ROOT, 'tests', 'out', 'market_' + tag + '.png'))
             print(tag, json.dumps(u, ensure_ascii=False)[:900])
             t = u['tabs']
-            print(ok(len(t['open']) == 8 and len(t['lic']) == 9 and len(t['kyst']) == 2 and len(t['hav']) == 5 and all(c[2] for v in t.values() for c in v)), tag + ': four tabs with every boat as a card with its side view')
+            print(ok(len(t['open']) == 11 and {'teinekat', 'juksebat', 'garnsjark'} <= {c[0] for c in t['open']} and len(t['lic']) == 9 and len(t['kyst']) == 2 and len(t['hav']) == 5 and all(c[2] for v in t.values() for c in v)), tag + ': four tabs with every boat as a card with its side view')
             print(ok(u['havText'] and not u['havBuy'] and len(u['havSecs']) >= 3), tag + ': the ocean vessel has a full spec sheet (length, beam, draft, weight) and no buy button')
             print(ok(u['tiBtn'] and u['tiOk'] and not u['fleetBtn']), tag + ': an open-group boat is bought by trading in, not for the fleet, before the company has a closed-group vessel')
             print(ok(any('hjemmel' in x.lower() for x in u['licSecs']) and u['licBtns'] == 2), tag + ': a boat with a right shows the right («Kvoterett (hjemmel)», steg 152) and both ways to buy', u['licSecs'])

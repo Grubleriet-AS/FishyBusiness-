@@ -71,7 +71,7 @@ fjernmodellen. Fila er 4,7 MB. V-bunnen er 17° midtskips.
 | 3 | Speilet tomt | Leider, løfteører, eksos |
 | 4 | Dekkplanen: bordet sto på feil side av haleren, og linestampene på luka | Bordet til styrbord, luka 10 cm smalere, stampene akter for luka |
 
-Klasjsjekken (`qa/clip_jukse.py juksebat`): 47 080 punkter; det som står gjennom noe, er rammene rundt rutene i skroget, gjennomføringene,
+Klasjsjekken (`qa/clip_jukse.py juksebat`): 47 582 punkter; det som står gjennom noe, er rammene rundt rutene i skroget, gjennomføringene,
 lukekarmen og innsiden av konsollen under fordekket, alle med vilje.
 
 ## 7. Selvvurderingen
@@ -83,5 +83,15 @@ lukekarmen og innsiden av konsollen under fordekket, alle med vilje.
 | Dekk og arbeidsplass | 20 | 16 | Overbygget akter er ikke tatt med |
 | Beslag, slitasje, farger | 15 | 12 | Slitasjen er lik på begge sider |
 | Lanterner, regler, mål | 10 | 9 | |
-| I spillet | 10 | 6 | Se kap. 8 |
-| **Sum** | **100** | **81** | Grensen er 75 |
+| I spillet | 10 | 8 | Se kap. 8; ikke sett på en telefon |
+| **Sum** | **100** | **83** | Grensen er 75 |
+
+## 8. I spillet (22.12.2026)
+
+Sett i 1280×800 og 800×1280 (`tests/artsbatshot.py juksebat`): i fart forfra og aktenfra, fra rattet og på dekket under fiske. 67 367 trekanter nær, ingen GL-feil og ingen sidefeil.
+
+- Juksamaskinene står på plassene i ripa (seks plasser, `jigZ`), og taket går ut over den forreste delen av dekket.
+- Skipperen ser ut av ruta rett foran seg; stolpen står til babord for den.
+- Redskapet over hekken (linesetteren) hviler på ripa: plassen ble flyttet 2,5 cm akter etter at `oppmodell` fant at ripa manglet under den.
+- Navnefeltet på sida lå 35 cm inn på plassen for rederilogoen (`vessel3d` i enhetstestene). Det ble flyttet 45 cm forut, mellom merket og logoen.
+- Toppfarten er 26 knop på en tur ut fra Finnsnes (`tests/artsbater.py`). «Synkronrulling» i 0,7 m sjø når hun ligger og jukser, er på nivå med plastsjarken (23° mot 25°).

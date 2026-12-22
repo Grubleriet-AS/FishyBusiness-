@@ -345,7 +345,7 @@ def names(G):
 TUB = (3.86, -1.27); HP, FOV = -0.34, 62
 def anchors():
     G = lambda x, y, z: [round(v, 3) for v in to_game((x, y, z))]; r = lambda a: round(a, 3); q = math.pi / 2; px, py = POLE; zw = ZD + 0.03; zq = ZN + 0.03; dy = WY - sum(DU) / 2; xb = xof(XF, zs(XF)); ly = wall_y(LAMP[0]) + 0.072; gm = r(sum(GUT) / 2)
-    kit = {'raft': [G(6.52, 0.0, ZM + 0.055) + [r(q)]], 'buoys': [G(WX0 - 0.03, 0.55, Z0 + 1.02) + [0.0], G(1.20, -(ysh(1.2) + 0.03), zs(1.2) - 0.42) + [r(q)]], 'radar': G(RXY[0], 0, ZPL), 'garn': {'at': G(1.25, 0.62, zq), 'ry': 0.0}, 'stamps': {'at': G(2.01, -0.46, zq), 'ry': 0.0}, 'cargo': [G(1.25, 0.62, zq) + [0.0]]}
+    kit = {'raft': [G(6.52, 0.0, ZM + 0.055) + [r(q)]], 'buoys': [G(WX0 - 0.03, 0.55, Z0 + 1.02) + [0.0], G(1.20, -(yin(1.2, ZN + 0.62) - 0.04), ZN + 0.62) + [r(-q)]], 'radar': G(RXY[0], 0, ZPL), 'garn': {'at': G(1.25, 0.62, zq), 'ry': 0.0}, 'stamps': {'at': G(2.01, -0.46, zq), 'ry': 0.0}, 'cargo': [G(1.25, 0.62, zq) + [0.0]]}
     return {'bower': {'kind': 'plog', 'kg': 20, 'fair': G(xb + 0.16, 0, capz(XF) + 0.10), 'gypsy': G(9.39, -0.157, deck_z(9.34) + 0.21), 'side': 0, 'deck': True},
             'eye': G(SKIP[0], SKIP[1], Z0 + 1.65), 'skipperAt': G(SKIP[0], SKIP[1], Z0), 'hp': HP, 'fov': FOV,
             'crewSpots': [G(HX - 0.05, -1.20, zw) + [1.57], G(gm, -0.86, zw) + [1.57], G(4.90, 0.45, zw) + [3.14], G(3.86, 1.10, zw) + [-1.57]],

@@ -37,7 +37,7 @@ async def main():
                 if cam: await pg.evaluate("((a) => { const c = G3._debug.cam; c.helm = false; c.dist = a[0]; c.pitch = a[1]; c.yaw = a[2]; })", list(cam))
                 await pg.wait_for_timeout(wait); await pg.screenshot(path=os.path.join(OUT, 'artsbat_%s_%s_%s.png' % (t, nm, f)), timeout=400000); print(' ', nm, flush=True)
             await boot(pg); await pg.wait_for_function("G3.isActive()", timeout=120000); await pg.wait_for_timeout(3000)
-            await pg.evaluate(SET, [t, 'ute', 22 if night else 11]); await pg.wait_for_function("(t => geoOf(t) && geoOf(t).skipperAt)(%s)" % json.dumps(t), timeout=120000)
+            await pg.evaluate("t => glbWant(t)", t); await pg.evaluate(SET, [t, 'ute', 22 if night else 11]); await pg.wait_for_function("(t => glbHas(t) && geoOf(t) && geoOf(t).kit)(%s)" % json.dumps(t), timeout=120000)
             print('model', json.dumps(await pg.evaluate(ASK, t)), flush=True)
             if night:
                 for nm, y in (('natt_sb', 2.5), ('natt_bb', -2.5), ('natt_akter', 0.0)): await snap(nm, (dut + 6, 0.12, y), 6000)

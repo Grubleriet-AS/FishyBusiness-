@@ -15,7 +15,7 @@ Jonas 22.12.2026: «Du skal få i oppgave å lage flere båter til spillet det s
 |---|---|---|---|---|
 | 1 | Teinekatamaran, 9,2 m | `teinekat` | taskekrabbe, sjøkreps, hummer, leppefisk | to skrog og stort flatt dekk: 12 teiner om bord, dobbelt så mange som hurtigsjarken (6), én mann |
 | 2 | Juksebåt, 9,6 m | `juksebat` | makrell, sei | 26 knop, seks juksamaskiner og stort bløggekar: rekker feltene langt ute og hjem igjen samme dag |
-| 3 | Garnsjark fra 1986, 10,7 m | `garnsjark` | breiflabb, blåkveite | garnhaler, hekk og binge til 80 garn: dobbelt så mange garn som havsjarken |
+| 3 | Garnsjark fra 1986, 10,8 m | `garnsjark` | breiflabb, blåkveite | garnhaler, hekk og binge til 80 garn: dobbelt så mange garn som havsjarken |
 
 Ikke nå: reketråler (#1455, 1031, 872, 848) og snurrevadbåt (#1565, 1553, 895, 831). Redskapene finnes ikke i spillet, og en båt uten redskapet sitt er bare et skrog.
 
@@ -29,6 +29,7 @@ Hver båt er kjørt en uke per rute i Node med spillets egen dagsplan (samme man
 |---|---|---|
 | Hummer | teinekatamaranen 691 | hurtigsjarken 109 |
 | Taskekrabbe, Rørvik | teinekatamaranen 1 025 | hurtigsjarken −12 |
+| Sjøkreps, snitt av Ålesund, Fosnavåg, Averøy, Smøla og Kvitsøy i september (ett frø) | teinekatamaranen 345 | hurtigsjarken −174 |
 | Kongekrabbe | teinekatamaranen 12 774 | hurtigsjarken 11 622 |
 | Makrell, Egersund i august (tre frø) | juksebåten 29 083 | havsjarken 25 919, plastsjarken 22 350, hurtigsjarken 22 105 |
 | Juksa etter torsk og sei, snitt av seks ruter (ett frø) | juksebåten 40 169 | havsjarken 35 204, plastsjarken 33 041 |
@@ -37,6 +38,10 @@ Hver båt er kjørt en uke per rute i Node med spillets egen dagsplan (samme man
 | Blåkveite, Andenes | garnsjarken 20 462 | havsjarken 17 710, hurtigsjarken 26 893 |
 
 **Veien til havflåten er ikke kortere.** Den raskeste stigen fra start (kjøpene i beste rekkefølge, 70 % av prisen tilbake ved salg, 20 % egenkapital per kjøp, og hver båt regnet med det beste som er målt for den: havsjarken 45 300 om dagen, juksebåten 44 614, garnsjarken 30 500, teinekatamaranen 28 338) er snekke, havsjark og så spare: 85 døgn til 3 mill. (egenkapital til kystbåten med kvote) og 284 døgn til 12 mill. (egenkapital til snøkrabbebåten). Med hver av de tre båtene og med alle er tallene de samme, +0,0 %: ingen av dem er bedre å spare med enn havsjarken til 1,15 mill. Det holder også om juksebåten tjener 48 000 om dagen.
+
+Teinekatamaranen fikk én køye til slutt (regelen i `vesseltest`: en båt med styrhus har køye). Målt med og uten på seks ruter: kongekrabbe i Honningsvåg 18 623 mot 21 650, taskekrabbe 151 mot 138, hummer 495 mot 812, altså ikke mer inntekt med køya enn uten (to frø, forskjellen er mindre enn mellom frøene for krabben). Døgndrift krever to køyer.
+
+Skalldyr unntatt kongekrabbe gir lite for alle båtene i spillet, også for denne: fra noen hundrelapper til tusen kroner døgnet med tolv teiner. Katamaranen lever av kongekrabben i nord og av juksa, line og garn ved siden av.
 
 **Det som ble endret underveis:**
 

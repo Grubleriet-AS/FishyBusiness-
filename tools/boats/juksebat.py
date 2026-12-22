@@ -312,7 +312,7 @@ def build(fine=True):
 
 def to_game(p): return (-p[1], p[2] - WLE, -(p[0] - XM))
 def to_game_n(n): return (-n[1], n[2], -n[0])
-NAMEX = (5.55, 6.95); NAMEZ = (W + 0.44, W + 0.74)
+NAMEX = (6.0, 7.4); NAMEZ = (W + 0.44, W + 0.74)
 def names(G):
     out = []; a, b = NAMEX
     for sg, xs in ((1, [b - (b - a) * k / 12 for k in range(13)]), (-1, [a + (b - a) * k / 12 for k in range(13)])): out.append([[G(x, sg * (side_y(x, z) + 0.014), z) for x in xs] for z in NAMEZ])

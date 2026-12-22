@@ -80,5 +80,14 @@ ankerspillets fot og fenderlistas innside, alle med vilje.
 | Dekk og arbeidsplass | 20 | 17 | Galgen over bingen er vårt valg, ikke på bildet |
 | Beslag, slitasje, farger | 15 | 12 | Slitasjen er lik på begge sider |
 | Lanterner, regler, mål | 10 | 9 | |
-| I spillet | 10 | 6 | Se kap. 8 |
-| **Sum** | **100** | **80** | Grensen er 75 |
+| I spillet | 10 | 8 | Se kap. 8; ikke sett på en telefon |
+| **Sum** | **100** | **82** | Grensen er 75 |
+
+## 8. I spillet (22.12.2026)
+
+Sett i 1280×800 og 800×1280 (`tests/artsbatshot.py garnsjark`): i fart forfra og aktenfra, fra rattet og på dekket under fiske. 74 527 trekanter nær, ingen GL-feil og ingen sidefeil.
+
+- Garna ligger i bingen under galgen, haleren og sløyebordet står ved åpningen i styrbord ripe, og trappa ned fra styrhusdøra er fri.
+- Den aktre livbøya hang utenpå skroget; den ble flyttet inn på innsida av bingen.
+- Skipperen ser rett forover over ruffen.
+- Toppfarten er 9,5 knop på en tur ut fra Finnsnes (`tests/artsbater.py`).

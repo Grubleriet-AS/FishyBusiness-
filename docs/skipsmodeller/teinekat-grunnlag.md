@@ -49,6 +49,7 @@
 | B4 | Styreplassen inne | Til babord, midt bak babord frontrute; døra akter til styrbord, rett ved haleren |
 | B5 | Arbeidsflyten | Teina tas inn over slitasjeplata ved haleren (x 4,62), tømmes på sorteringsbordet rett akter (x 2,85–3,42), stables på gummimattene og settes gjennom porten. Fisken: haler → bløggekar 0,70 m → bord 0,36 m → fiskekar 0,95 m, i alt 2,0 m (`dekkplan`, reglene fra steg 125c) |
 | B6 | Lufteventiler på taket | Tatt ut: flåten står der |
+| B7 | Køye | Én smal køye nede i styrbord skrog forut, bare i tallene (utsiden er lik): regelen i `vesseltest` er at en båt med styrhus har køye. Døgndrift krever to, så hun er fortsatt en dagsbåt |
 
 ## 4. Målene
 
@@ -72,7 +73,7 @@ i mellommodellen og 3 384 i fjernmodellen (grensene i `sulebas-bygging.md` kap. 
 | 3 | Hjørnestykket klemt sammen | Bygd som rund overgang (`F.loft` med egen retning per snitt) |
 | 4 | Dekkplanen (`tests/unit/dekkplan`) viste at to av de tre karene sto i hverandre, og at bløggekaret og bordet sto for tett for den som sløyer | Karene flyttet så de går klar av hverandre og av kassene, bløggekaret 0,7 m fra haleren, bordet 0,57 × 0,54 m rett akter for det |
 
-Klasjsjekken (`qa/clip_teinekat.py`): 64 301 punkter; det som står gjennom noe, gjør det med vilje (slitasjeplata, bolter, stussene i skrogets hull) og står
+Klasjsjekken (`qa/clip_teinekat.py`): 63 710 punkter, 0 treff; det som står gjennom noe, gjør det med vilje (slitasjeplata, bolter, stussene i skrogets hull) og står
 i skriptet med grunnen.
 
 ## 7. Kravlista (`planliste-fiskefartoy.md`), det som gjelder en åpen arbeidsbåt på 9 m
@@ -95,5 +96,15 @@ i skriptet med grunnen.
 | Dekk og arbeidsplass | 20 | 16 | Karene og teinene er spillets egne og settes på |
 | Beslag, slitasje, farger | 15 | 12 | Slitasjen er lik på begge sider |
 | Lanterner, regler, mål | 10 | 9 | |
-| I spillet | 10 | 6 | Se kap. 9 |
-| **Sum** | **100** | **79** | Grensen er 75 |
+| I spillet | 10 | 8 | Se kap. 9; ikke sett på en telefon |
+| **Sum** | **100** | **81** | Grensen er 75 |
+
+## 9. I spillet (22.12.2026)
+
+Sett i 1280×800 og 800×1280 (`tests/artsbatshot.py teinekat`): i fart forfra og aktenfra, fra rattet og på dekket under fiske. 91 799 trekanter nær, ingen GL-feil og ingen sidefeil.
+
+- Skipperen står ved rattet og ser ut av ruta rett foran seg; vinsjen på fordekket ligger under synslinja.
+- De tre karene, teinestabelen, teinehaleren og sløyebordet står på plassene sine; den svarte matten fra døra til haleren er fri.
+- I 18 knop ligger hun med baugen løftet og bunnmalingen synlig forut. Det er spillets felles planing (løft 0,015 × lengden, trim 3°), likt med de andre planende båtene, og ikke et valg i modellen.
+- Merket står på begge skrogsidene, navnet på taket foran og på hekken (Jonas 04.11.2026).
+- Toppfarten er 25 knop på en tur ut fra Finnsnes (`tests/artsbater.py`).

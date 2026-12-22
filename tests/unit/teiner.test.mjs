@@ -33,7 +33,7 @@ export default function (t){
     t.ok(!VESSELS[v].rigs.includes('teiner') && !K.equipFits('teinehaler', v) && !K.equipFits('krabbekar', v), v + ': ingen teiner, teinehaler eller krabbekar (valg 25 A)');
     t.ok(/ikke plass til kongekrabbeteiner/.test(VESSELS[v].desc.no) && /no room for king crab pots/.test(VESSELS[v].desc.en), v + ': båtbladet sier at det ikke er plass til teinene');
   }
-  t.eq(['hurtigsjark', 'sjarkny', 'breisjark', 'kyst21'].map(v => VESSELS[v].gearMax.teine), [6, 12, 6, 30], 'teinene båtene har plass til: 6, 12, 6 og 30 (stablene på dekk)');
+  t.eq(['hurtigsjark', 'sjarkny', 'breisjark', 'kyst21', 'teinekat'].map(v => VESSELS[v].gearMax.teine), [6, 12, 6, 30, 12], 'teinene båtene har plass til: 6, 12, 6, 30 og teinekatamaranen 12 (stablene på dekk)');
   // (the new hurtigsjark, OB10: as many as her model's stacks hold; two of the four places from OB16 stood inside her houses)
   { const P = anchorsOf('boat-hs11.b64').kit.pots.at; t.eq(P.reduce((a, q) => a + q[4], 0), VESSELS.sjarkny.gearMax.teine, 'sjarkny: gearMax.teine er det modellens stabler rommer (' + P.length + ' stabler)'); }
   // (the kyst21, OB13 round 2: three stacks of ten across the working deck forward of the hatch, as many as gearMax.teine; the hatch
