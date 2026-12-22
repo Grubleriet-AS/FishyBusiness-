@@ -165,6 +165,20 @@ async def main():
                   S.tut = tutNew(); T(); T(); o.tip = !document.getElementById('tipAlt').hidden && b.hidden; S.tut = 0; T(); T(); o.back = !b.hidden;
                   CLOUD.guest = false; T(); o.gone = !document.getElementById('guestIn'); CLOUD.guest = true; return o; })()""")
                 check(act == {'go': 1, 'card': True, 'tip': True, 'back': True, 'gone': True}, 'it goes to the sign-in, after a landing to the card with both ways, gives way to the tip\'s own, and is gone with an account', act)
+        # 1e. the storage full (Jonas on #927): neither button leaves the page with the newest game only on it; the player is told, and the next
+        # tap, with room again, goes with the game saved
+        await pg.evaluate("document.getElementById('ecClose').click()"); await pg.set_viewport_size({'width': 390, 'height': 844})
+        full = await pg.evaluate("""async () => { const set = Storage.prototype.setItem, out = {}, T = () => { GUEST_IN.at = -1e9; tutUpdate(); }, wait = ms => new Promise(r => setTimeout(r, ms));
+          let no = false; Storage.prototype.setItem = function(k, v){ if (no && k === KEY) throw new DOMException('full', 'QuotaExceededError'); return set.call(this, k, v); };
+          for (const id of ['tipAlt', 'guestIn']){ const o = out[id] = {}, cash = () => JSON.parse(localStorage.getItem(KEY)).cash;
+            document.getElementById('modal').hidden = true; S.landN = 0; S.tut = id === 'tipAlt' ? tutNew() : 0; S.cash = 4321; save(); T(); T();
+            no = true; S.cash = 8765; window.__signIn = 0; const b = document.getElementById(id); o.shown = !b.hidden; b.click(); await wait(300); T();
+            o.stay = window.__signIn === 0; o.old = cash(); o.told = document.getElementById('toast').textContent;
+            const r = b.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); o.free = e === b;
+            no = false; b.click(); o.go = window.__signIn; o.saved = cash(); }
+          S.tut = 0; return out; }""")
+        check(all(v['shown'] and v['stay'] and v['old'] == 4321 and 'Frigjør plass på enheten' in v['told'] and v['free'] and v['go'] == 1 and v['saved'] == 8765 for v in full.values()),
+              'the storage full: «Logg inn» on the tip and under the status box waits until the newest game is on the device, says what to do, can be tapped again under the strip, and then goes', full)
         check(errs == [], 'sidefeil: Logg inn i spillet', errs)
         await ctx.close()
 

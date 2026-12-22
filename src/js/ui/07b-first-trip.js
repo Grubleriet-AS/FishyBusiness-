@@ -226,7 +226,16 @@ function tutTip(st){
 // is something to move, and the step «reg» asks
 function tutLogin(T0){
   if (T0.alt || S.landN > 0 || typeof isGuest !== 'function' || !isGuest()) return T0;
-  return Object.assign({}, T0, {login:true, alt:['Logg inn', 'Sign in'], altAct:() => { save(); guestLogin('tut'); }});
+  return Object.assign({}, T0, {login:true, alt:['Logg inn', 'Sign in'], altAct:() => guestLoginSaved('tut')});
+}
+// the sign-in from inside the game leaves the page, and what comes back is read from the device: with the storage full the newest game is
+// only on the page (SAVEFULL, ui/02-format-state.js) and would be gone, so the player stays, is told, and tries again (Jonas on #927)
+function guestLoginSaved(src){
+  save();
+  if (SAVEFULL.raw == null){ guestLogin(src); return; }
+  const L = (no, en) => S.lang === 'en' ? en : no;
+  toast(SAVEFULL.quota ? L('Enheten har ikke plass til å lagre spillet, så innloggingen venter. Frigjør plass på enheten, for eksempel ved å slette filer eller data fra andre nettsteder (ikke fra spillet), og trykk «Logg inn» igjen. La denne siden stå åpen imens.', 'This device has no room to save the game, so the sign-in waits. Free up space on the device, for example by deleting files or data from other sites (not from the game), and tap «Sign in» again. Keep this page open meanwhile.')
+    : L('Nettleseren lar ikke spillet lagre, så innloggingen venter. Tillat lagring for siden, og trykk «Logg inn» igjen. La denne siden stå åpen imens.', 'The browser does not let the game save, so the sign-in waits. Allow storage for the site, and tap «Sign in» again. Keep this page open meanwhile.'), 12000);
 }
 // «Logg inn» under the status box for as long as the player is a guest, in 3D and in the chart plotter, also after the first trip (#831:
 // inside the game without an account, the only way in was deep in Settings). Away while the tip has its own, and wherever the status box
@@ -241,11 +250,13 @@ function guestInTick(){
   if (!b){ if (!show) return;
     b = document.createElement('button'); b.id = 'guestIn'; b.type = 'button';
     b.style.cssText = 'position:absolute;z-index:5;min-height:48px;padding:0 18px;border-radius:12px;border:1px solid rgba(242,214,160,.8);background:rgba(11,23,32,.92);color:#f3e6c8;font:600 15px var(--sans);cursor:pointer';
-    b.onclick = () => { if (S.landN > 0){ guestAsk('soft'); return; } save(); guestLogin('hud'); };
+    b.onclick = () => { if (S.landN > 0) guestAsk('soft'); else guestLoginSaved('hud'); };
     hud.parentElement.appendChild(b); }
   b.hidden = !show; if (!show) return;
   const tx = S.lang === 'en' ? 'Sign in' : 'Logg inn'; if (b.textContent !== tx) b.textContent = tx;
-  const p = hud.parentElement.getBoundingClientRect(); b.style.left = (q.left - p.left) + 'px'; b.style.top = (q.bottom - p.top + 8) + 'px';
+  // (below the strip that tells of a save that did not get there, where it lies under the status box on a narrow screen: it covered the button)
+  const sb = $('syncBanner'), z = sb && sb.getBoundingClientRect(), y = z && z.left < q.left + b.offsetWidth && z.bottom > q.bottom ? z.bottom : q.bottom;
+  const p = hud.parentElement.getBoundingClientRect(); b.style.left = (q.left - p.left) + 'px'; b.style.top = (y - p.top + 8) + 'px';
 }
 // where the guide points: the hole in the dimmed layer and the ring, round a button or round a place on the chart
 // scroll a button into view, and clear of the sticky bar at the foot of its list (the route's «Tøm»/«Kast loss», .btns.rbar), which
