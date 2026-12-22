@@ -66,10 +66,104 @@ const PUB3 = (() => {
     }
     return {vb, parts, A:(J.scenes[0].extras || {}).anchors || {}};
   }
+  // The winter board shares its 1024 by 256 texture and single draw with the room's decorations.
+  // Top left: the pub name. Beneath it: one swag. Right: wreath, folded star, candle and light.
+  function pubChristmas(x){
+    let seed = 24;   // stable across visits without touching the game's random stream
+    const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    const tau = 2 * Math.PI;
+    function dot(a, b, r, colour){
+      x.fillStyle = colour; x.beginPath(); x.arc(a, b, r, 0, tau); x.fill();
+    }
+    function glow(a, b, r){
+      const g = x.createRadialGradient(a, b, 0, a, b, r);
+      g.addColorStop(0, '#ffe398'); g.addColorStop(0.2, '#ffaf36ad'); g.addColorStop(1, '#ff720000');
+      dot(a, b, r, g);
+    }
+    function leaf(a, b, angle, len, w, colour){
+      const u = Math.cos(angle), v = Math.sin(angle);
+      x.beginPath(); x.moveTo(a - v*w, b + u*w); x.lineTo(a + u*len, b + v*len); x.lineTo(a + v*w, b - u*w);
+      x.fillStyle = colour; x.fill();
+    }
+    // Layer the short fir tips from shade to light. Place brass and red glass between the bulbs.
+    function evergreen(path, steps, bulbs){
+      for (const col of ['#0a1610','#123220','#245134','#39714b','#608055']){
+        x.fillStyle = col; x.beginPath();
+        for (let i = 0; i < steps; i++){
+          const [a,b,t] = path(i / steps), r = t + 2.7*(rand() - 0.5), l = 9 + 20*rand();
+          x.moveTo(a-3,b-2); x.lineTo(a + Math.cos(r)*l,b + Math.sin(r)*l); x.lineTo(a+3,b+2);
+          x.moveTo(a,b-3); x.lineTo(a + Math.cos(r)*l,b + Math.sin(r)*l); x.lineTo(a,b+3);
+        }
+        x.fill();
+      }
+      for (let i = 0; i < bulbs; i++){
+        const [a,b] = path((i + 0.5)/bulbs), [u,v] = path((i + 0.12)/bulbs);
+        const gold = i % 3 === 1, r = gold ? 6 : 8;
+        dot(a,b+6,r+1,'#1b140acc'); dot(a,b+4,r,gold ? '#a95910' : '#800f13');
+        dot(a-1,b+2,r*0.76,gold ? '#f7bf48' : '#d62723'); dot(a-3,b,1.8,'#ffe3ae');
+        glow(u,v,21); dot(u,v,3.6,'#fff7d7');
+      }
+    }
+    function bow(a,b){
+      for (const d of [-1,1]){
+        leaf(a,b,Math.PI/2+d*0.46,34,7,'#921319');
+        leaf(a+19*d,b-4,d>0?2.94:0.2,23,10,'#bf1e24');
+        leaf(a+17*d,b-6,d>0?2.8:0.34,19,3,'#fa5535');
+      }
+      dot(a,b,6,'#ee472d');
+    }
+    evergreen(t => [23+594*t,148+48*Math.sin(t*Math.PI),t<0.5?0:Math.PI], 250, 11);
+    bow(26,147); bow(614,147);
+    evergreen(t => [736+61*Math.cos(t*tau),96+61*Math.sin(t*tau),t*tau+1.57], 160, 12);
+    bow(736,153);
+    // Paper lantern with a lit fold and little perforations on each point.
+    x.save(); x.translate(928,96); glow(0,0,95);
+    x.fillStyle = '#e8b059'; x.fillRect(-1,-94,2,48);
+    for (let k = 0; k < 7; k++){
+      for (const side of [-1,1]){
+        x.fillStyle = side < 0 ? '#ffd17b' : '#fff3c2'; x.beginPath();
+        x.moveTo(0,0); x.lineTo(0,-66); x.lineTo(side*11,-22.84); x.fill();
+      }
+      for (let i = 0; i < 3; i++) dot(-4,-22-i*9,2-i*0.35,'#fffdeb');
+      x.rotate(tau/7);
+    }
+    dot(0,0,7,'#fffce0'); x.restore();
+    // Light from a candle in red glass with a brass foot, and the pool it casts on the wood.
+    glow(706,211,18);
+    const glass = x.createLinearGradient(695,0,717,0);
+    ['#711016','#ed3823','#ad1821','#5e0b0d'].forEach((c,i) => glass.addColorStop(i/3,c));
+    x.fillStyle = glass; x.fillRect(695,221,22,29);
+    x.beginPath(); x.ellipse(706,249,11,3,0,0,tau); x.fill();
+    x.fillStyle = '#ff9661'; x.fillRect(698,224,1,15);
+    x.fillStyle = '#fabe59'; x.beginPath(); x.ellipse(706,221,11,3,0,0,tau); x.fill();
+    x.beginPath(); x.ellipse(706,250,12,3,0,0,Math.PI); x.lineWidth = 2; x.strokeStyle = '#d59a32'; x.stroke();
+    dot(706,217,4,'#ffb224'); leaf(706,217,-1.48,12,4,'#fff4bf');
+    glow(793,224,31);
+    // Coals, birch logs and flames just inside the blackened opening of the hearth.
+    x.save(); x.translate(904,244);
+    const fire = x.createRadialGradient(0,0,1,0,0,50);
+    fire.addColorStop(0,'#ffb631'); fire.addColorStop(0.48,'#e0350baf'); fire.addColorStop(1,'#9c170000');
+    x.fillStyle = fire; x.fillRect(-51,-50,102,54);
+    for (let i = -5; i <= 5; i++){
+      const a = i * 6, h = (42 - Math.abs(a))*(0.55 + rand()*0.55), tip = 12*rand()-6;
+      for (const [f,c] of [[1,'#ff6b0c'],[0.72,'#ffc033'],[0.43,'#fff9ad']]){
+        x.fillStyle = c; x.beginPath(); x.moveTo(a-8*f,0);
+        x.bezierCurveTo(a-12*f,-h*0.25*f,a+4,-h*0.65*f,a+tip,-h*f);
+        x.quadraticCurveTo(a+11*f,-h*0.35*f,a+7*f,0); x.fill();
+      }
+    }
+    for (const [a,b,t] of [[-35,0,0.14],[-7,5,-0.23]]){
+      x.save(); x.translate(a,b); x.rotate(t); x.fillStyle = '#512210'; x.fillRect(0,-3,42,8);
+      x.fillStyle = '#ff852a'; x.fillRect(0,-3,42,1.5); dot(0,1,4,'#843d15'); x.restore();
+    }
+    for (let i = 0; i < 32; i++) dot(rand()*60-30,rand()*7+1,rand()*1.4,'#ff6918');
+    x.restore();
+  }
   // the board over the bar: the place's name painted on a canvas
-  function signTex(name){
+  function signTex(name, festive){
     const c = document.createElement('canvas'); c.width = 1024; c.height = 256; const x = c.getContext('2d');
-    x.clearRect(0, 0, 1024, 256); x.textAlign = 'center'; x.textBaseline = 'middle';
+    if (festive){ pubChristmas(x); x.scale(640/1024,112/256); x.beginPath(); x.rect(0,0,1024,256); x.clip(); }
+    x.textAlign = 'center'; x.textBaseline = 'middle';
     x.fillStyle = '#e9cf8a'; x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 6; x.shadowOffsetY = 3;
     let fs = 128; x.font = '700 ' + fs + 'px Georgia, "Times New Roman", serif'; const t = String(name).toUpperCase();
     while (x.measureText(t).width > 940 && fs > 40){ fs -= 6; x.font = '700 ' + fs + 'px Georgia, "Times New Roman", serif'; }
@@ -81,11 +175,44 @@ const PUB3 = (() => {
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
     return tex;
   }
-  function signQuad(A){
-    const q = A.sign; if (!q) return null; const p = [...q[0], ...q[1], ...q[2], ...q[0], ...q[2], ...q[3]], uv = [0, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0, 0];
-    const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(p), gl.STATIC_DRAW);
-    const u = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, u); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(uv), gl.STATIC_DRAW);
-    return {b, u};
+  // Reuse the two sign buffers on a change of season. Room coordinates in metres from tools/harbour/pub.py.
+  function signGeometry(sq, festive){
+    const p = [], uv = [];
+    function quad(corners, a, b, w, h){
+      for (const i of [0,1,2,0,2,3]){
+        p.push(...corners[i]); uv.push((a+(i===1 || i===2 ? w : 0))/1024, (b+(i<2 ? h : 0))/256);
+      }
+    }
+    quad(P.A.sign, 0, 0, festive ? 640 : 1024, festive ? 112 : 256);
+    if (festive){
+      const hang = (tile, x, y, z, w, h, side = false) => {
+        const dx = side ? 0 : w/2, dy = side ? w/2 : 0;
+        quad([pg(x-dx,y-dy,z), pg(x+dx,y+dy,z), pg(x+dx,y+dy,z+h), pg(x-dx,y-dy,z+h)], ...tile);
+      };
+      const fir = [0,112,640,144], ring = [640,0,192,192], star = [832,0,192,192];
+      // Top shelf, chimney breast, mantel and lintel. Leave the sign, boards and wheel clear.
+      for (const x of [-2.3,-0.5,1.3]) hang(fir,x,7.63,1.84,1.96,0.34);
+      hang(ring,-5.42,4.2,1.35,1.12,1.12,true);
+      hang(fir,-5.30,4.2,0.92,2.02,0.33,true);
+      hang(fir,4,0.12,2.12,1.32,0.22);
+      hang(fir,5.89,4,1.80,1.5,0.25,true);
+      hang([848,192,112,64],-5.445,4.2,0.045,0.98,0.61,true);
+      // The cord of each paper star meets its window frame.
+      for (const x of [-4.375,-1.625,1.125]) hang(star,x,0.13,1.33,0.96,0.96);
+      hang(star,5.87,1.875,1.33,0.96,0.96,true);
+      hang(star,-5.87,1.07,1.65,0.64,0.64,true);   // above the little framed picture
+      // Votives on wood. The pool sits on the tabletop and the glass faces the bar stool.
+      for (const [x,y,z,r] of [[0.38,6.38,1.08,0.19],[-1.63,6.4,1.08,0.19],[0.34,1.73,0.75,0.19],[-3.32,2.54,0.74,0.13]]){
+        const top = z + 0.002;
+        quad([pg(x-r,y-r,top),pg(x+r,y-r,top),pg(x+r,y+r,top),pg(x-r,y+r,top)],761,192,64,64);
+        const d = r*0.55;
+        quad([pg(x-d,y-d,top),pg(x+d,y-d,top),pg(x+d,y+d,top),pg(x-d,y+d,top)], ...ring);
+        hang([674,192,64,63],x,y,top,r,r*0.95, x < -3);
+      }
+    }
+    gl.bindBuffer(gl.ARRAY_BUFFER, sq.b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(p), gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, sq.u); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(uv), gl.STATIC_DRAW);
+    sq.n = p.length / 3; sq.festive = festive;
   }
   function init(){
     if (gl) return true; if (failed) return false;
@@ -96,7 +223,7 @@ const PUB3 = (() => {
       if (gl && gl.isContextLost()){ gl = null; return false; }      // still lost (klynge:b26b3468): the flat picture this time, the room when it is back
       if (!gl) throw new Error('no webgl');
       const pr = prog(VS, FS), pt = prog(VT, FT), M = load(); if (!M) throw new Error('no model');
-      P = Object.assign(M, {pr, pt, sq:signQuad(M.A), stex:null, sname:''});
+      P = Object.assign(M, {pr, pt, sq:M.A.sign && {b:gl.createBuffer(), u:gl.createBuffer()}, stex:null, sname:''});
       if (P.A.spots && !P.A.spots.some(q => q[0] === 'brag')) P.A.spots.push(['brag', pg((BRAG_Q.x0 + BRAG_Q.x1) / 2, BRAG_Q.y, (BRAG_Q.z0 + BRAG_Q.z1) / 2), 0.7]);   // (Puben 2 P5: the wall's tall tale)
       if (P.A.spots && !P.A.spots.some(q => q[0] === 'slate')) P.A.spots.push(['slate', pg((SLATE_Q.x0 + SLATE_Q.x1) / 2, SLATE_Q.y, (SLATE_Q.z0 + SLATE_Q.z1) / 2), 0.7]);   // (the quiz night's slate: only while it runs)
       try { P.pf = prog(VF, FS, ['aP', 'aC', 'aN']); } catch (e){ P.pf = null; console.error('pub folk', e); }   // (without it the room as before)
@@ -154,11 +281,19 @@ const PUB3 = (() => {
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
     if (Gp) drawPart(Gp, TS(Gp.t, Gp.s), 0.1);
     gl.disableVertexAttribArray(2);
-    const nm = placeName(); if (P.sq && nm){ if (P.sname !== nm){ if (P.stex) gl.deleteTexture(P.stex); P.stex = signTex(nm); P.sname = nm; }
-      const q = P.pt; gl.useProgram(q.p); gl.uniformMatrix4fv(q.u.uVP, false, VP); gl.uniform1f(q.u.uK, 0.55 + 0.1 * flick);
+    const nm = placeName();
+    if (P.sq && nm){
+      const festive = julaOn();
+      if (P.sname !== nm || P.sq.festive !== festive){
+        if (P.sq.festive !== festive) signGeometry(P.sq, festive);
+        if (P.stex) gl.deleteTexture(P.stex);
+        P.stex = signTex(nm, festive); P.sname = nm;
+      }
+      const q = P.pt; gl.useProgram(q.p); gl.uniformMatrix4fv(q.u.uVP, false, VP); gl.uniform1f(q.u.uK, festive ? 0.96 + 0.04 * flick : 0.55 + 0.1 * flick);
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, P.stex); gl.uniform1i(q.u.uTex, 0);
       gl.bindBuffer(gl.ARRAY_BUFFER, P.sq.b); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, P.sq.u); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 0, 0);
-      gl.drawArrays(gl.TRIANGLES, 0, 6); }
+      gl.drawArrays(gl.TRIANGLES, 0, P.sq.n);
+    }
     drawCards(); drawWalls();
     gl.depthMask(true); gl.disable(gl.BLEND);
     labels();
