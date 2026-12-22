@@ -1058,7 +1058,7 @@
       if (n > 0 && SK && SK.fishM && !potRig && !DK.on && !fvOn){ const sp0 = (S.hold.find(wait) || {sp:'torsk'}).sp; drawN(fishOf(sp0), chain(BMrel, M4.T(tx, topY, tz + (own ? 0 : 0.25)), M4.RY(0.2), M4.RZ(Math.PI / 2), M4.S(0.5))); } }
     if (!DK.on) return;
     const agents = !G.hand && typeof CREW3D !== 'undefined' && CREW3D.on();   // (the agents walk to the table and the tub themselves, deckcrew.js)
-    const wl = xf(BMrel, [tx + 0.62, d.y, tz]), wy = wl[1] + eye[1], P = {gy:() => wy, bare:true, spray:0, kit:DK.me ? 'skipper' : null, look:seaLook(DK.me ? lookMe() : lookCrew(0))}, head = bv.head - Math.PI / 2;
+    const wl = xf(BMrel, [tx + 0.62, d.y, tz]), wy = wl[1] + eye[1], P = {gy:() => wy, bare:true, spray:0, kit:DK.me ? 'skipper' : null, look:seaLook(DK.me ? lookLead() : lookCrew(0))}, head = bv.head - Math.PI / 2;
     // (icing on an open boat: the shovel from the ice box on deck over the fish in the tub being filled, as the packer does; deckcrew.js)
     const kp = karPlaces(vt), ki = kp.length ? karFilling(vt) : -1, IB = iceBoxTop(vt), icing = kp.length ? {task:'pack', Cr:xf(BMrel, kp[ki].at), crTop:karTop(vt, ki), crTub:true, Bin:IB ? xf(BMrel, IB) : null} : {task:'ice'};
     // (gutting: the fish from the bleeding tub onto the table, the guts over the rail, the gutted fish into the fish tub, 08-plants.js gutw)
