@@ -119,6 +119,33 @@ function play(t){
   const overdue=K.planDay(o,r.t0,st);
   t.ok(overdue.steps.some(x=>x.k==='trekk') && overdue.steps.some(x=>x.k==='lever'),'trekk ved ankomst utløser levering');
 
+  // An early haul frees the prior day's hooks, not today's allowance.
+  const field = {...place,n:8,soak:6}, old = {...field,kind:'line',fid:'old',hooks:4800,tSet:S.t-1440};
+  const fields = [{...field,id:'old'},{...field,id:'next'}];
+  const alternate = {...o,places:fields,dep:K.driftHod(r.t0)};
+  const occupied = {...st,sets:[old]};
+  const setsFor = (plan,state) => K.planDay(plan,r.t0,state).steps.filter(x=>x.k==='sett').map(x=>x.n);
+  t.eq(setsFor(alternate,occupied),[8],'gårsdagens line trekkes før åtte nye stamper settes på neste felt');
+  t.eq(setsFor({...alternate,places:fields.slice().reverse()},occupied),[],'ingen ledig plass før det gamle feltet er trukket');
+  t.eq(setsFor(alternate,{...st,sets:[{...old,tSet:S.t-60}]}),[],'stående line opptar fortsatt plass når neste felt besøkes før trekk');
+  t.eq(occupied.sets.length,1,'planlegging endrer ikke redskap i sjøen');
+  S.equip.linehaler = true;
+  t.ok(K.plan2Check(alternate,occupied).ok,'testbåten har gyldig plan og linehaler');
+  const warns = () => K.plan2Check(alternate,occupied).warnings.some(w=>/fjord/i.test(w));
+  t.ok(!warns(),'forhåndsvisningen teller ikke gårsdagens trukne line');
+  pg.fjordDay={day:K.hookDay(r.t0),hooks:3000};
+  t.eq(setsFor(alternate,occupied),[3],'dagens 3000 kroker teller selv når gårsdagens 4800 er tatt opp');
+  t.ok(warns(),'forhåndsvisningen varsler om reell begrensning etter trekking');
+  pg.fjordDay.hooks=4800;
+  t.eq(setsFor(alternate,{...st,sets:[{...old,tSet:S.t-420}]}),[],'dagens line frigjør ikke døgnkvoten ved trekk');
+  delete pg.fjordDay;
+  const later = {...field,soak:2,id:'old'};
+  t.eq(setsFor({...o,places:[later]},{...st,sets:[{...old,tSet:S.t-60}]}),[8],'omsetting etter venting frigjør gammel line før ny reservasjon');
+
+  const nets = {...occupied,sets:[{...old,kind:'garn',ty:'bunn',n:80}],aboard:{...st.aboard,garn:80}};
+  const netPlan = {...alternate,rig:'garn',places:fields.map(q=>({...q,n:80,soak:24}))};
+  t.eq(setsFor(netPlan,nets),[80],'trekk av 80 garn frigjør plass til 80 på neste felt');
+
   // Full during the first haul, with another one still scheduled. The
   // stored fairway has to survive, even with no new route search.
   const last = {...place,act:{fid:'q0'}}, next = {...place,act:{fid:'q1'}};
@@ -128,4 +155,13 @@ function play(t){
   K.planFullHold();
   t.eq(S.plan.wps.slice(1).map(w=>w.port||[w.x,w.y]),[[500,700],pid],'full båt følger lagret farlei til mottaket uten flere trekk');
   t.eq(r.day.steps.map(s=>s.k),['trekk','lever','hjem'],'levering før hjemtur ved full last');
+
+  // The whole line ends outside the fjord, the interrupted line inside.
+  S.plan=null; b.status='idle'; b.pos={x:q.x+4.45,y:q.y}; S.sets=[]; pg.kits.n=6;
+  pg.lines.hyse.n=pg.lines.hyse.baited=10; pg.lines.hyse.bt={makrell:10};
+  K.tripOf().baitKr=0;
+  t.eq(K.startSet('line',{lk:'hyse',n:10},0,-Math.PI/2),null,'hel line har midtpunkt utenfor fjorden');
+  b.gop.done=9; K.gopAbort('stop');
+  t.eq(S.sets[0]?.hooks,4800,'avkortet line med midtpunkt innenfor holder grensen');
+  t.eq([pg.lines.hyse.n,pg.lines.hyse.baited,K.tripOf().baitKr],[2,2,8*cost],'for mye satt kommer tilbake med agn og kostnad');
 }

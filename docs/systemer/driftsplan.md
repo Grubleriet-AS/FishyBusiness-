@@ -6,6 +6,8 @@
 
 `planFjord` deler plassen som er igjen mellom feltene og viser begrensningen før start. Før søket brukes feltet. Med kjent retning brukes midten av den planlagte lenka. Ved 18 stamper hyseline fordelt 5 + 5 + 4 + 4 innenfor fjordlinja blir det 5 + 3 og to trekk.
 
+**Etter krysskontroll 23.12.2026.** Forhåndsvisningen og dagen bruker samme rekkefølge på feltene. Planleggingen holder en egen liste over redskap som fortsatt står. Når gårsdagens line er trukket, er plassen ledig for neste felt. En line satt i dag teller fortsatt mot døgnkvoten selv om den er trukket. Ved omsetting regnes trekket før ny setting. Båtens virkelige redskap og døgnteller endres først under arbeidet.
+
 Når båten ligger hjemme med egnet line, tom last og ingen redskap ute, beregner planen energibehovet for hele turen. Dermed kan spilleren hvile ved kai før avgang når det ellers bare ville vært tid til å sette. Trekk som er klare ved ankomst teller ved valget «hver tur». En dag uten fangst om bord og uten fiskearbeid gir ingen ren leveringstur. Henting av agn beholdes. Når lasterommet blir fullt under trekk, bruker kystbåten lagret farlei til mottaket der det er trygt. Ellers beholdes rutepunktene uten mer fiskearbeid. Det som står igjen i sjøen kan hentes neste tur.
 
 `bookAll` sender utgift og båt til `planBookCost` ved bokføring. Dag og sum får bare båtens utgift mens planen går, også med null ved start. Positive startverdier flyttes med selskapets teller slik at `plan2CostDay` ikke tar utgiftene på nytt. Tidligere avsluttede døgn endres ikke.

@@ -757,8 +757,23 @@ function gopAbort(why){
   const b = S.boat, g = b.gop; if (!g) return;
   // where the work has come to on the string (gearOpMinute's own point), not where the boat is: a set or haul paused by an engine stop
   // and towed in to a quay was cut at the quay, and the rest of the string lay from the grounds over land (tilbakemelding #391)
-  const f = Math.min(1, (g.done + (g.prog || 0)) / Math.max(1, g.n)), at = {x:g.a.x + (g.b.x - g.a.x) * f, y:g.a.y + (g.b.y - g.a.y) * f};
+  const point = f => ({x:g.a.x + (g.b.x - g.a.x) * f, y:g.a.y + (g.b.y - g.a.y) * f});
+  let at = point(Math.min(1, (g.done + (g.prog || 0)) / Math.max(1, g.n)));
   if (g.op === 'set'){
+    // Stopping a legal string across the fjord line may put its new middle
+    // inside. Recover the excess through the ordinary gear and bait return.
+    const line = g.s.kind === 'line';
+    if (g.done && (line || (g.s.kind === 'garn' && netTy(g.s) !== 'breiflabb'))){
+      const k = line ? 'hooks' : 'nets', per = line ? g.hooksPer : 1, H = S.t / 60;
+      const cap = fjordLimits(setMid({a:g.a,b:at}), H)?.[k];
+      if (cap && per > 0){
+        const room = Math.max(0, Math.floor((cap - fjordUse(mySets(),H)[k])/per));
+        if (g.done > room){
+          g.done = room; at = point(room/g.n);
+          log('Den avbrutte lenka havnet innenfor fjordlinja. Overskytende redskap er tatt om bord.', 'The shortened string fell inside the fjord line. Excess gear was brought back aboard.');
+        }
+      }
+    }
     // what is set stays as a shorter string; what was not set yet comes back aboard with its bait (05.11.2026: it was lost before)
     if (g.done >= 1){ const s = g.s, rest = s.n - g.done; if (rest > 0) gearUnset(s, rest); g.n = g.done; s.n = g.done; if (s.kind === 'line') s.hooks = g.done * g.hooksPer; g.b = at; finishSet(g, S.t / 60); }
     // nothing went over the side: the gear, the buoy set, the bait on the hooks and in the pots all come back

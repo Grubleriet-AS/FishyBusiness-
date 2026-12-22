@@ -8,6 +8,8 @@
 
 For fjordgrensene bruker kart, setting, plan og kontroll midtpunktet på lenka. `pgear.fjordDay` teller krokene som faktisk er satt på båten i spilldøgnet, også etter trekking og levering. Spillet beholder kontrollen av kroker som står i sjøen. Største tall gjelder, slik at samme krok ikke telles dobbelt. Vinterunntaket i `fjordLimits` gjelder fortsatt. Den gamle lagringen viser bare det som står ute når tellingen starter. Grensa på 80 garn gjelder torskegarn i sjøen. Breiflabbgarn er unntatt.
 
+**Etter krysskontroll 23.12.2026.** Når en setting stoppes, sjekker `gopAbort` midtpunktet på den avkortede lenka. Hvis den nå ligger innenfor fjordlinja, tas overskytende stamper eller torskegarn om bord med samme tilbakeføring av agn som ved vanlig stopp. Bare det som blir stående, føres i redskapsloggen og døgnregnskapet.
+
 Bekreftelse på agnkjøp viser kilo og agnslag på valgt språk.
 
 ## 5.31 De andres redskap i havet (tilbakemelding #35, 07.10.2026)
