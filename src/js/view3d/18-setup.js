@@ -244,6 +244,12 @@
       await glSettle(); seaTryMark(false); goneSet(SEA_GONE, 0); if (seaMidTry){ seaMidMark(false); goneSet(SEA_MIDGONE, 0); }   // the sea came through and the context is still there
       if (KPSC){ await progWait(PGF ? PG.concat([PGF]) : PG); [PL, PT, PRGN, PRGX, PRGW, PK, PP] = PG.map(progEnd); if (PGF) PRGS = figEnd(PGF); }
       PTS = [PT, null, null];
+      // (the ones the first frames ask for, started after the sea is read so it does not wait behind them; aheadRead in init reads them)
+      AHEAD.clear(); const q = MATQ_FIX !== undefined ? +MATQ_FIX : Math.min(2, QUAL.lvl);
+      if (q > 0) progAhead(TER_VS, terFS(q), ['aPos', 'aCol', 'aNor', 'aShd', 'aMat', 'aCov'], 'terreng' + q);
+      progAhead(MASK_VS, MASK_FS, ['aXZ'], 'sjømaske'); progAhead(BM_VS, BM_FS, ['aPos', 'aA'], 'lysstraaler'); progAhead(FOAM_VS, FOAM_FS, ['aXZ'], 'skumkart'); progAhead(WC_VS, WC_FS, ['aPos', 'aNor', 'aS'], 'lyskjegle');
+      if (VD.on){ progAhead(VD_VS, VD_FS, ['aP', 'aN', 'aC', 'aI', 'aJ'], 'vind'); progAhead(VD_LVS, VD_LFS, ['aP'], 'vindl'); }
+      if (NEAR.on) progAhead(NEAR_VS, NEAR_FS, ['aP', 'aN', 'aC', 'aI', 'aJ'], 'naer');
       if (seaRe){ seaRe = false; seaReSet('ok'); try { localStorage.removeItem(SEA_KEY); } catch (e){}   // the full sea once more came through: level 0 from now on
         if (typeof cloudErr === 'function') cloudErr('3D full sjø på nytt virket, sjønivå 0 · ' + GPU, 'view3d init', ''); }
       if (seaWhy.length && typeof cloudErr === 'function') cloudErr('3D sjø med reserve (' + (SST_VS ? 'vtf' : 'novtf') + (PSF === PS ? ', én sjø' : '') + (PS.lite ? ', lett' : '') + seaDiag + ') · ' + GPU, 'view3d init', seaWhy.join('\n'));
@@ -267,7 +273,11 @@
       if (GL2) try { if (localStorage.getItem(GL1_KEY) === GL1_VER + ':1') localStorage.removeItem(GL1_KEY); } catch (e){}   // (the shaders came through on WebGL 2: the strike is gone)
       // the ground's heights and the forest (map/, the view packs): until they are in, the land is a flat stand-in
       HG = true;   // the ground comes in packs round the boat as it goes (stream3d); until a pack is in, its land is a stand-in
-      stage = 'bygg'; try { BLD = await loadBuildings(); } catch (e){ console.error(e); BLD = null; } lap('bygg');
+      stage = 'bygg'; try { BLD = await loadBuildings(); } catch (e){ console.error(e); BLD = null; }
+      // the programs started ahead in initGL, read here and not in the first frames; before anything is built, so a context lost
+      // meanwhile takes nothing with it that the builders keep: made again at once when it is back, else webglcontextrestored does it
+      if (!await aheadRead()) return failed || gl.isContextLost() ? false : init();
+      lap('bygg');
       for (const [nm, f] of [['terreng', buildTerrain], ['kai', buildStatics], ['båt', buildBoat], ['skiff', buildSkiff], ['flagg', buildFlag], ['sjø', buildSea]]){ stage = nm; f(); lap(nm); }
       opt('wild', buildWild); opt('npc', buildNPC); opt('air', buildAir); opt('rescue', buildRescue); lap('liv');
       for (const [nm, f] of [['havn', buildHarbourFittings], ['fortøying', buildMooring], ['mottak', buildPlants], ['folk', buildPlantParts], ['bunkers', buildBunkers]]){ stage = nm; f(); lap(nm); }
