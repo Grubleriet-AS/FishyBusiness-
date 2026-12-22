@@ -9009,3 +9009,27 @@
 2026-12-20 20:09	codex/893-kystdogn-lokalt	297bc4e56+	driftsplan2test	FEIL	900	lite	alene	gikk ut på tid
 2026-12-20 21:55	HEAD	aee2b49	havplantest	OK	1275	lite	alene	
 2026-12-21 20:00	claude/quirky-cray-uovmi9	929f091+	romjultest	OK	158	lite	alene	
+2026-12-22 11:12	claude/serene-goldberg-0yyn7f	50dfd7f+	trip2	FEIL	142	lite	samtidig	avsluttet med kode 1
+2026-12-22 11:12	claude/serene-goldberg-0yyn7f	50dfd7f+	lybtest	OK	38	lite	samtidig	
+2026-12-22 11:12	claude/serene-goldberg-0yyn7f	50dfd7f+	fleet2test	OK	37	lite	samtidig	
+2026-12-22 11:12	claude/serene-goldberg-0yyn7f	50dfd7f+	fleet3test	OK	13	lite	samtidig	
+2026-12-22 11:15	claude/serene-goldberg-0yyn7f	50dfd7f+	mobtest	FEIL	215	lite	samtidig	FEIL 5a. under draget: en hang seg fast ved haleren, den andre stoppet den med nødstoppen, nestenulykke i dagboka  []
+2026-12-22 11:36	claude/serene-goldberg-0yyn7f	ba8ab55	colregtest	OK	739	lite	samtidig	
+2026-12-22 11:36	claude/serene-goldberg-0yyn7f	ba8ab55	autonavtest	OK	55	lite	samtidig	
+2026-12-22 11:36	claude/serene-goldberg-0yyn7f	ba8ab55	utryggtest	OK	19	lite	samtidig	
+2026-12-22 11:36	claude/serene-goldberg-0yyn7f	ba8ab55	hvorfortest	OK	116	lite	samtidig	
+2026-12-22 11:36	claude/serene-goldberg-0yyn7f	ba8ab55	stedertest	OK	10	lite	samtidig	
+2026-12-22 11:36	claude/serene-goldberg-0yyn7f	ba8ab55	harbourtest	OK	11	lite	samtidig	
+2026-12-22 11:36	claude/serene-goldberg-0yyn7f	ba8ab55	r4test	OK	11	lite	samtidig	
+2026-12-22 11:36	claude/serene-goldberg-0yyn7f	ba8ab55	rutestopp	OK	10	lite	samtidig	
+2026-12-22 11:36	claude/serene-goldberg-0yyn7f	ba8ab55	wpchiptest	OK	13	lite	samtidig	
+2026-12-22 11:36	claude/serene-goldberg-0yyn7f	ba8ab55	navntest	OK	21	lite	samtidig	
+2026-12-22 11:38	claude/serene-goldberg-0yyn7f	ba8ab55+	driftsplan2test	OK	109	lite	alene	
+2026-12-22 11:39	claude/serene-goldberg-0yyn7f	ba8ab55+	routetest	OK	49	lite	alene	
+2026-12-22 13:35	claude/serene-goldberg-0yyn7f	54ff2c669+	stedertest	OK	14	lite	samtidig	
+2026-12-22 13:35	claude/serene-goldberg-0yyn7f	54ff2c669+	harbourtest	OK	15	lite	samtidig	
+2026-12-22 13:36	claude/serene-goldberg-0yyn7f	54ff2c669+	wpchiptest	OK	10	lite	samtidig	
+2026-12-22 13:36	claude/serene-goldberg-0yyn7f	54ff2c669+	rutestopp	OK	7	lite	samtidig	
+2026-12-22 13:36	claude/serene-goldberg-0yyn7f	54ff2c669+	autonavtest	OK	32	lite	samtidig	
+2026-12-22 13:46	claude/serene-goldberg-0yyn7f	54ff2c669+	routetest	OK	44	lite	alene	
+2026-12-22 13:46	claude/serene-goldberg-0yyn7f	54ff2c669+	driftsplan2test	FEIL	86	lite	alene	FEIL S2 three strings stand at the end, and the catch was landed on day 2 and 3 [[['g2', 6], ['g3', 6]], [('2028-03-06', 9), ('2028-03-07', 243), ('2028-03-08',
