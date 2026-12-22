@@ -75,8 +75,9 @@ const julDato = (d, lang) => { const t = new Date(d + 'T12:00:00Z'), dn = t.getU
   return lang === 'en' ? dn + (m === 11 ? ' Dec' : ' Jan') : dn + '.' + (m + 1) + '.'; };
 // ---- the Christmas flag (steg 271): the account's when JUL.flagg hatches are opened. The server counts and gives it (an entitlement,
 // supabase/migrations/20261222100000_juleflagg.sql), and the game hears of it with what the account owns: shop_state's owned at the
-// claim after a hatch, tm_hello's at the start. With no cloud the game gives it itself, as it gives the hatches' gifts ----
-const JUL_FLAGG = 'kyst_jul_flagg';
+// claim after a hatch, tm_hello's at the start. Nothing of it is saved with the game: with no cloud it is the player's when the
+// calendar's own hatches say so (julFlaggLokal, asked by the paint shop's owned) ----
+const julFlaggLokal = k => k === 'julflagg' && !CLOUD.on && !julFlagg(julApnet(), julDag(worldNow())).mangler;
 let JULPIC = null; const julFlaggPic = () => { if (!JULPIC){ const cv = document.createElement('canvas'); cv.width = 128; cv.height = 60; flagCanvas(cv, 'JUL', 'vimpel'); JULPIC = cv.toDataURL(); } return JULPIC; };
 const julFlaggHar = () => typeof PAINT !== 'undefined' && PAINT.owned('julflagg');
 // the calendar's line about the flag: yours, how many hatches are missing, or nothing when the days left cannot give it
@@ -88,11 +89,9 @@ function julFlaggLinje(ap, d){
     'Open ' + JUL.flagg + ' hatches and the Christmas flag is yours: a pennant for the boat, which the others at sea see. ' + (F.mangler === 1 ? 'One hatch to go.' : F.mangler + ' hatches to go.'));
   return t ? '<p class="jul-flagg' + (har ? ' har' : '') + '"><img alt="" src="' + julFlaggPic() + '"><span>' + t + '</span></p>' : '';
 }
-// said once on this device when the flag is the account's, whichever way it came (the sixth hatch, or six opened before it was
-// released): in Meldinger, and a line on the screen. Not during the first trip's guide
+// said when the hatch just opened made the flag the account's (julApne: not hers before it, hers after): in Meldinger, and a line on
+// the screen. Nothing is stored for it: an account that has the flag already is told by the calendar's card and the paint shop
 function julFlaggSi(){
-  if (!julFlaggHar() || !S.intro || (typeof tutOn === 'function' && tutOn())) return;
-  try { if (localStorage.getItem(JUL_FLAGG)) return; localStorage.setItem(JUL_FLAGG, '1'); } catch (e){ return; }
   msg(gameName(S.lang), 'Du har åpnet ' + JUL.flagg + ' luker i romjulskalenderen, og juleflagget er ditt. Det er en vimpel som du heiser i Malerverkstedet på verftet, på alle båtene dine, og de andre på sjøen ser den.',
     'You have opened ' + JUL.flagg + ' hatches in the Christmas calendar, and the Christmas flag is yours. It is a pennant that you hoist in the paint shop at the yard, on all your boats, and the others at sea see it.');
   toast(tilbudL('Juleflagget er ditt! Du finner det i Malerverkstedet.', 'The Christmas flag is yours! You find it in the paint shop.'));
@@ -103,14 +102,14 @@ async function julApne(){
   const l = julVenter(); if (!l || TILBUD.busy) return;
   if (typeof isGuest === 'function' && isGuest()){ guestAsk('jul'); return; }
   const L = tilbudL, draw = () => { if (typeof PHONE !== 'undefined' && PHONE.isOpen()) PHONE.render(); };
+  const har0 = julFlaggHar();
   if (!CLOUD.on){
     const a = julApnet(); a.push(l.d); try { localStorage.setItem(JUL_KEY, JSON.stringify(a)); } catch (e){}
     SHOP.rc = []; shopGive({id:'jul' + l.d, product:l.p, data:Object.assign({comp:true, jul:l.d}, l.gi)}); save();
-    if (!julFlagg(a, l.d).mangler && !julFlaggHar()){ giveCos('julflagg'); save(); }
-    if (SHOP.rc.length) shopThanks(SHOP.rc); julFlaggSi(); draw(); return; }
+    if (SHOP.rc.length) shopThanks(SHOP.rc); if (!har0 && julFlaggHar()) julFlaggSi(); draw(); return; }
   TILBUD.busy = true; draw();
   try { const r = await cloudRpc('jul_luke', {});
-    if (r && r.ok){ if (!TILBUD.luker.includes(r.dag)) TILBUD.luker.push(r.dag); if (typeof cloudEv === 'function') cloudEv('jul_luke', {d:r.dag}); await shopClaim(); julFlaggSi(); }
+    if (r && r.ok){ if (!TILBUD.luker.includes(r.dag)) TILBUD.luker.push(r.dag); if (typeof cloudEv === 'function') cloudEv('jul_luke', {d:r.dag}); await shopClaim(); if (!har0 && julFlaggHar()) julFlaggSi(); }
     else if (r && r.why === 'open'){ if (!TILBUD.luker.includes(l.d)) TILBUD.luker.push(l.d); toast(L('Dagens luke er alt åpnet.', 'Today\'s hatch is opened already.')); tilbudAsk(); }
     else if (r && r.why === 'guest') guestAsk('jul');
     else { toast(L('Luka kan ikke åpnes akkurat nå.', 'The hatch cannot be opened just now.')); tilbudAsk(); } }
@@ -151,6 +150,6 @@ function julVindu(){
 function tilbudTick(){
   if (typeof S === 'undefined' || !S || !S.boat) return;
   if (CLOUD.on && CLOUD.user && TILBUD.srv !== false && Date.now() - TILBUD.at > 10 * 60000 && document.visibilityState === 'visible'){ TILBUD.at = Date.now() - 10 * 60000 + 20000; tilbudAsk(); }   // (a failed ask is tried again in 20 s)
-  julVindu(); julFlaggSi();
+  julVindu();
 }
 setInterval(tilbudTick, 4000);

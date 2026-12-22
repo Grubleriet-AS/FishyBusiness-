@@ -4453,7 +4453,7 @@ THE SHOP (05.10.2026; supabase/migrations/20261006040000_shop.sql, supabase/func
   - 514 `shopVerify(sid)`
   - 526 `shopStart()`
 
-## `src/js/ui/10ia-romjul.js` (157 linjer)
+## `src/js/ui/10ia-romjul.js` (156 linjer)
 
 Romjula 2026 (Jonas 21.12.2026, docs/planer/romjul.md; steg 270): the calendar's window and card, the starter pack's and the
 
@@ -4471,23 +4471,23 @@ Romjula 2026 (Jonas 21.12.2026, docs/planer/romjul.md; steg 270): the calendar's
   - 71 `julVenter()`
   - 73 `julForst()`
 - **76** the Christmas flag (steg 271): the account's when JUL.flagg hatches are opened. The server counts and gives it (an entitlement,
-  - 83 `julFlaggLinje(ap, d)`
-  - 93 `julFlaggSi()`
-  - 102 `julApne()`
-  - 121 `julKort()`
-  - 134 `julVindu()`
-  - 151 `tilbudTick()`
+  - 84 `julFlaggLinje(ap, d)`
+  - 94 `julFlaggSi()`
+  - 101 `julApne()`
+  - 120 `julKort()`
+  - 133 `julVindu()`
+  - 150 `tilbudTick()`
 
-## `src/js/ui/10j-paint.js` (287 linjer)
+## `src/js/ui/10j-paint.js` (290 linjer)
 
 THE PAINT SHOP (Malerverkstedet; Jonas 06.10.2026, docs/engasjement.md): a button of its own under Verft. Your own boat lies
 
 - **1** THE PAINT SHOP (Malerverkstedet; Jonas 06.10.2026, docs/engasjement.md): a button of its own under Verft. Your own boat lies
-  - 241 `logoSet(L)`
-  - 249 `logoCheck()`
-  - 260 `cosSrv(owned)`
-  - 266 `giveCos(k)`
-  - 282 `regSet(n)`
+  - 244 `logoSet(L)`
+  - 252 `logoCheck()`
+  - 263 `cosSrv(owned)`
+  - 269 `giveCos(k)`
+  - 285 `regSet(n)`
 
 ## `src/js/ui/10q-buymoment.js` (44 linjer)
 

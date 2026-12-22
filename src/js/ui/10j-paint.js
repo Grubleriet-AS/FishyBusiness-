@@ -55,7 +55,10 @@ var PAINT = (() => {
   // a chosen ink that would not read against the paint under some of the boat's names (and is lettered white or black there)
   const inkWeak = (b, n) => n.c !== 'auto' && namePlaces(b.type).some(p => contrastOf(inkRGB(n.c), placeRGB(b.type, p, hullLiv(b))) < NAMEMIN);
   const zoneCost = b => ZONES.filter(z => zoneOk(b, z[0]) && (pre[z[0]] || 'orig') !== curZ(b, z[0])).length * price(b);
-  const owned = k => !!((S.cos && S.cos[k]) || (typeof CLOUD !== 'undefined' && (CLOUD.owned || []).includes('des_' + k)));
+  // a thing that is won and not sold (COSWON: the Christmas flag) is never in the save: it is the account's entitlement, told by the
+  // server (CLOUD.owned), or with no cloud what the calendar's own hatches say (ui/10ia-romjul.js julFlaggLokal)
+  const owned = k => COSWON.includes(k) ? !!((typeof CLOUD !== 'undefined' && (CLOUD.owned || []).includes('des_' + k)) || (typeof julFlaggLokal === 'function' && julFlaggLokal(k)))
+    : !!((S.cos && S.cos[k]) || (typeof CLOUD !== 'undefined' && (CLOUD.owned || []).includes('des_' + k)));
   const css = e => e && e[3] ? 'rgb(' + e[3].map(v => Math.round(v * 255)).join(',') + ')' : '';
   const copy = x => { const o = JSON.parse(JSON.stringify(x || {})); o.d = o.d || {}; return o; };
   // a partner's design (core/09l-sponsor.js spPaints, steg 44): free, marked «Samarbeid», looks only. It is worn over the boat's own
@@ -258,14 +261,14 @@ async function logoCheck(){
 // of chapter 3, is not here: it stays in the save. Paint already on a boat is only seen on this device: the others see what the
 // account owns, Ø6 funn 5)
 function cosSrv(owned){
-  const c = {}; for (const id of owned || []) if (typeof id === 'string' && id.slice(0, 4) === 'des_' && (COS.includes(id.slice(4)) || COSWON.includes(id.slice(4)))) c[id.slice(4)] = 1;   // (what is sold, and what is won: the Christmas flag)
+  const c = {}; for (const id of owned || []) if (typeof id === 'string' && id.slice(0, 4) === 'des_' && COS.includes(id.slice(4))) c[id.slice(4)] = 1;
   S.cos = c;
 }
 // a design is yours (the shop's grant, ui/10i-shop.js shopGive, or a test): on every boat from now on, and on this one at once if it was
 // being tried when it was bought
 function giveCos(k){
-  if (typeof CLOUD !== 'undefined' && CLOUD.on && Array.isArray(CLOUD.owned) && (COS.includes(k) || COSWON.includes(k)) && !CLOUD.owned.includes('des_' + k)) CLOUD.owned.push('des_' + k);   // (the account's own list too, until the server is asked again)
-  if (!COS.includes(k) && !COSWON.includes(k)) return null; S.cos = Object.assign({}, S.cos, {[k]:1});
+  if (typeof CLOUD !== 'undefined' && CLOUD.on && Array.isArray(CLOUD.owned) && COS.includes(k) && !CLOUD.owned.includes('des_' + k)) CLOUD.owned.push('des_' + k);   // (the account's own list too, until the server is asked again)
+  if (!COS.includes(k)) return null; S.cos = Object.assign({}, S.cos, {[k]:1});
   const want = S.cosWant && S.cosWant[k], b = S.boat; if (S.cosWant) delete S.cosWant[k];
   if (want && k === 'reg') regSet(want);
   else if (k === 'logo' && want){ logoSet(want); const lf = S.cosWant && S.cosWant.logoFlag; if (lf){ b.liv = Object.assign({}, b.liv, {flag:lf}); delete S.cosWant.logoFlag; } }
