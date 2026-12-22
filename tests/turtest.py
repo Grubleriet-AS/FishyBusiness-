@@ -5,8 +5,8 @@ open boat's sheltered water); an order to a far plant, freight in the hold, lost
 to the end and pay; a deadline passed ends the mission; at a long departure the time it takes is told and now and then the engine is
 mentioned (at most once in 20 real hours, never with trim on, never to a guest); the Oppdrag app shows the board and the chart rings
 the places. Prints OK or FEIL per check."""
-from _env import GAME, boot
-import asyncio, json
+from _env import GAME, OUT, boot
+import asyncio, json, os
 from playwright.async_api import async_playwright
 
 
@@ -403,6 +403,49 @@ async def main():
               'the measuring board: «Senere» while the word shows closes it for good, and a station sent once is paid once (no board comes back with a second «Send»)', [mb.get('shut'), mb.get('stays'), mb.get('after'), mb.get('nev'), mb.get('doneN'), mb.get('kr'), mb.get('pay')])
         check(not mb.get('none') and e.get('err') == 1.07 and e.get('klo') == [2, 1.45] and e.get('rund') == [1, 0.3] and e.get('taps') == 5 and e.get('drag') == 1 and e.get('w', 0) > 100 and mb['idOk'] and mb['keys'],
               'the measuring board: the station sends its miss as an event with its id, by tail, with the taps and the drags of all its openings, and nothing new is kept in the mission', [e, mb.get('idOk'), mb.get('keys')])
+        # One ordinary freight slot. The label follows the accepted cargo across a save and the end of the event.
+        await pg.close()
+        pg = await br.new_page(viewport={'width': 412, 'height': 880})
+        pg.on('pageerror', lambda e: errs.append(str(e)))
+        await boot(pg)
+        await pg.evaluate("""() => {
+          JUL.off = false; JUL.from = worldNow() - 60000; JUL.until = worldNow() + 120000;
+          const T = turEnsure(true), q = PORTS.find(p => p.id !== S.boat.port);
+          T.slots = 1; T.board = [{id:++T.seq, k:'frakt', cls:'kort', from:S.boat.port, to:q.id, p:q.p,
+            nm:16, h:2, hTot:30, kg:25, what:['ved','firewood'], base:2000, pay:2000, until:S.t+1440}];
+          window.__post = []; window.cloudEv = (k, d) => { if (k.startsWith('tur_') && d.jul) __post.push(k); };
+          PHONE.show(true); PHONE.open('ordl');
+        }""")
+        for lang, w, h in [('no', 800, 1280), ('en', 1280, 800)]:
+            await pg.set_viewport_size({'width': w, 'height': h})
+            await pg.wait_for_timeout(350)  # let the phone slide into place
+            card = await pg.evaluate("""lang => {
+              S.lang = lang; PHONE.render(); const e = document.querySelector('.tur-jul');
+              if (!e) return {};
+              e.scrollIntoView({block:'center'});
+              return {text:e.innerText, fits:e.scrollWidth <= e.clientWidth + 1};
+            }""", lang)
+            word = 'Kystens julepost' if lang == 'no' else 'Coastal Christmas mail'
+            check(word in card.get('text', '') and card['fits'], 'Christmas freight card ' + lang, card)
+            await pg.screenshot(path=os.path.join(OUT, f'julepost-{lang}.png'))
+        post = await pg.evaluate("""() => {
+          const T = turState(), m = T.board[0], n = T.board.length;
+          m.kg = cargoRoom() + 1;
+          const full = !!turTake(m.id) && m.what[0] === 'ved' && !m.jul;
+          m.kg = 25; const pay = turFinal(m); turTake(m.id);
+          const load = m.jul && S.cargo.some(c => c.tur === m.id && c.no === m.what[0] && c.en === m.what[1]);
+          S.turer = JSON.parse(JSON.stringify(T)); JUL.until = worldNow() - 1; PHONE.render();
+          const saved = document.querySelector('.tur-jul')?.innerText.includes(m.what[1]);
+          S.ledger = []; const vid = S.cur; S.cur = 'other'; turDock(m.to); S.cur = vid;
+          const aboard = S.cargo.some(c => c.tur === m.id) && S.ledger.length === 0;
+          turDock(m.to); turDock(m.to);
+          const fresh = turState(), other = {...m, id:++fresh.seq, what:['ved','firewood']}; delete other.jul;
+          fresh.board = [other]; JUL.until = worldNow() + 60000; turTake(other.id); turDrop(other.id);
+          return {full, n, load, saved, aboard, due:m.due - m.t0, pay, paid:S.ledger.filter(x => x.p.oppdrag).map(x => x.p.oppdrag),
+            gone:!S.cargo.some(c => c.tur === m.id), events:__post};
+        }""")
+        check(all(post.get(k) for k in ['full','load','saved','gone','aboard']) and post['n'] == 1 and post['due'] == 1800 and
+              post['paid'] == [post['pay']] and post['events'] == ['tur_show','tur_take','tur_done','tur_take','tur_fail'], 'Christmas freight delivered once after closing', post)
         check(errs == [], 'sidefeil', errs[:3])
         await br.close()
 

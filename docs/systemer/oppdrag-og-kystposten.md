@@ -4,6 +4,16 @@
 
 ## 4.26 Turoppdrag fra der du er (07.10.2026)
 
+### Kystens julepost (steg 273, 22.12.2026)
+
+Jonas 22.12.2026 «Jeg mener oppdrag i dag i stor grad er kontekstuelle og allerede har mekanikken som skal stimulere salg.» Derfor velger `turJulepost` den første egnede vanlige frakten i tavlas lagrede rekkefølge. `turPage` viser den på vanlig plass etter omvei. Ingen nye oppdrag, ingen ekstra påfyll, ingen endring av rute, vekt, frist eller betaling. Førsteoppdrag, kjeder, egne bestillinger og kappløp beholder innholdet sitt.
+
+Fra 24.12.2026 til og med 1.1.2027 norsk tid gir `julOn(worldNow())` julepost, julegaver eller julemat, de to siste dagene nyttårspakker. Forhåndsvisningen er en kopi. Ved godkjenning etter plasskontrollen lagrer `turTake` varen på begge språk i `m.what` og setter `m.jul = 1`. Eldre turer uten feltet virker som før. Etter stenging vises vanlige varer på tavla. Avtalte turer beholder julelasten også gjennom lagring, lasting og levering.
+
+`tur_show` får `jul:1` og `jul_id` når tavla viser julepost. `T.shown` skiller en endret julevisning fra gjentatt åpning. `tur_take`, `tur_done` og `tur_fail` får `jul:1` for selve turen. `cloudFlush` sender med feltet i vanlig `tm_batch` for spillere som samtykker. En tavlevisning sier ingenting om spilleren rullet fram til kortet. Se `tests/turtest.py` og `tests/unit/romjul273.test.mjs`.
+
+### Den vanlige tavla
+
 Punkt 4 i `docs/engasjement.md`. Jonas: en blanding av korte og lange oppdrag ut fra der spilleren er. De lange skal friste til trim, gi god belønning og alltid kunne nås uten. Kjernen ligger i `core/09g-turer.js`, skjermen i `ui/05f-turer.js` og testen i `tests/turtest.py`.
 
 - **Tavla** (`turEnsure`, `turMake`) lages fra der båten er (`turHere`). En ny tavle kommer hver spillmorgen, når båten har flyttet seg mer enn 20 nm (`TUR.move`), og når tavla er tom.

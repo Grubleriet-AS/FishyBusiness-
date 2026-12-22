@@ -153,6 +153,48 @@ async def main():
         print(ok(r['noLag'] and r['noLagLast'] == [True, 2, True] and r['noLagReg'] and r['noLagClaim'] == 4400), 'a player in no lag sees the leaderboard with the same choices of week and part of the coast, and fetches a prize from the lag she has left', [r['noLag'], r['noLagLast'], r['noLagReg'], r['noLagClaim']])
         print(ok(r['chip']), 'the AIS card of a player in a lag has the lag\'s place this week', r['chipTxt'])
         print(ok(r['story']), 'Kystposten\'s story of the fiskarlag of the week has the lag\'s name (signs that could be code taken out) and no player\'s; an unknown part of the coast or no name gives no story')
+        # Romjulskampen is drawn from this club's server week. Compare all the ordinary steps with and without it.
+        await pg.close()
+        pg = await br.new_page(viewport={'width': 412, 'height': 880})
+        pg.on('pageerror', lambda e: errs.append(str(e)))
+        await boot(pg, GAME)
+        await pg.evaluate(MOCK)
+        await pg.evaluate("""async () => {
+          CLOUD.on = true; CLOUD.user = {id:'user_x'}; S.lgSeen = {hint:1}; S.lgPaid = {}; JUL.off = false;
+          const from = Date.UTC(2026,11,28,5)/1000, to = Date.UTC(2027,0,3,19)/1000;
+          Object.assign(__DB.A, {w:51, from, to, now:from});
+          Object.assign(__DB.A.uke, {pts:199, gp:0, step:0});
+          PHONE.show(true); PHONE.open('lag'); await __sync();
+        }""")
+        for lang, w, h in [('no', 800, 1280), ('en', 1280, 800)]:
+            await pg.set_viewport_size({'width': w, 'height': h})
+            await pg.wait_for_timeout(350)  # let the phone slide into place
+            for gp in [0, 1]:
+                card = await pg.evaluate("""([lang, gp]) => {
+                  S.lang = lang; LAG2._G.av.d.uke.gp = gp; PHONE.render();
+                  const e = document.querySelector('.lg-jul'); if (!e) return {};
+                  e.scrollIntoView({block:'center'});
+                  return {text:e.innerText, art:!!e.querySelector('svg'), fits:e.scrollWidth <= e.clientWidth + 1};
+                }""", [lang, gp])
+                word = ('låst opp' if gp else '1 poeng') if lang == 'no' else ('unlocked' if gp else '1 more point')
+                print(ok(word in card.get('text', '') and card['art'] == bool(gp) and card['fits']), 'holiday goal with 199 points and', gp, 'gift point', lang, card)
+                await pg.screenshot(path=os.path.join(OUT, f'romjulslag-{lang}-{gp}.png'))
+        holiday = await pg.evaluate("""() => {
+          const G = LAG2._G, A = G.av.d, U = A.uke, cash = S.cash;
+          const plain = () => { PHONE.render(); const c = document.querySelector('.lg-uke').cloneNode(true);
+            c.querySelector('.lg-jul')?.remove(); return c.innerHTML; };
+          A.now = Date.UTC(2027,0,2)/1000; U.gp = 0;
+          const same = [200,299,300,800,1500].every(p => {
+            U.pts = p; U.step = U.steps.filter(n => n <= p).length; JUL.off = true; const c = plain(); JUL.off = false;
+            return c === plain() && !!document.querySelector('.lg-jul svg');
+          });
+          const visible = () => { PHONE.render(); return !!document.querySelector('.lg-jul'); };
+          A.now = A.to - 1; G.av.received = Date.now() - 2000; const ended = !visible();
+          A.now = A.from; const before = visible(); CLOUD.user.id = 'user_y'; const account = !visible();
+          CLOUD.user.id = 'user_x'; G.lagId++; const changed = !visible();
+          return {same, ended, before, account, changed, cash:S.cash === cash};
+        }""")
+        print(ok(all(holiday.values())), 'ordinary steps, cash, closing time and switching clubs', holiday)
         print('errors:', errs[:3]); await br.close()
 
 asyncio.run(main())

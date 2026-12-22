@@ -1309,6 +1309,8 @@ body.v3d #compass3d{width:min(440px,54vw,calc(100vw - 2 * (var(--hudW,176px) + 2
 /* Turoppdrag in the Oppdrag app (ui/05f-turer.js) */
 .tur-sec{margin:10px 2px 4px}.tur-n{margin:0 2px 8px}
 .ph-card.tur{border-left:4px solid var(--m-ok,#2e7d4f)}.ph-card.tur.mid{border-left-color:var(--m-warn,#c9971c)}.ph-card.tur.lang{border-left-color:var(--m-bad,#b8402f)}.ph-card.tur.sesong{border-left-color:var(--m-link,#1f4e79)}
+.tur-jul .tur-h{flex-wrap:wrap}.tur-jul .tur-h small{opacity:1;font-weight:700}
+.tur-jul .tur-h small::before{content:"";display:inline-block;width:19px;height:13px;margin-right:6px;vertical-align:-1px;border-radius:2px;background:linear-gradient(33deg,transparent 47%,#fff 48% 53%,transparent 54%) left top/51% 75% no-repeat,linear-gradient(-33deg,transparent 47%,#fff 48% 53%,transparent 54%) right top/51% 75% no-repeat,#b83e38}
 .tur-h{display:flex;align-items:center;gap:8px;margin-bottom:2px}.tur-h small{opacity:.7}
 .tur-c{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;padding:2px 7px;border-radius:9px;background:#2e7d4f;color:#fff}
 .tur.mid .tur-c{background:#c9971c}.tur.lang .tur-c{background:#b8402f}.tur.sesong .tur-c{background:#1f4e79}
@@ -1475,6 +1477,8 @@ body.vplot .depc{display:none}
 .ph-btn.lg-kvb{min-height:48px} .papc>.ph-btn.lg-kvb{margin:6px 6px 0 12px} .ph-appv .ph-card.lg-kv{border-left:4px solid #a8432f} .lg-kvf{color:#e08a76;font-size:13px}
 .ais-halo.lagm{fill:none;opacity:1} .ais-halo.lagm0{fill:none;stroke:#06121a;opacity:.7} #map.plot .ais-halo.lagm0{stroke:#eef4f7;opacity:.9}
 /* the lag's week and the leaderboard of the lags (Fiskarlag 2 FL4): the bar with the three steps, and the list */
+.lg-jul{background:#10364b;color:#f3fafc;border-radius:9px;margin:8px 0 12px;overflow:hidden;font-size:14px;line-height:1.35}
+.lg-jul svg{display:block;width:100%;height:auto}.lg-jul>div{padding:8px 10px}.lg-jul b{color:#ffe19c}
 .lg-uke{border-left:4px solid var(--m-link,#4f9bc4)} .lg-uke p{margin:6px 0;font-size:15px} .lg-ubar{position:relative;height:14px;overflow:visible;margin:10px 0 2px} .lg-ubar div{border-radius:7px}
 .lg-ubar i{position:absolute;top:-3px;width:2px;height:20px;background:var(--m-ink,#dfe8ee);opacity:.75;margin-left:-1px}
 .lg-ustep{position:relative;height:20px;font:600 13px var(--sans)} .lg-ustep span{position:absolute;transform:translateX(-50%);opacity:.75;white-space:nowrap} .lg-ustep span:last-child{transform:translateX(-100%)} .lg-ustep span.on{opacity:1;color:var(--m-ok,#2e9d5f)}
