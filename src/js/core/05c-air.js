@@ -178,6 +178,24 @@ function julaVed(ms, a, b, L = 10){
   const r = (JULP.r + L / 2) / 1000, dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy;
   return julaPakker(ms, b, r + Math.sqrt(l2)).find(q => { if (ms < q.land) return false; const u = l2 ? clamp(((q.p.x - a.x) * dx + (q.p.y - a.y) * dy) / l2, 0, 1) : 0; return dist(q.p, {x:a.x + dx * u, y:a.y + dy * u}) <= r; }) || null;
 }
+// the first one on a way sailed through the points W (km), leg by leg in bits of 10 km (a bit asks only for the cells round it), or null
+function julaPaa(ms, W, L){
+  if (W.length < 2) return W.length ? julaVed(ms, W[0], W[0], L) : null;
+  for (let i = 1; i < W.length; i++){ const a = W[i - 1], b = W[i], n = Math.max(1, Math.ceil(dist(a, b) / 10)), at = u => ({x:a.x + (b.x - a.x) * u, y:a.y + (b.y - a.y) * u});
+    for (let k = 0; k < n; k++){ const q = julaVed(ms, at(k / n), at((k + 1) / n), L); if (q) return q; } }
+  return null;
+}
+// where the boat has been since a = {v: the vessel, x, y, wps, idx: her route and the next point on it then}, taken a moment ago: through the points of
+// the route she has passed since (one or two of them, or after a hop, 06j-hopp.js, all up to its stop, as if she had sailed there) to where she is.
+// Passed: the plan's own index has gone on, or the route is over and she is moored in its harbour or lies at the point last put in her track (arrive),
+// so a route broken off has given nothing. Another vessel, or a boat moved by hand: only where she is
+const julaFra = p => { const pl = S.boat.status === 'sailing' && S.plan; return {v:S.cur, x:p.x, y:p.y, wps:pl && pl.wps, idx:pl ? pl.idx : 0}; };
+function julaVei(a, p){
+  if (!a || a.v !== S.cur) return [p]; const b = S.boat, W = a.wps || [], T = (S.trail || [])[(S.trail || []).length - 1]; let k = -1;
+  if (S.plan && S.plan.wps === W){ k = S.plan.idx - 1; if (k < a.idx) return [a, p]; }   // (on the same leg still, however far)
+  else k = W.findIndex((w, i) => i >= a.idx && (b.status === 'port' ? !!w.port && w.port === b.port : !!T && dist(w, T) < 0.001 && dist(w, p) < 0.05));
+  return k >= a.idx ? [a, ...W.slice(a.idx, k + 1), p] : dist(a, p) < 2 ? [a, p] : [p];
+}
 // what is in it: ice, bait or fuel, of what there is room for aboard (a fifth of the ice bin, 15 kg of bait, a tenth of the tank, and never more
 // than a small boat can use); gingerbread when nothing has room. Drawn from the key, so opening it again gives the same. {k, n, bait, t:[no, en]}
 function julaGave(key){
@@ -194,9 +212,10 @@ function julaGi(g){
   const b = S.boat; if (g.k === 'is') b.ice = Math.min(BOAT.iceCap, (b.ice || 0) + g.n); else if (g.k === 'diesel') fuelAdd(b, Math.min(g.n, BOAT.fuelCap - (b.fuel || 0)), 0);
   else if (g.k === 'agn'){ const B = baitOf(S.pgear); B[g.bait] = (B[g.bait] || 0) + g.n; } return g;
 }
-// a parcel taken aboard: the gift, or null when it is gone already or the trip's three are taken
-function julaTa(q){
-  const got = julaHar(q.i).slice(); if (got.includes(q.id) || got.length >= JULP.max || q.i !== julaTur()) return null;
+// a parcel taken aboard at ms (the time away is played in minute by minute, as it was then): the gift, or null when it is gone already, the trip's
+// three are taken or a later trip's are out
+function julaTa(q, ms = julaMs()){
+  const got = julaHar(q.i).slice(); if (got.includes(q.id) || got.length >= JULP.max || q.i !== julaTur(ms) || (S.jul || {}).i > q.i) return null;
   got.push(q.id); Object.assign(julaSt(), {i:q.i, p:got}); return julaGi(julaGave('jp' + q.id));
 }
 // Santa's helper, the nisse: in every harbour (a unit's place id at p, km) one hides, at a new place each Norwegian day: on a roof, on the quay or at the

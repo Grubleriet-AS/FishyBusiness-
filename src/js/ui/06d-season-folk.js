@@ -81,20 +81,25 @@ const FOLKAPP = (() => {
 // Christmas (steg 277; core/05c-air.js JULA_VHF): the coast radio's two messages on Christmas Eve, said once by a page that is open then
 { let last = NaN; setInterval(() => { try { if (!SIMREADY) return; const now = julaMs(); if (!tutOn()) for (const q of julaVhf(last, now)) radio(q[2], q[3]); last = now; JULUI.tick(now); } catch (e){ console.warn('jul', e); } }, 1000); }
 // The parcels and the nisse (steg 296; core/05c-air.js JULP): once a second the boat's way since the last one is held against the parcels near her, and
-// the one she has come to is taken aboard; the radio says once a trip that there are parcels in the sea, and once a day where the nisse has been
+// the one she has come to is taken aboard, and so is it for all the game plays (minutt, 08-actions.js tick and simMin), the time away too; the radio says once a trip that there are parcels in the sea, and once a day where the nisse has been
 // seen when she is by a harbour. The parcels on the chart (svg, tap: 03-map.js), and the tap on the nisse in the 3D view (found: view3d/22-docks-air.js)
 const JULUI = (() => {
   const L = (no, en) => S.lang === 'no' ? no : en, TALL = [['første', 'first'], ['andre', 'second'], ['tredje', 'third'], ['fjerde', 'fourth'], ['femte', 'fifth'], ['sjette', 'sixth'], ['sjuende', 'seventh'], ['åttende', 'eighth'], ['niende', 'ninth'], ['tiende', 'tenth'], ['ellevte', 'eleventh'], ['tolvte', 'twelfth'], ['trettende', 'thirteenth']];
   const PAPIR = [['#c8232c', '#f2c14e'], ['#1f7a4a', '#f4f1e6'], ['#f0b429', '#b3202a']];
-  let at = null, atMs = 0, sagt = -1e9;
+  let at = null, sagt = -1e9;
   // (a page that does not have the game takes nothing and says nothing)
   const held = () => tutOn() || typeof TAB !== 'undefined' && (TAB.held || TAB.lost || TAB.wait), here = () => S.boat.status === 'port' ? quayPos(S.boat) : livePose().p;
   const navn = id => { const p = portById(id); return p ? p.place || p.name : ''; };
   const si = (now, no, en) => { sagt = now; radio(no, en); save(); };
+  // those on the way W, one after the other (at most JULP.max: ta says no then)
+  function samle(ms, W){ const L = BOAT.len || (VESSELS[S.boat.type] || {}).len || 10; for (let n = 0; n < JULP.max; n++){ const q = julaPaa(ms, W, L); if (!q || !ta(q, ms)) return; } }
+  // a stretch of the game played, a minute of the time away or a tick's: from (fra, before it) to where she is now; left: the minutes still to be played till
+  // now, so what lay in the sea is asked of the time it was then. The second's own look (tick, for a hop) begins again from here
+  const fra = () => !JULA.off && S && S.boat && S.boat.pos && S.boat.status !== 'port' ? julaFra(S.boat.pos) : null;
+  function minutt(a, left){ if (left > 1) at = null; if (!a || held()) return; const ms = julaMs() - Math.max(0, left) * 60000 / GAME_RATE; if (julaTur(ms) < 0 || !S.boat.pos) return; samle(ms, julaVei(a, S.boat.pos)); }
   function tick(now){
     if (!S || !S.boat || !julaOn(now) || held()){ at = null; return; }
-    const p = here(), a = at && now - atMs < 4000 && now >= atMs && dist(at, p) < 2 ? at : p; at = {x:p.x, y:p.y}; atMs = now;
-    const q = julaVed(now, a, p, BOAT.len || (VESSELS[S.boat.type] || {}).len || 10); if (q) ta(q);
+    const p = here(); samle(now, julaVei(at, p)); at = julaFra(p);
     if (now - sagt < 25000) return;
     const i = julaTur(now); if (i >= 0 && now >= JULA.trips[i].ms + (JULA.lead + JULP.spread) * 1000 && (S.jul || {}).r !== i && (S.jul || {}).i !== i){ julaSt().r = i;
       return si(now, 'Nissen har mistet pakker i sjøen langs hele kysten. Trykk på en i kartet, så går ruta dit, og du tar den om bord når du er framme.', 'Santa has dropped parcels in the sea along the whole coast. Tap one on the chart to set your route there, and you take it aboard when you arrive.'); }
@@ -105,10 +110,10 @@ const JULUI = (() => {
   }
   const fyr = f => /fyr/i.test(f[3]) ? f[3] : f[3] + ' fyr';
   const lyd = () => { try { SND.jingle(); } catch (e){} };
-  function ta(q){
-    const g = julaTa(q); if (!g) return; const n = julaHar(q.i).length; JULA.opp = {q, t0:performance.now()}; lyd();
+  function ta(q, ms){
+    const g = julaTa(q, ms), stille = awayQuiet(); if (!g) return false; const n = julaHar(q.i).length; if (!stille){ JULA.opp = {q, t0:performance.now()}; lyd(); }   // (the time away: only the log's line, as all else)
     const no = 'Pakke fra nissen: ' + g.t[0] + '. ' + (n < JULP.max ? 'Det er ' + n + ' av ' + JULP.max + '.' : 'Det var den siste av tre. Resten får ligge til de andre.'), en = 'A parcel from Santa: ' + g.t[1] + '. ' + (n < JULP.max ? 'That is ' + n + ' of ' + JULP.max + '.' : 'That was the last of three. The rest are for the others.');
-    log(no, en); toast('🎁 ' + L(no, en), 7000); if (typeof cloudEv === 'function') cloudEv('action', {app:'jul:pakke', i:q.i, n, k:g.k}); ferdig();
+    log(no, en); toast('🎁 ' + L(no, en), 7000); if (typeof cloudEv === 'function') cloudEv('action', {app:'jul:pakke', i:q.i, n, k:g.k}); if (!stille) ferdig(); return true;
   }
   // a tap on him: the first of the day gives the day's gift, and one more says where the next will be. True when it was for him
   function found(N){
@@ -124,5 +129,5 @@ const JULUI = (() => {
   function svg(u){ return pa().map(q => { const s = 7 * u, [a, b] = PAPIR[q.k], x = q.p.x - s, y = q.p.y - s; return '<g class="julpk"><rect x="' + x + '" y="' + y + '" width="' + 2 * s + '" height="' + 2 * s + '" rx="' + 1.5 * u + '" fill="' + a + '" stroke="#fff" stroke-width="' + 1.6 * u + '"/><path d="M' + q.p.x + ',' + y + 'v' + 2 * s + 'M' + x + ',' + q.p.y + 'h' + 2 * s + '" stroke="' + b + '" stroke-width="' + 2.6 * u + '" fill="none"/><path d="M' + q.p.x + ',' + y + 'l' + -4 * u + ',' + -4 * u + 'M' + q.p.x + ',' + y + 'l' + 4 * u + ',' + -4 * u + '" stroke="' + b + '" stroke-width="' + 2 * u + '" stroke-linecap="round" fill="none"/></g>'; }).join(''); }
   // the parcel a tap on the chart is on: the route's point is then set right at it
   const tap = (mp, r) => { let b = null, bd = r; for (const q of pa()){ const d = dist(q.p, mp); if (d < bd){ bd = d; b = q.p; } } return b; };
-  return {tick, svg, tap, found};
+  return {tick, fra, minutt, svg, tap, found};
 })();

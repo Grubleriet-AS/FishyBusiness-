@@ -95,6 +95,17 @@ export default function (t){
     set(K.BOAT.iceCap, K.BOAT.fuelCap); st.cash = 5000; const kr = st.cash, fu = b.fuel + (b.ice || 0) * 1e-9; let n = 0; for (const x of near.Bodo.concat(near.Bodo)) if (K.julaTa(x)) n++;
     t.eq(n, 3, 'høyst tre pakker per tur'); t.eq(st.jul.p.length, 3, 'og de tre står i lagringen'); t.eq(st.cash, kr, 'ingen penger'); t.ok(b.fuel + b.ice + Object.values(K.baitOf(st.pgear)).reduce((a, c) => a + c, 0) > fu, 'gaven er om bord');
     t.eq(K.julaPakker(after(0), p, 40).length, 0, 'etter tre er resten borte for deg'); t.ok(K.julaPakker(after(1), p, 40).length > 0, 'til neste tur'); t.ok(!K.julaTa(K.julaPakker(after(1), p, 40)[0]), 'en pakke fra en annen tur enn den som ligger ute, gis ikke'); J.at = null;
+    // the way she has been: straight on, along the points passed, after a hop, and nothing for a route broken off or another boat
+    { delete st.jul; const q0 = near.Bodo[0], q1 = near.Bodo[1], S0 = {plan:st.plan, trail:st.trail, status:b.status, port:b.port, pos:b.pos}, A = {x:q0.p.x - 9, y:q0.p.y}, E = {x:q1.p.x + 5, y:q1.p.y + 5}, W = [{...q0.p}, {...q1.p}, {...E, port:null}], N = W2 => W2.length;
+      const route = () => { st.plan = {wps:W, idx:0}; b.status = 'sailing'; b.port = null; st.trail = [{...A, port:null}]; return K.julaFra(A); };
+      let a = route(); t.eq(N(K.julaVei(a, {x:A.x + 0.3, y:A.y})), 2, 'rett fram siden sist'); t.eq(N(K.julaVei(a, {x:A.x + 5, y:A.y})), 2, 'også langt, på samme etappe'); st.plan = null; b.status = 'idle'; t.eq(N(K.julaVei(a, {x:A.x + 30, y:A.y})), 1, 'flyttet for hånd: bare der hun er');
+      a = route(); st.plan = null; b.status = 'idle'; t.eq(N(K.julaVei(a, A)), 2, 'ruta avbrutt: ingenting på veien videre'); t.eq(N(K.julaVei(a, E)), 1, 'heller ikke om hun flyttes til enden av den');
+      a = route(); st.plan = null; b.status = 'idle'; st.trail.push({...E, port:null}); const V = K.julaVei(a, E); t.eq(N(V), 5, 'hoppet til enden: hele ruta'); t.eq((K.julaPaa(after(0), V, 10) || {}).id, q0.id, 'og pakken på veien er med');
+      a = route(); W[2].port = 'finnsnes'; b.status = 'port'; b.port = 'finnsnes'; st.plan = null; t.eq(N(K.julaVei(a, {x:E.x + 0.1, y:E.y})), 5, 'hoppet i havn: hele ruta'); a = route(); st.plan.idx = 1; t.eq(N(K.julaVei(a, q0.p)), 3, 'et punkt passert: gjennom det');
+      a = route(); const cur = st.cur; st.cur = 'annen'; t.eq(N(K.julaVei(a, E)), 1, 'en annen båt i flåten: bare der den er'); st.cur = cur;
+      t.eq(K.julaPaa(after(0), [A, {x:A.x, y:A.y + 0.1}], 10), null, 'ingenting der det ikke ligger noe');
+      delete st.jul; J.at = after(1); J.at0 = Date.now(); t.ok(!K.julaTa(q0) && K.julaTa(q0, after(0)), 'tida borte: pakken som lå ute da'); K.julaTa(K.julaPakker(after(1), p, 40)[0]); t.ok(!K.julaTa(q1, after(0)), 'men aldri fra en tur før den hun har tatt fra'); J.at = null;
+      Object.assign(st, {plan:S0.plan, trail:S0.trail}); Object.assign(b, {status:S0.status, port:S0.port, pos:S0.pos}); }
     K.JULPM.clear(); K.set('farL', () => null); t.eq(K.julaPakker(after(1), p, 40).length, 0, 'mens kartet hentes: ingen'); K.set('farL', () => ({})); delete st.jul; t.ok(K.julaPakker(after(1), p, 40).length > 0, 'og de kommer når det er inne');
     for (const n in keepK) K.set(n, keepK[n]); K.JULPM.clear(); }
 

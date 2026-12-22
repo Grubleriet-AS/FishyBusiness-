@@ -43,7 +43,22 @@ async def main():
           const L = julaPakker(julaMs(), b.pos, 60); for (const q of L.slice(0, 4)){ go(q.p); await wait(1300); } o.max = S.jul.p.length; renderDyn(); o.marks = document.querySelectorAll('.julpk').length; o.kr = S.cash - kr; o.got = b.ice > ice || b.fuel > fuel; o.saved = JSON.stringify(JSON.parse(localStorage.getItem(KEY))).includes('"jul":'); return o; }""")
         check(r['far'] == 0 and r['one'] == [await pg.evaluate("_q.id")] and r['still'] == 1 and '🎁' in r['toast'], 'half a kilometre off nothing; by it, it comes aboard, once', r)
         check(r['max'] == 3 and r['marks'] == 0 and r['got'] and r['kr'] == 0 and r['saved'], 'at most three a trip, then the marks are gone; the gift is aboard, no money, and it is in the save', r)
+        # the page asleep, and a hop: what lay on the way is taken too, at the time it lay there. A parcel in the middle of a route of 6 km, played by
+        # playMinutes (the screen off), by the tick's own minutes (asleep a little while) and by hopDo (a hop past it); a route broken off gives nothing
+        w = await pg.evaluate("""async () => { const b = S.boat, wait = ms => new Promise(r => setTimeout(r, ms)), o = {}, has = () => (S.jul && S.jul.p || []).includes(_q.id);
+          const rute = async (fra = 1.5) => { CATCH_LEFT = 0; S.plan = null; delete S.jul; b.port = null; b.status = 'idle'; b.fuel = 20; b.v = 0; b.dyn = null; b.pos = {x:_q.p.x - fra, y:_q.p.y}; S.trail = [{x:b.pos.x, y:b.pos.y, port:null}]; await wait(1300); S.jul = {r:julaTur()}; S.plan = {wps:[{..._q.p, port:null, fish:0}, {x:_q.p.x + 1.5, y:_q.p.y + 0.4, port:null, fish:0}], idx:0, speed:6}; b.status = 'sailing'; };
+          const n0 = () => S.log.filter(l => /Pakke fra nissen/.test(l.no || '')).length;
+          await rute(); let k = n0(); playMinutes(60, true); o.borte = has(); o.logg = n0() - k; o.forbi = dist(b.pos, _q.p) > 0.5;
+          await rute(0.15); lastWall = Date.now() - 95000; tick(); o.sov = has(); o.sovforbi = b.pos.x - _q.p.x > 0.08;
+          await rute(); await wait(1200); const q = hopRun(); hopDo(q); await wait(1300); o.hopp = has(); o.hoppforbi = dist(b.pos, _q.p) > 1;
+          await rute(); await wait(1200); S.plan = null; b.status = 'idle'; await wait(1300); o.avbrutt = has();
+          return o; }""")
+        check(w['borte'] and w['logg'] == 1 and w['forbi'], 'the screen off while she sails over it: the parcel is aboard, and the log says it', w)
+        check(w['sov'] and w['sovforbi'], 'the page asleep for a minute and a half: the same', w)
+        check(w['hopp'] and w['hoppforbi'], 'a hop past it: the same', w)
+        check(not w['avbrutt'], 'a route broken off before it gives nothing', w)
         # the nisse: the day's gift once; the hats
+        await pg.evaluate("() => { delete S.jul; S.plan = null; S.boat.status = 'idle'; }")
         n = await pg.evaluate("""() => { const f = portById('finnsnes').p, U = julaHavn(f), N = julaNisse(U.id, {x:U.o[0] / 1000, y:U.o[1] / 1000}), a = JULUI.found(N), M = julaNisse(U.id, {x:U.o[0] / 1000, y:U.o[1] / 1000}), b = JULUI.found(M); return {k:N.k, a, b, n:S.jul.n, found:M.found, toast:document.getElementById('toast').textContent}; }""")
         check(n['a'] and n['b'] and n['n'] == 1 and n['found'] and 'I morgen' in n['toast'], 'the nisse: a gift, and a second tap the same day only says when he moves', n)
         await pg.evaluate("() => WARD.open()"); await pg.wait_for_timeout(500); await pg.evaluate("() => [...document.querySelectorAll('.wd-tab')].find(q => /Hatt/.test(q.textContent)).click()")
