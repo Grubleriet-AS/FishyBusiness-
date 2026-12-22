@@ -80,6 +80,8 @@ Unntaket i § 32 d for små båter gjelder ikke der en lokal forskrift forbyr sn
 - **Ikke funnet:** noen forskrift som nevner snurrevad i Rogaland, Hordaland eller Agder, noe forbud i Sognefjorden, Hardangerfjorden eller selve Nordfjord, og noe forbud for hele Skagerrak.
 - **Nattforbudet i Nordland** er bygd som det står, men bare innenfor grunnlinja, som sikkert er fylkets farvann. I Lofotfisket (1.3–14.4, innenfor områdene i § 1) gjelder årets egen forskrift i stedet, for den har egne klokkeslett (§ 9) som forutsetter at det fiskes ellers i døgnet. **Usikkert:** forbudet ser ikke ut til å følges: 35 % av kastene innenfor grunnlinja i Nordland fra oktober til februar er satt mellom kl. 18 og 08, omtrent som i Troms, som ikke har noe forbud. Forskriften står likevel som i kraft hos Lovdata.
 - **Rettet mot kartet:** i Olderfjorden i Kvænangen har forskriften byttet om de to lengdegradene (peilingen i den samme linja stemmer bare når de byttes). Noen linjer ender på en holme og er ført videre til land. Tretten navn er ikke funnet eller skrevet annerledes hos Kartverket, og punktet er da det nærmeste som passer teksten («~» i `lokal.py`).
+- **De stengte feltene for torsketrål og snurrevad** (Røstbanken, Nordsnaget, Sotbakken, Tiddlybanken og Spitsbergenbanken, J-193- og J-204-2026, og Smutthullet) er tatt inn i lag 0. De stenges og åpnes gjennom året, og spillet har dem som var stengt da dataene ble hentet. Andre redskap får ingen beskjed om dem. De korte stengningene på 14–21 dager («RTC») er ikke med.
+- **§ 50 a** er sjekket mot Fiskeridirektoratets eget kartlag (lag 33): samme datoer, lengde, avstand og grenser.
 - **Bare notert, ikke bygd:** noen av de samme forskriftene har regler for garn (Sør-Trøndelag forbyr stående garn i de samme timene). De gjelder ikke snurrevad.
 
 **Tillatelsen:** snurrevad regnes som konvensjonelt redskap, og kystbåtene fisker på de samme kvotene som med garn, line og juksa (J-209-2026; konsesjonsforskriften § 1-1 krever ikke noe eget). Spilleren trenger altså ingen ny tillatelse.
@@ -202,16 +204,16 @@ Planlegges for seg når S6 er ute og tallene for redskapet er lest. Ønskene fra
 
 De ekte kastene fra fangstdagbøkene (redskap 61, norske fartøy på 15–28 m, bare de som er meldt med posisjon) er spurt i spillet på samme sted, dato, klokkeslett og båtlengde: `tools/kalibrering/ers_snurrevad.py --kast` og `tools/kalibrering/snurrevad_lov.mjs`. Dagbøkene har ikke kursen, så ringen er prøvd på åtte kurser, og det beste svaret teller.
 
-| | Kast | Stedet lov | Hele ringen lov | … med § 50 a slik den var den dagen |
+| | Kast | Stedet lov | Hele ringen lov | … med § 50 a og de stengte feltene slik de var den dagen |
 |---|---:|---:|---:|---:|
-| Alle under 28 m | 23 745 | 94,1 % | 93,5 % | **96,6 %** |
-| 15–21 m | 10 063 | 95,3 % | 94,2 % | 96,7 % |
-| 21–28 m | 13 682 | 93,2 % | 93,0 % | 96,4 % |
-| 2025 | 12 076 | 94,8 % | 94,2 % | 95,3 % |
-| 2026 | 11 669 | 93,4 % | 92,8 % | 97,9 % |
+| Alle under 28 m | 23 745 | 92,6 % | 92,0 % | **96,6 %** |
+| 15–21 m | 10 063 | 95,2 % | 94,1 % | 96,7 % |
+| 21–28 m | 13 682 | 90,8 % | 90,5 % | 96,4 % |
+| 2025 | 12 076 | 93,5 % | 92,9 % | 95,3 % |
+| 2026 | 11 669 | 91,7 % | 91,1 % | 97,9 % |
 
-- **Målet på 95 % holder når § 50 a er regnet som den var den dagen, ikke ellers.** I 2025 gjaldt forbudet bare hyse, og i 2026 var deler av området åpnet. Spillet har hovedregelen, og da er 93,5 % lov. Med de 370 kastene som starter på land i spillets kart (1,5 %), er tallet 92,1 %.
-- **De vanligste grunnene til nei:** § 50 a 3,7 %, J-209-2026 § 32 0,8 %, fjordlinjene 0,8 %, land under ringen 0,5 %, nattforbudet i Nordland 0,4 %, lokale forbud 0,1 %. Resten er under 0,3 % hver.
+- **Målet på 95 % holder når § 50 a og de stengte feltene er regnet som de var den dagen, ikke ellers.** I 2025 gjaldt § 50 a bare hyse, og i 2026 var deler av området åpnet. Feltene for torsketrål og snurrevad i spillet er de som var stengt 22.12.2026, og alle de 354 kastene i dem er fra før de ble stengt. Med reglene slik spillet har dem, er 92,0 % lov, og 90,6 % når de 370 kastene som starter på land i spillets kart (1,5 %), er med.
+- **De vanligste grunnene til nei:** § 50 a 3,7 %, stengte felt 1,5 %, J-209-2026 § 32 0,8 %, fjordlinjene 0,8 %, land under ringen 0,5 %, nattforbudet i Nordland 0,4 %, lokale forbud 0,1 %. Resten er høyst 0,3 % hver.
 - **J-209-2026 § 32:** 139 av de 198 kommer fra to båtlengder (27,15 og 27,97 m), mens de andre følger regelen. Kartlaget til Fiskeridirektoratet sier det samme som spillet, så regelen står. Grunnen (en dispensasjon?) er ikke funnet.
 - **Bunnen under ringen** (18 790 kast der det detaljerte kartet finnes): grunneste punkt er over 25 m for 99,5 % og over 68 m for 90 %. Dypeste punkt er under 335 m for 98 % og under 528 m for 99,9 %. Bratteste 200 m er 0,098 for 90 %, 0,171 for 98 % og 0,211 for 99,5 %. Derfor er grensene i spillet minst 15 m, høyst 0,25 bratt, og høyst taulengden delt på 2,5 i dybde (792 m med ni kveiler, 352 m med fire).
 - **Fra start til stopp** i et kast er det 0,9, 2,0, **3,2**, 4,6 og 6,6 km (10, 25, 50, 75 og 90 %). Dagbøkene har ingen dybde for snurrevad.

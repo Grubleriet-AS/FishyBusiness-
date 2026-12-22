@@ -341,9 +341,10 @@ BIG = 400   # an area with more corners than this, near the coast, is drawn thro
 # and 25 the vulnerable ecosystems round Svalbard (bottom gear: closed areas and new fishing areas).
 # (S4, steg 191, 03.12.2026: 9, the lobster's protected areas, forskrift 2006-07-06-883 with J-132-2026: §§ 1 and 3 nothing but hand
 # line, rod, jig, troll or purse seine; § 2 no pots or fyke nets down to 50 m; § 4 no lobster pots down to 50 m; Jonas: «Alle redskap»)
+# (steg 278, 22.12.2026: of the closed fields, 0, also those shut for cod trawl and snurrevad; rulesAt tells only the seine of them)
 KEEP = {0, 1, 2, 5, 6, 7, 8, 9, 12, 16, 18, 19, 24, 25, 26, 28, 29, 30, 31, 37, 38, 39}
 def keep_feat(lid, a):
-    if lid == 0: return re.search(r'line|garn|konvensjonell|alle', (a.get('type_text') or '') + ' ' + (a.get('kat_ordning_text') or ''), re.I) is not None
+    if lid == 0: return re.search(r'line|garn|konvensjonell|alle|snurrevad', (a.get('type_text') or '') + ' ' + (a.get('kat_ordning_text') or ''), re.I) is not None
     if lid == 7: return 'kveite' in (a.get('navn') or '').lower()
     return True
 def layers(land):
@@ -359,6 +360,7 @@ def layer_one(land, lid, name, desc):
     for g, p in fd(lid):
         a = attrs(p)
         if not keep_feat(lid, a): continue
+        if lid == 0 and a.get('navn'): a['navn'] = re.sub(r'\s*--\s*Kopi$', '', a['navn'])   # (the Directorate's own working name)
         poly = g.geom_type in ('Polygon', 'MultiPolygon')
         n0 = shapely.get_num_coordinates(g); how = ''
         far = g.bounds[0] > FRAME[2] or g.bounds[2] < FRAME[0] or g.bounds[1] > FRAME[3] or g.bounds[3] < FRAME[1]   # Bouvet
@@ -383,6 +385,7 @@ def layer_only(lid, md):
     R = json.load(open(OUT, encoding='utf-8')); land = Land(md); os.makedirs(CACHE, exist_ok=True)
     info = fetch.get(f'{fetch.FD}/Fiskerireguleringer/MapServer/{lid}', params={'f': 'json'}).json()
     fs = fetch.query('Fiskerireguleringer', lid)
+    if lid in fetch.WFS_TYPE and all(x.get('geometry') is None for x in fs): fs = fetch.wfs(fetch.WFS_TYPE[lid]) or fs   # (as fetch.py does)
     json.dump({'type': 'FeatureCollection', 'features': fs}, open(os.path.join(CACHE, f'fd-fiske-{lid}.geojson'), 'w'), ensure_ascii=False)
     desc = re.sub(r'<[^>]+>', ' ', info.get('description') or '').strip()[:600]
     R['L'][str(lid)], log = layer_one(land, lid, info['name'], desc)

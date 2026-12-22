@@ -28,7 +28,7 @@ function core(){
     requestAnimationFrame:() => 0, setInterval:() => 0, Worker:undefined, Image:function (){}, Audio:function (){}, screen:{width:1280, height:800},
     fetch:async url => { const b = readFileSync(join(GAME, String(url).split('?')[0].replace(/^map\//, ''))); return {ok:true, status:200, json:async () => JSON.parse(b.toString('utf8')), arrayBuffer:async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)}; }};
   w.window = w.self = w; globalThis.fflate = {inflateSync:b => new Uint8Array(zlib.inflateRawSync(b))};
-  const P = Object.keys(w), names = ['MAPD', 'mapStart', 'mapNeed', 'mapDrop', 'mapSimAt', 'VESSELS', 'P', 'LL', 'EPOCH', 'rulesAt', 'isLand', 'depthF', 'newState', 'ruHom', 'ruLok', 'gridGamma', 'snvPlace', 'snvCheck', 'snvBottom'];
+  const P = Object.keys(w), names = ['MAPD', 'mapStart', 'mapNeed', 'mapDrop', 'mapSimAt', 'VESSELS', 'P', 'LL', 'EPOCH', 'rulesAt', 'ruAt', 'isLand', 'depthF', 'newState', 'ruHom', 'ruLok', 'gridGamma', 'snvPlace', 'snvCheck', 'snvBottom'];
   return new Function(...P, src + `\nconst K = {set:(n, v) => { K.v = v; eval(n + ' = K.v'); }}; for (const n of ${JSON.stringify(names)}) { try { K[n] = eval(n); } catch (e) {} } K.S = () => S; return K;`)(...P.map(k => w[k]));
 }
 // Norwegian clock time of an instant in UTC, as the game's own hour (gDate reads its fields as UTC)
@@ -37,6 +37,8 @@ const localMs = iso => Date.parse(OSLO.format(new Date(iso)).replace(' ', 'T') +
 
 // the ERS species codes of the catch as the game's own keys; another species is asked as «annet» (not cod, haddock or saithe)
 const ART = {COD:'torsk', HAD:'hyse', POK:'sei', RED:'uer', REB:'uer', REG:'uer', HAL:'kveite', MON:'breiflabb', ANF:'breiflabb', LIN:'lange', USK:'brosme', GHL:'blakveite'};
+// whether every closed field at p was still open on the day: the game has the fields as they were when the data were fetched
+const st = (c, A) => A.length > 0 && A.every(f => { const d = f.a.stengt_dato || '', m = /^(\d\d)\.(\d\d)\.(\d{4})/.exec(d); return c.t.slice(0, 10) < (m ? `${m[3]}-${m[2]}-${m[1]}` : d.slice(0, 10)); });
 // § 50 a on the day (read 22.12.2026): in 2025 it banned fishing for haddock only (FOR-2025-03-10-413; FOR-2025-12-22-2946 made it all fishing
 // from 1 January 2026), and in 2026 the Directorate opened, a part at a time from 10 April, 2–4 nm all along and the sea in to the baseline
 // off Kongsfjorden and from Sprengneset to Svartneset (J-56-, J-60-, J-64- and J-73-2026; the whole of J-73 is used from the first day)
@@ -49,11 +51,11 @@ function tables(R){
   const by = (rows, f) => { const m = new Map(); for (const r of rows) for (const k of [].concat(f(r))) m.set(k, (m.get(k) || 0) + 1); return [...m].sort((a, b) => b[1] - a[1]); };
   const list = (S, f, N) => by(S, f).map(([k, v]) => `${k} ${v} (${pct(v, N)})`).join(', ');
   // three counts: every cast; without those whose start lies on land in the chart (the logbook's place is a harbour or is rounded: nobody
-  // casts there); and those again with § 50 a as it was on the day (a50, below)
-  const ok = r => !r.rule.length && !r.ring.length, sea = R.filter(r => !r.land), day = r => ok({rule:r.a50 ? r.rule.filter(k => k !== 'snv50a') : r.rule, ring:r.a50 ? r.ring.filter(k => k !== 'snv50a') : r.ring});
+  // casts there); and those again with § 50 a as it was on the day and without the fields closed later (a50 and st, above)
+  const ok = r => !r.rule.length && !r.ring.length, sea = R.filter(r => !r.land), off = r => k => (k === 'snv50a' && r.a50) || (k === 'stengt' && r.st), day = r => !r.rule.some(k => !off(r)(k)) && !r.ring.some(k => !off(r)(k));
   for (const [lab, f] of [['alle under 28 m', () => true], ['15-21 m', r => r.len < 21], ['21-28 m', r => r.len >= 21], ['alle i 2025', r => r.t < '2026'], ['alle i 2026', r => r.t >= '2026']]){
     const A = R.filter(f), S = sea.filter(f), N = S.length;
-    console.log(`${lab}: ${A.length} kast, lov ${pct(A.filter(ok).length, A.length)}; uten de ${A.length - N} som starter på land i kartet: ${N} kast, stedet lov ${pct(S.filter(r => !r.rule.length).length, N)}, hele ringen lov ${pct(S.filter(ok).length, N)}, og ${pct(S.filter(day).length, N)} med § 50 a slik den var den dagen`);
+    console.log(`${lab}: ${A.length} kast, lov ${pct(A.filter(ok).length, A.length)}; uten de ${A.length - N} som starter på land i kartet: ${N} kast, stedet lov ${pct(S.filter(r => !r.rule.length).length, N)}, hele ringen lov ${pct(S.filter(ok).length, N)}, og ${pct(S.filter(day).length, N)} med § 50 a og de stengte feltene slik de var den dagen`);
     console.log('   nei på stedet: ' + list(S.filter(r => r.rule.length), r => r.rule, N));
     console.log('   nei av ringen: ' + list(S.filter(r => !r.rule.length && r.ring.length), r => r.ring, N));
   }
@@ -98,7 +100,7 @@ for (const [k, L] of [...groups].sort()){
   for (const c of L){
     const H = (localMs(c.t) - EPOCH) / 36e5, art = Object.keys(c.sp).sort((a, b) => c.sp[b] - c.sp[a])[0], q = {H, len:c.len, wid:c.beam, rom:null, sp:art ? ART[art] || 'annet' : null, hav:null};
     const no = r => [...new Set(r.items.filter(x => x.v === 'no' && x.block).map(x => x.k))], r = K.rulesAt({...q, gear:'snurrevad', p:c.p}), r0 = K.rulesAt({...q, sp:null, gear:'snurrevad', p:c.p});
-    const o = {t:c.t, x:+c.p.x.toFixed(3), y:+c.p.y.toFixed(3), len:c.len, hom:K.ruHom(c.p), sim:K.mapSimAt(c.p), sp:q.sp, land:K.isLand(c.p), dep:Math.round(K.depthF(c.p)), a50:a50(c, q.sp, K.LL(c.p), r.nm), rule:no(r), rule0:no(r0), ring:null, b:[]};
+    const o = {t:c.t, x:+c.p.x.toFixed(3), y:+c.p.y.toFixed(3), len:c.len, hom:K.ruHom(c.p), sim:K.mapSimAt(c.p), sp:q.sp, land:K.isLand(c.p), dep:Math.round(K.depthF(c.p)), a50:a50(c, q.sp, K.LL(c.p), r.nm), st:st(c, K.ruAt(0, c.p)), rule:no(r), rule0:no(r0), ring:null, b:[]};
     for (let i = 0; i < HD; i++){ const g = K.snvPlace(c.p, i * 2 * Math.PI / HD, q), b = K.snvBottom(g); o.b.push(b.land ? null : [+b.min.toFixed(1), Math.round(b.max), +b.steep.toFixed(3)]);
       if (o.ring && !o.ring.length) continue; const w = K.snvCheck(g, q).map(x => x.k); if (!o.ring || w.length < o.ring.length) o.ring = w; }
     R.push(o);

@@ -140,6 +140,9 @@ export default function (t){
     t.eq([s(9, 30, 20), s(10, 1, 17), s(10, 1, 18), s(1, 10, 7), s(1, 10, 8), s(4, 30, 19), s(5, 1, 19)], [false, false, true, true, false, true, false], 'Nordland: nattforbudet kl. 18–08 fra 1. oktober til 30. april');
     const l = find(67.95, 68.2, 13.5, 14.8, q => ruLok(q) === '00-48' && insideBaseline(q)); t.ok(l, 'fant et sted innenfor grunnlinja i lokasjon 00–48'); if (l) t.eq([s(2, 20, 19, l), s(3, 10, 19, l), s(4, 20, 19, l)], [true, false, true], 'under Lofotfisket gjelder dets egne tider der');
     t.ok(!s(1, 10, 20, P(69.3, 17.9)) && !s(1, 10, 20, P(64.8, 11.0)) && !s(1, 10, 20, find(67.2, 67.6, 11.2, 12.2, q => !insideBaseline(q))), 'ikke i Troms, ikke i Trøndelag og ikke utenfor grunnlinja'); }
+  // the closed fields of the layer that are shut for cod trawl and seine (J-204-2026 and others, small fish): the seine is stopped, the other gears are not told
+  { const p = P(68.32, 11.5), k = gear => rulesAt({p, H:okt, len:21, wid:6.5, rom:90, gear, sp:null}).items.filter(i => i.k === 'stengt').map(i => i.v + (i.block ? '!' : ''));
+    t.eq([k('snurrevad'), k('line'), k('garn'), k('juksa'), k(null)], [['no!'], [], [], [], []], 'Røstbanken er stengt for snurrevad, og bare snurrevad får beskjeden'); }
   { const all = RU.lokal || []; t.ok(all.length === 72 && all.every(a => a.P.length && a.f && a.n), 'alle 72 områdene er med (' + all.length + ')');
     for (const g of ['juksa', 'line', 'garn', 'teiner', null]) t.ok(!LO.some(([, p]) => rulesAt({p, H:jan, len:10.99, gear:g, sp:null}).items.some(i => /^snvn?l$/.test(i.k))), 'de lokale snurrevadforbudene står ikke for ' + (g || 'uten redskap')); }
   { const W = [LO[0][1], P(69.30, 19.38), P(70.6, 28.35), P(70.2337, 21.454), P(63.8096, 9.637), P(68.05, 15.2)].flatMap(p => ask(p, bk, at(3, 1, 20)).items.filter(i => /^snvn?l$/.test(i.k)));

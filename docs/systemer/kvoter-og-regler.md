@@ -41,7 +41,7 @@ Jonas: «Det neste vi må finne ut da er hvor grunnlinjen går langs hele kysten
   - **Fredningsområdene for hummer (lag 9)** er med fra S4 (steg 191, 03.12.2026; Jonas: «Alle redskap», før utelatt etter hans ønske): 78 områder, tatt inn alene med `python3 tools/rules/regler.py --layer 9` (henter laget og legger det i den `rules.json` som finnes, resten urørt, som `--skag`), og i `KEEP` for de ukentlige kjøringene. `rulesAt` skiller dem på teksten (`merknader`): alt utenom håndsnøre, stang, juksa og dorg (`hf1`, § 1 og § 3), ingen teiner ned til 50 m (`hf2`, § 2), ingen hummerteiner ned til 50 m (`hf4`, § 4); dypet er spillets kartdyp der. Forskrift om fredningsområder for hummer (FOR-2006-07-06-883) med J-132-2026.
     - trål, snurrevad og seinot (4, 11, 13, 14, 32, 33, 35, 36)
     - havbeite (Svalbard er med fra H1b R4, 5.28b)
-  - **Med:** Kongekrabbe (12, 30) er med, fordi arten skal inn. Av de stengte feltene (lag 0) er bare de for konvensjonelle redskap med.
+  - **Med:** Kongekrabbe (12, 30) er med, fordi arten skal inn. Av de stengte feltene (lag 0) er bare de for konvensjonelle redskap og for snurrevad med (snurrevad fra steg 278).
 - `python3 tools/rules/look.py` tegner kontrollbilder til `tools/rules/out/`. De viser grunnlinja, sonene og linjene over spillets land for nord, Senja, Vesterålen, Lofoten, Finnmark, Midt-Norge og Oslofjorden.
 
 **Oppdatering:**
@@ -598,7 +598,8 @@ Planen med kildene, tabellen over reglene og målingen: `docs/planer/snurrevad.m
 - **Klokkeslettene** gjelder timen i spørsmålet (`H`), på spillets klokke.
 - **Lengdegrensene** i § 50 a og § 41 står i `RU_LEN` med de andre (`lenarea.test.mjs` vokter at `rulesAt` ikke har egne).
 
-**Kartdataene** (`lokal` i `rules.json`, 18,5 kB): `tools/rules/lokal.py` har linjene fra forskriftene og tegner områdene mot spillets kystlinje (50 m). Hver linje er en vegg, og området er sjøen på innsiden. Lekker en linje, stopper skriptet uten å skrive noe. Nordland er fylkesflata fra Kartverket. `regler.py` tar dem med når alt lages på nytt. Alene: `python3 tools/rules/lokal.py`, rundt 10 s.
+**Kartdataene** (`lokal` i `rules.json`, 18,5 kB): `tools/rules/lokal.py` har linjene fra forskriftene og tegner områdene mot spillets kystlinje (50 m). Hver linje er en vegg, og området er sjøen på innsiden. Lekker en linje, stopper skriptet uten å skrive noe. Nordland er fylkesflata fra Kartverket. `regler.py` tar dem med når alt lages på nytt (prøvd 22.12.2026: samme områder). Alene: `python3 tools/rules/lokal.py`, rundt 10 s.
+- **De stengte feltene (lag 0)** har nå også dem som er stengt for torsketrål og snurrevad (seks 22.12.2026). `rulesAt` sier fra om dem bare til snurrevad (`stengt`). Alene: `python3 tools/rules/regler.py --layer 0`.
 
 **Ringen** (`core/10g-snurrevad.js`): `snvPlace(p, h, q)` legger ringen fra bøya på kursen `h` med tauet båten kan bruke der (880 m, 1 100 m innenfor linja Lofotodden–Landegode i Lofotfisket, ellers 1 980 m), og `snvCheck(ring, q)` gir grunnene til nei: `kart`, `land`, `grunt`, `dypt`, `bratt`, en regel et sted langs tauet, `tau` eller `redskap` (0,2 nm fra redskap i sjøen, 0,5 nm i 00–03 og 00–04).
 
