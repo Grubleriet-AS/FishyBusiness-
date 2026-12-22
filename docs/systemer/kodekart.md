@@ -4418,7 +4418,7 @@ PUSH NOTIFICATIONS (05.10.2026, the list's 9: «Push-varsler i appen»; supabase
   - 443 `rtTurn(B)`
   - 477 `worldStart()`
 
-## `src/js/ui/10i-shop.js` (563 linjer)
+## `src/js/ui/10i-shop.js` (572 linjer)
 
 THE SHOP (05.10.2026; supabase/migrations/20261006040000_shop.sql, supabase/functions/shop-checkout and stripe-webhook)
 
@@ -4433,27 +4433,27 @@ THE SHOP (05.10.2026; supabase/migrations/20261006040000_shop.sql, supabase/func
   - 102 `shopFine()`
   - 111 `shopLeaveSave(ms)`
   - 127 `shopGo(k, extra)`
-  - 152 `shopYard()`
-  - 159 `shopGive(g, srv)`
-  - 181 `shopThanks(rc)`
-  - 221 `shopBack(list)`
-  - 251 `haillProbe()`
-  - 259 `haillTell(now)`
-  - 265 `haillTell1()`
-- **287** HS4: the server is the truth
-  - 291 `srvOnly()`
-  - 294 `pubAsk()`
-  - 301 `achHaillAsk()`
-  - 306 `yardUsed()`
-  - 316 `srvImport(st)`
-  - 329 `shopClaim4()`
-  - 345 `srvApply(st)`
-  - 435 `shopWords(gifts, thanks, refs)`
-  - 445 `shopClaim()`
-  - 505 `shopVerify(sid)`
-  - 517 `shopStart()`
+  - 161 `shopYard()`
+  - 168 `shopGive(g, srv)`
+  - 190 `shopThanks(rc)`
+  - 230 `shopBack(list)`
+  - 260 `haillProbe()`
+  - 268 `haillTell(now)`
+  - 274 `haillTell1()`
+- **296** HS4: the server is the truth
+  - 300 `srvOnly()`
+  - 303 `pubAsk()`
+  - 310 `achHaillAsk()`
+  - 315 `yardUsed()`
+  - 325 `srvImport(st)`
+  - 338 `shopClaim4()`
+  - 354 `srvApply(st)`
+  - 444 `shopWords(gifts, thanks, refs)`
+  - 454 `shopClaim()`
+  - 514 `shopVerify(sid)`
+  - 526 `shopStart()`
 
-## `src/js/ui/10ia-romjul.js` (129 linjer)
+## `src/js/ui/10ia-romjul.js` (131 linjer)
 
 Romjula 2026 (Jonas 21.12.2026, docs/planer/romjul.md; steg 270): the calendar's window and card, the starter pack's and the
 
@@ -4463,17 +4463,17 @@ Romjula 2026 (Jonas 21.12.2026, docs/planer/romjul.md; steg 270): the calendar's
   - 31 `startOn()`
   - 33 `julPakkeOn()`
   - 38 `tilbudKort(key, pend)`
-  - 53 `startVerft()`
-  - 59 `startHopp()`
-  - 64 `startHoppBind()`
-- **65** the calendar
-  - 66 `julApnet()`
-  - 69 `julVenter()`
-  - 71 `julForst()`
-  - 76 `julApne()`
-  - 94 `julKort()`
-  - 107 `julVindu()`
-  - 123 `tilbudTick()`
+  - 55 `startVerft()`
+  - 61 `startHopp()`
+  - 66 `startHoppBind()`
+- **67** the calendar
+  - 68 `julApnet()`
+  - 71 `julVenter()`
+  - 73 `julForst()`
+  - 78 `julApne()`
+  - 96 `julKort()`
+  - 109 `julVindu()`
+  - 125 `tilbudTick()`
 
 ## `src/js/ui/10j-paint.js` (274 linjer)
 
