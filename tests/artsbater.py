@@ -27,10 +27,10 @@ PLOT = """async ([t, g, fish]) => { await mapNeed(portById('finnsnes').p, 14); c
   S.settings.autoOn = false; S.target = null; S.draft = [{...g, port:null, fish}, {x:h.x, y:h.y, port:'finnsnes', fish:0}]; routeChanged(); }"""
 TRIP = """(async t => { doAct({dataset:{act:'start', ruok:'1', hzok:'1'}, disabled:false}); const b = S.boat, V = VESSELS[t], t0 = S.t; let v = 0, n = 0, kg = 0; const seen = []; for (; n < 900; n++){ for (let k = 0; !simAreaReady() && k < 200; k++){ await mapNeed(b.pos, 4); await new Promise(r => setTimeout(r, 20)); } step(); if (seen[seen.length - 1] !== b.status) seen.push(b.status); v = Math.max(v, b.status === 'sailing' ? b.v || 0 : 0); kg = Math.max(kg, holdTotal()); if (n > 30 && b.status === 'port') break; }
   return {seen, v:Math.round(v * 10) / 10, vc:V.vcruise, vmax:V.vmax, kg:Math.round(kg), plan:!!S.plan, log:b.port ? '' : S.log.slice(-3).map(e => e.no), min:Math.round(S.t - t0), port:b.port}; })"""
-# (asked about before her model is in, as the crew and the paint shop do, and again after. Seen red with vesselModel as it was: the kit's
-# places were kept, no net bin and no zones, 22.12.2026)
+# (asked about before her model is in, as the crew and the paint shop do, and again after. Seen red with what the kit gave kept (vesselFresh
+# doing nothing): no net bin and no zones, 22.12.2026)
 TIDLIG = """(async t => { const b = S.boat, was = b.type; b.type = t; applyVessel(); const g = () => { const G = geoOf(t); return G && ((G.kit || {}).garn || {}).at || (G ? 'uten garnplass' : null); };
-  const r = {ute:glbWaits(t), for:g(), forCrew:CREW3D.on(), forSoner:Object.keys(glbZones(t)).join('')}; for (let i = 0; i < 600 && glbWaits(t); i++) await new Promise(q => setTimeout(q, 50)); await new Promise(q => setTimeout(q, 50));
+  const r = {ute:glbWaits(t), for:g(), forCrew:CREW3D.on(), forSoner:Object.keys(glbZones(t)).join(''), forKart:deckMap(t).n}; for (let i = 0; i < 600 && glbWaits(t); i++) await new Promise(q => setTimeout(q, 50)); await new Promise(q => setTimeout(q, 50));
   r.garn = g(); r.crew = CREW3D.on() && !!((CREW3D._st.G || {}).kit || {}).garn; r.soner = Object.keys(glbZones(t)).join(''); r.kart = deckMap(t) ? deckMap(t).n : null; b.type = was; applyVessel(); return r; })"""
 GROUND = {'x': 867.7466, 'y': 364.3926}   # (tests/trip2.py's ground outside Finnsnes)
 
@@ -48,7 +48,7 @@ async def main():
                 print(ok(u['pic'] and 'kommer' in u['tag'] and u['se3d'] and u['secs'] >= 3 and not u['buy'] and not u['side'] and not u['small']), f, t, 'not for sale yet: the card says so, the sheet shows her in 3D and has no button to buy', json.dumps(u, ensure_ascii=False))
                 r = await pg.evaluate(LAAST, t); print(ok(r['type'] == r['was'] == 'skiff' and r['cash'] == 0), f, t, 'and the purchase is refused', json.dumps(r))
             r = await pg.evaluate(TIDLIG, 'garnsjark')
-            print(ok(r['ute'] and r['for'] is None and not r['forCrew'] and r['garn'] and r['garn'][2] > 3 and r['crew'] and r['soner'] and r['kart'] != r['for']), f, 'what is asked about her while her model is on its way is not kept: her net bin, her deck and her paint zones are the model\'s', json.dumps(r))
+            print(ok(r['ute'] and r['for'] == 'uten garnplass' and not r['forSoner'] and r['garn'] != r['for'] and r['garn'][2] > 3 and r['crew'] and r['soner'] and r['kart'] != r['forKart']), f, 'what is asked about her while her model is on its way is not kept: her net bin, her deck and her paint zones are the model\'s', json.dumps(r))
             r = await pg.evaluate("async ks => { await Promise.all([glbWant(ks[0]), glbWant(ks[0]), glbWant(ks[1])]); glbAsk(ks[2]); glbAsk(ks[2]); for (let i = 0; i < 400 && glbWaits(ks[2]); i++) await new Promise(r => setTimeout(r, 50)); return ks.map(k => [k, glbWaits(k), glbHas(k)]); }", list(PRIS))
             print(ok(all(not w and h for _, w, h in r)), f, 'and in when they are asked for', json.dumps(r))
             await pg.evaluate("ks => { for (const k of ks) delete VESSELS[k].lock; }", list(PRIS))   # the sale opened

@@ -239,7 +239,7 @@
       }
       bv.vr += (wr * wr * (tr - bv.roll) - 2 * zr * wr * bv.vr) * h; bv.roll = clamp(bv.roll + bv.vr * h, -lim, lim);
     }
-    if (force) hullMove(dt, b);
+    if (force) hullMove(dt, b, rdt);
     else HSEA.ok = false;
     bv.v = v;
   }
@@ -281,7 +281,9 @@
     return {hm:hm / H.n, st:st / (H.n * Bs), stN:stN / (H.n * Bs)};
   }
   // heave and pitch from the sections' buoyancy, in steps of at most 0.02 s; she starts where the old following had her
-  function hullMove(dt, b){
+  // (rdt: the time since the last frame as it was. dt stops at 0.1 s, and the sea's rise under her over a longer frame, taken as if it came in
+  // 0.1 s, slammed her lying still: a cloud of spray after every hang, and in every picture from the test machine, 22.12.2026)
+  function hullMove(dt, b, rdt){
     const H = HSEA.H, tide = env.tide || 0;
     // (what is aboard, on the hull drawn; trimmed by the load's centre of gravity off the level one, stabOf dzG, when the hull drawn is her
     // own type's: the drawn hull's ends are the model's, the core's from STAB_AT, and the offset carries over where the frames differ a little)
@@ -292,7 +294,7 @@
     }
     const X = HSEA.X;
     // (a new load moves her centre of gravity: she is where she was, and turns about the new one from here)
-    if (HSEA.R && HSEA.R !== R) X.yg = X.y - Math.sin(X.th) * R.zG; HSEA.R = R; for (let i = 0; i < H.n; i++){ HSEA.deta[i] = dt > 0 ? (HSEA.eta[i] - HSEA.etaP[i]) / dt : 0; HSEA.etaP[i] = HSEA.eta[i]; }
+    if (HSEA.R && HSEA.R !== R) X.yg = X.y - Math.sin(X.th) * R.zG; HSEA.R = R; for (let i = 0; i < H.n; i++){ HSEA.deta[i] = dt > 0 ? (HSEA.eta[i] - HSEA.etaP[i]) / Math.max(dt, rdt || 0) : 0; HSEA.etaP[i] = HSEA.eta[i]; }
     const o = {V:(WK.kn || 0) * 0.5144, Fr:WK.Fr || 0, planing:H.planing}, n = Math.ceil(dt / 0.02), h = dt / Math.max(1, n); let slam = 0;
     for (let i = 0; i < n; i++) slam = Math.max(slam, hullStep(H, R, X, HSEA.eta, HSEA.deta, h, o));
     bv.y = tide + X.y; bv.pitch = X.th; bv.vy = X.vy; bv.vp = X.vth;

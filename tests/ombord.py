@@ -265,6 +265,7 @@ async def record(o, fmt, outdir):
         pg.on('pageerror', lambda e: errs.append(str(e)))
         await boot(pg)
         await pg.wait_for_function("G3.isActive()", timeout=90000); await pg.wait_for_timeout(2000)
+        await pg.evaluate("t => glbWant(t)", o['boat'])   # (her own model in: the pictures were of the kit's places under the real hull, steg 272)
         rigs = await pg.evaluate("(t) => VESSELS[t].rigs", o['boat'])
         L = await pg.evaluate("(t) => VESSELS[t].len", o['boat'])
         for fish, op in clips_for(o, rigs):

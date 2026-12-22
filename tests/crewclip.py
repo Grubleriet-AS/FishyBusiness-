@@ -15,10 +15,10 @@ JS = """((breaks) => { const R = {}, b = S.boat, t0 = b.type, g = GROUNDS[2].p; 
     const ch = P.filter(p => p.idle === 'chat' && p.c); for (let i = 0; i + 1 < ch.length; i += 2){ ch[i].with = ch[i + 1].c.id; ch[i + 1].with = ch[i].c.id; } };
   const settle = () => { CREW3D._st.ctxT = -1e9; CREW3D._st.lastSim = null; CREW3D.tick(0.05); CREW3D._st.ctxT = -1e9; CREW3D.tick(0.05); };
   const bad = () => (CREW3D.clipNow() || []).filter(x => x.n > 0).map(x => x.task + ':' + x.n + (x.segs ? '[' + x.segs.join('.') + ']' + JSON.stringify(x.rail) : ''));
-  // (22.12.2026: each boat draws her own hands. With one run of numbers for all, the three boats of steg 272 gave every boat after them
-  // other hands, and three crews in 24 on the new sjark have nobody who beats his arms in the eight looks of F14)
+  // (22.12.2026: each boat draws her own hands, and the crew's own dice, deckcrew.js ST.seed, start anew with her. With one run of numbers
+  // for all, a new boat type gave every boat after her other hands, and what was red moved about from run to run)
   const RND = Math.random, dice = vt => { let a = hashStr(vt + ':' + location.hash); return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
-  for (const vt of Object.keys(VESSELS)){ Math.random = dice(vt); b.type = vt; applyVessel(); CREW3D.reset(); if (!CREW3D.on()){ R[vt] = null; continue; }
+  for (const vt of Object.keys(VESSELS)){ Math.random = dice(vt); CREW3D._st.seed = hashStr(vt); b.type = vt; applyVessel(); CREW3D.reset(); if (!CREW3D.on()){ R[vt] = null; continue; }
     S.crew = [0, 1, 2].map(i => Object.assign(genCrew(), {bi:false, off:false, fatigue:10, morale:62, age:[30, 66, 45][i]}));
     const r = R[vt] = {idle:[], work:{}, given:{}};
     // the jigging places on her rails, as the view gives them every frame (cinema: CREW3D.setJig(jigRail)); without them the hands jigged

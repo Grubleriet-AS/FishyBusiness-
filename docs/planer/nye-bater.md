@@ -57,3 +57,13 @@ Hun fikk én køye til slutt (regelen i `vesseltest`: en båt med styrhus har k�
 ## Mannskapet om bord (Jonas 22.12.2026: «Har du … tatt høyde for plassering av utstyr og hvordan mannskapet skal kunne bevege seg»)
 
 Dekket lest av de ferdige modellene (`tests/walktest.py`): gangbart 18,5 m² på katamaranen, 10,5 på juksebåten og 19,2 på garnsjarken, og en vei til fots mellom hvert par av arbeidsplasser og rekkeplasser på samme dekk. Testen leste før reservemodellen for båtene som hentes etter oppstart (juksebåten: 15,2 m²); den venter nå på modellene. Den krevde også en plass for ising på dekk, som båtene der fisken ises i rommet ikke skal ha (`work.nopack`, steg 125d).
+
+Mannskapet fulgt gjennom arbeidet, bilder fra start til slutt (`tests/ombord.py`, tre mann om bord):
+
+- **Katamaranen, teiner:** skipperen kommer ut av styrhuset til haleren, teinene står stablet akterut og går over ripa. I halet står haleren ved haleren og en ved sorteringsbordet, med karene bak seg og fri vei akterut.
+- **Juksebåten, juksa:** én ved hver maskin i bruk, tre om bord. Etterpå sløyer én ved bordet, bløggekaret står ved ripa ved siden av, og fisken ises i rommet gjennom luka.
+- **Garnsjarken, garn:** garna står i karet i bingen akterut, den ene står ved karet, den andre ved renna, og garnet går ut over den i hekken. I halet står haleren ved haleren, plukkeren og bløggeren ved bordet og kassa i åpningen i styrbord ripe, og karet i bingen tar garnet igjen.
+
+Ingen står i utstyret, utenfor dekket eller med en lem gjennom båten i noen av bildene. `tests/crewclip.py` prøver dem på alle arbeids- og pauseplasser: ingen lem går gjennom vegg, rekke eller utstyr på de tre.
+
+Bildene viste to feil som er rettet. En bildepause over 0,1 s ga en sky av baugsprut mens båten lå stille (`hullMove` i `16-motion.js`; på testmaskinen i hvert bilde, og etter regnestykket også hos en spiller når spillet har hengt). Og ble båten spurt om før modellen var hentet, sto redskapen på reserveskrogets plasser (`docs/systemer/baater.md`, «En ny båttype går ut i to slipp»).

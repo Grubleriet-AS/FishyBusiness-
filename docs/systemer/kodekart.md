@@ -1116,13 +1116,18 @@ The car ferries along the whole coast (Ø15 N3 of docs/planer/npc-flaaten.md, 11
   - 171 `kystStates(H, only)`
   - 185 `ferjeNear(H, only)`
 
-## `src/js/core/05c-air.js` (64 linjer)
+## `src/js/core/05c-air.js` (144 linjer)
 
 ---------- aircraft over the coast (plan E4, 05.10.2026) ----------
 
 - **1** aircraft over the coast (plan E4, 05.10.2026)
   - 35 `airLegs()`
   - 47 `airStates(H, p, km)`
+- **65** Christmas on the coast (steg 277; Jonas 22.12.2026: «gjøre verden litt mer "julete" … frem mot den ekte 3. januar»)
+  - 104 `julaRun(ms, p)`
+  - 111 `julaSleigh(ms, R)`
+  - 122 `julaAim(R, hgt)`
+  - 134 `julaEcho(ms, p, rk, gs)`
 
 ## `src/js/core/05d-hav.js` (265 linjer)
 
@@ -1943,7 +1948,7 @@ Turoppdrag: missions from where the boat is (07.10.2026; docs/engasjement.md poi
   - 1056 `turDepart()`
   - 1076 `turMechanic()`
 
-## `src/js/core/09h-press.js` (274 linjer)
+## `src/js/core/09h-press.js` (291 linjer)
 
 Kystposten: the coast's paper (07.10.2026)
 
@@ -1967,9 +1972,10 @@ Kystposten: the coast's paper (07.10.2026)
 - **234** the year's first skrei: the first cod landing north of Stad (62° N) after the skrei season begins (09c-seasons.js), from the
   - 236 `pressSkreiH(y)`
   - 238 `pressSkrei()`
-  - 249 `pressList(local)`
-  - 272 `pressUnread()`
-  - 273 `pressSeen()`
+  - 249 `pressJul()`
+  - 266 `pressList(local)`
+  - 289 `pressUnread()`
+  - 290 `pressSeen()`
 
 ## `src/js/core/09i-look.js` (116 linjer)
 
@@ -2795,25 +2801,35 @@ your own energy: a day at sea empties it, a night ashore fills it
   - 218 `wakeEarly(back)`
   - 230 `sleepDrift(H)`
 
-## `src/js/core/16-helm.js` (74 linjer)
+## `src/js/core/16-helm.js` (153 linjer)
 
 MANUAL HELM (the user's wish 03.10.2026)
 
 - **1** MANUAL HELM (the user's wish 03.10.2026)
-  - 11 `helmOn()`
-  - 13 `simRate()`
-  - 14 `helmCan()`
-  - 16 `helmTake()`
-  - 26 `helmOff()`
-  - 29 `helmStep(dt)`
-  - 36 `helmPose(frac)`
-  - 45 `moorAll(p, r)`
-  - 57 `helmMoorable()`
-  - 61 `helmMoor()`
-  - 63 `helmCast()`
-  - 69 `helmCastDone(pid, kind)`
+  - 14 `helmIdle()`
+- **15** the engine between the lever and the screw (S1 of docs/planer/styr-selv.md, 22.12.2026)
+  - 23 `shaftStep(q, ord, h, C)`
+  - 35 `screwAt(P, n, u, out = {thr:0, cap:0})`
+  - 43 `helmLever(P, u)`
+- **48** her hull under the hand: the calibration's numbers (dynCal, Autonav's), with what Autonav's line does not need
+  - 68 `helmHull(cal, kg = 0)`
+  - 78 `helmRudder(cal, P)`
+  - 84 `helmPar(b, cal)`
+  - 90 `helmShaft(h)`
+  - 91 `helmOn()`
+  - 93 `simRate()`
+  - 94 `helmCan()`
+  - 96 `helmTake()`
+  - 106 `helmOff()`
+  - 108 `helmStep(dt)`
+  - 115 `helmPose(frac)`
+  - 124 `moorAll(p, r)`
+  - 136 `helmMoorable()`
+  - 140 `helmMoor()`
+  - 142 `helmCast()`
+  - 148 `helmCastDone(pid, kind)`
 
-## `src/js/core/16b-dyn.js` (1200 linjer)
+## `src/js/core/16b-dyn.js` (1209 linjer)
 
 HOW THE BOAT MOVES: a manoeuvring model (Fysikk 1; Jonas 18.10.2026)
 
@@ -2821,82 +2837,82 @@ HOW THE BOAT MOVES: a manoeuvring model (Fysikk 1; Jonas 18.10.2026)
   - 33 `dynHumpG(Fr)`
   - 35 `dynRes(P, u, capF = 1)`
   - 38 `dynPar(V)`
-  - 68 `dynInt(P, s, thr, rud, h, capF, E, tb, ts)`
-  - 113 `dynMove(s, h, E)`
-- **119** the stream (Ø9 F8b, docs/planer/fysikk-4-sjo-og-skrog.md F8)
-  - 129 `curSogF(C, hd, v)`
-  - 138 `curLegH(a, w, vKn, H)`
-  - 150 `dynSog(b = S.boat)`
-  - 157 `sailSogF(b = S.boat)`
-  - 161 `driftVec(b = S.boat)`
-  - 186 `dynThrEq(P, u, capF)`
-  - 188 `dynUeq(P)`
-- **189** the calibration: measured on the model itself, once a vessel
-  - 190 `dynTurn(P, V, u0 = V.vcruise * KN_MS)`
-  - 201 `dynAccel(P)`
-  - 207 `dynStops(P)`
-  - 212 `dynCal(key, sx = 1)`
-  - 236 `dynCalEng(base, sx, ck)`
-  - 243 `dynCalOf(b = S.boat)`
-  - 245 `dynCalRun(key, V, P, sx)`
-  - 262 `dynStopDist(cal, v)`
-  - 266 `dynVStop(cal, d)`
-- **267** the wind and the sea on her this tick (Fysikk 2)
-  - 280 `dynEnv(b, d, cal, H, dtG = 0)`
-- **319** squat, the bank and the shallow water (Ø9 F5, docs/planer/fysikk-4-sjo-og-skrog.md; Barrass, Norrbin, Schlichting)
-  - 325 `dynSquat(P, u, narrow)`
-  - 332 `dynShallowF(P, h, v)`
-  - 339 `dynWall(O, x, z, cap)`
-  - 352 `dynBankF(P, d0, gl, h)`
-  - 358 `dynBank(E, d, P, force)`
-  - 364 `dynBankAt(E, d, P, k, force)`
-  - 377 `keelClear(b = S.boat, H = S.t / 60)`
-- **381** contact: the hull against the piers, the breakwaters and the harbour units' quays (Fysikk 2)
-  - 396 `dynObsNear(X, Y, R, free)`
-  - 403 `dynInside(O, x, z)`
-  - 412 `dynContact(b, d, P, O)`
-- **439** with no way on: she drifts (Fysikk 2)
-  - 445 `dynDrift(type, p, H)`
-  - 484 `lieHelmCan(why)`
-  - 490 `lieTurn(type, hd, D, U, drogue)`
-  - 501 `gearBuoyNear(p)`
-  - 503 `gearLieCrew()`
-  - 506 `gearWatch(b)`
-  - 514 `lieDrift(H)`
-- **565** the state, in step with the boat the rest of the game reads
-  - 566 `dynState(b)`
-  - 577 `dynWrite(b, d)`
-  - 582 `dynCan()`
-  - 588 `dynLive()`
-  - 593 `dynPose()`
-  - 602 `dynRest()`
-  - 603 `dynLivePose(frac)`
-  - 605 `dynHaltNeed()`
-- **606** the tick
-  - 607 `dynTick(dt)`
-  - 621 `dynMinute(H, W)`
-- **628** by hand (16-helm.js): the throttle and the rudder into the model
-  - 629 `dynHelm(d, dtG)`
-- **650** the line she follows: out from the quay, the route's waypoints as the chart plotter draws them, to the harbour she ends in
-  - 652 `dynLineBuild(pl, dep)`
-  - 725 `dynLineNudge(P, wpAt, pl, iEnd, iOut, bz)`
-  - 744 `landPush(a, b, ok)`
-  - 762 `landSail(pl, b)`
-  - 780 `dynLineHarb(P, wpAt, pl, iEnd, iOut, iFrom, bz)`
-  - 863 `dynHandsPast(T, pl, L)`
-  - 874 `dynHandsOn(pl)`
-  - 876 `dynHands(T, k)`
-  - 882 `dynTight(T, c)`
-  - 896 `dynLineAt(T, s)`
-  - 902 `dynSeg(T, s)`
-  - 903 `dynSegHd(T, i)`
-  - 904 `dynLineProj(T, x, z, s0, back = 30)`
-  - 914 `dynLineHd(T, s, r0)`
-  - 921 `dynGroundAhead(T, s, look)`
-  - 937 `dynAvoid(d, P)`
-- **963** the autopilot
-  - 964 `dynAuto(d, dtG)`
-  - 1199 `dynTrackView()`
+  - 73 `dynInt(P, s, thr, rud, h, capF, E, tb, ts)`
+  - 121 `dynMove(s, h, E)`
+- **127** the stream (Ø9 F8b, docs/planer/fysikk-4-sjo-og-skrog.md F8)
+  - 137 `curSogF(C, hd, v)`
+  - 146 `curLegH(a, w, vKn, H)`
+  - 158 `dynSog(b = S.boat)`
+  - 165 `sailSogF(b = S.boat)`
+  - 169 `driftVec(b = S.boat)`
+  - 194 `dynThrEq(P, u, capF)`
+  - 196 `dynUeq(P)`
+- **197** the calibration: measured on the model itself, once a vessel
+  - 198 `dynTurn(P, V, u0 = V.vcruise * KN_MS)`
+  - 209 `dynAccel(P)`
+  - 215 `dynStops(P)`
+  - 220 `dynCal(key, sx = 1)`
+  - 244 `dynCalEng(base, sx, ck)`
+  - 251 `dynCalOf(b = S.boat)`
+  - 253 `dynCalRun(key, V, P, sx)`
+  - 270 `dynStopDist(cal, v)`
+  - 274 `dynVStop(cal, d)`
+- **275** the wind and the sea on her this tick (Fysikk 2)
+  - 288 `dynEnv(b, d, cal, H, dtG = 0)`
+- **327** squat, the bank and the shallow water (Ø9 F5, docs/planer/fysikk-4-sjo-og-skrog.md; Barrass, Norrbin, Schlichting)
+  - 333 `dynSquat(P, u, narrow)`
+  - 340 `dynShallowF(P, h, v)`
+  - 347 `dynWall(O, x, z, cap)`
+  - 360 `dynBankF(P, d0, gl, h)`
+  - 366 `dynBank(E, d, P, force)`
+  - 372 `dynBankAt(E, d, P, k, force)`
+  - 385 `keelClear(b = S.boat, H = S.t / 60)`
+- **389** contact: the hull against the piers, the breakwaters and the harbour units' quays (Fysikk 2)
+  - 404 `dynObsNear(X, Y, R, free)`
+  - 411 `dynInside(O, x, z)`
+  - 420 `dynContact(b, d, P, O)`
+- **447** with no way on: she drifts (Fysikk 2)
+  - 453 `dynDrift(type, p, H)`
+  - 492 `lieHelmCan(why)`
+  - 498 `lieTurn(type, hd, D, U, drogue)`
+  - 509 `gearBuoyNear(p)`
+  - 511 `gearLieCrew()`
+  - 514 `gearWatch(b)`
+  - 522 `lieDrift(H)`
+- **573** the state, in step with the boat the rest of the game reads
+  - 574 `dynState(b)`
+  - 585 `dynWrite(b, d)`
+  - 590 `dynCan()`
+  - 596 `dynLive()`
+  - 601 `dynPose()`
+  - 610 `dynRest()`
+  - 611 `dynLivePose(frac)`
+  - 613 `dynHaltNeed()`
+- **614** the tick
+  - 615 `dynTick(dt)`
+  - 629 `dynMinute(H, W)`
+- **636** by hand (16-helm.js): the throttle and the rudder into the model
+  - 637 `dynHelm(d, dtG)`
+- **659** the line she follows: out from the quay, the route's waypoints as the chart plotter draws them, to the harbour she ends in
+  - 661 `dynLineBuild(pl, dep)`
+  - 734 `dynLineNudge(P, wpAt, pl, iEnd, iOut, bz)`
+  - 753 `landPush(a, b, ok)`
+  - 771 `landSail(pl, b)`
+  - 789 `dynLineHarb(P, wpAt, pl, iEnd, iOut, iFrom, bz)`
+  - 872 `dynHandsPast(T, pl, L)`
+  - 883 `dynHandsOn(pl)`
+  - 885 `dynHands(T, k)`
+  - 891 `dynTight(T, c)`
+  - 905 `dynLineAt(T, s)`
+  - 911 `dynSeg(T, s)`
+  - 912 `dynSegHd(T, i)`
+  - 913 `dynLineProj(T, x, z, s0, back = 30)`
+  - 923 `dynLineHd(T, s, r0)`
+  - 930 `dynGroundAhead(T, s, look)`
+  - 946 `dynAvoid(d, P)`
+- **972** the autopilot
+  - 973 `dynAuto(d, dtG)`
+  - 1208 `dynTrackView()`
 
 ## `src/js/core/16e-anvtreff.js` (60 linjer)
 
@@ -3321,7 +3337,7 @@ The operations plan on the chart plotter (Driftsplan 3, DP3-3, 16.11.2026, docs/
   - 106 `heatBar(steps)`
   - 115 `heatBox(on)`
 
-## `src/js/ui/03h-radar.js` (288 linjer)
+## `src/js/ui/03h-radar.js` (291 linjer)
 
 ---------- the radar picture on the chart plotter (steg 181; the radar itself: core/12r-radar.js, docs/planer/radar.md) ----------
 
@@ -3339,7 +3355,7 @@ The operations plan on the chart plotter (Driftsplan 3, DP3-3, 16.11.2026, docs/
   - 143 `radarWxPaint()`
   - 150 `radarClear()`
   - 153 `radarFrame(now)`
-  - 282 `radarPaint()`
+  - 285 `radarPaint()`
 
 ## `src/js/ui/03d-setmode.js` (99 linjer)
 
@@ -3912,7 +3928,7 @@ Father's naust: setting it to rights and the trophy wall (core/07c-naust.js, cor
 
 - **1** Father's naust: setting it to rights and the trophy wall (core/07c-naust.js, core/09b-records.js)
 
-## `src/js/ui/06d-season-folk.js` (81 linjer)
+## `src/js/ui/06d-season-folk.js` (83 linjer)
 
 the phone's Sesong and Folk apps (05.10.2026; the rules are in core/09c-seasons.js and core/09d-folk.js)
 
@@ -4218,14 +4234,14 @@ THE HELM ON THE SCREEN (core/16-helm.js; the user's wish 03.10.2026)
 
 - **1** THE HELM ON THE SCREEN (core/16-helm.js; the user's wish 03.10.2026)
 
-## `src/js/ui/10e-sound.js` (410 linjer)
+## `src/js/ui/10e-sound.js` (424 linjer)
 
 SOUND (the user's wish 03.10.2026)
 
 - **1** SOUND (the user's wish 03.10.2026)
-- **89** inside Father's naust (Jonas 09.10.2026: «Kjør på med lyd i naustet»; ui/09c-naust3d.js)
-- **148** the music (Jonas 05.10.2026: «rolig ambient instrumentaler som svak stemning i bakgrunnen. Må kunne skrus av i innstillinger»)
-- **324** the whistle and the bell (Ø11.2; sjøveisreglene FOR-1975-12-01-5 rules 32-35 and vedlegg III, read 06.11.2026)
+- **102** inside Father's naust (Jonas 09.10.2026: «Kjør på med lyd i naustet»; ui/09c-naust3d.js)
+- **161** the music (Jonas 05.10.2026: «rolig ambient instrumentaler som svak stemning i bakgrunnen. Må kunne skrus av i innstillinger»)
+- **338** the whistle and the bell (Ø11.2; sjøveisreglene FOR-1975-12-01-5 rules 32-35 and vedlegg III, read 06.11.2026)
 
 ## `src/js/ui/10e-wake.js` (25 linjer)
 
@@ -5147,7 +5163,7 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 400 `obox(nb, c, u, n, len, wid, y0, h, k)`
   - 406 `buildHarbourFittings()`
 
-## `src/js/view3d/06-buildings-lights.js` (428 linjer)
+## `src/js/view3d/06-buildings-lights.js` (448 linjer)
 
 ---------- real buildings (OpenStreetMap), streamed in 1 km chunks inside the terrain corridor ----------
 
@@ -5159,24 +5175,27 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 50 `bldNear(x, z, r)`
   - 57 `bldOnUnit(B, i)`
   - 69 `buildChunk(key, detail)`
-- **106** details: chimney, windows, doors (only close to the boat)
-  - 154 `addTrees(m, key, srcs, snowy, c)`
-  - 189 `addRoads(m, key, snowy)`
-  - 210 `freeChunk(c)`
-  - 211 `updateChunks(maxBuilds)`
-  - 232 `drawBuildings(TM, eye, R)`
-  - 258 `lightBridgeY(o)`
-  - 261 `lightY(L, x, z)`
-  - 265 `lightOn(L, t)`
-  - 266 `drawSeaLights(VP, eye, t, near)`
-- **281** lights that light up round them at night (the user's wish 03.10.2026)
-  - 286 `pickLights(eye, t)`
-  - 311 `plSet(u)`
-  - 316 `drawBeams(VP, eye, t)`
-  - 367 `workLights(type, G)`
-  - 384 `airGlow()`
-  - 385 `drawWorkCones(VP, eye, t, BMrel, VG)`
-  - 421 `drawChunkLights(VP, eye)`
+- **107** details: chimney, windows, doors (only close to the boat)
+  - 157 `addTrees(m, key, srcs, snowy, c)`
+  - 192 `addRoads(m, key, snowy)`
+  - 215 `julaStar(G, x, y, z, ux, uz, R)`
+  - 220 `julaString(G, x, z, l, w, y, rh, ca, sa, multi)`
+  - 228 `julaKirke()`
+  - 229 `freeChunk(c)`
+  - 230 `updateChunks(maxBuilds)`
+  - 251 `drawBuildings(TM, eye, R)`
+  - 277 `lightBridgeY(o)`
+  - 280 `lightY(L, x, z)`
+  - 284 `lightOn(L, t)`
+  - 285 `drawSeaLights(VP, eye, t, near)`
+- **300** lights that light up round them at night (the user's wish 03.10.2026)
+  - 305 `pickLights(eye, t)`
+  - 331 `plSet(u)`
+  - 336 `drawBeams(VP, eye, t)`
+  - 387 `workLights(type, G)`
+  - 404 `airGlow()`
+  - 405 `drawWorkCones(VP, eye, t, BMrel, VG)`
+  - 441 `drawChunkLights(VP, eye)`
 
 ## `src/js/view3d/07-harbour-unit.js` (271 linjer)
 
@@ -5581,29 +5600,29 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 226 `fftBind(u, eye)`
   - 260 `seaShared(u, t)`
 
-## `src/js/view3d/15-env-mooring.js` (226 linjer)
+## `src/js/view3d/15-env-mooring.js` (229 linjer)
 
 ---------- environment ----------
 
 - **1** environment
   - 3 `pal(el)`
   - 12 `wetSet(H)`
-  - 25 `computeEnv(H)`
-- **71** mooring: in along the quay, then the lines: aft spring first, bow line, stern line, fore spring (and in reverse when casting off)
-  - 81 `buildMooring()`
-  - 83 `berthNow()`
-  - 89 `approach(F, bp, u0, du0)`
-  - 100 `pathM(pts)`
-  - 105 `pathAt(M, s)`
-  - 106 `lieAlongside(dt, bp)`
-  - 109 `moorStep(dt, bp, at = dt)`
-- **149** where the work with the lines and the fenders is in the view, every frame (OB2): the spell as the view has it ('prep' and 'in' the
-  - 152 `moorView(bp)`
-  - 162 `moorTick(bp)`
-  - 188 `drawCoil(BMrel, P, sd)`
-  - 193 `drawMooring(BMrel, eye, VP, t)`
+  - 28 `computeEnv(H)`
+- **74** mooring: in along the quay, then the lines: aft spring first, bow line, stern line, fore spring (and in reverse when casting off)
+  - 84 `buildMooring()`
+  - 86 `berthNow()`
+  - 92 `approach(F, bp, u0, du0)`
+  - 103 `pathM(pts)`
+  - 108 `pathAt(M, s)`
+  - 109 `lieAlongside(dt, bp)`
+  - 112 `moorStep(dt, bp, at = dt)`
+- **152** where the work with the lines and the fenders is in the view, every frame (OB2): the spell as the view has it ('prep' and 'in' the
+  - 155 `moorView(bp)`
+  - 165 `moorTick(bp)`
+  - 191 `drawCoil(BMrel, P, sd)`
+  - 196 `drawMooring(BMrel, eye, VP, t)`
 
-## `src/js/view3d/16-motion.js` (328 linjer)
+## `src/js/view3d/16-motion.js` (330 linjer)
 
 ---------- boat motion ----------
 
@@ -5622,11 +5641,11 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 141 `updateBoat(dt, t, frac, rdt)`
 - **246** the hull in the sea: buoyancy per section (Fysikk 4 F2, 07.11.2026; docs/planer/fysikk-4-sjo-og-skrog.md, Jonas' choice 2B)
   - 262 `hullSea(G, Bs, t, tf, dt)`
-  - 284 `hullMove(dt, b)`
-  - 304 `slamLog(v)`
-- **313** particles
-  - 317 `spawn(x, y, z, vx, vy, vz, life, g)`
-  - 319 `drawPts(n, mode, VP, col, size, round, off, mx)`
+  - 286 `hullMove(dt, b, rdt)`
+  - 306 `slamLog(v)`
+- **315** particles
+  - 319 `spawn(x, y, z, vx, vy, vz, life, g)`
+  - 321 `drawPts(n, mode, VP, col, size, round, off, mx)`
 
 ## `src/js/view3d/17-draw.js` (417 linjer)
 
@@ -5857,7 +5876,7 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 232 `drawRescue(BMrel, eye, VP, t)`
   - 247 `drawRescueLights(VP, t)`
 
-## `src/js/view3d/22-docks-air.js` (269 linjer)
+## `src/js/view3d/22-docks-air.js` (355 linjer)
 
 ---------- the coast harbours' floating docks and mooring buoys (core/05-vessels.js moorHarbour, tools/harbour/brygge.py) ----------
 
@@ -5873,13 +5892,18 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 168 `buildAir()`
   - 173 `drawAir(eye, t, H, VP)`
   - 187 `drawAirLights(VP, t)`
-  - 197 `drawNPCGlass(VP)`
-- **198** the lanterns in thick weather (Ø11.2; sjøveisreglene rule 20 c and vedlegg I, read 06.11.2026)
-  - 204 `lanternFog()`
-  - 205 `lampFade(d, kind, L, LF)`
-  - 218 `lampArc(M, lp, lk)`
-  - 231 `lampsMore(L3, st, len)`
-  - 239 `drawNPCLights(VP)`
+- **197** Christmas (steg 277; core/05c-air.js JULA): the trees on the quays and at the mastheads, and Santa's sleigh
+  - 203 `buildJula()`
+  - 225 `julaSpot(U)`
+  - 237 `drawJula(eye, t, VP)`
+  - 264 `drawJulaLights(VP, eye, t)`
+  - 283 `drawNPCGlass(VP)`
+- **284** the lanterns in thick weather (Ø11.2; sjøveisreglene rule 20 c and vedlegg I, read 06.11.2026)
+  - 290 `lanternFog()`
+  - 291 `lampFade(d, kind, L, LF)`
+  - 304 `lampArc(M, lp, lk)`
+  - 317 `lampsMore(L3, st, len)`
+  - 325 `drawNPCLights(VP)`
 
 ## `src/js/view3d/23-camera-frame.js` (104 linjer)
 

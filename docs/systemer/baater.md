@@ -285,6 +285,8 @@ En utgave som ikke kjenner båttypen i lagringen, åpner ikke spillet: `applyVes
 
 **Modellen hentes når noen ber om den** når den lokale flåten ikke bruker båten (`npc:false` i `SPEC3D`; `askOnly` i `ui/11-boot.js`): egen båt, en annen spillers innen 5 km (`glbAsk` fra `glbWaitsOf`), eller «Se båten i 3D». Før ville de tre modellene fra steg 272 ligget som 15,6 MB i minnet på alle enheter. Dekkes av `tests/artsbater.py`.
 
+**Det som regnes ut mens modellen er på vei, varer bare til den er inne (22.12.2026).** Spurte mannskapet eller malerverkstedet etter båten før modellen var hentet, ble reserveskrogets dekk, plasser og malingssoner beholdt under det ekte skroget: garnkaret på garnsjarken sto ved haleren i stedet for i bingen. `vesselModel` og `glbZones` ber nå om modellen selv (`glbDue`), og `modelIn` (`ui/11-boot.js`) kaster det som er regnet ut (`vesselFresh`) når den er inne eller gitt opp. En ny tabell per båttype i `vessel3d.js` som leser modellen, skal inn i lista i `vesselFresh`. En test som måler en modell, venter på den først (`await glbWant(t)`).
+
 ## 5.12 Verksted
 
 - **Tid og samtidighet** (05.10.2026, Jonas: «Montering av utstyr og vedlikehold skal ta 30 ekte minutter, og man kan gjøre flere oppgaver samtidig»; `core/06-services.js`):
