@@ -1262,7 +1262,7 @@ The boat's wake as one profile (issue #461, 08.12.2026): what the sea shader and
   - 48 `hullWay(b)`
   - 62 `slowWater(b, way, ca)`
 
-## `src/js/core/06-services.js` (393 linjer)
+## `src/js/core/06-services.js` (397 linjer)
 
 ---------- services behind the phone ----------
 
@@ -1294,9 +1294,9 @@ The boat's wake as one profile (issue #461, 08.12.2026): what the sea shader and
   - 323 `jobOk(j)`
   - 328 `queueJob(j)`
   - 337 `jobsDone()`
-  - 343 `shelterReturn(W, hsOver)`
-  - 371 `startReturn(auto, W, home, hsOver, opsKeep)`
-- **391** CORE END
+  - 345 `shelterReturn(W, hsOver)`
+  - 375 `startReturn(auto, W, home, hsOver, opsKeep)`
+- **395** CORE END
 
 ## `src/js/core/06b-coastports.js` (212 linjer)
 
@@ -1325,7 +1325,7 @@ the tackle shops and the yards along the coast: the other two places of trade (0
   - 36 `portServices(pt, berth)`
   - 44 `placesNear(p, kind, n = 3)`
 
-## `src/js/core/06d-plan-felles.js` (92 linjer)
+## `src/js/core/06d-plan-felles.js` (90 linjer)
 
 The plan's shared parts (Ø12 C, 08.11.2026). The old operations plan (23.10.2026: its engine and its page, DRIFTUI) was
 
@@ -1339,13 +1339,13 @@ The plan's shared parts (Ø12 C, 08.11.2026). The old operations plan (23.10.202
   - 42 `drFetch(o, pairs, vid)`
   - 54 `drWaiting()`
   - 66 `shelterBusy()`
-  - 73 `drLegsStale(o)`
-- **75** the crew: rested, and had enough (Driftsplan 2's limits, DRP2 in 06g-plan2.js)
-  - 77 `drFat()`
-  - 78 `drRested()`
-  - 79 `drTired()`
-- **83** a closed place at the hour H (Jonas 23.10.2026); o: {fields, jigs, rig, jig}. (plan2Check asks it; the quota is not the plan's
-  - 85 `drRulesWhy(o, H)`
+  - 71 `drLegsStale(o)`
+- **73** the crew: rested, and had enough (Driftsplan 2's limits, DRP2 in 06g-plan2.js)
+  - 75 `drFat()`
+  - 76 `drRested()`
+  - 77 `drTired()`
+- **81** a closed place at the hour H (Jonas 23.10.2026); o: {fields, jigs, rig, jig}. (plan2Check asks it; the quota is not the plan's
+  - 83 `drRulesWhy(o, H)`
 
 ## `src/js/core/06g-plan2.js` (535 linjer)
 
