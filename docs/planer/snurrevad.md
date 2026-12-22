@@ -1,6 +1,6 @@
 # Snurrevad på kystbåtene (plan 22.12.2026)
 
-Status: **valgene er tatt (Jonas 22.12.2026: «A på alle fire»). Ingenting er bygd.** Fasene er steg 278–284 i køen, og den egne snurrevadbåten er steg 285. Startmeldingen for det første: `docs/planer/start/278.md`.
+Status: **valgene er tatt (Jonas 22.12.2026: «A på alle fire»). S1 er bygd (steg 278), men ingen spiller merker den ennå.** Fasene er steg 278–284 i køen, og den egne snurrevadbåten er steg 285. Startmeldingen for S2: `docs/planer/start/279.md`.
 
 ## Hva det ble bedt om
 
@@ -54,12 +54,35 @@ Høstingsforskriften er FOR-2021-12-23-3910. Kvotereguleringen er J-209-2026. Lo
 | Høstingsforskriften § 32 | Snurrevad er forbudt innenfor fjordlinjene. **Unntak d: under 11 m lang, under 4,5 m bred og lasterom under 20 m³,** med liten not (høyst 90 m telne og omkrets, 880 m tau), når ingen lokal forskrift forbyr det. Under 11 m også flyndre 1.6–31.12 (170 mm) og hyse 1.7–30.9 med artsseparasjon | **Breisjarken er 10,99 × 4,20 m med lasterom på 19 m³ og er akkurat innenfor unntaket.** 15- og 21-meteren må holde seg utenfor linjene |
 | § 15 | Innenfor 4 nautiske mil: høyst 123 m telne, 156 m omkrets og 2 000 m tau (9 kveiler). Forbudt å fiske breiflabb, og torsk og hyse skal tas på bunnen | Alle. Mer tau utenfor 4 mil er ikke med i første omgang |
 | §§ 4 og 10 | Maskevidde 125 mm nord for 64° N, 120 mm sør for, og 130 mm for torsk innenfor 4 mil nord for 62° N fra 11 m. Kvadratmasker i posen nord for 62° N under 11 m og fra 21 m | Én not med 130 mm kvadratmasker holder alle kravene, så spilleren slipper å velge |
-| § 50 a | 1.4–15.6: stengt for 15 m og over innenfor 4 mil fra Kinnarodden til Svartnes | 21-meteren |
+| § 50 a | 1.4–15.6: stengt for 15 m og over innenfor 4 mil fra Kinnarodden til Svartnes. Gjelder alt snurrevadfiske fra 1.1.2026 (FOR-2025-12-22-2946); i 2025 gjaldt den bare hyse (FOR-2025-03-10-413). I 2026 åpnet Fiskeridirektoratet deler av området fra 10. april med sorteringspanel (J-56-, J-60-, J-64- og J-73-2026). Spillet holder hovedregelen: åpningene er vedtak for ett år | 21-meteren |
 | J-209-2026 § 32 | 21–27,99 m: ikke torsk, hyse og sei innenfor grunnlinja nord for 62° N, med unntak for hyse og sei i område 00, 06 og 07, og torsk i sesongen | 21-meteren (regelen finnes i spillet for garn og line) |
 | J-209-2026 § 32 | Henningsværboksen er stengt 1.1–30.6 for båter over 11 m. Unntakene som kan gis, gjelder ikke snurrevad | 15- og 21-meteren |
 | Lofotfisket §§ 2–9 (1.3–14.4) | Egne snurrevadfelt ved Røst, Bakken og på yttersida. Forbudt i linefeltene når de brukes. Felleshavene er åpne for snurrevad bare kl. 10–17. Minst 0,2 mil fra andres redskap (0,5 i 00–03 og 00–04). Høyst fem kveiler på innersida. **Ikke direktefiske etter torsk kl. 20–06** | Alle |
 | § 41, og FOR-2025-12-19-2805 | Uer: inntil 10 % av fangsten (under 21 m 30 % fra 1.8). Torsk: høyst 8,5 % i Nordsjøen og 2,5 % i Skagerrak | Alle |
 | § 49 | Høyst 15 % torsk, hyse og sei under minstemålet, i antall | Alle |
+
+### Lokale forskrifter som forbyr snurrevad (lest på Lovdata 22.12.2026, alle i kraft)
+
+Unntaket i § 32 d for små båter gjelder ikke der en lokal forskrift forbyr snurrevad. Derfor er forbudene bygd inn, også for breisjarken. Linjene er tegnet mot spillets kystlinje av `tools/rules/lokal.py` (71 områder), og Nordland følger fylkesgrensa fra Kartverket.
+
+| Forskrift | Hvor og når |
+|---|---|
+| Troms, FOR-1988-11-03-875 §§ 1–3 | Hele året: Stålvikbotn, Ramfjorden, Langfjorden på Arnøya, Kvænangen innenfor straumen, Grunnfarnesbotn, Mefjorden, Lyngenfjorden, Rotsundet, Oksfjorden og Reisafjorden. 1.2–30.4 (men sild, brisling og makrell er lov): elleve til, blant dem Balsfjorden, Torskenfjorden, Ersfjorden på Senja og Kvænangens sidefjorder |
+| Finnmark, FOR-1989-10-04-1005 §§ 1–2 | § 1, 1.2–31.5, all snurrevad unntatt etter sild, brisling og makrell: tolv, blant dem indre Altafjorden, Laksefjorden, Kjøllefjorden og Breivikfjorden. § 2, bare etter torsk, 1.2–31.5: 21, blant dem indre Porsangerfjorden, Tanafjorden, indre Varangerfjorden og Repparfjorden, og hele året i Frakkfjorden og Langfjorden i Loppa |
+| Nordland, FOR-1989-10-04-999 § 1 | Hele fylket: forbudt kl. 18–08 fra 1.10 til 30.4 |
+| Nord-Trøndelag, FOR-1989-10-04-993 § 3, og Verrasundet, FOR-1965-10-05-1 | Borgenfjorden med området utenfor Straumen, og Verrasundet |
+| Sør-Trøndelag, FOR-1989-10-04-1004 § 5, og Agdenes, FOR-1975-05-23-14 | Valsfjorden, Bjugnfjorden og Hellfjorden: bare kl. 10–16 (15.2–14.3) og kl. 11–17 (15.3–30.4). Verrafjorden 1.2–15.4 |
+| Møre og Romsdal, FOR-1989-10-04-991 §§ 4–5 | Karihavet og Kallandsvågen hele året, Tingvollvågen 1.1–30.4, og Borgundfjorden 1.2–30.4 (men sild, brisling og makrell er lov) |
+| Bremanger, FOR-2010-03-09-376 | Sørgulenfjorden, Midtgulenfjorden, Bortnefjorden og Bremangerpollen, hele året |
+| Sogn og Fjordane, FOR-1989-10-04-979 § 2 | Torskangerpollen, 1.1–31.5 |
+
+- **Sør for 62° N finnes det ikke noe generelt forbud.** Der er Bremanger, Torskangerpollen, gytefeltene (lag 16, 18 og 19) og Oslofjorden det som stenger. Korallrevene, Raet, Jomfruland og Lindåspollene nevner bare redskap som slepes eller notredskap.
+- **Ikke funnet:** noen forskrift som nevner snurrevad i Rogaland, Hordaland eller Agder, noe forbud i Sognefjorden, Hardangerfjorden eller selve Nordfjord, og noe forbud for hele Skagerrak.
+- **Nattforbudet i Nordland** er bygd som det står, men bare innenfor grunnlinja, som sikkert er fylkets farvann. I Lofotfisket (1.3–14.4, innenfor områdene i § 1) gjelder årets egen forskrift i stedet, for den har egne klokkeslett (§ 9) som forutsetter at det fiskes ellers i døgnet. **Usikkert:** forbudet ser ikke ut til å følges: 35 % av kastene innenfor grunnlinja i Nordland fra oktober til februar er satt mellom kl. 18 og 08, omtrent som i Troms, som ikke har noe forbud. Forskriften står likevel som i kraft hos Lovdata.
+- **Rettet mot kartet:** i Olderfjorden i Kvænangen har forskriften byttet om de to lengdegradene (peilingen i den samme linja stemmer bare når de byttes). Noen linjer ender på en holme og er ført videre til land. Tretten navn er ikke funnet eller skrevet annerledes hos Kartverket, og punktet er da det nærmeste som passer teksten («~» i `lokal.py`).
+- **De stengte feltene for torsketrål og snurrevad** (Røstbanken, Nordsnaget, Sotbakken, Tiddlybanken og Spitsbergenbanken, J-193- og J-204-2026, og Smutthullet) er tatt inn i lag 0. De stenges og åpnes gjennom året, og spillet har dem som var stengt da dataene ble hentet. Andre redskap får ingen beskjed om dem. De korte stengningene på 14–21 dager («RTC») er ikke med.
+- **§ 50 a** er sjekket mot Fiskeridirektoratets eget kartlag (lag 33): samme datoer, lengde, avstand og grenser.
+- **Bare notert, ikke bygd:** noen av de samme forskriftene har regler for garn (Sør-Trøndelag forbyr stående garn i de samme timene). De gjelder ikke snurrevad.
 
 **Tillatelsen:** snurrevad regnes som konvensjonelt redskap, og kystbåtene fisker på de samme kvotene som med garn, line og juksa (J-209-2026; konsesjonsforskriften § 1-1 krever ikke noe eget). Spilleren trenger altså ingen ny tillatelse.
 
@@ -173,18 +196,45 @@ Planlegges for seg når S6 er ute og tallene for redskapet er lest. Ønskene fra
 
 ## Rekkefølgen
 
-- **S1 kan starte når PR #932 og #889 er flettet.** De eier `src/index.html` og `tests/run.py`, der en ny fil må føres inn. S2 kommer rett etter; den trenger også `core/03c-stability.js`, som #932 eier.
+- **S1 er bygd uten å vente på PR #932 og #889,** men de to linjene som kobler ringen inn (`src/index.html` og `COVER` i `tests/run.py`), legges inn når de er flettet. S2 kommer rett etter; den trenger også `core/03c-stability.js`, som #932 eier.
 - **S6 bør ikke komme før B4.** Ett kast tømmer halve ruta. Settes styrken før bestanden er endret, må den settes to ganger, som balanseplanen advarer mot for de andre redskapene.
 - **Trålen (32a) får det lettere.** Prøven av en hel linje mot regler og bunn, og et redskap som går mot klokka, blir bygd her først.
+
+## Målingen i S1 (22.12.2026)
+
+De ekte kastene fra fangstdagbøkene (redskap 61, norske fartøy på 15–28 m, bare de som er meldt med posisjon) er spurt i spillet på samme sted, dato, klokkeslett og båtlengde: `tools/kalibrering/ers_snurrevad.py --kast` og `tools/kalibrering/snurrevad_lov.mjs`. Dagbøkene har ikke kursen, så ringen er prøvd på åtte kurser, og det beste svaret teller.
+
+| | Kast | Stedet lov | Hele ringen lov | … med § 50 a og de stengte feltene slik de var den dagen |
+|---|---:|---:|---:|---:|
+| Alle under 28 m | 23 745 | 92,6 % | 92,0 % | **96,2 %** |
+| 15–21 m | 10 063 | 95,2 % | 94,1 % | 96,3 % |
+| 21–28 m | 13 682 | 90,8 % | 90,5 % | 96,0 % |
+| 2025 | 12 076 | 93,5 % | 92,9 % | 95,3 % |
+| 2026 | 11 669 | 91,7 % | 91,1 % | 97,1 % |
+
+- **Målet på 95 % holder når § 50 a og de stengte feltene er regnet som de var den dagen, ikke ellers.** I 2025 gjaldt § 50 a bare hyse, og i 2026 ble området åpnet i fire trinn: 10. april, 23. april, 30. april og 12. mai (J-56-, J-60-, J-64- og J-73-2026), hvert med sine grenser. Målingen følger datoene (`snurrevad_lov.mjs --selftest`), men åpningene krevde sorteringspanel, og dagbøkene sier ikke hvem som hadde det. Feltene for torsketrål og snurrevad i spillet er de som var stengt 22.12.2026, og alle de 354 kastene i dem er fra før de ble stengt. Med reglene slik spillet har dem, er 92,0 % lov, og 90,6 % når de 370 kastene som starter på land i spillets kart (1,5 %), er med.
+- **De vanligste grunnene til nei:** § 50 a 3,7 %, stengte felt 1,5 %, J-209-2026 § 32 0,8 %, fjordlinjene 0,8 %, land under ringen 0,5 %, nattforbudet i Nordland 0,4 %, lokale forbud 0,1 %. Resten er høyst 0,3 % hver.
+- **J-209-2026 § 32:** 139 av de 198 kommer fra to båtlengder (27,15 og 27,97 m), mens de andre følger regelen. Kartlaget til Fiskeridirektoratet sier det samme som spillet, så regelen står. Grunnen (en dispensasjon?) er ikke funnet.
+- **Bunnen under ringen** (18 790 kast der det detaljerte kartet finnes): grunneste punkt er over 25 m for 99,5 % og over 68 m for 90 %. Dypeste punkt er under 335 m for 98 % og under 528 m for 99,9 %. Bratteste 200 m er 0,098 for 90 %, 0,171 for 98 % og 0,211 for 99,5 %. Derfor er grensene i spillet minst 15 m, høyst 0,25 bratt, og høyst taulengden delt på 2,5 i dybde (792 m med ni kveiler, 352 m med fire).
+- **Fra start til stopp** i et kast er det 0,9, 2,0, **3,2**, 4,6 og 6,6 km (10, 25, 50, 75 og 90 %). Dagbøkene har ingen dybde for snurrevad.
+- **Stikkprøve av ringen** (punkt for hver kilometer i sjøen innenfor 12 km, 15. oktober kl. 12, etter torsk; `--steder`):
+
+| Kan kaste | Breisjarken | Den nye hurtigsjarken | 15-meteren | 21-meteren |
+|---|---:|---:|---:|---:|
+| Egersund | 95 % | 95 % | 90 % | 90 % |
+| Ålesund | 88 % | 81 % | 83 % | 0 % (torsk innenfor grunnlinja) |
+| Myre | 90 % | 90 % | 83 % | 40 % |
+| Båtsfjord | 96 % | 41 % (fjordlinja) | 41 % | 39 % |
 
 ## Antatt eller usikkert
 
 - **Hvordan kastet deles opp:** at båten setter i rundt 7 knop, og at ringen da er 1,3 km bred med fullt tau, 0,7 km med fem kveiler og 0,6 km med liten not. Bare hele varigheten er målt. Settingen blir da rundt 19 og 9 minutter.
 - **Taulengden** i § 15 og § 32 leses som per side. Teksten sier det ikke rett ut.
 - **Breisjarken under 15 m:** ingen kast er målt der. Fangsten hennes settes mot sedlene per dag.
-- **Fjordunntaket** krever at båtens mål er dokumentert overfor Fiskeridirektoratet, og lokale forskrifter kan forby det likevel. Hvilke lokale forbud som gjelder, er ikke funnet. S1 leter videre.
-- **Sør for 62° N** har høstingsforskriften ingen fjordlinjer. Om lokale regler stenger fjordene der, er ikke funnet.
-- **Bunnen:** at helningen i dybdekartet sier nok om hvor nota setter seg fast. Målingen i S1 viser det.
+- **Fjordunntaket** krever at båtens mål er dokumentert overfor Fiskeridirektoratet. Spillet regner breisjarkens mål som dokumentert. De lokale forbudene er funnet og bygd inn (over).
+- **Avstanden til andres redskap** er 0,2 nautiske mil overalt i spillet. Forskriften har tallet bare for Lofotfisket (§ 8, 0,5 mil i 00–03 og 00–04).
+- **Linefeltene i Lofoten:** spillet stopper snurrevad der bare når det står en line i feltet, og varsler ellers. Felleshavene regnes som i bruk hele sesongen, så de er åpne kl. 10–17.
+- **Bunnen:** kastene viser hvor bratt det fiskes, ikke hvor nota setter seg fast. Hull i sekken er 0,2–0,7 % i dagbøkene og tas i S2.
 - **Lotten for snurrevad under 28 m** er ikke funnet. Tabellen for garn brukes til da, og merkes som antatt.
 - **Prisen på utstyret** er ikke funnet i noen kilde. Den settes etter innbetalingstiden.
 - **Målene i V4** er øktas forslag, regnet mot dagens tall for havsjarken. De blir feil hvis B3 eller B4 flytter juksa.
@@ -212,4 +262,5 @@ Planlegges for seg når S6 er ute og tallene for redskapet er lest. Ønskene fra
 
 - 22.12.2026: planen skrevet på grenen `claude/sweet-wozniak-psjxf1`.
 - 22.12.2026: valgene tatt (A på alle fire), steg 278–285 lagt i køen og startmeldingen for 278 skrevet. To feil i planen rettet: områdene i Lofotfisket ligger i kartdataene fra før, og `adminOk()` er av for vanlige spillere også på testadressen.
+- 22.12.2026: S1 bygd (steg 278, gren `claude/charming-maxwell-z0evpa`, PR #943): reglene, de lokale forbudene, ringen og målingen. Garn og line får nå riktig beskjed i line- og snurrevadfeltene i Lofoten. Ingenting er til salgs.
 - Linja i `docs/INDEKS.md` legges inn når PR #885, som eier fila, er flettet.
