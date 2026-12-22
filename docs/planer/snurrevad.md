@@ -206,13 +206,13 @@ De ekte kastene fra fangstdagbøkene (redskap 61, norske fartøy på 15–28 m, 
 
 | | Kast | Stedet lov | Hele ringen lov | … med § 50 a og de stengte feltene slik de var den dagen |
 |---|---:|---:|---:|---:|
-| Alle under 28 m | 23 745 | 92,6 % | 92,0 % | **96,6 %** |
-| 15–21 m | 10 063 | 95,2 % | 94,1 % | 96,7 % |
-| 21–28 m | 13 682 | 90,8 % | 90,5 % | 96,4 % |
+| Alle under 28 m | 23 745 | 92,6 % | 92,0 % | **96,2 %** |
+| 15–21 m | 10 063 | 95,2 % | 94,1 % | 96,3 % |
+| 21–28 m | 13 682 | 90,8 % | 90,5 % | 96,0 % |
 | 2025 | 12 076 | 93,5 % | 92,9 % | 95,3 % |
-| 2026 | 11 669 | 91,7 % | 91,1 % | 97,9 % |
+| 2026 | 11 669 | 91,7 % | 91,1 % | 97,1 % |
 
-- **Målet på 95 % holder når § 50 a og de stengte feltene er regnet som de var den dagen, ikke ellers.** I 2025 gjaldt § 50 a bare hyse, og i 2026 var deler av området åpnet. Feltene for torsketrål og snurrevad i spillet er de som var stengt 22.12.2026, og alle de 354 kastene i dem er fra før de ble stengt. Med reglene slik spillet har dem, er 92,0 % lov, og 90,6 % når de 370 kastene som starter på land i spillets kart (1,5 %), er med.
+- **Målet på 95 % holder når § 50 a og de stengte feltene er regnet som de var den dagen, ikke ellers.** I 2025 gjaldt § 50 a bare hyse, og i 2026 ble området åpnet i fire trinn: 10. april, 23. april, 30. april og 12. mai (J-56-, J-60-, J-64- og J-73-2026), hvert med sine grenser. Målingen følger datoene (`snurrevad_lov.mjs --selftest`), men åpningene krevde sorteringspanel, og dagbøkene sier ikke hvem som hadde det. Feltene for torsketrål og snurrevad i spillet er de som var stengt 22.12.2026, og alle de 354 kastene i dem er fra før de ble stengt. Med reglene slik spillet har dem, er 92,0 % lov, og 90,6 % når de 370 kastene som starter på land i spillets kart (1,5 %), er med.
 - **De vanligste grunnene til nei:** § 50 a 3,7 %, stengte felt 1,5 %, J-209-2026 § 32 0,8 %, fjordlinjene 0,8 %, land under ringen 0,5 %, nattforbudet i Nordland 0,4 %, lokale forbud 0,1 %. Resten er høyst 0,3 % hver.
 - **J-209-2026 § 32:** 139 av de 198 kommer fra to båtlengder (27,15 og 27,97 m), mens de andre følger regelen. Kartlaget til Fiskeridirektoratet sier det samme som spillet, så regelen står. Grunnen (en dispensasjon?) er ikke funnet.
 - **Bunnen under ringen** (18 790 kast der det detaljerte kartet finnes): grunneste punkt er over 25 m for 99,5 % og over 68 m for 90 %. Dypeste punkt er under 335 m for 98 % og under 528 m for 99,9 %. Bratteste 200 m er 0,098 for 90 %, 0,171 for 98 % og 0,211 for 99,5 %. Derfor er grensene i spillet minst 15 m, høyst 0,25 bratt, og høyst taulengden delt på 2,5 i dybde (792 m med ni kveiler, 352 m med fire).

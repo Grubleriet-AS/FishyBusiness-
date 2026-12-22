@@ -6,6 +6,7 @@
 //
 // Needs the whole coast: python3 tools/map/release.py && python3 tools/map/game.py
 //   node tools/kalibrering/snurrevad_lov.mjs casts.json [--del 1/4] [--ut result.json]
+//   node tools/kalibrering/snurrevad_lov.mjs --selftest   (the openings of § 50 a in 2026, below)
 //   node tools/kalibrering/snurrevad_lov.mjs --steder Myre:68.98,15.0 …   (the spot check of the ring, without the casts)
 // With --del i/n it takes every n-th tile of the chart, so several run side by side; --ut writes the answers (one line a cast) and
 // --samle a.json b.json … adds such files up and prints the tables.
@@ -40,9 +41,24 @@ const ART = {COD:'torsk', HAD:'hyse', POK:'sei', RED:'uer', REB:'uer', REG:'uer'
 // whether every closed field at p was still open on the day: the game has the fields as they were when the data were fetched
 const st = (c, A) => A.length > 0 && A.every(f => { const d = f.a.stengt_dato || '', m = /^(\d\d)\.(\d\d)\.(\d{4})/.exec(d); return c.t.slice(0, 10) < (m ? `${m[3]}-${m[2]}-${m[1]}` : d.slice(0, 10)); });
 // § 50 a on the day (read 22.12.2026): in 2025 it banned fishing for haddock only (FOR-2025-03-10-413; FOR-2025-12-22-2946 made it all fishing
-// from 1 January 2026), and in 2026 the Directorate opened, a part at a time from 10 April, 2–4 nm all along and the sea in to the baseline
-// off Kongsfjorden and from Sprengneset to Svartneset (J-56-, J-60-, J-64- and J-73-2026; the whole of J-73 is used from the first day)
-const a50 = (c, art, ll, nm) => c.t < '2026' ? art !== 'hyse' : nm >= 2 || (ll.lon >= 29 + 23.3 / 60 && ll.lon <= 29 + 47.5 / 60) || ll.lat <= 70 + 24.6 / 60;
+// from 1 January 2026), and in 2026 the Directorate opened it in four steps, each in force the day it was made: J-56 on 10 April (2–4 nm west of
+// Slettnes), J-60 on 23 April (2–4 nm on to Seibønes), J-64 on 30 April (Kongsfjorden, in to the baseline) and J-73 on 12 May (2–4 nm on to
+// Sprengneset, and in to the baseline from there to Svartneset). The openings asked for a sorting panel; the logbook does not say who had one.
+const SLET = la => 28.25 + Math.max(0, la - (71 + 5.1 / 60)) * (1.92 / 4.54);   // J-56's line out from Slettnes, 28°15.0' 71°05.1' to 28°16.92' 71°09.64' (J-60: the meridian)
+const a50 = (c, art, ll, nm) => {
+  if (c.t < '2026') return art !== 'hyse';
+  const d = new Date(localMs(c.t)).toISOString().slice(0, 10), out = nm >= 2, {lat, lon} = ll, SEI = 29 + 47.5 / 60, SPR = 70 + 24.6 / 60;
+  return (d >= '2026-04-10' && out && lon <= (d < '2026-04-23' ? SLET(lat) : 28.25)) || (d >= '2026-04-23' && out && lon >= 28.25 && lon <= SEI)
+    || (d >= '2026-04-30' && !out && lon >= 29 + 23.3 / 60 && lon <= SEI) || (d >= '2026-05-12' && ((out && lon >= SEI && lat >= SPR) || lat <= SPR));
+};
+// --selftest: one cast on each side of every date and line of the four openings [local date, lat, lon, nm from the baseline, open]
+if (argv.includes('--selftest')){
+  const no = [['2026-04-01', 71, 28, 3, false], ['2026-04-09', 71, 28, 3, false], ['2026-04-10', 71, 28, 3, true], ['2026-04-10', 71, 28, 1.5, false], ['2026-04-10', 71.15, 28.26, 3, true], ['2026-04-10', 71.06, 28.5, 3, false],
+    ['2026-04-22', 71, 29, 3, false], ['2026-04-23', 71, 29, 3, true], ['2026-04-29', 70.75, 29.5, 1, false], ['2026-04-30', 70.75, 29.5, 1, true], ['2026-04-30', 70.75, 29.2, 1, false],
+    ['2026-05-11', 70.6, 30.2, 3, false], ['2026-05-12', 70.6, 30.2, 3, true], ['2026-05-12', 70.6, 30.2, 1, false], ['2026-05-11', 70.38, 31, 1, false], ['2026-05-12', 70.38, 31, 1, true]]
+    .filter(([d, lat, lon, nm, w]) => a50({t:d + 'T10:00:00Z'}, 'torsk', {lat, lon}, nm) !== w), haddock = a50({t:'2025-04-05T10:00:00Z'}, 'hyse', {lat:71, lon:28}, 3) || !a50({t:'2025-04-05T10:00:00Z'}, 'torsk', {lat:71, lon:28}, 3);
+  console.log(no.length || haddock ? 'FEIL ' + JSON.stringify(no) + (haddock ? ' 2025' : '') : 'OK   åpningene av § 50 a følger datoen og grensene'); process.exit(no.length || haddock ? 1 : 0);
+}
 const pct = (a, b) => (100 * a / Math.max(1, b)).toFixed(1) + ' %';
 const HD = 8;   // the logbook has no course, so the ring is tried on this many
 
