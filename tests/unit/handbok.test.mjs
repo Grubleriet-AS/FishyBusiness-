@@ -145,6 +145,16 @@ export default function (t){
   // om at det er nedfisket noe sted»), not in a page's text and not in its search words. Seen red with kveitepilk as OV3 wrote it
   const NED = /nedfisk|fisket ned|overfisk|fished[- ]down|overfish|depleted/i;
   t.eq(sider.filter(s => [0, 1].some(l => tekster(s, l).concat((s.ord || [])[l] || []).some(x => NED.test(x)))).map(s => s.id), [], 'ingen side sier at et sted er fisket ned');
+  // (22.12.2026) the sources the player reads, in the pages and under «Loven bak» at a purchase (RM_WHY): the participation regulations for
+  // 2026 are J-66-2026 (§ 6 and § 13, read at fiskeridir.no 22.12.2026), and J-30-2026 was the quota regulation, which expired 4 March; its
+  // rules stand in J-209-2026. Seen red before the change: six pages and the two reasons 'open' and 'mb.open' named J-30-2026.
+  // VENTER: a page another session owns now (neste-baat: PR #932, steg 272); that session corrects its two lines and empties the list
+  { const VENTER = [];
+    const kilder = sider.filter(s => !VENTER.includes(s.id)).flatMap(s => [0, 1].flatMap(l => tekster(s, l).map(x => [s.id, x]))).concat(Object.entries(K.RM_WHY).filter(([, w]) => w.law).map(([k, w]) => ['RM_WHY ' + k, w.law]));
+    const uniq = a => [...new Set(a)], DELT = /(?:deltakerforskriften|participation regulations)[^()]*\((J-\d+-\d{4})/i;
+    t.eq(uniq(kilder.filter(([, x]) => /J-30-2026/.test(x)).map(([k]) => k)), [], 'ingen kilde viser til den utgåtte kvoteforskriften J-30-2026');
+    const delt = kilder.map(([k, x]) => [k, (DELT.exec(x) || [])[1]]).filter(([, j]) => j);
+    t.ok(delt.length >= 10 && delt.every(([, j]) => j === 'J-66-2026'), 'deltakerforskriften er J-66-2026 der den er kilden (' + delt.length + ' steder)', uniq(delt.filter(([, j]) => j !== 'J-66-2026').map(([k]) => k))); }
   // (the kontroll 14.12.2026: the check above was red for any page with a link, which stays in the text on purpose. Seen red with the
   // link in a copy of spilltid before the check took links out)
   { const s = {tittel:['T', 'T'], blokker:[['Se [[line-staatid]], [[tid.rate]] ganger.', 'See [[line-staatid]], [[tid.rate]] times.']]};

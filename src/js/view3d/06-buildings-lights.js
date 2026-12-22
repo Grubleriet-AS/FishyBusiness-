@@ -68,7 +68,7 @@
   const FRAME = [0.93, 0.93, 0.9], BGLASS = [0.1, 0.13, 0.16], WARM = [1, 0.78, 0.42], DOORS = [[0.3,0.2,0.14],[0.2,0.3,0.24],[0.55,0.15,0.12],[0.9,0.9,0.88],[0.22,0.28,0.4]];
   function buildChunk(key, detail){
     const srcs = bldCells(key), c = {mesh:null, lights:null, nl:0, detail, dm:null, gd:null, gl:null};
-    const m = MB(), L = [], SMK = [], snowy = chunkSnow % 10 === 1, D = detail ? MB() : null, GD = detail ? MB() : null, GLm = detail ? MB() : null;
+    const m = MB(), L = [], SMK = [], snowy = chunkSnow % 10 === 1, jul = chunkSnow >= 1000, D = detail ? MB() : null, GD = detail ? MB() : null, GLm = detail ? MB() : null;
     for (const [B, idx] of srcs) for (const j of idx){
       const i = j + B.seed, x = B.x[j], z = B.z[j], l = B.l[j], w = B.w[j], ty = B.t[j], lv = B.lv[j], ry = Math.PI / 2 - B.a[j], hsh = hash(i * 7 + 3);
       const ca = Math.cos(B.a[j]), sa = Math.sin(B.a[j]);
@@ -101,6 +101,8 @@
       const H = hg + rise;
       if (gable) m.house(x, base, z, w, l, H, ry, wall, roof, pitch, cap); else m.box(x, base, z, w, H, l, wall, ry, roof);
       if (ty === 11){ const e = l / 2 - Math.min(3, l / 4); m.box(x + ca * e, base, z + sa * e, Math.min(4, w * 0.5), H + 6, Math.min(4, w * 0.5), wall, ry); m.spire(x + ca * e, base + H + 6, z + sa * e, Math.min(2.2, w * 0.28), 9, roof); }
+      if (ty === 11) (c.kirke = c.kirke || []).push([x, base + H + 8, z]);   // (its bells: julaKirke)
+      if (jul) (c.tak = c.tak || []).push(x, base + H + (gable ? Math.min(w * pitch, cap) : 0), z, ca, sa, l, w, gable && ty !== 11 && ty !== 13 && w > 3.5 && l > 4 ? 1 : 0);   // (the roofs, for the nisse to hide on: julaTak, 22-docks-air.js)
       const lit = light && hash(i * 13 + 5) < light;
       if (!detail){ if (lit) L.push(x, base + Math.min(H, 9) * 0.55, z); continue; }
       // ---- details: chimney, windows, doors (only close to the boat)
@@ -114,10 +116,12 @@
           D.panel(px, rows[r], pz, ux, uz, ww + 0.26, wh + 0.26, FRAME);
           const g = lit && hash(i * 31 + r * 7 + k) < 0.7 ? GLm : GD;
           g.panel(px + nx * 0.03, rows[r], pz + nz * 0.03, ux, uz, ww, wh, g === GLm ? WARM : BGLASS);
+          if (jul && g === GLm && ww < 1.5 && hash(i * 41 + r * 11 + k * 3) < 0.36) julaStar(GLm, px + nx * 0.07, rows[r], pz + nz * 0.07, ux, uz, ww * 0.78);
         }
       };
       const flo = H - rise, rowsFor = (per, first) => { const r = []; for (let y = first; y < flo - 0.9 && r.length < 12; y += per) r.push(floor + y); return r; };
       const bx = -sa, bz = ca, dside = hash(i * 19) < 0.5 ? 1 : -1;
+      if (jul && lit && gable && QUAL.lvl > 0 && (ty === 1 || ty === 4) && hash(i * 43 + 9) < 0.5) julaString(GLm, x, z, l, w, base + H, roofH, ca, sa, hash(i * 47) < 0.35);
       if (ty === 1 || ty === 0 || ty === 4 || ty === 11){
         const cab = ty === 4, ch = ty === 11, rows = ch ? [floor + 2.6] : rowsFor(2.7, 1.25), ww = cab ? 0.9 : ch ? 1.1 : 1.0, wh = cab ? 1.0 : ch ? 2.6 : 1.25;
         wins(l, w / 2, bx * dside, bz * dside, ca, sa, rows, ww, wh, ch ? 3.2 : 2.8, ch ? -1 : 0);
@@ -207,10 +211,26 @@
       }
     }
   }
+  // Christmas (steg 277): a paper star at a lit window, and a string of lights along a house's eaves and up its gables, in with the lit
+  // windows' mesh, so they glow as those do after dark and cost no draw of their own (the strings not on «Lav»)
+  function julaStar(G, x, y, z, ux, uz, R){
+    const at = a => [x + ux * Math.sin(a) * R, y + Math.cos(a) * R, z + uz * Math.sin(a) * R], K = [1, 0.3, 0.08], q = Math.PI / 3;   // six points: two triangles
+    G.tri(at(0), at(2 * q), at(4 * q), K); G.tri(at(q), at(3 * q), at(5 * q), K);
+  }
+  const JULC = [[1, 0.2, 0.1], [0.25, 0.95, 0.35], [0.3, 0.5, 1], [1, 0.75, 0.25]], JULW = [1, 0.8, 0.45];
+  function julaString(G, x, z, l, w, y, rh, ca, sa, multi){
+    const bx = -sa, bz = ca; let i = 0; const bulb = (px, py, pz, ux, uz) => G.panel(px, py, pz, ux, uz, 0.46, 0.46, multi ? JULC[i++ % 4] : JULW);
+    const n = Math.max(3, Math.min(14, Math.round(l / 1.9)));
+    for (const s of [1, -1]) for (let k = 0; k <= n; k++){ const u = (k / n - 0.5) * l, e = s * (w / 2 + 0.46); bulb(x + ca * u + bx * e, y - 0.02, z + sa * u + bz * e, ca, sa); }
+    const m = Math.max(2, Math.min(5, Math.round(w / 2 / 1.9)));
+    for (const s of [1, -1]) for (const q of [1, -1]) for (let k = 1; k <= m; k++){ const v = q * (1 - k / m) * w / 2, e = s * (l / 2 + 0.46); bulb(x + ca * e + bx * v, y + rh * k / m - 0.05, z + sa * e + bz * v, bx, bz); }
+  }
+  // the nearest church's bells: [x, y, z] (m) within 4 km of the boat, while they ring in Christmas; else null
+  function julaKirke(){ if (!julaBells()) return null; let q = null, bd = 4000; for (const c of CH.values()) for (const k of c.kirke || []){ const d = Math.hypot(k[0] - bv.x, k[2] - bv.z); if (d < bd){ bd = d; q = k; } } return q; }
   function freeChunk(c){ treeFree(c); const del = mm => { if (mm.parts) mm.parts.forEach(del); else { gl.deleteBuffer(mm.pb); gl.deleteBuffer(mm.cb); } }; for (const mm of [c.rd, c.mesh, c.dm, c.gd, c.gl]) if (mm) del(mm); if (c.lights) gl.deleteBuffer(c.lights); }
   function updateChunks(maxBuilds){
     if (!NEARM) return;
-    const sf = (snowNow == null || snowNow < 80 ? 1 : 0) + 10 * treeSeason();
+    const sf = (snowNow == null || snowNow < 80 ? 1 : 0) + 10 * treeSeason() + (julaOn() ? 1000 : 0);   // (the Christmas lights up or down: core/05c-air.js)
     if (sf !== chunkSnow){ for (const c of CH.values()) freeChunk(c); CH.clear(); chunkSnow = sf; }
     const half = NEARM.sx / 2 - 400, cx = NEARM.cx, cz = NEARM.cz;
     const want = (mx, mz) => Math.hypot(mx - bv.x, mz - bv.z) < QUAL.chunkR[QUAL.lvl] * (+PGFX.dist || 1) * Math.min(3, ZF());
@@ -297,6 +317,7 @@
     if (QUAL.lvl > 0 && typeof npcNow !== 'undefined') for (const n of npcNow){ if (!n.K || !n.M || n.st !== 'fishing') continue; const wl = workLights(n.K.t, n.K.geo); if (!wl.length) continue;
       const q = xf(n.M, [wl[0][0][0] * n.K.sv[0], wl[0][0][1] * n.K.sv[1], wl[0][0][2] * n.K.sv[2]]), x = q[0] + eye[0], z = q[2] + eye[2];
       add(Math.hypot(q[0], q[2]) - 30, x, q[1] + eye[1], z, Math.min(40, 12 + (n.L || 10)), WCOL[lookHash('wl' + n.id) % 3], 1.1); }
+    for (const q of JUV.trees) add(Math.hypot(q[0] - eye[0], q[2] - eye[2]) - 12, q[0], q[1] + 4, q[2], 24, [1, 0.72, 0.38], 0.9);   // the Christmas trees (22-docks-air.js)
     // the quays' floodlights, at the berth of each harbour near by
     for (const q of PORTS){
       const x = q.p.x * 1000, z = q.p.y * 1000; if (Math.abs(x - eye[0]) > 2500 || Math.abs(z - eye[2]) > 2500) continue;

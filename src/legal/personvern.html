@@ -12,7 +12,17 @@
 <header><a href="./" class="logo"><!--@logo--></a></header>
 <main>
 <h1>Personvernerklæring</h1>
-<p class="meta">Sist endret 15. desember 2026 · <a href="privacy.html" hreflang="en" lang="en">English</a></p>
+<p class="meta">Sist endret 22. desember 2026 · <a href="privacy.html" hreflang="en" lang="en">English</a></p>
+
+<div class="card" id="endringer-discord">
+<h3>Nytt 22. desember 2026: Discord-serveren vår</h3>
+<p>Vi følger med på det som skrives på Discord-serveren vår, for å fange opp feil og ønsker. Se delen <a href="#discord">Discord-serveren vår</a>.</p>
+</div>
+
+<div class="card" id="endringer-svar">
+<h3>Oppdatert 21. desember 2026: tilbakemeldinger</h3>
+<p>Delen <a href="#tilbakemeldinger">Tilbakemeldinger du sender</a> er oppdatert: en KI-assistent går gjennom tilbakemeldingene fortløpende, og noen svar sendes automatisk.</p>
+</div>
 
 <div class="card" id="endringer-vhf">
 <h3>Nytt 10. desember 2026: VHF-tale</h3>
@@ -116,13 +126,23 @@
 </dl>
 </div>
 
-<div class="card">
+<div class="card" id="tilbakemeldinger">
 <h3>Tilbakemeldinger du sender</h3>
 <dl>
 <dt>Hva</dt><dd>Det du skriver i appen Tilbakemelding i spillet: hva det gjelder, teksten, hvor fornøyd du er (valgfritt), opptil fire bilder (fra enheten din eller av spillet, gjort mindre før de sendes) og opptil to videoer, for eksempel skjermopptak (gjort mindre hvis de er over 50 MB). Videoene lagres i et lukket lagringsområde hos Supabase i EU som bare vi kan se. Med følger versjonen av spillet, nettleseren, typen enhet, skjermstørrelsen, grafikknivået og bildetakten, og hvor båten din er i spillet og hva den gjør, koblet til bruker-ID-en din. Ikke legg ved bilder eller video av andre personer eller av noe privat, og pass på at skjermopptaket ikke viser varsler eller meldinger fra andre apper.</dd>
-<dt>Hvorfor</dt><dd>For å forstå hva som er feil eller kan bli bedre, finne feilen igjen og svare deg i appen. Fire ganger i døgnet leser en KI-assistent (Claude fra Anthropic) de nye tilbakemeldingene for å sortere dem, finne feil i koden og foreslå svar. Den får teksten, bildene og opplysningene om spillet, men ikke navnet ditt, e-postadressen eller bruker-ID-en, og e-postadresser og telefonnumre i teksten blir skjult før den leser. Svaret til deg sender et menneske hos oss, ikke assistenten.</dd>
+<dt>Hvorfor</dt><dd>For å forstå hva som er feil eller kan bli bedre, finne feilen igjen og svare deg i appen. Vi bruker en KI-assistent (Claude fra Anthropic) til å gå gjennom tilbakemeldingene, sortere dem, finne feil og foreslå eller sende svar. Den får det du sender inn (teksten, bildene og opplysningene om spillet), men ikke navnet, e-postadressen eller bruker-ID-en fra kontoen din. Det du selv skriver eller viser i bilder, kan den få se. Noen svar sendes automatisk; andre sender vi selv.</dd>
 <dt>Grunnlag</dt><dd>Vår berettigede interesse i å forbedre spillet (art. 6 nr. 1 f). Du velger selv om og hva du sender.</dd>
 <dt>Hvor lenge</dt><dd>To år, eller til du sletter kontoen. Da slettes tilbakemeldingene, bildene og videoene med en gang. Videoene slettes også når saken er ferdig behandlet.</dd>
+</dl>
+</div>
+
+<div class="card" id="discord">
+<h3>Discord-serveren vår</h3>
+<dl>
+<dt>Hva</dt><dd>Det som skrives i kanalene på Discord-serveren vår: innholdet i meldingene, når de ble skrevet, og i hvilken kanal. Discord er en egen tjeneste med egne vilkår og egen personvernerklæring, og det du skriver der, er synlig for andre på serveren. Vi bruker ikke Discord-navnet ditt i dette arbeidet, men det du selv skriver i en melding, følger med.</dd>
+<dt>Hvorfor</dt><dd>For å fange opp feil, ønsker og andre tilbakemeldinger, og gjøre spillet bedre. Til dette bruker vi automatiske verktøy, blant annet en KI-assistent (Claude fra Anthropic), som går gjennom meldingene og oppsummerer dem for oss. Vi lager ikke profiler av enkeltpersoner, og vi kobler ikke Discord-brukeren din til kontoen din i spillet.</dd>
+<dt>Grunnlag</dt><dd>Vår berettigede interesse i å rette feil og forbedre spillet (art. 6 nr. 1 f). Du kan protestere mot dette, se <a href="#rettigheter">Rettighetene dine</a>.</dd>
+<dt>Hvor lenge</dt><dd>Meldingene ligger hos Discord, og du kan slette dem der. Vi tar ikke vare på meldingene selv, bare oppsummeringene og en henvisning til hvor meldingen står, så lenge vi trenger dem i arbeidet med spillet.</dd>
 </dl>
 </div>
 
@@ -350,7 +370,7 @@
 <li><strong>WorkOS, Inc.</strong> (USA) står for innloggingen. WorkOS lagrer e-postadressen, navnet og innloggingshistorikken (tidspunkt, IP-adresse og nettleser).</li>
 <li><strong>Supabase, Inc.</strong> står for databasen med kontoen, lagringen, statistikken og kjøpene. Dataene ligger i EU (Irland).</li>
 <li><strong>Hetzner Online GmbH</strong> (Tyskland) driver serveren som leverer nettsiden og sender VHF-talen videre. Serveren fører ingen logg over besøk og lagrer ikke det som blir sagt på VHF-en.</li>
-<li><strong>Anthropic, PBC</strong> (USA) leverer KI-assistenten Claude, som leser tilbakemeldingene (teksten, bildene og opplysningene om spillet, uten navn, e-post eller bruker-ID) for å sortere dem og foreslå rettinger og svar.</li>
+<li><strong>Anthropic, PBC</strong> (USA) leverer KI-assistenten Claude, som går gjennom tilbakemeldingene og meldingene på Discord-serveren vår for å sortere dem, foreslå rettinger og svar og svare på vanlige spørsmål om spillet.</li>
 </ul>
 <p>Noen behandler opplysninger som selvstendig ansvarlige, etter sine egne personvernerklæringer:</p>
 <ul>
@@ -368,7 +388,7 @@
 <h2 id="barn">Barn</h2>
 <p>Hvor gammel du må være for å samtykke til statistikk selv, avhenger av landet du bor i (personvernforordningen art. 8): 13 år i Norge (personopplysningsloven § 5), og mellom 13 og 16 år i de andre landene i EU og EØS, etter landets egen lov. Bor du utenfor EU og EØS, gjelder 13 år. Spillet spør om fødselsåret og landet når det spør om statistikk. Er du yngre enn grensen, eller oppgir du ikke landet og er under 16, regner spillet et ja som et nei, og ingen statistikk samles om deg. Landet brukes bare på enheten din til dette, og sendes ikke til oss. VHF-tale kan du bare bruke med konto og fra du er 13 år, se <a href="#vhf">VHF-tale</a>. Om kjøp for deg under 18 år, se <a href="vilkar.html">vilkårene</a>.</p>
 
-<h2>Rettighetene dine</h2>
+<h2 id="rettigheter">Rettighetene dine</h2>
 <ul>
 <li><strong>Innsyn:</strong> Du kan få vite hvilke opplysninger vi har om deg, og få en kopi (art. 15).</li>
 <li><strong>Retting:</strong> Du kan få feil rettet (art. 16).</li>

@@ -30,6 +30,28 @@ async def main():
         for (k, w), sg in zip(st['w'], st['segs'] or []):
             same = same and sg[0] == k and abs(sg[1] - a) < 0.01 and abs(sg[2] - (a + w / tot * 360)) < 0.01; a += w / tot * 360
         print(ok(same), 'hjulets felt i modellen er de samme som PUB_WHEEL')
+        # Sample one complete pub frame on either side of the real Christmas boundary.
+        decor = await pg.evaluate("""async () => {
+          const gl = document.querySelector('#pub3 canvas').getContext('webgl'), draw = gl.drawArrays;
+          const saved = [JULA.off,JULA.at,JULA.at0], wait = () => new Promise(r => requestAnimationFrame(r));
+          let counts = [];
+          gl.drawArrays = function(mode, first, n){ counts.push(n); return draw.call(this,mode,first,n); };
+          async function sample(ms){
+            JULA.at = ms; JULA.at0 = Date.now();
+            await wait(); counts = []; await wait();
+            return counts.filter(n => n < 1000); // exclude the pub guests
+          }
+          try {
+            const normal = await sample(JULA.from + 60000); // bw0 in the test game
+            JULA.off = false;
+            const festive = await sample(JULA.from + 60000), after = await sample(JULA.to);
+            return {normal,festive,after};
+          } finally { gl.drawArrays = draw; [JULA.off,JULA.at,JULA.at0] = saved; }
+        }""")
+        plain, festive = decor['normal'], decor['festive']
+        print(ok(plain and plain == decor['after'] and len(plain) == len(festive)
+                 and max(festive) > max(plain) and sum(festive) - sum(plain) <= 360),
+              'julepynten deler skiltets tegnekall og er borte ved midnatt 4. januar', decor)
         await pg.screenshot(path='pub_in.png')
         # the wheel's label, tapped with a finger
         await pg.evaluate("PUB3.look(-0.75, 0.02)"); await pg.wait_for_timeout(1200)

@@ -7,7 +7,7 @@
   }
   // the boat in 3D follows the simulated track like a real boat: it speeds up and slows down gradually, turns on an arc,
   // pivots about a point a third of its length from the bow (so the stern swings out), skids a little in turns and banks
-  const KNV = () => 1852 / 3600 * simRate();      // on-screen metres per real second per knot (real time with the hand on the helm)
+  const KNV = () => 1852 / 3600 * boatRate();     // on-screen metres per real second per knot (by hand at her own pace: core/16-helm.js)
   // ---------- along the route (Jonas 06.10.2026: «båten strengt må følge rutestreken som lages i kartplotteren», «Svingingen kan være
   // litt smooth akkurat der båten endrer kurs, men det må være ganske nøyaktige kursendringer», «båten må stoppe på nøyaktig den plassen
   // siste endepunkt er … at den slakker av og stopper nøyaktig der den skal», and «Stopp» underway the same, not all at once) ----------
@@ -131,7 +131,7 @@
   // the manoeuvring model has her (core/16b-dyn.js, Fysikk 1): she is drawn where it puts her, a little on from its last tick, with
   // the way and the turn it gives her (the wake, the banking and the skid come from those, as under the follower)
   function dynFollow(dt){
-    TRK = null; const q = dynPose(), x = q.x * 1000, z = q.y * 1000, k = 1 - Math.exp(-dt * 10), rate = simRate();
+    TRK = null; const q = dynPose(), x = q.x * 1000, z = q.y * 1000, k = 1 - Math.exp(-dt * 10), rate = boatRate();
     bv.spd = q.spd * rate; bv.yr += (q.r * rate - bv.yr) * (1 - Math.exp(-dt * 6));
     // the hull's heading is the model's: the skid the common code adds (bv.beta, from the yaw rate) is taken off the course here
     const bt = clamp(bv.yr * 0.14 * sstep(0.5, 6, bv.spd / KNV()), -0.18, 0.18), hd = q.hd - bt;
@@ -159,7 +159,7 @@
         // has come from the helm, so she banks and makes her wake as under a route
         const h = S.helm, k = 1 - Math.exp(-dt * 6);
         bv.px += (tx - bv.px) * k; bv.pz += (tz - bv.pz) * k; bv.cog += angDiff(bv.cog, pr.hd) * k;
-        bv.yr += (h.yaw * simRate() - bv.yr) * (1 - Math.exp(-dt * 3)); bv.spd = Math.abs(h.v) * KNV();
+        bv.yr += (h.yaw * boatRate() - bv.yr) * (1 - Math.exp(-dt * 3)); bv.spd = Math.abs(h.v) * KNV();
       }
       else if (b.status === 'tow' && b.tow && b.tow.ph === 'tow'){
         // under tow (the rescue boat, core towPose): she keeps close behind the tow line's end, with way on
@@ -239,7 +239,7 @@
       }
       bv.vr += (wr * wr * (tr - bv.roll) - 2 * zr * wr * bv.vr) * h; bv.roll = clamp(bv.roll + bv.vr * h, -lim, lim);
     }
-    if (force) hullMove(dt, b);
+    if (force) hullMove(dt, b, rdt);
     else HSEA.ok = false;
     bv.v = v;
   }
@@ -281,7 +281,9 @@
     return {hm:hm / H.n, st:st / (H.n * Bs), stN:stN / (H.n * Bs)};
   }
   // heave and pitch from the sections' buoyancy, in steps of at most 0.02 s; she starts where the old following had her
-  function hullMove(dt, b){
+  // (rdt: the time since the last frame as it was. dt stops at 0.1 s, and the sea's rise under her over a longer frame, taken as if it came in
+  // 0.1 s, slammed her lying still: a cloud of spray after every hang, and in every picture from the test machine, 22.12.2026)
+  function hullMove(dt, b, rdt){
     const H = HSEA.H, tide = env.tide || 0;
     // (what is aboard, on the hull drawn; trimmed by the load's centre of gravity off the level one, stabOf dzG, when the hull drawn is her
     // own type's: the drawn hull's ends are the model's, the core's from STAB_AT, and the offset carries over where the frames differ a little)
@@ -292,7 +294,7 @@
     }
     const X = HSEA.X;
     // (a new load moves her centre of gravity: she is where she was, and turns about the new one from here)
-    if (HSEA.R && HSEA.R !== R) X.yg = X.y - Math.sin(X.th) * R.zG; HSEA.R = R; for (let i = 0; i < H.n; i++){ HSEA.deta[i] = dt > 0 ? (HSEA.eta[i] - HSEA.etaP[i]) / dt : 0; HSEA.etaP[i] = HSEA.eta[i]; }
+    if (HSEA.R && HSEA.R !== R) X.yg = X.y - Math.sin(X.th) * R.zG; HSEA.R = R; for (let i = 0; i < H.n; i++){ HSEA.deta[i] = dt > 0 ? (HSEA.eta[i] - HSEA.etaP[i]) / Math.max(dt, rdt || 0) : 0; HSEA.etaP[i] = HSEA.eta[i]; }
     const o = {V:(WK.kn || 0) * 0.5144, Fr:WK.Fr || 0, planing:H.planing}, n = Math.ceil(dt / 0.02), h = dt / Math.max(1, n); let slam = 0;
     for (let i = 0; i < n; i++) slam = Math.max(slam, hullStep(H, R, X, HSEA.eta, HSEA.deta, h, o));
     bv.y = tide + X.y; bv.pitch = X.th; bv.vy = X.vy; bv.vp = X.vth;

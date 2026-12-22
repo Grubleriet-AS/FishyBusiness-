@@ -88,6 +88,15 @@ export default function (t){
     if (A.hatch) pairs.hatch = [T.hatch, A.hatch[2]];
     for (const k in pairs){ const [a, b] = pairs[k], d = Array.isArray(a) ? Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])) : Math.abs(a - b);
       t.ok(d < 0.02, vt + ': STAB_AT.' + k + ' er modellens (' + JSON.stringify(a) + ' mot ' + JSON.stringify(b) + ')'); } }
+  // ---- the boats made for certain species (steg 272, 22.12.2026): their STAB_AT against the exported anchors, within 2 cm; the pot
+  // catamaran carries her fish in three tubs on deck (hold: their middle), the juksebåt and the garnsjark have a hatch ----
+  for (const [vt, f] of [['teinekat', 'boat-teinekat.b64'], ['juksebat', 'boat-juksebat.b64'], ['garnsjark', 'boat-garnsjark.b64']]){ const A = anchorsOf(f), T = K.STAB_AT[vt] || {}, xz = p => [p[0], p[2]], mid = L => [0, 2].map(i => L.reduce((a, q) => a + q[i], 0) / L.length);
+    const pairs = {dy:[T.dy, A.deck.y], table:[T.table, xz(A.work.table)], deck:[T.deck, xz(A.work.tub)], tub:[T.tub, xz(A.kit.stamps.at)], net:[T.net, xz(A.kit.garn.at)],
+      haul:[T.haul, xz(A.hauler)], helm:[T.helm, xz(A.skipperAt)], stern:[T.stern, A.stern], bow:[T.bow, A.bow]};
+    if (A.hatch) pairs.hatch = [T.hatch, A.hatch[2]]; else pairs.hold = [T.hold, mid(A.kit.tubs)];
+    if (A.kit.pots) pairs.pots = [T.pots, mid(A.kit.pots.at)];
+    for (const k in pairs){ const [a, b] = pairs[k], d = a == null ? 9 : Array.isArray(a) ? Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])) : Math.abs(a - b);
+      t.ok(d < 0.02, vt + ': STAB_AT.' + k + ' er modellens (' + JSON.stringify(a) + ' mot ' + JSON.stringify(b) + ')'); } }
   // ---- STAB_AT is read off the model (OB9, 10.11.2026, the used hurtigsjark): the bench moved aft abreast the hatch, the line tubs forward
   // under the shelter, and the game's waterline the empty boat's (WLE, 5 cm under the drawn one), so the deck stands 5 cm higher. Each
   // place the table holds for her against the exported anchors, within 2 cm ----

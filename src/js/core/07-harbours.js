@@ -142,11 +142,16 @@ function siteOut(s){
 // sails by (keelClear, the model's shallow water and squat): the chart, the sounder, the fish and the 3D view keep the chart's depth
 const HARB_DRAFT = Math.max(...Object.values(VESSELS).filter(V => (V.len || 0) <= 40).map(V => V.draft || 0)) + 0.5;
 function depthNav(p){ const d = depthF(p); if (!(d > 0) || d >= HARB_DRAFT || !inHarbour(p)) return d; return HARB_DRAFT; }
+// rorbuIn indexes the original candidate. rorbuSite can place the quay up to 600 m
+// away. Include that offset and the pocket, then test the actual site in metres.
+function siteCandidates(x, z, span = 0){
+  return rorbuIn((x - 700) / 1000, (z - 700) / 1000, (x + span + 700) / 1000, (z + span + 700) / 1000);
+}
 function siteDredge(p, d){
   const want = SITE_DRAFT + 0.5; if (!(d > 0) || d >= want) return d;
   const x = p.x * 1000, z = p.y * 1000, one = s => { const e = sitePockE(s, x, z); if (e < Infinity) d = Math.max(d, want - SITE_POCK.slope * e); };
   if (typeof S !== 'undefined' && S && S.naust) one(S.naust);
-  if (typeof rorbuIn === 'function') for (const Rb of rorbuIn(p.x - 0.7, p.y - 0.7, p.x + 0.7, p.y + 0.7)) one(Rb.site);
+  if (typeof rorbuIn === 'function') for (const Rb of siteCandidates(x, z)) one(Rb.site);
   return d;
 }
 // ===== L1 (01.11.2026; Jonas: «Båtene skal benytte seg av de ekte kaiene vi har laget modeller av og som vi har plassert rundt om i

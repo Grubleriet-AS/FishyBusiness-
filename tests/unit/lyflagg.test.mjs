@@ -64,5 +64,19 @@ export default async function (t){
   sea(); mk(); K.shelterReturn(25, 0); await turns(20);
   t.ok(!S.shelter && !!S.plan && S.plan.returning && S.plan.ops === true && S.plan.wps.at(-1).port === K.PORTS[0].id, 'et søk som får gå ferdig, tar henne til nærmeste kai som planens tur (som før)');
   t.ok(K.drWaiting() === false, 'og da venter ingenting lenger');
-  S.ops = null; S.plan = null; S.shelter = null;
+
+  // 6. two boats of the fleet turn for the weather in the same minute (22.12.2026): each has her own search, and each goes to the quay.
+  // Till then the last one's flag took the first one's place, and the first lay on in the sea with no route
+  K.ensureFleet(); const v1 = K.curVessel(), v2 = JSON.parse(JSON.stringify(v1)); v2.id = 'v2'; S.fleet.push(v2);
+  gate = new Promise(r => { open = r; });
+  for (const v of [v1, v2]) K.onVessel(v, () => { sea(); S.ops = null; K.shelterReturn(25, 0); });
+  t.ok([v1, v2].every(v => { let q; K.onVessel(v, () => { q = K.shelterBusy(); }); return q; }), 'to båter vender for været i samme minutt: begge venter på veien i ly');
+  open(); await turns(40); K.storeVessel(K.curVessel());
+  t.eq([v1, v2].map(v => v.plan && v.plan.returning && v.boat.status), ['sailing', 'sailing'], 'og begge går til kai');
+  t.ok(K.drWaiting() === false && !S.shelter, 'og ingenting venter etterpå');
+  // one of them answered too late (she was taken in tow): her flag goes with the answer, and does not hold the other
+  gate = new Promise(r => { open = r; }); K.onVessel(v1, () => { sea(); K.shelterReturn(25, 0); S.boat.status = 'port'; S.boat.port = K.PORTS[0].id; });
+  let q2; K.onVessel(v2, () => { S.plan = null; S.boat.status = 'idle'; q2 = K.shelterBusy(); }); t.ok(q2 === false, 'søket for den ene båten holder ikke planen til den andre');
+  open(); await turns(40); t.ok(K.drWaiting() === false && !S.shelter, 'et svar som ikke brukes, tar flagget sitt med seg');
+  S.fleet.length = 1; S.ops = null; S.plan = null; S.shelter = null;
 }

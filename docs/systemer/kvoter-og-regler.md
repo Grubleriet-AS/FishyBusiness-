@@ -41,7 +41,7 @@ Jonas: «Det neste vi må finne ut da er hvor grunnlinjen går langs hele kysten
   - **Fredningsområdene for hummer (lag 9)** er med fra S4 (steg 191, 03.12.2026; Jonas: «Alle redskap», før utelatt etter hans ønske): 78 områder, tatt inn alene med `python3 tools/rules/regler.py --layer 9` (henter laget og legger det i den `rules.json` som finnes, resten urørt, som `--skag`), og i `KEEP` for de ukentlige kjøringene. `rulesAt` skiller dem på teksten (`merknader`): alt utenom håndsnøre, stang, juksa og dorg (`hf1`, § 1 og § 3), ingen teiner ned til 50 m (`hf2`, § 2), ingen hummerteiner ned til 50 m (`hf4`, § 4); dypet er spillets kartdyp der. Forskrift om fredningsområder for hummer (FOR-2006-07-06-883) med J-132-2026.
     - trål, snurrevad og seinot (4, 11, 13, 14, 32, 33, 35, 36)
     - havbeite (Svalbard er med fra H1b R4, 5.28b)
-  - **Med:** Kongekrabbe (12, 30) er med, fordi arten skal inn. Av de stengte feltene (lag 0) er bare de for konvensjonelle redskap med.
+  - **Med:** Kongekrabbe (12, 30) er med, fordi arten skal inn. Av de stengte feltene (lag 0) er bare de for konvensjonelle redskap og for snurrevad med (snurrevad fra steg 278).
 - `python3 tools/rules/look.py` tegner kontrollbilder til `tools/rules/out/`. De viser grunnlinja, sonene og linjene over spillets land for nord, Senja, Vesterålen, Lofoten, Finnmark, Midt-Norge og Oslofjorden.
 
 **Oppdatering:**
@@ -586,6 +586,27 @@ Bestillingen (steg 68 i `docs/planer/koen.md`, fra backloggen «Regelmotoren sø
 
 **Tilbakerulling:** en sluttseddel med raden `nsjo3` eller `skag3` har en grunn den forrige versjonen ikke kjenner (som `byc5` fra Ø10b hadde); rulles spillet tilbake, feiler visningen av akkurat den seddelen i den gamle siden.
 
+## 5.28f Snurrevad: reglene og ringen (SN1, steg 278, 22.12.2026)
+
+Planen med kildene, tabellen over reglene og målingen: `docs/planer/snurrevad.md`. **Ingen spiller har snurrevad ennå:** ingenting kaller ringen, og ingen vare, rigg eller knapp er laget. Det eneste en spiller merker, er at garn og line får riktig beskjed i line- og snurrevadfeltene i Lofoten (patchnotatet `lofotfelt-221226`).
+
+**Reglene** (`rulesAt` i `core/03e-rules.js` med `gear:'snurrevad'`):
+- **Nye felter i spørsmålet:** `wid` (største bredde, m) og `rom` (lasterom, m³). Mangler ett av dem, er svaret nei innenfor fjordlinjene, for unntaket i § 32 d krever dokumenterte mål. Grensene er `RU_SNV` (11 m, 4,5 m, 20 m³).
+- **Nøklene:** `snvf` og `snvfd` (fjordlinjene, og unntaket), `snvl` (lokalt forbud), `snvnl` (natt i Nordland), `snv50a`, `snvg` (redskapets mål innenfor 4 nm), `snvb` (breiflabb), `snvn` (torsk kl. 20–06 i Lofotfisket), `snvu` (uer), `lofotl`, `lofots` og `lofotv` (linefelt, snurrevadfelt og felleshav). `lofot` (redskap om bord kl. 10–17) gis bare i felleshavene, ikke lenger i line- og snurrevadfeltene.
+- **Snurrevad er et konvensjonelt redskap** (`RU_CONV`), så J-209-2026 § 32 gjelder, men § 31 svarer ikke for den (unntakene der holder snurrevad utenfor).
+- **De lokale forbudene** (`ruSnvLokal`, `RU.lokal`): 71 fjorder og Nordland fylke. `a` sier hva som er forbudt: `alt`, `np` (alt unntatt sild, brisling og makrell), `torsk`, `tid` (bare om dagen) og `natt`. De gjelder også breisjarken.
+- **Klokkeslettene** gjelder timen i spørsmålet (`H`), på spillets klokke.
+- **Lengdegrensene** i § 50 a og § 41 står i `RU_LEN` med de andre (`lenarea.test.mjs` vokter at `rulesAt` ikke har egne).
+
+**Kartdataene** (`lokal` i `rules.json`, 18,5 kB): `tools/rules/lokal.py` har linjene fra forskriftene og tegner områdene mot spillets kystlinje (50 m). Hver linje er en vegg, og området er sjøen på innsiden. Lekker en linje, stopper skriptet uten å skrive noe. Nordland er fylkesflata fra Kartverket. `regler.py` tar dem med når alt lages på nytt (prøvd 22.12.2026: samme områder). Alene: `python3 tools/rules/lokal.py`, rundt 10 s.
+- **De stengte feltene (lag 0)** har nå også dem som er stengt for torsketrål og snurrevad (seks 22.12.2026). `rulesAt` sier fra om dem bare til snurrevad (`stengt`). Alene: `python3 tools/rules/regler.py --layer 0`.
+
+**Ringen** (`core/10g-snurrevad.js`): `snvPlace(p, h, q)` legger ringen fra bøya på kursen `h` med tauet båten kan bruke der (880 m, 1 100 m innenfor linja Lofotodden–Landegode i Lofotfisket, ellers 1 980 m), og `snvCheck(ring, q)` gir grunnene til nei: `kart`, `land`, `grunt`, `dypt`, `bratt`, en regel et sted langs tauet, `tau` eller `redskap` (0,2 nm fra redskap i sjøen, 0,5 nm i 00–03 og 00–04).
+
+**Leserne:** ingen av dem som spør `rulesAt` i dag, sender `wid` eller `rom`. Kartlaget, statuslinja og ruta (`ruLayerTail`, `ruNow`, `ruWpMsg`) husker svaret uten timen, og må ha den med når redskapet kan brukes (står i `docs/planer/start/279.md`).
+
+**Tester:** `tests/unit/snurrevad.test.mjs` (hver rad i tabellen, de lokale forbudene og ringen). Målingen og stikkprøven: `tools/kalibrering/snurrevad_lov.mjs`.
+
 ## 5.29 Regler-appen, statuslinja og regellaget (R3 av regelplanen, 05.10.2026)
 
 Jonas: «mange som skal spille dette har kanskje ikke så mye erfaring med fiskeri fra før, så vi blir nødt til å lage en intuitiv løsning der hvordan vi skal vise og lære dem hvilke regelverk som gjelder».
@@ -766,10 +787,10 @@ Valg 30 (Jonas 10.11.2026: «V1 C / V2 A / V3 A»): to skip fra samme skript, `t
 | Tapt redskap | Fiskeridirektoratet, «Meld tapt redskap» | Meldes til Kystvakten med type, mengde og posisjon |
 | Kongekrabbe | Fiskeridirektoratet J-136-2026 og J-138-2026; Råfisklagets minstepriser fra 5.10.2026 og prisstatistikk; Havforskningsinstituttets tokt 2023–2026 | Kvoteområde øst for 26° Ø for Finnmark. Fritt fiske vest for linja uten kvote og minstemål, alt skal landes. Stengt 1.–9.11 ved Nordkapp. Minstepris for levende krabbe per klasse, død krabbe 0 kr. Nesten ingen i Troms, mest vest for Nordkapp og i kvoteområdet |
 | Line | Store norske leksikon, «line» | Ca. 300 kroker per stamp bankline og 700 hyseline. Snøreline står 3–4 t, annen line over natta |
-| Deltakelse | Deltakerforskriften 2025/2026 (Lovdata) | Eier med ≥ 50 % i båt i lukket gruppe gjør at andre båter ikke kan være i åpen gruppe. Eier med båt i åpen gruppe kan ikke ha flere der |
+| Deltakelse | Deltakerforskriften for 2026, J-66-2026 §§ 6 og 13 (lest på fiskeridir.no 22.12.2026; gjelder til 31.12.2026, så J-242-2026 for 2027). Spillet viste til J-30-2026, som var kvoteforskriften, til 22.12.2026; `handbok.test.mjs` vokter nummeret | Eier med ≥ 50 % i båt i lukket gruppe gjør at andre båter ikke kan være i åpen gruppe, også når eieren selv er om bord. Eier med båt i åpen gruppe kan ikke ha flere der |
 | Eier om bord | Fiskeridirektoratets høringsnotat 26.03.2026 | I åpen gruppe må eieren selv være høvedsmann om bord (unntak ved sykdom, graviditet med mer) |
 | Én båt | NFD pressemelding 19.12.2025 | «Ein person, ein båt, ein kvote» |
-| Bifangst uten adgang | J-161-2026 § 35 (sjekket 04.10.2026) | Høyst 10 % torsk, hyse og sei samlet per landing, og høyst 2 t torsk |
+| Bifangst uten adgang | J-209-2026 § 35 (sjekket 22.12.2026; samme ordlyd som J-161-2026) | Høyst 10 % torsk, hyse og sei samlet per landing, og høyst 2 t torsk |
 | Kveite | Høstingsforskriften § 39, 2026 | Fredet 20.12–20.4, 84 cm / 7,2 kg, slippes over 200 cm |
 | Minstepriser | Råfisklaget: dynamiske minstepriser for torsk, hyse og sei, og rundskriv 13/2026 for de andre artene (21.09–13.12.2026, kontrollert 24.10.2026) | Se `SPECIES.cls` |
 | Priser og sesong | Råfisklaget, salgsstatistikk 2025 | Troms-sonen, fersk |

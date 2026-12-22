@@ -509,6 +509,88 @@ def main():
         R['agRun'] = sql("select public.agent_run('# Rapport\n1 ny', '[{\"url\":\"https://github.com/x/pull/1\",\"title\":\"t\"}]', 1)", None, 'service_role')
         R['agRunPl'] = sql("select public.agent_run('x', '[]', 0)", A, 'authenticated', expect_err=True)
         R['agRuns'] = json.loads(sql("select public.admin_agent_runs(5)", AD2, 'authenticated')); R['agRunsPl'] = sql("select public.admin_agent_runs(5)", A, 'authenticated', expect_err=True)
+        # the Discord findings as rows (20261222140000_discord_funn.sql; fase 2a of docs/planer/discord-lytting.md): a finding is stored
+        # and grows, its severity and documentation never sink, a stale bookmark stores nothing (the same message is never counted
+        # twice), a finding outside the schema is refused with the bookmark where it was, no column holds a text or a name, and only
+        # service_role writes and only the admin reads
+        DF = lambda **k: dict({'type': 'teknisk', 'omraade': 'fiske', 'alvor': 3, 'kort': 'Garn som står ute, lar seg ikke hale inn', 'dok': 'svak', 'meldinger': 2, 'skrivere': 1,
+                               'enige': 1, 'server': '111111', 'kanal_id': '222222', 'kanal': 'feil-og-hjelp', 'msg_id': '333333', 'ts': '2026-12-22T10:00:00Z', 'siste': '2026-12-22T10:05:00Z'}, **k)
+        LES = lambda fra, til: {'222222': {'kanal': 'feil-og-hjelp', 'fra': fra, 'til': til}}
+        dput = lambda funn, les, **kw: sql("select public.agent_discord_put('%s'::jsonb, '%s'::jsonb)" % (json.dumps(funn).replace("'", "''"), json.dumps(les)), None, 'service_role', **kw)
+        dlist = lambda: json.loads(sql("select public.agent_discord_list(14, 50)", None, 'service_role'))
+        dd = {'put1': json.loads(dput([DF()], LES(None, '400000')))}; did = dlist()[0]['id']
+        dd['put2'] = json.loads(dput([DF(id=did, alvor=4, dok='middels', kort='Garn og teiner som står ute, kan ikke hales', meldinger=3, skrivere=2, enige=0)], LES('400000', '500000')))
+        dd['stale'] = dput([DF()], LES('400000', '600000'), expect_err=True)[0]
+        dput([DF(id=did, alvor=1, dok='svak', meldinger=1, skrivere=1, enige=0)], LES('500000', '500001'))
+        dd['bad'] = [dput([DF(**k)], LES('500001', '700000'), expect_err=True)[0] for k in ({'type': 'rangering'}, {'kort': 'x' * 201}, {'meldinger': 0}, {'alvor': 6}, {'id': 999999})]
+        dd['row'] = {k: v for k, v in dlist()[0].items() if k in ('alvor', 'dok', 'meldinger', 'skrivere', 'enige', 'kort', 'status')}; dd['n'] = len(dlist())
+        dd['les'] = json.loads(sql("select public.agent_discord_les()", None, 'service_role'))
+        # the day's report reads what each storing added (discord_vekst), not the finding's own latest time: the three storings above
+        # are in the day they were made in whatever the finding's «siste» says, and a day before them has nothing
+        ddag = lambda fra, til: json.loads(sql("select public.agent_discord_dag(now() + interval '%s', now() + interval '%s')" % (fra, til), None, 'service_role'))
+        sql("update discord_funn set siste = now() + interval '3 days' where id = %d" % did)   # (as when it grows again after the day is over)
+        dd['dag'] = [[(r['id'] == did, r['dag']) for r in ddag('-1 hour', '1 hour')], ddag('-2 days', '-1 hour'), int(sql("select count(*) from discord_vekst where funn_id = %d" % did)),
+                     sql("select public.agent_discord_dag(now(), now() - interval '1 hour')", None, 'service_role', expect_err=True)[0],
+                     sql("select public.agent_discord_dag(now() - interval '9 days', now())", None, 'service_role', expect_err=True)[0]]
+        # which time the morning's reports have covered is kept in the database, and moved only when a report is acknowledged as sent
+        # (Codex on PR 946: marked when it was given out, a report whose answer was lost was never sent). Asking gives the time since
+        # the last acknowledged report (a day the first time, at most eight days), again and again until it is acknowledged; then
+        # nothing until a new day is over. An acknowledgement from where the reports no longer stand moves nothing
+        drap = lambda t, **kw: sql("select public.agent_discord_rapport(%s)" % t, None, 'service_role', **kw)
+        dkv = lambda w, **kw: sql("select public.agent_discord_kvitter('%s'::timestamptz, '%s'::timestamptz)" % (w['fra'], w['til']), None, 'service_role', **kw)
+        dsec = lambda w: int(float(sql("select extract(epoch from '%s'::timestamptz - '%s'::timestamptz)" % (w['til'], w['fra']))))
+        t2 = "'%s'::timestamptz" % sql("select date_trunc('second', now()) - interval '2 hours'")
+        dr1 = json.loads(drap(t2)); dr1b = json.loads(drap(t2)); kv1 = dkv(dr1); dr2 = drap(t2); dr3 = drap("now() - interval '3 hours'")
+        dr4 = json.loads(drap("now()"))   # (everything since the last acknowledged report: the storings above are in it, with what they added)
+        kvold = dkv(dr1); dr4b = json.loads(drap("now()")); kv4 = dkv(dr4)
+        sql("update discord_rapport set til = til - interval '20 days'"); dr5 = json.loads(drap("now()"))
+        dd['rap'] = [dsec(dr1), dr1['funn'], dr1b == dr1, kv1, dr2, dr3, dr4['fra'] == dr1['til'],
+                     [r['dag']['meldinger'] for r in dr4['funn'] if r['id'] == did] == [int(sql("select sum(meldinger) from discord_vekst where funn_id = %d" % did))],
+                     kvold, dr4b['fra'] == dr4['fra'], kv4, dsec(dr5), int(sql("select count(*) from discord_rapport")), drap("now() + interval '1 minute'", expect_err=True)[0],
+                     sql("select public.agent_discord_kvitter(now() - interval '1 day', now() + interval '1 minute')", None, 'service_role', expect_err=True)[0]]
+        dd['pl'] = [sql(q, A, 'authenticated', expect_err=True)[0] for q in ("select public.agent_discord_rapport(now() - interval '1 hour')", "select count(*) from discord_rapport",
+                                                                             "select public.agent_discord_kvitter(now() - interval '1 day', now() - interval '1 hour')","select public.agent_discord_list(14, 50)", "select public.agent_discord_les()", "select count(*) from discord_funn",
+                                                                             "select count(*) from discord_les", "select count(*) from discord_vekst",
+                                                                             "select public.agent_discord_dag(now() - interval '1 day', now())", "select public.admin_discord(50)", "select public.admin_discord_set(%d, 'no')" % did)]
+        sql("select public.admin_discord_set(%d, 'seen')" % did, AD2, 'authenticated'); dadm = json.loads(sql("select public.admin_discord(50)", AD2, 'authenticated'))
+        dd['adm'] = [dadm['rows'][0]['status'], dadm['rows'][0]['msg_id'], [x['kanal'] for x in dadm['les']]]
+        dd['cols'] = sql("select string_agg(column_name, ',' order by column_name) from information_schema.columns where table_schema = 'public' and table_name = 'discord_funn'")
+        # two runs at once in a channel that has no bookmark yet (Codex on PR 946): the first holds its transaction open while the
+        # second stores the same hour; the second is refused, so the messages are counted once and the bookmark is the first run's
+        race = lambda til, tail='': "set role service_role; select public.agent_discord_put('%s'::jsonb, '%s'::jsonb)%s" % (
+            json.dumps([DF(kanal_id='888888', msg_id='900001')]).replace("'", "''"), json.dumps({'888888': {'kanal': 'generell-chat', 'fra': None, 'til': til}}), tail)
+        psq = lambda q: ['psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-qAt', '-c', q]
+        first = subprocess.Popen(psq(race('900000', '; select pg_sleep(1.5)')), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True); time.sleep(0.6)
+        second = run(*psq(race('900005'))); first.communicate()
+        dd['race'] = [first.returncode, second.returncode != 0, json.loads(sql("select public.agent_discord_les()", None, 'service_role')).get('888888'),
+                      int(sql("select count(*) from discord_funn where kanal_id = '888888'"))]
+        # new messages on a finding Jonas has set to «Fikset» open it again (Codex on PR 946: they were stored on a closed row that the
+        # admin's list hides); one set to «Ikke nå» counts on and stays as he set it
+        dstat = lambda: sql("select status || ' ' || meldinger from discord_funn where id = %d" % did)
+        sql("select public.admin_discord_set(%d, 'fixed')" % did, AD2, 'authenticated'); dput([DF(id=did, meldinger=1, enige=0)], LES('500001', '500002')); dd['reopen'] = [dstat()]
+        sql("select public.admin_discord_set(%d, 'no')" % did, AD2, 'authenticated'); dput([DF(id=did, meldinger=1, enige=0)], LES('500002', '500003')); dd['reopen'].append(dstat())
+        # one reading can hold more than a hundred findings (discord.py reads up to 150 messages in each of four channels, and each
+        # can be a finding of its own): all of them are stored in one call with the bookmark, so the reading never stands still on a
+        # full hour (Codex on PR 946: the limit was 100). Last in the block: it adds 600 messages to the finding
+        dmany = lambda n, fra, til, **kw: sql("select public.agent_discord_put((select jsonb_agg('%s'::jsonb) from generate_series(1, %d)), '%s'::jsonb)" % (
+            json.dumps(DF(id=did, meldinger=1, enige=0)).replace("'", "''"), n, json.dumps({'777777': {'kanal': 'triks-og-tips', 'fra': fra, 'til': til}})), None, 'service_role', **kw)
+        # the admin's list: every open finding is in it however many newer closed ones there are, and the counts are of all the findings,
+        # not of the rows given (Codex on PR 946: the newest N by latest message left an older open game-stopper out, and the tab said none)
+        dopen = lambda: sorted(int(x) for x in sql("select id from discord_funn where status in ('new', 'seen', 'planned')").split())
+        sql("select public.admin_discord_set(%d, 'new')" % did, AD2, 'authenticated'); sql("update discord_funn set siste = now() - interval '5 days' where id = %d" % did)
+        sql("update discord_funn set status = 'fixed', siste = now() where id <> %d" % did); da1 = json.loads(sql("select public.admin_discord(1)", AD2, 'authenticated'))
+        dd['adm1'] = [dopen() == [did], sorted(r['id'] for r in da1['rows'] if r['status'] == 'new') == [did], len(da1['rows']), da1['tall'],
+                      int(sql("select count(*) from discord_funn"))]
+        dd['mange'] = [json.loads(dmany(600, None, '700001')), dmany(1001, '700001', '700002', expect_err=True)[0], json.loads(sql("select public.agent_discord_les()", None, 'service_role')).get('777777')]
+        print(ok(dd['put1'] == {'nye': 1, 'vokst': 0} and dd['put2'] == {'nye': 0, 'vokst': 1} and dd['stale'] and dd['reopen'] == ['new 7', 'no 8']
+                 and dd['mange'] == [{'nye': 0, 'vokst': 600}, True, '700001'] and dd['adm1'] == [True, True, 2, {'aapne': 1, 'stopper': 1, 'alle': 2}, 2] and all(dd['bad']) and dd['n'] == 1 and dd['les'] == {'222222': '500001'}
+                 and dd['race'] == [0, True, '900000', 1]
+                 and dd['dag'] == [[(True, {'ny': True, 'meldinger': 6, 'skrivere': 4, 'enige': 1})], [], 3, True, True]
+                 and dd['rap'] == [86400, [], True, 't', '', '', True, True, 'f', True, 't', 8 * 86400, 1, True, True]
+                 and dd['row'] == {'alvor': 4, 'dok': 'middels', 'meldinger': 6, 'skrivere': 4, 'enige': 1, 'kort': 'Garn som står ute, lar seg ikke hale inn', 'status': 'new'}
+                 and all(dd['pl']) and dd['adm'] == ['seen', '333333', ['feil-og-hjelp']]
+                 and dd['cols'] == 'alvor,dok,enige,handled_at,id,kanal,kanal_id,kort,meldinger,msg_id,omraade,server,siste,skrivere,status,ts,type'),
+              'Discord findings: one is stored and grows, its severity and documentation never sink, a stale bookmark and a finding outside the schema store nothing, two runs at once in a new channel store one, a fixed finding that gets new messages is open again, a full reading of 600 findings is stored in one call, an old open finding is in the admin list behind newer closed ones, the report of a day is what was stored in that day and is given out until it is acknowledged as sent, no column holds a text or a name, and only the agent writes and the admin reads', dd)
         # the groundings and the blows for the agent (20261117160000_agent_incidents.sql): agent_incidents, service_role only, never who; and
         # the grounding report's meta.ag in agent_feedback
         sql("insert into public.events (session_id, player_id, kind, data) values ('%s', 'user_01AAA', 'aground', '{\"x\":1071.94,\"y\":148.71,\"boat\":\"trebat\",\"v\":3.9,\"how\":\"leia\"}'),"

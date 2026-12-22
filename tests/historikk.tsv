@@ -9053,3 +9053,45 @@
 2026-12-22 11:55	codex/romjulskampen-julepost-273	00295159e	flatehjelp	OK	300	3d	alene	
 2026-12-22 11:56	codex/romjulskampen-julepost-273	00295159e	autonavtest	OK	23	lite	samtidig	
 2026-12-22 11:56	codex/romjulskampen-julepost-273	00295159e	trip2	OK	14	lite	samtidig	
+2026-12-22 13:18	claude/relaxed-hawking-245hg9	faf4b60+	vesseltest	FEIL	22	lite	samtidig	FEIL every vessel type has the full spec and the numbers hang together ['snekke: no GLB', 'hurtigsjark: no GLB', 'teinekat: a wheelhouse boat has a berth', 'tei
+2026-12-22 13:18	claude/relaxed-hawking-245hg9	faf4b60+	hbtest	OK	56	lite	samtidig	
+2026-12-22 13:19	claude/relaxed-hawking-245hg9	faf4b60+	handboknett	OK	73	lite	samtidig	
+2026-12-22 13:20	claude/relaxed-hawking-245hg9	faf4b60+	docktest	FEIL	94	lite	samtidig	FEIL et trykk på det grå Ta opp i vifta sier hvor langt det er til blåsa
+2026-12-22 13:21	claude/relaxed-hawking-245hg9	faf4b60+	trip2	FEIL	133	lite	samtidig	avsluttet med kode 1
+2026-12-22 13:21	claude/relaxed-hawking-245hg9	faf4b60+	stabtest	OK	12	lite	samtidig	
+2026-12-22 13:21	claude/relaxed-hawking-245hg9	faf4b60+	regmarktest	OK	15	lite	samtidig	
+2026-12-22 13:21	claude/relaxed-hawking-245hg9	faf4b60+	maletest	OK	17	lite	samtidig	
+2026-12-22 13:21	claude/relaxed-hawking-245hg9	faf4b60+	walktest	FEIL	34	lite	samtidig	FEIL plastsjark   303 cells  12.1 m2 of  31.2, places sloy,haling,ror,door,spot0,spot1,spot2,spot3,filler MISSING is, rail 10 (0 behind a wall), 123 ways (longe
+2026-12-22 11:12	claude/serene-goldberg-0yyn7f	50dfd7f+	trip2	FEIL	142	lite	samtidig	avsluttet med kode 1
+2026-12-22 11:12	claude/serene-goldberg-0yyn7f	50dfd7f+	lybtest	OK	38	lite	samtidig	
+2026-12-22 11:12	claude/serene-goldberg-0yyn7f	50dfd7f+	fleet2test	OK	37	lite	samtidig	
+2026-12-22 11:12	claude/serene-goldberg-0yyn7f	50dfd7f+	fleet3test	OK	13	lite	samtidig	
+2026-12-22 11:15	claude/serene-goldberg-0yyn7f	50dfd7f+	mobtest	FEIL	215	lite	samtidig	FEIL 5a. under draget: en hang seg fast ved haleren, den andre stoppet den med nødstoppen, nestenulykke i dagboka  []
+2026-12-22 11:36	claude/serene-goldberg-0yyn7f	ba8ab55	colregtest	OK	739	lite	samtidig	
+2026-12-22 11:36	claude/serene-goldberg-0yyn7f	ba8ab55	autonavtest	OK	55	lite	samtidig	
+2026-12-22 11:36	claude/serene-goldberg-0yyn7f	ba8ab55	utryggtest	OK	19	lite	samtidig	
+2026-12-22 11:36	claude/serene-goldberg-0yyn7f	ba8ab55	hvorfortest	OK	116	lite	samtidig	
+2026-12-22 11:36	claude/serene-goldberg-0yyn7f	ba8ab55	stedertest	OK	10	lite	samtidig	
+2026-12-22 11:36	claude/serene-goldberg-0yyn7f	ba8ab55	harbourtest	OK	11	lite	samtidig	
+2026-12-22 11:36	claude/serene-goldberg-0yyn7f	ba8ab55	r4test	OK	11	lite	samtidig	
+2026-12-22 11:36	claude/serene-goldberg-0yyn7f	ba8ab55	rutestopp	OK	10	lite	samtidig	
+2026-12-22 11:36	claude/serene-goldberg-0yyn7f	ba8ab55	wpchiptest	OK	13	lite	samtidig	
+2026-12-22 11:36	claude/serene-goldberg-0yyn7f	ba8ab55	navntest	OK	21	lite	samtidig	
+2026-12-22 11:38	claude/serene-goldberg-0yyn7f	ba8ab55+	driftsplan2test	OK	109	lite	alene	
+2026-12-22 11:39	claude/serene-goldberg-0yyn7f	ba8ab55+	routetest	OK	49	lite	alene	
+2026-12-22 13:35	claude/serene-goldberg-0yyn7f	54ff2c669+	stedertest	OK	14	lite	samtidig	
+2026-12-22 13:35	claude/serene-goldberg-0yyn7f	54ff2c669+	harbourtest	OK	15	lite	samtidig	
+2026-12-22 13:36	claude/serene-goldberg-0yyn7f	54ff2c669+	wpchiptest	OK	10	lite	samtidig	
+2026-12-22 13:36	claude/serene-goldberg-0yyn7f	54ff2c669+	rutestopp	OK	7	lite	samtidig	
+2026-12-22 13:36	claude/serene-goldberg-0yyn7f	54ff2c669+	autonavtest	OK	32	lite	samtidig	
+2026-12-22 13:46	claude/serene-goldberg-0yyn7f	54ff2c669+	routetest	OK	44	lite	alene	
+2026-12-22 13:46	claude/serene-goldberg-0yyn7f	54ff2c669+	driftsplan2test	FEIL	86	lite	alene	FEIL S2 three strings stand at the end, and the catch was landed on day 2 and 3 [[['g2', 6], ['g3', 6]], [('2028-03-06', 9), ('2028-03-07', 243), ('2028-03-08',
+2026-12-22 14:04	claude/serene-goldberg-0yyn7f	8a2deff74	colregtest	OK	734	lite	samtidig	
+2026-12-22 14:04	claude/serene-goldberg-0yyn7f	8a2deff74	boottest	OK	11	lite	samtidig	
+2026-12-22 14:11	claude/serene-goldberg-0yyn7f	bdd92f9e2	fleet2test	OK	23	lite	samtidig	
+2026-12-22 14:11	claude/serene-goldberg-0yyn7f	bdd92f9e2	fleet3test	OK	8	lite	samtidig	
+2026-12-22 14:11	claude/serene-goldberg-0yyn7f	bdd92f9e2	skipdrift	OK	29	lite	samtidig	
+2026-12-22 14:11	claude/serene-goldberg-0yyn7f	bdd92f9e2	boottest	OK	16	lite	samtidig	
+2026-12-22 14:12	claude/serene-goldberg-0yyn7f	bdd92f9e2	skiptest	OK	19	lite	samtidig	
+2026-12-22 14:15	claude/serene-goldberg-0yyn7f	bdd92f9e2	mobtest	OK	226	lite	samtidig	
+2026-12-22 14:18	claude/serene-goldberg-0yyn7f	bdd92f9e2	driftsplan2test	OK	94	lite	alene	

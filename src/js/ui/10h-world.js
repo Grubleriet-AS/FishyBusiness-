@@ -8,10 +8,10 @@
 // Without the database function (before the migration) or offline, nothing goes, and the boats heard last go after a minute.
 const WORLDP = {last:0, busy:false, err:0, off:false};
 const WORLD_R = 25;   // km round the boat: about the AIS range
-// what the others' prediction of this boat rests on: her state, her route and the leg she is on, rounded speed. When it changes (she sets
+// what the others' prediction of this boat rests on: her state, her route and the leg she is on, rounded speed as it is sent (seenKn: by hand her pace is in it). When it changes (she sets
 // off, stops, gets a new route, changes speed), the position goes up at once instead of at the next 15 s tick (at most every 3 s), so
 // the others' games are told of a turn or a stop as soon as it is made, not up to 15 s later (worldStart checks it every second)
-function worldSig(){ const b = S && S.boat; if (!b) return ''; const pl = S.plan; return [b.status, Math.round((b.v || 0) * 2), pl ? pl.wps.length + ':' + pl.idx : '-', b.anch ? 'a' : ''].join('|'); }
+function worldSig(){ const b = S && S.boat; if (!b) return ''; const pl = S.plan; return [b.status, Math.round(seenKn(b) * 2), pl ? pl.wps.length + ':' + pl.idx : '-', b.anch ? 'a' : ''].join('|'); }
 // timed (the 15 s tick): while the relay is open (RT.st), the boats near by come live through it, so the database is asked only once a
 // minute, for the AIS far off, the leaderboards and the others' games that cannot reach the relay (docs/planer/drift-billig-og-stabil.md
 // V2 A, 17.11.2026: pos_put and pos_world were a third of all calls). A change she makes (worldSig) and the page coming back go at once.
@@ -37,7 +37,7 @@ async function worldTick(timed){
     let L = null; try { L = typeof livePose === 'function' ? livePose() : null; } catch (e){ L = null; }
     const lp = L && L.p && isFinite(L.p.x) && isFinite(L.p.y) && dist(L.p, b.pos) < 2 ? L.p : b.pos, lh = L && isFinite(L.hd) ? L.hd : b.heading || 0;
     const a = {x:+lp.x.toFixed(4), y:+lp.y.toFixed(4), hd:+(((lh % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)).toFixed(3),
-      v:+(b.status === 'sailing' ? b.v || 0 : 0).toFixed(1), st:String(b.status || ''), boat:S.boatName || '', vtype:b.type || ''}, lv = livStr(b);
+      v:+(b.status === 'sailing' ? seenKn(b) : 0).toFixed(1), st:String(b.status || ''), boat:S.boatName || '', vtype:b.type || ''}, lv = livStr(b);
     if (lv && !WORLDP.noLiv) a.liv = lv;
     // the figures: the skipper's look and the first four hands' (core/09i-look.js; supabase/migrations/20261010140000_look.sql)
     if (!WORLDP.noLk && typeof lookKey === 'function'){ a.lk = lookKey(lookMe()); a.ck = crewAboard().slice(0, 4).map(c => lookKey(lookOf(c))).join(';'); }
@@ -376,9 +376,9 @@ function rtSend(now){
   let L = null; try { L = typeof livePose === 'function' ? livePose() : null; } catch (e){ L = null; }
   const p = L && L.p && isFinite(L.p.x) && isFinite(L.p.y) && dist(L.p, b.pos) < 2 ? L.p : b.pos, hd = ptAng(0, L && isFinite(L.hd) ? L.hd : b.heading || 0);
   const inPub = b.status === 'port' && typeof PUB3 !== 'undefined' && PUB3.isOpen();
-  const st = Math.max(0, RT_ST.indexOf(inPub ? 'pub' : String(b.status || ''))), v = b.status === 'sailing' ? Math.max(0, Math.min(60, b.v || 0)) : 0;
+  const st = Math.max(0, RT_ST.indexOf(inPub ? 'pub' : String(b.status || ''))), kn = b.status === 'sailing' ? b.v || 0 : 0, v = b.status === 'sailing' ? Math.max(0, Math.min(60, seenKn(b))) : 0;   // (v: her speed in the others' time, 16-helm.js)
   const o = RT.last, moved = !o || o.st !== st || Math.hypot(p.x - o.x, p.y - o.y) > 0.001;
-  if (!(v > 0.2) && !moved && now - RT.sent < RT_STILL) return;
+  if (!(kn > 0.2) && !moved && now - RT.sent < RT_STILL) return;
   const buf = new ArrayBuffer(18), d = new DataView(buf);
   d.setUint8(0, 1); d.setUint8(1, st); d.setUint16(2, Math.round(v * 100), true);
   d.setInt32(4, Math.round(p.x * 1e4), true); d.setInt32(8, Math.round(p.y * 1e4), true); d.setInt16(12, Math.round(hd * 1e4), true);

@@ -78,3 +78,56 @@ const FOLKAPP = (() => {
   }
   return {page};
 })();
+// Christmas (steg 277; core/05c-air.js JULA_VHF): the coast radio's two messages on Christmas Eve, said once by a page that is open then
+{ let last = NaN; setInterval(() => { try { if (!SIMREADY) return; const now = julaMs(); if (!tutOn()) for (const q of julaVhf(last, now)) radio(q[2], q[3]); last = now; JULUI.tick(now); } catch (e){ console.warn('jul', e); } }, 1000); }
+// The parcels and the nisse (steg 296; core/05c-air.js JULP): once a second the boat's way since the last one is held against the parcels near her, and
+// the one she has come to is taken aboard, and so is it for all the game plays (minutt, 08-actions.js tick and simMin), the time away too; the radio says once a trip that there are parcels in the sea, and once a day where the nisse has been
+// seen when she is by a harbour. The parcels on the chart (svg, tap: 03-map.js), and the tap on the nisse in the 3D view (found: view3d/22-docks-air.js)
+const JULUI = (() => {
+  const L = (no, en) => S.lang === 'no' ? no : en, TALL = [['første', 'first'], ['andre', 'second'], ['tredje', 'third'], ['fjerde', 'fourth'], ['femte', 'fifth'], ['sjette', 'sixth'], ['sjuende', 'seventh'], ['åttende', 'eighth'], ['niende', 'ninth'], ['tiende', 'tenth'], ['ellevte', 'eleventh'], ['tolvte', 'twelfth'], ['trettende', 'thirteenth']];
+  const PAPIR = [['#c8232c', '#f2c14e'], ['#1f7a4a', '#f4f1e6'], ['#f0b429', '#b3202a']];
+  let at = null, sagt = -1e9;
+  // (a page that does not have the game takes nothing and says nothing)
+  const held = () => tutOn() || typeof TAB !== 'undefined' && (TAB.held || TAB.lost || TAB.wait), here = () => S.boat.status === 'port' ? quayPos(S.boat) : livePose().p;
+  const navn = id => { const p = portById(id); return p ? p.place || p.name : ''; };
+  const si = (now, no, en) => { sagt = now; radio(no, en); save(); };
+  // those on the way W, one after the other (at most JULP.max: ta says no then)
+  function samle(ms, W){ const L = BOAT.len || (VESSELS[S.boat.type] || {}).len || 10; for (let n = 0; n < JULP.max; n++){ const q = julaPaa(ms, W, L); if (!q || !ta(q, ms)) return; } }
+  // a stretch of the game played, a minute of the time away or a tick's: from (fra, before it) to where she is now; left: the minutes still to be played till
+  // now, so what lay in the sea is asked of the time it was then. The second's own look (tick, for a hop) begins again from here
+  const fra = () => !JULA.off && S && S.boat && S.boat.pos && S.boat.status !== 'port' ? julaFra(S.boat.pos) : null;
+  function minutt(a, left){ if (left > 1) at = null; if (!a || held()) return; const ms = julaMs() - Math.max(0, left) * 60000 / GAME_RATE; if (julaTur(ms) < 0 || !S.boat.pos) return; samle(ms, julaVei(a, S.boat.pos)); }
+  function tick(now){
+    if (!S || !S.boat || !julaOn(now) || held()){ at = null; return; }
+    const p = here(); samle(now, julaVei(at, p)); at = julaFra(p);
+    if (now - sagt < 25000) return;
+    const i = julaTur(now); if (i >= 0 && now >= JULA.trips[i].ms + (JULA.lead + JULP.spread) * 1000 && (S.jul || {}).r !== i && (S.jul || {}).i !== i){ julaSt().r = i;
+      return si(now, 'Nissen har mistet pakker i sjøen langs hele kysten. Trykk på en i kartet, så går ruta dit, og du tar den om bord når du er framme.', 'Santa has dropped parcels in the sea along the whole coast. Tap one on the chart to set your route there, and you take it aboard when you arrive.'); }
+    const day = julaDag(now); if ((S.jul || {}).h === day || (S.jul || {}).d === day) return; const U = julaHavn(p), N = U && julaNisse(U.id, {x:U.o[0] / 1000, y:U.o[1] / 1000}, now); if (!N) return;
+    const G = JULA.nis && JULA.nis.id === N.id && JULA.nis.day === day ? JULA.nis : null; if (!G && now - (tick.t0 && tick.id === N.id ? tick.t0 : (tick.id = N.id, tick.t0 = now)) < 20000) return;   // (the 3D view says which kind of place it became; without it, only the harbour)
+    const hvor = G && G.k === 'fyr' ? ['øverst på ' + fyr(G.f), 'at the top of ' + fyr(G.f)] : G && G.k === 'tak' ? ['på et tak', 'on a roof'] : G ? ['på en brygge', 'on a quay'] : null, nm = navn(N.id); julaSt().h = day;
+    si(now, 'Nissen er sett ved ' + nm + ' i dag' + (hvor ? ', ' + hvor[0] : '') + '. Finner du ham i 3D, så trykk på ham.', 'The nisse has been seen by ' + nm + ' today' + (hvor ? ', ' + hvor[1] : '') + '. If you find him in 3D, tap him.');
+  }
+  const fyr = f => /fyr/i.test(f[3]) ? f[3] : f[3] + ' fyr';
+  const lyd = () => { try { SND.jingle(); } catch (e){} };
+  function ta(q, ms){
+    const g = julaTa(q, ms), stille = awayQuiet(); if (!g) return false; const n = julaHar(q.i).length; if (!stille){ JULA.opp = {q, t0:performance.now()}; lyd(); }   // (the time away: only the log's line, as all else)
+    const no = 'Pakke fra nissen: ' + g.t[0] + '. ' + (n < JULP.max ? 'Det er ' + n + ' av ' + JULP.max + '.' : 'Det var den siste av tre. Resten får ligge til de andre.'), en = 'A parcel from Santa: ' + g.t[1] + '. ' + (n < JULP.max ? 'That is ' + n + ' of ' + JULP.max + '.' : 'That was the last of three. The rest are for the others.');
+    log(no, en); toast('🎁 ' + L(no, en), 7000); if (typeof cloudEv === 'function') cloudEv('action', {app:'jul:pakke', i:q.i, n, k:g.k}); if (!stille) ferdig(); return true;
+  }
+  // a tap on him: the first of the day gives the day's gift, and one more says where the next will be. True when it was for him
+  function found(N){
+    if (held() || !N) return false; if (N.found){ toast(L('Du har funnet nissen i dag. I morgen gjemmer han seg et nytt sted.', 'You have found the nisse today. Tomorrow he hides in a new place.')); return true; }
+    const g = julaFant(N); if (!g) return false; const n = S.jul.n, T = TALL[n - 1]; lyd();
+    const no = 'Du fant nissen! Han gir deg ' + g.t[0] + '.' + (n > 1 && T ? ' Det er ' + T[0] + ' gangen i jula.' : '') + ' I morgen gjemmer han seg et nytt sted.', en = 'You found the nisse! He gives you ' + g.t[1] + '.' + (n > 1 && T ? ' It is the ' + T[1] + ' time this Christmas.' : '') + ' Tomorrow he hides in a new place.';
+    log(no, en); toast('🎅 ' + L(no, en), 8000); if (typeof cloudEv === 'function') cloudEv('action', {app:'jul:nisse', n, k:N.k, g:g.k}); ferdig(); return true;
+  }
+  // (the events are 'action' ones, which the admin dashboard counts by their app: «Appene og knappene som brukes», jul:pakke and jul:nisse)
+  const ferdig = () => { save(); if (typeof refreshAll === 'function') refreshAll(); };
+  // the chart: a parcel's mark by each within JULP.see km of the boat, once they are down
+  const pa = () => { const now = julaMs(); return !S || !S.boat || held() || julaTur(now) < 0 ? [] : julaPakker(now, here(), JULP.see).filter(q => now >= q.land); };
+  function svg(u){ return pa().map(q => { const s = 7 * u, [a, b] = PAPIR[q.k], x = q.p.x - s, y = q.p.y - s; return '<g class="julpk"><rect x="' + x + '" y="' + y + '" width="' + 2 * s + '" height="' + 2 * s + '" rx="' + 1.5 * u + '" fill="' + a + '" stroke="#fff" stroke-width="' + 1.6 * u + '"/><path d="M' + q.p.x + ',' + y + 'v' + 2 * s + 'M' + x + ',' + q.p.y + 'h' + 2 * s + '" stroke="' + b + '" stroke-width="' + 2.6 * u + '" fill="none"/><path d="M' + q.p.x + ',' + y + 'l' + -4 * u + ',' + -4 * u + 'M' + q.p.x + ',' + y + 'l' + 4 * u + ',' + -4 * u + '" stroke="' + b + '" stroke-width="' + 2 * u + '" stroke-linecap="round" fill="none"/></g>'; }).join(''); }
+  // the parcel a tap on the chart is on: the route's point is then set right at it
+  const tap = (mp, r) => { let b = null, bd = r; for (const q of pa()){ const d = dist(q.p, mp); if (d < bd){ bd = d; b = q.p; } } return b; };
+  return {tick, fra, minutt, svg, tap, found};
+})();
