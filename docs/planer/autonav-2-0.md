@@ -720,6 +720,16 @@ Alle sju ble som anbefalt. Det som ikke ble valgt, står med for sammenhengen.
 - Valg 6 legger en kildesjekk og et datasteg inn i F1 (`tools/map/`), og et felt i `VESSELS`.
 - Valg 7 trenger et flagg som ikke ligger i lagringen (egen nøkkel, ikke `kystfiske_v2`) og et felt for motoren i fangstens hendelser (F6).
 
+**Valg 12 (Jonas 22.12.2026): ingen utgraving.** «Jeg vil ikke at vi endrer verden med å drive med utgraving av renner og endring av ekte kartdata på den måten. Kanskje vi heller burde ha dybdedata med høyere oppløsning nært landmasser?» Valg 12 erstatter valg 5 («Tilpass havna») og «grav to» i valg 11. Alle elleve rennene, `renner.json`, `renner.py`, `planDig` og `farbDig` er tatt ut, og 3D graver ingenting. Trondheim verft og Sistranda verft beholder grensene i `innseiling.json`. Avsnittene under som handler om renner, er historie. Forslaget til bedre dybder står i `docs/planer/dybde-naer-land.md`.
+
+**Valg 13 (Jonas 22.12.2026): stengt for spillerne til den er ferdig.** «Ja flett, men vi må passe på at det ikke slippes ut til spillerne før autonav 2.0 er helt ferdig og trygt i 100% av alle tilfeller.» Koden kan ligge på arbeidsgrenen og bli med i et slipp, men ingen spiller kan slå den på.
+
+- **Låsen** er `planOn()` i `core/17c-plan.js`: `#autonav2` virker bare i testutgaven (merket `dsb-channel` = `test`, som `build.mjs` skriver) og på utviklernes egen maskin (`127.0.0.1`, `localhost`). Alle andre sider er stengt, også når utgaven er ukjent og når spillernes bygg prøves på `test.detstorebla.no/auto/`. Før 22.12 virket flagget også på detstorebla.no for den som skrev det i adressen.
+- **Vakta på låsen:** `tests/unit/autonavlaas.test.mjs`. Den kjøres før hver utrulling (`deploy.yml`), så en utrulling med åpen lås stopper. Testen endres bare med Jonas' ja.
+- **Holdt tilbake fra #800**, fordi det gjaldt alle spillere også uten flagget: den nye kaia på Skjeberg verft (commit `2f1e17139`; tas i 289) og søket etter ly per båt (en feilretting som ikke trenger Autonav 2.0; gikk ut for seg selv etter Jonas' ja 22.12.2026).
+- **Åpnes først når alt dette holder**, i steg 146 og med Jonas' ja: (1) hvert sted har vei ut og inn for båtene stedet tar (punkt 5 i 143), (2) 0 treff på hele kysten og på lista i begge motorene, (3) spillernes egne ruter er prøvd i full jakt, (4) regresjonen er grønn, og (5) Jonas har prøvd den på nettbrettet.
+- «100 % av alle tilfeller» kan ikke bevises for alt som kan skje; det som kan vises, er at alt som er målt, holder. Derfor åpnes det gradvis (valg 7), med gammel Autonav som vei tilbake.
+
 ## Antatt eller usikkert
 
 - ~~Hvorfor spillernes båter kommer under brudekk på Autonavs egne ruter (29 berøringer, tre bruer), er ikke forklart.~~ Forklart og gjenskapt i F0 (23.11.2026): «Det benken fant», punkt 1.
@@ -754,3 +764,649 @@ Alle sju ble som anbefalt. Det som ikke ble valgt, står med for sammenhengen.
 - 26.11.2026, F2 (steg 142) pågår, tredje økt (Jonas: «Kjør på med neste steg i en ny økt»). Valg 8 bygd: Lindesnes var en feil i kjernens kystoppslag (rettet, stikkprøve sør, midt og nord), moloen ved Øksfjord 22 m kortere (`tools/map/rett.json`), Ålesund verft med kyst21 ikke løst og stedet satt tilbake. Punkt 3: fartøy som ligger stille stenges som boks og regnes etter midten for egen kaiplass, og svaret sier når et fartøy stenger; fasiten ser fjæra. Benken på hele lista: uten bane der fasiten har vei 8 → 4, farsjekken 0 (7 i rennene). Neste: punkt 4 (Stamsund), Ålesund verft, Senjahopen ut (startmeldingen).
 - 27.–28.11.2026, sjuende økt (Jonas: «Den må funke 100% feilfritt»; valg 10 «Ført langs banen»): F3 (steg 143) bygd bak `#autonav2` (tikken langs banen, samme klokke som bakgrunnsturen, «Kast loss» på baner, vakta), dekningen kjørt langs kysten (`benk.py --alle`: 787 turer, 2 med treff, 8 av 185 steder uten bane for de små båtene), og regelen for egen kai, basseng-linja og søkeretningen rettet. Ikke 100 % ennå: se «Sjuende økt», «Det som står igjen».
 - 28.11.2026, åttende økt (Jonas: steder havbåtene ikke kommer inn til, skjules; «Kjør på»; valg 11 «Grenser nå, grav to»): hele kysten målt for alle båtstørrelsene (370 steder), 37 steder fikk grense per båttype (`innseiling.json`), nedtonet i kartplotteren med årsak. Står igjen: grave Trondheim verft og Sistranda verft, de 13 stedene uten bane for de små båtene, og planleggingstiden for havbåtene. Se «Åttende økt».
+
+## 17.12.2026 – styring og havner, PR #800 (steg 143 pågår)
+
+Jonas ga klarsignal til å overta arbeidet. De ti commitene til og med `6acbfdb65` fra 10.12 er med, deriblant renner i 3D, flyttingen av Skjeberg verft 224 m til en annen kai, egne forsøk for båter som ligger stille i veien og testen av venting og nytt søk. Prøveflagget `#autonav2` styrer fortsatt valg av styring. Endringene i havner og dybder gjelder også uten flagget. Ingen endring av båtmodell, svingradius eller vikeplikt.
+
+### Det målingene endret
+
+- På turen fra Gamvik ble 0,52 nautiske mil registrert som 1,04 i bakgrunnen. `BK.watchBane` følger nå framdriften som `baneSail` setter før `arrive` kan ta bort planen. Venting og avbrudd teller ikke hele banen. Målt til 0,52 i begge motorer etterpå.
+- Benken utelot kurs og kaimanøver ved naust i begge ender. Den bruker nå `planEnd` som `styrPlan`. Fra Oksvoll til naustet i Vallersund fikk både sjarken og skiffen treff i strand og naustkai i modellen før rettingen. Begge gikk klar med kaimanøver etterpå. Inn fra et annet sjøpunkt utenfor Vallersund gir fortsatt «søket ble for stort» for begge. I alt 12 seilaser ved naust i Sandshamn, Tufjord og Vallersund uten treff etter rettingen.
+- I rennene ga `depthNav` og `farbDepth` dybde til tørr grunn. De beholder nå null og ukjent dybde. På et metersrutenett innenfor hvert segment i alle 11 renner (overlapp teller flere ganger) gikk feilene fra 99 til 0 ved Ålesund verft (2), Flatanger (57), Mausund (3) og Samuelsberg (37). Ingen av 49 527 målinger i sjøen var grunnere enn renna. Sjøbunnen i 3D er sjekket ved midten av alle 99 segmenter, 97 i sjø og 2 i havnebasseng på Norddyrøy og ved Sykkylven verft.
+- `planSkip` godtok et grunt mål i sjøen som om det var båtens egen kai. Nå gjelder unntaket bare ved en ende med kaiplass. Det ordinære søket må kontrollere sjøpunkter. Dybdeundersøkelsen for graving har egne regler som før. Ved Sørarnøy var kartdybden midt i punktet 6,81 m, men planleggerens dybde som også tar med fjæra var −0,08 m ved sjøkartnull. Det er mulig å ha dyp sjø under midten og for lite plass til skroget.
+
+### Grunnlag og begrensninger
+
+Bruk `python3 tools/autonav/benk.py --ut DIR --bat sjark,skiff,kyst21 --autonav ny --motor modell,bakgrunn --uten-cpu --uten-fasit` med hele kysten i `dist-vec`. Frø 1 og vind 3. `benk.count` holder fjære under vann og fartøy i fart utenfor, og egen kai behandles separat. Se også på `hits`, `rute.st.havn` og tidsforskjellen.
+
+- Bygg `40a35210ce56`, før landvernet og rettingene ved naust og sjøpunkt. 125 faste strekninger × 3 båter ga 375 kombinasjoner. 13 falt utenfor størrelsesgrensene og 32 fikk ingen bane. Alle 660 seilaser som startet kom fram. Sju hadde tellende treff, alle i sanntid. To var ved Vallersund, tre ved Sørarnøy, én øst for Urangsvåg og én ved rorbua i Havøysund. I tillegg logget benken 11 berøringer av fjære og én med et fartøy i bevegelse ved Stavanger. Flere berøringer kan gjelde samme seilas. 321 av 330 par ankom med høyst ett minutts mellomrom, ni med 2–7 minutters forskjell.
+
+- Bygg `8ef7ce3524ba` etter landvernet. 33 kombinasjoner i Gamvik, Ålesund, Træna, Mausund, Flatanger, Samuelsberg og Skjeberg med tre båttyper. Alle 66 seilaser kom fram, ingen treff eller fjære og 0–1 minutts forskjell.
+- Med #798 (`7a11fcfcc`) og #799 (`bea0fe4d2`) i separat prøvebygg `22ed0f574f6c`, før endringen i `planSkip`, fikk alle tre båtene rute mellom Urangsvåg og Bremnes begge veier og inn til Urangsvåg fra sjøen. De ni kombinasjonene ble avvist uten disse endringene. Straumen–Engenes begge veier og Reine med kyst21 ble fortsatt avvist. Denne prøven viser virkningen av endringene samlet.
+- Bygg `42a8512281c2` med det nye kaiunntaket. 10 strekninger × 3 båter. Tre båter falt utenfor størrelsesgrensen for naust og rorbu. Fem kombinasjoner ble avvist som for grunne ved Sørarnøy og øst for Urangsvåg. Fire hadde tellende treff før. Den femte, sjarken øst for Urangsvåg, hadde bare en berøring av fjære. Den strengere sjekken koster altså også en rute som før ble regnet som godkjent. Alle 44 seilaser som startet, kom fram innen ett minutts forskjell. Skiffen traff strand ved rorbua i Havøysund. At en bane avvises i søket garanterer ikke at båten stopper i spillet. En plan uten bane har fremdeles den gamle styringen.
+- I et eget forsøk ble sjøpunktene flyttet 20 m tilbake langs sjarkens tidligere rute. Alle 12 seilaser gikk klar. Prøvepunktene var 67.16502543, 13.77307975 ved Sørarnøy og 59.81170996, 5.27814215 øst for Urangsvåg. Verken spillerens mål eller den faste lista er flyttet.
+- Samme sjark brukte 30 mot 28 minutter ved Vardø og 33 mot 27 ved Lindesnes. I en måling av `styrWatch` var farten redusert med aktiv vikeordre i henholdsvis 270 og 792 spillsekunder. Ved Lindesnes gjaldt også lavere fartsgrense i sanntid i 120 sekunder. Dette er tid med redusert fart, ikke direkte forsinkelse. `sjvLive` krever at modellen er på. `fartCapMs` ser også framover, mens `baneCap` bruker stedet båten er. Tidskravet står.
+- Ålesund verft–Ålesund, sjark 1,69 nautiske mil og kyst21 5,04. Sandshamn verft ved Hønebrua, 0,50 og 4,28. I begge og nord på Smøla traff kystbåtens skrog brudekket da sjarkens rute ble prøvd med `planBoat` og `farbPose` hver andre meter. Det forklarer at man må seile annerledes. Korteste trygge vei er fortsatt uavklart.
+
+- Siste bygg ble også prøvd med terrenget lastet i Chromium ved Ålesund verft, Flatanger og Samuelsberg. Båten ble satt stille i renna for å se på overflaten og kontrollere dybdene. Dette er stikkprøver av terrenget, ingen test av selve innseilingen.
+
+### Videre arbeid
+
+Følg innseilingen i Havøysund til siste meter. Å stramme inn grunnunntaket rundt alle kaier fjernet strandtreffet der, men havnemanøveren forsvant og banen sluttet om lag 14 m fra kaiplassen. Den strengeste varianten ga dessuten fire treff i bakgrunnen i Sandshamn. Ingen av forsøkene er tatt inn. Kontroller både faktisk sluttpunkt og manøver før «ankommet» godtas. Deretter gjenstår blant annet ruter uten bane, ankomsttid, laveste vann for senere seilaser, den faste lista på samlet bygg og `--alle` inn og ut for alle godkjente båtstørrelser. Ingen åpning for alle nå.
+
+### 17.12.2026 – Havøysund og avviste sjøpunkt, fortsatt #800
+
+**Havøysund.** Forrige måling gjenga det benken kalte strand. Vi har nå kontrollert treffene med 3D-terrenget lastet. I bygg `42a8512281c2` lå de 65 prøvene som utløste strand eller fjære for skiffen mellom 1,56 og 8,30 m foran kaifronten. På disse koordinatene var bunnen i 3D (`G3._debug.terrRaw`) 5,15 m under middelvann. Ved vannstanden i prøven, 1,65 m under middelvann, var det 3,50 m dypt. Skiffen stikker 0,60 m. Den forrige konklusjonen om strandtreff på denne turen var feil. Terrenget ble lest med trebåten på stedet, og posisjonene ble målt langs skiffens bane.
+
+`rorbuIn` finner rorbuene etter det opprinnelige kartpunktet. I Havøysund er det 179,4 m mellom dette punktet og midten av kaifronten. `rorbuSite` leter etter en egnet strand inntil 600 m unna. Både `farbSitePit` og benkens uavhengige observatør lette bare 100 m ut, så begge gikk glipp av det mudrede bassenget. To nye sjekker i `benktur.test.mjs` var røde. I bygg `b5ca844a5fa1` bruker navigasjonskartet, begge dybdegrunnlagene til rutesøket og `siteDredge` samme oppslag med 700 m søkemargin. Benken har eget oppslag. Grensene for selve bassenget er uendret. Punkter bak kaia, nærmere fronten enn én meter og utenfor bassenget dekkes av motprøver. Ingen kai flyttet i denne rettingen.
+
+- Benken med `--autonav ny --bat skiff,sjark --motor modell,bakgrunn --uten-cpu --uten-fasit` på alle ni strekningene med rorbu og `sandshamn-naust,tufjord-naust,oksvoll-vallersund-naust`. Av 24 par ble 5 avvist (Straumen–Engenes begge veier med begge båtene og inn fra sjøen ved Evja med sjarken). Alle 38 seilaser som startet kom fram, ingen treff eller fjære. Av 19 par skilte 17 høyst ett minutt. Sjarken ved Vardø og fra Sørarnøy til Evja skilte to minutter.
+- `styrPlan` fra Havøysund til rorbua og tilbake med skiff, sjark og kyst15 ga seks baner med både avgangs- og ankomstmanøver. Første og siste banepunkt avvek under 5 mm fra `planEnd`. Dette er avstand i planleggingsdata. Benken seilte inn med skiff og sjark, mens turene ut og begge med kyst15 var rutesøk.
+- Inn fra sjøen til Valen fikk sjarken 27,723 nautiske mil mot skiffens 1,799. Sjarkens skrog langs skiffens bane, hver meter fram til 40 m fra kaia med banens vannstand, ga 317 prøver med for lite vann og ned til −0,10 m under kjølen. Ved Evja ga samme forsøk 292 prøver og ned til 0,40 m. Kravet er 0,50 m pluss beregningsmargin. Forsøk med mindre konservativt søk (`soft` og `bare`, full skrogkontroll) og lokalt referansesøk med 3 m ruter fant ingen kort vei ved disse to stedene. Korteste sikre vei er ikke bestemt.
+- Straumen–Engenes ga ingen vei for skiffen i `hvorfor.py` begge veier. `obsBridge` gir den 53 m lange brua en underkant på −0,10 m. Med akkurat dette dekket satt til 12 m i et isolert forsøk fikk skiffen bane begge veier (2,141 og 2,025 nautiske mil). Sjarken fikk fortsatt ingen bane. 12 m er en forsøksverdi. Ingen endring av brua. Finn virkelig seilingshøyde før eventuell tilpasning av både høyden i spillet og brua i 3D.
+
+**Veipunkt uten bane.** Prøvd med sjarken, ett tegnet mål, `depart()` med prøveflagget og begge motorer i `42a8512281c2`. I sundet nord for Sørarnøy stoppet hun etter to spillminutter i bakgrunnen, 93 m fra start og 908 m før målet. Øst for Urangsvåg kom hun helt fram i bakgrunnen etter ni minutter. I sanntid sto hun som seilende etter 35 spillminutter begge steder, henholdsvis 76 og 96 m fra start. Ingen grunnstøting registrert i disse fire prøvene. `styrFind` forkaster årsaken ved avvisning og `styrPlan` beholder veipunktene, som bestemt i punkt 4. Den gamle styringen tar over.
+
+### 17.12.2026, grunt ved et sjøpunkt i prøveversjonen
+
+Jonas skrev «Jeg tror spillet i dag allerede har en slags funksjon som gir spillerne en beskjed om de prøver å lage manuelle ruter som er utrygge» og «Fortsett gjerne arbeidet i din anbefalte rekkefølge». Tolket som klarsignal til å prøve A i utkast #800. Punkt 4 får ett unntak bak `#autonav2`. Når hele skroget er sjekket og det er for grunt ved et avvist sjøpunkt på innkommende kurs, stopper Autonav og gir ruta tilbake til redigering. Spilleren velger selv nytt punkt.
+
+- Før avgang ser `draftHazards` og `doAct` etter grunne etapper og skjær. «Ruta går over grunt vann» gjelder tegnet rute. Dialogen tilbyr å bruke Autonav og utelater derfor Autonav-etapper. «Kast loss likevel» godtar advarselen om etappen. Den nye kontrollen kan fortsatt stoppe Autonav ved selve målet.
+- Når søket gir opp etter et skrogtreff med grunn, sjekker `planShallowEnd` i `17c-plan.js` den forespurte posisjonen med banens siste kurs, søkets lave vannstand, vanlig kjølkrav og null fart. Enden skal ligge innenfor én centimeter av punktet fordi banen avrundes. Dette sier hva som skjer på den innseilingen. Andre kurser eller vannstander kan gi andre svar. En generell avvisning, en hindring underveis, ukjent kart og en utløpt ventetid gir ikke denne beskjeden.
+- `styrFind` fører `shallowEnd` videre til `styrPlan` og `styrLeg` i `17d-styr.js`. Svaret sjekkes mot båten, søket og punktet. `styrShallowStop` bruker `sailStop` til logg, melding og rutekopi. Punktnummeret gjelder ruta spilleren får tilbake uten banens hjelpepunkter. Ved avgang legges ingen delbaner inn før siste søk er ferdig. Med fortøyningene på blir båten i havna. Etter avgang blir hun liggende i sjøen som ved vanlig stopp. Driftsplan, retur, havnemål og stopp som allerede er i gang er unntatt. Ingen ny lagret tilstand.
+- Før endringen feilet seks sjekker i `styr.test.mjs`. En sjuende viste deretter at en driftsplan kunne miste en annen bane. Prøvd også med flere punkt, flyttet mål under søk, fornyet søk, ukjent kart, manglende kaiplass og tidsavbrudd.
+- I bygg `e1a206aabd57` med kartpakkene. Bruk `allesteder.py` sitt oppsett med lavvann, `benk.PREP` med vind 3 m/s fra 225°, `sund-sorarnoy` og `sund-urangsvag` fra `strekninger.json`, ett sjøpunkt og avgang som i `autonav2.py`. Etter tre minuttsteg under søket stoppet sjarken 0 m fra start begge steder i begge motorer. Opprinnelig sjøpunkt kunne redigeres i alle fire forsøk. Skiffen kom fram ved Urangsvåg begge ganger. Midt i punktet ved Urangsvåg målte `farbDepth` 16,38 m. Skrogkontrollen der ga grunn for sjarken og kyst21, fritt for skiffen.
+- Egen prøve i Chromium med `doAct`, knappen i dialogen, melding på norsk og engelsk, dagbok, sletting og ny avgang. Uten flagget gikk sjarken videre etter «Kast loss likevel». Med flagget fikk spilleren WP1 tilbake. Prøvde å flytte punktet langs linja mot start, først 10 m og deretter det dobbelte til sjarken fikk bane. Første vellykkede forsøk var 10 m ved Sørarnøy og 80 m ved Urangsvåg. Fire egne seilaser til de flyttede punktene kom fram uten registrerte hendelser. Bakgrunn og sanntid brukte henholdsvis 6 og 5 spillminutter ved Sørarnøy, 5 og 4 ved Urangsvåg etter søket. Avstandene er eksempler, ingen regel for automatisk flytting.
+
+Ved samling med #798 må avsnittet om `styrPlan` i `docs/systemer/autonav.md` få med unntaket. #798 har reservert den fila. Generer kodekartet på nytt når #794 har frigitt det.
+
+**Neste delprøve før utrulling, avgang fra kai.** Fra Husøy med simulert avvisning og fra Sørarnøy (`mN2285`) til målet for `sund-sorarnoy` med ekte søk. Før første minuttsteg ble sjarken på Sørarnøy liggende i havn med ruta til redigering, men `S.stats.trips` økte med én. Etter to minuttsteg var kaiplassen gitt opp og båten ble liggende i sjøen med ruta til redigering. På Husøy ga avvisningen samme skille. Fra utstyrsbutikken i Urangsvåg til `sund-urangsvag` ga to forsøk «båt» og «trangt». Ingen bekreftelse på grunt ved punktet på disse innseilingene. Planen ble beholdt. Det ble ikke målt om båten kom fram fra disse kaiene.
+
+I `06-services.js` bokfører `depart` avgangen før søket er ferdig. Telleren brukes av «Turer fullført» i `09f-merker.js`. Les også `provFill`, `lopDepart`, `loreDepart`, `tatTripStart` og `turDepart`. Proviant og kappløp er mulige følger ut fra koden, ikke målt i prøvene. Test en løsning som avklarer ruta før avgangen bokføres. Kontroller at godkjent avgang skjer én gang, også ved utsatt avgang, og at avbrudd, ny plan og lagring mens søket går er trygge. Behold dagens behandling av driftsplan og sjøtur. Samordne med #799 før endring i `05-vessels.js`.
+
+Sluttprøve i denne runden med `python3 tests/run.py changed`, standardbygg `ec74f95fa714` og kartbygg `e1a206aabd57`. 8 207 enhetssjekker og alle fem spilltester grønne uten 3D (`boottest`, `trip2`, `autonav2`, `docktest`, `vhfui`). Ingen ny kjøring på hele kysten.
+
+### 17.12.2026 · Kartplotteren før avgang
+
+Jonas om rekkefølgen for spilleren 17.12: «spillet beregner ruten og viser den ferdige ruten i kartet» før «kast loss». Klarsignal «Flott. Kjør på videre.» Dette presiserer valg 2 og erstatter den tidligere beskrivelsen av punkt 4 i steg 143. Det gjelder kartplotteren med `#autonav2`. Spilleren kan fremdeles tegne selv og velge å gå på en varslet etappe. Velger spilleren Autonav i varselet, går kontrollen gjennom stoppene før avgang.
+
+- `leiaTo` og `draftToLeia` i `03b-route.js` ber `styrPlot` i `17d-styr.js` beregne alle etappene. Kartet får punktene fra `planInto` først når skroget er kontrollert langs hele banen. Mislykkes ett søk, beholdes utkastet. Ingen overgang til gammel styring ved et mislykket søk her. WP0 hentes fra kaimanøveren. Tid, distanse og diesel i rutelista anslås langs kurvene med fartsgrenser. Trafikk og venting kan endre tiden.
+- Ved «Kast loss» sjekker `styrClearG` start, båt, punkter, skjøter, mål, vannstand og skrog langs den viste banen. Bare den godkjente banen overføres til `S.plan.b2` i `08-actions.js`. Ved endret utkast eller ny åpning uten forhåndsvisningen i minnet må spilleren se over den nye beregningen og bekrefte på nytt. Et gammelt svar får ikke overskrive en endring gjort under søket.
+- To valgfrie felt på den aktive planen følger den vanlige lagringen. `b2.plot` har avgangshavn og type kaiplass. `manual` hindrer et nytt banesøk i `depart` for en manuelt tegnet rute. Ved utsatt avgang kontrollerer `styrDue` banen igjen i minuttsteget før `depart` i `06-services.js` bokfører avgang. En sperret rute går tilbake til kartet. Prøvd med en kopi gjennom JSON, uten full skyprøve.
+- Andre avgangsveier som går rett til `depart`, blant annet eksisterende motortester, har fortsatt egen planlegging. Avvik underveis og vikeplikt håndteres fortsatt av styringen. Denne runden gjelder hva som kan oppdages før avgang.
+
+**Prøver i Chromium uten 3D.** Før rettingen feilet tre sjekker mot `eeafde252`. Kartplotteren viste to punkt ved Husøy og søkte på nytt ved avgang. I et mellombygg lå WP0 12,39 m fra starten, og anslag fra banen manglet. I kartbygg `45d12f29701e` viste `tests/autonav2.py` 25 identiske punkt, 0 m avvik ved start, ingen ny leting og én tur ved dobbelttrykk. Testen dekker også avvist søk, hindring før avgang, fiskestopp og endring av ruta.
+
+- Ekstra seilas med samme Husøy-oppsett og minuttsteg. Trebåten gikk ut til sjøpunktet på 7 spillminutter (5,65 i anslått seilingstid), så inn til Husøy på 6 med alle 60 viste punkt i planen. Ingen registrerte hendelser. Ved utsatt avgang med simulert sperring ble alle 25 punkt igjen i kartet og 0 turer registrert. Uten sperring gikk hun én gang.
+- Sjark med lavvann og vind som i forrige prøve. Kall `leiaTo` med målene i `strekninger.json` etter `benk.PREP`. `sund-sorarnoy` fra kai og sjø ble avvist som grunt. `sund-urangsvag` ble avvist som trangt fra kai og grunt fra sjø. Fire avvisninger, 0 turer. På `sorarnoy-ut` startet sjarken med de samme 85 punktene, én gang. Her målte vi starten, ikke ankomsten.
+- Følg opp søket fra Urangsvåg til Bremnes. I ett forsøk på mellombygg tok en avvisning 36,6 sekunder. Mål hvor tiden går og om en farbar rute finnes. Mål også kostnaden ved synkron kontroll av en lang rute i minuttsteget. Gjenstår å sammenligne ankomsttid og dekning på hele kysten. Oppdater `docs/systemer/autonav.md` og kodekartet ved samling med #798 og #794.
+
+**Sluttprøve av kartplotteren.** Standardbygg `4118f20bc6ae`, kartbygg `45d12f29701e`, Playwright 1.63.0 og systemets Chromium. 8 216 OK i 263 enhetsfiler. 10 av 11 utvalgte spilltester grønne uten 3D, med `boottest` grønn alene (først 520 av 720 spillminutter, så 720). Valgt rute, avgang, oppstart og seilas, utelatt blant annet handel og VHF som treffer samme store filer uten å bruke endringen.
+
+`routetest` feilet på manuell avgang både før (`ec74f95fa714`) og etter, 47 av 48 OK alene. Første runde manglet også ett trykk i liggende visning. Kjent [sak #193](https://github.com/Grubleriet-AS/FishyBusiness-/issues/193). Etter tre trykk på felt 4 ved Finnsnes venter spillet med rette på svar om WP1–WP2 (2,9 m, skjær, grense 3 m). Testen svarer ikke. Verken testen eller varselet er svekket. Ekstra prøve med `#autonav2` og «La Autonav legge ruta» viste 42 punkter og 0 turer. Et simulert trykk straks søket var ferdig ga ingen avgang i én prøve. Ved nytt forsøk med 600 ms til visning og trykk på «Kast loss» startet båten én gang med samme mål (under 1 cm forskjell). «Kast loss likevel» startet med alle de tre tegnede punktene, og bare WP1–WP2 var merket utrygg.
+
+### 17.12.2026 · Lange søk ved Urangsvåg
+
+**Hva som tok tid.** Sjark, lavvann, 3 m/s fra 225°, samme oppsett som «Kartplotteren før avgang». `planBane` velger søk fra enden nærmest kysten. Her ble det Bremnes i begge retninger. Når innløpet ved Urangsvåg var stengt, lette første forsøk i over 5,5 millioner celler på utsiden. Første mildere søk prøvde over 6,6 millioner til. Med søk fra Urangsvåg gjennom en midlertidig endring i nettleseren tok de to avvisningene 4,6 og 1,9 s. Behovet er å kjenne igjen et stengt basseng i begge ender.
+
+**Endring i `17c-plan.js`.** Før det grove søket sjekker `closedBasin` hvor langt båten kan komme fra hver ende. Det bruker det samme feltet for vann, bredde og høyde som det ordinære søket. Fire naboer er nok fordi et diagonalt steg krever begge sidene åpne. Et basseng teller bare hvis hele den sammenhengende flaten er undersøkt innenfor én fin kartflis med margin, uten å nå den andre enden. Ved fliskanten, etter 2 048 celler eller hvis årsaken er usikker, går vanlig søk videre. Det gjør også de vanlige forsøkene med mindre strenge krav til kartcellene ved grunn eller trangt løp. Alle foreslåtte baner må fortsatt gjennom skrogkontrollen. Ingen særregel for havna. Ingen endring i dybder, båter eller hindringer.
+
+| Forsøk gjennom kartplotteren | Urangsvåg–Bremnes | Bremnes–Urangsvåg |
+| --- | ---: | ---: |
+| Før, `45d12f29701e` | 38,835 s | 37,031 s |
+| Prøve etter grovsøket, `5d834c050188` | 9,960 s | 8,994 s |
+| Før grovsøket, `77d05f753ffe` | 3,085 s | 0,585 s |
+
+Én måling per retning per bygg i Chromium uten 3D. Returen i samme fane har varme kartdata. Andre jobber kan påvirke tidene. Begge retninger ble avvist med 0 turer. Siste bygg undersøkte 369, 972 og 972 celler i bassenget i de tre forsøkene. Tallene gjelder søket, uten arbeidet med kartdata og diagnose. Kontroll ved Sørarnøy ga 85 av 85 punkt ved avgang.
+
+**Åpent innløp.** Med bare `05-vessels.js` fra #799 (`bea0fe4d2`) i egne bygg ble begge retninger seilbare. Både før (`fb46aec2588e`) og etter (`2a01fc82ff29`) måtte sjarken rundt et fortøyd fartøy. Lengdene forble 7 369 og 7 380 m. Ved avgang fulgte 253 av 253 og 273 av 273 viste punkt med. Det er #799 som åpner innløpet i forsøket. Endringen er ikke tatt inn i #800.
+
+**Kontroll.** Samme prøve i `tests/unit/plan.test.mjs` med grunt vann rundt målet ga 57 171 undersøkte celler før (`d91565848`), 3 583 i mellomforsøket og 144 etter. Tilleggsprøve i Node med samme `planMake` før og etter på 360 konstruerte felt med varierende åpning, dybde, bruhøyde og bredde. Alle 330 funne stier var identiske og alle 30 avvisninger forble avvist. I tre sammensatte hindringer ble diagnosen «trangt» på innsiden i stedet for «bru» én gang og «grunt» to ganger på utsiden. `cause` beskriver funnstedet. Den beviser ikke at det bare finnes én årsak til avvisningen.
+
+**Utsatt avgang.** Ekstra prøve på `2a01fc82ff29`. Sjarken med full fart fra butikken i Urangsvåg til Bremnes, lavvann og avgang tre spillminutter fram. Samme 253 viste punkt etter «Kast loss». Lagret plan kopiert gjennom JSON. Minuttsteget ved avgang tok 1 332 ms i én måling med andre jobber i gang. Det omfatter også arbeid utenom `styrDue`. Anslag på seilingstid var 31,1 minutter. Sjarken la til i Bremnes etter 33 spillminutter fra avgangen, uten en registrert hendelse. Mål hva selve kontrollen koster og hvor lenge skjermen står stille før en endring. Ikke ta bort skrogkontrollen.
+
+### 17.12.2026 · Valen ved to avgangstider
+
+`valen-inn` har den største forskjellen mellom funnet bane og det første søket uten dybdekrav i målingen med 375 kombinasjoner. Prøvd med samme sjark, startpunkt i sjøen, mål `rb207`, full fart og vind 3 m/s fra 225° i bygg `77d05f753ffe`. Bruk `allesteder.py` sitt oppsett uten å tvinge lavvann, lagre spillets egen `tideH` før `benk.PREP`, gjeninnsett den etterpå, sett `ALS_LOW=false` og bruk minuttsteget. Tidene er fra `gDate`. 7. juli 2027 kl. 08.48 er det laveste av tidevannsminimaene ved målet de første 30 døgnene fra 15. juni kl. 11.00 i prøven.
+
+| Avgang | Vannstand ved målet over sjøkartnull | Vist rute | Resultat fra samme startpunkt |
+| --- | ---: | ---: | --- |
+| 08.48 | 0,33 m | 27,70 nm | I havn etter 169 min, kl. 11.37 |
+| 10.00 | 0,53 m | 27,62 nm | Bare beregnet |
+| 11.00 | 0,94 m | 1,80 nm | I havn etter 13 min, kl. 11.13 |
+
+**Ventetiden prøvd i spillet.** Med utsatt avgang til kl. 11.00, JSON-kopi av planen og 132 minuttsteg drev sjarken 508 m. `styrAtOrigin` avviste den gamle banen ved avgang. Alle 145 punkt kom tilbake i kartet. Ny beregning fra faktisk sted ga 1,56 nm og 135 punkt. Første trykk viste ruta, andre startet turen. Med umiddelbar bekreftelse la hun til kl. 11.11, 26 spillminutter før direkte avgang. Ingen registrerte hendelser på de tre gjennomførte turene. Ingen bevegelse av spillerens mål.
+
+**Tolkning.** Dette viser en betydelig forskjell ved ulike vannstander. Det sier ikke at 27,70 nm er den korteste trygge veien ved fjære. Tiden til ny bekreftelse er ikke medregnet. Undersøk først om slike omveier kan unngås med en annen avgang fra fast kaiplass. Et senere alternativ må velges av spilleren. Ikke lov automatisk avgang etter lang venting i sjøen. Avdrift kan gjøre den viste banen ugyldig. Dette er en observasjon, ingen ny funksjon i spillet.
+
+**Seilas med flytebryggene fra #799 i eget prøvebygg** `2a01fc82ff29`. `benk.py --autonav ny --uten-cpu --strek urangsvag-bremnes,bremnes-urangsvag,urangsvag-inn --bat skiff,sjark,kyst21 --motor modell,bakgrunn`. Alle 18 turer fram og ingen registrerte treff eller sidefeil. Høyst ett spillminutt skilte motorene. Fra åpent hav inn til Urangsvåg tok søket med kyst21 73,071 s (11 653 772 celler), 13,01 nm og 78 spillminutter i begge motorer. Referansesøket fant ingen vei. Korteste trygge vei er fortsatt uavklart. Se nærmere på dette søket før utrulling.
+
+**Tester i #800 uten #799.** 8 221 OK i 263 enhetsfiler. `autonav2` 20 OK, `trip2` grønn. `boottest` nådde 710 av 720 spillminutter under belastning og 720 av 720 alene, 4 OK. Playwright 1.63.0 med systemets Chromium uten 3D, standardbygg `bb822d82a2be`, kartbygg `77d05f753ffe`. Hele kysten er ikke prøvd på nytt. Ingen ny prøve på nettbrett eller iPhone.
+
+### 17.12.2026 · Søket fra havet til Urangsvåg og tidsanslaget for Hopp
+
+**Hva som tar tid.** I et separat prøvebygg med `05-vessels.js` fra #799 (`bea0fe4d2`) fikk kystbåten på 21 m en vei på 13,009 nautiske mil inn fra havet. Avstanden i luftlinje er 1,221. I en ny måling ba første søk om en mildere vurdering av grunnen etter 242 celler. Neste søk måtte ha mer kart og brukte 6,47 millioner celler før første forslag. Skrogkontrollen fant fem grunner og en båt som lå i veien. Omtrent 0,83–0,90 millioner celler til per nytt forslag. Til sammen 11 654 129 celler i det siste søket med alle forsøkene. Det er fortsatt for mye. Ikke spar tid ved å ta bort skrogkontrollen.
+
+**Endringen i `planMake`.** Når alle naboene ligger inne på samme kartflis med samme oppløsning, leses tidligere svar rett fra flisa. Ved kantene og midtlinjene på en grov flis kan neste celle være finere. Der brukes de gamle oppslagene. Ingen ny grense for søket, ny kostnad for en sving eller endring av sikkerhetsmarginene. Nye grunner og fartøy som sperrer veien gir fortsatt nytt søk med nullstilt mellomlager.
+
+**Prøve mot `8cfcb1d54`.** Testen av en lav bru i `plan.test.mjs` var rød med 490 536 oppslag og grønn med 171 380 for de samme 25 522 cellene. Den teller oppslag i tabellene i minnet, ikke nettverkskall. 360 konstruerte kart ga samme 330 veier og samme 30 avvisninger, også samme årsaker. Med #799 i begge bygg (`2a01fc82ff29` og `2425ac1074b2`) sammenlignet vi hele banen (`bane.Q`) før og etter, også fartsgrensene. Alle fire var like. Én kjøring av hvert bygg i Chromium med samme rekkefølge, med `benk.PREP`, `benk.ROUTE(true)` og `benk.SAIL('bakgrunn')`. Vind 3 m/s fra 225°. Alle fire kom til kai uten registrerte treff også etter endringen.
+
+| Strekning | Båt | Før i sekunder | Etter i sekunder | Spillminutter til kai |
+|---|---|---:|---:|---:|
+| `urangsvag-inn` | kyst21 | 45,575 | 38,817 | 78 |
+| `urangsvag-inn` | sjark | 14,110 | 13,191 | 62 |
+| `urangsvag-inn` | skiff | 3,523 | 3,611 | 15 |
+| `bremnes-urangsvag` | sjark | 6,091 | 5,343 | 33 |
+
+Tidene varierer med last og hvilke kart som er inne. De 73 sekundene fra forrige runde er fra en annen kjøring. De kan ikke brukes som førmåling for disse tallene.
+
+**Samme kartgrunnlag.** En lokal prøve tok vare på alle 130 meldingene til arbeidstråden under søket med kyst21 og kjørte dem om igjen i nye tråder. Svarene var identiske, også alle forespørsler om kartfliser. Tid inne i tråden i kjørerekkefølge før 31,216 s, etter 22,330 s, etter 23,504 s, før 28,253 s. Rundt 23 % mindre i snitt i disse to parene. Henting av kart, kontrollen på skroget og kaimanøveren kommer i tillegg.
+
+**Hvorfor ikke følge småbåten rett inn?** Med `farbPose` hver andre meter på de to kortere banene, unntatt 150 m ved hver ende, og kystbåtens mål ved lavvann, uten fartsavhengig nedsynking eller andre båter, bryter begge banene kravene til vann under kjølen og fri høyde under ei bru. På småbåtens bane ligger brua ved `dekk#198945,1376124`, på sjarkens ved `dekk#197116,1371531`. Dette viser at disse banene ikke kan gjenbrukes direkte. Det beviser verken at kartets høyder er riktige eller at den lange veien er den korteste trygge.
+
+**Et åpent punkt fra samme måling.** Sjarkens egen bane ga to prøver under 0,50 m kjølklaring ved `3889,27472`, den første på 0,484 m. Det er fortsatt vann under båten. Se på avstanden mellom prøvene i `farbSweep` og sammenlign med `farbPose` på akkurat dette strekket. Ikke bruk 0 registrerte treff som bevis på at sikkerhetsmarginen holder overalt.
+
+### 17.12.2026 · Hopp målt mot faktisk ankomst (grunnlag for steg 145)
+
+Jonas opplyser at Hopp er det mest solgte produktet. Ingen salgsdata lest. Behold skillet mellom tiden kartplotteren bruker på å lete og tiden en seilas tar. Bare den siste kan spares ved å hoppe. Ikke bruk en omvei som grunnlag for høyere pris hvis det finnes en kortere trygg vei.
+
+**Gjenta prøven.** I et lokalt kartbygg med hele kysten, bruk en ny mappe per kjøring. Første kommando prøver #800 alene. Den andre trenger også flytebryggerettingen fra #799 i bygget.
+
+```sh
+python3 tools/autonav/benk.py --autonav ny --uten-cpu --uten-fasit --motor bakgrunn --hopptid --strek finnsnes-botnhamn --bat sjark --ut ../hopp-nord
+python3 tools/autonav/benk.py --autonav ny --uten-cpu --uten-fasit --motor bakgrunn --hopptid --strek urangsvag-inn --bat kyst21 --ut ../hopp-sor
+```
+
+`--hopptid` er valgfri. Den kan være tung på lange turer. Den spør `hopRun(false)` med båten holdt som ved åpning av kortet for hvert spillminutt under seilas. Legger tilbake fart og hold med en gang. Ingen butikk, kjøp, tildeling eller Stripe. I `turer.jsonl` har `bakgrunn.hopptid` ett svar per måling med tid siden start (`at`), anslått resttid i spillminutter (`min`), avrundede virkelige minutter (`realMin`) og kronebeløp (`kr`). Etter ankomst kommer `minSailed`, `realSailed` og `krSailed` fra faktisk resttid med den samme prisfunksjonen. Sjekk også at turen kom fram uten feil. Ingen prissammenligning ved avbrudd eller hvis neste stopp ligger før målet.
+
+**Hva som skiller.** `06j-hopp.js` bruker `sailV` fra punkt til punkt. Autonav 2.0 bruker `baneV` og `baneCap` langs kurven, også i bakgrunnen. Små tidsforskjeller kan gi ett helt minutts forskjell ved avrunding og dermed en krone. Første prøve hvert 15. minutt fanget ingen prisforskjell ved Urangsvåg. Ved å spørre hvert minutt fant vi disse fire tilfellene på fem turer i alt.
+
+| Bygg og tur | Spillminutt etter start | Anslag / faktisk i spillminutter | Kr fra anslag / faktisk |
+|---|---:|---:|---:|
+| #800 `0c793e72b45d`, Finnsnes til Botnhamn, sjark | 2 | 128 / 129 | 16 / 17 |
+| Med #799 `2425ac1074b2`, inn til Urangsvåg, kyst21 | 22 | 57 / 56 | 8 / 7 |
+| Samme | 28 | 51 / 50 | 7 / 6 |
+| Samme | 34 | 45 / 44 | 6 / 5 |
+
+130 målepunkter i nord og 187 i sør. I sør også sjark og skiff fra havet og sjark fra Bremnes, som alle hadde samme pris uansett tidskilde. 23 av 317 anslag avvek på avrundede virkelige minutter. Målepunktene på hver tur henger sammen. De viser ingen andel av kjøp i det levende spillet. Dette er en prøve med den nye Autonav, ikke en påvist feil i betalinger hos spillerne.
+
+**Lokal prøve av en felles klokke.** En separat måling utenfor repoet tok startposisjonen fra `BK.banePre`, gikk i steg på ett sekund som `baneSail` med `baneV`, og brukte en lokal kopi av `baneCap` med klokkeslettet for hvert framtidig spillminutt og eget mellomlager. Ingen endring av spillets klokke. I de samme 317 målepunktene traff den gjenværende antall spillminutter nøyaktig hver gang. Prøven gjelder enkeltturer i svak, fast vind ved lavvann. Den håndterer ikke utløp av trim, sammensatte turer, viking, tidsbruk på telefon eller faktisk betaling. Den er ikke en ny prisberegning i spillet.
+
+**Før steg 146.** Behold endringen av tidskilden i steg 145 i egen PR med Jonas' godkjenning. La spillet og Hopp bruke samme beregning uten å endre satser eller betalingsflyt. Kontroller også hold og gjenopptakelse, neste stopp, midlertidig trim, ruter uten ny bane, vekslende vær, fiskens kvalitet og leveringen av et kjøpt hopp. Kortet skal ikke kunne endre båten, ruta, annen flåte eller lagringen under tidsanslaget. Ikke sett Autonav 2.0 som standard mens dette er uavklart.
+
+**Verktøy.** Den nye målingen i benken var rød først i `benktur.test.mjs`. De to kommandoene over gjenskapte alle fire prisforskjellene. På Finnsnes–Botnhamn var ruta og hele resultatet i bakgrunnen uendret med og uten målingen etter at det valgfrie feltet var tatt ut. `--hopp` er fortsatt forskyvningen for `--hver` i havnelista.
+
+**Kontroller før endring av dybdemålingen.** 8 223 OK i 263 enhetsfiler. Etterpå 21 OK i `benktur.test.mjs` med fem nye sjekker for Hopp-målingen. Playwright 1.63.0 med systemets Chromium uten 3D, `boottest` 4 OK, `autonav2` 20 OK, `trip2` til kai, `hopptest` 24 OK. Standardbygg `7ba598417931`, kartbygg `0c793e72b45d`. Det gjenstår full kyst, trafikk, telefon og krysskontroll.
+
+### 17.12.2026 · Kjølklaringen mellom kontrollpunktene
+
+**Slik ble funnet over prøvd.** I samme prøvebygg med #799 (`2425ac1074b2`) så vi på sjarkens egen bane fra havet inn til Urangsvåg. Med `farbPose` for hver 5 cm fra 9 654 til 9 694 m langs banen var 151 av 801 målinger under kravet på 0,50 m. Minste målte klaring var 0,401 m ved 9 680,6 m. Her gikk hun langsomt (1,5 m/s), og målingen krevde ingen ekstra dybde for farten. Hun var fortsatt klar av bunnen. Kontrollen under planleggingen gikk rett fra 9 678,44 til 9 685,24 m.
+
+**Hva som endret seg i `17-farbar.js`.** På åpent vann kan `farbSweep` gå et stykke av gangen når den har god avstand til kysten og faste hindre. Selv når skrogets lengde dekker stykket, treffer ikke alle målepunktene under skroget det grunneste stedet. Nå suppleres dybdeprøvene med høyst 30 cm mellomrom på et langt steg hvis én av endene har mindre enn én meter til overs utover kravet, eller steget ender ved den tette kystkontrollen. Én meter styrer hvor vi tar ekstra prøver. Den er ikke et nytt krav til kjølklaring. Vi beholder de gamle kontrollpunktene og bruker fortsatt samme dypgang, tidevann, nedsynking og regel for egen kaiplass. Ukjent dybde stenger fortsatt. En smal grunne mellom to dype målinger kan fortsatt kreve annen dekning.
+
+**Berørte systemer.** `baneFriG` bruker sveipet på rette strekk og buer. Det går videre til `planBane`, alternativene, sjekken av vist rute før avgang og søk ved ny hindring. Ingen nye data i plan, lagring eller meldinger. Samme måling gjelder også når verktøy ser etter en renne. I `farbar.test.mjs` er begge endepunkter gode. Kjølklaringen mellom dem er for liten. Begge retninger var røde før rettingen, grønne etterpå, og samme grunne med tilstrekkelig vann er fortsatt åpen. Resultatene for Hopp over gjelder banene før denne endringen.
+
+**Kontroll mot den samme grunna.** I det nye prøvebygget `5a8a3ea0c30e` med flytebryggene fra #799 ga begge de gamle forsøkene på å passere grunna nytt søk. Den ferdige banen for sjarken ble 17 436,15 m mot 17 406,84 m før. Det er 29,31 m lengre. Ny prøve ved det samme antallet meter langs ruta ga 0 av 801 målinger under kravet. Nærmeste punkt på ny bane var 80,26 m fra båtens tidligere posisjon ved 9 674 m. For hver 5 cm langs 100 m rundt dette nye punktet fant vi ingen brudd i 2 001 prøver. Laveste målte klaring der var 2,38 m. En ekstra sjekk med `farbPose` for hver 25 cm på resten av banen uten de første og siste 150 m fant ingen treff, med nedsynking fra banens fart. Det er stikkprøver i spillkartet.
+
+**Siste prøve med tettere måling.** Benken med `--motor bakgrunn,modell --hopptid --uten-fasit --uten-cpu` i prøvebygget med #799 (`5a8a3ea0c30e`) ga alle seks til kai, ingen registrerte treff og ingen sidefeil. Inn fra havet ved Urangsvåg tok sjarken 62 spillminutter i bakgrunnen og 61 i båtmodellen, kyst21 brukte 78 i begge og småbåten 15 i begge. #800 alene på Finnsnes–Botnhamn (`0e862e4e4273`) og disse tre turene i sør viste igjen de fire prisavvikene. Den lokale prototypen for Hopp er bare prøvd før denne siste endringen.
+
+**Regresjon.** 8 232 enhetssjekker i 263 filer uten feil, kjørt i tre grupper med overlappende navnefiltre og talt én gang per fil. Playwright 1.63.0 og systemets Chromium uten 3D. Standardbygg `614c2c2bd794` og kartbygg `0e862e4e4273`. `autonav2` 20 OK, `hopptest` 24 OK og `boottest` 4 OK. `trip2` fikk tidsavbrudd på «Ta over båten» i parallellkjøringen, før ruta ble lagt. Kjørt alene endte den ved kai på Finnsnes uten sidefeil. Uendret tidsgrense. Hele kysten og fysiske telefoner er ikke prøvd i denne runden.
+
+**Ventetid i siste prøvebygg med #799.** Beregningen for kyst21 inn til Urangsvåg tok 33,872 s uten andre tester og 70,146 s under last. Ventetiden må fortsatt ned.
+
+### 17.12.2026 · Tidligere kartutvidelse og arbeid ved kai
+
+**Før endringen.** Kyst21 inn til Urangsvåg med flytebryggene fra #799. I en lokal måling av arbeidertråden hadde søket undersøkt 5 637 205 celler før det ba om et større oversiktskart. Etter at det første forslaget var klart, forkastet skrogkontrollen fem forslag på grunn av dybden og ett på grunn av en båt. Hvert nytt søk undersøkte mellom 832 161 og 896 632 celler til. En prøve med mindre søk ga feilaktig «ingen vei» og ble lagt bort.
+
+**Når lønner det seg å be om mer kart?** Dersom det første ordinære søket når grensen og oversiktskartet nå viser en omvei, sammenligner `planMake` det nye avstandsanslaget med korteste tenkelige vei via kartkanten. Speil målet om hver av de fire kantene og ta den korteste avstanden fra start til et speilbilde. En kortere vei utenfor kartet er da verdt å undersøke hvis anslaget er større. Dette styrer når `needCo` sendes. Det er ingen garanti for korteste vei. Samme grenser for antall kartutvidelser og søk som før. Hvis det større kartet mangler, søker båten videre med det hun har.
+
+**Prøve med lav bru.** I en konstruert skjærgård så planleggeren bare nordenden av øya på det lille kartet. Før gikk hun 1 064 m nordom også når større kart var tilgjengelig. Etter går hun 738 m sørom, fortsatt 1 064 m nordom uten det store kartet. Fast test i `tests/unit/plan.test.mjs`. I 144 lokale varianter av én konstruert øy med ulike ender, kartgrenser og søkegrenser ble 61 ruter kortere. Ingen ble lengre eller gikk tapt. Dette er ikke et utvalg av spillernes ruter.
+
+**Manøvrering ved kai.** `planHavnG` sjekker rekkevidde og kostnad før den prøver skroget i kartet. Samme kø og samme regel for sted og kurs som før. En bevegelse må fortsatt bestå de samme prøvene før den kan bli den beste veien til stedet. I en lokal sammenligning med 180 konstruerte kaimanøvre var svarene identiske, 27 baner og 153 uten bane innenfor prøvens grense. Antall kall til `free` gikk fra 1 826 366 til 993 284. Den faste testen sjekker at søket fortsatt prøver midtpunktet på vei fram, og at det ikke prøver en dyrere vei tilbake til start.
+
+**Måling i spillet.** Samme tur fra havet med kyst21, separat prøvebygg med `05-vessels.js` fra #799. I en enkeltkjøring per versjon uten andre tester gikk beregningen fra 33,872 s (`5a8a3ea0c30e`) til 21,866 s (`2f9baad57ba4`). Søket ba om større kart etter 2 536 778 celler. Totalt 7 061 573 mot 11 654 129 celler, 120 mot 119 fliser. Samme seks hindringer, samme 13,009 nautiske mil og identisk SHA-256 av `bane.Q` før og etter. 78 spillminutter til kai. Dette er en krevende enkeltreise i Chromium på testmaskinen. 22 sekunder er fortsatt for lenge.
+
+**Etterprøving.** I prøvebygget med #799 ble alle seks turer til Urangsvåg fullført uten treff eller sidefeil. Sjarken brukte 61 spillminutter i modellen og 62 i bakgrunnen. Kyst21 brukte 78 og småbåten 15 i begge. Hele `bakgrunn.hopptid` var lik før og etter på alle 155 målepunkter. De tre kjente avvikene på én krone for kyst21 står igjen til steg 145. Beregningen for kyst21 tok 66,378 s under belastning. Kjør med `tools/autonav/benk.py --autonav ny --strek urangsvag-inn --bat sjark,kyst21,skiff --motor bakgrunn,modell --hopptid --uten-cpu --uten-fasit --ut <mappe>`.
+
+I #800 alene (`b20f74328eb8`, med vektorkart) ga `--bare-rute` for `reine,bru-storvalen,bru-saltstraumen,straumen-engenes,engenes-straumen,bru-straumen` med de samme tre båtene samme fordeling som tidligere i steg 143. Sju ruter med uendret lengde til tre desimaler i nautiske mil, ni avvisninger og to kombinasjoner der stedet ikke tar kyst21. Ingen seilaser i denne prøven. Søkegrensen er fortsatt nådd for kyst21 ved Reine og Storvalen og for sjark og småbåt fra Engenes til Straumen. Dette er uavklart farbarhet.
+
+**Tester.** To nye sjekker feilet på `1fb6fabdd` og gikk grønt etter endringen. 8 235 enhetssjekker i 263 filer gikk grønt (tre grupper, talt én gang per fil). Playwright 1.63.0 med systemets Chromium uten 3D. `autonav2` 20 OK, `trip2` OK i standardbygget `6abcb07fc602`. I kartbygget fikk `boottest` 127 av 720 spillminutter og manglet «Mens du var borte» under belastning. Alene på samme bygg med uendret tidsgrense fikk den 720 minutter, viste meldingen og ga 4 OK. Ikke prøvd på fysisk telefon eller langs hele kysten i denne runden.
+
+### 17.12.2026 · Storvalen og Reine med kystbåten
+
+**Hvorfor en farbar vei ble borte.** På `7921c17cd` brukte søket under Storvalen 3 004 340 celler og ga opp begge veier med `kyst21`. Mellom Reine og Reine utstyrsbutikk ga det «søket ble for stort» og «for trangt» på returen. På den korte turen var kravet i spillets høydemodell ca. 6,78 m med én meter klaring etter tidevannsjustering. Søket rundet det opp til 7 m og dekket ned til hele kvartmeter. Det høyeste stykket var for smalt når de lavere nabostykkene også telte innenfor 8 m. En prøve med bare mer presis sammenligning ga alle fire rutene.
+
+**Endring.** Søkefeltet tar nå vare på brøkdelen av kvartmeteren i `du` der det er brudekke (62 500 ekstra byte per kartflis på 250 × 250 celler). Det laveste dekket vinner uansett rekkefølge, rundet ned til 1/64 m. Høydekravet sammenlignes uten avrunding. Samme sikkerhetsmargin, skrogsjekk og modell for båt, bru og vannstand som før. Dette er spillhøyder. Virkelige seilingshøyder og `PLAN.realAir` hører til 141b.
+
+**Kontroller.** To av 175 sjekker i `farbar` feilet på gammel kode, blant annet passasjen med 6,87 m over et krav på 6,78 m. Alle gikk grønt etterpå. 6,77 m er fortsatt stengt. Ved Storvalen sammenlignet `FARSJ.field` feltet med geometrien ved 12 000 cellemidtpunkter per oppløsning (670647, 512391, halvside 70 m, frø 7). Med gammel `farbFieldBuild` i samme bygg avvek 217 dekkhøyder ved 2 m og 64 ved 4 m fra den nye presisjonen. Nå avviker ingen. Ved 2 m måtte kartet hentes på nytt både før og etter. Bare fullførte målinger er talt.
+
+**Dekning.** I bygg `b6ab672f56de` med vektorkart ga samme seks strekninger og tre båter som i forrige avsnitt ni ruter, sju avvisninger og to kombinasjoner over stedets lengdegrense. De sju tidligere rutene beholdt lengden til tre desimaler. Bare kystbåten ved Storvalen og Reine fikk ny vei. De sju avvisningene er ved Straumen. Underkanten der står fortsatt på −0,10 m. Ikke åpne sundet på grunnlag av et forsøk med oppdiktet høyde.
+
+**Seilas.** `benk.py --autonav ny --motor modell,bakgrunn --bat kyst21 --uten-fasit --uten-cpu --hopptid` på `bru-storvalen` og `reine`, også med fra og til byttet i minnet. Begge motorene nådde målet på alle fire strekningene, uten treff eller inngrep. Under Storvalen 0,486 nautiske mil begge veier, 4 og 5 spillminutter i henholdsvis modell og bakgrunn. Ut til butikken 3,120 nautiske mil på 26 minutter med begge. Tilbake 3,085 på 25 og 26. For Hopp ga alle 60 sammenligninger 5 kr både med beregnet og med faktisk gjenværende tid i bakgrunnen. Tidene avvek med opptil tre spillminutter. Prøven dekker bare minsteprisen. Ingen kjøp.
+
+**Kartplotteren.** I en separat prøve med vanlig tidevann valgte vi målet med `leiaTo` og startet med handlingen for «Kast loss». Begge veier lå kystbåten i havn uten aktiv plan til avgangen ble bekreftet. Alle 145 og 99 viste rutepunkter ble med uendret i planen. Begge turene tok 26 spillminutter til rett kai, uten hendelser.
+
+**Begrensning ved brua.** Dagens `obsAir` bruker lengde × 0,35 for denne båten, altså 7,35 m pluss 1 m. I søket justeres også for tidevann. I en egen negativ kontroll slo vi på `PLAN.realAir` bare i nettleseren. Da ble kravet 10,56 m fra `VESSELS` pluss 1 m og søket avviste Storvalen i begge retninger. Verken brudata eller hvilken av de to modellene spillet bruker er endret. Verifiser bru og båt sammen før modellbytte.
+
+**Tidsbruk.** Ved en ny kjøring uten de andre testene tok det 10,94 s fra målvalg til rute ut og 5,34 s tilbake i samme fane. Handlingen for «Kast loss» tok henholdsvis 1,78 og 0,80 s. Én måling i hver retning på testmaskinen, uten 3D.
+
+Ved en separat måling rundt `farbRunA` tok de fire kallene til `planHavnG` til sammen 5,11 av 9,98 s ut mot tre kall og 0,77 av 5,22 s hjem. Ved «Kast loss» tok `styrClearG` 1,73 av 1,80 s ut og 0,58 av 0,62 s hjem. Tidene inkluderer venting mellom arbeidsøktene i nettleseren. Undersøk først hvorfor manøveren ved kai prøves så mange ganger, og behold kontrollen av den viste ruta.
+
+**Tester.** 8 242 enhetssjekker i 263 filer (tre grupper, talt én gang per fil). Playwright 1.63.0 med systemets Chromium uten 3D. `autonav2` 20 OK, ingen sidefeil. `boottest` og `trip2` grønne i standardbygget `b662cc66c355`.
+
+### 17.12.2026 · Lokale oppslag ved kai
+
+**Hva tok tid ved Reine?** På `2c0187528` kom havnesøket fram til to forskjellige tilkoblingspunkt ved hver kai på vei ut. Dermed trengtes fire manøvrer i søket. Søkene prøvde skroget 16 589 ganger. Etter å ha fjernet like posisjoner med lik kurs innenfor hvert søk sto vi igjen med 16 462. I en egen profil i Chromium lå 1 892 av 4 614 målepunkter i `planHavnG` direkte i `onUnitGround`. I en ny profil etter endringen var det 47 av 1 662. For hvert punkt på eller nær et anlegg kunne spillet lese alle 368 anlegg i landet.
+
+**Endring.** `harbourNear` legger allerede hvert anlegg i egen 200 m-rute og de åtte rundt. `onUnitGround` leser nå bare anleggene i ruta til prøvepunktet. Et verft kan telle inntil 200 m unna langs hver akse, andre anlegg inntil 120 m. Derfor er også et anlegg på den andre siden av en rutegrense med. Samme kontroll av kaia og fyllingen for hvert aktuelt anlegg. Selve rutesøket, skrogprøvene, antall manøvrer og siste kontroll ved avgang er uendret. Oppslaget brukes også uten `#autonav2`.
+
+**Prøve mot gammel kode.** Med ferdig bygd indeks leste prøven i `tests/unit/farbar.test.mjs` fremdeles et fjernt anlegg på gammel kode. Etter endringen ble det null slike lesinger, og alle 179 sjekkene gikk grønt. Den faste prøven sammenligner også svarene med full gjennomgang ved alle anlegg, inkludert verft og land i nabocella. En separat sammenligning i Node brukte et 10 m rutenett fra −200 til +200 m om hvert anlegg og 30 ekstra oppslag på og 1 mm til begge sider av nærmeste rutegrenser. 629 648 oppslag ved 368 anlegg, derav 129 verft. Begge utgaver svarte land 10 057 ganger og var enige ved hvert oppslag.
+
+**Kartplotteren.** Bygg med vektorkart `b6ab672f56de` og `e741d5e07a38`, Playwright 1.63.0 med systemets Chromium uten 3D. Ved Reine brukte kystbåten de samme 145 og 99 punktene og de samme kurvene i begge bygg. Fra mål til synlig rute tok det 12,17 mot 6,54 s ut og 5,69 mot 4,76 s tilbake. Havnesøkene alene tok 6,19 mot 1,61 s ut og 0,87 mot 0,32 s tilbake. Begge ganger lå båten i havn til «Kast loss» og nådde riktig kai på 26 spillminutter hver vei. Én måling per retning og bygg med telling av skrogprøvene. Andre oppgaver på testmaskinen påvirker tiden.
+
+**Sjøprøve.** Samme fire strekninger som ved bruprøven, begge motorer og `--hopptid`. Alle åtte nådde målet uten inngrep eller treff. Samme rutepunkter, ruteform, seilt lengde, forbruk og ankomstminutt som sist på hver motor. Samme 60 Hopp-målinger, bare minsteprisen.
+
+**Flere kaier.** I en ny nettleserprøve sammenlignet vi selve punktene og kurvene (hele `wps` og `b2.legs`) med gammel `onUnitGround` hentet fra `2c0187528` i samme bygg. Begge veier ved Reine (kyst21), Engenes–Engenes verft (sjark) og Ålesund verft–Ålesund (skiff) var de identiske. Alle seks planene ventet på «Kast loss», beholdt punktene ved avgang og kom til riktig kai uten hendelser. Dette ble prøvd to ganger med motsatt rekkefølge, til sammen 24 seilaser. 11 av de 12 sammenligningene ga kortere tid til synlig rute. Tid i sekunder fra målvalg til visning i kartet (gammel → ny).
+
+| Strekning | Ny først | Gammel først |
+|---|---|---|
+| Reine til butikken | 31,40 → 16,30 | 20,99 → 11,58 |
+| Tilbake til Reine | 13,60 → 13,05 | 8,85 → 7,08 |
+| Engenes til verftet | 6,93 → 4,24 | 4,61 → 1,96 |
+| Tilbake til Engenes | 4,86 → 1,74 | 4,36 → 2,21 |
+| Ålesund verft til Ålesund | 9,62 → 10,08 | 9,01 → 8,82 |
+| Tilbake til verftet | 7,17 → 6,56 | 5,77 → 2,55 |
+
+Andre tester kjørte samtidig i begge runder. Tidene varierer med maskinbelastningen. Forskjellen ut fra Ålesund verft skiftet fortegn. Mål på nettbrettet før vi sier noe om ventetiden der.
+
+**Kalender, se #803.** `kalendertest` feilet i standardbygget `6a8dca5952f5`, også ved omkjøring alene. Samme avvik i resultatkontrollen i én av to kjøringer på uendret `2c0187528` (bygg `b662cc66c355`). 2025-resultatet var 298 400 kr i begge bygg. I den røde målingen trakk testen ut 59 669 kr i kostnader fra 2026, men samlet kostnad som den hadde lest tidligere var fortsatt 300 000 kr fra 2025. Testen setter nettleserens `Date.now` til 17.11.2026, mens `worldSync` henter datoen fra testserverens HEAD-svar. Spillet var allerede i juni 2026 da testen skulle spille til 3. januar. I en separat prøve med samme dato på HEAD-svaret til `?clock=` som i nettleseren stoppet spillet 3. januar kl. 06 og alle fem sjekkene gikk grønt. Ordinær test er fortsatt rød. Ingen endring av testen eller kalenderen.
+
+**Tester.** 8 246 enhetssjekker grønne i 263 filer (tre grupper, talt én gang per fil). Kjørte nettleserutvalget fra `changed_tests()` med `smoke`, pluss `autonav2` og `havnland`. Ni grønne av ti, inkludert 44 sjekker av avgang i `utfrakai` og sju i `unittest` med 3D i åtte havner. Bare `kalendertest` rød, se over.
+
+### 17.12.2026 · Båt og bru må prøves sammen før steg 141b
+
+**Behold dagens regler til vi har sjekket passasjene.** Med modellhøydene alene mistet vi seks av 60 ruter. Alle seks går under Storvalen, fire av dem mellom Reine og utstyrsbutikken. Med 12 m ved Storvalen fant vi alle seks igjen. Til verftet i Ålesund ble kystbåtens rute 66 % kortere med anslaget for Steinvågbrua. Forsøket endret bare nettleserminnet. Det dekker tre båter og et utvalg steder. Det avgjør ikke om alle hjemmehavner og kaiplasser forblir tilgjengelige.
+
+**Fire forsøk på samme bygg.** `e741d5e07a38` med vektorkart, `tools/autonav/benk.py --autonav ny --bat skiff,sjark,kyst21 --bare-rute --uten-fasit --uten-cpu`, vind 3 fra 225°, benkens faste vannstand. Alle 15 `bru-*`, begge retninger mellom Straumen og Engenes og begge veier på `reine`, `alesund-verft` og `sandshamn-verft` (bytt fra og til i minnet for retur). Av 69 kombinasjoner per forsøk stoppet stedets 15 m-grense kystbåten to ganger før søk. Alle kjøringene uten sidefeil.
+
+| Forsøk | Båthøyde og tidevann i planBoat | Bruer | Rute av 67 |
+|---|---|---|---:|
+| A | Dagens lengderegel med fratrekk for høyvann ved start | Dagens | 60 |
+| B | VESSELS.air med samme fratrekk og gulv på 0,5 m | Dagens | 54 |
+| C | PLAN.realAir på, uten fratrekk på båten | Dagens | 54 |
+| D | Som C | Prøvehøyder på 17 dekker | 60 |
+
+I alle fire trekker `farbUnder` fra høyeste astronomiske tidevann lokalt ved brua. Med 1 m reserve trenger skiff, sjark og kyst21 henholdsvis 3,07, 9,61 og 11,56 m i C og D. Benkens felt `air` fra `obsAir()` viser fremdeles den gamle regelen. B og C ga de samme seks bortfallene. Det holder altså å endre båthøyden for å utløse dem.
+
+**Alle endringer i funnet rute eller lengde** i nautiske mil, avrundet til 0,001. × betyr at søket ikke fant rute. På de øvrige 49 søkene var resultat og avrundet lengde like. Sju av disse manglet rute i alle forsøk, alle ved Straumen (tre i sundet og to hver vei til og fra Engenes).
+
+| Strekning | Båt | A | B | C | D |
+|---|---|---:|---:|---:|---:|
+| alesund-verft | sjark | 1,687 | 5,013 | 5,013 | 1,687 |
+| alesund-verft | kyst21 | 5,035 | 5,035 | 5,035 | 1,729 |
+| alesund-verft-retur | sjark | 1,709 | 4,972 | 4,972 | 1,709 |
+| alesund-verft-retur | kyst21 | 5,013 | 5,013 | 5,013 | 1,706 |
+| reine | sjark | 3,077 | × | × | 3,077 |
+| reine | kyst21 | 3,12 | × | × | 3,116 |
+| reine-retur | skiff | 3,059 | 3,059 | 3,062 | 3,059 |
+| reine-retur | sjark | 3,069 | × | × | 3,07 |
+| reine-retur | kyst21 | 3,085 | × | × | 3,101 |
+| bru-honebrua | sjark | 0,486 | 3,936 | 3,936 | 3,936 |
+| bru-steinvag | sjark | 0,491 | 6,286 | 6,286 | 0,491 |
+| bru-steinvag | kyst21 | 6,326 | 6,326 | 6,326 | 0,492 |
+| bru-reksund | sjark | 1,497 | 2,375 | 2,375 | 2,375 |
+| bru-reksund | kyst21 | 1,534 | 3,43 | 3,43 | 3,43 |
+| bru-henningsvar | sjark | 0,492 | 1,948 | 1,948 | 0,492 |
+| bru-henningsvar | kyst21 | 0,493 | 1,956 | 1,956 | 0,493 |
+| bru-storvalen | sjark | 0,486 | × | × | 0,488 |
+| bru-storvalen | kyst21 | 0,486 | × | × | 0,486 |
+
+**Kildene og forsøket.** Fra kystens vektorkart tok vi dekkene som krysser linja mellom hvert par prøvepunkter. Ved to parallelle dekker må båten under begge. I D beholdt vi pilarene, bredden, endehøyden og formen i `obsBridge`. Vi justerte buen slik at den største av de frie høydene på stykker på inntil 8 m, etter `farbHat`, ble lik prøvehøyden. Vi kontrollerte verdien for alle 17 i nettleseren. Dette er en følsomhetsprøve. Verken plassering av høyeste spenn, bredde på åpningen eller høydenes referansenivå er bekreftet i virkeligheten.
+
+| Bru | Dagens største frihøyde ved høyvann i spillet (m) | Vegbane NN2000 (m) | Prøve (m) | Kilde til prøven |
+|---|---:|---:|---:|---|
+| Karmsund | 24,37 | 48,09 | 45 | OSM w26943673 |
+| Puddefjord, to dekker | 12,66 / 12,66 | 30,00 / 29,90 | 26 / 26 | OSM a11798071 |
+| Marøyvegen | stengt | 7,75 | 5,05 | anslag |
+| Hønebrua | 4,75 | 7,19 | 4,49 | anslag |
+| Steinvågbrua | 4,71 | 20,16 | 16,06 | anslag |
+| Stavanger bybru | 37,32 | 28,12 | 24,02 | anslag |
+| Sørsund | 13,48 | 41,05 | 36,85 | anslag |
+| Reksundveien | stengt | 4,52 | 1,82 | anslag |
+| Nærøysund | 23,46 | 46,69 | 41 | OSM w26263137 |
+| Saltstraumen | 25,84 | 47,13 | 42,93 | anslag |
+| Henningsvær | 7,81 | 21,78 | 18 | OSM w71849877 |
+| Storvalen | 7,01 | 15,69 | 12 | OSM w75118329 |
+| Straumen, Andørjaveien og nabodekket | 4,59 / stengt | 6,52 / 4,52 | 3,82 / 1,82 | anslag |
+| Sortland | 31,93 | 35,20 | 31,00 | anslag |
+| Tromsø | 34,89 | 40,19 | 35,99 | anslag |
+
+© OpenStreetMap-bidragsytere ([ODbL](https://www.openstreetmap.org/copyright)), `seamark:bridge:clearance_height` i releasen `sjomerker-kilde`. Vegbane fra Statens vegvesen, [NVDB Vegnett Pluss](https://kartkatalog.geonorge.no/metadata/97e6a869-8dd4-4379-bf39-f7d7dbf94863) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), kommuneuttrekk i SOSI 5973 hentet 17.12.2026. Høyeste punkt på tilhørende veglenker med MEDIUM L. Anslagene bruker fratrekkene i «Bruene: kilden». Alle OSM-tallene er minst 1 m under vegbanen. Medianfeilen i den tidligere kalibreringen av anslagene var 1,3 m. Å åpne et nytt løp på anslag alene kan derfor spise opp hele sikkerhetsmarginen.
+
+**Tre kontroller før valg av regel**
+
+- Storvalen har bare 0,44 m til overs for kystbåten etter reserven, selv ved beste del av dekket. Ved 11,50 m i stedet for 12 m fant sjarken fortsatt rute på kortprøven. Kystbåten fikk «søket ble for stort». Kontroller fri høyde og seilbart spenn. Et avbrutt søk beviser ikke at havna er stengt.
+- Reksund viser hvorfor hele leia må med. Dagens omvei krysser Tjønnøybrua. Med den brua uendret i D gikk sjarken og kystbåten enda lenger rundt. I en ny prøve med også Tjønnøybrua endret fra 8,47 til anslått 16,32 m (veglenke 249321_38, 20,42 m) ble rutene 1,517 / 1,497 / 1,520 nautiske mil. Den korte brua på Reksundveien var fortsatt stengt for alle tre.
+- Sjarken måtte rundt Hønebrua på kortprøven. Ingen av de seks rutene mellom Sandshamn og verftet krysset denne brua. Ved Marøyvegen tok også skiffen omveien med 5,05 m. Undersøk bredde, pilarer og dybde før en konklusjon om årsaken.
+
+**Seilas i D.** Kystbåten seilte til verftet i Ålesund og til utstyrsbutikken ved Reine, begge veier med modell og bakgrunn. Benkens observatør sjekket dekket mot modellhøyde pluss 1 m med lokalt høyvannsfratrekk på dekket. Alle åtte turene endte i havn uten treff, inngrep eller sidefeil. Spillet brukte 19/20 og 17/18 spillminutter i Ålesund og 26/26 og 25/25 ved Reine (modell/bakgrunn). Alle 85 sammenligninger med `--hopptid` ga 5 kr både med beregnet og faktisk gjenværende tid, inntil tre spillminutters avvik. Bare minsteprisen ble prøvd. Ingen kjøp, ingen endring i 3D, spillregler eller Hopp.
+
+### 17.12.2026 · Det spilleren ser under brua
+
+Jonas vil at land, dybder, høyder og bredder i 3D skal stemme med de beste dataene vi har. Han er skeptisk til å grave for å få en båt gjennom. **Hold igjen rennene i #800 til de er vurdert hver for seg.** En faktisk mudret lei kan ha en målt dybde. At en båt trenger en bestemt dybde, sier ingenting om hva som finnes på stedet.
+
+Kjør `KYST_DIST=dist-vec python3 tools/autonav/brusnitt.py` mot et lokalt, ukomprimert bygg med kartpakkene. Bruk `--strek bru-straumen,bru-maroyvegen` for de to sundene. I bygg `e741d5e07a38` ga 15 strekninger 17 brudekker, 37 snitt og 9 368 posisjoner i vann. Vi prøvde skiff, sjark og kyst21 vinkelrett på brua, begge veier, med og uten høydekrav. Pilarene står i begge prøvene. En fri posisjon er ingen garanti for sammenhengende lei.
+
+**3D og hindringer.** Verktøyet henter geometrien fra `bridgeInto` i en separat kopi av 3D-koden med vanlig terreng, uten finlaget. Det måler laveste underside per del over vann, trekker fra samme lokale høyvann som `obsBridge` og sammenligner de høyeste resultatene. De var ulike ved alle 17 dekk. Dette er modellmål, ingen fasit for virkelig fri høyde. Ingen skjermbilder eller måling på enhet.
+
+| Bru | 3D (m) | Hindring (m) |
+| --- | ---: | ---: |
+| Karmsund | 44,41 | 24,37 |
+| Steinvåg | 14,77 | 4,71 |
+| Storvalen | 9,59 | 7,01 |
+| Nærøysund | 53,59 | 23,46 |
+
+3D bruker terrenget ved landfestene, minst 1 m. Hindringen starter på 1 m i begge ender. Begge legger til en bue ut fra lengden. Tre pilarer i vann stenger uten å bli tegnet, én ved Hønebrua og én under hvert dekke ved Straumen. 3D utelater korte pilarer. Hindringen har også 40 cm tillegg på hver side av veibanen. Hold sikkerhetstillegg adskilt fra selve målet. Ved 141b må bru, lys (`lightBridgeY`), pilarer, rutesøk og kollisjon bruke samme profil. Fri høyde trenger egen kilde og referansenivå. Veibanens høyde alene er utilstrekkelig.
+
+**Bunnen.** Største forskjell i snittet mellom `terrH` omregnet til sjøkartnull og `farbDepth` ved samme delmidtpunkter var 6,30 m ved Marøyvegen og 0,91 m ved Straumen. Det sier at modellene er ulike. For å avgjøre hvilken som treffer best må vi sammenholde med dybdedata og oppløsning. Ved akkurat disse tre dekkene manglet alle fire nærmeste celler i 50 m-rutenettet en positiv dybde ved midten. `depthWater` bruker da naboene lenger ute. De ga 2 m ved begge bruene i Straumen og 13,33 m ved Marøyvegen (9, 21 og 10 m). Ingen av tallene bekrefter en farbar renne.
+
+**Forsøk bare i nettleserminnet**, med modellhøyde og én meter reserve som i D i forrige avsnitt.
+
+- Straumen. Selv med 20 m høyde under begge bruene fikk sjarken og kyst21 avslag for dybde på kortprøven. Med hypotetisk 3,82 m på begge buene fikk skiffen avslag med dagens søk. Da grovsøket sjekket dekket i en radius på 3,25 m for skiffen i stedet for 8 m, med full skrogkontroll beholdt, fant den vei. Åtte seilaser på kortprøven og Straumen–Engenes, begge retninger og begge motorer, uten treff eller inngrep. Avstand til Engenes 2,141 nautiske mil, retur 2,025. Dette forutsetter en høyde vi ikke har bekreftet. Med dagens bruer og høydevalg ga endringen av søket ingen nye ruter på 23 prøver.
+- Marøyvegen. Selv med 20 m høyde tok skiffen 2,690 nautiske mil. Uten høydekravet var 8 av 65 posisjoner frie under brua. På den ene siden var 0 av 55 frie ti meter unna og 0 av 71 tjue meter unna. Skroget traff land eller grunn. En hypotetisk renne på 46 m med 1,4 m dybde i forsøket med 5,05 m og mindre søkeradius ga 0,527 nautiske mil på kortprøven. Bøvågen–Marøy ble uendret. Dette isolerer dybde som en begrensning. Det gir ikke grunnlag for å grave. Ingen forsøksverdier er lagt inn i spillet.
+- `17c-plan.js cause` prøver lokalt å lette ett krav om gangen. Ved flere samtidige hindringer kan svaret bli «land i veien» selv om også dybden stenger. Motsatt vei kan søket treffe grensen for antall undersøkte ruter først. Skill mellom avbrutt søk og bekreftet hindring før avgang.
+
+### 17.12.2026 · Renner og havnedybde før fletting
+
+`src/data/renner.json` i `main` (`3c145b1ac`) og arbeidsgrenen har tre renner, samlet lengde ca. 432 m. Utkastet til #800 har åtte til fra `94317f0ac`, i alt ca. 1 203 m langs senterlinjene. Dybdene på 2,4 og 4,2 m er valgt for båt. Utkastet kobler rennene til både 3D og `depthNav` også uten prøvevalget. Ikke overfør resultatene til produksjon uten å sjekke hvilken kode som leser dataene der.
+
+I et lokalt forsøk brukte vi `benk.PREP` og `benk.ROUTE` med `BK.ny=true`, 3 m/s fra 225°, strekning og båt fra hver oppføring. Første side hadde alle 99 delene. På ny side tok vi bort alle med `farbDig('renne:' + k, null)` før første søk. Øvrige regler sto som før. Alle elleve ga rute med rennene.
+
+| Sted | Renne i main | Uten rennene i samme bygg |
+| --- | --- | --- |
+| Ålesund verft | Ja | Sjark 1,688 nautiske mil mot 1,687 |
+| Lindesnes, Træna | Ja | For grunt |
+| Kamøyvær | Nei | Kyst21 1,780 nautiske mil mot 1,761 |
+| Flatanger, Linesøya butikk, Mausund, Norddyrøy, Samuelsberg, Valderøya | Nei | For grunt |
+| Sykkylven verft | Nei | For trangt |
+
+**Andre inngrep blir stående i begge prøver.** `depthF` har egne regler for havneanlegg og kaiplasser. I `depthNav` gir `inHarbour` minst 4,35 m ved positiv dybde innen 600 m fra havnepunktet eller 350 m fra innseilingspunktet der det finnes. Rutesøket tar i tillegg hensyn til strandens skråning. Ekkoloddet bruker `depthNav`, dybdetall på kartet bruker `depthF`.
+
+Langs senterlinjene målte vi 645 punkt (starten av hver del og videre med høyst to meter mellomrom). Uten rennene ga havneregelen større dybde enn `depthF` i 255 punkt. Rennene økte deretter `depthNav` i 50 punkt, alle ved Flatanger. I rutesøket økte de `farbDepth` i 144 punkt, hvorav 94 allerede hadde nok dybde i `depthNav` før strandens skråning ble regnet inn. Senterlinjene dekker verken hele bredden eller alle mulige ruter.
+
+**Åtte turer uten rennene.** I en separat prøve fjernet vi også oppføringene i `RENNER.renner` i minnet før `benk.js` leste dem. Begge motorene nådde målet begge veier ved Ålesund verft og Kamøyvær uten inngrep. Ved Ålesund verft var det ingen registrerte treff. Uten renne ved Kamøyvær registrerte begge motorene på vei ut et treff mot fjæra 22–23 m fra start (71,04245° N, 25,89343° Ø). Vi gjentok avgangen og tok med råtreff før filteret i `BK.hit` og resultatlista. Treffet ble merket `own` og falt ut av den vanlige tellingen nær egen kai. Med renne var det borte. Ingen grunnstøting i spillet. Undersøk avstanden fra hele skroget til fjæra før ruten regnes som trygg.
+
+**Videre.** Finn hva som kommer fra kart, antatt strandprofil, plassert kai og kunstig dybde hvert sted. Kontroller også sidene av rennene. Ved for grovt grunnlag må trygg gjennomfart stå uavklart. Prøv annen seilingslinje og sjekk plasseringen av spillbygde kaier før en innseiling begrenses. Sjekk begge veier, også for båter i gamle lagringer. En spiller må ikke bli liggende fast som følge av oppryddingen. Hopp og manuell seilas må vurderes mot samme geometri.
+
+### 17.12.2026 · Kartverket og skroget i de elleve rennene
+
+**Vent med fletting av #800.** Båten kom fram i alle elleve prøvene med rennene. Likevel dekket skroget deler av Kartverkets tørrfall på fem turer. Tørrfall er sjøbunn som kan tørrlegges ved lavvann. På andre turer dekker skroget blant annet en registrert grunne på 2,08 m med en båt som stikker 3,4 m. Det er avvik som må undersøkes. Overlapp på kartet alene fastslår verken grunnstøting, dybden under kjølen ved passering eller hvilken modell som er riktig.
+
+[Se de tolv kartutsnittene](autonav-benk/sjokart143.svg). Blått viser arealet innenfor den foreslåtte renna som skroget dekket i én simulert tur. Lilla stiplet linje er rennegrensen, oransje er tørrfall. En renne består noen steder av adskilte deler. Utsnittet kan vise bare én av dem. Tabellen bygger på hele renna.
+
+| Sted | Hva skroget dekket innenfor renna i prøven | Det som må avklares |
+| --- | --- | --- |
+| Kamøyvær | Grunne 2,08 m og kailinje | Skille havnebassengets dybde fra dybden på grunna. Se nedenfor. |
+| Norddyrøy | Ca. 536 m² tørrfall, kystlinje og kailinje | To adskilte deler. Sjekk begge og overgangen mellom dem. |
+| Samuelsberg | Ca. 463 m² tørrfall | Kaipunktet i `mottak.json` ligger på tørrfall, ca. 54 m fra nærmeste dybdeflate i uttrekket. Sjekk plassering og kailengde. |
+| Sykkylven verft | Ca. 58 m² tørrfall, molo og kailinje | Kontroller hele anlegget og seilingsåpningen. |
+| Valderøya | Ca. 19 m² tørrfall og molo | Sjekk hvilken side av moloen båten ligger på. |
+| Træna | Ca. 2 m² tørrfall | Liten overlapp, følsom for plassering. Mål hver av de fire delene. |
+| Mausund | Kystlinje | Sammenlign landpolygon og plassering av kaia. |
+| Flatanger | Dybdepunkt 3,37 m | Sjekk havneregelen. Tre adskilte deler. |
+| Lindesnes | Dybdepunkt 3,50 m | Båten har 3,4 m dypgang og trenger reserve i tillegg. |
+| Linesøya butikk | Dybdeintervallet 0,5–10 m | For grovt til å avgjøre dybden på ruta. |
+| Ålesund verft | Ingen av treffene over | Prøv å fjerne renna først her i isolert bygg. Begge veier, alle tillatte båter, flere vannstander og gamle lagringer må prøves. |
+
+**To forskjellige steder i Kamøyvær.** Ved det filtrerte fjæretreffet uten renner (71,04245° N, 25,89343° Ø) ligger vannstanden i prøven ved sjøkartnull. Cellen i `dybde-2` er 3,1 m. `depthWater` interpolerer til 3,88 m. Etter justering for anlegget er `depthNav` 4,86 m. Den antatte strandprofilen gir 0,79 m i `farbDepth`. Ved dette punktet ligger spillkysten 13,38 m unna. Terrenget starter 2 m over middelvann og faller 1 m per 3 m. Fra −2,5 m faller denne begrensningen bort. Beregnet stranddybde er derfor svært følsom for hvilken side av 13,5 m man er på. Kartverket oppgir et intervall på 0,5–5 m ved treffet.
+
+9,3 m fra dette punktet ligger grunna på 2,08 m. Skroget gikk over dette kartpunktet på turen **med** renne. Ved grunna er `depthWater` 3,51 m og `unitDredge` gir 4,93 m. Både `depthNav` og `farbDepth` gir der 4,93 m med og uten renner. Ved Flatanger går 2,67 m fra `depthWater` til 4,35 m etter havneregelen ved kartpunktet på 3,37 m. Lindesnes har 6,80 m allerede fra `depthWater` ved punktet på 3,50 m. Å ta bort `renner.json` alene retter ingen av disse tre punktavvikene.
+
+**Kildene og hvor de slutter**
+
+- [Kartverkets landsdekkende 50 m-modell](https://kartkatalog.geonorge.no/metadata/bbd687d0-d34f-4d95-9e60-27e330e0f76e) er interpolert, med varierende kvalitet. Den er for oversikt og grov modellering. Høydereferansen ble ikke bekreftet i metadataene vi fikk lest. Vi sammenlignet også de 645 punktene fra forrige forsøk med cellene de ligger i fra [dybde-2](https://github.com/Grubleriet-AS/FishyBusiness-/releases/tag/dybde-2). I 149 punkt var det en verdi etter regelen i `coast.py kartverket` (utelat 0 og −32768). Ved Flatanger, Lindesnes, Linesøya butikk, Mausund, Norddyrøy, Samuelsberg og Sykkylven verft var det ingen slike punkt. Flere punkt i samme celle teller flere ganger. Dette er ikke en dekningsprosent for havnene.
+- `tools/map/coast.py` blander nærmeste gyldige verdi og en beregnet dybde over opptil fem celler, runder av og nuller dybden der landmasken slår til. Senja har et eget eldre lag. I spillet kan `depthWater` bruke fjernere naboer eller 2 m når ingen gir verdi. Lagre kilde, målestokk og referansenivå sammen med beregnet dybde ved neste vurdering av kartbyggingen.
+- [Sjøkart – Dybdedata](https://kartkatalog.geonorge.no/metadata/2751aacf-5472-4850-a208-3532a51c529a) og [WFS](https://kartkatalog.geonorge.no/metadata/9e01fc8e-e1d3-4d11-8b9d-22e1d132ddfe), © Kartverket, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Kartet her er klippet, forenklet og sammenstilt med spillets geometri. Dybdene er referert til sjøkartnull (EPSG 9672), kystkontur og skjær til middel høyvann. Objekter kan være av ulik alder og nøyaktighet. Ingen av de elleve områdene ga treff i `MudretOmråde`, også ved separat forespørsel. Det beviser ikke at det aldri er mudret. Kun til spillutvikling. Skal ikke brukes til navigasjon.
+- Marøyvegen og Straumen ble sjekket separat med samme WFS. Midten av brua ved Marøyvegen ligger på tørrfall. Nærmeste dybdepunkt er 1,5 m omtrent 14 m unna. Spillets 13,33 m fra naboceller er uegnet som bevis for farbarhet. Ved Straumen ligger begge midtpunktene i 0,5–5 m. Et punkt på 2 m ligger ca. 10 m fra den ene brumidten og 29 m fra den andre. Ingen av de tre midtpunktene har egen gyldig celle i `dybde-2`.
+
+**Gjenta kontrollen.** Bruk et lokalt bygg med kartpakker. Med requests, Shapely 2 og Playwright installert, kjør `KYST_DIST=dist-vec python3 tools/autonav/sjoekart.py /tmp/sjokart143 --fetch --sail`. Utelat `--fetch` for å lese de samme GML-filene, bruk en ny mappe for ferskt uttrekk. Uten `--sail` måles bare senterlinje og rennebredde. Uttrekk fra 17.12, bygg `e741d5e07a38`. WFS i EPSG 25833 med 100 m rundt strekningenes yttergrenser. Rennebredden følger segmentets radius med runde ender før avgrensning mot land. Skroget følger benkens vannlinje (`BKO.hull`) på modellmotoren med interpolering mellom tikk, høyst 0,5 m bevegelse per del. Arealet er unionen av de målte skrogene klippet til renna. Det dekker bare deler av turen. Én retning og vind 3 m/s fra 225° for båttypen i hver oppføring. Ingen manuell seilas eller Hopp i denne prøven. Benken registrerte ingen ordinære treff og ett filtrert treff ved hver av Lindesnes og Træna. Slike treff bør alltid oppgis for seg.
+
+### Inn og ut uten renner i fire havner (143, 17.12)
+
+**Beslutning for utkastet.** Ingen av kaiene flyttes på grunnlag av denne prøven. Ta Ålesund verft først når vi prøver å fjerne en renne. Før det må vi sjekke eksisterende lagringer, manuell seilas, vanlig autonav, Hopp og det spilleren faktisk ser i 3D. Krav til en havn som får en ny rute inn er at samme båt også kan komme ut. Samuelsberg viser hvorfor.
+
+**Forsøk.** Isolerte kopier av bygg `e741d5e07a38`, prøvevalget for ny styring, 3 m/s fra 225°, begge retninger, både modell og bakgrunn der en rute ble funnet. Alle renner fjernet før oppstart. Først lot vi resten av havneregler og terreng stå. Deretter slo vi lokalt av dybdeøkning fra `unitDredge`, `siteDredge` og havneminimumet i `depthNav`. Til slutt prøvde vi også med `pocketHit` alltid usann. Denne siste prøven påvirker land, planlegging og observasjon samtidig. Et treff der viser hva unntaket dekker, og er ikke bevis på et sammenstøt i dagens spill. Vi talte også treff ved egen kai som benken normalt filtrerer bort.
+
+| Havn uten renne | Det vi målte ved sjøkartnull |
+|---|---|
+| Ålesund verft ↔ Ålesund | Alle ti tillatte båttyper begge veier på begge motorer. Gjentatt ved +1,5 m. **80 av 80** fram uten treff eller inngrep. Høyst ett minutts forskjell mellom motorene. Fem større båttyper avvist av kairegelen før seilas. |
+| Kamøyvær | Kystbåt 21 m, dypgang 3,4 m. Alle fire seilasene gikk over kartpunktet på 2,08 m. Skroget overlappet 8,5–30,9 m² tørrfall. Ett filtrert fjæretreff ut på hver motor. |
+| Norddyrøy | Ingen rute i noen retning med skiff, sjark eller 21 m. To andre plasseringer langs kartlagt kai (45 og 36 m) ga «for trangt» i begge retninger for 21 m. Med bare fortøyningen flyttet til en tredje kant var det fortsatt for grunt. |
+| Samuelsberg | Skiff inn og ut. Sjark bare inn. 21 m ingen vei. Ingen treff i spillets seilaser, men skroget til skiffen overlappet 154–166 m² tørrfall. Sjarken overlappet ca. 336 m² og krysset kartlagt molo. Ingen `KaiBrygge` funnet innen 620 m i uttrekket. Må finne dokumentasjon på faktisk kai før flytting. |
+
+**Ålesund.** Også uten de tre dybdeøkningene kom sjark og 21 m fram på alle åtte turer uten treff. Med `pocketHit` av kom de fram, men vi fikk 53 filtrerte treff og tre ordinære fjæretreff, to ved Ålesund og ett ved verftet. Undersøk begge kaier. Kartkontrollen dekket renna med 80 m rundt. 64 av de 80 opprinnelige turene berørte dette området, alle innenfor kartlagte dybdeflater og uten overlapp med tørrfall i utsnittet. Kystbåtene på 15 og 21 m gikk rundt og var utenfor utsnittet.
+
+**Kamøyvær.** Vi beholdt sjøpunktet fast (1145110, 132391 i spillets meter). To alternative midtpunkter og normalvinkler i radianer ble prøvd lokalt fra `KaiBrygge`. Rektangelet til standardanlegget er 54,8 × 24,4 m. Av dette ligger ca. 597 m² over kartlagte dybdeflater med dagens plassering. Tallet sier ikke noe om peler eller utfylling.
+
+- **67 m kant** (1143142,9, 132346,1, −2,667). Bare 6 m² av rektangelet over dybdeflater. Fire turer med 21 m uten registrerte treff. På hjemturen i bakgrunnen kom beregnet skrog under én centimeter fra et punkt på 2,29 m. Det er innenfor usikkerheten i både skrogprøven og kartet.
+- **29 m kant** (1143098,8, 132366, −2,690). Med hele anlegget flyttet og dybdeøkningene av kom skiff, sjark og 21 m fram på alle tolv turer uten treff. Men 961 m² av anlegget havnet over dybdeflater, og standardkaia er for lang. Flytting av bare fortøyningen ga blant annet kai- og grunntreff for 21 m. Anlegget på 67 m-kanten med fortøyning på 29 m-kanten ga strand- og fjæretreff for sjark og 21 m, ett av dem ordinært.
+- Med hele anlegget på 29 m-kanten og i tillegg `pocketHit` av registrerte benken strand og fjære ved egen kai på alle åtte forsøk med sjark og 21 m. Tabellen viser de to første treffpunktene for 21 m ut på modellmotoren. Begge ligger i dybdeintervallet 5–10 m i Kartverkets uttrekk. Negativ dybde betyr terreng over vann. Neste kontroll er å følge strandprofilen fra kartlagt kailinje til terrengnettet i 3D og sjekke om terrenget skal ha en loddrett kaifront her.
+
+| Spillmeter (X, Z) | Til kartlagt kai | depthWater / depthNav | farbDepth med strandprofil |
+|---|---:|---:|---:|
+| 1143092,37 / 132369,00 | 4,46 m | 4,03 m | −1,80 m |
+| 1143088,55 / 132360,63 | 11,56 m | 5,17 m | 0,62 m |
+
+**Gjenta grunnprøven.** Bruk samme bygg og GML som over. Kjør `KYST_DIST=dist-vec python3 tools/autonav/sjoekart.py /tmp/sjokart143 --sail --channel kamoyvaer --without-channels`. Legg til `--reverse` for motsatt vei, `--engine bakgrunn`, `--boat sjark` eller `--tide 1.5` for å variere prøven. Verktøyet tømmer alle renner på testsiden. Det beholder havnereglene og kaiene. `ownDetails` gir filtrerte treff, `hullNearbyM2` dekker opptil 80 m rundt renna innenfor kartutsnittet. Tomt utsnitt er ingen bekreftelse på trygg seilas. De utvidede lokale forsøkene med flytting og endrede havneregler er ikke del av kommandoen. I de tre nordlige havnene brukte vi egne WFS-utsnitt med 620 m i hver retning fra opprinnelig kai og klippet skrogmålingen til 590 m radius. Samme kilde, lisens og begrensninger som over. Ingen av forsøkene viser ferdig 3D eller verifiserer hele sjøbunnen.
+
+### Hva 3D faktisk tegner ved kaia (143, 17.12)
+
+[Se skroget ved Ålesund verft og fire dybdemålinger](autonav-benk/kaiprofil143.svg)
+
+**Stopp før havneendring.** Den forrige prøven viste at båtene kom fram i spillet. Nå har vi målt ved selve kaiene også. Rundt Ålesund verft overlapper det beregnede skrogsporet med kartlagt tørrfall på **80 av 80** turer uten renner. Ved mottaket i andre enden er tallet **0 av 80**. En endring som bare fjerner renna kan fortsatt la spilleren seile over tørrfall. En endring som bare gjeninnfører tørrfall, kan sperre en båt inne.
+
+**Hvor på turen.** Klipp de samme skrogsporene fra forrige prøve til 90 m rundt hvert anlegg. Verftet ligger ved (292565, 1091737) i spillets meter. Tallene i id-en `sv292732_1091800` er ikke dagens plassering. Fra midten av kaikanten er det ca. 210 m til nærmeste del av renna. Det forrige kartutsnittet på 80 m rundt renna dekket ikke verftet. Skrogets overlapp med tørrfall er 24–111 m² per tur. Båtens første registrerte midtpunkt ut eller siste inn lå på tørrfall i 38 av 40 turer ved hver vannstand. De to øvrige ved hver vannstand ville vært oversett om vi bare målte midtpunktet. Overlapp i kartplanet sier ikke hvor mye vann det er over tørrfallet ved høyvann.
+
+**Punkter ved sjøkartnull, uten renner.** Målt i meter fra midten av kaikanten langs normalen ut fra anlegget, eller i de angitte spillkoordinatene. Ekkolodd er dybden som instrumentet regner ut før avrunding ved denne vannstanden. Autonav er dybdeoppslaget i den nye planleggeren, før sikkerhetsmarginer og andre hindringer.
+
+| Sted | Kartverket | Ekkolodd | Autonav | 3D-nett |
+|---|---|---:|---:|---:|
+| Ålesund verft, 5 m ut | Tørrfall | 11,74 | 11,74 | 11,74 |
+| Ålesund mottak, 10 m ut | 6–7 | 14,62 | 14,62 | 5,34 |
+| Kamøyvær, første punkt fra forrige prøve | 5–10 | 4,93 | 4,93 | 4,93 |
+| Kamøyvær, andre punkt fra forrige prøve | 5–10 | 5,17 | 0,62 | 1,62 |
+| Kamøyvær, grunna (1143097,636 / 132387,757) | 2,08 | 4,93 | 4,93 | 4,93 |
+
+**Tre mekanismer vi målte hver for seg**
+
+- `UNIT_Y` og `UNIT` i `01-world.js` angir 13 og 6,6 m under middelvann. Ved verftet blir 13 − 1,26 ≈ 11,74 m ved sjøkartnull. `unitDredge` i `07-harbours.js` løfter dybdetallet i seilasen til minst denne verdien i bassenget. `unitTerr` i `03-berths-naust.js` senker terrenget uavhengig av denne beregningen. Ved mottaket i Ålesund starter seilasen allerede på 14,62 m. 3D-bunnen ender på 5,34 m. På grunna i Kamøyvær gir begge motorene for dybde samme feil mot sjøkartet. Alle fire skrogsporene med 21 m i forrige prøve dekket grunna.
+- `pocketHit` gir unntak fra strandprofilen i kaibassenget. Tallene −1,80 og 0,62 m i forrige prøve gjaldt en **flyttet** kai med unntakene slått av. I samme lokale variant målte vi nå 4,93 m i 3D ved begge punktene. `unitTerr` var fremdeles aktiv. Med opprinnelig kai er første punkt inne i bassenget og andre utenfor. En verdi fra strandprofilen alene sier ikke hva spilleren ser.
+- Ved andre punkt i Kamøyvær er det 1,39 m til utsiden av renna. `renneH` i `02-mesh-terrain.js` skråner opp utenfor renna. `farbRenneD` i `17-farbar.js` stopper ved radiusen. Med renna blir terrengfunksjonens dybde **3,74** og den tegnede trekantens **3,58**. Uten blir de **0,62** og **1,62**. Ekkolodd og autonav står på henholdsvis 5,17 og 0,62 i begge prøver. Forskjellen mellom terrengfunksjon og trekant kommer av at `unitPatch` bruker `nearSurf` og interpolerer mellom punkter i terrengnettet.
+
+**Gjenta med lokalt bygg og Playwright.** I bygg `e741d5e07a38` målte vi både i separate byggkopier og med verktøyet. Ingen endring av lagrede spill eller spillerdata.
+
+```sh
+KYST_DIST=dist-vec python3 tools/autonav/kaiprofil.py sv292732_1091800 mM317 --without-channels
+KYST_DIST=dist-vec python3 tools/autonav/kaiprofil.py mTF9 --point 1143092.37323 132369.00039 --point 1143088.54580 132360.62983 --point 1143097.636 132387.757 --without-channels
+```
+
+Utelat `--without-channels` for å måle med rennene. `renne0` alene slår bare av rennene i 3D. Verktøyet observerer indeksene til den tegnede `UPATCH` i WebGL og interpolerer høyden i trekanten ved hvert punkt. Høyden over middelvann regnes om med `-h - tideZC(p)`. `mesh: null` betyr ingen trekant, blant annet under kaiblokka. Det er ikke en dybde på null. Ingen måling av kaidekke, peler, bølger, steiner, hele 3D-bildet eller spillerens skjerm. Kartverket WFS som over. Verftets eget utsnitt var [42100, 6957800, 43000, 6958700] i EPSG 25833. Tørrfall og dybdeintervaller er ikke loddskudd.
+
+**Neste forsøk, isolert.** Finn først faktisk anlegg ved Ålesund verft. Nærmeste `KaiBrygge` i uttrekket ligger 117 m fra spillets kaimidte. Ikke anta at den tilhører verftet. Sammenlign med ortofoto, anleggets navn og kystlinjens alder. Skill mellom kartlagt kaifront, brygge på peler, molo og naturstrand. WFS skiller objektene, men sier ikke alene om en kant er loddrett eller om en naturlig strand er sand eller bratt fjell. Kontroller landhøyder mot terrengdata og sjø mot dybdepunkter, grunner og tørrfall. Hold usikre områder synlige i målingen. Prøv én dokumentert plassering mot 3D, instrument, planlegger, manuell seilas og inn- og utseiling fra gamle lagringer før det endres noe felles. Ingen nye inngrep i terrenget på dette grunnlaget.
+
+### Kilden til verftet i Ålesund
+
+**Behold plasseringen uendret mens vi undersøker den.** Autonav kan nå fram til et mål som er dårlig plassert i kartet. Den grunnleggende feilen her oppstår allerede når spillet velger ut en kai. En finere rute eller mindre svingradius alene løser den ikke.
+
+![Verftet, brygga og den delen av kaiblokka som ville ha ligget i sjøen](autonav-benk/kaikilde143.svg)
+
+**Hvordan kysten ble en kai.** I `tools/map/vectors.py` kan en rett kyststrekning på minst 25 m nær en brygge, kai eller stor industribygning bli en kandidat av type 3. Det fanger opp kaier som bare er tegnet som kystlinje. Det kan også fange opp fjell. Dybden kommer fra første positive verdi i et 50 m rutenett 25, 50 eller 75 m utover. `tools/steder/lukkflytt.py` kan godta slike kandidater når den leter etter en annen plassering.
+
+- I Ålesund er verftets kant i pakken 44 m lang med dybdefelt 11,5 m. Den matcher bare type 3. Dybdefeltet er ikke en måling ved skroget. Nærmeste dybdepunkt i Kartverkets uttrekk er 3,09 m, 11,4 m fra midten. Nærmeste `KaiBrygge` er 117 m unna.
+- `steder.json` beholder ID-en `sv292732_1091800` gjennom `was`. Også det opprinnelige punktet ved den ID-en matcher type 3. Verftet ble flyttet til dagens punkt i `3faf2357d`. ID-en sier altså lite om hvor båten ligger.
+- OpenStreetMap viser [kystlinje](https://www.openstreetmap.org/way/412801308) og [bart fjell](https://www.openstreetmap.org/way/941914815) ved dagens punkt. Kystlinjen oppgir Kartverket N50 fra 29.04.2009. Kildene kan ha felles opphav. [Brygga vi prøvde](https://www.openstreetmap.org/way/941914810) har en rett ytterside ved den gamle plasseringen. Ingen sikker kobling til en bestemt bedrift. Forsøket på å hente [ortofoto](https://kartkatalog.geonorge.no/metadata/d6611216-1c4a-4fed-9953-cbdee8832ee0) ga HTTP 403. Eier, bruk, bæreevne og dagens utforming er uavklart.
+
+**Omfang i bygg `e741d5e07a38`.** Kjør `KYST_DIST=dist-vec python3 tools/autonav/kaikilde.py > /tmp/kaier.json` med kartpakkene og testmiljøet. Verktøyet leser aktive kystanlegg fra `PORTS`, følger gamle ID-er og sammenligner midtpunkt, vinkel, lengde og dybde med `quay_faces`. Mottak har i tillegg en lagret kildetype. Verft og butikker mangler den. Ved flere mulige typer lar vi svaret stå åpent.
+
+| Anlegg | Kai eller brygge | Bare kystlinje | Flere mulige typer | I alt |
+|---|---:|---:|---:|---:|
+| Verft | 82 | 14 | 33 | 129 |
+| Utstyrsbutikker | 42 | 14 | 9 | 65 |
+| Mottak | 126 | 40 | 0 | 166 |
+| I alt | 250 | 68 | 42 | 360 |
+
+Av de 42 har 35 både kai og kystlinje som mulig kilde, sju har brygge og kystlinje. De 68 er steder å kontrollere. Antallet sier ingenting om hvor mange som faktisk er feilplassert.
+
+**Prøver i lokale kopier, 17.12.** Ålesund verft til Ålesund og tilbake. Sjark og 21 m kystbåt, modell og bakgrunn, vind 3 m/s fra 225°, sjøkartnull. Playwright 1.63 med systemets Chromium, uten 3D, `BK.ny` på og alle navngitte renner av. Ved det opprinnelige punktet (292732, 1091800, normal 2,585 rad) avviste planleggeren begge retninger før avgang. Den meldte for grunt for sjarken og for trangt for kystbåten.
+
+| Prøve ved yttersiden av brygga | Fram | Turer med råtreff | Etter filter for egen kai | Skrog over brygge i OSM | Skrog over dybdeflate med nedre grense under dypgangen |
+|---|---:|---:|---:|---:|---:|
+| Hele verftet flyttet | 8 | 0 | 0 | 0 | 4 |
+| Bare fortøyningen, avrundet kant fra pakken | 8 | 7 | 1 | 6 | 4 |
+| Bare fortøyningen, kant fra OSM før avrunding | 8 | 4 | 0 | 4 | 4 |
+| Samme kant, fortøyning 1,5 m lenger ut | 8 | 6 | 0 | 0 | 4 |
+
+- Første rad bruker pakkens (292733, 1091795, 5,726 rad, 31,5 m) i `STEDER_D` med vanlige havneregler. Av kaiblokka på 120 × 34 m ligger 2 601 m² over kartlagte dybdeflater mot 29 m² i dag. Alle fire turer med 21 m båt berører også flaten på 0,5–3 m. Dette er en dårlig løsning.
+- De tre andre radene lar bygget stå. Bare hovedfortøyningen i `quayFace` fikk den nye kanten, uten `unit`, med `depth=0`. Dybdeøkning i havn, enhetens basseng og `siteDredge` ble slått av i disse prøvene. Første rad endrer dermed mer enn bare plasseringen sammenlignet med de tre siste. De to siste bruker (292733,339 m, 1091794,977 m), normal −0,556758 rad og lengde 31,575 m. Siste rad endrer `out` fra 0 til 1,5 m som et forsøk. Ingen dokumentasjon på fendere eller utstyr som gir denne avstanden.
+- Råtreff er observasjoner fra benken før den tar bort `own`. I siste rad gjelder de strand og fjære. Ingen av de 32 rekonstruerte skrogsporene overlapper Kartverkets tørrfall i utsnittet. Målt innen 90 m av bryggas ytterside med skrog fra `benkobs.js` og høyst 0,5 m mellom interpolerte prøver. Dybdeflatene er fra samme WFS-uttrekk som i 3D-prøven. I siste rad er minste beregnede avstand til OSM-brygga omtrent 0,65 m. For 21 m båt dekker sporene 30–92 m² av dybdeintervallet 3–5 m. Med dypgang 3,4 m er klaringen uavklart, selv før sikkerhetsmargin. Verken råtreff eller en intervallgrense alene beviser grunnstøting.
+- **Lagring.** Lagde to syntetiske lokale flåtelagringer ved dagens verft med `storeVessel` og `saveJson`. `load()` i siste prøve beholdt ID, status `port` og posisjon for begge. For 21 m båten var det 22,5 m fra `quayPos` til `berthPose` før endringen og 184,8 m etter. `quayPos` bruker lagret posisjon ved vanlig kai. `planEnd` leser både båtplassen og havnepunktet. Benken setter båten på nytt ved start. Ankomsttallene beviser derfor ikke at en gammel lagring kan kaste loss uten sprang. Ingen spillerdata brukt.
+
+**Videre.** Følg samme lagrede båt fra åpning via kartplotteren til første bevegelse og tilbake til kai. Sammenlign lagret posisjon, 3D, planlagt bane, manuell styring og Hopp. Spor hvilke kartobjekter som gir strand- og fjæretreff før noen endrer et filter. Undersøk både rå landhøyder og sjøbunn. Avklar dagens kaitype og dybde med bedre kilder før plasseringen brukes. Hold terrenget uendret.
+
+### Rorbuer ved Vardø og Mandal, 17.12.2026
+
+**Ingen flytting anbefalt.** En båt kan komme fram i begge motorene selv om den fortøyde båten overlapper tørrfall, eller bygget havner inne i fjellet. Vurder hele plassen fra bakveggen til fritt farvann. Jonas ønsker naturlig strandlinje og samsvar mellom kart, 3D og seilas.
+
+![Kystbåtens skrog på tre ulike plasser ved hver rorbu](autonav-benk/rorbu143.svg)
+
+**Utvalg.** I en lokal gjennomgang uten eget naust fikk 509 av 517 aktive rorbuer en plass da kartet var klart. De åtte uten plass var rb122, rb189, rb199, rb272, rb320, rb341, rb383 og rb484. Undersøk utseilingen der. Behold kravet i `naustWay`. Ved å kontrollere strandpunktet med `naustClash` uten bygningssjekk fikk vi utslag ved rb28, rb110, rb499, rb512, rb515 og rb526. Ingen slike utslag ved 153 naust prøvd ved kystmottak. Dette er en siling. Den sier ikke om byggene står godt i terrenget. Ved rb28 (Vardø, en annen enn rb29) og rb526 (Mandal) overlapper skroget ved kai også brygger i spillets kollisjonskart.
+
+**Prøve.** Bygg `e741d5e07a38`, Playwright 1.63 med systemets Chromium. Autonav 2 med dagens renner, sjøkartnull, vind 3 m/s fra 225°. Sjark og kyst15, begge retninger mellom rorbua og henholdsvis mF104 og mVA90. Hver godkjente plan seilt i modell og bakgrunn uten 3D. Råtreff teller turer med minst ett treff før benken filtrerer bort egen kai. Tørrfall er overlapp med Kartverkets flate innen 90 m fra båtplassen. Stasjonært skrog og seilt spor er målt hver for seg.
+
+| Forsøk | Planer funnet | Ankomster | Råtreff | Spor over tørrfall | Fortøyd kyst15 over tørrfall, Vardø / Mandal |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Dagens plass | 4/8 | 8/8 | 2/8 | 2/8 | 41,04 / 61,85 m² |
+| Nytt strandpunkt med ekstra kontroll mot brygger | 8/8 | 16/16 | 12/16 | 12/16 | 63,56 / 90,91 m² |
+| Annet strandpunkt og fortøyning 14 m lenger ut | 8/8 | 16/16 | 0/16 | 0/16 | 0 / 0 m² |
+
+- I første rad ble alle fire planene i Mandal avvist. Tre var for trange, ett søk ble for stort. En ankomst i benken garanterer ikke at siste del av sporet dekker den fortøyde posisjonen.
+- I andre rad ga `shoreSpot` med ekstra `naustClash` plass i forhold til de andre bryggene. Hele det fortøyde skroget på 90,91 m² ligger likevel over tørrfall i Mandal. Alle tolv råtreff forsvant i filteret for egen kai. I to syntetiske lagringer beholdt `load` posisjonen, men da `rorbuSite` fant den nye plassen flyttet den fortøyde båten seg 48,4 og 40,3 m. Begge kom deretter fram i bakgrunnen. Ingen spillerdata brukt.
+- I tredje rad fikk hver rorbu et annet sted og 14 m utlegg. Vi tok bort den aktuelle rorbuas dybdeøkning og lokale unntak for fjære. Det er en prøve av fortøyningspunktet. Kollisjonsformen for hele den nye brygga og gamle lagringer er ikke prøvd her. Ved Vardø ligger det fortøyde skroget i intervallet 5–10 m, ved Mandal i 0,5–5 m. Siste intervall gir ingen sikker klaring for 3 m dypgang.
+
+**Gjenta.** Bruk samme `dist-vec` som for `tools/autonav/benk.py` med kartpakkene, requests og Shapely 2. Kjør `python3 tools/autonav/rorbuplass.py /tmp/rorbu --fetch --sail`. Gjenta uten `--fetch` med `--variant clear` og `--variant pier`. Verktøyet skriver én JSON-linje per sted og båttype. GML lagres lokalt for samme utsnitt i alle tre forsøkene. Kartgrunnlag bearbeidet fra [Kartverket, Sjøkart – Dybdedata](https://kartkatalog.geonorge.no/metadata/2751aacf-5472-4850-a208-3532a51c529a), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Bare for sammenligning i spillet.
+
+**Det Jonas så ved den lange brygga i Vardø.** To lokale 3D-kopier fra samme bygg, samme prøveplass og kamera. I begge ble `siteTerr` utelatt innen 100 m i hver akse fra strandpunktet, slik at rorbuas egen senking av bunnen var av. Andre terrengregler beholdt. I andre bilde hoppet vi i tillegg over rorbuenes vannfelt i `buildLandMask` i `view3d/17-draw.js`. Det tegner normalt en trapesform med høyde −4 m. Shaderen bruker masken til å skjule deler av bakken og plassere bølgekanten. Innhakket forsvant da dette feltet ble tatt bort. Bygget sto fortsatt i fjellet.
+
+| Med vannfelt | Uten vannfelt |
+| --- | --- |
+| ![Skarpt innhakk ved brygga](autonav-benk/bilder/rorbu143-med.png) | ![Strandlinja fortsetter under brygga](autonav-benk/bilder/rorbu143-uten.png) |
+
+- `siteLift` i `view3d/03-berths-naust.js` kan heve huset høyst 2,5 m. Prøvde `G3._debug.terrH` hver halve meter under huset i `SFOOT.rorbu`, fra −3,25 til 3,25 m langs kaia og 5,2 til 13,2 m innover, i stedets egne akser. I Vardø lå terrenget på 5,40–13,82 m over middelvann. Selv med fullt løft lå undersiden av gulvbjelkene på 5,12 m og gulvet på 5,70 m. Alle 238 punkter lå over bjelkenes underside. I Mandal lå alle under (2,00 m mot 2,62 m).
+- Midt i `berthPose` ved sjøkartnull ga `depthNav` og `farbDepth` begge 6,66 m i Vardø og 4,82 m i Mandal. På samme punkt ga `-terrH(x,z) - tideZC(p)` 2,60 og 2,02 m. Dette gjelder høydefunksjonen som ligger til grunn for terrenget, uten rorbuas egen senking. Det er ikke en måling av de ferdige trekantene i bildet eller en bekreftet grunnstøting. Begge verdier er mindre enn båtens dypgang på 3 m.
+- **Neste prøve.** Forkast steder der terrenget går gjennom bygget. Se etter naturlig plass til bygget, gangadkomst og fortøyning hver for seg. Kontroller også at kaidekket møter gangveien i høyde. Se på terrengtrekantene, landmasken og dybden under hele skroget før seilas. Unngå å flytte fjellet, endre bunnen eller fjerne eksisterende unntak på en bebodd plass før lagrede båter og alle inn- og utseilinger er prøvd.
+
+### Rett brygge eller T-brygge, 17.12.2026
+
+Jonas foreslo å legge båten langs en rett brygge. Begge former er prøvd lokalt på to nye strandpunkter, innenfor rorbuas vanlige søkeradius på 600 m. Det er ingen endring av spillverdenen. Bildene viser kyst15 ved sjøkartnull. Samme strandpunkt i hver rad, ulike kameravinkler.
+
+| Sted | T-brygge | Rett brygge med båten på venstre side sett fra land |
+| --- | --- | --- |
+| Vardø | ![T, 36 m](autonav-benk/bilder/rorbu143-vardo-t.png) | ![Rett, 54 m](autonav-benk/bilder/rorbu143-vardo.png) |
+| Mandal | ![T, 22 m](autonav-benk/bilder/rorbu143-mandal-t.png) | ![Rett, 36 m](autonav-benk/bilder/rorbu143-mandal.png) |
+
+**Plassering.** I et lokalt søk med begge mønstrene i `shoreSpot`, `naustClash` med bygg og dagens utseilingssjekk var det 156 muligheter i Vardø og 81 i Mandal, medregnet ulike vinkler. Silte etter terrenget under rorbua, verandaen og kaia, deretter etter sjøbunn og Kartverkets dybdeflater under et rektangel på 15 × 6,6 m. Prøvde utlegg på 8–36 m med 2 m mellomrom. Ingen T-plass innenfor dagens 16 m grense besto samtidig med høyst 15 cm løft, minst 3,5 m i dybdeprøvene og hele rektangelet innenfor dybdeflater med nedre grense minst 3,5 m. Grensene er antakelser i forsøket. Utvalget er begrenset og omfatter ikke alle vinkler eller plasseringer.
+
+**3D-kontroll av de to valgte stedene.** Ingen egen mudring eller vannfelt ved disse rorbuene i prøven. Målt mot trekantene i den lokale terrengmodellen `FINEM.pos` (256 × 256 punkter, ca. 4 m mellom punktene). Klippet trekantene mot det faktiske skrogomrisset fra `farbHull` og fant høyeste punkt. Beregnet vanndybden ved sjøkartnull med `tideZC` i båtsenter. Dette er terrengnettet ved fortøyning, før skyggelegging og eventuell skjuling i grafikken. Det er ingen oppmåling i sjøen. Begge hus har klaring under gulvbjelkene, minst 51 cm i Vardø og 75 cm i Mandal. Huset i Mandal er løftet 14 cm. Sammen med bryggas modellhøyde gir det et trinn på ca. 15 cm som fortsatt må løses.
+
+| Sted og båtplass | Utlegg fra kaia | Minste dybde under kyst15 | Minste dybde under sjark | Ekkolodd midt under kyst15 |
+| --- | ---: | ---: | ---: | ---: |
+| Vardø, T | 36 m | 3,61 m | 3,73 m | 5,87 m |
+| Vardø, rett venstre | 54 m | 4,11 m | 4,14 m | 6,18 m |
+| Vardø, rett høyre | 54 m | 3,70 m | 3,95 m | 5,96 m |
+| Mandal, T | 22 m | 4,03 m | 4,37 m | 8,25 m |
+| Mandal, rett venstre | 36 m | 4,69 m | 4,84 m | 8,42 m |
+| Mandal, rett høyre | 36 m | 3,71 m | 4,38 m | 8,38 m |
+
+Dypgang 3,0 m og 1,6 m. Kolonnene med minste dybde gjelder hele skroget, ekkoloddet gjelder ett punkt. Alle de fortøyde skrogene ligger i Kartverkets intervall 5–10 m. Avvikene må forstås før en flytting. Den rette brygga er 4,2 m bred og bruker 6 m lange moduler. Flyttes 15-metersskroget innover til en rett brygge på 36 m i Vardø, blir minste dybde 3,03 m til venstre og 2,76 m til høyre. Ved 30 m i Mandal blir det 3,81 og 2,86 m. De korte lengdene er bare regnet på i samme terrengnett. Valgte lengder er forsøk, ingen fasit på hvor lang brygga må være.
+
+**Seilas.** Samme båter, mottak, vær og motorer som i forrige forsøk. To steder × to båter × to retninger × to motorer per rad. Ekstra kontroll av skrogsporene innen 90 m mot tredekket, pælene og fenderstolpene i `tools/harbour/brygge.py` og plasseringen i `view3d/22-docks-air.js`. Avstand fra skrog til utsiden av en stolpe i plan, uten bølger. Minste avstand er et anslag fra prøver langs sporet. Små positive tall kan ikke garantere fri passasje mellom prøvene.
+
+| Brygge i forsøket | Ankomster | Skrogspor over dekk | Minste avstand til fenderstolpe | Sum spillminutter |
+| --- | ---: | ---: | ---: | ---: |
+| T, bare opprinnelig kai i kollisjonskartet | 16/16 | 6 | Overlapp | 264 |
+| T med hele dekket i kollisjonskartet | 16/16 | 0 | ca. 2 cm | 266 |
+| Rett, venstre | 16/16 | 0 | ca. 8 cm | 266 |
+| Rett, høyre | 16/16 | 0 | ca. 7 cm | 273 |
+
+De seks overlappene var avganger i en lokal prøve med forlenget brygge. Benken registrerte ingen av dem på vanlig måte. Også den nye brygga må legges inn i `farbSiteM` og kontrolleres separat. Det er ikke påvist seks slike kollisjoner i dagens spill. Ingen av de 64 sporene overlappet kartlagt tørrfall i utsnittet. Begge båttypene kan ligge med baugen ut ved rett brygge, sjarken på venstre og kyst15 på høyre side med dagens `berthSide`. Ingen klar tidsgevinst.
+
+**Gjenta.** Samme avhengigheter som i forrige forsøk. Bruk `python3 tools/autonav/rorbuplass.py /tmp/rorbu --fetch --variant unmapped --sail` og gjenta uten `--fetch` med `deck`, `left` og `right`. De fire variantene bruker et eget, større kartutsnitt. For 3D, uten `KYST_LITE`, kjør `python3 tools/autonav/rorbuterreng.py /tmp/rorbu/venstre --variant left` og tilsvarende med egen mappe for `right` og `deck`. Dette er separate lokale målinger. Oppsettet gjelder disse to stedene og forutsetter dagens format på det lokale bygget.
+
+**Videre.** Velg side og form etter forholdene. T krever kortere utlegg her. Prøv også en gangvei på skrå ut til dypt vann. Før spillendring må fysisk brygge, kart, manuell styring, Hopp og autonav bruke samme geometri. Avklar dybdeavvik og stolper. Havnepunktet 15 m fra den gamle kaifronten havner inne i gangveien på begge prøveplassene. Kontroller særlig fallback uten havnemanøver og åpning av gamle lagringer. Ingen av disse nye plassene er godkjent for flytting.
+
+### Korte etapper fra og til kai ved Husøy, 17.12.2026
+
+**Feilen.** Trebåten på 7 m lå 12,38 m fra havnas kartpunkt. Ved tre sjøpunkt 35 m fra båten gikk planleggeren tilbake til kartpunktet. Den krevde over 42 m for å prøve én kaimanøver. Plotteren avviste disse rutene før visning, slik den skulle. Ved 50 og 80 m kunne båten gå ut i de tre retningene.
+
+**Endringen.** Kartplotteren bak `#autonav2` og benken med ny Autonav krever kaimanøver ved hver oppgitt kaiplass. På korte strekninger kan manøveren møte ruta tidligere. To kaier får hver sin halvdel av strekningen. Hver manøver trenger minst to ganger lengden på tilkoblingen og én meter ekstra. Ligger sjøpunktet under to meter fra tilkoblingen, strekkes denne til punktet. Ellers kunne oppryddingen fjerne målet. Skrogkontrollen gjelder fortsatt hele banen. Plotteren avviser mer enn avrundingsavstand (2 cm) fra bestilte ender på hver etappe. Et kortere alternativ kan heller ikke vinne ved å droppe en kaimanøver.
+
+**Målt lokalt.** Med hele kystkartet ved Husøy gikk kontrollen av begge etappene gjennom for 4 av 12 rundturer før og 12 av 12 etter. Sammenligningen brukte funksjonene fra `b54db124c` og den nye planleggeren på samme side. Sjøpunktene lå 30, 35, 40 og 45 m fra båten, rett ut til babord og 45 grader på hver side av den retningen. Med 35 m og vanlige veipunkter seilte vi også alle tre turene i begge motorer. Alle seks tok samme punkter som vist ved avgang, passerte sjøpunktet innen 1 cm og kom tilbake til Husøy uten registrerte hendelser. Målestokken er spillkartet. `tests/autonav2.py` gjentar kontrollen ved 35 m med fiskestopp og prøver også tvunget feil i havnesøket.
+
+**Avgrensning.** Ingen endring av kaier, dybder, manuell seilas eller Hopp. Benkens eldre resultater der en havnemanøver manglet må skilles fra fullførte turer med den nye regelen. En avvisning teller fortsatt som manglende dekning.
+
+**Kontroll ved rorbuene.** Ved de opprinnelige plassene i `rorbuplass.py --variant original --sail` prøvde vi to båter i begge retninger. I Vardø rapporterte den gamle benken fire ruter. Med krav om manøver ved begge kaier gikk bare sjarken inn til rorbua. Begge motorene kom fram der. I Mandal ble alle fire fremdeles avvist. Dette er tall for benken. Plotteren hadde allerede en egen kontroll som avviste forskjøvet kaiplass før visning. Bruk samme krav ved videre arbeid med disse rutene.
+
+### Fartøy som kommer til etter avgang, 17.12.2026
+
+I sanntid ser `styrWatch` etter stillestående fartøy langs banen. Et sjøpunkt fikk samme unntak som en kaiplass. Hvis vakta oppdaget en sperring lenger ute, kunne et mislykket søk etter en omvei ta hele den kontrollerte etappen ut av planen. Da sto de enkelte punktene igjen uten banen vakta fulgte.
+
+Med en rute fra kartplotteren gjelder unntaket ved kai bare i den enden der båten faktisk har kaiplass. Et nytt søk underveis starter i sjøen. Når det ikke finner noen omvei, beholdes banen og hvor langt båten var kommet. Vakta kan da fortsatt holde båten i ro og slippe henne videre når hindringen er borte. En ny etappe får ny kontroll også om klokkeslettet og avstanden langs banen er lik.
+
+Prøven bruker et simulert fartøy og et mislykket søk. Den gjelder vakta mens spillet er åpent. Bakgrunnsseilasen bruker minuttsteget. Hopp beregner tiden separat og flytter båten rett til neste stopp. Se prøven nedenfor. Se «Veien videre fra fiskefeltet» nedenfor om avdrift etter fiskestopp.
+
+**Nettleserprøve.** I bygg `16ad382751e4` lot vi båten gå fra begynnelsen av banen ved Husøy med `styrTick` til 27,50 m langs kurven. Så ga `farbPose` et simulert fartøy ved sjøpunktet. Etter to spillminutter svarte søket én gang med «ingen vei». Båten lå stille på samme bane og fortsatte til 28,94 m etter at fartøyet ble fjernet. En første lokal prøve som satte bare avstanden uten å oppdatere indeksen, fikk båten tilbake til starten. Gjenta med faktisk seilas frem til hindringen, så indeksen følger avstanden.
+
+### Sperret sjøpunkt i bakgrunnen og ved Hopp, 17.12.2026
+
+**Autonav i bakgrunnen.** Ved Husøy lå det en simulert båt på sjøpunktet etter avgang. Før gikk båten gjennom sperringen i bakgrunnen selv om den ventet i sanntid. Seks sjekker i `styr.test.mjs` var røde. Etter første forsøk krøp båten framover mens den ventet. Nå runder vi ned til et helt måleintervall før stopp. To sjekker i `benktur.test.mjs` viste også at benken manglet opplysningen om at ruta var lagt i kartplotteren. Den er med for ny Autonav med kaimanøver der det trengs.
+
+`styrWatch` og `styrMinute` går langs samme kurve med høyst to meter mellom målingene og tar med endepunktet. De sjekker skroget mot stillestående fartøy og svingområdet ved bøyefortøyning. I bakgrunnen kontrolleres hele minuttets seilas og to båtlengder pluss ti meter videre, begrenset til etappen. Båten venter med samme rute og prøver igjen neste spillminutt. I denne versjonen ble det bare søkt etter omvei i sanntid. Se «Veien videre fra fiskefeltet» om senere forsøk i bakgrunnen. Båter i fart må undersøkes videre.
+
+Lokalt i bygg `d9c83b2ddcd7` la vi ut tre rundturer fra Husøy med trebåten, med sjøpunkt 35 m fra kaiplassen og retur til kai. Etter «Kast loss» la vi til en ankret båt ved punktet i `npcStates` til og med fjerde minutt. Alle tre holdt posisjonen, ga én beskjed, passerte innen én centimeter da det ble ledig og kom hjem uten registrerte hendelser. På fire gjentatte strekninger à 150 m ved Husøy tok 360 kall til vakta til sammen 0,86–1,05 s med spillets trafikk. Det er en lokal måling av vakta alene. Mål også innhenting etter lange fravær på telefon.
+
+**Hopp, grunnlag for steg 145.** Den tidligere antakelsen om at Hopp bruker samme minuttsteg var feil. `hopRun` beregner tid og pris, `hopDo` setter posisjonen og kaller `arrive`. I en lokal prøve med simulert betaling var prisen fem kroner både med og uten hindring. Da en båt la seg på punktet mellom pristilbud og levering, havnet båtene oppå hverandre. `hopDeliver` registrerte hoppet som brukt mot en lokal erstatning for serveren. Ingen penger ble brukt.
+
+Jonas ønsker å levere hoppet også når målet er opptatt og foreslo å legge båtene side om side. Vi prøvde plasseringen isolert ved de tre sjøpunktene og ett lenger ute ved Husøy. Med en 7 × 2,26 m trebåt og et simulert 8 × 4 m skrog gjennom målet, orientert nord–sør, ga `farbPose` med to meters margin og `planKeel()` plass til et parallelt skrog på begge sider seks meter fra målet i alle fire prøvene. Langs banen var nærmeste ledige målepunkt 8–10 m før målet. Vi prøvde hele meter. Tallene gjelder disse skrogene og denne orienteringen. Ingen levering til alternativ posisjon er bygd.
+
+Forslag til steg 145. Kontroller før kjøp og rett før levering. Foretrekk nøyaktig mål. Vis spilleren en nær plass med trygg klaring hvis det er trangt, med grense for avvik avtalt før kjøpet. Bekreft at plass og kurs gir samme handling og en trygg fortsettelse. `startSet` bruker posisjon og kurs, `startHaul` bruker avstand til begge ender, `dropAnchor` sjekker bunn og svingrom. En kaiplass må fortsatt gi riktig fortøyning. Kontroller også sporet hjem og neste etappe fra faktisk posisjon så båten ikke flyttes tilbake til sperringen. Hvis ingen plass fungerer, må spilleren få et reelt valg før hoppet regnes som levert. Behold refusjon som siste utvei. Pris, kjøp og levering står uendret i 143.
+
+### Veien videre fra fiskefeltet, 17.12.2026
+
+**Feilen.** Ved Husøy flyttet vi båten 12 m mens den fisket. Før rettingen flyttet spillet den omtrent 12 m tilbake på et kvart spillsekund. Med 80 m avdrift mistet den kontrollerte banen i bakgrunnen. Grensen i `baneAdrift` var 25 m. Under grensen begynte båten på den gamle banen. Over grensen kunne den gå videre på enkeltpunktene etter et mislykket søk eller rett ved første minutt i bakgrunnen.
+
+**Ruter fra plotteren.** Når neste etappe begynner i sjøen, kontrollerer `styrTick` og `baneSail` avstanden fra faktisk posisjon til starten. To centimeter dekker avrundingen i kartkoordinatene. Ved større avstand søker `styrLeg` fra der båten ligger til det samme målet. Den venter under søket. Svar fra gammel posisjon forkastes. Bare denne etappen erstattes. Etter to mislykkede forsøk stopper Autonav og legger gjenværende mål tilbake i plotteren uten hjelpepunktene. Avvisningen ved for liten dybde gjelder fortsatt. Eldre planer uten `b2.plot` beholder sin tidligere behandling av avdrift.
+
+**Klokka.** `playMinutes` og bakgrunnsbenken gir søket tid til å svare. Innhentingen gir fra seg resten av minuttene til neste runde i opptil 20 sekunder per søk, som ved søk rundt grunt vann. Med den gamle løkka og det nye søket gikk alle 40 minuttene før svaret kom. Med endringen ble 39 av 40 minutter liggende igjen etter første steg, og båten kom hjem i løpet av dem. Dette prøves i `tests/autonav2.py`. To samtidige søk for ulike båter ga riktig startposisjon for begge. En kopi av planen lest tilbake fra JSON ventet ikke på den andre planens søk.
+
+**Målt lokalt i Chromium med hele kystkartet, bygg `8cbef9af9a03`.** Båten gikk fra Husøy til et fiskestopp med retur til samme kai. Vi flyttet trebåten henholdsvis 12 og 80 m ved fiskeslutt. Alle fire prøver fikk ny start innen fire millimeter av posisjonen. Tiden fra svaret til kai var 6 og 5 spillminutter i sanntid, 6 og 6 i bakgrunnen. Deretter fikk spillets egen vind og strøm flytte båten under fisket. Tabellen gjelder disse turene. Utseilasen gikk i bakgrunnen. Avstand ved fiskeslutt er målt fra det valgte sjøpunktet.
+
+| Havn | Båt | Planlagt fiske | Retur | Avstand ved fiskeslutt |
+|---|---|---|---|---|
+| Husøy | Trebåt | 1 og 2 t | Sanntid | 412 og 357 m |
+| Husøy | Trebåt | 1 og 2 t | Bakgrunn | 317 og 413 m |
+| Husøy | Sjark og kystbåt 15 m | 1 t | Bakgrunn | 349 og 296 m |
+| Gamvik | Sjark og kystbåt 15 m | 1 t | Bakgrunn | 370 og 339 m |
+| Lindesnes | Sjark og kystbåt 15 m | 1 t | Bakgrunn | 364 og 279 m |
+
+Alle ti kom til riktig havn uten registrerte hendelser. Det var ulike vind- og strømforhold gjennom prøven. Bruk de fire flyttingene med kjent avstand til å sammenligne motorene.
+
+**Stillestående fartøy.** Etter to spillminutter i ro prøver bakgrunnsseilasen én omvei per sammenhengende sperring. Hvis forsøket mislykkes, beholdes banen. Vakta sjekker hver gang båten skal videre. På en tur fra Husøy satte vi et simulert fartøy for anker 60 prosent ute på banen etter avgang. Båten kom til sjøpunktet i minutt 11. Minste målte klaring mellom skrogene på den nye banen var 5,09 m ved måling hver halve meter. Med sperringen på selve målet lå båten fortsatt 31 m fra målpunktet etter 40 minutter. Da vi fjernet sperringen, kom den fram i minutt 41. I begge tilfeller lå den innen en centimeter ved ankomst. Målingen er tatt i `arrive` siden båten kan drive etterpå.
+
+Ved et varig opptatt mål venter båten til det blir ledig eller spilleren endrer planen. Prøvene gjelder vanlige fiskestopp og stillestående hindre. Redskapsarbeid, fartøy i bevegelse og Hopp krever egne prøver.
+
+**Testkjøring på 4ce705584.** `autonav2` (25 sjekker), `styr` (117), `benktur` (25) og `trackfollow` (12) besto. Av de 37 nettlesertestene valgt av `changed` ble 31 markert grønne og to feilet på nytt alene. `omstart` traff tidsgrensen ved andre valg av startsted selv om Playwright meldte at velgeren var synlig. `innhenting` manglet to observasjoner av lasteskjermen ved oppstart etter 14 dager. Ved måling var klokken ajour mens «Laster båter og havner» fortsatt sto på skjermen. Begge feilene ble gjenskapt på forrige versjon (`52cd3fc99`).
+
+Fire lokale prøver ble utelatt. `kapplopshot` ble avbrutt etter rundt 40 minutter i stående format. `flatehjelp`, `autoprovetest` og `kamerasnudd` ble ikke startet. Testene ble valgt på grunn av en endring i `08-actions.js`. De prøver kappløpet, hjelpeknapper, førstegangsoppstart og kameraretning. Ingen av dem prøver det endrede tilfellet der avspilling av fravær venter på et nytt Autonav-søk. Den situasjonen er prøvd i `autonav2`. Ingen varig endring i testutvalget.
+
+**Falskt grønt i `trip2`.** Blant de 31 grønne er én som ikke viser det vi trenger. I en lokal kopi av testen målte vi båtens tilstand og posisjon hvert 30. millisekund. Rute 4 utløste «Ruta går over grunt vann» på WP1–WP2 og WP6–WP7 (2,9 m og skjær). Båten ble i Finnsnes med null målt bevegelse. En kontroll der avgangsklikket ble blokkert ga også grønt. `tests/run.py` krever bare sluttstatus i havn for denne turen. Bruk ikke dette resultatet som bevis på avgang, fiske eller retur. Ta vare på varselet om manuell rute og prøv selve turen på en trygg rute.

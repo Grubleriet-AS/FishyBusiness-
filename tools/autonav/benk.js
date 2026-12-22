@@ -21,7 +21,7 @@
   const nearPort = p => { let best = null, bd = 1e9; for (const q of PORTS){ const d = dist(q.p, p); if (d < bd){ bd = d; best = q; } } return best ? [best.name, Math.round(bd * 1000)] : null; };
   const WHAT = {quay:'kai', pier:'brygge', dock:'flytebrygge', rorbu:'rorbukai', naust:'naustkai', mark:'merke', turbine:'vindturbin'};
   // the ground of the foreshore at a point by the 3D view's rule (m over mean sea level), or null off it
-  const shoreGround = p => { let sd; try { sd = coastSdIf(p, 30); } catch (e){ return null; } if (!(sd === sd)) return null; if (sd >= 0) return COAST3.top; const g = COAST3.top + sd * (COAST.mole ? COAST3.gMole : COAST3.g); return g > COAST3.deep ? g : null; };
+  const shoreGround = p => { let sd; try { sd = coastSdIf(p, 30); } catch (e){ return null; } if (!(sd === sd)) return null; if (sd >= 0) return COAST3.top; let g = COAST3.top + sd * (COAST.mole ? COAST3.gMole : COAST3.g); return g > COAST3.deep ? g : null; };
 
   const BK = window.BK = {cur:null, f:0, err:null, eng:'modell', squat:0, rocks:new Map(), T0:0, tide0:tideH,
     // ---- what the 3D view builds of a tile's piers, slabs and breakwaters (jakt.py JK.drawn, isDrawn, areaPier) ----
@@ -100,8 +100,9 @@
     // the pit the 3D view digs in front of Father's naust's or a rorbu's quay (view3d/03-berths-naust.js siteTerr: the bank in front of
     // the face cut down to the berth's depth, the 3D shore too): no foreshore there, from a metre off the face out through the pocket
     // the simulation dredges (sitePockE). The observer drew the foreshore across it till steg 142 (26.11.2026)
+    // The index holds the candidate, up to 600 m from the shore chosen for the quay.
     pit(x, z){ const one = s => !!(s && s.o && s.u) && Math.abs(x - s.o[0]) < 80 && Math.abs(z - s.o[1]) < 80 && -(x - s.o[0]) * s.u[1] + (z - s.o[1]) * s.u[0] >= 1 && sitePockE(s, x, z) === 0;
-      try { if (S.naust && one(S.naust)) return true; for (const Rb of rorbuIn(x / 1000 - 0.1, z / 1000 - 0.1, x / 1000 + 0.1, z / 1000 + 0.1)) if (one(Rb.site)) return true; } catch (e){} return false; },
+      try { if (S.naust && one(S.naust)) return true; for (const Rb of rorbuIn(x / 1000 - 0.7, z / 1000 - 0.7, x / 1000 + 0.7, z / 1000 + 0.7)) if (one(Rb.site)) return true; } catch (e){} return false; },
     // ---- a trip's log ----
     begin(to, from, r, strek){ const pl = S.plan, endP = to && to.p ? to.p : (pl && pl.wps.length ? pl.wps[pl.wps.length - 1] : from);
       BK.cur = {to:to ? to.name : null, toPort:!!(to && to.id), from:{x:from.x, y:from.y}, endP:{x:endP.x, y:endP.y}, seen:new Map(), hits:[], left:false, rpAt:-1e9, st:{}, own:0, jumps:0, m:0, tN:0, tSum:0, tMax:0, fuel0:S.boat.fuel, bg:null, berth:new Set()}; },
@@ -144,8 +145,14 @@
     // and is warped along by a quay (G2, steg 142) has her heading another way than she goes, and her speed by the quay is
     // under a knot where the minute's mean is three
     banePre(pl){ try { if (!pl || !pl.b2 || typeof baneLeg !== 'function') return null; const g = baneLeg(pl), Y = g && baneOf(g); if (!Y) return null;
-        const R = pl.b2, s = R.at === g.i0 && R.i === pl.idx ? R.s : pl.idx > g.i0 ? Y.at[pl.idx - g.i0 - 1] : 0; return {pl, g, B:Y.B, s}; } catch (e){ return null; } },
-    watchBane(c, bn){ const pl = S.plan, B = bn.B, s1 = pl === bn.pl && baneLeg(pl) === bn.g && pl.b2.at === bn.g.i0 ? Math.max(bn.s, pl.b2.s) : B.len, P = dynCalOf(S.boat).P; if (!(s1 > bn.s + 1e-6)) return true;
+        const R = pl.b2, s = R.at === g.i0 && R.i === pl.idx ? R.s : pl.idx > g.i0 ? Y.at[pl.idx - g.i0 - 1] : 0; return {R, g, B:Y.B, s}; } catch (e){ return null; } },
+    watchBane(c, bn){ const B = bn.B;
+      // baneSail records progress before arrive can clear the plan. Keep that cursor through
+      // the step: neither waiting to cast off nor cancelling means she sailed the entire leg.
+      if (bn.R.at !== bn.g.i0) return false; // watchBg checks any actual motion off the bane
+      const s1 = Math.min(B.len, bn.R.s);
+      if (!(s1 > bn.s + 1e-6)) return true;
+      const P = dynCalOf(S.boat).P;
       const n = Math.max(1, Math.ceil((s1 - bn.s) / 2)); let q0 = baneAt(B, bn.s);
       for (let k = 1; k <= n; k++){ const s = bn.s + (s1 - bn.s) * k / n, q = baneAt(B, s), v = baneV(B, s); BK.squat = dynSquat(P, v, false); c.m += (s1 - bn.s) / n;
         c.st.last = {X:q0.X, Z:q0.Z, psi:q0.psi}; BK.sweep(c, {X:q.X, Z:q.Z, psi:q.psi}, v / KN_MS); q0 = q; }
@@ -169,8 +176,19 @@
       if (e.ll){ const p = natP(e.ll[0], e.ll[1]); await mapPreload([p], kinds); return {kind:'ll', id:null, p, name:e.navn || 'punkt'}; }
       if (e.port){ const pt = await ALS.place('port', e.port); return {kind:'port', id:pt.id, p:pt.p, name:pt.name, pt}; }
       // (open water by a place, for the run over every place of the coast, benk.py --alle: the nearest point 0.5-3 km off that is
-      // deeper than 15 m and 300 m from the coast, as tests/allesteder.py takes it for the old Autonav)
-      if (e.sea){ const pt = await ALS.place('port', e.sea); let open = null; for (let rr = 0.5; rr <= 3 && !open; rr += 0.25) for (let a = 0; a < 6.28; a += 0.26){ const c = {x:pt.p.x + Math.cos(a) * rr, y:pt.p.y + Math.sin(a) * rr}; try { if (!isLand(c) && depthF(c) > 15 && coastDist(c) > 0.3){ open = c; break; } } catch (e2){} }
+      // deeper than 15 m and 300 m from the coast, as tests/allesteder.py takes it for the old Autonav;
+      // one in the same water as the harbour's point first (the water filled from it on a grid of 30 m within 3 km): the nearest in
+      // any direction lay 2.2 km off across a peninsula from Vallersund, in another fjord, and the way round it was too long a search
+      // for the planner, 10.12.2026; the nearest in any direction where none is, as before)
+      if (e.sea){ const pt = await ALS.place('port', e.sea); let open = null, any = null; const G = 0.03, R = Math.ceil(3.1 / G), W = 2 * R + 1, wet = new Uint8Array(W * W);
+        const at = (i, j) => { try { return !isLand({x:pt.p.x + (i - R) * G, y:pt.p.y + (j - R) * G}); } catch (e2){ return false; } };
+        const Qf = [R * W + R]; wet[R * W + R] = 1;
+        while (Qf.length){ const k = Qf.pop(), i = k % W, j = (k - i) / W; for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){ const a = i + di, b = j + dj, n = b * W + a; if (a < 0 || b < 0 || a >= W || b >= W || wet[n]) continue; wet[n] = 2; if (at(a, b)){ wet[n] = 1; Qf.push(n); } } }
+        const same = c => { const i = Math.round((c.x - pt.p.x) / G) + R, j = Math.round((c.y - pt.p.y) / G) + R; return i >= 0 && j >= 0 && i < W && j < W && wet[j * W + i] === 1; };
+        for (let rr = 0.5; rr <= 3 && !open; rr += 0.25) for (let a = 0; a < 6.28; a += 0.26){ const c = {x:pt.p.x + Math.cos(a) * rr, y:pt.p.y + Math.sin(a) * rr}; try { if (!isLand(c) && depthF(c) > 15 && coastDist(c) > 0.3){ if (!any) any = c; if (same(c)){ open = c; break; } } } catch (e2){} }
+        // (a harbour deep in the skerries has no such point: Arendal, Egersund. Then the nearest in the same water 100 m from the coast)
+        for (let rr = 0.5; rr <= 3 && !open && !any; rr += 0.05) for (let a = 0; a < 6.28; a += 0.05){ const c = {x:pt.p.x + Math.cos(a) * rr, y:pt.p.y + Math.sin(a) * rr}; try { if (!isLand(c) && depthF(c) > 15 && coastDist(c) > 0.1 && same(c)){ open = c; break; } } catch (e2){} }
+        open = open || any;
         if (!open) return {skip:'no open water within 3 km'}; await mapPreload([open], kinds); return {kind:'ll', id:null, p:open, name:pt.name + ' (åpent vann)'}; }
       if (e.rorbu){ const R = await ALS.place('rorbu', e.rorbu); return R ? {kind:'rorbu', id:R.id, p:R.p, name:R.name, pt:R} : {skip:'no shore found for the rorbu'}; }
       if (e.naust){ const pt = portById(e.naust); await mapPreload([pt.p], kinds); S.home = e.naust; S.naust = null; let n = null; for (let i = 0; i < 80 && !(n = naustSite()); i++) await sleep(100);
@@ -208,15 +226,23 @@
     async route2(Z, from, nt){ const ch = new MessageChannel(); let last = performance.now(), gap = 0, on = true; ch.port1.onmessage = () => { const t = performance.now(); if (t - last > gap) gap = t - last; last = t; if (on) ch.port2.postMessage(0); }; ch.port2.postMessage(0);
       const t0 = performance.now(), sl0 = FARB.F.n.slice; FARB.F.n.slice = 0; let R;
       // (the ends at her berths, planEnd, with the harbour search with her heading at each, planBane's opt.from and opt.to; BK.berthEnds false: the harbours' points, as before 27.11.2026)
-      const A = BK.A, ba = BK.berthEnds !== false && A && A.kind !== 'll' && A.kind !== 'naust' && A.id ? planEnd(A.id, S.boat.type) : null, bz = BK.berthEnds !== false && !nt && Z.kind !== 'll' && Z.id ? planEnd(Z.id, S.boat.type) : null;
-      const pa = ba ? {x:ba.x, y:ba.y} : from, pz = nt ? {x:nt.x, y:nt.y} : bz ? {x:bz.x, y:bz.y} : Z.p;
-      try { R = await planBane(pa, pz, null, {kn:BOAT.vmax, from:ba, to:bz}); } catch (e){ R = {why:['error: ' + String(e && e.message).slice(0, 120)]}; }
+      // Match styrPlot for both kinds of berth. A naust needs the approach heading too.
+      const berth = e => BK.berthEnds !== false && e && e.kind !== 'll' && e.id ? planEnd(e.id, S.boat.type, e.kind === 'naust' ? 'naust' : 'main') : null;
+      const ba = berth(BK.A), bz = berth(Z);
+      const pa = ba ? {x:ba.x, y:ba.y} : from, pz = bz ? {x:bz.x, y:bz.y} : nt ? {x:nt.x, y:nt.y} : Z.p;
+      try { R = await planBane(pa, pz, null, {kn:BOAT.vmax, from:ba, to:bz, exact:true}); } catch (e){ R = {why:['error: ' + String(e && e.message).slice(0, 120)]}; }
       const ms = performance.now() - t0; on = false; const t = performance.now(); if (t - last > gap) gap = t - last; ch.port1.close(); const slice = FARB.F.n.slice; FARB.F.n.slice = Math.max(sl0, slice);
       if (!R.bane) return {why:String(R.why ? R.why[0] : 'none').slice(0, 160), cause:R.cause, at:R.at, ms:Math.round(ms), gap:+gap.toFixed(1), tries:R.tries, tiles:R.tiles};
       return {r:{wps:R.pts.map(q => ({x:q.x, y:q.y})), nm:R.nm, bane:R}, nt, pa:R.ends ? R.ends.a : pa, pz:R.ends ? R.ends.b : pz, ms:Math.round(ms), gap:+gap.toFixed(1), st:{ms:R.ms, maxSlice:+slice.toFixed(1), expanded:R.exp, tiles:R.tiles, tries:R.tries, time:Math.round(R.bane.time), h0:Math.round(R.h0 || 0), soft:R.soft ? 1 : 0, alt:R.alt, havn:R.havn && [R.havn.dep ? 1 : 0, R.havn.arr ? 1 : 0, R.havn.n, R.havn.drop, R.havn.why || [], R.havn.ban || 0], cusp:R.bane.cusp.length}}; },
     plan(r, Z, nt, full){ const n = r.wps.length, last = nt ? {x:nt.x, y:nt.y, port:Z.id, berth:'naust', fish:0} : Z.id ? {x:Z.p.x, y:Z.p.y, port:Z.id, fish:0} : {x:Z.p.x, y:Z.p.y, port:null, fish:0, leia:true};
       S.plan = {wps:r.wps.map((q, i) => i === n - 1 ? last : {x:q.x, y:q.y, port:null, fish:0, leia:true}), idx:0, speed:full ? BOAT.vmax : BOAT.vcruise, full:!!full, returning:false};
-      if (r.bane){ S.plan.wps = [last]; planInto(S.plan, r.bane, 0, 1); const q0 = r.bane.bane.Q[0]; S.boat.pos = {x:q0[0] / 1000, y:q0[1] / 1000}; }   // (she is where the bane begins: at her berth, the naust's too, not at the harbour's point)
+      if (r.bane){ S.plan.wps = [last]; planInto(S.plan, r.bane, 0, 1);
+        // Use the plotter's traffic watch on the same legs as in the game.
+        if (BK.berthEnds !== false){
+          const source = r.bane.havn && r.bane.havn.dep && BK.A;
+          S.plan.b2.plot = {port:source && source.id || null, kind:source && source.kind === 'naust' ? 'naust' : 'main'};
+        }
+        const q0 = r.bane.bane.Q[0]; S.boat.pos = {x:q0[0] / 1000, y:q0[1] / 1000}; }   // (she is where the bane begins: at her berth, the naust's too, not at the harbour's point)
       return {id:Z.id, name:Z.name, p:nt ? {x:nt.x, y:nt.y} : Z.p, berth:Z.kind === 'naust' ? 'naust' : null}; },
     // how the route looks: its length, its turns over 30 degrees per nautical mile, all its turning (degrees a mile), its legs shorter
     // than two boat lengths outside the harbours, and the straight line
@@ -226,16 +252,37 @@
       const nm = km0 / NM; return {nm:+nm.toFixed(3), n:wps.length, air:+(dist(from, P[P.length - 1]) / NM).toFixed(3), kinks, kinksNm:+(kinks / Math.max(nm, 0.05)).toFixed(2), turnNm:Math.round(turn / Math.max(nm, 0.05)), short, minLeg:Math.round(minLeg * 1000)}; },
     // ---- the sailing ----
     async sailModel(r, to, from){ BK.eng = 'modell'; BK.err = null; const R = {}; BK.begin(to, from, r); try { await ALS.sail(R, r, to, from); } catch (e){ R.why = 'error: ' + String(e && e.message).slice(0, 120); } return BK.finish(R, r); },
+    // --hopptid: time and price only, never a checkout. Mimic the hold when the card opens.
+    // The bench holds the tab lock itself, so ask the dry run directly, not the UI.
+    hopSample(rows, at){
+      const b = S.boat, pl = S.plan;
+      if (b.status !== 'sailing' || !pl || pl.replan || b.hopHold) return;
+      const v = b.v, held = b.hopHold, has = Object.prototype.hasOwnProperty.call(b, 'hopHold');
+      try {
+        if (!hopHoldOn()){ rows.push({at, why:'no stop'}); return; }
+        const q = hopRun(false);
+        if (q.why || q.stop !== pl.wps.length - 1){ rows.push({at, why:q.why ? q.why[0] : 'earlier stop'}); return; }
+        rows.push({at, min:q.min, realMin:q.realMin, kr:q.kr});
+      } finally { b.v = v; if (has) b.hopHold = held; else delete b.hopHold; }
+    },
+    hopTimes(rows, R){
+      return rows.map(q => {
+        if (q.why || !R.at || R.why || !(R.min > q.at)) return q;
+        const minSailed = R.min - q.at, realSailed = Math.max(1, Math.round(minSailed / GAME_RATE));
+        return {...q, minSailed, realSailed, krSailed:hopPrice(realSailed)};
+      });
+    },
     // the time away: the minute step alone with the model off, as playMinutes plays it (ui/08-actions.js: no step while the waters are
     // not in or a way round is being looked for), till she lies where she was sent or the time is out
-    async sailBg(r, to, from){ BK.eng = 'bakgrunn'; BK.err = null; const b = S.boat, R = {}; BK.begin(to, from, r); const c = BK.cur;
+    async sailBg(r, to, from){ BK.eng = 'bakgrunn'; BK.err = null; const b = S.boat, R = {}, samples = BK.hopptid ? [] : null; BK.begin(to, from, r); const c = BK.cur;
       try { const T0 = S.t, H0 = DYN.hands || 0; DYN.on = false; if (depart() === false){ R.why = 'depart: refused'; S.plan = null; return BK.finish(R, r); }
         const limit = 60 + Math.ceil(r.nm / Math.max(3, BOAT.vcruise) * 60 * 1.6); let best = 1e9, lastBest = S.t, stuck = null, waits = 0;
         LANDQ.away = true;
         while (S.t - T0 < limit){
           if (!simAreaReady()){ await mapNeed(b.pos, 4); await sleep(20); continue; }
-          if (sailWaiting() && waits++ < 1500){ await sleep(20); continue; }
+          if ((sailWaiting() || (typeof styrWaiting === 'function' && styrWaiting())) && waits++ < 1500){ await sleep(20); continue; }
           DYN.on = false; const pl0 = S.plan, p0 = {x:b.pos.x, y:b.pos.y}, i0 = pl0 ? pl0.idx : 0, w0 = pl0 ? {a:pl0.wps, n:pl0.wps.length, pts:pl0.wps.map(q => ({x:q.x, y:q.y}))} : null;
+          if (samples) BK.hopSample(samples, S.t - T0);
           const bn = BK.banePre(pl0); if (R.bane === undefined) R.bane = pl0 && pl0.b2 ? !!bn : null; else if (pl0 && pl0.b2 && !bn && R.bane) R.bane = false; step(); BK.watchBg(c, p0, i0, w0, bn);   // (R.bane: false where the plan has a bane and the minute step does not follow it)
           if (S.plan && S.plan.replan) await sleep(20);
           if (b.status === 'aground'){ stuck = 'aground'; break; }
@@ -246,7 +293,9 @@
         R.min = S.t - T0; R.end = b.status; R.hands = (DYN.hands || 0) - H0; R.at = to.id ? b.port === to.id : dist(b.pos, to.p) < 0.3; if (to.berth && R.at && b.berth !== to.berth) R.at = false;
         if (stuck) R.why = stuck; else if (!R.at) R.why = 'not in ' + to.name + ' after ' + R.min + ' min (' + b.status + ', ' + dist(b.pos, to.p).toFixed(2) + ' km off)';
       } catch (e){ R.why = 'error: ' + String(e && e.message).slice(0, 120); } finally { LANDQ.away = false; S.plan = null; }
-      return BK.finish(R, r); },
+      const result = BK.finish(R, r);
+      if (samples && result) result.hopptid = BK.hopTimes(samples, result);
+      return result; },
     // the first n steps of the boat model from the berth, each timed (the line she steers by is built in the first, dynLineBuild)
     // (the traffic round her is looked up first: the game pays for that when the chart or the 3D view draws the other vessels, whatever
     // Autonav does, and with no view open here it would land on her first step; `warm` is what it took)
