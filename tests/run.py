@@ -893,6 +893,7 @@ for _f in ('src/js/ui/08-actions.js', 'src/js/view3d/25-controls.js', 'src/js/ui
 for _f in ('teinekat', 'juksebat', 'garnsjark'):
     COVER['src/data/boat-%s.b64' % _f] = ['vessel3d', 'vesseltest', 'walktest', 'brotest', 'lanterntest', 'regmarktest', 'maletest']; COVER['src/data/boat-%s-side.b64' % _f] = ['vesseltest']
 COVER['supabase/migrations/20261222141500_nye_bater.sql'] = ['sqltest']
+D3 += ['heng3d']; COVER['tests/heng3d.py'] = ['heng3d']; COVER['src/js/view3d/16-motion.js'] += ['heng3d']   # (22.12.2026: a frame of a second made the bow slam a boat lying still)
 LITE += ['artsbater']; COVER['tests/artsbater.py'] = ['artsbater']; COVER['src/js/core/02-species-gear.js'] = COVER.get('src/js/core/02-species-gear.js', []) + ['artsbater']
 
 # (last in the file, steg 225, 11.12.2026: it stood above the lines from «S5» on, so run as a script the tests registered below it
