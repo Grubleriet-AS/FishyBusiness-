@@ -597,7 +597,7 @@ Planen: `docs/planer/autonav-2-0.md`, valg 10 og «Sjuende økt». Startmeldinge
 
 - **Samme klokke:** begge spør `baneCap(pl, B, s)`: planens fart, det sjøen lar henne gjøre (`speedCap`, `seaDirF`), fartsgrensene **langs banen** så langt fram som hun trenger for å bremse (`fartKn`, `B.o.stop`; en grense rett fram som banen ikke går inn i, gjelder henne ikke), sikker fart i tåke (`styrFogV`, regel 6 og 19 b) og 5 knop innen 250 m fra en havn. Spurt for hver 15. meter av banen, de samme stedene i begge, etter hvor hun er på banen, ikke etter minuttet, så de to er på samme sted til samme tid (før tok bakgrunnsturen 2–3 ganger banens tid). Dieselen bokføres etter farten hun hadde.
 - **Minuttsteget ser trafikken og sjøen som da minuttet begynte** (`t0` i `baneSail`, 22.12.2026): `step` teller klokka opp først, så hun så alt ett minutt for sent. Kommer hun til enden av en etappe midt i minuttet, går hun videre på neste med resten; før gikk resten tapt ved hvert punkt på ruta.
-- **Forskjellen som er igjen:** de andre fartøyene viker for henne bare mens spillet er åpent (`sjvStates`). I et møte kan det skille opptil ett minutt.
+- **Forskjellen som er igjen:** de andre fartøyene viker for henne bare mens spillet er åpent (`colregNpc`). I et møte kan det skille opptil ett minutt.
 - **Minuttets bokføring mens modellen har henne** (`dynMinute`) legger ikke omveier inn i en plan med bane (`obsSail`, `landSail`): de ville gjort den til en plan uten bane.
 - **Planen mister banen sin** når antallet punkter endres av noe annet (`baneLeg`: `b2.len` er ikke planens lengde): omlegging, vending, en rute spilleren endrer. Da seiles punktene som før.
 
