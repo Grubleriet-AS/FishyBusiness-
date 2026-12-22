@@ -490,6 +490,9 @@ for _f in ('src/js/core/03t-tilbud.js', 'src/js/ui/10ia-romjul.js', 'src/js/ui/1
     COVER[_f] = COVER.get(_f, []) + ['romjultest']
 # (one starter pack per account, 21.12.2026: what a request for its page gets, and the database's own lock in sqltest's «Startpakken:» lines)
 COVER['supabase/functions/_shared/forstekjop.mjs'] = ['unit']; COVER['tests/unit/forstekjop.test.mjs'] = ['unit']
+# steg 296 (22.12.2026): Santa's parcels on the chart and aboard, the nisse's gift, the red hats, both formats
+LITE += ['jultest']; COVER['tests/jultest.py'] = ['jultest']
+for _f in ('src/js/core/05c-air.js', 'src/js/ui/06d-season-folk.js', 'src/js/ui/03-map.js', 'src/js/core/09i-look.js', 'src/js/ui/10g-wardrobe.js'): COVER[_f] = COVER.get(_f, []) + ['jultest']
 # steg 271 (22.12.2026): juleflagget, the flag won with six hatches: the card and the paint shop in romjultest, the database's trigger,
 # the accounts that had six already and what the others are sent in sqltest's «Juleflagget:» lines, and the flag on the boats in 3D
 D3 += ['julflagg3d']; COVER['tests/julflagg3d.py'] = ['julflagg3d']; COVER['supabase/migrations/20261222100000_juleflagg.sql'] = ['sqltest']
