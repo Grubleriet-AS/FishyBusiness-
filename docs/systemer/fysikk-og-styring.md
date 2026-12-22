@@ -64,8 +64,7 @@ Brukerens ønske: en frivillig mulighet til å styre båten selv, med gass og ra
 - **Å ta roret:** rører du kontrollene på sjøen (`helmTake`), stopper ruta eller Autonav. Lager du en ny rute, styrer ruta igjen (`helmOn` krever at det ikke finnes noen `S.plan`).
 - **Klokka er den felles** (6×). Jonas ville ikke ha ekte tid mens man styrer, fordi alle spillerne deler klokka.
 - **Simuleringen** (`helmStep`) flytter båten hvert tikk (200 ms) med spillsekundene som har gått:
-  - Farten følger `BOAT.accel` per spillminutt.
-  - Svingen følger `turnR` når båten har fart, med litt propellstrøm når den står stille i gir. På skjermen svinger den høyst ½ rad/s.
+  - Farten og svingen kommer av manøvreringsmodellen (5.58) med håndas egne tall, se «Maskinen» under.
   - Drivstoff går etter `fuelLph`.
   - Grunnstøting skjer som med en rute.
   - **Land** stopper båten. Over 3 knop går den på grunn med skade, saktere legger den bare an. Grunnsjekken regner bare grunt vann som grunn, fordi rutene holdes unna land.
@@ -73,6 +72,24 @@ Brukerens ønske: en frivillig mulighet til å styre båten selv, med gass og ra
   - «Kast loss» i havna lar deg starte fra kaiplassen (`helmCast`, `helmCastDone`).
   - «Fortøy i …» kommer når du er under 3 knop innen 80 m fra kaiplassen eller 120 m fra havnepunktet (`helmMoorable`).
 - **3D:** båten følger simuleringens posisjon tett, og svingen gir krenging og kjølvann som med en rute.
+
+### Maskinen mellom spaken og propellen (steg 287, S1 i `docs/planer/styr-selv.md`, 22.12.2026)
+
+Jonas 22.12.2026: «det må gå ant å kontrollere båten til å fra kai på en kontrollert og realistisk måte», og «ikke at båten bare skyter fart fremover eller bakover». Styringen er fortsatt bare i Admin-appen.
+
+Alt ligger i `core/16-helm.js` og `dynHelm` (`core/16b-dyn.js`). **Autonav har ingenting av det:** `dynCal(...).P` mangler feltene, og `tests/unit/styrselv.test.mjs` holder fast tallene dens.
+
+- **Spaken er turtall.** `HELM_STEPS` er trinnene (Meget sakte 15 %, Sakte 30, Halv 60, Full 100). Skyvet går med kvadratet av turtallet (`screwAt`). Havsjarken holder 1,6 / 3,4 / 6,4 / 9,8 knop på de fire. Toppfarten er som før på alle.
+- **Motoren tar tid** (`shaftPar`, `shaftStep`): turtallet bygger seg opp, og fra forover til akterover lettes motoren ned, koblingen går ut, står et øyeblikk i fri og går inn igjen. Fra full forover til halv kraft bakover tar det 5 s på havsjarken, 9 s på 30 m og 14 s på 60 m. En taubåt bruker rundt 10 s ifølge kilden; tidene etter lengde er våre.
+- **I fri bremser propellen** (`P.pd`): havsjarken glir 7,7 lengder fra marsjfart til 1 knop.
+- **Lasten er med** (`helmPar`, veid en gang per spillminutt med `stabLoad`): masse, dypgang og treghet regnes på nytt. Fullt rom gir havsjarken 32 m til stopp mot 25 tom, og tregere sving. Toppfarten endres ikke av lasten.
+- **Propellvandringen** er 12 % av skyvet på bakk, mot 7 for Autonav. Havsjarken får baugen 9° til styrbord på 20 s med halv bakk. Feltet `prop:-1` i `VESSELS` snur den for en venstredreid propell; ingen båt har det ennå.
+- **Roret på bakk** biter ikke før hun har fart akterover: under 4° etter 8 s, rundt 40° etter 30 s på havsjarken.
+- **Påhengsmotoren** (`V.outboard`) har ikke ror. Skyvet selv dreies, så hun svinger med et gasstøt og styrer dårlig i fri.
+- **Sidepropellene** går fra `S.helm.tb` og `S.helm.ts` (−1 til 1). Knappene kommer i S3.
+- **Svingen** er stemt mot prøver av tre fiskefartøy (planens «Fasiten»): roret dimensjoneres til 3,4 lengder taktisk diameter (`helmRudder`), men aldri så hardt at hun har under to femtedeler av farten igjen. Elleve av de tretten deplasementsbåtene er innenfor. Pelagisk (4,0 fram, 4,4 i diameter) og ringnot38 (4,5 og 5,2) er litt romsligere. De planende beholder svingen de hadde.
+- **Å ta roret i fart** setter spaken der den holder farten hun har (`helmLever`), så hun ikke rykker.
+- **Målt:** full bakk fra marsjfart stopper havsjarken på 2,3 lengder og båtene over 30 m på 3,8 til 10,2.
 
 ## 5.58 Fysikk 1: manøvreringsmodellen (Jonas 18.10.2026: «fullverdig fysikkmotor til båtene»)
 
