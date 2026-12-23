@@ -53,6 +53,14 @@ function snvGearNear(ring, H){
   const m = snvKeep(ring.c, H) + ring.R; for (const s of [...(S.sets || []).filter(s => !s.lost), ...PEERGEAR, ...NPCGEAR]) if (s.a && s.b && segDist(ring.c, s.a, s.b) < m) return s;
   return null;
 }
+// and the other way: in the Lofoten fishery nets and lines are not set so near a boat that fishes with the seine. The only boats the game
+// knows the gear of are the company's own: the reason when a string from a to c would be too near one of them, else null
+function snvBoatNear(a, c, H){
+  if (!ruLofot(a, ruMD(H)) && !ruLofot(c, ruMD(H))) return null;
+  for (const v of S.fleet || []){ const k = v.id !== S.cur && (vget(v, 'boat') || {}).kast; if (!k) continue; const R = snvRing(k.p, k.h, k.rope), m = snvKeep(R.c, H);
+    if (segDist(R.c, a, c) < m + R.R){ const nm = ruF1(m / NM / gridScale(R.c)); return gL('For nær «' + vget(v, 'boatName') + '», som fisker med snurrevad: garn og line skal stå minst ' + nm + ' nautiske mil unna (forskrift om lofotfisket § 8).', 'Too near the «' + vget(v, 'boatName') + '», fishing with Danish seine: nets and lines must stand at least ' + nm + ' nautical miles away (forskrift om lofotfisket § 8).'); } }
+  return null;
+}
 function snvCheck(ring, q){
   const H = q.H == null ? S.t / 60 : q.H, out = [], add = (k, p, no, en) => out.push({k, p, no, en});
   if (!mapReadyAt(ring.c, ring.R + 0.3)) return [{k:'kart', p:ring.c, no:'Kartet er ikke lastet her ennå. Prøv igjen om litt.', en:'The chart is not loaded here yet. Try again in a moment.'}];
