@@ -2851,7 +2851,7 @@ your own energy: a day at sea empties it, a night ashore fills it
   - 218 `wakeEarly(back)`
   - 230 `sleepDrift(H)`
 
-## `src/js/core/16-helm.js` (210 linjer)
+## `src/js/core/16-helm.js` (294 linjer)
 
 MANUAL HELM (the user's wish 03.10.2026)
 
@@ -2873,20 +2873,35 @@ MANUAL HELM (the user's wish 03.10.2026)
   - 112 `paceAt(u, top, cap, R)`
   - 118 `paceStep(q, dt, T, yr, rud, R)`
   - 126 `helmRun(d, dt)`
-  - 137 `paceFree(dt)`
-  - 139 `seenKn(b = S.boat)`
-  - 140 `helmCan()`
-  - 142 `helmTake()`
-  - 154 `helmOff()`
-  - 157 `helmLeave()`
-  - 163 `helmHidden(hid)`
-  - 165 `helmStep(dt)`
-  - 172 `helmPose(frac)`
-  - 181 `moorAll(p, r)`
-  - 193 `helmMoorable()`
-  - 197 `helmMoor()`
-  - 199 `helmCast()`
-  - 205 `helmCastDone(pid, kind)`
+  - 138 `paceFree(dt)`
+  - 140 `seenKn(b = S.boat)`
+  - 141 `helmCan()`
+  - 143 `helmTake()`
+  - 155 `helmOff()`
+- **156** the orders (S3 of docs/planer/styr-selv.md, 23.12.2026; Jonas: «gass til høyre og ror til venstre på mobil», a keyboard and the
+  - 167 `telAt(thr)`
+  - 168 `helmOrder(i)`
+  - 169 `helmStepBy(k)`
+  - 171 `helmWheel(n)`
+  - 172 `helmWheelBy(k)`
+  - 174 `helmSide(bow, stern)`
+- **175** the course lock (S3)
+  - 188 `helmUnlock(why)`
+  - 193 `helmLock(on)`
+  - 202 `helmLockBy(k)`
+  - 205 `lockAhead(q, u)`
+  - 219 `lockWheel(q, d, P, cal, h)`
+  - 227 `lockRun(d, s)`
+  - 238 `helmLeave()`
+  - 244 `helmHidden(hid)`
+  - 247 `helmSlip()`
+  - 249 `helmStep(dt)`
+  - 256 `helmPose(frac)`
+  - 265 `moorAll(p, r)`
+  - 277 `helmMoorable()`
+  - 281 `helmMoor()`
+  - 283 `helmCast()`
+  - 289 `helmCastDone(pid, kind)`
 
 ## `src/js/core/16b-dyn.js` (1213 linjer)
 
@@ -4288,11 +4303,11 @@ passive gear on screen: the action bar, the fish panel, the chart and the route
   - 617 `renderActs()`
   - 630 `showroomTick()`
 
-## `src/js/ui/10d-helm.js` (51 linjer)
+## `src/js/ui/10d-helm.js` (87 linjer)
 
-THE HELM ON THE SCREEN (core/16-helm.js; the user's wish 03.10.2026)
+THE HELM ON THE SCREEN (core/16-helm.js; the user's wish 03.10.2026; the telegraph and the wheel, S3 of docs/planer/styr-selv.md)
 
-- **1** THE HELM ON THE SCREEN (core/16-helm.js; the user's wish 03.10.2026)
+- **1** THE HELM ON THE SCREEN (core/16-helm.js; the user's wish 03.10.2026; the telegraph and the wheel, S3 of docs/planer/styr-selv.md)
 
 ## `src/js/ui/10e-sound.js` (453 linjer)
 
@@ -4684,6 +4699,14 @@ VHF TALK, THE RADIO IN THE GAME (steg 209, VHF3; docs/planer/vhf-tale.md V3)
 - **259** why one cannot talk, and the birth year
 - **285** what is seen
 - **441** once a second: open or close, the position, the channel
+
+## `src/js/ui/10z-kontroll.js` (106 linjer)
+
+THE KEYBOARD AND A CONTROLLER AT THE HELM (S3 of docs/planer/styr-selv.md, 23.12.2026; Jonas: «PC tastatur … ps5 og xbox kontroller»)
+
+- **1** THE KEYBOARD AND A CONTROLLER AT THE HELM (S3 of docs/planer/styr-selv.md, 23.12.2026; Jonas: «PC tastatur … ps5 og xbox kontroller»)
+- **30** the keys
+- **55** a controller
 
 ## `src/js/ui/10l-share.js` (93 linjer)
 
@@ -6020,26 +6043,27 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 669 `drawEffects(VP, eye, BM, dt, t)`
   - 807 `updateLabels(VP, eye, W, Hh)`
 
-## `src/js/view3d/25-controls.js` (302 linjer)
+## `src/js/view3d/25-controls.js` (304 linjer)
 
 ---------- controls ----------
 
 - **1** controls
-  - 14 `studioHud()`
-  - 24 `paintView(on)`
-  - 29 `paintAim(C, yawW)`
-  - 40 `tryView(k)`
-  - 41 `hoist(k)`
-  - 43 `tryEq()`
-  - 49 `liftY(k)`
-  - 53 `showroom(type)`
-  - 66 `show(on, auto)`
-  - 86 `bench(ks, ns)`
-  - 109 `benchPeers(n)`
-- **136** the profile (#prof, F1)
-  - 146 `pqInit()`
-  - 154 `pqPoll()`
-  - 163 `profBegin(rdt, j0)`
-  - 166 `profMark(k)`
-  - 170 `profEnd()`
-  - 180 `prof(sets)`
+  - 4 `camLook(dx, dy)`
+  - 16 `studioHud()`
+  - 26 `paintView(on)`
+  - 31 `paintAim(C, yawW)`
+  - 42 `tryView(k)`
+  - 43 `hoist(k)`
+  - 45 `tryEq()`
+  - 51 `liftY(k)`
+  - 55 `showroom(type)`
+  - 68 `show(on, auto)`
+  - 88 `bench(ks, ns)`
+  - 111 `benchPeers(n)`
+- **138** the profile (#prof, F1)
+  - 148 `pqInit()`
+  - 156 `pqPoll()`
+  - 165 `profBegin(rdt, j0)`
+  - 168 `profMark(k)`
+  - 172 `profEnd()`
+  - 182 `prof(sets)`
