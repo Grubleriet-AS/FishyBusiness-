@@ -9150,3 +9150,17 @@
 2026-12-23 11:06	claude/busy-albattani-u9qe8r	afa71d8+	bktest	OK	25	lite	samtidig	
 2026-12-23 11:07	claude/busy-albattani-u9qe8r	afa71d8+	geartest	OK	59	lite	samtidig	
 2026-12-23 11:07	claude/busy-albattani-u9qe8r	afa71d8+	itemcardtest	OK	29	lite	samtidig	
+2026-12-23 11:07	claude/busy-albattani-u9qe8r	d246520	hudtest	OK	192	lite	samtidig	
+2026-12-23 11:07	claude/busy-albattani-u9qe8r	d246520	kvfulltest	OK	19	lite	samtidig	
+2026-12-23 11:07	claude/busy-albattani-u9qe8r	d246520	worktest	OK	22	lite	samtidig	
+2026-12-23 11:08	claude/busy-albattani-u9qe8r	d246520	mobtest	OK	209	lite	samtidig	
+2026-12-23 11:08	claude/busy-albattani-u9qe8r	d246520	helmtest	OK	34	lite	samtidig	
+2026-12-23 11:08	claude/busy-albattani-u9qe8r	d246520	lasterom	OK	13	lite	samtidig	
+2026-12-23 11:08	claude/busy-albattani-u9qe8r	d246520	ordkvalitet	OK	9	lite	samtidig	
+2026-12-23 11:08	claude/busy-albattani-u9qe8r	d246520	guidetest	OK	11	lite	samtidig	
+2026-12-23 11:08	claude/busy-albattani-u9qe8r	d246520	vederlagtest	OK	7	lite	samtidig	
+2026-12-23 11:08	claude/busy-albattani-u9qe8r	d246520	havtur	FEIL	181	lite	samtidig	FEIL Båtsfjord: sovner du om bord, tar vakta på broa over og lagene arbeider videre (ikke «driver») [['Du sovnet av utmattelse. Båten ligger og driver.', 'Du so
+2026-12-23 11:08	claude/busy-albattani-u9qe8r	d246520	snurrevadtest	OK	35	lite	samtidig	
+2026-12-23 11:08	claude/busy-albattani-u9qe8r	d246520	dockrow	OK	63	lite	samtidig	
+2026-12-23 11:18	claude/busy-albattani-u9qe8r	d246520+	havtur	FEIL	101	lite	alene	FEIL Båtsfjord: sovner du om bord, tar vakta på broa over og lagene arbeider videre (ikke «driver») [['Du sovnet av utmattelse. Båten ligger og driver.', 'Du so
+2026-12-23 16:51	claude/busy-albattani-u9qe8r	d246520+	havtur	OK	100	lite	alene	

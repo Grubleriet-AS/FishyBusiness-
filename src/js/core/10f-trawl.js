@@ -108,11 +108,14 @@ const TRW = {kn:3.8, hand:4.2, slow:1.5,   // the towing speed, the most she mak
   // against the mean (the saithe and the beaked redfish rise at night; no difference was found for the others). sd: the spread of the whole haul, of each species in
   // it, and of a species from day to day within 10 km; sz the spread of the middle fish from ground to ground (40 km) and month to month
   q:1.07, spot:0.74, nt:{sei:[1.07, 0.92], snabeluer:[1.25, 0.6]}, sd:[0.5, 0.5, 0.5], sz:0.35, skill:0.05,
-  // the trawl catches the bottom: the chance in each step, on even ground and for each 0.1 of slope; dor the share of them a door is bent
-  // too. Minutes to mend without and with a spare aboard (EQUIP reservetral, reservedorer). Assumed: no figure was found
+  // the trawl catches the bottom: the chance in each step, on even ground and for each 0.1 of slope: 0.91 % of the real vessels' hauls along
+  // the game's own chart, where the logbooks have a gear problem in 0.81 % (2024-2026). How it follows the slope, and dor, the share of
+  // them where a door is bent, are assumed. Minutes to mend without and with a spare aboard (EQUIP reservetral, reservedorer): after a torn
+  // trawl the logbooks have 109 minutes to the next haul in the middle and nine hours in the slowest tenth, 80 minutes after any other
   hekt:[0.0002, 0.004], dor:0.2, bot:{reservetral:[480, 90], reservedorer:[300, 45]},
-  // corals over 30 kg and sponges over 400 kg (J-61-2019): the chance in a step within 1 km of a reef, within 5 km, and elsewhere (assumed)
-  vme:[0.02, 0.004, 0.0001], vmeNm:2,
+  // corals over 30 kg and sponges over 400 kg (J-61-2019): the chance in a step within 1 km of a reef, within 5 km, and elsewhere. Hardly
+  // ever: the Norwegian bottom trawlers logged sponges seven times and corals once in 2024-2026, 93 kg in all and none over the limits
+  vme:[0.005, 0.0005, 0.00001], vmeNm:2,
   next:{skyt:'slep', slep:'hal', hal:'sekk'}};
 const trwZ = s => { const n = hashStr(s); return gauss(hash(n), hash(n + 1)); }, trwE = (sd, z) => Math.exp(sd * (z - sd / 2));
 // what the catch asks of a place: the water and the patches (denPlace), the main area, the location, and how much of it is night

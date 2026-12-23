@@ -2266,7 +2266,7 @@ the snow crab aboard: the factory for the clusters and the live crab in the tank
 - **115** the trip of a snow crab vessel (tripLeft, 04-crew.js): the bait for the pots at the trip's pace (a pot baited at each setting, half
   - 118 `snoTrip(R, b, d)`
 
-## `src/js/core/10f-trawl.js` (343 linjer)
+## `src/js/core/10f-trawl.js` (346 linjer)
 
 THE BOTTOM TRAWL (H4a of docs/planer/havsteget-h4-tral.md, steg 32a, 23.12.2026)
 
@@ -2279,30 +2279,30 @@ THE BOTTOM TRAWL (H4a of docs/planer/havsteget-h4-tral.md, steg 32a, 23.12.2026)
   - 72 `trwRules(q, c, add)`
 - **87** THE FISH ON THE GROUNDS
   - 96 `trwTab()`
-  - 119 `trwPlace(p, H)`
-  - 121 `trwRate(sp, P, H)`
-  - 129 `trwMain(p, H)`
-  - 131 `trwSize(sp, p, H)`
-  - 137 `trwFish(Z, r)`
-- **139** THE TOW
-  - 152 `trwMin(k, st)`
-  - 154 `trwLeft(k)`
-  - 161 `trwCheck(a, b, q = {})`
-  - 188 `trwBad(p, H, hd)`
-  - 196 `trwReady(any)`
-  - 209 `trwStart(to, o = {})`
-  - 222 `trwDev(nm = 12, deg)`
-  - 226 `trwTake(k, H, p, min)`
-  - 237 `trwMinute(H, W, hs)`
-  - 274 `trwHaul(why = 'hal', r)`
-  - 283 `trwFree()`
-  - 289 `trwBag(k, H)`
-  - 298 `trwLand(k, H, F)`
-  - 306 `trwUnder(k, H)`
-  - 308 `trwEnd(k, H)`
-  - 326 `trwDone()`
-  - 328 `trwAbort(why)`
-  - 336 `trwWatch(b = S.boat)`
+  - 122 `trwPlace(p, H)`
+  - 124 `trwRate(sp, P, H)`
+  - 132 `trwMain(p, H)`
+  - 134 `trwSize(sp, p, H)`
+  - 140 `trwFish(Z, r)`
+- **142** THE TOW
+  - 155 `trwMin(k, st)`
+  - 157 `trwLeft(k)`
+  - 164 `trwCheck(a, b, q = {})`
+  - 191 `trwBad(p, H, hd)`
+  - 199 `trwReady(any)`
+  - 212 `trwStart(to, o = {})`
+  - 225 `trwDev(nm = 12, deg)`
+  - 229 `trwTake(k, H, p, min)`
+  - 240 `trwMinute(H, W, hs)`
+  - 277 `trwHaul(why = 'hal', r)`
+  - 286 `trwFree()`
+  - 292 `trwBag(k, H)`
+  - 301 `trwLand(k, H, F)`
+  - 309 `trwUnder(k, H)`
+  - 311 `trwEnd(k, H)`
+  - 329 `trwDone()`
+  - 331 `trwAbort(why)`
+  - 339 `trwWatch(b = S.boat)`
 
 ## `src/js/core/10g-snurrevad.js` (261 linjer)
 

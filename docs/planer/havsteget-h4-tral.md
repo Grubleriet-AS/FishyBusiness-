@@ -132,6 +132,8 @@ Kilde: Fiskeridirektoratets fangstdata (sluttsedler) for 2024, 2025 og 2026 til 
 
 Snittet er 7 891 kg per hal, 1 680 kg per slepetime, 23 576 kg per døgn og 14,0 slepetimer i døgnet, med to til fire hal. 99 % av halene er under 34 t. Fra et slep slutter til neste begynner på samme felt, går det 61 minutter (median). Hvordan den timen deler seg på haling, sekken og ny skyting, er antatt (`TRW.skyt`, `hal`, `sekk`).
 
+**Skader på trålen:** dagbøkene har et felt for problem med redskapet. Av 48 600 hal nord for 62° N (28 m og over, uten reke) har 0,81 % et problem, og 0,26 % er meldt som revet trål eller hull i sekken; i halene fra fartøy som noen gang melder, er det 1,2 %. I spillet setter trålen seg fast i 0,91 % av de samme slepene (2 680 av dem, snittet av sjansen langs linja: median 0,64 %, 99 % av slepene under 8,6 %). Etter et hal med revet trål går det 109 minutter til neste (median) og 9 timer i det tyngste tidelet, mot 80 minutter ellers; spillet har halvannen time med reservetrål og åtte timer uten.
+
 **Bunnen under slepene, på spillets eget kart** (8 231 hal): grunneste punkt 60 m (0,5 %), 220 m (median); dypeste 690 m (99 %) og 1 055 m (99,9 %); bratteste halvkilometer 0,056 (95 %) og 0,153 (99,5 %). Derfor er grensene 50 m, 1 000 m og 0,2. Ingen av slepene krysser land. 389 av dem (4,7 %) begynner der spillet sier nei til 60-meteren innenfor 12 nm (§ 62 gir mindre trålere lov), og 386 der et felt er stengt i dag.
 
 **Fisken:** kysttettheten (`denSp`) ligger ikke der trålerne finner fisken (rangkorrelasjon med halene: torsk 0,38, hyse −0,06, sei 0,54), så trålen har sin egen tabell (`src/data/tral.json`: art, hovedområde, måned, dybde og lokasjon). Natta betyr noe bare for sei (0,92 mot 1,07) og snabeluer (0,6 mot 1,25). Spredningen som ikke forklares, er 0,86 i ln (0,65 mellom hal samme døgn, 0,63 mellom døgn); spillet har tre trekk på 0,5 (halet, arten i halet og arten per dag).
@@ -277,7 +279,7 @@ Hvert valg har én anbefaling og én setning om hvorfor. Valgene er tatt 11.11.2
 
 ## 5. Antatt eller usikkert
 
-- **Slepet:** slepetiden og tiden mellom slepene er målt i H4a. Antatt er delingen av den timen på skyting, haling og sekken, varpen (2,5 m per meter dybde), drivstoffet under slepet (520 l i timen) og hvor ofte trålen setter seg fast og hvor lang tid det tar å bøte (`TRW.hekt`, `TRW.bot`).
+- **Slepet:** slepetiden og tiden mellom slepene er målt i H4a. Antatt er delingen av den timen på skyting, haling og sekken, varpen (2,5 m per meter dybde), drivstoffet under slepet (520 l i timen) og hvordan sjansen for bunnfeste følger hvor bratt det er (`TRW.hekt`; hvor ofte det skjer i snitt, og bøtetiden, er målt mot dagbøkene i H4a). Hver femte skade er en bøyd dør i stedet for en revet trål (antatt), og prisene på reservetrålen og dørene er antatt: søkt 23.12.2026, ingen pris i kroner funnet.
 - **Turdøgnene** i sedlene er døgnene mellom landinger minus tre (antatt), og de har med vær, leting og flytting; fangsten per fiskedøgn er høyere. Hovedområdet står én gang per tur for frossen fangst, så artsblandingen per felt er grovere enn tabellen ser ut.
 - **Seleksjonen** for torsk, hyse og sei er lest (H4a). De andre artene har størrelsen fra spillets egne tabeller. **Småfisken** er regnet ut av størrelsene i sedlene og rista, med et tak på 8 % under minstemålet i tilpasningen; spredningen fra felt til felt (`TRW.sz`) er antatt.
 - **Bruttotonnasjen** til spillets tråler (`bt`) er satt til et 60 m fartøys, over 1 200, så § 62 gjelder ikke henne.
@@ -286,7 +288,7 @@ Hvert valg har én anbefaling og én setning om hvorfor. Valgene er tatt 11.11.2
 - **Mannskapet:** sedlene sier 19–21 om bord på 55–65 m; spillets 25 rettes i H4b.
 - **Fryselagrene:** at mottaksnumrene i Tromsø, Ålesund og Sortland er nøytrale fryselagre, er lest av nummerserien, ikke av et register.
 - **Kystvaktas kontrollpunkter** er satt sammen av forskriftene, ikke lest hos Kystvakten.
-- **Koraller og svamp:** hvor ofte et hal får over 30 kg eller 400 kg, er ikke funnet; `TRW.vme` er antatt og følger avstanden til revene i J-78-2023.
+- **Koraller og svamp:** i dagbøkene for 2024–2026 har norske bunntrålere meldt svamp sju ganger og korall én gang, 93 kg til sammen og aldri over grensene (målt 23.12.2026). WWF mente i 2020 at det ikke meldes som det skal (innspillet til sak 33, reguleringsmøtet november 2020). Spillet har derfor en svært liten sjanse: 0,03 % av slepene på vanlig bunn, og mer nær revene i J-78-2023, der tallet er antatt (`TRW.vme`).
 - **Sør for 62° N** er trålingen stengt i spillet (`trl62s`): reglene og kvotene der er ikke lagt inn.
 
 ## 6. Hva planen ikke gjør

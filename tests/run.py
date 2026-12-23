@@ -892,6 +892,12 @@ D3 += ['kamerasnudd']
 for _f in ('src/js/ui/08-actions.js', 'src/js/view3d/25-controls.js', 'src/js/ui/09b-pub.js', 'src/js/ui/09c-naust3d.js', 'src/js/ui/phone/05-rigg-innst-admin.js', 'src/js/ui/phone/14-act.js', 'tests/kamerasnudd.py'):
     COVER[_f] = COVER.get(_f, []) + ['kamerasnudd']
 
+# the bottom trawl (steg 32a, 23.12.2026): a tow with the game closed, the line in the chart, its save, and the spares in the gear shop; the
+# tow, the rules and the catch themselves are in tests/unit/trawltow.test.mjs and trawl.test.mjs
+LITE += ['traltest']; COVER['tests/traltest.py'] = ['traltest']; COVER['src/js/core/10f-trawl.js'] = ['boottest', 'rulestest', 'traltest']; COVER['src/js/ui/03i-trawl.js'] = ['boottest', 'traltest']
+COVER['src/data/tral.json'] = ['boottest', 'traltest']; COVER['supabase/migrations/20261223180000_tral_35.sql'] = ['sqltest']
+UNIT_SRC = UNIT_SRC + ('src/data/tral.json',)
+
 # three boats made for certain species (steg 272, 22.12.2026): the models, their side pictures and the types the server knows
 for _f in ('teinekat', 'juksebat', 'garnsjark'):
     COVER['src/data/boat-%s.b64' % _f] = ['vessel3d', 'vesseltest', 'walktest', 'brotest', 'lanterntest', 'regmarktest', 'maletest']; COVER['src/data/boat-%s-side.b64' % _f] = ['vesseltest']
