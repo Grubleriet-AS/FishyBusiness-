@@ -1405,7 +1405,7 @@ Driftsplan 2: the day is the plan (26.10.2026, docs/planer/driftsplan-2/02-desig
   - 490 `p2Kits()`
   - 491 `plan2Check(o, st)`
 
-## `src/js/core/06h-plan2-engine.js` (820 linjer)
+## `src/js/core/06h-plan2-engine.js` (821 linjer)
 
 Driftsplan 2, part 2: the engine (26.10.2026, docs/planer/driftsplan-2/02-design.md chapter 2). It follows the day that planDay
 
@@ -1468,14 +1468,14 @@ Driftsplan 2, part 2: the engine (26.10.2026, docs/planer/driftsplan-2/02-design
   - 535 `plan2Trip(o, D, i0)`
   - 624 `plan2JobsHold()`
   - 626 `plan2Go(o, H, i0)`
-  - 681 `plan2Sea(o, H)`
-  - 735 `plan2WorkStop(o, H, W, hs)`
-  - 746 `plan2WorkWait(o, H, wx, pts, port)`
-  - 757 `plan2Landed(pid, k)`
-  - 766 `plan2Report(pid, kg, total, landed)`
-  - 780 `plan2Bait(o, s)`
-  - 800 `plan2Egn(o, s)`
-  - 807 `plan2WatchTick(H)`
+  - 682 `plan2Sea(o, H)`
+  - 736 `plan2WorkStop(o, H, W, hs)`
+  - 747 `plan2WorkWait(o, H, wx, pts, port)`
+  - 758 `plan2Landed(pid, k)`
+  - 767 `plan2Report(pid, kg, total, landed)`
+  - 781 `plan2Bait(o, s)`
+  - 801 `plan2Egn(o, s)`
+  - 808 `plan2WatchTick(H)`
 
 ## `src/js/core/06i-plan2-sno.js` (235 linjer)
 
@@ -1492,7 +1492,7 @@ Driftsplan 2 for the snow crab vessel (H3c of docs/planer/havsteget-h3-snokrabbe
   - 204 `p2SnoText(o, s, pl, kl, at)`
   - 216 `p2SnoCheck(o, st, ER, Wn)`
 
-## `src/js/core/06k-plan3.js` (542 linjer)
+## `src/js/core/06k-plan3.js` (551 linjer)
 
 Driftsplan 3: the plan is a ring and a gear (16.11.2026, docs/planer/driftsplan-3.md). Part 1 (DP3-1): the model and «find the plan».
 
@@ -1517,31 +1517,31 @@ Driftsplan 3: the plan is a ring and a gear (16.11.2026, docs/planer/driftsplan-
   - 211 `plan3RingWhy(o, spots)`
 - **218** «find the plan»: the answers from the ring, the gear, the boat and the crew, into the v4 fields the engine reads. Pure but for the
   - 220 `plan3Derive(o, spots)`
-  - 247 `plan3Tackle(o)`
-  - 256 `plan3Target(o)`
-  - 257 `plan3Apply(o)`
-  - 265 `plan3Make(o, cb)`
-- **274** the old plans when DRIFT3 is on (Jonas 16.11.2026: «Den slåes av og melding gies. Båten kjøres til nærmeste fiskemottak på
-  - 278 `plan3Retire(o)`
-- **303** DP3-2: the search with the echo sounder (16.11.2026, docs/planer/driftsplan-3.md chapter 3, «Søket med ekkoloddet»).
-  - 313 `plan3Tier()`
-  - 317 `plan3Reader()`
-  - 329 `plan3Take(o, H)`
-  - 339 `plan3Truth(p, H, take, den)`
-  - 343 `plan3See(p, H, tier, take, den, ahead, mak)`
-  - 349 `plan3Clean(a, b)`
-  - 360 `plan3SokPrep(o, spots)`
-  - 410 `plan3SokEnd0(o, tier)`
-  - 413 `plan3SnoFits(o, q, at)`
-  - 419 `plan3StrKm(o, q)`
-  - 427 `plan3Heads(o, q, at)`
-  - 439 `plan3Lay(o, q, at, segs, hs)`
-  - 446 `plan3SokEst(o)`
-  - 453 `plan3SokNeed(o, st)`
-  - 468 `plan3Search(o, ids, H, opt)`
-  - 497 `plan3SokEnd(o, tr, H)`
-  - 511 `plan3JigWatch(o)`
-  - 528 `plan3HaulWatch(o, H)`
+  - 249 `plan3Tackle(o, free)`
+  - 259 `plan3Target(o)`
+  - 260 `plan3Apply(o)`
+  - 268 `plan3Make(o, cb)`
+- **277** the old plans when DRIFT3 is on (Jonas 16.11.2026: «Den slåes av og melding gies. Båten kjøres til nærmeste fiskemottak på
+  - 281 `plan3Retire(o)`
+- **306** DP3-2: the search with the echo sounder (16.11.2026, docs/planer/driftsplan-3.md chapter 3, «Søket med ekkoloddet»).
+  - 316 `plan3Tier()`
+  - 320 `plan3Reader()`
+  - 332 `plan3Take(o, H)`
+  - 344 `plan3Truth(p, H, take, den)`
+  - 348 `plan3See(p, H, tier, take, den, ahead, mak)`
+  - 354 `plan3Clean(a, b)`
+  - 365 `plan3SokPrep(o, spots)`
+  - 415 `plan3SokEnd0(o, tier)`
+  - 418 `plan3SnoFits(o, q, at)`
+  - 424 `plan3StrKm(o, q)`
+  - 432 `plan3Heads(o, q, at)`
+  - 444 `plan3Lay(o, q, at, segs, hs)`
+  - 451 `plan3SokEst(o)`
+  - 458 `plan3SokNeed(o, st)`
+  - 473 `plan3Search(o, ids, H, opt)`
+  - 502 `plan3SokEnd(o, tr, H)`
+  - 516 `plan3JigWatch(o)`
+  - 537 `plan3HaulWatch(o, H)`
 
 ## `src/js/core/06j-hopp.js` (159 linjer)
 
