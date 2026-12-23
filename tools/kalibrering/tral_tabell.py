@@ -37,6 +37,10 @@ def main(argv):
         out['sp'][sp] = {'b': {ar: [int(round(x)) if x >= 20 else x for x in B[i]] for ar, i in ai.items()}, 'g': [round(float(x), 2) for x in g], 'l': {loks[i]: round(float(l[i]), 2) for i in range(len(loks)) if cnt[i] >= NL}}
         r = lambda q: kg[q].sum() / max(1, e60[q].sum())
         print(f"{sp:10s} {kg.sum() / hrs.sum():6.0f} kg/h  depth", ' '.join(f'{x:.2f}' for x in g), ' length', ' '.join(f'{x:.2f}' for x in v), ' real/table 55-65 m by month', ' '.join(f'{r(cls & (M == k)):.2f}' for k in (1, 3, 5, 10)))
-    if ut: open(ut, 'w').write(json.dumps(out, ensure_ascii=False, separators=(',', ':'))); print('wrote', ut, len(json.dumps(out, separators=(',', ':'))) // 1024, 'KB')
+    if ut:
+        # (the sizes are sedler_tral.py's: kept)
+        try: out.update({k: v for k, v in json.load(open(ut, encoding='utf-8')).items() if k in ('sz', 'sel')})
+        except FileNotFoundError: pass
+        open(ut, 'w', encoding='utf-8').write(json.dumps(out, ensure_ascii=False, separators=(',', ':'))); print('wrote', ut, len(json.dumps(out, separators=(',', ':'))) // 1024, 'KB')
 
 main(sys.argv[1:])

@@ -535,6 +535,10 @@ const EQUIP = {
   // alone with the plan: «Drivanker?»). It holds her bow to the wind and takes most of the wind's drift off her (lieDrift, LIE.drogue),
   // so a drift over the ground lasts longer and she is run back up less often; the current takes her as before (the drogue goes with
   // the water). Start price for a small boat's drogue; bought and rigged at the tackle shop like the electronics
+  // for a trawler (steg 32a, H4a): a spare trawl and spare doors, used up when the one in the sea is torn or a door is bent (TRW.bot in 10f-trawl.js: a
+  // mending of eight hours is then an hour and a half). The prices are assumed: no Norwegian list price was found
+  reservetral:{price:480000, fit:{trawl:true}, name:{no:'Reservetrål', en:'Spare trawl'}, desc:{no:'En hel bunntrål klar på trommelen. Revner trålen på bunnen, settes den på på halvannen time. Uten bruker mannskapet åtte timer på å bøte.', en:'A complete bottom trawl ready on the net drum. If the trawl is torn on the bottom, it is rigged in an hour and a half. Without it the crew spends eight hours mending.'}},
+  reservedorer:{price:620000, fit:{trawl:true}, name:{no:'Reservedører', en:'Spare trawl doors'}, desc:{no:'Et par tråldører til, stuet på dekk. Bøyes en dør mot bunnen, byttes den på tre kvarter. Uten tar det fem timer å rette den.', en:'One more pair of trawl doors, stowed on deck. If a door is bent on the bottom, it is changed in three quarters of an hour. Without them it takes five hours to straighten it.'}},
   drivanker:{price:1890, fit:{coast:true}, name:{no:'Drivanker', en:'Drift anchor'}, desc:{no:'En seilduksskjerm på line fra baugen mens du jukser. Båten ligger med baugen mot vinden og driver mye saktere, så hver drift over feltet varer lenger.', en:'A canvas cone on a line from the bow while you jig. The boat lies bow to the wind and drifts much slower, so each drift over the ground lasts longer.'}},
   // a tank of running sea water for king crab (the price is an estimate): without it a crab lives about a day in the hold, and a dead
   // one is worth nothing (05-vessels.js, sell)
@@ -590,8 +594,9 @@ const EQUIP = {
 // whether an item fits a vessel type: by length, and outboards only on boats with an outboard; the tiered knives and gaff not on the
 // ocean fleet (coast: their factories and machines have their own numbers); the reels' tiers only where she takes four reels or more (jig);
 // a tier where the item it is a tier of fits (of); what belongs to one kind of fishing only where the boat can be rigged for it (rig: the
-// pot hauler and the crab tank where rigs has teiner, OB1; a vessel with an empty rigs, the trawlers and seiners, as before)
-function equipFits(k, type){ const E = EQUIP[k], f = E && E.fit, V = VESSELS[type]; if (E && E.of && !equipFits(E.of, type)) return false; if (!f || !V) return !!V; return !(f.minLen && V.len < f.minLen) && !(f.maxLen && V.len > f.maxLen) && !(f.outboard && !V.outboard) && !(f.house && V.fac.house === 'open') && !(f.coast && V.cls === 'hav') && !(f.jig && !((V.jukseMax || 0) >= f.jig)) && !(f.rig && V.rigs && V.rigs.length && !V.rigs.includes(f.rig)); }
+// pot hauler and the crab tank where rigs has teiner, OB1; a vessel with an empty rigs, the trawlers and seiners, as before); the
+// spares of a trawl only on a boat that can trawl (trawl: VESSELS.tral)
+function equipFits(k, type){ const E = EQUIP[k], f = E && E.fit, V = VESSELS[type]; if (E && E.of && !equipFits(E.of, type)) return false; if (!f || !V) return !!V; return !(f.minLen && V.len < f.minLen) && !(f.maxLen && V.len > f.maxLen) && !(f.outboard && !V.outboard) && !(f.trawl && !V.tral) && !(f.house && V.fac.house === 'open') && !(f.coast && V.cls === 'hav') && !(f.jig && !((V.jukseMax || 0) >= f.jig)) && !(f.rig && V.rigs && V.rigs.length && !V.rigs.includes(f.rig)); }
 // ---- the upgrades in tiers (OPP1 of docs/planer/oppgraderinger.md, 07.11.2026)
 // The rule (prinsipp 1; Jonas 07.11.2026: «jeg mener ikke vi skal ha en renters rente-effekt på oppgraderingene. Om det står 10% økning
 // feks, så betyr det at økningen er 10% opp fra grunnnivået»): every tier's per cent is of the base level, and the shares add up, never

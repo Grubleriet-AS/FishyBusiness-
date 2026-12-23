@@ -649,8 +649,8 @@ function bkAllow(H, bk, all){
 function bkLanded(H, bk, all){ const B = bkState(H), wk = weekOfH(H); if (B.wk !== wk){ B.wk = wk; B.wtot = 0; B.wbk = 0; } B.wtot += all; B.wbk += bk; B.v[S.cur] = (B.v[S.cur] || 0) + bk; }
 // the announcements: the opening on the day, the stop 3 days before (Kystposten and a message from Fiskeridirektoratet)
 function bkNews(H){
-  const y = yearH(H), s = bkSeason(y), B = bkState(H); B.told = B.told || 0;
-  if (!(B.told & 1) && H >= s.open && H < s.stop){ B.told |= 1; msg('Fiskeridirektoratet', 'Direktefisket etter blåkveite er åpnet for fartøy under 28 m. Maksimalkvoten er ' + fmt(bkMax(BOAT.len, y) / 1000, 1) + ' tonn for din båt. Fisket stoppes når gruppekvoten er tatt.', 'The direct fishery for Greenland halibut is open for vessels under 28 m. The maximum quota is ' + fmt(bkMax(BOAT.len, y) / 1000, 1) + ' tonnes for your boat. It is stopped when the group quota is taken.'); }
+  const y = yearH(H), s = bkSeason(y), B = bkState(H), own = BOAT.len < 28 && havVes(S.lic, 'blakveite', H) == null, mx = fmt(bkMax(BOAT.len, y) / 1000, 1); B.told = B.told || 0;   // (own: the maximum quota is said only to a boat it is for; steg 32a)
+  if (!(B.told & 1) && H >= s.open && H < s.stop){ B.told |= 1; msg('Fiskeridirektoratet', 'Direktefisket etter blåkveite er åpnet for fartøy under 28 m.' + (own ? ' Maksimalkvoten er ' + mx + ' tonn for din båt.' : '') + ' Fisket stoppes når gruppekvoten er tatt.', 'The direct fishery for Greenland halibut is open for vessels under 28 m.' + (own ? ' The maximum quota is ' + mx + ' tonnes for your boat.' : '') + ' It is stopped when the group quota is taken.'); }
   if (!(B.told & 2) && H >= s.notice && H < s.stop){ B.told |= 2; msg('Fiskeridirektoratet', 'Direktefisket etter blåkveite stoppes ' + dayStr(s.stop) + '. Redskapen skal være på land innen da.', 'The direct fishery for Greenland halibut stops ' + dayStr(s.stop) + '. The gear must be ashore by then.'); }
 }
 

@@ -368,7 +368,7 @@ function rigBlock(r){
   if (r === rigOf()) return [gL('Båten er allerede rigget for dette.', 'The boat is already rigged for this.')];
   if (b.status === 'tow') return [gL('Båten er under slep.', 'The boat is under tow.')];
   if (mySets().length) return [gL('Trekk alt redskap i sjøen først.', 'Haul all the gear in the sea first.')];
-  if (b.gop || b.kast) return [gL('Redskapsarbeidet er i gang.', 'Gear work is going on.')];
+  if (b.gop || b.kast || b.slep) return [gL('Redskapsarbeidet er i gang.', 'Gear work is going on.')];
   if (RIGS[r].kind && rigNoRoom(RIGS[r].kind)) return haulerNoFit(RIGS[r].kind);   // (OB1) a hauler left from an old save does not make room
   if (!rigHas(r)){ const k = RIGS[r].kind, hs = GEAR[k].haulers.filter(h => equipFits(h, b.type || 'skiff'));
     if (!hs.length) return haulerNoFit(k);
@@ -516,7 +516,7 @@ function gearRules(kind, spec, p){
   const b = S.boat, pg = S.pgear;
   const lep = kind === 'teine' && spec && spec.pot === 'lep';   // (S5: the wrasse pots go out whatever the rig, by hand, on 2 m of water or more)
   if (!rigKindOk(kind) && !lep) return rigWrong(kind);
-  if (b.gop || b.kast) return [gL('Redskapsarbeidet er allerede i gang.', 'Gear work is already going on.')];
+  if (b.gop || b.kast || b.slep) return [gL('Redskapsarbeidet er allerede i gang.', 'Gear work is already going on.')];
   if (b.status !== 'idle' && b.status !== 'fishing') return [gL('Båten må ligge stille på feltet.', 'The boat must lie still on the grounds.')];
   if (gearHands() < GEAR[kind].crewMin) return [gL('Garn krever minst to om bord: deg og én til, eller to fra mannskapet.', 'Nets need at least two aboard: you and one more, or two of the crew.') + crewBiOff()];
   if (depthF(p) < (lep ? 2 : 5)) return [gL('For grunt til å sette her.', 'Too shallow to set here.')];
@@ -620,7 +620,7 @@ function startHaul(sid, reset, fishAfter){
   const b = S.boat, s = (S.sets || []).find(x => x.id === sid);
   if (!s || s.lost) return [gL('Finner ikke redskapet.', 'Cannot find the gear.')];
   if (s.vid !== S.cur) return [gL('Hvert fartøy trekker bare sitt eget redskap.', 'Each vessel hauls only its own gear.')];
-  if (b.gop || b.kast) return [gL('Redskapsarbeidet er allerede i gang.', 'Gear work is already going on.')];
+  if (b.gop || b.kast || b.slep) return [gL('Redskapsarbeidet er allerede i gang.', 'Gear work is already going on.')];
   if (typeof mobWater === 'function' && mobWater()) return [gL('Mann over bord: få ' + S.mob.name + ' om bord først.', 'Man overboard: get ' + S.mob.name + ' aboard first.')];   // (14b-sikkerhet.js; Discord 08.12.2026)
   if (b.status !== 'idle' && b.status !== 'fishing') return [gL('Båten må ligge stille ved blåsa.', 'The boat must lie still at the buoy.')];
   const da = dist(b.pos, s.a), db = dist(b.pos, s.b); if (Math.min(da, db) > 0.3) return [gL('Gå helt inn til blåsa først.', 'Go right up to the buoy first.')];
