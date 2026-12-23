@@ -88,10 +88,11 @@ function setCount(d){ if (!SETM || SETM.fix) return; SETM.n = clamp(SETM.n + d, 
 function renderSetBar(){
   const el = $('setBar'); if (!el) return;
   if (!SETM){ el.hidden = true; return; }
-  const L = (no, en) => S.lang === 'no' ? no : en, why = setWhy(), p = S.boat.pos, e = setEnd(), d0 = Math.round(depthF(p)), d1 = Math.round(depthF(e));
+  const L = (no, en) => S.lang === 'no' ? no : en, why = setWhy(), d = q => Math.round(depthF(q));
   el.hidden = false;
   el.querySelector('.sb-t').textContent = setLabelNow();
-  el.querySelector('.sb-d').textContent = SETM.to ? trwSetFig() : fmt(setKm() * 1000, 0) + ' m · ' + L('kurs ', 'course ') + deg3s(trueDeg(SETM.hdg, S.boat.pos)) + ' · ' + d0 + '–' + d1 + ' m ' + L('dyp', 'deep');
+  // (the end of a tow can lie where the chart is not in yet, up to 15 nautical miles away: trwSetFig reads the depth only where it is)
+  el.querySelector('.sb-d').textContent = SETM.to ? trwSetFig() : fmt(setKm() * 1000, 0) + ' m · ' + L('kurs ', 'course ') + deg3s(trueDeg(SETM.hdg, S.boat.pos)) + ' · ' + d(S.boat.pos) + '–' + d(setEnd()) + ' m ' + L('dyp', 'deep');
   const warn = !why && setWarn(), w = el.querySelector('.sb-w'); w.textContent = why || warn || (SETM.to ? L('Trykk i kartet der slepet skal ende, eller dra i enden av linja.', 'Tap the chart where the tow is to end, or drag the end of the line.') : L('Dra i enden av linja, eller trykk i kartet, for å velge retning.', 'Drag the end of the line, or tap the chart, to choose the direction.')); w.classList.toggle('bad', !!why); w.classList.toggle('warn', !!warn);
   el.querySelector('.sb-n').hidden = SETM.fix; el.querySelector('.sb-n b').textContent = SETM.n;
   el.querySelector('[data-sb="-"]').disabled = SETM.n <= 1; el.querySelector('[data-sb="+"]').disabled = SETM.n >= SETM.max;

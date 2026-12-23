@@ -7,11 +7,14 @@
 const trwOff = () => { const r = trwReady(); return r ? [r.no, r.en] : null; };
 // the answer for the line as it stands, kept until the line, the boat (100 m) or the ten minutes change; asked again each second while the
 // chart along it is still being fetched
-const TRWC = {k:'', at:0, v:null};
+const TRWC = {k:'', at:0, v:null, w:0};
 function trwLine(){
   const p = S.boat.pos, to = SETM.to, k = [p.x.toFixed(1), p.y.toFixed(1), to.x.toFixed(3), to.y.toFixed(3), Math.floor(S.t / 10), S.lang].join('|'), v = TRWC.v;
   if (TRWC.k === k && v && !(v[0] && v[0].k === 'kart' && performance.now() - TRWC.at > 1000)) return v;
-  TRWC.k = k; TRWC.at = performance.now(); return TRWC.v = trwCheck(p, to);
+  TRWC.k = k; TRWC.at = performance.now(); TRWC.v = trwCheck(p, to);
+  // (the bar and the line are drawn only when something is moved: while the chart is on its way they are drawn anew by themselves)
+  if (TRWC.v[0] && TRWC.v[0].k === 'kart' && !TRWC.w) TRWC.w = setTimeout(() => { TRWC.w = 0; if (SETM && SETM.to){ renderDyn(); renderSetBar(); } }, 1100);
+  return TRWC.v;
 }
 const trwRef = r => r.ref ? ' (' + (S.lang === 'no' ? r.ref.replace(/^H(?=østings)/, 'h') : r.ref) + ')' : '';
 function trwSetWhy(){ if (S.boat.status !== 'idle') return GL('Båten må ligge stille for å sette.', 'The boat must lie still to set.'); const o = trwOff(); if (o) return GL(o[0], o[1]); const r = trwLine()[0]; if (!r) return null;
@@ -28,7 +31,7 @@ function trwAim(){
 function trwSetStart(){ const o = trwOff(); if (o){ toast(GL(o[0], o[1])); return; } SETM = {kind:'tral', to:trwAim(), n:1, max:1, fix:true}; setModeOpen(); }
 // the line's name and figures in the bar: how far, and how long until the trawl is aboard again
 function trwSetLbl(){ const L = trwNm(S.boat.pos, SETM.to), k = {st:'skyt', f:0, p:S.boat.pos, a:S.boat.pos, b:SETM.to, d:mapReadyAt(S.boat.pos, 0) ? depthF(S.boat.pos) : 300, kg:{}}; return GL('Slep på ' + fmt(L, 1) + ' nautiske mil', 'Tow of ' + fmt(L, 1) + ' nautical miles') + ' · ' + dur(trwLeft(k) / 60); }
-function trwSetFig(){ const p = S.boat.pos, e = SETM.to, d = q => mapReadyAt(q, 0) ? Math.round(depthF(q)) : '–'; return GL('Kurs ', 'Course ') + deg3s(trueDeg(Math.atan2(e.x - p.x, -(e.y - p.y)), p)) + ' · ' + d(p) + '–' + d(e) + ' m ' + GL('dyp', 'deep') + ' · ' + inReal(trwLeft({st:'skyt', f:0, p, a:p, b:e, d:+d(p) || 300, kg:{}})); }
+function trwSetFig(){ const p = S.boat.pos, e = SETM.to, d = q => mapReadyAt(q, 0) ? Math.round(depthF(q)) : null, d0 = d(p), d1 = d(e); return GL('Kurs ', 'Course ') + deg3s(trueDeg(Math.atan2(e.x - p.x, -(e.y - p.y)), p)) + ' · ' + (d0 == null ? '' : d1 == null ? d0 + ' m ' + GL('dyp her', 'deep here') + ' · ' : d0 + '–' + d1 + ' m ' + GL('dyp', 'deep') + ' · ') + inReal(trwLeft({st:'skyt', f:0, p, a:p, b:e, d:d0 || 300, kg:{}})); }
 function trwSetGo(){ const r = trwStart(SETM.to); return r ? GL(r.no, r.en) : null; }
 // where on the line the answer is no
 function trwBadSvg(u){ const r = trwLine().filter(x => x.p && !['langt', 'kort', 'kart'].includes(x.k)).slice(0, 4); return r.map(x => '<circle cx="' + x.p.x + '" cy="' + x.p.y + '" r="' + (9 * u) + '" fill="none" stroke="#e5484d" stroke-width="' + (2.5 * u) + '"/>').join(''); }
