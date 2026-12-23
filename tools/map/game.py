@@ -9,6 +9,8 @@
 # off the old frame (Svalbard, Jan Mayen, Iceland, the Faroes, East Greenland, Russia), and the far layers then cover the wide frame.
 # From DTM D2 (steg 186, 02.12.2026) the detail map's packs ('dtm', one a 10 km block, release.fetch_dtm) come along with their layer;
 # KYST_DTM=0 leaves them out.
+# From DY2 (steg 288, 23.12.2026) the chart's own depths round the harbours ('sjo', one a window of 1.8 km, release.fetch_sjokart);
+# KYST_SJO=0 leaves them out. The game fetches none of them without the try-out #dybde2 (core/01b-mapdata.js SJO).
 #   python3 tools/map/game.py [release dir] [out]
 import os, sys, json, hashlib, shutil, zlib
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -61,7 +63,20 @@ def fix_vec(head, rest, rett, cut):
         blocks.append([l, bx, by, off, len(b)] + cnt); body.append(b); off += len(b)
     return (dict(head, blocks=blocks), b''.join(body)) if hit else (head, rest)
 
-def main(rel, out, dtm=None):
+# the windows of the chart's own depths (tools/map/sjokart.py), each .bin as a pack of its own: its one block is the file's own stream
+# without zlib's two bytes before and four after (the game unpacks raw deflate), so nothing is packed again. 'mid' is the window's middle
+# in the game's metres (east from E -250 000, south from N 8 050 000), which must be a whole 5 m, so windows that overlap have their
+# cells in the same places; 'tile' only files it as the other kinds (a game from before the layer reads it)
+def sjo_packs(sj, out, T):
+    m = json.load(open(os.path.join(sj, 'manifest.json'))); N = 360; assert m['rute_m'] == 5, 'sjokart: the cells are not 5 m'; packs = []
+    for k, q in sorted(m['steder'].items()):
+        z = open(os.path.join(sj, k + '.bin'), 'rb').read(); raw = zlib.decompress(z); assert len(raw) == 2 * N * N, k; b = z[2:-4]; assert zlib.decompress(b, -15) == raw, k
+        x, y = q['e'] + 250000, 8050000 - q['n']; assert x % 5 == 0 and y % 5 == 0, k; t = [int(x // (T * 1000)), int(y // (T * 1000))]
+        fn, h, n = write(out, 'sjo', k, [({'tile': t, 'blocks': [['sjo', 0, 0, 0, len(b), N]]}, b)])
+        packs.append(dict(file=fn, hash=h, kind='sjo', tile=t, mid=[int(x), int(y)], zc=q['zc'], bytes=n))
+    print(json.dumps({'sjokart': len(packs), 'mb': round(sum(p['bytes'] for p in packs) / 1e6, 1)})); return packs
+
+def main(rel, out, dtm=None, sjo=None):
     src = json.load(open(os.path.join(SRC, 'manifest.json'))); nat = json.load(open(os.path.join(rel, 'manifest.json')))
     assert nat.get('profile') == 'game', rel + ' is not in the game format (coast.py game, from kart-2)'
     T = src['tile']; assert nat['tile'] == T and nat['block'] == src['block'] and nat['frame'] == src['frame']
@@ -127,6 +142,7 @@ def main(rel, out, dtm=None):
         for pk in dm['packs']:
             shutil.copyfile(os.path.join(dtm, 'packs', pk['file']), os.path.join(out, pk['file']))
             packs.append({k: pk[k] for k in ('file', 'hash', 'kind', 'tile', 'block', 'box', 'bytes')})
+    if sjo: packs += sjo_packs(sjo, out, T)
     packs.sort(key=lambda p: p['file'])
     tiles = sorted({tuple(p['tile']) for p in packs if p['kind'] == 'sim'})
     man = dict(v=2, frame=src['frame'], block=src['block'], tile=T, layers=layers, packs=packs, tiles=[list(t) for t in tiles],
@@ -142,4 +158,5 @@ if __name__ == '__main__':
     if not rel:
         sys.path.insert(0, HERE); import release; tag = release.pinned(); rel = release.fetch(tag); release.fetch_ramme(tag)
     sys.path.insert(0, HERE); import release
-    main(rel, sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, 'out', 'game'), None if os.environ.get('KYST_DTM') == '0' else release.fetch_dtm())
+    main(rel, sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, 'out', 'game'), None if os.environ.get('KYST_DTM') == '0' else release.fetch_dtm(),
+         None if os.environ.get('KYST_SJO') == '0' else release.fetch_sjokart())

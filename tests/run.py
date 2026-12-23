@@ -898,6 +898,11 @@ for _f in ('teinekat', 'juksebat', 'garnsjark'):
 COVER['supabase/migrations/20261222141500_nye_bater.sql'] = ['sqltest']
 D3 += ['heng3d']; COVER['tests/heng3d.py'] = ['heng3d']; COVER['src/js/view3d/16-motion.js'] += ['heng3d']   # (22.12.2026: a frame of a second made the bow slam a boat lying still)
 LITE += ['artsbater']; COVER['tests/artsbater.py'] = ['artsbater']; COVER['src/js/core/02-species-gear.js'] = COVER.get('src/js/core/02-species-gear.js', []) + ['artsbater']
+# DY2 (steg 288, 23.12.2026): the chart's own depths round the harbours, the same for depthF, depthNav, Autonav (and its worker) and the 3D
+# view's ground with #dybde2, and nothing changed or fetched without it. No picture is drawn; needs the whole coast (release.py, game.py, build)
+LITE += ['dybde2test']; COVER['tests/dybde2test.py'] = ['dybde2test']; COVER['tests/unit/dybdefin.test.mjs'] = []
+for _f in ('src/js/core/01b-mapdata.js', 'src/js/core/07-harbours.js', 'src/js/core/17-farbar.js', 'src/js/view3d/02-mesh-terrain.js', 'src/js/view3d/03-berths-naust.js', 'tools/map/game.py', 'tools/map/release.py'):
+    COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['dybde2test']))
 COVER['src/js/core/10g-snurrevad.js'] = ['boottest', 'rulestest']   # (steg 278, 22.12.2026: the seine's ring; nothing in the game calls it yet, tests/unit/snurrevad.test.mjs does)
 
 # (last in the file, steg 225, 11.12.2026: it stood above the lines from «S5» on, so run as a script the tests registered below it

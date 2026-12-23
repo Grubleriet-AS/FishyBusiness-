@@ -1,0 +1,87 @@
+// The chart's own depths round the harbours (DY2, steg 288, 23.12.2026; docs/planer/dybde-naer-land.md): the one reader, depthFine
+// (core/01b-mapdata.js), and what asks it: depthF, depthNav, groundCheck's rule for a harbour (harbDeep) and Autonav's worker, on a
+// little window made here. Shut to the players until Jonas has measured it on a phone: #dybde2 opens it in the test edition and on a
+// developer's own machine only.
+import {readFileSync, readdirSync} from 'node:fs';
+import {deflateRawSync, inflateRawSync} from 'node:zlib';
+
+const SRC = new URL('../../src/js/', import.meta.url);
+const files = d => readdirSync(d, {withFileTypes:true}).flatMap(e => e.isDirectory() ? files(new URL(e.name + '/', d)) : e.name.endsWith('.js') ? [new URL(e.name, d)] : []);
+const N = 360, noop = () => {};
+
+// a window as tools/map/game.py packs it: cell(i, j) says [depth in m or null for none (Infinity: 46 m or more), k]
+function pack(id, mid, zc, cell){
+  const raw = new Uint8Array(2 * N * N);
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++){ const [d, k] = cell(i, j), p = j * N + i; raw[p] = d == null ? 0 : d >= 46 ? 255 : Math.max(1, Math.round((d + 5) / 0.2)); raw[N * N + p] = k; }
+  const b = deflateRawSync(raw); return {file:'sjo-' + id + '.wasm', hash:id, kind:'sjo', tile:[0, 0], mid, zc, buf:new Uint8Array(b), idx:new Map([['sjo:0:0', [0, b.length, N]]])};
+}
+
+export default function (t){
+  // ---- the lock ----
+  const page = (hostname, hash, ch) => {
+    const el = () => ({style:{}, classList:{add:noop, remove:noop, toggle:noop, contains:() => false}, setAttribute:noop, addEventListener:noop, appendChild:noop, getContext:() => null, dataset:{}});
+    const document = {querySelector:q => ch != null && /meta\[name="?dsb-channel"?\]/.test(q) ? {content:ch} : null, querySelectorAll:() => [], getElementById:() => null, createElement:el, addEventListener:noop, removeEventListener:noop, body:el(), documentElement:el(), head:el(), hidden:false, visibilityState:'visible'};
+    return t.fresh({location:{hash, hostname, search:'', href:'https://' + hostname + '/' + hash}, document}).sjoOpenHere();
+  };
+  // (planEdition, which editions count, has its own test: autonavlaas.test.mjs. A page is a whole core, a second each)
+  t.eq([page('detstorebla.no', '#dybde2'), page('test.detstorebla.no', '#dybde2')], [false, false], 'spillernes bygg er stengt, også på testadressen (/auto/)');
+  t.eq([page('test.detstorebla.no', '#no3d,dybde2&ro0', 'test'), page('127.0.0.1', '#dybde2')], [true, true], 'testutgaven og en egen maskin med #dybde2: åpen');
+  t.eq(page('127.0.0.1', '#dybde22'), false, 'uten akkurat det prøvevalget: som hos spillerne');
+  t.eq(files(SRC).filter(u => /[^A-Za-z]dybde2[^0-9]/.test(readFileSync(u, 'utf8').replace(/\/\/.*$/gm, ''))).map(u => u.href.split('/').pop()), ['01b-mapdata.js'], 'prøvevalget leses ett sted');
+  t.eq(files(SRC).filter(u => /'sjo:0:0'|sjo:0:0/.test(readFileSync(u, 'utf8'))).map(u => u.href.split('/').pop()), ['01b-mapdata.js'], 'og bare leseren åpner et vindu');
+
+  // ---- the reader, on a window with its middle at 500, 500 m (x, z -400 to 1400 m): 10 m of water, land on the chart west of x = 100, a flat
+  // that dries 1.4 m from x = 100 to 200, unsure cells of 3 m from 200 to 300, not charted from 1000 to 1100, and 46 m or more from 1200
+  globalThis.fflate = {inflateSync:b => new Uint8Array(inflateRawSync(b))};
+  const K = t.K, SJO = K.get('SJO'), X = i => -400 + i * 5, zc = 1.4;
+  const cell = i => X(i) < 100 ? [-1.8 * zc, 0] : X(i) < 200 ? [-1.4, 3] : X(i) < 300 ? [3, 2] : X(i) < 1000 ? [10, 1] : X(i) < 1100 ? [null, 4] : X(i) < 1200 ? [30, 1] : [Infinity, 1];
+  const at = (x, z) => ({x:x / 1000, y:z / 1000}), depthOf = (x, z, old) => { const f = K.depthFine(at(x, z)); return f ? K.sjoMix(f, old) : null; };
+  const reset = (...pks) => { SJO.on = true; SJO.list.length = 0; SJO.cell.clear(); SJO.lk = NaN; SJO.ll = null; for (const pk of pks) K.sjoFile(pk); };
+  const keep = {on:SJO.on};
+  try {
+    const A = pack('aaa', [500, 500], zc, cell); reset(A);
+    t.near(depthOf(600, 500, 2), 10, 1e-9, 'innenfor: kartets dybde, uansett hva den gamle var'); t.eq([K.depthFine(at(600, 500)).b, K.depthFine(at(600, 500)).k], [0, 1], 'og ingenting igjen av den gamle, sikker rute');
+    t.near(depthOf(150, 500, 9), -1.4, 1e-9, 'tørrfall: under null'); t.eq(K.depthFine(at(150, 500)).k, 3, 'og koden vet at det tørker');
+    t.near(depthOf(250, 500, 9), 3, 1e-9, 'usikker rute: dybden brukes'); t.eq(K.depthFine(at(250, 500)).k, 2, 'og koden vet at den er usikker (steg 289)');
+    t.near(depthOf(200, 500, 9), 0.8, 1e-9, 'midt mellom to ruter: midt mellom dem');
+    t.near(depthOf(50, 500, 9), -1.8 * zc, 1e-9, 'land på kartet der spillet har vann: kartets kystlinje, middel høyvann');
+    t.near(depthOf(101, 500, 9), -1.4, 1e-9, 'vannet ved landet blandes ikke med landet');
+    // the edge of the window and of what is not charted: no step
+    t.eq(depthOf(-401 - 3, 500, 7), null, 'utenfor: null'); t.eq(K.depthFine(at(600, 1500)), null, 'og sør for vinduet');
+    const line = (x0, x1, z, old, step = 0.5) => { let last = null, big = 0; for (let x = x0; x <= x1; x += step){ const d = depthOf(x, z, old), v = d === null ? old : d; if (last !== null) big = Math.max(big, Math.abs(v - last)); last = v; } return big; };
+    let big = 0, last = null; for (let z = 1360; z <= 1410; z += 0.5){ const d = depthOf(600, z, 4), v = d === null ? 4 : d; if (last !== null) big = Math.max(big, Math.abs(v - last)); last = v; }
+    t.ok(big > 0.01 && big < 0.2, 'over kanten av vinduet: jevnt fra 10 til 4 m, største trinn per halvmeter ' + big.toFixed(3) + ' m');
+    t.near(depthOf(600, 1374, 4), 10, 1e-9, '26 m innenfor kanten: helt kartets');
+    t.ok(line(960, 1140, 500, 4) < 0.6, 'inn i det som ikke er kartlagt og ut igjen: uten trinn (' + line(960, 1140, 500, 4).toFixed(3) + ')'); t.near(depthOf(1050, 500, 4) ?? 4, 4, 1e-9, 'ikke kartlagt: den gamle dybden');
+    t.near(depthOf(1300, 500, 180), 180, 1e-9, '46 m eller dypere: den gamle når den er dypere'); t.near(depthOf(1300, 500, 20), 46, 1e-9, 'og minst 46 m');
+    // two windows over the same water: the nearest middle, and no edge inside the other
+    const B = pack('bbb', [1100, 500], zc, () => [6, 1]); reset(A, B);
+    t.near(depthOf(600, 500, 2), 10, 1e-9, 'to vinduer: det nærmeste gjelder (vest)'); t.near(depthOf(1040, 500, 2), 6, 1e-9, 'og øst'); t.near(depthOf(1395, 500, 2), 6, 1e-9, 'ved kanten av det ene står det andre fullt');
+    // what is asked for: a window that is not in, or let go
+    const C = pack('ccc', [500, 500], zc, () => [5, 1]), buf = C.buf; C.buf = null; reset(C); t.eq(K.depthFine(at(600, 500)), null, 'et vindu som ikke er kommet: null, aldri en feil');
+    C.buf = buf; SJO.lk = NaN; t.near(depthOf(600, 500, 2), 5, 1e-9, 'og kommet'); C.win = null; SJO.lk = NaN; t.near(depthOf(600, 500, 2), 5, 1e-9, 'pakket ut igjen når det er sluppet');
+    C.buf = null; t.eq([K.sjoReady(C), K.sjoReady(Object.assign(C, {bad:Date.now()}))], [false, true], 'spillet venter på et vindu som er på vei, og ikke på et som ikke kom');
+    SJO.on = false; reset(A); SJO.on = false; SJO.lk = NaN; t.eq([K.depthFine(at(600, 500)), K.sjoIn(0, 0, 1, 1).length, K.sjoVer(0, 0, 500, 500)], [null, 0, ''], 'prøvevalget av: null, og ingen vinduer');
+
+    // ---- the readers over it ----
+    const was = Object.fromEntries(['isLand', 'mapSimAt', 'depthHas', 'offDepth', 'inHarbour'].map(k => [k, K.get(k)]));
+    try {
+      K.set('isLand', p => p.x < 0.1); K.set('mapSimAt', () => false); K.set('offDepth', () => 2); K.set('inHarbour', p => p.y < 0.6);
+      const get = x => [K.depthF(at(x, 500)), K.depthNav(at(x, 500))], HD = K.get('HARB_DRAFT');
+      const off = [50, 150, 250, 600, 1050].map(get);
+      t.eq(off, [[0, 0], ...[1, 2, 3, 4].map(() => [2, HD])], 'av: depthF og depthNav som før (havna regnet som mudret)'); t.eq([K.harbDeep(at(600, 500)), K.harbDeep(at(600, 700))], [true, false], 'av: harbDeep er inHarbour');
+      reset(A);
+      t.eq(get(50), [0, 0], 'spillets land er land også der kartet er med'); for (const [x, d] of [[150, -1.4], [250, 3], [600, 10]]){ const g = get(x); t.near(g[0], d, 1e-9, 'på: depthF ' + d + ' m'); t.near(g[1], d, 1e-9, 'på: depthNav det samme, ingen mudring'); }
+      t.eq(get(1050), [2, HD], 'på, men ikke kartlagt: som før'); t.eq([K.harbDeep(at(600, 500)), K.harbDeep(at(1050, 500)), K.harbDeep(at(600, 700))], [false, true, false], 'harbDeep: bare der kartet ikke gjelder');
+      t.eq([K.depthShort(at(250, 500), 3.5), K.depthShort(at(600, 500), 3.5), K.depthShort(at(1050, 500), 9)], [true, false, false], 'depthShort: tre meter i havna er for grunt for tre og en halv der kartet gjelder, aldri i vannet spillet regner som gravd');
+      SJO.on = false; t.eq(K.depthShort(at(250, 500), 9), false, 'av: aldri for grunt i havna'); SJO.on = true;
+      t.eq([K.depthSound(at(150, 500), 5) >= 0, K.depthSound(at(600, 500), 5) > 9], [true, true], 'ekkoloddet: aldri under null');
+      t.near(K.depthOld(at(600, 500)), 2, 1e-9, 'depthOld: dybden uten laget'); t.eq(SJO.on, true, 'og laget er på etterpå');
+      // Autonav's worker: a tile over the edge of the window, against depthNav cell by cell
+      const cut = K.sjoCut(0, 1000, 500, 1500), o = {a:0, b:1, c:0, k:0}; let worst = 0, nIn = 0;
+      for (let x = 101; x < 500; x += 7) for (let z = 1; z < 500; z += 11){ const f = K.depthFineM(x, 1000 + z), v = f ? K.sjoMix(f, 2) : 2, w = K.sjoRead(cut, x, z, o) ? K.sjoMix(o, 2) : 2; worst = Math.max(worst, Math.abs(v - w)); if (f) nIn++; }
+      t.ok(nIn > 1000 && worst < 1e-9, 'utsnittet til bakgrunnstråden gir samme dybde som leseren (' + nIn + ' punkter, største forskjell ' + worst + ')');
+      t.ok(K.farbFieldVer(2, 0, 0) !== K.farbFieldVer(2, 40, 40), 'en flis som har et vindu over seg, bygges om når det kommer; en langt unna ikke');
+    } finally { for (const k in was) K.set(k, was[k]); }
+  } finally { reset(); SJO.on = keep.on; }
+}

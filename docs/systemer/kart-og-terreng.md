@@ -490,6 +490,26 @@ Planen og målingene: `docs/planer/dtm-detaljkart.md` («D1 bygd», «D2 bygd»)
   - Ingen `MAPD.miss` og ingen sidefeil.
 - **Tester:** `tests/unit/dtm.test.mjs` leser en ekte pakke (`tests/unit/dtm-85-35.fasit.wasm`, blokk 85,35 ved Malangen) og får de samme planene som `dtm.py` (SHA-256), og `tests/dtmtest.py` sjekker hvem som henter. `tests/dtmbake.py` dekker bakingen.
 
+## 4.6h Pakkeslaget `sjo`: sjøkartets egne dybder ved havnene (DY2, steg 288, 23.12.2026)
+
+**Bare med prøvevalget `#dybde2`**, i testutgaven og på egen maskin (`sjoOpenHere`, samme lås som `#autonav2`). Hos spillerne er alt som før, og ingen fil hentes. Planen og tallene: `docs/planer/dybde-naer-land.md`.
+
+- **Filene:** ett vindu på 1,8 × 1,8 km for hver havn og hvert handelssted (370), 360 × 360 ruter på 5 m, 9–65 kB hver. Laget av `tools/map/sjokart.py` (steg 287), pinnet i `tools/map/kart-release.json` (`sjokart`), hentet av `tools/map/release.py` og lagt i manifestet av `tools/map/game.py` (`KYST_SJO=0` lar dem være). En byte dybde under sjøkartnull (20 cm trinn, negativt er tørrfall) og en byte om hvor sikker ruta er: 1 sikker, 2 usikker, 3 tørrfall, 4 ikke kartlagt.
+- **Lasteren** (`core/01b-mapdata.js`, `SJO`): vinduene innen 3 km fra båten er en del av `mapSimPacks`, så klokka og Autonav venter på dem. Kommer et vindu ikke, spiller spillet videre med dybden det hadde, og prøver igjen etter et minutt. Høyst 40 vinduer ligger pakket ut (260 kB hvert).
+- **Én leser:** `depthFine(p)` (og `depthFineM(x, z)` i meter) gir `{a, b, c, k}` eller `null`, og `sjoMix(o, d)` legger det på dybden `d` spillet hadde: `a + b·d + c·max(46, d)`. `b` er andelen av den gamle dybden: 0 inne i vinduet, og opp mot 1 de siste 25 m mot kanten og mot ruter som ikke er kartlagt. `c` er andelen der kartet bare sier 46 m eller dypere, og der gjelder den gamle dybden, aldri grunnere enn 46 m. Ingen leser fila selv (`tests/unit/dybdefin.test.mjs` vokter det).
+
+| Hvem | Med laget |
+|---|---|
+| `depthF` | laget i stedet for 50 m-modellen, uten gulvet på 0,8 m. **Kan være negativ** (tørt ved laveste lavvann). Bassengene (`unitDredge`, `siteDredge`) gjelder fortsatt i lomma foran kaia |
+| `depthNav` (ekkoloddet, båtmodellen, kjølen) | det samme: havna er ikke lenger regnet som mudret til `HARB_DRAFT` |
+| `depthSound` (ekkoloddet) | dybden med tidevannet, aldri under 0 (uten laget: aldri under 0,8 m) |
+| `harbDeep`, `depthShort` | «regnes havna som dyp nok her?»: `inHarbour`, men ikke der laget gjelder. Grunnstøtingen (`groundCheck`, `legHazard`), den gamle Autonav og driftsplanen spør den, så de ser grunnene i havna også |
+| `farbDepth` og feltet i workeren (Autonav 2.0) | det samme, uten den antatte fjæra (`farbShoreG`). Workeren får utsnittet av vinduene i jobben (`sjoCut`) og bruker samme leser (`sjoRead`). `farbFieldVer` teller vinduene over flisa, så bare den flisa bygges om når et vindu kommer |
+| 3D (`terrRaw`, `sjoBed`) | bunnen er laget, ikke rampen `COAST3`. Land og kystlinja er spillets som før. Fjæreteksturen (`lmSjo`) og kuttet i terrenget følger med, og nettene over vinduet bygges om når det kommer (`staleOver`) |
+
+- **Plassene til rorbuene og naustet** (`naustWay`) regner fortsatt havnevannet som dypt nok. De tas i steg 289 sammen med kaiene.
+- **Tester:** `tests/unit/dybdefin.test.mjs` (leseren over et lite vindu) og `tests/dybde2test.py` (1 749 punkter ved sju havner gjennom `depthF`, `depthNav`, `farbDepth`, workeren og 3D-bunnen; `av` skriver tallene uten laget, til å holde mot et annet bygg).
+
 ## 4.19 Vektorkysten gjelder (04.10.2026)
 
 Jonas: «Jeg vil ha bort det som er i magenta», og vannlinja skal være nøyaktig nok til at skjær og moloer stemmer. Fra nå er vektorkysten (`coast2`) fasiten for land og sjø i hele spillet, ikke 25 m-masken.

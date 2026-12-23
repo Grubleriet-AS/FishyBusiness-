@@ -26,7 +26,7 @@ function plan2LegOk(o, a, ap, b, bp){
   const L = o.legs[drLK(a, ap, b, bp)]; if (!L || L.none) return false;
   const pts = [a].concat((L.w || []).map(q => ({x:q[0], y:q[1]})), [b]), tl = plan2TideMin();
   for (let i = 1; i < pts.length; i++){ const p0 = pts[i - 1], p1 = pts[i], d = dist(p0, p1), n = Math.max(1, Math.ceil(d / 0.005));
-    for (let j = 1; j <= n; j++){ const p = {x:p0.x + (p1.x - p0.x) * j / n, y:p0.y + (p1.y - p0.y) * j / n}; try { if (inHarbour(p)) continue; if (isLand(p) || ((j & 3) === 0 || j === n) && depthF(p) + tl < BOAT.draft) return false; } catch (e){ return false; } } }
+    for (let j = 1; j <= n; j++){ const p = {x:p0.x + (p1.x - p0.x) * j / n, y:p0.y + (p1.y - p0.y) * j / n}; try { if (inHarbour(p)){ if (((j & 3) === 0 || j === n) && depthShort(p, BOAT.draft - tl)) return false; continue; } if (isLand(p) || ((j & 3) === 0 || j === n) && depthF(p) + tl < BOAT.draft) return false; } catch (e){ return false; } } }
   return true;
 }
 // ---- is the plan being made? o.building is saved with the state, so a page closed or reloaded while a plan was being made came back
