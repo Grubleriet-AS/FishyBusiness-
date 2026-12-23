@@ -45,7 +45,11 @@ MEASURE = r"""async ([X, Z, on]) => {
       for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++){ const x = (fx * F2.N + i + a + 0.5) * c, z = (fz * F2.N + j + b + 0.5) * c; if (on){ const f = fine(x, z); if (!f || f.b > 0) lay = false; } if (isLand({x:x / 1000, y:z / 1000})) lay = false; v = Math.min(v, farbDepth(x, z)); }
       if (!lay || (Y.m && Y.m[j * F2.N + i] !== 255)) continue; m++; const got = Y.z[j * F2.N + i] / F2.zs, want = Math.max(0, Math.min(12.7, v)); if (v <= 0) dry++; w = Math.max(w, Math.abs(got - want)); }
     return {built:!!(Y && Y.z), n:m, worst:+w.toFixed(3), dry, sum:h, here:!(FARB.F.worker)}; };
-  R.field = await field(false); if (on){ R.lat = await field(true); FARB.F.lattice = false; FARB.F.fld.clear(); }
+  R.field = await field(false); if (on){ R.lat = await field(true);
+    // what that lattice holds: the bed before the windows and before anything is dredged, for the worker mixes the first in and dredges after
+    const c = 2, T = FARB.F.N * c, x0 = Math.floor(X / T) * T, z0 = Math.floor(Z / T) * T, J = await farbRunA(farbFieldJob(c, x0 / T, z0 / T)), q = J && J.dep; let w = 0, m = 0, dug = 0;
+    if (q) for (let k = 0; k < q.v.length; k++){ if (q.v[k] < 0) continue; const p = {x:(x0 + (k % q.n) * q.step) / 1000, y:(z0 + Math.floor(k / q.n) * q.step) / 1000}, bed = Math.max(0.8, tileDepth(p, depthWater(p))); m++; w = Math.max(w, Math.abs(q.v[k] - bed)); if (depthOld(p) > bed + 0.1) dug++; }
+    R.bed = {n:m, dug, worst:+w.toFixed(4)}; FARB.F.lattice = false; FARB.F.fld.clear(); }
   // over the window's edge, half a metre at a time, in the four readers: the greatest step beside what the bed itself has
   if (on){ let big = 0, n = 0; const lines = [[X - 850, Z, 1, 0], [X + 850, Z, 1, 0], [X, Z - 850, 0, 1], [X, Z + 850, 0, 1]];
     for (const [x0, z0, ux, uz] of lines) for (const off of [-300, 0, 300]){ let last = null; for (let q = -65; q <= 65; q += 0.5){ const x = x0 + ux * q + uz * off, z = z0 + uz * q + ux * off, f = fine(x, z), b = f ? f.b : 1; if (last !== null){ big = Math.max(big, Math.abs(b - last)); n++; } last = b; } }
@@ -91,6 +95,7 @@ async def main():
         check(all(r['dG'] <= 0.3 for r in on.values()), 'på: bunnen i 3D høyst 0,3 m fra depthF (' + ', '.join(str(r['dG']) for r in on.values()) + '; ' + str(sum(r['built'] for r in on.values())) + ' punkter inntil et anlegg er ikke med)')
         check(all(r['field']['built'] and r['field']['n'] > 50 and r['field']['worst'] <= 0.051 for r in on.values()), 'på: bakgrunnstråden har samme dybde (' + ', '.join(f"{r['field']['n']}: {r['field']['worst']}" for r in on.values()) + ')')
         check(all(r['lat']['built'] and r['lat']['n'] > 50 and r['lat']['worst'] <= 0.051 for r in on.values()) and any(r['lat']['dry'] for r in on.values()), 'på: og der flisa bygges fra et rutenett i stedet for dybdelagets celler (' + ', '.join(f"{r['lat']['n']}: {r['lat']['worst']}, {r['lat']['dry']} tørre" for r in on.values()) + ')')
+        check(all(r['bed']['n'] > 100 and r['bed']['worst'] < 1e-4 for r in on.values()) and any(r['bed']['dug'] for r in on.values()), 'på: rutenettet har bunnen før noe er mudret (' + ', '.join(f"{r['bed']['n']}, {r['bed']['dug']} mudret: {r['bed']['worst']}" for r in on.values()) + ')')
         check(all(r['edgeStep'] <= 0.021 for r in on.values()), 'på: over kanten av vinduet går laget jevnt ut, høyst 2 prosent per halvmeter (' + ', '.join(str(r['edgeStep']) for r in on.values()) + ')')
         check(all(r['shore']['n'] > 50000 and not r['shore']['bad'] for r in on.values()) and any(r['shore']['two'] > 10000 for r in on.values()), 'på: strandteksturen i 3D har samme dybde som leseren, også under to vinduer (' + ', '.join(f"{r['shore']['n']} ruter, {r['shore']['two']} under to: {r['shore']['worst']} m, {r['shore']['bad']} feil" for r in on.values()) + ')')
         check(all(r['shoal'][:2] == [0, 0] and all(a < b for a, b in zip(r['shoal'][1:], r['shoal'][2:])) for r in on.values()), 'på: dønningen kommer inn over det som tørker, det er ikke land (' + ' '.join(str(v) for v in r['shoal']) + ' s)')

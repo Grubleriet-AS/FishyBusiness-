@@ -32,7 +32,7 @@ function unitsAt(x, z){
 // (first the chart's own depths, where a window of them holds: depthFine, 01b-mapdata.js, steg 288. Here because every depth goes through
 // here (depthF, 03-simulation.js); then the units' basins, which stay until the quays are moved to where there is water, steg 289. d is
 // over 0 for all water without the layer; with it, under 0 is what dries at the lowest tide)
-function unitDredge(p, d){
+function unitDredge(p, d){ if (SJO.bed) return d;
   const x = p.x * 1000, z = p.y * 1000, f = d > 0 && SJO.on ? depthFineM(x, z) : null; if (f) d = sjoMix(f, d) || -1e-9;   // (never 0: that is land)
   for (const U of unitsAt(x, z)){
     const R = U.y ? 200 : 100; if (Math.abs(x - U.o[0]) > R || Math.abs(z - U.o[1]) > R) continue;
@@ -146,6 +146,8 @@ function siteOut(s){
 const HARB_DRAFT = Math.max(...Object.values(VESSELS).filter(V => (V.len || 0) <= 40).map(V => V.draft || 0)) + 0.5;
 // The depth without the chart's own windows: what they go over into at their edge, and where they only say «46 m or more»
 function depthOld(p){ const on = SJO.on; SJO.on = false; try { return depthF(p); } finally { SJO.on = on; } }
+// and that before anything is dredged (what unitDredge is given): what Autonav's worker mixes the windows with, to dredge after, as here (17-farbar.js farbFieldJob)
+function depthBed(p){ SJO.bed = true; try { return depthF(p); } finally { SJO.bed = false; } }
 // (not where the chart's own depths hold, steg 288; at the edge of a window one goes over into the other as in depthFine)
 function depthNav(p){ const d = depthF(p); if (!(d > 0 || d < 0) || d >= HARB_DRAFT || !inHarbour(p)) return d; const f = depthFine(p); return f ? d + (HARB_DRAFT - d) * f.b : HARB_DRAFT; }
 // the sounder's depth (m): the water over the bottom now, never under 0; without the chart's own depths never under the 0,8 m they have
@@ -155,7 +157,7 @@ const depthSound = (p, H) => Math.max(SJO.on ? 0 : 0.8, depthNav(p) + tideCD(H))
 function siteCandidates(x, z, span = 0){
   return rorbuIn((x - 700) / 1000, (z - 700) / 1000, (x + span + 700) / 1000, (z + span + 700) / 1000);
 }
-function siteDredge(p, d){
+function siteDredge(p, d){ if (SJO.bed) return d;
   const want = SITE_DRAFT + 0.5; if (!(d > 0 || d < 0) || d >= want) return d;   // (0: land; under 0: dries at the lowest tide, only with the chart's own depths)
   const x = p.x * 1000, z = p.y * 1000, one = s => { const e = sitePockE(s, x, z); if (e < Infinity) d = Math.max(d, want - SITE_POCK.slope * e); };
   if (typeof S !== 'undefined' && S && S.naust) one(S.naust);

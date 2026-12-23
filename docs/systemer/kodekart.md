@@ -1629,7 +1629,7 @@ the fish tubs (docs/planer/fiskekar-dekk.md, Jonas 04.11.2026)
   - 59 `tubPack(dims, spec, seed)`
   - 92 `karRefund()`
 
-## `src/js/core/07-harbours.js` (763 linjer)
+## `src/js/core/07-harbours.js` (765 linjer)
 
 harbours: quays, berths and mooring
 
@@ -1642,57 +1642,58 @@ harbours: quays, berths and mooring
   - 120 `sitePockE(s, x, z)`
   - 131 `siteOut(s)`
   - 148 `depthOld(p)`
-  - 150 `depthNav(p)`
-  - 155 `siteCandidates(x, z, span = 0)`
-  - 158 `siteDredge(p, d)`
-- **165** L1 (01.11.2026; Jonas: «Båtene skal benytte seg av de ekte kaiene vi har laget modeller av og som vi har plassert rundt om i
-  - 173 `quayReal(f)`
-  - 188 `faceReserved(f)`
-  - 202 `quayFree(f)`
-  - 220 `quayOut(f, a, L, all, wet)`
-  - 240 `hullDry(p, hd, L, B)`
-  - 245 `npcBerths(group, p, boats, R = 0.6)`
-  - 285 `apprClr(q)`
-  - 286 `clearLine(a, b)`
-  - 289 `quayLand(q)`
-  - 290 `quayLandLine(a, b)`
-  - 297 `quayLandLeg(a, b)`
-  - 311 `approachPath(pt)`
-  - 368 `exitWps(pt, to)`
-  - 369 `entryWps(pt, from)`
-  - 384 `berthPose(pid, type, kind = 'main')`
-- **418** the way in to a berth and out of it (the user's list 04.10.2026: «legge til og fra kai uten å gå gjennom landmasse og
-  - 428 `berthBlocked(p, m = 2, bk = 0)`
-  - 435 `berthClear(a, b, m, bk = 0)`
-  - 438 `berthPath(from, bp, mm)`
-  - 442 `berthPath0(from, bp, mm)`
-- **485** landing the catch
-  - 508 `landFreeze()`
-  - 514 `landPlan(type, kg, hold)`
-  - 533 `landState(L, t)`
-  - 542 `mottakOpen(H)`
-  - 544 `mottakNext(H)`
-  - 548 `mottakWhen(H, no, from)`
-- **554** The queue at the plant (docs/planer/etter-tonys-test.md K1–K4, K6; Jonas 07.11.2026, V2 A and V3 A)
-  - 568 `landSlots(pt)`
-  - 569 `landQueueOn()`
-  - 571 `landQueueAsk(force)`
-  - 591 `landQueueGo()`
-  - 598 `landQueueEnd()`
-  - 604 `landLook(pts)`
-  - 610 `startLanding(ops)`
-  - 624 `landStart(pt, lp, kg, ops)`
-  - 636 `finishLanding()`
-  - 645 `iceChute(kg)`
-- **647** the bunker quay: moving along the harbour and filling fuel
-  - 660 `quayPos(b)`
-  - 675 `portBusy(b)`
-  - 676 `startShift(to, after)`
-  - 686 `startFueling(ops)`
-  - 699 `quayMinute()`
-  - 716 `buyIce(kg, free)`
-- **726** the tackle shop on the quay, in every harbour: hand jig, ice and halibut gear
-  - 732 `shopBuy(k, kg, free)`
+  - 150 `depthBed(p)`
+  - 152 `depthNav(p)`
+  - 157 `siteCandidates(x, z, span = 0)`
+  - 160 `siteDredge(p, d)`
+- **167** L1 (01.11.2026; Jonas: «Båtene skal benytte seg av de ekte kaiene vi har laget modeller av og som vi har plassert rundt om i
+  - 175 `quayReal(f)`
+  - 190 `faceReserved(f)`
+  - 204 `quayFree(f)`
+  - 222 `quayOut(f, a, L, all, wet)`
+  - 242 `hullDry(p, hd, L, B)`
+  - 247 `npcBerths(group, p, boats, R = 0.6)`
+  - 287 `apprClr(q)`
+  - 288 `clearLine(a, b)`
+  - 291 `quayLand(q)`
+  - 292 `quayLandLine(a, b)`
+  - 299 `quayLandLeg(a, b)`
+  - 313 `approachPath(pt)`
+  - 370 `exitWps(pt, to)`
+  - 371 `entryWps(pt, from)`
+  - 386 `berthPose(pid, type, kind = 'main')`
+- **420** the way in to a berth and out of it (the user's list 04.10.2026: «legge til og fra kai uten å gå gjennom landmasse og
+  - 430 `berthBlocked(p, m = 2, bk = 0)`
+  - 437 `berthClear(a, b, m, bk = 0)`
+  - 440 `berthPath(from, bp, mm)`
+  - 444 `berthPath0(from, bp, mm)`
+- **487** landing the catch
+  - 510 `landFreeze()`
+  - 516 `landPlan(type, kg, hold)`
+  - 535 `landState(L, t)`
+  - 544 `mottakOpen(H)`
+  - 546 `mottakNext(H)`
+  - 550 `mottakWhen(H, no, from)`
+- **556** The queue at the plant (docs/planer/etter-tonys-test.md K1–K4, K6; Jonas 07.11.2026, V2 A and V3 A)
+  - 570 `landSlots(pt)`
+  - 571 `landQueueOn()`
+  - 573 `landQueueAsk(force)`
+  - 593 `landQueueGo()`
+  - 600 `landQueueEnd()`
+  - 606 `landLook(pts)`
+  - 612 `startLanding(ops)`
+  - 626 `landStart(pt, lp, kg, ops)`
+  - 638 `finishLanding()`
+  - 647 `iceChute(kg)`
+- **649** the bunker quay: moving along the harbour and filling fuel
+  - 662 `quayPos(b)`
+  - 677 `portBusy(b)`
+  - 678 `startShift(to, after)`
+  - 688 `startFueling(ops)`
+  - 701 `quayMinute()`
+  - 718 `buyIce(kg, free)`
+- **728** the tackle shop on the quay, in every harbour: hand jig, ice and halibut gear
+  - 734 `shopBuy(k, kg, free)`
 
 ## `src/js/core/07c-naust.js` (271 linjer)
 

@@ -808,13 +808,13 @@ function* farbFieldJob(cell, fx, fz){ const F = FARB.F, N = F.N, Tf = N * cell, 
   // the chart's depth: its own cells for the worker (farbDepthJobG); where that cannot be, on a lattice here (under 0 on land),
   // twice as close where a harbour's pockets or a naust's or a rorbu's berth lie (the dredged ramps meet the chart's depth in
   // valleys a lattice of 12.5 m stepped over). With a window of the chart's own depths over the tile (fw, steg 288) the lattice has
-  // the depth without them, and what dredges goes along (dg): the worker reads the window at every cell and then dredges, as in
+  // the depth without them and before anything is dredged (depthBed), and what dredges goes along (dg): the worker reads the window at every cell and then dredges, as in
   // unitDredge, for a lattice of the depths with it in had what dries (under 0) for land and stepped over the shoals between its points
   F.at = 'dybde'; let dr = null, dep = null; const fw = SJO.on ? sjoCut(x0, z0, x0 + Tf, z0 + Tf) : null;
   if (co && DEPTH && !(F.lattice)) try { if (mapSimAt({x:cx / 1000, y:cz / 1000})) dr = yield* farbDepthJobG(x0, z0, Tf); } catch (e){ dr = null; }
   if (!dr){ let fine = PK.length > 0; if (!fine) try { fine = siteCandidates(x0, z0, Tf).some(Rb => Rb.site) || !!(S && S.naust && S.naust.o && Math.abs(S.naust.o[0] - cx) < Tf && Math.abs(S.naust.o[1] - cz) < Tf); } catch (e){}
     let dg = null; if (fw && fw.length) try { dg = yield* farbDredgeG(x0, z0, Tf); } catch (e){ return null; }   // (the geometry answers there)
-    const nl = fine ? F.lat * 2 : F.lat, ln = nl + 1, step = Tf / nl, v = new Float32Array(ln * ln), raw = dg ? (x, z) => { try { return depthOld({x:x / 1000, y:z / 1000}); } catch (e){ return NaN; } } : farbDepthRaw;
+    const nl = fine ? F.lat * 2 : F.lat, ln = nl + 1, step = Tf / nl, v = new Float32Array(ln * ln), raw = dg ? (x, z) => { try { return depthBed({x:x / 1000, y:z / 1000}); } catch (e){ return NaN; } } : farbDepthRaw;
     for (let j = 0; j < ln; j++) for (let i = 0; i < ln; i++){ const x = x0 + i * step, z = z0 + j * step, l = farbLand(x, z); v[j * ln + i] = l !== l ? NaN : l ? -1 : raw(x, z); yield; }
     dep = {n:ln, step, v, dg}; }
   F.at = 'pakking'; yield; const eoA = yield* farbPackG(eo), ecA = ec ? yield* farbPackG(ec) : null, thA = yield* farbPackG(th);

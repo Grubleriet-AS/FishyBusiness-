@@ -364,7 +364,7 @@ function simAreaReady(){
 //     and k, how sure: 0 land on the chart, 1 sure, 2 unsure (the chart says only a wide interval there), 3 dries, 4 not charted. When
 //     a window is unpacked, k's byte also gets, in cells up to 5, how far in the cell lies from the window's edge and from what is
 //     not charted (bits 3-5), and how far from a depth under 46 m (bits 6-7, up to 3), so the reader blends without looking round.
-const SJO = {on:false, N:360, C:5, H:0.9, R:3, wait:60000, max:40, list:[], cell:new Map(), ver:0, use:0, lk:NaN, ll:null};
+const SJO = {on:false, bed:false, N:360, C:5, H:0.9, R:3, wait:60000, max:40, list:[], cell:new Map(), ver:0, use:0, lk:NaN, ll:null};
 // whether the try-out is on here: the word in the address, in the test edition or on a developer's own machine
 function sjoOpenHere(){ try { return typeof location !== 'undefined' && /[#&,]dybde2\b/.test(location.hash) && planEdition(location.hostname, planChannel()); } catch (e){ return false; } }
 const sjoKey = (kx, kz) => kx * 65536 + kz;

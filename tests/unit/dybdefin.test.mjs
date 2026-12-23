@@ -112,7 +112,15 @@ export default function (t){
         r = K.farbFieldBuild(job(90, 800, lat(-1.4))); t.eq(z(r, 40, 61), 0, 'også når rutenettet selv sier at det tørker');
         r = K.farbFieldBuild(job(110, 800, lat(2, dg({hb:Float32Array.from([40, 61, 30])})))); t.eq(z(r, 40, 61), 0, 'ingen mudret havn der kartet gjelder');
         r = K.farbFieldBuild(job(110, 800, lat(2, dg({st:Float32Array.from([30, 60, 1, 0, 0])})))); t.near(z(r, 30, 66), 3.5, 0.051, 'men plassen foran naustet er gravd ut også over det som tørker');
-        r = K.farbFieldBuild(job(1500, 800, lat(2, dg({hb:Float32Array.from([40, 61, 30])})))); t.eq([K.sjoCut(1500, 800, 1620, 920).length, z(r, 40, 61)], [0, Math.min(HD, 12.7)].map(v => +v.toFixed(2)), 'uten vindu: havna er mudret som før'); }
+        r = K.farbFieldBuild(job(1500, 800, lat(2, dg({hb:Float32Array.from([40, 61, 30])})))); t.eq([K.sjoCut(1500, 800, 1620, 920).length, z(r, 40, 61)], [0, Math.min(HD, 12.7)].map(v => +v.toFixed(2)), 'uten vindu: havna er mudret som før');
+        // over the window's edge, where a berth is dredged: mixed first and dredged after, as unitDredge and siteDredge do (Codex' fourth check:
+        // 8.8 m where it is 8, for the lattice had the dredged depth). Father's naust with its face at 600, 1385, the window out at z = 1400
+        const S0 = K.get('S'), P0 = K.get('PCELL'); try { K.set('PCELL', new Map()); K.set('S', {naust:{o:[600, 1385], u:[1, 0]}}); const x0 = 540, z0 = 1330, W = K.get('SITE_DRAFT') + 0.5;
+          t.near(K.depthOld(at(600, 1390)), W, 1e-9, 'depthOld: plassen foran naustet er gravd ut'); t.eq([K.depthBed(at(600, 1390)), SJO.bed, SJO.on], [2, false, true], 'depthBed: bunnen før det graves, uten laget');
+          const G = K.get('farbDredgeG')(x0, z0, 120); let q = G.next(); while (!q.done) q = G.next(); const v = new Float32Array(3721); for (let k = 0; k < 3721; k++) v[k] = K.depthBed(at(x0 + (k % 61) * 2, z0 + Math.floor(k / 61) * 2));
+          r = K.farbFieldBuild(job(x0, z0, {n:61, step:2, v, dg:q.value})); let far = 0, n = 0, mid = 0; const dN = (i, j) => K.depthNav(at(x0 + i * 2 + 1, z0 + j * 2 + 1));
+          for (let j = 1; j < 59; j++) for (let i = 1; i < 59; i++){ let m = Infinity; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) m = Math.min(m, dN(i + a, j + b)); far = Math.max(far, Math.abs(r.z[j * 60 + i] / 20 - Math.min(12.7, m))); n++; const f = K.depthFineM(x0 + i * 2 + 1, z0 + j * 2 + 1); if (f && f.b > 0.1 && f.b < 0.9 && Math.abs(i - 30) < 6 && j > 28) mid++; }
+          t.ok(mid > 50 && far <= 0.051, 'feltet over kanten av vinduet er depthNav, også der det er gravd (' + n + ' ruter, ' + mid + ' i overgangen: ' + far.toFixed(3) + ' m)'); } finally { K.set('S', S0); K.set('PCELL', P0); } }
       t.ok(K.farbFieldVer(2, 0, 0) !== K.farbFieldVer(2, 40, 40), 'en flis som har et vindu over seg, bygges om når det kommer; en langt unna ikke');
     } finally { for (const k in was) K.set(k, was[k]); }
   } finally { reset(); SJO.on = keep.on; }
