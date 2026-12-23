@@ -59,7 +59,8 @@ async def main():
               'the bank lends no more: the fleet with the new boat, 80 % of it, the debt after and what is missing, and that paying down with your own money does not help', r4)
         # a debt over the limit already (the kontroll 01.12.2026): what is missing is the less of the two ways, here what makes the loan
         # needless, and with that much more in the account deal() says yes
-        await pg.evaluate("(() => { S.loan.bal = 6e7; })()"); await pg.evaluate(SHEET, [29e6, 'kyst21', 'h20', True])
+        # (the money is 1 095 000 kr short of the boat with the right, reckoned from the price: a right follows the year's quota, steg 298)
+        await pg.evaluate("(() => { S.loan.bal = 6e7; })()"); await pg.evaluate(SHEET, [await pg.evaluate("(() => { const O = LIC_OFFERS.find(o => o.k === 'h20'); return VESSELS[O.ves].price + licValue(O) - 1.095e6; })()"), 'kyst21', 'h20', True])
         r4c = await pg.evaluate("""(() => { const O = LIC_OFFERS.find(o => o.k === 'h20'), price = VESSELS[O.ves].price + licValue(O), x = deal(price, 0, innOK());
           const fv = S.fleet.reduce((a, v) => a + vesselValue(v), 0) + price, after = debt() + x.loanNeed, lim = fv * 0.8 + (x.inn ? price * INN : 0), m = Math.ceil(Math.min(after - lim, x.loanNeed - 5000) / 1000) * 1000;
           const E = [...document.querySelectorAll('#drawerBody [data-capdetail]')], t = E.length ? E[E.length - 1].textContent : ''; const c0 = S.cash; S.cash = c0 + m; const y = deal(price, 0, innOK()); S.cash = c0;

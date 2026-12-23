@@ -305,8 +305,8 @@ const BAIT_OWN = ['sei', 'makrell', 'sild'], BAIT_Q = {sei:1, makrell:1};
 function baitOwnRoom(sp){ if (!BAIT_Q[sp]) return Infinity; const acc = access(), q = quotaState();
   if (sp === 'makrell') return Math.max(0, makLimit(acc) - (q.makrell || 0));
   if (acc === 'none') return 0;
-  if (acc === 'lukket'){ const L = licQ(S.lic, S.t / 60).sei; if (L && isFinite(L[0])) return Math.max(0, L[0] - (q.sei || 0)); return S.lic.hav ? 0 : Infinity; }
-  return Infinity; }
+  if (acc === 'lukket'){ const L = licQ(S.lic, S.t / 60).sei; if (L && isFinite(L[0])) return sorSei() + Math.max(0, L[0] - (q.sei || 0)); return S.lic.hav ? 0 : Infinity; }
+  return sorSei() + Math.max(0, openSeiMax() - (q.sei || 0)); }   // (the open group's 30 t from 2027; steg 298)
 const baitF = (k, sp) => { const B = BAITS[k]; return !B ? 1 : B.f[sp] != null ? B.f[sp] : B.d; };
 // what the jig takes of a species against the plain jig (1), as fish() counts it (core/05-vessels.js): the species' own jig factor (SPECIES.jig:
 // the Greenland halibut next to none) times the halibut pilk's pull (targetF: halibut much more, the rest a fifth, nothing in the closed
@@ -331,9 +331,10 @@ function baitPick(pg, kg){ const B = baitOf(pg), pref = pg.baitPref || 'makrell'
 function baitFromHold(sp, kg){
   const b = S.boat, pg = S.pgear; if (!BAIT_OWN.includes(sp) || b.land) return 0;
   kg = Math.min(kg, baitOwnRoom(sp)); if (!(kg > 0)) return 0;   // (over the quota it cannot become bait)
+  const so = sp === 'sei' ? sorSei() : 0;   // (from south of 62° N: used first, and on no quota here)
   let left = kg; for (let i = S.hold.length - 1; i >= 0 && left > 0.01; i--){ const x = S.hold[i]; if (x.sp !== sp) continue; const t = Math.min(x.kg, left), fr = t / x.kg; x.kg -= t; x.n = Math.max(0, Math.round(x.n * (1 - fr))); left -= t; if (x.kg < 0.01) S.hold.splice(i, 1); }
-  const got = kg - left; if (got <= 0) return 0; baitOf(pg)[sp] = (baitOf(pg)[sp] || 0) + got; if (BAIT_Q[sp]){ const q = quotaState(); q[sp] = (q[sp] || 0) + got; }
-  log('Tok ' + fmt(got, 0) + ' kg ' + SPECIES[sp].no.toLowerCase() + ' fra lasten til agn' + (BAIT_Q[sp] ? ' (teller på kvoten).' : '.'), 'Took ' + fmt(got, 0) + ' kg of ' + SPECIES[sp].en.toLowerCase() + ' from the hold for bait' + (BAIT_Q[sp] ? ' (counted on the quota).' : '.'));
+  const got = kg - left; if (got <= 0) return 0; baitOf(pg)[sp] = (baitOf(pg)[sp] || 0) + got; const onQ = BAIT_Q[sp] ? got - Math.min(got, so) : 0; sorSeiOff(got - onQ); if (onQ > 0){ const q = quotaState(); q[sp] = (q[sp] || 0) + onQ; }
+  log('Tok ' + fmt(got, 0) + ' kg ' + SPECIES[sp].no.toLowerCase() + ' fra lasten til agn' + (onQ > 0 ? ' (teller på kvoten).' : '.'), 'Took ' + fmt(got, 0) + ' kg of ' + SPECIES[sp].en.toLowerCase() + ' from the hold for bait' + (onQ > 0 ? ' (counted on the quota).' : '.'));
   return got;
 }
 const gid = p => p + (S.gseq = (S.gseq || 0) + 1);

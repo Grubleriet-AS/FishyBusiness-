@@ -921,7 +921,7 @@ const LAG2 = (() => {
     empty:['Det er under 500 kg igjen å tilby.', 'There is under 500 kg left to offer.'], taken:['Et annet medlem tok kvoten først.', 'Another member took the quota first.'], gone:['Tilbudet er trukket tilbake.', 'The offer has been taken back.'], bad:['Det gikk ikke. Prøv igjen.', 'That did not work. Try again.']};
   const coSay = r => toast(CO_WHY[r] ? L(...CO_WHY[r]) : why(r));
   function coOffer(){
-    if (coNow() || coHold()) return; const y = coY(), l = S.lic, H = S.t / 60, full = licQ({...l, coop:null, lent:null}, H).torsk, q = coopLend(l, H, quotaState().torsk);
+    if (coNow() || coHold()) return; const y = coY(), l = S.lic, H = S.t / 60, full = coopFull(l, H), q = coopLend(l, H, quotaState().torsk);
     rpc('lag2_coop_offer', {p_hj:l.id, p_y:y, p_q:Math.round(full)}, r => {
       if (r !== 'ok'){ if (r === 'grp' && typeof cloudSaveSoon === 'function') cloudSaveSoon(true); coSay(r); return; }
       l.lent = {y, srv:null, q:Math.round(q), used:0, name:''}; S.lgCoOn = 1; if (S.plan) S.plan = null; ev('lag2_coop_offer', {kg:Math.round(q)});

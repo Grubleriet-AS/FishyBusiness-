@@ -82,4 +82,28 @@ export default function (t){
     q.coopT = P; q.torsk = 17916 + P + 1000; t.near(K.codOverKg(l, H, q), 1000, 2, 'resten er hennes egne 10 %'); K.codFlexTurn(l, q, 2028); t.near(l.flex.kg, -1000, 2, 'og trekkes fra hennes kvote året etter');
     t.eq(K.coopPart({...l, coop:{...l.coop, end:true}}, H, q, 500), 0, 'et avsluttet samarbeid tar ingenting'); }
   { const S = mk(2027); S.lic = L('h9', {coop:{y:2027, id:'h8', name:'x', crew:-1}}); const q = {y:2027, torsk:16916 + 5000}; t.near(K.coopDone(S.lic, S.t / 60, q), 5000, 2, 'en lagring fra før: det over egen kvote regnes som landet på partnerens'); }
+
+  // ---- what Codex found in the PR (23.12.2026)
+  // saithe that becomes bait is on the same cap as saithe that is landed (§ 27); what was taken south of 62° N is on no quota here
+  { const f0 = globalThis.fmt; globalThis.fmt = String; const S = mk(2027); boat(S, 'trebat'); S.lic = null; S.tripOwner = true; S.boat.byc = {}; const q = quotaState(); q.sei = 29000; S.hold = [fish('sei', 5000)];
+    t.eq(K.access(), 'open', 'båten er i åpen gruppe'); t.near(K.baitOwnRoom('sei'), 1000, 0.01, 'åpen gruppe med 29 t sei på taket: 1 t til kan bli agn');
+    t.near(K.baitFromHold('sei', 1500), 1000, 0.01, 'og ikke mer tas fra lasten'); t.near(q.sei, 30000, 0.01, 'agnet teller på taket'); t.near(K.baitOwnRoom('sei'), 0, 0.01, 'taket nådd: ingenting mer blir agn'); t.eq(K.baitFromHold('sei', 100), 0, 'heller ikke 100 kg');
+    S.boat.byc = {nsjo:{kg:4000, cod:0, hyse:0, sei:3000}}; t.near(K.baitOwnRoom('sei'), 3000, 0.01, '3 t av seien om bord er tatt sør for 62° N: den kan bli agn');
+    t.near(K.baitFromHold('sei', 500), 500, 0.01, '500 kg av den til agn'); t.near(q.sei, 30000, 0.01, 'og den teller ikke på taket'); t.near(K.sorThs().sei, 2500, 0.01, '2,5 t er igjen av den');
+    S.t = Hy(2026) * 60; S.quota = null; S.boat.byc = {}; t.eq(K.baitOwnRoom('sei'), Infinity, 'i 2026 er seien fri i åpen gruppe'); if (f0 === undefined) delete globalThis.fmt; else globalThis.fmt = f0; }
+  // the hold knows haddock from saithe among what was taken south of 62° N, so on a trip on both sides neither is taken for the other
+  { const S = mk(2027); boat(S, 'kyst15'); S.lic = L('h14'); const q = K.freshQuota(), H = S.t / 60, r0 = K.get('ruByc'); let z = 'nsjo'; K.set('ruByc', () => z); S.hold = []; delete S.boat.byc;
+    const put = (sp, kg) => { S.t += 20; K.bycAdd(sp, kg, 'garn'); S.hold.push(fish(sp, kg)); };
+    put('hyse', 6000); put('torsk', 100); z = null; put('sei', 6000); K.set('ruByc', r0);
+    q.hyse = 117644; q.sei = licQ(S.lic, H).sei[0]; const C = landConf(H, q, 'lukket');
+    t.eq([K.sorThs().hyse, K.sorThs().sei], [6000, 0], '6 t hyse fra sør og 6 t sei fra nord: bare hysa er utenom kvotene'); t.ok(!C.confBy.hyse, 'hysa inndras ikke');
+    t.near(C.confBy.sei * 6000, 6000 - 0.2 * 12100, 1, 'av seien er 20 % av landingen lov, og resten inndras');
+    // a trip under way from before the hold knew them apart: reckoned as before, and new catch does not make half a count
+    S.hold = [fish('sei', 2000), fish('hyse', 3000)]; S.boat.byc = {nsjo:{kg:4000, cod:0}}; t.eq([K.sorThs().sei, K.sorThs().hyse], [2000, 2000], 'en tur fra før oppdateringen regnes som før');
+    K.set('ruByc', () => 'nsjo'); S.t += 20; K.bycAdd('hyse', 100, 'garn'); K.set('ruByc', r0); S.hold.push(fish('hyse', 100)); t.eq([K.sorThs().sei, K.sorThs().hyse], [2000, 2100], 'og ny fangst på den samme turen går inn i det'); }
+  // the cod fished over last year is taken off before the quota is lent to a cooperation, so the debt is not lent away
+  { const S = mk(2027); boat(S, 'sjark'); const own = licQ(L('h10'), Hy(2027)).torsk, H = S.t / 60, l = L('h10', {flex:{y:2027, kg:-1000}});
+    t.near(K.coopLend(l, H, 0), own - 1000, 0.5, 'med 1 t fisket over i fjor kan hun låne bort kvoten minus det tonnet'); t.near(K.coopLend(l, H, 5000), own - 6000, 0.5, 'og minus det hun har landet'); t.near(K.coopFull(l, H), own - 1000, 0.5, 'det serveren får, er det samme før landingene');
+    t.near(K.coopLend(L('h10', {flex:{y:2027, kg:1000}}), H, 0), own, 0.5, 'ubrukt kvote fra i fjor lånes ikke bort: den er fartøyets egen'); t.near(K.coopLend(L('h10', {flex:{y:2026, kg:-1000}}), H, 0), own, 0.5, 'og et trekk fra et annet år teller ikke');
+    l.lent = {y:2027, q:K.coopLend(l, H, 0)}; S.lic = l; t.near(K.codOwn(l, H) + K.codCarry(l, H), 0, 1, 'når alt er lånt bort, er trekket gjort opp og ingenting er igjen til henne'); }
 }

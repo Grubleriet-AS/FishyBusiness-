@@ -422,7 +422,10 @@ const COOP_WHY = {
   since:['Du må ha hatt hjemmelen siden i fjor.', 'You must have had the right since last year.'],
   have:['Hjemmelen har alt vært i et kvotesamarbeid i år. Et fartøy kan bare delta i ett per kvoteår.', 'The right has been in a quota cooperation this year already. A vessel can take part in only one per quota year.']};
 // (the kilos the owner can lend: her cod quota for the year less what she has landed; what is left of the fisher's own)
-function coopLend(l, H, landed){ return Math.max(0, licQ({...l, coop:null, lent:null}, H).torsk - Math.max(0, landed || 0)); }
+// The cod she fished over last year comes off first (codCarry, steg 298), so the debt cannot be lent away; what she did not fish last year is her own
+// vessel's and is not lent. coopFull is the year's quota so reckoned (what the server gets: it takes the landings off itself)
+const coopFull = (l, H) => Math.max(0, licQ({...l, coop:null, lent:null}, H).torsk + Math.min(0, codCarry(l, H)));
+function coopLend(l, H, landed){ return Math.max(0, coopFull(l, H) - Math.max(0, landed || 0)); }
 function coopOffer(H){ const ids = ['u7', 'h7', 'h8', 'h9', 'h10'], w = weekOfH(H), id = ids[Math.floor(h2(w * 13, 8300) * ids.length)]; return {id, ...regSeller(id + 'c', H)}; }
 function coopOK(l, y){ return coopWhy(l, y) == null; }
 
@@ -769,11 +772,18 @@ function sorAcc(){ if (S.tripOwner === false) return 'none'; const id = sorOpenI
 // the cod aboard that was taken south of 62° N where it is counted (the caps, the free cod, the Skagerrak bycatch): not on the quota
 // north of 62° N. Never more than the cod in the hold
 // The haddock and saithe aboard that were taken south of 62° N (kg, {hyse, sei}): the quotas of J-187-2026 and J-254-2026 are for the north
-// of it, so they are not on them (steg 298: the open group's 30 tonnes of saithe came in 2027). The hold counts all the fish and the cod
-// of each zone in the south (S.boat.byc), not the species between, so on a trip on both sides of 62° N the south's other fish is reckoned
-// as saithe first and then haddock; a trip on one side only is exact
-function sorThs(){ const c = (S.boat && S.boat.byc) || {}, of = sp => (S.hold || []).reduce((a, x) => a + (x.sp === sp ? x.kg : 0), 0); let n = 0; for (const k in c) n += Math.max(0, (c[k].kg || 0) - (c[k].cod || 0));
-  const sei = Math.min(of('sei'), n); return {sei, hyse:Math.min(of('hyse'), n - sei)}; }
+// of it, so they are not on them (steg 298: the open group's 30 tonnes of saithe came in 2027). The hold counts them zone by zone beside all
+// the fish and the cod (S.boat.byc: {kg, cod, hyse, sei}, bycPut). A count from before steg 298 (a trip under way at the update) has only kg
+// and cod: there the other fish is reckoned as saithe first and then haddock
+const bycNew = () => ({kg:0, cod:0, hyse:0, sei:0});
+function bycPut(c, sp, kg){ c.kg += kg; if (sp === 'torsk') c.cod += kg; else if ((sp === 'hyse' || sp === 'sei') && c[sp] != null) c[sp] += kg; return c; }
+function sorThs(){ const c = (S.boat && S.boat.byc) || {}, of = sp => (S.hold || []).reduce((a, x) => a + (x.sp === sp ? x.kg : 0), 0); let n = 0, hy = 0, se = 0;
+  for (const k in c){ if (c[k].sei != null){ hy += c[k].hyse || 0; se += c[k].sei; } else n += Math.max(0, (c[k].kg || 0) - (c[k].cod || 0)); }
+  const sei = Math.min(of('sei'), se + n); return {sei, hyse:Math.min(of('hyse'), hy + n - Math.max(0, sei - se))}; }
+// the saithe aboard from south of 62° N that may become bait beside the quota (kg; 10-gear.js baitOwnRoom), and kg of it taken as bait: off the
+// zones' counts, so it is not kept off the quota once more at the landing. Only what the hold knows is saithe; an ocean permit has no such rule
+function sorSei(){ if (S.lic && S.lic.hav) return 0; const c = (S.boat && S.boat.byc) || {}; let n = 0; for (const k in c) n += c[k].sei || 0; return Math.min(n, sorThs().sei); }
+function sorSeiOff(kg){ const c = (S.boat && S.boat.byc) || {}; for (const k in c){ const t = Math.min(kg, c[k].sei || 0); if (t > 0){ c[k].sei -= t; kg -= t; } } }
 // the open group's maximum quota of saithe in the year of H, kg (J-254-2026 § 27: 30 t in 2027; none in 2026: Infinity)
 const openSeiMax = H => { const m = yearQuota(yearH(H == null ? S.t / 60 : H)).open.seiMax; return m == null ? Infinity : Math.round(m * 1000); };
 function sorCodAboard(){ const c = (S.boat && S.boat.byc) || {}; let n = 0; for (const k in c) n += c[k].cod || 0;
