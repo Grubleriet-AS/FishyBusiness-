@@ -469,7 +469,9 @@
       A.t += dtR;
       if (mode === 'gear'){
         const RL = handNet && SKA.rail ? SKA.rail : SKA.haul, w = T * 3.2, hauling = S.boat.gop.op === 'haul';   // (the nets over the rail itself, SKA.rail)
-        if (handNet){
+        const LG = g0.lep && hauling ? lepGrips() : null;
+        if (LG){ hR = LG.R; hL = LG.L; }   // (the wrasse pots by hand, 23.12.2026: his hands on the rope and the pot, 10-gear.js lepWork)
+        else if (handNet){
           // the nets hand over hand over the rail: each hand reaches out and down over the rail, takes hold and pulls in and up, the
           // other going out as it comes in (no net hauler on a boat under 7.5 m, valg 21 B; the net drawn from the rail by drawGearOp)
           const pull = k => 0.5 + 0.5 * Math.sin(T * 1.8 + k * Math.PI), L3 = (P, Q2, u) => [P[0] + (Q2[0] - P[0]) * u, P[1] + (Q2[1] - P[1]) * u, P[2] + (Q2[2] - P[2]) * u];
@@ -559,7 +561,8 @@
         A.bend = (A.bend || 0) + (want - (A.bend || 0)) * Math.min(1, dtR * 5); const bd = A.bend, dp = bd * 0.3;
         FIGLV.bend = bd; FIGLV.dip = dp; shR = sAt(bd, dp, 1); shL = sAt(bd, dp, -1); }
       const arm = (Sw, Hw, sd, sp) => armTo(BMrel, SK.wk, Sw, Hw, sd, sp);
-      const gR = walkW ? null : arm(shR, hR, 1, kDir ? {g:'grip', a:kDir, tool:true} : null); if (!walkW) arm(shL, hL, -1, spL);
+      const gR = walkW ? null : arm(shR, hR, 1, kDir ? {g:'grip', a:kDir, tool:true} : null); const gL = walkW ? null : arm(shL, hL, -1, spL);
+      { const H = mode === 'gear' && S.boat.gop && S.boat.gop.lep && gR && gL ? lepGrips() : null, d3 = (P, Q2) => Math.hypot(P[0] - Q2[0], P[1] - Q2[1], P[2] - Q2[2]); KST.lepGrip = H ? Math.max(d3(gR, H.R), d3(gL, H.L)) : null; }   // (his palms from where the pot is held, for the tests)
       if (kDir && gR){ const kn = knifeKit(true); if (kn) drawN(kn, chain(BMrel, toolM(gR, kDir))); }
       if (DKBLOOD.length) dkBloodDraw(VP);
     }

@@ -456,6 +456,10 @@
     // procedural fish above (which stand in when the data is missing)
     if (typeof glbHas === 'function' && glbHas('fish')) for (const sp of [...Object.keys(FC), 'krabbe', 'snokrabbe', 'snokrabbe_h', 'snoklor']){ const o = glbPart('fish', sp);
       if (o) fishM[sp] = {pb:buf(asF32(o.p)), nb:buf(asF32(o.n)), cb:buf(asF32(o.c)), n:o.p.length / 3}; }
+    // the three wrasses (tools/gear/lepteine.py, 23.12.2026), 1 m long like the rest; leppefisk is drawn as the grønngylt (never the crab)
+    if (typeof glbHas === 'function' && glbHas('gear-lepteine')) for (const sp of ['gronngylt', 'bergnebb', 'berggylt']){ const o = glbPart('gear-lepteine', sp);
+      if (o) fishM[sp] = {pb:buf(asF32(o.p)), nb:buf(asF32(o.n)), cb:buf(asF32(o.c)), n:o.p.length / 3}; }
+    fishM.leppefisk = fishM.gronngylt || fishM.uer;
 
     const cvP = document.createElement('canvas'); cvP.width = 512; cvP.height = 320;
     const cvG = document.createElement('canvas'); cvG.width = 512; cvG.height = 256;

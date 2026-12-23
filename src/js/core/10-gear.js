@@ -52,25 +52,56 @@ const lineKm = (lk, hooks) => hooks * (LINE_KINDS[lk] && LINE_KINDS[lk].kmHook |
 const POTS = {big:{no:'Krabbeteiner', en:'Crab pots', one:['krabbeteine', 'crab pot'], price:2200, cap:40, f:1.4, big:true, cone:true, kg:45, dim:[1.45, 0.8, 0.7]},
   sno:{no:'Snøkrabbeteiner', en:'Snow crab pots', one:['snøkrabbeteine', 'snow crab pot'], price:1500, cap:150, f:1, sno:true, cone:true, mesh:135, kg:14.5, dim:[1.3, 0.7, 0.6], hole:true, mark:true, bait:0.5, set:8 / 60, haul:50 / 60},
   // (S5, steg 193, Jonas 03.12.2026: «Egen leppefiskteine») the small wrasse pot: the fishery is worked with 100-400 of them from small
-  // boats (J-246-2025 § 16; sak 19/2025: 353 vessels in the closed group), hauled by hand and set without bait (HI: the wrasse goes into
-  // the pot for shelter; the game's simplification). § 19: escape openings of at least 12 × 70 mm, § 20: an entrance no 70 mm cylinder
-  // passes. Its size, weight (kg), price, room for fish (cap, pieces a pot) and minutes a pot to set and to haul by hand are the game's
-  lep:{no:'Leppefiskteiner', en:'Wrasse pots', one:['leppefiskteine', 'wrasse pot'], price:450, cap:60, f:1, lep:true, kg:3, dim:[0.6, 0.4, 0.35], set:0.25, haul:1.2, km:0.012}};
-// (S5) a string of wrasse pots 12 m apart (km), at most 50 to a string (the game's)
-const LEP_LENKE = 50;
+  // boats (J-246-2025 § 16; sak 19/2025: 353 vessels in the closed group), hauled by hand. § 19: escape openings of at least 12 × 70 mm,
+  // § 20: an entrance no 70 mm cylinder passes. (23.12.2026, Jonas with three pictures of a pot for sale) the pot on the pictures: about
+  // 80 × 40 × 28 cm, 4.7 kg, 650 kr with VAT, 520 without (the game's prices are without). bait: kg of crushed crab or shrimp in the bait
+  // bag, the game's (no amount found). The room for fish (cap, pieces a pot) and the minutes a pot to set and to haul by hand are the game's
+  lep:{no:'Leppefiskteiner', en:'Wrasse pots', one:['leppefiskteine', 'wrasse pot'], price:520, cap:60, f:1, lep:true, kg:4.7, dim:[0.8, 0.4, 0.28], agn:0.1, set:0.25, haul:1.2, km:0.008}};
+// (S5; 23.12.2026) a string of wrasse pots 8 m apart (km), 20 to a string, or 10. Vestlandet: 7-23 pots on a string, 5-10 m between them, on
+// 1-7 m of water; the south coast: single pots or short strings from small open boats (Halvorsen et al. 2017, ICES J. Mar. Sci. 74:660;
+// 820 pots on 43 strings in Guidos et al. 2025, ICES J. Mar. Sci., fsaf219; HI-rapport 2023-59). A string set before that date may have 50
+const LEP_LENKE = 20;
+// what the wrasse pots are baited with, the best first: crushed crab or shrimp (HI-rapporter 2020-3 and 2024-31). They also fish without
+// bait, as a hiding place, but less (LEP_NB, the game's number)
+const LEP_AGN = ['krabbe', 'reke'], LEP_NB = 0.6;
+function lepBait(n, want, pg = S.pgear){ const B = baitOf(pg), kg = n * POTS.lep.agn, ok = k => LEP_AGN.includes(k) && (B[k] || 0) >= kg - 1e-9; return ok(want) ? want : LEP_AGN.find(ok) || null; }
+// the strings of wrasse pots the boat can set now, for the «Sett ut» sheet: a whole string, and half of one when there are pots for it, with
+// each bait she has enough of (the best first), or without when she has none
+function lepChoices(pg = S.pgear){
+  const nl = lepAboard(pg), out = []; if (!nl) return out;
+  for (const n of [Math.min(nl, LEP_LENKE), ...(nl > LEP_LENKE / 2 ? [LEP_LENKE / 2] : [])]){ const B = LEP_AGN.filter(k => lepBait(n, k, pg) === k), pl = [n === 1 ? 'leppefiskteine' : 'leppefiskteiner', n === 1 ? 'wrasse pot' : 'wrasse pots'];
+    for (const k of B.length ? B : [null]) out.push({kind:'teine', spec:{pot:'lep', n, bait:k}, n, bait:k, lep:true, lbl:[n + ' ' + pl[0] + ' · ' + (k ? BAITS[k].no.toLowerCase() : 'uten agn'), n + ' ' + pl[1] + ' · ' + (k ? BAITS[k].en.toLowerCase() : 'no bait')]}); }
+  return out; }
+// the bait goes with the pots that went over the side, so a set stopped halfway has used only theirs (finishSet)
+function lepBaitUse(s){
+  const k = s.bait, kg = s.n * POTS.lep.agn;
+  if (k){ const B = baitOf(S.pgear), T = tripOf(S.boat); B[k] = Math.max(0, (B[k] || 0) - kg); T.baitKr = (T.baitKr || 0) + kg * BAITS[k].kr; }
+  else if (s.nb) log('Leppefiskteinene gikk ut uten agn. De fisker mer med krabbe eller reke i agnposen, og agn kjøper du på fiskemottaket.', 'The wrasse pots went out without bait. They fish more with crab or shrimp in the bait bag, and you buy bait at the fish plant.');
+}
+// the share of the wrasse that comes up alive by the depth: they are taken on less than 10 m, and the swim bladder is hurt from deeper water
+// (HI-rapport 2020-3: 4.5 m in the mean, under 1 % of the pots deeper than 10 m). The slope down to 0.3 at 20 m is the game's
+const lepUp = d => d > 10 ? Math.max(0.3, 1 - 0.07 * (d - 10)) : 1;
+// (a string set since 23.12.2026 has bait or nb, without; it takes LPQ.now of what one from before does)
+const lepPart = s => s.bait || s.nb ? LPQ.now : 1;
 // the pot a vessel uses (VESSELS pot: the snow crab vessel's conical one), its kind of pot, and the bait a pot takes
-const potK = () => (BOAT && BOAT.pot) || 'big', potOf = () => POTS[potK()], potBaitKg = k => k === 'lep' ? 0 : (POTS[k] && POTS[k].bait) || GPRICE.potBait;   // (the wrasse pots go out without bait, S5)
+const potK = () => (BOAT && BOAT.pot) || 'big', potOf = () => POTS[potK()], potBaitKg = k => k === 'lep' ? 0 : (POTS[k] && POTS[k].bait) || GPRICE.potBait;   // (the wrasse pots have their own, lepBait)
 const potsAboard = pg => ((pg || S.pgear).pots || {})[potK()] || 0;
 // (S5) the wrasse pots beside the vessel's own pots: those aboard, those in the sea, and the room she has for them: ten a metre of her
-// length, or ten in the place of each crab pot she has room for when that is more (a crab pot is 1.45 m and 45 kg, a wrasse pot 0.6 m and
-// 3 kg; the game's), so a small boat works about the hundred pots a landing the calibration counts; never more than § 16's 400, and
-// none on the vessels over 22 m
+// length, or ten in the place of each crab pot she has room for when that is more (a crab pot is 1.45 m and 45 kg, a wrasse pot 0.8 m and
+// 4.7 kg; the game's), so a small boat works about the hundred pots a landing the calibration counts; never more than § 16's 400, and
+// none on the vessels over 22 m. lepDeck: how many of them she has room for on deck at a time (23.12.2026): stacks four high under 8 m and
+// five over, a stack for each 5 m² of her length by her beam (three on the smallest), as many as stand clear of the people's places on the boat models' decks
+// (potSpots, vessel3d.js), and never more than the deck carries: 12 on the open boats, 30-50 on the sjarks, 100 on the 15 m and 150 on
+// the 21 m boat. No source says how many are usual. It stops buying, never hauling
 const isLepSet = s => s.kind === 'teine' && s.pot === 'lep';
 const lepAboard = pg => ((pg || S.pgear || {}).pots || {}).lep || 0;
 const lepInSea = (sets = mySets()) => sets.filter(isLepSet).reduce((a, s) => a + (s.n || 0), 0);
 function lepCap(type = S.boat && S.boat.type){ const V = VESSELS[type]; if (!V || V.cls === 'hav' || V.len > 22) return 0; const t = (V.gearMax || {}).teine || 0;   // (not the ocean vessels nor the coastal seiner)
   return Math.min(LEP.n[1], Math.max(t * 10, V.len >= 5.5 ? Math.round(V.len * 10) : 0)); }
-const lepRoom = () => Math.max(0, lepCap() - lepAboard() - lepInSea());
+const lepStacks = V => V.len < 9 ? 3 : Math.round(V.len * V.beam * 0.2);
+const lepHigh = V => V.len < 8 ? 4 : 5;
+const lepDeck = (type = S.boat && S.boat.type) => { const V = VESSELS[type]; return V ? Math.min(lepCap(type), lepStacks(V) * lepHigh(V), Math.floor((V.deckCargo || 0) / POTS.lep.kg)) : 0; };
+const lepRoom = () => Math.max(0, Math.min(lepCap() - lepInSea(), lepDeck()) - lepAboard());
 // the species a pot is set for: the snow crab in the conical pot, the king crab in the others (the rules ask, rulesAt sp), and the
 // Norway lobster in the crab pots set for it (kr: the set's own rig; without it the last one chosen, S.pgear.potRig, S6, and only where
 // the lobster is, krepsHere at p or the boat: elsewhere the pots go out for crab, so the crab's rules hold there, the king crab's too)
@@ -216,7 +247,10 @@ function hummerReg(){
 // (S5, steg 193) the wrasse in its own pots (POTS.lep): q against the king crab's KC.q, calibrated with tests/leppekal.py on the notes'
 // kilos per pot landing for boats under 11 m in July-September (Rogaland 89 kg, Vestlandet 100), with 100 wrasse pots a day at the best
 // place within 20 km (fiskerimodellen.md S5). § 9: no bycatch may be kept from pots set for wrasse, so they take nothing else
-const LPQ = {q:0.26, fair:1};   // (tests/leppekal.py 03.12.2026, 100 pots a day, July-September, median of the harbours: Rogaland 100 kg against 89, Vestlandet 126 against 100, the Skagerrak 27 against 26, Møre 41 against 53 with July closed north of 62° N, 59-65 in August-September)
+// (23.12.2026, Jonas: «Halver, rundt 9 per teine»: the hundred pots a landing were too few, up to 400 are allowed from Rogaland north, and
+// HI took about 4 wrasse a pot in its trials (982 in 240 hauls, rapport 2021-54), an older source 5-10. A string set since then takes the
+// share `now` of it; one already in the sea, with neither bait nor nb on it, fishes as it did)
+const LPQ = {q:0.26, fair:1, now:0.5};   // (tests/leppekal.py 03.12.2026, 100 pots a day, July-September, median of the harbours: Rogaland 100 kg against 89, Vestlandet 126 against 100, the Skagerrak 27 against 26, Møre 41 against 53 with July closed north of 62° N, 59-65 in August-September)
 // The open group (J-246-2025 § 3, deltakerforskriften § 42; Jonas: «Åpen gruppe, 10 000 stk»): a vessel in the open group must send a
 // delivery agreement with a buyer to the Directorate before it fishes (sak 19/2025, 2.2.2). The game makes it the first time the wrasse
 // pots go out in a year, says so in the deck log and keeps it (S.lepReg, as the lobster's hummerReg); the Rules show it. The year's
@@ -484,7 +518,7 @@ function buyGear(what, spec, n){
     if (autoRoom() < n) return [gL('Magasinene er fulle: ' + autoMax() + ' lenker.', 'The magazines are full: ' + autoMax() + ' lenker.')]; cost = n * AUTOLENKE_KR; }
   else if (what === 'stamp'){ kind = 'line'; cost = n * LINE_KINDS[spec].price; }
   else if (what === 'pot'){ kind = spec === 'lep' ? null : 'teine'; spec = POTS[spec] ? spec : potK(); cost = n * POTS[spec].price;
-    if (spec === 'lep' && lepRoom() < n) return [gL('Det er plass til ' + lepCap() + ' leppefiskteiner på denne båten.', 'There is room for ' + lepCap() + ' wrasse pots on this vessel.')]; }
+    if (spec === 'lep' && lepRoom() < n) return [lepAboard(pg) + n > lepDeck() && lepDeck() < lepCap() ? gL('Det er plass til ' + lepDeck() + ' leppefiskteiner på dekk om gangen. Sett ut dem du har, og hent flere etterpå.', 'There is room for ' + lepDeck() + ' wrasse pots on deck at a time. Set those you have, and fetch more afterwards.') : gL('Det er plass til ' + lepCap() + ' leppefiskteiner på denne båten.', 'There is room for ' + lepCap() + ' wrasse pots on this vessel.')]; }
   else if (what === 'kit') cost = n * GPRICE.kit;
   else if (what === 'heavy') cost = n * GPRICE.heavy;
   else if (what === 'bait') cost = n * (BAITS[spec] || BAITS[pg.baitPref] || BAITS.makrell).kr;
@@ -551,15 +585,15 @@ function gearRules(kind, spec, p){
   }
   return null;
 }
-// where the string goes: along the course, or turned until both ends are at sea on at least 5 m of water
-function setGeom(p, hdg, km){
+// where the string goes: along the course, or turned until both ends are at sea on at least 5 m of water (dMin: 2 m for the wrasse pots)
+function setGeom(p, hdg, km, dMin = 5){
   for (const d of [0, 0.5, -0.5, 1, -1, 1.57, -1.57, 2.3, -2.3, 3.14]){ const h = hdg + d, e = {x:p.x + Math.sin(h) * km, y:p.y - Math.cos(h) * km};
-    if (!isLand(e) && depthF(e) >= 5 && legClear(p, e)) return {a:{x:p.x, y:p.y}, b:e, h}; }
+    if (!isLand(e) && depthF(e) >= dMin && legClear(p, e)) return {a:{x:p.x, y:p.y}, b:e, h}; }
   return null;
 }
 
 // exactly where it is drawn on the chart (ui/03d-setmode.js), or null when that does not work
-function setGeomExact(p, hdg, km){ const e = {x:p.x + Math.sin(hdg) * km, y:p.y - Math.cos(hdg) * km}; return !isLand(e) && depthF(e) >= 5 && legClear(p, e) ? {a:{x:p.x, y:p.y}, b:e, h:hdg} : null; }
+function setGeomExact(p, hdg, km, dMin = 5){ const e = {x:p.x + Math.sin(hdg) * km, y:p.y - Math.cos(hdg) * km}; return !isLand(e) && depthF(e) >= dMin && legClear(p, e) ? {a:{x:p.x, y:p.y}, b:e, h:hdg} : null; }
 
 // ---- the work at sea: status stays 'fishing' with b.gop, so deck work, rest rules, auto-return and the tub pause work as before
 function gopUnitMin(g, H, hs){
@@ -595,7 +629,7 @@ function startSet(kind, spec, fishAfter, hdg){
   if (kind === 'garn'){ const l = pg.nets.find(x => x.id === spec.nid); n = l.n; km = n * GEAR.garn.km; Object.assign(s, {mesh:l.mesh, ty:l.ty, lid:l.id, cond:l.cond}); }
   else if (kind === 'line'){ n = spec.n; km = lineKm(spec.lk, n * LINE_KINDS[spec.lk].hooks); { const L1 = isAuto(spec.lk) ? autoL() : careG().lines[spec.lk]; Object.assign(s, {lk:spec.lk, hooks:n * LINE_KINDS[spec.lk].hooks, cond:L1.cond, miss:L1.miss, bent:L1.bent, sharp:L1.sharp > 0}); } }
   else { n = spec.n; km = n * ((POTS[spec.pot] || {}).km || GEAR.teine.km); Object.assign(s, {pot:spec.pot, cond:careG().potc.cond}); const rg = !(POTS[spec.pot] || {}).sno && specRig(spec, b.pos); if (rg === 'kreps') s.kr = 1; else if (rg === 'hummer') s.hu = 1; }
-  const geo = hdg != null ? setGeomExact(b.pos, hdg, km) : setGeom(b.pos, b.heading || 0, km); if (!geo) return [gL('Det er ikke plass til redskapet her. Prøv lenger ut.', 'There is no room for the gear here. Try further out.')];
+  const dMin = isLepSet(s) ? 2 : 5, geo = hdg != null ? setGeomExact(b.pos, hdg, km, dMin) : setGeom(b.pos, b.heading || 0, km, dMin); if (!geo) return [gL('Det er ikke plass til redskapet her. Prøv lenger ut.', 'There is no room for the gear here. Try further out.')];
   if (kind !== 'teine'){ const sn = snvBoatNear(geo.a, geo.b, S.t / 60); if (sn) return [sn]; }   // (10g-snurrevad.js)
   if (s.hu) hummerReg();   // (S4: signed up once the pots can go out, not before a set that is stopped; the independent check)
   if (isLepSet(s)) lepAgree();   // (S5: the open group's delivery agreement, the same way)
@@ -606,7 +640,7 @@ function startSet(kind, spec, fishAfter, hdg){
   else if (kind === 'line'){ const L0 = pg.lines[spec.lk], bt = btOf(L0), w = {}; let left = n;   // the tubs with the bait chosen first (the choice's bait group, else the remembered one), then the most common
     for (const k of [spec.bait, pg.baitPref].concat(Object.keys(bt).sort((x, y) => bt[y] - bt[x]))){ if (!k || !bt[k] || left <= 0) continue; const t = Math.min(bt[k], left); bt[k] -= t; w[k] = (w[k] || 0) + t; left -= t; }
     L0.n -= n; L0.baited -= n; s.baitW = w; for (const k in w) tripOf(b).baitKr += w[k] * LINE_KINDS[spec.lk].baitKg * (BAITS[k] || BAITS.makrell).kr; }
-  else if (spec.pot === 'lep') pg.pots.lep -= n;   // (S5: no bait, and the crab pots' rig is not touched)
+  else if (spec.pot === 'lep'){ pg.pots.lep -= n; const k = lepBait(n, spec.bait); if (k) s.bait = k; else s.nb = 1; }   // (S5: the crab pots' rig is not touched; the bait is taken as they are out, lepBaitUse. nb: without)
   else { const kg = n * potBaitKg(spec.pot), k = spec.bait && BAITS[spec.bait] && (baitOf(pg)[spec.bait] || 0) >= kg - 1e-9 ? spec.bait : baitPick(pg, kg); pg.pots[spec.pot] -= n; baitOf(pg)[k] -= kg; s.bait = k; if (!(POTS[spec.pot] || {}).sno) pg.potRig = s.kr ? 'kreps' : s.hu ? 'hummer' : 'krabbe'; tripOf(b).baitKr += kg * (BAITS[k] || BAITS.makrell).kr; tripOf(b).potBait = (tripOf(b).potBait || 0) + kg; }
   const heavy = pg.kits.heavy > 0; pg.kits.n--; if (heavy) pg.kits.heavy--;
   Object.assign(s, {n, heavy}); if (spec.fid) s.fid = spec.fid;
@@ -688,6 +722,7 @@ function finishSet(g, H){
   // the species taken on purpose over the quota where she set (steg 161, V-B: read when the gear is set, 05-vessels.js setIntent)
   try { const ti = setIntent(setMid(s), H, s.kind); if (ti.length) s.ti = ti; } catch (e){}
   S.sets = S.sets || []; S.sets.push(s);
+  if (isLepSet(s)) lepBaitUse(s);
   // the deck log's gear tab keeps every set, also after it is hauled (ui/06b-book-tabs.js)
   S.gearLog = S.gearLog || []; S.gearLog.push(gearLogEntry(s)); if (S.gearLog.length > 60) S.gearLog.shift();
   const auto = s.kind === 'line' && isAuto(s.lk), what = s.kind === 'garn' ? netN(s, s.n)[0] : auto ? s.n + ' ' + unitName('line', s.n, 'auto') + ' autoline (' + fmt(s.hooks, 0) + ' krok)' : s.kind === 'line' ? s.n + ' ' + (s.n === 1 ? 'stamp' : 'stamper') + ' ' + LINE_KINDS[s.lk].no.toLowerCase() : s.n + ' ' + POTS[s.pot].no.toLowerCase();
@@ -826,7 +861,7 @@ function landLep(kg, p, H, g){
     const k = f.w; room -= k; addCatch('leppefisk', k, f.k, false, {fresh:100, how:'teine'}); got += k; q.lep = (q.lep || 0) + 1;
     if (L) L.k[f.k]++;
     if (g){ const sq = g.spKg || (g.spKg = {}); sq.leppefisk = (sq.leppefisk || 0) + k; }
-    // (not into window.CATCHQ: the wrasse has no model of its own, and 3D would draw it as a crab)
+    // (not into window.CATCHQ: the wrasse is drawn out of its pot by the pots' own work, view3d/10-gear.js lepWork)
   }
   return got;
 }
@@ -881,8 +916,8 @@ function finishHaul(g, H){
     log('Leppefisk: ' + fmtC(n) + ' stk. beholdt' + (n ? ' (' + part(0) + ')' : '') + (L.rel ? ', ' + fmtC(L.rel) + ' satt ut (minstemål og maksmål, § 8)' : '') + (L.over ? ', ' + fmtC(L.over) + ' satt ut fordi kvoten er tatt' : '') + '. Kvoten: ' + fmtC(lepLeft()) + ' av ' + fmtC(LEP.q) + ' stk. igjen.',
       'Wrasse: ' + fmtC(n) + ' kept' + (n ? ' (' + part(1) + ')' : '') + (L.rel ? ', ' + fmtC(L.rel) + ' put back (the size limits, § 8)' : '') + (L.over ? ', ' + fmtC(L.over) + ' put back as the quota is taken' : '') + '. Quota: ' + fmtC(lepLeft()) + ' of ' + fmtC(LEP.q) + ' left.'); }
   // the crew remarks on a good or a poor haul (kg per unit against a fair haul for the gear)
-  // (a wrasse pot's fair day is about a kilo, S5: LPQ.fair)
-  { const per = g.kg / Math.max(1, g.n), fair = (isLepSet(s) ? LPQ.fair : HEATG.fair[s.kind] || 1) * heatSoakShare(soakKind(s), g.soak || HEATG.T); crewSay(null, per > fair * 1.4 ? 'haulGood' : per < fair * 0.35 ? 'haulBad' : null);
+  // (a wrasse pot's fair day is about a kilo, S5: LPQ.fair; half of it since 23.12.2026, lepPart)
+  { const per = g.kg / Math.max(1, g.n), fair = (isLepSet(s) ? LPQ.fair * lepPart(s) : HEATG.fair[s.kind] || 1) * heatSoakShare(soakKind(s), g.soak || HEATG.T); crewSay(null, per > fair * 1.4 ? 'haulGood' : per < fair * 0.35 ? 'haulBad' : null);
     // the trip's line (Ø8b S2): the haul against a fair one for the gear and the soak (HEATG, the catch mark's colour), and what the luck
     // and the fishing down took or gave while it stood (soakHour's fx). The snow crab's strings are the ocean vessel's and stay out
     if (!g.sno){ const T = tripOf(b), G = T.g || (T.g = {n:0, kg:0, fair:0, r:0, rL:0, r0:0, k:{}}); G.n++; G.kg += g.kg || 0; G.fair += fair * Math.max(1, g.n); G.k[s.kind] = 1;
@@ -976,8 +1011,9 @@ function soakHour(s, H){
   // (S5) the wrasse pots: the wrasse alone (§ 9: a crab that walks in goes back, and is not kept on the gear), only in the season where
   // they stand, filling the pot's room in pieces; after two days they start to die in the pots as the crab does
   if (isLepSet(s)){ const P = POTS.lep, nIn = (acc.leppefisk || {}).n || 0;
-    const lam = lepOpen(mid, H) ? LPQ.q * KC.q * GEAR.teine.q * 30 * s.n * P.f * density('leppefisk', mid, H) * luck('leppefisk') * soakPot(a) * Math.max(0, 1 - nIn / (P.cap * s.n * haillCap())) * potQ(s) : 0;
-    const M = lepMix(mid), mw = M.w; if (lam > 0){ add('leppefisk', lam * mw, lam); tot += lam * mw; if (!s.dry) takeStock(mid, lam * M.kw, 'leppefisk'); }   // (the kinds' mean weight where they stand: landLep takes them out by it; the stock loses what is kept, the rest goes back alive)   // (the kinds' mean weight where they stand: landLep takes them out by it)
+    const lam = lepOpen(mid, H) ? LPQ.q * lepPart(s) * KC.q * GEAR.teine.q * 30 * s.n * P.f * density('leppefisk', mid, H) * luck('leppefisk') * soakPot(a) * Math.max(0, 1 - nIn / (P.cap * s.n * haillCap())) * potQ(s) : 0;
+    // (bait or nb on a string set since 23.12.2026; one from before has neither, and fishes as it did)
+    const M = lepMix(mid), mw = M.w, lb = lam * (s.nb ? LEP_NB : 1), up = s.bait || s.nb ? lepUp(s.depth) : 1; if (lb > 0){ add('leppefisk', lb * up * mw, lb * up); tot += lb * up * mw; s.dead += lb * (1 - up); if (!s.dry) takeStock(mid, lb * M.kw, 'leppefisk'); }   // (the kinds' mean weight where they stand: landLep takes them out by it; the stock loses what is kept, the rest goes back alive)
     if (soakDie(a) > 0 && acc.leppefisk && acc.leppefisk.n > 0){ const fr = soakDie(a), K = acc.leppefisk; s.dead += K.n * fr; K.n *= 1 - fr; K.kg *= 1 - fr; K.ts *= 1 - fr; }
     return tot; }
   if (s.kind === 'teine'){
