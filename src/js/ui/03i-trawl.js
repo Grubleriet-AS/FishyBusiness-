@@ -14,7 +14,10 @@ function trwLine(){
   TRWC.k = k; TRWC.at = performance.now(); return TRWC.v = trwCheck(p, to);
 }
 const trwRef = r => r.ref ? ' (' + (S.lang === 'no' ? r.ref.replace(/^H(?=østings)/, 'h') : r.ref) + ')' : '';
-function trwSetWhy(){ if (S.boat.status !== 'idle') return GL('Båten må ligge stille for å sette.', 'The boat must lie still to set.'); const o = trwOff(); if (o) return GL(o[0], o[1]); const r = trwLine()[0]; return r ? GL(r.no, r.en) + trwRef(r) : null; }
+function trwSetWhy(){ if (S.boat.status !== 'idle') return GL('Båten må ligge stille for å sette.', 'The boat must lie still to set.'); const o = trwOff(); if (o) return GL(o[0], o[1]); const r = trwLine()[0]; if (!r) return null;
+  // what to do about it: the ring (trwBadSvg) is where the line meets it, and at the boat herself no end of the line helps
+  const how = !r.p || ['langt', 'kort', 'kart'].includes(r.k) ? '' : dist(r.p, S.boat.pos) < 0.3 ? GL(' Flytt båten først.', ' Move the boat first.') : GL(' Flytt enden så slepet går klar av ringen.', ' Move the end so the tow goes clear of the ring.');
+  return GL(r.no, r.en) + trwRef(r) + how; }
 // the first line offered: 15 nautical miles, four hours, on her heading or the nearest course to it that is allowed. A course whose chart is not in yet is taken as
 // it is: the bar says so and asks again
 function trwAim(){
@@ -47,10 +50,10 @@ function trwText(){
 }
 // the last haul as the catch logbook has it: rows of the class cl (Om bord: ph-kv, 05b-work.js; the chart's fish panel: kv)
 function trwRows(cl){
-  const l = S.boat.slepL; if (!l || !l.u) return ''; const kv = (a, b) => '<div class="' + cl + '"><span>' + a + '</span><span>' + b + '</span></div>', W = TRW_WHY[l.why], G = (typeof GUIDE !== 'undefined' && GUIDE.COL) || {};
+  const l = S.boat.slepL; if (!l || !l.u) return ''; const kv = (a, b) => '<div class="' + cl + '"><span>' + a + '</span><span>' + b + '</span></div>', W = TRW_WHY[l.why], G = (typeof GUIDE !== 'undefined' && GUIDE.COL) || {}, rest = l.kg - Object.values(l.sp).reduce((x, y) => x + y, 0);
   return kv(GL('Om bord', 'Aboard'), dayStr(l.t / 60) + ' ' + hm(l.t / 60)) + kv(GL('Slept', 'Towed'), dur(l.u / 60) + ' · ' + fmt(l.nm, 1) + ' nm') + kv(GL('Fangst, rund vekt', 'Catch, round weight'), '<b>' + fmt(l.kg, 0) + ' kg</b>') +
-    Object.entries(l.sp).map(([sp, kg]) => kv('<i class="trsp" style="background:' + (G[sp] || '#5b6c76') + '"></i>' + SPECIES[sp][S.lang], fmt(kg, 0) + ' kg')).join('') +
-    kv(GL('Under minstemålet', 'Under the minimum size'), '<span class="' + (l.un > 15 ? 'r2' : 'r0') + '">' + fmt(l.un, 0) + ' % ' + GL('av høyst 15', 'of at most 15') + '</span>') + (W && W[0] ? '<p class="' + (cl === 'kv' ? 'note' : 'ph-note') + '">' + GL(W[0], W[1]) + '</p>' : '');
+    Object.entries(l.sp).map(([sp, kg]) => kv('<i class="trsp" style="background:' + (G[sp] || '#5b6c76') + '"></i>' + SPECIES[sp][S.lang], fmt(kg, 0) + ' kg')).join('') + (rest >= 1 ? kv('<i class="trsp" style="background:#5b6c76"></i>' + GL('Annet', 'Other'), fmt(rest, 0) + ' kg') : '') +   // (slepL keeps the five heaviest species)
+    kv(GL('Under minstemålet', 'Under the minimum size'), '<span class="' + (l.un > 15 ? 'r2' : 'r0') + '">' + fmt(l.un, 0) + ' % ' + GL('av fiskene · høyst 15 %', 'of the fish · at most 15 %') + '</span>') + (W && W[0] ? '<p class="' + (cl === 'kv' ? 'note' : 'ph-note') + '">' + GL(W[0], W[1]) + '</p>' : '');
 }
 // the trawl's card in Om bord: what it does now, and the last haul
 function trwCard(){

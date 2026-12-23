@@ -63,11 +63,14 @@ function setModeFrame(){
 function setSvg(u){
   if (!SETM) return '';
   const p = S.boat.pos, e = setEnd(), bad = !!setWhy(), cls = 'setline' + (bad ? ' bad' : ''), m = {x:(p.x + e.x) / 2, y:(p.y + e.y) / 2};
+  // the length beside the line on its upper side, clear of the ring that shows where a tow is stopped (steg 32a)
+  const len = SETM.to ? fmt(trwNm(p, e), 1) + ' nm' : fmt(setKm() * 1000, 0) + ' m', l = Math.max(1e-6, dist(p, e)), s = e.x - p.x > 0 ? 1 : -1, nx = s * (e.y - p.y) / l, ny = -s * (e.x - p.x) / l, w = len.length * 6.6 * u, o = 11 * u + Math.abs(nx) * w / 2 + Math.abs(ny) * 6 * u;
+  const lab = {x:m.x + nx * o - w / 2, y:m.y + ny * o + 4 * u};
   return '<line x1="' + p.x + '" y1="' + p.y + '" x2="' + e.x + '" y2="' + e.y + '" class="' + cls + '" stroke-width="' + (3.5 * u) + '"/>' + (SETM.to ? trwBadSvg(u) : '') +
     '<circle cx="' + p.x + '" cy="' + p.y + '" r="' + (4.5 * u) + '" class="setbuoy' + (bad ? ' bad' : '') + '" stroke-width="' + (1.5 * u) + '"/>' +
     '<circle cx="' + e.x + '" cy="' + e.y + '" r="' + (16 * u) + '" class="sethandle' + (bad ? ' bad' : '') + '" stroke-width="' + (2 * u) + '"/>' +
     '<circle cx="' + e.x + '" cy="' + e.y + '" r="' + (4.5 * u) + '" class="setbuoy' + (bad ? ' bad' : '') + '" stroke-width="' + (1.5 * u) + '"/>' +
-    txt({x:m.x + 10 * u, y:m.y - 8 * u}, SETM.to ? fmt(trwNm(p, e), 1) + ' nm' : fmt(setKm() * 1000, 0) + ' m', 'wpn', 12 * u, 'stroke-width="' + (3 * u) + '"');
+    txt(lab, len, 'wpn', 12 * u, 'stroke-width="' + (3 * u) + '"');
 }
 // a press near the end takes the line; elsewhere the chart pans as usual
 const setGrab = mp => !!SETM && dist(mp, setEnd()) < 44 / view.px;
