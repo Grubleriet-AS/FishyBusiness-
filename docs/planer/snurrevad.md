@@ -119,6 +119,7 @@ Unntaket i § 32 d for små båter gjelder ikke der en lokal forskrift forbyr sn
 - **A (anbefalt): breisjarken, 15-meteren og 21-meteren.** Det er de tre båtene som lønner seg dårligst i dag, de har plass på dekk, og reglene gir dem hver sin rolle.
 - B: bare 15- og 21-meteren. Mindre å bygge, men ingen kan kaste i fjordene.
 - C: også de to hurtigsjarkene. De har lite lasterom og dekk, og den nye er 4,68 m bred og faller utenfor fjordunntaket.
+- **Jonas 23.12.2026:** «ikke alle båter skal kunne holde på med snurrevad, for det må de jo nesten være bygget for». Det er A: bare de tre, og bare med tautromler og nettrommel montert på verftet. Sperren kommer med kjøpet i steg 280.
 
 **V2 Skal det også komme en egen snurrevadbåt?**
 - **A (anbefalt): redskapet først, og en egen båt som et eget steg etterpå.** Da ser vi om redskapet er gøy og riktig balansert før en ny båt bygges rundt det.
