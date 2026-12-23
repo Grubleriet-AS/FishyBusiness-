@@ -95,6 +95,20 @@ export default function (t){
     t.near(K.baitFromHold('sild', 1000), 1000, 0.01, '1 t sild til agn'); t.near(K.baitFromHold('makrell', 400), 400, 0.01, 'og 400 kg makrell'); t.near((q.makrell || 0) - mak0, 400, 0.01, 'makrellen teller på makrellkvoten');
     t.near(K.sorThs().sei, 1000, 0.01, 'seien fra sør er fortsatt 1 t'); t.ok(!landConf(S.t / 60, q, 'open').confBy.sei, 'og ingenting av den inndras');
     S.t = Hy(2026) * 60; S.quota = null; S.boat.byc = {}; t.eq(K.baitOwnRoom('sei'), Infinity, 'i 2026 er seien fri i åpen gruppe'); if (f0 === undefined) delete globalThis.fmt; else globalThis.fmt = f0; }
+  // fish that is lost from the hold goes off the south's count too, so fish from the north does not take its place there (Codex, 23.12.2026)
+  { const f0 = globalThis.fmt; globalThis.fmt = String; const S = mk(2027); boat(S, 'trebat'); S.lic = null; S.tripOwner = true; S.crew = []; const q = quotaState(); q.sei = 30000; S.boat.status = 'sailing'; S.boat.port = null; delete S.tut;
+    const m0 = K.get('mobRisk'), r0 = Math.random; S.hold = [fish('sei', 1000), fish('torsk', 200)]; S.boat.byc = {nsjo:{kg:1200, cod:200, hyse:0, sei:1000}};
+    K.set('mobRisk', () => {}); Math.random = () => 0; try { K.risk(5, 99); } finally { Math.random = r0; K.set('mobRisk', m0); }
+    t.near(S.hold[0].kg, 850, 0.01, 'sjø over ripa tar 15 % av lasten'); const c = S.boat.byc.nsjo; t.near(c.sei, 850, 0.01, 'og av tellingen av sei fra sør'); t.near(c.cod / c.kg, 200 / 1200, 1e-6, 'torskens andel av fangsten der er som før'); t.near(c.kg, 1020, 0.01, 'av alt som ble tatt der');
+    S.hold.push(fish('sei', 1000)); t.near(K.sorThs().sei, 850, 0.01, '1 t sei fra nord etterpå: fortsatt bare 850 kg fra sør');
+    t.near(landConf(S.t / 60, q, 'open').confBy.sei * 1850, 1000 - 0.2 * 2020, 0.1, 'taket er fisket: av seien fra nord er 20 % av leveringen lov, og resten inndras');
+    // a fish the crew drops over the rail: from the south as much as the south's part of the saithe aboard
+    S.hold = [{...fish('sei', 100), iced:false}, fish('torsk', 50)]; S.boat.byc = {nsjo:{kg:60, cod:10, hyse:0, sei:50}}; const k0 = ['crewRand', 'crewEffort', 'hsWork'].map(k => [k, K.get(k)]);
+    K.set('crewRand', () => 0); K.set('crewEffort', () => ({f:1})); K.set('hsWork', () => 1); try { K.crewSlip([{name:'Ola N', fatigue:0}]); } finally { for (const [k, v] of k0) K.set(k, v); }
+    t.near(S.hold[0].kg, 98.5, 0.01, 'en sei på 1,5 kg mistes over ripa'); t.near(S.boat.byc.nsjo.sei, 49.25, 0.01, 'halve seien om bord var fra sør: 0,75 kg av tellingen'); t.near(S.boat.byc.nsjo.kg, 59.25, 0.01, 'og av alt derfra'); t.near(S.boat.byc.nsjo.cod, 10, 0.01, 'torsken røres ikke');
+    // a count from before the update (no haddock and saithe of their own) goes down as a whole
+    S.boat.byc = {nsjo:{kg:1000, cod:100}}; K.bycLost(0.2); t.eq([S.boat.byc.nsjo.kg, S.boat.byc.nsjo.cod, 'sei' in S.boat.byc.nsjo], [800, 80, false], 'en telling fra før oppdateringen minker også');
+    if (f0 === undefined) delete globalThis.fmt; else globalThis.fmt = f0; }
   // the hold knows haddock from saithe among what was taken south of 62° N, so on a trip on both sides neither is taken for the other
   { const S = mk(2027); boat(S, 'kyst15'); S.lic = L('h14'); const q = K.freshQuota(), H = S.t / 60, r0 = K.get('ruByc'); let z = 'nsjo'; K.set('ruByc', () => z); S.hold = []; delete S.boat.byc;
     const put = (sp, kg) => { S.t += 20; K.bycAdd(sp, kg, 'garn'); S.hold.push(fish(sp, kg)); };

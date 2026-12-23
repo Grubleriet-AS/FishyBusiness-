@@ -562,7 +562,7 @@ STABILITY: hydrostatics, the boat's motions in a sea, and what they do to the wo
   - 282 `hullX(R)`
   - 297 `hullStep(H, R, X, eta, deta, dt, o)`
 
-## `src/js/core/03d-quota.js` (813 linjer)
+## `src/js/core/03d-quota.js` (817 linjer)
 
 Quotas for cod, haddock and saithe north of 62° N. The regulation as it stands from 27 November 2026 (J-209-2026, which replaces
 
@@ -671,12 +671,13 @@ Quotas for cod, haddock and saithe north of 62° N. The regulation as it stands 
   - 780 `sorThs()`
   - 785 `sorSei()`
   - 786 `sorSeiOff(kg)`
-  - 789 `sorCodAboard()`
-  - 792 `sorRoom(k, q, acc)`
-  - 794 `sorAb(k)`
-  - 796 `sorLeft(k)`
-  - 803 `sorConf(byc, codHold, q, acc)`
-  - 812 `sorLanded(q, ok)`
+  - 789 `bycLost(f, sp)`
+  - 793 `sorCodAboard()`
+  - 796 `sorRoom(k, q, acc)`
+  - 798 `sorAb(k)`
+  - 800 `sorLeft(k)`
+  - 807 `sorConf(byc, codHold, q, acc)`
+  - 816 `sorLanded(q, ok)`
 
 ## `src/js/core/03e-rules.js` (766 linjer)
 

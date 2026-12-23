@@ -784,6 +784,10 @@ function sorThs(){ const c = (S.boat && S.boat.byc) || {}, of = sp => (S.hold ||
 // zones' counts, so it is not kept off the quota once more at the landing. Only what the hold knows is saithe; an ocean permit has no such rule
 function sorSei(){ if (S.lic && S.lic.hav) return 0; const c = (S.boat && S.boat.byc) || {}; let n = 0; for (const k in c) n += c[k].sei || 0; return Math.min(n, sorThs().sei); }
 function sorSeiOff(kg){ const c = (S.boat && S.boat.byc) || {}; for (const k in c){ const t = Math.min(kg, c[k].sei || 0); if (t > 0){ c[k].sei -= t; kg -= t; } } }
+// fish lost from the hold after it was counted (a sea over the rail, a fish the crew drops) goes off the count too, or fish from the north
+// would take its place there: f the share that is lost of all aboard, or of sp aboard (torsk, hyse or sei; the others are not told apart)
+function bycLost(f, sp){ const c = (S.boat && S.boat.byc) || {}, ks = !sp ? ['kg', 'cod', 'hyse', 'sei'] : sp === 'torsk' ? ['cod'] : sp === 'hyse' || sp === 'sei' ? [sp] : [];
+  for (const k in c) for (const x of ks) if (c[k][x] > 0){ const t = c[k][x] * f; c[k][x] -= t; if (sp) c[k].kg = Math.max(0, c[k].kg - t); } }
 // the open group's maximum quota of saithe in the year of H, kg (J-254-2026 § 27: 30 t in 2027; none in 2026: Infinity)
 const openSeiMax = H => { const m = yearQuota(yearH(H == null ? S.t / 60 : H)).open.seiMax; return m == null ? Infinity : Math.round(m * 1000); };
 function sorCodAboard(){ const c = (S.boat && S.boat.byc) || {}; let n = 0; for (const k in c) n += c[k].cod || 0;

@@ -366,7 +366,7 @@ function crewSlip(team){
     if (crewRand() >= pr * W) continue;
     const r = crewRand() * W, nm = c.name.split(' ')[0];
     if (r < wr){ const x = S.hold.filter(y => !y.iced && !liveLot(y) && y.kg > 0.5).sort((a, y) => y.kg - a.kg)[0]; if (!x) continue;
-      const kg = Math.min(x.kg, 1.5 + crewRand() * 3); if (x.n) x.n = Math.max(0, x.n - 1); x.kg -= kg; if (x.kg < 0.01) S.hold.splice(S.hold.indexOf(x), 1); railLost(kg);
+      const kg = Math.min(x.kg, 1.5 + crewRand() * 3); if (x.n) x.n = Math.max(0, x.n - 1); bycLost(kg / S.hold.reduce((a, y) => a + (y.sp === x.sp ? y.kg : 0), 0), x.sp); x.kg -= kg; if (x.kg < 0.01) S.hold.splice(S.hold.indexOf(x), 1); railLost(kg);
       log(nm + ' mistet en ' + SPECIES[x.sp].no.toLowerCase() + ' på ' + fmt(kg, 1) + ' kg over ripa.', nm + ' lost a ' + SPECIES[x.sp].en.toLowerCase() + ' of ' + fmt(kg, 1) + ' kg over the rail.'); crewSay(c, 'slip'); if (hooks.onCrewFx) hooks.onCrewFx(c, 'slip', {sp:x.sp, kg}); }
     else if (r < wr + wb){ const x = S.hold.find(y => y.gut && !y.iced && !liveLot(y)); if (!x) continue;
       x.fresh = Math.max(0, x.fresh - 6 * Math.min(1, 4 / x.kg)); log(nm + ' sløyde en fisk stygt. Den blir litt dårligere betalt.', nm + ' gutted a fish badly. It will fetch a little less.'); crewSay(c, 'botch'); }
