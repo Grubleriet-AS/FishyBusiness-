@@ -1,6 +1,6 @@
 # Styr båten selv (plan 22.12.2026)
 
-Status: **S1 er bygd 22.12.2026 (steg 291, Jonas: «Start S1»), flettet samme dag (PR #951) og på testadressen, bare i Admin-appen.** **S2 er bygd og flettet samme dag (steg 292, Jonas: «Start S2», PR #960),** også bare i Admin-appen. Valgene V1–V5 er tatt («Valgene» under). **S3 er bygd 23.12.2026 (steg 294, Jonas: «Start S3»).** Nå prøver Jonas på nettbrettet og på PC (`docs/spill-dette/294.md`) og sier om følelsen er riktig, før S4 (`docs/planer/start/297.md`) bygges.
+Status: **S1 er bygd 22.12.2026 (steg 291, Jonas: «Start S1»), flettet samme dag (PR #951) og på testadressen, bare i Admin-appen.** **S2 er bygd og flettet samme dag (steg 292, Jonas: «Start S2», PR #960),** også bare i Admin-appen. Valgene V1–V5 er tatt («Valgene» under). **S3 er bygd 23.12.2026 (steg 294, Jonas: «Start S3»).** **S4 er bygd samme dag (steg 297, Jonas: «Sikkert bra. Start s4»).** Neste er S5 (`docs/planer/start/299.md`), og den venter på klarsignal.
 
 ## Hva Jonas ba om
 
@@ -161,7 +161,9 @@ Slik virker det: «Kontrollene» under 5.22 i `docs/systemer/fysikk-og-styring.m
 - Filer: `ui/10d-helm.js`, ny `ui/10z-kontroll.js`, `src/index.html`, `styles.css`. Tester: `helmtest.py`, ny test med en etterlignet kontroller.
 - **Ferdig når:** alle tre styremåtene gir samme bevegelse i en test, også fra broa; skjermbildene i 800×1280 og 1280×800 er sett; **Jonas har prøvd på nettbrettet og på PC.**
 
-### S4 Grunn, kai og andre båter (V4)
+### S4 Grunn, kai og andre båter (V4) (bygd 23.12.2026, steg 297)
+Slik virker det: «Grunn, kai og andre båter» under 5.22 i `docs/systemer/fysikk-og-styring.md`.
+
 - **Hele skroget mot land,** de samme sju punktene som mot kaia. Under 2 knop glir hun langs og kan alltid bakke av.
 - **Tre trinn på grunna:** varsel når vannet under kjølen minker (tall, farge og lyd), så skraping med fartstap og skrammer, så grunnstøting i fart. Ekkoloddet teller ned mot null.
 - **Alle båter dytter mykt** når spilleren styrer selv, både de som ligger stille og de i fart, uten skade (V4). Kaia har fendere og friksjon som før.
@@ -246,7 +248,7 @@ Sikksakk: første utslag 3,5–13,4° på 10° og 11–25° på 20°. De fem øv
 - **Omstyringstida** er vår: fra full forover til halvt turtall bakover 5 s på havsjarken, 9 på 30 m, 14 på 60 m. Kilden har 10 s for en taubåt. Stoppetida til tråleren (75 s mot 60 målt) sier at den ikke er for kort.
 - **Propellvandringen:** kildene spriker, fra 5–10 % av akterkraften til 10–14 % av skyvet. Hånda har 12 %, Autonav 7.
 - **Roret kan høyst snu 40 % av skyvet til siden.** Det er vårt tall. Uten et tak ga de tunge båtene mer sidekraft enn hele skyvet.
-- **Kystens egne båter går i verdens tempo.** Går du sakte, passerer rutebåten deg like fort som den gjør i dag når du ligger stille, og med V4 kan den dytte deg. De viker etter sjøveisreglene som før, men hvor ofte de treffer en som manøvrerer i en travel havn, er ikke målt. S4 måler det.
+- **Kystens egne båter går i verdens tempo.** Går du sakte, passerer rutebåten deg like fort som den gjør i dag når du ligger stille, og med V4 kan den dytte deg. De viker etter sjøveisreglene som før. Målt i S4 på en som ligger i ro i havna: 0,05 ganger i timen i Måløy, 0,06 i Båtsfjord, aldri i Egersund, Ålesund og Svolvær. Andre spillere er ikke med i det tallet.
 - **Tallene for tempoet** er regnet med mine startverdier for motoren, og er ikke sett på skjermen. Følelsen avgjør Jonas etter S3.
 - **Havnene regnes som mudret** innen 600 m fra havnepunktet, så grunne merkes bare utenfor. Inne i havna er det land, kai og båter som stopper henne.
 - **iPhone:** kontrolleren skal virke i Safari, men vibrasjonen gjør det ikke. Ingen her kan prøve på iPhone.
@@ -278,3 +280,5 @@ Sikksakk: første utslag 3,5–13,4° på 10° og 11–25° på 20°. De fem øv
 - 22.12.2026: S1 flettet (PR #951, `452ec1802`, testversjon `549df706bd71`). Codex sa nei to ganger. Det første funnet (sidepropellene ble lagret) er rettet. Det andre godtok Jonas uten endring: `S.helm.thr` lagres, og tallet betyr nå turtall, ikke skyv.
 - 22.12.2026: S2 bygd (steg 292) etter «Start S2». Havsjarken bruker 24 s til full fart på skjermen, og ingen båt øker med mer enn 5,1 m/s på et sekund (før 36,6). To ting kom til underveis: tempoet går ned i en hard sving, og fanen som skjules, setter motoren i fri. Ikke sett på skjerm av Jonas.
 - 22.12.2026: S2 flettet (PR #960, `ca0d39e94`, testversjon `5cdce42a5dd8`). Codex fant én feil i første runde: de andre spillerne fikk for sjelden beskjed mens tempoet steg (opptil 110 m feil for havsjarken, nå 11). Rettet, og ja i andre runde. S3 er steg 294, og venter på at PR #934 (`styles.css`) er flettet.
+- 23.12.2026: S3 flettet (PR #973, `b95a1cb6a`). Jonas: «Sikkert bra. Start s4».
+- 23.12.2026: S4 bygd (steg 297). 500 påkjørsler uten at hun satt fast, dyttet under 3 knop, og varselet minst 13 sekunder før i fem havner. To ting kom til underveis: store skip satt fast på flate grunner og ved kaiplassene (bunnen holder nå bare igjen den veien hun kom fra), og de gamle støtene virker fortsatt når bryteren deres slås på. Ikke sett på nettbrettet av Jonas.

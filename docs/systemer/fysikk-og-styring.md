@@ -64,7 +64,7 @@ Brukerens ønske: en frivillig mulighet til å styre båten selv, med gass og ra
   - Farten og svingen kommer av manøvreringsmodellen (5.58) med håndas egne tall, se «Maskinen» under.
   - Drivstoff går etter `fuelLph`.
   - Grunnstøting skjer som med en rute.
-  - **Land** stopper båten. Over 3 knop går den på grunn med skade, saktere legger den bare an. Grunnsjekken regner bare grunt vann som grunn, fordi rutene holdes unna land.
+  - **Land, bunn og skjær:** hele skroget, se «Grunn, kai og andre båter» under. Over 3 knop går den på grunn med skade, saktere glir den av.
 - **Kast loss og Fortøy:**
   - «Kast loss» i havna lar deg starte fra kaiplassen (`helmCast`, `helmCastDone`).
   - «Fortøy i …» kommer når du er under 3 knop innen 80 m fra kaiplassen eller 120 m fra havnepunktet (`helmMoorable`).
@@ -121,6 +121,23 @@ Jonas 22.12.2026: PC-tastatur, gass til høyre og ror til venstre på mobil, PS5
 - **Stikkprøve av landvarselet** (23.12.2026, 84 kurser med tre båttyper): Kristiansand, Bergen, Trondheim, Bodø, Tromsø, Hammerfest og Båtsfjord. Ingen grunnstøting med låsen på, og minst 10 sekunder igjen til land da den slapp.
 - **Test:** `tests/unit/kurslaas.test.mjs`, `tests/kontrolltest.py` (de tre styremåtene mot hverandre, og trykkflatene i ti formater), `tests/helmtest.py`, og PTT-knappen ved rattet i `tests/vhfui.py`.
 - **Kjent:** ingen av delene er prøvd med en ekte kontroller eller på iPhone; kontrolleren i testen er etterlignet.
+
+### Grunn, kai og andre båter (steg 297, S4 i `docs/planer/styr-selv.md`, 23.12.2026)
+
+Jonas 22.12.2026 (V4): «B», alle båter dytter når spilleren styrer selv. V2: «Vi trenger ikke med hjelp», så ingen linjer, merker eller fartsvarsel ved kaia. Bare i Admin-appen, som resten av styringen. **Autonav er uendret til siste siffer** (1500 løp gjennom `dynContact`, 748 av dem med støt, før og etter): alt nytt spør `helmOn()` eller kalles bare fra `dynHelm`.
+
+- **Hele skroget mot land** (`helmPts`, `helmLand`): punkter rundt skroget med høyst tre meter mellom, de samme mot kai og brygger. Før ble bare midten av båten prøvd, og baugen kunne stå inne i land. Under 3 knop stopper land henne, hun glir langs og kan alltid bakke av. Mest inne i land i prøvene: 0,75 m.
+- **Bunnen** (`keelDeep`, `helmKeel`): vannet under kjølen er det minste på tre steder langs den, ikke bare midt under. Under 3 knop skraper hun: farten faller, hun får skrammer, og bunnen holder igjen bare den veien hun kom fra (`HELM.keel`), så veien av alltid er åpen. Over 3 knop rett inn er det grunnstøting som med en rute, med «flytt ut». Det er det ene stedet hun kan bli stående.
+- **I en havn spørres det ikke om dypet** (`helmDredged`): havna regnes som mudret, som i `groundCheck`. Kartets tall der er et gulv på 4,35 m, og de store skipene satt fast ved kaiplassen da det ble spurt. Kommer de ekte dybdene i havn (`harbDeep`, PR #978), brukes de av seg selv.
+- **Skjær** (`helmRocks`): skroget mot skjæret, ikke midten av båten innen tolv meter. Halvannen meter klar er forbi.
+- **Skade:** ingen under 1 knop, skrammer fra 1.
+- **Varselet** (`helmWatch`, `helmAhead`, `helmWarn`): hvert halve sekund ser hun 15 sekunder fram på skjermen med hele skroget, i svingen og avdriften hun har. Gult, og rødt de siste seks sekundene, øverst i midten (`#helmWarn` i `ui/10d-helm.js`), med hva, hvor langt og hvor lenge, eller vannet under kjølen når det er grunt. Pip hvert 1,5 sekund, to raske når det er rødt (`ui/10e-sound.js`). Går hun på bunnen, sier det veien av: «Bakk» eller «Gå fram». Det tier ved kaier og brygger (V2) og under 0,3 knop.
+- **Dyttet** (`sjvNudge`): alle båter, også andre spilleres, dytter mykt mens hånda er på roret eller kurslåsen er på. Høyst 2,8 knop på skjermen, uten skade, skyld og slep, og hun glir av. Den andre flytter seg aldri. Klemt mellom en båt og kaia får hun heller ingen skade (`HELM.push`). Bryteren `SJV.ghost` av gir de gamle støtene tilbake, også for hånd (`hulltest` 7).
+- **Hvor ofte de treffer deg:** en havsjark som ligger i ro i havna, ble truffet 0,05 ganger i timen i Måløy, 0,06 i Båtsfjord og aldri i Egersund, Ålesund og Svolvær (målt med kystens egne båter, ikke andre spillere).
+- **Stikkprøve** (23.12.2026): Egersund, Måløy, Ålesund, Svolvær og Båtsfjord. 87 påkjørsler med fem båttyper: ingen fast, ingen på grunn, ingen skade under 1 knop. 72 løp i Sakte mot land, grunne og skjær: varselet kom minst 13,4 sekunder før. Og 156 kaiplasser fra hele kysten: ingen satt fast.
+- **Tid:** 0,27 ms per tikk mot 0,24 før (sjarken i havn, på PC); varselet 0,02–0,04 ms.
+- **Kjent:** på fem av de 156 kaiplassene ligger plassen til de største ringnotskipene inntil ti meter inne på land i kartet, og hun skyves mykt inntil sju meter ut når du kaster loss.
+- **Test:** `tests/unit/paakjorsel.test.mjs` (500 påkjørsler, frø 1), `tests/kontrolltest.py` (varselet i ti formater, to språk), `tests/helmtest.py` (rett mot land i Sakte).
 
 ## 5.58 Fysikk 1: manøvreringsmodellen (Jonas 18.10.2026: «fullverdig fysikkmotor til båtene»)
 
