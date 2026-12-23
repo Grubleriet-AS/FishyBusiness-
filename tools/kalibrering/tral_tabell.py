@@ -37,6 +37,10 @@ def main(argv):
         out['sp'][sp] = {'b': {ar: [int(round(x)) if x >= 20 else x for x in B[i]] for ar, i in ai.items()}, 'g': [round(float(x), 2) for x in g], 'l': {loks[i]: round(float(l[i]), 2) for i in range(len(loks)) if cnt[i] >= NL}}
         r = lambda q: kg[q].sum() / max(1, e60[q].sum())
         print(f"{sp:10s} {kg.sum() / hrs.sum():6.0f} kg/h  depth", ' '.join(f'{x:.2f}' for x in g), ' length', ' '.join(f'{x:.2f}' for x in v), ' real/table 55-65 m by month', ' '.join(f'{r(cls & (M == k)):.2f}' for k in (1, 3, 5, 10)))
+    # the beaked redfish beside the other species by main area and month (kilos to kilos): the notes the NPC fleet's grounds are weighed by
+    # (tools/npc/fiske.py) do not have it, so the trawlers' weights are multiplied by 1 + this (05d-hav.js havData)
+    reb = np.array([H[p[0]][11].get('REB', 0) for p in P], float); alt = np.array([sum(H[p[0]][11].values()) for p in P], float) - reb
+    out['rs'] = {ar: [round(float(reb[q].sum() / max(1, alt[q].sum())), 2) if (q := (A == i) & (M == k)).sum() >= 20 else 0 for k in range(12)] for ar, i in ai.items() if ar != 'x'}
     if ut:
         # (the sizes are sedler_tral.py's: kept)
         try: out.update({k: v for k, v in json.load(open(ut, encoding='utf-8')).items() if k in ('sz', 'sel')})

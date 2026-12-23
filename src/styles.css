@@ -747,6 +747,7 @@ body:not(.vplot) #plotSet{display:none!important}
 @media (max-width:980px){#ecdisTop .ec-echo .hb-lab{display:none} #ecdisTop .ec-echo .hb-bar{width:70px}}
 .ecs .kv.ek{align-items:center;border-bottom:0;padding:2px 0} .ecs .seg.sm{flex:0 0 128px;margin:0} .seg.sm button,.seg.hsp button{min-height:40px} #plotSet .seg button,#plotSet .seg.sm button{min-height:48px} .seg.hsp{flex-wrap:wrap} .seg.hsp button{flex:1 0 30%}
 /* «Sett ut»: the gear drawn on the chart before it is set (ui/03d-setmode.js) */
+.trsp{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:7px;vertical-align:-1px}   /* the species of the last haul (ui/03i-trawl.js) */
 .setline{stroke:var(--mag);fill:none;stroke-linecap:round} .setline.bad{stroke:#e5484d}
 .setbuoy{fill:#ffb020;stroke:#0d1b24} .setbuoy.bad{fill:#e5484d}
 .sethandle{fill:rgba(207,47,169,.16);stroke:var(--mag)} .sethandle.bad{fill:rgba(229,72,77,.16);stroke:#e5484d}

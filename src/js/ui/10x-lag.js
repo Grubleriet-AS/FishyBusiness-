@@ -368,7 +368,7 @@ const LAG2 = (() => {
   const codFull = () => { try { const lim = codLimitNow(S.t / 60), q = quotaState(); return isFinite(lim) && lim > 0 && lim - (q.torsk || 0) <= 25; } catch (e){ return false; } };
   // (the other species she has a quota of, from the same meters as the quota card: haddock and saithe north of 62° N, the snow crab anywhere)
   // (the meters are read once for a drawing of the page, not once an offer)
-  const fullSet = () => { if (!KV.full || Date.now() - KV.fullAt > 2000){ KV.full = {}; KV.fullAt = Date.now(); for (const sp of ['hyse', 'sei', 'snokrabbe', 'blakveite']) try { KV.full[sp] = lagKvFull(sp, S.t / 60); } catch (e){ KV.full[sp] = false; } } return KV.full; };
+  const fullSet = () => { if (!KV.full || Date.now() - KV.fullAt > 2000){ KV.full = {}; KV.fullAt = Date.now(); for (const sp of ['hyse', 'sei', 'snokrabbe', 'blakveite', 'snabeluer']) try { KV.full[sp] = lagKvFull(sp, S.t / 60); } catch (e){ KV.full[sp] = false; } } return KV.full; };
   const spFull = (sp, p) => !!fullSet()[sp] && (sp === 'snokrabbe' || n62(p));
   const n62 = p => { try { return LL(p.p).lat >= 62; } catch (e){ return true; } };
   const otherOn = () => { if (G.other && Date.now() - (G.otherAt || 0) > 600000) G.other = false; return !!G.other; };

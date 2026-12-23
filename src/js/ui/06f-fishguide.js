@@ -14,7 +14,7 @@ const GUIDE = (() => {
   const nowM = () => gDate(S.t / 60).getUTCMonth();
   const st = {tab:'mnd', m:null, sp:null, g:null};   // what is shown (not saved): the view, the month (null: this one), the species card
   const month = () => st.m == null ? nowM() : st.m;
-  const COL = {torsk:'#c98a3a', hyse:'#6b7bb8', sei:'#4a6a7a', lyr:'#6b8f4a', lange:'#8a5a7a', brosme:'#7a6a4a', uer:'#d0503a', kveite:'#2a8a8a', blakveite:'#1f4e79', krabbe:'#c0392b', makrell:'#2e8b57', taskekrabbe:'#d35400', sjokreps:'#e07b6a', hummer:'#1f3a93', breiflabb:'#5d4037', leppefisk:'#7cb342'};
+  const COL = {torsk:'#c98a3a', hyse:'#6b7bb8', sei:'#4a6a7a', lyr:'#6b8f4a', lange:'#8a5a7a', brosme:'#7a6a4a', uer:'#d0503a', kveite:'#2a8a8a', blakveite:'#1f4e79', krabbe:'#c0392b', makrell:'#2e8b57', taskekrabbe:'#d35400', sjokreps:'#e07b6a', hummer:'#1f3a93', breiflabb:'#5d4037', leppefisk:'#7cb342', snabeluer:'#a63a4a'};
   // the species, and a short word for where each stands (the card has the rest)
   const SHORT = {torsk:['bankene (skrei) og kysten', 'the banks (skrei) and the coast'], hyse:['banker og kanter', 'banks and edges'], sei:['grunt, nær land', 'shallow, near land'],
     lyr:['grunt, ytre felt', 'shallow, outer grounds'], lange:['dypt, bankekanter', 'deep, bank edges'], brosme:['dypt, bratt bunn', 'deep, steep ground'], uer:['dypt vann', 'deep water'],

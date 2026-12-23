@@ -4,10 +4,11 @@
 // can change (a net string is set whole). The line turns red with the reason when its end is on land or in under 5 m of water, when
 // it crosses land, or when the rules say no. «Sett ut» sets it exactly where it is drawn. SETM itself is declared in 03-map.js.
 const setUnitKm = c => c.kind === 'garn' ? GEAR.garn.km : c.kind === 'line' ? lineKm(c.spec.lk, LINE_KINDS[c.spec.lk].hooks) : GEAR.teine.km;
-const setKm = () => SETM.n * setUnitKm(SETM);
+const setKm = () => SETM.to ? dist(S.boat.pos, SETM.to) : SETM.n * setUnitKm(SETM);   // (SETM.to: a trawl's tow, drawn to a place and not to a length, ui/03i-trawl.js)
 const setSpec = () => SETM.kind === 'garn' ? SETM.spec : Object.assign({}, SETM.spec, {n:SETM.n});
-function setEnd(){ const p = S.boat.pos, km = setKm(); return {x:p.x + Math.sin(SETM.hdg) * km, y:p.y - Math.cos(SETM.hdg) * km}; }
+function setEnd(){ if (SETM.to) return SETM.to; const p = S.boat.pos, km = setKm(); return {x:p.x + Math.sin(SETM.hdg) * km, y:p.y - Math.cos(SETM.hdg) * km}; }
 function setLabelNow(){
+  if (SETM.to) return trwSetLbl();
   const n = SETM.n, L = (no, en) => S.lang === 'no' ? no : en;
   if (SETM.kind === 'garn') return L(SETM.lbl[0], SETM.lbl[1]);
   // the bait goes with the choice (setChoices: «4 stamper bankline · makrell»)
@@ -17,6 +18,7 @@ function setLabelNow(){
 }
 // why the gear cannot go out as drawn, or null
 function setWhy(){
+  if (SETM.to) return trwSetWhy();
   const p = S.boat.pos, e = setEnd(), L = (no, en) => S.lang === 'no' ? no : en;
   if (S.boat.status !== 'idle') return L('Båten må ligge stille for å sette.', 'The boat must lie still to set.');
   const r = gearRules(SETM.kind, setSpec(), p); if (r) return r[0];
@@ -40,6 +42,10 @@ function setModeStart(c){
   // all the tubs at once zoomed the chart far out on a phone. The autoline's lengths and the pots start as before)
   const one = c.kind === 'line' && !(c.spec && isAuto(c.spec.lk));
   SETM = {kind:c.kind, spec:Object.assign({}, c.spec), n:one ? Math.min(1, c.n) : c.n, max:c.n, hdg:S.boat.heading || 0, lbl:c.lbl, fix:c.kind === 'garn'};
+  setModeOpen();
+}
+// the chart with the line in it (the nets, lines and pots above, and the trawl's tow)
+function setModeOpen(){
   if (typeof DOCK !== 'undefined') DOCK.close();
   if (!document.body.classList.contains('vplot')) openPlotter();
   document.body.classList.add('setmode');
@@ -57,15 +63,15 @@ function setModeFrame(){
 function setSvg(u){
   if (!SETM) return '';
   const p = S.boat.pos, e = setEnd(), bad = !!setWhy(), cls = 'setline' + (bad ? ' bad' : ''), m = {x:(p.x + e.x) / 2, y:(p.y + e.y) / 2};
-  return '<line x1="' + p.x + '" y1="' + p.y + '" x2="' + e.x + '" y2="' + e.y + '" class="' + cls + '" stroke-width="' + (3.5 * u) + '"/>' +
+  return '<line x1="' + p.x + '" y1="' + p.y + '" x2="' + e.x + '" y2="' + e.y + '" class="' + cls + '" stroke-width="' + (3.5 * u) + '"/>' + (SETM.to ? trwBadSvg(u) : '') +
     '<circle cx="' + p.x + '" cy="' + p.y + '" r="' + (4.5 * u) + '" class="setbuoy' + (bad ? ' bad' : '') + '" stroke-width="' + (1.5 * u) + '"/>' +
     '<circle cx="' + e.x + '" cy="' + e.y + '" r="' + (16 * u) + '" class="sethandle' + (bad ? ' bad' : '') + '" stroke-width="' + (2 * u) + '"/>' +
     '<circle cx="' + e.x + '" cy="' + e.y + '" r="' + (4.5 * u) + '" class="setbuoy' + (bad ? ' bad' : '') + '" stroke-width="' + (1.5 * u) + '"/>' +
-    txt({x:m.x + 10 * u, y:m.y - 8 * u}, fmt(setKm() * 1000, 0) + ' m', 'wpn', 12 * u, 'stroke-width="' + (3 * u) + '"');
+    txt({x:m.x + 10 * u, y:m.y - 8 * u}, SETM.to ? fmt(trwNm(p, e), 1) + ' nm' : fmt(setKm() * 1000, 0) + ' m', 'wpn', 12 * u, 'stroke-width="' + (3 * u) + '"');
 }
 // a press near the end takes the line; elsewhere the chart pans as usual
 const setGrab = mp => !!SETM && dist(mp, setEnd()) < 44 / view.px;
-function setAim(mp){ const p = S.boat.pos; if (!SETM || dist(p, mp) < 1e-4) return; SETM.hdg = Math.atan2(mp.x - p.x, -(mp.y - p.y)); renderDyn(); renderSetBar(); }
+function setAim(mp){ const p = S.boat.pos; if (!SETM || dist(p, mp) < 1e-4) return; if (SETM.to) SETM.to = {x:mp.x, y:mp.y}; SETM.hdg = Math.atan2(mp.x - p.x, -(mp.y - p.y)); renderDyn(); renderSetBar(); }
 // (a longer line frames the chart anew only when its end has left it: it zooms out no more than the line needs)
 function setCount(d){ if (!SETM || SETM.fix) return; SETM.n = clamp(SETM.n + d, 1, SETM.max);
   const c = mapToClient(setEnd()), r = svg.getBoundingClientRect(), m = 24;
@@ -77,8 +83,8 @@ function renderSetBar(){
   const L = (no, en) => S.lang === 'no' ? no : en, why = setWhy(), p = S.boat.pos, e = setEnd(), d0 = Math.round(depthF(p)), d1 = Math.round(depthF(e));
   el.hidden = false;
   el.querySelector('.sb-t').textContent = setLabelNow();
-  el.querySelector('.sb-d').textContent = fmt(setKm() * 1000, 0) + ' m · ' + L('kurs ', 'course ') + deg3s(trueDeg(SETM.hdg, S.boat.pos)) + ' · ' + d0 + '–' + d1 + ' m ' + L('dyp', 'deep');
-  const warn = !why && setWarn(), w = el.querySelector('.sb-w'); w.textContent = why || warn || L('Dra i enden av linja, eller trykk i kartet, for å velge retning.', 'Drag the end of the line, or tap the chart, to choose the direction.'); w.classList.toggle('bad', !!why); w.classList.toggle('warn', !!warn);
+  el.querySelector('.sb-d').textContent = SETM.to ? trwSetFig() : fmt(setKm() * 1000, 0) + ' m · ' + L('kurs ', 'course ') + deg3s(trueDeg(SETM.hdg, S.boat.pos)) + ' · ' + d0 + '–' + d1 + ' m ' + L('dyp', 'deep');
+  const warn = !why && setWarn(), w = el.querySelector('.sb-w'); w.textContent = why || warn || (SETM.to ? L('Trykk i kartet der slepet skal ende, eller dra i enden av linja.', 'Tap the chart where the tow is to end, or drag the end of the line.') : L('Dra i enden av linja, eller trykk i kartet, for å velge retning.', 'Drag the end of the line, or tap the chart, to choose the direction.')); w.classList.toggle('bad', !!why); w.classList.toggle('warn', !!warn);
   el.querySelector('.sb-n').hidden = SETM.fix; el.querySelector('.sb-n b').textContent = SETM.n;
   el.querySelector('[data-sb="-"]').disabled = SETM.n <= 1; el.querySelector('[data-sb="+"]').disabled = SETM.n >= SETM.max;
   const go = el.querySelector('[data-sb=go]'); go.textContent = L('Sett ut', 'Set'); go.classList.toggle('off', !!why);
@@ -87,7 +93,7 @@ function renderSetBar(){
 // go: set the gear as drawn; otherwise just leave. Back to the deck either way, unless the chart is closed already
 function setModeEnd(go, stay){
   if (!SETM) return;
-  if (go){ const why = setWhy(); if (why){ toast(why); return; } const err = startSet(SETM.kind, setSpec(), 0, SETM.hdg); if (err){ toast(err[0]); return; } }
+  if (go){ const why = setWhy(); if (why){ toast(why); return; } const err = SETM.to ? trwSetGo() : startSet(SETM.kind, setSpec(), 0, SETM.hdg); if (err){ toast(SETM.to ? err : err[0]); return; } }
   SETM = null; document.body.classList.remove('setmode'); renderSetBar(); renderDyn(); panelDirty = true;
   if (!stay && document.body.classList.contains('vplot') && !G3.isActive()) G3.show(true, true);
   renderActs(); renderHud(); save();
