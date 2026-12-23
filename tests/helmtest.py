@@ -94,6 +94,14 @@ async def main():
           b.type = t0; applyVessel(); b.pos = p0; b.heading = hd; b.dyn = null; b.status = 'sailing'; HELM.par = null; helmIdle(); return r; })()""")
         check(m['st'] == 'sailing' and 1 < m['v'] and m['top'] < 2.5, '«Meget sakte» holder havsjarken under 2,5 knop', {k: m[k] for k in ('top', 'v', 'sj')})
         check(m.get('on') and m.get('off') and m.get('afloat') == 'sailing' and m['s'] and 8 < m['s'] < 25 and 'forut' in (m['toast'] or ''), 'kurslåsen rett mot nærmeste land slipper i tide og sier fra', {k: m.get(k) for k in ('d', 'left', 's', 'afloat', 'toast')})
+        # 6c. (steg 297) straight for the nearest land at «Sakte»: the warning is on the screen and heard, at least ten seconds before she takes it
+        w = await pg.evaluate("""(() => { const b = S.boat, p0 = {x:b.pos.x, y:b.pos.y}, hd = b.heading, t0 = b.type; b.type = 'sjark'; applyVessel(); b.dyn = null; HELM.par = null; helmIdle(); S.helm.v = 0; S.helm.rud = 0; let best = null;
+          for (let a = 0; a < 72; a++){ const h = a * Math.PI / 36; for (let d = 0.12; d < 1.5; d += 0.01){ const q = {x:b.pos.x + Math.sin(h) * d, y:b.pos.y - Math.cos(h) * d}; if (isLand(q) || groundCheck(b.pos, q)){ if (d > 0.13 && (!best || d < best.d)) best = {d, h}; break; } } }
+          if (!best) return null; b.heading = best.h; helmOrder(2); const seen = []; let first = null, end = null, T = 0; const nh = (b.hits || []).length;
+          for (; T < 400 && end == null; T += 0.2){ helmStep(0.2); HUI.tick(); const e = $('helmWarn'); if (!e.hidden){ if (first == null) first = T; const s = (e.classList.contains('red') ? 'rødt: ' : 'gult: ') + [...e.children].map(q => q.textContent).filter(Boolean).join(' '); if (seen[seen.length - 1] !== s) seen.push(s); } else if (T < 20) first = null; if (b.status !== 'sailing' || HELM.keel || (b.hits || []).length > nh) end = T; }
+          const r = {d:Math.round(best.d * 1000), lead:end == null || first == null ? null : Math.round((end - first) * 10) / 10, seen:[seen[0], seen[seen.length - 1]], red:seen.some(q => q.startsWith('rødt')), gul:seen[0] && seen[0].startsWith('gult')};
+          b.type = t0; applyVessel(); b.pos = p0; b.heading = hd; b.dyn = null; b.status = 'sailing'; b.damage = 0; b.dmg = null; b.hits = []; HELM.par = null; helmIdle(); S.helm.on = true; HUI.tick(); return r; })()""")
+        check(w and w['lead'] and w['lead'] >= 10 and w['gul'] and w['red'], 'rett mot land i Sakte: varselet står på skjermen minst ti sekunder før, gult og så rødt, med tall', w)
         # 7. aground: straight for the nearest land at speed, as under a route
         g = await pg.evaluate("""(() => { const b = S.boat; let best = null;
           for (let a = 0; a < 72; a++){ const hd = a * Math.PI / 36; for (let d = 0.02; d < 1.5; d += 0.02){ const q = {x:b.pos.x + Math.sin(hd) * d, y:b.pos.y - Math.cos(hd) * d}; if (isLand(q)){ if (!best || d < best.d) best = {d, hd}; break; } } }

@@ -295,7 +295,7 @@ function keelDeep(d, L, bed){
   for (const f of TOUCH.keel){ const x = d.X + f * L * sn, z = d.Y - f * L * c, p = {x:x / 1000, y:z / 1000}, h = depthNav(p); if (h && h < q.h && !(bed && helmDredged(p))){ q.h = h; q.f = f; q.x = x; q.z = z; } }
   return q;
 }
-// one step s against the bottom; true: hard aground. HELM.keel is where she came from when she touched, {x, z} 200 m back along her way (m):
+// one step s against the bottom; true: hard aground. HELM.keel is where she came from when she touched, {x, z} 200 m back along her way (m), back when she went astern:
 // towards it the bottom hardly holds, however flat it is where she stands, so the way she came is always open. HELM.sit is how deep her
 // keel stood in it when the hand took her (a tide gone out, a berth the map has shallow): that much she is let off
 function helmKeel(b, d, P, s, narrow){
@@ -305,7 +305,7 @@ function helmKeel(b, d, P, s, narrow){
   const c = Math.cos(d.psi), sn = Math.sin(d.psi), v = d.v + d.r * q.f * P.L, vE = d.u * sn + v * c, vN = d.u * c - v * sn, sp = Math.hypot(vE, vN);
   if (!HELM.keel && sp < 0.1){ HELM.sit += pen; return false; }   // (she lies still and the tide goes out)
   if (sp < 1e-6) return false;
-  const D = (x, z) => depthNav({x:(q.x + x) / 1000, y:(q.z + z) / 1000}) || 0, gE = D(6, 0) - D(-6, 0), gN = D(0, -6) - D(0, 6), g = Math.hypot(gE, gN), fresh = !HELM.keel; if (fresh) HELM.keel = {x:d.X - vE / sp * 200, z:d.Y + vN / sp * 200};
+  const D = (x, z) => depthNav({x:(q.x + x) / 1000, y:(q.z + z) / 1000}) || 0, gE = D(6, 0) - D(-6, 0), gN = D(0, -6) - D(0, 6), g = Math.hypot(gE, gN), fresh = !HELM.keel; if (fresh) HELM.keel = {x:d.X - vE / sp * 200, z:d.Y + vN / sp * 200, back:d.u < 0};
   const hE = HELM.keel.x - d.X, hN = d.Y - HELM.keel.z, home = (vE * hE + vN * hN) / (Math.hypot(hE, hN) || 1) / sp, up = Math.min(g > 0.02 ? clamp(-(vE * gE + vN * gN) / g / sp, 0, 1) : 1, clamp(1 - 3 * home, 0, 1));
   if (fresh && up * sp >= TOUCH.hard * KN_MS || pen > TOUCH.deep && up > 0 && sp >= TOUCH.hard * KN_MS) return true;
   if (fresh && sp >= KN_MS) dynBlow(b, {E:0.5 * P.mx * sp * sp, kn:Math.min(sp / KN_MS, 2.9), k:'bunn'});
@@ -341,7 +341,7 @@ function helmGround(b, d, P, s, narrow, pts){ try { return helmLand(b, d, P, s, 
 const WATCH = {look:15, red:6, every:0.5, keel:0.3, say:3, kn:0.3, keep:2, turn:0.05};
 function helmAhead(d, P){
   const sp = Math.hypot(d.u, d.v), r = boatRate(), E = DYN.env || {}, need = BOAT.draft + dynSquat(P, d.u, E.narrow), tide = tideCD(S.t / 60), back = d.u < 0, L = P.L;
-  const now = keelDeep(d, L).h + tide - need; if (HELM.keel) return {k:'grunn', m:0, s:0, w:Math.max(0, now), back, lvl:2, on:true};
+  const now = keelDeep(d, L).h + tide - need; if (HELM.keel) return {k:'grunn', m:0, s:0, w:Math.max(0, now), back:HELM.keel.back, lvl:2, on:true};
   if (sp < WATCH.kn * KN_MS) return null;
   const T = WATCH.look * r, n = clamp(Math.ceil(T * sp / 3), 8, 60), h = T / n, f = back ? -0.5 : 0.5, wd = P.B / 2 + 1, cx = E.cm ? E.cx : 0, cy = E.cm ? E.cy : 0;
   const wide = Math.abs(d.r) * T > WATCH.turn || Math.abs(d.v) + Math.hypot(cx, cy) > 0.1 * Math.abs(d.u), x0 = d.X / 1000, y0 = d.Y / 1000, R = (T * sp + L) / 1000;
@@ -374,7 +374,7 @@ function helmWatch(d, P, dt){
 const helmWarn = () => helmOn() && HELM.warn && Date.now() - HELM.warn.at < 3000 ? HELM.warn : null;
 function helmWarnSay(q){
   const m = q.m >= 100 ? Math.round(q.m / 10) * 10 : q.m, W = {land:['Land', 'Land'], grunn:['Grunt', 'Shallow'], 'skjær':['Skjær', 'Rock']}[q.k], keel = q.w == null ? null : [fmtC(q.w, 1) + ' m under kjølen', fmtC(q.w, 1) + ' m under the keel'];
-  if (q.on) return {no:['Kjølen tar i bunnen', '', 'Bakk eller sving av'], en:['The keel is on the bottom', '', 'Go astern or turn off']};
+  if (q.on) return {no:['Kjølen tar i bunnen', '', (q.back ? 'Gå fram' : 'Bakk') + ' eller sving av'], en:['The keel is on the bottom', '', 'Go ' + (q.back ? 'ahead' : 'astern') + ' or turn off']};
   return {no:[W[0] + (q.back ? ' akter' : ' forut'), m + ' m', keel ? keel[0] : 'om ' + Math.round(q.s) + ' s'], en:[W[1] + (q.back ? ' astern' : ' ahead'), m + ' m', keel ? keel[1] : 'in ' + Math.round(q.s) + ' s']};
 }
 // Nobody at the helm any more: the game was closed or slept with the hand on it (the minute step, lieDrift), or the page is hidden and

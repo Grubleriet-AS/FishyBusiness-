@@ -93,6 +93,8 @@ export default function (t){
   // she lay on the bottom when the hand took her (the tide fell, or a berth the map has shallow): she comes off, ahead as well as astern
   { const o = {}; for (const type of ALL) for (const s of [-1, 1]){ W = Object.assign({}, OPEN, {deep:() => 0.6 * V[type].draft}); const B = boat(type, 0, 0, 0); B.h.thr = s; for (let i = 0; i < 60 / DT; i++) tick(B); o[type + s] = {m:Math.abs(B.d.Y - X0), dmg:dmg(B), st:B.b.status}; }
     t.eq(few(bad(o, q => q.m > 15 && q.dmg === 0 && q.st === 'sailing')), [], 'lå hun på bunnen da hånda tok henne, kommer hun av begge veier, uten skade; avvik'); }
+  // the word on it is the way off: astern when she went ahead on to it, ahead when she went astern
+  { const o = {}; for (const s of [1, -1]){ W = Object.assign({}, OPEN, {deep:shoal('sjark')}); const B = boat('sjark', 0, V.sjark.len * 0.5 + 25, s > 0 ? 0 : Math.PI, 2 * s); B.h.thr = s * K.helmLever(K.helmPar(B.b, K.dynCalOf(B.b)), 2 * KN); for (let i = 0; i < 90 / DT && !K.HELM.keel; i++) tick(B); for (let i = 0; i < 5; i++) tick(B); const q = K.helmWarn(); o[s] = q ? K.helmWarnSay(q).no[2] : null; } t.eq(o, {1:'Bakk eller sving av', '-1':'Gå fram eller sving av'}, 'varselet sier veien av igjen'); }
   // a harbour is dredged: the depth is not asked there, as groundCheck and Autonav have it
   { const o = {}; for (const type of ALL){ W = Object.assign({}, OPEN, {deep:() => 0.6 * V[type].draft, harb:true}); const B = boat(type, 0, 0, 0, 2, 0.4); let w = 0; for (let i = 0; i < 30 / DT; i++){ tick(B); if (K.HELM.keel || K.HELM.warn) w++; } o[type] = {m:X0 - B.d.Y, w}; } t.eq(bad(o, q => q.m > 15 && !q.w), [], 'i ei mudret havn spørres det ikke om dypet; avvik'); }
 

@@ -29,6 +29,10 @@ LAB = """(type) => { const b = S.boat; if (!window.__T){ window.__T = dynTick; d
 STATE = "() => { const h = S.helm, d = S.boat.dyn; return {thr:h.thr, rud:Math.round(h.rud * 35), lock:HELM.lock && HELM.lock.kurs, tb:HELM.tb, ts:HELM.ts, x:Math.round(S.boat.pos.x * 1e5), y:Math.round(S.boat.pos.y * 1e5), hd:Math.round(S.boat.heading * 1e4), v:Math.round(h.v * 100)}; }"
 GO = "(s) => { S.t = window.__t0; for (let i = 0; i < s * 5; i++) window.__T(0.2); HUI.tick(); }"
 
+WARN = """lang => { S.lang = lang; HELM.warn = Object.assign(%s, {t:0, at:Date.now()}); HUI.tick(); const e = $('helmWarn'), bx = q => q.getBoundingClientRect(), p = bx(e), vis = q => q.offsetParent !== null && getComputedStyle(q).visibility !== 'hidden' && bx(q).width > 0;
+  const over = [...document.querySelectorAll('#hud, #miniPlot, #compass3d, #dock .dk-b, #dockInfo, #phoneFab, #logbook, #camBtn, #kinoBtn, #kbBtn, #hopBtn, #vhfBtn, #vhfPtt, #vhfLine, #helmAct, #helmThr, #helmJoy .hj-row, #helmJoy .hj-t, #toast.on')].filter(vis).filter(b => { const q = bx(b); return p.left < q.right - 0.5 && q.left < p.right - 0.5 && p.top < q.bottom - 0.5 && q.top < p.bottom - 0.5; }).map(b => b.id || b.className);
+  return {over, in:!e.hidden && p.width > 0 && p.left >= 0 && p.top >= 0 && p.right <= innerWidth && p.bottom <= innerHeight, px:Math.min(...[...e.children].map(q => parseFloat(getComputedStyle(q).fontSize))), t:[...e.children].map(q => q.textContent).filter(Boolean).join(' · ')}; }"""
+
 
 class Finger:
     name = 'berøring'
@@ -227,6 +231,17 @@ async def main():
         check(not msg, 'en melding legger seg ikke over telegrafen, roret, «Fortøy» eller VHF-en, i ti formater', msg)
         check(not tegn and TAST.get('stopp') == ' ' and TAST.get('fortoy') == 'F', 'tastens og kontrollerens tegn dekker ikke teksten på knappen, i ti formater', tegn or TAST)
         await pg.set_viewport_size({'width': 1280, 'height': 800}); await pg.evaluate("DOCK.close()")
+        # 6. the warning of the land, the bottom or a rock (steg 297): on the screen, over nothing else, in both tongues and at its longest
+        bad = {}; seen = []
+        for w, h in ((800, 1280), (1280, 800), (390, 844), (844, 390), (390, 664), (1366, 650), (1024, 700), (1180, 820), (800, 360), (360, 740)):
+            await pg.set_viewport_size({'width': w, 'height': h})
+            for lang in ('no', 'en'):
+                for q in ("{k:'grunn', m:240, s:14, w:1.2, back:true, lvl:1, on:false}", "{k:'skjær', m:140, s:5, w:null, back:false, lvl:2, on:false}", "{k:'grunn', m:0, s:0, w:0, back:false, lvl:2, on:true}"):
+                    r = await pg.evaluate(WARN % q, lang); seen.append(r['t'])
+                    if r['over'] or not r['in'] or r['px'] < 14: bad['%dx%d %s %s' % (w, h, lang, r['t'])] = r
+        away = await pg.evaluate("() => { S.lang = 'no'; HELM.warn = null; HUI.tick(); return $('helmWarn').hidden; }")
+        check(not bad and len(set(seen)) == 6 and away, 'varselet om grunne, land og skjær står på skjermen og dekker ingenting, på norsk og engelsk, i ti formater', bad or sorted(set(seen)))
+        await pg.set_viewport_size({'width': 1280, 'height': 800})
         # (the chosen step ahead and the same word astern, on the nine steps and on the three buttons)
         col = []
         for w, h, q in ((1280, 800, '.ht-full'), (844, 390, '.ht-mini')):
