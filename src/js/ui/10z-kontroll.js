@@ -37,15 +37,19 @@ const KTR = (() => {
     KeyA:c => wheel(c, -1), ArrowLeft:c => wheel(c, -1), KeyD:c => wheel(c, 1), ArrowRight:c => wheel(c, 1), KeyX:() => helmWheel(0), Space:() => helmOrder(0),
     KeyQ:c => push(c, -1, 0), KeyE:c => push(c, 1, 0), KeyZ:c => push(c, 0, -1), KeyC:c => push(c, 0, 1),
     KeyR:() => helmLock(), Comma:(c, e) => helmLocked() && helmLockBy(e.shiftKey ? -10 : -1), Period:(c, e) => helmLocked() && helmLockBy(e.shiftKey ? 10 : 1), KeyH:() => SND.horn(1)};
+  // (a button reached with the tab key keeps its space; one the mouse has pressed does not, though it still has the focus: the space is the
+  // engine's stop, and it did nothing after a click on the little chart, tests/kontrolltest.py)
+  let tabbed = false, mine = false; const ownSpace = () => { const a = document.activeElement; return tabbed && !!a && a.matches('button,a,summary,[role=button]'); };
+  window.addEventListener('pointerdown', () => { tabbed = false; }, true);
   window.addEventListener('keydown', e => {
+    if (e.code === 'Tab') tabbed = true;
     const fn = KEYS[e.code]; if (!fn && e.code !== 'KeyF' || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || !(S.settings && S.settings.manual)) return;
-    // (a button reached with the tab key keeps its space)
-    if (e.code === 'Space' && document.activeElement && document.activeElement.matches('button,a,summary,[role=button]') && document.activeElement.matches(':focus-visible')) return;
+    if (e.code === 'Space'){ mine = false; if (ownSpace()) return; }
     if (e.code === 'KeyF'){ if (e.repeat || !free()) return; if (act()){ e.preventDefault(); used('tast', 'tast'); } return; }
-    if (!ready()) return; e.preventDefault(); if (e.repeat || held.has(e.code)) return;
+    if (!ready()) return; e.preventDefault(); if (e.code === 'Space') mine = true; if (e.repeat || held.has(e.code)) return;
     used('tast', 'tast'); fn(e.code, e); HUI.show();
   });
-  window.addEventListener('keyup', e => { if (e.code === 'Space' && held.size === 0 && ready()) e.preventDefault(); let_(e.code); });
+  window.addEventListener('keyup', e => { if (e.code === 'Space' && mine){ mine = false; e.preventDefault(); } let_(e.code); });
   window.addEventListener('blur', letAll);
 
   // ---- a controller ----

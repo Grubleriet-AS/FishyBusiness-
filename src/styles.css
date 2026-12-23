@@ -929,8 +929,8 @@ body.helm-lock #helmJoy .hj-t{display:none}body.helm-lock #helmJoy .hj-l{display
 #helmJoy .hj-lock.on{background:#ffcf5a;color:#15252f;border-color:#ffcf5a}
 /* what a key or a controller's button is called there, small in the corner of what it does (HUI.hint) */
 .hk{font:800 11px/16px var(--sans);min-width:16px;padding:0 4px;border-radius:5px;background:#dfe6ea;color:#15252f;text-align:center;box-shadow:0 1px 2px rgba(0,0,0,.5);pointer-events:none;white-space:nowrap}
-.hk::before{content:attr(data-s)}.hk[data-s=' ']::before{content:'';display:block;width:14px;height:5px;margin:5px 0 6px;border:2px solid;border-top:0;border-radius:1px}.hk[hidden]{display:none}
-#helmJoy button .hk{position:absolute;right:-3px;top:-6px}#helmThr .ht-s .hk{flex:none}#helmThr .stopp{position:relative}#helmThr .stopp .hk{position:absolute;right:4px;top:3px}
+.hk::before{content:attr(data-s)}.hk[data-s=' ']::before{content:'';display:block;width:12px;height:4px;margin:3px 0 4px;border:2px solid;border-top:0;border-radius:1px}.hk[hidden]{display:none}
+#helmJoy button .hk{position:absolute;right:-3px;top:-6px}#helmThr .ht-s .hk{flex:none}#helmThr .stopp{position:relative}#helmThr .stopp .hk{position:absolute;right:2px;top:1px;padding:0 3px;line-height:14px}
 #helmJoy .hj-t>.hk{position:absolute;top:50%;margin-top:-8px;z-index:1}#helmJoy .hj-t>.hk:first-child{left:5px}#helmJoy .hj-t>.hk:last-child{right:5px}
 #helmAct{position:absolute;z-index:7;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 132px);max-width:calc(100% - 24px);min-height:48px;padding:12px 26px;border-radius:24px;border:2px solid var(--m-line,#fff);background:#1f7a46;color:#fff;font:700 16px var(--sans);box-shadow:0 4px 14px rgba(0,0,0,.4);white-space:nowrap}
 #helmAct .hk{display:inline-block;margin-left:10px;vertical-align:1px}#helmAct .hk[hidden]{display:none}
@@ -946,6 +946,12 @@ body.helm-lock #helmJoy .hj-t{display:none}body.helm-lock #helmJoy .hj-l{display
    (ui/10d-helm.js FULL: the keys and a controller are still there too) */
 @media (orientation:landscape) and (min-width:1251px){body.dk-open #helmThr{right:calc(var(--drw) + 12px)}body.v3d.helm.dk-open #helmAct{left:calc((100% - var(--drw)) / 2)}}
 @media (orientation:portrait),(max-width:1250px),(max-height:760px) and (max-width:1313px){body.dk-open #helmThr,body.dk-open #helmJoy,body.v3d.helm.dk-open #helmAct{display:none!important}}
+/* a message at the helm (the course lock's «Land forut …») stands over the controls, not on them: clear of the wheel, «Fortøy» and the radio,
+   and beside the telegraph where the screen or what the drawer leaves of it is narrow */
+body.v3d.helm:not(.ph-on):not(.dk-open) #toast:not(.up){bottom:calc(var(--hlmB) + var(--hlmH) + 76px)}
+@media (orientation:landscape){body.v3d.helm.dk-open:not(.ph-on) #toast:not(.up){bottom:calc(var(--hlmB) + var(--hlmH) + 76px);left:12px;transform:none;max-width:calc(100% - var(--drw) - 148px)}}
+@media (min-width:1101px){body.v3d.helm:not(.ph-on):not(.dk-open) #toast:not(.up){bottom:calc(var(--hlmB) + 116px)}}
+@media (max-width:560px){body.v3d.helm:not(.ph-on):not(.dk-open) #toast:not(.up){left:8px;transform:none;max-width:calc(100vw - var(--hlmR) - 110px)}body.v3d.helm:not(.ph-on):not(.dk-open):has(#helmAct:not([hidden])) #toast:not(.up){bottom:calc(var(--hlmB) + var(--hlmH) + 160px)}}
 /* the cinema (08-actions.js kinoUi, view3d.js KINO): its button under the camera button, and «Skjul» that hides the rest */
 .ov.kino{top:calc(env(safe-area-inset-top,0px) + 62px);right:10px;width:46px;height:46px;border-radius:14px}
 .ov.kino.on{background:#c0392b!important;color:#fff;border-color:var(--m-line,#fff)}
@@ -2619,7 +2625,7 @@ a.vhf-link{display:flex;align-items:center;width:max-content;padding:0}   /* (th
   .vhf-panel,body.v3d.helm .vhf-panel{top:calc(env(safe-area-inset-top,0px) + 8px);bottom:auto;max-height:calc(100% - 16px)}
 }
 /* (and lower still: both clear of the buttons in the corner and of the status box, beside them) */
-@media (max-height:385px){body,body.helm-side{--hlmR:64px}#helmJoy{left:268px;width:236px}body.v3d.helm.helm-side #vhfDock{--vhfB:calc(var(--hlmB) + var(--hlmH) + 10px)}}
+@media (max-height:385px){body,body.helm-side{--hlmR:64px}#helmJoy{left:268px;width:236px}body.v3d.helm #helmAct{left:268px;transform:none;max-width:calc(100% - 508px);padding:8px 18px;line-height:1.15;white-space:normal}body.v3d.helm.helm-side #vhfDock{--vhfB:calc(var(--hlmB) + var(--hlmH) + 10px)}}
 /* the telegraph as three buttons where the nine steps have no room under the buttons in the corner nor beside them */
 @media (max-height:560px),(max-height:700px) and (max-width:699px){
   #helmThr .ht-full{display:none}
