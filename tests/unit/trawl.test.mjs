@@ -77,7 +77,7 @@ export default function (t){
   S.lic.flex = null; S.quota = {y:2026, torsk:100000, hyse:0, sei:0}; quotaState(); t.ok(S.lic.flex.kg === 74400, 'aldri mer enn 10 % ubrukt blir med over');
   S.lic = {id:'konv', hav:true, kf:3, since:2026}; S.quota = {y:2026, torsk:350000, hyse:0, sei:0}; quotaState(); t.ok(S.lic.flex.kg === 4000 && codLimits(S.t / 60).max === 360000 + 36000 + 4000, 'autolineren har den samme kvotefleksen (§ 6 a nevner konvensjonelle havfiskefartøy): 3 × 120 t, 10 % og 4 t fra i fjor');
   t.eq([havQ({id:'konv'}, Hy(2027)).torsk, havQ({id:'konv'}, Hy(2027)).hyse, havQ({id:'konv'}, Hy(2027)).sei[0]], [120000, [99000, 99000], Infinity], 'autolineren 2027: 120 t torsk og 99 t hyse per faktor (J-254-2026 § 13)');
-  S.lic = {id:'h10', hl:'x', since:2026}; S.quota = {y:2026, torsk:0, hyse:0, sei:0}; quotaState(); t.ok(!S.lic.flex, 'kystens lukkede gruppe har den ikke i spillet');
+  S.lic = {id:'h10', hl:'x', since:2026}; S.quota = {y:2026, torsk:0, hyse:0, sei:0}; quotaState(); t.eq([S.lic.flex.y, S.lic.flex.kg], [2027, 1976], 'kystens lukkede gruppe har den også (§ 6 a nevner § 16; steg 298): 10 % av 19,756 t ufisket i 2026');
   // Greenland halibut: the ocean permits' own quota, all year and without the 7 %
   S.lic = {id:'tral', hav:true, kf:2, since:2026}; S.t = at(2, 1) * 60; S.bkq = null; S.hold = [{sp:'blakveite', cls:0, kg:50000, n:20000, fresh:100, frozen:true}];
   t.ok(K.bkDirect(S.t / 60, 60) && K.bkAllow(S.t / 60, 50000, 50000) === 50000, '50 t blåkveite i februar 2027 går på fartøykvoten på 63 t');

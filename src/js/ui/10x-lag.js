@@ -929,7 +929,7 @@ const LAG2 = (() => {
       toast(L('Kvoten er tilbudt laget.', 'The quota is offered to the club.')); });
   }
   function coTake(id){
-    const o = CO.d && (CO.d.offers || []).find(q => +q.id === +id); if (!o || coNow()) return; const y = coY(), l = S.lic, H = S.t / 60, left = Math.max(0, Math.round(licQ({...l, coop:null, lent:null}, H).torsk - (quotaState().torsk || 0)));
+    const o = CO.d && (CO.d.offers || []).find(q => +q.id === +id); if (!o || coNow()) return; const y = coY(), l = S.lic, H = S.t / 60, left = Math.max(0, Math.round(licQ({...l, coop:null, lent:null}, H).torsk + codCarry(l, H) - (quotaState().torsk || 0)));
     rpc('lag2_coop_take', {p_id:+id, p_hj:l.id, p_own_left:left}, r => {
       if (r !== 'ok'){ if (r === 'grp' && typeof cloudSaveSoon === 'function') cloudSaveSoon(true); CO.at = 0; coFetch(true); coSay(r); return; }
       // the owner counts as signed on (Jonas 07.12.2026): aboard as the NPC owner is, when there is room, without a share of the lot

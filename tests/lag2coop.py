@@ -52,7 +52,7 @@ async def main():
     async with async_playwright() as p:
         br = await p.chromium.launch(args=['--disable-gpu-compositing'])
         pg = await (await br.new_context(viewport={'width': 800, 'height': 1280})).new_page(); errs = []
-        pg.on('pageerror', lambda e: errs.append(str(e)))
+        pg.on('pageerror', lambda e: errs.append(str(e) + ' ' + ' '.join(str(e.stack).split('\n')[1:4])))
         await boot(pg, GAME)
         P = await pg.evaluate(MOCK); ev = pg.evaluate
         shot = lambda n: pg.screenshot(path=os.path.join(OUT, n))
@@ -113,7 +113,7 @@ async def main():
         r = await ev("""(async () => { const R = {}; S.lic = __lic('h9'); __fresh(); __DB.mine = []; __DB.offers = []; __calls.length = 0; const own = licQ(S.lic).torsk; R.own = own; quotaState().torsk = 2000;
           await __sync(); R.none = /Ingen i laget tilbyr kvoten sin nå/.test(__card());
           S.hold = [{sp:'sei', kg:40, fresh:90, bled:true, iced:true, c:1, g:'A'}]; PHONE.render(); await __w(80); R.hold = document.querySelector('[data-pa="lgCoOffer"]').disabled && /Lever fangsten om bord først/.test(__card()); S.hold = [];
-          const sets0 = S.sets; S.sets = [{id:'sx', vid:S.cur}]; PHONE.render(); await __w(80); R.gear = document.querySelector('[data-pa="lgCoOffer"]').disabled && /Ta inn redskapen som står i sjøen først/.test(__card()); S.sets = sets0;
+          const sets0 = S.sets; S.sets = [{id:'sx', vid:S.cur, kind:'garn', n:1, mesh:156, a:{...S.boat.pos}, b:{...S.boat.pos}, tSet:S.t, depth:50, acc:{}, dead:0, lost:null}]; simAreaReady(); /* (the clock may tick while it stands: a set without its ends threw there one run in fifteen, steg 298) */ PHONE.render(); await __w(80); R.gear = document.querySelector('[data-pa="lgCoOffer"]').disabled && /Ta inn redskapen som står i sjøen først/.test(__card()); S.sets = sets0;
           PHONE.render(); await __w(80); __tap('[data-pa="lgCoOffer"]'); await __w(120); R.arm = /Trykk igjen for å tilby/.test(__card()) && /blir liggende til kai/.test(__card()); R.notYet = __fn('lag2_coop_offer').length;
           S.plan = {x:1}; __tap('[data-pa="lgCoOffer"]'); await __w(700); await __sync();
           R.call = __fn('lag2_coop_offer')[0]; R.lent = S.lic.lent ? {y:S.lic.lent.y === __DB.y, srv:S.lic.lent.srv, q:S.lic.lent.q, taken:!!S.lic.lent.taken} : null; R.plan = S.plan; R.quota = licQ(S.lic).torsk;

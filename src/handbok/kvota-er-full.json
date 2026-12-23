@@ -50,8 +50,8 @@
    ]
   },
   [
-   "Hyse, sei og de andre artene kan du fortsatt fiske. I åpen gruppe er hyse og sei fritt fiske; i lukket gruppe har de egne kvoter, som Mine kvoter viser. Velg redskap og sted som tar lite torsk: Fiskeguiden viser det under **Redskap**, øverst i **Vil du unngå torsk?** ([[fiskeguiden]]).",
-   "Haddock, saithe and the other species you can still fish. In the open group haddock and saithe are free fishing; in the closed group they have quotas of their own, which My quotas shows. Pick gear and places that take little cod: the Fish guide shows it under **Gear**, at the top in **Want to keep clear of the cod?** ([[fiskeguiden]])."
+   "Hyse, sei og de andre artene kan du fortsatt fiske. I åpen gruppe er hysa fri, og seien er fri i 2026 og har et tak på 30 tonn i 2027; i lukket gruppe har de egne kvoter, som Mine kvoter viser. Velg redskap og sted som tar lite torsk: Fiskeguiden viser det under **Redskap**, øverst i **Vil du unngå torsk?** ([[fiskeguiden]]).",
+   "Haddock, saithe and the other species you can still fish. In the open group haddock is free, and saithe is free in 2026 and has a cap of 30 tonnes in 2027; in the closed group they have quotas of their own, which My quotas shows. Pick gear and places that take little cod: the Fish guide shows it under **Gear**, at the top in **Want to keep clear of the cod?** ([[fiskeguiden]])."
   ],
   [
    "Fisker du videre der torsken er minst [[kvote.vilje.pst]] % av fisken, regnes torsken som tatt over kvoten med vilje, og da gir den ikke vederlag ([[inndratt]]).",
@@ -74,8 +74,8 @@
    ]
   },
   [
-   "En båt med hjemmel i lukket gruppe har sin egen fartøykvote, som ikke stoppes i løpet av året. Verftet selger dem under **Båthandel › Med kvoterett**, og det krever blad B. Hva hjemmelen gir og koster, står i [[hjemmel]], og hva som skjer med kvoten ved innbytte, i [[kvoten-ved-baatbytte]].",
-   "A boat with a quota right in the closed group has a vessel quota of her own, which is not stopped during the year. The yard sells them under **Boats › With a quota right**, and it needs blad B. What the right gives and costs is in [[hjemmel]], and what happens to the quota at a trade-in in [[kvoten-ved-baatbytte]]."
+   "En båt med hjemmel i lukket gruppe har sin egen fartøykvote, som ikke stoppes i løpet av året. Hun kan lande inntil 10 % mer torsk enn kvoten, som trekkes fra året etter, og ta med inntil 10 % ubrukt kvote over. Verftet selger dem under **Båthandel › Med kvoterett**, og det krever blad B. Hva hjemmelen gir og koster, står i [[hjemmel]], og hva som skjer med kvoten ved innbytte, i [[kvoten-ved-baatbytte]].",
+   "A boat with a quota right in the closed group has a vessel quota of her own, which is not stopped during the year. She may land up to 10% more cod than the quota, which is taken off the year after, and take up to 10% unused quota along. The yard sells them under **Boats › With a quota right**, and it needs blad B. What the right gives and costs is in [[hjemmel]], and what happens to the quota at a trade-in in [[kvoten-ved-baatbytte]]."
   ],
   {
    "h": [
@@ -98,6 +98,10 @@
   [
    "Fiskeridirektoratet: reguleringen av fisket etter torsk, hyse og sei nord for 62° N i 2026 (J-209-2026)",
    "The Directorate of Fisheries: the regulation of the fishing for cod, haddock and saithe north of 62° N in 2026 (J-209-2026)"
+  ],
+  [
+   "Fiskeridirektoratet: reguleringen av fisket etter torsk, hyse og sei nord for 62° N i 2027 (J-254-2026) §§ 6 a, 6 b, 26 og 27",
+   "The Directorate of Fisheries: the regulation of the fishing for cod, haddock and saithe north of 62° N in 2027 (J-254-2026) §§ 6 a, 6 b, 26 and 27"
   ]
  ]
 }

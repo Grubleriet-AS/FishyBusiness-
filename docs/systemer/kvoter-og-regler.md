@@ -63,7 +63,15 @@ Jonas: «Det neste vi må finne ut da er hvor grunnlinjen går langs hele kysten
 
 Kvotesystemet ligger i `core/03d-quota.js` (04.10.2026, plan Q1–Q6). Grunnlaget er forskriften slik den sto fra 1. oktober 2026 (J-161-2026, fiskeridir.no), Fiskeridirektoratets saksdokument 5/2025 til reguleringsmøtet og kvoterådene fra Havforskningsinstituttet. Kildenotatet med alle tall og lenker ligger under kapittel 6.
 
-- **Fra totalkvote til fartøykvote** (`norQuota`, `codChain`, `yearQuota`):
+- **2027 slik det er vedtatt (steg 298, 23.12.2026; J-254-2026, lest på fiskeridir.no samme dag).** Tallene står som data i `REG27` og `HJ27`, og `kvReg(y)` og `hjYear(id, y)` gir årets. Alt i forskriften er brukt som det er skrevet, ikke regnet ut:
+  - **Norges kvote (§ 2):** 156 997 t torsk, 88 973 t hyse og 114 521 t sei. Totalkvoten for torsk, 325 000 t, er fra papirene til reguleringsmøtet; for hyse og sei er den satt lik rådet. Kvotene henger på Norges del, ikke på totalkvoten.
+  - **Åpen gruppe (§§ 5, 21–23, 26, 27):** 10 393 t torsk; maksimalkvote 4,0 / 5,6 / 6,4 t som i 2026 og garantert 3,0 / 4,2 / 4,8 t; kystfiskeordningen 3 t (3,5 i 2026) og alderstillegget 2 t; hyse garantert 4,0 / 5,6 / 6,4 t; **sei høyst 30 t per båt** (ingen grense i 2026), garantert 4 t.
+  - **Lukket gruppe (§§ 5, 16, 18, 19):** 83 171 t; kvoteenheten 7,7752 / 6,9836 / 7,0265 / 7,0236 t og nye kvotefaktorer per hjemmelslengde (`HJ27.kf`); **hysa har maksimalkvote igjen** (105,695 t for under 7 m, 117,644 t for 14–14,9 m). En hjemmel beholder faktoren fra 2026 (`HJ.kf`), for strukturkvotene, kvotemarkedet og serveren teller i den; `hjCod` legger endringen i tonnene. Torsken blir for eksempel 37,2 t for 14–14,9 m (38,0 i 2026) og 18,3 t for 10–10,9 m (19,8 i 2026).
+  - **Seitaket i åpen gruppe** (`openSeiMax`): når 30 t er landet, kan sei være inntil 20 % av hver levering, resten inndras (`landConf`). Hyse og sei tatt sør for 62° N teller ikke på noen av kvotene (`sorThs`: den største delen fangsten fra sør kan være, etter kiloene båten har tatt der, seien først).
+  - **Kvotefleksen på torsken (§§ 6 a og 6 b):** se «Trålerne og havfiskefartøyene fra 2027» under 5.5b; den gjelder nå også kystens lukkede gruppe, ikke åpen gruppe.
+  - **Ferskfiskordningen (§§ 17 og 25)** starter 28. juni 2027: siste mandag i juni (`ffStart`), 29. juni i 2026.
+  - **Tester:** `tests/unit/kvoter2027.test.mjs` har forskriftens tabeller skrevet ut (17 av sjekkene røde på koden før), `quotatest`, `kvfulltest` og siste del av `kvotemaal` (leveringen med 10 %, samarbeidet, seitaket og seien sørfra).
+- **Fra totalkvote til fartøykvote** (`norQuota`, `codChain`, `yearQuota`; fra 2028 regnes kvotene ut fra 2027-forskriften):
   - **Norges kvote av torsk** = (TAC + 21 000 − tredjeland)/2 + 6 000. Formelen treffer 2019–2025 eksakt. Tredjelandsandelen 13,455 % er regnet ut fra § 2 for 2026. Hyse og sei følger TAC i samme forhold som i 2026.
   - **Fra toppen trekkes:**
     - forskning 880 t
@@ -81,7 +89,8 @@ Kvotesystemet ligger i `core/03d-quota.js` (04.10.2026, plan Q1–Q6). Grunnlage
 - **Åpen gruppe** (§§ 21, 26, 27):
   - Maksimalkvoten for 2026 var 4,0 / 5,6 / 6,4 t og den garanterte 3,0 / 4,2 / 4,8 t (under 8 m / 8–9,99 m / 10 m og over).
   - Senere år skaleres kvotene med gruppekvoten. Maksimalkvotene ganges i tillegg med en trukket faktor på 0,75–1,15 for hvor stramt direktoratet setter dem. Den garanterte kvoten er aldri over maksimalkvoten.
-  - Hyse og sei har ingen maksimalkvote. Den garanterte kvoten skaleres med Norges kvote.
+  - Maksimalkvotene fra 2028 trekkes rundt forholdet i 2026, ikke 2027 (`om` i `yearQuota`): 2027 gir båtene en tidel mindre mot gruppekvoten, og ett forsiktig år skal ikke bli regelen. Målt med 60 spill: 16 uten stopp i 2028 og midterste stopp 9. april; 2027 er 47 uten stopp, for de samme maksimalkvotene skal da ta en tidel mer torsk.
+  - Hyse har ingen maksimalkvote, og sei har 30 t fra 2027. Den garanterte kvoten skaleres med Norges kvote.
 - **Åpen gruppes tillegg (KV1, steg 148, 25.11.2026; J-161-2026 §§ 22 og 23, lest på fiskeridir.no samme dag; `openAdd`, `kystOrd`, `portKom`, `codGroupKg` og `openAddNews` i `core/03d-quota.js`, `codLimits` i `core/03-simulation.js`):**
   - **Bakgrunnen:** flest ønsker fra spillerne den første uka gjaldt torskekvota (ti spillere). Målt i produksjonen 25.11.2026: 48 av 330 spillere i åpen gruppe hadde fylt kvota, median fire ekte dager etter første levering (42 av 107 blant dem med fem leveringsdager eller mer), og etter det ble torsken inndratt til 1. mai i spillet. Jonas 25.11.2026: «Kjør på med ønske #1», og valget «Kystfiskeordningen, Alderstillegget».
   - **Kystfiskeordningen (§ 22):** 3,5 t torsk «i tillegg til kvoten i § 21» for fartøy i åpen gruppe med eier bosatt i ordningens kommuner. I spillet bor eieren der fars naust står (`S.home`). Kommunene (`KYSTORD`): hele Finnmark; i Troms Balsfjord, Gratangen, Karlsøy, Kvænangen, Kåfjord, Lavangen, Lyngen, Nordreisa, Salangen, Skjervøy, Storfjord, Sørreisa og Tjeldsund; i Nordland Evenes, Hamarøy og Lødingen. Tromsø er bare med for ti grunnkretser ved Ullsfjorden og Sørfjorden (Jøvik, Olderbakken, Lakselvbukt, Lakselvdalen, Sjøvassbotn, Stordal, Sjursnes, Reiervik, Breivika, Ullsfjordmoane) og Narvik bare for det som var Narvik eller Tysfjord i 2019; spillet har ingen hjemsteder i de delene, så ingen av dem er i `KYSTORD`. Sjekket mot SSBs grunnkretser (KLASS, klassifikasjon 1, per 01.01.2026, lest 25.11.2026): de ti kretsene er 5501 3301–3310 (innerst i Ullsfjorden og Sørfjorden), mens Oldervik (5501 3001), Tromsdalen, Vengsøy, Brensholmen og Sommarøy er egne kretser utenfor lista, og Kvaløya og Krokelvdalen ligger i andre delområder; spillet har ingen havn i Narvik kommune. 45 av de 162 hjemstedene er i ordningen. Kommunen til et hjemsted er mottakets (`mk.k`), de gamle Senja-havnenes fra `PORTK`, ellers nærmeste mottaks.
@@ -99,13 +108,13 @@ Kvotesystemet ligger i `core/03d-quota.js` (04.10.2026, plan Q1–Q6). Grunnlage
   - **Tester:** `tests/unit/apentillegg.test.mjs` (32 sjekker: 22 steder i ordningen og 15 utenfor, kvoten før og etter, senere år, lukket gruppe, brevet, `codGroupKg`; sett rød før funksjonene fantes) og `tests/kvfulltest.py` (kortene i 1280×800, 800×1280 og 390×844, leveringen med inndragning over grensen, og stikkprøvene Båtsfjord, Honningsvåg, Skjervøy, Vangshamn, Henningsvær og Egersund).
 - **Lukket gruppe** (§§ 16, 18, 19, `HJ` og `licQ`):
   - **Torsk:** kvotefaktor × årets kvoteenhet for gruppen. I 2026 er enheten 8,4172 / 7,2662 / 6,9986 / 6,9982.
-  - **Hyse og sei:** garantert kvote og maksimalkvote etter båtens største lengde, skalert med Norges kvote. Hyse under 11 m har ingen grense, slik det er fra 31.08.2026.
+  - **Hyse og sei:** garantert kvote og maksimalkvote etter båtens største lengde, skalert med Norges kvote. Hyse har ingen grense i 2026 (J-209-2026) og en maksimalkvote igjen fra 2027.
   - **Hjemmelslengder spillet selger:** under 7 m, 7–7,9, 8–8,9, 9–9,9, 10–10,9, 14–14,9 (`kyst15`) og 20–20,9 m (`kyst21`, 21 m).
   - **Ingen lengdegrense:** Deltakerforskriften for 2026 har ingen største lengde knyttet til hjemmelslengden, bare under 500 m³ lasterom.
   - **Over maksimalkvoten** kan en landing ha 30 % hyse og 20 % sei. Resten inndras ved levering.
 - **Bestand og totalkvote** (`STOCK`, `stockYear`, `stockF`):
   - **Historikken** for gytebestand og totalkvote 2014–2026 er fra HI.
-  - **2027:** Rådet er 312 667 t torsk, 180 336 t hyse og 127 807 t sei. TAC settes til rådet eller inntil 8 % over (torsk; i 2026 var den 5,8 % over).
+  - **2027:** Rådet er 312 667 t torsk, 180 336 t hyse og 127 807 t sei. Totalkvotene er de avtalte (`STOCK.*.tac[2027]`): 325 000 t torsk, og rådet for hyse og sei.
   - **Fra 2028** gjelder en enkel modell per lagring:
     - Bestanden trekkes mot et langtidsnivå med tilfeldige årsklasser, og fiske over rådet holder den nede.
     - Rådet ∝ SSB^0,55 under B_pa.
@@ -125,7 +134,7 @@ Kvotesystemet ligger i `core/03d-quota.js` (04.10.2026, plan Q1–Q6). Grunnlage
     - Rundt en tredjedel av årene har ingen stopp (3 av 8 år i 2019–2026).
   - **Lagring:** Året regnes ut dag for dag fram til i dag og lagres, så en varslet stopp står fast.
 - **Ferskfiskordningen** (`ffPlan`, `ffPct`):
-  - 20 % fra 29. juni.
+  - 20 % fra siste mandag i juni (29. juni i 2026, 28. juni i 2027).
   - Om høsten trekkes en endring etter historikken for 2017–2025:
     - økt til 30–50 % mellom 15. september og 25. november i rundt 70 % av årene
     - nedgang som i 2023
@@ -292,7 +301,7 @@ Koden er i `core/03d-quota.js`. Kildene er lest ordrett 23.12.2026 (listen i «L
 - **Kvotene som er like for alle fartøy** (`HAVVES`, `havVesT` i tonn, `havVes(l, sp, H)` i kilo eller null; `ves1` på tillatelsen): snabeluer for trålerne, 1 206 t i 2026 og 1 119 t i 2027, og blåkveite for trålere og konvensjonelle havfiskefartøy, 56 t (58 t fra 22.12.2026) og 63 t i 2027. De ganges ikke med kvotefaktoren og dekker også bifangsten.
 - **Blåkveita:** har båten en havtillatelse med egen kvote, er direktefisket åpent for henne hele året (`bkDirect`), og `bkMine(H)` gir fartøykvoten i stedet for maksimalkvoten etter lengden. 7 %-regelen gjelder da ikke. Autolineren merker dette: før fikk hun bare lande blåkveite som bifangst.
 - **Kystens blåkveite i 2027** (`BK27`, J-224-2026): maksimalkvoter 9,3, 10,45 og 11,6 t, og gruppa 6 237 t minus 400 t til bifangst.
-- **Kvotefleksen på torsken** (`COD_FLEX` 10 %, `codFlexNewYear`, `codFlex`): det som står ubrukt ved årsskiftet, legges til neste år, og et overfiske trekkes fra, høyst 10 % av fartøykvoten. Den ligger på tillatelsen som snøkrabbens (`S.lic.flex`). Forskriften gir den også til kystens lukkede gruppe; det er ikke i spillet.
+- **Kvotefleksen på torsken** (`COD_FLEX` 10 %, `codFlexNewYear`, `codFlex`): det som står ubrukt ved årsskiftet, legges til neste år, og et overfiske trekkes fra, høyst 10 % av fartøykvoten. Den ligger på tillatelsen som snøkrabbens (`S.lic.flex`). Forskriften gir den også til kystens lukkede gruppe, og der er den fra steg 298 (23.12.2026), både i 2026 (J-187-2026 § 6 a) og 2027. `codFlexTurn` regner årsskiftet for hver båt rederiet har, år for år også når båten har ligget. «Igjen» i Kvote-appen, stripa på skjermen og leveringsseddelen er av årets egen kvote; de 10 % står for seg («Kan fiske over, trekkes neste år»), måleren er gul mens de fiskes og rød først når de også er tatt (`over` i `rmMeters`), og Fiskeridirektoratet skriver første gang noe landes over (`codOverSay`). Torsk på en samarbeidspartners kvote (`q.coopT`, `coopPart`) er ikke hennes og går ikke inn i fleksen. Flyttes hjemmelen i rederiet eller settes den på som struktur, følger fleksen med (`codFlexOf`); selges den til andre, gjør den ikke det, for serverens vare har ikke noe felt for den.
 - **Snabelueren ved levering** (`landConf`, `sell`): teller på `quotaState().snabeluer`. Det som er over fartøykvoten, inndras («over fartøykvoten»); en båt uten kvote på snabeluer får alt inndratt («båten har ingen kvote»).
 - **Det spilleren ser:** tabellen «Havtillatelser» i Kvote-appen har kvotene som er like for alle fartøy, databladet i Båthandelen har dem og kvotefleksen, og blåkveitekortet i Vær og fiske sier fartøykvoten for en havtillatelse. Meldingen om at direktefisket er åpnet, nevner maksimalkvoten bare til en båt den gjelder.
 - **Tester:** `tests/unit/trawl.test.mjs` (kvotene per år, snabelueren, blåkveita, fleksen, registeret), `havlic`, `snokrabbe`, `krabbefabrikk`. **Migreringen** `20261223180000_tral_35.sql` setter registeret til 35 på serveren; den endrer data og kjøres av Jonas.

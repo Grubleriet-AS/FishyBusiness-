@@ -34,8 +34,8 @@ async def main():
         await boot(pg)
         # 1. Båtsfjord, the quota full: the card on top, with what is open and the dates, and the quota card with both additions
         a = await pg.evaluate(SETUP + "('Båtsfjord', 1)"); f = a['full'] or ''; yk, ya = a['yk'], a['ya']; t1 = lambda kg, n=1: (('%.' + str(n) + 'f') % (kg / 1000)).replace('.', ',')
-        # (the test's own clock stands in 2027, where the additions have followed the open group's quota from 3.5 and 2 t: the year's own are asked)
-        check(a['kyst'] and a['add'] == {'kyst': yk, 'alder': ya, 'sum': yk + ya} and a['lim'] == a['base'][0] + yk + ya and abs(yk / ya - 1.75) < 0.06, 'Båtsfjord er i kystfiskeordningen: § 21 + årets kystfisketillegg (%s t) + alderstillegg (%s t)' % (t1(yk), t1(ya)), {k: a[k] for k in ('home', 'lim', 'base', 'add')})
+        # (the test's own clock stands in 2027: 3 and 2 t, J-254-2026 §§ 22 and 23, written out here; until steg 298 only their ratio was checked)
+        check(a['kyst'] and a['add'] == {'kyst': yk, 'alder': ya, 'sum': yk + ya} and a['lim'] == a['base'][0] + yk + ya and [yk, ya] == [3000, 2000], 'Båtsfjord er i kystfiskeordningen: § 21 + årets kystfisketillegg (%s t) + alderstillegg (%s t)' % (t1(yk), t1(ya)), {k: a[k] for k in ('home', 'lim', 'base', 'add')})
         check(a['first'] and 'Torskekvoten er full' in f and 'Hyse og sei' in f and 'Ny kvote' in f and 'Blad B' in f and 'ikke lov å ha torsk som bifangst' in f and a['btn'],
               'full kvote: kortet «Torskekvoten er full» står øverst i Mine kvoter med hva som er åpent, datoene, blad B og knappen til Marked', f[:400])
         check('Ferskfiskordningen' in f and ('Maksimalkvoten kan bli økt' in f or 'stoppet' in (a['card'] or '')), 'og det sier når ferskfiskordningen starter, og når maksimalkvoten kan bli økt så lenge fisket ikke er stoppet', f[:300])

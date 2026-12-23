@@ -30,11 +30,11 @@ export default function (t){
 
   // ---- the kilos: the one who fishes gets the kilos lent on top of her own; the owner is without them while it lasts
   const own = licQ(L('h9'), H).torsk;
-  t.eq(own, Math.round(HJ.h9.kf * u), 'egen kvote for 9–9,9 m er kvotefaktoren × enheten');
+  t.eq([y, own], [2027, 16916], 'egen kvote for 9–9,9 m i 2027 er 16,916 t (J-254-2026 § 16)');
   t.near(licQ(L('h9', {coop:{y, id:'h8', srv:7, kg:3000}}), H).torsk, own + 3000, 1, 'den som fisker: egen kvote + de 3 000 kg som er lånt');
   t.near(licQ(L('h9', {coop:{y, id:'h8', srv:7, kg:1200, used:1200, end:true}}), H).torsk, own + 1200, 1, 'etter slutten: egen kvote + det som ble fisket på den');
   t.eq(licQ(L('h9', {coop:{y:y - 1, id:'h8', srv:7, kg:3000}}), H).torsk, own, 'et samarbeid fra i fjor gir ingenting');
-  t.eq(licQ(L('h9', {coop:{y, id:'h8'}}), H).torsk, Math.round((HJ.h9.kf + HJ.h8.kf) * u), 'NPC-samarbeidet er som før: partnerens hele kvotefaktor');
+  t.near(licQ(L('h9', {coop:{y, id:'h8'}}), H).torsk, 16916 + 13826, 2, 'NPC-samarbeidet er som før: partnerens hele fartøykvote (8–8,9 m, 13,826 t) i tillegg');
   t.near(licQ(L('h9', {lent:{y, srv:7, q:5000, used:800}}), H).torsk, own - 5000, 1, 'eieren mens det varer: uten de 5 000 kg som er lånt ut');
   t.near(licQ(L('h9', {lent:{y, srv:7, q:5000, used:800, end:true}}), H).torsk, own - 800, 1, 'eieren etter slutten: bare de 800 kg som ble fisket, er borte');
   t.eq(licQ(L('h9', {lent:{y, srv:7, q:9e6}}), H).torsk, 0, 'aldri under null');

@@ -1,0 +1,85 @@
+// The coast's quotas for 2027 as adopted (steg 298 KK27): «Forskrift om regulering av fisket etter torsk, hyse og sei nord for 62° N i 2027»,
+// J-254-2026, read on fiskeridir.no 23.12.2026. The figures here are written off the regulation's own tables (tonnes), not worked out of the
+// game's constants: § 2 and § 5 the groups, § 16 cod, § 18 haddock, § 19 saithe, §§ 21–23, 26 and 27 the open group, §§ 17 and 25 the
+// fresh-fish scheme, §§ 6 a and 6 b the 10 % on the cod between the years. And what the game does with them: the landing (landConf), the
+// meters (rmMeters), the plan's room (turRoom), a right moved in the company (mbMove, mbStruct), and a cooperation (coopPart)
+import {readFileSync} from 'node:fs';
+export default function (t){
+  const K = t.K, {newState, ensureFleet, newVesselObj, vget, withVessel, HJ, licQ, licExtra, yearQuota, yearH, hOfDoy, doyOf, codLimits, codLimitNow, quotaState, landConf, rmMeters, PORTS, portServices} = K;
+  const Hy = (y, d) => hOfDoy(y, d == null ? 100 : d), port = PORTS.find(p => portServices(p).mottak).id;
+  const mk = (y, d) => { const S = newState(); S.qseed = K.get('WORLD_SEED'); S.t = Hy(y, d) * 60; K.set('S', S); ensureFleet(); S.boat.status = 'port'; S.boat.port = port; return S; };
+  const boat = (S, type) => { S.boat.type = type; K.applyVessel(); };
+  const L = (id, x) => { const l = Object.assign({id, hl:HJ[id].hl, since:2024, landY:2026, st:[]}, x || {}); licExtra(l); return l; };
+  const fish = (sp, kg) => ({sp, kg, n:Math.round(kg / 3), fresh:90, bled:true, iced:true, cls:1, hook:true});
+
+  // ---- the groups and the units (§§ 2, 5 and 16)
+  mk(2027); const Y = yearQuota(2027);
+  t.eq([Y.tac.torsk, Y.nor.torsk, Y.nor.hyse, Y.nor.sei], [325000, 156997, 88973, 114521], 'totalkvoten for torsk og Norges kvoter 2027 (§ 2)');
+  t.eq([Y.open.Q, Y.open.ff], [10393, 965], 'åpen gruppe torsk 2027, og ferskfiskordningens del (§ 5)');
+  t.near(Y.unit.u11, 7.7752, 1e-9, 'kvoteenheten under 11 m (§ 16)'); t.near(Y.unit.g11, 6.9836, 1e-9, '11–14,99 m'); t.near(Y.unit.g15, 7.0265, 1e-9, '15–20,99 m');
+  // ---- the vessel quotas by quota length: cod (§ 16), haddock [most, guaranteed] and saithe (§§ 18 and 19), on a boat of her own length
+  const R = {u7:[6.9, 9841, 105695, 5033, 122026, 3936], h7:[7.9, 11630, 123625, 5887, 142721, 4604], h8:[8.9, 13826, 147213, 7010, 170420, 5497], h9:[9.9, 16916, 182127, 8673, 210836, 6801],
+    h10:[10.9, 18298, 194390, 9257, 225047, 7260], h14:[14.9, 37197, 117644, 19607, 46060, 15353], h20:[20.9, 73035, 106677, 35559, 62309, 31154]};
+  t.eq(Object.keys(R).sort(), Object.keys(HJ).sort(), 'alle hjemmelslengdene i spillet er med i tabellen her');
+  for (const id in R){ const [len, ...w] = R[id], q = licQ({id}, Hy(2027), len); t.eq([q.torsk, ...q.hyse, ...q.sei], w, HJ[id].hl + ' i 2027: torsk, hyse og sei som i §§ 16, 18 og 19'); }
+  t.eq([licQ({id:'h10'}, Hy(2027), 11).hyse[0], licQ({id:'h10'}, Hy(2027), 11).sei[0], licQ({id:'h10'}, Hy(2027), 15).sei[0]], [101823, 116153, 61707], '10–10,9 m på en større båt: de andre kolonnene i §§ 18 og 19');
+  t.eq([licQ({id:'h14'}, Hy(2027), 10.9).hyse[0], licQ({id:'h14'}, Hy(2027), 15).sei[0], licQ({id:'h20'}, Hy(2027), 21).sei[0]], [215681, 30706, 46731], '… og for 14–14,9 og 20–20,9 m');
+  { const w = 73035 + 0.9 * 73035, q = licQ(L('h20', {st:[{id:'h20', kf:HJ.h20.kf * 0.9, from:2026, until:2046}]}), Hy(2027), 20.9).torsk; t.near(q, w, 5, 'en strukturkvote regnes med årets kvoteenhet og faktor (§ 16)'); }
+  t.eq([licQ({id:'h14'}, Hy(2026), 14.9).torsk, licQ({id:'h14'}, Hy(2026), 14.9).sei[0]], [37994, 67140], '2026 står som før');
+  // the admin page measures the players' landings against the same group quotas (src/admin/visning/okonomi.js HAVQ)
+  { const src = readFileSync(new URL('../../src/admin/visning/okonomi.js', import.meta.url), 'utf8'), Q = new Function('return ' + src.match(/const HAVQ = (\{[\s\S]*?\}\});/)[1])()[2027];
+    t.eq([Q['open:torsk'], Q['lukket:torsk'], Q['open:hyse'], Q['lukket:hyse'], Q['open:sei'], Q['lukket:sei']], [Y.chain.open, Y.chain.lukket, Y.nor.hyse, Y.nor.hyse, Y.nor.sei, Y.nor.sei], 'admin måler mot de samme gruppekvotene i 2027'); }
+  // ---- the open group (§§ 21–23, 26 and 27)
+  t.eq([Y.open.max, Y.open.guar, Y.open.kyst, Y.open.alder, Y.open.hyseG, Y.open.seiMax, Y.open.seiG], [[4, 5.6, 6.4], [3, 4.2, 4.8], 3, 2, [4, 5.6, 6.4], 30, 4], 'åpen gruppe 2027 (§§ 21–23, 26 og 27)');
+  t.ok(yearQuota(2026).open.seiMax == null && K.openSeiMax(Hy(2026)) === Infinity && K.openSeiMax(Hy(2027)) === 30000, 'taket på seien i åpen gruppe: ingen i 2026, 30 t i 2027');
+  { const a = yearQuota(2028), f = a.unit.g11 / 6.9836, n = a.nor.torsk / 156997; t.ok(Math.abs(f - n) < 0.06 * n && a.open.seiMax > 0, '2028 regnes ut fra 2027-reguleringen: enheten følger den norske kvoten (' + f.toFixed(2) + ' mot ' + n.toFixed(2) + ')'); }
+  // ---- the fresh-fish scheme starts on the last Monday of June: 29 June 2026 and 28 June 2027 (§§ 17 and 25)
+  t.eq([K.ffStart(2026), K.ffStart(2027)], [doyOf(2026, 6, 29), doyOf(2027, 6, 28)], 'ferskfiskordningen starter 29.6.2026 og 28.6.2027');
+  t.eq([K.ffPlan(2027, 'open')[0][0], K.ffPlan(2027, 'lukket')[0][0]], [doyOf(2027, 6, 28), doyOf(2027, 6, 28)], 'og planen for begge gruppene følger den');
+
+  // ---- the open group's saithe: 30 t, then 20 % of the landing (§ 27); what was taken south of 62° N is on no quota here
+  { const S = mk(2027); boat(S, 'trebat'); S.lic = null; const q = K.freshQuota(), H = S.t / 60; q.sei = 29000; S.hold = [fish('sei', 5000), fish('lange', 1000)];
+    let C = landConf(H, q, 'open'); t.near(C.confBy.sei * 5000, 3800, 1, '29 t landet og 5 t om bord med 1 t lange: 20 % av 6 t er lov, 3,8 t inndras'); t.ok(!C.confBy.lange, 'lange inndras ikke');
+    q.sei = 27000; C = landConf(H, q, 'open'); t.near(C.confBy.sei * 5000, 2000, 1, '27 t landet: 3 t går på taket og 2 t inndras');
+    q.sei = 1000; C = landConf(H, q, 'open'); t.ok(!C.confBy.sei, 'med god plass på taket inndras ingenting');
+    let m = rmMeters(H).find(x => x.sp === 'sei'); t.ok(m && m.kind === 'max' && m.limit === 30000 && m.used === 1000 && m.aboard === 5000 && m.state === 'ok', 'måleren for seien i åpen gruppe: 30 t');
+    q.sei = 0; S.hold = [fish('torsk', 500)]; t.ok(!rmMeters(H).find(x => x.sp === 'sei'), 'og ingen måler før hun har sei');
+    q.sei = 29000; S.hold = [fish('sei', 5000), fish('lange', 1000)]; S.boat.byc = {nsjo:{kg:6000, cod:0}}; C = landConf(H, q, 'open'); t.ok(!C.confBy.sei && C.so.sei === 5000, 'samme fangst tatt sør for 62° N: ingenting inndras');
+    m = rmMeters(H).find(x => x.sp === 'sei'); t.ok(m && m.aboard === 0, 'og måleren teller den ikke'); S.boat.byc = {};
+    t.eq([K.turRoom('sei', H), (() => { q.sei = 31000; return K.turRoom('sei', H); })()], [1000, 0], 'planen for turen har plass til resten av taket');
+    S.t = Hy(2026) * 60; t.ok(!landConf(Hy(2026), {...q, sei:90000}, 'open').confBy.sei, 'i 2026 er seien fri i åpen gruppe'); }
+  // ---- the closed group: the maximum quotas of haddock (30 %) and saithe (20 %), south of 62° N not on them
+  { const S = mk(2027); boat(S, 'kyst15'); S.lic = L('h14'); const q = K.freshQuota(), H = S.t / 60; q.hyse = 117644; S.hold = [fish('hyse', 6000), fish('lange', 4000)];
+    let C = landConf(H, q, 'lukket'); t.near(C.confBy.hyse * 6000, 3000, 1, 'hyse over maksimalkvoten: 30 % av landingen er lov (§ 18), resten inndras');
+    S.boat.byc = {nsjo:{kg:10000, cod:0}}; C = landConf(H, q, 'lukket'); t.ok(!C.confBy.hyse && C.so.hyse === 6000, 'hysa tatt sør for 62° N går ikke på maksimalkvoten'); S.boat.byc = {}; }
+
+  // ---- the 10 % on the cod (§§ 6 a and 6 b): over this year, off the next; unused, on to the next
+  { const S = mk(2026, 340); boat(S, 'kyst15'); S.lic = L('h14'); const q = K.freshQuota(); q.torsk = 37994 + 3000;
+    t.eq(codLimitNow(S.t / 60), 37994 + 3799, '2026: fartøykvoten 37,994 t og 10 %'); t.eq(K.codOverKg(S.lic, S.t / 60, q), 3000, '3 t er fisket over');
+    { S.hold = [fish('torsk', 1500)]; const C = landConf(S.t / 60, q, 'lukket'); t.near(C.codQ, 799, 1, 'av 1,5 t til er 0,8 t lov, og resten inndras'); t.near(C.codConf + C.codFF, 701, 1, 'resten er ikke på kvoten'); S.hold = []; }
+    S.t = Hy(2027, 1) * 60; quotaState(); t.eq([S.lic.flex.y, S.lic.flex.kg], [2027, -3000], 'året etter er 3 t trukket fra'); t.eq(codLimitNow(S.t / 60), 37197 - 3000 + 3720, '2027: 37,197 t, minus 3 t, og 10 % på nytt');
+    t.ok(S.log.some(x => /Kvotefleks på torsken for/.test(x.no || x[1] || JSON.stringify(x))), 'og loggen sier det'); const n = S.log.length; quotaState(); K.quotaNewYear(2027); t.eq([S.lic.flex.kg, S.log.length], [-3000, n], 'bare én gang'); }
+  { const S = mk(2026, 340); boat(S, 'kyst15'); S.lic = L('h14'); K.freshQuota().torsk = 20000; S.t = Hy(2027, 1) * 60; quotaState(); t.eq(S.lic.flex.kg, 3799, 'mye ufisket: høyst 10 % av 2026-kvoten blir med'); }
+  { const S = mk(2026, 340); boat(S, 'trebat'); S.lic = null; K.freshQuota().torsk = 1000; S.t = Hy(2027, 1) * 60; quotaState(); t.ok(!S.lic && codLimits(S.t / 60).max === Math.round((yearQuota(2027).open.max[K.lenGroup()]) * 1000) + K.openAdd(S.t / 60).sum, 'åpen gruppe har den ikke'); }
+  // the boat that lay still all of 2027: its turn is taken year by year
+  { const S = mk(2026, 340); boat(S, 'kyst15'); S.lic = L('h14'); K.freshQuota().torsk = 37994 + 3000; const l = S.lic, q = S.quota; K.codFlexTurn(l, q, 2028); t.eq([l.flex.y, l.flex.kg], [2028, 3720], 'lå stille hele 2027: overfisket fra 2026 er dekket av 2027-kvoten, og 10 % av den blir med til 2028'); }
+  // the fleet's other boats get theirs at the turn of the year too, also when it is told before the boat is used
+  { const S = mk(2026, 340), v = newVesselObj('kyst15', port); S.fleet.push(v); v.lic = L('h14'); v.quota = {y:2026, torsk:40000, hyse:0, sei:0}; S.t = Hy(2027, 1) * 60; K.quotaNewYear(2027);
+    t.eq(v.lic.flex.kg, 37994 - 40000, 'en annen båt i rederiet: 2 t over er trukket fra'); withVessel(v, () => quotaState()); t.eq(v.lic.flex.kg, -2006, 'og ikke en gang til når hun tas i bruk'); }
+
+  // ---- a right that is moved in the company takes its 10 % along: the debt is not lost by taking it off and putting it back
+  { const S = mk(2026, 340), a = newVesselObj('kyst15', port), b = newVesselObj('kyst15', port); S.fleet.push(a, b); a.lic = L('h14'); a.quota = {y:2026, torsk:40000, hyse:0, sei:0}; S.t = Hy(2027, 5) * 60; K.quotaNewYear(2027);
+    const r = K.mbMove({v:a}, {v:b}, S.t / 60); t.ok(r.ok && vget(b, 'lic').flex && vget(b, 'lic').flex.kg === -2006, 'flyttet til en annen båt: trekket følger med (' + (r.err || 'ok') + ')'); }
+  { const S = mk(2026, 340), a = newVesselObj('kyst15', port), b = newVesselObj('kyst15', port); S.fleet.push(a, b); a.lic = L('h14'); a.quota = {y:2026, torsk:40000, hyse:0, sei:0};
+    const r = K.mbMove({v:a}, {free:true}, S.t / 60), F = K.kmFreeList(); t.ok(r.ok && F.length === 1, 'tatt av før nyttår og satt på etter');
+    S.t = Hy(2027, 5) * 60; K.quotaNewYear(2027); const r2 = K.mbMove({free:0}, {v:b}, S.t / 60); t.ok(r2.ok && vget(b, 'lic').flex && vget(b, 'lic').flex.y === 2027 && vget(b, 'lic').flex.kg === -2006, 'trekket er der likevel (' + JSON.stringify(vget(b, 'lic') && vget(b, 'lic').flex) + ')'); }
+
+  // ---- a cooperation (§ 31): her own quota and what came over from last year first, then the partner's, then her own 10 %
+  { const S = mk(2027); boat(S, 'trebat'); const l = L('h9', {coop:{y:2027, id:'h8', name:'x', crew:-1}, flex:{y:2027, kg:1000}}); S.lic = l; const H = S.t / 60, q = K.freshQuota(), P = 13826;
+    t.near(codLimitNow(H), 16916 + P + 1000 + 1692, 2, 'taket: egen kvote, partnerens, 1 t fra i fjor og 10 % av egen');
+    q.torsk = 17000; t.near(K.coopPart(l, H, q, 1500), 584, 1, 'egen kvote og fjorårets tonn først: 0,9 t igjen av dem, så 0,6 t på partnerens');
+    q.coopT = 584; q.torsk = 18500; t.near(K.coopPart(l, H, q, 20000), P - 584, 2, 'aldri mer på partnerens enn det som er igjen av den');
+    q.coopT = P; q.torsk = 17916 + P + 1000; t.near(K.codOverKg(l, H, q), 1000, 2, 'resten er hennes egne 10 %'); K.codFlexTurn(l, q, 2028); t.near(l.flex.kg, -1000, 2, 'og trekkes fra hennes kvote året etter');
+    t.eq(K.coopPart({...l, coop:{...l.coop, end:true}}, H, q, 500), 0, 'et avsluttet samarbeid tar ingenting'); }
+  { const S = mk(2027); S.lic = L('h9', {coop:{y:2027, id:'h8', name:'x', crew:-1}}); const q = {y:2027, torsk:16916 + 5000}; t.near(K.coopDone(S.lic, S.t / 60, q), 5000, 2, 'en lagring fra før: det over egen kvote regnes som landet på partnerens'); }
+}
