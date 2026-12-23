@@ -96,10 +96,10 @@ def deckp(zf, fine=True):
 
 C = {}
 def colours():
-    """a clear light blue hull with a high white side over the fender, a white house under a blue visor, a light grey deck, bare aluminium
+    """a bright blue hull with a high white side over the fender, a white house under a blue visor, a light grey deck, bare aluminium
     round the stern, red hydraulic motors (paint zones: 1 the hull, 2 the visor, 3 the white side and the house, 4 the decks)"""
     w = lambda n, rgb, g=0.4, z=0, metal=0.0, emit=0.0: C.__setitem__(n, mat(n, rgb, g, zone=z, metal=metal, emit=emit))
-    w('af', (0.36, 0.075, 0.055), 0.12); w('boot', (0.88, 0.88, 0.85), 0.4); w('hull', (0.12, 0.42, 0.62), 0.62, 1); w('strake', (0.90, 0.905, 0.89), 0.5, 3); w('stripe', (0.90, 0.905, 0.89), 0.5)
+    w('af', (0.36, 0.075, 0.055), 0.12); w('boot', (0.88, 0.88, 0.85), 0.4); w('hull', (0.17, 0.49, 0.69), 0.62, 1); w('strake', (0.90, 0.905, 0.89), 0.5, 3); w('stripe', (0.90, 0.905, 0.89), 0.5)
     w('house', (0.90, 0.905, 0.89), 0.5, 3); w('visor', (0.12, 0.42, 0.62), 0.55, 2); w('roof', (0.80, 0.81, 0.80), 0.35, 3); w('mast', (0.90, 0.905, 0.89), 0.5, 3); w('inner', (0.84, 0.85, 0.84), 0.32); w('cap', (0.88, 0.885, 0.87), 0.4)
     w('deck', (0.50, 0.53, 0.54), 0.18, 4); w('nonslip', (0.40, 0.43, 0.44), 0.07, 4); w('tread', (0.26, 0.28, 0.29), 0.12); w('mat', (0.16, 0.17, 0.175), 0.10); w('lin', (0.66, 0.60, 0.50), 0.35); w('wood', (0.50, 0.31, 0.16), 0.35)
     w('steel', (0.74, 0.76, 0.78), 0.8, 0, 0.85); w('chrome', (0.86, 0.87, 0.89), 0.95, 0, 0.9); w('alu', (0.66, 0.68, 0.70), 0.55, 0, 0.7); w('galv', (0.56, 0.58, 0.60), 0.4, 0, 0.6)
@@ -159,6 +159,8 @@ def ease_plates(h):
     bm = bmesh.new(); bm.from_mesh(h.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=5e-4); bmesh.ops.dissolve_degenerate(bm, edges=bm.edges, dist=5e-4); bm.to_mesh(h.data); bm.free()
     key = lambda q: (round(q.x, 4), round(q.y, 4), round(q.z, 4)); old = {key(v.co) for v in h.data.vertices}
     bpyutil.ease_cut_fans(h, [(on_side(*HAWSE, sg), nrm_out(*HAWSE, sg), 0.20, 0.05) for sg in (1, -1)], step=0.045, reach=0.28)
+    bpyutil.ease_cut_fans(h, [(on_side(*HAWSE, sg, -0.112), nrm_out(*HAWSE, sg), 0.20, 0.05) for sg in (1, -1)], step=0.05, reach=0.30, grid=True)   # (the bulwark's inside, seen from the wheel: in even rows)
+    x0, x1, y0, y1 = HOLD; bpyutil.ease_cut_fans(h, [(V((x, y, deck_z(x, y))), V((0, 0, 1)), 0.11, 0.05) for x in (x0, x1) for y in (y0, y1)], step=0.07, reach=0.32)   # (and the deck at the hatch's corners)
     for v in h.data.vertices:
         if key(v.co) in old: continue
         y = at_x(v.co.x, v.co.z, lambda p: y_out(p, v.co.z))
@@ -307,7 +309,7 @@ def net_drum(A, fine=True):
     lathe(A, (0, -w, 0), (0, 1, 0), [(0, c), (2 * w, c)], s, seg, caps=False)
     if not fine: [lathe(A, (0, sg * w - 0.01, 0), (0, 1, 0), [(0, 0.27), (0.02, 0.27)], s, 8) for sg in (1, -1)]
     for sg in (1, -1):
-        if fine: lathe(A, (0, sg * w, 0), (0, sg, 0), [(-0.010, c - 0.01), (-0.010, 0.25), (0.0, 0.258), (0.010, 0.25), (0.010, 0.085), (0.045, 0.075), (0.045, 0.042), (0.095, 0.042)], s, seg)
+        if fine: lathe(A, (0, sg * w, 0), (0, sg, 0), [(-0.010, c - 0.01), (-0.010, 0.25), (0.0, 0.258), (0.010, 0.25), (0.010, 0.19), (0.010, 0.13), (0.010, 0.085), (0.045, 0.075), (0.045, 0.042), (0.095, 0.042)], s, seg)
         F.atorus(A, (0, sg * w, 0), (0, 1, 0), r - 0.021, 0.021, lambda a: s, seg=32 if fine else 10, rseg=7 if fine else 3)
         if not fine: continue
         F.atorus(A, (0, sg * w, 0), (0, 1, 0), 0.39, 0.011, lambda a: s, seg=32, rseg=6)
@@ -316,12 +318,13 @@ def net_drum(A, fine=True):
     if fine:
         for k in range(4): a = math.pi / 2 * k + 0.4; e = V((math.cos(a), 0, math.sin(a))) * (c + 0.026); sweep(A, [e + V((0, -w + 0.05, 0)), e + V((0, w - 0.05, 0))], 0.010, s, 8); [sweep(A, [e * 0.8 + V((0, y, 0)), e + V((0, y, 0))], 0.010, s, 6) for y in (-0.5, 0.0, 0.5)]
 def rope_drum(A, sg, fine=True):
-    """a rope drum about the origin, its axle along y: solid flanges with a rolled rim, pressed ribs outside (sg: the side it stands on)"""
+    """a rope drum about the origin, its axle along y: solid flanges with a rolled rim, pressed ribs outside (sg: the side it stands on); the
+    flange in rings, so the shade baked at the hub stays there"""
     s = C['steel']; r, c = RDR['r'], RDR['core']; w = RDR['w'] / 2; seg = 34
     lathe(A, (0, -w, 0), (0, 1, 0), [(0, c), (2 * w, c)], s, 20 if fine else 7, caps=False)
     if not fine: [lathe(A, (0, q * w - 0.012, 0), (0, 1, 0), [(0, r), (0.024, r)], s, 14) for q in (1, -1)]; return
     for q in (1, -1):
-        lathe(A, (0, q * w, 0), (0, q, 0), [(0.0, c - 0.01), (0.0, r - 0.012), (0.010, r - 0.012), (0.010, 0.115), (0.022, 0.105), (0.022, 0.042), (0.048, 0.042)], s, seg)
+        lathe(A, (0, q * w, 0), (0, q, 0), [(0.0, c - 0.01), (0.0, 0.20), (0.0, 0.36), (0.0, r - 0.012), (0.010, r - 0.012), (0.010, 0.46), (0.010, 0.36), (0.010, 0.26), (0.010, 0.17), (0.010, 0.115), (0.022, 0.105), (0.022, 0.042), (0.048, 0.042)], s, seg)
         F.atorus(A, (0, q * (w + 0.005), 0), (0, 1, 0), r - 0.012, 0.014, lambda a: s, seg=seg, rseg=6)
         for k in range(8): a = 2 * math.pi * k / 8 + 0.2; e = V((math.cos(a), 0, math.sin(a))); f = V((-e.z, 0, e.x)); K.obb(A, e * 0.335 + V((0, q * (w + 0.016), 0)), e * 0.205, f * 0.005, V((0, 0.008, 0)), s, 0.002)
         lathe(A, V((0.27, q * (w - 0.001), 0.30)), (0, -q, 0), [(0, 0.036), (0.006, 0.036), (0.010, 0.026), (0.002, 0.022), (0.002, 0.0)], [s, s, s, C['dark']], 14)      # the shackle's eye where the rope's end is made fast
@@ -493,7 +496,7 @@ def deck_fittings(A, fine=True):
             P = lambda d, z: V((0, sg * (yin(x, z) - d), z)); zt = zs(x) - 0.05; q = [P(-0.01, ZD + 0.17), P(0.060, ZD + 0.17), P(0.028, zt), P(-0.01, zt)]
             a = [A.v((x - 0.006, p.y, p.z)) for p in q]; b_ = [A.v((x + 0.006, p.y, p.z)) for p in q]; A.f(a, C['inner'], (-1, 0, 0)); A.f(b_, C['inner'], (1, 0, 0)); [A.f([a[k], a[(k + 1) % 4], b_[(k + 1) % 4], b_[k]], C['inner'], (0, -sg if k == 1 else 0, 1 if k == 2 else -1 if k == 0 else 0)) for k in range(3)]
         for x in (4.02 if sg > 0 else 4.10, 5.66, 7.90, 9.66): F.cleat(A, (xof(x, zs(x)), sg * (cap_y(x) - 0.002), capz(x)), (0, 0, 1), (0.1, sg * (cap_y(x + 0.05) - cap_y(x - 0.05)), zs(x + 0.05) - zs(x - 0.05)), 0.24, g)
-        F.bitts(A, 9.62, sg * 0.60, deck_z(9.62, 0.6) - 0.004, g, h=0.28, r=0.045, gap=0.17, along=(1, 0)); F.bitts(A, 0.46, sg * 1.50, deck_z(0.46, 1.5) - 0.004, g, h=0.40, r=0.045, gap=0.17, along=(1, 0))
+        F.bitts(A, 9.62, sg * 0.60, deck_z(9.62, 0.6) - 0.004, g, h=0.28, r=0.045, gap=0.17, along=(1, 0)); F.bitts(A, *BIT[:1], sg * BIT[1], deck_z(*BIT) - 0.004, g, h=0.40, r=0.045, gap=0.17, along=(1, 0))
         # the way up from the working deck to the side deck: a step on each side of the house, a grab rail on the house's corner
         rbox(A, XS - 0.29, XS + 0.004, min(sg * 1.36, sg * 1.84), max(sg * 1.36, sg * 1.84), ZD + 0.004, ZD + 0.190, C['inner'], 0.014); rbox(A, XS - 0.265, XS - 0.03, min(sg * 1.40, sg * 1.80), max(sg * 1.40, sg * 1.80), ZD + 0.186, ZD + 0.197, C['mat'], 0.004)
     railing(A, [(x, -cap_y(x), capz(x)) for x in (4.30, 4.62, 4.94)], 0.30, s, r=0.018, rp=0.014, br=0.09)
@@ -525,9 +528,31 @@ def deck_fittings(A, fine=True):
     lathe(A, (FIL[0], FIL[1], deck_z(*FIL) + 0.006), (0, 0, 1), [(0, 0.052), (0.006, 0.052), (0.008, 0.040), (0.004, 0.036), (0.012, 0.030), (0.012, 0.0)], [s, s, s, C['dark'], C['chrome']], 20)
     for sg in (1, -1): sweep(A, bend([(6.36, sg * 1.40, deck_z(6.36, 1.4)), (6.36, sg * 1.40, deck_z(6.36, 1.4) + 0.44), (6.46, sg * 1.40, deck_z(6.36, 1.4) + 0.44), (6.46, sg * 1.40, deck_z(6.36, 1.4) + 0.34)], 0.045), 0.020, C['mast'], 10); F.mushroom_vent(A, (9.30, sg * 0.86, deck_z(9.30, 0.86) - 0.004), s, r=0.045, h=0.09)
     K.crate(A, (2.61, -1.55, deck_z(2.61, -1.55) + 0.018), 0.60, 0.40, 0.21, C['crate'], ang=math.pi / 2, m_in=C['crate']); K.crate(A, (2.605, -1.545, deck_z(2.61, -1.55) + 0.221), 0.60, 0.40, 0.21, C['orange'], ang=math.pi / 2 + 0.03, m_in=C['orange'])
-    K.coil(A, (0.55, 1.02, deck_z(0.55, 1.0) + 0.004), 0.15, 0.012, 5, C['rope2'], tail=(0.70, 1.42, ZD + 0.04)); K.coil(A, (9.84, -0.36, deck_z(9.84, 0.36) + 0.008), 0.12, 0.011, 4, C['rope2'], tail=(9.98, -0.56, deck_z(9.98, 0.5) + 0.02))
+    moored(A); K.coil(A, (9.84, -0.36, deck_z(9.84, 0.36) + 0.008), 0.12, 0.011, 4, C['rope2'], tail=(9.98, -0.56, deck_z(9.98, 0.5) + 0.02))
     for sg, x, m_ in ((1, 7.30, 'orange'), (1, 8.20, 'orange'), (-1, 7.95, 'orange')): yf = yin(x + 0.05, z_deck(x) + 0.35) - 0.10; K.fender(A, (x, sg * yf, z_deck(x) + 0.58), 0.46, 0.088, C[m_], C['black'], C['rope2'], hang=0.07); sweep(A, [(x, sg * yf, z_deck(x) + 0.58), (x, sg * (cap_y(x) - 0.04), capz(x) + 0.012)], 0.006, C['rope2'], 6)
 LY = (1.02, 1.30)
+def helm_box(A):
+    """the outside steering place hung on the port bulwark abaft the hatch, where the skipper has the ropes and the gallows before his eyes:
+    a moulded white box with a hood, the two levers with red grips, the joystick for the thruster, the small wheel on its after face"""
+    x0, x1 = 3.44, 3.80; yo = min(yin(x, ZD + 0.60) for x in (x0, x1)) - 0.004; yi = yo - 0.40; zb, zp = ZD + 0.44, ZD + 0.86; ym = (yi + yo) / 2; w = C['house']
+    rbox(A, x0, x1, yi, yo, zb, zp, w, 0.040)
+    side = [(x0 + 0.05, zp - 0.02), (x1 - 0.012, zp - 0.02), (x1 - 0.012, zp + 0.235), (x1 - 0.045, zp + 0.250), (x1 - 0.12, zp + 0.235), (x0 + 0.13, zp + 0.09)]
+    for y, d in ((yi + 0.010, 0.022), (yo - 0.032, 0.022)): F.prism_side(A, side, y, y + d, w)
+    rbox(A, x1 - 0.040, x1 - 0.010, yi + 0.012, yo - 0.012, zp - 0.02, zp + 0.248, w, 0.010)
+    for y in (yi + 0.09, yo - 0.09): rbox(A, x0 + 0.05, x1 - 0.05, y - 0.02, y + 0.02, zb - 0.035, zb + 0.01, C['galv'], 0.004); sweep(A, [(x1 - 0.10, y, zb - 0.02), (x1 - 0.10, yo + 0.004, zb - 0.16)], 0.014, C['galv'], 8)
+    for y in (ym - 0.085, ym + 0.085):
+        rbox(A, x0 + 0.075, x0 + 0.205, y - 0.032, y + 0.032, zp - 0.004, zp + 0.045, C['black'], 0.010)
+        sweep(A, [(x0 + 0.14, y, zp + 0.035), (x0 + 0.155, y, zp + 0.125)], 0.011, C['black'], 8); rbox(A, x0 + 0.130, x0 + 0.182, y - 0.045, y + 0.045, zp + 0.112, zp + 0.146, C['red'], 0.012)
+    rbox(A, x0 + 0.235, x0 + 0.295, ym - 0.03, ym + 0.03, zp - 0.004, zp + 0.012, C['black'], 0.004); sweep(A, [(x0 + 0.265, ym, zp + 0.008), (x0 + 0.265, ym, zp + 0.062)], 0.009, C['black'], 8)
+    F.helm_wheel(A, (x0 - 0.075, ym, ZD + 0.67), (-1, 0, 0.22), 0.145, C['black'], C['steel'], C['steel'], n=3, knob=False, dish=0.030)
+BIT = (0.46, 1.62)                                              # the stern bitts, close in to the bulwark: at 1.50 they stood in the way, and the crew went over them
+def moored(A):
+    """the stern line made fast on the port bitts: five turns round the pair, one on the other, the end laid along the bulwark"""
+    zb = deck_z(*BIT) + 0.030; h, R = 0.085, 0.045 + 0.014; P = []
+    for k in range(5 * 16 + 1):
+        a = 2 * math.pi * k / 16; P.append((BIT[0] + math.copysign(h, math.cos(a)) * (abs(math.cos(a)) > 1e-6) + R * math.cos(a), BIT[1] + R * math.sin(a), zb + 0.0225 * k / 16))
+    x, y, z = P[0]; T = [(x + 0.56 - 0.045 * k, BIT[1] + 0.055 + 0.045 * math.cos(k * 0.62)) for k in range(12)]
+    sweep(A, [(u, v, deck_z(u, v) + 0.014) for u, v in T] + [(x + 0.03, BIT[1] - 0.025, (z + deck_z(*BIT) + 0.014) / 2)] + P, 0.012, C['rope2'], 6)
 def boarding(A):
     """the fixed ladder on the transom to port of the opening: its stiles up over the rail as handrails and down into the water, the lowest
     rung 36 cm under (FOR-2013-11-22-1404 § 63: at least 30 cm)"""
@@ -569,7 +594,7 @@ def build(fine=True):
     EXTRA.clear(); M = K.Mesh('hull'); hull_shell(M, fine); K.paint_lines(M, [Z_AF, Z_BT], [C['af'], C['boot'], C['hull']]); paint_transom(M); h = M.done(30)
     if fine: K.cut_holes(h, cutters()); ease_plates(h)
     K.tint(h, wear); A = Acc('fit'); G = Acc('glass'); U = Acc('under')
-    if fine: linings(A); boarding(A); marks(A)
+    if fine: linings(A); boarding(A); helm_box(A); marks(A)
     rub_strakes(A, fine); crown = house(A, G, fine); trunk(A, G, fine); mast(A, crown, fine); tower(A, fine); gallows(A, fine); rope_station(A, fine); coaming(A, fine); net_pound(A, fine); bin_(A, fine); deck_fittings(A, fine); under(U, fine)
     out = [h, A.done(35, tint=wear), U.done(35)] + EXTRA; g = G.done(35)
     if not fine: out += [moved(o, DAT()[nm]) for nm, o in drums(False).items()]      # (the far model has no parts of its own: the drums are baked in)
@@ -584,6 +609,7 @@ def names(G):
     out = []; a, b = NAMEX; f = lambda x, d, sg: on_side(x, zkn(x) + d + 0.02 * (x - a), sg, 0.014)
     for sg, xs in ((1, [b - (b - a) * k / 12 for k in range(13)]), (-1, [a + (b - a) * k / 12 for k in range(13)])): out.append([[G(*f(x, d, sg)) for x in xs] for d in NAMEZ])
     out.append([[G(-0.014, 0.85 - 1.7 * k / 12, z) for k in range(13)] for z in (W + 0.36, W + 0.64)]); return out
+BUOY = 2.50                                                    # the lifebuoy inside the port bulwark: half a metre clear of the wheel on helm_box()
 TUB = (4.50, -1.58); TS = 0.82; GUT = (5.52, -1.04); TEND = (3.45, -0.15); BLEED = (4.10, -0.80, -0.524); SPOT = (4.25, -0.90); DROP = (4.05, -0.10)       # the way of the fish (docs/planer/arbeidsceller.md): the bin's inboard side, the bleeder by the gate, the tub, the gutter, the hatch
 HP, FOV = -0.34, 62; EYE = (SKIP[0], SKIP[1], Z0 + 1.65)
 def rope_line(sg):
@@ -591,7 +617,7 @@ def rope_line(sg):
     x, y, z = rdr_at(sg); return [V((BLK[0], sg * BLK[1], BLK[2] + 0.10)), V((x, lerp(sg * BLK[1], y, 0.66), ZD + 1.52)), V((XSP, y + (0.10 if sg > 0 else -0.12), ZSP + 0.17))]
 def anchors():
     G = lambda x, y, z: [round(v, 3) for v in to_game((x, y, z))]; r = lambda a: round(a, 3); q = math.pi / 2; px, py = POLE; zw = ZD + 0.03; xb = xof(XF, zs(XF)); ly = WY + 0.050; zst = deck_z(6.5, 1.6) + 0.004; tx = sum(TAB[:2]) / 2
-    kit = {'raft': [G(7.48, 0.0, ZM + 0.055) + [r(q)]], 'buoys': [G(6.96, -WY - 0.03, Z0 + 0.42) + [r(q)], G(2.95, yin(2.95, ZD + 0.62) - 0.13, ZD + 0.62) + [r(q)]], 'radar': G(RXY[0], 0, ZPL), 'cargo': [G(3.62, 1.00, zw) + [0.0]]}
+    kit = {'raft': [G(7.48, 0.0, ZM + 0.055) + [r(q)]], 'buoys': [G(6.96, -WY - 0.03, Z0 + 0.42) + [r(q)], G(BUOY, yin(BUOY, ZD + 0.62) - 0.13, ZD + 0.62) + [r(q)]], 'radar': G(RXY[0], 0, ZPL), 'cargo': [G(3.62, 1.00, zw) + [0.0]]}
     L_ = lambda p, c, t: [G(*p), c, t]; wc = [1, 0.95, 0.85]
     return {'bower': {'kind': 'plog', 'kg': 25, 'fair': G(xb + 0.12, 0, capz(XF) + 0.10), 'gypsy': G(WLX + 0.05, -0.157, deck_z(WLX) + 0.21), 'side': 0, 'deck': True},
             'eye': G(*EYE), 'skipperAt': G(SKIP[0], SKIP[1], Z0), 'hp': HP, 'fov': FOV,
@@ -640,7 +666,7 @@ K5 = ((0.35, 1.5, ZD + 1.75), (4.3, -0.5, ZD + 0.6))
 SHOTS = [('bow3q', (18.6, -10.2, 5.6), (5.3, 0, 3.4), 38), ('stern3q', (-8.0, 8.6, 6.6), (4.9, 0, 3.4), 35)]
 NIGHT_SUN = 0.02; NIGHT_FLOODS = [((GX + 0.17, y, ZXB - 0.12), (1, 0, -0.8)) for y in (-1.12, 1.40)] + [((MX - 0.17, 0.0, ZM + 1.38), (-1, 0, -0.75))]
 CLOSE = [('c_night', (-8.4, -10.2, 6.6), (5.0, 0, 4.3), 42, True, True), ('c_full', (18.8, -11.4, 6.2), (5.4, 0, 4.0), 46, True, False), ('c_fullb', (-8.4, 10.2, 7.2), (5.0, 0, 4.0), 42, True, False), ('c_stem', (15.2, -6.0, 3.9), (9.6, -0.4, 3.5), 50, True, False), ('c_helm', (6.7, 0.55, Z0 + 1.68), (8.6, -0.40, Z0 + 0.95), 24, False, False), ('c_wh', (2.0, 6.0, 6.8), (6.9, 0.0, 4.7), 40, True, False), ('c_stern', (-4.4, -3.2, 5.0), (1.0, 0, 3.7), 32, True, False), ('c_galge', (3.7, 1.2, 4.3), (1.0, -0.1, 4.2), 24, False, False),
-         ('c_bow', (14.0, -4.2, 6.2), (9.2, 0, 3.9), 36, True, False), ('c_drum', (3.9, 1.9, 4.5), (2.2, 0.1, 3.0), 28, False, False), ('c_under', (-3.2, -2.9, 0.3), (1.7, 0, 1.0), 32, False, False), ('c_work', (1.4, 2.2, 5.9), (4.0, -0.8, 2.7), 28, False, False), ('c_side', (5.5, -9.8, 4.6), (5.5, 0, 3.4), 30, True, False), ('c_deck', (5.1, 1.1, 4.75), (2.0, -0.5, 2.8), 26, False, False)]
+         ('c_bow', (14.0, -4.2, 6.2), (9.2, 0, 3.9), 36, True, False), ('c_drum', (3.9, 1.9, 4.5), (2.2, 0.1, 3.0), 28, False, False), ('c_ratt', (2.0, 0.35, 4.55), (3.62, 1.62, 3.05), 34, False, False), ('c_puller', (1.55, 0.45, 3.75), (0.46, 1.62, 2.50), 36, False, False), ('c_under', (-3.2, -2.9, 0.3), (1.7, 0, 1.0), 32, False, False), ('c_work', (1.4, 2.2, 5.9), (4.0, -0.8, 2.7), 28, False, False), ('c_side', (5.5, -9.8, 4.6), (5.5, 0, 3.4), 30, True, False), ('c_deck', (5.1, 1.1, 4.75), (2.0, -0.5, 2.8), 26, False, False)]
 
 def main():
     os.makedirs(OUT, exist_ok=True); ok = check()

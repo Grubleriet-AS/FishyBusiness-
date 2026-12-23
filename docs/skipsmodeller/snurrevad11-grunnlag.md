@@ -41,6 +41,7 @@ Sett på 23.12.2026: tre små snurrevadbåter med dekket synlig ([39 fot fra 200
 | 12 | Lang løftebom fra hovedmasta akterover, som tar sekken inn over bingen | `mast()` |
 | 13 | Fangstkasse i aluminium på styrbord side foran tromlene, med grønn duk innvendig (35 fot) | `bin_()` |
 | 14 | Luke midt på dekk foran bingen, styrhusdør i akterveggen, stige i akterspeilet, røde hydraulikkmotorer | `deck_fittings()`, `boarding()` |
+| 15 | Styrested ute på dekket, på skansen bak styrhuset: hvit kasse med to spaker med røde håndtak, liten styrespak og lite ratt mot aktersida (32 fot; der på styrbord side) | `helm_box()`, på babord side, for styrbord side har sløyebordet og fangstkassa |
 
 Ikke tatt med: kraftblokka på bommen (39-foteren har den i stedet for nettrommel), duktelt over dekket (39 fot; breisjarken i spillet er båten med ly), krana (35 fot; bommen gjør jobben), bulben (bare 39-foteren).
 
@@ -61,7 +62,7 @@ Ikke tatt med: kraftblokka på bommen (39-foteren har den i stedet for nettromme
 | B4 | Hvilken side? | Fisken og tårnet på styrbord side, fri gang på babord side fra huset til hekken | Dekksreglene (`dekkplan.test.mjs`) vil ha bingen, karet, bordet og luka på rad; babord har juksaplassene |
 | B5 | Hvordan kommer sekken om bord? | Over styrbord ripe midtskips, løftet med bommen, ned i bingen | Slik 39-foteren og 35-foteren har det |
 | B6 | Sløyebordet | Over ripa, så sloet går rett på sjøen | Plassen: 1,3 m fra luka til rekka |
-| B7 | Farger | Klar lyseblått skrog, hvit side, lyseblå brem, lysegrått dekk, røde hydraulikkmotorer | Ingen annen båt i spillet har lyseblått skrog; breisjarken er marineblå, og 14,99-meteren er nesten svartblå |
+| B7 | Farger | Klart blått skrog, hvit side, blå brem, lysegrått dekk, røde hydraulikkmotorer | Ingen annen båt i spillet har den fargen på skroget; breisjarken er marineblå, og 14,99-meteren er nesten svartblå |
 | B8 | Følger nettrommelen og tautromlene systemet fra 285a? | Ja: `drum`, `ropep` og `ropes` er egne deler rundt egen aksel | `glbModel` setter dem på plass uten ny kode, og steg 281 kan la dem gå rundt |
 | B9 | Hvor langt akter står bingen? | 45 cm akter for luka | Man går rundt luka på begge sider, og når hun losser, får mottakets kar plass på babord side uten å stenge veien (`lossing.test.mjs`) |
 
@@ -86,3 +87,34 @@ Båter under 12 m kan ha én hvit rundtlysende i stedet for topplanterne og akte
 | 5 | Dekksreglene i spillet: bløggeren hadde karet i ryggen, og mottakets kar fikk ikke plass når hun losset | Bingen 20 cm akterover, karet litt mindre, og bløggeren står ved luka i bingen med fisken på den ene siden og karet på den andre (B9) |
 | 6 | **Lengden:** hekkrullen og fenderlista regnes med i største lengde (forskrift 30.06.2015 nr. 823 § 2). Hun var 11,06 m, og ville ikke fått kaste i fjordene på ekte. Den store var 15,07 m | Baugen er 6 cm kortere og hekkrullen lenger inn, på begge båtene. Klasjsjekken måler lengden på selve modellen og er rød når hun er for lang |
 | 7 | `crewclip` i spillet: den som gikk forbi trommelen, streifet brettene i notbingen, og den som koster, hadde ikke plass ved sløyebordet mens en annen spylte | Brettene 8 cm akterover, og luka 0,9 m bred i stedet for 1,2 (lengden 1,17 m). Ingen treff på 20 000 steg i gangen, og begge får arbeidsplass |
+| 8 | Bildene i spillet: skygge i trekanter rundt klysset på innsida av skansen, sett fra rattet, og skroget så mørkere ut enn på bildene | Plata delt fint også på innsida og ved hjørnene av luka (`ease_plates`), og skroget ett hakk lysere |
+| 9 | Bildene i spillet: skarpe, mørke kiler i skivene på tromlene (også sett av Gemini) | Skivene delt i ringer, på begge båtene |
+| 10 | Gemini savnet et styrested ute på dekket. Det står på bildene av en av de ekte småbåtene, og var oversett da lista i kap. 1 ble skrevet | Bygd på babord skanse, bak juksaplassene: hvit kasse med skjerm, to spaker med røde håndtak, styrespak for baugpropellen og lite ratt mot aktersida (`helm_box()`). Klasjsjekken: 0, og dekkstestene holder |
+| 11 | Bildet av dekket i spillet: livbøya på babord skanse hang 4 cm fra det nye rattet | Flyttet 45 cm akterover (`BUOY`), så det er en halv meter fritt bak rattet |
+| 12 | Målt med folkene i gange: de gikk over pullerten akter og sto på tauet ved siden av den (17 av 7 021 steg for nær noe) | Pullertene flyttet 12 cm ut mot skansen (`BIT`), tauet lagt fem ganger rundt den på babord side med enden langs skansen (`moored()`). Nå 1 av 7 150 |
+
+**Gemini** (ett svar, åtte bilder). Riktig: styrestedet ute på dekket (runde 10), kilene i trommelskivene (runde 9) og den urolige flata rundt klysset, som er delt i jevne rader. Målt og
+avvist: at et bein går inn i bløggekaret (`CREW3D.clipNow()` er tom; karet står foran beinet i bildet), og at en wire mangler feste (strekkfisken
+sitter i ripa). Etter bildene av de ekte båtene: spolegiret står på **forkanten** av tromlene (kap. 1, rad 2). Med vilje eller likt på alle båtene:
+innmaten som kastes i sjøen, den svarte luka, folk som har pause, og lanternene (rød på babord side av huset, hvitt rundtlys i toppen, som er lov under 12 m).
+
+## 7. Selvvurderingen
+
+| Del | Vekt | Poeng | Hvorfor ikke mer |
+|---|---|---|---|
+| Skrogets form mot bildene | 25 | 20 | Bilder av flere båter, ingen linjetegning; bunnen er antatt |
+| Styrhus og mast | 20 | 17 | Innsida er enkel, og skjermene er tomme |
+| Dekk og arbeidsplass | 20 | 18 | Tårnet med hydraulikken og plassene følger spillets dekksregler, ikke én bestemt båt |
+| Beslag, slitasje, farger | 15 | 12 | Slitasjen er lik på begge sider, og hun ser ny ut |
+| Lanterner, regler, mål | 10 | 9 | Vekta er regnet, ikke hentet fra et stabilitetshefte |
+| I spillet | 10 | 8 | Ikke sett på en telefon |
+| **Sum** | **100** | **84** | Grensen er 75 |
+
+## 8. I spillet (23.12.2026)
+
+Sett i 1280×800 og 800×1280 (`tests/artsbatshot.py snurrevad11`, også med `NIGHT=1`): i fart forfra og aktenfra, fra rattet, på dekket under fiske og om natta. Ingen GL-feil og ingen sidefeil. Bildene: `docs/okter/2026-12-23-285b/`.
+
+- To sløyer ved bordet, med bløggekaret og bingen innen rekkevidde, og resten har pause eller står ved juksamaskinene. Ingen går inn i noe (`CREW3D.clipNow()` tom).
+- Fra rattet ser skipperen rett fram gjennom midtruta, over ankerspillet.
+- Hun er låst (`lock`) og er ingen av de andre båtene på sjøen (`npc:false`), så modellen (5,7 MB) hentes bare når noen ber om henne. Trekanter: 92 900 nær (103 800 med tromlene), 40 000 på middels hold med tromlene medregnet, 3 942 langt unna.
+- Føttene i gange: 1 av 7 150 steg havner for nær noe (12 000 tikk), mot 4 av 2 656 på breisjarken. `crewclip` FB3 (steg 121) er rød på andre båter fra før, men ikke på henne.

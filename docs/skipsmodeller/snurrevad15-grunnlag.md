@@ -91,6 +91,7 @@ Trekanter (eksporten 23.12.2026): 122 513 nær (133 041 med tromlene), 40 000 p�
 | 7 | `crewclip` og `sjobeinrom` i 15° krenging: en som hvilte ved ripa, fikk skuldra inn i ventilblokka på babord galgestolpe | Blokka på innsida av stolpen, der slangene kommer ned |
 | 8 | I spillet (først sett av Gemini): mørke flekker på den hvite sida rundt koøyene og baugklysset | Skroget delt fint rundt dem (`ease_plates`), så den bakte skyggen blir ved ringen. Kysten på 15 m hadde samme flekk ved koøyene og er rettet |
 | 9 | **Lengden** (funnet i steg 285b): hekkrullen, skansen og fenderlista regnes med i største lengde ([forskrift 30.06.2015 nr. 823 § 2](https://lovdata.no/dokument/SF/forskrift/2015-06-30-823)). Hun var 15,07 m, altså over 15-metersgrensa hun er bygd for å ligge under | Baugen 6 cm kortere og hekkrullen lenger inn: 14,99 m, målt på modellen. `qa/clip_snurrevad15.py` er rød når hun er for lang |
+| 10 | Skarpe, mørke kiler i skivene på tromlene (funnet i steg 285b) | Skivene delt i ringer |
 
 **Gemini** (ett svar, ni bilder; det første forsøket gikk ut på tid uten svar). Riktig: flekkene i runde 8. Målt og avvist: at tauet eller nota
 gnisser mot noe (stråler langs taulinjene og fra tom og full trommel til hekkrullen treffer bare tauets egen blokk). Med vilje: tomme tromler (tauet

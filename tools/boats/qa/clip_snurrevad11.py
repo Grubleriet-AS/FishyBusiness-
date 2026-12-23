@@ -89,7 +89,7 @@ for sg, nm in ((1, 'ropep'), (-1, 'ropes')):
     c = B.rdr_at(sg); w = B.RDR['w'] / 2; against('rope drum turning ' + nm, cyl((c[0], c[1] - w - 0.016, c[2]), (0, 1, 0), B.RDR['r'] + 0.015, 2 * w + 0.032), (nm,))
     a, b, d = B.rope_line(sg); q = a + (b - a).normalized() * 0.12; against('rope block-drum ' + nm, tube([q, b], 0.02)); e = (d - b).normalized(); against('rope drum-traveller ' + nm, tube([b, d - e * 0.10], 0.02))
 s = B.TS; tx, ty = B.TUB; against('the tub', box(tx - 0.54 * s, tx + 0.54 * s, ty - 0.36 * s, ty + 0.36 * s, ZD + 0.07, ZD + 0.61))
-against('the raft', box(7.48 - 0.36, 7.48 + 0.36, -0.6, 0.6, B.ZM + 0.09, B.ZM + 0.50)); against('the buoy at the house', cyl((6.96, -B.WY - 0.012, B.Z0 + 0.42), (0, -1, 0), 0.37, 0.10)); against('the buoy inside the rail', cyl((2.95, B.yin(2.95, ZD + 0.62) - 0.080, ZD + 0.62), (0, -1, 0), 0.37, 0.10))
+against('the raft', box(7.48 - 0.36, 7.48 + 0.36, -0.6, 0.6, B.ZM + 0.09, B.ZM + 0.50)); against('the buoy at the house', cyl((6.96, -B.WY - 0.012, B.Z0 + 0.42), (0, -1, 0), 0.37, 0.10)); against('the buoy inside the rail', cyl((B.BUOY, B.yin(B.BUOY, ZD + 0.62) - 0.080, ZD + 0.62), (0, -1, 0), 0.37, 0.10))
 XM = B.XM; back = lambda q: (XM - q[2], -q[0], q[1] + B.WLE); an = B.anchors()
 for i, q in enumerate(an['crewSpots']): x, y, z = back(q); against('man at %d (%.1f, %.1f)' % (i, x, y), cyl((x, y, z + 0.06), (0, 0, 1), 0.24, 1.72, 20))
 x, y, z = back(an['skipperAt']); against('the skipper', cyl((x, y, z + 0.06), (0, 0, 1), 0.17, 1.66, 20))

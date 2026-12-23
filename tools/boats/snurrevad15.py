@@ -292,7 +292,7 @@ def net_drum(A, fine=True):
     lathe(A, (0, -w, 0), (0, 1, 0), [(0, c), (2 * w, c)], s, seg, caps=False)
     if not fine: [lathe(A, (0, sg * w - 0.01, 0), (0, 1, 0), [(0, 0.33), (0.02, 0.33)], s, 8) for sg in (1, -1)]
     for sg in (1, -1):
-        if fine: lathe(A, (0, sg * w, 0), (0, sg, 0), [(-0.012, c - 0.01), (-0.012, 0.33), (0.0, 0.34), (0.012, 0.33), (0.012, 0.105), (0.055, 0.095), (0.055, 0.052), (0.115, 0.052)], s, seg)
+        if fine: lathe(A, (0, sg * w, 0), (0, sg, 0), [(-0.012, c - 0.01), (-0.012, 0.33), (0.0, 0.34), (0.012, 0.33), (0.012, 0.25), (0.012, 0.17), (0.012, 0.105), (0.055, 0.095), (0.055, 0.052), (0.115, 0.052)], s, seg)
         F.atorus(A, (0, sg * w, 0), (0, 1, 0), r - 0.024, 0.024, lambda a: s, seg=36 if fine else 10, rseg=7 if fine else 3)
         if not fine: continue
         F.atorus(A, (0, sg * w, 0), (0, 1, 0), 0.51, 0.013, lambda a: s, seg=36, rseg=6)
@@ -301,12 +301,13 @@ def net_drum(A, fine=True):
     if fine:
         for k in range(4): a = math.pi / 2 * k + 0.4; e = V((math.cos(a), 0, math.sin(a))) * (c + 0.030); sweep(A, [e + V((0, -w + 0.05, 0)), e + V((0, w - 0.05, 0))], 0.012, s, 8); [sweep(A, [e * 0.8 + V((0, y, 0)), e + V((0, y, 0))], 0.012, s, 6) for y in (-0.7, 0.0, 0.7)]
 def rope_drum(A, sg, fine=True):
-    """a rope drum about the origin, its axle along y, the hub's flange inboard (toward -sg): solid flanges with a rolled rim, ribs outside"""
+    """a rope drum about the origin, its axle along y, the hub's flange inboard (toward -sg): solid flanges with a rolled rim, ribs outside;
+    the flange in rings, so the shade baked at the hub stays there"""
     s = C['steel']; r, c = RDR['r'], RDR['core']; w = (RDR['y1'] - RDR['y0']) / 2; seg = 34
     lathe(A, (0, -w, 0), (0, 1, 0), [(0, c), (2 * w, c)], s, 20 if fine else 7, caps=False)
     if not fine: [lathe(A, (0, q * w - 0.012, 0), (0, 1, 0), [(0, r), (0.024, r)], s, 14) for q in (1, -1)]; return
     for q in (1, -1):
-        lathe(A, (0, q * w, 0), (0, q, 0), [(0.0, c - 0.01), (0.0, r - 0.012), (0.012, r - 0.012), (0.012, 0.13), (0.028, 0.12), (0.028, 0.050), (0.075, 0.050)], s, seg)
+        lathe(A, (0, q * w, 0), (0, q, 0), [(0.0, c - 0.01), (0.0, 0.26), (0.0, 0.42), (0.0, r - 0.012), (0.012, r - 0.012), (0.012, 0.52), (0.012, 0.41), (0.012, 0.30), (0.012, 0.20), (0.012, 0.13), (0.028, 0.12), (0.028, 0.050), (0.075, 0.050)], s, seg)
         F.atorus(A, (0, q * (w + 0.006), 0), (0, 1, 0), r - 0.012, 0.016, lambda a: s, seg=seg, rseg=6)
         if not fine: continue
         for k in range(8): a = 2 * math.pi * k / 8 + 0.2; e = V((math.cos(a), 0, math.sin(a))); f = V((-e.z, 0, e.x)); K.obb(A, e * 0.375 + V((0, q * (w + 0.021), 0)), e * 0.235, f * 0.005, V((0, 0.011, 0)), s, 0.002)
