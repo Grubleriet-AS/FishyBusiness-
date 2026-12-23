@@ -204,7 +204,7 @@ export default function (t){
   t.eq([[...new Set(W.map(w => w.k))].sort().join(' '), W.filter(w => !w.no || !w.en || w.no === w.en || !w.p || /undefined|NaN/.test(w.no + w.en)).length], ['bratt dypt grunt kart land redskap snvf', 0], 'hver grunn har tekst på norsk og engelsk og stedet på ringen');
 
   // ---- THE CAST (SN2, steg 279): the same flat sea, 100 m deep, minute by minute as fish() steps it (snvMinute)
-  const {snvStart, snvMinute, snvAbort, snvLeft, snvMin, snvBoat, snvCatch, snvSkill, snvStill, snvRetain, snvPts, snvKastRing, SNK, SPECIES, STK, stockIdx, applyVessel, holdTotal, holdLoad, capHold, stabPull, workCtx, gridGamma} = t.K, G = n => t.K.get(n);
+  const {snvStart, snvMay, snvMinute, snvAbort, snvLeft, snvMin, snvBoat, snvCatch, snvSkill, snvStill, snvRetain, snvPts, snvKastRing, SNK, SPECIES, STK, stockIdx, applyVessel, holdTotal, holdLoad, capHold, stabPull, workCtx, gridGamma} = t.K, G = n => t.K.get(n);
   const HAV = {x:780, y:330}, MAR = at(3, 12, 8) * 60, OKT = at(10, 5, 8) * 60, STOCK = Array.from({length:STK.h * STK.w}, () => 1);
   // a crew of n with even skills, aboard and awake
   const folk = (n, garn = 3) => Array.from({length:n}, () => { const c = t.K.genCrew(); Object.assign(c, {off:false, bi:false, morale:60, fatigue:0, traits:[]}); Object.assign(c.attr, {erf:3, styrke:3, sjo:3}); Object.assign(c.gear, {juksa:3, garn, line:3, teiner:3}); return c; });
@@ -223,10 +223,12 @@ export default function (t){
   // the Danish seiner built for it (steg 285a, 23.12.2026): she alone has the field that takes the seine; the rules ask of her as of a
   // 14.99 m boat with a 45 m3 hold (never inside the fjord lines); she is locked, and nothing for lines, nets or pots is sold to her
   { const {VESSELS:VV, equipFits, EQUIP} = t.K, no = ['linehaler', 'garnhaler', 'teinehaler', 'linesetter', 'garnrenne', 'krabbekar', 'linehalerLv', 'garnhalerLv', 'teinehalerLv', 'linesetterLv'];
-    t.eq(Object.keys(VV).filter(k => VV[k].seine), ['snurrevad15'], 'bare snurrevadbåten har seine: ingen båt som fantes fra før, kan ta snurrevaden');
+    t.eq(Object.keys(VV).filter(k => VV[k].seine), ['snurrevad11', 'snurrevad15'], 'bare de to snurrevadbåtene har seine: ingen båt som fantes fra før, kan ta snurrevaden');
     t.eq(snvBoat('snurrevad15'), {len:14.99, wid:6.55, rom:45}, 'snurrevadbåten: under 15 m, for bred og for stort rom til å kaste innenfor fjordlinjene');
-    t.eq([VV.snurrevad15.lock, VV.snurrevad15.rigs, VV.snurrevad15.haulers], [true, ['juksa'], []], 'hun er låst til steg 283, rigges bare for juksa ved siden av, og ingen haler passer henne');
-    t.eq(no.filter(k => !EQUIP[k]).concat(no.filter(k => equipFits(k, 'snurrevad15'))), [], 'ingenting til line, garn eller teiner passer henne');
+    t.eq(snvBoat('snurrevad11'), {len:10.99, wid:4.35, rom:18}, 'den lille: under 11 m lang, under 4,5 m bred og lasterom under 20 m³');
+    for (const v of ['snurrevad11', 'snurrevad15']){
+      t.eq([VV[v].lock, VV[v].rigs, VV[v].haulers], [true, ['juksa'], []], v + ' er låst til steg 283, rigges bare for juksa ved siden av, og ingen haler passer henne');
+      t.eq(no.filter(k => !EQUIP[k]).concat(no.filter(k => equipFits(k, v))), [], 'ingenting til line, garn eller teiner passer ' + v); }
     // (fit.forRig on the line's and the nets' gear: every boat that had them and is rigged for them keeps them)
     const rg = {linehaler:'line', garnhaler:'garn', linesetter:'line', garnrenne:'garn'};
     t.eq(Object.keys(VV).flatMap(k => Object.keys(rg).filter(q => { const V = VV[k], f = EQUIP[q].fit || {}; return (V.rigs || []).includes(rg[q]) && !(f.minLen && V.len < f.minLen) && !(f.coast && V.cls === 'hav') && !equipFits(q, k); }).map(q => k + ':' + q)), [], 'alle båter som rigges for line eller garn, får fortsatt kjøpe halerne, setteren og renna');
@@ -234,7 +236,13 @@ export default function (t){
     { const s0 = t.K.get('S'), yard = PORTS.find(p => t.K.portServices(p, 'kai').verft), ut = [];
       for (const [v, q] of [['trebat', 'garnhaler'], ['skiff', 'garnhaler'], ['autoliner', 'garnhaler'], ['snokrabbe', 'linehaler']]){ const S1 = newState(); t.K.set('S', S1); S1.boat.type = v; t.K.applyVessel(); S1.boat.status = 'port'; S1.boat.port = yard.id; S1.equip = {[q]:true}; const k0 = S1.money; t.K.potsUnfit(); if (!S1.equip[q] || S1.money !== k0) ut.push(v + ':' + q); }
       t.K.set('S', s0); if (s0) t.K.applyVessel(); t.eq(ut, [], 'en haler som står om bord fra før, blir stående ved verftet'); }
-    for (const [k, n] of [['snurrevad15', 1], ['snurrevad15', 2]]) t.eq((() => { klar(k, n, OKT); const r = snvStart(0.4); return r ? r.k : null; })(), n < 2 ? 'folk' : null, 'snurrevadbåten med ' + (n + 1) + ' om bord: ' + (n < 2 ? 'for få til å kaste' : 'kan kaste')); }
+    // (under 11 m two are enough, SNK.crew)
+    for (const [k, n] of [['snurrevad11', 0], ['snurrevad11', 1], ['snurrevad15', 1], ['snurrevad15', 2]]){ const min = k === 'snurrevad11' ? 1 : 2; t.eq((() => { klar(k, n, OKT); const r = snvStart(0.4); return r ? r.k : null; })(), n < min ? 'folk' : null, k + ' med ' + (n + 1) + ' om bord: ' + (n < min ? 'for få til å kaste' : 'kan kaste')); }
+    // where the small one may shoot her whole ring in the fjord, the 14.99 m one is refused by the fjord lines (steg 285b), south, middle and north
+    for (const [n, la0, la1, lo0, lo1] of [['Storfjorden på Sunnmøre', 62.35, 62.5, 6.4, 6.9], ['Trondheimsfjorden', 63.5, 63.8, 10.2, 11], ['Tanafjorden', 70.5, 70.8, 28.2, 28.5]]){
+      const q = {...snvBoat('snurrevad11'), H:OKT}, k = {...snvBoat('snurrevad15'), H:OKT}; let hit = null;
+      find(la0, la1, lo0, lo1, p => { if (!insideFjord(p)) return false; for (let h = 0; h < 4 && !hit; h++) if (!snvMay(snvPlace(p, h * Math.PI / 4, q), q).length) hit = {p, h:h * Math.PI / 4}; return !!hit; });
+      t.ok(!!hit, n + ': snurrevadbåten på 10,99 m får kaste innenfor fjordlinjene'); if (hit) t.ok(snvMay(snvPlace(hit.p, hit.h, k), k).some(r => r.k === 'snvf'), n + ': 14,99-meteren får nei på samme sted på grunn av fjordlinja'); } }
   // the parts in their order, the time, and where she is
   { frø(11); const s = klar('kyst15', 3, OKT), b = s.boat, seen = [], w = uten(0, 0, () => { const r = snvStart(0.4); if (r) return r; const R = snvKastRing(b.kast); let mid = 0, av = 0; const n = kjor(s, 2000, k => { if (!k) return; if (seen[seen.length - 1] !== k.st) seen.push(k.st); if (k.st === 'not') mid = dist(b.pos, HAV); if (k.st === 'hiv') av = Math.max(av, dist(b.pos, HAV)); }); return {n, mid, av, R:R.R}; });
     t.eq(seen, ['tau', 'not', 'tau2', 'hiv', 'sekk'], 'kastet går gjennom tauet, nota, det andre tauet, hivingen og sekken');

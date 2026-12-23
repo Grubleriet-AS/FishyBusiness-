@@ -98,4 +98,9 @@ x, y, z = back(an['skipperAt']); against('the skipper', cyl((x, y, z + 0.06), (0
 x0, x1, y0, y1 = B.HOLD; against('the hatch lid up', box(x0, x1, y1 - 0.02, y1 + 0.05, ZD + 0.52, ZD + 0.42 + (y1 - y0)))
 # the doors swung a quarter: the leaf's place out from its hinge
 u0, u1 = B.DU; xa, xb = 10.15 - u1, 10.15 - u0; against('the wheelhouse door open', box(xa - 0.045, xa - 0.005, B.WY + 0.05, B.WY + 0.05 + (u1 - u0), B.Z0 + 0.20, B.Z0 + B.DZ - 0.02)); against('the cabin door open', box(B.XB - 0.10 - 0.62, B.XB - 0.10, B.BDOOR[0] - 0.05, B.BDOOR[0] - 0.01, ZD + 0.16, ZD + 1.90))
+# the largest length on the model itself (forskrift 30.06.2015 nr. 823 § 2: deck, bulwark, stern roller and a fixed fender count; the ladder,
+# the flagstaff and the anchor's roller in the bow are not on the list)
+def xs(nm, but=()): return [(o.matrix_world @ o.data.vertices[i].co).x for o in P[nm] for f in o.data.polygons if o.data.materials[f.material_index].name not in but for i in f.vertices]
+HL = [x for nm in ('hull', 'linings', 'rub', 'coaming', 'pound', 'gallows') if nm in P for x in xs(nm)] + [x for x in xs('fittings', ('mast',)) if x < 0.5]; loa = max(HL) - min(HL)
+print('largest length %.3f m (%.3f to %.3f), %.2f at the most' % (loa, min(HL), max(HL), B.L), 'OK' if loa <= B.L + 0.0005 else 'FEIL'); total += loa > B.L + 0.0005
 print('TOTAL', total)

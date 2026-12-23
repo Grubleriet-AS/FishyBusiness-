@@ -4,6 +4,8 @@ For modelløktene Jonas starter selv (steg 285a og 285b i køen). Arbeidsmåten 
 
 **Den på 14,99 m er bygd 23.12.2026 (steg 285a):** `tools/boats/snurrevad15.py`, grunnlaget i `snurrevad15-grunnlag.md`. For den på 10,99 m (285b): bildene viser tautromlene på fordekket foran styrhuset på alle tre båtene der det synes (B1), ankerne `seine`, `drum` og `ropes` har formatet sitt i skriptet, og `rope_drum()`, `net_drum()`, `gallows()`, `davits()` og `bin_()` kan brukes om igjen. Det økta lærte: kap. 24 i `sulebas-bygging.md`.
 
+**Den på 10,99 m er bygd 23.12.2026 (steg 285b):** `tools/boats/snurrevad11.py`, grunnlaget i `snurrevad11-grunnlag.md`, og det økta lærte i kap. 25 i `sulebas-bygging.md`. På de små båtene står tautromlene akter midt på dekk, ikke på fordekket.
+
 ## Hva Jonas har avgjort
 
 - 23.12.2026: «ikke alle båter skal kunne holde på med snurrevad, for det må de jo nesten være bygget for», og «Jeg skal også lage egne båt-modeller som er laget for formålet».

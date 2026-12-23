@@ -12,7 +12,7 @@ function hit(A, B, tol){ const ax = b => [[Math.cos(b[4]), -Math.sin(b[4])], [Ma
 
 // the sizes the anchors do not carry [across, along], from the models' scripts in tools/boats/: the boats' own gutting places (GUT, TABLE)
 // and the hatches (HOLD; kyst21: the open part of her hatch, OPEN)
-const OWN = {snekke:[0.4, 0.57], plastsjark:[0.6, 0.75], teinekat:[0.54, 0.57], juksebat:[0.5, 0.6], garnsjark:[0.54, 0.58], breisjark:[0.58, 0.9], kyst15:[0.56, 1.0], snurrevad15:[0.64, 1.14], kyst21:[0.58, 2.0]};
+const OWN = {snekke:[0.4, 0.57], plastsjark:[0.6, 0.75], teinekat:[0.54, 0.57], juksebat:[0.5, 0.6], garnsjark:[0.54, 0.58], breisjark:[0.58, 0.9], snurrevad11:[0.68, 0.86], kyst15:[0.56, 1.0], snurrevad15:[0.64, 1.14], kyst21:[0.58, 2.0]};
 const HATCH = {plastsjark:[1.1, 0.95], sjark:[1.32, 1.6], hurtigsjark:[1.1, 1.2], sjarkny:[1.24, 1.3], breisjark:[1.24, 1.48], kyst15:[0.6, 0.8], kyst21:[1.0, 1.0]};
 // The rules a proposal (docs/planer/dekk/forslag.json) is held to, metres and radians: Jonas 15.11.2026, docs/planer/start/125c.md
 const R = {slipp:[0.4, 0.8], side:70 * Math.PI / 180, fisk:[0.4, 0.8], kast:[0.7, 1.6], foran:110 * Math.PI / 180, rekk:0.75, bord:[0.15, 0.5], ser:35 * Math.PI / 180, ende:2.2, inn:0.3, folk:0.75, kropp:0.2, dor:0.4, rekke:0.45, tol:0.03};

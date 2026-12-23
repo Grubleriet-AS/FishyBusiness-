@@ -36,7 +36,7 @@ export default function (t){
   // the open boats without a transom for it carry the name small on their quarters
   for (const k of ['skiff', 'trebat']) if (types.includes(k)) t.ok(/^quarter quarter$/.test(sum[k]), `${k}: navnet akter på begge sider`);
   // every boat with a closed wheelhouse in the national fleet has the name on it, and all but the stern trawler on the transom too
-  for (const k of ['sjark', 'hurtigsjark', 'sjarkny', 'breisjark', 'kyst15', 'snurrevad15', 'kyst21', 'ringnot38', 'snokrabbe', 'autoliner', 'pelagisk'])
+  for (const k of ['sjark', 'hurtigsjark', 'sjarkny', 'breisjark', 'snurrevad11', 'kyst15', 'snurrevad15', 'kyst21', 'ringnot38', 'snokrabbe', 'autoliner', 'pelagisk'])
     if (types.includes(k)) t.ok(/house/.test(sum[k]) && /stern\+havn/.test(sum[k]), `${k}: navnet på styrhuset foran og på hekken med hjemmehavnen`);
   // the breisjark says where her name and her mark stand (OB11 round 2, Jonas 11.11.2026: «Navnet på båten skal bare være over
   // styrhusvinduet på bremen og på akterspeilet. det andre nummeret kan gjøres mindre å plasseres høyere opp på det hvite»): the name

@@ -756,8 +756,25 @@ deres fra mellommodellens 40 000: spillet tegner dem på den også.
 **En båt som ikke kan ha et redskap, må få nei av kjøpsregelen, ikke av et unntak i testen.** Halerne spurte bare om lengde og klasse, så en båt uten
 line og garn fikk tilbud om begge. `fit.rig` på varen spør nå om båtens `rigs`.
 
+## 25. Lært av snurrevadbåten på 10,99 m (steg 285b, 23.12.2026)
+
+**En båt som skal være under en lengdegrense, måles med alt som regnes med.** Største lengde går fra forreste til akterste del av skroget, og skansen,
+hekkrullen og en fast fenderlist er med ([forskrift 30.06.2015 nr. 823 § 2](https://lovdata.no/dokument/SF/forskrift/2015-06-30-823)). Skroget i skriptet var 10,98 m,
+og med hekkrullen og listene var båten 11,06 m: over grensa for å kaste i fjordene. 14,99-meteren var 15,07 m av samme grunn. Stigen, flaggstanga og rullen
+for ankeret står ikke på lista. `qa/clip_snurrevad11.py` og `qa/clip_snurrevad15.py` måler det på modellen og er røde når hun er for lang. De andre båtene med
+en grense rett over seg er ikke målt slik.
+
+**Det som ligner på den store båten, gjelder ikke av seg selv for den lille.** 14,99-meteren har tautromlene på fordekket; på båtene rundt 11 m står de
+akter midt på dekk, for foran huset er det ikke plass. Se etter bilder i riktig størrelse før delene fra den store brukes om igjen.
+
+**Kaien er også en arbeidsplass.** `lossing.test.mjs` setter mottakets kar (1,0 × 1,2 m) på dekket og krever at folk fortsatt kommer rundt. Et dekk med
+bare én gang fra huset og akterover stryker. 45 cm mellom luka og bingen løste det, og ga bløggeren bedre plass samtidig.
+
+**To plater i samme plan blir en svart strek** når skyggen bakes. La veggene i et hjørne støte mot hverandre, aldri overlappe.
+
 ## Endringslogg
 
+- 23.12.2026: kap. 25, det snurrevadbåten på 10,99 m lærte (største lengde etter forskriften, tromlenes plass på små båter, mottakets kar ved kai, plater i samme plan).
 - 23.12.2026: kap. 24, det snurrevadbåten på 14,99 m lærte (bilder av dekket, dekksreglene før modelleringen, ankeret for luka, deler som går rundt, kjøpsregelen).
 
 

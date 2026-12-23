@@ -17,6 +17,7 @@ Lest før planen: `VESSELS` (`core/02-species-gear.js`), databladet (`ui/05-phon
 | `breisjark` | `malo36.py` | 532 | åpen | 10,99 | 9 000 000 | 4+1 / 4 |
 | `sjarkny` | `hs11.py` | 251 | åpen | 10,99 | 10 500 000 | 3+1 / 3 |
 | `kyst15` | `kyst15.py` | 304 | lukket, h14 | 14,99 | 18 000 000 | 5+1 / 6 |
+| `snurrevad11` | `snurrevad11.py` (ny 23.12.2026, låst til steg 283) | 661 | åpen | 10,99 | 11 000 000 (foreløpig) | 3+1 / 4 |
 | `snurrevad15` | `snurrevad15.py` (ny 23.12.2026, låst til steg 283) | 684 | lukket | 14,99 | 20 000 000 (foreløpig) | 5+1 / 6 |
 | `kyst21` | `kyst21.py` | 319 | lukket, h20 | 21 | 9 000 000 | 6+1 / 8 |
 | `autoliner` | `al45.py` | 339 | konsesjon, låst | 45,4 | 70 mill. | 14 / 16 |
@@ -116,6 +117,7 @@ Tallene er forslag til Jonas, med begrunnelse. Det som ikke står, beholdes.
 | sjarkny 10,99 | +3 | 2/4 | hus, bysse, wc, tørkerom | rom 7 000 kg | 1 800 kg | 6 | 60/30/21 | – | 75 l/t (650 hk, 20 kn) | 10 500 000 |
 | breisjark 10,99 | +4 | 2/4 | hus, ly, bysse, wc, tørkerom | rom 10 000 kg | 2 500 kg | 6 | 100/33/20 | – | 20 l/t (300 hk) | 9 000 000 |
 | kyst15 | +5 | 3/6 | hus, shelter, bysse, messe, wc, tørkerom, kran | rom 28 t | 6 t | 8 | 160/33/30 | kran 1 t (14,99 m: ingen maskiner) | 70 l/t (750 hk) | 18 000 000 |
+| snurrevad11 (23.12.2026) | +3 | 2/4 | hus, bysse, wc, nettrommel, tautromler, galge | rom 18 m³, 9 500 kg | 2 500 kg | 2 | –/–/– (bare snurrevad og juksa) | – | 28 l/t (400 hk) | 11 000 000, låst |
 | snurrevad15 (23.12.2026) | +5 | 3/6 | hus, bysse, messe, wc, tørkerom, kran, nettrommel, tautromler, galge | rom 28 t | 6 t | 4 | –/–/– (bare snurrevad og juksa) | kran | 50 l/t (610 hk) | 20 000 000, låst |
 | kyst21 | +6 | 4/8 | hus, bysse, messe, wc, tørkerom, kran, galge | rom 55 t | 10 t | 8 | 240/33/30 | begge, kran 2 t | 90 l/t (900 hk) | 9 000 000 (1978, forklares) |
 | autoliner 45 | lag | 8/16 | fabrikk, fryseri | frys 400 t | 30 t | 0 | autoline 40 000 kroker | fabrikk | 350 l/t | 70 mill. |

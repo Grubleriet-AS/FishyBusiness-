@@ -24,6 +24,7 @@ from hullkit import rr, circle, lerp, rbox, sweep, lathe, bend, ss
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE)); OUT = os.path.join(HERE, 'out')
 L = 14.99; BEAM = 6.55; DRAFT = 3.0; DISP = 102.0               # VESSELS.snurrevad15
+AFT, FWD = 0.044, 0.019          # what is fixed outside the hull and is a part of the largest length: the fender and the stern roller, the stem bar (check)
 W = 3.00; WL = W; WLE = W; XA = 0.0; XF = 14.50; XM = 7.50; HB = BEAM / 2      # XF the stem at the knuckle
 ZD = W + 0.85                                                   # the working deck
 XD0, XB, XO, XFD, CAP = 0.16, 7.90, 7.00, 14.10, 0.10           # the transom's thickness, the bulkhead under the foredeck, the after edge of the foredeck's overhang
@@ -45,7 +46,7 @@ def kb(x): return min(zb(x), KB(x)) if x >= X_KA else zb(x)
 def wk(x): return min(0.11, 0.03 + 0.08 * min(1.0, (XF - x) / 1.6), 0.04 + 0.07 * max(0.0, min(1.0, (x - X_KA + 0.03) / 0.9)), 0.6 * ykn(x))
 def yw(x): return max(wk(x), min(YW(x), ykn(x)))
 def ysh(x): return max(0.0, ykn(x) + lerp(-0.03, 0.17 * min(1.0, ykn(x) / 0.8), ss(8.5, 12.0, x)))
-def xof(p, z): return p + 0.36 * max(0.0, z - zkn(p)) * ss(9.5, XF, p)      # the stem carries its rake up through the white side
+def xof(p, z): return p + 0.325 * max(0.0, z - zkn(p)) * ss(9.5, XF, p)      # the stem carries its rake up through the white side
 def side_y(x, z):
     """the outside's half-breadth over the waterline: nearly upright amidships, flared toward the bow; plumb over the knuckle"""
     k = zkn(x); s = zs(x)
@@ -444,9 +445,8 @@ def bin_(A, fine=True):
         for (xa, ya), (xb, yb_) in zip(q, q[1:] + q[:1]): [A.poly([(xa, ya, ZD), (xb, yb_, ZD), (xb, yb_, ZD + h), (xa, ya, ZD + h)], g, (sg * (yb_ - ya), -sg * (xb - xa), 0)) for sg in (1, -1)]
         return
     z0 = ZD + 0.01; zt = ZD + h; gy0, gy1 = -2.76, -2.14; b = 0.004 if fine else 0.0
-    walls = [((x0, y0), (x1, y0)), ((x0, y1), (x1, y1)), ((x0, y0), (x0, y1))]
-    for (xa, ya), (xb, yb_) in walls: rbox(A, xa - t, xb + t, ya - t, yb_ + t, z0, zt, g, b)
-    for a, b_ in ((y0, gy0), (gy1, y1)): rbox(A, x1 - t, x1 + t, a - t, b_, z0, zt, g, b)
+    for y in (y0, y1): rbox(A, x0 - t, x1 + t, y - t, y + t, z0, zt, g, b)      # (the walls butt at the corners: two plates in one plane there drew a black line)
+    for x, a, b_ in ((x0, y0 + t, y1 - t), (x1, y0 + t, gy0), (x1, gy1, y1 - t)): rbox(A, x - t, x + t, a, b_, z0, zt, g, b)
     rbox(A, x1 - t, x1 + t, gy0 - 0.001, gy1 + 0.001, z0, z0 + 0.20, g, b); rbox(A, x1 - 0.010, x1 + 0.010, gy0 - 0.01, gy1 + 0.01, z0 + 0.19, ZD + 0.73, C['steel'], b)                                       # the gate's sill and the gate in its channels
     if not fine: return
     loop = bend([(x1, gy0 - 0.02, zt), (x1, y0, zt), (x0, y0, zt), (x0, y1, zt), (x1, y1, zt), (x1, gy1 + 0.02, zt)], 0.12, 5); sweep(A, loop, 0.038, g, 12)
@@ -477,11 +477,11 @@ POLE = (0.085, 2.06); FIL = (9.0, -2.55); JIG = [(-1, 2.66), (-1, 3.61), (-1, 4.
 def stern_roller(A, fine):
     b, z0 = NOTCH; zr = z0 + 0.165; s = C['steel']; w = 2 * b - 0.14
     q = [(0.0, 0.06), (0.03, 0.125)] + [(0.03 + (w - 0.06) * k / 10, 0.125 + 0.014 * abs(2 * k / 10 - 1) ** 3) for k in range(1, 10)] + [(w - 0.03, 0.125), (w, 0.06)]
-    lathe(A, (0.055, -b + 0.07, zr), (0, 1, 0), q if fine else [(0, 0.125), (w, 0.125)], s, 28 if fine else 8)
+    lathe(A, (0.098, -b + 0.07, zr), (0, 1, 0), q if fine else [(0, 0.125), (w, 0.125)], s, 28 if fine else 8)
     for sg in (1, -1):
-        rbox(A, -0.075, 0.175, sg * (b - 0.050), sg * (b - 0.024), z0 + 0.004, zr + 0.15, C['galv'], 0.005 if fine else 0.0)
+        rbox(A, -0.042, 0.208, sg * (b - 0.050), sg * (b - 0.024), z0 + 0.004, zr + 0.15, C['galv'], 0.005 if fine else 0.0)
         if fine:
-            lathe(A, (0.055, sg * (b - 0.080), zr), (0, sg, 0), [(0, 0.034), (0.060, 0.034), (0.070, 0.022)], C['dark'], 14)
+            lathe(A, (0.098, sg * (b - 0.080), zr), (0, sg, 0), [(0, 0.034), (0.060, 0.034), (0.070, 0.022)], C['dark'], 14)
             lathe(A, (0.085, sg * (b + 0.090), capz(0) - 0.002), (0, 0, 1), [(0, 0.075), (0.014, 0.075), (0.024, 0.050), (0.42, 0.050), (0.434, 0.064), (0.46, 0.064), (0.47, 0.030)], s, 20)     # the standing rollers that keep the ropes in the opening
 def deck_fittings(A, fine=True):
     s = C['steel']; g = C['galv']; px, py = POLE; zp = capz(0)
@@ -636,7 +636,7 @@ def anchors():
             'deck': {'y': r(zw - WLE), 'z': r(-(HC - XM))}, 'gw': r(zs(HC) - WLE), 'stern': r(XM - XA), 'bow': r(-(xb - XM)), 'side': HB, 'beam': BEAM, 'pl': 6.0, 'rl': 2.5, 'open': False, 'hand': False,
             'hauler': G(TEND[0] + 0.20, TEND[1] - 0.55, ZD + BIN[4]), 'haulerFoot': G(TEND[0] + 0.20, TEND[1] - 0.55, zw), 'ladder': {'low': r(W - 0.36 - WLE), 'top': r(capz(0) + 0.62 - WLE)},   # (hauler: the bin's rim, where one minds the bag being emptied; she has no hauler on the rail)
             'pole': G(px - 0.09, py, capz(0) + 1.10), 'filler': G(FIL[0], FIL[1], fd(*FIL) + 0.05),
-            'seine': {'stern': G(0.055, 0, NOTCH[1] + 0.31), 'side': G(3.45, -(BEAM / 2 + 0.02), WL), 'block': G(BLK[0], -BLK[1], BLK[2]), 'bin': G((BIN[0] + BIN[1]) / 2, (BIN[2] + BIN[3]) / 2, ZD + 0.30), 'purse': G(DAV[0], -DAV[1], DAV[2] + 0.15)},
+            'seine': {'stern': G(0.098, 0, NOTCH[1] + 0.31), 'side': G(3.45, -(BEAM / 2 + 0.02), WL), 'block': G(BLK[0], -BLK[1], BLK[2]), 'bin': G((BIN[0] + BIN[1]) / 2, (BIN[2] + BIN[3]) / 2, ZD + 0.30), 'purse': G(DAV[0], -DAV[1], DAV[2] + 0.15)},
             'drum': G(*NDR['at']), 'ropes': [G(*rdr_at(1)), G(*rdr_at(-1))], 'lead': [[G(*p) for p in rope_line(sg)] for sg in (1, -1)], 'kit': kit}
 EYE = (SKIP[0], SKIP[1], Z0 + 1.65)
 
@@ -644,7 +644,7 @@ def outline(x): return [p[:2] for p in section(x)] + [(0.0, zs(x))]
 def check():
     out = []; add = lambda s, ok: out.append((s, ok)); v, am, lcb = K.displacement(outline, XA, XF, WLE); xb = xof(XF, zs(XF))
     add('deplasement %.1f t ved den tomme båtens vannlinje mot %.0f t; største snitt %.2f m2, oppdriftens midte %.2f m' % (v, DISP, am, lcb), abs(v - DISP) / DISP < 0.05)
-    add('lengde %.2f m mot %.2f, med hekkrullen %.2f' % (xb - XA, L, xb + 0.07), abs(xb - XA - L) / L < 0.01); b = 2 * max(ykn(x) + 0.040 for x in (3, 4, 5, 6, 7)); add('bredde %.2f m med fenderlista mot %.2f' % (b, BEAM), abs(b - BEAM) / BEAM < 0.02)
+    loa = xb - XA + AFT + FWD; add('største lengde %.3f m med skansen, hekkrullen og fenderlista (forskrift 30.06.2015 nr. 823 § 2) mot %.2f, skroget %.2f' % (loa, L, xb - XA), L - 0.012 < loa <= L); b = 2 * max(ykn(x) + 0.040 for x in (3, 4, 5, 6, 7)); add('bredde %.2f m med fenderlista mot %.2f' % (b, BEAM), abs(b - BEAM) / BEAM < 0.02)
     add('dypgang %.2f m til kjølens underkant mot %.1f' % (W, DRAFT), abs(W - DRAFT) < 0.02); tip = zb(PROP[0]) - PROP[2] - PR; add('propellen %.3f m klar av bunnen, %.3f av skoen' % (tip, PROP[2] - PR - 0.10), tip >= 0.10 * 2 * PR and PROP[2] - PR - 0.10 >= 0.05)
     add('arbeidsdekket %.2f m over vannet, ripa %.2f høy der; fordekket %.2f over vannet, ripa %.2f høy der, fribord ved baugen %.2f' % (ZD - W, zs(4) - ZD, ZF(9) - W, zs(9) - ZF(9), zs(XF) - W), ZD - W > 0.5 and 1.0 <= zs(4) - ZD < 1.2)
     add('styrehuset: %.2f m under taket' % (H.zr - Z0), H.zr - Z0 >= 1.95); ey = EYE[2]; add('øyet %.2f m over karmen, %.2f under vinduets overkant' % (ey - H.zs, H.zh - ey), ey - H.zs > 0.4 and H.zh - ey > 0.04)

@@ -57,7 +57,7 @@ export default function (t){
   const R = k => VESSELS[k].req;
   t.ok(!R('skiff').length && !R('trebat').length, 'de åpne båtene uten styrhus har ikke påbudt radio (§ 64)', [R('skiff'), R('trebat')]);
   t.ok(['snekke', 'plastsjark', 'sjark'].every(k => R(k).join() === 'vhf'), 'VHF på dekkede båter og åpne med styrhus under 10,67 m (§§ 64, 68)', ['snekke', 'plastsjark', 'sjark'].map(R));
-  t.ok(['hurtigsjark', 'sjarkny', 'breisjark', 'kyst15', 'snurrevad15'].every(k => R(k).join() === 'vhf,brovakt'), 'brovaktalarm fra 10,67 m (§ 77), ingen AIS under 15 m', ['hurtigsjark', 'kyst15'].map(R));
+  t.ok(['hurtigsjark', 'sjarkny', 'breisjark', 'snurrevad11', 'kyst15', 'snurrevad15'].every(k => R(k).join() === 'vhf,brovakt'), 'brovaktalarm fra 10,67 m (§ 77), ingen AIS under 15 m', ['hurtigsjark', 'kyst15'].map(R));
   t.ok(['kyst21', 'autoliner', 'pelagisk', 'ringnot38'].every(k => R(k).join() === 'vhf,ais,brovakt'), 'fra 15 m VHF, AIS og brovaktalarm (§§ 9-6, 10-4a, 10-7)', R('kyst21'));
   t.ok(Object.keys(VESSELS).every(k => R(k).every(q => VESSELS[k].std.includes(q))), 'det påbudte er med i std (følger båten fra verftet)');
   const eq = {plotter:true}, add = reqFill(eq, 'kyst21');

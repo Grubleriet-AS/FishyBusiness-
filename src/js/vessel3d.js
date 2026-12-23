@@ -334,6 +334,12 @@ const SPEC3D = {
       ['mast', {z:-2.1, h:3.0, radar:'open', radarL:2.4, on:'house'}], ['exhaust', {x:1.5, z:0.1, h:2.0, on:'block'}], ['raft', {x:-1.8, z:0.6, on:'block'}], ['raft', {x:1.8, z:2.0, on:'block'}],
       ['crane', {z:3.6, x:-1.7, h:1.4, reach:3.2, on:'block'}], ['rails', {s0:0.0, s1:0.12, h:0.6}], ['tubs', {z:6.0, n:2}], ['fenders', {at:[0.3, 0.55, 0.75]}]],
     work:{z:6.0}, crew:[[1.6, 5.8, -1.6], [-1.6, 6.4, 1.6], [0.6, 6.7, 3.14], [-0.6, 5.6, 0], [2.2, -3.4, -1.57]]},
+  // the small Danish seiner (steg 285b, 23.12.2026; tools/boats/snurrevad11.py is the detailed model)
+  snurrevad11:{npc:false, hull:{form:'round', F:1.2, fr:0.95, ar:0, rake:0.9, srake:0, tw:0.74, smax:0.44, entry:2.3, run:1.8, Tc:1.15, n:2.6, flare:0.09, flareFwd:0.1, trise:0.3, bulH:0.67, NS:44, bandY:0.72,
+      col:{hull:VC.white, lower:VC.blue, stripe:VC.blue, bottom:VC.afRed, boot:VC.white, deck:VC.deck, inner:VC.inner, rail:VC.white}, stripeW:0.1},
+    parts:[['house', {zf:-3.2, za:-0.65, w:2.6, h:2.0, rake:-0.25, sill:0.98, nwin:3, nside:2, col:VC.white, roof:VC.blue, frame:VC.black}], ['mast', {z:-1.1, h:3.0, radar:'open', radarL:1.2, on:'house'}],
+      ['exhaust', {x:-1.0, z:-1.2, h:3.6}], ['raft', {x:0, z:-2.0, on:'house'}], ['drum', {z:3.4, r:0.575}], ['gallows', {z:4.23, h:2.2, col:VC.white}], ['rails', {s0:0.62, s1:0.99, h:0.6}], ['fenders', {at:[0.3, 0.55, 0.75]}]],
+    work:{z:1.0}, crew:[[0.15, 2.05, 1.57], [0.9, 1.05, 1.57], [1.04, -0.02, 1.57], [-0.6, 4.26, 3.14]]},
   // the Danish seiner (steg 285a, 23.12.2026; tools/boats/snurrevad15.py is the detailed model)
   snurrevad15:{npc:false, hull:{form:'round', F:1.9, fr:2.05, ar:0, rake:1.4, srake:0, tw:0.74, smax:0.44, entry:2.3, run:1.8, Tc:2.35, n:2.6, flare:0.09, flareFwd:0.1, trise:0.3, bulH:1.05, NS:44, bandY:1.2,
       col:{hull:VC.white, lower:VC.navy, stripe:VC.navy, bottom:VC.afRed, boot:VC.white, deck:VC.deckRed, inner:VC.inner, rail:VC.white}, stripeW:0.12},
