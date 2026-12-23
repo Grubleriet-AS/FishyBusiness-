@@ -86,15 +86,17 @@ const SNK = {kn:7, net:1.5, sink:20, haul:0.035, bag:6, lift:400, crew:[2, 3], n
   // The catch: q kilos a cast by species and month (January first) for the whole ring at a density of 1, a boat of 26.8 m and a crew
   // that knows the seine; nt what the night does to it; len the size of the boat and her net, a metre; sd the spread from cast to cast and,
   // the same for all who fish within 10 km that day, from day to day by species; bom and hull how often the gear fouls and the bag tears.
-  // From 24 115 casts by Norwegian vessels of 15-28 m in 2025 and 2026, each asked the game's own density at its place, date and
-  // hour (tools/kalibrering/snurrevad_fangst.mjs; the numbers in the plan, «Målingen i S2»)
-  q:{torsk:[3600, 8700, 7500, 3200, 1650, 1700, 1750, 1800, 2200, 2550, 2450, 1200], hyse:[5700, 8400, 20400, 12400, 11100, 5400, 4700, 4100, 4300, 4850, 4950, 7850], sei:[1330, 1850, 3000, 1300, 530, 1700, 3300, 2350, 1060, 1560, 1640, 780],
-    lyr:450, lange:340, brosme:35, uer:760, kveite:265, blakveite:15800}, nt:{torsk:0.5, hyse:0.45, sei:2.6}, len:[26.8, 0.02], sd:[0.85, 0.4], bom:0.03, hull:0.005, usual:1300,
+  // sor: south of 64° N the seiners take this much of what the density gives them north of 67°. liten: the short ropes and the small net of
+  // a boat under 11 m, which is worked close to land and opens low: more cod and haddock for its ring, little saithe, and a wider spread.
+  // From 52 899 casts by Norwegian vessels of 18-28 m in 2023-2026, each asked the game's own density at its place, date and hour, and
+  // 5 624 days of boats of 10-11 m on the landing notes (tools/kalibrering/snurrevad_fangst.mjs; the numbers in the plan, «Målingen i S2»)
+  q:{torsk:[3000, 7900, 6250, 4100, 950, 3000, 4400, 3300, 3100, 2700, 3800, 6700], hyse:[8500, 3700, 15800, 14500, 8300, 6300, 6900, 7900, 3300, 7900, 3400, 7200], sei:[1000, 3600, 4900, 1850, 1700, 2350, 1250, 2500, 1630, 1300, 1800, 800],
+    lyr:450, lange:340, brosme:35, uer:760, kveite:265, blakveite:15800}, nt:{torsk:0.5, hyse:0.45, sei:2.6}, sor:{torsk:0.38, hyse:0.41, sei:0.53}, liten:{torsk:2.4, hyse:2.4, sei:0.3, sd:1.75}, len:[26.8, 0.026], sd:[0.75, 0.4], bom:0.03, hull:0.005, usual:1300,
   // skill: what the crew's hand with the seine (1-5) gives of the catch, 1 at 3 (the game's), and the share of the net skill they begin with
   skill:[0.7, 0.1, 0.75, 1.1], start:0.5,
   // the mesh, 130 mm square (høstingsforskriften § 5): the length half the fish go out at, cm for each mm of mesh, and the range from a
   // quarter to three quarters, cm. Set so the landed sizes are the landing notes' (the plan)
-  mesh:130, sel:{torsk:[0.42, 9], hyse:[0.37, 7], sei:[0.40, 9]}};
+  mesh:130, sel:{torsk:[0.43, 9], hyse:[0.355, 7], sei:[0.375, 9]}};
 // what the rules must know of a boat to answer for the seine (§ 32 d asks for all three), in one place so that no caller forgets one: the
 // length and width in m and the hold in m³
 const snvBoat = (type = S.boat.type) => { const v = VESSELS[type] || {}; return {len:v.len || 0, wid:v.beam || 0, rom:(v.hold && v.hold.m3) || 0}; };
@@ -128,11 +130,12 @@ function snvDay(sp, p, H){ const n = Math.imul(Math.floor(p.x / 10), 73856093) ^
 // draw (a standard normal, drawn when not given), day:false leaves the day's spread out}
 function snvCatch(R, H, o = {}){
   const pts = snvPts(R), Q = pts.map(denPlace), T = denTime(H), nt = cellNight(lokOfCell(R.c), H).nt, kg = {}, w = {}, z = o.z == null ? gauss(Math.random(), Math.random()) : o.z;
-  const area = Math.pow((2 * R.rope + R.net) / (2 * SNV.full + SNV.net), 2), base = area * (1 + SNK.len[1] * ((o.len || BOAT.len) - SNK.len[0])) * (o.skill == null ? 1 : o.skill) * Math.exp(SNK.sd[0] * (z - SNK.sd[0] / 2));
+  const len = o.len || BOAT.len, lit = len < RU_SNV.len ? SNK.liten : {sd:1}, sd = SNK.sd.map(x => x * lit.sd), nord = clamp((LL(R.c).lat - 64) / 3, 0, 1);
+  const area = Math.pow((2 * R.rope + R.net) / (2 * SNV.full + SNV.net), 2), base = area * (1 + SNK.len[1] * (len - SNK.len[0])) * (o.skill == null ? 1 : o.skill) * Math.exp(sd[0] * (z - sd[0] / 2));
   for (const sp in SNK.q){
     const q = Array.isArray(SNK.q[sp]) ? seasonal(SNK.q[sp], H) : SNK.q[sp], D = Q.map(x => x ? denSp(sp, x, H, T) : 0), m = D.reduce((a, b) => a + b, 0); if (!(m > 0)) continue;
-    const dg = o.day === false ? 1 : Math.exp(SNK.sd[1] * (snvDay(sp, R.c, H) - SNK.sd[1] / 2));
-    kg[sp] = q * m / pts.length * (1 + ((SNK.nt[sp] || 1) - 1) * nt) * base * dg * luck(sp); w[sp] = D.map(d => d / m);
+    const dg = o.day === false ? 1 : Math.exp(sd[1] * (snvDay(sp, R.c, H) - sd[1] / 2)), sor = SNK.sor[sp] || 1;
+    kg[sp] = q * m / pts.length * (1 + ((SNK.nt[sp] || 1) - 1) * nt) * (sor + (1 - sor) * nord) * (lit[sp] || 1) * base * dg * luck(sp); w[sp] = D.map(d => d / m);
   }
   return {kg, w, pts};
 }
