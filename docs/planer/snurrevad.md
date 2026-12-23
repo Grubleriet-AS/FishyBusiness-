@@ -1,6 +1,6 @@
 # Snurrevad på kystbåtene (plan 22.12.2026)
 
-Status: **valgene er tatt (Jonas 22.12.2026: «A på alle fire»). S1 er bygd (steg 278), men ingen spiller merker den ennå.** Fasene er steg 278–284 i køen, og den egne snurrevadbåten er steg 285. Startmeldingen for S2: `docs/planer/start/279.md`.
+Status: **valgene er tatt (Jonas 22.12.2026: «A på alle fire»). S1 (steg 278) og S2 (steg 279) er bygd, men ingen spiller merker dem ennå.** Fasene er steg 278–284 i køen, og den egne snurrevadbåten er steg 285. Startmeldingen for S3: `docs/planer/start/280.md`.
 
 ## Hva det ble bedt om
 
@@ -196,7 +196,7 @@ Planlegges for seg når S6 er ute og tallene for redskapet er lest. Ønskene fra
 
 ## Rekkefølgen
 
-- **S1 er ferdig (22.12.2026).** Ringen er koblet inn i `src/index.html` og `COVER` i `tests/run.py` etter at PR #932 og #889 ble flettet. S2 er neste.
+- **S1 er ferdig (22.12.2026).** Ringen er koblet inn i `src/index.html` og `COVER` i `tests/run.py` etter at PR #932 og #889 ble flettet. **S2 er ferdig (23.12.2026).** S3 er neste, og venter på steg 143.
 - **S6 bør ikke komme før B4.** Ett kast tømmer halve ruta. Settes styrken før bestanden er endret, må den settes to ganger, som balanseplanen advarer mot for de andre redskapene.
 - **Trålen (32a) får det lettere.** Prøven av en hel linje mot regler og bunn, og et redskap som går mot klokka, blir bygd her først.
 
@@ -226,16 +226,62 @@ De ekte kastene fra fangstdagbøkene (redskap 61, norske fartøy på 15–28 m, 
 | Myre | 90 % | 90 % | 83 % | 40 % |
 | Båtsfjord | 96 % | 41 % (fjordlinja) | 41 % | 39 % |
 
+## Målingen i S2 (23.12.2026)
+
+Kastet i spillet mot de ekte: fangstdagbøkene 2023–2026 (52 899 kast) og sluttsedlene 2023–2026 (23 980 dager), begge med redskap 61. `tools/kalibrering/snurrevad_fangst.mjs` spiller hele kast med spillets kjerne på de ekte stedene, datoene og båtlengdene, og `ers_snurrevad.py` og `sedler_snurrevad.py` leser kildene. **Alle 40 tallene er innenfor 25 %.** Hver rute er median / 90 %-tall i kilo, spillet mot kilden:
+
+| | Mars | Juni | September | Desember |
+|---|---:|---:|---:|---:|
+| 18–21 m, per kast | 2 471 / 9 516 mot 2 510 / 10 603 | 1 179 / 4 025 mot 1 403 / 4 426 | 1 020 / 3 581 mot 870 / 3 300 | 1 404 / 4 903 mot 1 229 / 4 639 |
+| 18–21 m, per døgn | 7 329 / 23 670 mot 9 000 / 23 920 | 4 128 / 12 512 mot 5 037 / 13 341 | 3 590 / 11 030 mot 2 905 / 10 170 | 4 465 / 14 620 mot 3 630 / 13 560 |
+| 21–28 m, per kast | 3 032 / 11 005 mot 3 178 / 13 745 | 1 125 / 5 361 mot 1 200 / 5 638 | 898 / 4 008 mot 1 000 / 4 200 | 964 / 3 561 mot 1 090 / 4 276 |
+| 21–28 m, per døgn | 9 608 / 29 641 mot 11 533 / 34 000 | 4 390 / 18 259 mot 5 400 / 17 529 | 3 672 / 14 978 mot 4 695 / 15 194 | 3 345 / 11 733 mot 3 652 / 13 265 |
+| Breisjarken, per dag | 844 / 5 791 mot 1 046 / 4 823 | 524 / 3 199 mot 500 / 3 186 | 325 / 1 775 mot 339 / 1 840 | 509 / 3 415 mot 434 / 4 365 |
+
+- **De svakeste tallene:** 18–21 m per døgn er 24 % over i median i september og 23 % over i desember. Breisjarken er 19 % under i median og 20 % over i 90 %-tallet i mars, og 17 % over og 22 % under i desember. Kilden er selv usikker der: 80 %-intervallet for desember er 326–521 kg i median og 3 135–5 192 kg i 90 %-tallet.
+- **Målingen er lik hver gang:** hvert sted og hvert kast har sine egne faste trekk. Med andre trekk flytter de knappeste tallene seg rundt tre prosentpoeng, så et tall på 24 % kan bli 26.
+- **De andre månedene** er ikke del av kravet, og noen er utenfor: 18–21 m er 26 % under per kast i juli. 21–28 m er 43 % over i juli og 35 % over i august (90 %, per døgn). Breisjarken er 35 % over i februar og 34 % over i april (90 %), og 30 % under i juli og 25 % under i august (median).
+- **15-meteren** har ingen dagbøker (den korteste båten der er 18,0 m), så hun er målt som 18–21 m. Mot sedlene for 14–15 m, der en landing er gjort om til et døgn, er hun i median 52 % under i mars, 1 % under i juni, 18 % over i september og 116 % over i desember. Hun er altså jevnere gjennom året enn de ekte.
+- **Artene** (torsk / hyse / sei i prosent, spillet mot dagbøkene): mars 66/18/15 mot 68/16/13, juni 22/41/29 mot 19/43/17, september 26/23/49 mot 21/24/52, desember 23/11/64 mot 13/10/74.
+
+| Hovedområde | Torsk/hyse/sei i spillet | I dagbøkene | Kilo per kast, spillet mot dagbøkene |
+|---|---:|---:|---:|
+| 00 | 60/17/23 | 29/16/54 | 2 775 mot 3 593 |
+| 03 | 44/29/27 | 34/33/31 | 2 725 mot 2 604 |
+| 04 | 68/9/23 | 61/13/18 | 3 328 mot 3 765 |
+| 05 | 48/18/31 | 58/15/24 | 3 078 mot 3 491 |
+| 07 | 9/23/65 | 5/22/59 | 1 384 mot 1 456 |
+| 08 | 26/22/47 | 32/11/35 | 801 mot 1 019 |
+| 09 | 35/38/25 | 5/84/4 | 701 mot 1 000 (254 kast) |
+| 12 | 4/11/20 | 1/6/0 | 1 625 mot 2 228 |
+| 20 | 32/61/6 | 26/74/0 | 5 119 mot 2 471 |
+| 28 | 15/24/55 | 6/17/60 | 848 mot 1 118 |
+| 42 | 12/17/61 | 9/11/62 | 1 808 mot 1 336 |
+
+- I område 20 fisker spillet dobbelt så mye som dagbøkene, og i 00 er torsken for mye av fangsten og seien for lite. Det følger av hvor fisken står i spillet, og snurrevaden har ikke egne steder. I 37 og 39 er de ekte kastene mest sild og andre arter spillet ikke fisker slik.
+- **Stikkprøven,** hele kast minutt for minutt 5. oktober på det ekte kartet: ett kast med hver av de tre båtene ga 7–110 kg ved Egersund, 15–458 kg ved Ålesund, 236–2 735 kg ved Myre og 32–419 kg ved Båtsfjord, på 42–100 minutter. Det som ble tatt av bestanden, er det som kom om bord pluss det som ble igjen dødt, på ett kilo nær. Ett kast sier ingenting om nivået: det gjør tabellene over.
+- **Kastet med spillet lukket** og lagringen i utgaven før: `tests/snurrevadtest.py --old <dist>`, kjørt mot bygget av `main` (det spillerne har) 23.12.2026. Utgaven før åpner lagringen, lar kastet ligge urørt, og den nye fortsetter der kastet var. Har båten sluttet å fiske i mellomtida, er kastet avbrutt uten fangst, og dekksdagboka sier det.
+
+## Avgjort i S2
+
+- **Et kast som ville sluttet inne i en forbudt time, begynnes ikke.** Er det begynt i tide og blir forsinket, hives det ferdig, som på ekte: redskapet kan ikke bli stående.
+- **Ringen prøves bare når kastet begynner,** ikke mens båten hiver.
+- **Kastet går ferdig om karet på dekk er fullt.** Er lasten full, blir resten av sekken igjen i sjøen som død fisk, og det trekkes fra bestanden.
+- **Ingen går til køys mens kastet er i sjøen,** og garn, line og teiner kan ikke settes eller trekkes imens.
+- **Lofotforskriften § 8 den andre veien:** garn og line settes ikke nærmere vår egen båt som fisker med snurrevad, enn 0,2 nautiske mil (0,5 i 00–03 og 00–04). De andre spillernes kast kjenner ikke spillet, for posisjonen de deler sier ikke hvor ringen ligger.
+
 ## Antatt eller usikkert
 
 - **Hvordan kastet deles opp:** at båten setter i rundt 7 knop, og at ringen da er 1,3 km bred med fullt tau, 0,7 km med fem kveiler og 0,6 km med liten not. Bare hele varigheten er målt. Settingen blir da rundt 19 og 9 minutter.
 - **Taulengden** i § 15 og § 32 leses som per side. Teksten sier det ikke rett ut.
-- **Breisjarken under 15 m:** ingen kast er målt der. Fangsten hennes settes mot sedlene per dag.
+- **Båter under 18 m:** fangstdagbøkene har ingen kast fra dem (den korteste er 18,0 m). Breisjarken er satt mot sedlene per dag, og 15-meteren er målt som 18–21 m. Sedlene for 14–15 m ligger over spillet i mars og under i desember («Målingen i S2»).
+- **Breisjarkens dag:** lengden på dagen og tiden mellom kastene er som på 18–21 m, for sedlene har ingen klokkeslett.
+- **Hvor kastet settes i målingen:** stedene er valgt så godt som de ekte fartøyene velger dem (kvartilene 0,43, 0,73 og 0,90 blant plassene i samme lokasjon, etter spillets egen fisk).
 - **Fjordunntaket** krever at båtens mål er dokumentert overfor Fiskeridirektoratet. Spillet regner breisjarkens mål som dokumentert. De lokale forbudene er funnet og bygd inn (over).
 - **Avstanden til andres redskap** er 0,2 nautiske mil overalt i spillet. Forskriften har tallet bare for Lofotfisket (§ 8, 0,5 mil i 00–03 og 00–04).
 - **Linefeltene i Lofoten:** spillet stopper snurrevad der bare når det står en line i feltet, og varsler ellers. Felleshavene regnes som i bruk hele sesongen, så de er åpne kl. 10–17.
-- **Bunnen:** kastene viser hvor bratt det fiskes, ikke hvor nota setter seg fast. Hull i sekken er 0,2–0,7 % i dagbøkene og tas i S2.
-- **Lotten for snurrevad under 28 m** er ikke funnet. Tabellen for garn brukes til da, og merkes som antatt.
+- **Bunnen:** kastene viser hvor bratt det fiskes, ikke hvor nota setter seg fast. Hull i sekken er satt til 0,5 % og bomkast til 3 % av kastene.
+- **Lotten for snurrevad under 28 m** er regnet etter tabellen for garn (Jonas 23.12.2026: «Som garn»). Satsen står i Fiskerioverenskomsten, som bare ligger i Fiskarlagets medlemsapp (lest på fiskarlaget.no 23.12.2026). Fra 28 m gjelder § 6, som også er for snurrevad. Legger noen fram avtalen, byttes tabellen i `lottFishery` (`core/04-crew.js`).
 - **Prisen på utstyret** er ikke funnet i noen kilde. Den settes etter innbetalingstiden.
 - **Målene i V4** er øktas forslag, regnet mot dagens tall for havsjarken. De blir feil hvis B3 eller B4 flytter juksa.
 - **I sør blir det tynt til S7:** torsken er der bare lov som bifangst, og rødspette og lysing finnes ikke i spillet.
@@ -263,4 +309,5 @@ De ekte kastene fra fangstdagbøkene (redskap 61, norske fartøy på 15–28 m, 
 - 22.12.2026: planen skrevet på grenen `claude/sweet-wozniak-psjxf1`.
 - 22.12.2026: valgene tatt (A på alle fire), steg 278–285 lagt i køen og startmeldingen for 278 skrevet. To feil i planen rettet: områdene i Lofotfisket ligger i kartdataene fra før, og `adminOk()` er av for vanlige spillere også på testadressen.
 - 22.12.2026: S1 bygd (steg 278, gren `claude/charming-maxwell-z0evpa`, PR #943): reglene, de lokale forbudene, ringen og målingen. Garn og line får nå riktig beskjed i line- og snurrevadfeltene i Lofoten. Ingenting er til salgs.
+- 23.12.2026: S2 bygd (steg 279, gren `ccr-ea089d54-kbw3el`): kastet, fangsten, mannskapet, lotten og målingen. Kastet startes bare fra testene og `snvDev()` i konsollen for administratorer.
 - Linja i `docs/INDEKS.md` legges inn når PR #885, som eier fila, er flettet.
