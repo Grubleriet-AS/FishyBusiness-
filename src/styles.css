@@ -906,9 +906,10 @@ body.v3d.helm:not(.helm-hand) #helmThr,body.v3d.helm:not(.helm-hand) #helmJoy{op
 #helmThr .fram i{color:#5fe08f}#helmThr .bakk i{color:#ff9d6b}#helmThr .stopp i{color:#fff}
 #helmThr .stopp{background:rgba(255,255,255,.12)}
 #helmThr .ht-s.on{background:#f3f6f8;color:#15252f}
-#helmThr .fram.on i{color:#177a3f}#helmThr .bakk.on i{color:#b4430f}#helmThr .stopp.on i{color:#15252f}
+#helmThr .ht-s.bakk.on,#helmThr .ht-mini .ht-s.bakk.on{background:#ffb48a}   /* (the same word astern: not the same white) */
+#helmThr .fram.on i{color:#177a3f}#helmThr .bakk.on i{color:#8a2f06}#helmThr .stopp.on i{color:#15252f}
 /* the engine itself: the arrow in the edge, where her revolutions are on the way to the order */
-#helmThr .ht-n{position:absolute;left:0;width:0;height:0;margin-top:-8px;border:8px solid transparent;border-left:12px solid #ffcf5a;border-right:0;filter:drop-shadow(0 0 2px #000);transition:top .2s linear;pointer-events:none}
+#helmThr .ht-n{position:absolute;left:0;width:0;height:0;margin-top:-8px;border:8px solid transparent;border-left:12px solid #ffcf5a;border-right:0;filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000);transition:top .2s linear;pointer-events:none}
 #helmThr .ht-n[hidden]{display:none}
 #helmJoy{left:56px;bottom:var(--hlmB);width:280px}
 #helmJoy .hj-t{position:relative;height:54px;padding:0 32px;border-radius:14px;background:linear-gradient(90deg,rgba(150,30,22,.62),rgba(6,16,24,.74) 42% 58%,rgba(18,104,54,.62));border:1px solid rgba(255,255,255,.4);cursor:pointer}
@@ -2621,7 +2622,7 @@ a.vhf-link{display:flex;align-items:center;width:max-content;padding:0}   /* (th
   /* (the helm there: the telegraph's three buttons between the phone's button and the column of buttons above, the wheel under the status
      box, and the thrusters beside the wheel; steg 294) */
   body,body.helm-side{--hlmB:calc(env(safe-area-inset-bottom,0px) + 80px);--hlmH:110px;--hlmR:8px}
-  #helmJoy{left:48px}
+  #helmJoy{left:48px;bottom:calc(var(--hlmB) + 5px)}#helmJoy .hj-t,#helmJoy .hj-l button{height:48px}#helmJoy .hj-k{height:32px;line-height:32px}#helmThr{bottom:calc(var(--hlmB) - 2px)}   /* (clear of «Stopp båten» under it, which lets go of the helm) */
   .vhf-panel,body.v3d.helm .vhf-panel{top:calc(env(safe-area-inset-top,0px) + 8px);bottom:auto;max-height:calc(100% - 16px)}
 }
 /* (and lower still: both clear of the buttons in the corner and of the status box, beside them) */

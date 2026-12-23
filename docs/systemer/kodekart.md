@@ -4676,13 +4676,13 @@ VHF TALK, THE RADIO IN THE GAME (steg 209, VHF3; docs/planer/vhf-tale.md V3)
 - **285** what is seen
 - **441** once a second: open or close, the position, the channel
 
-## `src/js/ui/10z-kontroll.js` (102 linjer)
+## `src/js/ui/10z-kontroll.js` (106 linjer)
 
 THE KEYBOARD AND A CONTROLLER AT THE HELM (S3 of docs/planer/styr-selv.md, 23.12.2026; Jonas: «PC tastatur … ps5 og xbox kontroller»)
 
 - **1** THE KEYBOARD AND A CONTROLLER AT THE HELM (S3 of docs/planer/styr-selv.md, 23.12.2026; Jonas: «PC tastatur … ps5 og xbox kontroller»)
 - **30** the keys
-- **51** a controller
+- **55** a controller
 
 ## `src/js/ui/10l-share.js` (93 linjer)
 

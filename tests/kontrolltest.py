@@ -118,7 +118,9 @@ LAY = """() => { const vis = e => e && e.offsetParent !== null && getComputedSty
   const cut = (p, q) => p.left < q.right - 0.5 && q.left < p.right - 0.5 && p.top < q.bottom - 0.5 && q.top < p.bottom - 0.5;
   toast('Kurslåsen er av: hun klarer ikke å holde kursen i denne farten.'); const tb = bx(document.getElementById('toast')), msg = T.length ? T.concat(B.filter(e => /^vhf/.test(e.id))).filter(e => cut(bx(e), tb)).map(n) : []; if (tb.top < 0 || tb.left < 0 || tb.right > innerWidth || tb.height > 90) msg.push('skjermen ' + [tb.left, tb.top, tb.width, tb.height].map(Math.round));
   const tegn = T.filter(e => { const k = e.querySelector('.hk'), t = e.querySelector('span'); if (!k || !vis(k) || !t || !t.textContent) return false; const g = document.createRange(); g.selectNodeContents(t); return [...g.getClientRects()].some(q => cut(bx(k), q)); }).map(e => n(e) + ' ' + e.innerText.trim());
-  return {msg, tegn, over, small:T.filter(e => bx(e).width < 48 || bx(e).height < 48).map(e => [n(e), Math.round(bx(e).width), Math.round(bx(e).height)]), out:T.filter(e => bx(e).left < 0 || bx(e).right > innerWidth || bx(e).top < 0 || bx(e).bottom > innerHeight).map(n), hid, n:T.length, vhf:!!B.find(e => e.id === 'vhfBtn')}; }"""
+  // (a finger that misses: 8 px to the dock's buttons, where «Stopp båten» lets go of the helm, and 6 to every other)
+  const near = []; for (const a of T) for (const b of document.querySelectorAll('button, [role=button], a')){ if (!vis(b) || b.closest('#helmThr, #helmJoy, #drawer') || b.id === 'helmAct') continue; const p = bx(a), q = bx(b), d = Math.hypot(Math.max(p.left - q.right, q.left - p.right, 0), Math.max(p.top - q.bottom, q.top - p.bottom, 0)); if (d < (b.closest('#dock') ? 8 : 6)) near.push([n(a) + ' ' + a.innerText.trim(), b.id || b.innerText.trim(), Math.round(d * 10) / 10]); }
+  return {msg, tegn, near, over, small:T.filter(e => bx(e).width < 48 || bx(e).height < 48).map(e => [n(e), Math.round(bx(e).width), Math.round(bx(e).height)]), out:T.filter(e => bx(e).left < 0 || bx(e).right > innerWidth || bx(e).top < 0 || bx(e).bottom > innerHeight).map(n), hid, n:T.length, vhf:!!B.find(e => e.id === 'vhfBtn')}; }"""
 
 
 async def main():
@@ -126,11 +128,12 @@ async def main():
         b = await p.chromium.launch(args=['--disable-gpu-compositing']); ctx = await b.new_context(viewport={'width': 1280, 'height': 800}, has_touch=True)
         await ctx.add_init_script(INIT); pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
         cdp = await ctx.new_cdp_session(pg); await boot(pg); await pg.wait_for_function("SIMREADY && S.boat.status === 'port'", timeout=60000)
-        # (the loading screen fades a little longer, and a finger met it instead of the telegraph)
-        await pg.wait_for_function("(() => { const h = document.elementFromPoint(innerWidth / 2, innerHeight / 2); return !!h && !h.closest('#loader'); })()", timeout=20000)
 
         # 1. the same orders and the same track from each hand
-        free = await pg.evaluate(LAB, 'kyst15'); pad = Pad(pg); await pg.evaluate("__mkpad('DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)')"); await pad.frames()
+        free = await pg.evaluate(LAB, 'kyst15'); pad = Pad(pg)
+        # (a type she has not had before: «Henter båten …» comes up a moment later and lies over the game till her model is in, and took the first order)
+        await pg.wait_for_function("!glbWaits('kyst15') && $('loader').classList.contains('gone')", timeout=30000)
+        await pg.evaluate("__mkpad('DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)')"); await pad.frames()
         hands = [Finger(pg, cdp), Keys(pg), Keys(pg, 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'), pad]; runs = {}
         for i, h in enumerate(hands): runs[h.name + ('' if i != 2 else ' (pilene)')] = await sail(pg, h)
         await pg.evaluate("$('camBtn').click()"); bridge = await pg.evaluate("G3.isHelm()")
@@ -196,7 +199,7 @@ async def main():
         await pg.evaluate(LAB, 'kyst15'); await pg.evaluate("__mkpad('ukjent', '')"); await pad.frames(); await pad.press(7); say = await pg.evaluate("$('toast') ? $('toast').textContent : ''"); z = await pg.evaluate("S.helm.thr"); check(z == 0 and 'Chrome' in say, 'en kontroller nettleseren ikke kjenner, gjør ingenting, og det sies', [z, say]); await pg.evaluate("__unpad()")
 
         # 5. the targets, and what they must not cover, in every format
-        bad = {}; seen = 0; msg = {}; tegn = {}; await pg.keyboard.press('KeyX'); TAST = await pg.evaluate("Object.fromEntries([...document.querySelectorAll('#helmThr .hk, #helmJoy .hk, #helmAct .hk')].map(e => [e.dataset.hk, e.dataset.s]))")
+        bad = {}; seen = 0; near = {}; msg = {}; tegn = {}; await pg.keyboard.press('KeyX'); TAST = await pg.evaluate("Object.fromEntries([...document.querySelectorAll('#helmThr .hk, #helmJoy .hk, #helmAct .hk')].map(e => [e.dataset.hk, e.dataset.s]))")
         for typ in ('sjark', 'kyst15'):
             await pg.evaluate(LAB, typ)
             for w, h in ((800, 1280), (1280, 800), (390, 844), (844, 390), (390, 664), (1366, 650), (1024, 700), (1180, 820), (800, 360), (360, 740)):
@@ -206,15 +209,24 @@ async def main():
                     await pg.wait_for_timeout(120); r = await pg.evaluate(LAY); seen += r['n']
                     k = '%s %dx%d %s' % (typ, w, h, st)
                     if r['msg']: msg[k] = r['msg']
+                    if r['near']: near[k] = r['near']
                     if st == 'låst':   # (the controller's names are wider than the keys')
                         await pg.evaluate("HUI.hint({opp:'R2', ned:'L2', stopp:'✚↓', babord:'LS', styrbord:'LS', midt:'□', laas:'△', fortoy:'✕', bb:'L1', bs:'R1', hb:'✚←', hs:'✚→', 'l-10':'L1', 'l-1':'✚←', l1:'✚→', l10:'R1'})"); r['tegn'] += (await pg.evaluate(LAY))['tegn']; await pg.evaluate("KEYS => HUI.hint(KEYS)", TAST)
                     if r['tegn']: tegn[k] = r['tegn']
                     full = w > h and w > 1250 and not (h <= 760 and w <= 1313)   # (the drawer beside the helm, or in its place)
                     if r['over'] or r['small'] or r['out'] or r['hid'] or not r['vhf'] or (r['n'] == 0) != (st == 'skuffen' and not full): bad[k] = r
         check(not bad and seen > 400, 'hver trykkflate er minst 48 px og kan treffes, og ingen dekker skuffen, VHF-en, kartet, statusboksen eller knappelinja, i ti formater', bad or seen)
+        check(not near, 'det er minst 8 px fra kontrollene til knappelinja («Stopp båten» slipper roret), og 6 til de andre knappene, i ti formater', near)
         check(not msg, 'en melding legger seg ikke over telegrafen, roret, «Fortøy» eller VHF-en, i ti formater', msg)
         check(not tegn and TAST.get('stopp') == ' ' and TAST.get('fortoy') == 'F', 'tastens og kontrollerens tegn dekker ikke teksten på knappen, i ti formater', tegn or TAST)
         await pg.set_viewport_size({'width': 1280, 'height': 800}); await pg.evaluate("DOCK.close()")
+        # (the chosen step ahead and the same word astern, on the nine steps and on the three buttons)
+        col = []
+        for w, h, q in ((1280, 800, '.ht-full'), (844, 390, '.ht-mini')):
+            await pg.set_viewport_size({'width': w, 'height': h})
+            for i in (2, -2, 0): col.append(await pg.evaluate("([q, i]) => { helmOrder(i); HUI.tick(); const e = document.querySelectorAll('#helmThr ' + q + ' .on'); return [e.length, e[0].innerText.trim().split(/\\s+/).slice(1).join(' '), getComputedStyle(e[0]).backgroundColor]; }", [q, i]))
+        check(all(c[0] == 1 for c in col) and all(col[k][1].startswith('Sakte') and col[k + 1][1].startswith('Sakte') and len({col[k][2], col[k + 1][2]}) == 2 and col[k][2] == col[k + 2][2] for k in (0, 3)), '«Sakte» akterover har en annen farge enn «Sakte» forover når trinnet er valgt', col)
+        await pg.set_viewport_size({'width': 1280, 'height': 800})
         print('errors:', errs[:5]); await b.close()
 
 
