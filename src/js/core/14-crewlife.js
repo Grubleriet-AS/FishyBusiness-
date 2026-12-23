@@ -13,6 +13,7 @@ const moraleLearn = m => m < 30 ? 0.2 : m < 50 ? 0.6 : m <= 75 ? 1 : 1.25;
 function stationSkill(st){
   if (st === 'fiske') return ['gear', 'juksa'];
   if (st === 'haling' && S.boat && S.boat.kast) return ['gear', 'snurrevad'];   // (10g-snurrevad.js)
+  if (st === 'haling' && S.boat && S.boat.slep) return ['gear', 'line'];   // (the trawl: its crew are the ship's own teams, lagOf, whose deck hands have it under the line, 13-work.js stSkill)
   if (st === 'haling'){ const k = RIGS[rigOf()].kind; return k ? ['gear', GEAR[k].skill] : null; }
   if (st === 'sort' || st === 'sloy' || st === 'is') return ['gear', st];
   if (st === 'blogg') return ['gear', 'sloy'];   // (the knife at the throat is the gutter's hand)

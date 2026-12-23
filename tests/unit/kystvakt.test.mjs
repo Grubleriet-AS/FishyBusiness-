@@ -91,7 +91,8 @@ function hav(t){
   // the vessel quota: haddock aboard beyond what is left of it (no bycatch beyond the vessel quota, § 14 third paragraph)
   const Q = havQ(S.lic, H), q = quotaState(); q.hyse = Q.hyse[0] - 1000; S.kvHaul = []; S.hold = hold({torsk:3000, hyse:3000}); r = kvCheck(b);
   t.ok(r.items.some(i => i.k === 'kvoteh' && /2 000 kg over|2000 kg over/.test(i.no.replace(/ /g, ' '))), 'hyse 2 000 kg over det som er igjen av fartøykvoten er en merknad');
-  q.hyse = 0; q.torsk = Q.torsk - 2000; r = kvCheck(b);
+  q.hyse = 0; q.torsk = Q.torsk - 2000; r = kvCheck(b); t.ok(!r.items.some(i => i.k === 'kvote'), '1 000 kg torsk over fartøykvoten går på kvotefleksen på 10 % (§ 6 a, steg 32a)');
+  q.torsk = K.codLimits(H).max - 2000; r = kvCheck(b);
   t.ok(r.items.some(i => i.k === 'kvote' && /fartøykvoten/.test(i.no) && /§ 14/.test(i.ref)), 'torsk over fartøykvoten er en merknad etter § 14');
   q.torsk = 0;
 
@@ -147,7 +148,7 @@ function sno(t){
   // the quotas: 3 t aboard with 1 t left of the vessel quota and the extra quota used up is 2 t over
   S.sets = [lenke(p0)]; const Q = snoQuota(S.t / 60), q = quotaState(); q.snokrabbe = Q.max - 1000; q.snoTq = Q.extra;
   S.hold = [{sp:'snokrabbe', cls:0, kg:3000, n:6000, frozen:true}]; r = kvCheck(b);
-  t.ok(r.items.some(i => i.k === 'skq' && /2[\s  ]?000/.test(i.no) && /J-237-2025|forslag|sak 17/.test(i.ref)), 'krabbe 2 000 kg over fartøykvoten og tilleggskvoten er en merknad');
+  t.ok(r.items.some(i => i.k === 'skq' && /2[\s  ]?000/.test(i.no) && /J-237-2025|J-256-2026|forslag|sak 17/.test(i.ref)), 'krabbe 2 000 kg over fartøykvoten og tilleggskvoten er en merknad');
   q.snoTq = 0; S.hold = [{sp:'snokrabbe', cls:3, kg:3000, n:5000, tank:true}]; r = kvCheck(b);
   t.ok(!r.items.some(i => i.k === 'skq'), 'levende krabbe går først på tilleggskvoten: 3 t i tankene er innenfor');
   q.snokrabbe = 0; S.hold = [];

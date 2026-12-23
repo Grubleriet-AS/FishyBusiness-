@@ -13,21 +13,21 @@ const WORK = (() => {
   const sn = k => snoVessel() && (k === 'sloy' || k === 'is') ? (k === 'sloy' ? L('Deling', 'Split') : L('Koking', 'Cook')) : k === 'is' && holdFreezes() ? L('Frysing', 'Freeze') : L(SHORT[k][0], SHORT[k][1]);   // (the snow crab factory, H3b)
   // what is done at a station now: the hauler pays the gear out while she sets (the same station, core/13-work.js roles 'sett' and 'lang';
   // tilbakemelding #1315, «Haling» and «haling 0/12» while the line was set)
-  const snNow = k => k === 'haling' && S.boat.gop && S.boat.gop.op === 'set' ? L('Setting', 'Set') : sn(k);
+  const snNow = k => k === 'haling' && (S.boat.gop && S.boat.gop.op === 'set' || S.boat.slep && S.boat.slep.st === 'skyt') ? L('Setting', 'Set') : sn(k);
   // the first name, with the surname's initial when two aboard share it
   const first = p => { if (!p.c) return L('Du', 'You'); if (p.c.anon) return p.c.name; const n = p.c.name.split(' '); return S.crew.some(c => c !== p.c && c.name.split(' ')[0] === n[0]) ? n[0] + ' ' + n[n.length - 1][0] + '.' : n[0]; };
   const pid = c => c ? c.id : 'me';
   // the stations the gear being worked (else the rig) goes through, in the order the fish goes
-  function flowOf(){ const g = S.boat.gop, r = g && g.kind ? (g.kind === 'teine' ? 'teiner' : g.kind) : rigOf(); return r === 'juksa' ? ['ror', 'fiske', 'sloy', 'is'] : r === 'teiner' ? ['ror', 'haling', 'sort', 'sloy', 'is'] : ['ror', 'haling', 'blogg', 'sloy', 'is']; }
+  function flowOf(){ const g = S.boat.gop, r = g && g.kind ? (g.kind === 'teine' ? 'teiner' : g.kind) : (VESSELS[S.boat.type] || {}).tral ? 'tral' : rigOf(); return r === 'juksa' ? ['ror', 'fiske', 'sloy', 'is'] : r === 'teiner' ? ['ror', 'haling', 'sort', 'sloy', 'is'] : ['ror', 'haling', 'blogg', 'sloy', 'is']; }
   // the crew's own jobs on the gear now (core/13-work.js JOB_ST): their stations beside the flow, with how far each has come
   const jobSt = () => [...new Set((S.jobs || []).filter(j => crewJob(j) && JOB_ST[j.kind]).map(j => JOB_ST[j.kind]))];
   // what waits at a station: the queue line on its card
   function queue(k){
     const b = S.boat, cg = catchGut(b), ci = catchIce(), g = b.gop; let gut = 0, ice = 0;
     for (const x of S.hold){ if (liveLot(x) || x.iced) continue; if (cg && !x.gut) gut += x.kg; else if (ci) ice += x.kg; }
-    if (k === 'ror') return b.status === 'sailing' ? fmt(b.v || 0, 0) + ' kn' : '–';
+    if (k === 'ror') return b.status === 'sailing' || b.slep ? fmt(b.v || 0, 0) + ' kn' : '–';
     if (k === 'fiske') return b.status === 'fishing' && !g && S.fsess ? fmt(S.fsess.kg, 0) + ' kg' : '–';
-    if (k === 'haling' || k === 'sort') return g ? g.done + '/' + g.n : '–';
+    if (k === 'haling' || k === 'sort') return g ? g.done + '/' + g.n : b.slep && b.slep.st !== 'slep' ? Math.round(b.slep.f * 100) + ' %' : '–';
     if (k === 'blogg') return g && g.op === 'haul' ? L('når fisken kommer', 'as the fish come') : '–';
     if (Object.values(JOB_ST).includes(k)){ const J = (S.jobs || []).filter(j => crewJob(j) && JOB_ST[j.kind] === k); return J.length ? J.map(j => Math.round(jobDone(j) * 100) + ' %' + (j.until != null ? ' · ' + L('ferdig ', 'done ') + hm(j.until / 60) : '')).join(', ') : '–'; }
     if (k === 'sloy') return cg ? fmt(gut, 0) + ' kg' : L('ingen på', 'nobody on it');
@@ -44,7 +44,7 @@ const WORK = (() => {
     const tapSt = k => POST_ST.includes(k) && crewAboard().some(c => !c.anon);
     const chip = k => { const W = A.filter(p => p.st === k).map(first); if (k === 'kokk' && lagOf() && lagSpec().key.includes('kokk')) W.push(L('Kokken i byssa', 'The cook in the galley'));
       const inner = '<b>' + snNow(k) + '</b>' + (W.join(', ') || '–'); return tapSt(k) ? '<button class="wk-dk wk-dkb' + (W.length ? ' on' : '') + (sheet && sheet.st === k ? ' sel' : '') + '" data-pa="wk-st" data-k="' + k + '">' + inner + '</button>' : '<span class="wk-dk' + (W.length ? ' on' : '') + '">' + inner + '</span>'; };
-    const wait = ['haling', 'sloy', 'is', 'kokk'].concat(jobSt()).filter((k, i, a) => a.indexOf(k) === i && (k !== 'haling' || S.boat.gop)).map(k => [k, queue(k)])
+    const wait = ['haling', 'sloy', 'is', 'kokk'].concat(jobSt()).filter((k, i, a) => a.indexOf(k) === i && (k !== 'haling' || S.boat.gop || S.boat.slep)).map(k => [k, queue(k)])
       .filter(([k, q]) => q && q !== '–' && !/^0 kg/.test(q) && q !== L('ingen på', 'nobody on it')).map(([k, q]) => snNow(k).toLowerCase() + ' ' + q);
     // (the reels with nobody at them while the hands see to the tub: said, so it does not look like a fault; core/13-work.js «tub», #900)
     const reelsWait = A.some(p => p.why === 'tub') ? '<p class="ph-note">' + L('Juksamaskinene står til karet er tatt unna. Karet fylles fortere enn det sløyes.', 'The jigging reels wait until the tub is seen to. It fills faster than it is gutted.') + '</p>' : '';
@@ -182,7 +182,7 @@ const WORK = (() => {
     if (sheet && sheet.st && !postsNow().includes(sheet.st)) sheet = null;   // (or the station: the job done, the gear changed)
     // (the questions from the crew first, with their answers, as in the Mannskap app: Mannskapsstyring S1; PHONE.askCards in ui/phone/)
     const team = crewAboard(), G = lagOf(), h = ['<div class="ph-c wk">', typeof PHONE !== 'undefined' && PHONE.askCards ? PHONE.askCards() : '', autoCard(), head()];
-    let A = null; if (team.length || G){ A = workAssign(); h.push(deckNow(A)); h.push(jobsCard()); if (G) h.push(lagCardHtml());
+    let A = null; if (team.length || G){ A = workAssign(); h.push(deckNow(A)); if ((VESSELS[S.boat.type] || {}).tral) h.push(trwCard()); h.push(jobsCard()); if (G) h.push(lagCardHtml());
       if (meAboard() && asleep()) h.push('<div class="ph-card wk-p"><div class="wk-top"><b class="wk-name">' + L('Du', 'You') + '</b><span class="wk-bs">' + badge('mate', L('Skipper', 'Skipper')) + '</span></div><p class="wk-now r2">' + L('Sover', 'Asleep') + '</p></div>');
       for (const p of A) if (!(p.c && p.c.anon)) h.push(row(p));   // (the teams are in their card)
       h.push('<p class="ph-note">' + L('Mannskapet fordeler arbeidet selv, etter hva de kan, hva de er vant med, hvor slitne de er og hva som hoper seg opp. Når båten går, står du til rors. Ellers er du på dekk sammen med de andre. Styrmannen tar roret når du sover eller ikke er om bord. Med «Jobb» setter du en av dem til en fast jobb.', 'The crew share the work themselves, by what they can do, what they are used to, how tired they are and what is piling up. Under way you are at the helm; otherwise you are on deck with the others. The mate takes the helm when you sleep or are not aboard. With «Job» you set one of them to a set job.') + '</p>'); }
