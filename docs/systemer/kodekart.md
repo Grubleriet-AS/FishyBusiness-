@@ -1116,7 +1116,7 @@ The car ferries along the whole coast (Ø15 N3 of docs/planer/npc-flaaten.md, 11
   - 171 `kystStates(H, only)`
   - 185 `ferjeNear(H, only)`
 
-## `src/js/core/05c-air.js` (144 linjer)
+## `src/js/core/05c-air.js` (242 linjer)
 
 ---------- aircraft over the coast (plan E4, 05.10.2026) ----------
 
@@ -1128,6 +1128,19 @@ The car ferries along the whole coast (Ø15 N3 of docs/planer/npc-flaaten.md, 11
   - 111 `julaSleigh(ms, R)`
   - 122 `julaAim(R, hgt)`
   - 134 `julaEcho(ms, p, rk, gs)`
+- **145** what he drops, where he hides, and the hats (steg 296, Jonas 22.12.2026: «Kjør på med pakke 2»)
+  - 156 `julaTur(ms = julaMs()`
+  - 161 `julaCelle(i, cx, cy)`
+  - 170 `julaPakker(ms, p, R)`
+  - 177 `julaVed(ms, a, b, L = 10)`
+  - 182 `julaPaa(ms, W, L)`
+  - 193 `julaVei(a, p)`
+  - 201 `julaGave(key)`
+  - 211 `julaGi(g)`
+  - 217 `julaTa(q, ms = julaMs()`
+  - 226 `julaHavn(p, R = 2000)`
+  - 231 `julaNisse(id, p, ms = julaMs()`
+  - 238 `julaFant(N)`
 
 ## `src/js/core/05d-hav.js` (265 linjer)
 
@@ -1978,24 +1991,24 @@ Kystposten: the coast's paper (07.10.2026)
   - 289 `pressUnread()`
   - 290 `pressSeen()`
 
-## `src/js/core/09i-look.js` (116 linjer)
+## `src/js/core/09i-look.js` (117 linjer)
 
 looks: how the people of the game look (Jonas 10.10.2026: character customisation, and the crew in the same clothes so nobody looks alike)
 
 - **1** looks: how the people of the game look (Jonas 10.10.2026: character customisation, and the crew in the same clothes so nobody looks alike)
-  - 31 `lookDefault()`
-  - 33 `lookClean(l)`
-  - 45 `lookKit(l)`
-- **56** the crew's looks: drawn from the id, by age and sex
-  - 57 `lookHash(s)`
-  - 58 `lookRng(seed)`
-  - 59 `lookPick(r, pairs)`
-  - 61 `lookFromSeed(seed, sex, age, job)`
-  - 81 `lookAllCrew()`
-  - 83 `lookOf(c)`
-  - 98 `leadAboard()`
-  - 104 `lookQuay(id, i)`
-  - 111 `lookFromKey(s)`
+  - 32 `lookDefault()`
+  - 34 `lookClean(l)`
+  - 46 `lookKit(l)`
+- **57** the crew's looks: drawn from the id, by age and sex
+  - 58 `lookHash(s)`
+  - 59 `lookRng(seed)`
+  - 60 `lookPick(r, pairs)`
+  - 62 `lookFromSeed(seed, sex, age, job)`
+  - 82 `lookAllCrew()`
+  - 84 `lookOf(c)`
+  - 99 `leadAboard()`
+  - 105 `lookQuay(id, i)`
+  - 112 `lookFromKey(s)`
 
 ## `src/js/core/09j-kystvakt.js` (358 linjer)
 
@@ -2245,6 +2258,18 @@ the snow crab aboard: the factory for the clusters and the live crab in the tank
 - **111** the landing of the live crab: pumped from the tanks into tubs on deck and lifted ashore with the crane, KARLV.kg of crab a tub and a
 - **115** the trip of a snow crab vessel (tripLeft, 04-crew.js): the bait for the pots at the trip's pace (a pot baited at each setting, half
   - 118 `snoTrip(R, b, d)`
+
+## `src/js/core/10g-snurrevad.js` (73 linjer)
+
+DANISH SEINE (snurrevad), SN1 of docs/planer/snurrevad.md (steg 278, 22.12.2026): THE RING
+
+- **1** DANISH SEINE (snurrevad), SN1 of docs/planer/snurrevad.md (steg 278, 22.12.2026): THE RING
+  - 22 `snvRopeMax(p, q)`
+  - 24 `snvRing(p, h, rope)`
+  - 29 `snvPlace(p, h, q)`
+  - 35 `snvBottom(ring)`
+  - 51 `snvGearNear(ring, H)`
+  - 55 `snvCheck(ring, q)`
 
 ## `src/js/core/09k-market.js` (417 linjer)
 
@@ -2802,7 +2827,7 @@ your own energy: a day at sea empties it, a night ashore fills it
   - 218 `wakeEarly(back)`
   - 230 `sleepDrift(H)`
 
-## `src/js/core/16-helm.js` (210 linjer)
+## `src/js/core/16-helm.js` (294 linjer)
 
 MANUAL HELM (the user's wish 03.10.2026)
 
@@ -2824,20 +2849,35 @@ MANUAL HELM (the user's wish 03.10.2026)
   - 112 `paceAt(u, top, cap, R)`
   - 118 `paceStep(q, dt, T, yr, rud, R)`
   - 126 `helmRun(d, dt)`
-  - 137 `paceFree(dt)`
-  - 139 `seenKn(b = S.boat)`
-  - 140 `helmCan()`
-  - 142 `helmTake()`
-  - 154 `helmOff()`
-  - 157 `helmLeave()`
-  - 163 `helmHidden(hid)`
-  - 165 `helmStep(dt)`
-  - 172 `helmPose(frac)`
-  - 181 `moorAll(p, r)`
-  - 193 `helmMoorable()`
-  - 197 `helmMoor()`
-  - 199 `helmCast()`
-  - 205 `helmCastDone(pid, kind)`
+  - 138 `paceFree(dt)`
+  - 140 `seenKn(b = S.boat)`
+  - 141 `helmCan()`
+  - 143 `helmTake()`
+  - 155 `helmOff()`
+- **156** the orders (S3 of docs/planer/styr-selv.md, 23.12.2026; Jonas: «gass til høyre og ror til venstre på mobil», a keyboard and the
+  - 167 `telAt(thr)`
+  - 168 `helmOrder(i)`
+  - 169 `helmStepBy(k)`
+  - 171 `helmWheel(n)`
+  - 172 `helmWheelBy(k)`
+  - 174 `helmSide(bow, stern)`
+- **175** the course lock (S3)
+  - 188 `helmUnlock(why)`
+  - 193 `helmLock(on)`
+  - 202 `helmLockBy(k)`
+  - 205 `lockAhead(q, u)`
+  - 219 `lockWheel(q, d, P, cal, h)`
+  - 227 `lockRun(d, s)`
+  - 238 `helmLeave()`
+  - 244 `helmHidden(hid)`
+  - 247 `helmSlip()`
+  - 249 `helmStep(dt)`
+  - 256 `helmPose(frac)`
+  - 265 `moorAll(p, r)`
+  - 277 `helmMoorable()`
+  - 281 `helmMoor()`
+  - 283 `helmCast()`
+  - 289 `helmCastDone(pid, kind)`
 
 ## `src/js/core/16b-dyn.js` (1213 linjer)
 
@@ -3214,7 +3254,7 @@ THE CHART'S VECTORS (phase K7 of the coast plan): the coast by level of detail, 
   - 190 `chartNamesOf(pk, entry, sc, ox, oy)`
   - 203 `chartNamesSvg(vx0, vy0, vx1, vy1, u, taken, part)`
 
-## `src/js/ui/03-map.js` (979 linjer)
+## `src/js/ui/03-map.js` (982 linjer)
 
 ---------- map ----------
 
@@ -3264,13 +3304,13 @@ THE CHART'S VECTORS (phase K7 of the coast plan): the coast by level of detail, 
   - 691 `curArrowsOf(q, u, H, lab, halo)`
   - 704 `curArrowsSvg(u)`
   - 722 `renderDyn()`
-  - 827 `pinAdd(mp)`
-  - 832 `pinOpen(id, fresh)`
-  - 852 `pinKb()`
-  - 887 `ptrUp(e)`
-  - 917 `unzoom()`
-  - 924 `portByLabel(pt)`
-  - 929 `addWaypoint(pt)`
+  - 828 `pinAdd(mp)`
+  - 833 `pinOpen(id, fresh)`
+  - 853 `pinKb()`
+  - 888 `ptrUp(e)`
+  - 918 `unzoom()`
+  - 925 `portByLabel(pt)`
+  - 931 `addWaypoint(pt, exact)`
 
 ## `src/js/ui/03b-route.js` (496 linjer)
 
@@ -3938,7 +3978,7 @@ Father's naust: setting it to rights and the trophy wall (core/07c-naust.js, cor
 
 - **1** Father's naust: setting it to rights and the trophy wall (core/07c-naust.js, core/09b-records.js)
 
-## `src/js/ui/06d-season-folk.js` (83 linjer)
+## `src/js/ui/06d-season-folk.js` (134 linjer)
 
 the phone's Sesong and Folk apps (05.10.2026; the rules are in core/09c-seasons.js and core/09d-folk.js)
 
@@ -4055,15 +4095,15 @@ The handbook's pages in the game (OV1–OV2, 14.12.2026, docs/planer/handbok-opp
 - **58** the surfaces without a head (OV8, steg 249). The «?» for one of FLATER ('' for anything else): the same button as a menu's,
 - **85** «Hvorfor?» by the refusals and the deductions, and «Les mer» in Ordboka (OV5, steg 244, 14.12.2026; docs/planer/handbok-oppslagsverk.md,
 
-## `src/js/ui/10g-wardrobe.js` (205 linjer)
+## `src/js/ui/10g-wardrobe.js` (207 linjer)
 
 Garderoben: the player changes how his figure looks (Jonas 10.10.2026)
 
 - **1** Garderoben: the player changes how his figure looks (Jonas 10.10.2026)
 - **22** the right-hand side: what the current tab offers
-- **63** the little renderer
+- **64** the little renderer
 
-## `src/js/ui/08-actions.js` (632 linjer)
+## `src/js/ui/08-actions.js` (634 linjer)
 
 actions
 
@@ -4087,19 +4127,20 @@ actions
   - 406 `awayEnd()`
   - 407 `showAway(A)`
 - **469** time
-  - 479 `playMinutes(n, away, ms)`
-  - 483 `catchUp(realMs, ms)`
-  - 498 `tick()`
-  - 535 `deliverOrder()`
-- **547** chrome
-  - 548 `applyLang()`
-- **561** screens: full-screen 3D, or the chart plotter for route planning
-  - 562 `setBodyView(v3d)`
-  - 569 `openPlotter()`
-  - 574 `plotSetRender()`
-  - 578 `plotSetOpen(on)`
-  - 594 `camTurnSign(e)`
-  - 624 `kinoUi()`
+  - 480 `simMin(left)`
+  - 481 `playMinutes(n, away, ms)`
+  - 485 `catchUp(realMs, ms)`
+  - 500 `tick()`
+  - 537 `deliverOrder()`
+- **549** chrome
+  - 550 `applyLang()`
+- **563** screens: full-screen 3D, or the chart plotter for route planning
+  - 564 `setBodyView(v3d)`
+  - 571 `openPlotter()`
+  - 576 `plotSetRender()`
+  - 580 `plotSetOpen(on)`
+  - 596 `camTurnSign(e)`
+  - 626 `kinoUi()`
 
 ## `src/js/ui/08b-letter.js` (136 linjer)
 
@@ -4131,26 +4172,26 @@ actions
 
 - **1** fishing by hand: jig, strike on the bite, reel without snapping the line
 
-## `src/js/ui/09b-pub.js` (942 linjer)
+## `src/js/ui/09b-pub.js` (1077 linjer)
 
 ---------- the pub in 3D: a stool at the bar, seen in first person (Jonas 08.10.2026) ----------
 
 - **1** the pub in 3D: a stool at the bar, seen in first person (Jonas 08.10.2026)
 - **21** the model: the GLB as it is (positions as 16-bit, colours as bytes), straight into the GPU
-- **108** matrices (column-major)
-- **120** a frame
-- **169** the other players in the pub (Puben 2 P2, 02.12.2026; Jonas: «se hverandre i puben med navn over figuren», V4 A: the
-- **189** what the game paints on the room's walls (Puben 2 P5, steg 195): «Kveldens skrøne» and the live quiz
-- **302** the card table (Puben 2 P3, steg 194): she sits in its third chair (SEATS[1]) and the cards lie on the table
-- **406** the people in the room (Puben 2 P1, steg 193; Jonas 02.12.2026: «Folkene der inne må ha samme nye modellene som i #folk2»)
-- **660** what can be tapped
-- **692** the panels
-- **762** the bartender: the evening's talk in the place's dialect, and a round for the crew
-- **787** the old hand at the bar with the echo sounder's news (tilbakemelding #58; Jonas 09.10.2026: «i puben 1 gang per spilldøgn»)
-- **845** the notice board: Kystposten, the week's best, the trips
-- **856** the round table: the hands looking for a berth (the crew exchange)
-- **863** the top bar
-- **891** open and close
+- **235** matrices (column-major)
+- **247** a frame
+- **304** the other players in the pub (Puben 2 P2, 02.12.2026; Jonas: «se hverandre i puben med navn over figuren», V4 A: the
+- **324** what the game paints on the room's walls (Puben 2 P5, steg 195): «Kveldens skrøne» and the live quiz
+- **437** the card table (Puben 2 P3, steg 194): she sits in its third chair (SEATS[1]) and the cards lie on the table
+- **541** the people in the room (Puben 2 P1, steg 193; Jonas 02.12.2026: «Folkene der inne må ha samme nye modellene som i #folk2»)
+- **795** what can be tapped
+- **827** the panels
+- **897** the bartender: the evening's talk in the place's dialect, and a round for the crew
+- **922** the old hand at the bar with the echo sounder's news (tilbakemelding #58; Jonas 09.10.2026: «i puben 1 gang per spilldøgn»)
+- **980** the notice board: Kystposten, the week's best, the trips
+- **991** the round table: the hands looking for a berth (the crew exchange)
+- **998** the top bar
+- **1026** open and close
 
 ## `src/js/ui/09c-naust3d.js` (309 linjer)
 
@@ -4238,13 +4279,13 @@ passive gear on screen: the action bar, the fish panel, the chart and the route
   - 617 `renderActs()`
   - 630 `showroomTick()`
 
-## `src/js/ui/10d-helm.js` (51 linjer)
+## `src/js/ui/10d-helm.js` (87 linjer)
 
-THE HELM ON THE SCREEN (core/16-helm.js; the user's wish 03.10.2026)
+THE HELM ON THE SCREEN (core/16-helm.js; the user's wish 03.10.2026; the telegraph and the wheel, S3 of docs/planer/styr-selv.md)
 
-- **1** THE HELM ON THE SCREEN (core/16-helm.js; the user's wish 03.10.2026)
+- **1** THE HELM ON THE SCREEN (core/16-helm.js; the user's wish 03.10.2026; the telegraph and the wheel, S3 of docs/planer/styr-selv.md)
 
-## `src/js/ui/10e-sound.js` (424 linjer)
+## `src/js/ui/10e-sound.js` (453 linjer)
 
 SOUND (the user's wish 03.10.2026)
 
@@ -4634,6 +4675,14 @@ VHF TALK, THE RADIO IN THE GAME (steg 209, VHF3; docs/planer/vhf-tale.md V3)
 - **259** why one cannot talk, and the birth year
 - **285** what is seen
 - **441** once a second: open or close, the position, the channel
+
+## `src/js/ui/10z-kontroll.js` (102 linjer)
+
+THE KEYBOARD AND A CONTROLLER AT THE HELM (S3 of docs/planer/styr-selv.md, 23.12.2026; Jonas: «PC tastatur … ps5 og xbox kontroller»)
+
+- **1** THE KEYBOARD AND A CONTROLLER AT THE HELM (S3 of docs/planer/styr-selv.md, 23.12.2026; Jonas: «PC tastatur … ps5 og xbox kontroller»)
+- **30** the keys
+- **51** a controller
 
 ## `src/js/ui/10l-share.js` (93 linjer)
 
@@ -5173,7 +5222,7 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 400 `obox(nb, c, u, n, len, wid, y0, h, k)`
   - 406 `buildHarbourFittings()`
 
-## `src/js/view3d/06-buildings-lights.js` (448 linjer)
+## `src/js/view3d/06-buildings-lights.js` (449 linjer)
 
 ---------- real buildings (OpenStreetMap), streamed in 1 km chunks inside the terrain corridor ----------
 
@@ -5185,27 +5234,27 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 50 `bldNear(x, z, r)`
   - 57 `bldOnUnit(B, i)`
   - 69 `buildChunk(key, detail)`
-- **107** details: chimney, windows, doors (only close to the boat)
-  - 157 `addTrees(m, key, srcs, snowy, c)`
-  - 192 `addRoads(m, key, snowy)`
-  - 215 `julaStar(G, x, y, z, ux, uz, R)`
-  - 220 `julaString(G, x, z, l, w, y, rh, ca, sa, multi)`
-  - 228 `julaKirke()`
-  - 229 `freeChunk(c)`
-  - 230 `updateChunks(maxBuilds)`
-  - 251 `drawBuildings(TM, eye, R)`
-  - 277 `lightBridgeY(o)`
-  - 280 `lightY(L, x, z)`
-  - 284 `lightOn(L, t)`
-  - 285 `drawSeaLights(VP, eye, t, near)`
-- **300** lights that light up round them at night (the user's wish 03.10.2026)
-  - 305 `pickLights(eye, t)`
-  - 331 `plSet(u)`
-  - 336 `drawBeams(VP, eye, t)`
-  - 387 `workLights(type, G)`
-  - 404 `airGlow()`
-  - 405 `drawWorkCones(VP, eye, t, BMrel, VG)`
-  - 441 `drawChunkLights(VP, eye)`
+- **108** details: chimney, windows, doors (only close to the boat)
+  - 158 `addTrees(m, key, srcs, snowy, c)`
+  - 193 `addRoads(m, key, snowy)`
+  - 216 `julaStar(G, x, y, z, ux, uz, R)`
+  - 221 `julaString(G, x, z, l, w, y, rh, ca, sa, multi)`
+  - 229 `julaKirke()`
+  - 230 `freeChunk(c)`
+  - 231 `updateChunks(maxBuilds)`
+  - 252 `drawBuildings(TM, eye, R)`
+  - 278 `lightBridgeY(o)`
+  - 281 `lightY(L, x, z)`
+  - 285 `lightOn(L, t)`
+  - 286 `drawSeaLights(VP, eye, t, near)`
+- **301** lights that light up round them at night (the user's wish 03.10.2026)
+  - 306 `pickLights(eye, t)`
+  - 332 `plSet(u)`
+  - 337 `drawBeams(VP, eye, t)`
+  - 388 `workLights(type, G)`
+  - 405 `airGlow()`
+  - 406 `drawWorkCones(VP, eye, t, BMrel, VG)`
+  - 442 `drawChunkLights(VP, eye)`
 
 ## `src/js/view3d/07-harbour-unit.js` (271 linjer)
 
@@ -5428,40 +5477,41 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 31 `nearestBunker(eye)`
   - 32 `drawBunker(B, eye, VP, T, BMrel)`
 
-## `src/js/view3d/12-skiff.js` (481 linjer)
+## `src/js/view3d/12-skiff.js` (498 linjer)
 
 ---------- boat ----------
 
 - **1** boat
 - **3** the starter boat: a 19 ft centre-console skiff, modelled in detail
   - 94 `NB()`
-  - 103 `seaLook(l, helm)`
-  - 107 `lookMesh(look)`
-- **114** the new people (Folk 2, FB7, steg 125): a look's whole figure as one skinned mesh (vessel3d.js figMesh), or two or three
-  - 119 `figGrips(ex, sex)`
-  - 120 `figOf(K)`
-  - 126 `figFree(K)`
-  - 129 `drawFig(f, Mb, M)`
-  - 138 `nSetup(VP)`
-  - 141 `nUni(u, VP)`
-  - 147 `wearOn(t)`
-  - 148 `wearOff()`
-  - 156 `wetTick(key, M, sv, len, beam, top, spd)`
-  - 167 `lifeOn(key, M, sv, type, age, keep, spd, G)`
-  - 175 `lifeOff()`
-  - 179 `bendOn(Fl)`
-  - 180 `bendOff()`
-  - 183 `drawN(m, M)`
-  - 185 `texStrip(Pb, Pt)`
-  - 186 `texQuad(P0, P1, P2, P3)`
-  - 187 `mkTex()`
-  - 188 `upTex(t, cv)`
-  - 189 `drawTexQuad(q, tex, M, VP, lit, nrm)`
-- **197** the open boats worked by hand: one kit per type
-  - 207 `refreshPeople(K)`
-  - 221 `useHand(t)`
-  - 227 `handKit(t)`
-  - 252 `buildSkiff()`
+  - 106 `julaHat()`
+  - 120 `seaLook(l, helm)`
+  - 124 `lookMesh(look)`
+- **131** the new people (Folk 2, FB7, steg 125): a look's whole figure as one skinned mesh (vessel3d.js figMesh), or two or three
+  - 136 `figGrips(ex, sex)`
+  - 137 `figOf(K)`
+  - 143 `figFree(K)`
+  - 146 `drawFig(f, Mb, M)`
+  - 155 `nSetup(VP)`
+  - 158 `nUni(u, VP)`
+  - 164 `wearOn(t)`
+  - 165 `wearOff()`
+  - 173 `wetTick(key, M, sv, len, beam, top, spd)`
+  - 184 `lifeOn(key, M, sv, type, age, keep, spd, G)`
+  - 192 `lifeOff()`
+  - 196 `bendOn(Fl)`
+  - 197 `bendOff()`
+  - 200 `drawN(m, M)`
+  - 202 `texStrip(Pb, Pt)`
+  - 203 `texQuad(P0, P1, P2, P3)`
+  - 204 `mkTex()`
+  - 205 `upTex(t, cv)`
+  - 206 `drawTexQuad(q, tex, M, VP, lit, nrm)`
+- **214** the open boats worked by hand: one kit per type
+  - 224 `refreshPeople(K)`
+  - 238 `useHand(t)`
+  - 244 `handKit(t)`
+  - 269 `buildSkiff()`
 
 ## `src/js/view3d/13-instruments.js` (861 linjer)
 
@@ -5790,7 +5840,7 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 313 `buildLabels()`
   - 314 `resize()`
 
-## `src/js/view3d/19-wildlife-npc.js` (367 linjer)
+## `src/js/view3d/19-wildlife-npc.js` (368 linjer)
 
 ---------- wildlife ----------
 
@@ -5816,7 +5866,7 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 332 `pvmHull(t, liv, tier)`
   - 343 `ownTier(t, M)`
   - 351 `personMesh(kind, look, key)`
-  - 363 `people()`
+  - 364 `people()`
 
 ## `src/js/view3d/20-trawl-seine.js` (610 linjer)
 
@@ -5886,7 +5936,7 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 232 `drawRescue(BMrel, eye, VP, t)`
   - 247 `drawRescueLights(VP, t)`
 
-## `src/js/view3d/22-docks-air.js` (355 linjer)
+## `src/js/view3d/22-docks-air.js` (417 linjer)
 
 ---------- the coast harbours' floating docks and mooring buoys (core/05-vessels.js moorHarbour, tools/harbour/brygge.py) ----------
 
@@ -5904,16 +5954,20 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 187 `drawAirLights(VP, t)`
 - **197** Christmas (steg 277; core/05c-air.js JULA): the trees on the quays and at the mastheads, and Santa's sleigh
   - 203 `buildJula()`
-  - 225 `julaSpot(U)`
-  - 237 `drawJula(eye, t, VP)`
-  - 264 `drawJulaLights(VP, eye, t)`
-  - 283 `drawNPCGlass(VP)`
-- **284** the lanterns in thick weather (Ø11.2; sjøveisreglene rule 20 c and vedlegg I, read 06.11.2026)
-  - 290 `lanternFog()`
-  - 291 `lampFade(d, kind, L, LF)`
-  - 304 `lampArc(M, lp, lk)`
-  - 317 `lampsMore(L3, st, len)`
-  - 325 `drawNPCLights(VP)`
+  - 236 `julaSpot(U)`
+- **248** the parcels in the sea and the nisse in the harbour (steg 296; core/05c-air.js JULP, ui/06d-season-folk.js JULUI)
+  - 251 `drawPakker(eye, t, ms, Z)`
+  - 261 `julaPlass(N, U, nok)`
+  - 279 `drawNisse(eye, t, ms, Z, VP)`
+  - 295 `drawJula(eye, t, VP)`
+  - 323 `drawJulaLights(VP, eye, t)`
+  - 345 `drawNPCGlass(VP)`
+- **346** the lanterns in thick weather (Ø11.2; sjøveisreglene rule 20 c and vedlegg I, read 06.11.2026)
+  - 352 `lanternFog()`
+  - 353 `lampFade(d, kind, L, LF)`
+  - 366 `lampArc(M, lp, lk)`
+  - 379 `lampsMore(L3, st, len)`
+  - 387 `drawNPCLights(VP)`
 
 ## `src/js/view3d/23-camera-frame.js` (104 linjer)
 
@@ -5965,26 +6019,27 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 669 `drawEffects(VP, eye, BM, dt, t)`
   - 807 `updateLabels(VP, eye, W, Hh)`
 
-## `src/js/view3d/25-controls.js` (302 linjer)
+## `src/js/view3d/25-controls.js` (304 linjer)
 
 ---------- controls ----------
 
 - **1** controls
-  - 14 `studioHud()`
-  - 24 `paintView(on)`
-  - 29 `paintAim(C, yawW)`
-  - 40 `tryView(k)`
-  - 41 `hoist(k)`
-  - 43 `tryEq()`
-  - 49 `liftY(k)`
-  - 53 `showroom(type)`
-  - 66 `show(on, auto)`
-  - 86 `bench(ks, ns)`
-  - 109 `benchPeers(n)`
-- **136** the profile (#prof, F1)
-  - 146 `pqInit()`
-  - 154 `pqPoll()`
-  - 163 `profBegin(rdt, j0)`
-  - 166 `profMark(k)`
-  - 170 `profEnd()`
-  - 180 `prof(sets)`
+  - 4 `camLook(dx, dy)`
+  - 16 `studioHud()`
+  - 26 `paintView(on)`
+  - 31 `paintAim(C, yawW)`
+  - 42 `tryView(k)`
+  - 43 `hoist(k)`
+  - 45 `tryEq()`
+  - 51 `liftY(k)`
+  - 55 `showroom(type)`
+  - 68 `show(on, auto)`
+  - 88 `bench(ks, ns)`
+  - 111 `benchPeers(n)`
+- **138** the profile (#prof, F1)
+  - 148 `pqInit()`
+  - 156 `pqPoll()`
+  - 165 `profBegin(rdt, j0)`
+  - 168 `profMark(k)`
+  - 172 `profEnd()`
+  - 182 `prof(sets)`

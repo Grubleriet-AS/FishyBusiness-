@@ -55,12 +55,9 @@ Fila er `core/03c-stability.js`.
 ## 5.22 Manuell styring (03.10.2026)
 
 Brukerens ønske: en frivillig mulighet til å styre båten selv, med gass og ratt på skjermen.
-- **Filer:** `core/16-helm.js` (simuleringen), `ui/10d-helm.js` (kontrollene), `helmtest.py`.
+- **Filer:** `core/16-helm.js` (simuleringen og ordrene), `ui/10d-helm.js` (skjermen, `HUI`), `ui/10z-kontroll.js` (tastaturet og kontrolleren, `KTR`), `helmtest.py`, `kontrolltest.py`.
 - **Innstillingen:** «Manuell styring» på/av i Innstillinger (`S.settings.manual`).
-- **Kontrollene i 3D:**
-  - Gassen står til høyre: fram, nøytral og bak. Den klikker inn i nøytral innenfor 7 % og blir stående der du slipper.
-  - Rattet (joysticken) står til venstre. Sideveis er roret, og det går tilbake til midten.
-  - Begge er 16 % synlige til du rører dem.
+- **Kontrollene:** telegrafen til høyre og roret til venstre, se «Kontrollene» under (steg 294; før: trinnløs gass og et ratt som sprang tilbake).
 - **Å ta roret:** rører du kontrollene på sjøen (`helmTake`), stopper ruta eller Autonav. Lager du en ny rute, styrer ruta igjen (`helmOn` krever at det ikke finnes noen `S.plan`).
 - **Klokka er den felles** (6×), fordi alle spillerne deler den. Fra steg 292 har *båten* sitt eget tempo under hånda, se «Tempoet etter farten» under.
 - **Simuleringen** (`helmRun`) flytter båten hvert tikk (200 ms) med sekundene som har gått i hennes tempo:
@@ -105,6 +102,24 @@ Jonas 22.12.2026 (V1): «båtene må kunne gå "like fort" som de gjør i dag, m
 - **Skjult fane:** roret midtskips og gassen i fri med en gang, før lagringen (`helmHidden`, kalt fra `ui/08-actions.js`). Hun glir på farten hun har og slippes når den er ute av henne.
 - **De andre** får farten hennes i sin egen tid (`seenKn`: knop ganger `boatRate()` over `simRate()`), både i rapporten hvert 15. sekund og i reléet, så båten hos dem føres dit hun er. Endringssignaturen (`worldSig`) følger den samme farten, så en ny rapport går når tempoet endrer seg selv om knopene står. Varslene om sammenstøt (`sjvOwn().v`) bruker den samme; tåkesignalet hennes går etter farten gjennom vannet (`sjvOwn().kn`). Hos de andre står hun derfor med lavere fart enn på sin egen HUD når hun går sakte, og hun gir to støt i tåke der når hun går under tre knop. Fartsgrensa, HUD-en og loggen viser ekte knop.
 - **Test:** `tests/unit/baatempo.test.mjs` (alle femten båttypene gjennom `dynTick`), og første punkt etter «Kast loss» i `helmtest.py`.
+
+### Kontrollene (steg 294, S3 i `docs/planer/styr-selv.md`, 23.12.2026)
+
+Jonas 22.12.2026: PC-tastatur, gass til høyre og ror til venstre på mobil, PS5- og Xbox-kontroller, og kurslås. V2: «Vi trenger ikke med hjelp.» Bare i Admin-appen, som resten av styringen.
+
+- **Én vei inn.** Fingeren, tastene og kontrolleren gir alle de samme ordrene i kjernen (`helmOrder`, `helmStepBy`, `helmWheel`, `helmWheelBy`, `helmSide`, `helmLock`, `helmLockBy`). Ingen av dem skriver i `S.helm` selv. Derfor går hun likt uansett hva hun styres med. **Regelen for ny kode:** en ny styremåte kaller de samme ordrene.
+- **Telegrafen** (`#helmThr`) har ni trinn (`HELM_STEPS`: 15, 30, 60 og 100 % turtall). Pila ved siden av er motorens eget turtall, som kommer etter ordren. På lave skjermer (telefon på tvers) er den tre knapper: ett trinn opp, stopp, ett trinn ned.
+- **Roret** (`#helmJoy`) går i hakk på fem grader og blir stående der du slipper. Merket på sporet er roret selv. Under ligger «Midtskips» og «Kurslås», over ligger knappene for sidepropellene på båtene som har dem (`thrusters` i `VESSELS`); de virker mens de holdes.
+- **Tastene** står øverst i `ui/10z-kontroll.js`: W/S og pil opp/ned ett trinn, A/D og pilene roret, X midtskips, mellomrom stopp, Q/E baugpropell, Z/C hekkpropell, R kurslås, komma og punktum én grad (ti med shift), F fortøy og kast loss, H horn. De går etter plassen på tastaturet (`e.code`).
+- **Kontrolleren:** RT/LT ett trinn, venstre stikke roret, høyre stikke kameraet (`G3.look`), LB/RB baugpropellen, krysset hekkpropellen, og knappene fortøy, midtskips, kurslås og horn. Bare nettleserens «standard»-oppsett; en annen kontroller får en melding og gjør ingenting. Bokstavene på skjermknappene følger det som ble brukt sist (`HUI.hint`).
+- **De tier** når du skriver, når telefonen, dagboka, en dialog eller kartet er framme, og når skuffen dekker kontrollene (`HUI.live`). Kobles kontrolleren fra mens den styrer, går motoren i fri og roret midtskips (`helmSlip`, den samme veien som skjult fane).
+- **Kurslåsen** (`LOCK`, `lockRun`) holder kursen hun har når den slås på, i verdens tempo (V1), mens du fortsatt har gassen. Rører du roret, er den av. Målt: 0,04° i stille, 0,05° i 10 m/s sidevind, høyst 5,7° i halvannen meter sjø.
+  - Hvert sekund ser den ti sekunder fram, på skjermen, over hele bredden (`lockAhead`). Land, grunne eller is slår den av med en melding. Den spør som `dynHelm` spør når hun går på grunn: `isLand` og `coastSegHit` først, så dypet med synkingen i fart. `groundCheck` alene slipper stranda inne i ei havn igjennom, og hun gikk på grunn i Finnsnes med låsen på.
+  - Den svinger ikke unna noe og ser ikke andre båter. Den slår seg også av uten styrefart, og når roret er helt over i 30 sekunder uten at hun kommer rundt.
+- **VHF-knappen** står til venstre for telegrafen, ikke over den.
+- **Stikkprøve av landvarselet** (23.12.2026, 84 kurser med tre båttyper): Kristiansand, Bergen, Trondheim, Bodø, Tromsø, Hammerfest og Båtsfjord. Ingen grunnstøting med låsen på, og minst 10 sekunder igjen til land da den slapp.
+- **Test:** `tests/unit/kurslaas.test.mjs`, `tests/kontrolltest.py` (de tre styremåtene mot hverandre, og trykkflatene i ti formater), `tests/helmtest.py`, og PTT-knappen ved rattet i `tests/vhfui.py`.
+- **Kjent:** ingen av delene er prøvd med en ekte kontroller eller på iPhone; kontrolleren i testen er etterlignet.
 
 ## 5.58 Fysikk 1: manøvreringsmodellen (Jonas 18.10.2026: «fullverdig fysikkmotor til båtene»)
 
