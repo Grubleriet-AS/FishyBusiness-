@@ -141,8 +141,8 @@ Med laget på kan en dybde være under null: vann som tørker ved laveste lavvan
 
 - **Autonavs felt der flisa bygges fra et rutenett** i stedet for dybdelagets celler: en fjære på −1,4 m ble 0,8 m vann. Feltet leser nå vinduet i hver rute også der. Målt ved sju havner, med rutenettet tvunget: opptil 9,4 m feil før, høyst 0,05 m etter (feltets eget trinn). Med kartet som er inne nå, går ingen flis den veien: 0 av 1 529 fliser i 74 av de 370 vinduene. Tabellen under er derfor den samme.
 - **Dønningen ved land i 3D** (`shoalCell`, `14-sea.js`): fjæra ble regnet som strandlinje, så bølgene stoppet i ytterkanten av den. Nå er den vann på 0 m.
-- **To tall på skjermen** (dybden i ekkoloddpanelet og i settelinja) kunne bli negative. De viser 0.
-- Resten sammenligner med en minstedybde og tåler det. Ett sted gjenstår: `s.depth` på satt redskap (`finishSet` og flyttingen i `10-gear.js`) avrundes uten bunn på 0. Fila eies av PR #959 og #986, så den er skrevet inn i startmeldingen for steg 289.
+- **Dybden i ekkoloddpanelet** (`echoSvg`) kunne bli negativ. Den viser 0.
+- Resten sammenligner med en minstedybde og tåler det. To steder gjenstår, begge bare tallet som vises: `s.depth` på satt redskap (`finishSet` og flyttingen i `10-gear.js`) og dybdene i settelinja (`03d-setmode.js`) avrundes uten bunn på 0. Filene eies av PR #959 (og #986), så de er skrevet inn i startmeldingen for steg 289.
 
 ### Autonav 2.0 med de ekte dybdene
 

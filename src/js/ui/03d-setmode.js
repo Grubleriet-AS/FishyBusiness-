@@ -74,7 +74,7 @@ function setCount(d){ if (!SETM || SETM.fix) return; SETM.n = clamp(SETM.n + d, 
 function renderSetBar(){
   const el = $('setBar'); if (!el) return;
   if (!SETM){ el.hidden = true; return; }
-  const L = (no, en) => S.lang === 'no' ? no : en, why = setWhy(), p = S.boat.pos, e = setEnd(), d0 = Math.max(0, Math.round(depthF(p))), d1 = Math.max(0, Math.round(depthF(e)));
+  const L = (no, en) => S.lang === 'no' ? no : en, why = setWhy(), p = S.boat.pos, e = setEnd(), d0 = Math.round(depthF(p)), d1 = Math.round(depthF(e));
   el.hidden = false;
   el.querySelector('.sb-t').textContent = setLabelNow();
   el.querySelector('.sb-d').textContent = fmt(setKm() * 1000, 0) + ' m · ' + L('kurs ', 'course ') + deg3s(trueDeg(SETM.hdg, S.boat.pos)) + ' · ' + d0 + '–' + d1 + ' m ' + L('dyp', 'deep');
