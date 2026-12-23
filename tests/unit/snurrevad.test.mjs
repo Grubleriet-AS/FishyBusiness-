@@ -319,5 +319,20 @@ export default function (t){
     t.eq(w.map(x => [x.share, /høyst ([\d,]+) %/.exec(x.no)[1], /at most ([\d.]+)%/.exec(x.en)[1], /grensen på ([\d,]+) %/.exec(x.tNo)[1]]), [[0.085, '8,5', '8.5', '8,5'], [0.15, '15', '15', '15'], [0.025, '2,5', '2.5', '2,5'], [0.05, '5', '5', '5']], 'varselet sier andelen for redskapet på begge språk');
     const kast = cod => { const s1 = klar('kyst15', 3, OKT, sk); frø(5); const q0 = SNK.q.torsk; SNK.q.torsk = cod; uten(0, 0, () => { try { for (let i = 0; i < 2; i++){ s1.boat.status = 'idle'; snvStart(0.4, {any:true}); kjor(s1); } } finally { SNK.q.torsk = q0; } }); return s1.log.filter(l => /bifangstgrensen|bare være bifangst, høyst 2,5 %/.test(l.no)).length; };
     t.eq([kast(9e4), kast(0)], [1, 0], 'for mye torsk i kastet i Skagerrak: sagt i dekksloggen én gang på turen, og ikke når det er lite torsk'); }
+  // over the quota on purpose (05-vessels.js catchTi): read when the net is shot, as nets and lines are when they are set (Codex on #979:
+  // the cast is not b.gop, so its catch was never marked, and gave the 20 % compensation). A boat in the open group, so there is a quota
+  { const {quotaState, codLimitNow, landConf, access, confPay} = t.K, d0 = t.K.denPlace, s0 = t.K.denSp, H = MAR / 60; let mix = {};
+    const fisk = (m, brukt, under) => { mix = m; frø(5); const s = klar('breisjark', 2, MAR); t.K.ensureFleet(); s.me = s.cur; s.tripOwner = true; const lim = codLimitNow(H), q = quotaState();
+      q.torsk = brukt * lim; uten(0, 0, () => { snvStart(0.4, {any:true}); q.torsk = under * lim; kjor(s); }); const kg = (sp, ti) => s.hold.filter(x => x.sp === sp && !!x.ti === ti).reduce((a, x) => a + x.kg, 0);
+      return {s, H, kg, ut:[access(), kg('torsk', true) > 5, kg('torsk', false) > 5, kg('sei', true), s.log.filter(l => /inndras uten vederlag/.test(l.no)).length]}; };
+    t.K.set('denPlace', () => ({c:0, d:50, h:1, E:1})); t.K.set('denSp', sp => mix[sp] || 0);
+    try { const r = fisk({torsk:10, sei:4}, 1, 1); t.eq(r.ut, ['open', true, false, 0, 1], 'kvoten er full og det er mest torsk der nota settes: torsken i kastet er tilsiktet, seien ikke, og loggen sier det');
+      // (what landConf would confiscate of the cod, at 30 kr a kilo: confBy is the share of it)
+      const kg = r.kg('torsk', true), c = landConf(r.s.t / 60, quotaState(), access()).confBy.torsk || 0, ved = ti => confPay({torsk:{kg:kg * c, kr:kg * c * 30}}, ti ? {torsk:{kg, kr:kg * 30}} : {}).ved;
+      t.ok(c > 0.9 && ved(true) === 0 && ved(false) > 0, '… og de ' + Math.round(kg * c) + ' kiloene som inndras, gir ikke vederlag (uten merket: ' + Math.round(ved(false)) + ' kr)');
+      t.eq(fisk({torsk:4, sei:10}, 1, 1).ut, ['open', false, true, 0, 0], '… er torsken bifangst der, er den ikke tilsiktet');
+      t.eq(fisk({torsk:10, sei:4}, 0, 1).ut, ['open', false, true, 0, 0], '… og var det kvote igjen da nota ble satt, er den ikke det, som for garn');
+      t.eq(fisk({torsk:10, sei:4}, 1, 0).ut, ['open', true, false, 0, 1], '… og er den satt på full kvote, er torsken tilsiktet også når det er kvote igjen idet sekken kommer opp'); }
+    finally { t.K.set('denPlace', d0); t.K.set('denSp', s0); } }
   } finally { Math.random = M0; t.K.set('S', newState()); }
 }

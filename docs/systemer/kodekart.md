@@ -2260,7 +2260,7 @@ the snow crab aboard: the factory for the clusters and the live crab in the tank
 - **115** the trip of a snow crab vessel (tripLeft, 04-crew.js): the bait for the pots at the trip's pace (a pot baited at each setting, half
   - 118 `snoTrip(R, b, d)`
 
-## `src/js/core/10g-snurrevad.js` (258 linjer)
+## `src/js/core/10g-snurrevad.js` (261 linjer)
 
 DANISH SEINE (snurrevad), docs/planer/snurrevad.md: SN1 THE RING (steg 278, 22.12.2026) and SN2 THE CAST (steg 279, 23.12.2026)
 
@@ -2284,16 +2284,16 @@ DANISH SEINE (snurrevad), docs/planer/snurrevad.md: SN1 THE RING (steg 278, 22.1
   - 152 `snvSample(sp, p, H)`
   - 156 `snvMay(ring, q)`
   - 161 `snvStart(h, o = {})`
-  - 176 `snvDev(deg)`
-  - 178 `snvMinute(H, W, hs)`
-  - 194 `snvTeam(H, hs)`
-  - 198 `snvBag(k, H)`
-  - 213 `snvLand(k, H, F)`
-  - 226 `snvAboard(sp, w, q, n)`
-  - 232 `snvEnd(k, H)`
-  - 246 `snvDone()`
-  - 248 `snvAbort(why)`
-  - 257 `snvStill(b = S.boat)`
+  - 179 `snvDev(deg)`
+  - 181 `snvMinute(H, W, hs)`
+  - 197 `snvTeam(H, hs)`
+  - 201 `snvBag(k, H)`
+  - 216 `snvLand(k, H, F)`
+  - 229 `snvAboard(sp, w, q, n, ti)`
+  - 235 `snvEnd(k, H)`
+  - 249 `snvDone()`
+  - 251 `snvAbort(why)`
+  - 260 `snvStill(b = S.boat)`
 
 ## `src/js/core/09k-market.js` (417 linjer)
 

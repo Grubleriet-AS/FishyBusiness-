@@ -607,7 +607,7 @@ Planen med kildene, tabellen over reglene og målingen: `docs/planer/snurrevad.m
 
 **Bifangsten av torsk sør for 62°** har egne andeler for snurrevad: 8,5 % i Nordsjøen (`nsjosv`) og 2,5 % i Skagerrak (`skagsv`) (FOR-2025-12-19-2805 § 5). De telles for seg på turen og går på samme tak som resten.
 
-**Kastet** (`b.kast` på båten, `core/10g-snurrevad.js`): `{st, f, p, h, rope, d, t0, bag, out, …}`, der `st` går `tau`, `not`, `tau2`, `hiv` og `sekk`, og `f` er hvor langt delen er kommet. Det forrige kastet ligger i `b.kastL`.
+**Kastet** (`b.kast` på båten, `core/10g-snurrevad.js`): `{st, f, p, h, rope, d, t0, bag, out, …}`, der `st` går `tau`, `not`, `tau2`, `hiv` og `sekk`, og `f` er hvor langt delen er kommet. Det forrige kastet ligger i `b.kastL`. `ti` er artene som var over kvoten med vilje da nota ble satt (`setIntent`, som for garn og line); de merkes `x.ti` i rommet og gir ikke vederlag.
 - **Start:** `snvStart(h)` gir grunnen til nei, eller null når kastet er i gang. `snvMay` prøver ringen, og timene fram til kastet er ferdig: et kast som ville sluttet inne i et forbud, begynnes ikke.
 - **Minuttet:** `fish()` i `core/05-vessels.js` kaller `snvMinute`, også når spillet er lukket. `vesselStep` avbryter kastet når båten ikke er ved det lenger (`snvStill`), og `endFishing` når spilleren stopper fisket.
 - **Fangsten** (`snvCatch`): tettheten i rutene under ringen for hver art, årstida, natta, lengden på båten og ferdigheten, med et trekk for dagen (`snvDay`, likt for alle kast samme dato) og ett for kastet. Tallene er `SNK`, satt mot dagbøkene og sedlene («Målingen i S2» i planen). `sor` er andelen sør for 64° N, `liten` er båtene under 11 m.

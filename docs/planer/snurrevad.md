@@ -269,6 +269,7 @@ Kastet i spillet mot de ekte: fangstdagbøkene 2023–2026 (52 899 kast) og slut
 - **Kastet går ferdig om karet på dekk er fullt.** Er lasten full, blir resten av sekken igjen i sjøen som død fisk, og det trekkes fra bestanden.
 - **Ingen går til køys mens kastet er i sjøen,** og garn, line og teiner kan ikke settes eller trekkes imens.
 - **Lofotforskriften § 8 den andre veien:** garn og line settes ikke nærmere vår egen båt som fisker med snurrevad, enn 0,2 nautiske mil (0,5 i 00–03 og 00–04). De andre spillernes kast kjenner ikke spillet, for posisjonen de deler sier ikke hvor ringen ligger.
+- **Fangst over kvoten i et kast** er tilsiktet når kvoten var full, og arten var minst halvparten av fisken, da nota ble satt (`b.kast.ti`). Det er regelen garn og line har (V-B i `docs/planer/vederlag-tilsiktet.md`): man vet ikke hva som er i nota før den er oppe. Slik fangst inndras uten vederlag, og loggen sier det når kastet begynner.
 
 ## Antatt eller usikkert
 

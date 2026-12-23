@@ -170,6 +170,9 @@ function snvStart(h, o = {}){
   // (fishUntil: an edition that does not know the cast ends its fishing about when the cast would have been done)
   b.status = 'fishing'; b.deckStop = false; b.deckEnd = null; b.fishUntil = S.t + Math.round(snvLeft(k)); S.fsess = null; snvSkill();
   log('Kaster snurrevad: ' + Math.round(k.rope * 1000) + ' m tau på hver side, ' + k.d + ' m dybde.', 'Shooting the Danish seine: ' + Math.round(k.rope * 1000) + ' m of rope on each side, ' + k.d + ' m deep.', 'nav');
+  // the species taken on purpose over the quota (05-vessels.js setIntent), read in the ring as the net is shot, as finishSet reads nets and lines
+  try { const ti = setIntent(ring.c, q.H == null ? S.t / 60 : q.H, 'snurrevad'); if (ti.length) k.ti = ti; } catch (e){}
+  if (k.ti){ const w = tiWarn(k.ti), tx = [w[0] + ' Kastet regnes etter det som gjaldt da nota ble satt.', w[1] + ' The cast counts by what held when the net was shot.']; log(tx[0], tx[1]); if (typeof toast === 'function' && vSeen()) toast(S.lang === 'no' ? tx[0] : tx[1], 8000); }
   return null;
 }
 // a cast from the admins' console until SN3 gives the button: snvDev() on the course she lies on, or on one in degrees
@@ -218,13 +221,13 @@ function snvLand(k, H, F){
       const w = nx[sp] || (nx[sp] = snvSample(sp, k.p, H)); if (kg < w && F < 1) break;   // (what is less than the next fish waits for the next lift)
       const n = clamp(Math.floor(kg / w), 1, lot), q = Math.min(kg, w * n); kg -= q; delete nx[sp]; out[sp] = (out[sp] || 0) + q;
       if (letGo(sp, w, k.p, H)){ S.stats.released = (S.stats.released || 0) + n; k.rel += n; k.left += q; continue; }
-      snvAboard(sp, w, q, n); k.kg += q; k.sp[sp] = (k.sp[sp] || 0) + q;
+      snvAboard(sp, w, q, n, !!k.ti && k.ti.includes(sp)); k.kg += q; k.sp[sp] = (k.sp[sp] || 0) + q;
     }
   }
 }
 // n fish of weight w aboard, q kilos in all: the first through addCatch, for the records, the feed and the rest that go by the one fish
-function snvAboard(sp, w, q, n){
-  const x = addCatch(sp, n > 1 ? w : q, clsOf(sp, w), false, {how:'snurrevad'}); if (n < 2) return;
+function snvAboard(sp, w, q, n, ti){
+  const x = addCatch(sp, n > 1 ? w : q, clsOf(sp, w), false, {how:'snurrevad', ti}); if (n < 2) return;
   const r = q - w, T = tripOf(); x.kg += r; x.n += n - 1; bycAdd(sp, r, 'snurrevad'); if (T.settled) T.settled.added += r;
 }
 const snvName = sp => [SPECIES[sp].no.toLowerCase(), SPECIES[sp].en.toLowerCase()];
