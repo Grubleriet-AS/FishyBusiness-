@@ -1,9 +1,11 @@
-"""The three boats made for certain species (steg 272, 22.12.2026: teinekat, juksebat, garnsjark), in both formats. First as they go out,
-known to the game but not for sale (VESSELS lock; docs/systemer/baater.md «En ny båttype går ut i to slipp»): her card says «kommer», the
-sheet has no button to buy and one to see her in 3D, and the purchase is refused if asked for all the same; and her model stays on the
-server until it is asked for (ui/11-boot.js askOnly). Then with the sale open, bought and used as a player does: her card and sheet in the market with the picture, traded in for at her own price, and a trip from Finnsnes to the ground at her
-own speed, an hour of jigging and home again with fish aboard (the other gear: the week's plans in docs/planer/nye-bater.md). Without 3D.
-Pictures artsbater_<type>_<format>.png and artsbater_kjop_… (the contract, the boat at the quay) in tests/out. Prints OK or FEIL."""
+"""The three boats made for certain species (steg 272, 22.12.2026: teinekat, juksebat, garnsjark), in both formats, for sale since 23.12.2026
+(part 2; part 1 had them with VESSELS lock). Her model stays on the server until it is asked for (ui/11-boot.js askOnly). Bought and used as
+a player does: her card and sheet in the market with the picture, «brukt» and not «kommer», in the handbook's table, traded in for at her
+own price, and a trip from Finnsnes to the ground at her own speed, an hour of jigging and home again with fish aboard (the other gear: the
+week's plans in docs/planer/nye-bater.md). Last, one of them locked again in the page, as the next new type is in its first release
+(docs/systemer/baater.md «En ny båttype går ut i to slipp»): «kommer», no button to buy, 3D to look at, and the purchase refused if asked for
+all the same. Without 3D. Pictures artsbater_<type>_<format>.png and artsbater_kjop_… (the contract, the boat at the quay) in tests/out.
+Prints OK or FEIL. Seen red with the lock still on, 23.12.2026."""
 import asyncio, json, os
 from playwright.async_api import async_playwright
 from _env import boot, OUT
@@ -43,18 +45,15 @@ async def main():
             await pg.evaluate("bootDataLate()"); await pg.wait_for_function("MODELS.done", timeout=120000)
             r = await pg.evaluate("ks => ({ute:Object.keys(VESSELS).filter(k => glbWaits(k)), bytes:ks.filter(k => DATAB.has('glb-' + k)), failed:MODELS.failed})", list(PRIS))
             print(ok(sorted(r['ute']) == sorted(PRIS) and not r['bytes'] and not r['failed']), f, 'every model is in but the three, which nobody has asked for', json.dumps(r))
-            for t, kr in PRIS.items():
-                u = await pg.evaluate(SHEET, t); await pg.wait_for_timeout(600); await pg.screenshot(path=os.path.join(OUT, 'artsbater_kommer_%s_%s.png' % (t, f)))
-                print(ok(u['pic'] and 'kommer' in u['tag'] and u['se3d'] and u['secs'] >= 3 and not u['buy'] and not u['side'] and not u['small']), f, t, 'not for sale yet: the card says so, the sheet shows her in 3D and has no button to buy', json.dumps(u, ensure_ascii=False))
-                r = await pg.evaluate(LAAST, t); print(ok(r['type'] == r['was'] == 'skiff' and r['cash'] == 0), f, t, 'and the purchase is refused', json.dumps(r))
             r = await pg.evaluate(TIDLIG, 'garnsjark')
             print(ok(r['ute'] and r['for'] == 'uten garnplass' and not r['forSoner'] and r['garn'] != r['for'] and r['garn'][2] > 3 and r['crew'] and r['soner'] and r['kart'] != r['forKart']), f, 'what is asked about her while her model is on its way is not kept: her net bin, her deck and her paint zones are the model\'s', json.dumps(r))
             r = await pg.evaluate("async ks => { await Promise.all([glbWant(ks[0]), glbWant(ks[0]), glbWant(ks[1])]); glbAsk(ks[2]); glbAsk(ks[2]); for (let i = 0; i < 400 && glbWaits(ks[2]); i++) await new Promise(r => setTimeout(r, 50)); return ks.map(k => [k, glbWaits(k), glbHas(k)]); }", list(PRIS))
             print(ok(all(not w and h for _, w, h in r)), f, 'and in when they are asked for', json.dumps(r))
-            await pg.evaluate("ks => { for (const k of ks) delete VESSELS[k].lock; }", list(PRIS))   # the sale opened
+            r = await pg.evaluate("ks => ({locked:ks.filter(k => VESSELS[k].lock), broker:ks.filter(k => mbSellable(k)), rows:['no', 'en'].map(l => { const n = hbTabell('baater', l).rader.map(r => r[0]); return ks.filter(k => n.includes(VESSELS[k].name[l])).length; })})", list(PRIS))
+            print(ok(not r['locked'] and len(r['broker']) == 3 and r['rows'] == [3, 3]), f, 'the three are for sale at the yard and between players, and stand in the handbook\'s table in both languages', json.dumps(r))
             for t, kr in PRIS.items():
                 u = await pg.evaluate(SHEET, t); await pg.wait_for_timeout(900); await pg.screenshot(path=os.path.join(OUT, 'artsbater_%s_%s.png' % (t, f)))
-                print(ok(u['pic'] and u['img'] and u['buy'] and u['secs'] >= 3 and not u['side'] and not u['small']), f, t, 'card with a picture, sheet, a button to buy, nothing too wide or too small', json.dumps(u, ensure_ascii=False))
+                print(ok(u['pic'] and u['img'] and u['buy'] and 'brukt' in u['tag'] and 'kommer' not in u['tag'] and u['se3d'] and u['secs'] >= 3 and not u['side'] and not u['small']), f, t, 'card with a picture, sheet, a button to buy and one for 3D, nothing too wide or too small', json.dumps(u, ensure_ascii=False))
                 r = await pg.evaluate(BUY, t); print(ok(r['type'] == t and r['price'] == kr and 0 < r['paid'] < kr), f, t, 'traded in for: the price less the old boat', json.dumps(r))
                 # (the contract comes a moment after the purchase: it must name this boat, and it is put away before the next one is bought)
                 r = await (await pg.wait_for_function("(t => { const e = document.querySelector('#buyMoment .bm-sub'); return e && [e.textContent.includes(VESSELS[t].name.no), e.textContent]; })", arg=t, timeout=20000)).json_value()
@@ -67,6 +66,9 @@ async def main():
                     r = await pg.evaluate(TRIP, t)
                     if fish: print(ok('fishing' in r['seen'] and r['port'] == 'finnsnes' and r['kg'] > 0), f, t, 'out to the ground, fish aboard, and home', json.dumps(r))
                     else: print(ok(r['port'] == 'finnsnes' and r['vmax'] * 0.9 <= r['v'] <= r['vmax'] * 1.01), f, t, 'out and home at her own top speed', json.dumps(r))
+            t = 'juksebat'; await pg.evaluate("t => { VESSELS[t].lock = true; }", t); u = await pg.evaluate(SHEET, t); r = await pg.evaluate(LAAST, t)
+            print(ok(u['pic'] and 'kommer' in u['tag'] and u['se3d'] and u['secs'] >= 3 and not u['buy']), f, 'a type not for sale yet (lock): the card says so, the sheet shows her in 3D and has no button to buy', json.dumps(u, ensure_ascii=False))
+            print(ok(r['type'] == r['was'] == 'skiff' and r['cash'] == 0), f, 'and the purchase is refused', json.dumps(r))
             print(ok(not errs), f, 'sidefeil', errs); await pg.close()
         await br.close()
 
