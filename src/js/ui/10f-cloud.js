@@ -251,6 +251,9 @@ async function cloudRpc(fn, args, opt){
     // (a refresh the network let down is the network, as the call itself would have been: not a sign-in to tell the player about)
     const te = CLOUD.tokErr;
     if (!CLOUD.lost && te instanceof TypeError && /fetch|network|load failed/i.test(String(te.message))) throw te;
+    // (nor one WorkOS could not answer now, a 5xx, 408 or 429, or another page holding the refresh: AuthKit keeps the session and marks
+    // the error as passing. It was called a 401, and three of those were logged and told as a sign-in that ran out; klynge:8cf4a6d5)
+    if (!CLOUD.lost && te && te.isTransient) throw new Error(fn + ' ' + (te.status || 'timeout'));
     throw new Error(fn + ' 401');
   }
   // a publishable key (sb_publishable_…) is not a JWT and goes only as apikey; the old anon key (a JWT) also as the bearer
