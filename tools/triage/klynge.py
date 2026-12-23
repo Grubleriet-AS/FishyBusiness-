@@ -677,12 +677,14 @@ def summary(d, rewards, noted_n, opus_igjen=None, cases=()):
     # (a noted feedback that waits, and a finding from Discord, is something to do only when Opus can take it now: with the cap used the
     # hour is quiet, as before)
     dc = [f['id'] for f in d['rett_fb'] if fkey(f).startswith('discord:')]
-    ingenting = not d['tilbakemeldinger'] and not nye_tek and not rewards and not cases and not (trenger and (d.get('venter') or dc))
+    # (a loose wish from Discord is work for the grouping step, whenever it became one: also one the fix agent said was no fault, after
+    # that step had run, and one somebody wrote about after its case was closed; Codex on PR 974)
+    ingenting = not d['tilbakemeldinger'] and not nye_tek and not rewards and not cases and not d.get('discord_loese') and not (trenger and (d.get('venter') or dc))
     koe = d.get('koe') or order(d['rett'], d['rett_fb'])
     return {'ingenting': ingenting, 'trenger_opus': trenger, 'opus_igjen': opus_igjen,
             'opus_taket_naadd': want and opus_igjen is not None and opus_igjen <= 0, 'nye_tilbakemeldinger': len(d['tilbakemeldinger']),
             'nye_tekniske': len(nye_tek), 'kan_rettes': [x['id'] if k == 'klynge' else fkey(x) for k, x in koe],
-            'discord_koe': dc, 'discord_folger': {f['id']: f['klynge'] for f in d.get('discord') or [] if f['folger']},
+            'discord_koe': dc, 'discord_loese': d.get('discord_loese') or 0, 'discord_folger': {f['id']: f['klynge'] for f in d.get('discord') or [] if f['folger']},
             'venter_tekniske': [f['id'] for f in d.get('venter') or []],
             'karantene': d.get('karantene', []), 'provd': [p['id'] for p in d.get('provd', [])], 'krever_blender': ['#%s' % n for n in d.get('blender', [])],
             'sperret_av_pr_laasen': [c['id'] for c in d['sperret']], 'venter_paa_jonas': d.get('oppgitt', []), 'onsker_og_balanse': len(d['onsker']), 'uklare': len(d['uklare']), 'grunnstotinger': len(d.get('grunn', [])),
@@ -890,10 +892,10 @@ def load_discord(test=False):
 
 
 def findings_now(store, ids):
-    """(the findings from Discord for the queue, a note or None). Without the store (it comes with a release and a deploy) or an answer from
+    """({funn: the findings from Discord for the queue, loese: how many wishes wait for a case}, a note or None). Without the store (it comes with a release and a deploy) or an answer from
     it, the rest of the run goes on as before: a note, never a FEIL line."""
-    try: return store('koe', ids=sorted(ids)) or [], None
-    except Exception as e: return [], 'Funnene fra Discord: %s' % e
+    try: return store('koe', ids=sorted(ids)) or {}, None
+    except Exception as e: return {}, 'Funnene fra Discord: %s' % e
 
 
 def real_run(a):
@@ -930,11 +932,12 @@ def real_run(a):
     dstore = load_discord(a.test); dmerk = None
     if a.fra:
         try: funn = json.load(open(os.path.join(a.fra, 'discord.json'), encoding='utf-8'))
-        except OSError: funn = []
+        except OSError: funn = {}
     else:
         funn, dmerk = findings_now(dstore, {int(x) for p in list(prs or []) + list(issues or []) for x in DC_REF.findall((p.get('title') or '') + '\n' + (p.get('body') or ''))})
         json.dump(funn, open(os.path.join(a.out, 'discord.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
-    d = decide(fbd.get('rows'), fbd.get('noted'), tech.get('errors'), prs or [], (fbd.get('last_run') or {}).get('ts'), now, lock, issues or [], reg, reg_cover, forrige, runs or [], funn)
+    d = decide(fbd.get('rows'), fbd.get('noted'), tech.get('errors'), prs or [], (fbd.get('last_run') or {}).get('ts'), now, lock, issues or [], reg, reg_cover, forrige, runs or [], funn.get('funn') or [])
+    d['discord_loese'] = funn.get('loese') or 0; funn = funn.get('funn') or []
     # «prøvd» and the pre-check's Blender notes get their `trenger-jonas` issue from the script, not from the model's memory (never from
     # stored files or on the test project, and at most three of each per run)
     tidlig = []
@@ -992,6 +995,7 @@ def real_run(a):
                        else 'ikke planlagt: %d meldinger satt til Ikke nå uten melding' % r.get('n', 0) if r.get('done')
                        else 'lukket uten en flettet PR: svar for hånd i admin' if st == 'completed' and num is None
                        else 'PR #%s er flettet, ikke hos spillerne ennå (eller nødbremsens to timer er ikke over)' % num if st == 'completed' else 'åpnet igjen')
+                if r.get('discord'): hva += '; %d funn fra Discord fikk det samme utfallet' % r['discord']
                 saker.append({'sak': cid, 'issue': by[cid]['num'], 'hva': hva, 'svart': bool(r.get('done'))})
             except SystemExit as e: merk.append('sak #%s: %s' % (cid, e))
         # what became of the findings from Discord: nobody gets a message or a haill for one; it stands in /admin and, once it is with
@@ -1030,6 +1034,7 @@ def real_run(a):
     for c in saker: print('  sak #%s (issue #%s): %s' % (c['sak'], c['issue'], c['hva']))
     for f, kl in s['discord_folger'].items(): print('  %s følger klynge:%s' % (f, kl))
     for u in d.get('discord_utfall') or []: print('  %s: %s' % (u['id'], u['hva']))
+    if s['discord_loese']: print('  løse ønsker og balansefunn fra Discord: %d (inn i sakene: agent.py cases)' % s['discord_loese'])
     if regler: print('  felt fra reglene: %d meldinger modellen ikke har notert' % regler)
     for w in merk: print('  MERK: ' + w)
     for w in why: print('  FEIL: ' + w)
@@ -1621,8 +1626,12 @@ def selftest_discord(eq):
     eq('discord: rapportutkastet', [w in t for w in ('`discord:12`', '- `discord:9`: rettet i PR #40', 'tilbakemelding #3, tilbakemelding #14, `discord:14`')], [True] * 3)
     # the store that is not there yet, or does not answer, never stops the run
     def borte(op, **kw): raise RuntimeError('Edge-funksjonen er ikke lagt ut')
-    got = []; eq('discord: uten lageret går resten av kjøringen, med en merknad', (findings_now(borte, []), findings_now(lambda op, **kw: got.append((op, kw)) or [F(12)], [3, 9]), got),
-       (([], 'Funnene fra Discord: Edge-funksjonen er ikke lagt ut'), ([F(12)], None), [('koe', {'ids': [3, 9]})]))
+    svar = {'loese': 2, 'funn': [F(12)]}; got = []
+    eq('discord: uten lageret går resten av kjøringen, med en merknad', (findings_now(borte, []), findings_now(lambda op, **kw: got.append((op, kw)) or svar, [3, 9]), got),
+       (({}, 'Funnene fra Discord: Edge-funksjonen er ikke lagt ut'), (svar, None), [('koe', {'ids': [3, 9]})]))
+    # a loose wish is work for the grouping step also in an hour with nothing else, with the cap used too, and never a reason for Opus
+    los = lambda n, igjen=None: (lambda s: (s['ingenting'], s['trenger_opus'], s['discord_loese']))(summary(dict(D([]), discord_loese=n), [], 0, igjen))
+    eq('discord: et løst ønske er arbeid for sakene, uten Opus; ingen løse: stille', (los(1), los(1, 0), los(0)), ((False, False, 1), (False, False, 1), (True, False, 0)))
 
 
 def ERR(first, last, msg='x is not a function', src='ui/08-actions.js:55:1'):

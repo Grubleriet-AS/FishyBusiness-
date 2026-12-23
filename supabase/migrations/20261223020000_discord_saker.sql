@@ -12,8 +12,8 @@
 -- 3. A finding has no player: nothing here writes a message, a grant or a push.
 --
 -- Only additions, safe to run twice (tools/ci/migsjekk.py: ok). Replaced with the same arguments, each as it was plus the findings:
--- admin_cases, admin_case_merge, admin_case_drop, admin_case_reply, admin_inbox, agent_case_drafts, admin_discord, admin_discord_set,
--- agent_discord_rapport.
+-- admin_cases, admin_case_set, admin_case_merge, admin_case_drop, admin_case_reply, admin_inbox, agent_case_gh_set, agent_case_drafts,
+-- admin_discord, admin_discord_set, agent_discord_rapport.
 
 alter table public.discord_funn add column if not exists case_id bigint references public.fb_case(id) on delete set null;
 alter table public.discord_funn add column if not exists case_skip boolean not null default false;   -- the admin took it out of a case: the agent does not put it in one again
@@ -44,16 +44,18 @@ $$;
 
 -- What klynge.py needs: every technical finding that waits for a fix (new, and not said to be no fault), the ones with an outcome that
 -- may change (a PR, an issue), the ones that follow a cluster, and the ones named in a PR or an issue (ogsaa). Never cut by the wishes.
+-- And how many wishes and balance findings are loose: while one is, the hour has something to do (a finding becomes a wish after the
+-- grouping step has run, when the fix agent says it is no fault).
 create or replace function public.agent_discord_koe(ogsaa bigint[] default '{}') returns jsonb
 language sql stable security definer set search_path = public as $$
-  select coalesce(jsonb_agg(jsonb_build_object('id', r.id, 'ts', r.ts, 'siste', r.siste, 'type', r.type, 'omraade', r.omraade, 'alvor', r.alvor, 'kort', r.kort, 'dok', r.dok,
+  select jsonb_build_object('loese', (select count(*) from discord_funn l where discord_loes(l)), 'funn', (select coalesce(jsonb_agg(jsonb_build_object('id', r.id, 'ts', r.ts, 'siste', r.siste, 'type', r.type, 'omraade', r.omraade, 'alvor', r.alvor, 'kort', r.kort, 'dok', r.dok,
            'meldinger', r.meldinger, 'skrivere', r.skrivere, 'enige', r.enige, 'status', r.status, 'utfall', r.utfall, 'utfall_nr', r.utfall_nr, 'utfall_at', r.utfall_at,
            'klynge', r.klynge) order by r.alvor desc, r.siste desc), '[]'::jsonb)
     from (select * from discord_funn d
            where (d.type = 'teknisk' and d.status = 'new' and d.utfall is distinct from 'ikke_feil')
               or d.utfall in ('pr', 'gitt_opp') or (d.klynge is not null and d.status in ('new', 'seen', 'planned'))
               or d.id = any(coalesce(agent_discord_koe.ogsaa, '{}'))
-           order by d.alvor desc, d.siste desc limit 1000) r;
+           order by d.alvor desc, d.siste desc limit 1000) r));
 $$;
 
 -- What became of a finding. True when this call changed it; asked again with the same, nothing changes, so klynge.py may say it every hour.
@@ -182,22 +184,83 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 -- ---------- a case that is closed takes its findings with it ----------
--- Answered from GitHub (fixed_at): fixed. Not planned: «Ikke nå». Closed by hand: the new ones are read. As the feedback in it, but with no
--- message and no grant: a finding has no player.
-create or replace function public.discord_sak_lukket() returns trigger language plpgsql security definer set search_path = public as $$
+-- As the feedback in it, in the two functions that close a case, but with no message and no grant: a finding has no player.
+-- From GitHub (20261209220000_fb_case_gh.sql): fixed when the PR is with the players, «Ikke nå» when the issue is not planned. since: when
+-- the players got it; what was written after that is not answered by it (Codex on PR 974).
+create or replace function public.agent_case_gh_set(cid bigint, state text, pr int default null, out_ boolean default false, since timestamptz default null) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare c fb_case; r record; lg text; n int := 0; players int := 0; given int := 0; m int;
 begin
-  if new.fixed_at is not null then
-    update discord_funn set status = 'fixed', handled_at = now(), utfall = 'rettet', utfall_nr = new.gh_pr, utfall_at = now(), utfall_notat = left('sak #' || new.id, 200)
-     where case_id = new.id and status in ('new', 'seen', 'planned');
-  elsif new.gh_state = 'not_planned' then
-    update discord_funn set status = 'no', handled_at = now() where case_id = new.id and status in ('new', 'seen');
-  else
-    update discord_funn set status = 'seen', handled_at = now() where case_id = new.id and status = 'new';
+  if agent_case_gh_set.state not in ('open', 'completed', 'not_planned') then raise exception 'bad state %', agent_case_gh_set.state; end if;
+  if not switch_on('gh_sync') then raise exception 'the GitHub sync is off (admin_switches)'; end if;
+  select * into c from fb_case where id = agent_case_gh_set.cid for update;
+  if not found or c.gh_num is null then raise exception 'no case % with an issue', agent_case_gh_set.cid; end if;
+  if c.fixed_at is not null or c.status <> 'open' then return jsonb_build_object('done', false, 'why', 'answered or closed'); end if;
+  update fb_case set gh_state = agent_case_gh_set.state, gh_pr = agent_case_gh_set.pr, gh_at = now(), updated_at = now() where id = c.id;
+  if agent_case_gh_set.state = 'not_planned' then
+    update feedback set status = 'no', handled_at = now() where case_id = c.id and status in ('new', 'seen');
+    get diagnostics n = row_count;
+    update discord_funn set status = 'no', handled_at = now() where case_id = c.id and status in ('new', 'seen');
+    get diagnostics m = row_count;
+    update fb_case set status = 'closed' where id = c.id;
+    return jsonb_build_object('done', true, 'n', n, 'players', 0, 'rewarded', 0) || case when m > 0 then jsonb_build_object('discord', m) else '{}' end;
   end if;
-  return null;
+  if agent_case_gh_set.state <> 'completed' or not coalesce(agent_case_gh_set.out_, false) then return jsonb_build_object('done', false, 'why', 'not out yet'); end if;
+  -- out with the players: everyone in the case answered in their language (as agent_fixed, 20261118200000_agent_fixed.sql), the
+  -- takk-haill on each player's newest report when none of theirs in the case has had it
+  for r in select y.* from (select x.id, x.player_id, x.status, x.ts, x.meta->>'lang' mlang,
+                  row_number() over (partition by x.player_id order by (x.status not in ('no', 'fixed') and (agent_case_gh_set.since is null or x.ts <= agent_case_gh_set.since)) desc, x.ts desc) k,
+                  bool_or(x.rewarded_at is not null) over (partition by x.player_id) had
+             from feedback x where x.case_id = c.id) y
+            where y.status not in ('no', 'fixed') and (agent_case_gh_set.since is null or y.ts <= agent_case_gh_set.since) order by y.ts desc loop
+    lg := coalesce(r.mlang, (select p.lang from players p where p.id = r.player_id), (select max(s.lang) from push_subs s where s.player_id = r.player_id), 'no');
+    update feedback set status = 'fixed', handled_at = now(), ai_status = 'fixed',
+           reply = case when lg like 'en%'
+             then case c.kind when 'ønske' then 'Thank you! What you asked for is in the game now.' when 'balanse' then 'Thank you! We have adjusted what you told us about.' else 'Thank you! The fault you reported is fixed in the game now.' end
+                  || case when r.k = 1 and not r.had then ' 12 hours of full luck are waiting for you in the Luck app.' else '' end
+             else case c.kind when 'ønske' then 'Takk! Det du ønsket deg, er i spillet nå.' when 'balanse' then 'Takk! Vi har justert det du meldte om.' else 'Takk! Feilen du meldte, er rettet i spillet nå.' end
+                  || case when r.k = 1 and not r.had then ' 12 timer med fullt haill venter på deg i Haill-appen.' else '' end end,
+           ai_note = left(coalesce(ai_note || ' · ', '') || 'Sluppet med sak #' || c.id || ', issue #' || c.gh_num || coalesce(', PR #' || agent_case_gh_set.pr, ''), 4000)
+     where id = r.id;
+    n := n + 1;
+    if r.k = 1 then
+      players := players + 1;
+      if not r.had then
+        insert into grants (player_id, product_id, data) values (r.player_id, 'fb_haill', '{"give":"haill","type":"takk","reward":true}'::jsonb || jsonb_build_object('fid', r.id));
+        update feedback set rewarded_at = now() where id = r.id;
+        given := given + 1;
+        if exists (select 1 from push_subs s where s.player_id = r.player_id) then
+          insert into push_queue (player_id, send_at, tag, title, body, kind, expires_at) values (r.player_id, now(), 'dsb-takk-' || r.id,
+            case when lg like 'en%' then 'Fixed in the game' else 'Rettet i spillet' end,
+            case when lg like 'en%' then 'Thank you for telling us. 12 hours of full luck are waiting in the Luck app.'
+                 else 'Takk for at du sa fra. 12 timer med fullt haill venter i Haill-appen.' end, 'srv', now() + interval '24 hours');
+        end if;
+      end if;
+    end if;
+  end loop;
+  -- its findings from Discord: fixed, unless somebody wrote about it after that was out: then it is open again, and loose for a new case
+  update discord_funn d set utfall = 'rettet', utfall_nr = agent_case_gh_set.pr, utfall_at = now(), utfall_notat = 'sak #' || c.id, handled_at = now(),
+         status = case when d.siste > agent_case_gh_set.since then 'new' else 'fixed' end
+   where d.case_id = c.id and d.status in ('new', 'seen', 'planned');
+  get diagnostics m = row_count;
+  update fb_case set fixed_at = now(), status = 'closed' where id = c.id;
+  return jsonb_build_object('done', true, 'n', n, 'players', players, 'rewarded', given) || case when m > 0 then jsonb_build_object('discord', m) else '{}' end;
 end $$;
-drop trigger if exists discord_sak_lukket on public.fb_case;
-create trigger discord_sak_lukket after update on public.fb_case for each row when (old.status = 'open' and new.status = 'closed') execute function public.discord_sak_lukket();
+
+-- by hand (20261209120000_fb_case.sql): the new ones are read
+create or replace function public.admin_case_set(cid bigint, title text default null, kind text default null, note text default null, status text default null) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'not admin'; end if;
+  update fb_case set title = coalesce(btrim(admin_case_set.title), fb_case.title), kind = coalesce(admin_case_set.kind, fb_case.kind),
+         note = coalesce(admin_case_set.note, fb_case.note), status = coalesce(admin_case_set.status, fb_case.status), updated_at = now()
+   where id = admin_case_set.cid;
+  if not found then raise exception 'no case %', admin_case_set.cid; end if;
+  if admin_case_set.status = 'closed' then
+    update feedback set status = 'seen', handled_at = now() where case_id = admin_case_set.cid and feedback.status = 'new';
+    update discord_funn set status = 'seen', handled_at = now() where case_id = admin_case_set.cid and discord_funn.status = 'new';
+  end if;
+end $$;
 
 -- ---------- the admin ----------
 create or replace function public.admin_cases(closed boolean default false) returns jsonb
@@ -404,7 +467,7 @@ begin
              from feedback f where f.id in (select (e->>'id')::bigint from jsonb_array_elements(res) e where e->>'t' = 'fb')));
 end $$;
 
-revoke all on function public.discord_vekt(int, int), public.discord_loes(public.discord_funn), public.discord_sak_lukket(), public.agent_discord_koe(bigint[]),
+revoke all on function public.discord_vekt(int, int), public.discord_loes(public.discord_funn), public.agent_discord_koe(bigint[]),
   public.agent_discord_utfall(bigint, text, int, text, timestamptz, text), public.agent_discord_saker(int), public.agent_discord_sak(bigint[], bigint, text, text),
   public.admin_discord_ut(bigint), public.admin_discord_inn(bigint, bigint) from public, anon, authenticated;
 grant execute on function public.agent_discord_koe(bigint[]), public.agent_discord_utfall(bigint, text, int, text, timestamptz, text),

@@ -5729,6 +5729,7 @@ def main():
             # a case that is closed takes its findings with it, and nobody gets a message or a grant for them: answered from GitHub: fixed with
             # the PR; not planned: «Ikke nå»; by hand: read. New messages on a fixed one make it loose again
             g0 = [sql("select count(*) from public.grants"), sql("select count(*) from public.push_queue")]
+            loese = lambda: agj("select public.agent_discord_koe()")['loese']   # (the ones the grouping step waits for)
             def closed(st, tail=''):
                 f = fn('ønske', 'Sak som lukkes', 1); c = agj("select public.agent_discord_sak(%s, null, 'Lukkes', 'ønske')" % arr([f]))['cid']
                 if st == 'hand': adm("select public.admin_case_set(%d, null, null, null, 'closed')" % c)
@@ -5737,13 +5738,16 @@ def main():
                 return f
             k1 = closed('completed', ', 88, true, now()'); k2 = closed('not_planned'); k3 = closed('hand'); k4 = closed('completed', ', 89, false, now()')
             was = [col(k) for k in (k1, k2, k3, k4)]
+            # written about after the fix was out, and before the case was closed: open again and loose, not «Fikset» (as the game's feedback)
+            k5 = closed('completed', ", 90, true, now() - interval '2 hours'")
+            was2 = [col(k5), k5 in [r['id'] for r in agj("select public.agent_discord_saker(60)")['loose']], k5 in [r['id'] for r in agj("select public.agent_discord_rapport(now())")['rettet']], loese()]
             dput([DF(id=k1, type='ønske', alvor=1, meldinger=1, skrivere=1, enige=0)], {})
-            DS['lukket'] = [was, col(k1), k1 in [r['id'] for r in agj("select public.agent_discord_saker(60)")['loose']], [sql("select count(*) from public.grants"), sql("select count(*) from public.push_queue")] == g0]
+            DS['lukket'] = [was, was2, col(k1), k1 in [r['id'] for r in agj("select public.agent_discord_saker(60)")['loose']], [sql("select count(*) from public.grants"), sql("select count(*) from public.push_queue")] == g0]
             # the case's answer to the players sets the findings' status, and counts only the players
             rp = json.loads(adm("select public.admin_case_reply(%d, 'planned', 'Det kommer')" % c1)); DS['svar'] = [rp, col(O1)]
             # the queue: the new technical ones, the ones with an outcome or a cluster, and the ones asked for; not the wishes
             T2 = fn('teknisk', 'Kartet er svart', 3); T3 = fn('teknisk', 'Lest av Jonas', 3, st='seen'); R1 = fn('ros', 'Fint spill', 1)
-            koe = lambda ids=(): sorted(r['id'] for r in agj("select public.agent_discord_koe(%s)" % arr(ids)))
+            koe = lambda ids=(): sorted(r['id'] for r in agj("select public.agent_discord_koe(%s)" % arr(ids))['funn'])
             q0 = [koe() == [T1, T2], koe([T3, R1]) == sorted([T1, T2, T3, R1])]
             ut = lambda i, hva, nr='null', notat='null', ute='null', kl='null': ag("select public.agent_discord_utfall(%d, '%s', %s, %s, %s, %s)" % (i, hva, nr, notat, ute, kl))
             # a PR for it: «Kommer»; closed without being merged: new again; with the players: «Fikset» once, so new messages open it and the
@@ -5758,7 +5762,7 @@ def main():
             # again; a cluster: well documented, never less; «Ikke nå» is left alone whatever is said
             T5 = fn('teknisk', 'Gis opp', 3); T6 = fn('teknisk', 'Ikke en feil', 3); T7 = fn('teknisk', 'Ikke nå', 3, st='no'); T8 = fn('teknisk', 'Commit', 3)
             v1 = [ut(T5, 'gitt_opp', 601), ut(T5, 'gitt_opp', 601), col(T5), T5 in koe(), ut(T5, 'ingen', 601), col(T5)]
-            v2 = [ut(T6, 'ikke_feil', notat="'vil ha det annerledes'"), col(T6, 'status, type, utfall, utfall_notat'), T6 in koe(), T6 in [r['id'] for r in agj("select public.agent_discord_saker(60)")['loose']]]
+            l0 = loese(); v2 = [ut(T6, 'ikke_feil', notat="'vil ha det annerledes'"), loese() - l0, col(T6, 'status, type, utfall, utfall_notat'), T6 in koe(), T6 in [r['id'] for r in agj("select public.agent_discord_saker(60)")['loose']]]
             adm("select public.admin_discord_set(%d, 'new')" % T6); v2 += [col(T6, "status, type, coalesce(utfall, chr(45))"), T6 in koe()]
             v3 = [ut(T5, 'klynge', kl="'1a2b3c4d'"), ut(T5, 'klynge', kl="'1a2b3c4d'"), col(T5, 'dok, klynge')]
             v4 = [ut(T7, h, 700, "'x'", 'now()', "'1a2b3c4d'") for h in ('pr', 'rettet', 'gitt_opp', 'ikke_feil', 'klynge', 'ingen')] + [col(T7), ut(T8, 'rettet', notat="'abc1234, lagringen'"), col(T8)]
@@ -5778,12 +5782,12 @@ def main():
         except Exception as e: DS['err'] = str(e)[:500]
         print(ok(DS.get('sak') == [True, 2, True, True, 1, True, 1, [1, 5, 3], ['Vil ha en tråler'], True, 'agent', 0, [], True] and DS.get('vekt') is True and DS.get('refuse') == [True] * 8 and DS.get('inbox') == [True] * 3
                  and DS.get('drafts') == [[(1, ['Vil ha en tråler'], 1), (0, ['Torsken betaler for lite'], 0), (1, [], 1)], True, 3] and DS.get('admin') == [[2, {}], [1, 0, 0], ['1', 't t'], ['t', 2, 'f', True, True]]
-                 and DS.get('lukket') == [['fixed rettet 88', 'no - 0', 'seen - 0', 'new - 0'], 'new rettet 88', True, True] and DS.get('svar') == [{'n': 1, 'players': 1, 'discord': 1}, 'planned - 0']),
-              'Discord-funnene i sakene: ønsker og balanse i samme saker som spillets, hver kilde talt for seg, vekten som i viktighet.py, innboksen, issueteksten, flytting, oppløsning og ut av saken, en lukket sak lukker funnene uten melding eller haill',
+                 and DS.get('lukket') == [['fixed rettet 88', 'no - 0', 'seen - 0', 'new - 0'], ['new rettet 90', True, False, 1], 'new rettet 88', True, True] and DS.get('svar') == [{'n': 1, 'players': 1, 'discord': 1}, 'planned - 0']),
+              'Discord-funnene i sakene: ønsker og balanse i samme saker som spillets, hver kilde talt for seg, vekten som i viktighet.py, innboksen, issueteksten, flytting, oppløsning og ut av saken, en lukket sak lukker funnene uten melding eller haill, men ikke dem noen skrev om etter at rettingen var ute',
               DS.get('sak'), DS.get('vekt'), DS.get('refuse'), DS.get('inbox'), DS.get('drafts'), DS.get('admin'), DS.get('lukket'), DS.get('svar'), DS.get('err'))
         print(ok(DS.get('pr') == [[True, True], ['t', 'f', 'planned pr 501', 't', 'new - 0', 't', 't', 'fixed rettet 502'], ['new rettet 502', 'f', 'f', 'new rettet 502', True, 't', 'planned pr 503'],
                                   ['t', 'new rettet 504', True], ['t', 't', 'fixed rettet 505']]
-                 and DS.get('utfall') == [['t', 'f', 'new gitt_opp 601', True, 't', 'new - 0'], ['t', 'new ønske ikke_feil vil ha det annerledes', False, True, 'new teknisk -', True],
+                 and DS.get('utfall') == [['t', 'f', 'new gitt_opp 601', True, 't', 'new - 0'], ['t', 1, 'new ønske ikke_feil vil ha det annerledes', False, True, 'new teknisk -', True],
                                           ['t', 'f', 'sterk 1a2b3c4d'], ['f'] * 6 + ['no - 0', 't', 'fixed rettet 0']]
                  and DS.get('rapport') == [True, True] and DS.get('fane') == [True, True] and DS.get('noadm') == [True] * 24 and DS.get('rerun') == [0, 0, 1]),
               'Discord-funnene i rettekøen: utfallet (PR, rettet, gitt opp, ikke en feil, klyngen) skrives én gang, nye meldinger åpner igjen, samme PR lukker ikke to ganger, «Ikke nå» røres ikke, morgenrapporten har det som er rettet; bare tjenesterollen og admin med aal2; fila kan kjøres to ganger',
