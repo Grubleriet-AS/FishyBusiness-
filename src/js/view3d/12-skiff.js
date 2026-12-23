@@ -102,9 +102,12 @@
   const ownAtSea = () => { const b = S.boat; return !!b && b.status !== 'port' && !b.land; };
   // Christmas's red hat (steg 296; core/05c-air.js julaLook, the part name in core/09i-look.js LOOK_NISSE), put among the worker model's parts the first time it is
   // worn: a white fur brim where the knitted cap (beanie) has its fold, and over the cap a red cone that leans back and falls to the right, with a white bobble.
-  // Made in the cap's own frame: O the middle of its rim, U out of it (the hats sit tilted 20 degrees back), F forward (the face is to -z)
-  function julaHat(){
-    const G = glbLoad('worker'); if (!G || G.parts.hat_nisse) return; const p = [], n = [], c = [], U = [0, 0.94, 0.34], F = [0, 0.34, -0.94], O = [0, 0.165, 0.012], RED = [0.7, 0.045, 0.05, 0.08], FUR = [0.93, 0.92, 0.88, 0.05];
+  // Made in the cap's own frame: O the middle of its rim, U out of it (the hats sit tilted 20 degrees back), F forward (the face is to -z). The new people
+  // (folk2, the players' figures) have parts of their own, measured from the head's joint, and a cap that sits lower and tilts 12 degrees: without a hat there
+  // they had only the hair's hat version, which has nothing on top, and looked bald (tilbakemelding #1750)
+  function julaHat(){ julaHatIn('worker', [0, 0.165, 0.012], 0.94, 0.34); if (FOLK2 && glbHas('folk2')) julaHatIn('folk2', [0, 0.101, -0.023], 0.977, 0.213); }
+  function julaHatIn(file, O, cu, su){
+    const G = glbLoad(file); if (!G || G.parts.hat_nisse) return; const p = [], n = [], c = [], U = [0, cu, su], F = [0, su, -cu], RED = [0.7, 0.045, 0.05, 0.08], FUR = [0.93, 0.92, 0.88, 0.05];
     const at = (x, h, f) => [O[0] + x, O[1] + U[1] * h + F[1] * f, O[2] + U[2] * h + F[2] * f];
     // a tube of rings [centre, points]: each corner's normal is out from its ring's centre, with t of the way along
     const skin = (R, k) => { for (let i = 1; i < R.length; i++){ const [ca, A, na] = R[i - 1], [cb, B, nb] = R[i], m = A.length; for (let j = 0; j < m; j++){ const q = (j + 1) % m; for (const [P, C, N, w] of [[A, ca, na, j], [A, ca, na, q], [B, cb, nb, q], [A, ca, na, j], [B, cb, nb, q], [B, cb, nb, j]]){
@@ -114,7 +117,7 @@
     const brim = []; for (let i = 0; i <= 8; i++){ const b = i / 8 * Math.PI * 2, r = 0.017 * Math.cos(b), y = 0.026 + 0.027 * Math.sin(b), R = ring(0, y, 0, 0.096 + r, 0.122 + r), In = ring(0, 0.026, 0, 0.096, 0.122); R.push(R[1].map((v, j) => [0, 1, 2].map(a => v[a] - In[1][j][a]))); brim.push(R); } skin(brim, FUR);
     skin([[0, 0.04, 0, 0.096, 0.121], [0, 0.085, -0.002, 0.094, 0.116], [0.004, 0.125, -0.012, 0.08, 0.098], [0.012, 0.165, -0.032, 0.062, 0.074], [0.028, 0.2, -0.062, 0.046, 0.053], [0.052, 0.222, -0.098, 0.034, 0.037], [0.08, 0.215, -0.134, 0.025, 0.026], [0.1, 0.185, -0.158, 0.018, 0.018], [0.108, 0.16, -0.168, 0.012, 0.012]].map(q => ring(...q)), RED);
     skin([-1, -0.6, 0, 0.6, 1].map(u => { const r = 0.033 * Math.sqrt(1 - u * u) + 0.0005, R = ring(0.112, 0.142 + 0.033 * u, -0.172, r, r, 8); R[0] = at(0.112, 0.142, -0.172); return R; }), FUR);
-    const m = p.length / 3; G.parts.hat_nisse = {p:new Float32Array(p), n:new Float32Array(n), c:new Float32Array(c), zone:new Uint8Array(m), ao:new Float64Array(m).fill(1)};
+    const m = p.length / 3; G.parts.hat_nisse = {p:new Float32Array(p), n:new Float32Array(n), c:new Float32Array(c), zone:new Uint8Array(m), ao:new Float64Array(m).fill(1)}; if (G.sk) G.sk.on.hat_nisse = 'head';   // (it hangs on the head's bone: vessel3d.js figPart)
   }
   const julaHatt = l => { const o = julaLook(l); if (o !== l) julaHat(); return o; };
   function seaLook(l, helm){ l = julaHatt(l); if (!l || typeof l === 'string' || !ownAtSea()) return l; if (helm && ((VESSELS[vtype()] || {}).fac || {}).house === 'hus') return l; return lookVest(l); }
