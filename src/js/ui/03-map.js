@@ -810,6 +810,8 @@ function renderDyn(){
     g.push('<g transform="translate(' + q.x + ' ' + q.y + ') rotate(' + d2.toFixed(1) + ')"><path d="M0,' + (-s2) + ' L' + (0.62 * s2) + ',' + s2 + ' L0,' + (0.5 * s2) + ' L' + (-0.62 * s2) + ',' + s2 + ' Z" class="boat own2" stroke-width="' + (1.2 * u) + '"/></g>');
     g.push(txt({x:q.x + 9 * u, y:q.y - 7 * u}, pinEsc(vget(v, 'boatName') || ''), 'lbl-ais own2', 11 * u, 'stroke-width="' + (3 * u) + '"'));
   }
+  // the trawl's tow under way (ui/03i-trawl.js)
+  if (b.slep) g.push(trwSvg(u));
   // gear being drawn out
   if (SETM) g.push(setSvg(u));
   // boat

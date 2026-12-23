@@ -5,7 +5,7 @@
 // The wall in Father's naust and the Rekordfisk tab in Milepæler show them (ui/06c-notebook.js wall). The dream fish and Father's notebook
 // are gone; an old game's S.trophies is folded into the records the first time they are read (the biggest of each species), and S.dream
 // is dropped. A game from before has no history of single fish, so its records start with the trophies and with what is landed from now.
-const REC_HOW = {juksa:['juksa', 'the jig'], line:['line', 'long line'], garn:['garn', 'net'], teine:['teine', 'pot'], snurrevad:['snurrevad', 'Danish seine']};
+const REC_HOW = {juksa:['juksa', 'the jig'], line:['line', 'long line'], garn:['garn', 'net'], teine:['teine', 'pot'], snurrevad:['snurrevad', 'Danish seine'], tral:['trål', 'trawl']};
 function recState(){
   if (!S.rec){
     S.rec = {};

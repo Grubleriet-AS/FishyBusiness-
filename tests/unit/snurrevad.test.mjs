@@ -225,6 +225,7 @@ export default function (t){
     t.eq(seen, ['tau', 'not', 'tau2', 'hiv', 'sekk'], 'kastet går gjennom tauet, nota, det andre tauet, hivingen og sekken');
     t.near(w.mid / (2 * w.R), 1, 0.05, 'nota settes på den andre sida av ringen');
     t.ok(w.av < 1e-6, 'hun hiver ved bøya der hun begynte');
+    t.ok(Object.values(s.rec || {}).length > 1 && Object.values(s.rec).every(r => r.how === 'snurrevad'), 'rekordfisken fra kastet står som tatt med snurrevad');
     t.ok(w.n >= 75 && w.n <= 140 && b.kast === null && b.kastL && b.kastL.min === w.n, '15-meteren er ferdig etter ' + w.n + ' minutter (sluttsedlene har 75–115 for de vanlige kastene), og kastet er borte');
     t.ok(b.kastL.kg > 0 && Math.abs(holdTotal() - b.kastL.kg) < 2, 'fangsten er om bord: ' + b.kastL.kg + ' kg'); t.ok(b.status === 'fishing' && b.fishUntil === s.t && !b.gop, 'hun er ferdig med fisket når sekken er tømt, uten noe redskap i b.gop'); }
   { const tid = (type, kg) => { const k = {st:'tau', f:0, rope:type === 'breisjark' ? 0.88 : 1.98, d:100, tot:kg}; return snvLeft(k); };

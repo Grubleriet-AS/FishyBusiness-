@@ -6,7 +6,7 @@ export default function (t){
   K.set('S', K.newState()); t.ok(K.fkBuild(), 'fiske.json leses');
   const T = K.SPECIES.leppefisk, LEP = K.get('LEP');
   t.ok(T && T.shell && T.live && T.whole && T.tail && T.nomod && T.stkSale, 'leppefisken: bare i teiner, levende, rund, sist i ALLSP, ikke tegnet i fiskekarene, selges per stykk');
-  { const A = K.get('ALLSP'); t.eq(A.slice(-2), ['breiflabb', 'leppefisk'], 'leppefisken sist i ALLSP, etter breiflabben'); }
+  { const A = K.get('ALLSP'); t.eq(A.slice(-3), ['breiflabb', 'leppefisk', 'snabeluer'], 'leppefisken etter breiflabben i ALLSP, og bare snabelueren (steg 32a) etter den'); }
   t.ok(!K.get('SP').includes('leppefisk') && K.get('PLAYSP').includes('leppefisk'), 'ikke i fiskelistene (juksa, garn, line), men en av spillerens arter');
   // the price a piece: the class's price a kilo times the kind's mean weight (16.8, 16.8 and 40 kr in August)
   const pc = k => T.pm[7] * T.cls[k][1] / T.cls[0][1] * LEP.w[k];
