@@ -5717,6 +5717,13 @@ def main():
             dr = {d['id']: d for d in agj("select public.agent_case_drafts(20)")}
             old = sql("select md5(string_agg(id::text, ',' order by id)) from public.feedback where case_id = %d" % c3)
             DS['drafts'] = [[(d['n'], [x['kort'] for x in d['discord']], len(d['rows'])) for d in (dr[c1], dr[c2], dr[c3])], dr[c3]['of'] == old, len({dr[c]['of'] for c in (c1, c2, c3)})]
+            # written, and then more messages on the finding: a new text is asked for (the same id, but not the same text and counts), and
+            # the hour has it to do; a case without a finding is not counted there
+            nd = lambda: [c1 in [d['id'] for d in agj("select public.agent_case_drafts(20)")], agj("select public.agent_discord_koe()")['utkast']]
+            u0 = nd(); ag("select public.agent_case_draft(%d, 'Spillerne vil ha en tråler', '%s')" % (c1, dr[c1]['of'])); u1 = nd()
+            sql("update public.discord_funn set case_seen_at = now() where id = %d" % O1); u2 = nd()
+            dput([DF(id=O1, type='ønske', alvor=1, kort='Vil ha en tråler', meldinger=1, skrivere=1, enige=0)], {}); DS['drafts'].append([u0, u1, u2, nd()])
+            sql("update public.discord_funn set skrivere = skrivere - 1 where id = %d" % O1)
             # merging moves the findings too, and one the admin takes out or dissolves is not grouped again
             adm("select public.admin_case_merge(%d, %d)" % (c1, c2)); m1 = [case(c1)['discord']['n'], case(c2)]
             adm("select public.admin_discord_ut(%d)" % O2); m2 = [case(c1)['discord']['n'], agj("select public.agent_discord_saker(60)")['left'], agj("select public.agent_discord_sak(%s, %d)" % (arr([O2]), c1))['n']]
@@ -5763,6 +5770,8 @@ def main():
             T5 = fn('teknisk', 'Gis opp', 3); T6 = fn('teknisk', 'Ikke en feil', 3); T7 = fn('teknisk', 'Ikke nå', 3, st='no'); T8 = fn('teknisk', 'Commit', 3)
             v1 = [ut(T5, 'gitt_opp', 601), ut(T5, 'gitt_opp', 601), col(T5), T5 in koe(), ut(T5, 'ingen', 601), col(T5)]
             l0 = loese(); v2 = [ut(T6, 'ikke_feil', notat="'vil ha det annerledes'"), loese() - l0, col(T6, 'status, type, utfall, utfall_notat'), T6 in koe(), T6 in [r['id'] for r in agj("select public.agent_discord_saker(60)")['loose']]]
+            # (more messages the reader calls a fault: still the wish it was said to be, so it is never in no queue and no case)
+            dput([DF(id=T6, type='teknisk', meldinger=1, skrivere=1, enige=0)], {}); v2 += [col(T6, 'type, utfall, meldinger'), T6 in [r['id'] for r in agj("select public.agent_discord_saker(60)")['loose']]]
             adm("select public.admin_discord_set(%d, 'new')" % T6); v2 += [col(T6, "status, type, coalesce(utfall, chr(45))"), T6 in koe()]
             v3 = [ut(T5, 'klynge', kl="'1a2b3c4d'"), ut(T5, 'klynge', kl="'1a2b3c4d'"), col(T5, 'dok, klynge')]
             v4 = [ut(T7, h, 700, "'x'", 'now()', "'1a2b3c4d'") for h in ('pr', 'rettet', 'gitt_opp', 'ikke_feil', 'klynge', 'ingen')] + [col(T7), ut(T8, 'rettet', notat="'abc1234, lagringen'"), col(T8)]
@@ -5781,13 +5790,13 @@ def main():
             DS['rerun'] = [run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', os.path.join(ROOT, 'supabase', 'migrations', '20261223020000_discord_saker.sql')).returncode for _ in range(2)] + [case(c1)['discord']['n']]
         except Exception as e: DS['err'] = str(e)[:500]
         print(ok(DS.get('sak') == [True, 2, True, True, 1, True, 1, [1, 5, 3], ['Vil ha en tråler'], True, 'agent', 0, [], True] and DS.get('vekt') is True and DS.get('refuse') == [True] * 8 and DS.get('inbox') == [True] * 3
-                 and DS.get('drafts') == [[(1, ['Vil ha en tråler'], 1), (0, ['Torsken betaler for lite'], 0), (1, [], 1)], True, 3] and DS.get('admin') == [[2, {}], [1, 0, 0], ['1', 't t'], ['t', 2, 'f', True, True]]
+                 and DS.get('drafts') == [[(1, ['Vil ha en tråler'], 1), (0, ['Torsken betaler for lite'], 0), (1, [], 1)], True, 3, [[True, 2], [False, 1], [False, 1], [True, 2]]] and DS.get('admin') == [[2, {}], [1, 0, 0], ['1', 't t'], ['t', 2, 'f', True, True]]
                  and DS.get('lukket') == [['fixed rettet 88', 'no - 0', 'seen - 0', 'new - 0'], ['new rettet 90', True, False, 1], 'new rettet 88', True, True] and DS.get('svar') == [{'n': 1, 'players': 1, 'discord': 1}, 'planned - 0']),
               'Discord-funnene i sakene: ønsker og balanse i samme saker som spillets, hver kilde talt for seg, vekten som i viktighet.py, innboksen, issueteksten, flytting, oppløsning og ut av saken, en lukket sak lukker funnene uten melding eller haill, men ikke dem noen skrev om etter at rettingen var ute',
               DS.get('sak'), DS.get('vekt'), DS.get('refuse'), DS.get('inbox'), DS.get('drafts'), DS.get('admin'), DS.get('lukket'), DS.get('svar'), DS.get('err'))
         print(ok(DS.get('pr') == [[True, True], ['t', 'f', 'planned pr 501', 't', 'new - 0', 't', 't', 'fixed rettet 502'], ['new rettet 502', 'f', 'f', 'new rettet 502', True, 't', 'planned pr 503'],
                                   ['t', 'new rettet 504', True], ['t', 't', 'fixed rettet 505']]
-                 and DS.get('utfall') == [['t', 'f', 'new gitt_opp 601', True, 't', 'new - 0'], ['t', 1, 'new ønske ikke_feil vil ha det annerledes', False, True, 'new teknisk -', True],
+                 and DS.get('utfall') == [['t', 'f', 'new gitt_opp 601', True, 't', 'new - 0'], ['t', 1, 'new ønske ikke_feil vil ha det annerledes', False, True, 'ønske ikke_feil 2', True, 'new teknisk -', True],
                                           ['t', 'f', 'sterk 1a2b3c4d'], ['f'] * 6 + ['no - 0', 't', 'fixed rettet 0']]
                  and DS.get('rapport') == [True, True] and DS.get('fane') == [True, True] and DS.get('noadm') == [True] * 24 and DS.get('rerun') == [0, 0, 1]),
               'Discord-funnene i rettekøen: utfallet (PR, rettet, gitt opp, ikke en feil, klyngen) skrives én gang, nye meldinger åpner igjen, samme PR lukker ikke to ganger, «Ikke nå» røres ikke, morgenrapporten har det som er rettet; bare tjenesterollen og admin med aal2; fila kan kjøres to ganger',

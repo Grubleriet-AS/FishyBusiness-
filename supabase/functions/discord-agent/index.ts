@@ -14,7 +14,7 @@
 //                                     same transaction (a stale bookmark stores nothing, so a message is never counted twice)
 //   POST {op:'koe', ids}           -> agent_discord_koe(ogsaa): the technical findings that wait for a fix, the ones with an outcome or a
 //                                     cluster, and the ones with these ids ({funn}); and how many wishes and balance findings are
-//                                     in no case ({loese})
+//                                     in no case ({loese}), and how many cases need a new issue text ({utkast})
 //   POST {op:'utfall', fid, hva, nr, notat, ute, klynge} -> agent_discord_utfall(…): what became of a finding (pr, rettet, gitt_opp,
 //                                     ikke_feil, klynge, ingen); true when it changed something
 //   POST {op:'saker', lim}         -> agent_discord_saker(lim): the loose wishes and balance findings, and how much of each open case is

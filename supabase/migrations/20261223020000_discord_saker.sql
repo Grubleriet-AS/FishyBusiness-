@@ -40,15 +40,38 @@ create or replace function public.discord_loes(d public.discord_funn) returns bo
      and (d.case_id is null or exists (select 1 from fb_case c where c.id = d.case_id and c.status = 'closed'));
 $$;
 
+-- a finding the fix agent said is no fault stays a wish when more is written about it, whatever the reader calls it then
+-- (agent_discord_put sets the type anew): a technical one with that outcome would be in no queue and in no case. The admin's «Ny» takes
+-- the outcome away, and it is a fault again (admin_discord_set).
+create or replace function public.discord_ikke_feil() returns trigger language plpgsql set search_path = public as $$
+begin
+  new.type := old.type;
+  return new;
+end $$;
+drop trigger if exists discord_ikke_feil on public.discord_funn;
+create trigger discord_ikke_feil before update on public.discord_funn for each row
+  when (old.utfall = 'ikke_feil' and new.utfall = 'ikke_feil' and new.type = 'teknisk' and old.type <> 'teknisk') execute function public.discord_ikke_feil();
+
+-- What the proposed issue text of a case was written from: its reports, and its findings with how many messages each has (more messages
+-- on a finding are the same id with a new text and new counts). A case without a finding has the fingerprint it had before this file.
+create or replace function public.fb_case_avtrykk(cid bigint) returns text language sql stable security definer set search_path = public as $$
+  select md5(coalesce((select string_agg(f.id::text, ',' order by f.id) from feedback f where f.case_id = fb_case_avtrykk.cid), '')
+          || coalesce((select ';d' || string_agg(d.id || ':' || d.meldinger, ',' order by d.id) from discord_funn d where d.case_id = fb_case_avtrykk.cid), ''));
+$$;
+
 -- ---------- the agent (service_role, through the Edge Function discord-agent) ----------
 
 -- What klynge.py needs: every technical finding that waits for a fix (new, and not said to be no fault), the ones with an outcome that
 -- may change (a PR, an issue), the ones that follow a cluster, and the ones named in a PR or an issue (ogsaa). Never cut by the wishes.
--- And how many wishes and balance findings are loose: while one is, the hour has something to do (a finding becomes a wish after the
--- grouping step has run, when the fix agent says it is no fault).
+-- And what waits for the cases, so the hour has something to do while there is any: how many wishes and balance findings are loose (one
+-- becomes a wish after the grouping step has run, when the fix agent says it is no fault), and how many open cases with a finding need a
+-- new issue text (one that grew).
 create or replace function public.agent_discord_koe(ogsaa bigint[] default '{}') returns jsonb
 language sql stable security definer set search_path = public as $$
-  select jsonb_build_object('loese', (select count(*) from discord_funn l where discord_loes(l)), 'funn', (select coalesce(jsonb_agg(jsonb_build_object('id', r.id, 'ts', r.ts, 'siste', r.siste, 'type', r.type, 'omraade', r.omraade, 'alvor', r.alvor, 'kort', r.kort, 'dok', r.dok,
+  select jsonb_build_object('loese', (select count(*) from discord_funn l where discord_loes(l)),
+    'utkast', (select count(*) from fb_case c where c.status = 'open' and c.gh_num is null and c.issue_draft_of is distinct from fb_case_avtrykk(c.id)
+                 and exists (select 1 from discord_funn l where l.case_id = c.id)),
+    'funn', (select coalesce(jsonb_agg(jsonb_build_object('id', r.id, 'ts', r.ts, 'siste', r.siste, 'type', r.type, 'omraade', r.omraade, 'alvor', r.alvor, 'kort', r.kort, 'dok', r.dok,
            'meldinger', r.meldinger, 'skrivere', r.skrivere, 'enige', r.enige, 'status', r.status, 'utfall', r.utfall, 'utfall_nr', r.utfall_nr, 'utfall_at', r.utfall_at,
            'klynge', r.klynge) order by r.alvor desc, r.siste desc), '[]'::jsonb)
     from (select * from discord_funn d
@@ -165,7 +188,7 @@ begin
 end $$;
 
 -- the cases the proposed issue text is missing for (20261209240000_fb_case_texts.sql): also a case with findings only, each case with its
--- findings (the assistant's own words). The fingerprint of a case without a finding is the same as before.
+-- findings (the assistant's own words), and one whose findings have grown since the text was written (fb_case_avtrykk).
 create or replace function public.agent_case_drafts(lim int default 10) returns jsonb
 language sql stable security definer set search_path = public as $$
   select coalesce(jsonb_agg(x.o order by x.last desc), '[]'::jsonb) from (
@@ -175,9 +198,9 @@ language sql stable security definer set search_path = public as $$
              'discord', coalesce((select jsonb_agg(jsonb_build_object('id', r.id, 'omraade', r.omraade, 'kort', r.kort, 'meldinger', r.meldinger, 'skrivere', r.skrivere) order by r.siste desc)
                         from (select * from discord_funn d2 where d2.case_id = c.id order by d2.siste desc limit 40) r), '[]'::jsonb)) o
       from fb_case c
-      cross join lateral (select count(*) n, count(distinct f.player_id) players, max(f.ts) last, string_agg(f.id::text, ',' order by f.id) ids from feedback f where f.case_id = c.id) g
-      cross join lateral (select count(*) n, max(d.siste) last, string_agg(d.id::text, ',' order by d.id) ids from discord_funn d where d.case_id = c.id) dc
-      cross join lateral (select md5(coalesce(g.ids, '') || coalesce(';d' || dc.ids, '')) of_, greatest(g.last, dc.last) last) k
+      cross join lateral (select count(*) n, count(distinct f.player_id) players, max(f.ts) last from feedback f where f.case_id = c.id) g
+      cross join lateral (select count(*) n, max(d.siste) last from discord_funn d where d.case_id = c.id) dc
+      cross join lateral (select fb_case_avtrykk(c.id) of_, greatest(g.last, dc.last) last) k
      where c.status = 'open' and c.gh_num is null and g.n + dc.n > 0 and c.issue_draft_of is distinct from k.of_
      order by k.last desc
      limit greatest(1, least(coalesce(agent_case_drafts.lim, 10), 20))) x;
@@ -467,7 +490,7 @@ begin
              from feedback f where f.id in (select (e->>'id')::bigint from jsonb_array_elements(res) e where e->>'t' = 'fb')));
 end $$;
 
-revoke all on function public.discord_vekt(int, int), public.discord_loes(public.discord_funn), public.agent_discord_koe(bigint[]),
+revoke all on function public.discord_vekt(int, int), public.discord_loes(public.discord_funn), public.discord_ikke_feil(), public.fb_case_avtrykk(bigint), public.agent_discord_koe(bigint[]),
   public.agent_discord_utfall(bigint, text, int, text, timestamptz, text), public.agent_discord_saker(int), public.agent_discord_sak(bigint[], bigint, text, text),
   public.admin_discord_ut(bigint), public.admin_discord_inn(bigint, bigint) from public, anon, authenticated;
 grant execute on function public.agent_discord_koe(bigint[]), public.agent_discord_utfall(bigint, text, int, text, timestamptz, text),
