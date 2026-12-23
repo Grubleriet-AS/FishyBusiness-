@@ -131,9 +131,20 @@ Spillets egne båtplasser, dybden ved sjøkartnull uten bassenget foran kaia (`u
 
 ### Autonav 2.0 med de ekte dybdene
 
-Lista i `tools/autonav/strekninger.json`, med søket kortet ned likt i begge (en fjerdedel av tida; derfor er tallene bare til å sammenligne, og flere enn i `autonav-2-0.md`):
+Lista i `tools/autonav/strekninger.json`, med søket kortet ned likt i begge (høyst 1,5 millioner steg og fire forsøk; derfor er tallene bare til å sammenligne av og på, og det er flere uten vei enn i `autonav-2-0.md`). Bare veien er regnet, ingen båt har seilt den:
 
-@@BENK@@
+| Båt | Strekninger | Uten vei før | Uten vei med de ekte dybdene | Nye uten vei | Fikk vei |
+|---|---|---|---|---|---|
+| skiff | 124 | 20 | 34 | 23 | 9 |
+| sjark | 124 | 27 | 42 | 23 | 8 |
+| kystbåt 21 m | 112 | 27 | 49 | 24 | 2 |
+| den største stedene tar | 120 | 39 | 69 | 30 | 0 |
+| i alt | 480 | 113 | 194 | 100 | 19 |
+
+- 78 av de 100 nye er «for grunt for båten», 17 «for trangt», og 5 stoppet på det korte søket. Det er oftest kaia: bassenget foran den er dypt nok, og vannet utenfor er det ikke. Eksempler er Værøy, Bokn, Urangsvåg–Bremnes, Vallersund og Øksfjord, for alle båtene.
+- Der begge har vei, er den like lang (median 1,00, ni av ti under 1,03). To ble mye lengre: under Tromsøbrua går den pelagiske tråleren nå rundt Tromsøya (13,1 mot 0,5 nm), og ved Reksund går kystbåten på 21 m 3,4 mot 1,5 nm.
+- **Stikkprøvene:** Kamøyvær har vei for alle båtene, med samme lengde (sjarken fikk vei ut som den ikke hadde). Lindesnes har vei for skiffen og nå også for sjarken, ikke for de større, verken før eller nå. Træna har vei for skiffen, og sjarken mistet sin. Mausund har ingen vei for noen båt, verken før eller nå.
+- Dette er grunnen til at prøvevalget ikke kan slås på for spillerne før kaiene er flyttet (steg 289).
 
 ## Forslaget
 
