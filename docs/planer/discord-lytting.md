@@ -142,7 +142,9 @@ Opprinnelig punktliste:
 - *Admin* (`src/admin/`): Discord-funnene i lista ved siden av tilbakemeldingene, merket «Discord», sortert etter vekt, med lenke til meldingen.
 - *Tester:* selvtesten i `discord.py` (rød først), `sqltest` for migreringen og funksjonene, `admintest`.
 
-**Fase 2b: sakene og rettingen (bygd 23.12.2026, PR 974; hvor den er ute, står i PR-en og i `python3 tools/release/slipp.py --staar`).**
+**Fase 2b: sakene og rettingen (bygd 23.12.2026, PR 974, flettet samme dag etter Jonas' ja og Codex' ja i tredje runde; ikke ute i produksjon før et slipp har kjørt migreringen der).**
+
+- **Hvor det står 23.12.2026:** på arbeidsgrenen, og migreringen er kjørt på testprosjektet. `discord-agent` (versjon 2) og `admin-github` (versjon 3) er lagt ut i produksjon og ført som ute, etter Jonas' ja; kilden er lest tilbake og er tegn for tegn den i repoet. Lagringen fra fase 2a svarer som før. De nye operasjonene (`koe`, `utfall`, `saker`, `sak`) svarer 400 til slippet har kjørt migreringen, og `klynge.py` går uten funnene til da, med en `MERK:`-linje. Slippet trenger `jonas-har-sett`. **Ikke prøvd:** hele veien med et ekte funn (testprosjektet har ingen Edge Functions). Den som slipper, ser etter at `MERK: Funnene fra Discord` er borte i Driftens neste kjøring.
 
 *Tilliten til Discord* (Jonas 23.12.2026: «Jeg stoler litt mer på tilbakemeldingene jeg får via discord fordi spillerne som et der virker å være kjernespillerne som spiller mye, og de diskuterer ofte seg i mellom»):
 - **Et funn veier som en rapport fra en spiller med over 20 timer** (× 1,5, spillets egen regel for erfarne spillere; `of_funn` i `tools/triage/viktighet.py`, `discord_vekt` i databasen, `dcVekt` i /admin; testene holder de tre like). Vekten er alvor × (1 + log2(skriverne)) × 1,5. En liten feil (alvor 2) fra én skriver veier 3 og går dermed til retting; det gjør den ikke fra en ny spiller i spillet.

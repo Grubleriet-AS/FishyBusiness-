@@ -1,13 +1,15 @@
 {
   "admin-github": {
-    "commit": "ae6b1bf0",
-    "hash": "603ef6272f95d9fd03386c82948b7a58",
-    "ute": "2026-12-09T20:03Z"
+    "commit": "8127e4d6",
+    "hash": "1a483f8bbf1f88dcd8b6271066549e44",
+    "ute": "2026-12-23T08:19Z",
+    "versjon": 3
   },
   "discord-agent": {
-    "commit": "cc6e985c",
-    "hash": "20857104635d42f8c4f08eec93aa6adf",
-    "ute": "2026-12-22T15:47Z"
+    "commit": "8127e4d6",
+    "hash": "853803760b7951acf5898ea2078e38fb",
+    "ute": "2026-12-23T08:18Z",
+    "versjon": 2
   },
   "feedback-agent": {
     "commit": "3a807eff",
