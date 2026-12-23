@@ -1,6 +1,6 @@
 # Bedre dybder nær land (22.12.2026)
 
-**Status:** valgene er tatt (Jonas 22.12.2026, alle tre som anbefalt). Steg 287 (dataene) er bygd og målt på alle 370 stedene, se «Resultatet av steg 287». Dataene ligger i releasen `sjokart-1` (22.12.2026). Ingenting i spillet leser dem ennå. Neste er steg 288 (`start/288.md`).
+**Status:** valgene er tatt (Jonas 22.12.2026, alle tre som anbefalt). Steg 287 (dataene) er ferdig: releasen `sjokart-1`, alle 370 stedene. Steg 288 (23.12.2026) lar 3D, ekkoloddet, grunnstøtingen og Autonav lese dem likt, bak prøvevalget `#dybde2` i testutgaven, se «Resultatet av steg 288». Hos spillerne er alt som før. Neste er steg 289 (`start/289.md`), og Jonas' måling på en telefon (`docs/spill-dette/288.md`).
 
 Jonas 22.12.2026, da han ble spurt om de gravde rennene i Autonav 2.0: «Jeg vil ikke at vi endrer verden med å drive med utgraving av renner og endring av ekte kartdata på den måten. Kanskje vi heller burde ha dybdedata med høyere oppløsning nært landmasser? har du noen gode forslag?» Rennene er tatt ut (valg 12 i `autonav-2-0.md`).
 
@@ -97,6 +97,44 @@ Kartets egne tall er altså best også der de er usikre. Forslaget om å bruke 5
 
 Bilder av sjøkartet ved siden av ruta: `docs/okter/2026-12-22-287/` (Lindesnes, Mausund, Kamøyvær).
 
+## Resultatet av steg 288 (23.12.2026)
+
+**Alle leser det samme.** `depthF`, `depthNav`, `farbDepth`, bakgrunnstråden til Autonav og bunnen i 3D er sammenlignet i 1 749 punkter ved Egersund, Lindesnes, Ålesund, Mausund, Træna, Kamøyvær og Båtsfjord (`tests/dybde2test.py`). De tre første er like, 3D er like, og tråden er høyst 0,05 m unna (den lagrer dybden i trinn på 0,05 m). Dybden går over i den gamle de siste 25 m av et vindu, uten trinn. Uten prøvevalget er alle tallene de samme som i bygget før, og ingen ny fil hentes. Hvordan det er laget: «4.6h» i `docs/systemer/kart-og-terreng.md`.
+
+**Kostnaden**, målt med prosessoren strupet fire ganger, i 480 × 300 uten skjermkort, to ganger av og to ganger på:
+
+| | Ålesund av | Ålesund på | Træna av | Træna på |
+|---|---|---|---|---|
+| Et bilde i 3D | 1 099 og 1 180 ms | 1 113 og 1 227 ms | 748 og 781 ms | 709 og 838 ms |
+| Minne i bruk (JavaScript) | 583 og 598 MB | 602 og 571 MB | 499 og 410 MB | 506 og 506 MB |
+| Kartet rundt båten er klart | 6,2 og 6,5 s | 6,5 og 7,1 s | 5,9 og 6,0 s | 7,2 og 6,4 s |
+| Én dybde til båten | 2,5–3,3 µs | 3,4–5,2 µs | 3,2–4,0 µs | 4,1–4,9 µs |
+| Vinduer hentet | 0 | 14, 375 kB | 0 | 13, 338 kB |
+
+Bildetiden er den samme innenfor støyen. Vinduene tar 3–4 MB pakket ut (det er bare det de selv tar; resten av forskjellen i minnet er støy). Kartet er klart inntil et sekund senere med strupet prosessor. Tallene er til å sammenligne av og på, ikke til å si hva en telefon viser: det må Jonas måle. Manifestet er 13 kB større for alle spillere (46 mot 33 kB pakket), også med prøvevalget av.
+
+**Hva som ses:** den antatte fjæra er borte der kartet har vann. Sundet i Mausund er bredere og viken sør for mottaket er åpen, og fargen i vannet følger kartets dybder. Strandteksturen er målt mot landet i 27 900 punkter ved hvert av Mausund, Ålesund og Træna: vann ligger aldri mer enn én teksturrute (3 m) inn over land, og bunn stikker opp der spillet har vann i 0,3–0,6 % av punktene, de fleste i kanten av bassengene foran kaia. Rett ovenfra er strandkanten litt buklete der kartets land går utenfor spillets kystlinje, for kartets ruter er 5 m. Bildene, uten og med: `docs/okter/2026-12-23-288/`.
+
+### Kaiene som fortsatt trenger bassenget
+
+Spillets egne båtplasser, dybden ved sjøkartnull uten bassenget foran kaia (`unitDredge`, `siteDredge`):
+
+| Båt | Steder som tar den | For grunt uten bassenget |
+|---|---|---|
+| skiff | 357 | 165 |
+| sjark | 357 | 220 |
+| kystbåt 21 m | 357 | 268 |
+| den største stedet tar | 362 | 286 |
+
+- **Ved 295 av 362 steder** trenger minst én båt bassenget. Det er ikke de samme tallene som i 287, for der ble dybden målt langs hele båten.
+- **Ni steder er for grunne også med det:** Vangshamn (tørrlegges, −2,4 m, for alle båter), Husøy, Kjøllefjord, Skarsvåg, Nordfold, Ombo og Havnnes for snøkrabbebåten, Melbu for tråleren og Tromsdalen for den pelagiske tråleren.
+
+### Autonav 2.0 med de ekte dybdene
+
+Lista i `tools/autonav/strekninger.json`, med søket kortet ned likt i begge (en fjerdedel av tida; derfor er tallene bare til å sammenligne, og flere enn i `autonav-2-0.md`):
+
+@@BENK@@
+
 ## Forslaget
 
 **Et fint dybdelag nær land, laget av sjøkartets egne tall, som 3D, ekkoloddet og Autonav leser likt.**
@@ -132,7 +170,7 @@ Bilder av sjøkartet ved siden av ruta: `docs/okter/2026-12-22-287/` (Lindesnes,
 - Loddene i et sjøkart er valgt for å vise grunnene, mens 50 m-modellen viser mer av gjennomsnittet. Noe av forskjellen i tabellen kommer av det.
 - 439 av 1 032 lodd i tabellen er fra Ålesund, som har det tetteste kartet.
 - Der kartet bare gir «0,5–10 m», er dybden usikker, og ruta sier det. Forslaget om å bruke 50 m-modellen der er forkastet etter måling («Hvor sikker» over).
-- Kostnaden på mobil er ikke målt. 3D må tegne mer bunn nær kaia.
+- Kostnaden på mobil er ikke målt på en ekte telefon, bare med strupet prosessor («Resultatet av steg 288»).
 - Kartet er ikke til navigasjon, og spillet skal si det som i dag.
 
 ## Hva planen ikke gjør
