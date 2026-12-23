@@ -4,8 +4,9 @@
 // can change (a net string is set whole). The line turns red with the reason when its end is on land or in under 5 m of water, when
 // it crosses land, or when the rules say no. «Sett ut» sets it exactly where it is drawn. SETM itself is declared in 03-map.js.
 const setUnitKm = c => c.kind === 'garn' ? GEAR.garn.km : c.kind === 'line' ? lineKm(c.spec.lk, LINE_KINDS[c.spec.lk].hooks) : GEAR.teine.km;
-const setKm = () => SETM.to ? dist(S.boat.pos, SETM.to) : SETM.n * setUnitKm(SETM);   // (SETM.to: a trawl's tow, drawn to a place and not to a length, ui/03i-trawl.js)
+const setKm = () => SETM.n * setUnitKm(SETM);
 const setSpec = () => SETM.kind === 'garn' ? SETM.spec : Object.assign({}, SETM.spec, {n:SETM.n});
+// (SETM.to: a trawl's tow, drawn to a place and not to a length, ui/03i-trawl.js)
 function setEnd(){ if (SETM.to) return SETM.to; const p = S.boat.pos, km = setKm(); return {x:p.x + Math.sin(SETM.hdg) * km, y:p.y - Math.cos(SETM.hdg) * km}; }
 function setLabelNow(){
   if (SETM.to) return trwSetLbl();
@@ -55,7 +56,7 @@ function setModeOpen(){
 // zoom so the line fills about 40 % of the chart, centred on it
 function setModeFrame(){
   const r = svg.getBoundingClientRect(); if (!r.height || !SETM) return;
-  const want = 0.4 * Math.min(r.width, r.height) / Math.max(setKm(), 0.03);
+  const want = 0.4 * Math.min(r.width, r.height) / Math.max(SETM.to ? dist(S.boat.pos, SETM.to) : setKm(), 0.03);
   view.z = clamp(want * MAP_H / r.height, 0.8, 160);
   const p = S.boat.pos, e = setEnd(); view.cx = (p.x + e.x) / 2; view.cy = (p.y + e.y) / 2;
   applyView(); scheduleStatic(); renderDyn();

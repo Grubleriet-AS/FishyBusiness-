@@ -1739,8 +1739,8 @@ def main():
         # H1 of the ocean step (03.11.2026, 20261103180000_havkonsesjon.sql): the ocean permits are in the same register, as many as in life; one bought is gone for everybody, and a permit the game does not have is refused
         H1 = {'tral': json.loads(sql("select public.reg_take('tral')", A, 'authenticated'))['tral'], 'seen': wg(B)['reg'], 'bad': sql("select public.reg_take('reke')", A, 'authenticated', expect_err=True)[0]}
         H1['back'] = json.loads(sql("select public.reg_free('tral')", A, 'authenticated'))['tral']
-        print(ok(H1['tral'] == 35 and H1['seen'].get('tral') == 35 and H1['seen'].get('konv') == 26 and H1['seen'].get('rnot') == 69 and H1['seen'].get('krab') == 30 and H1['bad'] and H1['back'] == 36),
-              'the ocean permits in the shared register, as many as in life: 36 trawl permits, 35 after one is bought (seen by the other account), 26 conventional, 69 purse seine, 30 snow crab (20261106120000_snokrabbe_30.sql); back to 36 when sold', {k: H1[k] for k in ('tral', 'bad', 'back')})
+        print(ok(H1['tral'] == 34 and H1['seen'].get('tral') == 34 and H1['seen'].get('konv') == 26 and H1['seen'].get('rnot') == 69 and H1['seen'].get('krab') == 30 and H1['bad'] and H1['back'] == 35),
+              'the ocean permits in the shared register, as many as in life: 35 trawl permits (20261223180000_tral_35.sql), 34 after one is bought (seen by the other account), 26 conventional, 69 purse seine, 30 snow crab (20261106120000_snokrabbe_30.sql); back to 35 when sold', {k: H1[k] for k in ('tral', 'bad', 'back')})
         # whose gear it is (02.11.2026, 20261102130000_gear_owner.sql): gear_near2 gives B's sets to A with B's player name and boat, never
         # A's own, and gear_near still gives them with nothing of the owner
         sql("select public.gear_put('[[\"g1\", \"garn\", 900.1, 300.1, 900.3, 300.1]]'::jsonb)", B, 'authenticated')

@@ -9164,3 +9164,6 @@
 2026-12-23 11:08	claude/busy-albattani-u9qe8r	d246520	dockrow	OK	63	lite	samtidig	
 2026-12-23 11:18	claude/busy-albattani-u9qe8r	d246520+	havtur	FEIL	101	lite	alene	FEIL Båtsfjord: sovner du om bord, tar vakta på broa over og lagene arbeider videre (ikke «driver») [['Du sovnet av utmattelse. Båten ligger og driver.', 'Du so
 2026-12-23 16:51	claude/busy-albattani-u9qe8r	d246520+	havtur	OK	100	lite	alene	
+2026-12-23 16:56	claude/busy-albattani-u9qe8r	986e43e+	traltest	OK	19	lite	alene	
+2026-12-23 16:56	claude/busy-albattani-u9qe8r	986e43e+	sqltest	FEIL	285	lite	alene	FEIL the ocean permits in the shared register, as many as in life: 36 trawl permits, 35 after one is bought (seen by the other account), 26 conventional, 69 pur
+2026-12-23 17:01	claude/busy-albattani-u9qe8r	986e43e+	sqltest	OK	237	lite	alene	

@@ -3475,23 +3475,23 @@ The operations plan on the chart plotter (Driftsplan 3, DP3-3, 16.11.2026, docs/
   - 153 `radarFrame(now)`
   - 285 `radarPaint()`
 
-## `src/js/ui/03d-setmode.js` (108 linjer)
+## `src/js/ui/03d-setmode.js` (109 linjer)
 
 ---------- «Sett ut»: draw the gear on the chart as a line out from the boat, as long as the gear is, and confirm ----------
 
 - **1** «Sett ut»: draw the gear on the chart as a line out from the boat, as long as the gear is, and confirm
-  - 9 `setEnd()`
-  - 10 `setLabelNow()`
-  - 20 `setWhy()`
-  - 32 `setWarn()`
-  - 38 `setModeStart(c)`
-  - 48 `setModeOpen()`
-  - 56 `setModeFrame()`
-  - 63 `setSvg(u)`
-  - 77 `setAim(mp)`
-  - 79 `setCount(d)`
-  - 83 `renderSetBar()`
-  - 97 `setModeEnd(go, stay)`
+  - 10 `setEnd()`
+  - 11 `setLabelNow()`
+  - 21 `setWhy()`
+  - 33 `setWarn()`
+  - 39 `setModeStart(c)`
+  - 49 `setModeOpen()`
+  - 57 `setModeFrame()`
+  - 64 `setSvg(u)`
+  - 78 `setAim(mp)`
+  - 80 `setCount(d)`
+  - 84 `renderSetBar()`
+  - 98 `setModeEnd(go, stay)`
 
 ## `src/js/ui/03i-trawl.js` (71 linjer)
 
