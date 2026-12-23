@@ -15,7 +15,8 @@ const NEED = ['MAPD', 'mapStart', 'mapNeed', 'mapSimAt', 'P', 'LL', 'EPOCH', 'ne
 export function core(names = []){
   const files = [...readFileSync(join(SRC, 'index.html'), 'utf8').matchAll(/@include\((js\/core\/[^)]+)\)/g)].map(m => m[1]);
   const src = files.map(f => `// ---- ${f}\n` + utvid(SRC, f)).join('\n'), noop = () => {};
-  const w = {Math:Object.create(Math), document:{getElementById:() => null, querySelector:() => null, querySelectorAll:() => [], createElement:() => ({style:{}, getContext:() => null}), addEventListener:noop, readyState:'complete', hidden:false, body:{}, documentElement:{}},
+  // (the world's own draws when the core is read are the same each time, so a measurement is too)
+  let frø = 17; const w = {Math:Object.assign(Object.create(Math), {random:() => (frø = frø * 16807 % 2147483647) / 2147483647}), document:{getElementById:() => null, querySelector:() => null, querySelectorAll:() => [], createElement:() => ({style:{}, getContext:() => null}), addEventListener:noop, readyState:'complete', hidden:false, body:{}, documentElement:{}},
     localStorage:{getItem:() => null, setItem:noop, removeItem:noop}, navigator:{userAgent:'node', language:'nb'}, location:undefined, addEventListener:noop, matchMedia:() => ({matches:false, addEventListener:noop}),
     requestAnimationFrame:() => 0, setInterval:() => 0, Worker:undefined, Image:function (){}, Audio:function (){}, screen:{width:1280, height:800},
     fetch:async url => { const b = readFileSync(join(GAME, String(url).split('?')[0].replace(/^map\//, ''))); return {ok:true, status:200, json:async () => JSON.parse(b.toString('utf8')), arrayBuffer:async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)}; }};

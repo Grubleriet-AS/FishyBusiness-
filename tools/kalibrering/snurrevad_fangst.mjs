@@ -11,7 +11,7 @@
 // Also the size of the fish aboard against the grades on the notes.
 //
 // Needs the whole coast: python3 tools/map/release.py && python3 tools/map/game.py
-//   node tools/kalibrering/snurrevad_fangst.mjs casts.json days.json [--del 1/4] --ut a.json      then   (45 s with four at a time)
+//   node tools/kalibrering/snurrevad_fangst.mjs casts.json days.json [--del 1/4] --ut a.json      then   (a minute with four at a time)
 //   node tools/kalibrering/snurrevad_fangst.mjs --samle a.json b.json …      (the tables; ALLE=1 for all twelve months)
 //   node tools/kalibrering/snurrevad_fangst.mjs --steder Myre:68.98,15.0 …   (a whole cast played minute by minute at each place)
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -23,7 +23,7 @@ const qt = (a, p) => { if (!a.length) return NaN; const s = Float64Array.from(a)
 const pct = (a, b) => (b ? (a / b - 1 >= 0 ? '+' : '') + Math.round((a / b - 1) * 100) + ' %' : '');
 
 function tables(P){
-  const C = P.flatMap(p => p.casts), SP = P.flatMap(p => p.spots), W = P.flatMap(p => p.sizes); let bad = 0;
+  const C = P.flatMap(p => p.casts).sort((a, b) => a.i - b.i), SP = P.flatMap(p => p.spots).sort((a, b) => a.la - b.la || a.lo - b.lo || a.m - b.m || (a.b < b.b ? -1 : 1)), W = P.flatMap(p => p.sizes); let bad = 0;
   const line = (lab, game, real, tell = true, f = [1, 1]) => { const r = [.5, .9].map((p, i) => [qt(game, p), qt(real, p) / f[i]]), off = r.some(([a, b]) => Math.abs(a / b - 1) > 0.25); if (off && tell) bad++;
     console.log(`   ${lab}: ${real.length} i kilden, median ${Math.round(r[0][0])} mot ${Math.round(r[0][1])} kg (${pct(...r[0])}), 90 % ${Math.round(r[1][0])} mot ${Math.round(r[1][1])} kg (${pct(...r[1])})${off ? '  UTENFOR 25 %' : ''}`); };
   const days = (L, f) => { const m = new Map(); for (const c of L) m.set(c.day, (m.get(c.day) || 0) + f(c)); return [...m.values()]; };
@@ -40,7 +40,8 @@ function tables(P){
   let s = 7; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647, gs = () => Math.sqrt(-2 * Math.log(rnd() || 1e-9)) * Math.cos(2 * Math.PI * rnd()), of = L => L[Math.floor(rnd() * L.length)];
   for (const [b, lab] of [['breisjark', 'breisjarken (sedlene 10-11 m)'], ['kyst15', '15-meteren (sedlene 14-15 m, en landing gjort om til et døgn; telles ikke med)']]){ console.log(lab + ', per døgn, spillet mot sluttsedlene:'); let kast = [];
     for (const m of process.env.ALLE ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] : MND){ const L = SP.filter(x => x.b === b && x.m === m && x.e.length > 3), f = b === 'kyst15' ? landing(m) : [1, 1], real = L.flatMap(x => x.days), game = [], sp = [0, 0, 0, 0];
-      for (const x of L){ const E = [...x.e].sort((a, c) => sum(a) - sum(c)); for (let i = 0; i < x.days.length * 20; i++){ const e = E[Math.min(E.length - 1, Math.floor(of(rk) * E.length))].map(v => v * Math.exp(x.sd[1] * (gs() - x.sd[1] / 2))), one = sum(e), day = of(dg[m]); let kg = 0;
+      // (the rank was read among 30 places, so here it says which thirty-first of the places she is in, not that she has the very best of them)
+      for (const x of L){ const E = [...x.e].sort((a, c) => sum(a) - sum(c)); for (let i = 0; i < x.days.length * 20; i++){ const e = E[Math.min(E.length - 1, Math.floor((of(rk) * 30 + rnd()) / 31 * E.length))].map(v => v * Math.exp(x.sd[1] * (gs() - x.sd[1] / 2))), one = sum(e), day = of(dg[m]); let kg = 0;
         // as many casts as go into the day at the boat's own pace, with that day's time between them; a day of one cast stays one
         const n = day.n < 2 ? 1 : Math.max(1, Math.floor((day.v + day.g) / (x.min + one / x.lift + day.g) + rnd())); for (let j = 0; j < n; j++) kg += rnd() < x.bom ? 0 : one * Math.exp(x.sd[0] * (gs() - x.sd[0] / 2)); game.push(kg); kast.push(n); e.forEach((v, j) => { sp[j] += v / one * kg; }); } }
       line(`måned ${m} (torsk/hyse/sei ${sp.slice(0, 3).map(v => Math.round(100 * v / sum(sp))).join('/')})`, game, real, b === 'breisjark', f); }
@@ -76,19 +77,20 @@ else {
   }
   const del = (opt('--del') || '1/1').split('/').map(Number), ut = opt('--ut'), [fc, fd] = argv, casts = [], sizes = [], spots = [], landing = [], jobs = [];
   JSON.parse(readFileSync(fc, 'utf8')).forEach((c, i) => { const [t, la, lo, lb, lp, len, beam, min, , sp, day] = c; if (la != null && lo != null) jobs.push({i, t, p:K.P(la, lo), q:lb == null ? null : K.P(lb, lp), len, beam, min, sp, day}); });
-  const cells = new Map(); for (const d of JSON.parse(readFileSync(fd, 'utf8'))){ const b = d.len >= 10 && d.len < 11 ? 'breisjark' : d.len >= 14 && d.len < 15 ? 'kyst15' : 0; if (d.len >= 18 && d.len < 21 && del[0] === 1) landing.push([d.m, Math.round(d.kg)]); if (!b || !d.la) continue; const k = d.la + ',' + d.lo, c = cells.get(k) || cells.set(k, {p:K.P(d.la, d.lo), cell:true, la:d.la, D:{}}).get(k); ((c.D[b] = c.D[b] || {})[d.m] = c.D[b][d.m] || []).push(Math.round(d.inn)); }
-  let s = 11 + del[0]; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647; K.set('Math', Object.assign(Object.create(Math), {random:rnd}));
+  const cells = new Map(); for (const d of JSON.parse(readFileSync(fd, 'utf8'))){ const b = d.len >= 10 && d.len < 11 ? 'breisjark' : d.len >= 14 && d.len < 15 ? 'kyst15' : 0; if (d.len >= 18 && d.len < 21 && del[0] === 1) landing.push([d.m, Math.round(d.kg)]); if (!b || !d.la) continue; const k = d.la + ',' + d.lo, c = cells.get(k) || cells.set(k, {p:K.P(d.la, d.lo), cell:true, la:d.la, lo:d.lo, D:{}}).get(k); ((c.D[b] = c.D[b] || {})[d.m] = c.D[b][d.m] || []).push(Math.round(d.inn)); }
+  // (every place and every cast has draws of its own, by where or which it is: the same numbers each time, however the work is split)
+  let s = 11; const frø = n => { s = 1 + Math.abs(Math.imul(Math.round(n), 2654435761 | 0)) % 2147483645; }; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647; K.set('Math', Object.assign(Object.create(Math), {random:rnd}));
   // (the day's draw is the game's own, by the date; here each round of the casts gets days of its own, so the few days of a month do not decide)
   const dag = K.snvDay; let runde = 0; K.set('snvDay', (sp, p, H) => dag(sp, p, H + runde * 24 * 9973));
   // spots for the ring in the location round p (half a degree by one), all in the same of the game's locations
   const plasser = async (p, q, n) => { const c = K.lokOfCell(p).l, l = K.LL(p), o = []; for (let i = 0; i < n * 12 && o.length < n; i++){ const z = K.P(l.lat + (rnd() - .5) * .5, l.lon + (rnd() - .5)); if (K.lokOfCell(z).l !== c) continue; await K.mapNeed(z, 3); const g = good(z, rnd() * 7, q); if (g) o.push(g); } return o; };
   for await (const L of tiles(K, [...jobs, ...cells.values()], 3, del)) { const kept = new Map(); for (const c of L){
-    if (c.cell){ for (const b in c.D){ const v = K.VESSELS[b], P = await plasser(c.p, {H:0, len:v.len, wid:v.beam, rom:v.hold.m3}, 40);
-        for (const m in c.D[b]){ const H = (Date.UTC(2027, m - 1, 15, 10) - K.EPOCH) / 36e5; spots.push({b, la:c.la, m:+m, days:c.D[b][m], e:P.map(g => vent(g, H, v.len)), sd:K.SNK.sd.map(x => x * (b === 'breisjark' ? K.SNK.liten.sd : 1)), bom:K.SNK.bom, lift:K.SNK.lift, min:P.length ? Math.round(P.reduce((a, g) => a + K.snvLeft({st:'tau', f:0, rope:g.rope, d:K.snvBottom(g).max}), 0) / P.length) : 0}); } } continue; }
-    if (K.isLand(c.p)) continue; const H = (localMs(c.t) - K.EPOCH) / 36e5, q = {H, len:c.len, wid:c.beam, rom:99}, h0 = c.q ? Math.atan2(c.q.y - c.p.y, c.q.x - c.p.x) : 0; let g = null;
+    if (c.cell){ for (const b of Object.keys(c.D).sort()){ frø(c.la * 1e4 + c.lo * 1e2 + (b === 'kyst15' ? 1 : 0)); const v = K.VESSELS[b], P = await plasser(c.p, {H:0, len:v.len, wid:v.beam, rom:v.hold.m3}, 120);
+        for (const m in c.D[b]){ const H = (Date.UTC(2027, m - 1, 15, 10) - K.EPOCH) / 36e5; spots.push({b, la:c.la, lo:c.lo, m:+m, days:c.D[b][m], e:P.map(g => vent(g, H, v.len)), sd:K.SNK.sd.map(x => x * (b === 'breisjark' ? K.SNK.liten.sd : 1)), bom:K.SNK.bom, lift:K.SNK.lift, min:P.length ? Math.round(P.reduce((a, g) => a + K.snvLeft({st:'tau', f:0, rope:g.rope, d:K.snvBottom(g).max}), 0) / P.length) : 0}); } } continue; }
+    frø(c.i + 7e6); if (K.isLand(c.p)) continue; const H = (localMs(c.t) - K.EPOCH) / 36e5, q = {H, len:c.len, wid:c.beam, rom:99}, h0 = c.q ? Math.atan2(c.q.y - c.p.y, c.q.x - c.p.x) : 0; let g = null;
     for (let i = 0; i < 8 && !g; i++){ const r = K.snvPlace(c.p, h0 + i * Math.PI / 4, q); if (!K.snvBottom(r).land) g = r; } if (!g) continue;
     const r = {}; for (const k in c.sp){ const a = ART[k] || 'annet'; r[a] = (r[a] || 0) + c.sp[k]; }
-    const o = {t:c.t, m:+new Date(localMs(c.t)).toISOString().slice(5, 7), len:c.len, min:c.min, day:c.day, hom:K.ruHom(c.p), r, g:[]};
+    const o = {i:c.i, t:c.t, m:+new Date(localMs(c.t)).toISOString().slice(5, 7), len:c.len, min:c.min, day:c.day, hom:K.ruHom(c.p), r, g:[]};
     for (let i = 0; i < REP; i++){ runde = i; if (rnd() < K.SNK.bom){ o.g.push({}); continue; } const x = K.snvCatch(g, H, {len:c.len, skill:1}).kg, y = {}; for (const k in x) if (x[k] >= 0.5){ const a = AR3.includes(k) ? k : 'annet'; y[a] = Math.round((y[a] || 0) + x[k]); } o.g.push(y); }
     if (c.i % 25 === 0){ const key = K.lokOfCell(c.p).l, P = kept.get(key) || kept.set(key, await plasser(c.p, q, 30)).get(key); if (P.length >= 15){ const e = sum(vent(g, H, c.len)); o.rank = +(P.filter(z => sum(vent(z, H, c.len)) < e).length / P.length).toFixed(3); } }
     if (c.i % 40 === 0) for (const sp of AR3) if (r[sp] > 100) sizes.push({sp, v:o.m >= 2 && o.m <= 4 ? 1 : 0, w:Array.from({length:30}, () => +K.snvSample(sp, c.p, H).toFixed(2))});
