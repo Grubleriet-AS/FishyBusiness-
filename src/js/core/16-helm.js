@@ -204,9 +204,13 @@ function helmLockBy(k){ if (!helmLocked()) return false; HELM.lock.kurs = ((HELM
 // she needs for the turn, so she can be turned off a shore; half her beam and three metres to each side
 function lockAhead(q, u){
   const b = S.boat, B = BOAT.beam || 3, L = BOAT.len || 10, hd = lockHd(q, b.pos), err = Math.abs(dynAng(b.heading, hd));
-  const ray = (a, m) => { const s = Math.sin(a), c = Math.cos(a); for (const o of [0, B / 2 + 3, -B / 2 - 3]){ const p = {x:b.pos.x + c * o / 1000, y:b.pos.y + s * o / 1000};
-    let g = null; try { g = groundCheck(p, {x:p.x + s * m / 1000, y:p.y - c * m / 1000}); } catch (e){}
-    if (g) return {m:dist(b.pos, g) * 1000, ice:!!g.ice, land:!g.ice && (() => { try { return isLand(g); } catch (e){ return false; } })()}; } return null; };
+  // (a few metres at a time and asked as she is asked herself where she runs aground (dynHelm): the land and the thin breakwaters first, since
+  // groundCheck lets a harbour's own shore be (its fairways are dredged), and then the depth with her squat. Without it she ran onto
+  // the shore in Finnsnes with the lock on and no word of it, tests/helmtest.py)
+  const P = helmPar(b, dynCalOf(b)), sq = dynSquat(P, u, !!(DYN.env && DYN.env.narrow));
+  const ray = (a, m) => { const s = Math.sin(a), c = Math.cos(a); for (const o of [0, B / 2 + 3, -B / 2 - 3]){ const n = Math.max(1, Math.ceil(m / (o ? 10 : 5))), at = i => ({x:b.pos.x + (c * o + s * m * i / n) / 1000, y:b.pos.y + (s * o - c * m * i / n) / 1000});
+    for (let i = 1, p = at(0); i <= n; i++){ const p1 = at(i); let g = null, land = false; try { land = isLand(p1) || coastSegHit(p, p1); g = land ? p1 : groundCheck(p, p1, sq); } catch (e){}
+      if (g) return {m:dist(b.pos, g) * 1000, ice:!!g.ice, land}; p = p1; } } return null; };
   const g = ray(hd, L / 2 + u * LOCK.look) || (err > 0.15 ? ray(b.heading, 2 * L + u * 10) : null); if (!g) return null;
   const w = g.ice ? ['Is', 'Ice'] : g.land ? ['Land', 'Land'] : ['Grunne', 'Shallows'], m = Math.max(10, Math.round(g.m / 10) * 10);
   return {no:w[0] + ' forut, ' + m + ' m', en:w[1] + ' ahead, ' + m + ' m'};
