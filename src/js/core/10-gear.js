@@ -333,7 +333,7 @@ function baitFromHold(sp, kg){
   kg = Math.min(kg, baitOwnRoom(sp)); if (!(kg > 0)) return 0;   // (over the quota it cannot become bait)
   const so = sp === 'sei' ? sorSei() : 0;   // (from south of 62° N: used first, and on no quota here)
   let left = kg; for (let i = S.hold.length - 1; i >= 0 && left > 0.01; i--){ const x = S.hold[i]; if (x.sp !== sp) continue; const t = Math.min(x.kg, left), fr = t / x.kg; x.kg -= t; x.n = Math.max(0, Math.round(x.n * (1 - fr))); left -= t; if (x.kg < 0.01) S.hold.splice(i, 1); }
-  const got = kg - left; if (got <= 0) return 0; baitOf(pg)[sp] = (baitOf(pg)[sp] || 0) + got; const onQ = BAIT_Q[sp] ? got - Math.min(got, so) : 0; sorSeiOff(got - onQ); if (onQ > 0){ const q = quotaState(); q[sp] = (q[sp] || 0) + onQ; }
+  const got = kg - left; if (got <= 0) return 0; baitOf(pg)[sp] = (baitOf(pg)[sp] || 0) + got; const fri = Math.min(got, so), onQ = BAIT_Q[sp] ? got - fri : 0; sorSeiOff(fri); if (onQ > 0){ const q = quotaState(); q[sp] = (q[sp] || 0) + onQ; }
   log('Tok ' + fmt(got, 0) + ' kg ' + SPECIES[sp].no.toLowerCase() + ' fra lasten til agn' + (onQ > 0 ? ' (teller på kvoten).' : '.'), 'Took ' + fmt(got, 0) + ' kg of ' + SPECIES[sp].en.toLowerCase() + ' from the hold for bait' + (onQ > 0 ? ' (counted on the quota).' : '.'));
   return got;
 }

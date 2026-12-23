@@ -90,6 +90,10 @@ export default function (t){
     t.near(K.baitFromHold('sei', 1500), 1000, 0.01, 'og ikke mer tas fra lasten'); t.near(q.sei, 30000, 0.01, 'agnet teller på taket'); t.near(K.baitOwnRoom('sei'), 0, 0.01, 'taket nådd: ingenting mer blir agn'); t.eq(K.baitFromHold('sei', 100), 0, 'heller ikke 100 kg');
     S.boat.byc = {nsjo:{kg:4000, cod:0, hyse:0, sei:3000}}; t.near(K.baitOwnRoom('sei'), 3000, 0.01, '3 t av seien om bord er tatt sør for 62° N: den kan bli agn');
     t.near(K.baitFromHold('sei', 500), 500, 0.01, '500 kg av den til agn'); t.near(q.sei, 30000, 0.01, 'og den teller ikke på taket'); t.near(K.sorThs().sei, 2500, 0.01, '2,5 t er igjen av den');
+    // herring and mackerel that become bait take nothing off the saithe's count (Codex, 23.12.2026)
+    S.hold = [fish('sei', 1000), fish('sild', 1000), fish('makrell', 1000)]; S.boat.byc = {nsjo:{kg:3000, cod:0, hyse:0, sei:1000}}; q.sei = 30000; const mak0 = q.makrell || 0;
+    t.near(K.baitFromHold('sild', 1000), 1000, 0.01, '1 t sild til agn'); t.near(K.baitFromHold('makrell', 400), 400, 0.01, 'og 400 kg makrell'); t.near((q.makrell || 0) - mak0, 400, 0.01, 'makrellen teller på makrellkvoten');
+    t.near(K.sorThs().sei, 1000, 0.01, 'seien fra sør er fortsatt 1 t'); t.ok(!landConf(S.t / 60, q, 'open').confBy.sei, 'og ingenting av den inndras');
     S.t = Hy(2026) * 60; S.quota = null; S.boat.byc = {}; t.eq(K.baitOwnRoom('sei'), Infinity, 'i 2026 er seien fri i åpen gruppe'); if (f0 === undefined) delete globalThis.fmt; else globalThis.fmt = f0; }
   // the hold knows haddock from saithe among what was taken south of 62° N, so on a trip on both sides neither is taken for the other
   { const S = mk(2027); boat(S, 'kyst15'); S.lic = L('h14'); const q = K.freshQuota(), H = S.t / 60, r0 = K.get('ruByc'); let z = 'nsjo'; K.set('ruByc', () => z); S.hold = []; delete S.boat.byc;
