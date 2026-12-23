@@ -27,7 +27,7 @@ const SJV = {
   // ghost: the player's boat goes through the coast's own vessels, no blow, no damage, no tow (Jonas 16.11.2026: «vår båt rett og slett
   // får lov til å clippe gjennom NPC-båter … vi kan ikke ha det sånn at spillere blir påkjørt av NPC-er og må slepes»); Autonav and the
   // NPCs still give way to each other as before, so it looks right. Another player's boat is met as before. false: the blows as before.
-  // By hand every vessel pushes her, softly and without harm (sjvNudge, 22.12.2026), whatever this says
+  // By hand every vessel pushes her, a player's too, softly and without harm (sjvNudge, 22.12.2026); with this false the blows then as well
   ghost:true,
   // harm: a collision with another vessel, a player's or an NPC's (with ghost off), does no damage to her hull or the other's and has
   // nothing to settle, in the first weeks (Jonas 16.11.2026, before the launch: «Fjern skade fra kollisjoner med andre brukere eller
@@ -1078,7 +1078,7 @@ function sjvTouch(b, d, P){
   if (b !== S.boat || !sjvLive() || b.status !== 'sailing' || b.anch) return null;
   sjvFresh(true);   // (a look now and then also by hand with no view asking: the trail the fault is read from)
   const H = sjvClock(), T = sjvNear(H, d.X, d.Y), gs = gridScale(b.pos), A = sjvHullPts(d.X, d.Y, d.psi, P.L, P.B), dt = (H - T.H) * 3600;
-  let out = null; const hand = helmOn();
+  let out = null; const hand = helmOn() && SJV.ghost;
   for (const q of T.v){ if (SJV.ghost && !q.n.player && !hand) continue;   // (the coast's own vessels: Autonav goes through them, SJV.ghost)
     const x = q.x + q.ve * dt, z = q.z + q.vz * dt; if (Math.hypot(x - d.X, z - d.Y) > (P.L + q.L) * 0.6 + 2) continue;
     const I = sjvSat(A, sjvHullPts(x, z, q.hd, q.L, q.B)); if (!I) continue;
