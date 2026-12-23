@@ -9105,3 +9105,22 @@
 2026-12-23 01:57	ccr-a184e8b2-3brqzc	c24faba	worldtest	OK	23	lite	samtidig	
 2026-12-23 02:01	ccr-a184e8b2-3brqzc	c24faba	dyntest	FEIL	257	lite	samtidig	FEIL the tactical diameter is under 7.5 lengths and the advance under 7 (IMO asks 5 and 4.5 of ships over 100 m; the planing boats and the big ones run wide int
 2026-12-23 01:34	ccr-3e96d2b2-1tyozq	63eaafa8	admintest	OK	47	lite	alene	
+2026-12-23 09:57	claude/dazzling-hypatia-25dy78	1d2ff8f	trip2	OK	28	lite	samtidig	
+2026-12-23 09:57	claude/dazzling-hypatia-25dy78	1d2ff8f	boottest	OK	37	lite	samtidig	
+2026-12-23 09:58	claude/dazzling-hypatia-25dy78	1d2ff8f	maptest	OK	71	lite	samtidig	
+2026-12-23 10:04	claude/dazzling-hypatia-25dy78	1d2ff8f	farttest	OK	405	lite	samtidig	
+2026-12-23 10:04	claude/dazzling-hypatia-25dy78	1d2ff8f	dyntest	FEIL	267	lite	samtidig	FEIL the tactical diameter is under 7.5 lengths and the advance under 7 (IMO asks 5 and 4.5 of ships over 100 m; the planing boats and the big ones run wide int
+2026-12-23 10:04	claude/dazzling-hypatia-25dy78	1d2ff8f	tidetest	OK	43	lite	samtidig	
+2026-12-23 10:05	claude/dazzling-hypatia-25dy78	1d2ff8f	autonavtest	OK	66	lite	samtidig	
+2026-12-23 10:05	claude/dazzling-hypatia-25dy78	1d2ff8f	obstest	OK	23	lite	samtidig	
+2026-12-23 10:05	claude/dazzling-hypatia-25dy78	1d2ff8f	helmtest	OK	48	lite	samtidig	
+2026-12-23 10:06	claude/dazzling-hypatia-25dy78	1d2ff8f	hulltest	FEIL	81	lite	samtidig	FEIL 7a. by hand into the ferry: the contact in the manoeuvring model's steps, damage to your hull, and to hers when her blow is a knot or more  [{"id": "ferje"
+2026-12-23 10:09	claude/dazzling-hypatia-25dy78	1d2ff8f	stromtest	OK	219	lite	samtidig	
+2026-12-23 10:21	claude/dazzling-hypatia-25dy78	1d2ff8f	colregtest	OK	869	lite	samtidig	
+2026-12-23 10:21	claude/dazzling-hypatia-25dy78	1d2ff8f	mobtest	OK	248	lite	samtidig	
+2026-12-23 10:21	claude/dazzling-hypatia-25dy78	1d2ff8f	harbourtest	OK	29	lite	samtidig	
+2026-12-23 10:21	claude/dazzling-hypatia-25dy78	1d2ff8f	naustleia	FEIL	36	lite	samtidig	FEIL Autonav from the naust starts at its berth, not by the plant (7, 322, 0, True)
+2026-12-23 10:21	claude/dazzling-hypatia-25dy78	1d2ff8f	hudtest	OK	267	lite	samtidig	
+2026-12-23 10:21	claude/dazzling-hypatia-25dy78	1d2ff8f	planstartkai	OK	25	lite	samtidig	
+2026-12-23 10:21	claude/dazzling-hypatia-25dy78	1d2ff8f	dybde2test	OK	54	lite	samtidig	
+2026-12-23 10:22	claude/dazzling-hypatia-25dy78	1d2ff8f	routetest	OK	96	lite	alene	
