@@ -643,6 +643,8 @@ function bkNews(H){
 // there. It is counted so the landing keeps it off the quota north of 62° N, and nothing of it is taken
 const SORQ = {
   nsjo:{max:3000, guar:2000, by:0.15, open:true, ref:'FOR-2025-12-19-2805 §§ 4 og 5', url:'https://www.fiskeridir.no/yrkesfiske/j-meldinger/j-160-2026'},
+  // (the seine: the same cap, and 8,5 % after it, § 5; counted by itself in the hold, on the cap of 'nsjo')
+  nsjosv:{cap:'nsjo', max:3000, guar:2000, by:0.085, open:true, ref:'FOR-2025-12-19-2805 §§ 4 og 5', url:'https://www.fiskeridir.no/yrkesfiske/j-meldinger/j-160-2026'},
   skag4:{max:3000, by:0.05, ref:'FOR-2025-12-19-2805 §§ 4 og 5', url:'https://www.fiskeridir.no/yrkesfiske/j-meldinger/j-160-2026'},
   sorfri:{max:Infinity, by:1}};
 // the vessel's place in the open group in the North Sea (deltakerforskriften § 16 d and § 6, above): 'open' or 'none'
@@ -653,10 +655,12 @@ function sorAcc(){ if (S.tripOwner === false) return 'none'; const id = sorOpenI
 function sorCodAboard(){ const c = (S.boat && S.boat.byc) || {}; let n = 0; for (const k in c) n += c[k].cod || 0;
   return Math.min(n, (S.hold || []).reduce((a, x) => a + (x.sp === 'torsk' ? x.kg : 0), 0)); }
 // what is left of a cap for the vessel, kg round weight: q the year's count (quotaState()), acc her place in the open group (sorAcc())
-function sorRoom(k, q, acc){ const Q = SORQ[k]; if (!Q || (Q.open && acc === 'none')) return 0; return Math.max(0, Q.max - ((q && q[k]) || 0)); }
+function sorRoom(k, q, acc){ const Q = SORQ[k]; if (!Q || (Q.open && acc === 'none')) return 0; return Math.max(0, Q.max - ((q && q[Q.cap || k]) || 0)); }
+// the cod aboard that goes on a cap, whatever gear took it
+function sorAb(k){ const c = (S.boat && S.boat.byc) || {}; let n = 0; for (const z in c) if (z === k || (SORQ[z] || {}).cap === k) n += c[z].cod || 0; return n; }
 // … and with the cod aboard from the zone taken off (the vessel now: what she may still catch on the cap)
 function sorLeft(k){ let q = null, acc = 'open'; try { q = quotaState(); acc = sorAcc(); } catch (e){}
-  const c = S.boat && S.boat.byc && S.boat.byc[k]; return Math.max(0, sorRoom(k, q, acc) - ((c && c.cod) || 0)); }
+  return Math.max(0, sorRoom(k, q, acc) - sorAb(k)); }
 // what a landing does with the cod counted in the zones with a cap. byc: the hold's count ({nsjo:{kg, cod}, skag4:{kg, cod}}, round
 // weight as caught), codHold: the cod aboard that is not already taken as bycatch elsewhere (kg as it lies, so gutted cod weighs less
 // than it was counted). Per zone: the cod goes on the cap while there is room, what is over may be a bycatch of the catch from the
@@ -666,8 +670,8 @@ function sorConf(byc, codHold, q, acc){
   const out = {cod:0, kg:0, ok:{}, by:{}}; if (!byc) return out;
   const ks = Object.keys(SORQ).filter(k => byc[k] && byc[k].cod > 0), round = ks.reduce((a, k) => a + byc[k].cod, 0); if (!(round > 0)) return out;
   const s = Math.min(1, Math.max(0, codHold) / round);   // hold kg per counted kg
-  for (const k of ks){ const c = byc[k], ok = Math.min(c.cod, sorRoom(k, q, acc)), conf = Math.max(0, c.cod - ok - SORQ[k].by * (c.kg || 0));
-    out.cod += c.cod * s; if (ok > 0) out.ok[k] = ok; if (conf > 0.001){ out.by[k] = conf * s; out.kg += conf * s; } }
+  for (const z of ks){ const k = SORQ[z].cap || z, c = byc[z], ok = Math.min(c.cod, Math.max(0, sorRoom(z, q, acc) - (out.ok[k] || 0))), conf = Math.max(0, c.cod - ok - SORQ[z].by * (c.kg || 0));
+    out.cod += c.cod * s; if (ok > 0) out.ok[k] = (out.ok[k] || 0) + ok; if (conf > 0.001){ out.by[k] = (out.by[k] || 0) + conf * s; out.kg += conf * s; } }
   return out;
 }
 // the landing is done: the cod that went on the caps is counted for the year

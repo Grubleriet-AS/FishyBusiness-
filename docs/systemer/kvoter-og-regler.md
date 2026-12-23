@@ -586,12 +586,12 @@ Bestillingen (steg 68 i `docs/planer/koen.md`, fra backloggen «Regelmotoren sø
 
 **Tilbakerulling:** en sluttseddel med raden `nsjo3` eller `skag3` har en grunn den forrige versjonen ikke kjenner (som `byc5` fra Ø10b hadde); rulles spillet tilbake, feiler visningen av akkurat den seddelen i den gamle siden.
 
-## 5.28f Snurrevad: reglene og ringen (SN1, steg 278, 22.12.2026)
+## 5.28f Snurrevad: reglene, ringen og kastet (SN1 og SN2, steg 278 og 279, 23.12.2026)
 
-Planen med kildene, tabellen over reglene og målingen: `docs/planer/snurrevad.md`. **Ingen spiller har snurrevad ennå:** ingenting kaller ringen, og ingen vare, rigg eller knapp er laget. Det eneste en spiller merker, er at garn og line får riktig beskjed i line- og snurrevadfeltene i Lofoten (patchnotatet `lofotfelt-221226`).
+Planen med kildene, tabellen over reglene og målingen: `docs/planer/snurrevad.md`. **Ingen spiller har snurrevad ennå:** ingen vare, rigg eller knapp er laget, og et kast startes bare av testene og `snvDev()` i konsollen for administratorer. Det eneste en spiller merker, er at garn og line får riktig beskjed i line- og snurrevadfeltene i Lofoten (patchnotatet `lofotfelt-221226`).
 
 **Reglene** (`rulesAt` i `core/03e-rules.js` med `gear:'snurrevad'`):
-- **Nye felter i spørsmålet:** `wid` (største bredde, m) og `rom` (lasterom, m³). Mangler ett av dem, er svaret nei innenfor fjordlinjene, for unntaket i § 32 d krever dokumenterte mål. Grensene er `RU_SNV` (11 m, 4,5 m, 20 m³).
+- **Nye felter i spørsmålet:** `wid` (største bredde, m) og `rom` (lasterom, m³). Oppgir ikke den som spør dem, slår `rulesAt` dem opp i vår egen båt når lengden er hennes (`snvBoat`). Er målene ukjente, er svaret nei innenfor fjordlinjene, for unntaket i § 32 d krever dokumenterte mål. Grensene er `RU_SNV` (11 m, 4,5 m, 20 m³).
 - **Nøklene:** `snvf` og `snvfd` (fjordlinjene, og unntaket), `snvl` (lokalt forbud), `snvnl` (natt i Nordland), `snv50a`, `snvg` (redskapets mål innenfor 4 nm), `snvb` (breiflabb), `snvn` (torsk kl. 20–06 i Lofotfisket), `snvu` (uer), `lofotl`, `lofots` og `lofotv` (linefelt, snurrevadfelt og felleshav). `lofot` (redskap om bord kl. 10–17) gis bare i felleshavene, ikke lenger i line- og snurrevadfeltene.
 - **Snurrevad er et konvensjonelt redskap** (`RU_CONV`), så J-209-2026 § 32 gjelder, men § 31 svarer ikke for den (unntakene der holder snurrevad utenfor).
 - **De lokale forbudene** (`ruSnvLokal`, `RU.lokal`): 71 fjorder og Nordland fylke. `a` sier hva som er forbudt: `alt`, `np` (alt unntatt sild, brisling og makrell), `torsk`, `tid` (bare om dagen) og `natt`. De gjelder også breisjarken.
@@ -603,9 +603,21 @@ Planen med kildene, tabellen over reglene og målingen: `docs/planer/snurrevad.m
 
 **Ringen** (`core/10g-snurrevad.js`): `snvPlace(p, h, q)` legger ringen fra bøya på kursen `h` med tauet båten kan bruke der (880 m, 1 100 m innenfor linja Lofotodden–Landegode i Lofotfisket, ellers 1 980 m), og `snvCheck(ring, q)` gir grunnene til nei: `kart`, `land`, `grunt`, `dypt`, `bratt`, en regel et sted langs tauet, `tau` eller `redskap` (0,2 nm fra redskap i sjøen, 0,5 nm i 00–03 og 00–04).
 
-**Leserne:** ingen av dem som spør `rulesAt` i dag, sender `wid` eller `rom`. Kartlaget, statuslinja og ruta (`ruLayerTail`, `ruNow`, `ruWpMsg`) husker svaret uten timen, og må ha den med når redskapet kan brukes (står i `docs/planer/start/279.md`).
+**Leserne:** kartlaget, statuslinja og ruta (`ruLayerTail`, `ruNow`, `ruWpMsg`) husker svaret med timen når redskapet er snurrevad, så forbudene kl. 20–06, 18–08 og 10–17 skifter når de skal. For garn regnes laget ikke om igjen hver time. Under et kast spør båten for snurrevad (`ruCtx`).
 
-**Tester:** `tests/unit/snurrevad.test.mjs` (hver rad i tabellen, de lokale forbudene og ringen). Målingen og stikkprøven: `tools/kalibrering/snurrevad_lov.mjs`.
+**Bifangsten av torsk sør for 62°** har egne andeler for snurrevad: 8,5 % i Nordsjøen (`nsjosv`) og 2,5 % i Skagerrak (`skagsv`) (FOR-2025-12-19-2805 § 5). De telles for seg på turen og går på samme tak som resten.
+
+**Kastet** (`b.kast` på båten, `core/10g-snurrevad.js`): `{st, f, p, h, rope, d, t0, bag, out, …}`, der `st` går `tau`, `not`, `tau2`, `hiv` og `sekk`, og `f` er hvor langt delen er kommet. Det forrige kastet ligger i `b.kastL`. `ti` er artene som var over kvoten med vilje da nota ble satt (`setIntent`, som for garn og line); de merkes `x.ti` i rommet og gir ikke vederlag.
+- **Start:** `snvStart(h)` gir grunnen til nei, eller null når kastet er i gang. `snvMay` prøver ringen, og timene fram til kastet er ferdig: et kast som ville sluttet inne i et forbud, begynnes ikke.
+- **Minuttet:** `fish()` i `core/05-vessels.js` kaller `snvMinute`, også når spillet er lukket. `vesselStep` avbryter kastet når båten ikke er ved det lenger (`snvStill`), og `endFishing` når spilleren stopper fisket.
+- **Fangsten** (`snvCatch`): tettheten i rutene under ringen for hver art, årstida, natta, lengden på båten og ferdigheten, med et trekk for dagen (`snvDay`, likt for alle kast samme dato) og ett for kastet. Tallene er `SNK`, satt mot dagbøkene og sedlene («Målingen i S2» i planen). `sor` er andelen sør for 64° N, `liten` er båtene under 11 m.
+- **Uttaket** (`snvBag`): fordelt på rutene under ringen, og summen er fangsten pluss det som ble igjen dødt.
+- **Mannskapet:** minst to om bord under 11 m og tre ellers. Ferdigheten starter på halve garnferdigheten til hver mann. Kulde og tretthet gjør hivingen langsommere, og ingen går til køys mens kastet er i sjøen.
+- **Lotten:** garntabellen under 28 m (antatt, Jonas 23.12.2026: «Som garn»), § 6 fra 28 m (`lottFishery`).
+- **Den andre veien i § 8:** `snvBoatNear` stopper garn og line for nær vår egen båt med snurrevad, i `startSet`.
+- **Eldre utgaver** kjenner ikke `b.kast`. De lar feltet ligge, og `fishUntil` er satt til omtrent når kastet er ferdig, så båten slutter å fiske av seg selv.
+
+**Tester:** `tests/unit/snurrevad.test.mjs` (hver rad i tabellen, de lokale forbudene, ringen, kastet og klokka) og `tests/snurrevadtest.py` (spillet lukket midt i et kast, og med `--old <dist>` lagringen i utgaven før). Målingene: `tools/kalibrering/snurrevad_lov.mjs` (reglene) og `snurrevad_fangst.mjs` (fangsten).
 
 ## 5.29 Regler-appen, statuslinja og regellaget (R3 av regelplanen, 05.10.2026)
 
