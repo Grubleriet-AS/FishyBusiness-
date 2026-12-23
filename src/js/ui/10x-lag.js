@@ -361,11 +361,11 @@ const LAG2 = (() => {
   // ---------- FL4b A (steg 202): from a cod quota that is full to the lag's agreements on other species ----------
   // The card «Torskekvoten er full» in the Kvote app (ui/phone/04-kvote.js) has a button that opens «Avtaler» with the cod set
   // aside: the lag's agreements on other species first, and the plants that offer other species. No quota is made and nothing new
-  // is counted: the rule is the game's own, asked as the card asks it (codLimitNow and quotaState, core/03-simulation.js; the same
+  // is counted: the rule is the game's own, asked as the card asks it (codQuotaNow, core/03d-quota.js, and quotaState; the same
   // «25 kg left» as the card's «landed»). It is the cod north of 62° N only: south of it the cod counts on other caps (the North Sea
   // and the Skagerrak, core/03d-quota.js), so a plant there keeps its cod, and the other species' quotas are not marked (kontrollen
   // 07.12.2026). The view lasts ten minutes, or until a tab is chosen, so it never hides the cod after the reason is gone.
-  const codFull = () => { try { const lim = codLimitNow(S.t / 60), q = quotaState(); return isFinite(lim) && lim > 0 && lim - (q.torsk || 0) <= 25; } catch (e){ return false; } };
+  const codFull = () => { try { const lim = codQuotaNow(S.t / 60), q = quotaState(); return isFinite(lim) && lim > 0 && lim - (q.torsk || 0) <= 25; } catch (e){ return false; } };
   // (the other species she has a quota of, from the same meters as the quota card: haddock and saithe north of 62° N, the snow crab anywhere)
   // (the meters are read once for a drawing of the page, not once an offer)
   const fullSet = () => { if (!KV.full || Date.now() - KV.fullAt > 2000){ KV.full = {}; KV.fullAt = Date.now(); for (const sp of ['hyse', 'sei', 'snokrabbe', 'blakveite', 'snabeluer']) try { KV.full[sp] = lagKvFull(sp, S.t / 60); } catch (e){ KV.full[sp] = false; } } return KV.full; };

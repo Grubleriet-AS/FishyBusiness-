@@ -562,7 +562,7 @@ STABILITY: hydrostatics, the boat's motions in a sea, and what they do to the wo
   - 282 `hullX(R)`
   - 297 `hullStep(H, R, X, eta, deta, dt, o)`
 
-## `src/js/core/03d-quota.js` (817 linjer)
+## `src/js/core/03d-quota.js` (823 linjer)
 
 Quotas for cod, haddock and saithe north of 62° N. The regulation as it stands from 27 November 2026 (J-209-2026, which replaces
 
@@ -627,57 +627,57 @@ Quotas for cod, haddock and saithe north of 62° N. The regulation as it stands 
   - 463 `havRow(id, y)`
   - 465 `havYq(id, y)`
   - 470 `havVesT(sp, H)`
-  - 485 `codFlexTurn(l, q, y)`
-  - 494 `codFlexNewYear(q, y, l = S.lic, nm = S.boatName)`
-  - 500 `codFlexOf(l, q, y)`
-  - 505 `codFlex(H)`
-  - 508 `codOverSay(kg, y)`
-  - 516 `coopPart(l, H, q, codQ)`
-- **520** the snow crab's regulation year by year, as data (V4 of docs/planer/havsteget-h3-snokrabbe.md, Jonas 06.11.2026: «Gjør det som blir
-  - 540 `snoQuota(H)`
-  - 542 `snoRoom(H)`
-  - 545 `snoFlexNewYear(q, y)`
-  - 551 `snoYear(y)`
-- **568** the quota price that lives (KM5 of docs/planer/kvotemarkedet.md, steg 64; Jonas 07.11.2026, V4 B: «V4, anbefalt»)
-  - 590 `kpkOut(H, y)`
-  - 598 `kpkCodIx(H)`
-  - 601 `kpkAt(H)`
-  - 611 `havLicFor(type)`
-  - 613 `havF(id, sp, y)`
-  - 623 `havGroup(id, y)`
-  - 626 `havQ(l, H)`
-  - 636 `havLicWhy(type)`
-  - 643 `havOffer(id, H)`
-  - 646 `havValue(l, H)`
-  - 660 `snoLicValue(y)`
-  - 666 `havPrice(type, H)`
-  - 668 `havLicTake(type, H)`
-- **672** ling and tusk for vessels of 28 m and over (H2a of docs/planer/havsteget-h2-autoline.md, 05.11.2026). J-128-2026 (2026) and the
-  - 680 `lbStop(y)`
-  - 684 `lbShare(sp, H)`
-  - 686 `lbNews(H)`
-- **694** Greenland halibut (blåkveite) for vessels under 28 m (J-241-2025, the regulation for 2026; docs/blakveite.md 2-3, 07.10.2026)
-  - 702 `bkSeason(y)`
-  - 705 `bkOpen(H)`
-  - 716 `bkDirect(H, len)`
-  - 718 `bkState(H)`
-  - 721 `bkAllow(H, bk, all)`
-  - 726 `bkLanded(H, bk, all)`
-  - 728 `bkNews(H)`
-- **734** cod south of 62° N (Ø10c, steg 68, 11.11.2026; docs/systemer/kvoter-og-regler.md 5.28e). Forskrift 19. desember 2025 nr. 2805 om
-  - 770 `sorOpenId()`
-  - 771 `sorAcc()`
-  - 779 `bycPut(c, sp, kg)`
-  - 780 `sorThs()`
-  - 785 `sorSei()`
-  - 786 `sorSeiOff(kg)`
-  - 789 `bycLost(f, sp)`
-  - 793 `sorCodAboard()`
-  - 796 `sorRoom(k, q, acc)`
-  - 798 `sorAb(k)`
-  - 800 `sorLeft(k)`
-  - 807 `sorConf(byc, codHold, q, acc)`
-  - 816 `sorLanded(q, ok)`
+  - 488 `codFlexTurn(l, q, y)`
+  - 497 `codFlexNewYear(q, y, l = S.lic, nm = S.boatName)`
+  - 503 `codFlexOf(l, q, y)`
+  - 511 `codFlex(H)`
+  - 514 `codOverSay(kg, y)`
+  - 522 `coopPart(l, H, q, codQ)`
+- **526** the snow crab's regulation year by year, as data (V4 of docs/planer/havsteget-h3-snokrabbe.md, Jonas 06.11.2026: «Gjør det som blir
+  - 546 `snoQuota(H)`
+  - 548 `snoRoom(H)`
+  - 551 `snoFlexNewYear(q, y)`
+  - 557 `snoYear(y)`
+- **574** the quota price that lives (KM5 of docs/planer/kvotemarkedet.md, steg 64; Jonas 07.11.2026, V4 B: «V4, anbefalt»)
+  - 596 `kpkOut(H, y)`
+  - 604 `kpkCodIx(H)`
+  - 607 `kpkAt(H)`
+  - 617 `havLicFor(type)`
+  - 619 `havF(id, sp, y)`
+  - 629 `havGroup(id, y)`
+  - 632 `havQ(l, H)`
+  - 642 `havLicWhy(type)`
+  - 649 `havOffer(id, H)`
+  - 652 `havValue(l, H)`
+  - 666 `snoLicValue(y)`
+  - 672 `havPrice(type, H)`
+  - 674 `havLicTake(type, H)`
+- **678** ling and tusk for vessels of 28 m and over (H2a of docs/planer/havsteget-h2-autoline.md, 05.11.2026). J-128-2026 (2026) and the
+  - 686 `lbStop(y)`
+  - 690 `lbShare(sp, H)`
+  - 692 `lbNews(H)`
+- **700** Greenland halibut (blåkveite) for vessels under 28 m (J-241-2025, the regulation for 2026; docs/blakveite.md 2-3, 07.10.2026)
+  - 708 `bkSeason(y)`
+  - 711 `bkOpen(H)`
+  - 722 `bkDirect(H, len)`
+  - 724 `bkState(H)`
+  - 727 `bkAllow(H, bk, all)`
+  - 732 `bkLanded(H, bk, all)`
+  - 734 `bkNews(H)`
+- **740** cod south of 62° N (Ø10c, steg 68, 11.11.2026; docs/systemer/kvoter-og-regler.md 5.28e). Forskrift 19. desember 2025 nr. 2805 om
+  - 776 `sorOpenId()`
+  - 777 `sorAcc()`
+  - 785 `bycPut(c, sp, kg)`
+  - 786 `sorThs()`
+  - 791 `sorSei()`
+  - 792 `sorSeiOff(kg)`
+  - 795 `bycLost(f, sp)`
+  - 799 `sorCodAboard()`
+  - 802 `sorRoom(k, q, acc)`
+  - 804 `sorAb(k)`
+  - 806 `sorLeft(k)`
+  - 813 `sorConf(byc, codHold, q, acc)`
+  - 822 `sorLanded(q, ok)`
 
 ## `src/js/core/03e-rules.js` (766 linjer)
 
@@ -2351,7 +2351,7 @@ DANISH SEINE (snurrevad), docs/planer/snurrevad.md: SN1 THE RING (steg 278, 22.1
   - 252 `snvAbort(why)`
   - 261 `snvStill(b = S.boat)`
 
-## `src/js/core/09k-market.js` (419 linjer)
+## `src/js/core/09k-market.js` (426 linjer)
 
 Kystmegleren: boat sales between players (B1–B8 in docs/planer/etter-tonys-test.md; Jonas 07.11.2026, V4 A, V5 A, V6 A)
 
@@ -2383,20 +2383,21 @@ Kystmegleren: boat sales between players (B1–B8 in docs/planer/etter-tonys-tes
   - 233 `mbStructSale(v)`
   - 234 `mbStructAdd(v, H)`
   - 237 `mbStruct(src, to, H)`
-- **249** the quota market in the save (KM3 of docs/planer/kvotemarkedet.md; the goods and the rules are core/03i-kvotemarked.js, the server
-  - 253 `kmState()`
-  - 258 `kmKey(src)`
-  - 264 `kmSrcOf(key, item)`
-  - 274 `kmPutWhy(src, H)`
-  - 286 `kmLock(src, r, o, key)`
-  - 293 `kmUnlock(key, lid)`
-  - 303 `mbKm(r, d, k, M)`
-- **347** the ledger (broker_pending): every krone bound, given back or paid, every boat handed over, applied once (S.mkt.mb.done keeps
-  - 351 `mbApply(rows)`
-- **399** delivery (10.2b «Få henne levert»): a skipper from the yard sails a boat of yours that nobody is aboard to the port you choose, for
-  - 403 `mktDelWhy(v, to)`
-  - 404 `mktDeliver(vid, to)`
-  - 410 `mktHour(H)`
+  - 251 `mbTwo(va, vb, H)`
+- **256** the quota market in the save (KM3 of docs/planer/kvotemarkedet.md; the goods and the rules are core/03i-kvotemarked.js, the server
+  - 260 `kmState()`
+  - 265 `kmKey(src)`
+  - 271 `kmSrcOf(key, item)`
+  - 281 `kmPutWhy(src, H)`
+  - 293 `kmLock(src, r, o, key)`
+  - 300 `kmUnlock(key, lid)`
+  - 310 `mbKm(r, d, k, M)`
+- **354** the ledger (broker_pending): every krone bound, given back or paid, every boat handed over, applied once (S.mkt.mb.done keeps
+  - 358 `mbApply(rows)`
+- **406** delivery (10.2b «Få henne levert»): a skipper from the yard sails a boat of yours that nobody is aboard to the port you choose, for
+  - 410 `mktDelWhy(v, to)`
+  - 411 `mktDeliver(vid, to)`
+  - 417 `mktHour(H)`
 
 ## `src/js/core/09l-sponsor.js` (72 linjer)
 
@@ -3661,7 +3662,7 @@ the Regler app (R3 of the rules plan, 05.10.2026): «Her og nå» answers «can 
   - 64 `ruLearn()`
   - 70 `regler()`
 
-## `src/js/ui/phone/04-kvote.js` (180 linjer)
+## `src/js/ui/phone/04-kvote.js` (187 linjer)
 
 the Kvote app: your quotas, the open group's season, the stocks, and the market for rights (core/03d-quota.js)
 
@@ -3669,12 +3670,12 @@ the Kvote app: your quotas, the open group's season, the stocks, and the market 
   - 17 `stMer(key, label, html)`
   - 20 `kvote()`
   - 36 `kvFull(H)`
-  - 61 `kvTi(H, full)`
-  - 72 `kvFullLic(H)`
-  - 95 `kvSor()`
-  - 108 `kvOpen(H)`
-  - 126 `kvStock(H)`
-  - 144 `kvReg(H)`
+  - 63 `kvTi(H, full)`
+  - 74 `kvFullLic(H)`
+  - 102 `kvSor()`
+  - 115 `kvOpen(H)`
+  - 133 `kvStock(H)`
+  - 151 `kvReg(H)`
 
 ## `src/js/ui/phone/04b-kvotemarked.js` (231 linjer)
 
@@ -4203,7 +4204,7 @@ Garderoben: the player changes how his figure looks (Jonas 10.10.2026)
 - **22** the right-hand side: what the current tab offers
 - **64** the little renderer
 
-## `src/js/ui/08-actions.js` (644 linjer)
+## `src/js/ui/08-actions.js` (646 linjer)
 
 actions
 
@@ -4216,31 +4217,31 @@ actions
   - 142 `panelInput(e)`
   - 148 `panelChange(e)`
   - 171 `sell()`
-- **359** modal
-  - 361 `modal(html)`
-  - 370 `boatUnnamed()`
-  - 371 `boatChristen(nm)`
-  - 379 `boatChristenAsk(nm, bad, done)`
-  - 383 `showIntro(namesOnly)`
-- **401** «Mens du var borte» (Jonas 07.10.2026: «en følelse av instant-belønning»)
-  - 411 `awayStart(mins, realMs)`
-  - 416 `awayEnd()`
-  - 417 `showAway(A)`
-- **479** time
-  - 490 `simMin(left)`
-  - 491 `playMinutes(n, away, ms)`
-  - 495 `catchUp(realMs, ms)`
-  - 510 `tick()`
-  - 547 `deliverOrder()`
-- **559** chrome
-  - 560 `applyLang()`
-- **573** screens: full-screen 3D, or the chart plotter for route planning
-  - 574 `setBodyView(v3d)`
-  - 581 `openPlotter()`
-  - 586 `plotSetRender()`
-  - 590 `plotSetOpen(on)`
-  - 606 `camTurnSign(e)`
-  - 636 `kinoUi()`
+- **361** modal
+  - 363 `modal(html)`
+  - 372 `boatUnnamed()`
+  - 373 `boatChristen(nm)`
+  - 381 `boatChristenAsk(nm, bad, done)`
+  - 385 `showIntro(namesOnly)`
+- **403** «Mens du var borte» (Jonas 07.10.2026: «en følelse av instant-belønning»)
+  - 413 `awayStart(mins, realMs)`
+  - 418 `awayEnd()`
+  - 419 `showAway(A)`
+- **481** time
+  - 492 `simMin(left)`
+  - 493 `playMinutes(n, away, ms)`
+  - 497 `catchUp(realMs, ms)`
+  - 512 `tick()`
+  - 549 `deliverOrder()`
+- **561** chrome
+  - 562 `applyLang()`
+- **575** screens: full-screen 3D, or the chart plotter for route planning
+  - 576 `setBodyView(v3d)`
+  - 583 `openPlotter()`
+  - 588 `plotSetRender()`
+  - 592 `plotSetOpen(on)`
+  - 608 `camTurnSign(e)`
+  - 638 `kinoUi()`
 
 ## `src/js/ui/08b-letter.js` (136 linjer)
 

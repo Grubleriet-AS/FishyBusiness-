@@ -36,7 +36,7 @@ async def main():
         a = await pg.evaluate(SETUP + "('Båtsfjord', 1)"); f = a['full'] or ''; yk, ya = a['yk'], a['ya']; t1 = lambda kg, n=1: (('%.' + str(n) + 'f') % (kg / 1000)).replace('.', ',')
         # (the test's own clock stands in 2027: 3 and 2 t, J-254-2026 §§ 22 and 23, written out here; until steg 298 only their ratio was checked)
         check(a['kyst'] and a['add'] == {'kyst': yk, 'alder': ya, 'sum': yk + ya} and a['lim'] == a['base'][0] + yk + ya and [yk, ya] == [3000, 2000], 'Båtsfjord er i kystfiskeordningen: § 21 + årets kystfisketillegg (%s t) + alderstillegg (%s t)' % (t1(yk), t1(ya)), {k: a[k] for k in ('home', 'lim', 'base', 'add')})
-        check(a['first'] and 'Torskekvoten er full' in f and 'Hyse og sei' in f and 'Ny kvote' in f and 'Blad B' in f and 'ikke lov å ha torsk som bifangst' in f and a['btn'],
+        check(a['first'] and 'Torskekvoten er full' in f and 'Hysefritt fiske' in f and 'Seiigjen på kvoten 30,0 t' in f and 'Ny kvote' in f and 'Blad B' in f and 'ikke lov å ha torsk som bifangst' in f and a['btn'],
               'full kvote: kortet «Torskekvoten er full» står øverst i Mine kvoter med hva som er åpent, datoene, blad B og knappen til Marked', f[:400])
         check('Ferskfiskordningen' in f and ('Maksimalkvoten kan bli økt' in f or 'stoppet' in (a['card'] or '')), 'og det sier når ferskfiskordningen starter, og når maksimalkvoten kan bli økt så lenge fisket ikke er stoppet', f[:300])
         c = a['card'] or ''
@@ -75,7 +75,7 @@ async def main():
         check(g['codQ'] == 4000 and g['grp'] == 4000 - yk, 'Båtsfjord, 4 000 kg igjen: bare det under kystfisketillegget går på gruppekvota, resten på ordningens egen avsetning', g)
         # 4. KV2 (steg 171): the closed group's vessel quota full: the same card, with haddock and saithe, the fresh-fish scheme, the new year
         # and the way to Fiskeguiden › Redskap; not with room left, and not for an ocean permit
-        LIC = """((used, ab) => { S.home = 'vangshamn'; S.lic = {id:'h10', hl:HJ.h10.hl, kpk:kpkAt(S.t / 60), since:yearH(S.t / 60), from:'', st:[]}; const q = freshQuota(), H = S.t / 60, lim = codLimitNow(H); q.torsk = Math.round(lim * used);
+        LIC = """((used, ab) => { S.home = 'vangshamn'; S.lic = {id:'h10', hl:HJ.h10.hl, kpk:kpkAt(S.t / 60), since:yearH(S.t / 60), from:'', st:[]}; const q = freshQuota(), H = S.t / 60, lim = licQ(S.lic, H).torsk; q.torsk = Math.round(lim * used);
           S.hold = ab ? [{sp:'torsk', kg:ab, t:S.t, q:1}] : []; PHONE.open('kvote'); PHONE.dact('kvote', 'sub', {s:'mine'}); PHONE.render(); const e = document.querySelector('#kvFull');
           return {acc:access(), lim, full:e ? e.textContent : null, first:!!e && document.querySelector('#phone .ph-c').firstElementChild === e, red:!!document.querySelector('#kvFull [data-pa="open"][data-a="guide"][data-s="red"]'), mkt:!!document.querySelector('#kvFull [data-pa="sub"][data-s="mkt"]')}; })"""
         k = await pg.evaluate(LIC + "(1, 0)"); f = (k['full'] or '').replace(' ', ' ')
@@ -88,8 +88,26 @@ async def main():
         g2 = await pg.evaluate("(() => { const r = {tab:GUIDE.st.tab, txt:(document.querySelector('#phone .gd') || {textContent:''}).textContent.slice(0, 600)}; PHONE.open('kvote'); return r; })()")
         check(g2['tab'] == 'red' and 'Vil du unngå torsk' in g2['txt'], 'knappen åpner Fiskeguiden på fanen Redskap, med «Vil du unngå torsk?»', g2['txt'][:160])
         k2 = await pg.evaluate(LIC + "(0.5, 0)"); k3 = await pg.evaluate(LIC + "(0.98, 0)"); lim = k['lim']
-        k4 = await pg.evaluate("(() => { const q = quotaState(), lim = codLimitNow(S.t / 60); q.torsk = lim - 1000; S.hold = [{sp:'torsk', kg:1200, t:S.t, q:1}]; PHONE.render(); const a = (document.querySelector('#kvFull') || {}).textContent || ''; S.hold = []; return a; })()")
+        k4 = await pg.evaluate("(() => { const q = quotaState(), lim = licQ(S.lic, S.t / 60).torsk; q.torsk = lim - 1000; S.hold = [{sp:'torsk', kg:1200, t:S.t, q:1}]; PHONE.render(); const a = (document.querySelector('#kvFull') || {}).textContent || ''; S.hold = []; return a; })()")
         check(not k2['full'] and not k3['full'] and 'Torsken om bord fyller kvoten' in k4 and 'Torsken om bord fyller fartøykvoten' in k4 and 'brukt opp' not in k4, 'halv kvote og 98 % viser ikke kortet; 1 000 kg igjen og 1 200 kg om bord viser «Torsken om bord fyller kvoten»', [bool(k2['full']), bool(k3['full']), k4[:80]])
+        # (steg 298) «left» on the card is the strip's (rmMeters), and what the card says may be landed over the quota is what the landing takes;
+        # the company's card goes by the same quota
+        ti = await pg.evaluate("""(() => { const H = S.t / 60, q = quotaState(), own = licQ(S.lic, H).torsk, over = codOver(S.lic, H), out = {own, over};
+          const at = (torsk, ab) => { q.torsk = torsk; S.hold = ab ? [{sp:'torsk', cls:1, kg:ab, n:1, hr:0, fresh:100}] : []; PHONE.render(); const a = ((document.querySelector('#kvFull') || {}).textContent || '').split(String.fromCharCode(160)).join(' '), m = rmMeters(H).find(r => r.sp === 'torsk'), C = landConf(H, q, access()); S.hold = [];
+            return {a, left:Math.round(m.left), conf:Math.round(C.codConf)}; };
+          out.near = at(own - 200, 900); out.full = at(own, 0); out.fullAb = at(own, over); out.some = at(own + 500, 0); out.ten = at(own + over, 300);
+          q.torsk = own; PHONE.open('rederi'); PHONE.render(); out.red = ((document.querySelector('#phone') || {}).textContent || '').includes('Torskekvoten er fisket opp'); PHONE.open('kvote'); PHONE.dact('kvote', 'sub', {s:'mine'}); PHONE.render(); return out; })()""")
+        T = lambda v: ('%.1f' % (v / 1000)).replace('.', ',')
+        check(ti['near']['left'] == 200 and 'igjen på kvoten 200 kg' in ti['near']['a'] and ti['near']['conf'] == 0, 'kortet og stripa har samme «igjen»: 200 kg, og 900 kg torsk om bord kan landes på de 10 prosentene', ti['near'])
+        check(ti['full']['left'] == 0 and 'Torskekvoten er full' in ti['full']['a'] and ('inntil %s tonn over kvoten' % T(ti['over'])) in ti['full']['a'] and ti['fullAb']['conf'] == 0, 'kvoten brukt opp: kortet står der og sier hvor mye som kan landes over, og leveringen tar det', [ti['full'], ti['fullAb']['conf']])
+        check(('Fisket over, trekkes neste år0,5 / %s t' % T(ti['over'])) in ti['some']['a'] and ('inntil %s tonn over kvoten' % T(ti['over'] - 500)) in ti['some']['a'], '500 kg over: kortet sier hva som er fisket over og hva som er igjen av de 10 prosentene', ti['some']['a'][:400])
+        check('De 10 prosentene' in ti['ten']['a'] and 'er også brukt' in ti['ten']['a'] and ti['ten']['conf'] == 300, 'de 10 prosentene brukt: kortet sier at mer torsk blir inndratt, og leveringen gjør det', ti['ten'])
+        check(ti['red'], 'Rederi sier «Torskekvoten er fisket opp» når kvoten er fisket, ikke når de 10 prosentene også er det')
+        # the open group in 2027: the saithe has a cap, and the card does not call it free
+        op = await pg.evaluate("""(() => { const t0 = S.t, lic0 = S.lic; S.lic = null; const at = (y, sei) => { S.t = Math.round(hOfDoy(y, 60) * 60); const q = freshQuota(), H = S.t / 60; q.torsk = codLimitNow(H); q.sei = sei; PHONE.render(); return ((document.querySelector('#kvFull') || {}).textContent || '').split(String.fromCharCode(160)).join(' '); };
+          const r = {a26:at(2026, 40000), a27:at(2027, 10000), f27:at(2027, 30000)}; S.t = t0; S.lic = lic0; S.quota = null; freshQuota(); PHONE.render(); return r; })()""")
+        check('Hyse og seifritt fiske' in op['a26'] and 'Hysefritt fiske' in op['a27'] and 'Seiigjen på kvoten 20,0 t' in op['a27'] and 'Seibifangst, inntil 20 % av landingen' in op['f27'] and 'Fisk hyse og andre arter' in op['f27'] and 'Fisk hyse, sei og andre arter' in op['a27'],
+              'åpen gruppe: seien er fri i 2026, og i 2027 sier kortet hva som er igjen av de 30 tonnene, og at den er bifangst etter dem', {k: v[:200] for k, v in op.items()})
         # the bycatch rows against the landing itself: the saithe's maximum used, 1 000 kg saithe in a landing of 2 500 kg: the card says 20 %,
         # and the landing confiscates what is over 20 %; and with the fresh-fish scheme on (1 August) the card says what goes outside the quota
         by = await pg.evaluate("""(() => { const H = S.t / 60, q = quotaState(), LQ = licQ(S.lic, H); q.torsk = codLimitNow(H); q.sei = LQ.sei[0]; PHONE.render(); const a = (document.querySelector('#kvFull') || {}).textContent || '';

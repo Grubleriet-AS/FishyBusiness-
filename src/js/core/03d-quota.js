@@ -480,14 +480,17 @@ const COD_FLEX = 0.1;
 const codFlexHas = l => !!l && !!(HAVREG[l.id] || HJ[l.id]);
 // her own vessel quota (kg) in the year of H: without a cooperation partner's, and without the kilos she has lent
 const codOwn = (l, H) => HAVREG[l.id] ? havQ(l, H).torsk : licQ({...l, coop:null}, H).torsk;
+// the kilos of her own quota that are gone with a loan (l.lent) at the end of year y: what was fished on it when it is over, all of it while it
+// runs (the last landings may not have been heard of), nothing of an offer nobody took
+const lentGone = (l, y) => { const t = l.lent; return !t || t.y !== y ? 0 : t.end ? t.used || 0 : t.taken ? t.q || 0 : 0; };
 // the turn of the year for one vessel: her permit l and her landings q of the year before y. Once a year (l.flex.y), and before last year's
 // cooperation, loan and run-out structure quotas are cleared (quotaNewYear). What went on the partner's quota (coopDone) is not hers
 function codFlexTurn(l, q, y){
   if (!codFlexHas(l) || !q || !(q.y < y)) return 0;
   // (year by year: a boat that has lain still since has landed nothing in the years between)
   let kg = 0; for (let k = Math.max(q.y, l.flex ? l.flex.y : 0, y - 4) + 1; k <= y; k++){ const r = q.y === k - 1 ? q : {y:k - 1, torsk:0, coopT:0}, H1 = hOfDoy(r.y, 200);
-    const base = codOwn(l, H1), had = l.flex && l.flex.y === r.y ? l.flex.kg : 0, lim = Math.round(COD_FLEX * base);
-    kg = Math.round(clamp(base + had - ((r.torsk || 0) - coopDone(l, H1, r)), -lim, lim)); l.flex = {y:k, kg}; }
+    const base = codOwn(l.lent ? {...l, lent:null} : l, H1), had = l.flex && l.flex.y === r.y ? l.flex.kg : 0, lim = Math.round(COD_FLEX * base);
+    kg = Math.round(clamp(base + had - lentGone(l, r.y) - ((r.torsk || 0) - coopDone(l, H1, r)), -lim, lim)); l.flex = {y:k, kg}; }
   return kg;
 }
 // ... with a line in the log (quotaState for the boat in use; l and nm: another of the company's)
@@ -501,6 +504,9 @@ function codFlexOf(l, q, y){ if (!l) return null; const c = {...l}; if (HJ[c.id]
 // what came over from last year (kg, + unused or - overfished), and how far over she may go this year against the next
 const codCarry = (l, H) => codFlexHas(l) && l.flex && l.flex.y === yearH(H) ? l.flex.kg : 0;
 const codOver = (l, H) => codFlexHas(l) ? Math.round(COD_FLEX * codOwn(l, H)) : 0;
+// the year's cod quota as it is shown: codLimitNow without the 10 % against the next year. «Left» and «full» are of this one everywhere
+// (rmMeters, the cards, the company's page), and the 10 % stands beside it
+const codQuotaNow = H => codLimitNow(H) - (S.lic ? codOver(S.lic, H) : 0);
 // the cod she may land this year beside her vessel quota (kg)
 function codFlex(H){ const l = S.lic; return codCarry(l, H) + codOver(l, H); }
 // how much of the year's landed cod is on the 10 % against the next year, kg, and the Directorate's word the first time some is

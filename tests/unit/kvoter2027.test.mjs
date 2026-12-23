@@ -95,6 +95,24 @@ export default function (t){
     t.near(K.baitFromHold('sild', 1000), 1000, 0.01, '1 t sild til agn'); t.near(K.baitFromHold('makrell', 400), 400, 0.01, 'og 400 kg makrell'); t.near((q.makrell || 0) - mak0, 400, 0.01, 'makrellen teller på makrellkvoten');
     t.near(K.sorThs().sei, 1000, 0.01, 'seien fra sør er fortsatt 1 t'); t.ok(!landConf(S.t / 60, q, 'open').confBy.sei, 'og ingenting av den inndras');
     S.t = Hy(2026) * 60; S.quota = null; S.boat.byc = {}; t.eq(K.baitOwnRoom('sei'), Infinity, 'i 2026 er seien fri i åpen gruppe'); if (f0 === undefined) delete globalThis.fmt; else globalThis.fmt = f0; }
+  // ---- what the fresh check of the whole step found (23.12.2026)
+  // the quota as it is shown («igjen», «full») is without the 10 % against the next year, everywhere: codQuotaNow is the meters' own limit
+  { const S = mk(2027); boat(S, 'kyst15'); S.lic = L('h14'); const H = S.t / 60, q = quotaState(); q.torsk = 37000; S.boat.byc = {}; S.hold = [fish('torsk', 3900)];
+    const r = rmMeters(H).find(x => x.sp === 'torsk'); t.eq([Math.round(r.left), Math.round(K.codQuotaNow(H) - q.torsk)], [197, 197], 'stripa og kortet har samme «igjen»'); t.near(codLimitNow(H) - K.codQuotaNow(H), 3720, 1, 'de 10 prosentene står utenfor');
+    S.lic = null; S.tripOwner = true; t.eq(K.codQuotaNow(H), codLimitNow(H), 'åpen gruppe har ingen 10 %'); }
+  // the special scheme under 11 m: what the boat that is given up fished over last year, and what she has landed this year, follow her quota
+  { const S = mk(2027, 20), y = 2027; boat(S, 'sjark'); const va = S.fleet.find(v => v.id === S.cur); S.lic = L('h10'); S.quota = {...K.freshQuota(), y, torsk:1000, hyse:10, sei:20};
+    const vb = newVesselObj('sjark', port); S.fleet.push(vb); withVessel(vb, () => { S.lic = L('h9', {flex:{y, kg:-1826}}); S.quota = {...K.freshQuota(), y, torsk:5000, hyse:300, sei:40}; });
+    const H = S.t / 60, a0 = codLimitNow(H); K.mbTwo(va, vb, H); const l = vget(va, 'lic'), q = vget(va, 'quota');
+    t.eq([l.two, l.flex && l.flex.kg], ['h9', -1826], 'trekket fra i fjor følger kvoten'); t.eq([q.torsk, q.hyse, q.sei], [6000, 310, 60], 'og det som er landet på den i år');
+    t.near(codLimitNow(H), 18298 + 16916 - 1826 + 0.1 * (18298 + 16916), 3, 'grensa er de to kvotene, trekket og 10 % av dem', a0); }
+  { const S = mk(2027, 20), y = 2027; boat(S, 'sjark'); const va = S.fleet.find(v => v.id === S.cur); S.lic = L('h10', {flex:{y, kg:500}}); S.quota = {...K.freshQuota(), y, torsk:0};
+    const vb = newVesselObj('sjark', port); S.fleet.push(vb); withVessel(vb, () => { S.lic = L('h9'); S.quota = {...K.freshQuota(), y:2026, torsk:licQ(L('h9'), Hy(2026, 200)).torsk + 700, hyse:9000, sei:9000}; });
+    K.mbTwo(va, vb, S.t / 60); t.near(vget(va, 'lic').flex.kg, 500 - 700, 2, 'en båt som ikke er brukt i år: årsskiftet regnes før kvotene legges sammen'); t.eq([vget(va, 'quota').torsk, vget(va, 'quota').hyse], [0, 0], 'og fjorårets landinger følger ikke med'); }
+  // a loan at the turn of the year: 10 % of the whole vessel quota, and of an offer nobody took nothing is gone
+  { const S = mk(2026), full = licQ(L('h10'), Hy(2026, 200)).torsk, f = lent => { const l = L('h10', lent ? {lent:{y:2026, q:13000, ...lent}} : {}); return K.codFlexTurn(l, {y:2026, torsk:5000}, 2027); }, lim = Math.round(0.1 * full);
+    t.eq(f(null), lim, 'uten utlån: 10 % av kvoten følger med'); t.eq(f({srv:null, used:0}), lim, 'et tilbud ingen tok: det samme'); t.eq(f({srv:3, used:0, taken:true, end:true}), lim, 'et avsluttet lån ingen fisket på: det samme');
+    t.near(f({srv:3, used:13000, taken:true, end:true}), full - 18000, 2, 'et avsluttet lån som er fisket: det som er igjen'); t.near(f({srv:3, used:200, taken:true}), full - 18000, 2, 'et lån som løper: alt regnes som fisket, for de siste landingene kan mangle'); }
   // fish that is lost from the hold goes off the south's count too, so fish from the north does not take its place there (Codex, 23.12.2026)
   { const f0 = globalThis.fmt; globalThis.fmt = String; const S = mk(2027); boat(S, 'trebat'); S.lic = null; S.tripOwner = true; S.crew = []; const q = quotaState(); q.sei = 30000; S.boat.status = 'sailing'; S.boat.port = null; delete S.tut;
     const m0 = K.get('mobRisk'), r0 = Math.random; S.hold = [fish('sei', 1000), fish('torsk', 200)]; S.boat.byc = {nsjo:{kg:1200, cod:200, hyse:0, sei:1000}};

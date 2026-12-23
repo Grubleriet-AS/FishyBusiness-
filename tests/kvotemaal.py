@@ -32,11 +32,11 @@ HOME = """(() => { S.boat.status = 'idle'; S.boat.port = null; const lim = codLi
 # (steg 298) 2027 as adopted: the landing on a vessel quota, on the 10 % over it, on a cooperation partner's, and the open group's cap on saithe
 Y27 = """(() => { TAB.held = true; S.t = hOfDoy(2027, 100) * 60; const b = S.boat, P = PORTS.find(q => q.mottak && q.pier !== false && portWhy(q, 'kyst15') == null); S.crew = []; S.ops = S.ops || {};
   const land = (type, lic, q0, hold, byc) => { b.type = type; applyVessel(); b.status = 'port'; b.port = P.id; b.pos = {...P.p}; b.byc = byc || {}; S.tripOwner = true; S.lic = lic; const q = freshQuota(); Object.assign(q, {conf:0}, q0); const n = S.msgs.length;
-    S.hold = hold.map(([sp, kg]) => ({sp, kg, fresh:90, bled:true, iced:true, cls:SPECIES[sp].ref, hook:true})); sell(); const r = {torsk:Math.round(q.torsk), sei:Math.round(q.sei), hyse:Math.round(q.hyse), coopT:q.coopT == null ? null : Math.round(q.coopT), sed:(S.lastSale.qcod || []).slice(0, 2), conf:Math.round(q.conf || 0), msg:S.msgs.slice(n).filter(m => /trekkes fra kvoten i 2028/.test(m.no)).map(m => m.no)};
+    S.hold = hold.map(([sp, kg]) => ({sp, kg, fresh:90, bled:true, iced:true, cls:SPECIES[sp].ref, hook:true})); sell(); const r = {torsk:Math.round(q.torsk), sei:Math.round(q.sei), hyse:Math.round(q.hyse), coopT:q.coopT == null ? null : Math.round(q.coopT), sed:(S.lastSale.qcod || []).slice(0, 2), conf:Math.round(q.conf || 0), msg:S.msgs.slice(n).filter(m => /trekkes fra kvoten i 2028/.test(m.no)).map(m => m.no), tatt:S.msgs.slice(n).filter(m => /inndratt/.test(m.no)).map(m => [m.no, m.en])};
     PHONE.open('kvote'); PHONE.dact('kvote', 'sub', {s:'mine'}); document.querySelectorAll('#phone details').forEach(d => d.open = true); r.kort = document.getElementById('phone').innerText.replace(/\\s+/g, ' '); PHONE.show(false); return r; };
   const h14 = () => ({id:'h14', hl:HJ.h14.hl, since:2024, st:[]}), h9 = () => ({id:'h9', hl:HJ.h9.hl, since:2024, st:[], coop:{y:2027, id:'h8', name:'Test', crew:-1}});
   return {over:land('kyst15', h14(), {torsk:36000}, [['torsk', 3000]]), over2:land('kyst15', h14(), {torsk:38000, coopT:0}, [['torsk', 1000]]), tak:land('kyst15', h14(), {torsk:40500, coopT:0}, [['torsk', 1000]]),
-    coop:land('trebat', h9(), {torsk:16500}, [['torsk', 1000]]), sei:land('trebat', null, {sei:29000}, [['sei', 5000], ['lange', 1000]]), sor:land('trebat', null, {sei:29000}, [['sei', 5000], ['lange', 1000]], {nsjo:{kg:6000, cod:0}})}; })()"""
+    coop:land('trebat', h9(), {torsk:16500}, [['torsk', 1000]]), sei:land('trebat', null, {sei:29000}, [['sei', 5000], ['lange', 1000]]), begge:land('trebat', null, {sei:29000, torsk:90000}, [['sei', 5000], ['torsk', 800]]), sor:land('trebat', null, {sei:29000}, [['sei', 5000], ['lange', 1000]], {nsjo:{kg:6000, cod:0}})}; })()"""
 TUT = """(() => { S.tut = {v:2, i:5}; const lim = codLimitNow(S.t / 60); quotaState().torsk = lim; S.hold = [{sp:'torsk', kg:500, fresh:90, bled:true, iced:true, cls:1, hook:true}]; const n0 = S.log.length; S.boat.status = 'fishing'; const R = {tut:typeof tutOn === 'function' && tutOn()}; S.tut = 0; return R; })()"""
 
 
@@ -97,6 +97,9 @@ async def main():
                 check(r['tak']['torsk'] == 40917 and r['tak']['conf'] == 583, '2027: over the 10 % too: the rest is confiscated', v['tak'])
                 check(r['coop']['torsk'] == 17500 and r['coop']['coopT'] == 584 and not r['coop']['msg'], '2027: a cooperation: her own quota first, then 584 kg on the partner\'s, nothing off next year', v['coop'])
                 check(r['sei']['sei'] == 30200 and r['sei']['conf'] == 3800 and 'taket i år 30 t' in r['sei']['kort'], '2027: the open group\'s 30 t of saithe: 20 % of the landing after the cap, the rest confiscated, and Kvote says the cap', v['sei'])
+                t1, t2 = r['sei']['tatt'], r['begge']['tatt']
+                check(len(t1) == 1 and '30 tonnene sei' in t1[0][0] and '3800 kg sei er inndratt' in t1[0][0] and '30 t of saithe' in t1[0][1] and 'torskekvote' not in t1[0][0] and not r['sor']['tatt'], '2027: the sales organisation says which saithe was confiscated and why, once', t1)
+                check(len(t2) == 1 and 'kg sei er inndratt' in t2[0][0] and 'torskekvote igjen for 800 kg torsk' in t2[0][0] and '800 kg of cod' in t2[0][1], '2027: and the cod over the quota in the same message', t2)
                 check(r['sor']['sei'] == 29000 and r['sor']['conf'] == 0, '2027: saithe from south of 62° N is on no cap', v['sor'])
             await pg.close()
         print('errors:', errs[:5]); await br.close()

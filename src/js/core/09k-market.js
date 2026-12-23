@@ -246,6 +246,13 @@ function mbStruct(src, to, H){
   const why = mbQuickSell(sv.id); if (why) return {err:why, kf};   // (checked above: not reached)
   return {ok:true, kf, kr:kr0, item};
 }
+// the special scheme under 11 m (twoOK; the button is ui/phone/14-act.js 'two'): the boat va fishes vb's quota beside her own, and vb gives up
+// her right. What was fished on it this year is counted on va, and the 10 % on the cod between the years goes along (steg 298), as in mbStruct
+function mbTwo(va, vb, H){
+  const y = yearH(H == null ? S.t / 60 : H), la = vget(va, 'lic'), lb = vget(vb, 'lic'), qb = vget(vb, 'quota'), fb = codFlexOf(lb, qb, y), on = qb && qb.y === y ? qb : {};
+  withVessel(va, () => { const q = quotaState(); for (const sp of ['torsk', 'hyse', 'sei']) q[sp] = (q[sp] || 0) + (on[sp] || 0); });   // (quotaState first: her own turn of the year is with her own quota)
+  la.two = lb.id; licExtra(la); if (fb) la.flex = {y, kg:fb.kg + (la.flex && la.flex.y === y ? la.flex.kg : 0)};
+}
 // ---- the quota market in the save (KM3 of docs/planer/kvotemarkedet.md; the goods and the rules are core/03i-kvotemarked.js, the server
 // supabase/migrations/20261108230000_kvotemarked.sql, the calls ui/10t-kvotemarked.js, the pages ui/phone/04b-kvotemarked.js) ----
 // S.mkt.km = {to:{listing:{vid, how, t}} the boat the buyer chose when he bid, out:{key:{lid, until, kind, id, start, buynow, hours, value}}
