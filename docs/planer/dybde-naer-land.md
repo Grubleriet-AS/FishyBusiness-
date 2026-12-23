@@ -135,6 +135,15 @@ Spillets egne båtplasser, dybden ved sjøkartnull uten bassenget foran kaia (`u
 
 Rutene for samme sted er ikke alltid like i to vinduer: i 29 av parene er rundt 0,3 % av rutene ulike, som regel noen desimeter, på det meste 1,4 m på en fjære. Strandteksturen i 3D tegnet vinduene over hverandre, så det siste vant, og den kunne vise vann der dybden sa tørr grunn (Codex' andre funn). Den har nå samme rute som leseren (`sjoCells`): i Båtsfjord 48 ruter feil før, 0 etter, målt i 124 000 ruter ved hver av sju havner i `tests/dybde2test.py`. Står en rute like langt fra to vinduer, tas alltid det samme, også i bakgrunnstråden. Det koster 12–20 ms når teksturen lages på nytt der to vinduer overlapper (prosessoren strupet 4×), ellers ingenting.
 
+### Det som tørrfaller, er vann, ikke land
+
+Med laget på kan en dybde være under null: vann som tørker ved laveste lavvann. Før var alt vann minst 0,8 m, så flere steder brukte «under null» som merke for land. Codex' tredje funn var ett av dem, og etter det er alle som leser dybden, gått gjennom for det samme (23.12.2026):
+
+- **Autonavs felt der flisa bygges fra et rutenett** i stedet for dybdelagets celler: en fjære på −1,4 m ble 0,8 m vann. Feltet leser nå vinduet i hver rute også der. Målt ved sju havner, med rutenettet tvunget: opptil 9,4 m feil før, høyst 0,05 m etter (feltets eget trinn). Med kartet som er inne nå, går ingen flis den veien: 0 av 1 529 fliser i 74 av de 370 vinduene. Tabellen under er derfor den samme.
+- **Dønningen ved land i 3D** (`shoalCell`, `14-sea.js`): fjæra ble regnet som strandlinje, så bølgene stoppet i ytterkanten av den. Nå er den vann på 0 m.
+- **To tall på skjermen** (dybden i ekkoloddpanelet og i settelinja) kunne bli negative. De viser 0.
+- Resten sammenligner med en minstedybde og tåler det. Ett sted gjenstår: `s.depth` på satt redskap (`finishSet` og flyttingen i `10-gear.js`) avrundes uten bunn på 0. Fila eies av PR #959 og #986, så den er skrevet inn i startmeldingen for steg 289.
+
 ### Autonav 2.0 med de ekte dybdene
 
 Lista i `tools/autonav/strekninger.json`, med søket kortet ned likt i begge (høyst 1,5 millioner steg og fire forsøk; derfor er tallene bare til å sammenligne av og på, og det er flere uten vei enn i `autonav-2-0.md`). Bare veien er regnet, ingen båt har seilt den:

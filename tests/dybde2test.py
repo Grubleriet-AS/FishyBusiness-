@@ -1,5 +1,5 @@
 # The chart's own depths round the harbours, the same for all who ask (DY2, steg 288, 23.12.2026; docs/planer/dybde-naer-land.md):
-#   1. With the try-out #dybde2 depthF, depthNav, Autonav's farbDepth, its field (worked out in the worker) and the 3D view's ground (terrH,
+#   1. With the try-out #dybde2 depthF, depthNav, Autonav's farbDepth, its field (worked out in the worker, both ways a tile can be gathered) and the 3D view's ground (terrH,
 #      the renderer in a closure of its own over the same map, no picture drawn) give the same depth at the same place, at most 0.3 m
 #      apart: 250 points of water at each of seven harbours in the south, the middle and the north, and the window's edge without a step.
 #      The shore texture has it too, cell by cell, where two windows lie over each other as well.
@@ -14,7 +14,7 @@ PLACES = [('Egersund', 225065, 1535575), ('Lindesnes', 287340, 1589740), ('Åles
 
 # the renderer's ground read without a picture: the built page's own G3, in a closure of its own, with the ground's packs taken as in
 GROUND = r"""() => { const src = Array.from(document.scripts, s => s.textContent).find(s => s.includes('const G3 = (() => {') && s.includes('function terrRaw(')), a = src.indexOf('const G3 = (() => {'), b = src.indexOf('\n})();', a);
-  return src.slice(a, b).replace('function terrRaw(', "window.T3 = {at:async (x, z) => { HG = true; gl = gl || new Proxy({}, {get:() => () => ({})}); bv.x = x; bv.z = z; await Promise.all(mapPacksIn('view', x / 1000 - 1.2, z / 1000 - 1.2, x / 1000 + 1.2, z / 1000 + 1.2).map(mapLoad)); SITEK = ''; SITES = null; }, h:terrH, lm:(...a) => lmSjo(...a)};\n  function terrRaw(") + "\n})();"; }"""
+  return src.slice(a, b).replace('function terrRaw(', "window.T3 = {at:async (x, z) => { HG = true; gl = gl || new Proxy({}, {get:() => () => ({})}); bv.x = x; bv.z = z; await Promise.all(mapPacksIn('view', x / 1000 - 1.2, z / 1000 - 1.2, x / 1000 + 1.2, z / 1000 + 1.2).map(mapLoad)); SITEK = ''; SITES = null; }, h:terrH, lm:(...a) => lmSjo(...a), shoal:(n, f) => { const J = {S2:n, st:5, dat:new Uint8Array(n * n * 4)}; shoalPrep(J); for (let k = 0; k < n * n; k++) shoalCell(J, k, ...f(k % n)); while (!shoalSweep(J, 0)); return Array.from(J.T.slice(0, n)); }};\n  function terrRaw(") + "\n})();"; }"""
 
 MEASURE = r"""async ([X, Z, on]) => {
   const p0 = {x:X / 1000, y:Z / 1000}, sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -38,12 +38,14 @@ MEASURE = r"""async ([X, Z, on]) => {
     else { R.dG = Math.max(R.dG, Math.abs(g - d)); if (Math.abs(g - d) > 0.3) R.over.push(['3D', Math.round(x), Math.round(z), +d.toFixed(2), +g.toFixed(2)]); }
     R.dN = Math.max(R.dN, Math.abs(n - d)); R.dA = Math.max(R.dA, Math.abs(a - d)); if (Math.abs(n - d) > 0.3 || Math.abs(a - d) > 0.3) R.over.push(['sim', Math.round(x), Math.round(z), +d.toFixed(2), +n.toFixed(2), +a.toFixed(2)]); }
   // Autonav's field in the worker, the tile over the harbour's middle: a cell has the least water at its own middle and its eight neighbours'
-  { const c = 2, F2 = FARB.F, T = F2.N * c, fx = Math.floor(X / T), fz = Math.floor(Z / T); let ok = false; for (let k = 0; k < 6 && !ok; k++) ok = await farbFieldNeed(fx * T + 1, fz * T + 1, (fx + 1) * T - 1, (fz + 1) * T - 1, c);
+  // (and once more off the lattice, `lat`: where a tile has no coast, no depth block or lies at the depth layer's edge, farbFieldJob)
+  const field = async lat => { FARB.F.lattice = lat; FARB.F.fld.clear(); const c = 2, F2 = FARB.F, T = F2.N * c, fx = Math.floor(X / T), fz = Math.floor(Z / T); let ok = false; for (let k = 0; k < 6 && !ok; k++) ok = await farbFieldNeed(fx * T + 1, fz * T + 1, (fx + 1) * T - 1, (fz + 1) * T - 1, c);
     const Y = farbFieldTile(c, fx, fz); let h = 2166136261, w = 0, m = 0, dry = 0; if (Y && Y.z) for (let k = 0; k < Y.z.length; k++) h = Math.imul(h ^ Y.z[k], 16777619) >>> 0;
     if (Y && Y.z) for (let q = 0; q < 400; q++){ const i = 1 + Math.floor(rnd() * (F2.N - 2)), j = 1 + Math.floor(rnd() * (F2.N - 2)); let v = Infinity, lay = true;
       for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++){ const x = (fx * F2.N + i + a + 0.5) * c, z = (fz * F2.N + j + b + 0.5) * c; if (on){ const f = fine(x, z); if (!f || f.b > 0) lay = false; } if (isLand({x:x / 1000, y:z / 1000})) lay = false; v = Math.min(v, farbDepth(x, z)); }
       if (!lay || (Y.m && Y.m[j * F2.N + i] !== 255)) continue; m++; const got = Y.z[j * F2.N + i] / F2.zs, want = Math.max(0, Math.min(12.7, v)); if (v <= 0) dry++; w = Math.max(w, Math.abs(got - want)); }
-    R.field = {built:!!(Y && Y.z), n:m, worst:+w.toFixed(3), dry, sum:h, here:!(FARB.F.worker)}; }
+    return {built:!!(Y && Y.z), n:m, worst:+w.toFixed(3), dry, sum:h, here:!(FARB.F.worker)}; };
+  R.field = await field(false); if (on){ R.lat = await field(true); FARB.F.lattice = false; FARB.F.fld.clear(); }
   // over the window's edge, half a metre at a time, in the four readers: the greatest step beside what the bed itself has
   if (on){ let big = 0, n = 0; const lines = [[X - 850, Z, 1, 0], [X + 850, Z, 1, 0], [X, Z - 850, 0, 1], [X, Z + 850, 0, 1]];
     for (const [x0, z0, ux, uz] of lines) for (const off of [-300, 0, 300]){ let last = null; for (let q = -65; q <= 65; q += 0.5){ const x = x0 + ux * q + uz * off, z = z0 + uz * q + ux * off, f = fine(x, z), b = f ? f.b : 1; if (last !== null){ big = Math.max(big, Math.abs(b - last)); n++; } last = b; } }
@@ -58,6 +60,8 @@ MEASURE = r"""async ([X, Z, on]) => {
       let by = 0; for (let q = -1; q <= 1; q++) for (let p = -1; p <= 1; p++){ const u = V[(j + q) * n + i + p]; if (u === u) by = Math.max(by, Math.abs(u - v)); }
       m++; if (W.filter(q => a >= q.i0 && b >= q.j0 && a < q.i0 + q.nx && b < q.j0 + q.nz).length > 1) two++; const over = d - by / 8; w = Math.max(w, over); if (over > 0.05 || D[k + 3] < 250) bad++; }
     R.shore = {n:m, two, worst:+w.toFixed(3), bad}; }
+  // the sea by the shore (14-sea.js): the swell's travel time from the land over a flat that dries, which is water there too
+  if (on) R.shoal = T3.shoal(8, i => i < 2 ? [true, 0] : [false, i < 6 ? -1.4 : 5]).map(v => +v.toFixed(1));
   R.fetched = MAPD.packs.filter(pk => pk.kind === 'sjo' && pk.buf).length; R.kB = Math.round(MAPD.packs.filter(pk => pk.kind === 'sjo' && pk.buf).reduce((q, pk) => q + pk.bytes, 0) / 1000);
   for (const k of ['dN', 'dA', 'dG']) R[k] = +R[k].toFixed(4); R.nOver = R.over.length; R.over = R.over.slice(0, 6); return R; }"""
 
@@ -86,8 +90,10 @@ async def main():
         check(all(r['dA'] <= 1e-6 for r in on.values()), 'på: farbDepth er depthF, ingen antatt fjære (' + ', '.join(str(r['dA']) for r in on.values()) + ')')
         check(all(r['dG'] <= 0.3 for r in on.values()), 'på: bunnen i 3D høyst 0,3 m fra depthF (' + ', '.join(str(r['dG']) for r in on.values()) + '; ' + str(sum(r['built'] for r in on.values())) + ' punkter inntil et anlegg er ikke med)')
         check(all(r['field']['built'] and r['field']['n'] > 50 and r['field']['worst'] <= 0.051 for r in on.values()), 'på: bakgrunnstråden har samme dybde (' + ', '.join(f"{r['field']['n']}: {r['field']['worst']}" for r in on.values()) + ')')
+        check(all(r['lat']['built'] and r['lat']['n'] > 50 and r['lat']['worst'] <= 0.051 for r in on.values()) and any(r['lat']['dry'] for r in on.values()), 'på: og der flisa bygges fra et rutenett i stedet for dybdelagets celler (' + ', '.join(f"{r['lat']['n']}: {r['lat']['worst']}, {r['lat']['dry']} tørre" for r in on.values()) + ')')
         check(all(r['edgeStep'] <= 0.021 for r in on.values()), 'på: over kanten av vinduet går laget jevnt ut, høyst 2 prosent per halvmeter (' + ', '.join(str(r['edgeStep']) for r in on.values()) + ')')
         check(all(r['shore']['n'] > 50000 and not r['shore']['bad'] for r in on.values()) and any(r['shore']['two'] > 10000 for r in on.values()), 'på: strandteksturen i 3D har samme dybde som leseren, også under to vinduer (' + ', '.join(f"{r['shore']['n']} ruter, {r['shore']['two']} under to: {r['shore']['worst']} m, {r['shore']['bad']} feil" for r in on.values()) + ')')
+        check(all(r['shoal'][:2] == [0, 0] and all(a < b for a, b in zip(r['shoal'][1:], r['shoal'][2:])) for r in on.values()), 'på: dønningen kommer inn over det som tørker, det er ikke land (' + ' '.join(str(v) for v in r['shoal']) + ' s)')
         check(all(on[k]['F'] != off[k]['F'] for k in on), 'på: dybden er en annen enn uten')
         check(any(r['dry'] for r in on.values()), 'på: noe av det tørker ved laveste lavvann, og leserne er enige om det')
         check(0 < len(set(got)) <= 7 * 6, f'på: bare vinduene i nærheten er hentet ({len(set(got))} av 370)')

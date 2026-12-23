@@ -3042,7 +3042,7 @@ THE CATCH: WHERE THE PLAYERS' BOATS TOUCH WHAT IS NOT CLEAN WATER (the autonav r
   - 167 `slamRate(b = S.boat, H = S.t / 60, hard = 1)`
   - 199 `slamMinute()`
 
-## `src/js/core/17-farbar.js` (848 linjer)
+## `src/js/core/17-farbar.js` (852 linjer)
 
 FARBARHETSKARTET: ONE TRUTH ABOUT WHAT A BOAT CAN SAIL OVER AND UNDER (Autonav 2.0 F1, steg 141, 23.11.2026)
 
@@ -3110,11 +3110,11 @@ FARBARHETSKARTET: ONE TRUTH ABOUT WHAT A BOAT CAN SAIL OVER AND UNDER (Autonav 2
   - 570 `farbSweep(p0, p1, boat, H, opt)`
 - **611** THE FIELD: THE DISTANCE AND THE DEPTH ON A GRID, WORKED OUT IN A WORKER
   - 629 `farbFieldBuild(J)`
-  - 743 `farbSegOutParts(PK, ax, az, bx, bz)`
-  - 821 `farbFieldWorker()`
-  - 829 `farbFieldTile(cell, fx, fz)`
-  - 832 `farbFieldNeed(x0, z0, x1, z1, cell = 2, opt)`
-  - 846 `farbFieldAt(x, z, cell = 2)`
+  - 742 `farbSegOutParts(PK, ax, az, bx, bz)`
+  - 825 `farbFieldWorker()`
+  - 833 `farbFieldTile(cell, fx, fz)`
+  - 836 `farbFieldNeed(x0, z0, x1, z1, cell = 2, opt)`
+  - 850 `farbFieldAt(x, z, cell = 2)`
 
 ## `src/js/core/17b-bane.js` (169 linjer)
 
@@ -5615,7 +5615,7 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 825 `peerFlagTex(n)`
   - 837 `drawPeerFlags(kit, VP, t, H)`
 
-## `src/js/view3d/14-sea.js` (882 linjer)
+## `src/js/view3d/14-sea.js` (883 linjer)
 
 ---------- sea ----------
 
@@ -5656,29 +5656,29 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 675 `brvSet(u)`
 - **707** the sea by the shore (Fysikk 4, F4, 09.11.2026)
   - 722 `shoalPrep(J)`
-  - 723 `shoalCell(J, k, land, dd)`
-  - 727 `shoalSweep(J, end)`
-  - 741 `shoalPut(J)`
-  - 747 `shTex(u, v, out)`
-  - 754 `shoalAt(x, z)`
-  - 768 `shW(c, SH, out)`
-  - 774 `surfK(h)`
-  - 776 `surfStep(t)`
-  - 782 `shoalBind(u, t)`
-- **790** the sea state over the near terrain and the whole map
-  - 797 `ssLevel(n, unit)`
-  - 799 `ssRect(L)`
-  - 800 `ssWork(L, until)`
-  - 823 `ssStep(rdt)`
-  - 825 `ssBlend(L)`
-  - 827 `ssTex(L, x, z, out)`
-  - 834 `ssAt(x, z)`
-  - 844 `seaQ(S, ren)`
-  - 847 `seaDisp(x, z, t, S, fade, SH)`
-  - 871 `seaFade(x, z)`
-  - 872 `seaH(x, z, t)`
-  - 878 `seaHFast(x, z, t)`
-  - 880 `shoalHere(x, z)`
+  - 724 `shoalCell(J, k, land, dd)`
+  - 728 `shoalSweep(J, end)`
+  - 742 `shoalPut(J)`
+  - 748 `shTex(u, v, out)`
+  - 755 `shoalAt(x, z)`
+  - 769 `shW(c, SH, out)`
+  - 775 `surfK(h)`
+  - 777 `surfStep(t)`
+  - 783 `shoalBind(u, t)`
+- **791** the sea state over the near terrain and the whole map
+  - 798 `ssLevel(n, unit)`
+  - 800 `ssRect(L)`
+  - 801 `ssWork(L, until)`
+  - 824 `ssStep(rdt)`
+  - 826 `ssBlend(L)`
+  - 828 `ssTex(L, x, z, out)`
+  - 835 `ssAt(x, z)`
+  - 845 `seaQ(S, ren)`
+  - 848 `seaDisp(x, z, t, S, fade, SH)`
+  - 872 `seaFade(x, z)`
+  - 873 `seaH(x, z, t)`
+  - 879 `seaHFast(x, z, t)`
+  - 881 `shoalHere(x, z)`
 
 ## `src/js/view3d/14b-fft.js` (271 linjer)
 

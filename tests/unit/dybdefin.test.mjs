@@ -102,6 +102,17 @@ export default function (t){
       const cut = K.sjoCut(0, 1000, 500, 1500), o = {a:0, b:1, c:0, k:0}; let worst = 0, nIn = 0;
       for (let x = 101; x < 500; x += 7) for (let z = 1; z < 500; z += 11){ const f = K.depthFineM(x, 1000 + z), v = f ? K.sjoMix(f, 2) : 2, w = K.sjoRead(cut, x, z, o) ? K.sjoMix(o, 2) : 2; worst = Math.max(worst, Math.abs(v - w)); if (f) nIn++; }
       t.ok(nIn > 1000 && worst < 1e-9, 'utsnittet til bakgrunnstråden gir samme dybde som leseren (' + nIn + ' punkter, største forskjell ' + worst + ')');
+      // and the field itself where the tile is gathered on a lattice and not from the depth layer's cells (no coast in it, no depth block, or
+      // the layer's edge; Codex' third check of PR #978): 60 x 60 cells of 2 m from 90, 500 over the flat that dries and the 3 m beyond, 2 m
+      // without the layer. What dries was land there, and the field had 0.8 m over the whole flat
+      { const lat = (v, dg) => ({n:7, step:20, v:new Float32Array(49).fill(v), dg}), dg = o => Object.assign({un:new Float32Array(0), st:new Float32Array(0), hb:new Float32Array(0), site:{a:12, w:14, slope:0.5, max:16, want:3.5}, harb:HD}, o || {});
+        const F0 = K.get('FARB'), job = (x0, z0, dep) => ({N:60, cell:2, cap:60, q:0.25, zs:20, deck:8, shore:F0.shore, molo:F0.molo, zc:0, fw:K.sjoCut(x0, z0, x0 + 120, z0 + 120), co:null, eo:new Float32Array(0), ec:null, pk:new Float32Array(0), th:new Float32Array(0), dep, dr:null, sit:new Float32Array(0)});
+        const z = (r, x, y) => r.z[Math.floor(y / 2) * 60 + Math.floor(x / 2)] / 20; let r = K.farbFieldBuild(job(90, 800, lat(2, dg())));
+        t.eq([z(r, 40, 61), z(r, 80, 61)], [0, 0], 'reservefeltet: flata som tørker, er tørr (' + z(r, 40, 61) + ' m)'); r = K.farbFieldBuild(job(210, 800, lat(2, dg()))); t.near(z(r, 40, 61), 3, 0.051, 'og ved siden av er det kartets 3 m, ikke de 2 fra før');
+        r = K.farbFieldBuild(job(90, 800, lat(-1.4))); t.eq(z(r, 40, 61), 0, 'også når rutenettet selv sier at det tørker');
+        r = K.farbFieldBuild(job(110, 800, lat(2, dg({hb:Float32Array.from([40, 61, 30])})))); t.eq(z(r, 40, 61), 0, 'ingen mudret havn der kartet gjelder');
+        r = K.farbFieldBuild(job(110, 800, lat(2, dg({st:Float32Array.from([30, 60, 1, 0, 0])})))); t.near(z(r, 30, 66), 3.5, 0.051, 'men plassen foran naustet er gravd ut også over det som tørker');
+        r = K.farbFieldBuild(job(1500, 800, lat(2, dg({hb:Float32Array.from([40, 61, 30])})))); t.eq([K.sjoCut(1500, 800, 1620, 920).length, z(r, 40, 61)], [0, Math.min(HD, 12.7)].map(v => +v.toFixed(2)), 'uten vindu: havna er mudret som før'); }
       t.ok(K.farbFieldVer(2, 0, 0) !== K.farbFieldVer(2, 40, 40), 'en flis som har et vindu over seg, bygges om når det kommer; en langt unna ikke');
     } finally { for (const k in was) K.set(k, was[k]); }
   } finally { reset(); SJO.on = keep.on; }
