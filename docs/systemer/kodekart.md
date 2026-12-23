@@ -1405,7 +1405,7 @@ Driftsplan 2: the day is the plan (26.10.2026, docs/planer/driftsplan-2/02-desig
   - 490 `p2Kits()`
   - 491 `plan2Check(o, st)`
 
-## `src/js/core/06h-plan2-engine.js` (820 linjer)
+## `src/js/core/06h-plan2-engine.js` (821 linjer)
 
 Driftsplan 2, part 2: the engine (26.10.2026, docs/planer/driftsplan-2/02-design.md chapter 2). It follows the day that planDay
 
@@ -1468,14 +1468,14 @@ Driftsplan 2, part 2: the engine (26.10.2026, docs/planer/driftsplan-2/02-design
   - 535 `plan2Trip(o, D, i0)`
   - 624 `plan2JobsHold()`
   - 626 `plan2Go(o, H, i0)`
-  - 681 `plan2Sea(o, H)`
-  - 735 `plan2WorkStop(o, H, W, hs)`
-  - 746 `plan2WorkWait(o, H, wx, pts, port)`
-  - 757 `plan2Landed(pid, k)`
-  - 766 `plan2Report(pid, kg, total, landed)`
-  - 780 `plan2Bait(o, s)`
-  - 800 `plan2Egn(o, s)`
-  - 807 `plan2WatchTick(H)`
+  - 682 `plan2Sea(o, H)`
+  - 736 `plan2WorkStop(o, H, W, hs)`
+  - 747 `plan2WorkWait(o, H, wx, pts, port)`
+  - 758 `plan2Landed(pid, k)`
+  - 767 `plan2Report(pid, kg, total, landed)`
+  - 781 `plan2Bait(o, s)`
+  - 801 `plan2Egn(o, s)`
+  - 808 `plan2WatchTick(H)`
 
 ## `src/js/core/06i-plan2-sno.js` (235 linjer)
 
@@ -1492,7 +1492,7 @@ Driftsplan 2 for the snow crab vessel (H3c of docs/planer/havsteget-h3-snokrabbe
   - 204 `p2SnoText(o, s, pl, kl, at)`
   - 216 `p2SnoCheck(o, st, ER, Wn)`
 
-## `src/js/core/06k-plan3.js` (542 linjer)
+## `src/js/core/06k-plan3.js` (551 linjer)
 
 Driftsplan 3: the plan is a ring and a gear (16.11.2026, docs/planer/driftsplan-3.md). Part 1 (DP3-1): the model and «find the plan».
 
@@ -1517,31 +1517,31 @@ Driftsplan 3: the plan is a ring and a gear (16.11.2026, docs/planer/driftsplan-
   - 211 `plan3RingWhy(o, spots)`
 - **218** «find the plan»: the answers from the ring, the gear, the boat and the crew, into the v4 fields the engine reads. Pure but for the
   - 220 `plan3Derive(o, spots)`
-  - 247 `plan3Tackle(o)`
-  - 256 `plan3Target(o)`
-  - 257 `plan3Apply(o)`
-  - 265 `plan3Make(o, cb)`
-- **274** the old plans when DRIFT3 is on (Jonas 16.11.2026: «Den slåes av og melding gies. Båten kjøres til nærmeste fiskemottak på
-  - 278 `plan3Retire(o)`
-- **303** DP3-2: the search with the echo sounder (16.11.2026, docs/planer/driftsplan-3.md chapter 3, «Søket med ekkoloddet»).
-  - 313 `plan3Tier()`
-  - 317 `plan3Reader()`
-  - 329 `plan3Take(o, H)`
-  - 339 `plan3Truth(p, H, take, den)`
-  - 343 `plan3See(p, H, tier, take, den, ahead, mak)`
-  - 349 `plan3Clean(a, b)`
-  - 360 `plan3SokPrep(o, spots)`
-  - 410 `plan3SokEnd0(o, tier)`
-  - 413 `plan3SnoFits(o, q, at)`
-  - 419 `plan3StrKm(o, q)`
-  - 427 `plan3Heads(o, q, at)`
-  - 439 `plan3Lay(o, q, at, segs, hs)`
-  - 446 `plan3SokEst(o)`
-  - 453 `plan3SokNeed(o, st)`
-  - 468 `plan3Search(o, ids, H, opt)`
-  - 497 `plan3SokEnd(o, tr, H)`
-  - 511 `plan3JigWatch(o)`
-  - 528 `plan3HaulWatch(o, H)`
+  - 249 `plan3Tackle(o, free)`
+  - 259 `plan3Target(o)`
+  - 260 `plan3Apply(o)`
+  - 268 `plan3Make(o, cb)`
+- **277** the old plans when DRIFT3 is on (Jonas 16.11.2026: «Den slåes av og melding gies. Båten kjøres til nærmeste fiskemottak på
+  - 281 `plan3Retire(o)`
+- **306** DP3-2: the search with the echo sounder (16.11.2026, docs/planer/driftsplan-3.md chapter 3, «Søket med ekkoloddet»).
+  - 316 `plan3Tier()`
+  - 320 `plan3Reader()`
+  - 332 `plan3Take(o, H)`
+  - 344 `plan3Truth(p, H, take, den)`
+  - 348 `plan3See(p, H, tier, take, den, ahead, mak)`
+  - 354 `plan3Clean(a, b)`
+  - 365 `plan3SokPrep(o, spots)`
+  - 415 `plan3SokEnd0(o, tier)`
+  - 418 `plan3SnoFits(o, q, at)`
+  - 424 `plan3StrKm(o, q)`
+  - 432 `plan3Heads(o, q, at)`
+  - 444 `plan3Lay(o, q, at, segs, hs)`
+  - 451 `plan3SokEst(o)`
+  - 458 `plan3SokNeed(o, st)`
+  - 473 `plan3Search(o, ids, H, opt)`
+  - 502 `plan3SokEnd(o, tr, H)`
+  - 516 `plan3JigWatch(o)`
+  - 537 `plan3HaulWatch(o, H)`
 
 ## `src/js/core/06j-hopp.js` (159 linjer)
 
@@ -2827,7 +2827,7 @@ your own energy: a day at sea empties it, a night ashore fills it
   - 218 `wakeEarly(back)`
   - 230 `sleepDrift(H)`
 
-## `src/js/core/16-helm.js` (210 linjer)
+## `src/js/core/16-helm.js` (294 linjer)
 
 MANUAL HELM (the user's wish 03.10.2026)
 
@@ -2849,20 +2849,35 @@ MANUAL HELM (the user's wish 03.10.2026)
   - 112 `paceAt(u, top, cap, R)`
   - 118 `paceStep(q, dt, T, yr, rud, R)`
   - 126 `helmRun(d, dt)`
-  - 137 `paceFree(dt)`
-  - 139 `seenKn(b = S.boat)`
-  - 140 `helmCan()`
-  - 142 `helmTake()`
-  - 154 `helmOff()`
-  - 157 `helmLeave()`
-  - 163 `helmHidden(hid)`
-  - 165 `helmStep(dt)`
-  - 172 `helmPose(frac)`
-  - 181 `moorAll(p, r)`
-  - 193 `helmMoorable()`
-  - 197 `helmMoor()`
-  - 199 `helmCast()`
-  - 205 `helmCastDone(pid, kind)`
+  - 138 `paceFree(dt)`
+  - 140 `seenKn(b = S.boat)`
+  - 141 `helmCan()`
+  - 143 `helmTake()`
+  - 155 `helmOff()`
+- **156** the orders (S3 of docs/planer/styr-selv.md, 23.12.2026; Jonas: «gass til høyre og ror til venstre på mobil», a keyboard and the
+  - 167 `telAt(thr)`
+  - 168 `helmOrder(i)`
+  - 169 `helmStepBy(k)`
+  - 171 `helmWheel(n)`
+  - 172 `helmWheelBy(k)`
+  - 174 `helmSide(bow, stern)`
+- **175** the course lock (S3)
+  - 188 `helmUnlock(why)`
+  - 193 `helmLock(on)`
+  - 202 `helmLockBy(k)`
+  - 205 `lockAhead(q, u)`
+  - 219 `lockWheel(q, d, P, cal, h)`
+  - 227 `lockRun(d, s)`
+  - 238 `helmLeave()`
+  - 244 `helmHidden(hid)`
+  - 247 `helmSlip()`
+  - 249 `helmStep(dt)`
+  - 256 `helmPose(frac)`
+  - 265 `moorAll(p, r)`
+  - 277 `helmMoorable()`
+  - 281 `helmMoor()`
+  - 283 `helmCast()`
+  - 289 `helmCastDone(pid, kind)`
 
 ## `src/js/core/16b-dyn.js` (1213 linjer)
 
@@ -4265,11 +4280,11 @@ passive gear on screen: the action bar, the fish panel, the chart and the route
   - 617 `renderActs()`
   - 630 `showroomTick()`
 
-## `src/js/ui/10d-helm.js` (51 linjer)
+## `src/js/ui/10d-helm.js` (87 linjer)
 
-THE HELM ON THE SCREEN (core/16-helm.js; the user's wish 03.10.2026)
+THE HELM ON THE SCREEN (core/16-helm.js; the user's wish 03.10.2026; the telegraph and the wheel, S3 of docs/planer/styr-selv.md)
 
-- **1** THE HELM ON THE SCREEN (core/16-helm.js; the user's wish 03.10.2026)
+- **1** THE HELM ON THE SCREEN (core/16-helm.js; the user's wish 03.10.2026; the telegraph and the wheel, S3 of docs/planer/styr-selv.md)
 
 ## `src/js/ui/10e-sound.js` (453 linjer)
 
@@ -4661,6 +4676,14 @@ VHF TALK, THE RADIO IN THE GAME (steg 209, VHF3; docs/planer/vhf-tale.md V3)
 - **259** why one cannot talk, and the birth year
 - **285** what is seen
 - **441** once a second: open or close, the position, the channel
+
+## `src/js/ui/10z-kontroll.js` (106 linjer)
+
+THE KEYBOARD AND A CONTROLLER AT THE HELM (S3 of docs/planer/styr-selv.md, 23.12.2026; Jonas: «PC tastatur … ps5 og xbox kontroller»)
+
+- **1** THE KEYBOARD AND A CONTROLLER AT THE HELM (S3 of docs/planer/styr-selv.md, 23.12.2026; Jonas: «PC tastatur … ps5 og xbox kontroller»)
+- **30** the keys
+- **55** a controller
 
 ## `src/js/ui/10l-share.js` (93 linjer)
 
@@ -5997,26 +6020,27 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 669 `drawEffects(VP, eye, BM, dt, t)`
   - 807 `updateLabels(VP, eye, W, Hh)`
 
-## `src/js/view3d/25-controls.js` (302 linjer)
+## `src/js/view3d/25-controls.js` (304 linjer)
 
 ---------- controls ----------
 
 - **1** controls
-  - 14 `studioHud()`
-  - 24 `paintView(on)`
-  - 29 `paintAim(C, yawW)`
-  - 40 `tryView(k)`
-  - 41 `hoist(k)`
-  - 43 `tryEq()`
-  - 49 `liftY(k)`
-  - 53 `showroom(type)`
-  - 66 `show(on, auto)`
-  - 86 `bench(ks, ns)`
-  - 109 `benchPeers(n)`
-- **136** the profile (#prof, F1)
-  - 146 `pqInit()`
-  - 154 `pqPoll()`
-  - 163 `profBegin(rdt, j0)`
-  - 166 `profMark(k)`
-  - 170 `profEnd()`
-  - 180 `prof(sets)`
+  - 4 `camLook(dx, dy)`
+  - 16 `studioHud()`
+  - 26 `paintView(on)`
+  - 31 `paintAim(C, yawW)`
+  - 42 `tryView(k)`
+  - 43 `hoist(k)`
+  - 45 `tryEq()`
+  - 51 `liftY(k)`
+  - 55 `showroom(type)`
+  - 68 `show(on, auto)`
+  - 88 `bench(ks, ns)`
+  - 111 `benchPeers(n)`
+- **138** the profile (#prof, F1)
+  - 148 `pqInit()`
+  - 156 `pqPoll()`
+  - 165 `profBegin(rdt, j0)`
+  - 168 `profMark(k)`
+  - 172 `profEnd()`
+  - 182 `prof(sets)`
