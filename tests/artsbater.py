@@ -34,6 +34,15 @@ TRIP = """(async t => { doAct({dataset:{act:'start', ruok:'1', hzok:'1'}, disabl
 TIDLIG = """(async t => { const b = S.boat, was = b.type; b.type = t; applyVessel(); const g = () => { const G = geoOf(t); return G && ((G.kit || {}).garn || {}).at || (G ? 'uten garnplass' : null); };
   const r = {ute:glbWaits(t), for:g(), forCrew:CREW3D.on(), forSoner:Object.keys(glbZones(t)).join(''), forKart:deckMap(t).n}; for (let i = 0; i < 600 && glbWaits(t); i++) await new Promise(q => setTimeout(q, 50)); await new Promise(q => setTimeout(q, 50));
   r.garn = g(); r.crew = CREW3D.on() && !!((CREW3D._st.G || {}).kit || {}).garn; r.soner = Object.keys(glbZones(t)).join(''); r.kart = deckMap(t) ? deckMap(t).n : null; b.type = was; applyVessel(); return r; })"""
+# (the handbook's table of the boats, longer with these three, scrolled up under the phone's title bar: what is seen in the bar is the bar, not
+# the names of the boats over it, 23.12.2026; and the page opened from a link further down starts at its top, and
+# the way back ends where the link was. Seen red before the two were put right: 1014 px down, two boats over the bar)
+BOKA = """(async () => { const w = ms => new Promise(r => setTimeout(r, ms)); S.tut = 0; S.hb = {seen:{guide:1}, skip:{}, cur:null, at:Date.now()}; PHONE.show(true); PHONE.open('handbok'); for (let i = 0; i < 100 && !OPPSLAG.klar(); i++) await w(50);
+  PHONE.dact('handbok', 'hbside', {id:'neste-baat'}); PHONE.render(); await w(200); const v = document.getElementById('phView'), l = [...v.querySelectorAll('[data-pa=hbside][data-id=baatene-side-om-side]')].pop(); const arter = /bestemte arter/.test(v.textContent);
+  l.scrollIntoView({block:'center'}); await w(100); const ned = v.scrollTop; l.click(); await w(400); const topp = v.scrollTop, t = v.querySelector('.hb-tab'), bar = v.querySelector('.ph-top'), rader = t.querySelectorAll('tbody tr').length;
+  const c = t.querySelector('tbody tr:nth-child(4) th').getBoundingClientRect(), b0 = bar.getBoundingClientRect(); v.scrollTop += c.top - b0.top - 8; await w(100);
+  const b = bar.getBoundingClientRect(), k = t.querySelector('tbody th').getBoundingClientRect(), over = []; for (let y = b.top + 4; y < b.bottom - 2; y += 6) for (const x of [k.left + 6, k.left + k.width / 2, k.right - 6]){ const e = document.elementFromPoint(x, y); if (!e || !e.closest('.ph-top')) over.push((e && e.textContent || '').slice(0, 20)); }
+  v.querySelector('.hb-up').click(); await w(300); const igjen = Math.abs(v.scrollTop - ned) < 2 && /bestemte arter/.test(v.textContent), r = {arter, ned:Math.round(ned), topp, igjen, rader, over:[...new Set(over)]}; PHONE.show(false); return r; })()"""
 GROUND = {'x': 867.7466, 'y': 364.3926}   # (tests/trip2.py's ground outside Finnsnes)
 
 
@@ -51,6 +60,7 @@ async def main():
             print(ok(all(not w and h for _, w, h in r)), f, 'and in when they are asked for', json.dumps(r))
             r = await pg.evaluate("ks => ({locked:ks.filter(k => VESSELS[k].lock), broker:ks.filter(k => mbSellable(k)), rows:['no', 'en'].map(l => { const n = hbTabell('baater', l).rader.map(r => r[0]); return ks.filter(k => n.includes(VESSELS[k].name[l])).length; })})", list(PRIS))
             print(ok(not r['locked'] and len(r['broker']) == 3 and r['rows'] == [3, 3]), f, 'the three are for sale at the yard and between players, and stand in the handbook\'s table in both languages', json.dumps(r))
+            r = await pg.evaluate(BOKA); print(ok(r['arter'] and r['ned'] > 0 and r['topp'] == 0 and r['igjen'] and r['rader'] >= 12 and not r['over']), f, 'the handbook: the page about the next boat has them, its link opens the table at the top, «Tilbake» goes to where the page stood, and the table goes under the title bar', json.dumps(r, ensure_ascii=False))
             for t, kr in PRIS.items():
                 u = await pg.evaluate(SHEET, t); await pg.wait_for_timeout(900); await pg.screenshot(path=os.path.join(OUT, 'artsbater_%s_%s.png' % (t, f)))
                 print(ok(u['pic'] and u['img'] and u['buy'] and 'brukt' in u['tag'] and 'kommer' not in u['tag'] and u['se3d'] and u['secs'] >= 3 and not u['side'] and not u['small']), f, t, 'card with a picture, sheet, a button to buy and one for 3D, nothing too wide or too small', json.dumps(u, ensure_ascii=False))

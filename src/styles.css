@@ -1558,7 +1558,7 @@ body.in-naust #dock,body.in-naust #dockFan,body.in-naust #dockInfo,body.in-naust
 .hb-s small,.hb-emne{display:block;font:600 11px var(--sans);letter-spacing:.04em;text-transform:uppercase;color:var(--m-muted,#5b6a73);margin-bottom:2px}
 .hb-side h4{margin:0 0 8px;font-size:18px;line-height:1.25}.hb-side h5{margin:14px 0 6px;font:700 15px var(--sans)}.hb-side p{margin:0 0 10px;font-size:15px;line-height:1.5}
 .hb-side ul{margin:0 0 10px;padding-left:20px;font-size:15px;line-height:1.5}.hb-side li{margin:5px 0}.hb-side .hb-s{background:var(--m-card2,#e3eaee);box-shadow:none}
-.hb-tw{position:relative;margin:0 0 10px}.hb-ts{overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.hb-tw{position:relative;isolation:isolate;margin:0 0 10px}.hb-ts{overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
 .hb-tw::after,.hb-tw::before{content:'';position:absolute;top:0;bottom:0;width:22px;pointer-events:none;opacity:0;transition:opacity .15s;z-index:2}
 .hb-tw::after{right:0;background:linear-gradient(to right,transparent,rgba(0,0,0,.38))}.hb-tw.mer-h::after{opacity:1}
 .hb-tab{border-collapse:separate;border-spacing:0;font:13px/1.3 var(--sans);white-space:nowrap}.hb-tab th,.hb-tab td{padding:8px 10px;border-bottom:1px solid var(--m-line,#dfe6ea);text-align:right;background:var(--m-card,#fff)}

@@ -9095,3 +9095,17 @@
 2026-12-22 14:12	claude/serene-goldberg-0yyn7f	bdd92f9e2	skiptest	OK	19	lite	samtidig	
 2026-12-22 14:15	claude/serene-goldberg-0yyn7f	bdd92f9e2	mobtest	OK	226	lite	samtidig	
 2026-12-22 14:18	claude/serene-goldberg-0yyn7f	bdd92f9e2	driftsplan2test	OK	94	lite	alene	
+2026-12-23 01:00	ccr-f63ed682-mb3w3d	ccbf1b6+	artsbater	FEIL	7	lite	samtidig	FEIL liggende the three are for sale at the yard and between players, and stand in the handbook's table in both languages {"locked": ["teinekat", "juksebat", "g
+2026-12-23 01:00	ccr-f63ed682-mb3w3d	ccbf1b6+	vesseltest	FEIL	10	lite	samtidig	FEIL the ladder runs from the open boat to the ocean fleet, and only the ocean fleet not yet built (open: autoliner, snokrabbe) and the boats not for sale yet (
+2026-12-23 01:01	ccr-f63ed682-mb3w3d	ccbf1b6+	artsbater	OK	18	lite	samtidig	
+2026-12-23 01:01	ccr-f63ed682-mb3w3d	ccbf1b6+	vesseltest	OK	10	lite	samtidig	
+2026-12-23 01:04	ccr-f63ed682-mb3w3d	ccbf1b6+	hbtest	OK	45	lite	samtidig	
+2026-12-23 01:04	ccr-f63ed682-mb3w3d	ccbf1b6+	handboknett	OK	40	lite	samtidig	
+2026-12-23 01:05	ccr-f63ed682-mb3w3d	ccbf1b6+	hjelpknapptest	OK	56	lite	samtidig	
+2026-12-23 01:05	ccr-f63ed682-mb3w3d	ccbf1b6+	baatbytte	OK	9	lite	samtidig	
+2026-12-23 01:09	ccr-f63ed682-mb3w3d	ccbf1b6+	markettest	OK	227	lite	alene	
+2026-12-23 01:10	ccr-f63ed682-mb3w3d	ccbf1b6+	artsbater	OK	22	lite	samtidig	
+2026-12-23 01:10	ccr-f63ed682-mb3w3d	ccbf1b6+	hbtest	OK	42	lite	samtidig	
+2026-12-23 01:11	ccr-f63ed682-mb3w3d	ccbf1b6+	hjelpknapptest	OK	53	lite	samtidig	
+2026-12-23 01:13	ccr-f63ed682-mb3w3d	ccbf1b6+	telefonflate	OK	87	lite	samtidig	
+2026-12-23 01:13	ccr-f63ed682-mb3w3d	ccbf1b6+	telefontilbake	OK	26	lite	samtidig	
