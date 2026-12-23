@@ -225,10 +225,11 @@ function snvLand(k, H, F){
     }
   }
 }
-// n fish of weight w aboard, q kilos in all: the first through addCatch, for the records, the feed and the rest that go by the one fish
-function snvAboard(sp, w, q, n, ti){
-  const x = addCatch(sp, n > 1 ? w : q, clsOf(sp, w), false, {how:'snurrevad', ti}); if (n < 2) return;
-  const r = q - w, T = tripOf(); x.kg += r; x.n += n - 1; bycAdd(sp, r, 'snurrevad'); if (T.settled) T.settled.added += r;
+// n fish of weight w aboard, q kilos in all: the first through addCatch, for the records, the feed and the rest that go by the one fish. how: the gear it
+// was taken with (the record's, and the zones' count), the trawl's too (10f-trawl.js trwLand)
+function snvAboard(sp, w, q, n, ti, how = 'snurrevad'){
+  const x = addCatch(sp, n > 1 ? w : q, clsOf(sp, w), false, {how, ti}); if (n < 2) return;
+  const r = q - w, T = tripOf(); x.kg += r; x.n += n - 1; bycAdd(sp, r, how); if (T.settled) T.settled.added += r;
 }
 const snvName = sp => [SPECIES[sp].no.toLowerCase(), SPECIES[sp].en.toLowerCase()];
 // the cast is done, the net aboard: the deck log, the trip's line and the crew's word

@@ -43,7 +43,9 @@ export default function (t){
     t.ok(n > 280 && n < 330 && L.min === n, `16 mil tar ${n} minutter i alt (4,2 timer i 3,8 knop, og halingen)`); t.ok(L.why === 'slutt' && Math.abs(L.nm - 16) < 0.3, `… hun haler ved enden av linja etter ${L.nm} mil`); t.ok(dist(b.pos, mål) < 0.05, '… og ligger der spilleren trykket');
     { const ut = s.stats.released || 0; t.ok(L.kg > 300 && KG(s) < L.kg + 1.5 && KG(s) > L.kg - 1.5 - 7.2 * ut, `fangsten er om bord: ${L.kg} kg, og bare den (${Math.round(KG(s) * 10) / 10} i lasten, ${ut} kveite under minstemålet sluppet)`); } K.step(); t.eq([b.status, !!b.slep, b.fishUntil], ['idle', false, null], 'minuttet etter ligger hun stille på feltet');
     t.ok(slep && slep.ror && !slep.haling && !slep.fiske, 'under slepet er det bare noen i styrhuset, og dekket er ledig'); t.ok(deck && deck.haling && deck.gk === 'tral' && deck.ror, '… og under halingen er folk på dekk'); t.ok(s.log.some(x => /Halet er om bord/.test(x.no)), 'dekksdagboka har halet');
-    t.eq(K.lottFishery(b), 'hav', 'lotten for et fartøy over 28 m, til trålens egen tabell kommer (32b)'); }
+    t.eq(K.lottFishery(b), 'hav', 'lotten for et fartøy over 28 m, til trålens egen tabell kommer (32b)');
+    // (Codex, 23.12.2026: the biggest fish of the haul stood on the record wall as taken with the seine)
+    { const R = Object.values(s.rec || {}); t.ok(R.length > 1 && R.every(r => r.how === 'tral') && K.REC_HOW.tral[0] === 'trål', `rekordfisken fra halet står som tatt med trål (${R.map(r => r.sp + ' ' + r.how).join(', ')})`); } }
   // ---- «Hal» at any time
   { const m = f => { const s = klar(); K.trwStart(bort(NKB, 16)); gaa(s, 900, f); const u = s.boat.slep.st, r = K.trwHaul(); gaa(s, 200, x => !x.boat.slep); return [u, r, s.boat.slepL.why, s.boat.slepL.u, s.boat.slepL.kg]; };
     const a = m(x => x.boat.slep.st === 'slep' && x.boat.slep.u === 90), b = m(x => x.boat.slep.f > 0.4 && x.boat.slep.st === 'skyt'); t.ok(a[0] === 'slep' && a[1] && a[2] === 'hal' && a[3] === 90 && a[4] > 50, `«Hal» etter halvannen time: ${a[4]} kg`); t.ok(b[0] === 'skyt' && b[3] === 0 && b[4] === 0, '«Hal» mens trålen er på vei ned: den kommer om bord igjen, uten fisk'); }
