@@ -33,6 +33,12 @@ What it does, with no model at all:
    agents in PROVD_DAGER days with nothing to show (no PR, no issue, no «rettet») make it «prøvd»: out of the queue, and the script
    opens the `trenger-jonas` issue itself. An outcome «rettet» counts as handled for HANDLED_DAYS, «laas <class> <files>» holds the id
    while the PR lock is shut for that class or those files. A note «teknisk: … krever:blender» never wakes Opus (the pre-check).
+5d. The findings from Discord (fase 2b of docs/planer/discord-lytting.md, 23.12.2026; Jonas on V4: «Helt likt spillet»): the open technical
+   ones are read from the store (tools/feedback/discord.py; the Edge Function discord-agent) and stand in the same queue as `discord:N`,
+   never `#N`, which is a feedback. The same gate, guard, lock and caps; each weighs as a report from a player with more than 20 hours
+   (viktighet.of_funn), also when it is built on one message. One that the error list shows too follows its cluster and is not fixed by
+   itself. With --belonn what became of each (the PR, out with the players, given up, the cluster) is written on the finding, never a
+   message, a reward or a player: a finding has none. Without the store: a MERK line, and the rest goes on as before.
 6. With --belonn: the thank-you. Each noted feedback whose note names a PR that is merged and whose commit has reached `main` (the
    players' version), gets `agent.py fixed`: status fixed, a confirmation in the player's language and one takk-haill (once per
    feedback; supabase/migrations/20261118200000_agent_fixed.sql). Jonas 18.11.2026: «når en feilretting som stammer fra en innsendt
@@ -48,7 +54,7 @@ the last line `TRIAGE {json}`: {"ingenting": bool, "trenger_opus": bool, "nye_te
     python3 tools/triage/klynge.py --out DIR [--belonn] [--test]     fetch, cluster, weigh, decide (and reward)
     python3 tools/triage/klynge.py --out DIR --fra DIR2               the same from feedback.json and tech.json already in DIR2
     python3 tools/triage/klynge.py --gi-opp ID --grunn "…" [--out DIR]  the fix agent gave up: an issue `trenger-jonas` for the cluster
-                                                                      (ID is its 8 hex, or #N for a feedback with no cluster)
+                                                                      (ID is its 8 hex, #N for a feedback with no cluster, or discord:N)
     python3 tools/triage/klynge.py --oppgave ID --out DIR [--fra DIR2]  the fix agent's task for the first in kan_rettes, made from the
                                                                       schema's fields and the cluster's normalized message
                                                                       (tools/feedback/notatskjema.py oppgave), never the player's text.
@@ -56,10 +62,11 @@ the last line `TRIAGE {json}`: {"ingenting": bool, "trenger_opus": bool, "nye_te
                                                                       `TOM OPPGAVE …` and exit 1 (steg 229)
     python3 tools/triage/klynge.py --rettet ID --commit SHA --hva "…" [--svar "…"] [--out DIR]
                                                                       the agent found it fixed already: the note «rettet: <commit>, <hva>»,
-                                                                      the status and the outcome in the lock, in one call
-    python3 tools/triage/klynge.py --ikke-feil '#N' --hva "…" [--svar "…"] [--out DIR]
+                                                                      the status and the outcome in the lock, in one call (ID as above; for
+                                                                      discord:N, and for a cluster's findings, the outcome on the finding)
+    python3 tools/triage/klynge.py --ikke-feil '#N' (or 'discord:N') --hva "…" [--svar "…"] [--out DIR]
                                                                       the agent found it is not a fault (a design choice, a wish): the note
-                                                                      «ønske: <hva>» and the outcome in the lock, in one call
+                                                                      «ønske: <hva>» (a finding becomes a wish) and the outcome in the lock, in one call
     python3 tools/triage/klynge.py --selftest                         the checks of this file, on made-up data
 """
 from pathlib import Path
