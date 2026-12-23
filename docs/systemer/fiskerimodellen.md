@@ -581,6 +581,16 @@ Undersøkelsen av om samme fiske gir ulik fangst etter hvor fort enheten er. Fas
 - **Stikkprøver langs kysten** (hele kysten bygd, `FL_HOME`): sør mR129, midt mM96 og nord mF377 gir samme kilo for kjøring nr. *n* med rask, langsom og lukket med sakte kart (én avvikende kjøring av ti i sør, ikke gjenskapt).
 - **Ikke målt:** de andre måtene enn rask, langsom og lukket med sakte kart utenfor Finnsnes, 3D-visningen, sanntid over et helt døgn, et stopp i bildene over 20 s (`core/16b-dyn.js:617`), iPhone.
 
+## 5.3h Fisken på trålfeltene (steg 32a, 23.12.2026)
+
+Trålen bruker ikke kystens tetthet (`denSp`): den er satt av kystbåtenes landinger og treffer ikke der trålerne finner fisken (rangkorrelasjon med trålhalene: torsk 0,38, hyse −0,06, sei 0,54).
+
+- **Tabellen** er `src/data/tral.json`: kilo per slepetime per art, hovedområde, måned, dybde og lokasjon, fra 45 470 hal i fangstdagbøkene 2024–2026. `trwRate` i `core/10f-trawl.js` ganger den med det som ellers styrer fisken: flekkene (`hotspot`, `school`), bestanden fra år til år (`stockF`) og det spillerne har fisket ned (`stockDev`). Der få eller ingen trålere sleper, er den satt til 0,6 av områdets snitt (`lok0`, antatt).
+- **Snabeluer** (`snabeluer` i `SPECIES`, V4 A) er en egen art ved siden av `uer`, og tas bare med trål. Den står sist i `ALLSP`, så de andre artenes trekk ikke flytter seg.
+- **Størrelsene** (`sz` og `sel` i `tral.json`): torsk, hyse og sei per område og kvartal fra trålernes sluttsedler, og rista og maskens kurve. Andelen under minstemålet regnes ut av dem (`trwSize`), den er ikke et tall for seg.
+- **NPC-trålerne** får snabelueren gjennom `rs`: `havData` i `core/05d-hav.js` ganger vekten av hvert trålfelt med kilo snabeluer mot de andre artene i dagbøkene. Den er ikke i `fiske.json`, for der teller hver art som innsats, og kystens fisk ville flyttet seg.
+- **Lages på nytt:** `ers_tral.py` (halene fra dagbøkene), `tral_punkt.mjs` (dybden og lokasjonen fra spillets kart), `tral_tabell.py` (tabellen og `rs`), `sedler_tral.py` (størrelsene), alle i `tools/kalibrering/`. **Måles** med `tral_fangst.mjs`; tallene står i «Lest og målt i H4a» i `docs/planer/havsteget-h4-tral.md`.
+
 ## 5.33 Fiskeguiden (Jonas 08.10.2026)
 
 Appen **Fiskeguide** på telefonen (`ui/06f-fishguide.js`, `GUIDE`) svarer på «hvor og når skal jeg lete etter hver art» på noen sekunder. Alt leses fra fiskemodellen, så guiden aldri kan si noe annet enn havet gjør: `SPECIES` (`av` per måned og `skrei` for torsk, `dep` og `prod` for dyp og åpen kyst, `minKg`, `maxKg`, `pm` for pris), `SELQ` (hva redskapet beholder), `BAITS`/`baitF` (agn), reglenes datoer (kveite fredet 20. des–20. april, uer bare juni–august: `kveiteClosed` og `uerOpen` i `03-simulation.js`), og de to artene havet forteller per sted: blåkveite (`eggaArea`, lite sør for 62° N) og kongekrabbe (`kingArea`). Rene tekster for stedene (`WHERE`) er skrevet etter kommentarene og reglene i modellen.

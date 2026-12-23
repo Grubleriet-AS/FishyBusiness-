@@ -9129,3 +9129,24 @@
 2026-12-23 08:49	ccr-ea089d54-kbw3el	dcb00dd+	boottest	OK	14	lite	samtidig	
 2026-12-23 08:49	ccr-ea089d54-kbw3el	dcb00dd+	rulestest	OK	6	lite	samtidig	
 2026-12-23 08:49	ccr-ea089d54-kbw3el	dcb00dd+	vederlagtest	OK	6	lite	samtidig	
+2026-12-23 11:03	claude/busy-albattani-u9qe8r	afa71d8+	trip2	OK	15	lite	samtidig	
+2026-12-23 11:03	claude/busy-albattani-u9qe8r	afa71d8+	geartest	FEIL	12	lite	samtidig	avsluttet med kode 1
+2026-12-23 11:03	claude/busy-albattani-u9qe8r	afa71d8+	boottest	OK	19	lite	samtidig	
+2026-12-23 11:03	claude/busy-albattani-u9qe8r	afa71d8+	rulestest	OK	9	lite	samtidig	
+2026-12-23 11:03	claude/busy-albattani-u9qe8r	afa71d8+	quotatest	OK	13	lite	samtidig	
+2026-12-23 11:03	claude/busy-albattani-u9qe8r	afa71d8+	snokrabbetest	OK	20	lite	samtidig	
+2026-12-23 11:03	claude/busy-albattani-u9qe8r	afa71d8+	bktest	FEIL	17	lite	samtidig	FEIL from 2027 the maximum quotas follow the total quota 9100 1.105
+2026-12-23 11:04	claude/busy-albattani-u9qe8r	afa71d8+	selltest	LES	20	lite	samtidig	
+2026-12-23 11:04	claude/busy-albattani-u9qe8r	afa71d8+	krabbefabrikktest	OK	35	lite	samtidig	
+2026-12-23 11:04	claude/busy-albattani-u9qe8r	afa71d8+	fabrikktest	OK	28	lite	samtidig	
+2026-12-23 11:04	claude/busy-albattani-u9qe8r	afa71d8+	itemcardtest	FEIL	19	lite	samtidig	avsluttet med kode 1
+2026-12-23 11:04	claude/busy-albattani-u9qe8r	afa71d8+	vesseltest	OK	15	lite	samtidig	
+2026-12-23 11:04	claude/busy-albattani-u9qe8r	afa71d8+	kvotemaal	OK	41	lite	samtidig	
+2026-12-23 11:04	claude/busy-albattani-u9qe8r	afa71d8+	shoptest	OK	21	lite	samtidig	
+2026-12-23 11:05	claude/busy-albattani-u9qe8r	afa71d8+	docktest	OK	91	lite	samtidig	
+2026-12-23 11:05	claude/busy-albattani-u9qe8r	afa71d8+	opptest	OK	60	lite	samtidig	
+2026-12-23 11:05	claude/busy-albattani-u9qe8r	afa71d8+	autolinetest	OK	19	lite	samtidig	
+2026-12-23 11:06	claude/busy-albattani-u9qe8r	afa71d8+	havflaate	OK	14	lite	samtidig	
+2026-12-23 11:06	claude/busy-albattani-u9qe8r	afa71d8+	bktest	OK	25	lite	samtidig	
+2026-12-23 11:07	claude/busy-albattani-u9qe8r	afa71d8+	geartest	OK	59	lite	samtidig	
+2026-12-23 11:07	claude/busy-albattani-u9qe8r	afa71d8+	itemcardtest	OK	29	lite	samtidig	

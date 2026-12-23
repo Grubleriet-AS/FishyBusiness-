@@ -51,7 +51,7 @@
     const ORDER = ['linehaler', 'garnhaler', 'teinehaler', 'linesetter', 'garnrenne', 'jukse', 'reservetral', 'reservedorer', 'drivanker', 'krabbekar'], keys = Object.keys(EQUIP).filter(k => !EQUIP[k].tiers && yardEq(k) === (mode === 'verft')).sort((a, c) => (ORDER.includes(a) ? ORDER.indexOf(a) : 99) - (ORDER.includes(c) ? ORDER.indexOf(c) : 99));
     const aboard = [], nofit = []; let tiersAboard = false;
     for (const k of keys){ const E = EQUIP[k];
-      if (E.fit.trawl && !(VESSELS[S.boat.type] || {}).tral) continue;   // (steg 32a: a trawler's spares are not named to the other boats)
+      if (E.fit && E.fit.trawl && !(VESSELS[S.boat.type] || {}).tral) continue;   // (steg 32a: a trawler's spares are not named to the other boats)
       if (!equipFits(k, S.boat.type)){ nofit.push(E.name[S.lang]); continue; }
       const have = E.multi ? S.equip[k] : S.equip[k] ? 1 : 0, max = E.multi ? BOAT.jukseMax : 1, fj = (S.jobs || []).filter(j => j.kind === 'fit' && j.k === k), fitting = fj.length > 0;
       // (Tony 06.11.2026: the card says when the fitting is done, not only that it is; the yard's queue has the bar)

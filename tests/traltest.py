@@ -68,6 +68,10 @@ async def skjerm(br):
     print(ok('Hal trålen' in kn and 'Sett ut trålen' not in kn and st[0] == 'slep' and st[1].startswith('Sleper på')), 'under slepet: «Hal trålen», og hva hun gjør', st, kn, flush=True)
     v = await pg.evaluate("(() => { [...document.querySelectorAll('.dk-b')].find(x => x.innerText.startsWith('Hal trålen')).click(); const st = S.boat.slep.st; let i = 0; while (S.boat.slep && i++ < 200) step(); refreshAll(); return {st, i, kg:S.boat.slepL && S.boat.slepL.kg, kort:trwCard()}; })()")
     print(ok(v['st'] == 'hal' and 20 < v['i'] < 150 and v['kg'] > 0 and 'Siste hal' in v['kort'] and 'Under minstemålet' in v['kort']), '«Hal» tar den inn, og siste hal står i Om bord', {'min': v['i'], 'kg': v['kg']}, flush=True)
+    # the gear shop: the spares for the trawler, and not a word of them to another boat (whose shop opens as before)
+    v = await pg.evaluate("""(() => { const b = S.boat, q = portById('botnhamn'), o = {}; b.status = 'port'; b.port = 'botnhamn'; b.pos = {x:q.p.x, y:q.p.y};
+        for (const t of ['bunntral', 'sjark']){ b.type = t; applyVessel(); PHONE.open('utstyrb'); const h = document.getElementById('drawerBody').innerHTML; o[t] = [h.includes('Reservetrål'), h.includes('Reservedører'), h.includes('Drivanker')]; } PHONE.close && PHONE.close(); return o; })()""")
+    print(ok(v == {'bunntral': [True, True, True], 'sjark': [False, False, True]}), 'utstyrsbutikken: reservetrål og reservedører til tråleren, og de andre båtene ser dem ikke', v, flush=True)
     await ctx.close(); print(ok(not errs), 'ingen sidefeil', errs[:3], flush=True)
 
 
