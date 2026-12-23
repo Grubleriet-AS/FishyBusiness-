@@ -3,7 +3,9 @@
 // lengths startSet uses (core/10-gear.js). Drag its end, or tap the chart, to turn it; − and + change how much goes out where that
 // can change (a net string is set whole). The line turns red with the reason when its end is on land or in under 5 m of water, when
 // it crosses land, or when the rules say no. «Sett ut» sets it exactly where it is drawn. SETM itself is declared in 03-map.js.
-const setUnitKm = c => c.kind === 'garn' ? GEAR.garn.km : c.kind === 'line' ? lineKm(c.spec.lk, LINE_KINDS[c.spec.lk].hooks) : GEAR.teine.km;
+// The wrasse pots (23.12.2026, tests/leppetest.py) have their own: 8 m apart, on 2 m of water or more, and their own name.
+const setLep = c => c.kind === 'teine' && !!c.spec && c.spec.pot === 'lep';
+const setUnitKm = c => c.kind === 'garn' ? GEAR.garn.km : c.kind === 'line' ? lineKm(c.spec.lk, LINE_KINDS[c.spec.lk].hooks) : setLep(c) ? POTS.lep.km : GEAR.teine.km;
 const setKm = () => SETM.n * setUnitKm(SETM);
 const setSpec = () => SETM.kind === 'garn' ? SETM.spec : Object.assign({}, SETM.spec, {n:SETM.n});
 // (SETM.to: a trawl's tow, drawn to a place and not to a length, ui/03i-trawl.js)
@@ -15,6 +17,7 @@ function setLabelNow(){
   // the bait goes with the choice (setChoices: «4 stamper bankline · makrell»)
   const bk = BAITS[SETM.spec.bait], bt = bk ? L(' · ' + bk.no.toLowerCase(), ' · ' + bk.en.toLowerCase()) : '';
   if (SETM.kind === 'line'){ const K = LINE_KINDS[SETM.spec.lk]; return L(n + ' ' + (n === 1 ? 'stamp' : 'stamper') + ' ' + K.no.toLowerCase(), n + ' ' + (n === 1 ? 'tub' : 'tubs') + ' of ' + K.en.toLowerCase()) + bt; }
+  if (setLep(SETM)){ const k = lepBait(n, SETM.spec.bait), P = POTS.lep; return n + ' ' + (n === 1 ? L(P.one[0], P.one[1]) : L(P.no, P.en).toLowerCase()) + ' · ' + (k ? L(BAITS[k].no, BAITS[k].en).toLowerCase() : L('uten agn', 'no bait')); }
   return potsN(n) + bt;
 }
 // why the gear cannot go out as drawn, or null
@@ -25,6 +28,7 @@ function setWhy(){
   const r = gearRules(SETM.kind, setSpec(), p); if (r) return r[0];
   if (isLand(e)) return L('Enden av redskapet havner på land.', 'The end of the gear lands on land.');
   if (!legClear(p, e)) return L('Redskapet krysser land.', 'The gear crosses land.');
+  if (setLep(SETM)) return depthF(e) < 2 ? L('For grunt ved enden: under 2 m.', 'Too shallow at the end: under 2 m.') : null;
   if (depthF(e) < 5) return L('For grunt ved enden: under 5 m.', 'Too shallow at the end: under 5 m.');
   return null;
 }

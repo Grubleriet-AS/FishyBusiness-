@@ -819,6 +819,11 @@ for _f in ('src/js/ui/09b-pub.js', 'src/js/ui/09c-pubsoc.js', 'src/js/ui/10h-wor
 # leppekal.py is the calibration, run by hand. On lines of their own for the merges
 LITE += ['leppetest']; COVER['tests/leppetest.py'] = ['leppetest']; COVER['tests/unit/leppefisk.test.mjs'] = []
 for _f in ('src/js/core/10-gear.js', 'src/js/core/02-species-gear.js', 'src/js/ui/08-actions.js'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['leppetest']))
+# the wrasse pot's own model and its work in 3D (23.12.2026): lepteine.py, the stacks (vessel3d.js potSpots), the tub of live wrasse
+D3 += ['leppe3d']; COVER['tests/leppe3d.py'] = ['leppe3d']; COVER['tools/gear/lepteine.py'] = ['leppe3d']; COVER['src/data/gear-lepteine.b64'] = ['leppe3d']; COVER['tests/leppekal.py'] = []; COVER['tests/unit/leppestabel.test.mjs'] = []
+for _f in ('src/js/view3d/10-gear.js', 'src/js/view3d/09-landing-deck.js'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['leppe3d']))
+COVER['src/js/ui/10-gear-ui.js'] = list(dict.fromkeys(COVER.get('src/js/ui/10-gear-ui.js', []) + ['leppetest', 'leppedock']))
+COVER['src/js/ui/03d-setmode.js'] = list(dict.fromkeys(COVER.get('src/js/ui/03d-setmode.js', []) + ['leppetest']))   # (the string drawn on the chart)
 COVER['tests/mellomsjotest.py'] = ['mellomsjotest']; COVER['src/js/view3d/18-setup.js'] = COVER.get('src/js/view3d/18-setup.js', []) + ['mellomsjotest']; COVER['src/js/view3d/01-shaders.js'] = COVER.get('src/js/view3d/01-shaders.js', []) + ['mellomsjotest']; D3 += ['mellomsjotest']   # the sea on Direct3D starts full, the middle sea and the old level 1 (04.12.2026)
 COVER['tests/lagringtest.py'] = ['lagringtest']; COVER['supabase/migrations/20261206120000_lagring_side.sql'] = ['sqltest']; COVER['supabase/migrations/20261208130000_lagring_side_sjekk.sql'] = ['sqltest']   # steg 197: the save between devices fails loudly
 D3 += ['sjoflimmer']   # the sea by the shore does not snap between a ripple and a grown sea (WV.Tb eased, Magnus 08.12.2026)

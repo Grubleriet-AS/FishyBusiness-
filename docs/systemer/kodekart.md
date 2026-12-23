@@ -2049,125 +2049,128 @@ Kystvakta: the inspection at the quay or on the field (Oppdrag 2 V1, 30.10.2026;
   - 320 `kvWhatSno(r)`
   - 339 `kvFinish()`
 
-## `src/js/core/10-gear.js` (1323 linjer)
+## `src/js/core/10-gear.js` (1359 linjer)
 
 passive gear: nets, line and pots that stand in the sea while the boat is away
 
 - **1** passive gear: nets, line and pots that stand in the sea while the boat is away
   - 23 `autoL(pg)`
   - 35 `autoRoom()`
-  - 71 `lepCap(type = S.boat && S.boat.type)`
-  - 96 `brfClosed(p, H)`
-- **116** how long the gear stands (the numbers were written into soakHour and haulUnit until FG1, 29.11.2026; named here so the
-  - 149 `soakFreshOf(kind, age, soak, sst)`
-  - 153 `soakCurve(kind, hours)`
-  - 157 `soakBest(kind)`
-  - 209 `hummerReg()`
-  - 224 `lepAgree()`
-  - 239 `kingArea(p)`
-  - 245 `newPGear()`
-- **246** bait (the user's list 04.10.2026): five kinds, each good for its own. Krabbe is the cheapest and fair on everything; reke is for
-  - 271 `baitOwnRoom(sp)`
-  - 280 `jigTake(sp, H, tackle)`
-  - 287 `baitMixF(w, sp)`
-  - 289 `baitOf(pg)`
-  - 291 `btOf(L0)`
-  - 293 `baitPick(pg, kg)`
-  - 297 `baitFromHold(sp, kg)`
-  - 311 `setLog(s, no, en, k)`
-  - 312 `mySets(vid)`
-  - 315 `hasHauler(kind)`
-  - 320 `haulerX(kind, eq = S.equip, type)`
-  - 321 `setterX(kind, eq = S.equip, type)`
-- **326** the rig: a boat is rigged for one kind of fishing at a time. Jigging needs a hand jig or reels; line and pots
-  - 332 `rigGuess()`
-  - 338 `rigOf()`
-  - 347 `handGear(kind, type = S.boat && S.boat.type)`
-  - 350 `rigNoRoom(kind, type = S.boat && S.boat.type)`
-  - 351 `rigHas(r)`
-  - 354 `rigWrong(kind)`
-  - 356 `haulerNoFit(kind)`
-  - 366 `rigBlock(r)`
-  - 378 `rigSet(r)`
-- **380** what the vessel owns: aboard, ashore (baiting, mending) and in the sea
-  - 381 `ownedUnits(kind)`
-  - 388 `gearRoom(kind)`
-- **390** buying (in port)
-  - 394 `equipCount(k)`
-  - 395 `buyGate(what, spec, lv)`
-  - 425 `tierGate(k, lv)`
-  - 446 `jigTierBack(type, n0, lv)`
-  - 456 `jigAshore(type, n0, lv)`
-  - 461 `tierBuy(k, lv)`
-  - 471 `buyGear(what, spec, n)`
-  - 508 `joinNets(id1, id2)`
-  - 509 `splitNets(id, n)`
-- **511** rules for setting at a place
-  - 513 `segDist(p, a, b)`
-  - 514 `nearSet(p, km)`
-  - 515 `gearRules(kind, spec, p)`
-  - 555 `setGeom(p, hdg, km)`
-  - 562 `setGeomExact(p, hdg, km)`
-- **564** the work at sea: status stays 'fishing' with b.gop, so deck work, rest rules, auto-return and the tub pause work as before
-  - 565 `gopUnitMin(g, H, hs)`
-  - 592 `startSet(kind, spec, fishAfter, hdg)`
-  - 619 `startHaul(sid, reset, fishAfter)`
-  - 638 `endLines(op, kind, d)`
-  - 641 `thiefOf(s)`
-  - 651 `haulSlow(g)`
-  - 656 `gearOpMinute(H, W, hs)`
-  - 686 `finishSet(g, H)`
-  - 704 `gopEnd(g)`
-  - 706 `gopAfter(b = S.boat)`
-  - 710 `gearUnset(s, n)`
-  - 723 `gopAbort(why)`
-  - 747 `gearBack(s, n, cond, W)`
-  - 756 `wearNets(s, g)`
-  - 765 `haulUnit(g, H, SL)`
-  - 786 `haulRest(g, s)`
-  - 793 `haulWaits(g)`
-  - 795 `landFish(sp, kg, key, mesh, p, H, hook, fresh, g)`
-  - 817 `landLep(kg, p, H, g)`
-  - 834 `netLen(w)`
-  - 835 `retain(sp, key, mesh, w)`
-  - 842 `sampleSel(sp, key, mesh, p, H)`
-  - 845 `landCrabs(g, n, kg)`
-  - 859 `haulLast(g, s, H)`
-  - 864 `finishHaul(g, H)`
-- **909** a station on a route or the standing plan: haul what stands here and set it again, or set new gear if nothing stands here.
-  - 913 `cycleSpec(kind, want, n)`
-  - 931 `gearCycle(w, fishAfter)`
-  - 949 `opsGearNeeds(o)`
-  - 959 `opsGearAfter()`
-  - 966 `setPts(s)`
-- **968** in the sea, every hour: catch, losses, weather and deadlines (company level)
-  - 969 `soakHour(s, H)`
-  - 1036 `potsOver(type = S.boat && S.boat.type, pg = S.pgear, sets = mySets()`
-  - 1040 `lepOver(type = S.boat && S.boat.type, pg = S.pgear, sets = mySets()`
-  - 1041 `lepUnfit()`
-  - 1045 `potsUnfit()`
-  - 1068 `gearHour(H)`
-- **1113** gear that drifts (steg 183, R3 of docs/planer/radar.md)
-  - 1124 `gearDriftStep(a, b, W, wd, c, h, land, gs)`
-  - 1131 `gearAdrift(s, kr)`
-  - 1137 `gearDriftHour(s, H, land)`
-  - 1150 `gearFound(s, k)`
-  - 1161 `reportLost(sid)`
-  - 1169 `netMended(l)`
-- **1170** in port: baiting at the shed or by the crew, mending by the crew or at the net loft in Finnsnes
-  - 1176 `egnOrder(lk, n, bait)`
-  - 1190 `egnHands()`
-  - 1202 `egnOut(L, lk)`
-  - 1210 `egnTrimBare(L, lk, skip)`
-  - 1218 `egnTake(L, lk, n)`
-  - 1224 `egnDeckBare(L0)`
-  - 1230 `egnSelf(lk, n, bait, own)`
-  - 1253 `stripSelf(lk, bait, n, then)`
-  - 1267 `mendSelf(nid)`
-  - 1278 `botOrder(nid)`
-  - 1289 `gearJob(j)`
-  - 1304 `gearJobCancel(j)`
-  - 1312 `shoreTick()`
+  - 67 `lepBait(n, want, pg = S.pgear)`
+  - 70 `lepChoices(pg = S.pgear)`
+  - 76 `lepBaitUse(s)`
+  - 99 `lepCap(type = S.boat && S.boat.type)`
+  - 127 `brfClosed(p, H)`
+- **147** how long the gear stands (the numbers were written into soakHour and haulUnit until FG1, 29.11.2026; named here so the
+  - 180 `soakFreshOf(kind, age, soak, sst)`
+  - 184 `soakCurve(kind, hours)`
+  - 188 `soakBest(kind)`
+  - 240 `hummerReg()`
+  - 258 `lepAgree()`
+  - 273 `kingArea(p)`
+  - 279 `newPGear()`
+- **280** bait (the user's list 04.10.2026): five kinds, each good for its own. Krabbe is the cheapest and fair on everything; reke is for
+  - 305 `baitOwnRoom(sp)`
+  - 314 `jigTake(sp, H, tackle)`
+  - 321 `baitMixF(w, sp)`
+  - 323 `baitOf(pg)`
+  - 325 `btOf(L0)`
+  - 327 `baitPick(pg, kg)`
+  - 331 `baitFromHold(sp, kg)`
+  - 345 `setLog(s, no, en, k)`
+  - 346 `mySets(vid)`
+  - 349 `hasHauler(kind)`
+  - 354 `haulerX(kind, eq = S.equip, type)`
+  - 355 `setterX(kind, eq = S.equip, type)`
+- **360** the rig: a boat is rigged for one kind of fishing at a time. Jigging needs a hand jig or reels; line and pots
+  - 366 `rigGuess()`
+  - 372 `rigOf()`
+  - 381 `handGear(kind, type = S.boat && S.boat.type)`
+  - 384 `rigNoRoom(kind, type = S.boat && S.boat.type)`
+  - 385 `rigHas(r)`
+  - 388 `rigWrong(kind)`
+  - 390 `haulerNoFit(kind)`
+  - 400 `rigBlock(r)`
+  - 412 `rigSet(r)`
+- **414** what the vessel owns: aboard, ashore (baiting, mending) and in the sea
+  - 415 `ownedUnits(kind)`
+  - 422 `gearRoom(kind)`
+- **424** buying (in port)
+  - 428 `equipCount(k)`
+  - 429 `buyGate(what, spec, lv)`
+  - 459 `tierGate(k, lv)`
+  - 480 `jigTierBack(type, n0, lv)`
+  - 490 `jigAshore(type, n0, lv)`
+  - 495 `tierBuy(k, lv)`
+  - 505 `buyGear(what, spec, n)`
+  - 542 `joinNets(id1, id2)`
+  - 543 `splitNets(id, n)`
+- **545** rules for setting at a place
+  - 547 `segDist(p, a, b)`
+  - 548 `nearSet(p, km)`
+  - 549 `gearRules(kind, spec, p)`
+  - 589 `setGeom(p, hdg, km, dMin = 5)`
+  - 596 `setGeomExact(p, hdg, km, dMin = 5)`
+- **598** the work at sea: status stays 'fishing' with b.gop, so deck work, rest rules, auto-return and the tub pause work as before
+  - 599 `gopUnitMin(g, H, hs)`
+  - 626 `startSet(kind, spec, fishAfter, hdg)`
+  - 653 `startHaul(sid, reset, fishAfter)`
+  - 672 `endLines(op, kind, d)`
+  - 675 `thiefOf(s)`
+  - 685 `haulSlow(g)`
+  - 690 `gearOpMinute(H, W, hs)`
+  - 720 `finishSet(g, H)`
+  - 739 `gopEnd(g)`
+  - 741 `gopAfter(b = S.boat)`
+  - 745 `gearUnset(s, n)`
+  - 758 `gopAbort(why)`
+  - 782 `gearBack(s, n, cond, W)`
+  - 791 `wearNets(s, g)`
+  - 800 `haulUnit(g, H, SL)`
+  - 821 `haulRest(g, s)`
+  - 828 `haulWaits(g)`
+  - 830 `landFish(sp, kg, key, mesh, p, H, hook, fresh, g)`
+  - 852 `landLep(kg, p, H, g)`
+  - 869 `netLen(w)`
+  - 870 `retain(sp, key, mesh, w)`
+  - 877 `sampleSel(sp, key, mesh, p, H)`
+  - 880 `landCrabs(g, n, kg)`
+  - 894 `haulLast(g, s, H)`
+  - 899 `finishHaul(g, H)`
+- **944** a station on a route or the standing plan: haul what stands here and set it again, or set new gear if nothing stands here.
+  - 948 `cycleSpec(kind, want, n)`
+  - 966 `gearCycle(w, fishAfter)`
+  - 984 `opsGearNeeds(o)`
+  - 994 `opsGearAfter()`
+  - 1001 `setPts(s)`
+- **1003** in the sea, every hour: catch, losses, weather and deadlines (company level)
+  - 1004 `soakHour(s, H)`
+  - 1072 `potsOver(type = S.boat && S.boat.type, pg = S.pgear, sets = mySets()`
+  - 1076 `lepOver(type = S.boat && S.boat.type, pg = S.pgear, sets = mySets()`
+  - 1077 `lepUnfit()`
+  - 1081 `potsUnfit()`
+  - 1104 `gearHour(H)`
+- **1149** gear that drifts (steg 183, R3 of docs/planer/radar.md)
+  - 1160 `gearDriftStep(a, b, W, wd, c, h, land, gs)`
+  - 1167 `gearAdrift(s, kr)`
+  - 1173 `gearDriftHour(s, H, land)`
+  - 1186 `gearFound(s, k)`
+  - 1197 `reportLost(sid)`
+  - 1205 `netMended(l)`
+- **1206** in port: baiting at the shed or by the crew, mending by the crew or at the net loft in Finnsnes
+  - 1212 `egnOrder(lk, n, bait)`
+  - 1226 `egnHands()`
+  - 1238 `egnOut(L, lk)`
+  - 1246 `egnTrimBare(L, lk, skip)`
+  - 1254 `egnTake(L, lk, n)`
+  - 1260 `egnDeckBare(L0)`
+  - 1266 `egnSelf(lk, n, bait, own)`
+  - 1289 `stripSelf(lk, bait, n, then)`
+  - 1303 `mendSelf(nid)`
+  - 1314 `botOrder(nid)`
+  - 1325 `gearJob(j)`
+  - 1340 `gearJobCancel(j)`
+  - 1348 `shoreTick()`
 
 ## `src/js/core/10b-gearcare.js` (277 linjer)
 
@@ -3475,23 +3478,23 @@ The operations plan on the chart plotter (Driftsplan 3, DP3-3, 16.11.2026, docs/
   - 153 `radarFrame(now)`
   - 285 `radarPaint()`
 
-## `src/js/ui/03d-setmode.js` (109 linjer)
+## `src/js/ui/03d-setmode.js` (113 linjer)
 
 ---------- «Sett ut»: draw the gear on the chart as a line out from the boat, as long as the gear is, and confirm ----------
 
 - **1** «Sett ut»: draw the gear on the chart as a line out from the boat, as long as the gear is, and confirm
-  - 10 `setEnd()`
-  - 11 `setLabelNow()`
-  - 21 `setWhy()`
-  - 33 `setWarn()`
-  - 39 `setModeStart(c)`
-  - 49 `setModeOpen()`
-  - 57 `setModeFrame()`
-  - 64 `setSvg(u)`
-  - 78 `setAim(mp)`
-  - 80 `setCount(d)`
-  - 84 `renderSetBar()`
-  - 98 `setModeEnd(go, stay)`
+  - 12 `setEnd()`
+  - 13 `setLabelNow()`
+  - 24 `setWhy()`
+  - 37 `setWarn()`
+  - 43 `setModeStart(c)`
+  - 53 `setModeOpen()`
+  - 61 `setModeFrame()`
+  - 68 `setSvg(u)`
+  - 82 `setAim(mp)`
+  - 84 `setCount(d)`
+  - 88 `renderSetBar()`
+  - 102 `setModeEnd(go, stay)`
 
 ## `src/js/ui/03i-trawl.js` (71 linjer)
 
@@ -3583,18 +3586,18 @@ Search in the chart plotter (Jonas 09.10.2026: «Kan du bygge inn en søke-knapp
 
 - **1** sailors' tattoos: the flash and the seated sailor they go on
 
-## `src/js/ui/05a-itemcard.js` (197 linjer)
+## `src/js/ui/05a-itemcard.js` (198 linjer)
 
 The item card (M1 in docs/planer/butikker-og-sponsorer.md, 30.10.2026)
 
 - **1** The item card (M1 in docs/planer/butikker-og-sponsorer.md, 30.10.2026)
 - **7** the pictures: 64 × 40, a light sea line under the things that float or stand on deck
 - **80** the painted pictures (13.11.2026, Jonas: «skikkelige bilder til alt som selges», gouache, everything but the boats): one atlas,
-  - 94 `icAtlas()`
-  - 103 `icPic(k)`
-- **112** what each thing does, in numbers from the code ([no, en]); the long story is in the Håndboka (ITEM_HB)
-  - 155 `icTierLine(k, lv)`
-  - 185 `itemCard(o)`
+  - 95 `icAtlas()`
+  - 104 `icPic(k)`
+- **113** what each thing does, in numbers from the code ([no, en]); the long story is in the Håndboka (ITEM_HB)
+  - 156 `icTierLine(k, lv)`
+  - 186 `itemCard(o)`
 
 ## `src/js/ui/phone/00-shell.js` (77 linjer)
 
@@ -4078,7 +4081,7 @@ Tilbakemelding: the players' feedback on the phone (05.10.2026)
 
 - **1** Tilbakemelding: the players' feedback on the phone (05.10.2026)
 
-## `src/js/ui/06f-fishguide.js` (396 linjer)
+## `src/js/ui/06f-fishguide.js` (397 linjer)
 
 the phone's Fiskeguide app (08.10.2026; Jonas: «en intuitiv app til telefonen der spillere kan gå inn å lese kjapt om hvor de burde
 
@@ -4950,7 +4953,7 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 327 `figSplit(j, w, maxB, nBones)`
   - 345 `figGL(nb)`
 
-## `src/js/vessel3d.js` (1966 linjer)
+## `src/js/vessel3d.js` (2027 linjer)
 
 - **2** VESSEL MODELS
   - 7 `VB()`
@@ -5087,15 +5090,17 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 1612 `vesselSVG(type, w, h)`
 - **1650** the deck map: where people can walk on each type (the crew plan, docs/mannskap-plan.md)
   - 1657 `deckMap(type)`
-  - 1810 `deckPass(M, k, q)`
-  - 1815 `passLine(M, A, B)`
-  - 1817 `linkPass(M, k, q)`
-  - 1821 `deckComp(M)`
-  - 1830 `deckPath(M, a, b)`
-- **1862** the lanterns after Sjøveisreglene (FOR-1975-12-01-5, rules 22–30, read on Lovdata 17.10.2026; docs/batplan.md del 11)
-  - 1875 `lanterns(G, V, st)`
-  - 1918 `deckPoints(type)`
-  - 1965 `vesselFresh(type)`
+  - 1811 `potSpots(type, h = 5, max = 12)`
+  - 1859 `potRail(type, at)`
+  - 1871 `deckPass(M, k, q)`
+  - 1876 `passLine(M, A, B)`
+  - 1878 `linkPass(M, k, q)`
+  - 1882 `deckComp(M)`
+  - 1891 `deckPath(M, a, b)`
+- **1923** the lanterns after Sjøveisreglene (FOR-1975-12-01-5, rules 22–30, read on Lovdata 17.10.2026; docs/batplan.md del 11)
+  - 1936 `lanterns(G, V, st)`
+  - 1979 `deckPoints(type)`
+  - 2026 `vesselFresh(type)`
 
 ## `src/js/deckcrew.js` (2057 linjer)
 
@@ -5403,7 +5408,7 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
 - **750** the new figure (FB7): the joints above in his own frame (x to his right, y up, z back, from where he stands), turned into
 - **819** the props of the deck work (the poses above): the fish in the hands and on the table, the guts over the rail, the crate and the
 
-## `src/js/view3d/09-landing-deck.js` (1081 linjer)
+## `src/js/view3d/09-landing-deck.js` (1099 linjer)
 
 ---------- landing the catch ----------
 
@@ -5475,86 +5480,93 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 687 `jobTubs(j)`
   - 691 `drawMendNet(BMrel, G, d, R)`
   - 705 `drawRigRest(BMrel, G, d)`
-- **722** the kit on the model's places (G.kit, from the boat's model; tools/deck): the life-saving gear the rules ask for (V.lsa,
-  - 728 `boyeCanvas(txt)`
-  - 734 `boyeTex()`
-  - 741 `ladderMesh(L)`
-  - 749 `boyeQ()`
-  - 750 `drawSafety(BMrel, G, VP, t)`
-  - 791 `cargoUnits(G)`
-  - 792 `drawCargo(BMrel, G, hide)`
-  - 807 `crFrames(X, Q, BMrel, p)`
-  - 816 `crLink(X, a2)`
-  - 819 `drawCrane(BMrel, G, VP, t, d)`
-- **880** the fish tubs on an open boat's deck (core/07f-kar.js, docs/planer/fiskekar-dekk.md, Jonas 04.11.2026)
-  - 891 `karPlan(key, spec, kg, dims)`
-  - 900 `karSpec()`
-  - 901 `karShown()`
-  - 903 `drawKarLoad(M, load, key, washed)`
-  - 923 `karPlaces(vt)`
-  - 927 `drawCatchTubs(BMrel, vt, skip, washed)`
-  - 933 `karTop(vt, i)`
-  - 936 `karFilling(vt)`
-- **937** the ice box (tools/deck/fisk.py iskasse, the 300 l tub in blue): it stands on deck at its place (the model's kit.iskasse, under
-  - 940 `iceBoxAt(vt)`
-  - 946 `iceBoxTop(vt)`
-  - 951 `drawIceBox(BMrel, vt, shovelIn)`
-  - 962 `shaftM(A, B)`
-- **966** the sling (tools/deck/fisk.py slynge_*): the master link on the crane's hook at H (eye-relative, its top), a strap from the ring
-  - 968 `drawSling(H, M, swing, k)`
-- **986** the bleeding tub (Jonas 04.11.2026: «se at blodet og fisken fyller karet på en ordentlig måte»): the 300 l tub at the model's
-  - 990 `drawBleedTub(BMrel, W, d, ux, uz, KT, KW)`
-  - 1013 `dkTub(G)`
-  - 1014 `drawDeck(BMrel, eye, VP, t, DK)`
+- **725** the kit on the model's places (G.kit, from the boat's model; tools/deck): the life-saving gear the rules ask for (V.lsa,
+  - 731 `boyeCanvas(txt)`
+  - 737 `boyeTex()`
+  - 744 `ladderMesh(L)`
+  - 752 `boyeQ()`
+  - 753 `drawSafety(BMrel, G, VP, t)`
+  - 794 `cargoUnits(G)`
+  - 795 `drawCargo(BMrel, G, hide)`
+  - 810 `crFrames(X, Q, BMrel, p)`
+  - 819 `crLink(X, a2)`
+  - 822 `drawCrane(BMrel, G, VP, t, d)`
+- **883** the fish tubs on an open boat's deck (core/07f-kar.js, docs/planer/fiskekar-dekk.md, Jonas 04.11.2026)
+  - 894 `karPlan(key, spec, kg, dims)`
+  - 903 `karSpec()`
+  - 904 `karShown()`
+  - 906 `drawKarLoad(M, load, key, washed)`
+  - 926 `karPlaces(vt)`
+  - 930 `drawCatchTubs(BMrel, vt, skip, washed)`
+  - 936 `karTop(vt, i)`
+  - 939 `karFilling(vt)`
+- **940** the ice box (tools/deck/fisk.py iskasse, the 300 l tub in blue): it stands on deck at its place (the model's kit.iskasse, under
+  - 943 `iceBoxAt(vt)`
+  - 949 `iceBoxTop(vt)`
+  - 954 `drawIceBox(BMrel, vt, shovelIn)`
+  - 965 `shaftM(A, B)`
+- **969** the sling (tools/deck/fisk.py slynge_*): the master link on the crane's hook at H (eye-relative, its top), a strap from the ring
+  - 971 `drawSling(H, M, swing, k)`
+- **989** the bleeding tub (Jonas 04.11.2026: «se at blodet og fisken fyller karet på en ordentlig måte»): the 300 l tub at the model's
+  - 993 `drawBleedTub(BMrel, W, d, ux, uz, KT, KW)`
+  - 1020 `drawLiveWell(M0, D)`
+  - 1031 `dkTub(G)`
+  - 1032 `drawDeck(BMrel, eye, VP, t, DK)`
 
-## `src/js/view3d/10-gear.js` (800 linjer)
+## `src/js/view3d/10-gear.js` (881 linjer)
 
 ---------- passive gear: buoys at both ends of every set, and the work over the rail when setting and hauling ----------
 
 - **1** passive gear: buoys at both ends of every set, and the work over the rail when setting and hauling
   - 3 `buildGear()`
-- **45** the autoline's marks over the stern (H2d2, 06.11.2026)
-  - 50 `aMarks(a, b, n, zc)`
-  - 63 `aMarksOf(s, zc, key)`
-  - 69 `autoMarks(BMrel, eye, t)`
-  - 90 `aLive(M, m, t)`
-  - 91 `aMarksPush(L, M, filt)`
-  - 93 `drawGearSea(eye, t, VP, H)`
-  - 130 `drawAutoDrops(eye, t)`
-  - 160 `underProf(s, kind)`
-  - 178 `drawGearUnder(VP, eye)`
-  - 239 `drawSetting(BMrel, t, g, G, stack, x0, over)`
-  - 285 `drawAutoSet(BMrel, t, g, G)`
-  - 299 `haulFish(g)`
-  - 309 `haulModel(kind)`
-  - 319 `gopHauls()`
-  - 333 `potDeck(G, HP, sx, d, pw, vt, ph)`
-  - 344 `potSet()`
-  - 349 `potPlaces(G, d, HP, sx, PS)`
-  - 357 `drawPotStacks(BMrel, K, n, PS)`
-  - 366 `stackTop(K, i, d, PS)`
-  - 370 `potsAboard()`
-  - 371 `drawPotsAboard(BMrel, G, d, n)`
-  - 383 `tankAt(x, z, d, vt)`
-  - 401 `drawPots(BMrel, t, g, G, HP, sx, d, skiff, seg)`
-  - 463 `drawCrabTank(BMrel, G, d, sx, HP)`
-  - 472 `autoPort(G)`
-  - 477 `aCleanS(HM, L)`
-  - 479 `drawAutoSlides(BMrel)`
-  - 486 `drawHaulRest(BMrel, G, d, VP)`
-- **509** the upgrades one can see on deck (OPP5 of docs/planer/oppgraderinger.md, 10.11.2026; tools/deck/oppgr.py)
-  - 514 `sternPick()`
-  - 517 `magLegs(vt, G, P, X)`
-  - 519 `drawStern(BMrel, G, VP)`
-  - 531 `gaffRail(vt, G)`
-  - 551 `drawGaffRest(BMrel, G, VP)`
-  - 560 `drawUpg(BMrel, G, d, VP)`
-  - 563 `snoHauler(BMrel, G, VP, a)`
-- **565** the snow crab vessel's work (H3d2, 08.11.2026; her places are the model's, tools/boats/krabbe50.py anchors.snok and kit.pots,
-  - 580 `snoCrabs(BMrel, p, n, pr)`
-  - 582 `snoWork(BMrel, t, u, g, s, G, d, base, KP, XP, seg, PS)`
-  - 677 `snoSort(BMrel, u, s, g, TS, TB, TW, TL, hole, dch, dOut, TUB, ST, k0…)`
-  - 693 `drawGearOp(BMrel, eye, VP, t)`
+- **49** the autoline's marks over the stern (H2d2, 06.11.2026)
+  - 54 `aMarks(a, b, n, zc)`
+  - 67 `aMarksOf(s, zc, key)`
+  - 73 `autoMarks(BMrel, eye, t)`
+  - 94 `aLive(M, m, t)`
+  - 95 `aMarksPush(L, M, filt)`
+  - 97 `drawGearSea(eye, t, VP, H)`
+  - 134 `drawAutoDrops(eye, t)`
+  - 164 `underProf(s, kind)`
+  - 182 `drawGearUnder(VP, eye)`
+  - 243 `drawSetting(BMrel, t, g, G, stack, x0, over)`
+  - 289 `drawAutoSet(BMrel, t, g, G)`
+  - 303 `haulFish(g)`
+  - 313 `haulModel(kind)`
+  - 323 `gopHauls()`
+  - 337 `potDeck(G, HP, sx, d, pw, vt, ph)`
+  - 348 `potSet()`
+  - 353 `potPlaces(G, d, HP, sx, PS)`
+  - 361 `drawPotStacks(BMrel, K, n, PS)`
+  - 370 `stackTop(K, i, d, PS)`
+  - 374 `potsAboard()`
+  - 375 `drawPotsAboard(BMrel, G, d, n)`
+  - 387 `tankAt(x, z, d, vt)`
+  - 406 `potU(g, t)`
+- **413** the wrasse pots (leppefiskteiner, 23.12.2026)
+  - 419 `lepStack(k)`
+  - 425 `lepSlot(i)`
+  - 426 `drawLepStacks(BMrel, n)`
+  - 435 `lepWork(BMrel, t, g, s, G, HP, sx, d, skiff, seg)`
+  - 485 `drawPots(BMrel, t, g, G, HP, sx, d, skiff, seg)`
+  - 544 `drawCrabTank(BMrel, G, d, sx, HP)`
+  - 553 `autoPort(G)`
+  - 558 `aCleanS(HM, L)`
+  - 560 `drawAutoSlides(BMrel)`
+  - 567 `drawHaulRest(BMrel, G, d, VP)`
+- **590** the upgrades one can see on deck (OPP5 of docs/planer/oppgraderinger.md, 10.11.2026; tools/deck/oppgr.py)
+  - 595 `sternPick()`
+  - 598 `magLegs(vt, G, P, X)`
+  - 600 `drawStern(BMrel, G, VP)`
+  - 612 `gaffRail(vt, G)`
+  - 632 `drawGaffRest(BMrel, G, VP)`
+  - 641 `drawUpg(BMrel, G, d, VP)`
+  - 644 `snoHauler(BMrel, G, VP, a)`
+- **646** the snow crab vessel's work (H3d2, 08.11.2026; her places are the model's, tools/boats/krabbe50.py anchors.snok and kit.pots,
+  - 661 `snoCrabs(BMrel, p, n, pr)`
+  - 663 `snoWork(BMrel, t, u, g, s, G, d, base, KP, XP, seg, PS)`
+  - 758 `snoSort(BMrel, u, s, g, TS, TB, TW, TL, hole, dch, dOut, TUB, ST, k0…)`
+  - 774 `drawGearOp(BMrel, eye, VP, t)`
 
 ## `src/js/view3d/11-bunker.js` (65 linjer)
 
@@ -5565,7 +5577,7 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 31 `nearestBunker(eye)`
   - 32 `drawBunker(B, eye, VP, T, BMrel)`
 
-## `src/js/view3d/12-skiff.js` (498 linjer)
+## `src/js/view3d/12-skiff.js` (502 linjer)
 
 ---------- boat ----------
 
@@ -5601,7 +5613,7 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 244 `handKit(t)`
   - 269 `buildSkiff()`
 
-## `src/js/view3d/13-instruments.js` (861 linjer)
+## `src/js/view3d/13-instruments.js` (864 linjer)
 
 ---------- the skiff's live instruments ----------
 
@@ -5644,21 +5656,21 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 367 `skWalkDraw(BMrel)`
   - 377 `gunTop(z, side)`
   - 384 `drawSkiff(BMrel, VP, dt, showSkipper, showCrew)`
-  - 619 `drawSkiffGlass(BMrel, VP)`
-  - 629 `jigRail(t, G)`
-  - 662 `drawJigRail(BMrel, VP, t, G, dt)`
-  - 697 `drawGlass(m, BMrel, VP)`
-  - 716 `drawDrops(m, BMrel, VP, t)`
-  - 727 `buildBoat()`
-  - 753 `buildFlag()`
-  - 765 `flagTex()`
-  - 778 `mastTop(G)`
-  - 783 `clothInto(a, ph, appW)`
-  - 799 `clothNisse(a, ph, appW)`
-  - 811 `clothStep(C, t, appW, shape)`
-  - 812 `updateFlag(t, appW)`
-  - 825 `peerFlagTex(n)`
-  - 837 `drawPeerFlags(kit, VP, t, H)`
+  - 622 `drawSkiffGlass(BMrel, VP)`
+  - 632 `jigRail(t, G)`
+  - 665 `drawJigRail(BMrel, VP, t, G, dt)`
+  - 700 `drawGlass(m, BMrel, VP)`
+  - 719 `drawDrops(m, BMrel, VP, t)`
+  - 730 `buildBoat()`
+  - 756 `buildFlag()`
+  - 768 `flagTex()`
+  - 781 `mastTop(G)`
+  - 786 `clothInto(a, ph, appW)`
+  - 802 `clothNisse(a, ph, appW)`
+  - 814 `clothStep(C, t, appW, shape)`
+  - 815 `updateFlag(t, appW)`
+  - 828 `peerFlagTex(n)`
+  - 840 `drawPeerFlags(kit, VP, t, H)`
 
 ## `src/js/view3d/14-sea.js` (882 linjer)
 
