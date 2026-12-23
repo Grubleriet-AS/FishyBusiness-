@@ -54,6 +54,17 @@ JS = r"""async () => { const R = {}, H = (y, m, d, h) => (Date.UTC(y, m, d, h) -
   const sale = S.sales[S.sales.length - 1]; R.saleLn = sale ? sale.d.ln.filter(r => r[0] === 'leppefisk').map(r => [r[1], r[6], r[5]]) : [];
   R.saleSum = R.saleLn.reduce((a, r) => a + r[2], 0); R.exp = Math.round(exp); R.perPiece = R.saleLn.filter(r => r[2] > 0).map(r => +(r[2] / r[1]).toFixed(1));
   return R; }"""
+# the chart, where the player draws the string out from the boat (03d-setmode.js; Codex' finding on #986): the same length, least depth and
+# name as the set itself, at three places along the coast with 2.3-4.5 m of water at the end
+KART = r"""async () => { const b = S.boat, R = []; S.t = Math.round((Date.UTC(2027, 6, 15, 10) - EPOCH) / 6e4);
+  for (const [nm, la, lo] of [['Egersund', 58.45, 5.95], ['Austevoll', 60.05, 5.1], ['Grimstad', 58.33, 8.6]]){ const c = P(la, lo); await mapNeed(c, 14); let hit = null;
+    for (let r = 0; r < 9000 && !hit; r++){ const a = r * 2.399963, q = 0.1 * Math.sqrt(r), p = {x:c.x + q * Math.cos(a), y:c.y + q * Math.sin(a)};
+      try { if (isLand(p) || depthF(p) < 3 || depthF(p) > 12) continue; for (let k = 0; k < 8 && !hit; k++){ const h = k * Math.PI / 4, G = setGeomExact(p, h, 0.08, 2); if (G && depthF(G.b) >= 2.3 && depthF(G.b) <= 4.5) hit = [p, h]; } } catch (e){} }
+    if (!hit){ R.push([nm, 'no place']); continue; }
+    S.pgear = newPGear(); S.pgear.kits.n = 4; S.pgear.pots.lep = 10; S.hold = []; S.sets = []; S.lepQ = undefined; b.status = 'idle'; b.port = null; b.v = 0; b.gop = null; b.pos = {...hit[0]}; b.heading = hit[1]; baitOf(S.pgear).krabbe = 5;
+    setModeStart(setChoices().find(x => x.lep)); SETM.hdg = hit[1]; const why = setWhy(), km = setKm(), lbl = setLabelNow(); baitOf(S.pgear).krabbe = 0; const lbl0 = setLabelNow(); baitOf(S.pgear).krabbe = 5; setModeEnd(true);
+    R.push([nm, why, Math.round(km * 1000), b.gop ? Math.round(1000 * dist(b.gop.a, b.gop.b)) : null, lbl, lbl0]); if (SETM) setModeEnd(false); b.gop = null; b.status = 'idle'; }
+  return R; }"""
 async def main():
     async with async_playwright() as p:
         br = await p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
@@ -70,6 +81,7 @@ async def main():
         w = {0: 0.045, 1: 0.024, 2: 0.266}
         print(ok(r['haul'] == [None, None] and r['soakN'] >= 0 and r['n'] > 72 and all(abs(x[2] - w[x[0]]) < 1e-3 for x in r['lots']) and r['quota'] == r['n'] and r['back'] == 24 and 'stk. beholdt' in r['logHaul'] and r['said'] >= 1), 'the haul sorts the wrasse into its kinds at their weights, the quota counts the pieces, the pots come back', [r['n'], r['quota'], r['lots'][:4], r['logHaul'][:160]])
         print(ok(abs(r['saleSum'] - r['exp']) <= len(r['saleLn']) + 1 and all(12 <= x <= 60 for x in r['perPiece']) and any(x[2] == 0 for x in r['saleLn'])), 'the landing pays by the piece (about 17 kr, ballan about 40, by the plant and the week), a dead lot nothing', [r['saleSum'], r['exp'], r['perPiece']])
+        k = await pg.evaluate(KART); print(ok(len(k) == 3 and all(x[1:] == [None, 80, 80, '10 leppefiskteiner · krabbe', '10 leppefiskteiner · uten agn'] for x in k)), 'drawn on the chart the string is as long as it is set, goes out on 2-5 m of water, and has its own name', k)
         print(ok(errs == []), 'page errors', errs[:3])
         await br.close()
 asyncio.run(main())
