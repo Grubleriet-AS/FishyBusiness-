@@ -231,6 +231,19 @@ begin
   return found;
 end $$;
 
+-- and into an open one by hand (the way back from «Ta ut»; as admin_case_add for a feedback)
+create or replace function public.admin_discord_inn(fid bigint, cid bigint) returns boolean
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'not admin'; end if;
+  perform 1 from fb_case where id = admin_discord_inn.cid and status = 'open' for update;
+  if not found then raise exception 'no open case %', admin_discord_inn.cid; end if;
+  update discord_funn set case_id = admin_discord_inn.cid, case_skip = false where id = admin_discord_inn.fid;
+  if not found then raise exception 'no finding %', admin_discord_inn.fid; end if;
+  update fb_case set updated_at = now() where id = admin_discord_inn.cid;
+  return true;
+end $$;
+
 create or replace function public.admin_case_drop(cid bigint) returns int
 language plpgsql security definer set search_path = public as $$
 declare n int; m int;
@@ -393,7 +406,7 @@ end $$;
 
 revoke all on function public.discord_vekt(int, int), public.discord_loes(public.discord_funn), public.discord_sak_lukket(), public.agent_discord_koe(bigint[]),
   public.agent_discord_utfall(bigint, text, int, text, timestamptz, text), public.agent_discord_saker(int), public.agent_discord_sak(bigint[], bigint, text, text),
-  public.admin_discord_ut(bigint) from public, anon, authenticated;
+  public.admin_discord_ut(bigint), public.admin_discord_inn(bigint, bigint) from public, anon, authenticated;
 grant execute on function public.agent_discord_koe(bigint[]), public.agent_discord_utfall(bigint, text, int, text, timestamptz, text),
   public.agent_discord_saker(int), public.agent_discord_sak(bigint[], bigint, text, text) to service_role;
-grant execute on function public.admin_discord_ut(bigint) to authenticated;
+grant execute on function public.admin_discord_ut(bigint), public.admin_discord_inn(bigint, bigint) to authenticated;

@@ -5720,9 +5720,12 @@ def main():
             # merging moves the findings too, and one the admin takes out or dissolves is not grouped again
             adm("select public.admin_case_merge(%d, %d)" % (c1, c2)); m1 = [case(c1)['discord']['n'], case(c2)]
             adm("select public.admin_discord_ut(%d)" % O2); m2 = [case(c1)['discord']['n'], agj("select public.agent_discord_saker(60)")['left'], agj("select public.agent_discord_sak(%s, %d)" % (arr([O2]), c1))['n']]
+            # (the admin puts it back by hand, into an open case only; then out again)
+            m4 = [adm("select public.admin_discord_inn(%d, %d)" % (O2, c1)), case(c1)['discord']['n'], col(O2, 'case_skip')] + [adm(q, expect_err=True)[0] for q in ("select public.admin_discord_inn(%d, 999999)" % O2, "select public.admin_discord_inn(999999, %d)" % c1)]
+            adm("select public.admin_discord_ut(%d)" % O2)
             O4 = fn('ønske', 'Mer musikk', 1); c4 = agj("select public.agent_discord_sak(%s, null, 'Musikk', 'ønske')" % arr([O4]))['cid']
             m3 = [adm("select public.admin_case_drop(%d)" % c4), col(O4, 'case_id is null, case_skip')]
-            DS['admin'] = [m1, m2, m3]
+            DS['admin'] = [m1, m2, m3, m4]
             # a case that is closed takes its findings with it, and nobody gets a message or a grant for them: answered from GitHub: fixed with
             # the PR; not planned: «Ikke nå»; by hand: read. New messages on a fixed one make it loose again
             g0 = [sql("select count(*) from public.grants"), sql("select count(*) from public.push_queue")]
@@ -5770,11 +5773,11 @@ def main():
             PLD = {'sub': 'user_01DS1', 'role': 'authenticated'}
             F_AG = ("select public.agent_discord_koe('{}')", "select public.agent_discord_utfall(%d, 'pr', 5)" % T1, "select public.agent_discord_saker(5)", "select public.agent_discord_sak('{}')", "select public.discord_vekt(1, 1)")
             DS['noadm'] = [sql(q, w, r, expect_err=True)[0] for w, r in ((PLD, 'authenticated'), (ADD, 'authenticated'), ({}, 'anon')) for q in F_AG] + \
-                          [sql(q, w, r, expect_err=True)[0] for w, r in ((PLD, 'authenticated'), (dict(ADD, aal='aal1'), 'authenticated'), ({}, 'anon')) for q in ("select public.admin_discord_ut(%d)" % O1, "select public.admin_cases()")]
+                          [sql(q, w, r, expect_err=True)[0] for w, r in ((PLD, 'authenticated'), (dict(ADD, aal='aal1'), 'authenticated'), ({}, 'anon')) for q in ("select public.admin_discord_ut(%d)" % O1, "select public.admin_discord_inn(%d, %d)" % (O1, c1), "select public.admin_cases()")]
             DS['rerun'] = [run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', os.path.join(ROOT, 'supabase', 'migrations', '20261223020000_discord_saker.sql')).returncode for _ in range(2)] + [case(c1)['discord']['n']]
         except Exception as e: DS['err'] = str(e)[:500]
         print(ok(DS.get('sak') == [True, 2, True, True, 1, True, 1, [1, 5, 3], ['Vil ha en tråler'], True, 'agent', 0, [], True] and DS.get('vekt') is True and DS.get('refuse') == [True] * 8 and DS.get('inbox') == [True] * 3
-                 and DS.get('drafts') == [[(1, ['Vil ha en tråler'], 1), (0, ['Torsken betaler for lite'], 0), (1, [], 1)], True, 3] and DS.get('admin') == [[2, {}], [1, 0, 0], ['1', 't t']]
+                 and DS.get('drafts') == [[(1, ['Vil ha en tråler'], 1), (0, ['Torsken betaler for lite'], 0), (1, [], 1)], True, 3] and DS.get('admin') == [[2, {}], [1, 0, 0], ['1', 't t'], ['t', 2, 'f', True, True]]
                  and DS.get('lukket') == [['fixed rettet 88', 'no - 0', 'seen - 0', 'new - 0'], 'new rettet 88', True, True] and DS.get('svar') == [{'n': 1, 'players': 1, 'discord': 1}, 'planned - 0']),
               'Discord-funnene i sakene: ønsker og balanse i samme saker som spillets, hver kilde talt for seg, vekten som i viktighet.py, innboksen, issueteksten, flytting, oppløsning og ut av saken, en lukket sak lukker funnene uten melding eller haill',
               DS.get('sak'), DS.get('vekt'), DS.get('refuse'), DS.get('inbox'), DS.get('drafts'), DS.get('admin'), DS.get('lukket'), DS.get('svar'), DS.get('err'))
@@ -5782,7 +5785,7 @@ def main():
                                   ['t', 'new rettet 504', True], ['t', 't', 'fixed rettet 505']]
                  and DS.get('utfall') == [['t', 'f', 'new gitt_opp 601', True, 't', 'new - 0'], ['t', 'new ønske ikke_feil vil ha det annerledes', False, True, 'new teknisk -', True],
                                           ['t', 'f', 'sterk 1a2b3c4d'], ['f'] * 6 + ['no - 0', 't', 'fixed rettet 0']]
-                 and DS.get('rapport') == [True, True] and DS.get('fane') == [True, True] and DS.get('noadm') == [True] * 21 and DS.get('rerun') == [0, 0, 1]),
+                 and DS.get('rapport') == [True, True] and DS.get('fane') == [True, True] and DS.get('noadm') == [True] * 24 and DS.get('rerun') == [0, 0, 1]),
               'Discord-funnene i rettekøen: utfallet (PR, rettet, gitt opp, ikke en feil, klyngen) skrives én gang, nye meldinger åpner igjen, samme PR lukker ikke to ganger, «Ikke nå» røres ikke, morgenrapporten har det som er rettet; bare tjenesterollen og admin med aal2; fila kan kjøres to ganger',
               DS.get('pr'), DS.get('utfall'), DS.get('rapport'), DS.get('fane'), DS.get('noadm'), DS.get('rerun'), DS.get('err'))
         # the all-time list's look-ups of a player's latest landing (#510, 20261210190000_landings_player_id.sql): among many landings, a
