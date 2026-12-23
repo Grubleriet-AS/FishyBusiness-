@@ -663,6 +663,7 @@ function plan2Go(o, H, i0){
     plan2Wait(o, 'wx', 'Dagen går ut: ' + why[0] + '. Neste tur går kl. ' + driftClock(driftHod(dep)) + (dep - H > 20 ? ' i morgen' : '') + '.', 'The day is lost: ' + why[1] + '. The next trip goes at ' + driftClock(driftHod(dep)) + (dep - H > 20 ? ' tomorrow' : '') + '.', dep); return;
   }
   autoRestock();
+  if (plan3Tackle(o) !== plan3Tackle(o, true)) plan3JigWatch(o);   // (right after a landing, before the plan's next minute: the mackerel quota was taken, #1644)
   const tk = plan3Target(o);   // (#340: a plan with its own jig tackle fishes it on every trip; the halibut pilk below only for a plan without)
   if (tk) S.target = tk === 'kveite' && kveiteClosed(H) ? 'mix' : tk; else if (!meAboard() && !S.lic && b.kgear && !kveiteClosed(H)) S.target = 'kveite';
   const here = plan2Here(o);

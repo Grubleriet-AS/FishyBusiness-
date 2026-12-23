@@ -84,6 +84,7 @@ def main():
             if os.environ.get('SQL_VALDER') == '0' and m.endswith('_vhf_alder.sql'): continue   # (steg 209: the talk's own birth year, its checks seen red without the file)
             if os.environ.get('SQL_AUTO') == '0' and m.endswith('_fb_auto.sql'): continue   # (G3, the answers that go by themselves: their checks seen red without the file)
             if os.environ.get('SQL_META') == '0' and m.endswith('_fb_note_fields.sql'): continue   # (AT3, the note's fields: its checks seen red without the file)
+            if os.environ.get('SQL_DSAK') == '0' and m.endswith('_discord_saker.sql'): continue   # (Discord fase 2b, the findings in the cases and the queue: their checks seen red without the file)
             if os.environ.get('SQL_INBOX') == '0' and m.endswith('_fb_inbox.sql'): continue   # (AT5, the inbox: its checks seen red without the file)
             if os.environ.get('SQL_TEXTS') == '0' and m.endswith('_fb_case_texts.sql'): continue   # (AT6, the whole texts and the proposed issue text: its checks seen red without the file)
             if os.environ.get('SQL_GH') == '0' and m.endswith('_fb_case_gh.sql'): continue   # (AT4/AT7, the issue back to the players: its checks seen red without the file)
@@ -589,7 +590,7 @@ def main():
                  and dd['rap'] == [86400, [], True, 't', '', '', True, True, 'f', True, 't', 8 * 86400, 1, True, True]
                  and dd['row'] == {'alvor': 4, 'dok': 'middels', 'meldinger': 6, 'skrivere': 4, 'enige': 1, 'kort': 'Garn som står ute, lar seg ikke hale inn', 'status': 'new'}
                  and all(dd['pl']) and dd['adm'] == ['seen', '333333', ['feil-og-hjelp']]
-                 and dd['cols'] == 'alvor,dok,enige,handled_at,id,kanal,kanal_id,kort,meldinger,msg_id,omraade,server,siste,skrivere,status,ts,type'),
+                 and dd['cols'] == 'alvor,case_id,case_seen_at,case_skip,dok,enige,handled_at,id,kanal,kanal_id,klynge,kort,meldinger,msg_id,omraade,server,siste,skrivere,status,ts,type,utfall,utfall_at,utfall_notat,utfall_nr'),
               'Discord findings: one is stored and grows, its severity and documentation never sink, a stale bookmark and a finding outside the schema store nothing, two runs at once in a new channel store one, a fixed finding that gets new messages is open again, a full reading of 600 findings is stored in one call, an old open finding is in the admin list behind newer closed ones, the report of a day is what was stored in that day and is given out until it is acknowledged as sent, no column holds a text or a name, and only the agent writes and the admin reads', dd)
         # the groundings and the blows for the agent (20261117160000_agent_incidents.sql): agent_incidents, service_role only, never who; and
         # the grounding report's meta.ag in agent_feedback
@@ -5669,6 +5670,137 @@ def main():
                  and IB.get('row') == ['teknisk', 'navigasjon', 6, True] and IB.get('refuse') == [True] * 3 and IB.get('rerun') == [0, 0]),
               'Innboksen: saker og løse rapporter i én liste etter viktighet (saken med sin tyngste rapport og sin nyeste dato, 2 før notatet, halvert per uke), sider med total, #id, filtrene for type, område, status, GitHub, Til Jonas og det bunkene holder (skip); «Ny» viser hver åpen sak, også en tom eller en med bare leste; agentens forslag først; GitHub-filteret mot en sak med issue (åpen, lukket uten PR, PR, rettet), emnet, #id forbi filtrene, _ og % som tegn; svarene for flere (admin_feedback_replies); bare admin med aal2; fila kan kjøres to ganger',
               IB.get('order'), IB.get('page'), IB.get('id'), IB.get('filters'), IB.get('cases'), IB.get('prop'), IB.get('gh'), IB.get('more'), IB.get('replies'), IB.get('row'), IB.get('refuse'), IB.get('rerun'), IB.get('err'))
+        # the Discord findings in the cases and in the fix queue (fase 2b of docs/planer/discord-lytting.md, 20261223020000_discord_saker.sql):
+        # the wishes into the same cases as the game's, each source counted by itself; the technical ones for klynge.py with their outcome;
+        # a finding never gives a message or a grant. SQL_DSAK=0 leaves the file out.
+        DS = {}
+        try:
+            # (the blocks above run the older files again, which put their admin_cases, admin_inbox … back: this file again first)
+            if os.environ.get('SQL_DSAK') != '0':
+                run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', os.path.join(ROOT, 'supabase', 'migrations', '20261223020000_discord_saker.sql'))
+            ADD = {'sub': '00000000-0000-0000-0000-0000000000ac', 'role': 'authenticated', 'aal': 'aal2'}
+            sql("insert into public.admins (user_id) values ('%s') on conflict do nothing" % ADD['sub'])
+            sql("insert into public.players (id) values ('user_01DS1'), ('user_01DS2') on conflict do nothing")
+            sql("delete from public.discord_funn")
+            adm = lambda q, **kw: sql(q, ADD, 'authenticated', **kw); ag = lambda q, **kw: sql(q, None, 'service_role', **kw); agj = lambda q: json.loads(ag(q))
+            arr = lambda l: "array[%s]::bigint[]" % ','.join(map(str, l))
+            def fn(typ, kort, alvor=3, skr=1, meld=1, st='new', siste='1 hour', omr='fiske'):
+                return int(sql("insert into public.discord_funn (ts, siste, server, kanal_id, kanal, msg_id, type, omraade, alvor, kort, meldinger, skrivere, status) values (now() - interval '2 days', now() - interval '%s',"
+                               " '111111', '222222', 'generell-chat', '333333', '%s', '%s', %d, '%s', %d, %d, '%s') returning id" % (siste, typ, omr, alvor, kort, meld, skr, st)))
+            fb = lambda pl, body, note: int(sql("insert into public.feedback (player_id, topic, body, status, ai_note, ai_score, ai_at) values ('%s', 'idea', '%s', 'new', '%s', 2, now()) returning id" % (pl, body, note)))
+            col = lambda i, c='status, coalesce(utfall, chr(45)), coalesce(utfall_nr, 0)': sql("select concat_ws(' ', %s) from public.discord_funn where id = %d" % (c, i))
+            case = lambda i: next((c for c in json.loads(adm("select public.admin_cases(true)")) if c['id'] == i), {})
+            # the weight is the same as in tools/triage/viktighet.py (of_funn), for every severity and up to forty writers
+            sys.path.insert(0, os.path.join(ROOT, 'tools', 'triage')); import viktighet as VK
+            pairs = [(a, n) for a in range(1, 6) for n in (1, 2, 3, 5, 7, 12, 40)]
+            DS['vekt'] = [float(sql("select public.discord_vekt(%d, %d)" % p)) for p in pairs] == [VK.of_funn({'alvor': a, 'skrivere': n}) for a, n in pairs]
+            # the grouping step: the loose wishes and balance findings, never a technical one or one the admin has read; into a case of the
+            # agent's own, or an open one that holds feedback from the game. Its words are the finding's, and each source is counted by itself
+            O1 = fn('ønske', 'Vil ha en tråler', 1, 3, 5); O2 = fn('balanse', 'Torsken betaler for lite', 1); O3 = fn('ønske', 'Lest alt', 1, st='seen'); T1 = fn('teknisk', 'Garnet lar seg ikke hale', 4)
+            L0 = agj("select public.agent_discord_saker(60)")
+            G1 = fb('user_01DS1', 'Kan dere lage tråler', 'ønske: tråler'); c1 = agj("select public.agent_case_put(%s, null, 'Tråler', 'ønske')" % arr([G1]))['cid']
+            pu = [agj("select public.agent_discord_sak(%s, %d)" % (arr([O1, T1, O3]), c1)), agj("select public.agent_discord_sak(%s, null, 'Torskeprisen', 'balanse')" % arr([O2])),
+                  agj("select public.agent_discord_sak(%s, null, 'Igjen', 'ønske')" % arr([O1]))]
+            c2 = pu[1]['cid']; C1 = case(c1); L1 = agj("select public.agent_discord_saker(60)")
+            DS['sak'] = [sorted(r['id'] for r in L0['loose']) == [O1, O2], L0['left'], set(L0['loose'][0]) == {'id', 'siste', 'type', 'omraade', 'alvor', 'kort', 'notat', 'meldinger', 'skrivere'},
+                         pu[0] == {'cid': c1, 'n': 1}, pu[1]['n'], pu[2] == {'cid': None, 'n': 0}, C1['players'], [C1['discord'][k] for k in ('n', 'meldinger', 'skrivere')],
+                         [r['kort'] for r in C1['discord']['rows']], C1['fids'] == [G1], case(c2)['by'], case(c2)['players'], L1['loose'], L1['cases'] == {str(c1): {'funn': 1, 'meldinger': 5, 'skrivere': 3}, str(c2): {'funn': 1, 'meldinger': 1, 'skrivere': 1}}]
+            DS['refuse'] = [ag(q, expect_err=True)[0] for q in ("select public.agent_discord_sak(%s, 999999)" % arr([O1]), "select public.agent_discord_utfall(999999, 'pr', 5)", "select public.agent_discord_utfall(%d, 'pr')" % T1,
+                            "select public.agent_discord_utfall(%d, 'slettet', 5)" % T1, "select public.agent_discord_utfall(%d, 'rettet', 5)" % T1, "select public.agent_discord_utfall(%d, 'rettet')" % T1,
+                            "select public.agent_discord_utfall(%d, 'ikke_feil')" % T1, "select public.agent_discord_utfall(%d, 'klynge', null, null, null, 'x')" % T1)]
+            # the inbox: the case weighs as its heaviest finding when that is more than its feedback, and is found by the finding's area and words
+            ib = lambda **k: json.loads(adm("select public.admin_inbox(%s)" % ', '.join("%s => '%s'" % kv for kv in k.items())))['items']
+            DS['inbox'] = [[i['w'] for i in ib(q='#%d' % c1) if i['t'] == 'case'] == [float(sql("select public.discord_vekt(1, 3)"))], ('case', c1) in [(i['t'], i['id']) for i in ib(area_f='fiske')], [i['id'] for i in ib(q='Vil ha en tråler')] == [c1]]
+            # the proposed issue text: a case with findings only has one to write too, and its fingerprint changes with the findings; one with
+            # no finding has the fingerprint it had before this file
+            c3 = agj("select public.agent_case_put(%s, null, 'Bare spillet', 'ønske')" % arr([fb('user_01DS2', 'Flere sjømerker', 'ønske: sjømerker')]))['cid']
+            dr = {d['id']: d for d in agj("select public.agent_case_drafts(20)")}
+            old = sql("select md5(string_agg(id::text, ',' order by id)) from public.feedback where case_id = %d" % c3)
+            DS['drafts'] = [[(d['n'], [x['kort'] for x in d['discord']], len(d['rows'])) for d in (dr[c1], dr[c2], dr[c3])], dr[c3]['of'] == old, len({dr[c]['of'] for c in (c1, c2, c3)})]
+            # written, and then more messages on the finding: a new text is asked for (the same id, but not the same text and counts), and
+            # the hour has it to do; a case without a finding is not counted there
+            nd = lambda: [c1 in [d['id'] for d in agj("select public.agent_case_drafts(20)")], agj("select public.agent_discord_koe()")['utkast']]
+            u0 = nd(); ag("select public.agent_case_draft(%d, 'Spillerne vil ha en tråler', '%s')" % (c1, dr[c1]['of'])); u1 = nd()
+            sql("update public.discord_funn set case_seen_at = now() where id = %d" % O1); u2 = nd()
+            dput([DF(id=O1, type='ønske', alvor=1, kort='Vil ha en tråler', meldinger=1, skrivere=1, enige=0)], {}); DS['drafts'].append([u0, u1, u2, nd()])
+            sql("update public.discord_funn set skrivere = skrivere - 1 where id = %d" % O1)
+            # merging moves the findings too, and one the admin takes out or dissolves is not grouped again
+            adm("select public.admin_case_merge(%d, %d)" % (c1, c2)); m1 = [case(c1)['discord']['n'], case(c2)]
+            adm("select public.admin_discord_ut(%d)" % O2); m2 = [case(c1)['discord']['n'], agj("select public.agent_discord_saker(60)")['left'], agj("select public.agent_discord_sak(%s, %d)" % (arr([O2]), c1))['n']]
+            # (the admin puts it back by hand, into an open case only; then out again)
+            m4 = [adm("select public.admin_discord_inn(%d, %d)" % (O2, c1)), case(c1)['discord']['n'], col(O2, 'case_skip')] + [adm(q, expect_err=True)[0] for q in ("select public.admin_discord_inn(%d, 999999)" % O2, "select public.admin_discord_inn(999999, %d)" % c1)]
+            adm("select public.admin_discord_ut(%d)" % O2)
+            O4 = fn('ønske', 'Mer musikk', 1); c4 = agj("select public.agent_discord_sak(%s, null, 'Musikk', 'ønske')" % arr([O4]))['cid']
+            m3 = [adm("select public.admin_case_drop(%d)" % c4), col(O4, 'case_id is null, case_skip')]
+            DS['admin'] = [m1, m2, m3, m4]
+            # a case that is closed takes its findings with it, and nobody gets a message or a grant for them: answered from GitHub: fixed with
+            # the PR; not planned: «Ikke nå»; by hand: read. New messages on a fixed one make it loose again
+            g0 = [sql("select count(*) from public.grants"), sql("select count(*) from public.push_queue")]
+            loese = lambda: agj("select public.agent_discord_koe()")['loese']   # (the ones the grouping step waits for)
+            def closed(st, tail=''):
+                f = fn('ønske', 'Sak som lukkes', 1); c = agj("select public.agent_discord_sak(%s, null, 'Lukkes', 'ønske')" % arr([f]))['cid']
+                if st == 'hand': adm("select public.admin_case_set(%d, null, null, null, 'closed')" % c)
+                else:
+                    adm("select public.admin_case_gh(%d, %d)" % (c, 7000 + c)); ag("select public.agent_case_gh_set(%d, '%s'%s)" % (c, st, tail))
+                return f
+            k1 = closed('completed', ', 88, true, now()'); k2 = closed('not_planned'); k3 = closed('hand'); k4 = closed('completed', ', 89, false, now()')
+            was = [col(k) for k in (k1, k2, k3, k4)]
+            # written about after the fix was out, and before the case was closed: open again and loose, not «Fikset» (as the game's feedback)
+            k5 = closed('completed', ", 90, true, now() - interval '2 hours'")
+            was2 = [col(k5), k5 in [r['id'] for r in agj("select public.agent_discord_saker(60)")['loose']], k5 in [r['id'] for r in agj("select public.agent_discord_rapport(now())")['rettet']], loese()]
+            dput([DF(id=k1, type='ønske', alvor=1, meldinger=1, skrivere=1, enige=0)], {})
+            DS['lukket'] = [was, was2, col(k1), k1 in [r['id'] for r in agj("select public.agent_discord_saker(60)")['loose']], [sql("select count(*) from public.grants"), sql("select count(*) from public.push_queue")] == g0]
+            # the case's answer to the players sets the findings' status, and counts only the players
+            rp = json.loads(adm("select public.admin_case_reply(%d, 'planned', 'Det kommer')" % c1)); DS['svar'] = [rp, col(O1)]
+            # the queue: the new technical ones, the ones with an outcome or a cluster, and the ones asked for; not the wishes
+            T2 = fn('teknisk', 'Kartet er svart', 3); T3 = fn('teknisk', 'Lest av Jonas', 3, st='seen'); R1 = fn('ros', 'Fint spill', 1)
+            koe = lambda ids=(): sorted(r['id'] for r in agj("select public.agent_discord_koe(%s)" % arr(ids))['funn'])
+            q0 = [koe() == [T1, T2], koe([T3, R1]) == sorted([T1, T2, T3, R1])]
+            ut = lambda i, hva, nr='null', notat='null', ute='null', kl='null': ag("select public.agent_discord_utfall(%d, '%s', %s, %s, %s, %s)" % (i, hva, nr, notat, ute, kl))
+            # a PR for it: «Kommer»; closed without being merged: new again; with the players: «Fikset» once, so new messages open it and the
+            # same PR does not close it again; a message written after it was out keeps it open
+            u1 = [ut(T1, 'pr', 501), ut(T1, 'pr', 501), col(T1), ut(T1, 'ingen', 501), col(T1), ut(T1, 'pr', 502), ut(T1, 'rettet', 502, ute="now()"), col(T1)]
+            dput([DF(id=T1, meldinger=1, skrivere=1, enige=0)], {}); u2 = [col(T1), ut(T1, 'rettet', 502, ute="now()"), ut(T1, 'pr', 502), col(T1), T1 in koe(), ut(T1, 'pr', 503), col(T1)]
+            ut(T2, 'pr', 504); sql("update public.discord_funn set utfall_at = now() - interval '3 hours', siste = now() - interval '1 minute' where id = %d" % T2)
+            u3 = [ut(T2, 'rettet', 504, ute="now() - interval '1 hour'"), col(T2), T2 in koe()]
+            T4 = fn('teknisk', 'Rettet fra før', 3, siste='1 minute'); u4 = [ut(T4, 'pr', 505, "'rettet: abc1234, lagringen'"), ut(T4, 'rettet', 505, ute="now() - interval '5 days'"), col(T4)]
+            DS['pr'] = [q0, u1, u2, u3, u4]
+            # given up: out by the issue, open again when it is closed; no fault: a wish from now on, and «Ny» from the admin makes it a fault
+            # again; a cluster: well documented, never less; «Ikke nå» is left alone whatever is said
+            T5 = fn('teknisk', 'Gis opp', 3); T6 = fn('teknisk', 'Ikke en feil', 3); T7 = fn('teknisk', 'Ikke nå', 3, st='no'); T8 = fn('teknisk', 'Commit', 3)
+            v1 = [ut(T5, 'gitt_opp', 601), ut(T5, 'gitt_opp', 601), col(T5), T5 in koe(), ut(T5, 'ingen', 601), col(T5)]
+            l0 = loese(); v2 = [ut(T6, 'ikke_feil', notat="'vil ha det annerledes'"), loese() - l0, col(T6, 'status, type, utfall, utfall_notat'), T6 in koe(), T6 in [r['id'] for r in agj("select public.agent_discord_saker(60)")['loose']]]
+            # (more messages the reader calls a fault: still the wish it was said to be, so it is never in no queue and no case)
+            dput([DF(id=T6, type='teknisk', meldinger=1, skrivere=1, enige=0)], {}); v2 += [col(T6, 'type, utfall, meldinger'), T6 in [r['id'] for r in agj("select public.agent_discord_saker(60)")['loose']]]
+            adm("select public.admin_discord_set(%d, 'new')" % T6); v2 += [col(T6, "status, type, coalesce(utfall, chr(45))"), T6 in koe()]
+            v3 = [ut(T5, 'klynge', kl="'1a2b3c4d'"), ut(T5, 'klynge', kl="'1a2b3c4d'"), col(T5, 'dok, klynge')]
+            v4 = [ut(T7, h, 700, "'x'", 'now()', "'1a2b3c4d'") for h in ('pr', 'rettet', 'gitt_opp', 'ikke_feil', 'klynge', 'ingen')] + [col(T7), ut(T8, 'rettet', notat="'abc1234, lagringen'"), col(T8)]
+            DS['utfall'] = [v1, v2, v3, v4]
+            # the morning's report has what was set to «Fikset» in its time: by a PR that is out, by a case's PR, or by the admin; not what a
+            # commit had fixed already (it may not be out), and not one that is open again
+            sql("delete from public.discord_rapport"); T9 = fn('teknisk', 'Fikset for hånd', 3); adm("select public.admin_discord_set(%d, 'fixed')" % T9)
+            rap = agj("select public.agent_discord_rapport(now())")
+            DS['rapport'] = [sorted((r['id'], r['pr']) for r in rap['rettet']) == sorted([(T4, 505), (T9, None)]), set(rap['rettet'][0]) == {'id', 'ts', 'server', 'kanal_id', 'kanal', 'msg_id', 'type', 'omraade', 'alvor', 'kort', 'pr'}]
+            row = next(r for r in json.loads(adm("select public.admin_discord(300)"))['rows'] if r['id'] == O1)
+            DS['fane'] = [row['case'] == c1, {'utfall', 'utfall_nr', 'utfall_notat', 'utfall_at', 'klynge'} <= set(row)]
+            PLD = {'sub': 'user_01DS1', 'role': 'authenticated'}
+            F_AG = ("select public.agent_discord_koe('{}')", "select public.agent_discord_utfall(%d, 'pr', 5)" % T1, "select public.agent_discord_saker(5)", "select public.agent_discord_sak('{}')", "select public.discord_vekt(1, 1)")
+            DS['noadm'] = [sql(q, w, r, expect_err=True)[0] for w, r in ((PLD, 'authenticated'), (ADD, 'authenticated'), ({}, 'anon')) for q in F_AG] + \
+                          [sql(q, w, r, expect_err=True)[0] for w, r in ((PLD, 'authenticated'), (dict(ADD, aal='aal1'), 'authenticated'), ({}, 'anon')) for q in ("select public.admin_discord_ut(%d)" % O1, "select public.admin_discord_inn(%d, %d)" % (O1, c1), "select public.admin_cases()")]
+            DS['rerun'] = [run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', os.path.join(ROOT, 'supabase', 'migrations', '20261223020000_discord_saker.sql')).returncode for _ in range(2)] + [case(c1)['discord']['n']]
+        except Exception as e: DS['err'] = str(e)[:500]
+        print(ok(DS.get('sak') == [True, 2, True, True, 1, True, 1, [1, 5, 3], ['Vil ha en tråler'], True, 'agent', 0, [], True] and DS.get('vekt') is True and DS.get('refuse') == [True] * 8 and DS.get('inbox') == [True] * 3
+                 and DS.get('drafts') == [[(1, ['Vil ha en tråler'], 1), (0, ['Torsken betaler for lite'], 0), (1, [], 1)], True, 3, [[True, 2], [False, 1], [False, 1], [True, 2]]] and DS.get('admin') == [[2, {}], [1, 0, 0], ['1', 't t'], ['t', 2, 'f', True, True]]
+                 and DS.get('lukket') == [['fixed rettet 88', 'no - 0', 'seen - 0', 'new - 0'], ['new rettet 90', True, False, 1], 'new rettet 88', True, True] and DS.get('svar') == [{'n': 1, 'players': 1, 'discord': 1}, 'planned - 0']),
+              'Discord-funnene i sakene: ønsker og balanse i samme saker som spillets, hver kilde talt for seg, vekten som i viktighet.py, innboksen, issueteksten, flytting, oppløsning og ut av saken, en lukket sak lukker funnene uten melding eller haill, men ikke dem noen skrev om etter at rettingen var ute',
+              DS.get('sak'), DS.get('vekt'), DS.get('refuse'), DS.get('inbox'), DS.get('drafts'), DS.get('admin'), DS.get('lukket'), DS.get('svar'), DS.get('err'))
+        print(ok(DS.get('pr') == [[True, True], ['t', 'f', 'planned pr 501', 't', 'new - 0', 't', 't', 'fixed rettet 502'], ['new rettet 502', 'f', 'f', 'new rettet 502', True, 't', 'planned pr 503'],
+                                  ['t', 'new rettet 504', True], ['t', 't', 'fixed rettet 505']]
+                 and DS.get('utfall') == [['t', 'f', 'new gitt_opp 601', True, 't', 'new - 0'], ['t', 1, 'new ønske ikke_feil vil ha det annerledes', False, True, 'ønske ikke_feil 2', True, 'new teknisk -', True],
+                                          ['t', 'f', 'sterk 1a2b3c4d'], ['f'] * 6 + ['no - 0', 't', 'fixed rettet 0']]
+                 and DS.get('rapport') == [True, True] and DS.get('fane') == [True, True] and DS.get('noadm') == [True] * 24 and DS.get('rerun') == [0, 0, 1]),
+              'Discord-funnene i rettekøen: utfallet (PR, rettet, gitt opp, ikke en feil, klyngen) skrives én gang, nye meldinger åpner igjen, samme PR lukker ikke to ganger, «Ikke nå» røres ikke, morgenrapporten har det som er rettet; bare tjenesterollen og admin med aal2; fila kan kjøres to ganger',
+              DS.get('pr'), DS.get('utfall'), DS.get('rapport'), DS.get('fane'), DS.get('noadm'), DS.get('rerun'), DS.get('err'))
         # the all-time list's look-ups of a player's latest landing (#510, 20261210190000_landings_player_id.sql): among many landings, a
         # player's latest is found by the index on (player_id, id), not by sorting the player's rows or walking back through them all
         LP = {}
