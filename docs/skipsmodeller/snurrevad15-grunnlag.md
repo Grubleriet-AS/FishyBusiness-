@@ -67,7 +67,7 @@ Ikke tatt med: notkanonen (hører til not), bulben (to av båtene har den, to ik
 
 Tabellene står øverst i skriptet (`zkn`, `ykn`, `YW`, `KB`, `ZB`). `check()` regner ut vekten, lengden, bredden, dypgangen, fribordet, hodehøydene, taulinja og lanternene, og stopper når noe ikke stemmer.
 
-Trekanter (eksporten 23.12.2026): 119 320 nær, 40 000 på middels hold (tromlene medregnet), 4 083 langt unna. Fila er 6,8 MB og hentes bare når noen ber om båten (`npc:false`).
+Trekanter (eksporten 23.12.2026): 122 513 nær (133 041 med tromlene), 40 000 på middels hold (tromlene medregnet), 4 083 langt unna. Fila er 6,9 MB og hentes bare når noen ber om båten (`npc:false`).
 
 ## 5. Lanternene
 
@@ -77,3 +77,44 @@ Trekanter (eksporten 23.12.2026): 119 320 nær, 40 000 på middels hold (tromlen
 | Rød og grønn | På husveggen, med mørk skjerm bak | 1,87 m over skroget, høyst tre firedeler av topplanternas 5,56 m |
 | Akterlanternen | På galgen, midt akter | Fri akterover |
 | Fiskelysene, rødt over hvitt | På masta under topplanterna | 1,07 m mellom dem (minst 1); det hvite 4,15 m over ripa (minst 2) og 2,24 m over sidelanternene (minst 2,14) |
+
+## 6. Kritikksløyfen (23.12.2026)
+
+| Runde | Funnet i bildene | Gjort |
+|---|---|---|
+| 1 | Krana sto for langt ute på styrbord side, juksaplassene og galgens stag var i veien for hverandre, knapp høyde under fordekket | Krana inn fra 1,62 til 0,75 m fra midten, plassene og stagene flyttet, 1 cm mer høyde |
+| 2 | Stevnjernet fulgte ikke baugen hele veien og fargene på den | Én linje fra forfoten til ripa, hver strekning i fargen den ligger på |
+| 3 | Klasjsjekken: eksostårnet, renna fra bingen mot karet, stolene og konsollen, rekkverket på fordekket; navnefeltet lå over knekken i skroget | Tårnet 6 cm fram, renna hevet over karet, stoler, konsoll og rekkverk justert, feltet lagt over knekken. Klasjsjekken: 0 |
+| 4 | Nattbildet og trekanttallet: fjernmodellen manglet lanterner, og rekkverket og mattene tok for mange trekanter | Lanterner på fjernmodellen, færre sider på rørene, enklere matter |
+| 5 | Dekksreglene (`dekkplan.test.mjs`): fisken måtte bæres på tvers av dekket | Bingen, karet, bordet og luka på rad på styrbord side (B6) |
+| 6 | I spillet: den åpne luka så stengt ut, for hullet spillet tegner, lå under lokket i modellen | Ankeret `hatch` hevet. Breisjarken hadde samme feil og er rettet; `dekkplan.test.mjs` sjekker det for alle båtene |
+| 7 | `crewclip` og `sjobeinrom` i 15° krenging: en som hvilte ved ripa, fikk skuldra inn i ventilblokka på babord galgestolpe | Blokka på innsida av stolpen, der slangene kommer ned |
+| 8 | I spillet (først sett av Gemini): mørke flekker på den hvite sida rundt koøyene og baugklysset | Skroget delt fint rundt dem (`ease_plates`), så den bakte skyggen blir ved ringen. Kysten på 15 m hadde samme flekk ved koøyene og er rettet |
+
+**Gemini** (ett svar, ni bilder; det første forsøket gikk ut på tid uten svar). Riktig: flekkene i runde 8. Målt og avvist: at tauet eller nota
+gnisser mot noe (stråler langs taulinjene og fra tom og full trommel til hekkrullen treffer bare tauets egen blokk). Med vilje: tomme tromler (tauet
+og nota kjøpes i steg 280 og synes i steg 281), lensportene (alle båtene på bildene har dem) og innmaten i sjøen. Feil sett: flåtene mangler ikke, de
+står på taket. Gjelder alle båtene: når tre sløyer samtidig, strekker de to på sidene armene mot midten av det samme bordet (`08-plants.js`, steg 121).
+
+**Kjent rest:** sett nøyaktig tvers fra siden (én vinkel, borte to grader til hver side) har skrogsida to tynne, stiplede streker, én
+skjermpiksel brede, ved skottet under fordekket. Skallet er tett der (ingen åpne kanter), og de er sett i nettleserens programvaretegning, ikke på en telefon.
+
+## 7. Selvvurderingen
+
+| Del | Vekt | Poeng | Hvorfor ikke mer |
+|---|---|---|---|
+| Skrogets form mot bildene | 25 | 21 | Bilder av flere båter, ingen linjetegning; bunnen er antatt |
+| Styrhus og mast | 20 | 17 | Innsida er enkel; fra rattet står formasten midt i ruta, som på de ekte |
+| Dekk og arbeidsplass | 20 | 18 | Plassene til binge og kar følger spillets dekksregler, ikke én bestemt båt |
+| Beslag, slitasje, farger | 15 | 12 | Slitasjen er lik på begge sider, og hun ser ny ut |
+| Lanterner, regler, mål | 10 | 9 | Vekta er regnet, ikke hentet fra et stabilitetshefte |
+| I spillet | 10 | 8 | Se kap. 8; ikke sett på en telefon |
+| **Sum** | **100** | **85** | Grensen er 75 |
+
+## 8. I spillet (23.12.2026)
+
+Sett i 1280×800 og 800×1280 (`tests/artsbatshot.py snurrevad15`, også med `NIGHT=1`): i fart forfra og aktenfra, fra rattet, på dekket under fiske og om natta. Ingen GL-feil og ingen sidefeil. Bildene: `docs/okter/2026-12-23-285a/`.
+
+- Folkene står ved sløyebordet, juksamaskinene og spyleslangen uten å gå inn i noe (`CREW3D.clipNow()` tom).
+- Rød lanterne til babord, grønn til styrbord, hvitt i toppen og akter.
+- Hun er låst (`lock`), er ingen av de andre båtene på sjøen (`npc:false`) og hentes bare når noen ber om henne.
