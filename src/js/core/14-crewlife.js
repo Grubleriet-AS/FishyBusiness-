@@ -12,6 +12,7 @@ const moraleLearn = m => m < 30 ? 0.2 : m < 50 ? 0.6 : m <= 75 ? 1 : 1.25;
 // the skill a station trains: hauling trains the gear the boat is rigged for, the helm seamanship, the galley cooking
 function stationSkill(st){
   if (st === 'fiske') return ['gear', 'juksa'];
+  if (st === 'haling' && S.boat && S.boat.kast) return ['gear', 'snurrevad'];   // (10g-snurrevad.js)
   if (st === 'haling'){ const k = RIGS[rigOf()].kind; return k ? ['gear', GEAR[k].skill] : null; }
   if (st === 'sort' || st === 'sloy' || st === 'is') return ['gear', st];
   if (st === 'blogg') return ['gear', 'sloy'];   // (the knife at the throat is the gutter's hand)
@@ -21,7 +22,7 @@ function stationSkill(st){
   if (st === 'ror') return ['attr', 'sjo'];
   return null;
 }
-const SKILL_WHAT = {juksa:['jukse', 'at jigging'], line:['fiske med line', 'at longlining'], garn:['fiske med garn', 'at net fishing'], teiner:['fiske med teiner', 'at potting'],
+const SKILL_WHAT = {juksa:['jukse', 'at jigging'], line:['fiske med line', 'at longlining'], garn:['fiske med garn', 'at net fishing'], teiner:['fiske med teiner', 'at potting'], snurrevad:['fiske med snurrevad', 'at Danish seining'],
   sloy:['sløye', 'at gutting'], is:['ise fisken', 'at icing'], sort:['sortere krabbe', 'at sorting crab'], kokk:['lage mat', 'at cooking'], sjo:['føre båten', 'at handling the boat']};
 // The galley is worked two hours a day at most (four meals of half an hour), so cooking is learnt three times as fast as the other
 // skills (Ø8b M2, Jonas 06.11.2026: «noen av mannskapet må prøve å lage mat i allefall, og eventuelt at de blir bedre over tid»; the
