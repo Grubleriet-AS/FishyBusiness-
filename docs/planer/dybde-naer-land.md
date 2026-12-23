@@ -129,6 +129,10 @@ Spillets egne båtplasser, dybden ved sjøkartnull uten bassenget foran kaia (`u
 - **Ved 295 av 362 steder** trenger minst én båt bassenget. Det er ikke de samme tallene som i 287, for der ble dybden målt langs hele båten.
 - **Ni steder er for grunne også med det:** Vangshamn (tørrlegges, −2,4 m, for alle båter), Husøy, Kjøllefjord, Skarsvåg, Nordfold, Ombo og Havnnes for snøkrabbebåten, Melbu for tråleren og Tromsdalen for den pelagiske tråleren.
 
+### To vinduer over samme vann
+
+34 par av vinduene overlapper. Leseren tar ruta fra vinduet med nærmeste midte, av dem som har den kartlagt. Kontrollen (Codex, PR #978) fant at leseren først kunne ta dekningen fra det ene vinduet og en kartløs rute fra det andre, så vann ble til tørr grunn på −2,5 m. I dataene som ligger inne nå, skjer det i 0 ruter, men en ny nedlasting kan gi andre vinduer. Rettet samme dag, med en sjekk i `tests/unit/dybdefin.test.mjs` som var rød før.
+
 ### Autonav 2.0 med de ekte dybdene
 
 Lista i `tools/autonav/strekninger.json`, med søket kortet ned likt i begge (høyst 1,5 millioner steg og fire forsøk; derfor er tallene bare til å sammenligne av og på, og det er flere uten vei enn i `autonav-2-0.md`). Bare veien er regnet, ingen båt har seilt den:

@@ -57,6 +57,15 @@ export default function (t){
     // two windows over the same water: the nearest middle, and no edge inside the other
     const B = pack('bbb', [1100, 500], zc, () => [6, 1]); reset(A, B);
     t.near(depthOf(600, 500, 2), 10, 1e-9, 'to vinduer: det nærmeste gjelder (vest)'); t.near(depthOf(1040, 500, 2), 6, 1e-9, 'og øst'); t.near(depthOf(1395, 500, 2), 6, 1e-9, 'ved kanten av det ene står det andre fullt');
+    // the nearest window is not charted there and the other is (Codex' check of PR #978, 23.12.2026): the depth and how far the layer holds are
+    // from the same window. The cover was taken from the one and the cell from the other, and water stood as land, -1.8 zc
+    const E1 = pack('eee', [500, 500], zc, i => X(i) < 700 ? [10, 1] : [null, 4]), E2 = pack('fff', [1500, 500], zc, () => [6, 1]);
+    for (const [L, n] of [[[E1, E2], 'to vinduer'], [[E2, E1], 'to vinduer, andre rekkefølge']]){ reset(...L);
+      t.near(depthOf(900, 500, 7), 6, 1e-9, n + ': det nærmeste er ikke kartlagt der, så det andre gjelder, aldri land'); t.eq(K.depthFine(at(900, 500)).k, 1, n + ': og ruta er sikker'); t.near(depthOf(650, 500, 7), 10, 1e-9, n + ': der det nærmeste er kartlagt, gjelder det');
+      let low = Infinity; for (let x = 600; x <= 1300; x += 0.5) low = Math.min(low, depthOf(x, 500, 7)); t.ok(low >= 6 - 1e-9, n + ': aldri grunnere enn det grunneste kartet sier (' + low.toFixed(2) + ')');
+      const cut2 = K.sjoCut(600, 200, 1200, 800), o2 = {a:0, b:1, c:0, k:0}; let far = 0; for (let x = 1; x < 600; x += 13) for (let z = 1; z < 600; z += 37){ const v = K.sjoRead(cut2, x, z, o2) ? K.sjoMix(o2, 7) : 7; far = Math.max(far, Math.abs(v - depthOf(600 + x, 200 + z, 7))); }
+      t.ok(far < 1e-9, n + ': bakgrunnstråden det samme (' + far + ')'); }
+    reset(E1); t.near(depthOf(900, 500, 7) ?? 7, 7, 1e-9, 'bare det som ikke er kartlagt der: den gamle dybden');
     // what is asked for: a window that is not in, or let go
     const C = pack('ccc', [500, 500], zc, () => [5, 1]), buf = C.buf; C.buf = null; reset(C); t.eq(K.depthFine(at(600, 500)), null, 'et vindu som ikke er kommet: null, aldri en feil');
     C.buf = buf; SJO.lk = NaN; t.near(depthOf(600, 500, 2), 5, 1e-9, 'og kommet'); C.win = null; SJO.lk = NaN; t.near(depthOf(600, 500, 2), 5, 1e-9, 'pakket ut igjen når det er sluppet');

@@ -81,7 +81,7 @@ THE GAME'S TWO NAMES AND ADDRESSES (steg 233, docs/planer/the-cold-blue.md)
   - 624 `bridgeUnderUnit(br, extra)`
   - 629 `portApproach(pt)`
 
-## `src/js/core/01b-mapdata.js` (466 linjer)
+## `src/js/core/01b-mapdata.js` (467 linjer)
 
 MAP DATA (phase K3 of the coast plan): the rasters in 10 km blocks, fetched in packs from map/
 
@@ -136,15 +136,15 @@ MAP DATA (phase K3 of the coast plan): the rasters in 10 km blocks, fetched in p
   - 384 `sjoEnsure(pk)`
   - 391 `sjoWin(pk)`
   - 400 `sjoPrep(v, q, nx, nz)`
-  - 419 `sjoRead(W, x, z, o)`
-  - 430 `sjoMix(o, d)`
-  - 433 `sjoAt(x, z)`
-  - 441 `depthFineM(x, z)`
-  - 442 `depthFine(p)`
-  - 446 `harbDeep(p)`
-  - 450 `sjoVer(x0, z0, x1, z1)`
-  - 452 `sjoCut(x0, z0, x1, z1)`
-  - 461 `mapDrop(pk)`
+  - 420 `sjoRead(W, x, z, o)`
+  - 431 `sjoMix(o, d)`
+  - 434 `sjoAt(x, z)`
+  - 442 `depthFineM(x, z)`
+  - 443 `depthFine(p)`
+  - 447 `harbDeep(p)`
+  - 451 `sjoVer(x0, z0, x1, z1)`
+  - 453 `sjoCut(x0, z0, x1, z1)`
+  - 462 `mapDrop(pk)`
 
 ## `src/js/core/01c-vec.js` (228 linjer)
 

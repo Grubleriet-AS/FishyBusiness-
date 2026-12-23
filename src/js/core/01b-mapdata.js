@@ -412,14 +412,15 @@ function sjoPrep(v, q, nx, nz){
 // The one that reads the cells, in Autonav's worker too (17-farbar.js farbFieldWorker sends its text there: it uses nothing but its
 // arguments). W: windows as sjoWin has them; x, z: metres from the origin their cells are numbered from. The answer in o: the depth is
 // a + b x (the depth without the layer) + c x (that, but at least 46 m), sjoMix; k how sure the nearest cell is. False off the layer.
-//   - Two windows over the same water have their cells in the same places: a cell is read from the one whose middle is nearest.
+//   - Two windows over the same water have their cells in the same places: a cell is read from the one whose middle is nearest, of those
+//     that have it charted (g; one that has not comes last, else the other's cover would be given a cell without a depth).
 //   - Between the four nearest cells that have water. Land on the chart where the game has water (the game's coast line decides what is
 //     land) is the chart's own coast line, mean high water, as in the cells' making (tools/autonav/sjoekart.py): 1.8 zc over chart datum
 //   - At a window's edge and by what is not charted, the layer goes over to the depth without it across 25 m.
 function sjoRead(W, x, z, o){
   const gx = x / 5 - 0.5, gz = z / 5 - 0.5, ix = Math.floor(gx), iz = Math.floor(gz), fx = gx - ix, fz = gz - iz; let E = 0, A = 0, C = 0, s = 0, kw = -1, kn = 0, land = 0;
   for (let t = 0; t < 4; t++){ const i = ix + (t & 1), j = iz + (t >> 1), w = (t & 1 ? fx : 1 - fx) * (t > 1 ? fz : 1 - fz); let m = null, at = 0, dm = Infinity, e = 0;
-    for (let q = 0; q < W.length; q++){ const G = W[q], u = i - G.i0, v = j - G.j0; if (u < 0 || v < 0 || u >= G.nx || v >= G.nz) continue; const n = v * G.nx + u, g = G.q[n] >> 3 & 7, dx = i - G.ci, dz = j - G.cj, d = dx * dx + dz * dz; if (g > e) e = g; if (d < dm){ dm = d; m = G; at = n; } }
+    for (let q = 0; q < W.length; q++){ const G = W[q], u = i - G.i0, v = j - G.j0; if (u < 0 || v < 0 || u >= G.nx || v >= G.nz) continue; const n = v * G.nx + u, g = G.q[n] >> 3 & 7, dx = i - G.ci, dz = j - G.cj, d = dx * dx + dz * dz + (g ? 0 : 1e9); if (g > e) e = g; if (d < dm){ dm = d; m = G; at = n; } }
     if (!m) continue; const q = m.q[at], k = q & 7, v = m.v[at]; E += w * e / 5; if (w > kw){ kw = w; kn = k; land = m.land; }
     if (!k || k === 4 || !v) continue; s += w; if (v < 255) A += w * (v * 0.2 - 5); else { const r = (q >> 6) / 3; A += w * 46 * (1 - r); C += w * r; } }
   if (!(E > 0)) return false; if (E > 0.999999) E = 1;
