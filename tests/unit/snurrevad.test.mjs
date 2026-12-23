@@ -227,9 +227,13 @@ export default function (t){
     t.eq(snvBoat('snurrevad15'), {len:14.99, wid:6.55, rom:45}, 'snurrevadbåten: under 15 m, for bred og for stort rom til å kaste innenfor fjordlinjene');
     t.eq([VV.snurrevad15.lock, VV.snurrevad15.rigs, VV.snurrevad15.haulers], [true, ['juksa'], []], 'hun er låst til steg 283, rigges bare for juksa ved siden av, og ingen haler passer henne');
     t.eq(no.filter(k => !EQUIP[k]).concat(no.filter(k => equipFits(k, 'snurrevad15'))), [], 'ingenting til line, garn eller teiner passer henne');
-    // (fit.rig on the line's and the nets' gear, not only the pots': every boat that had them and is rigged for them keeps them)
+    // (fit.forRig on the line's and the nets' gear: every boat that had them and is rigged for them keeps them)
     const rg = {linehaler:'line', garnhaler:'garn', linesetter:'line', garnrenne:'garn'};
     t.eq(Object.keys(VV).flatMap(k => Object.keys(rg).filter(q => { const V = VV[k], f = EQUIP[q].fit || {}; return (V.rigs || []).includes(rg[q]) && !(f.minLen && V.len < f.minLen) && !(f.coast && V.cls === 'hav') && !equipFits(q, k); }).map(q => k + ':' + q)), [], 'alle båter som rigges for line eller garn, får fortsatt kjøpe halerne, setteren og renna');
+    // (a hauler aboard from before is not taken off by it: potsUnfit clears a boat only of what belongs to the pots)
+    { const s0 = t.K.get('S'), yard = PORTS.find(p => t.K.portServices(p, 'kai').verft), ut = [];
+      for (const [v, q] of [['trebat', 'garnhaler'], ['skiff', 'garnhaler'], ['autoliner', 'garnhaler'], ['snokrabbe', 'linehaler']]){ const S1 = newState(); t.K.set('S', S1); S1.boat.type = v; t.K.applyVessel(); S1.boat.status = 'port'; S1.boat.port = yard.id; S1.equip = {[q]:true}; const k0 = S1.money; t.K.potsUnfit(); if (!S1.equip[q] || S1.money !== k0) ut.push(v + ':' + q); }
+      t.K.set('S', s0); if (s0) t.K.applyVessel(); t.eq(ut, [], 'en haler som står om bord fra før, blir stående ved verftet'); }
     for (const [k, n] of [['snurrevad15', 1], ['snurrevad15', 2]]) t.eq((() => { klar(k, n, OKT); const r = snvStart(0.4); return r ? r.k : null; })(), n < 2 ? 'folk' : null, 'snurrevadbåten med ' + (n + 1) + ' om bord: ' + (n < 2 ? 'for få til å kaste' : 'kan kaste')); }
   // the parts in their order, the time, and where she is
   { frø(11); const s = klar('kyst15', 3, OKT), b = s.boat, seen = [], w = uten(0, 0, () => { const r = snvStart(0.4); if (r) return r; const R = snvKastRing(b.kast); let mid = 0, av = 0; const n = kjor(s, 2000, k => { if (!k) return; if (seen[seen.length - 1] !== k.st) seen.push(k.st); if (k.st === 'not') mid = dist(b.pos, HAV); if (k.st === 'hiv') av = Math.max(av, dist(b.pos, HAV)); }); return {n, mid, av, R:R.R}; });
