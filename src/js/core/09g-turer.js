@@ -209,7 +209,7 @@ function turCan(a, b, hGame, back, fc = true){
 const TUR_THS = ['torsk', 'hyse', 'sei'];
 function turRoom(sp, H){
   if (sp === 'krabbe') return 0;
-  if (sp === 'blakveite') return Math.max(0, bkMax(BOAT.len, yearH(H)) - bkUsed(H));   // the maximum quota (03d-quota.js)
+  if (sp === 'blakveite') return Math.max(0, bkMine(H) - bkUsed(H));   // the maximum quota (03d-quota.js)
   const acc = access(); if (!TUR_THS.includes(sp)) return Infinity; if (acc === 'none') return 0;
   if (sp === 'torsk') return codRoom(H);
   if (acc === 'lukket'){ const LQ = licQ(S.lic, H); return Math.max(0, ((LQ[sp] || [0])[0] || 0) - (quotaState()[sp] || 0)); }

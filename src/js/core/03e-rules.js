@@ -322,7 +322,8 @@ function rulesAt(q){
   const ll = LL(p), n62 = ll.lat >= 62, bits = ruBits(p), F = !!(bits & 2), inBL = !!(bits & 1), nm = blNm(p), hom = n62 ? ruHom(p) : null;
   const add = (v, k, no, en, ref, url, block) => out.push({v, k, no, en, ref, url, block:!!block});
   const isSp = s => !sp || sp === s, cod3 = !sp || RU_COD.includes(sp), conv = !gear || RU_CONV.includes(gear);
-  const sv = gear === 'snurrevad';
+  const sv = gear === 'snurrevad', trl = gear === 'tral';
+  if (trl) trwRules(q, {p, H, md, nm, inBL, n62, ll, len, sp, sea:ruSea(p)}, add);   // (the bottom trawl, steg 32a: 10f-trawl.js)
   // høstingsforskriften § 32: the seine inside the fjord lines. The outer edge of the Henningsvær box is a fjord line all year (J-209-2026
   // § 32). § 31 stops 15 m and over there too, and its exceptions leave the seine out (h: «andre konvensjonelle redskaper enn snurrevad»),
   // so § 32 answers alone for the seine
@@ -406,9 +407,9 @@ function rulesAt(q){
     else add('warn', 'lofot', (f.a.navn || 'Fleksibelt felleshav') + ': faststående redskap skal være om bord fra kl. 10 til 17.', (f.a.navn || 'Flexible common ground') + ': fixed gear must be aboard from 10:00 to 17:00.', R, U);
   }
   if (sv && isSp('torsk') && ruLofot(p, md)){ const h = gDate(H).getUTCHours(); if (h >= 20 || h < 6) add('no', 'snvn', 'I Lofotfisket (1. mars–14. april) er det forbudt å fiske etter torsk med snurrevad fra kl. 20 til 06.', 'In the Lofoten fishery (1 March–14 April) fishing for cod with Danish seine is banned from 20:00 to 06:00.', RU_LFF + ' § 9', RU_LF, true); }
-  for (const f of ruAt(0, p)){ const t = (f.a.type_text || '').toLowerCase(); if (!sv && /snurrevad/.test(t) && !/line|garn|konvensjonell|alle/.test(t)) continue;   // (shut for cod trawl and seine only: nothing to the others)
-    const hit = gear && ((gear === 'line' && /line/.test(t)) || (gear === 'garn' && /garn/.test(t)) || (sv && /snurrevad/.test(t)) || /konvensjonell|alle redskap/.test(t));
-    const tr = sv && /^torsketrål\/snurrevad$/.test(t);
+  for (const f of ruAt(0, p)){ const t = (f.a.type_text || '').toLowerCase(); if (!sv && !trl && /snurrevad/.test(t) && !/line|garn|konvensjonell|alle/.test(t)) continue;   // (shut for cod trawl and seine only: nothing to the others)
+    const hit = gear && ((gear === 'line' && /line/.test(t)) || (gear === 'garn' && /garn/.test(t)) || (sv && /snurrevad/.test(t)) || (trl && /tors?ketrål|bunntrål/.test(t)) || (!trl && /konvensjonell/.test(t)) || /alle redskap/.test(t));
+    const tr = (sv || trl) && /^torsketrål\/snurrevad$/.test(t);
     add(hit ? 'no' : 'info', 'stengt', (f.a.navn || 'Stengt felt') + ': stengt for ' + (tr ? 'torsketrål og snurrevad' : f.a.type_text || 'fiske') + (f.a.jmelding_navn ? ' (' + f.a.jmelding_navn + ')' : '') + '.', (f.a.navn || 'Closed field') + ': closed to ' + (tr ? 'cod trawl and Danish seine' : f.a.type_text || 'fishing') + (f.a.jmelding_navn ? ' (' + f.a.jmelding_navn + ')' : '') + '.', f.a.jmelding_navn || 'J-melding', f.a.url, hit); }
   if (ruIn2(md, 101, 430)) for (const f of ruAt(16, p)) add('no', 'gyte', (f.a.navn || 'Gytefelt') + ': alt fiske er forbudt 1.1–30.4 (gytefelt for kysttorsk).', (f.a.navn || 'Spawning area') + ': all fishing is banned 1.1–30.4 (coastal cod spawning area).', 'Forskrift om fredningsområder for kysttorsk', f.a.forskrift || f.a.url, true);
   if (ruAt(37, p).length) add('no', 'null', 'Nullfiskeområde i indre Oslofjord: alt fiske er forbudt.', 'No-fishing area in the inner Oslo fjord: all fishing is banned.', 'Oslofjordforskriften', null, true);
@@ -490,9 +491,14 @@ function rulesAt(q){
   // In the direct fishery up to the maximum quota, otherwise only bycatch (at most 7 % a week); nothing deeper than 1000 m with bottom
   // gear: «nye fiskeområder» need a permit of their own (the bottom gear regulation), shut in the game. Depth from the map where it
   // is in (a reader far from the boats may not have it)
-  if (gear === 'line' || gear === 'garn' || sv || sp === 'blakveite'){
+  // the coral reefs (J-78-2023, steg 32a; 10f-trawl.js TRL_REV): § 3 the gear that is towed, § 4 nets, lines and pots too, § 5 all hooks.
+  // Asked about no gear, the ground says itself
+  { const R = trlReef(p, gear || 'tral'), low = !R || R[0] <= 3 ? 0 : R[0]; if (R) add(gear ? 'no' : 'warn', 'korall', 'Korallrevet ' + R[1] + ' er vernet: ' + (low === 5 ? 'alt redskap som kan komme nær bunnen, er forbudt, også juksa.' : low === 4 ? 'trål, snurrevad, garn, line og teiner er forbudt.' : 'trål og snurrevad er forbudt.'), 'The coral reef ' + R[1] + ' is protected: ' + (low === 5 ? 'all gear that may come near the bottom is banned, the jig too.' : low === 4 ? 'trawl, Danish seine, nets, lines and pots are banned.' : 'trawl and Danish seine are banned.'), 'J-78-2023', TRL_J78, !!gear); }
+  if (gear === 'line' || gear === 'garn' || sv || trl || sp === 'blakveite'){
     let dep = null; try { dep = depthF(p); } catch (e){}
     if (dep != null && dep > 1000 && gear !== 'juksa') add('no', 'bk1000', 'Dypere enn 1000 m er nye fiskeområder: bunnredskap, også garn og line, krever egen tillatelse.', 'Deeper than 1000 m is new fishing ground: bottom gear, nets and line too, needs a permit of its own.', 'Forskrift om bunnredskap', RU_BUNN, true);
+    // (the ocean permits' vessel quota, trawlers and conventional ocean vessels: § 8, all year; steg 32a, before it they had the 28 m line below)
+    else if (n62 && (sp === 'blakveite' || (!sv && dep != null && dep >= 400)) && havVes({id:q.hav}, 'blakveite', H) != null) add('ok', 'bk8', 'Blåkveite på havtillatelsen: fartøykvoten er ' + fmtC(havVesT('blakveite', H)) + ' tonn i året, og den dekker også bifangsten.', 'Greenland halibut on the ocean permit: the vessel quota is ' + fmtC(havVesT('blakveite', H)) + ' tonnes a year, and it covers the bycatch too.', (yearH(H) <= 2026 ? 'J-241-2025' : 'J-224-2026') + ' § 8', yearH(H) <= 2026 ? RU_BK : RU_FD + 'j-224-2026');
     else if (n62 && (sp === 'blakveite' || (!sv && dep != null && dep >= 400))){
       const ss = bkSeason(yearH(H)), open = H >= ss.open && H < ss.stop;
       if (len >= 28) add('warn', 'bk7', 'Fartøy på 28 m og over kan bare ta blåkveite som bifangst, høyst ' + ruF1(bkMax(len, yearH(H)) / 1000) + ' tonn i året.', 'Vessels of 28 m and over may only take Greenland halibut as bycatch, at most ' + ruF1(bkMax(len, yearH(H)) / 1000) + ' tonnes a year.', 'J-241-2025 § 7', RU_BK);
@@ -501,7 +507,7 @@ function rulesAt(q){
       else add('ok', 'bk5o', 'Direktefisket etter blåkveite er åpent til ' + dayStr(ss.stop) + '. Maksimalkvoten for båten er ' + ruF1(bkMax(len, yearH(H)) / 1000) + ' tonn. Minstemål 45 cm, og redskapen røktes annenhver dag.', 'The direct fishery for Greenland halibut is open until ' + dayStr(ss.stop) + '. The boat\'s maximum quota is ' + ruF1(bkMax(len, yearH(H)) / 1000) + ' tonnes. Minimum size 45 cm, and the gear is tended every other day.', 'J-241-2025 §§ 5, 6', RU_BK);
     }
   }
-  if (sp === 'uer' && n62 && !(len < 15 && gear === 'juksa' && ruIn2(md, 601, 831))) add('no', 'uer39', 'Uer kan bare fiskes med juksa fra båt under 15 m, 1. juni–31. august, nord for 62° N.', 'Redfish may only be fished by jig from a boat under 15 m, 1 June–31 August, north of 62° N.', 'Høstingsforskriften § 39', RU_HF);
+  if (sp === 'uer' && n62 && !trl && !(len < 15 && gear === 'juksa' && ruIn2(md, 601, 831))) add('no', 'uer39', 'Uer kan bare fiskes med juksa fra båt under 15 m, 1. juni–31. august, nord for 62° N.', 'Redfish may only be fished by jig from a boat under 15 m, 1 June–31 August, north of 62° N.', 'Høstingsforskriften § 39', RU_HF);
   // § 41: what the seine may have of it all the same
   if (sv && sp === 'uer'){ const pc = len < RU_LEN.uer && ruIn2(md, 801, 1231) ? 30 : 10; add('warn', 'snvu', 'Med snurrevad kan høyst ' + pc + ' % av fangsten være uer' + (pc === 30 ? ' (fartøy under 21 m, 1. august–31. desember).' : '.'), 'With Danish seine at most ' + pc + '% of the catch may be redfish' + (pc === 30 ? ' (vessels under 21 m, 1 August–31 December).' : '.'), 'Høstingsforskriften § 41', RU_HF); }
   // king crab (J-136-2026 and J-138-2026, § 2 the same in both): east of the line at 26° E, with all of Porsangerfjorden and
@@ -670,7 +676,8 @@ function fjordLimits(p, H){ const b = ruBits(p); if (!(b & 2)) return null; cons
   return {nets:80, hooks:winter && (b & 32) ? null : 5000}; }
 // R3: what the HUD, the Regler app and the chart's rule layer show. The short label of each reason, and the question asked for your
 // boat where she is: her length, the gear she is rigged with, and halibut when you fish for it (otherwise any species)
-const RU_SHORT = {lb28:['Lange og brosme over 28 m', 'Ling and tusk over 28 m'], f26:['Ikke autoline innenfor 4 nm', 'No autoline within 4 nm'], f26b:['Ikke autoline innenfor 10 nm nå', 'No autoline within 10 nm now'], f31:['Ikke torsk her', 'No cod here'], j32b:['Ikke innenfor grunnlinja', 'Not inside the baseline'], j32c:['Ikke innenfor 4 nm', 'Not within 4 nm'],
+const RU_SHORT = {trl12:['Ikke trål innenfor 12 nm', 'No trawl within 12 nm'], trl62:['Trål lov fra 6 nm', 'Trawl allowed from 6 nm'], trl62s:['Trålkvotene gjelder nord for 62°', 'Trawl quotas hold north of 62°'], trl56a:['Trålforbud til 20. mars', 'No trawl until 20 March'], trl56b:['Storegga: ikke trål over 35 m', 'Storegga: no trawl over 35 m'], trl15:['Bare bifangst i trål', 'Bycatch only in the trawl'], trlsna:['Snabeluer er åpent', 'Beaked redfish is open'], trlsnab:['Snabeluer: bare bifangst', 'Beaked redfish: bycatch only'], korall:['Vernet korallrev', 'Protected coral reef'], bk8:['Blåkveite på fartøykvoten', 'Greenland halibut: vessel quota'],
+  lb28:['Lange og brosme over 28 m', 'Ling and tusk over 28 m'], f26:['Ikke autoline innenfor 4 nm', 'No autoline within 4 nm'], f26b:['Ikke autoline innenfor 10 nm nå', 'No autoline within 10 nm now'], f31:['Ikke torsk her', 'No cod here'], j32b:['Ikke innenfor grunnlinja', 'Not inside the baseline'], j32c:['Ikke innenfor 4 nm', 'Not within 4 nm'],
   henn:['Henningsværboksen er stengt', 'The Henningsvær box is closed'], borg:['Borgundfjorden er stengt', 'Borgundfjorden is closed'], stengt:['Stengt felt', 'Closed field'],
   gyte:['Gytefeltet er stengt', 'The spawning area is closed'], gyte18:['Gyteområdet er stengt', 'The spawning area is closed'], opp19:['Oppvekstområde: bare juksa og garn', 'Nursery area: jig and nets only'], opp19g:['Oppvekstområde: garn minst 160 mm', 'Nursery area: nets 160 mm and up'],
   nsjoby:['Nordsjøen: torsk bare bifangst', 'North Sea: cod as bycatch only'], null:['Nullfiskeområde', 'No-fishing area'], oslo:['Ikke torsk i Oslofjorden', 'No cod in the Oslo fjord'],
@@ -697,7 +704,7 @@ const RU_SHORT = {lb28:['Lange og brosme over 28 m', 'Ling and tusk over 28 m'],
   skag:['Ikke torsk i Skagerrak her', 'No cod in the Skagerrak here'], skag4:['Skagerrak: juksa, høyst 3 t torsk', 'Skagerrak: jig, at most 3 t cod'], skag5:['Høyst 5 % torsk som bifangst', 'At most 5% cod as bycatch'], skagby:['Over 5 % torsk: flytt', 'Over 5% cod: move']};
 // (the seine is banned by the hour some places, 03e: 20-06, 18-08 and 10-17, so what is kept of its answers is kept for the hour)
 const ruHr = gear => gear === 'snurrevad' ? Math.floor(S.t / 60) : '';
-function ruCtx(){ const b = S.boat; return {p:b.status === 'port' && typeof portById === 'function' && b.port ? portById(b.port).p : b.pos, len:BOAT.len, gear:b.kast ? 'snurrevad' : b.rig || 'juksa', hav:S.lic && S.lic.hav ? S.lic.id : null,
+function ruCtx(){ const b = S.boat; return {p:b.status === 'port' && typeof portById === 'function' && b.port ? portById(b.port).p : b.pos, len:BOAT.len, gear:b.kast ? 'snurrevad' : BOAT.tral ? 'tral' : b.rig || 'juksa', hav:S.lic && S.lic.hav ? S.lic.id : null,
   sp:b.rig === 'teiner' ? potSp(undefined, undefined, b.pos) : S.target === 'kveite' ? 'kveite' : null, hand:!(S.equip && S.equip.jukse > 0)}; }
 // the answer for your boat now, kept for 10 game minutes and 50 m
 let RU_NOW = null;
