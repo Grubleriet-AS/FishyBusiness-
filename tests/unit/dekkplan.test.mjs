@@ -74,6 +74,17 @@ function propose(B, N, V){ const bad = [], T = {}, S = {}, ut = new Set(N.ut || 
   if (ed > R.ende + 0.01) bad.push((hold ? 'luka' : 'fiskekaret') + ' er ' + ed.toFixed(2) + ' m fra sløyeren'); leg('sløyeren', G.x, G.z, hold ? 'luka' : end.name, ex, ez);
   return {things:boxes, stations:Object.values(S), moved:[...moved], ut:[...ut].filter(n => B.things.some(q => q.name === n) || B.stations.some(q => q.name === n)), drop, way, bad}; }
 
+// The hatch open while she fishes (view3d/09-landing-deck.js, steg 125d): the dark well is drawn 2.5 cm over anchors.hatch, so the
+// model's own lid has to end under it, or the lid lies over its own hole (steg 285a: so it was on the breisjark, 23.12.2026). The share
+// of the well, on a 20 x 20 grid, that the model stands above, and how high over it
+function lukket(L, H, HS){ const P = L.parts.lod0.p, I = L.parts.lod0.i, n = 20, w = Math.max(0.2, HS[0] - 0.06), l = Math.max(0.2, HS[1] - 0.06), y0 = H[1] + 0.025, top = new Float32Array(n * n).fill(-99), nv = I ? I.length : P.length / 3;
+  for (let q = 0; q < nv; q += 3){ const [a, b, c] = [0, 1, 2].map(j => { const e = (I ? I[q + j] : q + j) * 3; return [P[e] - H[0], P[e + 1], P[e + 2] - H[2]]; });
+    if (Math.max(a[0], b[0], c[0]) < -w / 2 || Math.min(a[0], b[0], c[0]) > w / 2 || Math.max(a[2], b[2], c[2]) < -l / 2 || Math.min(a[2], b[2], c[2]) > l / 2) continue;
+    const D = (b[2] - c[2]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[2] - c[2]); if (Math.abs(D) < 1e-9) continue;
+    for (let i = 0; i < n * n; i++){ const x = (((i / n | 0) + 0.5) / n - 0.5) * w, z = ((i % n + 0.5) / n - 0.5) * l, u = ((b[2] - c[2]) * (x - c[0]) + (c[0] - b[0]) * (z - c[2])) / D, v = ((c[2] - a[2]) * (x - c[0]) + (a[0] - c[0]) * (z - c[2])) / D;
+      if (u < 0 || v < 0 || u + v > 1) continue; const y = u * a[1] + v * b[1] + (1 - u - v) * c[1]; if (y < H[1] + 0.4 && y > top[i]) top[i] = y; } }
+  return top.filter(y => y > y0).length / (n * n); }
+
 export default function (t){
   const K = t.K; K.set('S', K.newState()); const S = K.get('S'), {VESSELS, CREW3D, applyVessel, LEMMER} = K, b = S.boat, was = LEMMER.on; LEMMER.on = true;
   const out = [], clash = [], r2 = v => +v.toFixed(3);
@@ -127,4 +138,9 @@ export default function (t){
   t.ok(med === 0 || brudd.length === 0, 'forslagene holder reglene (' + med + ' båter med forslag; brudd: ' + (brudd.join('; ') || 'ingen') + ')');
   if (!process.env.KYST_FORSLAG) t.ok(med === out.length, 'hver kystbåt har et forslag (' + med + ' av ' + out.length + ')');
   t.ok(out.length >= 8, 'dekkplanen er lest for kystbåtene (' + out.map(q => q.type).join(', ') + ')');
+  // the havsjark's small booby hatch stands on her hatch boards (havsjark35.py): 29 % of the well
+  { const LITEN = {sjark:0.35}, dekt = [], sett = [];
+    for (const k of Object.keys(VESSELS)){ if (!K.glbHas(k)) continue; const L = K.glbLoad(k), A = L.ex.anchors || {}, H = A.hatch && (Array.isArray(A.hatch) ? A.hatch : A.hatch.at); if (!H || !A.hatchSize || !(A.work || {}).nopack) continue;
+      const d = lukket(L, H, A.hatchSize); sett.push(k); if (d > (LITEN[k] || 0.02)) dekt.push(k + ' ' + Math.round(d * 100) + ' %'); }
+    t.ok(sett.length >= 10 && !dekt.length, 'den åpne luka er åpen: lokket i modellen ligger under hullet (' + sett.join(', ') + '; dekket: ' + (dekt.join(', ') || 'ingen') + ')'); }
 }

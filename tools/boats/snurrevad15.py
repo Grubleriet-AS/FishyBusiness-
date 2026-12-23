@@ -153,6 +153,16 @@ def cutters():
     x0, x1, y0, y1 = HOLD; out.append((((x0 + x1) / 2, 0, ZD + 0.02), (1, 0, 0), (0, 1, 0), rr(0, 0, x1 - x0, y1 - y0, 0.05, 3), 0.08))
     b, z0 = NOTCH; out.append(((0.07, 0, 0), (0, 1, 0), (0, 0, 1), notch_ring(b, z0, zs(0) + 0.2), 0.13))
     return out
+def ease_plates(h):
+    """the plating round the portholes and the bow fairleads split fine, so the shade baked under their rings stays there and does not run
+    out over the white side (seen in the game 23.12.2026: dark smears 0.3 m long); the new points are laid on the hull's own surface"""
+    bm = bmesh.new(); bm.from_mesh(h.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=5e-4); bmesh.ops.dissolve_degenerate(bm, edges=bm.edges, dist=5e-4); bm.to_mesh(h.data); bm.free()   # (points a tenth of a millimetre apart where the shell's parts meet and at the cuts)
+    key = lambda q: (round(q.x, 4), round(q.y, 4), round(q.z, 4)); old = {key(v.co) for v in h.data.vertices}
+    bpyutil.ease_cut_fans(h, [(on_side(x, ZPO(x), sg), nrm_out(x, ZPO(x), sg), 0.22, 0.06) for sg in (1, -1) for x in PORTS] + [(on_side(*HAWSE, sg), nrm_out(*HAWSE, sg), 0.26, 0.06) for sg in (1, -1)], step=0.045, reach=0.36)
+    for v in h.data.vertices:
+        if key(v.co) in old: continue
+        y = at_x(v.co.x, v.co.z, lambda p: y_out(p, v.co.z))
+        if abs(abs(v.co.y) - y) < 0.015: v.co.y = math.copysign(y, v.co.y)
 def linings(A):
     s = C['steel']
     for sg in (1, -1):
@@ -331,8 +341,8 @@ def gallows(A, fine=True):
     # the hydraulic motor with its gear on the port bearing, red; the hoses down the leg to the valve block by the man who works her
     y = yb + 0.068; lathe(A, (GX, y, zr), (0, 1, 0), [(0, 0.13), (0.10, 0.13), (0.115, 0.115), (0.13, 0.095), (0.30, 0.095), (0.315, 0.075), (0.315, 0.0)], C['red'], 24); K.obb(A, (GX, y + 0.235, zr + 0.105), (0.055, 0, 0), (0, 0.045, 0), (0, 0, 0.030), C['dark'], 0.006)
     for k in (0, 1): x = GX - 0.03 + 0.06 * k; sweep(A, bend([(x, y + 0.235, zr + 0.13), (x, y + 0.235, zr + 0.24), (x, GY - 0.12, zr + 0.16), (x, GY - 0.105, ZD + 2.2), (x, GY - 0.105, ZD + 1.24)], 0.12), 0.016, C['black'], 8)
-    vx = GX + 0.10; rbox(A, vx, vx + 0.16, GY - 0.19, GY + 0.13, ZD + 0.98, ZD + 1.26, C['galv'], 0.012); K.obb(A, (vx + 0.08, GY - 0.03, ZD + 1.275), (0.10, 0, 0), (0, 0.18, 0), (0, 0, 0.008), m, 0.004)
-    for k in range(4): yv = GY - 0.145 + 0.08 * k; lathe(A, (vx + 0.16, yv, ZD + 1.12), (1, 0, 0), [(-0.002, 0.022), (0.014, 0.022), (0.020, 0.012)], C['dark'], 12); sweep(A, [(vx + 0.175, yv, ZD + 1.12), (vx + 0.23, yv, ZD + 1.24)], 0.007, s, 8); lathe(A, (vx + 0.227, yv, ZD + 1.233), (0.4, 0, 1), [(0, 0.008), (0.008, 0.016), (0.028, 0.016), (0.036, 0.006)], C['red'] if k == 0 else C['black'], 12)
+    vy = GY - 0.085; rbox(A, GX - 0.16, GX + 0.16, vy - 0.16, vy, ZD + 0.98, ZD + 1.26, C['galv'], 0.012); K.obb(A, (GX, vy - 0.08, ZD + 1.275), (0.18, 0, 0), (0, 0.10, 0), (0, 0, 0.008), m, 0.004)   # on the leg's inboard side: forward of it the shoulder of the one resting at the rail (deck point z 5.5) went into it in a seaway
+    for k in range(4): xv = GX - 0.12 + 0.08 * k; lathe(A, (xv, vy - 0.16, ZD + 1.12), (0, -1, 0), [(-0.002, 0.022), (0.014, 0.022), (0.020, 0.012)], C['dark'], 12); sweep(A, [(xv, vy - 0.175, ZD + 1.12), (xv, vy - 0.23, ZD + 1.24)], 0.007, s, 8); lathe(A, (xv, vy - 0.227, ZD + 1.233), (0, -0.4, 1), [(0, 0.008), (0.008, 0.016), (0.028, 0.016), (0.036, 0.006)], C['red'] if k == 0 else C['black'], 12)
     # under the top beam: a block for each rope, and the long roller the net runs over in the middle
     for sg in (1, -1): block(A, (BLK[0], sg * BLK[1], BLK[2]), 0.19, ZGT - 0.118); K.obb(A, (GTX, sg * BLK[1], ZGT - 0.115), (0.055, 0, 0), (0, 0.010, 0), (0, 0, 0.045), m, 0.003)
     zn = ZGT - 0.34; lathe(A, (GTX, -1.02, zn), (0, 1, 0), [(0, 0.040), (0.02, 0.085), (0.05, 0.080), (0.40, 0.070), (1.02, 0.066), (1.64, 0.070), (1.99, 0.080), (2.02, 0.085), (2.04, 0.040)], C['rubber'], 22)
@@ -582,7 +592,7 @@ def render_only():
     return [moved(o, DAT()[nm]) for nm, o in drums(True).items()]
 def build(fine=True):
     EXTRA.clear(); PANES.clear(); PARTS.clear(); M = K.Mesh('hull'); hull_shell(M, fine); K.paint_lines(M, [Z_AF, Z_BT], [C['af'], C['boot'], C['hull']]); paint_transom(M); h = M.done(30)
-    if fine: K.cut_holes(h, cutters())
+    if fine: K.cut_holes(h, cutters()); ease_plates(h)
     for q in h.data.polygons:                                   # (the bulkhead under the foredeck is one flat face: its own normals to the corners)
         if abs(q.normal.x) > 0.99 and abs(q.center.x - XB) < 0.01:
             for li in q.loop_indices: h.data.edges[h.data.loops[li].edge_index].use_edge_sharp = True
@@ -622,7 +632,7 @@ def anchors():
             'doors': [{'at': G(dx, WY + 0.03, Z0), 'w': r(DU[1] - DU[0]), 'h': DZ, 'in': G(dx, 1.30, Z0), 'to': 'helm', 'hinge': 'aft'}, {'at': G(XB - 0.06, dy, ZD + 0.12), 'w': r(BDOOR[1] - BDOOR[0]), 'h': 1.80, 'in': G(XB + 0.4, dy, ZD + 0.12), 'to': 'cabin', 'hinge': 'stbd'}],
             'stairs': [{'from': G(STAIR[0] - 0.28, 2.70, zw), 'to': G(7.86, 2.68, zfd)}, {'from': G(dx, 2.42, fd(dx, 2.4) + 0.007), 'to': G(dx, 1.36, Z0)}],
             'names': names(G), 'work': {'table': G(gx, -2.62, zw), 'tub': G(TUB[0], TUB[1], zw), 's': 0.85, 'own': True, 'top': r(ZG - WLE), 'gut': G(*GUT, zw) + [1.571], 'bleed': G(*BLEED, zw), 'drop': G(*DROP, zw), 'nopack': True},
-            'jigZ': [[sd, r(XM - x)] for sd, x in JIG], 'hatchSize': [r(HOLD[3] - HOLD[2]), r(HOLD[1] - HOLD[0])], 'hatch': G(HC, 0.0, deck_z(HC) + 0.345), 'bunk': G(9.6, 1.6, W + 1.2), 'exhaust': G(FUN[0] - 0.14, sum(FUN[2:]) / 2, W + 6.32),
+            'jigZ': [[sd, r(XM - x)] for sd, x in JIG], 'hatchSize': [r(HOLD[3] - HOLD[2]), r(HOLD[1] - HOLD[0])], 'hatch': G(HC, 0.0, deck_z(HC) + 0.385), 'bunk': G(9.6, 1.6, W + 1.2), 'exhaust': G(FUN[0] - 0.14, sum(FUN[2:]) / 2, W + 6.32),
             'deck': {'y': r(zw - WLE), 'z': r(-(HC - XM))}, 'gw': r(zs(HC) - WLE), 'stern': r(XM - XA), 'bow': r(-(xb - XM)), 'side': HB, 'beam': BEAM, 'pl': 6.0, 'rl': 2.5, 'open': False, 'hand': False,
             'hauler': G(TEND[0] + 0.20, TEND[1] - 0.55, ZD + BIN[4]), 'haulerFoot': G(TEND[0] + 0.20, TEND[1] - 0.55, zw), 'ladder': {'low': r(W - 0.36 - WLE), 'top': r(capz(0) + 0.62 - WLE)},   # (hauler: the bin's rim, where one minds the bag being emptied; she has no hauler on the rail)
             'pole': G(px - 0.09, py, capz(0) + 1.10), 'filler': G(FIL[0], FIL[1], fd(*FIL) + 0.05),
