@@ -24,7 +24,9 @@ Code environment, which sessions use without seeing it; it is never written anyw
     python3 tools/feedback/agent.py cases [--lim 60] [--out DIR]               the open cases and the loose wishes and balance reports to
                                                                                 DIR/cases.json (AT3, docs/planer/admin-tilbakemeldinger.md)
     python3 tools/feedback/agent.py case --fids 1,2,3 (--cid N | --title "..." --kind ønske|balanse)
-                                                                                those into the open case N, or into a new proposal
+                                                                                those into the open case N, or into a new proposal;
+                                                                                with --funn 7,9 the findings from Discord too (cases
+                                                                                lists them as discord:N), or alone
     python3 tools/feedback/agent.py drafts [--lim 10] [--out DIR]               the open cases without an issue that need a proposed issue
                                                                                 text (none yet, or a report newer than it) to DIR/drafts.json
     python3 tools/feedback/agent.py draft CID --text "..." [--from DIR]         saves the proposal, in your own words: refused when it repeats
@@ -42,7 +44,7 @@ Code environment, which sessions use without seeing it; it is never written anyw
     python3 tools/feedback/agent.py --test list ...                             the same against the test project (what Jonas sends from
                                                                                 test.detstorebla.no); use another --out than production's
 """
-import argparse, base64, json, os, re, subprocess, sys, tempfile, urllib.error, urllib.request
+import argparse, base64, contextlib, importlib.util, io, json, os, re, subprocess, sys, tempfile, urllib.error, urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -104,6 +106,29 @@ def tech_list(days=7):
     for e in d['save']:   # (the sizes the game sent in the stack: {"kb":…,"store":…})
         for k, v in re.findall(r'"(kb|store)":\s*(\d+)', str(e.get('stack') or '')[:2000]) if (e.get('src') or '') == 'save' else (): e.setdefault(k, int(v))
     return d
+
+
+def dcall(op, **kw):
+    """One call to the findings from Discord (tools/feedback/discord.py store, the Edge Function discord-agent), in the same project."""
+    sp = importlib.util.spec_from_file_location('discord_lytter', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'discord.py'))
+    m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m); m.TEST = URL == agent_url(True)
+    return m.store(op, **kw)
+
+
+def funn_all(lim, alle, top=20):
+    """(the loose wishes and balance findings from Discord and how much of each open case is from there, a note or None). Without that
+    store the grouping goes on with the game's own feedback."""
+    out = None; seen = {}
+    try:
+        for _ in range(top if alle else 1):
+            d = dcall('saker', lim=200 if alle else lim) or {}
+            if out is None: out = d
+            new = [x for x in d.get('loose') or [] if x['id'] not in seen]
+            for x in new: seen[x['id']] = x
+            if not new or len(seen) >= (d.get('left') or 0): break
+    except Exception as e:
+        if out is None: return {}, 'MERK: funnene fra Discord: %s' % e
+    return dict(out or {}, loose=sorted(seen.values(), key=lambda x: x.get('siste') or '', reverse=True)), None
 
 
 def cases_all(lim=200, top=20):
@@ -252,7 +277,8 @@ def main():
     fx = sub.add_parser('fixed'); fx.add_argument('id', type=int); fx.add_argument('--pr', required=True); fx.add_argument('--ver', default='?')
     sub.add_parser('uke')
     cs = sub.add_parser('cases'); cs.add_argument('--lim', type=int, default=60); cs.add_argument('--alle', action='store_true'); cs.add_argument('--out', default=os.path.join(tempfile.gettempdir(), 'dsb-feedback'))
-    cp = sub.add_parser('case'); cp.add_argument('--fids', required=True, type=lambda v: [int(x) for x in v.split(',') if x.strip()])
+    cp = sub.add_parser('case'); ids = lambda v: [int(x) for x in v.replace('discord:', '').split(',') if x.strip()]
+    cp.add_argument('--fids', default=[], type=ids); cp.add_argument('--funn', default=[], type=ids, help='the findings from Discord (discord:N)')
     cp.add_argument('--cid', type=int); cp.add_argument('--title'); cp.add_argument('--kind', choices=['ønske', 'balanse'])
     ds = sub.add_parser('drafts'); ds.add_argument('--lim', type=int, default=10); ds.add_argument('--out', default=os.path.join(tempfile.gettempdir(), 'dsb-feedback'))
     dr = sub.add_parser('draft'); dr.add_argument('cid', type=int); dr.add_argument('--text', required=True)
@@ -304,21 +330,35 @@ def main():
         print('by version:', ', '.join('%s %s fps (%s under 20)' % (v['version'], v['fps'], v['slow']) for v in d.get('fps_version') or []))
     elif o.cmd == 'cases':
         d = cases_all() if o.alle else call('cases', lim=o.lim) or {}
+        dc, merk = funn_all(o.lim, o.alle); d = dict(d, discord=dc)
         if os.path.abspath(o.out).startswith(ROOT + os.sep):
             sys.exit('--out must be outside the repo: the feedback never goes into git')
         os.makedirs(o.out, exist_ok=True); json.dump(d, open(os.path.join(o.out, 'cases.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
         print('%d open cases, %d loose of %d to group; written to %s' % (len(d.get('cases') or []), len(d.get('loose') or []), d.get('left') or 0, os.path.join(o.out, 'cases.json')))
+        if merk: print(merk)
+        else: print('from Discord: %d loose of %d to group (--funn)' % (len(dc.get('loose') or []), dc.get('left') or 0))
         for c in d.get('cases') or []:
-            print('  case %s [%s%s] %s (%s)' % (c['id'], c['kind'], '' if c.get('ok') else ', forslag', c['title'], c['n']))
+            f = (dc.get('cases') or {}).get(str(c['id']))
+            print('  case %s [%s%s] %s (%s%s)' % (c['id'], c['kind'], '' if c.get('ok') else ', forslag', c['title'], c['n'],
+                  ', og fra Discord %d funn, %d meldinger fra %d skrivere' % (f['funn'], f['meldinger'], f['skrivere']) if f else ''))
         for x in d.get('loose') or []:
             print('#%s %s %s  %s  | %s' % (x['id'], x['ts'][:10], x['topic'], ' '.join(str(x.get('note') or '').split())[:80], ' '.join(x['body'].split())[:160]))
+        for x in dc.get('loose') or []:
+            print('discord:%s %s %s, %s  %s%s  (%d meldinger fra %d skrivere)' % (x['id'], x['siste'][:10], x['type'], x['omraade'], x['kort'], (' | ' + x['notat']) if x.get('notat') else '', x['meldinger'], x['skrivere']))
     elif o.cmd == 'case':
         if (o.cid is None) == (o.title is None) or (o.title is not None and not o.kind):
             sys.exit('case: either --cid, or --title with --kind')
-        if not 0 < len(o.fids) <= 200:
-            sys.exit('case: 1 to 200 ids')
-        d = call('case', fids=o.fids, **({'cid': o.cid} if o.cid is not None else {'title': o.title, 'kind': o.kind})) or {}
-        print('case %s: %s put in' % (d.get('cid'), d.get('n')))
+        if not 0 < len(o.fids) + len(o.funn) or max(len(o.fids), len(o.funn)) > 200:
+            sys.exit('case: 1 to 200 ids (--fids, --funn)')
+        hvor = {'cid': o.cid} if o.cid is not None else {'title': o.title, 'kind': o.kind}
+        if o.fids:
+            d = call('case', fids=o.fids, **hvor) or {}
+            print('case %s: %s put in' % (d.get('cid'), d.get('n')))
+            if d.get('cid') is not None: hvor = {'cid': d['cid']}   # (the findings into the same case)
+        if o.funn:
+            try: d = dcall('sak', fids=o.funn, **hvor) or {}
+            except Exception as e: sys.exit('the findings were not put in case %s: %s' % (hvor.get('cid', '«%s»' % o.title), e))
+            print('case %s: %s findings from Discord put in' % (d.get('cid'), d.get('n')))
     elif o.cmd == 'drafts':
         if os.path.abspath(o.out).startswith(ROOT + os.sep):
             sys.exit('--out must be outside the repo: the feedback never goes into git')
@@ -326,7 +366,8 @@ def main():
         os.makedirs(o.out, exist_ok=True); json.dump(d, open(os.path.join(o.out, 'drafts.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
         print('%d cases need a proposed issue text; written to %s' % (len(d), os.path.join(o.out, 'drafts.json')))
         for c in d:
-            print('  case %s [%s] %s: %d reports from %s players%s' % (c['id'], c['kind'], c['title'], len(c.get('rows') or []), c.get('players'), ', new since the last proposal' if c.get('had') else ''))
+            print('  case %s [%s] %s: %d reports from %s players%s%s' % (c['id'], c['kind'], c['title'], len(c.get('rows') or []), c.get('players'), ', %d findings from Discord' % len(c['discord']) if c.get('discord') else '',
+                                                                       ', new since the last proposal' if c.get('had') else ''))
     elif o.cmd == 'draft':
         draft(o)
     elif o.cmd == 'auto':
@@ -490,6 +531,42 @@ def selftest():
             eq('en hel rapport sendes', send_report(hel, [], 1), (['report 41'], True))
         finally: call = forrige
         eq('cases --alle: alle løse i én gjennomgang', [x['id'] for x in cases_all(2)['loose']], [5, 4, 3, 2, 1])
+        # the findings from Discord in the same grouping (fase 2b, 23.12.2026): shown for themselves, never added to the players, and put
+        # into the same case as the feedback, or one of their own
+        def sak(args, dc, spill=None):
+            global call, dcall
+            sent = []; gc, gd = call, dcall
+            def fd(op, **kw):
+                if isinstance(dc, Exception): raise dc
+                sent.append(('discord ' + op, kw)); return dc(op, kw) if callable(dc) else dc
+            call = lambda op, **kw: (sent.append((op, kw)), (spill or {}).get(op))[1]; dcall = fd
+            sys.argv = ['agent.py'] + args; ut = io.StringIO()
+            try:
+                with contextlib.redirect_stdout(ut): main()
+                err = None
+            except SystemExit as e: err = str(e)
+            finally: call, dcall = gc, gd
+            return sent, ut.getvalue(), err
+        spill = {'cases': {'cases': [{'id': 3, 'kind': 'ønske', 'title': 'Tråler', 'n': 4}, {'id': 4, 'kind': 'ønske', 'title': 'Musikk', 'n': 1}], 'loose': [], 'left': 0}, 'case': {'cid': 8, 'n': 2},
+                 'drafts': [{'id': 3, 'kind': 'ønske', 'title': 'Tråler', 'rows': [], 'players': 0, 'discord': [{'kort': 'Vil ha en tråler'}]}]}
+        funn = {'loose': [{'id': 12, 'siste': '2026-12-21T08:00:00+00:00', 'type': 'ønske', 'omraade': 'fiske', 'alvor': 1, 'kort': 'Vil ha en tråler', 'meldinger': 5, 'skrivere': 3}], 'left': 1,
+                'cases': {'3': {'funn': 2, 'meldinger': 7, 'skrivere': 4}}}
+        s_, ut, err = sak(['cases', '--out', d], funn, spill)
+        eq('cases: funnene fra Discord står for seg, i saken og som løse', (err, 'case 3 [ønske, forslag] Tråler (4, og fra Discord 2 funn, 7 meldinger fra 4 skrivere)' in ut, 'case 4 [ønske, forslag] Musikk (1)' in ut,
+            'discord:12 2026-12-21 ønske, fiske  Vil ha en tråler  (5 meldinger fra 3 skrivere)' in ut, json.load(open(os.path.join(d, 'cases.json'), encoding='utf-8'))['discord'] == funn), (None, True, True, True, True))
+        s_, ut, err = sak(['cases', '--out', d], RuntimeError('ikke ute'), spill)
+        eq('cases: uten Discord-lageret som før, med en merknad', (err, 'case 3 [ønske, forslag] Tråler (4)' in ut, 'MERK: funnene fra Discord: ikke ute' in ut), (None, True, True))
+        ny = lambda op, kw: {'cid': kw.get('cid') or 9, 'n': len(kw['fids'])}
+        s_, ut, err = sak(['case', '--fids', '1,2', '--funn', '12,13', '--title', 'Tråler', '--kind', 'ønske'], ny, spill)
+        eq('case: meldingene lager saken, og funnene legges i den samme', (err, s_), (None, [('case', {'fids': [1, 2], 'title': 'Tråler', 'kind': 'ønske'}), ('discord sak', {'fids': [12, 13], 'cid': 8})]))
+        eq('case: bare funn, i en ny sak eller en åpen', [sak(['case', '--funn', '12'] + a, ny, spill)[0] for a in (['--title', 'Tråler', '--kind', 'ønske'], ['--cid', '3'])],
+           [[('discord sak', {'fids': [12], 'title': 'Tråler', 'kind': 'ønske'})], [('discord sak', {'fids': [12], 'cid': 3})]])
+        s_, ut, err = sak(['case', '--fids', '1', '--funn', '12', '--title', 'Tråler', '--kind', 'ønske'], ny, dict(spill, case={'cid': None, 'n': 0}))
+        eq('case: ingen av meldingene var løse: funnene lager saken selv', s_[1], ('discord sak', {'fids': [12], 'title': 'Tråler', 'kind': 'ønske'}))
+        s_, ut, err = sak(['case', '--fids', '1', '--funn', '12', '--cid', '3'], RuntimeError('når ikke lageret'), dict(spill, case={'cid': 3, 'n': 1}))
+        eq('case: funnene kom ikke inn: det sies hvilken sak de mangler i', ('case 3: 1 put in' in ut, err), (True, 'the findings were not put in case 3: når ikke lageret'))
+        eq('case: verken meldinger eller funn', sak(['case', '--cid', '3'], ny, spill)[2], 'case: 1 to 200 ids (--fids, --funn)')
+        eq('drafts: en sak med bare funn', 'case 3 [ønske] Tråler: 0 reports from 0 players, 1 findings from Discord' in sak(['drafts', '--out', d], ny, spill)[1], True)
     finally:
         for f in os.listdir(d): os.remove(os.path.join(d, f))
         os.rmdir(d)
