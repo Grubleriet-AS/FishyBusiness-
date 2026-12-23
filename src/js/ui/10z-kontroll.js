@@ -36,7 +36,7 @@ const KTR = (() => {
   const KEYS = {KeyW:() => helmStepBy(1), ArrowUp:() => helmStepBy(1), KeyS:() => helmStepBy(-1), ArrowDown:() => helmStepBy(-1),
     KeyA:c => wheel(c, -1), ArrowLeft:c => wheel(c, -1), KeyD:c => wheel(c, 1), ArrowRight:c => wheel(c, 1), KeyX:() => helmWheel(0), Space:() => helmOrder(0),
     KeyQ:c => push(c, -1, 0), KeyE:c => push(c, 1, 0), KeyZ:c => push(c, 0, -1), KeyC:c => push(c, 0, 1),
-    KeyR:() => helmLock(), Comma:(c, e) => helmLocked() && helmLockBy(e.shiftKey ? -10 : -1), Period:(c, e) => helmLocked() && helmLockBy(e.shiftKey ? 10 : 1), KeyH:() => SND.horn(1)};
+    KeyR:() => helmLock(), Comma:(c, e) => helmLocked() && helmLockBy(e.shiftKey ? -10 : -1), Period:(c, e) => helmLocked() && helmLockBy(e.shiftKey ? 10 : 1), KeyH:() => { SND.horn(1); return false; }};
   // (a button reached with the tab key keeps its space; one the mouse has pressed does not, though it still has the focus: the space is the
   // engine's stop, and it did nothing after a click on the little chart, tests/kontrolltest.py)
   let tabbed = false, mine = false; const ownSpace = () => { const a = document.activeElement; return tabbed && !!a && a.matches('button,a,summary,[role=button]'); };
@@ -47,7 +47,7 @@ const KTR = (() => {
     if (e.code === 'Space'){ mine = false; if (ownSpace()) return; }
     if (e.code === 'KeyF'){ if (e.repeat || !free()) return; if (act()){ e.preventDefault(); used('tast', 'tast'); } return; }
     if (!ready()) return; e.preventDefault(); if (e.code === 'Space') mine = true; if (e.repeat || held.has(e.code)) return;
-    used('tast', 'tast'); fn(e.code, e); HUI.show();
+    say('tast'); if (fn(e.code, e) !== false) HUI.hand('tast'); HUI.show();   // (no order given, the helm is still whose it was)
   });
   window.addEventListener('keyup', e => { if (e.code === 'Space' && mine){ mine = false; e.preventDefault(); } let_(e.code); });
   window.addEventListener('blur', letAll);
@@ -76,7 +76,7 @@ const KTR = (() => {
     if (any || Math.abs(cx) > PAD.dead || Math.abs(cy) > PAD.dead){ if (typeof DOCK !== 'undefined' && DOCK.wake) DOCK.wake('kontroll'); if (ok || any && free()) say(G.kind); }
     if (hit(0) && free() && act()) HUI.hand('kontroll');
     else if (ok){
-      const order = fn => { HUI.hand('kontroll'); fn(); HUI.show(); };
+      const order = fn => { if (fn() !== false) HUI.hand('kontroll'); HUI.show(); };
       if (hit(7)) order(() => helmStepBy(1)); if (hit(6)) order(() => helmStepBy(-1)); if (hit(13)) order(() => helmOrder(0));
       if (hit(2)) order(() => helmWheel(0)); if (hit(3)) order(() => helmLock()); if (hit(1)) SND.horn(1); if (hit(11)) $('camBtn').click();
       if (lk) for (const [i, k] of [[4, -10], [5, 10], [14, -1], [15, 1]]) if (hit(i)) order(() => helmLockBy(k));
@@ -85,8 +85,8 @@ const KTR = (() => {
       const c = v => Math.abs(v) < PAD.dead ? 0 : (v - Math.sign(v) * PAD.dead) / (1 - PAD.dead); if ((c(cx) || c(cy)) && typeof G3 !== 'undefined' && G3.look) G3.look(c(cx) * PAD.cam * dt, c(cy) * PAD.cam * dt);
     }
     // (held: let go when the button is, or when something comes over the game)
-    const b = ok && !lk ? (now[5] ? 1 : 0) - (now[4] ? 1 : 0) : 0, h = ok && !lk ? (now[15] ? 1 : 0) - (now[14] ? 1 : 0) : 0;
-    if (b && helmThrusters()) HUI.hand('kontroll'); HUI.side('kb', helmThrusters() ? b : 0, 0); HUI.side('kh', 0, helmThrusters() > 1 ? h : 0);
+    const n = helmThrusters(), b = ok && !lk && n ? (now[5] ? 1 : 0) - (now[4] ? 1 : 0) : 0, h = ok && !lk && n > 1 ? (now[15] ? 1 : 0) - (now[14] ? 1 : 0) : 0;
+    if (b || h) HUI.hand('kontroll'); HUI.side('kb', b, 0); HUI.side('kh', 0, h);
     G.was = now;
   }
   function look(){

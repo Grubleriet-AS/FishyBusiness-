@@ -196,6 +196,13 @@ async def main():
         check(a == [0.6, 2, 1] and z == [0, 0, 0, True] and 'fri' in say, 'en kontroller som kobles fra, setter motoren i fri og roret midtskips, og det sies', [a, z, say])
         await pg.evaluate("__mkpad('Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e Product: 0b13)')"); await pad.frames(); kind = await pg.evaluate("[KTR.kind, document.querySelector('#helmThr .hk').dataset.s]"); await pad.tel(0, 2); await pg.evaluate("HUI.show()"); await hands[0].tap('#helmThr .ht-full [data-i="3"]'); await pg.evaluate("__unpad()"); z = await pg.evaluate("S.helm.thr")
         check(kind == ['xbox', 'RT'] and z == 0.6, 'har du tatt gassen med fingeren etterpå, står den, og tegnene er kontrollerens egne', [kind, z])
+        # (whoever took the helm has it, also when it was taken from a route by a thruster alone; and a key that gives no order takes it from nobody)
+        who = {}
+        for nm, i in (('baugpropellen', 5), ('hekkpropellen', 15)):
+            await pg.evaluate(LAB, 'kyst15'); await pg.evaluate("__mkpad('Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e Product: 0b13)')"); await pad.frames(); await pg.evaluate("HUI.hand('skjerm'); S.helm.on = false; S.boat.v = 5"); await pad.btn(i, True); a = await pg.evaluate("[helmOn(), S.helm.thr > 0.1]"); await pad.btn(i, False)
+            await pg.evaluate("__unpad()"); who[nm] = [a, await pg.evaluate("[S.helm.thr, $('toast').textContent.includes('fri')]")]
+        await pg.evaluate(LAB, 'kyst15'); await pg.evaluate("__mkpad('Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e Product: 0b13)')"); await pad.frames(); await pad.tel(0, 3); await pg.keyboard.press('h'); await pg.keyboard.press('Comma'); a = await pg.evaluate("[helmOn(), S.helm.thr > 0.1]"); await pg.evaluate("__unpad()"); who['hornet på tastaturet'] = [a, await pg.evaluate("[S.helm.thr, $('toast').textContent.includes('fri')]")]
+        check(all(v == [[True, True], [0, True]] for v in who.values()), 'motoren går i fri også når kontrolleren tok roret fra ruta med baug- eller hekkpropellen, og etter en tast som ikke er en ordre', who)
         await pg.evaluate(LAB, 'kyst15'); await pg.evaluate("__mkpad('ukjent', '')"); await pad.frames(); await pad.press(7); say = await pg.evaluate("$('toast') ? $('toast').textContent : ''"); z = await pg.evaluate("S.helm.thr"); check(z == 0 and 'Chrome' in say, 'en kontroller nettleseren ikke kjenner, gjør ingenting, og det sies', [z, say]); await pg.evaluate("__unpad()")
 
         # 5. the targets, and what they must not cover, in every format
