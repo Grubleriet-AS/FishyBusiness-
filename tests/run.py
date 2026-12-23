@@ -898,7 +898,8 @@ for _f in ('teinekat', 'juksebat', 'garnsjark'):
 COVER['supabase/migrations/20261222141500_nye_bater.sql'] = ['sqltest']
 D3 += ['heng3d']; COVER['tests/heng3d.py'] = ['heng3d']; COVER['src/js/view3d/16-motion.js'] += ['heng3d']   # (22.12.2026: a frame of a second made the bow slam a boat lying still)
 LITE += ['artsbater']; COVER['tests/artsbater.py'] = ['artsbater']; COVER['src/js/core/02-species-gear.js'] = COVER.get('src/js/core/02-species-gear.js', []) + ['artsbater']
-COVER['src/js/core/10g-snurrevad.js'] = ['boottest', 'rulestest']   # (steg 278, 22.12.2026: the seine's ring; nothing in the game calls it yet, tests/unit/snurrevad.test.mjs does)
+LITE += ['snurrevadtest']; COVER['tests/snurrevadtest.py'] = ['snurrevadtest']   # (steg 279, 23.12.2026: a cast with the game closed, and its save; the numbers are in tests/unit/snurrevad.test.mjs)
+COVER['src/js/core/10g-snurrevad.js'] = ['boottest', 'rulestest', 'snurrevadtest']
 
 # (last in the file, steg 225, 11.12.2026: it stood above the lines from «S5» on, so run as a script the tests registered below it
 # (leppetest, ordkvalitet, landfast, chunkstart) were in no list and covered no file: «changed» and «all» never ran them, and chunkstart,

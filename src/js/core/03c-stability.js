@@ -62,6 +62,9 @@ const STAB_P = 90;   // kg a person, in oilskins and boots
 // 50 kg, a net 100, a pot string 70 (the conical snow crab pots 60), 0.6 kg a metre of depth, and half the catch of a piece.
 const STAB_PULL = {line:50, garn:100, teine:70};
 function stabPull(b = S.boat){
+  // the seine (10g-snurrevad.js): the two ropes up over the stern while she hauls, half a kilo a metre in the water, with the net's 150 kg; then the bag
+  // alongside, up to 800 kg a lift. Guessed, as the others
+  const k = b && b.kast; if (k) return Math.min(k.st === 'hiv' ? 150 + Math.min(300, k.d || 0) : k.st === 'sekk' ? Math.min(800, Math.max(0, (k.tot || 0) * (1 - k.f))) : 0, 35 * hullOf(b.type).disp);
   const g = b && b.gop; if (!g || g.op !== 'haul') return 0;
   const s = (S.sets || []).find(x => x.id === g.sid), depth = Math.min(300, Math.max(0, (s && s.depth) || 30));   // (the set's depth, as the haul's end lines have it)
   const fish = g.done > 0 ? (g.kg || 0) / g.done * 0.5 : 0;
@@ -77,7 +80,7 @@ function stabLoad(b = S.boat){
   const hold = Math.max(0, (typeof holdLoad === 'function' ? holdLoad() : 0) - deck) + water;
   const crew = []; if (typeof meAboard === 'function' && meAboard()) crew.push(S.mySt || 'ror');
   if (typeof crewAboard === 'function') for (const c of crewAboard(null, true)) crew.push(c.sleepW || c.bunk ? null : c.st || null);   // (the watch below in the bunks weighs too, and those resting in one, Mannskapsstyring S3)
-  return {hold, deck, gear, gp, water, crew, pull:stabPull(b)};
+  return {hold, deck, gear, gp, water, crew, pull:stabPull(b), aft:!!(b && b.kast && b.kast.st === 'hiv')};   // (aft: the pull is over the stern, not at the hauler)
 }
 // the boat as loaded: draft, metacentric height, roll, heave and pitch periods, the deck edge angle; with the load's places, the trim
 // (bow up, rad: her centre of gravity forward or aft of where the hull's own lies, the sections finding where she floats, hullRest) and
@@ -93,7 +96,7 @@ function stabOf(type = S.boat.type, load = stabLoad()){
   // the moments of the load about the middle line (x) and along her (z), kg m: the fish in the hold, the water in the hull where she is
   // deepest (her own centre, no moment), the tubs on deck, the gear at its places (all at the pots' place when not split), the people at
   // their stations, and the pull at the hauler
-  const gp = load.gp || {pot:load.gear}, fish = Math.max(0, load.hold - (load.water || 0)), P = [[fish, A.hold], [load.deck, A.deck], [gp.pot || 0, A.pots], [gp.net || 0, A.net], [gp.tub || 0, A.tub], [gp.kit || 0, A.fish], [load.pull || 0, A.haul]];
+  const gp = load.gp || {pot:load.gear}, fish = Math.max(0, load.hold - (load.water || 0)), P = [[fish, A.hold], [load.deck, A.deck], [gp.pot || 0, A.pots], [gp.net || 0, A.net], [gp.tub || 0, A.tub], [gp.kit || 0, A.fish], [load.pull || 0, load.aft ? [0, A.stern] : A.haul]];
   for (const st of crew) P.push([STAB_P, stabSpot(A, st)]);
   let mx = 0, mz = 0, wm = 0; for (const [kg, at] of P){ if (!(kg > 0)) continue; mx += kg * at[0]; mz += kg * at[1]; wm += kg; }
   const list = clamp(Math.atan(mx / (D * 1000 * Math.max(GM, 0.04))), -deckEdge, deckEdge);
@@ -158,7 +161,7 @@ function motionHere(H, b = S.boat){
 }
 function hsWork(p, H){ const hs = hsAt(p, H), b = S.boat; return b.status === 'port' || p !== b.pos ? hs : hs * motionHere(H, b).f; }
 // the boat lies still or works gear: no course or speed to change
-const stabStill = b => b.status !== 'sailing' || !!b.gop;
+const stabStill = b => b.status !== 'sailing' || !!b.gop || !!b.kast;
 // once a minute at sea: warn when she becomes rank with gear on deck, rolls in resonance with the sea, or rolls towards the deck edge
 function stabTick(H){
   const b = S.boat, Z = motionHere(H, b), s = Z.state, was = b.stab || 0;

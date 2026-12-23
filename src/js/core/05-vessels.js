@@ -786,6 +786,7 @@ function vesselStep(H){
   const b = S.boat;
   // a trim that has run its time (core BOOSTS): the speed goes back
   if (trimRec(b) && !trimOn(b)){ const T = BOOSTS[trimRec(b).k]; trimEnd(); if (T) log(T.no + ' er gått ut. Toppfarten er tilbake på ' + fmt(BOAT.vmax, 1) + ' knop.', 'The ' + T.en.toLowerCase() + ' has run out. Top speed is back at ' + fmt(BOAT.vmax, 1) + ' knots.'); }
+  if (b.kast && !snvStill(b)) snvAbort('gone');   // a cast of the Danish seine she is no longer at: sailed off, towed, anchored (10g-snurrevad.js)
   const WA = workMinute();
   holdMinute(H, b.pos);
   if (S.t % 60 === 0 && BOAT.tank) snoTankHour(H);   // the live snow crab in the tanks (10e-krabbefabrikk.js, H3b)
@@ -1189,6 +1190,7 @@ function stockDev(p, sp){
 const tripJ = T => T.j || (T.j = {m:0, kg:0, top:0, fe:0, mk:0, hs:0, w:0, p0:0, pS:0, pW:0, pC:0, pJ:0, pL:0});
 function fish(H, W, hs){
   const b = S.boat;
+  if (b.kast){ snvMinute(H, W, hs); return; }   // a cast of the Danish seine goes on till the net is aboard, a full tub or not (10g-snurrevad.js)
   // working the deck instead of fishing: until the tub is empty, then fish on (or leave the grounds)
   if (b.deckStop){
     if (deckPending() > 0.5 && deckHands() > 0){ if (b.fishUntil != null && !b.deckEnd) b.fishUntil += 1; return; }
@@ -1312,7 +1314,7 @@ function fish(H, W, hs){
   if (!S.tut) for (const w of rmWarn(H)) log(w.t[0], w.t[1]);
 }
 function endFishing(why){
-  const b = S.boat; b.fishUntil = null; b.deckStop = false; b.deckEnd = null;
+  const b = S.boat; if (b.kast) snvAbort('stop'); b.fishUntil = null; b.deckStop = false; b.deckEnd = null;
   // lf: the luck aboard when the mark is made; ui/10l-share.js takes it out when the mark is shared (Ø6 funn 11)
   const fs = S.fsess; if (fs && S.t - fs.t0 >= 15){ { const kgph = Math.round(fs.kg / ((S.t - fs.t0) / 60)); S.marks.push({x:fs.x, y:fs.y, t:S.t, kgph, q:Math.round(kgph / (HEATG.fair.jig * heatRigFactor()) * 100) / 100, lf:luck()}); } if (S.marks.length > 80) S.marks.shift(); } S.fsess = null;
   if (b.gopQuiet){ b.gopQuiet = false; if (why === 'full') log('Lasten er full.', 'The hold is full.'); }

@@ -95,7 +95,7 @@ function colregOwnCls(b){
   if (b.status === 'tow' || b.status === 'ptow') return 'towed';
   if (b.anch) return 'anch';
   if (b.status === 'engine' || b.status === 'adrift') return 'nuc';
-  if (b.gop) return 'fish';
+  if (b.gop || b.kast) return 'fish';
   return 'pow';
 }
 // what the AIS card says she is doing (N8): the navigational status as the AIS has it

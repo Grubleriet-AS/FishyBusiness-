@@ -202,4 +202,137 @@ export default function (t){
   // every reason of the ring says why in both languages
   land = spot(bort, 0.03); const W = [...snvCheck(R0, q15)]; land = () => false; dyp = p => spot(bort, 0.12)(p) ? 5 : 900; W.push(...snvCheck(R0, q15)); dyp = () => 100; S.sets = [{id:'v', kind:'garn', vid:S.cur, ...garnVed(R0, 0.1)}]; W.push(...snvCheck(R0, q15)); S.sets = []; W.push(...snvCheck(rf, q15)); inne = false; W.push(...snvCheck(R0, q15)); inne = true;
   t.eq([[...new Set(W.map(w => w.k))].sort().join(' '), W.filter(w => !w.no || !w.en || w.no === w.en || !w.p || /undefined|NaN/.test(w.no + w.en)).length], ['bratt dypt grunt kart land redskap snvf', 0], 'hver grunn har tekst på norsk og engelsk og stedet på ringen');
+
+  // ---- THE CAST (SN2, steg 279): the same flat sea, 100 m deep, minute by minute as fish() steps it (snvMinute)
+  const {snvStart, snvMinute, snvAbort, snvLeft, snvMin, snvBoat, snvCatch, snvSkill, snvStill, snvRetain, snvPts, snvKastRing, SNK, SPECIES, STK, stockIdx, applyVessel, holdTotal, holdLoad, capHold, stabPull, workCtx, gridGamma} = t.K, G = n => t.K.get(n);
+  const HAV = {x:780, y:330}, MAR = at(3, 12, 8) * 60, OKT = at(10, 5, 8) * 60, STOCK = Array.from({length:STK.h * STK.w}, () => 1);
+  // a crew of n with even skills, aboard and awake
+  const folk = (n, garn = 3) => Array.from({length:n}, () => { const c = t.K.genCrew(); Object.assign(c, {off:false, bi:false, morale:60, fatigue:0, traits:[]}); Object.assign(c.attr, {erf:3, styrke:3, sjo:3}); Object.assign(c.gear, {juksa:3, garn, line:3, teiner:3}); return c; });
+  // your boat of a type on the ground at p, ready to cast
+  const klar = (type, n, tt, p = HAV) => { t.K.set('S', newState()); const s = G('S'), b = s.boat; s.t = tt; s.lang = 'no'; s.tut = 0; s.energy = 100; b.type = type; applyVessel(); b.port = null; b.status = 'idle'; b.pos = {...p}; b.heading = 0.4; b.anch = null; s.crew = folk(n); s.hold = []; s.stock = STOCK.slice(); s.sets = []; s.plan = null; s.marks = s.marks || []; return s; };
+  if (!('fmt' in globalThis)) globalThis.fmt = (x, d) => (+x || 0).toFixed(d).replace('.', ',');   // (the UI's, ui/02-format-state.js)
+  t.K.set('mapSimAt', () => false); t.K.set('windAt', () => 5);   // (a calm day: the sea asks the chart)
+  const min = s => { s.t++; snvMinute(s.t / 60, 5, 0.5); };
+  const kjor = (s, max = 2000, each) => { let n = 0; while (s.boat.kast && n < max){ min(s); n++; if (each) each(s.boat.kast, n); } return n; };
+  // Math.random in the core is the test's own copy: a row of draws, or a steady one
+  const M0 = Math.random; let rnd = 1; const frø = n => { rnd = n; }, tilf = () => { rnd = (rnd * 16807) % 2147483647; return rnd / 2147483647; };
+  const uten = (bom, hull, fn) => { const a = [SNK.bom, SNK.hull]; SNK.bom = bom; SNK.hull = hull; try { return fn(); } finally { [SNK.bom, SNK.hull] = a; } };
+  Math.random = tilf;
+  try {
+  t.eq([snvBoat('breisjark'), snvBoat('kyst15'), snvBoat('kyst21')], [{len:10.99, wid:4.2, rom:19}, {len:14.99, wid:6.6, rom:45}, {len:21, wid:7.2, rom:90}], 'spørsmålet til reglene bygges av båten: lengde, bredde og lasterom');
+  // the parts in their order, the time, and where she is
+  { frø(11); const s = klar('kyst15', 3, OKT), b = s.boat, seen = [], w = uten(0, 0, () => { const r = snvStart(0.4); if (r) return r; const R = snvKastRing(b.kast); let mid = 0, av = 0; const n = kjor(s, 2000, k => { if (!k) return; if (seen[seen.length - 1] !== k.st) seen.push(k.st); if (k.st === 'not') mid = dist(b.pos, HAV); if (k.st === 'hiv') av = Math.max(av, dist(b.pos, HAV)); }); return {n, mid, av, R:R.R}; });
+    t.eq(seen, ['tau', 'not', 'tau2', 'hiv', 'sekk'], 'kastet går gjennom tauet, nota, det andre tauet, hivingen og sekken');
+    t.near(w.mid / (2 * w.R), 1, 0.05, 'nota settes på den andre sida av ringen');
+    t.ok(w.av < 1e-6, 'hun hiver ved bøya der hun begynte');
+    t.ok(w.n >= 75 && w.n <= 140 && b.kast === null && b.kastL && b.kastL.min === w.n, '15-meteren er ferdig etter ' + w.n + ' minutter (sluttsedlene har 75–115 for de vanlige kastene), og kastet er borte');
+    t.ok(b.kastL.kg > 0 && Math.abs(holdTotal() - b.kastL.kg) < 2, 'fangsten er om bord: ' + b.kastL.kg + ' kg'); t.ok(b.status === 'fishing' && b.fishUntil === s.t && !b.gop, 'hun er ferdig med fisket når sekken er tømt, uten noe redskap i b.gop'); }
+  { const tid = (type, kg) => { const k = {st:'tau', f:0, rope:type === 'breisjark' ? 0.88 : 1.98, d:100, tot:kg}; return snvLeft(k); };
+    t.near(tid('kyst21', 1300), 94, 8, 'et vanlig kast på 1 300 kg (loggbøkene: median 95 minutter)'); t.near(tid('kyst21', 16000), 128, 12, '16 tonn (loggbøkene: 128)'); t.ok(tid('breisjark', 600) < 55, 'breisjarken med 880 m tau bruker ' + Math.round(tid('breisjark', 600)) + ' minutter'); }
+  // the take: the sea loses what came up, aboard and dead, spread over the cells under the ring, and nothing else
+  for (const [type, n, T0] of [['kyst21', 4, MAR], ['breisjark', 2, OKT]]) for (const f of [3, 5]) { frø(f); const s = klar(type, n, T0), b = s.boat, r = uten(0, 0, () => { const no = snvStart(0.4); if (no) return no; const R = snvKastRing(b.kast), c = new Set(snvPts(R).map(p => stockIdx(p))); kjor(s); return {R, c}; });
+    let tatt = 0; const ruter = []; for (const k in s.stock) if (s.stock[k] < 1){ tatt += (1 - s.stock[k]) * STK.K; ruter.push(+k); } if (s.bstk) for (const k in s.bstk) if (s.bstk[k] < 1) tatt += (1 - s.bstk[k]) * STK.K * 0.4;
+    t.ok(b.kastL && Math.abs(tatt - b.kastL.kg - b.kastL.left) < 2 + 0.002 * tatt, type + ': bestanden tapte ' + Math.round(tatt) + ' kg, om bord ' + (b.kastL || {}).kg + ' og død i sjøen ' + (b.kastL || {}).left);
+    t.ok(ruter.length >= 1 && ruter.length <= 9 && (!r.c || [...r.c].every(k => s.stock[k] < 1)), '… fordelt på ' + ruter.length + ' ruter under ringen'); }
+  // where the fish stand tight, more is taken: half the ring over an empty sea gives half the catch and takes nothing there
+  { const s = klar('kyst21', 4, OKT), R = snvPlace(HAV, 0, {...q21, H:OKT / 60}), full = snvCatch(R, OKT / 60, {len:21, skill:1, z:0, day:false}); land = p => p.x > R.c.x + 0.01; const halv = snvCatch(R, OKT / 60, {len:21, skill:1, z:0, day:false}); land = () => false;
+    const P1 = snvPts(R), sum = o => Object.values(o.kg).reduce((a, x) => a + x, 0); t.ok(P1.length === 13 && sum(halv) / sum(full) > 0.45 && sum(halv) / sum(full) < 0.8, 'fangsten er fra hele ringen (' + Math.round(sum(halv) / sum(full) * 100) + ' % når 5 av 13 punkter er tomme)');
+    t.ok(P1.every((p, i) => p.x <= R.c.x + 0.01 || halv.w.torsk[i] === 0) && Math.abs(halv.w.torsk.reduce((a, x) => a + x, 0) - 1) < 1e-9, '… og uttaket tas der fisken står'); }
+  // a boat under 11 m takes little saithe for her ring, and south of 64° N all the boats take less than the density says
+  { klar('kyst21', 4, OKT); const R = snvPlace(HAV, 0, {...q21, H:OKT / 60}), k = (len, ring = R) => snvCatch(ring, OKT / 60, {len, skill:1, z:0, day:false}).kg, L = k(10.99), S = k(11.01), sd = SNK.sd[0], u = Math.exp(-(SNK.liten.sd ** 2 - 1) * sd * sd / 2);
+    t.ok(Math.abs(L.torsk / S.torsk / u - SNK.liten.torsk) < 0.02 && Math.abs(L.sei / S.sei / u - SNK.liten.sei) < 0.02, 'under 11 meter: ' + fmt(L.torsk / S.torsk / u, 2) + ' ganger torsken og ' + fmt(L.sei / S.sei / u, 2) + ' ganger seien for samme ring');
+    const S0 = {...SNK.sor}, sor = p => { const g = snvPlace(p, 0, {...q21, H:OKT / 60}), a = k(21, g).torsk; SNK.sor = {}; const c = k(21, g).torsk; SNK.sor = {...S0}; return a / c; }, a = sor(P(60.6, 3.6)), c = sor(HAV);
+    t.ok(Math.abs(a - S0.torsk) < 1e-9 && Math.abs(c - 1) < 1e-9, 'sør for 64° tar kastet ' + Math.round(a * 100) + ' % av torsken tettheten gir, nord for 67° ' + Math.round(c * 100) + ' %'); }
+  // a hold with little room: north of 62° the bag is no bigger than the room; nothing over it is taken from the sea. South of it the rest is dead
+  for (const [n, p, dod] of [['nord for 62°', HAV, false], ['sør for 62°', P(60.6, 3.6), true]]){ frø(5); const s = klar('kyst15', 3, MAR, p), b = s.boat; s.hold = [{sp:'sei', cls:2, kg:1, n:1, bled:true, iced:true, hr:0, fresh:100, gut:true, hook:false}]; s.hold[0].kg = (capHold() - 1000) / holdLoad(); uten(0, 0, () => { const q = SNK.q.torsk; SNK.q.torsk = 400000; try { snvStart(0.4, {any:true}); kjor(s); } finally { SNK.q.torsk = q; } });
+    let tatt = 0; for (const k in s.stock) if (s.stock[k] < 1) tatt += (1 - s.stock[k]) * STK.K;
+    t.ok(b.kastL && holdLoad() <= capHold() + 20 && b.kastL.kg > 300 && (dod ? b.kastL.left > 1000 : b.kastL.left < 60) && Math.abs(tatt - b.kastL.kg - b.kastL.left) < 3 + 0.002 * tatt, n + ' med plass til ett tonn: ' + (b.kastL || {}).kg + ' kg om bord, ' + (b.kastL || {}).left + ' kg død i sjøen'); }
+  // a lost cast and a hole in the bag
+  { frø(7); let s = klar('kyst15', 3, OKT); uten(1, 0, () => { snvStart(0.4); kjor(s); }); t.ok(s.boat.kastL.why === 'bom' && !s.hold.length && Object.values(s.stock).every(x => x === 1), 'bomkast: ingen fisk, og ingenting er tatt av bestanden');
+    s = klar('kyst15', 3, OKT); uten(0, 1, () => { snvStart(0.4); kjor(s); }); t.ok(s.boat.kastL.why === 'hull' && s.boat.kastL.left >= s.boat.kastL.kg * 0.9 - 1, 'hull i sekken: minst halvparten blir igjen død (' + s.boat.kastL.kg + ' om bord, ' + s.boat.kastL.left + ' tapt)'); }
+  // broken off
+  { frø(9); let s = klar('kyst15', 3, OKT); uten(0, 0, () => { snvStart(0.4); for (let i = 0; i < 50; i++) min(s); }); t.ok(s.boat.kast.st === 'hiv', 'etter 50 minutter hiver hun'); snvAbort('stop'); t.ok(s.boat.kast === null && !s.hold.length && Object.values(s.stock).every(x => x === 1) && s.boat.fishUntil === s.t, 'avbrutt under hivingen: ingen fisk, og ingenting er tatt');
+    s = klar('kyst15', 3, MAR); uten(0, 0, () => { const q = SNK.q.torsk; SNK.q.torsk = 30000; try { snvStart(0.4); while (s.boat.kast.st !== 'sekk') min(s); for (let i = 0; i < 6; i++) min(s); } finally { SNK.q.torsk = q; } }); const k = s.boat.kast, om = k.kg; snvAbort('stop');
+    t.ok(om > 0 && om < k.tot * 0.8 && Math.abs(holdTotal() - om) < 1 && s.boat.kast === null && /ble igjen i sjøen/.test(s.log[s.log.length - 1].no), 'avbrutt med sekken ved siden: ' + Math.round(om) + ' kg er om bord, og resten blir igjen, sagt i loggen'); }
+  // who it takes: two on the boat under 11 m, three on the others; one fewer during the cast ends it
+  t.eq([['breisjark', 0], ['breisjark', 1], ['kyst15', 1], ['kyst15', 2], ['kyst21', 1], ['kyst21', 2]].map(([type, n]) => { klar(type, n, OKT); const r = snvStart(0.4); return r ? r.k : null; }), ['folk', null, 'folk', null, 'folk', null], 'mannskapet: minst to på breisjarken og tre på de større, du medregnet');
+  { const s = klar('kyst15', 2, OKT); snvStart(0.4); for (let i = 0; i < 5; i++) min(s); s.crew[0].bunk = null; s.crew[0].off = 1; min(s); t.eq(s.boat.kast, null, 'er en for lite om bord, avbrytes kastet'); }
+  // the hand with the seine begins at half of the nets' and is made once
+  { const s = klar('kyst15', 3, OKT); s.crew[0].gear.garn = 5; s.crew[1].gear.garn = 1; snvStart(0.4); t.eq(s.crew.map(c => c.gear.snurrevad), [2.5, 1, 1.5], 'ferdigheten begynner på halve garnferdigheten til hver mann, aldri null'); s.crew[0].gear.snurrevad = 4; snvSkill(); t.eq(s.crew[0].gear.snurrevad, 4, '… og regnes ikke om igjen');
+    const e = g => { for (const c of s.crew) c.gear.snurrevad = g; return snvSkill(); }; t.ok(Math.abs(e(3) - 1) < 1e-9 && e(5) > e(3) && e(1) < e(3) && e(1) >= 0.75, 'en dyktigere gjeng fisker bedre: ' + [1, 3, 5].map(g => e(g).toFixed(2)).join(' ')); }
+  // cold and tired hands slow the winch, and more hands than it needs do not speed it
+  { const m = f => { frø(3); const s = klar('kyst15', 5, OKT); f(s); uten(0, 0, () => snvStart(0.4)); s.boat.kast.st = 'hiv'; s.boat.kast.f = 0; let n = 0; while (s.boat.kast && s.boat.kast.st === 'hiv' && n < 900){ min(s); n++; } return n; }, a = m(() => {}), kald = (() => { const c0 = G('coldPen'); t.K.set('coldPen', () => 0.25); try { return m(() => {}); } finally { t.K.set('coldPen', c0); } })(), b1 = m(s => { for (const c of s.crew) c.fatigue = 90; s.energy = 8; }); t.ok(b1 > a * 1.1 && a >= snvMin({rope:1.98, d:100}, 'hiv') - 1, 'et slitent mannskap hiver tregere (' + a + ' mot ' + b1 + ' minutter), og ingen hiver fortere enn vinsjen'); t.near(kald / a, 1.25, 0.05, 'kalde hender også (' + kald + ' minutter)'); }
+  // the hours: a cast that would end inside the ban is not begun, one begun in time is
+  { const lof2 = find(67.8, 68.1, 13.2, 14.4, p => ruLok(p) === '00-48' && !insideFjord(p) && !ruAt(1, p).length && snvPlace(p, 0, {H:at(3, 10), ...k15}).pts.every(q => ruLok(q) === '00-48' && !ruAt(1, q).length && !insideFjord(q)));
+    t.eq([[16, 0], [18, 30], [19, 30], [20, 30], [4, 40], [6, 5]].map(([h, m]) => { klar('kyst15', 3, at(3, 10, h, m) * 60, lof2); const r = snvStart(0); return r ? r.k : null; }), [null, null, 'snvn', 'snvn', 'snvn', null], 'Lofoten i sesongen: et kast som ikke er oppe før kl. 20, settes ikke, og ingen settes før kl. 6'); }
+  // the mesh lets the small go; a big fish is kept
+  t.ok(snvRetain('torsk', 0.4) < 0.1 && snvRetain('torsk', 4) > 0.9 && snvRetain('hyse', 0.3) < 0.15 && snvRetain('hyse', 2) > 0.9, '130 mm kvadratmasker slipper den minste torsken og hysa ut');
+  // no bias: the kilos aboard are the kilos in the bag, whatever the size of the fish, and a big bag is landed in the same time by the machine
+  { frø(21); const s = klar('kyst21', 4, MAR); uten(0, 0, () => { const q = SNK.q.torsk; SNK.q.torsk = 600000; try { snvStart(0.4); kjor(s); } finally { SNK.q.torsk = q; } }); const L = s.boat.kastL, n = s.hold.reduce((a, x) => a + x.n, 0);
+    t.ok(L.kg > 12000 && s.hold.reduce((a, x) => a + (x.sp === 'torsk' ? x.kg : 0), 0) / s.hold.reduce((a, x) => a + (x.sp === 'torsk' ? x.n : 0), 0) > 2 && n > 1000, 'et stort kast (' + L.kg + ' kg, ' + n + ' fisk): vekt og antall henger sammen'); t.ok(s.hold.every(x => x.kg > 0 && x.n > 0 && x.hook === false), '… og er ikke krokfanget'); }
+  // the state on deck, the pull on the boat, and what goes on with her
+  { const s = klar('kyst15', 3, OKT), b = s.boat; uten(0, 0, () => snvStart(0.4)); const c1 = workCtx(); while (b.kast.st !== 'hiv') min(s); for (let i = 0; i < 20; i++) min(s); const c2 = workCtx(), drag = stabPull(b); while (b.kast.st !== 'sekk') min(s); const c3 = workCtx();
+    t.eq([c1.haling, c1.gk, c1.fiske, c2.haling, !!c2.blogg, !!c3.blogg], [true, 'snurrevad', false, true, false, true], 'mannskapet står ved vinsjen, ingen jukser, og de bløgger når sekken tømmes'); t.ok(drag > 100 && drag <= 450, 'tauene drar i hekken mens hun hiver (' + Math.round(drag) + ' kg)');
+    t.ok(snvStill(b), 'hun er ved kastet sitt'); b.pos = {x:HAV.x + 20, y:HAV.y}; t.ok(!snvStill(b), '… og ikke når hun er slept eller seilt vekk'); b.pos = {...HAV}; b.status = 'sailing'; t.ok(!snvStill(b), '… eller seiler'); }
+  // saved in the middle: the cast is plain JSON and goes on from where it was
+  { const ende = (split, f) => { frø(f); const s = klar('kyst21', 3, OKT); uten(0, 0, () => { snvStart(0.4); for (let i = 0; i < split && s.boat.kast; i++) min(s); }); if (split && s.boat.kast){ const j = JSON.stringify(s); t.K.set('S', JSON.parse(j)); applyVessel(); } const s2 = G('S'); uten(0, 0, () => kjor(s2)); return [s2.boat.kastL.min, s2.boat.kastL.kg, s2.boat.kastL.left]; };
+    t.eq([20, 60, 88].map(n => ende(n, 77)), [0, 0, 0].map(() => ende(0, 77)), 'lagret midt i kastet og åpnet igjen: samme minutt og samme fangst'); }
+  // with your own hands alone the cast needs no page: the state holds no functions, no NaN, and is small
+  { const s = klar('kyst15', 3, OKT); uten(0, 0, () => snvStart(0.4)); let max = 0, nan = false; kjor(s, 2000, k => { if (k){ const j = JSON.stringify(k); max = Math.max(max, j.length); if (/null/.test(j.replace('"why":null', ''))) nan = true; } }); t.ok(max < 700 && !nan, 'kastet er lite i lagringen (' + max + ' tegn) og uten hull'); }
+  // ---- the cast in the game's own minute (05-vessels.js step, vesselStep, fish): the way the clock runs it, the game open or closed
+  { const nm = ['isLand', 'groundCheck', 'hsParts', 'hsAt', 'hullMinute', 'depthNav', 'coastDist', 'curBoat', 'hourly', 'achMinute'], keep = nm.map(k => [k, G(k)]), {step, endFishing, lottFishery, lottM} = t.K;
+    const rolig = {isLand:() => false, groundCheck:() => null, hsParts:() => ({w:0.4, tp:3, dir:270, sw:0.2, swTp:8, swDir:270}), hsAt:() => 0.5, hullMinute:() => {}, depthNav:() => 100, coastDist:() => 30, curBoat:() => ({tx:0, ty:0}), hourly:() => {}, achMinute:() => {}}; for (const k in rolig) t.K.set(k, rolig[k]);
+    const start = (type, n, f = 11) => { frø(f); const s = klar(type, n, OKT); s.fleet = null; s.boat.fuel = 500; t.K.ensureFleet(); uten(0, 0, () => snvStart(0.4)); return s; }, gaa = (s, n, stop = () => false) => { let i = 0; uten(0, 0, () => { for (; i < n && !stop(s); i++) step(); }); return i; };
+    try {
+      { const s = start('kyst15', 3), b = s.boat, st = new Set(); const n = gaa(s, 400, x => { if (x.boat.kast) st.add(x.boat.kast.st); return !x.boat.kast; });
+        t.ok([...st].join(' ') === 'tau not tau2 hiv sekk' && n >= 75 && n <= 140 && b.kastL && b.kastL.min === n, 'klokka i spillet driver kastet til det er ferdig: ' + n + ' minutter');
+        t.ok(b.kastL.kg > 0 && Math.abs(holdTotal() - b.kastL.kg) < 2, '… og bare kastets fisk er om bord, ingen fra juksa: ' + b.kastL.kg + ' kg'); step(); t.eq([b.status, !!b.kast, b.fishUntil], ['idle', false, null], '… og minuttet etter ligger hun stille på feltet'); }
+      { const kar = start('kyst15', 3); const n0 = gaa(kar, 400, x => !x.boat.kast); const s = start('kyst15', 3); s.boat.deckStop = true; const n = gaa(s, 400, x => !x.boat.kast); t.ok(Math.abs(n - n0) <= 2, 'et fullt bløggekar stopper ikke hivingen (' + n + ' mot ' + n0 + ' minutter)'); }
+      { const s = start('kyst15', 3), b = s.boat; gaa(s, 50); for (const c of s.crew) c.fatigue = 97; const inn = s.crew.some(c => c.bunk); s.crew[0].bunk = 'auto'; step(); t.ok(!inn && !s.crew.some(c => c.bunk), 'ingen går til køys mens kastet er i sjøen'); t.ok(b.kast && b.kast.st === 'hiv', '… og hivingen går videre'); }
+      { const s = start('kyst15', 3), b = s.boat; gaa(s, 30); endFishing('done'); t.ok(!b.kast && b.status === 'idle' && holdTotal() === 0, 'fisket stoppes av spilleren midt i kastet: kastet er borte, og ingenting er om bord'); }
+      { const s = start('kyst15', 3), b = s.boat; gaa(s, 30); b.status = 'idle'; step(); t.ok(!b.kast && s.log.some(x => /Kastet er avbrutt/.test(x.no)), 'er hun ikke ved kastet lenger, er det slutt minuttet etter, og dekksdagboka sier det'); }
+      { const s = start('kyst15', 3), b = s.boat; gaa(s, 400, x => !x.boat.kast); t.eq([lottFishery(b), lottM(4, 14.99, lottFishery(b))], ['garn', lottM(4, 14.99, 'garn')], 'lotten etter en tur med snurrevad: tabellen for garn til 28 meter (antatt)');
+        const B = {...t.K.BOAT}; t.K.BOAT.len = 40; t.eq(lottFishery(b), 'hav', '… og § 6 fra 28 meter, som også er for snurrevad'); t.K.BOAT.len = B.len; }
+      // § 8 the other way: a net string near our own other boat that fishes with the seine in the Lofoten fishery
+      { const {snvBoatNear} = t.K, H = at(3, 10), p = find(67.2, 67.6, 11.2, 12.2, p => ruLok(p) === '00-03' && !insideBaseline(p)), s = klar('kyst15', 3, H * 60, p); s.fleet = null; t.K.ensureFleet(); const R = snvRing(p, 0, 1.98), ved = nm => { const x = R.c.x + R.R + nm * 1.852 * gridScale(p); return [{x, y:p.y - 0.5}, {x, y:p.y + 0.5}]; };
+        s.fleet.push({id:'v9', boatName:'Prøven', boat:{type:'kyst21', pos:{...p}, status:'fishing', kast:{st:'hiv', f:0.2, p:{...p}, h:0, rope:1.98, d:100}}}); const nei = snvBoatNear(...ved(0.45), H), v9 = s.fleet[s.fleet.length - 1];
+        t.eq([!!nei, !!snvBoatNear(...ved(0.55), H), !!snvBoatNear(...ved(0.45), okt)], [true, false, false], '§ 8 den andre veien: garn og line minst 0,5 mil fra vår egen båt med snurrevad i lokasjon 00–03, bare under Lofotfisket'); t.ok(/Prøven/.test(nei) && /0,5/.test(nei), '… og grunnen sier hvilken båt og hvor langt');
+        // the string itself: refused as it is about to go over the side, and set when the other boat's cast is over
+        const gr = G('gearRules'), sett = () => { s.pgear = t.K.newState().pgear; s.pgear.nets = [{id:'n1', n:10, mesh:156, ty:'nylon', cond:1, max:1}]; s.boat.gop = null; s.boat.status = 'idle'; s.boat.pos = ved(0.3)[0]; const r = t.K.startSet('garn', {nid:'n1'}, false, 0); return [Array.isArray(r) && /Prøven/.test(r[0]), !!s.boat.gop, s.pgear.nets.length]; }; t.K.set('gearRules', () => null);
+        try { const a = sett(); v9.boat.kast = null; t.eq([a, sett()], [[true, false, 1], [false, true, 0]], '… garnlenka blir liggende om bord, og kan settes når kastet er ferdig'); } finally { t.K.set('gearRules', gr); s.boat.gop = null; } }
+    } finally { for (const [k, v] of keep) t.K.set(k, v); t.K.set('isLand', p => land(p)); } }
+  // ---- the rules as the boat's own callers ask them: her beam and hold come from the boat, and what is kept knows the hour
+  { const s = klar('breisjark', 2, OKT, f0), {ruNow, ruCtx, ruLayerTail, ruWpMsg} = t.K, keys = r => r.items.filter(i => i.v === 'no').map(i => i.k);
+    t.eq(stop(rulesAt({p:f0, H:okt, len:10.99, gear:'snurrevad', sp:null})), [], 'breisjarken i fjorden uten at den som spør oppgir bredde og lasterom: lov, spillet slår dem opp i båten');
+    klar('sjarkny', 2, OKT, f0); t.ok(stop(rulesAt({p:f0, H:okt, len:ny.len, gear:'snurrevad', sp:null})).includes('snvf'), '… og den nye hurtigsjarken får nei, for hun er 4,68 m bred');
+    const b = klar('breisjark', 2, at(1, 10, 17) * 60 + 57, P(68.05, 15.2)).boat; b.rig = 'snurrevad'; const s2 = G('S'), tail = ruLayerTail(ruCtx()), wp = {x:b.pos.x, y:b.pos.y, fish:0, act:{op:'set', kind:'snurrevad'}}, m1 = ruWpMsg(wp), k1 = keys(ruNow()); s2.t += 4;
+    t.eq([k1.includes('snvnl'), !!m1, keys(ruNow()).includes('snvnl'), !!ruWpMsg(wp), ruLayerTail(ruCtx()) !== tail], [false, false, true, true, true], 'Nordland kl. 17:57 og 18:01: svaret, ruta og regellaget i kartet skifter når nattforbudet begynner');
+    b.rig = 'garn'; const g1 = ruLayerTail(ruCtx()); s2.t += 120; t.eq(ruLayerTail(ruCtx()), g1, '… og for garn regnes laget ikke om igjen hver time'); b.kast = {st:'tau'}; t.eq(ruCtx().gear, 'snurrevad', 'under et kast spør båten for snurrevad'); }
+  // cod as bycatch south of 62°: the seine's own shares, on the same cap
+  { const {ruByc, ruBycWarn, bycAdd, bycConf, sorConf, sorLeft, quotaState} = t.K, s = klar('kyst15', 3, OKT, ns), H = OKT / 60, z = (p, gear) => ruByc({p, H, len:14.99, gear});
+    t.eq([z(ns, 'snurrevad'), z(ns, 'garn'), z(sk, 'snurrevad'), z(sk, 'garn')], ['nsjosv', 'nsjo', 'skagsv', 'skag'], 'fangsten med snurrevad telles for seg i Nordsjøen og Skagerrak');
+    s.hold = [{sp:'torsk', cls:2, kg:900, n:1}, {sp:'hyse', cls:2, kg:1100, n:1}]; s.boat.byc = {skagsv:{kg:2000, cod:900}}; t.near(bycConf().kg, 850, 0.01, 'Skagerrak: 2,5 % av 2 000 kg er 50 kg, og resten av de 900 kg inndras');
+    s.boat.byc = {skag:{kg:2000, cod:900}}; t.near(bycConf().kg, 800, 0.01, '… og 5 % med garn, som før');
+    const c = sorConf({nsjo:{kg:1000, cod:500}, nsjosv:{kg:2000, cod:900}}, 1400, {nsjo:2200}, 'open'); t.eq([Math.round(c.ok.nsjo), Math.round(c.by.nsjo), Math.round(c.cod), Object.keys(c.ok).join()], [800, 1400 - 800 - Math.round(0.085 * 2000), 1400, 'nsjo'], 'Nordsjøen: ett tak på 3 tonn for garn og snurrevad sammen, og 8,5 % bifangst av snurrevadfangsten når det er fullt');
+    s.quota = null; quotaState().nsjo = 2000; s.boat.byc = {nsjosv:{kg:900, cod:900}}; t.near(sorLeft('nsjo'), 100, 0.01, '… og det som er igjen på taket, regner med torsken om bord fra snurrevaden');
+    quotaState().nsjo = 3000; const w = [ruBycWarn('nsjosv', 40), ruBycWarn('nsjo', 40), ruBycWarn('skagsv', 40), ruBycWarn('skag', 40)];
+    t.eq(w.map(x => [x.share, /høyst ([\d,]+) %/.exec(x.no)[1], /at most ([\d.]+)%/.exec(x.en)[1], /grensen på ([\d,]+) %/.exec(x.tNo)[1]]), [[0.085, '8,5', '8.5', '8,5'], [0.15, '15', '15', '15'], [0.025, '2,5', '2.5', '2,5'], [0.05, '5', '5', '5']], 'varselet sier andelen for redskapet på begge språk');
+    const kast = cod => { const s1 = klar('kyst15', 3, OKT, sk); frø(5); const q0 = SNK.q.torsk; SNK.q.torsk = cod; uten(0, 0, () => { try { for (let i = 0; i < 2; i++){ s1.boat.status = 'idle'; snvStart(0.4, {any:true}); kjor(s1); } } finally { SNK.q.torsk = q0; } }); return s1.log.filter(l => /bifangstgrensen|bare være bifangst, høyst 2,5 %/.test(l.no)).length; };
+    t.eq([kast(9e4), kast(0)], [1, 0], 'for mye torsk i kastet i Skagerrak: sagt i dekksloggen én gang på turen, og ikke når det er lite torsk'); }
+  // over the quota on purpose (05-vessels.js catchTi): read when the net is shot, as nets and lines are when they are set (Codex on #979:
+  // the cast is not b.gop, so its catch was never marked, and gave the 20 % compensation). A boat in the open group, so there is a quota
+  { const {quotaState, codLimitNow, landConf, access, confPay} = t.K, d0 = t.K.denPlace, s0 = t.K.denSp, H = MAR / 60; let mix = {};
+    const fisk = (m, brukt, under) => { mix = m; frø(5); const s = klar('breisjark', 2, MAR); t.K.ensureFleet(); s.me = s.cur; s.tripOwner = true; const lim = codLimitNow(H), q = quotaState();
+      q.torsk = brukt * lim; uten(0, 0, () => { snvStart(0.4, {any:true}); q.torsk = under * lim; kjor(s); }); const kg = (sp, ti) => s.hold.filter(x => x.sp === sp && !!x.ti === ti).reduce((a, x) => a + x.kg, 0);
+      return {s, H, kg, ut:[access(), kg('torsk', true) > 5, kg('torsk', false) > 5, kg('sei', true), s.log.filter(l => /inndras uten vederlag/.test(l.no)).length]}; };
+    t.K.set('denPlace', () => ({c:0, d:50, h:1, E:1})); t.K.set('denSp', sp => mix[sp] || 0);
+    try { const r = fisk({torsk:10, sei:4}, 1, 1); t.eq(r.ut, ['open', true, false, 0, 1], 'kvoten er full og det er mest torsk der nota settes: torsken i kastet er tilsiktet, seien ikke, og loggen sier det');
+      // (what landConf would confiscate of the cod, at 30 kr a kilo: confBy is the share of it)
+      const kg = r.kg('torsk', true), c = landConf(r.s.t / 60, quotaState(), access()).confBy.torsk || 0, ved = ti => confPay({torsk:{kg:kg * c, kr:kg * c * 30}}, ti ? {torsk:{kg, kr:kg * 30}} : {}).ved;
+      t.ok(c > 0.9 && ved(true) === 0 && ved(false) > 0, '… og de ' + Math.round(kg * c) + ' kiloene som inndras, gir ikke vederlag (uten merket: ' + Math.round(ved(false)) + ' kr)');
+      t.eq(fisk({torsk:4, sei:10}, 1, 1).ut, ['open', false, true, 0, 0], '… er torsken bifangst der, er den ikke tilsiktet');
+      t.eq(fisk({torsk:10, sei:4}, 0, 1).ut, ['open', false, true, 0, 0], '… og var det kvote igjen da nota ble satt, er den ikke det, som for garn');
+      t.eq(fisk({torsk:10, sei:4}, 1, 0).ut, ['open', true, false, 0, 1], '… og er den satt på full kvote, er torsken tilsiktet også når det er kvote igjen idet sekken kommer opp'); }
+    finally { t.K.set('denPlace', d0); t.K.set('denSp', s0); } }
+  } finally { Math.random = M0; t.K.set('S', newState()); }
 }

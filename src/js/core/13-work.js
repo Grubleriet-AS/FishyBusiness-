@@ -89,7 +89,7 @@ function stSkill(c, k, ctx, sk){
   const g = c.gear, A = c.attr;
   if (sk) return (sk === 'juksa' || sk === 'line' || sk === 'garn' || sk === 'teiner' ? g[sk] : A[sk] || g[sk]) || 1;
   if (k === 'ror') return A.sjo; if (k === 'kokk') return A.kokk; if (k === 'fiske') return g.juksa || 1;
-  if (k === 'haling') return g[ctx.gk === 'garn' ? 'garn' : ctx.gk === 'teine' ? 'teiner' : 'line'] || 1;
+  if (k === 'haling') return g[ctx.gk === 'garn' ? 'garn' : ctx.gk === 'teine' ? 'teiner' : ctx.gk === 'snurrevad' ? 'snurrevad' : 'line'] || 1;
   if (k === 'blogg' || k === 'sloy') return g.sloy || 1; if (k === 'is') return g.is || 1; if (k === 'sort') return g.sort || 1;
   return 1;
 }
@@ -170,20 +170,20 @@ function stPlaces(st, ctx){
 
 // what has work now (the hauler waits while the boat is stopped to gut, so those on it go on deck: tilbakemelding #29). as = 'fishing': as if the boat were jigging where it lies (for the fishing effort outside the fishing minute)
 function workCtx(as){
-  const b = S.boat, st = S.settings, s = as === 'fishing' ? 'fishing' : b.status, g = as === 'fishing' ? null : b.gop, stop = as === 'fishing' ? false : !!b.deckStop;
+  const b = S.boat, st = S.settings, s = as === 'fishing' ? 'fishing' : b.status, g = as === 'fishing' ? null : b.gop, k = as === 'fishing' ? null : b.kast, stop = as === 'fishing' ? false : !!b.deckStop;
   const icing = iceReady(), cg = catchGut(b); let gut = 0, ice = 0, pend = 0;
   for (const x of S.hold){ if (liveLot(x) || x.iced) continue; if (cg && !x.gut) gut += x.kg; else if (icing) ice += x.kg; if ((cg && !x.gut) || icing) pend += x.kg; }
-  const deck = s !== 'aground' && pend > 0.5, gk = g ? g.kind : null;
+  const deck = s !== 'aground' && pend > 0.5, gk = g ? g.kind : k ? 'snurrevad' : null;   // (k: a cast with the seine, 10g-snurrevad.js: two at the winch and the net, and the bleeding while the bag is emptied)
   // the icing station packs what is gutted into the crate or the tub and ices it as it comes from the table, so it has work while anything is
   // on its way to it (the gutted fish, and the round fish waiting for the knife)
   // (round a quay, OB2: the helm is held until she lies made fast, and the lines and the fenders have their hands; 05-vessels.js moorPhase)
   const mp = as === 'fishing' || typeof moorPhase !== 'function' ? null : moorPhase(b);
   // (lying still, the minute the engine runs her back up over the ground, to her gear or holds her off the land, someone is at the helm:
   // 16b-dyn.js lieDrift, b.lieHelm; Jonas 15.11.2026, never by herself)
-  const lieHelm = as !== 'fishing' && (s === 'fishing' || s === 'idle') && !g && !b.anch && !b.port && b.lieHelm != null && S.t - b.lieHelm <= 1;
-  return {s, stop, deckEnd:stop && !!b.deckEnd, mp, fort:!!mp, ror:s === 'sailing' || s === 'unmooring' || s === 'engine' || mp === 'in' || mp === 'lines' || mp === 'out' || lieHelm, lieHelm, fiske:s === 'fishing' && !g && !stop, haling:!!g && !stop, gk, setting:!!g && g.op === 'set' && (gk === 'line' || gk === 'garn') && !g.auto,
-    blogg:!!g && g.op === 'haul' && gk !== 'teine' && !stop && s !== 'aground', gutKg:cg ? gut : 0, iceKg:icing ? gut + ice : 0,
-    sort:!!g && gk === 'teine' && g.op === 'haul', hands:g && gk === 'garn' && g.op === 'haul' ? 2 : 1, sloy:deck && gut > 0.01, is:deck && icing && (ice > 0.01 || gut > 0.01), iceNow:icing ? ice : 0, kokk:as !== 'fishing' && mealDue(), pause:true};
+  const lieHelm = as !== 'fishing' && (s === 'fishing' || s === 'idle') && !g && !k && !b.anch && !b.port && b.lieHelm != null && S.t - b.lieHelm <= 1;
+  return {s, stop, deckEnd:stop && !!b.deckEnd, mp, fort:!!mp, ror:s === 'sailing' || s === 'unmooring' || s === 'engine' || mp === 'in' || mp === 'lines' || mp === 'out' || lieHelm, lieHelm, fiske:s === 'fishing' && !g && !k && !stop, haling:(!!g || !!k) && !stop, gk, setting:!!g && g.op === 'set' && (gk === 'line' || gk === 'garn') && !g.auto,
+    blogg:((!!g && g.op === 'haul' && gk !== 'teine') || (!!k && k.st === 'sekk')) && !stop && s !== 'aground', gutKg:cg ? gut : 0, iceKg:icing ? gut + ice : 0,
+    sort:!!g && gk === 'teine' && g.op === 'haul', hands:(g && gk === 'garn' && g.op === 'haul') || k ? 2 : 1, sloy:deck && gut > 0.01, is:deck && icing && (ice > 0.01 || gut > 0.01), iceNow:icing ? ice : 0, kokk:as !== 'fishing' && mealDue(), pause:true};
 }
 // ---- the crew's own jobs as stations: where they may be worked (in port, or at sea while she goes or lies still: seaWork), how many can
 // work one at once (a tub each at the line, a net each at the string, up to the deck's room by the table and one), and what n of them do
@@ -388,7 +388,7 @@ function workAssign(as){
   // at the hauler: those at the haulers, then the one picking the net or handling the pots (who bleeds when nobody else does: p.bl)
   // (setting line or nets, OB3, F4: nobody hauls; the first pays the gear out over the stern and the others hand it to him: the next tub
   // carried aft, the net seen clear of its tub. The same people on the same station as before, so the pace is as it was: gopUnitMin)
-  const hp = haulPlaces(); P.filter(p => p.st === 'haling').forEach((p, i) => { p.role = ctx.setting ? (i ? 'lang' : 'sett') : i < hp ? 'haler' : ctx.gk === 'garn' ? 'plukk' : 'teine'; p.bl = p.role === 'plukk'; if (!p.why) p.why = workWhy(p, 'haling', ctx); });
+  const hp = haulPlaces(); P.filter(p => p.st === 'haling').forEach((p, i) => { p.role = ctx.setting ? (i ? 'lang' : 'sett') : i < hp || ctx.gk === 'snurrevad' ? 'haler' : ctx.gk === 'garn' ? 'plukk' : 'teine'; p.bl = p.role === 'plukk'; if (!p.why) p.why = workWhy(p, 'haling', ctx); });
   for (const p of P) if (!p.why) p.why = p.st === 'pause' ? 'nowork' : workWhy(p, p.st, ctx);
   // (one set to a job and standing elsewhere says why: what went before it, V2, or nothing there now, V3)
   for (const p of P){ const k = postOf(p); if (!k || p.st === k || p.st === 'pause' || POST_WHY[p.why] && p.why !== 'order' || p.why === 'jig' || p.why === 'aground') continue;

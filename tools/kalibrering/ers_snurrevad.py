@@ -1,11 +1,12 @@
-# Usage: python3 -I tools/kalibrering/ers_snurrevad.py ers-2025.zip ers-2026.zip [--kast casts.json]
+# Usage: python3 -I tools/kalibrering/ers_snurrevad.py ers-2025.zip ers-2026.zip [--mnd] [--kast casts.json]
 # (the ERS zips from register.fiskeridir.no/vms-ers/ERS/, elektronisk-rapportering-ers-YYYY.zip; keep them outside the repo)
 # The Danish seine (gear 61) from Fiskeridirektoratet's ERS catch reports (DCA), Norwegian vessels under 28 m (steg 278, SN1 of
 # docs/planer/snurrevad.md; the pattern of ers_garn.py). A cast is every species of one message with the same start time and start
 # position, added up, from the newest version of the message only. Vessels under 15 m do not send these messages.
 # --kast writes one line per cast for tools/kalibrering/snurrevad_lov.mjs, which asks the game's rules about each: the start in UTC,
-# start and stop position, the vessel's length and width, minutes, depth and kg by species. No name, registration mark, call sign or
-# vessel id is printed or written.
+# start and stop position, the vessel's length and width, minutes, depth, kg by species and a running number that the casts of one vessel
+# on one day share (steg 279: the kilos of a day), given in the order of time over all the vessels. No name, registration mark, call sign
+# or vessel id is printed or written. --mnd prints the kilos a cast and a day month by month (the targets of tools/kalibrering/snurrevad_fangst.mjs).
 import collections, concurrent.futures, csv, io, json, sys, zipfile
 from datetime import datetime
 
@@ -40,9 +41,10 @@ def read(fn):
 def q(xs, p): xs = sorted(xs); return xs[min(len(xs) - 1, int(p * len(xs)))] if xs else float('nan')
 
 def main():
-    a = sys.argv[1:]; out = None
+    a = sys.argv[1:]; out = None; mnd = '--mnd' in a
+    if mnd: a.remove('--mnd')
     if '--kast' in a: i = a.index('--kast'); out = a[i + 1]; del a[i:i + 2]
-    if not a: sys.exit('usage: ers_snurrevad.py ers-YYYY.zip … [--kast casts.json]')
+    if not a: sys.exit('usage: ers_snurrevad.py ers-YYYY.zip … [--mnd] [--kast casts.json]')
     with concurrent.futures.ProcessPoolExecutor() as ex: L = [c for part in ex.map(read, a) for c in part]
     n0 = len(L); L = [c for c in L if c['len'] and c['len'] < 28]
     print(f'casts: {n0} by Norwegian vessels, {len(L)} under 28 m')
@@ -57,9 +59,14 @@ def main():
         print(f"{lab}: {len(S)} casts, {len({c['v'] for c in S})} vessels; kg a cast p25/50/75/90 {'/'.join(f'{q(kg, p):.0f}' for p in (.25, .5, .75, .9))}; minutes p25/50/75 {'/'.join(f'{q(mins, p):.0f}' for p in (.25, .5, .75))}; "
               f"casts a day p50/90 {q(list(day.values()), .5)}/{q(list(day.values()), .9)}; kg a day p50 {q(list(dkg.values()), .5):.0f}; gear trouble {100 * sum(c['prob'] not in ('', '0') for c in S) / len(S):.1f} %")
         print('   species: ' + ', '.join(f'{s} {100 * v / tot:.0f} %' for s, v in sp.most_common(6)) + '; by month: ' + ', '.join(f'{m}:{sum(c["t"].month == m for c in S)}' for m in range(1, 13)))
+        for m in range(1, 13) if mnd else ():
+            k = [w for c, w in zip(S, kg) if c['t'].month == m]; d = [w for (_, t), w in dkg.items() if t.month == m]
+            print(f'   month {m}: {len(k)} casts, kg a cast p50/90 {q(k, .5):.0f}/{q(k, .9):.0f}, without fish {100 * sum(w <= 0 for w in k) / max(1, len(k)):.1f} %; {len(d)} days, kg a day p50/90 {q(d, .5):.0f}/{q(d, .9):.0f}')
     if out:
         L.sort(key=lambda c: c['t'])
-        json.dump([[c['t'].strftime('%Y-%m-%dT%H:%MZ'), *c['a'], *c['b'], c['len'], c['beam'], c['min'], c['dep'], dict(c['sp'])] for c in L], open(out, 'w'), separators=(',', ':'))
+        nr = {}
+        for c in L: nr.setdefault((c['v'], c['t'].date()), len(nr))
+        json.dump([[c['t'].strftime('%Y-%m-%dT%H:%MZ'), *c['a'], *c['b'], c['len'], c['beam'], c['min'], c['dep'], dict(c['sp']), nr[(c['v'], c['t'].date())]] for c in L], open(out, 'w'), separators=(',', ':'))
         print(f'wrote {len(L)} casts to {out}')
 
 if __name__ == '__main__': main()

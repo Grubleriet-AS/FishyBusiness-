@@ -9105,3 +9105,27 @@
 2026-12-23 01:57	ccr-a184e8b2-3brqzc	c24faba	worldtest	OK	23	lite	samtidig	
 2026-12-23 02:01	ccr-a184e8b2-3brqzc	c24faba	dyntest	FEIL	257	lite	samtidig	FEIL the tactical diameter is under 7.5 lengths and the advance under 7 (IMO asks 5 and 4.5 of ships over 100 m; the planing boats and the big ones run wide int
 2026-12-23 01:34	ccr-3e96d2b2-1tyozq	63eaafa8	admintest	OK	47	lite	alene	
+2026-12-23 08:25	ccr-ea089d54-kbw3el	4f2a5ca	snurrevadtest	OK	10	lite	samtidig	
+2026-12-23 08:25	ccr-ea089d54-kbw3el	4f2a5ca	boottest	OK	9	lite	samtidig	
+2026-12-23 08:26	ccr-ea089d54-kbw3el	4f2a5ca	geartest	OK	24	lite	samtidig	
+2026-12-23 08:26	ccr-ea089d54-kbw3el	4f2a5ca	worktest	OK	8	lite	samtidig	
+2026-12-23 08:26	ccr-ea089d54-kbw3el	4f2a5ca	lotttest	OK	8	lite	samtidig	
+2026-12-23 08:26	ccr-ea089d54-kbw3el	4f2a5ca	rulestest	OK	4	lite	samtidig	
+2026-12-23 08:26	ccr-ea089d54-kbw3el	4f2a5ca	trip2	OK	11	lite	samtidig	
+2026-12-23 08:26	ccr-ea089d54-kbw3el	4f2a5ca	decktest	OK	4	lite	samtidig	
+2026-12-23 08:26	ccr-ea089d54-kbw3el	4f2a5ca	crewlifetest	OK	11	lite	samtidig	
+2026-12-23 08:26	ccr-ea089d54-kbw3el	4f2a5ca	stabtest	OK	4	lite	samtidig	
+2026-12-23 08:26	ccr-ea089d54-kbw3el	4f2a5ca	quotatest	OK	5	lite	samtidig	
+2026-12-23 08:26	ccr-ea089d54-kbw3el	4f2a5ca	caretest	OK	4	lite	samtidig	
+2026-12-23 08:42	ccr-ea089d54-kbw3el	4742fbe	snurrevadtest	OK	10	lite	samtidig	
+2026-12-23 08:42	ccr-ea089d54-kbw3el	4742fbe	boottest	OK	9	lite	samtidig	
+2026-12-23 08:42	ccr-ea089d54-kbw3el	4742fbe	geartest	OK	23	lite	samtidig	
+2026-12-23 08:42	ccr-ea089d54-kbw3el	4742fbe	worktest	OK	7	lite	samtidig	
+2026-12-23 08:42	ccr-ea089d54-kbw3el	4742fbe	helmtest	OK	32	lite	samtidig	
+2026-12-23 08:42	ccr-ea089d54-kbw3el	4742fbe	rulestest	OK	4	lite	samtidig	
+2026-12-23 08:42	ccr-ea089d54-kbw3el	4742fbe	trip2	OK	11	lite	samtidig	
+2026-12-23 08:42	ccr-ea089d54-kbw3el	4742fbe	lotttest	OK	7	lite	samtidig	
+2026-12-23 08:49	ccr-ea089d54-kbw3el	dcb00dd+	snurrevadtest	OK	15	lite	samtidig	
+2026-12-23 08:49	ccr-ea089d54-kbw3el	dcb00dd+	boottest	OK	14	lite	samtidig	
+2026-12-23 08:49	ccr-ea089d54-kbw3el	dcb00dd+	rulestest	OK	6	lite	samtidig	
+2026-12-23 08:49	ccr-ea089d54-kbw3el	dcb00dd+	vederlagtest	OK	6	lite	samtidig	

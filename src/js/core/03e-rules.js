@@ -311,11 +311,12 @@ function ruSeaRules(c, q, ll, md, add){
 }
 // The rules at a place. q: {p, H, len (m), gear ('juksa' | 'line' | 'garn' | 'teiner' | 'snurrevad' | null), sp (a species key or null for any),
 // hand (a hand jig, which counts as a hand line), wid (m) and rom (m³): the boat's beam and hold, which the seine's exception inside the
-// fjord lines asks for (not given: the answer there is no)}. Each reason: {v:'no' | 'warn' | 'ok' | 'info', k, no, en, ref, url, block}, where
+// fjord lines asks for (not given: your boat's own when len is hers, else the answer there is no)}. Each reason: {v:'no' | 'warn' | 'ok' | 'info', k, no, en, ref, url, block}, where
 // block marks what the game stops you doing today; the answer is the worst of them.
 function rulesAt(q){
   if (q.hav === undefined) q = {...q, hav:S.lic && S.lic.hav ? S.lic.id : null};   // the boat's ocean permit when the caller does not say
   if (q.egn === undefined) q = {...q, egn:!!(typeof BOAT !== 'undefined' && BOAT && BOAT.autoHooks > 0)};   // a baiting machine aboard (§ 26)
+  if (q.gear === 'snurrevad' && q.wid === undefined && q.rom === undefined && typeof BOAT !== 'undefined' && q.len === BOAT.len){ const v = snvBoat(); q = {...q, wid:v.wid, rom:v.rom}; }   // your boat's own beam and hold (§ 32 d), so no caller has to remember them
   const p = q.p, H = q.H == null ? S.t / 60 : q.H, len = q.len || 0, gear = q.gear || null, sp = q.sp || null, out = [], md = ruMD(H);
   const mesh = q.mesh != null ? q.mesh : gear === 'garn' ? ruMeshNow() : null;   // the nets' mesh (mm): the string's, or the smallest aboard
   const ll = LL(p), n62 = ll.lat >= 62, bits = ruBits(p), F = !!(bits & 2), inBL = !!(bits & 1), nm = blNm(p), hom = n62 ? ruHom(p) : null;
@@ -617,7 +618,9 @@ function f26In(f, ll){
 // there is room: their share here is 1, so the catch is not warned about and bycConf takes nothing; the landing counts them against the
 // cap (03d-quota.js sorConf). 'nsjo' is the North Sea (ruNsjo, the fjords too), 'skag4' the Skagerrak under the § 4 exception while its
 // 3 tonnes last; with them taken the answer is 'skag' again
-const RU_BYC = {skag:{share:0.05, ref:RU_SKF + ' § 5', url:RU_SK, kv:'skagby'}, nsjo:{share:1, ref:RU_SKF + ' §§ 4 og 5', url:RU_SK}, skag4:{share:1, ref:RU_SKF + ' § 4', url:RU_SK}, sorfri:{share:1}};
+// The seine has shares of its own (§ 5: 8.5 % in the North Sea and 2.5 % in the Skagerrak), so its catch is counted apart from the other
+// gears' ('nsjosv', on the same cap of 3 tonnes, and 'skagsv')
+const RU_BYC = {skag:{share:0.05, ref:RU_SKF + ' § 5', url:RU_SK, kv:'skagby'}, skagsv:{share:0.025, ref:RU_SKF + ' § 5', url:RU_SK, kv:'skagby'}, nsjosv:{share:1, ref:RU_SKF + ' §§ 4 og 5', url:RU_SK}, nsjo:{share:1, ref:RU_SKF + ' §§ 4 og 5', url:RU_SK}, skag4:{share:1, ref:RU_SKF + ' § 4', url:RU_SK}, sorfri:{share:1}};
 // why a vessel has the bycatch only in the North Sea: outside the open group (the owner ashore, or another of the owner's vessels has
 // it this year: deltakerforskriften § 16 d and § 6), or the 3 tonnes are fished
 const sorWhy = acc => acc === 'none' ? (S.tripOwner === false ? ['I åpen gruppe i Nordsjøen må eieren selv stå om bord som høvedsmann, så denne turen har båten ikke adgang til å fiske torsk der', 'In the open group in the North Sea the owner must be aboard as skipper, so on this trip the vessel has no access to fish cod there']
@@ -628,26 +631,27 @@ function ruMeshNow(){ const ns = (S.pgear && S.pgear.nets) || []; let m = null; 
 // the word in the catch (05-vessels.js fish()): where the cod is a bycatch only now, the share and the word to say when the catch on the
 // place has pc % cod. The Skagerrak outside the baseline (5 %), and the North Sea once the 3 tonnes are fished or for a vessel outside
 // the open group (15 %); null where the cod goes on a cap or is free
+const ruPc = x => String(Math.round(x * 1000) / 10);
 function ruBycWarn(k, pc){
-  if (k === 'skag') return {share:0.05, ref:RU_BYC.skag.ref,
-    no:'Så langt på denne plassen er ' + pc + ' % av fangsten torsk. I Skagerrak utenfor grunnlinjen kan torsk bare være bifangst, høyst 5 % i hver fangst og ved levering. Flytt til et sted med mindre torsk. All fangst skal landes, og torsken over 5 % blir inndratt ved levering.',
-    en:'So far on this spot ' + pc + '% of the catch is cod. In the Skagerrak outside the baseline cod may only be a bycatch, at most 5% in each catch and at the landing. Move to a place with less cod. All catch must be landed, and the cod over 5% is confiscated at the landing.',
-    tNo:pc + ' % torsk så langt her: over bifangstgrensen på 5 %. Flytt.', tEn:pc + '% cod so far here: over the 5% bycatch limit. Move.'};
-  if (k === 'nsjo' && sorLeft('nsjo') <= 0){ const w = sorWhy(sorAcc()); return {share:SORQ.nsjo.by, ref:RU_SKF + ' § 5',
-    no:'Så langt på denne plassen er ' + pc + ' % av fangsten torsk. ' + w[0] + ', og da kan torsk i Nordsjøen bare være bifangst, høyst 15 % i hver fangst og ved levering. Flytt til et sted med mindre torsk. All fangst skal landes, og torsken over 15 % blir inndratt ved levering.',
-    en:'So far on this spot ' + pc + '% of the catch is cod. ' + w[1] + ', and then cod in the North Sea may only be a bycatch, at most 15% in each catch and at the landing. Move to a place with less cod. All catch must be landed, and the cod over 15% is confiscated at the landing.',
-    tNo:pc + ' % torsk så langt her: over bifangstgrensen på 15 %. Flytt.', tEn:pc + '% cod so far here: over the 15% bycatch limit. Move.'}; }
+  if (k === 'skag' || k === 'skagsv'){ const sh = RU_BYC[k].share, a = ruPc(sh).replace('.', ','), e = ruPc(sh); return {share:sh, ref:RU_BYC.skag.ref,
+    no:'Så langt på denne plassen er ' + pc + ' % av fangsten torsk. I Skagerrak utenfor grunnlinjen kan torsk bare være bifangst, høyst ' + a + ' % i hver fangst og ved levering. Flytt til et sted med mindre torsk. All fangst skal landes, og torsken over ' + a + ' % blir inndratt ved levering.',
+    en:'So far on this spot ' + pc + '% of the catch is cod. In the Skagerrak outside the baseline cod may only be a bycatch, at most ' + e + '% in each catch and at the landing. Move to a place with less cod. All catch must be landed, and the cod over ' + e + '% is confiscated at the landing.',
+    tNo:pc + ' % torsk så langt her: over bifangstgrensen på ' + a + ' %. Flytt.', tEn:pc + '% cod so far here: over the ' + e + '% bycatch limit. Move.'}; }
+  if ((k === 'nsjo' || k === 'nsjosv') && sorLeft('nsjo') <= 0){ const w = sorWhy(sorAcc()), sh = SORQ[k].by, a = ruPc(sh).replace('.', ','), e = ruPc(sh); return {share:sh, ref:RU_SKF + ' § 5',
+    no:'Så langt på denne plassen er ' + pc + ' % av fangsten torsk. ' + w[0] + ', og da kan torsk i Nordsjøen bare være bifangst, høyst ' + a + ' % i hver fangst og ved levering. Flytt til et sted med mindre torsk. All fangst skal landes, og torsken over ' + a + ' % blir inndratt ved levering.',
+    en:'So far on this spot ' + pc + '% of the catch is cod. ' + w[1] + ', and then cod in the North Sea may only be a bycatch, at most ' + e + '% in each catch and at the landing. Move to a place with less cod. All catch must be landed, and the cod over ' + e + '% is confiscated at the landing.',
+    tNo:pc + ' % torsk så langt her: over bifangstgrensen på ' + a + ' %. Flytt.', tEn:pc + '% cod so far here: over the ' + e + '% bycatch limit. Move.'}; }
   return null;
 }
 function ruByc(q){
-  if (!RU.ok || !q || !q.p) return null; const gear = q.gear || 'juksa'; if (!['juksa', 'line', 'garn'].includes(gear)) return null;
+  if (!RU.ok || !q || !q.p) return null; const gear = q.gear || 'juksa'; if (!['juksa', 'line', 'garn', 'snurrevad'].includes(gear)) return null;
   const p = q.p, ll = LL(p); if (ll.lat >= 62) return null;
-  if (ruNsjo(p, ll)) return 'nsjo';
+  const sv = gear === 'snurrevad'; if (ruNsjo(p, ll)) return sv ? 'nsjosv' : 'nsjo';
   const bits = ruBits(p); if ((bits & 16) || ruAt(8, p).length || ruAt(37, p).length) return null;   // (the Oslo fjord and its no-fishing areas: cod is banned there, 5.28; nothing is free)
   if ((bits & 1) && ruSeaNo(p)) return 'sorfri';   // inside the baseline east of the line: no quota (03d-quota.js)
   if ((bits & 1) || !(bits & 64) || !ruSkag(p, bits)) return null;
   const len = q.len || 0; if (gear === 'juksa' && len > 0 && len < 11 && ruIn2(ruMD(q.H == null ? S.t / 60 : q.H), 401, 630) && bladB() && sorLeft('skag4') > 0) return 'skag4';
-  return 'skag';
+  return sv ? 'skagsv' : 'skag';
 }
 // where the cod is a bycatch only (not on a cap): the first trip keeps its field out of it (ui/08c-start.js)
 const ruBycOnly = q => { const k = ruByc(q); return k && RU_BYC[k].share < 1 ? k : null; };
@@ -691,11 +695,13 @@ const RU_SHORT = {lb28:['Lange og brosme over 28 m', 'Ling and tusk over 28 m'],
   sk5:['Bløtkrabbe: skift felt', 'Soft crab: change field'], sk6:['Høyst 8 000 teiner', 'At most 8,000 pots'], sk7:['Bare teiner', 'Pots only'],
   f27:['Ikke krabbeteiner innenfor 4 nm', 'No crab pots within 4 nm'], f27b:['Ikke krabbeteiner innenfor 6 nm nå', 'No crab pots within 6 nm now'],
   skag:['Ikke torsk i Skagerrak her', 'No cod in the Skagerrak here'], skag4:['Skagerrak: juksa, høyst 3 t torsk', 'Skagerrak: jig, at most 3 t cod'], skag5:['Høyst 5 % torsk som bifangst', 'At most 5% cod as bycatch'], skagby:['Over 5 % torsk: flytt', 'Over 5% cod: move']};
-function ruCtx(){ const b = S.boat; return {p:b.status === 'port' && typeof portById === 'function' && b.port ? portById(b.port).p : b.pos, len:BOAT.len, gear:b.rig || 'juksa', hav:S.lic && S.lic.hav ? S.lic.id : null,
+// (the seine is banned by the hour some places, 03e: 20-06, 18-08 and 10-17, so what is kept of its answers is kept for the hour)
+const ruHr = gear => gear === 'snurrevad' ? Math.floor(S.t / 60) : '';
+function ruCtx(){ const b = S.boat; return {p:b.status === 'port' && typeof portById === 'function' && b.port ? portById(b.port).p : b.pos, len:BOAT.len, gear:b.kast ? 'snurrevad' : b.rig || 'juksa', hav:S.lic && S.lic.hav ? S.lic.id : null,
   sp:b.rig === 'teiner' ? potSp(undefined, undefined, b.pos) : S.target === 'kveite' ? 'kveite' : null, hand:!(S.equip && S.equip.jukse > 0)}; }
 // the answer for your boat now, kept for 10 game minutes and 50 m
 let RU_NOW = null;
-function ruNow(){ const q = ruCtx(), k = [q.len, q.gear, q.sp, q.hand, q.hav, ruZlicKey(), bladB(), ruCapKey(), q.sp === 'hummer' && S.humReg ? S.humReg.nr + S.humReg.y : ''].join('|');   // (S4: the lobster's participant number once signed up)
+function ruNow(){ const q = ruCtx(), k = [q.len, q.gear, q.sp, q.hand, q.hav, ruZlicKey(), bladB(), ruCapKey(), ruHr(q.gear), q.sp === 'hummer' && S.humReg ? S.humReg.nr + S.humReg.y : ''].join('|');   // (S4: the lobster's participant number once signed up)
   if (RU_NOW && RU_NOW.k === k && Math.abs(RU_NOW.t - S.t) < 10 && Math.hypot(RU_NOW.p.x - q.p.x, RU_NOW.p.y - q.p.y) < 0.05) return RU_NOW.r;
   const r = rulesAt(q); RU_NOW = {k, t:S.t, p:{x:q.p.x, y:q.p.y}, r}; return r; }
 const ruShort = it => it ? gL(...(RU_SHORT[it.k] || [it.no, it.en])) : '';
@@ -705,7 +711,7 @@ const ruShort = it => it ? gL(...(RU_SHORT[it.k] || [it.no, it.en])) : '';
 // licences and the date, was most of the chart's first picture there. A new tail starts the store afresh. budget: performance.now()
 // at which the paint stops working blocks out, or an object {end} that is marked over once it is passed, so the rest are not timed)
 const RU_LAYER = new Map(); let RU_LTAIL = '';
-const ruLayerTail = q => [q.len, q.gear, q.sp, q.hand, q.hav, ruZlicKey(), bladB(), ruCapKey(), ruMD(S.t / 60)].join('|');
+const ruLayerTail = q => [q.len, q.gear, q.sp, q.hand, q.hav, ruZlicKey(), bladB(), ruCapKey(), ruMD(S.t / 60), ruHr(q.gear)].join('|');
 function ruLayerBlock(bx, by, q, budget, tail){
   if (tail == null) tail = ruLayerTail(q);
   if (tail !== RU_LTAIL){ RU_LAYER.clear(); RU_LTAIL = tail; }
@@ -727,7 +733,7 @@ function ruWpQ(w){ const c = ruCtx(), p = {x:w.x, y:w.y};
 const RU_WP = new Map();
 function ruWpMsg(w){
   if (!RU.ok || !w || w.port || !((w.fish || 0) > 0 || (w.act && (w.act.op === 'set' || w.act.op === 'cycle')))) return null;
-  const q = ruWpQ(w), k = [q.p.x.toFixed(3), q.p.y.toFixed(3), q.len, q.gear, q.sp, q.hand, q.hav, ruZlicKey(), bladB(), ruCapKey(), S.lang, ruMD(S.t / 60)].join('|');
+  const q = ruWpQ(w), k = [q.p.x.toFixed(3), q.p.y.toFixed(3), q.len, q.gear, q.sp, q.hand, q.hav, ruZlicKey(), bladB(), ruCapKey(), S.lang, ruMD(S.t / 60), ruHr(q.gear)].join('|');
   if (RU_WP.has(k)) return RU_WP.get(k);
   const m = ruBlockMsg(q); if (RU_WP.size > 300) RU_WP.delete(RU_WP.keys().next().value); RU_WP.set(k, m); return m;
 }
