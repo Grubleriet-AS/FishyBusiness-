@@ -274,5 +274,23 @@ export default function (t){
     t.eq([20, 60, 88].map(n => ende(n, 77)), [0, 0, 0].map(() => ende(0, 77)), 'lagret midt i kastet og åpnet igjen: samme minutt og samme fangst'); }
   // with your own hands alone the cast needs no page: the state holds no functions, no NaN, and is small
   { const s = klar('kyst15', 3, OKT); uten(0, 0, () => snvStart(0.4)); let max = 0, nan = false; kjor(s, 2000, k => { if (k){ const j = JSON.stringify(k); max = Math.max(max, j.length); if (/null/.test(j.replace('"why":null', ''))) nan = true; } }); t.ok(max < 700 && !nan, 'kastet er lite i lagringen (' + max + ' tegn) og uten hull'); }
+  // ---- the rules as the boat's own callers ask them: her beam and hold come from the boat, and what is kept knows the hour
+  { const s = klar('breisjark', 2, OKT, f0), {ruNow, ruCtx, ruLayerTail, ruWpMsg} = t.K, keys = r => r.items.filter(i => i.v === 'no').map(i => i.k);
+    t.eq(stop(rulesAt({p:f0, H:okt, len:10.99, gear:'snurrevad', sp:null})), [], 'breisjarken i fjorden uten at den som spør oppgir bredde og lasterom: lov, spillet slår dem opp i båten');
+    klar('sjarkny', 2, OKT, f0); t.ok(stop(rulesAt({p:f0, H:okt, len:ny.len, gear:'snurrevad', sp:null})).includes('snvf'), '… og den nye hurtigsjarken får nei, for hun er 4,68 m bred');
+    const b = klar('breisjark', 2, at(1, 10, 17) * 60 + 57, P(68.05, 15.2)).boat; b.rig = 'snurrevad'; const s2 = G('S'), tail = ruLayerTail(ruCtx()), wp = {x:b.pos.x, y:b.pos.y, fish:0, act:{op:'set', kind:'snurrevad'}}, m1 = ruWpMsg(wp), k1 = keys(ruNow()); s2.t += 4;
+    t.eq([k1.includes('snvnl'), !!m1, keys(ruNow()).includes('snvnl'), !!ruWpMsg(wp), ruLayerTail(ruCtx()) !== tail], [false, false, true, true, true], 'Nordland kl. 17:57 og 18:01: svaret, ruta og regellaget i kartet skifter når nattforbudet begynner');
+    b.rig = 'garn'; const g1 = ruLayerTail(ruCtx()); s2.t += 120; t.eq(ruLayerTail(ruCtx()), g1, '… og for garn regnes laget ikke om igjen hver time'); b.kast = {st:'tau'}; t.eq(ruCtx().gear, 'snurrevad', 'under et kast spør båten for snurrevad'); }
+  // cod as bycatch south of 62°: the seine's own shares, on the same cap
+  { const {ruByc, ruBycWarn, bycAdd, bycConf, sorConf, sorLeft, quotaState} = t.K, s = klar('kyst15', 3, OKT, ns), H = OKT / 60, z = (p, gear) => ruByc({p, H, len:14.99, gear});
+    t.eq([z(ns, 'snurrevad'), z(ns, 'garn'), z(sk, 'snurrevad'), z(sk, 'garn')], ['nsjosv', 'nsjo', 'skagsv', 'skag'], 'fangsten med snurrevad telles for seg i Nordsjøen og Skagerrak');
+    s.hold = [{sp:'torsk', cls:2, kg:900, n:1}, {sp:'hyse', cls:2, kg:1100, n:1}]; s.boat.byc = {skagsv:{kg:2000, cod:900}}; t.near(bycConf().kg, 850, 0.01, 'Skagerrak: 2,5 % av 2 000 kg er 50 kg, og resten av de 900 kg inndras');
+    s.boat.byc = {skag:{kg:2000, cod:900}}; t.near(bycConf().kg, 800, 0.01, '… og 5 % med garn, som før');
+    const c = sorConf({nsjo:{kg:1000, cod:500}, nsjosv:{kg:2000, cod:900}}, 1400, {nsjo:2200}, 'open'); t.eq([Math.round(c.ok.nsjo), Math.round(c.by.nsjo), Math.round(c.cod), Object.keys(c.ok).join()], [800, 1400 - 800 - Math.round(0.085 * 2000), 1400, 'nsjo'], 'Nordsjøen: ett tak på 3 tonn for garn og snurrevad sammen, og 8,5 % bifangst av snurrevadfangsten når det er fullt');
+    s.quota = null; quotaState().nsjo = 2000; s.boat.byc = {nsjosv:{kg:900, cod:900}}; t.near(sorLeft('nsjo'), 100, 0.01, '… og det som er igjen på taket, regner med torsken om bord fra snurrevaden');
+    quotaState().nsjo = 3000; const w = [ruBycWarn('nsjosv', 40), ruBycWarn('nsjo', 40), ruBycWarn('skagsv', 40), ruBycWarn('skag', 40)];
+    t.eq(w.map(x => [x.share, /høyst ([\d,]+) %/.exec(x.no)[1], /at most ([\d.]+)%/.exec(x.en)[1], /grensen på ([\d,]+) %/.exec(x.tNo)[1]]), [[0.085, '8,5', '8.5', '8,5'], [0.15, '15', '15', '15'], [0.025, '2,5', '2.5', '2,5'], [0.05, '5', '5', '5']], 'varselet sier andelen for redskapet på begge språk');
+    const kast = cod => { const s1 = klar('kyst15', 3, OKT, sk); frø(5); const q0 = SNK.q.torsk; SNK.q.torsk = cod; uten(0, 0, () => { try { for (let i = 0; i < 2; i++){ s1.boat.status = 'idle'; snvStart(0.4, {any:true}); kjor(s1); } } finally { SNK.q.torsk = q0; } }); return s1.log.filter(l => /bifangstgrensen|bare være bifangst, høyst 2,5 %/.test(l.no)).length; };
+    t.eq([kast(9e4), kast(0)], [1, 0], 'for mye torsk i kastet i Skagerrak: sagt i dekksloggen én gang på turen, og ikke når det er lite torsk'); }
   } finally { Math.random = M0; t.K.set('S', newState()); }
 }
