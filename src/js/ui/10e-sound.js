@@ -25,7 +25,7 @@
 const SNDMIX = ['eng', 'nat', 'work', 'npc', 'sig'];   // your engine; the sea, the weather, the gulls and the naust; the work aboard and in the harbour; the other boats (their engines and whistles) and the aircraft; your own signals and the alarms
 const SNDREF = {eng:12, wash:10, haul:5, reel:4, slap:8, gull:12, crane:18, beep:20, chute:15, pump:6, alarm:8, npc:12, npcBig:30, air:350, kirke:260, jul:600};
 const SND = (() => {
-  let ac = null, master = null, BUS = null, LP = null, RB = null, dest = null, roomOn = false, roomO = {}, L = null, started = false, lastIce = null, craneT = 0, beepT = 0, alarmT = 0, EAR = null, semiT = 0, tickAt = 0, tickGap = 0, kirkeT = 0, kirkeN = 0, julT = 0, julN = 0;
+  let ac = null, master = null, BUS = null, LP = null, RB = null, dest = null, roomOn = false, roomO = {}, L = null, started = false, lastIce = null, craneT = 0, beepT = 0, alarmT = 0, warnT = 0, EAR = null, semiT = 0, tickAt = 0, tickGap = 0, kirkeT = 0, kirkeN = 0, julT = 0, julN = 0;
   const FIRES = [];   // the semi-diesel's firings ahead, as performance.now() times (the 3D view puffs black smoke at each)
   const LV = {};   // the levels set at the last tick (for the tests)
   const vol = () => S.settings.sound === false ? 0 : (S.settings.vol == null ? 0.6 : S.settings.vol);
@@ -227,6 +227,11 @@ const SND = (() => {
     LV.alarm = typeof alarmOn === 'function' && alarmOn() ? 1 : 0;
     if (LV.alarm && now > alarmT){ const a = at(boat, SNDREF.alarm), t = Math.max(now, alarmT), g = gain(0, oneOut(a.pan, 'sig')), o = osc('square', 2900); o.connect(g); LV.alarmG = Math.max(0.5, a.g);
       g.gain.setValueAtTime(0.09 * LV.alarmG, t); g.gain.setValueAtTime(0, t + 0.22); o.stop(t + 0.25); alarmT = t + 0.5; }
+    // the helm's warning of the land, the bottom or a rock (core/16-helm.js helmWatch), as a sounder's depth alarm: a pip every second and
+    // a half at yellow, two quick ones twice a second at red; from the wheelhouse, never under half
+    { const q = typeof helmWarn === 'function' ? helmWarn() : null; LV.warn = q ? q.lvl : 0; if (!q) warnT = 0;
+      else if (now > warnT){ const a = at(boat, SNDREF.alarm), t = Math.max(now, warnT), red = q.lvl === 2, g = gain(0, oneOut(a.pan, 'sig')), o = osc('triangle', red ? 1760 : 1320), v = 0.12 * Math.max(0.5, a.g); o.connect(g);
+        for (const k of red ? [0, 0.14] : [0]){ g.gain.setValueAtTime(v, t + k); g.gain.setValueAtTime(0, t + k + 0.09); } o.stop(t + 0.3); warnT = t + (red ? 0.6 : 1.5); LV.warnN = (LV.warnN || 0) + 1; } }
     const atSea = !['port', 'unmooring'].includes(b.status), v = b.status === 'sailing' || b.gop || b.slep ? (b.v || 0) : 0, frac = clamp(v / Math.max(1, BOAT.vmax), 0, 1);
     const W = windAt(H), hs = atSea ? hsAt(b.pos, H) : 0.1, rain = precipAt(H), snow = airTemp(H) < 1 || julaSnow();   // (24-26 December what falls is seen as snow, so it is heard as snow)
     // the engine

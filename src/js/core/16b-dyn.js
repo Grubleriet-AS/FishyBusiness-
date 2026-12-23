@@ -382,8 +382,9 @@ function dynBankAt(E, d, P, k, force){
   E.narrow = w < 8 * B;
 }
 // the water under her keel now (m): the depth with the tide, less her draught and her squat at the way she has (the chart plotter)
+// by hand it is the least of it along her keel, so it counts down to 0 as she touches (16-helm.js helmKeel)
 function keelClear(b = S.boat, H = S.t / 60){
-  const h = depthNav(b.pos) + tideCD(H), cal = dynCalOf(b), E = DYN.env, live = dynLive && dynLive();
+  const cal = dynCalOf(b), E = DYN.env, live = dynLive && dynLive(), d = live && b === S.boat && helmOn() ? b.dyn : null, h = (d ? keelDeep(d, cal.P.L).h : depthNav(b.pos)) + tideCD(H);
   return h - BOAT.draft - dynSquat(cal.P, live && b.dyn ? b.dyn.u : (b.v || 0) * KN_MS, !!(live && E && E.narrow));
 }
 // ---- contact: the hull against the piers, the breakwaters and the harbour units' quays (Fysikk 2) ----
@@ -417,31 +418,43 @@ function dynInside(O, x, z){
   for (const U of O.units){ const [lx, lz] = unitL(U, x, z), g = ugeo(U); if (Math.abs(lx) <= g.E && lz <= 0 && lz >= -g.B){ const o = {d:-lz, e:U.n[0], n:-U.n[1], k:'kai'}; if (!best || o.d < best.d) best = o; } }
   return best;
 }
-function dynContact(b, d, P, O){
+// one point of her hull (xc ahead, yc to starboard, m) against a face whose way out is e, n (east, north): the speed into it turned back
+// with rest of it, and a little friction along the face. {vn (into it: negative), den} or null when they are parting
+function dynHit(d, P, xc, yc, e, n, rest){
+  const c = Math.cos(d.psi), sn = Math.sin(d.psi);
+  // the way out in her own frame, the point's velocity into it
+  const nu = e * sn + n * c, nv = e * c - n * sn, vpu = d.u - d.r * yc, vpv = d.v + d.r * xc, vn = vpu * nu + vpv * nv, arm = xc * nv - yc * nu;
+  if (vn >= 0) return null;
+  const den = nu * nu / P.mx + nv * nv / P.my + arm * arm / P.Iz, J = -(1 + rest) * vn / den;
+  d.u += J * nu / P.mx; d.v += J * nv / P.my; d.r += J * arm / P.Iz;
+  const tu = -nv, tv = nu, vt = (vpu * tu + vpv * tv), Jt = clamp(-vt / (tu * tu / P.mx + tv * tv / P.my + (xc * tv - yc * tu) ** 2 / P.Iz), -0.3 * J, 0.3 * J);
+  d.u += Jt * tu / P.mx; d.v += Jt * tv / P.my; d.r += Jt * (xc * tv - yc * tu) / P.Iz;
+  return {vn, den};
+}
+// a blow's log, words and damage: hit = {E (J), kn, k (what it was)}; kept in b.hits, said once a minute or when it is harder
+const DYN_WHAT = {kai:['kaia', 'the quay'], brygge:['brygga', 'the pier'], molo:['moloen', 'the breakwater'], flytebrygge:['flytebrygga', 'the floating dock'], 'båt':['en båt som ligger stille', 'a boat lying still'], land:['land', 'the shore'], 'skjær':['et skjær', 'a rock']};
+function dynBlow(b, hit){
+  if (HELM.push > 0 && helmOn() && hit.kn < 2) return;   // (another boat shoved her into it under the hand: soft, 05e-sjovei.js sjvNudge)
+  const last = b.hits && b.hits[b.hits.length - 1], fresh = !last || S.t - last.t > 1 || hit.kn > last.kn + 0.5; if (!fresh) return;
+  b.hits = (b.hits || []).concat([{t:S.t, E:Math.round(hit.E), kn:+hit.kn.toFixed(1), k:hit.k}]).slice(-20);
+  if (!(hit.kn >= 1)) return;
+  const what = DYN_WHAT[hit.k] || DYN_WHAT.brygge, kn = (Math.round(hit.kn * 10) / 10).toFixed(1), say = typeof hullHit === 'function' ? hullSay(hullHit(hit.kn, hit.E, hit.k, b)) : null;   // what it did to the hull (Fysikk 3, 16c-hull.js)
+  const w = hit.k === 'bunn' ? ['Kjølen skrapte i bunnen', 'The keel scraped the bottom'] : hit.kn >= 3 ? ['Hardt støt mot ' + what[0], 'A hard blow against ' + what[1]] : ['Smell i ' + what[0], 'A knock against ' + what[1]];
+  const no = w[0] + ', ' + kn.replace('.', ',') + ' knop.' + (say ? say.no : ''), en = w[1] + ', ' + kn + ' knots.' + (say ? say.en : '');
+  log(no, en, 'nav'); if (typeof toast === 'function') toast(S.lang === 'en' ? en : no);
+}
+// (pts: the points asked, fractions of her length and beam; the hand asks closer on a long hull, 16-helm.js helmPts)
+function dynContact(b, d, P, O, pts){
   sjvTouch(b, d, P);   // the other vessels, the sea marks and the buoys (Ø11.3, 05e-sjovei.js: the collision and the fault)
   if (!O || (!O.boxes.length && !O.units.length)) return null;
   const c = Math.cos(d.psi), sn = Math.sin(d.psi); let hit = null;
-  for (const [fx, fy] of DYN_HULL){
+  for (const [fx, fy] of pts || DYN_HULL){
     const xc = fx * P.L, yc = fy * P.B, X = d.X + xc * sn + yc * c, Z = d.Y - (xc * c - yc * sn), I = dynInside(O, X, Z); if (!I) continue;
-    // the way out in her own frame, the point's velocity into it
-    const nu = I.e * sn + I.n * c, nv = I.e * c - I.n * sn, vpu = d.u - d.r * yc, vpv = d.v + d.r * xc, vn = vpu * nu + vpv * nv, arm = xc * nv - yc * nu;
     d.X += I.e * (I.d + 0.02); d.Y -= I.n * (I.d + 0.02);
-    if (vn >= 0) continue;
-    const den = nu * nu / P.mx + nv * nv / P.my + arm * arm / P.Iz, J = -(1 + 0.2) * vn / den;
-    d.u += J * nu / P.mx; d.v += J * nv / P.my; d.r += J * arm / P.Iz;
-    // a little friction along the face
-    const tu = -nv, tv = nu, vt = (vpu * tu + vpv * tv), Jt = clamp(-vt / (tu * tu / P.mx + tv * tv / P.my + (xc * tv - yc * tu) ** 2 / P.Iz), -0.3 * J, 0.3 * J);
-    d.u += Jt * tu / P.mx; d.v += Jt * tv / P.my; d.r += Jt * (xc * tv - yc * tu) / P.Iz;
-    const E = 0.5 * vn * vn / den; if (!hit || E > hit.E) hit = {E, kn:-vn / KN_MS, k:I.k};
+    const q = dynHit(d, P, xc, yc, I.e, I.n, 0.2); if (!q) continue;
+    const E = 0.5 * q.vn * q.vn / q.den; if (!hit || E > hit.E) hit = {E, kn:-q.vn / KN_MS, k:I.k};
   }
-  if (hit){
-    const last = b.hits && b.hits[b.hits.length - 1], fresh = !last || S.t - last.t > 1 || hit.kn > last.kn + 0.5;
-    if (fresh){ b.hits = (b.hits || []).concat([{t:S.t, E:Math.round(hit.E), kn:+hit.kn.toFixed(1), k:hit.k}]).slice(-20);
-      if (hit.kn >= 1){ const what = {kai:['kaia', 'the quay'], brygge:['brygga', 'the pier'], molo:['moloen', 'the breakwater'], flytebrygge:['flytebrygga', 'the floating dock'], 'båt':['en båt som ligger stille', 'a boat lying still']}[hit.k] || ['brygga', 'the pier'], kn = (Math.round(hit.kn * 10) / 10).toFixed(1);
-        const say = typeof hullHit === 'function' ? hullSay(hullHit(hit.kn, hit.E, hit.k, b)) : null;   // what it did to the hull (Fysikk 3, 16c-hull.js)
-        const no = (hit.kn >= 3 ? 'Hardt støt mot ' : 'Smell i ') + what[0] + ', ' + kn.replace('.', ',') + ' knop.' + (say ? say.no : ''), en = (hit.kn >= 3 ? 'A hard blow against ' : 'A knock against ') + what[1] + ', ' + kn + ' knots.' + (say ? say.en : '');
-        log(no, en, 'nav'); if (typeof toast === 'function') toast(S.lang === 'en' ? en : no); } }
-  }
+  if (hit) dynBlow(b, hit);
   return hit;
 }
 // ---- with no way on: she drifts (Fysikk 2) ----
@@ -643,19 +656,22 @@ function dynHelm(d, dtG){
   const b = S.boat, h = S.helm, cal = dynCalOf(b), P = helmPar(b, cal), H = S.t / 60, sh = helmShaft(h), C = shaftPar(P.L), q = {thr:0, cap:0};
   if (Math.abs(h.v * KN_MS - d.u) > 0.6) d.u = h.v * KN_MS;   // set from outside (a test, «Fortøy» undone): the model takes it
   const E = dynEnv(b, d, cal, H, dtG), capF = E.capF, X0 = d.X, Y0 = d.Y, O = dynObsNear(d.X, d.Y, P.L + Math.abs(d.u) * dtG + 20), tc = trwCap(b);   // (tc: the trawl holds her back, 10f-trawl.js)
-  for (let left = dtG; left > 1e-6;){ const s = Math.min(DYN_H, left); left -= s; dynBank(E, d, P); shaftStep(sh, h.thr, s, C); screwAt(P, sh.n, d.u, q); dynInt(P, d, q.thr, h.rud, s, capF * (d.u < 0 ? P.kb : 1) + q.cap, E, HELM.tb, HELM.ts); if (d.u > tc) d.u = tc; dynMove(d, s, E); dynContact(b, d, P, O); }
+  // (after every step her whole hull against the quays and the boats, and against the land, the bottom and the rocks: 16-helm.js helmGround)
+  const pts = helmPts(P);
+  for (let left = dtG; left > 1e-6;){ const s = Math.min(DYN_H, left); left -= s; HELM.push--; dynBank(E, d, P); shaftStep(sh, h.thr, s, C); screwAt(P, sh.n, d.u, q); dynInt(P, d, q.thr, h.rud, s, capF * (d.u < 0 ? P.kb : 1) + q.cap, E, HELM.tb, HELM.ts); if (d.u > tc) d.u = tc; dynMove(d, s, E); dynContact(b, d, P, O, pts);
+    if (helmGround(b, d, P, s, E.narrow, pts)){ dynWrite(b, d); runAground({x:d.X / 1000, y:d.Y / 1000}); helmOff(); return; } }
   if (!h.thr && !sh.n && Math.abs(d.u) < 0.04){ d.u = 0; }
-  // land: over 3 knots she runs aground on it, slower she comes to a stop against it (every 10 m, then the thin breakwaters, then
-  // the depth under her)
+  // her middle over land all the same (a skerry between the hull's points, a breakwater thinner than a step): over 3 knots she runs
+  // aground, slower she comes to a stop where she was
   const a = {x:X0 / 1000, y:Y0 / 1000}, to = {x:d.X / 1000, y:d.Y / 1000}, dd = Math.hypot(d.X - X0, d.Y - Y0) / 1000;
   if (dd){ const n = Math.max(1, Math.ceil(dd / 0.01)); let last = a;
     for (let i = 1; i <= n; i++){ const q = {x:a.x + (to.x - a.x) * i / n, y:a.y + (to.y - a.y) * i / n};
       if (isLand(q)){ if (Math.abs(d.u) > 3 * KN_MS){ dynWrite(b, d); runAground(last); helmOff(); } else { d.X = last.x * 1000; d.Y = last.y * 1000; d.u = 0; d.v = 0; dynWrite(b, d); h.v = 0; } return; } last = q; }
     if (coastSegHit(a, to)){ if (Math.abs(d.u) > 3 * KN_MS){ dynWrite(b, d); runAground(a); helmOff(); } else { d.X = X0; d.Y = Y0; d.u = 0; d.v = 0; dynWrite(b, d); h.v = 0; } return; }
-    const gp = groundCheck(a, to, dynSquat(P, d.u, E.narrow));   // (her squat at the way she has, F5)
-    // the sea ice (H1b R5): she stops at the edge, she does not run aground on it; said once a minute at most
-    if (gp && gp.ice){ d.X = X0; d.Y = Y0; d.u = 0; d.v = 0; dynWrite(b, d); h.v = 0; if (!(HELM.iceT > S.t - 1)){ HELM.iceT = S.t; const w = seaIceWords(gp); log(w.no, w.en, 'nav'); if (typeof toast === 'function') toast(S.lang === 'en' ? w.en : w.no); } return; }
-    if (gp){ dynWrite(b, d); runAground(gp); helmOff(); return; } }
+    // the sea ice (H1b R5): she stops at the edge, she does not run aground on it; said once a minute at most. (What else groundCheck
+    // finds, the shallows and the rocks, her own hull has met already)
+    const gp = groundCheck(a, to, dynSquat(P, d.u, E.narrow));
+    if (gp && gp.ice){ d.X = X0; d.Y = Y0; d.u = 0; d.v = 0; dynWrite(b, d); h.v = 0; if (!(HELM.iceT > S.t - 1)){ HELM.iceT = S.t; const w = seaIceWords(gp); log(w.no, w.en, 'nav'); if (typeof toast === 'function') toast(S.lang === 'en' ? w.en : w.no); } return; } }
   dynWrite(b, d); h.v = d.u / KN_MS; h.yaw = d.r;
   fuelUse(b, fuelLph(Math.abs(h.v), windAt(H)) / 3600 * dtG);
   HELM.nm += dd / gridScale(a) / NM; if (HELM.nm > 0.05 && meAboard()){ tatAdd('nm', HELM.nm); HELM.nm = 0; }

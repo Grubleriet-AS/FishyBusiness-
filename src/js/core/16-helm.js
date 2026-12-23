@@ -8,11 +8,13 @@
 // astern), yaw (rad a game second)}; it is saved with S, so nothing new goes on it.
 // HELM: t the wall time of the last helm step (ms), so the pose between ticks follows on; nm the distance for the tattoos; sh the shaft
 // (shaftStep), par her hull as loaded (helmPar), tb and ts the bow and the stern thruster asked for (-1..1), pace her own pace (boatRate;
-// null: the clock's), away the page hidden (helmHidden), lock the course lock (helmLock). None of it is saved: after a load the engine runs
+// null: the clock's), away the page hidden (helmHidden), lock the course lock (helmLock), keel and sit her keel on the bottom (helmKeel), rk the
+// rocks near her (helmRocks), warn what she is about to touch (helmWatch), look the real seconds to the next look, push the
+// steps left since another boat shoved her (sjvNudge) and err the last error met in them. None of it is saved: after a load the engine runs
 // as the lever stands, the thrusters are still and the lock is off
-const HELM = {t:0, nm:0, sh:null, par:null, tb:0, ts:0, pace:null, away:false, lock:null};
+const HELM = {t:0, nm:0, sh:null, par:null, tb:0, ts:0, pace:null, away:false, lock:null, keel:null, sit:null, rk:null, warn:null, look:0, push:0, err:null};
 // the engine, the thrusters and the course lock let go: another hand, or none
-function helmIdle(){ HELM.sh = null; HELM.tb = 0; HELM.ts = 0; HELM.lock = null; }
+function helmIdle(){ HELM.sh = null; HELM.tb = 0; HELM.ts = 0; HELM.lock = null; HELM.keel = null; HELM.sit = null; HELM.warn = null; HELM.look = 0; HELM.push = 0; }
 // ---- the engine between the lever and the screw (S1 of docs/planer/styr-selv.md, 22.12.2026) ----
 // The lever asks for revolutions, not for thrust. The telegraph's steps as a share of full revolutions, astern the same ones:
 const HELM_STEPS = {meget:0.15, sakte:0.3, halv:0.6, full:1};
@@ -131,6 +133,7 @@ function helmRun(d, dt){
     if (!HELM.pace){ const r = at(); HELM.pace = {v:r, w:R, r}; }
     dynHelm(d, s * HELM.pace.r); if (helmOn()) paceStep(HELM.pace, s, at(), d.r, S.helm.rud, R);
   }
+  if (helmOn()) helmWatch(d, helmPar(b, dynCalOf(b)), dt);
   // the page hidden and the way off her: nobody is at the helm (helmHidden)
   if (HELM.away && helmOn() && Math.abs(d.u) < 0.3) helmLeave();
 }
@@ -233,6 +236,146 @@ function lockRun(d, s){
   if (!S.helm.thr && u < LOCK.kn * KN_MS) return helmUnlock({no:'Kurslåsen er av: hun har ikke styrefart.', en:'The course lock is off: she has no steerage way.'});
   if (q.lost > LOCK.lost) return helmUnlock({no:'Kurslåsen er av: hun klarer ikke å holde kursen i denne farten.', en:'The course lock is off: she cannot hold the course at this speed.'});
   if ((q.chk -= s) <= 0){ q.chk = 1; const a = lockAhead(q, Math.max(0, u)); if (a) helmUnlock({no:a.no + '. Kurslåsen er av.', en:a.en + '. The course lock is off.'}); }
+}
+// ---- the land, the bottom and the rocks under the hand (S4 of docs/planer/styr-selv.md, 23.12.2026; Jonas: «dybderegler og varsler») ----
+// Autonav keeps off them by its line. The hand's boat meets them with her whole hull, after every step of the model (dynHelm), in three
+// steps: a warning before (helmWatch), a scrape, and aground. Over TOUCH.hard knots straight into it she runs aground (01-world.js
+// runAground, and «flytt ut» after it); slower she stays afloat, whatever she met:
+// - the land (helmLand) takes the speed into it and gives none back, with a little friction along it, so she glides along a shore and can
+//   always back off. She is put out of it at TOUCH.push m/s, never in a leap (a berth can lie a metre inside the coast as it is mapped);
+// - the bottom (helmKeel) holds her by the keel, three points of it: harder the further up she drives (in0 of the engine's full thrust as
+//   she touches, in1 more a metre up; at one and a half she stands still, and wall more a metre when over TOUCH.deep m of her is in it),
+//   and hardly at all on the way out (out), so the engine she drove on with takes her off. Over 3 knots with deep m in it she is aground;
+// - the rocks (helmRocks) are TOUCH.rock m round, as sea marks are. Not in a harbour, as groundCheck has it.
+// A knot and more into it scratches the paint (16c-hull.js hullHit), under a knot nothing does her harm. The numbers are ours
+const TOUCH = {hard:3, push:0.7, in0:0.3, in1:3, out:0.04, deep:0.5, wall:8, rock:3, keel:[0.42, 0, -0.45], gap:3};
+// the hull's points against land, quays and piers: DYN_HULL's seven, and between them on a long hull so no two lie more than TOUCH.gap m
+// apart (the head of a breakwater went in between them on a side of 34 m). Fractions of her length and beam
+function helmPts(P){
+  const k = P.L + '|' + P.B; if (helmPts.k === k) return helmPts.v;
+  const D = DYN_HULL, ring = [0, 1, 3, 5, 6, 4, 2].map(i => D[i]), v = D.slice();
+  ring.forEach((a, i) => { const b = ring[(i + 1) % ring.length], n = Math.ceil(Math.hypot((b[0] - a[0]) * P.L, (b[1] - a[1]) * P.B) / TOUCH.gap); for (let j = 1; j < n; j++) v.push([a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n]); });
+  helmPts.k = k; return helmPts.v = v;
+}
+// from a point on land (m) to the water: {e, n (east, north), m} by the mean way to the water on the nearest ring that has some, or null
+// (all land for 32 m). Where the water lies on both sides, a thin breakwater, the way to her middle (mx, mz)
+function landOut(x, z, mx, mz){
+  const dry = (e, n) => isLand({x:(x + e) / 1000, y:(z - n) / 1000});
+  for (const r of [0.5, 1, 2, 4, 8, 16, 32]){
+    let e = 0, n = 0, k = 0; for (let i = 0; i < 16; i++){ const a = i * Math.PI / 8, x1 = Math.sin(a), y1 = Math.cos(a); if (!dry(x1 * r, y1 * r)){ e += x1; n += y1; k++; } }
+    if (!k) continue;
+    let l = Math.hypot(e, n); if (l < 0.5){ e = mx - x; n = z - mz; l = Math.hypot(e, n) || 1; } e /= l; n /= l;
+    let lo = 0, hi = r; if (dry(e * r, n * r)) return {e, n, m:r}; for (let i = 0; i < 5; i++){ const m = (lo + hi) / 2; if (dry(e * m, n * m)) lo = m; else hi = m; }
+    return {e, n, m:hi};
+  }
+  return null;
+}
+// one step s (game seconds) against the land; true: hard aground
+function helmLand(b, d, P, s, pts){
+  // (nothing of the coast within reach of her: most of the time. −1: no fine coast there, and the coarse is asked point by point)
+  const R = P.L / 2 + P.B / 2 + 2; if (coastDistM({x:d.X / 1000, y:d.Y / 1000}, R) >= R && !harbourNear(d.X, d.Y)) return false;
+  const c = Math.cos(d.psi), sn = Math.sin(d.psi); let hit = null, left = TOUCH.push * s;
+  for (const [fx, fy] of pts){
+    const xc = fx * P.L, yc = fy * P.B, X = d.X + xc * sn + yc * c, Z = d.Y - (xc * c - yc * sn); if (!isLand({x:X / 1000, y:Z / 1000})) continue;
+    const w = landOut(X, Z, d.X, d.Y); if (!w) continue;
+    const vn = (d.u - d.r * yc) * (w.e * sn + w.n * c) + (d.v + d.r * xc) * (w.e * c - w.n * sn); if (-vn >= TOUCH.hard * KN_MS) return true;
+    const q = dynHit(d, P, xc, yc, w.e, w.n, 0), m = Math.min(left, w.m + 0.02); d.X += w.e * m; d.Y -= w.n * m; left -= m;
+    if (q){ const E = 0.5 * q.vn * q.vn / q.den; if (!hit || E > hit.E) hit = {E, kn:-q.vn / KN_MS, k:'land'}; }
+  }
+  if (hit) dynBlow(b, hit);
+  return false;
+}
+// where the bottom is not asked: a dredged harbour, as groundCheck and Autonav have it (harbDeep, where the game has it, says no where the
+// chart's own depths hold in the harbour: steg 288)
+const helmDredged = p => typeof harbDeep === 'function' ? harbDeep(p) : inHarbour(p);
+// the least depth (m, at chart datum, as depthNav has it) along her keel: {h, f (which of TOUCH.keel), x, z}. The points on land are the
+// land's; with bed the ones that lie in a dredged harbour are left out too
+function keelDeep(d, L, bed){
+  const c = Math.cos(d.psi), sn = Math.sin(d.psi), q = {h:Infinity, f:0, x:d.X, z:d.Y};
+  for (const f of TOUCH.keel){ const x = d.X + f * L * sn, z = d.Y - f * L * c, p = {x:x / 1000, y:z / 1000}, h = depthNav(p); if (h && h < q.h && !(bed && helmDredged(p))){ q.h = h; q.f = f; q.x = x; q.z = z; } }
+  return q;
+}
+// one step s against the bottom; true: hard aground. HELM.keel is where she came from when she touched, {x, z} 200 m back along her way (m):
+// towards it the bottom hardly holds, however flat it is where she stands, so the way she came is always open. HELM.sit is how deep her
+// keel stood in it when the hand took her (a tide gone out, a berth the map has shallow): that much she is let off
+function helmKeel(b, d, P, s, narrow){
+  const q = keelDeep(d, P.L, true), in1 = Math.max(0, BOAT.draft + dynSquat(P, d.u, narrow) - q.h - tideCD(S.t / 60)); HELM.sit = HELM.sit == null ? in1 : Math.min(HELM.sit, in1);
+  const pen = in1 - HELM.sit; if (!(pen > 0)){ HELM.keel = null; return false; }
+  // the way she goes there, and how much of it is further on: up the shoal, and not back where she came from
+  const c = Math.cos(d.psi), sn = Math.sin(d.psi), v = d.v + d.r * q.f * P.L, vE = d.u * sn + v * c, vN = d.u * c - v * sn, sp = Math.hypot(vE, vN);
+  if (!HELM.keel && sp < 0.1){ HELM.sit += pen; return false; }   // (she lies still and the tide goes out)
+  if (sp < 1e-6) return false;
+  const D = (x, z) => depthNav({x:(q.x + x) / 1000, y:(q.z + z) / 1000}) || 0, gE = D(6, 0) - D(-6, 0), gN = D(0, -6) - D(0, 6), g = Math.hypot(gE, gN), fresh = !HELM.keel; if (fresh) HELM.keel = {x:d.X - vE / sp * 200, z:d.Y + vN / sp * 200};
+  const hE = HELM.keel.x - d.X, hN = d.Y - HELM.keel.z, home = (vE * hE + vN * hN) / (Math.hypot(hE, hN) || 1) / sp, up = Math.min(g > 0.02 ? clamp(-(vE * gE + vN * gN) / g / sp, 0, 1) : 1, clamp(1 - 3 * home, 0, 1));
+  if (fresh && up * sp >= TOUCH.hard * KN_MS || pen > TOUCH.deep && up > 0 && sp >= TOUCH.hard * KN_MS) return true;
+  if (fresh && sp >= KN_MS) dynBlow(b, {E:0.5 * P.mx * sp * sp, kn:Math.min(sp / KN_MS, 2.9), k:'bunn'});
+  const F = TOUCH.out + (Math.min(1.5, TOUCH.in0 + TOUCH.in1 * pen) + TOUCH.wall * Math.max(0, pen - TOUCH.deep) - TOUCH.out) * up, k = Math.max(0, 1 - F * P.Tmax / P.mx * s / sp); d.u *= k; d.v *= k; d.r *= k;
+  return false;
+}
+// the rocks within 60 m of her hull, looked up again when she has moved 40 m
+function helmRockList(d, L){
+  const k = HELM.rk; if (k && k.ver === MARKS.ver && k.L === L && Math.hypot(d.X - k.x, d.Y - k.z) < 40) return k.v;
+  const R = (L / 2 + 60) / 1000, x = d.X / 1000, y = d.Y / 1000, v = rocksIn(x - R, y - R, x + R, y + R).filter(q => Math.abs(q[0] - x) < R && Math.abs(q[1] - y) < R && !inHarbour({x:q[0], y:q[1]}));
+  HELM.rk = {ver:MARKS.ver, L, x:d.X, z:d.Y, v}; return v;
+}
+function helmRocks(b, d, P, s){
+  for (const q of helmRockList(d, P.L)){
+    const x = q[0] * 1000, z = q[1] * 1000; if (Math.hypot(x - d.X, z - d.Y) > P.L * 0.6 + TOUCH.rock + 2) continue;
+    const I = sjvSatC(sjvHullPts(d.X, d.Y, d.psi, P.L, P.B), x, z, TOUCH.rock); if (!I) continue;
+    I.d = Math.min(I.d, TOUCH.push * s); const im = sjvImpulse(d, P, I, 0, 0, 0, 1); if (!im) continue;
+    if (im.kn >= TOUCH.hard) return true; dynBlow(b, {E:im.E, kn:im.kn, k:'skjær'});
+  }
+  return false;
+}
+// one step s of the hand's boat against all of it (dynHelm); true: she ran aground. (a tile not in yet: nothing there, as in open water)
+function helmGround(b, d, P, s, narrow, pts){ try { return helmLand(b, d, P, s, pts) || helmKeel(b, d, P, s, narrow) || helmRocks(b, d, P, s); } catch (e){ HELM.err = e; return false; } }
+// ---- the warning: what she is about to touch (S4; Jonas: «varsler») ----
+// Twice a real second the way she is on is looked along, as it curves, WATCH.look real seconds ahead (astern when she goes astern): from
+// her stem, half her beam and a metre to each side, for the land; from her keel for the bottom with less than WATCH.keel m under it; and
+// her whole length against the rocks. In a turn, or when she sets to one side, her shoulders and her quarters are looked from as well: a
+// long stern swings out on to what the bow went clear of. HELM.warn = {k 'land', 'grunn' or 'skjær', m to it, s real seconds, w the
+// least water under the keel on the way there (m; null: over WATCH.say), back, lvl 1 yellow or 2 red: WATCH.red seconds or her keel on
+// the bottom, on: it is on the bottom} or null. The screen shows it (ui/10d-helm.js) and it is heard (ui/10e-sound.js). Nothing is said of
+// a quay or a pier (V2: «Vi trenger ikke med hjelp»), nor of the land behind one: the look ends at it. Ten seconds is the least there
+// should be at «Sakte». keep: how long it stands after the last look that had it, so it does not blink along an uneven shore
+const WATCH = {look:15, red:6, every:0.5, keel:0.3, say:3, kn:0.3, keep:2, turn:0.05};
+function helmAhead(d, P){
+  const sp = Math.hypot(d.u, d.v), r = boatRate(), E = DYN.env || {}, need = BOAT.draft + dynSquat(P, d.u, E.narrow), tide = tideCD(S.t / 60), back = d.u < 0, L = P.L;
+  const now = keelDeep(d, L).h + tide - need; if (HELM.keel) return {k:'grunn', m:0, s:0, w:Math.max(0, now), back, lvl:2, on:true};
+  if (sp < WATCH.kn * KN_MS) return null;
+  const T = WATCH.look * r, n = clamp(Math.ceil(T * sp / 3), 8, 60), h = T / n, f = back ? -0.5 : 0.5, wd = P.B / 2 + 1, cx = E.cm ? E.cx : 0, cy = E.cm ? E.cy : 0;
+  const wide = Math.abs(d.r) * T > WATCH.turn || Math.abs(d.v) + Math.hypot(cx, cy) > 0.1 * Math.abs(d.u), x0 = d.X / 1000, y0 = d.Y / 1000, R = (T * sp + L) / 1000;
+  // the points looked from ([ahead, to starboard] m); stem: the look ends when that one meets a quay
+  const pts = [[f * L, 0], [f * L, wd], [f * L, -wd]]; if (wide) for (const a of back ? [0.3, 0] : [0.3, 0, -0.45]) pts.push([a * L, wd], [a * L, -wd]);
+  const keel = wide ? TOUCH.keel : [back ? -0.45 : 0.42], at = (X, Y, c, s, q) => ({x:(X + q[0] * s + q[1] * c) / 1000, y:(Y - q[0] * c + q[1] * s) / 1000});
+  // (no coast within reach: only the depth and the rocks are looked at, as out at sea)
+  const m0 = R * 1000 + 20, dry = coastDistM({x:x0, y:y0}, m0) < m0, O = dry ? dynObsNear(d.X, d.Y, Math.min(T * sp, 150) + L) : null, K = rocksIn(x0 - R, y0 - R, x0 + R, y0 + R).filter(q => Math.hypot(q[0] - x0, q[1] - y0) < R && !inHarbour({x:q[0], y:q[1]}));
+  let X = d.X, Y = d.Y, psi = d.psi, c = Math.cos(psi), s = Math.sin(psi), w = now; const pre = pts.map(q => at(X, Y, c, s, q)), live = pre.map(p => dry && !dynInside(O, p.x * 1000, p.y * 1000));
+  const hit = (k, i) => { const t = i * h / r; return {k, m:Math.round(i * h * sp), s:t, w:w < WATCH.say ? Math.max(0, w) : null, back, lvl:t <= WATCH.red ? 2 : 1, on:false}; };
+  for (let i = 1; i <= n; i++){
+    X += (d.u * s + d.v * c + cx) * h; Y -= (d.u * c - d.v * s - cy) * h; if (Math.abs(psi - d.psi) < Math.PI / 2){ psi += d.r * h; c = Math.cos(psi); s = Math.sin(psi); }
+    for (let j = 0; j < pts.length; j++){ if (!live[j]) continue;
+      const p = at(X, Y, c, s, pts[j]); if (dynInside(O, p.x * 1000, p.y * 1000) || onUnitGround(p)){ if (!j) return null; live[j] = false; continue; }   // (a quay or a pier: hers to see)
+      if (isLand(p) || coastSegHit(pre[j], p)) return hit('land', i);
+      pre[j] = p; }
+    for (const a of keel){ const p = at(X, Y, c, s, [a * L, 0]), q = depthNav(p); if (q && !helmDredged(p)){ const u = q + tide - need + (HELM.sit || 0); if (u < w) w = u; if (u < WATCH.keel) return hit('grunn', i); } }
+    for (const q of K){ const dx = q[0] * 1000 - X, dz = q[1] * 1000 - Y, a = clamp(dx * s - dz * c, -0.5 * L, 0.5 * L); if (Math.hypot(dx - a * s, dz + a * c) < wd + TOUCH.rock) return hit('skjær', i); }
+  }
+  return null;
+}
+// dt real seconds on (helmRun): the look when it is due
+function helmWatch(d, P, dt){
+  if ((HELM.look -= dt) > 0) return; HELM.look = WATCH.every; let q = null; try { q = helmAhead(d, P); } catch (e){ HELM.err = e; }
+  if (q){ q.t = 0; q.at = Date.now(); } else if (HELM.warn && (HELM.warn.t += WATCH.every) < WATCH.keep && Math.hypot(d.u, d.v) > WATCH.kn * KN_MS) return;
+  HELM.warn = q;
+}
+// the warning that stands now (none while the game is not run: the page hidden, another device at the helm), and its words: [what, how
+// far, what more]
+const helmWarn = () => helmOn() && HELM.warn && Date.now() - HELM.warn.at < 3000 ? HELM.warn : null;
+function helmWarnSay(q){
+  const m = q.m >= 100 ? Math.round(q.m / 10) * 10 : q.m, W = {land:['Land', 'Land'], grunn:['Grunt', 'Shallow'], 'skjær':['Skjær', 'Rock']}[q.k], keel = q.w == null ? null : [fmtC(q.w, 1) + ' m under kjølen', fmtC(q.w, 1) + ' m under the keel'];
+  if (q.on) return {no:['Kjølen tar i bunnen', '', 'Bakk eller sving av'], en:['The keel is on the bottom', '', 'Go astern or turn off']};
+  return {no:[W[0] + (q.back ? ' akter' : ' forut'), m + ' m', keel ? keel[0] : 'om ' + Math.round(q.s) + ' s'], en:[W[1] + (q.back ? ' astern' : ' ahead'), m + ' m', keel ? keel[1] : 'in ' + Math.round(q.s) + ' s']};
 }
 // Nobody at the helm any more: the game was closed or slept with the hand on it (the minute step, lieDrift), or the page is hidden and
 // she has lost her way (helmRun). The engine in neutral, and she lies and drifts by the rules for a boat lying still (16b-dyn.js lieDrift)

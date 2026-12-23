@@ -4,6 +4,7 @@
 // where it is let go; under it «Midtskips» and «Kurslås», over it the thrusters' buttons on the boats that have them, held down. With the
 // course lock on, the wheel's place has the course's −10, −1, +1 and +10. Touching any of it at sea takes the helm. A button over them offers
 // «Fortøy» when she is slow by a quay, and «Kast loss» when she lies moored.
+// Under the compass the warning of the land, the bottom or a rock ahead (#helmWarn, S4; core/16-helm.js helmWatch): yellow, then red.
 // The arrow by the telegraph is the engine itself (her revolutions come after the order), and the mark on the wheel the rudder itself.
 // Every order goes through the core's (helmOrder, helmWheel, helmSide, helmLock), as the keys' and a controller's do (ui/10z-kontroll.js),
 // which also says what they are called there (hint: the small letters on the buttons).
@@ -20,7 +21,18 @@ const HUI = (() => {
     + '<div class="hj-row hj-l">' + [-10, -1, 1, 10].map(k => '<button type="button" data-lk="' + k + '"><span>' + (k < 0 ? '−' : '+') + Math.abs(k) + '°</span>' + key('l' + k) + '</button>').join('') + '</div>'
     + '<div class="hj-row"><button type="button" class="hj-m"><span></span>' + key('midt') + '</button><button type="button" class="hj-lock"><span></span>' + key('laas') + '</button></div>');
   const btn = document.createElement('button'); btn.id = 'helmAct'; btn.type = 'button'; btn.hidden = true; btn.innerHTML = '<span></span>' + key('fortoy');
-  wrap.append(thr, joy, btn);
+  // the warning: what and how far off, and the water under the keel or the seconds. On an upright phone it stands under the info box
+  const warn = mk('div', 'helmWarn', '<b aria-live="assertive"></b><span></span><i></i>'), wcss = document.createElement('style'); warn.hidden = true;
+  wcss.textContent = '#helmWarn{position:absolute;z-index:7;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 44px);display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:2px 10px;box-sizing:border-box;width:max-content;max-width:min(440px,calc(100vw - 2 * (var(--hudW,176px) + 24px)));padding:9px 18px;border-radius:12px;border:2px solid #1b1400;background:#ffcf5a;color:#1b1400;font:700 18px/1.2 var(--sans);font-variant-numeric:tabular-nums;box-shadow:0 4px 14px rgba(0,0,0,.45);pointer-events:none}'
+    + '#helmWarn[hidden],body.vplot #helmWarn,body.kino-clean #helmWarn{display:none}#helmWarn i{font-style:normal;font-size:16px}#helmWarn i:empty,#helmWarn span:empty{display:none}#helmWarn.red{background:#c4161c;border-color:#fff;color:#fff}'
+    + '@media (max-width:560px){#helmWarn{left:8px;transform:none;max-width:calc(100vw - var(--hlmR) - 128px);padding:8px 12px;font-size:16px;justify-content:flex-start}#helmWarn i{font-size:14px}}';
+  document.head.append(wcss); wrap.append(thr, joy, btn, warn);
+  const slim = matchMedia('(max-width:560px)');
+  function showWarn(q){
+    if (warn.hidden !== !q) warn.hidden = !q; if (!q) return;
+    const w = helmWarnSay(q)[S.lang === 'en' ? 'en' : 'no']; warn.classList.toggle('red', q.lvl === 2); [...warn.children].forEach((e, i) => txt(e, w[i]));
+    const h = slim.matches && $('hud'); sty(warn, 'top', h && h.offsetHeight ? Math.round(h.getBoundingClientRect().bottom - wrap.getBoundingClientRect().top) + 8 + 'px' : '');
+  }
   const q = (e, s) => e.querySelector(s), full = q(thr, '.ht-full'), rows = [...full.querySelectorAll('.ht-s')], mini = [...thr.querySelectorAll('.ht-mini .ht-s')], rpm = q(thr, '.ht-n');
   const trk = q(joy, '.hj-t'), grad = q(joy, '.hj-g'), knob = q(joy, '.hj-k'), act = q(joy, '.hj-a'), mid = q(joy, '.hj-m'), lock = q(joy, '.hj-lock'), sp = [...joy.querySelectorAll('[data-sp]')];
   // (a write to the page only when it changes: this runs five times a second)
@@ -80,7 +92,7 @@ const HUI = (() => {
     btn.hidden = !(moor || cast);
     if (moor){ btn.dataset.a = 'moor'; txt(btn.firstChild, (moor.kind === 'port' ? L('Fortøy i ', 'Moor in ') : L('Fortøy ved ', 'Moor at ')) + moor.name); }
     else if (cast){ btn.dataset.a = 'cast'; txt(btn.firstChild, L('Kast loss', 'Cast off')); }
-    if (on) show(); if (typeof KTR !== 'undefined') KTR.tick(on);
+    showWarn(on ? helmWarn() : null); if (on) show(); if (typeof KTR !== 'undefined') KTR.tick(on);
   }
   return {tick, show, side, hint, hand, live, get act(){ return btn.hidden ? null : btn; }};
 })();

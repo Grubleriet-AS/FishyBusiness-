@@ -26,7 +26,8 @@ const SJV_TH = 35 * Math.PI / 180, SJV_OFFMAX = 0.6;
 const SJV = {
   // ghost: the player's boat goes through the coast's own vessels, no blow, no damage, no tow (Jonas 16.11.2026: «vår båt rett og slett
   // får lov til å clippe gjennom NPC-båter … vi kan ikke ha det sånn at spillere blir påkjørt av NPC-er og må slepes»); Autonav and the
-  // NPCs still give way to each other as before, so it looks right. Another player's boat is met as before. false: the blows as before
+  // NPCs still give way to each other as before, so it looks right. Another player's boat is met as before. false: the blows as before.
+  // By hand every vessel pushes her, softly and without harm (sjvNudge, 22.12.2026), whatever this says
   ghost:true,
   // harm: a collision with another vessel, a player's or an NPC's (with ghost off), does no damage to her hull or the other's and has
   // nothing to settle, in the first weeks (Jonas 16.11.2026, before the launch: «Fjern skade fra kollisjoner med andre brukere eller
@@ -1052,15 +1053,36 @@ function sjvImpulse(d, P, I, ve, vz, m2, gs){
   d.u += J * nu / P.mx; d.v += J * nv / P.my; d.r += J * arm / P.Iz;
   return {kn:-vn / KN_MS / (gs || 1), E:0.5 * vn * vn / den};
 }
+// Another vessel against her under the hand (V4 of docs/planer/styr-selv.md, Jonas 22.12.2026: «B», they all push): soft, with no damage,
+// no fault and no tow, and never held fast. She loses the way she has into the other, and is moved out of it by no more than NUDGE.kn on
+// the screen: the coast's boats go at the world's pace, six times hers when she is slow, and with the blow as it was a boat of 21 m
+// shoved the sjark along at 25 m/s. One lying still puts her straight out; one under way puts her aside, to the side of its track she is
+// on, and leaves her NUDGE.way at most to drift on with, and her ends NUDGE.turn of that in the turn it gives her: under a knot in all,
+// so a quay behind her does her no harm either (HELM.push: what the push drives her into within a second, dynBlow). The other
+// never moves for her. x, z: where the other is now
+const NUDGE = {kn:2.8, way:0.35, turn:0.4, min:0.3};
+function sjvNudge(b, d, P, I, q, x, z, H){
+  HELM.push = 5; const cap = NUDGE.kn * KN_MS / boatRate(), v = Math.hypot(q.ve, q.vz), way = v > NUDGE.min * KN_MS; let ox = I.ox, oz = I.oz, w = 0;
+  if (way){ ox = -q.vz / v; oz = q.ve / v; if ((d.X - x) * ox + (d.Y - z) * oz < 0){ ox = -ox; oz = -oz; } w = Math.min(NUDGE.way, 0.6 * cap); }
+  // (her point of contact's speed out of the other brought up to w, as one push on her hull)
+  const sn = Math.sin(d.psi), c = Math.cos(d.psi), rx = I.x - d.X, rz = I.z - d.Y, xc = rx * sn - rz * c, yc = rx * c + rz * sn, nu = ox * sn - oz * c, nv = ox * c + oz * sn, arm = xc * nv - yc * nu;
+  const r0 = Math.abs(d.r), vn = (d.u - d.r * yc) * nu + (d.v + d.r * xc) * nv, J = vn < w ? (w - vn) / (nu * nu / P.mx + nv * nv / P.my + arm * arm / P.Iz) : 0; d.u += J * nu / P.mx; d.v += J * nv / P.my; d.r += J * arm / P.Iz; if (way){ const t = Math.max(r0 / 2, 2 * NUDGE.turn * w / P.L); d.r = clamp(d.r, -t, t); }
+  const m = Math.min(I.d + 0.02, Math.max(0, cap - Math.max(0, d.u * nu + d.v * nv)) * DYN_H); d.X += ox * m; d.Y += oz * m;
+  // said once a visit: what stopped her, or what pushed her
+  const k = 'n' + q.n.id, last = SJV.fix.get(k), kn = -vn / KN_MS; SJV.fix.set(k, {t:H, kn:0}); if (last && H - last.t < 2 / 60 || !way && kn < 1) return;
+  const no = way ? '«' + q.n.name + '» dyttet deg til side.' : 'Du kom borti «' + q.n.name + '». Ingen skade.', en = way ? '«' + q.n.name + '» pushed you aside.' : 'You touched «' + q.n.name + '». No damage.';
+  log(no, en, 'nav'); if (typeof toast === 'function') toast(S.lang === 'en' ? en : no);
+}
 // one step of the model (16b-dyn.js dynContact's one call): the other vessels, then the marks, piers and turbines, then the buoys
 function sjvTouch(b, d, P){
   if (b !== S.boat || !sjvLive() || b.status !== 'sailing' || b.anch) return null;
   sjvFresh(true);   // (a look now and then also by hand with no view asking: the trail the fault is read from)
   const H = sjvClock(), T = sjvNear(H, d.X, d.Y), gs = gridScale(b.pos), A = sjvHullPts(d.X, d.Y, d.psi, P.L, P.B), dt = (H - T.H) * 3600;
-  let out = null;
-  for (const q of T.v){ if (SJV.ghost && !q.n.player) continue;   // (the coast's own vessels: she goes through them, SJV.ghost)
+  let out = null; const hand = helmOn();
+  for (const q of T.v){ if (SJV.ghost && !q.n.player && !hand) continue;   // (the coast's own vessels: Autonav goes through them, SJV.ghost)
     const x = q.x + q.ve * dt, z = q.z + q.vz * dt; if (Math.hypot(x - d.X, z - d.Y) > (P.L + q.L) * 0.6 + 2) continue;
     const I = sjvSat(A, sjvHullPts(x, z, q.hd, q.L, q.B)); if (!I) continue;
+    if (hand){ sjvNudge(b, d, P, I, q, x, z, H); continue; }
     const cog = Math.abs(d.u) > 0.3 ? d.psi + Math.atan2(d.v, Math.abs(d.u)) : d.psi, pre = {p:{x:d.X / 1000, y:d.Y / 1000}, hd:d.psi, cog, v:Math.hypot(d.u, d.v) / KN_MS};
     const im = sjvImpulse(d, P, I, q.ve, q.vz, q.m, gs); if (!im) continue;
     out = sjvBlow(Object.assign({}, q.n, {p:{x:x / 1000, y:z / 1000}}), im.kn, im.E, H, pre) || out;
