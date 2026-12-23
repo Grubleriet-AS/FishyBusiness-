@@ -772,9 +772,18 @@ bare én gang fra huset og akterover stryker. 45 cm mellom luka og bingen løste
 
 **To plater i samme plan blir en svart strek** når skyggen bakes. La veggene i et hjørne støte mot hverandre, aldri overlappe.
 
+**Gå gjennom hvert bilde av dekket når lista over det bildene viser, skrives.** Styrestedet ute på skansen sto på ett av 73 bilder og ble først savnet av Gemini.
+Sier Gemini at noe mangler, slås det opp i bildene av de ekte båtene før det avvises.
+
+**Det som står i gangen, blir gulv.** Rutenettet folk går i, regner toppen av en pullert eller en kasse på rundt 40 cm som noe man kan gå over. Sett pullerter og
+tauverk inn mot skansen, minst 10 cm ut av rutene (de er 20 cm brede, med midten på 0,1, 0,3, 0,5 m fra midtlinja). `crewclip` godtar steg «ved plasser der han
+står i noe fra før»; står båten i den lista, finn ut hva han står i.
+
+**En stor, flat skive eller plate får skarpe, mørke kiler** når lyset regnes i hjørnene av lange, smale trekanter. Del den i ringer eller jevne ruter (`ease_plates`, tromlene).
+
 ## Endringslogg
 
-- 23.12.2026: kap. 25, det snurrevadbåten på 10,99 m lærte (største lengde etter forskriften, tromlenes plass på små båter, mottakets kar ved kai, plater i samme plan).
+- 23.12.2026: kap. 25, det snurrevadbåten på 10,99 m lærte (største lengde etter forskriften, tromlenes plass på små båter, mottakets kar ved kai, plater i samme plan, bildene gått gjennom ett for ett, pullerter i gangen, kiler i store skiver).
 - 23.12.2026: kap. 24, det snurrevadbåten på 14,99 m lærte (bilder av dekket, dekksreglene før modelleringen, ankeret for luka, deler som går rundt, kjøpsregelen).
 
 
