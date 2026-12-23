@@ -2,7 +2,9 @@
 same shape as admin_dashboard() without page errors, and without the cloud's keys it shows made-up numbers and no sign-in; with keys
 it asks for the sign-in first. Pictures admin_*.png. Prints OK or FEIL."""
 from _env import BASE, OUT
-import re, asyncio, json, os
+import re, asyncio, json, os, sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'tools', 'triage'))
+import viktighet
 from playwright.async_api import async_playwright
 
 
@@ -154,6 +156,35 @@ async def main():
               and 'Ingen navn og ingen meldingstekst lagres' in d0['txt'] and d0['txt'].count('Åpnet igjen: nye meldinger etter at funnet ble satt til Fikset') == 1 and 2 not in d1['ids'] and d1['kpi'] == '4' and sorted(d2['ids']) == [1, 2, 3, 4, 5, 6] and d3 == {'kpi': ['7', '3'], 'alt': True, 'skjult': True}
               and all(not v[0] and v[1] >= 48 for v in wide.values()),
               'the Discord tab: the findings heaviest first, one opened again says so, a closed one out of the open list, a status set from the row, the link to the message, and it fits both formats', {'først': d0['ids'], 'etter': d1['ids'], 'alle': d2['ids'], 'åpne': [d0['kpi'], d1['kpi']], 'tall': d3, 'lenke': d0['link'][:60], 'bredde': wide})
+        # fase 2b (23.12.2026): the row says what became of the finding and which case it is in; a loose wish goes into a case and out again;
+        # «Jo, det er en feil» gives a finding the routine called a wish back to the fix queue; and the weight is the queue's own
+        await pg.click('nav button[data-t="discord"]'); await pg.wait_for_selector('[data-dc="3"]', timeout=5000)
+        row = lambda i: pg.evaluate("(i => { const e = document.querySelector('[data-dc=\"' + i + '\"]'); return {t:e.innerText, gh:[...e.querySelectorAll('a[href*=\"/pull/\"], a[href*=\"/issues/\"]')].map(a => a.getAttribute('href').split('/').slice(-2).join('/')), inn:!!e.querySelector('[data-dcinn]'), ut:!!e.querySelector('[data-dcut]')}; })(%d)" % i)
+        e0 = {i: await row(i) for i in (1, 3, 4, 6)}
+        ord_ = await pg.evaluate("""(() => { const b = {id:9, type:'teknisk', alvor:3, skrivere:1, status:'new', utfall_nr:77, utfall_notat:'vil ha <b>mer</b>', klynge:null}, u = o => dcUtfall({...b, ...o}).replace(/<a [^>]*>|<\\/a>/g, '');
+            return {pr:dcUtfall({...b, utfall:'pr', status:'planned'}).includes('/pull/77"') && u({utfall:'pr', status:'planned'}), koe:u({}), forvirring:u({alvor:2}), liten:u({alvor:1}), onske:u({type:'ønske', alvor:5}), lest:u({status:'seen'}), klynge:u({klynge:'3fa9c2e1'}), opp:u({utfall:'gitt_opp'}), ikke:u({utfall:'ikke_feil', type:'ønske'}),
+                    igjen:u({utfall:'rettet'}), rettet:u({utfall:'rettet', status:'fixed'}), alt:u({utfall:'rettet', utfall_nr:null, status:'fixed'})}; })()""")
+        vekt = await pg.evaluate("[[4, 1], [3, 2], [2, 1], [1, 8]].map(([alvor, skrivere]) => Math.round(dcVekt({alvor, skrivere}) * 10) / 10)")
+        vpy = [viktighet.of_funn({'alvor': a, 'skrivere': n}) for a, n in ((4, 1), (3, 2), (2, 1), (1, 8))]
+        inn = lambda c: pg.evaluate("(c => { const x = FCD.list(false).find(x => x.id === c).discord; return [x.n, x.meldinger, x.skrivere]; })(%d)" % c)
+        await pg.select_option('[data-dc="3"] [data-dcto]', '3'); await pg.click('[data-dcinn="3"]'); await pg.wait_for_selector('[data-dcut="3"]', timeout=5000); e1 = [await inn(3), (await row(3))['t']]
+        await pg.click('[data-dcut="3"]'); await pg.wait_for_selector('[data-dcinn="3"]', timeout=5000); e2 = await inn(3)
+        await pg.evaluate("Object.assign(DCD.rows.find(r => r.id === 3), {type:'ønske', utfall:'ikke_feil', utfall_notat:'vil ha bedre pris på line'}); DC = null; render()"); await pg.wait_for_selector('[data-dcfeil="3"]', timeout=5000)
+        await pg.click('[data-dcfeil="3"]'); await pg.wait_for_function("!document.querySelector('[data-dcfeil]') && document.querySelector('[data-dc=\"3\"]')", timeout=5000)
+        e3 = await pg.evaluate("(r => [r.type, r.utfall, r.status])(DCD.rows.find(r => r.id === 3))"); await pg.evaluate("Object.assign(DCD.rows.find(r => r.id === 3), {type:'balanse'}); DC = null; render()")
+        await pg.wait_for_selector('[data-dcto]', timeout=5000)
+        for w, h in ((800, 1280), (1280, 800)):
+            await pg.set_viewport_size({'width': w, 'height': h}); await pg.wait_for_timeout(150)
+            wide['2b %dx%d' % (w, h)] = await pg.evaluate("[document.documentElement.scrollWidth > innerWidth, Math.min(...[...document.querySelectorAll('[data-dc] button, [data-dc] select')].map(e => e.getBoundingClientRect().height))]")
+            await pg.screenshot(path='admin_discord_2b_%dx%d.png' % (w, h), full_page=True)
+        await pg.set_viewport_size({'width': 1100, 'height': 900})
+        check('Venter i rettekøen, sammen med feilene fra spillet' in e0[1]['t'] and e0[1]['gh'] == [] and 'Rettet i PR #1187, som er ute hos spillerne' in e0[6]['t'] and e0[6]['gh'] == ['pull/1187']
+              and 'I sak #2 · Større båt å spare mot' in e0[4]['t'] and e0[4]['ut'] and not e0[4]['inn'] and e0[3]['inn'] and not e0[3]['ut']
+              and all(ord_[k].startswith(v) for k, v in {'pr': 'Rettes i PR #77, som ikke er ute', 'koe': 'Venter i rettekøen', 'forvirring': 'Venter i rettekøen', 'klynge': 'Feillista viser det samme (klynge 3fa9c2e1)', 'opp': 'Rutinen ga opp: sak #77 på GitHub',
+                      'ikke': 'Ikke en feil, mente rutinen: vil ha &lt;b&gt;mer&lt;/b&gt;', 'igjen': 'PR #77 er ute hos spillerne, men noen har skrevet om det etterpå', 'rettet': 'Rettet i PR #77', 'alt': 'Rettet: vil ha'}.items())
+              and ord_['liten'] == ord_['onske'] == ord_['lest'] == '' and vekt == vpy and vekt[2] == 3.0
+              and e1[0] == [1, 14, 8] and 'I sak #3' in e1[1] and e2 == [0, 0, 0] and e3 == ['teknisk', None, 'new'] and all(not v[0] and v[1] >= 48 for v in wide.values()),
+              'Discord fase 2b: utfallet, rettekøen og saken står på funnet, det legges i en sak og tas ut igjen, et ønske blir en feil igjen, og vekten er køens', {'ord': ord_, 'vekt': [vekt, vpy], 'e1': e1[0], 'e2': e2, 'e3': e3, 'bredde': wide, 'r': {k: v['t'][-160:] for k, v in e0.items()}})
         check(demo, 'without keys (or with ?demo) the numbers are marked made-up and there is no sign-in')
         # the batches (09.12.2026, AT5a of docs/planer/admin-tilbakemeldinger.md): the list opens on the new ones; the game's grounding
         # reports and the praise that asks for nothing stand in two cards above it, each handled at once, and the list keeps the rest
@@ -247,6 +278,25 @@ async def main():
         check(c6['back'] is False and k1 == {'batch': False, 'list': False, 'off': True} and k2 == {'n': 0, 'bar': True, 'shown': 1} and k3 == [False, True],
               'Saker etter kontrollen: en melding i en sak står ikke i ros-bunken og hentes ikke til de løse; tatt ut står den i lista med en gang; et valg følger ikke med til et annet filter',
               {'c6': c6, 'k1': k1, 'k2': k2, 'k3': k3})
+        # the findings from Discord in a case (fase 2b, 23.12.2026) stand by themselves: never added to the players, with the way to the message
+        # and out of the case; a case with findings only does not say «0 meldinger» and offers no answer nobody can get
+        await pg.evaluate("FCD.admin_discord_inn({fid:3, cid:FCD.new({title:'Garn og line lønner seg ikke', kind:'balanse', fids:[]})}); FB = null; render()"); await pg.wait_for_selector('.fbcase[data-fc="6"]', timeout=5000)
+        dcq = """(c => { const e = document.querySelector('.fbcase[data-fc="' + c + '"]'); e.open = true; const b = e.querySelector('[data-fcdcut]'), a = e.querySelector('a[href^="https://discord.com/channels/"]'), rep = e.querySelector('.fcreply');
+            return {s:e.querySelector('summary .note').textContent, rows:e.querySelectorAll('.fcrow').length, hoyde:b ? Math.min(b.getBoundingClientRect().height, b.getBoundingClientRect().width) : 0, lenke:!!a, svar:!!e.querySelector('[data-fcreply]'), rep:rep ? rep.textContent : ''}; })(%d)"""
+        g1, g2 = await pg.evaluate(dcq % 2), await pg.evaluate(dcq % 6); gn = await pg.evaluate("(c => [c.fids.length, c.players])(FCD.list(false).find(c => c.id === 2))"); gw = {}
+        for w, h in ((800, 1280), (1280, 800)):
+            await pg.set_viewport_size({'width': w, 'height': h}); await pg.evaluate(dcq % 6); await pg.evaluate("document.querySelector('.fbcase[data-fc=\"6\"]').scrollIntoView(); scrollBy(0, -130)"); await pg.wait_for_timeout(150)
+            gw['%dx%d' % (w, h)] = await pg.evaluate("document.documentElement.scrollWidth > innerWidth"); await pg.screenshot(path='admin_sak_discord_%dx%d.png' % (w, h))
+            await pg.evaluate(dcq % 2); await pg.evaluate("document.querySelector('.fbcase[data-fc=\"2\"] .fcrows').scrollIntoView(); scrollBy(0, -330)"); await pg.wait_for_timeout(100); await pg.screenshot(path='admin_sak_begge_%dx%d.png' % (w, h))
+        await pg.set_viewport_size({'width': 1100, 'height': 900})
+        await pg.click('[data-fcdcut="3"]'); await pg.wait_for_function("FCD.list(false).find(c => c.id === 6).discord.n === 0", timeout=5000)
+        # (what the answer to the whole case and the closing do with the findings, as admin_case_reply and discord_sak_lukket)
+        g3 = await pg.evaluate("""(() => { const r = DCD.rows.find(r => r.id === 3), k = r.status; FCD.admin_discord_inn({fid:3, cid:6}); const a = FCD.reply({cid:6, st:'planned', nb:'x'}), s1 = r.status; r.status = 'new'; FCD.set({cid:6, status:'closed'}); const s2 = r.status;
+            Object.assign(r, {status:k, case:null}); FB = null; render(); return [a.n, a.discord, s1, s2]; })()""")
+        await pg.wait_for_function("document.querySelector('.fbcase') && !document.querySelector('.fbcase[data-fc=\"6\"]')", timeout=5000)
+        check('%d meldinger fra %d spillere · fra Discord: 1 funn, 4 meldinger fra 3 skrivere' % tuple(gn) in g1['s'].replace('\xa0', ' ') and g1['rows'] == gn[0] + 1 and g1['hoyde'] >= 48 and g1['lenke'] and g1['svar'] and 'Funnene fra Discord får samme status' in g1['rep']
+              and 'fra Discord: 1 funn, 14 meldinger fra 8 skrivere' in g2['s'] and ' 0 meldinger' not in g2['s'] and g2['rows'] == 1 and not g2['svar'] and 'ingen kan få svar i spillet' in g2['rep'] and not any(gw.values()) and g3 == [0, 1, 'planned', 'seen'],
+              'Saker: funnene fra Discord står for seg, aldri lagt sammen med spillerne, med lenke og «Ta ut»; en sak med bare funn tilbyr ikke et svar ingen kan få', {'2': g1, '6': g2, 'n': gn, 'bredde': gw, 'g3': g3})
         # the agent's proposals (AT3, 09.12.2026): they stand first, marked; «Godta» makes one the admin's, «Løs opp» gives its reports
         # back to the list and keeps the agent off them, «Flytt alt dit» merges, and a report ticked inside a case moves with the bar
         await pg.select_option('#fbS', 'new'); await pg.wait_for_selector('.fbcase.prop', timeout=5000)

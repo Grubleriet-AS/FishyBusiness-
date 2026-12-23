@@ -88,6 +88,7 @@ PREP = """async ([la, lo]) => {
 
 BUY = """async () => {
   const R = {}, b = S.boat, c0 = S.cash, r0 = npcReg().konv || 0, m0 = S.msgs.length;
+  S.log = S.log.filter(l => !/sovnet av utmattelse/.test(l.no || ''));   // (the voyages before the trip are sailed alone, and there she does drift; the clock is set back between them, so not by the hour)
   (q => { document.querySelector(q).click(); const b2 = document.querySelector(q); if (b2) b2.click(); })('[data-pa="buy"][data-ti="1"][data-k="autoliner"]'); await new Promise(r => setTimeout(r, 200));
   R.type = b.type; R.lic = S.lic ? {id:S.lic.id, hav:S.lic.hav, kf:S.lic.kf, from:S.lic.from} : null; R.paid = Math.round(c0 - S.cash); R.loan = Math.round((S.loan || 0));
   R.reg = [r0, npcReg().konv || 0]; R.msg = S.msgs.slice(m0).map(m => m.from + ': ' + m.no).join(' | ').slice(0, 300);
@@ -133,7 +134,7 @@ FISH = """async (stopAt) => {
     DYN.on = false; step(); k++; if (k % 150 === 0) await new Promise(r => setTimeout(r, 0)); }
   const fr = S.hold.filter(x => x.frozen).reduce((a, x) => a + x.kg, 0), sp = {}; for (const x of S.hold) sp[x.sp] = (sp[x.sp] || 0) + Math.round(x.kg);
   return {set:R.set, hauls:R.hauls, why:R.why, h:+((S.t - R.T0) / 60).toFixed(1), fuel:Math.round(R.f0 - b.fuel), round:Math.round(holdTotal()), prod:Math.round(holdLoad()), frozen:Math.round(fr), sp,
-    sets:mySets().length, gop:b.gop ? b.gop.op : null, sleep:S.log.filter(l => /sovnet av utmattelse/.test(l.no || '')).map(l => l.no).slice(-2), slNote:(document.getElementById('slNote') || {}).textContent || null, haul:(S.kvHaul || [])[0] ? {ms:S.kvHaul[0].ms, kg:Object.fromEntries(Object.entries(S.kvHaul[0].kg).map(([a, v]) => [a, Math.round(v)]))} : null, kv:S.kv ? {n:S.kv.n, k:(S.kv.log[0] || {}).k} : null}; }"""
+    sets:mySets().length, gop:b.gop ? b.gop.op : null, sleep:S.log.filter(l => /sovnet av utmattelse/.test(l.no || '')).map(l => l.no), slNote:(document.getElementById('slNote') || {}).textContent || null, haul:(S.kvHaul || [])[0] ? {ms:S.kvHaul[0].ms, kg:Object.fromEntries(Object.entries(S.kvHaul[0].kg).map(([a, v]) => [a, Math.round(v)]))} : null, kv:S.kv ? {n:S.kv.n, k:(S.kv.log[0] || {}).k} : null}; }"""
 
 # home by Autonav to the plant, the freezing done, landed on pallets; the landing note
 HOME = """async (plantId) => {

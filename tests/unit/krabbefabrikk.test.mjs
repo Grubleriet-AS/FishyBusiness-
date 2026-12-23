@@ -80,8 +80,8 @@ export default function (t){
   const H27 = Hy(2027, 2, 1), q = K.quotaState(); q.snokrabbe = 0; q.snoTq = 0;
   S.hold = [{sp:'snokrabbe', cls:4, kg:30000, tank:true, hr:0}, {sp:'snokrabbe', cls:0, kg:50000, gut:true, frozen:true}];
   let Z = K.snoLandQ(H27, q); t.ok(Math.abs(Z.tq - 30000) < 1 && Math.abs(Z.ord - 50000) < 1 && Z.conf < 1, `30 t levende på tilleggskvoten, 50 t klør på den ordinære (2027: ${K.snoYear(2027).tq} t og ${K.snoYear(2027).vq} t)`);
-  q.snoTq = 100000; Z = K.snoLandQ(H27, q); t.ok(Math.abs(Z.tq - 10000) < 1 && Math.abs(Z.ord - 70000) < 1, 'med 100 t brukt: 10 t på tilleggskvoten, resten av den levende på den ordinære');
-  q.snoTq = 110000; q.snokrabbe = 440000; Z = K.snoLandQ(H27, q); t.ok(Z.tq === 0 && Math.abs(Z.ord - 36300) < 50 && Math.abs(Z.conf - 43700) < 50, `alt brukt: ${(Z.ord / 1000).toFixed(1)} t til fleksen på 10 %, ${(Z.conf / 1000).toFixed(1)} t inndras`);
+  q.snoTq = 101000; Z = K.snoLandQ(H27, q); t.ok(Math.abs(Z.tq - 10000) < 1 && Math.abs(Z.ord - 70000) < 1, 'med 101 av 111 t brukt: 10 t på tilleggskvoten, resten av den levende på den ordinære');
+  q.snoTq = 111000; q.snokrabbe = 391600; Z = K.snoLandQ(H27, q); t.ok(Z.tq === 0 && Math.abs(Z.ord - 36300) < 50 && Math.abs(Z.conf - 43700) < 50, `alt brukt: ${(Z.ord / 1000).toFixed(1)} t til fleksen på 10 %, ${(Z.conf / 1000).toFixed(1)} t inndras`);
   S.hold = [{sp:'snokrabbe', cls:0, kg:50000, gut:true, frozen:true}]; q.snoTq = 0; q.snokrabbe = 0; Z = K.snoLandQ(H27, q); t.ok(Z.tq === 0 && Z.ord === 50000, 'fryste klør går aldri på tilleggskvoten');
 
   // the landing: the clusters on pallets of a tonne (6 min a lift), the live crab pumped into tubs of 400 kg and lifted (5 min)

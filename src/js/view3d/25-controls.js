@@ -1,11 +1,13 @@
   // ---------- controls ----------
   const ptr = new Map(); let drag = null, pinch = null;
+  // the eye turned as by a drag of dx, dy pixels (a finger, the mouse; a controller's right stick, ui/10z-kontroll.js)
+  function camLook(dx, dy){ if (cam.helm){ const z = cam.zoom || 1; cam.hy = clamp(cam.hy - dx * 0.005 / z, -2.6, 2.6); cam.hp = clamp(cam.hp - dy * 0.004 / z, -0.6, 0.5); } else { cam.yaw -= dx * 0.006; cam.pitch = clamp(cam.pitch + dy * 0.004, 0.02, 1.4); } }
   canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); ptr.set(e.pointerId, {x:e.clientX, y:e.clientY}); if (ptr.size === 1) drag = {x:e.clientX, y:e.clientY}; else if (ptr.size === 2){ const [a, b] = [...ptr.values()]; pinch = {d:Math.hypot(a.x - b.x, a.y - b.y) || 1, dist:cam.dist, zoom:cam.zoom}; } });
   canvas.addEventListener('pointermove', e => {
     if (!ptr.has(e.pointerId)) return; ptr.set(e.pointerId, {x:e.clientX, y:e.clientY});
     if (ptr.size === 2 && pinch){ const [a, b] = [...ptr.values()], dd = Math.hypot(a.x - b.x, a.y - b.y) || 1; if (cam.helm) cam.zoom = clamp(pinch.zoom * dd / pinch.d, 1, 8); else cam.dist = clamp(pinch.dist * pinch.d / dd, cam.who != null ? 1.6 : 7, 8000); }
     // on the bridge a drag down looks down, as a drag to the right looks right (tilbakemelding #40)
-    else if (drag && ptr.size === 1){ const tx = (e.clientX - drag.x) * camTurnSign(e); if (cam.helm){ const z = cam.zoom || 1; cam.hy = clamp(cam.hy - tx * 0.005 / z, -2.6, 2.6); cam.hp = clamp(cam.hp - (e.clientY - drag.y) * 0.004 / z, -0.6, 0.5); } else { cam.yaw -= tx * 0.006; cam.pitch = clamp(cam.pitch + (e.clientY - drag.y) * 0.004, 0.02, 1.4); } drag = {x:e.clientX, y:e.clientY}; }
+    else if (drag && ptr.size === 1){ camLook((e.clientX - drag.x) * camTurnSign(e), e.clientY - drag.y); drag = {x:e.clientX, y:e.clientY}; }
   });
   const up = e => { ptr.delete(e.pointerId); if (ptr.size < 2) pinch = null; if (ptr.size === 1){ const [p] = [...ptr.values()]; drag = {x:p.x, y:p.y}; } else if (!ptr.size) drag = null; };
   canvas.addEventListener('pointerup', up);
@@ -267,7 +269,7 @@
     fishCam(){ cam.helm = false; cam.dist = 7; cam.pitch = 0.22; cam.yaw = -0.85; },
     // the cinema: on or off (the HUD is the page's: body.kino-clean)
     kino(on){ if (on !== undefined){ KINO.on = !!on; KINO.shot = null; } return KINO.on; }, intro:introStart, introOn:() => !!INTRO, get kinoShot(){ return KINO.shot ? KINO.shot.type : null; },
-    film(o){ FILM = o || null; return !!FILM; }, isHelm:() => cam.helm, setHelm(on){ const G = GEO(vtype()); cam.helm = !!on; cam.zoom = 1; cam.hy = 0; cam.hp = G.hp !== undefined ? G.hp : -0.07; cam.fov = G.fov || 55; },
+    film(o){ FILM = o || null; return !!FILM; }, look:(dx, dy) => camLook(dx * camTurnSign(null), dy), isHelm:() => cam.helm, setHelm(on){ const G = GEO(vtype()); cam.helm = !!on; cam.zoom = 1; cam.hy = 0; cam.hp = G.hp !== undefined ? G.hp : -0.07; cam.fov = G.fov || 55; },
     // (Ø3c: a terrain mesh's heights, forest and land cover worked out round the eye as buildTerrain does, timed, with a hash of what
     // came out, so a change in meshRows can be shown to give the same mesh)
     glMB:() => Math.round((GLMEM.b + GLMEM.t) / 1048576),

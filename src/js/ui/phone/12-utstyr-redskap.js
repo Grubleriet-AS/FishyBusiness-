@@ -48,9 +48,10 @@
     if (mode === 'butikk' && atKind('butikk')) h.splice(1, 0, shopTop('utstyrb'));
     // (the tiers of the knives, the gaff, the reels and the jig sets are in Fiskeutstyr; the haulers and the line setter are bought here and
     // their tiers there, OPP1 and OPP2)
-    const ORDER = ['linehaler', 'garnhaler', 'teinehaler', 'linesetter', 'garnrenne', 'jukse', 'drivanker', 'krabbekar'], keys = Object.keys(EQUIP).filter(k => !EQUIP[k].tiers && yardEq(k) === (mode === 'verft')).sort((a, c) => (ORDER.includes(a) ? ORDER.indexOf(a) : 99) - (ORDER.includes(c) ? ORDER.indexOf(c) : 99));
+    const ORDER = ['linehaler', 'garnhaler', 'teinehaler', 'linesetter', 'garnrenne', 'jukse', 'reservetral', 'reservedorer', 'drivanker', 'krabbekar'], keys = Object.keys(EQUIP).filter(k => !EQUIP[k].tiers && yardEq(k) === (mode === 'verft')).sort((a, c) => (ORDER.includes(a) ? ORDER.indexOf(a) : 99) - (ORDER.includes(c) ? ORDER.indexOf(c) : 99));
     const aboard = [], nofit = []; let tiersAboard = false;
     for (const k of keys){ const E = EQUIP[k];
+      if (E.fit && E.fit.trawl && !(VESSELS[S.boat.type] || {}).tral) continue;   // (steg 32a: a trawler's spares are not named to the other boats)
       if (!equipFits(k, S.boat.type)){ nofit.push(E.name[S.lang]); continue; }
       const have = E.multi ? S.equip[k] : S.equip[k] ? 1 : 0, max = E.multi ? BOAT.jukseMax : 1, fj = (S.jobs || []).filter(j => j.kind === 'fit' && j.k === k), fitting = fj.length > 0;
       // (Tony 06.11.2026: the card says when the fitting is done, not only that it is; the yard's queue has the bar)
@@ -194,7 +195,7 @@
     // buoys, bait and the crew's own upkeep
     const bk = Object.entries(baitOf(pg)).filter(e => e[1] > 0.05);
     h.push('<div class="ph-card" id="baitCard"><h4>' + L('Blåser og agn', 'Buoys and bait') + '</h4>' + kv(L('Blåsesett', 'Buoy sets'), pg.kits.n + (pg.kits.heavy ? ' (' + pg.kits.heavy + ' ' + L('med tung dregg', 'with heavy anchor') + ')' : '')) +
-      (bk.length ? bk.map(e => kv((BAITS[e[0]] ? baitDot(e[0]) + BAITS[e[0]][S.lang] : e[0]) + (potsAboard(pg) ? ' <small>' + L('til ', 'for ') + Math.min(potsAboard(pg), Math.floor(e[1] / potBaitKg(potK()) + 1e-9)) + L(' teiner', ' pots') + '</small>' : ''), fmt(e[1], 0) + ' kg')).join('') : kv(L('Agn', 'Bait'), L('ingen', 'none'))) +
+      (bk.length ? bk.map(e => kv((BAITS[e[0]] ? baitDot(e[0]) + BAITS[e[0]][S.lang] : e[0]) + (potsAboard(pg) ? ' <small>' + L('til ', 'for ') + Math.min(potsAboard(pg), Math.floor(e[1] / potBaitKg(potK()) + 1e-9)) + L(' teiner', ' pots') + '</small>' : '') + (lepAboard(pg) && LEP_AGN.includes(e[0]) ? ' <small>' + L('til ', 'for ') + Math.min(lepAboard(pg), Math.floor(e[1] / POTS.lep.agn + 1e-9)) + L(' leppefiskteiner', ' wrasse pots') + '</small>' : ''), fmt(e[1], 0) + ' kg')).join('') : kv(L('Agn', 'Bait'), L('ingen', 'none'))) +
       '<div class="ph-btncol">' + cbtn('careauto', '', L('Mannskapet vedlikeholder selv i havn: ', 'The crew does the upkeep in port: ') + (S.settings.careAuto === false ? L('av', 'off') : L('på', 'on')), true, 'alt') + '</div></div>');
     return h.join('');
   }
@@ -206,8 +207,8 @@
       const all = (S.sets || []).filter(s => s.vid === S.cur);
       if (!all.length) h.push('<div class="ph-card"><p class="ph-note">' + L('Ingen redskap i sjøen. Trykk «Sett ut» når båten ligger stille på feltet, eller legg setting inn i ruta.', 'No gear in the sea. Tap «Set» when the boat lies still on the grounds, or put the setting into the route.') + '</p></div>');
       for (const s of all){ const st = setState(s);
-        const bw = s.kind === 'line' ? s.baitW || {makrell:s.n} : s.kind === 'teine' ? {[s.bait || 'makrell']:s.n} : null;
-        h.push('<div class="ph-card' + (st === 'lost' || st === 'late' ? ' conflict' : '') + '"><h4>' + (s.kind === 'line' && LINE_KINDS[s.lk] ? LINE_KINDS[s.lk][S.lang] : GEAR[s.kind][S.lang]) + ', ' + s.n + ' ' + unitName(s.kind, s.n, s.lk) + '</h4>' +
+        const bw = s.kind === 'line' ? s.baitW || {makrell:s.n} : isLepSet(s) ? (s.bait ? {[s.bait]:s.n} : null) : s.kind === 'teine' ? {[s.bait || 'makrell']:s.n} : null;
+        h.push('<div class="ph-card' + (st === 'lost' || st === 'late' ? ' conflict' : '') + '"><h4>' + (s.kind === 'line' && LINE_KINDS[s.lk] ? LINE_KINDS[s.lk][S.lang] : isLepSet(s) ? L('Leppefiskteiner', 'Wrasse pots') : GEAR[s.kind][S.lang]) + ', ' + s.n + ' ' + unitName(s.kind, s.n, s.lk) + '</h4>' +
           (bw ? kv(L('Agn', 'Bait'), Object.keys(bw).filter(k => bw[k] > 0).sort((a, c) => bw[c] - bw[a]).map(k => baitDot(k) + (s.kind === 'line' && Object.keys(bw).length > 1 ? bw[k] + ' ' : '') + baitLc(k)).join(' · ')) : '') +
           kv(L('Satt', 'Set'), dayStr(s.tSet / 60) + ' ' + hm(s.tSet / 60)) + kv(L('Ståtid', 'Soak'), fmt((S.t - s.tSet) / 60, 0) + ' t (' + realDur(S.t - s.tSet) + L(' i ekte tid', ' real time') + ') · ' + L(SETST[st][0], SETST[st][1])) + kv(L('Posisjon', 'Position'), coordStr(setMid(s)) + ', ' + s.depth + ' m') +
           (s.kind === 'garn' ? kv(L('Maskevidde og stand', 'Mesh and condition'), netNo(s) + ' · ' + Math.round((s.cond || 1) * 100) + ' %') : '') + (s.heavy ? kv(L('Dregg', 'Anchor'), L('tung', 'heavy')) : '') +
@@ -265,9 +266,9 @@
       else h.push(itemCard({k:'pot', name:L('Krabbeteiner', 'Crab pots'), price:POTS.big.price, have:own('pot', pg.pots.big, 'teiner', 'pots'), body:'<p class="ic-have">' + KC_WHERE() + '</p>' + roomTxt(room('teine'), 'teiner', 'pots'),
         btns:buy('pot', 'big', 20, potsN, POTS.big.price)}));
       // (S5, Jonas 03.12.2026: «Egen leppefiskteine») the small wrasse pots, hauled by hand, for the summer's wrasse (not the ocean vessels)
-      if (lepCap()) h.push(itemCard({k:'pot', id:'ic-potlep', ic:'potlep', fx:L('Leppefisk · trekkes for hånd · høyst ' + lepCap() + ' på denne båten', 'Wrasse · hauled by hand · at most ' + lepCap() + ' on this boat'), name:L('Leppefiskteiner', 'Wrasse pots'), price:POTS.lep.price, have:own('pot', lepAboard(pg), 'leppefiskteiner', 'wrasse pots'),
-        body:'<p class="ic-have">' + L('Små teiner for leppefisk, trekkes for hånd uten agn. Fisket er åpent fra midten av juli til 20. oktober, og leppefisken selges levende per stykk til oppdrett.', 'Small pots for wrasse, hauled by hand without bait. The fishery is open from mid July to 20 October, and the wrasse is sold alive by the piece to the fish farms.') + '</p><p class="ic-have">' + L('Plass til ' + lepRoom() + ' til', 'Room for ' + lepRoom() + ' more') + '</p>',
-        btns:buy('pot', 'lep', 50, n => n + ' ' + L(n === 1 ? 'leppefiskteine' : 'leppefiskteiner', n === 1 ? 'wrasse pot' : 'wrasse pots'), POTS.lep.price)}));
+      if (lepCap()) h.push(itemCard({k:'pot', id:'ic-potlep', ic:'potlep', pic:'potlep', fx:L('Leppefisk · trekkes for hånd · høyst ' + lepCap() + ' på denne båten, ' + lepDeck() + ' på dekk om gangen', 'Wrasse · hauled by hand · at most ' + lepCap() + ' on this boat, ' + lepDeck() + ' on deck at a time'), name:L('Leppefiskteiner', 'Wrasse pots'), price:POTS.lep.price, have:own('pot', lepAboard(pg), 'leppefiskteiner', 'wrasse pots'),
+        body:'<p class="ic-have">' + L('Lette, firkantede nettingteiner for leppefisk. De settes i lenker på høyst ' + LEP_LENKE + ' på grunt vann og egnes med krabbe eller reke. Fisket er åpent fra midten av juli til 20. oktober, og leppefisken selges levende per stykk til oppdrett.', 'Light, square netting pots for wrasse. They are set in strings of at most ' + LEP_LENKE + ' in shallow water and baited with crab or shrimp. The fishery is open from mid July to 20 October, and the wrasse is sold alive by the piece to the fish farms.') + '</p><p class="ic-have">' + L('Plass til ' + lepRoom() + ' til', 'Room for ' + lepRoom() + ' more') + '</p>',
+        btns:buy('pot', 'lep', LEP_LENKE, n => n + ' ' + L(n === 1 ? 'leppefiskteine' : 'leppefiskteiner', n === 1 ? 'wrasse pot' : 'wrasse pots'), POTS.lep.price)}));
       // bait is sold at the fish plant, not here (docs/handelssteder.md; buyGear refuses it at the shop)
       h.push(itemCard({k:'kit', name:L('Blåsesett: staur, blåse og dregg', 'Buoy set: pole, buoy and anchor'), price:GPRICE.kit, anchor:L('tung dregg ', 'heavy anchor ') + kr(GPRICE.heavy), have:own('kit', pg.kits.n, 'sett', 'sets'),
         btns:buy('kit', 0, 1, () => L('Blåsesett', 'Buoy set'), GPRICE.kit) + (pg.kits.heavy < pg.kits.n ? buy('heavy', 0, 1, () => L('Tung dregg', 'Heavy anchor'), GPRICE.heavy) : ''), note:L('Agn selges på fiskemottaket.', 'Bait is sold at the fish plant.')}));

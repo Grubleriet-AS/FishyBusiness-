@@ -20,6 +20,7 @@ const LOOK_HAIR = [['short', 'Kort', 'Short'], ['side', 'Sidestilt', 'Side-swept
 const LOOK_BEARD = [['none', 'Glattbarbert', 'Clean-shaven'], ['stache', 'Bart', 'Moustache'], ['goat', 'Hakeskjegg', 'Goatee'], ['short', 'Kortskjegg', 'Short beard'], ['full', 'Fullskjegg', 'Full beard'], ['mutton', 'Kinnskjegg', 'Mutton chops']];
 const LOOK_HAT = [['none', 'Ingen', 'None', null], ['skippercap', 'Skipperlue', "Skipper's cap", 'skippercap'], ['beanie', 'Strikkelue', 'Knitted cap', 'beanie'], ['bobble', 'Toppluen', 'Bobble hat', 'hat_bobble'],
   ['bucket', 'Sydvest', 'Sou’wester', 'hat_bucket'], ['flat', 'Fiskerlue', "Fisherman's cap", 'hat_flat'], ['ball', 'Fiskercaps', 'Ball cap', 'hat_ball'], ['hardhat', 'Hjelm', 'Hard hat', 'hardhat']];
+const LOOK_NISSE = ['nisse', 'Nisselue', 'Santa hat', 'hat_nisse'];   // Christmas's (05c-air.js julaLook; the part is made in view3d/12-skiff.js): not in the wardrobe
 const LOOK_TOP = [['jacket', 'Arbeidsjakke', 'Work jacket', 'torso', 'jacketF'], ['sweater', 'Ullgenser', 'Wool sweater', 'sweater', 'sweaterF'], ['oilskin', 'Oljehyre', 'Oilskin', 'oilskin', 'oilskinF'],
   ['parka', 'Parka', 'Parka', 'parka', 'parkaF'], ['fleece', 'Fleece', 'Fleece', 'fleece', 'fleeceF']];
 const LOOK_SHOE = [['boot', 'Gummistøvel', 'Rubber boots', 'boot'], ['shoe', 'Ankelstøvel', 'Ankle boots', 'shoe'], ['sneaker', 'Seilersko', 'Deck shoes', 'sneaker']];
@@ -34,7 +35,7 @@ function lookClean(l){
   const d = lookDefault(); if (!l || typeof l !== 'object') return d;
   const has = (L, k, f) => L.some(x => x[0] === k) ? k : f;
   return {b:l.b === 'f' ? 'f' : 'm', s:lookClampI(l.s, LOOK_SKIN.length, d.s), hs:has(LOOK_HAIR, l.hs, d.hs), hc:lookClampI(l.hc, LOOK_HAIR_C.length, d.hc), bd:l.b === 'f' ? 'none' : has(LOOK_BEARD, l.bd, 'none'),
-    ht:has(LOOK_HAT, l.ht, 'none'), hk:l.hk == null ? null : lookClampI(l.hk, LOOK_COL.length, null), tp:has(LOOK_TOP, l.tp, d.tp), tk:lookClampI(l.tk, LOOK_COL.length, d.tk), lg:lookClampI(l.lg, LOOK_COL.length, d.lg),
+    ht:l.ht === 'nisse' ? 'nisse' : has(LOOK_HAT, l.ht, 'none'), hk:l.hk == null ? null : lookClampI(l.hk, LOOK_COL.length, null), tp:has(LOOK_TOP, l.tp, d.tp), tk:lookClampI(l.tk, LOOK_COL.length, d.tk), lg:lookClampI(l.lg, LOOK_COL.length, d.lg),
     sh:has(LOOK_SHOE, l.sh, d.sh), sc:lookClampI(l.sc, LOOK_COL.length, d.sc)};
 }
 const lookKey = l => [l.b, l.s, l.hs, l.hc, l.bd, l.ht, l.hk == null ? '-' : l.hk, l.tp, l.tk, l.lg, l.sh, l.sc].join('.');
@@ -44,7 +45,7 @@ const lookKey = l => [l.b, l.s, l.hs, l.hc, l.bd, l.ht, l.hk == null ? '-' : l.h
 const LOOK_KITS = {};
 function lookKit(l){
   l = lookClean(l); const key = lookKey(l); if (LOOK_KITS[key]) return LOOK_KITS[key];
-  const hat = lookNames(LOOK_HAT, l.ht), top = lookNames(LOOK_TOP, l.tp), shoe = lookNames(LOOK_SHOE, l.sh), f = l.b === 'f';
+  const hat = l.ht === 'nisse' ? LOOK_NISSE : lookNames(LOOK_HAT, l.ht), top = lookNames(LOOK_TOP, l.tp), shoe = lookNames(LOOK_SHOE, l.sh), f = l.b === 'f';
   let hs = l.hs; if (hs !== 'none' && l.ht === 'bucket' && (hs === 'bun' || hs === 'pony' || hs === 'braid')) hs = 'mid';
   const under = hat[3] != null;
   const hair = hs === 'none' ? null : hs === 'ring' ? 'hair_ring' : 'hair_' + hs + (under ? '_h' : '');

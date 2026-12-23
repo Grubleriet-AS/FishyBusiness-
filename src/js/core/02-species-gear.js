@@ -178,7 +178,16 @@ const SPECIES = {
   // grønngylt, the notes' kr a kilo by month in 2025 for boats under 28 m (fiske-arter.json meta krm) times 1.0765 (16.8 kr a piece at 45 g,
   // against the year's 346.5 kr a kilo at 52 g), 373 outside the season; the floors the season's lowest month. tail: after the anglerfish
   leppefisk:{no:'Leppefisk', en:'Wrasse', shell:true, stk:'lstk', stkK:0.25, live:true, whole:true, tail:true, stkSale:true, k:1, base:0.6, prod:0.5, dep:[8, 0.9, 0.4, 0.15], area:'lep', av:[1,1,1,1,1,1,1,1,1,1,1,1],
-    pm:[373,373,373,373,373,373,364.8,372.5,396.3,357.3,373,373], sig:0.05, size:[0.052, 0.3], minKg:0, uh:1, cls:[[0, 357.3, 'Grønngylt'], [0, 670.6, 'Bergnebb'], [0, 144.1, 'Berggylt']], ref:0, nomod:true}
+    pm:[373,373,373,373,373,373,364.8,372.5,396.3,357.3,373,373], sig:0.05, size:[0.052, 0.3], minKg:0, uh:1, cls:[[0, 357.3, 'Grønngylt'], [0, 670.6, 'Bergnebb'], [0, 144.1, 'Berggylt']], ref:0, nomod:true},
+  // (steg 32a, 23.12.2026; Jonas 11.11.2026, V4 A: a species of its own; docs/planer/havsteget-h4-tral.md) the beaked redfish (snabeluer,
+  // Sebastes mentella) of the shelf edge at 350-600 m, the cod trawlers' only (lic, the permit's own quota HAVVES in 03d-quota.js; where
+  // and when it may be fished: trlSna, 10f-trawl.js). npc: not the coast boat's, so not in SP, the Fish guide, the heat map, the
+  // records or the orders; no density of its own (base 0): the trawl's table says how much of it stands where (TRW_T, 10f-trawl.js).
+  // Its catch comes off the common stock as the cod's. pm: the notes' kr/kg round weight by month for 2025 from trawlers of 28 m and over
+  // (Fiskeridirektoratet, fangstdata 2025, NLOD: Fangstverdi over Rundvekt; 46 000 t, all of it frozen); the floor the lowest month's. uh:
+  // round weight over product weight there (1.51-1.54, Japanese cut). size: the game's (HI gives 30-45 cm; no weight in the notes)
+  snabeluer:{no:'Snabeluer', en:'Beaked redfish', npc:true, lic:'tral', tail:true, k:1, base:0, prod:1, dep:[450, 0.5], av:[1,1,1,1,1,1,1,1,1,1,1,1],
+    pm:[18.8,18.3,16.4,16.1,15.9,16.2,16.8,15.6,16.2,17.9,18.1,20.3], sig:0.03, size:[0.6, 0.3], minKg:0.26, uh:1.53, cls:[[0, 15.6, 'Snabeluer']], ref:0, nomod:true}
 };
 // pmF (cod, haddock, saithe): the price of fish frozen at sea, by month, from the landing notes for 2025 from vessels of 28 m and over
 // (Fiskeridirektoratet, fangstdata 2025, NLOD; kroner a kilo round weight, the frozen lots only; November and December filled between
@@ -199,7 +208,7 @@ const SP = Object.keys(SPECIES).filter(sp => !SPECIES[sp].shell && !SPECIES[sp].
 // none. Saithe with purse seine (nr. 20 c) is not the player's gear. King crab (13 cm in the quota area east of 26° E) is fished in the
 // game only west of it (03e-rules.js kc2), where there is none; the snow crab has SNOC.minCW (10d-snokrabbe.js); the ocean fleet's
 // herring and mackerel (npc) keep their minKg. Inside the baselines is within 4 nm (blNm is 0 there).
-const MIN47 = {torsk:{n:44, s:40, n4:55}, hyse:{n:40, s:32}, sei:{n:45, s:40}, uer:{n:30, s:30, i12:32}, kveite:{n:84, s:84, kg:7.2}, blakveite:{n:45, s:45}, breiflabb:{n:60, s:60}};   // (breiflabb, steg 192: § 47 nr. 2, 60 cm with nets)
+const MIN47 = {torsk:{n:44, s:40, n4:55}, hyse:{n:40, s:32}, sei:{n:45, s:40}, uer:{n:30, s:30, i12:32}, snabeluer:{n:30, s:30, i12:32}, kveite:{n:84, s:84, kg:7.2}, blakveite:{n:45, s:45}, breiflabb:{n:60, s:60}};   // (breiflabb, steg 192: § 47 nr. 2, 60 cm with nets)
 // length to weight, W in kg for L in cm: W = a L^b g with the species' lw, or LW0, the model's curve for the rest (0.0068 L^3.1 g, Fulton's
 // condition about 0.9-1.0 at 40-55 cm). netLen in 10-gear.js is LW0's inverse, so for every species without an lw of its own the length
 // the nets select by and the length the rule measures are the same (the Greenland halibut's nets still go by LW0, as before). The species' own curves from HI or FishBase were not reachable from the session that set this (backloggen)
@@ -460,7 +469,7 @@ const VESSELS = {
     desc:{no:'Linebåt med egnemaskin som setter og trekker 40 000 kroker i døgnet, og fryser fisken om bord. Krever konsesjon for konvensjonelle havfiskefartøy.', en:'Longliner with a baiting machine that sets and hauls 40,000 hooks a day and freezes the catch aboard. Needs a licence for conventional ocean vessels.'}},
   bunntral:{name:{no:'Frysetråler 60 m med akterslipp', en:'60 m freezer trawler with a stern ramp'}, len:60.3, beam:12.5, draft:5.1, air:24.3, thrusters:2, disp:2200, holdCap:800000, iceCap:0, fuelCap:700000, hp:8000, engine:{no:'8 000 hk diesel', en:'8,000 hp diesel'},
     vmax:15, vcruise:12, accel:0.8, turnR:400, planing:false, outboard:false, diesel:true, risk:[7, 10, 26, 33], sea:0.03, crewMax:25, berths:30, tubCap:3000, land:'tub', std:['plotter', 'vhf', 'ais', 'chirp', 'sonar'],
-    rigs:[], jukseMax:0, gearMax:{garn:0, stamp:0, teine:4}, svcH:800, svcCost:900000, svcJobH:120, mottak:['Trål'], cls:'hav', price:150000000, priceNew:500000000, year:2004, lock:true,
+    bt:1650, tral:true, rigs:[], jukseMax:0, gearMax:{garn:0, stamp:0, teine:4}, svcH:800, svcCost:900000, svcJobH:120, mottak:['Trål'], cls:'hav', price:150000000, priceNew:500000000, year:2004, lock:true,
     crew:{key:['skipper', 'styrmann', '2. styrmann', 'maskinsjef', '2. maskinist', 'elektriker', 'kokk', 'stuert', 'fabrikksjef'], teams:[{role:'dekk', n:4}, {role:'fabrikk', n:6}, {role:'fabrikk', n:6}], rot:2},
     hullMat:'stål', hold:{kind:'frys', m3:1400}, deckCargo:60000, iceMaker:0, gutMachine:4000, lph:900, cabins:15, fac:{house:'hus', shelter:true, galley:'bysse', wc:true, dry:true, mess:true}, stations:{table:6, hauler:2}, crane:5,
     desc:{no:'Bunntråler for torsk, hyse, sei og uer, med fabrikk og fryselager. Krever torsketrålkonsesjon.', en:'Bottom trawler for cod, haddock, saithe and redfish, with a factory and a freezer hold. Needs a cod trawl licence.'}},
@@ -526,6 +535,10 @@ const EQUIP = {
   // alone with the plan: «Drivanker?»). It holds her bow to the wind and takes most of the wind's drift off her (lieDrift, LIE.drogue),
   // so a drift over the ground lasts longer and she is run back up less often; the current takes her as before (the drogue goes with
   // the water). Start price for a small boat's drogue; bought and rigged at the tackle shop like the electronics
+  // for a trawler (steg 32a, H4a): a spare trawl and spare doors, used up when the one in the sea is torn or a door is bent (TRW.bot in 10f-trawl.js: a
+  // mending of eight hours is then an hour and a half). The prices are assumed: no Norwegian list price was found
+  reservetral:{price:480000, fit:{trawl:true}, name:{no:'Reservetrål', en:'Spare trawl'}, desc:{no:'En hel bunntrål klar på trommelen. Revner trålen på bunnen, settes den på på halvannen time. Uten bruker mannskapet åtte timer på å bøte.', en:'A complete bottom trawl ready on the net drum. If the trawl is torn on the bottom, it is rigged in an hour and a half. Without it the crew spends eight hours mending.'}},
+  reservedorer:{price:620000, fit:{trawl:true}, name:{no:'Reservedører', en:'Spare trawl doors'}, desc:{no:'Et par tråldører til, stuet på dekk. Bøyes en dør mot bunnen, byttes den på tre kvarter. Uten tar det fem timer å rette den.', en:'One more pair of trawl doors, stowed on deck. If a door is bent on the bottom, it is changed in three quarters of an hour. Without them it takes five hours to straighten it.'}},
   drivanker:{price:1890, fit:{coast:true}, name:{no:'Drivanker', en:'Drift anchor'}, desc:{no:'En seilduksskjerm på line fra baugen mens du jukser. Båten ligger med baugen mot vinden og driver mye saktere, så hver drift over feltet varer lenger.', en:'A canvas cone on a line from the bow while you jig. The boat lies bow to the wind and drifts much slower, so each drift over the ground lasts longer.'}},
   // a tank of running sea water for king crab (the price is an estimate): without it a crab lives about a day in the hold, and a dead
   // one is worth nothing (05-vessels.js, sell)
@@ -581,8 +594,9 @@ const EQUIP = {
 // whether an item fits a vessel type: by length, and outboards only on boats with an outboard; the tiered knives and gaff not on the
 // ocean fleet (coast: their factories and machines have their own numbers); the reels' tiers only where she takes four reels or more (jig);
 // a tier where the item it is a tier of fits (of); what belongs to one kind of fishing only where the boat can be rigged for it (rig: the
-// pot hauler and the crab tank where rigs has teiner, OB1; a vessel with an empty rigs, the trawlers and seiners, as before)
-function equipFits(k, type){ const E = EQUIP[k], f = E && E.fit, V = VESSELS[type]; if (E && E.of && !equipFits(E.of, type)) return false; if (!f || !V) return !!V; return !(f.minLen && V.len < f.minLen) && !(f.maxLen && V.len > f.maxLen) && !(f.outboard && !V.outboard) && !(f.house && V.fac.house === 'open') && !(f.coast && V.cls === 'hav') && !(f.jig && !((V.jukseMax || 0) >= f.jig)) && !(f.rig && V.rigs && V.rigs.length && !V.rigs.includes(f.rig)); }
+// pot hauler and the crab tank where rigs has teiner, OB1; a vessel with an empty rigs, the trawlers and seiners, as before); the
+// spares of a trawl only on a boat that can trawl (trawl: VESSELS.tral)
+function equipFits(k, type){ const E = EQUIP[k], f = E && E.fit, V = VESSELS[type]; if (E && E.of && !equipFits(E.of, type)) return false; if (!f || !V) return !!V; return !(f.minLen && V.len < f.minLen) && !(f.maxLen && V.len > f.maxLen) && !(f.outboard && !V.outboard) && !(f.trawl && !V.tral) && !(f.house && V.fac.house === 'open') && !(f.coast && V.cls === 'hav') && !(f.jig && !((V.jukseMax || 0) >= f.jig)) && !(f.rig && V.rigs && V.rigs.length && !V.rigs.includes(f.rig)); }
 // ---- the upgrades in tiers (OPP1 of docs/planer/oppgraderinger.md, 07.11.2026)
 // The rule (prinsipp 1; Jonas 07.11.2026: «jeg mener ikke vi skal ha en renters rente-effekt på oppgraderingene. Om det står 10% økning
 // feks, så betyr det at økningen er 10% opp fra grunnnivået»): every tier's per cent is of the base level, and the shares add up, never

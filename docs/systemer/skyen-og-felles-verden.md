@@ -761,6 +761,10 @@ Jonas 07.12.2026: avtalene skal ligge «i fiskar-appen eller hos de forskjellige
 
 ## Fiskarlag 2: lagets uke og topplista for lag (FL4, steg 201, 07.12.2026)
 
+**Romjulskampen (steg 273, 22.12.2026).** Jonas ba oss gå videre med julekampanjen. Fra 28.12.2026 kl. 06 til 3.1.2027 kl. 20 norsk tid viser «Lagets uke» hvor mange poeng som mangler til 200. Da får kortet en vinterhavn ut laguka. Landingspoeng og gavepoeng teller som for ukas vanlige trinn. De ordinære trinnene på 300, 800 og 1 500 poeng, kravet til eget bidrag, utbetalinger, liga og toppliste er uendret.
+
+`julKamp` i `core/03t-tilbud.js` bruker serverens åpne laguke 51, start, slutt og klokke fra `lag2_avtale_get`. Klokka går videre med alderen på svaret. Ved ny tegning viser `julekort` i `ui/10x-lag.js` bare motivet for laget og kontoen svaret ble hentet for. Det finnes ingen ny varig premie, lagring eller serverjobb. Kalenderen slutter før laguka. Se `tests/lag2uke.py` og `tests/unit/romjul273.test.mjs`.
+
 Planen: `docs/planer/fiskarlag-2.md` (FL4). Uka er den samme som avtalenes (mandag 06:00 til søndag 20:00 norsk tid, `lag2_w`).
 
 - **Poengene** (`LAG_UKE` og `lagPoeng` i `core/09r-lag.js`; serveren har samme regel i `lag2_uke_pts`, og `tests/unit/lag.test.mjs` leser migreringen og holder dem sammen): hvert medlem gir laget 1 poeng for hver prosent av fem fulle lasterom hun leverer i uka, høyst 100, hvor som helst på kysten. Ett fullt lasterom er 20 poeng i en trebåt og i en tråler. Den som ikke har levert, gir 0, så ingen trekker laget ned.

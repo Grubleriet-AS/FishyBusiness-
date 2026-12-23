@@ -801,6 +801,7 @@ function renderDyn(){
   if (typeof SHARE !== 'undefined') g.push(SHARE.svg(u));
   if (typeof MOBUI !== 'undefined') g.push(MOBUI.svg(u, bp));   // man overboard: the MOB mark, the line to it, the lifebuoy and the person (ui/10s-mob.js, Ø11.6)
   if (typeof PTOW !== 'undefined') g.push(PTOW.svg(u));   // players who need a tow (ui/10o-ptow.js)   // catch marks shared with you (ui/10l-share.js)   // friends whose game is closed, where they were last (ui/10k-friends.js)
+  g.push(JULUI.svg(u));   // Santa's parcels in the sea (ui/06d-season-folk.js, steg 296)
   // the company's other boats, each a smaller boat mark with her name where she lies (Discord 10.12.2026: «Har kjøpt en båt nr 2, er det
   // meningen at man ikke ser den andre båten på kartet?»; tilbakemelding #1100); the one you follow is drawn below
   if (S.fleet && S.fleet.length > 1) for (const v of S.fleet){
@@ -809,6 +810,8 @@ function renderDyn(){
     g.push('<g transform="translate(' + q.x + ' ' + q.y + ') rotate(' + d2.toFixed(1) + ')"><path d="M0,' + (-s2) + ' L' + (0.62 * s2) + ',' + s2 + ' L0,' + (0.5 * s2) + ' L' + (-0.62 * s2) + ',' + s2 + ' Z" class="boat own2" stroke-width="' + (1.2 * u) + '"/></g>');
     g.push(txt({x:q.x + 9 * u, y:q.y - 7 * u}, pinEsc(vget(v, 'boatName') || ''), 'lbl-ais own2', 11 * u, 'stroke-width="' + (3 * u) + '"'));
   }
+  // the trawl's tow under way (ui/03i-trawl.js)
+  if (b.slep) g.push(trwSvg(u));
   // gear being drawn out
   if (SETM) g.push(setSvg(u));
   // boat
@@ -893,7 +896,7 @@ function ptrUp(e){
   if (tap && typeof PLANMAP !== 'undefined' && PLANMAP.isOn()){ PLANMAP.tap(toMap(e.clientX, e.clientY), 16 / view.px); if (ptrs.size === 0) drag = null; return; }   // plan mode: every tap sets or moves the plan's ring (ui/03g-planmap.js)
   if (tap && drag.pin && e.timeStamp - drag.t0 >= PIN_HOLD){ pinAdd(toMap(e.clientX, e.clientY)); if (ptrs.size === 0) drag = null; return; }
   if (tap && SETM){ setAim(toMap(e.clientX, e.clientY)); if (ptrs.size === 0) drag = null; return; }
-  if (tap){ const mp = toMap(e.clientX, e.clientY), rr = 16 / view.px; const ph = (S.pins || []).find(q => dist(q, mp) < rr && !(q.until && q.until <= S.t)); if (ph){ pinOpen(ph.id); return; } if (typeof SHARE !== 'undefined' && SHARE.tap(mp, rr)) return; if (typeof PTOW !== 'undefined' && PTOW.tap(mp, rr)) return; const gh = gearHit(mp, rr * 0.8); if (gh){ gearTap(gh); renderDyn(); return; } let hit = null, bd = 1e9; for (const n of AISNOW){ const d = dist(n.p, mp); if (d < rr && d < bd){ bd = d; hit = n; } } if (hit && (hit.st === 'port' || hit.v === 0) && PORTS.some(q => dist(q.p, mp) < rr * 1.6)) hit = null; if (hit){ AISSEL = hit.id; renderDyn(); renderAisCard(); return; } const og = otherGearHit(mp, rr * 0.8); if (og){ otherGearCard(og); return; } tapName(mp, rr); addWaypoint(mp); }
+  if (tap){ const mp = toMap(e.clientX, e.clientY), rr = 16 / view.px; const ph = (S.pins || []).find(q => dist(q, mp) < rr && !(q.until && q.until <= S.t)); if (ph){ pinOpen(ph.id); return; } if (typeof SHARE !== 'undefined' && SHARE.tap(mp, rr)) return; if (typeof PTOW !== 'undefined' && PTOW.tap(mp, rr)) return; const gh = gearHit(mp, rr * 0.8); if (gh){ gearTap(gh); renderDyn(); return; } const jp = JULUI.tap(mp, rr); let hit = null, bd = jp ? dist(jp, mp) : 1e9; for (const n of AISNOW){ const d = dist(n.p, mp); if (d < rr && d < bd){ bd = d; hit = n; } } if (hit && (hit.st === 'port' || hit.v === 0) && PORTS.some(q => dist(q.p, mp) < rr * 1.6)) hit = null; if (hit){ AISSEL = hit.id; renderDyn(); renderAisCard(); return; } const og = !jp && otherGearHit(mp, rr * 0.8); if (og){ otherGearCard(og); return; } if (!jp) tapName(mp, rr); addWaypoint(jp ? {x:jp.x, y:jp.y} : mp, !!jp); }
   if (ptrs.size === 0) drag = null;
   else { const [p] = [...ptrs.values()]; drag = {sx:p.x, sy:p.y, cx:view.cx, cy:view.cy, moved:true}; }
 }
@@ -926,10 +929,11 @@ function portByLabel(pt){
   for (const p of PORTS){ const nm = portLabel(p); if (pt.x >= p.p.x + 8 * u && pt.x <= p.p.x + 10 * u + nm.length * 7.5 * u && pt.y >= p.p.y - 9 * u && pt.y <= p.p.y + 6 * u) return p; }
   return null;
 }
-function addWaypoint(pt){
+// (exact: the point itself, never a harbour near it on a chart far out: Santa's parcels, steg 296)
+function addWaypoint(pt, exact){
   const b = S.boat;
   if (!tutAllow('waypoint')) return;
-  if (LEIA_ARM){ leiaTo(pt); return; }
+  if (LEIA_ARM){ if (exact && 22 / view.px > 3.5){ view.z *= 22 / view.px / 3.5; view.cx = pt.x; view.cy = pt.y; applyView(); scheduleStatic(); } leiaTo(pt); return; }   // (Autonav takes a harbour within 22 px: near enough in, none is, for a parcel lies 4 km from them all)
   if (!['port', 'idle'].includes(b.status) && !(b.status === 'fishing' && !S.plan)){ toast(t('cant_plan')); return; }   // (fishing with no plan: the route for after it can be drawn, Discord 12.12.2026)
   if (S.draft.length && S.draft[S.draft.length - 1].port){ toast(t('ends_port')); return; }
   const r = 22 / view.px; let near = null, bd = 1e9;
@@ -943,8 +947,9 @@ function addWaypoint(pt){
   if (view.z >= 2 && !tutOn() && !near){ const B = havnTapNear(pt, r); if (B) near = B; }
   // Father's naust: a route can end there (you sail to it; 07c-naust.js naustTarget), not in «Første tur», whose way in goes to the
   // plant's quay (tilbakemelding #439: where the plant is the home harbour, a tap by the naust ended the first landing at the naust)
-  const nt = tutOn() ? null : naustTarget(pt, r), atN = b.status === 'port' && berthKind(b) === 'naust';
-  if (!near && !nt) near = portByLabel(pt);
+  if (exact) near = sillR = null;
+  const nt = tutOn() || exact ? null : naustTarget(pt, r), atN = b.status === 'port' && berthKind(b) === 'naust';
+  if (!near && !nt && !exact) near = portByLabel(pt);
   // (an ocean vessel is not sent to a place that does not take her, by its quay or by the way in, 06b-coastports.js placeWhy: a
   // point of the route set by hand on the place is refused with the reason, as Autonav's tap is, ui/03b-route.js leiaTo. Before
   // 28.11.2026 only Autonav's tap asked, and a route drawn by hand ended at any quay)

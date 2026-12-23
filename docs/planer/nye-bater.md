@@ -67,3 +67,9 @@ Mannskapet fulgt gjennom arbeidet, bilder fra start til slutt (`tests/ombord.py`
 Ingen står i utstyret, utenfor dekket eller med en lem gjennom båten i noen av bildene. `tests/crewclip.py` prøver dem på alle arbeids- og pauseplasser: ingen lem går gjennom vegg, rekke eller utstyr på de tre.
 
 Bildene viste to feil som er rettet. En bildepause over 0,1 s ga en sky av baugsprut mens båten lå stille (`hullMove` i `16-motion.js`; på testmaskinen i hvert bilde, og etter regnestykket også hos en spiller når spillet har hengt). Og ble båten spurt om før modellen var hentet, sto redskapen på reserveskrogets plasser (`docs/systemer/baater.md`, «En ny båttype går ut i to slipp»). Baugspruten voktes av `tests/heng3d.py` (kjørt gjennom `updateBoat`: ett bilde i sekundet, 30 bilder i sekundet og 6 m motsjø).
+
+## Status (22.12.2026)
+
+- **Del 1 er flettet** (PR #932, 285da19a) og ligger på testadressen: båtene ses på verftet og i 3D, og kan ikke kjøpes.
+- **Codex' kontroll:** lagringen ved tilbakerulling (rettet med to slipp), en test for baugspruten (`tests/heng3d.py`), og måling på en vanlig telefon før levering. Det siste sto igjen som et nei. Jonas overstyrte det: «Drit i målingen, det går sikkert fint». Båtene er altså **ikke målt på en ekte telefon**.
+- **Del 2, salget,** står i `docs/planer/start/272.md`.

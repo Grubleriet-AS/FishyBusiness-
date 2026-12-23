@@ -102,6 +102,7 @@
       if (gable) m.house(x, base, z, w, l, H, ry, wall, roof, pitch, cap); else m.box(x, base, z, w, H, l, wall, ry, roof);
       if (ty === 11){ const e = l / 2 - Math.min(3, l / 4); m.box(x + ca * e, base, z + sa * e, Math.min(4, w * 0.5), H + 6, Math.min(4, w * 0.5), wall, ry); m.spire(x + ca * e, base + H + 6, z + sa * e, Math.min(2.2, w * 0.28), 9, roof); }
       if (ty === 11) (c.kirke = c.kirke || []).push([x, base + H + 8, z]);   // (its bells: julaKirke)
+      if (jul) (c.tak = c.tak || []).push(x, base + H + (gable ? Math.min(w * pitch, cap) : 0), z, ca, sa, l, w, gable && ty !== 11 && ty !== 13 && w > 3.5 && l > 4 ? 1 : 0);   // (the roofs, for the nisse to hide on: julaTak, 22-docks-air.js)
       const lit = light && hash(i * 13 + 5) < light;
       if (!detail){ if (lit) L.push(x, base + Math.min(H, 9) * 0.55, z); continue; }
       // ---- details: chimney, windows, doors (only close to the boat)

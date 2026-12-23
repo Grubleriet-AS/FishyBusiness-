@@ -357,8 +357,9 @@
   const ownPerson = (kind, i) => { const l = seaLook(kind === 'crew' ? lookCrew(i) : lookLead(), kind === 'skip'); if (!l) return null; const key = 'o|' + kind + '|' + lookSig(l); return PV[key] || personMesh(kind, l, key); };
   // a boat of another player: her skipper's and crew's looks as she sent them (lk, ck); the local boats' from a look made from the id
   const npcPerson = (kind, n, i) => {
-    if (n.lk){ const code = kind === 'crew' ? String(n.ck || '').split(';')[i || 0] : n.lk, key = 'p|' + kind + '|' + code, look = !PV[key] && lookFromKey(code); if (PV[key]) return PV[key]; if (look) return personMesh(kind, look, key); }
-    const h = lookHash(String(n.id)) % 12, key = 'n|' + kind + '|' + h; return PV[key] || personMesh(kind, lookFromSeed('npc' + kind + h, kind === 'crew' && h % 5 === 0 ? 'f' : 'm', 24 + (h * 5) % 40, 'sea'), key);
+    const J = julaOn() && (S.settings || {}).jlue !== false ? 'j' : '';   // (in Christmas they wear the red hat, meshes of their own: julaHatt, 12-skiff.js)
+    if (n.lk){ const code = kind === 'crew' ? String(n.ck || '').split(';')[i || 0] : n.lk, key = 'p' + J + '|' + kind + '|' + code, look = !PV[key] && lookFromKey(code); if (PV[key]) return PV[key]; if (look) return personMesh(kind, julaHatt(look), key); }
+    const h = lookHash(String(n.id)) % 12, key = 'n' + J + '|' + kind + '|' + h; return PV[key] || personMesh(kind, julaHatt(lookFromSeed('npc' + kind + h, kind === 'crew' && h % 5 === 0 ? 'f' : 'm', 24 + (h * 5) % 40, 'sea')), key);
   };
   function people(){
     if (PERS) return PERS; const mk = (hands, suit, kit) => { const b = VB(); b.lod = 0.6; personVB(b, 0, 0, 0, false, hands, suit, kit); return {pb:buf(asF32(b.p)), nb:buf(asF32(b.n)), cb:buf(asF32(b.c)), n:b.p.length / 3}; };
