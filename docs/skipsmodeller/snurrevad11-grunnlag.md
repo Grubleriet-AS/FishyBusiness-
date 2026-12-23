@@ -90,8 +90,8 @@ Båter under 12 m kan ha én hvit rundtlysende i stedet for topplanterne og akte
 | 8 | Bildene i spillet: skygge i trekanter rundt klysset på innsida av skansen, sett fra rattet, og skroget så mørkere ut enn på bildene | Plata delt fint også på innsida og ved hjørnene av luka (`ease_plates`), og skroget ett hakk lysere |
 | 9 | Bildene i spillet: skarpe, mørke kiler i skivene på tromlene (også sett av Gemini) | Skivene delt i ringer, på begge båtene |
 | 10 | Gemini savnet et styrested ute på dekket. Det står på bildene av en av de ekte småbåtene, og var oversett da lista i kap. 1 ble skrevet | Bygd på babord skanse, bak juksaplassene: hvit kasse med skjerm, to spaker med røde håndtak, styrespak for baugpropellen og lite ratt mot aktersida (`helm_box()`). Klasjsjekken: 0, og dekkstestene holder |
-| 11 | Bildet av dekket i spillet: livbøya på babord skanse hang 4 cm fra det nye rattet | Flyttet 45 cm akterover (`BUOY`), så det er en halv meter fritt bak rattet |
-| 12 | Målt med folkene i gange: de gikk over pullerten akter og sto på tauet ved siden av den (17 av 7 021 steg for nær noe) | Pullertene flyttet 12 cm ut mot skansen (`BIT`), tauet lagt fem ganger rundt den på babord side med enden langs skansen (`moored()`). Nå 1 av 7 150 |
+| 11 | Bildet av dekket i spillet: livbøya på babord skanse hang 4 cm fra det nye rattet, og flyttet akterover fikk en som satte seg, ryggen inn i den. Treffsjekken ser det ikke, for den kjenner ikke løst utstyr | Mannskapet målt mot 21 mulige plasser i 12 000 tikk. Livbøyene henger nå på hver sin side av styrhuset (`BUOY`), der ingen går eller sitter inntil dem |
+| 12 | Målt med folkene i gange: de gikk over pullerten akter og sto på tauet ved siden av den (17 av 7 021 steg for nær noe) | Pullertene flyttet 12 cm ut mot skansen (`BIT`), tauet lagt fem ganger rundt den på babord side med enden langs skansen (`moored()`). Nå 0 av 7 224 |
 
 **Gemini** (ett svar, åtte bilder). Riktig: styrestedet ute på dekket (runde 10), kilene i trommelskivene (runde 9) og den urolige flata rundt klysset, som er delt i jevne rader. Målt og
 avvist: at et bein går inn i bløggekaret (`CREW3D.clipNow()` er tom; karet står foran beinet i bildet), og at en wire mangler feste (strekkfisken
@@ -117,4 +117,4 @@ Sett i 1280×800 og 800×1280 (`tests/artsbatshot.py snurrevad11`, også med `NI
 - To sløyer ved bordet, med bløggekaret og bingen innen rekkevidde, og resten har pause eller står ved juksamaskinene. Ingen går inn i noe (`CREW3D.clipNow()` tom).
 - Fra rattet ser skipperen rett fram gjennom midtruta, over ankerspillet.
 - Hun er låst (`lock`) og er ingen av de andre båtene på sjøen (`npc:false`), så modellen (5,7 MB) hentes bare når noen ber om henne. Trekanter: 92 900 nær (103 800 med tromlene), 40 000 på middels hold med tromlene medregnet, 3 942 langt unna.
-- Føttene i gange: 1 av 7 150 steg havner for nær noe (12 000 tikk), mot 4 av 2 656 på breisjarken. `crewclip` FB3 (steg 121) er rød på andre båter fra før, men ikke på henne.
+- Føttene i gange: ingen av 7 224 steg havner for nær noe (12 000 tikk), mot 4 av 2 656 på breisjarken. `crewclip` FB3 (steg 121) er rød på andre båter fra før, men ikke på henne.

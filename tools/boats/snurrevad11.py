@@ -609,7 +609,7 @@ def names(G):
     out = []; a, b = NAMEX; f = lambda x, d, sg: on_side(x, zkn(x) + d + 0.02 * (x - a), sg, 0.014)
     for sg, xs in ((1, [b - (b - a) * k / 12 for k in range(13)]), (-1, [a + (b - a) * k / 12 for k in range(13)])): out.append([[G(*f(x, d, sg)) for x in xs] for d in NAMEZ])
     out.append([[G(-0.014, 0.85 - 1.7 * k / 12, z) for k in range(13)] for z in (W + 0.36, W + 0.64)]); return out
-BUOY = 2.50                                                    # the lifebuoy inside the port bulwark: half a metre clear of the wheel on helm_box()
+BUOY = {-1:(6.96, 0.42), 1:(7.60, 0.42)}                         # the lifebuoys, one on each side of the house (x, the height over the deck there), where nobody walks or sits against them (measured: 12 000 ticks of the crew)
 TUB = (4.50, -1.58); TS = 0.82; GUT = (5.52, -1.04); TEND = (3.45, -0.15); BLEED = (4.10, -0.80, -0.524); SPOT = (4.25, -0.90); DROP = (4.05, -0.10)       # the way of the fish (docs/planer/arbeidsceller.md): the bin's inboard side, the bleeder by the gate, the tub, the gutter, the hatch
 HP, FOV = -0.34, 62; EYE = (SKIP[0], SKIP[1], Z0 + 1.65)
 def rope_line(sg):
@@ -617,7 +617,7 @@ def rope_line(sg):
     x, y, z = rdr_at(sg); return [V((BLK[0], sg * BLK[1], BLK[2] + 0.10)), V((x, lerp(sg * BLK[1], y, 0.66), ZD + 1.52)), V((XSP, y + (0.10 if sg > 0 else -0.12), ZSP + 0.17))]
 def anchors():
     G = lambda x, y, z: [round(v, 3) for v in to_game((x, y, z))]; r = lambda a: round(a, 3); q = math.pi / 2; px, py = POLE; zw = ZD + 0.03; xb = xof(XF, zs(XF)); ly = WY + 0.050; zst = deck_z(6.5, 1.6) + 0.004; tx = sum(TAB[:2]) / 2
-    kit = {'raft': [G(7.48, 0.0, ZM + 0.055) + [r(q)]], 'buoys': [G(6.96, -WY - 0.03, Z0 + 0.42) + [r(q)], G(BUOY, yin(BUOY, ZD + 0.62) - 0.13, ZD + 0.62) + [r(q)]], 'radar': G(RXY[0], 0, ZPL), 'cargo': [G(3.62, 1.00, zw) + [0.0]]}
+    kit = {'raft': [G(7.48, 0.0, ZM + 0.055) + [r(q)]], 'buoys': [G(BUOY[sg][0], sg * (WY + 0.03), Z0 + BUOY[sg][1]) + [r(-sg * q)] for sg in (-1, 1)], 'radar': G(RXY[0], 0, ZPL), 'cargo': [G(3.62, 1.00, zw) + [0.0]]}
     L_ = lambda p, c, t: [G(*p), c, t]; wc = [1, 0.95, 0.85]
     return {'bower': {'kind': 'plog', 'kg': 25, 'fair': G(xb + 0.12, 0, capz(XF) + 0.10), 'gypsy': G(WLX + 0.05, -0.157, deck_z(WLX) + 0.21), 'side': 0, 'deck': True},
             'eye': G(*EYE), 'skipperAt': G(SKIP[0], SKIP[1], Z0), 'hp': HP, 'fov': FOV,

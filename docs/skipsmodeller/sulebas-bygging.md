@@ -779,6 +779,9 @@ Sier Gemini at noe mangler, slås det opp i bildene av de ekte båtene før det 
 tauverk inn mot skansen, minst 10 cm ut av rutene (de er 20 cm brede, med midten på 0,1, 0,3, 0,5 m fra midtlinja). `crewclip` godtar steg «ved plasser der han
 står i noe fra før»; står båten i den lista, finn ut hva han står i.
 
+**Løst utstyr (livbøyer) er ikke med i treffsjekken.** `CREW3D.clipNow()` kjenner bare modellen, så en som sitter med ryggen i en livbøye, er grønn. Mål hvor
+mannskapet går og sitter (`CREW3D.visible()` i noen tusen tikk mot plassen til bøya) før den henges på en skanse.
+
 **En stor, flat skive eller plate får skarpe, mørke kiler** når lyset regnes i hjørnene av lange, smale trekanter. Del den i ringer eller jevne ruter (`ease_plates`, tromlene).
 
 ## Endringslogg
