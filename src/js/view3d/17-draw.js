@@ -287,9 +287,9 @@
   let LMSJ = null;
   const lmFine = (x, z) => { const f = depthFineM(x, z); return !!f && f.b < 0.5; };
   function lmSjo(g, x0, z0, sx, k){
-    for (const pk of sjoIn(x0 / 1000, z0 / 1000, (x0 + sx) / 1000, (z0 + sx) / 1000)){ const w = sjoWin(pk); if (!w) continue;
-      const cv = LMSJ || (LMSJ = document.createElement('canvas')); cv.width = w.nx; cv.height = w.nz; const q = cv.getContext('2d'), I = q.createImageData(w.nx, w.nz), D = I.data;
-      for (let n = 0; n < w.v.length; n++){ const s = w.q[n] & 7, v = w.v[n], b = lmByte(-(s && v ? v * 0.2 - 5 : w.land) - pk.zc), o = n * 4; D[o] = D[o + 1] = D[o + 2] = b; D[o + 3] = (w.q[n] >> 3 & 7) * 51; }
+    const P = sjoIn(x0 / 1000, z0 / 1000, (x0 + sx) / 1000, (z0 + sx) / 1000).map(pk => [pk, sjoWin(pk)]).filter(q => q[1]), W = P.map(q => q[1]);
+    for (const [pk, w] of P){ const cv = LMSJ || (LMSJ = document.createElement('canvas')); cv.width = w.nx; cv.height = w.nz; const q = cv.getContext('2d'), I = q.createImageData(w.nx, w.nz), D = I.data, S5 = sjoCells(w, W);
+      for (let n = 0; n < S5.d.length; n++){ const o = n * 4; D[o] = D[o + 1] = D[o + 2] = lmByte(-S5.d[n] - pk.zc); D[o + 3] = S5.e[n] * 51; }
       q.putImageData(I, 0, 0); g.imageSmoothingEnabled = true; g.drawImage(cv, (w.i0 * SJO.C - x0) * k, (w.j0 * SJO.C - z0) * k, w.nx * SJO.C * k, w.nz * SJO.C * k); }
   }
   // a slice of the shore texture's drawing; the rest when it is done

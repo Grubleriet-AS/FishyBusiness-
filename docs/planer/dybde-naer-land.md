@@ -133,6 +133,8 @@ Spillets egne båtplasser, dybden ved sjøkartnull uten bassenget foran kaia (`u
 
 34 par av vinduene overlapper. Leseren tar ruta fra vinduet med nærmeste midte, av dem som har den kartlagt. Kontrollen (Codex, PR #978) fant at leseren først kunne ta dekningen fra det ene vinduet og en kartløs rute fra det andre, så vann ble til tørr grunn på −2,5 m. I dataene som ligger inne nå, skjer det i 0 ruter, men en ny nedlasting kan gi andre vinduer. Rettet samme dag, med en sjekk i `tests/unit/dybdefin.test.mjs` som var rød før.
 
+Rutene for samme sted er ikke alltid like i to vinduer: i 29 av parene er rundt 0,3 % av rutene ulike, som regel noen desimeter, på det meste 1,4 m på en fjære. Strandteksturen i 3D tegnet vinduene over hverandre, så det siste vant, og den kunne vise vann der dybden sa tørr grunn (Codex' andre funn). Den har nå samme rute som leseren (`sjoCells`): i Båtsfjord 48 ruter feil før, 0 etter, målt i 124 000 ruter ved hver av sju havner i `tests/dybde2test.py`. Står en rute like langt fra to vinduer, tas alltid det samme, også i bakgrunnstråden. Det koster 12–20 ms når teksturen lages på nytt der to vinduer overlapper (prosessoren strupet 4×), ellers ingenting.
+
 ### Autonav 2.0 med de ekte dybdene
 
 Lista i `tools/autonav/strekninger.json`, med søket kortet ned likt i begge (høyst 1,5 millioner steg og fire forsøk; derfor er tallene bare til å sammenligne av og på, og det er flere uten vei enn i `autonav-2-0.md`). Bare veien er regnet, ingen båt har seilt den:

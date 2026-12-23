@@ -413,14 +413,15 @@ function sjoPrep(v, q, nx, nz){
 // arguments). W: windows as sjoWin has them; x, z: metres from the origin their cells are numbered from. The answer in o: the depth is
 // a + b x (the depth without the layer) + c x (that, but at least 46 m), sjoMix; k how sure the nearest cell is. False off the layer.
 //   - Two windows over the same water have their cells in the same places: a cell is read from the one whose middle is nearest, of those
-//     that have it charted (g; one that has not comes last, else the other's cover would be given a cell without a depth).
+//     that have it charted (g; one that has not comes last, else the other's cover would be given a cell without a depth). Just as near:
+//     the western, then the northern, whatever order they come in, so the worker's cut of them says the same.
 //   - Between the four nearest cells that have water. Land on the chart where the game has water (the game's coast line decides what is
 //     land) is the chart's own coast line, mean high water, as in the cells' making (tools/autonav/sjoekart.py): 1.8 zc over chart datum
 //   - At a window's edge and by what is not charted, the layer goes over to the depth without it across 25 m.
 function sjoRead(W, x, z, o){
   const gx = x / 5 - 0.5, gz = z / 5 - 0.5, ix = Math.floor(gx), iz = Math.floor(gz), fx = gx - ix, fz = gz - iz; let E = 0, A = 0, C = 0, s = 0, kw = -1, kn = 0, land = 0;
-  for (let t = 0; t < 4; t++){ const i = ix + (t & 1), j = iz + (t >> 1), w = (t & 1 ? fx : 1 - fx) * (t > 1 ? fz : 1 - fz); let m = null, at = 0, dm = Infinity, e = 0;
-    for (let q = 0; q < W.length; q++){ const G = W[q], u = i - G.i0, v = j - G.j0; if (u < 0 || v < 0 || u >= G.nx || v >= G.nz) continue; const n = v * G.nx + u, g = G.q[n] >> 3 & 7, dx = i - G.ci, dz = j - G.cj, d = dx * dx + dz * dz + (g ? 0 : 1e9); if (g > e) e = g; if (d < dm){ dm = d; m = G; at = n; } }
+  for (let t = 0; t < 4; t++){ const i = ix + (t & 1), j = iz + (t >> 1), w = (t & 1 ? fx : 1 - fx) * (t > 1 ? fz : 1 - fz); let m = null, at = 0, dm = Infinity, e = 0; if (!w) continue;
+    for (let q = 0; q < W.length; q++){ const G = W[q], u = i - G.i0, v = j - G.j0; if (u < 0 || v < 0 || u >= G.nx || v >= G.nz) continue; const n = v * G.nx + u, g = G.q[n] >> 3 & 7, dx = i - G.ci, dz = j - G.cj, d = dx * dx + dz * dz + (g ? 0 : 1e9); if (g > e) e = g; if (d < dm || (d === dm && (G.ci - m.ci || G.cj - m.cj) < 0)){ dm = d; m = G; at = n; } }
     if (!m) continue; const q = m.q[at], k = q & 7, v = m.v[at]; E += w * e / 5; if (w > kw){ kw = w; kn = k; land = m.land; }
     if (!k || k === 4 || !v) continue; s += w; if (v < 255) A += w * (v * 0.2 - 5); else { const r = (q >> 6) / 3; A += w * 46 * (1 - r); C += w * r; } }
   if (!(E > 0)) return false; if (E > 0.999999) E = 1;
@@ -457,6 +458,20 @@ function sjoCut(x0, z0, x1, z1){
     const v = new Uint8Array(nx * nz), q = new Uint8Array(nx * nz); for (let j = 0; j < nz; j++){ const at = (j0 - w.j0 + j) * w.nx + i0 - w.i0; v.set(w.v.subarray(at, at + nx), j * nx); q.set(w.q.subarray(at, at + nx), j * nx); }
     out.push({i0:i0 - ox, j0:j0 - oz, nx, nz, ci:w.ci - ox, cj:w.cj - oz, land:w.land, v, q}); }
   return out;
+}
+// A window's cells for a picture of them (the 3D view's shore texture, 17-draw.js lmSjo): d, the depth (m under chart datum), and e (0-5), how
+// covering it is laid, 5 where the layer holds alone. L: the windows of the picture in the order they are drawn, w one of them. Where
+// another of them lies over the same water the cell is what sjoRead says there, so the picture has the same window as the depth
+// whichever is drawn last (Kartverket's cells for one place are not always the same in two windows, up to 1.4 m on a flat);
+// what one drawn before has laid half through, by an edge, is not laid again
+function sjoCells(w, L){
+  const n = w.nx * w.nz, d = new Float32Array(n), e = new Uint8Array(n), o = {a:0, b:1, c:0, k:0}, own = L.indexOf(w);
+  for (let p = 0; p < n; p++){ const v = w.v[p]; d[p] = v && w.q[p] & 7 ? v * 0.2 - 5 : w.land; e[p] = w.q[p] >> 3 & 7; }
+  for (let g = L.length - 1; g >= 0; g--){ const G = L[g], i0 = Math.max(0, G.i0 - w.i0), i1 = Math.min(w.nx, G.i0 + G.nx - w.i0), j0 = Math.max(0, G.j0 - w.j0), j1 = Math.min(w.nz, G.j0 + G.nz - w.j0); if (g === own) continue;
+    for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++){ const p = j * w.nx + i, r = (w.j0 + j - G.j0) * G.nx + w.i0 + i - G.i0; if (w.v[p] === G.v[r] && !((w.q[p] ^ G.q[r]) & 7) && (w.q[p] >> 3 & 7) === 5 && (G.q[r] >> 3 & 7) === 5) continue;   // (nearly all: the same cell, whole in both)
+      if (!sjoRead(L, (w.i0 + i + 0.5) * 5, (w.j0 + j + 0.5) * 5, o)){ e[p] = 0; continue; }
+      const E = Math.round((1 - o.b) * 5); d[p] = (o.a + o.c * 46) / (1 - o.b); e[p] = g < own && E < 5 ? 0 : E; } }
+  return {d, e};
 }
 // for the tests (maptest.py): forget a pack, also in IndexedDB, as if it had never come; the decoded blocks go too
 function mapDrop(pk){

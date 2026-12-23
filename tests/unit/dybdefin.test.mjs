@@ -66,6 +66,18 @@ export default function (t){
       const cut2 = K.sjoCut(600, 200, 1200, 800), o2 = {a:0, b:1, c:0, k:0}; let far = 0; for (let x = 1; x < 600; x += 13) for (let z = 1; z < 600; z += 37){ const v = K.sjoRead(cut2, x, z, o2) ? K.sjoMix(o2, 7) : 7; far = Math.max(far, Math.abs(v - depthOf(600 + x, 200 + z, 7))); }
       t.ok(far < 1e-9, n + ': bakgrunnstråden det samme (' + far + ')'); }
     reset(E1); t.near(depthOf(900, 500, 7) ?? 7, 7, 1e-9, 'bare det som ikke er kartlagt der: den gamle dybden');
+    // the picture of the windows (the shore texture in 3D, sjoCells) has the depth the reader has, whichever is drawn last (Codex' second
+    // check of PR #978): three windows, one 12 cells beside another with other depths, one 200 cells south with a hole, laid over each other
+    // cell by cell as the view does it, against depthFine at the cells' middles
+    const F1 = pack('ggg', [500, 500], zc, i => i % 7 ? [3, 1] : [-1.4, 3]), F2 = pack('hhh', [560, 500], zc, i => i % 5 ? [-2.4, 3] : [10, 1]), F3 = pack('iii', [500, 1500], zc, (i, j) => j < 60 && i > 100 && i < 160 ? [null, 4] : i % 3 ? [20, 1] : [Infinity, 1]);
+    for (const L of [[F1, F2, F3], [F3, F2, F1], [F2, F1, F3]]){ reset(...L); depthOf(500, 500, 0); const W = L.map(K.sjoWin), D = new Map(); let apart = 0, thin = 0, cells = 0;
+      for (const w of W){ const S = K.sjoCells(w, W); for (let j = 0; j < w.nz; j++) for (let i = 0; i < w.nx; i++){ const p = j * w.nx + i, a = S.e[p] / 5, k = (w.j0 + j) * 4096 + w.i0 + i, was = D.get(k) || [0, 0]; D.set(k, [was[0] * (1 - a) + S.d[p] * a, was[1] * (1 - a) + a]); } }
+      for (const [k, [d, a]] of D){ const j = Math.round(k / 4096), i = k - j * 4096, f = K.depthFineM((i + 0.5) * 5, (j + 0.5) * 5), E = f ? 1 - f.b : 0; cells++; thin = Math.max(thin, Math.abs(E - a)); if (E > 0) apart = Math.max(apart, Math.abs(d / a - (f.a + f.c * 46) / E)); }
+      t.ok(cells > 200000 && apart < 1e-4 && thin < 1e-6, 'bildet av vinduene, ' + L.map(q => q.hash).join(', ') + ': samme dybde og dekning som leseren i ' + cells + ' ruter (' + apart.toFixed(4) + ' m, ' + thin.toFixed(4) + ')'); }
+    // just as near to both: the same one in the worker's cut as here, whatever order they come in (13 cells apart, the middle on a cell)
+    const G1 = pack('jjj', [500, 500], zc, () => [6, 1]), G2 = pack('kkk', [565, 500], zc, () => [9, 1]), mid = [];
+    for (const L of [[G1, G2], [G2, G1]]){ reset(...L); depthOf(500, 500, 0); const c = K.sjoCut(500, 400, 600, 600); mid.push(depthOf(532.5, 502.5, 0)); for (const R of [c, c.slice().reverse()]){ const o = {a:0, b:1, c:0, k:0}; K.sjoRead(R, 32.5, 102.5, o); mid.push(o.a); } }
+    t.ok(mid.every(v => v === mid[0]) && (Math.abs(mid[0] - 6) < 1e-9 || Math.abs(mid[0] - 9) < 1e-9), 'midt mellom to vinduer: samme vindu i alle rekkefølger (' + mid.map(v => v.toFixed(1)).join(' ') + ')');
     // what is asked for: a window that is not in, or let go
     const C = pack('ccc', [500, 500], zc, () => [5, 1]), buf = C.buf; C.buf = null; reset(C); t.eq(K.depthFine(at(600, 500)), null, 'et vindu som ikke er kommet: null, aldri en feil');
     C.buf = buf; SJO.lk = NaN; t.near(depthOf(600, 500, 2), 5, 1e-9, 'og kommet'); C.win = null; SJO.lk = NaN; t.near(depthOf(600, 500, 2), 5, 1e-9, 'pakket ut igjen når det er sluppet');

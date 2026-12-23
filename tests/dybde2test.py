@@ -2,6 +2,7 @@
 #   1. With the try-out #dybde2 depthF, depthNav, Autonav's farbDepth, its field (worked out in the worker) and the 3D view's ground (terrH,
 #      the renderer in a closure of its own over the same map, no picture drawn) give the same depth at the same place, at most 0.3 m
 #      apart: 250 points of water at each of seven harbours in the south, the middle and the north, and the window's edge without a step.
+#      The shore texture has it too, cell by cell, where two windows lie over each other as well.
 #   2. Without it no window is fetched, and the numbers are the ones the game had: `python3 tests/dybde2test.py av` prints them as one
 #      figure a harbour (every bit of every number counts), to hold against a build from before (KYST_DIST=<folder>).
 import asyncio, json, sys
@@ -13,7 +14,7 @@ PLACES = [('Egersund', 225065, 1535575), ('Lindesnes', 287340, 1589740), ('Åles
 
 # the renderer's ground read without a picture: the built page's own G3, in a closure of its own, with the ground's packs taken as in
 GROUND = r"""() => { const src = Array.from(document.scripts, s => s.textContent).find(s => s.includes('const G3 = (() => {') && s.includes('function terrRaw(')), a = src.indexOf('const G3 = (() => {'), b = src.indexOf('\n})();', a);
-  return src.slice(a, b).replace('function terrRaw(', "window.T3 = {at:async (x, z) => { HG = true; gl = gl || new Proxy({}, {get:() => () => ({})}); bv.x = x; bv.z = z; await Promise.all(mapPacksIn('view', x / 1000 - 1.2, z / 1000 - 1.2, x / 1000 + 1.2, z / 1000 + 1.2).map(mapLoad)); SITEK = ''; SITES = null; }, h:terrH};\n  function terrRaw(") + "\n})();"; }"""
+  return src.slice(a, b).replace('function terrRaw(', "window.T3 = {at:async (x, z) => { HG = true; gl = gl || new Proxy({}, {get:() => () => ({})}); bv.x = x; bv.z = z; await Promise.all(mapPacksIn('view', x / 1000 - 1.2, z / 1000 - 1.2, x / 1000 + 1.2, z / 1000 + 1.2).map(mapLoad)); SITEK = ''; SITES = null; }, h:terrH, lm:(...a) => lmSjo(...a)};\n  function terrRaw(") + "\n})();"; }"""
 
 MEASURE = r"""async ([X, Z, on]) => {
   const p0 = {x:X / 1000, y:Z / 1000}, sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -47,6 +48,16 @@ MEASURE = r"""async ([X, Z, on]) => {
   if (on){ let big = 0, n = 0; const lines = [[X - 850, Z, 1, 0], [X + 850, Z, 1, 0], [X, Z - 850, 0, 1], [X, Z + 850, 0, 1]];
     for (const [x0, z0, ux, uz] of lines) for (const off of [-300, 0, 300]){ let last = null; for (let q = -65; q <= 65; q += 0.5){ const x = x0 + ux * q + uz * off, z = z0 + uz * q + ux * off, f = fine(x, z), b = f ? f.b : 1; if (last !== null){ big = Math.max(big, Math.abs(b - last)); n++; } last = b; } }
     R.edgeStep = +big.toFixed(3); R.edgeN = n; }
+  // the shore texture's part from the windows (lmSjo, which cuts the ground where the tide stands over it), three pixels a cell, against
+  // the depth at each cell's middle: also where two windows lie over each other with other depths (Båtsfjord)
+  if (on){ const cv = document.createElement('canvas'), n = 366, c0 = Math.round((X - 915) / 5) * 5, r0 = Math.round((Z - 915) / 5) * 5; cv.width = cv.height = n * 3; const g = cv.getContext('2d', {willReadFrequently:true}); T3.lm(g, c0, r0, n * 5, 0.6);
+    const D = g.getImageData(0, 0, n * 3, n * 3).data, zc = farbZC(X, Z), W = sjoIn((X - 915) / 1000, (Z - 915) / 1000, (X + 915) / 1000, (Z + 915) / 1000).map(sjoWin).filter(Boolean); let m = 0, two = 0, w = 0, bad = 0; const V = new Float64Array(n * n).fill(NaN);
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++){ const f = fine(c0 + i * 5 + 2.5, r0 + j * 5 + 2.5); if (f && f.b === 0) V[j * n + i] = Math.max(-4, Math.min(4, -sjoMix(f, 46) - zc)); }
+    for (let j = 1; j < n - 1; j++) for (let i = 1; i < n - 1; i++){ const v = V[j * n + i]; if (v !== v) continue; const k = ((j * 3 + 1) * n * 3 + i * 3 + 1) * 4, d = Math.abs(D[k] / 255 * 8 - 4 - v), a = c0 / 5 + i, b = r0 / 5 + j;
+      // (the canvas scales in sixteenths of a cell: an eighth of the way to the neighbours is its own rounding, not another depth)
+      let by = 0; for (let q = -1; q <= 1; q++) for (let p = -1; p <= 1; p++){ const u = V[(j + q) * n + i + p]; if (u === u) by = Math.max(by, Math.abs(u - v)); }
+      m++; if (W.filter(q => a >= q.i0 && b >= q.j0 && a < q.i0 + q.nx && b < q.j0 + q.nz).length > 1) two++; const over = d - by / 8; w = Math.max(w, over); if (over > 0.05 || D[k + 3] < 250) bad++; }
+    R.shore = {n:m, two, worst:+w.toFixed(3), bad}; }
   R.fetched = MAPD.packs.filter(pk => pk.kind === 'sjo' && pk.buf).length; R.kB = Math.round(MAPD.packs.filter(pk => pk.kind === 'sjo' && pk.buf).reduce((q, pk) => q + pk.bytes, 0) / 1000);
   for (const k of ['dN', 'dA', 'dG']) R[k] = +R[k].toFixed(4); R.nOver = R.over.length; R.over = R.over.slice(0, 6); return R; }"""
 
@@ -76,6 +87,7 @@ async def main():
         check(all(r['dG'] <= 0.3 for r in on.values()), 'på: bunnen i 3D høyst 0,3 m fra depthF (' + ', '.join(str(r['dG']) for r in on.values()) + '; ' + str(sum(r['built'] for r in on.values())) + ' punkter inntil et anlegg er ikke med)')
         check(all(r['field']['built'] and r['field']['n'] > 50 and r['field']['worst'] <= 0.051 for r in on.values()), 'på: bakgrunnstråden har samme dybde (' + ', '.join(f"{r['field']['n']}: {r['field']['worst']}" for r in on.values()) + ')')
         check(all(r['edgeStep'] <= 0.021 for r in on.values()), 'på: over kanten av vinduet går laget jevnt ut, høyst 2 prosent per halvmeter (' + ', '.join(str(r['edgeStep']) for r in on.values()) + ')')
+        check(all(r['shore']['n'] > 50000 and not r['shore']['bad'] for r in on.values()) and any(r['shore']['two'] > 10000 for r in on.values()), 'på: strandteksturen i 3D har samme dybde som leseren, også under to vinduer (' + ', '.join(f"{r['shore']['n']} ruter, {r['shore']['two']} under to: {r['shore']['worst']} m, {r['shore']['bad']} feil" for r in on.values()) + ')')
         check(all(on[k]['F'] != off[k]['F'] for k in on), 'på: dybden er en annen enn uten')
         check(any(r['dry'] for r in on.values()), 'på: noe av det tørker ved laveste lavvann, og leserne er enige om det')
         check(0 < len(set(got)) <= 7 * 6, f'på: bare vinduene i nærheten er hentet ({len(set(got))} av 370)')
