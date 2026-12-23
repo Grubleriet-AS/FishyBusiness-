@@ -9009,6 +9009,50 @@
 2026-12-20 20:09	codex/893-kystdogn-lokalt	297bc4e56+	driftsplan2test	FEIL	900	lite	alene	gikk ut på tid
 2026-12-20 21:55	HEAD	aee2b49	havplantest	OK	1275	lite	alene	
 2026-12-21 20:00	claude/quirky-cray-uovmi9	929f091+	romjultest	OK	158	lite	alene	
+2026-12-22 11:00	codex/romjulskampen-julepost-273	ed80017d8+	autonavtest	OK	23	lite	alene	
+2026-12-22 11:00	codex/romjulskampen-julepost-273	ed80017d8+	romjultest	OK	159	lite	samtidig	
+2026-12-22 11:00	codex/romjulskampen-julepost-273	ed80017d8+	autonavtest	FEIL	12	lite	samtidig	FEIL 6. Autonav Vannareid → Honningsvåg: 100 m-celler, ingen etappe grunnstøter  {'n': 25, 'nm': 167.1, 'ms': 122, 'cell': 0.2, 'maxSlice': 9.1, 'mended': 0, 'b
+2026-12-22 11:00	codex/romjulskampen-julepost-273	ed80017d8+	turtest	OK	24	lite	samtidig	
+2026-12-22 11:00	codex/romjulskampen-julepost-273	ed80017d8+	trip2	FEIL	125	lite	samtidig	avsluttet med kode 1
+2026-12-22 11:00	codex/romjulskampen-julepost-273	ed80017d8+	booktest	OK	26	lite	samtidig	
+2026-12-22 11:00	codex/romjulskampen-julepost-273	ed80017d8+	fraktavbrutt	OK	20	lite	samtidig	
+2026-12-22 11:00	codex/romjulskampen-julepost-273	ed80017d8+	lasterom	OK	17	lite	samtidig	
+2026-12-22 11:01	codex/romjulskampen-julepost-273	ed80017d8+	kjordit	OK	27	lite	samtidig	
+2026-12-22 11:01	codex/romjulskampen-julepost-273	ed80017d8+	lag2test	OK	22	lite	samtidig	
+2026-12-22 11:01	codex/romjulskampen-julepost-273	ed80017d8+	lag2avt	OK	40	lite	samtidig	
+2026-12-22 11:01	codex/romjulskampen-julepost-273	ed80017d8+	lag2uke	OK	28	lite	samtidig	
+2026-12-22 11:02	codex/romjulskampen-julepost-273	ed80017d8+	lag2kanal	OK	28	lite	samtidig	
+2026-12-22 11:02	codex/romjulskampen-julepost-273	ed80017d8+	lag2coop	OK	27	lite	samtidig	
+2026-12-22 11:02	codex/romjulskampen-julepost-273	ed80017d8+	lag2liga	OK	20	lite	samtidig	
+2026-12-22 11:02	codex/romjulskampen-julepost-273	ed80017d8+	lag2hjelp	OK	23	lite	samtidig	
+2026-12-22 11:02	codex/romjulskampen-julepost-273	ed80017d8+	trip2	FEIL	130	lite	alene	avsluttet med kode 1
+2026-12-22 11:03	codex/romjulskampen-julepost-273	ed80017d8+	lag2fadder	FEIL	33	lite	samtidig	FEIL after a restart the save stands: the ice and the bait given, the badges' counts and what her game last said [420, 5, 1, 2, 0, ''] [420, 5, 1, 2, 0, '']
+2026-12-22 11:03	codex/romjulskampen-julepost-273	ed80017d8+	lagtest	OK	34	lite	samtidig	
+2026-12-22 11:03	codex/romjulskampen-julepost-273	ed80017d8+	trip2	FEIL	18	lite	alene	FEIL both legs to the fishing ground and back are clear [1, 'port', 'finnsnes', None, None]
+2026-12-22 11:04	codex/romjulskampen-julepost-273	ed80017d8+	trip2	OK	15	lite	samtidig	
+2026-12-22 11:04	codex/romjulskampen-julepost-273	ed80017d8+	docktest	OK	71	lite	samtidig	
+2026-12-22 11:04	codex/romjulskampen-julepost-273	ed80017d8+	lag2fadder	FEIL	45	lite	samtidig	FEIL after a restart the save stands: the ice and the bait given, the badges' counts and what her game last said [420, 5, 1, 2, 0, ''] [420, 5, 1, 2, 0, '']
+2026-12-22 11:06	codex/romjulskampen-julepost-273	ed80017d8+	vhfui	FEIL	166	lite	samtidig	FEIL the relay did not start
+2026-12-22 11:06	codex/romjulskampen-julepost-273	ed80017d8+	telefonflate	FEIL	141	lite	samtidig	FEIL stående nettbrett: hele flata er på skjermen  [12, 1128, 788, 1943]
+2026-12-22 11:08	codex/romjulskampen-julepost-273	ed80017d8+	turtest	OK	87	lite	samtidig	
+2026-12-22 11:08	codex/romjulskampen-julepost-273	ed80017d8+	lag2fadder	OK	55	lite	samtidig	
+2026-12-22 11:08	codex/romjulskampen-julepost-273	aaee016f9+	uishots	OK	147	lite	samtidig	
+2026-12-22 11:08	codex/romjulskampen-julepost-273	aaee016f9+	navbarshot	OK	65	lite	samtidig	
+2026-12-22 11:08	codex/romjulskampen-julepost-273	aaee016f9+	dockrow	OK	62	lite	samtidig	
+2026-12-22 11:10	codex/romjulskampen-julepost-273	30ae7bf80+	vhfui	OK	197	lite	alene	
+2026-12-22 11:10	codex/romjulskampen-julepost-273	30ae7bf80+	roetest	OK	140	lite	samtidig	
+2026-12-22 11:11	codex/romjulskampen-julepost-273	30ae7bf80+	hudtest	OK	160	lite	samtidig	
+2026-12-22 11:11	codex/romjulskampen-julepost-273	30ae7bf80+	telefontilbake	OK	60	lite	samtidig	
+2026-12-22 11:12	codex/romjulskampen-julepost-273	30ae7bf80+	hjelpknapptest	OK	74	lite	samtidig	
+2026-12-22 11:12	codex/romjulskampen-julepost-273	30ae7bf80+	framdrift	FEIL	19	lite	samtidig	FEIL 390x844 line: the progress bar grows with the work  [{"bar": 51, "l3": "Setter line 0/1 · 1 min", "l3cls": "st nx q", "frac": 0.514, "strip": true}, {"bar"
+2026-12-22 11:13	codex/romjulskampen-julepost-273	30ae7bf80+	telefonflate	OK	220	lite	alene	
+2026-12-22 11:14	codex/romjulskampen-julepost-273	00295159e	framdrift	OK	22	lite	alene	
+2026-12-22 11:32	codex/romjulskampen-julepost-273	00295159e	kapplopshot	OK	1210	3d	alene	
+2026-12-22 11:35	codex/romjulskampen-julepost-273	00295159e	pubtest	OK	149	3d	alene	
+2026-12-22 11:50	codex/romjulskampen-julepost-273	00295159e	flatehjelp	FEIL	900	3d	alene	FEIL 800x1280 stripa (hele boksen): ‹ lukker telefonen, og flaten står der fortsatt  {'open': True, 'still': True}
+2026-12-22 11:55	codex/romjulskampen-julepost-273	00295159e	flatehjelp	OK	300	3d	alene	
+2026-12-22 11:56	codex/romjulskampen-julepost-273	00295159e	autonavtest	OK	23	lite	samtidig	
+2026-12-22 11:56	codex/romjulskampen-julepost-273	00295159e	trip2	OK	14	lite	samtidig	
 2026-12-22 13:18	claude/relaxed-hawking-245hg9	faf4b60+	vesseltest	FEIL	22	lite	samtidig	FEIL every vessel type has the full spec and the numbers hang together ['snekke: no GLB', 'hurtigsjark: no GLB', 'teinekat: a wheelhouse boat has a berth', 'tei
 2026-12-22 13:18	claude/relaxed-hawking-245hg9	faf4b60+	hbtest	OK	56	lite	samtidig	
 2026-12-22 13:19	claude/relaxed-hawking-245hg9	faf4b60+	handboknett	OK	73	lite	samtidig	

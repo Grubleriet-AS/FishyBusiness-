@@ -483,11 +483,11 @@ fleet: each vessel keeps its own state; the company holds the rest. The simulati
   - 1726 `spCatchable(sp, H)`
   - 1728 `ordersTick(H)`
 
-## `src/js/core/03t-tilbud.js` (45 linjer)
+## `src/js/core/03t-tilbud.js` (53 linjer)
 
 Romjula 2026 (Jonas 21.12.2026, docs/planer/romjul.md; steg 270): the starter pack, the Christmas edition of Sjøværspakken and the
 
-- (ingen seksjoner eller funksjoner på toppnivå)
+  - 37 `julKamp(A, elapsedMs)`
 
 ## `src/js/core/03b-sea.js` (313 linjer)
 
@@ -1854,7 +1854,7 @@ Merker: «Første uke på sjøen» and the long badges (Jonas 07.10.2026; docs/e
 - **248** the first tow and the first repair are free (core/05-vessels.js rescue, hullRepair)
   - 249 `freeFirst(k)`
 
-## `src/js/core/09g-turer.js` (1082 linjer)
+## `src/js/core/09g-turer.js` (1094 linjer)
 
 Turoppdrag: missions from where the boat is (07.10.2026; docs/engasjement.md point 4)
 
@@ -1930,23 +1930,24 @@ Turoppdrag: missions from where the boat is (07.10.2026; docs/engasjement.md poi
   - 830 `turEnsure(force)`
   - 851 `turWay()`
   - 858 `turDetour(m, way = turWay()`
-- **870** taking, doing and finishing
-  - 871 `turTake(id)`
-  - 899 `turDrop(id)`
-  - 904 `cargoJob(kg, no, en, out, tur)`
-  - 905 `turLoad(m)`
-  - 914 `turSpawn(m)`
-  - 933 `turEnd(m, ok, why, how)`
-  - 958 `turPayOut(m, from, no, en, part)`
-  - 967 `turDock(pid)`
-  - 984 `turSale(pid, bySp)`
-  - 997 `turHauled(s)`
-  - 1001 `turHour()`
-  - 1025 `turWhat(m)`
-- **1037** the trip as it starts: when it will be there, and a word from the crew (or the memory of Father, alone aboard)
-  - 1051 `turSay(who, no, en, k)`
-  - 1056 `turDepart()`
-  - 1076 `turMechanic()`
+  - 873 `turJulepost(board, ms = worldNow()`
+- **880** taking, doing and finishing
+  - 881 `turTake(id)`
+  - 911 `turDrop(id)`
+  - 916 `cargoJob(kg, no, en, out, tur)`
+  - 917 `turLoad(m)`
+  - 926 `turSpawn(m)`
+  - 945 `turEnd(m, ok, why, how)`
+  - 970 `turPayOut(m, from, no, en, part)`
+  - 979 `turDock(pid)`
+  - 996 `turSale(pid, bySp)`
+  - 1009 `turHauled(s)`
+  - 1013 `turHour()`
+  - 1037 `turWhat(m)`
+- **1049** the trip as it starts: when it will be there, and a word from the crew (or the memory of Father, alone aboard)
+  - 1063 `turSay(who, no, en, k)`
+  - 1068 `turDepart()`
+  - 1088 `turMechanic()`
 
 ## `src/js/core/09h-press.js` (291 linjer)
 
@@ -3805,24 +3806,24 @@ The operations plan's page (the Drift app; phone/06-render.js, 14-act.js). Drift
   - 69 `achLong()`
   - 80 `achChip()`
 
-## `src/js/ui/05f-turer.js` (250 linjer)
+## `src/js/ui/05f-turer.js` (255 linjer)
 
 ---------- Turoppdrag in the Oppdrag app (core/09g-turer.js): the board made from where the boat is, and the missions taken ----------
 
 - **1** Turoppdrag in the Oppdrag app (core/09g-turer.js): the board made from where the boat is, and the missions taken
   - 7 `turCard(m, act, det)`
-  - 56 `turAskCards()`
-  - 71 `turPage()`
-  - 91 `turGo(id)`
-  - 105 `turSail(end, toPort, o = {})`
-  - 128 `turSvg(u, inV)`
-- **142** the measuring board (Havforskningsinstituttet's sample, core turProveFish): each fish lies with its snout against the board's
-  - 164 `turMeasure(id)`
-- **229** the lighthouse picture: the shutter shows within 3 km of the lighthouse while the 3D view is up; without it the card's button
-  - 233 `turFotoKeep(id, img)`
-  - 234 `turFotoSrc(id)`
-  - 235 `turFotoUi()`
-  - 241 `turFotoShoot(id)`
+  - 60 `turAskCards()`
+  - 75 `turPage()`
+  - 96 `turGo(id)`
+  - 110 `turSail(end, toPort, o = {})`
+  - 133 `turSvg(u, inV)`
+- **147** the measuring board (Havforskningsinstituttet's sample, core turProveFish): each fish lies with its snout against the board's
+  - 169 `turMeasure(id)`
+- **234** the lighthouse picture: the shutter shows within 3 km of the lighthouse while the 3D view is up; without it the card's button
+  - 238 `turFotoKeep(id, img)`
+  - 239 `turFotoSrc(id)`
+  - 240 `turFotoUi()`
+  - 246 `turFotoShoot(id)`
 
 ## `src/js/ui/05g-press.js` (86 linjer)
 
@@ -4591,23 +4592,23 @@ Kvotemarkedet and the cloud (KM3 of docs/planer/kvotemarkedet.md; the server is 
 
 - **1** Venner: friends between players (Jonas 09.10.2026; supabase/migrations/20261009180000_friends.sql)
 
-## `src/js/ui/10x-lag.js` (1453 linjer)
+## `src/js/ui/10x-lag.js` (1484 linjer)
 
 ---------- Fiskarlag 2, FL1: the fiskarlag the players found themselves (steg 198; docs/planer/fiskarlag-2.md; Jonas 07.12.2026:
 
 - **1** Fiskarlag 2, FL1: the fiskarlag the players found themselves (steg 198; docs/planer/fiskarlag-2.md; Jonas 07.12.2026:
 - **161** the pages
 - **249** FL3: the agreements with the fish plants (steg 200; core/09r-lag.js, supabase/migrations/20261207230000_lag2_avtale.sql)
-- **359** FL4b A (steg 202): from a cod quota that is full to the lag's agreements on other species
-- **410** FL4: the lag's week and the leaderboard of the lags (steg 201; core/09r-lag.js LAG_UKE, supabase/migrations/
-- **470** FL5: the lag's records (steg 203; core/09r-lag.js lagRecCap, supabase/migrations/20261208050000_lag2_rec.sql)
-- **496** FL5: the league of the lags (steg 203; core/09r-lag.js LAG_LIGA, supabase/migrations/20261208030000_lag2_liga.sql)
-- **651** FL2: the lag's channel (steg 199; supabase/migrations/20261208000000_lag2_kanal.sql; Jonas 07.12.2026: «Fritekst på opp til
-- **772** FL4b part B (steg 202; docs/planer/fiskarlag-2-kvotesamarbeid.md; 20261208010000_lag2_coop.sql): quota cooperation between
-- **916** FL7: «Be laget» (steg 205; core/09r-lag.js LAG_HELP, supabase/migrations/20261208070000_lag2_help.sql; Jonas 08.12.2026:
-- **1036** the rest of FL4b: the lag's quotas (steg 209; core/09r-lag.js lagKvRows, supabase/migrations/20261208100000_lag2_kvote.sql;
-- **1108** FL8: fadder and recruitment (steg 206; core/09r-lag.js LAG_FAD, supabase/migrations/20261208080000_lag2_fadder.sql; Jonas
-- **1343** FL9: Stambordet, the lag's table in every pub (steg 210; docs/planer/fiskarlag-2-samlingssted.md; Jonas 08.12.2026: «et
+- **361** FL4b A (steg 202): from a cod quota that is full to the lag's agreements on other species
+- **412** FL4: the lag's week and the leaderboard of the lags (steg 201; core/09r-lag.js LAG_UKE, supabase/migrations/
+- **501** FL5: the lag's records (steg 203; core/09r-lag.js lagRecCap, supabase/migrations/20261208050000_lag2_rec.sql)
+- **527** FL5: the league of the lags (steg 203; core/09r-lag.js LAG_LIGA, supabase/migrations/20261208030000_lag2_liga.sql)
+- **682** FL2: the lag's channel (steg 199; supabase/migrations/20261208000000_lag2_kanal.sql; Jonas 07.12.2026: «Fritekst på opp til
+- **803** FL4b part B (steg 202; docs/planer/fiskarlag-2-kvotesamarbeid.md; 20261208010000_lag2_coop.sql): quota cooperation between
+- **947** FL7: «Be laget» (steg 205; core/09r-lag.js LAG_HELP, supabase/migrations/20261208070000_lag2_help.sql; Jonas 08.12.2026:
+- **1067** the rest of FL4b: the lag's quotas (steg 209; core/09r-lag.js lagKvRows, supabase/migrations/20261208100000_lag2_kvote.sql;
+- **1139** FL8: fadder and recruitment (steg 206; core/09r-lag.js LAG_FAD, supabase/migrations/20261208080000_lag2_fadder.sql; Jonas
+- **1374** FL9: Stambordet, the lag's table in every pub (steg 210; docs/planer/fiskarlag-2-samlingssted.md; Jonas 08.12.2026: «et
 
 ## `src/js/ui/10y-vhf-audio.js` (294 linjer)
 

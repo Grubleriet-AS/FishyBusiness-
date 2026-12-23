@@ -286,8 +286,10 @@ const LAG2 = (() => {
   const avA = () => G.av.d && G.av.d.lag ? G.av.d : null;                   // (the lag's agreements; without a lag the answer has only the bonus to fetch)
   function avFetch(force){
     if (!cloudOn() || held() || G.off || avOff() || G.av.busy || (!force && Date.now() - G.av.at < (appOpen() ? 120000 : 60000))) return;
+    const club = G.lagId, user = CLOUD.user.id;
     G.av.busy = true;
-    cloudRpc('lag2_avtale_get', {}).then(d => { G.av.d = d && typeof d === 'object' ? d : null; G.av.at = Date.now(); G.av.offAt = 0; avNews(); rerender(); redock(); })
+    cloudRpc('lag2_avtale_get', {}).then(d => { G.av.d = d && typeof d === 'object' ? d : null; G.av.at = Date.now(); G.av.offAt = 0;
+      G.av.club = club; G.av.user = user; G.av.received = G.av.at; avNews(); rerender(); redock(); })
       .catch(e => { G.av.at = Date.now(); if (/ 404$/.test(e.message)) G.av.offAt = Date.now(); })
       .finally(() => { G.av.busy = false; });
   }
@@ -414,11 +416,40 @@ const LAG2 = (() => {
   // lags by points this week or the last, the whole coast or one part of it (lag2_top), also for a player in no lag.
   const avU = () => { const A = avA(); return A && A.uke ? A.uke : null; };
   const pts = n => fmt(n || 0, 0) + ' ' + L('poeng', 'points');
+  // A temporary picture on the week card. Never a prize, a step or a change to the leaderboard.
+  function julekort(A, p){
+    const av = G.av;
+    if (!cloudOn() || !av.club || av.club !== G.lagId || av.user !== CLOUD.user.id || !julKamp(A, Date.now() - av.received)) return '';
+    const left = 200 - p;
+    const line = left > 0 ? L('Laget mangler ' + left + ' poeng til julemotivet.',
+      'Your club needs ' + left + (left === 1 ? ' more point' : ' more points') + ' for the holiday scene.') :
+      L('Laget har låst opp julemotivet!', 'Your club unlocked the holiday scene!');
+    // Winter harbour under the northern lights. No external image or shared SVG ids.
+    const art = left > 0 ? '' : '<svg viewBox="0 0 320 75" aria-hidden="true">' +
+      '<path fill="#18566a" d="M0 0h320v36H0z"/><path fill="#328887" d="M0 19Q70 35 148 0H0M169 0q68 35 151 10V0"/>' +
+      '<path fill="#74d6ae" d="M0 9Q64 31 137 0h-16Q61 24 0 6M184 0q62 29 136 6V1Q251 25 198 0"/>' +
+      '<path fill="#93bcca" d="M0 28l35-10 22 13 32-19 22 15 13-6 16 11 31-14 36 14 41-20 14 6 16-9 42 17v20H0z"/>' +
+      '<path fill="#edf9fa" d="M53 34l36-22 22 15-19-6-6 4-5-3zm160-5 35-17 14 6 16-9 33 14-32-8-17 11-15-6-12 6 3-5z"/>' +
+      '<path fill="#163e53" d="M0 31l34-7 73 18 53-14 58 10 63-15 39 9v20H0z"/>' +
+      '<path fill="#23738a" d="M0 46h320v29H0z"/><path fill="#112f42" d="M0 41l86 3 25 7L0 59zm320 1-103 2-33 6 136 6z"/>' +
+      '<path fill="#b83e38" d="M9 50V35l10-8 10 8v15zm24-2V34l12-10 12 10v14zm27 0V37l9-7 9 7v11zm165 0V36l9-8 9 8v12zm22 1V33l12-10 12 10v16z"/>' +
+      '<path fill="none" stroke="#f2fbff" stroke-width="3" d="M6 37l13-11 12 10 14-13 14 12m-1 3 11-9 11 9m142-1 12-10 11 10m0-3 14-12 14 12"/>' +
+      '<path stroke="#ffe39c" stroke-width="5" stroke-dasharray="4 5" d="M13 41h14m14-2h13m12 3h7m157 0h11m14-3h13"/>' +
+      '<path fill="#f6f6ea" d="M285 47l4-30h9l4 30z"/><path fill="#d74332" d="M287 34l1-7h11l1 7zm0-15v-8l6-5 7 5v8z"/>' +
+      '<path fill="#ffe498" d="M289 12h9v5h-9z"/><path fill="#ffe498" opacity=".38" d="M289 13l-80-9v13l80-2z"/>' +
+      '<path fill="#ffedb5" d="M150 4l2 6 5 2-5 1-2 7-2-7-5-1 5-2zM39 9h2v2h-2zm163 11h2v2h-2zm-84-9h2v2h-2z"/>' +
+      '<path fill="none" stroke="#96d4de" d="M0 61h69m33-3h22m68 1h49m15 7h64M88 70h101m-58-21h49m-42 3h15"/>' +
+      '<path stroke="#ffda87" stroke-width="2" d="M12 59h16m6-4h20m-15 9h9m10-6h16m152-3h13m11 3h16m21 1h19m-13 4h6"/>' +
+      '<path fill="#f5fcff" d="M142 50v-9h13v-6h-10v-2h13v8h6l5 9zm9-19V20h2v11z"/>' +
+      '<path fill="#092636" d="M144 43h9v4h-9zm15 0h4l2 4h-6zm-24 6h43l-10 8h-27z"/><path stroke="#ff7359" stroke-width="2" d="M141 56h29"/></svg>';
+    return '<div class="lg-jul">' + art + '<div><b>' + L('Romjulskampen', 'Holiday challenge') + '</b> · ' + line + '</div></div>';
+  }
   function ukeCard(){
     avFetch(false); lagwSync();
     const A = avA(), U = avU(); if (!U) return '';
     const st = U.steps || LAG_UKE.steps, top = st[st.length - 1], gp = U.gp || 0, p = (U.pts || 0) + gp, step = U.step || 0, next = st[step], me = U.me || null, over = !!U.done || !A.open, h = [];
     h.push('<div class="ph-card lg-uke"><div class="fr-row"><h4>' + L('Lagets uke', 'The club’s week') + '</h4><small>' + (over ? L('uka er omme', 'the week is over') : step ? L('trinn ', 'step ') + step + L(' nådd', ' reached') : L('mot trinn 1', 'towards step 1')) + '</small></div>');
+    h.push(julekort(A, p));
     h.push('<div class="lg-bar lg-ubar"><div style="width:' + Math.max(0, Math.min(100, Math.round(p / top * 100))) + '%"></div>' + st.slice(0, -1).map(v => '<i style="left:' + Math.round(v / top * 100) + '%"></i>').join('') + '</div>' +
       '<div class="lg-ustep">' + st.map((v, i) => '<span class="' + (step > i ? 'on' : '') + '" style="left:' + Math.round(v / top * 100) + '%">' + fmt(v, 0) + '</span>').join('') + '</div>');
     // (the week is over, Sunday 20:00 to Monday 06:00: the result as it was fixed, and when the next week begins)
