@@ -5682,7 +5682,7 @@ def main():
             sql("insert into public.admins (user_id) values ('%s') on conflict do nothing" % ADD['sub'])
             sql("insert into public.players (id) values ('user_01DS1'), ('user_01DS2') on conflict do nothing")
             sql("delete from public.discord_funn")
-            adm = lambda q: sql(q, ADD, 'authenticated'); ag = lambda q, **kw: sql(q, None, 'service_role', **kw); agj = lambda q: json.loads(ag(q))
+            adm = lambda q, **kw: sql(q, ADD, 'authenticated', **kw); ag = lambda q, **kw: sql(q, None, 'service_role', **kw); agj = lambda q: json.loads(ag(q))
             arr = lambda l: "array[%s]::bigint[]" % ','.join(map(str, l))
             def fn(typ, kort, alvor=3, skr=1, meld=1, st='new', siste='1 hour', omr='fiske'):
                 return int(sql("insert into public.discord_funn (ts, siste, server, kanal_id, kanal, msg_id, type, omraade, alvor, kort, meldinger, skrivere, status) values (now() - interval '2 days', now() - interval '%s',"
