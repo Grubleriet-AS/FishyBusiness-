@@ -6,7 +6,7 @@
 // bow section re-enters the water fast, and the planing hulls' lift from the speed (simplified Savitsky) against the old fixed trim.
 export default function (t){
   const K = t.K, g = 9.81, RHO = 1.025;
-  const TYPES = ['skiff', 'trebat', 'snekke', 'plastsjark', 'teinekat', 'juksebat', 'garnsjark', 'sjark', 'hurtigsjark', 'sjarkny', 'breisjark', 'kyst15', 'kyst21', 'autoliner', 'snokrabbe', 'bunntral', 'pelagisk', 'ringnot38'];
+  const TYPES = ['skiff', 'trebat', 'snekke', 'plastsjark', 'teinekat', 'juksebat', 'garnsjark', 'sjark', 'hurtigsjark', 'sjarkny', 'breisjark', 'kyst15', 'snurrevad15', 'kyst21', 'autoliner', 'snokrabbe', 'bunntral', 'pelagisk', 'ringnot38'];
   const empty = {hold:0, deck:0, gear:0};
   // free decay from an offset in calm water: the period from the zero crossings, and the amplitude left after two periods
   const decay = (type, what, x0, o = {}) => {

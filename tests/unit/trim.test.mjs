@@ -15,7 +15,7 @@ function anchorsOf(file){
 }
 export default function (t){
   const K = t.K, DEG = 180 / Math.PI;
-  const KYST = ['skiff', 'trebat', 'snekke', 'plastsjark', 'sjark', 'hurtigsjark', 'sjarkny', 'breisjark', 'kyst15', 'kyst21'];
+  const KYST = ['skiff', 'trebat', 'snekke', 'plastsjark', 'sjark', 'hurtigsjark', 'sjarkny', 'breisjark', 'kyst15', 'snurrevad15', 'kyst21'];
   const empty = {hold:0, deck:0, gear:0};
   const full = type => ({hold:K.VESSELS[type].holdCap, deck:0, gear:0});
 
@@ -136,6 +136,17 @@ export default function (t){
     t.ok(Math.abs(A.kit.garn.at[1] - A.deck.y) < 0.05 && Math.abs(A.kit.stamps.at[1] - A.deck.y) < 0.05, 'kyst15: garnkaret og stampene står på arbeidsdekket (' + A.kit.garn.at[1] + ' og ' + A.kit.stamps.at[1] + ' mot dekket ' + A.deck.y + ')');
     // (the setting place is the port's sill in the stern, under the shelter deck and over the working deck)
     t.ok(Array.isArray(A.kit.setter) && Math.abs(A.kit.setter[2] - A.stern) < 0.02 && A.kit.setter[1] > A.deck.y + 0.4 && A.kit.setter[1] < A.gw, 'kyst15: setteplassen er terskelen i porten i hekken (' + JSON.stringify(A.kit.setter) + ')'); }
+  // ---- and for the Danish seiner (steg 285a, 23.12.2026): net and tub are the net drum aft (she carries no nets and no line tubs), haul
+  // where the bag is lifted in over the starboard side (anchors.seine.side), fish the middle of her four jigging places on the port rail,
+  // and the bin where the bag is emptied stands on the working deck between that place and the hatch ----
+  { const A = anchorsOf('boat-snurrevad15.b64'), T = K.STAB_AT.snurrevad15 || {}, xz = p => [p[0], p[2]], J = A.jigZ;
+    const pairs = {dy:[T.dy, A.deck.y], table:[T.table, xz(A.work.table)], deck:[T.deck, xz(A.work.tub)], tub:[T.tub, xz(A.drum)], net:[T.net, xz(A.drum)],
+      haul:[T.haul, xz(A.seine.side)], helm:[T.helm, xz(A.skipperAt)], hatch:[T.hatch, A.hatch[2]], stern:[T.stern, A.stern], bow:[T.bow, A.bow],
+      fish:[(T.fish || [])[1], J.reduce((a, q) => a + q[1], 0) / J.length]};
+    for (const k in pairs){ const [a, b] = pairs[k], d = a == null ? 9 : Array.isArray(a) ? Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])) : Math.abs(a - b);
+      t.ok(d < 0.02, 'snurrevad15: STAB_AT.' + k + ' er modellens (' + JSON.stringify(a) + ' mot ' + JSON.stringify(b) + ')'); }
+    t.ok(J.every(q => q[0] === -1) && T.fish[0] < -2.4 && T.fish[0] > -A.side, 'snurrevad15: juksaplassene er på babord ripe, klar av bingen og sekken på styrbord');
+    t.ok(A.ropes.length === 2 && A.ropes[0][0] === -A.ropes[1][0] && A.drum[1] > A.deck.y + 1.5 && A.drum[2] > A.hatch[2], 'snurrevad15: to tautromler speilvendt om midtlinja, nettrommelen akter for luka og over arbeidsdekket'); }
   // ---- and for the kyst21 (OB13, 11.11.2026; kyst21.py rebuilt after the pilot's way of working): the nets stand on the after deck
   // behind the deckhouse, inside the roller in the stern's bulwark (they stood on the hatch, and the gear went out through the house,
   // F20); the hauler, the tub and her own table along the starboard rail of the working deck, the line tubs to port of the hatch, the

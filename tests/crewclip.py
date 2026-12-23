@@ -150,7 +150,7 @@ async def main():
         kranBad = {vt: l for vt, l in LO.items() if 'kran' in l and (l['kran'] is None or not 0.8 <= l['kran'] <= 2.4 or l['kranHekt'] != 1)}
         print(ok(not kranBad and sum(1 for l in LO.values() if 'kran' in l) >= 4), 'her own crane on the freight: one drives it from beside its foot, one hooks on at the freight (F23)', kranBad)
         # (OB14 11.11.2026, F12-F14; seen red on the build from before: nobody had the hose as a role, nobody beat his arms, nobody ate)
-        COAST = ('snekke', 'plastsjark', 'sjark', 'hurtigsjark', 'teinekat', 'juksebat', 'garnsjark', 'sjarkny', 'breisjark', 'kyst15', 'kyst21')
+        COAST = ('snekke', 'plastsjark', 'sjark', 'hurtigsjark', 'teinekat', 'juksebat', 'garnsjark', 'sjarkny', 'breisjark', 'kyst15', 'snurrevad15', 'kyst21')
         O = {vt: R[vt].get('ob14') for vt in COAST if R.get(vt)}
         print('ob14', json.dumps({vt: r.get('ob14') for vt, r in R.items() if r}))
         vaskBad = {vt: o for vt, o in O.items() if not o or o['spyl'] not in ('hose', 'inne') or o['kost'] not in ('sweep', 'inne', None)}
