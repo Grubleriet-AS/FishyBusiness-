@@ -16,10 +16,12 @@ function render(){
     (DEMO ? '<div class="demo">Demo: tallene er oppdiktet. Med Supabase-nøklene og innlogging vises de ekte.</div>' : '') +
     '<header><span class="ht">' + esc((INTRO[TAB] || [Object.fromEntries(TABS)[TAB] || ''])[0]) + '</span><span class="sp"></span>' + live + '<span class="upd">Oppdatert ' + new Date(DATA.generated).toLocaleTimeString('nb-NO', {hour:'2-digit', minute:'2-digit'}) + '</span>' +
     '<select id="days" aria-label="Periode">' + [1, 7, 30, 90, 365].map(d => '<option value="' + d + '"' + (d === DAYS ? ' selected' : '') + '>' + (d === 1 ? 'Siste døgn' : 'Siste ' + d + ' dager') + '</option>').join('') + '</select>' +
+    '<label class="hele" title="I dag er ikke ferdig: uten den sammenlignes hele dager med hele dager"><input type="checkbox" id="hele"' + (HELE ? ' checked' : '') + '> Bare hele dager</label>' +
     '<button id="thm" class="ib" title="Lys eller mørk" aria-label="Bytt mellom lys og mørk"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 3a7 7 0 0 1 0 14z" fill="currentColor"/></svg></button>' + (DEMO ? '' : '<button id="out">Logg ut</button>') + '</header><main>' + avBanner() + introHtml(TAB) + (VIEW[TAB] || (() => ''))(DATA) + '</main></div></div>';
   $('#thm').onclick = () => { themeFlip(); };
   helpWire(); chWire();
   $('#days').onchange = e => { DAYS = +e.target.value; DATA = null; TR = null; render(); };
+  $('#hele').onchange = e => { HELE = e.target.checked; try { localStorage.setItem('dsbAdminHele', HELE ? '1' : '0'); } catch (x){} render(); };   // (Status has the rows for both: no new request)
   document.querySelectorAll('nav button').forEach(b => b.onclick = () => { TAB = b.dataset.t; render(); scrollTo(0, 0); });
   if ($('#out')) $('#out').onclick = () => { auth('logout', {}, SES.access_token).catch(() => {}); sesClear(); TR = null; FN = null; render(); };
   if (TAB === 'tilbake') fbWire();
@@ -49,7 +51,7 @@ function bars(obj, fmt){ const e = Object.entries(obj || {}).sort((a, b) => b[1]
   return e.slice(0, 25).map(([k, v]) => '<div class="bar"><span style="min-width:120px">' + esc(k) + '</span><i style="width:' + Math.max(2, 60 * v / m) + '%"></i><em>' + (fmt ? fmt(v) : nf(v, 0)) + '</em></div>').join(''); }
 function table(rows, cols){ if (!rows || !rows.length) return '<p class="note">Ingen data ennå.</p>'; return '<table><tr>' + cols.map(c => '<th>' + c[1] + '</th>').join('') + '</tr>' + rows.map(r => '<tr>' + cols.map(c => '<td>' + (c[2] ? c[2](r[c[0]], r) : esc(r[c[0]])) + '</td>').join('') + '</tr>').join('') + '</table>'; }
 // the hours a day as a line (17.11.2026: was bars for the hours with dots for the sessions on a second scale); the sessions and players stand in the table under
-function daily(d){ if (!d.length) return '<p class="note">Ingen data ennå.</p>';
+function daily(d){ if (!d.length) return '<p class="note">' + (HELE && DATA && (DATA.daily || []).length ? 'Ingen hele dager i perioden. Velg en lengre periode, eller slå av «Bare hele dager».' : 'Ingen data ennå.') + '</p>';
   return lineChart([{name:'Timer spilt', cls:'s1', v:d.map(x => +x.hours || 0)}], d.map(x => x.day), {tfmt:v => nf(v, 1) + ' t'}) +
     '<p class="note">Snitt ' + nf(d.reduce((a, x) => a + (+x.sessions || 0), 0) / d.length, 0) + ' økter og ' + nf(d.reduce((a, x) => a + (+x.players || 0), 0) / d.length, 0) + ' spillere per dag i perioden.</p>'; }
 function heat(hm){ const g = {}; let m = 0; (hm || []).forEach(x => { g[x.dow + ':' + x.hour] = x.hours; m = Math.max(m, x.hours); }); const days = ['Man', 'Tir', 'Ons', 'Tor', 'Fre', 'Lør', 'Søn'];
@@ -59,8 +61,8 @@ function heat(hm){ const g = {}; let m = 0; (hm || []).forEach(x => { g[x.dow + 
 const VIEW = {
   oversikt: D => { const o = D.overview; return '<div class="grid">' + kpi('Spillere i alt', nf(o.players, 0), nf(o.consented, 0) + ' deler statistikk') + kpi('Aktive nå', nf(o.active_now, 0)) + kpi('Daglig / ukentlig / månedlig', nf(o.dau, 0) + ' / ' + nf(o.wau, 0) + ' / ' + nf(o.mau, 0)) +
     kpi('Spilletid registrert', nf(o.play_total_h) + ' t') + kpi('Økter (avsluttet)', nf(o.sessions, 0) + ' (' + nf(o.sessions_ended, 0) + ')') + kpi('Snitt / median økt', nf(o.avg_min) + ' / ' + nf(o.median_min) + ' min') +
-    kpi('Kommer tilbake', pct(o.return_ratio), 'spilte to dager eller flere') + kpi('Snitt innloggingsrekke', nf(o.streak_avg) + ' dager') + kpi('Installert som app', pct(o.pwa_share)) + '</div>' + card('Spilletid per dag', daily(D.daily || [])); },
-  tid: D => card('Spilletid per dag', daily(D.daily || [])) + card('Ukedag og time (Norge)', heat(D.heatmap)) + card('Per måned', bars(D.months, v => nf(v) + ' t')) +
+    kpi('Kommer tilbake', pct(o.return_ratio), 'spilte to dager eller flere') + kpi('Snitt innloggingsrekke', nf(o.streak_avg) + ' dager') + kpi('Installert som app', pct(o.pwa_share)) + '</div>' + card('Spilletid per dag', daily(heleDager(D.daily || []))); },
+  tid: D => card('Spilletid per dag', daily(heleDager(D.daily || []))) + card('Ukedag og time (Norge)', heat(D.heatmap)) + card('Per måned', bars(D.months, v => nf(v) + ' t')) +
     card('Svingdørindeksen', '<p class="note">Spredningen i øktlengde delt på medianen per spiller kommer når det er nok økter. Mange korte økter og få lange gir høy indeks.</p>'),
   frafall: D => card('Churn-indeks (0–100), de 200 sist aktive', table(D.churn, [['player', 'Spiller'], ['index', 'Indeks', v => '<b style="color:' + (v >= 70 ? 'var(--bad)' : v >= 40 ? 'var(--acc)' : 'var(--good)') + '">' + v + '</b>'], ['days_since', 'Dager siden'], ['min_7d', 'Min siste 7 d'], ['min_prev_7d', 'Min uka før']]),
     'Indeksen: 60 % fra dager siden sist (full ved 14 dager), 40 % fra fallet i spilletid fra uka før til siste uke.') +
