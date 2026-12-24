@@ -20,7 +20,7 @@ const LOOK_HAIR = [['short', 'Kort', 'Short'], ['side', 'Sidestilt', 'Side-swept
 const LOOK_BEARD = [['none', 'Glattbarbert', 'Clean-shaven'], ['stache', 'Bart', 'Moustache'], ['goat', 'Hakeskjegg', 'Goatee'], ['short', 'Kortskjegg', 'Short beard'], ['full', 'Fullskjegg', 'Full beard'], ['mutton', 'Kinnskjegg', 'Mutton chops']];
 const LOOK_HAT = [['none', 'Ingen', 'None', null], ['skippercap', 'Skipperlue', "Skipper's cap", 'skippercap'], ['beanie', 'Strikkelue', 'Knitted cap', 'beanie'], ['bobble', 'Toppluen', 'Bobble hat', 'hat_bobble'],
   ['bucket', 'Sydvest', 'Sou’wester', 'hat_bucket'], ['flat', 'Fiskerlue', "Fisherman's cap", 'hat_flat'], ['ball', 'Fiskercaps', 'Ball cap', 'hat_ball'], ['hardhat', 'Hjelm', 'Hard hat', 'hardhat']];
-const LOOK_NISSE = ['nisse', 'Nisselue', 'Santa hat', 'hat_nisse'];   // Christmas's (05c-air.js julaLook; the part is made in view3d/12-skiff.js): not in the wardrobe
+const LOOK_NISSE = ['nisse', 'Nisselue', 'Santa hat', 'hat_nisse'];   // Christmas's (05c-air.js julaLook; the part is made in vessel3d.js nisseHat): not in the wardrobe
 const LOOK_TOP = [['jacket', 'Arbeidsjakke', 'Work jacket', 'torso', 'jacketF'], ['sweater', 'Ullgenser', 'Wool sweater', 'sweater', 'sweaterF'], ['oilskin', 'Oljehyre', 'Oilskin', 'oilskin', 'oilskinF'],
   ['parka', 'Parka', 'Parka', 'parka', 'parkaF'], ['fleece', 'Fleece', 'Fleece', 'fleece', 'fleeceF']];
 const LOOK_SHOE = [['boot', 'Gummistøvel', 'Rubber boots', 'boot'], ['shoe', 'Ankelstøvel', 'Ankle boots', 'shoe'], ['sneaker', 'Seilersko', 'Deck shoes', 'sneaker']];

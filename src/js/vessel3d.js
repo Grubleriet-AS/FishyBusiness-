@@ -1483,11 +1483,31 @@ const VEST_SH = [0.02, 0.02, 0.04];
 // a look with the life jacket on (or as it was: a kit name, nothing, or already on)
 const lookVest = l => !l || typeof l === 'string' || l.v ? l : Object.assign({}, l, {v:1});
 const wkKeyOf = kit => typeof kit === 'string' ? kit : wkKitOf(kit).key;
+// Christmas's red hat (steg 296; core/05c-air.js julaLook, the part name in core/09i-look.js LOOK_NISSE), made for each of the two models of the people the
+// first time it is asked for: a white fur brim where the knitted cap (beanie) has its fold, and over the cap a red cone that leans back and falls to the
+// right, with a white bobble. In that model's own cap's frame: O the middle of its rim, tilted back [cos, sin], k the cap's height against the old one's
+// (the new head is lower over the rim). BOTH models: the players have the new one, a local build and its tests the old (FOLK2; tests/unit/luer.test.mjs)
+const NISSEHAT = {worker:{O:[0, 0.165, 0.012], t:[0.94, 0.34], k:1}, folk2:{O:[0, 0.1, -0.022], t:[0.978, 0.208], k:0.88}};
+function nisseHat(file){
+  const G = glbLoad(file); if (!G) return null; if (G.parts.hat_nisse) return G.parts.hat_nisse;
+  const {O, t:[ct, st], k:kh} = NISSEHAT[file], p = [], n = [], c = [], RED = [0.7, 0.045, 0.05, 0.08], FUR = [0.93, 0.92, 0.88, 0.05];
+  const at = (x, h, f) => [O[0] + x, O[1] + ct * h + st * f, O[2] + st * h - ct * f];   // (h up out of the rim, f forward: the face is to -z)
+  // a tube of rings [centre, points]: each corner's normal is out from its ring's centre, with t of the way along
+  const skin = (R, k) => { for (let i = 1; i < R.length; i++){ const [ca, A, na] = R[i - 1], [cb, B, nb] = R[i], m = A.length; for (let j = 0; j < m; j++){ const q = (j + 1) % m; for (const [P, C, N, w] of [[A, ca, na, j], [A, ca, na, q], [B, cb, nb, q], [A, ca, na, j], [B, cb, nb, q], [B, cb, nb, j]]){
+    const v = P[w], d = N ? N[w] : [v[0] - C[0], v[1] - C[1], v[2] - C[2]], l = Math.hypot(d[0], d[1], d[2]) || 1; p.push(v[0], v[1], v[2]); n.push(d[0] / l, d[1] / l, d[2] / l); c.push(k[0], k[1], k[2], k[3]); } } } };
+  const ring = (x, h, f, rx, rf, m = 14) => { const P = []; for (let j = 0; j < m; j++){ const a = j / m * Math.PI * 2; P.push(at(x + Math.cos(a) * rx, h, f + Math.sin(a) * rf)); } return [at(x, h, f), P]; };
+  // (the brim: a flattened tube round the head)
+  const brim = []; for (let i = 0; i <= 8; i++){ const b = i / 8 * Math.PI * 2, r = 0.017 * Math.cos(b), y = 0.026 + 0.027 * Math.sin(b), R = ring(0, y, 0, 0.096 + r, 0.122 + r), In = ring(0, 0.026, 0, 0.096, 0.122); R.push(R[1].map((v, j) => [0, 1, 2].map(a => v[a] - In[1][j][a]))); brim.push(R); } skin(brim, FUR);
+  skin([[0, 0.04, 0, 0.096, 0.121], [0, 0.085, -0.002, 0.094, 0.116], [0.004, 0.125, -0.012, 0.08, 0.098], [0.012, 0.165, -0.032, 0.062, 0.074], [0.028, 0.2, -0.062, 0.046, 0.053], [0.052, 0.222, -0.098, 0.034, 0.037], [0.08, 0.215, -0.134, 0.025, 0.026], [0.1, 0.185, -0.158, 0.018, 0.018], [0.108, 0.16, -0.168, 0.012, 0.012]].map(([x, h, f, rx, rf]) => ring(x, h * kh, f, rx, rf)), RED);
+  skin([-1, -0.6, 0, 0.6, 1].map(u => { const r = 0.033 * Math.sqrt(1 - u * u) + 0.0005, R = ring(0.112, 0.142 * kh + 0.033 * u, -0.172, r, r, 8); R[0] = at(0.112, 0.142 * kh, -0.172); return R; }), FUR);
+  const m = p.length / 3; if (G.sk) G.sk.on.hat_nisse = 'head';   // (it hangs on the head's bone, as the file's own hats)
+  return G.parts.hat_nisse = {p:new Float32Array(p), n:new Float32Array(n), c:new Float32Array(c), zone:new Uint8Array(m), ao:new Float64Array(m).fill(1)};
+}
 function wkPart(name, kit){
   const K = wkKitOf(kit); if (!K) return null;
   const k = name + '|' + (typeof kit === 'string' ? kit : K.key); if (k in WKPC) return WKPC[k];
   if (Object.keys(WKPC).length > 1500) for (const q in WKPC) delete WKPC[q];
-  const o = glbPart('worker', name); if (!o) return WKPC[k] = null;
+  const o = name === 'hat_nisse' ? nisseHat('worker') : glbPart('worker', name); if (!o) return WKPC[k] = null;
   const c = o.c.slice(), zc = {1:K.top, 3:K.legs, 4:K.skin || null, 5:K.hair || null, 6:K.hatc || null, 7:K.shoec || null};
   for (let i = 0; i < o.zone.length; i++){ const col = zc[o.zone[i]]; if (col){ const a = o.ao[i]; c[i * 4] = col[0] * a; c[i * 4 + 1] = col[1] * a; c[i * 4 + 2] = col[2] * a; } }
   return WKPC[k] = {p:o.p, n:o.n, c};
@@ -1547,17 +1567,19 @@ function figSkelOf(sex){ const k = sex === 'f' ? 'f' : 'm'; if (FIGSK[k]) return
 // hangs on a bone (the hair, the beards and the hats on the head) is measured from that bone's joint and is shared by both bodies:
 // it gets the joint's place for this sex (the woman's from the extras' rest.f, never from the file's nodes, which are the man's)
 // and all its weight on that bone.
+// (the ball cap lies 5 mm under the skull behind the crown on the new head, a patch of skin through it: it sits 8 mm higher, tests/unit/luer.test.mjs)
+const HATUP = {hat_ball:0.008};
 function figPart(name, kit, sex){
   const K = wkKitOf(kit); if (!K) return null; sex = sex === 'f' ? 'f' : 'm';
   const k = name + '|' + sex + '|' + wkKeyOf(kit); if (k in FIGPC) return FIGPC[k];
   if (Object.keys(FIGPC).length > 400) for (const q in FIGPC) delete FIGPC[q];
-  const G = glbLoad('folk2'), o = G && G.parts[name]; if (!o) return FIGPC[k] = null;
+  const G = glbLoad('folk2'), o = G && (name === 'hat_nisse' ? nisseHat('folk2') : G.parts[name]); if (!o) return FIGPC[k] = null;
   const c = o.c.slice(), zc = {1:K.top, 3:K.legs, 4:K.skin || null, 5:K.hair || null, 6:K.hatc || null, 7:K.shoec || null}, nC = o.p.length / 3;
   for (let i = 0; i < o.zone.length; i++){ const col = zc[o.zone[i]]; if (col){ const a = o.ao[i]; c[i * 4] = col[0] * a; c[i * 4 + 1] = col[1] * a; c[i * 4 + 2] = col[2] * a; } }
   if (o.j) return FIGPC[k] = {p:o.p, n:o.n, c, j:o.j, w:o.w};
   const bone = G.sk.on[name], sk = figSkelOf(sex), bi = bone != null ? sk.ix[bone] : null; if (bi == null) return FIGPC[k] = null;
-  const at = sk.rest[bi], p = new Float32Array(nC * 3), j = new Uint8Array(nC * 4), w = new Uint8Array(nC * 4);
-  for (let i = 0; i < nC; i++){ p[i * 3] = o.p[i * 3] + at[0]; p[i * 3 + 1] = o.p[i * 3 + 1] + at[1]; p[i * 3 + 2] = o.p[i * 3 + 2] + at[2]; j[i * 4] = bi; w[i * 4] = 255; }
+  const at = sk.rest[bi], up = HATUP[name] || 0, p = new Float32Array(nC * 3), j = new Uint8Array(nC * 4), w = new Uint8Array(nC * 4);
+  for (let i = 0; i < nC; i++){ p[i * 3] = o.p[i * 3] + at[0]; p[i * 3 + 1] = o.p[i * 3 + 1] + at[1] + up; p[i * 3 + 2] = o.p[i * 3 + 2] + at[2]; j[i * 4] = bi; w[i * 4] = 255; }
   return FIGPC[k] = {p, n:o.n, c, j, w};
 }
 // The parts of a look on the new body: [name, range], range the corners [first, count] of the part that are drawn (nothing: all of it).

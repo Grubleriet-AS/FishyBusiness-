@@ -1883,7 +1883,7 @@ Merker: «Første uke på sjøen» and the long badges (Jonas 07.10.2026; docs/e
 - **248** the first tow and the first repair are free (core/05-vessels.js rescue, hullRepair)
   - 249 `freeFirst(k)`
 
-## `src/js/core/09g-turer.js` (1095 linjer)
+## `src/js/core/09g-turer.js` (1097 linjer)
 
 Turoppdrag: missions from where the boat is (07.10.2026; docs/engasjement.md point 4)
 
@@ -1922,61 +1922,61 @@ Turoppdrag: missions from where the boat is (07.10.2026; docs/engasjement.md poi
   - 310 `turLeteSamples(c, sp, H)`
   - 318 `turLeteQs(c, sp, samples)`
   - 335 `turLete(o, cls, me = turMe()`
-  - 357 `turLeteMinute(m, b)`
-  - 370 `turLetePlace(p)`
-  - 378 `turLeteAnswer(id, qi, opt)`
-- **395** the people: who sends a mission, and what they remember
-  - 400 `turManagerSays(m, n)`
-  - 410 `turAsk(T = turState()`
-- **424** the chain: three links for a manager who knows the boat (docs/planer/oppdrag-2.md K1, Jonas 30.10.2026 «Ja»)
-  - 434 `turChainNext(prev)`
-  - 455 `turChainEnd(m, ok)`
-- **464** the first mission
-  - 467 `turFirst(o)`
-  - 482 `turFirstEnsure(T = turState()`
-  - 493 `turGarn(o)`
-  - 511 `turValue(L)`
-  - 519 `turSlep(o, cls, fix = null)`
-  - 541 `turSos(Q)`
-  - 565 `turNpcs()`
-  - 578 `turMinute()`
-  - 607 `turStuck(T, b)`
-  - 616 `turProveMinute(m, b)`
-  - 640 `turSesong(o)`
-  - 661 `turStages(m)`
-  - 668 `turSesongStage(m)`
-- **681** survey fishing for Havforskningsinstituttet
-  - 688 `turProve(o, cls, fix = null)`
-  - 718 `turProveFish(m)`
-  - 731 `turProveDone(m)`
-  - 738 `turEkkoSaw(m)`
-- **746** a picture of a lighthouse for Kystposten
-  - 756 `turLysNext(m, from)`
-  - 759 `turFoto(o, cls, near = null, fix = null)`
-  - 782 `turFotoAt()`
-  - 785 `turFotoTake(m, seen, img)`
-  - 805 `turMake()`
-  - 831 `turEnsure(force)`
-  - 852 `turWay()`
-  - 859 `turDetour(m, way = turWay()`
-  - 874 `turJulepost(board, ms = worldNow()`
-- **881** taking, doing and finishing
-  - 882 `turTake(id)`
-  - 912 `turDrop(id)`
-  - 917 `cargoJob(kg, no, en, out, tur)`
-  - 918 `turLoad(m)`
-  - 927 `turSpawn(m)`
-  - 946 `turEnd(m, ok, why, how)`
-  - 971 `turPayOut(m, from, no, en, part)`
-  - 980 `turDock(pid)`
-  - 997 `turSale(pid, bySp)`
-  - 1010 `turHauled(s)`
-  - 1014 `turHour()`
-  - 1038 `turWhat(m)`
-- **1050** the trip as it starts: when it will be there, and a word from the crew (or the memory of Father, alone aboard)
-  - 1064 `turSay(who, no, en, k)`
-  - 1069 `turDepart()`
-  - 1089 `turMechanic()`
+  - 358 `turLeteMinute(m, b)`
+  - 372 `turLetePlace(p)`
+  - 380 `turLeteAnswer(id, qi, opt)`
+- **397** the people: who sends a mission, and what they remember
+  - 402 `turManagerSays(m, n)`
+  - 412 `turAsk(T = turState()`
+- **426** the chain: three links for a manager who knows the boat (docs/planer/oppdrag-2.md K1, Jonas 30.10.2026 «Ja»)
+  - 436 `turChainNext(prev)`
+  - 457 `turChainEnd(m, ok)`
+- **466** the first mission
+  - 469 `turFirst(o)`
+  - 484 `turFirstEnsure(T = turState()`
+  - 495 `turGarn(o)`
+  - 513 `turValue(L)`
+  - 521 `turSlep(o, cls, fix = null)`
+  - 543 `turSos(Q)`
+  - 567 `turNpcs()`
+  - 580 `turMinute()`
+  - 609 `turStuck(T, b)`
+  - 618 `turProveMinute(m, b)`
+  - 642 `turSesong(o)`
+  - 663 `turStages(m)`
+  - 670 `turSesongStage(m)`
+- **683** survey fishing for Havforskningsinstituttet
+  - 690 `turProve(o, cls, fix = null)`
+  - 720 `turProveFish(m)`
+  - 733 `turProveDone(m)`
+  - 740 `turEkkoSaw(m)`
+- **748** a picture of a lighthouse for Kystposten
+  - 758 `turLysNext(m, from)`
+  - 761 `turFoto(o, cls, near = null, fix = null)`
+  - 784 `turFotoAt()`
+  - 787 `turFotoTake(m, seen, img)`
+  - 807 `turMake()`
+  - 833 `turEnsure(force)`
+  - 854 `turWay()`
+  - 861 `turDetour(m, way = turWay()`
+  - 876 `turJulepost(board, ms = worldNow()`
+- **883** taking, doing and finishing
+  - 884 `turTake(id)`
+  - 914 `turDrop(id)`
+  - 919 `cargoJob(kg, no, en, out, tur)`
+  - 920 `turLoad(m)`
+  - 929 `turSpawn(m)`
+  - 948 `turEnd(m, ok, why, how)`
+  - 973 `turPayOut(m, from, no, en, part)`
+  - 982 `turDock(pid)`
+  - 999 `turSale(pid, bySp)`
+  - 1012 `turHauled(s)`
+  - 1016 `turHour()`
+  - 1040 `turWhat(m)`
+- **1052** the trip as it starts: when it will be there, and a word from the crew (or the memory of Father, alone aboard)
+  - 1066 `turSay(who, no, en, k)`
+  - 1071 `turDepart()`
+  - 1091 `turMechanic()`
 
 ## `src/js/core/09h-press.js` (291 linjer)
 
@@ -4964,7 +4964,7 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 327 `figSplit(j, w, maxB, nBones)`
   - 345 `figGL(nb)`
 
-## `src/js/vessel3d.js` (2042 linjer)
+## `src/js/vessel3d.js` (2064 linjer)
 
 - **2** VESSEL MODELS
   - 7 `VB()`
@@ -5084,36 +5084,37 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 1439 `personVB(B, x, y, z, seated, hands, suit, kit)`
 - **1452** people from tools/harbour/arbeider.py: one body in parts, posed at its joints and painted per kit
   - 1471 `vestKit(K)`
-  - 1486 `wkPart(name, kit)`
-  - 1496 `wkPut(B, o, ax, s, at)`
-  - 1506 `wkLimb(B, o, A, E, r)`
-  - 1513 `figureVB(B, x, y, z, seated, hands, kit)`
-- **1533** the new people (Folk 2, FB6, steg 124): one skinned figure per look, from src/data/folk2.b64
-  - 1544 `figSkelOf(sex)`
-  - 1550 `figPart(name, kit, sex)`
-  - 1566 `figParts(kit, opt)`
-  - 1579 `figMesh(kit, opt)`
-  - 1593 `figProfOf(sex, torso, vest)`
-  - 1598 `figHeadOf(sex)`
-  - 1606 `figBake(B, x, y, z, seated, hands, kit)`
-  - 1615 `figDraws(M, maxB)`
-  - 1624 `figPal(M, bones)`
-  - 1627 `vesselSVG(type, w, h)`
-- **1665** the deck map: where people can walk on each type (the crew plan, docs/mannskap-plan.md)
-  - 1672 `deckMap(type)`
-  - 1826 `potSpots(type, h = 5, max = 12)`
-  - 1874 `potRail(type, at)`
-  - 1886 `deckPass(M, k, q)`
-  - 1891 `passLine(M, A, B)`
-  - 1893 `linkPass(M, k, q)`
-  - 1897 `deckComp(M)`
-  - 1906 `deckPath(M, a, b)`
-- **1938** the lanterns after Sjøveisreglene (FOR-1975-12-01-5, rules 22–30, read on Lovdata 17.10.2026; docs/batplan.md del 11)
-  - 1951 `lanterns(G, V, st)`
-  - 1994 `deckPoints(type)`
-  - 2041 `vesselFresh(type)`
+  - 1491 `nisseHat(file)`
+  - 1506 `wkPart(name, kit)`
+  - 1516 `wkPut(B, o, ax, s, at)`
+  - 1526 `wkLimb(B, o, A, E, r)`
+  - 1533 `figureVB(B, x, y, z, seated, hands, kit)`
+- **1553** the new people (Folk 2, FB6, steg 124): one skinned figure per look, from src/data/folk2.b64
+  - 1564 `figSkelOf(sex)`
+  - 1572 `figPart(name, kit, sex)`
+  - 1588 `figParts(kit, opt)`
+  - 1601 `figMesh(kit, opt)`
+  - 1615 `figProfOf(sex, torso, vest)`
+  - 1620 `figHeadOf(sex)`
+  - 1628 `figBake(B, x, y, z, seated, hands, kit)`
+  - 1637 `figDraws(M, maxB)`
+  - 1646 `figPal(M, bones)`
+  - 1649 `vesselSVG(type, w, h)`
+- **1687** the deck map: where people can walk on each type (the crew plan, docs/mannskap-plan.md)
+  - 1694 `deckMap(type)`
+  - 1848 `potSpots(type, h = 5, max = 12)`
+  - 1896 `potRail(type, at)`
+  - 1908 `deckPass(M, k, q)`
+  - 1913 `passLine(M, A, B)`
+  - 1915 `linkPass(M, k, q)`
+  - 1919 `deckComp(M)`
+  - 1928 `deckPath(M, a, b)`
+- **1960** the lanterns after Sjøveisreglene (FOR-1975-12-01-5, rules 22–30, read on Lovdata 17.10.2026; docs/batplan.md del 11)
+  - 1973 `lanterns(G, V, st)`
+  - 2016 `deckPoints(type)`
+  - 2063 `vesselFresh(type)`
 
-## `src/js/deckcrew.js` (2057 linjer)
+## `src/js/deckcrew.js` (2061 linjer)
 
 - **2** CREW3D: the people aboard as agents who walk the deck (docs/mannskap-plan.md, del 1; Jonas 17.10.2026: no teleporting)
   - 14 `crewSim(src)`
@@ -5121,42 +5122,42 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
 - **130** the nets aboard in their tubs (F8, OB3): NET_TUB nets to a 460 l tub (assumed; a 27.5 m net is some 35-40 l in a heap), the
 - **161** setting the line and the nets (F4, F20, OB3; Jonas 09.11.2026: «at arbeidet ombord utføres på en så ekte måte som mulig»): the
 - **235** the line tubs, each by itself (steg 125f; STAMPER, Jonas 15.11.2026: «tomme linebøtter stables i hverandre etter hvert som
-- **409** the landing, the ice and the freight at the quay (OB4, 11.11.2026; docs/planer/om-bord.md F10, F11, F22, F23; Jonas 09.11.2026:
-- **493** the deck washed down, the packed lunch and the cold (OB14, 11.11.2026, docs/planer/om-bord.md F12-F14; the roles 'spyl',
-- **515** the wooden stools (steg 125f; Jonas 15.11.2026: «en trekrakk i stedet for de hvite kassene når de egner eller har pause», and for
-- **567** where the work is on this deck: [x, z, heading, task] in the boat's frame (the heading as the view draws it: 0 forward, +pi/2 to starboard)
-- **681** what the game says: everyone's station this minute, and the boat's state
-- **704** the lines and the fenders round a quay (OB2, Jonas 09.11.2026; docs/planer/om-bord.md F1-F3)
-- **822** a free person: something to do for a while, by the weather, the hour and their nature
-- **828** no limb through a wall, the rail or anything else (Jonas 23.10.2026: «Sørg også for at mannskapet aldri "clipper" gjennom vegger,
-- **1011** the work at its place, clear of everything: at the rail the hands go to the rail's own top (a step back when it is close), at the
-- **1033** a cell of one's own: the goals already given are taken, and a new one at least SEP from them (the nearest free cell within a metre)
-- **1046** the agents follow the people aboard
-- **1189** the body on its way, clear of everything: the shoulders and the chest and back as upright lines; one that would go through a wall
-- **1222** no way over the deck between two parts of it (fore and aft of the house on the big boats): through the house, out of sight for
-- **1230** the sea legs' room where someone stands (FB4; seaLegs' room, rail and stepOk). Someone upright in the world on a deck that
-  - 1382 `sternKit(vt)`
-  - 1384 `moorSpots(G, sd)`
-  - 1392 `npcCrewCtx(n, G)`
-- **1398** the sea legs (FB4, steg 120, 13.11.2026; docs/planer/folk-2.md; Jonas: «at mannskapet oppfører seg som ekte mennesker»): someone
-  - 1431 `seaState()`
-  - 1435 `seaKnee(dref, dnow)`
-- **1436** the feet walking (FB3, steg 121, 16.11.2026; docs/planer/folk-2.md FB3; Jonas 16.11.2026: «Start FB3 i en ny økt»): a foot on
-  - 1472 `footState()`
-  - 1475 `footSpots(s)`
-  - 1477 `footLen(v, reach)`
-  - 1492 `footStep(s, inp)`
-  - 1499 `footStep1(s, inp)`
-- **1555** the limbs (FB2, steg 123, 13.11.2026; docs/planer/folk-2.md; Jonas: «Kjør på med FB2 i en ny økt»): the upper arm, the forearm,
-  - 1885 `limbLen(c)`
-  - 1897 `ik2(Rt, Tg, L1, L2, pole, o)`
-  - 1908 `torsoPt(q, b, tw)`
-  - 1910 `torsoInv(q, b, tw)`
-  - 1917 `reachBody(sh, tg, reach, b0, o)`
-  - 1933 `armIk(s, tg, sd, L, o, cl)`
-  - 1978 `armHand(s, hd, sd, L, o, cl)`
-  - 1984 `legDrop(hips, feet, L, most)`
-  - 2003 `seaLegs(s, inp)`
+- **413** the landing, the ice and the freight at the quay (OB4, 11.11.2026; docs/planer/om-bord.md F10, F11, F22, F23; Jonas 09.11.2026:
+- **497** the deck washed down, the packed lunch and the cold (OB14, 11.11.2026, docs/planer/om-bord.md F12-F14; the roles 'spyl',
+- **519** the wooden stools (steg 125f; Jonas 15.11.2026: «en trekrakk i stedet for de hvite kassene når de egner eller har pause», and for
+- **571** where the work is on this deck: [x, z, heading, task] in the boat's frame (the heading as the view draws it: 0 forward, +pi/2 to starboard)
+- **685** what the game says: everyone's station this minute, and the boat's state
+- **708** the lines and the fenders round a quay (OB2, Jonas 09.11.2026; docs/planer/om-bord.md F1-F3)
+- **826** a free person: something to do for a while, by the weather, the hour and their nature
+- **832** no limb through a wall, the rail or anything else (Jonas 23.10.2026: «Sørg også for at mannskapet aldri "clipper" gjennom vegger,
+- **1015** the work at its place, clear of everything: at the rail the hands go to the rail's own top (a step back when it is close), at the
+- **1037** a cell of one's own: the goals already given are taken, and a new one at least SEP from them (the nearest free cell within a metre)
+- **1050** the agents follow the people aboard
+- **1193** the body on its way, clear of everything: the shoulders and the chest and back as upright lines; one that would go through a wall
+- **1226** no way over the deck between two parts of it (fore and aft of the house on the big boats): through the house, out of sight for
+- **1234** the sea legs' room where someone stands (FB4; seaLegs' room, rail and stepOk). Someone upright in the world on a deck that
+  - 1386 `sternKit(vt)`
+  - 1388 `moorSpots(G, sd)`
+  - 1396 `npcCrewCtx(n, G)`
+- **1402** the sea legs (FB4, steg 120, 13.11.2026; docs/planer/folk-2.md; Jonas: «at mannskapet oppfører seg som ekte mennesker»): someone
+  - 1435 `seaState()`
+  - 1439 `seaKnee(dref, dnow)`
+- **1440** the feet walking (FB3, steg 121, 16.11.2026; docs/planer/folk-2.md FB3; Jonas 16.11.2026: «Start FB3 i en ny økt»): a foot on
+  - 1476 `footState()`
+  - 1479 `footSpots(s)`
+  - 1481 `footLen(v, reach)`
+  - 1496 `footStep(s, inp)`
+  - 1503 `footStep1(s, inp)`
+- **1559** the limbs (FB2, steg 123, 13.11.2026; docs/planer/folk-2.md; Jonas: «Kjør på med FB2 i en ny økt»): the upper arm, the forearm,
+  - 1889 `limbLen(c)`
+  - 1901 `ik2(Rt, Tg, L1, L2, pole, o)`
+  - 1912 `torsoPt(q, b, tw)`
+  - 1914 `torsoInv(q, b, tw)`
+  - 1921 `reachBody(sh, tg, reach, b0, o)`
+  - 1937 `armIk(s, tg, sd, L, o, cl)`
+  - 1982 `armHand(s, hd, sd, L, o, cl)`
+  - 1988 `legDrop(hips, feet, L, most)`
+  - 2007 `seaLegs(s, inp)`
 
 ## `src/js/view3d/00-head.js` (229 linjer)
 
@@ -5588,41 +5589,40 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 31 `nearestBunker(eye)`
   - 32 `drawBunker(B, eye, VP, T, BMrel)`
 
-## `src/js/view3d/12-skiff.js` (502 linjer)
+## `src/js/view3d/12-skiff.js` (486 linjer)
 
 ---------- boat ----------
 
 - **1** boat
 - **3** the starter boat: a 19 ft centre-console skiff, modelled in detail
   - 94 `NB()`
-  - 106 `julaHat()`
-  - 120 `seaLook(l, helm)`
-  - 124 `lookMesh(look)`
-- **131** the new people (Folk 2, FB7, steg 125): a look's whole figure as one skinned mesh (vessel3d.js figMesh), or two or three
-  - 136 `figGrips(ex, sex)`
-  - 137 `figOf(K)`
-  - 143 `figFree(K)`
-  - 146 `drawFig(f, Mb, M)`
-  - 155 `nSetup(VP)`
-  - 158 `nUni(u, VP)`
-  - 164 `wearOn(t)`
-  - 165 `wearOff()`
-  - 173 `wetTick(key, M, sv, len, beam, top, spd)`
-  - 184 `lifeOn(key, M, sv, type, age, keep, spd, G)`
-  - 192 `lifeOff()`
-  - 196 `bendOn(Fl)`
-  - 197 `bendOff()`
-  - 200 `drawN(m, M)`
-  - 202 `texStrip(Pb, Pt)`
-  - 203 `texQuad(P0, P1, P2, P3)`
-  - 204 `mkTex()`
-  - 205 `upTex(t, cv)`
-  - 206 `drawTexQuad(q, tex, M, VP, lit, nrm)`
-- **214** the open boats worked by hand: one kit per type
-  - 224 `refreshPeople(K)`
-  - 238 `useHand(t)`
-  - 244 `handKit(t)`
-  - 269 `buildSkiff()`
+  - 104 `seaLook(l, helm)`
+  - 108 `lookMesh(look)`
+- **115** the new people (Folk 2, FB7, steg 125): a look's whole figure as one skinned mesh (vessel3d.js figMesh), or two or three
+  - 120 `figGrips(ex, sex)`
+  - 121 `figOf(K)`
+  - 127 `figFree(K)`
+  - 130 `drawFig(f, Mb, M)`
+  - 139 `nSetup(VP)`
+  - 142 `nUni(u, VP)`
+  - 148 `wearOn(t)`
+  - 149 `wearOff()`
+  - 157 `wetTick(key, M, sv, len, beam, top, spd)`
+  - 168 `lifeOn(key, M, sv, type, age, keep, spd, G)`
+  - 176 `lifeOff()`
+  - 180 `bendOn(Fl)`
+  - 181 `bendOff()`
+  - 184 `drawN(m, M)`
+  - 186 `texStrip(Pb, Pt)`
+  - 187 `texQuad(P0, P1, P2, P3)`
+  - 188 `mkTex()`
+  - 189 `upTex(t, cv)`
+  - 190 `drawTexQuad(q, tex, M, VP, lit, nrm)`
+- **198** the open boats worked by hand: one kit per type
+  - 208 `refreshPeople(K)`
+  - 222 `useHand(t)`
+  - 228 `handKit(t)`
+  - 253 `buildSkiff()`
 
 ## `src/js/view3d/13-instruments.js` (864 linjer)
 
@@ -5934,7 +5934,7 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 139 `drawRockFoam(VP, eye, t)`
   - 175 `rocksInfo(ax, az)`
 
-## `src/js/view3d/18-setup.js` (320 linjer)
+## `src/js/view3d/18-setup.js` (322 linjer)
 
 ---------- setup ----------
 
@@ -5943,13 +5943,13 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 118 `prep()`
   - 119 `initGL(pre)`
   - 257 `init()`
-  - 298 `anchorAlarm3d(kind)`
-  - 301 `sayBoat(id, txt)`
-  - 303 `sayWorker(pid, idx, nm, no, en)`
-  - 307 `crewFx3d(c, kind, o)`
-  - 309 `say3d(c, no, en)`
-  - 313 `buildLabels()`
-  - 314 `resize()`
+  - 300 `anchorAlarm3d(kind)`
+  - 303 `sayBoat(id, txt)`
+  - 305 `sayWorker(pid, idx, nm, no, en)`
+  - 309 `crewFx3d(c, kind, o)`
+  - 311 `say3d(c, no, en)`
+  - 315 `buildLabels()`
+  - 316 `resize()`
 
 ## `src/js/view3d/19-wildlife-npc.js` (368 linjer)
 
