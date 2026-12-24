@@ -173,10 +173,10 @@ async def main():
             await shots(pg, 'lossing', HOLD)
             check(L.get('kind') == 'pall' and st['k'] > 0.9 and st['fork'] and st['full'] and st['scene'] and st['scene']['hang'], 'lossingen: luka er åpen, pallen fra Blender henger i pallegaffelen på kranen', st)
         if want('5'):
-            R5 = await pg.evaluate(SET); print('  settingen:', R5)
+            # (held from the start: a drop is taken away five seconds after it went over, and one of SwiftShader's frames can take as long)
+            await pg.evaluate("G3._debug.almFix(0.55)"); R5 = await pg.evaluate(SET); print('  settingen:', R5)
             await pg.evaluate(CAM, [20, 0.28, -0.75, [3.4, 0.5, 27.0]]); await pg.wait_for_timeout(1500)
-            # (held the moment both have gone over, in the same call: SwiftShader's frames are slow, and a drop is done in a few seconds)
-            HOLD1 = "(() => { const k = G3._debug.kitStat; if ((k.aDrop_pole || 0) >= 1 && (k.aDrop_dregg || 0) >= 1){ G3._debug.almFix(0.55); return true; } return false; })()"
+            HOLD1 = "(() => { const k = G3._debug.kitStat; return (k.aDrop_pole || 0) >= 1 && (k.aDrop_dregg || 0) >= 1; })()"
             for _ in range(20):
                 await frames(pg, 1)
                 if await pg.evaluate(HOLD1): break
