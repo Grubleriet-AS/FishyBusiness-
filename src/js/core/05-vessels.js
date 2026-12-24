@@ -1345,7 +1345,7 @@ function bycHere(how){ const b = S.boat, gear = how || 'juksa';
   BYC_AT = {g:gear, v:S.cur, t:S.t, p:{x:b.pos.x, y:b.pos.y}, k}; return k; }
 function bycAdd(sp, kg, how){ const b = S.boat; if (!S.hold.length) delete b.byc;
   if (SPECIES[sp].shell || how === 'teine' || how === 'teiner') return; const k = bycHere(how); if (!k) return;
-  const c = (b.byc = b.byc || {})[k] = (b.byc || {})[k] || {kg:0, cod:0}; c.kg += kg; if (sp === 'torsk') c.cod += kg; }
+  const c = (b.byc = b.byc || {})[k] = (b.byc || {})[k] || bycNew(); bycPut(c, sp, kg); }
 // the cod aboard over the bycatch share of what was taken there: {kg, by:{skag:kg}}, never more than the cod in the hold
 function bycConf(){ const b = S.boat, by = {}; let kg = 0, left = S.hold.reduce((a, x) => a + (x.sp === 'torsk' ? x.kg : 0), 0);
   for (const k in (b.byc || {})){ const o = Math.min(left, bycOver(k, b.byc[k])); if (o > 0.01){ by[k] = o; kg += o; left -= o; } }
@@ -1384,7 +1384,7 @@ function tiFull(sp, kg, H, at){
   // (only for a catch not taken yet: a catch coming aboard has its count from bycAdd already, with the old ones dropped)
   if (at && !S.hold.length) delete b.byc;
   if (at && !SPECIES[sp].shell && gear !== 'teine' && gear !== 'teiner'){ let z = null; try { z = ruByc({p:at.p, H, len:BOAT.len, gear}); } catch (e){}
-    if (z){ const by = JSON.parse(JSON.stringify(b.byc || {})), c = by[z] = by[z] || {kg:0, cod:0}; c.kg += k0; if (sp === 'torsk') c.cod += k0; b.byc = by; } }
+    if (z){ const by = JSON.parse(JSON.stringify(b.byc || {})), c = by[z] = by[z] || bycNew(); bycPut(c, sp, k0); b.byc = by; } }
   S.hold.push(lot); let C = null;
   try { C = landConf(H, quotaState(), access()); } catch (e){ C = null; }
   S.hold.splice(S.hold.indexOf(lot), 1);
@@ -1607,7 +1607,7 @@ function risk(W, hs){
     const tot = holdTotal();
     if (tot > 5){
       const frac = 0.15 + Math.random() * 0.2;
-      S.hold.forEach(x => x.kg *= (1 - frac)); S.hold = S.hold.filter(x => x.kg > 0.05);
+      S.hold.forEach(x => x.kg *= (1 - frac)); S.hold = S.hold.filter(x => x.kg > 0.05); bycLost(frac);
       log('Tok inn sjø over ripa. Mistet ' + Math.round(tot * frac) + ' kg fisk.', 'Shipped water over the gunwale. Lost ' + Math.round(tot * frac) + ' kg of fish.'); loreWater();
     } else log('Tok inn sjø, men fikk lenset.', 'Shipped water, but bailed it out.');
   } else if (r < 0.65){

@@ -40,10 +40,10 @@ function turCards(){
 // ---------- the sea and the fleet (B4 of docs/planer/bestand-og-flaate.md, supabase/migrations/20261102120000_register.sql): the players'
 // share of each group quota (when one passes share_limit, 1 %, the stock and the year's catch should be moved to the server: turn on
 // stock_server and lay in the stock rows), the closed group's register (NPC owners left per quota length), and the switch ----------
-// the group quotas to measure against, t: 2026 from J-161-2026 § 5 and § 2; 2027 from the game's chain at HI's advice (codChain in
-// 03d-quota.js with the total quota at the advice: the agreed one may come up to 8 % over), so a share from 2027 is a little high
+// the group quotas to measure against, t: 2026 from J-161-2026 § 5 and § 2; 2027 as adopted, J-254-2026 § 5 and § 2 (REG27 in
+// 03d-quota.js, steg 298). A later year is measured against 2027's until its own row is here
 const HAVQ = {2026:{'open:torsk':9257, 'lukket:torsk':72945, 'open:hyse':78289, 'lukket:hyse':78289, 'open:sei':150770, 'lukket:sei':150770},
-  2027:{'open:torsk':10537, 'lukket:torsk':84738, 'open:hyse':94000, 'lukket:hyse':94000, 'open:sei':114000, 'lukket:sei':114000}};
+  2027:{'open:torsk':10393, 'lukket:torsk':83171, 'open:hyse':88973, 'lukket:hyse':88973, 'open:sei':114521, 'lukket:sei':114521}};
 let HAV = null, HAVY = new Date().getUTCFullYear();
 async function havLoad(){ await null; try { HAV = DEMO ? {grp:[{acc:'open', sp:'torsk', t:12.4, n:9}], open_boats:9, reg:{u7:298, h7:280, h8:229, h9:200, h10:162, h14:291, h20:103}, reg_total:{u7:300, h7:280, h8:230, h9:200, h10:162, h14:291, h20:103}, cfg:{stock_server:false, share_limit:0.01}, stock:[]} : await rpc('admin_share', {y:HAVY}); } catch (e){ HAV = {err:e.message}; } if (TAB === 'okonomi') render(); }
 function havCards(){
@@ -57,7 +57,7 @@ function havCards(){
   return card('Spillernes andel av gruppekvoten ' + HAVY, (over.length ? '<p class="warn">Spillerne har passert ' + pct(lim) + ' av gruppekvoten i ' + over.map(r => r.acc + ' ' + r.sp).join(', ') + '. Bestanden og årets fangst bør flyttes til serveren (bryteren under).</p>' : '<p class="note">Under ' + pct(lim) + ' i alle grupper: bestanden kan bli i spillet.</p>') +
       table(rows, [['acc', 'Gruppe', v => v === 'open' ? 'Åpen' : 'Lukket'], ['sp', 'Art'], ['t', 'Spillerne (t)', v => nf(v, 1)], ['q', 'Gruppekvote (t)', v => nf(v, 0)], ['sh', 'Andel', v => pct(v)], ['n', 'Spillere']]) +
       '<p>Aktive spillere i åpen gruppe (90 dager): <b>' + nf(HAV.open_boats, 0) + '</b>; de tar plassen til like mange av flåtens virtuelle båter.</p>',
-      'Gruppekvotene ' + (HAVQ[HAVY] ? HAVY : 2027) + (HAVY >= 2027 ? ' er spillets kjede ved rådet (avtalt kvote kan bli inntil 8 % høyere)' : ' er J-161-2026') + '. For hyse og sei er det Norges kvote.') +
+      'Gruppekvotene ' + (HAVQ[HAVY] ? HAVY : 2027) + (HAVY >= 2027 ? ' er J-254-2026' + (HAVY > 2027 ? ' (årets er ikke lagt inn)' : '') : ' er J-161-2026') + '. For hyse og sei er det Norges kvote.') +
     card('Registeret i lukket gruppe', table(reg, [['id', 'Hjemmelslengde', v => ({u7:'under 7 m', h7:'7–7,9 m', h8:'8–8,9 m', h9:'9–9,9 m', h10:'10–10,9 m', h14:'14–14,9 m', h20:'20–20,9 m'})[v] || esc(v)], ['total', 'Hjemler'], ['players', 'Hos spillere'], ['left', 'NPC-eiere igjen']]), 'En spiller uten landing eller kjøp på 90 dager gir plassen tilbake.') +
     card('Bestanden på serveren', '<p>Bryteren: <b>' + (on ? 'på' : 'av') + '</b> <button id="havSw">' + (on ? 'Slå av' : 'Slå på') + '</button></p>' +
       table(HAV.stock, [['sp', 'Art'], ['y', 'År'], ['ssb', 'Gytebestand (t)', v => nf(v, 0)], ['tac', 'Totalkvote (t)', v => nf(v, 0)], ['adv', 'Råd (t)', v => nf(v, 0)]]) +

@@ -13,16 +13,18 @@ RULES = """(() => { const R = {}, c = codChain(139827), at = (y, m, d) => (Date.
   const u7 = licQ({id:'u7'}, at(2026, 6, 1), 6.5), h20 = licQ({id:'h20'}, at(2026, 6, 1), 21);
   R.lic26 = {u7:u7.torsk, u7h:[u7.hyse[0], u7.hyse[1]], h20:h20.torsk, h20s:h20.sei};
   R.nor25 = Math.round(norQuota('torsk', 340000));
-  const s0 = S.qseed, t0 = S.t, tacs = [], stops = [], raised = [], ffs = [];
+  const s0 = S.qseed, t0 = S.t, tacs = [], stops = [], raised = [], ffs = [], st27 = [];
   for (let i = 0; i < 60; i++){ S.qseed = 500 + i * 6151; S.qy = {}; for (const k in YQC) delete YQC[k]; tacs.push(stockYear('torsk', 2027).tac);
-    S.t = (Date.UTC(2028, 0, 2) - EPOCH) / 36e5 * 60; const Y = qyAt(at(2027, 12, 31)); stops.push(Y.stop); raised.push(Y.add);
+    S.t = (Date.UTC(2028, 0, 2) - EPOCH) / 36e5 * 60; st27.push(qyAt(at(2027, 12, 31)).stop);
+    S.t = (Date.UTC(2029, 0, 2) - EPOCH) / 36e5 * 60; const Y = qyAt(at(2028, 12, 31)); stops.push(Y.stop); raised.push(Y.add);
     ffs.push(ffPlan(2027)); }
   S.qseed = s0; S.t = t0; S.qy = {}; for (const k in YQC) delete YQC[k];
   R.tac27 = [Math.min(...tacs), Math.max(...tacs)];
   const st = stops.filter(x => x != null).sort((a, b) => a - b);
-  R.stops = {none:stops.length - st.length, min:st[0], med:st[Math.floor(st.length / 2)], max:st[st.length - 1], raisedNoStop:raised.filter((a, i) => a > 0 && stops[i] == null).length, raisedStop:raised.filter((a, i) => a > 0 && stops[i] != null && stops[i] < doyOf(2027, 5, 1)).length};
-  const jun29 = doyOf(2027, 6, 29), sep15 = doyOf(2027, 9, 15), nov30 = doyOf(2027, 11, 30);
-  R.ff = {start:ffs.every(P => P[0][0] === jun29 && P[0][1] === 0.2), raised:ffs.filter(P => P.some(([d, p]) => p > 0.2 && d >= sep15 && d <= nov30 + 25)).length, max:Math.max(...ffs.flat().map(e => e[1])),
+  R.stops = {none:stops.length - st.length, min:st[0], med:st[Math.floor(st.length / 2)], max:st[st.length - 1], raisedNoStop:raised.filter((a, i) => a > 0 && stops[i] == null).length, raisedStop:raised.filter((a, i) => a > 0 && stops[i] != null && stops[i] < doyOf(2028, 5, 1)).length};
+  { const a = st27.filter(x => x != null).sort((x, z) => x - z); R.stops27 = {none:st27.length - a.length, min:a[0], med:a[Math.floor(a.length / 2)], max:a[a.length - 1], max27:yearQuota(2027).open.max}; }
+  const jun28 = doyOf(2027, 6, 28), sep15 = doyOf(2027, 9, 15), nov30 = doyOf(2027, 11, 30);
+  R.ff = {start:ffs.every(P => P[0][0] === jun28 && P[0][1] === 0.2), raised:ffs.filter(P => P.some(([d, p]) => p > 0.2 && d >= sep15 && d <= nov30 + 25)).length, max:Math.max(...ffs.flat().map(e => e[1])),
     early:ffPct(at(2027, 6, 1)), sorted:ffs.every(P => P.every((e, i) => !i || e[0] >= P[i - 1][0]))};
   R.stockF = [stockF('torsk', 0), stockF('torsk', 3 * 8760), stockF('uer', 3 * 8760)];
   return R; })()"""
@@ -70,15 +72,17 @@ TRADE = """(async () => { const R = {}, y = yearH(S.t / 60), tap = q => { const 
   S.cash = 1e8; S.loan = null; S.loanIN = null; b.type = 'kyst15'; applyVessel(); S.lic = {id:'h14', since:y - 1}; freshQuota(); const c0 = licQ(S.lic).torsk, g0 = npcReg().h14;
   const cs = [c0]; for (let i = 0; i < 5; i++){ PHONE.dact('kvote', 'struct', {id:'h14'}); cs.push(licQ(S.lic).torsk); }
   R.struct = {cs, n:(S.lic.st || []).length, until:S.lic.st && S.lic.st[0].until, room:structRoom(S.lic, 'h14'), small:structRoom({id:'u7'}, 'u7'), reg:g0 - npcReg().h14, cap:STRUCT.cap.g11};
-  // saithe in the closed group: over the maximum quota only 20 % saithe of the landing is kept. Haddock has no maximum quota in the
-  // closed group (J-209-2026 § 18, from 27.11.2026), so nothing of it is confiscated however much is landed
-  const LQ = licQ(S.lic); quotaState().sei = LQ.sei[0]; R.hyseMax = LQ.hyse[0] === Infinity;
+  // saithe in the closed group: over the maximum quota only 20 % saithe of the landing is kept. Haddock has a maximum quota again in 2027
+  // (J-254-2026 § 18; none in 2026, J-209-2026): 117.644 t for a 14 m right, and 30 % of a landing may be haddock after it
+  const LQ = licQ(S.lic); quotaState().sei = LQ.sei[0]; R.hyseMax = [LQ.hyse[0], Math.round(117644 * LQ.torsk / 37197)];
   b.port = 'husoy'; b.pos = {...portById('husoy').p};   // (the landing needs a plant, the buying a yard)
   S.hold = [{sp:'torsk', kg:500, fresh:90, bled:true, iced:true, c:1, g:'A'}, {sp:'sei', kg:500, fresh:90, c:1, g:'A'}]; S.tripOwner = true; sell(); R.hyse = {conf:Math.round(S.lastSale.confKg), keptH:Math.round(quotaState().sei - LQ.sei[0])};
-  quotaState().hyse = 400000; S.hold = [{sp:'hyse', kg:500, fresh:90, c:1, g:'A'}]; b.status = 'port'; sell(); R.hyseFree = {conf:Math.round(S.lastSale.confKg || 0), max:R.hyseMax};
+  quotaState().hyse = LQ.hyse[0]; S.hold = [{sp:'hyse', kg:500, fresh:90, c:1, g:'A'}]; b.status = 'port'; sell(); R.hyseFree = {conf:Math.round(S.lastSale.confKg || 0), max:R.hyseMax};
   // the special scheme: two boats under 11 m, both since last year; one is sold and the other fishes both quotas
   b.type = 'sjark'; applyVessel(); S.lic = {id:'h9', since:y - 1}; freshQuota(); const v2 = newVesselObj('snekke', 'husoy', {id:'h7', since:y - 1}), n0 = S.fleet.length, q9 = licQ(S.lic).torsk;
-  PHONE.dact('kvote', 'two', {a:S.cur, b:v2.id}); R.two = {fleet:[n0, S.fleet.length], two:S.lic.two, quota:[q9, licQ(S.lic).torsk, licQ({id:'h7'}).torsk]};
+  // (steg 298: what the boat that is given up has landed this year, and what she fished over last year, come along with her quota)
+  quotaState().torsk = 1000; withVessel(v2, () => { S.lic.flex = {y, kg:-700}; freshQuota(); quotaState().torsk = 4000; quotaState().sei = 50; });
+  PHONE.dact('kvote', 'two', {a:S.cur, b:v2.id}); R.two = {fished:[quotaState().torsk, quotaState().sei, (S.lic.flex || {}).kg], fleet:[n0, S.fleet.length], two:S.lic.two, quota:[q9, licQ(S.lic).torsk, licQ({id:'h7'}).torsk]};
   // quota cooperation: the NPC owner signs on, his quota comes aboard, he takes half the value of the cod on it, and leaves at new year
   S.lic = {id:'h9', since:y - 1}; freshQuota(); S.crew = []; const own = licQ(S.lic).torsk; PHONE.dact('kvote', 'coop', {}); const co = S.lic.coop;
   R.coop = {on:!!co, crew:S.crew.length, coopCrew:S.crew.some(c => c.coop), quota:[own, licQ(S.lic).torsk]};
@@ -104,10 +108,11 @@ async def main():
         print(ok(abs(r['nor25'] - 163436) / 163436 < 0.005), 'Norway\'s cod quota from the total quota: 2025 within 0.5 % (163 436 t)', r['nor25'])
         print(ok(312667 <= r['tac27'][0] and r['tac27'][1] <= 312667 * 1.08 + 100), 'the 2027 total quota is the advice (312 667 t) or up to 8 % over it, as in 2026', r['tac27'])
         s = r['stops']
-        print(ok(9 <= s['none'] <= 33 and 59 <= s['min'] and s['max'] <= 151 + 7 and 85 <= s['med'] <= 135), 'the open group in 2027, 60 saves: about a third of the years without a stop (3 of 8 in 2019–2026), the stops announced before June, the middle one in April', s)
+        print(ok(9 <= s['none'] <= 33 and 59 <= s['min'] and s['max'] <= 151 + 7 and 85 <= s['med'] <= 135), 'the open group in 2028, the first year not written, 60 saves: about a third of the years without a stop (3 of 8 in 2019–2026), the stops announced before June, the middle one in April', s)
+        z = r['stops27']; print(ok(z['max27'] == [4, 5.6, 6.4] and 30 <= z['none'] <= 57 and 59 <= z['min'] and z['max'] <= 151 + 7), 'the open group in 2027 as written: the maximum quotas of 2026 on a group quota a tenth larger, so fewer years with a stop than usual, and none after May', z)
         print(ok(s['raisedStop'] == 0), 'no raise before a stop: the maximum quotas are only raised when the group quota will not be taken', s)
         f = r['ff']
-        print(ok(f['start'] and f['early'] == 0 and f['sorted'] and 30 <= f['raised'] <= 54 and f['max'] <= 0.5), 'the fresh-fish scheme: 20 % from 29 June, raised in most autumns (6 of 9 years in 2017–2025) to at most 50 %', f)
+        print(ok(f['start'] and f['early'] == 0 and f['sorted'] and 30 <= f['raised'] <= 54 and f['max'] <= 0.5), 'the fresh-fish scheme in 2027: 20 % from 28 June (J-254-2026 §§ 17 and 25), raised in most autumns (6 of 9 years in 2017–2025) to at most 50 %', f)
         print(ok(r['stockF'][0] == 1 and 0.6 <= r['stockF'][1] <= 1.6 and r['stockF'][2] == 1), 'the fish follow the spawning stock: 1 in March 2027, within 0.6–1.6 later, and only for cod, haddock and saithe', r['stockF'])
         se = await pg.evaluate(SEASON); print('season:', json.dumps(se, ensure_ascii=False)[:600])
         print(ok(se['stop'] == se['ann'] + 7 and 'om en uke' in se['newsAnn'] and 'stoppet' in se['newsStop']), 'the Coast Post announces the stop a week ahead, and again on the day', se['newsAnn'][:80], '…')
@@ -129,9 +134,10 @@ async def main():
         print(ok(st['n'] == 4 and st['cap'] == 5 and abs((cs[1] - cs[0]) / cs[0] - 0.9) < 0.01 and all(cs[i + 1] > cs[i] for i in range(4)) and cs[5] == cs[4] and cs[4] <= 5 * cs[0] and not st['room'] and st['small'] is False and st['until'] == st['until']), 'structure quotas: each adds the right less 10 %, for 20 years, and the fifth is stopped by the cap of five times the own quota (§ 12); under 11 m cannot structure', st)
         print(ok(st['reg'] == st['n']), 'structuring takes one NPC owner out of the register for each structure quota', st)
         print(ok(tr['hyse']['conf'] > 100 and tr['hyse']['keptH'] <= 201), 'over the saithe maximum quota only 20 % of the landing may be saithe; the rest is confiscated', tr['hyse'])
-        print(ok(tr['hyseFree'] == {'conf': 0, 'max': True}), 'haddock in the closed group has no maximum quota (J-209-2026 § 18): 400 t landed on a 14 m right, and nothing of the next landing is confiscated', tr['hyseFree'])
+        print(ok(tr['hyseFree']['conf'] == 350 and abs(tr['hyseFree']['max'][0] - tr['hyseFree']['max'][1]) <= 20), 'haddock in the closed group has a maximum quota in 2027 (J-254-2026 § 18): 117.644 t for each 14 m right she has, and over it only 30 % of a landing may be haddock', tr['hyseFree'])
         tw = tr['two']
         print(ok(tw['fleet'][1] == tw['fleet'][0] - 1 and tw['two'] == 'h7' and abs(tw['quota'][1] - tw['quota'][0] - tw['quota'][2]) <= 2), 'the special scheme: one boat sold, the other fishes both quotas (9–9.9 m + 7–7.9 m)', tw)
+        print(ok(tw['fished'] == [5000, 50, -700]), 'the special scheme: what was landed on the given-up quota this year and the overfishing from last year come along, so no quota is had twice', tw['fished'])
         co = tr['coop']
         print(ok(co['on'] and co['coopCrew'] and co['quota'][1] > co['quota'][0] and co['paid'] and co['after']['coop'] is None and co['after']['crew'] == co['crew'] - 1), 'quota cooperation: the owner signs on, his quota comes aboard, he is paid for the cod on it, and goes ashore at new year', co)
         a = tr['app']

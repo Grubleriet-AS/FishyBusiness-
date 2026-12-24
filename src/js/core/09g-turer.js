@@ -212,6 +212,7 @@ function turRoom(sp, H){
   if (sp === 'blakveite') return Math.max(0, bkMine(H) - bkUsed(H));   // the maximum quota (03d-quota.js)
   const acc = access(); if (!TUR_THS.includes(sp)) return Infinity; if (acc === 'none') return 0;
   if (sp === 'torsk') return codRoom(H);
+  if (acc === 'open' && sp === 'sei') return Math.max(0, openSeiMax(H) - (quotaState().sei || 0));   // (30 t from 2027, steg 298)
   if (acc === 'lukket'){ const LQ = licQ(S.lic, H); return Math.max(0, ((LQ[sp] || [0])[0] || 0) - (quotaState()[sp] || 0)); }
   return Infinity;
 }
