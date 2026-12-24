@@ -3,7 +3,7 @@ drawCrane; the user's wish 19.10.2026): every coastal boat with her places (the 
 rules ask for (V.lsa), the radar that is bought turning at sea, the catch in the tubs on the open boats, the nets in their tub and the
 line in its tubs when she is rigged for them, and at the quay the crates on deck and the crane unfolding to work the freight.
 Pictures deck_*.png in tests/out (landscape, and portrait for two). Prints OK or FEIL."""
-from _env import boot, OUT
+from _env import boot, OUT, HAV, models
 import asyncio, os
 from playwright.async_api import async_playwright
 
@@ -45,7 +45,7 @@ async def main():
         br = await p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
         pg = await br.new_page(viewport={'width': 960, 'height': 640}); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
-        await boot(pg)
+        await boot(pg); await models(pg, *HAV)
         await pg.wait_for_function("G3.isActive()", timeout=90000); await pg.wait_for_timeout(3000)
         parts = await pg.evaluate("""(() => { const P = G3._debug.kitPart, need = {fish:['kar300', 'kar460', 'kar1000', 'vann', 'is', 'hott', 'kniv', 'bord', 'benk'],
           rig:['stamp', 'line_r', 'line_g', 'kroker', 'garn', 'garn_kant', 'kasse', 'pall', 'kasse_s'], crane:['base', 'col', 'b1', 'b2', 'ext1', 'ext2', 'hook', 'cyl1b', 'cyl1r', 'cyl2b', 'cyl2r', 'rest', 'link1', 'link2'],

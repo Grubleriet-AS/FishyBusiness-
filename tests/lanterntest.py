@@ -4,7 +4,7 @@ boat jigging shows the lights of one under way (26 e), nets in the sea red over 
 towing green over white, at anchor the anchor light, not under command two reds, at the quay none. Prints OK/FEIL lines. No 3D."""
 import asyncio, json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from _env import boot
+from _env import boot, HAV, models
 from playwright.async_api import async_playwright
 
 ok = lambda c: 'OK  ' if c else 'FEIL'
@@ -14,7 +14,7 @@ async def main():
     async with async_playwright() as p:
         br = await p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
         pg = await (await br.new_context(viewport={'width':1100, 'height':800})).new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-        await boot(pg)
+        await boot(pg); await models(pg, *HAV)
         r = await pg.evaluate("""(()=>{ const R = {}, kinds = L => L.map(l => l[2]), col = c => c[0] > 0.8 && c[1] < 0.4 ? 'r' : c[1] > 0.8 && c[0] < 0.4 ? 'g' : 'w';
           const lan = (k, st) => lanterns(geoOf(k), VESSELS[k], st), way = {v:6}, still = {v:0};
           R.port = lan('sjark', {port:true}).length;

@@ -204,6 +204,16 @@ if GL:
     except ImportError: pass
 
 
+# The ocean fleet's five types (VESSELS cls 'hav'): their models are fetched when asked for (npc:false, ui/11-boot.js askOnly; 24.12.2026)
+HAV = ('snokrabbe', 'autoliner', 'bunntral', 'pelagisk', 'ringnot38')
+
+
+async def models(pg, *types):
+    """Ask for these boats' own models and wait till they are in: a test that puts a boat of such a type in the game itself, and reads her
+    model or her deck at once, would else see the stand-in the page has until her model comes."""
+    await pg.evaluate("ts => Promise.all(ts.map(t => glbWant(t)))", list(types))
+
+
 async def boot(pg, url=None):
     """Open the game and press «Start» on the first screen. It waits for the page and the start, not for fixed pauses."""
     # the software GPU of the test machine draws only a few 3D frames a second (05.10.2026): a screenshot or a wait without its own

@@ -25,7 +25,8 @@ er uendret, så fart, last, kaiplass og pris er som før.
 
 Tallene er lest i de eksporterte filene, med glasset regnet med i nærmodellen. Modellfilene er 1,9–2,9 MB hver pakket (før 0,3–1,9).
 De hentes først når en av båtene trengs: egen båt, en i nærheten eller verftet (`npc:false` i `SPEC3D`, `askOnly` i `ui/11-boot.js`).
-Før hentet alle spillere alle fem i bakgrunnen etter oppstart.
+Før hentet alle spillere alle fem i bakgrunnen etter oppstart. En test som setter spillerens båt til en
+av dem, ber om modellen først: `await models(pg, 'bunntral')` fra `tests/_env.py`.
 
 ## 2. Felles deler: `tools/boats/havkit.py`
 

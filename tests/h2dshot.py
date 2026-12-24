@@ -19,7 +19,7 @@ Havsteget H2e (06.11.2026), the spot checks along the coast:
     formats. Before H2e only Vannareid had been looked at. Run the towns alone with: python3 tests/h2dshot.py 8 [town ...]
 Pictures in both formats (h2d_<what>_liggende.png, _staaende.png). 3D: run alone. Needs tools/map/out/game (release.py and game.py).
 Prints OK or FEIL."""
-from _env import GAME, boot
+from _env import GAME, boot, models
 import asyncio, sys
 from playwright.async_api import async_playwright
 
@@ -130,7 +130,7 @@ async def main():
         b = await p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
         pg = await b.new_page(viewport={'width': 1280, 'height': 800}); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e) + (' @ ' + ' < '.join(l.strip() for l in e.stack.split('\n')[1:4]) if e.stack else '')))
-        await boot(pg)
+        await boot(pg); await models(pg, 'autoliner')
         await pg.evaluate("lifeDay = () => {}; lifeInjury = () => {};")
         await pg.wait_for_function("G3.isActive()", timeout=120000); await pg.wait_for_timeout(3000)
         R = await pg.evaluate(SETUP, 11); print('  feltet:', R)
