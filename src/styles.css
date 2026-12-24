@@ -1079,6 +1079,11 @@ body.v3d #compass3d{width:min(440px,54vw,calc(100vw - 2 * (var(--hudW,176px) + 2
   body.vplot #ecdisTop .ec-echo .hb-row{gap:4px}
   body.vplot #ecdisTop .ec-echo .hb-bar{width:auto;flex:1 1 30px;min-width:24px;max-width:70px}
   body.vplot #ecdisTop .ec-echo .hb-sp{padding:0 6px;font-size:10.5px}
+  /* (tilbakemelding #1794, 24.12.2026: on a 360 px phone the depth under the keel and the «?» left the field 36 px, and the species button ran
+     out of it, in under the «?». The line under the depth is set narrower, the whole field is the button's target, and on a phone up to
+     440 px the scale lies under the button, which has the field's full width and cuts a long name with «…») */
+  body.vplot #ecdisTop #ecDep small{font-family:var(--sans);letter-spacing:0}
+  body.vplot #ecdisTop .ec-echo .hb-sp::after{content:'';position:absolute;inset:0}
   #ecdisTop .ec-b{gap:4px;padding:0 4px 0 6px}
   #ecdisTop #ecSet,#ecdisTop #ecClose{min-width:40px;font-size:0}
   /* (OV8, steg 249: the «?» took 48 px of this row, and the echo sounder's label was cut on a 390 px phone at sea, regresjon #740; its
@@ -1088,6 +1093,14 @@ body.v3d #compass3d{width:min(440px,54vw,calc(100vw - 2 * (var(--hudW,176px) + 2
   #ecdisTop #ecSet::before{content:'⚙';font-size:17px} #ecdisTop #ecClose::before{content:'✕';font-size:16px}
   #ecdisTop #ecRoute{min-width:44px;padding:0 8px}
 }
+@media (max-width:440px){
+  body.vplot #ecdisTop #heatBox{padding:0 3px;gap:2px}
+  body.vplot #ecdisTop #ecDep{max-width:68px}   /* (over 1000 m the end of «u. kjølen» gives way, never the number) */
+  body.vplot #ecdisTop .ec-echo .hb-row{flex-direction:column;align-items:stretch;gap:3px}
+  body.vplot #ecdisTop .ec-echo .hb-sp{padding:0 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  body.vplot #ecdisTop .ec-echo .hb-bar{order:1;flex:none;width:auto;max-width:none;height:5px}
+}
+@media (max-width:359px){body.vplot #ecdisTop .ec-f:first-child{display:none}}   /* (no room for the button beside the heading: the compass on the chart shows it) */
 /* a phone on its side, as the phone upright (Jonas 07.11.2026: «Telefon liggende må jo ha minikartet på samme måte som stående, nettbrett
    og pc, hvis ikke er jo spillet ubrukelig … Og det skal være likt i alle formater. Kart øverst, statusboksen under uten pluss og minus»;
    before, no little chart here and the box on top): the little chart at the top, 250 px wide and at most 30 vh high, its GPS strip there
