@@ -111,13 +111,15 @@ async def main():
             check(v and v['bld'] >= nb and v['gl'] == 0, name + ': byggene og veiene er der, uten GL-feil', v)
         # Tromsø is far behind now: its tile and what was built from it are let go
         # A tile read in the last VEC_KEEP ms is kept wherever it lies (05.11.2026), and the coastal ship, a plan's legs or the home naust may
-        # read this one just now. So its reading time is held here: just read, it stays; read by nobody, the game's own pruning lets it go
-        gone = await pg.evaluate("""async () => { const k = '18:6', t = VEC.tiles.get(k), out = {was:!!t}, st = () => G3._debug.vec.statics.some(s => s.k === k); if (!t) return Object.assign(out, {tile:false, statics:st()});
-          let at = () => vecNow(), went = null; Object.defineProperty(t, 'at', {get:() => at(), set(){}, configurable:true}); VEC.drop.push(q => { if (q === t) went = {tile:VEC.tiles.get(k) === t, statics:st()}; });
-          const wait = async (f, ms) => { const t0 = performance.now(); while (!f() && performance.now() - t0 < ms) await new Promise(r => setTimeout(r, 200)); };
-          vecPrune([S.boat.pos]); await wait(() => went, 6000); out.keptWhenRead = !went; at = () => -1e9; await wait(() => went, 60000); return Object.assign(out, went || {tile:true, statics:st()}); }""")
+        # read this one just now: so its reading time is held far back here, and the game's own pruning lets it go
+        gone = await pg.evaluate("""async () => { const k = '18:6', t = VEC.tiles.get(k), st = () => G3._debug.vec.statics.some(s => s.k === k); if (!t) return {was:false, tile:false, statics:st()};
+          let went = null; Object.defineProperty(t, 'at', {get:() => -1e9, set(){}, configurable:true}); VEC.drop.push(q => { if (q === t) went = {was:true, tile:VEC.tiles.get(k) === t, statics:st()}; });
+          const t0 = performance.now(); while (!went && performance.now() - t0 < 60000) await new Promise(r => setTimeout(r, 200)); return went || {was:true, tile:true, statics:st()}; }""")
         check(not gone['tile'] and not gone['statics'], 'en flis langt bak, som ingen leser, slippes av spillet selv, med det som ble bygd av den', gone)
-        check(gone.get('keptWhenRead', True), 'en flis langt bak som leses, beholdes (ellers hentes den på nytt i neste bilde)', gone)
+        # ... and the rule itself, on the tile the boat lies in, pruned as if the boat and the eye were 1,000 km off
+        kept = await pg.evaluate("""() => { const p = S.boat.pos, k = Math.floor(p.x / 50) + ':' + Math.floor(p.y / 50), t = VEC.tiles.get(k), off = [{x:p.x + 1000, y:p.y + 1000}]; if (!t) return {was:false};
+          t.at = vecNow(); vecPrune(off); const read = VEC.tiles.get(k) === t; t.at = vecNow() - VEC_KEEP - 1000; vecPrune(off); return {was:true, read, old:VEC.tiles.get(k) === t}; }""")
+        check(kept['was'] and kept['read'] and not kept['old'], 'en flis som er lest siste minutt, beholdes hvor den enn ligger; etter det slippes den', kept)
         print('utpakking i workeren i alt (ms):', t['ms'], ' bilder/s i SwiftShader:', round(await pg.evaluate("G3._debug.fps"), 1))
         check(not errs, 'ingen sidefeil', errs[:3])
         await b.close()

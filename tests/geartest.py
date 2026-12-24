@@ -159,6 +159,8 @@ async def main():
           S.pgear.nets = [{id:'nm', mesh:156, n:10, cond:0.4}, {id:'nl', mesh:156, n:10, cond:0.3}];
           b.status = 'port'; b.port = 'husoy'; b.pos = {...portById('husoy').p}; S.crew = [hand()]; S.jobs = [];
           R.mend = mendSelf('nm'); R.mendH = S.jobs.length ? S.jobs[0].h : null; for (let i = 0; i < 2000 && S.jobs.length; i++) step(); R.mended = (S.pgear.nets.find(l => l.id === 'nm') || {}).cond;
+          // (worn again: with time to spare the crew has mended this one too by now, now and then, and the loft had nothing to do: #318)
+          S.pgear.nets.find(l => l.id === 'nl').cond = 0.3; S.jobs = [];
           R.botHusoy = !!botOrder('nl'); b.port = 'finnsnes'; b.pos = {...portById('finnsnes').p}; const c0 = S.cash; R.bot = botOrder('nl'); R.botFee = Math.round(c0 - S.cash);
           for (let i = 0; i < 25 * 60; i++) step(); R.botBack = (S.pgear.nets.find(l => l.id === 'nl') || {}).cond;
           // baiting: the shed charges and has it ready later; the crew takes about hooks / 560 an hour each
