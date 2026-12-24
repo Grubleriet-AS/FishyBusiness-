@@ -522,7 +522,10 @@ function tick(){
     // one clock for everyone: step on to the world's minute; more than ten minutes behind (the tab slept) is time away; a save from
     // before that is ahead goes at half pace until the world has caught up with it
     const wf = worldTf(), gap = wf - S.t;
-    if (gap > 10){ DYN.on = false; catchUp(0, 250); }   // (time caught up plays the kinematic minute step: she keeps the world's clock, and the model takes over again from where that put her)
+    // (under way from two minutes behind: the model moves her twenty seconds at most in a tick, 16b-dyn.js dynTick, and none for the time
+    // the page waited for the account, TAB.wait, so a phone back after a minute or two found her where she was, tilbakemelding #1246.
+    // By hand the lever is in neutral then, and the hand keeps her; a boat held for her map makes that up herself, DYN.hold)
+    if (gap > (S.boat.status === 'sailing' && !helmOn() && !DYN.hold ? 2 : 10)){ DYN.on = false; catchUp(0, 250); }   // (time caught up plays the kinematic minute step: she keeps the world's clock, and the model takes over again from where that put her)
     else { const jul = JULUI.fra(); dynTick(dt); let n = 0;   // (jul: Santa's parcels on the way she went, the model's metres too)
       if (gap >= 0){ while (S.t + 1 <= wf && n < 3000 && simAreaReady()){ step(); n++; } acc = clamp(wf - S.t, 0, 0.999); }
       else { acc += dt * GAME_RATE / 120; while (acc >= 1 && n < 3000 && simAreaReady()){ step(); acc -= 1; n++; } }
