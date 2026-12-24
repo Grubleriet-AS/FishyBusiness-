@@ -144,13 +144,13 @@ def decks():
     rail(A, R(-1) + [(56.85, -0.32, top(56.8) + 0.02), (56.85, 0.32, top(56.8) + 0.02)] + R(1)[::-1], h=1.0, every=1.4)
     # the trawl track: a low guard rail each side from the drum to the ramp with the deck drained outside it, the two fish hatches flush in it
     for sg in (1, -1):
-        if mid(): sweep(A, [(x, sg * 2.45, D3 + 0.05) for x in (RX + 0.8, 11.0, 16.2)], 0.09, C['yellow'], 8 if fine() else 5)
+        if mid(): sweep(A, [(x, sg * 2.45, D3 - 0.02) for x in (RX + 0.8, 11.0, 16.2)], 0.09, C['yellow'], 8 if fine() else 5)
     for x0, x1 in ((8.0, 10.1), (10.7, 12.8)): flush_hatch(A, x0, x1, -1.35, 1.35, D3, 'galv', 0.05)
     if fine():
         for x0 in (8.0, 10.7):
             for y_ in (-1.0, 1.0): ram(A, (x0 + 2.18, y_, D3 + 0.10), (x0 + 1.4, y_, D3 + 0.10), 0.05)
-        for x in frange(7.6, 16.4, 2.2):                                            # the plank bearers of the pounds, let into the deck
-            for sg in (1, -1): abox(A, x - 0.05, x + 0.05, sg * 2.62 - 0.05, sg * 2.62 + 0.05, D3, D3 + 0.30, C['galv'])
+        for x in frange(7.6, 16.4, 2.2):                                            # the sockets of the pounds' stanchions, let into the deck (as posts they caught the men's feet)
+            for sg in (1, -1): abox(A, x - 0.05, x + 0.05, sg * 2.62 - 0.05, sg * 2.62 + 0.05, D3, D3 + 0.03, C['galv'])
     o = A.done(32); return [deck_wear(o, [(RX + 1.0, 0, 2.6), (12.0, 0, 3.0), (16.5, 0, 2.4), (24.5, 0, 2.0)]) if fine() else o]
 
 def deck_gear():
@@ -158,8 +158,8 @@ def deck_gear():
     # the net drum on its stands: the wide drum the trawl is wound on (the net itself is a part of its own)
     x, z = DR; drum(A, (x, 0, z), 1.72, 4.0, 0.42, foot=D3, wound=None, ribs=14, brake=True)
     if mid():
-        for sg in (1, -1): beam(A, (x + 1.9, sg * 2.2, D3 + 0.08), (x - 1.9, sg * 2.2, D3 + 0.08), 0.26, 0.16, C['machine']); beam(A, (x + 1.75, sg * 2.2, D3 + 0.1), (x + 0.15, sg * 2.2, z - 0.1), 0.10, 0.20, C['machine'])
-        abox(A, x + 1.70, x + 1.82, -2.2, 2.2, D3 + 0.02, D3 + 0.20, C['machine'])
+        for sg in (1, -1): beam(A, (x + 1.9, sg * 2.2, D3 + 0.04), (x - 1.9, sg * 2.2, D3 + 0.04), 0.26, 0.08, C['machine']); beam(A, (x + 1.75, sg * 2.2, D3 + 0.06), (x + 0.15, sg * 2.2, z - 0.1), 0.10, 0.20, C['machine'])
+        abox(A, x + 1.70, x + 1.82, -2.2, 2.2, D3, D3 + 0.08, C['machine'])   # (low, as the skids: the men step over them)
     for sg in (1, -1):
         # the trawl winches in the lee of the shelter deck, the guide roller each warp leaves by, the gilson winches by the bulwarks
         drum(A, (WN[0], sg * WN[1], WN[2]), 0.96, 1.55, 0.34, foot=D3, wound='wire', fill=0.72, motor=-sg, pitch=0.06, ribs=12)

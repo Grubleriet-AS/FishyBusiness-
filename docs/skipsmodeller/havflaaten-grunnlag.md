@@ -107,6 +107,7 @@ Nota går ut igjen over valsene på hekken. Fiskepumpa går over siden i kranen 
 | 16 | Kystnotbåten: navnet på styrhuset lå inne i takbremmen (også på den gamle modellen) | `nameHouse` |
 | 17 | Ringnotsnurperen: trålvaierne gikk gjennom bjelken og beina i hekkgalgen | Beina 0,85 m lenger ut, dørene henger 0,35 m lavere |
 | 18 | Andres havbåter hadde tomme krybber på nært hold, og det samme hadde alle båter i «Se båten i 3D» | Enkle flåter, bøyer og mannskapsbåt i mellommodellen (`lifesaving` i `havkit.py`; de ekte er 78 000 trekanter, over dobbelt så mye som skipet på den avstanden), og de ekte i visningen (`drawSafety` i `24-cinema.js`) |
+| 19 | Folk snublet: tråleren hadde 30 cm høye bærere til dekksplankene, 16 cm høye skinner under nettrommelen og en 14 cm høy føring; på kystnotbåten sto en puller en halv meter fra notrenna i gangen langs rekka | Festene i flukt med dekket, skinnene og føringen 7–8 cm (foten går ned høyst 8,5 cm i et steg, `FOT.DROP`), pulleren flyttet til x 9,6 (`crewclip`: treffene borte på begge) |
 
 Logoen på tråleren og ringnotsnurperen krysser fortsatt en malt stripe: et jevnt felt der er for lavt til å gi en logo som er stor nok.
 
