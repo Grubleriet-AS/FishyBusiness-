@@ -728,14 +728,19 @@ async def main():
         l2 = await pl.evaluate("({tab:TAB, days:DAYS, site:FN_F.site, lang:FN_F.lang, hash:location.hash})")
         await pl.evaluate("location.hash = '#finnesikke'"); await pl.wait_for_timeout(300)
         l3 = await pl.evaluate("TAB")
+        # back and forward between two periods before the first answer came: a slow 7-day answer must not overwrite the 90 days that
+        # the address and the picker show (Codex on #1012)
+        await pl.evaluate("LOAD_LAG = d => d === 7 ? 1500 : 0; location.hash = '#status?dager=7'"); await pl.wait_for_timeout(150)
+        await pl.evaluate("location.hash = '#status?dager=90'"); await pl.wait_for_timeout(2500)
+        race = await pl.evaluate("({days:DAYS, data:DATA && DATA.days, sel:(document.querySelector('#days') || {}).value})")
         await pl.close(); await pr.close()
         check(h0 == '#status' and h1 == '#trakt?dager=7&adresse=no' and r1 == {'tab': 'trakt', 'days': 7, 'site': 'no', 'sel': 'no', 'dsel': '7'}
               and h2 == '#discord?dager=7&vis=%C3%B8nske' and h3 == '#tilbake?dager=7&status=alle' and r3 == {'tab': 'tilbake', 'days': 7, 'status': '', 'sel': '', 'q': ''}
               and b1 == {'tab': 'discord', 'vis': 'ønske', 'sel': 'ønske'} and b2 == {'tab': 'trakt', 'site': 'no', 'days': 7} and f1 == 'discord'
               and l1['tab'] == 'discord' and l1['days'] == 90 and l1['vis'] == 'balanse'
-              and l2 == {'tab': 'trakt', 'days': 30, 'site': '', 'lang': 'en', 'hash': '#trakt?sprak=en'} and l3 == 'trakt' and not perr,
-              'Adressen: fanen og valgene står i adressen og står seg etter en ny lasting (Trakt, Tilbakemeldinger, Discord, perioden); tilbake og fram går mellom fanene; en lenke åpner samme visning; ukjente verdier blir standard; søket kommer ikke i adressen',
-              {'h': [h0, h1, h2, h3], 'r1': r1, 'r3': r3, 'b': [b1, b2, f1], 'l': [l1, l2, l3], 'err': perr[:2]})
+              and l2 == {'tab': 'trakt', 'days': 30, 'site': '', 'lang': 'en', 'hash': '#trakt?sprak=en'} and l3 == 'trakt' and race == {'days': 90, 'data': 90, 'sel': '90'} and not perr,
+              'Adressen: fanen og valgene står i adressen og står seg etter en ny lasting (Trakt, Tilbakemeldinger, Discord, perioden); tilbake og fram går mellom fanene; en lenke åpner samme visning; ukjente verdier blir standard; søket kommer ikke i adressen; et tregt svar for en periode som ikke lenger er valgt, forkastes',
+              {'h': [h0, h1, h2, h3], 'r1': r1, 'r3': r3, 'b': [b1, b2, f1], 'l': [l1, l2, l3], 'race': race, 'err': perr[:2]})
         print('errors:', errs[:3]); await br.close()
 
 
