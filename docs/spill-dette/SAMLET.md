@@ -11,7 +11,7 @@ Skrevet av `python3 tools/plan/venter.py --liste`; rediger ikke for hånd. 181 s
 - _Steg 26: H3e, Kystvakta på snøkrabbefeltet_ (`26.md`, ny): Snøkrabbefartøyet på Sentralbanken i februar (kjøp det i Båthandelen › Havfiske på verftet ved Båtsfjord): sett fire lenker, la dem stå tre døgn, og trekk. Kommer Kystvakta mens du trekker, skal hun legge seg av babord og etter halvannen time sende en melding som sier hva hun så på (lenkene, taket på 8 000, merket, røktingen, kvotene og stikkprøven av trekket).
 - _De fem havgående båtene (24.12.2026)_ (`havflaaten.md`, ny): **Til havs med en av de fem havbåtene:** gå en tur og se at mannskapet går der de skal, uten å gå gjennom noe.
 - _De fem havgående båtene (24.12.2026)_ (`havflaaten.md`, ny): **Til havs om natta, alle båter:** rødt lys til babord, grønt til styrbord og hvitt på mastene skal synes bedre enn før.
-- _De fem havgående båtene (24.12.2026)_ (`havflaaten.md`, ny): **Til havs med ringnotsnurperen (den tyngste), valgfritt:** åpne med `#fps` i adressen, gå om bord og si hvilket tall som står i hjørnet.
+- _De fem havgående båtene (24.12.2026)_ (`havflaaten.md`, ny): **Til havs med ringnotsnurperen (den tyngste), på nettbrettet:** åpne med `#fps` i adressen, gå om bord og si hvilket tall som står i hjørnet. Gjør det samme med en sjark ved siden av, så vi ser hva den nye modellen koster. Tallet er ikke målt på en ekte enhet.
 
 ## Telefonen, kartet og driftsplanen
 

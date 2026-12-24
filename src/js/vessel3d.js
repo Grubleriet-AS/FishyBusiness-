@@ -301,6 +301,7 @@ const SPEC3D = {
     work:{z:2.8}, crew:[[0.8, 2.2, -1.6], [-0.8, 3.4, 1.6], [0.2, 4.2, 3.14]]},
   // three boats made for certain species (steg 272, 22.12.2026; tools/boats/teinekat.py, juksebat.py, garnsjark.py are the detailed models).
   // npc:false: npcKit does not give them to the local fleet, whose boats are the common ones
+  // (and the ocean fleet from 24.12.2026: npcKit never picks one, so the big models are fetched when one of them is your own or in sight)
   teinekat:{npc:false, hull:{form:'chine', F:1.05, fr:0.4, ar:0, rake:0.5, srake:0, tw:0.97, smax:0.6, entry:2.4, run:1.2, Tc:0.45, dr:10, drF:30, flare:0.03, flareFwd:0.05, trise:0.6, bulH:0.5, NS:36,
       col:{hull:[0.22, 0.3, 0.37, 0.6], stripe:VC.white, bottom:VC.afBlack, boot:VC.black, deck:VC.deck, inner:VC.inner, rail:VC.white}, stripeW:0.29, noRudder:true},
     parts:[['house', {zf:-2.95, za:-0.85, w:2.12, h:2.0, rake:0.4, sill:1.0, nwin:3, nside:2, col:VC.white, roof:VC.white, frame:VC.black}], ['mast', {z:-1.26, h:1.6, radar:'dome', on:'house'}],
