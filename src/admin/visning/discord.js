@@ -6,6 +6,7 @@
 // From fase 2b (20261223020000_discord_saker.sql) a finding goes where the feedback from the game goes: a wish or a balance finding into
 // a case, a technical one that weighs 3 or more to the hourly routine's fix queue. The row says which, and what became of it.
 let DC = null, DCF = 'open';
+const DC_VIS = [['open', 'Åpne'], ['teknisk', 'Feil'], ['ønske', 'Ønsker'], ['balanse', 'Balanse'], ['ros', 'Ros'], ['all', 'Alle, også lukkede']];   // (the filter's choices, also what the address allows: js/98-ruter.js)
 async function dcLoad(){ await null;
   // (the open cases for «Legg i sak» and the titles: without them the findings still stand)
   const [d, c] = await Promise.allSettled([DEMO ? dcDemo() : rpc('admin_discord', {lim:300}), DEMO ? fcDemo().list(false) : rpc('admin_cases', {closed:false})]);
@@ -45,7 +46,7 @@ VIEW.discord = () => {
   const now = Date.now(), all = DC.rows || [], open = all.filter(dcOpen), stop = open.filter(r => r.alvor >= 4);
   const last = (DC.les || []).map(l => l.at).sort().pop();
   const L = all.filter(r => DCF === 'all' || (DCF === 'open' ? dcOpen(r) : r.type === DCF && dcOpen(r))).map(r => ({...r, imp:dcImp(r, now)})).sort((a, b) => (b.alvor >= 4 && dcOpen(b)) - (a.alvor >= 4 && dcOpen(a)) || b.imp - a.imp || b.id - a.id);   // what stops the game stands first from one message
-  const opt = [['open', 'Åpne'], ['teknisk', 'Feil'], ['ønske', 'Ønsker'], ['balanse', 'Balanse'], ['ros', 'Ros'], ['all', 'Alle, også lukkede']];
+  const opt = DC_VIS;
   // the counts are the database's, of every finding; the rows are every open one and the newest closed ones (an old open one is
   // never cut away by newer closed ones). The demo has no counts and counts its rows
   const T = DC.tall || {aapne:open.length, stopper:stop.length, alle:all.length}, closed = all.length - open.length, cut = T.alle - T.aapne - closed;
