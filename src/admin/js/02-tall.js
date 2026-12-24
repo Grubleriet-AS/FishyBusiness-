@@ -1,7 +1,12 @@
 // ---------- the numbers ----------
-async function load(){
-  try { DATA = DEMO ? demo() : await rpc('admin_dashboard', {days:DAYS}); render(); }
-  catch (e){ if (SES){ const slow = e.message === SLOW;   // a slow database is no reason to sign in again: try again comes first
+// an answer for a period no longer chosen is dropped (Codex on #1012: back and forward between two periods before the first answer
+// came let a slow 7-day answer overwrite the 90 days the address and the picker showed); the newer load draws. LOAD_LAG lets
+// admintest delay the demo's answer per period, as a slow network does
+let LOAD_LAG = null;
+async function load(){ const want = DAYS;
+  try { let r; if (DEMO){ r = demo(); if (LOAD_LAG) await new Promise(ok => setTimeout(ok, LOAD_LAG(want))); } else r = await rpc('admin_dashboard', {days:want});
+    if (want !== DAYS) return; DATA = r; render(); }
+  catch (e){ if (want !== DAYS) return; if (SES){ const slow = e.message === SLOW;   // a slow database is no reason to sign in again: try again comes first
     $('#app').innerHTML = '<main><div class="card warn">' + esc(e.message) + '</div>' + (slow ? '<button class="p" id="again">Prøv igjen</button> ' : '') + '<button id="reLogin">Logg inn på nytt</button></main>';
     if (slow) $('#again').onclick = () => { DATA = null; render(); };
     $('#reLogin').onclick = () => { sesClear(); TR = null; FN = null; render(); }; } }   // (no onclick in the HTML: the page's CSP allows only its own script)
@@ -44,6 +49,7 @@ function render(){
   if (TAB === 'okonomi') havWire();
   if (TAB === 'trakt' && $('#fnR')) $('#fnR').onclick = () => { FN = null; FNF = null; OPN = null; TU = null; HBF = null; OVM = null; RGF = null; INS = null; render(); };
   if (TAB === 'trakt') fnWire();
+  ruteSkriv();   // (the tab and its picks in the address: js/98-ruter.js)
 }
 
 const card = (title, body, note) => '<div class="card"><h3>' + title + '</h3>' + body + (note ? '<p class="note">' + note + '</p>' : '') + '</div>';

@@ -249,6 +249,8 @@ async def main():
         # under another status the list is as before, without the batches; and praise with the tick taken away stays so after a reload
         await pg.select_option('#fbS', ''); await pg.wait_for_selector('#inbN', timeout=5000)
         b3 = await pg.evaluate("(() => { const O = FCD.list(false), inO = new Set(O.flatMap(c => c.fids)); return {rows:INB.d.total, total:FBD.rows.filter(r => !inO.has(r.id)).length + O.length, batches:!!document.querySelector('#fbAgAll, #rosSend, .fbros')}; })()")
+        # (a fresh start, not the same address: from #1009 a reload keeps «Alle statuser», which the address has; this check is the ticks)
+        await pg.evaluate("history.replaceState(null, '', location.pathname + location.search)")
         await pg.reload(); await pg.wait_for_selector('nav button', timeout=20000); await pg.evaluate("INB.per = 200"); await pg.click('nav button[data-t="tilbake"]'); await pg.wait_for_selector('#rosSend', timeout=5000)
         b4 = await pg.evaluate("({off:!document.querySelector('[data-rosid=\"%d\"]').checked, send:$('#rosSend').textContent})" % first)
         await pg.evaluate("localStorage.removeItem('dsbRosOff')")
@@ -693,6 +695,57 @@ async def main():
         dh = await ph.evaluate("({login:!!document.getElementById('login'), demo:!!document.querySelector('.demo'), tabs:document.querySelectorAll('nav button').length})"); await brh.close()
         lh = await pg.evaluate("['localhost', '127.0.0.1', '[::1]', '192.168.1.20', '10.0.0.5', '172.20.1.1', 'detstorebla.no', 'test.detstorebla.no', 'localhost.evil.com', '192.168.1.20.evil.com', '172.32.0.1', '8.8.8.8'].map(h => LOCAL_HOST.test(h))")
         check(dh == {'login': True, 'demo': False, 'tabs': 0} and lh == [True] * 6 + [False] * 6, '?demo på en annen adresse enn localhost eller det lokale nettet gir innloggingen, ikke demoen', dh | {'lokal': lh})
+        # issue #1009 (24.12.2026): the tab and its picks stand in the address (js/98-ruter.js): a reload stands where it was, with the
+        # period and the picks in Trakt, Tilbakemeldinger and Discord; back and forward go between tabs, not through every pick; a link
+        # opens the same view; what the page does not know falls back to the default; the inbox's search never goes in the address
+        pr = await br.new_page(viewport={'width': 1100, 'height': 900}); perr = []
+        pr.on('pageerror', lambda e: perr.append(str(e)))
+        await pr.goto(BASE + 'admin/?demo'); await pr.wait_for_selector('nav button', timeout=20000)
+        h0 = await pr.evaluate("location.hash")
+        await pr.click('nav button[data-t="trakt"]'); await pr.wait_for_selector('#fnSite', timeout=5000)
+        await pr.select_option('#fnSite', 'no'); await pr.wait_for_timeout(300); await pr.select_option('#days', '7'); await pr.wait_for_selector('#fnSite', timeout=5000)
+        h1 = await pr.evaluate("location.hash")
+        await pr.reload(); await pr.wait_for_selector('#fnSite', timeout=20000); await pr.wait_for_timeout(300)
+        r1 = await pr.evaluate("({tab:TAB, days:DAYS, site:FN_F.site, sel:document.querySelector('#fnSite').value, dsel:document.querySelector('#days').value})")
+        await pr.click('nav button[data-t="discord"]'); await pr.wait_for_selector('#dcF', timeout=5000); await pr.select_option('#dcF', 'ønske'); await pr.wait_for_timeout(300)
+        h2 = await pr.evaluate("location.hash")
+        await pr.click('nav button[data-t="tilbake"]'); await pr.wait_for_selector('#fbS', timeout=5000); await pr.select_option('#fbS', ''); await pr.wait_for_selector('#fbS', timeout=5000)
+        await pr.fill('#inbQ', 'garn'); await pr.wait_for_timeout(900)
+        h3 = await pr.evaluate("location.hash")
+        await pr.reload(); await pr.wait_for_selector('#fbS', timeout=20000); await pr.wait_for_timeout(300)
+        r3 = await pr.evaluate("({tab:TAB, days:DAYS, status:FBF.status, sel:document.querySelector('#fbS').value, q:INB.f.q})")
+        await pr.go_back(); await pr.wait_for_selector('#dcF', timeout=5000); await pr.wait_for_timeout(300)
+        b1 = await pr.evaluate("({tab:TAB, vis:DCF, sel:document.querySelector('#dcF').value})")
+        await pr.go_back(); await pr.wait_for_selector('#fnSite', timeout=5000); await pr.wait_for_timeout(300)
+        b2 = await pr.evaluate("({tab:TAB, site:FN_F.site, days:DAYS})")
+        await pr.go_forward(); await pr.wait_for_selector('#dcF', timeout=5000)
+        f1 = await pr.evaluate("TAB")
+        # a link pasted in a new tab; then an address with what the page does not know, and one that is no tab
+        pl = await br.new_page(viewport={'width': 1100, 'height': 900}); pl.on('pageerror', lambda e: perr.append(str(e)))
+        await pl.goto(BASE + 'admin/?demo#discord?dager=90&vis=balanse'); await pl.wait_for_selector('#dcF', timeout=20000)
+        l1 = await pl.evaluate("({tab:TAB, days:DAYS, vis:DCF, n:history.length})")
+        await pl.evaluate("location.hash = '#trakt?dager=13&adresse=%3Cb%3E&sprak=en'"); await pl.wait_for_selector('#fnSite', timeout=5000); await pl.wait_for_timeout(300)
+        l2 = await pl.evaluate("({tab:TAB, days:DAYS, site:FN_F.site, lang:FN_F.lang, hash:location.hash})")
+        await pl.evaluate("location.hash = '#finnesikke'"); await pl.wait_for_timeout(300)
+        l3 = await pl.evaluate("TAB")
+        # back and forward between two periods before the first answer came: a slow 7-day answer must not overwrite the 90 days that
+        # the address and the picker show (Codex on #1012)
+        await pl.evaluate("LOAD_LAG = d => d === 7 ? 1500 : 0; location.hash = '#status?dager=7'"); await pl.wait_for_timeout(150)
+        await pl.evaluate("location.hash = '#status?dager=90'"); await pl.wait_for_timeout(2500)
+        race = await pl.evaluate("({days:DAYS, data:DATA && DATA.days, sel:(document.querySelector('#days') || {}).value})")
+        # the same for Tilbakemeldinger: a slow answer for «Båter og utstyr» after «Knapper og skjerm» is chosen must not fill the list
+        # (the batches act on it)
+        await pl.evaluate("FB_LAG = a => a.topic_f === 'boat' ? 1500 : 0; location.hash = '#tilbake?status=alle&emne=boat'"); await pl.wait_for_timeout(300)
+        await pl.evaluate("location.hash = '#tilbake?status=alle&emne=ui'"); await pl.wait_for_timeout(2500)
+        race2 = await pl.evaluate("({topic:FBF.topic, rows:FB && FB.rows ? FB.rows.length : -1, other:FB && FB.rows ? FB.rows.filter(r => r.topic !== 'ui').length : -1, boat:fbDemo().rows.filter(r => r.topic === 'boat').length})")
+        await pl.close(); await pr.close()
+        check(h0 == '#status' and h1 == '#trakt?dager=7&adresse=no' and r1 == {'tab': 'trakt', 'days': 7, 'site': 'no', 'sel': 'no', 'dsel': '7'}
+              and h2 == '#discord?dager=7&vis=%C3%B8nske' and h3 == '#tilbake?dager=7&status=alle' and r3 == {'tab': 'tilbake', 'days': 7, 'status': '', 'sel': '', 'q': ''}
+              and b1 == {'tab': 'discord', 'vis': 'ønske', 'sel': 'ønske'} and b2 == {'tab': 'trakt', 'site': 'no', 'days': 7} and f1 == 'discord'
+              and l1['tab'] == 'discord' and l1['days'] == 90 and l1['vis'] == 'balanse'
+              and l2 == {'tab': 'trakt', 'days': 30, 'site': '', 'lang': 'en', 'hash': '#trakt?sprak=en'} and l3 == 'trakt' and race == {'days': 90, 'data': 90, 'sel': '90'} and race2['topic'] == 'ui' and race2['rows'] > 0 and race2['other'] == 0 and race2['boat'] > 0 and not perr,
+              'Adressen: fanen og valgene står i adressen og står seg etter en ny lasting (Trakt, Tilbakemeldinger, Discord, perioden); tilbake og fram går mellom fanene; en lenke åpner samme visning; ukjente verdier blir standard; søket kommer ikke i adressen; et tregt svar for en periode som ikke lenger er valgt, forkastes',
+              {'h': [h0, h1, h2, h3], 'r1': r1, 'r3': r3, 'b': [b1, b2, f1], 'l': [l1, l2, l3], 'race': race, 'race2': race2, 'err': perr[:2]})
         print('errors:', errs[:3]); await br.close()
 
 
