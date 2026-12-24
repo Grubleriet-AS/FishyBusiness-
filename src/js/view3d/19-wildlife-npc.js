@@ -343,7 +343,11 @@
   function ownTier(t, M){
     const B = QUAL.blod[QUAL.lvl], V = VESSELS[t] || {len:8}; if (!B || !B[0]) return OWNL.tier = 2;
     const d = Math.max(0.1, Math.hypot(M[12], M[13], M[14])), px = OWNL.px = V.len / d * canvas.height / (2 * Math.tan(curFov / 2)), T = OWNL.tier;
-    return OWNL.tier = px > B[0] * (T >= 2 ? 0.87 : 1.15) ? 2 : px > B[1] * (T >= 1 ? 0.87 : 1.15) ? 1 : 0;
+    const want = px > B[0] * (T >= 2 ? 0.87 : 1.15) ? 2 : px > B[1] * (T >= 1 ? 0.87 : 1.15) ? 1 : 0;
+    // (a device that cannot draw the near one on Low gets the middle one here too: 00-head.js midTick)
+    if (OMID.t !== t){ OMID.t = t; OMID.on = OMID.no = false; OMID.tryAt = OMID.bad = 0; }
+    OMID.want = want === 2 && !!glbPart(t, 'lodm');
+    return OWNL.tier = want === 2 && OMID.on && QUAL.lvl === 0 ? 1 : want;
   }
   // the people on the boats seen from outside: the own boat's skipper and crew by their looks, each local boat's by a look from her id (a dozen
   // in all), made once and kept (kind: 'skip' at the wheel, 'skipDeck' on deck, 'crew')

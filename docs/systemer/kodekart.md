@@ -1726,44 +1726,44 @@ the rorbuer along the coast: a cheap bed ashore and a quay to lie at (05.10.2026
   - 75 `rorbuTarget(pt, r)`
   - 89 `rorbuSoon(p, r)`
 
-## `src/js/core/07e-havn.js` (278 linjer)
+## `src/js/core/07e-havn.js` (279 linjer)
 
 A berth in the coast's harbours for the player's boats (Jonas 23.10.2026: «Båten burde som oftest ligge til en skikkelig kai
 
 - **1** A berth in the coast's harbours for the player's boats (Jonas 23.10.2026: «Båten burde som oftest ligge til en skikkelig kai
-  - 25 `isBerth(id)`
-  - 27 `havnStore()`
-  - 28 `havnPlace(id)`
-  - 43 `havnTown(p)`
-  - 55 `havnSide(p, T, force)`
-  - 59 `havnName(p, side)`
-  - 64 `havnLocal(t, hi)`
-  - 80 `havnsNear(p, r)`
-  - 91 `havnNm(H)`
-  - 100 `havnTaken(H, vid)`
-  - 114 `havnSlabs(cx, cz, R)`
-  - 119 `havnOnSlab(S0, x, z)`
-  - 125 `havnHullFree(p, hd, L, B, d, others, piers, slabs)`
-  - 141 `havnBerths(H, type, vid, n)`
-  - 180 `havnMoor(h)`
-  - 183 `havnPlaceOf(H, b, type)`
-  - 193 `havnPrune(keep)`
-  - 200 `havnFace(pid)`
-  - 202 `havnFind(p, r, type)`
-  - 208 `havnTapNear(pt, r)`
-  - 214 `havnOptions(p, r, type)`
-- **219** held: the berth is the vessel's while she lies there, or while it is her plan's home (06g-plan2.js o.home)
-  - 220 `havnHold(id)`
-  - 224 `havnFree(id)`
-  - 232 `havnMinute()`
-  - 240 `havnBlocked(x, z, r)`
-- **245** the server (D: «Serveren holder rede på hvem som ligger hvor»): what the others hold in a harbour, asked at most every two minutes;
-  - 248 `havnCloud()`
-  - 249 `havnAsk(hid)`
-  - 258 `havnPut(id, s)`
-  - 266 `havnRenew()`
-  - 267 `havnDrop(id)`
-  - 268 `havnMoved(id)`
+  - 26 `isBerth(id)`
+  - 28 `havnStore()`
+  - 29 `havnPlace(id)`
+  - 44 `havnTown(p)`
+  - 56 `havnSide(p, T, force)`
+  - 60 `havnName(p, side)`
+  - 65 `havnLocal(t, hi)`
+  - 81 `havnsNear(p, r)`
+  - 92 `havnNm(H)`
+  - 101 `havnTaken(H, vid)`
+  - 115 `havnSlabs(cx, cz, R)`
+  - 120 `havnOnSlab(S0, x, z)`
+  - 126 `havnHullFree(p, hd, L, B, d, others, piers, slabs)`
+  - 142 `havnBerths(H, type, vid, n)`
+  - 181 `havnMoor(h)`
+  - 184 `havnPlaceOf(H, b, type)`
+  - 194 `havnPrune(keep)`
+  - 201 `havnFace(pid)`
+  - 203 `havnFind(p, r, type)`
+  - 209 `havnTapNear(pt, r)`
+  - 215 `havnOptions(p, r, type)`
+- **220** held: the berth is the vessel's while she lies there, or while it is her plan's home (06g-plan2.js o.home)
+  - 221 `havnHold(id)`
+  - 225 `havnFree(id)`
+  - 233 `havnMinute()`
+  - 241 `havnBlocked(x, z, r)`
+- **246** the server (D: «Serveren holder rede på hvem som ligger hvor»): what the others hold in a harbour, asked at most every two minutes;
+  - 249 `havnCloud()`
+  - 250 `havnAsk(hid)`
+  - 259 `havnPut(id, s)`
+  - 267 `havnRenew()`
+  - 268 `havnDrop(id)`
+  - 269 `havnMoved(id)`
 
 ## `src/js/core/08-lore.js` (67 linjer)
 
@@ -3336,7 +3336,7 @@ THE CHART'S VECTORS (phase K7 of the coast plan): the coast by level of detail, 
   - 190 `chartNamesOf(pk, entry, sc, ox, oy)`
   - 203 `chartNamesSvg(vx0, vy0, vx1, vy1, u, taken, part)`
 
-## `src/js/ui/03-map.js` (987 linjer)
+## `src/js/ui/03-map.js` (989 linjer)
 
 ---------- map ----------
 
@@ -3373,26 +3373,26 @@ THE CHART'S VECTORS (phase K7 of the coast plan): the coast by level of detail, 
   - 424 `updateMapButtons()`
   - 440 `tapName(mp, rr)`
   - 459 `renderStatic()`
-  - 583 `placeNoGo(p)`
-  - 585 `portIcon(p, s, u)`
-  - 606 `anchorPath(x, y, s, u)`
-  - 614 `soundingsSvg(vx0, vy0, vx1, vy1, u, taken)`
-  - 633 `scheduleStatic()`
-  - 638 `aisTrack(id, H)`
-  - 643 `aisInfo(n)`
-  - 662 `sjvChartSvg(u, bp)`
-  - 674 `driftSvg(u, bp)`
-  - 686 `renderAisCard()`
-  - 694 `curArrowsOf(q, u, H, lab, halo)`
-  - 707 `curArrowsSvg(u)`
-  - 725 `renderDyn()`
-  - 833 `pinAdd(mp)`
-  - 838 `pinOpen(id, fresh)`
-  - 858 `pinKb()`
-  - 893 `ptrUp(e)`
-  - 923 `unzoom()`
-  - 930 `portByLabel(pt)`
-  - 936 `addWaypoint(pt, exact)`
+  - 585 `placeNoGo(p)`
+  - 587 `portIcon(p, s, u)`
+  - 608 `anchorPath(x, y, s, u)`
+  - 616 `soundingsSvg(vx0, vy0, vx1, vy1, u, taken)`
+  - 635 `scheduleStatic()`
+  - 640 `aisTrack(id, H)`
+  - 645 `aisInfo(n)`
+  - 664 `sjvChartSvg(u, bp)`
+  - 676 `driftSvg(u, bp)`
+  - 688 `renderAisCard()`
+  - 696 `curArrowsOf(q, u, H, lab, halo)`
+  - 709 `curArrowsSvg(u)`
+  - 727 `renderDyn()`
+  - 835 `pinAdd(mp)`
+  - 840 `pinOpen(id, fresh)`
+  - 860 `pinKb()`
+  - 895 `ptrUp(e)`
+  - 925 `unzoom()`
+  - 932 `portByLabel(pt)`
+  - 938 `addWaypoint(pt, exact)`
 
 ## `src/js/ui/03b-route.js` (496 linjer)
 
@@ -5158,32 +5158,33 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 1988 `legDrop(hips, feet, L, most)`
   - 2007 `seaLegs(s, inp)`
 
-## `src/js/view3d/00-head.js` (229 linjer)
+## `src/js/view3d/00-head.js` (241 linjer)
 
 - **2** 3D VIEW (plain WebGL, no dependencies)
   - 62 `pxTick(dt, fps, now)`
-  - 70 `qualSet()`
-  - 97 `aqSave()`
-  - 100 `aqStrike(k, l)`
-  - 102 `aqTell(lvl)`
-  - 110 `aqTop()`
-  - 112 `qmDown(why)`
-  - 121 `qmAlive(on)`
-  - 126 `qmCrashCheck()`
-  - 134 `qmFrame(rdt, now)`
-  - 140 `qualTick(dt, fps, now)`
-  - 167 `aqTrial(dt, fps, now)`
-- **201** math
-  - 202 `persp(fovy, asp, n, f)`
-  - 203 `viewDir(f, up)`
-  - 210 `mul(a, b)`
-  - 211 `model(px, py, pz, yaw, pitch, roll)`
-- **219** noise
-  - 220 `vn2(x, y, s)`
-  - 224 `vnh(a, b, s)`
-  - 225 `fbm(x, y, o, s)`
-  - 226 `ridged(x, y)`
-  - 227 `rng(seed)`
+  - 75 `midTick(dt, fps, now)`
+  - 82 `qualSet()`
+  - 109 `aqSave()`
+  - 112 `aqStrike(k, l)`
+  - 114 `aqTell(lvl)`
+  - 122 `aqTop()`
+  - 124 `qmDown(why)`
+  - 133 `qmAlive(on)`
+  - 138 `qmCrashCheck()`
+  - 146 `qmFrame(rdt, now)`
+  - 152 `qualTick(dt, fps, now)`
+  - 179 `aqTrial(dt, fps, now)`
+- **213** math
+  - 214 `persp(fovy, asp, n, f)`
+  - 215 `viewDir(f, up)`
+  - 222 `mul(a, b)`
+  - 223 `model(px, py, pz, yaw, pitch, roll)`
+- **231** noise
+  - 232 `vn2(x, y, s)`
+  - 236 `vnh(a, b, s)`
+  - 237 `fbm(x, y, o, s)`
+  - 238 `ridged(x, y)`
+  - 239 `rng(seed)`
 
 ## `src/js/view3d/01-shaders.js` (1102 linjer)
 
@@ -5955,7 +5956,7 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 315 `buildLabels()`
   - 316 `resize()`
 
-## `src/js/view3d/19-wildlife-npc.js` (368 linjer)
+## `src/js/view3d/19-wildlife-npc.js` (372 linjer)
 
 ---------- wildlife ----------
 
@@ -5980,8 +5981,8 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 318 `pvm(t, liv)`
   - 332 `pvmHull(t, liv, tier)`
   - 343 `ownTier(t, M)`
-  - 351 `personMesh(kind, look, key)`
-  - 364 `people()`
+  - 355 `personMesh(kind, look, key)`
+  - 368 `people()`
 
 ## `src/js/view3d/20-trawl-seine.js` (610 linjer)
 
