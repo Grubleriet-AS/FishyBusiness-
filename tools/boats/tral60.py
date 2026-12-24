@@ -229,6 +229,7 @@ def house():
     P0 = rplan(HX, HX1 + 0.0, -HY, HY, 0.8); n = len(P0); slope = lambda p: (p[0] - (1.5 if p[0] > HX1 - 1.0 else 0.0), p[1])
     for i in range(n):
         a, b = P0[i], P0[(i + 1) % n]; c, d = slope(a), slope(b); quad(A, [(a[0], a[1], fd(a[0]) - 0.04), (b[0], b[1], fd(b[0]) - 0.04), (d[0], d[1], zt), (c[0], c[1], zt)], w, (b[1] - a[1], -(b[0] - a[0]), 0))
+    slant_wins(A, [(HX1, -HY + 0.8, fd(HX1)), (HX1, HY - 0.8, fd(HX1)), (HX1 - 1.5, HY - 0.8, zt), (HX1 - 1.5, -HY + 0.8, zt)], [1.0 + 1.28 * k for k in range(6)], 0.42, 0.78, 0.82)
     st, po, af = Wall(A, G, (HX, -HY), (HX1, -HY)), Wall(A, G, (HX1, HY), (HX, HY)), Wall(A, G, (HX, HY), (HX, -HY))
     wx = (33.0, 34.4, 36.6, 38.0, 40.2, 41.6); st.wins([st.u(x=x) for x in wx], D4 + 1.1, 0.70, 0.72); po.wins([po.u(x=x) for x in wx], D4 + 1.1, 0.70, 0.72); st.door(st.u(x=31.1), D4); po.door(po.u(x=31.1), D4, hinge=-1); af.door(af.u(y=-3.4), D4); af.wins([af.u(y=1.6), af.u(y=3.2)], D4 + 1.1, 0.7, 0.72); af.louvre(af.u(y=-1.9), D4 + 1.0, 0.8, 0.9)
     for W in (st, po): W.lamp(W.u(x=32.0), D4 + 2.2); W.lamp(W.u(x=39.1), D4 + 2.2); W.cabinet(W.u(x=30.2), D4 + 0.6)

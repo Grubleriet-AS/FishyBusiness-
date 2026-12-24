@@ -29,9 +29,9 @@ def lerp(a, b, t): return a + (b - a) * t
 def frange(a, b, d): n = max(1, int(round((b - a) / d))); return [a + (b - a) * i / n for i in range(n + 1)]
 
 C = {}
-def palette(hull, af, trim, white=(0.90, 0.91, 0.90), deck=(0.30, 0.42, 0.36), mast=None, accent=(0.93, 0.72, 0.08)):
+def palette(hull, af, trim, white=(0.90, 0.91, 0.90), deck=(0.30, 0.42, 0.36), mast=None, accent=(0.93, 0.72, 0.08), **over):
     """the materials, with the paint zones of 10j-paint.js: 1 the hull, 2 the stripes and the trim, 3 the superstructure, 4 the decks"""
-    C.clear(); w = lambda n, rgb, g=0.4, z=0, metal=0.0, emit=0.0: C.__setitem__(n, mat(n, rgb, g, zone=z, metal=metal, emit=emit))
+    C.clear(); w = lambda n, rgb, g=0.4, z=0, metal=0.0, emit=0.0: C.__setitem__(n, mat(n, over.get(n, rgb), g, zone=z, metal=metal, emit=emit))
     w('af', af, 0.15); w('hull', hull, 0.6, 1); w('stripe', trim, 0.55, 2); w('trim', trim, 0.5, 2); w('brim', hull, 0.5, 2)
     w('white', white, 0.5, 3); w('inner', tuple(c * 0.93 for c in white), 0.3, 3); w('roof', tuple(c * 0.86 for c in white), 0.25, 3)
     w('mast', mast or white, 0.5, 3); w('ceil', (0.72, 0.73, 0.71), 0.25)
@@ -319,7 +319,7 @@ class Hull:
         out.append(('deplasement %.0f t mot %.0f (Cb %.2f, Cm %.2f, LWL %.1f, BWL %.2f)' % (v, D, v / 1.025 / (lwl * bw * (s.WL - zk)), am / (bw * (s.WL - zk)), lwl, bw), abs(v - D) / D < tol))
         out.append(('skroget i båndet rundt vannlinja %.2f x %.2f m mot %.2f x %.2f' % (ln, br, L, B), -0.055 < (ln - L) / L < 0.028 and abs(br - B) / B < 0.045)); worst = (0, 0, 0)
         for z in frange(1.0, s.WL + 4.0, 0.75):
-            q = [x for x in frange(s.XA + 0.6, s.X_ENT + (s.x_stem(z) - s.X_ENT) * 0.93, 0.1) if s.low(min(x, s.X_ENT)) < z - 0.9]; yv = [s.y(x, z) for x in q]; d = [b - a for a, b in zip(yv, yv[1:])]
+            q = [x for x in frange(s.XA + 0.6, s.X_ENT + (s.x_stem(z) - s.X_ENT) * 0.93, 0.1) if s.low(min(x, s.X_ENT)) < z - max(0.9, 0.17 * s.WL)]; yv = [s.y(x, z) for x in q]; d = [b - a for a, b in zip(yv, yv[1:])]
             for i in range(1, len(d)): worst = max(worst, (abs(d[i] - d[i - 1]), q[i], z))
         out.append(('vannlinjene jevne: største endring i stigningen %.3f m per 10 cm (x %.1f, z %.1f)' % worst, worst[0] < 0.024)); return out
 
@@ -481,6 +481,18 @@ class Wall:
         if fine():
             acyl(s.A, s.P(u, z0, o), s.P(u, z1, o), r, lambda z_: C[m] if isinstance(m, str) else m, seg=8)
             for zz in frange(z0 + 0.4, z1 - 0.3, 1.4): s.box(u, zz, r * 2 + 0.05, 0.04, o, 'galv')
+
+def slant_wins(A, p, us, v0, v1, w, wipers=False):
+    """windows in a sloping plate: p its corners (foot left, foot right, top right, top left seen from outside), us the windows' middles in metres
+    along the foot, v0 and v1 their sill and head as shares of its height"""
+    P = [V(q) for q in p]; L = (P[1] - P[0]).length; d = (P[1] - P[0]).normalized(); up = ((P[3] + P[2]) / 2 - (P[0] + P[1]) / 2); n = d.cross(up).normalized(); H_ = up.length
+    f = lambda u, v, o: P[0] + d * u + up * v + n * o
+    for u in us:
+        r = 0.10; h = (v1 - v0) * H_; q = lambda W_, H2, o, rr: [f(u + a, v0 + (b + h / 2) / H_, o) for a, b in rrect(0, 0, W_, H2, rr, n=4 if fine() else 1)]
+        A.poly(q(w, h, 0.012, r), C['pane'], n)
+        if mid():
+            a, b = q(w + 0.11, h + 0.11, 0.035, r + 0.05), q(w, h, 0.035, r); a0, b0 = q(w + 0.11, h + 0.11, 0.0, r + 0.05), q(w, h, 0.004, r)
+            for i in range(len(a)): j = (i + 1) % len(a); A.poly([a[i], a[j], b[j], b[i]], C['frame'], n); A.poly([a0[i], a0[j], a[j], a[i]], C['frame'], a[i] - (a[0] + a[len(a) // 2]) / 2); A.poly([b[i], b[j], b0[j], b0[i]], C['frame'], (a[0] + a[len(a) // 2]) / 2 - a[i])
 
 def flood(A, c, aim, k=1.0):
     """a floodlight: the housing with its cooling ribs, the yoke and the lens, aimed along aim"""
