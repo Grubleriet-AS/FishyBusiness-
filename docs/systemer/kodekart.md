@@ -2007,7 +2007,7 @@ Kystposten: the coast's paper (07.10.2026)
   - 289 `pressUnread()`
   - 290 `pressSeen()`
 
-## `src/js/core/09i-look.js` (117 linjer)
+## `src/js/core/09i-look.js` (138 linjer)
 
 looks: how the people of the game look (Jonas 10.10.2026: character customisation, and the crew in the same clothes so nobody looks alike)
 
@@ -2015,16 +2015,17 @@ looks: how the people of the game look (Jonas 10.10.2026: character customisatio
   - 32 `lookDefault()`
   - 34 `lookClean(l)`
   - 46 `lookKit(l)`
-- **57** the crew's looks: drawn from the id, by age and sex
-  - 58 `lookHash(s)`
-  - 59 `lookRng(seed)`
-  - 60 `lookPick(r, pairs)`
-  - 62 `lookFromSeed(seed, sex, age, job)`
-  - 82 `lookAllCrew()`
-  - 84 `lookOf(c)`
-  - 99 `leadAboard()`
-  - 105 `lookQuay(id, i)`
-  - 112 `lookFromKey(s)`
+  - 62 `nisseHat(file)`
+- **78** the crew's looks: drawn from the id, by age and sex
+  - 79 `lookHash(s)`
+  - 80 `lookRng(seed)`
+  - 81 `lookPick(r, pairs)`
+  - 83 `lookFromSeed(seed, sex, age, job)`
+  - 103 `lookAllCrew()`
+  - 105 `lookOf(c)`
+  - 120 `leadAboard()`
+  - 126 `lookQuay(id, i)`
+  - 133 `lookFromKey(s)`
 
 ## `src/js/core/09j-kystvakt.js` (358 linjer)
 
@@ -5590,41 +5591,40 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 43 `nearestBunker(eye)`
   - 44 `drawBunker(B, eye, VP, T, BMrel)`
 
-## `src/js/view3d/12-skiff.js` (502 linjer)
+## `src/js/view3d/12-skiff.js` (487 linjer)
 
 ---------- boat ----------
 
 - **1** boat
 - **3** the starter boat: a 19 ft centre-console skiff, modelled in detail
   - 94 `NB()`
-  - 106 `julaHat()`
-  - 120 `seaLook(l, helm)`
-  - 124 `lookMesh(look)`
-- **131** the new people (Folk 2, FB7, steg 125): a look's whole figure as one skinned mesh (vessel3d.js figMesh), or two or three
-  - 136 `figGrips(ex, sex)`
-  - 137 `figOf(K)`
-  - 143 `figFree(K)`
-  - 146 `drawFig(f, Mb, M)`
-  - 155 `nSetup(VP)`
-  - 158 `nUni(u, VP)`
-  - 164 `wearOn(t)`
-  - 165 `wearOff()`
-  - 173 `wetTick(key, M, sv, len, beam, top, spd)`
-  - 184 `lifeOn(key, M, sv, type, age, keep, spd, G)`
-  - 192 `lifeOff()`
-  - 196 `bendOn(Fl)`
-  - 197 `bendOff()`
-  - 200 `drawN(m, M)`
-  - 202 `texStrip(Pb, Pt)`
-  - 203 `texQuad(P0, P1, P2, P3)`
-  - 204 `mkTex()`
-  - 205 `upTex(t, cv)`
-  - 206 `drawTexQuad(q, tex, M, VP, lit, nrm)`
-- **214** the open boats worked by hand: one kit per type
-  - 224 `refreshPeople(K)`
-  - 238 `useHand(t)`
-  - 244 `handKit(t)`
-  - 269 `buildSkiff()`
+  - 105 `seaLook(l, helm)`
+  - 109 `lookMesh(look)`
+- **116** the new people (Folk 2, FB7, steg 125): a look's whole figure as one skinned mesh (vessel3d.js figMesh), or two or three
+  - 121 `figGrips(ex, sex)`
+  - 122 `figOf(K)`
+  - 128 `figFree(K)`
+  - 131 `drawFig(f, Mb, M)`
+  - 140 `nSetup(VP)`
+  - 143 `nUni(u, VP)`
+  - 149 `wearOn(t)`
+  - 150 `wearOff()`
+  - 158 `wetTick(key, M, sv, len, beam, top, spd)`
+  - 169 `lifeOn(key, M, sv, type, age, keep, spd, G)`
+  - 177 `lifeOff()`
+  - 181 `bendOn(Fl)`
+  - 182 `bendOff()`
+  - 185 `drawN(m, M)`
+  - 187 `texStrip(Pb, Pt)`
+  - 188 `texQuad(P0, P1, P2, P3)`
+  - 189 `mkTex()`
+  - 190 `upTex(t, cv)`
+  - 191 `drawTexQuad(q, tex, M, VP, lit, nrm)`
+- **199** the open boats worked by hand: one kit per type
+  - 209 `refreshPeople(K)`
+  - 223 `useHand(t)`
+  - 229 `handKit(t)`
+  - 254 `buildSkiff()`
 
 ## `src/js/view3d/13-instruments.js` (864 linjer)
 
