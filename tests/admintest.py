@@ -29,23 +29,24 @@ async def main():
         # (27 tabs from 22.12.2026: Discord, the findings from the Discord server)
         check(len(tabs) == 27 and 'discord' in tabs and 'vhf' in tabs and 'avgjor' in tabs and tabs[0] == "status" and all(v > 40 for v in seen.values()), 'every tab of the dashboard draws in the demo', seen)
         # issue #1003 (24.12.2026): «Bare hele dager», on by default: Status leaves today out of the period and the one before (one
-        # day more asked for, the server's last day dropped), the daily charts too; off, today is back in and the page says so; the choice outlives a reload
+        # day more asked for, the server's last day dropped), the daily charts too; off, today is back in and the page says so; the choice outlives a reload.
+        # One request for both: flipping the switch draws again from the same rows (the same TR), with no new admin_trend
         await pg.click('nav button[data-t="status"]'); await pg.wait_for_timeout(300)
         hd = {}
         for on in (True, False):
-            if not on: await pg.click('#hele'); await pg.wait_for_timeout(400)
-            hd[on] = await pg.evaluate("""(() => { const n = Math.max(7, DAYS), t = osloDay(), dl = [{day:t}, {day:'2000-01-01'}];
-              return {box:!!document.querySelector('#hele') && document.querySelector('#hele').checked, hele:HELE, rows:TR.rows.length, n,
-                today:TR.rows.some(r => String(r.day).slice(0, 10) === String(TR.to).slice(0, 10)), daily:heleDager(dl).length,
+            if not on: await pg.evaluate("window.__tr = TR"); await pg.click('#hele'); await pg.wait_for_timeout(400); same = await pg.evaluate("TR === window.__tr && TR.rows.length === 2 * (Math.max(7, DAYS) + 1)")
+            hd[on] = await pg.evaluate("""(() => { const n = Math.max(7, DAYS), t = osloDay(), dl = [{day:t}, {day:'2000-01-01'}], R = trRows(TR);
+              return {box:!!document.querySelector('#hele') && document.querySelector('#hele').checked, hele:HELE, rows:R.length, n,
+                today:R.some(r => String(r.day).slice(0, 10) === String(TR.to).slice(0, 10)), daily:heleDager(dl).length,
                 eyebrow:(document.querySelector('.hero .eyebrow') || {}).textContent || '', note:(document.querySelector('.hero .note') || {}).textContent || ''}; })()""")
         await pg.reload(); await pg.wait_for_selector('#hele', timeout=20000)
         off = await pg.evaluate("!document.querySelector('#hele').checked && !HELE")
         await pg.click('#hele'); await pg.wait_for_timeout(400)
         kept = off and await pg.evaluate("localStorage.getItem('dsbAdminHele')")
         Y, N = hd[True], hd[False]
-        check(Y['box'] and Y['hele'] and Y['rows'] == 2 * Y['n'] + 1 and not Y['today'] and Y['daily'] == 1 and 'hele dager' in Y['eyebrow'] and 'I dag er ikke med' in Y['note']
-              and not N['box'] and not N['hele'] and N['rows'] == 2 * N['n'] and N['today'] and N['daily'] == 2 and 'hele' not in N['eyebrow'] and 'I dag er med' in N['note'] and kept == '1',
-              '«Bare hele dager» (on by default) leaves today out of Status and the daily rows, and off puts it back; the choice is kept over a reload', hd)
+        check(Y['box'] and Y['hele'] and same and Y['rows'] == 2 * Y['n'] + 1 and not Y['today'] and Y['daily'] == 1 and 'hele dager' in Y['eyebrow'] and 'I dag er ikke med' in Y['note']
+              and not N['box'] and not N['hele'] and N['rows'] == 2 * N['n'] + 2 and N['today'] and N['daily'] == 2 and 'hele' not in N['eyebrow'] and 'I dag er med' in N['note'] and kept == '1',
+              '«Bare hele dager» (on by default) leaves today out of Status and the daily rows, and off puts it back; the choice is kept over a reload; flipping it asks for nothing new', dict(hd, same=same))
         # 15.12.2026: «Til avgjørelse» (visning/avgjor.js, vurdering.js): a strip over the other tabs says how many wait; the tab has a
         # card per thing with what happened, the judgement and the buttons, the recommended one filled, in both formats
         await pg.click('nav button[data-t="status"]'); await pg.wait_for_timeout(150)

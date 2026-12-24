@@ -3,28 +3,29 @@
 let TR = null, TRD = 0, TRQ = 0;
 // one request per period at a time; the old numbers stay on the screen until the new ones come (the refresh every minute),
 // and a reply for a period that is no longer chosen is dropped
-// «Bare hele dager»: one day more is asked for and the last row (the server's today) is left out, so the period and the one before
-// are both whole days; the extra oldest row only adds to the running totals
-const trKey = () => DAYS + (HELE ? 'h' : '');
-async function trLoad(){ await null; const want = trKey(), hele = HELE, n = Math.max(7, DAYS) + (hele ? 1 : 0); if (TRQ === want) return; TRQ = want;
+// «Bare hele dager»: one request per period, always one day more than the two periods need (n + 1 asked for: 2n + 2 rows, the
+// last the server's today); the switch only picks the rows (trRows), so flipping it draws again without a new request
+async function trLoad(){ await null; const want = DAYS, n = Math.max(7, want) + 1; if (TRQ === want) return; TRQ = want;
   let r; try { r = DEMO ? trDemo(n) : await rpc('admin_trend', {days:n}); } catch (e){ r = {err:e.message, missing:/admin_trend|PGRST202|404/.test(e.message)}; }
-  if (hele && r && Array.isArray(r.rows) && r.to) r.rows = r.rows.filter(x => String(x.day).slice(0, 10) !== String(r.to).slice(0, 10));
-  if (TRQ === want) TRQ = 0; if (want !== trKey() || !SES && !DEMO) return; TR = r; TRD = want;
+  if (TRQ === want) TRQ = 0; if (want !== DAYS || !SES && !DEMO) return; TR = r; TRD = want;
   if ((!FN || FN.err) && (DEMO || SES)) fnLoad(); if (TAB === 'status') render(); }
 function trDemo(n){ const rows = [], now = Date.now(); let base = 300;
   for (let i = 2 * n - 1; i >= 0; i--){ const day = new Date(now - i * 864e5).toISOString().slice(0, 10), g = (2 * n - i) / (2 * n), wk = [0.8, 0.9, 1, 1, 1.05, 1.35, 1.3][new Date(now - i * 864e5).getDay()], w = (0.6 + g) * wk;
     const nw = Math.round((6 + Math.random() * 6) * w), rg = Math.round(nw * (0.35 + Math.random() * 0.2)), act = Math.round((30 + 40 * g + Math.random() * 10) * wk);
     rows.push({day, new:nw, reg:rg, active:act, sessions:Math.round(act * 1.7), hours:+(act * (0.45 + Math.random() * 0.2)).toFixed(1), sales:Math.round(act * 1.9), kr:Math.round(act * 1.9 * 6900), rev:Math.random() < 0.6 ? Math.round(Math.random() * 6) * 49 : 0, payers:Math.round(Math.random() * 3)}); base += 0; }
   return {generated:new Date().toISOString(), days:n, from:rows[0].day, to:rows[rows.length - 1].day, base:{players:base, reg:120}, rows}; }
+// the rows drawn: without the server's today when only whole days are wanted, else all; the last 2n are the period and the one
+// before, and the older rows only add to the running totals (from base)
+const trRows = T => HELE && T.to ? T.rows.filter(x => String(x.day).slice(0, 10) !== String(T.to).slice(0, 10)) : T.rows;
 const sum = (r, k) => r.reduce((a, x) => a + (+x[k] || 0), 0);
 function delta(cur, prev){ if (!(prev > 0)) return cur > 0 ? {t:'ny', c:'up', d:1} : {t:'–', c:'flat', d:0}; const d = (cur - prev) / prev;
   return {d, t:(d > 0 ? '+' : d < 0 ? '−' : '±') + nf(Math.abs(d) * 100, 0) + ' %', c:Math.abs(d) < 0.03 ? 'flat' : d > 0 ? 'up' : 'down'}; }
 const arrow = c => c === 'up' ? '▲' : c === 'down' ? '▼' : '●';
 VIEW.status = D => {
-  if (!TR || TRD !== trKey()) trLoad();
+  if (!TR || TRD !== DAYS) trLoad();
   if (!TR) return '<p class="note">Henter …</p>';
   const o = D.overview || {}, n = Math.max(7, DAYS);
-  let rows = TR.rows, prevRows = null, fb = '';
+  let rows = TR.err ? [] : trRows(TR), prevRows = null, fb = '';
   if (TR.err){ // fallback: the dashboard's daily rows, the period only
     rows = heleDager(D.daily || []).map(x => ({day:x.day, active:x.players, sessions:x.sessions, hours:x.hours, new:null, reg:null, sales:null, rev:null}));
     fb = card('Grafene for nye spillere og registreringer mangler', '<p class="warn">' + esc(String(TR.err).slice(0, 160)) + '</p>', TR.missing ? 'Kjør migreringen supabase/migrations/20261117120000_admin_trend.sql. ' : 'Prøver igjen ved neste oppdatering (hvert minutt). Til da vises bare aktive, økter og spilletid.');
@@ -59,7 +60,7 @@ VIEW.status = D => {
   let charts = '';
   if (rows.some(r => r.new != null)) charts += ch('Nye spillere og registreringer per dag', 'Blå: første gang i spillet. Oransje: nye kontoer. Gapet mellom dem er gjestene som ikke har registrert seg (ennå).', null,
     lineChart([{name:'Nye spillere', cls:'s1', v:col('new')}, {name:'Registreringer', cls:'s2', v:col('reg')}], X, {area:false}));
-  if (!TR.err){ let p = +TR.base.players || 0, g = +TR.base.reg || 0; const cp = [], cg = []; TR.rows.forEach(r => { p += +r.new || 0; g += +r.reg || 0; cp.push(p); cg.push(g); });
+  if (!TR.err){ let p = +TR.base.players || 0, g = +TR.base.reg || 0; const cp = [], cg = []; trRows(TR).forEach(r => { p += +r.new || 0; g += +r.reg || 0; cp.push(p); cg.push(g); });
     charts += ch('Spillere og kontoer totalt', 'Det samlede antallet som har prøvd spillet, og hvor mange av dem som har konto. Linja skal bare gå opp; brattere er bedre.', nf(cp[cp.length - 1], 0),
       lineChart([{name:'Har prøvd spillet', cls:'s1', v:cp.slice(-n)}, {name:'Har konto', cls:'s2', v:cg.slice(-n)}], X, {area:false})); }
   charts += ch('Aktive spillere per dag', 'Hvor mange ulike spillere som var innom hver dag. Den grå linja er perioden før: ligger blått over grått, vokser spillet.', st.active.cur != null ? nf(st.active.cur, 0) + ' <span class="note">snitt</span>' : '',
