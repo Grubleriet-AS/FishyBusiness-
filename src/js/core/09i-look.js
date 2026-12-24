@@ -20,7 +20,7 @@ const LOOK_HAIR = [['short', 'Kort', 'Short'], ['side', 'Sidestilt', 'Side-swept
 const LOOK_BEARD = [['none', 'Glattbarbert', 'Clean-shaven'], ['stache', 'Bart', 'Moustache'], ['goat', 'Hakeskjegg', 'Goatee'], ['short', 'Kortskjegg', 'Short beard'], ['full', 'Fullskjegg', 'Full beard'], ['mutton', 'Kinnskjegg', 'Mutton chops']];
 const LOOK_HAT = [['none', 'Ingen', 'None', null], ['skippercap', 'Skipperlue', "Skipper's cap", 'skippercap'], ['beanie', 'Strikkelue', 'Knitted cap', 'beanie'], ['bobble', 'Toppluen', 'Bobble hat', 'hat_bobble'],
   ['bucket', 'Sydvest', 'Sou’wester', 'hat_bucket'], ['flat', 'Fiskerlue', "Fisherman's cap", 'hat_flat'], ['ball', 'Fiskercaps', 'Ball cap', 'hat_ball'], ['hardhat', 'Hjelm', 'Hard hat', 'hardhat']];
-const LOOK_NISSE = ['nisse', 'Nisselue', 'Santa hat', 'hat_nisse'];   // Christmas's (05c-air.js julaLook; the part is made in vessel3d.js nisseHat): not in the wardrobe
+const LOOK_NISSE = ['nisse', 'Nisselue', 'Santa hat', 'hat_nisse'];   // Christmas's (05c-air.js julaLook; the part is nisseHat below): not in the wardrobe
 const LOOK_TOP = [['jacket', 'Arbeidsjakke', 'Work jacket', 'torso', 'jacketF'], ['sweater', 'Ullgenser', 'Wool sweater', 'sweater', 'sweaterF'], ['oilskin', 'Oljehyre', 'Oilskin', 'oilskin', 'oilskinF'],
   ['parka', 'Parka', 'Parka', 'parka', 'parkaF'], ['fleece', 'Fleece', 'Fleece', 'fleece', 'fleeceF']];
 const LOOK_SHOE = [['boot', 'Gummistøvel', 'Rubber boots', 'boot'], ['shoe', 'Ankelstøvel', 'Ankle boots', 'shoe'], ['sneaker', 'Seilersko', 'Deck shoes', 'sneaker']];
@@ -52,6 +52,27 @@ function lookKit(l){
   if (Object.keys(LOOK_KITS).length > 400) for (const k in LOOK_KITS) delete LOOK_KITS[k];
   return LOOK_KITS[key] = {key:'L' + key, f, top:LOOK_COL[l.tk], legs:LOOK_COL[l.lg], skin:LOOK_SKIN[l.s], hair:LOOK_HAIR_C[l.hc], hatc:l.hk == null ? null : LOOK_COL[l.hk], shoec:LOOK_COL[l.sc],
     torso:f ? top[4] : top[3], hat:hat[3], hairP:hair, beard:l.bd === 'none' ? null : 'b_' + l.bd, shoe:shoe[3], look:l};
+}
+
+// Christmas's red hat (steg 296; core/05c-air.js julaLook, the part name LOOK_NISSE), made for each of the two models of the people the
+// first time it is worn (view3d/12-skiff.js julaHatt), and put among that model's parts: a white fur brim where the knitted cap (beanie) has its fold, and over the cap a red cone that leans back and falls to the
+// right, with a white bobble. In that model's own cap's frame: O the middle of its rim, tilted back [cos, sin], k the cap's height against the old one's
+// (the new head is lower over the rim). BOTH models: the players have the new one, a local build and its tests the old (FOLK2; tests/unit/luer.test.mjs)
+const NISSEHAT = {worker:{O:[0, 0.165, 0.012], t:[0.94, 0.34], k:1}, folk2:{O:[0, 0.1, -0.022], t:[0.978, 0.208], k:0.88}};
+function nisseHat(file){
+  const G = glbLoad(file); if (!G) return null; if (G.parts.hat_nisse) return G.parts.hat_nisse;
+  const {O, t:[ct, st], k:kh} = NISSEHAT[file], p = [], n = [], c = [], RED = [0.7, 0.045, 0.05, 0.08], FUR = [0.93, 0.92, 0.88, 0.05];
+  const at = (x, h, f) => [O[0] + x, O[1] + ct * h + st * f, O[2] + st * h - ct * f];   // (h up out of the rim, f forward: the face is to -z)
+  // a tube of rings [centre, points]: each corner's normal is out from its ring's centre, with t of the way along
+  const skin = (R, k) => { for (let i = 1; i < R.length; i++){ const [ca, A, na] = R[i - 1], [cb, B, nb] = R[i], m = A.length; for (let j = 0; j < m; j++){ const q = (j + 1) % m; for (const [P, C, N, w] of [[A, ca, na, j], [A, ca, na, q], [B, cb, nb, q], [A, ca, na, j], [B, cb, nb, q], [B, cb, nb, j]]){
+    const v = P[w], d = N ? N[w] : [v[0] - C[0], v[1] - C[1], v[2] - C[2]], l = Math.hypot(d[0], d[1], d[2]) || 1; p.push(v[0], v[1], v[2]); n.push(d[0] / l, d[1] / l, d[2] / l); c.push(k[0], k[1], k[2], k[3]); } } } };
+  const ring = (x, h, f, rx, rf, m = 14) => { const P = []; for (let j = 0; j < m; j++){ const a = j / m * Math.PI * 2; P.push(at(x + Math.cos(a) * rx, h, f + Math.sin(a) * rf)); } return [at(x, h, f), P]; };
+  // (the brim: a flattened tube round the head)
+  const brim = []; for (let i = 0; i <= 8; i++){ const b = i / 8 * Math.PI * 2, r = 0.017 * Math.cos(b), y = 0.026 + 0.027 * Math.sin(b), R = ring(0, y, 0, 0.096 + r, 0.122 + r), In = ring(0, 0.026, 0, 0.096, 0.122); R.push(R[1].map((v, j) => [0, 1, 2].map(a => v[a] - In[1][j][a]))); brim.push(R); } skin(brim, FUR);
+  skin([[0, 0.04, 0, 0.096, 0.121], [0, 0.085, -0.002, 0.094, 0.116], [0.004, 0.125, -0.012, 0.08, 0.098], [0.012, 0.165, -0.032, 0.062, 0.074], [0.028, 0.2, -0.062, 0.046, 0.053], [0.052, 0.222, -0.098, 0.034, 0.037], [0.08, 0.215, -0.134, 0.025, 0.026], [0.1, 0.185, -0.158, 0.018, 0.018], [0.108, 0.16, -0.168, 0.012, 0.012]].map(([x, h, f, rx, rf]) => ring(x, h * kh, f, rx, rf)), RED);
+  skin([-1, -0.6, 0, 0.6, 1].map(u => { const r = 0.033 * Math.sqrt(1 - u * u) + 0.0005, R = ring(0.112, 0.142 * kh + 0.033 * u, -0.172, r, r, 8); R[0] = at(0.112, 0.142 * kh, -0.172); return R; }), FUR);
+  const m = p.length / 3; if (G.sk) G.sk.on.hat_nisse = 'head';   // (it hangs on the head's bone, as the file's own hats)
+  return G.parts.hat_nisse = {p:new Float32Array(p), n:new Float32Array(n), c:new Float32Array(c), zone:new Uint8Array(m), ao:new Float64Array(m).fill(1)};
 }
 
 // ---- the crew's looks: drawn from the id, by age and sex ----

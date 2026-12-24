@@ -100,8 +100,9 @@
   // the life jacket on your own boat's people (Ø11.5, Jonas 28.10.2026: «alltid på dekk til sjøs, ikke i havn eller på kaia»): at sea, on
   // deck; the one at the wheel only where the helm is out on deck (an open boat, the hard top), not inside a wheelhouse
   const ownAtSea = () => { const b = S.boat; return !!b && b.status !== 'port' && !b.land; };
-  // (in Christmas they wear the red hat: core/05c-air.js julaLook, the part itself vessel3d.js nisseHat)
-  function seaLook(l, helm){ l = julaLook(l); if (!l || typeof l === 'string' || !ownAtSea()) return l; if (helm && ((VESSELS[vtype()] || {}).fac || {}).house === 'hus') return l; return lookVest(l); }
+  // in Christmas they wear the red hat (core/05c-air.js julaLook), made for the old figures and, where they are drawn, the new ones (core/09i-look.js nisseHat)
+  const julaHatt = l => { const o = julaLook(l); if (o !== l){ nisseHat('worker'); if (FOLK2 && glbHas('folk2')) nisseHat('folk2'); } return o; };
+  function seaLook(l, helm){ l = julaHatt(l); if (!l || typeof l === 'string' || !ownAtSea()) return l; if (helm && ((VESSELS[vtype()] || {}).fac || {}).house === 'hus') return l; return lookVest(l); }
   const lookSig = l => l && typeof l === 'object' ? lookKey(l) + (l.v ? '.v' : '') : String(l || '');
   // the meshes of a look, kept by its key (the last 40 looks; the buffers of the one that goes are freed)
   const LOOKM = new Map();

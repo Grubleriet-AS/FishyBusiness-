@@ -2007,7 +2007,7 @@ Kystposten: the coast's paper (07.10.2026)
   - 289 `pressUnread()`
   - 290 `pressSeen()`
 
-## `src/js/core/09i-look.js` (117 linjer)
+## `src/js/core/09i-look.js` (138 linjer)
 
 looks: how the people of the game look (Jonas 10.10.2026: character customisation, and the crew in the same clothes so nobody looks alike)
 
@@ -2015,16 +2015,17 @@ looks: how the people of the game look (Jonas 10.10.2026: character customisatio
   - 32 `lookDefault()`
   - 34 `lookClean(l)`
   - 46 `lookKit(l)`
-- **57** the crew's looks: drawn from the id, by age and sex
-  - 58 `lookHash(s)`
-  - 59 `lookRng(seed)`
-  - 60 `lookPick(r, pairs)`
-  - 62 `lookFromSeed(seed, sex, age, job)`
-  - 82 `lookAllCrew()`
-  - 84 `lookOf(c)`
-  - 99 `leadAboard()`
-  - 105 `lookQuay(id, i)`
-  - 112 `lookFromKey(s)`
+  - 62 `nisseHat(file)`
+- **78** the crew's looks: drawn from the id, by age and sex
+  - 79 `lookHash(s)`
+  - 80 `lookRng(seed)`
+  - 81 `lookPick(r, pairs)`
+  - 83 `lookFromSeed(seed, sex, age, job)`
+  - 103 `lookAllCrew()`
+  - 105 `lookOf(c)`
+  - 120 `leadAboard()`
+  - 126 `lookQuay(id, i)`
+  - 133 `lookFromKey(s)`
 
 ## `src/js/core/09j-kystvakt.js` (358 linjer)
 
@@ -4964,7 +4965,7 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 327 `figSplit(j, w, maxB, nBones)`
   - 345 `figGL(nb)`
 
-## `src/js/vessel3d.js` (2064 linjer)
+## `src/js/vessel3d.js` (2042 linjer)
 
 - **2** VESSEL MODELS
   - 7 `VB()`
@@ -5084,35 +5085,34 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 1439 `personVB(B, x, y, z, seated, hands, suit, kit)`
 - **1452** people from tools/harbour/arbeider.py: one body in parts, posed at its joints and painted per kit
   - 1471 `vestKit(K)`
-  - 1491 `nisseHat(file)`
-  - 1506 `wkPart(name, kit)`
-  - 1516 `wkPut(B, o, ax, s, at)`
-  - 1526 `wkLimb(B, o, A, E, r)`
-  - 1533 `figureVB(B, x, y, z, seated, hands, kit)`
-- **1553** the new people (Folk 2, FB6, steg 124): one skinned figure per look, from src/data/folk2.b64
-  - 1564 `figSkelOf(sex)`
-  - 1572 `figPart(name, kit, sex)`
-  - 1588 `figParts(kit, opt)`
-  - 1601 `figMesh(kit, opt)`
-  - 1615 `figProfOf(sex, torso, vest)`
-  - 1620 `figHeadOf(sex)`
-  - 1628 `figBake(B, x, y, z, seated, hands, kit)`
-  - 1637 `figDraws(M, maxB)`
-  - 1646 `figPal(M, bones)`
-  - 1649 `vesselSVG(type, w, h)`
-- **1687** the deck map: where people can walk on each type (the crew plan, docs/mannskap-plan.md)
-  - 1694 `deckMap(type)`
-  - 1848 `potSpots(type, h = 5, max = 12)`
-  - 1896 `potRail(type, at)`
-  - 1908 `deckPass(M, k, q)`
-  - 1913 `passLine(M, A, B)`
-  - 1915 `linkPass(M, k, q)`
-  - 1919 `deckComp(M)`
-  - 1928 `deckPath(M, a, b)`
-- **1960** the lanterns after Sjøveisreglene (FOR-1975-12-01-5, rules 22–30, read on Lovdata 17.10.2026; docs/batplan.md del 11)
-  - 1973 `lanterns(G, V, st)`
-  - 2016 `deckPoints(type)`
-  - 2063 `vesselFresh(type)`
+  - 1486 `wkPart(name, kit)`
+  - 1496 `wkPut(B, o, ax, s, at)`
+  - 1506 `wkLimb(B, o, A, E, r)`
+  - 1513 `figureVB(B, x, y, z, seated, hands, kit)`
+- **1533** the new people (Folk 2, FB6, steg 124): one skinned figure per look, from src/data/folk2.b64
+  - 1544 `figSkelOf(sex)`
+  - 1550 `figPart(name, kit, sex)`
+  - 1566 `figParts(kit, opt)`
+  - 1579 `figMesh(kit, opt)`
+  - 1593 `figProfOf(sex, torso, vest)`
+  - 1598 `figHeadOf(sex)`
+  - 1606 `figBake(B, x, y, z, seated, hands, kit)`
+  - 1615 `figDraws(M, maxB)`
+  - 1624 `figPal(M, bones)`
+  - 1627 `vesselSVG(type, w, h)`
+- **1665** the deck map: where people can walk on each type (the crew plan, docs/mannskap-plan.md)
+  - 1672 `deckMap(type)`
+  - 1826 `potSpots(type, h = 5, max = 12)`
+  - 1874 `potRail(type, at)`
+  - 1886 `deckPass(M, k, q)`
+  - 1891 `passLine(M, A, B)`
+  - 1893 `linkPass(M, k, q)`
+  - 1897 `deckComp(M)`
+  - 1906 `deckPath(M, a, b)`
+- **1938** the lanterns after Sjøveisreglene (FOR-1975-12-01-5, rules 22–30, read on Lovdata 17.10.2026; docs/batplan.md del 11)
+  - 1951 `lanterns(G, V, st)`
+  - 1994 `deckPoints(type)`
+  - 2041 `vesselFresh(type)`
 
 ## `src/js/deckcrew.js` (2061 linjer)
 
@@ -5589,40 +5589,40 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 31 `nearestBunker(eye)`
   - 32 `drawBunker(B, eye, VP, T, BMrel)`
 
-## `src/js/view3d/12-skiff.js` (486 linjer)
+## `src/js/view3d/12-skiff.js` (487 linjer)
 
 ---------- boat ----------
 
 - **1** boat
 - **3** the starter boat: a 19 ft centre-console skiff, modelled in detail
   - 94 `NB()`
-  - 104 `seaLook(l, helm)`
-  - 108 `lookMesh(look)`
-- **115** the new people (Folk 2, FB7, steg 125): a look's whole figure as one skinned mesh (vessel3d.js figMesh), or two or three
-  - 120 `figGrips(ex, sex)`
-  - 121 `figOf(K)`
-  - 127 `figFree(K)`
-  - 130 `drawFig(f, Mb, M)`
-  - 139 `nSetup(VP)`
-  - 142 `nUni(u, VP)`
-  - 148 `wearOn(t)`
-  - 149 `wearOff()`
-  - 157 `wetTick(key, M, sv, len, beam, top, spd)`
-  - 168 `lifeOn(key, M, sv, type, age, keep, spd, G)`
-  - 176 `lifeOff()`
-  - 180 `bendOn(Fl)`
-  - 181 `bendOff()`
-  - 184 `drawN(m, M)`
-  - 186 `texStrip(Pb, Pt)`
-  - 187 `texQuad(P0, P1, P2, P3)`
-  - 188 `mkTex()`
-  - 189 `upTex(t, cv)`
-  - 190 `drawTexQuad(q, tex, M, VP, lit, nrm)`
-- **198** the open boats worked by hand: one kit per type
-  - 208 `refreshPeople(K)`
-  - 222 `useHand(t)`
-  - 228 `handKit(t)`
-  - 253 `buildSkiff()`
+  - 105 `seaLook(l, helm)`
+  - 109 `lookMesh(look)`
+- **116** the new people (Folk 2, FB7, steg 125): a look's whole figure as one skinned mesh (vessel3d.js figMesh), or two or three
+  - 121 `figGrips(ex, sex)`
+  - 122 `figOf(K)`
+  - 128 `figFree(K)`
+  - 131 `drawFig(f, Mb, M)`
+  - 140 `nSetup(VP)`
+  - 143 `nUni(u, VP)`
+  - 149 `wearOn(t)`
+  - 150 `wearOff()`
+  - 158 `wetTick(key, M, sv, len, beam, top, spd)`
+  - 169 `lifeOn(key, M, sv, type, age, keep, spd, G)`
+  - 177 `lifeOff()`
+  - 181 `bendOn(Fl)`
+  - 182 `bendOff()`
+  - 185 `drawN(m, M)`
+  - 187 `texStrip(Pb, Pt)`
+  - 188 `texQuad(P0, P1, P2, P3)`
+  - 189 `mkTex()`
+  - 190 `upTex(t, cv)`
+  - 191 `drawTexQuad(q, tex, M, VP, lit, nrm)`
+- **199** the open boats worked by hand: one kit per type
+  - 209 `refreshPeople(K)`
+  - 223 `useHand(t)`
+  - 229 `handKit(t)`
+  - 254 `buildSkiff()`
 
 ## `src/js/view3d/13-instruments.js` (864 linjer)
 

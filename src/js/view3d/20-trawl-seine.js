@@ -604,6 +604,6 @@
   }
   // the look of a person on another boat: a player's as she sent it (lk, ck), a local boat's from its id (as npcPerson)
   const npcLook = (kind, n, i) => {
-    if (n.lk){ const code = kind === 'crew' ? String(n.ck || '').split(';')[i || 0] : n.lk, l = code && lookFromKey(code); if (l) return julaLook(l); }
-    const h = lookHash(String(n.id)) % 12; return julaLook(lookFromSeed('npc' + kind + h, kind === 'crew' && h % 5 === 0 ? 'f' : 'm', 24 + (h * 5) % 40, 'sea'));
+    if (n.lk){ const code = kind === 'crew' ? String(n.ck || '').split(';')[i || 0] : n.lk, l = code && lookFromKey(code); if (l) return julaHatt(l); }
+    const h = lookHash(String(n.id)) % 12; return julaHatt(lookFromSeed('npc' + kind + h, kind === 'crew' && h % 5 === 0 ? 'f' : 'm', 24 + (h * 5) % 40, 'sea'));
   };
