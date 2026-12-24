@@ -311,13 +311,15 @@ function crewSim(src){
     return best; }
   // who carries now (see above): one on deck at his work, with no errand of his own
   // (in that order; the first of them on the part of the deck the tub is carried on, tubWork)
-  // (j, the carry: one whose work is inside now but who is still out on deck clears a work spot before he goes in. The haul over and the
-  // hauler sent in at the same moment, the last coiled tub stood by the hauler with nobody to carry it, stamper3d 21.12.2026)
-  function tubCarrier(op, j){ const last = !op && j && j.from.at === 'work', ok = a => a.goal && (!a.goal.inside || last) && a.mode !== 'in' && a.mode !== 'helm' && !(a.sub && !a.sub.tub) && !a.put && !a.relief, L = [];
+  // (j, the carry: the haul over and the hauler sent in at the same moment, the last coiled tub stood by the hauler with nobody to carry
+  // it, stamper3d 21.12.2026. So one sent in but still out on deck takes a coiled tub off the hauler's spot; after all the others, so
+  // whoever could carry it before still does)
+  function tubCarrier(op, j){ let late = false; const ok = a => a.goal && !!a.goal.inside === late && a.mode !== 'in' && a.mode !== 'helm' && !(a.sub && !a.sub.tub) && !a.put && !a.relief, L = [];
     const add = f => { for (const a of A) if (f(a) && ok(a) && !L.includes(a)) L.push(a); };
     if (op && op.kind === 'set'){ add(a => a.role === 'lang'); add(a => a.role === 'sett'); add(a => a.st === 'sloy' || a.st === 'blogg'); }
     else if (op){ add(a => a.st === 'haling' && a.role !== 'haler'); add(a => a.st === 'sloy'); add(a => a.role === 'haler'); }
-    else { add(a => a.id === TUBC.last); add(a => /^(haling|sloy|blogg)$/.test(a.st || '')); add(() => true); }
+    else { add(a => a.id === TUBC.last); add(a => /^(haling|sloy|blogg)$/.test(a.st || '')); add(() => true);
+      if (j && j.from.at === 'work' && (STAMPER.by(TUBL, j.id) || {}).k === 'coil'){ late = true; add(() => true); } }
     return L; }
   // what the game says the deck holds now, for STAMPER.sync (the tubs being baited or stripped as coiled or full ones)
   function tubCount(){ const pg = S.pgear, b = S.boat, rig = typeof rigOf === 'function' ? rigOf() : b.rig, L = pg.lines || {}, ln = rig === 'line';
