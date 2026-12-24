@@ -1126,6 +1126,29 @@ def calm_shade(o, big=0.30, side=0.04, off=0.10, dist=0.9, rays=48):
             if a > old: lay[li].color = (a, a, a, 1.0); n += 1
     print('skyggen lettet i %d hjørner av de store flatene' % n)
 
+def lifesaving(mod):
+    """the rafts, the lifebuoys and the rescue boat with her davit, for the middle model alone, at the places the game puts the real ones
+    aboard your own boat (kit in anchors()): another's ship near by wears the middle model, and her cradles stood empty. The real ones
+    are 78 000 triangles, more than twice the ship at that distance. Each is a little smaller than the real one, which covers it when
+    your own boat is far enough off to wear this model"""
+    K = mod.anchors().get('kit', {}); A = Acc('lifesaving'); O = C['orange']; W = C['white']
+    def place(q):
+        c, s_ = math.cos(q[3] if len(q) > 3 else 0), math.sin(q[3] if len(q) > 3 else 0)
+        return lambda x, y, z: V((mod.XM - (q[2] - x * s_ + z * c), -(q[0] + x * c + z * s_), q[1] + y + mod.WL))
+    for q in K.get('raft', []): P = place(q); lathe(A, P(-0.64, 0.395, 0), P(1, 0, 0) - P(0, 0, 0), [(0.0, 0.30), (1.28, 0.30)], W, 8)
+    for q in K.get('buoys', []):
+        P = place(q); r = [[P(m * math.sin(k * math.pi / 3), m * math.cos(k * math.pi / 3), 0.12) for k in range(6)] for m in (0.31, 0.19)]; o = P(0, 0, 1) - P(0, 0, 0)
+        for k in range(6): A.poly([r[0][k - 1], r[0][k], r[1][k], r[1][k - 1]], O, o)
+    if K.get('mob'):
+        q = K['mob']; P = place(q); t = q[4] if len(q) > 4 else 1; dz = 0.4 + (q[5] if len(q) > 5 else 0); R = []
+        for z, w, k in ((-2.45, 0.10, 1.0), (-1.45, 0.80, 0.62), (1.95, 0.80, 0.55)): R.append([P(0, k, z), P(w * 0.8, k + 0.25, z), P(w, 1.38, z), P(0, 1.95 if w > 0.5 else 1.5, z), P(-w, 1.38, z), P(-w * 0.8, k + 0.25, z)])
+        mid_ = P(0, 1.1, 0)
+        for a, b in zip(R, R[1:]):
+            for k in range(6): f = [a[k - 1], a[k], b[k], b[k - 1]]; A.poly(f, O, sum(f, V((0, 0, 0))) / 4 - mid_)
+        A.poly(R[-1], O, R[-1][0] - R[0][0])
+        beam(A, P(1.75 * t, 0, dz), P(1.75 * t, 3.3, dz), 0.24, 0.24, W, up=(1, 0, 0)); beam(A, P(1.75 * t, 3.4, dz), P(0, 3.45, 0), 0.18, 0.22, W)
+    return [A.done(35)]
+
 def run(mod, name, typ, title, L, B, T, side, parts=None, shots=(), prefix=None):
     """the command line every ocean boat's script shares: check | fast | dry | export (without export nothing is written to src/data)"""
     here = os.path.dirname(os.path.abspath(__file__)); root = os.path.dirname(os.path.dirname(here)); out = os.path.join(here, 'out'); os.makedirs(out, exist_ok=True); a = sys.argv[1:]
@@ -1138,6 +1161,6 @@ def run(mod, name, typ, title, L, B, T, side, parts=None, shots=(), prefix=None)
     def middle():
         LV[0] = 1; s, gl = mod.build(True); LV[0] = 2
         for q in gl: bpy.data.objects.remove(q, do_unlink=True)
-        return s
+        return s + [q for q in lifesaving(mod) if q]
     tg, tn = mod.to_game, mod.to_game_n; ex = {'frame':'kystfiske: x starboard, y up from the waterline, z aft; metres', 'type':typ, 'name':title, 'len':L, 'beam':B, 'draft':T, 'anchors':mod.anchors()}; d = os.path.join(root, 'src', 'data')
     export_boat(mod.build, tg, tn, out, name + '.glb', os.path.join(d, 'boat-%s.b64' % name), ex, side=(os.path.join(d, 'boat-%s-side.b64' % name), *side), dry='export' not in a, more=parts() if parts else None, mid=middle, shade_fix=calm_shade)

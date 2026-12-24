@@ -750,7 +750,8 @@
     return b.p.length ? upA(b) : null;
   }
   function boyeQ(){ if (!('q' in BOYEQ)){ const X = kitX('safe'), mk = st => st && st.length > 1 ? texStrip(st.map(p => p[0]), st.map(p => p[1])) : null; BOYEQ.q = [mk(X.boye_strip_top), mk(X.boye_strip_bot)]; } return BOYEQ.q; }
-  // nt: the type of another's ship (the ocean fleet near by, view3d/20-trawl-seine.js): her rafts, buoys and rescue boat only, not counted
+  // nt: the type of a boat that is not yours, the one shown before she is bought (24-cinema.js SHOW): what she comes with, her rafts, buoys and
+  // rescue boat, and nothing counted. (Another's ship near by has simple ones in her middle model, tools/boats/havkit.py lifesaving.)
   function drawSafety(BMrel, G, VP, t, nt){
     const K = G.kit; if (!K) return; const V = VESSELS[nt || vtype()], L = V && V.lsa, N = nt ? {} : KST, X = kitX('safe'), b = S.boat, eq = S.equip || {};
     // the raft in its cradle with the hydrostatic release, the smallest size for everyone aboard (§ 38)

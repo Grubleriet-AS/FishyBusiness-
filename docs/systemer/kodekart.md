@@ -5418,7 +5418,7 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
 - **750** the new figure (FB7): the joints above in his own frame (x to his right, y up, z back, from where he stands), turned into
 - **819** the props of the deck work (the poses above): the fish in the hands and on the table, the guts over the rail, the crate and the
 
-## `src/js/view3d/09-landing-deck.js` (1101 linjer)
+## `src/js/view3d/09-landing-deck.js` (1102 linjer)
 
 ---------- landing the catch ----------
 
@@ -5495,33 +5495,33 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 737 `boyeTex()`
   - 744 `ladderMesh(L)`
   - 752 `boyeQ()`
-  - 754 `drawSafety(BMrel, G, VP, t, nt)`
-  - 796 `cargoUnits(G)`
-  - 797 `drawCargo(BMrel, G, hide)`
-  - 812 `crFrames(X, Q, BMrel, p)`
-  - 821 `crLink(X, a2)`
-  - 824 `drawCrane(BMrel, G, VP, t, d)`
-- **885** the fish tubs on an open boat's deck (core/07f-kar.js, docs/planer/fiskekar-dekk.md, Jonas 04.11.2026)
-  - 896 `karPlan(key, spec, kg, dims)`
-  - 905 `karSpec()`
-  - 906 `karShown()`
-  - 908 `drawKarLoad(M, load, key, washed)`
-  - 928 `karPlaces(vt)`
-  - 932 `drawCatchTubs(BMrel, vt, skip, washed)`
-  - 938 `karTop(vt, i)`
-  - 941 `karFilling(vt)`
-- **942** the ice box (tools/deck/fisk.py iskasse, the 300 l tub in blue): it stands on deck at its place (the model's kit.iskasse, under
-  - 945 `iceBoxAt(vt)`
-  - 951 `iceBoxTop(vt)`
-  - 956 `drawIceBox(BMrel, vt, shovelIn)`
-  - 967 `shaftM(A, B)`
-- **971** the sling (tools/deck/fisk.py slynge_*): the master link on the crane's hook at H (eye-relative, its top), a strap from the ring
-  - 973 `drawSling(H, M, swing, k)`
-- **991** the bleeding tub (Jonas 04.11.2026: «se at blodet og fisken fyller karet på en ordentlig måte»): the 300 l tub at the model's
-  - 995 `drawBleedTub(BMrel, W, d, ux, uz, KT, KW)`
-  - 1022 `drawLiveWell(M0, D)`
-  - 1033 `dkTub(G)`
-  - 1034 `drawDeck(BMrel, eye, VP, t, DK)`
+  - 755 `drawSafety(BMrel, G, VP, t, nt)`
+  - 797 `cargoUnits(G)`
+  - 798 `drawCargo(BMrel, G, hide)`
+  - 813 `crFrames(X, Q, BMrel, p)`
+  - 822 `crLink(X, a2)`
+  - 825 `drawCrane(BMrel, G, VP, t, d)`
+- **886** the fish tubs on an open boat's deck (core/07f-kar.js, docs/planer/fiskekar-dekk.md, Jonas 04.11.2026)
+  - 897 `karPlan(key, spec, kg, dims)`
+  - 906 `karSpec()`
+  - 907 `karShown()`
+  - 909 `drawKarLoad(M, load, key, washed)`
+  - 929 `karPlaces(vt)`
+  - 933 `drawCatchTubs(BMrel, vt, skip, washed)`
+  - 939 `karTop(vt, i)`
+  - 942 `karFilling(vt)`
+- **943** the ice box (tools/deck/fisk.py iskasse, the 300 l tub in blue): it stands on deck at its place (the model's kit.iskasse, under
+  - 946 `iceBoxAt(vt)`
+  - 952 `iceBoxTop(vt)`
+  - 957 `drawIceBox(BMrel, vt, shovelIn)`
+  - 968 `shaftM(A, B)`
+- **972** the sling (tools/deck/fisk.py slynge_*): the master link on the crane's hook at H (eye-relative, its top), a strap from the ring
+  - 974 `drawSling(H, M, swing, k)`
+- **992** the bleeding tub (Jonas 04.11.2026: «se at blodet og fisken fyller karet på en ordentlig måte»): the 300 l tub at the model's
+  - 996 `drawBleedTub(BMrel, W, d, ux, uz, KT, KW)`
+  - 1023 `drawLiveWell(M0, D)`
+  - 1034 `dkTub(G)`
+  - 1035 `drawDeck(BMrel, eye, VP, t, DK)`
 
 ## `src/js/view3d/10-gear.js` (881 linjer)
 
@@ -5978,7 +5978,7 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 351 `personMesh(kind, look, key)`
   - 364 `people()`
 
-## `src/js/view3d/20-trawl-seine.js` (611 linjer)
+## `src/js/view3d/20-trawl-seine.js` (610 linjer)
 
 ---------- the trawl (tools/boats/tral60.py; Jonas 06.10.2026: «en tråler har slike tråldører på hekken som senkes i havet ved
 
@@ -6019,7 +6019,7 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 498 `kvRibDraw(n, R, G, M, eye, t)`
   - 524 `npcFrame(H)`
   - 525 `drawNPC(eye, t, H, VP)`
-  - 587 `npcCrewDraw(n, K, eye, t)`
+  - 586 `npcCrewDraw(n, K, eye, t)`
 
 ## `src/js/view3d/21-rescue-anchor.js` (255 linjer)
 
@@ -6096,7 +6096,7 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
 - **94** frame
   - 98 `fpsEl()`
 
-## `src/js/view3d/24-cinema.js` (825 linjer)
+## `src/js/view3d/24-cinema.js` (826 linjer)
 
 ---------- cinema (the user's wish 03.10.2026; a director of fourteen shots 01.11.2026) ----------
 
@@ -6121,14 +6121,14 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 279 `frameClock(raw)`
   - 295 `frame()`
   - 302 `frame0()`
-  - 537 `snapTake()`
-  - 542 `drawRoute(VP, eye)`
-  - 565 `driftSpray(VP, eye, dt, t, col)`
-  - 592 `drawSmoke(VP, eye, BM, dt)`
-  - 633 `scupperWater(VP, eye, BM, dt, t, col)`
-  - 667 `splashFoam(x, z, r, a)`
-  - 669 `drawEffects(VP, eye, BM, dt, t)`
-  - 807 `updateLabels(VP, eye, W, Hh)`
+  - 538 `snapTake()`
+  - 543 `drawRoute(VP, eye)`
+  - 566 `driftSpray(VP, eye, dt, t, col)`
+  - 593 `drawSmoke(VP, eye, BM, dt)`
+  - 634 `scupperWater(VP, eye, BM, dt, t, col)`
+  - 668 `splashFoam(x, z, r, a)`
+  - 670 `drawEffects(VP, eye, BM, dt, t)`
+  - 808 `updateLabels(VP, eye, W, Hh)`
 
 ## `src/js/view3d/25-controls.js` (304 linjer)
 

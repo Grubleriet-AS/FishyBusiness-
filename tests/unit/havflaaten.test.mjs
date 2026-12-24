@@ -46,6 +46,13 @@ export default function (t){
     const ab = inside(tb, 0.36, 1.4, 0.82), au = inside(ub, 0.36, 0.9, 0.54);
     t.ok(ab < 0.3 && au < 0.4, `${k}: sløyebenken og blødekaret står fritt på dekk`, [ab, au].map(v => +v.toFixed(2)));
 
+    // another's ship near by wears the middle model: simple rafts, lifebuoys and rescue boat stand in her cradles (tools/boats/havkit.py
+    // lifesaving; the real ones are 78 000 triangles, twice the ship), and she keeps the limit for a ship near by
+    const Q = glbLoad(k).parts.lodm.p, near = (q, r, h) => { let m = 0; for (let o = 0; o < Q.length; o += 9){ const x = (Q[o] + Q[o + 3] + Q[o + 6]) / 3 - q[0], y = (Q[o + 1] + Q[o + 4] + Q[o + 7]) / 3 - q[1], z = (Q[o + 2] + Q[o + 5] + Q[o + 8]) / 3 - q[2]; if ((r.length ? Math.abs(x) < r[0] && Math.abs(z) < r[1] : Math.hypot(x, z) < r) && y > h[0] && y < h[1]) m++; } return m; };
+    const KT = G.kit, tomme = [...(KT.raft || []).map(q => ['flåte', near(q, 0.75, [0.15, 0.7]), 20]), ...(KT.buoys || []).map(q => ['bøye', near([q[0] + 0.12 * Math.sin(q[3]), q[1], q[2] + 0.12 * Math.cos(q[3])], 0.29, [-0.32, 0.32]), 12]), ...(KT.mob ? [['mannskapsbåt', near(KT.mob, [1.0, 2.4], [0.6, 2.0]), 20]] : [])].filter(q => q[1] < q[2]);
+    t.eq(tomme, [], `${k}: flåtene, bøyene${KT.mob ? ' og mannskapsbåten' : ''} står i krybbene på avstand også`);
+    t.ok(Q.length / 9 <= 40000, `${k}: mellommodellen er høyst 40 000 trekanter`, Q.length / 9);
+
     // the trawlers' warps from the winch to the door's block (view3d/20-trawl-seine.js drawTrawl) go through no gantry
     if (G.trawl) for (const sg of [1, -1]){ const D = G.trawl.door, N = G.trawl.winch, a = [sg * Math.abs(N[0]), N[1] + 1.2, N[2] + 1], b = [sg * Math.abs(D[0]), D[1] + 0.55, D[2] - 0.55];
       const f = (z => (z - N[2]) / (D[2] + 0.2 - N[2])), at = z => [sg * (Math.abs(N[0]) + (Math.abs(D[0]) - Math.abs(N[0])) * f(z)), N[1] + 0.7 + (D[1] + 0.55 - N[1] - 0.7) * f(z), z];

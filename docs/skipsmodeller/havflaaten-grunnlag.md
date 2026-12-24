@@ -17,11 +17,11 @@ er uendret, så fart, last, kaiplass og pris er som før.
 
 | Type | Skript | Nær | Midt | Fjern | Før (nær) |
 |---|---|---|---|---|---|
-| `snokrabbe` | `krabbe50.py` | 148 710 | 27 081 | 2 761 | 124 273 |
-| `autoliner` | `al45.py` | 151 412 | 28 376 | 2 629 | 25 129 |
-| `bunntral` | `tral60.py` | 177 491 | 32 726 | 3 353 | 23 694 |
-| `pelagisk` | `not75.py` | 223 086 | 39 750 | 4 289 | 38 648 |
-| `ringnot38` | `ringnot38.py` | 151 068 | 29 253 | 3 449 | 119 588 |
+| `snokrabbe` | `krabbe50.py` | 148 710 | 27 261 | 2 761 | 124 273 |
+| `autoliner` | `al45.py` | 151 412 | 28 556 | 2 629 | 25 129 |
+| `bunntral` | `tral60.py` | 177 491 | 32 906 | 3 353 | 23 694 |
+| `pelagisk` | `not75.py` | 223 086 | 39 954 | 4 289 | 38 648 |
+| `ringnot38` | `ringnot38.py` | 151 068 | 29 357 | 3 449 | 119 588 |
 
 Tallene er lest i de eksporterte filene, med glasset regnet med i nærmodellen. Modellfilene er 1,9–2,9 MB hver pakket (før 0,3–1,9).
 De hentes først når en av båtene trengs: egen båt, en i nærheten eller verftet (`npc:false` i `SPEC3D`, `askOnly` i `ui/11-boot.js`).
@@ -44,6 +44,7 @@ master, lanterner, rekker, trapper, lys, pullerter, brannposter, ventiler og sla
   platehjørnet ved siden av svart. Trekantene dro det mørke opptil en meter utover siden. Etter bakingen måles skyggen på nytt fra 10 cm
   utenfor platen og brukes der den er lysere; det som ligger i ekte le, er like mørkt. Bare havflåten bruker det (`shade_fix` i
   `bpyutil.export_boat`).
+- **Redningsutstyret på avstand** (`lifesaving`): bare i mellommodellen, på plassene i `kit`, litt mindre enn det ekte.
 - **`qa/poke.py`**: ingenting stikker ut gjennom skutesiden.
 - **`python3.11 tools/boats/<skript>.py check | fast | dry | export`**; `fast export` eksporterer uten de store bildene (30–50 s).
 
@@ -105,7 +106,7 @@ Nota går ut igjen over valsene på hekken. Fiskepumpa går over siden i kranen 
 | 15 | Sløyebenken og blødekaret sto inne i vinsjer og pullerter på tråleren, snurperen og kystnotbåten | Egne plasser (`work` i modellen) |
 | 16 | Kystnotbåten: navnet på styrhuset lå inne i takbremmen (også på den gamle modellen) | `nameHouse` |
 | 17 | Ringnotsnurperen: trålvaierne gikk gjennom bjelken og beina i hekkgalgen | Beina 0,85 m lenger ut, dørene henger 0,35 m lavere |
-| 18 | Andres havbåter hadde tomme krybber på nært hold | Flåtene, bøyene og mannskapsbåten tegnes også der (`drawSafety`) |
+| 18 | Andres havbåter hadde tomme krybber på nært hold, og det samme hadde alle båter i «Se båten i 3D» | Enkle flåter, bøyer og mannskapsbåt i mellommodellen (`lifesaving` i `havkit.py`; de ekte er 78 000 trekanter, over dobbelt så mye som skipet på den avstanden), og de ekte i visningen (`drawSafety` i `24-cinema.js`) |
 
 Logoen på tråleren og ringnotsnurperen krysser fortsatt en malt stripe: et jevnt felt der er for lavt til å gi en logo som er stor nok.
 
