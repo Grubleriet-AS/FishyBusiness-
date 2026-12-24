@@ -130,6 +130,7 @@
   // a tile's marks built before its bridges came (the vec pack decoded later) are built again when they come, without those on a deck
   VEC.came.push(t => { if (!t.bridges.length || !MKM.has(t.k) || MKB.has(t.k)) return; const old = MKM.get(t.k); if (old) freeMesh(old); camDropTag('mk' + t.k); MKM.delete(t.k); MKV = -1; });
   function marksStatics(){
+    fittingsHere();
     if (STAT && MKS !== MARKS.senja){ const old = MKM.get('senja'); if (old) freeMesh(old); const m = MB(); for (const mk of SEAMARKS.marks) markInto(m, mk, 'mkS', MKS < 0); MKM.set('senja', m.p.length ? m.mesh(mapMid()) : null); MKS = MARKS.senja; }
     if (MKV === MARKS.ver) return; let all = true; const T = MAPD.man ? MAPD.man.tile * 1000 : 50000;
     const Tk = T / 1000, fyrIn = t => typeof FYR !== 'undefined' && FYR ? FYR.filter(f => Math.floor(f[0] / Tk) === t.tx && Math.floor(f[1] / Tk) === t.ty && !inSenja(f[0], f[1])) : [];
@@ -396,7 +397,14 @@
 
 
   // ---------- harbour fittings along the berth faces: tyres hung on chains, a timber fender beam, the yellow edge and bollards ----------
-  let STATN = null; const QB = {};
+  // The fittings and the bunker quays are those of the harbours within 40 km of the boat (portHere): built at the 3D view's start and again
+  // when she has come 20 km from where that was. Before 24.12.2026 it was only at the start, so a boat that sailed to a harbour further
+  // off lay at a quay with no bollards, no mooring lines and no bunker pump until the page was loaded again
+  let STATN = null, FITAT = null; const QB = {};
+  function fittingsHere(){
+    if (!STATN || !FITAT || !S || !S.boat || Math.hypot(S.boat.pos.x - FITAT.x, S.boat.pos.y - FITAT.y) < 20) return;
+    freeMesh(STATN); if (BUNKN) freeMesh(BUNKN); buildHarbourFittings(); buildBunkers();
+  }
   function obox(nb, c, u, n, len, wid, y0, h, k){   // an oriented box: centre c (x, z), length along u, width along n
     const P = (a, b, y) => [c[0] + u[0] * a + n[0] * b, y, c[1] + u[1] * a + n[1] * b], l = len / 2, w = wid / 2, y1 = y0 + h;
     nb.quad(P(-l, w, y0), P(l, w, y0), P(l, w, y1), P(-l, w, y1), k); nb.quad(P(l, -w, y0), P(-l, -w, y0), P(-l, -w, y1), P(l, -w, y1), k);
@@ -425,5 +433,5 @@
         bl.push({x:c[0], z:c[1], a});
       }
     }
-    STATN = nb.mesh(mapMid());
+    STATN = nb.mesh(mapMid()); FITAT = S && S.boat ? {x:S.boat.pos.x, y:S.boat.pos.y} : {x:0, y:0};
   }

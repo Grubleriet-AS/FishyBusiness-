@@ -1127,10 +1127,11 @@ def calm_shade(o, big=0.30, side=0.04, off=0.10, dist=0.9, rays=48):
     print('skyggen lettet i %d hjørner av de store flatene' % n)
 
 def lifesaving(mod):
-    """the rafts, the lifebuoys and the rescue boat with her davit, for the middle model alone, at the places the game puts the real ones
-    aboard your own boat (kit in anchors()): another's ship near by wears the middle model, and her cradles stood empty. The real ones
-    are 78 000 triangles, more than twice the ship at that distance. Each is a little smaller than the real one, which covers it when
-    your own boat is far enough off to wear this model"""
+    """the rafts, the lifebuoys and the rescue boat with her davit, simple, at the places the game puts the real ones aboard your own boat
+    (kit in anchors()), for another's ship near by: her cradles stood empty, and the real ones are 39 000-87 000 triangles, more than the
+    ship herself at that distance. A part of its own (lsa), which vessel3d.js npcModel puts on the middle model of another's ship: the
+    middle model is also the deck the crew walk (deckMap), and there a raft's or a boat's roof became a floor and the bow lines were made
+    fast on the bridge deck (the review of 24.12.2026)"""
     K = mod.anchors().get('kit', {}); A = Acc('lifesaving'); O = C['orange']; W = C['white']
     def place(q):
         c, s_ = math.cos(q[3] if len(q) > 3 else 0), math.sin(q[3] if len(q) > 3 else 0)
@@ -1161,6 +1162,6 @@ def run(mod, name, typ, title, L, B, T, side, parts=None, shots=(), prefix=None)
     def middle():
         LV[0] = 1; s, gl = mod.build(True); LV[0] = 2
         for q in gl: bpy.data.objects.remove(q, do_unlink=True)
-        return s + [q for q in lifesaving(mod) if q]
+        return s
     tg, tn = mod.to_game, mod.to_game_n; ex = {'frame':'kystfiske: x starboard, y up from the waterline, z aft; metres', 'type':typ, 'name':title, 'len':L, 'beam':B, 'draft':T, 'anchors':mod.anchors()}; d = os.path.join(root, 'src', 'data')
-    export_boat(mod.build, tg, tn, out, name + '.glb', os.path.join(d, 'boat-%s.b64' % name), ex, side=(os.path.join(d, 'boat-%s-side.b64' % name), *side), dry='export' not in a, more=parts() if parts else None, mid=middle, shade_fix=calm_shade)
+    export_boat(mod.build, tg, tn, out, name + '.glb', os.path.join(d, 'boat-%s.b64' % name), ex, side=(os.path.join(d, 'boat-%s-side.b64' % name), *side), dry='export' not in a, more=(parts() if parts else []) + [{'name':'lsa', 'obj':lambda: join([q for q in lifesaving(mod) if q], 'LSA'), 'ao':True}], mid=middle, shade_fix=calm_shade)

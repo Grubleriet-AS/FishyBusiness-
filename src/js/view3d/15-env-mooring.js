@@ -192,9 +192,24 @@
     const c = [P[0] - sd * 0.12, P[1] - 0.24, P[2]], R = 0.15; let prev = null;
     for (let k = 0; k <= 10; k++){ const a = k / 10 * Math.PI * 2, Q = xf(BMrel, [c[0], c[1] + Math.cos(a) * R, c[2] + Math.sin(a) * R]); if (prev) drawN(ROPEM, limbM(prev, Q, 0.022)); prev = Q; }
   }
+  // the breadth of the ship's side at a height and a station (m from the middle, on side sd), from the model's own surface (deckMap hit),
+  // kept in half-metre steps; null where there is none
+  const SIDEX = {};
+  function sideX(vt, sx, sd, y, z){
+    const Y = Math.round(y * 2) / 2, Z = Math.round(z * 2) / 2, k = vt + '|' + sd + '|' + Y + '|' + Z; if (k in SIDEX) return SIDEX[k];
+    const M = typeof deckMap === 'function' ? deckMap(vt) : null, X = sx + 2, h = M ? M.hit([sd * X, Y, Z], [0, Y, Z]) : -1; return SIDEX[k] = h < 0 ? null : X * (1 - h);
+  }
+  // a big ship's rail is far over the quay (7-10 m over the water on the ocean fleet's): her fenders are lowered on their lines to the
+  // quay's edge and lie against her side there, not half a metre under the rail. Where that is in the boat's frame (q: the rail's point);
+  // null on the others, whose fenders hang under the rail as before
+  const bigRail = q => !!q && q[1] >= 3.5;
+  function fendLow(vt, q, sx, sd){
+    if (!bigRail(q)) return null; const y = clamp(QTOP - (env.tide || 0) - 0.35, 0.6, q[1] - 0.5), x = sideX(vt, sx, sd, y, q[2]);
+    return x == null ? null : [sd * (x + 0.14), y, q[2]];
+  }
   // the lines from the boat's cleats to the bollards on the quay, sagging when slack; the tide makes them slack or tight
   function drawMooring(BMrel, eye, VP, t){
-    if (!ROPEM) return; const bp = berthNow(); moorTick(bp);
+    MO.drawn = 0; MO.fy = []; if (!ROPEM) return; const bp = berthNow(); moorTick(bp);
     const vt = vtype(), G = GEO(vt), gw = G.gw || 1, sx = G.beam / 2, sd = MO.side || 1, Sp = moorSpots(G, sd), vp = MO.vp;
     // (with the deck crew, each line and fender at the rail before the place of its hand, deckcrew.js moorAt; else the model's measures)
     const crewOn = typeof CREW3D !== 'undefined' && CREW3D.on(), at = key => crewOn ? CREW3D.moorAt(key, sd) : null;
@@ -205,10 +220,12 @@
     // the fenders: lifted over the rail and lowered on their lines to hang over the side, or taken in again
     // (the fender's model, the same on every boat: tools/deck/anker.py 'fender', its line to the top eye; Jonas 10.11.2026)
     const FK = kit('anchor', 'fender'), ey = FK ? ((kitX('anchor').fender || {}).eye || [0, 0.31, 0])[1] + 0.02 : 0.25;
-    for (let k = 0; k < 3; k++){ const f = MO.fend[k]; if (f <= 0.02) continue; const q = at('f' + k), u = f * f * (3 - 2 * f);
-      const H = q ? [q[0] + sd * 0.14, q[1] - 0.5, q[2]] : Sp.fend[k], Rl = q ? [q[0], q[1], q[2]] : [sd * sx * 0.9, gw, H[2]], I = [Rl[0] - sd * 0.3, Rl[1] + 0.12, H[2]];
-      const P = [I[0] + (H[0] - I[0]) * u, I[1] + (H[1] - I[1]) * u, H[2]];
-      drawN(FK || FENDM, chain(BMrel, M4.T(P[0], P[1], P[2]))); drawN(ROPEM, chain(BMrel, limbM([P[0], P[1] + ey, P[2]], Rl, 0.012))); }
+    for (let k = 0; k < 3; k++){ const f = MO.fend[k]; if (f <= 0.02) continue; const q = at('f' + k), u = f * f * (3 - 2 * f), low = fendLow(vt, q, sx, sd);
+      const H = low || (q ? [q[0] + sd * 0.14, q[1] - 0.5, q[2]] : Sp.fend[k]), Rl = q ? [q[0], q[1], q[2]] : [sd * sx * 0.9, gw, H[2]], I = [Rl[0] - sd * 0.3, Rl[1] + 0.12, H[2]];
+      // (over the rail first and then down along the side, where the way down is long)
+      const O = low ? [sd * Math.max(Math.abs(Rl[0]), Math.abs(H[0])) + sd * 0.2, Rl[1] - 0.1, H[2]] : null, a = O ? clamp(u / 0.3, 0, 1) : u, b = O ? clamp((u - 0.3) / 0.7, 0, 1) : 0, T = O || H;
+      const P = [I[0] + (T[0] - I[0]) * a + (H[0] - T[0]) * b, I[1] + (T[1] - I[1]) * a + (H[1] - T[1]) * b, H[2]];
+      MO.fy[k] = P[1]; drawN(FK || FENDM, chain(BMrel, M4.T(P[0], P[1], P[2]))); drawN(ROPEM, chain(BMrel, limbM([P[0], P[1] + ey, P[2]], Rl, 0.012))); }
     if (coils) for (let i = 0; i < 4; i++) if (MO.lines - i <= 0){ const C = cleat[LINE_CL[i]]; drawCoil(BMrel, i === 3 ? [C[0], C[1], C[2] - 0.38] : C, sd); }
     if (!bp) return;
     const bl = QB[faceKey(bp.face)]; if (!bl || !bl.length || MO.lines <= 0) return;
@@ -216,13 +233,17 @@
     const fore = near(X + f.x * (bp.Lb / 2 + 2.5), Z + f.z * (bp.Lb / 2 + 2.5)), aft = near(X - f.x * (bp.Lb / 2 + 2.5), Z - f.z * (bp.Lb / 2 + 2.5));
     const LINES = [['mid', aft], ['bow', fore], ['stern', aft], ['mid', fore]];
     for (let i = 0; i < 4; i++){
-      const p = clamp(MO.lines - i, 0, 1); if (p <= 0) continue;
-      const A = xf(BMrel, cleat[LINES[i][0]]), q = LINES[i][1], Bq = [q.x - eye[0], QTOP + 0.42 - eye[1], q.z - eye[2]];
+      const p = clamp(MO.lines - i, 0, 1); if (p <= 0) continue; MO.drawn++;
+      const C = cleat[LINES[i][0]], A = xf(BMrel, C), big = bigRail(C), n = big ? 16 : 8, q = LINES[i][1], Bq = [q.x - eye[0], QTOP + 0.42 - eye[1], q.z - eye[2]];
       const d = Math.hypot(Bq[0] - A[0], Bq[1] - A[1], Bq[2] - A[2]);
       let E = Bq, sag;
       if (p < 1){ E = [A[0] + (Bq[0] - A[0]) * p, A[1] + (Bq[1] - A[1]) * p + Math.sin(Math.PI * p) * 1.4, A[2] + (Bq[2] - A[2]) * p]; sag = 0.6 * (1 - p) + 0.1; MO.len[i] = 0; }
       else { if (!MO.len[i]) MO.len[i] = d * 1.03; const slack = MO.len[i] - d; sag = slack > 0 ? Math.sqrt(3 * d * slack / 8) : 0.01 * d; }
       const dd = Math.hypot(E[0] - A[0], E[1] - A[1], E[2] - A[2]); let prev = A;
-      for (let k = 1; k <= 8; k++){ const s2 = k / 8, P = [A[0] + (E[0] - A[0]) * s2, A[1] + (E[1] - A[1]) * s2 - sag * 4 * s2 * (1 - s2) * Math.min(1, dd / Math.max(d, 0.1)), A[2] + (E[2] - A[2]) * s2]; drawN(ROPEM, limbM(prev, P, 0.02)); prev = P; }
+      for (let k = 1; k <= n; k++){ const s2 = k / n; let P = [A[0] + (E[0] - A[0]) * s2, A[1] + (E[1] - A[1]) * s2 - sag * 4 * s2 * (1 - s2) * Math.min(1, dd / Math.max(d, 0.1)), A[2] + (E[2] - A[2]) * s2];
+        // (a long ship's bow line leads back to a quay shorter than she is: it lies along her side where the straight way goes through her)
+        if (big){ const v = [P[0] - BMrel[12], P[1] - BMrel[13], P[2] - BMrel[14]], L = [0, 4, 8].map(o => v[0] * BMrel[o] + v[1] * BMrel[o + 1] + v[2] * BMrel[o + 2]), x = L[1] < C[1] - 0.3 ? sideX(vt, sx, sd, L[1], L[2]) : null;
+          if (x != null && L[0] * sd < x + 0.05) P = xf(BMrel, [sd * (x + 0.05), L[1], L[2]]); }
+        drawN(ROPEM, limbM(prev, P, 0.02)); prev = P; }
     }
   }

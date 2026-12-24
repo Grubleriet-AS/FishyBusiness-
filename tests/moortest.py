@@ -1,4 +1,4 @@
-from _env import GAME3D_MIN as GAME  # (GAME3D_MIN: the 3D scene without the parts this test does not look at, CLAUDE.md 15.11.2026)
+from _env import GAME3D_MIN as GAME, models  # (GAME3D_MIN: the 3D scene without the parts this test does not look at, CLAUDE.md 15.11.2026)
 # Mooring (B2) and the fish plants (B3): a berth alongside the quay in every harbour, coming alongside with the lines going on, and casting off before moving.
 import asyncio, json
 from playwright.async_api import async_playwright
@@ -35,5 +35,17 @@ async def main():
         print(ok(c['st0'] == 'unmooring' and c['until'] == cm and c['st'] == ['unmooring'] * (cm - 1) + ['sailing'] * (4 - cm)), 'casting off takes CAST_MIN game minutes, then she sails', cm)
         pl = json.loads(await pg.evaluate("JSON.stringify(G3._debug.PLANTS.map(P => P.id))"))
         print(ok(sorted(pl) == sorted(['husoy', 'senjahopen', 'botnhamn', 'gryllefjord', 'sommaroy', 'brensholmen', 'torsken', 'frovag'])), 'all eight fish plants are laid out in 3D (plant, silo, crane, people)')
+        # the harbours further off than the 40 km round the start (south, middle and north): the quay's bollards are there and all four lines are drawn
+        await models(pg, 'bunntral')
+        GO = """async ([la, lo, t]) => { const b = S.boat, at = P(la, lo); S.mult = 0; b.type = t; applyVessel(); let best = null;
+          for (const q of PORTS){ const bp = berthPose(q.id, t); if (!bp || !bp.face) continue; const d = dist(q.p, at); if (!best || d < best.d) best = {d, q}; }
+          const q = best.q, was = Math.round(dist(q.p, b.pos)); await mapNeed(q.p, 6); S.plan = null; b.status = 'port'; b.port = q.id; b.pos = {x:q.p.x, y:q.p.y}; b.v = 0; b.berth = 'main'; S.me = null; G3.vesselChanged(); return [q.name, was]; }"""
+        for la, lo, t in ((58.1, 6.8, 'sjark'), (62.47, 6.15, 'bunntral'), (70.37, 31.1, 'sjark')):
+            nm = await pg.evaluate(GO, [la, lo, t]); n = 0
+            for _ in range(20):
+                await pg.wait_for_timeout(1000); m = await pg.evaluate("(() => { const M = G3._debug.MO; return {n:M.drawn, fy:(M.fy || []).map(v => +v.toFixed(1))}; })()"); n = m['n']
+                if n == 4: break
+            print(ok(n == 4), 'moored at', nm[0], nm[1], 'km from the last harbour:', n, 'of four lines drawn')
+            if t == 'bunntral': print(ok(len(m['fy']) == 3 and max(m['fy']) < 3.2), "the trawler's fenders hang at the quay's edge and not up under her rail", m['fy'])
         print('errors:', errs[:4]); await b.close()
 asyncio.run(main())

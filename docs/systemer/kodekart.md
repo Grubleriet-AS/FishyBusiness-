@@ -1883,7 +1883,7 @@ Merker: «Første uke på sjøen» and the long badges (Jonas 07.10.2026; docs/e
 - **248** the first tow and the first repair are free (core/05-vessels.js rescue, hullRepair)
   - 249 `freeFirst(k)`
 
-## `src/js/core/09g-turer.js` (1095 linjer)
+## `src/js/core/09g-turer.js` (1097 linjer)
 
 Turoppdrag: missions from where the boat is (07.10.2026; docs/engasjement.md point 4)
 
@@ -1922,61 +1922,61 @@ Turoppdrag: missions from where the boat is (07.10.2026; docs/engasjement.md poi
   - 310 `turLeteSamples(c, sp, H)`
   - 318 `turLeteQs(c, sp, samples)`
   - 335 `turLete(o, cls, me = turMe()`
-  - 357 `turLeteMinute(m, b)`
-  - 370 `turLetePlace(p)`
-  - 378 `turLeteAnswer(id, qi, opt)`
-- **395** the people: who sends a mission, and what they remember
-  - 400 `turManagerSays(m, n)`
-  - 410 `turAsk(T = turState()`
-- **424** the chain: three links for a manager who knows the boat (docs/planer/oppdrag-2.md K1, Jonas 30.10.2026 «Ja»)
-  - 434 `turChainNext(prev)`
-  - 455 `turChainEnd(m, ok)`
-- **464** the first mission
-  - 467 `turFirst(o)`
-  - 482 `turFirstEnsure(T = turState()`
-  - 493 `turGarn(o)`
-  - 511 `turValue(L)`
-  - 519 `turSlep(o, cls, fix = null)`
-  - 541 `turSos(Q)`
-  - 565 `turNpcs()`
-  - 578 `turMinute()`
-  - 607 `turStuck(T, b)`
-  - 616 `turProveMinute(m, b)`
-  - 640 `turSesong(o)`
-  - 661 `turStages(m)`
-  - 668 `turSesongStage(m)`
-- **681** survey fishing for Havforskningsinstituttet
-  - 688 `turProve(o, cls, fix = null)`
-  - 718 `turProveFish(m)`
-  - 731 `turProveDone(m)`
-  - 738 `turEkkoSaw(m)`
-- **746** a picture of a lighthouse for Kystposten
-  - 756 `turLysNext(m, from)`
-  - 759 `turFoto(o, cls, near = null, fix = null)`
-  - 782 `turFotoAt()`
-  - 785 `turFotoTake(m, seen, img)`
-  - 805 `turMake()`
-  - 831 `turEnsure(force)`
-  - 852 `turWay()`
-  - 859 `turDetour(m, way = turWay()`
-  - 874 `turJulepost(board, ms = worldNow()`
-- **881** taking, doing and finishing
-  - 882 `turTake(id)`
-  - 912 `turDrop(id)`
-  - 917 `cargoJob(kg, no, en, out, tur)`
-  - 918 `turLoad(m)`
-  - 927 `turSpawn(m)`
-  - 946 `turEnd(m, ok, why, how)`
-  - 971 `turPayOut(m, from, no, en, part)`
-  - 980 `turDock(pid)`
-  - 997 `turSale(pid, bySp)`
-  - 1010 `turHauled(s)`
-  - 1014 `turHour()`
-  - 1038 `turWhat(m)`
-- **1050** the trip as it starts: when it will be there, and a word from the crew (or the memory of Father, alone aboard)
-  - 1064 `turSay(who, no, en, k)`
-  - 1069 `turDepart()`
-  - 1089 `turMechanic()`
+  - 358 `turLeteMinute(m, b)`
+  - 372 `turLetePlace(p)`
+  - 380 `turLeteAnswer(id, qi, opt)`
+- **397** the people: who sends a mission, and what they remember
+  - 402 `turManagerSays(m, n)`
+  - 412 `turAsk(T = turState()`
+- **426** the chain: three links for a manager who knows the boat (docs/planer/oppdrag-2.md K1, Jonas 30.10.2026 «Ja»)
+  - 436 `turChainNext(prev)`
+  - 457 `turChainEnd(m, ok)`
+- **466** the first mission
+  - 469 `turFirst(o)`
+  - 484 `turFirstEnsure(T = turState()`
+  - 495 `turGarn(o)`
+  - 513 `turValue(L)`
+  - 521 `turSlep(o, cls, fix = null)`
+  - 543 `turSos(Q)`
+  - 567 `turNpcs()`
+  - 580 `turMinute()`
+  - 609 `turStuck(T, b)`
+  - 618 `turProveMinute(m, b)`
+  - 642 `turSesong(o)`
+  - 663 `turStages(m)`
+  - 670 `turSesongStage(m)`
+- **683** survey fishing for Havforskningsinstituttet
+  - 690 `turProve(o, cls, fix = null)`
+  - 720 `turProveFish(m)`
+  - 733 `turProveDone(m)`
+  - 740 `turEkkoSaw(m)`
+- **748** a picture of a lighthouse for Kystposten
+  - 758 `turLysNext(m, from)`
+  - 761 `turFoto(o, cls, near = null, fix = null)`
+  - 784 `turFotoAt()`
+  - 787 `turFotoTake(m, seen, img)`
+  - 807 `turMake()`
+  - 833 `turEnsure(force)`
+  - 854 `turWay()`
+  - 861 `turDetour(m, way = turWay()`
+  - 876 `turJulepost(board, ms = worldNow()`
+- **883** taking, doing and finishing
+  - 884 `turTake(id)`
+  - 914 `turDrop(id)`
+  - 919 `cargoJob(kg, no, en, out, tur)`
+  - 920 `turLoad(m)`
+  - 929 `turSpawn(m)`
+  - 948 `turEnd(m, ok, why, how)`
+  - 973 `turPayOut(m, from, no, en, part)`
+  - 982 `turDock(pid)`
+  - 999 `turSale(pid, bySp)`
+  - 1012 `turHauled(s)`
+  - 1016 `turHour()`
+  - 1040 `turWhat(m)`
+- **1052** the trip as it starts: when it will be there, and a word from the crew (or the memory of Father, alone aboard)
+  - 1066 `turSay(who, no, en, k)`
+  - 1071 `turDepart()`
+  - 1091 `turMechanic()`
 
 ## `src/js/core/09h-press.js` (291 linjer)
 
@@ -4964,7 +4964,7 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 327 `figSplit(j, w, maxB, nBones)`
   - 345 `figGL(nb)`
 
-## `src/js/vessel3d.js` (2026 linjer)
+## `src/js/vessel3d.js` (2032 linjer)
 
 - **2** VESSEL MODELS
   - 7 `VB()`
@@ -5078,39 +5078,39 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 1400 `nameInk(under, c)`
   - 1404 `npcKit(L, B)`
   - 1410 `npcModelKey(type, lod, liv)`
-  - 1411 `npcModel(type, lod, liv)`
-  - 1412 `npcModelDrop(k)`
-  - 1414 `personVB(B, x, y, z, seated, hands, suit, kit)`
-- **1427** people from tools/harbour/arbeider.py: one body in parts, posed at its joints and painted per kit
-  - 1446 `vestKit(K)`
-  - 1461 `wkPart(name, kit)`
-  - 1471 `wkPut(B, o, ax, s, at)`
-  - 1481 `wkLimb(B, o, A, E, r)`
-  - 1488 `figureVB(B, x, y, z, seated, hands, kit)`
-- **1508** the new people (Folk 2, FB6, steg 124): one skinned figure per look, from src/data/folk2.b64
-  - 1519 `figSkelOf(sex)`
-  - 1525 `figPart(name, kit, sex)`
-  - 1541 `figParts(kit, opt)`
-  - 1554 `figMesh(kit, opt)`
-  - 1568 `figProfOf(sex, torso, vest)`
-  - 1573 `figHeadOf(sex)`
-  - 1581 `figBake(B, x, y, z, seated, hands, kit)`
-  - 1590 `figDraws(M, maxB)`
-  - 1599 `figPal(M, bones)`
-  - 1602 `vesselSVG(type, w, h)`
-- **1640** the deck map: where people can walk on each type (the crew plan, docs/mannskap-plan.md)
-  - 1647 `deckMap(type)`
-  - 1806 `potSpots(type, h = 5, max = 12)`
-  - 1854 `potRail(type, at)`
-  - 1866 `deckPass(M, k, q)`
-  - 1871 `passLine(M, A, B)`
-  - 1873 `linkPass(M, k, q)`
-  - 1877 `deckComp(M)`
-  - 1886 `deckPath(M, a, b)`
-- **1918** the lanterns after Sjøveisreglene (FOR-1975-12-01-5, rules 22–30, read on Lovdata 17.10.2026; docs/batplan.md del 11)
-  - 1931 `lanterns(G, V, st)`
-  - 1974 `deckPoints(type)`
-  - 2025 `vesselFresh(type)`
+  - 1413 `npcModel(type, lod, liv)`
+  - 1417 `npcModelDrop(k)`
+  - 1419 `personVB(B, x, y, z, seated, hands, suit, kit)`
+- **1432** people from tools/harbour/arbeider.py: one body in parts, posed at its joints and painted per kit
+  - 1451 `vestKit(K)`
+  - 1466 `wkPart(name, kit)`
+  - 1476 `wkPut(B, o, ax, s, at)`
+  - 1486 `wkLimb(B, o, A, E, r)`
+  - 1493 `figureVB(B, x, y, z, seated, hands, kit)`
+- **1513** the new people (Folk 2, FB6, steg 124): one skinned figure per look, from src/data/folk2.b64
+  - 1524 `figSkelOf(sex)`
+  - 1530 `figPart(name, kit, sex)`
+  - 1546 `figParts(kit, opt)`
+  - 1559 `figMesh(kit, opt)`
+  - 1573 `figProfOf(sex, torso, vest)`
+  - 1578 `figHeadOf(sex)`
+  - 1586 `figBake(B, x, y, z, seated, hands, kit)`
+  - 1595 `figDraws(M, maxB)`
+  - 1604 `figPal(M, bones)`
+  - 1607 `vesselSVG(type, w, h)`
+- **1645** the deck map: where people can walk on each type (the crew plan, docs/mannskap-plan.md)
+  - 1652 `deckMap(type)`
+  - 1812 `potSpots(type, h = 5, max = 12)`
+  - 1860 `potRail(type, at)`
+  - 1872 `deckPass(M, k, q)`
+  - 1877 `passLine(M, A, B)`
+  - 1879 `linkPass(M, k, q)`
+  - 1883 `deckComp(M)`
+  - 1892 `deckPath(M, a, b)`
+- **1924** the lanterns after Sjøveisreglene (FOR-1975-12-01-5, rules 22–30, read on Lovdata 17.10.2026; docs/batplan.md del 11)
+  - 1937 `lanterns(G, V, st)`
+  - 1980 `deckPoints(type)`
+  - 2031 `vesselFresh(type)`
 
 ## `src/js/deckcrew.js` (2061 linjer)
 
@@ -5291,7 +5291,7 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 417 `stonesOf(list, build)`
   - 422 `drawStones(list, TM, eye)`
 
-## `src/js/view3d/05-quays-breakwaters.js` (430 linjer)
+## `src/js/view3d/05-quays-breakwaters.js` (438 linjer)
 
 ---------- villages and quays ----------
 
@@ -5307,23 +5307,24 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 79 `topInto(m, x, y, z, s, kind)`
   - 93 `markInto(m, mk, tag, solid = true)`
   - 132 `marksStatics()`
-  - 143 `buildStatics()`
-  - 181 `pierInto(m, q, tag)`
-  - 202 `pierPiles(m, q)`
-  - 210 `fitAdd(tag, f)`
-  - 211 `fitDrop(tag)`
-  - 212 `drawFits(eye, VP)`
-  - 224 `seaOff(cx, cz, nx, nz, L, ax, az)`
-  - 227 `quayFit(m, x, z, ax, az, nx, nz, L)`
-  - 242 `slabInto(m, pts, tag, cut)`
-  - 261 `bridgeInto(m, br, tag)`
-- **302** breakwaters (the user's wish 03.10.2026: they shelter the boats at the quays, and should look it)
-  - 310 `rockInto(m, x, y, z, sx, sy, sz, seed, k)`
-  - 325 `moundTop(x, z)`
-  - 334 `moundInto(m, pts, seed, unit, tag, sm)`
-- **398** harbour fittings along the berth faces: tyres hung on chains, a timber fender beam, the yellow edge and bollards
-  - 400 `obox(nb, c, u, n, len, wid, y0, h, k)`
-  - 406 `buildHarbourFittings()`
+  - 144 `buildStatics()`
+  - 182 `pierInto(m, q, tag)`
+  - 203 `pierPiles(m, q)`
+  - 211 `fitAdd(tag, f)`
+  - 212 `fitDrop(tag)`
+  - 213 `drawFits(eye, VP)`
+  - 225 `seaOff(cx, cz, nx, nz, L, ax, az)`
+  - 228 `quayFit(m, x, z, ax, az, nx, nz, L)`
+  - 243 `slabInto(m, pts, tag, cut)`
+  - 262 `bridgeInto(m, br, tag)`
+- **303** breakwaters (the user's wish 03.10.2026: they shelter the boats at the quays, and should look it)
+  - 311 `rockInto(m, x, y, z, sx, sy, sz, seed, k)`
+  - 326 `moundTop(x, z)`
+  - 335 `moundInto(m, pts, seed, unit, tag, sm)`
+- **399** harbour fittings along the berth faces: tyres hung on chains, a timber fender beam, the yellow edge and bollards
+  - 404 `fittingsHere()`
+  - 408 `obox(nb, c, u, n, len, wid, y0, h, k)`
+  - 414 `buildHarbourFittings()`
 
 ## `src/js/view3d/06-buildings-lights.js` (449 linjer)
 
@@ -5770,7 +5771,7 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 226 `fftBind(u, eye)`
   - 260 `seaShared(u, t)`
 
-## `src/js/view3d/15-env-mooring.js` (229 linjer)
+## `src/js/view3d/15-env-mooring.js` (250 linjer)
 
 ---------- environment ----------
 
@@ -5790,7 +5791,9 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 155 `moorView(bp)`
   - 165 `moorTick(bp)`
   - 191 `drawCoil(BMrel, P, sd)`
-  - 196 `drawMooring(BMrel, eye, VP, t)`
+  - 198 `sideX(vt, sx, sd, y, z)`
+  - 206 `fendLow(vt, q, sx, sd)`
+  - 211 `drawMooring(BMrel, eye, VP, t)`
 
 ## `src/js/view3d/16-motion.js` (330 linjer)
 

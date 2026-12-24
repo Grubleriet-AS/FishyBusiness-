@@ -4,7 +4,7 @@ export const scripts = ['js/vessel3d.js'];
 export const data = true;
 
 export default function (t){
-  const {VESSELS, SPEC3D, glbLoad, geoOf, namePlaces, logoStrips, nameStrips, markStrips, callStrips, npcKit} = t.K;
+  const {VESSELS, SPEC3D, glbLoad, geoOf, namePlaces, logoStrips, nameStrips, markStrips, callStrips, npcKit, npcModel, vesselModel, deckMap} = t.K;
   const FIVE = Object.keys(VESSELS).filter(k => VESSELS[k].cls === 'hav');
   t.eq(FIVE.slice().sort(), ['autoliner', 'bunntral', 'pelagisk', 'ringnot38', 'snokrabbe'], 'havflåten er de fem typene');
   // the models are fetched when one is in sight, wanted or owned (ui/11-boot.js askOnly), never by everyone in the background: together
@@ -46,12 +46,22 @@ export default function (t){
     const ab = inside(tb, 0.36, 1.4, 0.82), au = inside(ub, 0.36, 0.9, 0.54);
     t.ok(ab < 0.3 && au < 0.4, `${k}: sløyebenken og blødekaret står fritt på dekk`, [ab, au].map(v => +v.toFixed(2)));
 
-    // another's ship near by wears the middle model: simple rafts, lifebuoys and rescue boat stand in her cradles (tools/boats/havkit.py
-    // lifesaving; the real ones are 78 000 triangles, twice the ship), and she keeps the limit for a ship near by
-    const Q = glbLoad(k).parts.lodm.p, near = (q, r, h) => { let m = 0; for (let o = 0; o < Q.length; o += 9){ const x = (Q[o] + Q[o + 3] + Q[o + 6]) / 3 - q[0], y = (Q[o + 1] + Q[o + 4] + Q[o + 7]) / 3 - q[1], z = (Q[o + 2] + Q[o + 5] + Q[o + 8]) / 3 - q[2]; if ((r.length ? Math.abs(x) < r[0] && Math.abs(z) < r[1] : Math.hypot(x, z) < r) && y > h[0] && y < h[1]) m++; } return m; };
+    // another's ship near by wears the middle model with simple rafts, lifebuoys and rescue boat in her cradles (npcModel, the part lsa of
+    // tools/boats/havkit.py; the real ones are 39 000-87 000 triangles), and she keeps the limit for a ship near by
+    const Q = npcModel(k, 1, 0).o.p, near = (q, r, h) => { let m = 0; for (let o = 0; o < Q.length; o += 9){ const x = (Q[o] + Q[o + 3] + Q[o + 6]) / 3 - q[0], y = (Q[o + 1] + Q[o + 4] + Q[o + 7]) / 3 - q[1], z = (Q[o + 2] + Q[o + 5] + Q[o + 8]) / 3 - q[2]; if ((r.length ? Math.abs(x) < r[0] && Math.abs(z) < r[1] : Math.hypot(x, z) < r) && y > h[0] && y < h[1]) m++; } return m; };
     const KT = G.kit, tomme = [...(KT.raft || []).map(q => ['flåte', near(q, 0.75, [0.15, 0.7]), 20]), ...(KT.buoys || []).map(q => ['bøye', near([q[0] + 0.12 * Math.sin(q[3]), q[1], q[2] + 0.12 * Math.cos(q[3])], 0.29, [-0.32, 0.32]), 12]), ...(KT.mob ? [['mannskapsbåt', near(KT.mob, [1.0, 2.4], [0.6, 2.0]), 20]] : [])].filter(q => q[1] < q[2]);
     t.eq(tomme, [], `${k}: flåtene, bøyene${KT.mob ? ' og mannskapsbåten' : ''} står i krybbene på avstand også`);
-    t.ok(Q.length / 9 <= 40000, `${k}: mellommodellen er høyst 40 000 trekanter`, Q.length / 9);
+    t.ok(Q.length / 9 <= 40000, `${k}: et annet skip nær ved er høyst 40 000 trekanter med redningsutstyret`, Q.length / 9);
+    // but on your own deck they are no floor and no wall: the middle model is also what the crew's deck is worked out from (deckMap), and
+    // with them in it the trawler was moored from the bridge deck and the crab boat's rescue boat had a floor on her roof
+    const mid = vesselModel(k).o.p, own = glbLoad(k).parts.lodm.p; t.ok(mid.length === own.length && Q.length > mid.length, `${k}: dekket mannskapet går på, er uten det enkle redningsutstyret`, [own.length, mid.length, Q.length].map(v => v / 9));
+    const D = deckMap(k), opp = D.links.map(([a, b]) => Math.abs(D.h[a] - D.h[b])), tak = (KT.mob ? [KT.mob] : []).concat(KT.raft || []).filter(q => { const f = D.floorAt(q[0], q[2]); return f > q[1] + 0.5 && f < q[1] + 2.2; });
+    t.ok(!opp.some(v => v > 3.2), `${k}: ingen vei på dekk går mer enn én dekkshøyde rett opp`, opp.map(v => +v.toFixed(2)).filter(v => v > 3.2));
+    t.eq(tak, [], `${k}: ingen går på taket av flåtene eller mannskapsbåten`);
+    // the bow line is made fast forward, so there is a way from the work deck to the foredeck. (The autoliner's decks are closed: all her
+    // lines go out through the hauling port, docs/planer/koen.md step 121)
+    let fram = 9; for (let q = 0; q < D.nx * D.nz; q++) if (D.ok(q)) fram = Math.min(fram, D.at(q)[2]);
+    if (k !== 'autoliner') t.ok(fram < -0.38 * VESSELS[k].len, `${k}: mannskapet når bakken fra arbeidsdekket`, fram);
 
     // the trawlers' warps from the winch to the door's block (view3d/20-trawl-seine.js drawTrawl) go through no gantry
     if (G.trawl) for (const sg of [1, -1]){ const D = G.trawl.door, N = G.trawl.winch, a = [sg * Math.abs(N[0]), N[1] + 1.2, N[2] + 1], b = [sg * Math.abs(D[0]), D[1] + 0.55, D[2] - 0.55];

@@ -44,7 +44,7 @@ master, lanterner, rekker, trapper, lys, pullerter, brannposter, ventiler og sla
   platehjørnet ved siden av svart. Trekantene dro det mørke opptil en meter utover siden. Etter bakingen måles skyggen på nytt fra 10 cm
   utenfor platen og brukes der den er lysere; det som ligger i ekte le, er like mørkt. Bare havflåten bruker det (`shade_fix` i
   `bpyutil.export_boat`).
-- **Redningsutstyret på avstand** (`lifesaving`): bare i mellommodellen, på plassene i `kit`, litt mindre enn det ekte.
+- **Redningsutstyret på andres skip** (`lifesaving`): en del for seg (`lsa`) på plassene i `kit`, som `npcModel` legger på mellommodellen. Den står aldri i `lodm`: den er også gangkartet for mannskapet (`deckMap`).
 - **`qa/poke.py`**: ingenting stikker ut gjennom skutesiden.
 - **`python3.11 tools/boats/<skript>.py check | fast | dry | export`**; `fast export` eksporterer uten de store bildene (30–50 s).
 
@@ -106,8 +106,12 @@ Nota går ut igjen over valsene på hekken. Fiskepumpa går over siden i kranen 
 | 15 | Sløyebenken og blødekaret sto inne i vinsjer og pullerter på tråleren, snurperen og kystnotbåten | Egne plasser (`work` i modellen) |
 | 16 | Kystnotbåten: navnet på styrhuset lå inne i takbremmen (også på den gamle modellen) | `nameHouse` |
 | 17 | Ringnotsnurperen: trålvaierne gikk gjennom bjelken og beina i hekkgalgen | Beina 0,85 m lenger ut, dørene henger 0,35 m lavere |
-| 18 | Andres havbåter hadde tomme krybber på nært hold, og det samme hadde alle båter i «Se båten i 3D» | Enkle flåter, bøyer og mannskapsbåt i mellommodellen (`lifesaving` i `havkit.py`; de ekte er 78 000 trekanter, over dobbelt så mye som skipet på den avstanden), og de ekte i visningen (`drawSafety` i `24-cinema.js`) |
+| 18 | Andres havbåter hadde tomme krybber på nært hold, og det samme hadde alle båter i «Se båten i 3D» | Enkle flåter, bøyer og mannskapsbåt på andres skip nær ved (delen `lsa`, `lifesaving` i `havkit.py`; de ekte er 39 000–87 000 trekanter, mer enn skipet selv på den avstanden), og de ekte i visningen (`drawSafety` i `24-cinema.js`) |
 | 19 | Folk snublet: tråleren hadde 30 cm høye bærere til dekksplankene, 16 cm høye skinner under nettrommelen og en 14 cm høy føring; på kystnotbåten sto en puller en halv meter fra notrenna i gangen langs rekka | Festene i flukt med dekket, skinnene og føringen 7–8 cm (foten går ned høyst 8,5 cm i et steg, `FOT.DROP`), pulleren flyttet til x 9,6 (`crewclip`: treffene borte på begge) |
+| 20 | Første utgave av rad 18 la det enkle utstyret i `lodm`, og kontrollen fant at det flyttet baugtauet og en fender på tråleren opp på brodekket og ga et gulv på taket av mannskapsbåten på snøkrabbebåten | Utstyret er en egen del som bare andres skip får; `havflaaten.test.mjs` ser at dekket er uten det, at ingen vei går mer enn én dekkshøyde rett opp, og at ingen går på taket av flåtene |
+| 21 | På den nye tråleren kom ikke folk fra tråldekket til båtdekket og bakken (bare en leider), så baugtauet og fenderen forut sto midtskips | En trapp fra vinsjerommet opp gjennom skjermdekket ved skottet (`CW` i `tral60.py`), med karm og rekke rundt luka, og som vei i gangkartet: baugtauet går fra x −28,7 forut. Kartet følger bare en trapp når foten står på gulvet den nevner (`deckMap` i `vessel3d.js`; før gikk trappa til brodekket fem meter rett opp fra tråldekket) |
+| 22 | Fenderne på de store skipene hang en halv meter under rekka, 7–10 m over sjøen og langt over kaia | De senkes i linene til kaikanten og ligger mot skutesida der (`fendLow` i `15-env-mooring.js`), og et langt tau legger seg langs sida i stedet for å gå gjennom skroget (`sideX`). Bare der rekka er 3,5 m eller mer over vannet |
+| 23 | I havner lenger enn 40 km fra der 3D-en startet, var det ingen pullerter, ingen fortøyningstau og ingen bunkerspumpe før siden ble lastet på nytt (gjaldt alle båter, fra før) | Utstyret på kaiene lages på nytt når båten har kommet 20 km (`fittingsHere` i `05-quays-breakwaters.js`, 17 ms på byggemaskinen); `moortest` prøver Farsund, Ålesund og Øst-Finnmark |
 
 Logoen på tråleren og ringnotsnurperen krysser fortsatt en malt stripe: et jevnt felt der er for lavt til å gi en logo som er stor nok.
 

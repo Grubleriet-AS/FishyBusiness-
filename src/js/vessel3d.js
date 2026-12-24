@@ -1408,7 +1408,12 @@ const NPCMOD = {};
 // (a player's code by its paint only, livPaint: her flag, mark and logo are drawn over the model; view3d/20-trawl-seine.js npcKB lets the
 // painted ones go again past its cap, npcModelDrop)
 function npcModelKey(type, lod, liv){ const str = typeof liv === 'string', lp = str ? livPaint(liv) : liv; return type + '|' + lod + '|' + lp + (str && typeof spPaintIn === 'function' && spPaintIn(lp) ? '|x' : ''); }
-function npcModel(type, lod, liv){ const str = typeof liv === 'string', k = npcModelKey(type, lod, liv); if (!(k in NPCMOD)) NPCMOD[k] = buildVesselModel(type, lod, str ? livParse(livPaint(liv), type) : LIVERY[liv % LIVERY.length]); return NPCMOD[k]; }
+// (near by she carries her model's own simple rafts, lifebuoys and rescue boat, the part lsa of tools/boats/havkit.py: on another's ship
+// only, for your own has the real ones, view3d drawSafety, and they are no floor or wall of the deck the crew walk, deckMap below)
+function npcModel(type, lod, liv){ const str = typeof liv === 'string', k = npcModelKey(type, lod, liv); if (k in NPCMOD) return NPCMOD[k];
+  const m = NPCMOD[k] = buildVesselModel(type, lod, str ? livParse(livPaint(liv), type) : LIVERY[liv % LIVERY.length]), S = m && lod >= 1 && glbHas(type) ? glbPart(type, 'lsa') : null;
+  if (S) m.o = {p:f32cat(m.o.p, S.p), n:f32cat(m.o.n, S.n), c:f32cat(m.o.c, S.c)};
+  return m; }
 function npcModelDrop(k){ delete NPCMOD[k]; }
 // a person in oilskins, built facing -z (as the skiff's crew): standing or seated, hands where given (or down by the sides)
 function personVB(B, x, y, z, seated, hands, suit, kit){
@@ -1744,9 +1749,10 @@ function deckMap(type){
       if (best){ onDeck.add(L); links.push([best.a, best.b, Math.round(best.dy * 100) / 100]); added = true; } }
     // the stairs the model names (anchors.stairs: [{from, to}], points in the game's frame on the two floors; kyst15's stair to the
     // shelter deck, the havsjark's steps up to the forecastle beside the wheelhouse, 01.11.2026): a link from the deck's floor at the
-    // foot to the part at the head
+    // foot to the part at the head. The foot is on the floor it names: where the map holds a lower deck there, the stair is no way from it
+    // (the trawler's stair to the bridge deck went five metres straight up from her trawl deck, 24.12.2026)
     refresh();
-    for (const st of Array.isArray(G.stairs) ? G.stairs : []){ const a = st && st.from, b = st && st.to; if (!a || !b) continue; const ka = cellOf(a[0], a[2]), kb = cellOf(b[0], b[2]); if (ka < 0 || kb < 0 || inDeck[ka] < 0 || !floors[kb]) continue;
+    for (const st of Array.isArray(G.stairs) ? G.stairs : []){ const a = st && st.from, b = st && st.to; if (!a || !b) continue; const ka = cellOf(a[0], a[2]), kb = cellOf(b[0], b[2]); if (ka < 0 || kb < 0 || inDeck[ka] < 0 || !floors[kb] || Math.abs(floors[ka][inDeck[ka]][0] - a[1]) > 0.6) continue;
       let g = -1; for (let h = 0; h < floors[kb].length; h++) if (lab[kb][h] >= 0 && Math.abs(floors[kb][h][0] - b[1]) < 0.3 && (g < 0 || Math.abs(floors[kb][h][0] - b[1]) < Math.abs(floors[kb][g][0] - b[1]))) g = h;
       if (g < 0) continue; if (!onDeck.has(lab[kb][g])){ onDeck.add(lab[kb][g]); added = true; } if (!links.some(l => l[0] === ka && l[1] === kb)) links.push([ka, kb, Math.round((floors[kb][g][0] - floors[ka][inDeck[ka]][0]) * 100) / 100]); }
     if (!added) break; }

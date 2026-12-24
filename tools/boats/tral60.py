@@ -25,6 +25,7 @@ SA, SF = 22.2, 27.0                             # the shelter deck's after edge,
 CX, CZ = 3.2, D3 + 2.35                         # the casings beside the ramp: their fore side and their top
 DR = (18.6, D3 + 2.02); WN = (24.3, 4.15, D3 + 1.20)     # the net drum's axis (x, z); the trawl winches
 GX, GY, GZ = XA - 0.62, 3.55, 14.55             # where the doors hang
+CW = (25.0, 27.0, -2.98, -2.12)                  # the companionway: the stair from the winch room up through the shelter deck
 HX, HX1, HY, HZ = 29.4, 45.4, 5.0, 16.0         # the deckhouse on the shelter deck, the bridge deck
 WX0, WX1, WY, WF, WS, WH = 30.6, 43.0, 4.95, HZ, 17.12, 18.32
 FM = (50.2, 23.15); NUC = (22.70, 24.70); TW = (19.4, 27.75); SL = (39.6, 5.55, 18.92); SN = (XA + 0.75, 0.0, 17.5)
@@ -133,11 +134,15 @@ def stern():
 
 def decks():
     A = Acc('decks'); w = C['white']; flat = lambda x: D3
-    H.deck(A, CX, SF, flat, C['work'], inset=0.09, cuts=[(CX, RX, -RY, RY)]); H.deck(A, SA, XF - 0.35, fd, C['deck'], inset=0.09, cuts=[(HX + 0.4, HX1 - 0.6, -HY + 0.4, HY - 0.4)])
+    H.deck(A, CX, SF, flat, C['work'], inset=0.09, cuts=[(CX, RX, -RY, RY)]); H.deck(A, SA, XF - 0.35, fd, C['deck'], inset=0.09, cuts=[(HX + 0.4, HX1 - 0.6, -HY + 0.4, HY - 0.4), CW])
     y = lambda z: H.y(SF, z) - 0.09                                                # the bulkhead forward in the winch room, its doors, the deckhead over it
     for a, b in zip(frange(-y(D3), y(D3), 1.4), frange(-y(D3), y(D3), 1.4)[1:]): quad(A, [(SF, a, D3), (SF, b, D3), (SF, b, D4), (SF, a, D4)], w, (-1, 0, 0))
-    H.deck(A, SA + 0.02, SF, lambda x: D4 - 0.14, C['ceil'], inset=0.09); e = [f for f in A.bm.faces if f.material_index == A.mi(C['ceil'])]; bmesh.ops.reverse_faces(A.bm, faces=e)
-    W = Wall(A, None, (SF, 6.0), (SF, -6.0)); W.door(W.u(y=1.4), D3); W.door(W.u(y=-1.4), D3, hinge=-1); W.cabinet(W.u(y=0.0), D3 + 0.7); W.lamp(W.u(y=2.6), D3 + 2.0); W.lamp(W.u(y=-2.6), D3 + 2.0); W.box(W.u(y=-0.75) - 0.1, D3 + 0.9, 0.4, 0.6, 0.18, 'galv')
+    H.deck(A, SA + 0.02, SF, lambda x: D4 - 0.14, C['ceil'], inset=0.09, cuts=[CW]); e = [f for f in A.bm.faces if f.material_index == A.mi(C['ceil'])]; bmesh.ops.reverse_faces(A.bm, faces=e)
+    W = Wall(A, None, (SF, 6.0), (SF, -6.0)); W.door(W.u(y=1.4), D3); W.door(W.u(y=-1.4), D3, hinge=-1); W.cabinet(W.u(y=0.0), D3 + 0.7); W.lamp(W.u(y=2.6), D3 + 2.0); W.lamp(W.u(y=-3.3), D3 + 2.0); W.box(W.u(y=-0.75) - 0.1, D3 + 0.9, 0.4, 0.6, 0.18, 'galv')
+    # the way from the trawl deck to the boats and the foredeck: a stair up through the deck by the bulkhead, a coaming and rails round the hole
+    x0, x1, y0, y1 = CW; ym = (y0 + y1) / 2; stair(A, (x0 + 0.02, ym, D3), (x1 - 0.04, ym, D4), 0.70)
+    for a, b in ((y0 - 0.04, y0), (y1, y1 + 0.04)): abox(A, x0 - 0.04, x1, a, b, D4 - 0.16, D4 + 0.04, C['trim'])
+    abox(A, x0 - 0.04, x0, y0, y1, D4 - 0.16, D4 + 0.04, C['trim']); rail(A, [(x1 - 0.05, y0 - 0.02, D4), (x0 - 0.02, y0 - 0.02, D4), (x0 - 0.02, y1 + 0.02, D4), (x1 - 0.05, y1 + 0.02, D4)])
     ys = H.y(SA, D4) - 0.06; abox(A, SA - 0.10, SA + 0.02, -ys, ys, D4 - 0.30, D4 + 0.03, C['trim'])                                                 # the shelter deck's after edge, its rail
     rail(A, [(SA + 0.05, -ys + 0.05, D4), (SA + 0.05, -2.3 - 0.45, D4)]); rail(A, [(SA + 0.05, -2.3 + 0.45, D4), (SA + 0.05, ys - 0.05, D4)]); ladder(A, SA - 0.08, -2.3, D3, D4, (-1, 0, 0))
     R = lambda sg: [(x, sg * max(0.02, H.y(x, top(x)) - 0.06), top(x) + 0.02) for x in [SA + 0.05] + frange(SA + 1.4, 56.0, 1.35)]
@@ -298,7 +303,7 @@ def anchors():
             'work':{'table':G(14.0, 4.4, D3), 'tub':G(13.5, -4.0, D3)},
             'deck':{'y':round(D3 - WL, 3), 'z':round(-(14.0 - XM), 3)}, 'gw':round(BZ - WL, 3), 'stern':round(XM - XA, 3), 'bow':round(-(XF - XM), 3), 'side':HB, 'beam':12.5, 'pl':24.0, 'rl':4.7, 'open':False, 'hand':False,
             'pole':G(XA + 0.75, 0, 17.4), 'hauler':G(16.0, -5.9, D3 + 1.0), 'filler':G(20.6, 5.9, D3 + 0.4), 'exhaust':G(23.2, 0, 24.0),
-            'stairs':[{'from':G(HX - 3.5, -3.9, D4), 'to':G(HX - 0.9, -3.9, HZ)}],
+            'stairs':[{'from':G(CW[0] - 0.25, (CW[2] + CW[3]) / 2, D3), 'to':G(CW[1] + 0.25, (CW[2] + CW[3]) / 2, D4)}, {'from':G(HX - 3.5, -3.9, D4), 'to':G(HX - 0.9, -3.9, HZ)}],
             'kit':{'raft':[G(29.58, 5.25, HZ) + [R(pi / 2)], G(29.58, -5.25, HZ) + [R(pi / 2)]], 'mob':G(25.4, 3.60, D4) + [0, -1, 0],
                    'buoys':[G(35.5, -HY - 0.02, D4 + 1.35) + [R(pi / 2)], G(35.5, HY + 0.02, D4 + 1.35) + [R(-pi / 2)], G(CX + 0.02, -5.52, D3 + 1.35) + [R(pi)], G(CX + 0.02, 5.52, D3 + 1.35) + [R(pi)], G(HX - 0.02, 0.3, D4 + 1.35) + [0], G(SF - 0.02, -3.6, D3 + 1.3) + [0]]},
             'trawl':{'door':G(GX, GY, GZ), 'doorW':DOOR_W, 'doorH':DOOR_H, 'rampTop':G(RX, 0, D3 + 0.1), 'rampFoot':G(XA, 0, ramp(XA)), 'drum':G(DR[0], 0, DR[1]), 'winch':G(WN[0], WN[1], WN[2]), 'block':G(18.9, 0, 21.0)}}
