@@ -1,6 +1,6 @@
 # Snurrevad på kystbåtene (plan 22.12.2026)
 
-Status: **S1 (steg 278) og S2 (steg 279) er bygd, men ingen spiller merker dem ennå.** Valgene ble tatt 22.12.2026 (Jonas: «A på alle fire»), og båtene er **avgjort på nytt 23.12.2026**: ingen av dagens båter får snurrevad, bare to nye båter bygd for det, på 10,99 og 14,99 m (V1 og V2 under). Neste er båtene (steg 285a og 285b, `docs/skipsmodeller/snurrevadbaatene-bestilling.md`), så S3 (steg 280).
+Status: **S1 (steg 278) og S2 (steg 279) er bygd, men ingen spiller merker dem ennå.** Valgene ble tatt 22.12.2026 (Jonas: «A på alle fire»), og båtene er **avgjort på nytt 23.12.2026**: ingen av dagens båter får snurrevad, bare to nye båter bygd for det, på 10,99 og 14,99 m (V1 og V2 under). Begge båtene er bygd og ligger låst i spillet (steg 285a og 285b, 24.12.2026, PR #985; `docs/skipsmodeller/snurrevad15-grunnlag.md` og `snurrevad11-grunnlag.md`). Neste er S3 (steg 280).
 
 ## Hva det ble bedt om
 
