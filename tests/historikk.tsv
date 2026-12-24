@@ -9095,6 +9095,21 @@
 2026-12-22 14:12	claude/serene-goldberg-0yyn7f	bdd92f9e2	skiptest	OK	19	lite	samtidig	
 2026-12-22 14:15	claude/serene-goldberg-0yyn7f	bdd92f9e2	mobtest	OK	226	lite	samtidig	
 2026-12-22 14:18	claude/serene-goldberg-0yyn7f	bdd92f9e2	driftsplan2test	OK	94	lite	alene	
+2026-12-23 01:00	ccr-f63ed682-mb3w3d	ccbf1b6+	artsbater	FEIL	7	lite	samtidig	FEIL liggende the three are for sale at the yard and between players, and stand in the handbook's table in both languages {"locked": ["teinekat", "juksebat", "g
+2026-12-23 01:00	ccr-f63ed682-mb3w3d	ccbf1b6+	vesseltest	FEIL	10	lite	samtidig	FEIL the ladder runs from the open boat to the ocean fleet, and only the ocean fleet not yet built (open: autoliner, snokrabbe) and the boats not for sale yet (
+2026-12-23 01:01	ccr-f63ed682-mb3w3d	ccbf1b6+	artsbater	OK	18	lite	samtidig	
+2026-12-23 01:01	ccr-f63ed682-mb3w3d	ccbf1b6+	vesseltest	OK	10	lite	samtidig	
+2026-12-23 01:04	ccr-f63ed682-mb3w3d	ccbf1b6+	hbtest	OK	45	lite	samtidig	
+2026-12-23 01:04	ccr-f63ed682-mb3w3d	ccbf1b6+	handboknett	OK	40	lite	samtidig	
+2026-12-23 01:05	ccr-f63ed682-mb3w3d	ccbf1b6+	hjelpknapptest	OK	56	lite	samtidig	
+2026-12-23 01:05	ccr-f63ed682-mb3w3d	ccbf1b6+	baatbytte	OK	9	lite	samtidig	
+2026-12-23 01:09	ccr-f63ed682-mb3w3d	ccbf1b6+	markettest	OK	227	lite	alene	
+2026-12-23 01:10	ccr-f63ed682-mb3w3d	ccbf1b6+	artsbater	OK	22	lite	samtidig	
+2026-12-23 01:10	ccr-f63ed682-mb3w3d	ccbf1b6+	hbtest	OK	42	lite	samtidig	
+2026-12-23 01:11	ccr-f63ed682-mb3w3d	ccbf1b6+	hjelpknapptest	OK	53	lite	samtidig	
+2026-12-23 01:13	ccr-f63ed682-mb3w3d	ccbf1b6+	telefonflate	OK	87	lite	samtidig	
+2026-12-23 01:13	ccr-f63ed682-mb3w3d	ccbf1b6+	telefontilbake	OK	26	lite	samtidig	
+2026-12-23 01:15	ccr-f63ed682-mb3w3d	5633f23	artsbater	OK	20	lite	alene	
 2026-12-23 01:54	ccr-a184e8b2-3brqzc	c24faba	csptest	OK	93	lite	samtidig	
 2026-12-23 01:54	ccr-a184e8b2-3brqzc	c24faba	docktest	OK	73	lite	samtidig	
 2026-12-23 01:56	ccr-a184e8b2-3brqzc	c24faba	hudtest	OK	153	lite	samtidig	
@@ -9105,6 +9120,10 @@
 2026-12-23 01:57	ccr-a184e8b2-3brqzc	c24faba	worldtest	OK	23	lite	samtidig	
 2026-12-23 02:01	ccr-a184e8b2-3brqzc	c24faba	dyntest	FEIL	257	lite	samtidig	FEIL the tactical diameter is under 7.5 lengths and the advance under 7 (IMO asks 5 and 4.5 of ships over 100 m; the planing boats and the big ones run wide int
 2026-12-23 01:34	ccr-3e96d2b2-1tyozq	63eaafa8	admintest	OK	47	lite	alene	
+2026-12-23 08:33	ccr-f63ed682-mb3w3d	99ce227	artsbater	OK	31	lite	samtidig	
+2026-12-23 08:33	ccr-f63ed682-mb3w3d	99ce227	vesseltest	OK	15	lite	samtidig	
+2026-12-23 08:33	ccr-f63ed682-mb3w3d	99ce227	hbtest	OK	46	lite	samtidig	
+2026-12-23 08:33	ccr-f63ed682-mb3w3d	99ce227	baatbytte	OK	10	lite	samtidig	
 2026-12-23 08:25	ccr-ea089d54-kbw3el	4f2a5ca	snurrevadtest	OK	10	lite	samtidig	
 2026-12-23 08:25	ccr-ea089d54-kbw3el	4f2a5ca	boottest	OK	9	lite	samtidig	
 2026-12-23 08:26	ccr-ea089d54-kbw3el	4f2a5ca	geartest	OK	24	lite	samtidig	
@@ -9198,3 +9217,31 @@
 2026-12-23 17:03	claude/busy-albattani-u9qe8r	bfaf06b+	leppetest	OK	8	lite	samtidig	
 2026-12-23 17:04	claude/busy-albattani-u9qe8r	bfaf06b+	geartest	OK	25	lite	samtidig	
 2026-12-23 17:04	claude/busy-albattani-u9qe8r	bfaf06b+	itemcardtest	OK	16	lite	samtidig	
+2026-12-24 05:42	ccr-f63ed682-mb3w3d	4278787+	artsbater	OK	27	lite	samtidig	
+2026-12-24 05:42	ccr-f63ed682-mb3w3d	4278787+	vesseltest	OK	13	lite	samtidig	
+2026-12-24 05:42	ccr-f63ed682-mb3w3d	4278787+	hbtest	OK	42	lite	samtidig	
+2026-12-24 05:42	ccr-f63ed682-mb3w3d	4278787+	baatbytte	OK	8	lite	samtidig	
+2026-12-24 07:32	claude/festive-cori-ve9qfn	0a0f23034+	vesseltest	OK	15	lite	samtidig	
+2026-12-24 07:32	claude/festive-cori-ve9qfn	0a0f23034+	artsbater	FEIL	32	lite	samtidig	FEIL liggende snurrevad15 a type not for sale yet (lock): the card says so, the sheet shows her in 3D and has no button to buy {"tag": "", "se3d": false, "pic":
+2026-12-24 07:32	claude/festive-cori-ve9qfn	0a0f23034+	walktest	FEIL	19	lite	samtidig	FEIL autoliner    152 cells   6.1 m2 of 474.4, places sloy,is,haling,door, rail 0 (0 behind a wall), 6 ways (longest 4), 0 through the house between 1 parts, 15
+2026-12-24 07:33	claude/festive-cori-ve9qfn	0a0f23034+	crewclip	FEIL	35	lite	samtidig	FEIL no foot walking put down in a wall, a tub or the kit, nor on his other foot or anyone else's (FB3; 7121 feet put down on every boat) {'snekke': ['ckreds8lw
+2026-12-24 07:33	claude/festive-cori-ve9qfn	0a0f23034+	regmarktest	OK	11	lite	samtidig	
+2026-12-24 07:33	claude/festive-cori-ve9qfn	0a0f23034+	lanterntest	OK	7	lite	samtidig	
+2026-12-24 07:33	claude/festive-cori-ve9qfn	0a0f23034+	maletest	OK	10	lite	samtidig	
+2026-12-24 07:33	claude/festive-cori-ve9qfn	0a0f23034+	artsbater	OK	23	lite	alene	
+2026-12-24 07:43	claude/festive-cori-ve9qfn	0a0f23034+	autolinetest	OK	16	lite	samtidig	
+2026-12-24 07:43	claude/festive-cori-ve9qfn	0a0f23034+	selltest	LES	14	lite	samtidig	
+2026-12-24 07:49	claude/festive-cori-ve9qfn	0a0f23034+	sqltest	OK	317	lite	alene	
+2026-12-24 07:49	claude/festive-cori-ve9qfn	0a0f23034+	shoptest	OK	19	lite	samtidig	
+2026-12-24 07:49	claude/festive-cori-ve9qfn	0a0f23034+	bktest	OK	12	lite	samtidig	
+2026-12-24 07:50	claude/festive-cori-ve9qfn	0a0f23034+	opptest	OK	48	lite	samtidig	
+2026-12-24 07:50	claude/festive-cori-ve9qfn	0a0f23034+	leppetest	OK	10	lite	samtidig	
+2026-12-24 07:50	claude/festive-cori-ve9qfn	0a0f23034+	fuelcal	FEIL	7	lite	samtidig	FEIL every boat burns her lph at cruising speed, more at top speed and less at half, and the range follows ['juksebat: burns 59.89 not 62']
+2026-12-24 07:50	claude/festive-cori-ve9qfn	0a0f23034+	baatbytte	OK	9	lite	samtidig	
+2026-12-24 07:50	claude/festive-cori-ve9qfn	0a0f23034+	hbtest	OK	48	lite	samtidig	
+2026-12-24 07:50	claude/festive-cori-ve9qfn	0a0f23034+	itemcardtest	OK	21	lite	samtidig	
+2026-12-24 07:51	claude/festive-cori-ve9qfn	0a0f23034+	geartest	FEIL	37	lite	samtidig	FEIL standing plan: the net station is hauled and set again every day, and the catch is landed
+2026-12-24 07:53	claude/festive-cori-ve9qfn	0a0f23034+	geartest	OK	39	lite	alene	
+2026-12-24 07:57	claude/festive-cori-ve9qfn	0a0f23034+	geartest	OK	61	lite	alene	
+2026-12-24 07:58	claude/festive-cori-ve9qfn	0a0f23034+	geartest	OK	60	lite	alene	
+2026-12-24 07:59	claude/festive-cori-ve9qfn	0a0f23034+	geartest	OK	58	lite	alene	

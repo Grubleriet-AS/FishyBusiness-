@@ -334,6 +334,18 @@ const SPEC3D = {
       ['mast', {z:-2.1, h:3.0, radar:'open', radarL:2.4, on:'house'}], ['exhaust', {x:1.5, z:0.1, h:2.0, on:'block'}], ['raft', {x:-1.8, z:0.6, on:'block'}], ['raft', {x:1.8, z:2.0, on:'block'}],
       ['crane', {z:3.6, x:-1.7, h:1.4, reach:3.2, on:'block'}], ['rails', {s0:0.0, s1:0.12, h:0.6}], ['tubs', {z:6.0, n:2}], ['fenders', {at:[0.3, 0.55, 0.75]}]],
     work:{z:6.0}, crew:[[1.6, 5.8, -1.6], [-1.6, 6.4, 1.6], [0.6, 6.7, 3.14], [-0.6, 5.6, 0], [2.2, -3.4, -1.57]]},
+  // the small Danish seiner (steg 285b, 23.12.2026; tools/boats/snurrevad11.py is the detailed model)
+  snurrevad11:{npc:false, hull:{form:'round', F:1.2, fr:0.95, ar:0, rake:0.9, srake:0, tw:0.74, smax:0.44, entry:2.3, run:1.8, Tc:1.15, n:2.6, flare:0.09, flareFwd:0.1, trise:0.3, bulH:0.67, NS:44, bandY:0.72,
+      col:{hull:VC.white, lower:VC.blue, stripe:VC.blue, bottom:VC.afRed, boot:VC.white, deck:VC.deck, inner:VC.inner, rail:VC.white}, stripeW:0.1},
+    parts:[['house', {zf:-3.2, za:-0.65, w:2.6, h:2.0, rake:-0.25, sill:0.98, nwin:3, nside:2, col:VC.white, roof:VC.blue, frame:VC.black}], ['mast', {z:-1.1, h:3.0, radar:'open', radarL:1.2, on:'house'}],
+      ['exhaust', {x:-1.0, z:-1.2, h:3.6}], ['raft', {x:0, z:-2.0, on:'house'}], ['drum', {z:3.4, r:0.575}], ['gallows', {z:4.23, h:2.2, col:VC.white}], ['rails', {s0:0.62, s1:0.99, h:0.6}], ['fenders', {at:[0.3, 0.55, 0.75]}]],
+    work:{z:1.0}, crew:[[0.15, 2.05, 1.57], [0.9, 1.05, 1.57], [1.04, -0.02, 1.57], [-0.6, 4.26, 3.14]]},
+  // the Danish seiner (steg 285a, 23.12.2026; tools/boats/snurrevad15.py is the detailed model)
+  snurrevad15:{npc:false, hull:{form:'round', F:1.9, fr:2.05, ar:0, rake:1.4, srake:0, tw:0.74, smax:0.44, entry:2.3, run:1.8, Tc:2.35, n:2.6, flare:0.09, flareFwd:0.1, trise:0.3, bulH:1.05, NS:44, bandY:1.2,
+      col:{hull:VC.white, lower:VC.navy, stripe:VC.navy, bottom:VC.afRed, boot:VC.white, deck:VC.deckRed, inner:VC.inner, rail:VC.white}, stripeW:0.12},
+    parts:[['house', {zf:-4.5, za:-0.7, w:3.7, h:2.4, rake:-0.3, sill:1.1, nwin:4, nside:2, deckY:3.1, col:VC.white, roof:VC.white, frame:VC.black}], ['mast', {z:-2.0, h:3.0, radar:'dome', on:'house'}], ['mast', {z:-5.2, h:3.2, r:0.09, span:0.9}],
+      ['exhaust', {x:1.44, z:-0.6, h:5.2}], ['raft', {x:-0.9, z:-1.5, on:'house'}], ['drum', {z:5.95, r:0.9}], ['gallows', {z:6.95, h:3.8, col:VC.white}], ['rails', {s0:0.86, s1:0.99, h:0.6}], ['tubs', {z:3.4, n:2}], ['fenders', {at:[0.3, 0.55, 0.75]}]],
+    work:{z:3.2}, crew:[[1.36, 2.82, 1.57], [1.92, 1.31, 1.57], [-2.1, 5.52, 3.14], [-0.35, 4.1, 1.57]]},
   kyst21:{hull:{form:'round', F:1.25, fr:1.6, ar:0.55, rake:2.2, srake:1.6, tw:0, smax:0.45, entry:2.3, run:1.6, Tc:2.5, n:2.4, flare:0.1, bulH:0.95, NS:48,
       col:{hull:VC.teal, stripe:VC.white, bottom:VC.afRed, boot:VC.white, deck:VC.deckRed, inner:VC.inner, rail:VC.white}, stripeW:0.16},
     parts:[['block', {zf:2.0, za:7.0, w:5.6, h:2.0, nwin:0, nside:4, col:VC.white, roof:VC.deck}],
@@ -512,6 +524,9 @@ function glbModel(type, lod, liv, own){
     const T = G.parts.tiller, Pr = G.parts.prop && sk.prop ? G.parts.prop : null;
     o = {p:f32moved(o.p, [T.p, sk.tiller.post], Pr && [Pr.p, sk.prop]), n:f32cat(o.n, T.n, Pr && Pr.n), c:f32cat(o.c, T.c, Pr && Pr.c)};
   }
+  // the Danish seiner's net drum and her two rope drums, each about its own axle (they turn when she casts, steg 281): in place on the whole boat
+  const DR = G.ex.anchors && G.ex.anchors.ropes && [['drum', G.ex.anchors.drum], ['ropep', G.ex.anchors.ropes[0]], ['ropes', G.ex.anchors.ropes[1]]].filter(q => G.parts[q[0]]);
+  if (lod >= 1 && DR && DR.length){ const M = DR.map(q => G.parts[q[0]]); o = {p:f32moved(o.p, ...DR.map((q, i) => [M[i].p, q[1]])), n:f32cat(o.n, ...M.map(m => m.n)), c:f32cat(o.c, ...M.map(m => m.c))}; }
   // the lid inside an open boat's gunwales, as triangles (drawn into depth only, so the sea does not show inside)
   let cap = null; const L = G.parts.cap;
   if (L){ cap = []; for (let i = 0; i < L.p.length; i += 9) cap.push([[L.p[i], L.p[i + 1], L.p[i + 2]], [L.p[i + 3], L.p[i + 4], L.p[i + 5]], [L.p[i + 6], L.p[i + 7], L.p[i + 8]]]); }

@@ -1,4 +1,4 @@
-"""screenshots of the three boats made for certain species (steg 272: teinekat, juksebat, garnsjark; tools/boats/<type>.py) in the game,
+"""screenshots of the boats made for certain species or one gear (steg 272: teinekat, juksebat, garnsjark; steg 285a and 285b: snurrevad15 and snurrevad11; tools/boats/<type>.py) in the game,
 in both formats (for Jonas; not in run.py): under way from the starboard bow and the port quarter, from the helm, and on the deck
 while she fishes with her own gear aboard (pots, jigging reels, nets) and the crew she takes. NIGHT=1: the lanterns (K6) from both
 bows and astern instead. After tests/ky15shot.py. First it asks the game whether it draws the Blender model and has the anchors.
@@ -8,7 +8,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from _env import boot, OUT
 from playwright.async_api import async_playwright
 # distance outside, on the deck; the deck's yaw
-CAM = {'teinekat': (11, 7.0, 0.7), 'juksebat': (11, 7.0, 0.7), 'garnsjark': (12, 7.5, 0.7)}
+CAM = {'teinekat': (11, 7.0, 0.7), 'juksebat': (11, 7.0, 0.7), 'garnsjark': (12, 7.5, 0.7), 'snurrevad11': (12, 7.5, 0.7), 'snurrevad15': (17, 10, 0.75)}
 SET = """((a) => { const [t, scene, hour] = a, b = S.boat, V = VESSELS[t]; S.tut = 0; S.mult = 0; S.t = Math.round((Date.UTC(2027, 7, 12, hour) - EPOCH) / 6e4);
   b.type = t; applyVessel(); G3.vesselChanged(); S.boatName = 'Havbris'; S.equip = {}; S.jobs = []; S.cargo = []; b.gop = null; S.hold = []; S.pgear = newPGear(); b.rig = 'juksa';
   if (scene === 'dekk'){ const g = GROUNDS[0].p; S.crew = Array.from({length:V.crewMax}, () => Object.assign(genCrew(), {bi:false, off:false}));
