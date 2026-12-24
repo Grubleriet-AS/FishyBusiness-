@@ -979,7 +979,15 @@ function dynAuto(d, dtG){
   let T = DYN.line;
   if (!T || T.plan !== pl || T.n !== pl.wps.length || ((T.chk = (T.chk + 1) % 30) === 0 && dynSig(pl) !== T.sig)){
     const dep = !T && DYN.dep && Math.hypot(DYN.dep.bp.x * 1000 - d.X, DYN.dep.bp.y * 1000 - d.Y) < 60 ? DYN.dep : null; DYN.dep = null;
-    T = DYN.line = dynLineBuild(pl, dep); T.s = dep ? 0 : dynLineProj(T, d.X, d.Y, 0, 1e9);
+    // (the page loaded again on her way out from the quay, as when the player signs in: DYN.dep is not in the save, and the line was drawn
+    // from where she lay straight to the route's first point. With no way out to follow she turned in circles by the quay, tilbakemelding
+    // #520, Sandshamn. The way out is laid again from the berth she left, the last harbour on her trail, and she goes on along it where
+    // she is; only when she lies on it with its heading, before the hands let her go: anywhere else the line is from her, as before)
+    let W = null; const q0 = !T && !dep && !pl.idx && S.trail ? S.trail[S.trail.length - 1] : null, pid = q0 && q0.port;
+    if (pid && portById(pid)){ const ty = b.type || 'skiff', kind = b.berth === 'naust' ? 'naust' : 'main', bp = berthPose(pid, ty, kind) || berthPose(pid, ty);
+      if (bp && Math.hypot(bp.x * 1000 - d.X, bp.y * 1000 - d.Y) < 400){ const w = dynLineBuild(pl, {bp, pid, naust:kind === 'naust'}); w.s = dynLineProj(w, d.X, d.Y, 0, 1e9); const q = dynLineAt(w, w.s), hd = dynLineHd(w, w.s, 3);
+        if (w.s < Math.max(w.back, w.sOut) + w.turnL && hd !== null && Math.hypot(q[0] - d.X, q[1] - d.Y) < 3 && Math.abs(dynAng(hd, d.psi)) < 0.35) W = w; } }
+    T = DYN.line = W || dynLineBuild(pl, dep); if (!W) T.s = dep ? 0 : dynLineProj(T, d.X, d.Y, 0, 1e9);
   }
   // (none of the lines below laid again until her place on the line is where she is: after time caught up with the model off (catchUp),
   // T.s is the place before it, and a line laid then put her back to where she had been, trackfollow 18.11.2026)

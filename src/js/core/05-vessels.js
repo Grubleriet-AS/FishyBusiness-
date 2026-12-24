@@ -829,6 +829,9 @@ function vesselStep(H){
       // with the manoeuvring model running (the game open, 16b-dyn.js) she starts from the berth she lay at and backs out on the line
       const bp = typeof DYN !== 'undefined' && DYN.on && simRate() <= 12 && S.plan ? berthPose(pid, b.type || 'skiff', kind) || berthPose(pid, b.type || 'skiff') : null;
       if (bp){ b.pos = {x:bp.x, y:bp.y}; b.heading = bp.hd; DYN.dep = {bp, pid, naust:kind === 'naust'}; DYN.line = null; }
+      // (cast off while time is caught up: with her bow the way she goes, as the next minute gives her (sail). The heading from the quay had
+      // the model turn her in a circle by the quay when it took over from there, tilbakemelding #520)
+      else if (S.plan){ const w = S.plan.wps[S.plan.idx]; if (w && dist(b.pos, w) > 1e-6) b.heading = Math.atan2(w.x - b.pos.x, -(w.y - b.pos.y)); }
       b.castT = S.t;   // (the fenders and the lines are taken in and coiled on her way out, moorPhase 'stow')
       helmCastDone(pid, kind); } return; }
   if (b.status === 'port'){ if (b.landWait && b.port === b.landWait && mottakOpen(H)){ const pid = b.landWait; b.landWait = null; plan2Landed(pid); } return; }
@@ -913,6 +916,11 @@ function sail(H, W, hs){
   // (Autonav 2.0: the plan has a bane, and she follows it by the clock with the bane's own speeds, the sea's and the limits where
   // she is, as the boat model's tick does when the game is looked at: 17b-bane.js baneSail, baneCap; 17d-styr.js)
   if (pl.b2 && baneSail(pl, b, Infinity, W)) return;
+  // (she had just begun to back off the berth in the manoeuvring model when the minute step took over, the page loaded again: the route
+  // begins at the harbour's point, where the cast-off without the model puts her, and the straight way from the berth to the route's first
+  // point ran over the shallows by the quay, so she stopped, went round and turned in circles there, tilbakemelding #520, Sandshamn)
+  if (!pl.idx && b.castT != null && S.t - b.castT <= 2 && b.berth !== 'naust'){ const q0 = S.trail && S.trail[S.trail.length - 1], pt = q0 && q0.port ? portById(q0.port) : null, r = pt ? dist(b.pos, pt.p) : 0;
+    if (r > 0 && r < 0.2) try { const bp = berthPose(pt.id, b.type || 'skiff'); if (bp && r <= dist(bp, pt.p) + 0.002) b.pos = {x:pt.p.x, y:pt.p.y}; } catch (e){} }
   const v = sailV(H, hs); b.v = v;
   let left = v * NM / 60 * gridScale(b.pos);   // (true km on the grid: gridScale, H1b)
   fuelUse(b, fuelLph(v, W) / 60);
