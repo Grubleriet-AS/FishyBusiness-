@@ -97,7 +97,8 @@ def hull():
     H.line(A, None, L, lambda x, z: w if z > z_sh(x) else C['hull'])
     if fine(): tint(o, hull_wear(WL, AFZ, STREAK, scuff=(0.5, 2.6)))
     for sg in (1, -1):
-        H.strake(A, 0.1, 33.5, lambda x: z_sh(x) - 0.10, sg, C['hull'], 0.085, step=0.5); H.strake(A, 0.2, 29.0, lambda x: st(x) - 0.50, sg, C['hull'], 0.08) if mid() else None
+        H.strake(A, 0.2, 29.0, lambda x: st(x) - 0.50, sg, C['hull'], 0.08) if mid() else None
+        # (no strake along the sheer: her side is smooth where the net runs over the rail)
         for a, b in ((2.58, 3.11), (3.16, 3.68), (3.78, 4.26), (27.44, 28.11), (28.25, 28.88), (29.07, 29.64)):                     # the stripe runs out in dashes at both ends
             s = 0.10 if a > 20 else -0.10
             if mid(): H.patch(A, [(a, st(a) - 0.33), (b, st(b) - 0.33), (b + s, st(b)), (a + s, st(a))], sg, C['stripe'], 0.007)
@@ -369,12 +370,13 @@ def anchors():
     oc, lw = nose_plan(WX0, WX1, WY, 1.75, 3.2, 10); fr = sorted([(p[1], p[0]) for p, q in zip(oc, lw) if q > 0.35]); ys = [fr[0][0] + (fr[-1][0] - fr[0][0]) * k / 12 for k in range(13)]; xf = lambda y: interp(fr, y) + 0.04
     zg, zf = z_sh(22.6), z_dk(22.6)
     return {'bower':dict(hw(-1), kind='hall', kg=900, gypsy=G(33.75, -0.72, z_dk(33.75) + 0.89), side=1, deck=False, spare=hw(1)), 'eye':G(17.0, 1.0, HZ + 1.65), 'skipperAt':G(17.0, 1.0, HZ), 'hp':-0.10, 'fov':58,
-            # the hands: at the net winch, by the strainer box, in the bin stacking the net, at the net crane's stand on the platform
-            'crewSpots':[G(21.45, -3.05, z_sh(21.45)) + [-1.57], G(24.45, -3.55, z_sh(24.45)) + [0.0], G(3.4, -1.8, z_sh(3.4) + 0.06) + [3.14], G(9.15, -2.35, HZ) + [3.14]],
+            # the hands: at the net winch, by the strainer box, two in the bin stacking the net
+            'crewSpots':[G(21.45, -3.05, z_sh(21.45)) + [-1.57], G(24.45, -3.55, z_sh(24.45)) + [0.0], G(3.4, -1.8, z_sh(3.4) + 0.06) + [3.14], G(5.2, -3.3, z_sh(5.2) + 0.06) + [0.0]],
             'lights':[[G(FM[0], 0, FM[1]), [1, 0.95, 0.85], 'masthead'], [G(*SL), [1, 0.12, 0.1], 'port'], [G(SL[0], -SL[1], SL[2]), [0.1, 1, 0.35], 'stbd'], [G(*SN), [1, 0.95, 0.85], 'stern'], [G(12.15, 0, FL[1]), [1, 0.12, 0.1], 'fishR'], [G(12.15, 0, FL[0]), [1, 0.95, 0.85], 'fishW'],
                       work(31.4, 0.0, 13.1), work(29.5, 0.0, 13.1), work(HX1 + 0.6, 0.9, 10.5), work(6.66, 3.2, 15.3), work(11.3, 0.0, 14.2)],
-            'doors':[door(11.97, WY + 0.03, HZ, 11.97, WY - 1.0, 'helm', 'aft', 0.7), door(13.90, -WY - 0.03, HZ, 13.90, -WY + 1.0, 'helm', 'aft', 0.7), door(13.0, HY + 0.03, z_dk(13), 13.0, HY - 1.0, 'mess', 'aft'), door(HX - 0.03, -2.2, z_dk(HX), HX + 1.0, -2.2, 'mess', 'port'), door(HX1 + 0.03, 2.35, z_dk(HX1), HX1 - 1.0, 2.35, 'cabin', 'port'),
-                     door(12.75, -HY - 0.03, z_sh(12.75), 12.75, -HY + 1.0, 'mess', 'aft'), door(9.2, -HY - 0.03, z_sh(9.2), 9.2, -HY + 1.0, 'casing', 'aft', 0.8, 1.55), door(FC - 0.03, -2.92, z_sh(FC), FC + 1.0, -2.92, 'casing', 'port', 0.8, 1.55)],
+            # (the first door is the one the hands come out of to the work: in the passage to starboard)
+            'doors':[door(12.75, -HY - 0.03, z_sh(12.75), 12.75, -HY + 1.0, 'mess', 'aft'), door(11.97, WY + 0.03, HZ, 11.97, WY - 1.0, 'helm', 'aft', 0.7), door(13.90, -WY - 0.03, HZ, 13.90, -WY + 1.0, 'helm', 'aft', 0.7), door(13.0, HY + 0.03, z_dk(13), 13.0, HY - 1.0, 'mess', 'aft'), door(HX - 0.03, -2.2, z_dk(HX), HX + 1.0, -2.2, 'mess', 'port'), door(HX1 + 0.03, 2.35, z_dk(HX1), HX1 - 1.0, 2.35, 'cabin', 'port'),
+                     door(9.2, -HY - 0.03, z_sh(9.2), 9.2, -HY + 1.0, 'casing', 'aft', 0.8, 1.55), door(FC - 0.03, -2.92, z_sh(FC), FC + 1.0, -2.92, 'casing', 'port', 0.8, 1.55)],
             'names':[strip(G, H, 1, 30.5, 34.2, 8.28, 8.98), strip(G, H, -1, 30.5, 34.2, 8.28, 8.98), across(G, XA - 0.03, 2.4, -2.4, 8.1, 9.0), strip(G, H, 1, 2.2, 5.6, 8.0, 8.72), strip(G, H, -1, 2.2, 5.6, 8.1, 8.9), [[G(xf(y), y, WS - 0.55) for y in ys], [G(xf(y), y, WS - 0.15) for y in ys]]],
             'deck':{'y':round(zg - WL, 3), 'z':round(-(22.6 - XM), 3)}, 'gw':round(zg + 0.35 - WL, 3), 'stern':round(XM - XA, 3), 'bow':round(-(XF - XM), 3), 'side':HB, 'beam':9.5, 'pl':20.0, 'rl':4.2, 'open':True, 'hand':False,
             'pole':G(0.3, -3.9, 9.95), 'hauler':G(PB[0], PB[1], PB[2] - 1.3), 'filler':G(24.6, -4.35, z_sh(24.6) + 0.5), 'exhaust':G(4.2, 3.75, 13.75),

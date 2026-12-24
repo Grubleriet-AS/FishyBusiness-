@@ -79,7 +79,7 @@ STREAK = [(x, s, D2 + 0.02, 0.22) for s in (1, -1) for x in (10.5, 23.6, 33.0, 4
 
 def hull():
     o = H.build(); A = Acc('hulltrim'); Hs = holes(); L = [h for h in Hs if fine() or h[6] in ('thru', 'pocket')] if mid() else []; I = Acc('inside')
-    for sg in (1, -1): H.inside(I, CX - 0.05, FC, sg, lambda x: D2, top, knees=1.7); H.inside(I, FC, XF - 0.3, sg, fd, top, knees=2.0, pipe=0.05)
+    for sg in (1, -1): H.inside(I, CX - 0.05, FC, sg, lambda x: D2, top, knees=1.7, t=0.115); H.inside(I, FC, XF - 0.3, sg, fd, top, knees=2.0, pipe=0.05)
     ins = I.done(35)
     if L: H.cut(o, L, others=[ins])
     H.line(A, None, L, lambda x, z: C['white'] if z > edge(x) else C['hull'])
@@ -235,12 +235,12 @@ def small_gear(A):
     if not fine(): return
     flat = lambda x: D2
     for sg in (1, -1):
-        wash(A, H, 13.4 if sg < 0 else CX + 0.8, SA - 0.5, sg, flat); wash(A, H, 49.9, FC - 2.2, sg, flat); eyes(A, [(x, sg * 7.15) for x in (13.8, 15.4, 28.8, 31.0, 36.0, 41.0, 46.0)], D2); eyes(A, [(x, sg * 0.1) for x in (2.0, 5.0, 8.0, 11.0)], D2) if sg > 0 else None
+        wash(A, H, 13.4 if sg < 0 else CX + 0.8, SA - 0.5, sg, flat); wash(A, H, 49.9, FC - 3.3, sg, flat); eyes(A, [(x, sg * 7.15) for x in (13.8, 15.4, 28.8, 31.0, 36.0, 41.0, 46.0)], D2); eyes(A, [(x, sg * 0.1) for x in (2.0, 5.0, 8.0, 11.0)], D2) if sg > 0 else None
         for x, y in ((13.3, 7.2), (26.0, 7.2), (48.4, 7.1), (53.2, 6.2)): air_head(A, x, sg * y, D2)
         valve(A, 22.2, sg * 7.1, D2); valve(A, 47.2, sg * 7.1, D2); chock(A, H, 24.8 if sg > 0 else 14.2, sg, top(20)); chock(A, H, 50.6, sg, top(50.6)); camera(A, (SA - 0.10, sg * 4.0, D3 - 0.36), (-1, -sg * 0.2, -0.5))
         for y in (1.6, 4.6, 6.7): flood(A, (SA - 0.14, sg * y, D3 - 0.38), (-1, 0, -0.8), 1.2)
         panel(A, (22.6, sg * 3.15 + (0.0 if sg > 0 else -0.35), D2), (-1, 0)); coil(A, 4.4, sg * 7.0, D2, 0.36, 0.03, 3, 'steel') if sg > 0 else None
-    bollard(A, 11.8, 7.0, D2); lashed(A, 11.8, 7.0, D2); bollard(A, 48.6, 6.9, D2); lashed(A, 48.6, 6.9, D2)
+    bollard(A, 11.8, 7.0, D2); lashed(A, 11.8, 7.0, D2); bollard(A, 48.6, 6.9, D2); lashed(A, 48.6, 6.9, D2); bollard(A, 52.7, -7.0, D2); lashed(A, 52.7, -7.0, D2)
     panel(A, (17.9, -5.6, D2), (-1, 0.6), levers=7); panel(A, (12.0, 5.05, D2), (-1, -0.2), levers=6); hoses(A, [(23.9, -3.4, D2 + 0.03), (22.4, -2.6, D2 + 0.03), (21.9, -3.2, D2 + 0.03)], n=4); hoses(A, [(23.6, 0.4, D2 + 0.03), (21.0, 0.0, D2 + 0.03), (17.4, -0.6, D2 + 0.03), (16.9, -5.4, D2 + 0.03)], n=4)
     # the ring bar: the purse rings threaded on a bar by the gallows, ready to go out with the net
     y = -6.35; [beam(A, (x, y, D2), (x, y, D2 + 1.05), 0.10, 0.10, C['galv'], up=(1, 0, 0)) for x in (19.35, 21.45)]; acyl(A, (19.2, y, D2 + 1.05), (21.6, y, D2 + 1.05), 0.045, lambda q: C['bright'], seg=10); [atorus(A, (19.6 + 0.085 * k, y, D2 + 0.93), (1, 0, 0.12 * (-1) ** k), 0.14, 0.018, lambda a: C['steel'], seg=14, rseg=6) for k in range(20)]
@@ -337,9 +337,11 @@ def anchors():
             'crewSpots':[G(8.6, -0.2, D2) + [1.57], G(17.2, -2.3, D2) + [0.0], G(13.6, -4.4, D2) + [3.14], G(21.4, 5.9, D2) + [0.0]],
             'lights':[[G(FM[0], 0, FM[1]), [1, 0.95, 0.85], 'masthead'], [G(TW[0], 0, TW[1]), [1, 0.95, 0.85], 'masthead2'], [G(*SL), [1, 0.12, 0.1], 'port'], [G(SL[0], -SL[1], SL[2]), [0.1, 1, 0.35], 'stbd'], [G(*SN), [1, 0.95, 0.85], 'stern'],
                       [G(22.6 - 0.11 - 0.6, 0, 26.3), [1, 0.95, 0.85], 'fishW'], [G(22.6 - 0.375 - 0.6, 0, 28.4), [1, 0.12, 0.1], 'fishR'], work(0.9, 4.0, 18.5), work(0.9, -4.0, 18.5), work(SA - 0.2, 4.6, D3 - 0.4), work(SA - 0.2, -4.6, D3 - 0.4), work(59.6, 0, 18.6)],
-            'doors':[door(28.4, -HY - 0.03, D2, 28.4, -HY + 1.0, 'mess', 'aft'), door(28.4, HY + 0.03, D2, 28.4, HY - 1.0, 'mess', 'aft'), door(HX - 0.03, 0.75, D2, HX + 1.0, 0.75, 'mess', 'port'), door(46.4, -HY - 0.03, D2, 46.4, -HY + 1.0, 'mess', 'fwd'), door(46.4, HY + 0.03, D2, 46.4, HY - 1.0, 'mess', 'fwd'), door(HX1 + 0.03, -0.6, D2, HX1 - 1.0, -0.6, 'mess', 'stbd'),
+            # (the first door is the one the hands come out of to the work: aft, on the working deck)
+            'doors':[door(HX - 0.03, 0.75, D2, HX + 1.0, 0.75, 'mess', 'port'), door(28.4, -HY - 0.03, D2, 28.4, -HY + 1.0, 'mess', 'aft'), door(28.4, HY + 0.03, D2, 28.4, HY - 1.0, 'mess', 'aft'), door(46.4, -HY - 0.03, D2, 46.4, -HY + 1.0, 'mess', 'fwd'), door(46.4, HY + 0.03, D2, 46.4, HY - 1.0, 'mess', 'fwd'), door(HX1 + 0.03, -0.6, D2, HX1 - 1.0, -0.6, 'mess', 'stbd'),
                      door(CX + 0.03, 5.5, D2, CX - 0.8, 5.5, 'casing', 'port'), door(CX + 0.03, -5.5, D2, CX - 0.8, -5.5, 'casing', 'stbd'), door(FC - 0.03, 1.5, D2, FC + 1.0, 1.5, 'casing', 'port'), door(FC - 0.03, -1.5, D2, FC + 1.0, -1.5, 'casing', 'stbd'),
                      door(31.0, -KY - 0.03, D3, 31.0, -KY + 1.0, 'mess', 'aft'), door(31.0, KY + 0.03, D3, 31.0, KY - 1.0, 'mess', 'aft'), door(33.32, -WY - 0.03, WF, 33.32, -WY + 1.0, 'helm', 'aft'), door(33.32, WY + 0.03, WF, 33.32, WY - 1.0, 'helm', 'aft')],
+            'nameHouse':brim_name(G, WX0, WX1, WY, WH, 3.4, 2.6, (0.60, 0.30), (0.95, 0.55), 0.42),
             'names':[strip(G, H, 1, 53.6, 61.8, lambda x: edge(x) - 1.75, lambda x: edge(x) - 0.65), strip(G, H, -1, 53.6, 61.8, lambda x: edge(x) - 1.75, lambda x: edge(x) - 0.65), across(G, XA - 0.03, 3.6, -3.6, 10.6, 11.6)],
             'deck':{'y':round(D2 - WL, 3), 'z':round(-(14.0 - XM), 3)}, 'gw':round(BZ - WL, 3), 'stern':round(XM - XA, 3), 'bow':round(-(XF - XM), 3), 'side':HB, 'beam':15.5, 'pl':30.0, 'rl':5.9, 'open':False, 'hand':False,
             'pole':G(0.2, 0, 19.98), 'hauler':G(20.4, -7.3, D2 + 1.0), 'filler':G(29.6, 7.1, D2 + 0.4), 'exhaust':G(23.8, 4.6, 22.8),

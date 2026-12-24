@@ -290,6 +290,7 @@ def anchors():
                      {'at':G(CX + 0.03, -4.55, D3), 'w':0.8, 'h':1.95, 'in':G(CX - 0.8, -4.55, D3), 'to':'casing', 'hinge':'stbd'}, {'at':G(CX + 0.03, 4.55, D3), 'w':0.8, 'h':1.95, 'in':G(CX - 0.8, 4.55, D3), 'to':'casing', 'hinge':'port'},
                      {'at':G(31.1, -HY - 0.03, D4), 'w':0.8, 'h':1.95, 'in':G(31.1, -HY + 1.0, D4), 'to':'mess', 'hinge':'aft'}, {'at':G(31.1, HY + 0.03, D4), 'w':0.8, 'h':1.95, 'in':G(31.1, HY - 1.0, D4), 'to':'mess', 'hinge':'aft'}, {'at':G(HX - 0.03, -3.4, D4), 'w':0.8, 'h':1.95, 'in':G(HX + 1.0, -3.4, D4), 'to':'mess', 'hinge':'stbd'},
                      {'at':G(32.42, -WY - 0.03, WF), 'w':0.8, 'h':1.95, 'in':G(32.42, -WY + 1.0, WF), 'to':'helm', 'hinge':'aft'}, {'at':G(32.42, WY + 0.03, WF), 'w':0.8, 'h':1.95, 'in':G(32.42, WY - 1.0, WF), 'to':'helm', 'hinge':'aft'}],
+            'nameHouse':brim_name(G, WX0, WX1, WY, WH, 2.6, 2.9, (0.52, 0.26), (0.75, 0.42), 0.38),
             'names':[strip(G, H, 1, 41.6, 48.6, lambda x: edge(x) - 1.65, lambda x: edge(x) - 0.65), strip(G, H, -1, 41.6, 48.6, lambda x: edge(x) - 1.65, lambda x: edge(x) - 0.65), across(G, XA - 0.03, 5.2, 2.5, 7.35, 8.2)],
             'deck':{'y':round(D3 - WL, 3), 'z':round(-(14.0 - XM), 3)}, 'gw':round(BZ - WL, 3), 'stern':round(XM - XA, 3), 'bow':round(-(XF - XM), 3), 'side':HB, 'beam':12.5, 'pl':24.0, 'rl':4.7, 'open':False, 'hand':False,
             'pole':G(XA + 0.75, 0, 17.4), 'hauler':G(16.0, -5.9, D3 + 1.0), 'filler':G(20.6, 5.9, D3 + 0.4), 'exhaust':G(23.2, 0, 24.0),

@@ -1,6 +1,6 @@
 // The read models in GLBM as typed arrays (Ø3d, steg 21c, 10.11.2026): glbParse gives each part as Float32Array (p, n, c), Uint8Array
 // (zone) and Float64Array (ao) instead of plain arrays of 8 bytes a number. The models must be the same triangle for triangle, so this
-// builds every type with a model at every level (0.3, 1, 2), bare, painted, with a design and as your own boat, from the core as it is
+// builds every type with a model at every level (0.3, 1, 2), bare, painted and with a design, from the core as it is
 // and from a second core whose glbParse is the plain-array reader from before (REF below, as it stood on 09.11.2026), and compares a
 // hash of what goes to the GPU (each number as float32: the positions, normals, colours, the glass and the depth cap), the hull's
 // triangles for the physics (hullTris) and the paint zones (glbZones). A re-exported model changes both sides alike, so the check holds
@@ -83,9 +83,8 @@ export default function (t){
   // the largest difference between two models' arrays, or Infinity when their lengths differ
   const diff = (a, b) => { let d = 0; for (const [x, y] of [[a.o, b.o], [a.glass, b.glass]]) for (const k of ['p', 'n', 'c']){ const A = x[k], B = y[k];
     if (A.length !== B.length) return Infinity; for (let i = 0; i < A.length; i++){ const e = Math.abs(Math.fround(A[i]) - Math.fround(B[i])); if (e > d) d = e; } } return d; };
-  for (const k of types) for (const lod of [0.3, 1, 2]) for (let li = 0; li < LIVS.length; li++) for (const own of [false, true]){
-    if (own && !(k in K.MOBCUT) && !K.KITADD[k]) continue;
-    const key = `${k}|${lod}|${li}|${own ? 1 : 0}`, A = K.buildVesselModel(k, lod, LIVS[li], own), B = R.buildVesselModel(k, lod, LIVS[li], own), a = hashModel(A), b = hashModel(B);
+  for (const k of types) for (const lod of [0.3, 1, 2]) for (let li = 0; li < LIVS.length; li++){
+    const key = `${k}|${lod}|${li}`, A = K.buildVesselModel(k, lod, LIVS[li]), B = R.buildVesselModel(k, lod, LIVS[li]), a = hashModel(A), b = hashModel(B);
     out[key] = a; ref[key] = b;
     if (a === b){ exact++; continue; }
     const d = A && B && a.split(':')[1] === b.split(':')[1] && hashNums(2166136261, A.cap ? A.cap.flat(2) : null) === hashNums(2166136261, B.cap ? B.cap.flat(2) : null) ? diff(A, B) : Infinity;

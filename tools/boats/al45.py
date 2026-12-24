@@ -1,6 +1,6 @@
 """The autoliner (autoliner), a 45 m longliner with a closed working deck, built new on the ocean fleet's shared parts (havkit.py). The
 main measures are the general arrangement's Jonas showed on 06.10.2026 («45 m Longliner», 45.38 m over all, 10.45 m moulded, the decks at
-4.75, 7.15 and 9.55 m); her look follows photographs of longliners at sea (docs/skipsmodeller/autoliner-grunnlag.md): the hull closed all the
+4.75, 7.15 and 9.55 m); her look follows photographs of longliners at sea (docs/skipsmodeller/havflaaten-grunnlag.md): the hull closed all the
 way up with portholes in two rows, a whaleback forecastle over the open well with the hatch and the crane, the raked foremast, the
 wheelhouse amidships on a full deck of its own, the casing and the funnel aft of it to port.
 
@@ -324,7 +324,9 @@ def anchors():
             'crewSpots':[G(3.4, -0.9, D3) + [1.57], G(24.4, -0.6, D3) + [0.0], G(-0.6, -2.4, D3) + [3.14], G(28.9, 0.6, D3) + [0.0]],
             'lights':[[G(FM[0], 0, FM[1]), [1, 0.95, 0.85], 'masthead'], [G(RM, 0, 25.45), [1, 0.95, 0.85], 'masthead2'], [G(SL[0], SL[1], SL[2]), [1, 0.12, 0.1], 'port'], [G(SL[0], -SL[1], SL[2]), [0.1, 1, 0.35], 'stbd'], [G(*SN), [1, 0.95, 0.85], 'stern'],
                       [G(RM - 0.55, 0, FL_W), [1, 0.95, 0.85], 'fishW'], [G(RM - 0.55, 0, FL_W + 2.1), [1, 0.12, 0.1], 'fishR'], [G(FX - 0.3, 3.4, D3 + 2.1), [1, 0.95, 0.85], 'work'], [G(FX - 0.3, -3.4, D3 + 2.1), [1, 0.95, 0.85], 'work'], [G(HX2 + 0.3, 0.6, 15.0), [1, 0.95, 0.85], 'work'], [G(11.1, -1.2, 16.5), [1, 0.95, 0.85], 'work']],
-            'doors':[{'at':G(17.9, -HY - 0.03, D3), 'w':0.8, 'h':1.95, 'in':G(17.9, -HY + 1.0, D3), 'to':'mess', 'hinge':'aft'}, {'at':G(17.9, HY + 0.03, D3), 'w':0.8, 'h':1.95, 'in':G(17.9, HY - 1.0, D3), 'to':'mess', 'hinge':'aft'},
+            # (the first door is the one the hands come out of to the work: from the factory to the hauling station)
+            'doors':[{'at':G(HP_X0 + (DOOR[0] + DOOR[1]) / 2, -(hy - HP_IN) - 0.03, D1), 'w':round(DOOR[1] - DOOR[0], 2), 'h':1.95, 'in':G(HP_X0 + (DOOR[0] + DOOR[1]) / 2, -(hy - HP_IN) + 1.0, D1), 'to':'casing', 'hinge':'aft'},
+                     {'at':G(17.9, -HY - 0.03, D3), 'w':0.8, 'h':1.95, 'in':G(17.9, -HY + 1.0, D3), 'to':'mess', 'hinge':'aft'}, {'at':G(17.9, HY + 0.03, D3), 'w':0.8, 'h':1.95, 'in':G(17.9, HY - 1.0, D3), 'to':'mess', 'hinge':'aft'},
                      {'at':G(HX - 0.03, -2.6, D3), 'w':0.8, 'h':1.95, 'in':G(HX + 1.0, -2.6, D3), 'to':'mess', 'hinge':'stbd'}, {'at':G(7.8, -0.98, D3), 'w':0.8, 'h':1.95, 'in':G(7.8, 0.2, D3), 'to':'casing', 'hinge':'aft'}, {'at':G(FX - 0.03, 1.1, D3), 'w':0.8, 'h':1.95, 'in':G(FX + 1.0, 1.1, D3), 'to':'casing', 'hinge':'port'},
                      {'at':G(13.52, -WY - 0.03, WF), 'w':0.8, 'h':1.95, 'in':G(13.52, -WY + 1.0, WF), 'to':'helm', 'hinge':'aft'}, {'at':G(13.52, WY + 0.03, WF), 'w':0.8, 'h':1.95, 'in':G(13.52, WY - 1.0, WF), 'to':'helm', 'hinge':'aft'}],
             'names':[strip(G, H, 1, 31.6, 37.6, lambda x: S2(x) + 0.35, lambda x: S2(x) + 1.25), strip(G, H, -1, 31.6, 37.6, lambda x: S2(x) + 0.35, lambda x: S2(x) + 1.25), across(G, XA - 0.03, 2.9, -2.9, 7.95, 8.8)],

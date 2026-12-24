@@ -509,7 +509,7 @@ function glbZones(type){
 }
 // lod: 2 near (lod0, your own boat close by: up to some 300 000 triangles), 1 middle (lodm where the model has one, else lod0: the
 // local fleet near by and your boat further off, today's level), under 1 far (lod1); docs/planer/grafikk-batmodeller.md F1
-function glbModel(type, lod, liv, own){
+function glbModel(type, lod, liv){
   const G = glbLoad(type); if (!G || !('lod0' in G.parts)) return null;   // (asked by name, not read: the fleet never reads its lod0)
   const part = lod >= 2 ? G.parts.lod0 : lod >= 1 ? (G.parts.lodm || G.parts.lod0) : (G.parts.lod1 || G.parts.lod0); let o = part;
   if (liv && DESIGNS.some(k => liv[k])) o = glbDesign(type, part, liv); else if (liv && (liv.hull || liv.house || liv.deck)) o = glbPaint(part, liv);
@@ -530,35 +530,15 @@ function glbModel(type, lod, liv, own){
   // the lid inside an open boat's gunwales, as triangles (drawn into depth only, so the sea does not show inside)
   let cap = null; const L = G.parts.cap;
   if (L){ cap = []; for (let i = 0; i < L.p.length; i += 9) cap.push([[L.p[i], L.p[i + 1], L.p[i + 2]], [L.p[i + 3], L.p[i + 4], L.p[i + 5]], [L.p[i + 6], L.p[i + 7], L.p[i + 8]]]); }
-  // your own boat from 45 m without the old rescue boat in her hull, where the new one is in the page to stand in her place (KITADD)
-  if (own && MOBCUT[type] && glbHas('deck-mob') && ((VESSELS[type] || {}).lsa || {}).mob) o = mobCut(o, MOBCUT[type]);
   const geo = Object.assign({gw:1, open:false, hand:false}, G.ex.anchors), add = KITADD[type];
   if (add){ geo.kit = Object.assign({}, geo.kit || {}); for (const k in add) if (!(k in geo.kit)) geo.kit[k] = add[k]; }   // (the model's own places first)
   return {o, glass:lod >= 1 && G.parts.glass ? G.parts.glass : {p:[], n:[], c:[]}, cap, geo, hs:null, glb:true};
 }
-// ---- the life-saving gear's places that the models from 45 m do not have yet (Ø11.5, 06.11.2026; until Ø4 revises them and gives them
-// kit.buoys and kit.mob of their own). The lifebuoys' holders [x, y, z, ry] (the holder's back on the rail or the bulwark, +z out from
-// it) for the most §§ 7-10 asks (6, and 8 on the 75 m one), the first on each side the smoke ones (lsaOf smoke); the rescue boat's
-// cradle [x, y, z, ry, s, dz] (its base on deck; s: the davit's side of the cradle, dz: how far the davit stands aft of the sling's
-// master link, the arm slewed to reach it). Each model has an old rescue boat built into its hull: MOBCUT says where, and your own boat
-// is drawn without it (mobCut) so the new one from tools/deck/mob.py stands alone (Jonas 06.11.2026, «Skjul den gamle»); the boats of
-// others keep it, as they carry none of your deck kit. Measured on the models with rays (the decks' heights, the rails' faces, what
-// stands on deck), not guessed. Keyed by type like HELM_KIT: data about the models, not a choice made by the type's name.
-const KITADD = {
-  // the autoliner: the boat deck aft of the casing (6.25 m over the waterline, the bulwark's inside 5.165 m out); the old boat stood to
-  // port by the crane's boom rest, too narrow for the new one, so she stands to starboard where the deck is clear
-  autoliner:{buoys:[[5.165, 6.7, 12.0, -Math.PI / 2], [-5.165, 6.7, 12.0, Math.PI / 2], [5.165, 6.7, 13.6, -Math.PI / 2], [-5.165, 6.7, 15.0, Math.PI / 2], [-5.165, 6.7, 17.0, Math.PI / 2], [-5.165, 6.7, 20.6, Math.PI / 2]],
-    mob:[2.95, 6.25, 17.8, 0, 1, 0],
-    // (and her liferafts, which the model does not have: one each side, § 7-5; the others carry theirs in the hull)
-    raft:[[-4.5, 6.25, 14.0, Math.PI / 2], [4.5, 6.25, 13.0, Math.PI / 2]]},
-  // the freezer trawler: deck 3 (6.3 m), the old boat's place to port with the davit outboard of her
-  bunntral:{buoys:[[6.2, 6.85, 2.0, Math.PI / 2], [-6.2, 6.85, 2.0, -Math.PI / 2], [6.2, 6.85, 5.0, Math.PI / 2], [-6.2, 6.85, 10.4, -Math.PI / 2], [6.2, 6.85, 10.6, Math.PI / 2], [-6.2, 6.85, 1.0, -Math.PI / 2]],
-    mob:[-3.65, 6.3, 6.4, 0, -1, 0]},
-  // (the snow crab vessel has her own since H3d1, 07.11.2026: tools/boats/krabbe50.py kit)
-  // the purse seiner: the old boat in her recess under tier B to starboard had no room for a davit; the new one on tier B's top
-  // (9.55 m) above it, the davit between the two liferaft canisters at the rail
-  pelagisk:{buoys:[16.2, 17.7, 19.2, 20.7].flatMap(z => [[7.6, 10.1, z, Math.PI / 2], [-7.6, 10.1, z, -Math.PI / 2]]),
-    mob:[5.15, 9.55, 18.35, 0, 1, -0.35]}};
+// ---- the places a model does not carry in its own anchors (kit), added to them when it is read (glbModel): the ladder aft and the line
+// setter, below. Keyed by type like HELM_KIT: data about the models, not a choice made by the type's name. The ocean fleet's lifebuoys,
+// liferafts and rescue boats stood here too, and MOBCUT cut the rescue boats baked into their old hulls, until the five were built anew
+// with places of their own (tools/boats/{al45,tral60,not75,krabbe50,ringnot38}.py kit, 24.12.2026)
+const KITADD = {};
 // ---- the ladder aft (FOR-2013-11-22-1404 § 63, read on Lovdata 06.11.2026: «På fartøyets aktre del skal det være montert fast leider med
 // håndrekker. Leiderens nederste trinn skal nå minst 300 millimeter under vannlinjen», every boat under 15 m; Ø11.5). Checked on each model
 // with rays: the plastic snekke's meets it (its lowest rung 0.32 m under, the stiles hooked over the transom's top to hold); the fast
@@ -602,25 +582,12 @@ const SETTERS = {
   // the 21 m one, kyst21.py kit.setter: the roller in her round stern's bulwark, OB13 11.11.2026)
   breisjark:[0.05, 1.62, 5.58, 0, 1]};       // (the low middle of her stern bulwark, OB11 valg 32, between the high corners)
 for (const k in SETTERS){ (KITADD[k] = KITADD[k] || {}).setter = SETTERS[k]; }
-// the old rescue boat in each hull (the game's frame: [x0, x1, y0, y1, z0, z1]): the triangles wholly inside are left out of your own
-// boat (the boat, her cradle or platform and the old davit; tests/unit/vessel3d.test.mjs counts them and checks that no deck goes)
-const MOBCUT = {autoliner:[[-4.4, -2.7, 6.24, 7.9, 12.95, 17.85], [-4.8, -3.6, 6.24, 9.8, 12.2, 15.25]],
-  bunntral:[[-5.6, -3.3, 6.29, 9.0, 3.3, 9.5], [-5.75, -4.35, 6.29, 11.2, 2.3, 6.3]],
-  pelagisk:[[5.4, 7.4, 7.1, 8.45, 14.3, 19.95]]};
-// a model's arrays without the triangles wholly inside the boxes (a detailed model's lod: three points to a triangle, none shared)
-function mobCut(o, boxes){
-  if (!boxes || !o || !o.p) return o; const inB = (i, B) => o.p[i] >= B[0] && o.p[i] <= B[1] && o.p[i + 1] >= B[2] && o.p[i + 1] <= B[3] && o.p[i + 2] >= B[4] && o.p[i + 2] <= B[5];
-  const p = [], n = [], c = [];
-  for (let v = 0; v * 3 + 9 <= o.p.length; v += 3){ const q = v * 3; if (boxes.some(B => inB(q, B) && inB(q + 3, B) && inB(q + 6, B))) continue;
-    for (let k = 0; k < 9; k++){ p.push(o.p[q + k]); n.push(o.n[q + k]); } for (let k = 0; k < 12; k++) c.push(o.c[v * 4 + k]); }
-  return {p, n, c};
-}
 // a model for a type: the hull with its fittings (near: lod 1, a detailed model's own near version at 2), the glass, the depth cap for open hulls, and where things are
 const VMODEL = {};
 function vesselSpec(type){ return SPEC3D[type] || null; }
-function buildVesselModel(type, lod, liv, own){
+function buildVesselModel(type, lod, liv){
   lod = lod || 1; const V = VESSELS[type], sp = vesselSpec(type); if (!V || !sp) return null;
-  { const g = glbModel(type, lod, liv, own); if (g) return g; }       // a detailed model, also for the hand-steered starter boat
+  { const g = glbModel(type, lod, liv); if (g) return g; }       // a detailed model, also for the hand-steered starter boat
   if (sp.hand) return null;
   lod = Math.min(lod, 1);   // (the kit models have no level over near)
   const H = Object.assign({L:V.len, B:V.beam, T:V.draft}, sp.hull, liv ? {col:Object.assign({}, sp.hull.col, kitLiv(liv))} : null), hs = hullShape(H), o = VB(), gb = VB(); o.lod = lod; gb.lod = lod;
@@ -959,19 +926,23 @@ const LOGOSTRIP = {};
 function logoStrips(type){
   if (type in LOGOSTRIP) return LOGOSTRIP[type];
   const V = VESSELS[type] || {len:10}, h = Math.min(1.6, 0.06 * V.len + 0.3);
-  const st = sideStrip(type, 0.5, h, 1) || sideStrip(type, 0.42, h, 1); if (st || !vesselModel(type)) return LOGOSTRIP[type] = st;
+  const st = sideStrip(type, 0.5, h, 1) || sideStrip(type, 0.42, h, 1); if (!vesselModel(type) || st && !glbHas(type)) return LOGOSTRIP[type] = st;
   const box = s => { const P = s[0].concat(s[1]), z = P.map(p => p[2]), y = P.map(p => p[1]); return [Math.min(...z), Math.max(...z), Math.min(...y), Math.max(...y)]; };
   const others = [nameStrips(type), markStrips(type), callStrips(type)].filter(Boolean).flat().map(box);
   const ok = s => { const a = box(s); if (others.some(b => a[0] < b[1] + 0.1 && a[1] > b[0] - 0.1 && a[2] < b[3] && a[3] > b[2])) return false;
     if (!glbHas(type)) return true; if (stripBare(type, s)) return false; const p = stripPaint(type, s); return !!p && p.even >= 0.9 && p.zone1 >= 0.6; };
+  // (24.12.2026: a first place across a stripe or over an outlet gives way to the band too, where the band has room for a logo of 0.9 m:
+  // the ringnotbåt's white stripe runs through the square; a lower band keeps the bigger logo it had)
+  const tall = s => { const a = box(s); return a[3] - a[2] >= 0.9; };
+  if (st && st.every(ok)) return LOGOSTRIP[type] = st;
   // (in hundredths of the length) the bare place nearest midships on each side, then the middle of the bare stretch it lies in, so the
   // logo stands as far from the portholes on either hand (the first try stood 0.5 m from one group and 1.6 m from the next)
   const S = {}, at = j => j in S ? S[j] : (S[j] = sideStrip(type, j / 100, h, 1, 0, true));
-  const out = [0, 1].map(i => { const good = j => j >= 35 && j <= 65 && !!at(j) && ok(at(j)[i]);
+  const out = [0, 1].map(i => { const good = j => j >= 35 && j <= 65 && !!at(j) && (!st || tall(at(j)[i])) && ok(at(j)[i]);
     let j0 = null; for (let d = 0; d <= 15 && j0 === null; d++) for (const j of d ? [50 + d, 50 - d] : [50]) if (j0 === null && good(j)) j0 = j;
     if (j0 === null) return null; let a = j0, b = j0; while (good(a - 1)) a--; while (good(b + 1)) b++;
     return at(Math.round((a + b) / 2))[i]; });
-  return LOGOSTRIP[type] = out[0] && out[1] ? out : null;
+  return LOGOSTRIP[type] = out[0] && out[1] ? out : st;
 }
 // how many of a detailed model's triangles lie off the bare hull under a strip or within a quarter of its height round it: sunk into the
 // hull (a porthole's glass and frame, an outlet: the openings are real holes in the models) or standing out from it (a strake, a
@@ -1777,13 +1748,14 @@ function deckMap(type){
     if (!added) break; }
   refresh();
   // what the deck cannot reach on foot or by a link (a part that lies over deck cells keeps only the cells of its own) is dropped
-  { const seen = new Uint8Array(N), LK = {}; for (const [a, b] of links){ (LK[a] || (LK[a] = [])).push(b); (LK[b] || (LK[b] = [])).push(a); }
+  const prune = () => { const seen = new Uint8Array(N), LK = {}; for (const [a, b] of links){ (LK[a] || (LK[a] = [])).push(b); (LK[b] || (LK[b] = [])).push(a); }
     const yOf = k => floors[k][inDeck[k]][0]; let k0 = -1; for (let k = 0; k < N && k0 < 0; k++) if (inDeck[k] >= 0 && lab[k][inDeck[k]] === main) k0 = k;
     if (k0 >= 0){ const st = [k0]; seen[k0] = 1;
       while (st.length){ const k = st.pop(), i = k % nx, j = (k - i) / nx, y = yOf(k);
         for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){ const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= nx || jj >= nz) continue; const q = jj * nx + ii; if (seen[q] || inDeck[q] < 0 || Math.abs(yOf(q) - y) > DM_STEP) continue; seen[q] = 1; st.push(q); }
         for (const q of LK[k] || []) if (!seen[q] && inDeck[q] >= 0){ seen[q] = 1; st.push(q); } }
-      for (let k = 0; k < N; k++) if (!seen[k]) inDeck[k] = -1; } }
+      for (let k = 0; k < N; k++) if (!seen[k]) inDeck[k] = -1; } };
+  prune();
   for (let i = links.length - 1; i >= 0; i--){ const [a, b] = links[i]; if (inDeck[a] < 0 || inDeck[b] < 0 || links.findIndex(l => l[0] === a && l[1] === b) !== i) links.splice(i, 1); }
   const parts = []; for (let L = 0; L < nl; L++) if (size[L] >= 8) parts.push({n:size[L], y:Math.round(ys[L] / size[L] * 100) / 100, main:L === main, on:onDeck.has(L)}); parts.sort((a, b) => b.n - a.n);
   for (let k = 0; k < N; k++) H[k] = inDeck[k] >= 0 ? floors[k][inDeck[k]][0] : NaN;
@@ -1795,6 +1767,10 @@ function deckMap(type){
     for (let dj = -4; dj <= 4; dj++) for (let di = -4; di <= 4; di++){ const ii = bi + di, jj = bj + dj; if (ii < 0 || jj < 0 || ii >= nx || jj >= nz) continue; const q = jj * nx + ii;
       if (!(H[q] === H[q]) || Math.abs(H[q] - yb) > 0.3) continue; const d = Math.hypot(di, dj); if (d < bd){ bd = d; best = q; } }
     if (best >= 0 && best !== a && !links.some(m => m !== l && m[0] === a && m[1] === best)) l[1] = best; else links.splice(i, 1); }
+  // (a deck whose only way up was a link that fell away here is not on the map either: the deck houses of the big boats, 24.12.2026, where
+  // the shelter deck over the working deck kept its cells and gave the hands doors and places nobody could walk to)
+  prune(); for (let k = 0; k < N; k++) if (inDeck[k] < 0) H[k] = NaN;
+  for (let i = links.length - 1; i >= 0; i--) if (H[links[i][0]] !== H[links[i][0]] || H[links[i][1]] !== H[links[i][1]]) links.splice(i, 1);
   const LINK = {}; for (const [a, b] of links){ (LINK[a] || (LINK[a] = [])).push(b); (LINK[b] || (LINK[b] = [])).push(a); }
   let n = 0; for (let k = 0; k < N; k++) if (H[k] === H[k]) n++;
   const M = {type, c:DM_C, x0, z0, nx, nz, h:H, bar, n, parts, yDeck, links, LINK, cellOf, _floors:floors, _lab:lab, at(k){ const i = k % nx; return [x0 + (i + 0.5) * DM_C, H[k], z0 + ((k - i) / nx + 0.5) * DM_C]; },
@@ -2010,7 +1986,11 @@ function deckPoints(type){
   const nearLow = (x, y, z, r) => { let best = -1, bd = r * r; for (let k = 0; k < M.nx * M.nz; k++){ if (!M.ok(k)) continue; const p = M.at(k), q = (p[0] - x) ** 2 + (p[2] - z) ** 2; if (p[1] <= y + 0.6 && q < bd){ bd = q; best = k; } } return best; };
   if (G.skipperAt){ const [sx, sy, sz] = G.skipperAt, c = nearLow(sx, sy, sz, 0.5); if (c >= 0) pt.ror = {k:c, h:0}; else { const dc = nearLow(sx, sy, sz, 40); if (dc >= 0) pt.door = {k:dc, h:0}; } }
   // a model from the Blender round names its real doors (anchors.doors: [{at, w, h, in, to}], the sill in the game's frame): the crew go in and out there
-  if (G.doors && G.doors.length && G.doors[0].at) put('door', G.doors[0].at[0], G.doors[0].at[2], 0, 1.5);
+  // (on the door's own floor where it has one within reach: the snow crab boat's door stands under the edge of her shelter deck, and the
+  // nearest cell was the deck over it, 24.12.2026)
+  if (G.doors && G.doors.length && G.doors[0].at){ const [x, y, z] = G.doors[0].at; let c = -1, bd = 1.5 * 1.5;
+    for (let k = 0; k < M.nx * M.nz; k++){ if (!M.ok(k)) continue; const p = M.at(k), q = (p[0] - x) ** 2 + (p[2] - z) ** 2; if (q < bd && Math.abs(p[1] - y) < 0.6){ bd = q; c = k; } }
+    if (c >= 0) pt.door = {k:c, h:0}; else put('door', x, z, 0, 1.5); }
   (G.crewSpots || []).forEach((c, i) => put('spot' + i, c[0], c[2], c[3] || 0, 1.0));
   if (G.filler) put('filler', G.filler[0] * 0.8, G.filler[2], G.filler[0] > 0 ? Math.PI / 2 : -Math.PI / 2, 1.4);
   // the rail: deck cells at the edge with the outside beyond them, spread along both sides and the stern, facing out. The outside is the

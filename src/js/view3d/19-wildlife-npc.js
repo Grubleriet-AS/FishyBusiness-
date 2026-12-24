@@ -319,11 +319,11 @@
     const key = liv ? t + '|own' : t; let E = PVM[key];
     // a design that cuts the hull (vessel3d.js livGeo) is a new shape: the own buffers are built again
     if (E && liv && E.geoK !== livGeo(liv)){ for (const H of [E.hull, E.h1, E.h0]) if (H) for (const b of [H.pb, H.nb, H.cb]) gl.deleteBuffer(b); E = PVM[key] = null; }
-    if (!E){ const m = buildVesselModel(t, 2, liv, true); if (!m) return null;
+    if (!E){ const m = buildVesselModel(t, 2, liv); if (!m) return null;
       const up = o => ({pb:buf(asF32(o.p)), nb:buf(asF32(o.n)), cb:buf(asF32(o.c)), n:o.p.length / 3});
       let cap = null; if (m.cap){ const c = MB(); for (const tr of m.cap) c.tri(tr[0], tr[1], tr[2], [0, 0, 0]); cap = c.mesh(); }
       E = PVM[key] = {hull:up(m.o), glass:up(m.glass), cap, livK:livKey(liv), geoK:livGeo(liv)}; }
-    if (liv){ const k = livKey(liv); if (E.livK !== k){ E.livK = k; const m = buildVesselModel(t, 2, liv, true);
+    if (liv){ const k = livKey(liv); if (E.livK !== k){ E.livK = k; const m = buildVesselModel(t, 2, liv);
       if (m && m.o.c.length === E.hull.n * 4){ gl.bindBuffer(gl.ARRAY_BUFFER, E.hull.cb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(m.o.c), gl.STATIC_DRAW); } } }
     return E;
   }
@@ -333,7 +333,7 @@
     const E = pvm(t, liv); if (!E) return null; if (tier >= 2 || !glbPart(t, tier ? 'lodm' : 'lod1')) return E.hull;
     const k = 'h' + tier, want = E.livK + '|' + E.geoK; let H = E[k];
     if (H && H.key !== want){ for (const b of [H.pb, H.nb, H.cb]) gl.deleteBuffer(b); H = E[k] = null; }
-    if (!H){ const m = buildVesselModel(t, tier ? 1 : 0.3, liv, true); if (!m) return E.hull; H = E[k] = {pb:buf(asF32(m.o.p)), nb:buf(asF32(m.o.n)), cb:buf(asF32(m.o.c)), n:m.o.p.length / 3, key:want}; }
+    if (!H){ const m = buildVesselModel(t, tier ? 1 : 0.3, liv); if (!m) return E.hull; H = E[k] = {pb:buf(asF32(m.o.p)), nb:buf(asF32(m.o.n)), cb:buf(asF32(m.o.c)), n:m.o.p.length / 3, key:want}; }
     return H;
   }
   // which version of your boat is drawn: by how long she looks in the drawing, in its pixels (her length over the distance, times the

@@ -688,6 +688,13 @@ def wheelhouse(A, G, x0, x1, y, zf, ws, wh, a=1.8, e=3.2, n=None, lean=(0.45, 0.
     return {'roof':ri, 'zr':zr, 'plan':oc, 'edge':ro, 'zb':zb, 'zt':zt, 'w':lw}
 
 
+def brim_name(G, x0, x1, y, wh, a, e, lean, brim, hf, w=None):
+    """where the name stands on the wheelhouse: a strip on the brim's band across the front (anchors.nameHouse: [bottom row, top row] from the
+    reader's left, who stands ahead), for a brim so broad that the game's own search over the windows finds no place"""
+    oc, lw = nose_plan(x0, x1, y, a, e, 10); ro = offset(oc, lambda i: (lean[0] + brim[0]) * lw[i] + (lean[1] + brim[1]) * (1 - lw[i])); fr = sorted((p[1], p[0]) for p, q in zip(ro, lw) if q > 0.35); w = w or fr[-1][0] * 0.62
+    m, h = wh + 0.05 + hf / 2, hf * 0.42; ys = [-w + 2 * w * k / 12 for k in range(13)]; return [[G(interp(fr, v) + 0.014, v, m + s * h) for v in ys] for s in (-1, 1)]
+
+
 def helm_desk(A, x, ys, y0, y1, zf):
     """the console under the front windows, for a boat whose own the game draws from the helm: the desk from y0 to y1 with its sloping top, the
     screens, the lever and the small wheel before the helmsman's place at ys, the chair behind it"""
