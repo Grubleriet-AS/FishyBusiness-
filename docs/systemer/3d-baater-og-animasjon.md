@@ -289,6 +289,13 @@
   - **Data:** `src/data/harbour-unit.b64` (585 KB), i malen som `glb-harbour`. Det gamle fiskebruket og det store anlegget (`kaimottak.py b` og `c`, 05.10.2026) ligger i `harbour-unit-b.b64` og `harbour-unit-c.b64` (635 og 598 KB GLB), i malen som `glb-harbour-b` og `glb-harbour-c`.
 
 
+## Havflåten bygget på nytt: utstyret og dekkskartet (24.12.2026)
+
+Grunnlaget, kildene og avvikene for de fem: `docs/skipsmodeller/havflaaten-grunnlag.md`. Avsnittene «De bakte MOB-båtene skjules på egen båt» og «Plassene fra koden» i `docs/systemer/redskap.md` er utdaterte og erstattes av den første linja her; fila er reservert av #959.
+
+- **Mannskapsbåten, flåtene og bøyene på havflåten** (24.12.2026): de fem modellene bygget på nytt har egne plasser (`kit.mob`, `kit.raft`, `kit.buoys`), og ingen bakt båt i skroget. `MOBCUT`, `mobCut` og plassene for havflåten i `KITADD` er borte fra `vessel3d.js` (før, fra 06.11.2026: den bakte båten ble skåret ut på egen båt). `KITADD` har bare leiderne (`LADDERS`) og setterne (`SETTERS`). `ringnot38` (38,55 m) trenger ingen mannskapsbåt etter § 7-5; hennes er en del av modellen. `tests/unit/sikker.test.mjs` sjekker at plassene er modellens egne, og at ingen hjørner av modellen ligger der utstyret står.
+- **Bare dørk det går an å komme til** (24.12.2026, havflåten bygget på nytt): `deckMap` tar bort dørk uten vei fra arbeidsdekket to ganger, også etter at lenkene som mistet hodet sitt, er falt bort (`prune`); før sto et skjermdekk uten vei igjen på kartet, med dører og plasser ingen kunne gå til. Plassen ved døra (`deckPoints`) er den nærmeste ruta på dørens egen dørk (høyst 0,6 m fra terskelen), ikke dekket over eller under. Kartet har én dørk per rute, så et skjermdekk som ligger helt over arbeidsdekket, kan ikke nås; mannskapet går inn og ut ved `doors[0]`, som derfor er døra på arbeidsdekket. Testen: `tests/unit/dekklenke.test.mjs`, alle båtene.
+
 ## Felles beslag i båtskriptene (`tools/boats/fittings.py`, 30.10.2026)
 
 Etter kartleggingen (`docs/skipsmodeller/kartlegging-spillet.md`, kap. 7.4 og 8.1) tegnes beslagene ett sted, i skriptets ramme
