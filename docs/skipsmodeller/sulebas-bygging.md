@@ -644,6 +644,9 @@ der skyggen under båtdekkets kant er mørk (rundt 66 av 255), så den rant ned 
 ned i buer og flekker (Gemini så det i før- og etterbildene, og det synes i veggen brettet ut flatt). `grid=True` skjærer platas flater i
 et jevnt rutenett med rader i vater fra overkanten og ned, `step` fra hverandre. Hurtigsjarken er eksportert uten det. Skrogets
 `cut_holes` er ikke endret: flatene ved hullene der er høyst 0,30 m (målt i GLB-en). Styrhusets vinduer er ikke målt.
+Flater på 0,30 m er nok til å gi en synlig flekk på en hvit skuteside: rundt koøyene på kysten (15 m) og snurrevadbåten sto det mørke
+flekker rundt 0,3 m ut fra ringene (sett i spillet 23.12.2026). Begge har nå `ease_cut_fans` med `step` 0,045–0,05 og `reach` 0,36 ved
+koøyene (kysten: 72 451 → 74 839 trekanter). Hullet trenger ikke være skåret: en ring satt utenpå plata gir samme flekk.
 
 **Lanternenes «over skroget» er det øverste gjennomgående dekket.** På en båt med bakk og shelter som ikke går hele lengden, er det
 teinedekket (vedlegg I). Regnet fra bakken ville topplanterna stått 1,4 m for lavt. Skriv i `check()` hvilket dekk som er «skroget».
@@ -733,7 +736,59 @@ mot en langsommere båt som går hele døgnet. Mål en uke per rute i Node (meto
 en designlinje, så skjæringen ble bestemt av siste siffer i en float32. Å minke mellommodellen eller slå sammen små trekanter hjalp ikke nok;
 å heve kanten 1,5 cm gjorde det. Skriv ut linjenes høyde (`designLines`) der avviket er, før modellen endres.
 
+## 24. Lært av snurrevadbåten på 14,99 m (steg 285a, 23.12.2026)
+
+**Let etter bilder av dekket, ikke bare av siden.** Bestillingen lot det stå åpent om tautromlene sto foran nettrommelen eller ved styrhuset. Tre
+fotografier avgjorde det: på fordekket, foran styrhuset, med en davitarm på ripa for hver. Båtomtaler hos fagbladene og annonser for brukte båter har dem;
+verftenes egne sider har mest profilbilder. Kildene står i kap. 1 i `snurrevad15-grunnlag.md`. Bildene legges ikke i repoet.
+
+**Dekksreglene regnes før dekket modelleres.** `tests/unit/dekkplan.test.mjs` og `arbeidssone.test.mjs` krever at haleren, slippet, bløggeren, karet,
+sløyeren og luka ligger innen et par steg fra hverandre, og at karet og bordet står inntil rekka. Første dekk så riktig ut og brøt fire av reglene. Skriv
+raden i `docs/planer/dekk/forslag.json` først, og bygg bingen og bordet etter den. En båt uten haler på rekka har likevel ankeret `hauler`: bruk stedet der
+fisken kommer om bord (her kanten av bingen).
+
+**Ankeret `hatch` er toppen av lokket, ikke karmen.** Spillet tegner det mørke hullet 2,5 cm over ankeret når luka er åpen. Ligger lokket i modellen
+høyere, dekker det sitt eget hull. Slik var det på denne båten og på breisjarken; `dekkplan.test.mjs` måler det nå på alle båtene med rom.
+
+**Deler som går rundt, bygges om origo og settes på plass av ankeret** (`drum`, `ropep`, `ropes`), så S4 kan dreie dem uten ny modell. Trekk trekantene
+deres fra mellommodellens 40 000: spillet tegner dem på den også.
+
+**En båt som ikke kan ha et redskap, må få nei av kjøpsregelen, ikke av et unntak i testen.** Halerne spurte bare om lengde og klasse, så en båt uten
+line og garn fikk tilbud om begge. `fit.rig` på varen spør nå om båtens `rigs`.
+
+## 25. Lært av snurrevadbåten på 10,99 m (steg 285b, 23.12.2026)
+
+**En båt som skal være under en lengdegrense, måles med alt som regnes med.** Største lengde går fra forreste til akterste del av skroget, og skansen,
+hekkrullen og en fast fenderlist er med ([forskrift 30.06.2015 nr. 823 § 2](https://lovdata.no/dokument/SF/forskrift/2015-06-30-823)). Skroget i skriptet var 10,98 m,
+og med hekkrullen og listene var båten 11,06 m: over grensa for å kaste i fjordene. 14,99-meteren var 15,07 m av samme grunn. Stigen, flaggstanga og rullen
+for ankeret står ikke på lista. `qa/clip_snurrevad11.py` og `qa/clip_snurrevad15.py` måler det på modellen og er røde når hun er for lang. De andre båtene med
+en grense rett over seg er ikke målt slik.
+
+**Det som ligner på den store båten, gjelder ikke av seg selv for den lille.** 14,99-meteren har tautromlene på fordekket; på båtene rundt 11 m står de
+akter midt på dekk, for foran huset er det ikke plass. Se etter bilder i riktig størrelse før delene fra den store brukes om igjen.
+
+**Kaien er også en arbeidsplass.** `lossing.test.mjs` setter mottakets kar (1,0 × 1,2 m) på dekket og krever at folk fortsatt kommer rundt. Et dekk med
+bare én gang fra huset og akterover stryker. 45 cm mellom luka og bingen løste det, og ga bløggeren bedre plass samtidig.
+
+**To plater i samme plan blir en svart strek** når skyggen bakes. La veggene i et hjørne støte mot hverandre, aldri overlappe.
+
+**Gå gjennom hvert bilde av dekket når lista over det bildene viser, skrives.** Styrestedet ute på skansen sto på ett av 73 bilder og ble først savnet av Gemini.
+Sier Gemini at noe mangler, slås det opp i bildene av de ekte båtene før det avvises.
+
+**Det som står i gangen, blir gulv.** Rutenettet folk går i, regner toppen av en pullert eller en kasse på rundt 40 cm som noe man kan gå over. Sett pullerter og
+tauverk inn mot skansen, minst 10 cm ut av rutene (de er 20 cm brede, med midten på 0,1, 0,3, 0,5 m fra midtlinja). `crewclip` godtar steg «ved plasser der han
+står i noe fra før»; står båten i den lista, finn ut hva han står i.
+
+**Løst utstyr (livbøyer) er ikke med i treffsjekken.** `CREW3D.clipNow()` kjenner bare modellen, så en som sitter med ryggen i en livbøye, er grønn. Mål hvor
+mannskapet går og sitter (`CREW3D.visible()` i noen tusen tikk mot plassen til bøya) før den henges på en skanse.
+
+**En stor, flat skive eller plate får skarpe, mørke kiler** når lyset regnes i hjørnene av lange, smale trekanter. Del den i ringer eller jevne ruter (`ease_plates`, tromlene).
+
 ## Endringslogg
+
+- 23.12.2026: kap. 25, det snurrevadbåten på 10,99 m lærte (største lengde etter forskriften, tromlenes plass på små båter, mottakets kar ved kai, plater i samme plan, bildene gått gjennom ett for ett, pullerter i gangen, kiler i store skiver).
+- 23.12.2026: kap. 24, det snurrevadbåten på 14,99 m lærte (bilder av dekket, dekksreglene før modelleringen, ankeret for luka, deler som går rundt, kjøpsregelen).
+
 
 - 10.11.2026: kap. 22, det kystvaktskipene lærte (merker på et krumt skrog i biter, kildens dypgang og Cb, to skip fra ett skript, vannflata i kontrollbildene, en modell som ikke kan kjøpes, båtens plass ved kai).
 

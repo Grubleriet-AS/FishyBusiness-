@@ -22,6 +22,14 @@ async def main():
         pg = await br.new_page(viewport={'width': 900, 'height': 700}); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
         await boot(pg)
+        # (23.12.2026: every boat with a model is fetched first. A boat not in yet was left out without a word, and on a busy machine
+        # 4 of 15 boats, the new one among them, were never looked at and the test was green)
+        T = "Object.keys(VESSELS).filter(t => document.getElementById('glb-' + t))"
+        await pg.evaluate("%s.forEach(t => glbWant(t))" % T)
+        try: await pg.wait_for_function("%s.every(t => glbHas(t))" % T, timeout=90000)
+        except Exception: pass
+        n, none = await pg.evaluate("[%s.length, %s.filter(t => !glbHas(t))]" % (T, T))
+        print(ok(n > 0 and not none), 'every boat with a model is in (%d)' % n, none)
         r = await pg.evaluate(JS)
         for t, v in r.items():
             if v is None: print('FEIL', t, 'har ikke noe merke'); continue

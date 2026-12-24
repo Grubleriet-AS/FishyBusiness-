@@ -32,7 +32,7 @@ from _env import boot, OUT
 import asyncio, json, os, subprocess, sys, time
 from playwright.async_api import async_playwright
 
-BOATS = ['trebat', 'skiff', 'snekke', 'plastsjark', 'sjark', 'hurtigsjark', 'teinekat', 'juksebat', 'garnsjark', 'sjarkny', 'breisjark', 'kyst15', 'kyst21']
+BOATS = ['trebat', 'skiff', 'snekke', 'plastsjark', 'sjark', 'hurtigsjark', 'teinekat', 'juksebat', 'garnsjark', 'sjarkny', 'breisjark', 'snurrevad11', 'kyst15', 'snurrevad15', 'kyst21']
 FISHERIES = ['juksa', 'line', 'garn', 'teiner']
 FORMATS = {'liggende': (640, 360), 'staaende': (360, 640)}
 # the ground she is set on at sea (GROUNDS' index; OB13 11.11.2026). Every ground of the Senja pack lies inside the baseline, where kyst21

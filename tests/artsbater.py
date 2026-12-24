@@ -12,11 +12,12 @@ from _env import boot, OUT
 
 ok = lambda c: 'OK  ' if c else 'FEIL'
 PRIS = {'teinekat': 590000, 'juksebat': 2400000, 'garnsjark': 1650000}
+KOMMER = ('snurrevad11', 'snurrevad15')   # locked in the game itself until steg 283 (the Danish seiners, steg 285a and 285b)
 SHEET = """(async t => { const b = S.boat; await mapNeed(PORTS.find(q => q.sted === 'verft').p, 14); S.fleet = [S.fleet[0]]; bindVessel(S.fleet[0]); b.type = 'skiff'; applyVessel(); const Y = PORTS.find(q => q.sted === 'verft');
   S.tut = 0; S.mult = 0; S.crew = []; S.hold = []; S.jobs = []; b.status = 'port'; b.port = Y.id; b.pos = {...Y.p}; S.order = null; S.cash = 5e6; S.fm = {n:10, last:-1, kr:2e5, b:true};
   if (S.sales.length < 3) S.sales = [{t:0, total:1}, {t:0, total:1}, {t:0, total:1}];
   const dr = () => document.getElementById('drawerBody'), tap = q => { const e = dr().querySelector(q); if (e) e.click(); return !!e; };
-  DOCK.open('fartoy'); tap('[data-pa=mksel]:not([data-k])'); tap('[data-pa=mktab][data-s=open]');
+  DOCK.open('fartoy'); tap('[data-pa=mksel]:not([data-k])'); tap('[data-pa=mktab][data-s=' + VESSELS[t].cls + ']');
   const c = dr().querySelector('.vcard[data-k=' + t + ']'), pic = !!(c && c.querySelector('svg polygon, img.vimg')); tap('[data-pa=mksel][data-k=' + t + ']'); const sh = dr().querySelector('.vsheet'), bt = dr().querySelector('[data-pa=buy][data-ti="1"]');
   return {tag:c ? c.textContent : '', se3d:!!dr().querySelector('[data-pa=mk3d][data-k=' + t + ']'), pic, secs:sh ? sh.querySelectorAll('.vsec h5').length : 0, img:!!(sh && sh.querySelector('img, svg')), buy:!!bt && !bt.disabled, side:dr().scrollWidth > dr().clientWidth + 1,
     small:[...dr().querySelectorAll('button')].filter(e => e.offsetParent && e.getBoundingClientRect().height < 43).map(e => e.textContent.slice(0, 24))}; })"""
@@ -53,7 +54,7 @@ async def main():
             pg = await br.new_page(viewport={'width': w, 'height': h}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); await boot(pg)
             await pg.evaluate("bootDataLate()"); await pg.wait_for_function("MODELS.done", timeout=120000)
             r = await pg.evaluate("ks => ({ute:Object.keys(VESSELS).filter(k => glbWaits(k)), bytes:ks.filter(k => DATAB.has('glb-' + k)), failed:MODELS.failed})", list(PRIS))
-            print(ok(sorted(r['ute']) == sorted(PRIS) and not r['bytes'] and not r['failed']), f, 'every model is in but the three, which nobody has asked for', json.dumps(r))
+            print(ok(sorted(r['ute']) == sorted([*PRIS, *KOMMER]) and not r['bytes'] and not r['failed']), f, 'every model is in but the three and the two Danish seiners, which nobody has asked for', json.dumps(r))
             r = await pg.evaluate(TIDLIG, 'garnsjark')
             print(ok(r['ute'] and r['for'] == 'uten garnplass' and not r['forSoner'] and r['garn'] != r['for'] and r['garn'][2] > 3 and r['crew'] and r['soner'] and r['kart'] != r['forKart']), f, 'what is asked about her while her model is on its way is not kept: her net bin, her deck and her paint zones are the model\'s', json.dumps(r))
             r = await pg.evaluate("async ks => { await Promise.all([glbWant(ks[0]), glbWant(ks[0]), glbWant(ks[1])]); glbAsk(ks[2]); glbAsk(ks[2]); for (let i = 0; i < 400 && glbWaits(ks[2]); i++) await new Promise(r => setTimeout(r, 50)); return ks.map(k => [k, glbWaits(k), glbHas(k)]); }", list(PRIS))
@@ -76,9 +77,11 @@ async def main():
                     r = await pg.evaluate(TRIP, t)
                     if fish: print(ok('fishing' in r['seen'] and r['port'] == 'finnsnes' and r['kg'] > 0), f, t, 'out to the ground, fish aboard, and home', json.dumps(r))
                     else: print(ok(r['port'] == 'finnsnes' and r['vmax'] * 0.9 <= r['v'] <= r['vmax'] * 1.01), f, t, 'out and home at her own top speed', json.dumps(r))
-            t = 'juksebat'; await pg.evaluate("t => { VESSELS[t].lock = true; }", t); u = await pg.evaluate(SHEET, t); r = await pg.evaluate(LAAST, t)
-            print(ok(u['pic'] and 'kommer' in u['tag'] and u['se3d'] and u['secs'] >= 3 and not u['buy']), f, 'a type not for sale yet (lock): the card says so, the sheet shows her in 3D and has no button to buy', json.dumps(u, ensure_ascii=False))
-            print(ok(r['type'] == r['was'] == 'skiff' and r['cash'] == 0), f, 'and the purchase is refused', json.dumps(r))
+            await pg.evaluate("VESSELS.juksebat.lock = true")
+            for t in ('juksebat', *KOMMER):
+                u = await pg.evaluate(SHEET, t); r = await pg.evaluate(LAAST, t)
+                print(ok(u['pic'] and 'kommer' in u['tag'] and u['se3d'] and u['secs'] >= 3 and not u['buy'] and (t == 'juksebat' or not (u['side'] or u['small']))), f, t, 'a type not for sale yet (lock): the card says so, the sheet shows her in 3D and has no button to buy', json.dumps(u, ensure_ascii=False))
+                print(ok(r['type'] == r['was'] == 'skiff' and r['cash'] == 0), f, t, 'and the purchase is refused', json.dumps(r))
             print(ok(not errs), f, 'sidefeil', errs); await pg.close()
         await br.close()
 

@@ -3,7 +3,7 @@
 export default function (t){
   const K = t.K, KN = K.NM * 1000 / 3600, need = ['dynHumpG', 'dynRes', 'dynUeq', 'dynSquat', 'dynShallowF', 'dynBankF'];
   const miss = need.filter(n => typeof K[n] !== 'function'); t.ok(!miss.length, 'funksjonene for F5 finnes (' + (miss.join(', ') || 'alle') + ')'); if (miss.length) return;
-  const COAST = ['skiff', 'trebat', 'snekke', 'plastsjark', 'teinekat', 'juksebat', 'garnsjark', 'sjark', 'hurtigsjark', 'sjarkny', 'breisjark', 'kyst15', 'kyst21'];
+  const COAST = ['skiff', 'trebat', 'snekke', 'plastsjark', 'teinekat', 'juksebat', 'garnsjark', 'sjark', 'hurtigsjark', 'sjarkny', 'breisjark', 'snurrevad11', 'kyst15', 'snurrevad15', 'kyst21'];
   // ---- the hump's shape: Fr^4 below, a top of 1 at Fr 0.45, falling off above ----
   t.near(K.dynHumpG(0.45), 1, 1e-9, 'kneika er på topp ved Fr 0,45');
   t.near(K.dynHumpG(0.2) / K.dynHumpG(0.1), 16, 0.2, 'under kneika vokser bølgemotstanden som Fr⁴');
