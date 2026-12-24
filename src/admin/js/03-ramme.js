@@ -38,8 +38,8 @@ const INTRO = {
   kommer:['Kommer', 'Målinger som venter på funksjoner som ikke er i spillet ennå.']
 };
 const HELP = {
-  'Spillere i alt':'Alle spillere som finnes i databasen, gjester og kontoer.', 'Aktive nå':'Spillere med en åpen økt de siste to minuttene.',
-  'Daglig / ukentlig / månedlig':'Ulike spillere siste døgn, siste 7 og siste 30 dager (DAU / WAU / MAU). Daglig delt på månedlig sier hvor vanedannende spillet er; over 20 % er bra.',
+  'Kontoer':'Alle registrerte kontoer, med og uten samtykke: det eneste eksakte tallet på personer. Under: alle gjeste-ID-er og kontoer i databasen (en person kan ha flere gjeste-ID-er, én per nettleser eller enhet), og hvor mange av dem som deler statistikk.', 'Aktive nå':'Spillere med en åpen økt de siste to minuttene, blant dem som deler statistikk.',
+  'Daglig / ukentlig / månedlig':'Ulike spillere siste døgn, siste 7 og siste 30 dager (DAU / WAU / MAU), bare de som deler statistikk. Daglig delt på månedlig sier hvor vanedannende spillet er; over 20 % er bra.',
   'Spilletid registrert':'All aktiv spilletid siden starten, summert.', 'Økter (avsluttet)':'Økter i perioden. I parentes: de som ble avsluttet ordentlig (resten ble lukket uten beskjed).',
   'Snitt / median økt':'Hvor lenge en økt varer. Median er midtverdien og påvirkes mindre av de få som spiller i timevis.',
   'Kommer tilbake':'Andelen spillere i perioden som spilte på minst to ulike dager.', 'Snitt innloggingsrekke':'Hvor mange dager på rad spillerne i snitt har åpnet spillet.',
