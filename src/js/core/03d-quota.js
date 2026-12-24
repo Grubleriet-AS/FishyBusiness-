@@ -395,8 +395,9 @@ function licExtra(l){ l.extra = (l.st || []).reduce((a, s) => a + s.kf, 0) + (l.
 // a structure quota whose time is up goes back to the group it came from (fordelt etter «modell X»; not modelled further)
 function structExpire(l, y){ if (!l || !l.st) return 0; const n = l.st.length; l.st = l.st.filter(s => s.until > y); licExtra(l); return n - l.st.length; }
 // ---- the special scheme for quota lengths under 11 m (kap. 2, from 2025): an owner with two such boats, both owned since the year
-// before, gives up one right and fishes both quotas with the other boat; no reduction (as far as the text reads) ----
-function twoOK(la, lb, y){ return !!(la && lb && la !== lb && HJ[la.id] && HJ[lb.id] && HJ[la.id].grp === 'u11' && HJ[lb.id].grp === 'u11' && !la.two && !lb.two && !la.coop && (la.since || 0) < y && (lb.since || 0) < y); }
+// before, gives up one right and fishes both quotas with the other boat; no reduction (as far as the text reads). A quota in a cooperation
+// this year (lent, or with a partner's aboard) stays out, as it can be neither sold nor moved ----
+function twoOK(la, lb, y){ return !!(la && lb && la !== lb && HJ[la.id] && HJ[lb.id] && HJ[la.id].grp === 'u11' && HJ[lb.id].grp === 'u11' && !la.two && !lb.two && ![la, lb].some(l => (l.coop && l.coop.y === y) || (l.lent && l.lent.y === y)) && (la.since || 0) < y && (lb.since || 0) < y); }
 // ---- quota cooperation (J-187-2026 § 31): two closed-group boats under 11 m with different owners; both owners aboard, the passive
 // boat lies still, one cooperation a year. Here with an NPC owner who comes aboard as crew and takes half the first-hand value of
 // what is landed on his quota (the split is an assumption). ----

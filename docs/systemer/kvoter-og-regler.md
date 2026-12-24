@@ -164,7 +164,7 @@ Kvotesystemet ligger i `core/03d-quota.js` (04.10.2026, plan Q1–Q6). Grunnlage
     - Kvotetaket er 5× egen kvote for 11–14,99 m og 6× for 15–27,99 m, regnet med egen kvote (§ 12, spesialist i én sektor: spillerens båter har bare torskesektoren). Det var 3× og 4× til KM1 (08.11.2026). Fiskeridirektoratets «Forslag etter høring» 11.09.2026 (kap. 4.2) beholder taket og legger bare til 4+2 og 5+3 for dem som fisker i begge sektorer.
     - Registeret mister én eier per strukturering (`regTake` i kjøpet i `ui/phone/14-act.js`). Til KM1 tok `structIn` én til, så hver strukturering tok to eiere ut; `structIn` tar ingen nå.
     - Når tiden går ut, går kvoten tilbake til gruppen (`structExpire`).
-  - **Den særlige kvoteordningen under 11 m** (fra 2025): To egne båter med hjemmel, begge eid siden året før. Den ene oppgir hjemmelen og selges, og den andre fisker begge kvotene. Ingen avkorting, etter min lesning.
+  - **Den særlige kvoteordningen under 11 m** (fra 2025): To egne båter med hjemmel, begge eid siden året før. Den ene oppgir hjemmelen og selges, og den andre fisker begge kvotene. Ingen avkorting, etter min lesning. Det som er landet på den oppgitte kvoten i år, og kvotefleksen på torsken følger med (`mbTwo` i `core/09k-market.js`, steg 298; før startet den på nytt). En kvote som er i et kvotesamarbeid i år, kan ikke inn (`twoOK`): den ville blitt fisket to ganger.
   - **Kvotesamarbeid (§ 31):**
     - Samarbeidet er med en NPC-eier, som mønstrer på (begge eierne skal være om bord).
     - Hans kvote kommer om bord for året, og han får halvparten av verdien av torsken som landes på den. Andelen er en antakelse.

@@ -109,6 +109,9 @@ export default function (t){
   { const S = mk(2027, 20), y = 2027; boat(S, 'sjark'); const va = S.fleet.find(v => v.id === S.cur); S.lic = L('h10', {flex:{y, kg:500}}); S.quota = {...K.freshQuota(), y, torsk:0};
     const vb = newVesselObj('sjark', port); S.fleet.push(vb); withVessel(vb, () => { S.lic = L('h9'); S.quota = {...K.freshQuota(), y:2026, torsk:licQ(L('h9'), Hy(2026, 200)).torsk + 700, hyse:9000, sei:9000}; });
     K.mbTwo(va, vb, S.t / 60); t.near(vget(va, 'lic').flex.kg, 500 - 700, 2, 'en båt som ikke er brukt i år: årsskiftet regnes før kvotene legges sammen'); t.eq([vget(va, 'quota').torsk, vget(va, 'quota').hyse], [0, 0], 'og fjorårets landinger følger ikke med'); }
+  // a quota lent to a member of the lag, or a boat that fishes a partner's, cannot go into the special scheme that year: it would be fished twice
+  { const y = 2027, coop = {y, id:'h8', name:'x', srv:1, kg:1000}, lent = {y, srv:3, q:13000, used:0, taken:true}, two = (a, b) => K.twoOK(L('h10', a), L('h9', b), y);
+    t.eq([two({}, {}), two({}, {lent}), two({lent}, {}), two({}, {coop}), two({coop}, {}), two({}, {lent:{...lent, end:true}}), two({}, {lent:{...lent, y:2026}})], [true, false, false, false, false, false, true], 'den særlige ordningen under 11 m: ingen av kvotene i et kvotesamarbeid i år'); }
   // a loan at the turn of the year: 10 % of the whole vessel quota, and of an offer nobody took nothing is gone
   { const S = mk(2026), full = licQ(L('h10'), Hy(2026, 200)).torsk, f = lent => { const l = L('h10', lent ? {lent:{y:2026, q:13000, ...lent}} : {}); return K.codFlexTurn(l, {y:2026, torsk:5000}, 2027); }, lim = Math.round(0.1 * full);
     t.eq(f(null), lim, 'uten utlån: 10 % av kvoten følger med'); t.eq(f({srv:null, used:0}), lim, 'et tilbud ingen tok: det samme'); t.eq(f({srv:3, used:0, taken:true, end:true}), lim, 'et avsluttet lån ingen fisket på: det samme');

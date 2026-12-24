@@ -80,7 +80,9 @@ TRADE = """(async () => { const R = {}, y = yearH(S.t / 60), tap = q => { const 
   quotaState().hyse = LQ.hyse[0]; S.hold = [{sp:'hyse', kg:500, fresh:90, c:1, g:'A'}]; b.status = 'port'; sell(); R.hyseFree = {conf:Math.round(S.lastSale.confKg || 0), max:R.hyseMax};
   // the special scheme: two boats under 11 m, both since last year; one is sold and the other fishes both quotas
   b.type = 'sjark'; applyVessel(); S.lic = {id:'h9', since:y - 1}; freshQuota(); const v2 = newVesselObj('snekke', 'husoy', {id:'h7', since:y - 1}), n0 = S.fleet.length, q9 = licQ(S.lic).torsk;
-  PHONE.dact('kvote', 'two', {a:S.cur, b:v2.id}); R.two = {fleet:[n0, S.fleet.length], two:S.lic.two, quota:[q9, licQ(S.lic).torsk, licQ({id:'h7'}).torsk]};
+  // (steg 298: what the boat that is given up has landed this year, and what she fished over last year, come along with her quota)
+  quotaState().torsk = 1000; withVessel(v2, () => { S.lic.flex = {y, kg:-700}; freshQuota(); quotaState().torsk = 4000; quotaState().sei = 50; });
+  PHONE.dact('kvote', 'two', {a:S.cur, b:v2.id}); R.two = {fished:[quotaState().torsk, quotaState().sei, (S.lic.flex || {}).kg], fleet:[n0, S.fleet.length], two:S.lic.two, quota:[q9, licQ(S.lic).torsk, licQ({id:'h7'}).torsk]};
   // quota cooperation: the NPC owner signs on, his quota comes aboard, he takes half the value of the cod on it, and leaves at new year
   S.lic = {id:'h9', since:y - 1}; freshQuota(); S.crew = []; const own = licQ(S.lic).torsk; PHONE.dact('kvote', 'coop', {}); const co = S.lic.coop;
   R.coop = {on:!!co, crew:S.crew.length, coopCrew:S.crew.some(c => c.coop), quota:[own, licQ(S.lic).torsk]};
@@ -135,6 +137,7 @@ async def main():
         print(ok(tr['hyseFree']['conf'] == 350 and abs(tr['hyseFree']['max'][0] - tr['hyseFree']['max'][1]) <= 20), 'haddock in the closed group has a maximum quota in 2027 (J-254-2026 § 18): 117.644 t for each 14 m right she has, and over it only 30 % of a landing may be haddock', tr['hyseFree'])
         tw = tr['two']
         print(ok(tw['fleet'][1] == tw['fleet'][0] - 1 and tw['two'] == 'h7' and abs(tw['quota'][1] - tw['quota'][0] - tw['quota'][2]) <= 2), 'the special scheme: one boat sold, the other fishes both quotas (9–9.9 m + 7–7.9 m)', tw)
+        print(ok(tw['fished'] == [5000, 50, -700]), 'the special scheme: what was landed on the given-up quota this year and the overfishing from last year come along, so no quota is had twice', tw['fished'])
         co = tr['coop']
         print(ok(co['on'] and co['coopCrew'] and co['quota'][1] > co['quota'][0] and co['paid'] and co['after']['coop'] is None and co['after']['crew'] == co['crew'] - 1), 'quota cooperation: the owner signs on, his quota comes aboard, he is paid for the cod on it, and goes ashore at new year', co)
         a = tr['app']

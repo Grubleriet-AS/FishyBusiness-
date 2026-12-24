@@ -562,7 +562,7 @@ STABILITY: hydrostatics, the boat's motions in a sea, and what they do to the wo
   - 284 `hullX(R)`
   - 299 `hullStep(H, R, X, eta, deta, dt, o)`
 
-## `src/js/core/03d-quota.js` (823 linjer)
+## `src/js/core/03d-quota.js` (824 linjer)
 
 Quotas for cod, haddock and saithe north of 62° N. The regulation as it stands from 27 November 2026 (J-209-2026, which replaces
 
@@ -616,68 +616,68 @@ Quotas for cod, haddock and saithe north of 62° N. The regulation as it stands 
   - 394 `licExtra(l)`
   - 396 `structExpire(l, y)`
 - **397** the special scheme for quota lengths under 11 m (kap. 2, from 2025): an owner with two such boats, both owned since the year
-  - 399 `twoOK(la, lb, y)`
-- **400** quota cooperation (J-187-2026 § 31): two closed-group boats under 11 m with different owners; both owners aboard, the passive
-  - 416 `coopWhy(l, y)`
-  - 428 `coopLend(l, H, landed)`
-  - 429 `coopOffer(H)`
-  - 430 `coopOK(l, y)`
-- **432** the ocean permits (H1 of docs/planer/havsteget.md, 03.11.2026). Jonas' choices the same day: V1 A (the autoliner first), V2 B
-- **455** the trawlers' and the conventional ocean vessels' regulation year by year, as data (steg 32a, 23.12.2026): the years adopted after 2026,
-  - 463 `havRow(id, y)`
-  - 465 `havYq(id, y)`
-  - 470 `havVesT(sp, H)`
-  - 488 `codFlexTurn(l, q, y)`
-  - 497 `codFlexNewYear(q, y, l = S.lic, nm = S.boatName)`
-  - 503 `codFlexOf(l, q, y)`
-  - 511 `codFlex(H)`
-  - 514 `codOverSay(kg, y)`
-  - 522 `coopPart(l, H, q, codQ)`
-- **526** the snow crab's regulation year by year, as data (V4 of docs/planer/havsteget-h3-snokrabbe.md, Jonas 06.11.2026: «Gjør det som blir
-  - 546 `snoQuota(H)`
-  - 548 `snoRoom(H)`
-  - 551 `snoFlexNewYear(q, y)`
-  - 557 `snoYear(y)`
-- **574** the quota price that lives (KM5 of docs/planer/kvotemarkedet.md, steg 64; Jonas 07.11.2026, V4 B: «V4, anbefalt»)
-  - 596 `kpkOut(H, y)`
-  - 604 `kpkCodIx(H)`
-  - 607 `kpkAt(H)`
-  - 617 `havLicFor(type)`
-  - 619 `havF(id, sp, y)`
-  - 629 `havGroup(id, y)`
-  - 632 `havQ(l, H)`
-  - 642 `havLicWhy(type)`
-  - 649 `havOffer(id, H)`
-  - 652 `havValue(l, H)`
-  - 666 `snoLicValue(y)`
-  - 672 `havPrice(type, H)`
-  - 674 `havLicTake(type, H)`
-- **678** ling and tusk for vessels of 28 m and over (H2a of docs/planer/havsteget-h2-autoline.md, 05.11.2026). J-128-2026 (2026) and the
-  - 686 `lbStop(y)`
-  - 690 `lbShare(sp, H)`
-  - 692 `lbNews(H)`
-- **700** Greenland halibut (blåkveite) for vessels under 28 m (J-241-2025, the regulation for 2026; docs/blakveite.md 2-3, 07.10.2026)
-  - 708 `bkSeason(y)`
-  - 711 `bkOpen(H)`
-  - 722 `bkDirect(H, len)`
-  - 724 `bkState(H)`
-  - 727 `bkAllow(H, bk, all)`
-  - 732 `bkLanded(H, bk, all)`
-  - 734 `bkNews(H)`
-- **740** cod south of 62° N (Ø10c, steg 68, 11.11.2026; docs/systemer/kvoter-og-regler.md 5.28e). Forskrift 19. desember 2025 nr. 2805 om
-  - 776 `sorOpenId()`
-  - 777 `sorAcc()`
-  - 785 `bycPut(c, sp, kg)`
-  - 786 `sorThs()`
-  - 791 `sorSei()`
-  - 792 `sorSeiOff(kg)`
-  - 795 `bycLost(f, sp)`
-  - 799 `sorCodAboard()`
-  - 802 `sorRoom(k, q, acc)`
-  - 804 `sorAb(k)`
-  - 806 `sorLeft(k)`
-  - 813 `sorConf(byc, codHold, q, acc)`
-  - 822 `sorLanded(q, ok)`
+  - 400 `twoOK(la, lb, y)`
+- **401** quota cooperation (J-187-2026 § 31): two closed-group boats under 11 m with different owners; both owners aboard, the passive
+  - 417 `coopWhy(l, y)`
+  - 429 `coopLend(l, H, landed)`
+  - 430 `coopOffer(H)`
+  - 431 `coopOK(l, y)`
+- **433** the ocean permits (H1 of docs/planer/havsteget.md, 03.11.2026). Jonas' choices the same day: V1 A (the autoliner first), V2 B
+- **456** the trawlers' and the conventional ocean vessels' regulation year by year, as data (steg 32a, 23.12.2026): the years adopted after 2026,
+  - 464 `havRow(id, y)`
+  - 466 `havYq(id, y)`
+  - 471 `havVesT(sp, H)`
+  - 489 `codFlexTurn(l, q, y)`
+  - 498 `codFlexNewYear(q, y, l = S.lic, nm = S.boatName)`
+  - 504 `codFlexOf(l, q, y)`
+  - 512 `codFlex(H)`
+  - 515 `codOverSay(kg, y)`
+  - 523 `coopPart(l, H, q, codQ)`
+- **527** the snow crab's regulation year by year, as data (V4 of docs/planer/havsteget-h3-snokrabbe.md, Jonas 06.11.2026: «Gjør det som blir
+  - 547 `snoQuota(H)`
+  - 549 `snoRoom(H)`
+  - 552 `snoFlexNewYear(q, y)`
+  - 558 `snoYear(y)`
+- **575** the quota price that lives (KM5 of docs/planer/kvotemarkedet.md, steg 64; Jonas 07.11.2026, V4 B: «V4, anbefalt»)
+  - 597 `kpkOut(H, y)`
+  - 605 `kpkCodIx(H)`
+  - 608 `kpkAt(H)`
+  - 618 `havLicFor(type)`
+  - 620 `havF(id, sp, y)`
+  - 630 `havGroup(id, y)`
+  - 633 `havQ(l, H)`
+  - 643 `havLicWhy(type)`
+  - 650 `havOffer(id, H)`
+  - 653 `havValue(l, H)`
+  - 667 `snoLicValue(y)`
+  - 673 `havPrice(type, H)`
+  - 675 `havLicTake(type, H)`
+- **679** ling and tusk for vessels of 28 m and over (H2a of docs/planer/havsteget-h2-autoline.md, 05.11.2026). J-128-2026 (2026) and the
+  - 687 `lbStop(y)`
+  - 691 `lbShare(sp, H)`
+  - 693 `lbNews(H)`
+- **701** Greenland halibut (blåkveite) for vessels under 28 m (J-241-2025, the regulation for 2026; docs/blakveite.md 2-3, 07.10.2026)
+  - 709 `bkSeason(y)`
+  - 712 `bkOpen(H)`
+  - 723 `bkDirect(H, len)`
+  - 725 `bkState(H)`
+  - 728 `bkAllow(H, bk, all)`
+  - 733 `bkLanded(H, bk, all)`
+  - 735 `bkNews(H)`
+- **741** cod south of 62° N (Ø10c, steg 68, 11.11.2026; docs/systemer/kvoter-og-regler.md 5.28e). Forskrift 19. desember 2025 nr. 2805 om
+  - 777 `sorOpenId()`
+  - 778 `sorAcc()`
+  - 786 `bycPut(c, sp, kg)`
+  - 787 `sorThs()`
+  - 792 `sorSei()`
+  - 793 `sorSeiOff(kg)`
+  - 796 `bycLost(f, sp)`
+  - 800 `sorCodAboard()`
+  - 803 `sorRoom(k, q, acc)`
+  - 805 `sorAb(k)`
+  - 807 `sorLeft(k)`
+  - 814 `sorConf(byc, codHold, q, acc)`
+  - 823 `sorLanded(q, ok)`
 
 ## `src/js/core/03e-rules.js` (766 linjer)
 
