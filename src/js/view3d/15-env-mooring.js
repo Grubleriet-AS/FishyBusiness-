@@ -193,11 +193,14 @@
     for (let k = 0; k <= 10; k++){ const a = k / 10 * Math.PI * 2, Q = xf(BMrel, [c[0], c[1] + Math.cos(a) * R, c[2] + Math.sin(a) * R]); if (prev) drawN(ROPEM, limbM(prev, Q, 0.022)); prev = Q; }
   }
   // the breadth of the ship's side at a height and a station (m from the middle, on side sd), from the model's own surface (deckMap hit),
-  // kept in half-metre steps; null where there is none
+  // kept in half-metre steps; null where there is none. The widest of three heights: one ray alone goes in through a freeing port in the
+  // bulwark and finds something on the deck
   const SIDEX = {};
   function sideX(vt, sx, sd, y, z){
     const Y = Math.round(y * 2) / 2, Z = Math.round(z * 2) / 2, k = vt + '|' + sd + '|' + Y + '|' + Z; if (k in SIDEX) return SIDEX[k];
-    const M = typeof deckMap === 'function' ? deckMap(vt) : null, X = sx + 2, h = M ? M.hit([sd * X, Y, Z], [0, Y, Z]) : -1; return SIDEX[k] = h < 0 ? null : X * (1 - h);
+    const M = typeof deckMap === 'function' ? deckMap(vt) : null, X = sx + 2; let w = null;
+    if (M) for (const d of [0, -0.7, 0.7]){ const h = M.hit([sd * X, Y + d, Z], [0, Y + d, Z]); if (h >= 0) w = Math.max(w || 0, X * (1 - h)); }
+    return SIDEX[k] = w;
   }
   // a big ship's rail is far over the quay (7-10 m over the water on the ocean fleet's): her fenders are lowered on their lines to the
   // quay's edge and lie against her side there, not half a metre under the rail. Where that is in the boat's frame (q: the rail's point);
@@ -209,7 +212,7 @@
   }
   // the lines from the boat's cleats to the bollards on the quay, sagging when slack; the tide makes them slack or tight
   function drawMooring(BMrel, eye, VP, t){
-    MO.drawn = 0; MO.fy = []; if (!ROPEM) return; const bp = berthNow(); moorTick(bp);
+    MO.drawn = 0; MO.fp = []; if (!ROPEM) return; const bp = berthNow(); moorTick(bp);
     const vt = vtype(), G = GEO(vt), gw = G.gw || 1, sx = G.beam / 2, sd = MO.side || 1, Sp = moorSpots(G, sd), vp = MO.vp;
     // (with the deck crew, each line and fender at the rail before the place of its hand, deckcrew.js moorAt; else the model's measures)
     const crewOn = typeof CREW3D !== 'undefined' && CREW3D.on(), at = key => crewOn ? CREW3D.moorAt(key, sd) : null;
@@ -225,10 +228,10 @@
       // (over the rail first and then down along the side, where the way down is long)
       const O = low ? [sd * Math.max(Math.abs(Rl[0]), Math.abs(H[0])) + sd * 0.2, Rl[1] - 0.1, H[2]] : null, a = O ? clamp(u / 0.3, 0, 1) : u, b = O ? clamp((u - 0.3) / 0.7, 0, 1) : 0, T = O || H;
       const P = [I[0] + (T[0] - I[0]) * a + (H[0] - T[0]) * b, I[1] + (T[1] - I[1]) * a + (H[1] - T[1]) * b, H[2]];
-      MO.fy[k] = P[1]; drawN(FK || FENDM, chain(BMrel, M4.T(P[0], P[1], P[2]))); drawN(ROPEM, chain(BMrel, limbM([P[0], P[1] + ey, P[2]], Rl, 0.012))); }
+      MO.fp[k] = P; drawN(FK || FENDM, chain(BMrel, M4.T(P[0], P[1], P[2]))); drawN(ROPEM, chain(BMrel, limbM([P[0], P[1] + ey, P[2]], Rl, 0.012))); }
     if (coils) for (let i = 0; i < 4; i++) if (MO.lines - i <= 0){ const C = cleat[LINE_CL[i]]; drawCoil(BMrel, i === 3 ? [C[0], C[1], C[2] - 0.38] : C, sd); }
     if (!bp) return;
-    const bl = QB[faceKey(bp.face)]; if (!bl || !bl.length || MO.lines <= 0) return;
+    const bl = bollardsAt(bp.face); if (!bl || !bl.length || MO.lines <= 0) return;
     const X = bp.x * 1000, Z = bp.y * 1000, f = bp.fwd, near = (tx, tz) => bl.reduce((a, q) => Math.hypot(q.x - tx, q.z - tz) < Math.hypot(a.x - tx, a.z - tz) ? q : a, bl[0]);
     const fore = near(X + f.x * (bp.Lb / 2 + 2.5), Z + f.z * (bp.Lb / 2 + 2.5)), aft = near(X - f.x * (bp.Lb / 2 + 2.5), Z - f.z * (bp.Lb / 2 + 2.5));
     const LINES = [['mid', aft], ['bow', fore], ['stern', aft], ['mid', fore]];

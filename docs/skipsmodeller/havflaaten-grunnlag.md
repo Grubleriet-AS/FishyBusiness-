@@ -19,7 +19,7 @@ er uendret, så fart, last, kaiplass og pris er som før.
 |---|---|---|---|---|---|
 | `snokrabbe` | `krabbe50.py` | 148 710 | 27 261 | 2 761 | 124 273 |
 | `autoliner` | `al45.py` | 151 412 | 28 556 | 2 629 | 25 129 |
-| `bunntral` | `tral60.py` | 177 491 | 32 906 | 3 353 | 23 694 |
+| `bunntral` | `tral60.py` | 178 499 | 33 212 | 3 437 | 23 694 |
 | `pelagisk` | `not75.py` | 223 086 | 39 954 | 4 289 | 38 648 |
 | `ringnot38` | `ringnot38.py` | 151 068 | 29 357 | 3 449 | 119 588 |
 
@@ -111,7 +111,8 @@ Nota går ut igjen over valsene på hekken. Fiskepumpa går over siden i kranen 
 | 20 | Første utgave av rad 18 la det enkle utstyret i `lodm`, og kontrollen fant at det flyttet baugtauet og en fender på tråleren opp på brodekket og ga et gulv på taket av mannskapsbåten på snøkrabbebåten | Utstyret er en egen del som bare andres skip får; `havflaaten.test.mjs` ser at dekket er uten det, at ingen vei går mer enn én dekkshøyde rett opp, og at ingen går på taket av flåtene |
 | 21 | På den nye tråleren kom ikke folk fra tråldekket til båtdekket og bakken (bare en leider), så baugtauet og fenderen forut sto midtskips | En trapp fra vinsjerommet opp gjennom skjermdekket ved skottet (`CW` i `tral60.py`), med karm og rekke rundt luka, og som vei i gangkartet: baugtauet går fra x −28,7 forut. Kartet følger bare en trapp når foten står på gulvet den nevner (`deckMap` i `vessel3d.js`; før gikk trappa til brodekket fem meter rett opp fra tråldekket) |
 | 22 | Fenderne på de store skipene hang en halv meter under rekka, 7–10 m over sjøen og langt over kaia | De senkes i linene til kaikanten og ligger mot skutesida der (`fendLow` i `15-env-mooring.js`), og et langt tau legger seg langs sida i stedet for å gå gjennom skroget (`sideX`). Bare der rekka er 3,5 m eller mer over vannet |
-| 23 | I havner lenger enn 40 km fra der 3D-en startet, var det ingen pullerter, ingen fortøyningstau og ingen bunkerspumpe før siden ble lastet på nytt (gjaldt alle båter, fra før) | Utstyret på kaiene lages på nytt når båten har kommet 20 km (`fittingsHere` i `05-quays-breakwaters.js`, 17 ms på byggemaskinen); `moortest` prøver Farsund, Ålesund og Øst-Finnmark |
+| 23 | I havner lenger enn 40 km fra der 3D-en startet, lå båten uten fortøyningstau, og under bunkringen manglet slangen, tallene på pumpa og den som holder pistolen, til siden ble lastet på nytt (alle båter, fra før; pullertene og pumpa selv ligger i havneenhetens modell og sto der) | Kaia og pumpa i havna hun ligger i, slås opp når hun er der (`bollardsAt` i `05-quays-breakwaters.js`, `bunkerHere` i `11-bunker.js`); `moortest` prøver Farsund, Ålesund og Øst-Finnmark |
+| 24 | Kontrollen fant at to av fenderne på kystnotbåten hang inne på dekket ved lavvann: målingen av skutesida gikk inn gjennom en lenseport i skansekledningen | Sida måles i tre høyder og den bredeste gjelder (`sideX`); `moortest` prøver laveste vannstand i døgnet i Øst-Finnmark |
 
 Logoen på tråleren og ringnotsnurperen krysser fortsatt en malt stripe: et jevnt felt der er for lavt til å gi en logo som er stor nok.
 

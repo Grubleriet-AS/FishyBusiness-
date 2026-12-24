@@ -130,7 +130,6 @@
   // a tile's marks built before its bridges came (the vec pack decoded later) are built again when they come, without those on a deck
   VEC.came.push(t => { if (!t.bridges.length || !MKM.has(t.k) || MKB.has(t.k)) return; const old = MKM.get(t.k); if (old) freeMesh(old); camDropTag('mk' + t.k); MKM.delete(t.k); MKV = -1; });
   function marksStatics(){
-    fittingsHere();
     if (STAT && MKS !== MARKS.senja){ const old = MKM.get('senja'); if (old) freeMesh(old); const m = MB(); for (const mk of SEAMARKS.marks) markInto(m, mk, 'mkS', MKS < 0); MKM.set('senja', m.p.length ? m.mesh(mapMid()) : null); MKS = MARKS.senja; }
     if (MKV === MARKS.ver) return; let all = true; const T = MAPD.man ? MAPD.man.tile * 1000 : 50000;
     const Tk = T / 1000, fyrIn = t => typeof FYR !== 'undefined' && FYR ? FYR.filter(f => Math.floor(f[0] / Tk) === t.tx && Math.floor(f[1] / Tk) === t.ty && !inSenja(f[0], f[1])) : [];
@@ -397,26 +396,24 @@
 
 
   // ---------- harbour fittings along the berth faces: tyres hung on chains, a timber fender beam, the yellow edge and bollards ----------
-  // The fittings and the bunker quays are those of the harbours within 40 km of the boat (portHere): built at the 3D view's start and again
-  // when she has come 20 km from where that was. Before 24.12.2026 it was only at the start, so a boat that sailed to a harbour further
-  // off lay at a quay with no bollards, no mooring lines and no bunker pump until the page was loaded again
-  let STATN = null, FITAT = null; const QB = {};
-  function fittingsHere(){
-    if (!STATN || !FITAT || !S || !S.boat || Math.hypot(S.boat.pos.x - FITAT.x, S.boat.pos.y - FITAT.y) < 20) return;
-    freeMesh(STATN); if (BUNKN) freeMesh(BUNKN); buildHarbourFittings(); buildBunkers();
-  }
+  let STATN = null; const QB = {};
   function obox(nb, c, u, n, len, wid, y0, h, k){   // an oriented box: centre c (x, z), length along u, width along n
     const P = (a, b, y) => [c[0] + u[0] * a + n[0] * b, y, c[1] + u[1] * a + n[1] * b], l = len / 2, w = wid / 2, y1 = y0 + h;
     nb.quad(P(-l, w, y0), P(l, w, y0), P(l, w, y1), P(-l, w, y1), k); nb.quad(P(l, -w, y0), P(-l, -w, y0), P(-l, -w, y1), P(l, -w, y1), k);
     nb.quad(P(-l, -w, y1), P(-l, w, y1), P(l, w, y1), P(l, -w, y1), k); nb.quad(P(-l, -w, y0), P(-l, -w, y1), P(-l, w, y1), P(-l, w, y0), k); nb.quad(P(l, w, y0), P(l, w, y1), P(l, -w, y1), P(l, -w, y0), k);
   }
   const faceKey = f => Math.round(f.x) + ',' + Math.round(f.z);
+  // a harbour unit's bollards at a face, from its model's anchors
+  const unitBoll = (f, M) => M.A.bollards.map(q => { const w = unitW(UNITS[f.unit], q[0], q[2]); return {x:w[0], z:w[1], a:(w[0] - f.x) * f.ux + (w[1] - f.z) * f.uz}; });
+  // the bollards at the face she lies at. The harbours within 40 km are found at the 3D view's start (buildHarbourFittings), one further off
+  // when she is there: before 24.12.2026 she had no mooring lines in it until the page was loaded again
+  function bollardsAt(f){ const key = faceKey(f); if (!QB[key] && f.unit){ const M = unitModel(UNITS[f.unit].v); if (M && M.A.bollards) QB[key] = unitBoll(f, M); } return QB[key]; }
   function buildHarbourFittings(){
     const nb = NB(), TYRE = [0.07, 0.07, 0.08, 0.05], CHAIN = [0.55, 0.56, 0.58, 0.6], BOLL = [0.12, 0.13, 0.14, 0.4], WOOD = [0.36, 0.26, 0.18, 0.1], YEL = [0.95, 0.78, 0.1, 0.2];
     const done = new Set();
     for (const pt of PORTS) for (const kind of ['main', 'bunker']) for (const ty of Object.keys(BEAM)){
       if (!portHere(pt)) continue; const bp = berthPose(pt.id, ty, kind); if (!bp) continue; const f = bp.face, key = faceKey(f); if (done.has(key)) continue; done.add(key);
-      if (f.unit){ const M = unitModel(UNITS[f.unit].v); if (M) QB[key] = M.A.bollards.map(q => { const w = unitW(UNITS[f.unit], q[0], q[2]); return {x:w[0], z:w[1], a:(w[0] - f.x) * f.ux + (w[1] - f.z) * f.uz}; }); continue; }
+      if (f.unit){ const M = unitModel(UNITS[f.unit].v); if (M) QB[key] = unitBoll(f, M); continue; }
       const u = [f.ux, f.uz], n = [f.nx, f.nz], a0 = Math.max(-f.hl + 1, bp.a - 30), a1 = Math.min(f.hl - 1, bp.a + 30), am = (a0 + a1) / 2, len = a1 - a0;
       const at = (a, o) => [f.x + u[0] * a + n[0] * o, f.z + u[1] * a + n[1] * o];
       obox(nb, at(am, 0.1), u, n, len, 0.2, QTOP - 1.5, 0.35, WOOD); obox(nb, at(am, 0.1), u, n, len, 0.2, QTOP - 0.55, 0.3, WOOD);
@@ -433,5 +430,5 @@
         bl.push({x:c[0], z:c[1], a});
       }
     }
-    STATN = nb.mesh(mapMid()); FITAT = S && S.boat ? {x:S.boat.pos.x, y:S.boat.pos.y} : {x:0, y:0};
+    STATN = nb.mesh(mapMid());
   }

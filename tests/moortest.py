@@ -40,12 +40,18 @@ async def main():
         GO = """async ([la, lo, t]) => { const b = S.boat, at = P(la, lo); S.mult = 0; b.type = t; applyVessel(); let best = null;
           for (const q of PORTS){ const bp = berthPose(q.id, t); if (!bp || !bp.face) continue; const d = dist(q.p, at); if (!best || d < best.d) best = {d, q}; }
           const q = best.q, was = Math.round(dist(q.p, b.pos)); await mapNeed(q.p, 6); S.plan = null; b.status = 'port'; b.port = q.id; b.pos = {x:q.p.x, y:q.p.y}; b.v = 0; b.berth = 'main'; S.me = null; G3.vesselChanged(); return [q.name, was]; }"""
-        for la, lo, t in ((58.1, 6.8, 'sjark'), (62.47, 6.15, 'bunntral'), (70.37, 31.1, 'sjark')):
-            nm = await pg.evaluate(GO, [la, lo, t]); n = 0
+        # the lowest water of the next day (Vadsø has the greatest range of the three): the fenders are lowered furthest then, to where a
+        # coastal seiner's side has freeing ports, and one that went in through them hung over her deck
+        LOW = "(() => { let b = S.t, l = 9; for (let m = 0; m < 1500; m += 10){ const h = tideH((S.t + m) / 60); if (h < l){ l = h; b = S.t + m; } } S.t = b; return +l.toFixed(2); })()"
+        for la, lo, t in ((58.1, 6.8, 'sjark'), (62.47, 6.15, 'bunntral'), (70.37, 31.1, 'sjark'), (70.07, 29.75, 'ringnot38')):
+            nm = await pg.evaluate(GO, [la, lo, t]); n = 0; low = await pg.evaluate(LOW) if t == 'ringnot38' else None
             for _ in range(20):
-                await pg.wait_for_timeout(1000); m = await pg.evaluate("(() => { const M = G3._debug.MO; return {n:M.drawn, fy:(M.fy || []).map(v => +v.toFixed(1))}; })()"); n = m['n']
+                await pg.wait_for_timeout(1000); m = await pg.evaluate("(() => { const M = G3._debug.MO; return {n:M.drawn, f:(M.fp || []).map(q => [+Math.abs(q[0]).toFixed(1), +q[1].toFixed(1)]), beam:VESSELS[S.boat.type].beam, fuel:!!portById(S.boat.port).fuel, pump:G3._debug.BUNKERS.some(B => B.id === S.boat.port)}; })()"); n = m['n']
                 if n == 4: break
             print(ok(n == 4), 'moored at', nm[0], nm[1], 'km from the last harbour:', n, 'of four lines drawn')
-            if t == 'bunntral': print(ok(len(m['fy']) == 3 and max(m['fy']) < 3.2), "the trawler's fenders hang at the quay's edge and not up under her rail", m['fy'])
+            print(ok(m['pump'] or not m['fuel']), 'the pump there is found (hose, meter and whoever holds the nozzle); fuel sold there:', m['fuel'])
+            if t == 'bunntral': print(ok(len(m['f']) == 3 and max(f[1] for f in m['f']) < 3.2), "the trawler's fenders hang at the quay's edge and not up under her rail", m['f'])
+            # (the two after ones: her side is straight there, the first is where the bow narrows)
+            if t == 'ringnot38': print(ok(len(m['f']) == 3 and min(f[0] for f in m['f'][1:]) > m['beam'] / 2 - 0.3), 'at low water', low, "the seiner's fenders are outside her side and not in on her deck", m['f'], m['beam'])
         print('errors:', errs[:4]); await b.close()
 asyncio.run(main())

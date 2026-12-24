@@ -55,9 +55,12 @@ export default function (t){
     // but on your own deck they are no floor and no wall: the middle model is also what the crew's deck is worked out from (deckMap), and
     // with them in it the trawler was moored from the bridge deck and the crab boat's rescue boat had a floor on her roof
     const mid = vesselModel(k).o.p, own = glbLoad(k).parts.lodm.p; t.ok(mid.length === own.length && Q.length > mid.length, `${k}: dekket mannskapet går på, er uten det enkle redningsutstyret`, [own.length, mid.length, Q.length].map(v => v / 9));
-    const D = deckMap(k), opp = D.links.map(([a, b]) => Math.abs(D.h[a] - D.h[b])), tak = (KT.mob ? [KT.mob] : []).concat(KT.raft || []).filter(q => { const f = D.floorAt(q[0], q[2]); return f > q[1] + 0.5 && f < q[1] + 2.2; });
+    const D = deckMap(k), opp = D.links.map(([a, b, dy]) => Math.max(Math.abs(D.h[a] - D.h[b]), Math.abs(dy))), tak = (KT.mob ? [KT.mob] : []).concat(KT.raft || []).filter(q => { const f = D.floorAt(q[0], q[2]); return f > q[1] + 0.5 && f < q[1] + 2.2; });
     t.ok(!opp.some(v => v > 3.2), `${k}: ingen vei på dekk går mer enn én dekkshøyde rett opp`, opp.map(v => +v.toFixed(2)).filter(v => v > 3.2));
     t.eq(tak, [], `${k}: ingen går på taket av flåtene eller mannskapsbåten`);
+    // a stair counts only where the map's floor at its foot is the one it names (vessel3d.js deckMap): with the trawler's stair to the
+    // bridge deck reckoned from the trawl deck under it, the strip along the after wall of her house was no floor
+    if (k === 'bunntral') t.ok(D.floorAt(0.1, -2.5) > 8, `${k}: dekket går helt inn til akterveggen på huset`, D.floorAt(0.1, -2.5));
     // the bow line is made fast forward, so there is a way from the work deck to the foredeck. (The autoliner's decks are closed: all her
     // lines go out through the hauling port, docs/planer/koen.md step 121)
     let fram = 9; for (let q = 0; q < D.nx * D.nz; q++) if (D.ok(q)) fram = Math.min(fram, D.at(q)[2]);

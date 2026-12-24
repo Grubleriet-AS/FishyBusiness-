@@ -5291,7 +5291,7 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 417 `stonesOf(list, build)`
   - 422 `drawStones(list, TM, eye)`
 
-## `src/js/view3d/05-quays-breakwaters.js` (438 linjer)
+## `src/js/view3d/05-quays-breakwaters.js` (435 linjer)
 
 ---------- villages and quays ----------
 
@@ -5307,24 +5307,24 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 79 `topInto(m, x, y, z, s, kind)`
   - 93 `markInto(m, mk, tag, solid = true)`
   - 132 `marksStatics()`
-  - 144 `buildStatics()`
-  - 182 `pierInto(m, q, tag)`
-  - 203 `pierPiles(m, q)`
-  - 211 `fitAdd(tag, f)`
-  - 212 `fitDrop(tag)`
-  - 213 `drawFits(eye, VP)`
-  - 225 `seaOff(cx, cz, nx, nz, L, ax, az)`
-  - 228 `quayFit(m, x, z, ax, az, nx, nz, L)`
-  - 243 `slabInto(m, pts, tag, cut)`
-  - 262 `bridgeInto(m, br, tag)`
-- **303** breakwaters (the user's wish 03.10.2026: they shelter the boats at the quays, and should look it)
-  - 311 `rockInto(m, x, y, z, sx, sy, sz, seed, k)`
-  - 326 `moundTop(x, z)`
-  - 335 `moundInto(m, pts, seed, unit, tag, sm)`
-- **399** harbour fittings along the berth faces: tyres hung on chains, a timber fender beam, the yellow edge and bollards
-  - 404 `fittingsHere()`
-  - 408 `obox(nb, c, u, n, len, wid, y0, h, k)`
-  - 414 `buildHarbourFittings()`
+  - 143 `buildStatics()`
+  - 181 `pierInto(m, q, tag)`
+  - 202 `pierPiles(m, q)`
+  - 210 `fitAdd(tag, f)`
+  - 211 `fitDrop(tag)`
+  - 212 `drawFits(eye, VP)`
+  - 224 `seaOff(cx, cz, nx, nz, L, ax, az)`
+  - 227 `quayFit(m, x, z, ax, az, nx, nz, L)`
+  - 242 `slabInto(m, pts, tag, cut)`
+  - 261 `bridgeInto(m, br, tag)`
+- **302** breakwaters (the user's wish 03.10.2026: they shelter the boats at the quays, and should look it)
+  - 310 `rockInto(m, x, y, z, sx, sy, sz, seed, k)`
+  - 325 `moundTop(x, z)`
+  - 334 `moundInto(m, pts, seed, unit, tag, sm)`
+- **398** harbour fittings along the berth faces: tyres hung on chains, a timber fender beam, the yellow edge and bollards
+  - 400 `obox(nb, c, u, n, len, wid, y0, h, k)`
+  - 410 `bollardsAt(f)`
+  - 411 `buildHarbourFittings()`
 
 ## `src/js/view3d/06-buildings-lights.js` (449 linjer)
 
@@ -5579,14 +5579,16 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 758 `snoSort(BMrel, u, s, g, TS, TB, TW, TL, hole, dch, dOut, TUB, ST, k0…)`
   - 774 `drawGearOp(BMrel, eye, VP, t)`
 
-## `src/js/view3d/11-bunker.js` (65 linjer)
+## `src/js/view3d/11-bunker.js` (78 linjer)
 
 ---------- bunker quays: a tank in its bund, the pump with its meter and hose reel, the sign; someone from the boat holds the nozzle ----------
 
 - **1** bunker quays: a tank in its bund, the pump with its meter and hose reel, the sign; someone from the boat holds the nozzle
   - 3 `buildBunkers()`
-  - 31 `nearestBunker(eye)`
-  - 32 `drawBunker(B, eye, VP, T, BMrel)`
+  - 9 `addBunker(pt, nb)`
+  - 37 `bunkerHere()`
+  - 44 `nearestBunker(eye)`
+  - 45 `drawBunker(B, eye, VP, T, BMrel)`
 
 ## `src/js/view3d/12-skiff.js` (502 linjer)
 
@@ -5771,7 +5773,7 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 226 `fftBind(u, eye)`
   - 260 `seaShared(u, t)`
 
-## `src/js/view3d/15-env-mooring.js` (250 linjer)
+## `src/js/view3d/15-env-mooring.js` (253 linjer)
 
 ---------- environment ----------
 
@@ -5791,9 +5793,9 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 155 `moorView(bp)`
   - 165 `moorTick(bp)`
   - 191 `drawCoil(BMrel, P, sd)`
-  - 198 `sideX(vt, sx, sd, y, z)`
-  - 206 `fendLow(vt, q, sx, sd)`
-  - 211 `drawMooring(BMrel, eye, VP, t)`
+  - 199 `sideX(vt, sx, sd, y, z)`
+  - 209 `fendLow(vt, q, sx, sd)`
+  - 214 `drawMooring(BMrel, eye, VP, t)`
 
 ## `src/js/view3d/16-motion.js` (330 linjer)
 
