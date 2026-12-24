@@ -261,7 +261,9 @@
     try {
       if (glP) await glP.catch(() => {});   // the letter's prep, still under way
       if (failed) return false;
-      if (glErr){ const e = glErr; glErr = null; throw e; }
+      // (no context at all in the letter's prep, gl null, is asked for again here: the browser gives none while its GPU process starts
+      // again, and that one no turned the 3D view off for the whole session; klynge:dbbf31ef, tests/glsenere.py)
+      if (glErr){ const e = glErr; glErr = null; if (gl) throw e; }
       if (!GLOK) await glRun(false);
       lap('gl');
       if (GL2) try { if (localStorage.getItem(GL1_KEY) === GL1_VER + ':1') localStorage.removeItem(GL1_KEY); } catch (e){}   // (the shaders came through on WebGL 2: the strike is gone)
