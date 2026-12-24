@@ -278,7 +278,6 @@ def small_gear(A):
     hoses(A, [(22.2, 0.6, zu_(22)), (21.6, 0.2, zu_(21.6)), (20.6, 0.3, zu_(20.6))], n=4); hoses(A, [(26.6, -3.2, zu_(26.6)), (26.4, -2.2, zu_(26.4)), (26.9, -1.9, zu_(26.9)), (27.35, -1.9, zu_(27))], n=4)
     # the ring bar on the bin's starboard wall, where the purse rings are threaded in order before the next set
     P = [V((x, -(hb(x, 9.5) - 0.42), 9.35)) for x in (0.9, 5.3)]; acyl(A, P[0], P[1], 0.04, lambda q: C['bright'], seg=10); [beam(A, P[0].lerp(P[1], t), V((P[0].lerp(P[1], t).x, -(hb(P[0].lerp(P[1], t).x, 9.5) - 0.10), 9.35)), 0.06, 0.08, C['galv']) for t in (0.0, 0.5, 1.0)]
-    for k in range(3): lathe(A, (0.75 + 0.62 * k, 3.35 + 0.12 * k, z_sh(1.0) + 0.42), (0, 0, 1), [(-0.40, 0.0), (-0.29, 0.23), (-0.09, 0.36), (0.09, 0.36), (0.29, 0.23), (0.40, 0.05), (0.50, 0.05), (0.50, 0.0)], C['orange' if k % 2 == 0 else 'yellow'], 18, caps=False)
     [acyl(A, (13.6, HY + 0.10 + 0.05 * k, 9.55 + 0.12 * k), (17.6, HY + 0.10 + 0.05 * k, 9.55 + 0.12 * k), 0.018, lambda q: C['wood'], seg=7) for k in range(2)]
 zu_ = lambda x: z_dk(x) + 0.03
 
@@ -378,6 +377,10 @@ def anchors():
             'doors':[door(12.75, -HY - 0.03, z_sh(12.75), 12.75, -HY + 1.0, 'mess', 'aft'), door(11.97, WY + 0.03, HZ, 11.97, WY - 1.0, 'helm', 'aft', 0.7), door(13.90, -WY - 0.03, HZ, 13.90, -WY + 1.0, 'helm', 'aft', 0.7), door(13.0, HY + 0.03, z_dk(13), 13.0, HY - 1.0, 'mess', 'aft'), door(HX - 0.03, -2.2, z_dk(HX), HX + 1.0, -2.2, 'mess', 'port'), door(HX1 + 0.03, 2.35, z_dk(HX1), HX1 - 1.0, 2.35, 'cabin', 'port'),
                      door(9.2, -HY - 0.03, z_sh(9.2), 9.2, -HY + 1.0, 'casing', 'aft', 0.8, 1.55), door(FC - 0.03, -2.92, z_sh(FC), FC + 1.0, -2.92, 'casing', 'port', 0.8, 1.55)],
             'names':[strip(G, H, 1, 30.5, 34.2, 8.28, 8.98), strip(G, H, -1, 30.5, 34.2, 8.28, 8.98), across(G, XA - 0.03, 2.4, -2.4, 8.1, 9.0), strip(G, H, 1, 2.2, 5.6, 8.0, 8.72), strip(G, H, -1, 2.2, 5.6, 8.1, 8.9), [[G(xf(y), y, WS - 0.55) for y in ys], [G(xf(y), y, WS - 0.15) for y in ys]]],
+            # the name on the brim over the front windows; the gutting bench and the bleeding tub in the well to starboard, clear of the net
+            # winch, the strainer box and the bollards
+            'nameHouse':brim_name(G, WX0, WX1, WY, WH, 1.75, 3.2, (0.30, 0.25), (0.64, 0.30), 0.20),
+            'work':{'table':G(21.225, -1.7, zg), 'tub':G(23.275, -3.7, zg)},
             'deck':{'y':round(zg - WL, 3), 'z':round(-(22.6 - XM), 3)}, 'gw':round(zg + 0.35 - WL, 3), 'stern':round(XM - XA, 3), 'bow':round(-(XF - XM), 3), 'side':HB, 'beam':9.5, 'pl':20.0, 'rl':4.2, 'open':True, 'hand':False,
             'pole':G(0.3, -3.9, 9.95), 'hauler':G(PB[0], PB[1], PB[2] - 1.3), 'filler':G(24.6, -4.35, z_sh(24.6) + 0.5), 'exhaust':G(4.2, 3.75, 13.75),
             'stairs':[{'from':G(23.85, -1.05, z_sh(23.85)), 'to':G(FC + 0.45, -1.05, z_dk(FC))}, {'from':G(8.1, -0.42, z_dk(8.1)), 'to':G(10.60, -0.42, HZ)}],

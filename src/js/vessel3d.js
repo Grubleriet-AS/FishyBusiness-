@@ -354,33 +354,33 @@ const SPEC3D = {
       ['raft', {x:-1.8, z:6.4, on:'block'}], ['hauler', {z:0.5, kind:'garn'}], ['gallows', {z:8.6, h:3.4, col:VC.yellow}], ['tubs', {z:-2.0, n:4}], ['fenders', {at:[0.3, 0.55, 0.72]}]],
     work:{z:-1.8}, crew:[[1.8, -1.2, -1.6], [-1.8, -2.6, 1.6], [0.6, -3.6, 3.14], [-0.6, -0.4, 0], [2.4, 0.5, -1.57]]},
   // the ocean fleet: high bow, bulb, superstructure decks forward and working deck aft
-  snokrabbe:{hull:{form:'round', F:3.3, fr:2.2, ar:0.4, rake:3.4, srake:0, tw:0.84, smax:0.45, entry:2.4, run:1.4, Tc:5.6, n:3.2, flare:0.05, flareFwd:0.06, bulb:1.6, bulH:1.2, trise:0.4, NS:52, railR:0.08,
+  snokrabbe:{npc:false, hull:{form:'round', F:3.3, fr:2.2, ar:0.4, rake:3.4, srake:0, tw:0.84, smax:0.45, entry:2.4, run:1.4, Tc:5.6, n:3.2, flare:0.05, flareFwd:0.06, bulb:1.6, bulH:1.2, trise:0.4, NS:52, railR:0.08,
       col:{hull:VC.blue, stripe:VC.white, bottom:VC.afRed, boot:VC.white, deck:VC.deckRed, inner:VC.inner, rail:VC.white}, stripeW:0.35},
     parts:[['block', {zf:-19, za:-8, w:9.6, h:2.6, nwin:3, nside:5, col:VC.white, roof:VC.deck}], ['house', {zf:-17.6, za:-11, w:8.2, h:2.6, rake:-0.35, sill:1.15, nwin:6, nside:3, on:'block', col:VC.white, roof:VC.white, frame:VC.black, aftWin:true}],
       ['mast', {z:-12, h:5, radar:'open', radarL:3.2, r:0.12, span:1.6, on:'house'}], ['funnel', {z:-8.8, w:1.6, l:2.2, h:3.4, col:VC.blue, on:'block'}], ['raft', {x:-3.6, z:-9.5, on:'block'}], ['raft', {x:3.6, z:-9.5, on:'block'}],
       ['crane', {z:-4, x:2.5, h:4, reach:9, dz:4}], ['pots', {z:2, rows:4, cols:5, lay:3, col:[0.15, 0.25, 0.32, 0.15]}], ['pots', {z:9, rows:4, cols:5, lay:3, col:[0.15, 0.25, 0.32, 0.15]}], ['port', {z:-3, l:2.4, h:1.6}], ['rails', {s0:0, s1:0.08, h:1}]],
     work:{z:6}, crew:[[3, 5, -1.6], [-3, 7, 1.6], [1, 12, 3.14], [-1, 3, 0]]},
-  autoliner:{hull:{form:'round', F:3.1, fr:2.0, ar:0.3, rake:3.2, srake:0, tw:0.86, smax:0.45, entry:2.4, run:1.3, Tc:5.6, n:3.0, flare:0.05, flareFwd:0.06, bulb:1.5, bulH:1.2, trise:0.4, NS:52, railR:0.08,
+  autoliner:{npc:false, hull:{form:'round', F:3.1, fr:2.0, ar:0.3, rake:3.2, srake:0, tw:0.86, smax:0.45, entry:2.4, run:1.3, Tc:5.6, n:3.0, flare:0.05, flareFwd:0.06, bulb:1.5, bulH:1.2, trise:0.4, NS:52, railR:0.08,
       col:{hull:VC.blue, stripe:VC.white, bottom:VC.afRed, boot:VC.white, deck:VC.deck, inner:VC.inner, rail:VC.white}, stripeW:0.3},
     parts:[['shelter', {zf:-19, za:17}], ['port', {z:-12, l:2.2, h:1.7}], ['block', {zf:-17, za:-8, w:9, h:2.5, nwin:3, nside:4, on:'block', col:VC.white, roof:VC.deck}],
       ['house', {zf:-16, za:-10.5, w:7.6, h:2.5, rake:-0.35, sill:1.1, nwin:6, nside:3, on:'block', col:VC.white, roof:VC.white, frame:VC.black, aftWin:true}], ['mast', {z:-11.5, h:5, radar:'open', radarL:3, r:0.12, span:1.5, on:'house'}],
       ['funnel', {z:-7, w:1.4, l:2.0, h:3.2, col:VC.blue, on:'block'}], ['raft', {x:-3.4, z:-6, on:'block'}], ['raft', {x:3.4, z:-6, on:'block'}], ['crane', {z:4, x:-2.8, h:2, reach:6, on:'block'}], ['rails', {s0:0, s1:0.06, h:1}]],
     work:{z:19}, crew:[[3, 19.5, -1.6], [-3, 20.5, 1.6], [3.6, -12, -1.57]]},
-  bunntral:{hull:{form:'round', F:3.6, fr:2.4, ar:0.7, rake:4, srake:0, tw:0.9, smax:0.45, entry:2.5, run:1.2, Tc:6.2, n:3.4, flare:0.05, flareFwd:0.06, bulb:2.0, bulH:1.3, trise:0.45, NS:56, railR:0.09,
+  bunntral:{npc:false, hull:{form:'round', F:3.6, fr:2.4, ar:0.7, rake:4, srake:0, tw:0.9, smax:0.45, entry:2.5, run:1.2, Tc:6.2, n:3.4, flare:0.05, flareFwd:0.06, bulb:2.0, bulH:1.3, trise:0.45, NS:56, railR:0.09,
       col:{hull:VC.navy, stripe:VC.white, bottom:VC.afRed, boot:VC.white, deck:VC.deckRed, inner:VC.inner, rail:VC.white}, stripeW:0.4},
     parts:[['shelter', {zf:-27, za:8}], ['block', {zf:-25, za:-12, w:12.4, h:2.7, nwin:3, nside:6, on:'block', col:VC.white, roof:VC.deck}],
       ['house', {zf:-23.5, za:-15.5, w:10.4, h:2.8, rake:-0.4, sill:1.15, nwin:7, nside:3, on:'block', col:VC.white, roof:VC.white, frame:VC.black, aftWin:true}], ['mast', {z:-17, h:6, radar:'open', radarL:3.6, r:0.14, span:2, on:'house'}],
       ['funnel', {z:-10.5, w:2.2, l:3.2, h:4.2, col:VC.navy, on:'block'}], ['raft', {x:-5, z:-12, on:'block'}], ['raft', {x:5, z:-12, on:'block'}], ['drum', {z:14, r:1.1, wf:0.5}], ['drum', {z:19, r:0.9, wf:0.5, col:VC.dark}],
       ['ramp', {l:9, w:4.4}], ['gantry', {z:27, h:8, col:VC.yellow}], ['doors', {z:25.5}], ['crane', {z:9, x:4.5, h:3, reach:8}], ['rails', {s0:0.8, s1:0.97, h:1}]],
     work:{z:16}, crew:[[4, 15, -1.6], [-4, 17, 1.6], [2, 22, 3.14], [-2, 12, 0]]},
-  pelagisk:{hull:{form:'round', F:4.0, fr:2.6, ar:0.5, rake:4.5, srake:0, tw:0.9, smax:0.45, entry:2.6, run:1.2, Tc:7.2, n:3.4, flare:0.05, flareFwd:0.06, bulb:2.4, bulH:1.3, trise:0.45, NS:58, railR:0.1,
+  pelagisk:{npc:false, hull:{form:'round', F:4.0, fr:2.6, ar:0.5, rake:4.5, srake:0, tw:0.9, smax:0.45, entry:2.6, run:1.2, Tc:7.2, n:3.4, flare:0.05, flareFwd:0.06, bulb:2.4, bulH:1.3, trise:0.45, NS:58, railR:0.1,
       col:{hull:VC.green, stripe:VC.white, bottom:VC.afRed, boot:VC.white, deck:VC.deck, inner:VC.inner, rail:VC.white}, stripeW:0.45},
     parts:[['block', {zf:-34, za:-17, w:14, h:2.8, nwin:4, nside:6, col:VC.white, roof:VC.deck}], ['house', {zf:-32, za:-21, w:12, h:2.8, rake:-0.4, sill:1.15, nwin:7, nside:4, on:'block', col:VC.white, roof:VC.white, frame:VC.black, aftWin:true}],
       ['mast', {z:-22.5, h:6.5, radar:'open', radarL:4, r:0.15, span:2.2, on:'house'}], ['funnel', {z:-15.5, w:2.4, l:3.4, h:4.6, col:VC.green, on:'block'}], ['raft', {x:-5.6, z:-18, on:'block'}], ['raft', {x:5.6, z:-18, on:'block'}],
       ['pblock', {z:6, h:9, l:4}], ['netbin', {z:24, l:18, h:2.2}], ['drum', {z:12, r:1.3, wf:0.5}], ['gantry', {z:35, h:9, col:VC.yellow}], ['crane', {z:-6, x:5, h:3, reach:9}], ['rails', {s0:0.84, s1:0.97, h:1}]],
     work:{z:12}, crew:[[4.5, 10, -1.6], [-4.5, 14, 1.6], [2, 18, 3.14]]},
   // the pilot boat (tools/boats/ringnot38.py): the detailed GLB is what the game draws; this is the parametric stand-in should the GLB be missing
-  ringnot38:{hull:{form:'round', F:3.9, fr:2.4, ar:0.5, rake:3.8, srake:0, tw:0.9, smax:0.45, entry:2.6, run:1.2, Tc:3.85, n:3.4, flare:0.05, flareFwd:0.06, bulb:1.9, bulH:1.0, trise:0.4, NS:52, railR:0.08,
+  ringnot38:{npc:false, hull:{form:'round', F:3.9, fr:2.4, ar:0.5, rake:3.8, srake:0, tw:0.9, smax:0.45, entry:2.6, run:1.2, Tc:3.85, n:3.4, flare:0.05, flareFwd:0.06, bulb:1.9, bulH:1.0, trise:0.4, NS:52, railR:0.08,
       col:{hull:VC.blue, stripe:VC.white, bottom:VC.afRed, boot:VC.white, deck:VC.deck, inner:VC.inner, rail:VC.white}, stripeW:0.33},
     parts:[['block', {zf:-9, za:-0.5, w:8.4, h:2.0, nwin:4, nside:4, col:VC.white, roof:VC.deck}], ['house', {zf:-7.5, za:-1.5, w:7.8, h:2.1, rake:-0.3, sill:0.9, nwin:8, nside:4, on:'block', col:VC.white, roof:VC.white, frame:VC.black, aftWin:true}],
       ['mast', {z:-5.5, h:5.5, radar:'open', radarL:4.4, r:0.12, span:1.8, on:'house'}], ['funnel', {z:14, w:1.5, l:2.9, h:2.3, col:VC.blue, on:'block'}], ['raft', {x:3.5, z:9.5, on:'block'}],
@@ -926,6 +926,9 @@ const LOGOSTRIP = {};
 function logoStrips(type){
   if (type in LOGOSTRIP) return LOGOSTRIP[type];
   const V = VESSELS[type] || {len:10}, h = Math.min(1.6, 0.06 * V.len + 0.3);
+  // (a model that says where the logo stands, geo.logos: [starboard, port] as below. The snow crab boat's side has a bare place only between
+  // her two rubbing strakes, 24.12.2026)
+  { const own = vesselModel(type) && vesselModel(type).geo.logos; if (own) return LOGOSTRIP[type] = own; }
   const st = sideStrip(type, 0.5, h, 1) || sideStrip(type, 0.42, h, 1); if (!vesselModel(type) || st && !glbHas(type)) return LOGOSTRIP[type] = st;
   const box = s => { const P = s[0].concat(s[1]), z = P.map(p => p[2]), y = P.map(p => p[1]); return [Math.min(...z), Math.max(...z), Math.min(...y), Math.max(...y)]; };
   const others = [nameStrips(type), markStrips(type), callStrips(type)].filter(Boolean).flat().map(box);

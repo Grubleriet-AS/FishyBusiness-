@@ -750,19 +750,20 @@
     return b.p.length ? upA(b) : null;
   }
   function boyeQ(){ if (!('q' in BOYEQ)){ const X = kitX('safe'), mk = st => st && st.length > 1 ? texStrip(st.map(p => p[0]), st.map(p => p[1])) : null; BOYEQ.q = [mk(X.boye_strip_top), mk(X.boye_strip_bot)]; } return BOYEQ.q; }
-  function drawSafety(BMrel, G, VP, t){
-    const K = G.kit; if (!K) return; const V = VESSELS[vtype()], L = V && V.lsa, X = kitX('safe'), b = S.boat, eq = S.equip || {};
+  // nt: the type of another's ship (the ocean fleet near by, view3d/20-trawl-seine.js): her rafts, buoys and rescue boat only, not counted
+  function drawSafety(BMrel, G, VP, t, nt){
+    const K = G.kit; if (!K) return; const V = VESSELS[nt || vtype()], L = V && V.lsa, N = nt ? {} : KST, X = kitX('safe'), b = S.boat, eq = S.equip || {};
     // the raft in its cradle with the hydrostatic release, the smallest size for everyone aboard (§ 38)
     if (L && L.rafts && K.raft){ const z = RAFTSZ(L.cap), R = kit('safe', 'flate' + z), C = kit('safe', 'vugge' + z), fa = (X.flate_at || {})[z] || [0, 0.07, 0];
-      for (const q of K.raft.slice(0, L.rafts)){ const M = chain(BMrel, M4.T(q[0], q[1], q[2]), M4.RY(q[3] || 0)); if (C) drawN(C, M); if (R){ drawN(R, chain(M, M4.T(fa[0], fa[1], fa[2]))); KST.raft++; } } }
+      for (const q of K.raft.slice(0, L.rafts)){ const M = chain(BMrel, M4.T(q[0], q[1], q[2]), M4.RY(q[3] || 0)); if (C) drawN(C, M); if (R){ drawN(R, chain(M, M4.T(fa[0], fa[1], fa[2]))); N.raft++; } } }
     // the buoys on their brackets, the first with the light and the line (§ 43: half with a light, one or two with 30 m of line); from 15 m
     // the first one or two with the MOB light with smoke on its bracket beside the holder instead of the buoy light (§ 7-10, Ø11.5: the
     // smoke canister's line runs to the buoy's grab line; sikker.py mobroyk_holder is the holder's place from the canister's)
     const BM = [];
     if (L && K.buoys){ const H = kit('safe', 'boyeholder'), B = kit('safe', 'livboye'), LT = kit('safe', 'boyelys'), LN = kit('safe', 'boyeline'), MR = kit('safe', 'mobroyk'), at = X.boye_at || [0, -0.3, 0.05], mh = X.mobroyk_holder || [-0.55, -0.15, 0];
       K.buoys.slice(0, L.buoys).forEach((q, i) => { const M = chain(BMrel, M4.T(q[0], q[1], q[2]), M4.RY(q[3] || 0)), MB = chain(M, M4.T(at[0], at[1], at[2]));
-        if (H) drawN(H, M); if (B){ drawN(B, MB); BM.push(MB); KST.buoys++; }
-        if (MR && i < (L.smoke || 0)){ drawN(MR, chain(M, M4.T(-mh[0], -mh[1], -mh[2]))); KST.smoke++; } else if (LT && i < L.lights) drawN(LT, chain(M, M4.T(0.42, 0.04, 0)));
+        if (H) drawN(H, M); if (B){ drawN(B, MB); BM.push(MB); N.buoys++; }
+        if (MR && i < (L.smoke || 0)){ drawN(MR, chain(M, M4.T(-mh[0], -mh[1], -mh[2]))); N.smoke++; } else if (LT && i < L.lights) drawN(LT, chain(M, M4.T(0.42, 0.04, 0)));
         if (LN && i < L.lines) drawN(LN, chain(M, M4.T(-0.44, 0, 0))); }); }
     // the rescue boat from 45 m (§ 7-5; tools/deck/mob.py, Ø11.5) at kit.mob [x, y, z, ry, s] (the cradle's base on deck): the boat in its
     // cradle under its cover with the lashings and the sling, and the davit beside her with the arm stowed over her and the hook in the
@@ -777,7 +778,8 @@
       const MA = dz ? chain(MD, M4.RY(Math.atan2(-dz * s, XM.reach || 1.75))) : MD, DV = kit('mob', 'mob_davit'), AR = kit('mob', 'mob_arm');
       if (DV){ drawN(DV, MD); n++; } if (AR){ drawN(AR, MA); n++; }
       const ha = XM.hook_at || [-1.75, 3.174, 0], hd = XM.head_at || [-1.75, 3.474, 0], HK = kit('mob', 'mob_hook'), FL = kit('mob', 'mob_fall');
-      if (HK) drawN(HK, chain(MA, M4.T(ha[0], ha[1], ha[2]))); if (FL) drawN(FL, limbM(xf(MA, hd), xf(MA, ha), 1)); KST.mob = n; }
+      if (HK) drawN(HK, chain(MA, M4.T(ha[0], ha[1], ha[2]))); if (FL) drawN(FL, limbM(xf(MA, hd), xf(MA, ha), 1)); N.mob = n; }
+    if (nt) return;
     // the ladder aft where the model lacks it or it is too short for § 63 (vessel3d.js LADDERS): stainless tube, built once a type
     if (K.ladder){ const m = LADM[vtype()] || (LADM[vtype()] = ladderMesh(K.ladder)); if (m){ drawN(m, BMrel); KST.ladder = K.ladder.length; } }
     // the radar that is bought: a dome on the roof or in the mast, or the open array on the mast that turns at 24 rpm while she is out

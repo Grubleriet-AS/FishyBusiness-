@@ -32,7 +32,8 @@ WX0, WX1, WY, WF, WS, WH = 31.4, 45.4, 5.35, HZ, 18.70, 20.00
 FC = 55.6                                       # the forecastle's after bulkhead
 DP = 2.30; DR = (14.4, D2 + 2.12); DU = (18.3, D2 + 3.62)       # the net drums: their middle to port, the lower's and the upper's axis (x, z)
 WN = (24.5, 5.45, D2 + 1.32)                    # the trawl winches
-GX, GY, GZ = XA - 0.62, 5.45, 18.30             # where the doors hang
+GX, GY, GZ = XA - 0.62, 5.45, 17.95             # where the doors hang, so the warp passes under the gantry's beam
+GL = 6.30                                       # the gantry's legs, outboard of the warps
 BN = (4.5, 12.4, -7.05, -0.95); BH = 1.25       # the net bin: x, y, its walls' height
 CRN = (16.3, -6.35); PB = (11.6, -5.0, 21.2)    # the net crane's foot, its power block
 PU = (20.4, -7.95, D2 + 2.75)                   # the purse gallows' blocks
@@ -114,13 +115,13 @@ def stern():
         W = Wall(A, None, (CX, min(yi, yf)), (CX, max(yi, yf))); W.door(W.u(y=sg * 5.5), D2, hinge=-sg); W.lamp(W.u(y=sg * 6.55), D2 + 2.35); ladder(A, CX, sg * 6.95, D2, CZ, (1, 0, 0)); W.jbox(W.u(y=sg * 4.78), D2 + 1.4)
         e = 0.07; rail(A, [(CX - e, sg * 6.65, CZ), (CX - e, yi + sg * e, CZ), (XA + 0.9, yi + sg * e, CZ)], h=1.05); rail(A, [(x_, sg * (hb(x_, CZ) - 0.09), CZ) for x_ in frange(CX - e, XA + 0.35, 1.1)], h=1.05)
         # the gantry's leg on the casing, heavy and rounded, with a ladder up to the beam; the gallows' arm out over the stern
-        gx = 0.55; loft(A, [octa(gx + 0.25, sg * 5.45, CZ - 0.02, 0.95, 0.62, 0.22), octa(gx - 0.35, sg * 5.45, 18.6, 0.72, 0.56, 0.2)], M, cap1=False)
-        if fine(): F.ladder(A, (gx + 1.22, sg * 5.45, CZ + 0.1), (gx + 0.40, sg * 5.45, 18.6), 0.40, C['galv'], side=(0, 1, 0), away=(1, 0, 0))
+        gx = 0.55; loft(A, [octa(gx + 0.25, sg * GL, CZ - 0.02, 0.95, 0.62, 0.22), octa(gx - 0.35, sg * GL, 18.6, 0.72, 0.56, 0.2)], M, cap1=False)
+        if fine(): F.ladder(A, (gx + 1.22, sg * GL, CZ + 0.1), (gx + 0.40, sg * GL, 18.6), 0.40, C['galv'], side=(0, 1, 0), away=(1, 0, 0))
         for d in (-0.62, 0.62): box_beam(A, (gx - 0.7, sg * GY + d, 19.35), (GX - 0.05, sg * GY + d, 19.75), (0.30, 0.62), (0.22, 0.34), M)
         acyl(A, (GX, sg * GY - 0.74, 19.72), (GX, sg * GY + 0.74, 19.72), 0.09, lambda q: C['steel'], seg=seg(12)); block(A, (GX, sg * GY, GZ + 0.75), 0.42, (0, 0, -1), (0, 1, 0), 0.26, 'yellow'); acyl(A, (GX, sg * GY, GZ + 1.2), (GX, sg * GY, 19.66), 0.05, lambda z: C['steel'], seg=8)
         for y in (GY - 0.72, GY + 0.72): beam(A, (XA - 0.07, sg * y, CZ - 1.6), (XA - 0.07, sg * y, CZ - 0.1), 0.18, 0.12, C['rubber'], up=(1, 0, 0))
         flood(A, (gx - 0.9, sg * 6.4, 18.55), (-1, sg * 0.2, -0.9), 1.4); flood(A, (gx + 0.62, sg * 3.2, 18.55), (1, 0, -0.8), 1.4); flood(A, (gx + 0.62, sg * 6.2, 18.55), (1, 0, -0.8), 1.4)
-        bollard(A, 1.9, sg * 6.6, CZ)
+        bollard(A, 2.5, sg * 5.15, CZ)
     # the beam across: deep, its ends rounded off, a walk with a rail on its top, the lifting blocks for the codend under it
     B = lambda y, h, w_: [(0.18 + a * w_, y, 19.25 + b * h) for a, b in ((-0.72, -0.5), (0.72, -0.5), (0.95, -0.22), (0.95, 0.30), (0.75, 0.5), (-0.75, 0.5), (-0.95, 0.30), (-0.95, -0.22))]
     loft(A, [B(-7.15, 0.55, 0.62), B(-6.75, 1.05, 0.85), B(-5.6, 1.45, 1.0), B(5.6, 1.45, 1.0), B(6.75, 1.05, 0.85), B(7.15, 0.55, 0.62)], M, cap0=True, cut=1.4)
@@ -233,7 +234,7 @@ def fore_gear(A):
 
 def small_gear(A):
     """what the hands use on the fishing deck: the fire main, the control stands by the winches and the crane, the lashing eyes, the tanks' air
-    pipes, bollards with their lines, the purse rings' bar, the brailer's pole, the bobbins and the spare floats"""
+    pipes, bollards with their lines, the purse rings' bar, the brailer's pole"""
     if not fine(): return
     flat = lambda x: D2
     for sg in (1, -1):
@@ -244,9 +245,8 @@ def small_gear(A):
         panel(A, (22.6, sg * 3.15 + (0.0 if sg > 0 else -0.35), D2), (-1, 0)); coil(A, 4.4, sg * 7.0, D2, 0.36, 0.03, 3, 'steel') if sg > 0 else None
     bollard(A, 11.8, 7.0, D2); lashed(A, 11.8, 7.0, D2); bollard(A, 48.6, 6.9, D2); lashed(A, 48.6, 6.9, D2); bollard(A, 52.7, -7.0, D2); lashed(A, 52.7, -7.0, D2)
     panel(A, (17.9, -5.6, D2), (-1, 0.6), levers=7); panel(A, (12.0, 5.05, D2), (-1, -0.2), levers=6); hoses(A, [(23.9, -3.4, D2 + 0.03), (22.4, -2.6, D2 + 0.03), (21.9, -3.2, D2 + 0.03)], n=4); hoses(A, [(23.6, 0.4, D2 + 0.03), (21.0, 0.0, D2 + 0.03), (17.4, -0.6, D2 + 0.03), (16.9, -5.4, D2 + 0.03)], n=4)
-    # the ring bar: the purse rings threaded on a bar by the gallows, ready to go out with the net
-    y = -6.35; [beam(A, (x, y, D2), (x, y, D2 + 1.05), 0.10, 0.10, C['galv'], up=(1, 0, 0)) for x in (19.35, 21.45)]; acyl(A, (19.2, y, D2 + 1.05), (21.6, y, D2 + 1.05), 0.045, lambda q: C['bright'], seg=10); [atorus(A, (19.6 + 0.085 * k, y, D2 + 0.93), (1, 0, 0.12 * (-1) ** k), 0.14, 0.018, lambda a: C['steel'], seg=14, rseg=6) for k in range(20)]
-    for k in range(4): x = 15.2 + 0.95 * k; lathe(A, (x, 7.02, D2 + 0.46), (0, 0, 1), [(-0.44, 0.0), (-0.32, 0.26), (-0.10, 0.40), (0.10, 0.40), (0.32, 0.26), (0.44, 0.05), (0.55, 0.05), (0.55, 0.0)], C['orange' if k % 2 else 'yellow'], 18, caps=False)      # the pick-up buoys by the bulwark
+    # the bar by the gallows that the purse rings are threaded on (the rings come with the net one buys)
+    y = -6.35; [beam(A, (x, y, D2), (x, y, D2 + 1.05), 0.10, 0.10, C['galv'], up=(1, 0, 0)) for x in (19.35, 21.45)]; acyl(A, (19.2, y, D2 + 1.05), (21.6, y, D2 + 1.05), 0.045, lambda q: C['bright'], seg=10)
     baskets(A, 13.4, 5.6, D2, 4); coil(A, 14.9, -5.2, D2, 0.4, m='orange'); coil(A, 13.8, -3.2, D2, 0.4); bottles(A, 26.6, 2.6, D2, 5, along=(0, 1)); locker(A, 26.0, 26.8, -2.9, -0.8, D2, 0.9)
     gangway(A, (31.0, 6.36, D2 + 0.9), (38.0, 6.36, D2 + 0.9))
 
@@ -345,6 +345,8 @@ def anchors():
                      door(31.0, -KY - 0.03, D3, 31.0, -KY + 1.0, 'mess', 'aft'), door(31.0, KY + 0.03, D3, 31.0, KY - 1.0, 'mess', 'aft'), door(33.32, -WY - 0.03, WF, 33.32, -WY + 1.0, 'helm', 'aft'), door(33.32, WY + 0.03, WF, 33.32, WY - 1.0, 'helm', 'aft')],
             'nameHouse':brim_name(G, WX0, WX1, WY, WH, 3.4, 2.6, (0.60, 0.30), (0.95, 0.55), 0.42),
             'names':[strip(G, H, 1, 53.6, 61.8, lambda x: edge(x) - 1.75, lambda x: edge(x) - 0.65), strip(G, H, -1, 53.6, 61.8, lambda x: edge(x) - 1.75, lambda x: edge(x) - 0.65), across(G, XA - 0.03, 3.6, -3.6, 10.6, 11.6)],
+            # the gutting bench and the bleeding tub: clear of the winches by the bulwarks
+            'work':{'table':G(14.0, 6.5, D2), 'tub':G(13.5, -6.7, D2)},
             'deck':{'y':round(D2 - WL, 3), 'z':round(-(14.0 - XM), 3)}, 'gw':round(BZ - WL, 3), 'stern':round(XM - XA, 3), 'bow':round(-(XF - XM), 3), 'side':HB, 'beam':15.5, 'pl':30.0, 'rl':5.9, 'open':False, 'hand':False,
             'pole':G(0.2, 0, 19.98), 'hauler':G(20.4, -7.3, D2 + 1.0), 'filler':G(29.6, 7.1, D2 + 0.4), 'exhaust':G(23.8, 4.6, 22.8),
             'stairs':[{'from':G(SA - 2.35, -1.2, D2), 'to':G(SA + 0.42, -1.2, D3)}, {'from':G(25.55, -2.9, D3), 'to':G(28.35, -2.9, HZ)}, {'from':G(FC - 2.15, -3.4, D2), 'to':G(FC + 0.45, -3.4, fd(FC))}, {'from':G(FC - 2.15, 4.6, D2), 'to':G(FC + 0.45, 4.6, fd(FC))}],

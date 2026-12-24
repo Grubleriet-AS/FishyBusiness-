@@ -363,6 +363,8 @@ def anchors():
                      door(36.0, -WY - 0.03, WF, 36.0, -WY + 1.0, 'helm', 'aft'), door(36.0, WY + 0.03, WF, 36.0, WY - 1.0, 'helm', 'aft')],
             'nameHouse':brim_name(G, WX0, WX1, WY, WH, 2.9, 2.7, (0.52, 0.26), (0.85, 0.45), 0.38),
             'names':[strip(G, H, 1, 31.2, 38.2, lambda x: edge(x) + 0.42, lambda x: edge(x) + 1.32), strip(G, H, -1, 31.2, 38.2, lambda x: edge(x) + 0.42, lambda x: edge(x) + 1.32), across(G, XA - 0.03, 3.3, -3.3, 8.2, 9.0)],
+            # the company's logo between the two rubbing strakes, aft of the bars the pots slide up along and clear of the outlets
+            'logos':[strip(G, H, -1, 17.4, 18.6, 7.33, 8.53), strip(G, H, 1, 17.4, 18.6, 7.33, 8.53)],
             'deck':{'y':round(DK - WL, 3), 'z':round(-(18.0 - XM), 3)}, 'gw':round(GW - WL, 3), 'stern':round(XM - XA, 3), 'bow':round(-(XF - XM), 3), 'side':HB, 'beam':11.0, 'pl':20.0, 'rl':4.2, 'open':False, 'hand':False,
             'pole':G(0.12, 3.9, CZ + 0.1), 'hauler':G(24.6, hy, GW + 0.02), 'filler':G(27.9, 4.35, DK + 0.3), 'exhaust':G(29.6, 0.55, 19.4),
             'stairs':[{'from':G(FO - 2.35, -1.9, Z), 'to':G(FO + 0.95, -1.9, SD)}, {'from':G(30.6, -3.0, SD), 'to':G(33.35, -3.0, HZ)}],

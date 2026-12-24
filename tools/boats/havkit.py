@@ -269,7 +269,7 @@ class Hull:
         for a, b in zip(xs, xs[1:]):
             la, lb, ha, hb_ = z_lo(a), z_lo(b), max(z_hi(a), z_lo(a)), max(z_hi(b), z_lo(b))
             if ha - la < 0.03 and hb_ - lb < 0.03: continue
-            I = lambda x, z: V((x, sg * max(0.0, s.y(x, z) - t), z)); k = max(1, int(round(max(ha - la, hb_ - lb) / 0.6))) if fine() else 1
+            I = lambda x, z: V((min(x, s.x_stem(z) - 0.06), sg * max(0.0, s.y(x, z) - t), z)); k = max(1, int(round(max(ha - la, hb_ - lb) / 0.6))) if fine() else 1        # (never out through a raked stem: the plate's foot at the deck stood 0.4 m ahead of the seiner's)
             for i in range(k): A.poly([I(a, lerp(la, ha, i / k)), I(b, lerp(lb, hb_, i / k)), I(b, lerp(lb, hb_, (i + 1) / k)), I(a, lerp(la, ha, (i + 1) / k))], C[m], (0, -sg, 0))
             A.poly([I(a, ha), I(b, hb_), s.at(b, hb_, sg) + V((0, 0, 0.004)), s.at(a, ha, sg) + V((0, 0, 0.004))], C[cap], (0, 0, 1)); top.append((s.at(a, ha, sg, -t / 2), s.at(b, hb_, sg, -t / 2)))
         if pipe and mid() and top:
@@ -1099,6 +1099,33 @@ def report(out):
     for s, ok in out: print(('OK   ' if ok else 'FEIL ') + s)
     return all(o for _, o in out)
 
+def calm_shade(o, big=0.30, side=0.04, off=0.10, dist=0.9, rays=48):
+    """the baked shade of the large faces, taken again from off metres over the plate and used where it is lighter. The shade is baked per
+    corner (bpyutil.bake_ao): a weld rim or a seam a centimetre proud covered the plate's corners beside it, and the plate's long triangles
+    drew that dark a metre out over the side, as black spikes round the windows and over the hatch (seen in the game from 18 m,
+    24.12.2026). What is really in the lee (a corner between a deck and a wall, a side under a deck) is as dark from 10 cm out.
+    big: the longest edge of a face that counts as large; side: the same for one that looks freely out from the ship (the side, the walls),
+    whose small plates round an opening or under the rail's foot showed as dark patches too"""
+    from mathutils.bvhtree import BVHTree
+    me = o.data; M = o.matrix_world; P = [M @ v.co for v in me.vertices]; R = M.to_3x3(); T = BVHTree.FromPolygons(P, [tuple(f.vertices) for f in me.polygons]); lay = me.color_attributes['AO'].data
+    D = [(math.sqrt((k + 0.5) / rays), 2.399963 * k) for k in range(rays)]; D = [(r * math.cos(t), r * math.sin(t), math.sqrt(1 - r * r)) for r, t in D]     # (spread as the light falls: even over the disc under the half sphere)
+    seen = {}; n = 0
+    for f in me.polygons:
+        vs = list(f.vertices); k = len(vs)
+        e = max((P[vs[i]] - P[vs[i - 1]]).length for i in range(k)); nn = (R @ f.normal).normalized()
+        if e < side or min(lay[li].color[0] for li in f.loop_indices) > 0.97: continue
+        if e < big and (abs(nn.z) > 0.8 or T.ray_cast(sum((P[v] for v in vs), nn * 0) / k + nn * 0.02, nn, 6.0)[0] is not None): continue
+        u = nn.orthogonal().normalized(); w = nn.cross(u)
+        for i, li in enumerate(f.loop_indices):
+            old = lay[li].color[0]
+            if old > 0.97: continue
+            key = (vs[i], round(nn.x, 1), round(nn.y, 1), round(nn.z, 1)); a = seen.get(key)
+            if a is None:
+                q = P[vs[i]]; inn = (P[vs[i - 1]] + P[vs[(i + 1) % k]]) / 2 - q; q = q + nn * off + (inn.normalized() * 0.02 if inn.length > 1e-6 else inn)
+                a = seen[key] = sum(1 for x, y, z in D if T.ray_cast(q, u * x + w * y + nn * z, dist)[0] is None) / rays
+            if a > old: lay[li].color = (a, a, a, 1.0); n += 1
+    print('skyggen lettet i %d hjørner av de store flatene' % n)
+
 def run(mod, name, typ, title, L, B, T, side, parts=None, shots=(), prefix=None):
     """the command line every ocean boat's script shares: check | fast | dry | export (without export nothing is written to src/data)"""
     here = os.path.dirname(os.path.abspath(__file__)); root = os.path.dirname(os.path.dirname(here)); out = os.path.join(here, 'out'); os.makedirs(out, exist_ok=True); a = sys.argv[1:]
@@ -1113,4 +1140,4 @@ def run(mod, name, typ, title, L, B, T, side, parts=None, shots=(), prefix=None)
         for q in gl: bpy.data.objects.remove(q, do_unlink=True)
         return s
     tg, tn = mod.to_game, mod.to_game_n; ex = {'frame':'kystfiske: x starboard, y up from the waterline, z aft; metres', 'type':typ, 'name':title, 'len':L, 'beam':B, 'draft':T, 'anchors':mod.anchors()}; d = os.path.join(root, 'src', 'data')
-    export_boat(mod.build, tg, tn, out, name + '.glb', os.path.join(d, 'boat-%s.b64' % name), ex, side=(os.path.join(d, 'boat-%s-side.b64' % name), *side), dry='export' not in a, more=parts() if parts else None, mid=middle)
+    export_boat(mod.build, tg, tn, out, name + '.glb', os.path.join(d, 'boat-%s.b64' % name), ex, side=(os.path.join(d, 'boat-%s-side.b64' % name), *side), dry='export' not in a, more=parts() if parts else None, mid=middle, shade_fix=calm_shade)

@@ -4964,7 +4964,7 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 327 `figSplit(j, w, maxB, nBones)`
   - 345 `figGL(nb)`
 
-## `src/js/vessel3d.js` (2022 linjer)
+## `src/js/vessel3d.js` (2025 linjer)
 
 - **2** VESSEL MODELS
   - 7 `VB()`
@@ -5041,76 +5041,76 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
 - **899** the company logo (Malerverkstedet, 07.10.2026): made here from a sign, initials and two colours, or the player's own picture
   - 910 `logoCanvas(cv, L, img)`
   - 926 `logoStrips(type)`
-  - 951 `stripBare(type, st)`
-  - 966 `logoStr(L)`
-  - 967 `logoParse(s)`
-  - 971 `flagCanvas(cv, code, shape, logo)`
-  - 983 `flagOf(L)`
-- **986** the boat's name on her hull (Jonas 07.10.2026: «Pass på at båtnavnet vises godt på skroget på alle båtene»): a strip on each side
-  - 995 `hullTris(type)`
-  - 1012 `sideStrip(type, frac, hMax, aspect, drop, band)`
-  - 1052 `nameStrips(type)`
-  - 1088 `stripProud(type, st)`
-  - 1111 `stripPaint(type, st)`
-  - 1132 `markStrips(type)`
-  - 1145 `stripSearch(type, lh, first0, fr, PAINT, avoid)`
-  - 1170 `callStrips(type)`
-  - 1176 `callRGB(type, liv)`
-  - 1179 `anchorLen(bw)`
-  - 1182 `markRGB(type, liv)`
-  - 1191 `hullRGB(type, liv)`
-- **1201** where the name is painted (Jonas 04.11.2026: «Det som er mest vanlig er at navnet på båten skrives i blokkbokstaver på kanten av
-  - 1212 `facingTris(P, dir, keep)`
-  - 1227 `rayZ(T, x, y, dir, za, zb)`
-  - 1238 `crossStrip(T, xa, xb, y0, y1, z0, zw, dir, off)`
-  - 1249 `crossPaint(T, xa, xb, y0, y1, dir, za, zb)`
-  - 1260 `halfWidth(T, y, z0, zw, dir, wmax)`
-  - 1271 `houseFront(type, P, Gl, V)`
-  - 1314 `transom(type, P, V)`
-  - 1349 `namePlaces(type)`
-  - 1367 `placeRGB(type, p, liv)`
-  - 1375 `nameInkLight(rgb)`
-- **1379** the name's lettering (TP2, steg 109; Jonas 12.11.2026, V4 B: «Tre skrifter og farge»): three letterings real boats carry, block
-  - 1388 `contrastOf(a, b)`
-  - 1391 `nameStyle(L)`
-  - 1393 `livName(s)`
-  - 1394 `livHome(s)`
-  - 1396 `nameInk(under, c)`
-  - 1400 `npcKit(L, B)`
-  - 1406 `npcModelKey(type, lod, liv)`
-  - 1407 `npcModel(type, lod, liv)`
-  - 1408 `npcModelDrop(k)`
-  - 1410 `personVB(B, x, y, z, seated, hands, suit, kit)`
-- **1423** people from tools/harbour/arbeider.py: one body in parts, posed at its joints and painted per kit
-  - 1442 `vestKit(K)`
-  - 1457 `wkPart(name, kit)`
-  - 1467 `wkPut(B, o, ax, s, at)`
-  - 1477 `wkLimb(B, o, A, E, r)`
-  - 1484 `figureVB(B, x, y, z, seated, hands, kit)`
-- **1504** the new people (Folk 2, FB6, steg 124): one skinned figure per look, from src/data/folk2.b64
-  - 1515 `figSkelOf(sex)`
-  - 1521 `figPart(name, kit, sex)`
-  - 1537 `figParts(kit, opt)`
-  - 1550 `figMesh(kit, opt)`
-  - 1564 `figProfOf(sex, torso, vest)`
-  - 1569 `figHeadOf(sex)`
-  - 1577 `figBake(B, x, y, z, seated, hands, kit)`
-  - 1586 `figDraws(M, maxB)`
-  - 1595 `figPal(M, bones)`
-  - 1598 `vesselSVG(type, w, h)`
-- **1636** the deck map: where people can walk on each type (the crew plan, docs/mannskap-plan.md)
-  - 1643 `deckMap(type)`
-  - 1802 `potSpots(type, h = 5, max = 12)`
-  - 1850 `potRail(type, at)`
-  - 1862 `deckPass(M, k, q)`
-  - 1867 `passLine(M, A, B)`
-  - 1869 `linkPass(M, k, q)`
-  - 1873 `deckComp(M)`
-  - 1882 `deckPath(M, a, b)`
-- **1914** the lanterns after Sjøveisreglene (FOR-1975-12-01-5, rules 22–30, read on Lovdata 17.10.2026; docs/batplan.md del 11)
-  - 1927 `lanterns(G, V, st)`
-  - 1970 `deckPoints(type)`
-  - 2021 `vesselFresh(type)`
+  - 954 `stripBare(type, st)`
+  - 969 `logoStr(L)`
+  - 970 `logoParse(s)`
+  - 974 `flagCanvas(cv, code, shape, logo)`
+  - 986 `flagOf(L)`
+- **989** the boat's name on her hull (Jonas 07.10.2026: «Pass på at båtnavnet vises godt på skroget på alle båtene»): a strip on each side
+  - 998 `hullTris(type)`
+  - 1015 `sideStrip(type, frac, hMax, aspect, drop, band)`
+  - 1055 `nameStrips(type)`
+  - 1091 `stripProud(type, st)`
+  - 1114 `stripPaint(type, st)`
+  - 1135 `markStrips(type)`
+  - 1148 `stripSearch(type, lh, first0, fr, PAINT, avoid)`
+  - 1173 `callStrips(type)`
+  - 1179 `callRGB(type, liv)`
+  - 1182 `anchorLen(bw)`
+  - 1185 `markRGB(type, liv)`
+  - 1194 `hullRGB(type, liv)`
+- **1204** where the name is painted (Jonas 04.11.2026: «Det som er mest vanlig er at navnet på båten skrives i blokkbokstaver på kanten av
+  - 1215 `facingTris(P, dir, keep)`
+  - 1230 `rayZ(T, x, y, dir, za, zb)`
+  - 1241 `crossStrip(T, xa, xb, y0, y1, z0, zw, dir, off)`
+  - 1252 `crossPaint(T, xa, xb, y0, y1, dir, za, zb)`
+  - 1263 `halfWidth(T, y, z0, zw, dir, wmax)`
+  - 1274 `houseFront(type, P, Gl, V)`
+  - 1317 `transom(type, P, V)`
+  - 1352 `namePlaces(type)`
+  - 1370 `placeRGB(type, p, liv)`
+  - 1378 `nameInkLight(rgb)`
+- **1382** the name's lettering (TP2, steg 109; Jonas 12.11.2026, V4 B: «Tre skrifter og farge»): three letterings real boats carry, block
+  - 1391 `contrastOf(a, b)`
+  - 1394 `nameStyle(L)`
+  - 1396 `livName(s)`
+  - 1397 `livHome(s)`
+  - 1399 `nameInk(under, c)`
+  - 1403 `npcKit(L, B)`
+  - 1409 `npcModelKey(type, lod, liv)`
+  - 1410 `npcModel(type, lod, liv)`
+  - 1411 `npcModelDrop(k)`
+  - 1413 `personVB(B, x, y, z, seated, hands, suit, kit)`
+- **1426** people from tools/harbour/arbeider.py: one body in parts, posed at its joints and painted per kit
+  - 1445 `vestKit(K)`
+  - 1460 `wkPart(name, kit)`
+  - 1470 `wkPut(B, o, ax, s, at)`
+  - 1480 `wkLimb(B, o, A, E, r)`
+  - 1487 `figureVB(B, x, y, z, seated, hands, kit)`
+- **1507** the new people (Folk 2, FB6, steg 124): one skinned figure per look, from src/data/folk2.b64
+  - 1518 `figSkelOf(sex)`
+  - 1524 `figPart(name, kit, sex)`
+  - 1540 `figParts(kit, opt)`
+  - 1553 `figMesh(kit, opt)`
+  - 1567 `figProfOf(sex, torso, vest)`
+  - 1572 `figHeadOf(sex)`
+  - 1580 `figBake(B, x, y, z, seated, hands, kit)`
+  - 1589 `figDraws(M, maxB)`
+  - 1598 `figPal(M, bones)`
+  - 1601 `vesselSVG(type, w, h)`
+- **1639** the deck map: where people can walk on each type (the crew plan, docs/mannskap-plan.md)
+  - 1646 `deckMap(type)`
+  - 1805 `potSpots(type, h = 5, max = 12)`
+  - 1853 `potRail(type, at)`
+  - 1865 `deckPass(M, k, q)`
+  - 1870 `passLine(M, A, B)`
+  - 1872 `linkPass(M, k, q)`
+  - 1876 `deckComp(M)`
+  - 1885 `deckPath(M, a, b)`
+- **1917** the lanterns after Sjøveisreglene (FOR-1975-12-01-5, rules 22–30, read on Lovdata 17.10.2026; docs/batplan.md del 11)
+  - 1930 `lanterns(G, V, st)`
+  - 1973 `deckPoints(type)`
+  - 2024 `vesselFresh(type)`
 
 ## `src/js/deckcrew.js` (2061 linjer)
 
@@ -5418,7 +5418,7 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
 - **750** the new figure (FB7): the joints above in his own frame (x to his right, y up, z back, from where he stands), turned into
 - **819** the props of the deck work (the poses above): the fish in the hands and on the table, the guts over the rail, the crate and the
 
-## `src/js/view3d/09-landing-deck.js` (1099 linjer)
+## `src/js/view3d/09-landing-deck.js` (1101 linjer)
 
 ---------- landing the catch ----------
 
@@ -5495,33 +5495,33 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 737 `boyeTex()`
   - 744 `ladderMesh(L)`
   - 752 `boyeQ()`
-  - 753 `drawSafety(BMrel, G, VP, t)`
-  - 794 `cargoUnits(G)`
-  - 795 `drawCargo(BMrel, G, hide)`
-  - 810 `crFrames(X, Q, BMrel, p)`
-  - 819 `crLink(X, a2)`
-  - 822 `drawCrane(BMrel, G, VP, t, d)`
-- **883** the fish tubs on an open boat's deck (core/07f-kar.js, docs/planer/fiskekar-dekk.md, Jonas 04.11.2026)
-  - 894 `karPlan(key, spec, kg, dims)`
-  - 903 `karSpec()`
-  - 904 `karShown()`
-  - 906 `drawKarLoad(M, load, key, washed)`
-  - 926 `karPlaces(vt)`
-  - 930 `drawCatchTubs(BMrel, vt, skip, washed)`
-  - 936 `karTop(vt, i)`
-  - 939 `karFilling(vt)`
-- **940** the ice box (tools/deck/fisk.py iskasse, the 300 l tub in blue): it stands on deck at its place (the model's kit.iskasse, under
-  - 943 `iceBoxAt(vt)`
-  - 949 `iceBoxTop(vt)`
-  - 954 `drawIceBox(BMrel, vt, shovelIn)`
-  - 965 `shaftM(A, B)`
-- **969** the sling (tools/deck/fisk.py slynge_*): the master link on the crane's hook at H (eye-relative, its top), a strap from the ring
-  - 971 `drawSling(H, M, swing, k)`
-- **989** the bleeding tub (Jonas 04.11.2026: «se at blodet og fisken fyller karet på en ordentlig måte»): the 300 l tub at the model's
-  - 993 `drawBleedTub(BMrel, W, d, ux, uz, KT, KW)`
-  - 1020 `drawLiveWell(M0, D)`
-  - 1031 `dkTub(G)`
-  - 1032 `drawDeck(BMrel, eye, VP, t, DK)`
+  - 754 `drawSafety(BMrel, G, VP, t, nt)`
+  - 796 `cargoUnits(G)`
+  - 797 `drawCargo(BMrel, G, hide)`
+  - 812 `crFrames(X, Q, BMrel, p)`
+  - 821 `crLink(X, a2)`
+  - 824 `drawCrane(BMrel, G, VP, t, d)`
+- **885** the fish tubs on an open boat's deck (core/07f-kar.js, docs/planer/fiskekar-dekk.md, Jonas 04.11.2026)
+  - 896 `karPlan(key, spec, kg, dims)`
+  - 905 `karSpec()`
+  - 906 `karShown()`
+  - 908 `drawKarLoad(M, load, key, washed)`
+  - 928 `karPlaces(vt)`
+  - 932 `drawCatchTubs(BMrel, vt, skip, washed)`
+  - 938 `karTop(vt, i)`
+  - 941 `karFilling(vt)`
+- **942** the ice box (tools/deck/fisk.py iskasse, the 300 l tub in blue): it stands on deck at its place (the model's kit.iskasse, under
+  - 945 `iceBoxAt(vt)`
+  - 951 `iceBoxTop(vt)`
+  - 956 `drawIceBox(BMrel, vt, shovelIn)`
+  - 967 `shaftM(A, B)`
+- **971** the sling (tools/deck/fisk.py slynge_*): the master link on the crane's hook at H (eye-relative, its top), a strap from the ring
+  - 973 `drawSling(H, M, swing, k)`
+- **991** the bleeding tub (Jonas 04.11.2026: «se at blodet og fisken fyller karet på en ordentlig måte»): the 300 l tub at the model's
+  - 995 `drawBleedTub(BMrel, W, d, ux, uz, KT, KW)`
+  - 1022 `drawLiveWell(M0, D)`
+  - 1033 `dkTub(G)`
+  - 1034 `drawDeck(BMrel, eye, VP, t, DK)`
 
 ## `src/js/view3d/10-gear.js` (881 linjer)
 
@@ -5933,7 +5933,7 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 139 `drawRockFoam(VP, eye, t)`
   - 175 `rocksInfo(ax, az)`
 
-## `src/js/view3d/18-setup.js` (320 linjer)
+## `src/js/view3d/18-setup.js` (322 linjer)
 
 ---------- setup ----------
 
@@ -5942,13 +5942,13 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 118 `prep()`
   - 119 `initGL(pre)`
   - 257 `init()`
-  - 298 `anchorAlarm3d(kind)`
-  - 301 `sayBoat(id, txt)`
-  - 303 `sayWorker(pid, idx, nm, no, en)`
-  - 307 `crewFx3d(c, kind, o)`
-  - 309 `say3d(c, no, en)`
-  - 313 `buildLabels()`
-  - 314 `resize()`
+  - 300 `anchorAlarm3d(kind)`
+  - 303 `sayBoat(id, txt)`
+  - 305 `sayWorker(pid, idx, nm, no, en)`
+  - 309 `crewFx3d(c, kind, o)`
+  - 311 `say3d(c, no, en)`
+  - 315 `buildLabels()`
+  - 316 `resize()`
 
 ## `src/js/view3d/19-wildlife-npc.js` (368 linjer)
 
@@ -5978,7 +5978,7 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 351 `personMesh(kind, look, key)`
   - 364 `people()`
 
-## `src/js/view3d/20-trawl-seine.js` (610 linjer)
+## `src/js/view3d/20-trawl-seine.js` (611 linjer)
 
 ---------- the trawl (tools/boats/tral60.py; Jonas 06.10.2026: «en tråler har slike tråldører på hekken som senkes i havet ved
 
@@ -6019,7 +6019,7 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 498 `kvRibDraw(n, R, G, M, eye, t)`
   - 524 `npcFrame(H)`
   - 525 `drawNPC(eye, t, H, VP)`
-  - 586 `npcCrewDraw(n, K, eye, t)`
+  - 587 `npcCrewDraw(n, K, eye, t)`
 
 ## `src/js/view3d/21-rescue-anchor.js` (255 linjer)
 

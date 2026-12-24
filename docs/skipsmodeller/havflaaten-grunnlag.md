@@ -18,12 +18,14 @@ er uendret, så fart, last, kaiplass og pris er som før.
 | Type | Skript | Nær | Midt | Fjern | Før (nær) |
 |---|---|---|---|---|---|
 | `snokrabbe` | `krabbe50.py` | 148 710 | 27 081 | 2 761 | 124 273 |
-| `autoliner` | `al45.py` | 152 685 | 28 376 | 2 629 | 25 129 |
-| `bunntral` | `tral60.py` | 178 475 | 32 726 | 3 353 | 23 694 |
-| `pelagisk` | `not75.py` | 227 454 | 39 750 | 4 289 | 38 648 |
-| `ringnot38` | `ringnot38.py` | 151 824 | 29 253 | 3 449 | 119 588 |
+| `autoliner` | `al45.py` | 151 412 | 28 376 | 2 629 | 25 129 |
+| `bunntral` | `tral60.py` | 177 491 | 32 726 | 3 353 | 23 694 |
+| `pelagisk` | `not75.py` | 223 086 | 39 750 | 4 289 | 38 648 |
+| `ringnot38` | `ringnot38.py` | 151 068 | 29 253 | 3 449 | 119 588 |
 
-Tallene er lest i de eksporterte filene, med glasset regnet med i nærmodellen. Modellfilene er 1,9–2,9 MB hver pakket (før 0,3–1,9). De hentes bare når båten trengs, ikke ved oppstart.
+Tallene er lest i de eksporterte filene, med glasset regnet med i nærmodellen. Modellfilene er 1,9–2,9 MB hver pakket (før 0,3–1,9).
+De hentes først når en av båtene trengs: egen båt, en i nærheten eller verftet (`npc:false` i `SPEC3D`, `askOnly` i `ui/11-boot.js`).
+Før hentet alle spillere alle fem i bakgrunnen etter oppstart.
 
 ## 2. Felles deler: `tools/boats/havkit.py`
 
@@ -34,7 +36,13 @@ master, lanterner, rekker, trapper, lys, pullerter, brannposter, ventiler og sla
 
 - **`check()`** regner deplasementet, vannlinjenes jevnhet, høyeste punkt mot `air` i `VESSELS`, og lanternene etter Sjøveisreglene
   vedlegg I (`lantern_rules`), og det som er særegent for båten (fritt over tråldekket, vaierne klar av huset).
+- **`tests/unit/havflaaten.test.mjs`** måler de eksporterte filene: trekantene, de mørke feltene, at navnet og logoen ikke er skjult, at
+  sløyebenken og blødekaret står fritt, og at trålvaierne går klar av galgen.
 - **Kollisjonssjekken** (`clash`): ingenting av modellen der mannskapsbåten, flåtene, bøyene, dørene, arbeidsplassene eller trappene er.
+- **Skyggen på store flater** (`calm_shade`): skyggen bakes per hjørne, og en sveisekant eller en stripe som sto én centimeter ut, gjorde
+  platehjørnet ved siden av svart. Trekantene dro det mørke opptil en meter utover siden. Etter bakingen måles skyggen på nytt fra 10 cm
+  utenfor platen og brukes der den er lysere; det som ligger i ekte le, er like mørkt. Bare havflåten bruker det (`shade_fix` i
+  `bpyutil.export_boat`).
 - **`qa/poke.py`**: ingenting stikker ut gjennom skutesiden.
 - **`python3.11 tools/boats/<skript>.py check | fast | dry | export`**; `fast export` eksporterer uten de store bildene (30–50 s).
 
@@ -63,7 +71,8 @@ fisken tas med gaff og sklir inn i fiskerenna. Mannskapet kommer ut til haleplas
 hekken og ned slisken. Losseluka og kranen står i brønnen forut, foran styrhuset.
 
 **Frysetråleren (`bunntral`).** Vinsjer, nettrommel, fiskeluker, slipp og dører ligger på linje akterover. Vaierne går klar over dekket fra
-vinsjene under skjermdekket til blokkene i galgen. De som hekter av dørene, står på taket av husene på hver side av slippen.
+vinsjene under skjermdekket til blokkene i galgen. Taket på husene på hver side av slippen
+er plassen der dørene hektes av på en ekte tråler; i spillet går ingen dit.
 
 **Ringnotsnurperen (`pelagisk`).** To fiskerier side om side. Til babord pelagisk trål: to nettromler i trapp, trålvinsjene i le under
 skjermdekket, hekkporten med rulle og dørene i galgene. Til styrbord ringnot: snurpevinsjene ved galgen ved rekka, notkranen med kraftblokk,
@@ -86,6 +95,23 @@ Nota går ut igjen over valsene på hekken. Fiskepumpa går over siden i kranen 
 | 7 | Kystnotbåten: mannen ved notkranen sto på en plattform han ikke kunne nå | To mann stabler nota i bingen |
 | 8 | Lanternene syntes nesten ikke om natta, på gamle og nye havbåter: lyset lå inne i linsa | Lyset tegnes foran glasset (`lampOut`, `docs/systemer/sjofart-og-lover.md`) |
 | 9 | Tråleren hadde ingen lamper der de to røde lysene uten styring tennes, og snurperen ingen grønn lampe over den hvite til tråling; lysene hang i lufta | Egne lamper på formastene (`NUC` i `tral60.py`; grønn på `not75.py`), og `sikker.test.mjs` sjekker at hver lanterne sitter i en lampe |
+
+| 10 | Mørke felt rundt vinduer, luker, striper og under rekka på alle fem (Jonas 24.12.2026: «den mørke "bleedingen"»): 8–17 % av skutesiden | `calm_shade`; nå 0,5–1,5 %, som er ekte le under lister og karmer |
+| 11 | Kystnotbåten: et lite mørkt trekant stakk ut foran stevnen (innsiden av skansekledningen gikk 0,4 m forbi den) | `Hull.inside` stopper ved stevnen |
+| 12 | Alle spillere hentet de fem modellene i bakgrunnen, og de er 2,5 ganger så store som før (41 MB i minnet) | Hentes først når en av dem trengs (`npc:false`) |
+| 13 | Blåser og bøyestenger på autolineren, reservekuler og gummiruller på tråleren, blåser og snurperinger på snurperen og kystnotbåten var modellert inn; de hører til redskapet spilleren kjøper | Tatt bort; bare brakettene og ringstanga står |
+| 14 | Rederilogoen på snøkrabbefartøyet lå bak gnagelistene | Egen plass mellom listene (`logos` i modellen, lest av `logoStrips`) |
+| 15 | Sløyebenken og blødekaret sto inne i vinsjer og pullerter på tråleren, snurperen og kystnotbåten | Egne plasser (`work` i modellen) |
+| 16 | Kystnotbåten: navnet på styrhuset lå inne i takbremmen (også på den gamle modellen) | `nameHouse` |
+| 17 | Ringnotsnurperen: trålvaierne gikk gjennom bjelken og beina i hekkgalgen | Beina 0,85 m lenger ut, dørene henger 0,35 m lavere |
+| 18 | Andres havbåter hadde tomme krybber på nært hold | Flåtene, bøyene og mannskapsbåten tegnes også der (`drawSafety`) |
+
+Logoen på tråleren og ringnotsnurperen krysser fortsatt en malt stripe: et jevnt felt der er for lavt til å gi en logo som er stor nok.
+
+**Gemini som andre øyne** (24.12.2026, bilder av alle fem fra spillet): det den mente var feil, ble målt og avvist. Notbingen og davitene
+den savnet, er der (utsnittet skjulte dem). Haleporten på autolineren står midtskips som på tegningene fra 06.10.2026. Styrhuset på
+tråleren ser slippen fra akterposisjonen på hver side av tårnet (regnet ut). Kraftblokka på kystnotbåten står over notkanalen, som på
+pilotbåten.
 
 ## 6. Det som er antatt
 

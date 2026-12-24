@@ -191,7 +191,7 @@ def deck_gear():
 
 def small_gear(A):
     """what the crew use on the trawl deck and forward: the fire main along the bulwarks, the lashing eyes, the control stands at the winches
-    and the drum, the shackles, chains and spare floats by the doors, the lines on the bollards, the air pipes, the baskets and the boards"""
+    and the drum, the shackles, and chains by the doors, the lines on the bollards, the air pipes, the baskets and the boards"""
     if not fine(): return
     flat = lambda x: D3
     for sg in (1, -1):
@@ -201,8 +201,6 @@ def small_gear(A):
         for k in range(3): coil(A, 4.3, sg * (3.55 + 0.02 * k), D3 + 0.05 * k, 0.32 - 0.03 * k, 0.03, 3, 'steel')                             # the doors' pennants and chains, coiled at the casings' foot
         camera(A, (SA - 0.18, sg * 3.2, D4 - 0.42), (-1, -sg * 0.2, -0.5))
     panel(A, (16.2, 2.9, D3), (-1, 0.2)); boards(A, 9.0, 11.6, -5.72, D3 + 0.02, 0.62); boards(A, 9.0, 11.6, 5.45, D3 + 0.02, 0.62); baskets(A, 13.8, -4.6, D3, 4); baskets(A, 14.3, -4.75, D3, 2); baskets(A, 20.9, 4.7, D3, 3); bottles(A, 26.72, 3.3, D3, 4, along=(0, 1))
-    for k in range(9): a = k * 0.7; lathe(A, (7.0 + 0.30 * (k % 3), 4.55 + 0.30 * (k // 3), D3 + 0.15), (math.cos(a), math.sin(a), 0.2), [(-0.15, 0.02), (-0.10, 0.11), (0.0, 0.15), (0.10, 0.11), (0.15, 0.02)], C['float'], 12, caps=False)         # spare floats for the headline
-    for k in range(3): acyl(A, (6.6, -4.35 - 0.36 * k, D3 + 0.17), (7.7, -4.35 - 0.36 * k, D3 + 0.17), 0.17, lambda q: C['rubber'], seg=14)                                                          # rubber bobbins
     gangway(A, (36.0, -5.72, D4 + 0.16), (42.0, -5.72, D4 + 0.16))
 
 def tower_():
@@ -296,6 +294,8 @@ def anchors():
                      {'at':G(32.42, -WY - 0.03, WF), 'w':0.8, 'h':1.95, 'in':G(32.42, -WY + 1.0, WF), 'to':'helm', 'hinge':'aft'}, {'at':G(32.42, WY + 0.03, WF), 'w':0.8, 'h':1.95, 'in':G(32.42, WY - 1.0, WF), 'to':'helm', 'hinge':'aft'}],
             'nameHouse':brim_name(G, WX0, WX1, WY, WH, 2.6, 2.9, (0.52, 0.26), (0.75, 0.42), 0.38),
             'names':[strip(G, H, 1, 41.6, 48.6, lambda x: edge(x) - 1.65, lambda x: edge(x) - 0.65), strip(G, H, -1, 41.6, 48.6, lambda x: edge(x) - 1.65, lambda x: edge(x) - 0.65), across(G, XA - 0.03, 5.2, 2.5, 7.35, 8.2)],
+            # the gutting bench and the bleeding tub: each side of the trawl's track, clear of the winches by the bulwarks
+            'work':{'table':G(14.0, 4.4, D3), 'tub':G(13.5, -4.0, D3)},
             'deck':{'y':round(D3 - WL, 3), 'z':round(-(14.0 - XM), 3)}, 'gw':round(BZ - WL, 3), 'stern':round(XM - XA, 3), 'bow':round(-(XF - XM), 3), 'side':HB, 'beam':12.5, 'pl':24.0, 'rl':4.7, 'open':False, 'hand':False,
             'pole':G(XA + 0.75, 0, 17.4), 'hauler':G(16.0, -5.9, D3 + 1.0), 'filler':G(20.6, 5.9, D3 + 0.4), 'exhaust':G(23.2, 0, 24.0),
             'stairs':[{'from':G(HX - 3.5, -3.9, D4), 'to':G(HX - 0.9, -3.9, HZ)}],

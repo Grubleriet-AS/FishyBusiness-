@@ -118,7 +118,7 @@ async def main():
         check(bool(tk), 'rigget for teiner står krabbekaret på dekk på den nye hurtigsjarken (deck_sjarkny_teiner.png)', tk)
         check(all(v > 0 for v in crates.values()), 'trekassene står på dekk når båten har frakt', crates)
         # (Ø11.5) the ocean vessels from 45 m: the rescue boat in its cradle with the davit (§ 7-5), the old one built into the hull left out
-        # of your own boat, and the buoys and the smoke by the rules (§ 7-10), on the places the code gives them (vessel3d.js KITADD)
+        # of your own boat, and the buoys and the smoke by the rules (§ 7-10), on the places the model gives them (`kit`, tools/boats/havkit.py)
         hav = [t for t in ('autoliner', 'bunntral', 'snokrabbe', 'pelagisk') if not os.environ.get('KYST_DECK') or t in os.environ['KYST_DECK'].split(',')]
         hs = {}
         for t in hav:

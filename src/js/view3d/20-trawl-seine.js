@@ -573,6 +573,7 @@
       if (n.seine && G) drawSeine(K.t, seineAnch(G), chain(n.M, K.S), VP, performance.now() / 1000, n.seine);
       if (!K.glass) continue;
       drawNPCAnchor(n, K);   // her anchors stowed in their roller or hawse, as on your own boat
+      if (VESSELS[K.t] && VESSELS[K.t].cls === 'hav') drawSafety(chain(n.M, K.S), G, VP, t, K.t);   // her rafts, buoys and rescue boat in their cradles, which stood empty near by (24.12.2026)
       if (npcCrewDraw(n, K, eye, t)) continue;   // her people walk her deck like yours (deckcrew.js crewSim)
       if (n.st !== 'port') drawN(npcPerson('skip', n), at(G.skipperAt));
       if (n.st === 'fishing') for (let i = 0; i < 2 && i < G.crewSpots.length; i++) drawN(npcPerson('crew', {id:String(n.id) + i, player:n.player, lk:n.lk, ck:n.ck}, i), at(G.crewSpots[i], G.crewSpots[i][3]));

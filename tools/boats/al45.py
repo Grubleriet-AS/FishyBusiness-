@@ -253,7 +253,8 @@ def deck_gear():
 
 def small_gear(A):
     """what the crew use on these decks: the fire main along the bulwarks, the lashing eyes, the tanks' air pipes, the lines on the bollards,
-    the crane's and the winch's control stands, the buoys, dan poles and tubs of the longline, the gangway, the bottles"""
+    the crane's and the winch's control stands, the brackets the dan poles are laid on, fish tubs, the gangway, the bottles. The line's
+    buoys and poles are gear one buys, and not here"""
     if not fine(): return
     flat = lambda x: D3
     for sg in (1, -1):
@@ -262,9 +263,6 @@ def small_gear(A):
         chock(A, H, 8.4, sg, top(8.4)); chock(A, H, 26.4, sg, top(26.4))
     panel(A, (26.2, -1.9, D3), (0.3, -1.0)); panel(A, (2.6, 1.15, D3), (1.0, -0.2)); hoses(A, [(26.0, -1.9, D3 + 0.1), (26.2, -2.3, D3 + 0.03), (26.6, -3.0, D3 + 0.03), CR_AX[:2] + (D3 + 0.3,)][:3] + [(CR_AX[0] - 0.1, CR_AX[1] + 0.6, D3 + 0.05)]) if abs(CR_AX[1]) > 2 else None
     bottles(A, 9.2, -1.13, D3, 4)
-    for k in range(4): x = 3.5 + 0.86 * k; lathe(A, (x, 4.32, D3 + 0.42), (0, 0, 1), [(-0.40, 0.0), (-0.30, 0.24), (-0.10, 0.37), (0.10, 0.37), (0.30, 0.24), (0.40, 0.05), (0.52, 0.05), (0.52, 0.0)], C['orange' if k % 2 else 'red'], 18, caps=False)                              # the line's big buoys in a row by the bulwark
-    for k in range(5):                                                                  # the dan poles with their flags, laid on brackets on the bulwark's inside
-        y = -(H.y(7.4, D3 + 0.9) - 0.20 - 0.075 * k); z = D3 + 0.86; acyl(A, (5.4, y, z), (9.6, y, z), 0.020, lambda q: C['wood'], seg=7); obox(A, (9.1, y, z + 0.20), (0.18, 0, 0), (0, 0.004, 0), (0, 0, 0.18), C['black']); acyl(A, (9.62, y, z), (9.80, y, z), 0.045, lambda q: C['orange'], seg=8)
     for x in (6.0, 8.6): y = -H.y(x, D3 + 0.8); abox(A, x - 0.03, x + 0.03, y + 0.06, y + 0.60, D3 + 0.78, D3 + 0.835, C['galv']); abox(A, x - 0.03, x + 0.03, y + 0.56, y + 0.60, D3 + 0.835, D3 + 0.92, C['galv'])
     for x in (23.7, 26.9): tub(A, x, 3.55, D3)
     baskets(A, 3.4, 2.9, D3, 4); baskets(A, 25.6, 3.3, D3, 3); coil(A, 22.9, -3.7, D3, 0.36); coil(A, 6.4, -2.2, D3, 0.36, m='orange'); coil(A, 26.2, -0.9, D3, 0.34)
