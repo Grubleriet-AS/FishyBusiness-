@@ -192,7 +192,7 @@ def small_gear(A):
     if not fine(): return
     flat = lambda x: D3
     for sg in (1, -1):
-        wash(A, H, CX + 0.8, SA - 0.8, sg, flat); lashed(A, 5.6, sg * 5.45, D3); lashed(A, 17.0, sg * 5.45, D3); lashed(A, 47.6, sg * 3.3, fd(47.6), along=(1, -sg * 0.25)); eyes(A, [(x, sg * 3.3) for x in (5.0, 7.4, 9.8, 12.2, 15.4)], D3); eyes(A, [(x, sg * 4.6) for x in (30.2, 46.2, 50.0)], fd)
+        wash(A, H, CX + 0.8, SA - 0.8, sg, flat); lashed(A, 5.6, sg * 5.45, D3); lashed(A, 17.0, sg * 5.45, D3); lashed(A, 47.6, sg * 3.3, fd(47.6), along=(1, -sg * 0.25)); eyes(A, [(x, sg * 3.3) for x in (5.0, 7.4, 9.8, 12.2, 15.4)], D3); eyes(A, [(30.2, sg * 4.6), (46.2, sg * 4.2), (49.6, sg * 1.9)], fd)
         air_head(A, 8.6, sg * 5.65, D3); air_head(A, 13.0, sg * 5.65, D3); air_head(A, 26.4, sg * 5.35, D3); air_head(A, 49.6, sg * 2.7, fd(49.6), 0.6); valve(A, 7.6, sg * 5.55, D3); valve(A, 12.0, sg * 5.55, D3)
         panel(A, (22.4, sg * 2.45, D3), (-1, 0)) ; hoses(A, [(26.0, sg * 5.55, D3 + 0.05), (24.4, sg * 5.62, D3 + 0.05), (22.0, sg * 5.62, D3 + 0.05), (15.2, sg * 5.70, D3 + 0.05)])
         for k in range(3): coil(A, 4.3, sg * (3.55 + 0.02 * k), D3 + 0.05 * k, 0.32 - 0.03 * k, 0.03, 3, 'steel')                             # the doors' pennants and chains, coiled at the casings' foot

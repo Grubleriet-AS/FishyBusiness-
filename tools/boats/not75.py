@@ -236,7 +236,7 @@ def small_gear(A):
     flat = lambda x: D2
     for sg in (1, -1):
         wash(A, H, 13.4 if sg < 0 else CX + 0.8, SA - 0.5, sg, flat); wash(A, H, 49.9, FC - 2.2, sg, flat); eyes(A, [(x, sg * 7.15) for x in (13.8, 15.4, 28.8, 31.0, 36.0, 41.0, 46.0)], D2); eyes(A, [(x, sg * 0.1) for x in (2.0, 5.0, 8.0, 11.0)], D2) if sg > 0 else None
-        for x in (13.3, 26.0, 48.4, 53.6): air_head(A, x, sg * 7.2, D2)
+        for x, y in ((13.3, 7.2), (26.0, 7.2), (48.4, 7.1), (53.2, 6.2)): air_head(A, x, sg * y, D2)
         valve(A, 22.2, sg * 7.1, D2); valve(A, 47.2, sg * 7.1, D2); chock(A, H, 24.8 if sg > 0 else 14.2, sg, top(20)); chock(A, H, 50.6, sg, top(50.6)); camera(A, (SA - 0.10, sg * 4.0, D3 - 0.36), (-1, -sg * 0.2, -0.5))
         for y in (1.6, 4.6, 6.7): flood(A, (SA - 0.14, sg * y, D3 - 0.38), (-1, 0, -0.8), 1.2)
         panel(A, (22.6, sg * 3.15 + (0.0 if sg > 0 else -0.35), D2), (-1, 0)); coil(A, 4.4, sg * 7.0, D2, 0.36, 0.03, 3, 'steel') if sg > 0 else None

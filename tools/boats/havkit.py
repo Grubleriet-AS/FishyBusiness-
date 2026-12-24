@@ -44,6 +44,7 @@ def palette(hull, af, trim, white=(0.90, 0.91, 0.90), deck=(0.30, 0.42, 0.36), m
     w('yellow', accent, 0.45); w('orange', (0.94, 0.36, 0.06), 0.45); w('red', (0.74, 0.09, 0.07), 0.45); w('green', (0.10, 0.42, 0.24), 0.35)
     w('hydr', (0.07, 0.08, 0.10), 0.3); w('rust', (0.36, 0.19, 0.11), 0.1); w('lens', (0.96, 0.95, 0.86), 0.9)
     w('lampR', (0.88, 0.08, 0.06), 0.8, 0, 0, 0.4); w('lampG', (0.08, 0.78, 0.28), 0.8, 0, 0, 0.4); w('lampW', (0.98, 0.96, 0.86), 0.8, 0, 0, 0.4)
+    w('screen', (0.05, 0.16, 0.24), 0.9, 0, 0, 0.35)
     w('net', (0.13, 0.30, 0.18), 0.05); w('float', (0.92, 0.46, 0.08), 0.35); w('fish', (0.62, 0.66, 0.70), 0.6); w('net2', (0.20, 0.38, 0.26), 0.05); w('door', (0.60, 0.13, 0.08), 0.35)
     return C
 
@@ -546,8 +547,9 @@ def compass(A, x, y, z):
 def chock(A, H, x, sg, zt, w=0.72):
     """a roller chock on the bulwark's top, for the mooring lines"""
     if not fine(): return
-    p = H.at(x, zt, sg, -0.06); abox(A, x - w / 2, x + w / 2, p.y - 0.13, p.y + 0.13, zt - 0.02, zt + 0.04, C['steel'])
-    for d in (-1, 1): acyl(A, (x + d * w * 0.24, p.y, zt + 0.04), (x + d * w * 0.24, p.y, zt + 0.30), 0.075, lambda q: C['bright'], seg=12); acyl(A, (x + d * w * 0.24, p.y, zt + 0.30), (x + d * w * 0.24, p.y, zt + 0.33), 0.10, lambda q: C['steel'], seg=12); beam(A, (x + d * w * 0.47, p.y, zt), (x + d * w * 0.43, p.y, zt + 0.24), 0.05, 0.20, C['steel'], up=(1, 0, 0))
+    z0 = min(zt, H.top(x, sg)) - 0.02; p = H.at(x, z0, sg, -0.07); q0, q1 = H.at(x - 0.4, z0, sg), H.at(x + 0.4, z0, sg); a = V((q1.x - q0.x, q1.y - q0.y, 0)).normalized(); s = V((-a.y, a.x, 0)); P = lambda u, z: V((p.x, p.y, z)) + a * u
+    obox(A, P(0, zt + 0.02), a * w / 2, s * 0.10, (0, 0, 0.022), C['steel'])
+    for d in (-1, 1): acyl(A, P(d * w * 0.24, zt + 0.04), P(d * w * 0.24, zt + 0.30), 0.075, lambda q: C['bright'], seg=12); acyl(A, P(d * w * 0.24, zt + 0.30), P(d * w * 0.24, zt + 0.33), 0.10, lambda q: C['steel'], seg=12); beam(A, P(d * w * 0.47, zt), P(d * w * 0.43, zt + 0.24), 0.05, 0.18, C['steel'], up=tuple(a))
 def lashed(A, x, y, z, along=(1, 0), m='rope', gap=0.62, h=0.62, r=0.15, turns=5):
     """a mooring line belayed in figures of eight on the bollard pair at (x, y)"""
     if not fine(): return
@@ -685,6 +687,26 @@ def wheelhouse(A, G, x0, x1, y, zf, ws, wh, a=1.8, e=3.2, n=None, lean=(0.45, 0.
             a_, b_ = at(i, wh), at(i + 1, wh); c = a_.lerp(b_, 0.5); o = V((N[i][0], N[i][1], 0)).normalized() * 0.05; dn = (at(i, ws) - a_).normalized(); acyl(A, c + o, c + o + dn * 0.62, 0.012, lambda z: C['black'], seg=5); beam(A, c + o + dn * 0.35 + (b_ - a_).normalized() * 0.02, c + o + dn * 0.95, 0.03, 0.02, C['black'])
     return {'roof':ri, 'zr':zr, 'plan':oc, 'edge':ro, 'zb':zb, 'zt':zt, 'w':lw}
 
+
+def helm_desk(A, x, ys, y0, y1, zf):
+    """the console under the front windows, for a boat whose own the game draws from the helm: the desk from y0 to y1 with its sloping top, the
+    screens, the lever and the small wheel before the helmsman's place at ys, the chair behind it"""
+    if not mid(): return
+    D = C['dark']; n = V((-0.28, 0, 0.58)).normalized(); T = lambda u, y, o=0.0: V((x + 0.58 * u, y, zf + 0.82 + 0.28 * u)) + n * o
+    quad(A, [(x, y0, zf), (x, y1, zf), (x, y1, zf + 0.82), (x, y0, zf + 0.82)], C['core'], (-1, 0, 0), foot=False); A.poly([T(0, y0), T(0, y1), T(1, y1), T(1, y0)], D, n)
+    for y, sg in ((y0, -1), (y1, 1)): A.poly([(x, y, zf), (x + 0.58, y, zf), (x + 0.58, y, zf + 1.10), (x, y, zf + 0.82)], C['core'], (0, sg, 0))
+    quad(A, [(x + 0.58, y0, zf + 1.10), (x + 0.58, y1, zf + 1.10), (x + 1.0, y1, zf + 1.10), (x + 1.0, y0, zf + 1.10)], D, (0, 0, 1), foot=False)
+    k = max(3, int((y1 - y0) / 0.72)); w = (y1 - y0 - 0.12) / k
+    for i in range(k):
+        a = y0 + 0.06 + w * i + 0.05; b = a + w - 0.10
+        if a - 0.05 < ys < b + 0.05: continue
+        A.poly([T(0.14, a, 0.006), T(0.14, b, 0.006), T(0.92, b, 0.006), T(0.92, a, 0.006)], C['black'], n); A.poly([T(0.20, a + 0.03, 0.010), T(0.20, b - 0.03, 0.010), T(0.86, b - 0.03, 0.010), T(0.86, a + 0.03, 0.010)], C['screen'], n)
+    if fine():
+        c = T(0.0, ys) + V((-0.10, 0, -0.02)); atorus(A, c, (1, 0, 0.35), 0.19, 0.016, lambda a: C['black'], seg=24, rseg=8); acyl(A, c, T(0.05, ys, -0.02), 0.03, lambda z: C['steel'], seg=10); [acyl(A, c, c + V((0, math.cos(t), math.sin(t))) * 0.18, 0.011, lambda z: C['steel'], seg=6) for t in (0.5, 2.6, 4.7)]
+        for d in (0.30, 0.40): acyl(A, T(0.45, ys - d), T(0.45, ys - d, 0.16), 0.012, lambda z: C['steel'], seg=6); obox(A, T(0.45, ys - d, 0.17), (0.025, 0, 0), (0, 0.03, 0), (0, 0, 0.025), C['red' if d > 0.35 else 'black'])
+        for i in range(9): obox(A, T(0.55, ys + 0.18 + 0.05 * (i % 3), 0.01) + V((0.07 * (i // 3), 0, 0.034 * (i // 3))), (0.016, 0, 0), (0, 0.016, 0), n * 0.012, C[('red', 'green', 'yellow')[i % 3]])
+    cx = x - 1.45; acyl(A, (cx, ys, zf), (cx, ys, zf + 0.42), 0.06, lambda z: C['steel'], seg=seg(12)); acyl(A, (cx, ys, zf), (cx, ys, zf + 0.03), 0.30, lambda z: C['steel'], seg=seg(18)); abox(A, cx - 0.25, cx + 0.27, ys - 0.26, ys + 0.26, zf + 0.42, zf + 0.56, D); obox(A, (cx - 0.30, ys, zf + 0.98), (0.06, 0, -0.01), (0, 0.25, 0), (-0.05, 0, 0.40), D)
+    for e in (-1, 1): abox(A, cx - 0.22, cx + 0.16, *sorted((ys + e * 0.29, ys + e * 0.35)), zf + 0.68, zf + 0.74, C['black'])
 
 # ---------- masts, funnels, gallows ----------
 def octa(xc, yc, z, hx, hy, c=0.25):
