@@ -23,6 +23,7 @@ Spillet er live. Porten for de første brukerne og lanseringslinja er arkivert (
 
 ## Øktene som kjører
 
+- `claude/focused-cori-wcbkgi` (Jonas' økt 24.12.2026): nye modeller av de fem havgående båtene (Jonas: «nye og forbedrede modeller av alle båtene i havflåten»). Eier `tools/boats/{havkit,al45,tral60,not75,krabbe50,ringnot38}.py`, `src/data/boat-{al45,tral60,not75,krabbe50,ringnot38}*.b64`, `KITADD` og `MOBCUT` i `src/js/vessel3d.js` og `docs/skipsmodeller/`.
 - `ccr-013bxxie-121` (Jonas' økt 16.11.2026): steg 121 FB3, føttene i gange. Eier `src/js/deckcrew.js`, `src/js/view3d/08-plants.js` (`drawWorker` og sjøbein-hjelperne over den), i `src/js/view3d/20-trawl-seine.js` bare `drawDeckCrew` og `npcCrewDraw`, `tests/crewwalk.py`, `tests/sjobein.py`, ny `tests/unit/fotgli.test.mjs` og ny `tests/fotgli.py`. Ikke `ui/phone/07-patch.js` (118 eier den; patchnotatet står i raden).
 
 
