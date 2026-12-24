@@ -43,10 +43,17 @@ async def main():
         off = await pg.evaluate("!document.querySelector('#hele').checked && !HELE")
         await pg.click('#hele'); await pg.wait_for_timeout(400)
         kept = off and await pg.evaluate("localStorage.getItem('dsbAdminHele')")
+        # the dashboard's days are a rolling window from (generated − days): its cut first day goes too, not only today (Codex on
+        # #1004), counted from DATA.generated; «Siste døgn» then has no whole day and says so in Spilletid
+        ends = await pg.evaluate("""(() => { const g = Date.parse(DATA.generated), n = DATA.days, d = k => osloDay(g - k * 864e5);
+          return heleDager([{day:d(n)}, {day:d(Math.floor(n / 2))}, {day:d(0)}]).map(r => r.day).join() === d(Math.floor(n / 2)); })()""")
+        await pg.select_option('#days', '1'); await pg.wait_for_selector('nav button'); await pg.click('nav button[data-t="tid"]'); await pg.wait_for_timeout(300)
+        dag1 = await pg.evaluate("/Ingen hele dager i perioden/.test(document.querySelector('main').textContent)")
+        await pg.select_option('#days', '30'); await pg.wait_for_selector('nav button'); await pg.click('nav button[data-t="status"]'); await pg.wait_for_timeout(300)
         Y, N = hd[True], hd[False]
         check(Y['box'] and Y['hele'] and same and Y['rows'] == 2 * Y['n'] + 1 and not Y['today'] and Y['daily'] == 1 and 'hele dager' in Y['eyebrow'] and 'I dag er ikke med' in Y['note']
-              and not N['box'] and not N['hele'] and N['rows'] == 2 * N['n'] + 2 and N['today'] and N['daily'] == 2 and 'hele' not in N['eyebrow'] and 'I dag er med' in N['note'] and kept == '1',
-              '«Bare hele dager» (on by default) leaves today out of Status and the daily rows, and off puts it back; the choice is kept over a reload; flipping it asks for nothing new', dict(hd, same=same))
+              and not N['box'] and not N['hele'] and N['rows'] == 2 * N['n'] + 2 and N['today'] and N['daily'] == 2 and 'hele' not in N['eyebrow'] and 'I dag er med' in N['note'] and kept == '1' and ends and dag1,
+              '«Bare hele dager» (on by default) leaves today out of Status and the daily rows, and off puts it back; the choice is kept over a reload; flipping it asks for nothing new; the cut first day of the dashboard window goes too', dict(hd, same=same, ends=ends, dag1=dag1))
         # 15.12.2026: «Til avgjørelse» (visning/avgjor.js, vurdering.js): a strip over the other tabs says how many wait; the tab has a
         # card per thing with what happened, the judgement and the buttons, the recommended one filled, in both formats
         await pg.click('nav button[data-t="status"]'); await pg.wait_for_timeout(150)

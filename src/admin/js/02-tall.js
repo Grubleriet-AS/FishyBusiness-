@@ -51,7 +51,7 @@ function bars(obj, fmt){ const e = Object.entries(obj || {}).sort((a, b) => b[1]
   return e.slice(0, 25).map(([k, v]) => '<div class="bar"><span style="min-width:120px">' + esc(k) + '</span><i style="width:' + Math.max(2, 60 * v / m) + '%"></i><em>' + (fmt ? fmt(v) : nf(v, 0)) + '</em></div>').join(''); }
 function table(rows, cols){ if (!rows || !rows.length) return '<p class="note">Ingen data ennå.</p>'; return '<table><tr>' + cols.map(c => '<th>' + c[1] + '</th>').join('') + '</tr>' + rows.map(r => '<tr>' + cols.map(c => '<td>' + (c[2] ? c[2](r[c[0]], r) : esc(r[c[0]])) + '</td>').join('') + '</tr>').join('') + '</table>'; }
 // the hours a day as a line (17.11.2026: was bars for the hours with dots for the sessions on a second scale); the sessions and players stand in the table under
-function daily(d){ if (!d.length) return '<p class="note">Ingen data ennå.</p>';
+function daily(d){ if (!d.length) return '<p class="note">' + (HELE && DATA && (DATA.daily || []).length ? 'Ingen hele dager i perioden. Velg en lengre periode, eller slå av «Bare hele dager».' : 'Ingen data ennå.') + '</p>';
   return lineChart([{name:'Timer spilt', cls:'s1', v:d.map(x => +x.hours || 0)}], d.map(x => x.day), {tfmt:v => nf(v, 1) + ' t'}) +
     '<p class="note">Snitt ' + nf(d.reduce((a, x) => a + (+x.sessions || 0), 0) / d.length, 0) + ' økter og ' + nf(d.reduce((a, x) => a + (+x.players || 0), 0) / d.length, 0) + ' spillere per dag i perioden.</p>'; }
 function heat(hm){ const g = {}; let m = 0; (hm || []).forEach(x => { g[x.dow + ':' + x.hour] = x.hours; m = Math.max(m, x.hours); }); const days = ['Man', 'Tir', 'Ons', 'Tor', 'Fre', 'Lør', 'Søn'];
