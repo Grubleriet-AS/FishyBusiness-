@@ -755,9 +755,14 @@ async def main():
             await pk.goto(BASE + 'admin/?demo#' + t); await pk.wait_for_selector('nav button', timeout=20000); await pk.wait_for_timeout(900)
             kt[t] = await pk.evaluate("""(() => { const want = TR && TR.base ? (+TR.base.reg || 0) + TR.rows.reduce((a, r) => a + (+r.reg || 0), 0) : null, m = document.querySelector('main').textContent;
               return {want, k:kontoer(), shown:want != null && m.includes(nf(want, 0)), label:/Kontoer|kontoer/.test(m), old:/Spillere i alt|spillere i alt|Gapet mellom dem er gjestene/.test(m)}; })()""")
+            if t != 'status':   # the refresh every minute fetches the accounts again here too, also after a failed answer (Codex on #1013)
+                await pk.evaluate("window.__tr = TR; TR = {err:'midlertidig'}; TRD = DAYS; render()"); await pk.wait_for_timeout(200)
+                dash = await pk.evaluate("kontoer() === null")
+                await pk.evaluate("oppfrisk()"); await pk.wait_for_timeout(900)
+                kt[t]['again'] = dash and await pk.evaluate("kontoer() != null && TR !== window.__tr && !TR.err && document.querySelector('main').textContent.includes(nf(kontoer(), 0))")
             kt[t]['err'] = kerr[:1]; await pk.close()
-        check(all(v['want'] and v['k'] == v['want'] and v['shown'] and v['label'] and not v['old'] and not v['err'] for v in kt.values()),
-              'Kontoene: Nøkkeltall, Mediekort og Status viser antallet kontoer fra admin_trend (også åpnet rett fra adressen; demoen trekker nye tall per side), og «Spillere i alt» og «gapet er gjestene» er borte', kt)
+        check(all(v['want'] and v['k'] == v['want'] and v['shown'] and v['label'] and not v['old'] and not v['err'] and v.get('again', True) for v in kt.values()),
+              'Kontoene: Nøkkeltall, Mediekort og Status viser antallet kontoer fra admin_trend (også åpnet rett fra adressen; demoen trekker nye tall per side), og «Spillere i alt» og «gapet er gjestene» er borte; oppfriskingen henter kontoene igjen, også etter en feil', kt)
         print('errors:', errs[:3]); await br.close()
 
 

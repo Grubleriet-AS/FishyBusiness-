@@ -13,7 +13,8 @@ async function trLoad(){ await null; const want = DAYS, n = Math.max(7, want) + 
 // new ones per day, today included, whatever the period. The one exact count of people; overview.players is every guest id and
 // account in the database (one person can have several guest ids), and what comes from sessions counts only those who share
 // statistics. null until admin_trend has answered (asked for here when another tab needs it), or without the migration
-function kontoer(){ if (!TR && (DEMO || SES)) trLoad(); if (!TR || TR.err || !TR.base || !Array.isArray(TR.rows)) return null;
+function kontoer(){ if ((!TR || TRD !== DAYS) && (DEMO || SES)) trLoad();   // (again after the refresh, which sets TRD = -1, and so after an error)
+  if (!TR || TR.err || !TR.base || !Array.isArray(TR.rows)) return null;
   return (+TR.base.reg || 0) + TR.rows.reduce((a, r) => a + (+r.reg || 0), 0); }
 function trDemo(n){ const rows = [], now = Date.now(); let base = 300;
   for (let i = 2 * n - 1; i >= 0; i--){ const day = new Date(now - i * 864e5).toISOString().slice(0, 10), g = (2 * n - i) / (2 * n), wk = [0.8, 0.9, 1, 1, 1.05, 1.35, 1.3][new Date(now - i * 864e5).getDay()], w = (0.6 + g) * wk;
