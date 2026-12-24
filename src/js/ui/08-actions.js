@@ -525,7 +525,7 @@ function tick(){
   // (as on the world's clock: a real stall of more than ten game minutes is caught up with the kinematic minute step; a shorter one is
   // stepped as usual, with the model moving her through it, so no game time is lost and she is not moved under the 3D view; the admin
   // tempo, S.mult, makes a tick worth many minutes and is stepped, never caught up: catchUp counts real time at the base rate)
-  else if (dt > 6 && dt * simRate() / 60 > 10){ DYN.on = false; catchUp(dt * 1000, 250); acc += (dt * simRate() / 60) % 1; } else { const jul = JULUI.fra(); dynTick(dt); acc += dt * simRate() / 60; let n = 0; while (acc >= 1 && n < 3000 && simAreaReady()){ step(); acc -= 1; n++; } JULUI.minutt(jul, 0); } }
+  else if (dt > 6 && !(S.mult > 1) && dt * simRate() / 60 > 10){ DYN.on = false; catchUp(dt * 1000, 250); acc += (dt * simRate() / 60) % 1; } else { const jul = JULUI.fra(); dynTick(dt); acc += dt * simRate() / 60; let n = 0; while (acc >= 1 && n < 3000 && simAreaReady()){ step(); acc -= 1; n++; } JULUI.minutt(jul, 0); } }
   if (WAKE_BACK && !CATCH_LEFT){ WAKE_BACK = false; if (asleep()) wakeEarly(true); }
   heatTick();
   if (!G3.isActive()){ renderDyn(); if (AISSEL) renderAisCard(); heatPaint(); } renderHud(); renderClock(); renderActs(); DOCK.tick(); showroomTick(); HUI.tick(); energyUi(); turFotoUi(); lopUi(); hopUi(); INSTR.renderGPS(); renderRouteTools(); tutUpdate(); PHONE.status(); PHONE.tickHome();
