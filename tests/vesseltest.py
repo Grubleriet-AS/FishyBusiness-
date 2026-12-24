@@ -11,7 +11,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # the ocean vessels that can be bought (havsteget: the autoliner from H2a, 05.11.2026); the others stay locked until their phase
 HAV_OPEN = ['autoliner', 'snokrabbe']   # (the snow crab vessel unlocked in H3a, 06.11.2026)
-KOMMER = ('teinekat', 'juksebat', 'garnsjark')   # known to the game, for sale in the next release (steg 272)
+KOMMER = ()   # a new small boat known to the game and for sale in the next release (docs/systemer/baater.md «En ny båttype går ut i to slipp»); none now
 
 
 def guard():
@@ -120,7 +120,7 @@ async def main():
         print(ok(all(abs(v['foul'][0] - 0.85) < 0.01 and abs(v['foul'][1] - 1.25) < 0.01 for v in wt.values())), 'a fully fouled hull costs 15 % speed and 25 % fuel', {k: v['foul'] for k, v in wt.items()})
         print(ok([x[0] for x in hd['out']] == [hd['spec'], round(hd['spec'] * 1.2), round(hd['spec'] * 1.4), round(hd['spec'] * 1.7)] and hd['out'][3][1] == round(hd['ice'] * 1.7) and all(x[0] == x[2] for x in hd['out']) and hd['job'] == 1 and hd['kar'] == [500, 500]), 'the hold rebuilt in three steps: +20 %, +40 %, +70 %, the ice room with it (a boat with a hold); an open boat\'s hold is her tubs, 500 kg each, no steps', hd)
         lens = [x[1] for x in r['ladder'] if x[2] != 'hav']
-        print(ok(len(r['ladder']) >= 13 and all(x[3] for x in r['ladder'] if x[2] == 'hav' and x[0] not in HAV_OPEN) and sorted(x[0] for x in r['ladder'] if x[3] and x[2] != 'hav') == sorted(KOMMER) and not any(x[3] for x in r['ladder'] if x[0] in HAV_OPEN)), 'the ladder runs from the open boat to the ocean fleet, and only the ocean fleet not yet built (open: %s) and the boats not for sale yet (%s, steg 272) are locked' % (', '.join(HAV_OPEN), ', '.join(KOMMER)))
+        print(ok(len(r['ladder']) >= 13 and all(x[3] for x in r['ladder'] if x[2] == 'hav' and x[0] not in HAV_OPEN) and sorted(x[0] for x in r['ladder'] if x[3] and x[2] != 'hav') == sorted(KOMMER) and not any(x[3] for x in r['ladder'] if x[0] in HAV_OPEN)), 'the ladder runs from the open boat to the ocean fleet, and only the ocean fleet not yet built (open: %s) and the boats not for sale yet (%s) are locked' % (', '.join(HAV_OPEN), ', '.join(KOMMER) or 'none'))
         print(ok([o[0] for o in r['offers']] == ['u7', 'h7', 'h8', 'h9', 'h10', 'h10', 'h10', 'h14', 'h20'] and all(r['offers'][i][3] < r['offers'][i + 1][3] for i in range(8))), 'nine closed-group offers (h8 with the 31 ft fibreglass sjark, h10 with all three 10.99 m boats) by quota length (the coastal vessels with 14–14.9 and 20–20.9 m), dearer the longer')
         print(ok(r['grp'][0] == 0 and r['grp'][1] == r['grp'][2]), 'the 7.9 m snekke fishes in the open group under 8 m, with the year\'s maximum quota for that group', r['grp'])
         print(ok(r['fjord']['kg'] == 0 and r['fjord']['warn']), 'a 21 m vessel may not jig inside the fjord line')

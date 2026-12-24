@@ -281,7 +281,7 @@ Mister du juksa, fisker bare juksamaskinene til du kjøper ny i utstyrsbutikken.
 En utgave som ikke kjenner båttypen i lagringen, åpner ikke spillet: `applyVessel` finner ingen rad i `VESSELS`, og spilleren får «Spillet startet ikke». Det skjer når nødbremsen ruller tilbake til utgaven før, og kortet der tilbyr «Hent forrige lagring», så spilleren kan miste fremdrift. Funnet av Codex i PR #932. Derfor:
 
 1. **Første slipp:** raden i `VESSELS` med `lock:true`, modellen, `STAB_AT` og migreringen for serverens tabeller. Verftet viser båten merket «kommer», og hun kan ses i 3D, men ingen får kjøpt henne (`14-act.js` `buy`, `mbSellable`), og håndbokas tabeller hopper over henne.
-2. **Neste slipp**, når det første har ligget ute i minst ett døgn: `lock` bort, patchnotatet om salget og teksten i håndboka. Rulles det tilbake, kjenner utgaven før båten.
+2. **Neste slipp**, når det første har ligget ute i minst ett døgn: `lock` bort, patchnotatet om salget og teksten i håndboka. Rulles det tilbake, kjenner utgaven før båten. PR-en med salget står som utkast til da: flettes den før, tar neste slipp med begge delene. Endres også `KOMMER` i `tests/vesseltest.py`. (Prøvd for de tre fra steg 272 den 23.12.2026: lagringen med en kjøpt båt åpnes i del 1, og gir «Spillet startet ikke» i utgaven før del 1.)
 
 **Modellen hentes når noen ber om den** når den lokale flåten ikke bruker båten (`npc:false` i `SPEC3D`; `askOnly` i `ui/11-boot.js`): egen båt, en annen spillers innen 5 km (`glbAsk` fra `glbWaitsOf`), eller «Se båten i 3D». Før ville de tre modellene fra steg 272 ligget som 15,6 MB i minnet på alle enheter. Dekkes av `tests/artsbater.py`.
 

@@ -20,7 +20,10 @@
    "havsjark",
    "hurtigsjark",
    "kystbåt",
-   "hvilken båt"
+   "hvilken båt",
+   "teinekatamaran",
+   "juksebåt",
+   "garnsjark"
   ],
   [
    "next boat",
@@ -30,7 +33,10 @@
    "wait",
    "buy now",
    "upgrade",
-   "which boat"
+   "which boat",
+   "pot catamaran",
+   "jigging boat",
+   "gillnetter"
   ]
  ],
  "blokker": [
@@ -47,6 +53,16 @@
   [
    "Under 11 meter kan båten fiske i åpen gruppe, når rederiet ikke har hjemmel og du er om bord. Taket på kvoten følger båtens lengdegruppe ([[torskekvoten]]). Rommet, redskapet og juksamaskinene følger båten, ikke lengden ([[baatene-side-om-side]]).",
    "Under 11 metres the boat can fish in the open group, when the company has no quota right and you are aboard. The quota’s maximum follows the boat’s length group ([[torskekvoten]]). The hold, the gear and the jigging reels follow the boat, not the length ([[baatene-side-om-side]])."
+  ],
+  {
+   "h": [
+    "Båter for bestemte arter",
+    "Boats for certain species"
+   ]
+  },
+  [
+   "Tre av båtene er bygd for noe bestemt. **Teinekatamaranen** har et bredt dekk til teiner, for krabbe, sjøkreps og hummer. **Den raske juksebåten** er for makrell og sei som flytter seg, og går [[baat.juksebat.marsjfart]] knop til feltet. **Garnsjarken** har en stor garnbinge akter og tar [[baat.garnsjark.garn]] garn, for breiflabb og blåkveite. De er svakere til det andre, så velg dem når du vet hva du vil fiske.",
+   "Three of the boats are built for one thing. **The pot catamaran** has a wide deck for pots, for crab, langoustine and lobster. **The fast jigging boat** is for mackerel and saithe that move, and does [[baat.juksebat.marsjfart]] knots to the ground. **The gillnetter** has a large net bin aft and takes [[baat.garnsjark.garn]] nets, for monkfish and Greenland halibut. They are weaker at the rest, so choose them when you know what you want to fish."
   ],
   {
    "h": [

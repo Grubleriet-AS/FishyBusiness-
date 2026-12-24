@@ -2307,7 +2307,7 @@ THE BOTTOM TRAWL (H4a of docs/planer/havsteget-h4-tral.md, steg 32a, 23.12.2026)
   - 331 `trwAbort(why)`
   - 339 `trwWatch(b = S.boat)`
 
-## `src/js/core/10g-snurrevad.js` (261 linjer)
+## `src/js/core/10g-snurrevad.js` (262 linjer)
 
 DANISH SEINE (snurrevad), docs/planer/snurrevad.md: SN1 THE RING (steg 278, 22.12.2026) and SN2 THE CAST (steg 279, 23.12.2026)
 
@@ -2336,11 +2336,11 @@ DANISH SEINE (snurrevad), docs/planer/snurrevad.md: SN1 THE RING (steg 278, 22.1
   - 197 `snvTeam(H, hs)`
   - 201 `snvBag(k, H)`
   - 216 `snvLand(k, H, F)`
-  - 229 `snvAboard(sp, w, q, n, ti)`
-  - 235 `snvEnd(k, H)`
-  - 249 `snvDone()`
-  - 251 `snvAbort(why)`
-  - 260 `snvStill(b = S.boat)`
+  - 230 `snvAboard(sp, w, q, n, ti, how = 'snurrevad')`
+  - 236 `snvEnd(k, H)`
+  - 250 `snvDone()`
+  - 252 `snvAbort(why)`
+  - 261 `snvStill(b = S.boat)`
 
 ## `src/js/core/09k-market.js` (417 linjer)
 
@@ -3325,7 +3325,7 @@ THE CHART'S VECTORS (phase K7 of the coast plan): the coast by level of detail, 
   - 190 `chartNamesOf(pk, entry, sc, ox, oy)`
   - 203 `chartNamesSvg(vx0, vy0, vx1, vy1, u, taken, part)`
 
-## `src/js/ui/03-map.js` (984 linjer)
+## `src/js/ui/03-map.js` (987 linjer)
 
 ---------- map ----------
 
@@ -3339,49 +3339,49 @@ THE CHART'S VECTORS (phase K7 of the coast plan): the coast by level of detail, 
   - 44 `plotCol(d)`
   - 45 `cssRGB(name)`
 - **46** chart painted at screen resolution for the current view (crisp at any zoom, like a real chart plotter)
-  - 56 `chartView(scale)`
-  - 62 `paintChart(scale)`
-  - 77 `chartPan()`
-  - 83 `chartWhole(V)`
-  - 89 `chartCompose(V, tiles, budget)`
-  - 123 `chartWork()`
-  - 134 `chartFlush()`
-  - 140 `chartTile(V, i, j, q)`
-  - 156 `chartWant(V)`
-  - 164 `chartPump()`
-  - 174 `chartLoadLine()`
-  - 180 `chartWarm(wps)`
-  - 187 `chartWarmNext()`
-  - 191 `chartCame(pk)`
-  - 206 `ruLayerCanvas(A)`
-  - 215 `chartVectors(V, again)`
-  - 274 `chartRaster(d, PW, PH, x0, y0, pkx, pky, V, st)`
-  - 281 `chartRasterJob(d, PW, PH, x0, y0, pkx, pky, V, st, scr)`
-  - 404 `scheduleChart()`
-  - 407 `renderBase()`
-  - 421 `updateMapButtons()`
-  - 437 `tapName(mp, rr)`
-  - 456 `renderStatic()`
-  - 580 `placeNoGo(p)`
-  - 582 `portIcon(p, s, u)`
-  - 603 `anchorPath(x, y, s, u)`
-  - 611 `soundingsSvg(vx0, vy0, vx1, vy1, u, taken)`
-  - 630 `scheduleStatic()`
-  - 635 `aisTrack(id, H)`
-  - 640 `aisInfo(n)`
-  - 659 `sjvChartSvg(u, bp)`
-  - 671 `driftSvg(u, bp)`
-  - 683 `renderAisCard()`
-  - 691 `curArrowsOf(q, u, H, lab, halo)`
-  - 704 `curArrowsSvg(u)`
-  - 722 `renderDyn()`
-  - 830 `pinAdd(mp)`
-  - 835 `pinOpen(id, fresh)`
-  - 855 `pinKb()`
-  - 890 `ptrUp(e)`
-  - 920 `unzoom()`
-  - 927 `portByLabel(pt)`
-  - 933 `addWaypoint(pt, exact)`
+  - 59 `chartView(scale)`
+  - 65 `paintChart(scale)`
+  - 80 `chartPan()`
+  - 86 `chartWhole(V)`
+  - 92 `chartCompose(V, tiles, budget)`
+  - 126 `chartWork()`
+  - 137 `chartFlush()`
+  - 143 `chartTile(V, i, j, q)`
+  - 159 `chartWant(V)`
+  - 167 `chartPump()`
+  - 177 `chartLoadLine()`
+  - 183 `chartWarm(wps)`
+  - 190 `chartWarmNext()`
+  - 194 `chartCame(pk)`
+  - 209 `ruLayerCanvas(A)`
+  - 218 `chartVectors(V, again)`
+  - 277 `chartRaster(d, PW, PH, x0, y0, pkx, pky, V, st)`
+  - 284 `chartRasterJob(d, PW, PH, x0, y0, pkx, pky, V, st, scr)`
+  - 407 `scheduleChart()`
+  - 410 `renderBase()`
+  - 424 `updateMapButtons()`
+  - 440 `tapName(mp, rr)`
+  - 459 `renderStatic()`
+  - 583 `placeNoGo(p)`
+  - 585 `portIcon(p, s, u)`
+  - 606 `anchorPath(x, y, s, u)`
+  - 614 `soundingsSvg(vx0, vy0, vx1, vy1, u, taken)`
+  - 633 `scheduleStatic()`
+  - 638 `aisTrack(id, H)`
+  - 643 `aisInfo(n)`
+  - 662 `sjvChartSvg(u, bp)`
+  - 674 `driftSvg(u, bp)`
+  - 686 `renderAisCard()`
+  - 694 `curArrowsOf(q, u, H, lab, halo)`
+  - 707 `curArrowsSvg(u)`
+  - 725 `renderDyn()`
+  - 833 `pinAdd(mp)`
+  - 838 `pinOpen(id, fresh)`
+  - 858 `pinKb()`
+  - 893 `ptrUp(e)`
+  - 923 `unzoom()`
+  - 930 `portByLabel(pt)`
+  - 936 `addWaypoint(pt, exact)`
 
 ## `src/js/ui/03b-route.js` (496 linjer)
 
@@ -3478,7 +3478,7 @@ The operations plan on the chart plotter (Driftsplan 3, DP3-3, 16.11.2026, docs/
   - 153 `radarFrame(now)`
   - 285 `radarPaint()`
 
-## `src/js/ui/03d-setmode.js` (113 linjer)
+## `src/js/ui/03d-setmode.js` (114 linjer)
 
 ---------- «Sett ut»: draw the gear on the chart as a line out from the boat, as long as the gear is, and confirm ----------
 
@@ -3494,26 +3494,26 @@ The operations plan on the chart plotter (Driftsplan 3, DP3-3, 16.11.2026, docs/
   - 82 `setAim(mp)`
   - 84 `setCount(d)`
   - 88 `renderSetBar()`
-  - 102 `setModeEnd(go, stay)`
+  - 103 `setModeEnd(go, stay)`
 
-## `src/js/ui/03i-trawl.js` (71 linjer)
+## `src/js/ui/03i-trawl.js` (74 linjer)
 
 ---------- the trawl on the screen (steg 32a, H4a of docs/planer/havsteget-h4-tral.md; the tow itself is core/10f-trawl.js) ----------
 
 - **1** the trawl on the screen (steg 32a, H4a of docs/planer/havsteget-h4-tral.md; the tow itself is core/10f-trawl.js)
   - 11 `trwLine()`
-  - 17 `trwSetWhy()`
-  - 23 `trwAim()`
-  - 28 `trwSetStart()`
-  - 30 `trwSetLbl()`
-  - 31 `trwSetFig()`
-  - 32 `trwSetGo()`
-  - 34 `trwBadSvg(u)`
-  - 36 `trwSvg(u)`
-  - 45 `trwText()`
-  - 52 `trwRows(cl)`
-  - 59 `trwCard()`
-  - 64 `trwPanel()`
+  - 20 `trwSetWhy()`
+  - 26 `trwAim()`
+  - 31 `trwSetStart()`
+  - 33 `trwSetLbl()`
+  - 34 `trwSetFig()`
+  - 35 `trwSetGo()`
+  - 37 `trwBadSvg(u)`
+  - 39 `trwSvg(u)`
+  - 48 `trwText()`
+  - 55 `trwRows(cl)`
+  - 62 `trwCard()`
+  - 67 `trwPanel()`
 
 ## `src/js/ui/03e-miniplot.js` (173 linjer)
 
@@ -3705,7 +3705,7 @@ the rig: one kind of fishing at a time, chosen in Om bord › Redskap when none 
   - 141 `innst()`
   - 183 `admin()`
 
-## `src/js/ui/phone/06-render.js` (120 linjer)
+## `src/js/ui/phone/06-render.js` (126 linjer)
 
 D5: where the big phone stands on a tablet, and how wide it is. It leaves the status box and the small chart in sight: beside them
 
@@ -3714,14 +3714,15 @@ D5: where the big phone stands on a tablet, and how wide it is. It leaves the st
   - 28 `status()`
   - 34 `tickHome()`
   - 46 `pairCards()`
-  - 62 `render()`
-  - 69 `shell(a)`
-  - 73 `page(a)`
-  - 74 `dact(cur, a, d)`
-- **80** Trim: more speed for the boat you are aboard for a while (core BOOSTS; Jonas 05.10.2026: sold for real money, the time in game
-  - 85 `trim()`
-- **101** Skippertak (core/15-energy.js SKIP): an energy drink for real money only, for you and the crews of the whole fleet
-  - 105 `skipApp()`
+  - 66 `hbTop(key)`
+  - 68 `render()`
+  - 75 `shell(a)`
+  - 79 `page(a)`
+  - 80 `dact(cur, a, d)`
+- **86** Trim: more speed for the boat you are aboard for a while (core BOOSTS; Jonas 05.10.2026: sold for real money, the time in game
+  - 91 `trim()`
+- **107** Skippertak (core/15-energy.js SKIP): an energy drink for real money only, for you and the crews of the whole fleet
+  - 111 `skipApp()`
 
 ## `src/js/ui/phone/07-patch.js` (2153 linjer)
 
