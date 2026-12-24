@@ -7,7 +7,7 @@ export const scripts = ['js/vessel3d.js'];
 export const data = true;
 
 export default function (t){
-  const K = t.K, {VESSELS, lsaOf, reqOf, reqFill, callOf, REGM, glbModel, glbPart, glbHas, glbLoad, KITADD, vestKit, lookKit, lookDefault, wkKitOf, wkPart} = K;
+  const K = t.K, {VESSELS, lsaOf, reqOf, reqFill, callOf, REGM, glbModel, glbPart, glbHas, glbLoad, lanterns, KITADD, vestKit, lookKit, lookDefault, wkKitOf, wkPart} = K;
   const S = K.newState(); K.set('S', S);
 
   // ---- the life-saving gear ----
@@ -85,6 +85,11 @@ export default function (t){
     const m = glbModel(k, 2), g = m.geo.kit || {}, own = (glbLoad(k).ex.anchors || {}).kit || {}, L = VESSELS[k].lsa, P = m.o.p;
     t.ok(!KITADD[k] && (g.buoys || []).length >= L.buoys && (g.raft || []).length >= L.rafts && (!L.mob || (g.mob || []).length >= 5) && g.buoys === own.buoys && g.raft === own.raft,
       `${k}: ${L.mob ? 'MOB-båten, ' : ''}${L.buoys} bøyeholdere og ${L.rafts} flåter på modellens egne plasser, ingenting fra KITADD`, {mob:g.mob, buoys:g.buoys && g.buoys.length, raft:g.raft && g.raft.length});
+    // every lantern she shows, whatever she does, burns in a lamp of the model, not in the air over the mast (a trawler has the green
+    // over the white; two reds not under command and aground)
+    const air = [], St = {way:{v:6}, anch:{anch:true, v:0}, nuc:{nuc:true, v:0}, aground:{aground:true, v:0}, fish:m.geo.trawl ? {fishing:true, trawl:true, v:3} : {fishing:true, v:1}};
+    for (const w in St) for (const [p, , kd] of lanterns(m.geo, VESSELS[k], St[w])){ let d = 9; for (let q = 0; q < P.length; q += 3) d = Math.min(d, Math.hypot(P[q] - p[0], P[q + 1] - p[1], P[q + 2] - p[2])); if (d > 0.25) air.push(w + ' ' + kd + ' ' + d.toFixed(1) + ' m'); }
+    t.ok(!air.length, k + ': hver lanterne lyser i en lampe på modellen, i fart, på fiske, til ankers, på grunn og uten styring', air);
     // the triangles with a corner inside a box [lo, hi] about at, turned ry about the vertical
     const inside = (at, ry, lo, hi) => { const c = Math.cos(ry), s = Math.sin(ry); let n = 0;
       for (let q = 0; q < P.length; q += 3){ const dx = P[q] - at[0], dy = P[q + 1] - at[1], dz = P[q + 2] - at[2]; if (dy < lo[1] || dy > hi[1]) continue;

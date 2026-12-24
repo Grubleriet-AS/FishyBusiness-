@@ -49,9 +49,10 @@ Kjør på.
 ---
 
 Det neste økt bør vite (etter snøkrabbefartøyet, H3d1 07.11.2026):
+- **Havflåten er bygget på nytt 24.12.2026** på de felles delene i `tools/boats/havkit.py` (`havflaaten-grunnlag.md`): minst 119 588 trekanter nær, rundt 137 000 eller mer som mål (Jonas), og en ny havbåt bygges på de samme delene. Punktet under er fra før det.
 - Havbåtene bygges nå fra bunnen etter `krabbe50.py` (`snokrabbe-grunnlag.md`, `snokrabbe-bygging.md`): `check()` med vekta, nivåene,
   broa, lanternene (vedlegg I: «over skroget» er det øverste gjennomgående dekket), arbeidsplassene og kranen; luka og kranen som deler
-  (al45.py); kit-plassene i modellen, ikke i `KITADD`/`MOBCUT`; fjernmodellen under 4 000 trekanter. Lærdommene står i `sulebas-bygging.md` kap. 21.
+  (al45.py); kit-plassene i modellen, ikke i `KITADD`; fjernmodellen under 4 000 trekanter. Lærdommene står i `sulebas-bygging.md` kap. 21.
 - `tests/h3dshot.py` er malen for havbåtenes før- og etter-bilder (ute, broa, arbeidet, natt fra begge sider, havna, havflåten med deg i en liten båt).
 - `pchip` i `kyst15.py`, `malo36.py` og `krabbe50.py` bufret på `id(tab)` og ga stasjoner feil spline (en kam på babord baug); rettet til innholdet. Et skript bygd på dem skal ha det rettet, og `check()` skal sjekke at sidene er like. `kyst15` og `malo36` må eksporteres på nytt.
 - Mellomversjonen kan bygges av skriptet (`export_boat(..., mid=...)`).

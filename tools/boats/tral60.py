@@ -27,7 +27,7 @@ DR = (18.6, D3 + 2.02); WN = (24.3, 4.15, D3 + 1.20)     # the net drum's axis (
 GX, GY, GZ = XA - 0.62, 3.55, 14.55             # where the doors hang
 HX, HX1, HY, HZ = 29.4, 45.4, 5.0, 16.0         # the deckhouse on the shelter deck, the bridge deck
 WX0, WX1, WY, WF, WS, WH = 30.6, 43.0, 4.95, HZ, 17.12, 18.32
-FM = (50.2, 23.15); TW = (19.4, 27.75); SL = (39.6, 5.55, 18.92); SN = (XA + 0.75, 0.0, 17.5)
+FM = (50.2, 23.15); NUC = (22.70, 24.70); TW = (19.4, 27.75); SL = (39.6, 5.55, 18.92); SN = (XA + 0.75, 0.0, 17.5)
 
 fd = lambda x: D4 + 1.05 * ss(36.0, 57.0, x)
 def top(x, sg=1): return BZ + (D4 + 0.18 - BZ) * ss(19.4, 22.6, x) + 1.05 * ss(36.0, 57.0, x)
@@ -181,6 +181,9 @@ def deck_gear():
     small_hatch(A, 47.8, 0.0, fd(47.8)); acyl(A, (56.45, 0, fd(56)), (56.45, 0, fd(56) + 1.9), 0.04, lambda q: w, seg=seg(8))
     fx, fz = FM; b = 48.9; fz0 = fd(b); tower(A, [(fz0 - 0.02, b + 0.1, 0, 0.70, 0.36), (18.4, b + 0.45, 0, 0.48, 0.28), (21.3, b + 0.9, 0, 0.30, 0.22)], 'mast', 0.12); platform(A, b + 0.35, b + 1.85, -0.75, 0.75, 21.3, h=0.85)
     acyl(A, (fx - 0.15, 0, 21.3), (fx - 0.15, 0, fz + 2.0), 0.07, lambda q: M, seg=seg(12)); lamp(A, (fx, 0, fz), 'lampW'); lamp(A, (fx, 0, fz + 2.0), 'lampG'); acyl(A, (fx - 0.15, 0, fz - 0.16), (fx, 0, fz - 0.16), 0.03, lambda q: M, seg=6)
+    # the two all-round reds of rule 27 (not under command, aground), two metres apart on arms to starboard: the game lights them at 'fishW' and
+    # 'fishR' (vessel3d.js lanterns twoReds); while she trawls the green and the white above are lit
+    for z in NUC: lamp(A, (fx - 0.15, -0.45, z), 'lampR'); acyl(A, (fx - 0.15, 0, z - 0.16), (fx - 0.15, -0.45, z - 0.16), 0.03, lambda q: M, seg=6)
     if mid(): F.ladder(A, (b - 0.62, 0, fz0 + 0.1), (b + 0.58, 0, 21.2), 0.38, C['galv'], side=(0, 1, 0), away=(-1, 0, 0))
     if fine():
         for sg in (1, -1): flood(A, (b + 1.8, sg * 0.5, 21.08), (1, 0, -1)); F.searchlight(A, (b + 1.6, sg * 0.45, 21.72), (1, 0, -0.2), 0.19, w, C['lens'], m_yoke=C['dark'])
@@ -285,6 +288,7 @@ def anchors():
             'eye':G(41.0, -0.9, WF + 1.72), 'skipperAt':G(40.6, -0.9, WF), 'hp':-0.12, 'fov':58,
             'crewSpots':[G(8.4, 3.2, D3) + [1.57], G(15.6, -3.4, D3) + [0.0], G(6.0, -3.4, D3) + [3.14], G(20.8, 3.4, D3) + [0.0]],
             'lights':[[G(FM[0], 0, FM[1]), [1, 0.95, 0.85], 'masthead'], [G(TW[0], 0, TW[1]), [1, 0.95, 0.85], 'masthead2'], [G(*SL), [1, 0.12, 0.1], 'port'], [G(SL[0], -SL[1], SL[2]), [0.1, 1, 0.35], 'stbd'], [G(*SN), [1, 0.95, 0.85], 'stern'],
+                      [G(FM[0] - 0.15, -0.45, NUC[0]), [1, 0.12, 0.1], 'fishW'], [G(FM[0] - 0.15, -0.45, NUC[1]), [1, 0.12, 0.1], 'fishR'],
                       work(XA + 0.9, 3.0, 15.3), work(XA + 0.9, -3.0, 15.3), work(SA - 0.2, 5.0, D4 - 0.45), work(SA - 0.2, -5.0, D4 - 0.45), work(18.0, 0, 21.9)],
             'doors':[{'at':G(SF - 0.03, 1.4, D3), 'w':0.8, 'h':1.95, 'in':G(SF + 1.0, 1.4, D3), 'to':'mess', 'hinge':'port'}, {'at':G(SF - 0.03, -1.4, D3), 'w':0.8, 'h':1.95, 'in':G(SF + 1.0, -1.4, D3), 'to':'mess', 'hinge':'stbd'},
                      {'at':G(CX + 0.03, -4.55, D3), 'w':0.8, 'h':1.95, 'in':G(CX - 0.8, -4.55, D3), 'to':'casing', 'hinge':'stbd'}, {'at':G(CX + 0.03, 4.55, D3), 'w':0.8, 'h':1.95, 'in':G(CX - 0.8, 4.55, D3), 'to':'casing', 'hinge':'port'},
