@@ -37,8 +37,7 @@
   function bunkerHere(){
     const id = S.boat.port || null; if (id === BKAT) return; BKAT = id; if (!id || BUNKERS.some(B => B.id === id)) return;
     const n = BUNKERS.length, pt = portById(id); if (pt) addBunker(pt, null);
-    if (BUNKERS.length === n){ if (pt && pt.fuel && UNITS[id] && !unitModel(UNITS[id].v)) BKAT = null; return; }   // (its model is not in yet: asked again)
-    const N = BUNKERS[n];
+    if (BUNKERS.length === n) return; const N = BUNKERS[n];
     for (const B of BUNKERS) if (B.meter && Math.hypot(B.pump[0] - N.pump[0], B.pump[1] - N.pump[1]) > 5000){ for (const t of [B.meter.tex, B.signT]) gl.deleteTexture(t); for (const q of [B.meter.q, B.signQ]){ gl.deleteBuffer(q.pb); gl.deleteBuffer(q.ub); } B.meter = null; }
   }
   function nearestBunker(eye){ bunkerHere(); let best = null, bd = 600; for (const B of BUNKERS){ const d = Math.hypot(B.pump[0] - eye[0], B.pump[1] - eye[2]); if (d < bd){ bd = d; best = B; } } return best; }

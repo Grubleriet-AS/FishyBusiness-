@@ -5579,7 +5579,7 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 758 `snoSort(BMrel, u, s, g, TS, TB, TW, TL, hole, dch, dOut, TUB, ST, k0…)`
   - 774 `drawGearOp(BMrel, eye, VP, t)`
 
-## `src/js/view3d/11-bunker.js` (78 linjer)
+## `src/js/view3d/11-bunker.js` (77 linjer)
 
 ---------- bunker quays: a tank in its bund, the pump with its meter and hose reel, the sign; someone from the boat holds the nozzle ----------
 
@@ -5587,8 +5587,8 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 3 `buildBunkers()`
   - 9 `addBunker(pt, nb)`
   - 37 `bunkerHere()`
-  - 44 `nearestBunker(eye)`
-  - 45 `drawBunker(B, eye, VP, T, BMrel)`
+  - 43 `nearestBunker(eye)`
+  - 44 `drawBunker(B, eye, VP, T, BMrel)`
 
 ## `src/js/view3d/12-skiff.js` (502 linjer)
 
