@@ -746,6 +746,18 @@ async def main():
               and l2 == {'tab': 'trakt', 'days': 30, 'site': '', 'lang': 'en', 'hash': '#trakt?sprak=en'} and l3 == 'trakt' and race == {'days': 90, 'data': 90, 'sel': '90'} and race2['topic'] == 'ui' and race2['rows'] > 0 and race2['other'] == 0 and race2['boat'] > 0 and not perr,
               'Adressen: fanen og valgene står i adressen og står seg etter en ny lasting (Trakt, Tilbakemeldinger, Discord, perioden); tilbake og fram går mellom fanene; en lenke åpner samme visning; ukjente verdier blir standard; søket kommer ikke i adressen; et tregt svar for en periode som ikke lenger er valgt, forkastes',
               {'h': [h0, h1, h2, h3], 'r1': r1, 'r3': r3, 'b': [b1, b2, f1], 'l': [l1, l2, l3], 'race': race, 'race2': race2, 'err': perr[:2]})
+        # issue #1006 (24.12.2026): «Spillere i alt» (every guest id and account) is not people: Nøkkeltall and Mediekort show the
+        # accounts (admin_trend's base and new ones per day), as Status does, also when opened straight from the address
+        # without Status first; the gap between new players and accounts is no longer called the guests; and the old label is gone
+        kt = {}
+        for t in ('oversikt', 'mediekort', 'status'):
+            pk = await br.new_page(viewport={'width': 1100, 'height': 900}); kerr = []; pk.on('pageerror', lambda e: kerr.append(str(e)))
+            await pk.goto(BASE + 'admin/?demo#' + t); await pk.wait_for_selector('nav button', timeout=20000); await pk.wait_for_timeout(900)
+            kt[t] = await pk.evaluate("""(() => { const want = TR && TR.base ? (+TR.base.reg || 0) + TR.rows.reduce((a, r) => a + (+r.reg || 0), 0) : null, m = document.querySelector('main').textContent;
+              return {want, k:kontoer(), shown:want != null && m.includes(nf(want, 0)), label:/Kontoer|kontoer/.test(m), old:/Spillere i alt|spillere i alt|Gapet mellom dem er gjestene/.test(m)}; })()""")
+            kt[t]['err'] = kerr[:1]; await pk.close()
+        check(all(v['want'] and v['k'] == v['want'] and v['shown'] and v['label'] and not v['old'] and not v['err'] for v in kt.values()),
+              'Kontoene: Nøkkeltall, Mediekort og Status viser antallet kontoer fra admin_trend (også åpnet rett fra adressen; demoen trekker nye tall per side), og «Spillere i alt» og «gapet er gjestene» er borte', kt)
         print('errors:', errs[:3]); await br.close()
 
 

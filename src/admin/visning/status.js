@@ -8,7 +8,13 @@ let TR = null, TRD = 0, TRQ = 0;
 async function trLoad(){ await null; const want = DAYS, n = Math.max(7, want) + 1; if (TRQ === want) return; TRQ = want;
   let r; try { r = DEMO ? trDemo(n) : await rpc('admin_trend', {days:n}); } catch (e){ r = {err:e.message, missing:/admin_trend|PGRST202|404/.test(e.message)}; }
   if (TRQ === want) TRQ = 0; if (want !== DAYS || !SES && !DEMO) return; TR = r; TRD = want;
-  if ((!FN || FN.err) && (DEMO || SES)) fnLoad(); if (TAB === 'status') render(); }
+  if ((!FN || FN.err) && (DEMO || SES)) fnLoad(); if (TAB === 'status' || TAB === 'oversikt' || TAB === 'mediekort') render(); }
+// the accounts, all of them, with or without consent (issue #1006): admin_trend's base (the accounts before the first day) and the
+// new ones per day, today included, whatever the period. The one exact count of people; overview.players is every guest id and
+// account in the database (one person can have several guest ids), and what comes from sessions counts only those who share
+// statistics. null until admin_trend has answered (asked for here when another tab needs it), or without the migration
+function kontoer(){ if (!TR && (DEMO || SES)) trLoad(); if (!TR || TR.err || !TR.base || !Array.isArray(TR.rows)) return null;
+  return (+TR.base.reg || 0) + TR.rows.reduce((a, r) => a + (+r.reg || 0), 0); }
 function trDemo(n){ const rows = [], now = Date.now(); let base = 300;
   for (let i = 2 * n - 1; i >= 0; i--){ const day = new Date(now - i * 864e5).toISOString().slice(0, 10), g = (2 * n - i) / (2 * n), wk = [0.8, 0.9, 1, 1, 1.05, 1.35, 1.3][new Date(now - i * 864e5).getDay()], w = (0.6 + g) * wk;
     const nw = Math.round((6 + Math.random() * 6) * w), rg = Math.round(nw * (0.35 + Math.random() * 0.2)), act = Math.round((30 + 40 * g + Math.random() * 10) * wk);
@@ -48,21 +54,21 @@ VIEW.status = D => {
   const per = 'siste ' + n + (HELE ? ' hele' : '') + ' dager' + (DAYS === n ? '' : ' (minst en uke)');
   const hero = '<div class="card hero"><div><div class="eyebrow">Retningen, ' + per + '</div><div class="vd v-' + vd[0] + '"><span class="ar">' + arrow(vd[0]) + '</span>' + vd[1] + '</div><p class="note" style="margin:0">Sammenlignet med de ' + n + ' dagene før.' + (HELE ? ' I dag er ikke med, siden dagen ikke er ferdig.' : ' I dag er med, selv om dagen ikke er ferdig.') + (TR.err ? ' Uten migreringen vises bare det som finnes.' : '') + '</p></div>' +
     (sig.length ? '<ul class="sig">' + sig.join('') + '</ul>' : '') +
-    '<div class="heronums"><div><b>' + nf(o.active_now, 0) + '</b><span>spiller nå</span></div><div><b>' + nf(o.players, 0) + '</b><span>spillere i alt</span></div><div><b>' + nf(o.dau, 0) + ' / ' + nf(o.wau, 0) + ' / ' + nf(o.mau, 0) + '</b><span>aktive døgn / uke / måned</span></div><div><b>' + (o.mau ? pct(o.dau / o.mau) : '–') + '</b><span>daglig av månedlig (vane)</span></div></div></div>';
+    '<div class="heronums"><div><b>' + nf(o.active_now, 0) + '</b><span>spiller nå (deler statistikk)</span></div><div><b>' + nf(kontoer(), 0) + '</b><span>kontoer</span></div><div><b>' + nf(o.players, 0) + '</b><span>gjeste-ID-er og kontoer (ikke personer)</span></div><div><b>' + nf(o.dau, 0) + ' / ' + nf(o.wau, 0) + ' / ' + nf(o.mau, 0) + '</b><span>aktive døgn / uke / måned (deler statistikk)</span></div><div><b>' + (o.mau ? pct(o.dau / o.mau) : '–') + '</b><span>daglig av månedlig (vane)</span></div></div></div>';
   const tile = (k, label, how, cls, fmt, help) => { const t = st[k]; if (t.cur == null) return '';
     return '<div class="card tile" data-help tabindex="0" role="button" aria-expanded="false"><span class="lbl">' + label + '</span><div class="tv"><b>' + (fmt || cmp)(t.cur) + '</b>' + (t.dl ? '<span class="dl ' + t.dl.c + '">' + arrow(t.dl.c) + ' ' + t.dl.t + '</span>' : '') + '</div><span class="vs">' + (how === 'avg' ? 'snitt per dag' : 'i alt') + (t.dl ? ', mot perioden før' : '') + '</span>' + spark(col(k), cls) + '<i class="q" aria-hidden="true">?</i><div class="help">' + esc(help) + '</div></div>'; };
   const kr = v => cmp(v) + ' kr', tm = v => cmp(v) + ' t';
-  const tiles = '<div class="tiles">' + tile('new', 'Nye spillere', 'sum', 's1', null, 'Folk som åpnet spillet for første gang i perioden.') + tile('reg', 'Registreringer', 'sum', 's2', null, 'Nye kontoer i perioden (gjester som registrerte seg teller med).') +
-    tile('active', 'Aktive spillere', 'avg', 's1', v => nf(v, 0), 'Ulike spillere som spilte en dag, i snitt over dagene i perioden.') + tile('hours', 'Spilletid', 'sum', 's1', tm, 'Aktive timer spilt i perioden.') +
+  const tiles = '<div class="tiles">' + tile('new', 'Nye spillere', 'sum', 's1', null, 'Folk som åpnet spillet for første gang i perioden, blant dem som deler statistikk.') + tile('reg', 'Registreringer', 'sum', 's2', null, 'Nye kontoer i perioden, alle, med og uten samtykke (gjester som registrerte seg teller med).') +
+    tile('active', 'Aktive spillere', 'avg', 's1', v => nf(v, 0), 'Ulike spillere som spilte en dag, i snitt over dagene i perioden, blant dem som deler statistikk.') + tile('hours', 'Spilletid', 'sum', 's1', tm, 'Aktive timer spilt i perioden.') +
     tile('sales', 'Leveringer', 'sum', 's1', null, 'Turer som endte med salg på et mottak.') + tile('rev', 'Inntekt', 'sum', 's3', kr, 'Ekte kroner betalt gjennom butikken i perioden.') + '</div>';
   const ch = (title, note, big, body) => '<div class="card"><div class="chh"><h3>' + title + '</h3>' + (big ? '<span class="big">' + big + '</span>' : '') + '</div><p class="chn">' + note + '</p>' + body + '</div>';
   const gx = prevRows ? prevRows.map(r => r.day) : null, G = k => ({ghost:pcol(k), gx});
   let charts = '';
-  if (rows.some(r => r.new != null)) charts += ch('Nye spillere og registreringer per dag', 'Blå: første gang i spillet. Oransje: nye kontoer. Gapet mellom dem er gjestene som ikke har registrert seg (ennå).', null,
+  if (rows.some(r => r.new != null)) charts += ch('Nye spillere og registreringer per dag', 'Blå: første gang i spillet, bare de som deler statistikk. Oransje: alle nye kontoer. De teller ulike grupper, så gapet mellom dem er ikke antall gjester.', null,
     lineChart([{name:'Nye spillere', cls:'s1', v:col('new')}, {name:'Registreringer', cls:'s2', v:col('reg')}], X, {area:false}));
   if (!TR.err){ let p = +TR.base.players || 0, g = +TR.base.reg || 0; const cp = [], cg = []; trRows(TR).forEach(r => { p += +r.new || 0; g += +r.reg || 0; cp.push(p); cg.push(g); });
-    charts += ch('Spillere og kontoer totalt', 'Det samlede antallet som har prøvd spillet, og hvor mange av dem som har konto. Linja skal bare gå opp; brattere er bedre.', nf(cp[cp.length - 1], 0),
-      lineChart([{name:'Har prøvd spillet', cls:'s1', v:cp.slice(-n)}, {name:'Har konto', cls:'s2', v:cg.slice(-n)}], X, {area:false})); }
+    charts += ch('Spillere og kontoer totalt', 'Blå: alle som har prøvd spillet og deler statistikk. Oransje: alle kontoer, med og uten samtykke. De teller ulike grupper, så oransje er ikke en del av blå. Linjene skal bare gå opp; brattere er bedre.', nf(cp[cp.length - 1], 0),
+      lineChart([{name:'Har prøvd (deler statistikk)', cls:'s1', v:cp.slice(-n)}, {name:'Har konto', cls:'s2', v:cg.slice(-n)}], X, {area:false})); }
   charts += ch('Aktive spillere per dag', 'Hvor mange ulike spillere som var innom hver dag. Den grå linja er perioden før: ligger blått over grått, vokser spillet.', st.active.cur != null ? nf(st.active.cur, 0) + ' <span class="note">snitt</span>' : '',
     lineChart([{name:'Aktive', cls:'s1', v:col('active')}], X, G('active')));
   charts += ch('Spilletid per dag', 'Timer spilt, summert over alle spillerne. Stiger den raskere enn aktive spillere, spiller hver spiller lenger.', st.hours.cur != null ? tm(st.hours.cur) : '',
