@@ -94,6 +94,11 @@ SET = """() => { const b = S.boat, p = window.__p; S.sets = []; b.gop = null; b.
   if (g) g.hooksPer = 5e7;
   return {why, gop:!!g, lead:g && g.lead, auto:g && g.auto, n:g && g.n, bait:g && g.s && g.s.bait}; }"""
 
+# the moment each mark leaves the slide, on the scene's own clock (alm.gone: when it went and its delay after the pole), read at every frame
+# with nothing held: a mark is in the list in the frame it goes over, however long SwiftShader took for that frame
+GONE = """() => { const W = window.__gone = {}, run = () => { if (window.__gone !== W) return; for (const [id, at] of G3._debug.alm.gone) if (!(id in W)) W[id] = at; requestAnimationFrame(run); };
+  G3._debug.almFix(null); run(); }"""
+
 # the setting at a point along it in lenker (0.965: a little before the end of the first, 1.006: just over it, where the pole between the
 # lenker goes over)
 JUNC = """(at) => { const b = S.boat, g = b.gop; if (!g) return null; g.lead = 0; g.done = Math.floor(at); g.prog = at - g.done; g.sub = 0; const f = (g.done + g.prog) / g.n;
@@ -173,10 +178,18 @@ async def main():
             await shots(pg, 'lossing', HOLD)
             check(L.get('kind') == 'pall' and st['k'] > 0.9 and st['fork'] and st['full'] and st['scene'] and st['scene']['hang'], 'lossingen: luka er åpen, pallen fra Blender henger i pallegaffelen på kranen', st)
         if want('5'):
-            # (held from the start: a drop is taken away five seconds after it went over, and one of SwiftShader's frames can take as long)
-            await pg.evaluate("G3._debug.almFix(0.55)"); R5 = await pg.evaluate(SET); print('  settingen:', R5)
+            # the time between them first, with nothing held: the grapnel goes over about a second after the pole (aMarks dl, 1.1 s)
+            await pg.evaluate(GONE); R5 = await pg.evaluate(SET); print('  settingen:', R5)
+            for _ in range(20):
+                await frames(pg, 1); gone = await pg.evaluate("window.__gone")
+                if 'p0' in gone and 'd0' in gone: break
+            gap = round(gone['d0'] - gone['p0'], 2) if 'p0' in gone and 'd0' in gone else None
+            check(gap is not None and 0.5 <= gap <= 2.0, 'settingen: dreggen går over hekken et drøyt sekund etter bøyestanga', {'sekunder': gap, 'gikk': sorted(gone)})
+            # then the same setting anew for the pictures, held from the start: a drop is taken away five seconds after it went over, and one
+            # of SwiftShader's frames can take as long
+            await pg.evaluate("window.__gone = null; G3._debug.almFix(0.55)"); R5 = await pg.evaluate(SET)
             await pg.evaluate(CAM, [20, 0.28, -0.75, [3.4, 0.5, 27.0]]); await pg.wait_for_timeout(1500)
-            HOLD1 = "(() => { const k = G3._debug.kitStat; return (k.aDrop_pole || 0) >= 1 && (k.aDrop_dregg || 0) >= 1; })()"
+            HOLD1 = "(() => { const g = G3._debug.alm.gone.map(q => q[0]); return g.includes('p0') && g.includes('d0'); })()"
             for _ in range(20):
                 await frames(pg, 1)
                 if await pg.evaluate(HOLD1): break
