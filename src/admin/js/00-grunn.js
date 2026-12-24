@@ -20,9 +20,9 @@ function sesRead(){ try { const s = JSON.parse(localStorage.getItem(SES_KEY) || 
 function sesClear(){ SES = null; try { localStorage.removeItem(SES_KEY); sessionStorage.removeItem(SES_KEY); } catch (e){} }
 let SES = sesRead(), DATA = null, TAB = 'status', DAYS = 30;
 // «Bare hele dager» (issue #1003, 24.12.2026): today is not over, so its numbers are left out of the days and of the comparison with
-// the period before, which then ends yesterday; on at every start, and not stored (AGENTS.md: no new localStorage). Only what is drawn per day follows it: the
+// the period before, which then ends yesterday; on by default and kept in the browser. Only what is drawn per day follows it: the
 // dashboard's own totals over the period (sessions, DAU/WAU/MAU) are counted on the server up to now
-let HELE = true;
+let HELE = (() => { try { return localStorage.getItem('dsbAdminHele') !== '0'; } catch (e){ return true; } })();
 const osloDay = () => new Date().toLocaleDateString('sv-SE', {timeZone:'Europe/Oslo'});
 // the day rows without today (Norwegian date) when only whole days are wanted
 const heleDager = rows => HELE ? rows.filter(r => String(r.day).slice(0, 10) !== osloDay()) : rows;

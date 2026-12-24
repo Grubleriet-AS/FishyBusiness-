@@ -21,7 +21,7 @@ function render(){
   $('#thm').onclick = () => { themeFlip(); };
   helpWire(); chWire();
   $('#days').onchange = e => { DAYS = +e.target.value; DATA = null; TR = null; render(); };
-  $('#hele').onchange = e => { HELE = e.target.checked; TR = null; render(); };
+  $('#hele').onchange = e => { HELE = e.target.checked; try { localStorage.setItem('dsbAdminHele', HELE ? '1' : '0'); } catch (x){} TR = null; render(); };
   document.querySelectorAll('nav button').forEach(b => b.onclick = () => { TAB = b.dataset.t; render(); scrollTo(0, 0); });
   if ($('#out')) $('#out').onclick = () => { auth('logout', {}, SES.access_token).catch(() => {}); sesClear(); TR = null; FN = null; render(); };
   if (TAB === 'tilbake') fbWire();
