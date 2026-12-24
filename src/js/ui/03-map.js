@@ -532,8 +532,10 @@ function renderStatic(){
       '<rect x="' + (q.x - s * 0.18) + '" y="' + (q.y - s * 0.15) + '" width="' + (s * 0.36) + '" height="' + (s * 0.5) + '" class="rorbu-d"/>');
     if (view.z >= 2){ const nm = 'Rorbu ' + R.name; lbl(4, {x:q.x + s + 5 * u, y:q.y + 4 * u}, nm, 'lbl-ground', 11 * u, 'stroke-width="' + (2.5 * u) + '"', {x:q.x, y:q.y, n:nm}, s); }
   }
-  // the coast's harbours (07e-havn.js), where a boat can lie at a quay or a floating dock: a teal ring with a hull, the name when near
-  if (view.z >= 2.5) for (const H of havnsNear({x:mX, y:mY}, mR)){
+  // the coast's harbours (07e-havn.js), where a boat can lie at a quay or a floating dock: a teal ring with a hull, the name when near.
+  // Not while they are shut to the players (HAVN.shut; Jonas 24.12.2026: «Ja, fjern alle ankrene»): the sign said «moor here» where
+  // none may, and lay on the sign of 83 of the 130 yards, 115 of the 161 plants and 53 of the 65 shops
+  if (!HAVN.shut && view.z >= 2.5) for (const H of havnsNear({x:mX, y:mY}, mR)){
     if (!inV(H.x, H.y)) continue; const s = (view.z >= 4 ? 7.5 : 6) * u;
     // the harbour's sign: an anchor on a teal disc (where a boat can lie: a quay or a floating dock)
     g.push('<circle cx="' + H.x + '" cy="' + H.y + '" r="' + s + '" class="havn" stroke-width="' + (1.3 * u) + '"/>' + anchorPath(H.x, H.y, s, u));
@@ -960,7 +962,7 @@ function addWaypoint(pt, exact){
   if (nt && atN && !S.draft.length){ toast(t('already_here')); return; }
   if (!nt && near && draftPort() === near.id && !S.draft.length && !atN){ toast(t('already_here')); return; }
   // (a tap by one of the coast's harbours, shut to the players: says why, and a tap on its water is a point of the route as before)
-  if (!near && !nt && view.z >= 2 && havnShutAt(pt, r)){ HJQ.toastHvorfor(S.lang === 'en' ? HAVN_WHY[1] : HAVN_WHY[0], 'autonav'); if (isLandUI(pt)) return; }
+  if (!near && !nt && view.z >= 2 && havnShutAt(pt)){ HJQ.toastHvorfor(S.lang === 'en' ? HAVN_WHY[1] : HAVN_WHY[0], 'autonav'); if (isLandUI(pt)) return; }
   if (!near && !nt && sillR && isLandUI(pt)){ const why = siteWhy(S.boat.type, sillR.id); HJQ.toastHvorfor(S.lang === 'en' ? why[1] : why[0], 'autonav'); return; }   // («Hvorfor?», OV5: the same refusals as Autonav's, ui/03b-route.js)
   if (!near && !nt && isLandUI(pt)){ toast(t('on_land')); return; }
   draftEdit(() => {
