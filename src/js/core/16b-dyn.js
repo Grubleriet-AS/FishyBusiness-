@@ -192,6 +192,12 @@ sail = function (H, W, hs){
 const dynZero = () => ({u:0, v:0, r:0, dl:0, psi:0, X:0, Y:0});
 // the throttle that holds the speed u
 function dynThrEq(P, u, capF){ return u <= 0 ? 0 : clamp(dynRes(P, u, capF) / (P.Tmax * (1 - 0.35 * u / P.umax)), 0, 1); }
+// how much of the wheel the autopilot uses (a share of hard over) when something holds her back (capF over 1: a boat in tow, the sea's
+// cap): the engine then works far harder at the same speed, and the screw's race over the rudder goes with its thrust (dynInt uR2), so
+// the rudder bites two times and more what the gains were measured with. With all of the wheel the 14.99 m boat with a tow swung past her
+// course faster than the rudder comes over, and went from hard over to hard over the whole way in, 56 degrees from side to side
+// (tilbakemelding #1797). It keeps the push all of the wheel has in calm water, never under half the wheel; kR: the bite left in a sea
+function dynRudMax(P, u, capF, kR = 1){ if (!(capF > 1) || !(u > 0)) return 1; const w = c => u * u + P.race * P.Tmax * dynThrEq(P, u, c); return clamp(w(1) / (kR * w(capF)), 0.5, 1); }
 // the speed full ahead holds in calm water (the thrust meets the resistance; the hump makes it no closed form)
 function dynUeq(P){ let lo = 0, hi = 2 * P.umax; for (let i = 0; i < 50; i++){ const m = (lo + hi) / 2; if (P.Tmax * (1 - 0.35 * m / P.umax) > dynRes(P, m)) lo = m; else hi = m; } return (lo + hi) / 2; }
 // ---- the calibration: measured on the model itself, once a vessel ----
@@ -1164,7 +1170,8 @@ function dynAuto(d, dtG){
     // runs the other way, so each stroke astern turns her on the same way: back and fill. With the wheel amidships astern the 21 m coastal
     // vessel north of Karmsundbrua undid on each stroke astern the few degrees she had turned ahead, and lay there for good: 14.11.2026,
     // tests/allesteder.py, steg 126)
-    const rud = T.bow ? (T.bow.astern ? -T.bow.side : T.bow.side) : clamp((Kp * dynAng(chi, chiD) - Kd * d.r) / DYN_RUD, -1, 1);
+    const rm = dynRudMax(P, d.u, capF, E.kR);   // (with a boat in tow half the wheel turns her as hard as all of it does without)
+    const rud = T.bow ? (T.bow.astern ? -T.bow.side : T.bow.side) : clamp((Kp * dynAng(chi, chiD) - Kd * d.r) / DYN_RUD, -rm, rm);
     // (the thrusters under four knots, where they bite: turned against each other they bring her bow to the course the line wants, and
     // together they push her sideways back onto the line (ye, + when she is off it to starboard; d.v her way sideways, + to starboard);
     // not while she backs and fills off the shore, T.bow, which has its own way)
