@@ -176,13 +176,21 @@ function pushItems(now){
   return out.sort((x, y) => x.at < y.at ? -1 : 1).slice(0, 24);
 }
 // away: lay out what is coming; back: clear it (only sent when it changed)
-function pushPlan(away){
+// (no sign-in, klynge:a9c4e72d: lost for good or signed out, nothing can be sent, and cloudLost has told the player and the log. A refresh
+// that only failed for a moment, as the phone woke or went to sleep, gets one more go when cloudToken may ask for a new token again, once a
+// minute: else the old plan stood and its notifications came while the player played. again: this is that go, and its failure is logged)
+function pushPlan(away, again){
   // (a page that does not have the game, ui/10f-cloud.js and 02-format-state.js, never plans: the device that has it does, and its plan
   // must stand while its screen is off)
-  if (!S.settings.push || !pushHas() || TAB.held || TAB.lost) return;
+  if (!S.settings.push || !pushHas() || TAB.held || TAB.lost || CLOUD.lost || CLOUD.out) return;
   const items = away ? pushItems() : [], sig = JSON.stringify(items);
   if (sig === PUSH.last) return; PUSH.last = sig;
-  cloudRpc('push_plan', {items}, {keep:true}).catch(e => { PUSH.last = ''; console.error(e); });
+  cloudRpc('push_plan', {items}, {keep:true}).catch(e => { PUSH.last = '';
+    if (/ 401$/.test(e.message)){
+      if (CLOUD.lost || CLOUD.out) return;
+      if (!again){ setTimeout(() => { if (!PUSH.last) pushPlan(document.visibilityState === 'hidden', true); }, 65000); return; }
+    }
+    console.error(e); });
 }
 function pushStart(){
   if (!pushHas()) return;
