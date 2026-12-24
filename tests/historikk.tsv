@@ -9249,3 +9249,21 @@
 2026-12-24 18:50	claude/epic-faraday-98lqvc	1d9a942	havntest	OK	14	lite	samtidig	
 2026-12-24 18:50	claude/epic-faraday-98lqvc	1d9a942	havnstengt	OK	13	lite	samtidig	
 2026-12-24 18:50	claude/epic-faraday-98lqvc	1d9a942	charttest	OK	53	lite	alene	
+2026-12-24 22:16	fiks/2026-12-24-38184905	dfafdf476+	docktest	OK	70	lite	samtidig	
+2026-12-24 22:18	fiks/2026-12-24-38184905	dfafdf476+	vhfui	OK	164	lite	samtidig	
+2026-12-24 22:18	fiks/2026-12-24-38184905	dfafdf476+	autoqtest	FEIL	66	lite	samtidig	avsluttet med kode 1
+2026-12-24 22:18	fiks/2026-12-24-38184905	dfafdf476+	vectest	FEIL	0	3d	alene	FEIL hele kysten i tools/map/out/game (python3 tools/map/release.py og game.py)
+2026-12-24 22:20	fiks/2026-12-24-38184905	dfafdf476+	lighttest	OK	98	3d	alene	
+2026-12-24 22:21	fiks/2026-12-24-38184905	dfafdf476+	chunkstart	OK	68	3d	alene	
+2026-12-24 22:21	fiks/2026-12-24-38184905	dfafdf476+	dbg23o	OK	38	3d	alene	
+2026-12-24 22:27	fiks/2026-12-24-38184905	dfafdf476+	teleport3d	OK	327	3d	alene	
+2026-12-24 22:28	fiks/2026-12-24-38184905	dfafdf476+	ultratest	OK	79	3d	alene	
+2026-12-24 22:31	fiks/2026-12-24-38184905	dfafdf476+	f1test	OK	151	3d	alene	
+2026-12-24 22:32	fiks/2026-12-24-38184905	dfafdf476+	qdowntest	FEIL	61	3d	alene	avsluttet med kode 1
+2026-12-24 22:36	fiks/2026-12-24-38184905	dfafdf476+	seatrytest	OK	238	3d	alene	
+2026-12-24 22:37	fiks/2026-12-24-38184905	dfafdf476+	pikseltest	OK	68	3d	alene	
+2026-12-24 22:41	fiks/2026-12-24-38184905	dfafdf476+	gl1test	OK	228	3d	alene	
+2026-12-24 22:42	fiks/2026-12-24-38184905	dfafdf476+	folk2deck	FEIL	100	3d	alene	FEIL haul, gutw, pick og pack er sett i spillet slik det går  ['binoc', 'bleed*', 'bleedst', 'coffee', 'gaff*', 'gutw', 'haul', 'lean', 'look', 'pick']
+2026-12-24 22:43	fiks/2026-12-24-38184905	dfafdf476+	folk2fall	OK	44	3d	alene	
+2026-12-24 22:44	fiks/2026-12-24-38184905	dfafdf476+	mellomsjotest	OK	80	3d	alene	
+2026-12-24 22:45	fiks/2026-12-24-38184905	dfafdf476+	maal3d	OK	38	3d	alene	
