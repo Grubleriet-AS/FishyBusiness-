@@ -311,11 +311,15 @@ function crewSim(src){
     return best; }
   // who carries now (see above): one on deck at his work, with no errand of his own
   // (in that order; the first of them on the part of the deck the tub is carried on, tubWork)
-  function tubCarrier(op){ const ok = a => a.goal && !a.goal.inside && a.mode !== 'in' && a.mode !== 'helm' && !(a.sub && !a.sub.tub) && !a.put && !a.relief, L = [];
+  // (j, the carry: the haul over and the hauler sent in at the same moment, the last coiled tub stood by the hauler with nobody to carry
+  // it, stamper3d 21.12.2026. So one sent in but still out on deck takes a coiled tub off the hauler's spot; after all the others, so
+  // whoever could carry it before still does)
+  function tubCarrier(op, j){ let late = false; const ok = a => a.goal && !!a.goal.inside === late && a.mode !== 'in' && a.mode !== 'helm' && !(a.sub && !a.sub.tub) && !a.put && !a.relief, L = [];
     const add = f => { for (const a of A) if (f(a) && ok(a) && !L.includes(a)) L.push(a); };
     if (op && op.kind === 'set'){ add(a => a.role === 'lang'); add(a => a.role === 'sett'); add(a => a.st === 'sloy' || a.st === 'blogg'); }
     else if (op){ add(a => a.st === 'haling' && a.role !== 'haler'); add(a => a.st === 'sloy'); add(a => a.role === 'haler'); }
-    else { add(a => a.id === TUBC.last); add(a => /^(haling|sloy|blogg)$/.test(a.st || '')); add(() => true); }
+    else { add(a => a.id === TUBC.last); add(a => /^(haling|sloy|blogg)$/.test(a.st || '')); add(() => true);
+      if (j && j.from.at === 'work' && (STAMPER.by(TUBL, j.id) || {}).k === 'coil'){ late = true; add(() => true); } }
     return L; }
   // what the game says the deck holds now, for STAMPER.sync (the tubs being baited or stripped as coiled or full ones)
   function tubCount(){ const pg = S.pgear, b = S.boat, rig = typeof rigOf === 'function' ? rigOf() : b.rig, L = pg.lines || {}, ln = rig === 'line';
@@ -347,7 +351,7 @@ function crewSim(src){
     const floor = (at, p, wk) => at === 'slot' ? tubSlot(0)[1] : at === 'nest' ? P.nest[1] : at === 'work' && TUBC.mag && (wk || kind) === 'set' ? (ST.G.deck || {y:ST.G.gw}).y : p[1];
     const q0 = STAMPER.by(TUBL, j.id), w0 = q0 && q0.wk, p0 = tubPos(j.from.at, j.from.i, kind, w0), p1 = tubPos(j.to.at, j.to.i, kind), y0 = floor(j.from.at, p0, w0), y1 = floor(j.to.at, p1), C = deckComp(ST.M);
     // (the first who has a way there on deck with it and a place to stand by it at both ends; none: not now. Never through the house with it)
-    let a = null, s0 = null, s1 = null; for (const c of tubCarrier(tg.op)){ const k = ST.M.cellOf(c.x, c.z); if (!ST.M.ok(k)) continue; const q0 = tubStand(p0, y0, c.id, C[k]), q1 = q0 ? tubStand(p1, y1, c.id, C[k]) : null;
+    let a = null, s0 = null, s1 = null; for (const c of tubCarrier(tg.op, j)){ const k = ST.M.cellOf(c.x, c.z); if (!ST.M.ok(k)) continue; const q0 = tubStand(p0, y0, c.id, C[k]), q1 = q0 ? tubStand(p1, y1, c.id, C[k]) : null;
       if (q0 && q1 && C[k] === C[q0.k] && C[q0.k] === C[q1.k]){ a = c; s0 = q0; s1 = q1; break; } }
     if (!a) return;
     STAMPER.begin(TUBL, j, a.id, t); TUBC.last = a.id;
@@ -1370,7 +1374,7 @@ function crewSim(src){
     const W = v => [p[0] + o[0] + F[0] * v[0] + Rv[0] * v[2], p[1] + v[1], p[2] + o[1] + F[1] * v[0] + Rv[1] * v[2]]; return {rail:railAt(q.k, q.h), fit:f.rail, off:f.off, hits:poseSegs(k, f.rail).map(([a, b], i) => M.hit(W(a), W(b)) >= 0 ? i : -1).filter(i => i >= 0)}; }); }
   return {tick, agents, visible, anchorOf, on, setPlan, poseLines:(k, rail) => poseSegs(k, rail), hitsAt:(k, cell, h, rail, off) => { const M = ST.M, p = M.at(cell), F = [Math.sin(h), -Math.cos(h)], Rv = [Math.cos(h), Math.sin(h)], o = off || [0, 0]; return poseSegs(k, rail).map((q, i) => M.hit([p[0] + o[0] + F[0] * q[0][0] + Rv[0] * q[0][2], p[1] + q[0][1], p[2] + o[1] + F[1] * q[0][0] + Rv[1] * q[0][2]], [p[0] + o[0] + F[0] * q[1][0] + Rv[0] * q[1][2], p[1] + q[1][1], p[2] + o[1] + F[1] * q[1][0] + Rv[1] * q[1][2]]) >= 0 ? i : -1).filter(i => i >= 0); }, landSlots:() => ready() ? landSlots() : [], landNow, iceBox:() => ready() ? iceBox() : null, setCrane, setIce,
     // (for the view: nothing of the boat between two points in her frame, and the first thing of her under a point, its height)
-    clearLine:(a, b) => !ready() || ST.M0.hit(a, b) < 0, dropY, quaySide:() => ready() ? quaySide() : 1, netTubs:n => ready() ? netTubs(n) : [], gear:() => ready() && !src && S.pgear ? rigGear() : null, magOn:() => ready() && magOn(), lineTubs, stools:() => ready() && !src && !(ST.G || {}).hand ? stools() : [], setMag:P => { TUBC.mag = P && P.length ? P : null; }, tubAccount:() => TUBL, tubWhy:() => { if (!ready()) return null; const tg = tubCount(), kind = tg.op ? tg.op.kind : TUBL.Wk || 'set', P = tubSpots(), j = TUBL.job ? null : STAMPER.want(TUBL, tg.op), a = j ? tubCarrier(tg.op)[0] : null;
+    clearLine:(a, b) => !ready() || ST.M0.hit(a, b) < 0, dropY, quaySide:() => ready() ? quaySide() : 1, netTubs:n => ready() ? netTubs(n) : [], gear:() => ready() && !src && S.pgear ? rigGear() : null, magOn:() => ready() && magOn(), lineTubs, stools:() => ready() && !src && !(ST.G || {}).hand ? stools() : [], setMag:P => { TUBC.mag = P && P.length ? P : null; }, tubAccount:() => TUBL, tubWhy:() => { if (!ready()) return null; const tg = tubCount(), kind = tg.op ? tg.op.kind : TUBL.Wk || 'set', P = tubSpots(), j = TUBL.job ? null : STAMPER.want(TUBL, tg.op), a = j ? tubCarrier(tg.op, j)[0] : null;
     const p0 = j ? tubPos(j.from.at, j.from.i, kind, (STAMPER.by(TUBL, j.id) || {}).wk) : null, p1 = j ? tubPos(j.to.at, j.to.i, kind) : null; return {spots:P, job:j, who:a ? a.id : null, s0:j && a ? tubStand(p0, j.from.at === 'slot' ? tubSlot(0)[1] : j.from.at === 'nest' ? P.nest[1] : p0[1], a.id) : null, s1:j && a ? tubStand(p1, j.to.at === 'slot' ? tubSlot(0)[1] : j.to.at === 'nest' ? P.nest[1] : p1[1], a.id) : null, p0, p1, pace:TUBL.pace, cs:TUBL.cs, comp:(() => { const C = deckComp(ST.M), c = a ? ST.M.cellOf(a.x, a.z) : -1, PT = ST.PT || {}; return {me:c >= 0 ? C[c] : null, haling:PT.haling && PT.haling.k != null ? C[PT.haling.k] : null, sloy:PT.sloy && PT.sloy.k != null ? C[PT.sloy.k] : null, nComp:Math.max(...C) + 1}; })()}; }, NET_TUB, setJig, setRoll, setSea, seaRoom:a => ready() ? seaRoom(a) : null, seaRail:a => ready() ? seaRail(a) : null, seaStepOk:(a, dr, da) => ready() && seaStepOk(a, dr, da), footOk:(a, x, z) => !ready() || footOk(a, x, z), footY:(a, x, z) => ready() ? footY(a, x, z) : a.y, seaClip, seaScan, seaFeet, setHelm, setMoor, moorMan, moorHands, moorAt, places:() => ready() ? places() : null, reset, clipNow, clipScan, clipWhy, bodyHits, kitHits, kitAt:(k, off) => ready() && kitAt(k, off), walkOff, holds, railAt:(k, h) => ready() ? railAt(k, h) : null, railNear:a => ready() ? railNear(a) : null, _st:ST};
 }
 const CREW3D = crewSim(null);
