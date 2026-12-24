@@ -3,9 +3,13 @@
 let TR = null, TRD = 0, TRQ = 0;
 // one request per period at a time; the old numbers stay on the screen until the new ones come (the refresh every minute),
 // and a reply for a period that is no longer chosen is dropped
-async function trLoad(){ await null; const want = DAYS, n = Math.max(7, want); if (TRQ === want) return; TRQ = want;
+// «Bare hele dager»: one day more is asked for and the last row (the server's today) is left out, so the period and the one before
+// are both whole days; the extra oldest row only adds to the running totals
+const trKey = () => DAYS + (HELE ? 'h' : '');
+async function trLoad(){ await null; const want = trKey(), hele = HELE, n = Math.max(7, DAYS) + (hele ? 1 : 0); if (TRQ === want) return; TRQ = want;
   let r; try { r = DEMO ? trDemo(n) : await rpc('admin_trend', {days:n}); } catch (e){ r = {err:e.message, missing:/admin_trend|PGRST202|404/.test(e.message)}; }
-  if (TRQ === want) TRQ = 0; if (want !== DAYS || !SES && !DEMO) return; TR = r; TRD = want;
+  if (hele && r && Array.isArray(r.rows) && r.to) r.rows = r.rows.filter(x => String(x.day).slice(0, 10) !== String(r.to).slice(0, 10));
+  if (TRQ === want) TRQ = 0; if (want !== trKey() || !SES && !DEMO) return; TR = r; TRD = want;
   if ((!FN || FN.err) && (DEMO || SES)) fnLoad(); if (TAB === 'status') render(); }
 function trDemo(n){ const rows = [], now = Date.now(); let base = 300;
   for (let i = 2 * n - 1; i >= 0; i--){ const day = new Date(now - i * 864e5).toISOString().slice(0, 10), g = (2 * n - i) / (2 * n), wk = [0.8, 0.9, 1, 1, 1.05, 1.35, 1.3][new Date(now - i * 864e5).getDay()], w = (0.6 + g) * wk;
@@ -17,14 +21,14 @@ function delta(cur, prev){ if (!(prev > 0)) return cur > 0 ? {t:'ny', c:'up', d:
   return {d, t:(d > 0 ? '+' : d < 0 ? '−' : '±') + nf(Math.abs(d) * 100, 0) + ' %', c:Math.abs(d) < 0.03 ? 'flat' : d > 0 ? 'up' : 'down'}; }
 const arrow = c => c === 'up' ? '▲' : c === 'down' ? '▼' : '●';
 VIEW.status = D => {
-  if (!TR || TRD !== DAYS) trLoad();
+  if (!TR || TRD !== trKey()) trLoad();
   if (!TR) return '<p class="note">Henter …</p>';
   const o = D.overview || {}, n = Math.max(7, DAYS);
   let rows = TR.rows, prevRows = null, fb = '';
   if (TR.err){ // fallback: the dashboard's daily rows, the period only
-    rows = (D.daily || []).map(x => ({day:x.day, active:x.players, sessions:x.sessions, hours:x.hours, new:null, reg:null, sales:null, rev:null}));
+    rows = heleDager(D.daily || []).map(x => ({day:x.day, active:x.players, sessions:x.sessions, hours:x.hours, new:null, reg:null, sales:null, rev:null}));
     fb = card('Grafene for nye spillere og registreringer mangler', '<p class="warn">' + esc(String(TR.err).slice(0, 160)) + '</p>', TR.missing ? 'Kjør migreringen supabase/migrations/20261117120000_admin_trend.sql. ' : 'Prøver igjen ved neste oppdatering (hvert minutt). Til da vises bare aktive, økter og spilletid.');
-  } else { prevRows = rows.slice(0, rows.length - n); rows = rows.slice(-n); }
+  } else { prevRows = rows.slice(-2 * n, -n); rows = rows.slice(-n); }
   const X = rows.map(r => r.day), col = k => rows.map(r => r[k] == null ? null : +r[k]), pcol = k => prevRows ? prevRows.map(r => +r[k] || 0) : null;
   const M = [['new', 'Nye spillere', 'sum', 's1'], ['reg', 'Registreringer', 'sum', 's2'], ['active', 'Aktive per dag', 'avg', 's1'], ['hours', 'Spilletid', 'sum', 's1'], ['sales', 'Leveringer', 'sum', 's1'], ['rev', 'Inntekt', 'sum', 's3']];
   const val = (r, k, how) => how === 'avg' ? (r.length ? sum(r, k) / r.length : 0) : sum(r, k);
@@ -40,8 +44,8 @@ VIEW.status = D => {
   const nm = {new:'Nye spillere', reg:'Registreringer', active:'Aktive spillere per dag', hours:'Spilletimer', sales:'Leveringer', rev:'Inntekt'};
   const sig = Object.keys(nm).filter(k => st[k].dl).map(k => '<li><span class="dot ' + st[k].dl.c + '">' + arrow(st[k].dl.c) + '</span><span><b>' + nm[k] + '</b> ' + (st[k].dl.c === 'flat' ? 'omtrent som før' : st[k].dl.c === 'up' ? 'opp ' + st[k].dl.t.replace('+', '') : 'ned ' + st[k].dl.t.replace('−', '')) + '</span></li>');
   if (r7d) sig.push('<li><span class="dot ' + r7d.c + '">' + arrow(r7d.c) + '</span><span><b>Kommer tilbake etter en uke</b> ' + pct(r7) + ' av de siste ukekullene (' + r7d.t + ')</span></li>');
-  const per = DAYS === n ? 'siste ' + n + ' dager' : 'siste ' + n + ' dager (minst en uke)';
-  const hero = '<div class="card hero"><div><div class="eyebrow">Retningen, ' + per + '</div><div class="vd v-' + vd[0] + '"><span class="ar">' + arrow(vd[0]) + '</span>' + vd[1] + '</div><p class="note" style="margin:0">Sammenlignet med de ' + n + ' dagene før.' + (TR.err ? ' Uten migreringen vises bare det som finnes.' : '') + '</p></div>' +
+  const per = 'siste ' + n + (HELE ? ' hele' : '') + ' dager' + (DAYS === n ? '' : ' (minst en uke)');
+  const hero = '<div class="card hero"><div><div class="eyebrow">Retningen, ' + per + '</div><div class="vd v-' + vd[0] + '"><span class="ar">' + arrow(vd[0]) + '</span>' + vd[1] + '</div><p class="note" style="margin:0">Sammenlignet med de ' + n + ' dagene før.' + (HELE ? ' I dag er ikke med, siden dagen ikke er ferdig.' : ' I dag er med, selv om dagen ikke er ferdig.') + (TR.err ? ' Uten migreringen vises bare det som finnes.' : '') + '</p></div>' +
     (sig.length ? '<ul class="sig">' + sig.join('') + '</ul>' : '') +
     '<div class="heronums"><div><b>' + nf(o.active_now, 0) + '</b><span>spiller nå</span></div><div><b>' + nf(o.players, 0) + '</b><span>spillere i alt</span></div><div><b>' + nf(o.dau, 0) + ' / ' + nf(o.wau, 0) + ' / ' + nf(o.mau, 0) + '</b><span>aktive døgn / uke / måned</span></div><div><b>' + (o.mau ? pct(o.dau / o.mau) : '–') + '</b><span>daglig av månedlig (vane)</span></div></div></div>';
   const tile = (k, label, how, cls, fmt, help) => { const t = st[k]; if (t.cur == null) return '';

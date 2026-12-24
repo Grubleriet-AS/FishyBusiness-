@@ -8,7 +8,7 @@ const MKIMG = /*@mkimg*/null;
 const LDN = {nord:'Nord-Norge', midt:'Midt-Norge', vest:'Vestlandet', sor:'Sørlandet og Oslofjorden'};
 VIEW.mediekort = D => {
   if (!FN){ fnLoad(); } if (!SPR){ sprLoad(); }
-  const o = D.overview || {}, daily = D.daily || [], days = daily.length || 1, sess = daily.reduce((a, d) => a + (d.sessions || 0), 0) / days, hrs = daily.reduce((a, d) => a + (d.hours || 0), 0) / days;
+  const o = D.overview || {}, daily = heleDager(D.daily || []), days = daily.length || 1, sess = daily.reduce((a, d) => a + (d.sessions || 0), 0) / days, hrs = daily.reduce((a, d) => a + (d.hours || 0), 0) / days;
   const homes = (D.geo && D.geo.homes) || {}, reg = {}, fyl = {}; let homeN = 0;
   for (const [id, n] of Object.entries(homes)){ const r = REGIONS && REGIONS[id]; const k = r ? LDN[r[1]] : 'Ukjent', f = r && r[2] ? r[2] : 'Ukjent'; reg[k] = (reg[k] || 0) + n; fyl[f] = (fyl[f] || 0) + n; homeN += n; }
   const regTxt = Object.entries(reg).sort((a, b) => b[1] - a[1]).map(([k, n]) => esc(k) + ' ' + nf(n, 0)).join(', ');
