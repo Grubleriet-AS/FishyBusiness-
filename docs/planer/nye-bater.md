@@ -68,9 +68,9 @@ Ingen står i utstyret, utenfor dekket eller med en lem gjennom båten i noen av
 
 Bildene viste to feil som er rettet. En bildepause over 0,1 s ga en sky av baugsprut mens båten lå stille (`hullMove` i `16-motion.js`; på testmaskinen i hvert bilde, og etter regnestykket også hos en spiller når spillet har hengt). Og ble båten spurt om før modellen var hentet, sto redskapen på reserveskrogets plasser (`docs/systemer/baater.md`, «En ny båttype går ut i to slipp»). Baugspruten voktes av `tests/heng3d.py` (kjørt gjennom `updateBoat`: ett bilde i sekundet, 30 bilder i sekundet og 6 m motsjø).
 
-## Status (23.12.2026)
+## Status (24.12.2026)
 
-- **Del 1 er flettet** (PR #932, 285da19a) og ligger på testadressen: båtene ses på verftet og i 3D, og kan ikke kjøpes.
+- **Del 1** (PR #932, 285da19a) ble sluppet til spillerne 23.12.2026 kl. 03.12: båtene ses på verftet og i 3D, og kan ikke kjøpes.
 - **Codex' kontroll:** lagringen ved tilbakerulling (rettet med to slipp), en test for baugspruten (`tests/heng3d.py`), og måling på en vanlig telefon før levering. Det siste sto igjen som et nei. Jonas overstyrte det: «Drit i målingen, det går sikkert fint». Båtene er altså **ikke målt på en ekte telefon**.
-- **Del 2, salget,** er bygget og prøvd 23.12.2026 (PR #972), og flettes når del 1 har ligget på detstorebla.no i minst ett døgn (`docs/planer/start/272.md`).
+- **Del 2, salget,** er bygget 23.12.2026 og flettet 24.12.2026 (PR #972), da del 1 hadde ligget ute i over et døgn. Serveren i produksjon har de tre i `broker_types` og `cheat_vt` med riktig pris (lest 24.12.2026).
 - **Prøvd med en lagring:** hver av de tre kjøpt på Grimstad, Namsos og Berlevåg verft, og lagringen åpnet på nytt. Den åpnes i den nye utgaven og i del 1, dit en tilbakerulling går. I produksjonen slik den var 23.12.2026 kl. 01 (uten del 1) sa alle tre «Spillet startet ikke»: derfor to slipp.
