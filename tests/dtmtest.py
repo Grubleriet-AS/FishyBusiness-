@@ -13,7 +13,7 @@ import asyncio, json, re
 from playwright.async_api import async_playwright
 
 ok = lambda c: 'OK  ' if c else 'FEIL'
-URL = BASE + 'index.html#ro0' + (',seed=' + SEED if SEED != '0' else '') + '#notut'
+URL = BASE + 'index.html#ro0,bw0' + (',seed=' + SEED if SEED != '0' else '') + '#notut'
 
 SEA = """async ([la, lo]) => { const c = P(la, lo); if (mapSimAt(c)) await mapNeed(c, MAPD.simR + 1);
   const sea = q => mapSimAt(q) && mapReadyAt(q, 0) ? !isLand(q) && coastDist(q) >= 0.3 : !isLandFar(q) && coastDistFar(q) >= 0.3;
