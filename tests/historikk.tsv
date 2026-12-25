@@ -9321,3 +9321,12 @@
 2026-12-25 19:13	claude/riktig-konto-1607-179821863414761	9e74355d3	innloggtest	OK	128	lite	samtidig	
 2026-12-25 19:13	claude/riktig-konto-1607-179821863414761	9e74355d3	cloudtest	OK	41	lite	samtidig	
 2026-12-25 19:13	claude/riktig-konto-1607-179821863414761	9e74355d3	guesttest	OK	126	lite	samtidig	
+2026-12-25 19:25	claude/riktig-konto-1607-179821863414761	14cfed307	innloggtest	OK	131	lite	samtidig	
+2026-12-25 19:25	claude/riktig-konto-1607-179821863414761	14cfed307	cloudtest	OK	40	lite	samtidig	
+2026-12-25 19:25	claude/riktig-konto-1607-179821863414761	14cfed307	guesttest	OK	131	lite	samtidig	
+2026-12-25 19:25	claude/riktig-konto-1607-179821863414761	14cfed307	skystart	OK	42	lite	samtidig	
+2026-12-25 19:27	claude/riktig-konto-1607-179821863414761	14cfed307	lagringtest	OK	66	lite	samtidig	
+2026-12-25 19:27	claude/riktig-konto-1607-179821863414761	14cfed307	bootgtest	OK	116	lite	samtidig	
+2026-12-25 19:28	claude/riktig-konto-1607-179821863414761	14cfed307	starttest	OK	100	lite	samtidig	
+2026-12-25 19:28	claude/riktig-konto-1607-179821863414761	14cfed307	boottest	OK	17	lite	samtidig	
+2026-12-25 19:34	claude/riktig-konto-1607-179821863414761	14cfed307	synctest	OK	371	lite	samtidig	
