@@ -362,6 +362,24 @@ async def skipped_transfer(br):
     ctx, pg, errs = await device(br, TAB)
     try:
         await boot(pg)
+        # A handoff sends the stored fleet, whereas an ordinary upload reads the bound vessel from the live game.
+        summaries = await pg.evaluate("""() => {
+          const fleet = [{id:4, boatName:'Nord', boat:{type:'trebat'}, lic:{id:'a'}},
+                         {id:7, boatName:'Sør', boat:{type:'sjark'}, lic:{id:'h9'}}];
+          const stored = {v:2, cur:7, fleet}, raw = JSON.stringify(stored);
+          const pick = o => { const m = saveSum(o); return [m.boat, m.type, m.hj]; };
+          return [pick(stored), pick({...stored, boatName:'', boat:{type:'snekke'}, lic:null}),
+                  pick({boatName:'Sol', boat:{type:'trebat'}}), JSON.stringify(stored) === raw];
+        }""")
+        check(summaries == [['Sør','sjark',['a','h9']], ['','snekke',['a']], ['Sol','trebat',[]], True],
+              'stored summary follows the selected vessel, live clears win, old saves still work, input is unchanged', summaries)
+        # Quota cooperation tests membership. Repeated lengths must not crowd the last vessel out of the summary.
+        rights = await pg.evaluate("""() => {
+          const fleet = Array.from({length:13}, (_,i) => ({id:i+1, lic:{id:i===12 ? 'h9' : 'h7'}}));
+          return [saveSum({fleet,cur:1}).hj, saveSum({fleet,cur:13}).hj, saveSum({fleet,cur:13,lic:null}).hj];
+        }""")
+        check(rights == [['h7','h9'], ['h7','h9'], ['h7']],
+              'a repeated quota length never hides a later length, including on the selected vessel', rights)
         await pg.evaluate("""async()=>{S.intro=true; S.tut=0; S.t=925; S.cash=111111; save();
           await cloudSaveSoon(false,true); S.cash=123456; S.t=1570; save();}""")
         n = DB['calls'].count('save_put4')

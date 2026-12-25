@@ -187,7 +187,7 @@ const G3 = (() => {
   const binoc = document.createElement('div'); binoc.id = 'binoc'; binoc.hidden = true; binoc.innerHTML = '<span></span>'; wrap.appendChild(binoc);
   // the bound vessel's type when it has a model (vessel3d.js), else the skiff; GEO(t) is where things sit on it
   const vtype = () => (S.boat.type && VESSELS[S.boat.type] && (VGEO[S.boat.type] || vesselSpec(S.boat.type))) ? S.boat.type : 'skiff';
-  const GEO = t => VGEO[t] || (VGEO[t] = geoOf(t)) || VGEO.skiff;
+  const GEO = t => VGEO[t] || (glbDue(t) ? geoOf(t) : (VGEO[t] = geoOf(t))) || VGEO.skiff;   // (kept once her model is in, not before: vessel3d.js glbDue)
   let PERSONM = null, WILDM = null, NPCM = null, CREW2M = null, PT = null, GTEX = null, GRECT = null, STEX = null, SRECT = null, gcv = null, LMTEX = null, lcv = null, HTEX = null;
   // where things sit on each vessel (boat-local metres, bow towards -z)
   const VGEO = {skiff:{hand:true, open:true, beam:2.2, crewSpots:[[0.26, 0.32, 1.16, 0]], pl:2.4, rl:1.0, eye:[0, 1.86, 0.9], hp:-0.3, fov:62, pole:[-0.8, 1.95, 2.42], stern:3.1, bow:-2.2, side:0.75, gw:0.95, deck:{y:0.2, z:2.0}, lights:[[[-0.08, 1.04, -2.7], [1, 0.12, 0.1]], [[0.08, 1.04, -2.7], [0.1, 1, 0.35]], [[-0.8, 1.95, 2.42], [1, 0.95, 0.85]]]}};

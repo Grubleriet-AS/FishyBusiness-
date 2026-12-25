@@ -147,6 +147,7 @@ function anchorForce(type, p, H){
 function dropAnchor(auto){
   const b = S.boat; if (b.status === 'port' || b.anch) return false;
   const sp = anchorSpot(b.pos); if (!sp.ok){ const w = anchorWhy[sp.why] || anchorWhy.nomap; if (!auto) toast(gL(w[0], w[1])); return false; }
+  if (b.slep){ if (!auto) toast(gL('Trålen er ute. Hal den først.', 'The trawl is out. Haul it first.')); return false; }   // (10f-trawl.js)
   if (b.gop) gopAbort('anchor');
   S.plan = null; b.status = 'idle'; b.v = 0; b.fishUntil = null; b.drv = null;
   // she lets it go from the bow, and the scope is what the depth asks, what she carries and the room she has to swing in

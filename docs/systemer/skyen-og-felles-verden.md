@@ -69,6 +69,7 @@ Jonas' valg: gratis å spille med kjøp via Stripe, påkrevd innlogging med Work
   - **Lagringen mellom enhetene** (05.10.2026, `supabase/migrations/20261005200000_save_sync.sql`, etter at Jonas mistet et spill: «Har plutselig mistet progresjon og fått denne båten igjen. Hvorfor?»):
     - **Årsaken var:** den nyeste lagringen etter klokka vant. En enhet med et gammelt spill åpent (en telefon i bakgrunnen) lagret det hvert tredje minutt og var derfor alltid «nyest». Neste start på nettbrettet hentet det over spillet der.
     - **Nå** husker hver enhet hvilken skylagring spillet kommer fra (`dsb_sync_<bruker>` i `localStorage`: skyens `saved_at` som `rev`, og tiden på den lokale lagringen da som `at`). `save_put2` får den som `base` og avviser lagringen når skyen har gått videre siden (en annen enhet har lagret).
+    - **Valgt båt i sammendraget (21.12.2026, #908).** Når `saveSum` leser en lagringsfil, ligger båttype, navn og hjemmel i flåteraden med id lik `cur`. Under spilling har feltene på `S` forrang, også når navnet er tomt eller hjemmelen er fjernet. Valgkortet og kopien som sendes til kontoen bruker samme sammendrag. Listen `hj` for kvotesamarbeid teller hver hjemmelslengde én gang før den avgrenses til tolv, slik at flere like hjemler ikke skyver ut en annen lengde. Selve lagringsfilen og tidligere sammendrag på serveren skrives ikke om.
     - **Ved start** (`cloudSync`):
       - Ingen spill her: kontoens hentes.
       - Kontoen har spillet herfra (`rev` stemmer): videre med det.
@@ -760,6 +761,10 @@ Jonas 07.12.2026: avtalene skal ligge «i fiskar-appen eller hos de forskjellige
 
 ## Fiskarlag 2: lagets uke og topplista for lag (FL4, steg 201, 07.12.2026)
 
+**Romjulskampen (steg 273, 22.12.2026).** Jonas ba oss gå videre med julekampanjen. Fra 28.12.2026 kl. 06 til 3.1.2027 kl. 20 norsk tid viser «Lagets uke» hvor mange poeng som mangler til 200. Da får kortet en vinterhavn ut laguka. Landingspoeng og gavepoeng teller som for ukas vanlige trinn. De ordinære trinnene på 300, 800 og 1 500 poeng, kravet til eget bidrag, utbetalinger, liga og toppliste er uendret.
+
+`julKamp` i `core/03t-tilbud.js` bruker serverens åpne laguke 51, start, slutt og klokke fra `lag2_avtale_get`. Klokka går videre med alderen på svaret. Ved ny tegning viser `julekort` i `ui/10x-lag.js` bare motivet for laget og kontoen svaret ble hentet for. Det finnes ingen ny varig premie, lagring eller serverjobb. Kalenderen slutter før laguka. Se `tests/lag2uke.py` og `tests/unit/romjul273.test.mjs`.
+
 Planen: `docs/planer/fiskarlag-2.md` (FL4). Uka er den samme som avtalenes (mandag 06:00 til søndag 20:00 norsk tid, `lag2_w`).
 
 - **Poengene** (`LAG_UKE` og `lagPoeng` i `core/09r-lag.js`; serveren har samme regel i `lag2_uke_pts`, og `tests/unit/lag.test.mjs` leser migreringen og holder dem sammen): hvert medlem gir laget 1 poeng for hver prosent av fem fulle lasterom hun leverer i uka, høyst 100, hvor som helst på kysten. Ett fullt lasterom er 20 poeng i en trebåt og i en tråler. Den som ikke har levert, gir 0, så ingen trekker laget ned.
@@ -788,7 +793,7 @@ Jonas 07.12.2026 (V8 A): «bare det regelverket alt har». Del A lager ingen kvo
 
 - **Knappen** (`LAG2.kvBtn`, i `kvFull` og `kvFullLic` i `ui/phone/04-kvote.js`): kortet «Torskekvoten er full» i Kvote-appen har «Lagets avtaler på andre arter» (uten lag: «Fiskarlagenes avtaler på andre arter», som åpner appen med en linje om hva et lag gir). Bare når spilleren er logget inn og fiskarlagene finnes på serveren.
 - **Ett trykk** åpner fanen «Avtaler» med torsken nord for 62° N satt til side (`G.other`): lagets avtaler på andre arter, og mottakene som tilbyr andre arter (de ti nærmeste i stedet for fire). Et kort øverst sier hvorfor, og «Vis alle avtaler og tilbud» tar torsken inn igjen. Et søk viser alt. Visningen varer ti minutter eller til en fane velges, så torsken aldri blir skjult etter at grunnen er borte.
-- **Merket:** når torskekvoten er full, står «torskekvoten din er full» ved torsk i tilbudene nord for 62° N (`LAG2.codFull`: `codLimitNow` og `quotaState` fra `core/03-simulation.js`, spurt slik kortet selv spør, med samme 25 kg). Sør for 62° N teller torsken på andre tak (Nordsjøen og Skagerrak), så der merkes og skjules den ikke. De andre artenes kvoter merkes ikke: spillet har ingen felles funksjon for «kvote igjen per art».
+- **Merket:** når torskekvoten er full, står «torskekvoten din er full» ved torsk i tilbudene nord for 62° N (`LAG2.codFull`: `codQuotaNow` fra `core/03d-quota.js` og `quotaState`, spurt slik kortet selv spør, med samme 25 kg). Sør for 62° N teller torsken på andre tak (Nordsjøen og Skagerrak), så der merkes og skjules den ikke. De andre artenes kvoter merkes ikke: spillet har ingen felles funksjon for «kvote igjen per art».
 - **Ikke i del A:** lagets samlede kvoter (hvor mye hvert medlem har igjen) krever at kvotene deles med serveren, og hører til del B sammen med kvotesamarbeidet (§ 31). Del C er hjemler til laget først. Se `docs/planer/start/202.md`.
 - **Testene:** `lag2avt` (to nye sjekker: fra kortet til avtalen på sei på to trykk med knappen 48 px i begge formater, torsken på Vestlandet står, søk viser torsken med merket, «Vis alle», ti minutter, og at `S.quota` er uendret; skjermbilder `lag2-kvotekort-*.png` og `lag2-kvote-*.png`), `kvfulltest` og `quotatest` som før. Ikke prøvd av noen test: knappen i lukket gruppes kort (`kvFullLic`, samme linje).
 

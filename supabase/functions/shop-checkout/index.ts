@@ -19,11 +19,17 @@
 // Jonas 15.12.2026 (steg 235): Managed Payments for every purchase, the price in kroner in the game; Stripe shows it in the buyer's
 // currency. Managed Payments takes no words by the pay button (custom_text[submit]), so checkoutParams leaves them out then.
 // The purchase is written as open here; the webhook (stripe-webhook) books it when it is paid.
+// A product sold once per account (products.data.first, the starter pack; 21.12.2026) has one page at a time: a request while one is
+// open gets that page again, never a second one (forstekjop.mjs firstPage, and the index purchases_first_open, 20261221150000_romjul.sql), so
+// two devices cannot pay twice. Its answers when there is no page to give: 409 {error: 'bought'} (the page before was paid, and is
+// booked now), 409 {error: 'pending'} (a payment for it is under way) and 409 {error: 'first'} (the account has paid for something:
+// not a first purchase, said by shop_quote, or by the database when the payment came between the price and the purchase)
 // Deployed with verify_jwt off: the database checks the player's token. The secrets, set by Jonas only:
 //   STRIPE_SECRET_KEY (sk_test_… in the sandbox, a restricted rk_live_… live); STRIPE_MANAGED and STRIPE_TAX (1 to turn on, off if not set)
 // SUPABASE_URL, SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY are given to every Edge Function by Supabase.
 import Stripe from 'npm:stripe@23.0.0';
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { firstPage } from '../_shared/forstekjop.mjs';   // one page at a time for a product sold once per account (the starter pack, 21.12.2026)
 import { serveReported, fnErr } from '../_shared/report.ts';   // a throw or a 5xx goes to the game's error list (02.11.2026)
 import { sessionVerdict, checkoutEmail, createSession, keepConsent, gameConsent, checkoutParams, checkoutBack } from '../_shared/kjop.mjs';   // what verify does with Stripe's session (tilbakemelding #185); the e-mail the page opens with; the consent; the page's params and the way back (steg 235)
 
@@ -55,6 +61,7 @@ serveReported('shop-checkout', async (req) => {
   const stop = hop ? {x: Math.round(Number(to.x) * 1e4) / 1e4, y: Math.round(Number(to.y) * 1e4) / 1e4, port: to.port ? String(to.port).replace(/[\u0000-\u001f\u007f]/g, '').slice(0, 64) : null} : null;
   if (hop && (!Number.isFinite(min) || !Number.isFinite(stop!.x) || !Number.isFinite(stop!.y))) return json({error: 'bad request'}, 400);
   const {data: q, error} = hop ? await user.rpc('shop_quote_hop', {minutes: min}) : await user.rpc('shop_quote', {product});
+  if (error && /not a first purchase/.test(error.message)) return json({error: 'first'}, 409);
   if (error || !q){ if (error) console.error('shop_quote', error.message); return json({error: 'unavailable'}, 400); }
 
   const stripe = new Stripe(SK, {httpClient: Stripe.createFetchHttpClient()});
@@ -68,18 +75,50 @@ serveReported('shop-checkout', async (req) => {
   const params = checkoutParams({q, en, hop, min, boat, back, managed: MANAGED, tax: TAX, box: !given, email: checkoutEmail(body.email)}) as Stripe.Checkout.SessionCreateParams;
   // (a hop's page runs out after 31 minutes, set in checkoutParams: a payment never comes for a boat no longer held, Jonas 12.11.2026:
   // «Når brukeren trykker på hopp-knappen stopper båten momentant som om den var fryst i tiden»)
-  let s: Stripe.Checkout.Session;
   // (an address Stripe will not take must never cost a purchase: the page is made once more without it, and asks for it. createSession)
   // (and the box, when the account has no terms URL at Stripe: the purchase goes, and the error list says so, for until it is set the
   // right of withdrawal is not lost: kjop.mjs createSession)
   const refused: string[] = [];
-  try { s = await createSession((p: Stripe.Checkout.SessionCreateParams) => stripe.checkout.sessions.create(p), params, (m: string) => { console.error('stripe would not take', m); refused.push(m); }); }
+  const make = () => createSession((p: Stripe.Checkout.SessionCreateParams) => stripe.checkout.sessions.create(p), params, (m: string) => { console.error('stripe would not take', m); refused.push(m); }) as Promise<Stripe.Checkout.Session>;
+  const admin = createClient(URL_, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {auth: {persistSession: false}});
+  const row = (s: Stripe.Checkout.Session) => ({id: s.id, player_id: q.pid, product_id: q.id, amount_nok: q.price_nok, currency: 'nok', status: 'open', data: Object.assign(hop ? {boat, min, to: stop, kr: q.price_nok} : boat ? {boat} : {}, given ? {consent: given} : {})});
+  const told = async () => { for (const m of refused) if (m.startsWith('consent: ')) await fnErr('shop-checkout', 'kassen uten avkrysning for angreretten (sett vilkårs-URL i Stripe): ' + m.slice(9)); };
+
+  // a product sold once per account: the page that is open is handed out again, and a new one is made only when none is (firstPage)
+  if (!hop && q.data && q.data.first){
+    let r: Awaited<ReturnType<typeof firstPage>>;
+    try {
+      r = await firstPage({
+        open: async () => { const {data, error} = await admin.from('purchases').select('id').eq('player_id', q.pid).eq('product_id', q.id).eq('status', 'open').limit(1); if (error) throw new Error(error.message); return data && data[0] ? String(data[0].id) : null; },
+        slot: async (sid: string) => { const {data, error} = await admin.rpc('shop_first_slot', {sid}); if (error) throw new Error(error.message); return data === true; },
+        retrieve: (sid: string) => stripe.checkout.sessions.retrieve(sid, {expand: ['payment_intent.latest_charge']}),
+        create: make,
+        // (23505: the account has an open purchase of it already, purchases_first_open; another request of the account came first.
+        // «not a first purchase»: the account has paid since shop_quote said yes, purchases_first_only)
+        insert: async (s: Stripe.Checkout.Session) => { const {error} = await admin.from('purchases').insert(row(s)); if (!error) return 'ok'; if (error.code === '23505') return 'taken'; if (/not a first purchase/.test(error.message)) return 'first'; console.error('purchases', error.message); return 'error'; },
+        expire: (sid: string) => stripe.checkout.sessions.expire(sid),
+        ended: async (sid: string) => { const {error} = await admin.rpc('shop_ended', {sid, st: 'expired'}); if (error) throw new Error(error.message); },
+        paid: async (s: Stripe.Checkout.Session) => {
+          const pi = typeof s.payment_intent === 'string' ? s.payment_intent : s.payment_intent ? s.payment_intent.id : null;
+          const {error} = await admin.rpc('shop_paid', {sid: s.id, pi}); if (error) throw new Error(error.message);
+          await keepConsent(admin, s, new Date().toISOString(), (m: string) => console.error('consent', m)); },
+        say: (m: string) => console.error('first', m),
+      });
+    } catch (e){ console.error('stripe', (e as Error).message); return json({error: 'unavailable'}, 502); }
+    await told();
+    if ('url' in r) return json({url: r.url});
+    // ('busy': Stripe was asked about the open purchase a moment ago, and is not asked again so soon. The game says «try again»)
+    return r.stop === 'paid' ? json({error: 'bought'}, 409) : r.stop === 'wait' ? json({error: 'pending'}, 409) : r.stop === 'first' ? json({error: 'first'}, 409)
+      : r.stop === 'busy' ? json({error: 'unavailable'}, 429) : json({error: 'unavailable'}, 503);
+  }
+
+  let s: Stripe.Checkout.Session;
+  try { s = await make(); }
   // what went wrong stays in the function's log; the player is told only that the payment is not available (no keys or ids shown)
   catch (e){ console.error('stripe', (e as Error).message); return json({error: 'unavailable'}, 502); }
-  for (const m of refused) if (m.startsWith('consent: ')) await fnErr('shop-checkout', 'kassen uten avkrysning for angreretten (sett vilkårs-URL i Stripe): ' + m.slice(9));
+  await told();
 
-  const admin = createClient(URL_, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {auth: {persistSession: false}});
-  const {error: e2} = await admin.from('purchases').insert({id: s.id, player_id: q.pid, product_id: q.id, amount_nok: q.price_nok, currency: 'nok', status: 'open', data: Object.assign(hop ? {boat, min, to: stop, kr: q.price_nok} : boat ? {boat} : {}, given ? {consent: given} : {})});
+  const {error: e2} = await admin.from('purchases').insert(row(s));
   if (e2){ console.error('purchases', e2.message); return json({error: 'unavailable'}, 500); }
   return json({url: s.url});
 });

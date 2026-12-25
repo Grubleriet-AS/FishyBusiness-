@@ -60,6 +60,7 @@ const MOBUI = (() => {
     if (b.anch){ toast(L('Hiv ankeret først.', 'Weigh the anchor first.')); return; }
     if (b.status === 'engine' || b.status === 'adrift' || b.status === 'aground'){ toast(L('Båten kan ikke manøvrere nå.', 'The boat cannot manoeuvre now.')); return; }
     if (b.gop && typeof gopAbort === 'function') gopAbort(['Halingen er stoppet: mann over bord.', 'Hauling stopped: man overboard.']);
+    if (b.slep) trwAbort(['Trålen er sluppet: mann over bord.', 'The trawl is let go: man overboard.']);
     const r = mobRoute(); if (!r){ toast(L('Sett MOB-merket først.', 'Set the MOB mark first.')); return; }
     let wps = r.wps, kind = r.kind;
     if (!wps && r.to){ U.busy = true; draw(true);

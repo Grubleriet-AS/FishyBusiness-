@@ -43,11 +43,12 @@ export default function (t){
     q.torsk = codLimitNow(H0) - a.sum; t.eq(codRoom(H0), 5500, 'en som hadde fylt § 21-kvoten, har 5,5 t å gå på med en gang');
     q.torsk = codLimitNow(H0); t.eq(codRoom(H0), 0, 'og ingenting over: § 21 siste ledd, ingen bifangst ut over kvotene'); }
   // a later year: the additions follow the open group's quota like its other quotas, and never go negative
-  { mk('finnsnes'); for (const y of [2027, 2029, 2032]){ const o = yearQuota(y).open, f = o.Q / yearQuota(2026).open.Q;
-      t.ok(Math.abs(o.kyst - 3.5 * f) <= 0.051 && Math.abs(o.alder - 2 * f) <= 0.051 && o.alder > 0, y + ': tilleggene følger gruppekvota (' + o.kyst + ' og ' + o.alder + ' t ved ' + f.toFixed(2) + ' ganger 2026)'); } }
+  { mk('finnsnes'); { const o = yearQuota(2027).open; t.eq([o.kyst, o.alder], [3, 2], '2027 som vedtatt: 3 t (§ 22) og 2 t (§ 23), J-254-2026'); }
+    for (const y of [2028, 2029, 2032]){ const o = yearQuota(y).open, f = o.Q / 10393;
+      t.ok(Math.abs(o.kyst - 3 * f) <= 0.051 && Math.abs(o.alder - 2 * f) <= 0.051 && o.alder > 0, y + ': tilleggene følger gruppekvota (' + o.kyst + ' og ' + o.alder + ' t ved ' + f.toFixed(2) + ' ganger 2027)'); } }
   // a vessel with a right in the closed group has neither
-  { const S = mk(byName('Båtsfjord').id); S.lic = {id:'h10', hl:'10–10,9 m', kf:K.HJ.h10.kf}; const l = codLimits(H0), c = K.licQ(S.lic, H0).torsk;
-    t.eq([l.max, l.guar].join(' / '), c + ' / ' + c, 'lukket gruppe: fartøykvoten alene, ingen tillegg (' + (c / 1000).toFixed(1) + ' t)'); }
+  { const S = mk(byName('Båtsfjord').id); S.lic = {id:'h10', hl:'10–10,9 m', kf:K.HJ.h10.kf}; const l = codLimits(H0), c = K.licQ(S.lic, H0).torsk, c10 = c + Math.round(0.1 * c);
+    t.eq([l.max, l.guar, l.base || null], [c10, c10, null], 'lukket gruppe: fartøykvoten (' + (c / 1000).toFixed(1) + ' t) og de 10 % fra neste år (§ 6 a), ingen av åpen gruppes tillegg'); }
 
   // ---- the letter: once a year, when over half of the quota is landed, with what the quota is made of
   { const S = mk(byName('Båtsfjord').id), q = quotaState(), lim = codLimitNow(S.t / 60), n0 = S.msgs.length;

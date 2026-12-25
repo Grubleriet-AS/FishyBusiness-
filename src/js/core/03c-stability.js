@@ -31,11 +31,16 @@ const STAB_AT = {
   trebat:{bow:-3.6, stern:3.5, dy:0.04, hand:true, hold:[0, -1.5], net:[0, -1.5], tub:[-0.24, -1.72], deck:[0.52, -0.5], table:[-0.62, -0.35], haul:[0.99, -1.3], helm:[-0.36, 2.28], fish:[0.45, -0.1], pots:[0, 2.2], rest:[-0.45, -0.85]},
   snekke:{bow:-3.95, stern:3.95, dy:0.42, hold:[0, 1.23], net:[-0.68, 1.23], tub:[-0.9, 1.45], deck:[0.15, 1.6], table:[-1.08, 2.12], haul:[1.22, 1.9], helm:[0.68, 1], pots:[0, 2.55]},
   plastsjark:{bow:-4.725, stern:4.725, dy:0.55, hatch:1.9, net:[-0.5, 3.53], tub:[-0.34, 3.75], deck:[0.92, 2.35], table:[1.3, 3.35], haul:[1.59, 0.98], helm:[0.62, -0.73], pots:[0, 2.53]},
+  teinekat:{bow:-4.56, stern:3.8, dy:0.58, hold:[-0.68, 0.69], net:[0, 2.5], tub:[-0.4, 2.55], deck:[1.27, 0.87], table:[1.38, 1.465], haul:[1.69, -0.02], helm:[-0.32, -1.68], fish:[1.2, 0.4], pots:[0, 2.4]},   // (steg 272, 22.12.2026: the pot catamaran, tools/boats/teinekat.py; hold the middle of her three tubs on deck, she has no room under it)
+  juksebat:{bow:-4.76, stern:4.8, dy:0.44, hold:[0, 2.48], hatch:2.48, net:[0, 3.95], tub:[-1.03, 4.37], deck:[0.95, 2.08], table:[1.22, 3.35], haul:[1.385, 0.66], helm:[0.28, -1.22], fish:[1.3, 2.75]},   // (steg 272: the fast jigging boat, tools/boats/juksebat.py)
+  garnsjark:{bow:-5.4, stern:5.4, dy:0.39, hold:[0, 1.54], hatch:1.54, net:[-0.62, 4.15], tub:[0.46, 3.39], deck:[1.27, 1.54], table:[1.45, 2.49], haul:[1.752, 0.5], helm:[0.3, -0.76]},   // (steg 272: the gillnetter of 1986, tools/boats/garnsjark.py; the nets and the line tubs in the raised bin aft)
   sjark:{bow:-5, stern:5.5, dy:0.59, hatch:2.1, net:[-1.3, 1.7], tub:[-1.04, 2.15], deck:[1.2, 2.1], table:[1.45, 3.5], haul:[1.91, 0.8], helm:[0.48, -1.3], pots:[0, 2.3]},   // (OB8: the nets and the tubs in the starboard gangway aft, the table 0.3 m forward)
   hurtigsjark:{bow:-5.495, stern:5.495, dy:1.21, hatch:3.15, net:[0, 4.8], tub:[-0.95, 0.2], deck:[1.24, 2.5], table:[1.47, 3.45], haul:[1.84, 1.6], helm:[0.46, -1.68], pots:[0, 3.1]},   // (OB9: the bench aft abreast the hatch, the line tubs forward under the shelter, the deck 5 cm higher on the empty boat's waterline)
   sjarkny:{bow:-5.495, stern:5.495, dy:1.6, hatch:3.9, net:[1.17, 4.945], tub:[0.9, 4.65], deck:[1.8, 1.9], table:[1.68, 3.5], haul:[2.19, -0.1], helm:[1.12, -1.83], fish:[1.75, 3.25], pots:[0.7, 4.27]},   // (OB10: fish is the middle of her four jigging places; the empty boat's waterline, 0.67 m under the drawing's largest, so the deck stands 1.6 m up; the bench to port abreast the hatch, the line tubs by the hatch aft, the pots in the starboard quarter and on the hatch)
   breisjark:{bow:-5.12, stern:5.58, dy:0.94, hatch:0.48, net:[-1.32, 0.35], tub:[-1.58, 0.05], deck:[1.44, 1.5], table:[1.59, 2.95], haul:[1.98, -0.29], helm:[0.55, -1.9], fish:[1.5, 2.03], pots:[0.4, 4.51]},   // (OB11: the empty boat's waterline, 6 cm under the drawing's, so the deck stands 0.94 m up; the net tub and the line tubs aft of the hatch, fish the middle of her two jigging places on the low starboard rail; round 2, 11.11.2026: the line tubs 6 cm further forward)
   kyst15:{bow:-7.495, stern:7.495, dy:0.9, hatch:1.8, net:[0.45, 5.245], tub:[-0.86, 3.435], deck:[1.5, 1.1], table:[1.24, 2.22], haul:[2.86, 0.2], helm:[1.05, -3.88], fish:[2.71, 3.12], pots:[0, 1.3]},   // (OB12: the net tub and the line tubs on the working deck aft, inside the setting port in the stern; fish the middle of her four jigging places on the starboard sills)
+  snurrevad11:{bow:-5.428, stern:5.5, dy:0.53, hatch:0.665, net:[0, 4.23], tub:[0, 4.23], deck:[1.58, 1], table:[1.74, -0.02], haul:[2.195, 2.13], helm:[0.3, -2], fish:[-2.07, 0.71]},   // (steg 285b: the small Danish seiner, tools/boats/snurrevad11.py; the fields as snurrevad15's under)
+  snurrevad15:{bow:-7.422, stern:7.5, dy:0.88, hatch:2.35, net:[0, 5.95], tub:[0, 5.95], deck:[2.5, 2.58], table:[2.62, 1.31], haul:[3.295, 4.05], helm:[0.33, -2.54], fish:[-2.75, 3.42]},   // (steg 285a: the Danish seiner, tools/boats/snurrevad15.py; net the net drum, haul where the bag is lifted in over the starboard side (seine.side), fish the middle of her four jigging places on the port rail)
   kyst21:{bow:-10.5, stern:10.5, dy:1.035, hatch:-1.7, net:[0.55, 8.15], tub:[-2.76, -2.45], deck:[2.832, -1.95], table:[3.165, -0.4], haul:[3.43, -3.1], helm:[0.8, 2.4], fish:[-3.533, -1.3], pots:[-0.75, -4.1]}};   // (OB13: the model rebuilt; the nets on the after deck behind the house inside the stern's roller, the tub and her table along the starboard rail aft of the hauler, the line tubs to port of the hatch, the pots' three stacks of ten forward of it (round 2: the hatch is where a pot is emptied), fish the first of her eight jigging places, to port)
 const STAB_PC = new Map();
 function stabPlaces(type){
@@ -59,6 +64,9 @@ const STAB_P = 90;   // kg a person, in oilskins and boots
 // 50 kg, a net 100, a pot string 70 (the conical snow crab pots 60), 0.6 kg a metre of depth, and half the catch of a piece.
 const STAB_PULL = {line:50, garn:100, teine:70};
 function stabPull(b = S.boat){
+  // the seine (10g-snurrevad.js): the two ropes up over the stern while she hauls, half a kilo a metre in the water, with the net's 150 kg; then the bag
+  // alongside, up to 800 kg a lift. Guessed, as the others
+  const k = b && b.kast; if (k) return Math.min(k.st === 'hiv' ? 150 + Math.min(300, k.d || 0) : k.st === 'sekk' ? Math.min(800, Math.max(0, (k.tot || 0) * (1 - k.f))) : 0, 35 * hullOf(b.type).disp);
   const g = b && b.gop; if (!g || g.op !== 'haul') return 0;
   const s = (S.sets || []).find(x => x.id === g.sid), depth = Math.min(300, Math.max(0, (s && s.depth) || 30));   // (the set's depth, as the haul's end lines have it)
   const fish = g.done > 0 ? (g.kg || 0) / g.done * 0.5 : 0;
@@ -74,7 +82,7 @@ function stabLoad(b = S.boat){
   const hold = Math.max(0, (typeof holdLoad === 'function' ? holdLoad() : 0) - deck) + water;
   const crew = []; if (typeof meAboard === 'function' && meAboard()) crew.push(S.mySt || 'ror');
   if (typeof crewAboard === 'function') for (const c of crewAboard(null, true)) crew.push(c.sleepW || c.bunk ? null : c.st || null);   // (the watch below in the bunks weighs too, and those resting in one, Mannskapsstyring S3)
-  return {hold, deck, gear, gp, water, crew, pull:stabPull(b)};
+  return {hold, deck, gear, gp, water, crew, pull:stabPull(b), aft:!!(b && b.kast && b.kast.st === 'hiv')};   // (aft: the pull is over the stern, not at the hauler)
 }
 // the boat as loaded: draft, metacentric height, roll, heave and pitch periods, the deck edge angle; with the load's places, the trim
 // (bow up, rad: her centre of gravity forward or aft of where the hull's own lies, the sections finding where she floats, hullRest) and
@@ -90,7 +98,7 @@ function stabOf(type = S.boat.type, load = stabLoad()){
   // the moments of the load about the middle line (x) and along her (z), kg m: the fish in the hold, the water in the hull where she is
   // deepest (her own centre, no moment), the tubs on deck, the gear at its places (all at the pots' place when not split), the people at
   // their stations, and the pull at the hauler
-  const gp = load.gp || {pot:load.gear}, fish = Math.max(0, load.hold - (load.water || 0)), P = [[fish, A.hold], [load.deck, A.deck], [gp.pot || 0, A.pots], [gp.net || 0, A.net], [gp.tub || 0, A.tub], [gp.kit || 0, A.fish], [load.pull || 0, A.haul]];
+  const gp = load.gp || {pot:load.gear}, fish = Math.max(0, load.hold - (load.water || 0)), P = [[fish, A.hold], [load.deck, A.deck], [gp.pot || 0, A.pots], [gp.net || 0, A.net], [gp.tub || 0, A.tub], [gp.kit || 0, A.fish], [load.pull || 0, load.aft ? [0, A.stern] : A.haul]];
   for (const st of crew) P.push([STAB_P, stabSpot(A, st)]);
   let mx = 0, mz = 0, wm = 0; for (const [kg, at] of P){ if (!(kg > 0)) continue; mx += kg * at[0]; mz += kg * at[1]; wm += kg; }
   const list = clamp(Math.atan(mx / (D * 1000 * Math.max(GM, 0.04))), -deckEdge, deckEdge);
@@ -155,7 +163,7 @@ function motionHere(H, b = S.boat){
 }
 function hsWork(p, H){ const hs = hsAt(p, H), b = S.boat; return b.status === 'port' || p !== b.pos ? hs : hs * motionHere(H, b).f; }
 // the boat lies still or works gear: no course or speed to change
-const stabStill = b => b.status !== 'sailing' || !!b.gop;
+const stabStill = b => b.status !== 'sailing' || !!b.gop || !!b.kast;
 // once a minute at sea: warn when she becomes rank with gear on deck, rolls in resonance with the sea, or rolls towards the deck edge
 function stabTick(H){
   const b = S.boat, Z = motionHere(H, b), s = Z.state, was = b.stab || 0;

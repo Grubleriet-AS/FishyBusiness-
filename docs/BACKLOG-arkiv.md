@@ -2,6 +2,14 @@
 
 Flyttet hit fra `docs/BACKLOG.md` 12.11.2026, så backloggen bare har det som er åpent. Nye «Strøket»-avsnitt skrives øverst her (dato, steg, gren, commit). Les med `grep`; fila leses aldri hel.
 
+## Strøket 23.12.2026 (steg 32a, Jonas' økt, gren `claude/busy-albattani-u9qe8r`)
+
+- **`havtur` søvnen på autolinerturen** (rød siden 07.11.2026, kronisk i regresjonen). Meldingen «Båten ligger og driver» kom fra seilasene alene før autolinerturen, og testen leste de to siste søvnmeldingene i hele loggen. Nå tas de gamle bort ved kjøpet, og alle søvnmeldingene på turen leses. Klokka settes tilbake mellom delene, så timen kan ikke skille dem. 117 OK.
+
+## Strøket 22.12.2026 (Jonas' økt, gren `claude/serene-goldberg-0yyn7f`; «Ja, slipp rettingen for været for seg selv»)
+
+- **To båter i flåten som snudde for været i samme minutt, delte ett søk etter ly** (funnet i steg 143, tatt ut av #800 og sluppet for seg selv). Bare den siste fikk rute til kai; den første ble liggende i sjøen uten. Nå har hver båt sitt eget søk (`SHELTER.run` i `core/06-services.js`, `shelterBusy` og `drWaiting` i `06d-plan-felles.js`, `sosAnswer` i `14b-sikkerhet.js`). `tests/unit/lyflagg.test.mjs`: tre av de nye sjekkene røde med koden fra før. Prøvd i spillet med det ekte veisøket ved Egersund, Ålesund og Båtsfjord: uten rettingen lå den ene igjen alle tre stedene, med den kom begge til kai.
+
 ## Strøket 14.12.2026 (steg 234, Jonas' økt, gren `ccr-5e1ba2f4-pusvyd`)
 
 - **`tut` rød på «kaia sier hva sløying om bord gir ved første levering»** (fra regresjonen 19.11.2026, 7 røde av 51). Kaia snakket, men 900 ms etter salget, inn i `PSAYLOG`, som bare ligger i minnet; testen laster siden på nytt på sluttseddelen og leste lista etterpå (sett rød tre ganger liggende i steg 234, også på bygget fra før, `a9c35af`; loggen hadde «Åse på mottaket: «Den her sløye vi for dæ i dag …»»). Rettet i testen: det som er sagt, tas vare på før omlastingen. Spillet var riktig.

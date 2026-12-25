@@ -19,6 +19,17 @@ function sesRead(){ try { const s = JSON.parse(localStorage.getItem(SES_KEY) || 
   if (s) localStorage.removeItem(SES_KEY); return null; } catch (e){ return null; } }
 function sesClear(){ SES = null; try { localStorage.removeItem(SES_KEY); sessionStorage.removeItem(SES_KEY); } catch (e){} }
 let SES = sesRead(), DATA = null, TAB = 'status', DAYS = 30;
+// «Bare hele dager» (issue #1003, 24.12.2026): today is not over, so its numbers are left out of the days and of the comparison with
+// the period before, which then ends yesterday (and the cut first day of a rolling window); on by default and kept in the browser. Only what is drawn per day follows it: the
+// dashboard's own totals over the period (sessions, DAU/WAU/MAU) are counted on the server up to now
+let HELE = (() => { try { return localStorage.getItem('dsbAdminHele') !== '0'; } catch (e){ return true; } })();
+const osloDay = t => new Date(t == null ? Date.now() : t).toLocaleDateString('sv-SE', {timeZone:'Europe/Oslo'});
+// the dashboard's day rows (admin_dashboard) are a rolling window, from (generated − days × 24 h) to generated: both its first and
+// its last Norwegian day are cut, so both go when only whole days are wanted (Codex on #1004: at 15.00 «Siste døgn» had only
+// yesterday from 15.00). Counted from when the server made the numbers (the cache can be 15 minutes old), not the browser's clock
+const heleDager = rows => { if (!HELE) return rows;
+  const g = DATA && DATA.generated ? Date.parse(DATA.generated) : Date.now(), n = DATA && DATA.days ? +DATA.days : DAYS, cut = [osloDay(g), osloDay(g - n * 864e5)];
+  return rows.filter(r => !cut.includes(String(r.day).slice(0, 10))); };
 
 async function auth(path, body, tok){
   const r = await fetch(CFG.supabaseUrl.replace(/\/$/, '') + '/auth/v1/' + path, {method:body ? 'POST' : 'GET', headers:{'Content-Type':'application/json', apikey:CFG.supabaseAnon, ...(tok ? {Authorization:'Bearer ' + tok} : {})}, body:body ? JSON.stringify(body) : undefined});

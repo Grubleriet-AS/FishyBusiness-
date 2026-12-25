@@ -1,0 +1,9 @@
+[
+  {
+    "fra": "59bb0d2b042d551c764e4d5c32d19f0c",
+    "grunn": "nødbremsens skript spør brems_tall3 først og faller tilbake; serverens gamle skript spør brems_tall2, som står urørt, så slippet trenger ikke det nye oppsettet. Den nye tellingen (en enhet i omstartssløyfe teller som én) gjelder først når setup.sh er kjørt",
+    "navn": "spill",
+    "skrevet": "2026-12-21",
+    "til": "23d4a91e611059f7cbc7eec27ba7c545"
+  }
+]
