@@ -37,3 +37,13 @@
 - **TDZ mellom filene:** Funksjoner heises i det felles skriptet, men `let` og `const` finnes først når fila deres har kjørt. `03-map.js` kaller derfor `heatPaint()` bare når `window.heatReady` er satt (av `03c-heat.js`), og ingen fil kaller noe fra en senere fil mens den lastes.
 - **Innstillinger må tåle `undefined`:** `S.settings` får ikke standardverdier nøkkel for nøkkel ved lasting. Nye nøkler leses som «ikke satt», for eksempel `S.settings.echo !== false` for «på».
 - **`chartMode()`** (`07-guide.js`) gir `'fish'` bare når båten du følger har kartplotter. `S.settings.chart` er ønsket ditt og beholdes når du følger en båt uten plotter.
+
+## 4.5 Når nettleseren ikke bruker skjermkortet (25.12.2026)
+
+- **Hva som skjer:** etter en feil i grafikken kan Chrome, Edge og Opera på Windows tegne på prosessoren («Microsoft Basic Render Driver») til de startes på nytt. 14 oppsett på 21 dager, alle Windows: median 3 bilder/s på Ultra og 8 på Lav (`perf`). Tilbakemelding #1804: Ultra var valgt for hånd, og da kan ikke Auto gå ned. Siden kan ikke hente skjermkortet tilbake selv.
+- **Hva spillet gjør** (`softApply` i `ui/11b-watchdog.js`, spurt én gang når spillet er bygget, bare på Windows eller når merket finnes): grafikken settes til Lav og oppløsningen til 50 % (`SOFTG.res`). Spillerens nivå ligger i lagringen så lenge (`S.settings.q3dWas`), så det også kommer tilbake når spillet åpnes på en annen enhet. Oppløsningen ligger på enheten (`dsb_soft`). Første start med skjermkortet setter begge tilbake. Auto settes også til Lav, ellers ville forsøkene derfra blitt husket i en uke (`dsb_qauto`).
+- **Hvorfor bare oppløsningen:** målt i SwiftShader på 1920 × 1080 (25.12.2026): Ultra 4,9 s per bilde, Lav 2,8 s, Lav med 50 % 0,7 s. Lav uten trær, dyreliv, skum, bølgedetaljer, strand og solglitter var 2,1 s, så de står på.
+- **Hva spilleren ser:** én beskjed, høyst én gang i døgnet og tre ganger i alt til skjermkortet er tilbake, med knapp til Innstillinger → Grafikk, der stegene står øverst (`softCard`). Et nivå spilleren velger der, gjelder til siden lastes på nytt, og er det som kommer tilbake med skjermkortet.
+- **Målingen:** hendelsen `soft_gfx` med `on` (1 borte, 0 tilbake) og `was` (nivået før).
+- **Ikke gjort:** 3D-motoren vet ikke om dette selv; filene i `view3d/` er ikke endret. Kartet uten 3D er ikke lettet.
+- Testene holder nivået sitt (`#qfix`); `#soft1` slår spørsmålet på. Testen er `tests/pikseltest.py`.

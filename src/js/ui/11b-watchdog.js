@@ -88,3 +88,71 @@ function wdBeat(off){
     window[k] = function(){ WD.quiet = true; wdBeat(); try { return f.apply(window, arguments); } finally { WD.quiet = false; wdBeat(); } };
   }
 })();
+
+// ===== THE BROWSER WITHOUT THE GRAPHICS CARD (25.12.2026, tilbakemelding #1804; Jonas: «Jeg vil bare at brukeropplevelsen skal være så
+// smooth som mulig») =====
+// After a failure in the graphics Chrome and Edge on Windows can draw on the processor («Microsoft Basic Render Driver») until they are
+// started again: 1-3 frames a second on Ultra, about 8 on Low (14 set-ups in 21 days, all Windows). The page cannot get the card back, but
+// it can be light while it lasts and say what helps. So while the card is away the game draws at Low with SOFTG.res of the pixels, also when
+// the player has chosen a higher level (auto cannot step a chosen one down). The choice waits in the save (S.settings.q3dWas, so it comes
+// back too when the game is next opened on another device), the resolution in the device's own mark (SOFT_KEY), and both are put back at the
+// first start with the card. A level the player chooses in Settings while the card is away holds for that page, and is the one that comes back. Measured in SwiftShader at
+// 1920 x 1080: 4.9 s a frame on Ultra, 2.8 on Low, 0.7 on Low with fewer pixels. The tests draw without a card and keep their level
+// («#qfix»); «#soft1» asks all the same (pikseltest.py)
+const SOFT_KEY = 'dsb_soft', SOFTG = {on:false, res:0.5, every:20 * 3600e3, max:3};
+const softGpu = g => /Basic Render|SwiftShader|llvmpipe|softpipe/i.test(g || '');
+const softMark = () => { try { const v = JSON.parse(localStorage.getItem(SOFT_KEY) || 'null'); return v && typeof v === 'object' ? v : null; } catch (e){ return null; } };
+const softKeep = v => { try { if (v) localStorage.setItem(SOFT_KEY, JSON.stringify(v)); else localStorage.removeItem(SOFT_KEY); } catch (e){} };
+const softName = q => ({auto:['Auto', 'Auto'], low:['Lav', 'Low'], mid:['Middels', 'Medium'], high:['Høy', 'High'], ultra:['Ultra', 'Ultra']}[q] || ['Auto', 'Auto'])[S.lang === 'en' ? 1 : 0];
+// the settings for the card as it is now (gpu: its name); returns 'soft', 'back' (the card is here again) or null
+function softApply(gpu){
+  if (!gpu || typeof G3 === 'undefined' || !G3.quality || !G3.gfx) return null;
+  const st = S.settings, m = softMark();
+  if (softGpu(gpu)){
+    SOFTG.on = true;
+    if ((st.q3d || 'auto') !== 'low'){ st.q3dWas = st.q3d || 'auto'; G3.quality('low'); }   // (auto too: its trials would else be remembered for a week)
+    if (!m || m.res == null){ const res = +G3.gfx().res || 1; softKeep({...(m || {}), res}); if (res > SOFTG.res) G3.gfx({res:SOFTG.res}); }
+    return 'soft';
+  }
+  SOFTG.on = false; let back = null;
+  if (st.q3dWas){ if (st.q3d === 'low') G3.quality(st.q3dWas); delete st.q3dWas; back = 'back'; }   // (another level: the player's own since)
+  if (m){ if (m.res != null) G3.gfx({res:m.res}); softKeep(null); back = 'back'; }
+  return back;
+}
+// told quietly, at most once a day and SOFTG.max times (a computer with no card at all hears no more of it), when the screen is free; the
+// button opens the steps (Innstillinger → Grafikk)
+function softTell(how){
+  const en = S.lang === 'en', m = document.getElementById('modal');
+  if ((m && !m.hidden) || tutOn() || (typeof booting === 'function' && booting()) || (typeof awayQuiet === 'function' && awayQuiet())) return void setTimeout(() => softTell(how), 4000);
+  if (how === 'back') return void toast(en ? 'The graphics card is in use again. The graphics are back to ' + softName(S.settings.q3d) + '.' : 'Skjermkortet er i bruk igjen. Grafikken er tilbake på ' + softName(S.settings.q3d) + '.', 6000);
+  const k = softMark() || {}; if (Date.now() - (k.at || 0) < SOFTG.every || (k.n || 0) >= SOFTG.max) return;
+  softKeep({...k, at:Date.now(), n:(k.n || 0) + 1});
+  toastAsk(en ? 'The browser is not using your graphics card, so the game draws simply for now. Restarting the browser usually helps.'
+    : 'Nettleseren bruker ikke skjermkortet ditt, så spillet tegner enkelt så lenge. Det hjelper som regel å starte nettleseren på nytt.',
+    en ? 'What to do' : 'Se hva du kan gjøre', () => { PHONE.show(true); PHONE.open('innst:grafikk'); });
+}
+// the steps, first on the graphics page while the card is away
+function softCard(){
+  if (!SOFTG.on) return '';
+  const L = (no, en) => S.lang === 'en' ? en : no, was = S.settings.q3d === 'low' && S.settings.q3dWas;
+  return '<div class="ph-card st-card" id="softCard"><h4>' + L('Skjermkortet er ikke i bruk', 'The graphics card is not in use') + '</h4><p class="ph-note">' +
+    L('Nettleseren tegner spillet uten skjermkortet. Det skjer gjerne etter en feil i grafikken, og da hakker bildet. Spillet bruker enkel grafikk så lenge', 'The browser draws the game without the graphics card. It often happens after a graphics failure, and the picture stutters. The game uses simple graphics for now') +
+    (was ? L(', og går tilbake til ', ', and goes back to ') + softName(was) + L(' av seg selv.', ' by itself.') : '.') + '</p><ol class="ph-note">' +
+    [['Lukk alle vinduene i nettleseren, og åpne den igjen.', 'Close all the browser\'s windows and open it again.'],
+      ['Hjelper det ikke, start maskinen på nytt.', 'If that does not help, restart the computer.'],
+      ['Sjekk at grafikkakselerasjon er på, under System i nettleserens innstillinger.', 'Check that graphics acceleration is on, under System in the browser\'s settings.'],
+      ['Oppdater driveren til skjermkortet.', 'Update the graphics card\'s driver.']].map(([no, en]) => '<li>' + L(no, en) + '</li>').join('') + '</ol></div>';
+}
+// asked once the game is built, before the 3D view has made its first meshes. Only on Windows, or with a mark to put back: the question
+// makes a small WebGL context, and a phone's start is not the time for that. A game that comes from a device without its card gets its own
+// level back on the others without being asked
+(function softStart(){
+  if (!SIMREADY || typeof G3 === 'undefined') return void setTimeout(softStart, 100);
+  const h = location.hash; if (/no3d/.test(h) || /qfix/.test(h) && !/soft1/.test(h)) return;
+  const ask = /Windows/.test(navigator.userAgent) || !!softMark() || /soft1/.test(h);
+  if (!ask && !S.settings.q3dWas) return;
+  const was = S.settings.q3d || 'auto', how = softApply(ask ? cloudGpu() : 'another device');
+  if (!how || !ask) return;   // (the settings go with the next save; until then the next start does the same again)
+  try { cloudEvAny('soft_gfx', {on:how === 'soft' ? 1 : 0, was}); } catch (e){}
+  setTimeout(() => softTell(how), 8000);
+})();
