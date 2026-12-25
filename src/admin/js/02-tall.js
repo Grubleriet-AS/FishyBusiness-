@@ -52,6 +52,21 @@ function render(){
   ruteSkriv();   // (the tab and its picks in the address: js/98-ruter.js)
 }
 
+// Penger's charts (issue #1010): the revenue a day as bars, the running total, the paying players a day and kroner per paying player
+// a day, each with the period before; from admin_trend through trPer, so «Bare hele dager» and the period count as on Status
+function pgCharts(){ const T = trPer(); if (!T) return TR && TR.err ? card('Grafene for inntekten mangler', '<p class="warn">' + esc(String(TR.err).slice(0, 160)) + '</p>', TR.missing ? 'Kjør migreringen supabase/migrations/20261117120000_admin_trend.sql.' : 'Prøver igjen ved neste oppdatering (hvert minutt).') : '<p class="note">Henter grafene …</p>';
+  const kr = v => cmp(v) + ' kr', rev = T.col('rev'), pay = T.col('payers'), prev = T.pcol('rev'), ppay = T.pcol('payers'), rs = sum(T.rows, 'rev'), rp = sum(T.prev, 'rev'), ps = sum(T.rows, 'payers'), pp = sum(T.prev, 'payers');
+  const big = (v, w, f) => { const d = delta(v, w); return f(v) + ' <span class="dl ' + d.c + '">' + arrow(d.c) + ' ' + d.t + '</span>'; };
+  const per = 'siste ' + T.n + (HELE ? ' hele' : '') + ' dager' + (DAYS === T.n ? '' : ' (minst en uke)'), o = {gx:T.gx, tfmt:v => nf(v, 0) + ' kr'};
+  return '<p class="note">Grafene: ' + per + ', mot de ' + T.n + ' dagene før (grå).</p><div class="charts">' +
+    chCard('Inntekt per dag', 'Ekte kroner betalt gjennom butikken hver dag. Mange dager er tomme og noen store, så søylene hopper; den grå linja er samme dag i perioden før.', big(rs, rp, kr),
+      lineChart([{name:'Inntekt', cls:'s3', v:rev}], T.X, {...o, ghost:prev, bars:true})) +
+    chCard('Inntekt, samlet gjennom perioden', 'Dagene lagt sammen. Ligger den grønne linja over den grå, tjener spillet mer enn i perioden før.', kr(rs),
+      lineChart([{name:'Inntekt hittil', cls:'s3', v:trCum(rev)}], T.X, {...o, ghost:trCum(prev)})) +
+    chCard('Betalende per dag', 'Ulike spillere som betalte noe den dagen. Flere betalende er et sunnere tegn enn noen få store kjøp.', big(ps, pp, v => nf(v, 0)),
+      lineChart([{name:'Betalende', cls:'s1', v:pay}], T.X, {ghost:ppay, gx:T.gx})) +
+    chCard('Inntekt per betalende per dag', 'Kroner delt på de betalende den dagen. En høy søyle betyr at én spiller kjøpte mye: det første tegnet på en hval. Dager uten kjøp står tomme.', ps ? big(rs / ps, pp ? rp / pp : 0, kr) + ' <span class="note">snitt</span>' : '',
+      lineChart([{name:'Per betalende', cls:'s2', v:trPerDay(rev, pay)}], T.X, {...o, ghost:trPerDay(prev, ppay), bars:true})) + '</div>'; }
 // «Hvem er spillere» (issue #1006): from a hit to an account, all time and the rows made in the period; or, without the migration, why not
 function spCard(P){ if (!P) return SPL && SPL.missing ? card('Hvem er spillere', '<p class="note">Mangler: kjør migreringen supabase/migrations/20261224140000_spillere.sql.</p>') : '';
   const A = P.all, N = P.new || {}, per = DAYS === 1 ? 'siste døgn' : 'siste ' + DAYS + ' dager', R = [['rows', 'Åpnet siden (med roboter)'], ['saved', 'Lagret et spill'], ['started', 'Startet spillet («Ta over» eller levert)'], ['players', 'Spillere (konto eller startet)'], ['accounts', 'Kontoer']];
@@ -62,7 +77,10 @@ function bars(obj, fmt){ const e = Object.entries(obj || {}).sort((a, b) => b[1]
   return e.slice(0, 25).map(([k, v]) => '<div class="bar"><span style="min-width:120px">' + esc(k) + '</span><i style="width:' + Math.max(2, 60 * v / m) + '%"></i><em>' + (fmt ? fmt(v) : nf(v, 0)) + '</em></div>').join(''); }
 function table(rows, cols){ if (!rows || !rows.length) return '<p class="note">Ingen data ennå.</p>'; return '<table><tr>' + cols.map(c => '<th>' + c[1] + '</th>').join('') + '</tr>' + rows.map(r => '<tr>' + cols.map(c => '<td>' + (c[2] ? c[2](r[c[0]], r) : esc(r[c[0]])) + '</td>').join('') + '</tr>').join('') + '</table>'; }
 // the hours a day as a line (17.11.2026: was bars for the hours with dots for the sessions on a second scale); the sessions and players stand in the table under
-function daily(d){ if (!d.length) return '<p class="note">' + (HELE && DATA && (DATA.daily || []).length ? 'Ingen hele dager i perioden. Velg en lengre periode, eller slå av «Bare hele dager».' : 'Ingen data ennå.') + '</p>';
+// issue #1010: from admin_trend with the period before as a grey line when the period is a week or more, the same days as Status
+function daily(d){ const T = DAYS >= 7 ? trPer() : null;
+  if (T) return lineChart([{name:'Timer spilt', cls:'s1', v:T.col('hours')}], T.X, {...T.G('hours'), tfmt:v => nf(v, 1) + ' t'}) + '<p class="note">Den grå linja er perioden før. Snitt ' + nf(sum(T.rows, 'sessions') / T.n, 0) + ' økter og ' + nf(sum(T.rows, 'active') / T.n, 0) + ' spillere per dag i perioden.</p>';   // (the same days as the line, Codex on #1037)
+  if (!d.length) return '<p class="note">' + (HELE && DATA && (DATA.daily || []).length ? 'Ingen hele dager i perioden. Velg en lengre periode, eller slå av «Bare hele dager».' : 'Ingen data ennå.') + '</p>';
   return lineChart([{name:'Timer spilt', cls:'s1', v:d.map(x => +x.hours || 0)}], d.map(x => x.day), {tfmt:v => nf(v, 1) + ' t'}) +
     '<p class="note">Snitt ' + nf(d.reduce((a, x) => a + (+x.sessions || 0), 0) / d.length, 0) + ' økter og ' + nf(d.reduce((a, x) => a + (+x.players || 0), 0) / d.length, 0) + ' spillere per dag i perioden.</p>'; }
 function heat(hm){ const g = {}; let m = 0; (hm || []).forEach(x => { g[x.dow + ':' + x.hour] = x.hours; m = Math.max(m, x.hours); }); const days = ['Man', 'Tir', 'Ons', 'Tor', 'Fre', 'Lør', 'Søn'];
@@ -84,7 +102,7 @@ const VIEW = {
     card('Grunnstøtinger', '<p>I perioden: <b>' + nf(D.groundings.count, 0) + '</b></p>' + bars(D.groundings.by_boat) + table((D.groundings.where || []).slice(0, 20), [['x', 'x'], ['y', 'y'], ['v', 'Fart (kn)']])) +
     card('Turene', '<div class="grid">' + kpi('Leveringer', nf(D.trips.count, 0)) + kpi('Snitt kast loss → levering', nf(D.trips.avg_trip_min, 0) + ' min spilltid') + kpi('Snitt per levering', nf(D.trips.avg_kr, 0) + ' kr') + '</div><h3>Mottak</h3>' + bars(D.trips.ports) + '<h3>Fangstfelt</h3>' + bars(D.trips.fields)),
   okonomi: D => '<p class="note" id="okMeldt">Meldt av spillet: kassa, flåten og flåtens verdi regnes i hvert spill og sendes hit, så tallene her er det spillene sier. Lagringer og landinger som ikke kan være ekte, står under Juks.</p>' + '<div class="grid">' + kpi('Gini for kassa', nf(D.economy.gini_cash, 3), '0 er likt, 1 er alt hos én') + kpi('Gini for flåten', nf(D.economy.gini_fleet, 3)) + kpi('Median kasse', nf(D.economy.cash_p50, 0) + ' kr', 'meldt av spillet') + kpi('90-persentil kasse', nf(D.economy.cash_p90, 0) + ' kr', 'meldt av spillet') + '</div>' + turCards() + havCards() + kmCards(),
-  penger: D => { const m = D.money; return sgCard() + hvCard() + '<div class="grid">' + kpi('Inntekt i perioden', nf(m.revenue_nok, 0) + ' kr') + kpi('Betalende', nf(m.payers, 0)) + kpi('ARPU', nf(m.arpu, 2) + ' kr') + kpi('Konvertering', pct(m.conversion)) +
+  penger: D => { const m = D.money; return sgCard() + hvCard() + pgCharts() + '<div class="grid">' + kpi('Inntekt i perioden', nf(m.revenue_nok, 0) + ' kr', 'de siste ' + (DAYS === 1 ? '24 timene' : DAYS + ' døgnene') + ' fram til nå; grafene teller hele datoer') + kpi('Betalende', nf(m.payers, 0)) + kpi('ARPU', nf(m.arpu, 2) + ' kr') + kpi('Konvertering', pct(m.conversion)) +
     kpi('Gjenkjøp', pct(m.repurchase)) + kpi('Tid til første kjøp', nf(m.ttfp_days) + ' dager') + kpi('Refusjoner', pct(m.refund_rate)) + kpi('Forlatt kasse', pct(m.abandon_rate)) + '</div>' +
     card('Boostere', bars(m.boosters)) + card('Transaksjonslogg (Stripe)', table(m.log, [['at', 'Tid', v => esc(new Date(v).toLocaleString('nb-NO'))], ['player', 'Spiller'], ['product', 'Produkt'], ['nok', 'Kr'], ['status', 'Status'], ['id', 'Stripe-økt']]), 'Fylles når Stripe-webhooken er koblet på.'); },
   teknikk: D => card('Feil og krasj', table(D.tech.errors, [['msg', 'Melding'], ['n', 'Antall'], ['last', 'Sist', v => esc(new Date(v).toLocaleString('nb-NO'))], ['versions', 'Versjoner', v => esc((v || []).join(', '))]])) +
