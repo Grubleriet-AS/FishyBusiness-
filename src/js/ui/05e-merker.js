@@ -11,11 +11,12 @@ function achShow(fresh){
   // The guide ends with the home screen open. Its clock updates the balance alone, leaving
   // the goal and the milestone count behind when the deferred gifts arrive together.
   if (PHONE.isOpen() && PHONE.app === 'home') PHONE.render();
-  // achCheck presents the week's deferred items again with their actual gifts after the guide.
-  // Do not queue a second card of bare titles while the guide is running.
-  const items = fresh.filter(f => f.long || (f.a && (f.g || !tutOn()))), chs = fresh.filter(f => f.ch != null);
+  // One or two in the guided trip are told at once in the banner, the gift to come. Many wait for the card after the guide, where
+  // achCheck presents the week's again with their gifts: they are left out here, so no second card has their bare titles.
+  // The long badges are not presented again, so they keep their place on it.
+  const all = fresh.filter(f => f.a || f.long), many = all.length >= 3, items = many && tutOn() ? all.filter(f => f.long || f.g) : all, chs = fresh.filter(f => f.ch != null);
   // many at once (a played game, or a chapter opening with several taken): one card
-  if (items.length >= 3){ achCard(AL('Første uke på sjøen', 'The first week at sea'), AL('Dette har du allerede gjort, og gavene ligger klare:', 'You have already done these, and the gifts are ready:'), items); }
+  if (many){ if (items.length) achCard(AL('Første uke på sjøen', 'The first week at sea'), AL('Dette har du allerede gjort, og gavene ligger klare:', 'You have already done these, and the gifts are ready:'), items); }
   else for (const f of items) ACHQ.push(f);
   for (const c of chs) achChapterCard(c.ch);
   achPump();

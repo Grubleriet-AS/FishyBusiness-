@@ -209,7 +209,7 @@ function hbFishingPoint(){
   const w = S.draft[S.draft.length - 1];
   if (w.auto || S.draft.some(p => p.port || p.act || p.anchor || p.fish) || S.turer?.act?.length) return null;
   if (!(S.boat.gear || S.equip?.jukse > 0) || !vesselJigs() || !rigJig() || holdLoad() >= capHold() - 0.01) return null;
-  if (!RU.ok || !Number.isFinite(w.x) || !Number.isFinite(w.y) || !mapSimAt(w) || !mapReadyAt(w, 0)) return null;
+  if (!RU.ok || !Number.isFinite(w.x) || !Number.isFinite(w.y) || !mapReadyAt(w, 0)) return null;   // (past the detailed tiles the national chart answers, and nothing is waited for)
   if (isLandUI(w) || ruWpMsg({...w, fish:1})) return null;
   return w;
 }
