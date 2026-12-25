@@ -217,7 +217,7 @@ async def main():
             ring = await pg.evaluate("""() => {
               const was = [S.hb, S.landN, S.tut, S.tutDone, S.draft], at = () => { tutUpdate(); const r = document.getElementById('tutRing'); return {tip:!document.getElementById('tip').hidden, cur:tutCur && tutCur.st.id, ring:!!r && !r.hidden, el:tutCur && tutCur.T0.el && (tutCur.T0.el.id || tutCur.T0.el.dataset.app || tutCur.T0.el.dataset.id || tutCur.T0.el.className)}; };
               try { PHONE.show(false); S.landN = 1; S.tut = 0; S.tutDone = 1; S.draft = []; S.hb = {seen:{is:1, bok:1, beh:1, rute:1, status:1}, skip:{}, cur:null, at:0}; const shut = at(); PHONE.show(true); PHONE.open('home'); const home = at();
-                S.hb.cur = null; const wait = at(); return {shut, home, wait}; }
+                S.hb.cur = null; S.hb.at = 0; const wait = at(); return {shut, home, wait}; }
               finally { PHONE.show(false); [S.hb, S.landN, S.tut, S.tutDone, S.draft] = was; tutUpdate(); }
             }""")
             check(ring['shut']['cur'] == 'hb:guide' and ring['home']['cur'] == 'hb:guide' and ring['home']['tip'] and ring['home']['ring'] and ring['home']['el'] != ring['shut']['el'],
