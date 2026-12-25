@@ -41,9 +41,10 @@
 ## 4.5 Når nettleseren ikke bruker skjermkortet (25.12.2026)
 
 - **Hva som skjer:** etter en feil i grafikken kan Chrome, Edge og Opera på Windows tegne på prosessoren («Microsoft Basic Render Driver») til de startes på nytt. 14 oppsett på 21 dager, alle Windows: median 3 bilder/s på Ultra og 8 på Lav (`perf`). Tilbakemelding #1804: Ultra var valgt for hånd, og da kan ikke Auto gå ned. Siden kan ikke hente skjermkortet tilbake selv.
-- **Hva spillet gjør** (`softApply` i `ui/11b-watchdog.js`, spurt én gang når spillet er bygget, bare på Windows eller når merket finnes): grafikken settes til Lav og oppløsningen til 50 % (`SOFTG.res`). Spillerens nivå ligger i lagringen så lenge (`S.settings.q3dWas`), så det også kommer tilbake når spillet åpnes på en annen enhet. Oppløsningen ligger på enheten (`dsb_soft`). Første start med skjermkortet setter begge tilbake. Auto settes også til Lav, ellers ville forsøkene derfra blitt husket i en uke (`dsb_qauto`).
-- **Hvorfor bare oppløsningen:** målt i SwiftShader på 1920 × 1080 (25.12.2026): Ultra 4,9 s per bilde, Lav 2,8 s, Lav med 50 % 0,7 s. Lav uten trær, dyreliv, skum, bølgedetaljer, strand og solglitter var 2,1 s, så de står på.
-- **Hva spilleren ser:** én beskjed, høyst én gang i døgnet og tre ganger i alt til skjermkortet er tilbake, med knapp til Innstillinger → Grafikk, der stegene står øverst (`softCard`). Et nivå spilleren velger der, gjelder til siden lastes på nytt, og er det som kommer tilbake med skjermkortet.
-- **Målingen:** hendelsen `soft_gfx` med `on` (1 borte, 0 tilbake) og `was` (nivået før).
-- **Ikke gjort:** 3D-motoren vet ikke om dette selv; filene i `view3d/` er ikke endret. Kartet uten 3D er ikke lettet.
-- Testene holder nivået sitt (`#qfix`); `#soft1` slår spørsmålet på. Testen er `tests/pikseltest.py`.
+- **Hva spillet gjør** (`softApply` i `ui/11b-watchdog.js`, spurt én gang når spillet er bygget, bare på Windows): bildet tegnes på Lav med høyst 960 × 540 piksler (`SOFTG.px0`), også når spilleren har valgt et høyere nivå. Knappene og tallene er like skarpe.
+- **Bare i minnet:** nivået holdes ved å lese `QUAL.lvl` som 0 på siden, og `S.settings.q3d` røres aldri. Den første utgaven skrev Lav i lagringen og la valget tilbake senere; Codex pekte på at lagringen følger kontoen, så en annen enhet med en eldre utgave av spillet ville blitt stående på Lav. Nå har neste side med skjermkort ingenting å legge tilbake.
+- **Hvorfor pikslene:** målt i SwiftShader på 1920 × 1080 (25.12.2026): Ultra 4,0–4,9 s per bilde, Lav 2,8 s, Lav med 960 × 540 0,9 s. Lav uten trær, dyreliv, skum, bølgedetaljer, strand og solglitter var 2,1 s, så de står på.
+- **Hva spilleren ser:** én beskjed, høyst én gang i døgnet og tre ganger i alt til skjermkortet er tilbake (`soft` i enhetens grafikkvalg, `G3.gfx`), med knapp til Innstillinger → Grafikk, der stegene står øverst (`softCard`). Et nivå spilleren velger der, gjelder til siden lastes på nytt.
+- **Målingen:** hendelsen `soft_gfx` med `on` (1 borte, 0 tilbake) og `was` (nivået som er valgt).
+- **Hvorfor nivået holdes utenfra** og ikke i `qualSet`: en annen økt (#1021) eide `view3d/00-head.js` da dette ble bygget. Kartet uten 3D er ikke lettet.
+- Testene holder nivået sitt (`#qfix`); `#soft1` slår spørsmålet på. Testen er `without_card` i `tests/gfxtest.py`.

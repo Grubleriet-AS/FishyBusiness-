@@ -9276,3 +9276,7 @@
 2026-12-25 15:32	claude/fervent-galileo-r2fwkp	c78fc37+	gfxtest	OK	74	3d	alene	
 2026-12-25 15:36	claude/fervent-galileo-r2fwkp	c78fc37+	sportest	OK	245	3d	alene	
 2026-12-25 15:37	claude/fervent-galileo-r2fwkp	c78fc37+	autoqtest	FEIL	64	lite	alene	avsluttet med kode 1
+2026-12-25 15:52	claude/fervent-galileo-r2fwkp	7c1f376+	gfxtest	OK	106	3d	alene	
+2026-12-25 15:59	claude/fervent-galileo-r2fwkp	7c1f376+	boottest	OK	15	lite	samtidig	
+2026-12-25 16:00	claude/fervent-galileo-r2fwkp	7c1f376+	hengtest	OK	104	lite	samtidig	
+2026-12-25 16:02	claude/fervent-galileo-r2fwkp	7c1f376+	gfxtest	OK	111	3d	alene	
