@@ -52,6 +52,11 @@ function render(){
   ruteSkriv();   // (the tab and its picks in the address: js/98-ruter.js)
 }
 
+// «Hvem er spillere» (issue #1006): from a hit to an account, all time and the rows made in the period; or, without the migration, why not
+function spCard(P){ if (!P) return SPL && SPL.missing ? card('Hvem er spillere', '<p class="note">Mangler: kjør migreringen supabase/migrations/20261224140000_spillere.sql.</p>') : '';
+  const A = P.all, N = P.new || {}, per = DAYS === 1 ? 'siste døgn' : 'siste ' + DAYS + ' dager', R = [['rows', 'Åpnet siden (med roboter)'], ['saved', 'Lagret et spill'], ['started', 'Startet spillet («Ta over» eller levert)'], ['players', 'Spillere (konto eller startet)'], ['accounts', 'Kontoer']];
+  return card('Hvem er spillere', '<table><tr><th></th><th>I alt</th><th>Nye ' + per + '</th></tr>' + R.map(([k, nm]) => '<tr' + (k === 'players' ? ' class="worst"' : '') + '><td>' + nm + '</td><td>' + nf(A[k], 0) + '</td><td>' + nf(N[k], 0) + '</td></tr>').join('') + '</table>',
+    'En rad lages ved hver start, også når en robot eller en lenkeforhåndsvisning åpner siden, og én person kan ha flere gjeste-ID-er. En spiller har logget inn eller trykket «Ta over» på brevet (for spill fra før brevet hadde merkene: levert fisk). Telles fra lagringene for alle, med og uten samtykke. ' + nf(A.unsure, 0) + ' gamle lagringer uten merker eller levering kan ikke avgjøres og telles ikke.'); }
 const card = (title, body, note) => '<div class="card"><h3>' + title + '</h3>' + body + (note ? '<p class="note">' + note + '</p>' : '') + '</div>';
 function bars(obj, fmt){ const e = Object.entries(obj || {}).sort((a, b) => b[1] - a[1]); if (!e.length) return '<p class="note">Ingen data ennå.</p>'; const m = Math.max(...e.map(x => +x[1])) || 1;
   return e.slice(0, 25).map(([k, v]) => '<div class="bar"><span style="min-width:120px">' + esc(k) + '</span><i style="width:' + Math.max(2, 60 * v / m) + '%"></i><em>' + (fmt ? fmt(v) : nf(v, 0)) + '</em></div>').join(''); }
@@ -65,9 +70,10 @@ function heat(hm){ const g = {}; let m = 0; (hm || []).forEach(x => { g[x.dow + 
     for (let h = 0; h < 24; h++){ const v = g[d + ':' + h] || 0, a = m ? v / m : 0; s += '<rect x="' + (34 + h * 30) + '" y="' + (d * 24 - 12) + '" width="28" height="22" rx="3" class="m1" fill-opacity="' + (0.06 + 0.94 * a).toFixed(2) + '"><title>' + days[d - 1] + ' kl. ' + h + ': ' + nf(v) + ' t</title></rect>'; } }
   for (let h = 0; h < 24; h += 3) s += '<text x="' + (34 + h * 30 + 8) + '" y="196">' + h + '</text>'; return s + '</svg>'; }
 const VIEW = {
-  oversikt: D => { const o = D.overview; return '<div class="grid">' + kpi('Kontoer', nf(kontoer(), 0), nf(o.players, 0) + ' gjeste-ID-er og kontoer · ' + nf(o.consented, 0) + ' deler statistikk') + kpi('Aktive nå', nf(o.active_now, 0)) + kpi('Daglig / ukentlig / månedlig', nf(o.dau, 0) + ' / ' + nf(o.wau, 0) + ' / ' + nf(o.mau, 0)) +
+  oversikt: D => { const o = D.overview, P = spillere(); return '<div class="grid">' + (P ? kpi('Spillere', nf(P.all.players, 0), nf(P.all.accounts, 0) + ' kontoer · ' + nf(P.all.guest_players, 0) + ' gjester') + kpi('Åpnet siden', nf(P.all.rows, 0), 'med roboter · ' + nf(o.consented, 0) + ' deler statistikk')
+      : kpi('Kontoer', nf(kontoer(), 0), nf(o.players, 0) + ' gjeste-ID-er og kontoer · ' + nf(o.consented, 0) + ' deler statistikk')) + kpi('Aktive nå', nf(o.active_now, 0)) + kpi('Daglig / ukentlig / månedlig', nf(o.dau, 0) + ' / ' + nf(o.wau, 0) + ' / ' + nf(o.mau, 0)) +
     kpi('Spilletid registrert', nf(o.play_total_h) + ' t') + kpi('Økter (avsluttet)', nf(o.sessions, 0) + ' (' + nf(o.sessions_ended, 0) + ')') + kpi('Snitt / median økt', nf(o.avg_min) + ' / ' + nf(o.median_min) + ' min') +
-    kpi('Kommer tilbake', pct(o.return_ratio), 'spilte to dager eller flere') + kpi('Snitt innloggingsrekke', nf(o.streak_avg) + ' dager') + kpi('Installert som app', pct(o.pwa_share)) + '</div>' + card('Spilletid per dag', daily(heleDager(D.daily || []))); },
+    kpi('Kommer tilbake', pct(o.return_ratio), 'spilte to dager eller flere') + kpi('Snitt innloggingsrekke', nf(o.streak_avg) + ' dager') + kpi('Installert som app', pct(o.pwa_share)) + '</div>' + spCard(P) + card('Spilletid per dag', daily(heleDager(D.daily || []))); },
   tid: D => card('Spilletid per dag', daily(heleDager(D.daily || []))) + card('Ukedag og time (Norge)', heat(D.heatmap)) + card('Per måned', bars(D.months, v => nf(v) + ' t')) +
     card('Svingdørindeksen', '<p class="note">Spredningen i øktlengde delt på medianen per spiller kommer når det er nok økter. Mange korte økter og få lange gir høy indeks.</p>'),
   frafall: D => card('Churn-indeks (0–100), de 200 sist aktive', table(D.churn, [['player', 'Spiller'], ['index', 'Indeks', v => '<b style="color:' + (v >= 70 ? 'var(--bad)' : v >= 40 ? 'var(--acc)' : 'var(--good)') + '">' + v + '</b>'], ['days_since', 'Dager siden'], ['min_7d', 'Min siste 7 d'], ['min_prev_7d', 'Min uka før']]),
