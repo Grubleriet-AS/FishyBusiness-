@@ -454,14 +454,15 @@ def crate(A, c, L, W, H_, m, ang=0.0, wall=0.022, lip=0.018, m_in=None, handles=
         for k in range(-2, 3): obox(A, c + u * (k * L * 0.18) + v * (s * (W / 2 - 0.018)) + z * (H_ * 0.48), u * 0.010, v * 0.007, z * (H_ * 0.38), m)
         if handles: obox(A, c + u * (s * (L / 2 - 0.016)) + z * (H_ * 0.66), u * 0.006, v * 0.06, z * 0.016, mi)
 
-def rail(A, foot, h, m, r=0.017, rp=0.014, posts=None, mid=(), ends=True, br=0.10, base=0.032, lean=None):
+def rail(A, foot, h, m, r=0.017, rp=0.014, posts=None, mid=(), ends=True, br=0.10, base=0.032, lean=None, seg=(10, 8, 12)):
     """a bent guard rail over the feet [(x, y, z)]: posts at them (or at the indices posts) with their flanges, the top rail one bent length,
-    down to the deck at both ends; mid: the heights of the lower rails; lean(i): how far the rail stands out from its foot"""
+    down to the deck at both ends; mid: the heights of the lower rails; lean(i): how far the rail stands out from its foot; seg: the sides of
+    the top rail, of the posts and lower rails, and of the flanges (a boat with much rail takes fewer)"""
     P = [V(p) for p in foot]; z = V((0, 0, 1)); ln = lean or (lambda i: V((0, 0, 0))); n = len(P); T = [p + z * h + V(ln(i)) for i, p in enumerate(P)]
-    top = ([P[0]] if ends else []) + T + ([P[-1]] if ends else []); sweep(A, bend(top, br), r, m, 10)
-    for i in (range(1, n - 1) if posts is None else posts): sweep(A, [P[i], T[i]], rp, m, 8)
-    for q in P: lathe(A, q - z * 0.002, z, [(0, base), (0.006, base), (0.010, base * 0.55)], m, 12)
-    for f in mid: sweep(A, bend([p + (t - p) * f for p, t in zip(P, T)], br), rp * 0.85, m, 8)
+    top = ([P[0]] if ends else []) + T + ([P[-1]] if ends else []); sweep(A, bend(top, br), r, m, seg[0])
+    for i in (range(1, n - 1) if posts is None else posts): sweep(A, [P[i], T[i]], rp, m, seg[1])
+    for q in P: lathe(A, q - z * 0.002, z, [(0, base), (0.006, base), (0.010, base * 0.55)], m, seg[2])
+    for f in mid: sweep(A, bend([p + (t - p) * f for p, t in zip(P, T)], br), rp * 0.85, m, seg[1])
 
 
 # ---------- openings ----------

@@ -8,7 +8,7 @@
 const CFEED = (() => {
   let el = null, buf = [], cards = [], last = 0;
   const L = (no, en) => S.lang === 'no' ? no : en;
-  const SPC = {torsk:'#d9a35b', hyse:'#7aa6c9', sei:'#7c8f99', lyr:'#9bbf6a', lange:'#c48bb5', brosme:'#8f7a5e', uer:'#e2584f', kveite:'#e7d3a1', blakveite:'#6d86c9', krabbe:'#e0793d', kongekrabbe:'#c4452f', steinbit:'#a39a8a'};
+  const SPC = {torsk:'#d9a35b', hyse:'#7aa6c9', sei:'#7c8f99', lyr:'#9bbf6a', lange:'#c48bb5', brosme:'#8f7a5e', uer:'#e2584f', kveite:'#e7d3a1', blakveite:'#6d86c9', snabeluer:'#d9705a', krabbe:'#e0793d', kongekrabbe:'#c4452f', steinbit:'#a39a8a'};
   function mk(){ el = document.createElement('div'); el.id = 'catchFeed'; el.setAttribute('aria-live', 'polite'); document.getElementById('app').appendChild(el); }
   function shown(){
     if (document.hidden || typeof SIMREADY === 'undefined' || !SIMREADY) return false;

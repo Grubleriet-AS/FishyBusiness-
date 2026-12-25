@@ -56,6 +56,8 @@ def main():
         sql(STUB)
         mig = sorted(glob.glob(os.path.join(ROOT, 'supabase', 'migrations', '*.sql')))
         for m in mig:
+            if os.environ.get('SQL_SPL') == '0' and m.endswith('_spillere.sql'): continue   # (#1006: who is a player, seen red without the file)
+            if os.environ.get('SQL_HVA') == '0' and m.endswith('_hvaler.sql'): continue   # (#1010: who the revenue comes from, seen red without the file)
             if os.environ.get('SQL_CB4') == '0' and m.endswith('_cb4_felles.sql'): continue   # (CB4: the filter's, the flag's and the funnel's checks seen red without the file)
             if os.environ.get('SQL_CB5') == '0' and m.endswith('_cb5_batnavn.sql'): continue   # (CB5: the boat names' checks seen red without the file)
             if os.environ.get('SQL_LOP') == '0' and m.endswith('_kapplop.sql'): continue   # (KL3: the race's checks seen red without the file)
@@ -1739,8 +1741,8 @@ def main():
         # H1 of the ocean step (03.11.2026, 20261103180000_havkonsesjon.sql): the ocean permits are in the same register, as many as in life; one bought is gone for everybody, and a permit the game does not have is refused
         H1 = {'tral': json.loads(sql("select public.reg_take('tral')", A, 'authenticated'))['tral'], 'seen': wg(B)['reg'], 'bad': sql("select public.reg_take('reke')", A, 'authenticated', expect_err=True)[0]}
         H1['back'] = json.loads(sql("select public.reg_free('tral')", A, 'authenticated'))['tral']
-        print(ok(H1['tral'] == 35 and H1['seen'].get('tral') == 35 and H1['seen'].get('konv') == 26 and H1['seen'].get('rnot') == 69 and H1['seen'].get('krab') == 30 and H1['bad'] and H1['back'] == 36),
-              'the ocean permits in the shared register, as many as in life: 36 trawl permits, 35 after one is bought (seen by the other account), 26 conventional, 69 purse seine, 30 snow crab (20261106120000_snokrabbe_30.sql); back to 36 when sold', {k: H1[k] for k in ('tral', 'bad', 'back')})
+        print(ok(H1['tral'] == 34 and H1['seen'].get('tral') == 34 and H1['seen'].get('konv') == 26 and H1['seen'].get('rnot') == 69 and H1['seen'].get('krab') == 30 and H1['bad'] and H1['back'] == 35),
+              'the ocean permits in the shared register, as many as in life: 35 trawl permits (20261223180000_tral_35.sql), 34 after one is bought (seen by the other account), 26 conventional, 69 purse seine, 30 snow crab (20261106120000_snokrabbe_30.sql); back to 35 when sold', {k: H1[k] for k in ('tral', 'bad', 'back')})
         # whose gear it is (02.11.2026, 20261102130000_gear_owner.sql): gear_near2 gives B's sets to A with B's player name and boat, never
         # A's own, and gear_near still gives them with nothing of the owner
         sql("select public.gear_put('[[\"g1\", \"garn\", 900.1, 300.1, 900.3, 300.1]]'::jsonb)", B, 'authenticated')
@@ -3429,6 +3431,59 @@ def main():
             O2['err'] = str(e)[:300]
         print(ok(not O2.get('err') and O2.get('r') == {'saved': 6, 'lm': 5, 'lt': 5, 'le': 4, 'lr': 4, 'ltk': 3, 'tk': 4, 'ln1': 4, 'ln2': 3, 'ln3': 2, 'o36': 5, 'o36_ln1': 3, 'o36_ln2': 3, 'o36_ln3': 2}),
               'the opening\'s funnel, steg 254: the letter shown, the envelope tapped, «Ta over» up and pressed among the games with the marks (a game from before them is left out of those), the second landing, and the landings among the games begun 36 hours ago or more (from the letter\'s own second, b, so a guest who registered lately still counts)', O2)
+        # who is a player, not a bot (20261224140000_spillere.sql, issue #1006; Magnus 24.12.2026 «Account or 'Ta over'»): a row per start
+        # (a link preview, a crawler) is not one; a player signed in or pressed «Ta over» (op.tk, or op.dn), or landed in a game saved
+        # before the letter had its marks; a save alone is not enough, and an old save with nothing in it is «unsure»; the admins' own
+        # rows are out; «new» only the rows of the period; only the admin with aal2 reads it. Counted as the change from before the rows
+        PB = {}
+        try:
+            cnt = lambda: json.loads(sql("select public.admin_players(30)", AD2, 'authenticated'))
+            b0 = cnt()
+            g = lambda n: '7b0c%04d-0000-4000-8000-%012d' % (n, n)
+            ids = {k: g(i) for i, k in enumerate(['bot', 'g2', 'g3', 'g4', 'g5', 'g6', 'g7'], 1)}
+            for k, v in ids.items(): sql("insert into public.players (id%s) values ('%s'%s)" % ((', created_at', v, ", now() - interval '60 days'") if k == 'g7' else ('', v, '')))
+            sql("insert into public.players (id) values ('user_01PB1'), ('user_01PB2')")
+            sql("insert into public.players (id, game_admin) values ('user_01PB3', true)")
+            saves = [(ids['g2'], {'cash': 2000, 'op': {'tk': 0, 'dn': 0}}), (ids['g3'], {'op': {'tk': 1}}), (ids['g4'], {'op': {'tk': 0, 'dn': 1}}),
+                     (ids['g5'], {'cash': 9000}), (ids['g6'], {'cash': 2000}), ('user_01PB2', {'op': {'tk': 0}}), (ids['g7'], {'op': {'tk': 1}}), ('user_01PB3', {'op': {'tk': 1}})]
+            for pid, sm in saves: sql("insert into public.saves (player_id, data, saved_at, summary) values ('%s', 'x', now(), '%s')" % (pid, json.dumps(sm)))
+            sql("insert into public.landings (player_id, gh, y, port, sp, acc, kg, kgq) values ('%s', 3000, 2025, 'finnsnes', 'torsk', 'open', 30, 30)" % ids['g5'])
+            sql("insert into public.landings (player_id, gh, y, port, sp, acc, kg, kgq) values ('%s', 3000, 2025, 'finnsnes', 'torsk', 'open', 30, 30)" % ids['g2'])   # (a game with op: tk decides, not the landing)
+            b1 = cnt()
+            PB['all'] = {k: b1['all'][k] - b0['all'][k] for k in b1['all']}; PB['new'] = {k: b1['new'][k] - b0['new'][k] for k in b1['new']}
+            PB['no'] = [sql("select public.admin_players(30)", A, 'authenticated', expect_err=True)[0], sql("select public.admin_players(30)", AD1, 'authenticated', expect_err=True)[0],
+                        sql("select public.admin_players(30)", {}, 'anon', expect_err=True)[0]]
+        except Exception as e:
+            PB['err'] = str(e)[:300]
+        print(ok(not PB.get('err') and PB.get('all') == {'rows': 9, 'accounts': 2, 'saved': 7, 'started': 4, 'players': 6, 'guest_players': 4, 'unsure': 1}
+                 and PB.get('new') == {'rows': 8, 'accounts': 2, 'saved': 6, 'started': 3, 'players': 5, 'guest_players': 3, 'unsure': 1} and all(PB.get('no') or [False])),
+              'who is a player: an account, or «Ta over» (or the first trip) in the save, or a landing in a game from before the marks; a row with no save, a save without «Ta over», and the admins are not; «new» only the period; only the admin with aal2 reads it', PB)
+        # who the revenue comes from (20261225120000_hvaler.sql, issue #1010 B): per paying player over the last 7 whole dates (today
+        # out; the other blocks' purchases are paid today) and the 7 before; only 'paid' counts (a refunded and an open one do not),
+        # a deleted player is one payer per purchase and shown as «slettet»; the mean against the median, the top 1, top 5 and top 10 %,
+        # the kroner steps and the largest first; with whole days off the period ends today; only the admin with aal2 reads it
+        HV = {}
+        try:
+            for k in ('W1', 'P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7', 'P8'): sql("insert into public.players (id) values ('user_01HV%s') on conflict do nothing" % k)
+            buy = lambda sid, who, kr, ago, st='paid': sql("insert into public.purchases (id, player_id, product_id, amount_nok, status, paid_at) values ('%s', %s, 'haill', %d, '%s', %s)"
+                                                           % (sid, "'user_01HV%s'" % who if who else 'null', kr, st, "now() - interval '%d days'" % ago if st in ('paid', 'refunded') else 'null'))
+            for row in (('cs_hv1', 'W1', 1000, 2), ('cs_hv2', 'W1', 500, 3), ('cs_hv3', 'P1', 49, 1), ('cs_hv4', 'P2', 99, 4), ('cs_hv5', 'P3', 249, 5), ('cs_hv6', 'P4', 49, 6),
+                        ('cs_hv7', 'P5', 199, 2, 'refunded'), ('cs_hv8', 'P5', 49, 2), ('cs_hv9', None, 79, 3), ('cs_hv10', 'P1', 499, 1, 'open'),
+                        ('cs_hv11', 'W1', 300, 9), ('cs_hv12', 'P1', 49, 10), ('cs_hv13', 'P6', 600, 12), ('cs_hv14', 'P7', 999, 20), ('cs_hv15', 'P8', 5000, 0)): buy(*row)
+            R = json.loads(sql("select public.admin_payer_spread(7, true)", AD2, 'authenticated'))
+            HV['cur'] = R['cur']; HV['prev'] = R['prev']; HV['top'] = [(t['player'], t['kr'], t['buys']) for t in R['top']]
+            HV['to'] = sql("select (public.admin_payer_spread(7, true) ->> 'to') = ((now() at time zone 'Europe/Oslo')::date - 1)::text and (public.admin_payer_spread(7, false) ->> 'to') = (now() at time zone 'Europe/Oslo')::date::text", AD2, 'authenticated')
+            HV['today'] = sql("select (public.admin_payer_spread(7, false) -> 'top' -> 0 ->> 'kr')::int >= 5000", AD2, 'authenticated')
+            HV['no'] = [sql("select public.admin_payer_spread(7, true)", A, 'authenticated', expect_err=True)[0], sql("select public.admin_payer_spread(7, true)", AD1, 'authenticated', expect_err=True)[0],
+                        sql("select public.admin_payer_spread(7, true)", {}, 'anon', expect_err=True)[0]]
+        except Exception as e:
+            HV['err'] = str(e)[:300]
+        steps = [{'t': 0, 'payers': 3, 'kr': 147}, {'t': 1, 'payers': 2, 'kr': 178}, {'t': 2, 'payers': 1, 'kr': 249}, {'t': 4, 'payers': 1, 'kr': 1500}]
+        print(ok(not HV.get('err') and HV.get('cur') == {'payers': 7, 'revenue': 2074, 'mean': 296.29, 'median': 79, 'top1': 1500, 'top5': 1976, 'top10p': 1500, 'top10n': 1, 'steps': steps}
+                 and HV.get('prev') == {'payers': 3, 'revenue': 949, 'mean': 316.33, 'median': 300, 'top1': 600, 'top5': 949, 'top10p': 600, 'top10n': 1, 'steps': [{'t': 0, 'payers': 1, 'kr': 49}, {'t': 2, 'payers': 1, 'kr': 300}, {'t': 3, 'payers': 1, 'kr': 600}]}
+                 and (HV.get('top') or [None])[0] == ('user_01HVW1', 1500, 2) and ('slettet', 79, 1) in (HV.get('top') or []) and len(HV.get('top') or []) == 7
+                 and HV.get('to') == 't' and HV.get('today') == 't' and all(HV.get('no') or [False])),
+              'who the revenue comes from: per paying player, only paid (a refund and an open purchase do not count), the 7 whole dates and the 7 before, mean and median, top 1, top 5 and top 10 %, the kroner steps, the largest first and a deleted player as «slettet»; with whole days off today counts; only the admin with aal2', HV)
         # Fiskarlag 2 FL1 (20261207200000_lag2.sql, steg 198; docs/planer/fiskarlag-2.md): a player founds a lag with a name and a colour
         # and is its formann; a name with a real organisation in it, a barred word or the wrong form is refused, and a guest cannot; an open
         # lag is joined at once, one that asks waits for the formann or the board, a closed one takes an invitation; the board (three)

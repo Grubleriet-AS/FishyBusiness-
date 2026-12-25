@@ -11,14 +11,20 @@ const encPath = p => p.split('/').map(encodeURIComponent).join('/');
 async function vidSign(p){ const r = await store('sign/feedback-media/' + encPath(p), {method:'POST', body:JSON.stringify({expiresIn:3600})}); const j = await r.json().catch(() => ({}));
   if (!r.ok || !j.signedURL) throw new Error(j.message || j.error || ('HTTP ' + r.status)); return CFG.supabaseUrl.replace(/\/$/, '') + '/storage/v1' + j.signedURL; }
 async function vidDel(paths){ const r = await store('feedback-media', {method:'DELETE', body:JSON.stringify({prefixes:paths})}); if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + (await r.text()).slice(0, 120)); }
+// an answer for a topic or status no longer chosen is dropped (Codex on #1012: back and forward between two picks let a slow answer
+// fill FB with the other topic, and the batches act on FB); the newer load draws. FB_LAG lets admintest delay the demo's answer
+let FB_LAG = null;
 async function fbLoad(){
   await null;   // after the render that asked for it (in the demo nothing else waits, and a render inside a render is lost)
   // 500 is admin_feedback's own ceiling: the batches need the whole pile of new ones, not the newest 200
   // admin_feedback2 (20261209120000_fb_case.sql) leaves out, under «Ny», the feedback in a case; admin_feedback until that file has run
   FBPICK.clear();
-  const args = {lim:500, topic_f:FBF.topic || null, status_f:FBF.status || null};
-  try { FB = DEMO ? fbDemoFiltered() : await rpc('admin_feedback2', {...args, free:FBF.status === 'new'}).catch(e => /admin_feedback2|PGRST202|404/.test(e.message) ? rpc('admin_feedback', args) : Promise.reject(e)); }
-  catch (e){ FB = {err:e.message}; }
+  const args = {lim:500, topic_f:FBF.topic || null, status_f:FBF.status || null}, key = FBF.topic + '|' + FBF.status;
+  let r; try { if (DEMO){ r = fbDemoFiltered(); if (FB_LAG) await new Promise(ok => setTimeout(ok, FB_LAG(args))); }
+    else r = await rpc('admin_feedback2', {...args, free:FBF.status === 'new'}).catch(e => /admin_feedback2|PGRST202|404/.test(e.message) ? rpc('admin_feedback', args) : Promise.reject(e)); }
+  catch (e){ r = {err:e.message}; }
+  if (key !== FBF.topic + '|' + FBF.status) return;
+  FB = r;
   await fcLoad();
   INB.d = null; INB.busy = false;   // (the inbox again, from the same state)
   if (TAB === 'tilbake') render();

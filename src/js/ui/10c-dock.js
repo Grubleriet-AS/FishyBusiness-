@@ -210,6 +210,8 @@ const DOCK = (() => {
       : !moor || (sp && sp.ok) ? I('anker', 'anker', 'Kast anker', 'Drop anchor', sp && sp.ok ? {run:() => { dropAnchor(); refreshAll(); }} : {off:[sp && anchorWhy[sp.why] ? L(anchorWhy[sp.why][0], anchorWhy[sp.why][1]) : L('Ikke her.', 'Not here.')], why:sp && ANCHWHY[sp.why] ? L(ANCHWHY[sp.why][0], ANCHWHY[sp.why][1]) : L('Ikke her', 'Not here')}) : null;
     return {moor, anc};
   }
+  // why the trawl cannot go out, in a word or two under the button
+  const TRWWHY = {bot:['Trålen bøtes', 'Trawl being mended'], folk:['For få om bord', 'Too few aboard'], full:['Lasten er full', 'The hold is full'], drivstoff:['Tom tank', 'Empty tank'], vaer:['For mye vær', 'Too much weather'], ligg:['Hiv ankeret først', 'Weigh anchor first']};
   // the nearest plant that takes her catch (06b-coastports.js plantsNear; portWhy keeps an ocean vessel to the quays that fit her)
   // a full hold as the row sees it (the way to the plant as the hero, spilltest 3 U5), and the calm (a full hold breaks it)
   const holdFull = () => (typeof holdFmt === 'function' ? holdFmt().load : holdTotal()) >= capHold() - 0.5;
@@ -236,11 +238,15 @@ const DOCK = (() => {
       // «Jukse» only on a boat rigged for jigging (the user's wish 02.10.2026); an ocean vessel never has it, so it is not there
       const jig = !vesselJigs() ? null : full ? I('jukse', 'jukse', 'Jukse', 'Jig', {off:[L('Lasten er full.', 'The hold is full.')], why:L('Lasten er full', 'The hold is full')}) : I('jukse', 'jukse', 'Jukse', 'Jig', {menu:'jukse', pri:!s && !nearB});
       const {moor, anc} = lieItems();
-      return [jig, ptow, haul, plant, gearItem(s, nb, ch), moor, anc, tut, rest, beh].filter(Boolean);   // (the bunk, #70; the hero goes first in render)
+      // a trawler's own: the tow drawn in the chart (ui/03i-trawl.js); off with the reason, one of trwReady's
+      const tw = (VESSELS[b.type] || {}).tral ? trwReady() : 0, tral = tw === 0 ? null : I('tral', 'settut', 'Sett ut trålen', 'Shoot the trawl', tw ? {off:[tw.no, tw.en], why:L(...(TRWWHY[tw.k] || ['Ikke nå', 'Not now']))} : {act:'tralset', pri:!plant});
+      return [jig, tral, ptow, haul, plant, gearItem(s, nb, ch), moor, anc, tut, rest, beh].filter(Boolean);   // (the bunk, #70; the hero goes first in render)
     }
     // («Opp av køya» stays while the crew work the gear, tilbakemelding #1128: without it the skipper was in the bunk until the haul was done)
     const up = resting() ? rest : null;
     if (b.status === 'fishing' && b.gop) return [I('gstop', 'stopp', 'Stopp arbeidet', 'Stop the work', {act:'gstop', stay:true}), up, beh].filter(Boolean);
+    // the trawl out: «Hal» until she hauls (core/10f-trawl.js trwHaul, through endFishing)
+    if (b.status === 'fishing' && b.slep) return [['skyt', 'slep'].includes(b.slep.st) ? I('stopfish', 'taopp', 'Hal trålen', 'Haul the trawl', {act:'stopfish', pri:b.slep.st === 'slep', stay:true}) : null, up || rest, beh].filter(Boolean);
     if (gopAfter(b)) return [up, beh].filter(Boolean);   // the minute after the gear work (F4)
     if (b.status === 'fishing') return [I('stopfish', 'stopp', 'Stopp', 'Stop', {act:'stopfish'}),
       b.deckStop && !b.deckEnd ? I('deckgo', 'videre', 'Fisk videre', 'Fish on', {act:'deckgo', pri:true}) : !b.deckStop && deckPending() > 0.5 ? I('deckstop', 'sloy', 'Stopp og sløy', 'Stop and gut', {act:'deckstop'}) : null,
@@ -265,6 +271,7 @@ const DOCK = (() => {
       else o.on = L('Hviler i køya', 'Resting in the bunk') + ' · ' + Math.round(S.energy) + ' %'; }
     else if (b.status === 'unmooring') o.on = L('Kaster loss …', 'Casting off …');
     else if (b.gop){ const g = gopText(); if (g) o.on = L(g[0], g[1]); }
+    else if (b.slep){ const x = trwText(); o.on = L(x[0], x[1]); }
     else if (port && b.land) o.on = landText(true)[0];   // the crane, the tubs ashore, the weighing (07-guide.js)
     else if (port && b.landQ) o.on = landQText(true)[1];   // the queue at the plant (K3)
     else if (port && (b.shift || b.fueling)) o.on = quayText(true)[0];   // to the bunker quay, the pump running

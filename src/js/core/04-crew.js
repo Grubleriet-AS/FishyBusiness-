@@ -134,7 +134,8 @@ function oppgPct(T, n, len){
 }
 // the fishery the trip is settled by: the gear used last on it (§ 8 A: «det siste fisket det har deltatt i»), else the jig.
 // (the Danish seine: from 28 m § 6 has her with the lines and the nets; under it her own table is not found, and the nets' is used, assumed)
-function lottFishery(b = S.boat){ const G = b.tripGear || {}, ks = Object.keys(G).sort((x, y) => (G[y] || 0) - (G[x] || 0)), g = ks[0] === 'snurrevad' ? 'garn' : ks[0] || 'juksa', len = BOAT.len || 0;
+// (the trawl: with them till her own settlement is built, steg 32b)
+function lottFishery(b = S.boat){ const G = b.tripGear || {}, ks = Object.keys(G).sort((x, y) => (G[y] || 0) - (G[x] || 0)), g = ks[0] === 'snurrevad' || ks[0] === 'tral' ? 'garn' : ks[0] || 'juksa', len = BOAT.len || 0;
   if (g === 'teine') return len >= LOTT.hav ? 'snokrabbe' : 'teine'; if ((g === 'line' || g === 'garn') && len >= LOTT.hav) return 'hav'; return OPPG[g] ? g : 'juksa'; }
 // the crew's percentage of the shared catch: the fishery's table, by the men aboard (or the jigging machines), the length
 function lottM(n, len, fishery = 'juksa'){
@@ -707,7 +708,7 @@ function bunkCtx(H){ const b = S.boat, A = crewAboard(H, true).filter(c => !c.an
   const used = () => A.filter(c => c.sleepW || c.bunk).length + (meAboard() && !meUp ? 1 : 0), awake = () => A.filter(c => !c.sleepW && !c.bunk && c.id !== mob).length;
   return {A, room:() => used() < VESSELS[b.type].berths && awake() - 1 >= (meUp ? 0 : 1)}; }
 // a rest on order to the bunk, the most tired first, as long as there is room (and not while the gear is worked: it goes before, V2)
-function bunkOrd(X){ if (S.boat.gop || S.boat.kast) return; for (const c of X.A.filter(x => !x.bunk && !x.sleepW && ordRest(x)).sort((x, y) => y.fatigue - x.fatigue)){ if (!X.room()) break; c.bunk = 'ord'; } }
+function bunkOrd(X){ if (S.boat.gop || S.boat.kast || trwDeck(S.boat)) return; for (const c of X.A.filter(x => !x.bunk && !x.sleepW && ordRest(x)).sort((x, y) => y.fatigue - x.fatigue)){ if (!X.room()) break; c.bunk = 'ord'; } }
 // nobody awake aboard and you not up (you fell asleep, went to your bunk, or are ashore): the one least in need of it gets up now
 function bunkWake(){ const C = S.crew || []; if (!C.some(c => c.bunk) || bunkMeUp()) return; const mob = S.mob && S.mob.vid === S.cur ? S.mob.cid : null;
   if (crewAboard().some(c => !c.anon && c.id !== mob)) return;
@@ -718,7 +719,7 @@ function bunkTick(H){
   const X = bunkCtx(H), watch = X.A.some(c => c.sleepW);
   for (const c of X.A){ if (c.bunk === 'ord' && !ordRest(c)) delete c.bunk; if (c.bunk === 'auto' && (c.fatigue < BUNK.down || watch)) delete c.bunk; }
   bunkOrd(X);
-  if (watch || b.gop || b.kast) return;
+  if (watch || b.gop || b.kast || trwDeck(b)) return;
   const q = X.A.filter(x => !x.bunk && !x.sleepW && x.fatigue > BUNK.up).sort((x, y) => y.fatigue - x.fatigue)[0]; if (!q || !X.room()) return;
   if (q.fatigue >= BUNK.red || workAssign().some(p => p.c && p.c !== q && p.st === 'pause' && !pRest(p))) q.bunk = 'auto';
 }
@@ -727,7 +728,7 @@ function bunkTick(H){
 function bunkMinute(){
   const b = S.boat, C = S.crew || []; if (!C.some(c => c.bunk || c.ord)) return;
   if (!bunkSea()){ for (const c of C) delete c.bunk; return; }
-  for (const c of C){ if (c.bunk === 'ord' && !ordRest(c)) delete c.bunk; if (c.bunk && (b.gop || b.kast)) delete c.bunk; }
+  for (const c of C){ if (c.bunk === 'ord' && !ordRest(c)) delete c.bunk; if (c.bunk && (b.gop || b.kast || trwDeck(b))) delete c.bunk; }
   bunkWake();
   if (C.some(c => c.ord && !c.bunk)) bunkOrd(bunkCtx());
 }

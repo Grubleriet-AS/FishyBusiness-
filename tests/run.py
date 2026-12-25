@@ -785,6 +785,10 @@ for _f in ('src/js/ui/10f-cloud.js', 'src/js/ui/10i-shop.js', 'src/js/ui/10u-hop
 # the sign-in lost while the game runs (02.12.2026): told, and the game on the device goes on to the account after signing in again
 LITE += ['innloggtest']
 for _f in ('src/js/ui/10f-cloud.js', 'src/vendor/authkit.js', 'tests/innloggtest.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['innloggtest']))
+LITE += ['skystart']   # (25.12.2026: the sign-in and the account's game asked for beside the map)
+LITE += ['skytakt']   # (25.12.2026, K1: the game sent when something has happened, else every five minutes)
+for _f in ('src/js/ui/10f-cloud.js', 'src/js/ui/02-format-state.js', 'tests/skytakt.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['skytakt']))
+for _f in ('src/js/ui/10f-cloud.js', 'src/js/ui/11-boot.js', 'tests/skystart.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['skystart']))
 COVER['tests/batkjoptest.py'] = ['batkjoptest']; COVER['src/js/ui/phone/10-fartoy.js'] = COVER.get('src/js/ui/phone/10-fartoy.js', []) + ['batkjoptest']; LITE += ['batkjoptest']   # the boat purchase confirmed (28.11.2026)
 COVER['tests/egenandel.py'] = ['egenandel']; COVER['src/js/ui/phone/10-fartoy.js'] += ['egenandel']; COVER['src/js/ui/phone/14-act.js'] = COVER.get('src/js/ui/phone/14-act.js', []) + ['egenandel']; COVER['src/js/core/03-simulation.js'] = COVER.get('src/js/core/03-simulation.js', []) + ['egenandel']; LITE += ['egenandel']   # how much one pays oneself for a boat (Discord 18.12.2026)
 for _f in ('tests/baatbytte.py', 'src/js/ui/phone/10-fartoy.js', 'src/js/ui/phone/13c-megler.js', 'src/js/ui/phone/14-act.js', 'src/js/core/03l-room.js'): COVER[_f] = COVER.get(_f, []) + ['baatbytte']   # (14.12.2026: no quota said before the purchase; the right moved to the new boat at a trade-in)
@@ -819,6 +823,11 @@ for _f in ('src/js/ui/09b-pub.js', 'src/js/ui/09c-pubsoc.js', 'src/js/ui/10h-wor
 # leppekal.py is the calibration, run by hand. On lines of their own for the merges
 LITE += ['leppetest']; COVER['tests/leppetest.py'] = ['leppetest']; COVER['tests/unit/leppefisk.test.mjs'] = []
 for _f in ('src/js/core/10-gear.js', 'src/js/core/02-species-gear.js', 'src/js/ui/08-actions.js'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['leppetest']))
+# the wrasse pot's own model and its work in 3D (23.12.2026): lepteine.py, the stacks (vessel3d.js potSpots), the tub of live wrasse
+D3 += ['leppe3d']; COVER['tests/leppe3d.py'] = ['leppe3d']; COVER['tools/gear/lepteine.py'] = ['leppe3d']; COVER['src/data/gear-lepteine.b64'] = ['leppe3d']; COVER['tests/leppekal.py'] = []; COVER['tests/unit/leppestabel.test.mjs'] = []
+for _f in ('src/js/view3d/10-gear.js', 'src/js/view3d/09-landing-deck.js'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['leppe3d']))
+COVER['src/js/ui/10-gear-ui.js'] = list(dict.fromkeys(COVER.get('src/js/ui/10-gear-ui.js', []) + ['leppetest', 'leppedock']))
+COVER['src/js/ui/03d-setmode.js'] = list(dict.fromkeys(COVER.get('src/js/ui/03d-setmode.js', []) + ['leppetest']))   # (the string drawn on the chart)
 COVER['tests/mellomsjotest.py'] = ['mellomsjotest']; COVER['src/js/view3d/18-setup.js'] = COVER.get('src/js/view3d/18-setup.js', []) + ['mellomsjotest']; COVER['src/js/view3d/01-shaders.js'] = COVER.get('src/js/view3d/01-shaders.js', []) + ['mellomsjotest']; D3 += ['mellomsjotest']   # the sea on Direct3D starts full, the middle sea and the old level 1 (04.12.2026)
 COVER['tests/lagringtest.py'] = ['lagringtest']; COVER['supabase/migrations/20261206120000_lagring_side.sql'] = ['sqltest']; COVER['supabase/migrations/20261208130000_lagring_side_sjekk.sql'] = ['sqltest']   # steg 197: the save between devices fails loudly
 D3 += ['sjoflimmer']   # the sea by the shore does not snap between a ripple and a grown sea (WV.Tb eased, Magnus 08.12.2026)
@@ -892,11 +901,19 @@ D3 += ['kamerasnudd']
 for _f in ('src/js/ui/08-actions.js', 'src/js/view3d/25-controls.js', 'src/js/ui/09b-pub.js', 'src/js/ui/09c-naust3d.js', 'src/js/ui/phone/05-rigg-innst-admin.js', 'src/js/ui/phone/14-act.js', 'tests/kamerasnudd.py'):
     COVER[_f] = COVER.get(_f, []) + ['kamerasnudd']
 
+# the bottom trawl (steg 32a, 23.12.2026): a tow with the game closed, the line in the chart, its save, and the spares in the gear shop; the
+# tow, the rules and the catch themselves are in tests/unit/trawltow.test.mjs and trawl.test.mjs
+LITE += ['traltest']; COVER['tests/traltest.py'] = ['traltest']; COVER['src/js/core/10f-trawl.js'] = ['boottest', 'rulestest', 'traltest']; COVER['src/js/ui/03i-trawl.js'] = ['boottest', 'traltest']
+COVER['src/data/tral.json'] = ['boottest', 'traltest']; COVER['supabase/migrations/20261223180000_tral_35.sql'] = ['sqltest']
+UNIT_SRC = UNIT_SRC + ('src/data/tral.json',)
+
 # three boats made for certain species (steg 272, 22.12.2026): the models, their side pictures and the types the server knows
 for _f in ('teinekat', 'juksebat', 'garnsjark'):
     COVER['src/data/boat-%s.b64' % _f] = ['vessel3d', 'vesseltest', 'walktest', 'brotest', 'lanterntest', 'regmarktest', 'maletest']; COVER['src/data/boat-%s-side.b64' % _f] = ['vesseltest']
 COVER['supabase/migrations/20261222141500_nye_bater.sql'] = ['sqltest']
 D3 += ['heng3d']; COVER['tests/heng3d.py'] = ['heng3d']; COVER['src/js/view3d/16-motion.js'] += ['heng3d']   # (22.12.2026: a frame of a second made the bow slam a boat lying still)
+D3 += ['hengbygg']; COVER['tests/hengbygg.py'] = ['hengbygg']   # (24.12.2026, klynge:38184905: the 3D view built in bits, the page never still for 2.5 s)
+for _f in ('18-setup.js', '06-buildings-lights.js'): COVER['src/js/view3d/' + _f] = COVER.get('src/js/view3d/' + _f, []) + ['hengbygg']
 LITE += ['artsbater']; COVER['tests/artsbater.py'] = ['artsbater']; COVER['src/js/core/02-species-gear.js'] = COVER.get('src/js/core/02-species-gear.js', []) + ['artsbater']
 # DY2 (steg 288, 23.12.2026): the chart's own depths round the harbours, the same for depthF, depthNav, Autonav (and its worker) and the 3D
 # view's ground with #dybde2, and nothing changed or fetched without it. No picture is drawn; needs the whole coast (release.py, game.py, build)

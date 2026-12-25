@@ -138,7 +138,7 @@ function helmRun(d, dt){
 function paceFree(dt){ const q = HELM.pace, R = simRate(); if (!q) return; q.r = Math.min(R, q.r + PACE.free * dt); q.v = q.w = q.r; if (q.r >= R - 1e-9) HELM.pace = null; }
 // her speed (knots) in the others' time, for what carries her on between two reports and meets her with them (ui/10h-world.js, sjvOwn)
 function seenKn(b = S.boat){ return HELM.pace && b === S.boat ? (b.v || 0) * HELM.pace.r / simRate() : b.v || 0; }
-function helmCan(){ const b = S.boat; return !!(S.settings && S.settings.manual) && ['sailing', 'idle'].includes(b.status) && !b.gop && !sleepAlone(); }
+function helmCan(){ const b = S.boat; return !!(S.settings && S.settings.manual) && (['sailing', 'idle'].includes(b.status) || trwHelm(b)) && !b.gop && !trwDeck(b) && !sleepAlone(); }   // (trwHelm: she tows, and the trawl follows her, 10f-trawl.js)
 // the controls were touched: the hand takes the helm (from a route, Autonav or lying still), at the speed she has
 function helmTake(){
   const b = S.boat, had = helmOn(); if (!helmCan()) return false;   // (had: the hand has her already; after a route it has not, whatever S.helm.on was left at)
@@ -147,8 +147,9 @@ function helmTake(){
   if (!S.helm) S.helm = {on:false, thr:0, rud:0, v:0, yaw:0};
   const h = S.helm;
   // (from Autonav at the clock's pace, which slides down to her own; from lying still at her own at once, helmRun)
-  if (!had && !HELM.pace && b.status === 'sailing'){ const R = simRate(); HELM.pace = {v:R, w:R, r:R}; }
-  if (!had){ const v = b.status === 'sailing' ? b.v || 0 : 0, u = b.dyn ? b.dyn.u : 0; h.on = true; h.v = u < 0 && Math.abs(u + v * KN_MS) < 0.01 ? -v : v; h.thr = helmLever(helmPar(b, dynCalOf(b)), h.v * KN_MS); h.rud = 0; h.yaw = 0; helmIdle(); }
+  const way = b.status === 'sailing' || !!b.slep;
+  if (!had && !HELM.pace && way){ const R = simRate(); HELM.pace = {v:R, w:R, r:R}; }
+  if (!had){ const v = way ? b.v || 0 : 0, u = b.dyn ? b.dyn.u : 0; h.on = true; h.v = u < 0 && Math.abs(u + v * KN_MS) < 0.01 ? -v : v; h.thr = helmLever(helmPar(b, dynCalOf(b)), h.v * KN_MS); h.rud = 0; h.yaw = 0; helmIdle(); }
   b.status = 'sailing'; b.fishUntil = null; HELM.t = Date.now();
   return true;
 }
@@ -236,7 +237,8 @@ function lockRun(d, s){
 // Nobody at the helm any more: the game was closed or slept with the hand on it (the minute step, lieDrift), or the page is hidden and
 // she has lost her way (helmRun). The engine in neutral, and she lies and drifts by the rules for a boat lying still (16b-dyn.js lieDrift)
 function helmLeave(){
-  const b = S.boat; helmOff(); HELM.pace = null; b.status = 'idle'; b.v = 0;
+  const b = S.boat; if (b.slep){ trwFree(); return; }   // (with the trawl out she goes on towing by herself, 10f-trawl.js)
+  helmOff(); HELM.pace = null; b.status = 'idle'; b.v = 0;
   log('Ingen står ved roret. Motoren går i fri, og båten driver.', 'Nobody is at the helm. The engine is in neutral, and the boat drifts.', 'nav');
 }
 // the page hidden (ui/08-actions.js, before the save): the rudder amidships and the engine in neutral at once, and she runs on with the
@@ -244,7 +246,7 @@ function helmLeave(){
 function helmHidden(hid){ HELM.away = !!hid; if (hid && S) helmSlip(); }
 // nobody's hand on the controls (the page hidden, or the controller that steered gone): the engine in neutral, the rudder amidships, the
 // thrusters still and the course lock off; she glides on with the way she has
-function helmSlip(){ HELM.tb = 0; HELM.ts = 0; if (!helmOn()) return; helmUnlock(); S.helm.thr = 0; S.helm.rud = 0; }
+function helmSlip(){ HELM.tb = 0; HELM.ts = 0; if (!helmOn()) return; helmUnlock(); if (S.boat.slep){ trwFree(); return; } S.helm.thr = 0; S.helm.rud = 0; }
 // one step of dt real seconds, as a tick has it (the tests)
 function helmStep(dt){
   // the manoeuvring model (16b-dyn.js) moves her with the throttle and the rudder, in game seconds

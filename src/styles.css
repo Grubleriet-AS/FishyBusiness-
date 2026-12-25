@@ -747,6 +747,7 @@ body:not(.vplot) #plotSet{display:none!important}
 @media (max-width:980px){#ecdisTop .ec-echo .hb-lab{display:none} #ecdisTop .ec-echo .hb-bar{width:70px}}
 .ecs .kv.ek{align-items:center;border-bottom:0;padding:2px 0} .ecs .seg.sm{flex:0 0 128px;margin:0} .seg.sm button,.seg.hsp button{min-height:40px} #plotSet .seg button,#plotSet .seg.sm button{min-height:48px} .seg.hsp{flex-wrap:wrap} .seg.hsp button{flex:1 0 30%}
 /* «Sett ut»: the gear drawn on the chart before it is set (ui/03d-setmode.js) */
+.trsp{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:7px;vertical-align:-1px}   /* the species of the last haul (ui/03i-trawl.js) */
 .setline{stroke:var(--mag);fill:none;stroke-linecap:round} .setline.bad{stroke:#e5484d}
 .setbuoy{fill:#ffb020;stroke:#0d1b24} .setbuoy.bad{fill:#e5484d}
 .sethandle{fill:rgba(207,47,169,.16);stroke:var(--mag)} .sethandle.bad{fill:rgba(229,72,77,.16);stroke:#e5484d}
@@ -765,7 +766,7 @@ body.setmode #rAuto{display:none!important}
 #setBar .sb-w{font-weight:500;font-size:12.5px;margin-top:6px;color:#cfe3ee} #setBar .sb-w.bad{color:#ff8a80} #setBar .sb-w.warn{color:#ffcf7a}   /* a warning, not a stop (U11) */
 #setBar .sb-b{display:flex;gap:8px;align-items:center;margin-top:8px}
 #setBar .sb-n{display:flex;align-items:center;gap:8px;margin-right:auto} #setBar .sb-n[hidden]{display:none} #setBar .sb-n b{min-width:22px;text-align:center}
-#setBar button{height:44px;min-width:44px;padding:0 14px;border-radius:22px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.12);color:#fff;font:700 14px var(--sans);cursor:pointer}
+#setBar button{height:48px;min-width:48px;padding:0 14px;border-radius:24px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.12);color:#fff;font:700 14px var(--sans);cursor:pointer}
 #setBar button.go{background:var(--mag);border-color:var(--mag);margin-left:auto} #setBar button.go.off{opacity:.5} #setBar button:disabled{opacity:.4}
 
 /* the papers in the Seaman app: a coloured band with the certificate's name, as on a card */
@@ -1129,6 +1130,11 @@ body.v3d #compass3d{width:min(440px,54vw,calc(100vw - 2 * (var(--hudW,176px) + 2
   body.vplot #ecdisTop .ec-echo .hb-row{gap:4px}
   body.vplot #ecdisTop .ec-echo .hb-bar{width:auto;flex:1 1 30px;min-width:24px;max-width:70px}
   body.vplot #ecdisTop .ec-echo .hb-sp{padding:0 6px;font-size:10.5px}
+  /* (tilbakemelding #1794, 24.12.2026: on a 360 px phone the depth under the keel and the «?» left the field 36 px, and the species button ran
+     out of it, in under the «?». The line under the depth is set narrower, the whole field is the button's target, and on a phone up to
+     440 px the scale lies under the button, which has the field's full width and cuts a long name with «…») */
+  body.vplot #ecdisTop #ecDep small{font-family:var(--sans);letter-spacing:0}
+  body.vplot #ecdisTop .ec-echo .hb-sp::after{content:'';position:absolute;inset:0}
   #ecdisTop .ec-b{gap:4px;padding:0 4px 0 6px}
   #ecdisTop #ecSet,#ecdisTop #ecClose{min-width:40px;font-size:0}
   /* (OV8, steg 249: the «?» took 48 px of this row, and the echo sounder's label was cut on a 390 px phone at sea, regresjon #740; its
@@ -1138,6 +1144,14 @@ body.v3d #compass3d{width:min(440px,54vw,calc(100vw - 2 * (var(--hudW,176px) + 2
   #ecdisTop #ecSet::before{content:'⚙';font-size:17px} #ecdisTop #ecClose::before{content:'✕';font-size:16px}
   #ecdisTop #ecRoute{min-width:44px;padding:0 8px}
 }
+@media (max-width:440px){
+  body.vplot #ecdisTop #heatBox{padding:0 3px;gap:2px}
+  body.vplot #ecdisTop #ecDep{max-width:68px}   /* (over 1000 m the end of «u. kjølen» gives way, never the number) */
+  body.vplot #ecdisTop .ec-echo .hb-row{flex-direction:column;align-items:stretch;gap:3px}
+  body.vplot #ecdisTop .ec-echo .hb-sp{padding:0 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  body.vplot #ecdisTop .ec-echo .hb-bar{order:1;flex:none;width:auto;max-width:none;height:5px}
+}
+@media (max-width:359px){body.vplot #ecdisTop .ec-f:first-child{display:none}}   /* (no room for the button beside the heading: the compass on the chart shows it) */
 /* a phone on its side, as the phone upright (Jonas 07.11.2026: «Telefon liggende må jo ha minikartet på samme måte som stående, nettbrett
    og pc, hvis ikke er jo spillet ubrukelig … Og det skal være likt i alle formater. Kart øverst, statusboksen under uten pluss og minus»;
    before, no little chart here and the box on top): the little chart at the top, 250 px wide and at most 30 vh high, its GPS strip there
@@ -1253,7 +1267,7 @@ body.v3d #compass3d{width:min(440px,54vw,calc(100vw - 2 * (var(--hudW,176px) + 2
 .ob.reg .reg-have b{display:block;font-size:15px;line-height:1.2;word-break:break-word} .ob.reg .reg-have span{font-size:11px;color:var(--m-muted,#6b7a84)}
 .ob.reg .reg-warn{font-size:13px;background:rgba(201,162,39,.14);border-left:3px solid var(--m-warn,#c9a227);padding:7px 10px;border-radius:6px}
 .ob.reg .reg-get{margin:8px 0 4px;padding-left:18px;font-size:14px} .ob.reg .reg-get li{margin:3px 0}
-.ob.reg .btns{display:flex;gap:10px;justify-content:flex-end;margin-top:12px} .ob.reg .btns .btn{min-height:44px;padding:0 18px} .ob.reg #regGo{flex:1}
+.ob.reg .btns{display:flex;gap:10px;justify-content:flex-end;margin-top:12px} .ob.reg .btns .btn{min-height:44px;padding:0 18px} .ob.reg .btns .primary{flex:1}
 .ob.reg .note{font-size:12px;color:var(--m-muted,#6b7a84)}
 /* the paint shop (ui/10j-paint.js): the hull colours as swatches big enough for a finger */
 .pnt-pal{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:8px;margin:10px 0 6px}
@@ -1608,7 +1622,7 @@ body.in-naust #dock,body.in-naust #dockFan,body.in-naust #dockInfo,body.in-naust
 .hb-s small,.hb-emne{display:block;font:600 11px var(--sans);letter-spacing:.04em;text-transform:uppercase;color:var(--m-muted,#5b6a73);margin-bottom:2px}
 .hb-side h4{margin:0 0 8px;font-size:18px;line-height:1.25}.hb-side h5{margin:14px 0 6px;font:700 15px var(--sans)}.hb-side p{margin:0 0 10px;font-size:15px;line-height:1.5}
 .hb-side ul{margin:0 0 10px;padding-left:20px;font-size:15px;line-height:1.5}.hb-side li{margin:5px 0}.hb-side .hb-s{background:var(--m-card2,#e3eaee);box-shadow:none}
-.hb-tw{position:relative;margin:0 0 10px}.hb-ts{overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.hb-tw{position:relative;isolation:isolate;margin:0 0 10px}.hb-ts{overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
 .hb-tw::after,.hb-tw::before{content:'';position:absolute;top:0;bottom:0;width:22px;pointer-events:none;opacity:0;transition:opacity .15s;z-index:2}
 .hb-tw::after{right:0;background:linear-gradient(to right,transparent,rgba(0,0,0,.38))}.hb-tw.mer-h::after{opacity:1}
 .hb-tab{border-collapse:separate;border-spacing:0;font:13px/1.3 var(--sans);white-space:nowrap}.hb-tab th,.hb-tab td{padding:8px 10px;border-bottom:1px solid var(--m-line,#dfe6ea);text-align:right;background:var(--m-card,#fff)}
@@ -2240,7 +2254,7 @@ body.booting #lopPop{visibility:hidden!important}
 #lopPop .lp-box{border-top:5px solid #9B6FD0}
 /* the main action: blue; magenta only where the button buys or accepts (the register, the paid hop, the tow) */
 .btn.primary:not(:disabled){background:var(--a-main);border-color:var(--a-main);box-shadow:none}
-.btn.primary:is(#regGo,#hopGo,[data-act=tow]):not(:disabled){background:var(--a-primary);border-color:var(--a-primary)}
+.btn.primary:is(#regGo,#regIn,#hopGo,[data-act=tow]):not(:disabled){background:var(--a-primary);border-color:var(--a-primary)}
 :is(#modal,#lopPop,#turMeas) .ph-btn.p:not(:disabled){background:var(--a-main);border-color:var(--a-main);box-shadow:none}
 /* the tip: a lighter glass than what it points at (the drawer is dark too), the guide's yellow as its edge, the arrow of the same */
 #tip{background:#223B4A;color:#EEF4F7;box-shadow:none;filter:drop-shadow(0 0 1px rgba(232,201,106,.95)) drop-shadow(0 10px 22px rgba(0,0,0,.5))}

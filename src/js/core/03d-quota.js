@@ -16,14 +16,31 @@ const REG26 = {
   // started with (the maximum-quota fishing was stopped on 16 April 2026), haddock and saithe have no maximum
   openMax:[4.0, 5.6, 6.4], openGuar:[3.0, 4.2, 4.8], hyseG:[4.0, 5.6, 6.4], seiG:5,
   // §§ 22 and 23: the open group's additions to the cod quota in § 21 (KV1, 25.11.2026): the coastal-fishing scheme and the age addition
-  openKyst:3.5, openAlder:2
+  openKyst:3.5, openAlder:2,
+  // § 2: what is set aside at the top of the cod: research, and the recruitment quotas of the closed group. § 5: the closed group's shares
+  // by quota length after the fresh-fish scheme (the Finnmark model), and the recruitment quotas on top of the two under 15 m
+  fou:880, rek:2543, fin:{u11:[0.2783, 835], g11:[0.2631, 1708], g15:[0.2643, 0], g21:[0.1943, 0]}
 };
+// 2027 as adopted (steg 298, 23.12.2026): «Forskrift om regulering av fisket etter torsk, hyse og sei nord for 62° N i 2027», J-254-2026,
+// read on fiskeridir.no 23.12.2026, the same paragraphs as above. The total quotas: cod 325 000 t from the papers of the
+// regulation meeting in November 2026 (read), haddock and saithe as the advice (for haddock the agreement gave the same figure by a search
+// extract of regjeringen.no, which was not read itself). The quotas below hang on Norway's part (nor, § 2) and not on the total. A year after it is worked out from these with the stock model (yearQuota)
+const REG27 = {
+  tac:{torsk:325000, hyse:180336, sei:127807},
+  nor:{torsk:156997, hyse:88973, sei:114521},
+  open:{torsk:10393, ff:965}, lukket:{torsk:83171, ff:7935},
+  grp:{u11:21461, g11:21463, g15:20005, g21:14461}, unit:{u11:7.7752, g11:6.9836, g15:7.0265, g21:7.0236},
+  openMax:[4.0, 5.6, 6.4], openGuar:[3.0, 4.2, 4.8], hyseG:[4.0, 5.6, 6.4], seiG:4,
+  seiMax:30,   // § 27: «en maksimalkvote på 30 tonn» (none in 2026)
+  openKyst:3.0, openAlder:2, fou:885, rek:2154, fin:{u11:[0.2758, 711], g11:[0.2661, 1443], g15:[0.2659, 0], g21:[0.1922, 0]}
+};
+const kvReg = y => y <= 2026 ? REG26 : REG27;   // the regulation a year's quotas are worked out from: its own, or the last one written
 // Norway's quota from the agreed total quota. Cod: 21 000 t of Norwegian coastal cod are added, third countries take their share
 // (13.455 % in 2026, worked out from § 2), the rest is split in two, and Russia passes 6 000 t to Norway; this hits every year
 // 2019–2025 exactly. Haddock and saithe follow their total quotas in proportion to 2026 (Norway's share is about half of the
 // haddock and the saithe less 13 750 t to other countries; the proportion is within a few per cent).
 function norQuota(sp, tac){
-  if (sp === 'torsk') return (tac + 21000 - 0.13455 * tac) / 2 + 6000;
+  if (sp === 'torsk') return (tac + 21000 - 0.13455 * tac) / 2 + 6000;   // (157 135 t for 2027, where the agreement has 156 997)
   if (sp === 'sei') return REG26.nor.sei * (tac - 13750) / (REG26.tac.sei - 13750);
   return REG26.nor.hyse * tac / REG26.tac.hyse;
 }
@@ -31,30 +48,36 @@ function norQuota(sp, tac){
 // 0.9 % but at least 3 000 t, live storage 500 t, recruitment quotas 2 543 t in the closed and 450 t in the open group), the open
 // group 6.62 %, the trawl ladder (28 % of what is left under 130 000 t, rising to 33 % at 330 000 t), the ocean-going conventional
 // vessels 12.81 % and the closed group 87.19 % of the rest; the closed group gives the fresh-fish scheme its share and splits the
-// rest by quota length (the Finnmark model: 27.83 / 26.31 / 26.43 / 19.43 %, plus the recruitment quotas under 15 m)
-function codChain(N){
-  const top = 880 + 7000 + Math.max(3000, 0.009 * N) + 500 + 2543 + 450, open = 0.0662 * N, R = N - top - open;
+// rest by quota length (the Finnmark model: 27.83 / 26.31 / 26.43 / 19.43 %, plus the recruitment quotas under 15 m). REG: the
+// regulation the shares are from. rest and tr: what the trawlers and the conventional vessels share, and the trawlers' part of it
+function codChain(N, REG = REG26){
+  const top = REG.fou + 7000 + Math.max(3000, 0.009 * N) + 500 + REG.rek + 450, open = 0.0662 * N, R = N - top - open;
   const tr = R < 130000 ? 0.28 : R > 330000 ? 0.33 : 0.28 + 0.05 * (R - 130000) / 200000;
-  const lukket = R * (1 - tr) * 0.8719, ff = lukket * REG26.lukket.ff / REG26.lukket.torsk, rest = lukket - ff;
-  return {N, open, openFF:open * REG26.open.ff / REG26.open.torsk, lukket, ff, grp:{u11:rest * 0.2783 + 835, g11:rest * 0.2631 + 1708, g15:rest * 0.2643, g21:rest * 0.1943}};
+  const lukket = R * (1 - tr) * 0.8719, ff = lukket * REG.lukket.ff / REG.lukket.torsk, rest = lukket - ff, grp = {};
+  for (const g in REG.fin) grp[g] = rest * REG.fin[g][0] + REG.fin[g][1];
+  return {N, open, openFF:open * REG.open.ff / REG.open.torsk, lukket, ff, grp, R, tr};
 }
 // the agreed total quota for a year: 2026 and before as agreed; later years come from the stock model
-function tacOf(sp, y){ return y <= 2026 ? REG26.tac[sp] : stockYear(sp, y).tac; }
+function tacOf(sp, y){ return y <= 2027 ? kvReg(y).tac[sp] : stockYear(sp, y).tac; }
 // one year's quotas (cached; the stock model sets the later years)
 const YQC = {};
 function yearQuota(y){
   const key = y + ':' + (S && S.qseed || 0); if (YQC[key]) return YQC[key];
-  const nor = {torsk:norQuota('torsk', tacOf('torsk', y)), hyse:norQuota('hyse', tacOf('hyse', y)), sei:norQuota('sei', tacOf('sei', y))};
-  if (y <= 2026) Object.assign(nor, REG26.nor);
-  const ch = codChain(nor.torsk), fo = ch.open / REG26.open.torsk, fh = nor.hyse / REG26.nor.hyse, fs = nor.sei / REG26.nor.sei, r1 = x => Math.round(x * 10) / 10;
-  const unit = {}; for (const g in REG26.unit) unit[g] = REG26.unit[g] * ch.grp[g] / REG26.grp[g];
+  const RG = kvReg(y), nor = {torsk:norQuota('torsk', tacOf('torsk', y)), hyse:norQuota('hyse', tacOf('hyse', y)), sei:norQuota('sei', tacOf('sei', y))};
+  if (y <= 2027) Object.assign(nor, RG.nor);
+  const ch = codChain(nor.torsk, RG); if (y === 2027){ ch.open = RG.open.torsk; ch.openFF = RG.open.ff; ch.lukket = RG.lukket.torsk; ch.ff = RG.lukket.ff; Object.assign(ch.grp, RG.grp); }   // (as written, to the tonne)
+  // (fh, fs: Norway's haddock and saithe against 2026, for the ocean fleet's figures; h, s: against the year the coast's figures are from)
+  const fo = ch.open / RG.open.torsk, fh = nor.hyse / REG26.nor.hyse, fs = nor.sei / REG26.nor.sei, h = nor.hyse / RG.nor.hyse, sf = nor.sei / RG.nor.sei, r1 = x => Math.round(x * 10) / 10;
+  const unit = {}; for (const g in RG.unit) unit[g] = RG.unit[g] * ch.grp[g] / RG.grp[g];
   // how tight the Directorate sets the open group's maximum quotas at the start of the year (OPENF.ov, 0.85–1.15): some years low
-  // and raised later (2021, 2022), some years generous and stopped early (2019); 2026 as it was. With 100 saves for 2027: 39 % of
-  // the years without a stop, the middle stop on 13 April, raises in 18 %
-  const ov = y <= 2026 ? 1 : OPENF.ov[0] + OPENF.ov[1] * h2(y * 53 + (S && S.qseed || 0) % 99991, 7100);
-  return YQC[key] = {y, tac:{torsk:tacOf('torsk', y), hyse:tacOf('hyse', y), sei:tacOf('sei', y)}, nor, chain:ch, unit, fh, fs,
-    open:{Q:ch.open, ff:ch.openFF, ov, max:REG26.openMax.map(v => r1(v * fo * ov)), guar:REG26.openGuar.map((v, i) => r1(Math.min(v * fo, REG26.openMax[i] * fo * ov))), hyseG:REG26.hyseG.map(v => r1(v * fh)), seiG:r1(REG26.seiG * fs),
-      kyst:r1(REG26.openKyst * fo), alder:r1(REG26.openAlder * fo)}};
+  // and raised later (2021, 2022), some years generous and stopped early (2019); 2026 and 2027 as they are written. A later year is drawn
+  // around 2026's (om): 2027 gives the boats a tenth less against the group quota than 2026, and one careful year is not made the rule.
+  // With 60 saves for 2028: about a third of the years without a stop, the middle stop in April
+  const ov = y <= 2027 ? 1 : OPENF.ov[0] + OPENF.ov[1] * h2(y * 53 + (S && S.qseed || 0) % 99991, 7100);
+  const om = i => (y <= 2027 ? RG.openMax[i] : REG26.openMax[i] * RG.open.torsk / REG26.open.torsk) * fo * ov;
+  return YQC[key] = {y, tac:{torsk:tacOf('torsk', y), hyse:tacOf('hyse', y), sei:tacOf('sei', y)}, nor, chain:ch, unit, fh, fs, h, s:sf,
+    open:{Q:ch.open, ff:ch.openFF, ov, max:RG.openMax.map((v, i) => r1(om(i))), guar:RG.openGuar.map((v, i) => r1(Math.min(v * fo, om(i)))), hyseG:RG.hyseG.map(v => r1(v * h)), seiG:r1(RG.seiG * sf), seiMax:RG.seiMax ? r1(RG.seiMax * sf) : null,
+      kyst:r1(RG.openKyst * fo), alder:r1(RG.openAlder * fo)}};
 }
 
 // ---- the closed group: quota lengths the game sells, with J-187-2026's quota factors and quantities (§§ 16, 18, 19). Cod is a fixed
@@ -74,20 +97,35 @@ const HJ = {
   h14:{grp:'g11', hl:'14–14,9 m', kf:5.2289, hyse:[20.590, [null, null]], sei:[22.38, [67.14, 44.76], [15]]},
   h20:{grp:'g15', hl:'20–20,9 m', kf:10.2540, hyse:[35.423, [null, null]], sei:[45.57, [91.15, 68.36], [21]]}
 };
+// The same rights in 2027 (J-254-2026 §§ 16, 18 and 19, the tables): the year's quota factor for cod, and haddock and saithe with a maximum
+// again. A later year has these, scaled with Norway's quota. A right keeps its factor from 2026 (HJ.kf: the structure quotas, the market and
+// the server count in it), and hjCod puts the small change in the factors into the tonnes
+const HJ27 = {
+  u7: {kf:1.2657, hyse:[5.033, [105.695, 55.364]], sei:[3.936, [122.026, 62.981, 33.459]]},
+  h7: {kf:1.4958, hyse:[5.887, [123.625, 64.756]], sei:[4.604, [142.721, 73.663, 39.133]]},
+  h8: {kf:1.7782, hyse:[7.010, [147.213, 77.112]], sei:[5.497, [170.420, 87.959, 46.728]]},
+  h9: {kf:2.1756, hyse:[8.673, [182.127, 95.400]], sei:[6.801, [210.836, 108.818, 57.810]]},
+  h10:{kf:2.3534, hyse:[9.257, [194.390, 101.823]], sei:[7.260, [225.047, 116.153, 61.707]]},
+  h14:{kf:5.3264, hyse:[19.607, [215.681, 117.644]], sei:[15.353, [46.060, 30.706]]},
+  h20:{kf:10.3942, hyse:[35.559, [177.795, 106.677]], sei:[31.154, [62.309, 46.731]]}
+};
+const hjYear = (id, y) => y <= 2026 ? HJ[id] : HJ27[id];
+// the year's cod for one of the right's own quota factors, kg (Y: yearQuota's)
+const hjCod = (id, Y) => Y.unit[HJ[id].grp] * 1000 * hjYear(id, Y.y).kf / HJ[id].kf;
 // a right's quotas in kg for the year of H, on a boat of largest length len: {torsk, hyse:[max, guaranteed], sei:[max, guaranteed]}
 // (Infinity for no maximum). Old saves keep the right's id and get the year's figures from it.
 function licQ(l, H, len){
   if (l && HAVLIC[l.id]) return havQ(l, H);   // an ocean permit (H1 of the ocean step, below)
   const R = l && HJ[l.id]; if (!R) return {torsk:l ? l.cod || 0 : 0, hyse:l && l.hyse ? l.hyse : [0, 0], sei:l && l.sei ? l.sei : [0, 0]};
   const Y = yearQuota(yearH(H == null ? S.t / 60 : H)), L = len || BOAT.len || 5.8, kg = t => t == null ? Infinity : Math.round(t * 1000);
-  const hMax = R.hyse[1][L < 11 ? 0 : 1], sb = R.sei[2], si = sb.filter(b => L >= b).length, sMax = R.sei[1][si];
+  const T = hjYear(l.id, Y.y), hMax = T.hyse[1][L < 11 ? 0 : 1], sb = R.sei[2], si = sb.filter(b => L >= b).length, sMax = T.sei[1][si];
   // structure quotas and a second right under the special scheme add their quota factors; a cooperation adds the partner's
   // quota for the year (haddock and saithe in the same proportion)
   // (with a member of the lag, FL4b: the kilos the server lent, l.coop.kg, as a quota factor; and the owner's own right is without
   // the kilos she has lent while it lasts, l.lent.q, and without the ones fished on it when it is over, l.lent.used)
-  const u1 = Y.unit[R.grp] * 1000, co = l.coop && l.coop.y === Y.y ? (l.coop.kg != null ? l.coop.kg / u1 : HJ[l.coop.id].kf) : 0, out = l.lent && l.lent.y === Y.y ? ((l.lent.end ? l.lent.used : l.lent.q) || 0) / u1 : 0;
+  const u1 = hjCod(l.id, Y), co = l.coop && l.coop.y === Y.y ? (l.coop.kg != null ? l.coop.kg / u1 : HJ[l.coop.id].kf) : 0, out = l.lent && l.lent.y === Y.y ? ((l.lent.end ? l.lent.used : l.lent.q) || 0) / u1 : 0;
   const kf = Math.max(0, R.kf + (l.extra || 0) + co - out), m = kf / R.kf;
-  return {torsk:Math.round(kf * Y.unit[R.grp] * 1000), hyse:[hMax == null ? Infinity : kg(hMax * Y.fh * m), kg(R.hyse[0] * Y.fh * m)], sei:[kg(sMax * Y.fs * m), kg(R.sei[0] * Y.fs * m)]};
+  return {torsk:Math.round(kf * u1), hyse:[hMax == null ? Infinity : kg(hMax * Y.h * m), kg(T.hyse[0] * Y.h * m)], sei:[kg(sMax * Y.s * m), kg(T.sei[0] * Y.s * m)]};
 }
 // what the seller of a boat with a right has fished of this year's cod quota (§ 29: it comes off the buyer's quota); a share that
 // grows through the year, different for each boat and year
@@ -122,17 +160,18 @@ function licStart(lic){ const q = freshQuota(); q.torsk = Math.round(licQ(lic).t
 // kvoteråd, June 2026; ICES for saithe): spawning stock (SSB) and agreed total quota (TAC), t. After that a simple model per save:
 // the stock drifts back towards a long-run level (a) with year-class luck (sd), and fishing above the advice holds it back; the advice
 // follows the stock (∝ SSB^0.55, lower below B_pa, the curve fitted to 2014–2027), changes at most ±cap a year above B_pa as the
-// harvest rules say, and the agreed quota lands at or a little over the advice (cod 2026: 285 000 t against 269 440 t). ----
+// harvest rules say, and the agreed quota lands at or a little over the advice (cod 2026: 285 000 t against 269 440 t, 2027: 325 000 t
+// against 312 667 t; the agreed ones for 2027 are in tac, steg 298). ----
 const STOCK = {
   torsk:{ssb:{2014:2070400, 2015:1647624, 2016:1298178, 2017:1334847, 2018:1197991, 2019:1136354, 2020:902033, 2021:762061, 2022:638202, 2023:659627, 2024:500725, 2025:351746, 2026:338014, 2027:345518},
-    tac:{2014:993000, 2015:894000, 2016:894000, 2017:890000, 2018:775000, 2019:725000, 2020:738000, 2021:885600, 2022:708480, 2023:566784, 2024:453427, 2025:340000, 2026:285000},
+    tac:{2014:993000, 2015:894000, 2016:894000, 2017:890000, 2018:775000, 2019:725000, 2020:738000, 2021:885600, 2022:708480, 2023:566784, 2024:453427, 2025:340000, 2026:285000, 2027:325000},
     adv27:312667, Blim:220000, Bpa:460000, Bm:900000, a:0.2, sd:0.15, cap:0.2, slack:0.08},
   hyse:{ssb:{2015:505545, 2016:497770, 2017:416370, 2018:306104, 2019:233900, 2020:194343, 2021:180887, 2022:177659, 2023:176883, 2024:163034, 2025:157942, 2026:164781, 2027:186998},
-    tac:{2014:178500, 2015:178500, 2016:244000, 2017:233000, 2018:202305, 2019:172000, 2020:215000, 2021:232537, 2022:178532, 2023:170067, 2024:141000, 2025:130000, 2026:153293},
+    tac:{2014:178500, 2015:178500, 2016:244000, 2017:233000, 2018:202305, 2019:172000, 2020:215000, 2021:232537, 2022:178532, 2023:170067, 2024:141000, 2025:130000, 2026:153293, 2027:180336},
     adv27:180336, Blim:50000, Bpa:80000, Bm:250000, a:0.2, sd:0.22, cap:0.2, slack:0.12},
   // saithe: the spawning stock 2014-2026 from ICES's assessment of 2026 (pok.27.1-2, the Stock Assessment Graphs database, sag.ices.dk,
   // assessment key 22657, read 02.11.2026); 2027 and the 2028 projection (223 227 t) are ICES's advice
-  sei:{ssb:{2014:279140, 2015:295586, 2016:338619, 2017:305373, 2018:359427, 2019:356823, 2020:355347, 2021:391020, 2022:392392, 2023:374691, 2024:351434, 2025:234266, 2026:205000, 2027:197518}, tac:{2014:119000, 2015:122000, 2016:140000, 2017:150000, 2018:172500, 2019:149550, 2020:171982, 2021:197779, 2022:197212, 2023:226794, 2024:223123, 2025:193117, 2026:164149},
+  sei:{ssb:{2014:279140, 2015:295586, 2016:338619, 2017:305373, 2018:359427, 2019:356823, 2020:355347, 2021:391020, 2022:392392, 2023:374691, 2024:351434, 2025:234266, 2026:205000, 2027:197518}, tac:{2014:119000, 2015:122000, 2016:140000, 2017:150000, 2018:172500, 2019:149550, 2020:171982, 2021:197779, 2022:197212, 2023:226794, 2024:223123, 2025:193117, 2026:164149, 2027:127807},
     adv27:127807, Blim:93923, Bpa:131492, Bm:300000, a:0.25, sd:0.18, cap:0.15, slack:0},
   // Greenland halibut (07.10.2026): the female spawning stock from JRN-AFWG 2026 (the years between are not in the text; 2027 is the
   // start of the year in the advice), the total quotas 2020-2026 from the Norwegian-Russian commission (regjeringen.no and the
@@ -177,7 +216,7 @@ function stockYear(sp, y, sd){
   const curve = b => Math.pow(b, 0.55) * Math.sqrt(Math.min(1, b / P.Bpa)), A = P.adv27 / curve(P.ssb[2027]);
   let r;
   if (y <= 2026) r = {ssb:P.ssb[y] || P.ssb[2026], tac:P.tac[y] || P.tac[2026], adv:P.tac[y] || P.tac[2026]};
-  else if (y === 2027) r = {ssb:P.ssb[2027], adv:P.adv27, tac:Math.round(P.adv27 * (1 + P.slack * u(1)) / 100) * 100};
+  else if (y === 2027) r = {ssb:P.ssb[2027], adv:P.adv27, tac:P.tac[2027] || Math.round(P.adv27 * (1 + P.slack * u(1)) / 100) * 100};
   else { const p = stockYear(sp, y - 1, sd), over = Math.max(0, p.tac / p.adv - 1);
     const s1 = p.ssb * Math.exp(P.a * Math.log(P.Bm / p.ssb) + P.sd * gauss(u(2), u(3)) - 0.5 * over), ssb = P.idx ? Math.round(s1 * 1000) / 1000 : Math.round(s1);   // (an index, the snow crab's B/BMSY: not whole tonnes)
     let adv = A * curve(ssb); if (ssb >= P.Bpa) adv = clamp(adv, p.tac * (1 - P.cap), p.tac * (1 + P.cap));
@@ -228,7 +267,8 @@ function qyStep(Y, y, d){
 // a new year: structure quotas whose time is up go back, and last year's cooperation ends (the partner goes ashore)
 function quotaNewYear(y){ if (S.qyY === y) return; S.qyY = y;
   if (typeof kmFree === 'function') kmFree(S.t / 60);   // a free right whose two years are up goes back to the register (03i-kvotemarked.js)
-  for (const v of S.fleet || []){ const l = vget(v, 'lic'); if (!l) continue; if (structExpire(l, y)) log('En strukturkvote på «' + vget(v, 'boatName') + '» har gått ut og er fordelt tilbake til gruppen.', 'A structure quota on the «' + vget(v, 'boatName') + '» has run out and gone back to the group.');
+  for (const v of S.fleet || []){ const l = vget(v, 'lic'); if (!l) continue; codFlexNewYear(vget(v, 'quota'), y, l, vget(v, 'boatName'));   // (the 10 % on the cod, before what follows changes her quota)
+    if (structExpire(l, y)) log('En strukturkvote på «' + vget(v, 'boatName') + '» har gått ut og er fordelt tilbake til gruppen.', 'A structure quota on the «' + vget(v, 'boatName') + '» has run out and gone back to the group.');
     if (l.coop && l.coop.y < y){ const cr = vget(v, 'crew') || [], i = cr.findIndex(c => c.id === l.coop.crew); if (i >= 0) cr.splice(i, 1); log(l.coop.name + ' gikk i land: kvotesamarbeidet var for ett år.', l.coop.name + ' went ashore: the cooperation was for one year.'); l.coop = null; }
     if (l.lent && l.lent.y < y) l.lent = null; } }
 function qyAt(H){ const y = yearH(H), now = S.t / 60, ny = yearH(now), Y = qyOf(y), last = y < ny ? doyOf(y, 12, 31) : y > ny ? -1 : Math.min(doyH(H), doyH(now));
@@ -238,7 +278,7 @@ function openMaxAdd(H){ const Y = qyAt(H), d = doyH(H); return Y.free != null &&
 // ---- the open group's two additions to the cod quota (KV1, steg 148, 25.11.2026; J-161-2026 §§ 22 and 23, read on fiskeridir.no
 // 25.11.2026; Jonas the same day, after the players' wishes: «Kystfiskeordningen, Alderstillegget») ----
 // § 22, the coastal-fishing scheme: a vessel in the open group whose owner lives in one of the municipalities named may fish and land
-// 3.5 tonnes of cod «i tillegg til kvoten i § 21». The owner lives where Father's naust stands (S.home). The municipalities: all of
+// 3.5 tonnes of cod (3 in 2027, J-254-2026 § 22) «i tillegg til kvoten i § 21». The owner lives where Father's naust stands (S.home). The municipalities: all of
 // Finnmark; in Troms Balsfjord, Gratangen, Karlsøy, Kvænangen, Kåfjord, Lavangen, Lyngen, Nordreisa, Salangen, Skjervøy, Storfjord,
 // Sørreisa and Tjeldsund; in Nordland Evenes, Hamarøy and Lødingen. Tromsø is in only for ten named basic statistical units by
 // Ullsfjorden and Sørfjorden (Jøvik, Olderbakken, Lakselvbukt, Lakselvdalen, Sjøvassbotn, Stordal, Sjursnes, Reiervik, Breivika,
@@ -282,18 +322,20 @@ function openAddNews(H){
   msg('Fiskeridirektoratet', 'Du har landet over halvparten av torskekvoten din i åpen gruppe. Kvoten din i ' + y + ' er ' + t1(lim) + ' tonn: ' + t1(b) + ' tonn etter båtens lengde' + (l.add.kyst ? ', ' + t1(l.add.kyst) + ' tonn fra kystfiskeordningen' : '') + ' og ' + t1(l.add.alder) + ' tonn i alderstillegg. Igjen nå: ' + t1(left) + ' tonn.',
     'You have landed over half of your cod quota in the open group. Your quota in ' + y + ' is ' + en(lim) + ' tonnes: ' + en(b) + ' tonnes by the vessel\'s length' + (l.add.kyst ? ', ' + en(l.add.kyst) + ' tonnes from the coastal-fishing scheme' : '') + ' and ' + en(l.add.alder) + ' tonnes as the age addition. Left now: ' + en(left) + ' tonnes.');
 }
-// the fresh-fish scheme: 20 % of the week's fresh landings from 29 June. In 2026 as the regulation has it (J-209-2026, read 08.12.2026):
+// the fresh-fish scheme: 20 % of the week's fresh landings from the last Monday of June. In 2026 as the regulation has it (J-209-2026, read 08.12.2026):
 // the closed group 30 % from 26 October and 20 % again from 30 November (§ 17), the open group 10 % from 30 November (§ 25). Another year
 // is not known, and is drawn from the history, the same for both groups: the share was raised in the autumn in
 // 2017, 2018, 2021, 2022, 2024 and 2025 (to 30–50 %, between 15 September and 25 November), went down in 2023, stopped in late
 // November 2019, and was often cut to 10 % before Christmas. Drawn for each year from that history.
 const FFC = {};
+// the first day of the scheme: the last Monday of June (29 June 2026; 28 June 2027, J-254-2026 §§ 17 and 25)
+const ffStart = y => doyOf(y, 6, 30) - (new Date(Date.UTC(y, 5, 30)).getUTCDay() + 6) % 7;
 const FF26 = {lukket:[[6, 29, 0.2], [10, 26, 0.3], [11, 30, 0.2]], open:[[6, 29, 0.2], [11, 30, 0.1]]};
 const ffAcc = acc => (acc == null ? (() => { try { return access(); } catch (e){ return 'open'; } })() : acc) === 'lukket' ? 'lukket' : 'open';
 function ffPlan(y, acc){
   if (y === 2026) return FF26[ffAcc(acc)].map(([m, d, v]) => [doyOf(y, m, d), v]);
   const key = y + ':' + (S.qseed || 0); if (FFC[key]) return FFC[key];
-  const u = k => h2(y * 131 + (S.qseed || 0) % 9973, 5000 + k), P = [[doyOf(y, 6, 29), 0.2]], r = u(0);
+  const u = k => h2(y * 131 + (S.qseed || 0) % 9973, 5000 + k), P = [[ffStart(y), 0.2]], r = u(0);
   if (r < 0.1) P.push([doyOf(y, 9, 20) + Math.floor(u(1) * 14), 0.1]);
   else if (r < 0.8){ const d1 = doyOf(y, 9, 15) + Math.floor(u(2) * 28), p1 = u(3) < 0.7 ? 0.3 : 0.4; P.push([d1, p1]);
     if (u(4) < 0.55) P.push([Math.max(d1 + 21, doyOf(y, 10, 13) + Math.floor(u(5) * 40)), Math.min(0.5, p1 + (u(6) < 0.7 ? 0.1 : 0.2))]); }
@@ -318,7 +360,7 @@ const REGN = {u7:300, h7:280, h8:230, h9:200, h10:162, h14:291, h20:103};
 // vessels with other permits, shrimp and saithe trawl among them, fish beside them)
 // (H3a, 06.11.2026: snow crab 30, Fiskeridirektoratet's sak 17/2026: «70 fartøy hadde en slik tillatelse i 2024» and from 2025 «fikk 30
 // fartøy tillatelse til å delta»; it was 34, worked out of the vessel quota, before. A save from before is cut to 30 in npcReg)
-const HREG = {tral:36, konv:26, rnot:69, krab:30};
+const HREG = {tral:35, konv:26, rnot:69, krab:30};   // (tral 36 until steg 32a: 35 cod trawl permits with 87.89 quota factors, Fiskeridirektoratet's sak 7/2026)
 // B4 (02.11.2026): the register is the server's when the game is online (one for all players, supabase/migrations/20261102120000_register.sql:
 // a right one player buys is gone from the NPC owners for everybody, and a player who neither lands nor buys for 90 days gives the place
 // back); it comes with the world every ten minutes (WSH.reg) and after each purchase or sale. Offline the save keeps its own as before.
@@ -353,8 +395,9 @@ function licExtra(l){ l.extra = (l.st || []).reduce((a, s) => a + s.kf, 0) + (l.
 // a structure quota whose time is up goes back to the group it came from (fordelt etter «modell X»; not modelled further)
 function structExpire(l, y){ if (!l || !l.st) return 0; const n = l.st.length; l.st = l.st.filter(s => s.until > y); licExtra(l); return n - l.st.length; }
 // ---- the special scheme for quota lengths under 11 m (kap. 2, from 2025): an owner with two such boats, both owned since the year
-// before, gives up one right and fishes both quotas with the other boat; no reduction (as far as the text reads) ----
-function twoOK(la, lb, y){ return !!(la && lb && la !== lb && HJ[la.id] && HJ[lb.id] && HJ[la.id].grp === 'u11' && HJ[lb.id].grp === 'u11' && !la.two && !lb.two && !la.coop && (la.since || 0) < y && (lb.since || 0) < y); }
+// before, gives up one right and fishes both quotas with the other boat; no reduction (as far as the text reads). A quota in a cooperation
+// this year (lent, or with a partner's aboard) stays out, as it can be neither sold nor moved ----
+function twoOK(la, lb, y){ return !!(la && lb && la !== lb && HJ[la.id] && HJ[lb.id] && HJ[la.id].grp === 'u11' && HJ[lb.id].grp === 'u11' && !la.two && !lb.two && ![la, lb].some(l => (l.coop && l.coop.y === y) || (l.lent && l.lent.y === y)) && (la.since || 0) < y && (lb.since || 0) < y); }
 // ---- quota cooperation (J-187-2026 § 31): two closed-group boats under 11 m with different owners; both owners aboard, the passive
 // boat lies still, one cooperation a year. Here with an NPC owner who comes aboard as crew and takes half the first-hand value of
 // what is landed on his quota (the split is an assumption). ----
@@ -380,7 +423,10 @@ const COOP_WHY = {
   since:['Du må ha hatt hjemmelen siden i fjor.', 'You must have had the right since last year.'],
   have:['Hjemmelen har alt vært i et kvotesamarbeid i år. Et fartøy kan bare delta i ett per kvoteår.', 'The right has been in a quota cooperation this year already. A vessel can take part in only one per quota year.']};
 // (the kilos the owner can lend: her cod quota for the year less what she has landed; what is left of the fisher's own)
-function coopLend(l, H, landed){ return Math.max(0, licQ({...l, coop:null, lent:null}, H).torsk - Math.max(0, landed || 0)); }
+// The cod she fished over last year comes off first (codCarry, steg 298), so the debt cannot be lent away; what she did not fish last year is her own
+// vessel's and is not lent. coopFull is the year's quota so reckoned (what the server gets: it takes the landings off itself)
+const coopFull = (l, H) => Math.max(0, licQ({...l, coop:null, lent:null}, H).torsk + Math.min(0, codCarry(l, H)));
+function coopLend(l, H, landed){ return Math.max(0, coopFull(l, H) - Math.max(0, landed || 0)); }
 function coopOffer(H){ const ids = ['u7', 'h7', 'h8', 'h9', 'h10'], w = weekOfH(H), id = ids[Math.floor(h2(w * 13, 8300) * ids.length)]; return {id, ...regSeller(id + 'c', H)}; }
 function coopOK(l, y){ return coopWhy(l, y) == null; }
 
@@ -396,32 +442,104 @@ function coopOK(l, y){ return coopWhy(l, y) == null; }
 //   rnot  ringnottillatelse, § 4-1: NVG herring, Norway's 342 666 t, about 49 % to the purse seiners, over the 69 permits (21.10.2025);
 //         the real factor follows the licence capacity in hl, here one factor is the mean permit (an assumption)
 //   krab  snow crab permit, the regulation for 2026: a guaranteed vessel quota of 351 t (12 336 t in all, 16 594 t in 2027)
-// A permit for sale carries the factors its NPC owner has: the group's factors over its vessels (trawl 31 785 / 372 = 85.4 over 36,
-// conventional 10 717 / 118 = 90.8 over 26: 2.37 and 3.49 on average, structure quota included), 0.6-1.4 times the mean, the same all week.
+// A permit for sale carries the factors its NPC owner has: the group's factors over its vessels (trawl 87.89 over 35, the Directorate's own
+// sum, until steg 32a 31 785 / 372 = 85.4 over 36; conventional 10 717 / 118 = 90.8 over 26: 2.51 and 3.49 on average, structure quota included), 0.6-1.4 times the mean, the same all week.
 // Each group's quota for cod, haddock and saithe (J-187-2026 § 5, «gruppedeling») follows the year: the trawl and the ocean-going
 // conventional vessels' cod from the quota chain (codChain: the trawl ladder and the 12.81 %, which give 32 535 and 10 717 t for 2026
 // exactly), haddock and saithe with Norway's quota (fh, fs); herring as 2026; snow crab with its total quota (2027 known, then held).
 const HAVLIC = {
-  tral:{no:'Torsketråltillatelse', en:'Cod trawl permit', ves:['bunntral'], gear:['tral'], q26:{torsk:372, hyse:332, sei:422}, q26max:{hyse:382}, grp26:{torsk:31785, hyse:28665, sei:43397}, src:'konsesjonsforskriften § 2-1; J-209-2026 §§ 5, 7–9'},
-  konv:{no:'Konvensjonell havfisketillatelse', en:'Ocean-going conventional permit', ves:['autoliner'], gear:['line', 'garn', 'snurrevad'], q26:{torsk:118, hyse:107, sei:null}, q26max:{hyse:128}, grp26:{torsk:10717, hyse:8647, sei:6128}, src:'konsesjonsforskriften; J-209-2026 §§ 5, 13'},
+  tral:{no:'Torsketråltillatelse', en:'Cod trawl permit', ves:['bunntral'], gear:['tral'], q26:{torsk:372, hyse:332, sei:422}, q26max:{hyse:382}, grp26:{torsk:31785, hyse:28665, sei:43397}, src:'konsesjonsforskriften § 2-1; J-209-2026 §§ 5, 7–9; for 2027 J-254-2026', yq:y => havYq('tral', y), ves1:['snabeluer', 'blakveite']},
+  konv:{no:'Konvensjonell havfisketillatelse', en:'Ocean-going conventional permit', ves:['autoliner'], gear:['line', 'garn', 'snurrevad'], q26:{torsk:118, hyse:107, sei:null}, q26max:{hyse:128}, grp26:{torsk:10717, hyse:8647, sei:6128}, src:'konsesjonsforskriften; J-209-2026 §§ 5, 13; for 2027 J-254-2026', yq:y => havYq('konv', y), ves1:['blakveite']},
   rnot:{no:'Ringnottillatelse', en:'Purse seine permit', ves:['pelagisk', 'ringnot38'], gear:['not'], q26:{sild:342666 * 0.49 / 69}, grp26:{sild:342666 * 0.49}, src:'konsesjonsforskriften § 4-1; NVG-reguleringen 2026'},
-  krab:{no:'Snøkrabbetillatelse', en:'Snow crab permit', ves:['snokrabbe'], gear:['teine'], q26:{snokrabbe:351}, grp26:{snokrabbe:12336}, src:'Regulering av fangst av snøkrabbe i 2026 (J-237-2025); for 2027 Fiskeridirektoratets forslag (sak 17/2026)', flat:true, yq:y => ({snokrabbe:snoYear(y).vq})}
+  krab:{no:'Snøkrabbetillatelse', en:'Snow crab permit', ves:['snokrabbe'], gear:['teine'], q26:{snokrabbe:351}, grp26:{snokrabbe:12336}, src:'Regulering av fangst av snøkrabbe i 2026 (J-237-2025) og i 2027 (J-256-2026)', flat:true, yq:y => ({snokrabbe:snoYear(y).vq})}
 };
+// ---- the trawlers' and the conventional ocean vessels' regulation year by year, as data (steg 32a, 23.12.2026): the years adopted after 2026,
+// tonnes per quota factor 1.00 (q) and the group's quota (grp). 2027: J-254-2026 §§ 3, 5, 7, 8 and 13 (adopted December 2026, read): one
+// vessel quota of haddock with no maximum above it, and the conventional vessels' saithe still only a bycatch without the gillnet permit.
+// After the last row the group's cod, haddock and saithe follow the game's own quota chain from there (havF), as from 2026 before
+const HAVREG = {
+  tral:{2027:{q:{torsk:374, hyse:331, sei:287}, grp:{torsk:36475, hyse:32373, sei:32832}}},
+  konv:{2027:{q:{torsk:120, hyse:99}, grp:{torsk:12219, hyse:9728, sei:4636}}}};
+// the row that holds for year y with its year, null before the first
+function havRow(id, y){ const R = HAVREG[id]; if (!R) return null; let b = 0; for (const k in R) if (+k <= y && +k > b) b = +k; return b ? {...R[b], y:b} : null; }
+const havScale = (id, sp, y, y0) => y === y0 ? 1 : havF(id, sp, y) / havF(id, sp, y0);
+function havYq(id, y){ const R = havRow(id, y); if (!R) return null; const o = {}; for (const sp in R.q) o[sp] = R.q[sp] * havScale(id, sp, y, R.y); return o; }
+// The vessel quotas that are the same whatever the factors, tonnes a vessel, and also cover the bycatch: beaked redfish for the cod trawlers
+// (J-44-2026: 1 206 t; J-233-2026: 1 119 t, held after it) and Greenland halibut for trawlers and conventional ocean vessels, who fish it all
+// year without the coast's 7 % (J-241-2025 § 8: 56 t, 58 t from 22 December 2026 by J-260-2026; J-224-2026 § 8: 63 t; then with the stock)
+const HAVVES = {2026:{snabeluer:1206, blakveite:56}, 2027:{snabeluer:1119, blakveite:63}};
+function havVesT(sp, H){
+  const y = yearH(H), v = HAVVES[clamp(y, 2026, 2027)][sp]; if (sp !== 'blakveite') return v;
+  return y > 2027 ? Math.round(v * bkTacF(y) / bkTacF(2027)) : v + (y === 2026 && doyH(H) >= doyOf(2026, 12, 22) ? 2 : 0);
+}
+// a permit's vessel quota of such a species in kg (null: the permit has none)
+const havVes = (l, sp, H) => l && HAVLIC[l.id] && (HAVLIC[l.id].ves1 || []).includes(sp) ? havVesT(sp, H == null ? S.t / 60 : H) * 1000 : null;
+// The 10 % on the cod of a vessel with a vessel quota of cod: the trawlers, the conventional ocean vessels and (steg 298) the coast's closed
+// group (J-187-2026 § 6 a, J-254-2026 §§ 6 a and 6 b; not the open group). She may land up to 10 % over her vessel quota, taken off the next
+// year's, and up to 10 % she has not landed is added to it and fished first. On the permit as the snow crab's, l.flex {y, kg}
+const COD_FLEX = 0.1;
+const codFlexHas = l => !!l && !!(HAVREG[l.id] || HJ[l.id]);
+// her own vessel quota (kg) in the year of H: without a cooperation partner's, and without the kilos she has lent
+const codOwn = (l, H) => HAVREG[l.id] ? havQ(l, H).torsk : licQ({...l, coop:null}, H).torsk;
+// the kilos of her own quota that are gone with a loan (l.lent) at the end of year y: what was fished on it when it is over, all of it while it
+// runs (the last landings may not have been heard of), nothing of an offer nobody took
+const lentGone = (l, y) => { const t = l.lent; return !t || t.y !== y ? 0 : t.end ? t.used || 0 : t.taken ? t.q || 0 : 0; };
+// the turn of the year for one vessel: her permit l and her landings q of the year before y. Once a year (l.flex.y), and before last year's
+// cooperation, loan and run-out structure quotas are cleared (quotaNewYear). What went on the partner's quota (coopDone) is not hers
+function codFlexTurn(l, q, y){
+  if (!codFlexHas(l) || !q || !(q.y < y)) return 0;
+  // (year by year: a boat that has lain still since has landed nothing in the years between)
+  let kg = 0; for (let k = Math.max(q.y, l.flex ? l.flex.y : 0, y - 4) + 1; k <= y; k++){ const r = q.y === k - 1 ? q : {y:k - 1, torsk:0, coopT:0}, H1 = hOfDoy(r.y, 200);
+    const base = codOwn(l.lent ? {...l, lent:null} : l, H1), had = l.flex && l.flex.y === r.y ? l.flex.kg : 0, lim = Math.round(COD_FLEX * base);
+    kg = Math.round(clamp(base + had - lentGone(l, r.y) - ((r.torsk || 0) - coopDone(l, H1, r)), -lim, lim)); l.flex = {y:k, kg}; }
+  return kg;
+}
+// ... with a line in the log (quotaState for the boat in use; l and nm: another of the company's)
+function codFlexNewYear(q, y, l = S.lic, nm = S.boatName){
+  const kg = codFlexTurn(l, q, y); if (Math.abs(kg) < 100) return; const t = fmtC(Math.abs(kg) / 1000, 1);
+  log('Kvotefleks på torsken for «' + nm + '»: ' + t + ' t ' + (kg > 0 ? 'ubrukt kvote er lagt til' : 'overfiske er trukket fra') + ' i ' + y + '.', 'Quota flexibility on the cod for the «' + nm + '»: ' + t + ' t ' + (kg > 0 ? 'of unused quota is added' : 'of overfishing is taken off') + ' in ' + y + '.');
+}
+// the flexibility a right has in year y ({y, kg}, a copy, or null), for a right that is moved in the company (09k-market.js mbMove, mbStruct):
+// l the right on a boat or a free one, q the landings on it. A right sold to others takes none along (the server's good has no field for it)
+function codFlexOf(l, q, y){ if (!l) return null; const c = {...l}; if (HJ[c.id] && c.extra == null) licExtra(c); codFlexTurn(c, q, y); return c.flex && c.flex.y === y ? {...c.flex} : null; }
+// what came over from last year (kg, + unused or - overfished), and how far over she may go this year against the next
+const codCarry = (l, H) => codFlexHas(l) && l.flex && l.flex.y === yearH(H) ? l.flex.kg : 0;
+const codOver = (l, H) => codFlexHas(l) ? Math.round(COD_FLEX * codOwn(l, H)) : 0;
+// the year's cod quota as it is shown: codLimitNow without the 10 % against the next year. «Left» and «full» are of this one everywhere
+// (rmMeters, the cards, the company's page), and the 10 % stands beside it
+const codQuotaNow = H => codLimitNow(H) - (S.lic ? codOver(S.lic, H) : 0);
+// the cod she may land this year beside her vessel quota (kg)
+function codFlex(H){ const l = S.lic; return codCarry(l, H) + codOver(l, H); }
+// how much of the year's landed cod is on the 10 % against the next year, kg, and the Directorate's word the first time some is
+const codOverKg = (l, H, q) => codFlexHas(l) ? Math.max(0, Math.round((q.torsk || 0) - coopDone(l, H, q) - codOwn(l, H) - codCarry(l, H))) : 0;
+function codOverSay(kg, y){ const mx = fmtC(codOver(S.lic, S.t / 60) / 1000, 1);
+  msg('Fiskeridirektoratet', 'Fartøykvoten av torsk er fisket, og du har landet ' + fmtC(kg / 1000, 1) + ' tonn over den. Det er lov med inntil 10 % (' + mx + ' tonn), og det du lander over, trekkes fra kvoten i ' + (y + 1) + '.', 'The vessel quota of cod is fished, and you have landed ' + fmtC(kg / 1000, 1) + ' t over it. Up to 10 % is allowed (' + mx + ' t), and what you land over it is taken off the quota in ' + (y + 1) + '.'); }
+// what has been landed on the cooperation partner's quota this year, kg (q: the vessel's quotaState, q.coopT set by the landing, 08-actions.js).
+// A save from before q.coopT: what is over her own
+const coopHas = (l, H) => l && l.coop && l.coop.y === yearH(H) ? Math.max(0, licQ(l, H).torsk - codOwn(l, H)) : 0;
+const coopDone = (l, H, q) => q.coopT != null ? q.coopT : clamp((q.torsk || 0) - codOwn(l, H) - codCarry(l, H), 0, coopHas(l, H));
+// the part of a landing of cod (codQ, not yet in q) that goes on the partner's quota: after her own and what came over from last year, and
+// no more than is left of the partner's. The rest is her own 10 % against the next year
+function coopPart(l, H, q, codQ){
+  if (!l || !l.coop || l.coop.y !== yearH(H) || l.coop.end) return 0;
+  const done = coopDone(l, H, q), own = Math.max(0, codOwn(l, H) + codCarry(l, H) - ((q.torsk || 0) - done)); return clamp(codQ - own, 0, Math.max(0, coopHas(l, H) - done));
+}
 // ---- the snow crab's regulation year by year, as data (V4 of docs/planer/havsteget-h3-snokrabbe.md, Jonas 06.11.2026: «Gjør det som blir
 // mest riktig, og passer spillet i et fremtidsperspektiv»). Each year's J-message gives the total quota (tac, t), the part set aside for
 // live delivery (live), the research and management quota (fou), the overregulation of the vessel quota (over) and whether unused or
 // overfished vessel quota carries over to the next year (flex, at most that share of the vessel quota). The vessel quotas are worked out of
 // them with the permits (n): the ordinary (tac - live - fou) / n × (1 + over), and the extra quota for live crab live / n. A new year's
-// regulation is one more row here (the one for 2027 comes in December). After the last row the total quota is the stock's (stockYear)
+// regulation is one more row here. After the last row the total quota is the stock's (stockYear)
 // and the rest as the last row.
 //   2026  J-237-2025 §§ 2-4 (read): 12 336 t, 2 460 t for live delivery, 300 t research, «10 % overregulering fra starten av året»
 //         (sak 17/2026): 351 t ordinary and 82 t extra a vessel, which is § 3 and § 4. The 10 % flexibility is on the total quota only.
-//   2027  the total quota is set (16 594 t); the rest is Fiskeridirektoratet's proposal (sak 17/2026, reguleringsmøtet 4.-5.11.2026,
-//         read): no overregulation, 20 % for live delivery (the example: 3 300 t), the flexibility of 10 % on the vessel quota from the
-//         turn of 2027/2028. «Den ordinære fartøykvoten vil utgjøre om lag 430 tonn og tilleggskvoten om lag 110 tonn.»
+//   2027  J-256-2026 (adopted 22.12.2026, read 23.12.2026): 16 594 t, 3 319 t for live delivery and 300 t research (§ 2), «en fartøykvote på
+//         389 tonn» (§ 3) and «en garantert kvote på 111 tonn til levering av levende snøkrabbe» (§ 4), 10 % over and under on the vessel
+//         quota from 2027 to 2028 (§ 3). The 389 t is less than the rest over 30 permits (433 t, the Directorate's proposal and the game's
+//         figure until steg 32a), so the row says it itself (vq, tq). A year after it keeps the same share
 const SNOREG = {
   2026:{tac:12336, live:2460, fou:300, over:0.1, flex:0, n:30, src:'J-237-2025'},
-  2027:{tac:16594, live:3300, fou:300, over:0, flex:0.1, n:30, src:'Fiskeridirektoratet, sak 17/2026 (forslag)'}};
+  2027:{tac:16594, live:3319, fou:300, over:0, flex:0.1, n:30, vq:389, tq:111, src:'J-256-2026'}};
 const SNOREG_LIVE = 0.2;   // the share for live delivery in a year after the last row (sak 17/2026: «videreført med 20 % avsetning»)
 // The vessel's snow crab quota for the year of H (kg round weight): the ordinary vessel quota, what the flexibility carried from last year
 // (S.lic.flex {y, kg}, + unused or - overfished), and how far over it the year's flexibility lets her fish (deducted the year after);
@@ -441,14 +559,16 @@ function snoYear(y){
   const ys = Object.keys(SNOREG).map(Number), y1 = Math.max(...ys), R = SNOREG[clamp(y, Math.min(...ys), y1)] || SNOREG[y1];
   let o = {...R, known:y <= y1};
   if (y > y1){ const tac = stockYear('snokrabbe', y).tac; o = {...SNOREG[y1], tac, live:Math.round(tac * SNOREG_LIVE / 100) * 100, known:false, src:'spillets bestand (etter ' + y1 + ')'}; }
-  o.y = y; o.vq = Math.round((o.tac - o.live - o.fou) / o.n * (1 + o.over)); o.tq = Math.round(o.live / o.n); return o;   // (whole tonnes, as § 3 and § 4 give them: 351 and 82)
+  const L = SNOREG[y1], part = L.vq ? L.vq * L.n / (L.tac - L.live - L.fou) : 1;   // (the share of the rest the last row gave the vessels)
+  o.y = y; if (o.known && R.vq) return o;
+  o.vq = Math.round((o.tac - o.live - o.fou) / o.n * (1 + o.over) * (o.known ? 1 : part)); o.tq = Math.round(o.live / o.n); return o;   // (whole tonnes, as § 3 and § 4 give them: 351 and 82)
 }
 // the mean quota factors a vessel of the group holds (the group's factors in 2026 over its permits)
-const HAVKF = {tral:31785 / 372 / 36, konv:10717 / 118 / 26, rnot:1, krab:1};
+const HAVKF = {tral:87.89 / 35, konv:10717 / 118 / 26, rnot:1, krab:1};
 // the quota price, kr per kg of the vessel quota (V2 B): cod at KPK as for the coast (260 kr/kg in 2026, Hepsøfjord 2025; no source publishes
 // quota prices), the other species in proportion to their first-hand price against cod (Råfisklaget's minimum prices 2026: haddock and
 // saithe about 20 against 42 kr; herring 12 and snow crab 115 kr from the landing notes 2025). Estimates: an average conventional permit
-// (3.49 factors) comes to about 155 MNOK, an average trawl permit (2.37) to about 450 MNOK; the herring and the snow crab are the least
+// (3.49 factors) comes to about 155 MNOK, an average trawl permit (2.51) to about 480 MNOK; the herring and the snow crab are the least
 // certain (a structure quota in the purse seine fleet is said to go for well over 100 MNOK per 100 basistonn)
 // (the 2026 prices: havValue moves them with the coast's index, kpkAt / KPK, KM5)
 const HPK = {torsk:KPK, hyse:Math.round(KPK * 20 / 42), sei:Math.round(KPK * 20 / 42), sild:Math.round(KPK * 12 / 42), snokrabbe:Math.round(KPK * 115 / 42)};
@@ -498,8 +618,7 @@ function kpkAt(H){
 function havLicFor(type){ for (const id in HAVLIC) if (HAVLIC[id].ves.includes(type)) return id; return null; }
 // the factor a group's 2026 figures are scaled by in year y, per species
 function havF(id, sp, y){
-  if (y <= 2026) return 1; const Y = yearQuota(y), ch = Y.chain, R = ch.N - (880 + 7000 + Math.max(3000, 0.009 * ch.N) + 500 + 2543 + 450) - ch.open;
-  const tr = R < 130000 ? 0.28 : R > 330000 ? 0.33 : 0.28 + 0.05 * (R - 130000) / 200000;
+  if (y <= 2026) return 1; const Y = yearQuota(y), R = Y.chain.R, tr = Y.chain.tr;
   if (sp === 'torsk') return id === 'tral' ? R * tr / 32535.29 : R * (1 - tr) * 0.1281 / 10717.12;
   if (sp === 'hyse') return Y.fh; if (sp === 'sei') return Y.fs;
   return HAVF_SP[sp] || 1;
@@ -508,7 +627,7 @@ function havF(id, sp, y){
 // a table, not a test on the name, since a species shares its name with a vessel type (vesseltest)
 const HAVF_SP = {};   // (snow crab: its rows in SNOREG and the stock since H3a, snoYear)
 // a group's quota in tonnes for the year (§ 5 for cod, haddock and saithe; the purse seiners' herring; the snow crab total)
-function havGroup(id, y){ const P = HAVLIC[id], o = {}; for (const sp in P.grp26) o[sp] = Math.round(P.grp26[sp] * havF(id, sp, y)); if (id === 'krab') o.snokrabbe = snoYear(y).tac; return o; }
+function havGroup(id, y){ const P = HAVLIC[id], o = {}; const R = havRow(id, y); for (const sp in P.grp26) o[sp] = R ? Math.round(R.grp[sp] * havScale(id, sp, y, R.y)) : Math.round(P.grp26[sp] * havF(id, sp, y)); if (id === 'krab') o.snokrabbe = snoYear(y).tac; return o; }
 // a permit's vessel quota in kg for the year of H, in the shape licQ gives (haddock and saithe as [maximum, guaranteed], Infinity for
 // no vessel quota), and the ocean species by name; a permit is {id, kf (default 1), extra (structure quota, later)}
 function havQ(l, H){
@@ -517,7 +636,7 @@ function havQ(l, H){
   // (a maximum quota above the guaranteed one, where the regulation has it: the haddock of the trawlers and the ocean-going conventional vessels)
   const mx = sp => P.q26max && P.q26max[sp] != null && !(YQ && YQ[sp] != null) ? Math.round(P.q26max[sp] * havF(l.id, sp, y) * kf * 1000) : kg(sp);
   const o = {torsk:kg('torsk'), hyse:[mx('hyse'), kg('hyse')], sei:[kg('sei'), kg('sei')]};
-  for (const sp in P.q26) if (!(sp in o)) o[sp] = kg(sp); return o;
+  for (const sp in P.q26) if (!(sp in o)) o[sp] = kg(sp); for (const sp of P.ves1 || []) o[sp] = havVes(l, sp, H); return o;
 }
 // what is wrong with taking a permit for an ocean vessel now: blad B (the participation act § 6 as for the closed group) and an NPC owner left
 // in the register; null when it can be taken
@@ -575,8 +694,10 @@ function lbNews(H){
   if (!(BOAT.len >= 28)) return; const y = yearH(H), st = lbStop(y), Q = quotaState(); Q.lbTold = Q.lbTold || 0;
   if (!(Q.lbTold & 1) && H >= st - LBQ.notice * 24 && H < st){ Q.lbTold |= 1; msg('Fiskeridirektoratet', 'Fisket etter brosme for fartøy på 28 m og over stoppes ' + dayStr(st) + ', fordi gruppekvoten er tatt. Etter det er inntil 15 % brosme lov som bifangst. Lange er bare lov som bifangst, inntil 35 %, hele året.', 'The tusk fishery for vessels of 28 m and over stops ' + dayStr(st) + ', as the group quota is taken. After that, up to 15 % tusk is allowed as bycatch. Ling is only allowed as bycatch, up to 35 %, all year.'); }
 }
-// the saithe an ocean permit without gillnet-saithe access may land as bycatch (J-187-2026 § 14: 25 %; 50 % while the gillnet-saithe fishery is open)
+// the saithe a conventional ocean vessel without gillnet-saithe access may land as bycatch (J-187-2026 § 14, J-254-2026 § 14: 25 %; 50 %
+// while the gillnet-saithe fishery is open). The trawlers have a vessel quota of saithe and no bycatch above it
 const HAVBY = {sei:0.25};
+const havSeiBy = l => l && l.id === 'konv' ? HAVBY.sei : 0;
 // ---- Greenland halibut (blåkveite) for vessels under 28 m (J-241-2025, the regulation for 2026; docs/blakveite.md 2-3, 07.10.2026) ----
 // The direct fishery is one period from 25 May 00:00 until Fiskeridirektoratet stops it when the group quota (5 230 t) is reckoned
 // fished, announced 2-3 days before with a time limit for taking up the gear (2026: 30 days, 2025: 97 days; here each year's length is
@@ -589,26 +710,31 @@ function bkSeason(y){ const k = y + ':' + (S.qseed || 0); if (BKC[k]) return BKC
   const o = hOfDoy(y, doyOf(y, BKQ.open[0], BKQ.open[1])), u = h2(y * 13 + (S.qseed || 0) % 977, 8800), days = Math.round(BKQ.days[0] + (BKQ.days[1] - BKQ.days[0]) * u * u);
   return BKC[k] = {open:o, stop:o + days * 24, notice:o + (days - BKQ.notice) * 24, days}; }
 function bkOpen(H){ const s = bkSeason(yearH(H)); return H >= s.open && H < s.stop; }
-// from 2027 the group quota and the maximum quotas follow the total quota (STOCK, against 19 000 t in 2026), to the nearest 100 kg
+// 2027 as adopted (J-224-2026 §§ 4, 6 and 7, read 23.12.2026): 9.3, 10.45 and 11.6 t, 11.6 t for 28 m and over, the group 6 237 t less 400 t of
+// bycatch. After it the group quota and the maximum quotas follow the total quota from there (STOCK), to the nearest 100 kg
+const BK27 = {max:[[14, 9300], [20, 10450], [28, 11600]], over28:11600, group:5837};
 const bkTacF = y => y <= 2026 ? 1 : stockYear('blakveite', y).tac / STOCK.blakveite.tac[2026];
-const bkGroup = y => Math.round(BKQ.group * bkTacF(y));
-const bkMax = (len, y) => { const f = bkTacF(y == null ? yearH(S.t / 60) : y); for (const [l, kg] of BKQ.max) if (len < l) return Math.round(kg * f / 100) * 100; return Math.round(BKQ.over28 * f / 100) * 100; };
-// the direct fishery for this vessel: open (a landing two days after the stop still counts: the gear had to be ashore by then), blad B, under 28 m
-function bkDirect(H, len){ const s = bkSeason(yearH(H)); return H >= s.open && H < s.stop + 48 && bladB() && len < 28; }
+const bkQF = y => y <= 2027 ? 1 : bkTacF(y) / bkTacF(2027);
+const bkGroup = y => Math.round((y <= 2026 ? BKQ : BK27).group * bkQF(y));
+const bkMax = (len, y) => { if (y == null) y = yearH(S.t / 60); const Q = y <= 2026 ? BKQ : BK27, f = kg => y <= 2027 ? kg : Math.round(kg * bkQF(y) / 100) * 100; for (const [l, kg] of Q.max) if (len < l) return f(kg); return f(Q.over28); };
+// the bound boat's: an ocean permit's vessel quota (havVes), else the maximum quota by her length
+const bkMine = H => { const v = havVes(S.lic, 'blakveite', H); return v != null ? v : bkMax(BOAT.len, yearH(H)); };
+// the direct fishery for this vessel: with an ocean permit's vessel quota all year (J-241-2025 § 8), else open (a landing two days after the stop still counts: the gear had to be ashore by then), blad B, under 28 m
+function bkDirect(H, len){ if (havVes(S.lic, 'blakveite', H) != null) return true; const s = bkSeason(yearH(H)); return H >= s.open && H < s.stop + 48 && bladB() && len < 28; }
 // what each vessel has landed this year (kg), and this week's landings for the 7 % rule
 function bkState(H){ const y = yearH(H); if (!S.bkq || S.bkq.y !== y) S.bkq = {y, v:{}, wk:-1, wtot:0, wbk:0}; return S.bkq; }
 const bkUsed = H => bkState(H).v[S.cur] || 0;
 // the Greenland halibut a landing may keep (kg) of bk in the hold, all being the landing's total
 function bkAllow(H, bk, all){
-  const B = bkState(H), room = Math.max(0, bkMax(BOAT.len, yearH(H)) - bkUsed(H)); if (bkDirect(H, BOAT.len)) return Math.min(bk, room);
+  const B = bkState(H), room = Math.max(0, bkMine(H) - bkUsed(H)); if (bkDirect(H, BOAT.len)) return Math.min(bk, room);
   const wk = weekOfH(H), wtot = B.wk === wk ? B.wtot : 0, wbk = B.wk === wk ? B.wbk : 0;
   return Math.min(bk, room, Math.max(0, BKQ.by * (wtot + all) - wbk));
 }
 function bkLanded(H, bk, all){ const B = bkState(H), wk = weekOfH(H); if (B.wk !== wk){ B.wk = wk; B.wtot = 0; B.wbk = 0; } B.wtot += all; B.wbk += bk; B.v[S.cur] = (B.v[S.cur] || 0) + bk; }
 // the announcements: the opening on the day, the stop 3 days before (Kystposten and a message from Fiskeridirektoratet)
 function bkNews(H){
-  const y = yearH(H), s = bkSeason(y), B = bkState(H); B.told = B.told || 0;
-  if (!(B.told & 1) && H >= s.open && H < s.stop){ B.told |= 1; msg('Fiskeridirektoratet', 'Direktefisket etter blåkveite er åpnet for fartøy under 28 m. Maksimalkvoten er ' + fmt(bkMax(BOAT.len, y) / 1000, 1) + ' tonn for din båt. Fisket stoppes når gruppekvoten er tatt.', 'The direct fishery for Greenland halibut is open for vessels under 28 m. The maximum quota is ' + fmt(bkMax(BOAT.len, y) / 1000, 1) + ' tonnes for your boat. It is stopped when the group quota is taken.'); }
+  const y = yearH(H), s = bkSeason(y), B = bkState(H), own = BOAT.len < 28 && havVes(S.lic, 'blakveite', H) == null, mx = fmt(bkMax(BOAT.len, y) / 1000, 1); B.told = B.told || 0;   // (own: the maximum quota is said only to a boat it is for; steg 32a)
+  if (!(B.told & 1) && H >= s.open && H < s.stop){ B.told |= 1; msg('Fiskeridirektoratet', 'Direktefisket etter blåkveite er åpnet for fartøy under 28 m.' + (own ? ' Maksimalkvoten er ' + mx + ' tonn for din båt.' : '') + ' Fisket stoppes når gruppekvoten er tatt.', 'The direct fishery for Greenland halibut is open for vessels under 28 m.' + (own ? ' The maximum quota is ' + mx + ' tonnes for your boat.' : '') + ' It is stopped when the group quota is taken.'); }
   if (!(B.told & 2) && H >= s.notice && H < s.stop){ B.told |= 2; msg('Fiskeridirektoratet', 'Direktefisket etter blåkveite stoppes ' + dayStr(s.stop) + '. Redskapen skal være på land innen da.', 'The direct fishery for Greenland halibut stops ' + dayStr(s.stop) + '. The gear must be ashore by then.'); }
 }
 
@@ -652,6 +778,25 @@ function sorOpenId(){ const y = yearH(S.t / 60); for (const v of S.fleet || []){
 function sorAcc(){ if (S.tripOwner === false) return 'none'; const id = sorOpenId(); return id == null || id === S.cur ? 'open' : 'none'; }
 // the cod aboard that was taken south of 62° N where it is counted (the caps, the free cod, the Skagerrak bycatch): not on the quota
 // north of 62° N. Never more than the cod in the hold
+// The haddock and saithe aboard that were taken south of 62° N (kg, {hyse, sei}): the quotas of J-187-2026 and J-254-2026 are for the north
+// of it, so they are not on them (steg 298: the open group's 30 tonnes of saithe came in 2027). The hold counts them zone by zone beside all
+// the fish and the cod (S.boat.byc: {kg, cod, hyse, sei}, bycPut). A count from before steg 298 (a trip under way at the update) has only kg
+// and cod: there the other fish is reckoned as saithe first and then haddock
+const bycNew = () => ({kg:0, cod:0, hyse:0, sei:0});
+function bycPut(c, sp, kg){ c.kg += kg; if (sp === 'torsk') c.cod += kg; else if ((sp === 'hyse' || sp === 'sei') && c[sp] != null) c[sp] += kg; return c; }
+function sorThs(){ const c = (S.boat && S.boat.byc) || {}, of = sp => (S.hold || []).reduce((a, x) => a + (x.sp === sp ? x.kg : 0), 0); let n = 0, hy = 0, se = 0;
+  for (const k in c){ if (c[k].sei != null){ hy += c[k].hyse || 0; se += c[k].sei; } else n += Math.max(0, (c[k].kg || 0) - (c[k].cod || 0)); }
+  const sei = Math.min(of('sei'), se + n); return {sei, hyse:Math.min(of('hyse'), hy + n - Math.max(0, sei - se))}; }
+// the saithe aboard from south of 62° N that may become bait beside the quota (kg; 10-gear.js baitOwnRoom), and kg of it taken as bait: off the
+// zones' counts, so it is not kept off the quota once more at the landing. Only what the hold knows is saithe; an ocean permit has no such rule
+function sorSei(){ if (S.lic && S.lic.hav) return 0; const c = (S.boat && S.boat.byc) || {}; let n = 0; for (const k in c) n += c[k].sei || 0; return Math.min(n, sorThs().sei); }
+function sorSeiOff(kg){ const c = (S.boat && S.boat.byc) || {}; for (const k in c){ const t = Math.min(kg, c[k].sei || 0); if (t > 0){ c[k].sei -= t; kg -= t; } } }
+// fish lost from the hold after it was counted (a sea over the rail, a fish the crew drops) goes off the count too, or fish from the north
+// would take its place there: f the share that is lost of all aboard, or of sp aboard (torsk, hyse or sei; the others are not told apart)
+function bycLost(f, sp){ const c = (S.boat && S.boat.byc) || {}, ks = !sp ? ['kg', 'cod', 'hyse', 'sei'] : sp === 'torsk' ? ['cod'] : sp === 'hyse' || sp === 'sei' ? [sp] : [];
+  for (const k in c) for (const x of ks) if (c[k][x] > 0){ const t = c[k][x] * f; c[k][x] -= t; if (sp) c[k].kg = Math.max(0, c[k].kg - t); } }
+// the open group's maximum quota of saithe in the year of H, kg (J-254-2026 § 27: 30 t in 2027; none in 2026: Infinity)
+const openSeiMax = H => { const m = yearQuota(yearH(H == null ? S.t / 60 : H)).open.seiMax; return m == null ? Infinity : Math.round(m * 1000); };
 function sorCodAboard(){ const c = (S.boat && S.boat.byc) || {}; let n = 0; for (const k in c) n += c[k].cod || 0;
   return Math.min(n, (S.hold || []).reduce((a, x) => a + (x.sp === 'torsk' ? x.kg : 0), 0)); }
 // what is left of a cap for the vessel, kg round weight: q the year's count (quotaState()), acc her place in the open group (sorAcc())

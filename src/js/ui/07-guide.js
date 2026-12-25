@@ -146,8 +146,10 @@ function panelFish(){
   // (steg 162: before the fish is taken, where a catch here would be taken on purpose over the quota; 03c-heat.js heatTi)
   { const tw = heatTi(); if (tw) h.push('<p class="ti-box tiwarn">' + GL(tw[0], tw[1]) + '</p>'); }
   h.push('<h3>' + t('fishing') + '</h3>');
-  h.push('<div class="kv"><span>' + t('gear') + '</span><span class="' + (b.gear ? 'r0' : 'r2') + '">' + (b.gear ? t('gear_ok') : t('gear_lost')) + '</span></div>');
-  if (b.status === 'fishing' && b.gop){ h.push('<p class="note">' + GL('Redskapsarbeid, se under.', 'Gear work, see below.') + '</p>'); }
+  const tral = !!(VESSELS[b.type] || {}).tral; if (tral) h.push(trwPanel());   // (a trawler: her own start, stop and last haul, ui/03i-trawl.js)
+  else h.push('<div class="kv"><span>' + t('gear') + '</span><span class="' + (b.gear ? 'r0' : 'r2') + '">' + (b.gear ? t('gear_ok') : t('gear_lost')) + '</span></div>');
+  if (tral);
+  else if (b.status === 'fishing' && b.gop){ h.push('<p class="note">' + GL('Redskapsarbeid, se under.', 'Gear work, see below.') + '</p>'); }
   else if (b.status === 'fishing'){
     const L = (no, en) => S.lang === 'no' ? no : en, dk = deckPending() > 0.5;
     h.push('<p>' + t('fish_left', dur((b.fishUntil - S.t) / 60)) + ' <small class="note">' + inReal(b.fishUntil - S.t) + '</small></p><div class="btns"><button class="btn" data-act="stopfish">' + t('stop_fish') + '</button>' +
@@ -345,7 +347,7 @@ function portSlip(){
     const codKg = ls.codKg != null ? ls.codKg : ls.confKg, codKr = ls.codKr != null ? ls.codKr : ls.confKr;
     // one row per species with the reason (spilltest 3, F1); notes from before have only the sum
     const WHY = {kvote:['over kvoten', 'over the quota'], nsjo3:['over 3 tonn i Nordsjøen (15 % bifangst)', 'over 3 tonnes in the North Sea (15 % bycatch)'], skag3:['over 3 tonn med juksa i Skagerrak (5 % bifangst)', 'over 3 tonnes with jig in the Skagerrak (5 % bycatch)'], byc5:['over 5 % bifangst i Skagerrak', 'over 5 % bycatch in the Skagerrak'], byc10:['over bifangstgrensen på 10 %', 'over the 10 % bycatch limit'], byclukket:['over bifangstgrensen etter maksimalkvoten', 'over the bycatch limit after the maximum quota'],
-      bk7:['over 7 % bifangst (direktefisket er stengt)', 'over 7 % bycatch (the direct fishery is closed)'], bkmax:['over maksimalkvoten', 'over the maximum quota']};
+      bk7:['over 7 % bifangst (direktefisket er stengt)', 'over 7 % bycatch (the direct fishery is closed)'], bkmax:['over maksimalkvoten', 'over the maximum quota'], fartkv:['over fartøykvoten', 'over the vessel quota'], utenkv:['båten har ingen kvote', 'the boat has no quota']};
     if (ls.confRows) for (const [sp, k, v, w] of ls.confRows) h.push(row(LN('Inndratt: ', 'Confiscated: ') + spName(sp).toLowerCase() + ' ' + LN(WHY[w][0], WHY[w][1]), fmt(k, 0), '−' + fmt(v, 0)));
     else if (codKg > 0.5) h.push(row(ls.acc === 'none' ? LN('Inndratt over bifangstgrensen', 'Over the bycatch limit, confiscated') : LN('Inndratt over kvote eller bifangstgrense', 'Over quota or bycatch limit, confiscated'), fmt(codKg, 0), '−' + fmt(codKr, 0)));
     // (steg 161) the catch taken on purpose over the quota is confiscated without compensation: a row with its kilos, and the compensation

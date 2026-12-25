@@ -13,6 +13,7 @@ async def main():
     async with async_playwright() as p:
         br = await p.chromium.launch(args=['--disable-gpu-compositing']); errs = []
         pg = await (await br.new_context(viewport={'width': 800, 'height': 1280})).new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
+        await pg.add_init_script("addEventListener('DOMContentLoaded', () => { JUL.off = true; })")   # (the calendar's window, 24.12-1.1 by the real clock, would lie over the game: romjultest.py)
         await boot(pg, JUL)
         await pg.evaluate("() => { if (G3.isActive()) G3.show(false); }")
         for id in ('mVA2', 'mST343', 'finnsnes', 'mF161'):   # south, middle, north, east

@@ -117,7 +117,7 @@
     const row = (name, note, ctl) => '<div class="st-row"><div class="st-l"><b>' + name + '</b>' + (note ? '<small>' + note + '</small>' : '') + '</div>' + ctl + '</div>';
     const custom = g.res !== 1 || g.fps || g.dist !== 1 || g.shadow === false || GFX_OFF.some(([k]) => g.off && g.off[k]);
     const P = gfxPend || Object.assign({}, g.off || {}), dirty = gfxPend && GFX_OFF.some(([k]) => !!P[k] !== !!(g.off || {})[k]);
-    return '<div class="ph-card st-card"><h4>' + L('Kvalitet', 'Quality') + (custom ? ' <span class="st-tag">' + L('Egendefinert', 'Custom') + '</span>' : '') + '</h4>' +
+    return softCard() + '<div class="ph-card st-card"><h4>' + L('Kvalitet', 'Quality') + (custom ? ' <span class="st-tag">' + L('Egendefinert', 'Custom') + '</span>' : '') + '</h4>' +
       row(L('Forhåndsvalg', 'Preset'), L('Auto sikter på 60 bilder i sekundet: under 50 prøver den et lavere nivå, og beholder det bare når det hjelper. Velg et nivå for å låse det.', 'Auto aims at 60 frames a second: under 50 it tries a lower level, and keeps it only when it helps. Choose a level to lock it.') + (now && now.ultra === false ? ' ' + L('Denne enheten kan ikke bruke Ultra.', 'This device cannot use Ultra.') : ''),
         '<div class="st-seg">' + ql.map(([v, l]) => '<button class="' + (q3 === v ? 'on' : '') + '" data-pa="q3d" data-v="' + v + '">' + l + '</button>').join('') + '</div>') +
       row(L('Oppløsning', 'Resolution'), L('Andelen av nivåets piksler. Lavere gir flere bilder i sekundet og et mykere bilde.', 'The share of the level\'s pixels. Lower gives more frames a second and a softer picture.'), seg('res', [[0.5, '50 %'], [0.67, '67 %'], [0.8, '80 %'], [1, '100 %']], g.res)) +
