@@ -1267,7 +1267,7 @@ body.v3d #compass3d{width:min(440px,54vw,calc(100vw - 2 * (var(--hudW,176px) + 2
 .ob.reg .reg-have b{display:block;font-size:15px;line-height:1.2;word-break:break-word} .ob.reg .reg-have span{font-size:11px;color:var(--m-muted,#6b7a84)}
 .ob.reg .reg-warn{font-size:13px;background:rgba(201,162,39,.14);border-left:3px solid var(--m-warn,#c9a227);padding:7px 10px;border-radius:6px}
 .ob.reg .reg-get{margin:8px 0 4px;padding-left:18px;font-size:14px} .ob.reg .reg-get li{margin:3px 0}
-.ob.reg .btns{display:flex;gap:10px;justify-content:flex-end;margin-top:12px} .ob.reg .btns .btn{min-height:44px;padding:0 18px} .ob.reg #regGo{flex:1}
+.ob.reg .btns{display:flex;gap:10px;justify-content:flex-end;margin-top:12px} .ob.reg .btns .btn{min-height:44px;padding:0 18px} .ob.reg .btns .primary{flex:1}
 .ob.reg .note{font-size:12px;color:var(--m-muted,#6b7a84)}
 /* the paint shop (ui/10j-paint.js): the hull colours as swatches big enough for a finger */
 .pnt-pal{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:8px;margin:10px 0 6px}
@@ -2254,7 +2254,7 @@ body.booting #lopPop{visibility:hidden!important}
 #lopPop .lp-box{border-top:5px solid #9B6FD0}
 /* the main action: blue; magenta only where the button buys or accepts (the register, the paid hop, the tow) */
 .btn.primary:not(:disabled){background:var(--a-main);border-color:var(--a-main);box-shadow:none}
-.btn.primary:is(#regGo,#hopGo,[data-act=tow]):not(:disabled){background:var(--a-primary);border-color:var(--a-primary)}
+.btn.primary:is(#regGo,#regIn,#hopGo,[data-act=tow]):not(:disabled){background:var(--a-primary);border-color:var(--a-primary)}
 :is(#modal,#lopPop,#turMeas) .ph-btn.p:not(:disabled){background:var(--a-main);border-color:var(--a-main);box-shadow:none}
 /* the tip: a lighter glass than what it points at (the drawer is dark too), the guide's yellow as its edge, the arrow of the same */
 #tip{background:#223B4A;color:#EEF4F7;box-shadow:none;filter:drop-shadow(0 0 1px rgba(232,201,106,.95)) drop-shadow(0 10px 22px rgba(0,0,0,.5))}

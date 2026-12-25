@@ -37,3 +37,15 @@
 - **TDZ mellom filene:** Funksjoner heises i det felles skriptet, men `let` og `const` finnes først når fila deres har kjørt. `03-map.js` kaller derfor `heatPaint()` bare når `window.heatReady` er satt (av `03c-heat.js`), og ingen fil kaller noe fra en senere fil mens den lastes.
 - **Innstillinger må tåle `undefined`:** `S.settings` får ikke standardverdier nøkkel for nøkkel ved lasting. Nye nøkler leses som «ikke satt», for eksempel `S.settings.echo !== false` for «på».
 - **`chartMode()`** (`07-guide.js`) gir `'fish'` bare når båten du følger har kartplotter. `S.settings.chart` er ønsket ditt og beholdes når du følger en båt uten plotter.
+
+## 4.5 Når nettleseren ikke bruker skjermkortet (25.12.2026)
+
+- **Hva som skjer:** etter en feil i grafikken kan Chrome, Edge og Opera på Windows tegne på prosessoren («Microsoft Basic Render Driver») til de startes på nytt. 14 oppsett på 21 dager, alle Windows: median 3 bilder/s på Ultra og 8 på Lav (`perf`). Tilbakemelding #1804: Ultra var valgt for hånd, og da kan ikke Auto gå ned. Siden kan ikke hente skjermkortet tilbake selv.
+- **Hva spillet gjør** (`softApply` i `ui/11b-watchdog.js`, spurt én gang når spillet er bygget, bare på Windows): bildet tegnes på Lav med høyst 960 × 540 piksler (`SOFTG.px0`), også når spilleren har valgt et høyere nivå. Knappene og tallene er like skarpe.
+- **Bare i minnet:** nivået holdes ved å lese `QUAL.lvl` som 0 på siden, og `S.settings.q3d` røres aldri. Den første utgaven skrev Lav i lagringen og la valget tilbake senere; Codex pekte på at lagringen følger kontoen, så en annen enhet med en eldre utgave av spillet ville blitt stående på Lav. Nå har neste side med skjermkort ingenting å legge tilbake.
+- **Hvorfor pikslene:** målt i SwiftShader på 1920 × 1080 (25.12.2026): Ultra 4,0–4,9 s per bilde, Lav 2,8 s, Lav med 960 × 540 0,9 s. Lav uten trær, dyreliv, skum, bølgedetaljer, strand og solglitter var 2,1 s, så de står på.
+- **Hva spilleren ser:** én beskjed, høyst én gang i døgnet og tre ganger i alt til skjermkortet er tilbake (`soft` i enhetens grafikkvalg, `G3.gfx`), med knapp til Innstillinger → Grafikk, der stegene står øverst (`softCard`). Et nivå spilleren velger der, gjelder til siden lastes på nytt.
+- **Målingen:** hendelsen `soft_gfx` med `on` (1 borte, 0 tilbake) og `was` (nivået som er valgt).
+- **Ingenting huskes om enheten så lenge:** krasjvakten i 3D-motoren (`qmDown`) senker Auto i sju dager etter et krasj eller to heng. Et krasj siden før etterlot, vurderes før nivået holdes, mot det egentlige nivået, og et heng uten skjermkort teller ikke (`QUAL.fix` leses som sann). Codex gjenskapte 25.12.2026 at Auto ellers ble stående på Lav en uke etter at kortet var tilbake.
+- **Hvorfor nivået holdes utenfra** og ikke i `qualSet`: en annen økt (#1021) eide `view3d/00-head.js` da dette ble bygget. Kartet uten 3D er ikke lettet.
+- Testene holder nivået sitt (`#qfix`); `#soft1` slår spørsmålet på. Testen er `without_card` i `tests/gfxtest.py`.

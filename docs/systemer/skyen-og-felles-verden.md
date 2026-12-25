@@ -204,6 +204,15 @@ Jonas: «det er viktig at alle har en delt klokke fordi dette er et online-spill
 - **Malingen som deles** (05.11.2026, Ø6 funn 5, `supabase/migrations/20261105140000_liv_owned.sql`): `pos_put` tar med de betalte delene av `liv` (ripe, totone, vann, stripe, lakk, flagg og rederilogo) bare når kontoen eier designet (`entitlements`, skrevet av `shop_paid`, tatt bort av `shop_refund`). Fargene, registreringsmerket og vimplene deles alltid. Butikken gir aldri noe gratis på spillets egne sider (`shopMode()`, `pubHost()` i `ui/10f-cloud.js`).
 - **Igjen:** en registrert konto kan fortsatt melde falske landinger. Taket er 60 t i åpen gruppe per konto og år (`world_agg_get`) og 10 t åpen og 60 t lukket per landing på topplistene. Det står i `docs/planer/sikkerhet-skyen.md`.
 
+## Et spill fra en konto på en enhet som ikke er logget inn (25.12.2026)
+
+- **Feilen** (tilbakemelding #1804 og en e-post 25.12.2026): nettleserens lagring ble trolig tømt og spillet lest inn igjen med lagringskoden. Uten `dsb_signed` starter enheten som gjest, og kortet ba en spiller med 19 leveringer om å «Registrer meg». Den nye kontoen fikk spillet, men brukernavnet var opptatt av hans egen gamle konto, og plassen på topplista sto igjen der.
+- **Omfanget** (30 dager til 25.12.2026, `reg_ask` med minst fem leveringer): 22 spillere. 17 fant den lille lenken «Logg inn», 4 endte på en ny konto, 1 logget aldri inn.
+- **Rettingen** (`guestOld` og `guestAskOld` i `ui/10f-cloud.js`): en gjest har aldri brukernavn (`S.user` settes bare på en konto) og kommer ikke forbi noen få leveringer. Et gjestespill med brukernavn eller minst ti leveringer får derfor kortet «Logg inn på kontoen din», med «Logg inn» som knapp og ny konto som liten lenke. Kortet kommer også av seg selv én gang per sidelasting (`guestOldStart`). Andre gjester ser kortet som før.
+- **Innloggingen er uendret** (`guestRegister(true)`, `guest_merge`, `cloudSync` med `how: 'never'`): kontoens spill går videre, og spillet på enheten ligger under Tidligere lagringer.
+- **Målingen:** `reg_ask` har `old: 1` for det nye kortet, og `reg_go` har `inn: 1` for innlogging.
+- **Ikke gjort:** to kontoer som alt er blitt to, slås ikke sammen. Testen er punkt 10 i `tests/innloggtest.py`.
+
 ## Kronene og landingene sjekket på serveren (HS5, 10.11.2026; HS5b, 27.11.2026)
 
 Jonas 10.11.2026: «Spillere skal ikke kunne redigere sin egen lagring og gi seg selv så mye haill eller andre varer de selv vil. Det må fikses.» og «Du vet sikkert bedre enn meg hvordan vi forhindrer juksing i spillet. Du har tross alt skrevet koden». Kronene blir i spillet (valg 29 V4 A), fordi økonomien regnes der også når spillet er lukket. Serveren ser når en lagring eller en landing ikke kan være ekte, og hindrer at det skader andre. Planen og tallene: `docs/planer/haill-saldo.md` HS5. Migreringen: `supabase/migrations/20261110160000_cheat_flags.sql` (kjørt av Jonas i SQL Editor 10.11.2026; funksjonene sjekket mot fila etterpå).
