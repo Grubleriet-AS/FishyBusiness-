@@ -808,6 +808,29 @@ async def main():
         check(all(v['status']['tr'] and v['penger']['tr'] and v['status']['cum'] and v['status']['cum'] == v['penger']['cum'] and v['status']['nr'] == 2 and v['status']['tot'] == 2
                   and all(v['penger'][k] for k in ('day', 'titles', 'bars', 'ghosts', 'empty', 'rows', 'tip', 'tid')) for v in ms.values()) and not merr,
               'Penger: inntekt per dag (søyler), samlet, betalende og per betalende, hver med perioden før, med samme sum som Status med og uten «Bare hele dager» og uten ny forespørsel; Status har perioden før stiplet for nye, registreringer og totalene, og Spilletid per dag den grå linja; dager uten kjøp står tomme', dict(ms, err=merr[:1]))
+        # issue #1010 B (25.12.2026): «Hvem inntekten kommer fra» on Penger (admin_payer_spread): the payers, the mean against the median,
+        # the share from the largest, top 5 and top 10 %, the kroner steps and the largest payers, each against the period before; asked
+        # for with the same days and switch as the charts (at least a week, «Bare hele dager»), again when they change and with the
+        # refresh after an error; without the migration it says which to run
+        pw = await br.new_page(viewport={'width': 1100, 'height': 900}); werr = []; pw.on('pageerror', lambda e: werr.append(str(e)))
+        await pw.goto(BASE + 'admin/?demo#penger'); await pw.wait_for_selector('.charts', timeout=20000); await pw.wait_for_timeout(700)
+        card_js = """(() => { const c = [...document.querySelectorAll('.card')].find(x => (x.querySelector('h3') || {}).textContent === 'Hvem inntekten kommer fra'); return c ? c.textContent : ''; })()"""
+        wh = await pw.evaluate("""(() => { const c = %s, C = WH.cur, P = WH.prev;
+          return {key:WHK === '30|1' && WH.days === 30 && WH.whole === true, kpis:['Betalende', 'Snitt per betalende', 'Fra den største', 'Fra topp 5', 'Fra topp 10 %%'].every(t => c.includes(t)),
+            share:c.includes(pct(C.top1 / C.revenue)) && c.includes('før: ' + pct(P.top1 / P.revenue)) && c.includes('median ' + nf(C.median, 0) + ' kr'),
+            steps:WH_STEP.every(t => c.includes(t)), top:c.includes('De største betalende') && c.includes('slettet') && c.includes(WH.top[0].player)}; })()""" % card_js)
+        await pw.click('#hele'); await pw.wait_for_timeout(400)
+        wh['hele'] = await pw.evaluate("WHK === '30|0' && WH.whole === false")
+        await pw.select_option('#days', '1'); await pw.wait_for_selector('nav button'); await pw.wait_for_timeout(500)
+        wh['week'] = await pw.evaluate("WHK === '7|0' && WH.days === 7 && %s.includes('De siste 7 dager')" % card_js)
+        await pw.evaluate("WH = {err:'PGRST202', missing:true}; WHK = whKey(); render()"); await pw.wait_for_timeout(200)
+        wh['missing'] = await pw.evaluate("%s.includes('20261225120000_hvaler.sql')" % card_js)
+        await pw.evaluate("window.__wh = WH = {err:'midlertidig'}; WHK = whKey(); render()"); await pw.wait_for_timeout(200)
+        await pw.evaluate("oppfrisk()"); await pw.wait_for_timeout(900)
+        wh['again'] = await pw.evaluate("WH !== window.__wh && !WH.err && %s.includes('Fra topp 5')" % card_js)
+        await pw.close()
+        check(all(wh.values()) and not werr,
+              'Hvalene: Penger viser betalende, snitt mot median, andelen fra den største, topp 5 og topp 10 %, kronetrinnene og de største betalende mot perioden før; samme dager og «Bare hele dager» som grafene, hentet igjen når de endres og ved oppfriskingen etter en feil; uten migreringen står det hvilken som mangler', dict(wh, err=werr[:1]))
         print('errors:', errs[:3]); await br.close()
 
 
