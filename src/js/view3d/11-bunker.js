@@ -1,34 +1,46 @@
   // ---------- bunker quays: a tank in its bund, the pump with its meter and hose reel, the sign; someone from the boat holds the nozzle ----------
-  const BUNKERS = []; let BUNKN = null;
+  const BUNKERS = []; let BUNKN = null, BKAT = null;
   function buildBunkers(){
-    BUNKERS.length = 0; const nb = NB();
-    const TANK = [0.9, 0.91, 0.9, 0.35], RED = [0.78, 0.12, 0.1, 0.35], CONC = [0.62, 0.62, 0.6, 0.05], DK = [0.14, 0.15, 0.16, 0.3], STEEL = [0.7, 0.72, 0.74, 0.5], POLE = [0.45, 0.47, 0.5, 0.4];
-    for (const pt of PORTS){
-      if (!pt.fuel || !portHere(pt)) continue; const kind = hasBunker(pt.id) ? 'bunker' : 'main', bp = berthPose(pt.id, 'skiff', kind); if (!bp) continue;
-      const f = bp.face, u = [f.ux, f.uz], n = [f.nx, f.nz], at = (a, o) => [f.x + u[0] * a + n[0] * o, f.z + u[1] * a + n[1] * o], depth = f.depth || 6;
-      const pa = clamp(bp.a + 2.4, -f.hl + 1, f.hl - 1), B = {id:pt.id, kind, bp, f, u, n, at, pa, pump:at(pa, -1.5), gy:() => QTOP, spray:0};
-      B.outlet = at(pa, -1.15); B.sign = at(clamp(bp.a - 3.5, -f.hl + 0.5, f.hl - 0.5), -0.9);
-      // a harbour unit has its own pump, hose reel, tank and sign: only the meter and the hose are drawn
-      const U = UNITS[pt.id], M = U && unitModel(U.v);
-      if (M){ const W = q => unitW(U, q[0], q[2]); B.unit = true; B.pump = W(M.A.pump); B.outlet = W(M.A.reel); B.meterAt = W(M.A.meter); B.meterY = M.A.meter[1]; BUNKERS.push(B); continue; }
-      // the pump: cabinet with a red top, the hose reel on its side
-      obox(nb, B.pump, u, n, 0.8, 0.55, QTOP, 1.55, TANK); obox(nb, B.pump, u, n, 0.86, 0.6, QTOP + 1.55, 0.14, RED);
-      const rc = at(pa + 0.62, -1.5); nb.tube([[rc[0] - u[0] * 0.12, QTOP + 0.9, rc[1] - u[1] * 0.12], [rc[0] + u[0] * 0.12, QTOP + 0.9, rc[1] + u[1] * 0.12]], 0.36, DK, 14);
-      nb.disc([rc[0] + u[0] * 0.13, QTOP + 0.9, rc[1] + u[1] * 0.13], [u[0], 0, u[1]], 0.38, STEEL, 14); nb.disc([rc[0] - u[0] * 0.13, QTOP + 0.9, rc[1] - u[1] * 0.13], [-u[0], 0, -u[1]], 0.38, STEEL, 14);
-      // the tank lies along the quay on two saddles inside a low concrete bund
-      const tc = at(pa, -Math.min(depth - 2.2, 6.2)), T = (a, y) => [tc[0] + u[0] * a, y, tc[1] + u[1] * a], ty = QTOP + 1.45;
-      nb.tube([T(-2.3, ty), T(2.3, ty)], 1.05, TANK, 18); nb.disc(T(2.3, ty), [u[0], 0, u[1]], 1.05, TANK, 18); nb.disc(T(-2.3, ty), [-u[0], 0, -u[1]], 1.05, TANK, 18);
-      nb.tube([T(-0.6, ty), T(0.6, ty)], 1.07, RED, 18);
-      for (const a of [-1.5, 1.5]) obox(nb, [tc[0] + u[0] * a, tc[1] + u[1] * a], u, n, 0.3, 1.6, QTOP, 0.55, DK);
-      for (const [a, o, l, w] of [[0, 1.6, 6.2, 0.2], [0, -1.6, 6.2, 0.2], [3.1, 0, 0.2, 3.4], [-3.1, 0, 0.2, 3.4]]) obox(nb, [tc[0] + u[0] * a + n[0] * o, tc[1] + u[1] * a + n[1] * o], u, n, l, w, QTOP, 0.45, CONC);
-      const vent = T(1.8, ty + 1.0); nb.tube([[vent[0], ty + 0.9, vent[2]], [vent[0], ty + 1.7, vent[2]]], 0.05, STEEL, 6);
-      // sign post
-      nb.tube([[B.sign[0], QTOP, B.sign[1]], [B.sign[0], QTOP + 3.1, B.sign[1]]], 0.07, POLE, 6);
-      BUNKERS.push(B);
-    }
+    BUNKERS.length = 0; BKAT = null; const nb = NB();
+    for (const pt of PORTS) if (portHere(pt)) addBunker(pt, nb);
     BUNKN = nb.mesh(mapMid());
   }
-  function nearestBunker(eye){ let best = null, bd = 600; for (const B of BUNKERS){ const d = Math.hypot(B.pump[0] - eye[0], B.pump[1] - eye[2]); if (d < bd){ bd = d; best = B; } } return best; }
+  // one harbour's; nb: the mesh the parts go in, null for a harbour found after the start, whose unit has its own
+  function addBunker(pt, nb){
+    const TANK = [0.9, 0.91, 0.9, 0.35], RED = [0.78, 0.12, 0.1, 0.35], CONC = [0.62, 0.62, 0.6, 0.05], DK = [0.14, 0.15, 0.16, 0.3], STEEL = [0.7, 0.72, 0.74, 0.5], POLE = [0.45, 0.47, 0.5, 0.4];
+    if (!pt.fuel) return; const kind = hasBunker(pt.id) ? 'bunker' : 'main', bp = berthPose(pt.id, 'skiff', kind); if (!bp) return;
+    const f = bp.face, u = [f.ux, f.uz], n = [f.nx, f.nz], at = (a, o) => [f.x + u[0] * a + n[0] * o, f.z + u[1] * a + n[1] * o], depth = f.depth || 6;
+    const pa = clamp(bp.a + 2.4, -f.hl + 1, f.hl - 1), B = {id:pt.id, kind, bp, f, u, n, at, pa, pump:at(pa, -1.5), gy:() => QTOP, spray:0};
+    B.outlet = at(pa, -1.15); B.sign = at(clamp(bp.a - 3.5, -f.hl + 0.5, f.hl - 0.5), -0.9);
+    // a harbour unit has its own pump, hose reel, tank and sign: only the meter and the hose are drawn
+    const U = UNITS[pt.id], M = U && unitModel(U.v);
+    if (M){ const W = q => unitW(U, q[0], q[2]); B.unit = true; B.pump = W(M.A.pump); B.outlet = W(M.A.reel); B.meterAt = W(M.A.meter); B.meterY = M.A.meter[1]; BUNKERS.push(B); return; }
+    if (!nb) return;
+    // the pump: cabinet with a red top, the hose reel on its side
+    obox(nb, B.pump, u, n, 0.8, 0.55, QTOP, 1.55, TANK); obox(nb, B.pump, u, n, 0.86, 0.6, QTOP + 1.55, 0.14, RED);
+    const rc = at(pa + 0.62, -1.5); nb.tube([[rc[0] - u[0] * 0.12, QTOP + 0.9, rc[1] - u[1] * 0.12], [rc[0] + u[0] * 0.12, QTOP + 0.9, rc[1] + u[1] * 0.12]], 0.36, DK, 14);
+    nb.disc([rc[0] + u[0] * 0.13, QTOP + 0.9, rc[1] + u[1] * 0.13], [u[0], 0, u[1]], 0.38, STEEL, 14); nb.disc([rc[0] - u[0] * 0.13, QTOP + 0.9, rc[1] - u[1] * 0.13], [-u[0], 0, -u[1]], 0.38, STEEL, 14);
+    // the tank lies along the quay on two saddles inside a low concrete bund
+    const tc = at(pa, -Math.min(depth - 2.2, 6.2)), T = (a, y) => [tc[0] + u[0] * a, y, tc[1] + u[1] * a], ty = QTOP + 1.45;
+    nb.tube([T(-2.3, ty), T(2.3, ty)], 1.05, TANK, 18); nb.disc(T(2.3, ty), [u[0], 0, u[1]], 1.05, TANK, 18); nb.disc(T(-2.3, ty), [-u[0], 0, -u[1]], 1.05, TANK, 18);
+    nb.tube([T(-0.6, ty), T(0.6, ty)], 1.07, RED, 18);
+    for (const a of [-1.5, 1.5]) obox(nb, [tc[0] + u[0] * a, tc[1] + u[1] * a], u, n, 0.3, 1.6, QTOP, 0.55, DK);
+    for (const [a, o, l, w] of [[0, 1.6, 6.2, 0.2], [0, -1.6, 6.2, 0.2], [3.1, 0, 0.2, 3.4], [-3.1, 0, 0.2, 3.4]]) obox(nb, [tc[0] + u[0] * a + n[0] * o, tc[1] + u[1] * a + n[1] * o], u, n, l, w, QTOP, 0.45, CONC);
+    const vent = T(1.8, ty + 1.0); nb.tube([[vent[0], ty + 0.9, vent[2]], [vent[0], ty + 1.7, vent[2]]], 0.05, STEEL, 6);
+    // sign post
+    nb.tube([[B.sign[0], QTOP, B.sign[1]], [B.sign[0], QTOP + 3.1, B.sign[1]]], 0.07, POLE, 6);
+    BUNKERS.push(B);
+  }
+  // The bunker quays within 40 km are found at the 3D view's start, the one of a harbour further off when she is moored there: before
+  // 24.12.2026 the hose, the figures on the pump and whoever holds the nozzle were missing in it until the page was loaded again. The
+  // meters and signs drawn for the ones far behind are given back
+  function bunkerHere(){
+    const id = S.boat.port || null; if (id === BKAT) return; BKAT = id; if (!id || BUNKERS.some(B => B.id === id)) return;
+    const n = BUNKERS.length, pt = portById(id); if (pt) addBunker(pt, null);
+    if (BUNKERS.length === n) return; const N = BUNKERS[n];
+    for (const B of BUNKERS) if (B.meter && Math.hypot(B.pump[0] - N.pump[0], B.pump[1] - N.pump[1]) > 5000){ for (const t of [B.meter.tex, B.signT]) gl.deleteTexture(t); for (const q of [B.meter.q, B.signQ]){ gl.deleteBuffer(q.pb); gl.deleteBuffer(q.ub); } B.meter = null; }
+  }
+  function nearestBunker(eye){ bunkerHere(); let best = null, bd = 600; for (const B of BUNKERS){ const d = Math.hypot(B.pump[0] - eye[0], B.pump[1] - eye[2]); if (d < bd){ bd = d; best = B; } } return best; }
   function drawBunker(B, eye, VP, T, BMrel){
     nSetup(VP);
     const b = S.boat, f = b.fueling, here = f && b.status === 'port' && b.port === B.id && berthKind(b) === B.kind && BMrel, gt = S.t + currentFrac();

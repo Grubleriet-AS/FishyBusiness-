@@ -8,7 +8,7 @@ all the same. Without 3D. Pictures artsbater_<type>_<format>.png and artsbater_k
 Prints OK or FEIL. Seen red with the lock still on, 23.12.2026."""
 import asyncio, json, os
 from playwright.async_api import async_playwright
-from _env import boot, OUT
+from _env import boot, HAV, OUT
 
 ok = lambda c: 'OK  ' if c else 'FEIL'
 PRIS = {'teinekat': 590000, 'juksebat': 2400000, 'garnsjark': 1650000}
@@ -54,7 +54,7 @@ async def main():
             pg = await br.new_page(viewport={'width': w, 'height': h}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); await boot(pg)
             await pg.evaluate("bootDataLate()"); await pg.wait_for_function("MODELS.done", timeout=120000)
             r = await pg.evaluate("ks => ({ute:Object.keys(VESSELS).filter(k => glbWaits(k)), bytes:ks.filter(k => DATAB.has('glb-' + k)), failed:MODELS.failed})", list(PRIS))
-            print(ok(sorted(r['ute']) == sorted([*PRIS, *KOMMER]) and not r['bytes'] and not r['failed']), f, 'every model is in but the three and the two Danish seiners, which nobody has asked for', json.dumps(r))
+            print(ok(sorted(r['ute']) == sorted([*PRIS, *KOMMER, *HAV]) and not r['bytes'] and not r['failed']), f, 'every model is in but the three, the two Danish seiners and the ocean fleet, which nobody has asked for', json.dumps(r))
             r = await pg.evaluate(TIDLIG, 'garnsjark')
             print(ok(r['ute'] and r['for'] == 'uten garnplass' and not r['forSoner'] and r['garn'] != r['for'] and r['garn'][2] > 3 and r['crew'] and r['soner'] and r['kart'] != r['forKart']), f, 'what is asked about her while her model is on its way is not kept: her net bin, her deck and her paint zones are the model\'s', json.dumps(r))
             r = await pg.evaluate("async ks => { await Promise.all([glbWant(ks[0]), glbWant(ks[0]), glbWant(ks[1])]); glbAsk(ks[2]); glbAsk(ks[2]); for (let i = 0; i < 400 && glbWaits(ks[2]); i++) await new Promise(r => setTimeout(r, 50)); return ks.map(k => [k, glbWaits(k), glbHas(k)]); }", list(PRIS))

@@ -210,7 +210,7 @@ export default function (t){
   const folk = (n, garn = 3) => Array.from({length:n}, () => { const c = t.K.genCrew(); Object.assign(c, {off:false, bi:false, morale:60, fatigue:0, traits:[]}); Object.assign(c.attr, {erf:3, styrke:3, sjo:3}); Object.assign(c.gear, {juksa:3, garn, line:3, teiner:3}); return c; });
   // your boat of a type on the ground at p, ready to cast
   const klar = (type, n, tt, p = HAV) => { t.K.set('S', newState()); const s = G('S'), b = s.boat; s.t = tt; s.lang = 'no'; s.tut = 0; s.energy = 100; b.type = type; applyVessel(); b.port = null; b.status = 'idle'; b.pos = {...p}; b.heading = 0.4; b.anch = null; s.crew = folk(n); s.hold = []; s.stock = STOCK.slice(); s.sets = []; s.plan = null; s.marks = s.marks || []; return s; };
-  if (!('fmt' in globalThis)) globalThis.fmt = (x, d) => (+x || 0).toFixed(d).replace('.', ',');   // (the UI's, ui/02-format-state.js)
+  globalThis.fmt = (x, d) => (+x || 0).toFixed(d).replace('.', ',');   // (the UI's, ui/02-format-state.js; its own always: plandogn, plantrott and planagnbehov leave String there, and «0,5» was then «0.5», red or green by which files ran before)
   t.K.set('mapSimAt', () => false); t.K.set('windAt', () => 5);   // (a calm day: the sea asks the chart)
   const min = s => { s.t++; snvMinute(s.t / 60, 5, 0.5); };
   const kjor = (s, max = 2000, each) => { let n = 0; while (s.boat.kast && n < max){ min(s); n++; if (each) each(s.boat.kast, n); } return n; };

@@ -1,5 +1,7 @@
 # Snøkrabbefartøyet: byggingen (H3d1, 07.11.2026)
 
+> **Modellen er bygget på nytt 24.12.2026** (`havflaaten-grunnlag.md`). Det som står her om formen og delene, er forrige utgave; kildene, valgene og arbeidsmåten gjelder fortsatt.
+
 Hvordan `tools/boats/krabbe50.py` er bygd, del for del, og hvor spillet bruker den. Grunnlaget (kildene, valgene, avvikslista og
 selvvurderingen) står i `snokrabbe-grunnlag.md`; redskapet og fangsten i `docs/systemer/redskap.md` 5.70. Arbeidsmåten er pilotens
 (`sulebas-bygging.md`), koden etter `kyst15.py` (`check()` først, `Mesh`, `pchip`, hullene med boolsk kutt) og `al45.py` (luka og kranen

@@ -1,7 +1,7 @@
 // ===== looks: how the people of the game look (Jonas 10.10.2026: character customisation, and the crew in the same clothes so nobody looks alike) =====
 // A look is a small object of numbers and names, not a model: {b body 'm'|'f', s skin tone, hs hair style, hc hair colour, bd beard, ht hat,
 // hk hat colour (null: as the hat comes), tp jacket, tk jacket colour, lg trousers colour, sh shoes, sc shoe colour}. The parts are in the
-// worker GLB (tools/harbour/arbeider.py and garderobe.py) and are painted by zone (vessel3d.js wkPart): 1 jacket, 3 trousers, 4 skin, 5 hair
+// people's GLB (src/data/folk2.b64, tools/harbour/kropp_bygg.py) and are painted by zone (vessel3d.js figPart): 1 jacket, 3 trousers, 4 skin, 5 hair
 // and beard, 6 hat, 7 shoes. The clothes are a coastal life's: oilskins, wool and fleece, caps and rain hats, boots and deck shoes.
 // The player's look is S.look. A crew member's is c.look, drawn from the id once (lookFromSeed) and then kept, so the same person always
 // looks the same, also after a save; no two in the fleet look alike (lookUnique).
@@ -39,7 +39,7 @@ function lookClean(l){
     sh:has(LOOK_SHOE, l.sh, d.sh), sc:lookClampI(l.sc, LOOK_COL.length, d.sc)};
 }
 const lookKey = l => [l.b, l.s, l.hs, l.hc, l.bd, l.ht, l.hk == null ? '-' : l.hk, l.tp, l.tk, l.lg, l.sh, l.sc].join('.');
-// the paint and the part names of a look: what vessel3d.js wkPart and view3d.js wkMeshes take. The hair goes in its _h version under a hat (nothing
+// the paint and the part names of a look: what vessel3d.js figPart and figParts take. The hair goes in its _h version under a hat (nothing
 // on top of the head: tools/harbour/garderobe.py, checked against every hat), and under a rain hat the hairstyles with a bun or a tail on the
 // back are a plain medium cut (the brim comes down over them)
 const LOOK_KITS = {};
@@ -54,14 +54,14 @@ function lookKit(l){
     torso:f ? top[4] : top[3], hat:hat[3], hairP:hair, beard:l.bd === 'none' ? null : 'b_' + l.bd, shoe:shoe[3], look:l};
 }
 
-// Christmas's red hat (steg 296; core/05c-air.js julaLook, the part name LOOK_NISSE), made for each of the two models of the people the
-// first time it is worn (view3d/12-skiff.js julaHatt), and put among that model's parts: a white fur brim where the knitted cap (beanie) has its fold, and over the cap a red cone that leans back and falls to the
-// right, with a white bobble. In that model's own cap's frame: O the middle of its rim, tilted back [cos, sin], k the cap's height against the old one's
-// (the new head is lower over the rim). BOTH models: the players have the new one, a local build and its tests the old (FOLK2; tests/unit/luer.test.mjs)
-const NISSEHAT = {worker:{O:[0, 0.165, 0.012], t:[0.94, 0.34], k:1}, folk2:{O:[0, 0.1, -0.022], t:[0.978, 0.208], k:0.88}};
-function nisseHat(file){
-  const G = glbLoad(file); if (!G) return null; if (G.parts.hat_nisse) return G.parts.hat_nisse;
-  const {O, t:[ct, st], k:kh} = NISSEHAT[file], p = [], n = [], c = [], RED = [0.7, 0.045, 0.05, 0.08], FUR = [0.93, 0.92, 0.88, 0.05];
+// Christmas's red hat (steg 296; core/05c-air.js julaLook, the part name LOOK_NISSE), made the first time it is worn
+// (view3d/12-skiff.js julaHatt), and put among the people's parts: a white fur brim where the knitted cap (beanie) has its fold, and over the cap a red cone that leans back and falls to the
+// right, with a white bobble. In the cap's
+// frame, from the head's joint: O the middle of its rim, tilted back t [cos, sin], and k its height (the head is low over the rim). tests/unit/luer.test.mjs
+const NISSEHAT = {O:[0, 0.1, -0.022], t:[0.978, 0.208], k:0.88};
+function nisseHat(){
+  const G = glbLoad('worker'); if (!G) return null; if (G.parts.hat_nisse) return G.parts.hat_nisse;
+  const {O, t:[ct, st], k:kh} = NISSEHAT, p = [], n = [], c = [], RED = [0.7, 0.045, 0.05, 0.08], FUR = [0.93, 0.92, 0.88, 0.05];
   const at = (x, h, f) => [O[0] + x, O[1] + ct * h + st * f, O[2] + st * h - ct * f];   // (h up out of the rim, f forward: the face is to -z)
   // a tube of rings [centre, points]: each corner's normal is out from its ring's centre, with t of the way along
   const skin = (R, k) => { for (let i = 1; i < R.length; i++){ const [ca, A, na] = R[i - 1], [cb, B, nb] = R[i], m = A.length; for (let j = 0; j < m; j++){ const q = (j + 1) % m; for (const [P, C, N, w] of [[A, ca, na, j], [A, ca, na, q], [B, cb, nb, q], [A, ca, na, j], [B, cb, nb, q], [B, cb, nb, j]]){

@@ -24,7 +24,6 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.pat
 sys.path.insert(0, os.path.join(ROOT, 'tools', 'boats')); sys.path.insert(0, HERE)
 import bpy, bmesh, mathutils
 from bpyutil import *
-import arbeider as WK
 
 OUT = os.path.join(HERE, 'out')
 X0, X1, Y0, Y1, H = -6.0, 6.0, 0.0, 8.0, 2.9      # the room
@@ -48,7 +47,6 @@ rr = random.Random(7)
 
 
 def colours():
-    WK.colours()
     C['floor'] = [mat('floor%d' % i, (0.36 * k, 0.25 * k, 0.15 * k), 0.25) for i, k in enumerate((0.86, 0.93, 1.0, 1.07, 1.14))]
     C['gap'] = mat('floor_gap', (0.06, 0.04, 0.03), 0.1)
     C['wain'] = [mat('wainscot%d' % i, (0.22 * k, 0.13 * k, 0.07 * k), 0.35) for i, k in enumerate((0.9, 1.0, 1.1))]
@@ -560,8 +558,7 @@ def wheel():
 # Since 03.12.2026 the people are not baked into the room: the game draws them as Folk 2 figures in the pub's own canvas
 # (ui/09b-pub.js, docs/planer/puben-2.md P1), and their places go to it in the anchors ('folk'). What stays in the bake is the soft dark
 # patch each casts on the floor, the stool, the bench and the bar, so the figures do not float: a few boxes the size of a body at each
-# place, seen by the shadow rays only (not by the camera, nor by the bounced light). The bodies from arbeider.py are no longer built
-# (they had changed since the last bake: the bartender's head came out broken).
+# place, seen by the shadow rays only (not by the camera, nor by the bounced light). No bodies are built here.
 # Each: who, x, y (pub.py's frame), h (turns it; 0 = facing +y), the seat's height (None: standing), the feet's height, the hands
 # {side: (x right, y forward, z up from the floor) in the figure's own frame}, the hat. The same places and hands as the baked figures had,
 # except: the second regular's right hand held nothing up at 1.38 m; the regulars' right hands and the third at the crew's table's left

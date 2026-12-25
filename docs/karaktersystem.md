@@ -4,8 +4,8 @@ Status 10.10.2026: fase 1 til 4 er bygget (utseendekoden, garderoben i Blender, 
 
 Som bygget:
 - `core/09i-look.js`: utseendet, katalogen, paletter, `lookKit` (delenes navn og farger), `lookFromSeed` (mannskap og folk på kaia ut fra id, alder og kjønn), `lookOf` (lagres på personen, forskjellig fra de andre om bord og i flåten).
-- `tools/harbour/garderobe.py` og `arbeider.py`: delene i Blender (frisyrer med en `_h`-utgave under hatt, skjegg, hatter, jakker for begge kropper, sko). `garderobe_bilder.py` lager kontrollbilder og måler det som skal måles: ingen flater som krysser mellom hår og hatt, at alle deler henger i hodet, og at ingenting dekker øynene.
-- `vessel3d.js` (`wkPart`, `figureVB`) og `view3d.js` (`lookMesh`, `refreshPeople`, `personMesh`): figurene tegnes etter utseende.
+- `tools/harbour/kropp_bygg.py` (med `kropp.py`, `kropp_plagg.py`, `kropp_hode.py`): kroppen med skjelett og alle delene i Blender (frisyrer med en `_h`-utgave under hatt, skjegg, hatter, jakker for begge kropper, sko) til `src/data/folk2.b64`. `kropp_bilder.py` lager kontrollbildene og måler kryssinger og strekk. Fram til 25.12.2026 fantes også de første figurene (løse deler, `worker.b64`, laget av `arbeider.py` og `garderobe.py`); de er slettet på Jonas' ord: «Jeg vil at du sletter de gamle for godt».
+- `vessel3d.js` (`figPart`, `figMesh`, `figBake`) og 3D-visningen (`lookMesh`, `figOf`, `drawFig`, `refreshPeople`, `personMesh`): figurene tegnes etter utseende.
 - `ui/10g-wardrobe.js`: Garderoben, et eget skjermbilde med dreibar forhåndsvisning. Åpnes fra telefonen.
 - Test: `looktest.py`.
 
@@ -20,7 +20,7 @@ Som bygget:
 - Spilleren kan endre utseende på figuren sin: hatter, luer, hår, jakker, bukser, sko.
 - Alle plagg kan også brukes av mannskapet, slik at ingen mannskap ser like ut. I dag ser alle ut som i en oransje fangedrakt.
 
-## Slik er det i dag
+## Slik var det da planen ble skrevet (10.10.2026)
 - Én kropp i én GLB (`src/data/worker.b64`, 241 KB, laget av `tools/harbour/arbeider.py`) i deler: torso (eller genser), hode, hatt, overarm, underarm, lår, legg, støvel, hånd.
 - Fargen er maling i to soner (1 jakke, 3 bukser). `WKIT` i `vessel3d.js` har tre kits: `hw` (havnearbeider), `skipper`, `crew`. Alt mannskap bruker `crew`, derfor lik oransje dress, lik lue, samme hår, samme hud.
 - Figurene tegnes ledd for ledd (`drawWorker`, `figureVB` i `view3d.js`). Delene bygges én gang per kit og bufres (`WKPC`, `wkMeshes`).
@@ -50,7 +50,7 @@ Som bygget:
 - Valg for Jonas: skal spilleren også kunne kle mannskapet selv fra sin egen garderobe?
 
 ## Redigeringen (UI)
-- En Garderobe-app eller et speil i naustet og i rorbua, med en dreibar 3D-figur i forhåndsvisning (gjenbruker `figureVB`).
+- En Garderobe-app eller et speil i naustet og i rorbua, med en dreibar 3D-figur i forhåndsvisning (bygd med den samme skinnede figuren som på dekk).
 - Plassvelger (hår, hatt, jakke, bukser, sko), plaggliste og fargepalett. Berøring, stående og liggende, med skjermbilde av begge før den meldes ferdig.
 - Åpningen: et enkelt valg av kropp, hudtone og hår ved registreringen. Nye ting starter aldri på null: spilleren får et gratis grunnutvalg (endowed progress).
 

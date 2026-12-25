@@ -1,4 +1,4 @@
-// ===== the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turns, without WebGL =====
+// ===== the people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turns, without WebGL =====
 // src/data/folk2.b64 (tools/harbour/kropp_bygg.py; the format in docs/systemer/folk-om-bord.md 5.33b) has one body for the man and one
 // for the woman, each skinned to the same 58 bones. Every bone rests without rotation (the world's axes), so a bone's matrix is
 // T(joint posed) · R · T(-joint rest), with R the turns of the bone and of all its parents. This file is the game's side of
@@ -179,7 +179,7 @@ function figHandRest(ex, sex, side){
   if ((sd === 'R') !== (x[2] > 0)) x = figScl(x, -1);
   return figCols(x, figCrs(z, x), z);
 }
-// where a grip holds, in that frame (m from the wrist): what the 3D view's hand specs take (the old file's extras.hands)
+// where a grip holds, in that frame (m from the wrist): what the 3D view's hand specs take
 function figGripAt(ex, sex, grip, side){
   const G = ((ex.grips || {})[sex === 'f' ? 'f' : 'm'] || {}), g = G[grip] || G.relax, sd = side === 'L' ? 'L' : 'R', H = figT3(figHandRest(ex, sex, sd));
   return {at:figV3(H, g[sd].at), ax:figV3(H, g[sd].ax)};
@@ -301,9 +301,10 @@ function figGrip(ex, sex, grip, L, side){
 }
 // skinned points on the processor (what the shader does): p (n * 3) and n (n * 3, or null) in the rest pose, j (n * 4 bone indices),
 // w (n * 4 weights as bytes, 255 = all), M from figPose. Returns {p, n} as Float32Array. For the figures built once into a boat's
-// mesh (FB7) and for the tests.
-function figSkin(p, nor, j, w, M){
-  const n = p.length / 3, P = new Float32Array(n * 3), N = nor ? new Float32Array(n * 3) : null;
+// mesh (FB7), for a device that bends them on the processor (view3d/12-skiff.js figBend: out is the last call's arrays, used again) and for
+// the tests.
+function figSkin(p, nor, j, w, M, out){
+  const n = p.length / 3, P = out ? out.p : new Float32Array(n * 3), N = nor ? out ? out.n : new Float32Array(n * 3) : null;
   for (let i = 0; i < n; i++){
     const x = p[i * 3], y = p[i * 3 + 1], z = p[i * 3 + 2]; let ox = 0, oy = 0, oz = 0, nx = 0, ny = 0, nz = 0;
     for (let k = 0; k < 4; k++){

@@ -1,4 +1,4 @@
-"""The file of the new people, src/data/folk2.b64 (FB5, steg 122): the writer (kropp_bygg.py) and a reader without Blender (the check
+"""The file of the people, src/data/folk2.b64 (FB5, steg 122): the writer (kropp_bygg.py) and a reader without Blender (the check
 in kropp_bilder.py reads the file as the game will, FB6). The format is described in docs/systemer/folk-om-bord.md 5.33b.
 
 A GLB (glTF 2.0) in the game's frame (x to the person's right, y up, z back: the person faces -z), in metres, the ground at y = 0:
@@ -8,8 +8,8 @@ A GLB (glTF 2.0) in the game's frame (x to the person's right, y up, z back: the
   - skinned parts (the skin, the jackets, the sleeves, the trouser legs, the boots and shoes, the vests): POSITION float32 in the
     rest pose, NORMAL int8, COLOR_0 uint8 (rgb with the baked shade, a = gloss), _PAINT uint8 (zone, shade), JOINTS_0 uint8 x 4,
     WEIGHTS_0 uint8 x 4 normalised. The node carries 'skin'.
-  - rigid parts (the hair, the beards, the hats): as in worker.b64 (POSITION int16 with the node's translation and scale,
-    KHR_mesh_quantization), the node a child of the head's node. The nodes carry the man's rest pose: for the woman the skeleton
+  - rigid parts (the hair, the beards, the hats): POSITION int16 with the node's translation and scale,
+    KHR_mesh_quantization, the node a child of the head's node. The nodes carry the man's rest pose: for the woman the skeleton
     is built from extras.rest.f, and the head parts are placed from rest.f.head (the two skulls differ by millimetres seen from
     their own joints: 3.5 mm in the median, 10.7 mm at most, measured by the control 13.11.2026).
   - a few parts are pieces of another part's vertices (the same accessors with a range of the indices): 'head' and 'handbare' of
@@ -60,7 +60,7 @@ class Writer:
         self.meshes.append({'name': name, 'primitives': [{'attributes': at, 'indices': ai, 'material': 0}]})
         self.nodes.append({'name': name, 'mesh': len(self.meshes) - 1, 'skin': skin}); return len(self.nodes) - 1, (at, vi, big)
     def rigid(self, name, A, rot=None):
-        """A: pos in the bone's own frame (game axes, from the joint; a hand: its own frame), quantised as worker.b64"""
+        """A: pos in the bone's own frame (game axes, from the joint; a hand: its own frame), quantised"""
         P = np.array(A['pos'], float); n = len(P); at, ai, vi, big = self.common(A)
         lo, hi = P.min(0), P.max(0); c = (lo + hi) / 2; h = np.maximum(1e-6, (hi - lo) / 2)
         q = np.clip(np.round((P - c) / h * 32767), -32767, 32767).astype(np.int16); q = np.concatenate([q, np.zeros((n, 1), np.int16)], 1)

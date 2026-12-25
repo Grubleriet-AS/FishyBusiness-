@@ -66,6 +66,18 @@ const G3 = (() => {
     else if (fps > 45){ PXS.good += dt; PXS.bad = 0; if (PXS.good > 10 && QUAL.pxK < 1){ QUAL.pxK = Math.min(1, QUAL.pxK / 0.75); PXS.good = 0; } }
     else PXS.bad = PXS.good = 0;
   }
+  // Then your boat's model: a big ship's near version is 150,000-223,000 triangles (the ocean fleet, 24.12.2026) and is drawn however low the
+  // level is as long as she fills the picture. Where the pixels were not what held Low back, or are down at the floor, and the frame rate is
+  // still under 26 for 5 s, she wears her middle version (lodm, at most 40,000) close up too, as others see her. A trial like the pixels':
+  // not 8 % faster within 6 s, and the near one is back and is not tried again for this boat. A boat with no middle version is light enough.
+  // want: she would be drawn near now, and has a middle version (19-wildlife-npc.js ownTier)
+  const OMID = {on:false, no:false, tryAt:0, fps0:0, bad:0, want:false, t:''};
+  function midTick(dt, fps, now){
+    if (QUAL.lvl !== 0 || QUAL.fix || !fps || !OMID.want || SHOW){ if (OMID.tryAt) OMID.on = false; OMID.bad = 0; OMID.tryAt = 0; return; }   // (a trial cut short is not judged; in the showroom it is not her that is drawn)
+    if (OMID.tryAt){ if (now - OMID.tryAt < 6000) return; if (fps < OMID.fps0 * 1.08){ OMID.on = false; OMID.no = true; } OMID.tryAt = 0; OMID.bad = 0; return; }
+    if (OMID.on || OMID.no || PXS.tryAt || !(PXS.no || QUAL.pxK <= QUAL.pxMin) || fps >= 26){ OMID.bad = 0; return; }
+    OMID.bad += dt; if (OMID.bad > 5){ OMID.on = true; OMID.fps0 = fps; OMID.tryAt = now; OMID.bad = 0; }
+  }
   let UINT = false;
   function qualSet(){ const v = S.settings.q3d || 'auto'; if (QUAL.fix) QUAL.lvl = 2; else if (v !== 'auto') QUAL.lvl = v === 'ultra' && !UINT && gl ? 2 : {low:0, mid:1, high:2, ultra:3}[v]; return v; }
   // one frame's step of the automatic quality (dt s, fps the frame rate); returns the level
@@ -140,7 +152,7 @@ const G3 = (() => {
   function qualTick(dt, fps, now){
     if (PGFX.fps && fps >= PGFX.fps * 0.85) fps = 60;   // (frames held back by the player's cap are not a slow device)
     if (!QM.chk){ QM.chk = true; qmCrashCheck(); }
-    pxTick(dt, fps, now);
+    pxTick(dt, fps, now); midTick(dt, fps, now);
     const set = qualSet(); if (set !== AQ.set){ AQ.set = set; AQ.tr = null; AQ.bad = AQ.good = AQ.sf = 0; }   // (any change of the setting, however it was made, starts the counting over)
     if (set !== 'auto' || QUAL.fix || !fps){ AQ.tr = null; return QUAL.lvl; }
     if (QUAL.lvl > QM.cap) QUAL.lvl = QM.cap;

@@ -87,7 +87,7 @@ function crewSim(src){
       // it was 0.78, so the crew stood 12 cm inside the outer tubs on either side, «folk gjennom stampene» in line_settfull and riggfull)
       // (steg 125f: with the deck crew's account of the tubs, a box for each place of the layer that has a tub in it now, so the one
       // who carries can step in where the inner tubs have been taken and reach the outer ones)
-      if (g.tubs > 0 && K.stamps && LEMMER.on && TUBL.T.length){ const per = stampPer(); for (const j of new Set(TUBL.T.filter(q => q.at === 'slot').map(q => q.i % per))){ const p = tubSlot(j); box(p[0], p[2], 0.5, 0.5, K.stamps.ry || 0); } }
+      if (g.tubs > 0 && K.stamps && TUBL.T.length){ const per = stampPer(); for (const j of new Set(TUBL.T.filter(q => q.at === 'slot').map(q => q.i % per))){ const p = tubSlot(j); box(p[0], p[2], 0.5, 0.5, K.stamps.ry || 0); } }
       else if (g.tubs > 0 && K.stamps){ const rows = Math.ceil(Math.min(stampPer(), g.tubs) / 2), ry = K.stamps.ry || 0, c = Math.cos(ry), sn = Math.sin(ry), lx = 0.26, lz = (rows - 1) * 0.25;
         box(K.stamps.at[0] + lx * c + lz * sn, K.stamps.at[2] - lx * sn + lz * c, 1.02, rows * 0.5 + 0.02, ry); }
       // (OB3: every net tub that stands there, the tub the line is set from at the stern, the setter's magazine and the pot stacks)
@@ -96,11 +96,11 @@ function crewSim(src){
       if (g.set === 'line'){ const T = setTub(); if (T) out.push([T[0], T[2], 0.31, 0.31, 0, 0.06, 1]); }
       // (steg 125f: the tubs that stand at the other work spots and in the nest, STAMPER; close, by design, as the one at the stern)
       // (each at the spots of the work it stands for, q.wk: one left by the stern as the haul begins stands there until it is carried)
-      if (TUBL.T.length && !G.hand && LEMMER.on){ const P = tubSpots(), T0 = g.set === 'line' ? setTub() : null;
+      if (TUBL.T.length && !G.hand){ const P = tubSpots(), T0 = g.set === 'line' ? setTub() : null;
         for (const q of TUBL.T){ const wk = q.wk || TUBL.Wk, W = P[wk === 'haul' ? 'haul' : 'set']; if (q.at === 'work' && W[q.i] && !(TUBC.mag && wk !== 'haul') && !(T0 && Math.hypot(W[q.i][0] - T0[0], W[q.i][2] - T0[2]) < 0.05)) out.push([W[q.i][0], W[q.i][2], 0.31, 0.31, 0, 0.06, 1]); }
         if (TUBL.T.some(q => q.at === 'nest')) out.push([P.nest[0], P.nest[2], 0.31, 0.31, 0, 0.06, 1]); }
       // (and the stools the bait stands on at the baiting seats: nobody stands in one; the one sat on is the sitter's place, stools)
-      if (LEMMER.on && !G.hand) for (const q of stools()) out.push([q.b[0], q.b[2], 0.2, 0.2, 0, 0.06, 1]);
+      if (!G.hand) for (const q of stools()) out.push([q.b[0], q.b[2], 0.2, 0.2, 0, 0.06, 1]);
       if (K.setter && magOn()){ const P = K.setter, a = P[3] || 0; box(P[0] - Math.sin(a) * 0.99, P[2] - Math.cos(a) * 0.99, 0.6, 1.06, a); }
       if (K.pots && K.pots.at) for (const q of K.pots.at.slice(0, g.pots)) box(q[0], q[2], 1.3, 1.3, q[3] || 0);
       const kg = typeof cargoKg === 'function' ? Math.min(cargoKg(), BOAT.deckCargo || 0) : 0, nc = kg > 0 && K.cargo ? Math.min(K.cargo.length, Math.ceil(kg / 250)) : 0;
@@ -254,7 +254,7 @@ function crewSim(src){
     for (const nm of ['sloy', 'is', 'door', 'ror']){ const q = ST.PT && ST.PT[nm]; if (q && q.k != null && ST.M0.ok(q.k)){ const p = ST.M0.at(q.k); out.push([p[0], p[2], nm === 'door' ? 0.95 : 0.6]); } }
     for (let i = 0; i < stampPer(); i++){ const s = tubSlot(i); out.push([s[0], s[2], 0.5]); }
     const Hh = G.hatch && (Array.isArray(G.hatch) ? G.hatch : G.hatch.at); if (Hh){ const hs = G.hatchSize || [1, 1]; out.push([Hh[0], Hh[2], Math.hypot(hs[0], hs[1]) / 2 + 0.25]); }
-    if (LEMMER.on) for (const q of stools()) out.push([q.p[0], q.p[2], 0.48], [q.b[0], q.b[2], 0.48]);   // (the stools by the tubs)
+    for (const q of stools()) out.push([q.p[0], q.p[2], 0.48], [q.b[0], q.b[2], 0.48]);   // (the stools by the tubs)
     return out; }
   // the nearest floor to [tx, tz] within rMax on the deck at y where a tub's foot is whole, clear of avoid and 0.52 m from the others
   // (and, with comps, a place to stand by it on one of those parts of the deck: the one who carries has a way there on deck)
@@ -306,7 +306,7 @@ function crewSim(src){
   // (comp: only on that part of the deck, deckComp: the one where the carrier is)
   function tubStand(p, y, id, comp){ const M = ST.M, C = comp != null ? deckComp(M) : null; let best = null, bv = 1e9;
     for (let k = 0; k < M.nx * M.nz; k++){ if (!M.ok(k) || (C && C[k] !== comp)) continue; const q = M.at(k); if (Math.abs(q[1] - y) > 0.35) continue; const dd = Math.hypot(q[0] - p[0], q[2] - p[2]); if (dd < TUB.REACH[0] || dd > TUB.REACH[1] || !free(k, id)) continue;
-      if (LEMMER.on && stools().some(o => Math.hypot(o.p[0] - q[0], o.p[2] - q[2]) < 0.3 || Math.hypot(o.b[0] - q[0], o.b[2] - q[2]) < 0.3)) continue;   // (not in a stool)
+      if (stools().some(o => Math.hypot(o.p[0] - q[0], o.p[2] - q[2]) < 0.3 || Math.hypot(o.b[0] - q[0], o.b[2] - q[2]) < 0.3)) continue;   // (not in a stool)
       const v = Math.abs(dd - TUB.REACH[2]) + (kitAt(k) ? 0.5 : 0); if (v < bv){ bv = v; best = {k, h:face(q[0], q[2], p[0], p[2])}; } }
     return best; }
   // who carries now (see above): one on deck at his work, with no errand of his own
@@ -329,7 +329,7 @@ function crewSim(src){
     const key = g ? g.op + ':' + (g.sid || '') + ':' + g.n + ':' + g.a.x.toFixed(5) + ',' + g.a.y.toFixed(5) : '';
     return {full:bt + sum('strip'), coil:n - bt + sum('egn'), empty:Math.max(0, out), op:g ? {key, kind:g.op, n:g.n, done:g.done, prog:g.prog} : null}; }
   function tubWork(t){
-    if (src || !S.pgear || !ST.G || ST.G.hand || !LEMMER.on) return; const tg = tubCount(), b = S.boat, rig = typeof rigOf === 'function' ? rigOf() : b.rig;
+    if (src || !S.pgear || !ST.G || ST.G.hand) return; const tg = tubCount(), b = S.boat, rig = typeof rigOf === 'function' ? rigOf() : b.rig;
     // (out at sea rigged for line with baited tubs aboard and nothing hauled waiting by the hauler: a tub stands ready at the stern, STAMPER.want)
     TUBL.stage = !tg.op && rig === 'line' && b.status !== 'port' && !b.port && tg.full > 0 && !TUBL.T.some(q => q.at === 'work' && (q.wk || TUBL.Wk) === 'haul');
     const kind = tg.op ? tg.op.kind : TUBL.stage ? 'set' : TUBL.Wk || 'set';
@@ -363,7 +363,7 @@ function crewSim(src){
     const q = STAMPER.by(TUBL, u.id); STAMPER.put(TUBL, t); if (q) q.ry = a.h; a.sub = null; a.path = null; }
   // for the view: every tub with where its foot is (boat frame), what it holds, how it is turned, and the one being carried, with
   // the carrier, the part of the errand and its share; the tub the line runs from or into, and whether the hauler stands for it
-  function lineTubs(){ if (!ready() || src || !ST.G || ST.G.hand || !TUBL.T.length || !LEMMER.on) return null; if (TUBC.lt && TUBC.ltT === ST.clk && TUBC.ltN === TUBL.n.carried + TUBL.n.snap * 1e4) return TUBC.lt;   // (once a tick: the view asks several times a frame)
+  function lineTubs(){ if (!ready() || src || !ST.G || ST.G.hand || !TUBL.T.length) return null; if (TUBC.lt && TUBC.ltT === ST.clk && TUBC.ltN === TUBL.n.carried + TUBL.n.snap * 1e4) return TUBC.lt;   // (once a tick: the view asks several times a frame)
     TUBC.ltT = ST.clk; TUBC.ltN = TUBL.n.carried + TUBL.n.snap * 1e4; return (TUBC.lt = lineTubs0()); }
   function lineTubs0(){ const o = tubCount().op, j = TUBL.job, kind = TUBL.Wk || 'set';
     const T = TUBL.T.map(q => ({id:q.id, k:q.k, at:q.at, i:q.i, f:STAMPER.fillOf(TUBL, q, o), p:q.at === 'hand' ? null : tubPos(q.at, q.i, kind, q.wk), ry:q.ry != null ? q.ry : (q.id * 2.39996) % 6.2832}));
@@ -403,10 +403,11 @@ function crewSim(src){
         if (gs){ const T0 = new Map(TAKEN); TAKEN.clear();
           if (!own(setPlace(gs, '-'))){ const MW = ST.M, KW = ST.KB; ST.M = MT; ST.KB = KT; if (!own(setPlace(gs, '-'))){ ST.M = MW; ST.KB = KW; } }
           for (const [k, v] of T0) TAKEN.set(k, v); } } }
-    // (steg 125f: the stools the crew sit on, standing on deck: the ways go round a free one where there is room, and are not pulled
-    // straight over it; the one who sits on it walks onto its cell)
-    if (LEMMER.on && !src && !(ST.G || {}).hand){ const M = ST.M, AV = new Uint8Array(M.nx * M.nz), KS = stools(); for (let k = 0; k < M.nx * M.nz; k++){ if (!M.ok(k)) continue; const q = M.at(k); if (KS.some(o => Math.hypot(o.p[0] - q[0], o.p[2] - q[2]) < HOLDT.krakk.half + 0.08)) AV[k] = 1; } M.avoid = AV; }
     ST.KC = null;   // (the cells with gear in a body there, kitAt, worked out again for this map)
+    // (steg 125f: the stools the crew sit on, standing on deck: the ways go round a free one where there is room, and are not pulled
+    // straight over it; the one who sits on it walks onto its cell. 25.12.2026: the same for a cell where the body would be in the gear,
+    // open where the padding is the tight one: on the 21 m boat with all her nets a man cut the corner of a net tub, crewclip kitHits)
+    if (!src && !(ST.G || {}).hand){ const M = ST.M, AV = new Uint8Array(M.nx * M.nz), KS = stools(); for (let k = 0; k < M.nx * M.nz; k++){ if (!M.ok(k)) continue; const q = M.at(k); if (KS.some(o => Math.hypot(o.p[0] - q[0], o.p[2] - q[2]) < HOLDT.krakk.half + 0.08) || kitAt(k)) AV[k] = 1; } M.avoid = AV; }
     for (const a of A) a.path = null;   // (the ways are found again over the new map)
   }
 
@@ -469,7 +470,7 @@ function crewSim(src){
       // (a step back from a close rail, so the hand at his side is inside it)
       // (FB2: and a little further back where the raised arm's elbow would be in a high bulwark or what stands on it)
       const h = l.h || hq, rl = railAt(l.k, h); let off = null, hits = 99;
-      for (const need of LEMMER.on ? [0.4, 0.5, 0.6] : [0.4]){ const st = rl && rl[0] < need ? need - rl[0] : 0, o2 = st ? [-Math.sin(h) * st, Math.cos(h) * st] : null, n = poseHits('signal', l.k, h, null, o2) + poseHits('look', l.k, h, null, o2); if (n < hits){ hits = n; off = o2; } if (!n) break; }
+      for (const need of [0.4, 0.5, 0.6]){ const st = rl && rl[0] < need ? need - rl[0] : 0, o2 = st ? [-Math.sin(h) * st, Math.cos(h) * st] : null, n = poseHits('signal', l.k, h, null, o2) + poseHits('look', l.k, h, null, o2); if (n < hits){ hits = n; off = o2; } if (!n) break; }
       const v = Math.abs(dz - 2.2) + dy * 3 + (livePart(l.k) ? 0 : 4) + hits * 2; if (v < bv){ bv = v; best = {k:l.k, h, off, task:'signal', dyn:'luke'}; } }
     return best; }
   // the ice box on deck (the model's place, else by the packer's place as the view stands it: view3d/09-landing-deck.js iceBoxAt)
@@ -503,7 +504,7 @@ function crewSim(src){
   function washAt(){ const PT = ST.PT, q = [PT.sloy, PT.is, PT.haling].find(q => q && q.k != null && ST.M0.ok(q.k)); return q ? ST.M0.at(q.k) : null; }
   function washPlace(id, role){
     const T = washAt(); if (!T) return null; const M = ST.M, tk = role === 'kost' ? 'sweep' : 'hose', key = ST.type + '|' + tk + '|' + (ST.kitSig || ''); let C = WASHC.get(key);
-    if (!C){ C = []; const N = M.nx * M.nz, lo = tk === 'hose' ? 1.2 : 0.8, hi = tk === 'hose' ? 2.6 : 2.2, want = tk === 'hose' ? 1.6 : 1.1;
+    if (!C){ C = []; const N = M.nx * M.nz, lo = tk === 'hose' ? 1.2 : 0.8, hi = tk === 'hose' ? 2.6 : 3.2, want = tk === 'hose' ? 1.6 : 1.1;
       for (let k = 0; k < N; k++){ if (!M.ok(k) || !livePart(k)) continue; const q = M.at(k); if (Math.abs(q[1] - T[1]) > 0.2) continue; const d = Math.hypot(q[0] - T[0], q[2] - T[2]); if (d < lo || d > hi) continue;
         const h = face(q[0], q[2], T[0], T[2]); if (poseHits(tk, k, h) || (tk === 'hose' && (poseHits(tk, k, h + WASH_SW) || poseHits(tk, k, h - WASH_SW)))) continue;
         C.push([Math.abs(d - want), k, h]); }
@@ -545,8 +546,7 @@ function crewSim(src){
     const a0 = [PT.ror, PT.door].find(q => q && q.k != null && ST.M0.ok(q.k)), an = a0 ? ST.M0.at(a0.k) : [0, 0, 0], dd = l => { const q = M.at(l.k); return Math.hypot(q[0] - an[0], q[2] - an[2]); };
     L.sort((a, b) => dd(a) - dd(b));
     // (steg 125f: seated on a free stool by the line tubs; the upturned tub at the rail is gone, Jonas 15.11.2026)
-    { const s = LEMMER.on ? freeStool(id) : null; if (s && !poseHits('sitmat', s.k, s.h) && !poseHits('sitkaffe', s.k, s.h)) return {k:s.k, h:s.h, rail:null, off:null, task:'sitmat', dyn:'mat', mat:2, stool:s.i}; }
-    if (!LEMMER.on) for (const q of L){ const f = fitPlace('sit', q, true); if (!poseHits('sitmat', q.k, f.h, f.rail, f.off) && !poseHits('sitkaffe', q.k, f.h, f.rail, f.off)) return {k:q.k, h:f.h, rail:f.rail, off:f.off, task:'sitmat', dyn:'mat', mat:2}; }
+    { const s = freeStool(id); if (s && !poseHits('sitmat', s.k, s.h) && !poseHits('sitkaffe', s.k, s.h)) return {k:s.k, h:s.h, rail:null, off:null, task:'sitmat', dyn:'mat', mat:2, stool:s.i}; }
     for (const way of [true, false]) for (const q of L){ const f = fitPlace('lunch', q, way); if (!poseHits('lunch', q.k, f.h, f.rail, f.off) && !poseHits('coffee', q.k, f.h, f.rail, f.off)) return {k:q.k, h:f.h, rail:f.rail, off:f.off, task:'lunch', dyn:'mat', mat:1}; }
     return null; }
   // the cold: where his break has him standing, beating his arms and rubbing his hands, when that is clear of everything there
@@ -580,13 +580,13 @@ function crewSim(src){
       haul:[[HP[0] - sg * 0.55, HP[2] + 0.2, sg * Math.PI / 2, 'haul'], [HP[0] - sg * 0.55, HP[2] - 0.55, sg * Math.PI / 2, 'haul']],
       pick:[HP[0] - sg * 0.62, HP[2] + 0.95, sg * Math.PI * 0.62, 'pick'], pot:[HP[0] - sg * 1.0, HP[2] + 0.9, sg * Math.PI * 0.5, 'tend'],
       bleed:[bl[0], bl[1], face(bl[0], bl[1], drop[0], drop[1]), 'bleedst']};
-    // (the new people, FB7, Jonas 13.11.2026 «Sørg for at objekter ikke kan clippe inn i menneskene»: the packer's place is the
+    // (FB7, Jonas 13.11.2026 «Sørg for at objekter ikke kan clippe inn i menneskene»: the packer's place is the
     // model's own, and on five of the eight boats it was 16 to 40 cm from where the bleeder was put and 30 to 43 cm from where the
     // fish is let fall, so the bleeder stood inside the packer and the gaff swung the fish into him. The fish is let fall the
     // nearest to the old spot that is BLEED.drop clear of the packer, his box and the gutter; the bleeder stands at the cell
     // BLEED.from of it, on the hauler's deck, that is nearest BLEED.best from the fish and the old place, and clear of every other place of work by its own
     // room (BLEED.room); where the deck has no such cell, the one with the most room)
-    if (LEMMER.on && ST.PT){ const M = ST.M, B = BLEED, pt = n => { const c = ST.PT[n]; return c && c.k != null && ST.M0.ok(c.k) ? [ST.M0.at(c.k)[0], ST.M0.at(c.k)[2], c.h || 0] : null; };
+    if (ST.PT){ const M = ST.M, B = BLEED, pt = n => { const c = ST.PT[n]; return c && c.k != null && ST.M0.ok(c.k) ? [ST.M0.at(c.k)[0], ST.M0.at(c.k)[2], c.h || 0] : null; };
       // (the table and the ice under a shelter deck or below: nobody stands at those places on this deck, goalOf «below»)
       const wy = W ? W.table[1] : d.y, sq = ST.PT.sloy, under = wy != null && sq && sq.k != null && M.ok(sq.k) && Math.abs(M.at(sq.k)[1] - wy) > 0.5;
       let ICE = null; const I = under || (W && W.nopack) ? null : pt('is'), Sl = under ? null : pt('sloy'), h0 = PL.haul[0], OB = [[h0[0], h0[1], B.room.haul], [PL.haul[1][0], PL.haul[1][1], B.room.haul2], [PL.pick[0], PL.pick[1], B.room.pick], [PL.pot[0], PL.pot[1], B.room.pick]], two = (((VESSELS[ST.type] || {}).stations || {}).hauler || 1) > 1, NEAR = [[PL.haul[1][0], PL.haul[1][1], B.drop2, two]];   /* (NEAR: [x, z, m clear, a person whose place it is]; the second hauler where the boat has two hauling) */
@@ -800,7 +800,7 @@ function crewSim(src){
     // (setting, OB3: one at the stern paying the gear out, the next handing it to him; nobody at the hauler, wherever it stands)
     if (st === 'haling' && (p.role === 'sett' || p.role === 'lang')){ const kind = !src && S.boat.gop ? S.boat.gop.kind : 'line', id = p.c ? 'c' + p.c.id : 'me';
       const q = p.role === 'sett' ? setPlace(kind, id) : langPlace(kind, id); return q || idleGoal(p, ctx, 'look'); }
-    if ((st === 'haling' || st === 'blogg') && ST.G.hauler && PT.haling){ const dy = ST.G.hauler[1] - ST.M0.at(PT.haling.k)[1]; if (dy < -0.3 || dy > 1.7) return IN; }
+    if ((st === 'haling' || st === 'blogg') && ST.G.hauler && PT.haling){ const dy = ST.G.hauler[1] - ST.M0.at(PT.haling.k)[1]; if (dy < -0.3 || (dy > 1.7 && dy < 4)) return IN; }   // (25.12.2026: from 4 m it is no deck between them but a net block hung over the deck, the 38 m seiner's: the crew stand under it)
     if (!ctx.port && st === 'is' && Wk && Wk.nopack) return IN;   // (steg 125d: no place for the packer on this deck: the hold is iced below)
     if (st === 'blogg' && Wk && Wk.solo) return deckAt(PT.sloy, n, 'gut') || idleGoal(p, ctx, 'look');   // (steg 125d: the hauler bleeds himself on this deck; the one the game has bleeding guts at the table, beside the gutter there is one)
     if (st === 'sloy') return deckAt(PT.sloy, n, 'gut') || idleGoal(p, ctx, 'look');
@@ -813,7 +813,7 @@ function crewSim(src){
     if (st === 'fiske'){ const q = jigSpot(n); return q || idleGoal(p, ctx, 'lean'); }
     if (st === 'stell' && p.jw && (p.jw.kind === 'pr' || p.jw.kind === 'jg')){ const q = at(PL.pot, 1.4); return q || idleGoal(p, ctx, 'look'); }   // (the pots and the jig sets are seen to by the hauler's side)
     // (steg 125f: on the stool at his tub, the bait on the other one by his knee, where the seat has its stools; HOLDT.krakk)
-    if (st === 'egn' || st === 'strip' || st === 'stell'){ const id = p.c ? 'c' + p.c.id : 'me', mine = o => !A.some(a => a.id !== id && a.goal && a.goal.stool === o.i), KL = LEMMER.on ? stools() : [], K = KL[n] && mine(KL[n]) ? KL[n] : KL.find(mine) || null, q = K && ST.M.ok(K.k) ? {k:K.k, h:K.h, task:null, stool:K.i, tub:K.tub} : at(PL.tubAt(n), 1.2); if (q){ q.task = st === 'stell' ? 'egn' : st; if (q.tub == null) q.tub = n; } return q || idleGoal(p, ctx, 'look'); }
+    if (st === 'egn' || st === 'strip' || st === 'stell'){ const id = p.c ? 'c' + p.c.id : 'me', mine = o => !A.some(a => a.id !== id && a.goal && a.goal.stool === o.i), KL = stools(), K = KL[n] && mine(KL[n]) ? KL[n] : KL.find(mine) || null, q = K && ST.M.ok(K.k) ? {k:K.k, h:K.h, task:null, stool:K.i, tub:K.tub} : at(PL.tubAt(n), 1.2); if (q){ q.task = st === 'stell' ? 'egn' : st; if (q.tub == null) q.tub = n; } return q || idleGoal(p, ctx, 'look'); }
     if (st === 'mend'){ const q = PL.mend[n % Math.max(1, PL.mend.length)], g = q ? at(q, 1.0) : null; if (g) g.task = 'mend'; return g || idleGoal(p, ctx, 'look'); }
     if (st === 'last'){ const q = at(PL.cargo, 1.6); if (q && p.role === 'hekt'){ q.task = 'unhook'; q.dyn = 'kai'; } return q || idleGoal(p, ctx, 'look'); }
     if (st === 'kokk') return PT.door ? {k:PT.door.k, h:PT.door.h || 0, task:null, inside:'in'} : null;
@@ -841,61 +841,7 @@ function crewSim(src){
     RAIL.set(key, out); return out; }
   // each pose as its limbs and what it holds, segments in the person's own frame [forward, up, right] from the feet, as drawWorker draws
   // it (at the furthest reach of its movement): rail is [ahead, height] of the rail's top (facing it), the hands on it 4 cm over
-  function poseSegs(k, rail){ return LEMMER.on ? poseSegsIk(k, rail) : poseSegs0(k, rail); }
-  // (as before FB2: each limb one line from the root to the hand or the foot; used while the solver is off, LEMMER.on)
-  function poseSegs0(k, rail){
-    const R = rail || [0.42, 1.0], d = R[0] + 0.02, top = R[1] + 0.04;
-    const legs = [[[0, 0.92, 0.11], [0, 0.1, 0.12]], [[0, 0.92, -0.11], [0, 0.1, -0.12]]], torso = [[[0, 0.95, 0], [0, 1.45, 0]], [[0.12, 1.0, 0], [0.12, 1.38, 0]], [[-0.12, 1.0, 0], [-0.12, 1.38, 0]], [[0, 1.42, 0.21], [0, 1.42, -0.21]]];
-    const head = [[[0, 1.5, 0], [0, 1.8, 0]], [[0.13, 1.64, 0], [-0.13, 1.64, 0]]], arms = (r, l) => [[[0.02, 1.42, 0.21], r], [[0.02, 1.42, -0.21], l]], std = (r, l, ...more) => legs.concat(torso, head, arms(r, l), more);
-    switch (k){
-      case 'lean': return std([d, top, 0.2], [d, top, -0.2]);
-      case 'coffee': return std([0.18, 1.5, 0.04], [0.05, 0.85, -0.25], [[0.12, 0.0, -0.32], [0.12, 0.32, -0.32]]);
-      case 'back': return [[[0.05, 0.92, 0.11], [0.3, 0.08, -0.05]], [[0.05, 0.92, -0.11], [0.2, 0.08, -0.13]], [[0.05, 0.95, 0], [-0.07, 1.45, 0]], [[-0.17, 1.0, 0], [-0.19, 1.38, 0]], [[-0.07, 1.5, 0], [-0.1, 1.8, 0]],
-        [[0.02, 1.42, 0.21], [0.17, 1.18, -0.07]], [[0.02, 1.42, -0.21], [0.17, 1.16, 0.07]]];
-      case 'sit': return [[[-0.04, 0.5, 0.12], [0.38, 0.52, 0.15]], [[0.38, 0.52, 0.15], [0.44, 0.08, 0.17]], [[-0.04, 0.5, -0.12], [0.38, 0.52, -0.15]], [[0.38, 0.52, -0.15], [0.44, 0.08, -0.17]], [[0, 0.55, 0], [0.1, 1.05, 0]],
-        [[0.15, 1.08, 0], [0.22, 1.36, 0]], [[0.06, 1.0, 0.2], [0.36, 0.7, 0.05]], [[0.06, 1.0, -0.2], [0.36, 0.7, -0.05]], [[-0.31, 0.2, 0], [0.19, 0.2, 0]], [[-0.06, 0.2, 0.25], [-0.06, 0.2, -0.25]], [[-0.06, 0.02, 0], [-0.06, 0.45, 0]]];
-      case 'chat': return std([0.34, 1.3, 0.2], [0.04, 0.92, -0.22]);
-      case 'knife': return std([0.45, 1.2, 0.13], [0.3, 1.02, -0.06], [[0.3, 1.02, -0.06], [0.42, 1.3, 0.03]]);
-      case 'lunch': return std([0.13, 1.5, 0.03], [0.3, 1.03, -0.1], [[0.3, 1.03, -0.2], [0.3, 1.03, 0.0]]);
-      case 'phone': return std([0.26, 1.13, 0.035], [0.26, 1.12, -0.035]);
-      case 'binoc': return std([0.15, 1.56, 0.07], [0.15, 1.56, -0.07], [[0.15, 1.57, 0], [0.3, 1.57, 0]]);
-      case 'seasick': return legs.concat([[[0.03, 0.95, 0], [0.44, 1.42, 0]], [[0.5, 1.5, 0], [0.62, 1.66, 0]], [[0.44, 1.42, 0.21], [d, top, 0.24]], [[0.44, 1.42, -0.21], [d, top, -0.24]]]);
-      case 'gear': return legs.concat([[[0.03, 0.92, 0], [0.26, 1.4, 0]], [[0.3, 1.48, 0], [0.34, 1.74, 0]], [[0.26, 1.4, 0.21], [0.45, 0.72, 0.15]], [[0.26, 1.4, -0.21], [0.45, 0.72, -0.15]]]);
-      case 'smoke': return std([0.24, 1.52, 0.17], [d, top, -0.2]);
-      case 'snus': return std([0.26, 1.47, 0.02], [0.26, 1.1, -0.04], [[0.02, 1.42, 0.21], [d, top, 0.2]], [[0.02, 1.42, -0.21], [d, top, -0.2]]);
-      case 'sweep': return std([0.25, 1.0, 0.1], [0.35, 0.8, -0.05], [[0.25, 1.0, 0.1], [0.8, 0.12, 0]], [[0.8, 0.06, 0.42], [0.8, 0.06, -0.42]]);
-      case 'hose': return std([0.45, 1.15, 0.12], [0.3, 1.1, -0.1], [[0.12, 0.02, 0.62], [0.12, 0.46, 0.62]], [[0.12, 0.3, 0.5], [0.45, 1.15, 0.12]]);
-      // the work at its places (the stations' own places from the models; tested, not chosen)
-      // (at the rail, rail is its top as at a break: the jig hauled up over it, the hauler's lever and the line just over it; at the gutting
-      // table rail[1] is the table's top, the hands working on it)
-      case 'jig': return rail ? std([d, top + 0.4, 0.16], [d - 0.04, top + 0.01, -0.16]) : std([0.34, 1.3, 0.16], [0.3, 0.9, -0.16]);
-      case 'haul': return rail ? std([d + 0.06, top + 0.1, 0.2], [d + 0.1, top + 0.24, -0.06]) : std([0.42, 1.08, 0.2], [0.52, 1.22, -0.06]);
-      case 'bleedst': return std([0.3, 0.92, 0.2], [0.28, 0.95, -0.18]);
-      case 'pick': return rail ? std([d + 0.04, top + 0.03, 0.14], [d + 0.04, top + 0.03, -0.14]) : std([0.48, 0.92, 0.16], [0.48, 0.92, -0.16]);
-      case 'tend': return std([0.48, 0.92, 0.16], [0.48, 0.92, -0.16]);
-      // (setting: the hands on the gear just inside the rail, paying it out over it; rail is [ahead, height] of where it goes over)
-      case 'sett': return rail ? std([R[0] + 0.1, R[1] + 0.08, 0.13], [R[0] + 0.1, R[1] + 0.08, -0.13]) : std([0.5, 1.1, 0.13], [0.5, 1.1, -0.13]);
-      case 'mend': return std([0.42, 1.0, 0.12], [0.42, 1.02, -0.1]);
-      // (OB4, the landing and the ice: the signs to the crane driver, the arms up to the load, a hand at the ring of the sling, the
-      // crane's remote, the end of the ice hose held over the box before him; view3d/08-plants.js drawWorker)
-      case 'signal': return std([0.26, 1.72, 0.44], [0.25, 0.95, -0.22]);
-      case 'guide': return std([0.42, 1.62, 0.22], [0.42, 1.62, -0.22]);
-      case 'unhook': return std([0.38, 1.9, 0.08], [0.35, 1.3, -0.18]);
-      case 'remote': return std([0.3, 1.05, 0.11], [0.3, 1.05, -0.11]);
-      case 'nozzle': return std([0.42, 0.85, 0.06], [0.36, 0.98, -0.12]);
-      // (OB14: the packed lunch and the coffee seated on an upturned tub, the lunch box on the knee and the flask on the deck beside him;
-      // the cold: the arms beaten round the chest and swung out again, the hands rubbed before it; view3d/08-plants.js drawWorker)
-      case 'sitmat': case 'sitkaffe': return [[[-0.04, 0.5, 0.12], [0.38, 0.52, 0.15]], [[0.38, 0.52, 0.15], [0.44, 0.08, 0.17]], [[-0.04, 0.5, -0.12], [0.38, 0.52, -0.15]], [[0.38, 0.52, -0.15], [0.44, 0.08, -0.17]], [[0, 0.55, 0], [0.1, 1.05, 0]],
-        [[0.15, 1.08, 0], [0.22, 1.36, 0]], [[0.06, 1.0, 0.2], [0.2, 1.1, 0.04]], [[0.06, 1.0, -0.2], [0.34, 0.68, -0.1]], [[-0.31, 0.2, 0], [0.19, 0.2, 0]], [[-0.06, 0.2, 0.25], [-0.06, 0.2, -0.25]], [[-0.06, 0.02, 0], [-0.06, 0.45, 0]]]
-        .concat(k === 'sitkaffe' ? [[[0.1, 0.0, -0.36], [0.1, 0.32, -0.36]]] : []);
-      case 'cold': return std([0.2, 1.36, -0.14], [0.2, 1.36, 0.14], [[0.02, 1.42, 0.21], [0.14, 1.22, 0.56]], [[0.02, 1.42, -0.21], [0.14, 1.22, -0.56]], [[0.02, 1.42, 0.21], [0.28, 1.46, 0.03]]);
-      case 'helm': return std([0.3, 1.1, 0.17], [0.3, 1.1, -0.17]);
-      case 'gut': { const tt = rail ? rail[1] : 0.9; return std([0.42, tt + 0.28, 0.2], [0.36, tt + 0.06, -0.12]); }
-      case 'pack': return std([0.4, 0.95, 0.15], [0.08, 1.02, -0.2]);
-      case 'aurora': case 'look': default: return std([0, 0.93, 0.19], [0, 0.93, -0.19]);
-    }
-  }
-  function poseSegsIk(k, rail){
+  function poseSegs(k, rail){
     const R = rail || [0.42, 1.0], d = R[0] + 0.02, top = R[1] + 0.04;
     // (FB2, steg 123: the limbs as they are drawn, with the solver that draws them: the knee and the elbow where ik2 and armIk put
     // them, each limb two lines, and the torso, the shoulders and the head gone after a hand out of reach, reachBody. The back's own
@@ -1006,7 +952,7 @@ function crewSim(src){
     if (!force){ if (T.includes('makelig') && rnd() < 0.5) act = rnd() < 0.5 ? 'lean' : 'coffee'; if ((T.includes('arbeidsjern') || T.includes('perfeksjonist')) && rnd() < 0.5) act = 'sweep';
       if ((ctx.night || ctx.wind > 12) && rnd() < 0.5 && PT.door && !ctx.open) return {k:PT.door.k, h:PT.door.h || 0, task:null, inside:'in', until:nowS() + 40 + rnd() * 80}; }
     // (the break seated: on a free stool, steg 125f; with none free he leans at the rail, as all did before)
-    if (act === 'sit'){ const s = LEMMER.on ? freeStool(id) : null; if (s && !poseHits('sit', s.k, s.h)) return {k:s.k, h:s.h, task:'sit', until:nowS() + 30 + rnd() * 60, idle:true, stool:s.i}; act = 'lean'; }
+    if (act === 'sit'){ const s = freeStool(id); if (s && !poseHits('sit', s.k, s.h)) return {k:s.k, h:s.h, task:'sit', until:nowS() + 30 + rnd() * 60, idle:true, stool:s.i}; act = 'lean'; }
     // sweeping is done with the back to the rail, over the deck: facing out the broom went over the side (Jonas 21.10.2026, #81 and
     // #84; the coiling went 02.11.2026: no rope to coil, and it looked like jigging); a place where the pose is clear of everything
     const g1 = idlePlace(act, leans.slice(Math.floor(rnd() * leans.length)).concat(leans), id), g = g1 || idlePlace('look', leans, id); if (!g) return lookClear(id);
@@ -1024,20 +970,22 @@ function crewSim(src){
       return {rail:null, off:null}; };
     let f = fit(g.k, h0); if (!poseHits(g.task, g.k, h0, f.rail, f.off)){ g.rail = f.rail; g.off = f.off; return g; }
     // (FB2, F19: never to within 0.55 m of someone else's place: the second at a table was moved 0.4 m from the first when the guard got the elbows)
-    const p0 = M.at(g.k), C = [], apart = q => { for (const [t0, who] of TAKEN){ if (who === id) continue; const u = M.at(t0); if (Math.hypot(u[0] - q[0], u[2] - q[2]) < 0.55) return false; } return true; };
-    for (let k = 0; k < M.nx * M.nz; k++){ if (!M.ok(k) || !free(k, id)) continue; const q = M.at(k), d = Math.hypot(q[0] - p0[0], q[2] - p0[2]); if (d <= 0.5 && Math.abs(q[1] - p0[1]) < 0.2 && (!LEMMER.on || apart(q))) C.push([d, k]); }
+    // (25.12.2026: at the rail up to 1.2 m, nearest first: the third hauler on the trawler had two beside him and a bulwark ahead, no
+    // clear place within half a metre, and his hand went through the plate)
+    const far = RAILWORK[g.task] ? 1.2 : 0.5, p0 = M.at(g.k), C = [], apart = q => { for (const [t0, who] of TAKEN){ if (who === id) continue; const u = M.at(t0); if (Math.hypot(u[0] - q[0], u[2] - q[2]) < 0.55) return false; } return true; };
+    for (let k = 0; k < M.nx * M.nz; k++){ if (!M.ok(k) || !free(k, id)) continue; const q = M.at(k), d = Math.hypot(q[0] - p0[0], q[2] - p0[2]); if (d <= far && Math.abs(q[1] - p0[1]) < 0.2 && apart(q)) C.push([d, k]); }
     C.sort((a, b) => a[0] - b[0]);
     for (const dh of [0, 0.25, -0.25]) for (const [, k] of C){ const h = h0 + dh; f = fit(k, h); if (!poseHits(g.task, k, h, f.rail, f.off)){ TAKEN.delete(g.k); g.k = k; g.h = h; g.rail = f.rail; g.off = f.off; TAKEN.set(k, id); return g; } }
     f = fit(g.k, h0); g.rail = f.rail; g.off = f.off; return g; }
-  // the bleeder's place with the new people (places): m the fish is let fall from the packer, his box, the ice box and the gutter at the least (drop2: from the second hauler, dropIce: from the ice box; sweep: the gaff's reach round the hauler), and
+  // the bleeder's place (places): m the fish is let fall from the packer, his box, the ice box and the gutter at the least (drop2: from the second hauler, dropIce: from the ice box; sweep: the gaff's reach round the hauler), and
   // from the hauler where it is tried (dropR); from: how far from the fish the bleeder stands, and best the distance he had before; room: m from each other place of work
   // (the hauler, the second hauler, the net picker and the pot hand, the packer and the gutter, the packer's box and the shovel's way
   // to it, the ice box; throw: the hauler and the packer from the line of the bleeder's throw to the tub; squat: the ice box from his way down to the fish)
   const BLEED = {side:70, drop:0.6, drop2:0.3, dropIce:0.6, sweep:1.3, dropR:[0.45, 0.55, 0.65, 0.8], from:[0.4, 0.9], best:0.6, room:{haul:0.95, haul2:0.7, pick:0.7, is:0.8, box:0.6, ice:0.75, throw:0.4, squat:0.7}};
   // ---- a cell of one's own: the goals already given are taken, and a new one at least SEP from them (the nearest free cell within a metre) ----
   const TAKEN = new Map();
-  // (the new people are as wide as people: 0.55 m between two places, as at the table and the tub, deckAt and beside)
-  function free(k, id){ const p = ST.M.at(k), sep = LEMMER.on ? SEP2 : SEP; for (const [c, who] of TAKEN){ if (who === id) continue; const q = ST.M.at(c); if (Math.hypot(p[0] - q[0], p[2] - q[2]) < sep) return false; } return true; }
+  // (people are 0.55 m wide: that much between two places, as at the table and the tub, deckAt and beside)
+  function free(k, id){ const p = ST.M.at(k); for (const [c, who] of TAKEN){ if (who === id) continue; const q = ST.M.at(c); if (Math.hypot(p[0] - q[0], p[2] - q[2]) < SEP2) return false; } return true; }
   function claim(g, id){
     if (!g || g.inside) return g; const M = ST.M;
     if (!M.ok(g.k) || !free(g.k, id)){ const p = ST.M0.at(g.k); let best = -1, bd = 1.0;
@@ -1256,8 +1204,8 @@ function crewSim(src){
     const hipJ = i => [o.hipF + hH * o.sqF, hH * o.sqU + (i ? 0.11 : -0.11) * o.pelv, o.hipR + hH * o.sqR + (i ? 0.11 : -0.11)];
     const foot = i => [o.fa[i] + 0.1 * n[0], o.fy[i] + 0.1 * n[1], o.fr[i] + 0.1 * n[2]];   // (the ankle, 10 cm over where the foot stands on the deck)
     // (FB2: each leg as it is drawn, the knee from the solver; a foot the leg does not reach is moved in, as drawWorker moves it)
-    const L0 = limbLen(null), kn = LEMMER.on ? [0, 1].map(i => ik2(hipJ(i), foot(i), L0.th, L0.sn, [LEMMER.KNEE[0], LEMMER.KNEE[1], 0])) : null;
-    const segs = (kn ? [[hipJ(0), kn[0].j], [kn[0].j, kn[0].e], [hipJ(1), kn[1].j], [kn[1].j, kn[1].e]] : [[hipJ(0), foot(0)], [hipJ(1), foot(1)]]).concat([[at(0.95), at(1.45)], [at(0.95, -0.17), at(1.42, -0.21)], [at(0.95, 0.17), at(1.42, 0.21)],
+    const L0 = limbLen(null), kn = [0, 1].map(i => ik2(hipJ(i), foot(i), L0.th, L0.sn, [LEMMER.KNEE[0], LEMMER.KNEE[1], 0]));
+    const segs = [[hipJ(0), kn[0].j], [kn[0].j, kn[0].e], [hipJ(1), kn[1].j], [kn[1].j, kn[1].e]].concat([[at(0.95), at(1.45)], [at(0.95, -0.17), at(1.42, -0.21)], [at(0.95, 0.17), at(1.42, 0.21)],
       [at(1.0, 0, 0.12), at(1.38, 0, 0.12)], [at(1.0, 0, -0.12), at(1.38, 0, -0.12)], [at(1.42, -0.21), at(1.42, 0.21)], [at(1.5), at(1.8)], [at(1.64, 0, 0.13), at(1.64, 0, -0.13)], [at(1.66, -0.1), at(1.66, 0.1)]]);
     let bits = 0; for (let i = 0; i < segs.length; i++) if (M.hit(B(segs[i][0]), B(segs[i][1])) >= 0) bits |= 1 << i; return bits; };
   const SEATMP = seaState();
@@ -1271,7 +1219,7 @@ function crewSim(src){
     const M = ST.M, C = SJOBEIN, W = P.W, t = Math.tan(C.CLIP); let out;
     // (first with the bracing step where seaStepOk lets a foot out; if that still puts something through, without it at this place)
     // (FB2: and if a knee still goes into what he stands at, with less of the crouch, k: the knees bend further ahead the lower he stands)
-    for (const [nostep, kq] of LEMMER.on ? [[false, 1], [true, 1], [true, 0.5], [true, 0]] : [[false, 1], [true, 1]]){ out = {r:[0, 0], f:[0, 0], w:[0, 0], nostep, k:kq};
+    for (const [nostep, kq] of [[false, 1], [true, 1], [true, 0.5], [true, 0]]){ out = {r:[0, 0], f:[0, 0], w:[0, 0], nostep, k:kq};
       for (const i of [0, 1]){ const s = i ? 1 : -1; out.w[i] = M.hit(W(0, 0.92, s * 0.11), W(0, 0.1, s * (0.12 + C.WIDE + 0.02))) < 0 ? 1 : 0; }
       // (what goes through something on a level deck already is not the sea legs' doing; the most room that adds nothing to it)
       const base = seaTry(a, P, 0, 0, out), trial = {r:[0, 0], f:[0, 0], w:out.w, nostep, k:kq};
@@ -1560,35 +1508,30 @@ function footStep1(s, inp){
 // the thigh and the shin keep their length. A hand or a foot is where the work has it, and the elbow or the knee is found from it
 // (ik2, the reckoning armTo had for the skiff's skipper); a hand further off than the arm reaches takes the body with it (reachBody:
 // the back bends, the torso turns), a foot further off lowers the hips (legDrop), and only what is left moves the hand or the foot in.
-// The numbers are here and nowhere else. The lengths are one person's (limbLen), so a build can have its own (FB5b); the start
-// values are the figure's as drawWorker drew it standing before (tests/lemmer.py measured them: 0.575 m from the shoulder to the
-// wrist with the arm hanging, drawn as 0.39 + 0.21 with the elbow low; here the same arm, 0.585 m, shared as a body shares it, 55 to
-// 45; 0.84 m from the hip to the ankle with the knee 7 cm ahead, 0.426 + 0.426).
-// It is on only behind «#folk2» in the address, with the new people (Jonas 13.11.2026: «det er disse kroppene som skal brukes i det
-// ferdige resultatet»: the hands' points are tuned on the new body, FB7); without it the limbs are drawn, and the clip guard reckons,
-// as before the step. «#ik0» turns it off there too.
+// The numbers are here and nowhere else. The lengths are the skeleton's own for the body that is drawn (limbLen), so a build can have
+// its own (FB5b); STD, SH and FOLD are the man's, for the solver on its own without the model (tests/unit/lemmer.test.mjs keeps them
+// the skeleton's). The hands' points are tuned on this body (FB7, Jonas 13.11.2026: «det er disse kroppene som skal brukes i det
+// ferdige resultatet»).
 const LEMMER = {
-  on:typeof location !== 'undefined' && (typeof FOLK2 !== 'undefined' ? FOLK2 : /folk2/.test(String(location.hash || ''))) && !/ik0/.test(String(location.hash || '')),   // (FOLK2: vessel3d.js, the test edition too)
-  STD:{ua:0.32, fa:0.265, th:0.426, sn:0.426},   // m: upper arm, forearm (to the wrist), thigh, shin (to the ankle)
-  LEN:{},         // the new people's lengths by body ('m', 'f'), read from the skeleton the first time (limbLen)
+  STD:{ua:0.278, fa:0.264, th:0.43, sn:0.417},   // m: upper arm, forearm (to the wrist), thigh, shin (to the ankle)
+  LEN:{},         // the people's lengths by body ('m', 'f'), read from the skeleton the first time (limbLen)
   HAND:0.085,     // m from the wrist to where a hand holds, for the one-piece glove far off (near, each grip has its own point)
-  get REACH(){ return this.on ? FIG_REACH : this.REACH0; },   // the share of its full length a limb is straightened to at most: figpose.js FIG_REACH (0.98) with the new people
-  REACH0:0.995,   // the same without «#folk2», as before step 125 (goes out with the old figure)
-  get BEND(){ return this.on ? 0.72 : 0.6; },   // rad (34°; 41° with the new people, whose arms are shorter and never quite straight): the most the back bends further over to let a hand reach
+  REACH:FIG_REACH,   // the share of its full length a limb is straightened to at most (0.98), as the skeleton's own solver has it (figpose.js)
+  BEND:0.72,      // rad (41°): the most the back bends further over to let a hand reach
   BACK:0.12,      // rad (7°): the most it leans back for one
   TWIST:0.6,      // rad (34°): the most the torso turns either way for one
   TWISTW:2,       // how much dearer a turn is than a bend (the back bends before the torso turns)
-  CROSS:[0.1, 1.4],  // a hand that reaches across him turns the torso after it first: from this far past his middle (m), this many rad a metre further (with the new people)
+  CROSS:[0.1, 1.4],  // a hand that reaches across him turns the torso after it first: from this far past his middle (m), this many rad a metre further
   DROP:0.06,      // m: the most the hips come down to let a foot reach the deck (the stride walking, a foot put out)
-  SH:[0.5, 0.21], // m: the shoulder joint over the hips along the spine, and out from it
+  SH:[0.485, 0.185], // m: the shoulder joint over the hips along the spine, and out from it
   ELBOW:[-0.5, -1, 0.1],   // the way an elbow points in the torso's frame [ahead, up, out]: down, back and a very little out (more, and it went into what he stands beside: tests/crewclip.py)
   ELBOWHI:0,      // straight down instead of back and out, with the hand up by the shoulder (from 25 cm under it to 5 cm over): the elbow under a raised hand
   CLEAR:0.22,     // m out from the spine an elbow keeps when it is beside the torso (the torso's half width and the arm's, the sleeve against the jacket)
-  FOLD:0.2,       // m from the shoulder a wrist keeps at the least (an elbow does not fold further than some 40°)
+  FOLD:0.145,     // m from the shoulder a wrist keeps at the least (an elbow folds 150°, limbLen)
   CHEST:0.13,     // m ahead of the spine a wrist keeps before the chest and the belly (never in his own body)
   FRONT:0.2,      // and when it is well across him, beyond his middle (it goes round before the belly, not through it)
   BELLY:0.13,     // m ahead of the spine an elbow keeps when it is before the torso (a hand reaching across him)
-  WRIST:0.035,    // m a wrist keeps clear of the trunk's own profile with the new people (its half thickness with the sleeve; figpose.js figProfile)
+  WRIST:0.035,    // m a wrist keeps clear of the trunk's own profile (its half thickness with the sleeve; figpose.js figProfile)
   prof:null,      // the trunk's profile of the figure being solved (drawWorker sets it for its arms and takes it away after); none: CHEST and FRONT as before
   KNEE:[1, 0.15], // the way a knee points: ahead and a little up
   fr:0,           // the tests: how many times the people on deck have been drawn (view3d/20-trawl-seine.js drawDeckCrew)
@@ -1613,16 +1556,16 @@ const HOLDT = {
   // with 0.3 and 0.42 for all, the gutter at the tub, the baiter on his seat and the one who unhooks got 6 to 13 cm back, which the rule had taken away
   STRAIGHT:{pack:0.6},
   HANG:0.012,    // m a hand hanging by the hip keeps beyond the trunk's half width and the wrist's clearance
-  HANGY:0.04,    // m higher the hanging hands of one who stands or walks are than the old body's (the new arm is that much shorter)
+  HANGY:0.04,    // m higher than the poses have them, the hanging hands of one who stands or walks: where the arm reaches
   FACE:0.03,     // m a thing held to the face may press into it at the most (the cup's rim at the lips, the binoculars' eyecups)
   LEG:[0.075, 0.055],   // m: half a thigh and half a shin with the trousers (what he holds keeps clear of his legs too)
-  seat:0.9,      // the upturned box he sits on, its height's scale (0.98 with the old figure): its top is under the new thighs, which were 4 cm down in it
+  seat:0.9,      // the upturned box he sits on, its height's scale (0.98 was 4 cm up in the thighs)
   egn:{at:[0.16, 0.3, 0.4], box:[0.6, 0.59]},   // the baiter's bucket from where he sits [ahead, up, to his right] (m): on an upturned box by his right knee; the box's scale (its width and its height: 0.3 m)
   // the wooden stools (tools/deck/pause.py krakk, steg 125d): the seat's height, half its width over the feet, and how far behind where
   // he stands the stool he sits on is (the seat under the hips, as the upturned box was drawn: drawWorker W(-0.06)); the bucket on the
   // other stool by his right knee at egn.at, its foot on the seat (steg 125f, Jonas 15.11.2026: «En krakk til»)
   krakk:{H:0.46, half:0.21, back:0.06},
-  bleed:{dip:0.95, knee:[0.62, 0.24, 0.25]},   // how far down in his knees the bleeder goes for a fish that lies on the deck (workLow's dip; 0.62 with the old figure, whose arm was longer: the hand was 12 cm short of the fish), and where the hand that waits hangs meanwhile, down by his right foot [ahead, up, to his right]
+  bleed:{dip:0.95, knee:[0.62, 0.24, 0.25]},   // how far down in his knees the bleeder goes for a fish that lies on the deck (workLow's dip; with 0.62 the hand was 12 cm short of the fish), and where the hand that waits hangs meanwhile, down by his right foot [ahead, up, to his right]
   fish:{r:0.11, at:[0.25, 0.5, 0.8], swap:[0.08, 0.55], round:0.36, thr:[0.1, 0.15, 0.85, 1.4]},   // a fish hanging from the hand at the gutting: its half thickness and the points down it that are tried (shares of its size and its length); swap: m nearer his right shoulder than his left the tub is for the right hand to take the fish out of it, and the share of the way to the table's edge where it changes hands; round: m from his own middle the gutted fish keeps on its way through the air to the crate (thrown round him when the crate is behind him), thr: his middle m ahead of his feet, the shares of the throw between which its nearest point to him is looked for, and how many times what it lacks the bow may be
   // the fish box carried across him (Jonas 14.11.2026, with two pictures of boxes carried: «Tror også du må jobbe med grepet på
   // kasse-bæringen»): the hands are under its bottom, the palms up, and it rests against his belly. Half its depth and its length,
@@ -1666,7 +1609,7 @@ const HOLDT = {
 // the thing. Between two people it is this, not geometry in the pose, that keeps one man's thing out of another: the hauler does not
 // gaff the next fish while the bleeder is down at the last one in the gaff's sweep (view3d/09-landing-deck.js dkWaits), the gutter
 // who has the man beside him between himself and the tub takes his fish from the table (view3d/20-trawl-seine.js drawDeckCrew), and
-// the packer holds his shovel over the crate while somebody walks past the ice or works a fish there. Only behind LEMMER.on.
+// the packer holds his shovel over the crate while somebody walks past the ice or works a fish there.
 // Two who stand at their own places inside each other's reach all the time are the places' matter (docs/planer/arbeidsceller.md).
 const VENT = {
   bleed:1.0,     // s of the bleeder's take (down to the fish on the deck and up with it) the hauler waits before the next fish is gaffed in
@@ -1689,7 +1632,7 @@ const VENT = {
 // one out of it when there is one and only then (gut: his round of CYC s begins; with the tub empty he waits at the table), and the
 // gutted fish goes into the hatch or the fish tub at the end of his round (out). The tub is drawn with the fish the account has in it
 // (view3d/09-landing-deck.js drawBleedTub), not the game's kilos; the game's catch (core/13-work.js) is not changed by any of it: the
-// people are the view of the game. Only behind LEMMER.on. tests/unit/fiskvei.test.mjs keeps the account.
+// people are the view of the game. tests/unit/fiskvei.test.mjs keeps the account.
 const FISKVEI = {
   CYC:5.6,       // s of one fish at the gutting table (view3d/08-plants.js gutw)
   HAND:0.6,      // s into his round the fish is out of the tub and in his hand (until then it is counted in the tub)
@@ -1884,10 +1827,10 @@ const HANDJUKSA = {
 };
 
 // one person's lengths (c: who; everyone the same until the builds, FB5b)
-// (FB7, steg 125: with the new people, «#folk2», the lengths are the skeleton's own for the body that is drawn, 'f' or 'm' (c, or
+// (FB7, steg 125: the lengths are the skeleton's own for the body that is drawn, 'f' or 'm' (c, or
 // c.sex; the man's when nothing says), and the shoulders' place over the hips is the skeleton's too; figpose.js figLens)
 function limbLen(c){
-  if (!LEMMER.on || typeof figSkelOf !== 'function' || typeof glbHas !== 'function' || !glbHas('folk2')) return LEMMER.STD;
+  if (typeof figSkelOf !== 'function' || typeof glbHas !== 'function' || !glbHas('worker')) return LEMMER.STD;
   const s = c === 'f' || (c && c.sex === 'f') ? 'f' : 'm'; let L = LEMMER.LEN[s];
   if (!L){ const sk = figSkelOf(s); if (!sk) return LEMMER.STD; const q = figLens(sk); L = LEMMER.LEN[s] = {ua:q.ua, fa:q.fa, th:q.th, sn:q.sn}; if (s === 'm'){ LEMMER.SH = [q.sh[0], q.sh[1]];
       // (and the nearest a wrist comes its own shoulder is the elbow folded as far as it goes, 150 degrees of bend: 14.5 cm on this arm.
@@ -1932,19 +1875,19 @@ function reachBody(sh, tg, reach, b0, o){
   o.b = b; o.t = t; o.over = Math.max(0, e0, e1); return o; }
 // an arm in the torso's frame ([ahead, up, right] from the hips; the torso standing straight in it): the elbow and the wrist for
 // the shoulder s and the wrist's target tg, sd 1 the right arm and -1 the left. The elbow points down, back and a little out
-// (LEMMER.ELBOW), and further out when that would put it in the torso's side (CLEAR, and cl more under a life jacket), so it never
+// (LEMMER.ELBOW), and further out when that would put it in the torso's side (CLEAR), so it never
 // goes through the body.
-function armIk(s, tg, sd, L, o, cl){
+function armIk(s, tg, sd, L, o){
   // (a wrist is never folded right up into its own shoulder: nearer than FOLD it is moved out to that, down, ahead and out of it the
   // nearer it was; how far it was moved is in near)
   { const dx = tg[0] - s[0], dy = tg[1] - s[1], dz = tg[2] - s[2], D = Math.hypot(dx, dy, dz), F = LEMMER.FOLD;
     if (D < F){ const k = F - D, vx = dx + 0.3 * k * 4, vy = dy - 0.8 * k * 4, vz = dz + 0.5 * sd * k * 4, l = Math.hypot(vx, vy, vz) || 1, t2 = [s[0] + vx / l * F * 1.001, s[1] + vy / l * F * 1.001, s[2] + vz / l * F * 1.001];
-      o = armIk(s, t2, sd, L, o, cl); o.near = Math.hypot(t2[0] - tg[0], t2[1] - tg[1], t2[2] - tg[2]); return o; } }
+      o = armIk(s, t2, sd, L, o); o.near = Math.hypot(t2[0] - tg[0], t2[1] - tg[1], t2[2] - tg[2]); return o; } }
   // (a wrist is never in his own body, and a hand across him by the far hip is not reached through it: before the chest and the
   // belly the wrist keeps CHEST ahead of the spine, and well across him FRONT, going round before the belly; how far it was moved
   // is in push. The edges soft)
   const C0 = LEMMER, k01 = v => v < 0 ? 0 : v > 1 ? 1 : v, wu = k01((tg[1] + 0.05) / 0.08) * k01((C0.SH[0] + 0.05 - tg[1]) / 0.08);
-  // (the new people: the trunk is its own profile, measured on the mesh that is drawn (figpose.js figProfile), and the wrist keeps
+  // (the trunk is its own profile, measured on the mesh that is drawn (figpose.js figProfile), and the wrist keeps
   // WRIST clear of it: out ahead of it, out to its side when that is nearer (a hand hanging by the hip), or out behind a back it is
   // behind already; a wrist across his middle goes round before the belly as before. The solver's own turn, then, without the profile)
   const PF = C0.prof;
@@ -1956,13 +1899,13 @@ function armIk(s, tg, sd, L, o, cl){
         if (lx > 1e-4 && lx >= la) da = Math.min(0.4, lx);
         else if (lb < la && lb < ls) da = -lb;
         else { const w = k01((la - ls) / 0.04 + 0.5); da = Math.min(0.4, la) * (1 - w); ds = ls * w; }
-        C0.prof = null; C0.own = true; try { o = armIk(s, [tg[0] + da + (da >= 0 ? 1e-3 : -1e-3), y, r + (Math.abs(r) < 0.02 ? sd : Math.sign(r)) * ds], sd, L, o, cl); } finally { C0.prof = PF; C0.own = false; }
+        C0.prof = null; C0.own = true; try { o = armIk(s, [tg[0] + da + (da >= 0 ? 1e-3 : -1e-3), y, r + (Math.abs(r) < 0.02 ? sd : Math.sign(r)) * ds], sd, L, o); } finally { C0.prof = PF; C0.own = false; }
         o.push = Math.hypot(da, ds); if (C0.log) o.dbg = [tg[0], y, r, f, bk, hw, la, lb, ls, lx].map(v => +v.toFixed(3)); return o; } }
-    C0.prof = null; C0.own = true; try { return armIk(s, tg, sd, L, o, cl); } finally { C0.prof = PF; C0.own = false; } }
+    C0.prof = null; C0.own = true; try { return armIk(s, tg, sd, L, o); } finally { C0.prof = PF; C0.own = false; } }
   const need = Math.max(C0.CHEST * Math.sqrt(Math.max(0, 1 - tg[2] * tg[2] / 0.0361)), C0.FRONT * k01((-0.05 - tg[2] * sd) / 0.1)) * wu, lack = tg[0] < -0.2 ? 0 : Math.min(0.4, (need - tg[0]) * k01(need / 0.03) * k01((tg[0] + 0.2) / 0.05));   // (the torso round: 0.19 m to either side; nothing asked of a wrist out beside it, nor of one behind his back, which is not pulled through him)
-  if (lack > 1e-4 && !C0.own){ o = armIk(s, [tg[0] + lack + 1e-3, tg[1], tg[2]], sd, L, o, cl); o.push = lack; return o; }   // (own: the profile has had its say already)
+  if (lack > 1e-4 && !C0.own){ o = armIk(s, [tg[0] + lack + 1e-3, tg[1], tg[2]], sd, L, o); o.push = lack; return o; }   // (own: the profile has had its say already)
   // (a hand up by the shoulder or over it, the cup at the mouth, the binoculars, an arm up: the elbow down under it, not back)
-  const C = LEMMER, P = C.ELBOW, CL = C.CLEAR + (cl || 0), up = Math.min(1, Math.max(0, (tg[1] - s[1] + 0.25) / 0.3)), hi = up * up * (3 - 2 * up); o = ik2(s, tg, L.ua, L.fa, [P[0] + (C.ELBOWHI - P[0]) * hi, P[1], P[2] * sd * (1 - hi * Math.min(1, Math.max(0, (tg[2] * sd - s[2] * sd) / 0.1)))], o);   // (and not out, under a hand raised out to his side)
+  const C = LEMMER, P = C.ELBOW, CL = C.CLEAR, up = Math.min(1, Math.max(0, (tg[1] - s[1] + 0.25) / 0.3)), hi = up * up * (3 - 2 * up); o = ik2(s, tg, L.ua, L.fa, [P[0] + (C.ELBOWHI - P[0]) * hi, P[1], P[2] * sd * (1 - hi * Math.min(1, Math.max(0, (tg[2] * sd - s[2] * sd) / 0.1)))], o);   // (and not out, under a hand raised out to his side)
   const e = o.j, side = e[2] * sd;
   // (beside or in the torso: between the hips and the shoulders, not well ahead of the chest or behind the back; the edges soft)
   const w = Math.min(1, (0.2 - Math.abs(e[0])) / 0.06, (e[1] + 0.05) / 0.06, (C.SH[0] + 0.08 - e[1]) / 0.06); if (side >= CL || w <= 0) return o;
@@ -1979,8 +1922,8 @@ function armIk(s, tg, sd, L, o, cl){
   e[0] = cx + px * c + qx * sn; e[1] = cy + py * c + qy * sn; e[2] = cz + pz * c + qz * sn; return o; }
 // an arm to a hand's point hd (where it holds): the wrist a hand's length back from it along the hand, the hand along the forearm
 // (a few rounds, as drawWorker turns it), in the torso's frame. o.w is the wrist's target
-function armHand(s, hd, sd, L, o, cl){ const H = LEMMER.HAND; let zx = hd[0] - s[0], zy = hd[1] - s[1], zz = hd[2] - s[2], l = Math.hypot(zx, zy, zz) || 1; zx /= l; zy /= l; zz /= l;
-  for (let n = 0; n < 4; n++){ o = armIk(s, [hd[0] - zx * H, hd[1] - zy * H, hd[2] - zz * H], sd, L, o, cl); if (n === 3 || o.over > 0) break;
+function armHand(s, hd, sd, L, o){ const H = LEMMER.HAND; let zx = hd[0] - s[0], zy = hd[1] - s[1], zz = hd[2] - s[2], l = Math.hypot(zx, zy, zz) || 1; zx /= l; zy /= l; zz /= l;
+  for (let n = 0; n < 4; n++){ o = armIk(s, [hd[0] - zx * H, hd[1] - zy * H, hd[2] - zz * H], sd, L, o); if (n === 3 || o.over > 0) break;
     let fx = o.e[0] - o.j[0], fy = o.e[1] - o.j[1], fz = o.e[2] - o.j[2]; l = Math.hypot(fx, fy, fz) || 1; fx = fx / l - zx; fy = fy / l - zy; fz = fz / l - zz; if (Math.abs(fx) + Math.abs(fy) + Math.abs(fz) < 0.01) break;
     zx += fx * 0.8; zy += fy * 0.8; zz += fz * 0.8; l = Math.hypot(zx, zy, zz) || 1; zx /= l; zy /= l; zz /= l; }
   return o; }

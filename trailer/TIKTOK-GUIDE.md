@@ -265,10 +265,8 @@ Hentet fra lanseringstraileren (`docs/planer/lanseringstrailer.md`, del 4b). Gje
 
 ## 13b. Det nye mannskapet i opptakene
 
-Det nye mannskapet (Folk 2: ny kropp med skjelett, inverse kinematikk og prosedyrisk bevegelse) er standard bare på `detstorebla.no` og testutgaven. Et bygg på egen maskin (`node build.mjs`, servert på `127.0.0.1`, slik filmoppsettet gjør) viser **det gamle mannskapet** med vilje, så de automatiske testene har faste figurer. Bryteren er `FOLK2` i `src/js/vessel3d.js`.
+Mannskapet (Folk 2: kropp med skjelett, inverse kinematikk og prosedyrisk bevegelse) er det samme i alle bygg, også på egen maskin. Det gamle er slettet 25.12.2026, så adressen trenger ikke lenger `folk2`, og `#folk1` gjør ingenting.
 
-- Filmer du med `trailer/tools/film.py`, må adressen ha `folk2`: `index.html#seed=1,notut,folk2`. Verktøyet på grenen `ccr-2ec8dc79-padlft` har det; et eldre `film.py` uten `folk2` gir det gamle mannskapet.
-- Filmer du på annen måte, legg `#folk2` til adressen. `#folk1` gir de gamle.
 - Sjekk et nærbilde av mannskapet på kontaktarket før et helt klipp filmes.
 
 ## 14. Levering

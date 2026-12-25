@@ -9330,3 +9330,13 @@
 2026-12-25 19:28	claude/riktig-konto-1607-179821863414761	14cfed307	starttest	OK	100	lite	samtidig	
 2026-12-25 19:28	claude/riktig-konto-1607-179821863414761	14cfed307	boottest	OK	17	lite	samtidig	
 2026-12-25 19:34	claude/riktig-konto-1607-179821863414761	14cfed307	synctest	OK	371	lite	samtidig	
+2026-12-25 19:25	claude/focused-cori-wcbkgi	92b3e2861	boottest	OK	16	lite	samtidig	
+2026-12-25 19:25	claude/focused-cori-wcbkgi	92b3e2861	trip2	OK	16	lite	samtidig	
+2026-12-25 19:26	claude/focused-cori-wcbkgi	92b3e2861	pwatest	OK	93	lite	samtidig	
+2026-12-25 19:26	claude/focused-cori-wcbkgi	92b3e2861	errtest	OK	52	lite	samtidig	
+2026-12-25 19:27	claude/focused-cori-wcbkgi	92b3e2861	admintest	OK	81	lite	samtidig	
+2026-12-25 19:27	claude/focused-cori-wcbkgi	92b3e2861	kanaltest	OK	43	lite	samtidig	
+2026-12-25 19:28	claude/focused-cori-wcbkgi	92b3e2861	csptest	OK	93	lite	samtidig	
+2026-12-25 19:28	claude/focused-cori-wcbkgi	92b3e2861	handboknett	OK	40	lite	samtidig	
+2026-12-25 19:28	claude/focused-cori-wcbkgi	92b3e2861	spillnavn	OK	12	lite	samtidig	
+2026-12-25 19:28	claude/focused-cori-wcbkgi	92b3e2861	folk2shot	OK	41	lite	samtidig	

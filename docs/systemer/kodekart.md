@@ -2015,7 +2015,7 @@ looks: how the people of the game look (Jonas 10.10.2026: character customisatio
   - 32 `lookDefault()`
   - 34 `lookClean(l)`
   - 46 `lookKit(l)`
-  - 62 `nisseHat(file)`
+  - 62 `nisseHat()`
 - **78** the crew's looks: drawn from the id, by age and sex
   - 79 `lookHash(s)`
   - 80 `lookRng(seed)`
@@ -4201,13 +4201,13 @@ The handbook's pages in the game (OV1–OV2, 14.12.2026, docs/planer/handbok-opp
 - **58** the surfaces without a head (OV8, steg 249). The «?» for one of FLATER ('' for anything else): the same button as a menu's,
 - **85** «Hvorfor?» by the refusals and the deductions, and «Les mer» in Ordboka (OV5, steg 244, 14.12.2026; docs/planer/handbok-oppslagsverk.md,
 
-## `src/js/ui/10g-wardrobe.js` (207 linjer)
+## `src/js/ui/10g-wardrobe.js` (201 linjer)
 
 Garderoben: the player changes how his figure looks (Jonas 10.10.2026)
 
 - **1** Garderoben: the player changes how his figure looks (Jonas 10.10.2026)
 - **22** the right-hand side: what the current tab offers
-- **64** the little renderer
+- **62** the little renderer
 
 ## `src/js/ui/08-actions.js` (654 linjer)
 
@@ -4279,7 +4279,7 @@ actions
 
 - **1** fishing by hand: jig, strike on the bite, reel without snapping the line
 
-## `src/js/ui/09b-pub.js` (1077 linjer)
+## `src/js/ui/09b-pub.js` (1073 linjer)
 
 ---------- the pub in 3D: a stool at the bar, seen in first person (Jonas 08.10.2026) ----------
 
@@ -4291,14 +4291,14 @@ actions
 - **324** what the game paints on the room's walls (Puben 2 P5, steg 195): «Kveldens skrøne» and the live quiz
 - **437** the card table (Puben 2 P3, steg 194): she sits in its third chair (SEATS[1]) and the cards lie on the table
 - **541** the people in the room (Puben 2 P1, steg 193; Jonas 02.12.2026: «Folkene der inne må ha samme nye modellene som i #folk2»)
-- **795** what can be tapped
-- **827** the panels
-- **897** the bartender: the evening's talk in the place's dialect, and a round for the crew
-- **922** the old hand at the bar with the echo sounder's news (tilbakemelding #58; Jonas 09.10.2026: «i puben 1 gang per spilldøgn»)
-- **980** the notice board: Kystposten, the week's best, the trips
-- **991** the round table: the hands looking for a berth (the crew exchange)
-- **998** the top bar
-- **1026** open and close
+- **791** what can be tapped
+- **823** the panels
+- **893** the bartender: the evening's talk in the place's dialect, and a round for the crew
+- **918** the old hand at the bar with the echo sounder's news (tilbakemelding #58; Jonas 09.10.2026: «i puben 1 gang per spilldøgn»)
+- **976** the notice board: Kystposten, the week's best, the trips
+- **987** the round table: the hands looking for a berth (the crew exchange)
+- **994** the top bar
+- **1022** open and close
 
 ## `src/js/ui/09c-naust3d.js` (309 linjer)
 
@@ -4947,11 +4947,11 @@ THE WATCHDOG (L1d, 10.11.2026, docs/planer/lansering-plan.md; Jonas, valg 16 V4 
   - 121 `softTell()`
   - 131 `softCard()`
 
-## `src/js/figpose.js` (351 linjer)
+## `src/js/figpose.js` (352 linjer)
 
-the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turns, without WebGL
+the people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turns, without WebGL
 
-- **1** the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turns, without WebGL
+- **1** the people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turns, without WebGL
   - 17 `figRot(axis, deg)`
   - 22 `figQuat(q)`
   - 27 `figBetween(a, b)`
@@ -4978,12 +4978,12 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 271 `figHandTurn(H0, x, y, z)`
   - 274 `figPoses(sk)`
   - 297 `figGrip(ex, sex, grip, L, side)`
-  - 305 `figSkin(p, nor, j, w, M)`
-  - 323 `figPalette(maxVectors, other)`
-  - 327 `figSplit(j, w, maxB, nBones)`
-  - 345 `figGL(nb)`
+  - 306 `figSkin(p, nor, j, w, M, out)`
+  - 324 `figPalette(maxVectors, other)`
+  - 328 `figSplit(j, w, maxB, nBones)`
+  - 346 `figGL(nb)`
 
-## `src/js/vessel3d.js` (2042 linjer)
+## `src/js/vessel3d.js` (1974 linjer)
 
 - **2** VESSEL MODELS
   - 7 `VB()`
@@ -5021,118 +5021,113 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 269 `partBlockP(o, hs, p)`
   - 270 `partNetBin(o, hs, p)`
 - **272** one spec per type: the hull and the fittings. The skiff is hand-built in view3d.js
-- **390** detailed models from GLB files (tools/boats, built in Blender from the yards' drawings)
-  - 406 `glbParse(b64)`
-  - 475 `glbLoad(type)`
-  - 482 `glbPart(type, name)`
-  - 484 `glbPeek(G, name)`
-  - 488 `f32cat(...A)`
-  - 491 `f32moved(p0, ...M)`
-  - 497 `glbPaint(part, liv)`
-  - 505 `glbZones(type)`
-  - 512 `glbModel(type, lod, liv, own)`
-- **539** the life-saving gear's places that the models from 45 m do not have yet (Ø11.5, 06.11.2026; until Ø4 revises them and gives them
-- **562** the ladder aft (FOR-2013-11-22-1404 § 63, read on Lovdata 06.11.2026: «På fartøyets aktre del skal det være montert fast leider med
-- **586** the place over the stern for the line setter or the net chute (OPP5, 10.11.2026; tools/deck/oppgr.py): [x, y, z, ry, mag], the
-  - 611 `mobCut(o, boxes)`
-  - 620 `vesselSpec(type)`
-  - 621 `buildVesselModel(type, lod, liv, own)`
-  - 662 `vesselGeo(type, hs, sp, house, anch)`
-  - 678 `vesselModel(type)`
-  - 679 `geoOf(type)`
-- **686** the paint shop (ui/10j-paint.js; Jonas 06.10.2026): the hull colours a player can paint their own boat in, in VC's scale. A boat's
-  - 708 `modelLiv(L)`
-  - 717 `hullLiv(b)`
-  - 718 `livKey(liv)`
-  - 720 `livGeo(liv)`
-  - 727 `livStr(b)`
-  - 747 `livPen(s)`
-  - 749 `livMark(s)`
-  - 754 `livPaint(s)`
-  - 761 `livFlag(s)`
-  - 762 `livParse(s, type)`
-- **768** paint designs (Malerverkstedet): a stripe under the sheer (ripe), a second colour on the lower topsides (totone), a stripe at the
-  - 772 `topsides(type)`
-  - 790 `designLines(TS, liv)`
-  - 799 `glbDesign(type, part, liv)`
-  - 833 `designFits(type, k)`
-  - 840 `kitLiv(liv)`
-- **842** flags (Malerverkstedet, 07.10.2026): the ensign at the stern as a picture, so any nation and shape can fly. Each flag is drawn here
-- **932** the company logo (Malerverkstedet, 07.10.2026): made here from a sign, initials and two colours, or the player's own picture
-  - 943 `logoCanvas(cv, L, img)`
-  - 959 `logoStrips(type)`
-  - 980 `stripBare(type, st)`
-  - 995 `logoStr(L)`
-  - 996 `logoParse(s)`
-  - 1000 `flagCanvas(cv, code, shape, logo)`
-  - 1012 `flagOf(L)`
-- **1015** the boat's name on her hull (Jonas 07.10.2026: «Pass på at båtnavnet vises godt på skroget på alle båtene»): a strip on each side
-  - 1024 `hullTris(type)`
-  - 1041 `sideStrip(type, frac, hMax, aspect, drop, band)`
-  - 1081 `nameStrips(type)`
-  - 1117 `stripProud(type, st)`
-  - 1140 `stripPaint(type, st)`
-  - 1161 `markStrips(type)`
-  - 1174 `stripSearch(type, lh, first0, fr, PAINT, avoid)`
-  - 1199 `callStrips(type)`
-  - 1205 `callRGB(type, liv)`
-  - 1208 `anchorLen(bw)`
-  - 1211 `markRGB(type, liv)`
-  - 1220 `hullRGB(type, liv)`
-- **1230** where the name is painted (Jonas 04.11.2026: «Det som er mest vanlig er at navnet på båten skrives i blokkbokstaver på kanten av
-  - 1241 `facingTris(P, dir, keep)`
-  - 1256 `rayZ(T, x, y, dir, za, zb)`
-  - 1267 `crossStrip(T, xa, xb, y0, y1, z0, zw, dir, off)`
-  - 1278 `crossPaint(T, xa, xb, y0, y1, dir, za, zb)`
-  - 1289 `halfWidth(T, y, z0, zw, dir, wmax)`
-  - 1300 `houseFront(type, P, Gl, V)`
-  - 1343 `transom(type, P, V)`
-  - 1378 `namePlaces(type)`
-  - 1396 `placeRGB(type, p, liv)`
-  - 1404 `nameInkLight(rgb)`
-- **1408** the name's lettering (TP2, steg 109; Jonas 12.11.2026, V4 B: «Tre skrifter og farge»): three letterings real boats carry, block
-  - 1417 `contrastOf(a, b)`
-  - 1420 `nameStyle(L)`
-  - 1422 `livName(s)`
-  - 1423 `livHome(s)`
-  - 1425 `nameInk(under, c)`
-  - 1429 `npcKit(L, B)`
-  - 1435 `npcModelKey(type, lod, liv)`
-  - 1436 `npcModel(type, lod, liv)`
-  - 1437 `npcModelDrop(k)`
-  - 1439 `personVB(B, x, y, z, seated, hands, suit, kit)`
-- **1452** people from tools/harbour/arbeider.py: one body in parts, posed at its joints and painted per kit
-  - 1471 `vestKit(K)`
-  - 1486 `wkPart(name, kit)`
-  - 1496 `wkPut(B, o, ax, s, at)`
-  - 1506 `wkLimb(B, o, A, E, r)`
-  - 1513 `figureVB(B, x, y, z, seated, hands, kit)`
-- **1533** the new people (Folk 2, FB6, steg 124): one skinned figure per look, from src/data/folk2.b64
-  - 1544 `figSkelOf(sex)`
-  - 1550 `figPart(name, kit, sex)`
-  - 1566 `figParts(kit, opt)`
-  - 1579 `figMesh(kit, opt)`
-  - 1593 `figProfOf(sex, torso, vest)`
-  - 1598 `figHeadOf(sex)`
-  - 1606 `figBake(B, x, y, z, seated, hands, kit)`
-  - 1615 `figDraws(M, maxB)`
-  - 1624 `figPal(M, bones)`
-  - 1627 `vesselSVG(type, w, h)`
-- **1665** the deck map: where people can walk on each type (the crew plan, docs/mannskap-plan.md)
-  - 1672 `deckMap(type)`
-  - 1826 `potSpots(type, h = 5, max = 12)`
-  - 1874 `potRail(type, at)`
-  - 1886 `deckPass(M, k, q)`
-  - 1891 `passLine(M, A, B)`
-  - 1893 `linkPass(M, k, q)`
-  - 1897 `deckComp(M)`
-  - 1906 `deckPath(M, a, b)`
-- **1938** the lanterns after Sjøveisreglene (FOR-1975-12-01-5, rules 22–30, read on Lovdata 17.10.2026; docs/batplan.md del 11)
-  - 1951 `lanterns(G, V, st)`
-  - 1994 `deckPoints(type)`
-  - 2041 `vesselFresh(type)`
+- **391** detailed models from GLB files (tools/boats, built in Blender from the yards' drawings)
+  - 407 `glbParse(b64)`
+  - 476 `glbLoad(type)`
+  - 483 `glbPart(type, name)`
+  - 485 `glbPeek(G, name)`
+  - 489 `f32cat(...A)`
+  - 492 `f32moved(p0, ...M)`
+  - 498 `glbPaint(part, liv)`
+  - 506 `glbZones(type)`
+  - 513 `glbModel(type, lod, liv)`
+- **538** the places a model does not carry in its own anchors (kit), added to them when it is read (glbModel): the ladder aft and the line
+- **543** the ladder aft (FOR-2013-11-22-1404 § 63, read on Lovdata 06.11.2026: «På fartøyets aktre del skal det være montert fast leider med
+- **567** the place over the stern for the line setter or the net chute (OPP5, 10.11.2026; tools/deck/oppgr.py): [x, y, z, ry, mag], the
+  - 588 `vesselSpec(type)`
+  - 589 `buildVesselModel(type, lod, liv)`
+  - 630 `vesselGeo(type, hs, sp, house, anch)`
+  - 646 `vesselModel(type)`
+  - 647 `geoOf(type)`
+- **654** the paint shop (ui/10j-paint.js; Jonas 06.10.2026): the hull colours a player can paint their own boat in, in VC's scale. A boat's
+  - 676 `modelLiv(L)`
+  - 685 `hullLiv(b)`
+  - 686 `livKey(liv)`
+  - 688 `livGeo(liv)`
+  - 695 `livStr(b)`
+  - 715 `livPen(s)`
+  - 717 `livMark(s)`
+  - 722 `livPaint(s)`
+  - 729 `livFlag(s)`
+  - 730 `livParse(s, type)`
+- **736** paint designs (Malerverkstedet): a stripe under the sheer (ripe), a second colour on the lower topsides (totone), a stripe at the
+  - 740 `topsides(type)`
+  - 758 `designLines(TS, liv)`
+  - 767 `glbDesign(type, part, liv)`
+  - 801 `designFits(type, k)`
+  - 808 `kitLiv(liv)`
+- **810** flags (Malerverkstedet, 07.10.2026): the ensign at the stern as a picture, so any nation and shape can fly. Each flag is drawn here
+- **900** the company logo (Malerverkstedet, 07.10.2026): made here from a sign, initials and two colours, or the player's own picture
+  - 911 `logoCanvas(cv, L, img)`
+  - 927 `logoStrips(type)`
+  - 955 `stripBare(type, st)`
+  - 970 `logoStr(L)`
+  - 971 `logoParse(s)`
+  - 975 `flagCanvas(cv, code, shape, logo)`
+  - 987 `flagOf(L)`
+- **990** the boat's name on her hull (Jonas 07.10.2026: «Pass på at båtnavnet vises godt på skroget på alle båtene»): a strip on each side
+  - 999 `hullTris(type)`
+  - 1016 `sideStrip(type, frac, hMax, aspect, drop, band)`
+  - 1056 `nameStrips(type)`
+  - 1092 `stripProud(type, st)`
+  - 1115 `stripPaint(type, st)`
+  - 1136 `markStrips(type)`
+  - 1149 `stripSearch(type, lh, first0, fr, PAINT, avoid)`
+  - 1174 `callStrips(type)`
+  - 1180 `callRGB(type, liv)`
+  - 1183 `anchorLen(bw)`
+  - 1186 `markRGB(type, liv)`
+  - 1195 `hullRGB(type, liv)`
+- **1205** where the name is painted (Jonas 04.11.2026: «Det som er mest vanlig er at navnet på båten skrives i blokkbokstaver på kanten av
+  - 1216 `facingTris(P, dir, keep)`
+  - 1231 `rayZ(T, x, y, dir, za, zb)`
+  - 1242 `crossStrip(T, xa, xb, y0, y1, z0, zw, dir, off)`
+  - 1253 `crossPaint(T, xa, xb, y0, y1, dir, za, zb)`
+  - 1264 `halfWidth(T, y, z0, zw, dir, wmax)`
+  - 1275 `houseFront(type, P, Gl, V)`
+  - 1318 `transom(type, P, V)`
+  - 1353 `namePlaces(type)`
+  - 1371 `placeRGB(type, p, liv)`
+  - 1379 `nameInkLight(rgb)`
+- **1383** the name's lettering (TP2, steg 109; Jonas 12.11.2026, V4 B: «Tre skrifter og farge»): three letterings real boats carry, block
+  - 1392 `contrastOf(a, b)`
+  - 1395 `nameStyle(L)`
+  - 1397 `livName(s)`
+  - 1398 `livHome(s)`
+  - 1400 `nameInk(under, c)`
+  - 1404 `npcKit(L, B)`
+  - 1410 `npcModelKey(type, lod, liv)`
+  - 1413 `npcModel(type, lod, liv)`
+  - 1417 `npcModelDrop(k)`
+- **1418** the people: one skinned figure per look, from src/data/folk2.b64 (Folk 2, steg 124 and 125; the page's glb-worker)
+- **1424** the kits
+  - 1442 `vestKit(K)`
+  - 1454 `figSkelOf(sex)`
+  - 1460 `figPart(name, kit, sex)`
+  - 1476 `figParts(kit, opt)`
+  - 1489 `figMesh(kit, opt)`
+  - 1503 `figProfOf(sex, torso, vest)`
+  - 1508 `figHeadOf(sex)`
+  - 1517 `figBake(B, x, y, z, seated, hands, kit)`
+  - 1526 `figDraws(M, maxB)`
+  - 1535 `figPal(M, bones)`
+  - 1539 `figWeld(M)`
+  - 1549 `vesselSVG(type, w, h)`
+- **1587** the deck map: where people can walk on each type (the crew plan, docs/mannskap-plan.md)
+  - 1594 `deckMap(type)`
+  - 1754 `potSpots(type, h = 5, max = 12)`
+  - 1802 `potRail(type, at)`
+  - 1814 `deckPass(M, k, q)`
+  - 1819 `passLine(M, A, B)`
+  - 1821 `linkPass(M, k, q)`
+  - 1825 `deckComp(M)`
+  - 1834 `deckPath(M, a, b)`
+- **1866** the lanterns after Sjøveisreglene (FOR-1975-12-01-5, rules 22–30, read on Lovdata 17.10.2026; docs/batplan.md del 11)
+  - 1879 `lanterns(G, V, st)`
+  - 1922 `deckPoints(type)`
+  - 1973 `vesselFresh(type)`
 
-## `src/js/deckcrew.js` (2061 linjer)
+## `src/js/deckcrew.js` (2004 linjer)
 
 - **2** CREW3D: the people aboard as agents who walk the deck (docs/mannskap-plan.md, del 1; Jonas 17.10.2026: no teleporting)
   - 14 `crewSim(src)`
@@ -5140,69 +5135,70 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
 - **130** the nets aboard in their tubs (F8, OB3): NET_TUB nets to a 460 l tub (assumed; a 27.5 m net is some 35-40 l in a heap), the
 - **161** setting the line and the nets (F4, F20, OB3; Jonas 09.11.2026: «at arbeidet ombord utføres på en så ekte måte som mulig»): the
 - **235** the line tubs, each by itself (steg 125f; STAMPER, Jonas 15.11.2026: «tomme linebøtter stables i hverandre etter hvert som
-- **413** the landing, the ice and the freight at the quay (OB4, 11.11.2026; docs/planer/om-bord.md F10, F11, F22, F23; Jonas 09.11.2026:
-- **497** the deck washed down, the packed lunch and the cold (OB14, 11.11.2026, docs/planer/om-bord.md F12-F14; the roles 'spyl',
-- **519** the wooden stools (steg 125f; Jonas 15.11.2026: «en trekrakk i stedet for de hvite kassene når de egner eller har pause», and for
+- **414** the landing, the ice and the freight at the quay (OB4, 11.11.2026; docs/planer/om-bord.md F10, F11, F22, F23; Jonas 09.11.2026:
+- **498** the deck washed down, the packed lunch and the cold (OB14, 11.11.2026, docs/planer/om-bord.md F12-F14; the roles 'spyl',
+- **520** the wooden stools (steg 125f; Jonas 15.11.2026: «en trekrakk i stedet for de hvite kassene når de egner eller har pause», and for
 - **571** where the work is on this deck: [x, z, heading, task] in the boat's frame (the heading as the view draws it: 0 forward, +pi/2 to starboard)
 - **685** what the game says: everyone's station this minute, and the boat's state
 - **708** the lines and the fenders round a quay (OB2, Jonas 09.11.2026; docs/planer/om-bord.md F1-F3)
 - **826** a free person: something to do for a while, by the weather, the hour and their nature
 - **832** no limb through a wall, the rail or anything else (Jonas 23.10.2026: «Sørg også for at mannskapet aldri "clipper" gjennom vegger,
-- **1015** the work at its place, clear of everything: at the rail the hands go to the rail's own top (a step back when it is close), at the
-- **1037** a cell of one's own: the goals already given are taken, and a new one at least SEP from them (the nearest free cell within a metre)
-- **1050** the agents follow the people aboard
-- **1193** the body on its way, clear of everything: the shoulders and the chest and back as upright lines; one that would go through a wall
-- **1226** no way over the deck between two parts of it (fore and aft of the house on the big boats): through the house, out of sight for
-- **1234** the sea legs' room where someone stands (FB4; seaLegs' room, rail and stepOk). Someone upright in the world on a deck that
-  - 1386 `sternKit(vt)`
-  - 1388 `moorSpots(G, sd)`
-  - 1396 `npcCrewCtx(n, G)`
-- **1402** the sea legs (FB4, steg 120, 13.11.2026; docs/planer/folk-2.md; Jonas: «at mannskapet oppfører seg som ekte mennesker»): someone
-  - 1435 `seaState()`
-  - 1439 `seaKnee(dref, dnow)`
-- **1440** the feet walking (FB3, steg 121, 16.11.2026; docs/planer/folk-2.md FB3; Jonas 16.11.2026: «Start FB3 i en ny økt»): a foot on
-  - 1476 `footState()`
-  - 1479 `footSpots(s)`
-  - 1481 `footLen(v, reach)`
-  - 1496 `footStep(s, inp)`
-  - 1503 `footStep1(s, inp)`
-- **1559** the limbs (FB2, steg 123, 13.11.2026; docs/planer/folk-2.md; Jonas: «Kjør på med FB2 i en ny økt»): the upper arm, the forearm,
-  - 1889 `limbLen(c)`
-  - 1901 `ik2(Rt, Tg, L1, L2, pole, o)`
-  - 1912 `torsoPt(q, b, tw)`
-  - 1914 `torsoInv(q, b, tw)`
-  - 1921 `reachBody(sh, tg, reach, b0, o)`
-  - 1937 `armIk(s, tg, sd, L, o, cl)`
-  - 1982 `armHand(s, hd, sd, L, o, cl)`
-  - 1988 `legDrop(hips, feet, L, most)`
-  - 2007 `seaLegs(s, inp)`
+- **961** the work at its place, clear of everything: at the rail the hands go to the rail's own top (a step back when it is close), at the
+- **985** a cell of one's own: the goals already given are taken, and a new one at least SEP from them (the nearest free cell within a metre)
+- **998** the agents follow the people aboard
+- **1141** the body on its way, clear of everything: the shoulders and the chest and back as upright lines; one that would go through a wall
+- **1174** no way over the deck between two parts of it (fore and aft of the house on the big boats): through the house, out of sight for
+- **1182** the sea legs' room where someone stands (FB4; seaLegs' room, rail and stepOk). Someone upright in the world on a deck that
+  - 1334 `sternKit(vt)`
+  - 1336 `moorSpots(G, sd)`
+  - 1344 `npcCrewCtx(n, G)`
+- **1350** the sea legs (FB4, steg 120, 13.11.2026; docs/planer/folk-2.md; Jonas: «at mannskapet oppfører seg som ekte mennesker»): someone
+  - 1383 `seaState()`
+  - 1387 `seaKnee(dref, dnow)`
+- **1388** the feet walking (FB3, steg 121, 16.11.2026; docs/planer/folk-2.md FB3; Jonas 16.11.2026: «Start FB3 i en ny økt»): a foot on
+  - 1424 `footState()`
+  - 1427 `footSpots(s)`
+  - 1429 `footLen(v, reach)`
+  - 1444 `footStep(s, inp)`
+  - 1451 `footStep1(s, inp)`
+- **1507** the limbs (FB2, steg 123, 13.11.2026; docs/planer/folk-2.md; Jonas: «Kjør på med FB2 i en ny økt»): the upper arm, the forearm,
+  - 1832 `limbLen(c)`
+  - 1844 `ik2(Rt, Tg, L1, L2, pole, o)`
+  - 1855 `torsoPt(q, b, tw)`
+  - 1857 `torsoInv(q, b, tw)`
+  - 1864 `reachBody(sh, tg, reach, b0, o)`
+  - 1880 `armIk(s, tg, sd, L, o)`
+  - 1925 `armHand(s, hd, sd, L, o)`
+  - 1931 `legDrop(hips, feet, L, most)`
+  - 1950 `seaLegs(s, inp)`
 
-## `src/js/view3d/00-head.js` (229 linjer)
+## `src/js/view3d/00-head.js` (241 linjer)
 
 - **2** 3D VIEW (plain WebGL, no dependencies)
   - 62 `pxTick(dt, fps, now)`
-  - 70 `qualSet()`
-  - 97 `aqSave()`
-  - 100 `aqStrike(k, l)`
-  - 102 `aqTell(lvl)`
-  - 110 `aqTop()`
-  - 112 `qmDown(why)`
-  - 121 `qmAlive(on)`
-  - 126 `qmCrashCheck()`
-  - 134 `qmFrame(rdt, now)`
-  - 140 `qualTick(dt, fps, now)`
-  - 167 `aqTrial(dt, fps, now)`
-- **201** math
-  - 202 `persp(fovy, asp, n, f)`
-  - 203 `viewDir(f, up)`
-  - 210 `mul(a, b)`
-  - 211 `model(px, py, pz, yaw, pitch, roll)`
-- **219** noise
-  - 220 `vn2(x, y, s)`
-  - 224 `vnh(a, b, s)`
-  - 225 `fbm(x, y, o, s)`
-  - 226 `ridged(x, y)`
-  - 227 `rng(seed)`
+  - 75 `midTick(dt, fps, now)`
+  - 82 `qualSet()`
+  - 109 `aqSave()`
+  - 112 `aqStrike(k, l)`
+  - 114 `aqTell(lvl)`
+  - 122 `aqTop()`
+  - 124 `qmDown(why)`
+  - 133 `qmAlive(on)`
+  - 138 `qmCrashCheck()`
+  - 146 `qmFrame(rdt, now)`
+  - 152 `qualTick(dt, fps, now)`
+  - 179 `aqTrial(dt, fps, now)`
+- **213** math
+  - 214 `persp(fovy, asp, n, f)`
+  - 215 `viewDir(f, up)`
+  - 222 `mul(a, b)`
+  - 223 `model(px, py, pz, yaw, pitch, roll)`
+- **231** noise
+  - 232 `vn2(x, y, s)`
+  - 236 `vnh(a, b, s)`
+  - 237 `fbm(x, y, o, s)`
+  - 238 `ridged(x, y)`
+  - 239 `rng(seed)`
 
 ## `src/js/view3d/01-shaders.js` (1102 linjer)
 
@@ -5311,7 +5307,7 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 417 `stonesOf(list, build)`
   - 422 `drawStones(list, TM, eye)`
 
-## `src/js/view3d/05-quays-breakwaters.js` (430 linjer)
+## `src/js/view3d/05-quays-breakwaters.js` (435 linjer)
 
 ---------- villages and quays ----------
 
@@ -5343,7 +5339,8 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 334 `moundInto(m, pts, seed, unit, tag, sm)`
 - **398** harbour fittings along the berth faces: tyres hung on chains, a timber fender beam, the yellow edge and bollards
   - 400 `obox(nb, c, u, n, len, wid, y0, h, k)`
-  - 406 `buildHarbourFittings()`
+  - 410 `bollardsAt(f)`
+  - 411 `buildHarbourFittings()`
 
 ## `src/js/view3d/06-buildings-lights.js` (451 linjer)
 
@@ -5404,7 +5401,7 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 256 `signUi(ok, M, F, VP, now)`
   - 270 `signTake()`
 
-## `src/js/view3d/08-plants.js` (884 linjer)
+## `src/js/view3d/08-plants.js` (841 linjer)
 
 ---------- fish plants: the harbour unit's crane, forklift, door and chute at work, and the people on the quay ----------
 
@@ -5412,33 +5409,33 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 3 `plantLayout(pt)`
   - 13 `buildPlants()`
   - 23 `buildPlantParts()`
-  - 62 `roundAt(R, T)`
-  - 73 `plantRounds(P)`
-  - 95 `workLow(st, T, idx)`
-  - 132 `shovelPath(st, eye, T, idx, y)`
-  - 156 `workTurn(st, eye, T, idx)`
-  - 174 `drawShovel(G, B, tip, full, c, box, top)`
-- **185** the cold on the people on deck (OB14, F14): when the cold and the wet cost (13-work.js idleEnv().cold over CHILL), the hood of
-  - 190 `deckChill()`
-  - 191 `hoodOf(col)`
-  - 202 `coldLook(l)`
-- **203** the sea legs in the drawing (FB4, steg 120; deckcrew.js seaLegs and SJOBEIN): for someone on a deck at sea (st.sea: whose
-  - 211 `seaSet(sim, a, M)`
-  - 214 `deckN(M)`
-  - 215 `seaNow(st, h, y)`
-  - 226 `bootM(foot, h, n)`
-  - 231 `leanM(h, lr, lf)`
-  - 240 `footNow(st, LL)`
-  - 247 `drawWorker(P, st, eye, T, idx)`
-  - 252 `drawWorker0(P, st, eye, T, idx)`
-- **402** the work on deck, step by step (Jonas 20.10.2026: «Alle deler av arbeidsprosessene må ha egne animasjoner»); the places the
-- **512** the breaks (Jonas 23.10.2026: «Husk at vi må ha animasjoner for alle handlinger og aktiviteter»; core/13-work.js idleAssign)
-- **569** the legs, the torso, the head and the arms (FB2, steg 123; deckcrew.js LEMMER, ik2, armIk, reachBody, legDrop): the hands
-- **632** what he holds close is put clear of his own trunk before the hands are solved, and the hands are where the thing has its
-- **750** the new figure (FB7): the joints above in his own frame (x to his right, y up, z back, from where he stands), turned into
-- **819** the props of the deck work (the poses above): the fish in the hands and on the table, the guts over the rail, the crate and the
+  - 58 `roundAt(R, T)`
+  - 69 `plantRounds(P)`
+  - 91 `workLow(st, T, idx)`
+  - 128 `shovelPath(st, eye, T, idx, y)`
+  - 152 `workTurn(st, eye, T, idx)`
+  - 170 `drawShovel(G, B, tip, full, c, box, top)`
+- **181** the cold on the people on deck (OB14, F14): when the cold and the wet cost (13-work.js idleEnv().cold over CHILL), the hood of
+  - 186 `deckChill()`
+  - 187 `hoodOf(col)`
+  - 198 `coldLook(l, hood)`
+- **199** the sea legs in the drawing (FB4, steg 120; deckcrew.js seaLegs and SJOBEIN): for someone on a deck at sea (st.sea: whose
+  - 207 `seaSet(sim, a, M)`
+  - 210 `deckN(M)`
+  - 211 `seaNow(st, h, y)`
+  - 222 `bootM(foot, h, n)`
+  - 227 `leanM(h, lr, lf)`
+  - 236 `footNow(st, LL)`
+  - 243 `drawWorker(P, st, eye, T, idx)`
+  - 248 `drawWorker0(P, st, eye, T, idx)`
+- **385** the work on deck, step by step (Jonas 20.10.2026: «Alle deler av arbeidsprosessene må ha egne animasjoner»); the places the
+- **494** the breaks (Jonas 23.10.2026: «Husk at vi må ha animasjoner for alle handlinger og aktiviteter»; core/13-work.js idleAssign)
+- **551** the legs, the torso, the head and the arms (FB2, steg 123; deckcrew.js LEMMER, ik2, armIk, reachBody, legDrop): the hands
+- **607** what he holds close is put clear of his own trunk before the hands are solved, and the hands are where the thing has its
+- **706** the figure (FB7): the joints above in his own frame (x to his right, y up, z back, from where he stands), turned into
+- **776** the props of the deck work (the poses above): the fish in the hands and on the table, the guts over the rail, the crate and the
 
-## `src/js/view3d/09-landing-deck.js` (1099 linjer)
+## `src/js/view3d/09-landing-deck.js` (1101 linjer)
 
 ---------- landing the catch ----------
 
@@ -5466,82 +5463,81 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
 - **345** the deck kit (the user's wish 19.10.2026, tools/deck/*.py): the fish tubs, the gaff and the knife, the gutting table and
   - 349 `kit(f, nm)`
   - 352 `kitX(f)`
-- **363** the hands in their grips (tools/harbour/hender.py): the meshes once for all the figures (the glove is the same on every look),
-  - 373 `handMeshes()`
-  - 386 `handFrame(z0, sp, side)`
-- **393** nothing through a person (Jonas 13.11.2026: «Sørg for at objekter ikke kan clippe inn i menneskene»; the tests' measure of
-  - 401 `thingPts(m)`
-  - 408 `thingName(m)`
-  - 411 `thingBox()`
-  - 413 `thingClip(tol)`
-  - 434 `handSpecs(st, F, R, hands)`
-  - 480 `toolM(A, dir)`
-  - 490 `dkFv()`
-  - 506 `flapK(T, w)`
-  - 508 `flap(T, w, k, sp, kg)`
-  - 512 `tug(T, w, m)`
-  - 514 `fishSplash(E, kg, n)`
-  - 522 `fishSurf(id, y, E, kg, T, w)`
-  - 531 `dkEvent(kind, at, sp, kg, o)`
-  - 537 `dkFor(who, p, task)`
-  - 545 `dkEv(e, BMrel, G)`
-  - 547 `catchQ()`
-  - 554 `dkTick()`
-  - 576 `dkWet(bp, hr)`
-  - 580 `dkWetDraw(VP)`
-  - 585 `dkBloodDraw(VP)`
-  - 601 `rigAt(G, kind, d)`
-  - 606 `drawNetTub(BMrel, at, fill, ry)`
-  - 614 `drawLineTubs(BMrel, at, n, baited, green, ry, fill)`
-  - 625 `drawTub1(M, f, green, top, coil)`
-  - 632 `magTubs(BMrel, G)`
-  - 635 `magPts(G)`
-- **637** the line tubs where the deck crew's account has them (steg 125f, deckcrew.js STAMPER and lineTubs): every tub by itself, in
-  - 641 `drawStamper(BMrel, G, LT, fill)`
-  - 649 `stamperNow(G)`
-  - 652 `drawTubList(BMrel, G, d, F, at)`
-  - 661 `drawLineOp(BMrel, G, d, g)`
-- **671** the nets aboard (F8, OB3): NET_TUB to a tub, the tubs where the deck has room for them (deckcrew.js netTubs), the first ones
-  - 674 `netsAboard(g)`
-  - 676 `netTubsNow(G, d, n)`
-  - 680 `netFrom(G, d, g)`
-  - 681 `drawNets(BMrel, G, d, n)`
-  - 683 `drawNetsOp(BMrel, G, d, g)`
-  - 687 `jobTubs(j)`
-  - 691 `drawMendNet(BMrel, G, d, R)`
-  - 705 `drawRigRest(BMrel, G, d)`
-- **725** the kit on the model's places (G.kit, from the boat's model; tools/deck): the life-saving gear the rules ask for (V.lsa,
-  - 731 `boyeCanvas(txt)`
-  - 737 `boyeTex()`
-  - 744 `ladderMesh(L)`
-  - 752 `boyeQ()`
-  - 753 `drawSafety(BMrel, G, VP, t)`
-  - 794 `cargoUnits(G)`
-  - 795 `drawCargo(BMrel, G, hide)`
-  - 810 `crFrames(X, Q, BMrel, p)`
-  - 819 `crLink(X, a2)`
-  - 822 `drawCrane(BMrel, G, VP, t, d)`
-- **883** the fish tubs on an open boat's deck (core/07f-kar.js, docs/planer/fiskekar-dekk.md, Jonas 04.11.2026)
-  - 894 `karPlan(key, spec, kg, dims)`
-  - 903 `karSpec()`
-  - 904 `karShown()`
-  - 906 `drawKarLoad(M, load, key, washed)`
-  - 926 `karPlaces(vt)`
-  - 930 `drawCatchTubs(BMrel, vt, skip, washed)`
-  - 936 `karTop(vt, i)`
-  - 939 `karFilling(vt)`
-- **940** the ice box (tools/deck/fisk.py iskasse, the 300 l tub in blue): it stands on deck at its place (the model's kit.iskasse, under
-  - 943 `iceBoxAt(vt)`
-  - 949 `iceBoxTop(vt)`
-  - 954 `drawIceBox(BMrel, vt, shovelIn)`
-  - 965 `shaftM(A, B)`
-- **969** the sling (tools/deck/fisk.py slynge_*): the master link on the crane's hook at H (eye-relative, its top), a strap from the ring
-  - 971 `drawSling(H, M, swing, k)`
-- **989** the bleeding tub (Jonas 04.11.2026: «se at blodet og fisken fyller karet på en ordentlig måte»): the 300 l tub at the model's
-  - 993 `drawBleedTub(BMrel, W, d, ux, uz, KT, KW)`
-  - 1020 `drawLiveWell(M0, D)`
-  - 1031 `dkTub(G)`
-  - 1032 `drawDeck(BMrel, eye, VP, t, DK)`
+  - 367 `handOver(FG, what)`
+  - 385 `handFrame(z0, sp, side)`
+- **392** nothing through a person (Jonas 13.11.2026: «Sørg for at objekter ikke kan clippe inn i menneskene»; the tests' measure of
+  - 400 `thingPts(m)`
+  - 407 `thingName(m)`
+  - 410 `thingBox()`
+  - 412 `thingClip(tol)`
+  - 433 `handSpecs(st, F, R, hands)`
+  - 479 `toolM(A, dir)`
+  - 489 `dkFv()`
+  - 505 `flapK(T, w)`
+  - 507 `flap(T, w, k, sp, kg)`
+  - 511 `tug(T, w, m)`
+  - 513 `fishSplash(E, kg, n)`
+  - 521 `fishSurf(id, y, E, kg, T, w)`
+  - 530 `dkEvent(kind, at, sp, kg, o)`
+  - 536 `dkFor(who, p, task)`
+  - 544 `dkEv(e, BMrel, G)`
+  - 546 `catchQ()`
+  - 553 `dkTick()`
+  - 575 `dkWet(bp, hr)`
+  - 579 `dkWetDraw(VP)`
+  - 584 `dkBloodDraw(VP)`
+  - 600 `rigAt(G, kind, d)`
+  - 605 `drawNetTub(BMrel, at, fill, ry)`
+  - 613 `drawLineTubs(BMrel, at, n, baited, green, ry, fill)`
+  - 624 `drawTub1(M, f, green, top, coil)`
+  - 631 `magTubs(BMrel, G)`
+  - 634 `magPts(G)`
+- **636** the line tubs where the deck crew's account has them (steg 125f, deckcrew.js STAMPER and lineTubs): every tub by itself, in
+  - 640 `drawStamper(BMrel, G, LT, fill)`
+  - 648 `stamperNow(G)`
+  - 651 `drawTubList(BMrel, G, d, F, at)`
+  - 660 `drawLineOp(BMrel, G, d, g)`
+- **670** the nets aboard (F8, OB3): NET_TUB to a tub, the tubs where the deck has room for them (deckcrew.js netTubs), the first ones
+  - 673 `netsAboard(g)`
+  - 675 `netTubsNow(G, d, n)`
+  - 679 `netFrom(G, d, g)`
+  - 680 `drawNets(BMrel, G, d, n)`
+  - 682 `drawNetsOp(BMrel, G, d, g)`
+  - 686 `jobTubs(j)`
+  - 690 `drawMendNet(BMrel, G, d, R)`
+  - 704 `drawRigRest(BMrel, G, d)`
+- **724** the kit on the model's places (G.kit, from the boat's model; tools/deck): the life-saving gear the rules ask for (V.lsa,
+  - 730 `boyeCanvas(txt)`
+  - 736 `boyeTex()`
+  - 743 `ladderMesh(L)`
+  - 751 `boyeQ()`
+  - 754 `drawSafety(BMrel, G, VP, t, nt)`
+  - 796 `cargoUnits(G)`
+  - 797 `drawCargo(BMrel, G, hide)`
+  - 812 `crFrames(X, Q, BMrel, p)`
+  - 821 `crLink(X, a2)`
+  - 824 `drawCrane(BMrel, G, VP, t, d)`
+- **885** the fish tubs on an open boat's deck (core/07f-kar.js, docs/planer/fiskekar-dekk.md, Jonas 04.11.2026)
+  - 896 `karPlan(key, spec, kg, dims)`
+  - 905 `karSpec()`
+  - 906 `karShown()`
+  - 908 `drawKarLoad(M, load, key, washed)`
+  - 928 `karPlaces(vt)`
+  - 932 `drawCatchTubs(BMrel, vt, skip, washed)`
+  - 938 `karTop(vt, i)`
+  - 941 `karFilling(vt)`
+- **942** the ice box (tools/deck/fisk.py iskasse, the 300 l tub in blue): it stands on deck at its place (the model's kit.iskasse, under
+  - 945 `iceBoxAt(vt)`
+  - 951 `iceBoxTop(vt)`
+  - 956 `drawIceBox(BMrel, vt, shovelIn)`
+  - 967 `shaftM(A, B)`
+- **971** the sling (tools/deck/fisk.py slynge_*): the master link on the crane's hook at H (eye-relative, its top), a strap from the ring
+  - 973 `drawSling(H, M, swing, k)`
+- **991** the bleeding tub (Jonas 04.11.2026: «se at blodet og fisken fyller karet på en ordentlig måte»): the 300 l tub at the model's
+  - 995 `drawBleedTub(BMrel, W, d, ux, uz, KT, KW)`
+  - 1022 `drawLiveWell(M0, D)`
+  - 1033 `dkTub(G)`
+  - 1034 `drawDeck(BMrel, eye, VP, t, DK)`
 
 ## `src/js/view3d/10-gear.js` (881 linjer)
 
@@ -5598,49 +5594,55 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 758 `snoSort(BMrel, u, s, g, TS, TB, TW, TL, hole, dch, dOut, TUB, ST, k0…)`
   - 774 `drawGearOp(BMrel, eye, VP, t)`
 
-## `src/js/view3d/11-bunker.js` (65 linjer)
+## `src/js/view3d/11-bunker.js` (77 linjer)
 
 ---------- bunker quays: a tank in its bund, the pump with its meter and hose reel, the sign; someone from the boat holds the nozzle ----------
 
 - **1** bunker quays: a tank in its bund, the pump with its meter and hose reel, the sign; someone from the boat holds the nozzle
   - 3 `buildBunkers()`
-  - 31 `nearestBunker(eye)`
-  - 32 `drawBunker(B, eye, VP, T, BMrel)`
+  - 9 `addBunker(pt, nb)`
+  - 37 `bunkerHere()`
+  - 43 `nearestBunker(eye)`
+  - 44 `drawBunker(B, eye, VP, T, BMrel)`
 
-## `src/js/view3d/12-skiff.js` (487 linjer)
+## `src/js/view3d/12-skiff.js` (497 linjer)
 
 ---------- boat ----------
 
 - **1** boat
 - **3** the starter boat: a 19 ft centre-console skiff, modelled in detail
   - 94 `NB()`
-  - 105 `seaLook(l, helm)`
-  - 109 `lookMesh(look)`
-- **116** the new people (Folk 2, FB7, steg 125): a look's whole figure as one skinned mesh (vessel3d.js figMesh), or two or three
-  - 121 `figGrips(ex, sex)`
-  - 122 `figOf(K)`
-  - 128 `figFree(K)`
-  - 131 `drawFig(f, Mb, M)`
-  - 140 `nSetup(VP)`
-  - 143 `nUni(u, VP)`
-  - 149 `wearOn(t)`
-  - 150 `wearOff()`
-  - 158 `wetTick(key, M, sv, len, beam, top, spd)`
-  - 169 `lifeOn(key, M, sv, type, age, keep, spd, G)`
-  - 177 `lifeOff()`
-  - 181 `bendOn(Fl)`
-  - 182 `bendOff()`
-  - 185 `drawN(m, M)`
-  - 187 `texStrip(Pb, Pt)`
-  - 188 `texQuad(P0, P1, P2, P3)`
-  - 189 `mkTex()`
-  - 190 `upTex(t, cv)`
-  - 191 `drawTexQuad(q, tex, M, VP, lit, nrm)`
-- **199** the open boats worked by hand: one kit per type
-  - 209 `refreshPeople(K)`
-  - 223 `useHand(t)`
-  - 229 `handKit(t)`
-  - 254 `buildSkiff()`
+  - 104 `seaLook(l, helm)`
+  - 108 `lookMesh(look)`
+- **115** the people (Folk 2, FB7, steg 125): a look's whole figure as one skinned mesh (vessel3d.js figMesh), or two or three where the
+  - 120 `figGrips(ex, sex)`
+  - 121 `figOf(K)`
+  - 128 `figGl(M, sk)`
+  - 129 `figFree(K)`
+  - 137 `figCpu(M)`
+  - 139 `figBent(c, s, Mb)`
+  - 140 `figBend(f, Mb)`
+  - 153 `drawFig(f, Mb, M, on)`
+  - 165 `nSetup(VP)`
+  - 168 `nUni(u, VP)`
+  - 174 `wearOn(t)`
+  - 175 `wearOff()`
+  - 183 `wetTick(key, M, sv, len, beam, top, spd)`
+  - 194 `lifeOn(key, M, sv, type, age, keep, spd, G)`
+  - 202 `lifeOff()`
+  - 206 `bendOn(Fl)`
+  - 207 `bendOff()`
+  - 210 `drawN(m, M)`
+  - 212 `texStrip(Pb, Pt)`
+  - 213 `texQuad(P0, P1, P2, P3)`
+  - 214 `mkTex()`
+  - 215 `upTex(t, cv)`
+  - 216 `drawTexQuad(q, tex, M, VP, lit, nrm)`
+- **224** the open boats worked by hand: one kit per type
+  - 234 `refreshPeople(K)`
+  - 247 `useHand(t)`
+  - 253 `handKit(t)`
+  - 278 `buildSkiff()`
 
 ## `src/js/view3d/13-instruments.js` (864 linjer)
 
@@ -5789,7 +5791,7 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 226 `fftBind(u, eye)`
   - 260 `seaShared(u, t)`
 
-## `src/js/view3d/15-env-mooring.js` (229 linjer)
+## `src/js/view3d/15-env-mooring.js` (253 linjer)
 
 ---------- environment ----------
 
@@ -5809,7 +5811,9 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 155 `moorView(bp)`
   - 165 `moorTick(bp)`
   - 191 `drawCoil(BMrel, P, sd)`
-  - 196 `drawMooring(BMrel, eye, VP, t)`
+  - 199 `sideX(vt, sx, sd, y, z)`
+  - 209 `fendLow(vt, q, sx, sd)`
+  - 214 `drawMooring(BMrel, eye, VP, t)`
 
 ## `src/js/view3d/16-motion.js` (330 linjer)
 
@@ -5969,7 +5973,7 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 320 `buildLabels()`
   - 321 `resize()`
 
-## `src/js/view3d/19-wildlife-npc.js` (368 linjer)
+## `src/js/view3d/19-wildlife-npc.js` (372 linjer)
 
 ---------- wildlife ----------
 
@@ -5994,8 +5998,8 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 318 `pvm(t, liv)`
   - 332 `pvmHull(t, liv, tier)`
   - 343 `ownTier(t, M)`
-  - 351 `personMesh(kind, look, key)`
-  - 364 `people()`
+  - 355 `personMesh(kind, look, key)`
+  - 368 `people()`
 
 ## `src/js/view3d/20-trawl-seine.js` (610 linjer)
 
@@ -6065,7 +6069,7 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 232 `drawRescue(BMrel, eye, VP, t)`
   - 247 `drawRescueLights(VP, t)`
 
-## `src/js/view3d/22-docks-air.js` (417 linjer)
+## `src/js/view3d/22-docks-air.js` (421 linjer)
 
 ---------- the coast harbours' floating docks and mooring buoys (core/05-vessels.js moorHarbour, tools/harbour/brygge.py) ----------
 
@@ -6096,7 +6100,8 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 353 `lampFade(d, kind, L, LF)`
   - 366 `lampArc(M, lp, lk)`
   - 379 `lampsMore(L3, st, len)`
-  - 387 `drawNPCLights(VP)`
+  - 390 `lampOut(q)`
+  - 391 `drawNPCLights(VP)`
 
 ## `src/js/view3d/23-camera-frame.js` (104 linjer)
 
@@ -6114,7 +6119,7 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
 - **94** frame
   - 98 `fpsEl()`
 
-## `src/js/view3d/24-cinema.js` (825 linjer)
+## `src/js/view3d/24-cinema.js` (826 linjer)
 
 ---------- cinema (the user's wish 03.10.2026; a director of fourteen shots 01.11.2026) ----------
 
@@ -6139,14 +6144,14 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 279 `frameClock(raw)`
   - 295 `frame()`
   - 302 `frame0()`
-  - 537 `snapTake()`
-  - 542 `drawRoute(VP, eye)`
-  - 565 `driftSpray(VP, eye, dt, t, col)`
-  - 592 `drawSmoke(VP, eye, BM, dt)`
-  - 633 `scupperWater(VP, eye, BM, dt, t, col)`
-  - 667 `splashFoam(x, z, r, a)`
-  - 669 `drawEffects(VP, eye, BM, dt, t)`
-  - 807 `updateLabels(VP, eye, W, Hh)`
+  - 538 `snapTake()`
+  - 543 `drawRoute(VP, eye)`
+  - 566 `driftSpray(VP, eye, dt, t, col)`
+  - 593 `drawSmoke(VP, eye, BM, dt)`
+  - 634 `scupperWater(VP, eye, BM, dt, t, col)`
+  - 668 `splashFoam(x, z, r, a)`
+  - 670 `drawEffects(VP, eye, BM, dt, t)`
+  - 808 `updateLabels(VP, eye, W, Hh)`
 
 ## `src/js/view3d/25-controls.js` (304 linjer)
 

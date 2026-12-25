@@ -1,608 +1,373 @@
-"""The purse seiner and pelagic trawler (pelagisk), about 75 m, built in Blender from the profile drawings of a Danish purse seiner and
-pelagic trawler that Jonas showed on 06.10.2026 («Denne kan både bruke ringnot og trål»). The drawing has a frame scale (0-120) and no
-figures: with the usual 0.60 m frame spacing it is 75.5 m overall, which is the game's 75 m; its breadth is not on it, so the game's
-15.5 m stands. The drawings are not in the repository; the lines below were measured from Jonas' picture (19.17 px/m, frame 0 at
-the aft perpendicular): the waterline 7.6 m over the base line, the sheer of the blue hull 13.7 m aft, 12.65 m amidships and 16.5 m
-at the stem, the white bulwark over it, the bulb's nose at 72.1 m and 5.4 m up.
-On deck: the seine in its bin aft with the power block on a knuckle-boom crane over it, a tower crane on the starboard quarter, the
-pelagic trawl's drum and winches, the trawl doors in gallows at the stern quarters, the purse davit on the starboard side, the
-superstructure amidships with the wheelhouse on top, the raked mast and funnel, a crane and the foremast forward. The trawl doors,
-codend and net roll are the trawler's (tral60.py); view3d.js TRAWL and SEINE play the trawl and the seine. The tower crane and the
-foredeck crane are parked for sea with their main booms in boom rests and the outer booms folded on top; the power block's crane
-works with its boom up and has none (Jonas 20.10.2026; bpyutil.boom_rest, knuckle_fold). Exterior only (CLAUDE.md).
+"""The purse seiner and pelagic trawler (pelagisk), 75 m, built new on the ocean fleet's shared parts (havkit.py). The main lines are the
+profile drawing's Jonas showed on 06.10.2026 («Denne kan både bruke ringnot og trål»): 75.5 m over all, the waterline 7.6 m over the
+base line, the sheer, the stem and the bulb; her look and the way her decks are laid out follow photographs of Norwegian, Danish and
+Faroese pelagic ships (docs/skipsmodeller/havflaaten-grunnlag.md): a dark hull under a white bulwark, the wheelhouse amidships, a low
+foredeck with the fish pump's gear before it, the funnel to port and a leaning mast on the shelter deck, and aft of them the fishing
+deck, laid out for two ways of fishing side by side:
 
-    pip install bpy==4.5.4
-    python3 tools/boats/not75.py            -> src/data/boat-not75.b64 (+ the side picture), renders in tools/boats/out/
-    python3 tools/boats/not75.py fast dry   -> no renders to look at, and the GLB only in tools/boats/out
+  to port, the pelagic trawl: two net drums one over the other in a stair, the trawl winches in the lee under the shelter deck, the
+  port half of the stern gate with its roller, the doors in the gallows on the side casings;
+  to starboard, the purse seine: the purse winches by the gallows at the rail, the net crane with its power block, the net bin sunk
+  behind its walls, the starboard half of the stern gate with its own roller.
 
-Frame: x forward from the aft perpendicular, y to port, z up from the base line; the waterline is z = 7.60."""
+The trawl, the doors, the codend and the seine are the game's (anchors.trawl, anchors.seine; view3d/20-trawl-seine.js), and so are the
+rafts, the lifebuoys and the rescue boat (kit). The bin stands empty: the net is gear one buys. Exterior only.
+
+    python3.11 tools/boats/not75.py check | fast | dry | export
+Frame: x forward from the after perpendicular, y to port, z up from the base line; the waterline is z = 7.60."""
 import os, sys, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import bpy
-from bpyutil import *
-import tral60 as TR
-import fittings as F
+import havkit as K
+from havkit import *
+from havkit import C
 
-HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE)); OUT = os.path.join(HERE, 'out')
-WL = 7.60; XA = -2.85; XF = 72.70; XM = (XA + XF) / 2; HB = 7.75
-def ss(a, b, x): t = max(0.0, min(1.0, (x - a) / (b - a))); return t * t * (3 - 2 * t)
+WL = 7.60; XA, XF = -2.85, 72.70; XM = (XA + XF) / 2; HB = 7.75
+D2, D3 = 12.20, 14.95                           # the working deck, the shelter and boat deck
+BZ = 13.75                                      # the bulwark along the working deck
+CX, CZ = 3.3, 15.05                             # the side casings by the stern: their fore side and top
+SY = 4.40; SZ = 12.32                           # the stern's opening between the casings: half its width, its sill
+SA, HX, HX1, HY = 22.8, 27.0, 47.6, 6.20        # the shelter deck's after edge, the deckhouse
+KX, KX1, KY, HZ = 29.6, 46.2, 5.45, 17.55       # the second house on the boat deck, the bridge deck over it
+WX0, WX1, WY, WF, WS, WH = 31.4, 45.4, 5.35, HZ, 18.70, 20.00
+FC = 55.6                                       # the forecastle's after bulkhead
+DP = 2.30; DR = (14.4, D2 + 2.12); DU = (18.3, D2 + 3.62)       # the net drums: their middle to port, the lower's and the upper's axis (x, z)
+WN = (24.5, 5.45, D2 + 1.32)                    # the trawl winches
+GX, GY, GZ = XA - 0.62, 5.45, 17.95             # where the doors hang, so the warp passes under the gantry's beam
+GL = 6.30                                       # the gantry's legs, outboard of the warps
+BN = (4.5, 12.4, -7.05, -0.95); BH = 1.25       # the net bin: x, y, its walls' height
+CRN = (16.3, -6.35); PB = (11.6, -5.0, 21.2)    # the net crane's foot, its power block
+PU = (20.4, -7.95, D2 + 2.75)                   # the purse gallows' blocks
+FM = (60.4, 24.85); TW = (22.1, 29.40); SL = (41.4, 6.00, 20.55); SN = (XA + 1.2, 0.0, 20.9)
 
+fd = lambda x: 14.55 + 1.45 * ss(56.0, 71.0, x)
+def top(x, sg=1):
+    if x < 6.2: return CZ + (BZ - CZ) * ss(3.5, 6.2, x)
+    return BZ - 0.15 * ss(26.0, 30.0, x) + 2.05 * ss(49.5, 56.5, x) + 1.45 * ss(56.0, 72.0, x)
+def edge(x): return 12.45 - 0.25 * ss(5, 30, x) + 3.55 * ss(38.0, 72.7, x) ** 1.25      # the navy under it, the white bulwark above
+AFZ, BTZ = 7.75, 8.05
+LN = [(lambda x: 11.45 - 0.2 * ss(5, 30, x) + 1.6 * ss(38, 70, x), 0.13, 63.0), (lambda x: 10.75 - 0.1 * ss(5, 30, x) + 0.9 * ss(38, 70, x), 0.13, 52.0), (lambda x: 9.35, 0.16, 38.0)]       # three thin lines run forward from the stern
+def paint(c, sg):
+    x, z = c.x, c.z
+    if z < AFZ: return C['af']
+    if z < BTZ: return C['stripe']
+    if z > edge(x): return C['white']
+    for f, h, xe in LN:
+        if f(x) < z < f(x) + h and x < xe: return C['stripe']
+    return C['hull']
 
-# ---------- measured lines (metres) ----------
-LOW = [(XA, 7.15), (-2.0, 6.55), (-0.8, 5.6), (0.8, 4.4), (2.8, 2.9), (5.0, 1.5), (7.5, 0.3), (10.0, -0.50), (12.0, -0.72), (30.0, -0.40),
-       (45.0, -0.08), (56.0, 0.22), (61.0, 0.45), (63.5, 0.95)]
-def z_low(x): return interp(LOW, x)
-def z_keel(x): return -1.0 + 1.3 * x / 60.0
-STEM = [(0.9, 63.6), (2.5, 65.6), (4.0, 67.2), (5.5, 68.5), (7.0, 69.5), (8.2, 70.0), (10.0, 70.5), (12.0, 71.0), (14.0, 71.6), (16.0, 72.3), (17.1, XF)]
-def x_stem(z): return interp(STEM, z)
-SHEER = [(XA, 13.7), (8.0, 13.25), (20.0, 12.75), (32.0, 12.65), (44.0, 12.8), (52.0, 13.3), (58.0, 14.0), (64.0, 15.0), (69.0, 15.9), (XF, 16.5)]
-ZTOP = [(XA, 16.1), (6.0, 15.7), (14.0, 15.4), (25.0, 15.3), (40.0, 15.35), (48.0, 15.7), (56.0, 16.2), (64.0, 16.7), (70.0, 17.0), (XF, 17.1)]
-def z_sheer(x): return interp(SHEER, x)
-def z_top(x): return interp(ZTOP, x)
-def z_deck(x): return z_top(x) - 1.1
-HBD = [(XA, 7.30), (-1.5, 7.60), (0.5, 7.75), (50.0, 7.75), (54.0, 7.55), (58.0, 7.05), (62.0, 6.20), (65.0, 5.20), (68.0, 3.80), (70.5, 2.30),
-       (72.0, 0.90), (XF, 0.0)]
-HBW = [(XA, 6.30), (-1.0, 6.90), (2.0, 7.40), (6.0, 7.70), (10.0, 7.75), (44.0, 7.75)]
-NX = [(XA, 2.2), (0.0, 2.4), (4.0, 3.2), (10.0, 5.5), (16.0, 7.0), (44.0, 7.0)]
-X_ENT = 44.0
-PW = [(0.0, 2.0), (3.0, 2.5), (WL, 3.0), (11.0, 3.8), (14.0, 4.4), (17.2, 4.8)]
+H = Hull(WL=WL, XA=XA, XF=XF, XN=71.9, X_ENT=40.0,
+    LOW=[(XA, 6.75), (-1.0, 5.95), (1.0, 4.98), (3.4, 3.78), (6.0, 2.60), (9.0, 1.30), (12.0, 0.45), (15.0, 0.08), (18.0, 0.0), (40.0, 0.0)],
+    HBW=[(XA, 6.45), (-1.0, 6.95), (2.0, 7.40), (6.0, 7.68), (10.0, HB), (40.0, HB)], HBD=[(XA, 7.28), (-1.8, 7.50), (0.5, 7.68), (4.0, HB), (40.0, HB)],
+    NX=[(XA, 2.05), (1.0, 2.1), (6.0, 2.3), (12.0, 2.6), (20.0, 2.9), (40.0, 2.9)], ZS=[(-4.0, 12.2), (40.0, 12.2)],
+    STEM=[(0.2, 62.4), (2.0, 64.2), (4.5, 66.4), (7.6, 69.0), (9.0, 69.6), (10.5, 70.0), (12.5, 70.7), (14.5, 71.6), (16.0, 72.35), (17.1, XF)],
+    PW=[(0.0, 1.35), (4.0, 1.45), (WL, 1.75), (10.5, 2.4), (13.5, 3.1), (17.1, 3.7)],
+    BULB=[(58.5, -0.6, 1.9, 3.5), (61.0, 0.85, 2.25, 3.5), (63.4, 1.62, 2.5, 3.6), (65.8, 2.0, 2.6, 3.75), (68.2, 2.0, 2.55, 3.95)], KF=1.0, step=0.6,
+    top=top, mat=paint, notch=(SY, SZ), lines=[(lambda x: AFZ, 3), (lambda x: BTZ, 1), (LN[2][0], 2), (lambda x: LN[2][0](x) + LN[2][1], 1), (LN[1][0], 3), (lambda x: LN[1][0](x) + LN[1][1], 1), (LN[0][0], 2), (lambda x: LN[0][0](x) + LN[0][1], 1), (edge, 4)], NTOP=5, xtra=[3.6, 4.0, 4.4, 4.8, 5.2, 5.6, 6.0, 6.3])
+hb = H.y
 
+def colours(): palette(hull=(0.012, 0.030, 0.085), af=(0.33, 0.055, 0.045), trim=(0.92, 0.93, 0.93), white=(0.90, 0.905, 0.90), deck=(0.40, 0.44, 0.47), accent=(0.95, 0.42, 0.05), machine=(0.78, 0.79, 0.77), net=(0.11, 0.12, 0.15), net2=(0.19, 0.20, 0.23), door=(0.07, 0.08, 0.10))
 
-def section_body(x, n=26):
-    zl = z_low(x); zt = z_top(x); bw = interp(HBW, x); bd = interp(HBD, x); nn = interp(NX, x); pts = []
-    if zl < WL - 0.02:
-        for k in range(n + 1):
-            th = (math.pi / 2) * k / n; c = math.cos(th); s = math.sin(th)
-            pts.append((bw * (s ** (2 / nn) if s > 0 else 0.0), zl + (WL - zl) * (1 - (c ** (2 / nn) if c > 0 else 0.0))))
-    else:
-        pts.append((0.0, zl))
-    for k in range(1, 11):
-        z = WL + (zt - WL) * k / 10; pts.append((bw + (bd - bw) * min(1.0, (z - WL) / (12.0 - WL)) ** 1.4, z))
-    return pts
-
-STEM_INV = [(x, z) for z, x in STEM]
-_YM = {}
-def ymid(zm):
-    if 'sec' not in _YM: _YM['sec'] = section_body(X_ENT); _YM['zl'] = z_low(X_ENT); _YM['zt'] = z_top(X_ENT)
-    sec = _YM['sec']
-    if zm >= _YM['zt']: return sec[-1][0]
-    return interp([(z, y) for y, z in sec], zm)
-def z_bot(x): return max(z_low(x), interp(STEM_INV, x) if x > STEM[0][1] else -9.0)
-
-def section(x, sg=1, n=26):
-    if x <= X_ENT: pts = section_body(x, n)
-    else:
-        ymid(0); zb = z_bot(x); zt = z_top(x); zl0 = _YM['zl']; zt0 = _YM['zt']; pts = []
-        for k in range(61):
-            z = zb + (zt - zb) * (k / 60) ** 1.35
-            zm = zl0 + (z - zb) * (zt0 - zl0) / max(1e-6, zt - zb)
-            xs = x_stem(z); s_ = max(0.0, min(1.0, (xs - x) / max(0.5, xs - X_ENT)))
-            pts.append((ymid(zm) * (1 - (1 - s_) ** interp(PW, z)), z))
-    return [(sg * y, z) for y, z in pts]
-
-def hbz(x, z):
-    sec = [(abs(y), zz) for y, zz in section(x, 1)]
-    if z <= sec[0][1]: return 0.0
-    for a, b in zip(sec, sec[1:]):
-        if a[1] <= z <= b[1]: t = (z - a[1]) / max(1e-9, b[1] - a[1]); return a[0] + (b[0] - a[0]) * t
-    return sec[-1][0]
-
-def surf(x, z, sg, off=0.0):
-    """the hull's outside at (x, z) on side sg (1 port): the point, its outward normal, and the direction along the hull forward"""
-    p = lambda xx, zz: V((xx, sg * (hbz(xx, zz) + off), zz))
-    tx = p(x + 0.15, z) - p(x - 0.15, z); tz = p(x, z + 0.15) - p(x, z - 0.15); n = tx.cross(tz)
-    if n.y * sg < 0: n = -n
-    return p(x, z), n.normalized(), tx.normalized()
-
-
-# ---------- colours ----------
-C = {}
-def colours():
-    TR.colours()                    # the trawl door, codend and net roll keep the trawler's colours
-    C.update(TR.C)
-    C['hull'] = mat('seinehull', (0.12, 0.20, 0.38), 0.55, zone=1)
-    C['black'] = mat('black', (0.06, 0.06, 0.07), 0.35)
-    C['seine'] = mat('seine', (0.10, 0.13, 0.12), 0.1)
-    C['glassb'] = mat('glassblue', (0.10, 0.16, 0.30), 0.95)
-    # the seiner's gear and fittings (fittings.py, 30.10.2026): the power block's rubber, the net guard's green rope, the pump hose,
-    # the anodes, the searchlights' lenses, and the hull's painted marks (their own material outside the paint zones, so a new hull
-    # colour leaves the draft marks white)
-    C['rubber'] = mat('rubber', (0.05, 0.05, 0.05), 0.2)
-    C['rope'] = mat('ropegreen', (0.16, 0.42, 0.24), 0.2)
-    C['hose'] = mat('hoseblack', (0.06, 0.06, 0.07), 0.45)
-    C['hydr'] = mat('hydraulic', (0.10, 0.22, 0.62), 0.45)
-    C['zinc'] = mat('zinc', (0.62, 0.63, 0.64), 0.4)
-    C['lens'] = mat('lens', (0.92, 0.92, 0.85), 0.9)
-    C['mark'] = mat('markwhite', (0.92, 0.93, 0.92), 0.4)
-    C['raft'] = mat('raftwhite', (0.93, 0.93, 0.90), 0.5)
-    C['inox'] = mat('inox', (0.78, 0.80, 0.82), 0.85, metal=0.8)
-
-def band_mat(z, x):
-    if z < WL - 0.10: return C['af']
-    if z < WL + 0.35: return C['boot']
-    if z < z_sheer(x) + 0.02: return C['hull']
-    return C['white']
-
-def stations(fine=True):
-    if fine:
-        xs = [XA + 0.05 * i for i in range(5)] + [XA + 0.25 + 0.5 * i for i in range(16)] + [5.5 + 1.0 * i for i in range(39)] + \
-             [45.0 + 0.5 * i for i in range(36)] + [63.0 + 0.3 * i for i in range(32)] + [XF - 0.06]
-    else:
-        xs = [XA, XA + 0.2, -1.5, 0.5, 3.0, 6.0, 10.0, 16.0, 24.0, 32.0, 40.0, 46.0, 52.0, 57.0, 61.0, 64.0, 66.5, 68.5, 70.0, 71.2, 72.1, XF - 0.06]
-    return sorted(set(round(x, 4) for x in xs if XA <= x < XF - 0.01))
-
-OUTH = lambda c: (0, c.y, min(c.z, 9.0) - 9.0)
-
-def hull_rows(sg, fine=True):
-    rows = []
-    for x in stations(fine):
-        sec = [(abs(y), z) for y, z in section(x, sg)]
-        zs = z_sheer(x)
-        bands = [(WL - 0.10, 10 if fine else 3), (WL + 0.35, 1), (zs, 5 if fine else 2), (None, 3 if fine else 1)]
-        rows.append([(x, sg * y, z) for y, z in resample(sec, bands)])
-    return rows
-
-def build_hull(fine=True):
-    objs = []; first = {}
-    for sg, nm in ((1, 'p'), (-1, 's')):
-        rows = hull_rows(sg, fine); first[sg] = rows[0]
-        def mf(i, j, rows=rows):
-            a = rows[i][j]; b = rows[i + 1][j + 1]; return band_mat((a[2] + b[2]) / 2, (a[0] + b[0]) / 2)
-        objs.append(grid('hull_' + nm, rows, mf, out=OUTH))
-    T = [[q, p] for p, q in zip(first[1], first[-1])]
-    objs.append(grid('transom', T, lambda i, j: band_mat((T[i][0][2] + T[i + 1][0][2]) / 2, XA), angle=20, out=lambda c: (-1, 0, 0)))
-    return objs
-
-
-# ---------- the deck inside the bulwark, its inside and cap ----------
-def decks(fine=True):
-    A = Acc('decks'); xs = sorted(set([x for x in stations(fine) if x <= XF - 0.5] + [XF - 0.5]))
-    for i in range(len(xs) - 1):
-        x0, x1 = xs[i], xs[i + 1]; z0, z1 = z_deck(x0), z_deck(x1); y0, y1 = hbz(x0, z0) - 0.07, hbz(x1, z1) - 0.07
-        if y0 < 0.05 and y1 < 0.05: continue
-        A.poly([(x0, -y0, z0), (x1, -y1, z1), (x1, y1, z1), (x0, y0, z0)], C['deck'], (0, 0, 1))
-        for sg in (1, -1):
-            ta, tb = z_top(x0), z_top(x1)
-            A.poly([(x0, sg * y0, z0), (x1, sg * y1, z1), (x1, sg * (hbz(x1, tb) - 0.07), tb), (x0, sg * (hbz(x0, ta) - 0.07), ta)], C['inner'], (0, -sg, 0))
-            A.poly([(x0, sg * (hbz(x0, ta) - 0.07), ta), (x1, sg * (hbz(x1, tb) - 0.07), tb), (x1, sg * hbz(x1, tb), tb + 0.01), (x0, sg * hbz(x0, ta), ta + 0.01)], C['white'], (0, 0, 1))
-    # the transom's inside and cap
-    zd, zt = z_deck(XA), z_top(XA); y = hbz(XA, zt) - 0.07
-    A.poly([(XA + 0.07, -y, zd), (XA + 0.07, y, zd), (XA + 0.07, y, zt), (XA + 0.07, -y, zt)], C['inner'], (1, 0, 0))
-    abox(A, XA - 0.02, XA + 0.07, -y - 0.07, y + 0.07, zt, zt + 0.02, C['white'])
-    # the stern roller across the middle of the transom
-    acyl(A, (XA + 0.15, -2.6, zt + 0.25), (XA + 0.15, 2.6, zt + 0.25), 0.32, lambda z: C['steel'], seg=14 if fine else 8)
-    acyl(A, (XA + 0.15, 2.6, zt + 0.25), (XA + 0.15, -2.6, zt + 0.25), 0.32, lambda z: C['steel'], seg=14 if fine else 8)
-    for sg in (1, -1): abox(A, XA - 0.1, XA + 0.5, sg * 2.6 - 0.15, sg * 2.6 + 0.15, zt - 0.3, zt + 0.7, C['steel'])
-    # the bulwark's stays inside (SKR-10), every 1.5 m where no deckhouse stands against it
-    if fine:
-        x = 0.0
-        while x < 62.0:
-            if not (SX0 - 0.5 < x < SX1 + 1.0):
-                zd, zt = z_deck(x), z_top(x)
-                for sg in (1, -1):
-                    yi = hbz(x, zt) - 0.07
-                    beam(A, (x, sg * (yi - 0.42), zd), (x, sg * (yi - 0.02), zt - 0.12), 0.07, 0.05, C['inner'], up=(1, 0, 0))
-            x += 1.5
-    return [A.done(25)]
-
-
-# ---------- the hull's details: freeing ports, weld seams, the draft marks and the symbols (fittings.py, 30.10.2026) ----------
-def hull_details(fine=True):
-    A = Acc('details')
-    for sg in (1, -1):
-        # freeing ports along the bulwark at the deck (SKR-11), with their flaps, clear of the superstructure's tier A
-        x = 1.0
-        while x < 60.0:
-            if not (SX0 - 0.5 < x < SX1 + 1.0):
-                p, n, t = surf(x, z_deck(x) + 0.22, sg, off=0.004)
-                if fine: F.freeing_port(A, p, n, 0.75, 0.30, C['white'], C['dark'], flap=C['white'])
-                else: A.poly([p - t * 0.37 - V((0, 0, 0.15)), p + t * 0.37 - V((0, 0, 0.15)), p + t * 0.37 + V((0, 0, 0.15)), p - t * 0.37 + V((0, 0, 0.15))], C['dark'], n)
-            x += 3.6
-        if not fine: continue
-        # the weld seams of the side plating (SKR-09): butts every 6 m from the boot top to the rail, and two long seams
-        for x in [4.0 + 6.0 * k for k in range(10)]:
-            zs = [WL + 0.45 + (z_top(x) - 0.1 - WL - 0.45) * i / 14 for i in range(15)]
-            F.seam(A, [surf(x, z, sg)[0] for z in zs], lambda q, sg=sg: surf(q.x, q.z, sg)[1], band_mat(10.0, x))
-        for z in (10.4, 12.1):
-            xs = [XA + 1.0 + (61.0 - XA - 1.0) * i / 40 for i in range(41)]
-            F.seam(A, [surf(x, z, sg)[0] for x in xs], lambda q, sg=sg: surf(q.x, q.z, sg)[1], C['hull'])
-        # the draft marks (IDN-06): on the bow by the stem, on the stern quarter and amidships; the figures read from outside
-        along = lambda t: -sg * t
-        F.draft_scale(A, lambda z: (lambda p, n, t: (p, n, along(t)))(*surf(x_stem(z) - 0.7, z, sg, off=0.004)), 3.0, 9.2, C['mark'])
-        F.draft_scale(A, lambda z: (lambda p, n, t: (p, n, along(t)))(*surf(1.2, z, sg, off=0.004)), 6.2, 9.2, C['mark'])
-        F.draft_scale(A, lambda z: (lambda p, n, t: (p, n, along(t)))(*surf(XM, z, sg, off=0.004)), 6.6, 8.8, C['mark'])
-        # the thruster symbols over the tunnels, the V marks either side, and the bulb mark (IDN-08)
-        for x in (62.0, 63.9, 8.0):
-            p, n, t = surf(x, WL + 0.95, sg, off=0.004); F.thruster_symbol(A, p, n, (0, 0, 1), 0.34, C['mark'])
-        for x in (60.6, 65.3):
-            p, n, t = surf(x, WL + 0.95, sg, off=0.004); F.vee(A, p, n, (0, 0, 1), 0.36, C['mark'])
-        p, n, t = surf(67.4, WL + 0.95, sg, off=0.004); F.bulb_symbol(A, p, n, (0, 0, 1), 0.70, C['mark'], fwd=-sg)
-    return [A.done(30)]
-
-
-# ---------- under water: skeg, propeller, rudder, bulb ----------
-def underwater(fine=True):
-    objs = []
-    xs = [3.2 + (14.0 - 3.2) * k / 16 for k in range(17)]
-    top = [(x, z_low(x) + 0.5) for x in xs]; bot = [(x, z_keel(x) if x < 11.5 else max(z_keel(x), z_low(x) - 0.02)) for x in reversed(xs)]
-    rings = [[(x, sy * (0.55 if x < 11.0 else 0.55 * (14.0 - x) / 3.0 + 0.02), z) for x, z in top + bot] for sy in (1, -1)]
-    objs.append(loft_rings('skeg', rings, C['af']))
-    zc = 2.55
-    # the controllable-pitch propeller (fittings.py, after the photo of a CPP in dock Jonas sent 30.10.2026): four skewed blades bolted
-    # to the boss, the cap with its ring of bolts, the rope guard forward of it; the shaft into the skeg
-    A = Acc('under')
-    F.propeller(A, (1.85, 0, zc), (1, 0, 0), 2.05, C['prop'], n=4, hub=0.26, cpp=True, m_hub=C['prop'], m_bolt=C['steel'], m_guard=C['black'], fine=fine)
-    acyl(A, (2.6, 0, zc), (3.5, 0, zc), 0.28, lambda z: C['steel'], seg=10)
-    rud = [(-0.2, 6.9), (-2.3, 6.9), (-2.5, 6.4), (-2.5, 0.6), (-2.3, 0.3), (-0.2, 0.3), (-0.05, 0.8), (-0.05, 6.4)]
-    w = lambda x: 0.36 * max(0.25, 1 - abs(x + 0.85) / 1.8)
-    objs.append(loft_rings('rudder', [[(x, w(x), z) for x, z in rud], [(x, -w(x), z) for x, z in rud]], C['af']))
-    if fine:
-        # the anodes (SKR-19): two on each side of the rudder, on the skeg forward of the propeller and on the hull round it
-        for sg in (1, -1):
-            for z in (2.2, 4.6): F.anode(A, (-1.25, sg * (w(-1.25) + 0.002), z), (0, sg, 0), (1, 0, 0), C['zinc'], m_strap=C['steel'])
-            for x, z in ((5.5, 1.2), (8.5, 0.6)): F.anode(A, (x, sg * 0.552, z), (0, sg, 0), (1, 0, 0), C['zinc'], m_strap=C['steel'])
-            p, n, t = surf(6.5, 4.4, sg); F.anode(A, p, n, t, C['zinc'], L=0.5, m_strap=C['steel'])
-    # the thrusters (SKR-14): two tunnels through the bow and one aft, with their grids and the propellers inside
-    for x, z, r in ((62.0, 4.6, 0.95), (63.9, 4.6, 0.90), (8.0, 4.3, 0.80)):
-        for sg in (1, -1):
-            p, n, t = surf(x, z, sg); F.thruster_tunnel(A, p, n, r, C['dark'], C['af'], m_prop=C['prop'], fine=fine)
-    objs.append(A.done(40))
-    B = [(63.0, 0.6, 2.8, 4.2), (64.5, 1.45, 2.9, 4.4), (66.5, 1.6, 2.8, 4.6), (68.5, 1.5, 2.45, 4.8), (70.0, 1.25, 2.0, 5.0), (71.0, 0.95, 1.5, 5.15),
-         (71.7, 0.6, 0.95, 5.3), (72.05, 0.25, 0.4, 5.38), (72.15, 0.04, 0.06, 5.4)]
-    sg2 = 24 if fine else 10
-    rings = [[(x, max(ry, 0.02) * math.cos(2 * math.pi * k / sg2), zc2 + max(rz, 0.02) * math.sin(2 * math.pi * k / sg2)) for k in range(sg2)] for x, ry, rz, zc2 in B]
-    objs.append(loft_rings('bulb', rings, C['af'], angle=60))
-    return objs
-
-
-# ---------- the aft deck: the seine bin, the power block crane, the tower crane, the trawl drum, winches and door gallows ----------
-BIN_X0, BIN_X1, BIN_YS, BIN_YP = -2.2, 8.5, -5.0, 6.6        # the seine bin (starboard to port)
-DRUM_X = 10.6                                                # the pelagic trawl's drum, across
-PB = (3.6, -7.2, 0.0)                                        # the power block's x, y (its height: z_deck + 9.6)
-GAL_Y = 5.75; GAL_X = XA - 0.55                              # the trawl doors hang at the stern quarters
-def gal_z(): return z_deck(XA) + 3.7
-
-def aft_deck(fine=True):
-    A = Acc('aft'); w = C['white']; sg_ = 22 if fine else 10; zd = z_deck(4.0)
-    # the bin: low walls round the seine, the net piled in it, the corks along the top of the pile
-    for (x0, x1, y0, y1) in ((BIN_X0, BIN_X1, BIN_YS - 0.12, BIN_YS), (BIN_X0, BIN_X1, BIN_YP, BIN_YP + 0.12), (BIN_X1, BIN_X1 + 0.12, BIN_YS - 0.12, BIN_YP + 0.12)):
-        abox(A, x0, x1, y0, y1, zd, zd + 1.5, C['steel'])
-    nx, ny = 14, 8
-    for i in range(nx):
-        for j in range(ny):
-            x0 = BIN_X0 + (BIN_X1 - BIN_X0) * i / nx; x1 = BIN_X0 + (BIN_X1 - BIN_X0) * (i + 1) / nx; y0 = BIN_YS + (BIN_YP - BIN_YS) * j / ny; y1 = BIN_YS + (BIN_YP - BIN_YS) * (j + 1) / ny
-            h = zd + 1.05 + 0.35 * math.sin(i * 1.7 + j * 2.3) ** 2 + 0.15 * math.cos(i * 0.9 - j * 1.4)
-            A.poly([(x0, y0, h), (x1, y0, h + 0.05), (x1, y1, h), (x0, y1, h - 0.04)], C['seine'], (0, 0, 1))
-    if fine:
-        for i in range(24):
-            x = BIN_X0 + 0.3 + (BIN_X1 - BIN_X0 - 0.6) * i / 23; abox(A, x - 0.18, x + 0.18, BIN_YP - 0.75, BIN_YP - 0.35, zd + 1.38, zd + 1.58, C['float'])
-    # the power block crane on the starboard side: pedestal, the boom up and aft, the block at its tip over the starboard rail
-    px, py = 12.2, -5.9; pz = z_deck(px)
-    acyl(A, (px, py, pz), (px, py, pz + 2.8), 0.7, lambda z: w, seg=sg_)
-    acyl(A, (px, py, pz + 2.8), (px, py, pz + 3.3), 0.85, lambda z: C['steel'], seg=sg_)                  # the slewing ring
-    pbz = z_deck(PB[0]) + 9.6                                                                             # the sheave's centre (the seine's block)
-    tip = (PB[0], PB[1], pbz + 1.70); knee = (9.5, -6.4, pz + 10.1)   # power_block hangs its sheave 1.70 m under the tip (R = 1)
-    beam(A, (px, py, pz + 3.3), knee, 0.75, 0.9, w); beam(A, knee, tip, 0.55, 0.7, w)
-    # the hydraulic cylinder under the main boom and the hoses along the booms to the block (RNG-01, KRN-03)
-    acyl(A, (px - 0.4, py - 0.2, pz + 3.6), (10.6, -6.25, pz + 7.6), 0.16, lambda z: C['steel'], seg=10)
-    acyl(A, (10.6, -6.25, pz + 7.6), (9.9, -6.35, pz + 9.0), 0.09, lambda z: C['inox'], seg=8)
-    for dy in (-0.12, 0.12):
-        F.pipe(A, [(px - 0.5, py + dy, pz + 2.0), (px - 0.45, py + dy, pz + 3.6), (knee[0] + 0.3, knee[1] + dy, knee[2] + 0.55), (tip[0] + 0.4, tip[1] + dy, tip[2] + 0.4)], 0.035, C['hydr'], seg=5)
-    # the power block (fittings.py): swivel, fork, the rubber-lined sheave across the boat and its hydraulic motor
-    F.power_block(A, tip, (0, 1, 0), 1.0, w, C['rubber'], C['dark'], m_hose=C['hydr'], fine=fine)
-    # the net funnel under the block (RNG-15): the seine comes off the sheave into its mouth and down into the bin
-    F.net_funnel(A, (PB[0] + 0.1, PB[1] + 0.9, pbz - 2.4), (PB[0] - 1.2, PB[1] + 3.5, zd + 2.1), (PB[0] - 0.4, PB[1] + 2.1, zd + 3.4), 0.5, w, C['dark'], flare=1.0, seg=22 if fine else 10)
-    # the side hauler on the starboard bulwark forward of the bin (RNG-05)
-    hx = 10.6; F.side_hauler(A, (hx, -(hbz(hx, z_top(hx)) - 0.05), z_top(hx)), (0, -1, 0), 2.0, 0.38, w, C['rubber'], m_motor=C['dark'], fine=fine)
-    # the tower on the starboard quarter with its crane laid forward for sea: the main boom lowered from the tower's top 20 degrees
-    # (it clears the tower roof's forward edge by 8 cm) into a boom rest on deck between the bin and the starboard bulwark, a braced
-    # pillar (forward to the deck and out to the bulwark) with a rubber-lined cradle and a lashing, under the power block and its
-    # crane; the outer boom folded back on top of it
-    tx0, tx1, ty0, ty1 = XA + 0.2, 1.6, -7.35, -5.25; tz0 = z_deck(0.0)
-    abox(A, tx0, tx1, ty0, ty1, tz0, tz0 + 5.6, w); abox(A, tx0 - 0.2, tx1 + 0.2, ty0 - 0.2, ty1 + 0.2, tz0 + 5.6, tz0 + 5.75, C['roof'])
-    acyl(A, ((tx0 + tx1) / 2, (ty0 + ty1) / 2, tz0 + 5.75), ((tx0 + tx1) / 2, (ty0 + ty1) / 2, tz0 + 7.0), 0.5, lambda z: w, seg=sg_)
-    rx, ry_ = 7.4, -6.8                                                       # the rest
-    b0 = ((tx0 + tx1) / 2, (ty0 + ty1) / 2, tz0 + 7.0); hd = math.hypot(rx - b0[0], ry_ - b0[1]); th = math.radians(20.0)
-    b1 = (b0[0] + (rx - b0[0]) / hd * 9.66 * math.cos(th), b0[1] + (ry_ - b0[1]) / hd * 9.66 * math.cos(th), b0[2] - 9.66 * math.sin(th))   # the knuckle (9.66 m as before)
-    beam(A, b0, b1, 0.5, 0.6, w); knuckle_fold(A, b0, b1, 0.5, 0.6, 6.0, 0.4, 0.5, w, pin=C['steel'])
-    yb = -(hbz(rx, z_top(rx) - 0.3) - 0.07)
-    boom_rest(A, b0, b1, 0.5, 0.6, (rx, ry_), z_deck(rx), w, C['dark'], brace=((rx + 0.95, ry_, z_deck(rx)), ((rx, yb, z_top(rx) - 0.3), (0, 1, 0))), strap=C['yellow'], fine=fine)
-    for k in range(6): abox(A, tx1, tx1 + 0.06, ty1 + 0.15, ty1 + 0.55, tz0 + 0.5 + 0.85 * k, tz0 + 0.56 + 0.85 * k, C['steel'])
-    # the gallows at the stern quarters where the pelagic doors hang, and their blocks
-    for sg in (1, -1):
-        y = sg * GAL_Y; gz = gal_z()
-        abox(A, XA - 0.05, XA + 0.65, y - 0.35, y + 0.35, z_deck(XA), gz + 0.9, w)
-        abox(A, GAL_X - 0.3, XA + 0.65, y - 0.3, y + 0.3, gz + 0.9, gz + 1.5, w)
-        acyl(A, (GAL_X, y - 0.12, gz), (GAL_X, y + 0.12, gz), 0.55, lambda z: C['yellow'], seg=14 if fine else 8)
-        abox(A, GAL_X - 0.08, GAL_X + 0.08, y - 0.2, y + 0.2, gz, gz + 0.9, C['steel'])
-    # the stern light on a staff on the port gallows (B8); the net runs over the stern roller on the centreline
-    gz = gal_z(); acyl(A, (XA + 0.3, GAL_Y, gz + 1.5), (XA + 0.3, GAL_Y, gz + 2.3), 0.03, lambda z: w, seg=6)
-    acyl(A, (XA + 0.3, GAL_Y, gz + 2.0), (XA + 0.3, GAL_Y, gz + 2.2), 0.07, lambda z: C['lampW'], seg=8); acyl(A, (XA + 0.3, GAL_Y, gz + 2.2), (XA + 0.3, GAL_Y, gz + 2.24), 0.08, lambda z: C['dark'], seg=8)
-    # the trawl drum across, between its frames
-    dz = z_deck(DRUM_X) + 1.9
-    for sg in (1, -1): abox(A, DRUM_X - 1.1, DRUM_X + 1.1, sg * 2.9 - 0.18, sg * 2.9 + 0.18, z_deck(DRUM_X), dz + 1.2, C['winch'])
-    acyl(A, (DRUM_X, -2.7, dz), (DRUM_X, 2.7, dz), 0.55, lambda z: C['winch'], seg=sg_)
-    for sg in (1, -1): acyl(A, (DRUM_X, sg * 2.55, dz), (DRUM_X, sg * 2.72, dz), 1.75, lambda z: C['winch'], seg=sg_)
-    # the trawl winches either side, forward of the drum
-    for sg in (1, -1):
-        y = sg * 5.4; wz = z_deck(13.2) + 1.25
-        abox(A, 12.0, 14.4, y - 0.95, y + 0.95, z_deck(13.2), z_deck(13.2) + 0.35, C['winch'])
-        acyl(A, (13.2, y - 0.9, wz), (13.2, y + 0.9, wz), 0.7, lambda z: C['steel'], seg=sg_)
-        for dy in (-0.95, 0.95): acyl(A, (13.2, y + dy - 0.06, wz), (13.2, y + dy + 0.06, wz), 0.95, lambda z: C['winch'], seg=sg_)
-    # the purse davit on the starboard side amidships, its blocks out over the side
-    x = 22.0; z0 = z_deck(x)
-    beam(A, (x, -7.2, z0), (x, -7.2, z0 + 3.4), 0.5, 0.5, w); beam(A, (x, -7.2, z0 + 3.4), (x, -9.0, z0 + 3.0), 0.4, 0.45, w)
-    for dx in (-0.35, 0.35): acyl(A, (x + dx, -8.9, z0 + 2.55), (x + dx, -8.9, z0 + 2.95), 0.32, lambda z: C['yellow'], seg=10)
-    # the floodlights on the power block's crane and over the bin
-    acyl(A, (4.0, BIN_YP + 0.06, zd + 1.5), (4.0, BIN_YP + 0.06, zd + 3.2), 0.06, lambda z: w, seg=8)
-    for q in ((9.6, -6.2, pz + 10.6), (4.0, BIN_YP + 0.06, zd + 3.2)):
-        F.searchlight(A, q, (-1, 0.3, 0), 0.22, w, C['lens'], m_yoke=C['steel'])
-    return [A.done(30)]
-
-
-# ---------- the superstructure, the funnel, the mast ----------
-SX0, SX1, SY = 13.5, 41.5, 7.35
-WX0, WX1, WY = 20.0, 36.9, 7.0
-def oct_(x0, x1, y, ch): return [(x0, -y + ch * 0.3), (x0 + ch * 0.3, -y), (x1 - ch, -y), (x1, -y + ch), (x1, y - ch), (x1 - ch, y), (x0 + ch * 0.3, y), (x0, y - ch * 0.3)]
-
-def walls(A, poly, z0, z1, m, inward=False):
-    n = len(poly)
-    for i in range(n):
-        a, b = poly[i], poly[(i + 1) % n]; nrm = (b[1] - a[1], -(b[0] - a[0]), 0)
-        if inward: nrm = (-nrm[0], -nrm[1], 0)
-        A.poly([(a[0], a[1], z0), (b[0], b[1], z0), (b[0], b[1], z1), (a[0], a[1], z1)], m, nrm)
-
-def superstructure(fine=True):
-    A = Acc('super'); G = Acc('glassw'); w = C['white']
-    zA = z_deck(27.0); zB = zA + 2.75; zW = zB + 0.2; zS = zW + 0.8; zH = zS + 1.8; zR = zH + 0.6
-    # tier A, with the windows forward and the recess for the rescue boat aft on the starboard side
-    pa = oct_(SX0, SX1, SY, 2.4); walls(A, pa, zA, zB, w)
-    for sg in (1, -1):
-        for k in range(8):
-            x = 26.0 + 1.75 * k; y = sg * (SY + 0.02)
-            A.poly([(x, y, zA + 1.1), (x + 1.2, y, zA + 1.1), (x + 1.2, y, zA + 2.0), (x, y, zA + 2.0)], C['glassb'], (0, sg, 0))
-    for k in range(5):
-        y = -4.0 + 2.0 * k; A.poly([(SX1 + 0.02, y, zA + 1.1), (SX1 + 0.02, y + 1.4, zA + 1.1), (SX1 + 0.02, y + 1.4, zA + 2.0), (SX1 + 0.02, y, zA + 2.0)], C['glassb'], (1, 0, 0))
-    abox(A, 14.6, 21.0, -SY - 0.03, -SY + 0.02, zA + 0.2, zB - 0.2, C['black'])
-    # the doors (B4, the trawler's helper): from the working deck into tier A on both sides of the centreline, and the port side door
-    TR.door(A, 'x', SX0, -3.4, -2.6, zA, 2.0, face=-1, hinge=1); TR.door(A, 'x', SX0, 2.6, 3.4, zA, 2.0, face=-1, hinge=-1)
-    TR.door(A, 'y', SY, 23.6, 24.4, zA, 2.0, face=1, hinge=1)
-    # deck B over it, a little proud, with its rail
-    pb = oct_(SX0 - 0.4, SX1 + 0.9, SY + 0.3, 2.6)
-    A.poly([(x, y, zB + 0.2) for x, y in pb], C['roof'], (0, 0, 1)); A.poly([(x, y, zB) for x, y in pb], C['roof'], (0, 0, -1)); walls(A, pb, zB, zB + 0.2, w)
-    for i in range(len(pb)):
-        a, b = pb[i], pb[(i + 1) % len(pb)]
-        for h in (0.55, 1.05): acyl(A, (a[0], a[1], zB + 0.2 + h), (b[0], b[1], zB + 0.2 + h), 0.03, lambda z: w, seg=6, cap=False)
-    # the wheelhouse: wide, the windows all round with the front leaning out, the roof overhanging
-    pw = oct_(WX0, WX1, WY, 2.2)
-    lean = lambda p, z: (p[0] + (0.45 * (z - zS) / (zH - zS) if p[0] > WX1 - 2.21 else 0.0), p[1], z)
-    for i in range(len(pw)):
-        a, b = pw[i], pw[(i + 1) % len(pw)]; nrm = (b[1] - a[1], -(b[0] - a[0]), 0)
-        A.poly([(a[0], a[1], zW), (b[0], b[1], zW), (b[0], b[1], zS), (a[0], a[1], zS)], w, nrm)
-        A.poly([lean(a, zH), lean(b, zH), lean(b, zR), lean(a, zR)], w, nrm)
-        G.poly([lean(a, zS), lean(b, zS), lean(b, zH), lean(a, zH)], C['glass'], nrm)
-        L = math.hypot(b[0] - a[0], b[1] - a[1]); k = max(1, int(L / 1.5))
-        for j in range(k + 1):
-            t = j / k; p = (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t); beam(A, lean(p, zS), lean(p, zH), 0.13, 0.13, C['black'])
-    lining(A, pw, oct_(WX0 + 0.3, WX1 - 0.3, WY - 0.3, 2.0), zW, zS, zH, zR, lambda p, z, i: lean(p, z), C['dark'])   # (open at the windows, 21.10.2026)
-    A.poly([(x, y, zS - 0.9) for x, y in oct_(WX0 + 0.3, WX1 - 0.3, WY - 0.3, 2.0)], C['dark'], (0, 0, 1))
-    ro = oct_(WX0 - 0.5, WX1 + 1.0, WY + 0.5, 2.6)
-    A.poly([(x, y, zR) for x, y in ro], C['roof'], (0, 0, -1)); A.poly([(x, y, zR + 0.22) for x, y in ro], C['roof'], (0, 0, 1)); walls(A, ro, zR, zR + 0.22, w)
-    # the mast on the roof, raked aft: a white tapered tower (it was a black beam that read as an exhaust pipe; M8 in
-    # docs/skipsmodeller/kartlegging-spillet.md) with a black top, the radar platforms with their rails, scanners and lights, a yard
-    # with its lamps, the ladder up its after side, and the whips and GPS mushrooms (MST-01, MST-05, MST-06)
-    m0 = (25.4, 0.0, zR + 0.22); m1 = (22.9, 0.0, 29.6); mt = (23.15, 0.0, 28.9)
-    beam(A, m0, mt, 0.75, 1.25, w); beam(A, mt, m1, 0.55, 0.9, C['black']); beam(A, (26.6, 0, zR + 0.22), (24.8, 0, zR + 3.4), 0.4, 0.5, w)
-    mx = lambda z: m0[0] + (m1[0] - m0[0]) * (z - m0[2]) / (m1[2] - m0[2])
-    for z, L in ((22.6, 5.6), (24.7, 4.4)):
-        x = mx(z)
-        abox(A, x - 1.4, x + 1.6, -1.4, 1.4, z, z + 0.15, w)
-        for q0, q1 in (((x - 1.4, -1.4), (x + 1.6, -1.4)), ((x + 1.6, -1.4), (x + 1.6, 1.4)), ((x + 1.6, 1.4), (x - 1.4, 1.4)), ((x - 1.4, 1.4), (x - 1.4, -1.4))):
-            for hh in (0.55, 1.05): acyl(A, (q0[0], q0[1], z + 0.15 + hh), (q1[0], q1[1], z + 0.15 + hh), 0.025, lambda z_: w, seg=5, cap=False)
-            acyl(A, (q0[0], q0[1], z + 0.15), (q0[0], q0[1], z + 1.2), 0.025, lambda z_: w, seg=5)
-        abox(A, x - 0.15, x + 0.15, -0.15, 0.15, z + 0.15, z + 0.55, C['dark']); abox(A, x - L / 2, x + L / 2, -0.11, 0.11, z + 0.55, z + 0.75, C['dark'])
-    for z in (27.0, 28.4): acyl(A, (m1[0] + 0.2, 0, z), (m1[0] + 0.2, 0, z + 0.3), 0.12, lambda z_: C['lampW'], seg=8); acyl(A, (m1[0] + 0.2, 0, z + 0.3), (m1[0] + 0.2, 0, z + 0.34), 0.14, lambda z_: C['dark'], seg=8)
-    zy = 26.1; xy = mx(zy) - 0.1
-    acyl(A, (xy, -3.0, zy), (xy, 3.0, zy), 0.07, lambda z_: w, seg=8)
-    for y in (-2.8, -1.5, 1.5, 2.8):
-        acyl(A, (xy, y, zy - 0.35), (xy, y, zy - 0.05), 0.08, lambda z_: C['lampW'], seg=8); abox(A, xy - 0.1, xy + 0.1, y - 0.05, y + 0.05, zy - 0.05, zy, C['dark'])
-    if fine:
-        F.ladder(A, (mx(zR + 0.6) + 0.62, 0.0, zR + 0.6), (mx(22.5) + 0.48, 0.0, 22.5), 0.40, C['steel'], side=(0, 1, 0), rung=0.3, cage=True, away=(1, 0, 0.25))
-        for y in (-1.2, 0.0, 1.2): F.gps(A, (mx(24.85) + 1.2, y, 24.85), w)
-        F.whip(A, (mx(24.85) - 1.3, 1.25, 24.85), 4.5, w, m_joint=C['dark'], m_foot=C['steel'])
-        F.whip(A, (mx(24.85) - 1.3, -1.25, 24.85), 4.5, w, m_joint=C['dark'], m_foot=C['steel'])
-    # the two radomes on the roof's after corners (MST-04), and the long MF/HF whips and the VHF whips on the roof (MST-05)
-    for y in (-2.4, 2.4): F.radome(A, (WX0 + 1.4, y, zR + 0.22), 0.65, C['raft'], m_base=w, seg=20 if fine else 10)
-    if fine:
-        for y in (-(WY - 0.4), WY - 0.4): F.whip(A, (WX0 + 0.3, y, zR + 0.22), 8.5, w, m_joint=C['dark'], m_foot=C['steel'])
-        for y in (-(WY - 1.2), WY - 1.2): F.whip(A, (WX1 - 0.9, y, zR + 0.22), 2.6, w, m_foot=C['steel'])
-        # the searchlights on the roof's front, the roof's rail, and the horn
-        for sg in (1, -1): F.searchlight(A, (WX1 + 0.2, sg * (WY - 0.9), zR + 0.22), (1, sg * 0.3, 0), 0.28, C['inox'], C['lens'], m_yoke=C['steel'])
-        ro2 = oct_(WX0 - 0.4, WX1 + 0.9, WY + 0.4, 2.5)
-        for i in range(len(ro2)):
-            a, b = ro2[i], ro2[(i + 1) % len(ro2)]
-            for hh in (0.55, 1.05): acyl(A, (a[0], a[1], zR + 0.22 + hh), (b[0], b[1], zR + 0.22 + hh), 0.03, lambda z_: w, seg=6, cap=False)
-            L = math.hypot(b[0] - a[0], b[1] - a[1]); nps = max(1, int(L / 1.5))
-            for j in range(nps): q = (a[0] + (b[0] - a[0]) * j / nps, a[1] + (b[1] - a[1]) * j / nps); acyl(A, (q[0], q[1], zR + 0.22), (q[0], q[1], zR + 1.27), 0.03, lambda z_: w, seg=6)
-        acyl(A, (mx(23.5) + 0.7, 0.0, 23.5), (mx(23.5) + 1.3, 0.0, 23.7), 0.12, lambda z_: C['steel'], seg=10, r1=0.2)
-        # the life rafts in their cradles on deck B, two on each side aft of the wheelhouse, and the ring buoys on its rail
-        for sg in (1, -1):
-            for x in (15.4, 17.4):
-                y = sg * (SY - 0.7); zc_ = zB + 0.2 + 0.55
-                abox(A, x - 0.65, x + 0.65, y - 0.42, y + 0.42, zB + 0.2, zB + 0.35, C['steel'])
-                acyl(A, (x - 0.62, y, zc_), (x + 0.62, y, zc_), 0.38, lambda z_: C['raft'], seg=14)
-                for bx in (-0.35, 0.35): atorus(A, (x + bx, y, zc_), (1, 0, 0), 0.39, 0.018, lambda a_: C['dark'], seg=14, rseg=4)
-            for x in (22.5, 34.0):
-                atorus(A, (x, sg * (SY + 0.32), zB + 0.2 + 0.85), (0, 1, 0), 0.30, 0.055, lambda a_: C['orange'], seg=16, rseg=6)
-    for sg in (1, -1):
-        abox(A, 33.0, 33.8, sg * (WY + 0.5) - 0.12, sg * (WY + 0.5) + 0.12, zR - 0.35, zR - 0.05, C['dark'])
-        yo = sg * (WY + 0.62); abox(A, 33.05, 33.75, min(yo, yo + sg * 0.015), max(yo, yo + sg * 0.015), zR - 0.33, zR - 0.07, C['lampR' if sg > 0 else 'lampG'])
-    # the funnel aft of the wheelhouse, raked aft, with its black top and the two exhausts
-    f0 = [(13.7, -1.9), (19.0, -1.9), (19.0, 1.9), (13.7, 1.9)]; f1 = [(11.0, -1.3), (15.2, -1.3), (15.2, 1.3), (11.0, 1.3)]
-    fz0, fz1 = zB + 0.2, 23.8; fzc = fz1 - 0.55
-    pc = [(a[0] + (b[0] - a[0]) * (fzc - fz0) / (fz1 - fz0), a[1] + (b[1] - a[1]) * (fzc - fz0) / (fz1 - fz0)) for a, b in zip(f0, f1)]
-    for i in range(4):
-        j = (i + 1) % 4; nrm = (f0[j][1] - f0[i][1], -(f0[j][0] - f0[i][0]), 0.2)
-        A.poly([(f0[i][0], f0[i][1], fz0), (f0[j][0], f0[j][1], fz0), (pc[j][0], pc[j][1], fzc), (pc[i][0], pc[i][1], fzc)], w, nrm)
-        A.poly([(pc[i][0], pc[i][1], fzc), (pc[j][0], pc[j][1], fzc), (f1[j][0], f1[j][1], fz1), (f1[i][0], f1[i][1], fz1)], C['black'], nrm)
-    A.poly([(x, y, fz1) for x, y in f1], C['black'], (0, 0, 1))
-    for y in (-0.55, 0.55):
-        tube_pts = [(13.6, y, fz1 - 0.2), (13.4, y, fz1 + 0.8), (12.6, y, fz1 + 1.6), (11.4, y, fz1 + 1.9)]
-        for a, b in zip(tube_pts, tube_pts[1:]): acyl(A, a, b, 0.28, lambda z: w, seg=10)
-    # the rescue boat in its recess on the starboard side
-    bx0, bx1, by, bz = 15.0, 20.6, -SY + 0.95, zA + 0.55
-    rb = [(bx0, 0.0, 0.0), (bx0 + 0.2, 0.75, 0.0), (bx1 - 1.3, 0.95, 0.0), (bx1 - 0.2, 0.45, 0.25), (bx1, 0.0, 0.45)]
-    ring = lambda z, sc: [(x, by + sc * y, z + h) for x, y, h in rb] + [(x, by - sc * y, z + h) for x, y, h in reversed(rb[1:-1])]
-    R0 = ring(bz, 0.72); R1 = ring(bz + 0.8, 1.0)
-    for i in range(len(R0)):
-        j = (i + 1) % len(R0); A.poly([R0[i], R0[j], R1[j], R1[i]], C['orange'], ((R0[i][0] + R0[j][0]) / 2 - 17.8, (R0[i][1] + R0[j][1]) / 2 - by, 0))
-    A.poly(list(reversed(R0)), C['orange'], (0, 0, -1)); A.poly(R1, C['dark'], (0, 0, 1))
-    return [A.done(30)], [G.done(30)]
-
-
-# ---------- the foredeck: crane, foremast, windlasses; the side: portholes ----------
-def foredeck(fine=True):
-    A = Acc('fore'); w = C['white']; sg_ = 18 if fine else 8
-    px = 52.5; pz = z_deck(px)
-    # the foredeck crane, its main boom laid aft in a boom rest by the front of the superstructure (a post braced across to the deck,
-    # a rubber-lined cradle and a lashing), the outer boom folded back on top of it
-    acyl(A, (px, 0, pz), (px, 0, pz + 2.4), 0.6, lambda z: w, seg=sg_)
-    b0, b1 = (px, 0, pz + 2.6), (42.5, 0.3, pz + 3.0)
-    beam(A, b0, b1, 0.55, 0.7, w); knuckle_fold(A, b0, b1, 0.55, 0.7, 6.0, 0.4, 0.5, w, pin=C['steel'])
-    boom_rest(A, b0, b1, 0.55, 0.7, (43.6, 0.28), z_deck(43.6), w, C['dark'], brace=((43.6, -1.0, z_deck(43.6)), (43.6, 1.55, z_deck(43.6))), strap=C['yellow'], fine=fine)
-    # the foremast, raked aft: white legs below and a white tapered mast above (it was black; M8), with its platforms, their rails,
-    # the searchlight and the floodlights under the lower one, the rungs up its after side, and its lights
-    b0 = (59.0, 0.0, z_deck(59.0)); t0 = (56.3, 0.0, 25.2)
-    for sg in (1, -1): beam(A, (60.2, sg * 1.6, z_deck(60.2)), (57.9, 0.0, 20.6), 0.4, 0.4, w)
-    beam(A, (57.9, 0, 20.6), (56.6, 0, 24.4), 0.5, 0.8, w); beam(A, (56.6, 0, 24.4), t0, 0.4, 0.6, C['black'])
-    abox(A, 56.4, 59.4, -1.3, 1.3, 20.6, 20.75, w); abox(A, 55.9, 57.9, -0.9, 0.9, 23.2, 23.32, w)
-    if fine:
-        for (xa, xb, yb, zp) in ((56.4, 59.4, 1.3, 20.75), (55.9, 57.9, 0.9, 23.32)):
-            for q0, q1 in (((xa, -yb), (xb, -yb)), ((xb, -yb), (xb, yb)), ((xb, yb), (xa, yb))):
-                for hh in (0.5, 1.0): acyl(A, (q0[0], q0[1], zp + hh), (q1[0], q1[1], zp + hh), 0.022, lambda z_: w, seg=5, cap=False)
-                acyl(A, (q0[0], q0[1], zp), (q0[0], q0[1], zp + 1.05), 0.022, lambda z_: w, seg=5)
-        F.searchlight(A, (58.9, 0.0, 20.75), (1, 0, 0), 0.32, C['inox'], C['lens'], m_yoke=C['steel'])
-        for sg in (1, -1):
-            abox(A, 58.9, 59.2, sg * 0.9 - 0.2, sg * 0.9 + 0.2, 20.25, 20.6, C['dark']); abox(A, 59.2, 59.22, sg * 0.9 - 0.16, sg * 0.9 + 0.16, 20.29, 20.56, C['lens'])
-        for k in range(16):
-            z = 17.2 + 0.4 * k; x = 59.0 - (59.0 - 57.9) * (z - 17.0) / 3.6 if z < 20.6 else 57.9 - 1.3 * (z - 20.6) / 3.8
-            if z < 20.6: continue
-            acyl(A, (x - 0.38, -0.2, z), (x - 0.38, 0.2, z), 0.018, lambda z_: C['steel'], seg=5)
-        # the net guard along the forecastle's edges (RNG-11): tall white posts with green rope, as on Sulebas
-        for sg in (1, -1):
-            pts = [V((x, sg * (hbz(x, z_top(x)) - 0.18), z_top(x))) for x in [55.0 + 1.6 * k for k in range(11)] if x < 71.6]
-            F.net_guard(A, pts, 1.9, w, C['rope'], every=1.6)
-        # the fish pump on the starboard foredeck and its hose on a reel, and the coupling on the rail where the suction hose comes in
-        # from the seine (FSK-01, FSK-02)
-        x = 46.2; zd_ = z_deck(x)
-        abox(A, x - 0.8, x + 0.8, -6.3, -5.1, zd_, zd_ + 1.3, w); acyl(A, (x, -5.7, zd_ + 1.3), (x, -5.7, zd_ + 1.7), 0.35, lambda z_: C['inox'], seg=12)
-        F.pipe(A, [(x + 0.8, -5.7, zd_ + 0.6), (x + 1.6, -6.6, zd_ + 0.6), (x + 1.6, -7.3, z_top(x) - 0.3)], 0.17, C['inox'], seg=10)
-        acyl(A, (x + 1.6, -7.3, z_top(x) - 0.3), (x + 1.6, -7.75, z_top(x) - 0.1), 0.24, lambda z_: C['inox'], seg=12, r1=0.36)
-        F.hose_reel(A, (49.0, -4.6, z_deck(49.0)), (1, 0, 0), 0.75, 1.6, w, C['hydr'], C['hose'], fine=fine)
-        F.pipe(A, [(49.0, -5.5, z_deck(49.0) + 1.0), (48.0, -6.0, z_deck(49.0) + 0.6), (x + 1.2, -6.4, zd_ + 0.55)], 0.15, C['hose'], seg=8)
-    abox(A, 56.5, 56.8, -0.15, 0.15, 23.32, 23.7, C['dark']); abox(A, 55.2, 58.1, -0.1, 0.1, 23.7, 23.9, C['dark'])
-    # the forward white light on a bracket on the foremast's front (B8)
-    abox(A, 56.55, 57.0, -0.08, 0.08, 22.9, 23.1, C['steel']); acyl(A, (56.6, 0, 22.85), (56.6, 0, 23.15), 0.12, lambda z: C['lampW'], seg=8); acyl(A, (56.6, 0, 23.15), (56.6, 0, 23.2), 0.14, lambda z: C['dark'], seg=8)
-    for sg in (1, -1):
-        acyl(A, (66.5, sg * 0.8, z_deck(66.5) + 0.75), (66.5, sg * 2.0, z_deck(66.5) + 0.75), 0.55, lambda z: C['winch'], seg=sg_)
-        abox(A, 65.9, 67.1, (0.4 if sg > 0 else -2.2), (2.2 if sg > 0 else -0.4), z_deck(66.5), z_deck(66.5) + 0.5, C['winch'])
-        for x in (46.0, 62.0, 69.0): acyl(A, (x, sg * (hbz(x, z_deck(x)) - 0.7), z_deck(x)), (x, sg * (hbz(x, z_deck(x)) - 0.7), z_deck(x) + 0.6), 0.2, lambda z: C['steel'], seg=8)
-    acyl(A, (71.2, 0, z_deck(71.2)), (71.2, 0, z_deck(71.2) + 2.5), 0.08, lambda z: w, seg=8)
-    # portholes in the blue, and the anchors
-    for sg in (1, -1):
-        for x in [8.0 + 4.2 * k for k in range(9)]:
-            y = hbz(x, 11.2) + 0.015; acyl(A, (x, sg * y, 11.2), (x, sg * (y + 0.02), 11.2), 0.24, lambda z: C['dark'], seg=10 if fine else 6)
-        x = 68.4; y = hbz(x, 13.6) + 0.02
-        A.poly([(x - 0.7, sg * y, 13.0), (x + 0.7, sg * y, 13.2), (x + 0.7, sg * y, 14.2), (x - 0.7, sg * y, 14.0)], C['dark'], (0, sg, 0))
-        # the anchor pocket's lip under the hawse, in the hull's colour, as on Sulebas and Trønderhav (FOR-02)
-        p, n, t = surf(x, 12.85, sg, off=0.0); obox(A, p + n * 0.12, t * 0.85, n * 0.14, V((0, 0, 0.09)), C['hull'])
-    return [A.done(30)]
-
-
-def build(fine=True):
-    solids = build_hull(fine) + decks(fine) + underwater(fine) + aft_deck(fine) + hull_details(fine)
-    o, g = superstructure(fine); solids += o
-    solids += foredeck(fine)
-    return [s for s in solids if s], [x for x in g if x]
-
-
-def to_game(p): return (-p[1], p[2] - WL, -(p[0] - XM))
-def to_game_n(n): return (-n[1], n[2], -n[0])
-
-def name_strips(G):
-    """where the name is written (B12): on both bows on the blue under the sheer, and across the transom"""
+PH = [29.2, 31.0, 34.6, 36.4, 40.0, 41.8, 45.4]; PF = [57.6, 59.2, 60.8]
+def holes():
     out = []
-    for sg, xs in ((1, [65.5 - 7.0 * k / 12 for k in range(13)]), (-1, [58.5 + 7.0 * k / 12 for k in range(13)])):
-        B = []; T = []
-        for x in xs:
-            for arr, dz in ((B, 1.9), (T, 1.0)): z = z_sheer(x) - dz; arr.append(G(x, sg * (hbz(x, z) + 0.03), z))
-        out.append([B, T])
-    ys = [3.5 - 7.0 * k / 12 for k in range(13)]          # port to starboard: left to right seen from astern
-    out.append([[G(XA - 0.03, y, 12.4) for y in ys], [G(XA - 0.03, y, 13.3) for y in ys]])
-    return out
-
-# the boat's own anchor (tools/deck/anker.py, drawn and let go by the game, view3d.js drawAnchor; Jonas 21.10.2026): its kind and mass,
-# the fairlead where the rode leaves her (the bow roller's top, or the hawse pipe's mouth on the side), the hawse pipe's deck end, the
-# windlass's gypsy the chain comes off, whether the game draws the chain on deck (deck), and the spare in the other hawse
-def bower(G):
-    hw = lambda sg: {'fair': G(68.4, sg * (hbz(68.4, 13.6) + 0.03), 13.6), 'pipe': G(67.5, sg * 2.4, z_deck(67.5) + 0.05)}
-    return dict(hw(-1), kind='hall', kg=2400, gypsy=G(66.5, -1.4, z_deck(66.5) + 1.3), side=1, deck=True, spare=hw(1))
-
-
-def anchors():
-    G = lambda x, y, z: [round(v, 3) for v in to_game((x, y, z))]
-    zA = z_deck(27.0); zW = zA + 2.95; zR = zW + 3.2; zd = z_deck(6.0)
-    return {'bower': bower(G), 'eye': G(35.6, -1.0, zW + 1.75), 'skipperAt': G(35.2, -1.0, zW), 'hp': -0.10, 'fov': 58,
-            'crewSpots': [G(9.6, 3.2, zd) + [1.57], G(12.4, -3.6, zd) + [0.0], G(6.0, -5.6, zd) + [3.14], G(15.6, 6.5, z_deck(15.6)) + [0.0]],
-            # the lights (B8, typed): the masthead light on the main mast (the fishing lights hang there), the second white one on the foremast,
-            # the sidelights on the wheelhouse's wings, the stern light on the port gallows; the power block's floodlight is a work light
-            'lights': [[G(23.1, 0, 28.6), [1, 0.95, 0.85], 'masthead'], [G(56.6, 0, 23.0), [1, 0.95, 0.85], 'masthead2'], [G(33.4, WY + 0.5, zR - 0.2), [1, 0.12, 0.1], 'port'],
-                       [G(33.4, -WY - 0.5, zR - 0.2), [0.1, 1, 0.35], 'stbd'], [G(XA + 0.3, GAL_Y, gal_z() + 2.1), [1, 0.95, 0.85], 'stern'],
-                       [G(PB[0], PB[1], z_deck(PB[0]) + 10.9), [1, 0.95, 0.85], 'work']],
-            # the doors (B4): from the working deck into the accommodation on both sides of the centreline, and the port side door
-            'doors': [{'at': G(SX0 - 0.03, -3.0, zA), 'w': 0.8, 'h': 2.0, 'in': G(SX0 + 1.0, -3.0, zA), 'to': 'mess', 'hinge': 'port'},
-                      {'at': G(SX0 - 0.03, 3.0, zA), 'w': 0.8, 'h': 2.0, 'in': G(SX0 + 1.0, 3.0, zA), 'to': 'mess', 'hinge': 'stbd'},
-                      {'at': G(24.0, SY + 0.03, zA), 'w': 0.8, 'h': 2.0, 'in': G(24.0, SY - 1.0, zA), 'to': 'mess', 'hinge': 'fwd'}],
-            'names': name_strips(G),
-            'deck': {'y': round(zd - WL, 3), 'z': round(-(6.0 - XM), 3)}, 'gw': round(z_top(20.0) - WL, 3),
-            'stern': round(XM - XA, 3), 'bow': round(-(XF - XM), 3), 'side': HB, 'beam': 15.5, 'pl': 30.0, 'rl': 5.9, 'open': False, 'hand': False,
-            'pole': G(XA + 0.8, 2.0, z_top(XA) + 3.0), 'hauler': G(22.0, -7.6, z_deck(22.0) + 1.0), 'filler': G(28.0, 7.6, z_deck(28.0) + 0.3),
-            # the pelagic trawl (view3d.js TRAWL): the doors at the stern quarters, the drum, over the stern roller
-            'trawl': {'door': G(GAL_X, GAL_Y, gal_z()), 'doorW': TR.DOOR_W, 'doorH': TR.DOOR_H, 'rampTop': G(XA + 2.0, 0, z_top(XA) + 0.6), 'rampFoot': G(XA + 0.1, 0, z_top(XA) + 0.55),
-                      'drum': G(DRUM_X, 0, z_deck(DRUM_X) + 1.9), 'winch': G(13.2, 5.4, z_deck(13.2) + 1.25), 'block': G(PB[0], PB[1], z_deck(PB[0]) + 9.6)},
-            # the purse seine (view3d.js SEINE): the bin, the stern roller it runs over, the power block, the purse davit's blocks,
-            # the starboard side amidships where the bunt comes alongside
-            'seine': {'bin': G((BIN_X0 + BIN_X1) / 2, (BIN_YS + BIN_YP) / 2, z_deck(4.0) + 1.3), 'stern': G(XA + 0.1, 0, z_top(XA) + 0.55),
-                      'block': G(PB[0], PB[1], z_deck(PB[0]) + 9.6), 'purse': G(22.0, -8.9, z_deck(22.0) + 2.6), 'side': G(24.0, -HB, 0.0 + WL)}}
-
-
-SHOTS = [('bow3q', (120.0, -68.0, 24.0), (34.0, 0, 11.0), 35), ('stern3q', (-48.0, 52.0, 30.0), (22.0, 0, 12.0), 35), ('side', (34.0, -128, 12.0), (34.0, 0, 13.0), 35),
-         ('above', (90.0, -58.0, 76.0), (34.0, 0, 9.0), 35), ('deck', (-8.0, -16.0, 30.0), (12.0, 0, 14.0), 30),
-         ('doors', (2.0, -6.0, 19.0), (13.5, -1.0, 15.5), 34), ('bowname', (78.0, -24.0, 14.0), (62.0, 0, 13.0), 30)]
-
-def main():
-    os.makedirs(OUT, exist_ok=True)
-    reset(); colours()
-    solids, glass = build(True)
-    join(solids, 'BOAT0'); join(glass, 'GLASS0')
-    show = []
     for sg in (1, -1):
-        d = TR.door_part(); d.location = (GAL_X, sg * GAL_Y, gal_z()); d.rotation_euler = (0, 0, 0 if sg > 0 else math.pi); show.append(d)
-    nr = TR.netroll_part(); nr.location = (DRUM_X, 0, z_deck(DRUM_X) + 1.9); nr.scale = (1.3, 1.4, 1.3); show.append(nr)
-    # a sea big enough for her (beauty's own is 120 m square)
-    bm = bmesh.new(); s_ = 170; bm.faces.new([bm.verts.new(p) for p in ((-s_, -s_, WL), (s_, -s_, WL), (s_, s_, WL), (-s_, s_, WL))])
-    obj_from_bm('water', bm, [mat('water', (0.03, 0.09, 0.12), 0.9)])
-    if 'fast' not in sys.argv: beauty(OUT, 'np', WL, SHOTS)
-    for o in show: bpy.data.objects.remove(o, do_unlink=True)
-    ex = {'frame': 'kystfiske: x starboard, y up from the waterline, z aft; metres', 'type': 'pelagisk', 'name': 'Purse seiner and pelagic trawler (75 m)',
-          'len': 75.5, 'beam': 15.5, 'draft': 8.6, 'anchors': anchors()}
-    xp = lambda p: (-p[1], p[2], -p[0]); xn = lambda n: (-n[1], n[2], -n[0])
-    more = [{'name': 'door', 'obj': lambda: TR.door_part(), 'xf_p': xp, 'xf_n': xn, 'ao': True},
-            {'name': 'codend', 'obj': lambda: TR.codend_part(), 'xf_p': xp, 'xf_n': xn},
-            {'name': 'netroll', 'obj': lambda: TR.netroll_part(), 'xf_p': xp, 'xf_n': xn}]
-    export_boat(build, to_game, to_game_n, OUT, 'not75.glb', os.path.join(ROOT, 'src', 'data', 'boat-not75.b64'), ex,
-                side=(os.path.join(ROOT, 'src', 'data', 'boat-not75-side.b64'), 34.0, 14.0, 82.0), dry='dry' in sys.argv, more=more)
+        out += [(sg, x - 0.20, x + 0.20, 11.62, 12.02, 0.20, 'glass', 0.05) for x in PH] + [(sg, x - 0.20, x + 0.20, 12.9, 13.3, 0.20, 'glass', 0.05) for x in PF]
+        out += [(sg, x - 0.42, x + 0.42, D2 + 0.05, D2 + 0.36, 0.12, 'thru', 0.1) for x in (7.0, 10.5, 14.0, 17.8, 23.6, 28.0, 33.0, 38.0, 43.0, 49.6, 52.8)] + [(sg, x - 0.27, x + 0.27, D2 + 0.80, D2 + 1.14, 0.16, 'thru', 0.1) for x in (8.6, 21.8 if sg > 0 else 24.8, 47.6)]
+        out += [(sg, x - 0.27, x + 0.27, fd(x) + 0.42, fd(x) + 0.76, 0.16, 'thru', 0.1) for x in (59.0, 66.5)]
+        out.append((sg, 65.2, 67.7, 11.35, 13.15, 0.30, 'pocket', 0.7))
+    out += [(-1, 20.0, 21.8, 9.75, 10.45, 0.08, 'louvre', 0.2), (1, 20.0, 21.8, 9.75, 10.45, 0.08, 'louvre', 0.2), (-1, 30.0, 30.5, 9.7, 10.15, 0.14, 'box', 0.3), (1, 32.0, 32.5, 9.7, 10.15, 0.14, 'box', 0.3), (-1, 35.0, 35.4, 8.55, 8.95, 0.18, 'box', 0.3)]; return out
+STREAK = [(x, s, D2 + 0.02, 0.22) for s in (1, -1) for x in (10.5, 23.6, 33.0, 43.0)] + [(66.3, 1, 11.4, 0.32), (66.6, -1, 11.4, 0.32), (30.2, -1, 9.7, 0.3), (32.2, 1, 9.7, 0.3)]
 
+def hull():
+    o = H.build(); A = Acc('hulltrim'); Hs = holes(); L = [h for h in Hs if fine() or h[6] in ('thru', 'pocket')] if mid() else []; I = Acc('inside')
+    for sg in (1, -1): H.inside(I, CX - 0.05, FC, sg, lambda x: D2, top, knees=1.7, t=0.115); H.inside(I, FC, XF - 0.3, sg, fd, top, knees=2.0, pipe=0.05)
+    ins = I.done(35)
+    if L: H.cut(o, L, others=[ins])
+    H.line(A, None, L, lambda x, z: C['white'] if z > edge(x) else C['hull'])
+    if fine(): tint(o, hull_wear(WL, AFZ, STREAK, scuff=(0.8, 4.0)))
+    for sg in (1, -1):
+        H.strake(A, XA + 0.1, 60.0, lambda x: edge(x) - 0.16, sg, C['hull'], 0.11); H.strake(A, XA + 0.1, 46.0, lambda x: 10.05, sg, C['hull'], 0.095); H.strake(A, 4.0, 40.0, lambda x: BTZ + 0.42, sg, C['hull'], 0.09)
+        if mid():                                                                 # the bow's mark: two sweeps of white on the navy, narrowing aft
+            for k in range(2):
+                x1, x0 = 71.2 - 0.6 * k, 62.6 + 1.7 * k; z = lambda x, k=k: edge(x) - 0.62 - 0.50 * k; xx = frange(x0, x1, 0.45); h = lambda x: 0.22 * min(1.0, (x - x0) / 2.2)
+                for a, b in zip(xx, xx[1:]): A.poly([H.at(a, z(a), sg, 0.008), H.at(b, z(b), sg, 0.008), H.at(b, z(b) + h(b), sg, 0.008), H.at(a, z(a) + h(a), sg, 0.008)], C['trim'], (0, sg, 0))
+    seams(A, H, [4.0 + 6.6 * k for k in range(10)], BTZ + 0.05, edge, [(lambda x: 9.0, 4.0, 66.0), (lambda x: 11.05, 2.0, 66.0)], keep=lambda x, z, sg: not any(h[0] == sg and h[1] - 0.15 < x < h[2] + 0.15 and h[3] - 0.15 < z < h[4] + 0.15 for h in Hs))
+    marks(A, H, lambda z: H.x_stem(max(z, 7.2)) - 1.6, 0.3, 7.2, 9.4, thr=(57.6, 9.35), bulb=62.6, zm=9.3)
+    return [o, ins, A.done(30)]
 
-if __name__ == '__main__':
-    main()
+def stern():
+    """the stern: the opening between the casings with its sill, the two gates that swing down with a roller on each and the hoops over them,
+    the casings, the great gantry with the gallows the doors hang in"""
+    A = Acc('stern'); w = C['white']; M = C['mast']
+    quad(A, [(XA + 0.02, -SY, SZ), (XA + 0.02, SY, SZ), (XA + 0.45, SY, SZ), (XA + 0.45, -SY, SZ)], C['steel'], (0, 0, 1), foot=False); quad(A, [(XA + 0.45, -SY, D2), (XA + 0.45, SY, D2), (XA + 0.45, SY, SZ), (XA + 0.45, -SY, SZ)], C['white'], (1, 0, 0), foot=False)
+    for sg in (1, -1):
+        y0, y1 = sg * 0.10, sg * (SY - 0.06); a, b = min(y0, y1), max(y0, y1); x = XA + 0.30; zt = 13.62                                  # a gate: its plate, stiffeners, the roller along its top
+        abox(A, x - 0.09, x + 0.09, a, b, SZ + 0.03, zt - 0.12, C['hull']); acyl(A, (x, a + 0.12, zt), (x, b - 0.12, zt), 0.17, lambda q: C['bright'], seg=seg(20))
+        if mid():
+            for y in (a + 0.05, b - 0.05): obox(A, (x, y, zt), (0.20, 0, 0), (0, 0.045, 0), (0, 0, 0.24), C['steel'])
+            for y in frange(a + 0.35, b - 0.35, 0.72): abox(A, x - 0.17, x - 0.09, y - 0.04, y + 0.04, SZ + 0.05, zt - 0.16, C['hull']); abox(A, x + 0.09, x + 0.16, y - 0.04, y + 0.04, SZ + 0.05, zt - 0.16, C['hull'])
+            for y in (a + 0.02, b - 0.02): sweep(A, bend([(x + 0.05, y, zt - 0.1), (x + 0.05, y, zt + 1.05), (XA - 0.50, y, zt + 1.05), (XA - 0.50, y, zt - 1.2), (x - 0.1, y, zt - 1.75)], 0.35, 5 if fine() else 2), 0.075, C['brim'], 8 if fine() else 5)      # the hoops that keep the net in the gate
+            ram(A, (x + 1.25, (a + b) / 2, D2 + 0.10), (x + 0.14, (a + b) / 2, zt - 0.35), 0.085)
+        yo = lambda q, z: sg * (hb(q, z) - 0.02); yi = sg * (SY + 0.02); X = frange(XA + 0.03, CX, 0.9)
+        for p, q in zip(X, X[1:]):
+            quad(A, [(p, yi, D2 - 0.02), (q, yi, D2 - 0.02), (q, yi, CZ), (p, yi, CZ)], w, (0, -sg, 0)); quad(A, [(p, yi, CZ), (q, yi, CZ), (q, yo(q, CZ - 0.03), CZ), (p, yo(p, CZ - 0.03), CZ)], C['deck'], (0, 0, 1), su=1.0, foot=False)
+        yf = sg * (hb(CX, D2 + 0.5) - 0.02); quad(A, [(CX, yi, D2), (CX, yf, D2), (CX, yf, CZ), (CX, yi, CZ)], w, (1, 0, 0))
+        W = Wall(A, None, (CX, min(yi, yf)), (CX, max(yi, yf))); W.door(W.u(y=sg * 5.5), D2, hinge=-sg); W.lamp(W.u(y=sg * 6.55), D2 + 2.35); ladder(A, CX, sg * 6.95, D2, CZ, (1, 0, 0)); W.jbox(W.u(y=sg * 4.78), D2 + 1.4)
+        e = 0.07; rail(A, [(CX - e, sg * 6.65, CZ), (CX - e, yi + sg * e, CZ), (XA + 0.9, yi + sg * e, CZ)], h=1.05); rail(A, [(x_, sg * (hb(x_, CZ) - 0.09), CZ) for x_ in frange(CX - e, XA + 0.35, 1.1)], h=1.05)
+        # the gantry's leg on the casing, heavy and rounded, with a ladder up to the beam; the gallows' arm out over the stern
+        gx = 0.55; loft(A, [octa(gx + 0.25, sg * GL, CZ - 0.02, 0.95, 0.62, 0.22), octa(gx - 0.35, sg * GL, 18.6, 0.72, 0.56, 0.2)], M, cap1=False)
+        if fine(): F.ladder(A, (gx + 1.22, sg * GL, CZ + 0.1), (gx + 0.40, sg * GL, 18.6), 0.40, C['galv'], side=(0, 1, 0), away=(1, 0, 0))
+        for d in (-0.62, 0.62): box_beam(A, (gx - 0.7, sg * GY + d, 19.35), (GX - 0.05, sg * GY + d, 19.75), (0.30, 0.62), (0.22, 0.34), M)
+        acyl(A, (GX, sg * GY - 0.74, 19.72), (GX, sg * GY + 0.74, 19.72), 0.09, lambda q: C['steel'], seg=seg(12)); block(A, (GX, sg * GY, GZ + 0.75), 0.42, (0, 0, -1), (0, 1, 0), 0.26, 'yellow'); acyl(A, (GX, sg * GY, GZ + 1.2), (GX, sg * GY, 19.66), 0.05, lambda z: C['steel'], seg=8)
+        for y in (GY - 0.72, GY + 0.72): beam(A, (XA - 0.07, sg * y, CZ - 1.6), (XA - 0.07, sg * y, CZ - 0.1), 0.18, 0.12, C['rubber'], up=(1, 0, 0))
+        flood(A, (gx - 0.9, sg * 6.4, 18.55), (-1, sg * 0.2, -0.9), 1.4); flood(A, (gx + 0.62, sg * 3.2, 18.55), (1, 0, -0.8), 1.4); flood(A, (gx + 0.62, sg * 6.2, 18.55), (1, 0, -0.8), 1.4)
+        bollard(A, 2.5, sg * 5.15, CZ)
+    # the beam across: deep, its ends rounded off, a walk with a rail on its top, the lifting blocks for the codend under it
+    B = lambda y, h, w_: [(0.18 + a * w_, y, 19.25 + b * h) for a, b in ((-0.72, -0.5), (0.72, -0.5), (0.95, -0.22), (0.95, 0.30), (0.75, 0.5), (-0.75, 0.5), (-0.95, 0.30), (-0.95, -0.22))]
+    loft(A, [B(-7.15, 0.55, 0.62), B(-6.75, 1.05, 0.85), B(-5.6, 1.45, 1.0), B(5.6, 1.45, 1.0), B(6.75, 1.05, 0.85), B(7.15, 0.55, 0.62)], M, cap0=True, cut=1.4)
+    zt = 19.25 + 0.72; rail(A, [(-0.55, -5.5, zt), (-0.55, 5.5, zt), (0.90, 5.5, zt), (0.90, -5.5, zt)], h=1.0, every=1.3, closed=True)
+    for y in (-2.9, -1.4, 1.4, 2.9): block(A, (0.1, y, 18.0), 0.30, (0, 0, -1), (0, 1, 0), 0.22, 'yellow'); acyl(A, (0.1, y, 18.35), (0.1, y, 18.55), 0.05, lambda q: C['steel'], seg=8) if mid() else None
+    if fine():
+        for y in (-4.2, 0.0, 4.2): abox(A, 0.96, 1.10, y - 0.32, y + 0.32, 19.0, 19.5, C['galv'])
+        for sg in (1, -1): camera(A, (0.98, sg * 1.0, 18.62), (0.7, 0, -1)); camera(A, (-0.75, sg * 1.0, 18.62), (-0.5, 0, -1))
+    box_beam(A, (-0.6, 0, zt - 0.05), (SN[0], 0, zt + 0.35), (0.2, 0.2), (0.14, 0.14), M); acyl(A, (SN[0], 0, zt + 0.3), (SN[0], 0, SN[2] - 0.1), 0.05, lambda z: M, seg=seg(8)); lamp(A, SN, 'lampW', 0.10, 0.24)
+    return [A.done(30)]
+
+def decks():
+    A = Acc('decks'); w = C['white']; flat = lambda x: D2; x0, x1, y0, y1 = BN
+    H.deck(A, CX, FC, flat, C['work'], inset=0.09, cuts=[(HX + 0.4, HX1 - 0.4, -HY + 0.4, HY - 0.4)]); quad(A, [(XA + 0.45, -SY, D2), (CX, -SY, D2), (CX, SY, D2), (XA + 0.45, SY, D2)], C['work'], (0, 0, 1), su=1.0, foot=False); H.deck(A, FC - 0.05, XF - 0.4, fd, C['deck'], inset=0.09)
+    # the shelter deck over the trawl winches and the boat deck beside the house: over the whole breadth, its edge plate and the ceiling
+    ys = lambda x: hb(x, BZ - 0.05) - 0.25; X = frange(SA, 49.2, 1.1)
+    P = [(x, ys(x)) for x in X]
+    for (a, ya), (b, yb) in zip(P, P[1:]):
+        for sg in (1, -1):
+            quad(A, [(a, sg * ya, D3 - 0.22), (b, sg * yb, D3 - 0.22), (b, sg * yb, D3), (a, sg * ya, D3)], C['trim'], (0, sg, 0), foot=False)
+            n = 6 if fine() else 1
+            for k in range(n):
+                u, v = k / n, (k + 1) / n; A.poly([(a, sg * ya * u, D3), (b, sg * yb * u, D3), (b, sg * yb * v, D3), (a, sg * ya * v, D3)], C['deck'], (0, 0, 1)); A.poly([(a, sg * ya * u, D3 - 0.20), (b, sg * yb * u, D3 - 0.20), (b, sg * yb * v, D3 - 0.20), (a, sg * ya * v, D3 - 0.20)], C['ceil'], (0, 0, -1))
+    for x, s in ((SA, -1), (49.2, 1)): yy = ys(x); quad(A, [(x, -yy, D3 - 0.22), (x, yy, D3 - 0.22), (x, yy, D3), (x, -yy, D3)], C['trim'], (s, 0, 0), foot=False)
+    for sg in (1, -1):
+        for x in (SA + 0.2, 25.2, 30.0, 35.0, 40.0, 45.0, 48.9): acyl(A, (x, sg * (ys(x) - 0.12), D2), (x, sg * (ys(x) - 0.12), D3 - 0.2), 0.10, lambda q: w, seg=seg(12)) if mid() else None
+    e = 0.06; Y = ys(SA) - e; rail(A, [(SA + e, -Y, D3), (SA + e, -0.45 - 1.2, D3)]); rail(A, [(SA + e, -0.75, D3), (SA + e, Y, D3)] + [(x, ys(x) - e, D3) for x in X[1:]] + [(49.2 - e, ys(49.2) - e, D3), (49.2 - e, -ys(49.2) + e, D3)] + [(x, -ys(x) + e, D3) for x in X[:-1][::-1]] + [(SA + e, -Y, D3)])
+    stair(A, (SA - 1.95, -1.2, D2), (SA - 0.02, -1.2, D3))
+    # the net bin to starboard: high walls of plate, stiffened outside, capped with a pipe the net runs over; the opening by the drums' side
+    t = 0.10; zt = D2 + BH
+    for a, b, c, d in ((x0, x1, y1 - t, y1), (x0, x0 + t, y0, y1 - t), (x1 - t, x1, y0, y1 - t)): abox(A, a, b, c, d, D2, zt, w)
+    if mid(): sweep(A, bend([(x0 + t / 2, y0, zt), (x0 + t / 2, y1 - t / 2, zt), (x1 - t / 2, y1 - t / 2, zt), (x1 - t / 2, y0, zt)], 0.3, 4 if fine() else 1), 0.10, C['galv'], 10 if fine() else 5)
+    if fine():
+        for x in frange(x0 + 0.6, x1 - 0.6, 1.05): A.poly([(x, y1, zt - 0.1), (x, y1 + 0.26, D2), (x, y1, D2)], w, (1, 0, 0)); A.poly([(x + 0.03, y1, zt - 0.1), (x + 0.03, y1 + 0.26, D2), (x + 0.03, y1, D2)], w, (-1, 0, 0))
+        for x in frange(x0 + 0.5, x1 - 0.5, 0.62): abox(A, x - 0.03, x + 0.03, y0 + 0.25, y1 - 0.25, D2, D2 + 0.045, C['galv'])                   # the grating's bars on the bin's floor, so the net drains
+    # the trawl's track to port: rounded coamings each side from the drums to the gate, the tank hatches flush in it
+    for y in (DP - 2.05, DP + 2.05):
+        if mid(): sweep(A, bend([(12.6, y, D2 + 0.05), (12.2, y, D2 + 0.42), (1.2, y, D2 + 0.42), (0.6, y, D2 + 0.05)], 0.3, 4 if fine() else 1), 0.11, C['galv'], 9 if fine() else 5); [acyl(A, (x, y, D2), (x, y, D2 + 0.42), 0.05, lambda q: C['galv'], seg=seg(8)) for x in frange(2.0, 11.4, 2.35)]
+    for x in (3.9, 6.6, 9.3): flush_hatch(A, x, x + 2.0, DP - 1.2, DP + 1.2, D2, 'galv', 0.05)
+    # the foredeck's end: the forecastle's bulkhead with its doors, the stairs up on both sides
+    y = lambda z: H.y(FC, z) - 0.09
+    for a, b in zip(frange(-y(D2), y(D2), 1.4), frange(-y(D2), y(D2), 1.4)[1:]): quad(A, [(FC, a, D2), (FC, b, D2), (FC, b, fd(FC)), (FC, a, fd(FC))], w, (-1, 0, 0))
+    W = Wall(A, None, (FC, 6.5), (FC, -6.5)); W.door(W.u(y=1.5), D2); W.door(W.u(y=-1.5), D2, hinge=-1); W.lamp(W.u(y=2.5), D2 + 2.0); W.lamp(W.u(y=-2.5), D2 + 2.0); W.cabinet(W.u(y=0), D2 + 0.6); W.fit(D2, fd(FC), [W.u(y=1.5), W.u(y=-1.5)], u0=2.6, u1=9.3)
+    abox(A, FC - 0.08, FC + 0.02, -y(14.4), y(14.4), fd(FC) - 0.12, fd(FC) + 0.02, C['trim'])
+    for y_ in (4.6, -3.4): stair(A, (FC - 1.75, y_, D2), (FC, y_, fd(FC)))
+    rail(A, [(FC + 0.05, -3.0, fd(FC)), (FC + 0.05, 4.2, fd(FC))]); rail(A, [(FC + 0.05, -6.3, fd(FC)), (FC + 0.05, -3.8, fd(FC))]); rail(A, [(FC + 0.05, 5.0, fd(FC)), (FC + 0.05, 6.3, fd(FC))]); R = lambda sg: [(x, sg * max(0.02, H.y(x, top(x)) - 0.06), top(x) + 0.02) for x in frange(57.0, 71.4, 1.5)]
+    rail(A, R(-1) + [(72.2, -0.35, top(72.2) + 0.02), (72.2, 0.35, top(72.2) + 0.02)] + R(1)[::-1], h=0.45, bars=1, every=1.5)
+    o = A.done(32); return [deck_wear(o, [(8.0, DP, 3.0), (17.0, -3.0, 2.6), (24.0, 0, 2.2), (51.0, 0, 2.6)]) if fine() else o]
+
+def deck_gear():
+    A = Acc('gear'); w = C['white']; M = C['mast']; Wd = 4.1
+    # the two net drums in their stair: the lower with the trawl on it (a part of its own), the upper bare, its stands braced over the lower's
+    for i, (x, z) in enumerate((DR, DU)):
+        drum(A, (x, DP, z), 1.78, Wd, 0.44, foot=D2, wound=None, ribs=16, brake=True, motor=1)
+        if mid():
+            for e in (-1, 1): beam(A, (x + 1.6, DP + e * (Wd / 2 + 0.2), D2 + 0.05), (x + 0.1, DP + e * (Wd / 2 + 0.2), z - 0.15), 0.12, 0.24, C['machine'], up=(0, 1, 0))
+    if fine():                                                                     # the upper drum's core with the bridles still on it
+        for e, m in ((-0.72, 'rope'), (0.0, 'yellow'), (0.72, 'red')): lathe(A, (DU[0], DP + e * 1.9 - 0.35, DU[1]), (0, 1, 0), [(0.0, 0.44)] + [(0.02 + 0.055 * k, 0.60 + (0.03 if k % 2 else 0.0)) for k in range(13)] + [(0.72, 0.44)], C[m], 26, caps=False)
+    for sg in (1, -1): drum(A, (WN[0], sg * WN[1], WN[2]), 1.10, 1.45, 0.36, foot=D2, wound='wire', fill=0.74, motor=-sg, pitch=0.06, ribs=14)
+    # the purse winches, abreast on their own bed, the wire off to the gallows at the starboard rail
+    for x in (18.9, 21.0): drum(A, (x, -3.9, D2 + 0.98), 0.80, 1.15, 0.28, ax=(1, 0, 0), foot=D2, wound='wire', fill=0.72, motor=1 if x > 20 else -1, pitch=0.05, ribs=12)
+    px, py, pz = PU
+    for d in (-0.95, 0.95): box_beam(A, (px + d, py + 1.05, D2), (px + d * 0.9, py + 0.75, pz + 0.55), (0.34, 0.40), (0.28, 0.32), M, up=(1, 0, 0)); box_beam(A, (px + d * 0.9, py + 0.85, pz + 0.52), (px + d * 0.9, py - 0.62, pz + 0.62), (0.28, 0.32), (0.20, 0.22), M)
+    box_beam(A, (px - 1.05, py - 0.45, pz + 0.62), (px + 1.05, py - 0.45, pz + 0.62), (0.24, 0.26), (0.24, 0.26), M)
+    for d in (-0.45, 0.45): block(A, (px + d, py - 0.45, pz), 0.34, (0, 0, -1), (1, 0, 0), 0.22, 'yellow')
+    if mid(): acyl(A, (px - 1.3, -(hb(px, BZ) - 0.02), top(px) + 0.10), (px + 1.3, -(hb(px, BZ) - 0.02), top(px) + 0.10), 0.13, lambda q: C['bright'], seg=seg(16)); [obox(A, (px + d, -(hb(px, BZ) - 0.02), top(px) + 0.06), (0.04, 0, 0), (0, 0.18, 0), (0, 0, 0.20), C['steel']) for d in (-1.34, 1.34)]
+    # the net crane to starboard: a high round tower off the deck, the boom up and aft over the bin, the power block at its end
+    cx, cy = CRN; k = V((cx, cy, 18.4)); lathe(A, (cx, cy, D2), (0, 0, 1), [(0.0, 1.05), (0.06, 1.05), (0.06, 0.80), (1.2, 0.66), (6.2, 0.60)], M, seg(26), caps=False); acyl(A, k, k + V((0, 0, 0.22)), 0.80, lambda q: C['black'], seg=seg(26)); f = (V(PB) - V((cx, cy, 0))); f.z = 0; f = f.normalized(); r_ = V((-f.y, f.x, 0)); p = k + V((0, 0, 1.75)) - f * 0.25
+    box_beam(A, k + V((0, 0, 0.22)), p + V((0, 0, 0.2)), (1.15, 1.25), (0.75, 0.8), M, up=f); hd = V((PB[0], PB[1], 0)) - f * 1.55 + V((0, 0, 23.9)); box_beam(A, p, hd, (0.62, 0.78), (0.46, 0.55), M); tip = V((PB[0], PB[1], PB[2] + 1.45)); box_beam(A, hd, tip, (0.44, 0.52), (0.32, 0.38), M)
+    if mid():
+        for g, h_ in ((p, 0.42), (hd, 0.34)): acyl(A, g - r_ * h_, g + r_ * h_, 0.15, lambda z_: C['steel'], seg=seg(14))
+        ram(A, k + V((0, 0, 0.5)) + f * 0.55, p.lerp(hd, 0.42) - V((0, 0, 0.36)), 0.13); ram(A, p.lerp(hd, 0.55) + V((0, 0, 0.42)), hd.lerp(tip, 0.42) + V((0, 0, 0.34)), 0.10)
+        F.power_block(A, tuple(tip), tuple(r_), 0.62, C['yellow'], C['rubber'], C['hydr'], m_hose=C['black'], fine=fine()); F.ladder(A, (cx + 0.72, cy, D2 + 0.2), (cx + 0.62, cy, 18.2), 0.4, C['galv'], side=(0, 1, 0), away=(1, 0, 0))
+        hoses(A, [k + V((0, 0, 0.9)) + r_ * 0.5, p + r_ * 0.45 + V((0, 0, 0.3)), p.lerp(hd, 0.5) + r_ * 0.36, hd + r_ * 0.36, hd.lerp(tip, 0.9) + r_ * 0.26], 0.028, 3, 0.07, side=tuple(f))
+    # the pump crane on the port casing, laid forward along the side, and the one on the foredeck that lifts the fish pump out to the seine
+    knuckle_crane(A, 2.5, 6.55, CZ, 1.45, 0.0, 5.6, 9.0, 3.8, -14.0, s=0.44, col=0.42, head='mast', rest=(D2, 0.80))
+    fore_gear(A); small_gear(A); return [A.done(30)]
+
+def fore_gear(A):
+    w = C['white']; M = C['mast']
+    # the foredeck between the house and the forecastle: the strainer box the fish and the water part in, its chutes to the tanks, the pipes
+    # to and from it, the pump on its cradle with its hose on the reel, and the crane that puts the pump over the side
+    x0, x1, y0, y1, z0, z1 = 50.0, 53.0, -0.4, 2.8, D2 + 0.75, D2 + 1.95
+    abox(A, x0, x1, y0, y1, z0, z1, C['galv']); A.poly([(x0 + 0.06, y0 + 0.06, z1 + 0.004), (x1 - 0.06, y0 + 0.06, z1 + 0.004), (x1 - 0.06, y1 - 0.06, z1 + 0.004), (x0 + 0.06, y1 - 0.06, z1 + 0.004)], C['dark'], (0, 0, 1))
+    if mid():
+        for x in (x0 + 0.15, x1 - 0.15):
+            for y in (y0 + 0.15, y1 - 0.15): beam(A, (x, y, D2), (x, y, z0), 0.14, 0.14, C['galv'], up=(1, 0, 0))
+        rail(A, [(x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)], h=0.95, every=1.1, closed=True)
+        for y in frange(y0 + 0.25, y1 - 0.25, 0.22 if fine() else 0.9): abox(A, x0 + 0.1, x1 - 0.1, y - 0.02, y + 0.02, z1 - 0.05, z1 + 0.02, C['bright'])
+        s8 = seg(18)
+        for q, r in (([(x0, 0.6, D2 + 1.45), (48.6, 0.6, D2 + 1.45), (48.6, 0.6, D2)], 0.27), ([(x0, 1.9, D2 + 1.45), (48.6, 1.9, D2 + 1.45), (48.6, 1.9, D2)], 0.27), ([(x1, 1.2, D2 + 1.40), (54.4, 1.2, D2 + 1.40), (54.4, 1.2, D2)], 0.24), ([(51.5, y0, D2 + 1.5), (51.5, -1.7, D2 + 1.5), (51.5, -1.7, D2)], 0.24)):
+            sweep(A, bend(q, 0.55, 6 if fine() else 2), r, C['galv'], s8)
+            if fine(): [acyl(A, V(q[i]).lerp(V(q[i + 1]), t) - (V(q[i + 1]) - V(q[i])).normalized() * 0.03, V(q[i]).lerp(V(q[i + 1]), t) + (V(q[i + 1]) - V(q[i])).normalized() * 0.03, r * 1.35, lambda z: C['steel'], seg=18) for i in range(len(q) - 1) for t in (0.12, 0.88) if (V(q[i + 1]) - V(q[i])).length > 1.0]
+        drum(A, (51.0, 4.75, D2 + 1.25), 1.15, 1.2, 0.42, ax=(1, 0, 0), foot=D2, wound='black', fill=0.75, brake=False, ribs=10, pitch=0.24)         # the reel with the pump's hose and hydraulics
+        lathe(A, (48.9, -2.0, D2 + 0.10), (0, 0, 1), [(0.0, 0.42), (0.18, 0.46), (0.30, 0.34), (0.62, 0.34), (0.72, 0.42), (0.95, 0.42), (0.95, 0.30)], C['yellow'], seg(20)); acyl(A, (48.9, -2.0, D2 + 1.05), (48.9, -2.0, D2 + 1.55), 0.20, lambda z: C['hydr'], seg=seg(14)); acyl(A, (48.9, -2.0, D2 + 0.7), (48.9, -2.85, D2 + 0.7), 0.21, lambda z: C['bright'], seg=seg(16)); obox(A, (48.9, -2.0, D2 + 0.05), (0.6, 0, 0), (0, 0.6, 0), (0, 0, 0.05), C['galv'])      # the fish pump on its cradle
+    # the foredeck's crane, its boom folded and laid down in a rest over the deck
+    cx, cy = 53.9, -5.3; knuckle_crane(A, cx, cy, D2, 2.6, 172.0, 4.6, 6.0, 0.8, -60.0, s=0.44, col=0.46, head='mast', rest=(D2, 0.86))
+    # on the forecastle: the windlass, the ventilators, the hatch, the raked foremast with its platforms, the masthead light on it
+    windlass(A, 65.6, fd(65.6), y=1.25, r=0.40); small_hatch(A, 58.2, 1.9, fd(58.2), 0.9, 0.5)
+    for sg in (1, -1): vent(A, 57.6, sg * 3.6, fd(57.6), 1.1, 0.18); vent(A, 63.4, sg * 3.4, fd(63.4), 0.8, 0.09, goose=True); bollard(A, 61.8, sg * 3.9, fd(61.8), along=(1, -sg * 0.2)); bollard(A, 69.4, sg * 1.55, fd(69.4), along=(1, -sg * 0.5))
+    b = 61.6; z0 = fd(b); T = C['brim']; loft(A, [octa(b, 0, z0 - 0.02, 1.0, 0.45, 0.16), octa(b - 0.75, 0, 18.8, 0.72, 0.36, 0.14)], M, cap1=False); loft(A, [octa(b - 0.75, 0, 18.8, 0.72, 0.36, 0.14), octa(b - 1.55, 0, 22.3, 0.40, 0.26, 0.10)], T)
+    platform(A, b - 1.95, b + 0.35, -1.25, 1.25, 18.9, h=0.95); platform(A, b - 2.25, b - 0.75, -0.80, 0.80, 22.32, h=0.85); acyl(A, (FM[0] - 0.25, 0, 22.3), (FM[0], 0, FM[1] - 0.12), 0.075, lambda q: M, seg=seg(12)); lamp(A, (FM[0], 0, FM[1]), 'lampW')
+    # the green all-round light two metres over the white: rule 26 b, while she trawls (vessel3d.js lanterns 'trawlG'), on a pole abaft the white
+    acyl(A, (FM[0] - 0.22, 0, 22.3), (FM[0] - 0.22, 0, FM[1] + 1.86), 0.055, lambda q: M, seg=seg(12)); acyl(A, (FM[0] - 0.22, 0, FM[1] + 1.84), (FM[0], 0, FM[1] + 1.84), 0.03, lambda q: M, seg=6); lamp(A, (FM[0], 0, FM[1] + 2.0), 'lampG')
+    if fine():
+        F.ladder(A, (b - 1.03, 0, z0 + 0.1), (b - 1.50, 0, 18.8), 0.4, C['galv'], side=(0, 1, 0), away=(-1, 0, 0)); F.ladder(A, (b - 1.50, 0, 18.95), (b - 1.98, 0, 22.2), 0.4, C['galv'], side=(0, 1, 0), away=(-1, 0, 0)); mast_cables(A, b - 1.03, z0 + 0.1, b - 1.95, 22.2, y=0.22)
+        for sg in (1, -1): F.searchlight(A, (b + 0.1, sg * 0.8, 19.35), (1, 0, -0.2), 0.24, w, C['lens'], m_yoke=C['dark']); flood(A, (b - 1.9, sg * 0.9, 18.6), (-1, 0, -0.8), 1.4); flood(A, (b + 0.3, sg * 0.9, 18.6), (1, 0, -0.9), 1.4); whip(A, (b - 1.5, sg * 0.75, 22.32), 2.2); flood(A, (b - 2.2, sg * 0.4, 22.05), (-1, 0, -0.9))
+        for sg in (1, -1): lashed(A, 61.8, sg * 3.9, fd(61.8), along=(1, -sg * 0.2)); chock(A, H, 63.0, sg, top(63.0)); eyes(A, [(x, sg * 2.6) for x in (59.6, 61.0, 63.8)], fd); air_head(A, 59.8, sg * 4.6, fd(59.8), 0.6)
+    acyl(A, (71.6, 0, fd(71)), (71.6, 0, fd(71) + 2.3), 0.045, lambda q: w, seg=seg(8)); coil(A, 60.3, -2.0, fd(60.3)); coil(A, 67.9, 0.0, fd(67.9), 0.4)
+
+def small_gear(A):
+    """what the hands use on the fishing deck: the fire main, the control stands by the winches and the crane, the lashing eyes, the tanks' air
+    pipes, bollards with their lines, the purse rings' bar, the brailer's pole"""
+    if not fine(): return
+    flat = lambda x: D2
+    for sg in (1, -1):
+        wash(A, H, 13.4 if sg < 0 else CX + 0.8, SA - 0.5, sg, flat); wash(A, H, 49.9, FC - 3.3, sg, flat); eyes(A, [(x, sg * 7.15) for x in (13.8, 15.4, 28.8, 31.0, 36.0, 41.0, 46.0)], D2); eyes(A, [(x, sg * 0.1) for x in (2.0, 5.0, 8.0, 11.0)], D2) if sg > 0 else None
+        for x, y in ((13.3, 7.2), (26.0, 7.2), (48.4, 7.1), (53.2, 6.2)): air_head(A, x, sg * y, D2)
+        valve(A, 22.2, sg * 7.1, D2); valve(A, 47.2, sg * 7.1, D2); chock(A, H, 24.8 if sg > 0 else 14.2, sg, top(20)); chock(A, H, 50.6, sg, top(50.6)); camera(A, (SA - 0.10, sg * 4.0, D3 - 0.36), (-1, -sg * 0.2, -0.5))
+        for y in (1.6, 4.6, 6.7): flood(A, (SA - 0.14, sg * y, D3 - 0.38), (-1, 0, -0.8), 1.2)
+        panel(A, (22.6, sg * 3.15 + (0.0 if sg > 0 else -0.35), D2), (-1, 0)); coil(A, 4.4, sg * 7.0, D2, 0.36, 0.03, 3, 'steel') if sg > 0 else None
+    bollard(A, 11.8, 7.0, D2); lashed(A, 11.8, 7.0, D2); bollard(A, 48.6, 6.9, D2); lashed(A, 48.6, 6.9, D2); bollard(A, 52.7, -7.0, D2); lashed(A, 52.7, -7.0, D2)
+    panel(A, (17.9, -5.6, D2), (-1, 0.6), levers=7); panel(A, (12.0, 5.05, D2), (-1, -0.2), levers=6); hoses(A, [(23.9, -3.4, D2 + 0.03), (22.4, -2.6, D2 + 0.03), (21.9, -3.2, D2 + 0.03)], n=4); hoses(A, [(23.6, 0.4, D2 + 0.03), (21.0, 0.0, D2 + 0.03), (17.4, -0.6, D2 + 0.03), (16.9, -5.4, D2 + 0.03)], n=4)
+    # the bar by the gallows that the purse rings are threaded on (the rings come with the net one buys)
+    y = -6.35; [beam(A, (x, y, D2), (x, y, D2 + 1.05), 0.10, 0.10, C['galv'], up=(1, 0, 0)) for x in (19.35, 21.45)]; acyl(A, (19.2, y, D2 + 1.05), (21.6, y, D2 + 1.05), 0.045, lambda q: C['bright'], seg=10)
+    baskets(A, 13.4, 5.6, D2, 4); coil(A, 14.9, -5.2, D2, 0.4, m='orange'); coil(A, 13.8, -3.2, D2, 0.4); bottles(A, 26.6, 2.6, D2, 5, along=(0, 1)); locker(A, 26.0, 26.8, -2.9, -0.8, D2, 0.9)
+    gangway(A, (31.0, 6.36, D2 + 0.9), (38.0, 6.36, D2 + 0.9))
+
+def aft_top(A):
+    """on the shelter deck: the funnel to port with the twin exhausts, the leaning mast on the centreline with the after masthead light"""
+    M = C['mast']; T = C['brim']; G = Acc('g2')
+    loft(A, [octa(25.6, 4.6, D3, 2.0, 1.45, 0.5), octa(24.6, 4.6, 19.2, 1.75, 1.25, 0.45)], C['white'], cap1=False); loft(A, [octa(24.6, 4.6, 19.2, 1.75, 1.25, 0.45), octa(24.15, 4.6, 20.9, 1.62, 1.15, 0.42)], T, cap1=False); loft(A, [octa(24.15, 4.6, 20.9, 1.62, 1.15, 0.42), octa(23.95, 4.6, 21.5, 1.56, 1.10, 0.4)], C['white'], cap1=False)
+    loft(A, [octa(23.95, 4.6, 21.5, 1.56, 1.10, 0.4), octa(23.92, 4.6, 21.62, 1.60, 1.14, 0.4)], C['black'])
+    for x, y, r, h in ((24.6, 4.15, 0.27, 1.15), (24.6, 5.05, 0.27, 1.15), (23.5, 4.35, 0.15, 0.8), (23.5, 4.9, 0.13, 0.8))[:4 if mid() else 2]:
+        q = bend([(x, y, 21.4), (x - 0.1, y, 21.6 + h * 0.65), (x - 0.1 - h * 0.7, y, 21.6 + h)], r * 1.8, 6 if fine() else 2); sweep(A, q, r, C['steel'], seg(16)); d = (V(q[-1]) - V(q[-2])).normalized(); acyl(A, V(q[-1]) + d * 0.005, V(q[-1]) + d * 0.01, r * 0.88, lambda z: C['black'], seg=seg(14))
+    W = Wall(A, G, (24.0, 3.15), (27.2, 3.15)); W.door(W.u(x=26.6), D3); W.louvre(W.u(x=25.2), D3 + 1.0, 0.9, 1.0)
+    P = Wall(A, G, (27.2, 6.05), (24.0, 6.05)); P.louvre(P.u(x=26.2), D3 + 0.9, 1.1, 1.3); P.louvre(P.u(x=24.8), D3 + 0.9, 1.1, 1.3)
+    loft(A, [octa(25.3, 0.35, D3, 1.05, 0.62, 0.24), octa(23.9, 0.17, 20.6, 0.82, 0.50, 0.2)], M, cap1=False); loft(A, [octa(23.9, 0.17, 20.6, 0.82, 0.50, 0.2), octa(22.75, 0, 25.4, 0.50, 0.34, 0.14)], T)
+    platform(A, 21.3, 24.0, -1.45, 1.45, 23.2, h=0.95); platform(A, 21.5, 23.5, -0.85, 0.85, 25.42, h=0.85); acyl(A, (22.6, 0, 25.4), (TW[0], 0, TW[1] - 0.12), 0.09, lambda q: M, seg=seg(12), r1=0.055); lamp(A, (TW[0], 0, TW[1]), 'lampW')
+    at = lambda z: 22.6 + (TW[0] - 22.6) * (z - 25.4) / (TW[1] - 25.4)
+    for z, m in ((26.3, 'lampW'), (28.4, 'lampR')): lamp(A, (at(z) - 0.6, 0, z), m); acyl(A, (at(z), 0, z - 0.17), (at(z) - 0.6, 0, z - 0.17), 0.03, lambda q: M, seg=6)
+    acyl(A, (22.0, 1.0, 23.2), (22.0, 1.0, 23.6), 0.10, lambda q: M, seg=seg(10)); radome(A, (22.0, 1.0, 23.6), 0.40); acyl(A, (22.0, -1.0, 23.2), (22.0, -1.0, 23.6), 0.10, lambda q: M, seg=seg(10)); radome(A, (22.0, -1.0, 23.6), 0.40)
+    if fine():
+        F.ladder(A, (26.35, 0.35, D3 + 0.1), (24.74, 0.17, 20.6), 0.4, C['galv'], side=(0, 1, 0), away=(1, 0, 0)); F.ladder(A, (24.74, 0.17, 20.6), (24.08, 0.08, 23.1), 0.4, C['galv'], side=(0, 1, 0), away=(1, 0, 0)); mast_cables(A, 24.30, D3 + 0.1, 23.10, 20.6, y=0.3)
+        for sg in (1, -1): flood(A, (21.4, sg * 1.2, 22.9), (-1, 0, -1.1), 1.4); flood(A, (21.5, sg * 0.5, 25.15), (-1, 0, -1.2), 1.4); whip(A, (23.3, sg * 0.8, 25.42), 2.4); flood(A, (23.5, 4.6 + sg * 0.7, 21.2) if sg > 0 else (21.4, 0.0, 22.9), (-1, 0, -0.9))
+
+def house():
+    A = Acc('house'); G = Acc('glass'); w = C['white']; zt = HZ - 0.12
+    prism(A, rplan(HX, HX1, -HY, HY, 0.6), D2, D3 - 0.18, w); st, po, af, fr = Wall(A, G, (HX, -HY), (HX1, -HY)), Wall(A, G, (HX1, HY), (HX, HY)), Wall(A, G, (HX, HY), (HX, -HY)), Wall(A, G, (HX1, -HY), (HX1, HY)); wx = (30.4, 32.0, 35.2, 36.8, 40.0, 41.6, 44.6)
+    st.wins([st.u(x=x) for x in wx], D2 + 1.15, 0.72, 0.66); po.wins([po.u(x=x) for x in (40.0, 41.6, 44.6)], D2 + 1.15, 0.72, 0.66); po.wins([po.u(x=x) for x in (32.4, 34.4, 36.4)], D2 + 1.72, 0.72, 0.5)
+    st.door(st.u(x=28.4), D2); po.door(po.u(x=28.4), D2, hinge=-1); st.door(st.u(x=46.4), D2, hinge=-1); po.door(po.u(x=46.4), D2); af.door(af.u(y=0.75), D2); fr.door(fr.u(y=-0.6), D2); fr.wins([fr.u(y=y) for y in (-4.6, -3.2, 3.2, 4.6)], D2 + 1.15, 0.76, 0.66)
+    for W, xs in ((st, (29.4, 38.4, 45.4)), (po, (29.4, 38.8, 45.4)), (fr, ())): [W.lamp(W.u(x=x), D2 + 2.3) for x in xs]
+    fr.lamp(fr.u(y=-1.7), D2 + 2.3); fr.lamp(fr.u(y=1.7), D2 + 2.3); af.lamp(af.u(y=1.9), D2 + 2.25); af.lamp(af.u(y=-1.9), D2 + 2.25)
+    # the second house on the boat deck: its front sloping back, the bridge deck over it with its rail
+    P0 = rplan(KX, KX1, -KY, KY, 0.8); n = len(P0); slope = lambda p: (p[0] - (1.4 if p[0] > KX1 - 1.0 else 0.0), p[1])
+    for i in range(n):
+        a, b = P0[i], P0[(i + 1) % n]; c, d = slope(a), slope(b); quad(A, [(a[0], a[1], D3), (b[0], b[1], D3), (d[0], d[1], zt), (c[0], c[1], zt)], w, (b[1] - a[1], -(b[0] - a[0]), 0))
+    slant_wins(A, [(KX1, -KY + 0.8, D3), (KX1, KY - 0.8, D3), (KX1 - 1.4, KY - 0.8, zt), (KX1 - 1.4, -KY + 0.8, zt)], [1.0 + 1.325 * k for k in range(7)], 0.46, 0.80, 0.86)
+    s2, p2, a2 = Wall(A, G, (KX, -KY), (KX1, -KY)), Wall(A, G, (KX1, KY), (KX, KY)), Wall(A, G, (KX, KY), (KX, -KY)); wy = (33.0, 34.4, 36.8, 38.2, 40.6, 42.0)
+    s2.wins([s2.u(x=x) for x in wy], D3 + 1.05, 0.74, 0.74); p2.wins([p2.u(x=x) for x in wy], D3 + 1.05, 0.74, 0.74); s2.door(s2.u(x=31.0), D3); p2.door(p2.u(x=31.0), D3, hinge=-1); a2.door(a2.u(y=0.9), D3); a2.wins([a2.u(y=2.6), a2.u(y=-0.9)], D3 + 1.05, 0.72, 0.72)
+    for W in (s2, p2): W.lamp(W.u(x=32.0), D3 + 2.15); W.lamp(W.u(x=39.4), D3 + 2.15)
+    a2.lamp(a2.u(y=1.9), D3 + 2.15); a2.lamp(a2.u(y=-1.9), D3 + 2.15); a2.cabinet(a2.u(y=3.9), D3 + 0.6)
+    BD = rplan(27.9, KX1 - 0.9, -KY - 1.35, KY + 1.35, 1.0); prism(A, BD, HZ - 0.20, HZ, C['trim'], bottom=C['ceil'], foot=False); cap(A, [(x, y, HZ) for x, y in BD], C['deck'], (0, 0, 1))
+    if fine():
+        for sg in (1, -1):
+            for x in frange(KX + 0.4, KX1 - 2.4, 2.2):
+                for e in (1, -1): A.poly([(x + 0.02 * e, sg * KY, HZ - 0.85), (x + 0.02 * e, sg * (KY + 1.15), HZ - 0.2), (x + 0.02 * e, sg * KY, HZ - 0.2)], w, (e, 0, 0))
+    e = 0.07; xi, xo, yo = 27.9 + e, KX1 - 0.9 - e, KY + 1.35 - e; rail(A, [(xi, -3.35, HZ), (xi, -yo + 0.9, HZ), (xi + 0.9, -yo, HZ), (xo - 0.9, -yo, HZ), (xo, -yo + 0.9, HZ), (xo, yo - 0.9, HZ), (xo - 0.9, yo, HZ), (xi + 0.9, yo, HZ), (xi, yo - 0.9, HZ), (xi, -2.45, HZ)])
+    stair(A, (25.95, -2.9, D3), (27.92, -2.9, HZ))
+    for sg in (1, -1):
+        for y in (KY + 0.9,): acyl(A, (28.6, sg * y, D3), (28.6, sg * y, HZ - 0.2), 0.08, lambda q: w, seg=seg(10))
+    q = wheelhouse(A, G, WX0, WX1, WY, WF, WS, WH, a=3.4, e=2.6, lean=(0.60, 0.30, 0.34), brim=(0.95, 0.55, 0.65), hf=0.42, slope=(1.6, 0.62), pitch=1.4, doors=((1, 32.9, 33.75), (-1, 32.9, 33.75))); zr = q['zr']; ladder(A, WX0 - 0.10, 4.2, HZ, q['zt'], (-1, 0, 0)); side_lights(A, *SL)
+    # on the roof: the sculpted radar mast, two raked plates that meet under the platform, the great domes on its wings, the pole over it
+    mx = 36.6; T = C['brim']
+    for sg in (1, -1): loft(A, [octa(mx + 0.3, sg * 1.75, zr - 0.02, 1.35, 0.36, 0.15), octa(mx - 0.75, sg * 1.15, zr + 2.3, 0.90, 0.30, 0.13)], C['mast'], cap1=False)
+    z1 = zr + 2.55; loft(A, [[(mx + dx * a, dy * b, z) for dx, dy in ((-2.3, -1.6), (-1.6, -2.9), (0.5, -2.9), (1.1, -1.6), (1.1, 1.6), (0.5, 2.9), (-1.6, 2.9), (-2.3, 1.6))] for z, a, b in ((zr + 2.28, 0.86, 0.90), (z1, 1.0, 1.0))], C['trim'], cap0=True); platform(A, mx - 2.0, mx + 0.95, -2.6, 2.6, z1 + 0.16)
+    z1 += 0.16
+    for sg in (1, -1): acyl(A, (mx - 0.75, sg * 1.75, z1), (mx - 0.75, sg * 1.75, z1 + 0.5), 0.18, lambda z: C['mast'], seg=seg(14)); radome(A, (mx - 0.75, sg * 1.75, z1 + 0.5), 0.80)
+    tower(A, [(z1, mx - 0.55, 0, 0.62, 0.46), (z1 + 2.7, mx - 1.25, 0, 0.36, 0.30)], 'brim', 0.14); z2 = z1 + 2.7; platform(A, mx - 2.1, mx - 0.1, -0.95, 0.95, z2, h=0.85); acyl(A, (mx - 1.25, 0, z2), (mx - 1.4, 0, 28.1), 0.06, lambda z: C['mast'], seg=seg(10))
+    if mid(): scanner(A, (mx + 0.45, 0, z1), 2.9); scanner(A, (mx - 0.45, 0.0, z2), 2.0, turn=65); scanner(A, (WX1 - 3.0, 2.4, zr), 1.9, turn=-35)
+    for W, c in ((s2, True), (p2, False)):
+        d = [W.u(x=31.0)]; W.fit(D3, HZ - 0.2, d, u1=W.L - 1.9, keep=[tuple(sorted((W.u(x=35.0), W.u(x=36.2))))]); W.drain(W.u(x=32.4), D3, HZ - 0.15); W.drain(W.u(x=39.9), D3, HZ - 0.15)
+    st.fit(D2, D3 - 0.2, [st.u(x=28.4), st.u(x=46.4)], keep=[(st.u(x=33.0), st.u(x=34.2)), (st.u(x=42.5), st.u(x=43.7))]); po.fit(D2, D3 - 0.2, [po.u(x=28.4), po.u(x=46.4)], keep=[(po.u(x=43.7), po.u(x=42.5)), (po.u(x=38.3), po.u(x=30.6))]); fr.fit(D2, D3 - 0.2, [fr.u(y=-0.6)], u0=0.9, u1=11.5); a2.fit(D3, HZ - 0.2, [a2.u(y=0.9)], u0=0.9, u1=a2.L - 0.5, keep=[(a2.u(y=4.4), a2.u(y=3.4)), (a2.u(y=-3.2), a2.u(y=-4.4))])
+    st.hydrant(st.u(x=38.9), D2); s2.hydrant(s2.u(x=43.2), D3)
+    roof_gear(A, q, WX1 - 4.6, y=1.1); mast_cables(A, mx - 1.0, z1 + 0.1, mx - 1.62, z2)
+    if fine():
+        ladder(A, mx - 1.30, 1.35, zr + 0.1, z1, (-1, 0, 0), w=0.36); ladder(A, mx - 1.45, 0, z1, z2, (-1, 0, 0), w=0.36)
+        for sg in (1, -1):
+            whip(A, (mx - 1.9, sg * 2.5, z1), 4.0); whip(A, (mx - 1.4, sg * 0.5, z2 + 0.85), 1.6); whip(A, (33.0, sg * 3.9, zr), 3.4); F.gps(A, (mx + 0.8, sg * 2.4, z1), C['mast'], m_post=C['mast'])
+            F.searchlight(A, (WX1 - 0.9, sg * 2.0, zr + 0.5), (1, 0, -0.12), 0.25, w, C['lens'], m_yoke=C['dark']); flood(A, (WX1 - 0.6, sg * 0.8, zr + 0.18), (1, 0, -0.7), 1.4); flood(A, (WX1 - 2.6, sg * 3.7, zr + 0.18), (0.6, sg * 0.6, -0.7), 1.4); flood(A, (WX0 + 0.3, sg * 2.4, zr + 0.18), (-1, 0, -0.7), 1.4); flood(A, (WX0 + 0.3, sg * 3.9, zr + 0.18), (-1, sg * 0.3, -0.7), 1.4)
+            camera(A, (28.05, sg * 4.4, HZ - 0.36), (-1, sg * 0.1, -0.5)); eyes(A, [(x, sg * 6.45) for x in (33.0, 35.0, 37.0, 39.0, 41.0)], HZ); eyes(A, [(x, sg * 6.9) for x in (30.2, 33.4, 36.6, 39.8, 43.0, 46.2)], D3)
+    aft_top(A); return [A.done(30)], [G.done(30)]
+
+def under():
+    if not mid(): return []
+    A = Acc('under'); skeg(A, H, 6.3, 20.0, -0.02, 0.36, 5.6, 2.45); screw(A, H, 5.4, 2.45, 2.15, blades=4, rud=(3.1, 0.12, 0.30, 4.6)); bilge_keel(A, H, 21.0, 46.0, 1.25, 0.45); tunnel(A, H, 57.6, 2.9, 0.98); tunnel(A, H, 10.4, 3.4, 0.80)
+    if fine():
+        for sg in (1, -1):
+            for x in (14.0, 22.0, 30.0, 38.0, 46.0): p, n, t = H.surf(x, 4.0, sg); F.anode(A, p, n, t, C['anode'])
+    return [A.done(35)]
+
+def build(fine_=True):
+    if not fine_: LV[0] = 0
+    s = hull() + stern() + decks() + deck_gear() + under(); h, g = house()
+    if not fine_: LV[0] = 2
+    return [q for q in s + h if q], [q for q in g if q]
+
+to_game, to_game_n = frame(WL, XM)
+def anchors():
+    G = lambda x, y, z: [round(v, 3) for v in to_game((x, y, z))]; pi = math.pi; R = lambda v: round(v, 4)
+    hw = lambda sg: {'fair':G(*H.at(66.45, 12.1, sg, 0.03)), 'pipe':G(67.7, sg * 1.25, fd(67.7) + 0.05)}; work = lambda x, y, z: [G(x, y, z), [1, 0.95, 0.85], 'work']
+    door = lambda x, y, z, ix, iy, to, h: {'at':G(x, y, z), 'w':0.8, 'h':1.95, 'in':G(ix, iy, z), 'to':to, 'hinge':h}
+    return {'bower':dict(hw(-1), kind='hall', kg=2400, gypsy=G(65.6, -1.25, fd(65.6) + 1.02), side=1, deck=True, spare=hw(1)),
+            'eye':G(42.8, -1.0, WF + 1.75), 'skipperAt':G(42.4, -1.0, WF), 'hp':-0.10, 'fov':58,
+            'crewSpots':[G(8.6, -0.2, D2) + [1.57], G(17.2, -2.3, D2) + [0.0], G(13.6, -4.4, D2) + [3.14], G(21.4, 5.9, D2) + [0.0]],
+            'lights':[[G(FM[0], 0, FM[1]), [1, 0.95, 0.85], 'masthead'], [G(TW[0], 0, TW[1]), [1, 0.95, 0.85], 'masthead2'], [G(*SL), [1, 0.12, 0.1], 'port'], [G(SL[0], -SL[1], SL[2]), [0.1, 1, 0.35], 'stbd'], [G(*SN), [1, 0.95, 0.85], 'stern'],
+                      [G(22.6 - 0.11 - 0.6, 0, 26.3), [1, 0.95, 0.85], 'fishW'], [G(22.6 - 0.375 - 0.6, 0, 28.4), [1, 0.12, 0.1], 'fishR'], work(0.9, 4.0, 18.5), work(0.9, -4.0, 18.5), work(SA - 0.2, 4.6, D3 - 0.4), work(SA - 0.2, -4.6, D3 - 0.4), work(59.6, 0, 18.6)],
+            # (the first door is the one the hands come out of to the work: aft, on the working deck)
+            'doors':[door(HX - 0.03, 0.75, D2, HX + 1.0, 0.75, 'mess', 'port'), door(28.4, -HY - 0.03, D2, 28.4, -HY + 1.0, 'mess', 'aft'), door(28.4, HY + 0.03, D2, 28.4, HY - 1.0, 'mess', 'aft'), door(46.4, -HY - 0.03, D2, 46.4, -HY + 1.0, 'mess', 'fwd'), door(46.4, HY + 0.03, D2, 46.4, HY - 1.0, 'mess', 'fwd'), door(HX1 + 0.03, -0.6, D2, HX1 - 1.0, -0.6, 'mess', 'stbd'),
+                     door(CX + 0.03, 5.5, D2, CX - 0.8, 5.5, 'casing', 'port'), door(CX + 0.03, -5.5, D2, CX - 0.8, -5.5, 'casing', 'stbd'), door(FC - 0.03, 1.5, D2, FC + 1.0, 1.5, 'casing', 'port'), door(FC - 0.03, -1.5, D2, FC + 1.0, -1.5, 'casing', 'stbd'),
+                     door(31.0, -KY - 0.03, D3, 31.0, -KY + 1.0, 'mess', 'aft'), door(31.0, KY + 0.03, D3, 31.0, KY - 1.0, 'mess', 'aft'), door(33.32, -WY - 0.03, WF, 33.32, -WY + 1.0, 'helm', 'aft'), door(33.32, WY + 0.03, WF, 33.32, WY - 1.0, 'helm', 'aft')],
+            'nameHouse':brim_name(G, WX0, WX1, WY, WH, 3.4, 2.6, (0.60, 0.30), (0.95, 0.55), 0.42),
+            'names':[strip(G, H, 1, 53.6, 61.8, lambda x: edge(x) - 1.75, lambda x: edge(x) - 0.65), strip(G, H, -1, 53.6, 61.8, lambda x: edge(x) - 1.75, lambda x: edge(x) - 0.65), across(G, XA - 0.03, 3.6, -3.6, 10.6, 11.6)],
+            # the gutting bench and the bleeding tub: clear of the winches by the bulwarks
+            'work':{'table':G(14.0, 6.5, D2), 'tub':G(13.5, -6.7, D2)},
+            'deck':{'y':round(D2 - WL, 3), 'z':round(-(14.0 - XM), 3)}, 'gw':round(BZ - WL, 3), 'stern':round(XM - XA, 3), 'bow':round(-(XF - XM), 3), 'side':HB, 'beam':15.5, 'pl':30.0, 'rl':5.9, 'open':False, 'hand':False,
+            'pole':G(0.2, 0, 19.98), 'hauler':G(20.4, -7.3, D2 + 1.0), 'filler':G(29.6, 7.1, D2 + 0.4), 'exhaust':G(23.8, 4.6, 22.8),
+            'stairs':[{'from':G(SA - 2.35, -1.2, D2), 'to':G(SA + 0.42, -1.2, D3)}, {'from':G(25.55, -2.9, D3), 'to':G(28.35, -2.9, HZ)}, {'from':G(FC - 2.15, -3.4, D2), 'to':G(FC + 0.45, -3.4, fd(FC))}, {'from':G(FC - 2.15, 4.6, D2), 'to':G(FC + 0.45, 4.6, fd(FC))}],
+            'kit':{'raft':[G(29.9, 5.75, HZ) + [R(pi / 2)], G(29.9, -5.75, HZ) + [R(pi / 2)]], 'mob':G(25.7, -5.55, D3) + [0, 1, 0],
+                   'buoys':[G(33.6, -HY - 0.02, D2 + 0.62) + [R(pi / 2)], G(29.9, HY + 0.02, D2 + 1.4) + [R(-pi / 2)], G(43.1, -HY - 0.02, D2 + 1.4) + [R(pi / 2)], G(43.1, HY + 0.02, D2 + 1.4) + [R(-pi / 2)], G(35.6, -KY - 0.02, D3 + 1.35) + [R(pi / 2)], G(35.6, KY + 0.02, D3 + 1.35) + [R(-pi / 2)], G(KX - 0.02, -3.8, D3 + 1.35) + [0], G(HX1 + 0.02, -2.2, D2 + 1.45) + [R(pi)]]},
+            'trawl':{'door':G(GX, GY, GZ), 'doorW':DOOR_W, 'doorH':DOOR_H, 'rampTop':G(XA + 1.5, DP, 13.75), 'rampFoot':G(XA + 0.3, DP, 13.72), 'drum':G(DR[0], DP, DR[1]), 'winch':G(*WN), 'block':G(0.1, 1.4, 18.0)},
+            'seine':{'bin':G((BN[0] + BN[1]) / 2, (BN[2] + BN[3]) / 2, D2 + 1.0), 'stern':G(XA + 0.3, -DP, 13.79), 'block':G(*PB), 'purse':G(PU[0], PU[1] - 0.45, PU[2]), 'side':G(20.4, -HB, WL)}}
+
+def check():
+    out = []; H.check(out, 75.0, 15.5, 5000); lantern_rules(out, H, (FM[0], 0, FM[1]), (TW[0], 0, TW[1]), SL, SN, 75.55, 15.5, lambda x: D2)
+    warp = lambda x: (WN[2] + 0.7) + (GZ + 0.55 - WN[2] - 0.7) * (WN[0] - x) / (WN[0] - GX)
+    out.append(('varpen går klar: %.2f m under skjermdekkets underkant, %.2f m over akterhusene' % (D3 - 0.22 - warp(SA), warp(CX) - CZ), D3 - 0.22 - warp(SA) > 0.02 and warp(CX) - CZ > 1.0)); out.append(('høyeste punkt %.2f m over vannet (air 22,15)' % (TW[1] + 0.17 - WL), TW[1] + 0.17 - WL <= 22.15)); out.append(('fritt under skjermdekket %.2f m' % (D3 - 0.22 - D2), D3 - 0.22 - D2 >= 1.95)); return report(out)
+
+def parts(): return trawl_parts(to_game)
+def render_only():
+    out = []
+    for sg in (1, -1): d = trawl_door(); d.location = (GX, sg * GY, GZ - 0.70); d.rotation_euler = (0, 0, 0 if sg > 0 else math.pi); out.append(d)
+    n = netroll(); n.location = (DR[0], DP, DR[1]); return out + [n]
+
+EYE = (42.8, 1.0, WF + 1.75); ZC = D2; K5 = ((21.2, 5.8, D2 + 6.6), (5.0, -1.2, D2))
+CLOSE = [('deck', (21.6, 1.0, 26.0), (6.0, -0.8, 12.6), 26, True, False), ('stern', (-28.0, -11.0, 18.0), (0.0, 0.0, 15.2), 40, True, False), ('winch', (4.5, -8.5, 20.0), (20.0, 0.0, 13.6), 26, True, False), ('fore', (72.0, -20.0, 30.0), (54.0, 0, 14.0), 42, True, False), ('house', (66.0, -30.0, 25.0), (38.0, 0, 18.0), 42, True, False), ('aftq', (2.0, 24.0, 30.0), (24.0, 0, 17.0), 35, True, False), ('bow', (98.0, -22.0, 12.0), (62.0, 0, 11.5), 45, True, False), ('purse', (16.0, -22.0, 20.0), (19.0, -4.0, 13.6), 40, True, False)]
+CLOSE += K.views(type('m', (), dict(XA=XA, XF=XF, WL=WL)))
+
+if __name__ == '__main__': K.run(sys.modules[__name__], 'not75', 'pelagisk', 'purse seiner and pelagic trawler 75 m', 75.0, 15.5, 7.5, (34.0, 15.0, 82.0), parts)

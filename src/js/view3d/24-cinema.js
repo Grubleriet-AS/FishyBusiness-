@@ -475,7 +475,8 @@
       const ag = DKON ? CREW3D.anchorOf(SAY.c.id) : null, ci = crewAboard().findIndex(p => p.id === SAY.c.id), sp = ag ? [ag.x, ag.y, ag.z] : VG.crewSpots && ci >= 0 && ci < deckCrew ? VG.crewSpots[ci] : null, tp = VG.top || [0, 3.4, 0];
       SAY.a = xf(BMrel, sp ? [sp[0], sp[1] + 2.1, sp[2]] : [tp[0], tp[1] + 1.6, tp[2]]);
     }
-    if (SHOW){ const y = (env.tide || 0) + (seaH(SHOW.x, SHOW.z, t) - (env.tide || 0)) * 0.8; SHOW.M = model(SHOW.x - eye[0], y - eye[1], SHOW.z - eye[2], -SHOW.h, Math.sin(t * 0.7) * 0.02, Math.sin(t * 0.9) * 0.03); drawVessel(SHOW.t, GEO(SHOW.t), SHOW.M, VPn, true, 2); }
+    if (SHOW){ const y = (env.tide || 0) + (seaH(SHOW.x, SHOW.z, t) - (env.tide || 0)) * 0.8; SHOW.M = model(SHOW.x - eye[0], y - eye[1], SHOW.z - eye[2], -SHOW.h, Math.sin(t * 0.7) * 0.02, Math.sin(t * 0.9) * 0.03); drawVessel(SHOW.t, GEO(SHOW.t), SHOW.M, VPn, true, 2);
+      if (GEO(SHOW.t)){ nSetup(VPn); drawSafety(SHOW.M, GEO(SHOW.t), VPn, t, SHOW.t); } }   // (her rafts, buoys and rescue boat with her: their cradles stood empty in the showroom, 24.12.2026)
     if (STATN){ nSetup(VPn); drawN(STATN, TM); if (BUNKN) drawN(BUNKN, TM); } if (LIFT.off < 0.05) drawMooring(BMrel, eye, VPn, t); drawRescue(BMrel, eye, VPn, t); drawTowLine(BMrel, VPn); drawAnchor(BMrel, eye, VPn, t); if (PM) drawDeck(BMrel, eye, VPn, t, DECKACT); drawGearOp(BMrel, eye, VPn, t);
     const plant = PM ? nearestPlant(eye) : null; drawUnits(eye, VPn, true, nearFar, plant && plant.id); drawSites(eye, VPn, true, nearFar); drawSigns(eye, VPn);
     const pr = plant ? drawPlant(plant, eye, VPn, t, BMrel) : null;
@@ -521,7 +522,7 @@
       // on its own side, the stern 67.5 degrees each side of aft); the glow drew them all round, so the green showed from the port bow
       // through the wheelhouse (01.11.2026). The eye is the frame's origin (BMrel is relative to it)
       // (the arcs: 22-docks-air.js lampArc, the same for the other boats since Ø11.2)
-      for (const [lp, lc, lk] of L3){ const arc = lampArc(BMrel, lp, lk); if (!arc) continue; const q = xf(BMrel, lp);
+      for (const [lp, lc, lk] of L3){ const arc = lampArc(BMrel, lp, lk); if (!arc) continue; const q = lampOut(xf(BMrel, lp));   // (out in front of its lens: 22-docks-air.js)
         PB[0] = q[0]; PB[1] = q[1]; PB[2] = q[2]; PA[0] = LA * arc; drawPts(1, gl.POINTS, VPn, lc, (anchored ? 420 : 260) * LANT_K(), true, null, 48 * LANT_K()); }
       gl.depthMask(true); gl.disable(gl.BLEND);
     } else ANCHAL.drawn = 0;   // (none lit: by day in clear weather)
