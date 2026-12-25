@@ -5,11 +5,13 @@ Here every answer from the cloud and the page's clock takes 400 ms, and the map 
   2. the game is not taken from another device (save_claim) before the map is in, and the account's game is fetched once
   3. another device saved after the early read: the account's game is read again, and the newest one is played
   4. the map never comes: the claim is never sent
-  5. the early hello and read fail (503): the start asks again and goes on with the account's game
+  5. the early hello and read fail (503): the start asks again, goes on with the account's game and knows the account's purchases,
+     consent and admin flag
   6. the early sign-in fails (a line gone just as the page opened): it is tried once more when the map is in
   7. a guest back from registering: nothing is asked of the account before guest_merge has moved the game
   8. no page errors
-Seen red before the change: 1 (over 2000 ms); 6 with the early sign-in's failure taken as the answer. python3 tests/skystart.py. Prints OK or FEIL."""
+Seen red before the change: 1 (over 2000 ms); 5 with the early hello's failure taken as the answer (Codex on #1045);
+6 with the early sign-in's. python3 tests/skystart.py. Prints OK or FEIL."""
 import asyncio, json, time
 from datetime import datetime, timezone
 from playwright.async_api import async_playwright
@@ -43,7 +45,7 @@ async def cloud(route):
     if DB['lag']: await asyncio.sleep(DB['lag'])
     n = sum(1 for c in DB['calls'] if c[0] == fn)
     if fn in DB['fail'] and n == 1: st, r = 503, {'message': 'down'}
-    elif fn == 'tm_hello': r = {'consent': False, 'owned': []}
+    elif fn == 'tm_hello': r = {'consent': False, 'owned': ['takt_ting'], 'admin': True}
     elif fn == 'guest_merge': r = {'merged': True, 'save': False}
     elif fn == 'save_get':
         r = dict(DB['row']) if DB['row'] else None
@@ -112,6 +114,8 @@ async def main():
         try: await ready()
         except Exception: pass   # (one after the other the one answer that failed stops the start at «Prøv igjen»)
         check(count('save_get') == 2 and await pg.evaluate("CLOUD.ready && S.cash === 222000"), 'det tidlige svaret feiler: spillet hentes på nytt, og starten går videre', {'save_get': count('save_get')})
+        h = await pg.evaluate("({consent:CLOUD.consent, owned:CLOUD.owned, admin:CLOUD.admin})")
+        check(count('tm_hello') == 2 and h == {'consent': False, 'owned': ['takt_ting'], 'admin': True}, 'det tidlige svaret feiler: kjøpene, samtykket og admin-flagget hentes på nytt', dict(h, tm_hello=count('tm_hello')))
 
         # the early sign-in fails
         await pg.evaluate("sessionStorage.setItem('ak_fail', '1')"); await again(map_lag=1.0)

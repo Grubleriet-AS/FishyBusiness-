@@ -381,7 +381,7 @@ async function cloudGateGo(){
   }
   // (what the account knows of the player: its consent, the purchases, the admin flag; not the save, so a failure here waits for later)
   try {
-    const h = await (CWARM.hello || cloudRpc('tm_hello', {meta:cloudMeta()})); CLOUD.consent = h ? h.consent : null; CLOUD.owned = (h && h.owned) || []; CLOUD.admin = !!(h && h.admin === true); CLOUD.shopOff = !!(h && h.shop === false);   // (shopOff: the shop closed for accounts made after the switch, P5 10.11.2026, 20261110170000_shop_gate.sql)
+    const hello = () => cloudRpc('tm_hello', {meta:cloudMeta()}), h = await (CWARM.hello ? CWARM.hello.catch(hello) : hello()); CLOUD.consent = h ? h.consent : null; CLOUD.owned = (h && h.owned) || []; CLOUD.admin = !!(h && h.admin === true); CLOUD.shopOff = !!(h && h.shop === false);   // (shopOff: the shop closed for accounts made after the switch, P5 10.11.2026, 20261110170000_shop_gate.sql)
     if (typeof bootgReport === 'function') bootgReport();   // a start before that locked: told now, before this one builds the game (11-boot.js BOOTG)
     refClaim();   // a friend's invite code, once registered (no wait: the start does not hang on it)
   } catch (e){ console.error(e); }
