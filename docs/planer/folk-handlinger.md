@@ -2,6 +2,8 @@
 
 Jonas 14.11.2026: «Lag så en liste over alle handlingene mannskapet gjør på båtene som vi må animere med inverse kinematics og procedural animation.» Lista er hentet fra koden slik den er i dag (`switch (st.task)` i `drawWorker`, `view3d/08-plants.js`; `workLow`; hendelsene i `DKDUR`; `handSpecs` i `view3d/09-landing-deck.js`), ikke fra hukommelsen: 50 stillinger og fire hendelser med fisk. Reglene for hvordan de bygges, står i «Arkitekturen for bevegelsen» i `docs/planer/folk-2.md`; tallene i 5.33d i `docs/systemer/folk-om-bord.md`.
 
+**25.12.2026:** de gamle figurene er slettet; «med `#folk2`» under betyr folkene slik alle ser dem nå.
+
 **Slik leses lista.** «Navn» er oppgavens navn i koden. «Holder» er tingen som må eie grepet (regel 7). «Trenger» er det bevegelsen krever utover to-ledds IK for armene, som alle har. «Står» er hvor den er i dag med `#folk2`, målt eller sett 14.11.2026:
 
 - **sett** = sett av økta på bilde i det hvite rommet eller i spillet, og ser riktig ut

@@ -49,18 +49,20 @@
     for (const [kk, c] of CH) if (moved.some(q => Math.hypot(c.x - q.x, c.z - q.z) < 700)){ freeChunk(c); CH.delete(kk); }
     staleMesh('near'); staleMesh('fine');
   }
-  function berthPit(x, z, h){
+  // (where the chart's own depths hold, LAYB in 02-mesh-terrain.js: only the place the boat herself lies in, without the 6 m and the 3 m
+  // round it: the rest of the bed is the chart's, steg 288. The quays go to where there is water in steg 289)
+  function berthPit(x, z, h){ const ma = LAYB < 0.5 ? 3 : 0, mw = LAYB < 0.5 ? 6 : 0;
     const pit = q => { if (x < q.x0 || x > q.x1 || z < q.z0 || z > q.z1) return false;
       const dx = x - q.x, dz = z - q.z, a = Math.abs(dx * q.ux + dz * q.uz), n = dx * q.nx + dz * q.nz;
       return n <= q.w && (n >= 0 ? a <= q.a1 : n >= -(q.inl || 4) && a <= q.a0); };
     // (the held berths as the coast's boats, 03.11.2026: only the sea bed under water, from the front of the quay built out to her)
     if (h < NPIT.wet) for (const q of BPIT.l){ if (x < q.x0 || x > q.x1 || z < q.z0 || z > q.z1) continue;
       const dx = x - q.x, dz = z - q.z, a = Math.abs(dx * q.ux + dz * q.uz), n = dx * q.nx + dz * q.nz;
-      if (n < q.o) continue; const e = Math.max(0, a - q.a1, n - q.w); if (e >= q.tp) continue; h = Math.min(h, -q.d + e * NPIT.slope); }
+      if (n < q.o) continue; const e = Math.max(0, a - q.a1 + ma, n - q.w + mw); if (e >= q.tp) continue; h = Math.min(h, -q.d + e * NPIT.slope); }
     if (!NPIT.off && h < NPIT.wet){ const L = NPIT.g.get(Math.floor(x / 64) * 65536 + Math.floor(z / 64)); if (L) for (const q of L){ if (x < q.x0 || x > q.x1 || z < q.z0 || z > q.z1) continue;
       const dx = x - q.x, dz = z - q.z, a = Math.abs(dx * q.ux + dz * q.uz), n = dx * q.nx + dz * q.nz;
       if (n < q.o) continue;   // under the quay: its wall stands down to 3 m under the sea there
-      const e = Math.max(0, a - q.a1, n - q.w); if (e >= q.tp) continue;
+      const e = Math.max(0, a - q.a1 + ma, n - q.w + mw); if (e >= q.tp) continue;
       h = Math.min(h, -q.d + e * NPIT.slope); } }
     return h;
   }
@@ -139,7 +141,7 @@
   // a point in a site's frame: [x along the face, y inland]
   const siteL = (s, x, z) => { const dx = x - s.o[0], dz = z - s.o[1]; return [dx * s.u[0] + dz * s.u[1], -(dx * s.n[0] + dz * s.n[1])]; };
   function siteTerr(x, z, h){
-    const L = SITES || sitesNow(); if (!L.length) return h;
+    const lb = LAYB, L = SITES || sitesNow(); LAYB = lb; if (!L.length) return h;   // (sitesNow reads the ground at other points)
     for (const s of L){
       if (Math.abs(x - s.o[0]) > 70 || Math.abs(z - s.o[1]) > 70) continue;
       const [lx, y] = siteL(s, x, z), ax = Math.abs(lx);
@@ -150,6 +152,7 @@
         // wall stands over the water and nothing behind the quay is dug; at the deck's ends it comes up again over 3 m)
         if (y >= 3.4) continue; const P = s.pit, d = Math.hypot(Math.max(0, ax - P.a + Math.min(0, y) * 10 / (P.w + 6)), Math.max(0, -P.w - y)); if (d >= 8) continue;
         if (y >= -1 && ax > 11) continue;
+        if (y < -1 && LAYB === 0) continue;   // (the chart's own depths: the pocket is in them already, as the simulation has it: sjoBed)
         const cap = y <= -1 ? -P.d : -P.d + (y + 1) * (Math.max(h, -P.d) + P.d) / 4.4, k = y >= -1 ? Math.max(sstep(0, 8, d), sstep(8, 11, ax)) : sstep(0, 8, d);
         return h <= cap ? h : cap + (h - cap) * k;
       }
@@ -187,8 +190,10 @@
   // UNIT_LIFT m. The seabed reaches the block's walls' foot (9 m down). Inside the block nothing is drawn (the fine patch has a hole
   // there). h0 is the ground without the unit.
   const UNIT_REACH = 22, UNIT_LIFT = 45, UNIT_FINE = UNIT_LIFT + 20, UNIT_TOP = QTOP - 0.05;
+  // (where the chart's own depths hold, LAYB, of the ground terrRaw has just given: the basin as the simulation has it, unitDredge, with no
+  // way back to the bed over the last 8 m, and no bed raised round the fill)
   function unitTerr(x, z, h0){
-    if (!harbourNear(x, z)) return h0;
+    if (!harbourNear(x, z)) return h0; const lay = LAYB < 0.5;
     for (const U of UNITA){
       if (Math.abs(x - U.o[0]) > 160 || Math.abs(z - U.o[1]) > 160) continue;
       const g = ugeo(U), [lx, lz] = unitL(U, x, z), ax = Math.abs(lx), dx = Math.max(0, ax - g.E);
@@ -196,7 +201,7 @@
         const dO = Math.hypot(Math.max(0, ax - g.basinX), Math.max(0, lz - g.basinZ));
         if (dO < UNIT_REACH){
           let h = Math.min(h0, -g.dredge + 0.5 * dO); if (lz < 6 && dx < 3) h = Math.max(h, g.bot);
-          return h + (h0 - h) * sstep(UNIT_REACH - 8, UNIT_REACH, dO);
+          return lay ? h : h + (h0 - h) * sstep(UNIT_REACH - 8, UNIT_REACH, dO);
         }
       }
       const dB = blockOut(lx, lz, g), dF = fillOut(U, lx, lz), dG = Math.min(dB, dF);
@@ -212,7 +217,7 @@
       if (dG >= UNIT_LIFT) continue;
       if (!dF) return Math.max(UNIT_TOP, Math.min(h0, UNIT_TOP + 0.45 * dB));   // on the fill: flat, or rising with the land behind it
       let h = Math.min(h0, UNIT_TOP + 0.45 * dG); h = h + (h0 - h) * sstep(UNIT_REACH - 8, UNIT_REACH, dG);
-      if (h0 < UNIT_TOP) h = Math.max(h, h0 + (UNIT_TOP - h0) * sstep(UNIT_LIFT, UNIT_LIFT - 15, dG) * sstep(-0.5, 0.5, h0));
+      if (h0 < UNIT_TOP && !lay) h = Math.max(h, h0 + (UNIT_TOP - h0) * sstep(UNIT_LIFT, UNIT_LIFT - 15, dG) * sstep(-0.5, 0.5, h0));
       h = Math.max(h, UNIT_TOP - 0.62 * dF);
       if (dB < 3) h = Math.max(h, g.bot);
       return h;
@@ -444,6 +449,9 @@
     for (const pk of mapPacksIn('vec', x - V, z - V, x + V, z + V)) if (pk.buf) vecTile(pk.tile[0], pk.tile[1]);
     // the fine coast round the camera (01d-coast.js): the ground meets the sea at its line, and the land mask is drawn from it
     for (const pk of mapPacksIn('chart', x - V, z - V, x + V, z + V)){ if (pk.coast || pk.want3d) continue; pk.want3d = true; coastEnsure(pk).then(() => { pk.want3d = false; staleOver(pk); }, e => { pk.want3d = false; console.error(e); }); }
+    // the chart's own depths round the harbours, with the try-out on: the simulation fetches them (mapSimPacks); the ground over a
+    // window is made again when it has come
+    if (SJO.on) for (const pk of sjoIn(x - V, z - V, x + V, z + V)) if (!!pk.buf !== !!pk.in3d){ pk.in3d = !!pk.buf; staleOver(pk); }
     vecPrune([{x, y:z}, {x:lastEye[0] / 1000, y:lastEye[2] / 1000}]);
     tileStatics(); marksStatics();
   }

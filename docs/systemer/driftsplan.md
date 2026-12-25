@@ -2,6 +2,18 @@
 
 > Flyttet ordrett fra `docs/OVERLEVERING.md` 26.10.2026 (`docs/utviklingsplan.md`, fase A). Tallene i overskriftene er de gamle kapittelnumrene; `docs/systemer/gamle-numre.md` viser hvor hvert nummer havnet. Nytt skrives inn her, under det systemet det gjelder.
 
+## Fjordgrense, levering og utgifter (steg 293, 22.12.2026)
+
+`planFjord` deler plassen som er igjen mellom feltene og viser begrensningen før start. Før søket brukes feltet. Med kjent retning brukes midten av den planlagte lenka. Ved 18 stamper hyseline fordelt 5 + 5 + 4 + 4 innenfor fjordlinja blir det 5 + 3 og to trekk.
+
+**Etter krysskontroll 23.12.2026.** Forhåndsvisningen og dagen bruker samme rekkefølge på feltene. Planleggingen holder en egen liste over redskap som fortsatt står. Når gårsdagens line er trukket, er plassen ledig for neste felt. En line satt i dag teller fortsatt mot døgnkvoten selv om den er trukket. Ved omsetting regnes trekket før ny setting. Båtens virkelige redskap og døgnteller endres først under arbeidet.
+
+**Etter krysskontroll 25.12.2026.** Er det færre egnede stamper om bord enn lina hadde, settes de som er egnet, samme dag; et krav om hele lenka ga ingen omsetting og ingen forklaring. `planFullHold` gjelder også juksa: et jukspunkt har timer og ingen `act`, så plassen båten lå på, finnes som den nærmeste i planen, og farleia derfra til mottaket er den som er lagret. En dag som er tom bare fordi energien din er for lav (`meShort` fra `planDay`), venter på energien (`energy`), ikke på «ingenting å gjøre»: du hviler, og Skippertak slipper ventingen. Unntaket for breiflabbgarn ved fjordlinja avgjøres av lenka som settes, ikke av alt som er om bord: `planFjord` og `cycleSpec` spør samme hjelper (`cycleNet`).
+
+Når båten ligger hjemme med egnet line, tom last og ingen redskap ute, beregner planen energibehovet for hele turen. Dermed kan spilleren hvile ved kai før avgang når det ellers bare ville vært tid til å sette. Trekk som er klare ved ankomst teller ved valget «hver tur». En dag uten fangst om bord og uten fiskearbeid gir ingen ren leveringstur. Henting av agn beholdes. Når lasterommet blir fullt under trekk, bruker kystbåten lagret farlei til mottaket der det er trygt. Ellers beholdes rutepunktene uten mer fiskearbeid. Det som står igjen i sjøen kan hentes neste tur.
+
+`bookAll` sender utgift og båt til `planBookCost` ved bokføring. Dag og sum får bare båtens utgift mens planen går, også med null ved start. Positive startverdier flyttes med selskapets teller slik at `plan2CostDay` ikke tar utgiftene på nytt. Tidligere avsluttede døgn endres ikke.
+
 ## Slik virker driftsplanen nå (Driftsplan 3, 16.11.2026)
 
 - **Spilleren velger to ting** på Driftsplan-siden (`ui/05d-plan2.js`, `PLAN2UI`): **Sted**, en ring som settes med ett trykk i kartplotteren (`ui/03g-planmap.js`, `PLANMAP`; størrelsen fast per redskap, `DRP3.ring`), og **Redskap**, ett av dem som er om bord (`plan3Gear`), med agnet, linetypen eller juksas utstyr. Så **Start**. Planen kan lages og startes fra havn og fra sjøen.

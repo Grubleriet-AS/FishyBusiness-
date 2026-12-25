@@ -34,7 +34,7 @@ async def main():
     async with async_playwright() as p:
         br = await p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
         pg = await br.new_page(viewport={'width': 640, 'height': 400}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-        await boot(pg, GAME + ('' if ',folk2' in GAME else ',folk2') + (',rawclock' if lock else ''))
+        await boot(pg, GAME + (',rawclock' if lock else ''))
         await pg.wait_for_function("G3.isActive()", timeout=120000)
         await pg.wait_for_timeout(2000)
         t = boat or (await pg.evaluate(BOATS))[1]

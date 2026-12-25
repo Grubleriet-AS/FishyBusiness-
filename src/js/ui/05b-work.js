@@ -153,11 +153,12 @@ const WORK = (() => {
   // where the boat and the crew are, the samhold, and a short line for each one who is off
   function head(){
     const b = S.boat, at = b.status === 'port', rb = at && typeof isRorbu === 'function' && isRorbu(b.port), shore = meAboard() && typeof resting === 'function' && resting();
-    const on = new Set(crewAboard().map(c => c.id)), bn = S.boatName ? '«' + S.boatName + '»' : L('båten', 'the boat'), lie = rb ? L('rorbua', 'the rorbu') : L('naustet', 'the boathouse');
+    const signed = crewAboard(null, true).length, restingN = signed - crewAboard().length, bn = S.boatName ? '«' + S.boatName + '»' : L('båten', 'the boat'), lie = rb ? L('rorbua', 'the rorbu') : L('naustet', 'the boathouse');
     const where = at ? (shore || rb ? L('Hviler i ', 'Resting in ') + lie : L('Ved kai', 'At the quay')) : L('Til sjøs', 'At sea');
-    const tl = on.size ? teamLine() : null;
+    const tl = signed > restingN ? teamLine() : null;
     return '<div class="ph-card"><h4>' + L('Mannskapet', 'The crew') + '</h4>' + (tl ? '<p class="wk-team t' + tl.lvl + '">' + tl.text + '</p>' : '') +
-      '<p class="ph-note">' + (on.size ? L(on.size === 1 ? '1 mønstret på ' : on.size + ' mønstret på ', on.size + ' signed on ') + bn + ' · ' : '') + where + (meAboard() ? '' : ' · ' + L('du er ikke om bord', 'you are not aboard')) + '</p>' +
+      '<p class="ph-note">' + (signed ? L(signed + ' mønstret på ', signed + ' signed on ') + bn + ' · ' : '') +
+      (restingN ? L(restingN + ' hviler', restingN + ' resting') + ' · ' : '') + where + (meAboard() ? '' : ' · ' + L('du er ikke om bord', 'you are not aboard')) + '</p>' +
       (S.crew.length || lagOf() ? '' : '<p class="ph-note">' + L('Ingen mannskap ennå. Ansett folk under Bygd, Ansett.', 'No crew yet. Hire hands under Village, Hire.') + '</p>') + '</div>';
   }
   // those not on deck, each with why: before, everyone not in crewAboard() was «Fri i dag (biyrke)», also the watch asleep in the bunks

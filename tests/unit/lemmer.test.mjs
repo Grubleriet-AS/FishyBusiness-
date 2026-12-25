@@ -23,7 +23,7 @@ export default function (t){
 
   // 2. the skiff's skipper (armTo before): the same elbow and hand as its own reckoning gave, segment 0.31
   { let w = 0; for (let i = 0; i < 500; i++){ const Sw = rv(1), Hw = [Sw[0] + rv(0.7)[0], Sw[1] + rv(0.7)[1], Sw[2] + rv(0.7)[2]], sd = i % 2 ? 1 : -1, seg = 0.31;
-      const d = [Hw[0] - Sw[0], Hw[1] - Sw[1], Hw[2] - Sw[2]], Lh = Math.hypot(d[0], d[1], d[2]) || 1e-6, u = d.map(v => v / Lh), Lc = Math.min(Lh, 2 * seg * 0.995);
+      const d = [Hw[0] - Sw[0], Hw[1] - Sw[1], Hw[2] - Sw[2]], Lh = Math.hypot(d[0], d[1], d[2]) || 1e-6, u = d.map(v => v / Lh), Lc = Math.min(Lh, 2 * seg * 0.98);
       let bv = [0, -1, sd * 0.5]; const kk = bv[0] * u[0] + bv[1] * u[1] + bv[2] * u[2]; bv = [bv[0] - kk * u[0], bv[1] - kk * u[1], bv[2] - kk * u[2]]; const bl = Math.hypot(bv[0], bv[1], bv[2]) || 1, h = Math.sqrt(Math.max(0, seg * seg - (Lc / 2) ** 2));
       const Hc = [Sw[0] + u[0] * Lc, Sw[1] + u[1] * Lc, Sw[2] + u[2] * Lc], E = [(Sw[0] + Hc[0]) / 2 + bv[0] / bl * h, (Sw[1] + Hc[1]) / 2 + bv[1] / bl * h, (Sw[2] + Hc[2]) / 2 + bv[2] / bl * h];
       const o = ik2(Sw, Hw, seg, seg, [0, -1, sd * 0.5]); w = Math.max(w, dist(o.j, E), dist(o.e, Hc)); }
@@ -61,12 +61,13 @@ export default function (t){
     let wl3 = 0, wh = 0, n3 = 0; for (let a = 0.1; a <= 0.5; a += 0.1) for (let u = -0.1; u <= 0.7; u += 0.1) for (const r of [0.05, 0.25, 0.45]){ const hd = [a, u, r], o = armHand(s0, hd, 1, L); wl3 = Math.max(wl3, Math.abs(dist(s0, o.j) - L.ua), Math.abs(dist(o.j, o.e) - L.fa)); if (!(o.over > 0 || o.near > 0 || o.push > 0)){ n3++; wh = Math.max(wh, Math.abs(dist(o.e, hd) - C.HAND)); } }
     t.ok(wl3 < 1e-9 && n3 > 60 && wh < 1e-9, 'armHand: lengdene holder, og håndleddet er en håndlengde fra det hånda holder (' + n3 + ' stillinger innen rekkevidde)'); }
 
-  // 5. the legs: standing nothing, the stride lowers the hips, never more than DROP; the knee ahead
+  // 5. the legs: standing the hips come down the centimetre that keeps the leg at 98 % and no more, the stride lowers them further, never
+  // more than DROP; the knee ahead
   { const hips = [[0, 0.92, -0.11], [0, 0.92, 0.11]], st = legDrop(hips, [[0, 0.08, -0.12], [0, 0.08, 0.12]], L), wk = legDrop(hips, [[0.28, 0.08, -0.12], [-0.28, 0.08, 0.12]], L), far = legDrop(hips, [[0.9, 0.08, -0.12], [0, 0.08, 0.12]], L);
-    t.ok(st === 0, 'stående rekker beina dekket uten at hofta senkes'); t.ok(wk > 0.02 && wk <= C.DROP, 'i fullt steg (28 cm fram og bak) senkes hofta ' + (wk * 100).toFixed(1) + ' cm'); t.eq(far, C.DROP, 'aldri mer enn DROP');
-    const o = ik2(hips[0], [0, 0.08, -0.12], L.th, L.sn, [C.KNEE[0], C.KNEE[1], 0]); t.ok(o.j[0] > 0.03 && o.over === 0, 'kneet peker fram (' + (o.j[0] * 100).toFixed(1) + ' cm foran linja hofte–ankel stående)'); }
-  // 7. with the new people (LEMMER.on) a limb is straightened to 98 % at most, the one number of figpose.js, and figIk holds the same
+    t.ok(st > 0 && st < 0.012, 'stående er beina så godt som strake: hofta ' + (st * 100).toFixed(1) + ' cm ned'); t.ok(wk > 0.02 && wk <= C.DROP, 'i fullt steg (28 cm fram og bak) senkes hofta ' + (wk * 100).toFixed(1) + ' cm'); t.eq(far, C.DROP, 'aldri mer enn DROP');
+    const o = ik2([0, 0.92 - st, -0.11], [0, 0.08, -0.12], L.th, L.sn, [C.KNEE[0], C.KNEE[1], 0]); t.ok(o.j[0] > 0.03 && o.over < 1e-9, 'kneet peker fram (' + (o.j[0] * 100).toFixed(1) + ' cm foran linja hofte–ankel stående)'); }
+  // 7. a limb is straightened to 98 % at most, the one number of figpose.js, and figIk holds the same
   // (Jonas 13.11.2026; seen red against REACH 0.995 and figIk's 0.9995: 99.5 and 100.0 %)
-  { const was = C.on; C.on = true; const o = ik2([0, 1.4, 0], [3, 1.4, 0], 0.3, 0.26, [0, -1, 0]), k = t.K.figIk([0, 1.4, 0], [3, 1.4, 0], 0.3, 0.26, [0, 0, 0]), fk = dist([0, 1.4, 0], k[1]) / 0.56; C.on = was;
-    t.ok(Math.abs(o.d / 0.56 - 0.98) < 1e-9 && Math.abs(fk - 0.98) < 1e-9 && C.REACH === (was ? 0.98 : C.REACH0), 'med de nye folkene strekkes et lem til 98 %: løseren ' + (o.d / 0.56 * 100).toFixed(1) + ' %, figIk ' + (fk * 100).toFixed(1) + ' %'); }
+  { const o = ik2([0, 1.4, 0], [3, 1.4, 0], 0.3, 0.26, [0, -1, 0]), k = t.K.figIk([0, 1.4, 0], [3, 1.4, 0], 0.3, 0.26, [0, 0, 0]), fk = dist([0, 1.4, 0], k[1]) / 0.56;
+    t.ok(Math.abs(o.d / 0.56 - 0.98) < 1e-9 && Math.abs(fk - 0.98) < 1e-9 && C.REACH === 0.98, 'et lem strekkes til 98 %: løseren ' + (o.d / 0.56 * 100).toFixed(1) + ' %, figIk ' + (fk * 100).toFixed(1) + ' %'); }
 }

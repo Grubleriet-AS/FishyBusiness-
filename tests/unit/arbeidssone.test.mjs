@@ -13,7 +13,7 @@ export const data = true;
 export const ZONE = {hold:[0.3, 0.75, 1.05], reach:[0.3, 1.05, 1.92], throw:[0.3, 2.0, 1.92], edge:[0, 0.75, 1.92], out:[0.3, 2.2, 3.15]};   // (edge: the nearest edge of the tub; out: the hatch or the fish tub, within 2.2 m whichever way: he turns to throw, steg 125d's rule)   // m at the least and the most, rad to either side of ahead
 
 export default function (t){
-  const K = t.K; K.set('S', K.newState()); const S = K.get('S'), {VESSELS, CREW3D, applyVessel, LEMMER} = K, b = S.boat, was = LEMMER.on; LEMMER.on = true;
+  const K = t.K; K.set('S', K.newState()); const S = K.get('S'), {VESSELS, CREW3D, applyVessel, LEMMER} = K, b = S.boat;
   const out = [], hav = [], rows = []; let nSt = 0, nBoats = 0;
   for (const vt of Object.keys(VESSELS)){ S.tut = 0; S.me = S.cur; b.type = vt; applyVessel(); CREW3D.reset(); if (!CREW3D.on()) continue; nBoats++;
     const ST = CREW3D._st, G = ST.G, PL = CREW3D.places(), d = G.deck || {y:G.gw, z:0}, Bm = G.beam || 3, W = G.work, HP = G.hauler || [Bm / 2 * 0.92, d.y + 1, d.z - 1.3];
@@ -36,7 +36,6 @@ export default function (t){
       for (const [tn, q, kind] of things){ if (!q) continue; const dx = q[0] - P[0], dz = q[1] - P[1], dist = Math.hypot(dx, dz); let a = Math.atan2(dx, -dz) - P[2]; while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI;
         const Z = ZONE[kind], ok = dist >= Z[0] - 0.005 && dist <= Z[1] + 0.005 && Math.abs(a) <= Z[2] + 0.01; rows.push([vt, nm, tn, dist, a, ok]);
         if (!ok) (VESSELS[vt].cls === 'hav' ? hav : out).push(vt + ' ' + nm + ': ' + tn + ' ' + dist.toFixed(2) + ' m, ' + Math.round(a * 180 / Math.PI) + '°'); } } }
-  LEMMER.on = was;
   // (known: the open snekke has no spot to the hauler's side on her deck, and the fish falls behind him as before)
   const KNOWN = ['snekke haler: slippet', 'snekke sløyer: bløggekaret']   /* (steg 125d, Jonas 15.11.2026: on the snekke the tub stands aslant behind him, accepted) */, left = out.filter(s => !KNOWN.some(k => s.startsWith(k)));
   t.ok(rows.length > 20 && !left.length, 'på kystbåtene ligger det mannen arbeider med, i sonen foran ham (' + rows.length + ' ting på ' + nBoats + ' båttyper; kjent utenfor: ' + (out.filter(s => !left.includes(s)).join('; ') || 'ingen') + ')' + (left.length ? ' | utenfor: ' + left.join('; ') : ''));

@@ -8,7 +8,7 @@
 export const scripts = ['js/figpose.js', 'js/vessel3d.js'];
 export const data = true;
 export default function (t){
-  const K = t.K, G = K.glbLoad('folk2'), V = G.ex.vest;
+  const K = t.K, G = K.glbLoad('worker'), V = G.ex.vest;
   for (const sex of ['m', 'f']){
     const F = sex === 'f' ? 'F' : '', P = K.figProfOf(sex, 'parka' + F, null), PV = K.figProfOf(sex, 'parka' + F, 'vest_p' + F), PS = K.figProfOf(sex, 'sweater' + F, null), sk = K.figSkelOf(sex), LN = K.figLens(sk);
     const belly = K.figProfAt(P, 0.1, 0), chest = K.figProfAt(P, 0.38, 0), bellyB = K.figProfAt(P, 0.1, 0, true), hw = P.half[Math.floor((0.2 - P.lo) / P.dy)];

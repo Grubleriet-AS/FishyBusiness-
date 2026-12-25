@@ -190,6 +190,7 @@ COVER['src/js/ui/10e-sound.js'] = COVER.get('src/js/ui/10e-sound.js', []) + ['vh
 LITE += ['vhfui']
 COVER['src/js/ui/10y-vhf.js'] = ['vhfui']; COVER['tests/vhfui.py'] = ['vhfui']; COVER['supabase/migrations/20261208160000_vhf_alder.sql'] = ['sqltest']
 COVER['src/js/ui/10y-vhf-audio.js'] = COVER['src/js/ui/10y-vhf-audio.js'] + ['vhfui']; COVER['tools/server/vhf/server.mjs'] = COVER.get('tools/server/vhf/server.mjs', []) + ['vhfui']
+LITE += ['vhfhakk']; COVER['tests/vhfhakk.py'] = ['vhfhakk']; COVER['src/js/ui/10y-vhf-audio.js'] = list(dict.fromkeys(COVER.get('src/js/ui/10y-vhf-audio.js', []) + ['vhfhakk']))   # (tilbakemelding #1746: the voice whole while the page is busy)
 for _f in ('src/js/view3d/13-instruments.js', 'src/js/ui/07c-handbook.js', 'src/js/ui/phone/07-patch.js', 'src/styles.css'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['vhfui']))
 for _f in ('src/js/view3d/18-setup.js', 'src/js/view3d/25-controls.js', 'src/js/ui/phone/05-rigg-innst-admin.js', 'src/js/ui/phone/14-act.js'):
     COVER[_f] = COVER.get(_f, []) + ['gl1test']
@@ -787,6 +788,7 @@ LITE += ['innloggtest']
 for _f in ('src/js/ui/10f-cloud.js', 'src/vendor/authkit.js', 'tests/innloggtest.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['innloggtest']))
 LITE += ['skystart']   # (25.12.2026: the sign-in and the account's game asked for beside the map)
 LITE += ['skytakt']   # (25.12.2026, K1: the game sent when something has happened, else every five minutes)
+LITE += ['push401test']; COVER['tests/push401test.py'] = ['push401test']; COVER['src/js/ui/10g-push.js'] = list(dict.fromkeys(COVER.get('src/js/ui/10g-push.js', []) + ['push401test']))   # (klynge:a9c4e72d: the notifications' plan sent once more when the sign-in failed for a moment)
 for _f in ('src/js/ui/10f-cloud.js', 'src/js/ui/02-format-state.js', 'tests/skytakt.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['skytakt']))
 for _f in ('src/js/ui/10f-cloud.js', 'src/js/ui/11-boot.js', 'tests/skystart.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['skystart']))
 COVER['tests/batkjoptest.py'] = ['batkjoptest']; COVER['src/js/ui/phone/10-fartoy.js'] = COVER.get('src/js/ui/phone/10-fartoy.js', []) + ['batkjoptest']; LITE += ['batkjoptest']   # the boat purchase confirmed (28.11.2026)
@@ -827,6 +829,7 @@ for _f in ('src/js/core/10-gear.js', 'src/js/core/02-species-gear.js', 'src/js/u
 D3 += ['leppe3d']; COVER['tests/leppe3d.py'] = ['leppe3d']; COVER['tools/gear/lepteine.py'] = ['leppe3d']; COVER['src/data/gear-lepteine.b64'] = ['leppe3d']; COVER['tests/leppekal.py'] = []; COVER['tests/unit/leppestabel.test.mjs'] = []
 for _f in ('src/js/view3d/10-gear.js', 'src/js/view3d/09-landing-deck.js'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['leppe3d']))
 COVER['src/js/ui/10-gear-ui.js'] = list(dict.fromkeys(COVER.get('src/js/ui/10-gear-ui.js', []) + ['leppetest', 'leppedock']))
+LITE += ['endetau']; COVER['tests/endetau.py'] = ['endetau']; COVER['src/js/ui/10-gear-ui.js'] = list(dict.fromkeys(COVER.get('src/js/ui/10-gear-ui.js', []) + ['endetau']))   # (tilbakemelding #1729: the end lines on deep water said on the screen)
 COVER['src/js/ui/03d-setmode.js'] = list(dict.fromkeys(COVER.get('src/js/ui/03d-setmode.js', []) + ['leppetest']))   # (the string drawn on the chart)
 COVER['tests/mellomsjotest.py'] = ['mellomsjotest']; COVER['src/js/view3d/18-setup.js'] = COVER.get('src/js/view3d/18-setup.js', []) + ['mellomsjotest']; COVER['src/js/view3d/01-shaders.js'] = COVER.get('src/js/view3d/01-shaders.js', []) + ['mellomsjotest']; D3 += ['mellomsjotest']   # the sea on Direct3D starts full, the middle sea and the old level 1 (04.12.2026)
 COVER['tests/lagringtest.py'] = ['lagringtest']; COVER['supabase/migrations/20261206120000_lagring_side.sql'] = ['sqltest']; COVER['supabase/migrations/20261208130000_lagring_side_sjekk.sql'] = ['sqltest']   # steg 197: the save between devices fails loudly
@@ -891,6 +894,7 @@ for _f in ('src/js/view3d/18-setup.js', 'src/js/view3d/25-controls.js', 'src/js/
 
 # the gear work's progress on a phone: the bar in the status strip and the work before a yellow warning on line 3 (Discord 14.12.2026)
 LITE += ['framdrift']; COVER['tests/framdrift.py'] = ['framdrift']; COVER['tests/unit/framdrift.test.mjs'] = []
+LITE += ['haillrate']; COVER['tests/haillrate.py'] = ['haillrate']; COVER['src/js/ui/05j-catchfeed.js'] = list(dict.fromkeys(COVER.get('src/js/ui/05j-catchfeed.js', []) + ['haillrate']))   # (tilbakemelding #1606: the kilos an hour start over with a haill)
 LITE += ['autoqtest']; COVER['tests/autoqtest.py'] = ['autoqtest']; COVER['src/js/view3d/00-head.js'] = COVER['src/js/view3d/00-head.js'] + ['autoqtest']
 for _f in ('src/js/view3d/18-setup.js', 'src/js/view3d/25-controls.js', 'src/js/ui/10-rod-acts.js', 'src/js/ui/phone/06-render.js', 'src/js/ui/phone/05-rigg-innst-admin.js'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['autoqtest']))   # auto aims at 60 frames a second (view3d/00-head.js aqTrial, 16.12.2026)
 for _f in ('src/js/ui/04-panels-instruments.js', 'src/js/core/10-gear.js', 'src/styles.css'):
@@ -915,8 +919,17 @@ D3 += ['heng3d']; COVER['tests/heng3d.py'] = ['heng3d']; COVER['src/js/view3d/16
 D3 += ['hengbygg']; COVER['tests/hengbygg.py'] = ['hengbygg']   # (24.12.2026, klynge:38184905: the 3D view built in bits, the page never still for 2.5 s)
 for _f in ('18-setup.js', '06-buildings-lights.js'): COVER['src/js/view3d/' + _f] = COVER.get('src/js/view3d/' + _f, []) + ['hengbygg']
 LITE += ['artsbater']; COVER['tests/artsbater.py'] = ['artsbater']; COVER['src/js/core/02-species-gear.js'] = COVER.get('src/js/core/02-species-gear.js', []) + ['artsbater']
+# DY2 (steg 288, 23.12.2026): the chart's own depths round the harbours, the same for depthF, depthNav, Autonav (and its worker) and the 3D
+# view's ground with #dybde2, and nothing changed or fetched without it. No picture is drawn; needs the whole coast (release.py, game.py, build)
+LITE += ['dybde2test']; COVER['tests/dybde2test.py'] = ['dybde2test']; COVER['tests/unit/dybdefin.test.mjs'] = []
+for _f in ('src/js/core/01b-mapdata.js', 'src/js/core/07-harbours.js', 'src/js/core/17-farbar.js', 'src/js/view3d/02-mesh-terrain.js', 'src/js/view3d/03-berths-naust.js', 'tools/map/game.py', 'tools/map/release.py'):
+    COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['dybde2test']))
 LITE += ['snurrevadtest']; COVER['tests/snurrevadtest.py'] = ['snurrevadtest']   # (steg 279, 23.12.2026: a cast with the game closed, and its save; the numbers are in tests/unit/snurrevad.test.mjs)
 COVER['src/js/core/10g-snurrevad.js'] = ['boottest', 'rulestest', 'snurrevadtest']
+# (25.12.2026, from the ocean fleet's session, #1021: the mooring's bollards and the bunker quay of a harbour found after the start, and the fleet's own model scripts)
+for _f in ('05-quays-breakwaters.js', '11-bunker.js'): COVER['src/js/view3d/' + _f] = COVER.get('src/js/view3d/' + _f, []) + ['moortest']
+for _f, _t in (('havkit.py', ['h3dshot', 'deckshot']), ('tral60.py', ['h3dshot', 'tral3d']), ('not75.py', ['h3dshot', 'tral3d'])): COVER['tools/boats/' + _f] = COVER.get('tools/boats/' + _f, []) + _t
+D3 += ['npcminne']; COVER['tests/npcminne.py'] = ['npcminne']; COVER['src/js/view3d/20-trawl-seine.js'] = COVER.get('src/js/view3d/20-trawl-seine.js', []) + ['npcminne']   # (25.12.2026, klynge:161ab007: the other boats' models leave the page's memory once the GPU has them)
 
 # (last in the file, steg 225, 11.12.2026: it stood above the lines from «S5» on, so run as a script the tests registered below it
 # (leppetest, ordkvalitet, landfast, chunkstart) were in no list and covered no file: «changed» and «all» never ran them, and chunkstart,

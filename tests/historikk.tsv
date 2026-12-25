@@ -9120,6 +9120,25 @@
 2026-12-23 01:57	ccr-a184e8b2-3brqzc	c24faba	worldtest	OK	23	lite	samtidig	
 2026-12-23 02:01	ccr-a184e8b2-3brqzc	c24faba	dyntest	FEIL	257	lite	samtidig	FEIL the tactical diameter is under 7.5 lengths and the advance under 7 (IMO asks 5 and 4.5 of ships over 100 m; the planing boats and the big ones run wide int
 2026-12-23 01:34	ccr-3e96d2b2-1tyozq	63eaafa8	admintest	OK	47	lite	alene	
+2026-12-23 09:57	claude/dazzling-hypatia-25dy78	1d2ff8f	trip2	OK	28	lite	samtidig	
+2026-12-23 09:57	claude/dazzling-hypatia-25dy78	1d2ff8f	boottest	OK	37	lite	samtidig	
+2026-12-23 09:58	claude/dazzling-hypatia-25dy78	1d2ff8f	maptest	OK	71	lite	samtidig	
+2026-12-23 10:04	claude/dazzling-hypatia-25dy78	1d2ff8f	farttest	OK	405	lite	samtidig	
+2026-12-23 10:04	claude/dazzling-hypatia-25dy78	1d2ff8f	dyntest	FEIL	267	lite	samtidig	FEIL the tactical diameter is under 7.5 lengths and the advance under 7 (IMO asks 5 and 4.5 of ships over 100 m; the planing boats and the big ones run wide int
+2026-12-23 10:04	claude/dazzling-hypatia-25dy78	1d2ff8f	tidetest	OK	43	lite	samtidig	
+2026-12-23 10:05	claude/dazzling-hypatia-25dy78	1d2ff8f	autonavtest	OK	66	lite	samtidig	
+2026-12-23 10:05	claude/dazzling-hypatia-25dy78	1d2ff8f	obstest	OK	23	lite	samtidig	
+2026-12-23 10:05	claude/dazzling-hypatia-25dy78	1d2ff8f	helmtest	OK	48	lite	samtidig	
+2026-12-23 10:06	claude/dazzling-hypatia-25dy78	1d2ff8f	hulltest	FEIL	81	lite	samtidig	FEIL 7a. by hand into the ferry: the contact in the manoeuvring model's steps, damage to your hull, and to hers when her blow is a knot or more  [{"id": "ferje"
+2026-12-23 10:09	claude/dazzling-hypatia-25dy78	1d2ff8f	stromtest	OK	219	lite	samtidig	
+2026-12-23 10:21	claude/dazzling-hypatia-25dy78	1d2ff8f	colregtest	OK	869	lite	samtidig	
+2026-12-23 10:21	claude/dazzling-hypatia-25dy78	1d2ff8f	mobtest	OK	248	lite	samtidig	
+2026-12-23 10:21	claude/dazzling-hypatia-25dy78	1d2ff8f	harbourtest	OK	29	lite	samtidig	
+2026-12-23 10:21	claude/dazzling-hypatia-25dy78	1d2ff8f	naustleia	FEIL	36	lite	samtidig	FEIL Autonav from the naust starts at its berth, not by the plant (7, 322, 0, True)
+2026-12-23 10:21	claude/dazzling-hypatia-25dy78	1d2ff8f	hudtest	OK	267	lite	samtidig	
+2026-12-23 10:21	claude/dazzling-hypatia-25dy78	1d2ff8f	planstartkai	OK	25	lite	samtidig	
+2026-12-23 10:21	claude/dazzling-hypatia-25dy78	1d2ff8f	dybde2test	OK	54	lite	samtidig	
+2026-12-23 10:22	claude/dazzling-hypatia-25dy78	1d2ff8f	routetest	OK	96	lite	alene	
 2026-12-23 08:33	ccr-f63ed682-mb3w3d	99ce227	artsbater	OK	31	lite	samtidig	
 2026-12-23 08:33	ccr-f63ed682-mb3w3d	99ce227	vesseltest	OK	15	lite	samtidig	
 2026-12-23 08:33	ccr-f63ed682-mb3w3d	99ce227	hbtest	OK	46	lite	samtidig	
@@ -9148,6 +9167,15 @@
 2026-12-23 08:49	ccr-ea089d54-kbw3el	dcb00dd+	boottest	OK	14	lite	samtidig	
 2026-12-23 08:49	ccr-ea089d54-kbw3el	dcb00dd+	rulestest	OK	6	lite	samtidig	
 2026-12-23 08:49	ccr-ea089d54-kbw3el	dcb00dd+	vederlagtest	OK	6	lite	samtidig	
+2026-12-23 11:05	claude/dazzling-hypatia-25dy78	bf37d40	dbg23o	OK	45	3d	alene	
+2026-12-23 11:08	claude/dazzling-hypatia-25dy78	bf37d40	sitetest	FEIL	163	3d	alene	FEIL a home along the coast gets its naust on the shore near the plant {'home': 'Båtsfjord', 'found': False, 'd': None}
+2026-12-23 11:11	claude/dazzling-hypatia-25dy78	bf37d40	unittest	OK	165	3d	alene	
+2026-12-23 11:12	claude/dazzling-hypatia-25dy78	bf37d40	landtest	OK	91	3d	alene	
+2026-12-23 11:20	claude/dazzling-hypatia-25dy78	bf37d40+	sitetest	OK	205	3d	alene	
+2026-12-23 12:09	claude/dazzling-hypatia-25dy78	f8fdc3ff0+	dbg23o	OK	49	3d	alene	
+2026-12-23 13:59	claude/dazzling-hypatia-25dy78	57f1659b3+	autonavtest	OK	38	lite	alene	
+2026-12-23 14:18	claude/dazzling-hypatia-25dy78	29df65d4a+	autonavtest	OK	37	lite	alene	
+2026-12-23 14:18	claude/dazzling-hypatia-25dy78	29df65d4a+	dbg23o	OK	50	3d	alene	
 2026-12-23 11:03	claude/busy-albattani-u9qe8r	afa71d8+	trip2	OK	15	lite	samtidig	
 2026-12-23 11:03	claude/busy-albattani-u9qe8r	afa71d8+	geartest	FEIL	12	lite	samtidig	avsluttet med kode 1
 2026-12-23 11:03	claude/busy-albattani-u9qe8r	afa71d8+	boottest	OK	19	lite	samtidig	
@@ -9312,3 +9340,43 @@
 2026-12-25 22:51	claude/uvaersnu-179823588514143	f3187153+	driftsplan2test	OK	101	lite	alene	
 2026-12-25 22:56	claude/uvaersnu-179823588514143	f3187153+	driftsplan3test	OK	29	lite	alene	
 2026-12-25 22:58	claude/uvaersnu-179823588514143	f3187153+	driftsplan2test	OK	97	lite	alene	
+2026-12-25 17:06	fiks/2026-12-22-1607	522556aa0+	innloggtest	OK	103	lite	samtidig	
+2026-12-25 17:06	fiks/2026-12-22-1607	522556aa0+	guesttest	OK	119	lite	samtidig	
+2026-12-25 17:06	fiks/2026-12-22-1607	522556aa0+	cloudtest	FEIL	27	lite	samtidig	avsluttet med kode 1
+2026-12-25 17:12	claude/riktig-konto-1607-179821863414761	a03022bc8	synctest	OK	346	lite	samtidig	
+2026-12-25 17:12	claude/riktig-konto-1607-179821863414761	a03022bc8	lagringtest	OK	58	lite	samtidig	
+2026-12-25 17:12	claude/riktig-konto-1607-179821863414761	a03022bc8	tabtest	OK	41	lite	samtidig	
+2026-12-25 17:12	claude/riktig-konto-1607-179821863414761	a03022bc8	starttest	OK	87	lite	samtidig	
+2026-12-25 17:12	claude/riktig-konto-1607-179821863414761	a03022bc8	vervtest	OK	7	lite	samtidig	
+2026-12-25 17:12	claude/riktig-konto-1607-179821863414761	a03022bc8	navntest	OK	19	lite	samtidig	
+2026-12-25 17:12	claude/riktig-konto-1607-179821863414761	a03022bc8	nedetest	OK	24	lite	samtidig	
+2026-12-25 17:12	claude/riktig-konto-1607-179821863414761	a03022bc8	lagrefeiltest	OK	8	lite	samtidig	
+2026-12-25 17:12	claude/riktig-konto-1607-179821863414761	a03022bc8	lagerfulltest	OK	15	lite	samtidig	
+2026-12-25 17:12	claude/riktig-konto-1607-179821863414761	a03022bc8	pwatest	OK	101	lite	samtidig	
+2026-12-25 17:12	claude/riktig-konto-1607-179821863414761	a03022bc8	errtest	OK	52	lite	samtidig	
+2026-12-25 17:12	claude/riktig-konto-1607-179821863414761	a03022bc8	boottest	OK	11	lite	samtidig	
+2026-12-25 17:14	claude/riktig-konto-1607-179821863414761	a03022bc8	hengtest	OK	101	lite	samtidig	
+2026-12-25 17:14	claude/riktig-konto-1607-179821863414761	a03022bc8	bootgtest	OK	101	lite	samtidig	
+2026-12-25 17:14	claude/riktig-konto-1607-179821863414761	a03022bc8	spillnavn	OK	12	lite	samtidig	
+2026-12-25 19:13	claude/riktig-konto-1607-179821863414761	9e74355d3	innloggtest	OK	128	lite	samtidig	
+2026-12-25 19:13	claude/riktig-konto-1607-179821863414761	9e74355d3	cloudtest	OK	41	lite	samtidig	
+2026-12-25 19:13	claude/riktig-konto-1607-179821863414761	9e74355d3	guesttest	OK	126	lite	samtidig	
+2026-12-25 19:25	claude/riktig-konto-1607-179821863414761	14cfed307	innloggtest	OK	131	lite	samtidig	
+2026-12-25 19:25	claude/riktig-konto-1607-179821863414761	14cfed307	cloudtest	OK	40	lite	samtidig	
+2026-12-25 19:25	claude/riktig-konto-1607-179821863414761	14cfed307	guesttest	OK	131	lite	samtidig	
+2026-12-25 19:25	claude/riktig-konto-1607-179821863414761	14cfed307	skystart	OK	42	lite	samtidig	
+2026-12-25 19:27	claude/riktig-konto-1607-179821863414761	14cfed307	lagringtest	OK	66	lite	samtidig	
+2026-12-25 19:27	claude/riktig-konto-1607-179821863414761	14cfed307	bootgtest	OK	116	lite	samtidig	
+2026-12-25 19:28	claude/riktig-konto-1607-179821863414761	14cfed307	starttest	OK	100	lite	samtidig	
+2026-12-25 19:28	claude/riktig-konto-1607-179821863414761	14cfed307	boottest	OK	17	lite	samtidig	
+2026-12-25 19:34	claude/riktig-konto-1607-179821863414761	14cfed307	synctest	OK	371	lite	samtidig	
+2026-12-25 19:25	claude/focused-cori-wcbkgi	92b3e2861	boottest	OK	16	lite	samtidig	
+2026-12-25 19:25	claude/focused-cori-wcbkgi	92b3e2861	trip2	OK	16	lite	samtidig	
+2026-12-25 19:26	claude/focused-cori-wcbkgi	92b3e2861	pwatest	OK	93	lite	samtidig	
+2026-12-25 19:26	claude/focused-cori-wcbkgi	92b3e2861	errtest	OK	52	lite	samtidig	
+2026-12-25 19:27	claude/focused-cori-wcbkgi	92b3e2861	admintest	OK	81	lite	samtidig	
+2026-12-25 19:27	claude/focused-cori-wcbkgi	92b3e2861	kanaltest	OK	43	lite	samtidig	
+2026-12-25 19:28	claude/focused-cori-wcbkgi	92b3e2861	csptest	OK	93	lite	samtidig	
+2026-12-25 19:28	claude/focused-cori-wcbkgi	92b3e2861	handboknett	OK	40	lite	samtidig	
+2026-12-25 19:28	claude/focused-cori-wcbkgi	92b3e2861	spillnavn	OK	12	lite	samtidig	
+2026-12-25 19:28	claude/focused-cori-wcbkgi	92b3e2861	folk2shot	OK	41	lite	samtidig	

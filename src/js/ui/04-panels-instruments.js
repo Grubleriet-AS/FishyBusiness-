@@ -330,8 +330,8 @@ const INSTR = (() => {
     const now = performance.now(); if (now - ECT < 450 || !echoOn()) return; ECT = now;
     const g = ECV.getContext('2d'), W = ECV.width, Hc = ECV.height, tier = heatTier(); let i = 0, z = 0.1;
     if (tier && S.boat.status !== 'port'){ const v = heatAt(p); i = v ? heatIndex(heatShown(v, heatSpecies()), tier === 'basic') : 0; try { z = vertZ('torsk', cellNight(lokOfCell(p), H).nt); } catch (e){ z = 0.1; } }
-    let d; try { d = depthNav(p) + tideCD(H); } catch (e){ return; }   // (a map block not yet in: the next half second)
-    ECH.push({d:Math.max(0.8, d), i, z, s:ECH.length ? ECH[ECH.length - 1].s + 1 : 0}); if (ECH.length > W / 3) ECH.shift();
+    let d; try { d = depthSound(p, H); } catch (e){ return; }   // (a map block not yet in: the next half second)
+    ECH.push({d, i, z, s:ECH.length ? ECH[ECH.length - 1].s + 1 : 0}); if (ECH.length > W / 3) ECH.shift();
     const mx = Math.max(...ECH.map(e => e.d)), R = [5, 10, 20, 30, 50, 100, 150, 200, 300, 500, 1000, 2000, 4000].find(v => v >= mx * 1.15) || Math.ceil(mx * 1.15), ky = Hc / R;
     g.fillStyle = '#021628'; g.fillRect(0, 0, W, Hc);
     ECH.forEach((e, k) => { const x = W - (ECH.length - k) * 3, yb = e.d * ky;
@@ -391,7 +391,7 @@ const INSTR = (() => {
     }
     $('ecHdg').textContent = deg3(pose.hd); { const cg = cogUi(pose, sog); setHtml($('ecSog'), fmt(sog, 1) + ' kn' + (cg ? '<br><small>COG ' + cg + '</small>' : '')); } $('ecPos').innerHTML = ll[0] + '<br>' + ll[1]; $('ecDepL').textContent = no ? 'DYBDE' : 'DEPTH';
     // (and the water under her keel in shallow water, with her squat at the way she has: Ø9 F5, 16b-dyn.js keelClear)
-    { const ukc = b.status === 'port' ? null : keelUi(); setHtml($('ecDep'), b.status === 'port' ? '–' : fmt(depthNav(pose.p) + tideCD(H), 1) + ' m' + (ukc == null ? '' : '<br><small' + (ukc < 1 ? ' class="warn"' : '') + '>' + fmt(ukc, 1) + (no ? ' m u. kjølen' : ' m under keel') + '</small>')); }
+    { const ukc = b.status === 'port' ? null : keelUi(); setHtml($('ecDep'), b.status === 'port' ? '–' : fmt(Math.max(0, depthNav(pose.p) + tideCD(H)), 1) + ' m' + (ukc == null ? '' : '<br><small' + (ukc < 1 ? ' class="warn"' : '') + '>' + fmt(ukc, 1) + (no ? ' m u. kjølen' : ' m under keel') + '</small>')); }
     // the next tide and the sun's day change slowly: worked out again every 10 game minutes or km
     const tk = Math.floor(S.t / 10) + ':' + Math.round(pose.p.x) + ':' + Math.round(pose.p.y);
     if (GPSC.k !== tk){ GPSC.k = tk; GPSC.nx = tideEvents(H, 14)[0]; GPSC.st = sunTimes(H); }

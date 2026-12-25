@@ -546,16 +546,18 @@ def on_drawing(render_png, drawing, box, out_png, alpha=0.55):
 LODM_TRIS = 40000
 
 
-def export_boat(build, to_game, to_game_n, out_dir, glb_name, data_b64, extras, side=None, dry=False, more=None, mid=None):
+def export_boat(build, to_game, to_game_n, out_dir, glb_name, data_b64, extras, side=None, dry=False, more=None, mid=None, shade_fix=None):
     """bake and write a boat: build(fine) -> (solids, glass); lod0 + glass + lod1 into a GLB, base64 to data_b64 (unless dry), and the
     side picture side = (pic_b64, cx, cz, ortho). The objects of the fine build must already exist as BOAT0 and GLASS0.
     more: further parts [{name, obj, alpha, xf_p, xf_n, ao, show}] (a lid, a motor in its own frame ...), written after lod1.
     mid: a callable that builds the middle version (the solids) itself, in place of the Decimate of the near one (the snow crab vessel,
     07.11.2026: a version the script controls, with the hull's outside and its inside 8 cm behind kept apart; the stripes first blamed
-    on the Decimate were pchip's cache, krabbe50.py); it is built and baked with the near model hidden."""
+    on the Decimate were pchip's cache, krabbe50.py); it is built and baked with the near model hidden.
+    shade_fix: a callable on each version's object after its bake (havkit.calm_shade)."""
     import os
     boat = bpy.data.objects['BOAT0']; gl = bpy.data.objects['GLASS0']
     bake_ao(boat, samples=48, distance=0.9)
+    if shade_fix: shade_fix(boat)
     A0 = mesh_arrays(boat, to_game, to_game_n); AG = mesh_arrays(gl, to_game, to_game_n, ao=False)
     # the middle version: a copy of the baked near model with a collapsing Decimate (mesh_arrays reads it evaluated); the faces keep
     # their materials (the paint zones) and the corners their baked shade
@@ -563,7 +565,9 @@ def export_boat(build, to_game, to_game_n, out_dir, glb_name, data_b64, extras, 
     if mid is not None:
         shown = [o for o in bpy.data.objects if o.name not in ('cam', 'sun') and not o.hide_render]
         for o in shown: o.hide_render = True; o.hide_viewport = True
-        om = join(mid(), 'BOATM'); bake_ao(om, samples=24, distance=0.9); Am = mesh_arrays(om, to_game, to_game_n)
+        om = join(mid(), 'BOATM'); bake_ao(om, samples=24, distance=0.9)
+        if shade_fix: shade_fix(om)
+        Am = mesh_arrays(om, to_game, to_game_n)
         bpy.data.objects.remove(om, do_unlink=True)
         for o in shown: o.hide_render = False; o.hide_viewport = False
     elif n0 > LODM_TRIS:
@@ -582,6 +586,7 @@ def export_boat(build, to_game, to_game_n, out_dir, glb_name, data_b64, extras, 
     s1, g1 = build(False); boat1 = join(s1, 'BOAT1')
     for o in g1: bpy.data.objects.remove(o, do_unlink=True)
     bake_ao(boat1, samples=16, distance=0.9)
+    if shade_fix: shade_fix(boat1)
     A1 = mesh_arrays(boat1, to_game, to_game_n)
     for o in [boat, gl] + [p['_o'] for p in more or [] if p.get('show')]: o.hide_render = False; o.hide_viewport = False
     boat1.hide_render = True

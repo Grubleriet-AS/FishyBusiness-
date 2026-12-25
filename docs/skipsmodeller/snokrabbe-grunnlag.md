@@ -1,5 +1,7 @@
 # Snøkrabbefartøyet (Snøkrabbefartøy 50 m med fryseri): byggegrunnlaget for H3d1
 
+> **Modellen er bygget på nytt 24.12.2026** (`havflaaten-grunnlag.md`). Det som står her om formen og delene, er forrige utgave; kildene, valgene og arbeidsmåten gjelder fortsatt.
+
 Havsteget H3d1 (`docs/planer/havsteget-h3-snokrabbe.md`), 07.11.2026: hele modellen av `snokrabbe` (`tools/boats/krabbe50.py`) er bygd
 på nytt fra bunnen (Jonas 07.11.2026: «hele modellen skal revideres eller skapes fra bunn av med mye høyere kvalitet», «den beste modellen
 i spillet», selvvurdering minst 85/100). Malen for koden er pilotbåten (`ringnot38.py`) og kystbåten (`kyst15.py`, `check()` først), for

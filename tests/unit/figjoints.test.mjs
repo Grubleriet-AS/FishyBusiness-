@@ -10,7 +10,7 @@ export const scripts = ['js/figpose.js', 'js/vessel3d.js'];
 export const data = true;
 
 export default function (t){
-  const K = t.K, G = K.glbLoad('folk2'), X = G.ex, D = Math.PI / 180;
+  const K = t.K, G = K.glbLoad('worker'), X = G.ex, D = Math.PI / 180;
   const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], len = v => Math.hypot(v[0], v[1], v[2]), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   for (const sex of ['m', 'f']){
     const sk = K.figSkel(X, sex), LN = K.figLens(sk), jt = (P, n) => { const i = sk.ix[n]; return [P.J[i * 3], P.J[i * 3 + 1], P.J[i * 3 + 2]]; };

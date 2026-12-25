@@ -165,12 +165,22 @@ async def main():
                   S.tut = tutNew(); T(); T(); o.tip = !document.getElementById('tipAlt').hidden && b.hidden; S.tut = 0; T(); T(); o.back = !b.hidden;
                   CLOUD.guest = false; T(); o.gone = !document.getElementById('guestIn'); CLOUD.guest = true; return o; })()""")
                 check(act == {'go': 1, 'card': True, 'tip': True, 'back': True, 'gone': True}, 'it goes to the sign-in, after a landing to the card with both ways, gives way to the tip\'s own, and is gone with an account', act)
-        # «Kast loss» on an upright phone: the tip lies below the screen's edge, and the fixed button stands in for its «Logg inn» (Jonas on #927)
+        # «Kast loss» on an upright phone: the route panel is up with the start button (step 293), so the tip is on the screen with a «Logg inn» of
+        # its own, whole and free to tap, and the fixed button gives way. With the panel shut the tip lies below the screen's edge, and the fixed
+        # button stands in for it (Jonas on #927)
         await pg.set_viewport_size({'width': 390, 'height': 844})
         await pg.evaluate("(() => { S.landN = 0; S.tut = tutNew(); for (const k of ['n1', 'nout', 'intro', 'gps']) S.tut.m[k] = 1; const g = tutField().p; S.draft = [{x:g.x, y:g.y, fish:TUT_FISH_H}]; const e0 = window.__est = estimate; estimate = (...q) => Object.assign({}, e0(...q), {bad:-1, fuel:0}); panelDirty = true; })()"); await pg.wait_for_timeout(1500)
-        cast = await pg.evaluate("(() => { tutUpdate(); const step = tutCur && tutCur.st.id, a = document.getElementById('tipAlt').getBoundingClientRect(); const pill = " + PILL + "; return {step, tipAlt:[a.top, a.bottom].map(Math.round), below:a.bottom > innerHeight, pill}; })()")
-        await pg.screenshot(path=os.path.join(OUT, 'guest-logginn-kastloss-mobil.png'))
-        check(cast['step'] == 'cast1' and cast['below'] and cast['pill'] and cast['pill']['on'] == 'fri' and cast['pill']['inn'], 'the tip below the edge of the screen («Kast loss» on an upright phone): the fixed «Logg inn» is there instead', cast)
+        CAST = "(() => { tutUpdate(); const step = tutCur && tutCur.st.id, A = document.getElementById('tipAlt'), a = A.getBoundingClientRect(), e = document.elementFromPoint(a.left + a.width / 2, a.top + a.height / 2); const pill = " + PILL + "; return {step, up:document.body.classList.contains('drawer'), tipAlt:[a.top, a.bottom].map(Math.round), t:A.textContent, free:e === A, below:a.bottom > innerHeight, pill}; })()"
+        up = await pg.evaluate(CAST); await pg.screenshot(path=os.path.join(OUT, 'guest-logginn-kastloss-mobil.png'))
+        check(up['step'] == 'cast1' and up['up'] and not up['below'] and up['free'] and up['t'].endswith('Logg inn') and up['pill'] is None, '«Kast loss» on an upright phone: the route panel is up, and the tip is on the screen with its own «Logg inn»', up)
+        await pg.evaluate("document.body.classList.remove('drawer')"); await pg.wait_for_timeout(1000)
+        cast = await pg.evaluate(CAST); await pg.screenshot(path=os.path.join(OUT, 'guest-logginn-kastloss-lukket.png'))
+        check(cast['step'] == 'cast1' and not cast['up'] and cast['below'] and cast['pill'] and cast['pill']['on'] == 'fri' and cast['pill']['inn'], 'the tip below the edge of the screen (the panel shut at «Kast loss» on an upright phone): the fixed «Logg inn» is there instead', cast)
+        # the route found in 3D: the step begins there, and the chart opened afterwards has the route panel up with the start button (#959, step 293)
+        drw = await pg.evaluate("""(() => { const out = {}, up = () => document.body.classList.contains('drawer'); setBodyView(false); S.draft = []; renderRouteTools();
+          const g = tutField().p; setBodyView(true); S.draft = [{x:g.x, y:g.y, fish:TUT_FISH_H}]; tutUpdate(); renderRouteTools(); out.in3d = up();
+          setBodyView(false); renderRouteTools(); out.chart = up(); document.body.classList.remove('drawer'); renderRouteTools(); out.shut = up(); return out; })()""")
+        check(drw == {'in3d': False, 'chart': True, 'shut': False}, 'a route found in 3D: the chart opens with the route panel up at «Kast loss», and a panel you shut stays shut', drw)
         await pg.evaluate("(() => { estimate = window.__est; S.draft = []; S.tut = 0; tutUpdate(); })()")
         # 1e. the storage full (Jonas on #927): neither button leaves the page with the newest game only on it; the player is told, and the next
         # tap, with room again, goes with the game saved

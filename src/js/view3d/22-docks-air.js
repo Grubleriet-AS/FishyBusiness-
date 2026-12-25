@@ -384,6 +384,10 @@
     if (st.kv) out.push([up(st.ram || st.cbd ? 3 * sp + 0.8 : 0.8), KV_BLUE, 'kv']);
     return out;
   }
+  // a lantern's light a hand's breadth towards the eye, out in front of its own lens: the model's lens stands round the light's point (some
+  // 0.1 m, a ship's side light), and hid all but the rim of the glow, so the bigger boats showed hardly any lanterns at night (24.12.2026).
+  // The mast and the house still hide it. q is in the eye's frame.
+  function lampOut(q){ const k = 1 - Math.min(0.5, 0.16 / Math.max(1e-3, Math.hypot(q[0], q[1], q[2]))); return [q[0] * k, q[1] * k, q[2] * k]; }
   function drawNPCLights(VP){
     const LF = lanternFog(), A0 = Math.max(env.night, LF.a); ANCHAL.npcLit = 0; ANCHAL.kvLit = 0; ANCHAL.winLit = 0;   // (what was lit, for the tests: G3._debug.anchl)
     if (A0 < 0.05 || !npcNow.length) return;
@@ -397,7 +401,7 @@
       const G = n.K ? n.K.geo : (() => { const LG = NPCM.lanG || (NPCM.lanG = {}); return LG[n.type] || (LG[n.type] = {lights:(NPCM.lights[n.type] || (SHIPTY[n.type] ? NPCM.lights.ferry : LEISM[n.type] ? NPCM.lights.sjark : null) || []).map(([lx, ly, lz, c]) => [[lx, ly, lz], NLC[c]])}); })();
       for (const [p, col, lk] of lampsMore(lanterns(G, {len, vmax:n.K ? 10 : 12}, stN), stN, len)){
         const arc = lampArc(M, p, lk); if (!arc) continue;
-        const q = xf(M, p), a = A0 * arc * lampFade(Math.hypot(q[0], q[1], q[2]), lk === 'side' || lk === 'stern' || lk === 'kv' ? lk : lk === 'masthead' || lk === 'masthead2' ? 'masthead' : 'allround', len, LF);
+        const q = lampOut(xf(M, p)), a = A0 * arc * lampFade(Math.hypot(q[0], q[1], q[2]), lk === 'side' || lk === 'stern' || lk === 'kv' ? lk : lk === 'masthead' || lk === 'masthead2' ? 'masthead' : 'allround', len, LF);
         if (a < 0.01) continue;
         ANCHAL.npcLit++; if (lk === 'kv') ANCHAL.kvLit++;
         PB[0] = q[0]; PB[1] = q[1]; PB[2] = q[2]; PA[0] = a; drawPts(1, gl.POINTS, VP, col, px * LANT_K(), true, null, 48 * LANT_K()); } }

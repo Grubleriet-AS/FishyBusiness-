@@ -3,7 +3,7 @@ still on a January night in clear air, in fog and in rain, in both formats. Prin
 page's errors; not in run.py. Pictures: cone_<scene>_<format>.png in tests/out/."""
 import asyncio, os, sys
 sys.path.insert(0, os.path.dirname(__file__))
-from _env import boot
+from _env import boot, models
 from playwright.async_api import async_playwright
 TAG = os.environ.get('CONE_TAG', '')
 SET = """((t) => { const b = S.boat; S.tut = 0; S.mult = 0.00001; S.t = Math.round((Date.UTC(2027, 0, 14, 21) - EPOCH) / 6e4); WX_FORCE = {w:6, d:300};
@@ -22,7 +22,7 @@ async def main():
         for tag in (sys.argv[1:] or ['mid', 'midst']):
             w, h = FMT[tag]
             pg = await br.new_page(viewport={'width': w, 'height': h}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-            await boot(pg); await pg.wait_for_function("G3.isActive()", timeout=120000); await pg.wait_for_timeout(2000)
+            await boot(pg); await models(pg, typ); await pg.wait_for_function("G3.isActive()", timeout=120000); await pg.wait_for_timeout(2000)
             await pg.evaluate(SET, typ); await pg.wait_for_function("geoOf(%r) && geoOf(%r).skipperAt" % (typ, typ), timeout=120000)
             d = 50 * max(0.35, await pg.evaluate("VESSELS[%r].len" % typ) / 38)
             for name, wx in SCENES:

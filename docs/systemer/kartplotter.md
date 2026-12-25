@@ -2,6 +2,10 @@
 
 > Flyttet ordrett fra `docs/OVERLEVERING.md` 26.10.2026 (`docs/utviklingsplan.md`, fase A). Tallene i overskriftene er de gamle kapittelnumrene; `docs/systemer/gamle-numre.md` viser hvor hvert nummer havnet. Nytt skrives inn her, under det systemet det gjelder.
 
+## Kast loss på smal skjerm (steg 293, 22.12.2026)
+
+På skjermbredder til og med 700 piksler åpner `renderRouteTools` rutepanelet når veiledningen skal vise «Kast loss» på tur ut eller hjem. Panelet kan lukkes igjen. I 3D finnes ikke panelet (`setBodyView` lukker det), så det åpnes når spilleren går til kartet etterpå (25.12.2026). Forhåndsvisning av setting bruker samme retning som settingen. Se [redskap](redskap.md) om fjordgrensa.
+
 ## 4.10 Sjøkartet i 2D (kystplanen, fase K7, 02.10.2026)
 
 - **Zoom:** fra hele landet (`ZMIN = MAP_H / 1800`, utsnittet 1 800 km høyt) til en havn (`ZMAX = 320` fra 11.11.2026, før 160, en halv kilometer). `view.z` er fortsatt målt mot `MAP_H` (Senja-boksen).
