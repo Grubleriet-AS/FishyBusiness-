@@ -1076,7 +1076,10 @@ function crewSim(src){
       const was = a.goal, there = was && a.mode !== 'walk' && !a.sub && a.cell === was.k;
       // (one with a tub on his errand keeps it: he sets it down where it goes, then goes to his new work; before, the errand was dropped
       // and the tub stood on its place at once, the nysjark's haul in 125f)
-      a.goal = fitWork(claim(goalOf(p, ctx, n), a.id), a.id); a.kind = kind; a.slot = n; a.path = null; if (!(a.sub && a.sub.tub)) a.sub = null; a.door = 0;
+      a.goal = fitWork(claim(goalOf(p, ctx, n), a.id), a.id); a.kind = kind; a.slot = n; a.path = null;
+      // (and one on his way through the house to the part of the deck the new place is on goes on through it: the hands who jig choose
+      // again every second, shorter than the way through, so they never came out, tilbakemelding #1835)
+      const C = deckComp(ST.M), thru = a.sub && a.sub.thru >= 0 && a.goal && !a.goal.inside && C[a.sub.thru] === C[a.goal.k]; if (!thru){ a.door = 0; if (!(a.sub && a.sub.tub)) a.sub = null; }
       if (p.role === 'sett' && yieldA.length){ const G0 = a.goal && !a.goal.inside ? ST.M.at(a.goal.k) : null;
         for (const b of yieldA.splice(0)){ const B = ST.M.at(b.goal.k), bp = ctx.WA.find(q => (q.c ? 'c' + q.c.id : 'me') === b.id);
           if (G0 && bp && Math.hypot(B[0] - G0[0], B[2] - G0[2]) < SEP){ b.goal = fitWork(claim(goalOf(bp, ctx, b.slot >= 0 ? b.slot : 0), b.id), b.id); b.path = null; if (!(b.sub && b.sub.tub)) b.sub = null; }
@@ -1164,7 +1167,9 @@ function crewSim(src){
         a.v = 0;   // (standing: the next way starts from a stand, FB3)
         let dh = g.h - a.h; while (dh > Math.PI) dh -= 2 * Math.PI; while (dh < -Math.PI) dh += 2 * Math.PI; a.h += Math.max(-TURN * dt, Math.min(TURN * dt, dh));
         a.blend = Math.min(1, a.blend + dt / 0.4); a.task = g.dyn ? dynTask(g) : g.task; a.sqW = 0; a.sqA = Math.max(0, (a.sqA || 0) - dt * 6);
-        if (a.sub && a.sub.tub && !a.sub.done) a.sub.done = t + a.sub.hold;   // (the tub's errand from where he stands already)
+        // (an errand from where he stands already: the tub's, and the way through the house from the very door he came out of; without
+        // its time counted he stayed inside for good, tilbakemelding #1835)
+        if (a.sub && !a.sub.done) a.sub.done = t + (a.sub.hold || 2);
         // (in through the door: a hand to it for a moment first)
         if (g.inside && Math.abs(dh) < 0.3){ if (g.inside !== 'in' || !ST.PT.door || g.k !== ST.PT.door.k){ a.mode = g.inside; continue; }
           if (!a.door) a.door = t + 0.6; if (t < a.door) a.task = 'door'; else { a.mode = g.inside; a.door = 0; } } }
