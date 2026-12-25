@@ -9,6 +9,9 @@ and the five points with the day's numbers and yes or no for each. What cannot b
 «Went out to the players» is what reached detstorebla.no: a commit of main that «Appen på Hetzner» (deploy.yml) laid out there with
 success in the window. A fix merged into the working branch has reached only test.detstorebla.no, and is not counted.
 
+FS6 (steg 263): warnings come first, in both the report and the lines for the morning push. They do not change the trial week.
+The watch reads aggregate counts through the feedback agent, GitHub, the lock and the queue. It never acts on an alert.
+
 The five points (docs/planer/grunnmuren.md, «Ferdig når (hele planen)»), and where each number is from:
 1. no cluster or report taken by an Opus agent again after a take that gave no PR and no closed case: the lock's history
    (tools/triage/laas.py, runs(); the outcome of each take is in it from G1)
@@ -253,6 +256,149 @@ def regresjon_saker(issues):
     return sorted(out, key=lambda i: i['number'])
 
 
+# ---------- FS6: warnings, independent of the trial week's five answers ----------
+
+def rapportering(window):
+    """Only a measured, active window with error reports is evidence for FS5."""
+    if not isinstance(window, dict) or any(type(window.get(k)) is not int or window[k] < 0 for k in ('sessions', 'errors')):
+        return 'ukjent'
+    if not window['sessions']: return 'uten-okter'
+    return 'ok' if window['errors'] else 'stille'
+
+
+def uavgjorte(issues, since, now, missing):
+    # kanari.py numbers_lines: use the decision, not the later issue creation, update or a quoted client error.
+    versions = set()
+    for i in issues:
+        if 'pull_request' in i: continue
+        m = re.search(r'^- Kanarien (\S+) \(.*?\) ble rullet tilbake (\S+): `kunne ikke avgjøres:', i.get('body') or '', re.M)
+        if not m: continue
+        try: decision = ts(m[2])
+        except (ValueError, OverflowError):
+            missing.add('tidspunkt for kanariens avgjørelse')
+            continue
+        if since <= decision <= now: versions.add(m[1])
+    return len(versions)
+
+
+def gjentatte(runs, prs, since, now):
+    from klynge import KLYNGE_REF
+    # laas.runs joins renewals. A PR can exist even if the job died before giving back the lock.
+    resolved, counts = {}, {}
+    for p in prs:
+        for key in KLYNGE_REF.findall((p.get('title') or '') + '\n' + (p.get('body') or '')):
+            resolved[key] = max(resolved.get(key, 0), ts(p['created_at']))
+    for r in runs:
+        m = KLYNGE_REF.fullmatch(r['hva'])
+        if not m or r['hvem'] not in ('driften', 'feilretting') or not since <= r['t'] <= now: continue
+        key = m[1]
+        if r['t'] <= resolved.get(key, 0): continue
+        if r['utfall'] in ('pr', 'rettet'): counts[key] = 0
+        else: counts[key] = counts.get(key, 0) + 1
+    return ['klynge:%s (%d)' % (k, n) for k, n in sorted(counts.items()) if n >= 3]
+
+
+def kroniske(issues, missing):
+    out = []
+    for i in issues:
+        if not any((l.get('name') if isinstance(l, dict) else l) == saker.KRONISK for l in i.get('labels') or []): continue
+        d = saker.parse_issue(i)
+        if not d or not isinstance(d.get('test'), str) or not saker.NAVN.fullmatch(d['test']) or type(d.get('netter')) is not int:
+            missing.add('kroniske tester (#%s)' % i['number'])
+            continue
+        # The third failing night is the first with the label. Count tested nights, not calendar days.
+        nights = d['netter'] - saker.KRONISK_N + 1
+        if nights > 14: out.append('%s (#%d, %d netter)' % (d['test'], d['number'], nights))
+    return out
+
+
+def varsler(now, window, canaries, runs, prs, issues, branches, mangler=()):
+    missing = set(mangler)
+    since = now - 7 * 86400
+    lines = []
+    def warn(text): lines.append('**Varsel** ' + text)
+    def show(title, items):
+        if items:
+            rest = ' og %d til' % (len(items) - VIS) if len(items) > VIS else ''
+            warn(title + ' ' + ', '.join(items[:VIS]) + rest + '.')
+    state = rapportering(window)
+    if state == 'ukjent': warn('Rapporteringen kan ikke måles for de siste seks timene.')
+    if state == 'stille': warn('Feillista har ingen nye rader på seks timer med %s.' % flere(window['sessions'], 'økt', 'økter'))
+    if canaries is not None:
+        n = uavgjorte(canaries, since, now, missing)
+        if n > 1: warn('%d kanarier ble rullet tilbake siste sju døgn fordi de ikke kunne avgjøres.' % n)
+    if runs is not None and prs is not None:
+        clusters = gjentatte(runs, prs, since, now)
+        show('%s er tatt minst tre ganger uten PR eller retting siste sju døgn.' % flere(len(clusters), 'klynge', 'klynger'), clusters)
+    if issues is not None:
+        tests = kroniske(issues, missing)
+        show('%s har vært kronisk%s i mer enn 14 netter.' % (flere(len(tests), 'test', 'tester'), 'e' if len(tests) != 1 else ''), tests)
+    stale = sorted(b for b, t in branches.items() if t <= now - 3 * 86400)
+    show('%s har stått uten ny commit i tre døgn.' % flere(len(stale), 'gren', 'grener'), stale)
+    if missing: warn('Dette kan ikke måles nå (' + ', '.join(sorted(missing)) + ').')
+    return lines
+
+
+def ko_grener(text):
+    section = text.split('## Øktene som kjører\n', 1)[1].split('\n## ', 1)[0]
+    return set(re.findall(r'^- `([A-Za-z0-9_./-]+)`', section, re.M))
+
+
+def grenaktivitet(now, feil):
+    # A recent registration on an old branch is not stale. Compare branch names, not the entire line
+    # (other sessions may append notes to the row). Read remote tips, never a stale local checkout.
+    from urllib.parse import quote
+    path = 'docs/planer/koen.md'
+    ref = 'origin/' + WORK
+    before = git(ROOT, 'rev-list', '--first-parent', '-1', '--before=%d' % (now - 3 * 86400), ref).stdout.strip()
+    if before:
+        old = git(ROOT, 'show', before + ':' + path).stdout
+    else:
+        # A shallow checkout may not reach three days back. Ask for the queue at the cutoff.
+        import base64
+        cutoff = datetime.datetime.fromtimestamp(now - 3 * 86400, datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+        commits = gh('repos/%s/commits?sha=%s&path=%s&until=%s&per_page=1' % (REPO, WORK, path, cutoff))
+        old = base64.b64decode(gh('repos/%s/contents/%s?ref=%s' % (REPO, path, commits[0]['sha']))['content']).decode()
+    out = {}
+    for b in ko_grener(git(ROOT, 'show', ref + ':' + path).stdout) & ko_grener(old):
+        try:
+            head = gh('repos/%s/commits/%s' % (REPO, quote(b, safe='')))
+            date = head['commit']['committer']['date']
+            if not date: raise ValueError('tom dato')
+            out[b] = ts(date)
+        except (RuntimeError, OSError, subprocess.TimeoutExpired, KeyError, TypeError, ValueError):
+            feil.append('siste commit på ' + b)
+    return out
+
+
+def les_vakt(agent, now, runs, issues):
+    import laas
+    missing = []
+    def read(name, fn):
+        try: return fn()
+        except (SystemExit, RuntimeError, OSError, subprocess.TimeoutExpired, KeyError, IndexError, TypeError, ValueError):
+            missing.append(name)
+            return None
+
+    def recent(path):
+        # Created newest first. Include closed PRs/issues, and stop only after the entire week.
+        rows = []
+        for row in saker.sider('repos/%s/%s&sort=created&direction=desc' % (REPO, path)):
+            if ts(row['created_at']) < now - 7 * 86400: break
+            rows.append(row)
+        return rows
+
+    try: window = agent.call('watch')
+    except (SystemExit, OSError, ValueError, AttributeError): window = None
+    if issues is None: missing.append('kroniske tester')
+    if not runs and not laas.head(ROOT, 'origin'): missing.append('låshistorikk')
+    canaries = read('kanarier', lambda: recent('issues?labels=kanari-tilbake&state=all'))
+    # Check PR titles and bodies only if a cluster has reached the threshold in the lock.
+    prs = read('PR-er for klyngene', lambda: recent('pulls?state=all')) if gjentatte(runs, [], now - 7 * 86400, now) else []
+    branches = read('øktene i køen', lambda: grenaktivitet(now, missing))
+    return dict(now=now, window=window, canaries=canaries, runs=runs, prs=prs, issues=issues, branches=branches or {}, mangler=missing)
+
+
 def render(d):
     """d: {dato, venter_pr: [{number, title, alder}], venter_sak: [...], staar: [lines], ut: [{nr, tittel, klasse, nar, teller, hvorfor}],
     tilbake: [texts], punkter: [(answer, text)] * 5, uke: text}. -> (the message in Markdown, its top lines for the push)."""
@@ -265,6 +411,7 @@ def render(d):
     talt = [u for u in d['ut'] if u['teller']]
     top.append('Ut til spillerne av seg selv siste døgn: %s. Rullet tilbake: %d.' % (flere(len(talt), 'retting', 'rettinger'), len(d['tilbake'])))
     top.append(d['uke'])
+    if d.get('vakt'): top = varsler(**d['vakt']) + top
     L = ['# Dagsmelding %s' % d['dato'], ''] + top + ['']
     if v:
         L += ['## Venter på deg, eldste først', '']
@@ -404,8 +551,8 @@ def real(a):
         venter_pr = [{'number': p['number'], 'title': p['title'], 'alder': alder(p)} for p in prs if any(l['name'] == 'venter-pa-jonas' for l in p.get('labels') or [])]
         venter_sak = [{'number': i['number'], 'title': i['title'], 'alder': alder(i)} for i in gh('repos/%s/issues?state=open&labels=trenger-jonas&per_page=100' % REPO) if not i.get('pull_request')]
     except Exception as e: feil.append('det som venter: %s' % e); venter_pr, venter_sak = [], []
-    try: reg = regresjon_saker(saker.hent_regresjon())
-    except (RuntimeError, OSError) as e: feil.append('regresjonssakene: %s' % e); reg = []
+    try: issues = saker.hent_regresjon(); reg = regresjon_saker(issues)
+    except (RuntimeError, OSError, ValueError) as e: feil.append('regresjonssakene: %s' % e); reg = []; issues = None
     staar = [l for l in kjor('tools/release/slipp.py', '--staar') if not l.startswith('SLIPPET STÅR IKKE')]
     if staar and not staar[0].startswith('SLIPPET STÅR'): feil.append('slipp.py --staar: ' + staar[0][:120]); staar = []
     # what was rolled back: the canaries (the script's own lines) and the emergency brake
@@ -415,6 +562,7 @@ def real(a):
     elif nb: tilbake.append('Nødbremsen står%s: detstorebla.no er rullet tilbake, og automatiske slipp er sperret til du slipper selv.' % (' (fra %s)' % nb['at'][:16].replace('T', ' ') if nb.get('at') else ''))
     # the five points
     runs = laas.runs(ROOT, 'origin', 24 * 7, now)
+    vakt = les_vakt(agent, now, runs, issues)
     ut, feilet = les_ut(since, feil)
     try:
         err = lagringsrader(agent.tech_list(1) or {})
@@ -436,7 +584,7 @@ def real(a):
     punkter = [punkt1(runs, now), punkt2(talt, [e.get('ut') or 0 for e in rekke(logg, dato)]), punkt3(tilbake, feilet, lagringsfeil, nye=nye), punkt4(auto), punkt5(les_grep(since, feil))]
     e, uke = tell(logg, dato, [p[0] for p in punkter], mangler(auto, kanari), talt)
     body, top = render({'dato': oslo.strftime('%d.%m.%Y'), 'venter_pr': venter_pr, 'venter_sak': venter_sak, 'staar': staar, 'ut': ut or [],
-                        'tilbake': tilbake, 'punkter': punkter, 'uke': uke, 'regresjon': reg})
+                        'tilbake': tilbake, 'punkter': punkter, 'uke': uke, 'regresjon': reg, 'vakt': vakt})
     if feil: body += '\nKunne ikke leses: ' + '; '.join(feil) + '\n'
     os.makedirs(a.out, exist_ok=True); path = os.path.join(a.out, 'dagsmelding.md'); open(path, 'w', encoding='utf-8').write(body)
     if a.send:
@@ -532,6 +680,47 @@ def selftest():
          'staar': [], 'ut': [{'nr': 522, 'tittel': 'VHF: z', 'klasse': 'lav', 'nar': '11.12. kl. 03.41', 'teller': True, 'hvorfor': 'alene'}, {'nr': 523, 'tittel': 'Kart: w', 'klasse': 'middels', 'nar': '11.12. kl. 10.31', 'teller': False, 'hvorfor': 'flettet av en person'}],
          'tilbake': [], 'punkter': P, 'uke': 'Prøveuka er ikke startet: punkt 2 holder ikke.'}
     body, top = render(d)
+    # FS6: exercise both outputs with the actual issue formats, one alarm at a time.
+    stamp = lambda t: datetime.datetime.fromtimestamp(t, datetime.timezone.utc).isoformat()
+    def canary(v, hours, reason='kunne ikke avgjøres: 0 økter på 150 min (trenger 60)'):
+        return {'body': '- Kanarien %s (50.0 %% av spillerne, fra x) ble rullet tilbake %s: `%s`\n' %
+                (v, stamp(N - hours * H), reason), 'created_at': stamp(N), 'state': 'closed'}
+    def chronic(n, labels=('kronisk',)):
+        return {'number': 45, 'body': '<!-- regresjon {"test":"trip2","netter":%s} -->' % n, 'labels': labels}
+    key = 'klynge:a0123456'
+    attempts = [tak(h, key, 200, 'sak') for h in (168, 50, 3)]
+    base = dict(now=N, window={'errors': 1, 'sessions': 2}, canaries=[], runs=[], prs=[], issues=[], branches={})
+    def check(title, match, **kw):
+        msg, lines = render(dict(d, vakt=dict(base, **kw)))
+        if match:
+            eq('FS6 ' + title, match in lines[0] and msg.splitlines()[2] == lines[0], True)
+        else: eq('FS6 stille ' + title, lines, top)
+    check('seks timer', 'Feillista', window={'errors': 0, 'sessions': 1})
+    check('ingen økter', '', window={'errors': 0, 'sessions': 0})
+    check('måling mangler', 'kan ikke måles', window=None)
+    check('ufullstendig måling', 'kan ikke måles', window={'errors': 0, 'sessions': False})
+    one = canary('465d37db0478', 1)
+    check('to forskjellige avgjørelser', '2 kanarier', canaries=[one, canary('1ebbac45e9f0', 168)])
+    check('gammel, dobbeltført eller annen grunn', '', canaries=[one, one, canary('b', 169), canary('c', 2, 'krasj')])
+    check('tre tak', key, runs=attempts)
+    check('tredje tak pågår', key, runs=attempts[:2] + [dict(attempts[2], slutt=None, utfall='')])
+    check('pågående tak med PR', '', runs=attempts[:2] + [dict(attempts[2], slutt=None, utfall='')],
+          prs=[{'title': key, 'created_at': stamp(N - H)}])
+    check('to og ett for gammelt', '', runs=[tak(169, key, 250)] + attempts[1:])
+    for result in ('pr', 'rettet'):
+        check('løst ' + result, '', runs=attempts + [tak(1, key, 200, result)])
+    check('PR uten utfall i låsen', '', runs=attempts, prs=[{'body': key, 'created_at': stamp(N - H)}])
+    check('fornyelse', '', runs=laas.parse([(N - h * H, 'kjører t driften ' + key) for h in (4, 3, 2)], N))
+    check('15 netter med merket', 'trip2', issues=[chronic(saker.KRONISK_N + 14)])
+    check('14 netter eller uten merke', '', issues=[chronic(saker.KRONISK_N + 13), chronic(30, [])])
+    check('tre døgn', 'gren/eldre', branches={'gren/eldre': N - 72 * H})
+    check('ny commit', '', branches={'gren/ny': N - 72 * H + 1})
+    queue = '## Øktene som kjører\n\n- `gren/ny` (2026)\n- `gren/eldre` steg 143\n- Design (ferdig)\n## Steg\n- `utenfor`'
+    eq('køen: bare registreringene', ko_grener(queue), {'gren/ny', 'gren/eldre'})
+    eq('FS5: skill målefeil, ingen bruk, taushet og aktivitet', [rapportering(w) for w in
+       (None, {'errors': 0, 'sessions': 0}, {'errors': 0, 'sessions': 2}, base['window'])], ['ukjent', 'uten-okter', 'stille', 'ok'])
+    check('ugyldig nattall', 'kan ikke måles', issues=[chronic('"?"')])
+    check('ugyldig avgjørelse', 'kan ikke måles', canaries=[{'body': one['body'].replace(stamp(N - H), 'ukjent')}])
     eq('øverst: det som venter', top[0], '**Venter på deg: 2 PR-er og 1 sak, den eldste i 4,2 døgn.**')
     eq('øverst står først i meldingen', body.split('\n')[2], top[0])
     eq('eldste først', body.index('#494') < body.index('#124') < body.index('#530'), True)
