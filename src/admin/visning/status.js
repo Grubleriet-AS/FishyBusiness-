@@ -13,9 +13,22 @@ async function trLoad(){ await null; const want = DAYS, n = Math.max(7, want) + 
 // new ones per day, today included, whatever the period. The one exact count of people; overview.players is every guest id and
 // account in the database (one person can have several guest ids), and what comes from sessions counts only those who share
 // statistics. null until admin_trend has answered (asked for here when another tab needs it), or without the migration
-function kontoer(){ if ((!TR || TRD !== DAYS) && (DEMO || SES)) trLoad();   // (again after the refresh, which sets TRD = -1, and so after an error)
+function kontoer(){ const P = spillere(); if (P) return +P.all.accounts || 0;   // (admin_players first, the same count as «Spillere»; admin_trend without it)
+  if ((!TR || TRD !== DAYS) && (DEMO || SES)) trLoad();   // (again after the refresh, which sets TRD = -1, and so after an error)
   if (!TR || TR.err || !TR.base || !Array.isArray(TR.rows)) return null;
   return (+TR.base.reg || 0) + TR.rows.reduce((a, r) => a + (+r.reg || 0), 0); }
+// who is a player, not a bot (issue #1006; supabase/migrations/20261224140000_spillere.sql): an account, or «Ta over» pressed on
+// the letter (or a landing in a game from before the letter's marks), counted from the saves for everyone, consent or not. A row per
+// start is a hit (link previews and crawlers too, several guest ids per person). One request per period, as admin_trend; again with
+// the refresh every minute, and after an error. null without the migration (SPL.missing), and the pages fall back on the accounts
+let SPL = null, SPLD = 0, SPLQ = 0;
+async function splLoad(){ await null; const want = DAYS; if (SPLQ === want) return; SPLQ = want;
+  let r; try { r = DEMO ? splDemo() : await rpc('admin_players', {days:want}); } catch (e){ r = {err:e.message, missing:/admin_players|PGRST202|404/.test(e.message)}; }
+  if (SPLQ === want) SPLQ = 0; if (want !== DAYS || !SES && !DEMO) return; SPL = r; SPLD = want;
+  if (TAB === 'status' || TAB === 'oversikt' || TAB === 'mediekort') render(); }
+function spillere(){ if ((!SPL || SPLD !== DAYS) && (DEMO || SES)) splLoad(); return SPL && !SPL.err && SPL.all ? SPL : null; }
+function splDemo(){ return {days:DAYS, generated:new Date().toISOString(), all:{rows:412, accounts:150, saved:330, started:205, players:236, guest_players:86, unsure:9},
+  new:{rows:120, accounts:40, saved:95, started:60, players:70, guest_players:30, unsure:2}}; }
 function trDemo(n){ const rows = [], now = Date.now(); let base = 300;
   for (let i = 2 * n - 1; i >= 0; i--){ const day = new Date(now - i * 864e5).toISOString().slice(0, 10), g = (2 * n - i) / (2 * n), wk = [0.8, 0.9, 1, 1, 1.05, 1.35, 1.3][new Date(now - i * 864e5).getDay()], w = (0.6 + g) * wk;
     const nw = Math.round((6 + Math.random() * 6) * w), rg = Math.round(nw * (0.35 + Math.random() * 0.2)), act = Math.round((30 + 40 * g + Math.random() * 10) * wk);
@@ -31,7 +44,7 @@ const arrow = c => c === 'up' ? '▲' : c === 'down' ? '▼' : '●';
 VIEW.status = D => {
   if (!TR || TRD !== DAYS) trLoad();
   if (!TR) return '<p class="note">Henter …</p>';
-  const o = D.overview || {}, n = Math.max(7, DAYS);
+  const o = D.overview || {}, n = Math.max(7, DAYS), P = spillere();
   let rows = TR.err ? [] : trRows(TR), prevRows = null, fb = '';
   if (TR.err){ // fallback: the dashboard's daily rows, the period only
     rows = heleDager(D.daily || []).map(x => ({day:x.day, active:x.players, sessions:x.sessions, hours:x.hours, new:null, reg:null, sales:null, rev:null}));
@@ -55,7 +68,7 @@ VIEW.status = D => {
   const per = 'siste ' + n + (HELE ? ' hele' : '') + ' dager' + (DAYS === n ? '' : ' (minst en uke)');
   const hero = '<div class="card hero"><div><div class="eyebrow">Retningen, ' + per + '</div><div class="vd v-' + vd[0] + '"><span class="ar">' + arrow(vd[0]) + '</span>' + vd[1] + '</div><p class="note" style="margin:0">Sammenlignet med de ' + n + ' dagene før.' + (HELE ? ' I dag er ikke med, siden dagen ikke er ferdig.' : ' I dag er med, selv om dagen ikke er ferdig.') + (TR.err ? ' Uten migreringen vises bare det som finnes.' : '') + '</p></div>' +
     (sig.length ? '<ul class="sig">' + sig.join('') + '</ul>' : '') +
-    '<div class="heronums"><div><b>' + nf(o.active_now, 0) + '</b><span>spiller nå (deler statistikk)</span></div><div><b>' + nf(kontoer(), 0) + '</b><span>kontoer</span></div><div><b>' + nf(o.players, 0) + '</b><span>gjeste-ID-er og kontoer (ikke personer)</span></div><div><b>' + nf(o.dau, 0) + ' / ' + nf(o.wau, 0) + ' / ' + nf(o.mau, 0) + '</b><span>aktive døgn / uke / måned (deler statistikk)</span></div><div><b>' + (o.mau ? pct(o.dau / o.mau) : '–') + '</b><span>daglig av månedlig (vane)</span></div></div></div>';
+    '<div class="heronums"><div><b>' + nf(o.active_now, 0) + '</b><span>spiller nå (deler statistikk)</span></div>' + (P ? '<div><b>' + nf(P.all.players, 0) + '</b><span>spillere (konto eller «Ta over»)</span></div>' : '') + '<div><b>' + nf(kontoer(), 0) + '</b><span>kontoer</span></div><div><b>' + nf(P ? P.all.rows : o.players, 0) + '</b><span>' + (P ? 'åpnet siden (med roboter)' : 'gjeste-ID-er og kontoer (ikke personer)') + '</span></div><div><b>' + nf(o.dau, 0) + ' / ' + nf(o.wau, 0) + ' / ' + nf(o.mau, 0) + '</b><span>aktive døgn / uke / måned (deler statistikk)</span></div><div><b>' + (o.mau ? pct(o.dau / o.mau) : '–') + '</b><span>daglig av månedlig (vane)</span></div></div></div>';
   const tile = (k, label, how, cls, fmt, help) => { const t = st[k]; if (t.cur == null) return '';
     return '<div class="card tile" data-help tabindex="0" role="button" aria-expanded="false"><span class="lbl">' + label + '</span><div class="tv"><b>' + (fmt || cmp)(t.cur) + '</b>' + (t.dl ? '<span class="dl ' + t.dl.c + '">' + arrow(t.dl.c) + ' ' + t.dl.t + '</span>' : '') + '</div><span class="vs">' + (how === 'avg' ? 'snitt per dag' : 'i alt') + (t.dl ? ', mot perioden før' : '') + '</span>' + spark(col(k), cls) + '<i class="q" aria-hidden="true">?</i><div class="help">' + esc(help) + '</div></div>'; };
   const kr = v => cmp(v) + ' kr', tm = v => cmp(v) + ' t';

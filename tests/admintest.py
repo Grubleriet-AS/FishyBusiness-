@@ -746,23 +746,35 @@ async def main():
               and l2 == {'tab': 'trakt', 'days': 30, 'site': '', 'lang': 'en', 'hash': '#trakt?sprak=en'} and l3 == 'trakt' and race == {'days': 90, 'data': 90, 'sel': '90'} and race2['topic'] == 'ui' and race2['rows'] > 0 and race2['other'] == 0 and race2['boat'] > 0 and not perr,
               'Adressen: fanen og valgene står i adressen og står seg etter en ny lasting (Trakt, Tilbakemeldinger, Discord, perioden); tilbake og fram går mellom fanene; en lenke åpner samme visning; ukjente verdier blir standard; søket kommer ikke i adressen; et tregt svar for en periode som ikke lenger er valgt, forkastes',
               {'h': [h0, h1, h2, h3], 'r1': r1, 'r3': r3, 'b': [b1, b2, f1], 'l': [l1, l2, l3], 'race': race, 'race2': race2, 'err': perr[:2]})
-        # issue #1006 (24.12.2026): «Spillere i alt» (every guest id and account) is not people: Nøkkeltall and Mediekort show the
-        # accounts (admin_trend's base and new ones per day), as Status does, also when opened straight from the address
-        # without Status first; the gap between new players and accounts is no longer called the guests; and the old label is gone
+        # issue #1006 (24.12.2026): «Spillere i alt» (every guest id and account) is not people. With admin_players (the migration
+        # 20261224140000_spillere.sql) Nøkkeltall shows «Spillere» (an account, or «Ta over» pressed: not a bot) and «Åpnet siden», with
+        # the table «Hvem er spillere», and the accounts on Nøkkeltall, Mediekort and Status come from it; without the migration the
+        # accounts come from admin_trend as before (#1013) and Nøkkeltall asks for the migration; the refresh every minute fetches
+        # again, also after a failed answer (Codex on #1013); all also when opened straight from the address without Status first;
+        # the gap between new players and accounts is no longer called the guests; and the old label is gone
         kt = {}
         for t in ('oversikt', 'mediekort', 'status'):
             pk = await br.new_page(viewport={'width': 1100, 'height': 900}); kerr = []; pk.on('pageerror', lambda e: kerr.append(str(e)))
             await pk.goto(BASE + 'admin/?demo#' + t); await pk.wait_for_selector('nav button', timeout=20000); await pk.wait_for_timeout(900)
-            kt[t] = await pk.evaluate("""(() => { const want = TR && TR.base ? (+TR.base.reg || 0) + TR.rows.reduce((a, r) => a + (+r.reg || 0), 0) : null, m = document.querySelector('main').textContent;
-              return {want, k:kontoer(), shown:want != null && m.includes(nf(want, 0)), label:/Kontoer|kontoer/.test(m), old:/Spillere i alt|spillere i alt|Gapet mellom dem er gjestene/.test(m)}; })()""")
-            if t != 'status':   # the refresh every minute fetches the accounts again here too, also after a failed answer (Codex on #1013)
-                await pk.evaluate("window.__tr = TR; TR = {err:'midlertidig'}; TRD = DAYS; render()"); await pk.wait_for_timeout(200)
+            kt[t] = await pk.evaluate("""(() => { const D = splDemo().all, m = document.querySelector('main').textContent;
+              return {spl:kontoer() === D.accounts && m.includes(nf(D.accounts, 0)), players:m.includes(nf(D.players, 0)), rows:m.includes(nf(D.rows, 0)),
+                spLabel:/Spillere|spillere \(konto eller «Ta over»\)/.test(m), card:/Hvem er spillere/.test(m), open:/Åpnet siden|åpnet siden \(med roboter\)/.test(m),
+                old:/Spillere i alt|spillere i alt|Gapet mellom dem er gjestene/.test(m)}; })()""")
+            # without the migration: the accounts from admin_trend, and Nøkkeltall says what is missing
+            await pk.evaluate("SPL = {err:'PGRST202', missing:true}; SPLD = DAYS; render()"); await pk.wait_for_timeout(900)
+            kt[t]['fb'] = await pk.evaluate("""(() => { const want = TR && TR.base ? (+TR.base.reg || 0) + TR.rows.reduce((a, r) => a + (+r.reg || 0), 0) : null, m = document.querySelector('main').textContent;
+              return {ok:want != null && kontoer() === want && m.includes(nf(want, 0)) && /Kontoer|kontoer/.test(m), note:/kjør migreringen/.test(m), noSp:!/Lagret et spill/.test(m)}; })()""")
+            if t != 'status':   # a failed answer from both, then the refresh: the accounts again, from admin_players
+                await pk.evaluate("window.__s = SPL; SPL = {err:'midlertidig'}; SPLD = DAYS; TR = {err:'midlertidig'}; TRD = DAYS; render()"); await pk.wait_for_timeout(200)
                 dash = await pk.evaluate("kontoer() === null")
                 await pk.evaluate("oppfrisk()"); await pk.wait_for_timeout(900)
-                kt[t]['again'] = dash and await pk.evaluate("kontoer() != null && TR !== window.__tr && !TR.err && document.querySelector('main').textContent.includes(nf(kontoer(), 0))")
+                kt[t]['again'] = dash and await pk.evaluate("kontoer() === splDemo().all.accounts && SPL !== window.__s && !SPL.err && document.querySelector('main').textContent.includes(nf(kontoer(), 0))")
             kt[t]['err'] = kerr[:1]; await pk.close()
-        check(all(v['want'] and v['k'] == v['want'] and v['shown'] and v['label'] and not v['old'] and not v['err'] and v.get('again', True) for v in kt.values()),
-              'Kontoene: Nøkkeltall, Mediekort og Status viser antallet kontoer fra admin_trend (også åpnet rett fra adressen; demoen trekker nye tall per side), og «Spillere i alt» og «gapet er gjestene» er borte; oppfriskingen henter kontoene igjen, også etter en feil', kt)
+        O, M, S = kt['oversikt'], kt['mediekort'], kt['status']
+        check(all(v['spl'] and v['fb']['ok'] and not v['old'] and not v['err'] and v.get('again', True) for v in kt.values())
+              and O['players'] and O['rows'] and O['spLabel'] and O['card'] and O['open'] and O['fb']['note'] and O['fb']['noSp']
+              and S['players'] and S['spLabel'] and S['open'],
+              'Spillerne: Nøkkeltall viser «Spillere» (konto eller «Ta over») og «Åpnet siden» med tabellen, Status viser spillerne, og kontoene kommer fra admin_players; uten migreringen fra admin_trend som før, og Nøkkeltall sier hva som mangler; oppfriskingen henter igjen etter en feil; «Spillere i alt» og «gapet er gjestene» er borte', kt)
         print('errors:', errs[:3]); await br.close()
 
 

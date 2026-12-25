@@ -56,6 +56,7 @@ def main():
         sql(STUB)
         mig = sorted(glob.glob(os.path.join(ROOT, 'supabase', 'migrations', '*.sql')))
         for m in mig:
+            if os.environ.get('SQL_SPL') == '0' and m.endswith('_spillere.sql'): continue   # (#1006: who is a player, seen red without the file)
             if os.environ.get('SQL_CB4') == '0' and m.endswith('_cb4_felles.sql'): continue   # (CB4: the filter's, the flag's and the funnel's checks seen red without the file)
             if os.environ.get('SQL_CB5') == '0' and m.endswith('_cb5_batnavn.sql'): continue   # (CB5: the boat names' checks seen red without the file)
             if os.environ.get('SQL_LOP') == '0' and m.endswith('_kapplop.sql'): continue   # (KL3: the race's checks seen red without the file)
@@ -3429,6 +3430,33 @@ def main():
             O2['err'] = str(e)[:300]
         print(ok(not O2.get('err') and O2.get('r') == {'saved': 6, 'lm': 5, 'lt': 5, 'le': 4, 'lr': 4, 'ltk': 3, 'tk': 4, 'ln1': 4, 'ln2': 3, 'ln3': 2, 'o36': 5, 'o36_ln1': 3, 'o36_ln2': 3, 'o36_ln3': 2}),
               'the opening\'s funnel, steg 254: the letter shown, the envelope tapped, «Ta over» up and pressed among the games with the marks (a game from before them is left out of those), the second landing, and the landings among the games begun 36 hours ago or more (from the letter\'s own second, b, so a guest who registered lately still counts)', O2)
+        # who is a player, not a bot (20261224140000_spillere.sql, issue #1006; Magnus 24.12.2026 «Account or 'Ta over'»): a row per start
+        # (a link preview, a crawler) is not one; a player signed in or pressed «Ta over» (op.tk, or op.dn), or landed in a game saved
+        # before the letter had its marks; a save alone is not enough, and an old save with nothing in it is «unsure»; the admins' own
+        # rows are out; «new» only the rows of the period; only the admin with aal2 reads it. Counted as the change from before the rows
+        PB = {}
+        try:
+            cnt = lambda: json.loads(sql("select public.admin_players(30)", AD2, 'authenticated'))
+            b0 = cnt()
+            g = lambda n: '7b0c%04d-0000-4000-8000-%012d' % (n, n)
+            ids = {k: g(i) for i, k in enumerate(['bot', 'g2', 'g3', 'g4', 'g5', 'g6', 'g7'], 1)}
+            for k, v in ids.items(): sql("insert into public.players (id%s) values ('%s'%s)" % ((', created_at', v, ", now() - interval '60 days'") if k == 'g7' else ('', v, '')))
+            sql("insert into public.players (id) values ('user_01PB1'), ('user_01PB2')")
+            sql("insert into public.players (id, game_admin) values ('user_01PB3', true)")
+            saves = [(ids['g2'], {'cash': 2000, 'op': {'tk': 0, 'dn': 0}}), (ids['g3'], {'op': {'tk': 1}}), (ids['g4'], {'op': {'tk': 0, 'dn': 1}}),
+                     (ids['g5'], {'cash': 9000}), (ids['g6'], {'cash': 2000}), ('user_01PB2', {'op': {'tk': 0}}), (ids['g7'], {'op': {'tk': 1}}), ('user_01PB3', {'op': {'tk': 1}})]
+            for pid, sm in saves: sql("insert into public.saves (player_id, data, saved_at, summary) values ('%s', 'x', now(), '%s')" % (pid, json.dumps(sm)))
+            sql("insert into public.landings (player_id, gh, y, port, sp, acc, kg, kgq) values ('%s', 3000, 2025, 'finnsnes', 'torsk', 'open', 30, 30)" % ids['g5'])
+            sql("insert into public.landings (player_id, gh, y, port, sp, acc, kg, kgq) values ('%s', 3000, 2025, 'finnsnes', 'torsk', 'open', 30, 30)" % ids['g2'])   # (a game with op: tk decides, not the landing)
+            b1 = cnt()
+            PB['all'] = {k: b1['all'][k] - b0['all'][k] for k in b1['all']}; PB['new'] = {k: b1['new'][k] - b0['new'][k] for k in b1['new']}
+            PB['no'] = [sql("select public.admin_players(30)", A, 'authenticated', expect_err=True)[0], sql("select public.admin_players(30)", AD1, 'authenticated', expect_err=True)[0],
+                        sql("select public.admin_players(30)", {}, 'anon', expect_err=True)[0]]
+        except Exception as e:
+            PB['err'] = str(e)[:300]
+        print(ok(not PB.get('err') and PB.get('all') == {'rows': 9, 'accounts': 2, 'saved': 7, 'started': 4, 'players': 6, 'guest_players': 4, 'unsure': 1}
+                 and PB.get('new') == {'rows': 8, 'accounts': 2, 'saved': 6, 'started': 3, 'players': 5, 'guest_players': 3, 'unsure': 1} and all(PB.get('no') or [False])),
+              'who is a player: an account, or «Ta over» (or the first trip) in the save, or a landing in a game from before the marks; a row with no save, a save without «Ta over», and the admins are not; «new» only the period; only the admin with aal2 reads it', PB)
         # Fiskarlag 2 FL1 (20261207200000_lag2.sql, steg 198; docs/planer/fiskarlag-2.md): a player founds a lag with a name and a colour
         # and is its formann; a name with a real organisation in it, a barred word or the wrong form is refused, and a guest cannot; an open
         # lag is joined at once, one that asks waits for the formann or the board, a closed one takes an invitation; the board (three)
