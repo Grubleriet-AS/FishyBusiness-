@@ -9300,6 +9300,36 @@
 2026-12-25 16:29	claude/fervent-galileo-r2fwkp	11899c7ec	innloggtest	OK	60	lite	samtidig	
 2026-12-25 16:31	claude/fervent-galileo-r2fwkp	11899c7ec	gfxtest	OK	119	3d	alene	
 2026-12-25 16:32	claude/fervent-galileo-r2fwkp	11899c7ec	qdowntest	FEIL	66	3d	alene	avsluttet med kode 1
+2026-12-25 17:06	fiks/2026-12-22-1607	522556aa0+	innloggtest	OK	103	lite	samtidig	
+2026-12-25 17:06	fiks/2026-12-22-1607	522556aa0+	guesttest	OK	119	lite	samtidig	
+2026-12-25 17:06	fiks/2026-12-22-1607	522556aa0+	cloudtest	FEIL	27	lite	samtidig	avsluttet med kode 1
+2026-12-25 17:12	claude/riktig-konto-1607-179821863414761	a03022bc8	synctest	OK	346	lite	samtidig	
+2026-12-25 17:12	claude/riktig-konto-1607-179821863414761	a03022bc8	lagringtest	OK	58	lite	samtidig	
+2026-12-25 17:12	claude/riktig-konto-1607-179821863414761	a03022bc8	tabtest	OK	41	lite	samtidig	
+2026-12-25 17:12	claude/riktig-konto-1607-179821863414761	a03022bc8	starttest	OK	87	lite	samtidig	
+2026-12-25 17:12	claude/riktig-konto-1607-179821863414761	a03022bc8	vervtest	OK	7	lite	samtidig	
+2026-12-25 17:12	claude/riktig-konto-1607-179821863414761	a03022bc8	navntest	OK	19	lite	samtidig	
+2026-12-25 17:12	claude/riktig-konto-1607-179821863414761	a03022bc8	nedetest	OK	24	lite	samtidig	
+2026-12-25 17:12	claude/riktig-konto-1607-179821863414761	a03022bc8	lagrefeiltest	OK	8	lite	samtidig	
+2026-12-25 17:12	claude/riktig-konto-1607-179821863414761	a03022bc8	lagerfulltest	OK	15	lite	samtidig	
+2026-12-25 17:12	claude/riktig-konto-1607-179821863414761	a03022bc8	pwatest	OK	101	lite	samtidig	
+2026-12-25 17:12	claude/riktig-konto-1607-179821863414761	a03022bc8	errtest	OK	52	lite	samtidig	
+2026-12-25 17:12	claude/riktig-konto-1607-179821863414761	a03022bc8	boottest	OK	11	lite	samtidig	
+2026-12-25 17:14	claude/riktig-konto-1607-179821863414761	a03022bc8	hengtest	OK	101	lite	samtidig	
+2026-12-25 17:14	claude/riktig-konto-1607-179821863414761	a03022bc8	bootgtest	OK	101	lite	samtidig	
+2026-12-25 17:14	claude/riktig-konto-1607-179821863414761	a03022bc8	spillnavn	OK	12	lite	samtidig	
+2026-12-25 19:13	claude/riktig-konto-1607-179821863414761	9e74355d3	innloggtest	OK	128	lite	samtidig	
+2026-12-25 19:13	claude/riktig-konto-1607-179821863414761	9e74355d3	cloudtest	OK	41	lite	samtidig	
+2026-12-25 19:13	claude/riktig-konto-1607-179821863414761	9e74355d3	guesttest	OK	126	lite	samtidig	
+2026-12-25 19:25	claude/riktig-konto-1607-179821863414761	14cfed307	innloggtest	OK	131	lite	samtidig	
+2026-12-25 19:25	claude/riktig-konto-1607-179821863414761	14cfed307	cloudtest	OK	40	lite	samtidig	
+2026-12-25 19:25	claude/riktig-konto-1607-179821863414761	14cfed307	guesttest	OK	131	lite	samtidig	
+2026-12-25 19:25	claude/riktig-konto-1607-179821863414761	14cfed307	skystart	OK	42	lite	samtidig	
+2026-12-25 19:27	claude/riktig-konto-1607-179821863414761	14cfed307	lagringtest	OK	66	lite	samtidig	
+2026-12-25 19:27	claude/riktig-konto-1607-179821863414761	14cfed307	bootgtest	OK	116	lite	samtidig	
+2026-12-25 19:28	claude/riktig-konto-1607-179821863414761	14cfed307	starttest	OK	100	lite	samtidig	
+2026-12-25 19:28	claude/riktig-konto-1607-179821863414761	14cfed307	boottest	OK	17	lite	samtidig	
+2026-12-25 19:34	claude/riktig-konto-1607-179821863414761	14cfed307	synctest	OK	371	lite	samtidig	
 2026-12-25 19:25	claude/focused-cori-wcbkgi	92b3e2861	boottest	OK	16	lite	samtidig	
 2026-12-25 19:25	claude/focused-cori-wcbkgi	92b3e2861	trip2	OK	16	lite	samtidig	
 2026-12-25 19:26	claude/focused-cori-wcbkgi	92b3e2861	pwatest	OK	93	lite	samtidig	
