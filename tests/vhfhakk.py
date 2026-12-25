@@ -2,8 +2,10 @@
 page's main thread, which the 3D view keeps busy 30-50 ms at a time on many machines. A block not taken before the next is full is
 written over: as many frames were sent as before, but the voice in them was torn. The browser's stand-in microphone plays a 1 kHz tone;
 the button is held while the main thread is kept busy, and the sound in the frames sent is looked at 10 ms at a time: a tone that is
-whole keeps its phase from piece to piece, a torn one jumps. Prints OK or FEIL per check."""
-from _env import OUT, boot
+whole keeps its phase from piece to piece, a torn one jumps. The busy times are the test's own, so no 3D view is drawn (no3d): a test in
+none of tests/run.py's lists runs with it, and the test machine's software renderer held the page for a second or more at a time, far past
+the 30-50 ms meant here (red in the gate 23.12.2026, with the main thread «0 ms» busy as well). Prints OK or FEIL per check."""
+from _env import GAME, OUT, boot
 import asyncio, math, os, struct, wave
 from playwright.async_api import async_playwright
 
@@ -36,7 +38,7 @@ async def main():
                                            '--autoplay-policy=no-user-gesture-required'])
         pg = await (await br.new_context(viewport={'width': 1280, 'height': 800})).new_page(); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
-        await boot(pg)
+        await boot(pg, GAME + ('' if 'no3d' in GAME else ',no3d'))
         # (up to three jumps in three seconds are let through: the stand-in's own file starts over, and the machine the test runs on may stall)
         for busy in (0, 30, 50):
             t = await pg.evaluate(SEND, busy)
