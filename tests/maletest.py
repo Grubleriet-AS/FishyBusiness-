@@ -2,7 +2,7 @@
 hull colours, a tapped colour shows on the boat (hullLiv) before anything is paid; the first choice on a boat is free, the next costs
 about 1 % of the boat's price (at least 1 500 kr); the paint is kept in the save; closing the drawer ends the trying; a boat bought in
 trade starts unpainted with a free first choice again. Prints OK or FEIL per check."""
-from _env import GAME, boot
+from _env import GAME, boot, HAV, models
 import asyncio, json
 from playwright.async_api import async_playwright
 
@@ -16,7 +16,7 @@ async def main():
         br = await p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
         ctx = await br.new_context(viewport={'width': 1100, 'height': 800}); pg = await ctx.new_page(); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
-        await boot(pg)
+        await boot(pg); await models(pg, *HAV)
         await pg.evaluate("(() => { S.boat.status = 'port'; S.cash = 50000; DOCK.render(); })()")
         fan = await pg.evaluate("DOCK.items('verft').map(x => x.id)")
         check('maler' in fan, 'Verft has a button of its own for the paint shop', fan)

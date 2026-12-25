@@ -3,7 +3,7 @@ vinduene på båten er svarte så man ser ingenting ut når man trykker på brid
 seen through the windows (the dark lining inside the house was whole and hid them), and the one at the wheel has his head under the roof
 (the room over his place in the model, vessel3d.js vesselModel). Under way by day at sea, the bridge view of each type; pictures bro_*.png
 in tests/out. Prints OK or FEIL."""
-from _env import boot, OUT
+from _env import boot, OUT, HAV, models
 import asyncio, os, sys, json
 from playwright.async_api import async_playwright
 from PIL import Image
@@ -40,7 +40,7 @@ async def main():
         br = await p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
         pg = await br.new_page(viewport={'width': 960, 'height': 640}); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
-        await boot(pg)
+        await boot(pg); await models(pg, *HAV)
         await pg.wait_for_function("G3.isActive()", timeout=90000); await pg.wait_for_timeout(3000)
         types = only or await pg.evaluate("Object.keys(VESSELS).filter(t => geoOf(t) && geoOf(t).eye && !geoOf(t).hand)")
         rooms, darks = {}, {}

@@ -3,12 +3,11 @@ drawWorker): the upper arm, the forearm, the thigh and the shin are as long in e
 goes after a hand it cannot reach, and the elbows and the knees bend the right way. The checks read the joints drawWorker drew
 (LEMMER.log) for the people on deck: as the game runs (the walk to the places, the fish coming, the events), and for every pose
 through its whole beat (SJOBEIN.test puts everyone at a place in one pose at one beat, and LEMMER.redraw draws the people again
-without a whole frame), on a level deck and at 8° of roll, with the solver on and off («#ik0», the limbs as before).
+without a whole frame), on a level deck and at 8° of roll. That the lengths' check sees a wrong one is tried here too: an elbow put 2 cm
+aside in what was drawn must come out red (until 25.12.2026 the solver could be turned off, «#ik0», and that was the red one).
 
   python3 tests/lemmer.py                  the checks (prints OK or FEIL)
-  python3 tests/lemmer.py bilder           the pictures: the heaviest work close in, the solver off and on, both formats, to
-                                           docs/okter/2026-11-13-123/<scene>_<av|paa>_<format>.jpg
-  KYST_IK=0 ...                            with #ik0 (the limbs stretched between the points: the «before», and the checks are red)
+  python3 tests/lemmer.py bilder           the pictures: the heaviest work close in, both formats, to docs/okter/2026-11-13-123/<scene>_<format>.jpg
 """
 from _env import boot, GAME, OUT
 import asyncio, json, os, sys
@@ -16,12 +15,8 @@ from playwright.async_api import async_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHOTS = os.path.join(ROOT, 'docs', 'okter', '2026-11-13-123')
-OFF = os.environ.get('KYST_IK') == '0'
-URL = GAME + ',folk2' + (',ik0' if OFF else '')   # (the solver is on only behind #folk2, with the new people)
+URL = GAME
 DEG = 3.14159265358979 / 180
-
-
-PLAIN = {}   # (what the page without #folk2 said)
 
 
 def check(ok, what, extra=''):
@@ -79,9 +74,9 @@ AGG = """((L, R) => { const d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a
   return R; })"""
 
 # every pose through its beat at one roll, the people drawn again each time; what was drawn summed up in the page (AGG)
-SWEEP = """(([tasks, n, roll, on]) => { const R = {}, agg = %s; LEMMER.on = on; LEMMER.log = [];
+SWEEP = """(([tasks, n, roll]) => { const R = {}, agg = %s; LEMMER.log = [];
   for (const task of tasks) for (let k = 0; k < n; k++){ SJOBEIN.test = {roll, pitch:0, T:100 + k * 0.37, task}; LEMMER.log.length = 0; LEMMER.redraw(); agg(LEMMER.log, R); }
-  SJOBEIN.test = null; LEMMER.log = null; LEMMER.on = /folk2/.test(location.hash) && !/ik0/.test(location.hash); return R; })""" % AGG
+  SJOBEIN.test = null; LEMMER.log = null; return R; })""" % AGG
 
 
 # the clip guard's limbs against the drawn ones (deckcrew.js poseSegs through CREW3D.poseLines): the poses that stand upright and still,
@@ -101,11 +96,11 @@ async def frames(pg, t, n=4, timeout=240000):
     await pg.wait_for_function("([n0, n]) => LEMMER.fr >= n0 + n", arg=[n0, n], timeout=timeout)
 
 
-async def live(pg, t, n, roll, on, R):
+async def live(pg, t, n, roll, R):
     """What drawWorker drew over n frames of the game as it runs (the walk, the events), summed into R."""
-    await pg.evaluate("([roll, on]) => { SJOBEIN.test = roll == null ? null : {roll, pitch:0}; LEMMER.on = on; LEMMER.log = []; }", [roll, on])
+    await pg.evaluate("(roll) => { SJOBEIN.test = roll == null ? null : {roll, pitch:0}; LEMMER.log = []; }", roll)
     await frames(pg, t, n)
-    R.update(await pg.evaluate("(R) => { const L = LEMMER.log; LEMMER.log = null; LEMMER.on = /folk2/.test(location.hash) && !/ik0/.test(location.hash); SJOBEIN.test = null; return (%s)(L, R); }" % AGG, R))
+    R.update(await pg.evaluate("(R) => { const L = LEMMER.log; LEMMER.log = null; SJOBEIN.test = null; return (%s)(L, R); }" % AGG, R))
 
 
 def merge(A, B):
@@ -119,10 +114,10 @@ def merge(A, B):
     return A
 
 
-async def sweep(pg, nph, on):
+async def sweep(pg, nph):
     """Every pose through its beat on the places the people stand at now, level and at 8° either way."""
     R = {}
-    for roll in (0, 8 * DEG, -8 * DEG): merge(R, await pg.evaluate(SWEEP, [TASKS, nph, roll, on]))
+    for roll in (0, 8 * DEG, -8 * DEG): merge(R, await pg.evaluate(SWEEP, [TASKS, nph, roll]))
     return R
 
 
@@ -134,14 +129,14 @@ async def gather(pg, t, nph, scenes):
         try:
             await pg.evaluate(SET, [t, scene, 1, -0.75, 0.6, 9]); await frames(pg, t, 2)
             for roll in ((None, 8 * DEG) if scene == 'arbeid' else (8 * DEG,)):
-                if nfr: L = {}; await live(pg, t, nfr, roll, not OFF, L); merge(LV, json.loads(json.dumps(L))); merge(R, L)
+                if nfr: L = {}; await live(pg, t, nfr, roll, L); merge(LV, json.loads(json.dumps(L))); merge(R, L)
         except Exception as e:
             check(False, 'scenen %s på %s ble tegnet' % (scene, t), str(e)[:200]); continue
         print('  ', t, scene, sorted(LV.keys()), flush=True)
     try: await pg.wait_for_function("CREW3D.agents().filter(a => a.mode === 'at').length >= 3", timeout=240000)
     except Exception: pass
     await pg.evaluate("LEMMER.log = []"); await frames(pg, t, 1)   # (a frame with the log on leaves LEMMER.redraw)
-    merge(R, await sweep(pg, nph, not OFF))
+    merge(R, await sweep(pg, nph))
     return R, LV
 
 
@@ -152,27 +147,17 @@ def spread(R, nm, L):
 async def checks(pg):
     boats = await pg.evaluate(BOATS); mid = boats[1]; print('båter:', boats, flush=True)
     await pg.set_viewport_size({'width': 240, 'height': 150})   # (a tiny window: SwiftShader takes 25 s a frame at 640×400, and the checks read numbers)
-    # (and the page without the mark, opened first in main: the game as it is played)
-    on = [await pg.evaluate("LEMMER.on"), PLAIN.get('on')]
-    check(on == [not OFF, False], 'løseren er på bak #folk2 og av uten merket (og av med #ik0)', on)
     std = await pg.evaluate("limbLen(null)"); reach = (std['ua'] + std['fa']) * await pg.evaluate("LEMMER.REACH"); names = {'ua': 'overarm', 'fa': 'underarm', 'th': 'lår', 'sn': 'legg'}
     full = [('arbeid', 4), ('garn', 3), ('juksa', 3), ('egning', 2), ('boting', 2), ('pause', 2)]
-    # ---- after: the scenes as they run and every pose through its beat
+    # ---- the scenes as they run and every pose through its beat
     A, LV = await gather(pg, mid, 40, full)
-    # ---- before: the same poses on the same places with the solver off (the limbs stretched between the points, as #ik0)
-    B = await sweep(pg, 40, False)
-    for nm in ('ua', 'fa', 'th', 'sn'):
-        w, lo, hi = spread(B, nm, std[nm]); check(w > 0.01, 'før (løseren av, som #ik0): %s er fra %.3f til %.3f m i de samme stillingene (lengden er %.3f)' % (names[nm], lo, hi, std[nm]))
-    asked = {k: round(r['ask'], 3) for k, r in B.items() if r['ask'] > reach + 1e-3}
-    print('før: %d av %d stillinger ber om lengre arm enn figuren har (%.3f m fra skulder til håndledd):' % (len(asked), len(B), reach), json.dumps(dict(sorted(asked.items(), key=lambda q: -q[1])), ensure_ascii=False), flush=True)
-    inB = {k: r['inT'] for k, r in B.items() if r['inT']}
-    print('før: albuen inne i overkroppen i', json.dumps(inB, ensure_ascii=False), flush=True)
-    if OFF:
-        A = B
-    else:
-        # (the other two boats, fewer beats: the places and the rails are other ones)
-        for t in (boats[0], boats[2]):
-            A2, L2 = await gather(pg, t, 12, [('arbeid', 2), ('pause', 2)]); merge(A, A2); merge(LV, L2)
+    # ---- the check seen red: one elbow of everybody's put 2 cm aside in what was drawn
+    B = await pg.evaluate("""(() => { SJOBEIN.test = {roll:0, pitch:0, T:100, task:'haul'}; LEMMER.log = []; LEMMER.redraw(); const L = LEMMER.log; LEMMER.log = null; SJOBEIN.test = null;
+      for (const g of L){ const u = [g.wr[0][0] - g.sh[0][0], g.wr[0][1] - g.sh[0][1], g.wr[0][2] - g.sh[0][2]], l = Math.hypot(...u) || 1; for (let a = 0; a < 3; a++) g.el[0][a] += u[a] / l * 0.02; } return (%s)(L, {}); })()""" % AGG)
+    for nm in ('ua', 'fa'): w, lo, hi = spread(B, nm, std[nm]); check(w > 0.01, 'målingen er rød når den skal: med albuen flyttet 2 cm er %s %.3f til %.3f m (lengden er %.3f)' % (names[nm], lo, hi, std[nm]))
+    # (the other two boats, fewer beats: the places and the rails are other ones)
+    for t in (boats[0], boats[2]):
+        A2, L2 = await gather(pg, t, 12, [('arbeid', 2), ('pause', 2)]); merge(A, A2); merge(LV, L2)
     gl = [r['gl'] for r in A.values() if r['gl'][1] > 0]
     print('fra håndleddet til der hånda holder (grepene): %.3f–%.3f m' % (min(g[0] for g in gl), max(g[1] for g in gl)), flush=True)
     nfig = sum(r['n'] for r in A.values())
@@ -199,8 +184,7 @@ async def checks(pg):
     # 4. the elbows and the knees
     inT = {k: r['inT'] for k, r in A.items() if r['inT']}; check(not inT, 'ingen albue er inne i overkroppen', inT if inT else '')
     kf = min(r['kf'] for r in A.values()); check(kf > 0, 'kneet er alltid foran linja fra hofta til ankelen (minst %.1f cm)' % (kf * 100), {k: round(r['kf'] * 100, 1) for k, r in A.items() if r['kf'] <= 0})
-    if OFF: return
-    # 5. the time: the people on deck drawn 150 times at one beat, the solver off and on
+    # 5. the time: the people on deck drawn 150 times at one beat
     await pg.evaluate(SET, [mid, 'arbeid', 1, -0.75, 0.6, 9]); await frames(pg, mid, 2)
     try: await pg.wait_for_function("CREW3D.agents().filter(a => a.mode === 'at').length >= 3", timeout=240000)
     except Exception: pass
@@ -212,17 +196,18 @@ async def checks(pg):
     # (the guard has the same solver and lengths, but not each grip's own point, the back's bend at the work or the life jacket's shoulders:
     # those are the centimetres between them, until the pose is read from the drawing itself, FB1)
     check(len(G) >= 8 and we < 0.22 and wk < 0.02, 'klippevakten regner med samme løser som tegningen (%d stillinger; kneet innen %.1f cm, albuen innen %.1f cm: vakten kjenner ikke grepene og ryggbøyen)' % (len(G), wk * 100, we * 100), {k: [round(g['el'] * 100, 1), round(g['kn'] * 100, 1)] for k, g in G.items()})
-    tm = await pg.evaluate("""(() => { const out = {}, n = CREW3D.visible().length; LEMMER.log = null; SJOBEIN.test = {roll:0.1, pitch:0, T:100.3};
-      for (let go = 0; go < 3; go++) for (const on of [false, true]){ LEMMER.on = on; for (let i = 0; i < 20; i++) LEMMER.redraw(); const t0 = performance.now(); for (let i = 0; i < 150; i++) LEMMER.redraw(); const ms = (performance.now() - t0) / 150 / n; out[on] = Math.min(out[on] || 9, ms); }
-      LEMMER.on = /folk2/.test(location.hash) && !/ik0/.test(location.hash); SJOBEIN.test = null; return {av:out[false], paa:out[true], n}; })()""")
-    check(tm['paa'] < tm['av'] * 1.25 + 0.02, 'tida per figur i drawDeckCrew (%d om bord, beste av tre): %.3f ms med løseren av, %.3f ms med den på' % (tm['n'], tm['av'], tm['paa']))
+    tm = await pg.evaluate("""(() => { let best = 9; const n = CREW3D.visible().length; LEMMER.log = null; SJOBEIN.test = {roll:0.1, pitch:0, T:100.3};
+      for (let go = 0; go < 3; go++){ for (let i = 0; i < 20; i++) LEMMER.redraw(); const t0 = performance.now(); for (let i = 0; i < 150; i++) LEMMER.redraw(); best = Math.min(best, (performance.now() - t0) / 150 / n); }
+      SJOBEIN.test = null; return {ms:best, n}; })()""")
+    check(tm['ms'] < 1, 'tida per figur i drawDeckCrew (%d om bord, beste av tre): %.3f ms' % (tm['n'], tm['ms']))
+
 
 
 SCENES = [('linetrekk', 'arbeid', 15), ('garntrekk', 'garn', 15), ('juksa', 'juksa', 15), ('egning', 'egning', 9), ('boting', 'boting', 9), ('pause', 'pause', 15)]
 
 
 async def shots(pg):
-    """The heaviest work close in, the solver off and on at the same beat, both formats."""
+    """The heaviest work close in at one beat, both formats."""
     os.makedirs(SHOTS, exist_ok=True)
     boats = await pg.evaluate(BOATS); t = boats[1]
     for vw, vh, fmt in [(1280, 800, 'liggende'), (800, 1280, 'staaende')]:
@@ -231,18 +216,17 @@ async def shots(pg):
             await pg.evaluate(SET, [t, scene, wind, -0.9, 0.32, 5.6 * (1.35 if fmt == 'staaende' else 1)]); await frames(pg, t, 3)
             try: await pg.wait_for_function("CREW3D.agents().filter(a => a.mode === 'at').length >= 3", timeout=240000)
             except Exception: pass
-            for tag, on in (('av', False), ('paa', True)):
-                await pg.evaluate("(on) => { LEMMER.on = on; SJOBEIN.test = {T:103.1}; }", on); await frames(pg, t, 2)
-                await pg.screenshot(path=os.path.join(SHOTS, f'{name}_{tag}_{fmt}.jpg'), type='jpeg', quality=70)
-                print(name, tag, fmt, json.dumps(await pg.evaluate("CREW3D.agents().map(a => a.mode + ':' + a.task)")), flush=True)
-            await pg.evaluate("LEMMER.on = /folk2/.test(location.hash) && !/ik0/.test(location.hash); SJOBEIN.test = null")
+            await pg.evaluate("SJOBEIN.test = {T:103.1}"); await frames(pg, t, 2)
+            await pg.screenshot(path=os.path.join(SHOTS, f'{name}_{fmt}.jpg'), type='jpeg', quality=70)
+            print(name, fmt, json.dumps(await pg.evaluate("CREW3D.agents().map(a => a.mode + ':' + a.task)")), flush=True)
+            await pg.evaluate("SJOBEIN.test = null")
+
 
 
 async def main():
     args = sys.argv[1:]
     async with async_playwright() as p:
         br = await p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
-        p0 = await br.new_page(viewport={'width': 240, 'height': 150}); await boot(p0, GAME); PLAIN['on'] = await p0.evaluate("LEMMER.on"); await p0.close()
         pg = await br.new_page(viewport={'width': 1280, 'height': 800}); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
         await boot(pg, URL)

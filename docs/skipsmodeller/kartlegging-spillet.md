@@ -284,14 +284,14 @@ bilderunden. Den er vurdert fra sidebildet i Båthandelen. Oversiktsbildet ligge
 | `kyst15` | **God** (revidert 02.11.2026 etter pilotens arbeidsmåte, `kyst15-grunnlag.md`) | Skroget som én flate med kjølen, avrundet hekk med fender og leider, åpen halestasjon som ekte hull med haler, kar, bord, luke og leider, styrhus i full bredde med vindusbånd og konsoll, lovlige lanterner og fiskelys, seilet satt til sjøs og beslått i havn | M6 (spillets felt); bildene bak er ikke i repoet |
 | `snurrevad15` | **God** (ny 23.12.2026, `snurrevad15-grunnlag.md`) | Tautromlene med davitarmer på fordekket, formasten mellom dem, nettrommelen under galgen, fangstbingen med port til karet, sjufasettet styrhus | – |
 | `kyst21` | **God karakter, middels detalj** | Rundgatt, teakstyrhus, skorstein, master og bom i 70-tallsfarger | M12, M16, M6 |
-| `autoliner` (al45) | **Svak** | Riktige hovedmål og plassering av overbygg | M3, M4, M6, M8, M14 |
-| `snokrabbe` (krabbe50) | **Bygd på nytt i H3d1 07.11.2026** (`snokrabbe-grunnlag.md`) | Skroget som én flate, isbeltet, portalen, bordet, båndet, renna, stablene, kranen og luka som deler, styrhuset med vinduer rundt | M1, M3, M4, M14 og M21(2) rettet |
-| `bunntral` (tral60) | **Middels** | Hekkslipp, galge, A-ramme, nettrommel, tråldører og MOB-båt er på plass | M7, M9, M3, M6 |
-| `pelagisk` (not75) | **Svak** | Notbinge, trålrull og overbygg midtskips | **M2**, M3, M6, M8, M9 |
+| `autoliner` (al45) | **Bygget på nytt 24.12.2026** (`havflaaten-grunnlag.md`) | Lukket skrog med to rader koøyer, haleport og settesjakt, brønn med luke og kran | – |
+| `snokrabbe` (krabbe50) | **Bygget på nytt 24.12.2026** (`havflaaten-grunnlag.md`) | Huset forut, langt teinedekk med galleri, halestasjon med portal, bånd og renne | – |
+| `bunntral` (tral60) | **Bygget på nytt 24.12.2026** (`havflaaten-grunnlag.md`) | Vinsjer, nettrommel, luker, slipp og galge på linje, lukket hvalrygg | – |
+| `pelagisk` (not75) | **Bygget på nytt 24.12.2026** (`havflaaten-grunnlag.md`) | Trål til babord og ringnot til styrbord, delt hekkport, nedsenket notbinge | – |
 | `skiff` (skiff59) | **God** (revidert 31.10.2026 etter pilotens arbeidsmåte, `skiff-grunnlag.md`) | Linjene fra GA-en, skroget som én flate med speil, hakk og poder, ekte hull, tårnplate, konsoll med festet vindskjerm, ny påhengsmotor som felles beslag | D6 (90 hk-motoren kan nå lages med `F.outboard`, men vises ikke ennå). Ingen bilder: alt inni er antatt |
 
 **Samlet:** de åpne småbåtene og havsjarken holder et godt nivå. Sjarkene på 10–11 m og kystbåtene er
-gjenkjennelige, men flate. Havbåtene er langt under nivået i planlisten og i referansebildene (Sulebas,
+gjenkjennelige, men flate. Havbåtene var langt under nivået i planlisten og i referansebildene til de ble bygget på nytt 24.12.2026 (Sulebas,
 Trønderhav, Quantus).
 
 ---

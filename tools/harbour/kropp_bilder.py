@@ -1,11 +1,11 @@
-"""The check of the new people (FB5, steg 122): reads the file as the game will (kropp_glb.Reader), and
-  - compares the parts' names with src/data/worker.b64 (every old name must be there),
-  - counts the triangles of a dressed figure for every look of the catalogue (core/09i-look.js), old against new,
+"""The check of the people (FB5, steg 122): reads the file as the game will (kropp_glb.Reader), and
+  - counts the triangles of a dressed figure for every look of the catalogue (core/09i-look.js; a part a look names and the file has not
+    is a KeyError here, and red in tests/folk2shot.py),
   - poses three dressed figures in the standing pose and the five far poses and counts the triangles of different parts that cross,
   - renders the check pictures (tools/harbour/out/k2_*.png).
 
     python3.11 tools/harbour/kropp_bilder.py [fil] [tall]      (fil: out/folk2.glb unless given; tall: the numbers only, no pictures)"""
-import os, sys, math, json, struct, base64, itertools
+import os, sys, math, itertools
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(ROOT, 'tools', 'boats'))
 import numpy as np
@@ -76,34 +76,23 @@ def crossings(a, b):
     return np.array([int((~same & ~on).sum()), int(same.sum()), int(on.sum())])
 
 
-def check_names(R):
-    raw = base64.b64decode(open(os.path.join(ROOT, 'src', 'data', 'worker.b64')).read()); jl = struct.unpack_from('<I', raw, 12)[0]; Jo = json.loads(raw[20:20 + jl])
-    old = {n['name']: Jo['accessors'][Jo['meshes'][n['mesh']]['primitives'][0]['indices']]['count'] // 3 for n in Jo['nodes']}
-    miss = [n for n in old if n not in R.names]
-    print('NAVN: %d deler i worker.b64, %d i den nye fila, mangler: %s' % (len(old), len(R.names), miss or 'ingen'))
-    return old
-
-
-def check_tris(R, old):
+def check_tris(R):
     """every look of the catalogue (core/09i-look.js: body, jacket, hat, hair, beard, shoes), with and without the vest"""
     new = {n: v['tris'] for n, v in R.ex['parts'].items()}
     tops = [('torso', 'jacketF'), ('sweater', 'sweaterF'), ('oilskin', 'oilskinF'), ('parka', 'parkaF'), ('fleece', 'fleeceF')]
-    hats = [None, 'skippercap', 'beanie', 'hat_bobble', 'hat_bucket', 'hat_flat', 'hat_ball', 'hardhat']; hairs = [None] + [n for n in old if n.startswith('hair_')]
-    beards = [None] + [n for n in old if n.startswith('b_')]; shoes = ['boot', 'shoe', 'sneaker']; worst = None; rows = []
+    hats = [None, 'skippercap', 'beanie', 'hat_bobble', 'hat_bucket', 'hat_flat', 'hat_ball', 'hardhat']; hairs = [None] + [n for n in new if n.startswith('hair_')]
+    beards = [None] + [n for n in new if n.startswith('b_')]; shoes = ['boot', 'shoe', 'sneaker']; rows = []
     for f in (False, True):
         for tm, tf in tops:
             for hat, hair, beard, shoe, vest in itertools.product(hats, hairs, beards if not f else [None], shoes, (False, True)):
                 top = tf if f else tm; F = 'F' if f else ''
-                o = old[top] + old['head'] + 2 * (old['uarm'] + old['farm'] + old['thigh'] + old['shin'] + old[shoe]) + old['hR_relax'] + old['hL_relax']
                 n = new[top] + new['head' + F] + new['uarm' + F] + new['farm' + F] + new['thigh' + F] + new['shin' + F] + new[shoe + F] + (new['hRF'] + new['hLF'] if f else new['hR_relax'] + new['hL_relax'])
                 for x in (hat, hair, beard):
-                    if x: o += old[x]; n += new[x]
-                if vest: v = R.ex['vest'][top]; o += old[v]; n += new[v]
-                rows.append((n - o, o, n, top, hat, hair, beard, shoe, vest))
-    rows.sort(key=lambda r: -r[0]); d = np.array([r[0] for r in rows]); o = np.array([r[1] for r in rows]); n = np.array([r[2] for r in rows])
-    print('TREKANTER, påkledd figur nært, alle %d utseender i katalogen: i dag %d–%d (median %d), ny %d–%d (median %d)' % (len(rows), o.min(), o.max(), np.median(o), n.min(), n.max(), np.median(n)))
-    print('  størst økning: %+d (%s); flest over i dag: %d av %d utseender' % (rows[0][0], rows[0][3:], int((d > 0).sum()), len(rows)))
-    return int((d > 0).sum())
+                    if x: n += new[x]
+                if vest: n += new[R.ex['vest'][top]]
+                rows.append((n, top, hat, hair, beard, shoe, vest))
+    rows.sort(key=lambda r: -r[0]); n = np.array([r[0] for r in rows])
+    print('TREKANTER, påkledd figur nært, alle %d utseender i katalogen: %d–%d (median %d); flest: %s' % (len(rows), n.min(), n.max(), np.median(n), rows[0][1:]))
 
 
 def check_stretch(R):
@@ -269,6 +258,6 @@ def pictures(R):
 
 if __name__ == '__main__':
     args = [a for a in sys.argv[1:] if a != 'tall']; path = args[0] if args else os.path.join(OUT, 'folk2.glb')
-    R = GLB.Reader(path); print('FIL: %s, %.2f MB (worker.b64: %.2f MB)' % (os.path.relpath(path, ROOT), R.size / 1e6, len(base64.b64decode(open(os.path.join(ROOT, 'src', 'data', 'worker.b64')).read())) / 1e6))
-    old = check_names(R); check_tris(R, old); check_stretch(R); check_grips(R); check_cross(R)
+    R = GLB.Reader(path); print('FIL: %s, %.2f MB' % (os.path.relpath(path, ROOT), R.size / 1e6))
+    check_tris(R); check_stretch(R); check_grips(R); check_cross(R)
     if 'tall' not in sys.argv: pictures(R)

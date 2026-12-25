@@ -48,8 +48,8 @@ GAME = GAME_TUT + ',vis1#notut'
 # which is most of the time a test takes with SwiftShader
 if os.environ.get('KYST_LITE') == '1':
     GAME = GAME_TUT + ',vis1#notut,no3d'
-# KYST_MERKE=folk2 (steg 125): one more flag in the address of every test that opens GAME, so a test written without the new
-# people can be run with them (crewclip, workshot); several with a comma
+# KYST_MERKE=<flag>: one more flag in the address of every test that opens GAME (KYST_MERKE=folk2bad: the people bent on the processor,
+# as on a device whose driver does not link their program); several with a comma
 if os.environ.get('KYST_MERKE'):
     GAME = GAME + ',' + os.environ['KYST_MERKE']
 # GAME3D_MIN (15.11.2026, testeffektiviseringen): the game as GAME, but without the parts of the 3D scene a test of logic does not look
@@ -202,6 +202,16 @@ def _gl_launch():
 if GL:
     try: _gl_launch()
     except ImportError: pass
+
+
+# The ocean fleet's five types (VESSELS cls 'hav'): their models are fetched when asked for (npc:false, ui/11-boot.js askOnly; 24.12.2026)
+HAV = ('snokrabbe', 'autoliner', 'bunntral', 'pelagisk', 'ringnot38')
+
+
+async def models(pg, *types):
+    """Ask for these boats' own models and wait till they are in: a test that puts a boat of such a type in the game itself, and reads her
+    model or her deck at once, would else see the stand-in the page has until her model comes."""
+    await pg.evaluate("ts => Promise.all(ts.map(t => glbWant(t)))", list(types))
 
 
 async def boot(pg, url=None):

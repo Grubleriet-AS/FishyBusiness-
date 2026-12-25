@@ -10,7 +10,7 @@ import asyncio, json, time
 from playwright.async_api import async_playwright
 from _env import *
 
-AUTO = BASE + 'index.html' + ('#seed=' + SEED if SEED != '0' else '') + '#notut,ro0'   # (no #qfix: the level is auto's)
+AUTO = BASE + 'index.html' + ('#seed=' + SEED if SEED != '0' else '') + '#notut,ro0,bw0'   # (no #qfix: the level is auto's; bw0: no Christmas calendar over the start, tests/_env.py)
 
 
 def check(c, what, extra=''): print(('OK  ' if c else 'FEIL') + ' ' + what + (('  ' + json.dumps(extra, ensure_ascii=False)) if extra != '' else ''))
@@ -49,7 +49,11 @@ async def main():
         r = await pg.evaluate(RUN, [PIX, 300, 2, None])
         check(r['lvl'] == 0 and r['seen'] == [2, 1, 0] and r['ses'] == [1, 2] and r['hit'] == {'1': 1, '2': 1}, 'Pixel-like (High 36, Mid 35, Low 60): down to Low, stays there 5 min; High and Mid struck for the session, one strike stored', r)
         check('Lav' in r['told'] and 'Innstillinger → Grafikk' in r['told'], 'the player is told: the level and where to choose another', r['told'])
-        await pg.click('#toast .tst-btn'); await pg.wait_for_timeout(600)
+        # (pressed at once where it is: the toast stands 10 s, and pg.click's own waiting took longer than that in SwiftShader, #879)
+        t = await pg.evaluate("""() => { const b = document.querySelector('#toast.on .tst-btn'); if (!b) return null; const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; return {x, y, top: document.elementFromPoint(x, y) === b}; }""")
+        check(t and t['top'], 'the toast has its button, and nothing lies over it', t)
+        if t: await pg.mouse.click(t['x'], t['y'])
+        await pg.wait_for_timeout(600)
         o = await pg.evaluate("() => ({open: PHONE.isOpen(), app: PHONE.app, tab: PHONE.tab('innst'), q: !!document.querySelector('#phone [data-pa=\"q3d\"]')})")
         check(o['open'] and o['app'] == 'innst' and o['tab'] == 'grafikk' and o['q'], 'the toast\'s button opens the phone on Innstillinger, Grafikk, with the level to choose', o)
         await pg.evaluate("() => PHONE.show(false)")

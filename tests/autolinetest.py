@@ -75,7 +75,7 @@ async def main():
         br = await p.chromium.launch(args=['--disable-gpu-compositing'])
         pg = await br.new_page(viewport={'width':1280, 'height':800})
         errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-        await boot(pg)
+        await boot(pg); await models(pg, 'autoliner')
         c = await pg.evaluate(CAL)
         print(ok(c['grounds'] >= 30 and 170 <= c['per1000'] <= 230), 'fangsten på %d felt: %.1f kg per 1000 krok (sedlene for line 28+: om lag 200)' % (c['grounds'], c['per1000']))
         want = {'torsk':36, 'hyse':21, 'brosme':21, 'lange':16, 'blakveite':5}
