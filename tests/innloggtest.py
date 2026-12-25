@@ -122,8 +122,10 @@ async def old_game(br):
     check(errs == [], '10f. no page errors', errs)
     await ctx.close()
 
-async def startup_access(br, raw):
-    """A refused claim must neither strand a player nor let an unverified account through."""
+async def startup_access(br, raw, theirs):
+    """A refused claim must neither strand a player nor let an unverified account through. The account's game may be read beside the map
+    from 25.12.2026 (ui/10f-cloud.js cloudWarm), so save_get before the claim is allowed: after a refused one nothing more is read, and
+    the game that was read (theirs: 777 777 kroner, another revision) is not in use, not on the device and not sent back."""
     for case in ('closed', 'lost', '401', 'get401', 'other400', 'unknown', 'ban401', 'ban503'):
         ctx = await br.new_context(viewport={'width': 390, 'height': 844})
         pg = await ctx.new_page()
@@ -143,7 +145,10 @@ async def startup_access(br, raw):
                     reply = {'ok': True, 'banned': case == 'closed', 'why':'admin', 'note':'Kontroll 847'}
                     if case == 'unknown': reply = {'ok':True, 'banned':'false'}
                     if case in ('ban401','ban503'): status, reply = int(case[3:]), None
-                if fn == 'save_get': status = 401
+                if fn == 'save_get':
+                    if case in ('closed', 'other400', 'unknown', 'ban503'):
+                        reply = {'data': theirs, 'rev': 3, 'saved_at': iso(), 'updated_at': iso(), 'game_t': 1, 'summary': {'cash': 777777}, 'device': 'annen', 'device_name': 'iPhone'}
+                    else: status = 401
                 if fn == 'fb_send2': reply = 847
                 await route.fulfill(status=status, json=reply)
             await pg.route('https://sb.test/**', server)
@@ -153,6 +158,9 @@ async def startup_access(br, raw):
             await pg.goto(GAME)
             # Wait for the final decision even when AuthKit briefly shows the in-game card.
             await pg.wait_for_selector('#banFb, #cgTransferRetry, #cgRetry, #obGo', timeout=90000)
+            # nothing read after the first refused claim, and nothing of the account's game here
+            def refused(): return 'save_claim' in calls and 'save_get' not in calls[calls.index('save_claim'):]
+            unused = lambda: pg.evaluate("raw => !(saveRaw() || '').includes('777777') && (typeof S === 'undefined' || !S || S.cash !== 777777) && TAB.rv !== 3 && (SIMREADY || saveRaw() === raw)", raw)
             if case == 'closed':
                 shown = await pg.is_visible('#banFb')
                 if shown:
@@ -171,13 +179,13 @@ async def startup_access(br, raw):
                         await pg.click('[data-pa="fbSend"]')
                     await pg.wait_for_selector('.fb-ok')
                     await pg.evaluate('async()=>{save(); await cloudSaveSoon(false,true); await cloudBeat(true)}')
-                check(shown and 'fb_send2' in calls and 'save_get' not in calls and
+                check(shown and 'fb_send2' in calls and refused() and await unused() and
                       await pg.evaluate('CLOUD.banned && S.cash===101000'), 'closed account can appeal with its local game intact', calls[:12])
             elif case == 'ban503':
-                check(await pg.is_visible('#cgRetry') and 'save_get' not in calls and
-                      await pg.evaluate('!CLOUD.banned && !CLOUD.ready && !SIMREADY'), 'ban check unavailable blocks startup')
+                check(await pg.is_visible('#cgRetry') and refused() and await unused() and
+                      await pg.evaluate('!CLOUD.banned && !CLOUD.ready && !SIMREADY'), 'ban check unavailable blocks startup', calls[:10])
             elif case in ('other400','unknown'):
-                check(await pg.is_visible('#cgTransferRetry') and 'save_get' not in calls and
+                check(await pg.is_visible('#cgTransferRetry') and refused() and await unused() and
                       await pg.evaluate('!CLOUD.banned && !CLOUD.ready && !SIMREADY'),
                       'unconfirmed ban never releases the gate: '+case, calls[:10])
             else:
@@ -218,6 +226,7 @@ async def main():
         r1 = await pg.evaluate(PLAYED, 101000)
         check(DB['row'] and (DB['row']['summary'] or {}).get('cash') == 101000 and 'Lagret på kontoen kl.' in r1['text'], '1. signed in, the save reaches the account', {'r1': r1})
         startup_raw = await pg.evaluate('saveRaw()')
+        startup_theirs = await pg.evaluate("raw => rawCode(JSON.stringify({...JSON.parse(raw), cash:777777}))", startup_raw)
         # 2. WorkOS turns the refresh down
         n0 = len(DB['calls'])
         await pg.evaluate("() => { __AK.lost = true; if (__AK.fail) __AK.fail({signIn:() => {}}); }")
@@ -359,7 +368,7 @@ async def main():
         check(pause['cleared'] and not pause['fresh'] and not pause['early'] and pause['online'],
               '9b. success resets the clock, reconnecting only resumes it', pause)
         await ctx.close()
-        await startup_access(br, startup_raw)
+        await startup_access(br, startup_raw, startup_theirs)
         await old_game(br)
         await br.close()
     print('FEIL: ' + ', '.join(FAIL) if FAIL else 'alt OK')
