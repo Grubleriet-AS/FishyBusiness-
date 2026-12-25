@@ -1076,7 +1076,9 @@ function crewSim(src){
       if (!g){ a.mode = 'in'; continue; }
       // inside, and now wanted on deck: out through the door
       // (or out on the other side of the house, after the way through it: a.thru)
-      if (a.mode === 'in' || a.mode === 'helm'){ if (g.inside && (a.cell === g.k || a.thru === -1)){ a.thru = null; a.cell = g.k; a.task = g.task; a.mode = g.inside; continue; }
+      // (inside already at the door the way through the house goes in by: its errand runs from now, as on arriving by walking; else
+      // one who went in from that door stayed in the doorway for good, 25.12.2026, tests/dorut.py)
+      if (a.mode === 'in' || a.mode === 'helm'){ if (g.inside && (a.cell === g.k || a.thru === -1)){ a.thru = null; a.cell = g.k; a.task = g.task; a.mode = g.inside; if (g === a.sub && !a.sub.done) a.sub.done = t + (a.sub.hold || 2); continue; }
         const th = a.thru != null && a.thru >= 0 && M.ok(a.thru) && deckComp(M)[a.thru] === deckComp(M)[g.k] ? a.thru : -1; a.thru = null;
         const d = th >= 0 ? th : ST.PT.door ? ST.PT.door.k : g.k, p = M.ok(d) ? M.at(d) : ST.M0.at(d); a.x = p[0]; a.y = p[1]; a.z = p[2]; a.cell = d; a.mode = 'at'; a.path = null;
         if (ST.PT.door && d === ST.PT.door.k && d !== g.k){ const q = M.ok(g.k) ? M.at(g.k) : p; a.h = Math.atan2(q[0] - p[0], -(q[2] - p[2])); a.out = t + 0.45; a.task = null; a.blend = 1; continue; } }
