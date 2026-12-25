@@ -48,6 +48,12 @@ function letterMark(k){
   try { if (typeof S === 'undefined' || !S || S.intro) return; const T = S.tutT = Object.assign({}, S.tutT || {}); if (T[k]) return; T[k] = Date.now(); if (typeof save === 'function') save(); }
   catch (e){ console.error(e); }
 }
+// «Har du spilt før? Logg inn», for a guest: on the letter and on the choice of place (08c-start.js). Large and clear (#831: a player with
+// an account did not find it on a wide screen, where the envelope is in the middle)
+function guestLoginBtn(id, css){
+  if (typeof isGuest !== 'function' || !isGuest()) return '';
+  return '<button class="lt-login" id="' + id + '" type="button" style="min-height:48px;padding:10px 20px;font-size:16px;color:#f3e6c8;background:rgba(18,14,9,.85);border-color:rgba(242,214,160,.8);' + (css || '') + '">' + (S.lang === 'en' ? 'Played before? Sign in' : 'Har du spilt før? Logg inn') + '</button>';
+}
 function showLetter(done){
   letterMark('lt');
   const en = S.lang === 'en', T = o => en ? o.en : o.no, slow = !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches), D = ms => slow ? ms : ms * 0.3;
@@ -67,7 +73,7 @@ function showLetter(done){
       '</div>' +
     '</div>' +
     '<div class="lt-hint" id="ltHint">' + T(LETTER.tap) + '</div><button class="lt-go" id="ltGo" type="button" hidden>' + T(LETTER.go) + '</button>' +
-    (typeof isGuest === 'function' && isGuest() ? '<button class="lt-login" id="ltLogin" type="button">' + (en ? 'Played before? Sign in' : 'Har du spilt før? Logg inn') + '</button>' : '');
+    guestLoginBtn('ltLogin');
   document.body.appendChild(sc);
   { const lg = sc.querySelector('#ltLogin'); if (lg) lg.onclick = () => guestLogin('letter'); }
   // the game under the scene is hidden while it is up, so the device draws only the letter (the chart and the panels cost frames)
