@@ -7,7 +7,7 @@ export const scripts = ['js/vessel3d.js'];
 export const data = true;
 
 export default function (t){
-  const K = t.K, {VESSELS, lsaOf, reqOf, reqFill, callOf, REGM, glbModel, glbPart, glbHas, glbLoad, lanterns, KITADD, vestKit, lookKit, lookDefault, wkKitOf, wkPart} = K;
+  const K = t.K, {VESSELS, lsaOf, reqOf, reqFill, callOf, REGM, glbModel, glbPart, glbHas, glbLoad, lanterns, KITADD, vestKit, lookKit, lookDefault, wkKitOf, figPart} = K;
   const S = K.newState(); K.set('S', S);
 
   // ---- the life-saving gear ----
@@ -111,13 +111,13 @@ export default function (t){
     t.ok(low <= -0.3 && (top > 0.5 || lad.every(q => q.ext)), `${k}: leideren akter når ${(-low).toFixed(2)} m under vannlinja (§ 63: minst 0,30), med håndrekke ${lad.every(q => q.ext) ? 'i modellen' : 'til ' + top.toFixed(2) + ' m'}`);
   }
 
-  // ---- the life jacket on the people (Ø11.4's parts in worker.b64) ----
+  // ---- the life jacket on the people (Ø11.4's parts in the people's model) ----
   if (glbHas('worker')){
     const X = glbLoad('worker').ex || {}, tops = ['jacket', 'sweater', 'oilskin', 'parka', 'fleece'], miss = [];
     for (const b of ['m', 'f']) for (const tp of tops){ const l = Object.assign(lookDefault(), {b, tp, ht:'none', hs:'long'}), V = wkKitOf(Object.assign({}, l, {v:1})), N = lookKit(l);
-      if (!V.vest || !wkPart(V.vest, V) || V.key === N.key || V.hairP !== 'hair_bun') miss.push(b + ':' + tp + ':' + V.vest + ':' + V.hairP); }
+      if (!V.vest || !figPart(V.vest, V, b) || V.key === N.key || V.hairP !== 'hair_bun') miss.push(b + ':' + tp + ':' + V.vest + ':' + V.hairP); }
     t.ok(!miss.length && X.vest && X.vestHair, 'vesten finnes til hver jakke på begge kroppene, langt hår settes opp i knute under den, og utseendet med vest er et eget sett', miss);
     const sw = wkKitOf(Object.assign(lookDefault(), {hs:'pony', ht:'bucket', v:1}));
     t.ok(sw.hairP === 'hair_mid_h', 'under sydvest blir knuten midlang som før', sw.hairP);
-  } else t.ok(false, 'worker.b64 mangler');
+  } else t.ok(false, 'modellen av folkene mangler');
 }

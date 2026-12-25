@@ -1,6 +1,6 @@
-"""The new people built in Blender (FB5, steg 122, 13.11.2026): the body of kropp.py as one mesh per sex, its forms, and every part of
-today's src/data/worker.b64 again under the same name on the new body (kropp_plagg.py), written to src/data/folk2.b64. The game does
-not read the file yet (FB6 does): src/data/worker.b64 and src/js are untouched.
+"""The people built in Blender (FB5, steg 122, 13.11.2026): the body of kropp.py as one mesh per sex, its forms, and every part a look can
+name on that body (kropp_plagg.py, kropp_hode.py), written to src/data/folk2.b64. Since 25.12.2026 it is the only model of the people the
+game has (in the page as glb-worker, src/index.html); the old one in loose parts, worker.b64, and what built it are deleted.
 
     python3.11 -m pip install bpy==4.5.4 scikit-image scipy
     python3.11 tools/harbour/kropp_bygg.py            -> src/data/folk2.b64 (and out/folk2.glb)

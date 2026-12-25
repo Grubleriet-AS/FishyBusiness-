@@ -355,7 +355,7 @@
   function personMesh(kind, look, key){
     if (PV[key]) return PV[key];
     const ks = Object.keys(PV); if (ks.length > 160){ for (const q of ks){ const m = PV[q]; gl.deleteBuffer(m.pb); gl.deleteBuffer(m.nb); gl.deleteBuffer(m.cb); delete PV[q]; } }
-    const b = VB(); b.lod = 0.6; personVB(b, 0, 0, 0, false, kind === 'skip' ? [[-0.16, 1.08, -0.42], [0.16, 1.08, -0.42]] : null, null, look);
+    const b = VB(); b.lod = 0.6; figBake(b, 0, 0, 0, false, kind === 'skip' ? [[-0.16, 1.08, -0.42], [0.16, 1.08, -0.42]] : null, look);
     return PV[key] = {pb:buf(asF32(b.p)), nb:buf(asF32(b.n)), cb:buf(asF32(b.c)), n:b.p.length / 3};
   }
   const ownPerson = (kind, i) => { const l = seaLook(kind === 'crew' ? lookCrew(i) : lookLead(), kind === 'skip'); if (!l) return null; const key = 'o|' + kind + '|' + lookSig(l); return PV[key] || personMesh(kind, l, key); };
@@ -366,6 +366,6 @@
     const h = lookHash(String(n.id)) % 12, key = 'n' + J + '|' + kind + '|' + h; return PV[key] || personMesh(kind, julaHatt(lookFromSeed('npc' + kind + h, kind === 'crew' && h % 5 === 0 ? 'f' : 'm', 24 + (h * 5) % 40, 'sea')), key);
   };
   function people(){
-    if (PERS) return PERS; const mk = (hands, suit, kit) => { const b = VB(); b.lod = 0.6; personVB(b, 0, 0, 0, false, hands, suit, kit); return {pb:buf(asF32(b.p)), nb:buf(asF32(b.n)), cb:buf(asF32(b.c)), n:b.p.length / 3}; };
-    return PERS = {skip:mk([[-0.16, 1.08, -0.42], [0.16, 1.08, -0.42]], [0.93, 0.4, 0.1, 0.3], 'skipper'), skipDeck:mk(null, [0.93, 0.4, 0.1, 0.3], 'skipper'), crew:mk(null, [0.95, 0.75, 0.15, 0.3], 'crew')};
+    if (PERS) return PERS; const mk = (hands, kit) => { const b = VB(); b.lod = 0.6; figBake(b, 0, 0, 0, false, hands, kit); return {pb:buf(asF32(b.p)), nb:buf(asF32(b.n)), cb:buf(asF32(b.c)), n:b.p.length / 3}; };
+    return PERS = {skip:mk([[-0.16, 1.08, -0.42], [0.16, 1.08, -0.42]], 'skipper'), skipDeck:mk(null, 'skipper'), crew:mk(null, 'crew')};
   }

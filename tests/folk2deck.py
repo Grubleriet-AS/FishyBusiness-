@@ -1,12 +1,13 @@
-"""The new people on deck (Folk 2, FB7, steg 125): with #folk2 in the address drawWorker draws the look's skinned figure, posed from
+"""The people on deck (Folk 2, FB7, steg 125): drawWorker draws the look's skinned figure, posed from
 the joints the solver finds (figpose.js figFromJoints), in one draw call (two with the small palette, #folk2pal=37). Checked on the
 middle one of the coast's boats hauling line and nets: the figures and their draw calls counted, the hands against what they hold in
 haul, gutw, pick and pack (told, not a gate, from the sixth session: the moments are chance, and the gate is tests/folk2maal.py), the limbs' lengths against the skeleton's for the body drawn, and the time of a figure drawn for real
-(the driver made to finish) with and without the mark, on the same place, clock and seed. Without the mark nothing skinned is drawn.
+(the driver made to finish), on the same place, clock and seed, with the program and on a device whose driver does not link it
+(#folk2bad: the same figures bent on the processor, 12-skiff.js figBend, so many a frame as FIGCP.MS milliseconds hold).
 
   python3 tests/folk2deck.py            the checks (prints OK or FEIL)
-  python3 tests/folk2deck.py bilder     the pictures to docs/okter/2026-11-13-125/: the deck at work close in, without and with the
-                                        mark, both formats (linetrekk, garntrekk, pause)
+  python3 tests/folk2deck.py bilder     the pictures to docs/okter/2026-11-13-125/: the deck at work close in, bent on the processor
+                                        («prosessor») and in the program («skjermkort»), both formats (linetrekk, garntrekk, pause)
 """
 from _env import boot, GAME
 from lemmer import SET, BOATS, AGG, frames, check
@@ -33,7 +34,7 @@ async def at_work(pg, t, scene, n=3):
 
 
 async def measure(pg, t, mark):
-    """One page: the count and the time on the line haul, and (with the mark) the hands and the lengths as the game runs."""
+    """One page: the count and the time on the line haul, and (mark) the hands and the lengths as the game runs."""
     out = {}
     await at_work(pg, t, 'arbeid')
     await pg.evaluate("SJOBEIN.test = {T:103.1}; G3._debug.figStat(true); LEMMER.log = []"); n0 = await pg.evaluate("LEMMER.fr"); await frames(pg, t, 3)
@@ -57,15 +58,15 @@ async def measure(pg, t, mark):
 
 
 async def checks(br):
-    pg, e0 = await page(br, GAME); boats = await pg.evaluate(BOATS); t = boats[1]
+    pg, e0 = await page(br, GAME + ',folk2bad'); boats = await pg.evaluate(BOATS); t = boats[1]
     A = await measure(pg, t, False); await pg.close()
-    check(not A['stat']['prog'] and A['stat']['figs'] == 0, 'uten #folk2 finnes ikke skinnprogrammet, og ingen skinnet figur tegnes', A['stat'])
-    pg, e1 = await page(br, GAME + ',folk2'); B = await measure(pg, t, True)
+    check(not A['stat']['prog'] and A['stat']['figs'] >= A['crew'] and A['stat']['calls'] == A['stat']['figs'] and A['stat']['bent'] > 0, 'uten programmet (#folk2bad) tegnes de samme folkene, bøyd på prosessoren: %d figurer på %d bilder, %d bøyd, i ett tegnekall hver' % (A['stat']['figs'], A['frames'], A['stat']['bent']), A['stat'])
+    pg, e1 = await page(br, GAME); B = await measure(pg, t, True)
     s = B['stat']; per = s['calls'] / max(1, s['figs'])
-    check(s['prog'] and s['figs'] >= B['crew'] and per == (1 if s['nb'] >= 58 else per) and 1 <= per <= 3, 'med #folk2: %d figurer tegnet i %d tegnekall (%.2f per figur, %d bein per kall, enheten har %d vektorer; %d om bord, %d bilder)' % (s['figs'], s['calls'], per, s['nb'], s['maxV'], B['crew'], B['frames']))
+    check(s['prog'] and s['figs'] >= B['crew'] and per == (1 if s['nb'] >= 58 else per) and 1 <= per <= 3, '%d figurer tegnet i %d tegnekall (%.2f per figur, %d bein per kall, enheten har %d vektorer; %d om bord, %d bilder)' % (s['figs'], s['calls'], per, s['nb'], s['maxV'], B['crew'], B['frames']))
     check(s['tris'] / max(1, s['figs']) < 7200, 'trekanter per figur: %d' % round(s['tris'] / max(1, s['figs'])))
-    print('tid per figur i drawDeckCrew, tegnet for alvor (beste av tre, programvare-GPU, %d×%d): uten merket %.2f ms, med %.2f ms' % (240, 150, A['ms'], B['ms']), flush=True)
-    check(B['ms'] < A['ms'] * 1.5 + 0.5, 'en figur koster ikke mer enn før (innenfor halvannen gang på programvare-GPU-en, der skinningen går på prosessoren)', [round(A['ms'], 2), round(B['ms'], 2)])
+    print('tid per figur i drawDeckCrew, tegnet for alvor (beste av tre, programvare-GPU, %d×%d): på prosessoren %.2f ms, i programmet %.2f ms' % (240, 150, A['ms'], B['ms']), flush=True)
+    check(B['ms'] < A['ms'] * 1.5 + 0.5, 'en figur i programmet koster ikke mer enn halvannen gang den som bøyes på prosessoren og tegnes ferdig bøyd', [round(A['ms'], 2), round(B['ms'], 2)])
     R = B['R']; L = B['len']; print('lengdene (m):', json.dumps(L), flush=True)
     seen = [k for k in HOLD if k in R]; check(len(seen) == len(HOLD), 'haul, gutw, pick og pack er sett i spillet slik det går', sorted(R.keys()))
     for k in seen:
@@ -84,7 +85,7 @@ async def checks(br):
     gerr = await pg.evaluate("G3._debug.glErr()"); check(gerr == 0, 'ingen GL-feil', gerr)
     await pg.close()
     # the small palette: two draw calls a figure
-    pg, e2 = await page(br, GAME + ',folk2,folk2pal=37'); await at_work(pg, t, 'arbeid'); await pg.evaluate("G3._debug.figStat(true)"); await frames(pg, t, 2)
+    pg, e2 = await page(br, GAME + ',folk2pal=37'); await at_work(pg, t, 'arbeid'); await pg.evaluate("G3._debug.figStat(true)"); await frames(pg, t, 2)
     s = await pg.evaluate("G3._debug.figStat()"); per = s['calls'] / max(1, s['figs'])
     check(s['nb'] == 37 and s['figs'] > 0 and 1 < per <= 3, 'med liten palett (#folk2pal=37): %.2f tegnekall per figur' % per, s)
     gerr = await pg.evaluate("G3._debug.glErr()"); check(gerr == 0, 'ingen GL-feil med liten palett', gerr)
@@ -94,7 +95,7 @@ async def checks(br):
 
 async def shots(br):
     os.makedirs(SHOTS, exist_ok=True)
-    for tag, url in (('uten', GAME), ('med', GAME + ',folk2')):
+    for tag, url in (('prosessor', GAME + ',folk2bad'), ('skjermkort', GAME)):
         pg, errs = await page(br, url, 1280, 800); boats = await pg.evaluate(BOATS); t = boats[1]
         for vw, vh, fmt in [(1280, 800, 'liggende'), (800, 1280, 'staaende')]:
             await pg.set_viewport_size({'width': vw, 'height': vh})

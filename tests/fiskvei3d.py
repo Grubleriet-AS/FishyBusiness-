@@ -1,5 +1,5 @@
 """One fish all the way in the game (steg 125e, Jonas 15.11.2026: «Fisk teleporterer fra kar til sløyebenk»): the boat hauling line
-with the new people (#folk2), and the account of the fish seen on deck read every half second (G3._debug.dk.fv, deckcrew.js
+with the people at work, and the account of the fish seen on deck read every half second (G3._debug.dk.fv, deckcrew.js
 FISKVEI): fish are bled into the tub and gutted out of it into the hatch, every fish is somewhere (the tub, a hand, the table, the air,
 out), and where the hauler bleeds himself (work.solo) it is he who bleeds the fish let fall at his side, not one inside or at the
 table. Prints OK or FEIL.
@@ -31,7 +31,7 @@ async def main():
         br = await p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
         pg = await br.new_page(viewport={'width': 1280, 'height': 800}); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
-        await boot(pg, GAME + ',folk2')
+        await boot(pg, GAME)
         await pg.wait_for_function("G3.isActive()", timeout=90000); await pg.wait_for_timeout(3000)
         for t in boats:
             n0 = await pg.evaluate("G3._debug.kitStat.n")

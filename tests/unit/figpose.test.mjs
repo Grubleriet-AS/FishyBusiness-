@@ -16,7 +16,7 @@ export const data = true;
 
 export default function (t){
   const K = t.K, F = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'figpose.fasit.json'), 'utf8'));
-  const G = K.glbLoad('folk2');
+  const G = K.glbLoad('worker');
   t.ok(G && G.sk && G.sk.bones.length === 58 && G.sk.skins.length === 2, 'the reader gives the file\'s skeleton: 58 bones and two skins');
   t.eq(G.sk.bones, F.bones, 'the bones in kropp.py\'s order');
   t.eq(G.sk.bones, G.ex.bones, 'the skin\'s joints are the extras\' bones');

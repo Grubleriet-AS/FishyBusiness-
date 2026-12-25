@@ -1415,35 +1415,26 @@ function npcModel(type, lod, liv){ const str = typeof liv === 'string', k = npcM
   if (S) m.o = {p:f32cat(m.o.p, S.p), n:f32cat(m.o.n, S.n), c:f32cat(m.o.c, S.c)};
   return m; }
 function npcModelDrop(k){ delete NPCMOD[k]; }
-// a person in oilskins, built facing -z (as the skiff's crew): standing or seated, hands where given (or down by the sides)
-function personVB(B, x, y, z, seated, hands, suit, kit){
-  if (kit && hands !== false && figBake(B, x, y, z, seated, hands, kit)) return;      // the new people, behind #folk2 (FB7)
-  if (kit && glbHas('worker')) return figureVB(B, x, y, z, seated, hands, kit);       // the detailed figure (tools/harbour/arbeider.py)
-  const JAC = suit || [0.95, 0.62, 0.1, 0.3], VEST = [0.86, 0.16, 0.12, 0.35], TRS = [0.1, 0.12, 0.17, 0.2], SKN = [0.93, 0.74, 0.6, 0.25], HAT = [0.12, 0.16, 0.3, 0.15], BOOT = [0.06, 0.06, 0.07, 0.3];
-  const hip = y + (seated ? 0.46 : 0.82);
-  for (const sd of [-1, 1]){ const knee = seated ? [x + sd * 0.1, hip + 0.02, z - 0.4] : [x + sd * 0.1, y + 0.44, z - 0.03], foot = seated ? [x + sd * 0.11, y + 0.08, z - 0.44] : [x + sd * 0.11, y + 0.08, z + 0.01];
-    B.tube([[x + sd * 0.1, hip, z], knee, foot], 0.07, TRS, 6); B.rbox(foot[0], y, foot[2] - 0.05, 0.12, 0.1, 0.26, 0.04, BOOT); }
-  B.rbox(x, hip - 0.05, z, 0.4, 0.62, 0.26, 0.1, JAC); B.rbox(x, hip + 0.03, z, 0.44, 0.46, 0.3, 0.1, VEST);
-  const sh = hip + 0.52;
-  for (const sd of [-1, 1]){ const hd = hands ? hands[sd < 0 ? 0 : 1] : [x + sd * 0.24, hip - 0.02, z + 0.02], el = [x + sd * 0.25, (sh + hd[1]) / 2 - 0.04, (z + hd[2]) / 2 + 0.04];
-    B.tube([[x + sd * 0.21, sh - 0.04, z], el, hd], 0.052, JAC, 6); B.rbox(hd[0], hd[1] - 0.04, hd[2], 0.08, 0.08, 0.1, 0.035, SKN); }
-  B.rbox(x, sh - 0.03, z, 0.13, 0.1, 0.13, 0.05, SKN); B.rbox(x, sh + 0.05, z, 0.22, 0.26, 0.24, 0.1, SKN); B.rbox(x, sh + 0.23, z, 0.235, 0.13, 0.25, 0.1, HAT);
-}
-// ---------- people from tools/harbour/arbeider.py: one body in parts, posed at its joints and painted per kit ----------
+// ---------- the people: one skinned figure per look, from src/data/folk2.b64 (Folk 2, steg 124 and 125; the page's glb-worker) ----------
+// The file has a body for the man and one for the woman on a skeleton of 58 bones, the clothes, the hats and the hair
+// (tools/harbour/kropp_bygg.py; docs/systemer/folk-om-bord.md 5.33b). A figure is one mesh in the rest pose with four bones and weights
+// a corner; the shader bends it by the bones' matrices (figpose.js figPose, figGL), and a device whose driver cannot link that
+// program gets the same figure bent on the processor (figWeld; view3d/12-skiff.js). They are the only people there are: the figure in
+// loose parts (worker.b64) and the one in boxes before it are gone (25.12.2026, Jonas: «Jeg vil at du sletter de gamle for godt»).
+// ---- the kits
 // The jacket (paint zone 1) and the trousers (zone 3) take the kit's colours, and each kit has its torso and its hat: the harbour
 // worker in a blue coverall and a yellow hard hat, the skipper in a navy sweater and a skipper's cap (so you see who is who), the
-// fishermen in orange oilskins and a red knitted cap. The parts' frames: see arbeider.py.
+// fishermen in orange oilskins and a red knitted cap.
 const WKIT = {hw:{top:[0.13, 0.29, 0.62], legs:[0.13, 0.29, 0.62], torso:'torso', hat:'hardhat', hairP:'hair_short_h', shoe:'boot'},
   skipper:{top:[0.11, 0.15, 0.30], legs:[0.20, 0.21, 0.24], torso:'sweater', hat:'skippercap', hairP:'hair_short_h', shoe:'boot'},
   crew:{top:[0.95, 0.42, 0.07], legs:[0.95, 0.42, 0.07], torso:'torso', hat:'beanie', hairP:'hair_short_h', shoe:'boot'}};
-const WK_S = 0.95;      // on board a little smaller than on the quay (1.73 m with the cap), as the wheelhouses were made for the old figure
+const WK_S = 0.95;      // on board a little smaller than on the quay (1.73 m with the cap), as the wheelhouses were made for people of that height
 const WK_SH = 1.42 * WK_S;      // the shoulders' height on board, for the arms the 3D view draws live
-const WKPC = {};
-// a figure's kit: one of the three old ones by name, or a look (core/09i-look.js: an object, or lookKit's result); a look with v set
+// a figure's kit: one of the three above by name, or a look (core/09i-look.js: an object, or lookKit's result); a look with v set
 // wears the life jacket (vestKit)
 const wkKitOf = kit => typeof kit === 'string' ? WKIT[kit] : kit && kit.top ? kit : kit && kit.v ? vestKit(lookKit(kit)) : lookKit(kit);
-// the inflatable life jacket over the jacket (Ø11.4 tools/harbour/arbeider.py; Ø11.5, Jonas 28.10.2026: worn on deck at sea, not in port
-// or on the quay): the vest part that goes with the jacket (the worker GLB's extras vest: jacket part -> vest part), and long hair, a
+// the inflatable life jacket over the jacket (Ø11.4, Ø11.5, Jonas 28.10.2026: worn on deck at sea, not in port
+// or on the quay): the vest part that goes with the jacket (the file's extras vest: jacket part -> vest part), and long hair, a
 // ponytail and a braid put up in a bun under it (extras vestHair; under a sou'wester lookKit has made them a plain medium cut already).
 // A kit of its own (key + 'V'), so the parts are painted and kept apart from the same look without it. No vest over a flotation suit,
 // which is a buoyancy garment of its own (there is none in the wardrobe yet: docs/karaktersystem.md)
@@ -1456,73 +1447,12 @@ function vestKit(K){
   if (Object.keys(VESTK).length > 200) for (const q in VESTK) delete VESTK[q];
   return VESTK[K.key] = Object.assign({}, K, {key:K.key + 'V', vest:vp, hairP});
 }
-// the shoulder joint under the vest, out and down, and the elbow further out (m): the arm's root then comes out under the collar and
-// the pads instead of through them (tools/harbour/vestarm.py: the arm's triangles through the vest but not the jacket, in the game's 27
-// poses, from 307, 498 and 642 to 47, 88 and 227 for the work jacket's, the oilskin's and the parka's vest; Ø11.5)
-const VEST_SH = [0.02, 0.02, 0.04];
 // a look with the life jacket on (or as it was: a kit name, nothing, or already on)
 const lookVest = l => !l || typeof l === 'string' || l.v ? l : Object.assign({}, l, {v:1});
 const wkKeyOf = kit => typeof kit === 'string' ? kit : wkKitOf(kit).key;
-function wkPart(name, kit){
-  const K = wkKitOf(kit); if (!K) return null;
-  const k = name + '|' + (typeof kit === 'string' ? kit : K.key); if (k in WKPC) return WKPC[k];
-  if (Object.keys(WKPC).length > 1500) for (const q in WKPC) delete WKPC[q];
-  const o = glbPart('worker', name); if (!o) return WKPC[k] = null;
-  const c = o.c.slice(), zc = {1:K.top, 3:K.legs, 4:K.skin || null, 5:K.hair || null, 6:K.hatc || null, 7:K.shoec || null};
-  for (let i = 0; i < o.zone.length; i++){ const col = zc[o.zone[i]]; if (col){ const a = o.ao[i]; c[i * 4] = col[0] * a; c[i * 4 + 1] = col[1] * a; c[i * 4 + 2] = col[2] * a; } }
-  return WKPC[k] = {p:o.p, n:o.n, c};
-}
-// a part into a builder through a frame: unit axes ax = [x, y, z] scaled by s, origin at
-function wkPut(B, o, ax, s, at){
-  if (!o) return; const [X, Y, Z] = ax;
-  for (let i = 0, j = 0; i < o.p.length; i += 3, j += 4){
-    const a = o.p[i] * s[0], b = o.p[i + 1] * s[1], d = o.p[i + 2] * s[2], na = o.n[i] / s[0], nb = o.n[i + 1] / s[1], nd = o.n[i + 2] / s[2];
-    const N = [X[0] * na + Y[0] * nb + Z[0] * nd, X[1] * na + Y[1] * nb + Z[1] * nd, X[2] * na + Y[2] * nb + Z[2] * nd], l = Math.hypot(N[0], N[1], N[2]) || 1;
-    B.v([at[0] + X[0] * a + Y[0] * b + Z[0] * d, at[1] + X[1] * a + Y[1] * b + Z[1] * d, at[2] + X[2] * a + Y[2] * b + Z[2] * d], [N[0] / l, N[1] / l, N[2] / l], [o.c[j], o.c[j + 1], o.c[j + 2], o.c[j + 3]]);
-  }
-}
-const WKI = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
-// a limb from A to E (as view3d.js limbM): the part's z stretched from joint to joint, its cross-section at scale r
-function wkLimb(B, o, A, E, r){
-  const d = [E[0] - A[0], E[1] - A[1], E[2] - A[2]], L = Math.hypot(d[0], d[1], d[2]) || 1e-6, z = d.map(v => v / L), up = Math.abs(z[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0];
-  let x = [up[1] * z[2] - up[2] * z[1], up[2] * z[0] - up[0] * z[2], up[0] * z[1] - up[1] * z[0]]; const xl = Math.hypot(x[0], x[1], x[2]) || 1; x = x.map(v => v / xl);
-  wkPut(B, o, [x, [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]], z], [r, r, L], A);
-}
-// a whole figure facing -z with the feet at (x, y, z), standing or seated; hands where given (null: down by the sides, or on the knees
-// seated; false: no arms, the 3D view draws them live)
-function figureVB(B, x, y, z, seated, hands, kit){
-  const K = wkKitOf(kit), S = WK_S, P = n => wkPart(n, kit), hip = y + (seated ? 0.46 : 0.92 * S);
-  for (const sd of [-1, 1]){
-    const H = [x + sd * 0.11 * S, hip, z], knee = seated ? [x + sd * 0.11 * S, hip + 0.02, z - 0.42 * S] : [x + sd * 0.115 * S, y + 0.5 * S, z - 0.03];
-    const foot = seated ? [x + sd * 0.12 * S, y + 0.08 * S, z - 0.46 * S] : [x + sd * 0.12 * S, y + 0.08 * S, z];
-    wkLimb(B, P('thigh'), H, knee, S); wkLimb(B, P('shin'), knee, foot, S); wkPut(B, P(K.shoe || 'boot'), WKI, [S, S, S], [foot[0], foot[1] - 0.08 * S, foot[2]]);
-  }
-  wkPut(B, P(K.torso), WKI, [S, S, S], [x, hip, z]); if (K.vest) wkPut(B, P(K.vest), WKI, [S, S, S], [x, hip, z]);   // (the vest from the hips, as the jackets)
-  const neck = [x, hip + 0.58 * S, z]; wkPut(B, P('head'), WKI, [S, S, S], neck);
-  for (const nm of [K.hairP, K.beard, K.hat]) if (nm) wkPut(B, P(nm), WKI, [S, S, S], neck);
-  if (hands === false) return;
-  const sh = hip + 0.5 * S;
-  for (const sd of [-1, 1]){
-    const S0 = K.vest ? [x + sd * (0.21 + VEST_SH[0]) * S, sh - VEST_SH[1] * S, z] : [x + sd * 0.21 * S, sh, z], hd = hands ? hands[sd < 0 ? 0 : 1] : seated ? [x + sd * 0.16, hip + 0.1, z - 0.36] : [x + sd * 0.26 * S, y + 0.82 * S, z + 0.02];
-    const el = [(S0[0] + hd[0]) / 2 + sd * (0.04 + (K.vest ? VEST_SH[2] : 0)), (S0[1] + hd[1]) / 2 - 0.06, (S0[2] + hd[2]) / 2 + 0.05];
-    wkLimb(B, P('uarm'), S0, el, S); wkLimb(B, P('farm'), el, hd, S);
-    const d = [hd[0] - el[0], hd[1] - el[1], hd[2] - el[2]], l = Math.hypot(d[0], d[1], d[2]) || 1;
-    wkLimb(B, P('hand_lo') || P('hand'), hd, [hd[0] + d[0] / l * S, hd[1] + d[1] / l * S, hd[2] + d[2] / l * S], S);   // (the one-piece glove: these figures are seen from a distance)
-  }
-}
-// ---------- the new people (Folk 2, FB6, steg 124): one skinned figure per look, from src/data/folk2.b64 ----------
-// The file has a body for the man and one for the woman on a skeleton of 58 bones, and every part of worker.b64 anew under the same
-// name (tools/harbour/kropp_bygg.py; docs/systemer/folk-om-bord.md 5.33b). A figure is one mesh in the rest pose with four bones and
-// weights a corner; the shader bends it by the bones' matrices (figpose.js figPose, figGL). Shown only behind #folk2 in the address,
-// and only in the wardrobe yet: on deck and on the quay the figure is the old one (worker.b64) until Jonas has seen this one (FB7).
-// (the new people, FB7: with «#folk2» in the address, and on the test edition by default, Jonas 15.11.2026 «Standard på testutgaven»:
-// <meta name="dsb-channel" content="test">, build.mjs KYST_CHANNEL; «#folk1» gives the old figures there. The players' edition has them
-// by default too from 16.11.2026, Jonas: «GJØR DEM STANDARD»: on detstorebla.no, by the host's name, so a local build, and with it
-// the tests, keeps the old figures unless the address says #folk2, KYST_MERKE=folk2 in tests/_env.py)
-const FOLK2 = typeof location !== 'undefined' && !!location && (/folk2/.test(location.hash || '') || (!/folk1/.test(location.hash || '') && (() => { try { return (document.querySelector('meta[name=dsb-channel]') || {}).content === 'test' || /(^|\.)(detstorebla\.no|thecoldbluegame\.com)$/.test(location.hostname || ''); } catch (e){ return false; } })()));
 const FIGSK = {}, FIGPC = {};
-function figSkelOf(sex){ const k = sex === 'f' ? 'f' : 'm'; if (FIGSK[k]) return FIGSK[k]; const G = glbLoad('folk2'); return G && G.sk ? FIGSK[k] = figSkel(G.ex, k) : null; }
-// a part of the new file painted by the kit's zones as wkPart paints the old (1 jacket, 3 trousers, 4 skin, 5 hair, beard and
+function figSkelOf(sex){ const k = sex === 'f' ? 'f' : 'm'; if (FIGSK[k]) return FIGSK[k]; const G = glbLoad('worker'); return G && G.sk ? FIGSK[k] = figSkel(G.ex, k) : null; }
+// a part of the file painted by the kit's zones (1 jacket, 3 trousers, 4 skin, 5 hair, beard and
 // eyebrows, 6 hat, 7 shoes; zone 0 keeps its own colour: the eyes, the gloves, the soles), with its bones and weights. A part that
 // hangs on a bone (the hair, the beards and the hats on the head) is measured from that bone's joint and is shared by both bodies:
 // it gets the joint's place for this sex (the woman's from the extras' rest.f, never from the file's nodes, which are the man's)
@@ -1531,7 +1461,7 @@ function figPart(name, kit, sex){
   const K = wkKitOf(kit); if (!K) return null; sex = sex === 'f' ? 'f' : 'm';
   const k = name + '|' + sex + '|' + wkKeyOf(kit); if (k in FIGPC) return FIGPC[k];
   if (Object.keys(FIGPC).length > 400) for (const q in FIGPC) delete FIGPC[q];
-  const G = glbLoad('folk2'), o = G && G.parts[name]; if (!o) return FIGPC[k] = null;
+  const G = glbLoad('worker'), o = G && G.parts[name]; if (!o) return FIGPC[k] = null;
   const c = o.c.slice(), zc = {1:K.top, 3:K.legs, 4:K.skin || null, 5:K.hair || null, 6:K.hatc || null, 7:K.shoec || null}, nC = o.p.length / 3;
   for (let i = 0; i < o.zone.length; i++){ const col = zc[o.zone[i]]; if (col){ const a = o.ao[i]; c[i * 4] = col[0] * a; c[i * 4 + 1] = col[1] * a; c[i * 4 + 2] = col[2] * a; } }
   if (o.j) return FIGPC[k] = {p:o.p, n:o.n, c, j:o.j, w:o.w};
@@ -1540,11 +1470,11 @@ function figPart(name, kit, sex){
   for (let i = 0; i < nC; i++){ p[i * 3] = o.p[i * 3] + at[0]; p[i * 3 + 1] = o.p[i * 3 + 1] + at[1]; p[i * 3 + 2] = o.p[i * 3 + 2] + at[2]; j[i * 4] = bi; w[i * 4] = 255; }
   return FIGPC[k] = {p, n:o.n, c, j, w};
 }
-// The parts of a look on the new body: [name, range], range the corners [first, count] of the part that are drawn (nothing: all of it).
+// The parts of a look on the body: [name, range], range the corners [first, count] of the part that are drawn (nothing: all of it).
 // Under the clothes only what the file's extras cover say is drawn of the skin: the head with the neck, and the hands when the figure
 // wears no gloves (opt.bare); the arms, the torso, the legs and the feet of the skin are never drawn under clothes.
 function figParts(kit, opt){
-  const G = glbHas('folk2') ? glbLoad('folk2') : null, K = wkKitOf(kit); if (!G || !G.sk || !K) return null;
+  const G = glbHas('worker') ? glbLoad('worker') : null, K = wkKitOf(kit); if (!G || !G.sk || !K) return null;
   const X = G.ex, F = K.f ? 'F' : '', body = 'body' + F, cov = (X.cover || {})[body] || {}, L = [[K.torso]];
   for (const n of ['uarm', 'farm', 'thigh', 'shin']) L.push([n + F]);
   L.push([(K.shoe || 'boot') + F]);
@@ -1572,20 +1502,21 @@ function figMesh(kit, opt){
 const FIGPROF = {}, FIGHEAD = {};
 function figProfOf(sex, torso, vest){
   const k = (sex === 'f' ? 'f' : 'm') + '|' + torso + '|' + (vest || ''); if (k in FIGPROF) return FIGPROF[k];
-  const G = glbHas('folk2') ? glbLoad('folk2') : null, sk = G && G.sk ? figSkelOf(sex) : null; if (!sk) return null;
+  const G = glbHas('worker') ? glbLoad('worker') : null, sk = G && G.sk ? figSkelOf(sex) : null; if (!sk) return null;
   return FIGPROF[k] = figProfile([glbPeek(G, sex === 'f' ? 'thighF' : 'thigh'), glbPeek(G, torso), vest ? glbPeek(G, vest) : null], sk);
 }
 function figHeadOf(sex){
   const k = sex === 'f' ? 'f' : 'm'; if (k in FIGHEAD) return FIGHEAD[k];
-  const G = glbHas('folk2') ? glbLoad('folk2') : null, sk = G && G.sk ? figSkelOf(sex) : null, o = sk ? glbPeek(G, k === 'f' ? 'headF' : 'head') : null; if (!o) return FIGHEAD[k] = null;
+  const G = glbHas('worker') ? glbLoad('worker') : null, sk = G && G.sk ? figSkelOf(sex) : null, o = sk ? glbPeek(G, k === 'f' ? 'headF' : 'head') : null; if (!o) return FIGHEAD[k] = null;
   const H = figHead(o, sk); H.P = figProfile([o], sk, FIG_HEADP); return FIGHEAD[k] = H;   // (P: the head's own profile, the face's front by height and side)
 }
-// The new figure built once into a mesh (FB7: the people in the skiff and on boats seen from outside): posed standing or seated on
-// the processor (figpose.js figStand, figFromJoints, figSkin) and added to the builder B with its feet at (x, y, z), facing -z, at
-// the size people have on board (WK_S). hands as figureVB's: [left, right] where given. False when the new people are not on.
+// The figure built once into a mesh (FB7: the people in the skiff and on boats seen from outside): posed standing or seated on the
+// processor (figpose.js figStand, figFromJoints, figSkin) and added to the builder B with its feet at (x, y, z), facing -z, at the size
+// people have on board (WK_S). hands: [left, right] where given (nothing: down by the sides, or on the knees seated). False when the
+// model is not there.
 function figBake(B, x, y, z, seated, hands, kit){
-  if (!FOLK2 || !glbHas('folk2')) return false; const M = figMesh(kit, {}); if (!M || !M.cnt) return false;
-  const sk = figSkelOf(M.sex), S = WK_S, ex = glbLoad('folk2').ex, o = figFromJoints(sk, figStand(sk, seated, hands ? hands.map(h => [(h[0] - x) / S, (h[1] - y) / S, (h[2] - z) / S]) : null, S));
+  if (!glbHas('worker')) return false; const M = figMesh(kit, {}); if (!M || !M.cnt) return false;
+  const sk = figSkelOf(M.sex), S = WK_S, ex = glbLoad('worker').ex, o = figFromJoints(sk, figStand(sk, seated, hands ? hands.map(h => [(h[0] - x) / S, (h[1] - y) / S, (h[2] - z) / S]) : null, S));
   figGrip(ex, M.sex, 'relax', o.local); const Q = figSkin(M.p, M.n, M.j, M.w, figPose(sk, o.local, o.root).M);
   for (let i = 0; i < M.cnt; i++) B.v([x + Q.p[i * 3] * S, y + Q.p[i * 3 + 1] * S, z + Q.p[i * 3 + 2] * S], [Q.n[i * 3], Q.n[i * 3 + 1], Q.n[i * 3 + 2]], [M.c[i * 4], M.c[i * 4 + 1], M.c[i * 4 + 2], M.c[i * 4 + 3]]);
   return true;
@@ -1602,6 +1533,17 @@ function figDraws(M, maxB){
 }
 // the bones of a draw call out of a pose's matrices (figPose's M): what goes to the shader's uB
 function figPal(M, bones){ if (bones.length * 12 === M.length) return M; const o = new Float32Array(bones.length * 12); bones.forEach((b, i) => { o.set(M.subarray(b * 12, b * 12 + 12), i * 12); }); return o; }
+// a figure's mesh for a device that bends it on the processor (view3d/12-skiff.js): the corners that are the same in every way (place,
+// normal, colour, bones and weights) made one, and the triangles by index. The mesh has its triangles' corners one by one, some 27 000;
+// welded they are a quarter of that, and the reckoning with them. {p, n, c, j, w, cnt, ix (Uint16Array), sex}
+function figWeld(M){
+  const at = new Map(), keep = [], ix = new Uint16Array(M.cnt), P = new Int32Array(M.p.buffer, M.p.byteOffset, M.cnt * 3), N = new Int32Array(M.n.buffer, M.n.byteOffset, M.cnt * 3), C = new Int32Array(M.c.buffer, M.c.byteOffset, M.cnt * 4);
+  for (let i = 0; i < M.cnt; i++){ const a = i * 3, b = i * 4, k = P[a] + ',' + P[a + 1] + ',' + P[a + 2] + ',' + N[a] + ',' + N[a + 1] + ',' + N[a + 2] + ',' + C[b] + ',' + C[b + 1] + ',' + C[b + 2] + ',' + C[b + 3] + ',' + M.j[b] + ',' + M.j[b + 1] + ',' + M.j[b + 2] + ',' + M.j[b + 3] + ',' + M.w[b] + ',' + M.w[b + 1] + ',' + M.w[b + 2] + ',' + M.w[b + 3];
+    let q = at.get(k); if (q === undefined){ if (keep.length > 65535) return null; at.set(k, q = keep.length); keep.push(i); } ix[i] = q; }
+  const n = keep.length, D = {p:new Float32Array(n * 3), n:new Float32Array(n * 3), c:new Float32Array(n * 4), j:new Uint8Array(n * 4), w:new Uint8Array(n * 4), cnt:n, ix, sex:M.sex};
+  keep.forEach((i, q) => { for (let k = 0; k < 3; k++){ D.p[q * 3 + k] = M.p[i * 3 + k]; D.n[q * 3 + k] = M.n[i * 3 + k]; } for (let k = 0; k < 4; k++){ D.c[q * 4 + k] = M.c[i * 4 + k]; D.j[q * 4 + k] = M.j[i * 4 + k]; D.w[q * 4 + k] = M.w[i * 4 + k]; } });
+  return D;
+}
 // a side view of a type as SVG (bow to the right), from the same spec as the 3D model: the market draws it on every card, with or
 // without WebGL. Colours from the spec; the hull below the waterline in bottom paint.
 function vesselSVG(type, w, h){

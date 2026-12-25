@@ -20,7 +20,7 @@ async def main():
         br = await p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
         for fmt in fmts:
             w, h = FMT[fmt]; pg = await br.new_page(viewport={'width': w, 'height': h}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-            await boot(pg, GAME + ',folk2'); await pg.wait_for_function("G3.isActive()", timeout=120000); await pg.wait_for_timeout(3000)
+            await boot(pg, GAME); await pg.wait_for_function("G3.isActive()", timeout=120000); await pg.wait_for_timeout(3000)
             t = (await pg.evaluate(BOATS))[1]
             await pg.evaluate(SET, [t, os.environ.get('POSE_SCENE', 'pause'), 1, -0.9, 0.3, 6]); await frames(pg, t, 2)   # (in the break everyone takes the pose that is asked for)
             try: await pg.wait_for_function("CREW3D.agents().filter(a => a.mode === 'at').length >= 3", timeout=240000)

@@ -217,23 +217,15 @@
   - **Semidieselen:** `VESSELS.trebat.semi` og `rpm:[340, 850]`. Lyden (`ui/10e-sound.js`) er ett tenn hver andre omdreining (firetakt, T = 120/o/min): et dunk på 62→42 Hz med en overtone, et smell opp mot 1,5 kHz og et klakk 0,37 av syklusen etter, etter Jonas' video av en Sabb G (1 sylinder). Hvert tenn legges i `SND.FIRES`, og `drawSmoke` i `view3d.js` slipper en svart sky fra `anchors.exhaust` på samme tid (med egen klokke når lyden er av). Skyene stiger, vokser, tynnes og driver med vinden.
   - **Kjøring:** `python3 tools/boats/snekke23.py` (med `fast` og `dry`). Dataene ligger i `src/data/boat-snekke23.b64` og `boat-snekke23-side.b64`, og i malen som `glb-trebat` og `pic-trebat`. Nye spill starter med `trebat` (`newState`); lagringer uten type blir trebåt.
   - **Skiffen kjøpes bare på verftet** (05.10.2026, Jonas: «Den båten der skal kun være tilgjengelig for kjøp i verftet … For alle brukere»). `bootGame` (`ui/11-boot.js`) gir en lagring som fortsatt har gratisskiffen fra starten, fars trebåt i stedet. Det gjelder det første fartøyet når `S.owned` bare er `['skiff']` eller mangler. Utstyr som ikke passer i trebåten (påhengsmotoren på 90 hk), betales tilbake til full pris, og loggen sier hvorfor. En skiff som er kjøpt på verftet, blir stående: hver lagring som er begynt etter 04.10.2026, har `S.owned = ['trebat']` fra `newState`. `S.owned` er bare dette merket; ingenting annet leser det, så et båtkjøp legger ikke lenger til i lista (Ø7 06.11.2026; det samme i `addVessel` i `core/03-simulation.js` tas når H2 er ferdig med fila). Testen er `boottest`.
-- **Folkene (`worker`, fra 02.10.2026):** `tools/harbour/arbeider.py` bygger én kropp i deler, etter Jonas' bilder.
-  - **Delene:** overkropp (`torso` med glidelås og brystlommer, eller `sweater` med stripet hals), hode med ansikt (`head`), tre hodeplagg (`hardhat`, `skippercap` og `beanie`), overarm, underarm, lår, legg, støvel og hanske.
-  - **Hvert koordinatsystem:**
-    - Overkroppen har origo i hoftene, 0,92 m opp.
-    - Hodet og hodeplaggene har origo i halsroten, 1,50 m opp.
-    - Støvelen har origo på bakken under ankelen.
-    - Lemmene er én enhet lange langs +z og runde, så spillet strekker dem mellom to ledd (`limbM` med r = 1).
-  - **Drakter:** Plaggene er lakksoner. Sone 1 er jakka og sone 3 buksa. `WKIT` i `vessel3d.js` maler dem:
-    - havnearbeideren i blå kjeledress og gul hjelm
-    - skipperen i marineblå genser og skipperlue (Jonas: «så man ser forskjellen på dem»)
-    - mannskapet i oransje oljehyre og rød lue
+- **Folkene (`glb-worker`, `src/data/folk2.b64`; én modell siden 25.12.2026):** én kropp med skjelett for mann og én for kvinne (58 bein), med 84 deler: jakker, ermer, bukser, sko, hansker, hår, skjegg, hatter og vester. Bygd av `tools/harbour/kropp_bygg.py`. Formatet, skinningen og løseren står i `folk-om-bord.md` (5.33b og «Folk 2»).
+  - **De gamle figurene er slettet** (Jonas 25.12.2026: «Jeg vil at du sletter de gamle for godt»): `worker.b64` (69 løse deler, 1,96 MB) og skriptene som laget den (`arbeider.py`, `garderobe.py`, `garderobe_bilder.py`, `hender.py`, `vestarm.py`), koden som tegnet dem ledd for ledd (`figureVB`, `wkPart`, `wkLimb`, `handMeshes`, `LEMMER.on`), og merkene `#folk1`, `#folk2` og `#ik0`. Alle bygg, også lokalt og i testene, viser de samme folkene. Før viste et lokalt bygg de gamle når adressen ikke sa `#folk2`, så en økt kunne se på feil mannskap uten å vite det.
+  - **Utseendet** er malt i soner (jakke, bukse, lue, støvler …) av `lookKit` (`core/09i-look.js`) og `WKIT` (`vessel3d.js`: havnearbeideren, skipperen og mannskapet uten eget utseende).
   - **I spillet:**
-    - **Havnearbeiderne og dekksmannskapet:** `drawWorker` stiller delene ledd for ledd (`PM.W`).
-    - **Skipper og mannskap i båtene og i NPC-flåten:** `figureVB` setter figuren sammen til én modell (`personVB`, `people()`, `person()` i `buildSkiff`). Om bord er figuren skalert til 0,95 (`WK_S`), fordi styrehusene ble laget for den gamle figuren.
-    - **Fiskeren i skiffen:** får armene fra figuren (`SK.wk`).
-    - **Uten dataelementet:** spillet tegner de gamle klossfigurene.
-  - **Kjøring:** `python3 tools/harbour/arbeider.py` (eller `fast` uten bilder). Fila er `src/data/worker.b64`, rundt 180 KB, og ligger i malen som `glb-worker`.
+    - **På dekk, på kaia og i nære båter:** `drawWorker` regner stillingen (`figFromJoints`, `figPose`) og `drawFig` tegner figuren i ett kall, bøyd i skyggeren.
+    - **Skipper og mannskap bakt inn i båter sett utenfra og i NPC-flåten:** `figBake` stiller den samme figuren én gang på prosessoren. Om bord er den skalert til 0,95 (`WK_S`).
+    - **Teip og stålhanske:** `handOver` (`09-landing-deck.js`) legger teipen eller stålhansken utenpå den venstre hånda i den samme stillingen.
+    - **En enhet som ikke klarer programmet** (`PRGS` er null; en Samsung Tab S7 FE, 02.12.2026): de samme folkene bøyes på prosessoren (`figCpu`, `figBend`, `FIGCP` i `12-skiff.js`): 5 ms per bilde deles på figurene etter tur, og den som flytter seg mer enn 20 cm, bøyes med en gang. Før fikk en slik enhet de gamle figurene. `#folk2bad` slår det på for testene (`tests/folk2fall.py`, `folk2deck.py`, `folk2shot.py`).
+    - **Uten dataelementet:** spillet tegner klossfigurene.
 - **Havneenheten (02.10.2026, i alle de åtte mottakshavnene):** `tools/harbour/kaimottak.py` bygger kaia med fiskemottak, kran, truck, is og bunkers som én enhet. Finnsnes beholder sin kai.
   - **Kaia:** en blokk på 54,8 × 24,4 m med rette betongvegger ned til 9 m under middel vannstand på alle sider. Ingenting stikker ut i sjøen (Jonas).
   - **Plasseringen:** `UNITS` i `01-world.js` gir for hver havn midten av fronten (`o`, i meter) og retningen langs fronten (`u`). Sjøen ligger på `n = (-u.z, u.x)`.
@@ -274,7 +266,7 @@
     - Ut rygger den samme vei. Den kjører mykt i gang og bremser mykt.
     - Rulleporten ruller opp etter hvor trucken er på ruta, så den er oppe før gaflene når den.
   - **Isrenna:** svinger ut over lasterommet mens isen renner, og tilbake langs kaia etterpå. Isen faller fra tuten.
-  - **Truckføreren** er havnearbeidernes figur (`arbeider.py`), som sitter på setet med hendene på rattet mens trucken kjører en levering (`drawUnitParts` med tida, oppgaven `drive`). Klossfiguren som satt i truckmodellen, er tatt ut (Jonas 21.10.2026, #86). En truck som står, har ingen fører.
+  - **Truckføreren** er havnearbeidernes figur (`glb-worker`), som sitter på setet med hendene på rattet mens trucken kjører en levering (`drawUnitParts` med tida, oppgaven `drive`). Klossfiguren som satt i truckmodellen, er tatt ut (Jonas 21.10.2026, #86). En truck som står, har ingen fører.
   - **Folkene:** står på enhetens plasser, utenfor truckruta: én gir tegn, én tar imot, én teller og én kjører fjernkontrollen. Rundene deres (tau, spyling, feiing og kaffe på benken) går også utenfor ruta.
   - **Bunkers:** pumpa, slangetrommelen, tanken og skiltet er enhetens. Spillet tegner bare telleren og slangen.
   - **Delene som beveger seg:** kranen (`crane_house`, `crane_boom1`, `crane_boom2` og `crane_hook`), trucken (`truck` og `truck_forks`), rulleporten (`door`, med origo i overkant) og isrenna (`chute`).
@@ -295,6 +287,10 @@ Grunnlaget, kildene og avvikene for de fem: `docs/skipsmodeller/havflaaten-grunn
 
 - **Mannskapsbåten, flåtene og bøyene på havflåten** (24.12.2026): de fem modellene bygget på nytt har egne plasser (`kit.mob`, `kit.raft`, `kit.buoys`), og ingen bakt båt i skroget. `MOBCUT`, `mobCut` og plassene for havflåten i `KITADD` er borte fra `vessel3d.js` (før, fra 06.11.2026: den bakte båten ble skåret ut på egen båt). `KITADD` har bare leiderne (`LADDERS`) og setterne (`SETTERS`). `ringnot38` (38,55 m) trenger ingen mannskapsbåt etter § 7-5; hennes er en del av modellen. `tests/unit/sikker.test.mjs` sjekker at plassene er modellens egne, og at ingen hjørner av modellen ligger der utstyret står.
 - **Bare dørk det går an å komme til** (24.12.2026, havflåten bygget på nytt): `deckMap` tar bort dørk uten vei fra arbeidsdekket to ganger, også etter at lenkene som mistet hodet sitt, er falt bort (`prune`); før sto et skjermdekk uten vei igjen på kartet, med dører og plasser ingen kunne gå til. Plassen ved døra (`deckPoints`) er den nærmeste ruta på dørens egen dørk (høyst 0,6 m fra terskelen), ikke dekket over eller under. Kartet har én dørk per rute, så et skjermdekk som ligger helt over arbeidsdekket, kan ikke nås; mannskapet går inn og ut ved `doors[0]`, som derfor er døra på arbeidsdekket. Testen: `tests/unit/dekklenke.test.mjs`, alle båtene.
+- **Hele vakta ved halingen** (25.12.2026, sett med de nye folkene): `tests/crewclip.py` prøver de fem med hele vakta på dekk, ikke bare tre mann. Minst én må stå ved halingen, og ingen arm får gå gjennom båten. Tre rettinger i `deckcrew.js` kom av det og av de samme testene:
+  - En haler som henger 4 m eller mer over dekket, er en notblokk, og mannskapet står under den (38-metersbåten; før var alle inne under halingen). Fra 1,7 til 4 m er det et dekk imellom, og de arbeider inne.
+  - Er det ingen fri plass ved rekka innen en halv meter, letes det opptil 1,2 m unna (`fitWork`; tredjemann på tråleren hadde hånda gjennom skansekledningen).
+  - Veiene over dekk går utenom rutene der kroppen ville vært inne i redskapet, når det er plass (`M.avoid`; en mann på 21-meteren skar hjørnet av en garnstamp). Den som koster dekket, kan stå opptil 3,2 m fra der fisken ble sløyd (før 2,2; på den minste sjarken var det ingen plass til ham).
 
 ## Felles beslag i båtskriptene (`tools/boats/fittings.py`, 30.10.2026)
 

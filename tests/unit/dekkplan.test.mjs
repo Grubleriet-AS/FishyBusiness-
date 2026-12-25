@@ -86,7 +86,7 @@ function lukket(L, H, HS){ const P = L.parts.lod0.p, I = L.parts.lod0.i, n = 20,
   return top.filter(y => y > y0).length / (n * n); }
 
 export default function (t){
-  const K = t.K; K.set('S', K.newState()); const S = K.get('S'), {VESSELS, CREW3D, applyVessel, LEMMER} = K, b = S.boat, was = LEMMER.on; LEMMER.on = true;
+  const K = t.K; K.set('S', K.newState()); const S = K.get('S'), {VESSELS, CREW3D, applyVessel, LEMMER} = K, b = S.boat;
   const out = [], clash = [], r2 = v => +v.toFixed(3);
   for (const vt of Object.keys(VESSELS)){ if (VESSELS[vt].cls === 'hav') continue; S.tut = 0; S.me = S.cur; b.type = vt; applyVessel(); CREW3D.reset(); if (!CREW3D.on()) continue;
     const ST = CREW3D._st, G = ST.G, M = ST.M0, PL = CREW3D.places(), V = VESSELS[vt], d = G.deck || {y:G.gw, z:0}, Bm = G.beam || 3, W = G.work, Kt = G.kit || {}, things = [];
@@ -109,7 +109,6 @@ export default function (t){
     // (things that stand in each other: the hatch lies in the deck and the hauler is on the rail, so only what stands on the deck)
     const B = things.filter(q => q.name !== 'luke' && q.name !== 'kran' && !q.name.startsWith('sløyeplass')).map(q => [q.x, q.z, q.hw, q.hl, q.ry, q.name]);
     for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) if (!(/linestamper|garnkar/.test(B[i][5]) && /linestamper|garnkar/.test(B[j][5])) /* (the line's tubs and the nets' tub are never aboard together) */ && hit(B[i], B[j], 0.03)) clash.push(vt + ': ' + B[i][5] + ' og ' + B[j][5]); }
-  LEMMER.on = was;
   // the proposals (docs/planer/dekk/forslag.json): laid over each deck and held to the rules; written with the plan for the drawing
   let NEW = {}; try { NEW = JSON.parse(readFileSync(process.env.KYST_FORSLAG || new URL('../../docs/planer/dekk/forslag.json', import.meta.url), 'utf8')); } catch (e){ console.log('forslag.json ikke lest: ' + e.message); }
   const brudd = [], kjent = [];

@@ -9,7 +9,7 @@ export const scripts = ['js/figpose.js', 'js/vessel3d.js', 'js/deckcrew.js'];
 export const data = true;
 export default function (t){
   const K = t.K; K.set('S', K.newState()); const S = K.get('S'), {CREW3D, applyVessel, genCrew, GROUNDS, LEMMER, newPGear} = K, b = S.boat, g0 = GROUNDS[2].p;
-  K.set('hsWork', () => 0.3); K.set('hsAt', () => 0.3); LEMMER.on = true; S.tut = 0; S.me = S.cur; S.settings.gut = S.settings.ice = true; S.equip = {linehaler:true, garnhaler:true};
+  K.set('hsWork', () => 0.3); K.set('hsAt', () => 0.3); S.tut = 0; S.me = S.cur; S.settings.gut = S.settings.ice = true; S.equip = {linehaler:true, garnhaler:true};
   // (the same crew and whims every run: the core's Math is a copy that inherits this one's random, run.mjs fresh)
   let a = 0; const R0 = Math.random; Math.random = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let q = Math.imul(a ^ a >>> 15, 1 | a); q = q + Math.imul(q ^ q >>> 7, 61 | q) ^ q; return ((q ^ q >>> 14) >>> 0) / 4294967296; };
   // one string of three tubs hauled at 10 ticks a second, `phase` ticks into the crew's second, and she heads home as it is over
