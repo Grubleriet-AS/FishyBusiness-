@@ -1008,10 +1008,13 @@ function finishHaul(g, H){
 // (Before 17.11.2026 a gale in the forecast, over 17 m/s within 36 hours, brought the gear home instead of setting it again on the coast;
 // Jonas: «Ingen vindgrense på fiskeredskaper». An ocean vessel keeps her lying-to limit, which is the ship's, not the gear's.)
 // n: how many units the standing plan's field wants (06g-plan2.js); a string of nets longer than that is split, a shorter one goes as it is
+// the string of nets a visit takes: of the kind it names when there is one aboard, of the size asked for, else the smallest that is
+// larger (it is split), else the largest (planFjord asks too, 06g-plan2.js: the plan and the setting must mean the same string)
+function cycleNet(nets, want, n){ const ok = x => !want || (x.mesh === want.mesh && netTy(x) === netTy(want)), L = nets.filter(ok).length ? nets.filter(ok) : nets;
+  return n ? L.find(x => x.n === n) || L.filter(x => x.n > n).sort((a, c) => a.n - c.n)[0] || L.slice().sort((a, c) => c.n - a.n)[0] : L[0]; }
 function cycleSpec(kind, want, n){
   const pg = S.pgear;
-  if (kind === 'garn'){ const ok = x => !want || (x.mesh === want.mesh && netTy(x) === netTy(want)), L = pg.nets.filter(ok).length ? pg.nets.filter(ok) : pg.nets;
-    let l = n ? L.find(x => x.n === n) || L.filter(x => x.n > n).sort((a, c) => a.n - c.n)[0] || L.slice().sort((a, c) => c.n - a.n)[0] : L[0];
+  if (kind === 'garn'){ let l = cycleNet(pg.nets, want, n);
     if (l && n && l.n > n && splitNets(l.id, n)) l = pg.nets[pg.nets.length - 1];
     return l ? {nid:l.id} : null; }
   // all the baited tubs of the kind go out, those with the bait the station named first (startSet)

@@ -330,14 +330,22 @@ function planFullHold(){
 // search q.st is the start of the string. A shorter string has a new midpoint.
 function planFjord(kind, standing, H){
   if (kind !== 'line' && kind !== 'garn') return (q,n) => n;
-  const nets = S.pgear?.nets;
-  if (kind === 'garn' && nets?.length && nets.every(l => netTy(l) === 'breiflabb')) return (q,n) => n;
+  // The nets aboard, taken string by string as the fields are visited.
+  // Monkfish nets are outside the limit (kvSums, gearRules), so it is
+  // the string that goes out that decides, not all that is aboard.
+  let nets = kind === 'garn' ? (S.pgear?.nets || []).map(l => ({...l})) : [];
+  const monk = n => { const l = cycleNet(nets, null, n); return !!l && netTy(l) === 'breiflabb'; };
+  const takeNet = n => {
+    const l = cycleNet(nets, null, n);
+    if (l && l.n > n) l.n -= n; else nets = nets.filter(x => x !== l);
+  };
   // The original strings still in the sea change as we visit the fields.
   // New reservations count separately: hauling a new line today does not
   // restore its daily allowance. A net reset keeps its place in the sea.
   let reserved = 0;
   return (q,n,whole = false) => {
     if (!(n > 0)) return 0;
+    if (kind === 'garn' && monk(n)){ takeNet(n); return n; }
     const lk = q.lk || 'hyse', line = kind === 'line', per = line ? LINE_KINDS[lk].hooks : 1;
     const k = line ? 'hooks' : 'nets', a = q.st || q.at || q;
     const limit = count => {
@@ -348,11 +356,13 @@ function planFjord(kind, standing, H){
       return fjordLimits(mid,H)?.[k];
     };
     const cap = limit(n);
-    if (!cap) return n;
+    if (!cap){ if (!line) takeNet(n); return n; }
     const used = fjordUse(standing,H)[k] + reserved;
     const take = Math.max(0, Math.min(n, Math.floor((cap - used)/per)));
     if (whole && take < n) return 0;
-    if (take && (take === n || limit(take))) reserved += take * per;
+    // (a shorter string of nets may be another one, a monkfish string too)
+    if (take && (line || !monk(take)) && (take === n || limit(take))) reserved += take * per;
+    if (take && !line) takeNet(take);
     return take;
   };
 }
