@@ -732,7 +732,7 @@
     // ---- his eyes on what his hands do (FB8): the head turned and bent most of the way to it, the eyes the rest. Idle he looks at one
     // thing and then another, at work he looks up now and then (LV: as he lives; a pose held by the tests has its eyes on the work)
     const eyesOn = LIV.on && HOLDT.eyes[st.task] && st.task !== 'binoc' && !(st.walk || st.put), up0 = LV && !st.walk ? livGlance(T, LV.seed, eyesOn) : null;
-    if (eyesOn && !up0){ const H = LIV.HEAD, A = st.task === 'gaff' && st.gaff ? st.gaff.tip : st.task === 'jig' && st.Rl ? st.Rl : st.gf && st.gf.at ? st.gf.at : lerp3(hands[0], hands[1], 0.5), x = A[0] - hd[0], z = A[2] - hd[2], a = x * F[0] + z * F[1], r = x * R[0] + z * R[1];
+    if (eyesOn && !up0){ const H = LIV.HEAD, A = st.task === 'gaff' && st.gaff ? st.gaff.tip : st.task === 'jig' && st.Rl ? st.Rl : st.gf && st.gf.at ? st.gf.at : st.task === 'bleed' ? hands[1] : lerp3(hands[0], hands[1], 0.5), x = A[0] - hd[0], z = A[2] - hd[2], a = x * F[0] + z * F[1], r = x * R[0] + z * R[1];
       hy = -clamp(Math.atan2(r, Math.max(a, H.near)) * H.yaw, -H.side, H.side); hp = clamp(Math.atan2(A[1] - hd[1], Math.max(H.near, Math.hypot(a, r))) * H.pitch, -H.down, H.up); }
     // (a hand at the mouth or the eyes, FQ: the face is where the hand has it)
     else if (up0 && !hy && !FQ[0] && !FQ[1]){ hy = -up0[0]; hp = eyesOn ? up0[1] : hp + up0[1]; }
@@ -764,7 +764,7 @@
     // and the legs are solved again there from the skeleton's own shoulders and hips, so what the hands hold is moved to where the
     // wrists came out (a few mm when the arm reaches), and the tests get the joints as they were drawn.
     { const O = rel(st.x, y, st.z), tf = v => [v[0] * R[0] + v[2] * R[1], v[1], -(v[0] * F[0] + v[2] * F[1])], tp = q => tf([q[0] - O[0], q[1] - O[1], q[2] - O[2]]), fw = l => [O[0] + R[0] * l[0] - F[0] * l[2], O[1] + l[1], O[2] + R[1] * l[0] - F[1] * l[2]];
-      const arm = i => { const a = ARM[i]; return {el:tp(a.el), wr:tp(a.wr), sh:tp(a.sh), ease:LV ? E => { const e = livEase(LV.elbow[i], E, LV.dt, LIV.W.hand, LIV.KNOCK.m); return Math.abs(e[0]) + Math.abs(e[1]) + Math.abs(e[2]) > 1e-3 ? [E[0] + e[0], E[1] + e[1], E[2] + e[2]] : null; } : null, hand:a.Fr ? figHandTurn(FG.H0[i], tf(a.Fr[0]), tf(a.Fr[1]), tf(a.Fr[2])) : null}; };
+      const arm = i => { const a = ARM[i]; return {el:tp(a.el), wr:tp(a.wr), sh:tp(a.sh), ease:LV ? (E, S, Wr) => livElbow(LV.elbow[i], E, S, Wr, LV.dt, LIV.W.hand) : null, hand:a.Fr ? figHandTurn(FG.H0[i], tf(a.Fr[0]), tf(a.Fr[1]), tf(a.Fr[2])) : null}; };
       const leg = g => ({knee:tp(g.knee), foot:tp(g.foot), footR:g.BT ? figCols(tf([g.BT[0], g.BT[1], g.BT[2]]), tf([g.BT[4], g.BT[5], g.BT[6]]), tf([g.BT[8], g.BT[9], g.BT[10]])) : null});
       const J = {pelvis:tp(pv), hipsR:figCols(tf(HR), tf(HU), tf([-HA[0], -HA[1], -HA[2]])), chestR:figCols(tf(XR), tf(XU), tf([-XA[0], -XA[1], -XA[2]])), headR:figMul3(figRot([0, 1, 0], hy * 180 / Math.PI), figRot([1, 0, 0], hp * 180 / Math.PI)),
         arms:{R:arm(0), L:arm(1)}, legs:{L:leg(LEG[0]), R:leg(LEG[1])}};

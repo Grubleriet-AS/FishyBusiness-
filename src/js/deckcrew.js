@@ -1952,7 +1952,7 @@ const LIV = {
   GAP:0.3,        // s without being drawn after which he is simply there
   MOVED:0.5,      // m he is somewhere else since the last frame: put there, not walked there
   KNOCK:{m:[0.012, 30, 0.06, 4], r:[0.02, 40, 0.1, 9]},   // a way breaks when it is this far off going straight on: [the least, per s² of the frame's time squared, the most, and the speed over which the frame after a break is another break and not the new way], in m (a hand) and in rad or shares
-  W:{hand:14, grip:16, turn:8, low:10, sit:9},   // 1/s: how fast what is left dies out (95 % gone after 4.7/W: a hand 0.34 s, the turn on the feet 0.6, the back and the knees 0.47, down on a seat 0.53)
+  W:{hand:14, grip:16, turn:8, low:10, sit:9, place:8},   // 1/s: how fast what is left dies out (95 % gone after 4.7/W: a hand 0.34 s, the turn on the feet 0.6, the back and the knees 0.47, down on a seat 0.53)
   FINGERS:0.18,   // s the fingers take from one grip to the next
   STEP:0.05,      // m the feet are lifted on their way to and from a seat
   // the head: its spring (1/s, share of critical), the share of the way to the hands it turns (the eyes do the rest) and its most, rad:
@@ -1974,7 +1974,7 @@ const LIV = {
 function livChan(n){ return {n, on:false, j:false, x:new Float64Array(n), v:new Float64Array(n), o:new Float64Array(n), ov:new Float64Array(n)}; }
 // one person's (seed: which of them): the ways (turn, sit, dip, bend, the two hands, how each is turned (palm) and where in it it holds, the elbows, how far the arm was moved clear of him, and the grip its fingers come from), the springs {q, v}, where the hands have been lately (av), how much of the weight's shift
 // he has now (k), and the last frame's clock and place
-function livState(seed){ return {seed:seed | 0, T:null, dt:-1, p:[0, 0], turn:livChan(1), h0:0, sit:livChan(1), dip:livChan(1), bend:livChan(1), hand:[livChan(3), livChan(3)], palm:[livChan(3), livChan(3)], hold:[livChan(3), livChan(3)], elbow:[livChan(3), livChan(3)], reach:livChan(1), twist:livChan(1), push:[livChan(3), livChan(3)], grip:[{to:null, from:null, u:1}, {to:null, from:null, u:1}], hy:{q:0, v:0}, hp:{q:0, v:0}, tw:{q:0, v:0}, bd:{q:0, v:0}, av:[0, 0, 0, 0], avOn:false, k:0, se:null}; }
+function livState(seed){ return {seed:seed | 0, T:null, dt:-1, p:[0, 0], turn:livChan(1), h0:0, sit:livChan(1), dip:livChan(1), bend:livChan(1), hand:[livChan(3), livChan(3)], palm:[livChan(3), livChan(3)], hold:[livChan(3), livChan(3)], place:livChan(2), at:[0, 0], tp:null, elbow:[0, 1].map(() => ({c:livChan(1), a:[0], u:null, r:null})), reach:livChan(1), twist:livChan(1), push:[livChan(3), livChan(3)], grip:[{to:null, from:null, u:1}, {to:null, from:null, u:1}], hy:{q:0, v:0}, hp:{q:0, v:0}, tw:{q:0, v:0}, bd:{q:0, v:0}, av:[0, 0, 0, 0], avOn:false, k:0, se:null}; }
 // what to add to x (the pose's numbers now) for the way to be whole: c the way, dt s since the last (less than 0: start here), w 1/s,
 // kn LIV.KNOCK.m or .r. Gives c.o
 function livEase(c, x, dt, w, kn){
@@ -2004,6 +2004,20 @@ function livTurn(c, M, dt, w){
     else for (let i = 0; i < 3; i++) v[i] = d[i] / dt;
     c.M = M; }
   return Math.hypot(o[0], o[1], o[2]) > 2e-3 ? figMul3(rot(o[0], o[1], o[2]), M) : null; }
+// where on the deck he is drawn: his place [x, z] (m, the boat's frame) at the time now (s), gone over to when it is moved at once (he takes his
+// place at the rail or on the seat, or makes way for another)
+function livPlace(m, x, z, now){
+  const J = SJOBEIN.test; if (!LIV.on || (J && (J.T != null || J.t != null))) return [x, z];
+  const d = m.tp == null ? -1 : now - m.tp, dt = d < 0 || d > LIV.GAP || Math.hypot(x - m.at[0], z - m.at[1]) > LIV.MOVED ? -1 : d; m.tp = now; m.at[0] = x; m.at[1] = z;
+  const e = livEase(m.place, m.at, dt, LIV.W.place, LIV.KNOCK.m); return Math.abs(e[0]) + Math.abs(e[1]) > 1e-3 ? [x + e[0], z + e[1]] : [x, z]; }
+// and for an elbow E on its way round the line from the shoulder S to the wrist W, on the circle it can be on (the arm keeps its lengths): q {c a way of
+// one, a the angle gone round so far, u and r the line and the elbow's side of it the last time}. Gives the elbow
+function livElbow(q, E, S, W, dt, w){
+  const u = figNrm(figSub(W, S)), d = figSub(E, S), k = figDot(d, u), r0 = figSub(d, figScl(u, k)), h = Math.hypot(r0[0], r0[1], r0[2]); if (h < 1e-4) return E;
+  const r = figScl(r0, 1 / h); if (!(dt >= 0)) q.r = null;
+  if (q.r && dt !== 0){ const p = figV3(figTo(q.u, u), q.r), c = figCrs(p, r); q.a[0] += Math.atan2(figDot(c, u), figDot(p, r)); }   // (how far its side went round since: the old side brought along with the line first)
+  if (dt !== 0){ q.u = u; q.r = r; } const o = livEase(q.c, q.a, dt, w, LIV.KNOCK.r)[0]; if (Math.abs(o) < 2e-3) return E;
+  const f = figCrs(u, r), cs = Math.cos(o) * h, sn = Math.sin(o) * h; return [0, 1, 2].map(i => S[i] + u[i] * k + r[i] * cs + f[i] * sn); }
 // a damped spring s {q, v} towards to, dt s on (less than 0: there at once): w 1/s, z the share of critical (under 1)
 function livSpring(s, to, dt, w, z){
   if (!(dt >= 0)){ s.q = to; s.v = 0; return to; } if (dt === 0) return s.q;

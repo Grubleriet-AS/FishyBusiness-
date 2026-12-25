@@ -241,8 +241,7 @@ function figFromJoints(sk, J){
     const S = figAdd(cl, figV3(Gc, figSub(r('uarm_' + sd), r('clav_' + sd))));
     const l1 = Math.hypot(...figSub(r('farm_' + sd), r('uarm_' + sd))), l2 = Math.hypot(...figSub(r('hand_' + sd), r('farm_' + sd)));
     const k = figIk(S, A.wr, l1, l2, A.el), W = k[1]; let E = figArmOut(S, k[0], k[1], Rc, sg);
-    // (FB8: the elbow on its way when it goes over to the other side of the arm: A.ease(E) where it is now, or null)
-    const ew = A.ease && A.ease(E); if (ew) E = figIk(S, W, l1, l2, ew)[0];
+    if (A.ease) E = A.ease(E, S, W);   // (FB8: the elbow on its way round when it goes over to another side of the arm, deckcrew.js livElbow)
     const Gf = limb(Gc, S, 'uarm_' + sd, 'utw_' + sd, 'farm_' + sd, 'hand_' + sd, E, W, null);
     if (A.hand){ const Q = mul(figT3(Gf), A.hand), ax = figNrm(figSub(r('hand_' + sd), r('farm_' + sd))), t = Math.max(-80, Math.min(80, figTwist(Q, ax)));
       L['ftw_' + sd] = figRot(ax, t); L['hand_' + sd] = mul(figT3(L['ftw_' + sd]), Q); }
