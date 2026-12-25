@@ -16,8 +16,9 @@
 // tests/allesteder.py sails in to and out from at the lowest tide. The berths below stay as they are (false opens them again, as havntest does)
 const HAVN = {r:0.5, molo:3, dockMax:15, due:[[12, 190], [15, 380], [1e9, 590]], margin:0.5, step:2, shut:true};
 const HAVN_WHY = ['Havnene er for kystens egne båter. Legg til ved et mottak, en butikk, et verft, naustet eller en rorbu.', "The harbours are for the coast's own boats. Moor at a plant, a shop, a yard, the boathouse or a rorbu."];
-// a tap by a harbour while they are shut (the chart says why, ui/03-map.js and ui/03b-route.js)
-const havnShutAt = (pt, r) => !!HAVN.shut && havnsNear(pt, Math.max(r, 0.15)).length > 0;
+// a tap at a harbour while they are shut (the chart says why, ui/03-map.js and ui/03b-route.js): within 150 m of it at any zoom. The
+// harbours have no sign on the chart then (24.12.2026), so not the 22 px of the other places, which far out said it 700 m off
+const havnShutAt = pt => !!HAVN.shut && havnsNear(pt, 0.15).length > 0;
 const HVH = new Map();   // the harbours seen: id → {id, name, x, y}
 const HVS = new Map();   // the berths as places: id → {id, name, p, coast, face, key, hid, vtype, …}
 const havnDue = L => HAVN.due.find(d => L < d[0])[1];

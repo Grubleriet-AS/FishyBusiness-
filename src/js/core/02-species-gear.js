@@ -178,7 +178,16 @@ const SPECIES = {
   // grønngylt, the notes' kr a kilo by month in 2025 for boats under 28 m (fiske-arter.json meta krm) times 1.0765 (16.8 kr a piece at 45 g,
   // against the year's 346.5 kr a kilo at 52 g), 373 outside the season; the floors the season's lowest month. tail: after the anglerfish
   leppefisk:{no:'Leppefisk', en:'Wrasse', shell:true, stk:'lstk', stkK:0.25, live:true, whole:true, tail:true, stkSale:true, k:1, base:0.6, prod:0.5, dep:[8, 0.9, 0.4, 0.15], area:'lep', av:[1,1,1,1,1,1,1,1,1,1,1,1],
-    pm:[373,373,373,373,373,373,364.8,372.5,396.3,357.3,373,373], sig:0.05, size:[0.052, 0.3], minKg:0, uh:1, cls:[[0, 357.3, 'Grønngylt'], [0, 670.6, 'Bergnebb'], [0, 144.1, 'Berggylt']], ref:0, nomod:true}
+    pm:[373,373,373,373,373,373,364.8,372.5,396.3,357.3,373,373], sig:0.05, size:[0.052, 0.3], minKg:0, uh:1, cls:[[0, 357.3, 'Grønngylt'], [0, 670.6, 'Bergnebb'], [0, 144.1, 'Berggylt']], ref:0, nomod:true},
+  // (steg 32a, 23.12.2026; Jonas 11.11.2026, V4 A: a species of its own; docs/planer/havsteget-h4-tral.md) the beaked redfish (snabeluer,
+  // Sebastes mentella) of the shelf edge at 350-600 m, the cod trawlers' only (lic, the permit's own quota HAVVES in 03d-quota.js; where
+  // and when it may be fished: trlSna, 10f-trawl.js). npc: not the coast boat's, so not in SP, the Fish guide, the heat map, the
+  // records or the orders; no density of its own (base 0): the trawl's table says how much of it stands where (TRW_T, 10f-trawl.js).
+  // Its catch comes off the common stock as the cod's. pm: the notes' kr/kg round weight by month for 2025 from trawlers of 28 m and over
+  // (Fiskeridirektoratet, fangstdata 2025, NLOD: Fangstverdi over Rundvekt; 46 000 t, all of it frozen); the floor the lowest month's. uh:
+  // round weight over product weight there (1.51-1.54, Japanese cut). size: the game's (HI gives 30-45 cm; no weight in the notes)
+  snabeluer:{no:'Snabeluer', en:'Beaked redfish', npc:true, lic:'tral', tail:true, k:1, base:0, prod:1, dep:[450, 0.5], av:[1,1,1,1,1,1,1,1,1,1,1,1],
+    pm:[18.8,18.3,16.4,16.1,15.9,16.2,16.8,15.6,16.2,17.9,18.1,20.3], sig:0.03, size:[0.6, 0.3], minKg:0.26, uh:1.53, cls:[[0, 15.6, 'Snabeluer']], ref:0, nomod:true}
 };
 // pmF (cod, haddock, saithe): the price of fish frozen at sea, by month, from the landing notes for 2025 from vessels of 28 m and over
 // (Fiskeridirektoratet, fangstdata 2025, NLOD; kroner a kilo round weight, the frozen lots only; November and December filled between
@@ -199,7 +208,7 @@ const SP = Object.keys(SPECIES).filter(sp => !SPECIES[sp].shell && !SPECIES[sp].
 // none. Saithe with purse seine (nr. 20 c) is not the player's gear. King crab (13 cm in the quota area east of 26° E) is fished in the
 // game only west of it (03e-rules.js kc2), where there is none; the snow crab has SNOC.minCW (10d-snokrabbe.js); the ocean fleet's
 // herring and mackerel (npc) keep their minKg. Inside the baselines is within 4 nm (blNm is 0 there).
-const MIN47 = {torsk:{n:44, s:40, n4:55}, hyse:{n:40, s:32}, sei:{n:45, s:40}, uer:{n:30, s:30, i12:32}, kveite:{n:84, s:84, kg:7.2}, blakveite:{n:45, s:45}, breiflabb:{n:60, s:60}};   // (breiflabb, steg 192: § 47 nr. 2, 60 cm with nets)
+const MIN47 = {torsk:{n:44, s:40, n4:55}, hyse:{n:40, s:32}, sei:{n:45, s:40}, uer:{n:30, s:30, i12:32}, snabeluer:{n:30, s:30, i12:32}, kveite:{n:84, s:84, kg:7.2}, blakveite:{n:45, s:45}, breiflabb:{n:60, s:60}};   // (breiflabb, steg 192: § 47 nr. 2, 60 cm with nets)
 // length to weight, W in kg for L in cm: W = a L^b g with the species' lw, or LW0, the model's curve for the rest (0.0068 L^3.1 g, Fulton's
 // condition about 0.9-1.0 at 40-55 cm). netLen in 10-gear.js is LW0's inverse, so for every species without an lw of its own the length
 // the nets select by and the length the rule measures are the same (the Greenland halibut's nets still go by LW0, as before). The species' own curves from HI or FishBase were not reachable from the session that set this (backloggen)
@@ -384,25 +393,25 @@ const VESSELS = {
     hullMat:'glassfiber', hold:{kind:'rom', m3:8}, deckCargo:1200, iceMaker:0, gutMachine:0, lph:55, cabins:1, fac:{house:'hus', shelter:false, galley:'plate', wc:true, dry:false, mess:false}, stations:{table:2, hauler:1}, crane:0.5,
     desc:{no:'Planende sjark i glassfiber med styrhus forut. Rask til feltet og hjem igjen, men tørst.', en:'Planing fibreglass sjark with the wheelhouse forward. Fast to the grounds and home again, but thirsty.'}},
   // ---- three boats made for certain species (steg 272, 22.12.2026, Jonas: «vi kan sannsynligvis lage båter som er mer spisset inn mot
-  // spesifike arter»; docs/planer/nye-bater.md has the wishes, the measures and the measured income that set these numbers). lock: known to the
-  // game but not for sale yet: a release that sells a new type can be rolled back, and the one before must know her, or a game that owns
-  // one does not open (docs/systemer/baater.md «En ny båttype går ut i to slipp»). The pot
-  // catamaran for the shellfish: two hulls, a flat deck for two stacks of pots, one man, the catch in three tubs on deck
+  // spesifike arter»; docs/planer/nye-bater.md has the wishes, the measures and the measured income that set these numbers). They went out
+  // with lock:true first and for sale in a later release: that one can be rolled back, and the one before must know the type, or a game that
+  // owns one does not open (docs/systemer/baater.md «En ny båttype går ut i to slipp»). The pot catamaran for the shellfish:
+  // two hulls, a flat deck for two stacks of pots, one man, the catch in three tubs on deck
   teinekat:{name:{no:'Teinekatamaran 9,2 m, 2 × 115 hk', en:'9.2 m pot catamaran, 2 × 115 hp'}, len:9.2, beam:3.6, draft:0.5, air:5.25, disp:4.2, holdCap:1500, iceCap:500, fuelCap:500, hp:230, engine:{no:'2 × 115 hk påhengsmotor, bensin', en:'2 × 115 hp petrol outboards'},
     vmax:25, vcruise:18, accel:8, turnR:45, planing:true, outboard:true, diesel:false, risk:[1.6, 2.6, 12.8, 16.4], sea:0.2, crewMax:1, berths:1, tubCap:150, land:'tub', std:['plotter', 'vhf'],
-    rigs:['juksa', 'line', 'garn', 'teiner'], jukseMax:2, gearMax:{garn:12, stamp:8, teine:12}, svcH:200, svcCost:11000, svcJobH:5, cls:'open', price:590000, year:2016, lock:true,
+    rigs:['juksa', 'line', 'garn', 'teiner'], jukseMax:2, gearMax:{garn:12, stamp:8, teine:12}, svcH:200, svcCost:11000, svcJobH:5, cls:'open', price:590000, year:2016,
     hullMat:'glassfiber', kar:{n:3, max:3}, hold:{kind:'dekk', m3:2.4}, deckCargo:900, iceMaker:0, gutMachine:0, lph:38, cabins:1, fac:{house:'hus', shelter:false, galley:'none', wc:false, dry:false, mess:false}, stations:{table:1, hauler:1}, crane:0,
     desc:{no:'Arbeidsbåt i glassfiber med to skrog, bygd for krabbe, sjøkreps og hummer. Dekket er bredt og flatt med plass til to stabler teiner, og hun ligger støtt når teinene hales. Rask mellom lenkene, men med lite rom til fisk og mye vindfang.', en:'A fibreglass workboat with two hulls, built for crab, langoustine and lobster. The deck is wide and flat with room for two stacks of pots, and she lies steady while the pots are hauled. Fast between the strings, but with little room for fish and a lot of windage.'}},
   // the fast jigging boat for the mackerel and the saithe that move: speed, a big bleeding tub, six reels
   juksebat:{name:{no:'Rask juksebåt 9,6 m, 420 hk', en:'9.6 m fast jigging boat, 420 hp'}, len:9.6, beam:3.0, draft:1.1, air:5.55, disp:6.5, holdCap:5000, iceCap:1500, fuelCap:900, hp:420, engine:{no:'420 hk diesel', en:'420 hp diesel'},
     vmax:26, vcruise:21, accel:10, turnR:60, planing:true, outboard:false, diesel:true, risk:[2.0, 3.2, 14, 17.8], sea:0.18, crewMax:3, berths:4, tubCap:550, land:'tub', std:['plotter', 'vhf'],
-    rigs:['juksa', 'line', 'garn'], jukseMax:6, gearMax:{garn:25, stamp:16}, svcH:280, svcCost:15000, svcJobH:8, cls:'open', price:2400000, year:2012, lock:true,
+    rigs:['juksa', 'line', 'garn'], jukseMax:6, gearMax:{garn:25, stamp:16}, svcH:280, svcCost:15000, svcJobH:8, cls:'open', price:2400000, year:2012,
     hullMat:'glassfiber', hold:{kind:'rom', m3:8}, deckCargo:700, iceMaker:0, gutMachine:0, lph:62, cabins:1, fac:{house:'hus', shelter:false, galley:'plate', wc:false, dry:false, mess:false}, stations:{table:1, hauler:1}, crane:0,
     desc:{no:'Skarp og rask juksebåt for makrell og sei som flytter seg. Stort bløggekar, seks juksaplasser langs ripa og fart nok til å følge stimen og rekke mottaket samme dag. Tørst, og liten til garn og line.', en:'A sharp, fast jigging boat for the mackerel and the saithe that move. A large bleeding tub, six jigging places along the rails, and the speed to follow the school and reach the landing the same day. Thirsty, and small for nets and line.'}},
   // the gillnetter of 1986 for the monkfish and the halibut: the net bin aft with its roller, slow and cheap to run
   garnsjark:{name:{no:'Garnsjark 10,8 m fra 1986, 180 hk', en:'10.8 m gillnetter from 1986, 180 hp'}, len:10.8, beam:3.8, draft:1.7, air:6.35, disp:14, holdCap:8000, iceCap:3000, fuelCap:1500, hp:180, engine:{no:'180 hk diesel', en:'180 hp diesel'},
     vmax:9.5, vcruise:8.2, accel:3, turnR:75, planing:false, outboard:false, diesel:true, risk:[2.6, 3.9, 15.2, 19.2], sea:0.13, crewMax:3, berths:4, tubCap:350, land:'tub', std:['plotter', 'vhf'],
-    rigs:['juksa', 'line', 'garn'], jukseMax:2, gearMax:{garn:80, stamp:20}, svcH:250, svcCost:14000, svcJobH:9, cls:'open', price:1650000, year:1986, lock:true,
+    rigs:['juksa', 'line', 'garn'], jukseMax:2, gearMax:{garn:80, stamp:20}, svcH:250, svcCost:14000, svcJobH:9, cls:'open', price:1650000, year:1986,
     hullMat:'glassfiber', hold:{kind:'rom', m3:13}, deckCargo:1500, iceMaker:0, gutMachine:0, lph:13, cabins:1, fac:{house:'hus', shelter:false, galley:'plate', wc:true, dry:false, mess:false}, stations:{table:2, hauler:1}, crane:0.5,
     desc:{no:'Tung og sjøsterk garnbåt med hevet garnbinge og bred rulle i hekken, bygd for breiflabb og blåkveite på stormaskede garn. Tar mange garn og har god plass i rommet. Langsom og sparsommelig, og med lite plass til juksamaskiner.', en:'A heavy, seaworthy gillnetter with a raised net bin and a wide roller in the stern, built for monkfish and Greenland halibut on large-meshed nets. She carries many nets and has a roomy hold. Slow and frugal, with little room for jigging reels.'}},
   sjarkny:{name:{no:'Ny hurtigsjark 10,99 m, 650 hk', en:'New 10.99 m speed sjark, 650 hp'}, len:10.99, beam:4.68, draft:2.06, air:7.27, disp:15, holdCap:7000, iceCap:2400, fuelCap:2000, hp:650, engine:{no:'650 hk diesel', en:'650 hp diesel'},
@@ -417,11 +426,28 @@ const VESSELS = {
     rigs:['juksa', 'line', 'garn', 'teiner'], jukseMax:1, gearMax:{garn:100, stamp:33, teine:6}, svcH:300, svcCost:22000, svcJobH:12, cls:'open', price:9000000, year:2015,   // (jukseMax: one since steg 125d, Jonas 15.11.2026 «Én juksaplass», tests/unit/jig.test.mjs; before, OB11 10.11.2026, valg 32, «den burde ha 2 maskiner»: two jigging places on her low starboard rail, one in the open side aft of the bleeding tub and one aft of the shelter's corner; her aft bulwark stands 1.5 m over the deck, tools/boats/malo36.py JIG, STEP_S)
     hullMat:'glassfiber', hold:{kind:'rom', m3:19}, deckCargo:2500, iceMaker:0, gutMachine:0, lph:20, cabins:2, fac:{house:'hus', shelter:true, galley:'bysse', wc:true, dry:true, mess:false}, stations:{table:2, hauler:1}, crane:0,
     desc:{no:'Den klassiske kystsjarken på 36 fot: høy baug med bakk, styrhus med panoramavinduer, ly over garnhaleren og lasterom på 19 kubikk. Sjødyktig og solid, med to lugarer.', en:'The classic 36-foot coastal sjark: a high bow with a forecastle, a wheelhouse with panoramic windows, a shelter over the net hauler and a 19 m3 hold. Seaworthy and solid, with two cabins.'}},
+  // the small Danish seiner (steg 285b, 23.12.2026; tools/boats/snurrevad11.py): the same way of fishing on 10.99 m, and the one boat that may
+  // shoot inside the fjord lines: under 11 m long, under 4.5 m wide and under 20 m3 of hold (høstingsforskriften § 32 d; tests/vesseltest.py and
+  // tests/unit/snurrevad.test.mjs hold those three). Engine and hold: the new ones of her size (docs/skipsmodeller/snurrevad11-grunnlag.md)
+  snurrevad11:{name:{no:'Snurrevadbåt 10,99 m, 400 hk', en:'10.99 m Danish seiner, 400 hp'}, len:10.99, beam:4.35, draft:1.9, air:7.10, thrusters:1, disp:22, holdCap:9500, iceCap:2500, fuelCap:2500, hp:400, engine:{no:'400 hk diesel', en:'400 hp diesel'},
+    vmax:10, vcruise:9, accel:2.5, turnR:80, planing:false, outboard:false, diesel:true, risk:[2.6, 4.0, 15, 19], sea:0.13, crewMax:3, berths:4, tubCap:450, land:'tub', std:['plotter', 'vhf'],
+    seine:true, rigs:['juksa'], jukseMax:2, gearMax:{}, svcH:300, svcCost:22000, svcJobH:12, cls:'open', price:11000000, year:2019, lock:true,
+    hullMat:'glassfiber', hold:{kind:'rom', m3:18}, deckCargo:2000, iceMaker:0, gutMachine:0, lph:28, cabins:2, fac:{house:'hus', shelter:false, galley:'bysse', wc:true, dry:false, mess:false}, stations:{table:2, hauler:1}, crane:0.5,
+    desc:{no:'Liten kystbåt bygd for snurrevad: nettrommel høyt i galgen over hekken, to tautromler midt på dekket og løftebom til sekken. Under 11 meter lang, under 4,5 meter bred og med lasterom på 18 kubikk, så hun får kaste med liten not i fjordene. Tar ikke garn, line eller teiner.', en:'A small coastal boat built for the Danish seine: a net drum high in the gallows over the stern, two rope drums amidships and a derrick for the bag. Under 11 metres long, under 4.5 metres wide and with an 18 m3 hold, so she may shoot a small net in the fjords. She takes no nets, line or pots.'}},
   kyst15:{name:{no:'Kystbåt 14,99 m med lugarer', en:'14.99 m coastal vessel with cabins'}, len:14.99, beam:6.6, draft:3.0, air:9.41, thrusters:2, disp:75, holdCap:28000, iceCap:8000, fuelCap:9000, hp:750, engine:{no:'750 hk diesel', en:'750 hp diesel'},
     vmax:11.5, vcruise:10, accel:2, turnR:110, planing:false, outboard:false, diesel:true, risk:[3.3, 4.8, 17, 21.5], sea:0.1, crewMax:5, berths:6, tubCap:800, land:'tub', std:['plotter', 'vhf', 'ais'],
     rigs:['juksa', 'line', 'garn'], jukseMax:4, gearMax:{garn:160, stamp:45}, svcH:400, svcCost:45000, svcJobH:16, cls:'kyst', price:18000000, year:2012,   // (stamp 33 → 45, 19.12.2026, issue #870, V4 A of docs/planer/line-og-15-meteren.md: she jigged as the havsjark and took the tubs of the boats at half her price)
     hullMat:'glassfiber', hold:{kind:'rom', m3:45}, deckCargo:6000, iceMaker:0, gutMachine:0, lph:60, cabins:3, fac:{house:'hus', shelter:true, galley:'bysse', wc:true, dry:true, mess:true}, stations:{table:3, hauler:2}, crane:1, quay:-1,
     desc:{no:'Kystbåt bygd til de magiske 15 meterne, med baksdekk, styrhus forut, haleport, setteport i hekken og lugarer til seks. Krever hjemmel i lukket gruppe. Det er ikke plass til kongekrabbeteiner under lyet.', en:'Coastal vessel built to the magic 15 metres, with a shelter deck, the wheelhouse forward, a hauling port, a setting port in the stern and cabins for six. Needs a closed-group licence. There is no room for king crab pots under the shelter.'}},
+  // the Danish seiner of 14.99 m, built for it (steg 285a, 23.12.2026; tools/boats/snurrevad15.py): the net drum, the two rope drums and the
+  // gallows are hers, not gear to buy. seine is the field the shop and the cast ask for (the rope and the net come with steg 280), never the
+  // type's name; nothing but jigging besides (docs/skipsmodeller/snurrevadbaatene-bestilling.md: no hauler, no line tubs, no pots). Engine,
+  // beam and hold: the medians of the new ones in the vessel register. price: against kyst15, set for good in steg 283, which also takes lock off
+  snurrevad15:{name:{no:'Snurrevadbåt 14,99 m, 610 hk', en:'14.99 m Danish seiner, 610 hp'}, len:14.99, beam:6.55, draft:3.0, air:9.45, thrusters:2, disp:102, holdCap:28000, iceCap:8000, fuelCap:9000, hp:610, engine:{no:'610 hk diesel', en:'610 hp diesel'},
+    vmax:10.5, vcruise:9.5, accel:2, turnR:110, planing:false, outboard:false, diesel:true, risk:[3.3, 4.8, 17, 21.5], sea:0.1, crewMax:5, berths:6, tubCap:800, land:'tub', std:['plotter', 'vhf', 'ais'],
+    seine:true, rigs:['juksa'], jukseMax:4, gearMax:{}, svcH:400, svcCost:45000, svcJobH:16, cls:'kyst', price:20000000, year:2018, lock:true,
+    hullMat:'stål', hold:{kind:'rom', m3:45}, deckCargo:6000, iceMaker:0, gutMachine:0, lph:50, cabins:3, fac:{house:'hus', shelter:true, galley:'bysse', wc:true, dry:true, mess:true}, stations:{table:3, hauler:1}, crane:1,
+    desc:{no:'Kystbåt i stål bygd for snurrevad: nettrommel under galgen akter, to tautromler på fordekket og rent arbeidsdekk med sløyebord i ly. Lasterom på 45 kubikk og køyer til seks. Tar ikke garn, line eller teiner. Krever hjemmel i lukket gruppe.', en:'A steel coastal vessel built for the Danish seine: a net drum under the gallows aft, two rope drums on the foredeck and a clear working deck with the gutting table under shelter. A 45 m3 hold and berths for six. She takes no nets, line or pots. Needs a closed-group licence.'}},
   kyst21:{name:{no:'Eldre kystbåt 21 m, garn og line', en:'Older 21 m coastal vessel, nets and line'}, len:21, beam:7.2, draft:3.4, air:10.56, thrusters:2, disp:190, holdCap:55000, iceCap:15000, fuelCap:25000, hp:900, engine:{no:'900 hk diesel', en:'900 hp diesel'},
     vmax:11, vcruise:10, accel:1.5, turnR:150, planing:false, outboard:false, diesel:true, risk:[3.8, 5.5, 18, 23], sea:0.08, crewMax:6, berths:8, tubCap:1200, land:'tub', std:['plotter', 'vhf', 'ais'],
     rigs:['juksa', 'line', 'garn', 'teiner'], jukseMax:8, gearMax:{garn:240, stamp:33, teine:30}, svcH:400, svcCost:70000, svcJobH:24, cls:'kyst', price:9000000, year:1978,
@@ -460,7 +486,7 @@ const VESSELS = {
     desc:{no:'Linebåt med egnemaskin som setter og trekker 40 000 kroker i døgnet, og fryser fisken om bord. Krever konsesjon for konvensjonelle havfiskefartøy.', en:'Longliner with a baiting machine that sets and hauls 40,000 hooks a day and freezes the catch aboard. Needs a licence for conventional ocean vessels.'}},
   bunntral:{name:{no:'Frysetråler 60 m med akterslipp', en:'60 m freezer trawler with a stern ramp'}, len:60.3, beam:12.5, draft:5.1, air:24.3, thrusters:2, disp:2200, holdCap:800000, iceCap:0, fuelCap:700000, hp:8000, engine:{no:'8 000 hk diesel', en:'8,000 hp diesel'},
     vmax:15, vcruise:12, accel:0.8, turnR:400, planing:false, outboard:false, diesel:true, risk:[7, 10, 26, 33], sea:0.03, crewMax:25, berths:30, tubCap:3000, land:'tub', std:['plotter', 'vhf', 'ais', 'chirp', 'sonar'],
-    rigs:[], jukseMax:0, gearMax:{garn:0, stamp:0, teine:4}, svcH:800, svcCost:900000, svcJobH:120, mottak:['Trål'], cls:'hav', price:150000000, priceNew:500000000, year:2004, lock:true,
+    bt:1650, tral:true, rigs:[], jukseMax:0, gearMax:{garn:0, stamp:0, teine:4}, svcH:800, svcCost:900000, svcJobH:120, mottak:['Trål'], cls:'hav', price:150000000, priceNew:500000000, year:2004, lock:true,
     crew:{key:['skipper', 'styrmann', '2. styrmann', 'maskinsjef', '2. maskinist', 'elektriker', 'kokk', 'stuert', 'fabrikksjef'], teams:[{role:'dekk', n:4}, {role:'fabrikk', n:6}, {role:'fabrikk', n:6}], rot:2},
     hullMat:'stål', hold:{kind:'frys', m3:1400}, deckCargo:60000, iceMaker:0, gutMachine:4000, lph:900, cabins:15, fac:{house:'hus', shelter:true, galley:'bysse', wc:true, dry:true, mess:true}, stations:{table:6, hauler:2}, crane:5,
     desc:{no:'Bunntråler for torsk, hyse, sei og uer, med fabrikk og fryselager. Krever torsketrålkonsesjon.', en:'Bottom trawler for cod, haddock, saithe and redfish, with a factory and a freezer hold. Needs a cod trawl licence.'}},
@@ -512,20 +538,25 @@ const EQUIP = {
   motor90:{price:148000, fit:{outboard:true, maxLen:8}, boost:{vmax:30, lph:15}, name:{no:'Påhengsmotor 90 hk', en:'90 hp outboard'}, desc:{no:'Toppfart 30 knop, men tørstere.', en:'Top speed 30 knots, but thirstier.'}},
   // haulers for passive gear (start prices): without one, nets and line come up by hand, slowly, and pots cannot be hauled at all.
   // lvk: their tiers are items of their own (linehalerLv … below, OPP2), so the hauler is bought and fitted as before
-  linehaler:{price:68000, lvk:'linehalerLv', name:{no:'Linehaler', en:'Line hauler'}, desc:{no:'Trekker lina jevnt og raskt.', en:'Hauls the line steadily and fast.'}},
-  garnhaler:{price:95000, lvk:'garnhalerLv', fit:{minLen:7.5}, name:{no:'Garnhaler', en:'Net hauler'}, desc:{no:'Trekker garna. For hånd går det sakte.', en:'Hauls the nets. By hand it is slow.'}},
-  // (fit.rig: only on a boat whose rigs has pots, OB1)
+  linehaler:{price:68000, lvk:'linehalerLv', fit:{forRig:'line'}, name:{no:'Linehaler', en:'Line hauler'}, desc:{no:'Trekker lina jevnt og raskt.', en:'Hauls the line steadily and fast.'}},
+  garnhaler:{price:95000, lvk:'garnhalerLv', fit:{minLen:7.5, forRig:'garn'}, name:{no:'Garnhaler', en:'Net hauler'}, desc:{no:'Trekker garna. For hånd går det sakte.', en:'Hauls the nets. By hand it is slow.'}},
+  // (fit.rig: only on a boat whose rigs has pots, OB1. forRig: the same for the line's and the nets' gear since the Danish seiner, which is
+  // built for neither, steg 285a; one aboard from before is left where it stands, potsUnfit takes off only what has rig)
   teinehaler:{price:58000, lvk:'teinehalerLv', fit:{rig:'teiner'}, name:{no:'Teinehaler', en:'Pot hauler'}, desc:{no:'Hiver teinene opp. Teiner kan ikke trekkes for hånd.', en:'Lifts the pots. Pots cannot be hauled by hand.'}},
   // the line setter and the net chute (OPP2; Ships at Sea's «longline setter»): a chute over the stern the gear runs out through, so a tub of
   // line or a net goes out faster (set, a share of GEAR[kind].set: gopUnitMin). Each hangs on its hauler (needs: buyGate('equip')); the
   // line setter's second tier, a magazine for the tubs, is linesetterLv. No model yet (OPP5): the card and «aboard», as the plotter and
   // the sounder. Prices and shares are start values
-  linesetter:{price:24000, needs:'linehaler', lvk:'linesetterLv', fit:{coast:true}, set:0.2, name:{no:'Linesetter', en:'Line setter'}, desc:{no:'Renne over hekken som lina går ut gjennom. Stampene settes fortere.', en:'A chute over the stern the line runs out through. The tubs are set faster.'}},
-  garnrenne:{price:18000, needs:'garnhaler', fit:{minLen:7.5, coast:true}, set:0.25, name:{no:'Garnrenne', en:'Net chute'}, desc:{no:'Renne over hekken som garna går ut gjennom. Garna settes fortere.', en:'A chute over the stern the nets run out through. The nets are set faster.'}},
+  linesetter:{price:24000, needs:'linehaler', lvk:'linesetterLv', fit:{coast:true, forRig:'line'}, set:0.2, name:{no:'Linesetter', en:'Line setter'}, desc:{no:'Renne over hekken som lina går ut gjennom. Stampene settes fortere.', en:'A chute over the stern the line runs out through. The tubs are set faster.'}},
+  garnrenne:{price:18000, needs:'garnhaler', fit:{minLen:7.5, coast:true, forRig:'garn'}, set:0.25, name:{no:'Garnrenne', en:'Net chute'}, desc:{no:'Renne over hekken som garna går ut gjennom. Garna settes fortere.', en:'A chute over the stern the nets run out through. The nets are set faster.'}},
   // a drift anchor (drogue): a cone of canvas on a line from the bow, out while she lies jigging (Jonas 17.11.2026, on the wooden boat
   // alone with the plan: «Drivanker?»). It holds her bow to the wind and takes most of the wind's drift off her (lieDrift, LIE.drogue),
   // so a drift over the ground lasts longer and she is run back up less often; the current takes her as before (the drogue goes with
   // the water). Start price for a small boat's drogue; bought and rigged at the tackle shop like the electronics
+  // for a trawler (steg 32a, H4a): a spare trawl and spare doors, used up when the one in the sea is torn or a door is bent (TRW.bot in 10f-trawl.js: a
+  // mending of eight hours is then an hour and a half). The prices are assumed: no Norwegian list price was found
+  reservetral:{price:480000, fit:{trawl:true}, name:{no:'Reservetrål', en:'Spare trawl'}, desc:{no:'En hel bunntrål klar på trommelen. Revner trålen på bunnen, settes den på på halvannen time. Uten bruker mannskapet åtte timer på å bøte.', en:'A complete bottom trawl ready on the net drum. If the trawl is torn on the bottom, it is rigged in an hour and a half. Without it the crew spends eight hours mending.'}},
+  reservedorer:{price:620000, fit:{trawl:true}, name:{no:'Reservedører', en:'Spare trawl doors'}, desc:{no:'Et par tråldører til, stuet på dekk. Bøyes en dør mot bunnen, byttes den på tre kvarter. Uten tar det fem timer å rette den.', en:'One more pair of trawl doors, stowed on deck. If a door is bent on the bottom, it is changed in three quarters of an hour. Without them it takes five hours to straighten it.'}},
   drivanker:{price:1890, fit:{coast:true}, name:{no:'Drivanker', en:'Drift anchor'}, desc:{no:'En seilduksskjerm på line fra baugen mens du jukser. Båten ligger med baugen mot vinden og driver mye saktere, så hver drift over feltet varer lenger.', en:'A canvas cone on a line from the bow while you jig. The boat lies bow to the wind and drifts much slower, so each drift over the ground lasts longer.'}},
   // a tank of running sea water for king crab (the price is an estimate): without it a crab lives about a day in the hold, and a dead
   // one is worth nothing (05-vessels.js, sell)
@@ -581,8 +612,9 @@ const EQUIP = {
 // whether an item fits a vessel type: by length, and outboards only on boats with an outboard; the tiered knives and gaff not on the
 // ocean fleet (coast: their factories and machines have their own numbers); the reels' tiers only where she takes four reels or more (jig);
 // a tier where the item it is a tier of fits (of); what belongs to one kind of fishing only where the boat can be rigged for it (rig: the
-// pot hauler and the crab tank where rigs has teiner, OB1; a vessel with an empty rigs, the trawlers and seiners, as before)
-function equipFits(k, type){ const E = EQUIP[k], f = E && E.fit, V = VESSELS[type]; if (E && E.of && !equipFits(E.of, type)) return false; if (!f || !V) return !!V; return !(f.minLen && V.len < f.minLen) && !(f.maxLen && V.len > f.maxLen) && !(f.outboard && !V.outboard) && !(f.house && V.fac.house === 'open') && !(f.coast && V.cls === 'hav') && !(f.jig && !((V.jukseMax || 0) >= f.jig)) && !(f.rig && V.rigs && V.rigs.length && !V.rigs.includes(f.rig)); }
+// pot hauler and the crab tank where rigs has teiner, OB1; forRig: the line's and the nets' haulers and chutes, steg 285a; a vessel with an
+// empty rigs, the trawlers and seiners, as before); the spares of a trawl only on a boat that can trawl (trawl: VESSELS.tral)
+function equipFits(k, type){ const E = EQUIP[k], f = E && E.fit, V = VESSELS[type]; if (E && E.of && !equipFits(E.of, type)) return false; if (!f || !V) return !!V; return !(f.minLen && V.len < f.minLen) && !(f.maxLen && V.len > f.maxLen) && !(f.outboard && !V.outboard) && !(f.trawl && !V.tral) && !(f.house && V.fac.house === 'open') && !(f.coast && V.cls === 'hav') && !(f.jig && !((V.jukseMax || 0) >= f.jig)) && !((f.rig || f.forRig) && V.rigs && V.rigs.length && !V.rigs.includes(f.rig || f.forRig)); }
 // ---- the upgrades in tiers (OPP1 of docs/planer/oppgraderinger.md, 07.11.2026)
 // The rule (prinsipp 1; Jonas 07.11.2026: «jeg mener ikke vi skal ha en renters rente-effekt på oppgraderingene. Om det står 10% økning
 // feks, så betyr det at økningen er 10% opp fra grunnnivået»): every tier's per cent is of the base level, and the shares add up, never

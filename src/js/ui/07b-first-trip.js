@@ -221,6 +221,45 @@ function tutTip(st){
   if (T0.el && typeof hudCardOpen === 'function' && document.body.classList.contains('hudcard') && !T0.el.closest('#hud')) hudCardOpen(false);
   return T0;
 }
+// «Logg inn» on the guide's tips for a guest, until the first landing (#831): a player with an account who went past the letter had only
+// Settings. The plain sign-in, not guestRegister: that one moves the guest's landings into the account. From the first landing on there
+// is something to move, and the step «reg» asks. The words say who it is for: on most tips it is the only button, and a bare «Logg inn»
+// read as the next step (Jonas on #927)
+function tutLogin(T0){
+  if (T0.alt || S.landN > 0 || typeof isGuest !== 'function' || !isGuest()) return T0;
+  return Object.assign({}, T0, {login:true, alt:['Har du konto? Logg inn', 'Have an account? Sign in'], altAct:() => guestLoginSaved('tut')});
+}
+// the sign-in from inside the game leaves the page, and what comes back is read from the device: with the storage full the newest game is
+// only on the page (SAVEFULL, ui/02-format-state.js) and would be gone, so the player stays, is told, and tries again (Jonas on #927)
+function guestLoginSaved(src){
+  save();
+  if (SAVEFULL.raw == null){ guestLogin(src); return; }
+  const L = (no, en) => S.lang === 'en' ? en : no;
+  toast(SAVEFULL.quota ? L('Enheten har ikke plass til å lagre spillet, så innloggingen venter. Frigjør plass på enheten, for eksempel ved å slette filer eller data fra andre nettsteder (ikke fra spillet), og trykk «Logg inn» igjen. La denne siden stå åpen imens.', 'This device has no room to save the game, so the sign-in waits. Free up space on the device, for example by deleting files or data from other sites (not from the game), and tap «Sign in» again. Keep this page open meanwhile.')
+    : L('Nettleseren lar ikke spillet lagre, så innloggingen venter. Tillat lagring for siden, og trykk «Logg inn» igjen. La denne siden stå åpen imens.', 'The browser does not let the game save, so the sign-in waits. Allow storage for the site, and tap «Sign in» again. Keep this page open meanwhile.'), 12000);
+}
+// «Logg inn» under the status box for as long as the player is a guest, in 3D and in the chart plotter, also after the first trip (#831:
+// inside the game without an account, the only way in was deep in Settings). Away while the tip has its own, and wherever the status box
+// is. After the first landing it opens the register's card (guestAsk), which has both ways: a new account must take the landings along
+const GUEST_IN = {at:0};
+function guestInTick(){
+  const now = performance.now(); if (now - GUEST_IN.at < 400) return; GUEST_IN.at = now;
+  let b = $('guestIn'); const hud = $('hud'), B = document.body.classList;
+  if (typeof isGuest !== 'function' || !isGuest() || !S.intro){ if (b) b.remove(); return; }
+  const q = hud.getBoundingClientRect(), a = $('tipAlt').getBoundingClientRect(),
+    tipHas = !$('tip').hidden && !$('tipAlt').hidden && tutCur && tutCur.T0.login && a.top >= 0 && a.bottom <= innerHeight;   // (the tip can lie below the screen's edge: «Kast loss» on an upright phone)
+  const show = q.width > 0 && getComputedStyle(hud).visibility !== 'hidden' && !B.contains('hudcard') && !window.jigActive && !tipHas;
+  if (!b){ if (!show) return;
+    b = document.createElement('button'); b.id = 'guestIn'; b.type = 'button';
+    b.style.cssText = 'position:absolute;z-index:5;min-height:48px;padding:0 18px;border-radius:12px;border:1px solid rgba(242,214,160,.8);background:rgba(11,23,32,.92);color:#f3e6c8;font:600 15px var(--sans);cursor:pointer';
+    b.onclick = () => { if (S.landN > 0) guestAsk('soft'); else guestLoginSaved('hud'); };
+    hud.parentElement.appendChild(b); }
+  b.hidden = !show; if (!show) return;
+  const tx = S.lang === 'en' ? 'Sign in' : 'Logg inn'; if (b.textContent !== tx) b.textContent = tx;
+  // (below the strip that tells of a save that did not get there, where it lies under the status box on a narrow screen: it covered the button)
+  const sb = $('syncBanner'), z = sb && sb.getBoundingClientRect(), y = z && z.left < q.left + b.offsetWidth && z.bottom > q.bottom ? z.bottom : q.bottom;
+  const p = hud.parentElement.getBoundingClientRect(); b.style.left = (q.left - p.left) + 'px'; b.style.top = (y - p.top + 8) + 'px';
+}
 // where the guide points: the hole in the dimmed layer and the ring, round a button or round a place on the chart
 // scroll a button into view, and clear of the sticky bar at the foot of its list (the route's «Tøm»/«Kast loss», .btns.rbar), which
 // would otherwise lie over it and take the tap
@@ -294,6 +333,7 @@ function tutView(st){
   applyView(); scheduleStatic(); renderDyn(); S.tut.m['view_' + st.id] = 1;
 }
 function tutUpdate(){
+  guestInTick();
   if (tutOn() && S.boat && !S.boat.gear && !S.tut.m.free_jig) S.boat.gear = true;   // a first trip begun before the jig came with the boat
   if (tutOn() && !S.tut.m.nout) tutNaustTry();
   if (tutOn() && !S.apps && !S.tut.m.gps) S.apps = {};   // a new game: the phone shows what the first trip uses (07c-handbook.js appShown, O5)
@@ -309,7 +349,7 @@ function tutUpdate(){
   const st = tutStep(); if (!st){ tutFinish(); return; }
   tutView(st);
   if (window.jigActive) tutMark('jigOn');
-  const T0 = tutTip(st), txt = S.lang === 'no' ? T0.no : T0.en; tutCur = {st, T0};
+  const T0 = tutLogin(tutTip(st)), txt = S.lang === 'no' ? T0.no : T0.en; tutCur = {st, T0};
   if (JIG_OPEN()){ hide(); return; }   // the jig game has its own controls on screen
   if (T0.small){ if (TUTSM.txt !== txt){ TUTSM.txt = txt; TUTSM.t0 = Date.now(); TUTSM.hid = false; } if (TUTSM.hid || Date.now() - TUTSM.t0 > 9000){ hide(); return; } }
   tipPlace(txt, T0, {ok:(st.ok && !T0.noOk) || T0.okAct});

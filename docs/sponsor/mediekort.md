@@ -10,11 +10,11 @@ Spillet kjører i nettleseren og som app på nettbrett og telefon, på norsk og 
 
 ## 2. Hvem som spiller
 
-Hentes fra admin → Mediekort (velg «Siste 30 dager»):
+Hentes fra admin → Mediekort (velg «Siste 30 dager»). «Kontoer» er alle registrerte kontoer, det eneste eksakte tallet på personer; aktivitet og spilletid gjelder bare spillere som deler statistikk (issue #1006):
 
 | | |
 |---|---|
-| Spillere i alt | … |
+| Kontoer | … |
 | Aktive siste 30 dager | … |
 | Aktive per dag (snitt) | … |
 | Økter per dag og snittlengde | … |

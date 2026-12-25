@@ -5,8 +5,8 @@ export default function (t){
   const K = t.K, P = K.P, H = (y, m, d, h = 12) => (Date.UTC(y, m, d, h) - K.EPOCH) / 3.6e6;
   K.set('S', K.newState()); t.ok(K.fkBuild(), 'fiske.json leses');
   const T = K.SPECIES.leppefisk, LEP = K.get('LEP');
-  t.ok(T && T.shell && T.live && T.whole && T.tail && T.nomod && T.stkSale, 'leppefisken: bare i teiner, levende, rund, sist i ALLSP, uten 3D-modell, selges per stykk');
-  { const A = K.get('ALLSP'); t.eq(A.slice(-2), ['breiflabb', 'leppefisk'], 'leppefisken sist i ALLSP, etter breiflabben'); }
+  t.ok(T && T.shell && T.live && T.whole && T.tail && T.nomod && T.stkSale, 'leppefisken: bare i teiner, levende, rund, sist i ALLSP, ikke tegnet i fiskekarene, selges per stykk');
+  { const A = K.get('ALLSP'); t.eq(A.slice(-3), ['breiflabb', 'leppefisk', 'snabeluer'], 'leppefisken etter breiflabben i ALLSP, og bare snabelueren (steg 32a) etter den'); }
   t.ok(!K.get('SP').includes('leppefisk') && K.get('PLAYSP').includes('leppefisk'), 'ikke i fiskelistene (juksa, garn, line), men en av spillerens arter');
   // the price a piece: the class's price a kilo times the kind's mean weight (16.8, 16.8 and 40 kr in August)
   const pc = k => T.pm[7] * T.cls[k][1] / T.cls[0][1] * LEP.w[k];
@@ -37,6 +37,34 @@ export default function (t){
   t.ok(caps.every(([k, c]) => c <= 400 && (V[k].cls === 'hav' || V[k].len > 22 ? c === 0 : c > 0 || V[k].len < 5.5)), 'plass til leppefiskteiner på kystbåtene, høyst 400, ingen på havbåtene');
   t.ok(K.lepCap('snekke') > 0 && K.lepCap('snekke') < K.lepCap('sjark'), `snekka har plass (${K.lepCap('snekke')}), sjarken mer (${K.lepCap('sjark')})`);
   t.ok(LEP.q === 10000 && LEP.n[0] === 100 && LEP.n[1] === 400, 'åpen gruppe 10 000 stk., 100 teiner til og med Agder og 400 lenger nord');
+  // the room on deck at a time (23.12.2026): a string or half of one on the open boats, more on the larger, never over the room she has in all
+  t.eq(['skiff', 'trebat', 'sjark', 'kyst15', 'kyst21'].map(k => K.lepDeck(k)), [12, 12, 45, 100, 150], 'på dekk om gangen: 12 på de åpne båtene, 45 på sjarken, 100 og 150 på kystbåtene');
+  t.ok(Object.keys(V).every(k => K.lepDeck(k) <= K.lepCap(k) && K.lepDeck(k) * K.POTS.lep.kg <= (V[k].deckCargo || 0) + 1e-9 || !K.lepCap(k)), 'aldri mer på dekk enn plassen i alt og det dekket bærer');
+  // the string: 20 pots 8 m apart, on 2 m of water or more; the crab pots' strings keep their 5 m
+  t.ok(K.get('LEP_LENKE') === 20 && K.POTS.lep.km === 0.008, 'en lenke er høyst 20 teiner med 8 m mellom');
+  // the bait: crab before shrimp, the wish first, none when there is not enough for the whole string
+  { const S = K.get('S'), pg = S.pgear, B = K.baitOf(pg); for (const k of Object.keys(B)) B[k] = 0; const kg = 20 * K.POTS.lep.agn;
+    t.ok(K.lepBait(20) === null, 'uten agn om bord: null');
+    B.makrell = 100; t.ok(K.lepBait(20) === null && K.lepBait(20, 'makrell') === null, 'makrell går ikke i leppefiskteina');
+    B.reke = kg; t.eq([K.lepBait(20), K.lepBait(21)], ['reke', null], 'reke når det er nok til hele lenka, ellers uten');
+    B.krabbe = kg; t.eq([K.lepBait(20), K.lepBait(20, 'reke')], ['krabbe', 'reke'], 'krabbe først, men det spilleren velger når det rekker');
+    pg.pots.lep = 0; t.eq(K.lepChoices(pg).length, 0, 'ingen valg uten leppefiskteiner om bord');
+    pg.pots.lep = 45; t.eq(K.lepChoices(pg).map(c => c.n + ' ' + c.bait), ['20 krabbe', '20 reke', '10 krabbe', '10 reke'], 'valgene: hele lenka og en halv, med hvert agn som rekker');
+    B.krabbe = B.reke = 1; t.eq(K.lepChoices(pg).map(c => c.n + ' ' + c.bait), ['20 null', '10 krabbe', '10 reke'], 'agn til en halv lenke: hel uten agn, halv med');
+    pg.pots.lep = 7; B.krabbe = B.reke = 0; t.eq(K.lepChoices(pg).map(c => c.lbl[0]), ['7 leppefiskteiner · uten agn'], 'sju teiner og ikke noe agn: ett valg');
+    // the bait goes with the pots that went out
+    B.krabbe = 5; const kr0 = K.tripOf(S.boat).baitKr || 0; K.lepBaitUse({n:12, bait:'krabbe'}); t.ok(Math.abs(B.krabbe - 3.8) < 1e-9 && K.tripOf(S.boat).baitKr > kr0, 'agnet til 12 teiner er 1,2 kg, og det føres på turen');
+    K.lepBaitUse({n:12, nb:1}); t.ok(Math.abs(B.krabbe - 3.8) < 1e-9, 'uten agn: ingenting trekkes'); pg.pots.lep = 0; }
+  // the depth: all alive to 10 m, fewer from deeper water, never none
+  t.ok(K.lepUp(2) === 1 && K.lepUp(10) === 1 && K.lepUp(15) < 0.7 && K.lepUp(15) > 0.6 && K.lepUp(60) === 0.3, 'levende opp: alle fra 10 m, ' + K.lepUp(15).toFixed(2) + ' fra 15 m, 0,30 fra dypt vann');
+  // an hour's soak: without bait 0.6 of the catch; a string set before 23.12.2026 (neither bait nor nb) as with bait and whatever the depth
+  { const S = K.get('S'), d0 = K.get('density'), l0 = K.get('luck'); K.set('density', sp => sp === 'leppefisk' ? 0.02 : 0); K.set('luck', () => 1);   // (little of it, so the pots do not fill)
+    const run = o => { S.cstk = {}; S.lstk = {}; const s = Object.assign({id:'q', kind:'teine', pot:'lep', n:20, a:EGE, b:EGE, depth:6, tSet:H(2027, 7, 15) * 60, acc:{}, dead:0}, o); for (let h = 1; h <= 24; h++){ S.t = s.tSet + h * 60; K.soakHour(s, H(2027, 7, 15) + h); } const a = s.acc.leppefisk || {kg:0}; return {kg:a.kg, dead:s.dead}; };
+    const b = run({bait:'krabbe'}), nb = run({nb:1}), old = run({}), oldDeep = run({depth:18}), deep = run({bait:'krabbe', depth:18});
+    t.ok(b.kg > 0 && Math.abs(nb.kg / b.kg - 0.6) < 0.05, `uten agn fisker lenka ${(nb.kg / b.kg).toFixed(2)} av det den gjør med`);
+    t.ok(Math.abs(b.kg / old.kg - 0.5) < 0.03, `en ny lenke tar halvparten av en fra før (${(b.kg / old.kg).toFixed(2)})`);
+    t.ok(old.kg > 0 && Math.abs(oldDeep.kg / old.kg - 1) < 1e-6 && Math.abs(oldDeep.dead - old.dead) < 1e-6, 'en lenke som sto ute før endringen, fisker som før, også på dypere vann');
+    t.ok(Math.abs(deep.kg / b.kg - K.lepUp(18)) < 0.05 && deep.dead > b.dead, `fra 18 m: ${(deep.kg / b.kg).toFixed(2)} levende av det på 6 m, resten døde`); S.cstk = {}; S.lstk = {}; K.set('density', d0); K.set('luck', l0); S.t = 0; }
   // its own stock layer: the wrasse and the crabs in one cell do not fish each other down
   { const S = K.get('S'); S.cstk = {}; S.lstk = {}; const l0 = K.stockAt(EGE, 'leppefisk'), c0 = K.stockAt(EGE, 'taskekrabbe'); K.takeStock(EGE, 300, 'leppefisk', true);
     const l1 = K.stockAt(EGE, 'leppefisk'), c1 = K.stockAt(EGE, 'taskekrabbe'); K.takeStock(EGE, 300, 'taskekrabbe', true);

@@ -33,6 +33,12 @@ What it does, with no model at all:
    agents in PROVD_DAGER days with nothing to show (no PR, no issue, no «rettet») make it «prøvd»: out of the queue, and the script
    opens the `trenger-jonas` issue itself. An outcome «rettet» counts as handled for HANDLED_DAYS, «laas <class> <files>» holds the id
    while the PR lock is shut for that class or those files. A note «teknisk: … krever:blender» never wakes Opus (the pre-check).
+5d. The findings from Discord (fase 2b of docs/planer/discord-lytting.md, 23.12.2026; Jonas on V4: «Helt likt spillet»): the open technical
+   ones are read from the store (tools/feedback/discord.py; the Edge Function discord-agent) and stand in the same queue as `discord:N`,
+   never `#N`, which is a feedback. The same gate, guard, lock and caps; each weighs as a report from a player with more than 20 hours
+   (viktighet.of_funn), also when it is built on one message. One that the error list shows too follows its cluster and is not fixed by
+   itself. With --belonn what became of each (the PR, out with the players, given up, the cluster) is written on the finding, never a
+   message, a reward or a player: a finding has none. Without the store: a MERK line, and the rest goes on as before.
 6. With --belonn: the thank-you. Each noted feedback whose note names a PR that is merged and whose commit has reached `main` (the
    players' version), gets `agent.py fixed`: status fixed, a confirmation in the player's language and one takk-haill (once per
    feedback; supabase/migrations/20261118200000_agent_fixed.sql). Jonas 18.11.2026: «når en feilretting som stammer fra en innsendt
@@ -48,7 +54,7 @@ the last line `TRIAGE {json}`: {"ingenting": bool, "trenger_opus": bool, "nye_te
     python3 tools/triage/klynge.py --out DIR [--belonn] [--test]     fetch, cluster, weigh, decide (and reward)
     python3 tools/triage/klynge.py --out DIR --fra DIR2               the same from feedback.json and tech.json already in DIR2
     python3 tools/triage/klynge.py --gi-opp ID --grunn "…" [--out DIR]  the fix agent gave up: an issue `trenger-jonas` for the cluster
-                                                                      (ID is its 8 hex, or #N for a feedback with no cluster)
+                                                                      (ID is its 8 hex, #N for a feedback with no cluster, or discord:N)
     python3 tools/triage/klynge.py --oppgave ID --out DIR [--fra DIR2]  the fix agent's task for the first in kan_rettes, made from the
                                                                       schema's fields and the cluster's normalized message
                                                                       (tools/feedback/notatskjema.py oppgave), never the player's text.
@@ -56,10 +62,11 @@ the last line `TRIAGE {json}`: {"ingenting": bool, "trenger_opus": bool, "nye_te
                                                                       `TOM OPPGAVE …` and exit 1 (steg 229)
     python3 tools/triage/klynge.py --rettet ID --commit SHA --hva "…" [--svar "…"] [--out DIR]
                                                                       the agent found it fixed already: the note «rettet: <commit>, <hva>»,
-                                                                      the status and the outcome in the lock, in one call
-    python3 tools/triage/klynge.py --ikke-feil '#N' --hva "…" [--svar "…"] [--out DIR]
+                                                                      the status and the outcome in the lock, in one call (ID as above; for
+                                                                      discord:N, and for a cluster's findings, the outcome on the finding)
+    python3 tools/triage/klynge.py --ikke-feil '#N' (or 'discord:N') --hva "…" [--svar "…"] [--out DIR]
                                                                       the agent found it is not a fault (a design choice, a wish): the note
-                                                                      «ønske: <hva>» and the outcome in the lock, in one call
+                                                                      «ønske: <hva>» (a finding becomes a wish) and the outcome in the lock, in one call
     python3 tools/triage/klynge.py --selftest                         the checks of this file, on made-up data
 """
 from pathlib import Path
@@ -89,6 +96,9 @@ MIN_FIX = 3            # the least weight a cluster or a feedback needs before O
 HANDLED_DAYS = 3       # a PR closed or merged this many days ago still counts as handling its cluster
 PATCHFIL = 'src/js/ui/phone/07-patch.js'   # (tools/release/patchplukk.py FILE)
 NOTATFIL = re.compile(r'^src/js/ui/phone/patch/[^/]+\.json$')   # (steg 238: a patch note in a file of its own, tools/ci/patchfil.py)
+TECH_DAGER = 7         # how many days of errors are fetched
+DC_NY_DAGER = 3        # an error that began more than this many days before the first message on Discord is not what they write about (dc_link)
+DC_DOK = {'sterk': 0, 'middels': 1, 'svak': 2}   # of two findings as important, the best documented first
 LINK_SLACK_H = 2       # a feedback is linked to an error cluster when it was sent within this many hours of the cluster's first/last
 
 # ---------- the errors ----------
@@ -286,7 +296,7 @@ def felles(row, c):
     body = row.get('body') or ''
     if watch(c): return 'krasj' if CRASH_KW.search(body) else None
     # (a name in quotes in the message, «reading 'boat'», is a property in the code, not what the error is about)
-    areas = NS.areas_of(body, row.get('topic'))
+    areas = NS.areas_of(body, row.get('topic')) | {row.get('omraade')}   # (a Discord finding has the area the model gave it)
     if c.get('sig') in SAVE_FILES:
         return 'lagring og konto' if 'lagring og konto' in areas else None
     both = areas & NS.areas_of(' '.join([QUOTED.sub(' ', str(c.get('msg') or ''))] + [str(c.get(k) or '') for k in ('file', 'fn')]))
@@ -309,6 +319,41 @@ def link(row, cls):
         if not (a - slack <= t <= b + slack): continue
         if not best or (c['alvor'], c['score']) > (best['alvor'], best['score']): best = c
     return best
+
+
+def dc_link(r, cls, now):
+    """The error cluster a Discord finding most likely is about, or None. Nobody on Discord sends a version or a platform, so the time has
+    to say more than for a feedback (link): the error began at most DC_NY_DAGER days before the first message, and inside the list's
+    window (an error that was there all along is evidence of nothing), it was seen around the messages, and it is about the same thing
+    (felles, on the finding's area and words). The cluster it was linked to before stands. In doubt a finding stands alone: then it is
+    looked at, where one put with the wrong cluster would be called fixed with it."""
+    for c in cls:
+        if r.get('klynge') and c['id'] == r['klynge']: return c
+    a, b = ts(r.get('ts')), ts(r.get('siste'))
+    if not a or not b: return None
+    slack = datetime.timedelta(hours=LINK_SLACK_H); day = datetime.timedelta(days=1); best = None
+    for c in cls:
+        f, l = ts(c['first']), ts(c['last'])
+        if c.get('regresjon') or c['alvor'] < 3 or not f or not l: continue
+        if f < a - DC_NY_DAGER * day or f < now - (TECH_DAGER - 1) * day or f > b + slack or l < a - slack: continue
+        if not felles({'body': r.get('kort'), 'omraade': r.get('omraade')}, c): continue
+        if not best or (c['alvor'], c['score']) > (best['alvor'], best['score']): best = c
+    return best
+
+
+def findings(rows, cls, now):
+    """The technical Discord findings that are open, as the queue wants them. Each weighs by its severity and how many wrote about it, as a
+    report from a player with more than 20 hours (viktighet.of_funn), whether or not the documentation is more than the one message: V4
+    in docs/planer/discord-lytting.md, Jonas 23.12.2026: «B: Helt likt spillet». The words are the assistant's own (tools/feedback/
+    discord.py refuses the players'). folger: its cluster is one the queue looks at (new, or handled), so the finding goes with it, as a
+    linked feedback does; when the error has not been seen since the last run, the cluster is never taken, and the finding stands itself."""
+    out = []
+    for r in rows or []:
+        if r.get('type') != 'teknisk' or (r.get('status') or 'new') != 'new' or r.get('utfall') == 'ikke_feil': continue
+        c = dc_link(r, cls, now)
+        out.append({'id': dc_name(r['id']), 'type': 'teknisk', 'omraade': r.get('omraade'), 'alvor': r['alvor'], 'kort': r.get('kort'), 'score': V.of_funn(r), 'klynge': c['id'] if c else None,
+                    'folger': bool(c and (c['ny'] or c['behandlet'])), 'topic': None, 'ts': r.get('siste'), 'dok': 'sterk' if c else r.get('dok'), 'skrivere': r.get('skrivere'), 'meldinger': r.get('meldinger')})
+    return out
 
 
 def classify_feedback(row, cls):
@@ -347,18 +392,20 @@ def reg_cover(test):
     return sorted(f for f, ts_ in R.COVER.items() if test in ts_ and not f.startswith('tests/'))
 KLYNGE_REF = re.compile(r'klynge:([0-9a-f]{8})')
 FB_REF = re.compile(r'tilbakemelding #(\d+)')
+DC_REF = re.compile(r'\bdiscord:(\d+)\b')   # a finding from Discord (tools/feedback/discord.py): its own name, never the feedback's «#N»
 PR_REF = re.compile(r'/pull/(\d+)')
 
 
 def handled(prs, now):
-    """The cluster ids and feedback ids an open PR, or one closed in the last HANDLED_DAYS, names."""
+    """The cluster ids, and the feedback ids (numbers) and Discord findings («discord:N») together, an open PR, or one closed in the last
+    HANDLED_DAYS, names."""
     cl, fb = set(), set()
     for p in prs or []:
         if p.get('state') != 'open':
             t = ts(p.get('closed_at') or p.get('merged_at'))
             if not t or (now - t).total_seconds() > HANDLED_DAYS * 86400: continue
         text = (p.get('title') or '') + '\n' + (p.get('body') or '')
-        cl |= set(KLYNGE_REF.findall(text)); fb |= {int(x) for x in FB_REF.findall(text)}
+        cl |= set(KLYNGE_REF.findall(text)); fb |= {int(x) for x in FB_REF.findall(text)} | {dc_name(x) for x in DC_REF.findall(text)}
     return cl, fb
 
 
@@ -418,9 +465,26 @@ def needs_blender(noted, hfb, gfb):
     return sorted(out)
 
 
+def dc_name(i):
+    """The name of the Discord finding with this number everywhere: the queue, the lock, a PR, an issue and the arguments."""
+    return 'discord:%d' % int(i)
+
+
+def fkey(f):
+    """The queue's own name for a feedback («#N») or a Discord finding («discord:N», which is its id here already)."""
+    return f['id'] if str(f['id']).startswith('discord:') else '#%s' % f['id']
+
+
+def navn(x):
+    """The queue's own name as it is written in a report."""
+    return 'tilbakemelding %s' % x if x.startswith('#') else '`%s`' % x if x.startswith('discord:') else '`klynge:%s`' % x
+
+
 def lock_key(what):
-    """The queue's own name for what the lock was taken for: the 8 hex of «klynge:<id>», «#N» for a feedback, None for the rest."""
+    """The queue's own name for what the lock was taken for: the 8 hex of «klynge:<id>», «#N» for a feedback, «discord:N» for a finding,
+    None for the rest."""
     w = (what or '').strip()
+    if DC_REF.fullmatch(w): return w
     m = re.fullmatch(r'klynge:([0-9a-f]{8})', w)
     if m: return m.group(1)
     m = re.fullmatch(r'(?:tilbakemelding\s+)?#(\d+)', w)
@@ -438,7 +502,7 @@ def history(runs, prs, issues, now):
     refs = []
     for p in list(prs or []) + list(issues or []):
         text = (p.get('title') or '') + '\n' + (p.get('body') or '')
-        keys = set(KLYNGE_REF.findall(text)) | {'#' + x for x in FB_REF.findall(text)}
+        keys = set(KLYNGE_REF.findall(text)) | {'#' + x for x in FB_REF.findall(text)} | {dc_name(x) for x in DC_REF.findall(text)}
         if keys and ts(p.get('created_at')): refs.append((ts(p['created_at']), keys))
     kar, tries, rettet, hold = {}, {}, set(), {}
     for r in runs or []:
@@ -468,9 +532,9 @@ def window_full(noted):
 
 
 def last_kind(what):
-    """What the last fix was, from the lock's message (tools/triage/laas.py siste): 'klynge', 'fb' (`#N`), or None."""
+    """What the last fix was, from the lock's message (tools/triage/laas.py siste): 'klynge', 'fb' (`#N` or `discord:N`), or None."""
     w = (what or '').strip()
-    return 'klynge' if w.startswith('klynge:') else 'fb' if re.match(r'(tilbakemelding\s+)?#\d+', w) else None
+    return 'klynge' if w.startswith('klynge:') else 'fb' if re.match(r'(tilbakemelding\s+)?#\d+|discord:\d+', w) else None
 
 
 def order(fix_cl, fix_fb, last_fix=None):
@@ -497,12 +561,12 @@ def reward_candidates(noted, pr_state, released):
 
 
 def given_up(issues):
-    """The cluster ids and feedback ids of the open `trenger-jonas` issues."""
+    """The cluster ids, and the feedback ids and Discord findings together, of the open `trenger-jonas` issues."""
     cl, fb = set(), set()
     for i in issues or []:
         if i.get('state') != 'open': continue
         text = (i.get('title') or '') + '\n' + (i.get('body') or '')
-        cl |= set(KLYNGE_REF.findall(text)); fb |= {int(x) for x in FB_REF.findall(text)}
+        cl |= set(KLYNGE_REF.findall(text)); fb |= {int(x) for x in FB_REF.findall(text)} | {dc_name(x) for x in DC_REF.findall(text)}
     return cl, fb
 
 
@@ -548,10 +612,10 @@ def held_by(h, lock, key):
     return not prlaas.allows(lock, k, rest or files)
 
 
-def decide(rows, noted, errors, prs, last_run_ts, now, lock, issues=(), reg=(), cover=None, last_fix=None, runs=()):
+def decide(rows, noted, errors, prs, last_run_ts, now, lock, issues=(), reg=(), cover=None, last_fix=None, runs=(), funn=()):
     """Everything above, without fetching anything: the clusters, the feedback sorted, and whether Opus is needed. reg: the open
     `regresjon` issues; cover(test) -> the files the test covers; last_fix: what the last Opus fix was taken for (the lock's message);
-    runs: the lock's history (laas.runs), for the loop guard (history)."""
+    runs: the lock's history (laas.runs), for the loop guard (history); funn: the findings from Discord (agent_discord_koe)."""
     cls = clusters(errors)
     fb = [classify_feedback(r, cls) for r in rows or []]
     for f in fb:
@@ -566,25 +630,35 @@ def decide(rows, noted, errors, prs, last_run_ts, now, lock, issues=(), reg=(), 
         c['ny'] = bool(c.get('regresjon')) or bool(since is None or (ts(c['last']) and ts(c['last']) > since))
         c['oppgitt'] = c['id'] in gcl
         c['behandlet'] = c['id'] in hcl or c['oppgitt'] or c['id'] in h['rettet']
+    dc = findings(funn, cls, now)
+    for f in dc:
+        if f['folger']:
+            c = next(c for c in cls if c['id'] == f['klynge']); c.setdefault('discord', []).append(f['id']); c['score'] = round(c['score'] + f['alvor'], 1)
+    cls.sort(key=lambda c: -c['score'])
     held = lambda key: held_by(h, lock, key)
     allowed = lambda c: prlaas.allows(lock, c['risiko'], c.get('files') or ([c['file']] if c.get('file') else [])) and not held(c['id'])   # (one hoy, three middels, never the same file)
     fix_cl = [c for c in cls if c['ny'] and not c['behandlet'] and c['score'] >= MIN_FIX and allowed(c)]
     fix_fb = [f for f in fb if f['type'] == 'teknisk' and not f['klynge'] and f['id'] not in hfb and f['id'] not in gfb and f['score'] >= MIN_FIX]
     dead = {p.get('number') for p in prs or [] if p.get('state') != 'open' and not p.get('merged_at') and ts(p.get('closed_at')) and (now - ts(p.get('closed_at'))).total_seconds() > HANDLED_DAYS * 86400}
     venter = waiting(noted, hfb, gfb, {f['id'] for f in fb}, lock, dead, now)   # (the noted ones that still wait: they stay in the queue until a PR names them)
-    fix_fb = [f for f in fix_fb + venter if '#%s' % f['id'] not in h['rettet'] and not held('#%s' % f['id'])]
+    fix_dc = [f for f in dc if not f['folger'] and f['id'] not in hfb and f['id'] not in gfb and f['score'] >= MIN_FIX and not (f['klynge'] and held(f['klynge']))]
+    fix_fb = [f for f in fix_fb + venter + fix_dc if fkey(f) not in h['rettet'] and not held(fkey(f))]
     # the loop guard: what the lock was taken for in the last day is not handed out again, and what two started agents had nothing to
     # show for is «prøvd». Only what would have stood in the queue is listed
-    key = lambda k, x: x['id'] if k == 'klynge' else '#%s' % x['id']
+    key = lambda k, x: x['id'] if k == 'klynge' else fkey(x)
+    brukt = lambda k, x: key(k, x) in h['karantene'] or (k == 'fb' and key(k, x).startswith('discord:') and (x['klynge'] in h['karantene'] or x['klynge'] in h['provd']))   # (a finding whose cluster was taken: the same fault)
     cand = [('klynge', c) for c in fix_cl] + [('fb', f) for f in fix_fb]
     provd = [{'id': key(k, x), 'tak': [t.strftime('%Y-%m-%dT%H:%MZ') for t in h['provd'][key(k, x)]]} for k, x in cand if key(k, x) in h['provd']]
-    karantene = sorted(key(k, x) for k, x in cand if key(k, x) in h['karantene'] and key(k, x) not in h['provd'])
+    karantene = sorted(key(k, x) for k, x in cand if brukt(k, x) and key(k, x) not in h['provd'])
     ute = set(karantene) | {p['id'] for p in provd}
-    fix_cl = [c for c in fix_cl if c['id'] not in ute]; fix_fb = [f for f in fix_fb if '#%s' % f['id'] not in ute]
+    fix_cl = [c for c in fix_cl if c['id'] not in ute]; fix_fb = [f for f in fix_fb if fkey(f) not in ute]
     venter = [f for f in venter if f in fix_fb]
-    fix_fb = sorted(fix_fb, key=lambda f: -most(f, now))   # (stable: a new one before a waiting one as important)
+    # (stable: a new one before a waiting one as important; of those as important a finding from Discord first, Jonas 23.12.2026: «Jeg
+    # stoler litt mer på tilbakemeldingene jeg får via discord», and of those the best documented)
+    fix_fb = sorted(fix_fb, key=lambda f: (-most(f, now),) + ((0, DC_DOK.get(f.get('dok'), 3)) if fkey(f).startswith('discord:') else (1, 0)))
     blocked = [c for c in cls if c['ny'] and not c['behandlet'] and c['score'] >= MIN_FIX and not allowed(c)]
-    return {'klynger': cls, 'tilbakemeldinger': fb, 'rett': fix_cl, 'rett_fb': fix_fb, 'venter': venter, 'koe': order(fix_cl, fix_fb, last_fix), 'sperret': blocked, 'oppgitt': sorted(gcl) + ['#%d' % n for n in sorted(gfb)],
+    return {'klynger': cls, 'tilbakemeldinger': fb, 'rett': fix_cl, 'rett_fb': fix_fb, 'venter': venter, 'koe': order(fix_cl, fix_fb, last_fix), 'sperret': blocked, 'discord': dc,
+            'oppgitt': sorted(gcl) + ['#%d' % n for n in sorted(n for n in gfb if isinstance(n, int))] + sorted((n for n in gfb if isinstance(n, str)), key=lambda n: int(n.split(':')[1])),
             'karantene': karantene, 'provd': provd, 'blender': needs_blender(noted, hfb, gfb),
             'onsker': sorted((f for f in fb if f['type'] in ('ønske', 'balanse')), key=lambda f: -most(f, now)), 'uklare': [f for f in fb if f['type'] == 'uklar'],
             'grunn': [f for f in fb if f['type'] == 'grunnstøting']}
@@ -600,12 +674,18 @@ def summary(d, rewards, noted_n, opus_igjen=None, cases=()):
     nye_tek = [c for c in d['klynger'] if c['ny'] and not c['behandlet'] and c['score'] >= MIN_FIX] + [f for f in d['tilbakemeldinger'] if f['type'] == 'teknisk']
     want = bool(d['rett'] or d['rett_fb'])
     trenger = want and (opus_igjen is None or opus_igjen > 0)
-    # (a noted feedback that waits is something to do only when Opus can take it now: with the cap used the hour is quiet, as before)
-    ingenting = not d['tilbakemeldinger'] and not nye_tek and not rewards and not cases and not (trenger and d.get('venter'))
+    # (a noted feedback that waits, and a finding from Discord, is something to do only when Opus can take it now: with the cap used the
+    # hour is quiet, as before)
+    dc = [f['id'] for f in d['rett_fb'] if fkey(f).startswith('discord:')]
+    # (a loose wish from Discord is work for the grouping step, whenever it became one: also one the fix agent said was no fault, after
+    # that step had run, and one somebody wrote about after its case was closed; and so is a case whose finding has grown since its issue
+    # text was written; Codex on PR 974)
+    ingenting = not d['tilbakemeldinger'] and not nye_tek and not rewards and not cases and not d.get('discord_loese') and not d.get('discord_utkast') and not (trenger and (d.get('venter') or dc))
     koe = d.get('koe') or order(d['rett'], d['rett_fb'])
     return {'ingenting': ingenting, 'trenger_opus': trenger, 'opus_igjen': opus_igjen,
             'opus_taket_naadd': want and opus_igjen is not None and opus_igjen <= 0, 'nye_tilbakemeldinger': len(d['tilbakemeldinger']),
-            'nye_tekniske': len(nye_tek), 'kan_rettes': [x['id'] if k == 'klynge' else '#%s' % x['id'] for k, x in koe],
+            'nye_tekniske': len(nye_tek), 'kan_rettes': [x['id'] if k == 'klynge' else fkey(x) for k, x in koe],
+            'discord_koe': dc, 'discord_loese': d.get('discord_loese') or 0, 'discord_utkast': d.get('discord_utkast') or 0, 'discord_folger': {f['id']: f['klynge'] for f in d.get('discord') or [] if f['folger']},
             'venter_tekniske': [f['id'] for f in d.get('venter') or []],
             'karantene': d.get('karantene', []), 'provd': [p['id'] for p in d.get('provd', [])], 'krever_blender': ['#%s' % n for n in d.get('blender', [])],
             'sperret_av_pr_laasen': [c['id'] for c in d['sperret']], 'venter_paa_jonas': d.get('oppgitt', []), 'onsker_og_balanse': len(d['onsker']), 'uklare': len(d['uklare']), 'grunnstotinger': len(d.get('grunn', [])),
@@ -620,10 +700,9 @@ def draft(d, s):
                  ', ny' if c['ny'] else '', ', har PR' if c['behandlet'] else '', c['risiko'], c['file'] or c['src']))
     if not d['klynger']: L.append('Ingen feil i feillista.')
     if d.get('oppgitt'):
-        L += ['', 'Gitt opp etter to forsøk, venter på Jonas (en åpen sak `trenger-jonas` på GitHub; lukk den for å prøve igjen): ' + ', '.join('`klynge:%s`' % x if not x.startswith('#') else 'tilbakemelding %s' % x for x in d['oppgitt'])]
+        L += ['', 'Gitt opp etter to forsøk, venter på Jonas (en åpen sak `trenger-jonas` på GitHub; lukk den for å prøve igjen): ' + ', '.join(navn(x) for x in d['oppgitt'])]
     if d['sperret']:
         L += ['', 'Venter på PR-låsen (en middels/høy PR venter på Jonas, under 24 timer): ' + ', '.join('`klynge:%s`' % c['id'] for c in d['sperret'])]
-    navn = lambda x: 'tilbakemelding %s' % x if x.startswith('#') else '`klynge:%s`' % x
     if d.get('karantene'):
         L += ['', 'Tatt siste %d timer, deles ikke ut igjen før det er gått (sløyfesperren): ' % KARANTENE_T + ', '.join(navn(x) for x in d['karantene'])]
     if d.get('provd'):
@@ -634,6 +713,12 @@ def draft(d, s):
     if d.get('venter'):
         L += ['', 'Tekniske tilbakemeldinger som er notert og venter på retting: ' + ', '.join('#%s' % f['id'] for f in d['venter'][:40]) +
               '. De står i køen til en PR nevner dem (`tilbakemelding #N`), en sak `trenger-jonas` åpnes, eller notatet ikke lenger begynner med «teknisk».']
+    if d.get('discord') or d.get('discord_utfall'):   # (the number, never what the finding says: that stands in /admin)
+        L += ['', '## Discord: funnene i rettingen', '']
+        for f in d.get('discord') or []:
+            L.append('- `%s` %s, alvor %d, %d som skrev, vekt %s, dokumentasjonen %s%s' % (f['id'], f['omraade'], f['alvor'], f['skrivere'] or 1, f['score'], f['dok'],
+                     ', følger `klynge:%s`' % f['klynge'] if f['folger'] else ', i køen' if f['id'] in s['discord_koe'] else ''))
+        L += ['- `%s`: %s' % (u['id'], u['hva']) for u in d.get('discord_utfall') or []]
     if s['belonnet']:
         L += ['', '## Rettet og sluppet: takk-haill sendt', ''] + ['- tilbakemelding #%s (PR #%s)' % (b['tilbakemelding'], b['pr']) for b in s['belonnet']]
     if s.get('saker'):
@@ -700,6 +785,50 @@ def case_out(on_main, merged_at, prod_at, brake, now):
 BRAKE_H = 2   # (tools/server/vakt/brems.py VINDU_T)
 
 
+def dc_steps(rows, klynge_of, prs, issues, pr_state, out, built):
+    """[(finding, 'pr' | 'rettet' | 'gitt_opp' | 'ingen', number, since)]: what to write on the Discord findings (agent_discord_utfall), only
+    where GitHub says something the finding does not have. klynge_of: {name: the cluster it is linked to now}; prs: the latest PRs;
+    issues: the open `trenger-jonas` issues; pr_state(n) -> a PR that is not among them, or None; out(pr) -> its change is with the
+    players (case_out); built: since when the build that is out has been. What counts for a finding: a PR or an issue that names it, the
+    PR it already has, and those that name its cluster, except a PR merged before anybody wrote about it, or one that was out when
+    somebody still did. Of those the newest. A PR to main is a release, not a fix. One closed without being merged, or an issue that is
+    closed, is as if nothing had been tried; a PR that cannot be looked up is left for the next hour."""
+    text = lambda x: (x.get('title') or '') + '\n' + (x.get('body') or '')
+    steps = []
+    for r in rows or []:
+        key = dc_name(r['id']); kl = klynge_of.get(key) or r.get('klynge'); har, nr = r.get('utfall'), r.get('utfall_nr'); status = r.get('status') or 'new'
+        if status == 'no': continue
+        nevner = lambda x: key in {dc_name(n) for n in DC_REF.findall(text(x))}
+        med_klyngen = lambda x: bool(kl) and kl in KLYNGE_REF.findall(text(x))
+        alle = list(prs or [])
+        if har == 'pr' and nr and nr not in {p['number'] for p in alle}:
+            p = pr_state(nr)
+            if p is None: continue
+            alle.append(p)
+        got = []   # (made, what, number, since)
+        for p in alle:
+            merged, made = p.get('merged_at'), ts(p.get('created_at')); egen = nevner(p) or (har in ('pr', 'rettet') and p['number'] == nr)
+            if not (egen or med_klyngen(p)) or (p.get('base') or {}).get('ref') == 'main' or not (merged or p.get('state') == 'open'): continue
+            if har == 'ikke_feil' and not (made and ts(r.get('utfall_at')) and made > ts(r['utfall_at'])): continue
+            ute = bool(merged) and out(p)
+            if not egen and merged and (ts(merged) < ts(r['ts']) or (ute and ts(r['siste']) > ts(built))): continue
+            got.append((made.timestamp() if made else 0, 'rettet' if ute else 'pr', p['number'], built if ute else None))
+        for i in issues or []:
+            if i.get('state') == 'open' and har != 'ikke_feil' and (nevner(i) or med_klyngen(i)):
+                got.append((ts(i.get('created_at')).timestamp() if ts(i.get('created_at')) else 0, 'gitt_opp', i['number'], None))
+        if got:
+            _, hva, n, since = max(got, key=lambda g: (g[0], g[2]))
+            if (hva, n) == (har, nr) or (hva == 'pr' and har == 'rettet' and n == nr): continue             # (it has it already)
+            if hva != 'rettet' and status not in ('new', 'seen', 'planned'): continue                        # (closed: only that it is out is news)
+            steps.append((r['id'], hva, n, since))
+        elif har == 'pr' or (har == 'gitt_opp' and len(issues or []) < 100 and nr not in {i['number'] for i in issues or []}):
+            steps.append((r['id'], 'ingen', nr, None))
+    return steps
+
+
+DC_HVA = {'pr': 'rettes i PR #%s', 'rettet': 'rettet i PR #%s, ute hos spillerne', 'gitt_opp': 'gitt opp, sak #%s', 'ingen': '#%s er lukket uten en retting; åpen igjen'}
+
+
 def prod_built():
     """When the build that is out was made (version.json «at»), or None."""
     try:
@@ -755,6 +884,22 @@ def load_agent(test=False):
     return agent
 
 
+def load_discord(test=False):
+    """tools/feedback/discord.py's way to the store (the Edge Function discord-agent), pointed at production or the test project."""
+    import importlib.util
+    sp = importlib.util.spec_from_file_location('discord_lytter', os.path.join(ROOT, 'tools', 'feedback', 'discord.py')); m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m)
+    m.TEST = test
+    return m.store
+
+
+def findings_now(store, ids):
+    """({funn: the findings from Discord for the queue, loese: how many wishes wait for a case, utkast: how many
+    cases need a new issue text}, a note or None). Without the store (it comes with a release and a deploy) or an answer from
+    it, the rest of the run goes on as before: a note, never a FEIL line."""
+    try: return store('koe', ids=sorted(ids)) or {}, None
+    except Exception as e: return {}, 'Funnene fra Discord: %s' % e
+
+
 def real_run(a):
     agent = load_agent(a.test)
     if os.path.abspath(a.out).startswith(ROOT + os.sep): sys.exit('--out must be outside the repo: the feedback never goes into git')
@@ -762,7 +907,7 @@ def real_run(a):
     if a.fra:
         fbd = json.load(open(os.path.join(a.fra, 'feedback.json'), encoding='utf-8')); tech = json.load(open(os.path.join(a.fra, 'tech.json'), encoding='utf-8'))
     else:
-        fbd = agent.feedback_list(100) or {}; tech = agent.tech_list(7) or {}   # (tech2: the save errors by themselves, steg 227)
+        fbd = agent.feedback_list(100) or {}; tech = agent.tech_list(TECH_DAGER) or {}   # (tech2: the save errors by themselves, steg 227)
         json.dump(fbd, open(os.path.join(a.out, 'feedback.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
         json.dump(tech, open(os.path.join(a.out, 'tech.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     tech['errors'] = with_save(tech.get('errors'), tech.get('save'))   # (a save error is in the list whatever its count)
@@ -785,7 +930,16 @@ def real_run(a):
     try: runs = laas.runs(ROOT, 'origin', HIST_DAGER * 24)
     except Exception as e: runs = None; why.append('Låsens historikk: %s' % e)
     if runs is None: prs = None   # without the lock's history the loop guard sees nothing: never wake Opus blind
-    d = decide(fbd.get('rows'), fbd.get('noted'), tech.get('errors'), prs or [], (fbd.get('last_run') or {}).get('ts'), now, lock, issues or [], reg, reg_cover, forrige, runs or [])
+    # the findings from Discord (fase 2b): the open technical ones, and those a PR or an issue names
+    dstore = load_discord(a.test); dmerk = None
+    if a.fra:
+        try: funn = json.load(open(os.path.join(a.fra, 'discord.json'), encoding='utf-8'))
+        except OSError: funn = {}
+    else:
+        funn, dmerk = findings_now(dstore, {int(x) for p in list(prs or []) + list(issues or []) for x in DC_REF.findall((p.get('title') or '') + '\n' + (p.get('body') or ''))})
+        json.dump(funn, open(os.path.join(a.out, 'discord.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    d = decide(fbd.get('rows'), fbd.get('noted'), tech.get('errors'), prs or [], (fbd.get('last_run') or {}).get('ts'), now, lock, issues or [], reg, reg_cover, forrige, runs or [], funn.get('funn') or [])
+    d['discord_loese'], d['discord_utkast'] = funn.get('loese') or 0, funn.get('utkast') or 0; funn = funn.get('funn') or []
     # «prøvd» and the pre-check's Blender notes get their `trenger-jonas` issue from the script, not from the model's memory (never from
     # stored files or on the test project, and at most three of each per run)
     tidlig = []
@@ -815,7 +969,7 @@ def real_run(a):
                 if r.get('ok'): rewards.append((fid, num))
                 else: why.append('fixed #%s: %s' % (fid, r.get('why')))
             except SystemExit as e: why.append('fixed #%s: %s' % (fid, e))
-    saker, merk = [], tidlig
+    saker, merk = [], tidlig + ([dmerk] if dmerk else [])
     # the schema's fields from the rules for the messages the model has not noted (AT3): the model's note goes before them, and the
     # database leaves a row it has noted. Before the migration and the Edge Function are out: a note, never a FEIL line
     regler = 0
@@ -843,8 +997,21 @@ def real_run(a):
                        else 'ikke planlagt: %d meldinger satt til Ikke nå uten melding' % r.get('n', 0) if r.get('done')
                        else 'lukket uten en flettet PR: svar for hånd i admin' if st == 'completed' and num is None
                        else 'PR #%s er flettet, ikke hos spillerne ennå (eller nødbremsens to timer er ikke over)' % num if st == 'completed' else 'åpnet igjen')
+                if r.get('discord'): hva += '; %d funn fra Discord fikk det samme utfallet' % r['discord']
                 saker.append({'sak': cid, 'issue': by[cid]['num'], 'hva': hva, 'svart': bool(r.get('done'))})
             except SystemExit as e: merk.append('sak #%s: %s' % (cid, e))
+        # what became of the findings from Discord: nobody gets a message or a haill for one; it stands in /admin and, once it is with
+        # the players, in the morning's report (tools/feedback/discord.py)
+        gml = {dc_name(r['id']): r for r in funn}; naa = {f['id']: f['klynge'] for f in d['discord'] if f['klynge']}; uteliste = {}
+        def ute(p):
+            if p['number'] not in uteliste: uteliste[p['number']] = case_out(on_main_far(p), p.get('merged_at'), built, brake, now)
+            return uteliste[p['number']]
+        dsteg = [(gml[f]['id'], 'klynge', kl, None) for f, kl in naa.items() if gml[f].get('klynge') != kl or gml[f].get('dok') != 'sterk'] + dc_steps(funn, naa, prs, issues, pr_state, ute, built)
+        d['discord_utfall'] = []
+        for fid, hva, n, since in dsteg:
+            try: endret = dstore('utfall', fid=fid, hva=hva, **({'klynge': n} if hva == 'klynge' else {'nr': n, 'ute': since}))
+            except Exception as e: merk.append('%s: %s' % (dc_name(fid), e)); continue
+            if endret and hva != 'klynge': d['discord_utfall'].append({'id': dc_name(fid), 'hva': DC_HVA[hva] % n})
     if prs is None:   # without the PRs nothing is known about what is handled: never wake Opus blind
         d['rett'], d['rett_fb'], d['koe'], d['venter'], d['provd'], d['blender'] = [], [], [], [], [], []
     try: igjen, igjen_steg = opus_budget(laas.takes(ROOT, 'origin', 24), laas.takes(ROOT, 'origin', 24, kind='steg'))
@@ -860,13 +1027,17 @@ def real_run(a):
         len(d['tilbakemeldinger']), sum(f['type'] == 'teknisk' for f in d['tilbakemeldinger']), len(d['onsker']), len(d['uklare']), len(d.get('grunn', [])), len(d['klynger']), s['nye_tekniske']))
     for k, x in d['koe'][:8]:
         if k == 'klynge': print('  rett: klynge:%s score %s risiko %s  %s  (%s)' % (x['id'], x['score'], x['risiko'], x['msg'][:80], x['file'] or x['src']))
-        else: print('  rett: tilbakemelding #%s score %s%s' % (x['id'], x['score'], ' (notert, venter)' if x.get('venter') else ''))
+        else: print('  rett: %s score %s%s' % (navn(fkey(x)).strip('`'), x['score'], ' (notert, venter)' if x.get('venter') else ''))
     for c in d['sperret'][:5]: print('  venter på PR-låsen: klynge:%s (%s)' % (c['id'], c['risiko']))
     if d.get('karantene'): print('  tatt siste %d timer, deles ikke ut igjen: %s' % (KARANTENE_T, ', '.join(d['karantene'][:12])))
     for p in d.get('provd', []): print('  prøvd uten resultat (%s): %s' % (', '.join(p['tak']), p['id']))
     if d.get('blender'): print('  krever Blender, ingen Opus: ' + ', '.join('#%s' % n for n in d['blender']))
     for b in rewards: print('  takk-haill: tilbakemelding #%s (PR #%s er hos spillerne)' % b)
     for c in saker: print('  sak #%s (issue #%s): %s' % (c['sak'], c['issue'], c['hva']))
+    for f, kl in s['discord_folger'].items(): print('  %s følger klynge:%s' % (f, kl))
+    for u in d.get('discord_utfall') or []: print('  %s: %s' % (u['id'], u['hva']))
+    if s['discord_loese']: print('  løse ønsker og balansefunn fra Discord: %d (inn i sakene: agent.py cases)' % s['discord_loese'])
+    if s['discord_utkast']: print('  saker med funn fra Discord som trenger ny issuetekst: %d (agent.py drafts)' % s['discord_utkast'])
     if regler: print('  felt fra reglene: %d meldinger modellen ikke har notert' % regler)
     for w in merk: print('  MERK: ' + w)
     for w in why: print('  FEIL: ' + w)
@@ -1359,9 +1530,117 @@ def selftest():
     eq('oppgaven for en klynge: den normaliserte meldingen, stedet og de koblede notatene, ikke stacken, eksemplene eller navn i anførsel',
        [w in tk for w in ('## Klyngen fra feillista', "(reading 'boat')", '## tilbakemelding #70', '## tilbakemelding #71', 'HEMMELIG', 'Havørn', 'script', 'ipaden')], [True] * 4 + [False] * 4)
     eq('oppgaven: uten notat kommer feltene fra reglene (området, aldri ordene)', '- kort: teknisk, knapper og skjerm (fra reglene)' in tk, True)
+    selftest_discord(eq)
     for b in bad: print('FEIL ' + b)
     print('OK klynge selftest' if not bad else 'FEIL klynge selftest: %d' % len(bad))
     return 1 if bad else 0
+
+
+def selftest_discord(eq):
+    """The findings from Discord in the queue (fase 2b, 23.12.2026; docs/planer/discord-lytting.md): V4, «B: Helt likt spillet»."""
+    now = datetime.datetime(2026, 12, 23, 18, 0, tzinfo=datetime.timezone.utc)
+    iso = lambda h: (now - datetime.timedelta(hours=h)).isoformat()
+    free = {'lav': True, 'middels': True, 'middels_hoy': True, 'hoy': True, 'filer': []}
+    def F(i, alvor=3, skr=1, kort='Garnet lar seg ikke hale fra små båter', **kw):
+        return dict({'id': i, 'ts': iso(5), 'siste': iso(4), 'type': 'teknisk', 'omraade': 'fiske', 'alvor': alvor, 'kort': kort, 'dok': 'svak', 'meldinger': 1, 'skrivere': skr,
+                     'enige': 0, 'status': 'new', 'utfall': None, 'utfall_nr': None, 'utfall_at': None, 'klynge': None}, **kw)
+    def D(funn, errors=(), noted=(), prs=(), issues=(), lock=free, runs=(), since=6, last=None):
+        return decide([], list(noted), list(errors), list(prs), iso(since), now, lock, list(issues), (), None, last, list(runs), funn)
+    def S(*a, igjen=None, **kw): return summary(D(*a, **kw), [], 0, igjen)
+    kan = lambda *a, **kw: S(*a, **kw)['kan_rettes']
+    # the names: never to be mistaken for a feedback of the same number
+    eq('discord: navnet i låsen, i køen og i en sak', [lock_key('discord:12'), last_kind('discord:12'), ref_of('discord:12'), fkey({'id': 'discord:12'}), fkey({'id': 12}), lock_key('discord:x')],
+       ['discord:12', 'fb', ('discord:12', 'discord:12'), 'discord:12', '#12', None])
+    navngir = lambda b, **kw: dict({'number': 40, 'state': 'open', 'title': 't', 'body': b, 'created_at': iso(1), 'base': {'ref': 'ccr-x'}}, **kw)
+    eq('discord: en PR som nevner funnet, gjelder ikke tilbakemeldingen med samme nummer, og omvendt', (handled([navngir('Retter discord:12')], now), handled([navngir('tilbakemelding #12')], now),
+        given_up([navngir('discord:12')])), ((set(), {'discord:12'}), (set(), {12}), (set(), {'discord:12'})))
+    # which of them stand in the queue: a technical one of weight 3 or more, from one message by one player too (V4), however documented
+    eq('discord: ett teknisk funn fra én melding går til retting, også svakt dokumentert; et av vekt under 3 ikke', kan([F(12), F(13, 2), F(14, 1)]), ['discord:12', 'discord:13'])
+    eq('discord: flere som skriver om det samme, løfter det', kan([F(12, 3, 1), F(13, 3, 4)]), ['discord:13', 'discord:12'])
+    eq('discord: ønske, balanse, lest, svart, og «ikke en feil» står ikke i køen', kan([F(12, type='ønske'), F(13, type='balanse'), F(14, status='seen'), F(15, status='no'), F(16, status='planned'), F(17, utfall='ikke_feil')]), [])
+    nt = lambda i, score, h=4: {'id': i, 'ts': iso(h), 'topic': 'bug', 'note': 'teknisk: en feil', 'score': score, 'status': 'new'}
+    eq('discord: i samme kø som spillets, etter viktighet; like viktig: Discord først', kan([F(12), F(13, 4)], noted=[nt(1, 9.0), nt(2, 4.5), nt(3, 3.0)]), ['#1', 'discord:13', 'discord:12', '#2', '#3'])
+    eq('discord: like viktige funn: det best dokumenterte først', kan([F(12), F(13, dok='sterk'), F(14, dok='middels')]), ['discord:13', 'discord:14', 'discord:12'])
+    s = S([F(12)]); eq('discord: et funn alene vekker Opus, og bare når det er plass i døgnet', (s['trenger_opus'], s['ingenting'], S([F(12)], igjen=0)['trenger_opus'], S([F(12)], igjen=0)['ingenting']), (True, False, False, True))
+    # everything that holds a feedback back holds a finding back
+    r = lambda hva, h, utfall='', sek=300, rest=(): {'t': int((now - datetime.timedelta(hours=h)).timestamp()), 'hvem': 'driften', 'hva': hva, 'slutt': 1, 'sek': sek, 'utfall': utfall, 'rest': list(rest)}
+    eq('discord: en PR, en sak, låsen og PR-låsen holder det ute', [kan([F(12)], prs=[navngir('discord:12')]), kan([F(12)], issues=[navngir('discord:12')]), kan([F(12)], runs=[r('discord:12', 5)]),
+        kan([F(12)], runs=[r('discord:12', 30, 'rettet')]), kan([F(12)], runs=[r('discord:12', 30, 'laas', rest=['hoy'])], lock=dict(free, hoy=False)), kan([F(12)], runs=[r('#12', 5)])], [[], [], [], [], [], ['discord:12']])
+    s = S([F(12)], runs=[r('discord:12', 50), r('discord:12', 30)]); eq('discord: to agenter uten resultat er «prøvd»', (s['kan_rettes'], s['provd']), ([], ['discord:12']))
+    eq('discord: rettes annenhver gang med klyngene, som spillets', [kan([F(12)], errors=[ERR(iso(9), iso(1))], last=x)[0] for x in ('discord:9', 'klynge:0123abcd')], [clusters([ERR(iso(9), iso(1))])[0]['id'], 'discord:12'])
+    # the error list shows the same: one fix, not two
+    E = ERR(iso(9), iso(1), "Cannot read properties of null (reading 'garn')", 'core/03f-fiske.js:10:2'); cid = clusters([E])[0]['id']
+    d = D([F(12)], [E]); c = next(x for x in d['klynger'] if x['id'] == cid); s = summary(d, [], 0)
+    eq('discord: feillista viser det samme: funnet følger klyngen, løfter den, og rettes ikke for seg', (s['kan_rettes'], c['discord'], c['score'], d['discord'][0]['klynge'], s['discord_folger']), ([cid], ['discord:12'], 6.0, cid, {'discord:12': cid}))
+    eq('discord: en annen ting, en feil som var der hele uka, og en som kom etterpå, er ikke det samme', [D([F(12, **k)], [e])['discord'][0]['klynge'] for k, e in (
+        ({'kort': 'Kartet blir svart', 'omraade': 'kart og verden'}, E), ({}, dict(E, first=iso(167))), ({}, dict(E, first=iso(100))), ({}, dict(E, first=iso(1))), ({}, dict(E, src='console')), ({'ts': iso(150), 'siste': iso(140)}, dict(E, first=iso(167))))], [None] * 6)
+    eq('discord: koblingen som er lagret, står når feillista går videre', D([F(12, klynge=cid)], [dict(E, first=iso(167))])['discord'][0]['klynge'], cid)
+    gammel = dict(E, last=iso(3))   # (not seen since the last run: never taken itself, so the finding is)
+    d = D([F(12)], [gammel], since=2); eq('discord: klyngen er ikke sett siden sist: funnet står selv, med klyngen i oppgaven', (summary(d, [], 0)['kan_rettes'], d['discord'][0]['klynge'], d['discord'][0]['folger']), (['discord:12'], cid, False))
+    eq('discord: … men ikke når klyngen er tatt siste døgn eller er sperret', [kan([F(12)], [gammel], since=2, runs=[r('klynge:' + cid, 5)]), kan([F(12)], [gammel], since=2, runs=[r('klynge:' + cid, 60), r('klynge:' + cid, 30)]),
+        kan([F(12)], [gammel], since=2, runs=[r('klynge:' + cid, 30, 'laas', rest=['hoy'])], lock=dict(free, hoy=False))], [[], [], []])
+    eq('discord: klyngen har en PR eller er gitt opp: funnet venter med den', [kan([F(12)], [E], prs=[navngir('klynge:' + cid)]), kan([F(12)], [E], issues=[navngir('klynge:' + cid)])], [[], []])
+    # what became of them, from GitHub: (id, what, number, since). A PR to main (a release) is not a fix, and one not out yet is no «rettet»
+    P = lambda n, b, st='open', merged=None, made=3, base='ccr-x': {'number': n, 'state': st, 'title': 't', 'body': b, 'created_at': iso(made), 'merged_at': merged, 'closed_at': merged, 'base': {'ref': base}}
+    I = lambda n, b, made=3: {'number': n, 'state': 'open', 'title': b, 'body': '', 'created_at': iso(made)}
+    def steg(f, prs=(), issues=(), kl=None, ute=(), slaa=None, bygd=iso(3)):
+        return [x[1:] for x in dc_steps([f], {dc_name(f['id']): kl}, list(prs), list(issues), (slaa or {}).get, lambda p: p['number'] in ute, bygd)]
+    eq('discord: utfallet av en PR som nevner funnet', [steg(F(12), [P(40, 'discord:12')]), steg(F(12), [P(40, 'discord:12', 'closed', iso(3))]), steg(F(12), [P(40, 'discord:12', 'closed', iso(3))], ute=[40]),
+        steg(F(12), [P(40, 'discord:12', 'closed')]), steg(F(12), [P(40, 'discord:12', base='main')]), steg(F(12), [P(40, 'discord:120, tilbakemelding #12')])],
+       [[('pr', 40, None)], [('pr', 40, None)], [('rettet', 40, iso(3))], [], [], []])
+    eq('discord: det nyeste gjelder: en ny PR etter en som er ute, en sak etter en PR, en PR etter en sak', [steg(F(12), [P(40, 'discord:12', 'closed', iso(30), 40), P(41, 'discord:12', made=2)], ute=[40]),
+        steg(F(12), [P(40, 'discord:12', 'closed', iso(30), 40)], [I(50, 'discord:12')], ute=[40]), steg(F(12), [P(41, 'discord:12', made=1)], [I(50, 'discord:12')])],
+       [[('pr', 41, None)], [('gitt_opp', 50, None)], [('pr', 41, None)]])
+    eq('discord: det som alt er skrevet, skrives ikke igjen', [steg(F(12, utfall='pr', utfall_nr=40, status='planned'), [P(40, 'discord:12')]), steg(F(12, utfall='rettet', utfall_nr=40), [P(40, 'discord:12', 'closed', iso(9))], ute=[40]),
+        steg(F(12, utfall='rettet', utfall_nr=40, status='fixed'), [P(40, 'discord:12', 'closed', iso(9))]), steg(F(12, utfall='gitt_opp', utfall_nr=50), [], [I(50, 'discord:12')]), steg(F(12, status='no'), [P(40, 'discord:12')]),
+        steg(F(12, status='fixed'), [P(40, 'discord:12')]), steg(F(12, utfall='rettet', utfall_nr=40), [P(40, 'discord:12', 'closed', iso(9))])], [[]] * 7)
+    eq('discord: PR-en ble lukket uten å bli flettet, eller saken er lukket: som om ingenting var prøvd; kan den ikke slås opp, står det', [steg(F(12, utfall='pr', utfall_nr=40, status='planned'), slaa={40: P(40, 'x', 'closed')}),
+        steg(F(12, utfall='gitt_opp', utfall_nr=50)), steg(F(12, utfall='pr', utfall_nr=40, status='planned')), steg(F(12, utfall='gitt_opp', utfall_nr=50), [], [I(n, 'x') for n in range(100, 200)])],
+       [[('ingen', 40, None)], [('ingen', 50, None)], [], []])
+    eq('discord: PR-en slås opp på nummeret når den ikke er blant de siste, og når «rettet» ga nummeret', steg(F(12, utfall='pr', utfall_nr=40, status='planned'), slaa={40: P(40, 'nevner ingenting', 'closed', iso(9))}, ute=[40]), [('rettet', 40, iso(3))])
+    kp = lambda **kw: P(40, 'klynge:' + cid, **kw)
+    eq('discord: klyngens PR gjelder funnet som følger den, men ikke en som var flettet før noen skrev, eller når noen skrev etter at den var ute', [steg(F(12), [kp()], kl=cid), steg(F(12), [kp(st='closed', merged=iso(3))], kl=cid, ute=[40]),
+        steg(F(12), [kp(st='closed', merged=iso(30))], kl=cid, ute=[40]), steg(F(12, siste=iso(1)), [kp(st='closed', merged=iso(4))], kl=cid, ute=[40]), steg(F(12), [kp()])],
+       [[('pr', 40, None)], [('rettet', 40, iso(3))], [], [], []])
+    eq('discord: «ikke en feil» står, til en ny PR nevner det', [steg(F(12, type='ønske', utfall='ikke_feil', utfall_at=iso(2)), [P(40, 'discord:12', made=m)]) for m in (3, 1)], [[], [('pr', 40, None)]])
+    # «already fixed» and «not a fault» in one call, on the finding and in the lock; nobody gets a message or a haill
+    def kall(key, kode, hva, commit=None, pr=None, feil=False, folgere=()):
+        sent = []
+        def dc(op, **kw):
+            if feil: raise RuntimeError('når ikke lageret')
+            sent.append((op,) + tuple(kw.get(k) for k in ('fid', 'hva', 'nr', 'notat')))
+        lines = outcome(key, kode, hva, commit, None, lambda *a, **k: sent.append('SPILLET'), lambda k: sent.append(('gi', k)) or True, lambda: key, lambda c: pr, None, dc, folgere)
+        return sent, lines[-1].split(':')[0]
+    eq('discord: alt rettet med en PR: «Kommer» til den er ute', kall('discord:12', 'rettet', 'garnet hales fra alle båter', 'abc1234def56789', 'https://github.com/x/y/pull/505'),
+       ([('utfall', 12, 'pr', 505, 'rettet: abc1234def56, garnet hales fra alle båter'), ('gi', 'rettet')], 'OK rettet'))
+    eq('discord: alt rettet uten PR, og ikke en feil', (kall('discord:12', 'rettet', 'garnet hales', 'abc1234')[0][0], kall('discord:12', 'onske', 'vil hale raskere')),
+       (('utfall', 12, 'rettet', None, 'rettet: abc1234, garnet hales'), ([('utfall', 12, 'ikke_feil', None, 'vil hale raskere'), ('gi', 'onske')], 'OK onske')))
+    eq('discord: lageret svarer ikke: rødt, og karantenen står', kall('discord:12', 'onske', 'vil hale raskere', feil=True), ([('gi', 'onske')], 'FEIL'))
+    eq('discord: en klynge som alt var rettet, gjelder funnene som følger den', kall('klynge:' + cid, 'rettet', 'feilen kastes ikke lenger', 'abc1234', folgere=['discord:12'])[0], [('utfall', 12, 'rettet', None, 'rettet: abc1234, feilen kastes ikke lenger'), ('gi', 'rettet')])
+    # the task: the finding's fields in the assistant's own words, and the cluster it is linked to
+    fulgt = json.loads(json.dumps(D([F(12), F(13, 2, kort='Garnet henger seg fast')], [E]), default=list)); alene = json.loads(json.dumps(D([F(12, 4, notat='HEMMELIG', msg_id='999', kanal='HEMMELIG')], [gammel], since=2), default=list))
+    t = task('discord:12', alene, {}); eq('discord: oppgaven', [w in t for w in ('# Feilretting: discord:12', '## discord:12', '- type: teknisk', '- område: fiske', '- alvor: 4', '- kort: Garnet lar seg ikke hale fra små båter', '## Klyngen fra feillista',
+        "(reading 'garn')", 'nevner `klynge:%s`' % cid, 'HEMMELIG', '999')], [True] * 9 + [False] * 2)
+    t = task('klynge:' + cid, fulgt, {}); eq('discord: klyngens oppgave har funnene som følger den', [w in t for w in ('## discord:12', '- kort: Garnet henger seg fast')], [True, True])
+    eq('discord: en oppgave for et funn som ikke er der, startes ikke', tom('discord:77', alene, {}), 'TOM OPPGAVE discord:77: funnet står ikke i triage.json; ingen agent startes')
+    # the public issue: the number and the reason, never what the finding says
+    t_, b_ = issue_text('discord:12', 'Kan ikke gjenskapes'); eq('discord: saken', (t_, 'discord:12' in b_, '/admin' in b_, 'Garnet' in b_), ('Trenger Jonas: discord:12', True, True, False))
+    d = D([F(12), F(13, 2)], issues=[navngir('discord:14'), navngir('tilbakemelding #3'), navngir('tilbakemelding #14')]); d['discord_utfall'] = [{'id': 'discord:9', 'hva': 'rettet i PR #40, ute hos spillerne'}]; t = draft(d, summary(d, [], 0))
+    eq('discord: rapportutkastet', [w in t for w in ('`discord:12`', '- `discord:9`: rettet i PR #40', 'tilbakemelding #3, tilbakemelding #14, `discord:14`')], [True] * 3)
+    # the store that is not there yet, or does not answer, never stops the run
+    def borte(op, **kw): raise RuntimeError('Edge-funksjonen er ikke lagt ut')
+    svar = {'loese': 2, 'utkast': 1, 'funn': [F(12)]}; got = []
+    eq('discord: uten lageret går resten av kjøringen, med en merknad', (findings_now(borte, []), findings_now(lambda op, **kw: got.append((op, kw)) or svar, [3, 9]), got),
+       (({}, 'Funnene fra Discord: Edge-funksjonen er ikke lagt ut'), (svar, None), [('koe', {'ids': [3, 9]})]))
+    # a loose wish is work for the grouping step also in an hour with nothing else, with the cap used too, and never a reason for Opus
+    los = lambda n, igjen=None, u=0: (lambda s: (s['ingenting'], s['trenger_opus'], s['discord_loese'], s['discord_utkast']))(summary(dict(D([]), discord_loese=n, discord_utkast=u), [], 0, igjen))
+    eq('discord: et løst ønske, eller en sak som trenger ny tekst, er arbeid for sakene, uten Opus; ingen av delene: stille', (los(1), los(1, 0), los(0, u=2), los(0)),
+       ((False, False, 1, 0), (False, False, 1, 0), (False, False, 0, 2), (True, False, 0, 0)))
+
+
+def ERR(first, last, msg='x is not a function', src='ui/08-actions.js:55:1'):
+    """(the checks' error row)"""
+    return {'msg': msg, 'src': src, 'n': 1, 'sessions': 1, 'players': 1, 'first': first, 'last': last, 'versions': ['v1'], 'platforms': {}}
 
 
 QUOTED = re.compile(r"'([^']*)'|\"([^\"]*)\"|«([^»]*)»|`([^`]*)`")
@@ -1377,11 +1656,12 @@ def public_text(msg):
 
 
 def ref_of(key):
-    """(the queue's name, the name the PRs and the issues use) for a cluster id (8 hex, with or without «klynge:») or a feedback (#N or N);
-    None for anything else."""
+    """(the queue's name, the name the PRs and the issues use) for a cluster id (8 hex, with or without «klynge:»), a feedback (#N or N)
+    or a Discord finding (discord:N); None for anything else."""
     k = (key or '').strip()
     k = k[len('klynge:'):] if k.startswith('klynge:') else k
     if re.fullmatch(r'[0-9a-f]{8}', k): return k, 'klynge:' + k
+    if DC_REF.fullmatch(k): return k, k
     if re.fullmatch(r'#?\d+', k): return '#' + k.lstrip('#'), 'tilbakemelding #' + k.lstrip('#')
     return None
 
@@ -1393,6 +1673,7 @@ def issue_text(key, grunn, c=None, lead=None):
     title = 'Trenger Jonas: %s%s' % (ref, (' ' + public_text(c['msg'])[:70]) if c else '')
     body = [lead or 'Feilrettingen ga opp etter to forsøk (`tools/feilretting/RUTINE.md` punkt 5), så denne hoppes over til saken lukkes.', '',
             '- %s' % ref]
+    if ref.startswith('discord:'): body += ['- Funnet står i /admin under «Discord» (hva det sier, står ikke her: saken er offentlig)']
     if c: body += ['- Melding (normalisert): `%s`' % public_text(c['msg'])[:160].replace('`', "'"), '- Sted: `%s`' % (c['file'] or c['src']),
                    '- Økter: %d, versjoner: %s, alvor %d, score %s' % (c['sessions'], ', '.join(c['versions'][-4:]), c['alvor'], c['score'])]
     body += ['', '**Hvorfor:** ' + (grunn or '(ikke oppgitt)')[:1500], '',
@@ -1414,8 +1695,8 @@ def open_issue(key, grunn, c=None, lead=None):
 
 
 def give_up(a):
-    """An open issue `trenger-jonas` for a cluster (8 hex) or a feedback (#N) the fix agent gave up on. No player text goes in it."""
-    if not ref_of(a.gi_opp): sys.exit('--gi-opp tar en klynge-id (8 hex) eller #N')
+    """An open issue `trenger-jonas` for a cluster (8 hex), a feedback (#N) or a Discord finding (discord:N) the fix agent gave up on. No player text goes in it."""
+    if not ref_of(a.gi_opp): sys.exit('--gi-opp tar en klynge-id (8 hex), #N eller discord:N')
     key = ref_of(a.gi_opp)[0]
     c = None
     if a.out and os.path.exists(os.path.join(a.out, 'triage.json')):
@@ -1429,21 +1710,23 @@ def give_up(a):
 SHA = re.compile(r'[0-9a-f]{7,40}')
 
 
-def outcome(key, kode, hva, commit=None, svar=None, call=None, give=None, held=None, pr_of=None, score_of=None):
+def outcome(key, kode, hva, commit=None, svar=None, call=None, give=None, held=None, pr_of=None, score_of=None, dc=None, folgere=()):
     """«Already fixed» (kode 'rettet') or «not a fault» ('onske') written in one call: the note («rettet: <commit>, <hva>» or «ønske:
     <hva>»), the suggested status and the outcome in the lock (the quarantine: klynge.py reads it the next hour). Before, the fix
     agent said «already fixed» and the coordinator was to note it again from memory; when it did not, the same id came back the next
     hour. Returns the lines to print; the first word of the last is OK or FEIL.
     call(op, **kw): agent.py's call; give(outcome): gives the lock back with the outcome; held(): what the lock is taken for now;
     pr_of(commit): the address of the merged PR the commit came with (or None); score_of(fid): the weight the note has (the old way
-    of noting needs it). A cluster has no note: for it only the lock is written."""
+    of noting needs it). A cluster has no note: for it only the lock is written, and the Discord findings that follow it (folgere).
+    dc(op, **kw): tools/feedback/discord.py's store. A Discord finding has the outcome itself, not a note: with the PR the commit came
+    with it is «Kommer» until that is with the players (dc_steps), and nobody gets an answer or a haill."""
     r = ref_of(key)
-    if not r: return ['FEIL: tar en klynge-id (8 hex) eller #N']
+    if not r: return ['FEIL: tar en klynge-id (8 hex), #N eller discord:N']
     key, ref = r
     hva = ' '.join((hva or '').split())[:200]
     if len(hva) < 3: return ['FEIL: --hva må si hva det gjelder, med egne ord (3–200 tegn)']
     if kode == 'rettet' and not SHA.fullmatch(commit or ''): return ['FEIL: --commit må være en commit (7–40 hex)']
-    if kode == 'onske' and not key.startswith('#'): return ['FEIL: --ikke-feil gjelder en tilbakemelding (#N); en klynge gis opp med --gi-opp']
+    if kode == 'onske' and not key.startswith(('#', 'discord:')): return ['FEIL: --ikke-feil gjelder en tilbakemelding (#N) eller et funn fra Discord (discord:N); en klynge gis opp med --gi-opp']
     out = []; ok = True
     if key.startswith('#'):
         fid = int(key[1:]); pr = pr_of(commit) if (kode == 'rettet' and pr_of) else None
@@ -1459,6 +1742,13 @@ def outcome(key, kode, hva, commit=None, svar=None, call=None, give=None, held=N
             out.append('notert %s: %s' % (ref, text[:80]))
         except SystemExit as e:
             ok = False; out.append('notatet på %s ble ikke lagret: %s' % (ref, e))
+    else:
+        if svar: out.append('MERK: ingen får svar på et funn fra Discord; svaret er ikke sendt')
+        pr = pr_of(commit) if (kode == 'rettet' and pr_of) else None; nr = int(PR_REF.search(pr).group(1)) if pr else None
+        for f in [key] if key.startswith('discord:') else list(folgere):
+            felt = {'hva': 'ikke_feil', 'notat': hva} if kode == 'onske' else {'hva': 'pr' if nr else 'rettet', 'nr': nr, 'notat': 'rettet: %s, %s' % (commit[:12], hva)}
+            try: dc('utfall', fid=int(f.split(':')[1]), **felt); out.append('skrevet på %s: %s' % (f, felt['notat'][:80]))
+            except Exception as e: ok = False; out.append('utfallet på %s ble ikke lagret: %s' % (f, e))
     now_for = lock_key(held()) if held else key
     if now_for != key: out.append('MERK: låsen er ikke tatt for %s nå, så utfallet er ikke skrevet i låsen' % ref)
     elif give(kode): out.append('låsen gitt tilbake med utfallet «%s»' % kode)
@@ -1482,7 +1772,11 @@ def run_outcome(a):
         except (OSError, ValueError, TypeError): return None
         n = next((x for x in d.get('noted') or [] if str(x.get('id')) == str(fid)), None)
         return float(n['score']) if n and n.get('score') is not None else None
-    lines = outcome(a.rettet or a.ikke_feil, kode, a.hva, a.commit, a.svar, agent.call, lambda k: laas.give(ROOT, 'origin', k), held, pr_of, score_of)
+    def folgere():   # (the Discord findings that go with the cluster, from the hour's triage)
+        r = ref_of(a.rettet or a.ikke_feil)
+        try: return next((c.get('discord') or [] for c in json.load(open(os.path.join(a.out, 'triage.json'), encoding='utf-8')).get('klynger') or [] if r and c['id'] == r[0]), [])
+        except (OSError, ValueError, TypeError): return []
+    lines = outcome(a.rettet or a.ikke_feil, kode, a.hva, a.commit, a.svar, agent.call, lambda k: laas.give(ROOT, 'origin', k), held, pr_of, score_of, load_discord(a.test), folgere())
     for l in lines: print(l)
     return 0 if lines[-1].startswith('OK') else 1
 
@@ -1498,7 +1792,7 @@ def task(key, triage, fbd):
     own text (rows' body) is only used to take out a note that repeats it; the pictures and the stack never come along."""
     sys.path.insert(0, os.path.join(ROOT, 'tools', 'feedback')); import notatskjema as NS
     r = ref_of(key)
-    if not r: sys.exit('--oppgave tar en klynge-id (8 hex) eller #N')
+    if not r: sys.exit('--oppgave tar en klynge-id (8 hex), #N eller discord:N')
     key, ref = r
     rows = {str(x.get('id')): x for x in fbd.get('rows') or []}; noted = {str(x.get('id')): x for x in fbd.get('noted') or []}
     tri = {str(f.get('id')): f for f in triage.get('tilbakemeldinger') or []}
@@ -1519,24 +1813,32 @@ def task(key, triage, fbd):
             if fn['type']: f['type'] = fn['type']
         f['versjon'] = safe(t.get('version') or ((row or {}).get('meta') or {}).get('version')); f['plattform'] = safe(t.get('platform') or ((row or {}).get('meta') or {}).get('platform'))
         return NS.own_words(f, (row or {}).get('body'))
-    c = None; fids = []
+    # a finding from Discord: the fields discord.py checked when it was stored, in the assistant's own words; nothing else of it comes along
+    funn = {f.get('id'): f for f in triage.get('discord') or []}
+    dfelt = lambda f: {k: f.get(k) for k in ('type', 'omraade', 'alvor', 'kort')}
+    c = None; fids = []; mine = []; kl = key
     if key.startswith('#'): fids = [key[1:]]
-    else:
-        k = next((x for x in triage.get('klynger') or [] if x.get('id') == key), None)
-        if not k: sys.exit('--oppgave: fant ikke klynge:%s i triage.json' % key)
+    elif key.startswith('discord:'):
+        if not (funn.get(key) or {}).get('kort'): raise TomOppgave('TOM OPPGAVE %s: funnet står ikke i triage.json; ingen agent startes' % ref)
+        mine = [key]; kl = funn[key].get('klynge')
+    if not key.startswith('#') and kl:
+        k = next((x for x in triage.get('klynger') or [] if x.get('id') == kl), None)
+        if not k: sys.exit('--oppgave: fant ikke klynge:%s i triage.json' % kl)
         reg = k.get('regresjon') or {}
         c = {'melding': public_text(k.get('msg')), 'sted': (k.get('file') or k.get('src') or '') + ((':' + k['fn']) if k.get('fn') else ''), 'økter': k.get('sessions'),
              'versjoner': ', '.join(str(v) for v in (k.get('versions') or [])[-4:]), 'plattformer': ', '.join(sorted(k.get('platforms') or {})), 'alvor': k.get('alvor'), 'risiko': k.get('risiko'),
              'test': reg.get('test'), 'sak': ('regresjon #%s' % reg['sak']) if reg.get('sak') else None,
              'lager': ', '.join('%s %d kB' % (n, k[f]) for f, n in (('kb', 'lagringen'), ('store', 'lageret')) if isinstance(k.get(f), (int, float))) or None}
         fids = [str(x) for x in (k.get('feedback') or [])[:3]]
+        mine = mine or (k.get('discord') or [])[:3]
     alle = [(f, felt(f)) for f in fids]
     if key.startswith('#'):   # a report's task with no description of its own has nothing for the agent to go by
         k = alle[0][1].get('kort')
         if not k or k == NS.COPIED:
             raise TomOppgave('TOM OPPGAVE %s: %s; ingen agent startes' % (ref, 'notatet gjentok spillerens ord og er tatt ut' if k else 'ingen notat og ingen rad i feedback.json'))
-    elif not (c.get('melding') or c.get('sted')): raise TomOppgave('TOM OPPGAVE %s: klyngen har verken melding eller sted; ingen agent startes' % ref)
-    text = NS.oppgave(ref, [('tilbakemelding #%s' % f, x) for f, x in alle if key.startswith('#') or x.get('kort')], c)   # (a linked report with no note adds nothing)
+    elif not mine and not (c.get('melding') or c.get('sted')): raise TomOppgave('TOM OPPGAVE %s: klyngen har verken melding eller sted; ingen agent startes' % ref)
+    text = NS.oppgave(ref, [('tilbakemelding #%s' % f, x) for f, x in alle if key.startswith('#') or x.get('kort')] + [(f, dfelt(funn[f])) for f in mine if f in funn], c,   # (a linked report with no note adds nothing)
+                      ['klynge:' + kl] if c and key.startswith('discord:') else [] if key.startswith('discord:') else mine)
     for row in rows.values():   # the last guard: whatever went wrong above, the task never repeats a player
         if NS.copies(text, row.get('body')): sys.exit('--oppgave: oppgaven gjentar spillerens ord i #%s, ingenting skrevet' % row.get('id'))
     return text

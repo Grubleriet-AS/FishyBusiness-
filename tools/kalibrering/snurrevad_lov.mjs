@@ -11,30 +11,9 @@
 // With --del i/n it takes every n-th tile of the chart, so several run side by side; --ut writes the answers (one line a cast) and
 // --samle a.json b.json … adds such files up and prints the tables.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import zlib from 'node:zlib';
-import { utvid } from '../ci/byggmerke.mjs';
+import { core, localMs, tiles } from './kjerne.mjs';
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..'), SRC = join(ROOT, 'src'), GAME = join(ROOT, 'tools', 'map', 'out', 'game');
 const argv = process.argv.slice(2), opt = k => { const i = argv.indexOf(k); return i < 0 ? null : argv.splice(i, 2)[1]; };
-
-// the core as tests/unit/run.mjs puts it together, with this step's file when the template does not have it yet, and a fetch that reads the packs
-function core(){
-  const files = [...readFileSync(join(SRC, 'index.html'), 'utf8').matchAll(/@include\((js\/core\/[^)]+)\)/g)].map(m => m[1]), own = 'js/core/10g-snurrevad.js';
-  if (!files.includes(own)) files.push(own);
-  const src = files.map(f => `// ---- ${f}\n` + utvid(SRC, f)).join('\n'), noop = () => {};
-  const w = {Math:Object.create(Math), document:{getElementById:() => null, querySelector:() => null, querySelectorAll:() => [], createElement:() => ({style:{}, getContext:() => null}), addEventListener:noop, readyState:'complete', hidden:false, body:{}, documentElement:{}},
-    localStorage:{getItem:() => null, setItem:noop, removeItem:noop}, navigator:{userAgent:'node', language:'nb'}, location:undefined, addEventListener:noop, matchMedia:() => ({matches:false, addEventListener:noop}),
-    requestAnimationFrame:() => 0, setInterval:() => 0, Worker:undefined, Image:function (){}, Audio:function (){}, screen:{width:1280, height:800},
-    fetch:async url => { const b = readFileSync(join(GAME, String(url).split('?')[0].replace(/^map\//, ''))); return {ok:true, status:200, json:async () => JSON.parse(b.toString('utf8')), arrayBuffer:async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)}; }};
-  w.window = w.self = w; globalThis.fflate = {inflateSync:b => new Uint8Array(zlib.inflateRawSync(b))};
-  const P = Object.keys(w), names = ['MAPD', 'mapStart', 'mapNeed', 'mapDrop', 'mapSimAt', 'VESSELS', 'P', 'LL', 'EPOCH', 'rulesAt', 'ruAt', 'isLand', 'depthF', 'newState', 'ruHom', 'ruLok', 'gridGamma', 'snvPlace', 'snvCheck', 'snvBottom'];
-  return new Function(...P, src + `\nconst K = {set:(n, v) => { K.v = v; eval(n + ' = K.v'); }}; for (const n of ${JSON.stringify(names)}) { try { K[n] = eval(n); } catch (e) {} } K.S = () => S; return K;`)(...P.map(k => w[k]));
-}
-// Norwegian clock time of an instant in UTC, as the game's own hour (gDate reads its fields as UTC)
-const OSLO = new Intl.DateTimeFormat('sv-SE', {timeZone:'Europe/Oslo', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit'});
-const localMs = iso => Date.parse(OSLO.format(new Date(iso)).replace(' ', 'T') + 'Z');
 
 // the ERS species codes of the catch as the game's own keys; another species is asked as «annet» (not cod, haddock or saithe)
 const ART = {COD:'torsk', HAD:'hyse', POK:'sei', RED:'uer', REB:'uer', REG:'uer', HAL:'kveite', MON:'breiflabb', ANF:'breiflabb', LIN:'lange', USK:'brosme', GHL:'blakveite'};
@@ -90,7 +69,7 @@ function tables(R){
 const steder = argv.indexOf('--steder') >= 0; if (steder) argv.splice(argv.indexOf('--steder'), 1);
 const samle = argv.indexOf('--samle');
 if (samle >= 0){ tables(argv.slice(samle + 1).flatMap(f => JSON.parse(readFileSync(f, 'utf8')))); process.exit(0); }
-const del = (opt('--del') || '1/1').split('/').map(Number), ut = opt('--ut'), K = core(), {MAPD, P, EPOCH} = K;
+const del = (opt('--del') || '1/1').split('/').map(Number), ut = opt('--ut'), K = core(['VESSELS', 'rulesAt', 'ruAt', 'isLand', 'depthF', 'ruHom', 'snvPlace', 'snvCheck', 'snvBottom']), {MAPD, P, EPOCH} = K;
 K.set('S', K.newState()); K.S().zlic = {ru:1, gb:1, fo:1, gl:1}; await K.mapStart(); MAPD.budget = 400e6;
 // --steder navn:lat,lon …: the spot check of the ring on the game's own chart (steg 278): every sea point of a 1 km grid within 12 km, the game's
 // four boats on 15 October at noon, the best of the courses; how many can cast, and what stops the rest
@@ -107,12 +86,9 @@ if (steder){
   }
   process.exit(0);
 }
-const T = MAPD.man.tile, groups = new Map();
-for (const c of JSON.parse(readFileSync(argv[0], 'utf8'))){ const [t, la, lo, lb, lp, len, beam, min, dep, sp] = c; if (la == null || lo == null) continue; const p = P(la, lo), k = Math.floor(p.x / T) + ':' + Math.floor(p.y / T); (groups.get(k) || groups.set(k, []).get(k)).push({t, p, q:lb == null ? null : P(lb, lp), len, beam, min, dep, sp}); }
-const R = []; let i = 0;
-for (const [k, L] of [...groups].sort()){
-  if (i++ % del[1] !== del[0] - 1) continue;
-  const ringT = 3; for (const c of L) await K.mapNeed(c.p, ringT);
+const L0 = []; for (const c of JSON.parse(readFileSync(argv[0], 'utf8'))){ const [t, la, lo, lb, lp, len, beam, min, dep, sp] = c; if (la != null && lo != null) L0.push({t, p:P(la, lo), q:lb == null ? null : P(lb, lp), len, beam, min, dep, sp}); }
+const R = [];
+for await (const L of tiles(K, L0, 3, del)){
   for (const c of L){
     const H = (localMs(c.t) - EPOCH) / 36e5, art = Object.keys(c.sp).sort((a, b) => c.sp[b] - c.sp[a])[0], q = {H, len:c.len, wid:c.beam, rom:null, sp:art ? ART[art] || 'annet' : null, hav:null};
     const no = r => [...new Set(r.items.filter(x => x.v === 'no' && x.block).map(x => x.k))], r = K.rulesAt({...q, gear:'snurrevad', p:c.p}), r0 = K.rulesAt({...q, sp:null, gear:'snurrevad', p:c.p});
@@ -121,9 +97,6 @@ for (const [k, L] of [...groups].sort()){
       if (o.ring && !o.ring.length) continue; const w = K.snvCheck(g, q).map(x => x.k); if (!o.ring || w.length < o.ring.length) o.ring = w; }
     R.push(o);
   }
-  for (const pk of MAPD.packs) if (pk.kind !== 'core' && pk.buf){ pk.buf = null; pk.idx = null; pk.vec = null; pk.load = null; pk.coast = null; pk.coastQ = null; }
-  for (const pk of MAPD.byTile.values()) if (pk.buf){ pk.buf = null; pk.idx = null; pk.vec = null; pk.load = null; pk.coast = null; pk.coastQ = null; }
-  MAPD.blk.clear(); MAPD.bytes = 0; for (const n in MAPD.L){ const l = MAPD.L[n]; l.bx = l.by = l.ox = l.oy = NaN; l.b = null; }
 }
 if (ut) writeFileSync(ut, JSON.stringify(R));
 tables(R);

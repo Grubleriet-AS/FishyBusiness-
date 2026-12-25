@@ -138,7 +138,7 @@ const mbFished = v => { const q = vget(v, 'quota'); return q ? {y:q.y, n:(q.tors
 function mbMove(src, to, H){
   H = H == null ? S.t / 60 : H; const w = mbMoveWhy(src, to, H); if (w) return {err:w};
   const s = mbSrc(src), cp = x => x == null ? x : JSON.parse(JSON.stringify(x));
-  const f0 = s.free != null ? kmFreeList()[s.free] : null, old = f0 || vget(s.v, 'lic'), keep = {since:old.since, from:old.from, kpk:old.kpk}, nm = s.v ? vget(s.v, 'boatName') : null;
+  const f0 = s.free != null ? kmFreeList()[s.free] : null, old = f0 || vget(s.v, 'lic'), keep = {since:old.since, from:old.from, kpk:old.kpk, flex:codFlexOf(old, f0 ? {y:f0.y, ...(f0.used || {})} : vget(s.v, 'quota'), yearH(H))}, nm = s.v ? vget(s.v, 'boatName') : null;
   let fu = f0 ? {until:f0.until} : old.fu || null;
   if (s.v && fu){ const g = mbFished(s.v); if (g.y > fu.y ? g.n > 0 : g.n > fu.n) fu = null; }   // (landed on since it came from a free right: the promise is spent)
   const q0 = s.v ? cp(vget(s.v, 'quota')) : null, qt0 = to.v ? cp(vget(to.v, 'quota')) : null, O0 = cp(S.openUsed), M0 = new Set(S.msgs);
@@ -236,13 +236,22 @@ function mbStructAdd(v, H){ const it = kmPack({v, kind:'right'}, H == null ? S.t
 // structure quotas as they are, what is fished on it this year counted on the boat that takes it), and the boat sold. Returns {ok, kf, kr}
 function mbStruct(src, to, H){
   H = H == null ? S.t / 60 : H; const w = mbStructWhy(src, to, H); if (w) return {err:w};
-  const sv = src.v, s = {v:sv, kind:'right'}, item = kmPack(s, H), kr0 = mbStructSale(sv), old = vget(sv, 'lic'), q0 = JSON.parse(JSON.stringify(vget(sv, 'quota') || null)), O0 = JSON.parse(JSON.stringify(S.openUsed || null));
+  const sv = src.v, s = {v:sv, kind:'right'}, item = kmPack(s, H), kr0 = mbStructSale(sv), old = vget(sv, 'lic'), fx = codFlexOf(old, vget(sv, 'quota'), yearH(H)), q0 = JSON.parse(JSON.stringify(vget(sv, 'quota') || null)), O0 = JSON.parse(JSON.stringify(S.openUsed || null));
   if (!item || !kmOut(s, H)) return {err:'gone'};
-  const kf = kmApply(item, {v:to.v, how:'struct'}, H);
+  const t0 = codFlexOf(vget(to.v, 'lic'), vget(to.v, 'quota'), yearH(H)), kf = kmApply(item, {v:to.v, how:'struct'}, H);
   // (checked above, so not reached; if it were, the right goes back on its boat as it was and nothing is sold)
   if (kf == null){ withVessel(sv, () => { S.lic = old; S.quota = q0; }); S.openUsed = O0; return {err:'gone'}; }
+  // (the 10 % on the cod between the years goes with the right: steg 298)
+  if (fx) vget(to.v, 'lic').flex = {y:fx.y, kg:fx.kg + (t0 ? t0.kg : 0)};
   const why = mbQuickSell(sv.id); if (why) return {err:why, kf};   // (checked above: not reached)
   return {ok:true, kf, kr:kr0, item};
+}
+// the special scheme under 11 m (twoOK; the button is ui/phone/14-act.js 'two'): the boat va fishes vb's quota beside her own, and vb gives up
+// her right. What was fished on it this year is counted on va, and the 10 % on the cod between the years goes along (steg 298), as in mbStruct
+function mbTwo(va, vb, H){
+  const y = yearH(H == null ? S.t / 60 : H), la = vget(va, 'lic'), lb = vget(vb, 'lic'), qb = vget(vb, 'quota'), fb = codFlexOf(lb, qb, y), on = qb && qb.y === y ? qb : {};
+  withVessel(va, () => { const q = quotaState(); for (const sp of ['torsk', 'hyse', 'sei']) q[sp] = (q[sp] || 0) + (on[sp] || 0); });   // (quotaState first: her own turn of the year is with her own quota)
+  la.two = lb.id; licExtra(la); if (fb) la.flex = {y, kg:fb.kg + (la.flex && la.flex.y === y ? la.flex.kg : 0)};
 }
 // ---- the quota market in the save (KM3 of docs/planer/kvotemarkedet.md; the goods and the rules are core/03i-kvotemarked.js, the server
 // supabase/migrations/20261108230000_kvotemarked.sql, the calls ui/10t-kvotemarked.js, the pages ui/phone/04b-kvotemarked.js) ----

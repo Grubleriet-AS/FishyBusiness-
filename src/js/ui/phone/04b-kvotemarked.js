@@ -30,7 +30,7 @@
   const kxLagLine = Q => !kxLag(Q) ? '' : Q.mine ? L('Bare laget ditt ser den ennå. Ute til alle om ', 'Only your club sees it yet. Out to everyone in ') + mbLeftTxt(MBC.left(Q.lag_until)) + '.'
     : L('Til laget ditt først. Ute til alle om ', 'To your club first. Out to everyone in ') + mbLeftTxt(MBC.left(Q.lag_until)) + '.';
   // the year's quota on a good: cod by its factors (kmCod), haddock and saithe the guaranteed part in the same proportion (licQ's)
-  function kxQ(it, H){ const R = HJ[it.id], Y = yearQuota(yearH(H)), m = kmKf(it) / R.kf; return {torsk:kmCod(it, H), hyse:R.hyse[0] * Y.fh * m * 1000, sei:R.sei[0] * Y.fs * m * 1000}; }
+  function kxQ(it, H){ const Y = yearQuota(yearH(H)), R = hjYear(it.id, Y.y), m = kmKf(it) / HJ[it.id].kf; return {torsk:kmCod(it, H), hyse:R.hyse[0] * Y.h * m * 1000, sei:R.sei[0] * Y.s * m * 1000}; }
   const kxUsed = (it, H) => it.used && it.y === yearH(H) ? it.used : {torsk:0, hyse:0, sei:0};
   // the common quota (kap. 4.5 point 6): the group quotas of the year, tonnes a factor, and the rights players hold of the register's
   function kxCommon(H){
