@@ -241,7 +241,13 @@ async def main():
         # until a free one is taken; one the admin took away is gone, with the reason
         replies['name_mine'] = {'name': 'Kystjenta', 'removed': False}
         nmc = await pg.evaluate("async () => { S.user = null; await nameCheck(); return S.user; }")
-        # (no name on the account from here: the start's own nameCheck, 6 s after it, took «Kystjenta» again when this came sooner, and the card never did; 25.12.2026)
+        # the name that comes while the card waits for a free screen: no card for a player who has one. (25.12.2026: the start's own nameCheck,
+        # 6 s after it, came just here when the test got this far sooner, and the card asked for below never did; from here the account has none)
+        lateN = await pg.evaluate("""async () => { const m = document.getElementById('modal'), w = ms => new Promise(r => setTimeout(r, ms)); let card = false;
+          S.user = null; m.hidden = true; nameAsk(); const waits = !!NAME_ASK; await nameCheck();
+          for (let k = 0; k < 45 && NAME_ASK && !card; k++){ await w(200); card = !!document.getElementById('nmUser') && !m.hidden; if (!card && !m.hidden) m.hidden = true; }
+          return {waits, card, user:S.user, asks:!!NAME_ASK}; }""")
+        check(lateN == {'waits': True, 'card': False, 'user': 'Kystjenta', 'asks': False}, 'a player name that comes down while the card waits: the card never comes, and nothing asks any more', lateN)
         replies['name_claim'] = '"taken"'; replies['name_mine'] = {}; n0 = len(calls)
         await pg.evaluate("(() => { S.user = null; document.getElementById('modal').hidden = true; nameAsk(); })()")
         # the card waits for other dialogs (the error report from «cloudtest boom» above): they are closed here as a player would
