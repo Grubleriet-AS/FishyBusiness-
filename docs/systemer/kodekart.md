@@ -5364,7 +5364,7 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 400 `obox(nb, c, u, n, len, wid, y0, h, k)`
   - 406 `buildHarbourFittings()`
 
-## `src/js/view3d/06-buildings-lights.js` (449 linjer)
+## `src/js/view3d/06-buildings-lights.js` (451 linjer)
 
 ---------- real buildings (OpenStreetMap), streamed in 1 km chunks inside the terrain corridor ----------
 
@@ -5372,31 +5372,31 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 6 `bldCells(key)`
   - 14 `vecBldIn(t, key)`
   - 18 `loadBuildings()`
-  - 41 `onQuayStrip(x, z)`
-  - 50 `bldNear(x, z, r)`
-  - 57 `bldOnUnit(B, i)`
-  - 69 `buildChunk(key, detail)`
-- **108** details: chimney, windows, doors (only close to the boat)
-  - 158 `addTrees(m, key, srcs, snowy, c)`
-  - 193 `addRoads(m, key, snowy)`
-  - 216 `julaStar(G, x, y, z, ux, uz, R)`
-  - 221 `julaString(G, x, z, l, w, y, rh, ca, sa, multi)`
-  - 229 `julaKirke()`
-  - 230 `freeChunk(c)`
-  - 231 `updateChunks(maxBuilds)`
-  - 252 `drawBuildings(TM, eye, R)`
-  - 278 `lightBridgeY(o)`
-  - 281 `lightY(L, x, z)`
-  - 285 `lightOn(L, t)`
-  - 286 `drawSeaLights(VP, eye, t, near)`
-- **301** lights that light up round them at night (the user's wish 03.10.2026)
-  - 306 `pickLights(eye, t)`
-  - 332 `plSet(u)`
-  - 337 `drawBeams(VP, eye, t)`
-  - 388 `workLights(type, G)`
-  - 405 `airGlow()`
-  - 406 `drawWorkCones(VP, eye, t, BMrel, VG)`
-  - 442 `drawChunkLights(VP, eye)`
+  - 43 `onQuayStrip(x, z)`
+  - 52 `bldNear(x, z, r)`
+  - 59 `bldOnUnit(B, i)`
+  - 71 `buildChunk(key, detail)`
+- **110** details: chimney, windows, doors (only close to the boat)
+  - 160 `addTrees(m, key, srcs, snowy, c)`
+  - 195 `addRoads(m, key, snowy)`
+  - 218 `julaStar(G, x, y, z, ux, uz, R)`
+  - 223 `julaString(G, x, z, l, w, y, rh, ca, sa, multi)`
+  - 231 `julaKirke()`
+  - 232 `freeChunk(c)`
+  - 233 `updateChunks(maxBuilds)`
+  - 254 `drawBuildings(TM, eye, R)`
+  - 280 `lightBridgeY(o)`
+  - 283 `lightY(L, x, z)`
+  - 287 `lightOn(L, t)`
+  - 288 `drawSeaLights(VP, eye, t, near)`
+- **303** lights that light up round them at night (the user's wish 03.10.2026)
+  - 308 `pickLights(eye, t)`
+  - 334 `plSet(u)`
+  - 339 `drawBeams(VP, eye, t)`
+  - 390 `workLights(type, G)`
+  - 407 `airGlow()`
+  - 408 `drawWorkCones(VP, eye, t, BMrel, VG)`
+  - 444 `drawChunkLights(VP, eye)`
 
 ## `src/js/view3d/07-harbour-unit.js` (271 linjer)
 
@@ -5972,7 +5972,7 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 139 `drawRockFoam(VP, eye, t)`
   - 175 `rocksInfo(ax, az)`
 
-## `src/js/view3d/18-setup.js` (322 linjer)
+## `src/js/view3d/18-setup.js` (327 linjer)
 
 ---------- setup ----------
 
@@ -5980,14 +5980,14 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 45 `seaMarksSettle()`
   - 118 `prep()`
   - 119 `initGL(pre)`
-  - 257 `init()`
-  - 300 `anchorAlarm3d(kind)`
-  - 303 `sayBoat(id, txt)`
-  - 305 `sayWorker(pid, idx, nm, no, en)`
-  - 309 `crewFx3d(c, kind, o)`
-  - 311 `say3d(c, no, en)`
-  - 315 `buildLabels()`
-  - 316 `resize()`
+  - 262 `init()`
+  - 305 `anchorAlarm3d(kind)`
+  - 308 `sayBoat(id, txt)`
+  - 310 `sayWorker(pid, idx, nm, no, en)`
+  - 314 `crewFx3d(c, kind, o)`
+  - 316 `say3d(c, no, en)`
+  - 320 `buildLabels()`
+  - 321 `resize()`
 
 ## `src/js/view3d/19-wildlife-npc.js` (368 linjer)
 
