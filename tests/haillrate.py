@@ -46,6 +46,14 @@ async def main():
         await pg.wait_for_timeout(1500)
         r1 = await step(pg, HOUR)
         check(isinstance(r1, int) and r1 >= 55, 'en time etter haillen viser linja det plassen gir med haillen (60 kg/t, ikke snittet 38)', r1)
+        # another boat in the fleet sets a record in the same moment, before the feed's next tick: the core works that boat with S.fsess bound to
+        # hers (onVessel), and the record draws the feed at once. The switch must not be taken as hers (Codex on #887)
+        await pg.evaluate("() => { S.haill = null; return 1; }"); await pg.wait_for_timeout(1000)
+        await step(pg, START)
+        await pg.evaluate("""() => { giveHaill('haill'); useHaill('haill'); const fs = S.fsess; S.fsess = {x:fs.x + 5, y:fs.y, t0:S.t - 60, kg:5}; catchRec('torsk', 3); S.fsess = fs; return 1; }""")
+        await pg.wait_for_timeout(1500)
+        r3 = await step(pg, HOUR)
+        check(isinstance(r3, int) and r3 >= 55, 'en rekord på en annen båt i samme øyeblikk: linja starter fortsatt på nytt for båten du følger', r3)
         # a new place with the haill aboard from before: the session's own count, as before
         r2 = await step(pg, """() => { S.boat.status = 'fishing'; S.fsess = {x:S.boat.pos.x, y:S.boat.pos.y, t0:S.t - 120, kg:100}; return 1; }""")
         check(r2 == 50, 'ny plass med haillen om bord fra før: snittet på plassen (50 kg/t)', r2)

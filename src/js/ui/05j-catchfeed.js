@@ -26,8 +26,8 @@ const CFEED = (() => {
   // a haill switched on while fishing starts the rate over (tilbakemelding #1606): the rate was the kilos an hour since the boat came to
   // the place, so a haill switched on after hours there moved it only a little, and 100 % or 200 % showed as no change. hk: the haill
   // aboard as last seen (type and minute; undefined till the first tick, so a game opened with a haill on keeps the place's count);
-  // hb: where the rate starts over, for that spell on the place only. Watched on every tick, also while the phone it is switched on in
-  // is open
+  // hb: where the rate starts over, for that spell on the place only. Watched by the feed's own clock alone, also while the phone it is switched on
+  // in is open: a record draws the feed too (rec), from the core, where S.fsess can be another boat's (onVessel)
   let hk, hb = null;
   function luckSeen(){ if (typeof SIMREADY === 'undefined' || !SIMREADY || !S) return; const fs = S.fsess, k = S.haill ? S.haill.type + '@' + S.haill.t0 : '';
     if (hk !== undefined && k && k !== hk && fs) hb = {fs, t:S.t, kg:fs.kg}; hk = k; }
@@ -39,7 +39,6 @@ const CFEED = (() => {
   }
   function tick(){
     if (!el) mk();
-    luckSeen();
     const now = performance.now();
     if (buf.length){
       // a burst (the time played away, a fast clock) is a summary card, never a stream
@@ -75,7 +74,7 @@ const CFEED = (() => {
     rt.remove(); const c = el.querySelector('.cf-c'); if (!c) return;
     const em = document.createElement('em'); em.className = 'cf-rin'; em.textContent = rt.textContent; c.appendChild(em); if (Y() < hard) em.remove();
   }
-  setInterval(tick, 400);
+  setInterval(() => { luckSeen(); tick(); }, 400);
   return {add, rec, get cards(){ return cards.slice(); }};
 })();
 function catchFeed(sp, kg, who){ CFEED.add(sp, kg, who); }
