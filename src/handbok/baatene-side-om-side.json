@@ -18,7 +18,10 @@
    "hurtigsjark",
    "plastsjark",
    "plastsnekke",
-   "oppgradere"
+   "oppgradere",
+   "teinekatamaran",
+   "juksebåt",
+   "garnsjark"
   ],
   [
    "boats",
@@ -27,7 +30,10 @@
    "next boat",
    "jigging reels",
    "hold",
-   "upgrade"
+   "upgrade",
+   "pot catamaran",
+   "jigging boat",
+   "gillnetter"
   ]
  ],
  "blokker": [

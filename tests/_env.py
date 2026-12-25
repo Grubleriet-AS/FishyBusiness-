@@ -149,6 +149,61 @@ try: _shot_time()
 except ImportError: pass
 
 
+# The software renderer the 3D tests draw with, chosen in one place (#405, 20.12.2026). Every test that draws 3D starts the browser
+# with SwiftShader's flags of its own; with KYST_GL=mesa those flags are swapped, as the browser starts, for ANGLE on Mesa's llvmpipe
+# through EGL (no X display). Measured on eight 3D tests on four threads: 2 057 s with SwiftShader, 809 s with Mesa, the same answers
+# (docs/systemer/testing.md). The game treats the two alike (GFX.soft in view3d/24-cinema.js). Without KYST_GL nothing here changes
+# anything: the default is SwiftShader, exactly as each test asks for it (or, for the six that ask for nothing, the browser's own). With KYST_GL set (to either) the test's log also gets one
+# line with the renderer the browser really got, and a FEIL line when it is not the one asked for, so a silent fall back is red.
+GL_FLAGS = {'swiftshader':['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'], 'mesa':['--use-angle=gl-egl', '--ignore-gpu-blocklist']}
+GL_SAYS = {'swiftshader':'SwiftShader', 'mesa':'llvmpipe'}
+GL = os.environ.get('KYST_GL') or ''
+if GL and GL not in GL_FLAGS: raise SystemExit('KYST_GL=%s: ukjent, bruk %s' % (GL, ' eller '.join(sorted(GL_FLAGS))))
+# A test that draws 3D: every test but those tests/run.py starts with KYST_LITE=1 (also one run by hand, without the runner). Six
+# of the 108 start the browser without flags of their own (saytest, chunkstart, krengtest, fotgli, folk2fall, lastebar) and drew
+# with the browser's own fall back, SwiftShader, whatever KYST_GL said (Jonas on PR #889, 21.12.2026)
+GL_D3 = os.environ.get('KYST_LITE') != '1'
+def gl_asks(args):
+    """True when the arguments ask for a renderer themselves."""
+    return any(a.startswith(('--use-angle=', '--use-gl=')) for a in (args or []))
+def gl_args(args, gl, d3=False):
+    """The browser's arguments with the renderer's flags swapped for gl's: for a test that asked for a software renderer itself,
+    and for a test that draws 3D (d3) whatever it asked for. A test without 3D that asked for none keeps it so. The other
+    arguments stay, in their order."""
+    args = list(args or [])
+    if not gl or not (d3 or gl_asks(args)): return args
+    own = [a for a in args if a.startswith(('--use-angle=', '--use-gl=')) or a in ('--enable-unsafe-swiftshader', '--ignore-gpu-blocklist')]
+    return [a for a in args if a not in own] + GL_FLAGS[gl]
+if GL == 'mesa':
+    # (before Playwright starts its driver, which the browser inherits the environment from: the CPU, not a graphics card the
+    # machine happens to have, and Mesa's EGL where another vendor's is installed beside it)
+    os.environ.setdefault('LIBGL_ALWAYS_SOFTWARE', '1'); os.environ.setdefault('GALLIUM_DRIVER', 'llvmpipe')
+    _mesa_egl = '/usr/share/glvnd/egl_vendor.d/50_mesa.json'
+    if os.path.isfile(_mesa_egl): os.environ.setdefault('__EGL_VENDOR_LIBRARY_FILENAMES', _mesa_egl)
+GL_ASK = """() => { const g = document.createElement('canvas').getContext('webgl2') || document.createElement('canvas').getContext('webgl'); if (!g) return '';
+  const e = g.getExtension('WEBGL_debug_renderer_info'); return String(g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER)); }"""
+def _gl_launch():
+    from playwright.async_api import BrowserType
+    if getattr(BrowserType.launch, '_dsb', False): return
+    launch0 = BrowserType.launch
+    async def launch(self, **kw):
+        asked = kw.get('args')
+        kw['args'] = gl_args(asked, GL, GL_D3)
+        br = await launch0(self, **kw)
+        if GL_D3 or gl_asks(asked):   # (every browser whose renderer was chosen here is asked what it got)
+            ctx = await br.new_context(); pg = await ctx.new_page()
+            try: got = await pg.evaluate(GL_ASK)
+            except Exception as e: got = 'ukjent: ' + str(e)[:80]
+            await ctx.close()
+            print(('   gl: ' if GL_SAYS[GL].lower() in got.lower() else 'FEIL gl: ba om %s, fikk ' % GL) + (got or 'ingen WebGL'), flush=True)
+        return br
+    launch._dsb = True
+    BrowserType.launch = launch
+if GL:
+    try: _gl_launch()
+    except ImportError: pass
+
+
 async def boot(pg, url=None):
     """Open the game and press «Start» on the first screen. It waits for the page and the start, not for fixed pauses."""
     # the software GPU of the test machine draws only a few 3D frames a second (05.10.2026): a screenshot or a wait without its own

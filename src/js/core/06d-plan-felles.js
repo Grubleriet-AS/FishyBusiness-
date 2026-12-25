@@ -51,7 +51,22 @@ function drFetch(o, pairs, vid){
 // (a plan waits for a leg being fetched: the catch-up while the game was closed stops until it is in, as for the sailing's replan,
 // sailWaiting, so the boat does not lie «Finding the way …» for the rest of a chunk of up to 3000 minutes; 20 s at most; DP3-4)
 const DRBUSY_T = new Map();
-function drWaiting(){ const now = Date.now(); for (const t of DRBUSY_T.values()) if (now - t < 20000) return true; return false; }
+function drWaiting(){ const now = Date.now(); for (const r of SHELTER.run.values()) if (now - r.t < SHELTER_MAX) return true; for (const t of DRBUSY_T.values()) if (now - t < 20000) return true; return false; }
+// a way to shelter being found (06-services.js shelterReturn, S.shelter): the plan waits for it (plan2Guard), and so does the time away
+// (drWaiting): before 20.12.2026 it did not, so the hours away played on with her lying idle in the sea she was to leave. S.shelter is
+// saved with the state, and the search lives only in the page that began it: a page closed while it ran came back with the flag on and
+// nothing to take it away, and a search that answered after she was no longer lying idle left it on too (shelterReturn's `still`). The
+// plan then stood «På» and «Klar» at the quay for good, «båten venter på en vei i ly» in its log (a player by e-mail 18.12.2026; 41 of
+// 406 plan players in nine days). So a search holds the plan and the time away only while this page runs it and for SHELTER_MAX at
+// most, from when it began (as drWaiting and sailWaiting, and under the 30 s the catch-up screen waits, ui/11-boot.js catchTick). The
+// searches this page runs are in SHELTER.run, by the boat (22.12.2026), so S.shelter with none running is a save's, and it goes. A search
+// past the limit stays there: it holds nothing more, but its answer is still hers if she lies idle when it comes (`still`), as before.
+// shelterBusy is the bound boat's own; the time away waits for any of them.
+const SHELTER_MAX = 20000;
+function shelterBusy(){
+  if (S.shelter && !SHELTER.run.size) S.shelter = null;
+  const r = SHELTER.run.get(S.cur); return !!r && Date.now() - r.t < SHELTER_MAX;
+}
 // a leg that was not found is tried again after an hour
 function drLegsStale(o){ for (const k in o.legs) if (o.legs[k].none && S.t - (o.legs[k].t || 0) > 60) delete o.legs[k]; }
 

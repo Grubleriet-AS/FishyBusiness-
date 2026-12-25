@@ -4,6 +4,7 @@ above, K5 on the working deck, K6 = K1 at night with the lanterns lit, K7 drone)
 the skipper's eye (EYE in the script, if any) and the script's own close views (CLOSE: [(name, camera, target, lens or ('o', ortho),
 water, night)]). Sky light 0.45 and exposure -1.0, so the white does not burn out. Never run it beside a SwiftShader test.
     /opt/bpyenv/bin/python tools/boats/qa/shots.py tools/boats/<script>.py <prefix> [names...]   -> tools/boats/out/qa/<prefix>_<name>.png
+QA_FAST=1 renders small with few samples and the denoiser (rundt 20 s i stedet for to minutter), for the working rounds; the pictures shown to Jonas are rendered without it.
 The script must expose colours() and build(fine) (bpyutil), WL, XF (and XA, ZC if it has a working deck; K5 = (camera, target) if the
 default K5 is blocked). The helm's views are rendered without the glass, which renders opaque."""
 import os, sys, math, importlib.util
@@ -21,7 +22,9 @@ for f in ('render_only',):
 WL = B.WL; XA = getattr(B, 'XA', 0.0); XF = B.XF; XM = (XA + XF) / 2; Lb = XF - XA
 sc = bpy.context.scene
 def look(night=False):
-    setup_render(1400, 900, samples=48)
+    if os.environ.get('QA_FAST'):
+        setup_render(980, 630, samples=10); sc.cycles.use_denoising = True; sc.cycles.max_bounces = 3
+    else: setup_render(1400, 900, samples=48)
     bg = sc.world.node_tree.nodes['Background']
     sc.view_settings.exposure = -1.0
     if night:

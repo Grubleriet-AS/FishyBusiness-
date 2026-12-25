@@ -48,9 +48,12 @@ export default function (t){
   // the closed group: cod on the vessel quota, haddock and saithe on their maximum quotas where they have one
   S = mk(H3); S.boat.type = 'kyst15'; K.applyVessel(); S.lic = {id:'h14', hl:HJ.h14.hl, since:2026}; freshQuota(); const LQ = licQ(S.lic, H3);
   quotaState().sei = LQ.sei[0]; S.hold = [fish('torsk', 1000), fish('sei', 2000), fish('hyse', 2000)];
-  M = rmMeters(H3); t.ok(!isFinite(LQ.hyse[0]) && LQ.hyse[1] > 0 && !M.find(x => x.sp === 'hyse' && x.kind === 'max'), 'hyse i lukket gruppe har ingen maksimalkvote (J-209-2026 § 18), og ingen måler for den');
+  M = rmMeters(H3); const mhy = M.find(x => x.sp === 'hyse'); t.ok(LQ.hyse[0] === 117644 && mhy && mhy.kind === 'max' && mhy.limit === 117644 && mhy.state === 'ok', 'hyse i lukket gruppe har maksimalkvote i 2027 (117,644 t for 14–14,9 m, J-254-2026 § 18), og en måler for den');
+  { const H26 = K.hOfDoy(2026, 330), l26 = licQ(S.lic, H26); t.ok(!isFinite(l26.hyse[0]) && l26.hyse[1] === 20590, '… men ikke i 2026 (J-209-2026 § 18): bare den garanterte'); }
   const mh = M.find(x => x.sp === 'sei'), mc = M.find(x => x.sp === 'torsk');
-  t.ok(mc.kind === 'vessel' && mc.limit === LQ.torsk && mc.state === 'ok', 'lukket gruppe: torsk på fartøykvoten');
+  t.ok(mc.kind === 'vessel' && LQ.torsk === 37197 && mc.limit === 37197 && mc.over === 3720 && mc.state === 'ok', 'lukket gruppe: torsk på fartøykvoten, og de 10 % fra neste år for seg');
+  { const st = kg => { quotaState().torsk = kg; const r = rmMeters(H3).find(x => x.sp === 'torsk'); return [r.state, Math.round(r.left)]; };
+    t.eq([st(30000), st(38000), st(40917)], [['near', 7197], ['near', 0], ['full', 0]], '… igjen er av årets kvote: gul mens hun fisker på de 10 %, full først når de også er tatt'); quotaState().torsk = 0; }
   t.ok(mh && mh.kind === 'max' && mh.state === 'full' && mh.conf > 0, 'sei over maksimalkvoten: rød, og noe inndras (' + (mh && Math.round(mh.conf)) + ' kg)');
   // a vessel whose permit has no cod gets no cod row, and the status line does not call a quota full
   S = mk(H3); S.boat.type = 'snokrabbe'; K.applyVessel(); S.lic = {id:'krab', hav:true, kf:1, since:2026}; freshQuota();
@@ -158,11 +161,11 @@ export default function (t){
   B = rmBuy({kind:'right', id:'h14', used:{torsk:7000, hyse:0, sei:0}, y, v:v2}, H3);
   t.eq([B.now.acc, B.after.acc, B.after.used, B.loses], ['none', 'lukket', 7000, S.cur], '«Sett på»: fra ingen adgang til lukket gruppe, med selgerens fangst, og startbåten mister åpen gruppe');
   { const lim2 = B.after.limit; kmApply({kind:'right', id:'h14', flen:14.9, st:[], used:{torsk:7000, hyse:0, sei:0}, y}, {v:v2, how:'put'}, H3);
-    t.eq([withVessel(v2, () => access()), vget(v2, 'quota').torsk, withVessel(v2, () => codLimitNow(H3)), openVesselId()], ['lukket', 7000, lim2, null], 'kmApply gir det kortet lovet'); }
+    t.eq([withVessel(v2, () => access()), vget(v2, 'quota').torsk, withVessel(v2, () => codLimitNow(H3) - K.codFlex(H3)), openVesselId()], ['lukket', 7000, lim2, null], 'kmApply gir det kortet lovet (fartøykvoten, uten det som lånes av neste år)'); }
   // a right with a structure quota put on a boat: the whole quota, as kmApply gives it
   S = mk(H3); S.fm = {n:10, last:-1, kr:2e5, b:true}; { const v3 = newVesselObj('kyst15', port), st = [{id:'h14', kf:4.7, from:2026, until:2046}];
     B = rmBuy({kind:'right', id:'h14', st, used:{torsk:0, hyse:0, sei:0}, y, v:v3}, H3); kmApply({kind:'right', id:'h14', flen:14.9, st, used:{torsk:0, hyse:0, sei:0}, y}, {v:v3, how:'put'}, H3);
-    t.eq(B.after.limit, withVessel(v3, () => codLimitNow(H3)), 'hjemmel med strukturkvote: taket er hele kvoten, som kmApply gir'); t.ok(B.after.limit > licQ({id:'h14'}, H3, 14.99).torsk * 1.5, 'og større enn hjemmelen alene'); }
+    t.eq(B.after.limit, withVessel(v3, () => codLimitNow(H3) - K.codFlex(H3)), 'hjemmel med strukturkvote: taket er hele kvoten, som kmApply gir'); t.ok(B.after.limit > licQ({id:'h14'}, H3, 14.99).torsk * 1.5, 'og større enn hjemmelen alene'); }
   // two boats under 11 m without a right: the first in the fleet is the open-group boat, so the second traded for another small boat has no access
   S = mk(H3); { const v4 = newVesselObj('snekke', port); K.bindVessel(v4); B = rmBuy({kind:'hull', type:'plastsjark', ti:true}, H3);
     t.eq([openVesselId() !== v4.id, B.now.acc, B.after.acc], [true, 'none', 'none'], 'to småbåter uten hjemmel: den som ikke er åpen gruppe-båten, er det ikke etter innbytte heller'); }

@@ -155,7 +155,7 @@ function newsForDay(day){
   else if (mx < 7 && h2(day, 33) < 0.6) out.push(pick([[L('Blikkstille og godt fiskevær', 'Flat calm and good fishing weather'), L('Små båter kunne gå helt ut på bankene.', 'Small boats could run all the way out to the banks.')], [L('Speilblank sjø ved ' + newsHome().name, 'Mirror-flat sea off ' + newsHome().name), L('Rolig vær ga travle kaier og mange landinger.', 'Calm weather meant busy quays and plenty of landings.')], [L('Fint vær, fulle mottak', 'Fine weather, busy plants'), L('Mottakene melder om god tilførsel etter flere rolige dager.', 'The fish plants report steady supply after several calm days.')]]));
   const nat0 = out.length;   // the quota and regulation news is the whole coast's (Kystposten's front page, 09h-press.js)
   { const y = yearH(H0), d0 = doyH(H0 + 12), Y = qyAt(H0 + 12), MN = ['januar','februar','mars','april','mai','juni','juli','august','september','oktober','november','desember'], MNe = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-    const jun29 = Math.floor((Date.UTC(y, 5, 29) - Date.UTC(y, 0, 1)) / 864e5), jun1 = Math.floor((Date.UTC(y, 5, 1) - Date.UTC(y, 0, 1)) / 864e5), dsN = d => { const t = new Date(Date.UTC(y, 0, 1 + d)); return [t.getUTCDate() + '. ' + MN[t.getUTCMonth()], t.getUTCDate() + ' ' + MNe[t.getUTCMonth()]]; };
+    const jun29 = ffStart(y), jun1 = Math.floor((Date.UTC(y, 5, 1) - Date.UTC(y, 0, 1)) / 864e5), dsN = d => { const t = new Date(Date.UTC(y, 0, 1 + d)); return [t.getUTCDate() + '. ' + MN[t.getUTCMonth()], t.getUTCDate() + ' ' + MNe[t.getUTCMonth()]]; };
     // the open group's season as it unfolds (03d-quota.js): the stop a week ahead, the raises and free fishing
     for (const [d, k, v] of Y.log){ if (d !== d0) continue; const O = yearQuota(y).open;
       if (k === 'stop'){ const [dno, den] = dsN(v); out.push([L('Stopp i torskefisket for åpen gruppe om en uke', 'Open-group cod fishing stops in a week'), L('Fiskeridirektoratet regner med at gruppekvoten på ' + fmt(O.Q, 0) + ' tonn snart er fisket, og stopper fisket på maksimalkvotene i åpen gruppe ' + dno + '. Etter det kan hver båt bare fiske resten av den garanterte kvoten.', 'The Directorate expects the group quota of ' + fmt(O.Q, 0) + ' t to be taken soon and stops fishing on the maximum quotas in the open group on ' + den + '. After that each boat may only fish the rest of its guaranteed quota.')]); }
@@ -242,6 +242,8 @@ function depart(){
   if (b.sale){ if (S.plan) S.plan = null; log('«' + S.boatName + '» ligger til salgs hos Kystmegleren og kan ikke gå ut før salget er over.', 'The «' + S.boatName + '» is for sale at Kystmegleren and cannot go out until the sale is over.'); return false; }
   // the passive boat of a quota cooperation neither fishes nor lands while it lasts (§ 31; core/03d-quota.js lentOn): she lies in port
   if (lentOn(S.lic, yearH(S.t / 60))){ if (S.plan) S.plan = null; log('«' + S.boatName + '» har kvoten sin i kvotesamarbeid og kan ikke gå ut så lenge det varer (' + COOP.law + '). Avslutt samarbeidet i Fiskarlag-appen for å fiske selv.', 'The «' + S.boatName + '» has her quota in a quota cooperation and cannot go out while it lasts (' + COOP.law + '). End it in the Fiskarlag app to fish yourself.'); return false; }
+  // A plotted route booked for later must still fit before casting off, buying provisions or starting a race.
+  if (S.plan && S.plan.b2 && S.plan.b2.plot && S.plan.depAt != null && !styrDue(S.plan, b)) return false;
   b.windArm = false; if (b.anch) weighAnchor(true);
   if (b.landQ && !(S.plan && S.plan.depAt)) landQueueEnd();   // she leaves the queue at the plant (K2); a plan waits for her turn instead (portBusy)   // armed again once the wind is under the turn-back limit (05-vessels.js)
   // the lines stay on until the catch is landed; the plan leaves when it is done
@@ -260,12 +262,13 @@ function depart(){
   if (access() === 'none' && !(S.plan && S.plan.ops && !S.tripOwner) && !(S.target === 'kveite' && b.kgear)) log('Båten har ikke adgang til å fiske torsk, hyse og sei. De kan bare være bifangst, høyst 10 % av landingen.', 'The boat has no access to fish cod, haddock and saithe. They can only be bycatch, at most 10% of the landing.');
   S.tripBuff = null; S.prep = {};
   if (S.plan) S.plan.depAt = null;
+  if (S.plan && vSeen() && typeof DSB_ERRTRAP !== 'undefined') DSB_ERRTRAP.spor('autonav-start');   // (steg 260 FS3: the trace, errtrap.js)
   // from the quay the lines come in first; the boat moves when they are aboard
   if (b.status === 'port'){ b.status = 'unmooring'; b.castUntil = S.t + CAST_MIN; } else { b.status = 'sailing'; b.port = null; }
   turDepart();   // when she will be there, and a word about the trip (09g-turer.js)
   // Autonav 2.0 behind #autonav2: the plan onto checked banes while the lines come in (17d-styr.js). Only where the search can be
   // waited for: the boat the player is aboard, and not while time away is played (the minutes do not wait for it)
-  if (S.plan && planOn() && meAboard() && !(typeof LANDQ !== 'undefined' && LANDQ.away)) styrPlan(S.plan);
+  if (S.plan && !S.plan.b2 && !S.plan.manual && planOn() && meAboard() && !(typeof LANDQ !== 'undefined' && LANDQ.away)) styrPlan(S.plan);
   return true;
 }
 // jobs: yard service, fitting equipment (the old «Klargjøring til neste tur» jobs, 'prep', were taken out 08.10.2026: the gear's own wear and service replace them)
@@ -336,17 +339,21 @@ function jobsDone(){ if (!S.jobs || !S.jobs.length) return null; let m = null; f
 // in a wind over the turn-back limit the boat goes by Autonav to the nearest quay (S.settings.autoTo 'near', the default; Jonas
 // 08.10.2026: «båten går til nærmeste kai om været blir for dårlig i stedet for å returnere»), or home the way she came ('home').
 // She lies still while the way is found; the three nearest places are tried, and found none, she goes home the way she came.
-const SHELTER = {tries:5, n:0};
+// Each boat of the fleet has her own search (SHELTER.run, by her id: {tok, t}, t the real time it began): two that turned in the same
+// minute shared one flag till 22.12.2026, and the first lay on in the sea. S.shelter says only that one runs (06d-plan-felles.js shelterBusy).
+const SHELTER = {tries:5, n:0, run:new Map()};
 function shelterReturn(W, hsOver){
   // (a plan boat lying at sea between its trips, at anchor or by her gear, has no route: the way is the plan's trip, else the engine
   // holds the plan as taken over, drTook, and with the game closed she lay at the quay out of the plan; tilbakemelding #1005)
   const b = S.boat, from = {x:b.pos.x, y:b.pos.y}, vid = S.cur, tok = ++SHELTER.n, speed = S.plan ? S.plan.speed : S.draftSpeed, ops = S.plan ? !!S.plan.ops : !!(typeof plan2Ops === 'function' && (o => o && o.on && !o.held)(plan2Ops()) && !plan2HandJig());
   const why = hsOver ? ['Sjøen økte til ' + hsOver.toFixed(1).replace('.', ',') + ' m', 'The sea rose to ' + hsOver.toFixed(1) + ' m'] : ['Vinden økte til ' + W.toFixed(1).replace('.', ',') + ' m/s', 'Wind rose to ' + W.toFixed(1) + ' m/s'];
   if (b.gop) gopAbort('return');
-  S.plan = null; b.status = 'idle'; b.v = 0; b.fishUntil = null; S.shelter = {tok, W};
+  S.plan = null; b.status = 'idle'; b.v = 0; b.fishUntil = null; S.shelter = {tok, W}; SHELTER.run.set(vid, {tok, t:Date.now()});
   const cand = PORTS.filter(q => !q.rorbu).map(q => [q, dist(q.p, from)]).sort((x, y) => x[1] - y[1]).slice(0, SHELTER.tries);
   const bound = fn => { const v = typeof vesselById === 'function' ? vesselById(vid) : null; if (v && v.id !== S.cur) onVessel(v, fn); else fn(); };
-  const still = () => S.shelter && S.shelter.tok === tok && !S.plan && S.boat.status === 'idle';
+  // the answer is hers while she still lies idle and waits for this search; used or not, her search is over with it
+  const mine = () => { const r = SHELTER.run.get(vid); return !!r && r.tok === tok; };
+  const still = () => { if (!mine()) return false; SHELTER.run.delete(vid); if (!SHELTER.run.size) S.shelter = null; return !S.plan && S.boat.status === 'idle'; };
   (async () => {
     // the shortest way, not the first found (H1b R8, 05.11.2026: from Sentralbanken the nearest quay by the straight line was Longyearbyen,
     // 481 nm round Sørkapp, and Vardø about 340): the next candidates are tried while their straight line is shorter than the best way
@@ -357,12 +364,12 @@ function shelterReturn(W, hsOver){
       if (res && !res.why && res.wps && res.wps.length){ let km = 0, a = from; for (const w of res.wps){ km += dist(a, w); a = w; } if (!best || km < best.km) best = {q, res, km}; }
     }
     if (best){ const {q, res} = best;
-      bound(() => { if (!still()) return; S.shelter = null;
+      bound(() => { if (!still()) return;
         const wps = res.wps.map((w, i) => i === res.wps.length - 1 ? {x:q.p.x, y:q.p.y, port:q.id, fish:0} : {x:w.x, y:w.y, port:null, fish:0, leia:true});
         S.plan = {wps, idx:0, speed, returning:true, unsafe:wps.map(() => false), ops}; S.boat.status = 'sailing';
         log(why[0] + '. Autonav tar båten til nærmeste kai, ' + q.name + '.', why[1] + '. Autonav takes the boat to the nearest quay, ' + q.name + '.'); }); return;
     }
-    bound(() => { if (!still()) return; S.shelter = null; startReturn(true, W, true, hsOver, ops); });
+    bound(() => { if (!still()) return; startReturn(true, W, true, hsOver, ops); });
   })();
 }
 function startReturn(auto, W, home, hsOver, opsKeep){

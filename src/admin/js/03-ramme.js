@@ -1,7 +1,7 @@
 // ---------- the frame (17.11.2026): the tabs in groups, a short text on top of each saying what it shows, and the help behind each number ----------
 const LOGO = '<svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lgo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4aa3f0"/><stop offset="1" stop-color="#1b4f8f"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#lgo)"/><path d="M5 19c3 0 3-2 5.5-2s2.5 2 5.5 2 3-2 5.5-2 2.5 2 5.5 2" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M5 24c3 0 3-2 5.5-2s2.5 2 5.5 2 3-2 5.5-2 2.5 2 5.5 2" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2" stroke-linecap="round"/><path d="M16 6l5 9h-10z" fill="#f2b33d"/></svg>';
 const GROUPS = [['Oversikt', ['status', 'avgjor', 'oversikt']], ['Spillerne', ['trakt', 'tid', 'frafall', 'bruk', 'merker', 'kapplop', 'geo']], ['Økonomi', ['okonomi', 'penger']],
-  ['Drift', ['teknikk', 'tilbake', 'agent', 'juks', 'korr']], ['Innhold', ['lansering', 'navn', 'pubprat', 'vhf', 'logoer', 'avis']], ['Partnere', ['sponsorer', 'mediekort']], ['Annet', ['kommer']]];
+  ['Drift', ['teknikk', 'tilbake', 'discord', 'agent', 'juks', 'korr']], ['Innhold', ['lansering', 'navn', 'pubprat', 'vhf', 'logoer', 'avis']], ['Partnere', ['sponsorer', 'mediekort']], ['Annet', ['kommer']]];
 const INTRO = {
   status:['Status', 'Hvor spillet er på vei, på ett blikk. Hver graf viser én ting per dag i perioden du har valgt, med den grå linja for perioden før. Pilene sier om tallet har gått opp eller ned siden da.',
     [['Nye spillere', 'Folk som åpnet spillet for første gang den dagen (gjester og kontoer).'], ['Registreringer', 'Kontoer som ble laget den dagen. En gjest som registrerer seg, teller her.'], ['Aktive', 'Ulike spillere som spilte minst én økt den dagen.'], ['Spilletid', 'Timene spillerne faktisk var aktive (ikke tid med appen i bakgrunnen).'], ['Leveringer', 'Turer som endte med fisk solgt på et mottak.'], ['Kommer tilbake', 'Av dem som startet en uke: hvor mange som spilte igjen dagen etter (dag 1) og etter en uke (dag 7). Det beste tegnet på at spillet holder på folk.']]],
@@ -22,6 +22,7 @@ const INTRO = {
   teknikk:['Teknikk', 'Feil, krasj og bildetakt per enhet og versjon. Rødt i bildetakt betyr at spillet hakker på den enheten.'],
   tilbake:['Tilbakemeldinger', 'Det spillerne har sendt inn, med agentens forslag. Sett status og svar her; svaret går til spilleren.'],
   agent:['Agent', 'Rapportene fra tilbakemeldingsagenten: hva den fant viktigst, og PR-ene den åpnet.'],
+  discord:['Discord', 'Det assistenten har funnet i kanalene på Discord-serveren: feil, ønsker, balanse og ros, sortert etter hvor viktig det er. Ingen navn og ingen meldingstekst lagres.'],
   avgjor:['Til avgjørelse', 'Det som venter på deg: juksemerker ingen har sett på, treffene til reglene som prøves, og forslag om å stenge en konto. Hver sak har det som skjedde, en vurdering etter faste regler og knappene, med den anbefalte fylt.'],
   juks:['Juks', 'Kontoer der serveren mener tallene ikke kan være ekte. Du avgjør om merket står eller fjernes.'],
   korr:['Korrigering', 'Rett noe i én spillers spill, for eksempel et båtkjøp som skal angres. Spillet gjør det selv neste gang det spør; lagringen røres ikke på serveren.'],
@@ -37,8 +38,8 @@ const INTRO = {
   kommer:['Kommer', 'Målinger som venter på funksjoner som ikke er i spillet ennå.']
 };
 const HELP = {
-  'Spillere i alt':'Alle spillere som finnes i databasen, gjester og kontoer.', 'Aktive nå':'Spillere med en åpen økt de siste to minuttene.',
-  'Daglig / ukentlig / månedlig':'Ulike spillere siste døgn, siste 7 og siste 30 dager (DAU / WAU / MAU). Daglig delt på månedlig sier hvor vanedannende spillet er; over 20 % er bra.',
+  'Snitt per betalende':'Kronene i perioden delt på de betalende, mot medianen (den midterste betaleren). Er snittet mange ganger medianen, er det noen få som drar opp inntekten.', 'Fra den største':'Andelen av inntekten i perioden som kom fra den ene spilleren som betalte mest.', 'Fra topp 5':'Andelen av inntekten fra de fem som betalte mest.', 'Fra topp 10 %':'Andelen av inntekten fra den tidelen av de betalende som betalte mest (minst én spiller).', 'Spillere':'Alle som har logget inn eller trykket «Ta over» på brevet: en person som har startet spillet, ikke en robot eller en lenkeforhåndsvisning. Telles fra lagringene, med og uten samtykke. Under: kontoene, og gjestene som har startet uten å registrere seg.', 'Åpnet siden':'En rad for hver gang siden ble åpnet med en ny gjeste-ID: roboter, lenkeforhåndsvisninger og folk som gikk før brevet, og flere per person (nettleser, enhet, privat vindu).', 'Kontoer':'Alle registrerte kontoer, med og uten samtykke: det eneste eksakte tallet på personer. Under: alle gjeste-ID-er og kontoer i databasen (en person kan ha flere gjeste-ID-er, én per nettleser eller enhet), og hvor mange av dem som deler statistikk.', 'Aktive nå':'Spillere med en åpen økt de siste to minuttene, blant dem som deler statistikk.',
+  'Daglig / ukentlig / månedlig':'Ulike spillere siste døgn, siste 7 og siste 30 dager (DAU / WAU / MAU), bare de som deler statistikk. Daglig delt på månedlig sier hvor vanedannende spillet er; over 20 % er bra.',
   'Spilletid registrert':'All aktiv spilletid siden starten, summert.', 'Økter (avsluttet)':'Økter i perioden. I parentes: de som ble avsluttet ordentlig (resten ble lukket uten beskjed).',
   'Snitt / median økt':'Hvor lenge en økt varer. Median er midtverdien og påvirkes mindre av de få som spiller i timevis.',
   'Kommer tilbake':'Andelen spillere i perioden som spilte på minst to ulike dager.', 'Snitt innloggingsrekke':'Hvor mange dager på rad spillerne i snitt har åpnet spillet.',
@@ -68,6 +69,7 @@ const HELP = {
   'Kontoer med merke':'Kontoer der serveren har funnet tall som ikke kan være ekte.', 'Ute av topplistene':'Om kontoer med merke holdes ute av topplistene (bryteren under).',
   'Tilbakemeldinger':'Alle tilbakemeldinger spillerne har sendt.', 'Snittkarakter siste 30 dager':'Snittet av stjernene spillerne ga (1–5) de siste 30 dagene.',
   'Bilder':'Plassen bildene i tilbakemeldingene tar.', 'Video i lagringen':'Plassen videoene tar i Supabase-lagringen, mot grensa på gratisplanen.',
+  'Åpne funn':'Funn fra Discord som ikke er satt til Fikset eller Ikke nå.', 'Stopper spillet':'Åpne funn med alvor 4 (feil som stopper spillet) eller 5 (tapt lagring, kjøp eller krasj).', 'Sist lest':'Når assistenten sist leste en kanal på Discord, og hvilke kanaler den har lest.',
   'Siste kjøring':'Når tilbakemeldingsagenten sist gikk gjennom nye tilbakemeldinger.', 'Kjøringer med noe nytt':'Hvor mange av agentens siste 30 kjøringer som fant noe nytt.', 'PR-er åpnet':'Rettinger agenten har foreslått som pull requests.',
   'Founders':'Hvor mange av de 100 founders-plassene som er tatt.', 'Bilder som venter':'Profilbilder som ikke vises for andre før du godkjenner dem.',
   'Brukernavn':'Navn i bruk nå. Under: hvor mange du har tatt bort.', 'Opplastede logoer':'Båtlogoer i bruk nå. Under: hvor mange du har tatt bort.', 'Saker':'Saker i Kystposten nå, og under dem per slag.',

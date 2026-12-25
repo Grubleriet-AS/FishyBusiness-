@@ -1062,14 +1062,26 @@ function cloudStatusText(){
 }
 // what a game is: its day, money and boat (sent with every save, shown when two games meet)
 function saveSum(o){
-  if (!o) return null; const b = o.boat || (((o.fleet || [])[0] || {}).boat) || {};
-  const m = {t:Math.round(o.t || 0), day:Math.floor((o.t || 0) / 1440) + 1, cash:Math.round(o.cash || 0), boat:o.boatName || '', type:b.type || '', tut:!!(o.tut && o.tut.v), fleet:(o.fleet || []).length || 1};
+  if (!o) return null;
+  // save() stores the bound vessel's fields in her fleet row. During play the live fields take precedence, even an empty name or a cleared licence.
+  const fleet = Array.isArray(o.fleet) ? o.fleet : [];
+  const cur = fleet.find(v => v && v.id === o.cur) || fleet[0] || {};
+  const b = o.boat || cur.boat || {}, name = o.boatName !== undefined ? o.boatName : cur.boatName;
+  const m = {t:Math.round(o.t || 0), day:Math.floor((o.t || 0) / 1440) + 1, cash:Math.round(o.cash || 0), boat:name || '', type:b.type || '', tut:!!(o.tut && o.tut.v), fleet:fleet.length || 1};
   // (HS5b, 27.11.2026: the accounts beside the cash, the loans, every vessel's type and the rights' value, for the server's check of the
   // kroner, core/03-simulation.js saveWorth. A summary without them is one the check cannot read: the kroner are not checked on it, and
   // from 6.12.2026 the account is out of the lists until a save has them again, 20261130120000_cheat_shared.sql)
   try { if (typeof saveWorth === 'function' && (o.fleet || []).length) Object.assign(m, saveWorth(o)); } catch (e){}
   // (07.12.2026: the fleet's quota lengths, for the quota cooperation between members, 20261208010000_lag2_coop.sql: who can lend or take)
-  try { m.hj = (o.fleet || []).map(v => v.id === o.cur ? o.lic : v.lic).filter(l => l && l.id).map(l => String(l.id).slice(0, 8)).slice(0, 12); } catch (e){}
+  try {
+    // The server checks membership, so count a length only once before limiting the list.
+    const rights = new Set();
+    for (const v of fleet){
+      const lic = v && v.id === o.cur && o.lic !== undefined ? o.lic : v && v.lic;
+      if (lic && lic.id) rights.add(String(lic.id).slice(0, 8));
+    }
+    m.hj = [...rights].slice(0, 12);
+  } catch (e){}
   // (01.12.2026: how far a new game has come in the opening, for the server's funnel, core/05-vessels.js openSum; Jonas «Tell fra lagringene»)
   try { const op = typeof openSum === 'function' ? openSum(o, typeof TSTEPS !== 'undefined' ? TSTEPS.map(s => s.id) : []) : null; if (op) m.op = op; } catch (e){}
   return m;
@@ -1502,8 +1514,7 @@ async function transferHead(rev){
 // Verify the actual payload. save_get does not say who controls the game. Never drop the gate on a failed transfer.
 // A sequence number, wall clock or balance cannot establish ancestry across devices.
 function transferSummary(o, at){
-  const sum = saveSum(o), boat = (o.fleet || []).find(v => v.id === o.cur);
-  if (boat){ sum.type = boat.boat && boat.boat.type || sum.type; sum.boat = boat.boatName || sum.boat; }
+  const sum = saveSum(o);
   const minutes = Math.max(0, sum.t), pad = n => String(n).padStart(2, '0');
   const time = new Date(at);
   const stamp = Number.isFinite(time.getTime()) ? time.toLocaleString(cloudL('nb-NO','en-GB'), {dateStyle:'short',timeStyle:'short'}) : cloudL('ukjent tid','unknown time');
@@ -2011,9 +2022,10 @@ function guestAsk(why){
   if (!isGuest()) return false;
   const due = why === 'due' || why === 'cast', left = Math.max(0, GUEST_LANDS - (S.landN || 0));
   const bn = S.unnamed ? cloudL('båten', 'the boat') : '«' + gEsc(S.boatName || 'Havbris') + '»';
-  const head = due ? cloudL('Fiskermanntallet', 'The fishermen’s register') : why === 'shop' ? cloudL('Kjøp krever registrering', 'Buying needs registering') : cloudL('Ta vare på ' + bn, 'Keep ' + bn + ' safe');
+  const head = due ? cloudL('Fiskermanntallet', 'The fishermen’s register') : why === 'shop' ? cloudL('Kjøp krever registrering', 'Buying needs registering') : why === 'jul' ? cloudL('Romjulskalenderen', 'The Christmas calendar') : cloudL('Ta vare på ' + bn, 'Keep ' + bn + ' safe');
   const lead = due ? cloudL('Du har levert ' + (S.landN || 0) + ' ganger på fars papirer. For å selge fisk i eget navn må du føres i fiskermanntallet. Det tar ti sekunder.', 'You have landed ' + (S.landN || 0) + ' times on Father’s papers. To sell fish in your own name you must be in the fishermen’s register. It takes ten seconds.')
     : why === 'shop' ? cloudL('Et kjøp må knyttes til en konto, så du har kvitteringen og får det du kjøper på alle enhetene dine.', 'A purchase must be tied to an account, so you have the receipt and get what you buy on all your devices.')
+    : why === 'jul' ? cloudL('Lukene åpnes på en konto, så gavene følger deg på alle enhetene dine. Dagens luke venter på deg når du er tilbake.', 'The hatches are opened on an account, so the gifts follow you to all your devices. Today’s hatch waits for you when you are back.')
     : left === 1 ? cloudL('Én landing til på fars papirer. Etter den må du føres i fiskermanntallet for å selge fisk i eget navn.', 'One more landing on Father’s papers. After it you must be in the fishermen’s register to sell fish in your own name.')
     : cloudL('Godt levert! Nå har du noe å ta vare på.', 'Well landed! Now you have something to keep.');
   modal('<div class="ob reg"><p class="reg-from">' + (due ? cloudL('Fiskeridirektoratet', 'The Directorate of Fisheries') : gameName(cloudLang())) + '</p><h2>' + head + '</h2><p>' + lead + '</p>' + guestHave() +

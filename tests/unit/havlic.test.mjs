@@ -24,8 +24,8 @@ export default function (t){
   const f27 = havF('tral', 'torsk', 2027), u27 = yearQuota(2027).chain.grp.u11 / yearQuota(2026).chain.grp.u11;
   t.ok(f27 > 0.7 && f27 < 1.5 && Math.abs(f27 / u27 - 1) < 0.1, `torsketrål 2027 følger kvotekjeden: ${f27.toFixed(3)} mot lukket gruppe under 11 m ${u27.toFixed(3)}`);
   t.ok(havF('konv', 'hyse', 2027) === yearQuota(2027).fh && havF('tral', 'sei', 2027) === yearQuota(2027).fs, 'hyse og sei følger Norges kvote');
-  // (H3a, V4: the vessel quota worked out of the year's rules, SNOREG; 2027 by Fiskeridirektoratet's proposal, sak 17/2026: (16 594 - 3 300 - 300) / 30)
-  t.ok(havQ({id:'krab'}, Hy(2027)).snokrabbe === 433000, `snøkrabbe 2027: ${t1(havQ({id:'krab'}, Hy(2027)).snokrabbe)} t (totalkvoten 16 594 t, forslaget for 2027)`);
+  // (the vessel quota from the year's rules, SNOREG: 2027 as adopted 22.12.2026, J-256-2026 § 3; 433 t in the proposal before it)
+  t.ok(havQ({id:'krab'}, Hy(2027)).snokrabbe === 389000, `snøkrabbe 2027: ${t1(havQ({id:'krab'}, Hy(2027)).snokrabbe)} t (J-256-2026 § 3)`);
   // the vessel quota is the factors times the quota per factor, and licQ gives it for an ocean permit
   const L = licQ({id:'tral', kf:1.5, extra:0.25}, Hy(2026));
   t.ok(t1(L.torsk) === 651 && t1(L.hyse[1]) === 581, `fartøykvoten er faktorene ganger kvoten per faktor: 1,75 × 372 = ${t1(L.torsk)} t torsk`);
@@ -42,19 +42,19 @@ export default function (t){
   t.ok(K.havOffer('konv', Hy(2026)).kf === K.havOffer('konv', Hy(2026) + 24).kf || Math.floor((Hy(2026) + 6) / 168) !== Math.floor((Hy(2026) + 30) / 168), 'tilbudet er det samme hele uka');
   // the register: a save from before H1 gets the ocean permits full
   S.npcReg = {u7:300, h7:280, h8:230, h9:200, h10:162, h14:291, h20:103};
-  const R0 = npcReg(); t.ok(R0.tral === 36 && R0.konv === 26 && R0.rnot === 69 && R0.krab === 30 && R0.h9 === 200, 'en gammel lagring får havtillatelsene i registeret, fulle');
+  const R0 = npcReg(); t.ok(R0.tral === 35 && R0.konv === 26 && R0.rnot === 69 && R0.krab === 30 && R0.h9 === 200, 'en gammel lagring får havtillatelsene i registeret, fulle');
   // blad B first, as for the closed group
   S.fm = {n:0, kr:0, b:false}; const w = havLicWhy('bunntral'); t.ok(w && /blad B/.test(w[0]) && /blad B/.test(w[1]), `uten blad B: «${w && w[0]}»`);
-  t.ok(havLicTake('bunntral', Hy(2027)) === null && npcReg().tral === 36, 'uten blad B tas ingen tillatelse');
+  t.ok(havLicTake('bunntral', Hy(2027)) === null && npcReg().tral === 35, 'uten blad B tas ingen tillatelse');
   S.fm.b = true;
   const D = havData(), tral = D.ships.filter(s => s.lid === 'tral'), held0 = tral.filter(havHeld).length;
   const lic = havLicTake('bunntral', Hy(2027));
-  t.ok(lic && lic.id === 'tral' && lic.hav && Math.abs(lic.kf - K.havOffer('tral', Hy(2027)).kf) < 1e-9 && lic.kf >= 0.6 * K.HAVKF.tral - 0.01 && lic.kf <= 1.4 * K.HAVKF.tral + 0.01 && lic.since === 2027 && npcReg().tral === 35, `kjøpet tar tillatelsen fra en NPC-eier (${lic && lic.from}): 35 igjen`);
+  t.ok(lic && lic.id === 'tral' && lic.hav && Math.abs(lic.kf - K.havOffer('tral', Hy(2027)).kf) < 1e-9 && lic.kf >= 0.6 * K.HAVKF.tral - 0.01 && lic.kf <= 1.4 * K.HAVKF.tral + 0.01 && lic.since === 2027 && npcReg().tral === 34, `kjøpet tar tillatelsen fra en NPC-eier (${lic && lic.from}): 34 igjen`);
   const gone = tral.filter(havHeld), others = D.ships.filter(s => s.lid !== 'tral' && havHeld(s));
   t.ok(held0 === 0 && gone.length === 1 && !others.length, `én NPC-tråler er borte fra havet (${gone.map(s => s.name).join(', ')}), ingen andre skip`);
   t.ok(D.meta.byGear.tral >= HREG.tral && D.meta.byGear.not >= HREG.rnot && D.meta.byGear.line + D.meta.byGear.garn + D.meta.byGear.snurrevad >= HREG.konv, 'NPC-havflåten har minst like mange skip som det finnes tillatelser (registeret er som i virkeligheten)');
-  t.ok(licQ(lic, Hy(2027)).torsk === Math.round(372 * havF('tral', 'torsk', 2027) * lic.kf * 1000), `den kjøpte tillatelsen gir årets fartøykvote: ${lic.kf} faktorer, ${t1(licQ(lic, Hy(2027)).torsk)} t torsk`);
-  regFree('tral'); t.ok(npcReg().tral === 36 && !tral.some(havHeld), 'solgt går tillatelsen tilbake, og tråleren er på havet igjen');
-  regFree('tral'); t.ok(npcReg().tral === 36, 'registeret går aldri over antallet tillatelser');
+  t.ok(licQ(lic, Hy(2027)).torsk === Math.round(374 * lic.kf * 1000), `den kjøpte tillatelsen gir årets fartøykvote: ${lic.kf} faktorer, ${t1(licQ(lic, Hy(2027)).torsk)} t torsk`);
+  regFree('tral'); t.ok(npcReg().tral === 35 && !tral.some(havHeld), 'solgt går tillatelsen tilbake, og tråleren er på havet igjen');
+  regFree('tral'); t.ok(npcReg().tral === 35, 'registeret går aldri over antallet tillatelser');
   S.npcReg.krab = 0; const w2 = havLicWhy('snokrabbe'); t.ok(w2 && /ingen/.test(w2[0]) && havLicTake('snokrabbe', Hy(2027)) === null, `tomt register: «${w2 && w2[0]}»`);
 }

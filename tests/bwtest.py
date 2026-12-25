@@ -20,6 +20,12 @@ HERO = """(() => { const h = document.querySelector('.kbs-hero.bw'), all = [...d
     inside:!!c && c.left >= 0 && c.right <= innerWidth + 1, pic:!!h && !!h.querySelector('.kbs-hpic .ic-img, .kbs-hpic img, .kbs-hpic .kb-pic')}; })()"""
 
 
+async def rc(pg):
+    # the confirmation comes 300 ms after it is asked for, and later on a slow machine (a fixed 900 ms was too short where the
+    # tests draw in software): wait for the window itself. One that never comes is caught by the checks that read it
+    try: await pg.wait_for_function("(() => { const m = document.getElementById('modal'); return !m.hidden && !!m.querySelector('.shoprc'); })()", timeout=15000)
+    except Exception: pass
+    await pg.wait_for_timeout(300)
 async def one(br, name, w, h):
     pg = await br.new_page(viewport={'width': w, 'height': h}); errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
@@ -49,7 +55,7 @@ async def one(br, name, w, h):
     b1 = json.loads(await J("{h:(S.haillInv || {}).haill || 0, k:(trimRec(S.boat) || {}).k, left:Math.round(trimLeft(S.boat) / GAME_RATE), skip:skipOn(), sk:Math.round(skipLeft() / GAME_RATE)}"))
     check(b1['h'] - b0['h'] == 10 and b1['k'] == 't72' and b1['left'] == 72 and b1['skip'] and b1['sk'] == 72, name + ': kjøpet gir 10 haill, Turbotrim i 72 timer og Skippertak i 72 timer', [b0, b1])
     # the gift's confirmation: named by what it gives, no price, and the way to the pack
-    await pg.evaluate("PHONE.show(false); document.getElementById('modal').hidden = true; shopThanks(%s)" % GIFT); await pg.wait_for_timeout(900)
+    await pg.evaluate("PHONE.show(false); document.getElementById('modal').hidden = true; shopThanks(%s)" % GIFT); await rc(pg)
     m = json.loads(await J("(() => { const m = document.getElementById('modal'), l = m.querySelector('.shoprc-bw'), b = m.querySelector('[data-bw]'), r = b && b.getBoundingClientRect(); return {open:!m.hidden, txt:m.textContent, line:l ? l.textContent : '', btn:b ? b.textContent : '', btnH:r ? Math.round(r.height) : 0}; })()"))
     check(m['open'] and 'En gave fra Det Store Blå' in m['txt'] and 'Turbotrim' in m['txt'] and '29 kr' not in m['txt'], name + ': gaven kvitteres som en gave med navnet Turbotrim og uten pris', m['txt'][:200])
     check(all(x in m['line'] for x in ('Black Week-pakken', '499 kr', '10 haill', 'Koster ellers 905 kr', 'Selges til og med mandag 30.11')) and m['btn'] == 'Se pakken' and m['btnH'] >= 48, name + ': kvitteringen har én linje om pakken og knappen «Se pakken»', {'line': m['line'], 'btn': m['btn'], 'h': m['btnH']})
@@ -65,16 +71,16 @@ async def one(br, name, w, h):
     # the same in English
     await pg.evaluate("document.getElementById('modal').hidden = true; S.lang = 'en'; PHONE.open('trim')"); await pg.wait_for_timeout(400)
     en = await pg.evaluate("(document.querySelector('.kbs-hero.bw') || {}).textContent || ''")
-    await pg.evaluate("PHONE.show(false); shopThanks(%s)" % GIFT); await pg.wait_for_timeout(900)
+    await pg.evaluate("PHONE.show(false); shopThanks(%s)" % GIFT); await rc(pg)
     en2 = await pg.evaluate("(document.querySelector('#modal .shoprc-bw') || {}).textContent || ''")
     check(all(x in en for x in ('The Black Week pack', 'Save 45 %', 'Costs otherwise: 905 kr', 'You save 406 kr', 'On sale through Monday 30 Nov')) and 'On sale through Monday 30 Nov' in en2, name + ': kortet og linja i kvitteringen på engelsk', [en[:200], en2])
     await pg.evaluate("document.getElementById('modal').hidden = true; S.lang = 'no'"); await pg.wait_for_timeout(1300)   # (the English one's own watch has seen it closed)
-    await pg.evaluate("shopThanks(%s)" % GIFT); await pg.wait_for_timeout(900)
+    await pg.evaluate("shopThanks(%s)" % GIFT); await rc(pg)
     await pg.evaluate("document.querySelector('#modal [data-bw]').click()"); await pg.wait_for_timeout(600)
     r = json.loads(await J(HERO))
     check(r['on'] and await pg.evaluate("document.getElementById('modal').hidden && document.body.classList.contains('ph-on')"), name + ': «Se pakken» lukker kvitteringen og åpner Kaiboden på pakken')
     # after the pack itself the confirmation does not sell it again
-    await pg.evaluate("PHONE.show(false); shopThanks([{g:{id:9002, product:'pakke_blackweek', data:{give:'skip', k:'s72'}}, no:'x', en:'x'}])"); await pg.wait_for_timeout(900)
+    await pg.evaluate("PHONE.show(false); shopThanks([{g:{id:9002, product:'pakke_blackweek', data:{give:'skip', k:'s72'}}, no:'x', en:'x'}])"); await rc(pg)
     check(not await pg.evaluate("!!document.querySelector('#modal .shoprc-bw, #modal [data-bw]')"), name + ': kvitteringen for pakken selv har ikke linja')
     await pg.evaluate("document.getElementById('modal').hidden = true")
     # the end: a card that stands open sells nothing, and the next look has neither the card nor the line
@@ -92,7 +98,7 @@ async def one(br, name, w, h):
     check(tab.startswith('Mine boostere'), name + ': etter slutten åpner Kaiboden lageret igjen for den som har haill', tab)
     await pg.evaluate("PHONE.show(false); PHONE.open('trim')"); await pg.wait_for_timeout(400)
     await pg.screenshot(path=os.path.join(OUT, 'bw-etter-%s.png' % name))   # (Kaiboden as it was before the pack, and is again after it)
-    await pg.evaluate("PHONE.show(false); shopThanks(%s)" % GIFT); await pg.wait_for_timeout(900)
+    await pg.evaluate("PHONE.show(false); shopThanks(%s)" % GIFT); await rc(pg)
     check(not await pg.evaluate("!!document.querySelector('#modal .shoprc-bw, #modal [data-bw]')"), name + ': etter slutten har kvitteringen ikke linja')
     check(not errs, name + ': ingen sidefeil', errs)
     await pg.close()

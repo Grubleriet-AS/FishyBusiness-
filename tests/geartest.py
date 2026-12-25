@@ -91,7 +91,9 @@ async def main():
           const g0 = GROUNDS[2].p, N = (H0) => { const s = dry('garn', {mesh:156, n:20}, g0, H0, 20); let kg = 0, ts = 0; for (const k in s.acc){ kg += s.acc[k].kg; ts += s.acc[k].ts; } const ag = H0 + 20 - ts / kg; return 84 - (1 + 0.3 * Math.max(0, seasonal(SST, H0) - 3)) * ag; };
           R.netFresh = {winter:Math.round(N(Hf)), summer:Math.round(N(Hs))};
           const P = h => dry('teine', {pot:'big', n:50}, window.CRABSPOT, Hc, h); R.pots = [20, 48].map(h => Math.round(kgOf(P(h)))); R.dead60 = Math.round(P(60).dead);
-          const mean = (mesh) => { let s = 0; for (let i = 0; i < 400; i++) s += sampleSel('torsk', 'garn', mesh, g0, HOUR(2028, 2, 5, 6)); return s / 400; };
+          // 8 000 fish a mesh (22.12.2026, steg 278; 400 before: the true ratio is 1.36, and with 400 the draw alone put it under 1.3 in
+          // 5-7 % of the runs, while a net that chose as 185 mm (1.26) still passed in one of eight; now none and none)
+          const mean = (mesh) => { let s = 0; for (let i = 0; i < 8000; i++) s += sampleSel('torsk', 'garn', mesh, g0, HOUR(2028, 2, 5, 6)); return s / 8000; };
           R.mesh = [+mean(156).toFixed(2), +mean(200).toFixed(2)];
           return R; })()""")
         print('soak:', json.dumps(r))
@@ -157,6 +159,8 @@ async def main():
           S.pgear.nets = [{id:'nm', mesh:156, n:10, cond:0.4}, {id:'nl', mesh:156, n:10, cond:0.3}];
           b.status = 'port'; b.port = 'husoy'; b.pos = {...portById('husoy').p}; S.crew = [hand()]; S.jobs = [];
           R.mend = mendSelf('nm'); R.mendH = S.jobs.length ? S.jobs[0].h : null; for (let i = 0; i < 2000 && S.jobs.length; i++) step(); R.mended = (S.pgear.nets.find(l => l.id === 'nm') || {}).cond;
+          // (worn again: with time to spare the crew has mended this one too by now, now and then, and the loft had nothing to do: #318)
+          S.pgear.nets.find(l => l.id === 'nl').cond = 0.3; S.jobs = [];
           R.botHusoy = !!botOrder('nl'); b.port = 'finnsnes'; b.pos = {...portById('finnsnes').p}; const c0 = S.cash; R.bot = botOrder('nl'); R.botFee = Math.round(c0 - S.cash);
           for (let i = 0; i < 25 * 60; i++) step(); R.botBack = (S.pgear.nets.find(l => l.id === 'nl') || {}).cond;
           // baiting: the shed charges and has it ready later; the crew takes about hooks / 560 an hour each
@@ -185,15 +189,18 @@ async def main():
           const rt = FLEET.find(f => f.home === 'husoy' && f.L < 15).rt[0], end = rt[rt.length - 1];
           const o = S.ops = plan2New({v:DRV3, home:'husoy', rig:'garn', jig:false, places:[{id:'g', k:'felt', x:end[0], y:end[1], n:30, soak:24}], dep:5, wx:{wind:16, hs:3.5}, land:{mode:'near', port:null, when:'trip'}});   // (Driftsplan 2 since Ø12 C 08.11.2026)
           const err = await new Promise(r => plan2Make(o, r)); o.on = true;
+          // (nothing happens in the crew's lives ashore these days: a fever or a wedding, core/14-crewlife.js lifeDay, keeps the skipper at home and
+          // the boat at the quay, and the draws are not the same from run to run: red now and then, #880, #597 and #255)
+          const LD = lifeDay; lifeDay = () => {};
           const s0 = S.sales.length, days = []; for (let d = 0; d < 3; d++){ for (let i = 0; i < 1440; i++){ DYN.on = false; step(); if (i % 240 === 0) await new Promise(r => setTimeout(r, 0)); } days.push(S.sets.filter(s => !s.lost).map(s => Math.round((S.t - s.tSet) / 60))); }
-          const R = {err, days, sales:S.sales.slice(s0).map(x => x.kg), stop:o.stop};
+          lifeDay = LD; const R = {err, days, off:S.crew.filter(c => c.off).length, sales:S.sales.slice(s0).map(x => x.kg), stop:o.stop};
           // you alone aboard: nets need two
           S.crew = []; S.me = S.cur; o.on = true; o.stop = null; o.hold = 0; o.run = null; const m0 = S.msgs.length, l0 = S.log.length, said = [];
           for (let i = 0; i < 1440; i++){ DYN.on = false; step(); const r = o.run; if (r && r.day) for (const x of r.day.skipped || []) said.push(x.no); if (r && r.wait) said.push(r.wait.no); }
           said.push(...S.msgs.slice(m0).map(m => m.no), ...S.log.slice(l0).map(e => e.no), o.stop && o.stop.no); R.oneHand = said.some(t => /to om bord/.test(t || '')); R.said = [...new Set(said.filter(Boolean))].slice(0, 6);
           S.ops = null; S.me = S.cur; return R; })()""")
         print('plan:', json.dumps(r))
-        print(ok(len(r['sales']) >= 2 and all(k > 100 for k in r['sales']) and all(len(d) == 1 and d[0] <= 30 for d in r['days'])), 'standing plan: the net station is hauled and set again every day, and the catch is landed')
+        print(ok(len(r['sales']) >= 2 and all(k > 100 for k in r['sales']) and r['off'] == 0 and all(len(d) == 1 and d[0] <= 24 for d in r['days'])), 'standing plan: the net station is hauled and set again every day, and the catch is landed')
         print(ok(r['oneHand']), 'with one hand the skipper will not run a plan with nets')
 
         # 6b. the rig: one kind of fishing at a time, changed at the yard in port, free once the hauler is aboard, with the gear out of the sea
@@ -345,7 +352,7 @@ async def main():
         # 25 % off a net set; the gaff's 8 % adds to the hauler's 20 % (28 %, not 1 - 0.8 x 0.92); setting is not touched by the hauler
         r = await pg.evaluate("""(()=>{ const b = S.boat, R = {}, c = hand();   // (one and the same hand in every measure: a new one has other skills)
           const tm = (kind, op, eq) => { S.equip = Object.assign({}, S.equip, {linehaler:true, garnhaler:true, teinehaler:true, linehalerLv:1, garnhalerLv:1, teinehalerLv:1, linesetter:false, linesetterLv:1, garnrenne:false, hott:1}, eq); S.crew = [c]; S.hold = []; b.status = 'fishing'; b.deckStop = false;
-            b.gop = {op, kind, n:2, done:0, prog:0, sub:0, sl:1, hooksPer:kind === 'line' ? 600 : 0}; const ms = gopUnitMin(b.gop, S.t / 60, 0); b.gop = null; return +ms.toFixed(3); };
+            b.gop = {op, kind, n:2, done:0, prog:0, sub:0, sl:1, hooksPer:kind === 'line' ? 600 : 0}; const ms = gopUnitMin(b.gop, S.t / 60, 0); b.gop = null; return +ms.toFixed(7); };
           // (the pots on the used speed sjark: the havsjark has no room for pots since OB16, valg 25 A, so the pot hauler's tiers do not fit her)
           for (const [kind, h] of [['line', 'linehalerLv'], ['garn', 'garnhalerLv'], ['teine', 'teinehalerLv']]){ const t0 = b.type; if (kind === 'teine'){ b.type = 'hurtigsjark'; applyVessel(); }
             R[kind] = [1, 2, 3].map(lv => tm(kind, 'haul', {[h]:lv})); if (b.type !== t0){ b.type = t0; applyVessel(); } }
@@ -353,11 +360,11 @@ async def main():
           R.gset = [tm('garn', 'set', {}), tm('garn', 'set', {garnrenne:true})]; for (const k of ['linesetter', 'garnrenne', 'linehalerLv', 'garnhalerLv', 'teinehalerLv', 'linesetterLv']) delete S.equip[k]; S.equip.hott = 1; S.crew = [hand()];
           return R; })()""")
         print('minutter per enhet per trinn (OPP2):', json.dumps(r))
-        q = lambda a, b0: abs(a / b0 - 1) if b0 else 9
-        print(ok(all(q(r[k][1], r[k][0] * 0.9) < 1e-3 and q(r[k][2], r[k][0] * 0.8) < 1e-3 for k in ('line', 'garn', 'teine'))), 'the hauler at tiers 2 and 3 takes 10 and 20 % off a tub, a net and a pot hauled', {k: r[k] for k in ('line', 'garn', 'teine')})
-        print(ok(q(r['lineHott'], r['line'][0] * 0.72) < 1e-3), 'line hauler 3 and gaff 3: 28 % off a tub (the shares add up)', r['lineHott'])
-        print(ok(q(r['lset'][1], r['lset'][0] * 0.8) < 1e-3 and q(r['lset'][2], r['lset'][0] * 0.65) < 1e-3 and r['lset'][3] == r['lset'][0]), 'the line setter takes 20 and 35 % off a tub set; the hauler\'s tier nothing', r['lset'])
-        print(ok(q(r['gset'][1], r['gset'][0] * 0.75) < 1e-3), 'the net chute takes 25 % off a net set', r['gset'])
+        q = lambda a, b0: abs(a / b0 - 1) if b0 else 9   # (three decimals gave up to 1.1e-3 of rounding on the short ones: red by the hand's skill)
+        print(ok(all(q(r[k][1], r[k][0] * 0.9) < 1e-5 and q(r[k][2], r[k][0] * 0.8) < 1e-5 for k in ('line', 'garn', 'teine'))), 'the hauler at tiers 2 and 3 takes 10 and 20 % off a tub, a net and a pot hauled', {k: r[k] for k in ('line', 'garn', 'teine')})
+        print(ok(q(r['lineHott'], r['line'][0] * 0.72) < 1e-5), 'line hauler 3 and gaff 3: 28 % off a tub (the shares add up)', r['lineHott'])
+        print(ok(q(r['lset'][1], r['lset'][0] * 0.8) < 1e-5 and q(r['lset'][2], r['lset'][0] * 0.65) < 1e-5 and r['lset'][3] == r['lset'][0]), 'the line setter takes 20 and 35 % off a tub set; the hauler\'s tier nothing', r['lset'])
+        print(ok(q(r['gset'][1], r['gset'][0] * 0.75) < 1e-5), 'the net chute takes 25 % off a net set', r['gset'])
 
         print('errors:', errs[:5]); await br.close()
 asyncio.run(main())

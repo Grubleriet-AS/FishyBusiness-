@@ -209,9 +209,10 @@ function turCan(a, b, hGame, back, fc = true){
 const TUR_THS = ['torsk', 'hyse', 'sei'];
 function turRoom(sp, H){
   if (sp === 'krabbe') return 0;
-  if (sp === 'blakveite') return Math.max(0, bkMax(BOAT.len, yearH(H)) - bkUsed(H));   // the maximum quota (03d-quota.js)
+  if (sp === 'blakveite') return Math.max(0, bkMine(H) - bkUsed(H));   // the maximum quota (03d-quota.js)
   const acc = access(); if (!TUR_THS.includes(sp)) return Infinity; if (acc === 'none') return 0;
   if (sp === 'torsk') return codRoom(H);
+  if (acc === 'open' && sp === 'sei') return Math.max(0, openSeiMax(H) - (quotaState().sei || 0));   // (30 t from 2027, steg 298)
   if (acc === 'lukket'){ const LQ = licQ(S.lic, H); return Math.max(0, ((LQ[sp] || [0])[0] || 0) - (quotaState()[sp] || 0)); }
   return Infinity;
 }
@@ -352,11 +353,13 @@ function turLete(o, cls, me = turMe(), near = null, onlySp = null){
   return null;
 }
 // each minute fishing inside the area counts for the place she is at (a new place when 0.8 km from the ones done); an hour makes a
-// place; three places and the questions are hers to answer
+// place; three places and the questions are hers to answer. Jigging she drifts, so the place is where she began (b.driftHome, lieDrift in
+// 16b-dyn.js) as long as that counts: the hour neither starts over nor stands still for the wind (tilbakemelding #1724)
 function turLeteMinute(m, b){
-  if (m.stage !== 'fish' || b.status !== 'fishing' || dist(b.pos, m.p) > m.r * NM) return;
-  if (m.seen.some(s => dist(s, b.pos) < TUR_LETE.apart)) return;
-  if (!m.spot || dist(m.spot, b.pos) > TUR_LETE.apart){ m.spot = {x:b.pos.x, y:b.pos.y}; m.min = 0; }
+  if (m.stage !== 'fish' || b.status !== 'fishing') return;
+  const ok = p => dist(p, m.p) <= m.r * NM && !m.seen.some(s => dist(s, p) < TUR_LETE.apart), home = b.driftHome;
+  const at = home && home.st === 'fishing' && ok(home) ? home : b.pos; if (!ok(at)) return;
+  if (!m.spot || dist(m.spot, at) > TUR_LETE.apart){ m.spot = {x:at.x, y:at.y}; m.min = 0; }
   m.min++; if (m.min < TUR_LETE.need) return;
   m.seen.push(m.spot); m.spot = null; m.min = 0;
   if (m.seen.length >= TUR_LETE.spots){ m.stage = 'answer'; m.ans = {};
@@ -867,11 +870,23 @@ function turDetour(m, way = turWay(), o = turHere()){
   } catch (e){ return null; }
   return via == null ? null : turMinR(Math.max(0, via - turNm(o, way) / v));
 }
+// A preview for one ordinary freight slot, in the board's stable order. No new draw, rerouting or change
+// to the offer. The cargo name sticks only when taken, and then stays aboard after the calendar closes.
+const TUR_POST = [['julepost', 'Christmas mail'], ['julegaver', 'Christmas presents'], ['julemat', 'Christmas provisions']];
+function turJulepost(board, ms = worldNow()){
+  if (!julOn(ms)) return null;
+  const m = board.find(x => x.k === 'frakt' && !x.first && !x.chain && !x.ask && !x.lop && ['kort', 'mid', 'lang'].includes(x.cls) && Number.isInteger(x.id) && x.id > 0);
+  if (!m) return null;
+  const what = ms >= Date.UTC(2026, 11, 30, 23) ? ['nyttårspakker', 'New Year parcels'] : TUR_POST[m.id % TUR_POST.length];
+  return {...m, what, jul:1};
+}
 // ---- taking, doing and finishing ----
 function turTake(id){
   const T = turState(), m = T.board.find(x => x.id === id); if (!m) return turL('Oppdraget er ikke lenger på tavla.', 'The mission is no longer on the board.');
   if (T.act.length >= TUR.maxAct) return turL('Du har allerede to oppdrag. Fullfør eller gi fra deg ett først.', 'You already have two missions. Finish or give one up first.');
   if (m.k === 'frakt' && cargoRoom() < m.kg) return turL('Det er ikke plass på dekk eller i lasterommet. Lever fangsten først.', 'There is no room on deck or in the hold. Land the catch first.');
+  const post = turJulepost(T.board);
+  if (post && post.id === id){ m.what = post.what; m.jul = 1; }
   T.board.splice(T.board.indexOf(m), 1); if (!m.first && !m.ask && !m.chain) T.slots = Math.max(0, (T.slots == null ? TUR.boardMax : T.slots) - 1);   // (its place on the board is used; the first mission, the manager's own order and a chain's links have none)
   m.t0 = S.t; m.due = S.t + Math.round(m.hTot * 60); m.vid = S.cur;
   if (m.base == null) m.base = m.pay || 500; m.pay = turFinal(m);
@@ -890,10 +905,10 @@ function turTake(id){
   if (m.k === 'slep'){ m.stage = 'reach'; msg(m.owner, 'Takk for at du kommer! «' + m.boat + '» har motorstopp og ligger og driver ved ' + coordStr(m.p) + '.', 'Thank you for coming! The «' + m.boat + '» has engine trouble and is drifting at ' + coordStr(m.p) + '.'); }
   turEventRoll(m);
   T.act.push(m);
-  if (typeof cloudEv === 'function') cloudEv('tur_take', Object.assign({id:m.id, k:m.k, cls:m.cls, nm:m.nm, min:turMinR(m.h), allow:turMinR(m.hTot)}, m.first ? {first:1} : {}, m.ask ? {ask:1} : {}, m.chain ? {chain:m.chain.n} : {}));
+  if (typeof cloudEv === 'function') cloudEv('tur_take', Object.assign({id:m.id, k:m.k, cls:m.cls, nm:m.nm, min:turMinR(m.h), allow:turMinR(m.hTot)}, m.jul ? {jul:1} : {}, m.first ? {first:1} : {}, m.ask ? {ask:1} : {}, m.chain ? {chain:m.chain.n} : {}));
   // (the deck log says the deadline as it is set, in both tongues: the day, the hour and the real time it leaves)
   const dd = gDate(m.due / 60), p2 = n => String(n).padStart(2, '0'), at = p2(dd.getUTCHours()) + ':' + p2(dd.getUTCMinutes()), dn = typeof DAYS !== 'undefined' ? [DAYS.no[dd.getUTCDay()] + ' ' + dd.getUTCDate() + '. ' + MONS.no[dd.getUTCMonth()], DAYS.en[dd.getUTCDay()] + ' ' + dd.getUTCDate() + ' ' + MONS.en[dd.getUTCMonth()]] : ['', ''];
-  log('Tok oppdraget: ' + turWhat(m)[0] + '. Frist ' + dn[0] + ' kl. ' + at + ', om ca. ' + turDur(m.hTot) + '.', 'Took the mission: ' + turWhat(m)[1] + '. Deadline ' + dn[1] + ' at ' + at + ', in about ' + turDur(m.hTot) + '.');
+  log('Tok oppdraget: ' + turWhat(m)[0] + '. Frist ' + dn[0] + ' kl. ' + at + ', om ca. ' + turDur(m.hTot, 'no') + '.', 'Took the mission: ' + turWhat(m)[1] + '. Deadline ' + dn[1] + ' at ' + at + ', in about ' + turDur(m.hTot, 'en') + '.');
   return null;
 }
 function turDrop(id){
@@ -939,10 +954,10 @@ function turEnd(m, ok, why, how){
   else if (ok && (m.ask || m.chain)) try { turChainNext(m); } catch (e){ console.warn('turChain', e); }
   else if (!ok && m.chain && how !== 'drop') try { turChainEnd(m, false); } catch (e){ console.warn('turChain', e); }
   if (!ok){
-    if (m.k === 'frakt') S.cargo = (S.cargo || []).filter(c => c.tur !== m.id);
-    // (the freight gone, its loading job and the departure «Kjør dit» booked for it go too, on the boat that has them; a departure the
-    // player planned on his own and the crew's other work stay, issue #829)
+    // (the freight gone, off the boat that carries it, not the one bound now: tilbakemelding #1540; its loading job and the departure
+    // «Kjør dit» booked for it go too, on the boat that has them; a departure the player planned on his own and the crew's other work stay, issue #829)
     if (m.k === 'frakt') (m.vid != null && typeof withVesselId === 'function' ? fn => withVesselId(m.vid, fn) : fn => fn())(() => {
+      S.cargo = (S.cargo || []).filter(c => c.tur !== m.id);
       S.jobs = (S.jobs || []).filter(j => !(j.kind === 'last' && j.tur === m.id && !j.out));
       if (S.plan && S.plan.depTur === m.id && S.boat.status === 'port'){ S.plan = null; log('Avgangen er avlyst: oppdraget er gitt fra seg.', 'Departure cancelled: the mission was given up.'); }
     });
@@ -953,7 +968,7 @@ function turEnd(m, ok, why, how){
   T.done.unshift({id:m.id, k:m.k, cls:m.cls, to:m.to || null, ok, pay:ok ? m.pay : paid, part:paid > 0, t:S.t, what:turWhat(m)}); T.done = T.done.slice(0, 20);
   if (why) log(why, why);
   const frac = m.due > m.t0 ? Math.round((S.t - m.t0) / (m.due - m.t0) * 100) / 100 : null;
-  if (typeof cloudEv === 'function') cloudEv(ok ? 'tur_done' : 'tur_fail', Object.assign({id:m.id, k:m.k, cls:m.cls, nm:m.nm, trim:!!trimOn(S.boat), min:Math.round((S.t - m.t0) / GAME_RATE), frac, pay:ok ? Math.round(m.pay || 0) : Math.round(m.paid || 0)}, m.first ? {first:1} : {}, m.ask ? {ask:1} : {}, ok ? {} : {how:how || 'other', stage:m.k === 'sesong' ? m.stage || 0 : undefined}));
+  if (typeof cloudEv === 'function') cloudEv(ok ? 'tur_done' : 'tur_fail', Object.assign({id:m.id, k:m.k, cls:m.cls, nm:m.nm, trim:!!trimOn(S.boat), min:Math.round((S.t - m.t0) / GAME_RATE), frac, pay:ok ? Math.round(m.pay || 0) : Math.round(m.paid || 0)}, m.jul ? {jul:1} : {}, m.first ? {first:1} : {}, m.ask ? {ask:1} : {}, ok ? {} : {how:how || 'other', stage:m.k === 'sesong' ? m.stage || 0 : undefined}));
 }
 function turPayOut(m, from, no, en, part){
   if (m.lop){ msg(from, no, en); lopTaskEnd(m, true); return; }   // (a task in the race is not paid: 09o-kapplop.js, KL1b)
@@ -1004,6 +1019,11 @@ function turHour(){
   if (Object.keys(T.rep || {}).length) try { turAsk(T); } catch (e){ console.warn('turAsk', e); }
   if (S.boat.status === 'sailing' || S.boat.status === 'fishing') L[d] = (L[d] || 0) + 1;   // the sea hours for the player's own rate (turOwn)
   for (const k in L) if (+k < d - 15) delete L[k];
+  // the freight of a board mission that has ended (a save from before 20.12.2026: one ended while another boat was bound kept it, #1540).
+  // The board numbers its missions (++T.seq), so a numbered one not among those under way has ended, also once T.done (the last 20) has
+  // let it go; the race's tasks ('L…:n') and freight with no number (the 3D tests put some aboard) stay
+  const keep = c => typeof c.tur !== 'number' || T.act.some(m => m.id === c.tur);
+  for (const v of S.fleet && S.fleet.length ? S.fleet : [{id:S.cur}]){ const C = vget(v, 'cargo'); if (C && !C.every(keep)){ if (v.id === S.cur) S.cargo = C.filter(keep); else v.cargo = C.filter(keep); } }
   for (const m of T.act.slice()) if (m.due && S.t > m.due){
     // an order out of time is the orders' own to end and tell (ordersTick); once it has, the mission goes with it
     if (m.k === 'best'){ if (!ordState().active.some(o => o.tur === m.id)) turEnd(m, false, null, 'due'); continue; }
@@ -1028,7 +1048,7 @@ function turWhat(m){
   if (m.k === 'lete'){ const pl = turLetePlace(m.p); return ['Finn ut hvor ' + SPECIES[m.sp].no.toLowerCase() + 'en står ' + pl.no, 'Find out where the ' + SPECIES[m.sp].en.toLowerCase() + ' stands ' + pl.en]; }
   return ['Sesong: ' + fmt(m.kg, 0) + ' kg ' + SPECIES[m.sp].no.toLowerCase() + ' ved ' + to, 'Season: ' + fmt(m.kg, 0) + ' kg of ' + SPECIES[m.sp].en.toLowerCase() + ' at ' + to];
 }
-const turDur = hGame => { const m = turMinR(hGame); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' t ' + String(m % 60).padStart(2, '0') + ' min'; };
+const turDur = (hGame, lang = S.lang) => { const m = turMinR(hGame); return m < 60 ? m + ' min' : Math.floor(m / 60) + (lang === 'en' ? ' h ' : ' t ') + String(m % 60).padStart(2, '0') + ' min'; };
 // ---- the trip as it starts: when it will be there, and a word from the crew (or the memory of Father, alone aboard) ----
 // Jonas 07.10.2026: many set a long route and put the phone away, so it is said as the trip starts. Mostly it is just talk about the
 // trip; now and then, on a long trip with a diesel that can be tuned and is not, someone mentions the engine in the trim app's own
@@ -1053,7 +1073,7 @@ function turDepart(){
   let nm = 0, p = b.pos; for (let i = pl.idx || 0; i < pl.wps.length; i++){ nm += kmTrue(p, pl.wps[i]) / NM; p = pl.wps[i]; }
   const T0 = trimOn(b), v = Math.max(2, Math.min(pl.speed || BOAT.vcruise || 6, turTowing() ? TUR_TOWV : 99)), hGame = nm / v, min = turMinR(hGame);
   if (min < 20) return;
-  log('Beregnet framme kl. ' + hm(S.t / 60 + hGame) + ', om ca. ' + turDur(hGame) + '.', 'Expected there at ' + hm(S.t / 60 + hGame) + ', in about ' + turDur(hGame) + '.');
+  log('Beregnet framme kl. ' + hm(S.t / 60 + hGame) + ', om ca. ' + turDur(hGame, 'no') + '.', 'Expected there at ' + hm(S.t / 60 + hGame) + ', in about ' + turDur(hGame, 'en') + '.');
   if (min < 60 || (typeof tutOn === 'function' && tutOn())) return;
   const T = turState(), on = crewAboard(), V = VESSELS[b.type] || {}, guest = typeof isGuest === 'function' && isGuest();
   const crew = on.length ? on[Math.floor(Math.random() * on.length)].name.split(' ')[0] : null, hard = windAt(S.t / 60) >= 12 || (b.fuel || 0) < (BOAT.fuelCap || 60) * 0.3;

@@ -37,6 +37,10 @@
     if (typeof glbHas === 'function' && glbHas('gear-snoteine')){ const up = nm => { const o = glbPart('gear-snoteine', nm); return o ? {pb:buf(asF32(o.p)), nb:buf(asF32(o.n)), cb:buf(asF32(o.c)), n:o.p.length / 3} : null; }, sg = glbLoad('gear-snoteine');
       const k = up('kon'); if (k){ GB.kon = k; GB.kontopp = up('kontopp'); GB.konlag = up('konlag'); GB.konlag11 = up('konlag11'); GB.px = Object.assign({}, GB.px || {}, {kon:Object.assign({}, (GB.px || {}).kon || {}, (sg && sg.ex && sg.ex.kon) || {})}); }
       GB.snoHaul = up('haler'); GB.snoSheave = up('haler_skive'); GB.blase = up('blase'); GB.boye = up('boye'); GB.snx = (sg && sg.ex) || {}; }
+    // the wrasse pot from tools/gear/lepteine.py (23.12.2026): the pot worked, its door and its bait bag, the light one on deck, and a stack of
+    // the light ones in one mesh (lepStack); the wrasses themselves are with the other fish (12-skiff.js fishM)
+    if (typeof glbHas === 'function' && glbHas('gear-lepteine')){ const up = o => o ? {pb:buf(asF32(o.p)), nb:buf(asF32(o.n)), cb:buf(asF32(o.c)), n:o.p.length / 3} : null, P = nm => glbPart('gear-lepteine', nm), one = P('lepett');
+      if (P('lep') && one){ GB.lep = up(P('lep')); GB.lepDor = up(P('lepdor')); GB.lepAgn = up(P('lepagn')); GB.lep1 = up(one); GB.lepX = (glbLoad('gear-lepteine') || {}).ex || {}; GB.lepUp = up; GB.lepS = {}; } }
   }
   // the buoys of every set within sight, bobbing on the waves, flags blowing downwind
   // An autoline set carries the marks of § 68 (H2d, aMarks): the ocean marker poles at its ends (the west end two flags and two lamps,
@@ -398,17 +402,94 @@
       if (best) return TANKAT[key] = [best[0], best[1], best[2], true, s]; }
     return TANKAT[key] = [x, d.y, z, false, 0.7];   // (the fourth: its footprint is all deck; false: no place found)
   }
+  // how far into the work on one pot (0..1), the clock of its own (POTA)
+  function potU(g, t){
+    if (POTA.g !== g || g.done !== POTA.done){
+      if (POTA.g === g && g.done === POTA.done + 1) POTA.dur = clamp(t - POTA.t0, 2, 40);
+      else { let m = 1.2; try { m = gopUnitMin(g, S.t / 60, hsAt(S.boat.pos, S.t / 60)); } catch (e){} POTA.dur = clamp(m * 60 / simRate(), 2, 40); }
+      POTA.g = g; POTA.done = g.done; POTA.t0 = t; }
+    return POTA.fix != null ? POTA.fix : clamp((t - POTA.t0) / POTA.dur, 0, 1);
+  }
+  // ---------- the wrasse pots (leppefiskteiner, 23.12.2026) ----------
+  // Their stacks on deck: the places from the deck map (vessel3d.js potSpots), as high as the room on deck counts them (core/10-gear.js
+  // lepHigh), and one or two more on each when more came up than there is room for. A stack: the pots each a little turned, whole
+  // stacks in one mesh of their own (a draw call each)
+  const lepPlaces = () => { const V = VESSELS[vtype()]; return (typeof potSpots === 'function' && V && potSpots(vtype(), lepHigh(V) + 1, lepStacks(V))) || []; };
+  const lepOff = i => [(hash(i * 7 + 1) - 0.5) * 0.03, i * ((GB.lepX || {}).pitch || 0.292), (hash(i * 5 + 3) - 0.5) * 0.03, (hash(i * 3 + 2) - 0.5) * 0.07];
+  function lepStack(k){
+    if (GB.lepS[k]) return GB.lepS[k]; const o = glbPart('gear-lepteine', 'lepett'), N = o.p.length, p = new Float32Array(N * k), n = new Float32Array(N * k), c = new Float32Array(o.c.length * k);
+    for (let i = 0; i < k; i++){ const q = lepOff(i), cs = Math.cos(q[3]), sn = Math.sin(q[3]); c.set(o.c, o.c.length * i);
+      for (let v = 0; v < N; v += 3){ const w = N * i + v, x = o.p[v], z = o.p[v + 2], a = o.n[v], b = o.n[v + 2]; p[w] = q[0] + cs * x + sn * z; p[w + 1] = q[1] + o.p[v + 1]; p[w + 2] = q[2] - sn * x + cs * z; n[w] = cs * a + sn * b; n[w + 1] = o.n[v + 1]; n[w + 2] = cs * b - sn * a; } }
+    return GB.lepS[k] = GB.lepUp({p, n, c}); }
+  // where pot i (from 0) stands: its stack and how high in it (the first ones over the room go on top of the stacks, one more to each)
+  function lepSlot(i){ const at = lepPlaces(), V = VESSELS[vtype()]; if (!at.length) return null; const h = lepHigh(V), full = at.length * h; return i < full ? [Math.floor(i / h), i % h] : i < full + at.length * 2 ? [(i - full) % at.length, h + Math.floor((i - full) / at.length)] : null; }
+  function drawLepStacks(BMrel, n){ if (!(n > 0) || !GB.lep1) return 0; const at = lepPlaces(), H = at.map(() => 0); let drawn = 0; for (let i = 0; i < n; i++){ const q = lepSlot(i); if (!q) break; H[q[0]]++; drawn++; }
+    for (let j = 0; j < at.length; j++) if (H[j]) drawN(lepStack(H[j]), chain(BMrel, M4.T(at[j][0], at[j][1], at[j][2]), M4.RY(at[j][3] || 0)));
+    return drawn; }
+  // The work on a string of them. Hauling: the pot up on the string over the rail, set down on it with the door inboard, the door let
+  // down, the pot tipped in and the wrasse slid out alive into the tub of sea water, a new bait bag in, the door shut and the pot onto its
+  // stack. Setting: from the stack over the rail and down, the string running after it to the next, 8 m on. On an open boat the one at the
+  // rail has his hands on it (LEPH, drawSkiff): hand over hand on the rope, then the pot's upper edge, its door and the bait bag
+  let LEPH = null;
+  const lepGrips = () => LEPH && LEPH.g === S.boat.gop ? LEPH : null;   // (as the last frame of this string had them)
+  function lepWork(BMrel, t, g, s, G, HP, sx, d, skiff, seg){
+    const u = potU(g, t), X = GB.lepX, sm = v => v * v * (3 - 2 * v), k01 = (a, b) => sm(clamp((u - a) / (b - a), 0, 1)), L3 = (A, B, k) => [A[0] + (B[0] - A[0]) * k, A[1] + (B[1] - A[1]) * k, A[2] + (B[2] - A[2]) * k];
+    const base = lepAboard(), H = X.h || 0.28, hz = (X.half || [0.4, 0.2])[1], hg = X.hinge || [0, 0, 0.2], bg = X.bag || [0, 0.26, 0.06], FH = skiff && SKA.fisher ? SKA.fisher : null;
+    // on the rail (vessel3d.js potRail); the rope's lead over it: by his hands, or to the hauler, or to the hands at its place without one
+    const rest = potRail(vtype(), lepPlaces()) || [sx - 0.16, d.y + 0.9, d.z], ry = rest[1] - 0.02, rx = rest[0] + 0.16, zr = FH ? FH[2] + 0.12 : HP[2], drum = !FH && lepDrum(), blk = drum ? [rx + 0.1, Math.max(ry + 0.25, HP[1]), zr] : [rx, ry + 0.05, zr], out = [rx + 0.42, 0, zr], YAW = -Math.PI / 2;
+    const at = (p, yaw, tip) => chain(M4.T(p[0], p[1], p[2]), M4.RY(yaw), M4.T(0, 0, hz), M4.RX(tip || 0), M4.T(0, 0, -hz)), door = (M, a) => chain(M, M4.T(hg[0], hg[1], hg[2]), M4.RX(a));   // (in the boat's frame; tipped about its bottom edge under the door)
+    const pot = (M, open, bag) => { drawN(GB.lep, chain(BMrel, M)); if (GB.lepDor) drawN(GB.lepDor, chain(BMrel, door(M, open || 0))); if (bag > 0 && GB.lepAgn) drawN(GB.lepAgn, chain(BMrel, M, M4.T(bg[0], bg[1], bg[2]), M4.S(bag))); };
+    const ear = p => [p[0], p[1] + H, p[2]], rope = (A, B, sag) => seg(A, B, 0.006, GB.float, sag || 0);
+    const slotP = i => { const q = lepSlot(i), a = q && lepPlaces()[q[0]]; if (!a) return [0, d.y, d.z, 0]; const o = lepOff(q[1]); return [a[0], a[1] + o[1], a[2], (a[3] || 0) + o[3]]; };
+    const nS = g.op === 'haul' ? g.done : Math.max(0, g.n - g.done - 1); KST.lep = drawLepStacks(BMrel, base + nS); KST.lepU = u; if (g.done >= g.n) return;
+    // the wrasse in the pot now: the string's catch shared over its pots, at most six drawn; mostly grønngylt and bergnebb (the game's mix)
+    const WR = ['gronngylt', 'bergnebb', 'gronngylt', 'berggylt', 'bergnebb', 'gronngylt'], a = s && s.acc && s.acc.leppefisk, nf = a ? Math.min(6, Math.round((a.n || 0) / Math.max(1, s.n))) : 0, id = g.done * 11;
+    const wr = (k, M) => { const sp = WR[(k + g.done) % WR.length], m = SK && SK.fishM && SK.fishM[sp]; if (m) drawN(m, chain(BMrel, M, M4.S(((X.fish || {})[sp] || 0.14) * (0.85 + 0.3 * hash(k * 9 + id))))); };
+    if (g.op === 'haul'){
+      let p, yaw = YAW, tip = 0; const sway = Math.sin(t * 1.3) * 0.06;
+      if (u < 0.42) p = [out[0] + sway, -5 + 4.3 * k01(0, 0.42), out[2] + sway * 0.5];
+      else if (u < 0.55) p = [out[0] + sway * (1 - k01(0.42, 0.55)), -0.7 + (ry + 0.8) * k01(0.42, 0.55), out[2] + (FH ? (rest[2] - out[2]) * k01(0.42, 0.55) : 0)];
+      else if (u < 0.64) { const k = k01(0.55, 0.64); p = L3([out[0], ry + 0.1, FH ? rest[2] : out[2]], rest, k); p[1] += Math.sin(Math.PI * k) * 0.12; }
+      else if (u < 0.9){ p = rest.slice(); tip = 0.55 * k01(0.69, 0.73) * (1 - k01(0.79, 0.83)); }
+      else { const k = k01(0.9, 1), q = slotP(base + g.done); p = L3(rest, q, k); p[1] += Math.sin(Math.PI * k) * 0.35; yaw = YAW + (q[3] - YAW) * k; }
+      const open = 2.4 * k01(0.65, 0.69) * (1 - k01(0.86, 0.9)), M = at(p, yaw, tip), bagAt = L3([rest[0] - 0.4, rest[1] + 0.3, rest[2] + 0.05], xf(M, bg), k01(0.79, 0.83)), bait = !!(s || {}).bait;
+      if (p[1] > -4) pot(M, open, !bait ? 0 : u < 0.76 ? 1 : k01(0.83, 0.835));
+      if (bait && u > 0.77 && u <= 0.83 && GB.lepAgn) drawN(GB.lepAgn, chain(BMrel, M4.T(bagAt[0], bagAt[1], bagAt[2]), M4.S(k01(0.77, 0.79))));   // (the new bait bag on its way in)
+      const lead = [rx, ry + 0.03, zr], sea = [out[0] + 0.8, -3, out[2] + (FH ? -2 : 2.5)]; let hand = null;
+      if (FH){
+        // his hands: on the rope, each reaching out to the rail and drawing it in as the other goes out; from the rope to the pot's upper
+        // inboard edge as it comes over the rail; the left lets the door down and shuts it, the right puts the bait bag in
+        const pull = k => 0.5 + 0.5 * Math.sin(t * 2.2 + k * Math.PI), rp = k => L3([rx + 0.03, ry + 0.03, zr], [rx - 0.42, ry + 0.32, zr], pull(k)), kP = k01(0.5, 0.58) * (1 - k01(0.9, 0.94)), top = xx => xf(M, [xx, H, hz]), kD = Math.max(k01(0.64, 0.655) * (1 - k01(0.69, 0.71)), k01(0.84, 0.86) * (1 - k01(0.9, 0.91))), kB = k01(0.76, 0.79) * (1 - k01(0.83, 0.85));
+        const dr = xf(door(M, open), [-0.3, 0.25, 0.01]), R0 = rp(0), L0 = rp(1); LEPH = {g, R:L3(R0, L3(top(0.05), bagAt, kB), kP), L:L3(L0, L3(top(-0.35), dr, kD), kP)};
+        if (kP < 0.05) hand = [R0, L0].sort((q, w) => w[0] - q[0]); }
+      if (u < 0.6) { rope(ear(p), u < 0.55 ? blk : lead); if (u < 0.55) rope([p[0], p[1] + H, p[2] + (FH ? -0.3 : 0.3)], sea, 0.2); } else rope(lead, sea, 0.2);
+      if (drum) rope(blk, [HP[0], HP[1] + 0.1, HP[2]]); else { const fl = FH ? [FH[0] + 0.3, FH[1] + 0.03, zr - 0.25] : [HP[0] - 0.5, d.y + 0.03, HP[2] - 0.2]; if (hand){ rope(lead, hand[0]); rope(hand[0], hand[1], 0.02); rope(hand[1], fl, 0.05); } else rope(lead, fl, 0.03); }
+      // the fish: kicking in the catch room till the door is down, then sliding out over it into the tub
+      const T0 = dkTub(G), W = G.work || {}, tk = [T0[0], d.y + 0.52 * (W.s || 1), T0[2]], ct = X.catch || [-0.2, 0.03, 0];
+      for (let k = 0; k < nf; k++){ const f = clamp((u - 0.72 - k * 0.012) / 0.045, 0, 1); if (f >= 1) continue; const lx = ct[0] + (hash(k * 5 + id) - 0.5) * 0.24, lz = (hash(k * 7 + id) - 0.5) * 0.24, w = Math.sin(t * 9 + k * 2) * (u > 0.5 ? 0.25 : 0.05);
+        if (f <= 0) { if (p[1] > -4) wr(k, chain(M, M4.T(lx, 0.035, lz), M4.RY(hash(k * 3 + id) * 6.3 + w), M4.RZ(Math.PI / 2 * (hash(k) > 0.5 ? 1 : -1)))); }
+        else { const Q = L3(xf(at(rest, YAW, 0.55), [lx, 0.05, hz]), [tk[0] + (hash(k + id) - 0.5) * 0.25, tk[1], tk[2] + (hash(k + 3 + id) - 0.5) * 0.3], f); Q[1] += Math.sin(Math.PI * f) * 0.28; wr(k, chain(M4.T(Q[0], Q[1], Q[2]), M4.RY(f * 4 + k), M4.RX(0.6 * f))); } }
+    } else {
+      const S0 = slotP(base + Math.max(0, g.n - g.done - 1)), bait = (g.s || {}).bait ? 1 : 0; let p, yaw = YAW, rz = 0;
+      if (u < 0.35){ const k = k01(0, 0.35); p = L3(S0, rest, k); p[1] += Math.sin(Math.PI * k) * 0.35; yaw = S0[3] + (YAW - S0[3]) * k; }
+      else if (u < 0.45) p = rest.slice();
+      else if (u < 0.6){ const k = k01(0.45, 0.6); p = [rest[0] + 0.62 * k, rest[1] + 0.12 * Math.sin(Math.PI * k) - (ry + 0.3) * k * k, rest[2] + 0.3 * k]; rz = -0.5 * k; }
+      else { const k = (u - 0.6) / 0.4; p = [rest[0] + 0.62, -0.28 - 4 * k, rest[2] + 0.3 + 4 * k]; rz = -0.5 * (1 - k); }
+      if (p[1] > -3.6) pot(chain(M4.T(p[0], p[1], p[2]), M4.RZ(rz), M4.RY(yaw)), 0, bait);
+      // the string: from this pot aft to the one before it, already down; the next one's end over the rail
+      if (g.done > 0 || u > 0.45) rope(u < 0.45 ? [rx, ry + 0.03, rest[2]] : ear(p), [rx + 0.6, -3.4, rest[2] + 6], 0.3); if (u > 0.6) rope(ear(p), [rx, ry + 0.03, rest[2]], 0.15);
+    }
+  }
+  // (hauled by hand: a hauler turns only where she has one)
+  const lepDrum = () => hasHauler('teine') || hasHauler('line');
   function drawPots(BMrel, t, g, G, HP, sx, d, skiff, seg){
+    { const s = g.op === 'haul' ? (S.sets || []).find(x => x.id === g.sid) : g.s; if (s && s.pot === 'lep' && GB.lep){ lepWork(BMrel, t, g, s, G, HP, sx, d, skiff, seg); return; } }
     const PS = skiff ? null : potSet(); if (!PS) return;
     const s = g.op === 'haul' ? (S.sets || []).find(x => x.id === g.sid) : g.s, lep = !!(s && s.pot === 'lep'), ps = lep ? POTS.lep.dim[0] / POTS.big.dim[0] : 1, X = GB.px || {}, XP = PS.X, KP = potPlaces(G, d, HP, sx, PS); if (!KP) return;
     // (the snow crab vessel: no davit, the line over the hauler at her side; the coastal boats: over the davit's block)
     const ph = (XP.h || 0.7) * ps, pw = (XP.r || 0.725) * ps, gw = G.gw || d.y + 0.9, D = potDeck(G, HP, sx, d, pw, null, ph), PM = PS.one;
     const base = lep ? 0 : potsAboard();   // the pots aboard besides those of this set (S5: the small wrasse pots, the crab pot drawn at their size, in their own stack)
-    if (POTA.g !== g || g.done !== POTA.done){
-      if (POTA.g === g && g.done === POTA.done + 1) POTA.dur = clamp(t - POTA.t0, 2, 40);
-      else { let m = 1.2; try { m = gopUnitMin(g, S.t / 60, hsAt(S.boat.pos, S.t / 60)); } catch (e){} POTA.dur = clamp(m * 60 / simRate(), 2, 40); }
-      POTA.g = g; POTA.done = g.done; POTA.t0 = t; }
-    const u = POTA.fix != null ? POTA.fix : clamp((t - POTA.t0) / POTA.dur, 0, 1), sm = v => v * v * (3 - 2 * v), ph01 = (a, b) => sm(clamp((u - a) / (b - a), 0, 1)), lerp = (A, B, k) => [A[0] + (B[0] - A[0]) * k, A[1] + (B[1] - A[1]) * k, A[2] + (B[2] - A[2]) * k];
+    const u = potU(g, t), sm = v => v * v * (3 - 2 * v), ph01 = (a, b) => sm(clamp((u - a) / (b - a), 0, 1)), lerp = (A, B, k) => [A[0] + (B[0] - A[0]) * k, A[1] + (B[1] - A[1]) * k, A[2] + (B[2] - A[2]) * k];
     if (G.snok && GB.snoHaul && G.kit && G.kit.pots){ snoWork(BMrel, t, u, g, s, G, d, base, KP, XP, seg, PS); return; }   // (the snow crab vessel's own work, H3d2)
     const DV = potDavit(skiff) && !G.snok, P0 = skiff ? [sx - 0.2, d.y, HP[2]] : haulFootP(G, d, sx, HP[2]), blk = DV && X.davit ? [P0[0] + X.davit.block[0], P0[1] + X.davit.block[1], P0[2] + X.davit.block[2]] : [sx + 0.05, gw + 0.05, HP[2]];
     const potM = (p, rz, rx) => chain(BMrel, M4.T(p[0], p[1], p[2]), M4.RZ(rz || 0), M4.RX(rx || 0), M4.S(ps));
@@ -704,7 +785,7 @@
     const auto = !skiff && !!g.auto && !!G.aline;
     const postH = skiff && !!SKA.haulFoot && g.kind === 'line';   // (OB1, U4: the line hauler on its post on a boat worked by hand)
     const HM = (!skiff || postH) && (g.kind === 'garn' || g.kind === 'line') ? haulModel(auto ? 'auto' : g.kind) : null, setting = g.op === 'set' && (g.kind === 'garn' || g.kind === 'line');
-    if (!HM && !(g.kind === 'teine' && (potDavit(skiff) || (!skiff && G.snok && GB.snoHaul && G.kit && G.kit.pots && GB.kon && GB.konlag))) && (!skiff || S.equip.linehaler || S.equip.teinehaler)){
+    if (!HM && !(g.lep && GB.lep && !lepDrum()) && !(g.kind === 'teine' && (potDavit(skiff) || (!skiff && G.snok && GB.snoHaul && G.kit && G.kit.pots && GB.kon && GB.konlag))) && (!skiff || S.equip.linehaler || S.equip.teinehaler)){
       // (OB1: the line hauler on its post stands still while the nets go by hand, where the boat has it on a post, SKA.haulFoot)
       const HP2 = skiff && !postH && SKA.haulFoot && S.equip.linehaler ? haulModel('line') : null;
       if (HP2){ const F = SKA.haulFoot, at = q => chain(BMrel, M4.T(F[0] + q[0], F[1] + q[1], F[2] + q[2])); litSetup(VP); drawLit(HP2.frame, at([0, 0, 0])); drawLit(HP2.sheave, at(HP2.ax)); drawLit(HP2.stripper, at(HP2.st)); nSetup(VP); }

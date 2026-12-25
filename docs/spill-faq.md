@@ -385,3 +385,5 @@ En retting som endrer en fil FAQ-en bygger på (`python3 tools/ci/faqsjekk.py --
 
 - 11.12.2026: fila skrevet fra systemdokumentene og koden (steg 221, G3 i `docs/planer/grunnmuren.md`).
 - 14.12.2026: `src/js/ui/10f-cloud.js` (`cloudSync`, redningen etter to låste oppstarter tar ikke en kontokopi mer enn ti minutter bak spillet her), tilbakemelding #989: avsnittet «Lagres spillet av seg selv?» er lest og holder.
+- 19.12.2026 – `src/js/core/10-gear.js`, tilbakemelding #1419. De åtte avsnittene som viser til fila er lest og holder. Avbrutt egning endrer ikke hvor agn selges eller hvilke agn spilleren kan velge.
+- 24.12.2026: `src/js/ui/08-actions.js` (`tick`, båten seiler med også når spillet var i bakgrunnen et minutt eller to), tilbakemelding #1246: avsnittene «Hvordan leverer jeg fangsten?» og «Hva skjer med båten mens jeg er borte?» er lest og holder.
