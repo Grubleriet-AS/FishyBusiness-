@@ -6,7 +6,9 @@
   4. the sign-in lost for good (cloudLost has told the player and logged it): no push_plan is tried and none is logged
   5. the sign-in found lost by the plan's own call: logged as lost, not as a push_plan as well
   6. signing out: the page closing after it does not log a push_plan
-The second go comes after 65 s; the page's timer for it is cut to half a second here. Prints OK or FEIL lines."""
+The second go comes after 65 s; the page's timer for it is cut to half a second here. No 3D view is drawn (no3d): a test in none of
+tests/run.py's lists runs with it, and each frame held the page for up to four seconds, so the half second was over long after the test
+had looked (red in the gate 24.12.2026, green alone). What is to come is waited for, not given a second. Prints OK or FEIL lines."""
 import asyncio, json
 from _env import GAME, boot
 from playwright.async_api import async_playwright
@@ -43,7 +45,7 @@ async def start(br):
         r = {'push-send': {'key': 'BKeytest-abc_d12'}, 'tm_hello': {'consent': False, 'owned': []}, 'save_claim': {'ok': False, 'now': '2026-12-24T10:00:00Z'}, 'save_get': None}.get(fn, '')
         await route.fulfill(status=200, content_type='application/json', body=r if isinstance(r, str) else json.dumps(r))
     await pg.route('https://sb.test/**', handle)
-    await boot(pg, GAME + '#notut'); await pg.wait_for_timeout(1500)
+    await boot(pg, GAME + ('' if 'no3d' in GAME else ',no3d')); await pg.wait_for_timeout(1500)
     await pg.evaluate("""() => { S.settings.push = true; const q = portById('finnsnes');
       S.sets = [{id:'s_t1', kind:'garn', n:6, mesh:180, vid:S.cur, tSet:S.t - 18 * 60, a:{...q.p}, b:{...q.p}, acc:{}}]; }""")
     await vis(pg, 'hidden')
@@ -56,6 +58,14 @@ async def vis(pg, v, wait=250):
     await pg.wait_for_timeout(wait)
 
 
+async def until(pg, done, ms=20000):
+    """Waits till done() holds, then a little more for what should not come as well; at the longest ms."""
+    for _ in range(ms // 100):
+        if done(): break
+        await pg.wait_for_timeout(100)
+    await pg.wait_for_timeout(300)
+
+
 async def logged(pg): return await pg.evaluate("Object.keys(CLOUD.errSeen).filter(k => /push_plan/.test(k))")
 
 
@@ -65,12 +75,12 @@ async def main():
         # 1. a refresh that fails for a moment on the way back
         ctx, pg, plans, errs = await start(br); allerr.append(errs); n = len(plans)
         await pg.evaluate("__AK.flaky = true"); await vis(pg, 'visible')
-        n1 = len(plans); await pg.evaluate("__AK.flaky = false"); await pg.wait_for_timeout(1000)
+        n1 = len(plans); await pg.evaluate("__AK.flaky = false"); await until(pg, lambda: len(plans) > n)
         check(n1 == n and plans[n:] == [[]], 'a refresh that fails for a moment: the plan is cleared at the second go', plans[n:])
         check(await logged(pg) == [], 'and it is no fault in the error log', await logged(pg))
         # 3. gone to the background again before the second go (that call fails too, so nothing but the second go can lay the plan)
         await vis(pg, 'hidden'); await pg.evaluate("__AK.flaky = true"); await vis(pg, 'visible', 100); await vis(pg, 'hidden', 100); n = len(plans)
-        await pg.evaluate("__AK.flaky = false"); await pg.wait_for_timeout(1000)
+        await pg.evaluate("__AK.flaky = false"); await until(pg, lambda: len(plans) > n)
         check(len(plans) > n and all(len(x) >= 1 for x in plans[n:]), 'in the background by the second go: the plan is laid, not cleared', [len(x) for x in plans[n:]])
         # 2. still failing at the second go
         await pg.evaluate("__AK.flaky = true"); await vis(pg, 'visible', 1500)
