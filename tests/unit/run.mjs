@@ -109,6 +109,10 @@ function harness(name, K){
 // (console.error) must still fail its file; tests/run.py extracts FEIL lines from stdout, and the full stack stays in the log too.
 async function runFile(f){
   const name = basename(f, '.test.mjs'), report = console.error, lines = [];
+  // (the names a file puts on globalThis go with it, 25.12.2026: egnlagring left its own number format, fmt = String, behind, and
+  // snurrevad was red whenever the two came to the same worker and none before them had set the right one. Which files share a worker
+  // is up to who is free, so what one leaves behind would make another red by chance)
+  const had = Object.getOwnPropertyDescriptors(globalThis);
   let fails = 0;
   console.error = (...args) => { fails++; lines.push(['FEIL ' + name + ': console.error', ...args.map(a => typeof a === 'string' ? a : inspect(a))].join(' ')); };
   try {
@@ -122,6 +126,8 @@ async function runFile(f){
     return {lines, fails:fails + t.fails, checks:t.out.filter(l => l.startsWith('OK ')).length};
   } finally {
     console.error = report;
+    for (const k of Object.getOwnPropertyNames(globalThis)) if (!Object.hasOwn(had, k)) delete globalThis[k];   // (names only: Node keeps its own things there under symbols)
+    for (const k of Object.getOwnPropertyNames(had)){ const a = had[k], b = Object.getOwnPropertyDescriptor(globalThis, k); if (a.configurable && 'value' in a && (!b || a.value !== b.value)) Object.defineProperty(globalThis, k, a); }
   }
 }
 
