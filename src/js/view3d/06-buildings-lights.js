@@ -25,7 +25,9 @@
     const X = new Uint16Array(raw.buffer, 0, n), Y = new Uint16Array(raw.buffer, 2 * n, n), Lq = raw.subarray(4 * n, 5 * n), Wq = raw.subarray(5 * n, 6 * n), Aq = raw.subarray(6 * n, 7 * n), Tq = raw.subarray(7 * n, 8 * n);
     const dec = q => q <= 160 ? q * 0.5 : 80 + (q - 160) * 2;
     const B = {n, x:new Float64Array(n), z:new Float64Array(n), l:new Float32Array(n), w:new Float32Array(n), a:new Float32Array(n), t:new Uint8Array(n), lv:new Uint8Array(n), cells:new Map(), seed:0};
+    let t0 = performance.now();
     for (let i = 0; i < n; i++){
+      if (!(i & 255) && performance.now() - t0 > 200){ await breath(); t0 = performance.now(); }   // (the page let in, 18-setup.js breath)
       // stored in the legacy frame (metres): into the national frame, turned with it (LGrot, about -gamma)
       const lx = X[i] * U, lz = Y[i] * U, q = LGm([lx, lz]);
       B.x[i] = q[0]; B.z[i] = q[1]; B.l[i] = dec(Lq[i]); B.w[i] = Math.max(1.5, dec(Wq[i])); B.a[i] = Aq[i] / 256 * Math.PI + LGrot(lx / 1000, lz / 1000); B.t[i] = Tq[i] & 15; B.lv[i] = Tq[i] >> 4;

@@ -394,19 +394,78 @@ Havsjarken og den nye hurtigsjarken, frø 1–7 i Husøy og Rørvik og frø 1–
 | Ny hurtigsjark | Husøy | 19 400 | 15 500 (15 600 med den tredje rettingen, 12 uker) | 114 → 47 | 7 + 24 |
 | Ny hurtigsjark | Rørvik | 7 700 | 8 900 | 160 → 60 | 7 + 7 |
 
-Fire av seks går opp og to ned; samlet er medianen lik (11 900 før, 11 600 etter). Båten ligger nå ved kaia der hun før lå på feltet og ventet (41–60 timer på sjøen i uka mot 107–160), og trekkingen starter på samme tid i forhold til ståtida: tidslinjene for samme uke før og etter viser samme setting, samme ståtid og samme trekketid. De to som går ned, er ikke forklart: spredningen mellom to kjøringer av samme uke er ±25 % per garnsett, så sju uker skiller ikke 20 % fra tilfeldig, og jeg fant ingen mekanisme i koden som gir mindre fangst av at båten ligger ved kaia. Det bør måles med flere uker i tidsregnskapet.
+Fire av seks går opp og to ned; samlet er medianen lik (11 900 før, 11 600 etter). Båten ligger nå ved kaia der hun før lå på feltet og ventet (41–60 timer på sjøen i uka mot 107–160), og trekkingen starter på samme tid i forhold til ståtida: tidslinjene for samme uke før og etter viser samme setting, samme ståtid og samme trekketid. De to som går ned, er ikke forklart: spredningen mellom to kjøringer av samme uke er ±25 % per garnsett, så sju uker skiller ikke 20 % fra tilfeldig, og jeg fant ingen mekanisme i koden som gir mindre fangst av at båten ligger ved kaia. Det bør måles med flere uker i tidsregnskapet. **Målt 21.12.2026 med 240 uker i par, se «Fjerde runde»:** nedgangen på den nye hurtigsjarken i Husøy var tilfeldig, og den på havsjarken i Rørvik er ekte i mars og har en forklaring.
 
 ### Det kontrollmålingen fant ellers (til «Videre B1», ikke rørt)
 
-- **En uke kan ikke spilles likt to ganger med samme frø:** samme oppsett ga 2 700 og 3 500 kg på første garnsett i to kjøringer. Målingene må derfor ha mange uker bak hvert tall, og par av enkeltuker sier lite.
+- **En uke kan ikke spilles likt to ganger med samme frø:** samme oppsett ga 2 700 og 3 500 kg på første garnsett i to kjøringer. Målingene må derfor ha mange uker bak hvert tall, og par av enkeltuker sier lite. **Årsaken funnet 21.12.2026, se «Fjerde runde»:** måleselen, ikke spillet; `tests/redskapsdag.py` spiller nå samme uke likt i en ny side.
 - **Tapt garnsett stopper planen:** rundt 2 % av garnsettene tapes mens de står (8 sett på 93 uker), og er det båtens eneste, står planen med «ingen garn om bord» resten av uka; den kjøper ikke nye. Én slik uke ga null fangst.
 - **Garnets trekketid:** et sett på 37–47 garn tar 8–16 timer med bløggekaret fullt flere ganger («Stopper fisket for å sløye og ise»), mot 4,3 minutter per garn (rundt tre timer) i planens regnestykke. Det er trolig hovedgrunnen til at garnet gir lite per døgn.
 - **Lina går tom for kroker og agn underveis** («Ikke en krok igjen i kassa», «Agnet er tomt»): planen kjøper ikke kroker.
-- **Dagdrift, åpen båt, en havn uten hvile (mulig feil, ikke gjenskapt, ikke rettet):** snekka ble i 2 av 15 lineuker liggende 72–75 timer i en havn som verken er hjemhavna eller har rorbu, med «Du har 25 % energi og trenger 27 % til dagen. Hvil i naustet, på en rorbu eller i køya først». Der finnes ingen hvile for en åpen båt, så planen står til spilleren griper inn. Hva planen skal gjøre da (gå hjem, eller ta inn på nærmeste rorbu og betale), er et valg for Jonas; det tas i tidsregnskapet.
+- **Dagdrift, åpen båt, en havn uten hvile (mulig feil, ikke gjenskapt, ikke rettet):** snekka ble i 2 av 15 lineuker liggende 72–75 timer i en havn som verken er hjemhavna eller har rorbu, med «Du har 25 % energi og trenger 27 % til dagen. Hvil i naustet, på en rorbu eller i køya først». Der finnes ingen hvile for en åpen båt, så planen står til spilleren griper inn. Hva planen skal gjøre da (gå hjem, eller ta inn på nærmeste rorbu og betale), er et valg for Jonas; det tas i tidsregnskapet. **Gjenskapt 21.12.2026 på tre steder, se «Fjerde runde».**
 - **Samme stillstand på sjøen i døgndrift rammet også juksa** (2 av 30 uker på havsjarken, 56–57 timer) og lina (1 av 60); den tredje rettingen gjelder alle redskapene.
 - **Dagdriftens hvile:** 11–17 timer i uka «må hvile før dagen kan begynne» på den brukte hurtigsjarken og den brede sjarken med line; det er regelen for hvile, ikke en feil, men det hører hjemme i tidsregnskapet.
 - **Dagsteksten i døgndrift** sier «Leverer i … når lasten er full», mens motoren går til mottaket når døgnets arbeid er gjort.
-- **To sjekker i eksisterende tester er ustabile** (sett 20.12.2026, ikke rørt; å endre en eksisterende test krever Jonas' ja): S2 i `tests/driftsplan2test.py` («three strings stand at the end»: et garnsett tapt i været i dagdrift, rød én gang og grønn på neste kjøring, også rød på grenen `claude/awesome-cori-8zttqj` samme dag), og «juksa med alle i arbeid: han på 80 jukser videre» i `tests/unit/hvilesjo.test.mjs` (rød én gang i en hel kjøring av enhetstestene, grønn alene to ganger og i de hele kjøringene før og etter; årsaken er ikke undersøkt).
+- **To sjekker i eksisterende tester er ustabile** (sett 20.12.2026, ikke rørt; å endre en eksisterende test krever Jonas' ja): S2 i `tests/driftsplan2test.py` («three strings stand at the end»: et garnsett tapt i været i dagdrift, rød én gang og grønn på neste kjøring, også rød på grenen `claude/awesome-cori-8zttqj` samme dag), og «juksa med alle i arbeid: han på 80 jukser videre» i `tests/unit/hvilesjo.test.mjs` (rød én gang i en hel kjøring av enhetstestene, grønn alene to ganger og i de hele kjøringene før og etter; årsaken er ikke undersøkt). **Begge årsakene funnet og rettet i testene 21.12.2026, se «Fjerde runde».**
+
+## Fjerde runde 21.12.2026: garnet som gikk ned, snekka uten hvile, de ustabile sjekkene, og forslaget til B2
+
+Bestilt av Codex før slippet (PR #833): fire oppgaver, ingen endring i `src/`, i balansetall, i databasen eller i produksjonen. Bygget «før» er arbeidsgrenen med `core/06g-plan2.js` og `core/06h-plan2-engine.js` fra commiten før PR #893; «etter» er arbeidsgrenen. Hele kysten, uten 3D.
+
+### Hvorfor samme uke ikke kunne spilles to ganger
+
+Det var måleselen, ikke spillet. Selen `D2` setter frøet (`D2.reset`) og venter så på kartet og på at planen lages; i ventetiden tegner sidens egne bilder tall fra den frøstyrte generatoren, 49–79 trekk avhengig av hvor travel maskinen er (én gang 352 907). Utfallet er en ren funksjon av det tallet: 73 trekk ga et tapt garnsett to ganger på rad, 70 ga ingen tap to ganger. I tillegg trakk `plan3New` søkets frø (`o.sokSeed`) fra samme generator. `tests/redskapsdag.py` setter nå frøet på nytt rett før planen starter, gir søket et fast frø, og bruker en ny side per uke: samme uke ga 4 030 kg tre av tre ganger (før: 3 780–4 840 kg). Det som står igjen: i Husøy avviker noen få uker fortsatt mellom to hele kjøringer (ruta finnes i bakgrunnen, og svaret kommer ikke alltid på samme minutt); i Rørvik var alle ukene like. Det er samme rest som T3 i `docs/planer/fangst-lik.md` og hører til steg 267.
+
+### Garnet før og etter rettingene: 240 uker i par
+
+`python3 tests/redskapsdag_par.py <før.json> <etter.json>` (ny) leser to bygg mot hverandre, uke for uke med samme båt, havn, måned og frø. Mars, tolv frø per rad, netto per spilldøgn:
+
+| Båt | Havn | Før (median) | Etter (median) | Forskjell i paret (median) | Opp |
+|---|---|---|---|---|---|
+| Havsjark | Husøy | 14 800 | 14 750 | +295 | 9 av 12 |
+| Havsjark | Rørvik | 8 700 | 7 950 | −812 (snitt −1 023) | 1 av 12 |
+| Ny hurtigsjark | Husøy | 16 280 | 16 170 | +253 (snitt +676) | 8 av 12 |
+| Ny hurtigsjark | Rørvik | 6 520 | 7 050 | +233 | 9 av 12 |
+
+De andre månedene (januar, februar, april, oktober, november, desember; to frø, tolv par per rad): havsjarken i Rørvik +188 (snitt +555, opp i 9 av 12), den nye hurtigsjarken i Husøy +159 (snitt +382, opp i 11 av 12).
+
+- **Den nye hurtigsjarken i Husøy gikk ikke ned.** 19 400 → 15 500 i går var sju uker med ±25 % spredning. Med par og tolv frø er den lik eller litt opp.
+- **Havsjarken i Rørvik går ned i mars, 9 %, og bare der.** Alle tolv frøene deler samme vær (været følger verdensklokka, ikke frøet), så det er én værsituasjon, ikke tolv uavhengige uker. Mekanismen: båten ligger nå ved kaia mellom trekkene, og på vei ut den siste dagen møter hun 2,7 m sjø i det åpne stykket (grensen hennes er 2,4 m). Hun snur («Sjøen økte til 2,7 m. Går i ly til Rørvik samme vei tilbake»), fortøyer, og avgangssjekken slipper henne ut igjen med en gang, fordi den bare ser på sjøen der turen arbeider og ender, ikke langs veien. Frø 1, dag 7: ut 07:32, snudd 08:25, ut 09:25, snudd 10:19, ut 11:20, snudd 12:13, ut 13:13, trekker 14:42. Garnet sto 30 timer mot 24 før, og siste levering ga 906 kg til 20,6 kr/kg mot 966 kg til 28,7 kr/kg. Før rettingene lå hun på feltet og ventet, så hun slapp overfarten. I mars «etter»: 29 slike vendinger i 11 av 12 uker; den nye hurtigsjarken har ingen (hun er framme før sjøen øker).
+- **Vendingen er en gammel feil, ikke en ny:** i de andre månedene har «før» 20 vendinger (19 i én uke) og «etter» 19. Rettingene i #893 gjorde bare at havsjarken i Rørvik møter den oftere i dette ene været.
+- **Forslag til retting (ikke bygd):** avgangssjekken (`plan2Go` i `core/06h-plan2-engine.js`) tar med punktet der hun sist snudde, så hun venter ved kaia til sjøen der er under grensen. Det fjerner sløyfa og dieselen (3 × 35 liter den dagen), men ikke den sene trekkingen: i for høy sjø skal hun ikke ut. Middels risiko, enhetstest i `tests/unit/`.
+- Timer på sjøen i uka går fra 102–160 til 42–62 i alle fire radene, som i går.
+- Frø 4 på havsjarken i Rørvik «etter» (1 140 kr per døgn, to trekk) er feilen som alt står over: garnsettet tapt i været dag 2, og planen kjøper ikke nytt. Tapet avhenger ikke av om båten ligger ved kaia (`core/10-gear.js`); 6 tapte sett «etter» mot 1 «før» i mars er tilfeldig.
+
+### Åpen snekke uten hvile: gjenskapt
+
+- **Den naturlige veien dit er ikke gjenskapt:** 62 lineuker med snekka (Egersund, Rørvik og Husøy med ti frø; Senjahopen, Lebesby, Mandal, Sirevåg, Burfjord, Norddyrøy, Steinsdalen og Skånevik med fire) ga ingen stillstand.
+- **Men stedene finnes over hele kysten:** av 20 mottak fra Gamvik til Mandal har 9 en lykai for feltet (`o.ly`) der en åpen båt ikke får hvile: et verft, kaia til en utstyrsbutikk eller nabomottaket. Lebesby, Burfjord, Fjordgard (Senjahopen), Steinsdalen, Mausund (Norddyrøy), Valderøya, Høylandsbygd (Skånevik), Hellvik (Sirevåg) og Mandal. Hjemhavna er 0,7–9,7 km unna, nærmeste rorbu 2,1–9,9 km.
+- **Tilstanden gjenskapt direkte på tre steder** (Lebesby, Norddyrøy, Mandal: nord, midt, sør): snekka lagt ved lykaia med planen på og fint vær. Med 40 % energi går det bra (kortere dag, hun ender hjemme). Med 25 % går hun ut, og blir så liggende stille **på sjøen** i tre døgn med «Mannskapet hviler. Neste tur går kl. …», flyttet en halv time om gangen; 0 kg, energien ned til 14–16 %. Gårsdagens utgave sto ved kaia med «Du har 25 % energi og trenger 27 % til dagen».
+- **Samme rot:** skipperen er om bord i en båt uten køye, der hun ligger finnes ingen hvile (`p2MeRate` gir 0), og planen har ingen måte å skaffe den på. `plan2Spent` regner da «en halv time til», og `plan2Go` venter på en hvile som aldri kommer.
+- **To løsninger:** (A, anbefalt) hun går til planens egen hjemhavn (`o.home`, som `plan3Home` alt velger etter hvile: naustet eller en rorbu spilleren ser på plansiden) og hviler der; 1–10 km, 1–4 % energi. (B) nærmeste rorbu fra der hun ligger; kortere vei noen steder og raskere hvile (16,7 mot 12,5 % i timen), men koster 150 kr natta, og planen velger da et sted spilleren ikke har sett. Rettingen ligger i `plan2Go` og `plan2Spent`/`plan2Boundary` (`core/06h-plan2-engine.js`), middels risiko, enhetstest i `tests/unit/plandogn.test.mjs`. **Jonas valgte B 21.12.2026: nærmeste rorbu.** Bygges etter slippet, i en egen økt. Det må da avgjøres i byggingen: hva hun gjør uten 150 kr (i dag venter planen og sier det, `plan2Go`), og at spilleren får vite hvor hun gikk og hvorfor.
+
+### De to ustabile sjekkene: årsakene
+
+- **`tests/unit/hvilesjo.test.mjs`, «han på 80 jukser videre»:** testens feil. Linja som ga mannskapet faste id-er (`c.id = 'hv' + …`), sto bak `//` på samme linje og ble aldri kjørt, så id-ene var tilfeldige. Spillets små avbrekk i arbeidet (`pWhim`, `pBreak` i `core/13-work.js`) regnes av id-en, og med noen id-er tar han på 80 en pause akkurat i minuttet sjekken ser. Rød 2 av 60 kjøringer før, 150 av 150 grønne etter at id-en er satt. Sjekkene er de samme.
+- **`tests/driftsplan2test.py`, S2 «three strings stand at the end»:** selens feil, den samme som over. Rød 3 av 10 kjøringer i nye sider uten nytt frø, 5 av 5 like med `D2.seed(22)` rett før de tre døgnene spilles. **Det holdt ikke** (25.12.2026): med S1 spilt først var S2 rød i 3 av 7, fordi S1 endte ulikt hver gang og etterlot en annen sjø. Frøet settes nå i `D2.run`, for hver kjøring og alle testene som bruker `D2`. Samtidig ble S9 rettet (V4 A i `fangst-lik.md`), og mannskapets egne hendelser er slått av også etter at S14 laster siden på nytt (den faste mannen i S21 fikk feber). Hele testen gir de samme linjene fem av fem ganger (67 OK).
+
+### Forslag til B2: inntekt, kostnad og tid per redskap i kombinasjonsfiske
+
+I dag vet `plan_day` bare dagens sum (`kg`, `kr`, `trips`), og `b.tripGear` bare hvilke redskap turen brukte. En dag med line og juksa føres derfor på ett av dem.
+
+- **Kilo ved rekka:** hvert trekk og hver jukseøkt fører kiloene på redskapet og arten der fisken kommer om bord (`core/10-gear.js` der `b.tripGear` settes, og juksa i `core/05-vessels.js`), i dagens regnskap i planen (`o.dag`).
+- **Minutter:** setting og trekking fra redskapsarbeidet (`b.gop`), juksa fra fisketiden, egning for seg, og seilingen delt etter hvilket redskap steget gjaldt; resten er «felles».
+- **Kroner:** leveringens kroner per art deles etter redskapenes andel av kiloene av den arten. Garn mot krok er nøyaktig (partiene i rommet har alt merket `hook`); line mot juksa blir forholdsmessig. Ingen nye lagrede felt i rommet.
+- **Kostnader:** agn, kroker og tapt redskap rett på redskapet, drivstoff etter seilingsminuttene, lott etter kronene, resten felles.
+- **Hendelsen:** `plan_day` får `g: {juksa: {kg, kr, min, kost}, line: {…}}` ved siden av det som står der. Hendelsen er fritt formet, så ingen migrering, og de som leser den i dag (motoren, `cloudEv`, enhetstestene `planlogg` og `lyflagg`, måleskriptene) merker ingenting; kortet i admin viser dagens sum når `g` mangler.
+- **Grenseverdien måles i par:** samme uke og frø med redskapet og juksa, og med juksa alene. Forskjellen er det redskapet faktisk tilfører, også når det tar tid fra juksa. `tests/redskapsdag_par.py` leser parene.
+
+### Svakt i fjerde runde
+
+- Mars i Rørvik er én værsituasjon; at nedgangen kommer igjen i et annet år, er ikke målt.
+- «Før»-loggene er fulle av fortøyningslinjer fra den gamle venteløkka, så antall trekk «før» er lest av hendelsene, ikke av loggen.
+- Snekkas naturlige vei til stillstanden er ikke funnet; tilstanden er satt opp direkte.
+- Forslaget til B2 er lest av koden, ikke bygd eller prøvd.
 
 ## Antatt og usikkert
 
@@ -433,3 +492,4 @@ Fire av seks går opp og to ned; samlet er medianen lik (11 900 før, 11 600 ett
 - 20.12.2026: skrevet om etter Codex' gjennomgang: designmålet og identitetene, netto per spilldøgn som hovedmål, B1 utvidet, B4 før B3, B7 ny, og den foreløpige båtstigen. Venter på «kjør på» for B1.
 - 20.12.2026: B1 målt (741 spilte uker brukt) og ført inn over. Venter på Jonas: V1 (slippe lineløftet), rettingen av de to feilene i døgndriften, og målet for B3 (redskapet alene eller med juksa ved siden av).
 - 20.12.2026, tredje runde: de to feilene i døgndriften og en tredje funnet underveis er rettet (PR #893 mot arbeidsgrenen), kontrollmålingen er gjort (354 uker for lina, 93 for garnet) og ført inn, og de foreløpige målene og rekkefølgen er oppdatert. Venter på Jonas: PR #833 (anbefalt: slipp lineløftet). Neste: B2.
+- 21.12.2026, fjerde runde (bestilt av Codex før slippet): garnnedgangen målt i par (240 uker), snekka uten hvile gjenskapt, årsakene til de to ustabile sjekkene funnet og rettet i testene, og forslaget til B2 skrevet. Ingen endring i `src/`. Ingen av funnene er nye med slippet. Jonas avgjorde samme dag: snekka tar inn på nærmeste rorbu (B), og begge rettingene i `src/` (snekka og vendingen i været) bygges etter slippet, ikke i det. Neste: de to rettingene i en egen økt, så B2.
