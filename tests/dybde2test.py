@@ -69,24 +69,25 @@ MEASURE = r"""async ([X, Z, on]) => {
   R.fetched = MAPD.packs.filter(pk => pk.kind === 'sjo' && pk.buf).length; R.kB = Math.round(MAPD.packs.filter(pk => pk.kind === 'sjo' && pk.buf).reduce((q, pk) => q + pk.bytes, 0) / 1000);
   for (const k of ['dN', 'dA', 'dG']) R[k] = +R[k].toFixed(4); R.nOver = R.over.length; R.over = R.over.slice(0, 6); return R; }"""
 
-async def page(b, on):
-    c = await b.new_context(viewport={'width':1280, 'height':800}); pg = await c.new_page(); errs = []; got = []
+# (errs is the one list for the whole run: what a page throws while it is measured counts too, not only what it threw while it opened)
+async def page(b, on, errs):
+    c = await b.new_context(viewport={'width':1280, 'height':800}); pg = await c.new_page(); got = []
     pg.on('pageerror', lambda e: errs.append(str(e)[:200])); pg.on('request', lambda r: got.append(r.url) if '/map/sjo-' in r.url else None)
     await boot(pg, GAME_TUT + ',vis1#notut,no3d' + (',dybde2' if on else ''))
-    await pg.evaluate("S.paused = true"); src = await pg.evaluate(GROUND); await pg.evaluate('() => {\n' + src + '\n}'); return c, pg, errs, got
+    await pg.evaluate("S.paused = true"); src = await pg.evaluate(GROUND); await pg.evaluate('() => {\n' + src + '\n}'); return c, pg, got
 
 async def main():
-    bad = 0
+    bad = 0; errs = []
     def check(ok, msg):
         nonlocal bad; bad += not ok; print(('OK   ' if ok else 'FEIL ') + msg, flush=True)
     async with async_playwright() as p:
         b = await p.chromium.launch()
-        c, pg, errs, got = await page(b, False); off = {}
+        c, pg, got = await page(b, False, errs); off = {}
         for name, x, z in PLACES: off[name] = r = await pg.evaluate(MEASURE, [x, z, False]); print('av ', name, json.dumps({k:r.get(k) for k in ('err', 'n', 'F', 'N', 'A', 'G')}), r.get('field', {}).get('sum'), flush=True)
         if AV: await b.close(); print('sidefeil', errs); return
         check(not got and all(not r.get('fetched') and not r.get('layer') for r in off.values()), f'av: ingen vinduer hentet ({len(got)}), ingen dybde fra dem')
         check(all(r['field']['built'] and r['field']['worst'] <= 0.051 for r in off.values()), 'av: bakgrunnstråden har samme dybde som farbDepth (' + ', '.join(str(r['field']['worst']) for r in off.values()) + ')')
-        await c.close(); c, pg, e2, got = await page(b, True); errs += e2; on = {}
+        await c.close(); c, pg, got = await page(b, True, errs); on = {}
         for name, x, z in PLACES: on[name] = r = await pg.evaluate(MEASURE, [x, z, True]); print('på ', name, json.dumps(r), flush=True)
         n = sum(r['layer'] for r in on.values())
         check(n >= 1000, f'på: {n} punkter der kartets dybde gjelder helt, ved {len(on)} havner')
