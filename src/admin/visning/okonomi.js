@@ -24,6 +24,40 @@ function hvCard(){
   return card(t, table(HV, [['at', 'Merket', v => esc(v ? new Date(v).toLocaleString('nb-NO') : '')], ['kr', 'Kr'], ['min', 'Min'], ['why', 'Hvorfor'], ['session', 'Stripe-økt'], ['pi', 'Betaling']]),
     'Spilleren har fått beskjed om at pengene betales tilbake. Refunder betalingen i Stripe; da tar webhooken tilbake hoppet, og raden forsvinner.');
 }
+// ---- who the revenue comes from (issue #1010 B, supabase/migrations/20261225120000_hvaler.sql admin_payer_spread): per paying player,
+// the same days as the revenue charts (the period, at least a week, and «Bare hele dager»), against the period before: the mean
+// against the median, the share from the largest, the kroner steps and the largest payers (shortened, as the transaction log).
+// One request per period and switch; a reply for a choice no longer made is dropped; again with the refresh every minute
+let WH = null, WHK = '', WHQ = '';
+const whKey = () => Math.max(7, DAYS) + '|' + (HELE ? 1 : 0);
+async function whLoad(){ await null; const want = whKey(); if (WHQ === want) return; WHQ = want; const [n, h] = want.split('|');
+  let r; try { r = DEMO ? whDemo(+n) : await rpc('admin_payer_spread', {days:+n, whole:h === '1'}); } catch (e){ r = {err:e.message, missing:/admin_payer_spread|PGRST202|404/.test(e.message)}; }
+  if (WHQ === want) WHQ = ''; if (want !== whKey() || !SES && !DEMO) return; WH = r; WHK = want; if (TAB === 'penger') render(); }
+function whDemo(n){ const one = (k, f) => ({payers:Math.round(14 * f), revenue:Math.round(3400 * f), mean:+(3400 / 14).toFixed(2), median:79, top1:Math.round(1200 * f * k), top5:Math.round(2300 * f), top10p:Math.round(1500 * f * k), top10n:2,
+    steps:[{t:0, payers:Math.round(6 * f), kr:Math.round(290 * f)}, {t:1, payers:Math.round(5 * f), kr:Math.round(560 * f)}, {t:2, payers:Math.round(2 * f), kr:Math.round(700 * f)}, {t:4, payers:1, kr:Math.round(1200 * f * k)}]});
+  const day = k => new Date(Date.now() - k * 864e5).toISOString();
+  return {days:n, whole:HELE, cur:one(1, 1), prev:one(0.7, 0.8), top:[['user_01JX7Q2M4K', 1200, 4, 20, 2], ['user_01JX9W1B0D', 450, 3, 18, 6], ['8c41f0a2-7d1e', 249, 1, 9, 9], ['slettet', 199, 1, 5, 5], ['user_01JXA02ZQ8', 147, 3, 25, 1]]
+    .map(([player, kr, buys, f, l]) => ({player, kr, buys, first:day(f), last:day(l)}))}; }
+const WH_STEP = ['under 50 kr', '50–199 kr', '200–499 kr', '500–999 kr', '1 000 kr eller mer'];
+function whCard(){ const t = 'Hvem inntekten kommer fra';
+  if ((!WH || WHK !== whKey()) && (DEMO || SES)) whLoad();
+  if (!WH) return card(t, '<p class="note">Henter …</p>');
+  if (WH.err) return card(t, '<p class="warn">' + esc(String(WH.err).slice(0, 160)) + '</p>', WH.missing ? 'Kjør migreringen supabase/migrations/20261225120000_hvaler.sql.' : 'Prøver igjen ved neste oppdatering (hvert minutt).');
+  const C = WH.cur, P = WH.prev || {}, per = 'siste ' + WH.days + (WH.whole ? ' hele' : '') + ' dager';
+  if (!C || !(+C.payers > 0)) return card(t, '<p class="note">Ingen kjøp de ' + per + '.</p>');
+  const sh = (a, R) => +R.revenue > 0 && a != null ? a / R.revenue : null, was = v => v == null ? '' : 'før: ' + v;
+  const x = (R) => +R.median > 0 ? R.mean / R.median : null;
+  const kpis = '<div class="grid">' + kpi('Betalende', nf(C.payers, 0), was(P.payers != null ? nf(P.payers, 0) : null)) +
+    kpi('Snitt per betalende', nf(C.mean, 0) + ' kr', 'median ' + nf(C.median, 0) + ' kr' + (x(C) != null ? ' · ' + nf(x(C), 1) + ' × medianen' : '') + (x(P) != null ? ' · før: ' + nf(x(P), 1) + ' ×' : '')) +
+    kpi('Fra den største', pct(sh(C.top1, C)), was(sh(P.top1, P) != null ? pct(sh(P.top1, P)) : null)) +
+    kpi('Fra topp 5', pct(sh(C.top5, C)), was(sh(P.top5, P) != null ? pct(sh(P.top5, P)) : null)) +
+    kpi('Fra topp 10 %', pct(sh(C.top10p, C)), nf(C.top10n, 0) + ' betalende' + (sh(P.top10p, P) != null ? ' · før: ' + pct(sh(P.top10p, P)) : '')) + '</div>';
+  const ps = {}; (P.steps || []).forEach(s => { ps[s.t] = s; });
+  const steps = '<h3>Fordelingen i kronetrinn</h3>' + table(WH_STEP.map((nm, i) => { const s = (C.steps || []).find(z => +z.t === i) || {payers:0, kr:0}; return {nm, payers:+s.payers, kr:+s.kr, sh:sh(+s.kr, C), prev:ps[i] ? +ps[i].payers : 0}; }),
+    [['nm', 'Brukt i perioden'], ['payers', 'Betalende', v => nf(v, 0)], ['kr', 'Kroner', v => nf(v, 0)], ['sh', 'Andel av inntekten', v => pct(v)], ['prev', 'Betalende før', v => nf(v, 0)]]);
+  const dt = v => esc(v ? new Date(v).toLocaleDateString('nb-NO', {day:'numeric', month:'short'}) : '');
+  const top = '<h3>De største betalende</h3>' + table(WH.top || [], [['player', 'Spiller'], ['kr', 'Kroner', v => nf(v, 0)], ['kr', 'Andel', v => pct(sh(+v, C))], ['buys', 'Kjøp'], ['first', 'Første', dt], ['last', 'Siste', dt]]);
+  return card(t, kpis + steps + top, 'De ' + per + ' mot de ' + WH.days + ' dagene før, de samme dagene som grafene over. Bare betalte kjøp; en refusjon trekkes fra. Et snitt langt over medianen betyr at noen få drar opp inntekten. Spilleren vises forkortet, som i transaksjonsloggen; en slettet spiller står som «slettet».'); }
 function sgWire(){
   const sw = $('#sgSw'); if (sw) sw.onclick = async () => { const close = !SG.from;
     if (!confirm(close ? 'Stenge butikken for alle kontoer som lages fra nå?' : 'Åpne butikken for alle kontoer, også de som har vært holdt ute?')) return;
