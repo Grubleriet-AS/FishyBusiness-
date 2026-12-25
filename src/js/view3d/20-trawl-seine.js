@@ -379,6 +379,10 @@
   const nkbKey = (t, lod, liv) => { const lp = nkbLiv(liv); return t + '|' + lod + '|' + lp + spX(lp); };
   function npcKB(t, lod, liv){ const lp = nkbLiv(liv), k = nkbKey(t, lod, liv);
     if (!(k in NKB)){ const G = VESSELS[t] ? null : glbLoad(t), m = VESSELS[t] ? npcModel(t, lod, lp) : glbModel(t, lod, G && G.ex.anchors && G.ex.anchors.liv && typeof lp === 'number' && LIVERY[lp % LIVERY.length] ? {hull:LIVERY[lp % LIVERY.length].hull} : null), up = o => ({pb:buf(asF32(o.p)), nb:buf(asF32(o.n)), cb:buf(asF32(o.c)), n:o.p.length / 3}); NKB[k] = m ? {t, lod, hull:up(m.o), glass:lod >= 1 && !(m.geo && m.geo.ship) ? up(m.glass) : null, geo:m.geo} : null;   // (a ship's windows are in her hull: no glass drawn)
+      // (the GPU has it, so its lists go: nothing in the game reads them again, and kept for every type, livery and level she met they came to
+      // some 280 MB of the JS memory, on phones that end a page that holds too much; klynge:161ab007, tests/npcminne.py. The key stays, and
+      // whoever reads it gets the model built again, whole)
+      if (NKB[k] && VESSELS[t]){ const mk = npcModelKey(t, lod, lp); Object.defineProperty(NPCMOD, mk, {configurable:true, enumerable:true, get:() => { npcModelDrop(mk); return npcModel(t, lod, lp); }}); }
       const B = NKB[k]; if (B && typeof lp === 'string'){ const by = (B.hull.n + (B.glass ? B.glass.n : 0)) * 36; B.peer = {k, mk:npcModelKey(t, lod, lp), by, used:performance.now()}; NKBP.n++; NKBP.made++; NKBP.bytes += by; NKBP.up += by; nkbCap(); } }   // (36: position, normal and colour, three floats each)
     const B = NKB[k]; if (B && B.peer) B.peer.used = performance.now(); return B; }
   function nkbCap(){
