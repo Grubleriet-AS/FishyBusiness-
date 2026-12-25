@@ -798,7 +798,10 @@ async def main():
             box = await (await pm.query_selector('.charts .ch svg')).bounding_box(); await pm.mouse.move(box['x'] + box['width'] * 0.5, box['y'] + box['height'] * 0.5); await pm.wait_for_timeout(150)
             pgv['tip'] = await pm.evaluate("/Perioden før/.test(document.querySelector('.charts .ch .tip').textContent)")
             await pm.click('nav button[data-t="tid"]'); await pm.wait_for_timeout(300)
-            pgv['tid'] = await pm.evaluate("(() => { const c = [...document.querySelectorAll('.card')].find(x => (x.querySelector('h3') || {}).textContent === 'Spilletid per dag'); return !!c && c.querySelectorAll('path.gh').length === 1 && window.__tr1 === TR; })()")
+            # the averages under it from the same days as the line (Codex on #1037: they came from the dashboard's days, one day short)
+            pgv['tid'] = await pm.evaluate("""(() => { const c = [...document.querySelectorAll('.card')].find(x => (x.querySelector('h3') || {}).textContent === 'Spilletid per dag'), T = trPer();
+              const want = 'Snitt ' + nf(sum(T.rows, 'sessions') / T.n, 0) + ' økter og ' + nf(sum(T.rows, 'active') / T.n, 0) + ' spillere per dag';
+              return !!c && c.querySelectorAll('path.gh').length === 1 && window.__tr1 === TR && c.textContent.includes(want); })()""")
             await pm.click('nav button[data-t="status"]'); await pm.wait_for_timeout(300)
             ms[hele] = {'status': stv, 'penger': pgv}
         await pm.close()
