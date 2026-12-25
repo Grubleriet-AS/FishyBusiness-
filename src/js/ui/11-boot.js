@@ -381,10 +381,11 @@ function ldBar(){
   else if (now - LDBAR.moved > 1500) LDBAR.p += (b - 1 - LDBAR.p) * 0.01 * (LDBAR.p < b - 1 ? 1 : 0);
   LDBAR.p = Math.min(100, LDBAR.p); ld.style.setProperty('--ldp', LDBAR.p.toFixed(1) + '%');
   const s = ld.querySelector('.ld-s'), st = BOOTW.done ? (a < 95 ? ['Laster båter og havner …', 'Loading boats and harbours …'] : ['Gjør klar 3D-bildet …', 'Getting the 3D view ready …']) : LD_STAGE[BOOTW.stage];
-  ldTip(ld, now);   // (first: it reads the saved game's language)
+  ldTip(ld, now);
   if (s && st && s.textContent !== st[ldEn() ? 1 : 0]) s.textContent = st[ldEn() ? 1 : 0];
 }
-function ldEn(){ return !!S && S.lang === 'en'; }   // (S is the saved game or a new one from before the bar's first tick: S = load() below; a new game's language is the address's)
+// The loader can tick while the map is still on its way. Use the same language as sign-in until bootGame loads the player's choice.
+function ldEn(){ return cloudLang() === 'en'; }
 // The hints under the bar (#519 part 2): one list, Norwegian and English. A new player gets the first group, a player with a game saved
 // on this device the second. Each says only what the game does (the source after it), and none needs the game's state.
 const LD_TIPS = [
