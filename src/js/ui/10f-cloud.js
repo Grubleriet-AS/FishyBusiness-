@@ -294,19 +294,42 @@ async function worldSync(){
   try { const t0 = Date.now(), r = await fetch(location.origin + location.pathname + '?clock=' + t0, {method:'HEAD', cache:'no-store'}), t1 = Date.now(), d = Date.parse(r.headers.get('Date') || '');
     if (d && t1 - t0 < 5000) WCLOCK.off = d + 500 - (t0 + t1) / 2; } catch (e){}
 }
-async function cloudGate(){
+// ---------- the sign-in and the account asked beside the map (25.12.2026; docs/systemer/skyen-og-felles-verden.md) ----------
+// The start did one thing at a time: the map, then the clock, the sign-in, the hello, the claim and the account's game, each a round
+// trip; 1.0 s of some 3.2 s in the median (6 700 starts in two days). What changes nothing goes beside the map as the page loads: the
+// sign-in, the hello, and the account's game read (save_get). The claim does not: it takes the game from the device that has it, and a
+// start whose map never comes must not. It goes when the map is in, and the game read early goes on only if the account still has that
+// revision when it is claimed (every write of the save, the player's or the admin's, adds one to it); else it is read again (cloudReceive).
+// Nothing here shows anything or stops the start: what failed is met in the gate, as before.
+const CWARM = {ak:null, hello:null, row:null};
+async function cloudAuth(){
+  const c = CLOUD_CFG, AK = window.DSB_AUTHKIT || (typeof AuthKit !== 'undefined' ? AuthKit : null);   // DSB_AUTHKIT: a stand-in for tests
+  if (!AK) throw new Error('AuthKit missing');
+  return AK.createClient(c.workosClientId, {redirectUri:location.origin + location.pathname, apiHostname:c.workosApiHostname || undefined,
+    devMode:c.workosApiHostname ? false : c.workosDevMode !== false, onRedirectCallback:() => history.replaceState(null, '', location.pathname),
+    onRefreshFailure:() => cloudLost('refresh')});
+}
+async function cloudWarm(){
+  if (!cloudOn() || navigator.onLine === false) return;
+  try {
+    CWARM.ak = cloudAuth(); const ak = await CWARM.ak;
+    // (a guest back from registering: guest_merge moves the game and the consent to the account first, in the gate)
+    if (!ak.getUser() || localStorage.getItem(GUEST_CODE)) return;
+    CLOUD.ak = ak;   // (cloudToken asks it)
+    CWARM.hello = cloudRpc('tm_hello', {meta:cloudMeta()}); CWARM.row = cloudRpc('save_get', {});
+    CWARM.hello.catch(() => {}); CWARM.row.catch(() => {});
+  } catch (e){}
+}
+Promise.resolve().then(cloudWarm);   // (once the whole script has run: 11-boot.js has read the save and the address, and asked for the map)
+// the clock beside the rest: nothing in the gate reads it, the game built after does
+async function cloudGate(){ await Promise.all([worldSync(), cloudGateGo()]); }
+async function cloudGateGo(){
   CLOUD.visAt = Date.now();   // (the page is on the screen as it starts: cloudLost tells how long since)
-  await worldSync();
   if (!cloudOn()) return;
   CLOUD.on = true;
   if (navigator.onLine === false) return cloudStartFail(new TypeError('Network offline'));
-  const c = CLOUD_CFG;
   try {
-    const AK = window.DSB_AUTHKIT || (typeof AuthKit !== 'undefined' ? AuthKit : null);   // DSB_AUTHKIT: a stand-in for tests
-    if (!AK) throw new Error('AuthKit missing');
-    CLOUD.ak = await AK.createClient(c.workosClientId, {redirectUri:location.origin + location.pathname, apiHostname:c.workosApiHostname || undefined,
-      devMode:c.workosApiHostname ? false : c.workosDevMode !== false, onRedirectCallback:() => history.replaceState(null, '', location.pathname),
-      onRefreshFailure:() => cloudLost('refresh')});
+    CLOUD.ak = await (CWARM.ak || cloudAuth());
     CLOUD.user = CLOUD.ak.getUser();
   } catch (e){
     console.error(e);
@@ -358,7 +381,7 @@ async function cloudGate(){
   }
   // (what the account knows of the player: its consent, the purchases, the admin flag; not the save, so a failure here waits for later)
   try {
-    const h = await cloudRpc('tm_hello', {meta:cloudMeta()}); CLOUD.consent = h ? h.consent : null; CLOUD.owned = (h && h.owned) || []; CLOUD.admin = !!(h && h.admin === true); CLOUD.shopOff = !!(h && h.shop === false);   // (shopOff: the shop closed for accounts made after the switch, P5 10.11.2026, 20261110170000_shop_gate.sql)
+    const h = await (CWARM.hello || cloudRpc('tm_hello', {meta:cloudMeta()})); CLOUD.consent = h ? h.consent : null; CLOUD.owned = (h && h.owned) || []; CLOUD.admin = !!(h && h.admin === true); CLOUD.shopOff = !!(h && h.shop === false);   // (shopOff: the shop closed for accounts made after the switch, P5 10.11.2026, 20261110170000_shop_gate.sql)
     if (typeof bootgReport === 'function') bootgReport();   // a start before that locked: told now, before this one builds the game (11-boot.js BOOTG)
     refClaim();   // a friend's invite code, once registered (no wait: the start does not hang on it)
   } catch (e){ console.error(e); }
@@ -1627,7 +1650,10 @@ async function cloudReceive(live, now){
       const waiting = transferRevision();
       strict = strict || waiting != null;
       if (!strict){
-        const row = await cloudRpc('save_get', {}, {now});
+        // (the game read beside the map, cloudWarm: the same one, when the account has not been written to since)
+        const early = CWARM.row; CWARM.row = null;
+        let row = early && cl.ok === true ? await early.catch(() => null) : null;
+        if (!row || row.rev !== cl.rev) row = await cloudRpc('save_get', {}, {now});
         if (cl === NO_CLAIM_RPC || (cl.ok === false && row == null)) return row;
         if (cl.ok === true && row && row.data && Number.isSafeInteger(row.rev) && row.rev >= cl.rev) return row;
         strict = true;
