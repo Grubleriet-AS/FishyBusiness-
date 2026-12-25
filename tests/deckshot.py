@@ -57,6 +57,7 @@ async def main():
         # under SwiftShader, and the run timed out before the crane, Ø2 05.11.2026). The checks that need every boat say so and are skipped
         if os.environ.get('KYST_DECK'): boats = [t for t in boats if t in os.environ['KYST_DECK'].split(',')]
         print('båter:', len(boats), boats, flush=True)
+        if boats: await models(pg, *boats)   # (the newer boats' places come with their model: read before it was in, five of them had none, 25.12.2026)
         # every coastal boat has the places its data asks for: rafts and buoys by the rules, the radar where it fits, tubs on the open
         # boats that keep the catch on deck, the crane on the boats rated for one, the rig's tubs and room for freight
         miss = await pg.evaluate("""((boats) => { const out = {}; for (const t of boats){ const V = VESSELS[t], K = geoOf(t).kit || {}, m = [], L = V.lsa;
