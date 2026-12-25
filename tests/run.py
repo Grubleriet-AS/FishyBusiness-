@@ -785,6 +785,10 @@ for _f in ('src/js/ui/10f-cloud.js', 'src/js/ui/10i-shop.js', 'src/js/ui/10u-hop
 # the sign-in lost while the game runs (02.12.2026): told, and the game on the device goes on to the account after signing in again
 LITE += ['innloggtest']
 for _f in ('src/js/ui/10f-cloud.js', 'src/vendor/authkit.js', 'tests/innloggtest.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['innloggtest']))
+LITE += ['skystart']   # (25.12.2026: the sign-in and the account's game asked for beside the map)
+LITE += ['skytakt']   # (25.12.2026, K1: the game sent when something has happened, else every five minutes)
+for _f in ('src/js/ui/10f-cloud.js', 'src/js/ui/02-format-state.js', 'tests/skytakt.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['skytakt']))
+for _f in ('src/js/ui/10f-cloud.js', 'src/js/ui/11-boot.js', 'tests/skystart.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['skystart']))
 COVER['tests/batkjoptest.py'] = ['batkjoptest']; COVER['src/js/ui/phone/10-fartoy.js'] = COVER.get('src/js/ui/phone/10-fartoy.js', []) + ['batkjoptest']; LITE += ['batkjoptest']   # the boat purchase confirmed (28.11.2026)
 COVER['tests/egenandel.py'] = ['egenandel']; COVER['src/js/ui/phone/10-fartoy.js'] += ['egenandel']; COVER['src/js/ui/phone/14-act.js'] = COVER.get('src/js/ui/phone/14-act.js', []) + ['egenandel']; COVER['src/js/core/03-simulation.js'] = COVER.get('src/js/core/03-simulation.js', []) + ['egenandel']; LITE += ['egenandel']   # how much one pays oneself for a boat (Discord 18.12.2026)
 for _f in ('tests/baatbytte.py', 'src/js/ui/phone/10-fartoy.js', 'src/js/ui/phone/13c-megler.js', 'src/js/ui/phone/14-act.js', 'src/js/core/03l-room.js'): COVER[_f] = COVER.get(_f, []) + ['baatbytte']   # (14.12.2026: no quota said before the purchase; the right moved to the new boat at a trade-in)
@@ -908,6 +912,8 @@ for _f in ('teinekat', 'juksebat', 'garnsjark'):
     COVER['src/data/boat-%s.b64' % _f] = ['vessel3d', 'vesseltest', 'walktest', 'brotest', 'lanterntest', 'regmarktest', 'maletest']; COVER['src/data/boat-%s-side.b64' % _f] = ['vesseltest']
 COVER['supabase/migrations/20261222141500_nye_bater.sql'] = ['sqltest']
 D3 += ['heng3d']; COVER['tests/heng3d.py'] = ['heng3d']; COVER['src/js/view3d/16-motion.js'] += ['heng3d']   # (22.12.2026: a frame of a second made the bow slam a boat lying still)
+D3 += ['hengbygg']; COVER['tests/hengbygg.py'] = ['hengbygg']   # (24.12.2026, klynge:38184905: the 3D view built in bits, the page never still for 2.5 s)
+for _f in ('18-setup.js', '06-buildings-lights.js'): COVER['src/js/view3d/' + _f] = COVER.get('src/js/view3d/' + _f, []) + ['hengbygg']
 LITE += ['artsbater']; COVER['tests/artsbater.py'] = ['artsbater']; COVER['src/js/core/02-species-gear.js'] = COVER.get('src/js/core/02-species-gear.js', []) + ['artsbater']
 LITE += ['snurrevadtest']; COVER['tests/snurrevadtest.py'] = ['snurrevadtest']   # (steg 279, 23.12.2026: a cast with the game closed, and its save; the numbers are in tests/unit/snurrevad.test.mjs)
 COVER['src/js/core/10g-snurrevad.js'] = ['boottest', 'rulestest', 'snurrevadtest']

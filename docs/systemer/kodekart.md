@@ -4411,7 +4411,7 @@ SOUND (the user's wish 03.10.2026)
   - 20 `wakeDrop()`
   - 21 `wakeSet(on)`
 
-## `src/js/ui/10f-cloud.js` (2298 linjer)
+## `src/js/ui/10f-cloud.js` (2361 linjer)
 
 THE CLOUD (04.10.2026; docs/lansering.md E and F)
 
@@ -4447,126 +4447,133 @@ THE CLOUD (04.10.2026; docs/lansering.md E and F)
   - 280 `cloudGateShow(html)`
   - 288 `cloudGateHide()`
   - 292 `worldSync()`
-  - 297 `cloudGate()`
-- **393** the account could not be read (steg 197, issue #379)
-  - 395 `cloudWhy(e)`
-  - 414 `cloudRenewGate()`
-  - 422 `cloudStartFail(e)`
-  - 437 `syncBanner()`
-  - 470 `syncFullText(behind)`
-  - 488 `cloudUnsureNow(e, at)`
-  - 493 `cloudRecheckLoop()`
-  - 500 `syncBannerPlace(b)`
-  - 510 `cloudRecheck()`
-  - 531 `cloudSide(raw, kind)`
-  - 551 `cloudKeepCloud()`
-  - 562 `cloudPick(here, cloud, opt)`
-- **597** after the start: hooks, measurements, the save
-  - 598 `cloudStart()`
-  - 663 `termsNote(tries)`
-  - 681 `cloudAsk()`
-  - 701 `cloudLands()`
-  - 712 `cloudConsent(yes, by, cc)`
-  - 720 `cloudBegin()`
-  - 733 `cloudEv(k, d)`
-  - 734 `cloudFlush(end)`
-- **743** the errors (04.10.2026; caught everywhere since 02.11.2026, js/errtrap.js)
-  - 754 `srcMapStr(s)`
-  - 767 `errNoise(msg)`
-  - 776 `errSporOf(kind, msg)`
-  - 783 `errWithSpor(stack, spor)`
-  - 794 `errOp(e, msg, op, step, local = 'unknown', cloud = 'unknown', size)`
-  - 813 `cloudErr(msg, src, stack, kind, opt)`
-  - 827 `errSend(e)`
-  - 832 `errStored()`
-  - 833 `errQueue()`
-  - 834 `errKeep(list)`
-  - 840 `errFlush()`
-  - 864 `errStart()`
-- **876** a page that stops or stands still while it is on the screen
-  - 893 `aliveRead()`
-  - 894 `aliveBeat(gone)`
-  - 907 `aliveCheck()`
-  - 943 `hangWatch()`
-- **960** the save between devices (05.10.2026; supabase/migrations/20261005200000_save_sync.sql)
-  - 967 `syncGet()`
-  - 977 `aheadGet()`
-  - 978 `aheadSet(on)`
-  - 980 `transferMark(key, value)`
-  - 991 `passState()`
-  - 1000 `passSet(on, unsafe)`
-  - 1006 `cloudEvLater(k, d)`
-  - 1007 `syncSet(rev, at, rv, sq)`
-  - 1013 `deviceId()`
-  - 1017 `deviceName()`
-  - 1022 `cloudCurrent()`
-  - 1025 `cloudRefreshStatus()`
-  - 1035 `cloudStatus(s)`
-  - 1036 `cloudStatusText()`
-  - 1069 `saveSum(o)`
-  - 1094 `sumText(m, clock, plain = false)`
-  - 1105 `cloudKeptNote(where)`
-  - 1110 `cloudLocalCopy(raw, prepare)`
-  - 1118 `cloudSideRetry(copy)`
-  - 1146 `cloudTake(cs, copy, decoded)`
-  - 1170 `acctCheck(lo, sync)`
-  - 1193 `cloudSync(cs)`
-  - 1277 `cloudBehindClock()`
-  - 1286 `cloudBehind(failed, e)`
-  - 1299 `cloudSaveSoon(closing, manual)`
-  - 1381 `cloudSoon(ms)`
-- **1382** one device at a time (13.10.2026, supabase/migrations/20261013120000_active.sql)
-  - 1392 `cloudFp()`
-  - 1393 `cloudClaim(wait)`
-  - 1419 `cloudBeat(now)`
-  - 1435 `cloudWake()`
-  - 1442 `sendHandoff(h)`
-  - 1458 `cloudPassed(h)`
-  - 1486 `cloudHeldShow(h, result, changed)`
-  - 1524 `transferRevision(rev)`
-  - 1537 `transferChoice(title, detail, allow, compare)`
-  - 1546 `transferHead(rev)`
-  - 1552 `transferSummary(o, at)`
-  - 1560 `transferPick(local, account, cs)`
-  - 1574 `transferBackup(raw, damaged = false, signedOut = false)`
-  - 1613 `transferResolve(cs, decoded, raw)`
-  - 1651 `cloudReceive(live, now)`
-  - 1747 `cloudPlayHere()`
-  - 1761 `cloudCheckHead()`
-  - 1770 `cloudConflict(cl, moved)`
-  - 1830 `cloudLogout(anyway)`
-  - 1852 `cloudWipe()`
-  - 1862 `cloudOutAsk()`
-  - 1875 `cloudHist()`
-  - 1883 `cloudRestore(id)`
-- **1911** what is measured: the game's own functions, wrapped once they are all defined
-  - 1912 `cloudHooks()`
-- **1943** the account card in Settings
-  - 1944 `cloudCard()`
-  - 1969 `histRows()`
-  - 1987 `cloudAccountDel()`
-  - 1998 `cloudMediaDel()`
-  - 2004 `cloudAct(a, d)`
-- **2042** registering, for a guest: in the game's own words, never a wall before the third landing
-  - 2058 `guestHave()`
-  - 2064 `guestAsk(why)`
-  - 2089 `guestAskOld(why)`
-  - 2108 `guestOldStart()`
-  - 2117 `nameWhy(v)`
-  - 2134 `namesKept()`
-  - 2135 `namesKeep(o)`
-  - 2137 `namesApply()`
-  - 2145 `nameTake(n, quiet)`
-  - 2155 `nameCheck()`
-  - 2176 `nameSuggest()`
-  - 2185 `nameAsk(why, reason)`
-  - 2214 `guestOpenAsk()`
-  - 2224 `boatNameAsk(nm, ok, bad)`
-  - 2237 `nameNudge(force)`
-  - 2255 `guestNudge(step)`
-  - 2267 `guestLogin(src)`
-  - 2273 `guestRegister(signIn)`
-  - 2292 `guestGift()`
+- **297** the sign-in and the account asked beside the map (25.12.2026; docs/systemer/skyen-og-felles-verden.md)
+  - 305 `cloudAuth()`
+  - 312 `cloudWarm()`
+  - 325 `cloudGate()`
+  - 326 `cloudGateGo()`
+- **416** the account could not be read (steg 197, issue #379)
+  - 418 `cloudWhy(e)`
+  - 437 `cloudRenewGate()`
+  - 445 `cloudStartFail(e)`
+  - 460 `syncBanner()`
+  - 493 `syncFullText(behind)`
+  - 511 `cloudUnsureNow(e, at)`
+  - 516 `cloudRecheckLoop()`
+  - 523 `syncBannerPlace(b)`
+  - 533 `cloudRecheck()`
+  - 554 `cloudSide(raw, kind)`
+  - 574 `cloudKeepCloud()`
+  - 585 `cloudPick(here, cloud, opt)`
+- **620** after the start: hooks, measurements, the save
+  - 621 `cloudStart()`
+  - 687 `termsNote(tries)`
+  - 705 `cloudAsk()`
+  - 725 `cloudLands()`
+  - 736 `cloudConsent(yes, by, cc)`
+  - 744 `cloudBegin()`
+  - 757 `cloudEv(k, d)`
+  - 758 `cloudFlush(end)`
+- **767** the errors (04.10.2026; caught everywhere since 02.11.2026, js/errtrap.js)
+  - 778 `srcMapStr(s)`
+  - 791 `errNoise(msg)`
+  - 800 `errSporOf(kind, msg)`
+  - 807 `errWithSpor(stack, spor)`
+  - 818 `errOp(e, msg, op, step, local = 'unknown', cloud = 'unknown', size)`
+  - 837 `cloudErr(msg, src, stack, kind, opt)`
+  - 851 `errSend(e)`
+  - 856 `errStored()`
+  - 857 `errQueue()`
+  - 858 `errKeep(list)`
+  - 864 `errFlush()`
+  - 888 `errStart()`
+- **900** a page that stops or stands still while it is on the screen
+  - 917 `aliveRead()`
+  - 918 `aliveBeat(gone)`
+  - 931 `aliveCheck()`
+  - 967 `hangWatch()`
+- **984** the save between devices (05.10.2026; supabase/migrations/20261005200000_save_sync.sql)
+  - 991 `syncGet()`
+  - 1001 `aheadGet()`
+  - 1002 `aheadSet(on)`
+  - 1004 `transferMark(key, value)`
+  - 1015 `passState()`
+  - 1024 `passSet(on, unsafe)`
+  - 1030 `cloudEvLater(k, d)`
+  - 1031 `syncSet(rev, at, rv, sq, mk)`
+  - 1038 `deviceId()`
+  - 1042 `deviceName()`
+  - 1047 `cloudCurrent()`
+  - 1050 `cloudRefreshStatus()`
+  - 1060 `cloudStatus(s)`
+  - 1061 `cloudStatusText()`
+  - 1094 `saveSum(o)`
+  - 1119 `sumText(m, clock, plain = false)`
+  - 1130 `cloudKeptNote(where)`
+  - 1135 `cloudLocalCopy(raw, prepare)`
+  - 1143 `cloudSideRetry(copy)`
+  - 1171 `cloudTake(cs, copy, decoded)`
+  - 1195 `acctCheck(lo, sync)`
+  - 1218 `cloudSync(cs)`
+  - 1304 `cloudBehindClock()`
+  - 1313 `cloudBehind(failed, e)`
+  - 1326 `cloudSaveSoon(closing, manual)`
+- **1407** a save when something has happened (25.12.2026; K1 in docs/planer/database-last.md, V1 A Jonas 06.12.2026)
+  - 1416 `cloudTick()`
+  - 1427 `cloudMark(o)`
+  - 1441 `cloudSoon(ms)`
+- **1442** one device at a time (13.10.2026, supabase/migrations/20261013120000_active.sql)
+  - 1452 `cloudFp()`
+  - 1453 `cloudClaim(wait)`
+  - 1479 `cloudBeat(now)`
+  - 1495 `cloudWake()`
+  - 1502 `sendHandoff(h)`
+  - 1518 `cloudPassed(h)`
+  - 1546 `cloudHeldShow(h, result, changed)`
+  - 1584 `transferRevision(rev)`
+  - 1597 `transferChoice(title, detail, allow, compare)`
+  - 1606 `transferHead(rev)`
+  - 1612 `transferSummary(o, at)`
+  - 1620 `transferPick(local, account, cs)`
+  - 1634 `transferBackup(raw, damaged = false, signedOut = false)`
+  - 1673 `transferResolve(cs, decoded, raw)`
+  - 1711 `cloudReceive(live, now)`
+  - 1810 `cloudPlayHere()`
+  - 1824 `cloudCheckHead()`
+  - 1833 `cloudConflict(cl, moved)`
+  - 1893 `cloudLogout(anyway)`
+  - 1915 `cloudWipe()`
+  - 1925 `cloudOutAsk()`
+  - 1938 `cloudHist()`
+  - 1946 `cloudRestore(id)`
+- **1974** what is measured: the game's own functions, wrapped once they are all defined
+  - 1975 `cloudHooks()`
+- **2006** the account card in Settings
+  - 2007 `cloudCard()`
+  - 2032 `histRows()`
+  - 2050 `cloudAccountDel()`
+  - 2061 `cloudMediaDel()`
+  - 2067 `cloudAct(a, d)`
+- **2105** registering, for a guest: in the game's own words, never a wall before the third landing
+  - 2121 `guestHave()`
+  - 2127 `guestAsk(why)`
+  - 2152 `guestAskOld(why)`
+  - 2171 `guestOldStart()`
+  - 2180 `nameWhy(v)`
+  - 2197 `namesKept()`
+  - 2198 `namesKeep(o)`
+  - 2200 `namesApply()`
+  - 2208 `nameTake(n, quiet)`
+  - 2218 `nameCheck()`
+  - 2239 `nameSuggest()`
+  - 2248 `nameAsk(why, reason)`
+  - 2277 `guestOpenAsk()`
+  - 2287 `boatNameAsk(nm, ok, bad)`
+  - 2300 `nameNudge(force)`
+  - 2318 `guestNudge(step)`
+  - 2330 `guestLogin(src)`
+  - 2336 `guestRegister(signIn)`
+  - 2355 `guestGift()`
 
 ## `src/js/ui/10g-push.js` (211 linjer)
 
@@ -5338,7 +5345,7 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 400 `obox(nb, c, u, n, len, wid, y0, h, k)`
   - 406 `buildHarbourFittings()`
 
-## `src/js/view3d/06-buildings-lights.js` (449 linjer)
+## `src/js/view3d/06-buildings-lights.js` (451 linjer)
 
 ---------- real buildings (OpenStreetMap), streamed in 1 km chunks inside the terrain corridor ----------
 
@@ -5346,31 +5353,31 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 6 `bldCells(key)`
   - 14 `vecBldIn(t, key)`
   - 18 `loadBuildings()`
-  - 41 `onQuayStrip(x, z)`
-  - 50 `bldNear(x, z, r)`
-  - 57 `bldOnUnit(B, i)`
-  - 69 `buildChunk(key, detail)`
-- **108** details: chimney, windows, doors (only close to the boat)
-  - 158 `addTrees(m, key, srcs, snowy, c)`
-  - 193 `addRoads(m, key, snowy)`
-  - 216 `julaStar(G, x, y, z, ux, uz, R)`
-  - 221 `julaString(G, x, z, l, w, y, rh, ca, sa, multi)`
-  - 229 `julaKirke()`
-  - 230 `freeChunk(c)`
-  - 231 `updateChunks(maxBuilds)`
-  - 252 `drawBuildings(TM, eye, R)`
-  - 278 `lightBridgeY(o)`
-  - 281 `lightY(L, x, z)`
-  - 285 `lightOn(L, t)`
-  - 286 `drawSeaLights(VP, eye, t, near)`
-- **301** lights that light up round them at night (the user's wish 03.10.2026)
-  - 306 `pickLights(eye, t)`
-  - 332 `plSet(u)`
-  - 337 `drawBeams(VP, eye, t)`
-  - 388 `workLights(type, G)`
-  - 405 `airGlow()`
-  - 406 `drawWorkCones(VP, eye, t, BMrel, VG)`
-  - 442 `drawChunkLights(VP, eye)`
+  - 43 `onQuayStrip(x, z)`
+  - 52 `bldNear(x, z, r)`
+  - 59 `bldOnUnit(B, i)`
+  - 71 `buildChunk(key, detail)`
+- **110** details: chimney, windows, doors (only close to the boat)
+  - 160 `addTrees(m, key, srcs, snowy, c)`
+  - 195 `addRoads(m, key, snowy)`
+  - 218 `julaStar(G, x, y, z, ux, uz, R)`
+  - 223 `julaString(G, x, z, l, w, y, rh, ca, sa, multi)`
+  - 231 `julaKirke()`
+  - 232 `freeChunk(c)`
+  - 233 `updateChunks(maxBuilds)`
+  - 254 `drawBuildings(TM, eye, R)`
+  - 280 `lightBridgeY(o)`
+  - 283 `lightY(L, x, z)`
+  - 287 `lightOn(L, t)`
+  - 288 `drawSeaLights(VP, eye, t, near)`
+- **303** lights that light up round them at night (the user's wish 03.10.2026)
+  - 308 `pickLights(eye, t)`
+  - 334 `plSet(u)`
+  - 339 `drawBeams(VP, eye, t)`
+  - 390 `workLights(type, G)`
+  - 407 `airGlow()`
+  - 408 `drawWorkCones(VP, eye, t, BMrel, VG)`
+  - 444 `drawChunkLights(VP, eye)`
 
 ## `src/js/view3d/07-harbour-unit.js` (271 linjer)
 
@@ -5945,7 +5952,7 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 139 `drawRockFoam(VP, eye, t)`
   - 175 `rocksInfo(ax, az)`
 
-## `src/js/view3d/18-setup.js` (322 linjer)
+## `src/js/view3d/18-setup.js` (327 linjer)
 
 ---------- setup ----------
 
@@ -5953,14 +5960,14 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 45 `seaMarksSettle()`
   - 118 `prep()`
   - 119 `initGL(pre)`
-  - 257 `init()`
-  - 300 `anchorAlarm3d(kind)`
-  - 303 `sayBoat(id, txt)`
-  - 305 `sayWorker(pid, idx, nm, no, en)`
-  - 309 `crewFx3d(c, kind, o)`
-  - 311 `say3d(c, no, en)`
-  - 315 `buildLabels()`
-  - 316 `resize()`
+  - 262 `init()`
+  - 305 `anchorAlarm3d(kind)`
+  - 308 `sayBoat(id, txt)`
+  - 310 `sayWorker(pid, idx, nm, no, en)`
+  - 314 `crewFx3d(c, kind, o)`
+  - 316 `say3d(c, no, en)`
+  - 320 `buildLabels()`
+  - 321 `resize()`
 
 ## `src/js/view3d/19-wildlife-npc.js` (368 linjer)
 
