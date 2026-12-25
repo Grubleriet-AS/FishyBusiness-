@@ -1603,6 +1603,9 @@ const HOLDT = {
   blow:{at:[0.085, -0.05, 0.035]},            // the hands blown into, from the mouth
   phone:{r:0.04},
   blade:{r:0.15, legs:[0.3, 0.36]},           // the shovel's blade: its half width, and the room his legs have of it under the hips (m ahead of them and to either side: its socket keeps outside that)
+  // (the line up hand over hand: rounds a second for each hand, the share of one it pulls; the hold by the rail [m in from it, m over it], the end of the pull [ahead, up, to his right], m each hand is to its
+  // own side of the line, and m further out on its way back down)
+  jigup:{hz:1.3, pull:0.58, lo:[0.06, 0.08], hi:[0.3, 1.3, 0], side:0.05, out:0.07},
   kikk:{r:0.04, eye:0.072, wide:0.07, low:0.0, scan:[0.22, 0.25]}    // the binoculars: half their height, their middle ahead of the eyes, a hand to either side of it, and under the eyes' line; scan: how fast and how far (rad) he turns his head with them, the hands going with them
 };
 // The waiting rule (FB7, steg 125 sixth session; Jonas 14.11.2026, «Valg A»): nobody starts a take while another stands in the way of
@@ -1931,6 +1934,94 @@ function armHand(s, hd, sd, L, o){ const H = LEMMER.HAND; let zx = hd[0] - s[0],
 function legDrop(hips, feet, L, most){ const C = LEMMER, R = (L.th + L.sn) * C.REACH, mx = most == null ? C.DROP : most; let dr = 0;
   for (const i of [0, 1]){ const hx = hips[i][0] - feet[i][0], hz = hips[i][2] - feet[i][2], h2 = hx * hx + hz * hz, v = hips[i][1] - feet[i][1]; dr = Math.max(dr, h2 >= R * R ? mx : v - Math.sqrt(R * R - h2)); }
   return Math.min(mx, Math.max(0, dr)); }
+// ---- from one pose to the next, the eyes on the work, the breath and the weight (FB8, first part, 25.12.2026; Jonas: «Se på
+// hvordan animasjonene til mannskapet fungerer, og om det kan forbedres mye»; docs/systemer/folk-bevegelsen.md). The poses
+// (view3d/08-plants.js drawWorker) are functions of the clock, so where one ended and the next began the hands were somewhere else
+// from one frame to the next: up to 64 cm. A pose is still that. What it asks for goes through here on its way to the joints:
+//   livEase    where a way breaks (a new pose, a new round of the same), the body goes on as it was going and what is left of the
+//              old way dies out as a critically damped spring («inertialization»: Bollo, «Inertialization: High-Performance
+//              Animation Transitions in Gears of War», GDC 2018). On an even way it adds nothing: no lag, the hands on their things
+//   livSpring  the head, the shoulders and the back, which come a little after the hands
+//   livWeight  which leg he stands on, livGlance where he looks when he has nothing to look at, livBreath the chest
+// All closed (rule 4 of «Arkitekturen for bevegelsen», docs/planer/folk-2.md): the same at 20 frames a second as at 120. The numbers are here and nowhere
+// else. The tests that hold a pose or the clock still (SJOBEIN.test T, t) get the pose itself, with the eyes where they belong and
+// nothing that moves; «#liv0» in the address turns it all off.
+const LIV = {
+  on:!(typeof location !== 'undefined' && /liv0/.test(String(location.hash || ''))),
+  FAR:40,         // m from the eye past which nobody sees it: the pose as it is
+  GAP:0.3,        // s without being drawn after which he is simply there
+  MOVED:0.5,      // m he is somewhere else since the last frame: put there, not walked there
+  KNOCK:{m:[0.012, 30, 0.06, 4], r:[0.02, 40, 0.1, 9]},   // a way breaks when it is this far off going straight on: [the least, per s² of the frame's time squared, the most, and the speed over which the frame after a break is another break and not the new way], in m (a hand) and in rad or shares
+  W:{hand:14, grip:16, turn:8, low:10, sit:9},   // 1/s: how fast what is left dies out (95 % gone after 4.7/W: a hand 0.34 s, the turn on the feet 0.6, the back and the knees 0.47, down on a seat 0.53)
+  FINGERS:0.18,   // s the fingers take from one grip to the next
+  STEP:0.05,      // m the feet are lifted on their way to and from a seat
+  // the head: its spring (1/s, share of critical), the share of the way to the hands it turns (the eyes do the rest) and its most, rad:
+  // to the side, down and up
+  HEAD:{w:7, z:0.85, yaw:0.8, pitch:0.78, side:0.95, down:0.78, up:0.45, near:0.15},
+  // the back and the shoulders after the hands: how far the back goes with the hands ahead and down (rad a metre from where they have
+  // been lately, over AV s), the shoulders to the side they work on and with the hand that is ahead, the most of each, and their spring
+  BODY:{AV:2.5, ahead:0.45, down:0.25, bend:0.08, side:0.9, hand:0.35, twist:0.14, w:10, z:0.75},
+  BREATH:{hz:0.24, bend:0.014},          // breaths a second at rest, and rad the chest goes with one (the pub's figures: 0.24 and 1.4°, ui/09b-pub.js FOLK)
+  // the weight from one leg to the other: about every so many s, over t s, m the hips go over the leg he stands on, rad the back leans the other way,
+  // the hips' slope (the free side lower) and m down, and how much of it he has at work
+  SHIFT:{every:6.5, t:1.3, hip:0.024, lean:0.03, pelv:0.05, down:0.004, work:0.5, in:0.5},
+  // the eyes: at work he looks up about every so many s for up to so long; idle they rest on one thing for about every s and move on
+  // (rad to the side, and down and up)
+  GLANCE:{work:[9, 1.5], idle:4.2, side:0.75, down:-0.14, up:0.04, wside:0.6},
+  PACE:0.06       // the share faster or slower each one's own beat is, so nobody keeps time with the next
+};
+// one way through livEase: n numbers (a hand's place, or one angle): x the pose's last, v its speed, o what is left of the old way and ov its speed
+function livChan(n){ return {n, on:false, j:false, x:new Float64Array(n), v:new Float64Array(n), o:new Float64Array(n), ov:new Float64Array(n)}; }
+// one person's (seed: which of them): the ways (turn, sit, dip, bend, the two hands, how each is turned (palm) and where in it it holds, the elbows, how far the arm was moved clear of him, and the grip its fingers come from), the springs {q, v}, where the hands have been lately (av), how much of the weight's shift
+// he has now (k), and the last frame's clock and place
+function livState(seed){ return {seed:seed | 0, T:null, dt:-1, p:[0, 0], turn:livChan(1), h0:0, sit:livChan(1), dip:livChan(1), bend:livChan(1), hand:[livChan(3), livChan(3)], palm:[livChan(3), livChan(3)], hold:[livChan(3), livChan(3)], elbow:[livChan(3), livChan(3)], reach:livChan(1), twist:livChan(1), push:[livChan(3), livChan(3)], grip:[{to:null, from:null, u:1}, {to:null, from:null, u:1}], hy:{q:0, v:0}, hp:{q:0, v:0}, tw:{q:0, v:0}, bd:{q:0, v:0}, av:[0, 0, 0, 0], avOn:false, k:0, se:null}; }
+// what to add to x (the pose's numbers now) for the way to be whole: c the way, dt s since the last (less than 0: start here), w 1/s,
+// kn LIV.KNOCK.m or .r. Gives c.o
+function livEase(c, x, dt, w, kn){
+  const n = c.n;
+  if (!c.on || !(dt >= 0)){ for (let i = 0; i < n; i++){ c.x[i] = x[i]; c.v[i] = c.o[i] = c.ov[i] = 0; } c.on = true; c.j = false; return c.o; }
+  if (dt === 0) return c.o;
+  const e = Math.exp(-w * dt); let off = 0, way = 0;
+  for (let i = 0; i < n; i++){ const B = c.ov[i] + w * c.o[i]; c.o[i] = (c.o[i] + B * dt) * e; c.ov[i] = (c.ov[i] - w * B * dt) * e;
+    const d = x[i] - c.x[i], q = d - c.v[i] * dt; off += q * q; way += d * d; }
+  const most = Math.min(kn[2], kn[0] + kn[1] * dt * dt), vm = kn[3] * dt, brk = off > most * most, next = c.j && way <= vm * vm;
+  for (let i = 0; i < n; i++){ const d = x[i] - c.x[i], v = c.v[i];
+    if (next){ c.o[i] -= d - v * dt; c.ov[i] -= d / dt - v; c.v[i] = d / dt; }   // (the frame after a break: now the new way's own speed is known, and the old one's is what is left)
+    else if (brk || c.j) c.o[i] -= d - v * dt;   // (a break: on as he was going)
+    else c.v[i] = d / dt;
+    c.x[i] = x[i]; }
+  c.j = next ? false : brk || c.j; return c.o; }
+// the same for a turn: M the pose's (3x3 as figpose.js has them), c a way of three (the turn as a vector, rad). Gives the turn on its
+// way, or null when nothing is left to ease
+function livTurn(c, M, dt, w){
+  const kn = LIV.KNOCK.r, rot = (x, y, z) => { const a = Math.hypot(x, y, z); return figRot(a > 1e-9 ? [x / a, y / a, z / a] : [0, 1, 0], a * 180 / Math.PI); }, vec = m => { const a = figAxis(m); let x = a.ax, r = a.deg * Math.PI / 180;
+    if (m[0] + m[4] + m[8] < -0.9999){ const k = m[0] > m[4] && m[0] > m[8] ? 0 : m[4] > m[8] ? 1 : 2, q = [m[k], m[3 + k], m[6 + k]]; q[k] += 1; const l = Math.hypot(q[0], q[1], q[2]); x = [q[0] / l, q[1] / l, q[2] / l]; r = Math.PI; }   // (half way round: the axis is not in the turn's skew part)
+    return [x[0] * r, x[1] * r, x[2] * r]; }, o = c.o, ov = c.ov, v = c.v;
+  if (!c.on || !(dt >= 0)){ for (let i = 0; i < 3; i++) o[i] = ov[i] = v[i] = 0; c.on = true; c.j = false; c.M = M; return null; }
+  if (dt > 0){ const e = Math.exp(-w * dt); for (let i = 0; i < 3; i++){ const B = ov[i] + w * o[i]; o[i] = (o[i] + B * dt) * e; ov[i] = (ov[i] - w * B * dt) * e; }
+    const back = figMul3(c.M, figT3(M)), d = vec(figT3(back)), off = Math.hypot(d[0] - v[0] * dt, d[1] - v[1] * dt, d[2] - v[2] * dt), brk = off > Math.min(kn[2], kn[0] + kn[1] * dt * dt), next = c.j && Math.hypot(d[0], d[1], d[2]) <= kn[3] * dt;
+    if (next || brk || c.j){ const q = vec(figMul3(rot(o[0], o[1], o[2]), figMul3(rot(v[0] * dt, v[1] * dt, v[2] * dt), back))); for (let i = 0; i < 3; i++){ o[i] = q[i]; if (next){ ov[i] -= d[i] / dt - v[i]; v[i] = d[i] / dt; } } c.j = !next; }
+    else for (let i = 0; i < 3; i++) v[i] = d[i] / dt;
+    c.M = M; }
+  return Math.hypot(o[0], o[1], o[2]) > 2e-3 ? figMul3(rot(o[0], o[1], o[2]), M) : null; }
+// a damped spring s {q, v} towards to, dt s on (less than 0: there at once): w 1/s, z the share of critical (under 1)
+function livSpring(s, to, dt, w, z){
+  if (!(dt >= 0)){ s.q = to; s.v = 0; return to; } if (dt === 0) return s.q;
+  const a = z * w, b = w * Math.sqrt(1 - z * z), e = Math.exp(-a * dt), c = Math.cos(b * dt), n = Math.sin(b * dt), d = s.q - to, B = (s.v + a * d) / b;
+  s.q = to + e * (d * c + B * n); s.v = e * ((b * B - a * d) * c - (a * B + b * d) * n); return s.q; }
+const livStep = u => u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u);
+// which leg he has his weight on at T s: −1 all on the left, 1 all on the right; still between the shifts, which come unevenly
+function livWeight(T, seed){
+  const S = LIV.SHIFT, u = T / S.every + hash(seed * 31 + 5) * 97, n = Math.floor(u), at = m => hash(seed * 53 + m * 7) < 0.2 ? 0 : (m & 1 ? 1 : -1) * (0.45 + 0.55 * hash(seed * 17 + m * 13));
+  const k = livStep(((u - n) * S.every - hash(seed * 11 + n * 3) * (S.every - S.t) * 0.8) / S.t); return at(n - 1) + (at(n) - at(n - 1)) * k; }
+function livBreath(T, seed){ return Math.sin((T * LIV.BREATH.hz + hash(seed * 71 + 3)) * 2 * Math.PI); }
+// where he looks: at work (work) null while his eyes are on it, else and for the idle [rad to his right, rad up]
+function livGlance(T, seed, work){
+  const G = LIV.GLANCE;
+  if (work){ const u = T / G.work[0] + hash(seed * 41 + 9) * 89, n = Math.floor(u), s = (u - n) * G.work[0], L = G.work[1] * (0.55 + 0.45 * hash(seed * 19 + n)), t0 = hash(seed * 23 + n * 5) * (G.work[0] - G.work[1]);
+    return s >= t0 && s < t0 + L ? [(hash(seed * 29 + n * 11) * 2 - 1) * G.wside, -0.03] : null; }
+  const u = T / G.idle + hash(seed * 37 + 1) * 83, n0 = Math.floor(u), n = (u - n0) * G.idle < hash(seed * 43 + n0) * G.idle * 0.7 ? n0 - 1 : n0;   // (each look its own length)
+  return hash(seed * 59 + n * 3) < 0.3 ? [0, -0.02] : [(hash(seed * 61 + n * 17) * 2 - 1) * G.side, G.down + (G.up - G.down) * hash(seed * 67 + n * 19)]; }
 // the sea legs of one person standing or walking on a deck: s his state (seaState), inp what the deck does where he stands, in his own
 // frame (ahead and to his right, level in the world):
 //   sr, sf   the deck's slope to his right and ahead (m up per m; from the deck's normal, so roll and pitch seen his way)

@@ -240,7 +240,9 @@ function figFromJoints(sk, J){
     if (A.sh){ const q = figAxis(figTo(dc, figSub(A.sh, cl))); Gc = mul(figRot(q.ax, Math.min(FIG_CLAV, q.deg)), Rc); L['clav_' + sd] = mul(figT3(Rc), Gc); }
     const S = figAdd(cl, figV3(Gc, figSub(r('uarm_' + sd), r('clav_' + sd))));
     const l1 = Math.hypot(...figSub(r('farm_' + sd), r('uarm_' + sd))), l2 = Math.hypot(...figSub(r('hand_' + sd), r('farm_' + sd)));
-    const k = figIk(S, A.wr, l1, l2, A.el), E = figArmOut(S, k[0], k[1], Rc, sg), W = k[1];
+    const k = figIk(S, A.wr, l1, l2, A.el), W = k[1]; let E = figArmOut(S, k[0], k[1], Rc, sg);
+    // (FB8: the elbow on its way when it goes over to the other side of the arm: A.ease(E) where it is now, or null)
+    const ew = A.ease && A.ease(E); if (ew) E = figIk(S, W, l1, l2, ew)[0];
     const Gf = limb(Gc, S, 'uarm_' + sd, 'utw_' + sd, 'farm_' + sd, 'hand_' + sd, E, W, null);
     if (A.hand){ const Q = mul(figT3(Gf), A.hand), ax = figNrm(figSub(r('hand_' + sd), r('farm_' + sd))), t = Math.max(-80, Math.min(80, figTwist(Q, ax)));
       L['ftw_' + sd] = figRot(ax, t); L['hand_' + sd] = mul(figT3(L['ftw_' + sd]), Q); }
@@ -297,6 +299,12 @@ function figPoses(sk){
 function figGrip(ex, sex, grip, L, side){
   const G = ((ex.grips || {})[sex === 'f' ? 'f' : 'm'] || {})[grip]; L = L || {}; if (!G || !G.turn) return L;
   for (const b in G.turn) if (!side || b.slice(-2) === '_' + side) L[b] = figQuat(G.turn[b]);
+  return L;
+}
+// the fingers of one hand (side 'R' or 'L') on their way from one grip to the next, u 0 to 1 (FB8), into L as figGrip has them
+function figGripMix(ex, sex, from, to, u, L, side){
+  const S = (ex.grips || {})[sex === 'f' ? 'f' : 'm'] || {}, A = (S[from] || {}).turn || {}, B = (S[to] || {}).turn || {}, I = [0, 0, 0, 1];
+  for (const T of [A, B]) for (const b in T) if (b.slice(-2) === '_' + side){ const p = A[b] || I, q = B[b] || I, w = p[0] * q[0] + p[1] * q[1] + p[2] * q[2] + p[3] * q[3] < 0 ? -u : u, m = [0, 1, 2, 3].map(k => p[k] * (1 - u) + q[k] * w), l = Math.hypot(m[0], m[1], m[2], m[3]) || 1; L[b] = figQuat(m.map(v => v / l)); }
   return L;
 }
 // skinned points on the processor (what the shader does): p (n * 3) and n (n * 3, or null) in the rest pose, j (n * 4 bone indices),

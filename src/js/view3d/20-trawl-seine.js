@@ -171,7 +171,8 @@
       const st = {x:wl[0] + eye[0], z:wl[2] + eye[2], h:bv.head + (a.mode === 'helm' ? 0 : a.h + (a.sqA || 0) * Math.PI / 2), task:ev ? ev.kind : sat ? 'helmsit' : a.task, seat:sat ? Math.max(0.2, G.eye[1] - G.skipperAt[1] - 0.95) : 0, ev:ev ? dkEv(ev, BMrel, G) : null, walk:a.mode === 'walk', blend:a.mode === 'walk' ? 0 : a.blend, peek:true, s:0};
       if (evT && SJT.t != null) st.ev.k = SJT.t;
       const F0 = [Math.sin(a.h), -Math.cos(a.h)], R0 = [Math.cos(a.h), Math.sin(a.h)], sg = a.x >= 0 ? 1 : -1;
-      const g0 = CREW3D.holds(a), ef = a.ef == null ? 1 : a.ef, ta = SJT && SJT.T != null ? SJT.T : a.tk != null ? a.tk : t;   // (the place still held; each one's own beat, deckcrew.js a.tk)
+      const g0 = CREW3D.holds(a), ef = a.ef == null ? 1 : a.ef, mv = a.mv || (a.mv = livState(lookHash(String(a.id)))), ta = SJT && SJT.T != null ? SJT.T : (a.tk != null ? a.tk : t) * (1 + LIV.PACE * (2 * hash(mv.seed) - 1));   // (the place still held; each one's own beat, deckcrew.js a.tk, and a little his own again, LIV.PACE)
+      st.mv = mv; st.mvp = [lp[0], lp[2]];   // (FB8: how he goes from pose to pose, deckcrew.js livState)
       st.age = a.c ? a.c.age : 45; st.deck = true; st.bp = lp; st.dn = DN; st.sea = b.status === 'port' && !SJT ? null : seaSet(CREW3D, a, BMrel); if (SJT && SJT.task && a.mode === 'at' && !ev) st.task = SJT.task; st.rail = a.mode === 'at' && g0 && !(SJT && SJT.norail) ? g0.rail || null : null;   /* (norail: a pose the tests put on him stands free, the same wherever the break place he happens to have is: tests/folk2maal.py) */ if (a.task === 'smoke' && b.status === 'sailing') st.lean = false;
       // (FB3: the feet from where each stands on the deck, in the boat's frame where he is drawn: deckcrew.js footStep, footState in a.fs)
       if (FOT.on && a.mode !== 'helm'){ st.fq = {id:a.id, s:a.fs || (a.fs = footState()), x:lp[0], z:lp[2], h:a.h + (a.sqA || 0) * Math.PI / 2, carry:a.task === 'carry', ok:(x, z) => CREW3D.footOk(a, x, z), avoid:footsOf(A, a), y:a.y, fy:(x, z) => CREW3D.footY(a, x, z)}; }
@@ -602,7 +603,8 @@
       // (her people have the sea legs too where she rolls in the drawing, FB4: n.M is her frame with her roll and pitch)
       // (FB3: her people's feet from where each stands on her deck, as drawn: the deck scaled to her, sv)
       const fq = FOT.on && a.mode !== 'helm' ? {s:a.fs || (a.fs = footState()), x:lp[0] * sv[0], z:lp[2] * sv[2], h:a.h, carry:a.task === 'carry', ok:(x, z) => sim.footOk(a, x / sv[0], z / sv[2]), avoid:footsOf(sim.visible(), a), y:a.y * sv[1], fy:(x, z) => { const v = sim.footY(a, x / sv[0], z / sv[2]); return v == null ? null : v * sv[1]; }} : null;
-      drawWorker(P, {x:wl[0] + eye[0], z:wl[2] + eye[2], h:h0 + (a.mode === 'helm' ? 0 : a.h), task:a.task, walk:a.mode === 'walk', blend:a.mode === 'walk' ? 0 : a.blend, peek:true, s:0, dn:DN, sea:n.st === 'port' ? null : seaSet(sim, a, n.M), fq}, eye, t, idx++); }
+      const mv = a.mv || (a.mv = livState(lookHash(n.id + '|' + a.id)));   // (FB8: her people move from pose to pose as ours do)
+      drawWorker(P, {mv, mvp:[lp[0] * sv[0], lp[2] * sv[2]], x:wl[0] + eye[0], z:wl[2] + eye[2], h:h0 + (a.mode === 'helm' ? 0 : a.h), task:a.task, walk:a.mode === 'walk', blend:a.mode === 'walk' ? 0 : a.blend, peek:true, s:0, dn:DN, sea:n.st === 'port' ? null : seaSet(sim, a, n.M), fq}, eye, t, idx++); }
     if (NCREW.size > 24) for (const [id, e] of NCREW) if (t - e.t > 60) NCREW.delete(id);
     return true;
   }
