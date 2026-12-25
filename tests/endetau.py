@@ -2,7 +2,9 @@
 g.lead, core/10-gear.js), up to ten game minutes with the boat lying still. All that time the screen said «Setter line 0/3» beside a bar at
 nothing, so the player saw a set that had stopped. Now the status strip, the box and the action bar say that the end lines are on their
 way down (or up, on a haul), and for how long. What the simulation does is as before. Set and hauled from the game's own functions, the
-depth held at 240 m, then 72 m, where there are no end lines to wait for."""
+depth held at 240 m, then 72 m, where there are no end lines to wait for.
+No 3D view is drawn (no3d): it is the numbers and the words that are looked at, and a test in none of tests/run.py's lists on the working
+branch is run with 3D by the gate, where one frame can hold the page for seconds."""
 import asyncio, os
 os.environ.setdefault('KYST_LITE', '1')
 from playwright.async_api import async_playwright
@@ -22,7 +24,7 @@ async def main():
         br = await p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
         for W, H in ((800, 1280), (1280, 800)):
             pg = await (await br.new_context(viewport={'width':W, 'height':H})).new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-            await boot(pg); await pg.evaluate("mapNeed(P(69.40, 17.20), MAPD.simR)"); await pg.evaluate(PREP); tag = f'{W}x{H}: '
+            await boot(pg, GAME + ('' if 'no3d' in GAME else ',no3d')); await pg.evaluate("mapNeed(P(69.40, 17.20), MAPD.simR)"); await pg.evaluate(PREP); tag = f'{W}x{H}: '
             why = await pg.evaluate("()=>{ window.depthF = () => 240; return startSet('line', {lk:'hyse', n:2}, 0, 0); }")
             a = await pg.evaluate(SAY)
             print(ok(why is None and a and a['lead'] > 5), tag + 'on 240 m the end lines go first', why, a and a['lead'])
