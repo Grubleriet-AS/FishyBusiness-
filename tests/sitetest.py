@@ -39,7 +39,9 @@ async def main():
           const c = G3._debug.cam; c.helm = false; c.dist = 30; c.pitch = 0.2; c.yaw = Math.atan2(-sh.n[0], sh.n[1]) - b.heading; })()""")
         await pg.wait_for_timeout(7000); await pg.screenshot(path='site_shop.png')
         # a home along the coast: its naust is found when its waters are in
-        cs = await pg.evaluate("""(async () => { const pt = PORTS.find(q => q.coastal && /Båtsfjord/.test(q.name)) || PORTS.find(q => q.coastal); await mapNeed(pt.p, MAPD.simR); S.home = pt.id; S.naust = null; const n = naustSite();
+        cs = await pg.evaluate("""(async () => { const pt = PORTS.find(q => q.coastal && /Båtsfjord/.test(q.name)) || PORTS.find(q => q.coastal); await mapNeed(pt.p, MAPD.simR); S.home = pt.id; S.naust = null;
+          // (the game asks again until the harbour's quays are in, naustVecOk; asked once the answer is null because they are still on their way)
+          let n = null; for (let i = 0; i < 120 && !(n = naustSite()) && !(S.naust && S.naust.port === pt.id); i++) await new Promise(r => setTimeout(r, 250));
           const r = {home:pt.name, found:!!n, d:n ? Math.round(Math.hypot(n.o[0] - pt.p.x * 1000, n.o[1] - pt.p.y * 1000)) : null}; S.home = 'finnsnes'; S.naust = null; return r; })()""")
         print(ok(cs['found'] and cs['d'] < 400), 'a home along the coast gets its naust on the shore near the plant', cs)
         # the naust as a home: the roof before the stove, faster rest in the home harbour, the workbench's cheaper jig

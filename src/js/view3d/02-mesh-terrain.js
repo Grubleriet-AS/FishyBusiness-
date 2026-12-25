@@ -81,8 +81,20 @@ const grassNow = () => typeof seasonAt === 'function' ? Math.round(seasonAt(S.t 
   // the 25 m ground as before, so the fine blocks unpacked are those round the boat, not the 100 km the far mesh covers.
   const FIN0 = /fin0/.test(location.hash); let FINU = false, FINSKIP = false;
   const terrNoFin = (x, z) => { FINSKIP = true; try { return terrH(x, z); } finally { FINSKIP = false; } };
+  // The sea bed where the chart's own depths hold (steg 288, core/01b-mapdata.js depthFine): as deep as the simulation has it (depthF and
+  // Autonav's farbDepth, the same reader), from mean sea level, and no foreshore made up from the coast line: the chart says what
+  // dries. h: the ground without them, which it goes over into at a window's edge; sd: how far in from the coast line (NaN: far off it or
+  // not known). NaN off them and on land. LAYB: how much of the last point's ground was the one without them (1: all of it); what digs
+  // in the sea bed for the picture alone keeps off where it is under a half (the quays' pockets, the berths' margins, a unit's reach)
+  let LAYB = 1;
+  function sjoBed(x, z, h, sd){
+    const f = depthFineM(x, z); if (!f) return NaN; const b = f.b, c = f.c, p = {x:x / 1000, y:z / 1000}; let d = f.a;
+    if (sd !== sd){ try { if (isLand(p)) return NaN; } catch (e){ if (h > 0) return NaN; } }
+    const zc = farbZC(x, z); if (b > 0) d += b * (-h - zc); if (c > 0){ let o = -h - zc; try { o = depthOld(p); } catch (e){} d += c * Math.max(46, o); }
+    LAYB = b; return -(b > 0 ? d : siteDredge(p, d || -1e-9)) - zc;
+  }
   function terrRaw(x, z, dil){
-    if (x < MAPB.x0 * 1000 || z < MAPB.y0 * 1000 || x > MAPB.x1 * 1000 || z > MAPB.y1 * 1000) return -40;
+    LAYB = 1; if (x < MAPB.x0 * 1000 || z < MAPB.y0 * 1000 || x > MAPB.x1 * 1000 || z > MAPB.y1 * 1000) return -40;
     // the tiles' ground (25 m) where they have it and it is in; else the far heights (200 m, phase K8) held to the national core's
     // 200 m land, which the simulation sails by off the tiles (land at least a little above the sea, the sea a little below); else
     // a flat stand-in from that land until the far pack comes
@@ -96,12 +108,15 @@ const grassNow = () => typeof seasonAt === 'function' ? Math.round(seasonAt(S.t 
       if (sd >= 0) h = Math.max(h, COAST3.top);
       else { const r = COAST3.top + Math.min(0, sd + fl) * (COAST.mole ? COAST3.gMole : COAST3.g); h = r > COAST3.deep ? r : Math.min(h, COAST3.deep); }
     }
+    // (a mesh keeps the ramp a cell and a half out, so no triangle across the line dips under water inside it: the shore bit into the land in
+    // teeth else, for the chart's bed falls at once; the shore texture has the chart's bed there and cuts the rest, lmSjo)
+    if (SJO.on && !(sd + Math.max(fl, 1.5 * (dil || 0)) >= 0)){ const q = sjoBed(x, z, h, sd); if (q === q) h = q; }
     h = siteTerr(x, z, h);   // Father's naust and the Finnsnes shop (SITES)
     if (BPIT.l.length || (NPIT.l.length && !NPIT.off)) h = berthPit(x, z, h);
     // the water in front of a quay (01-world.js): only the sea bed already under water goes down (03.11.2026, Jonas: «Jeg vil ikke ha
     // noe graving i landmasse»; the berth there lies out where the shore is under water, berthPose quayOut, the quay built out to her)
     // A harbour unit's basin is inside its own model, walled by its block and fill: that one stays as it was.
-    if (h <= -3 || !harbourNear(x, z)) return h;
+    if (h <= -3 || LAYB < 0.5 || !harbourNear(x, z)) return h;
     const c = HCELL.get(Math.floor(x / 200) * 65536 + Math.floor(z / 200)); if (!c) return h;
     return pocketHit(c.U, h < NPIT.wet ? c.Q : [], x, z) ? -3 : h;
   }

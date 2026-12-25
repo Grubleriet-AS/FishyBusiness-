@@ -27,7 +27,7 @@ THE GAME'S TWO NAMES AND ADDRESSES (steg 233, docs/planer/the-cold-blue.md)
   - 17 `gameUrlOf(proto, host, lang)`
   - 29 `hbWebUrl(id, lang, host)`
 
-## `src/js/core/01-world.js` (646 linjer)
+## `src/js/core/01-world.js` (649 linjer)
 
   - 21 `calMigrate(o)`
 - **67** one clock for everyone (05.10.2026, the shared world V1)
@@ -47,41 +47,41 @@ THE GAME'S TWO NAMES AND ADDRESSES (steg 233, docs/planer/the-cold-blue.md)
   - 223 `legHazardMemo(a, c, sd)`
   - 228 `draftHazards()`
   - 243 `legReady(a, c)`
-- **251** THE NAMES OF THE FISHING GROUNDS IN THE TEXTS (Ø14 F3 of docs/planer/fangstfelt.md, 11.11.2026)
-  - 271 `feltNameAt(p, lim = 1.5 * NM)`
-  - 284 `placeAt(p)`
-  - 293 `feltNear(p, R)`
-  - 304 `feltLawful(sp, p, H)`
-  - 307 `nearestPlace(p)`
-  - 313 `groundCheck(a, c, sq = 0)`
-  - 352 `runAground(p)`
-  - 381 `rocksNear(a, b, r)`
-  - 391 `rocksIn(x0, y0, x1, y1)`
-  - 399 `rocksAlong(a, b, r)`
-  - 413 `coastDist(p)`
-  - 414 `coastDistFar(p)`
-  - 420 `decodeContours()`
-  - 429 `isLand(p)`
-  - 435 `landNat0(p)`
-  - 442 `isLandHarbour(p)`
-  - 447 `isLandFar(p)`
-  - 453 `isLandUI(p)`
-  - 459 `inHarbourPocket(p)`
-  - 465 `harbourNear(x, z)`
-  - 471 `qPockets()`
-  - 472 `pocketHit(US, QS, x, z)`
-  - 479 `pocketsIn(x0, y0, x1, y1)`
-  - 488 `legClear(a, b)`
-  - 502 `legClearMemo(a, b)`
-  - 533 `portLabel(p)`
-- **549** the harbour unit (02.10.2026)
-  - 590 `fillOut(U, lx, lz)`
-  - 603 `onUnitGround(p)`
-  - 613 `unitCovers(x, z, m)`
-  - 621 `bridgeUnderUnit(br, extra)`
-  - 626 `portApproach(pt)`
+- **252** THE NAMES OF THE FISHING GROUNDS IN THE TEXTS (Ø14 F3 of docs/planer/fangstfelt.md, 11.11.2026)
+  - 272 `feltNameAt(p, lim = 1.5 * NM)`
+  - 285 `placeAt(p)`
+  - 294 `feltNear(p, R)`
+  - 305 `feltLawful(sp, p, H)`
+  - 308 `nearestPlace(p)`
+  - 314 `groundCheck(a, c, sq = 0)`
+  - 355 `runAground(p)`
+  - 384 `rocksNear(a, b, r)`
+  - 394 `rocksIn(x0, y0, x1, y1)`
+  - 402 `rocksAlong(a, b, r)`
+  - 416 `coastDist(p)`
+  - 417 `coastDistFar(p)`
+  - 423 `decodeContours()`
+  - 432 `isLand(p)`
+  - 438 `landNat0(p)`
+  - 445 `isLandHarbour(p)`
+  - 450 `isLandFar(p)`
+  - 456 `isLandUI(p)`
+  - 462 `inHarbourPocket(p)`
+  - 468 `harbourNear(x, z)`
+  - 474 `qPockets()`
+  - 475 `pocketHit(US, QS, x, z)`
+  - 482 `pocketsIn(x0, y0, x1, y1)`
+  - 491 `legClear(a, b)`
+  - 505 `legClearMemo(a, b)`
+  - 536 `portLabel(p)`
+- **552** the harbour unit (02.10.2026)
+  - 593 `fillOut(U, lx, lz)`
+  - 606 `onUnitGround(p)`
+  - 616 `unitCovers(x, z, m)`
+  - 624 `bridgeUnderUnit(br, extra)`
+  - 629 `portApproach(pt)`
 
-## `src/js/core/01b-mapdata.js` (355 linjer)
+## `src/js/core/01b-mapdata.js` (482 linjer)
 
 MAP DATA (phase K3 of the coast plan): the rasters in 10 km blocks, fetched in packs from map/
 
@@ -94,41 +94,58 @@ MAP DATA (phase K3 of the coast plan): the rasters in 10 km blocks, fetched in p
   - 67 `mapStale(pk)`
 - **77** the manifest and the packs
   - 81 `mapStart(base)`
-  - 107 `mapLoad(pk)`
-  - 118 `mapPackOf(L, bx, by)`
-  - 119 `mapPacksIn(kind, x0, y0, x1, y1)`
-  - 128 `mapSimPacks(p, r)`
-  - 129 `mapReadyAt(p, r)`
-  - 131 `mapSimAt(p)`
-  - 132 `mapViewAt(p)`
-  - 135 `mapKindIn(kind, p, memo)`
-  - 137 `mapNeed(p, r)`
-  - 143 `mapPreload(pts, kinds, onProgress)`
-  - 160 `mapLoadKind(kind)`
-- **161** blocks
-  - 162 `med16(raw, n)`
-  - 168 `med8(raw, n)`
-  - 173 `mapDecode(L, raw)`
-  - 188 `mapBlock(L, bx, by)`
-  - 203 `mapBlockWarm(L, bx, by)`
-  - 222 `mapDecodeOff(L, raw)`
-  - 233 `mapHasBlock(L, bx, by)`
-  - 236 `mapBlockKnown(L, bx, by)`
-  - 239 `rcell(L, ix, iy)`
-  - 247 `rbil(L, p)`
-  - 252 `rbilM(L, x, z)`
-- **256** the fine ground along the sea (Ø13 K1, 11.11.2026)
-  - 264 `finBlock(L, bx, by)`
-  - 270 `finCell(L, ix, iy)`
-  - 286 `finH(x, z, h)`
-- **298** the detail map from the terrain model (DTM D2, steg 186, 02.12.2026)
-  - 304 `dtmBlock(bx, by)`
-  - 310 `dtmAt(x, z)`
-  - 317 `mapHasM(L, x0, z0, x1, z1)`
-  - 324 `mapVec(pk, name)`
-  - 331 `mapViewReady(x0, y0, x1, y1, then, kinds)`
-  - 338 `simAreaReady()`
-  - 350 `mapDrop(pk)`
+  - 109 `mapLoad(pk)`
+  - 120 `mapPackOf(L, bx, by)`
+  - 121 `mapPacksIn(kind, x0, y0, x1, y1)`
+  - 132 `mapSimPacks(p, r)`
+  - 133 `mapReadyAt(p, r)`
+  - 135 `mapSimAt(p)`
+  - 136 `mapViewAt(p)`
+  - 139 `mapKindIn(kind, p, memo)`
+  - 142 `mapNeed(p, r)`
+  - 148 `mapPreload(pts, kinds, onProgress)`
+  - 165 `mapLoadKind(kind)`
+- **166** blocks
+  - 167 `med16(raw, n)`
+  - 173 `med8(raw, n)`
+  - 178 `mapDecode(L, raw)`
+  - 193 `mapBlock(L, bx, by)`
+  - 208 `mapBlockWarm(L, bx, by)`
+  - 227 `mapDecodeOff(L, raw)`
+  - 238 `mapHasBlock(L, bx, by)`
+  - 241 `mapBlockKnown(L, bx, by)`
+  - 244 `rcell(L, ix, iy)`
+  - 252 `rbil(L, p)`
+  - 257 `rbilM(L, x, z)`
+- **261** the fine ground along the sea (Ø13 K1, 11.11.2026)
+  - 269 `finBlock(L, bx, by)`
+  - 275 `finCell(L, ix, iy)`
+  - 291 `finH(x, z, h)`
+- **303** the detail map from the terrain model (DTM D2, steg 186, 02.12.2026)
+  - 309 `dtmBlock(bx, by)`
+  - 315 `dtmAt(x, z)`
+  - 322 `mapHasM(L, x0, z0, x1, z1)`
+  - 329 `mapVec(pk, name)`
+  - 336 `mapViewReady(x0, y0, x1, y1, then, kinds)`
+  - 343 `simAreaReady()`
+- **354** THE CHART'S OWN DEPTHS ROUND THE HARBOURS (DY2, steg 288, 23.12.2026; docs/planer/dybde-naer-land.md)
+  - 369 `sjoOpenHere()`
+  - 372 `sjoFile(pk)`
+  - 377 `sjoIn(x0, y0, x1, y1)`
+  - 383 `sjoReady(pk)`
+  - 384 `sjoEnsure(pk)`
+  - 391 `sjoWin(pk)`
+  - 400 `sjoPrep(v, q, nx, nz)`
+  - 421 `sjoRead(W, x, z, o)`
+  - 432 `sjoMix(o, d)`
+  - 435 `sjoAt(x, z)`
+  - 443 `depthFineM(x, z)`
+  - 444 `depthFine(p)`
+  - 448 `harbDeep(p)`
+  - 452 `sjoVer(x0, z0, x1, z1)`
+  - 454 `sjoCut(x0, z0, x1, z1)`
+  - 467 `sjoCells(w, L)`
+  - 477 `mapDrop(pk)`
 
 ## `src/js/core/01c-vec.js` (228 linjer)
 
@@ -1627,69 +1644,71 @@ the fish tubs (docs/planer/fiskekar-dekk.md, Jonas 04.11.2026)
   - 59 `tubPack(dims, spec, seed)`
   - 92 `karRefund()`
 
-## `src/js/core/07-harbours.js` (755 linjer)
+## `src/js/core/07-harbours.js` (765 linjer)
 
 harbours: quays, berths and mooring
 
 - **1** harbours: quays, berths and mooring
   - 27 `unitsAt(x, z)`
-  - 32 `unitDredge(p, d)`
-  - 42 `quayFace(pid, kind)`
-- **73** the NPC boats' berths at the quays of the map data (part 4 of the coast-wide plan; the user's wish 03.10.2026: the quays made
-  - 98 `siteWhy(type, pid, naust)`
-  - 117 `sitePockE(s, x, z)`
-  - 128 `siteOut(s)`
-  - 144 `depthNav(p)`
-  - 147 `siteCandidates(x, z, span = 0)`
-  - 150 `siteDredge(p, d)`
-- **157** L1 (01.11.2026; Jonas: «Båtene skal benytte seg av de ekte kaiene vi har laget modeller av og som vi har plassert rundt om i
-  - 165 `quayReal(f)`
-  - 180 `faceReserved(f)`
-  - 194 `quayFree(f)`
-  - 212 `quayOut(f, a, L, all, wet)`
-  - 232 `hullDry(p, hd, L, B)`
-  - 237 `npcBerths(group, p, boats, R = 0.6)`
-  - 277 `apprClr(q)`
-  - 278 `clearLine(a, b)`
-  - 281 `quayLand(q)`
-  - 282 `quayLandLine(a, b)`
-  - 289 `quayLandLeg(a, b)`
-  - 303 `approachPath(pt)`
-  - 360 `exitWps(pt, to)`
-  - 361 `entryWps(pt, from)`
-  - 376 `berthPose(pid, type, kind = 'main')`
-- **410** the way in to a berth and out of it (the user's list 04.10.2026: «legge til og fra kai uten å gå gjennom landmasse og
-  - 420 `berthBlocked(p, m = 2, bk = 0)`
-  - 427 `berthClear(a, b, m, bk = 0)`
-  - 430 `berthPath(from, bp, mm)`
-  - 434 `berthPath0(from, bp, mm)`
-- **477** landing the catch
-  - 500 `landFreeze()`
-  - 506 `landPlan(type, kg, hold)`
-  - 525 `landState(L, t)`
-  - 534 `mottakOpen(H)`
-  - 536 `mottakNext(H)`
-  - 540 `mottakWhen(H, no, from)`
-- **546** The queue at the plant (docs/planer/etter-tonys-test.md K1–K4, K6; Jonas 07.11.2026, V2 A and V3 A)
-  - 560 `landSlots(pt)`
-  - 561 `landQueueOn()`
-  - 563 `landQueueAsk(force)`
-  - 583 `landQueueGo()`
-  - 590 `landQueueEnd()`
-  - 596 `landLook(pts)`
-  - 602 `startLanding(ops)`
-  - 616 `landStart(pt, lp, kg, ops)`
-  - 628 `finishLanding()`
-  - 637 `iceChute(kg)`
-- **639** the bunker quay: moving along the harbour and filling fuel
-  - 652 `quayPos(b)`
-  - 667 `portBusy(b)`
-  - 668 `startShift(to, after)`
-  - 678 `startFueling(ops)`
-  - 691 `quayMinute()`
-  - 708 `buyIce(kg, free)`
-- **718** the tackle shop on the quay, in every harbour: hand jig, ice and halibut gear
-  - 724 `shopBuy(k, kg, free)`
+  - 35 `unitDredge(p, d)`
+  - 45 `quayFace(pid, kind)`
+- **76** the NPC boats' berths at the quays of the map data (part 4 of the coast-wide plan; the user's wish 03.10.2026: the quays made
+  - 101 `siteWhy(type, pid, naust)`
+  - 120 `sitePockE(s, x, z)`
+  - 131 `siteOut(s)`
+  - 148 `depthOld(p)`
+  - 150 `depthBed(p)`
+  - 152 `depthNav(p)`
+  - 157 `siteCandidates(x, z, span = 0)`
+  - 160 `siteDredge(p, d)`
+- **167** L1 (01.11.2026; Jonas: «Båtene skal benytte seg av de ekte kaiene vi har laget modeller av og som vi har plassert rundt om i
+  - 175 `quayReal(f)`
+  - 190 `faceReserved(f)`
+  - 204 `quayFree(f)`
+  - 222 `quayOut(f, a, L, all, wet)`
+  - 242 `hullDry(p, hd, L, B)`
+  - 247 `npcBerths(group, p, boats, R = 0.6)`
+  - 287 `apprClr(q)`
+  - 288 `clearLine(a, b)`
+  - 291 `quayLand(q)`
+  - 292 `quayLandLine(a, b)`
+  - 299 `quayLandLeg(a, b)`
+  - 313 `approachPath(pt)`
+  - 370 `exitWps(pt, to)`
+  - 371 `entryWps(pt, from)`
+  - 386 `berthPose(pid, type, kind = 'main')`
+- **420** the way in to a berth and out of it (the user's list 04.10.2026: «legge til og fra kai uten å gå gjennom landmasse og
+  - 430 `berthBlocked(p, m = 2, bk = 0)`
+  - 437 `berthClear(a, b, m, bk = 0)`
+  - 440 `berthPath(from, bp, mm)`
+  - 444 `berthPath0(from, bp, mm)`
+- **487** landing the catch
+  - 510 `landFreeze()`
+  - 516 `landPlan(type, kg, hold)`
+  - 535 `landState(L, t)`
+  - 544 `mottakOpen(H)`
+  - 546 `mottakNext(H)`
+  - 550 `mottakWhen(H, no, from)`
+- **556** The queue at the plant (docs/planer/etter-tonys-test.md K1–K4, K6; Jonas 07.11.2026, V2 A and V3 A)
+  - 570 `landSlots(pt)`
+  - 571 `landQueueOn()`
+  - 573 `landQueueAsk(force)`
+  - 593 `landQueueGo()`
+  - 600 `landQueueEnd()`
+  - 606 `landLook(pts)`
+  - 612 `startLanding(ops)`
+  - 626 `landStart(pt, lp, kg, ops)`
+  - 638 `finishLanding()`
+  - 647 `iceChute(kg)`
+- **649** the bunker quay: moving along the harbour and filling fuel
+  - 662 `quayPos(b)`
+  - 677 `portBusy(b)`
+  - 678 `startShift(to, after)`
+  - 688 `startFueling(ops)`
+  - 701 `quayMinute()`
+  - 718 `buyIce(kg, free)`
+- **728** the tackle shop on the quay, in every harbour: hand jig, ice and halibut gear
+  - 734 `shopBuy(k, kg, free)`
 
 ## `src/js/core/07c-naust.js` (271 linjer)
 
@@ -2524,7 +2543,7 @@ The pub's poker, the engine (Puben 2 P3, steg 194; docs/planer/puben-2.md, Jonas
   - 220 `lagKvFull(sp, H)`
   - 224 `lagKvState()`
 
-## `src/js/core/11-route.js` (755 linjer)
+## `src/js/core/11-route.js` (759 linjer)
 
 ---------- Autonav (once «Følg leia»): a route along the fairway ----------
 
@@ -2543,30 +2562,30 @@ The pub's poker, the engine (Puben 2 P3, steg 194; docs/planer/puben-2.md, Jonas
   - 133 `leiaRocks(G)`
   - 142 `leiaShore(G, p)`
   - 152 `leiaCost(G, v, sd)`
-  - 170 `leiaNearCell(G, p, sd, km = 1, free)`
-  - 177 `leiaHeap()`
-  - 185 `leiaSlice(st, t0, at)`
-  - 188 `leiaSearch(G, s, t, sd, st)`
-  - 219 `leiaFind(from, to, sd, st)`
-  - 233 `leiaFind1(from, to, sd, st, pad, c0)`
-  - 286 `leiaCorridor(pp, R, c, sd, st)`
-  - 302 `leiaCorridor1(pp, bb, R, c, sd, st, first, last)`
-  - 321 `leiaHarbourClr(pt, ports)`
-  - 327 `leiaPortsBy(p, q)`
-  - 331 `leiaLegOk(p, q, sd, margin)`
-  - 358 `leiaLegOkL(p, q, sd, margin, tick)`
-  - 366 `leiaLegFail(p, q, tick, endP, endQ, strict)`
-  - 390 `rockOnLeg(a, b, r)`
-  - 399 `leiaMend(P, sd, st, strict)`
-  - 440 `leiaStraighten(P, sd, margin, st)`
-  - 468 `leiaPull(P, sd, st)`
-  - 502 `leiaRoute(a, b, aPort, bPort, opt)`
-  - 557 `leiaLaneMend(a, wps, aPort, bPort)`
-  - 579 `leiaSplit(a, b, aPort, bPort, opt, r0)`
-  - 612 `leiaLane(p, goal, km)`
-  - 643 `leiaPocket(p, sd)`
-  - 660 `leiaPocketOut(e, sd, st)`
-  - 670 `leiaRoute0(a, b, aPort, bPort, pocket, opt0)`
+  - 173 `leiaNearCell(G, p, sd, km = 1, free)`
+  - 180 `leiaHeap()`
+  - 188 `leiaSlice(st, t0, at)`
+  - 191 `leiaSearch(G, s, t, sd, st)`
+  - 222 `leiaFind(from, to, sd, st)`
+  - 236 `leiaFind1(from, to, sd, st, pad, c0)`
+  - 289 `leiaCorridor(pp, R, c, sd, st)`
+  - 305 `leiaCorridor1(pp, bb, R, c, sd, st, first, last)`
+  - 324 `leiaHarbourClr(pt, ports)`
+  - 330 `leiaPortsBy(p, q)`
+  - 334 `leiaLegOk(p, q, sd, margin)`
+  - 361 `leiaLegOkL(p, q, sd, margin, tick)`
+  - 369 `leiaLegFail(p, q, tick, endP, endQ, strict)`
+  - 394 `rockOnLeg(a, b, r)`
+  - 403 `leiaMend(P, sd, st, strict)`
+  - 444 `leiaStraighten(P, sd, margin, st)`
+  - 472 `leiaPull(P, sd, st)`
+  - 506 `leiaRoute(a, b, aPort, bPort, opt)`
+  - 561 `leiaLaneMend(a, wps, aPort, bPort)`
+  - 583 `leiaSplit(a, b, aPort, bPort, opt, r0)`
+  - 616 `leiaLane(p, goal, km)`
+  - 647 `leiaPocket(p, sd)`
+  - 664 `leiaPocketOut(e, sd, st)`
+  - 674 `leiaRoute0(a, b, aPort, bPort, pocket, opt0)`
 
 ## `src/js/core/11b-obstacles.js` (556 linjer)
 
@@ -2608,7 +2627,7 @@ WHAT A ROUTE MUST NOT SAIL THROUGH (Jonas 05.10.2026: «autoruter aldri skal gå
   - 530 `obsLoad(pts, ms = 4000)`
   - 545 `obsSail(pl, b)`
 
-## `src/js/core/11c-leinett.js` (155 linjer)
+## `src/js/core/11c-leinett.js` (156 linjer)
 
 ---------- The fairway network (step 2 of the coast-wide Autonav, 08.10.2026) ----------
 
@@ -2617,10 +2636,10 @@ WHAT A ROUTE MUST NOT SAIL THROUGH (Jonas 05.10.2026: «autoruter aldri skal gå
   - 32 `lnetAhead(p, q, km, max, skip)`
   - 38 `lnetPath(srcs, dsts)`
   - 53 `lnetLoad(P)`
-  - 64 `lnetAccess(p, i, sd, st, straight)`
-  - 84 `lnetDists(srcs)`
-  - 90 `lnetExit(A, end, sd, st)`
-  - 117 `lnetRoute(from, to, sd, st)`
+  - 65 `lnetAccess(p, i, sd, st, straight)`
+  - 85 `lnetDists(srcs)`
+  - 91 `lnetExit(A, end, sd, st)`
+  - 118 `lnetRoute(from, to, sd, st)`
 
 ## `src/js/core/12-heat.js` (136 linjer)
 
@@ -3082,7 +3101,7 @@ THE CATCH: WHERE THE PLAYERS' BOATS TOUCH WHAT IS NOT CLEAN WATER (the autonav r
   - 167 `slamRate(b = S.boat, H = S.t / 60, hard = 1)`
   - 199 `slamMinute()`
 
-## `src/js/core/17-farbar.js` (837 linjer)
+## `src/js/core/17-farbar.js` (852 linjer)
 
 FARBARHETSKARTET: ONE TRUTH ABOUT WHAT A BOAT CAN SAIL OVER AND UNDER (Autonav 2.0 F1, steg 141, 23.11.2026)
 
@@ -3120,41 +3139,41 @@ FARBARHETSKARTET: ONE TRUTH ABOUT WHAT A BOAT CAN SAIL OVER AND UNDER (Autonav 2
   - 256 `farbTile(t)`
   - 266 `farbMarks(k)`
   - 270 `farbShoreG(x, z)`
-  - 294 `farbRocks(i, j)`
-- **296** the harbours' pockets
-  - 303 `farbPockets(x, z)`
-  - 312 `farbSegOutD2(PK, x, z, ax, az, bx, bz)`
-  - 328 `farbWalls(b)`
-- **330** the world under the things: land, the coast's distance, the depth, the tide
-  - 332 `farbLand(x, z)`
-  - 338 `farbCoast(x, z, cap, raw)`
-  - 354 `farbDepthRaw(x, z)`
-  - 357 `farbTideP(x, z)`
-  - 370 `farbSitePit(x, z)`
-  - 376 `farbDepth(x, z, off)`
-  - 381 `farbKeel(x, z, boat, H, squat, off)`
-- **383** what is known
-  - 386 `farbKnown(x, z, R)`
-  - 396 `farbBlocks(x0, z0, x1, z1)`
-  - 402 `farbNeed(pts, padKm = 1.5, ms = 60000)`
-- **423** the questions
-  - 425 `farbGather(x, z, R)`
-  - 446 `farbGone(o, n, buf = FARB.buf)`
-  - 457 `farbBoats(x, z)`
-  - 462 `farbNearest(x, z, cap, boat, opt)`
-  - 473 `farbClear(x, z, boat, cap, opt)`
-  - 476 `farbCoastSegs(x0, z0, x1, z1)`
-  - 492 `farbWallTouch(P, X, Z, W, m, bb)`
-  - 497 `farbBoatTouch(X, Z, psi, boat, m, out, P)`
-  - 513 `farbPose(X, Z, psi, boat, H, opt)`
-  - 565 `farbSweep(p0, p1, boat, H, opt)`
-- **606** THE FIELD: THE DISTANCE AND THE DEPTH ON A GRID, WORKED OUT IN A WORKER
-  - 624 `farbFieldBuild(J)`
-  - 734 `farbSegOutParts(PK, ax, az, bx, bz)`
-  - 810 `farbFieldWorker()`
-  - 818 `farbFieldTile(cell, fx, fz)`
-  - 821 `farbFieldNeed(x0, z0, x1, z1, cell = 2, opt)`
-  - 835 `farbFieldAt(x, z, cell = 2)`
+  - 296 `farbRocks(i, j)`
+- **298** the harbours' pockets
+  - 305 `farbPockets(x, z)`
+  - 314 `farbSegOutD2(PK, x, z, ax, az, bx, bz)`
+  - 330 `farbWalls(b)`
+- **332** the world under the things: land, the coast's distance, the depth, the tide
+  - 334 `farbLand(x, z)`
+  - 340 `farbCoast(x, z, cap, raw)`
+  - 356 `farbDepthRaw(x, z)`
+  - 359 `farbTideP(x, z)`
+  - 372 `farbSitePit(x, z)`
+  - 378 `farbDepth(x, z, off)`
+  - 386 `farbKeel(x, z, boat, H, squat, off)`
+- **388** what is known
+  - 391 `farbKnown(x, z, R)`
+  - 401 `farbBlocks(x0, z0, x1, z1)`
+  - 407 `farbNeed(pts, padKm = 1.5, ms = 60000)`
+- **428** the questions
+  - 430 `farbGather(x, z, R)`
+  - 451 `farbGone(o, n, buf = FARB.buf)`
+  - 462 `farbBoats(x, z)`
+  - 467 `farbNearest(x, z, cap, boat, opt)`
+  - 478 `farbClear(x, z, boat, cap, opt)`
+  - 481 `farbCoastSegs(x0, z0, x1, z1)`
+  - 497 `farbWallTouch(P, X, Z, W, m, bb)`
+  - 502 `farbBoatTouch(X, Z, psi, boat, m, out, P)`
+  - 518 `farbPose(X, Z, psi, boat, H, opt)`
+  - 570 `farbSweep(p0, p1, boat, H, opt)`
+- **611** THE FIELD: THE DISTANCE AND THE DEPTH ON A GRID, WORKED OUT IN A WORKER
+  - 629 `farbFieldBuild(J)`
+  - 742 `farbSegOutParts(PK, ax, az, bx, bz)`
+  - 825 `farbFieldWorker()`
+  - 833 `farbFieldTile(cell, fx, fz)`
+  - 836 `farbFieldNeed(x0, z0, x1, z1, cell = 2, opt)`
+  - 850 `farbFieldAt(x, z, cell = 2)`
 
 ## `src/js/core/17b-bane.js` (169 linjer)
 
@@ -5225,55 +5244,56 @@ the people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turns, w
   - 1084 `attr(loc, b, size)`
   - 1100 `upload(pos, col, idx)`
 
-## `src/js/view3d/02-mesh-terrain.js` (108 linjer)
+## `src/js/view3d/02-mesh-terrain.js` (123 linjer)
 
 ---------- mesh builder ----------
 
 - **1** mesh builder
   - 2 `MB()`
 - **45** terrain
-  - 84 `terrRaw(x, z, dil)`
+  - 90 `sjoBed(x, z, h, sd)`
+  - 96 `terrRaw(x, z, dil)`
 
-## `src/js/view3d/03-berths-naust.js` (450 linjer)
+## `src/js/view3d/03-berths-naust.js` (458 linjer)
 
 ---------- The water at the berths the company holds in the coast's harbours (core/07e-havn.js) ----------
 
 - **1** The water at the berths the company holds in the coast's harbours (core/07e-havn.js)
   - 8 `berthPits()`
   - 34 `npcPits()`
-  - 52 `berthPit(x, z, h)`
-- **67** Father's naust and the Finnsnes shop (tools/harbour/naust.py, butikk.py; where: core/07c-naust.js)
-  - 84 `rorbuNow()`
-  - 90 `sitesNow()`
-  - 131 `siteLift(F, o, u, nn)`
-  - 141 `siteTerr(x, z, h)`
-  - 163 `onSite(x, z)`
-  - 173 `tileIn(kind, tx, ty)`
-  - 174 `tileH(L, kind, x, z)`
-  - 181 `terrH(x, z)`
-  - 190 `unitTerr(x, z, h0)`
-  - 223 `terrCoarse(x, z, dil)`
-  - 233 `forestAt(x, z)`
-  - 245 `forestCell(one, LF, ct, c, r)`
-  - 252 `coverAt(x, z, cv, ck, k)`
-  - 280 `satRead(L, x, z)`
-  - 292 `satAt(x, z, cv, o)`
-  - 300 `covBlk(LC, bx, by)`
-  - 304 `coverRing(LC, ix, iz)`
-  - 314 `coverClass(x, z)`
-  - 332 `runAll(g)`
-  - 334 `sliceRun(J, end)`
-  - 335 `meshBegin(x0, z0, sx, sz, n, hf)`
-  - 339 `meshRows(B, until)`
-  - 357 `gridIdx(n)`
-  - 380 `meshEnd(B)`
-  - 381 `makeMesh(x0, z0, sx, sz, n, hf)`
-  - 382 `freeMesh(m)`
-  - 384 `nearSurf(M, x, z)`
-  - 394 `unitPatch(U, M)`
-  - 419 `buildPatches()`
-  - 428 `buildTerrain()`
-  - 437 `stream3d()`
+  - 54 `berthPit(x, z, h)`
+- **69** Father's naust and the Finnsnes shop (tools/harbour/naust.py, butikk.py; where: core/07c-naust.js)
+  - 86 `rorbuNow()`
+  - 92 `sitesNow()`
+  - 133 `siteLift(F, o, u, nn)`
+  - 143 `siteTerr(x, z, h)`
+  - 166 `onSite(x, z)`
+  - 176 `tileIn(kind, tx, ty)`
+  - 177 `tileH(L, kind, x, z)`
+  - 184 `terrH(x, z)`
+  - 195 `unitTerr(x, z, h0)`
+  - 228 `terrCoarse(x, z, dil)`
+  - 238 `forestAt(x, z)`
+  - 250 `forestCell(one, LF, ct, c, r)`
+  - 257 `coverAt(x, z, cv, ck, k)`
+  - 285 `satRead(L, x, z)`
+  - 297 `satAt(x, z, cv, o)`
+  - 305 `covBlk(LC, bx, by)`
+  - 309 `coverRing(LC, ix, iz)`
+  - 319 `coverClass(x, z)`
+  - 337 `runAll(g)`
+  - 339 `sliceRun(J, end)`
+  - 340 `meshBegin(x0, z0, sx, sz, n, hf)`
+  - 344 `meshRows(B, until)`
+  - 362 `gridIdx(n)`
+  - 385 `meshEnd(B)`
+  - 386 `makeMesh(x0, z0, sx, sz, n, hf)`
+  - 387 `freeMesh(m)`
+  - 389 `nearSurf(M, x, z)`
+  - 399 `unitPatch(U, M)`
+  - 424 `buildPatches()`
+  - 433 `buildTerrain()`
+  - 442 `stream3d()`
 
 ## `src/js/view3d/04-vec-packs.js` (425 linjer)
 
@@ -5703,7 +5723,7 @@ the people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turns, w
   - 828 `peerFlagTex(n)`
   - 840 `drawPeerFlags(kit, VP, t, H)`
 
-## `src/js/view3d/14-sea.js` (882 linjer)
+## `src/js/view3d/14-sea.js` (883 linjer)
 
 ---------- sea ----------
 
@@ -5744,29 +5764,29 @@ the people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turns, w
   - 675 `brvSet(u)`
 - **707** the sea by the shore (Fysikk 4, F4, 09.11.2026)
   - 722 `shoalPrep(J)`
-  - 723 `shoalCell(J, k, land, dd)`
-  - 727 `shoalSweep(J, end)`
-  - 741 `shoalPut(J)`
-  - 747 `shTex(u, v, out)`
-  - 754 `shoalAt(x, z)`
-  - 768 `shW(c, SH, out)`
-  - 774 `surfK(h)`
-  - 776 `surfStep(t)`
-  - 782 `shoalBind(u, t)`
-- **790** the sea state over the near terrain and the whole map
-  - 797 `ssLevel(n, unit)`
-  - 799 `ssRect(L)`
-  - 800 `ssWork(L, until)`
-  - 823 `ssStep(rdt)`
-  - 825 `ssBlend(L)`
-  - 827 `ssTex(L, x, z, out)`
-  - 834 `ssAt(x, z)`
-  - 844 `seaQ(S, ren)`
-  - 847 `seaDisp(x, z, t, S, fade, SH)`
-  - 871 `seaFade(x, z)`
-  - 872 `seaH(x, z, t)`
-  - 878 `seaHFast(x, z, t)`
-  - 880 `shoalHere(x, z)`
+  - 724 `shoalCell(J, k, land, dd)`
+  - 728 `shoalSweep(J, end)`
+  - 742 `shoalPut(J)`
+  - 748 `shTex(u, v, out)`
+  - 755 `shoalAt(x, z)`
+  - 769 `shW(c, SH, out)`
+  - 775 `surfK(h)`
+  - 777 `surfStep(t)`
+  - 783 `shoalBind(u, t)`
+- **791** the sea state over the near terrain and the whole map
+  - 798 `ssLevel(n, unit)`
+  - 800 `ssRect(L)`
+  - 801 `ssWork(L, until)`
+  - 824 `ssStep(rdt)`
+  - 826 `ssBlend(L)`
+  - 828 `ssTex(L, x, z, out)`
+  - 835 `ssAt(x, z)`
+  - 845 `seaQ(S, ren)`
+  - 848 `seaDisp(x, z, t, S, fade, SH)`
+  - 872 `seaFade(x, z)`
+  - 873 `seaH(x, z, t)`
+  - 879 `seaHFast(x, z, t)`
+  - 881 `shoalHere(x, z)`
 
 ## `src/js/view3d/14b-fft.js` (271 linjer)
 
@@ -5840,7 +5860,7 @@ the people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turns, w
   - 319 `spawn(x, y, z, vx, vy, vz, life, g)`
   - 321 `drawPts(n, mode, VP, col, size, round, off, mx)`
 
-## `src/js/view3d/17-draw.js` (417 linjer)
+## `src/js/view3d/17-draw.js` (430 linjer)
 
 ---------- drawing ----------
 
@@ -5858,10 +5878,11 @@ the people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turns, w
   - 217 `maskOr(J, x, z)`
   - 218 `groundStep()`
   - 262 `buildLandMask()`
-  - 285 `lmStep()`
-  - 332 `skyMask(eye, Vm, fov, asp, farZ)`
-  - 343 `seaRing(u, eye, y, R, Hl)`
-  - 360 `drawSea(VP, eye, t, far, drop)`
+  - 289 `lmSjo(g, x0, z0, sx, k)`
+  - 296 `lmStep()`
+  - 345 `skyMask(eye, Vm, fov, asp, farZ)`
+  - 356 `seaRing(u, eye, y, R, Hl)`
+  - 373 `drawSea(VP, eye, t, far, drop)`
 
 ## `src/js/view3d/17b-inland-water.js` (152 linjer)
 

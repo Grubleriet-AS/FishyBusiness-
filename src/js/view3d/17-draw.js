@@ -281,6 +281,17 @@
     LMJOB = {g, paths, steps, i:0, x0, z0, sx, k, size, t0, ms:performance.now() - t0};
     lmStep();
   }
+  // The chart's own depths in the shore texture (steg 288, core/01b-mapdata.js): each window that is in is laid over the strokes of the
+  // foreshore, a texel a cell of 5 m, as high as the sea bed stands (terrRaw's sjoBed) and as covering as the window holds there (e, 25 m at
+  // its edge), so the waterline is where the chart's bed meets the tide. lmFine: whether they hold at x, z
+  let LMSJ = null;
+  const lmFine = (x, z) => { const f = depthFineM(x, z); return !!f && f.b < 0.5; };
+  function lmSjo(g, x0, z0, sx, k){
+    const P = sjoIn(x0 / 1000, z0 / 1000, (x0 + sx) / 1000, (z0 + sx) / 1000).map(pk => [pk, sjoWin(pk)]).filter(q => q[1]), W = P.map(q => q[1]);
+    for (const [pk, w] of P){ const cv = LMSJ || (LMSJ = document.createElement('canvas')); cv.width = w.nx; cv.height = w.nz; const q = cv.getContext('2d'), I = q.createImageData(w.nx, w.nz), D = I.data, S5 = sjoCells(w, W);
+      for (let n = 0; n < S5.d.length; n++){ const o = n * 4; D[o] = D[o + 1] = D[o + 2] = lmByte(-S5.d[n] - pk.zc); D[o + 3] = S5.e[n] * 51; }
+      q.putImageData(I, 0, 0); g.imageSmoothingEnabled = true; g.drawImage(cv, (w.i0 * SJO.C - x0) * k, (w.j0 * SJO.C - z0) * k, w.nx * SJO.C * k, w.nz * SJO.C * k); }
+  }
   // a slice of the shore texture's drawing; the rest when it is done
   function lmStep(){
     const J = LMJOB; if (!J) return; const t0 = performance.now(), until = t0 + LMSLICE, {g, paths, steps, x0, z0, sx, k} = J;
@@ -297,16 +308,18 @@
     for (const U of UNITA){ if (!near(U.o[0], U.o[1]) || !U.f || U.f.length < 6) continue; anyF = true;
       for (let i = 0; i < U.f.length; i += 2){ const [x, z] = unitW(U, U.f[i], U.f[i + 1]); i ? fp.lineTo((x - x0) * k, (z - z0) * k) : fp.moveTo((x - x0) * k, (z - z0) * k); } fp.closePath(); }
     if (anyF) for (const st of steps){ if (st.key !== 'mole') continue; g.strokeStyle = lmCol(st.h); g.lineWidth = 2 * st.w * k; g.stroke(fp); }
+    if (SJO.on) lmSjo(g, x0, z0, sx, k);
     g.fillStyle = lmCol(COAST3.top);
     for (const q of paths){ if (!q.P.all) continue; tf(q); g.fill(q.P.all, 'nonzero'); }
     g.setTransform(1, 0, 0, 1, 0, 0);
     const poly = (pts, h, wide) => { g.fillStyle = g.strokeStyle = lmCol(h); g.beginPath(); pts.forEach(([x, z], i) => i ? g.lineTo((x - x0) * k, (z - z0) * k) : g.moveTo((x - x0) * k, (z - z0) * k)); g.closePath(); g.fill(); if (wide){ g.lineWidth = 2; g.stroke(); } };
     for (const U of UNITA){ if (!near(U.o[0], U.o[1])) continue; const q = ugeo(U);
       poly([[-q.basinX, 0.2], [q.basinX, 0.2], [q.basinX, q.basinZ], [-q.basinX, q.basinZ]].map(([a, b]) => unitW(U, a, b)), -4); }
-    for (const f of qPockets()){ if (!near(f.x, f.z)) continue; const s = f.hl + 4, Q = (a, b) => [f.x + f.ux * a + f.nx * b, f.z + f.uz * a + f.nz * b]; poly([Q(-s, 0.2), Q(s, 0.2), Q(s, POCKET), Q(-s, POCKET)], -4); }
+    for (const f of qPockets()){ if (!near(f.x, f.z) || (SJO.on && lmFine(f.x + f.nx * 10, f.z + f.nz * 10))) continue; const s = f.hl + 4, Q = (a, b) => [f.x + f.ux * a + f.nx * b, f.z + f.uz * a + f.nz * b]; poly([Q(-s, 0.2), Q(s, 0.2), Q(s, POCKET), Q(-s, POCKET)], -4); }
     // the water in front of Father's naust and the rorbuer (siteTerr: s.pit), so a boat at their quays lies in the sea and not on the
     // foreshore's ramp
     for (const s of sitesNow()){ if (!s.pit || !near(s.o[0], s.o[1])) continue; const Q = (a, b) => [s.o[0] + s.u[0] * a + s.n[0] * b, s.o[1] + s.u[1] * a + s.n[1] * b], A = s.pit.a;
+      if (SJO.on && lmFine(s.o[0] + s.n[0] * 10, s.o[1] + s.n[1] * 10)){ const w = s.pit.w, e = SITE_POCK.a; poly([Q(-e, -0.2), Q(e, -0.2), Q(e, w), Q(-e, w)], -4); continue; }   // (the chart's own depths: only the pocket itself, siteDredge)
       poly([Q(-A, -0.2), Q(A, -0.2), Q(A + 10, s.pit.w + 6), Q(-A - 10, s.pit.w + 6)], -4); }
     for (const U of UNITA){ if (!near(U.o[0], U.o[1])) continue;
       const fl = []; for (let i = 0; i < U.f.length; i += 2) fl.push(unitW(U, U.f[i], U.f[i + 1])); poly(fl, COAST3.top, true);
