@@ -212,7 +212,7 @@ function legHazard(a, c, sd){
   // (a long leg: every 30 m only on its pieces near the shore or over shallow water, 11-route.js legRuns, and every 1 km between them;
   // the open sea there is LEGOPEN.deep m deeper than sd by its 100 m samples, H1b R6)
   const runs = L > 1 && typeof legRuns === 'function' ? legRuns(a, c, sd) : null, at = runs ? new Set(legIdx(runs, L, n)) : null, every = Math.max(1, Math.round(1 / 0.03));
-  for (let i = 0; i <= n; i++){ if (at && i && i < n && !at.has(i) && i % every) continue; const p = {x:a.x + (c.x - a.x) * i / n, y:a.y + (c.y - a.y) * i / n}; if (inHarbour(p) || isLand(p)) continue; const d = depthF(p); if (d < minD) minD = d; }
+  for (let i = 0; i <= n; i++){ if (at && i && i < n && !at.has(i) && i % every) continue; const p = {x:a.x + (c.x - a.x) * i / n, y:a.y + (c.y - a.y) * i / n}; if (harbDeep(p) || isLand(p)) continue; const d = depthNav(p); if (d < minD) minD = d; }
   let rk = 0; if (!(inHarbour(a) && inHarbour(c))){ const x0 = Math.min(a.x, c.x) - 0.03, x1 = Math.max(a.x, c.x) + 0.03, y0 = Math.min(a.y, c.y) - 0.03, y1 = Math.max(a.y, c.y) + 0.03, dx = c.x - a.x, dy = c.y - a.y, L2 = dx * dx + dy * dy || 1e-9;
     for (const q of rocksAlong(a, c, 0.03)){ if (q[0] < x0 || q[0] > x1 || q[1] < y0 || q[1] > y1 || inHarbour({x:q[0], y:q[1]})) continue; const u = clamp(((q[0] - a.x) * dx + (q[1] - a.y) * dy) / L2, 0, 1); if (Math.hypot(a.x + dx * u - q[0], a.y + dy * u - q[1]) < 0.025) rk++; } }
   return {minD, rocks:rk, unsafe:minD < sd || rk > 0};
@@ -245,7 +245,8 @@ function legReady(a, c){
   for (let u = 0; u < m; u++){ const p = {x:a.x + (c.x - a.x) * u / m, y:a.y + (c.y - a.y) * u / m}, q = {x:a.x + (c.x - a.x) * (u + 1) / m, y:a.y + (c.y - a.y) * (u + 1) / m};
     const x0 = Math.min(p.x, q.x) - 0.5, y0 = Math.min(p.y, q.y) - 0.5, x1 = Math.max(p.x, q.x) + 0.5, y1 = Math.max(p.y, q.y) + 0.5;
     for (const pk of mapPacksIn('sim', x0, y0, x1, y1)) if (!pk.buf) return false;
-    for (const pk of mapPacksIn('chart', x0, y0, x1, y1)) if (!pk.buf || !pk.coast) return false; }
+    for (const pk of mapPacksIn('chart', x0, y0, x1, y1)) if (!pk.buf || !pk.coast) return false;
+    for (const pk of mapPacksIn('sjo', x0, y0, x1, y1)) if (!sjoReady(pk)) return false; }
   return true;
 }
 // ===== THE NAMES OF THE FISHING GROUNDS IN THE TEXTS (Ø14 F3 of docs/planer/fangstfelt.md, 11.11.2026) =====
@@ -339,6 +340,8 @@ function groundCheck(a, c, sq = 0){
       if (onUnitGround(p)){ if (uA && i <= iA) continue; uA = false;   // (still on the quay she starts on: her berth)
         if (!(L > 2 * qEnd && (dist(p, a) <= qEnd || dist(p, c) <= qEnd))) return p; }
       else if (uA && i > iA) uA = false;
+      if (harbDeep(p)) continue;   // (dredged: the depth is not asked. Where the chart's own depths hold it is, steg 288)
+      if (((i & 3) === 0 || i === n) && depthNav(p) + tl < BOAT.draft + sq) return p;
       continue; }
     if (isLand(p) || ((i & 3) === 0 || i === n) && depthF(p) + tl < BOAT.draft + sq) return p;
     if (iceOn && (i % 10 === 0 || i === n)){ const ic = seaIceAt(p); if (ic >= iceL && ic > ic0 + 0.01) return {x:p.x, y:p.y, ice:true}; ic0 = ic; } }

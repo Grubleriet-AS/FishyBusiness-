@@ -121,7 +121,7 @@ function panelRoute(){
 }
 
 function echoSvg(){
-  const b = S.boat, H = S.t / 60, dep = depthAt(b.pos);
+  const b = S.boat, H = S.t / 60, dep = Math.max(0, depthAt(b.pos));   // (a flat that dries, with the chart's own depths: 0 m, as the sounder)
   let tot = 0; SP.forEach(sp => tot += density(sp, b.pos, H));
   const W = 320, Hh = 110, bottom = 12 + 84 * Math.min(1, dep / 260);
   const g = ['<svg viewBox="0 0 ' + W + ' ' + Hh + '" class="echo" role="img" aria-label="' + t('echo') + '">'];

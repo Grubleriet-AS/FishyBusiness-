@@ -69,6 +69,25 @@ def _fetch_dtm():
         with tarfile.open(f) as tf: tf.extractall(d, filter='data')
         os.remove(f); open(done, 'w').close()   # (the tar is 1.4 GB; the packs it held are kept, the tar is not)
     return d
+# the chart's own depths round the harbours and trade places (DY2, steg 288, 23.12.2026; tools/map/sjokart.py from Kartverket's «Sjøkart -
+# Dybdedata», CC BY 4.0): the sjokart- release kart-release.json pins as "sjokart" (no newest-tag fallback, as dtm), unpacked into
+# out/release/<tag>/sjokart (manifest.json, <id>.bin); None when nothing is pinned, or with a warning when it cannot be fetched: the build
+# is then without the layer
+def fetch_sjokart():
+    try: return _fetch_sjokart()
+    except Exception as e: print('sjokart: not fetched, the build is without the layer:', repr(e)[:300], file=sys.stderr); return None
+def _fetch_sjokart():
+    tag = json.load(open(PIN)).get('sjokart') if os.path.exists(PIN) else None
+    if not tag: return None
+    d = os.path.join(OUT, tag); f = os.path.join(d, 'sjokart.tgz'); os.makedirs(d, exist_ok=True)
+    if not os.path.exists(os.path.join(d, 'sjokart', 'manifest.json')):
+        if not os.path.exists(f):
+            r = requests.get(f'https://github.com/{REPO}/releases/download/{tag}/sjokart.tgz', timeout=600, stream=True); r.raise_for_status()
+            with open(f + '.part', 'wb') as o:
+                for c in r.iter_content(1 << 20): o.write(c)
+            os.replace(f + '.part', f)
+        with tarfile.open(f) as t: t.extractall(d, filter='data')
+    return os.path.join(d, 'sjokart')
 def fetch(tag):
     d = os.path.join(OUT, tag); os.makedirs(d, exist_ok=True)
     for name in ('game', 'lite'):
@@ -87,5 +106,5 @@ def fetch(tag):
 if __name__ == '__main__':
     tag = sys.argv[1] if len(sys.argv) > 1 else pinned()
     if not tag: sys.exit('no kart- release yet')
-    dd = fetch(tag); man = json.load(open(os.path.join(dd, 'manifest.json'))); mk = marks(); rd = fetch_ramme(tag); dt = fetch_dtm()
-    print(json.dumps({'tag': tag, 'dir': dd, 'packs': len(man['packs']), 'mb': round(sum(p['bytes'] for p in man['packs']) / 1e6, 1), 'marks': mk, 'ramme': rd, 'dtm': dt}))
+    dd = fetch(tag); man = json.load(open(os.path.join(dd, 'manifest.json'))); mk = marks(); rd = fetch_ramme(tag); dt = fetch_dtm(); sj = fetch_sjokart()
+    print(json.dumps({'tag': tag, 'dir': dd, 'packs': len(man['packs']), 'mb': round(sum(p['bytes'] for p in man['packs']) / 1e6, 1), 'marks': mk, 'ramme': rd, 'dtm': dt, 'sjokart': sj}))
