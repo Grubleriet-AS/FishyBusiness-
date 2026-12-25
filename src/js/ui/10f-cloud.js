@@ -636,8 +636,9 @@ function cloudStart(){
   setTimeout(() => { if (typeof logoCheck === 'function') logoCheck(); }, 5000);   // a logo the admin took away (ui/10j-paint.js)
   // each minute when the game has changed (Jonas 05.10.2026: «Kan progresjon lastes opp oftere til database?»; was three), and when the app
   // goes to the background: Android often ends a page in the background without a pagehide
-  // (a half minute since 13.10.2026: what goes up is what another device starts from)
-  setInterval(cloudSaveSoon, 30000);
+  // (a half minute since 13.10.2026: what goes up is what another device starts from; since 25.12.2026 only when something has happened,
+  // else every five minutes: cloudTick, K1 in docs/planer/database-last.md)
+  setInterval(cloudTick, 30000);
   // the berths the company holds in the harbours are told the server again (07e-havn.js), so a home berth does not lapse while the plan runs
   setTimeout(() => { if (typeof havnRenew === 'function') havnRenew(); }, 20000); setInterval(() => { if (typeof havnRenew === 'function') havnRenew(); }, 6 * 3600e3);
   CLOUD.fp0 = cloudFp(); CLOUD.beatAt = Date.now();
@@ -1022,7 +1023,8 @@ function passSet(on, unsafe){
 // (what the start chose between two games, told when the session has begun: cloudEv has nowhere to put it before, and a game taken
 // loads the page again)
 function cloudEvLater(k, d){ try { const q = JSON.parse(sessionStorage.getItem('dsb_evq') || '[]'); if (q.length < 20) q.push([k, d || {}]); sessionStorage.setItem('dsb_evq', JSON.stringify(q)); } catch (e){} }
-function syncSet(rev, at, rv, sq){ try { if (aheadUser() && localStorage.getItem(aheadKey()) == null) localStorage.setItem(aheadKey(), '0'); } catch (e){} try { localStorage.setItem(syncKey(), JSON.stringify({rev, at, rv:rv == null ? null : rv, sq:sq == null ? null : sq})); } catch (e){} }
+function syncSet(rev, at, rv, sq, mk){ try { if (aheadUser() && localStorage.getItem(aheadKey()) == null) localStorage.setItem(aheadKey(), '0'); } catch (e){} try { localStorage.setItem(syncKey(), JSON.stringify({rev, at, rv:rv == null ? null : rv, sq:sq == null ? null : sq, ...(mk ? {mk} : {})})); } catch (e){} }
+// (mk: what the game sent had come to, cloudMark, so the next start knows whether anything has happened here since: cloudSync)
 // (sq: the save count, S.seq, of the game sent; a game on the device with a lower count than that is older than what this device sent,
 // written back over it by a page left open since: cloudSync takes the account's then. rv is also kept by the page itself, TAB.rv, so a
 // page that is behind never sends from the revision another page of this device has come to.)
@@ -1223,7 +1225,7 @@ async function cloudSync(cs){
   // (own: the account's game is this device's own and no later than the game here, a save whose answer never came back; see below)
   // (never a game here that is behind the one this device last had answered, sync.sq: a page left open that wrote its game back)
   const own = !!(lo && sync && cs.device && cs.device === deviceId() && Date.parse(sync.rev) !== Date.parse(rev) && local >= Date.parse(rev) && (sync.sq == null || (lo.seq || 0) >= sync.sq));
-  // (only a copy «a minute or so before», as the saves go up every half minute: one more than ten minutes behind the game here is from
+  // (only a copy a few minutes before, as the saves go up at least every five minutes, cloudTick: one more than ten minutes behind the game here is from
   // saves that never reached the account, played on without a network or with the sign-in run out, or a game the player chose against
   // (at 0), and taking it set the game back hours; the safe start comes instead, with the game here. Tilbakemelding #989)
   const behind = local - (own ? Date.parse(rev) : (sync && sync.at) || 0);
@@ -1234,7 +1236,7 @@ async function cloudSync(cs){
   if (!lo || (lo.t || 0) < 1 && !lo.boatName){ cloudGateShow('<p>' + cloudL('Henter spillet ditt …', 'Fetching your game …') + '</p>'); return cloudTake(cs); }   // nothing here yet
   if (sync && Date.parse(sync.rev) === Date.parse(rev)){
     // the account has this device's game: on with it
-    if (cs.rev != null && sync.rv !== cs.rev) syncSet(sync.rev, sync.at, cs.rev, sync.sq); return; }
+    if (cs.rev != null && sync.rv !== cs.rev) syncSet(sync.rev, sync.at, cs.rev, sync.sq, sync.mk); return; }
   // the account's game is this device's own, and the game here is that one or later: a save that reached the account as the page went
   // (to the payment, the app closed, the tab ended) and whose answer never came back, so this device still counts from the save before
   // it. The game here goes on, counted from the account's revision. Before, it was taken for «the newer one from elsewhere» just below
@@ -1242,8 +1244,10 @@ async function cloudSync(cs){
   // Stripe, and the hop was marked for a refund (ten of 276 paid hops, Jonas 27.11.2026; tests/hoppskytest.py). saved_at is this
   // device's own clock (S.lastReal of the save sent), as `local` is, so the two are compared on one clock
   if (own){ syncSet(rev, Date.parse(rev), cs.rev, sync.sq); cloudEvLater('sync_pick', {pick:'here', how:'own'}); return; }
-  // (not played here since it was last in step, but for the last minute that may not have reached the account as the page closed)
-  if (sync && local <= sync.at + 150000){ cloudGateShow('<p>' + cloudL('Henter spillet ditt …', 'Fetching your game …') + '</p>'); return cloudTake(cs); }   // not played here since: the newer one from elsewhere
+  // (not played here since it was last in step, but for the last minute that may not have reached the account as the page closed; or for
+  // the five minutes the account may go without a save while nothing happens, cloudTick: then the game here has to have come to just
+  // what the one sent had, so a landing, a purchase or gear set here still makes it a choice)
+  if (sync && (local <= sync.at + 150000 || sync.mk && local <= sync.at + CLOUD_CALM_MS + 90000 && sync.mk === cloudMark(lo))){ cloudGateShow('<p>' + cloudL('Henter spillet ditt …', 'Fetching your game …') + '</p>'); return cloudTake(cs); }   // not played here since: the newer one from elsewhere
   if (!sync && Math.abs(local - Date.parse(rev)) < 3000){ syncSet(rev, local, cs.rev); return; }            // the same save, from before devices kept count
   // a device that has never been in step with this account (signing in from a guest's game, or from the app on the home screen, which
   // keeps storage of its own): the account's game goes on, and the one here is kept (Tidligere lagringer). Before, the newest by the
@@ -1307,7 +1311,7 @@ async function cloudSaveSoon(closing, manual){
   CLOUD.saving = true; if (!closing) cloudStatus('saving');
   const attempt = {};
   try {
-    const fp = cloudFp(), data = await saveCode(attempt);
+    const fp = cloudFp(), mk = cloudMark(), data = await saveCode(attempt);
     if (!data){ cloudStatus('error'); return; }
     const {at, seq, summary} = attempt;
     const iso = new Date(at).toISOString(), keep = {keep:closing && data.length < 60000, now:!!(closing || manual)};
@@ -1343,8 +1347,8 @@ async function cloudSaveSoon(closing, manual){
       if (!TAB.held) passSet(false);
       CLOUD.e401 = 0; cloudBehind(false); CLOUD.lastSave = at; CLOUD.lastSeq = seq;
       CLOUD.receipt = S.seq === seq ? {raw:attempt.raw, rev:r.rev} : null;
-      CLOUD.forceNext = false; TAB.rv = r.rev; CLOUD.fp0 = fp;
-      syncSet(r.saved_at || iso, at, r.rev, seq); cloudStatus('ok');
+      CLOUD.forceNext = false; TAB.rv = r.rev; CLOUD.fp0 = fp; CLOUD.mk0 = mk;
+      syncSet(r.saved_at || iso, at, r.rev, seq, mk); cloudStatus('ok');
     }
     else if (r && r.taken && r.cloud && r.cloud.active_dev && r.cloud.active_dev !== deviceId()){ CLOUD.saving = false; cloudPassed(r.cloud); }
     else if (r && r.cloud && !closing) cloudConflict(r.cloud, r.moved);
@@ -1363,6 +1367,39 @@ async function cloudSaveSoon(closing, manual){
     else if (!attempt.reported && !/ (wait|timeout|401|408|429|5\d\d)$/.test(m)) errOp(e, 'SAVE_UPLOAD_FAILED: skylagringen feilet', 'cloud', 'upload', attempt.local, 'failed', attempt.size);
     cloudStatus(navigator.onLine === false ? 'offline' : 'error');
   } finally { CLOUD.saving = false; }
+}
+// ---------- a save when something has happened (25.12.2026; K1 in docs/planer/database-last.md, V1 A Jonas 06.12.2026) ----------
+// Every half minute the whole game went up, some 300 KB of it, also with the boat only under way: 228 000 saves a day, 98 % of what the
+// database wrote. Now the half minute asks whether anything has happened that another device must have (cloudMark), and sends then; else
+// the game goes up every five minutes. What the player does at once still goes at once (cloudSaveSoon's and cloudSoon's callers: the page
+// hidden or closed, a purchase, a landing, casting off, «Lagre nå»), and the device has its own copy every five seconds as before.
+// The half minute stands while the account has something to wait for: the last try failed, the device's own storage is full (the account
+// is the only copy, and its text promises the half minute), a guest held back, a game to be forced, and the account's card open on the
+// phone (#syncNote tells when it is safe to change device).
+const CLOUD_CALM_MS = 5 * 60000;
+function cloudTick(){
+  const age = Date.now() - (CLOUD.putAt || 0);
+  if (SAVEFULL.at || CLOUD.forceNext || CLOUD.pausedGuest || CLOUD.behindSince || CLOUD.stat === 'error' || age < 0 || age >= CLOUD_CALM_MS - 1000 ||
+      CLOUD.mk0 !== cloudMark() || document.getElementById('syncNote')) return cloudSaveSoon();
+  // (out of sight there is no beat, cloudStart, and the save told the page when another device had taken the game: a beat does it now)
+  if (document.hidden) return cloudBeat();
+}
+// what a game has come to in the things another device must have: the money, the landings, the boats, the rights, the gear in the sea and
+// the way given on the boat in use, the missions taken, the luck, and how far the first trip has come. Not the catch aboard, the place or
+// the clock: they move all the time, and the world plays them on from the last save. The other boats of a company count by what they land.
+// o: a saved game (the boat in use has its fields in her row, as save() leaves them), else the game here
+function cloudMark(o){
+  o = o || S;
+  try {
+    const F = o.fleet || [], cur = F.find(v => v && v.id === o.cur) || F[0] || {}, own = (v, k) => v === cur && o[k] !== undefined ? o[k] : v[k];
+    const B = o.bank || {}, P = own(cur, 'plan'), end = P && P.wps && P.wps[P.wps.length - 1], T = o.turer || {}, h = o.haill, tut = o.tut;
+    return hashStr(JSON.stringify([Math.round(o.cash || 0), Math.round((B.skatt || 0) + (B.spare || 0)), o.loan ? 1 : 0, o.loanIN ? 1 : 0, o.landN || 0, o.cur || '', o.order ? 1 : 0,
+      F.map(v => [v.id, (own(v, 'boat') || {}).type, own(v, 'boatName') || '', (own(v, 'lic') || {}).id || '', (own(v, 'crew') || []).length]), (o.licFree || []).length,
+      (o.sets || []).filter(s => s.vid == null || s.vid === o.cur).map(s => s.id), end ? [Math.round(end.x * 100), Math.round(end.y * 100)] : 0,
+      (T.act || []).map(m => m.id), h ? [h.type, h.id || 0] : 0, o.haillInv || 0, tut ? Object.keys(tut.m || {}).length : 0, o.tutDone ? 1 : 0, o.intro ? 1 : 0,
+      // (the opening's steps, which the server counts from the saves: saveSum, core/05-vessels.js openSum)
+      typeof openSum === 'function' ? openSum(o, typeof TSTEPS !== 'undefined' ? TSTEPS.map(s => s.id) : []) : 0]));
+  } catch (e){ return 0; }
 }
 // a save soon after what matters (a landing, casting off), not only on the minute: what a player does just before switching device
 function cloudSoon(ms){ if (!CLOUD.on) return; clearTimeout(CLOUD.soonT); CLOUD.soonT = setTimeout(() => { try { save(); } catch (e){} cloudSaveSoon(); }, ms || 8000); }

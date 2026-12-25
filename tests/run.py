@@ -786,6 +786,8 @@ for _f in ('src/js/ui/10f-cloud.js', 'src/js/ui/10i-shop.js', 'src/js/ui/10u-hop
 LITE += ['innloggtest']
 for _f in ('src/js/ui/10f-cloud.js', 'src/vendor/authkit.js', 'tests/innloggtest.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['innloggtest']))
 LITE += ['skystart']   # (25.12.2026: the sign-in and the account's game asked for beside the map)
+LITE += ['skytakt']   # (25.12.2026, K1: the game sent when something has happened, else every five minutes)
+for _f in ('src/js/ui/10f-cloud.js', 'src/js/ui/02-format-state.js', 'tests/skytakt.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['skytakt']))
 for _f in ('src/js/ui/10f-cloud.js', 'src/js/ui/11-boot.js', 'tests/skystart.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['skystart']))
 COVER['tests/batkjoptest.py'] = ['batkjoptest']; COVER['src/js/ui/phone/10-fartoy.js'] = COVER.get('src/js/ui/phone/10-fartoy.js', []) + ['batkjoptest']; LITE += ['batkjoptest']   # the boat purchase confirmed (28.11.2026)
 COVER['tests/egenandel.py'] = ['egenandel']; COVER['src/js/ui/phone/10-fartoy.js'] += ['egenandel']; COVER['src/js/ui/phone/14-act.js'] = COVER.get('src/js/ui/phone/14-act.js', []) + ['egenandel']; COVER['src/js/core/03-simulation.js'] = COVER.get('src/js/core/03-simulation.js', []) + ['egenandel']; LITE += ['egenandel']   # how much one pays oneself for a boat (Discord 18.12.2026)
