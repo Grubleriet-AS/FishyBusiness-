@@ -230,7 +230,7 @@ FS1 først: det tar timer, og det lukker den største faren (en push til `main` 
 | FS5 | 262 | venter på 263 |
 | FS6 | 263 | startmelding i `docs/planer/start/263.md`, bygging avventer at 261 frigir `dagsmelding.py` |
 | FS7 | 264 | venter på 258 |
-| FS8 | 265 | Pågår i utkast #776. V4 A. Driften 6c retter én gang etter uttrykkelig overlevering, se `tools/autofix/kontroll-codex.md`. Venter på krysskontroll, Jonas og første reelle kjøring. |
+| FS8 | 265 | Pågår i utkast #776. V4 A. Driften 6c retter én gang etter uttrykkelig overlevering, se `tools/autofix/kontroll-codex.md`. Kontrollert av Claude Code 25.12.2026: nei (Driften kunne aldri ta låsen i en grunn klone, og PR-er stanset uten et ord). Begge er rettet samme dag. Venter på ny kontroll, Jonas og første reelle kjøring. |
 
 **Funnet i FS1 (15.12.2026):** GitHub åpner ingen PR uten en commit («No commits between»), så registreringen er en utkast-PR der første commit er linja under «Øktene som kjører»; og unntaket i en regel kan ikke gis til én bestemt deploy-nøkkel (`DeployKey` uten id i GitHubs API), så det er smalt bare fordi `SLIPP_KEY` er den eneste med skrivetilgang.
 

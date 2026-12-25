@@ -35,21 +35,68 @@ class Selection(unittest.TestCase):
         self.assertEqual(fs.decision(pr(B, body=pr()['body']), [], [no(), no(B)]), 'VENT')
 
     def test_not_ours(self):
-        for p in [pr(draft=True), pr(state='closed'), pr(base={'ref': 'main'}),
-                  pr(body='bygget-av: claude\nfiler: a.py'), pr(body=pr()['body'].replace(A, B)),
-                  pr(body=pr()['body'] + '\nbygget-av: codex'), pr(author_association='NONE'),
-                  pr(body=pr()['body'] + '\nretting: egen økt'),
-                  pr(body=pr()['body'].replace('a.py, b.py', '')),
-                  pr(head=dict(pr()['head'], repo={'full_name': 'another/fork'})),
-                  pr(head=dict(pr()['head'], ref='codex/test')), pr(head=dict(pr()['head'], ref='main')),
+        # Not handed over to us: never a word about them.
+        for p in [pr(state='closed'), pr(base={'ref': 'main'}), pr(body='bygget-av: claude\nfiler: a.py'),
+                  pr(body='bygget-av: claude\nfiler: a.py\nretting: egen økt'),
+                  pr(body=pr()['body'].replace('claude', 'codex')), pr(draft=True, head=dict(pr()['head'], ref='codex/test')),
+                  pr(head=dict(pr()['head'], repo={'full_name': 'another/fork'})), pr(head=dict(pr()['head'], repo=None)),
                   pr(labels=[{'name': 'autofix'}]), pr(labels=[{'name': 'venter-pa-jonas'}])]:
             with self.subTest(p=p):
                 self.assertIsNone(fs.decision(p, [], [no()]))
 
-    def test_other_session(self):
-        self.assertFalse(fs.free(pr(), [pr(), pr(number=14, draft=True, head={'ref': 'claude/new'})]))
-        self.assertFalse(fs.free(pr(), [pr(), pr(number=14, body='filer: c.py')]))
-        self.assertTrue(fs.free(pr(), [pr(), pr(number=14, body='filer: c.py', head={'ref':'claude/other'})]))
+    def test_handed_over_but_not_taken_says_why(self):
+        # Handed over, and Codex said no to the newest commit: never taken, and never silent.
+        head, body = pr()['head'], pr()['body']
+        for p, why in [(pr(draft=True), 'utkast'),
+                       (pr(author_association='NONE'), 'forfatteren'),
+                       (pr(head=dict(head, ref='ccr-abc')), 'grenen'), (pr(head=dict(head, ref='main')), 'grenen'),
+                       (pr(body=body + '\nbygget-av: codex'), None),
+                       (pr(body=body + '\nretting: egen økt'), 'retting:'),
+                       (pr(body=body.replace('a.py, b.py', '')), 'filer:'),
+                       (pr(body=body.replace('a.py, b.py', '(ny)')), 'filer:'),
+                       (pr(body=body.replace('bygget-av: claude\n', '')), 'bygget-av:'),
+                       (pr(body=body.replace(A, 'abc')), 'retting:'),
+                       (pr(body=body.replace(A, B)), 'eldre commit')]:
+            with self.subTest(p=p):
+                got = fs.decision(p, [], [no()])
+                if why is None:
+                    self.assertIsNone(got)
+                else:
+                    self.assertTrue(got.startswith('STÅR '), got)
+                    self.assertIn(why, got)
+                # Without a no for the newest commit there is nothing to say.
+                self.assertIsNone(fs.decision(p, [], []))
+                self.assertIsNone(fs.decision(p, [], [no(B)]))
+        self.assertEqual(fs.decision(pr(), [], [no()], held='#14 har a.py'), 'STÅR #14 har a.py')
+        # The second no waits for Jonas whoever holds the files.
+        self.assertEqual(fs.decision(pr(), [], [no()], used=True, held='#14 har a.py'), 'VENT')
+
+    def test_the_oldest_keeps_the_file(self):
+        def at(day, **kw):
+            return pr(created_at='2026-12-%02dT10:00:00Z' % day, **kw)
+        mine, other = at(20), {'head': {'ref': 'codex/other', 'sha': B}}
+        self.assertEqual(fs.blocker(mine, [mine]), '')
+        for draft in (False, True):
+            older = at(19, number=14, draft=draft, body='filer: b.py, c.py', **other)
+            self.assertIn('#14', fs.blocker(mine, [mine, older]))
+            self.assertIn('b.py', fs.blocker(mine, [mine, older]))
+            self.assertEqual(fs.blocker(mine, [mine, at(21, number=14, draft=draft, body='filer: b.py, c.py', **other)]), '')
+        self.assertEqual(fs.blocker(mine, [mine, at(19, number=14, body='filer: c.py', **other)]), '')
+        # Another session on the same branch stops it, also a younger one.
+        self.assertIn('#14', fs.blocker(mine, [mine, at(21, number=14, body='filer: c.py')]))
+        # The routine's own fix that waits for Jonas holds the files it really touches, also a younger one.
+        fix = at(21, number=14, body='**Risiko:** middels', files=['b.py'], head={'ref': 'fiks/x', 'sha': B})
+        with patch.object(fs.prlaas, 'klasse', lambda p: 'middels' if p['number'] == 14 else None), \
+                patch.object(fs, 'now', lambda: fs.datetime.datetime(2026, 12, 21, 12, tzinfo=fs.datetime.timezone.utc)):
+            self.assertIn('#14', fs.blocker(mine, [mine, fix]))
+            self.assertEqual(fs.blocker(mine, [mine, dict(fix, files=['c.py'])]), '')
+
+    def test_words_are_not_files(self):
+        mine = pr(body=pr()['body'].replace('a.py, b.py', 'a.py (ny), b.py og tools/c.py'))
+        other = pr(number=11, body='filer: q.py (ny) og r.py', head={'ref': 'claude/other'})
+        self.assertEqual(fs.blocker(mine, [mine, other]), '')
+        self.assertEqual(fs.files(mine), ['a.py', 'b.py', 'tools/c.py'])
+        self.assertIn('#11', fs.blocker(mine, [mine, dict(other, body='filer: q.py (ny), tools/c.py')]))
 
 
 class Lock(unittest.TestCase):
@@ -166,6 +213,78 @@ class Lock(unittest.TestCase):
             label.assert_not_called()
             fs.listing(True)
             label.assert_called_once_with(12, add=['venter-pa-jonas'])
+
+
+    @patch('builtins.print')
+    def test_list_says_why_a_handed_over_pr_stands(self, output):
+        def replies(path):
+            return [no(B)] if path.endswith('/reviews') else []
+        # The base branch was merged in after the handoff, so the line names an older commit; and a draft alone in the list.
+        for current, why in [(pr(B, body=pr()['body']), 'eldre commit'), (pr(B, draft=True), 'utkast')]:
+            output.reset_mock()
+            with self.subTest(why=why), patch.object(fs, 'ROOT', self.cwd), patch.object(fs, 'pages', replies), \
+                    patch.object(fs, 'reservations', return_value=[current]), \
+                    patch.object(fs, 'gh', return_value=current), patch.object(fs.kryss, 'label') as label:
+                fs.listing(True)
+                output.assert_called_once()
+                self.assertEqual(output.call_args.args[:3], ('STÅR', 12, B))
+                self.assertIn(why, output.call_args.args[3])
+                label.assert_not_called()
+
+    def git(self, *args):
+        return subprocess.check_output(['git', *map(str, args)], stderr=subprocess.PIPE, text=True).strip()
+
+    def commits(self, branch, n):
+        me = ['-C', self.cwd, '-c', 'user.name=test', '-c', 'user.email=test@example.org']
+        for i in range(n):
+            self.git(*me, 'commit', '--allow-empty', '-m', 'c%d' % i)
+        self.git('-C', self.cwd, 'push', 'origin', 'HEAD:refs/heads/' + branch)
+
+    def test_shallow_clone_takes_the_lock(self):
+        # klynge.py --belonn fetches main with --depth=200 before 6c: the clone is shallow, the lock's own log is whole.
+        self.commits('main', 5)
+        clone = self.cwd.parent / 'driften'
+        self.git('clone', 'file://' + self.remote, clone)
+        self.git('-C', clone, 'fetch', '--depth=2', 'origin', '+main:refs/remotes/origin/main')
+        self.assertEqual(self.git('-C', clone, 'rev-parse', '--is-shallow-repository'), 'true')
+        token = fs.claim(clone, 12, A)
+        self.assertTrue(token)
+        self.assertTrue(fs.release(clone, 12, A, token))
+        self.assertFalse(fs.claim(clone, 12, B))
+
+    def test_cut_lock_log_is_fetched_before_it_is_trusted(self):
+        # The one attempt on #12 lies deeper than the clone reaches: it must still count, and so must the day's agents.
+        token = fs.claim(self.cwd, 12, A)
+        self.assertTrue(fs.release(self.cwd, 12, A, token))
+        for i in range(4):
+            self.assertTrue(laas.take(self.cwd, 'origin', 'test', 'r%d' % i)[0])
+            self.assertTrue(laas.give(self.cwd, 'origin'))
+        def shallow(name):
+            clone = self.cwd.parent / name
+            self.git('clone', '--depth=2', '--no-single-branch', 'file://' + self.remote, clone)
+            tip = laas.head(clone, 'origin')[0]
+            self.assertEqual(self.git('-C', clone, 'rev-list', '--count', tip), '2')
+            return clone
+        self.assertFalse(fs.claim(shallow('used'), 12, B))
+        with patch.object(fs, 'OPUS_TAK', 1):
+            self.assertFalse(fs.claim(shallow('full'), 13, A))
+        self.assertTrue(fs.claim(shallow('free'), 13, A))
+
+    def test_cut_lock_log_that_cannot_be_fetched_stops(self):
+        for i in range(3):
+            self.assertTrue(laas.take(self.cwd, 'origin', 'test', 'r%d' % i)[0])
+            self.assertTrue(laas.give(self.cwd, 'origin'))
+        clone = self.cwd.parent / 'cut'
+        self.git('clone', '--depth=2', '--no-single-branch', 'file://' + self.remote, clone)
+        real = laas.git
+        def offline(cwd, *args, **kw):
+            if any(str(a).startswith('--deepen') for a in args):
+                return subprocess.CompletedProcess(args, 1, '', 'offline')
+            return real(cwd, *args, **kw)
+        with patch.object(laas, 'git', offline), self.assertRaisesRegex(RuntimeError, 'historikk'):
+            fs.claim(clone, 12, A)
+        self.assertFalse(laas.busy(laas.head(self.cwd, 'origin')))
+
 
 if __name__ == '__main__':
     unittest.main()

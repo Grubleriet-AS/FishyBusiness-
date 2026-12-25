@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """FS8. Run this coordinator from the trusted working branch, never from the PR.
---liste is read-only. --ta claims one repair. --push publishes a tested child of
+--liste is read-only: RETT is ours to take, VENT waits for Jonas, STÅR says why a
+handed-over PR with a no is not taken. --ta claims one repair. --push publishes a tested child of
 the reviewed commit. Always --gi with the winning token, including on failure.
 """
 import argparse
@@ -24,36 +25,73 @@ API = 'repos/' + REPO
 HANDOFF = re.compile(r'^retting: driften ([0-9a-f]{40})[ \t]*$', re.M)
 
 
-def eligible(p):
-    head = p.get('head') or {}
+HANDED = re.compile(r'^[ \t]*retting:.*\bdriften\b', re.M | re.I)
+LOCK_LOG = ('kjører ', 'ledig ')
+
+
+def now():
+    return datetime.datetime.now(datetime.timezone.utc)
+
+
+def files(p):
+    """The files on the `filer:` line. A word such as «(ny)» or «og» is not a file, and two PRs that both write it do not collide."""
+    return [f for f in prlaas.planlagt(p.get('body')) if '/' in f or '.' in f.strip('.')]
+
+
+def handed(p):
+    """A PR from this repository that somebody handed over to Driften, whether or not the handoff can be used."""
+    return (p.get('state') == 'open' and (p.get('base') or {}).get('ref') == WORK
+            and ((p.get('head') or {}).get('repo') or {}).get('full_name') == REPO
+            and bool(HANDED.search(p.get('body') or ''))
+            and not kryss.codex_pr(dict(p, draft=False))
+            and not {l['name'] for l in p['labels']} & {'autofix', kryss.WAIT_LABEL})
+
+
+def refused(p):
+    """Why the handoff on p cannot be used (fixed text, nothing from the PR), or '' when it can."""
+    head = p['head']
     body = (p.get('body') or '').replace('\r\n', '\n')
+    if p.get('draft') is not False:
+        return 'PR-en er et utkast'
+    if p.get('author_association') not in ('OWNER', 'MEMBER', 'COLLABORATOR'):
+        return 'forfatteren er ikke medlem av repoet'
+    if not (head.get('ref') or '').startswith('claude/'):
+        return 'grenen heter ikke claude/…'
     # Reject ambiguous or empty lines before the shared reservation parser
     # can consume the next line as a file name.
     for key in ('bygget-av', 'retting', 'filer'):
         values = re.findall(r'^[ \t]*' + key + r':(.*)$', body, re.M | re.I)
         if len(values) != 1 or not values[0].strip():
-            return False
-    return (prlaas.registrert(p) and p.get('draft') is False
-            and p.get('author_association') in ('OWNER', 'MEMBER', 'COLLABORATOR')
-            and (head.get('repo') or {}).get('full_name') == REPO
-            and (head.get('ref') or '').startswith('claude/')
-            and re.fullmatch('[0-9a-f]{40}', head.get('sha') or '')
-            and 'bygget-av: claude' in body.splitlines()
-            and not kryss.codex_pr(p) and len(HANDOFF.findall(body)) == 1
-            and not {l['name'] for l in p['labels']} & {'autofix', kryss.WAIT_LABEL})
+            return f'linja «{key}:» i beskrivelsen mangler, er tom eller står flere ganger'
+    if 'bygget-av: claude' not in body.splitlines():
+        return 'linja «bygget-av: claude» i beskrivelsen er skrevet på en annen måte'
+    if not files(p):
+        return 'linja «filer:» i beskrivelsen har ingen filnavn'
+    if len(HANDOFF.findall(body)) != 1 or not re.fullmatch('[0-9a-f]{40}', head.get('sha') or ''):
+        return 'linja «retting: driften …» i beskrivelsen har ikke hele commit-id-en'
+    return ''
 
 
-def decision(p, comments, reviews, used=False):
-    if not eligible(p):
+def eligible(p):
+    return handed(p) and not refused(p)
+
+
+def decision(p, comments, reviews, used=False, held=''):
+    """RETT, VENT or «STÅR <why>» for a handed-over PR with a no for its newest commit, else None.
+    held: why another open PR stops it (blocker())."""
+    if not handed(p):
         return None
-    sha = p['head']['sha']
+    sha = p['head'].get('sha') or ''
     if codexdom.dom(comments, reviews, sha)[0] != codexdom.NEI:
         return None
+    why = refused(p)
+    if why:
+        return 'STÅR ' + why
     if used or codexdom.runde_av(reviews, sha) >= 2:
         return 'VENT'
-    if HANDOFF.findall(p['body'].replace('\r\n', '\n')) == [sha]:
-        return 'RETT'
-    return None
+    if HANDOFF.findall(p['body'].replace('\r\n', '\n')) != [sha]:
+        return 'STÅR overleveringen gjelder en eldre commit enn den siste'
+    return 'STÅR ' + held if held else 'RETT'
 
 
 def pages(path):
@@ -66,12 +104,24 @@ def pages(path):
     raise RuntimeError('Ufullstendig svar fra GitHub')
 
 
-def free(p, prs):
+def blocker(p, prs):
+    """Why another open PR stops the repair of p, or ''. The oldest registration keeps a file (prlaas.konflikter), so a younger one
+    or a draft that wants the same file does not stop an older PR."""
     others = [q for q in prs if q['number'] != p['number']]
-    if any(q['head']['ref'] == p['head']['ref'] for q in others):
-        return False
-    lock = prlaas.decide(others, datetime.datetime.now(datetime.timezone.utc))
-    return not set(prlaas.planlagt(p['body'])).intersection(lock['filer'])
+    mine = set(files(p))
+    for q in others:
+        if q['head']['ref'] == p['head']['ref']:
+            return 'PR #%d bruker samme gren' % q['number']
+    # Driften's own fixes that wait for Jonas hold the files they really touch.
+    for q in prlaas.decide(others, now())['blokkert_av']:
+        common = mine.intersection(q.get('files') or [])
+        if common:
+            return 'PR #%d venter på Jonas med samme fil (%s)' % (q['number'], min(common))
+    named = [dict(q, body='filer: ' + ', '.join(files(q))) for q in others + [p] if files(q)]
+    for hit in prlaas.konflikter(named):
+        if hit['pr'] == p['number']:
+            return 'PR #%d er eldre og har samme fil (%s)' % (hit['mot'], hit['filer'][0])
+    return ''
 
 
 def reservations():
@@ -83,13 +133,30 @@ def reservations():
 
 
 def check(p, prs, parent=None):
-    if not eligible(p) or not free(p, prs):
+    if not handed(p):
         return None
     n = p['number']
     # The app may overwrite its earlier summary. The lock still records our
     # one attempt. While publishing, the caller already owns that attempt.
     used = parent is not None and attempted(ROOT, parent, n)
-    return decision(p, list(pages(f'issues/{n}/comments')), list(pages(f'pulls/{n}/reviews')), used)
+    held = '' if refused(p) else blocker(p, prs)
+    return decision(p, list(pages(f'issues/{n}/comments')), list(pages(f'pulls/{n}/reviews')), used, held)
+
+
+def lock_head(cwd):
+    """laas.head() with the lock's own log whole, down to the commit it was started from. How shallow the clone is elsewhere does not
+    matter: a cloud session is cloned shallow, and klynge.py fetches main with --depth=200 before this runs. A log that is cut would
+    hide an attempt already spent, so it is fetched deeper, and RuntimeError when it stays cut."""
+    h = laas.head(cwd, 'origin')
+    if not h:
+        return None
+    for _ in range(20):
+        oldest = laas.git(cwd, 'log', '--first-parent', '--format=%s', h[0], check=True).stdout.strip().split('\n')[-1]
+        if not oldest.startswith(LOCK_LOG):
+            return h
+        if laas.git(cwd, 'fetch', '-q', '--deepen=1000', 'origin', 'refs/heads/' + laas.BRANCH).returncode:
+            break
+    raise RuntimeError('Mangler full historikk for låsen')
 
 
 def attempted(cwd, parent, n):
@@ -101,11 +168,9 @@ def attempted(cwd, parent, n):
 def claim(cwd, n, sha):
     # Use the same parent for the history check and the fast-forward push.
     # Different nonces prevent identical commits by simultaneous clones.
-    h = laas.head(cwd, 'origin')
+    h = lock_head(cwd)
     if not h or laas.busy(h) or attempted(cwd, h[0], n):
         return None
-    if laas.git(cwd, 'rev-parse', '--is-shallow-repository', check=True).stdout.strip() != 'false':
-        raise RuntimeError('Mangler full historikk for låsen')
     if laas.takes(cwd, 'origin', snapshot=h[0]) >= OPUS_TAK:
         return None
     token = secrets.token_hex(16)
@@ -159,9 +224,9 @@ def publish(cwd, n, sha, token, child):
 
 def listing(mark):
     prs = reservations()
-    if not any(map(eligible, prs)):
+    if not any(map(handed, prs)):
         return
-    h = laas.head(ROOT, 'origin')
+    h = lock_head(ROOT)
     if not h or laas.busy(h):
         print('STOPP: låsen er opptatt eller utilgjengelig')
         return
@@ -174,7 +239,8 @@ def listing(mark):
             current = gh(f'{API}/pulls/{n}')
             if current['head']['sha'] == sha and check(current, prs, h[0]) == 'VENT':
                 kryss.label(n, add=[kryss.WAIT_LABEL])
-        print(action, n, sha)
+        word, _, why = action.partition(' ')
+        print(word, n, sha, *[why] * bool(why))
 
 
 def main():
