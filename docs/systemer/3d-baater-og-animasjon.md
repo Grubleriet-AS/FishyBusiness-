@@ -116,7 +116,7 @@
   `pic-ringnot38`. Typen `ringnot38` i `VESSELS` er låst (`lock`), plassen i stigen er ikke avgjort (B1 = C).
   Kjøring: `python3 tools/boats/ringnot38.py fast export` (med `dry` for bare `tools/boats/out`). Tester: `vessel3d`, `vesseltest`,
   `brotest`, `lanterntest`.
-  - **Bygget på nytt 24.12.2026** på de felles delene (`docs/skipsmodeller/havflaaten-grunnlag.md`): linjene, målene, fargene og siluetten er pilotbåtens; nytt er dekket og utstyret (notvinsj, snurpegalge, notkanal, silekasse, fiskepumpe). 151 068 trekanter nær (29 357 midt, 3 449 fjern).
+  - **Bygget på nytt 24.12.2026** på de felles delene (`docs/skipsmodeller/havflaaten-grunnlag.md`): linjene, målene, fargene og siluetten er pilotbåtens; nytt er dekket og utstyret (notvinsj, snurpegalge, notkanal, silekasse, fiskepumpe). 149 990 trekanter nær (29 357 midt, 3 449 fjern).
 - **Ringnot- og pelagisk tråleren (`pelagisk`, fra 06.10.2026):** `tools/boats/not75.py` bygger en snurper og pelagisk tråler på rundt 75 m, etter profiltegningene av en dansk snurper som Jonas viste («Denne kan både bruke ringnot og trål»). Tegningene er ikke i repoet.
   - **Bygget på nytt 24.12.2026** på de felles delene (`docs/skipsmodeller/havflaaten-grunnlag.md`): hovedmålene og animasjonene under står, dekket er erstattet: pelagisk trål til babord (to nettromler, vinsjer, dører i galgene) og ringnot til styrbord (snurpevinsjer, notkran, nedsenket notbinge), hver med sin halvdel av hekkporten. 223 086 trekanter nær (39 954 midt, 4 289 fjern).
   - **Målene:** tegningen har bare spantskala (0–120) og ingen tall. Med vanlig spantavstand på 0,60 m blir den 75,5 m over alt, som spillets 75 m, så spillets tall (75 × 15,5 × 7,5 m) står. Bredden står ikke på tegningen.

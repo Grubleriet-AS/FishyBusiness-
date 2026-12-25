@@ -21,7 +21,7 @@ er uendret, så fart, last, kaiplass og pris er som før.
 | `autoliner` | `al45.py` | 151 412 | 28 556 | 2 629 | 25 129 |
 | `bunntral` | `tral60.py` | 178 499 | 33 212 | 3 437 | 23 694 |
 | `pelagisk` | `not75.py` | 223 086 | 39 954 | 4 289 | 38 648 |
-| `ringnot38` | `ringnot38.py` | 151 068 | 29 357 | 3 449 | 119 588 |
+| `ringnot38` | `ringnot38.py` | 149 990 | 29 357 | 3 449 | 119 588 |
 
 Tallene er lest i de eksporterte filene, med glasset regnet med i nærmodellen. Modellfilene er 1,9–2,9 MB hver pakket (før 0,3–1,9).
 De hentes først når en av båtene trengs: egen båt, en i nærheten eller verftet (`npc:false` i `SPEC3D`, `askOnly` i `ui/11-boot.js`).

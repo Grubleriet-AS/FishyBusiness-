@@ -615,8 +615,9 @@ def mast_cables(A, x0, z0, x1, z1, y=0.16, n=3):
 
 
 # ---------- rails, stairs, ladders ----------
-def rail(A, pts, h=1.05, m='white', every=1.5, bars=3, r=0.024, closed=False):
-    """a pipe rail along the points: posts, the hand rail with rounded corners and the bars under it"""
+def rail(A, pts, h=1.05, m='white', every=1.5, bars=3, r=0.024, closed=False, foot=True):
+    """a pipe rail along the points: posts, the hand rail with rounded corners and the bars under it (foot: a flange under each post;
+    off where they stand on a rounded bulwark cap, or its edge comes out through the cap)"""
     if not mid(): return
     m = C[m] if isinstance(m, str) else m; P = [V(p) for p in pts] + ([V(pts[0])] if closed else [])
     if not fine(): every *= 1.8; bars = min(bars, 2)
@@ -628,7 +629,8 @@ def rail(A, pts, h=1.05, m='white', every=1.5, bars=3, r=0.024, closed=False):
             q = a.lerp(b, k / n)
             if any((q - d).length < 0.3 for d in done): continue
             done.append(q); acyl(A, q, q + V((0, 0, h)), r, lambda z: m, seg=6 if fine() else 4, cap=False)
-            if fine() and h > 0.5: acyl(A, q - V((0, 0, 0.004)), q + V((0, 0, 0.014)), r * 2.1, lambda z: m, seg=8); acyl(A, q + V((0, 0, 0.014)), q + V((0, 0, 0.05)), r * 1.35, lambda z: m, seg=8, cap=False)
+            if fine() and h > 0.5 and foot: acyl(A, q - V((0, 0, 0.004)), q + V((0, 0, 0.014)), r * 2.1, lambda z: m, seg=8)
+            if fine() and h > 0.5: acyl(A, q + V((0, 0, 0.014)), q + V((0, 0, 0.05)), r * 1.35, lambda z: m, seg=8, cap=False)
 
 def stair(A, p0, p1, w=0.75, m='white', tread='galv', rails=True):
     """an inclined ladder from its foot p0 (the middle of its breadth) up to p1: two stringers, the treads, a hand rail on each side"""

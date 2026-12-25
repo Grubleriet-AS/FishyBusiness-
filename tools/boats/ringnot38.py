@@ -161,8 +161,8 @@ def decks():
     prism(A, [(3.70, 2.90), (XB, 2.90), (XB, yi(XB, 9.0)), (3.70, yi(3.7, 9.0))], lambda x, y: z_sh(x), 9.86, w)
     # the rails: along the top of the side, along the working deck's low bulwark (open where the net is hauled), the edges of the upper deck
     P = lambda a, b, sg, d=1.4: [(x, sg * max(0.03, hb(x, top(x, sg)) - 0.05), top(x, sg) + 0.02) for x in frange(a, b, d)]
-    rail(A, P(8.0, 27.0, 1), h=1.0, every=1.4); rail(A, P(27.0, 38.2, 1) + [(38.45, 0.0, top(38.4) + 0.02)] + P(27.1, 38.2, -1)[::-1], h=0.62, bars=2, every=1.3)
-    rail(A, P(8.0, 20.9, -1, 1.3), h=0.78, m='brim', bars=2, every=1.3); rail(A, P(24.3, 25.6, -1, 1.3), h=0.78, m='brim', bars=2, every=1.3); rail(A, [(XB + 0.05, 2.55, z_dk(XB)), (XB + 0.05, 2.25, z_dk(XB))]); rail(A, [(XB + 0.05, 1.55, z_dk(XB)), (XB + 0.05, -0.05, z_dk(XB))]); rail(A, [(XB + 0.05, -0.75, z_dk(XB)), (XB + 0.05, -HY + 0.05, z_dk(XB)), (HX - 0.05, -HY + 0.05, z_dk(HX))], every=1.3)
+    rail(A, P(8.0, 27.0, 1), h=1.0, every=1.4, foot=False); rail(A, P(27.0, 38.2, 1) + [(38.45, 0.0, top(38.4) + 0.02)] + P(27.1, 38.2, -1)[::-1], h=0.62, bars=2, every=1.3, foot=False)
+    rail(A, P(8.0, 20.9, -1, 1.3), h=0.78, m='brim', bars=2, every=1.3, foot=False); rail(A, P(24.3, 25.6, -1, 1.3), h=0.78, m='brim', bars=2, every=1.3, foot=False); rail(A, [(XB + 0.05, 2.55, z_dk(XB)), (XB + 0.05, 2.25, z_dk(XB))]); rail(A, [(XB + 0.05, 1.55, z_dk(XB)), (XB + 0.05, -0.05, z_dk(XB))]); rail(A, [(XB + 0.05, -0.75, z_dk(XB)), (XB + 0.05, -HY + 0.05, z_dk(XB)), (HX - 0.05, -HY + 0.05, z_dk(HX))], every=1.3)
     rail(A, [(HX1 + 0.10, YC + 0.05, z_dk(HX1)), (FC - 0.02, YC + 0.05, z_dk(FC))], every=1.3); rail(A, [(FC + 0.05, -1.46, z_dk(FC)), (FC + 0.05, -yi(FC, 8.6) + 0.12, z_dk(FC))], every=1.1)
     stair(A, (24.25, -1.05, z_sh(24.25)), (FC, -1.05, z_dk(FC)), w=0.74)
     o = A.done(32); g = G.done(30); return [deck_wear(o, [(22.5, -3.6, 2.2), (24.6, -2.4, 1.8), (3.0, -1.5, 2.4), (22.0, 1.2, 2.0)]) if fine() else o] + ([g] if g else [])
