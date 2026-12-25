@@ -32,7 +32,7 @@ from _env import boot, OUT
 import asyncio, json, os, subprocess, sys, time
 from playwright.async_api import async_playwright
 
-BOATS = ['trebat', 'skiff', 'snekke', 'plastsjark', 'sjark', 'hurtigsjark', 'sjarkny', 'breisjark', 'kyst15', 'kyst21']
+BOATS = ['trebat', 'skiff', 'snekke', 'plastsjark', 'sjark', 'hurtigsjark', 'teinekat', 'juksebat', 'garnsjark', 'sjarkny', 'breisjark', 'snurrevad11', 'kyst15', 'snurrevad15', 'kyst21']
 FISHERIES = ['juksa', 'line', 'garn', 'teiner']
 FORMATS = {'liggende': (640, 360), 'staaende': (360, 640)}
 # the ground she is set on at sea (GROUNDS' index; OB13 11.11.2026). Every ground of the Senja pack lies inside the baseline, where kyst21
@@ -265,6 +265,7 @@ async def record(o, fmt, outdir):
         pg.on('pageerror', lambda e: errs.append(str(e)))
         await boot(pg)
         await pg.wait_for_function("G3.isActive()", timeout=90000); await pg.wait_for_timeout(2000)
+        await pg.evaluate("t => glbWant(t)", o['boat'])   # (her own model in: the pictures were of the kit's places under the real hull, steg 272)
         rigs = await pg.evaluate("(t) => VESSELS[t].rigs", o['boat'])
         L = await pg.evaluate("(t) => VESSELS[t].len", o['boat'])
         for fish, op in clips_for(o, rigs):

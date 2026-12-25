@@ -1,8 +1,15 @@
 {
   "admin-github": {
-    "commit": "ae6b1bf0",
-    "hash": "603ef6272f95d9fd03386c82948b7a58",
-    "ute": "2026-12-09T20:03Z"
+    "commit": "8127e4d6",
+    "hash": "1a483f8bbf1f88dcd8b6271066549e44",
+    "ute": "2026-12-23T08:19Z",
+    "versjon": 3
+  },
+  "discord-agent": {
+    "commit": "8127e4d6",
+    "hash": "853803760b7951acf5898ea2078e38fb",
+    "ute": "2026-12-23T08:18Z",
+    "versjon": 2
   },
   "feedback-agent": {
     "commit": "3a807eff",
@@ -16,10 +23,10 @@
     "versjon": 8
   },
   "shop-checkout": {
-    "commit": "2bae817d",
-    "hash": "789664aaaa65a7e9ce603e3b1d41b71e",
-    "ute": "2026-12-15T14:27:38Z",
-    "versjon": 35
+    "commit": "490e8793",
+    "hash": "33b304d63727366ebe95a6b4db8e3f56",
+    "ute": "2026-12-22T09:30Z",
+    "versjon": 36
   },
   "stripe-webhook": {
     "commit": "8c7c6eec",

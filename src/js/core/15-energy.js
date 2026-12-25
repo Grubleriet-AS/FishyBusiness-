@@ -202,7 +202,8 @@ function fallAsleep(v, doze){
     const on = crewAboard(), b = S.boat, lag = !on.length && typeof lagOf === 'function' && lagOf(); S.sleep.alone = !on.length && !lag;
     if (S.equip && S.equip.brovakt && b.status !== 'port') S.sleep.alarmAt = S.t + BNWAS.after;
     if (doze) log('Du duppet av.', 'You dozed off.');
-    if (S.sleep.alone){ b.v = 0; log('Du sovnet av utmattelse. Båten ligger og driver.', 'You fell asleep from exhaustion. The boat is drifting.'); }
+    if (S.sleep.alone){ b.v = 0;
+      if (typeof plan2TakesIn === 'function' && plan2TakesIn()) log('Du sovnet av utmattelse. Driftsplanen tar båten inn.', 'You fell asleep from exhaustion. The plan takes the boat in.'); else log('Du sovnet av utmattelse. Båten ligger og driver.', 'You fell asleep from exhaustion. The boat is drifting.'); }
     else if (lag) log('Du sovnet av utmattelse. Vakta på broa tar over, og lagene arbeider videre.', 'You fell asleep from exhaustion. The watch on the bridge takes over, and the teams work on.');
     else { const sk = on.slice().sort((a, c) => c.attr.sjo - a.attr.sjo)[0]; log('Du sovnet av utmattelse. ' + sk.name.split(' ')[0] + ' tar roret.', 'You fell asleep from exhaustion. ' + sk.name.split(' ')[0] + ' takes the helm.'); }
   });

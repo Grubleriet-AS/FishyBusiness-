@@ -46,8 +46,8 @@ function hopCard(h, q){
   let btn;
   if (hopAdm()){ h += '<p class="hop-test">' + hopL('Admin: hoppet er gratis med testbryteren.', 'Admin: the hop is free with the test switch.') + '</p>'; btn = hopL('Hopp', 'Hop'); }
   else btn = shopLabel(q.kr);
-  h += '<div class="btns"><button class="btn" data-close>' + hopL('Avbryt', 'Cancel') + '</button><button class="btn primary" id="hopGo">' + btn + '</button></div>' + (hopAdm() ? '' : shopFine());
-  modal(h);
+  h += '<div class="btns"><button class="btn" data-close>' + hopL('Avbryt', 'Cancel') + '</button><button class="btn primary" id="hopGo">' + btn + '</button></div>' + (hopAdm() ? '' : shopFine() + startHopp());   // (startHopp: one line about the starter pack, steg 270, ui/10ia-romjul.js)
+  modal(h); startHoppBind();
   $('hopGo').onclick = hopAdm() ? () => hopPress() : () => {
     // (live: the hold is kept for the payment, the price and the stop go with the purchase and the page goes to Stripe; test: given at
     // once, as the other wares)
@@ -146,6 +146,6 @@ $('hopBtn').onclick = hopOpen;
 // (Black Week, 27.11.2026, docs/planer/svart-fredag.md: a gold dot on the button while the pack is sold and the shop is open, till
 // Kaiboden has been opened from here once in this visit; nothing is kept in the save, and it goes by itself at the pack's end)
 if ($('kbBtn')){ const kb = $('kbBtn'); let seen = false;
-  const dot = () => kb.classList.toggle('kb-ny', !seen && packOn(PACKS.blackweek, worldNow()) && shopMode() !== 'off');
+  const dot = () => kb.classList.toggle('kb-ny', (!seen && packOn(PACKS.blackweek, worldNow()) && shopMode() !== 'off') || !!julVenter());   // (and till today's hatch of the calendar is opened, steg 270)
   kb.onclick = () => { seen = true; dot(); if (typeof cloudEv === 'function') cloudEv('shop_view', {pg:'kb3d'}); PHONE.open('kaiboden'); };
   dot(); setInterval(dot, 20000); }

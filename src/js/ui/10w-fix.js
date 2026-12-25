@@ -63,16 +63,28 @@ function strikeShow(text, tries, head){
 // Asked with the corrections (start and every ten minutes) and when a save is refused (cloudSaveSoon, 400); a database without the
 // migration answers 404, and nothing follows
 const BAN = {at:0, shown:false};
-async function banCheck(now){
+async function banCheck(now, startup = false){
   if (typeof CLOUD === 'undefined' || !CLOUD.on || !CLOUD.user) return;   // (a guest's save is read too, and can be closed)
   if (!now && Date.now() - BAN.at < 9 * 60000) return;
   BAN.at = Date.now();
-  let r; try { r = await cloudRpc('ban_state', {}); } catch (e){ return; }
-  CLOUD.banned = !!(r && r.banned);
+  let r; try { r = await cloudRpc('ban_state', {}); } catch (e){ if (startup) throw e; return; }
+  if (!r || r.ok !== true || typeof r.banned !== 'boolean') return;
+  CLOUD.banned = r.banned;
+  BAN.notice = r.banned ? r : null;
   if (!CLOUD.banned) return;
   cloudStatus('banned');
-  if (BAN.shown || typeof modal !== 'function') return;
-  const m = $('modal'); if (!m || !m.hidden) { BAN.at = 0; return; }   // (another dialog is up: asked again at the next round)
+  // (Codex 19.12.2026: the strip promised the account for up to 5 s after the closure, until the next failed save drew it again)
+  if (typeof syncBanner === 'function') syncBanner();
+  if (!startup) banShow();   // on a refused claim cloudStart shows it after bootGame
+}
+function banShow(){
+  const r = BAN.notice;
+  if (!r || BAN.shown || typeof modal !== 'function') return;
+  const m = $('modal');
+  if (!m || !m.hidden || (typeof booting === 'function' && booting())){
+    if (!BAN.timer) BAN.timer = setTimeout(() => { BAN.timer = null; banShow(); }, 500);
+    return;
+  }
   BAN.shown = true;
   const at = r.at ? new Date(r.at).toLocaleDateString(cloudL('nb-NO', 'en-GB')) : '', mx = Number(r.max) > 0 ? Number(r.max) : 0;
   const after = mx ? cloudL(' etter ' + (mx === 1 ? 'én advarsel' : mx + ' advarsler'), ' after ' + (mx === 1 ? 'one warning' : mx + ' warnings')) : '';

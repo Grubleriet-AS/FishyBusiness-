@@ -141,7 +141,7 @@ window.DSB_AUTHKIT = {createClient: async () => ({getUser: () => null, getAccess
         calls.append((fn, body))
         if fn == 'signup': return await route.fulfill(status=200, content_type='application/json', body=json.dumps({'access_token': 'gtok', 'refresh_token': 'grt', 'expires_in': 3600, 'user': {'id': 'g-1'}}))
         if fn == 'shop-checkout': return await route.fulfill(status=200, content_type='application/json', body=json.dumps({'ready': True}))
-        r = {'tm_hello': {'consent': None, 'owned': []}, 'save_put2': {'ok': True, 'saved_at': '2026-10-06T10:00:00Z'}}.get(fn, 404 if fn in ('save_put3', 'save_head') else '')
+        r = {'tm_hello': {'consent': None, 'owned': []}, 'save_put2': {'ok': True, 'saved_at': '2026-10-06T10:00:00Z'}}.get(fn, 404 if fn in ('save_put3', 'save_head', 'save_claim') else '')
         if r == 404: return await route.fulfill(status=404, content_type='application/json', body='{"code":"PGRST202"}')
         await route.fulfill(status=200, content_type='application/json', body=r if isinstance(r, str) else json.dumps(r))
     await pg.route(sb + '/**', cloud)

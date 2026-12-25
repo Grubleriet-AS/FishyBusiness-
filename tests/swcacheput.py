@@ -1,17 +1,15 @@
 """The service worker's page cache on a connection that breaks mid-answer (klynge:81601e68, 09.12.2026): a file that comes from the net
 first (the page, the manifests, anything not a map pack or a data file) is kept in the cache with Cache.put while the page reads it. When
 the connection broke after the headers, the put failed with a NetworkError nobody caught, and the worker's error trap sent it as an error
-of the game. The cache is best effort: the page has its answer (or its own error), and the next fetch tries again. It builds dist-pwa/
-itself and serves it with a server that, for one path, sends the headers and a few bytes of a longer body and closes. Prints OK or FEIL."""
-import os, socket, subprocess, threading, functools, http.server
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-os.environ['KYST_DIST'] = os.path.join(ROOT, 'dist-pwa')
+of the game. The cache is best effort: the page has its answer (or its own error), and the next fetch tries again. It builds the app
+in a private directory and serves it with a server that, for one path, sends the headers and a few bytes of a longer body and closes. Prints OK or FEIL."""
+import os, socket, threading, functools, http.server
+from _pwa import DIST, build
 os.environ['KYST_LITE'] = '1'     # (no 3D frame is drawn: the test looks only at the worker)
 from _env import GAME, boot
 import asyncio
 from playwright.async_api import async_playwright
 
-DIST = os.path.join(ROOT, 'dist-pwa')
 CUT = '/cut.json'     # the path whose answer breaks off after the headers
 SEEN = []
 
@@ -44,9 +42,7 @@ def check(ok, what, extra=''):
 
 
 async def main():
-    env = dict(os.environ, KYST_PWA='1'); env.pop('KYST_DIST', None)
-    r = subprocess.run(['node', 'build.mjs'], cwd=ROOT, env=env, capture_output=True, text=True)
-    check(r.returncode == 0 and os.path.exists(os.path.join(DIST, 'sw.js')), 'dist-pwa/ bygges med KYST_PWA=1', r.stdout.strip().splitlines()[-1:] or r.stderr[-300:])
+    build(check)
     srv = Srv(('127.0.0.1', 0), functools.partial(H, directory=DIST))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     base = 'http://127.0.0.1:%d/' % srv.server_port

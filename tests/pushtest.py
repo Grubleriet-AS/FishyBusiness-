@@ -35,7 +35,7 @@ async def page(br, calls, key):
         try: body = json.loads(req.post_data or '{}')
         except Exception: body = {}
         calls.append((fn, body))
-        r = {'tm_hello': {'consent': False, 'owned': []}, 'save_get': None}.get(fn, '')
+        r = {'tm_hello': {'consent': False, 'owned': []}, 'save_claim': {'ok': False, 'now': '2026-12-18T10:00:00Z'}, 'save_get': None}.get(fn, '')
         await route.fulfill(status=200, content_type='application/json', body=r if isinstance(r, str) else json.dumps(r))
     await pg.route('https://sb.test/**', handle)
     return ctx, pg, errs

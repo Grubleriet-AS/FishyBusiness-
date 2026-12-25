@@ -1023,7 +1023,7 @@ function avgPrice(sp, H, days){ let s = 0, n = 0; const near = plantsNear(S.boat
 // ---------- quotas north of 62° N: the regulation and the year's figures are in 03d-quota.js ----------
 function doyH(H){ const g = gDate(H); return Math.floor((g - Date.UTC(g.getUTCFullYear(), 0, 1)) / 864e5); }
 function yearH(H){ return gDate(H).getUTCFullYear(); }
-function quotaState(){ const y = yearH(S.t / 60); if (!S.quota || S.quota.y !== y){ if (S.quota) snoFlexNewYear(S.quota, y); S.quota = {y, torsk:0, hyse:0, sei:0, makrell:0, snokrabbe:0, snoTq:0, ffW:-1, ffTot:0, ffCod:0, conf:0, confKr:0, byCod:0}; } if (S.quota.snokrabbe == null) S.quota.snokrabbe = 0; if (S.quota.snoTq == null) S.quota.snoTq = 0; return S.quota; }
+function quotaState(){ const y = yearH(S.t / 60); if (!S.quota || S.quota.y !== y){ if (S.quota){ snoFlexNewYear(S.quota, y); codFlexNewYear(S.quota, y); } S.quota = {y, torsk:0, hyse:0, sei:0, makrell:0, snokrabbe:0, snoTq:0, ffW:-1, ffTot:0, ffCod:0, conf:0, confKr:0, byCod:0}; } if (S.quota.snokrabbe == null) S.quota.snokrabbe = 0; if (S.quota.snoTq == null) S.quota.snoTq = 0; return S.quota; }
 // Vessels for sale with a closed-group right (deltakeradgang), by quota length (hjemmelslengde). The quotas are the year's (licQ in
 // 03d-quota.js): cod as a fixed vessel quota, haddock and saithe as [maximum, guaranteed] kg for the boat's largest length. The price
 // is the boat plus the cod quota at the quota price now (kpkAt in 03d-quota.js, KM5: it lives with the cod price and the quota outlook,
@@ -1401,15 +1401,28 @@ function payDown(x){ let left = x; for (const k of ['loan', 'loanIN']){ const L 
 // with blad B, after about 14 trips), and all loans together stay within 80 % of the fleet with the new boat (plus the top-up).
 // why: null, 'notes' (three landing notes first), 'eq' (too little equity) or 'cap' (the fleet carries no more debt)
 const INN = 0.15;
-function deal(price, ti, inn){
+// pick (18.12.2026, code- on Discord: «Bør rettes opp i at man selv kan bestemme egenandel»): how much of one's own money goes in, 1 all
+// one has but 5 000 kr (as before, the default), 0 the least the bank and the debt cap allow, between them in steps. own is what goes in,
+// ownMin..ownMax the span the buyer may choose in (equal when there is no choice: no loan possible, fewer than three notes, or refused)
+function deal(price, ti, inn, pick){
   const D = debt(), payoff = Math.min(ti, D), tiNet = ti - payoff, cost = price - tiNet, eqNeed = Math.max(0, price * (inn ? 0.2 - INN : 0.2) - tiNet);
   // (eqMin, 01.12.2026, Aron: 578 333 kr against 577 919 kr in equity, refused as «over 80 % of the fleet»: a loan leaves 5 000 kr in
   // the account, so what you must have is the equity plus those 5 000; short of it the loans ran over the top-up and it read as 'cap')
   const eqMin = eqNeed > 0 ? eqNeed + 5000 : 0;
-  const C0 = Math.max(0, S.cash) + bankS().spare, loanNeed = C0 >= cost ? 0 : cost - Math.max(0, C0 - 5000), bankL = Math.min(loanNeed, price * 0.8), inL = loanNeed - bankL;
-  const cap = (S.fleet.reduce((a, v) => a + vesselValue(v), 0) - ti + price) * 0.8 + (inn ? price * INN : 0) - (D - payoff);
-  const why = !loanNeed ? null : S.sales.length < BANK.notes ? 'notes' : C0 + 1 < eqMin ? 'eq' : inL > (inn ? price * INN : 0) + 1 || loanNeed > cap + 1 ? 'cap' : null;
-  return {cost, eqNeed, eqMin, loanNeed, bankL, inL, payoff, tiNet, ok:!why, why, inn:!!inn};   // (inn: whether Kystfondet's top-up was offered; without it inL is only what the bank will not lend, 27.11.2026)
+  const C0 = Math.max(0, S.cash) + bankS().spare, cap = (S.fleet.reduce((a, v) => a + vesselValue(v), 0) - ti + price) * 0.8 + (inn ? price * INN : 0) - (D - payoff);
+  const at = own => { const loanNeed = Math.max(0, cost - own), bankL = Math.min(loanNeed, price * 0.8), inL = loanNeed - bankL;
+    const why = !loanNeed ? null : S.sales.length < BANK.notes ? 'notes' : C0 + 1 < eqMin ? 'eq' : inL > (inn ? price * INN : 0) + 1 || loanNeed > cap + 1 ? 'cap' : null;
+    return {cost, eqNeed, eqMin, loanNeed, bankL, inL, payoff, tiNet, ok:!why, why, inn:!!inn, own, ownMin:own, ownMax:own};   // (inn: whether Kystfondet's top-up was offered; without it inL is only what the bank will not lend, 27.11.2026)
+  };
+  const ownMax = C0 >= cost ? cost : Math.max(0, C0 - 5000), x = at(ownMax);
+  // the least: the equity the bank asks, and enough that all debt stays within the cap; never more than all
+  const ownMin = Math.min(ownMax, Math.max(0, eqNeed, cost - Math.max(0, cap)));
+  if (!x.ok || cost <= 0 || S.sales.length < BANK.notes || ownMax - ownMin < 1000) return x;
+  x.ownMin = ownMin;
+  const p = pick == null ? 1 : Math.min(1, Math.max(0, +pick || 0)); if (p >= 1) return x;
+  const own = p <= 0 ? ownMin : Math.min(ownMax, Math.max(ownMin, Math.round((ownMin + p * (ownMax - ownMin)) / 1000) * 1000)), y = at(own);
+  if (!y.ok) return x;   // (cannot happen with the bounds above; the purchase as before if it does)
+  y.ownMin = ownMin; y.ownMax = ownMax; return y;
 }
 function finance(x, months){ if (x.payoff) payDown(x.payoff); if (x.bankL > 0) takeLoan(x.bankL, months); if (x.inL > 0) takeLoan(x.inL, 120, 'loanIN');
   if (S.cash < x.cost && bankS().spare > 0) bankMove('spare', -(x.cost - S.cash), 'Fra sparekontoen til båtkjøpet', 'From the savings for the vessel');   // the savings are equity
@@ -1533,7 +1546,7 @@ function undoBuyApply(d){
   return r;
 }
 function lenGroup(){ const L = BOAT.len || 5.8; return L < 8 ? 0 : L < 10 ? 1 : 2; }
-function codLimits(H){ if (H == null) H = S.t / 60; if (S.lic){ const c = licQ(S.lic, H).torsk; return {max:c, guar:c}; } const O = yearQuota(yearH(H)).open, g = lenGroup(), A = openAdd(H), base = {max:(O.max[g] + openMaxAdd(H)) * 1000, guar:O.guar[g] * 1000};
+function codLimits(H){ if (H == null) H = S.t / 60; if (S.lic){ const c = licQ(S.lic, H).torsk + codFlex(H); return {max:c, guar:c}; } const O = yearQuota(yearH(H)).open, g = lenGroup(), A = openAdd(H), base = {max:(O.max[g] + openMaxAdd(H)) * 1000, guar:O.guar[g] * 1000};
   // the open group: § 21's quota for the vessel's length, and on top of it the coastal-fishing scheme and the age addition (J-161-2026 §§ 22 and 23; 03d-quota.js openAdd)
   return {max:base.max + A.sum, guar:base.guar + A.sum, base, add:A}; }
 // the open group's maximum-quota fishing is stopped when the group quota is estimated fished (the stop and the raises are worked out in

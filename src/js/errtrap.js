@@ -120,6 +120,9 @@
   addEventListener('unhandledrejection', function(e){
     var r = e.reason;
     try { if (r && extOnly(r.stack, '')) return; } catch (x){}
+    // the dark-mode extension Dark Reader (Safari on iOS and the Mac too) rejects its own picture loads with a bare string and no stack
+    // («Unable to load image data:image/svg+xml;base64,…», the logo; klynge:74be896e, 19.12.2026); the game never rejects with it
+    if (typeof r === 'string' && r.indexOf('Unable to load image ') === 0) return;
     put(r && r.message ? (r.name && r.name !== 'Error' ? r.name + ': ' : '') + r.message : String(r), 'promise', r && r.stack, 'promise');
   });
   // something the page's Content-Security-Policy stopped (L1e, 11.11.2026, build.mjs CSP_OF): the policy is made from what a first

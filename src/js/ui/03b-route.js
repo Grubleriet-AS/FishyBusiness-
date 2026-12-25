@@ -2,19 +2,42 @@
 // Waypoints are named for the route as it is sailed: WP0 is where it starts (the harbour or the boat), then WP1, WP2 … The points a
 // harbour adds on the way out and in (w.auto 'out' or 'in') are shown dimmed and marked so.
 const wpName = i => 'WP' + i;
-const legName = i => wpName(i) + '→' + wpName(i + 1);   // the leg that ends at draft index i
+// The bane's own points (Autonav 2.0, w.bane) are the shape of her way, up to a few metres apart by the quay, not places the player set:
+// they have no card, no mark and no name of their own. wpNos: each point's number, a bane point's that of the stop it leads to, so a
+// route without a bane is numbered as before (22.12.2026: 25 cards of 0,00 nm out of Husøy, over 200 on a long trip)
+const wpMid = (w, i, list) => !!w.bane && !wpStop(w) && i < list.length - 1;
+function wpNos(list){ let n = 0; return list.map((w, i) => wpMid(w, i, list) ? n + 1 : ++n); }
+const legName = i => { const n = wpNos(S.draft)[i] || i + 1; return wpName(n - 1) + '→' + wpName(n); };   // the leg that ends at draft index i
+// a stop taken out goes with the bane's own points to it and from it: they were the way by that place
+function draftRemove(i){ const D = S.draft; let a = i, c = i + 1; while (a > 0 && wpMid(D[a - 1], a - 1, D)) a--; while (c < D.length && wpMid(D[c], c, D)) c++; D.splice(a, c - a); }
+// [value, draft index] of some legs, as one per leg between the stops: join makes one value of two
+function legJoin(rows, join){ const nos = wpNos(S.draft), m = new Map(); for (const [q, i] of rows){ const o = m.get(nos[i]); m.set(nos[i], o ? [join(o[0], q), o[1]] : [q, i]); } return [...m.values()]; }
+const hzJoin = (a, c) => ({...a, minD:Math.min(a.minD, c.minD), rocks:a.rocks || c.rocks});   // (draftHazards' rows)
 function wpTag(w){ return w.auto === 'out' ? (S.lang === 'no' ? 'utseiling' : 'way out') : w.auto === 'in' ? (S.lang === 'no' ? 'innseiling' : 'way in') : ''; }
 const courseDeg = (a, c) => trueDeg(Math.atan2(c.x - a.x, -(c.y - a.y)), a);   // the chart is grid north up: the true course is the grid's + gamma
 const deg3s = d => String(Math.round(d) % 360).padStart(3, '0') + '°';
 // the draft leg by leg: course to steer, length, and when the boat gets to each point and leaves it (game minutes). Gear work at a
 // point is not counted, the same as in the estimate.
 // where the draft starts: the boat's berth
-const draftOrigin = () => quayPos(S.boat);
+function draftOrigin(){
+  const q = draftPlotCurrent() && DRAFT_PLOT.pl.b2.legs[0].q[0];
+  return q ? {x:q[0] / 1000, y:q[1] / 1000} : quayPos(S.boat);
+}
 const draftPort = () => S.boat.status === 'port' && berthKind(S.boat) !== 'naust' ? S.boat.port : null;
 function draftTimeline(){
   const b = S.boat, e = estimate(), v = Math.max(1, e.v), out = [];
   let a = draftOrigin(), T = S.draftDep && S.draftDep > S.t ? S.draftDep : S.t;
-  const T0 = T;
+  const T0 = T, stats = draftPlotCurrent() && DRAFT_PLOT.stats;
+  if (stats && stats.legs.length === S.draft.length){
+    const plot = {...e, nm:stats.nm, hours:stats.hours, fuel:stats.fuel, bad:-1};
+    S.draft.forEach((w, i) => {
+      if (plot.bad < 0 && !legClearMemo(a, w)) plot.bad = i;
+      const l = stats.legs[i], arrive = T + l.minutes;
+      T = arrive + (w.fish || 0) * 60;
+      out.push({nm:l.nm, crs:courseDeg(a, w), arrive, leave:T}); a = w;
+    });
+    return {dep:T0, legs:out, end:T, plot};
+  }
   // (each leg's time with the stream along it at the time she is there, Ø9 F8b: curLegH, 16b-dyn.js)
   S.draft.forEach(w => { const km = kmTrue(a, w); T += curLegH(a, w, v, T / 60) * 60; const arrive = T; T += (w.fish || 0) * 60; out.push({nm:km / NM, crs:courseDeg(a, w), arrive, leave:T}); a = w; });
   return {dep:T0, legs:out, end:T};
@@ -74,7 +97,7 @@ function routePause(){
 function routePlay(){
   const m = routePlayMode(); if (!m) return;
   // (play keeps the stops that grey «Kast loss» in the route list, ui/07-guide.js: a leg over land and too little diesel; OV8's cross-check)
-  if (m === 'play'){ const e = estimate(); if (e.bad >= 0 || e.fuel > S.boat.fuel){ toast(e.bad >= 0 ? t('crosses', legName(e.bad)) : t('nofuel'), 6000); return; } }
+  if (m === 'play'){ const e = draftPlotCurrent() ? draftTimeline().plot : estimate(); if (e.bad >= 0 || e.fuel > S.boat.fuel){ toast(e.bad >= 0 ? t('crosses', legName(e.bad)) : t('nofuel'), 6000); return; } }
   if (m === 'pause') routePause(); else { const el = document.createElement('button'); el.dataset.act = 'start'; doAct(el); }
   routeChanged(); renderPanel(); renderActs(); save();
 }
@@ -97,7 +120,7 @@ function routeGrab(mp){
   let best = null, bd = WP_HIT / view.px;
   // (a port's point nearer than the waypoint takes the tap: the route ends there; the ways out and in lie close by the harbour)
   for (const p of PORTS){ const d = dist(p.p, mp); if (d < bd) bd = d; }
-  S.draft.forEach((w, i) => { if (w.port) return; const d = dist(w, mp); if (d < bd){ bd = d; best = {kind:'move', i}; } });
+  S.draft.forEach((w, i) => { if (w.port || wpMid(w, i, S.draft)) return; const d = dist(w, mp); if (d < bd){ bd = d; best = {kind:'move', i}; } });
   if (!best){ let hd = INS_HIT / view.px; for (const hdl of insHandles()){ const d = dist(hdl.p, mp); if (d < hd){ hd = d; best = {kind:'ins', i:hdl.i, p:hdl.p}; } } }
   if (best){ best.before = JSON.stringify(S.draft); best.land = false; best.moved = false; }
   return best;
@@ -105,7 +128,7 @@ function routeGrab(mp){
 let rdragRaf = 0;
 function routeDragMove(g, mp){
   if (g.kind === 'ins'){ S.draft.splice(g.i, 0, {x:mp.x, y:mp.y, port:null, fish:0}); g.kind = 'move'; g.inserted = true; }
-  const w = S.draft[g.i]; w.x = mp.x; w.y = mp.y; delete w.auto; delete w.leia; g.moved = true; g.land = isLandUI(mp); RDRAG = g;
+  const w = S.draft[g.i]; w.x = mp.x; w.y = mp.y; delete w.auto; delete w.leia; delete w.bane; g.moved = true; g.land = isLandUI(mp); RDRAG = g;
   if (!rdragRaf) rdragRaf = requestAnimationFrame(() => { rdragRaf = 0; renderDyn(); });
 }
 function routeDragCancel(g){ S.draft = JSON.parse(g.before); RDRAG = null; routeChanged(); }
@@ -136,9 +159,9 @@ function wpChip(i){
   const w = S.draft[i]; if (!w || w.port || !canEditDraft()) return;
   const c = mapToClient(w), L = (no, en) => S.lang === 'no' ? no : en;
   const at = document.elementFromPoint(c.x, c.y); if (!at || !(at === svg || svg.contains(at))) return;
-  el = document.createElement('div'); el.id = 'wpChip'; el.className = 'wpchip'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', wpName(i + 1));
+  el = document.createElement('div'); el.id = 'wpChip'; el.className = 'wpchip'; el.setAttribute('role', 'dialog'); const nr = wpName(wpNos(S.draft)[i]); el.setAttribute('aria-label', nr);
   const fishTxt = () => w.fish > 0 ? t('fish_h', w.fish) : t('no_fish');
-  el.innerHTML = '<div class="wpchip-h"><b>' + wpName(i + 1) + '</b><small>' + coordStr(w) + '</small><button type="button" class="wpchip-x" aria-label="' + L('Lukk', 'Close') + '">×</button></div>' +
+  el.innerHTML = '<div class="wpchip-h"><b>' + nr + '</b><small>' + coordStr(w) + '</small><button type="button" class="wpchip-x" aria-label="' + L('Lukk', 'Close') + '">×</button></div>' +
     '<div class="wpchip-f"><span>' + L('Fisketid', 'Fishing') + '</span><button type="button" data-d="-1" aria-label="−">−</button><output>' + fishTxt() + '</output><button type="button" data-d="1" aria-label="+">+</button></div>' +
     '<button type="button" class="wpchip-del">' + L('Slett punktet', 'Delete the point') + '</button><i class="wpchip-arrow"></i>';
   document.body.appendChild(el);
@@ -150,7 +173,7 @@ function wpChip(i){
   const away = e => { if (!el.contains(e.target)) go(); };
   el.querySelector('.wpchip-x').onclick = go;
   for (const b of el.querySelectorAll('.wpchip-f button')) b.onclick = () => { if (S.draft[i] !== w) return go(); doAct({dataset:{act:+b.dataset.d > 0 ? 'fp' : 'fm', i:String(i)}, disabled:false}); el.querySelector('output').textContent = fishTxt(); arm(); };
-  el.querySelector('.wpchip-del').onclick = () => { go(); if (S.draft[i] === w){ draftEdit(() => S.draft.splice(i, 1)); routeChanged(); save(); toast(L('Punktet er slettet. Angre med pila ved kartet.', 'The point is deleted. Undo with the arrow by the chart.')); } };
+  el.querySelector('.wpchip-del').onclick = () => { go(); if (S.draft[i] === w){ draftEdit(() => draftRemove(i)); routeChanged(); save(); toast(L('Punktet er slettet. Angre med pila ved kartet.', 'The point is deleted. Undo with the arrow by the chart.')); } };
   setTimeout(() => document.addEventListener('pointerdown', away, true), 0); arm();
 }
 // a map point on the screen (for the tests and the first-trip guide)
@@ -214,6 +237,85 @@ async function draftWay(start, goal, aPort, gPort, atN, port, nt){   // (nt: Fat
         if (!r2.why && r2.wps && r2.wps.length) res = {wps:r2.wps.concat(way.slice(1, -1).reverse(), [{x:goal.x, y:goal.y}]), nm:r2.nm + len(way) / NM, st:Object.assign({}, r2.st, {naustIn:way.length})}; } } }
   return res;
 }
+// The preview is only valid for this vessel, departure and exact drawing. Undo, dragging, loading a draft
+// and changing boats cannot attach a previous curve to an edited set of points.
+let DRAFT_PLOT = null;
+function draftPlotKey(){ return JSON.stringify([S.cur, S.boat.type, S.boat.port, S.draftSpeed, S.draftFull, S.draftDep, S.draft]); }
+function draftPlotCurrent(){
+  const p = DRAFT_PLOT;
+  return p && p.boat === S.boat && p.key === draftPlotKey() && styrAtOrigin(p.pl, S.boat) ? p.pl : null;
+}
+function draftPlotGoals(){ return S.draft.filter(w => !w.bane || wpStop(w)).map(w => { const q = {...w}; delete q.bane; return q; }); }
+function draftPlotHour(){ return Math.max(S.t, S.draftDep || 0) / 60; }
+function draftPlotError(shallow){
+  const msg = shallow ? ['For grunt ved målet. Velg et punkt på dypere vann.', 'Too shallow at the destination. Choose a point in deeper water.']
+    : ['Autonav kunne ikke bekrefte en trygg rute. Prøv et annet mål eller beregn ruta på nytt.', 'Autonav could not verify a safe route. Try another destination or plot again.'];
+  HJQ.toastHvorfor(msg[S.lang === 'en' ? 1 : 0], 'autonav');
+}
+// Integrate over the same speed profile, turns and local limits as the two engines. Cache the estimate only
+// for this preview, never the live engine's progress or its speed-limit cache. Traffic can still delay arrival.
+function* draftPlotStats(pl){
+  const cap = {speed:pl.speed, b2:{}}, legs = [], W = windAt(S.t / 60);
+  let metres = 0, seconds = 0, fuel = 0;
+  for (const g of pl.b2.legs){
+    const {B, at} = baneOf(g);
+    let j = 0, last = 0, lastT = 0, elapsed = 0;
+    for (let k = 1; k < B.S.length; k++){
+      const s = B.S[k - 1], ds = B.S[k] - s;
+      if (!(ds > 0)) continue;
+      const dt = Math.max(B.T[k] - B.T[k - 1], ds / baneCap(cap, B, s));
+      fuel += fuelLph(ds / dt / KN_MS, W) * dt / 3600;
+      while (j < at.length && (at[j] <= B.S[k] || k === B.S.length - 1)){
+        const t = elapsed + dt * clamp((at[j] - s) / ds, 0, 1);
+        legs.push({nm:(at[j] - last) / 1852, minutes:(t - lastT) / 60});
+        last = at[j++]; lastT = t;
+      }
+      elapsed += dt;
+      if (!(k % 64)) yield;
+    }
+    metres += B.len; seconds += elapsed;
+  }
+  return {legs, nm:metres / 1852, hours:seconds / 3600, fuel};
+}
+async function draftPlot(goals, review){
+  if (LEIA_BUSY || !canEditDraft() || !goals.length) return false;
+  const b = S.boat, key = draftPlotKey(), current = () => b === S.boat && key === draftPlotKey() && canEditDraft();
+  LEIA_BUSY = true;
+  try {
+    panelDirty = true; renderPanel(); renderRouteTools();
+    const pl = await styrPlot(goals, S.draftSpeed, draftPlotHour());
+    if (!current()) return false;
+    if (!pl || !pl.b2 || !await farbRunA(styrClearG(pl, b, draftPlotHour()))){
+      if (current()) draftPlotError(pl && pl.shallowEnd);
+      return false;
+    }
+    const stats = await farbRunA(draftPlotStats(pl));
+    if (!current()) return false;
+    if (!styrAtOrigin(pl, b) || stats.legs.length !== pl.wps.length){ draftPlotError(false); return false; }
+    draftEdit(() => { S.draft = pl.wps.map(w => ({...w})); });
+    DRAFT_PLOT = {boat:b, key:draftPlotKey(), pl, stats};
+    if (goals[goals.length - 1].port && window.innerWidth <= 700) document.body.classList.add('drawer');
+    if (tab !== 'route') setTab('route');
+    if (review) toast(S.lang === 'en' ? 'Route updated. Review it before casting off.' : 'Ruta er oppdatert. Se over den før du kaster loss.');
+    save(); return true;
+  } catch (e){ console.error(e); if (current()) draftPlotError(false); return false; }
+  finally { LEIA_BUSY = false; routeChanged(); }
+}
+async function draftPlotStart(el, pl){
+  if (!pl) return draftPlot(draftPlotGoals(), true);
+  LEIA_BUSY = true;
+  let clear = false;
+  try {
+    panelDirty = true; renderPanel(); renderRouteTools();
+    clear = await farbRunA(styrClearG(pl, S.boat, draftPlotHour()));
+  } catch (e){ console.error(e); }
+  finally { LEIA_BUSY = false; routeChanged(); }
+  if (!canEditDraft() || !DRAFT_PLOT || DRAFT_PLOT.pl !== pl) return;
+  if (pl !== draftPlotCurrent()){ draftPlotError(false); return; }
+  if (DRAFT_PLOT.stats.fuel > S.boat.fuel){ toast(t('nofuel')); return; }
+  if (!clear){ DRAFT_PLOT = null; draftPlotError(false); return; }
+  doAct(el, pl);
+}
 async function leiaTo(pt, buoy, act){   // buoy: to a set's buoy, to haul it (the rules are not asked); act: what the boat does there (a haul)
   const b = S.boat; LEIA_ARM = false;
   if (!canEditDraft() || LEIA_BUSY) return;
@@ -249,7 +351,7 @@ async function leiaTo(pt, buoy, act){   // buoy: to a set's buoy, to haul it (th
   // none, no route (Autonav never ends on a shoal, 08.10.2026)
   if (!near && !nt && !buoy){ const dq = deepNear(pt, 0.5); if (!dq){ HJQ.toastHvorfor(S.lang === 'no' ? 'For grunt der for båten. Trykk litt lenger ut.' : 'Too shallow there for the boat. Tap a little farther out.', 'autonav'); return; }
     if (dq !== pt){ toast(S.lang === 'no' ? 'For grunt der. Autonav går til dypere vann ' + Math.round(dist(dq, pt) * 1000 / 50) * 50 + ' m unna.' : 'Too shallow there. Autonav goes to deeper water ' + Math.round(dist(dq, pt) * 1000 / 50) * 50 + ' m away.'); pt = dq; } }
-  if (nt && (aPort === nt.port || (!aPort && dist(start, nt) < 1))){ draftEdit(() => S.draft.push({x:nt.x, y:nt.y, port:nt.port, berth:'naust', fish:0})); if (tab !== 'route') setTab('route'); routeChanged(); save(); return; }
+  if (!planOn() && nt && (aPort === nt.port || (!aPort && dist(start, nt) < 1))){ draftEdit(() => S.draft.push({x:nt.x, y:nt.y, port:nt.port, berth:'naust', fish:0})); if (tab !== 'route') setTab('route'); routeChanged(); save(); return; }
   if (nt){ near = portById(nt.port); }
   // R4: a place where the rules stop your boat fishing (the fjord lines by length, the baseline zones, closed fields): Autonav goes to
   // the nearest place within 3 km where it may, and says why; the same place tapped again within a minute goes there after all
@@ -260,6 +362,12 @@ async function leiaTo(pt, buoy, act){   // buoy: to a set's buoy, to haul it (th
       if (o){ goal = o; LEIA_RU = {p:{x:pt.x, y:pt.y}, t:Date.now()}; const m = Math.round(dist(o, pt) * 1000 / 50) * 50;
         HJQ.toastHvorfor(rb + L(' Autonav går til nærmeste sted der du kan fiske, ' + m + ' m unna. Trykk samme sted igjen for å gå helt dit.', ' Autonav goes to the nearest place where you may fish, ' + m + ' m away. Tap the same place again to go all the way.'), 'autonav'); }
       else HJQ.toastHvorfor(rb + L(' Du kan seile dit, men ikke fiske der.', ' You may sail there, but not fish there.'), 'autonav'); } }
+  if (planOn()){
+    const w = {x:near ? near.p.x : goal.x, y:near ? near.p.y : goal.y, port:near ? near.id : null, fish:0};
+    if (nt) w.berth = 'naust';
+    if (act && !near) w.act = act;
+    return draftPlot([...draftPlotGoals(), w], false);
+  }
   const before = JSON.stringify(S.draft); LEIA_BUSY = true; panelDirty = true; renderPanel(); renderRouteTools();
   let res; try { res = await draftWay(start, near ? near.p : goal, aPort, near ? near.id : null, atN, b.port, nt); }
   finally { LEIA_BUSY = false; }
@@ -291,6 +399,7 @@ async function draftToLeia(){
   if (!S.draft.length || LEIA_BUSY || !canEditDraft()) return false;
   const q0 = draftOrigin(), stops = [{p:{x:q0.x, y:q0.y}, port:draftPort(), w:null}];
   S.draft.forEach((w, i) => { if (w.port || wpStop(w) || i === S.draft.length - 1) stops.push({p:{x:w.x, y:w.y}, port:w.port || null, w}); });
+  if (planOn()) return draftPlot(stops.slice(1).map(q => { const w = {...q.w}; delete w.bane; return w; }), true);
   const before = JSON.stringify(S.draft), out = []; LEIA_BUSY = true; panelDirty = true; renderPanel();
   try {
     for (let i = 1; i < stops.length; i++){
@@ -364,6 +473,8 @@ function routeSeaDraw(){
   const el = document.getElementById('panel'); if (!el || el.querySelector('.wsea')) return;   // (drawn already: our own nodes wake the observer too)
   const ul = el.querySelector('ul.wpcards'); if (!ul || !S.draft.length) return;
   const L = (no, en) => S.lang === 'no' ? no : en, sea = draftSea(draftTimeline()), over = [], strom = [];
+  // (a stop's card has the whole way there: the highest sea and the strongest stream on the bane's own legs before it)
+  for (let i = 1; i < sea.length; i++) if (wpMid(S.draft[i - 1], i - 1, S.draft)){ const a = sea[i - 1], q = sea[i]; sea[i] = {hs:Math.max(a.hs, q.hs), lvl:Math.max(a.lvl, q.lvl), cur:!q.cur || (a.cur && a.cur.m > q.cur.m) ? a.cur : q.cur}; }
   ul.querySelectorAll('li.wpc[data-i]').forEach(li => {
     const i = +li.dataset.i, q = sea[i], wg = li.querySelector('.wg'); if (!q || !wg) return;
     const sp = document.createElement('span'); sp.className = 'wsea';

@@ -11,7 +11,7 @@
   const gl1Want2 = (hash, stored, session) => !/gl1/.test(hash) && (/gl2/.test(hash) || (stored !== GL1_VER && !session));
   // what the device has learned from a failure, which «Prøv full grafikk igjen» in the settings forgets (G3.learned, G3.unlearn): never
   // the player's own settings (PGFX_KEY) or the save
-  const LEARNED = () => [GL1_KEY, SEA_KEY, SEA_TRY, SEA_GONE, SEA_MIDGONE, SEA_MID, SEA_MIDTRY, SEA_RE, SEA_OK, ULTRA_KEY, QM_KEY];
+  const LEARNED = () => [GL1_KEY, SEA_KEY, SEA_TRY, SEA_GONE, SEA_MIDGONE, SEA_MID, SEA_MIDTRY, SEA_RE, SEA_OK, ULTRA_KEY, QM_KEY, AQ_KEY];
   // How heavy a sea this device has managed, kept on the device (dsb_sea): 0 the full sea, 1 the far pass's simpler sea for both passes
   // (no sea-state texture in the vertex shader, four wind waves, no ripples), 2 the flat basic sea. On a PC the shaders are compiled by
   // Direct3D's compiler when they are linked, and the full sea can take it so long that the browser restarts the GPU and the page loses
@@ -157,7 +157,7 @@
         // a lost context: the view stops; lost before it was ready (a phone short of memory, or a GPU process that restarted), it
         // starts again when the browser gives the context back
         glWatch = true; let wasReady = false;
-        canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); try { if (window.DSB_ERRTRAP) DSB_ERRTRAP.spor('gl-mistet', ready ? 1 : 0); } catch (e2){} wasReady = ready; ready = false; failed = true; GLOK = false; show(false);
+        canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); try { if (window.DSB_ERRTRAP) DSB_ERRTRAP.spor('gl-mistet', ready ? 1 : 0); } catch (e2){} wasReady = ready || BUILDING; ready = false; failed = true; GLOK = false; show(false);
           // (on the middle sea the level stays: the next start leaves the middle sea out; the loss is seen, so the try mark goes too, or
           // the next start would take it for a try that never came back, klynge:c25c6d05)
           if (!wasReady && stage === 'shadere' && seaMidTry){ seaMidFailed('konteksten mistet'); seaTryMark(false);
@@ -254,6 +254,11 @@
   // what the start of the 3D view spent where (O6 of docs/planer/oppstart.md, Magnus 14.12.2026: the players' «Start her» to the
   // picture is 2-7 s with no download in it): ms per stage from init's start, sent with first3d (ui/11-boot.js boot3dShown)
   const INITT = {};
+  // init lets the page in between its parts (klynge:38184905, 24.12.2026: all of it in one stretch behind the chart was 4.5 s with the CPU
+  // slowed four times, «Heng: spillet sto stille · kart» with the 3D view never shown; tests/hengbygg.py). Out of sight a timer waits a
+  // second or more, and nobody sees the stop: no pause then. BUILDING: a context lost in a pause is met as one lost in play (below, wasReady)
+  let BUILDING = false;
+  const breath = async () => { if (!document.hidden) await new Promise(r => setTimeout(r, 0)); if (!GLOK || gl.isContextLost()) throw new Error('konteksten er mistet'); };
   async function init(){
     if (ready) return true; if (failed) return false;
     for (const k in INITT) delete INITT[k];   // (a second run, the context lost and given back while it ran: its own times only)
@@ -261,19 +266,21 @@
     try {
       if (glP) await glP.catch(() => {});   // the letter's prep, still under way
       if (failed) return false;
-      if (glErr){ const e = glErr; glErr = null; throw e; }
+      // (no context at all in the letter's prep, gl null, is asked for again here: the browser gives none while its GPU process starts
+      // again, and that one no turned the 3D view off for the whole session; klynge:dbbf31ef, tests/glsenere.py)
+      if (glErr){ const e = glErr; glErr = null; if (gl) throw e; }
       if (!GLOK) await glRun(false);
-      lap('gl');
+      lap('gl'); BUILDING = true; await breath();
       if (GL2) try { if (localStorage.getItem(GL1_KEY) === GL1_VER + ':1') localStorage.removeItem(GL1_KEY); } catch (e){}   // (the shaders came through on WebGL 2: the strike is gone)
       // the ground's heights and the forest (map/, the view packs): until they are in, the land is a flat stand-in
       HG = true;   // the ground comes in packs round the boat as it goes (stream3d); until a pack is in, its land is a stand-in
-      stage = 'bygg'; try { BLD = await loadBuildings(); } catch (e){ console.error(e); BLD = null; } lap('bygg');
-      for (const [nm, f] of [['terreng', buildTerrain], ['kai', buildStatics], ['båt', buildBoat], ['skiff', buildSkiff], ['flagg', buildFlag], ['sjø', buildSea]]){ stage = nm; f(); lap(nm); }
-      opt('wild', buildWild); opt('npc', buildNPC); opt('air', buildAir); opt('rescue', buildRescue); lap('liv');
-      for (const [nm, f] of [['havn', buildHarbourFittings], ['fortøying', buildMooring], ['mottak', buildPlants], ['folk', buildPlantParts], ['bunkers', buildBunkers]]){ stage = nm; f(); lap(nm); }
+      stage = 'bygg'; try { BLD = await loadBuildings(); } catch (e){ console.error(e); BLD = null; } await breath(); lap('bygg');
+      for (const [nm, f] of [['terreng', buildTerrain], ['kai', buildStatics], ['båt', buildBoat], ['skiff', buildSkiff], ['flagg', buildFlag], ['sjø', buildSea]]){ stage = nm; f(); await breath(); lap(nm); }
+      opt('wild', buildWild); opt('npc', buildNPC); opt('air', buildAir); opt('rescue', buildRescue); await breath(); lap('liv');
+      for (const [nm, f] of [['havn', buildHarbourFittings], ['fortøying', buildMooring], ['mottak', buildPlants], ['folk', buildPlantParts], ['bunkers', buildBunkers]]){ stage = nm; f(); await breath(); lap(nm); }
       buildLabels(); lap('merker'); INITT.t1 = tl;
-      ready = true; return true;
-    } catch (e){
+      BUILDING = false; ready = true; return true;
+    } catch (e){ BUILDING = BUILDING && gl.isContextLost();   // (lost: its event may still be on its way)
       // a start that failed on WebGL 2 in the context or the shaders, with the context still there: a strike (gl1Mark), and the page loads
       // again once (at most every ten minutes) to start on WebGL 1; the cloud is told why
       // (each storage on its own: a full localStorage must not keep the session from its fall back)

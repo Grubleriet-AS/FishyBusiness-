@@ -38,7 +38,8 @@ Utskriften fra `simday`, `progweek` og `fiskeplay` står i den ene saken `balans
 
 - Workflowen pusher ingenting: ingen git, ingen backlog, ingen `docs/regresjon/`. Den skriver bare saker (`issues: write` i den siste jobben).
 - Den hopper aldri over, slår av eller myker opp en test eller en sjekk.
-- En del som ikke blir ferdig (maskinen, bygget eller tidsgrensen), gjør kjøringen rød, og testene i den delen står urørt i sakene den natta. GitHub sender da e-post til Jonas.
+- **Alle deler må være godkjent før saker endres (steg 271).** `del` godtar kode 0 og 1 fra testløperen når loggen ble skrevet. Kode 1 kan være et gyldig rødt resultat. `igjen` krever ett entydig resultat med samsvarende avslutningskode ved ny kjøring. En grønn test må ha en OK-linje i loggen, `trip2` og `tut` må vise sine sluttmarkører, og `dbg23o` skal være stille. LES krever at testen er registrert for lesing og har utskrift. Manglende bevis gir kode 2 før delen skriver resultatfila. Hvis PostgreSQL mangler, kan `sqltest` skrive bare SKIP og avslutte med kode 0. Uten en OK-linje gir det også kode 2 i `igjen`.
+- **Verify** sjekker at hver planlagte del lyktes, med én resultatfil per del og ett gyldig svar per planlagte test. En ufullstendig eller ugyldig kjøring gjør jobben rød før den kan åpne, oppdatere eller lukke noen saker, også balansesaken. Med komplett kjøring følger gyldig rødt vanlig saksgang. En feil i selve balansejobben gir rødt der og hindrer oppdatering av balansesaken. Prøven bruker tørrkjøring for testsaker og hopper over balansen.
 
 ## Før 19.11.2026
 

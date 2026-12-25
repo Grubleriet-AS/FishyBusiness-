@@ -469,7 +469,9 @@
       A.t += dtR;
       if (mode === 'gear'){
         const RL = handNet && SKA.rail ? SKA.rail : SKA.haul, w = T * 3.2, hauling = S.boat.gop.op === 'haul';   // (the nets over the rail itself, SKA.rail)
-        if (handNet){
+        const LG = g0.lep && hauling ? lepGrips() : null;
+        if (LG){ hR = LG.R; hL = LG.L; }   // (the wrasse pots by hand, 23.12.2026: his hands on the rope and the pot, 10-gear.js lepWork)
+        else if (handNet){
           // the nets hand over hand over the rail: each hand reaches out and down over the rail, takes hold and pulls in and up, the
           // other going out as it comes in (no net hauler on a boat under 7.5 m, valg 21 B; the net drawn from the rail by drawGearOp)
           const pull = k => 0.5 + 0.5 * Math.sin(T * 1.8 + k * Math.PI), L3 = (P, Q2, u) => [P[0] + (Q2[0] - P[0]) * u, P[1] + (Q2[1] - P[1]) * u, P[2] + (Q2[2] - P[2]) * u];
@@ -559,7 +561,8 @@
         A.bend = (A.bend || 0) + (want - (A.bend || 0)) * Math.min(1, dtR * 5); const bd = A.bend, dp = bd * 0.3;
         FIGLV.bend = bd; FIGLV.dip = dp; shR = sAt(bd, dp, 1); shL = sAt(bd, dp, -1); }
       const arm = (Sw, Hw, sd, sp) => armTo(BMrel, SK.wk, Sw, Hw, sd, sp);
-      const gR = walkW ? null : arm(shR, hR, 1, kDir ? {g:'grip', a:kDir, tool:true} : null); if (!walkW) arm(shL, hL, -1, spL);
+      const gR = walkW ? null : arm(shR, hR, 1, kDir ? {g:'grip', a:kDir, tool:true} : null); const gL = walkW ? null : arm(shL, hL, -1, spL);
+      { const H = mode === 'gear' && S.boat.gop && S.boat.gop.lep && gR && gL ? lepGrips() : null, d3 = (P, Q2) => Math.hypot(P[0] - Q2[0], P[1] - Q2[1], P[2] - Q2[2]); KST.lepGrip = H ? Math.max(d3(gR, H.R), d3(gL, H.L)) : null; }   // (his palms from where the pot is held, for the tests)
       if (kDir && gR){ const kn = knifeKit(true); if (kn) drawN(kn, chain(BMrel, toolM(gR, kDir))); }
       if (DKBLOOD.length) dkBloodDraw(VP);
     }
@@ -790,10 +793,26 @@
       for (const q of [p00, p10, p11, p00, p11, p01]){ a[k++] = q[0]; a[k++] = q[1]; a[k++] = q[2]; }
     }
   }
+  // the Christmas flag's cloth, in metres (no stretch by a matrix as the pennant's): a nisse cut out of it (vessel3d.js FLAGS.JUL) who
+  // holds on to the pole by his hands (Jonas 22.12.2026). The square cloth's droop slides each row down along the pole, which would
+  // squeeze him to a streak; he bends instead: the angle down grows from nought at his hands to the whole of it at the shoulders, and
+  // the cloth's breadth turns with it, so he hangs by the hands in a light wind and lies straight out in a fresh one. A wave runs down
+  // him, out of the cloth and a little up and down in it (from the side only the second is seen), and his legs kick each in its own time
+  const NIS = {W:1.26, H:0.57, c:new Float32Array((FW + 1) * 4), g:new Float32Array((FW + 1) * (FH + 1) * 3)};
+  function clothNisse(a, ph, appW){
+    const lift = sstep(1.5, 8, appW), wind = sstep(2, 14, appW), hang = (1 - lift) * 1.1, W = NIS.W, H = NIS.H, c = NIS.c, g = NIS.g; let x = 0, y = -H / 2;
+    for (let i = 0; i <= FW; i++){ const s = i / FW, th = hang * sstep(0, 0.42, s) + (0.05 + 0.2 * wind) * s * Math.sin(s * 5.5 - ph * 0.8);
+      if (i){ x += Math.cos(th) * W / FW; y -= Math.sin(th) * W / FW; } c[i * 4] = x; c[i * 4 + 1] = y; c[i * 4 + 2] = Math.sin(th); c[i * 4 + 3] = Math.cos(th); }
+    for (let j = 0, k = 0; j <= FH; j++) for (let i = 0; i <= FW; i++){ const s = i / FW, v = j / FH - 0.5, up = sstep(-0.1, 0.1, v), leg = Math.max(0, (s - 0.64) / 0.36), kick = (0.02 + 0.07 * wind) * leg * Math.sqrt(leg);
+      const d = v * H + kick * (up * Math.sin(ph * 1.15) + (1 - up) * Math.sin(ph * 1.15 + 2.4)), q = i * 4;
+      g[k++] = c[q] + c[q + 2] * d; g[k++] = c[q + 1] + c[q + 3] * d; g[k++] = (0.04 + 0.13 * wind) * s * Math.sin(s * 6.6 - ph + v * 1.3 + leg * (up - 0.5) * 1.8); }
+    let k = 0; const put = q => { a[k++] = g[q]; a[k++] = g[q + 1]; a[k++] = g[q + 2]; };
+    for (let j = 0; j < FH; j++) for (let i = 0; i < FW; i++){ const p00 = (j * (FW + 1) + i) * 3, p10 = p00 + 3, p01 = p00 + (FW + 1) * 3, p11 = p01 + 3; put(p00); put(p10); put(p11); put(p00); put(p11); put(p01); }
+  }
   // the wave's phase adds up frame by frame (steg 44: t * om jumped with every small change of the wind once t was large, so the cloth
   // snapped to a new shape when the apparent wind moved)
-  function clothStep(C, t, appW){ C.ph = (C.ph || 0) + (4 + appW * 1.1) * (C.t0 == null ? 0 : Math.min(0.5, Math.max(0, t - C.t0))); C.t0 = t; clothInto(C.pos, C.ph, appW); gl.bindBuffer(gl.ARRAY_BUFFER, C.pb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, C.pos); }
-  function updateFlag(t, appW){ clothStep(FLAGM, t, appW); }
+  function clothStep(C, t, appW, shape){ C.ph = (C.ph || 0) + (4 + appW * 1.1) * (C.t0 == null ? 0 : Math.min(0.5, Math.max(0, t - C.t0))); C.t0 = t; (shape === 'nisse' ? clothNisse : clothInto)(C.pos, C.ph, appW); gl.bindBuffer(gl.ARRAY_BUFFER, C.pb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, C.pos); }
+  function updateFlag(t, appW){ clothStep(FLAGM, t, appW, flagOf(PAINTPRE || S.boat.liv).shape); }
   // the other players' ensigns (TP1, steg 108; flagged by Jonas 12.11.2026, V1 A: what is sold is seen by the others): on the six nearest
   // player boats within 250 m (the names, drawNPCNames, only where her glass is in), at her ensign's pole while her flag's hours are where she
   // is (core/03-simulation.js flagUp, asked once a game minute). Her flag from her paint code (vessel3d.js livFlag): the one she bought,
@@ -835,8 +854,8 @@
       // the apparent wind where she is, against her course and speed (as the own boat's, 24-cinema.js)
       const p = n.p, wdir = (windDir(H, p) - gridGamma(p) + 180) * DEG, wv = env.wind || windAt(H, p), bms = (n.v || 0) * 0.514 * 2;
       const ax = Math.sin(wdir) * wv - Math.sin(n.hd) * bms, az = -Math.cos(wdir) * wv + Math.cos(n.hd) * bms;
-      clothStep(C, t, Math.hypot(ax, az));
-      const fl = peerFlagTex(n), FM = model(P[0], P[1], P[2], Math.PI / 2 - Math.atan2(ax, -az), 0, 0);
+      const fl = peerFlagTex(n); clothStep(C, t, Math.hypot(ax, az), fl.shape);
+      const FM = model(P[0], P[1], P[2], Math.PI / 2 - Math.atan2(ax, -az), 0, 0);
       drawTexQuad({pb:C.pb, ub:FLAGM.ub, n:FLAGM.n}, fl.tex, fl.shape === 'vimpel' ? chain(FM, VIMPEL) : FM, VP, true, [0, 0.6, 0]);
       PFLAG.drawn++; PFLAG.codes.push(fl.k); PFLAG.at.push([+((VP[0] * P[0] + VP[4] * P[1] + VP[8] * P[2] + VP[12]) / cw).toFixed(3), +((VP[1] * P[0] + VP[5] * P[1] + VP[9] * P[2] + VP[13]) / cw).toFixed(3), +cw.toFixed(1)]);   // (where in the picture, for the tests)
     }

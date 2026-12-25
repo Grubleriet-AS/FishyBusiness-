@@ -11,6 +11,32 @@
   // monthly payment after it, the equity) and where she may not fish, and that it cannot be undone. The second tap within BOAT_CONFIRM_MS
   // buys (14-act.js buy, buylic; 13c-megler.js mgbuy). key: one per button, so the other buttons on the sheet are not confirmed by it
   const BOAT_CONFIRM_MS = 30000;
+  // how much of one's own money goes into a boat purchase (18.12.2026, code- on Discord; a slider at Jonas's word the same day): 1 all one
+  // has (the default, as before), 0 the least the bank asks, between them in thousandths of the span (deal's pick). Chosen in the box over
+  // the button, back to 1 after a purchase (14-act.js buy, buylic)
+  let ownPick = 1;
+  // the slider and what it leaves: what goes in, the loan, and what stands in the account and the savings after (finance's order: the loan
+  // to the account, the account pays, the savings what it lacks). While it is dragged only the figures change (ownPickLive below); let go,
+  // the hidden button sends ownpick and the box is drawn again with the monthly payment; − and + move a tenth of the span
+  const ownLeft = own => { let cash = S.cash - own, sp = bankS().spare; if (cash < 0 && sp > 0){ const m = Math.min(-cash, sp); sp -= m; cash += m; } return [Math.round(cash), Math.round(sp)]; };
+  function ownPickRow(x){
+    if (!(x.ownMax - x.ownMin >= 1000)) return '';
+    const v = Math.round(ownPick * 1000), [cash, sp] = ownLeft(x.own), step = d => Math.round(Math.min(1, Math.max(0, ownPick + d)) * 1000) / 1000;
+    return '<li data-ownpick="1"><div class="ph-mix"><label for="ownPickR">' + L('Hvor mye betaler du selv?', 'How much do you pay yourself?') + '<small>' + L('Fra ' + kr(x.ownMin) + ' (det banken krever) til ' + kr(x.ownMax) + ' (alt du kan)', 'From ' + kr(x.ownMin) + ' (what the bank asks) to ' + kr(x.ownMax) + ' (all you can)') + '</small></label>' +
+      '<div class="range step2"><button class="sb" data-pa="ownpick" data-v="' + step(-0.1) + '" aria-label="' + L('Mindre', 'Less') + '">−</button><input id="ownPickR" type="range" min="0" max="1000" step="1" value="' + v + '" data-omin="' + Math.round(x.ownMin) + '" data-omax="' + Math.round(x.ownMax) + '" data-cost="' + Math.round(x.cost) + '"><button class="sb" data-pa="ownpick" data-v="' + step(0.1) + '" aria-label="' + L('Mer', 'More') + '">+</button></div></div>' +
+      '<button hidden data-pa="ownpick" data-ownset="1" data-v="' + ownPick + '"></button>' +
+      L('Du betaler <b data-op="own">' + kr(x.own) + '</b> selv og låner <b data-op="loan">' + kr(x.loanNeed) + '</b>. Igjen etter kjøpet: <span data-op="cash">' + kr(cash) + '</span> på kontoen og <span data-op="sp">' + kr(sp) + '</span> på sparekontoen. Mer lån gir høyere terminbeløp; lånet kan betales ned i Bank når du vil.',
+        'You pay <b data-op="own">' + kr(x.own) + '</b> yourself and borrow <b data-op="loan">' + kr(x.loanNeed) + '</b>. Left after the purchase: <span data-op="cash">' + kr(cash) + '</span> in the account and <span data-op="sp">' + kr(sp) + '</span> in the savings. More loan means a higher monthly payment; the loan can be paid down in Bank whenever you like.') + '</li>';
+  }
+  // the figures while the slider moves (the same rounding as deal: whole thousands between the ends), and the choice sent when it is let go
+  function ownPickLive(e){
+    const r = e.target; if (!r || r.id !== 'ownPickR') return; const li = r.closest('[data-ownpick]'); if (!li) return;
+    const p = +r.value / 1000, lo = +r.dataset.omin, hi = +r.dataset.omax, own = p <= 0 ? lo : p >= 1 ? hi : Math.min(hi, Math.max(lo, Math.round((lo + p * (hi - lo)) / 1000) * 1000)), [cash, sp] = ownLeft(own);
+    const put = (k, t) => { const el = li.querySelector('[data-op=' + k + ']'); if (el) el.textContent = t; };
+    put('own', kr(own)); put('loan', kr(Math.max(0, +r.dataset.cost - own))); put('cash', kr(cash)); put('sp', kr(sp));
+    if (e.type === 'change'){ const b = li.querySelector('[data-ownset]'); if (b){ b.dataset.v = String(p); b.click(); } }
+  }
+  document.addEventListener('input', ownPickLive, true); document.addEventListener('change', ownPickLive, true);
   const boatPendOn = key => !!(shopPend && shopPend.k === key && Date.now() - shopPend.t <= BOAT_CONFIRM_MS);
   // the monthly payment once the purchase is done: the bank's loan (what is left after the trade-in paid down, plus the new) over the
   // purchase's years, Kystfondet's over 10 (takeLoan: the payment is the annuity of the whole balance over the new term)
@@ -31,7 +57,7 @@
     return '<div class="ph-card chg chg-bad" data-boatconfirm="' + type + '"><h4>' + L('Før du kjøper', 'Before you buy') + '</h4><ul class="ph-list">' +
       // (a trade-in worth more than the new boat: what she gets, not «Du betaler −5 150 000 kr», 02.12.2026)
       '<li>' + (x.cost >= 0 ? L('Du betaler ', 'You pay ') + kr(x.cost) : L('Du får ', 'You get ') + kr(-x.cost) + L(' i mellomlegg', ' back')) + (x.payoff ? L(' (innbyttet innfrir først ' + kr(x.payoff) + ' av gjelda di)', ' (the trade-in first pays off ' + kr(x.payoff) + ' of your debt)') : '') + '.</li>' +
-      (x.loanNeed ? '<li>' + L('Lån: ', 'Loans: ') + kr(x.bankL) + L(' fra Kystbanken', ' from Kystbanken') + (x.inn && x.inL > 0 ? L(' og ' + kr(x.inL) + ' fra Kystfondet', ' and ' + kr(x.inL) + ' from Kystfondet') : '') + '. ' + L('Terminbeløp etter kjøpet: om lag ' + kr(m) + ' i måneden.', 'Monthly payment after the purchase: about ' + kr(m) + '.') + '</li>' : '<li>' + (x.cost >= 0 ? L('Ingen lån: du betaler alt selv.', 'No loans: you pay it all yourself.') : L('Ingen lån.', 'No loans.')) + '</li>') +
+      (x.loanNeed ? '<li>' + L('Lån: ', 'Loans: ') + kr(x.bankL) + L(' fra Kystbanken', ' from Kystbanken') + (x.inn && x.inL > 0 ? L(' og ' + kr(x.inL) + ' fra Kystfondet', ' and ' + kr(x.inL) + ' from Kystfondet') : '') + '. ' + L('Terminbeløp etter kjøpet: om lag ' + kr(m) + ' i måneden.', 'Monthly payment after the purchase: about ' + kr(m) + '.') + '</li>' + ownPickRow(x) : ownPickRow(x) + '<li>' + (x.cost >= 0 ? L('Ingen lån: du betaler alt selv.', 'No loans: you pay it all yourself.') : L('Ingen lån.', 'No loans.')) + '</li>') +
       (x.inn && x.inL > 0 ? '<li>' + L('Toppfinansieringen fra Kystfondet gis bare én gang, på den første båten med egen kvote. Den brukes nå.', 'Kystfondet\'s top-up is given once only, on the first boat with a quota of your own. It is used now.') + '</li>' : '') +
       area.map(a => '<li>' + L(a.no, a.en) + ' <span class="ph-note">(' + a.ref + ')</span></li>').join('') +
       // (02.12.2026) on a trade-in, the reels she has no room for go ashore and are paid back (switchVessel)
@@ -388,7 +414,7 @@
     const secs = specSecs(k, O); h.push(sec(secs[0][0], secs[0][1]));
     if (O){ const yearly = Math.round(O.cod * avgPrice('torsk', S.t / 60, 7) / 1000) * 1000;
       h.push(sec(cap1(rmTerm('right', true)), [kv(L('Kvoterettens lengde (hjemmelslengde)', 'The right\'s length'), O.hl), kv(L('Faktisk lengde', 'Actual length'), fmt(V.len, 2) + ' m'), kv(L('Torsk, ', 'Cod, ') + rmTerm('vessel', true), fmt(O.cod / 1000, 3) + ' t'), kv(L('Hyse, tak / har uansett', 'Haddock, cap / in any case'), tq(O.hyse[0], 1) + ' / ' + tq(O.hyse[1], 1)),
-        kv(L('Sei, tak / har uansett', 'Saithe, cap / in any case'), tq(O.sei[0], 1) + ' / ' + tq(O.sei[1], 1)), kv(L('Kvotepris', 'Quota price'), O.kpk + ' kr/kg · ' + kr(licValue(O))), kv(L('Torsk per år', 'Cod a year'), L('ca. ', 'about ') + kr(yearly))])); }
+        kv(L('Sei, tak / har uansett', 'Saithe, cap / in any case'), tq(O.sei[0], 1) + ' / ' + tq(O.sei[1], 1)), kv(L('Kvotefleks på torsken', 'Quota flexibility on the cod'), L('inntil ', 'up to ') + Math.round(COD_FLEX * 100) + L(' % til og fra neste år', '% to and from the next year')), kv(L('Kvotepris', 'Quota price'), O.kpk + ' kr/kg · ' + kr(licValue(O))), kv(L('Torsk per år', 'Cod a year'), L('ca. ', 'about ') + kr(yearly))])); }
     // an ocean vessel: the permit that comes with her, its vessel quota this year and how many the register has left (H1 of the ocean step)
     const hid = V.cls === 'hav' && typeof havLicFor === 'function' ? havLicFor(k) : null;
     if (hid){ const P = HAVLIC[hid], O = havOffer(hid, S.t / 60), Q = havQ(O), y = yearH(S.t / 60), G = havGroup(hid, y), t1 = n => n === Infinity ? L('ingen fartøykvote', 'no vessel quota') : fmt(n / 1000, 0) + ' t', NM = {torsk:['Torsk', 'Cod'], hyse:['Hyse', 'Haddock'], sei:['Sei', 'Saithe'], sild:['NVG-sild', 'NVG herring'], snokrabbe:['Snøkrabbe', 'Snow crab']};
@@ -397,16 +423,18 @@
       const SY = hid === 'krab' ? snoYear(y) : null, SV = SY ? snoLicValue(y) : null;
       h.push(sec(L('Tillatelse', 'Permit'), [kv(L('Tillatelse', 'Permit'), L(P.no, P.en)), kv(L('Selger', 'Seller'), O.from), P.flat ? kv(L('Kvote', 'Quota'), L('lik for alle ' + HREG[hid] + ' tillatelsene', 'the same for all ' + HREG[hid] + ' permits')) : kv(L('Kvotefaktor', 'Quota factor'), fmt(O.kf, 2) + ' · ' + L('snittet ', 'the mean ') + fmt(HAVKF[hid], 2)),
         ...Object.keys(P.q26).map(sp => kv(L(NM[sp][0], NM[sp][1]) + ' ' + y, t1(Array.isArray(Q[sp]) ? Q[sp][0] : Q[sp]) + ' · ' + L('gruppa ', 'the group ') + fmt(G[sp], 0) + ' t')),
+        ...(P.ves1 || []).map(sp => kv(SPECIES[sp][S.lang] + ' ' + y, fmt(havVesT(sp, S.t / 60), 0) + ' t · ' + L('lik for alle fartøy', 'the same for every vessel'))),
+        HAVREG[hid] ? kv(L('Kvotefleks på torsken', 'Quota flexibility on the cod'), L('inntil ', 'up to ') + Math.round(COD_FLEX * 100) + L(' % til og fra neste år', '% to and from the next year')) : '',
         ...(SY ? [kv(L('Tilleggskvote for levende', 'Extra quota for live crab'), fmt(SY.tq, 0) + ' t'), kv(L('Kvotefleks', 'Quota flexibility'), SY.flex ? L('inntil ', 'up to ') + Math.round(SY.flex * 100) + L(' % til neste år', '% to the next year') : L('ingen på fartøynivå', 'none for the vessel'))] : []),
         SV ? kv(L('Tillatelsens verdi', 'The permit\'s value'), kr(SV.v) + ' · ' + L('driftsresultat før avskrivninger ', 'earnings before depreciation ') + fmt(SV.ebitda, 1) + L(' MNOK i året × ' + SNOV.yrs + ' år', ' MNOK a year × ' + SNOV.yrs + ' years')) : kv(L('Kvoteverdi', 'Quota value'), kr(havValue(O)) + ' · ' + L('skroget ', 'the hull ') + kr(V.price)),
         kv(L('Ledige i registeret', 'Left in the register'), fmt(npcReg()[hid] || 0, 0) + ' ' + L('av', 'of') + ' ' + HREG[hid]), kv(L('Kilde', 'Source'), P.src)])); }
     for (const [t, rows] of secs.slice(1)) h.push(sec(t, rows));
     // buying
     if (!V.lock && !mine && free) h.push(tiLicRow(k, !!O));   // (KM4: the right follows the boat traded in, or is kept as a free right; 13c-megler.js)
-    if (V.lock) h.push('<p class="ph-note">' + (hid ? L('Kan ikke kjøpes ennå. Prisen er skroget og kvotene: ' + HAVLIC[hid].no.toLowerCase() + ' med selgerens kvote (kvotefaktorene) følger med båten. Det krever blad B.', 'Cannot be bought yet. The price is the hull and the quotas: the ' + HAVLIC[hid].en.toLowerCase() + ' with the seller\'s quota factors comes with her. It needs blad B.') : L('Kan ikke kjøpes ennå.', 'Cannot be bought yet.')) + '</p>');
+    if (V.lock) h.push('<p class="ph-note">' + (hid ? L('Kan ikke kjøpes ennå. Prisen er skroget og kvotene: ' + HAVLIC[hid].no.toLowerCase() + ' med selgerens kvote (kvotefaktorene) følger med båten. Det krever blad B.', 'Cannot be bought yet. The price is the hull and the quotas: the ' + HAVLIC[hid].en.toLowerCase() + ' with the seller\'s quota factors comes with her. It needs blad B.') : L('Kommer snart til verftet. Du kan se henne i 3D nå.', 'Coming to the yard soon. You can see her in 3D now.')) + '</p>');
     else if (hid && !mine && havLicWhy(k)) h.push('<p class="ph-note"><b>' + L(havLicWhy(k)[0], havLicWhy(k)[1]) + '</b></p>');
     else if (mine) h.push('<p class="ph-note">' + L(bn + ' er en slik båt.', bn + ' is one of these.') + '</p>');
-    else if (O){ const mineO = S.lic && S.lic.id === O.id && S.boat.type === O.ves, inn = innOK(), A = deal(price, ti, inn), B = deal(price, 0, inn), F = S.fm || {n:0, kr:0}, bb = bladB();
+    else if (O){ const mineO = S.lic && S.lic.id === O.id && S.boat.type === O.ves, inn = innOK(), A = deal(price, ti, inn, ownPick), B = deal(price, 0, inn, ownPick), F = S.fm || {n:0, kr:0}, bb = bladB();
       if (mineO) h.push('<p class="ph-note">' + L(bn + ' har denne kvoteretten.', bn + ' has this quota right.') + '</p>');
       else if (!bb) h.push(whyBox('bladb', {n:Math.min(F.n, BLADB.days), of:BLADB.days}) + '<p class="ph-note">' + L('Du har også levert for ' + kr(F.kr) + ' av ' + kr(BLADB.kr) + ' som kreves.', 'You have also landed for ' + kr(F.kr) + ' of the ' + kr(BLADB.kr) + ' needed.') + '</p>');
       else h.push((inn ? '<p class="ph-note">' + L('Første båt med egen kvote: Kystfondet toppfinansierer ' + Math.round(INN * 100) + ' % med et risikolån (8,9 %, 10 år), så du trenger bare ' + Math.round((0.2 - INN) * 100) + ' % egenkapital.', 'First boat in the closed group: Kystfondet tops up ' + Math.round(INN * 100) + '% with a risk loan (8.9%, 10 years), so you only need ' + Math.round((0.2 - INN) * 100) + '% equity.') + '</p>' : '') + buyCard({kind:'lic', id:O.id, type:O.ves, ti:true, keep:tiKeepOn()}, L('Dette endrer seg med ' + bn + ' i bytte', 'This changes with ' + bn + ' traded in'), payNote(A, 'Mellomlegg med ' + bn + ' i bytte: ', 'To pay with ' + bn + ' traded in: ', 'lån over 15 år ', '15-year loan ') + boatBtn('lic:' + O.k + ':1', 'data-pa="buylic" data-ti="1" data-id="' + O.k + '"', L('Kjøp og bytt inn ' + bn, 'Buy, trading in ' + bn), A, O.ves, 180, A.ok ? ' p' : '', !!yardWhy(A, true)) + whyBox(yardWhy(A, true), yardCtx(A)) + eqDetail(A, price, ti)) +
@@ -417,7 +445,7 @@
         '<label class="ph-kv"><span>' + L('Navn', 'Name') + '</span><input id="coName" maxlength="28" autocomplete="off" value="' + String(coDraft != null ? coDraft : coDefault()).replace(/"/g, '') + '"></label></div>');
       }   // (the note that the open-group boat loses her place stood here; the card «Dette endrer seg» says it now, steg 151)
     // (an ocean vessel's price is the hull and the permit, havPrice, as the buy itself pays it; the hull alone was shown before, H2e 06.11.2026)
-    else { const A = deal(price, ti), B = deal(price, 0), verb = V.isNew ? L('Bestill', 'Order') : L('Kjøp', 'Buy'), openOnly = V.len < 11 && !hasLic();
+    else { const A = deal(price, ti, false, ownPick), B = deal(price, 0, false, ownPick), verb = V.isNew ? L('Bestill', 'Order') : L('Kjøp', 'Buy'), openOnly = V.len < 11 && !hasLic();
       const tiO = {kind:'hull', type:k, ti:true, keep:tiKeepOn(), move:tiMoveOn(k)};
       h.push(buyCard(tiO, L('Dette endrer seg med ' + bn + ' i bytte', 'This changes with ' + bn + ' traded in'), payNote(A, 'Mellomlegg med ' + bn + ' i bytte: ', 'To pay with ' + bn + ' traded in: ') + boatBtn('hull:' + k + ':1', 'data-pa="buy" data-ti="1" data-k="' + k + '"', verb + L(' og bytt inn ' + bn, ', trading in ' + bn), A, k, 120, buyBad(tiO) ? '' : ' p', !!yardWhy(A, true), tiO) + whyBox(yardWhy(A, true), yardCtx(A)) + eqDetail(A, price, ti)));
       { const lv = swapLeaves(k); if (lv.length) h.push('<p class="ph-note">' + L('Ved innbytte passer ikke dette utstyret den nye båten. Det følger med ' + bn + ' og betales ikke: ', 'With the trade-in this equipment does not suit the new vessel. It goes with ' + bn + ' and is not paid for: ') + lv.map(q => L(EQUIP[q].name.no, EQUIP[q].name.en)).join(', ') + '.</p>'); }

@@ -111,14 +111,14 @@
     ['fft', 'Detaljerte bølger', 'Detailed waves'], ['shore', 'Strand, skjær og småbåthavner', 'Beaches, skerries and marinas'], ['sun', 'Solglitter og skyskygger', 'Sun glitter and cloud shadows']];
   function innstGfx(){
     const g = typeof G3 !== 'undefined' && G3.gfx ? G3.gfx() : {res:1, fps:0, dist:1, shadow:true, off:{}}, now = typeof G3 !== 'undefined' && G3.quality ? G3.quality() : null;
-    const down = typeof G3 !== 'undefined' && G3.learned ? G3.learned().down : false;
+    const lrn = typeof G3 !== 'undefined' && G3.learned ? G3.learned() : {}, down = !!lrn.down, autoLow = !down && !!lrn.auto && (S.settings.q3d || 'auto') === 'auto';
     const q3 = S.settings.q3d || 'auto', ql = [['auto', L('Auto', 'Auto')], ['low', L('Lav', 'Low')], ['mid', L('Middels', 'Medium')], ['high', L('Høy', 'High')], ['ultra', L('Ultra', 'Ultra')]];
     const seg = (k, opts, cur) => '<div class="st-seg">' + opts.map(([v, l]) => '<button class="' + (String(cur) === String(v) ? 'on' : '') + '" data-pa="gfx" data-k="' + k + '" data-v="' + v + '">' + l + '</button>').join('') + '</div>';
     const row = (name, note, ctl) => '<div class="st-row"><div class="st-l"><b>' + name + '</b>' + (note ? '<small>' + note + '</small>' : '') + '</div>' + ctl + '</div>';
     const custom = g.res !== 1 || g.fps || g.dist !== 1 || g.shadow === false || GFX_OFF.some(([k]) => g.off && g.off[k]);
     const P = gfxPend || Object.assign({}, g.off || {}), dirty = gfxPend && GFX_OFF.some(([k]) => !!P[k] !== !!(g.off || {})[k]);
-    return '<div class="ph-card st-card"><h4>' + L('Kvalitet', 'Quality') + (custom ? ' <span class="st-tag">' + L('Egendefinert', 'Custom') + '</span>' : '') + '</h4>' +
-      row(L('Forhåndsvalg', 'Preset'), L('Auto går ned et nivå når bildene kommer for sjelden, og opp igjen når det er margin. Ultra går aldri på av seg selv.', 'Auto steps down a level when the frames come too slowly, and back up when there is room. Ultra never comes on by itself.') + (now && now.ultra === false ? ' ' + L('Denne enheten kan ikke bruke Ultra.', 'This device cannot use Ultra.') : ''),
+    return softCard() + '<div class="ph-card st-card"><h4>' + L('Kvalitet', 'Quality') + (custom ? ' <span class="st-tag">' + L('Egendefinert', 'Custom') + '</span>' : '') + '</h4>' +
+      row(L('Forhåndsvalg', 'Preset'), L('Auto sikter på 60 bilder i sekundet: under 50 prøver den et lavere nivå, og beholder det bare når det hjelper. Velg et nivå for å låse det.', 'Auto aims at 60 frames a second: under 50 it tries a lower level, and keeps it only when it helps. Choose a level to lock it.') + (now && now.ultra === false ? ' ' + L('Denne enheten kan ikke bruke Ultra.', 'This device cannot use Ultra.') : ''),
         '<div class="st-seg">' + ql.map(([v, l]) => '<button class="' + (q3 === v ? 'on' : '') + '" data-pa="q3d" data-v="' + v + '">' + l + '</button>').join('') + '</div>') +
       row(L('Oppløsning', 'Resolution'), L('Andelen av nivåets piksler. Lavere gir flere bilder i sekundet og et mykere bilde.', 'The share of the level\'s pixels. Lower gives more frames a second and a softer picture.'), seg('res', [[0.5, '50 %'], [0.67, '67 %'], [0.8, '80 %'], [1, '100 %']], g.res)) +
       row(L('Bildetak', 'Frame cap'), L('Høyst så mange bilder i sekundet. Sparer batteri og varme.', 'At most this many frames a second. Saves the battery and the heat.'), seg('fps', [[30, '30'], [45, '45'], [60, '60'], [0, L('Fri', 'Free')]], g.fps || 0)) +
@@ -133,6 +133,7 @@
       '<p class="ph-note">' + L('Innstillingene gjelder bare denne enheten.', 'The settings apply to this device only.') + '</p></div>' +
       '<div class="ph-card st-card"><h4>' + L('Full grafikk', 'Full graphics') + '</h4><p class="ph-note">' +
       (down ? '<b>' + L('Denne enheten bruker nå enklere grafikk etter en feil i 3D-bildet.', 'This device now uses simpler graphics after a failure in the 3D view.') + '</b> ' : '') +
+      (autoLow ? '<b>' + L('Auto har valgt et lavere nivå fordi bildet gikk for sakte. Knappen glemmer det og prøver fra Høy igjen.', 'Auto picked a lower level because the picture was too slow. The button forgets that and tries from High again.') + '</b> ' : '') +
       L('Bruk denne om havet ser flatt ut, bølgene mangler eller bildet ser enklere ut enn på andre enheter. Etter en feil i 3D-bildet kan spillet ha valgt enklere grafikk her og blitt der. Knappen laster spillet på nytt med full grafikk; feiler det igjen, går det tilbake av seg selv. Innstillingene og lagringen røres ikke.',
         'Use this if the sea looks flat, the waves are missing or the picture looks plainer than on other devices. After a failure in the 3D view the game may have picked simpler graphics here and stayed there. The button loads the game again with full graphics; if that fails, it goes back by itself. Your settings and save are not touched.') + '</p>' +
       '<div class="ph-btncol"><button class="ph-btn' + (down ? ' p' : ' alt') + '" data-pa="gfxRelearn">' + L('Prøv full grafikk igjen', 'Try full graphics again') + '</button></div></div>';

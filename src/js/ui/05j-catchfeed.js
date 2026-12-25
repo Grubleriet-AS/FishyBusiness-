@@ -8,7 +8,7 @@
 const CFEED = (() => {
   let el = null, buf = [], cards = [], last = 0;
   const L = (no, en) => S.lang === 'no' ? no : en;
-  const SPC = {torsk:'#d9a35b', hyse:'#7aa6c9', sei:'#7c8f99', lyr:'#9bbf6a', lange:'#c48bb5', brosme:'#8f7a5e', uer:'#e2584f', kveite:'#e7d3a1', blakveite:'#6d86c9', krabbe:'#e0793d', kongekrabbe:'#c4452f', steinbit:'#a39a8a'};
+  const SPC = {torsk:'#d9a35b', hyse:'#7aa6c9', sei:'#7c8f99', lyr:'#9bbf6a', lange:'#c48bb5', brosme:'#8f7a5e', uer:'#e2584f', kveite:'#e7d3a1', blakveite:'#6d86c9', snabeluer:'#d9705a', krabbe:'#e0793d', kongekrabbe:'#c4452f', steinbit:'#a39a8a'};
   function mk(){ el = document.createElement('div'); el.id = 'catchFeed'; el.setAttribute('aria-live', 'polite'); document.getElementById('app').appendChild(el); }
   function shown(){
     if (document.hidden || typeof SIMREADY === 'undefined' || !SIMREADY) return false;
@@ -48,7 +48,23 @@ const CFEED = (() => {
       const v = c.who ? null : worth(c.sp, c.kg), nm = (c.who ? esc(c.who) + ': ' : '') + spName(c.sp);   // (another boat's card: her name, and no price from where you are)
       return '<div class="cf-c' + (now - c.t < 400 ? ' new' : '') + '"><i style="background:' + (SPC[c.sp] || '#8fd3ff') + '"></i><b>' + (c.n > 1 ? c.n + ' × ' : '') + nm + '</b><span>' + (c.n ? fmt(c.kg, 1) + ' kg' + (v ? ' · ' + L('ca. ', 'c. ') + kr(v) : '') : '') + '</span>' + (c.rec ? '<em class="cf-rec">' + L('Ny rekord · ', 'New record · ') + fmt(c.rec, 1) + ' kg</em>' : '') + '</div>';
     }).join('');
-    if (h !== last){ last = h; el.innerHTML = h; el.hidden = !h; }
+    const key = h && h + innerWidth + 'x' + innerHeight + document.body.className;   // (a turn of the phone or a panel shut fits the list again)
+    if (key !== last){ last = key; el.innerHTML = h; el.hidden = !h; if (h) fit(); }
+  }
+  // the list keeps to its corner (tilbakemelding #1557): on a phone the four cards and the rate stood up to the middle of the picture, over
+  // the boat in portrait, and in landscape up over the camera, film and shop buttons and off the top; the oldest cards give way first, and
+  // the newest card always stays. In portrait the boat stands in the middle, so the list stays in the lowest 40 %. The kg an hour never
+  // goes (tilbakemelding #1604: on a shorter phone the line went with every fish): with no room for its own line it is a line in the
+  // newest card, and never under the compass band or the buttons at the top
+  function fit(){
+    const r0 = el.getBoundingClientRect(); if (!r0.height) return;
+    let hard = 0, n;
+    for (const id of ['compass3d', 'camBtn', 'kinoBtn', 'kbBtn']){ const q = document.getElementById(id)?.getBoundingClientRect(); if (q && q.height && q.left < r0.right && q.right > r0.left) hard = Math.max(hard, q.bottom + 8); }
+    const top = Math.max(hard, innerHeight > innerWidth ? innerHeight * 0.6 : 0), Y = () => el.getBoundingClientRect().top;
+    while (Y() < top && (n = el.querySelectorAll('.cf-c')).length > 1) n[0].remove();
+    const rt = el.querySelector('.cf-rate'); if (!rt || Y() >= top) return;
+    rt.remove(); const c = el.querySelector('.cf-c'); if (!c) return;
+    const em = document.createElement('em'); em.className = 'cf-rin'; em.textContent = rt.textContent; c.appendChild(em); if (Y() < hard) em.remove();
   }
   setInterval(tick, 400);
   return {add, rec, get cards(){ return cards.slice(); }};

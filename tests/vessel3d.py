@@ -23,6 +23,7 @@ async def main():
         if ONLY: types = [t for t in types if t in ONLY]
         counts = {}
         for t in types:
+            await pg.evaluate("t => glbWant(t)", t)   # (the models come after the start: the first type asked for was shown as its reserve model, 22.12.2026)
             info = await pg.evaluate("""(t => { const t0 = performance.now(), m = buildVesselModel(t, 2), ms = performance.now() - t0, mid = buildVesselModel(t, 1).o.p.length / 3, b = S.boat; b.type = t; applyVessel(); G3.vesselChanged();
               S.crew = [0, 1, 2].map(() => Object.assign(genCrew(), {bi:false, off:false})).slice(0, VESSELS[t].crewMax);
               const V = VESSELS[t], hull = (() => { if (!m.glb) return null; const H = glbPart(t, 'lod0') || m.o; let z0 = 1e9, z1 = -1e9, x0 = 1e9, x1 = -1e9; for (let i = 0; i < H.p.length; i += 3){ const y = H.p[i + 1]; if (y < -0.3 || y > 1.5) continue; const x = H.p[i], z = H.p[i + 2]; z0 = Math.min(z0, z); z1 = Math.max(z1, z); x0 = Math.min(x0, x); x1 = Math.max(x1, x); } return [+(x1 - x0).toFixed(2), +(z1 - z0).toFixed(2)]; })();

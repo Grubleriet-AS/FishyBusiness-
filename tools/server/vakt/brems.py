@@ -11,6 +11,9 @@ went out and the one before over the day before that, and decides (vurder):
 - a severe fault is a crash, a black or one-coloured 3D picture, or NaN in the camera or the boat (the sessions it hit are counted);
   a crash is told by the next page that opens, and counts for the edition that died, not the one that told of it (brems_tall2,
   supabase/migrations/20261214160000_brems_tall2.sql, 14.12.2026: a release was pulled for seven crashes of the editions before it);
+  and «the sessions it hit» are bouts: the severe rows of one device with no more than ten minutes between them are one (brems_tall3,
+  supabase/migrations/20261221120000_brems_tall3.sql, 21.12.2026: a release was pulled for eleven crashes in four minutes from one
+  phone in a restart loop, each row without a session and so a session of its own);
 - it waits until the new edition has MIN_OKTER sessions, or VENT_MIN minutes have gone and it has MIN_OKTER_SENT;
 - it pulls when the sessions with a severe fault are at least MIN_ALVORLIGE, their share is more than FAKTOR × the edition before
   (at least GULV) and that many would come by chance less than once in a thousand (P_GRENSE, the binomial tail), or when a severe message the edition before did not have, has hit NY_SIGN sessions;
@@ -130,13 +133,13 @@ def vurder_kanari(tall, minutter, k):
 def numbers(ny, gml, siden):
     key = os.environ['SUPA_KEY']
     body = json.dumps({'ny': ny, 'gml': gml, 'siden': iso(siden), 'gml_fra': iso(siden - datetime.timedelta(hours=24))}).encode()
-    # brems_tall2 counts a crash for the edition that died; a database that does not have it yet (404: the script reached the server
-    # before the migration reached the database) is asked the old way
-    for fn in ('brems_tall2', 'brems_tall'):
+    # brems_tall3 counts a device in a restart loop once, and like brems_tall2 a crash for the edition that died; a database that does
+    # not have the newest yet (404: the script reached the server before the migration reached the database) is asked the way before
+    for fn in ('brems_tall3', 'brems_tall2', 'brems_tall'):
         req = urllib.request.Request(os.environ['SUPA_URL'].rstrip('/') + '/rest/v1/rpc/' + fn, data=body, method='POST',
                                      headers={'apikey': key, 'Content-Type': 'application/json', **({'Authorization': 'Bearer ' + key} if key.startswith('eyJ') else {})})
         try:
-            with urllib.request.urlopen(req, timeout=6) as r: return json.load(r)   # (6 s each: the canary asks twice and the brake once, inside the timer's 50 s even when every one falls back)
+            with urllib.request.urlopen(req, timeout=6) as r: return json.load(r)   # (6 s each: the canary asks twice and the brake once; a function the database lacks answers 404 at once, so the fallbacks stay inside the timer's 50 s)
         except urllib.error.HTTPError as e:
             if e.code != 404 or fn == 'brems_tall': raise
 
@@ -297,7 +300,7 @@ def selftest():
         eq('døgnet: utgavene i døgnet før, den nye ikke', (d['versjoner'], d['okter'], d['alvorlige'], d['signaturer']), (['b', 'c', 'd'], 180, 18, [{'melding': 'Krasj: x', 'okter': 6}]))
         eq('døgnet: spurt som «gml» fram til slippet', {(x[0], x[2]) for x in spurt}, {('e', t16)})
     finally: numbers = real_n
-    # the numbers: brems_tall2, and brems_tall when the database does not have it yet (404); any other answer is an error
+    # the numbers: brems_tall3, then brems_tall2 and brems_tall when the database does not have the newer yet (404); any other answer is an error
     asked = []; real_open = urllib.request.urlopen; env = {k: os.environ.get(k) for k in ('SUPA_URL', 'SUPA_KEY')}
     def fake_open(mangler):
         def f(req, timeout=None):
@@ -308,9 +311,10 @@ def selftest():
     os.environ['SUPA_URL'], os.environ['SUPA_KEY'] = 'https://x.invalid', 'sb_publishable_x'
     try:
         t = datetime.datetime(2026, 12, 14, tzinfo=datetime.timezone.utc)
-        urllib.request.urlopen = fake_open({}); eq('tallene: brems_tall2 først', (numbers('a', 'b', t), list(asked)), ({'fn': 'brems_tall2'}, ['brems_tall2']))
-        del asked[:]; urllib.request.urlopen = fake_open({'brems_tall2': 404}); eq('tallene: brems_tall når den nye mangler', (numbers('a', 'b', t), list(asked)), ({'fn': 'brems_tall'}, ['brems_tall2', 'brems_tall']))
-        urllib.request.urlopen = fake_open({'brems_tall2': 500})
+        urllib.request.urlopen = fake_open({}); eq('tallene: brems_tall3 først', (numbers('a', 'b', t), list(asked)), ({'fn': 'brems_tall3'}, ['brems_tall3']))
+        del asked[:]; urllib.request.urlopen = fake_open({'brems_tall3': 404}); eq('tallene: brems_tall2 når den nyeste mangler', (numbers('a', 'b', t), list(asked)), ({'fn': 'brems_tall2'}, ['brems_tall3', 'brems_tall2']))
+        del asked[:]; urllib.request.urlopen = fake_open({'brems_tall3': 404, 'brems_tall2': 404}); eq('tallene: brems_tall når begge de nye mangler', (numbers('a', 'b', t), list(asked)), ({'fn': 'brems_tall'}, ['brems_tall3', 'brems_tall2', 'brems_tall']))
+        del asked[:]; urllib.request.urlopen = fake_open({'brems_tall3': 500})
         try: numbers('a', 'b', t); eq('tallene: en annen feil er en feil', 'svar', 'feil')
         except urllib.error.HTTPError: pass
     finally:

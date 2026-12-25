@@ -69,7 +69,10 @@ jobs:
           apne=$(python3 tools/regresjon/saker.py apne || true)
           case "$apne" in '{'*'}') ;; *) apne='{}';; esac
           echo "apne=$apne" >> "$GITHUB_OUTPUT"
-          echo "deler=$(python3 tools/regresjon/deler.py --json "$modus" --lite 4 --apne "$apne")" >> "$GITHUB_OUTPUT"
+          deler=$(python3 tools/regresjon/deler.py --json "$modus" --lite 4 --apne "$apne")
+          python3 tools/regresjon/resultater.py --selftest
+          python3 tools/regresjon/resultater.py "$modus" "$deler"
+          echo "deler=$deler" >> "$GITHUB_OUTPUT"
           echo "Modus: $modus. Åpne saker: $apne"
 
   del:
@@ -99,11 +102,13 @@ jobs:
         run: |
           # (Playwright 1.63.0 as everywhere; the browser first, then its system packages tried three times and let go with a warning,
           # as deploy.yml does: Ubuntu's mirror has not always answered GitHub's machines)
+          # (Mesa's EGL is for gltest, which draws with KYST_GL=mesa, #405: neither the runner's image nor Playwright's packages have it,
+          # and without it the browser falls back to SwiftShader and the test is red; seen on the runner 22.12.2026)
           pip install -r tests/krav.txt   # (one list with autofix.yml, #772; pyproj and scipy: dtmbake, #317)
           python3 -m playwright install chromium
           for i in 1 2 3; do
-            if timeout 180 python3 -m playwright install-deps chromium; then break; fi
-            if [ "$i" = 3 ]; then echo "::warning::Chromium's system packages could not be installed. Going on: the tests say whether the browser starts."; else sleep 15; fi
+            if timeout 180 python3 -m playwright install-deps chromium && sudo timeout 120 apt-get install -yq --no-install-recommends libegl1 libegl-mesa0; then break; fi
+            if [ "$i" = 3 ]; then echo "::warning::Chromium's or Mesa's system packages could not be installed. Going on: the tests say whether the browser starts."; else sleep 15; fi
           done
           python3 tools/map/game.py
           node build.mjs
@@ -114,7 +119,12 @@ jobs:
           n=$(cat tests/historikk.tsv 2>/dev/null | wc -l)
           echo "$n" > hist-start.txt
           # (red tests do not stop the job: they are the result. A job that stops is the machine or the build, and the run turns red)
-          python3 tests/run.py smoke $TESTER 2>&1 | tee del.log || true
+          set +e
+          python3 tests/run.py smoke $TESTER 2>&1 | tee del.log
+          rc=("${PIPESTATUS[@]}")
+          set -e
+          # A red test exits 1. A crash may do the same, so also verify the exact results below.
+          test "${rc[1]}" = 0 && test "${rc[0]}" -le 1 || exit 2
       - name: The red ones once more, alone
         env:
           NAVN: ${{ matrix.del.navn }}
@@ -158,9 +168,15 @@ jobs:
           KYST_LITE: '1'
         run: |
           mkdir -p balanse
+          failed=0
           for t in simday progweek fiskeplay; do
-            timeout 3000 python3 "tests/$t.py" > "balanse/balanse-$t.txt" 2>&1 || echo "::warning::$t stopped (see the artifact)"
+            timeout 3000 python3 "tests/$t.py" > "balanse/balanse-$t.txt" 2>&1 || {
+              echo "::error::$t stopped (see the artifact)"
+              failed=1
+            }
+            if ! test -s "balanse/balanse-$t.txt"; then failed=1; fi
           done
+          exit "$failed"
       - if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -186,6 +202,17 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: art
+      - name: Verify the full test plan before changing any issues
+        env:
+          PLAN: ${{ needs.plan.outputs.deler }}
+          MODUS: ${{ needs.plan.outputs.modus }}
+          PARTS: ${{ needs.del.result }}
+        run: |
+          python3 tools/regresjon/resultater.py "$MODUS" "$PLAN" --dir art
+          if [ "$PARTS" != success ]; then
+            echo "::error::A part of the regression did not finish (matrix result: $PARTS). No issues were changed. See the run's parts." >&2
+            exit 1
+          fi
       - name: The issues for the red tests
         env:
           GH_TOKEN: ${{ github.token }}
@@ -203,8 +230,3 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           KJORING: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: python3 tools/regresjon/saker.py balanse --dir art/balanse --kjoring "$KJORING"
-      - name: A part that did not finish turns the run red
-        if: needs.del.result != 'success'
-        run: |
-          echo "::error::A part of the regression did not finish (the machine, the build or the time limit): its tests are not in tonight's issues. See the run's parts."
-          exit 1

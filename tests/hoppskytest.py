@@ -181,7 +181,7 @@ async def main():
               '2. back from the payment with an earlier save unanswered: the game here goes on, the boat still held, and the hop is made (never marked for a refund)', {'grant': g, 'a': a, 'calls': [c for c in calls if c.startswith(('hop_', 'save_get'))]})
         # the game here went on from the account's revision: its next save is taken, not refused
         r = await pg.evaluate("(async () => { save(); CLOUD.headT = 0; await cloudSaveSoon(false, true); return {rv:TAB.rv, text:cloudStatusText()}; })()")
-        check(r['rv'] == DB['row']['rev'] and 'Lagret i skyen' in r['text'], 'the next save from the game here reaches the account', {'r': r, 'rev': DB['row']['rev']})
+        check(r['rv'] == DB['row']['rev'] and 'Lagret på kontoen kl.' in r['text'], 'the next save from the game here reaches the account', {'r': r, 'rev': DB['row']['rev']})
         # 3. the page lives on, a save's answer is lost, and the server's clock is ahead: the game here is never swapped for its older copy
         await pg.evaluate("window.__alive = 1")
         DB['drop'] = True; rev0 = DB['row']['rev']

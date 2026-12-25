@@ -398,6 +398,8 @@ Steg 89 på nytt, Jonas' økt på grenen `claude/ob11-r4-breisjark`, etter start
 | Utforming av dekk | 20 | 15 | 14 | Logiske plasser, trinn og gang. Trekk (A): teinestabelen 0,18 m fra setteporten; aktermasta midt foran porten; få dekksdetaljer |
 | **Sum** | 100 | **71** | **71** | |
 
+**Luka (23.12.2026, steg 285a):** ankeret `hatch` lå 1 cm under toppen av lukebordene, så lokket dekket sitt eget åpne hull når båten fisket. Hevet 3,5 cm og eksportert på nytt; formen er den samme.
+
 **Rettet etter sensuren (12.11.2026), ikke sensurert på nytt:** den sagtakkede kanten var rutenettet denne runden la på styrhusveggene (solidify og vinduskuttene ga hakk ned akterhjørnet om babord); styrhusskallet er tre ringer igjen. Rustrennene er dempet (0,30, 0,18, 0,11 med 0,55 i stedet for lys rust med 0,80). Begge er eksportert på nytt og vist i `rend_K3p`, `rend_c_free`; arkene og bildene fra spillet er tatt før rettingen. Etter `/code-review`: ventilen forut om styrbord flyttet 0,2 m akterover (den gikk inn i pullertens fotplate), viskergummien lagt på glasset (den sto 6 cm ut), rustrenna ved baugen tatt bort, galgestolpene regnet med fotplaten i `posts()`, og teinetrekket i `ma36shot` i august som settingen. `/code-review` pekte også på at `vent()`, `bitts()` og `run_under()` er kopier av `fittings.py` og `hs11.py`: de står her, fordi de felles beslagene brukes av båter andre økter eier (`hs11.py` nå), og en endring der ville endret dem uten ny eksport og uten deres sensor.
 
 **Det som mangler til 75 (fire poeng), og hvor det ligger:**

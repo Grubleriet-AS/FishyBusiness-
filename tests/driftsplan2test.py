@@ -12,8 +12,9 @@ D2 = r"""window.D2 = (() => {
   const NATIVE = Math.random, RNG = {f:null}; function seed(s){ let a = s >>> 0; Math.random = RNG.f = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   const T0 = Math.round((Date.UTC(2028, 2, 6, 3, 0) - EPOCH) / 6e4);
   const hod = t => driftClock(driftHod(t / 60)), when = t => 'D' + (Math.floor((t - T0) / 1440) + 1) + ' ' + hod(t);
+  let SD = 1, NRUN = 0;   // the scenario's seed, and how many times the engine has run in it
   function reset(sd){
-    TAB.held = true; DYN.on = false; WX_FORCE = null; seed(sd || 1);
+    TAB.held = true; DYN.on = false; WX_FORCE = null; SD = sd || 1; NRUN = 0; seed(SD);
     // (Driftsplan 3 is on since DP3-3, 16.11.2026, and switches a v4 plan off: this test plays the engine with Driftsplan 2's answers, the
     // same engine a v5 plan runs, so it switches DRIFT3 off for itself; driftsplan3test and driftsplan2ui check the switching off)
     if (window.D2_V4) DRIFT3 = false;
@@ -53,7 +54,13 @@ D2 = r"""window.D2 = (() => {
   // the engine: the plan made (plan2Make), switched on, and the minutes played as catchUp plays them ('closed') or with the loop let go every ten minutes ('open')
   const make = o => new Promise(res => plan2Make(o, res));
   const st = (b, o) => { const pl = S.plan, w = pl && pl.wps[pl.idx - 1], r = o.run; return (pl && pl.ops ? pl.opsK : pl ? (pl.returning ? 'ret' : 'own') : '-') + ':' + b.status + (b.port ? '@' + b.port : '') + (b.gop ? '/' + b.gop.op + '-' + b.gop.kind : '') + (b.status === 'fishing' && w && w.jc ? '/J' + w.jc : '') + (b.anch ? '/anch' : '') + (S.shelter ? '/shelter' : '') + (b.land ? '/land' : '') + (r && r.wait ? '?' + r.wait.k : '') + (r && r.day ? '#' + r.i : '') + (o.held ? '!held' : '') + (o.stop ? '!stop:' + o.stop.k : '') + (!o.on ? '!off' : '') + (asleep() ? '/zz' : ''); };
-  async function run(mins, mode, tag, hook){
+  // The numbers start anew at every run (25.12.2026): while mapNeed and plan2Make are awaited the page's own
+  // frames draw from the seeded ones too, 24-121 of them by the machine's load, so a run began somewhere else in the row each time.
+  // Started anew in S2 alone (21.12.2026) it was still red in 3 of 7: S1, played just before, ended differently each time and left another
+  // sea behind, and on some of them the weather takes a string on day 3. The second run of a scenario has a row of its own, not the first
+  // one's again; `on` goes on in the row of the run right before it (S9 holds three days in one go against the same days in three parts)
+  async function run(mins, mode, tag, hook, on){
+    if (!on) seed(SD + 1000 * NRUN++);
     const b = S.boat, o = S.ops, L = {tag, mode, ev:[], log0:S.log.length, msg0:S.msgs.length, t0:S.t, days:[]}; let was = null, dayT0 = null;
     for (let i = 0; i < mins; i++){
       if (hook) hook(i);
@@ -73,6 +80,21 @@ D2 = r"""window.D2 = (() => {
 
 def steps(d): return [s['k'] + (':' + s['pid'] if s.get('pid') else '') for s in d['steps']]
 
+def egn_ok(hauls, egn):
+    """S1 (19.12.2026, PR #871): every fishing day's tubs are baited again before the boat goes out next (05:00 the day after). hauls: the
+    gear log's hauled rows ({'n', 'haul': 'D2 12:30'}); egn: the log's «N stamper er egnet» rows (['D2 15:46', '4 stamper er egnet.']).
+    Counted in tubs and by day: a line count let four baitings of one tub pass for twelve hauled, and a sum over the run let a whole day
+    without baiting pass (the cross-check of b2f7ba0b1). A lost line is not hauled, so its tubs are not asked for. Returns (ok, [[day,
+    tubs hauled till then, tubs baited before the next morning], …])."""
+    days = sorted({g['haul'][:2] for g in hauls}); rows = []
+    for d in days:
+        nxt = 'D%d 05:00' % (int(d[1:]) + 1)
+        h = sum(g['n'] for g in hauls if g['haul'][:2] <= d)
+        e = sum(int(x[1].split()[0]) for x in egn if x[0] < nxt and x[1].split()[0].isdigit())
+        rows.append([d, h, e])
+    return bool(rows) and all(e >= h for _, h, e in rows), rows
+
+
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
@@ -82,7 +104,7 @@ async def main():
         except Exception as e: print('FEIL boot:', str(e)[:200], 'sidefeil:', errs[:5]); raise
         await pg.evaluate("window.D2_V4 = true"); await pg.evaluate(D2)
         # the crew's own life (a fever, a wedding, 14-crewlife.js) is not what is tested here: it would give the skipper days off by chance
-        await pg.evaluate("lifeDay = () => {}; lifeInjury = () => {};")
+        NOLIFE = "lifeDay = () => {}; lifeInjury = () => {};"; await pg.evaluate(NOLIFE)
         R = {}; S1L = None
 
         # S1 (dry): line 2 + 2 at 6 h, one jig place, out at 05:00, you aboard: the day from the answers, and the next days
@@ -200,7 +222,9 @@ async def main():
             print(ok(len(lost) <= 1 and len(days) >= 3 and len(hauls) >= (6 if not lost else 3) and all(6.0 - 0.05 <= g['soak'] <= 7.5 for g in hauls)), 'S1 the line is set on both fields and hauled after 6-7.5 h each day (a line lost in the weather is not hauled, and its field is left after)', [(g['set'], g['soak']) for g in hauls], 'tapt', [(g['set'], g['lost']) for g in lost])
             print(ok(len(logs(L, 'Ferdig med fisket')) >= 3), 'S1 the jig fishes each day', len(logs(L, 'Ferdig med fisket')))
             print(ok(len(L['stats']['days']) >= 3 and all(d['trips'] >= 1 and d['kg'] > 0 for d in L['stats']['days'][:3])), 'S1 landed each day: the statistics have three days with kg and kr', [(d['d'], d['trips'], d['kg'], d['kr']) for d in L['stats']['days']])
-            print(ok(len(logs(L, 'Fortøyd i Finnsnes')) >= 3 and len(logs(L, 'stamper er egnet')) >= max(1, len(hauls) - 2)), 'S1 home at Finnsnes each day, and the crew bait the tubs again (at sea on the way home, or at the quay)', [len(logs(L, 'Fortøyd i Finnsnes')), len(logs(L, 'stamper er egnet'))])
+            # (19.12.2026, PR #871: the tubs baited are counted by day, egn_ok above; before, the log lines were counted, four asked for)
+            eok, erows = egn_ok(hauls, logs(L, 'stamper er egnet'))
+            print(ok(len(logs(L, 'Fortøyd i Finnsnes')) >= 3 and eok), 'S1 home at Finnsnes each day, and every day\'s tubs hauled are baited again before the next morning (at sea on the way home, or at the quay)', [len(logs(L, 'Fortøyd i Finnsnes')), erows])
             print(ok(L['ops']['on'] and not L['ops']['stop']), 'S1 the plan is still on after three days', L['ops'])
             S1L = L
         print('== S2 med motoren: garn 6 + 6 + 6 ved 24 t, mannskapet alene, tre døgn')
@@ -259,7 +283,9 @@ async def main():
             # (a v5 plan since DP3-3: a v4 plan is switched off when the game starts with DRIFT3 on, which is what it should do now)
             r2 = await pg.evaluate("S.ops && S.ops.v === 5 && S.ops.stats && S.ops.stats.days.length === 1 && S.ops.stats.days[0].kg === 216 && S.ops.stats.sum.kg === 216")
             print(ok(r == 216 and r2), 'S14 the statistics survive a save and a reload', [r, r2])
-            await pg.evaluate("window.D2_V4 = true"); await pg.evaluate(D2)
+            # (the page is new, so the crew's own life is switched off again, 25.12.2026: every scenario after this one had it on, and the
+            # hand S21 follows went down with a fever at 06:00 on some rows)
+            await pg.evaluate("window.D2_V4 = true"); await pg.evaluate(D2); await pg.evaluate(NOLIFE)
         # ---- part 3: the weather without a search, the energy and the tiredness, the watches, the rules with a date, the takeover
         print('== S4: været. Grense 10 m/s. Dag 1: 12 m/s kl. 03–08. Dag 2: fint ved avgang, 15 m/s kl. 11–14. Mannskapet alene.')
         L = await pg.evaluate("""(async () => { D2.reset(24); const home = D2.boat('sjark', 2, false); D2.gear('line', 4); S.pgear.bait = {makrell:60}; await mapNeed(portById(home).p, 14);
@@ -463,19 +489,23 @@ async def main():
         # nine days closed with the wall clock on; and «Mens du var borte»
         print('== S9: lukket spill')
         L = await pg.evaluate("""(async () => { const R = {};
-          const setup = async () => { D2.reset(39); const home = D2.boat('sjark', 2, true); D2.gear('line', 4); S.pgear.bait = {makrell:60}; await mapNeed(portById(home).p, 14); return home; };
+          const setup = async () => { D2.reset(39); const home = D2.boat('sjark', 2, true); D2.gear('line', 4); S.pgear.bait = {makrell:60}; S.boat.svcAt = S.boat.engH || 0;   /* (19.12.2026, PR #871: every run starts with the engine just serviced. The engine hours ran on from run to run, and the run that crossed the service interval, svcOverdue, got «Motorstopp. Motoren trenger service» on the way home where the run it is held against did not: 335 h against 250 at the end) */ await mapNeed(portById(home).p, 14); return home; };
           const home = await setup(); const F = D2.spots(2, 4, 12), J = D2.spots(1, 2.5, 4);
           const mk = () => plan2New({home, rig:'line', jig:true, places:[D2.felt('f1', F[0], 2, 6), D2.felt('f2', F[1], 2, 6), D2.juks('j1', J[0])], dep:5, land:{mode:'near', port:null, when:'trip'}});
           const o0 = S.ops = mk(); const err = await D2.make(o0); if (err) return {err}; const made = JSON.stringify(o0);
-          const fresh = async () => { await setup(); const o = S.ops = JSON.parse(made); o.on = true; return o; };
+          // (every run starts from the very same save, 25.12.2026: what reset does not clear, the fouled bottom, the routes sailed, the trips,
+          // over a thousand fields, went on from run to run, and the run held against the open one began in another world: 2.0-2.8 % apart, red in
+          // 4 of 5. Written and read as the game's own saves are, the boat in the fleet's list first. Two open runs first: what the core remembers outside the save has settled after them)
+          let SNAP = null;
+          const fresh = async () => { await setup(); if (!SNAP){ storeVessel(curVessel()); SNAP = JSON.stringify(S); } S = JSON.parse(SNAP); ensureFleet(); applyVessel(); DRBUSY.clear(); DRBUSY_T.clear(); SAIL_RP.wait = 0; const o = S.ops = JSON.parse(made); o.on = true; return o; };
           // the map's tiles round the whole plan in first, and one open run as a warm-up: the density reads the sim tiles as they come in, and a
           // tile that comes in between two frames of an open run gives another catch than one that was in from the start
           for (const q of [portById(home).p, portById(o0.M).p].concat(F, J)) await mapNeed(q, 12);
-          await fresh(); await D2.run(3 * 1440, 'open', 'S9warm');
+          for (let i = 0; i < 2; i++){ await fresh(); await D2.run(3 * 1440, 'open', 'S9warm'); }
           // open all the way
           await fresh(); const A = await D2.run(3 * 1440, 'open', 'S9open');
           // open, then 30 hours in one go, then open
-          const o2 = await fresh(); const B1 = await D2.run(1440, 'open', 'S9b1'); const t0 = performance.now(); const B2 = await D2.run(1800, 'closed', 'S9b2'); const ms30 = performance.now() - t0; const B3 = await D2.run(3 * 1440 - 1440 - 1800, 'open', 'S9b3');
+          const o2 = await fresh(); const B1 = await D2.run(1440, 'open', 'S9b1'); const t0 = performance.now(); const B2 = await D2.run(1800, 'closed', 'S9b2', null, true); const ms30 = performance.now() - t0; const B3 = await D2.run(3 * 1440 - 1440 - 1800, 'open', 'S9b3', null, true);
           const cat = (...Ls) => Ls.reduce((a, L) => a.concat(L.ev.filter((e, i) => !(i === 0 && a.length && a[a.length - 1][1] === e[1]))), []);
           const B = {ev:cat(B1, B2, B3), stats:JSON.parse(JSON.stringify(o2.stats)), gearLog:B3.gearLog, fin:B3.fin, log:B1.log.concat(B2.log, B3.log)};
           B.gearLogAll = (S.gearLog || []).filter(e => e.tSet >= D2.T0).map(e => [D2.when(e.tSet), e.tHaul ? D2.when(e.tHaul) : null, e.kg]);
@@ -486,7 +516,7 @@ async def main():
           // nine days closed, the wall clock on
           const o3 = await fresh(); const t1 = performance.now(); const C = await D2.run(9 * 1440, 'closed', 'S9c'); R.C = {wall_s:Math.round((performance.now() - t1) / 100) / 10, trips:o3.stats.sum.trips, kg:o3.stats.sum.kg, days:C.days.length, on:o3.on, stop:o3.stop, wait:o3.run && o3.run.wait && o3.run.wait.k, fin:C.fin, sets:mySets().length, lr:0};
           // «Mens du var borte»: two days away, played as catchUp plays them, with the away screen before and after
-          const o4 = await fresh(); awayStart(2 * 1440, 2 * 1440 / GAME_RATE * 60000); playMinutes(2 * 1440); awayEnd(); await new Promise(r => setTimeout(r, 1600));
+          const o4 = await fresh(); D2.seed(39); awayStart(2 * 1440, 2 * 1440 / GAME_RATE * 60000); playMinutes(2 * 1440); awayEnd(); await new Promise(r => setTimeout(r, 1600));
           const md = document.getElementById('modal'); R.away = {shown:!!md && !md.hidden, text:(md ? md.innerText : '').replace(/\\s+/g, ' ').slice(0, 400), trips:o4.stats.sum.trips, kg:o4.stats.sum.kg}; if (typeof closeModal === 'function') closeModal(); else if (md) md.hidden = true;
           return R; })()""")
         if L.get('err'): print('FEIL S9 plan2Make:', L['err'])
@@ -501,7 +531,7 @@ async def main():
                 for i, (ea, eb) in enumerate(itertools.zip_longest(A['ev'], B['ev'])):
                     if ea is None or eb is None or ea[1] != eb[1] or abs(tm(ea[0]) - tm(eb[0])) > 5: print('  første avvik ved', i, ea, eb); break
             kgA = sum(d['kg'] for d in A['stats']['days']); kgB = sum(d['kg'] for d in B['stats']['days']); krA = sum(d['kr'] for d in A['stats']['days']); krB = sum(d['kr'] for d in B['stats']['days'])
-            print(ok(len(A['stats']['days']) == 3 and len(B['stats']['days']) == 3 and abs(kgA - kgB) <= 0.02 * max(1, kgA) and abs(krA - krB) <= 0.03 * max(1, krA)), 'S9 30 h closed in the middle gives the same landings as open (kg within 2 %, kr within 3 %: the price follows the species and sizes, which vary a little between two runs)', [(kgA, krA), (kgB, krB)])
+            print(ok(len(A['stats']['days']) == 3 and len(B['stats']['days']) == 3 and abs(kgA - kgB) <= 0.005 * max(1, kgA) and abs(krA - krB) <= 0.005 * max(1, krA)), 'S9 30 h closed in the middle gives the same landings as open (kg and kr within 0.5 %: the same save and the same numbers, so they are alike to the kilo; 2 and 3 % before 25.12.2026)', [(kgA, krA), (kgB, krB)])
             # the kg a set gives differs a little between the runs (the density reads the sim tiles as they come in between the frames of an open run), so the minutes are compared, not the kg
             gA = [g[:2] for g in A['gearLogAll']]; gB = [g[:2] for g in B['gearLogAll']]
             # (the gear within five minutes too, as the steps: two open runs from the same state set a minute apart now and then, before

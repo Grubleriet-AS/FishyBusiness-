@@ -175,12 +175,17 @@ function saveFreedTell(j, still){
 function saveRaw(){ if (SAVEFULL.raw != null) return SAVEFULL.raw; try { return localStorage.getItem(KEY); } catch (e){ return null; } }
 const saveQuota = e => !!e && (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e.code === 22 || e.code === 1014);
 function saveFullTell(on, e){
-  if (!on && !SAVEFULL.at) return;
+  if (!on && !SAVEFULL.at){
+    // Revoke a visible "you can switch" immediately, without waiting for the next phone render.
+    try { if (typeof cloudRefreshStatus === 'function') cloudRefreshStatus(); }
+    catch (err){ console.error(err); }   // Rendering must not turn a completed write into a storage error.
+    return;
+  }
   if (on){ if (!SAVEFULL.at){ SAVEFULL.at = Date.now(); try { CLOUD.bannerFold = false; } catch (e2){} } SAVEFULL.quota = saveQuota(e); }
   else SAVEFULL.at = 0;
-  try { if (typeof syncBanner === 'function') syncBanner(); const el = document.getElementById('syncNote'); if (el && typeof cloudStatusText === 'function') el.textContent = cloudStatusText(); } catch (e2){}   // (not cloudStatus: it would move «saved at» to now)
+  try { if (typeof syncBanner === 'function') syncBanner(); if (typeof cloudRefreshStatus === 'function') cloudRefreshStatus(); } catch (e2){}   // (not cloudStatus: it would move «saved at» to now)
 }
-function save(){ if (SAVE_OFF || !S || !tabMine()) return;   /* !S: the page went hidden while the map was still loading, before bootGame gave it a state; nothing to save yet */ let j = ''; const T = typeof DSB_ERRTRAP !== 'undefined' ? DSB_ERRTRAP : null; if (T) T.spor('lagring-start');   /* (steg 260 FS3: the trace, errtrap.js; the saves in a row are one entry that counts) */ try { S.lastReal = Date.now(); S.seq = (S.seq || 0) + 1; let o = S; if (S.fleet && S.fleet.length){ storeVessel(curVessel()); o = Object.assign({}, S); for (const k of VKEYS) delete o[k]; } j = saveJson(o); saveStore(j); SAVEFULL.savedAt = Date.now(); saveFullTell(false); if (SAVEFULL.ahead && typeof aheadSet === 'function'){ SAVEFULL.ahead = false; aheadSet(false); } if (T) T.spor('lagring-ferdig'); }
+function save(){ if (SAVE_OFF || !S || !tabMine()) return;   /* !S: the page went hidden while the map was still loading, before bootGame gave it a state; nothing to save yet */ let j = ''; const T = typeof DSB_ERRTRAP !== 'undefined' ? DSB_ERRTRAP : null; if (T) T.spor('lagring-start');   /* (steg 260 FS3: the trace, errtrap.js; the saves in a row are one entry that counts) */ try { S.lastReal = Date.now(); S.seq = (S.seq || 0) + 1; let o = S; if (S.fleet && S.fleet.length){ storeVessel(curVessel()); o = Object.assign({}, S); for (const k of VKEYS) delete o[k]; } j = saveJson(o); SAVEFULL.encodedSeq = S.seq; saveStore(j); SAVEFULL.savedAt = Date.now(); SAVEFULL.savedSeq = S.seq; saveFullTell(false); if (SAVEFULL.ahead && typeof aheadSet === 'function'){ SAVEFULL.ahead = false; aheadSet(false); } if (T) T.spor('lagring-ferdig'); }
   catch (e){ if (T) T.spor('lagring-feilet'); if (j) saveFullTell(true, e);
     // (the sizes are worked out once a session: cloudErr sends each message once, and the saves come every five seconds)
     try { const m = 'Lagringen feilet: ' + (e && e.name || 'Error') + ': ' + String(e && e.message || e).slice(0, 120);
@@ -286,7 +291,13 @@ async function saveCode(attempt){
   save(); const raw = saveRaw(); if (!raw) return null;   // (saveRaw: the game as it is now, also when the storage would not take it)
   // Snapshot the local outcome before compression yields to another autosave.
   const local = SAVEFULL.raw == null ? 'ok' : 'failed';
-  if (attempt){ attempt.local = local; attempt.size = raw.length; }
+  if (attempt){
+    attempt.local = local; attempt.size = raw.length;
+    // If serialization failed, saveRaw() may still be an older snapshot.
+    if (SAVEFULL.encodedSeq !== S.seq || (local === 'ok' && SAVEFULL.savedSeq !== S.seq)) throw new Error('save snapshot unavailable');
+    // Capture all the metadata in the same turn as save(), before compression can yield.
+    attempt.raw = raw; attempt.at = S.lastReal; attempt.seq = S.seq; attempt.summary = saveSum(S);
+  }
   try { return await rawCode(raw); }
   catch (e){
     errOp(e, 'SAVE_COMPRESS_FAILED: lagringen kunne ikke pakkes', 'save', 'compress', local, 'skipped', raw.length);
@@ -322,7 +333,10 @@ async function codeRead(code, manual = false){
 // the game on this device before another was loaded over it (cloud pulls, a code, a game taken back), so it can be had again
 const KEY_PREV = 'kystfiske_v2_prev';
 async function loadCode(code, fromCloud = false){
-  const {raw, o} = await codeRead(code, !fromCloud), held = SAVEFULL.raw;
+  return loadDecoded(await codeRead(code, !fromCloud), fromCloud);
+}
+function loadDecoded({raw, o}, fromCloud){
+  const held = SAVEFULL.raw;
   try { const cur = saveRaw(); if (cur && cur !== raw) localStorage.setItem(KEY_PREV, cur); } catch (e){}
   // (two games may not fit the browser's storage: the game being loaded goes first, and what the game can do without goes for it,
   // saveStore. A device with no room for it at all keeps the game it has, loads nothing and says so: loadFull)

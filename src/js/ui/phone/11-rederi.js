@@ -28,7 +28,7 @@
     // stands on her card as a quiet line and does not count in «Trenger deg» or on the icon. Cod over it is confiscated at the landing
     // (08-actions.js), and the plan goes on (the quota is not the plan's business, Jonas 27.10.2026)
     let quota = null;
-    if (access() !== 'none'){ const lim = codLimitNow(H), u = lim > 0 ? quotaState().torsk / lim : 0;
+    if (access() !== 'none'){ const lim = codQuotaNow(H), u = lim > 0 ? quotaState().torsk / lim : 0;
       if (u >= 0.999) quota = {no:'Torskekvoten er fisket opp', en:'The cod quota is fished'}; else if (u >= 0.9) { const pc = Math.floor(u * 100 + 1e-6); quota = {no:'Torskekvoten ' + pc + ' % fisket', en:'Cod quota ' + pc + '% fished'}; } }
     let nx = null; try { const e = nextEvent(); if (e) nx = {t:e.t, txt:e.txt}; } catch (e){}   // the vessel's next event (ui/04-panels-instruments.js), for her card in Rederi
     return {name:S.boatName, type:b.type, status:statusText(), nx, pos:b.status === 'port' ? portById(b.port).name : fieldCode(b.pos) + ' · ' + L('nær ', 'near ') + nearestPort(b.pos).name,

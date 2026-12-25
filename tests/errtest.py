@@ -357,10 +357,11 @@ async def main():
           let rejected = false;
           try { await loadCode(valid); } catch (e){ rejected = true; } finally { window.DecompressionStream = unzip; }
           await cloudRestore('hist:42');
-          const start = cloudStartFail(new Error('save_get 503'));
-          document.getElementById('cgOffline').click(); await start;
-          return {ok, reports, rejected, network, badInput};
+          cloudStartFail(new Error('save_get 503'));
+          const gated = !!document.getElementById('cgRetry') && !document.getElementById('cgOffline');
+          return {ok, reports, rejected, network, badInput, gated};
         }""")
+        check(result['gated'], 'FS2 failed account read offers retry without offline play')
         check(result['ok'], '#725: the saved game round-trips without reporting the Blob read failure')
         network = result['network']
         check(set(network['calls']) == {'save_put4', 'save_side_put', 'save_keep_cloud', 'save_list2', 'save_hist_list', 'save_hist_get'}
