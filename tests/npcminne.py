@@ -37,10 +37,14 @@ PEERS_IN = """() => { const T = Object.keys(SPEC3D), p = S.boat.pos, own = npcSt
   const L = T.map((t, i) => { const V = VESSELS[t], a = i / T.length * 2 * Math.PI, r = 0.04 + 0.02 * (i % 4);
     return {id:'pfm' + i, name:'Prøve', type:'sjark', p:{x:p.x + r * Math.cos(a), y:p.y + r * Math.sin(a)}, hd:0, cog:0, v:0, st:'port', player:true, vtype:t, L:V.len, B:V.beam || V.len / 3, liv:'h:kobolt', lk:'', ck:''}; });
   npcStates = (H, only) => { const o = own(H, only); if (!only) for (const n of L) o.push({...n, p:{...n.p}}); return o; }; return T; }"""
-# each model by its key, built afresh beside NPCMOD, against what was sent
+# each model by its key, asked for again as the view does (npcModel) and so built afresh, against what was sent; and the boat as
+# she is built (buildVesselModel) is the whole of it or its beginning, what npcModel puts on her after
 SAME = """() => { const bad = [], types = new Set(); let n = 0; for (const k of Object.keys(NPCMOD)){ const [t, lod, ...q] = k.split('|'), liv = q.join('|');
-  const m = buildVesselModel(t, +lod, /^\\d+$/.test(liv) ? LIVERY[liv % LIVERY.length] : livParse(liv, t)); n++; if (!/^\\d+$/.test(liv)) types.add(t);
-  for (const o of [m.o, +lod >= 1 && !(m.geo && m.geo.ship) ? m.glass : null]) if (o) for (const x of 'pnc') if (!__up.has(__hash(asF32(o[x])))) bad.push(k + ' ' + x); }
+  const fleet = /^\\d+$/.test(liv), b = buildVesselModel(t, +lod, fleet ? LIVERY[liv % LIVERY.length] : livParse(liv, t)); npcModelDrop(k);
+  const m = npcModel(t, +lod, fleet ? +liv : liv), glass = +lod >= 1 && !(m.geo && m.geo.ship); n++; if (!fleet) types.add(t);
+  for (const [o, w] of [[m.o, b.o], glass ? [m.glass, b.glass] : []]) if (o) for (const x of 'pnc'){ const F = asF32(o[x]), W = asF32(w[x]);
+    if (!__up.has(__hash(F))) bad.push(k + ' ' + x); if (W.length > F.length || W.some((v, i) => v !== F[i])) bad.push(k + ' ' + x + ' begynner ikke som båten er bygd'); }
+  npcModelDrop(k); }
   return {modeller:n, malte_typer:types.size, ulike:bad}; }"""
 
 
