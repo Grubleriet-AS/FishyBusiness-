@@ -1159,6 +1159,13 @@ function dynAuto(d, dtG){
     if (cs && d.u < 0.3) chi = d.psi;   // (holding astern against a following stream at a stop: her bow is her course)
     if (cs){ const sp = Math.sin(d.psi), cp = Math.cos(d.psi), gE = d.u * sp + d.v * cp + E.cx * cs, gN = d.u * cp - d.v * sp - E.cy * cs, to = Math.hypot(gE, gN) > 0.3 ? clamp(dynAng(chi, Math.atan2(gE, gN)), -1.2, 1.2) : 0;
       d.crab = (d.crab || 0) + (to - (d.crab || 0)) * (1 - Math.exp(-h / 8)); chi += d.crab; } else if (d.crab) d.crab = 0;
+    // (her leeway, the way she slides sideways. Held far under her own speed, by a boat in tow or a heavy sea (capF from 2 to 4), she runs on
+    // full throttle, and the race on a big rudder shoves her sideways the moment the wheel goes over: her course then seems to go the wrong
+    // way, and the wheel answered that and never came to rest. The 14.99 m coastal vessel swung her bow 56 degrees from side to side all the
+    // way in with a tow, tilbakemelding #1797. There the leeway is eased over eight game seconds, as the stream's angle is, and after that
+    // angle, or the slide comes back in through it)
+    const lw = d.u > 0.3 ? Math.atan2(d.v, d.u) : 0; T.lw = (T.lw || 0) + (lw - (T.lw || 0)) * (1 - Math.exp(-h / 8));
+    if (d.u > 0.3) chi += (T.lw - lw) * sstep(2, 4, capF);
     const chiD = hdP - Math.atan(ye / Math.max(1.5 * Rt, L)) + (T.av ? T.av.dh : 0);
     // (turning off the shore: the wheel hard over to the side chosen ahead, and to the other side astern, where the water over the rudder
     // runs the other way, so each stroke astern turns her on the same way: back and fill. With the wheel amidships astern the 21 m coastal
