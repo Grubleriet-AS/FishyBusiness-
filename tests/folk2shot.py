@@ -70,7 +70,9 @@ async def main():
             for (const v of [0, 1]) for (const bare of [false, true]){ const l = Object.assign(lookDefault(), {b:sx, ht:h[0], hs:hs[0], tp:tp[0], bd, sh}); if (v) l.v = 1; const M = figMesh(l, {bare}); n++;
               if (!M || M.miss.length || !(M.cnt > 12000)) bad.push([sx, h[0], hs[0], tp[0], v, bare, M && M.miss, M && M.cnt]); else { lo = Math.min(lo, M.cnt / 3); hi = Math.max(hi, M.cnt / 3); }
               if (M && !!v !== M.parts.some(q => /^vest/.test(q[0]))) bad.push(['vest', sx, tp[0], v]);
-              if (M && M.parts.some(q => /^body/.test(q[0])) && M.parts.filter(q => /^body/.test(q[0])).reduce((s, q) => s + q[2], 0) > 9000) bad.push(['skin under clothes', sx]); } }
+              // (the skin drawn is the head and the throat, and without gloves the hands: every corner of it by where it is in the rest pose, m from the neck's joint)
+              if (M){ const sk = figSkelOf(sx), ny = sk.rest[sk.ix.neck][1]; let out = 0; for (const q of M.parts) if (/^body/.test(q[0])) for (let i = q[1]; i < q[1] + q[2]; i++){ const x = Math.abs(M.p[i * 3]), y = M.p[i * 3 + 1] - ny;
+                if (!(y > -0.03 && x < 0.12) && !(bare && x > 0.25 && y > -0.8 && y < -0.5)) out++; } if (out) bad.push(['skin under clothes', sx, bare, out]); } } }
           return {n, bad:bad.slice(0, 5), lo, hi}; })()""")
         check(b['n'] == 2 * 8 * 10 * 5 * 4 and not b['bad'], 'every combination of body, hat, hairstyle and jacket (beards and shoes in turn), with and without the vest and the gloves, builds a new figure with no part missing', b)
         # 3. the paint: the zones take the look's colours on the new parts; the eyes (zone 0) keep theirs

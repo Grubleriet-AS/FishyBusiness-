@@ -186,7 +186,7 @@ def _under(H, th):
 def _fall(H, M, low):
     """long hair from the cap's edge down over the back to the shoulder blades, short at the sides where it meets the shoulders: first
     out over a collar (a ring round the neck), then down the back outside the jacket"""
-    use = [k for k, (th, fr) in enumerate(COLS) if fr >= 70]; bot = [(70, 1.535), (88, 1.520), (112, 1.490), (127, 1.450), (144, 1.415), (162, 1.390), (180, 1.380)]; zc = H.j[2] - 0.022; G = [[low[k] for k in use]]
+    use = [k for k, (th, fr) in enumerate(COLS) if fr >= 70]; bot = [(70, 1.535), (88, 1.520), (112, 1.505), (127, 1.485), (144, 1.430), (162, 1.392), (180, 1.380)]; zc = H.j[2] - 0.022; G = [[low[k] for k in use]]
     def put(p, k, i): return M.add(p, 0.98 - 0.16 * (k % 2) - 0.02 * i - 0.05 * abs(_n(i + 31, k)))
     ring = {}
     for k in use: th, fr = COLS[k]; a = math.radians(-6 + (fr - 70) / 110.0 * 96); sg = 1.0 if M.v[low[k]][0] >= 0 else -1.0; ring[k] = np.array([sg * (0.100 + 0.010 * math.sin(max(0.0, a))) * math.cos(a) if fr < 180 else 0.0, -0.022 - 0.124 * math.sin(a), zc])

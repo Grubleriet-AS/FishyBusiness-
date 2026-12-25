@@ -124,7 +124,7 @@ def leg_ring(c, k, seat_ring=None):
         z = [None, zb - 0.075, zb - 0.075 - (zb - 0.075 - kn[2]) * 0.36, zb - 0.075 - (zb - 0.075 - kn[2]) * 0.66, kn[2] + 0.050, kn[2]][k]
         t = (hp[2] - z) / (hp[2] - kn[2]); C = hp + (kn - hp) * t
     else:
-        zz = [kn[2] - 0.055, kn[2] - 0.13, kn[2] - 0.215, 0.215, 0.128, 0.128][k - 6]; z = zz
+        zz = [kn[2] - 0.055, kn[2] - 0.13, kn[2] - 0.215, 0.215, 0.108, 0.108][k - 6]; z = zz
         t = (kn[2] - z) / (kn[2] - an[2]); C = kn + (an - kn) * t
     floor = [0, 0.094, 0.089, 0.084, 0.080, 0.079, 0.079, 0.079, 0.080, 0.081, 0.081, 0.081][k]; r = []     # work trousers: roomy, and straight from the knee down (clear of the boot's shaft)
     for a in AZ:
@@ -138,7 +138,7 @@ def leg_ring(c, k, seat_ring=None):
         if u0 < 0: r[i] = min(r[i], (C[0] - 0.004) / -u0)
     if k in (4, 6): r = r + 0.005 * np.cos(np.radians(AZ) * 3 + k)             # the creases round the knee
     if k == 11: r = r * 0.86
-    return [C + np.array([math.cos(math.radians(a)), math.sin(math.radians(a)), 0.0]) * rr + np.array([0, 0, 0.013 * math.sin(math.radians(a)) if k >= 10 else 0.0]) for a, rr in zip(AZ, r)]          # (the hem lies up over the instep and down at the heel)
+    return [C + np.array([math.cos(math.radians(a)), math.sin(math.radians(a)), 0.0]) * rr + np.array([0, 0, 0.011 * math.sin(math.radians(a)) if k >= 10 else 0.0]) for a, rr in zip(AZ, r)]          # (the hem lies up over the instep and down at the heel)
 
 
 SEAT_EASE = 0.022
@@ -293,7 +293,7 @@ def jacket(c, kind, collar=True):
     if kind == 'fleece':
         pocket(1, 2.0, 3.0, 3.12, 4.08); _patch(M, S, put, 2.94, 3.04, 3.12, 4.08, 0.006, 'zip', edge=False)
     if kind != 'sweater':
-        half = 0.13 if kind != 'oilskin' else 0.24; za = [(put(i, 5 - half, 0.0035), put(i, 5 + half, 0.0035)) for i in range(nr)]
+        half = 0.13 if kind != 'oilskin' else 0.24; zs_ = 1.0 if kind != 'oilskin' else 0.80; za = [(put(i, 5 - half, 0.0035, zs_), put(i, 5 + half, 0.0035, zs_)) for i in range(nr)]          # (the oilskin has no zip but a placket of its own cloth, a shade darker, that the buttons sit on)
         for i in range(nr): M.under[ids[i][5]] = [ids[i][4], ids[i][6]]
     if kind == 'oilskin':
         for i in (1, 3, 4, 5):                                           # the buttons down the placket
@@ -331,7 +331,7 @@ def jacket(c, kind, collar=True):
             for k in range(NC): M.under[ids[i][k]] = [ids[nr - 3][k]]
     if kind != 'sweater':                                                # the zip, up through a standing collar too
         for r in (rows_ if col == 'stand' else []):
-            v5, v4, v6 = (M.v[r[k]] for k in (5, 4, 6)); u = np.array([0, 0.0035, 0]); za.append((M.add(v5 * (1 - half) + v4 * half + u), M.add(v5 * (1 - half) + v6 * half + u)))
+            v5, v4, v6 = (M.v[r[k]] for k in (5, 4, 6)); u = np.array([0, 0.0035, 0]); za.append((M.add(v5 * (1 - half) + v4 * half + u, zs_), M.add(v5 * (1 - half) + v6 * half + u, zs_)))
         for a, b in zip(za[:-1], za[1:]): q = M.v[a[0]]; M.face((a[0], a[1], b[1], b[0]), 'zip' if kind != 'oilskin' else cl, np.array([0.0, c.yc(q[2]) - 0.02, q[2]]))
     # ---- the seat: the trousers' top under the jacket, down to the leg holes ----
     rows, cv = seat_grid(c); sid = [[M.add(p) for p in r] for r in rows]; icv = M.add(cv)

@@ -377,7 +377,7 @@ def colours():
     paints them per look"""
     C = {}
     for n, g in (('suit', 0.14), ('knit', 0.06), ('oil', 0.34), ('shell', 0.20), ('sleeve', 0.15)): C[n] = mat(n, (0.13, 0.29, 0.62), g, zone=1)          # (the gloss is the cloth's: wool and fleece are dull, oilskin is wet; the sleeves are the same for them all)
-    C['trou'] = mat('trousers', (0.13, 0.29, 0.62), 0.12, zone=3); C['sock'] = mat('sock', (0.36, 0.35, 0.33), 0.05); C['button'] = mat('button', (0.07, 0.07, 0.08), 0.5)
+    C['trou'] = mat('trousers', (0.13, 0.29, 0.62), 0.12, zone=3); C['sock'] = mat('sock', (0.17, 0.17, 0.18), 0.05); C['button'] = mat('button', (0.07, 0.07, 0.08), 0.5)
     C['skin'] = mat('skin', (0.86, 0.64, 0.50), 0.25, zone=4); C['hair'] = mat('hair', (0.26, 0.17, 0.10), 0.1, zone=5); C['brow'] = mat('brow', (0.20, 0.13, 0.08), 0.1, zone=5)
     C['eye'] = mat('eye', (0.06, 0.06, 0.07), 0.7); C['helmet'] = mat('helmet', (0.98, 0.80, 0.06), 0.75, zone=6); C['beanie'] = mat('beanie', (0.72, 0.15, 0.12), 0.05, zone=6)
     C['wool'] = mat('wool', (0.07, 0.07, 0.08), 0.05, zone=6); C['peak'] = mat('peak', (0.04, 0.04, 0.05), 0.85)
