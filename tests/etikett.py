@@ -4,6 +4,11 @@ on the chart overlap (the text's boxes as drawn, over the static and the AIS lay
 over), the fishing boats in port carry no name, and a tap on an icon whose name was left out shows the name for a moment.
 Screenshots in tests/out/etikett-<place>-<format>.png.
 
+No anchors (24.12.2026, Jonas: «Ja, fjern alle ankrene»; the harbours are shut to the players, core/07e-havn.js HAVN.shut): by a yard, a
+shop and a plant with one of the coast's harbours at their sign, from Egersund to Hammerfest, and at Tunstad (his picture), at view.z 2.6,
+4, 10 and 40 no harbour's sign or name on the chart, and the place's own sign there; the anchors back when the harbours are opened again;
+a tap at the harbour itself still says why, one on the water 0.3 km off it says nothing. Screenshots in tests/out/etikett-anker-*.png.
+
 The ground names (Ø14 F4, docs/planer/fangstfelt.md, 08.11.2026; Jonas 07.11.2026: «navnet på feltet kan stå men aldri tettheten på
 fisken»): at view.z 2 and 4 over Bergen, Henningsvær, Bodø and Båtsfjord, on a phone (390 × 844), the tablet both ways (800 × 1280,
 1280 × 800) and Pad 3 both ways (915 × 1208, 1293 × 830), how many ground names stand, how much of the screen they cover, and that none
@@ -78,6 +83,45 @@ async def felt(b, errs):
         await pg.close()
     check(tapped, 'fant et kortet feltnavn å trykke på')
 
+# the harbours' anchors (24.12.2026): the harbours in the view (so the check is not empty), their signs and names drawn, the place's own sign
+# over its point, and the signs when the harbours are open to the players
+ANKERPL = ['Tunstad verft', 'Egersund', 'Bergen', 'Ålesund', 'Bodø', 'Hammerfest']
+ANKERGO = """async (nm) => { const L = PORTS.filter(p => p.name.startsWith(nm)); if (!L.length) return null;
+  // (the boat and the view first: the game lets go of the vec tiles far from both, vecPrune)
+  const c = L[0].p, b = S.boat, at = {x:c.x + 6, y:c.y}; await mapNeed(at, MAPD.simR); await mapNeed(c, MAPD.simR); b.status = 'idle'; b.port = null; b.pos = at; S.plan = null; S.draft = []; b.v = 0; if (typeof G3 !== 'undefined' && G3.show) G3.show(false);
+  view.cx = c.x; view.cy = c.y; view.z = 4; applyView(); scheduleStatic();
+  for (let k = 0; k < 80; k++){ vecWant(c.x - 8, c.y - 8, c.x + 8, c.y + 8); const pk = mapPacksIn('vec', c.x - 8, c.y - 8, c.x + 8, c.y + 8); if (pk.length && pk.every(q => VEC.tiles.has(q.tile[0] + ':' + q.tile[1]))) break; await new Promise(r => setTimeout(r, 250)); }
+  const q = PORTS.filter(p => portKind(p) && dist(p.p, c) < 8).map(p => ({p, H:havnsNear(p.p, 3)[0]})).filter(o => o.H).sort((a, b) => dist(a.p.p, a.H) - dist(b.p.p, b.H))[0]; if (!q) return null;
+  window.ANKQ = q; return {name:q.p.name, kind:portKind(q.p), m:Math.round(dist(q.p.p, q.H) * 1000)}; }"""
+ANKERLOOK = """(z) => { const q = ANKQ; view.cx = q.p.p.x; view.cy = q.p.p.y; view.z = z; applyView(); scheduleStatic(); renderStatic();
+  const vr = svg.getBoundingClientRect(), hh = MAP_H / z / 2, ww = hh * vr.width / vr.height, inn = havnsNear(q.p.p, Math.hypot(hh, ww)).filter(H => Math.abs(H.x - q.p.p.x) < ww && Math.abs(H.y - q.p.p.y) < hh);
+  const signs = () => document.querySelectorAll('#map .havn, #map .havn-l').length, T = [...document.querySelectorAll('#map text')].map(e => e.textContent), nms = new Set(inn.map(havnNm).filter(n => / havn$/.test(n)));
+  const pt = svg.createSVGPoint(); pt.x = q.p.p.x; pt.y = q.p.p.y; const s = pt.matrixTransform(svg.getScreenCTM()); let own = null;
+  for (const e of document.querySelectorAll('#map .pi')){ const r = e.getBoundingClientRect(); if (Math.hypot((r.left + r.right) / 2 - s.x, (r.top + r.bottom) / 2 - s.y) < 4) own = e.getAttribute('class'); }
+  const r = {z, harbours:inn.length, signs:signs(), names:T.filter(t => nms.has(t)), own}; const was = HAVN.shut; HAVN.shut = false; try { renderStatic(); r.open = signs(); } finally { HAVN.shut = was; renderStatic(); } return r; }"""
+# (what a tap says: the harbour's own point, and the water 0.3 km off every harbour and every place of the game)
+ANKERTAP = """() => { const H = ANKQ.H, P0 = {x:H.x, y:H.y}, r = 22 / (innerHeight / (MAP_H / 4)); let far = null;
+  for (let k = 0; k < 4000 && !far; k++){ const a = k * 2.399963, d = 0.05 * Math.sqrt(k), p = {x:H.x + Math.cos(a) * d, y:H.y + Math.sin(a) * d}, n = havnsNear(p, 1)[0]; if (n && n.d > 0.28 && n.d < 0.34 && !isLandUI(p)) far = p; }
+  return {at:havnShutAt(P0, r), far:far ? havnShutAt(far, r) : null, r:+r.toFixed(2)}; }"""
+
+async def anker(b, errs):
+    for vw in ((1280, 800), (800, 1280)):
+        pg = await (await b.new_context(viewport={'width': vw[0], 'height': vw[1]})).new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
+        await boot(pg); fm = f'{vw[0]}x{vw[1]}'
+        for nm in ANKERPL:
+            q = await pg.evaluate(ANKERGO, nm)
+            if not q: check(False, f'{nm} ({fm}): et sted med en av kystens havner ved seg'); continue
+            R = [await pg.evaluate(ANKERLOOK, z) for z in (2.6, 4, 10, 40)]
+            check(all(r['signs'] == 0 and not r['names'] for r in R) and R[1]['harbours'] > 0, f'{q["name"]} ({fm}): ingen havneankre og ingen havnenavn i kartet (havna {q["m"]} m unna)', [(r['z'], r['harbours'], r['signs'], r['names'][:2]) for r in R])
+            check(all(r['own'] for r in R), f'{q["name"]} ({fm}): stedets eget ikon står der', [r['own'] for r in R])
+            check(R[1]['open'] > 0, f'{q["name"]} ({fm}): ankrene er tilbake når havnene er åpne (HAVN.shut false)', R[1]['open'])
+            if nm in ('Tunstad verft', 'Bodø', 'Hammerfest'):
+                await pg.evaluate(ANKERLOOK, 14); await pg.wait_for_timeout(1500)
+                await pg.screenshot(path=os.path.join(ROOT, 'tests', 'out', f'etikett-anker-{nm.split()[0].lower().replace("ø", "o")}-{fm}.png'))
+            if vw == (800, 1280):
+                t = await pg.evaluate(ANKERTAP); check(t['at'] is True and t['far'] is not True, f'{q["name"]}: et trykk på havna sier hvorfor, et på vannet 300 m unna sier ingenting', t)
+        await pg.close()
+
 # the names drawn: every text of a label class with its box on the screen
 BOXES = """(() => { const out = []; for (const e of document.querySelectorAll('#map text')){ const c = e.getAttribute('class') || ''; if (!/lbl-/.test(c) || /lbl-depth/.test(c)) continue;
   const r = e.getBoundingClientRect(); if (r.width < 1 || r.right < 0 || r.bottom < 0 || r.left > innerWidth || r.top > innerHeight) continue; out.push({c, t:e.textContent, b:[r.left, r.top, r.right, r.bottom]}); } return out; })()"""
@@ -92,7 +136,8 @@ async def main():
     os.makedirs(os.path.join(ROOT, 'tests', 'out'), exist_ok=True)
     async with async_playwright() as p:
         b = await p.chromium.launch(args=['--disable-gpu-compositing']); errs = []
-        for fmt, vw in (('liggende', (1280, 800)), ('staaende', (800, 1280))):
+        want = sys.argv[1:] or ['steder', 'anker', 'felt']   # (one part alone: python3 tests/etikett.py anker, about a minute)
+        for fmt, vw in (('liggende', (1280, 800)), ('staaende', (800, 1280))) if 'steder' in want else ():
             pg = await (await b.new_context(viewport={'width': vw[0], 'height': vw[1]})).new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
             await boot(pg)
             for name, la, lo in PLACES:
@@ -100,30 +145,38 @@ async def main():
                 try: await pg.wait_for_function("(() => { COASTM.k = ''; npcStates(S.t / 60); const b = S.boat.pos; return mapPacksIn('vec', b.x - 6, b.y - 6, b.x + 6, b.y + 6).every(pk => VEC.tiles.has(pk.tile[0] + ':' + pk.tile[1])); })()", timeout=120000)
                 except Exception: pass
                 await pg.wait_for_timeout(2500)
-                await pg.evaluate("(() => { scheduleStatic(); renderStatic(); renderDyn(); })()")
-                await pg.wait_for_timeout(500)
-                L = await pg.evaluate(BOXES)
-                ov = []
-                for i in range(len(L)):
-                    for j in range(i + 1, len(L)):
-                        a, c = L[i]['b'], L[j]['b']
-                        if 'pl' in L[i]['c'].split() or 'pl' in L[j]['c'].split(): continue
-                        # (2 px of slack: the boxes are the glyphs' with their outline)
-                        if a[0] < c[2] - 2 and a[2] > c[0] + 2 and a[1] < c[3] - 2 and a[3] > c[1] + 2: ov.append((L[i]['t'], L[j]['t']))
-                port = await pg.evaluate("(() => { const out = new Set(AISNOW.filter(n => n.st !== 'port' || n.player).map(n => n.name)), names = new Set(AISNOW.filter(n => (n.coast || n.fleet || n.hav) && n.st === 'port' && AISSEL !== n.id && !out.has(n.name)).map(n => n.name)); return {inPort:names.size, named:[...document.querySelectorAll('.lbl-ais')].filter(e => names.has(e.textContent)).length}; })()")
-                await pg.screenshot(path=os.path.join(ROOT, 'tests', 'out', f'etikett-{name}-{fmt}.png'))
-                check(len(L) >= 5 and not ov, f'{name} ({fmt}): ingen navn i kartet overlapper hverandre', {'navn': len(L), 'overlapp': ov[:4]})
-                check(port['named'] == 0, f'{name} ({fmt}): fiskebåtene i havn står uten navn', port)
-                if name == 'hammerfest':
-                    tp = await pg.evaluate("""(() => { const q = LBLHID[0]; if (!q) return {none:true}; const before = S.draft.length; tapName({x:q.x, y:q.y}, 0.05); renderDyn();
-                      const el = document.querySelector('.lbl-tapname'); return {hid:LBLHID.length, n:q.n, shown:el ? el.textContent : null}; })()""")
-                    check(tp.get('shown') == tp.get('n') and tp.get('n'), f'hammerfest ({fmt}): et trykk på et ikon uten navn viser navnet', tp)
-                    await pg.wait_for_timeout(2800); await pg.evaluate("renderDyn()")
-                    gone = await pg.evaluate("!document.querySelector('.lbl-tapname')")
-                    check(gone, f'hammerfest ({fmt}): navnet forsvinner igjen etter et par sekunder')
+                # as the players have it, the harbours shut and off the chart (24.12.2026), and with the harbours open (HAVN.shut false), where
+                # their signs and names crowd the chart as they did before
+                for opn in (False, True):
+                    fo = fmt + (', havnene åpne' if opn else '')
+                    await pg.evaluate("o => { HAVN.shut = !o; scheduleStatic(); renderStatic(); renderDyn(); }", opn)
+                    await pg.wait_for_timeout(500)
+                    L = await pg.evaluate(BOXES)
+                    ov = []
+                    for i in range(len(L)):
+                        for j in range(i + 1, len(L)):
+                            a, c = L[i]['b'], L[j]['b']
+                            if 'pl' in L[i]['c'].split() or 'pl' in L[j]['c'].split(): continue
+                            # (2 px of slack: the boxes are the glyphs' with their outline)
+                            if a[0] < c[2] - 2 and a[2] > c[0] + 2 and a[1] < c[3] - 2 and a[3] > c[1] + 2: ov.append((L[i]['t'], L[j]['t']))
+                    port = await pg.evaluate("(() => { const out = new Set(AISNOW.filter(n => n.st !== 'port' || n.player).map(n => n.name)), names = new Set(AISNOW.filter(n => (n.coast || n.fleet || n.hav) && n.st === 'port' && AISSEL !== n.id && !out.has(n.name)).map(n => n.name)); return {inPort:names.size, named:[...document.querySelectorAll('.lbl-ais')].filter(e => names.has(e.textContent)).length}; })()")
+                    if not opn: await pg.screenshot(path=os.path.join(ROOT, 'tests', 'out', f'etikett-{name}-{fmt}.png'))
+                    check(len(L) >= (5 if opn else 3) and not ov, f'{name} ({fo}): ingen navn i kartet overlapper hverandre', {'navn': len(L), 'overlapp': ov[:4]})
+                    check(port['named'] == 0, f'{name} ({fo}): fiskebåtene i havn står uten navn', port)
+                    if name == 'hammerfest':
+                        # (shut: the first zoom out from here where a trading place's or a rorbu's own name had no room)
+                        tp = await pg.evaluate("""(o => { const z0 = view.z; if (!o) for (const z of [4, 3, 2, 1.5, 1.2, 1, 0.8]){ if (LBLHID.length) break; view.z = z; applyView(); renderStatic(); }
+                          const q = LBLHID[0], z = view.z; let r = {none:true}; if (q){ tapName({x:q.x, y:q.y}, 0.05); renderDyn();
+                            const el = document.querySelector('.lbl-tapname'); r = {hid:LBLHID.length, n:q.n, shown:el ? el.textContent : null, z:+z.toFixed(1)}; } view.z = z0; applyView(); renderStatic(); return r; })""", opn)
+                        check(tp.get('shown') == tp.get('n') and tp.get('n'), f'hammerfest ({fo}): et trykk på et ikon uten navn viser navnet', tp)
+                        await pg.wait_for_timeout(2800); await pg.evaluate("renderDyn()")
+                        gone = await pg.evaluate("!document.querySelector('.lbl-tapname')")
+                        check(gone, f'hammerfest ({fo}): navnet forsvinner igjen etter et par sekunder')
+                await pg.evaluate("HAVN.shut = true")
             await pg.close()
-        await felt(b, errs)
+        if 'anker' in want: await anker(b, errs)
+        if 'felt' in want: await felt(b, errs)
         check(not errs, 'ingen sidefeil', errs[:3])
         await b.close()
 
-asyncio.run(main())
+if __name__ == "__main__": asyncio.run(main())

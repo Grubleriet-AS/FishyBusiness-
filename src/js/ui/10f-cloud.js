@@ -294,19 +294,42 @@ async function worldSync(){
   try { const t0 = Date.now(), r = await fetch(location.origin + location.pathname + '?clock=' + t0, {method:'HEAD', cache:'no-store'}), t1 = Date.now(), d = Date.parse(r.headers.get('Date') || '');
     if (d && t1 - t0 < 5000) WCLOCK.off = d + 500 - (t0 + t1) / 2; } catch (e){}
 }
-async function cloudGate(){
+// ---------- the sign-in and the account asked beside the map (25.12.2026; docs/systemer/skyen-og-felles-verden.md) ----------
+// The start did one thing at a time: the map, then the clock, the sign-in, the hello, the claim and the account's game, each a round
+// trip; 1.0 s of some 3.2 s in the median (6 700 starts in two days). What changes nothing goes beside the map as the page loads: the
+// sign-in, the hello, and the account's game read (save_get). The claim does not: it takes the game from the device that has it, and a
+// start whose map never comes must not. It goes when the map is in, and the game read early goes on only if the account still has that
+// revision when it is claimed (every write of the save, the player's or the admin's, adds one to it); else it is read again (cloudReceive).
+// Nothing here shows anything or stops the start: what failed is met in the gate, as before.
+const CWARM = {ak:null, hello:null, row:null};
+async function cloudAuth(){
+  const c = CLOUD_CFG, AK = window.DSB_AUTHKIT || (typeof AuthKit !== 'undefined' ? AuthKit : null);   // DSB_AUTHKIT: a stand-in for tests
+  if (!AK) throw new Error('AuthKit missing');
+  return AK.createClient(c.workosClientId, {redirectUri:location.origin + location.pathname, apiHostname:c.workosApiHostname || undefined,
+    devMode:c.workosApiHostname ? false : c.workosDevMode !== false, onRedirectCallback:() => history.replaceState(null, '', location.pathname),
+    onRefreshFailure:() => cloudLost('refresh')});
+}
+async function cloudWarm(){
+  if (!cloudOn() || navigator.onLine === false) return;
+  try {
+    CWARM.ak = cloudAuth(); const ak = await CWARM.ak;
+    // (a guest back from registering: guest_merge moves the game and the consent to the account first, in the gate)
+    if (!ak.getUser() || localStorage.getItem(GUEST_CODE)) return;
+    CLOUD.ak = ak;   // (cloudToken asks it)
+    CWARM.hello = cloudRpc('tm_hello', {meta:cloudMeta()}); CWARM.row = cloudRpc('save_get', {});
+    CWARM.hello.catch(() => {}); CWARM.row.catch(() => {});
+  } catch (e){}
+}
+Promise.resolve().then(cloudWarm);   // (once the whole script has run: 11-boot.js has read the save and the address, and asked for the map)
+// the clock beside the rest: nothing in the gate reads it, the game built after does
+async function cloudGate(){ await Promise.all([worldSync(), cloudGateGo()]); }
+async function cloudGateGo(){
   CLOUD.visAt = Date.now();   // (the page is on the screen as it starts: cloudLost tells how long since)
-  await worldSync();
   if (!cloudOn()) return;
   CLOUD.on = true;
   if (navigator.onLine === false) return cloudStartFail(new TypeError('Network offline'));
-  const c = CLOUD_CFG;
   try {
-    const AK = window.DSB_AUTHKIT || (typeof AuthKit !== 'undefined' ? AuthKit : null);   // DSB_AUTHKIT: a stand-in for tests
-    if (!AK) throw new Error('AuthKit missing');
-    CLOUD.ak = await AK.createClient(c.workosClientId, {redirectUri:location.origin + location.pathname, apiHostname:c.workosApiHostname || undefined,
-      devMode:c.workosApiHostname ? false : c.workosDevMode !== false, onRedirectCallback:() => history.replaceState(null, '', location.pathname),
-      onRefreshFailure:() => cloudLost('refresh')});
+    CLOUD.ak = await (CWARM.ak ? CWARM.ak.catch(() => cloudAuth()) : cloudAuth());   // (the early try failed: once more, now the map is in)
     CLOUD.user = CLOUD.ak.getUser();
   } catch (e){
     console.error(e);
@@ -358,7 +381,7 @@ async function cloudGate(){
   }
   // (what the account knows of the player: its consent, the purchases, the admin flag; not the save, so a failure here waits for later)
   try {
-    const h = await cloudRpc('tm_hello', {meta:cloudMeta()}); CLOUD.consent = h ? h.consent : null; CLOUD.owned = (h && h.owned) || []; CLOUD.admin = !!(h && h.admin === true); CLOUD.shopOff = !!(h && h.shop === false);   // (shopOff: the shop closed for accounts made after the switch, P5 10.11.2026, 20261110170000_shop_gate.sql)
+    const hello = () => cloudRpc('tm_hello', {meta:cloudMeta()}), h = await (CWARM.hello ? CWARM.hello.catch(hello) : hello()); CLOUD.consent = h ? h.consent : null; CLOUD.owned = (h && h.owned) || []; CLOUD.admin = !!(h && h.admin === true); CLOUD.shopOff = !!(h && h.shop === false);   // (shopOff: the shop closed for accounts made after the switch, P5 10.11.2026, 20261110170000_shop_gate.sql)
     if (typeof bootgReport === 'function') bootgReport();   // a start before that locked: told now, before this one builds the game (11-boot.js BOOTG)
     refClaim();   // a friend's invite code, once registered (no wait: the start does not hang on it)
   } catch (e){ console.error(e); }
@@ -610,11 +633,13 @@ function cloudStart(){
     else if (CLOUD.consent) cloudBegin();
   };
   if (CLOUD.hello) CLOUD.hello.then(consentGo); else consentGo();
+  guestOldStart();
   setTimeout(() => { if (typeof logoCheck === 'function') logoCheck(); }, 5000);   // a logo the admin took away (ui/10j-paint.js)
   // each minute when the game has changed (Jonas 05.10.2026: «Kan progresjon lastes opp oftere til database?»; was three), and when the app
   // goes to the background: Android often ends a page in the background without a pagehide
-  // (a half minute since 13.10.2026: what goes up is what another device starts from)
-  setInterval(cloudSaveSoon, 30000);
+  // (a half minute since 13.10.2026: what goes up is what another device starts from; since 25.12.2026 only when something has happened,
+  // else every five minutes: cloudTick, K1 in docs/planer/database-last.md)
+  setInterval(cloudTick, 30000);
   // the berths the company holds in the harbours are told the server again (07e-havn.js), so a home berth does not lapse while the plan runs
   setTimeout(() => { if (typeof havnRenew === 'function') havnRenew(); }, 20000); setInterval(() => { if (typeof havnRenew === 'function') havnRenew(); }, 6 * 3600e3);
   CLOUD.fp0 = cloudFp(); CLOUD.beatAt = Date.now();
@@ -999,7 +1024,8 @@ function passSet(on, unsafe){
 // (what the start chose between two games, told when the session has begun: cloudEv has nowhere to put it before, and a game taken
 // loads the page again)
 function cloudEvLater(k, d){ try { const q = JSON.parse(sessionStorage.getItem('dsb_evq') || '[]'); if (q.length < 20) q.push([k, d || {}]); sessionStorage.setItem('dsb_evq', JSON.stringify(q)); } catch (e){} }
-function syncSet(rev, at, rv, sq){ try { if (aheadUser() && localStorage.getItem(aheadKey()) == null) localStorage.setItem(aheadKey(), '0'); } catch (e){} try { localStorage.setItem(syncKey(), JSON.stringify({rev, at, rv:rv == null ? null : rv, sq:sq == null ? null : sq})); } catch (e){} }
+function syncSet(rev, at, rv, sq, mk){ try { if (aheadUser() && localStorage.getItem(aheadKey()) == null) localStorage.setItem(aheadKey(), '0'); } catch (e){} try { localStorage.setItem(syncKey(), JSON.stringify({rev, at, rv:rv == null ? null : rv, sq:sq == null ? null : sq, ...(mk ? {mk} : {})})); } catch (e){} }
+// (mk: what the game sent had come to, cloudMark, so the next start knows whether anything has happened here since: cloudSync)
 // (sq: the save count, S.seq, of the game sent; a game on the device with a lower count than that is older than what this device sent,
 // written back over it by a page left open since: cloudSync takes the account's then. rv is also kept by the page itself, TAB.rv, so a
 // page that is behind never sends from the revision another page of this device has come to.)
@@ -1062,14 +1088,26 @@ function cloudStatusText(){
 }
 // what a game is: its day, money and boat (sent with every save, shown when two games meet)
 function saveSum(o){
-  if (!o) return null; const b = o.boat || (((o.fleet || [])[0] || {}).boat) || {};
-  const m = {t:Math.round(o.t || 0), day:Math.floor((o.t || 0) / 1440) + 1, cash:Math.round(o.cash || 0), boat:o.boatName || '', type:b.type || '', tut:!!(o.tut && o.tut.v), fleet:(o.fleet || []).length || 1};
+  if (!o) return null;
+  // save() stores the bound vessel's fields in her fleet row. During play the live fields take precedence, even an empty name or a cleared licence.
+  const fleet = Array.isArray(o.fleet) ? o.fleet : [];
+  const cur = fleet.find(v => v && v.id === o.cur) || fleet[0] || {};
+  const b = o.boat || cur.boat || {}, name = o.boatName !== undefined ? o.boatName : cur.boatName;
+  const m = {t:Math.round(o.t || 0), day:Math.floor((o.t || 0) / 1440) + 1, cash:Math.round(o.cash || 0), boat:name || '', type:b.type || '', tut:!!(o.tut && o.tut.v), fleet:fleet.length || 1};
   // (HS5b, 27.11.2026: the accounts beside the cash, the loans, every vessel's type and the rights' value, for the server's check of the
   // kroner, core/03-simulation.js saveWorth. A summary without them is one the check cannot read: the kroner are not checked on it, and
   // from 6.12.2026 the account is out of the lists until a save has them again, 20261130120000_cheat_shared.sql)
   try { if (typeof saveWorth === 'function' && (o.fleet || []).length) Object.assign(m, saveWorth(o)); } catch (e){}
   // (07.12.2026: the fleet's quota lengths, for the quota cooperation between members, 20261208010000_lag2_coop.sql: who can lend or take)
-  try { m.hj = (o.fleet || []).map(v => v.id === o.cur ? o.lic : v.lic).filter(l => l && l.id).map(l => String(l.id).slice(0, 8)).slice(0, 12); } catch (e){}
+  try {
+    // The server checks membership, so count a length only once before limiting the list.
+    const rights = new Set();
+    for (const v of fleet){
+      const lic = v && v.id === o.cur && o.lic !== undefined ? o.lic : v && v.lic;
+      if (lic && lic.id) rights.add(String(lic.id).slice(0, 8));
+    }
+    m.hj = [...rights].slice(0, 12);
+  } catch (e){}
   // (01.12.2026: how far a new game has come in the opening, for the server's funnel, core/05-vessels.js openSum; Jonas «Tell fra lagringene»)
   try { const op = typeof openSum === 'function' ? openSum(o, typeof TSTEPS !== 'undefined' ? TSTEPS.map(s => s.id) : []) : null; if (op) m.op = op; } catch (e){}
   return m;
@@ -1188,7 +1226,7 @@ async function cloudSync(cs){
   // (own: the account's game is this device's own and no later than the game here, a save whose answer never came back; see below)
   // (never a game here that is behind the one this device last had answered, sync.sq: a page left open that wrote its game back)
   const own = !!(lo && sync && cs.device && cs.device === deviceId() && Date.parse(sync.rev) !== Date.parse(rev) && local >= Date.parse(rev) && (sync.sq == null || (lo.seq || 0) >= sync.sq));
-  // (only a copy «a minute or so before», as the saves go up every half minute: one more than ten minutes behind the game here is from
+  // (only a copy a few minutes before, as the saves go up at least every five minutes, cloudTick: one more than ten minutes behind the game here is from
   // saves that never reached the account, played on without a network or with the sign-in run out, or a game the player chose against
   // (at 0), and taking it set the game back hours; the safe start comes instead, with the game here. Tilbakemelding #989)
   const behind = local - (own ? Date.parse(rev) : (sync && sync.at) || 0);
@@ -1199,7 +1237,7 @@ async function cloudSync(cs){
   if (!lo || (lo.t || 0) < 1 && !lo.boatName){ cloudGateShow('<p>' + cloudL('Henter spillet ditt …', 'Fetching your game …') + '</p>'); return cloudTake(cs); }   // nothing here yet
   if (sync && Date.parse(sync.rev) === Date.parse(rev)){
     // the account has this device's game: on with it
-    if (cs.rev != null && sync.rv !== cs.rev) syncSet(sync.rev, sync.at, cs.rev, sync.sq); return; }
+    if (cs.rev != null && sync.rv !== cs.rev) syncSet(sync.rev, sync.at, cs.rev, sync.sq, sync.mk); return; }
   // the account's game is this device's own, and the game here is that one or later: a save that reached the account as the page went
   // (to the payment, the app closed, the tab ended) and whose answer never came back, so this device still counts from the save before
   // it. The game here goes on, counted from the account's revision. Before, it was taken for «the newer one from elsewhere» just below
@@ -1207,8 +1245,10 @@ async function cloudSync(cs){
   // Stripe, and the hop was marked for a refund (ten of 276 paid hops, Jonas 27.11.2026; tests/hoppskytest.py). saved_at is this
   // device's own clock (S.lastReal of the save sent), as `local` is, so the two are compared on one clock
   if (own){ syncSet(rev, Date.parse(rev), cs.rev, sync.sq); cloudEvLater('sync_pick', {pick:'here', how:'own'}); return; }
-  // (not played here since it was last in step, but for the last minute that may not have reached the account as the page closed)
-  if (sync && local <= sync.at + 150000){ cloudGateShow('<p>' + cloudL('Henter spillet ditt …', 'Fetching your game …') + '</p>'); return cloudTake(cs); }   // not played here since: the newer one from elsewhere
+  // (not played here since it was last in step, but for the last minute that may not have reached the account as the page closed; or for
+  // the five minutes the account may go without a save while nothing happens, cloudTick: then the game here has to have come to just
+  // what the one sent had, so a landing, a purchase or gear set here still makes it a choice)
+  if (sync && (local <= sync.at + 150000 || sync.mk && local <= sync.at + CLOUD_CALM_MS + 90000 && sync.mk === cloudMark(lo))){ cloudGateShow('<p>' + cloudL('Henter spillet ditt …', 'Fetching your game …') + '</p>'); return cloudTake(cs); }   // not played here since: the newer one from elsewhere
   if (!sync && Math.abs(local - Date.parse(rev)) < 3000){ syncSet(rev, local, cs.rev); return; }            // the same save, from before devices kept count
   // a device that has never been in step with this account (signing in from a guest's game, or from the app on the home screen, which
   // keeps storage of its own): the account's game goes on, and the one here is kept (Tidligere lagringer). Before, the newest by the
@@ -1272,7 +1312,7 @@ async function cloudSaveSoon(closing, manual){
   CLOUD.saving = true; if (!closing) cloudStatus('saving');
   const attempt = {};
   try {
-    const fp = cloudFp(), data = await saveCode(attempt);
+    const fp = cloudFp(), mk = cloudMark(), data = await saveCode(attempt);
     if (!data){ cloudStatus('error'); return; }
     const {at, seq, summary} = attempt;
     const iso = new Date(at).toISOString(), keep = {keep:closing && data.length < 60000, now:!!(closing || manual)};
@@ -1308,8 +1348,8 @@ async function cloudSaveSoon(closing, manual){
       if (!TAB.held) passSet(false);
       CLOUD.e401 = 0; cloudBehind(false); CLOUD.lastSave = at; CLOUD.lastSeq = seq;
       CLOUD.receipt = S.seq === seq ? {raw:attempt.raw, rev:r.rev} : null;
-      CLOUD.forceNext = false; TAB.rv = r.rev; CLOUD.fp0 = fp;
-      syncSet(r.saved_at || iso, at, r.rev, seq); cloudStatus('ok');
+      CLOUD.forceNext = false; TAB.rv = r.rev; CLOUD.fp0 = fp; CLOUD.mk0 = mk;
+      syncSet(r.saved_at || iso, at, r.rev, seq, mk); cloudStatus('ok');
     }
     else if (r && r.taken && r.cloud && r.cloud.active_dev && r.cloud.active_dev !== deviceId()){ CLOUD.saving = false; cloudPassed(r.cloud); }
     else if (r && r.cloud && !closing) cloudConflict(r.cloud, r.moved);
@@ -1328,6 +1368,39 @@ async function cloudSaveSoon(closing, manual){
     else if (!attempt.reported && !/ (wait|timeout|401|408|429|5\d\d)$/.test(m)) errOp(e, 'SAVE_UPLOAD_FAILED: skylagringen feilet', 'cloud', 'upload', attempt.local, 'failed', attempt.size);
     cloudStatus(navigator.onLine === false ? 'offline' : 'error');
   } finally { CLOUD.saving = false; }
+}
+// ---------- a save when something has happened (25.12.2026; K1 in docs/planer/database-last.md, V1 A Jonas 06.12.2026) ----------
+// Every half minute the whole game went up, some 300 KB of it, also with the boat only under way: 228 000 saves a day, 98 % of what the
+// database wrote. Now the half minute asks whether anything has happened that another device must have (cloudMark), and sends then; else
+// the game goes up every five minutes. What the player does at once still goes at once (cloudSaveSoon's and cloudSoon's callers: the page
+// hidden or closed, a purchase, a landing, casting off, «Lagre nå»), and the device has its own copy every five seconds as before.
+// The half minute stands while the account has something to wait for: the last try failed, the device's own storage is full (the account
+// is the only copy, and its text promises the half minute), a guest held back, a game to be forced, and the account's card open on the
+// phone (#syncNote tells when it is safe to change device).
+const CLOUD_CALM_MS = 5 * 60000;
+function cloudTick(){
+  const age = Date.now() - (CLOUD.putAt || 0);
+  if (SAVEFULL.at || CLOUD.forceNext || CLOUD.pausedGuest || CLOUD.behindSince || CLOUD.stat === 'error' || age < 0 || age >= CLOUD_CALM_MS - 1000 ||
+      CLOUD.mk0 !== cloudMark() || document.getElementById('syncNote')) return cloudSaveSoon();
+  // (out of sight there is no beat, cloudStart, and the save told the page when another device had taken the game: a beat does it now)
+  if (document.hidden) return cloudBeat();
+}
+// what a game has come to in the things another device must have: the money, the landings, the boats, the rights, the gear in the sea and
+// the way given on the boat in use, the missions taken, the luck, and how far the first trip has come. Not the catch aboard, the place or
+// the clock: they move all the time, and the world plays them on from the last save. The other boats of a company count by what they land.
+// o: a saved game (the boat in use has its fields in her row, as save() leaves them), else the game here
+function cloudMark(o){
+  o = o || S;
+  try {
+    const F = o.fleet || [], cur = F.find(v => v && v.id === o.cur) || F[0] || {}, own = (v, k) => v === cur && o[k] !== undefined ? o[k] : v[k];
+    const B = o.bank || {}, P = own(cur, 'plan'), end = P && P.wps && P.wps[P.wps.length - 1], T = o.turer || {}, h = o.haill, tut = o.tut;
+    return hashStr(JSON.stringify([Math.round(o.cash || 0), Math.round((B.skatt || 0) + (B.spare || 0)), o.loan ? 1 : 0, o.loanIN ? 1 : 0, o.landN || 0, o.cur || '', o.order ? 1 : 0,
+      F.map(v => [v.id, (own(v, 'boat') || {}).type, own(v, 'boatName') || '', (own(v, 'lic') || {}).id || '', (own(v, 'crew') || []).length]), (o.licFree || []).length,
+      (o.sets || []).filter(s => s.vid == null || s.vid === o.cur).map(s => s.id), end ? [Math.round(end.x * 100), Math.round(end.y * 100)] : 0,
+      (T.act || []).map(m => m.id), h ? [h.type, h.id || 0] : 0, o.haillInv || 0, tut ? Object.keys(tut.m || {}).length : 0, o.tutDone ? 1 : 0, o.intro ? 1 : 0,
+      // (the opening's steps, which the server counts from the saves: saveSum, core/05-vessels.js openSum)
+      typeof openSum === 'function' ? openSum(o, typeof TSTEPS !== 'undefined' ? TSTEPS.map(s => s.id) : []) : 0]));
+  } catch (e){ return 0; }
 }
 // a save soon after what matters (a landing, casting off), not only on the minute: what a player does just before switching device
 function cloudSoon(ms){ if (!CLOUD.on) return; clearTimeout(CLOUD.soonT); CLOUD.soonT = setTimeout(() => { try { save(); } catch (e){} cloudSaveSoon(); }, ms || 8000); }
@@ -1502,8 +1575,7 @@ async function transferHead(rev){
 // Verify the actual payload. save_get does not say who controls the game. Never drop the gate on a failed transfer.
 // A sequence number, wall clock or balance cannot establish ancestry across devices.
 function transferSummary(o, at){
-  const sum = saveSum(o), boat = (o.fleet || []).find(v => v.id === o.cur);
-  if (boat){ sum.type = boat.boat && boat.boat.type || sum.type; sum.boat = boat.boatName || sum.boat; }
+  const sum = saveSum(o);
   const minutes = Math.max(0, sum.t), pad = n => String(n).padStart(2, '0');
   const time = new Date(at);
   const stamp = Number.isFinite(time.getTime()) ? time.toLocaleString(cloudL('nb-NO','en-GB'), {dateStyle:'short',timeStyle:'short'}) : cloudL('ukjent tid','unknown time');
@@ -1616,7 +1688,10 @@ async function cloudReceive(live, now){
       const waiting = transferRevision();
       strict = strict || waiting != null;
       if (!strict){
-        const row = await cloudRpc('save_get', {}, {now});
+        // (the game read beside the map, cloudWarm: the same one, when the account has not been written to since)
+        const early = CWARM.row; CWARM.row = null;
+        let row = early && cl.ok === true ? await early.catch(() => null) : null;
+        if (!row || row.rev !== cl.rev) row = await cloudRpc('save_get', {}, {now});
         if (cl === NO_CLAIM_RPC || (cl.ok === false && row == null)) return row;
         if (cl.ok === true && row && row.data && Number.isSafeInteger(row.rev) && row.rev >= cl.rev) return row;
         strict = true;
@@ -2001,6 +2076,13 @@ function cloudAct(a, d){
 // aboard; only casting off waits (and offline nothing waits). Registering takes about ten seconds, and the game comes along.
 const gEsc = v => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'})[c]);
 const guestDue = () => isGuest() && !tutOn() && ((S.landN || 0) >= GUEST_LANDS || (S.opens || 0) >= 2);
+// A guest whose game is an account's (25.12.2026, tilbakemelding #1804): the browser's storage was cleared or the app put in anew, and the
+// game read in again from its code. The device then knows no account, so the game starts as a guest's, and the card asked a player with
+// 19 landings to «Registrer meg»: the new account got the game, but the player name was taken (by his own old account) and the top list
+// stood there. In the 30 days before, 22 players met it: 17 found the small «Logg inn», 4 made a second account, 1 never came back. A
+// guest has no player name (S.user is set only on an account, nameTake), and casting off waits after GUEST_LANDS landings, so a name in the
+// save, or far more landings than a guest gets, says an account has it: the card then leads to the sign-in
+const guestOld = () => isGuest() && (!!S.user || (S.landN || 0) >= 10);
 function guestHave(){
   const n = x => String(Math.round(x || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
   return '<div class="reg-have"><div><b>' + (S.unnamed ? gEsc(S.boatName) : '«' + gEsc(S.boatName || 'Havbris') + '»') + '</b><span>' + cloudL('båten din', 'your boat') + '</span></div>' +
@@ -2009,11 +2091,13 @@ function guestHave(){
 }
 function guestAsk(why){
   if (!isGuest()) return false;
+  if (guestOld()) return guestAskOld(why);
   const due = why === 'due' || why === 'cast', left = Math.max(0, GUEST_LANDS - (S.landN || 0));
   const bn = S.unnamed ? cloudL('båten', 'the boat') : '«' + gEsc(S.boatName || 'Havbris') + '»';
-  const head = due ? cloudL('Fiskermanntallet', 'The fishermen’s register') : why === 'shop' ? cloudL('Kjøp krever registrering', 'Buying needs registering') : cloudL('Ta vare på ' + bn, 'Keep ' + bn + ' safe');
+  const head = due ? cloudL('Fiskermanntallet', 'The fishermen’s register') : why === 'shop' ? cloudL('Kjøp krever registrering', 'Buying needs registering') : why === 'jul' ? cloudL('Romjulskalenderen', 'The Christmas calendar') : cloudL('Ta vare på ' + bn, 'Keep ' + bn + ' safe');
   const lead = due ? cloudL('Du har levert ' + (S.landN || 0) + ' ganger på fars papirer. For å selge fisk i eget navn må du føres i fiskermanntallet. Det tar ti sekunder.', 'You have landed ' + (S.landN || 0) + ' times on Father’s papers. To sell fish in your own name you must be in the fishermen’s register. It takes ten seconds.')
     : why === 'shop' ? cloudL('Et kjøp må knyttes til en konto, så du har kvitteringen og får det du kjøper på alle enhetene dine.', 'A purchase must be tied to an account, so you have the receipt and get what you buy on all your devices.')
+    : why === 'jul' ? cloudL('Lukene åpnes på en konto, så gavene følger deg på alle enhetene dine. Dagens luke venter på deg når du er tilbake.', 'The hatches are opened on an account, so the gifts follow you to all your devices. Today’s hatch waits for you when you are back.')
     : left === 1 ? cloudL('Én landing til på fars papirer. Etter den må du føres i fiskermanntallet for å selge fisk i eget navn.', 'One more landing on Father’s papers. After it you must be in the fishermen’s register to sell fish in your own name.')
     : cloudL('Godt levert! Nå har du noe å ta vare på.', 'Well landed! Now you have something to keep.');
   modal('<div class="ob reg"><p class="reg-from">' + (due ? cloudL('Fiskeridirektoratet', 'The Directorate of Fisheries') : gameName(cloudLang())) + '</p><h2>' + head + '</h2><p>' + lead + '</p>' + guestHave() +
@@ -2028,6 +2112,31 @@ function guestAsk(why){
   document.getElementById('regIn').onclick = e => { e.preventDefault(); guestRegister(true); };
   cloudEv('reg_ask', {why, lands:S.landN || 0});
   return true;
+}
+// the card for a game that has an account (guestOld): «Logg inn» is the button, a new account the small link, with what it means
+function guestAskOld(why){
+  const who = S.user ? ' <b>' + gEsc(S.user) + '</b>' : '';
+  const wait = why === 'jul' ? cloudL('Lukene i romjulskalenderen åpnes på kontoen din.', 'The hatches of the Christmas calendar are opened on your account.')
+    : why === 'shop' ? cloudL('Et kjøp må knyttes til kontoen din.', 'A purchase must be tied to your account.')
+    : why === 'due' || why === 'cast' ? cloudL('Båten går ut igjen så snart du er logget inn.', 'The boat goes out again as soon as you are signed in.') : '';
+  modal('<div class="ob reg"><p class="reg-from">' + gameName(cloudLang()) + '</p><h2>' + cloudL('Logg inn på kontoen din', 'Sign in to your account') + '</h2><p>' +
+    (who ? cloudL('Dette spillet hører til kontoen' + who + ', men du er ikke logget inn her.', 'This game belongs to the account' + who + ', but you are not signed in here.')
+      : cloudL('Dette spillet ser ut til å høre til en konto, men du er ikke logget inn her.', 'This game seems to belong to an account, but you are not signed in here.')) + (wait ? ' ' + wait : '') + '</p>' + guestHave() +
+    '<p class="reg-next">' + cloudL('Logg inn på samme måte som sist: Google, Apple eller e-post. Da fortsetter du med samme brukernavn og samme plass på topplista.', 'Sign in the same way as last time: Google, Apple or e-mail. You then go on with the same player name and the same place on the top list.') + '</p>' +
+    '<p class="reg-warn">' + cloudL('Du fortsetter med spillet på kontoen. Er det et annet enn dette, finner du dette under Innstillinger › Tidligere lagringer.', 'You go on with the game on the account. If it is another than this one, you find this one under Settings › Earlier saves.') + '</p>' +
+    '<div class="btns"><button class="btn" id="regLater" data-close>' + cloudL('Ikke nå', 'Not now') + '</button><button class="btn primary" id="regIn">' + cloudL('Logg inn', 'Sign in') + '</button></div>' +
+    '<p class="note"><a href="#" id="regGo">' + cloudL('Lag en ny konto i stedet', 'Make a new account instead') + '</a>' + cloudL(' (nytt brukernavn, og topplista starter på nytt)', ' (a new player name, and the top list starts over)') +
+    ' · <a href="' + legalHref('personvern', cloudLang() === 'en') + '" target="_blank" rel="noopener">' + cloudL('Personvern', 'Privacy') + '</a></p></div>');
+  document.getElementById('regIn').onclick = () => guestRegister(true);
+  document.getElementById('regGo').onclick = e => { e.preventDefault(); guestRegister(false); };
+  cloudEv('reg_ask', {why, lands:S.landN || 0, old:1});
+  return true;
+}
+// told at the start too, once a page, when the screen is free: the next save on the wrong account is what makes it hard to undo
+function guestOldStart(){
+  if (!guestOld()) return;
+  const go = () => { if (!guestOld()) return; const m = document.getElementById('modal'); if ((m && !m.hidden) || tutOn()) return void setTimeout(go, 4000); guestAsk('start'); };
+  setTimeout(go, 6000);
 }
 // the names kept on the device until the account is there (the boat is named and the player's name taken once back from WorkOS)
 const NAME_RE = /^[A-Za-zÆØÅæøå0-9_.-]{3,20}$/;
@@ -2190,7 +2299,7 @@ function guestLogin(src){
   setTimeout(() => { if (!document.hidden) toast(cloudL('Åpner ikke innloggingen? Sjekk nettet, og at nettleseren ikke blokkerer den, og prøv igjen.', 'Does the sign-in not open? Check the network and that the browser is not blocking it, and try again.')); }, 9000);
 }
 async function guestRegister(signIn){
-  toast(cloudL('Åpner registreringen …', 'Opening the registration …'));
+  toast(signIn ? cloudL('Åpner innloggingen …', 'Opening the sign-in …') : cloudL('Åpner registreringen …', 'Opening the registration …'));
   try {
     const sent0 = CLOUD.lastSave;
     save(); await cloudSaveSoon(true);   // the guest's game up first, so it is on the account at once after
@@ -2199,10 +2308,10 @@ async function guestRegister(signIn){
     const code = await cloudRpc('guest_claim', {});
     try { localStorage.setItem(GUEST_CODE, JSON.stringify({code, gid:CLOUD.user && CLOUD.user.id})); }
     catch (e){ toast(cloudL('Enheten har ikke plass til å gjøre klar registreringen. Rydd plass i nettleseren, og prøv igjen.', 'This device has no room to prepare the registration. Free up space in the browser, and try again.'), 10000); return; }
-    cloudEv('reg_go', {lands:S.landN || 0}); if (CLOUD.sid) await cloudFlush(true);
+    cloudEv('reg_go', signIn ? {lands:S.landN || 0, inn:1} : {lands:S.landN || 0}); if (CLOUD.sid) await cloudFlush(true);
     if (signIn) CLOUD.ak.signIn(); else CLOUD.ak.signUp();
-    setTimeout(() => { if (!document.hidden) toast(cloudL('Åpner ikke registreringen? Sjekk nettet, og at nettleseren ikke blokkerer den, og prøv igjen.' + (typeof SAVEFULL !== 'undefined' && SAVEFULL.at ? '' : ' Spillet ditt ligger trygt her.'), 'Does the registration not open? Check the network and that the browser is not blocking it, and try again.' + (typeof SAVEFULL !== 'undefined' && SAVEFULL.at ? '' : ' Your game is safe here.'))); }, 9000);
-  } catch (e){ console.error(e); toast(cloudL('Kunne ikke åpne registreringen nå. Sjekk nettet og prøv igjen.', 'Could not open the registration now. Check the network and try again.')); }
+    setTimeout(() => { if (!document.hidden) toast(cloudL('Åpner ikke ' + (signIn ? 'innloggingen' : 'registreringen') + '? Sjekk nettet, og at nettleseren ikke blokkerer den, og prøv igjen.' + (typeof SAVEFULL !== 'undefined' && SAVEFULL.at ? '' : ' Spillet ditt ligger trygt her.'), 'Does the ' + (signIn ? 'sign-in' : 'registration') + ' not open? Check the network and that the browser is not blocking it, and try again.' + (typeof SAVEFULL !== 'undefined' && SAVEFULL.at ? '' : ' Your game is safe here.'))); }, 9000);
+  } catch (e){ console.error(e); toast(cloudL('Kunne ikke åpne ' + (signIn ? 'innloggingen' : 'registreringen') + ' nå. Sjekk nettet og prøv igjen.', 'Could not open the ' + (signIn ? 'sign-in' : 'registration') + ' now. Check the network and try again.')); }
 }
 // once back from registering: the welcome gift. The game gives nothing itself (HS1 10.11.2026; the key on the device used to be the
 // gift, so a key set by hand gave a new one at every start): the gift is a grant the server makes once per account (tm_hello,

@@ -146,7 +146,7 @@ async function bootMap(){ await Promise.all([(async () => { await mapStart(); aw
 // harbours, the pub, Senja's buildings) comes in the background behind the letter (bootDataLate, a few at a time, low priority, so
 // the map's packs go first), and the 3D view waits for it (MODELS, view3d/25-controls.js show): every reader there sees the models
 // as before, and none keeps a «no model» for good. A first start on 20 Mbit/s had the letter after 35 s; now it is the page and the map.
-const MODELS = {done:false, near:false, wait:[], total:0, got:0, failed:[], come:{}, later:[], need:new Set(), counted:new Set()};
+const MODELS = {done:false, near:false, wait:[], total:0, got:0, failed:[], come:{}, later:[], ask:[], busy:new Set(), need:new Set(), counted:new Set()};
 const LDBAR = {a:0, b:12, fade:false, p:0, dw:0, dg:0, base:null, t:0, moved:0, tip:-1, tipAt:-1e9, tips:null, timer:0};   // (ldBar below)
 // The 3D view's first picture timed (04.11.2026, the first start): the boot event above ends when the game is built, before the
 // letter and the 3D view, so the wait after «Start» never reached the error list. ask: when the 3D view was first asked for (the letter
@@ -188,7 +188,7 @@ function modelsReady(){ boot3dAsk(); bootDataLate(); const t = performance.now()
   if (MODELS.near && !want.length) return Promise.resolve();
   modelsLabel(); return (MODELS.near ? Promise.resolve() : new Promise(r => MODELS.wait.push(r))).then(() => Promise.all(want)).then(() => { B3D.models = performance.now() - t; }); }
 // a type wanted round the start counted into the loading bar once, when it is still in the later queue (the near queue's are counted)
-function modelsCount(k){ if (MODELS.counted.has(k)) return; const el = (MODELS.later || []).find(e => e.id === 'glb-' + k); if (!el) return; MODELS.counted.add(k); MODELS.total += +el.dataset.b || 1; }
+function modelsCount(k){ if (MODELS.counted.has(k)) return; const el = [...MODELS.later, ...MODELS.ask].find(e => e.id === 'glb-' + k); if (!el) return; MODELS.counted.add(k); MODELS.total += +el.dataset.b || 1; }
 function dataEls(){ return [...document.querySelectorAll('script[type="application/octet-stream"][data-src]')]; }
 function dataEarly(){
   const ty = new Set(['trebat']);
@@ -243,12 +243,19 @@ function nearTypes(){
 }
 function dataLate(){ const own = ownTypes(); return el => { const m = /^glb-(.+)$/.exec(el.id); return !!(m && VESSELS[m[1]] && !own.has(m[1])); }; }
 const glbBytes0 = k => { const el = document.getElementById('glb-' + k); return el && el.dataset.src ? +el.dataset.b || 1 : 0; };
-// a boat model still on its way (the 3D view draws her boats as the far box till it comes); one that failed is not (the kit, as before)
-function glbWaits(type){ const el = document.getElementById('glb-' + type); return !!(el && el.dataset.src && !MODELS.done && !MODELS.failed.includes(el.id)); }
+// The types only their owners have (vessel3d.js SPEC3D npc:false, the boats made for certain species; steg 272, 22.12.2026): the local
+// fleet never wears them, so their models (5 MB each, kept in memory once in) are not fetched with the rest but when one is asked for:
+// the player's own, one in sight of the start (nearTypes), another player's coming near (glbAsk, view3d/20-trawl-seine.js), the showroom
+const askOnly = k => typeof SPEC3D !== 'undefined' && !!SPEC3D[k] && SPEC3D[k].npc === false;
+// a boat model still on its way, or not asked for yet (the 3D view draws her boats as the far box till it comes); one that failed is not
+// (the kit, as before)
+function glbWaits(type){ const el = document.getElementById('glb-' + type); return !!(el && el.dataset.src && !MODELS.failed.includes(el.id)); }
+function glbAsk(type){ if (MODELS.ask.some(el => el.id === 'glb-' + type)) glbWant(type); }
 // a boat model wanted now: fetched before the rest (in the near queue if that is still going), the promise kept when it is in (or failed)
 function glbWant(type){
   if (!glbWaits(type)) return Promise.resolve();
   return new Promise(r => { (MODELS.come[type] = MODELS.come[type] || []).push(r);
+    const a = MODELS.ask.findIndex(el => el.id === 'glb-' + type); if (a >= 0){ modelGet(MODELS.ask.splice(a, 1)[0]); return; }
     for (const q of [MODELS.nearQ, MODELS.later]){ const i = (q || []).findIndex(el => el.id === 'glb-' + type); if (i < 0) continue; const [el] = q.splice(i, 1); (MODELS.nearQ && MODELS.nearQ.length ? MODELS.nearQ : MODELS.later).unshift(el); break; } });
 }
 // the player's own boat of a type on its way (ownWait every 300 ms once the 3D view is asked for): «Henter båten …» over the game till
@@ -270,29 +277,38 @@ function ownWait(){
   const on = own || OWNW.show > 0, now = performance.now();
   if (on && !OWNW.on){ OWNW.on = true; OWNW.since = now; ldCover(true); }
   else if (!on && OWNW.on){ OWNW.on = false; if (!CATCHS.on) ldCover(false); }
-  else if (on && now - OWNW.since > 60000 && own){ MODELS.failed.push('glb-' + t); for (const r of (MODELS.come[t] || []).splice(0)) r(); }
+  else if (on && now - OWNW.since > 60000 && own){ MODELS.failed.push('glb-' + t); modelIn(t); }
 }
 function showroomWait(type){
   OWNW.show++; ownWait(); const t0 = performance.now();
   const stall = new Promise(r => setTimeout(r, 60000));
-  return Promise.race([glbWant(type), stall]).then(() => { if (glbWaits(type) && performance.now() - t0 >= 60000) MODELS.failed.push('glb-' + type); OWNW.show--; ownWait(); });
+  return Promise.race([glbWant(type), stall]).then(() => { if (glbWaits(type) && performance.now() - t0 >= 60000){ MODELS.failed.push('glb-' + type); modelIn(type); } OWNW.show--; ownWait(); });
+}
+// one model in: its bytes, the loading bar (the near queue's, and those counted), and those who wait for it
+async function modelGet(el, near){
+  const n = +el.dataset.b || 1, t = el.id.slice(4); let late = false; MODELS.busy.add(t);
+  try { await dataGet(el, {priority:MODELS.come[t] ? 'high' : 'low'}); late = MODELS.failed.includes(el.id); }   // (late: given up already, and drawn as the kit since)
+  catch (e){ MODELS.failed.push(el.id); try { if (typeof cloudErr === 'function') cloudErr('data: ' + (e && e.message || e), 'boot', '', 'slow'); } catch (e2){} }
+  MODELS.busy.delete(t);
+  if (near || MODELS.counted.has(t)){ MODELS.got += n; modelsLabel(); }
+  if (!late) modelIn(t);
+}
+// her model is in, or given up: nothing worked out while it was on its way is kept (vessel3d.js vesselFresh; the crew find her deck
+// anew), and those who wait for it go on
+function modelIn(t){
+  if (VESSELS[t] && typeof vesselFresh === 'function'){ vesselFresh(t); if (typeof CREW3D !== 'undefined' && S && S.boat && S.boat.type === t) CREW3D.reset(); }
+  for (const r of (MODELS.come[t] || []).splice(0)) r();
 }
 function bootDataLate(){
   if (MODELS.done || MODELS.started) return; MODELS.started = true; setInterval(ownWait, 300);
-  const late = dataLate(); MODELS.nearQ = dataEls().filter(el => !late(el)); MODELS.later = dataEls().filter(late);
+  // (one wanted before the queues were made goes with the rest, so her promise is kept)
+  const late = dataLate(), ask = el => late(el) && askOnly(el.id.slice(4)) && !MODELS.come[el.id.slice(4)], els = dataEls();
+  MODELS.nearQ = els.filter(el => !late(el)); MODELS.later = els.filter(el => late(el) && !ask(el)); MODELS.ask = els.filter(ask);
   MODELS.total += MODELS.nearQ.reduce((a, el) => a + (+el.dataset.b || 1), 0);
-  const next = async q => {
-    for (let el; (el = q.shift()); ){
-      const n = +el.dataset.b || 1, t = el.id.slice(4);
-      try { await dataGet(el, {priority:MODELS.come[t] ? 'high' : 'low'}); }
-      catch (e){ MODELS.failed.push(el.id); try { if (typeof cloudErr === 'function') cloudErr('data: ' + (e && e.message || e), 'boot', '', 'slow'); } catch (e2){} }
-      if (q === MODELS.nearQ || MODELS.counted.has(t)){ MODELS.got += n; modelsLabel(); }
-      for (const r of (MODELS.come[t] || []).splice(0)) r();
-    }
-  };
+  const next = async q => { for (let el; (el = q.shift()); ) await modelGet(el, q === MODELS.nearQ); };
   const nq = MODELS.nearQ;
   Promise.all([next(nq), next(nq), next(nq)]).then(() => { MODELS.near = true; modelsLabel(); for (const r of MODELS.wait.splice(0)) r();
-    return Promise.all([next(MODELS.later), next(MODELS.later), next(MODELS.later)]); }).then(() => { MODELS.done = true; for (const t in MODELS.come) for (const r of MODELS.come[t].splice(0)) r(); });
+    return Promise.all([next(MODELS.later), next(MODELS.later), next(MODELS.later)]); }).then(() => { MODELS.done = true; for (const t in MODELS.come) if (!MODELS.busy.has(t)) for (const r of MODELS.come[t].splice(0)) r(); });
 }
 // the loading screen says how far the models are once the 3D view waits for them (the letter and the start place are off it)
 function modelsLabel(){ ldBar(); }
@@ -365,10 +381,11 @@ function ldBar(){
   else if (now - LDBAR.moved > 1500) LDBAR.p += (b - 1 - LDBAR.p) * 0.01 * (LDBAR.p < b - 1 ? 1 : 0);
   LDBAR.p = Math.min(100, LDBAR.p); ld.style.setProperty('--ldp', LDBAR.p.toFixed(1) + '%');
   const s = ld.querySelector('.ld-s'), st = BOOTW.done ? (a < 95 ? ['Laster båter og havner …', 'Loading boats and harbours …'] : ['Gjør klar 3D-bildet …', 'Getting the 3D view ready …']) : LD_STAGE[BOOTW.stage];
-  ldTip(ld, now);   // (first: it reads the saved game's language)
+  ldTip(ld, now);
   if (s && st && s.textContent !== st[ldEn() ? 1 : 0]) s.textContent = st[ldEn() ? 1 : 0];
 }
-function ldEn(){ return !!S && S.lang === 'en'; }   // (S is the saved game or a new one from before the bar's first tick: S = load() below; a new game's language is the address's)
+// The loader can tick while the map is still on its way. Use the same language as sign-in until bootGame loads the player's choice.
+function ldEn(){ return cloudLang() === 'en'; }
 // The hints under the bar (#519 part 2): one list, Norwegian and English. A new player gets the first group, a player with a game saved
 // on this device the second. Each says only what the game does (the source after it), and none needs the game's state.
 const LD_TIPS = [
@@ -550,7 +567,10 @@ if (S.equip) delete S.equip.elhaler;
 // 08.10.2026: the yard's «Klargjøring til neste tur» jobs are gone; one still queued in an old save is dropped
 for (const v of S.fleet) withVessel(v, () => { if (S.jobs) S.jobs = S.jobs.filter(j => j.kind !== 'prep'); S.prep = {}; S.tripBuff = null; });
 for (const v of S.fleet) withVessel(v, () => { const p = S.pgear.pots; if (p.small){ p.big = (p.big || 0) + p.small; } delete p.small; if (!p.big) p.big = 0; });
-for (const s of S.sets || []) if (s.kind === 'teine') s.pot = 'big';
+// (tilbakemelding #1622, 20.12.2026: only the old small pots; this turned the wrasse strings and the snow crab strings in the sea into crab
+// pots on every load, and the wrasse pots could then not be hauled without a pot hauler. A wrasse string it already turned is known by
+// having no bait, which every crab pot set has, startSet; S5)
+for (const s of S.sets || []) if (s.kind === 'teine'){ if (!POTS[s.pot]) s.pot = 'big'; else if (s.pot === 'big' && !s.bait) s.pot = 'lep'; }
 // 09.11.2026 (OB1, Jonas: «Jeg tror ikke den trebåten skal kunne holde på med krabbeteiner. Det har den åpenbart ikke plass til»): the wooden
 // boat and the skiff have no pots in their datasheet any more; what a save has of them goes ashore and is paid back (core/10-gear.js
 // potsUnfit: the pots in port once none are in the sea, the pot hauler and the crab tank at the next yard; every game hour after this too)

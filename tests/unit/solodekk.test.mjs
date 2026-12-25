@@ -1,4 +1,4 @@
-// Steg 125d (Jonas 15.11.2026: «haleren bløgger selv» on the four smallest decks, work.solo): the hand the game has bleeding while the
+// Steg 125d (Jonas 15.11.2026: «haleren bløgger selv» on the smallest decks, work.solo: four boats, and from steg 272 the three made for certain species): the hand the game has bleeding while the
 // skipper hauls is not sent inside; he guts at the table, so the fish does not lie on deck with nobody at the knife. Seen red 15.11.2026
 // against the first version of 125d, which sent him in (the snekke's HUD: one hand aboard, nobody at the table).
 export const scripts = ['js/figpose.js', 'js/vessel3d.js', 'js/deckcrew.js'];
@@ -14,5 +14,5 @@ export default function (t){
     S.hold = [{sp:'torsk', kg:220, gut:false, iced:false}]; S.settings.gut = true; S.settings.ice = true; S.t += 5; settle();
     const a = CREW3D.agents().find(q => q.st === 'blogg'); seen.push(vt + ':' + (a ? (a.goal && a.goal.inside ? 'inne' : a.goal && a.goal.task) : 'ingen'));
     if (!a || !a.goal || a.goal.inside || a.goal.task !== 'gut') bad.push(vt); }
-  t.ok(seen.length === 4 && !bad.length, 'der haleren bløgger selv, sløyer den andre ved bordet (' + seen.join(', ') + ')');
+  t.ok(seen.map(x => x.split(':')[0]).join() === 'snekke,plastsjark,sjark,hurtigsjark,teinekat,juksebat,garnsjark' && !bad.length, 'der haleren bløgger selv, sløyer den andre ved bordet (' + seen.join(', ') + ')');
 }

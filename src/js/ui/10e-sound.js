@@ -23,9 +23,9 @@
 // in the air, where only the music is left). The bridge watch alarm is never under
 // half. In the 2D chart the ear is aboard, as before.
 const SNDMIX = ['eng', 'nat', 'work', 'npc', 'sig'];   // your engine; the sea, the weather, the gulls and the naust; the work aboard and in the harbour; the other boats (their engines and whistles) and the aircraft; your own signals and the alarms
-const SNDREF = {eng:12, wash:10, haul:5, reel:4, slap:8, gull:12, crane:18, beep:20, chute:15, pump:6, alarm:8, npc:12, npcBig:30, air:350};
+const SNDREF = {eng:12, wash:10, haul:5, reel:4, slap:8, gull:12, crane:18, beep:20, chute:15, pump:6, alarm:8, npc:12, npcBig:30, air:350, kirke:260, jul:600};
 const SND = (() => {
-  let ac = null, master = null, BUS = null, LP = null, RB = null, dest = null, roomOn = false, roomO = {}, L = null, started = false, lastIce = null, craneT = 0, beepT = 0, alarmT = 0, EAR = null, semiT = 0, tickAt = 0, tickGap = 0;
+  let ac = null, master = null, BUS = null, LP = null, RB = null, dest = null, roomOn = false, roomO = {}, L = null, started = false, lastIce = null, craneT = 0, beepT = 0, alarmT = 0, EAR = null, semiT = 0, tickAt = 0, tickGap = 0, kirkeT = 0, kirkeN = 0, julT = 0, julN = 0;
   const FIRES = [];   // the semi-diesel's firings ahead, as performance.now() times (the 3D view puffs black smoke at each)
   const LV = {};   // the levels set at the last tick (for the tests)
   const vol = () => S.settings.sound === false ? 0 : (S.settings.vol == null ? 0.6 : S.settings.vol);
@@ -80,6 +80,19 @@ const SND = (() => {
   const place = (k, a) => { const P = L[k].p; LV[k + 'Pan'] = a.pan; if (P && Number.isFinite(a.pan)) P.pan.setTargetAtTime(a.pan, ac.currentTime, 0.1); };
   // a one-shot's own panner (the gull, the slap, the beeps, the chute, the alarm)
   const oneOut = (pan, grp) => { const out = dest || BUS[grp] || master; if (!pan || !ac.createStereoPanner) return out; const p = ac.createStereoPanner(); p.pan.value = pan; p.connect(out); return p; };
+  // Christmas (steg 277; core/05c-air.js JULA): the nearest church's two bells, swung in turn, on Christmas Eve at five, and the small
+  // bells on the reins as the sleigh goes by (the places from the 3D view: JULA.snd)
+  function strike(f, parts, peak, t, pan){
+    for (const [k, a, len] of parts){ const o = ac.createOscillator(), g = gain(0, oneOut(pan, 'nat')); o.type = 'sine'; o.frequency.value = f * k; o.connect(g);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak * a), t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + len); o.start(t); o.stop(t + len + 0.05); }
+  }
+  const KIRKE = [[0.5, 0.5, 5.5], [1, 0.7, 4], [1.19, 0.5, 3], [1.5, 0.22, 2], [2, 0.6, 2.2], [2.66, 0.2, 1.1], [3.01, 0.14, 0.8]], BJELLE = [[1, 1, 0.16], [1.52, 0.5, 0.1], [2.24, 0.3, 0.07]];
+  function julaSounds(SRC, now){
+    LV.kirke = LV.jul = 0;
+    if (SRC.kirke){ const a = at(SRC.kirke, SNDREF.kirke); LV.kirke = a.g; if (now > kirkeT - 0.15){ const t = Math.max(now + 0.02, kirkeT); strike(kirkeN++ % 2 ? 349 : 294, KIRKE, 0.09 * a.g, t, a.pan); kirkeT = t + 1.55 + Math.random() * 0.1; } }
+    if (SRC.jul){ const a = at(SRC.jul, SNDREF.jul); LV.jul = a.g; if (julT < now) julT = now + 0.02;
+      while (a.g > 0.05 && julT < now + 0.25){ strike(2500 + 1400 * Math.random(), BJELLE, 0.045 * a.g * (julN++ % 4 ? 0.55 : 1), julT, a.pan); julT += 0.115 + Math.random() * 0.02; } }
+  }
   // a burst of noise through a filter, with an attack and a decay (a slap, the chute)
   function burst(type, f, q, peak, dur, att, pan, grp){
     const s = ac.createBufferSource(); s.buffer = PINK; const x = filt(type, f, q), g = gain(0, oneOut(pan, grp)), t = ac.currentTime;
@@ -214,8 +227,8 @@ const SND = (() => {
     LV.alarm = typeof alarmOn === 'function' && alarmOn() ? 1 : 0;
     if (LV.alarm && now > alarmT){ const a = at(boat, SNDREF.alarm), t = Math.max(now, alarmT), g = gain(0, oneOut(a.pan, 'sig')), o = osc('square', 2900); o.connect(g); LV.alarmG = Math.max(0.5, a.g);
       g.gain.setValueAtTime(0.09 * LV.alarmG, t); g.gain.setValueAtTime(0, t + 0.22); o.stop(t + 0.25); alarmT = t + 0.5; }
-    const atSea = !['port', 'unmooring'].includes(b.status), v = b.status === 'sailing' || b.gop ? (b.v || 0) : 0, frac = clamp(v / Math.max(1, BOAT.vmax), 0, 1);
-    const W = windAt(H), hs = atSea ? hsAt(b.pos, H) : 0.1, rain = precipAt(H), snow = airTemp(H) < 1;
+    const atSea = !['port', 'unmooring'].includes(b.status), v = b.status === 'sailing' || b.gop || b.slep ? (b.v || 0) : 0, frac = clamp(v / Math.max(1, BOAT.vmax), 0, 1);
+    const W = windAt(H), hs = atSea ? hsAt(b.pos, H) : 0.1, rain = precipAt(H), snow = airTemp(H) < 1 || julaSnow();   // (24-26 December what falls is seen as snow, so it is heard as snow)
     // the engine
     const run = ['sailing', 'unmooring', 'fishing', 'idle'].includes(b.status) || !!b.gop, dsl = !!BOAT.diesel || !BOAT.planing;
     const rpm = dsl ? 650 + frac * 1500 : 900 + Math.pow(frac, 0.85) * 5100, fire = rpm / 60 * (dsl ? 3 : 2), E = L.eng;
@@ -233,6 +246,7 @@ const SND = (() => {
       if (semiT < now) semiT = now + 0.03;
       while (semiT < now + ahead){ thump(semiT, T, aB, frac); semiT += T * (0.96 + Math.random() * 0.08); }
     } else semiT = 0;
+    julaSounds(SND.testSrc || (EAR && p3 && JULA.snd) || {}, now);
     // the sea round you, and the wash along her hull from where she is; the wind, the rain
     // (the sea, the wind and the rain are round the ear when it is down by the water; up in the air they die away with the camera's
     // height, so far up only the music is left: Jonas 05.10.2026, «Det burde være nesten helt stille når jeg zoomer så langt unna»)
@@ -262,8 +276,8 @@ const SND = (() => {
     lastIce = b.ice;
     // the hauler, the reel
     const aH = at(boat, SNDREF.haul);
-    set('haul', (b.gop && b.gop.op === 'haul' ? 0.07 : b.gop ? 0.025 : 0) * aH.g, 0.3); place('haul', aH);
-    if (b.status === 'fishing' && !b.gop && Math.random() < 0.02) L.reel.until = now + 2 + Math.random() * 2;
+    set('haul', ((b.gop && b.gop.op === 'haul') || (b.slep && b.slep.st === 'hal') ? 0.07 : b.gop || (b.slep && b.slep.st === 'skyt') ? 0.025 : 0) * aH.g, 0.3); place('haul', aH);
+    if (b.status === 'fishing' && !b.gop && !b.slep && Math.random() < 0.02) L.reel.until = now + 2 + Math.random() * 2;
     const aR = at(boat, SNDREF.reel); set('reel', b.status === 'fishing' && L.reel.until > now ? 0.03 * aR.g : 0, 0.15); place('reel', aR);
     // the nearest aircraft (in 3D only), heard far: a drone that grows and fades as it passes
     const air = EAR && SRC.air ? SRC.air : null, aA = at(air, SNDREF.air);
@@ -388,9 +402,38 @@ const SND = (() => {
     const t = ac.currentTime, o = ac.createOscillator(), g = gain(0, BUS.work); o.type = 'sine'; o.frequency.value = 1500 + 1500 * Math.min(1, Math.max(0, u)); o.connect(g);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.07, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05); o.start(t); o.stop(t + 0.07);
   }
+  // the small bells when a parcel comes aboard or the nisse is found (steg 296, ui/06d-season-folk.js JULUI): five notes upward
+  function jingle(){ if (!ac || ac.state !== 'running' || !vol()) return; const t = ac.currentTime + 0.02; [1568, 1976, 2349, 1976, 3136].forEach((f, i) => strike(f, BJELLE, 0.05, t + i * 0.11, 0)); }
   function start(){
     if (started || (!vol() && !musVol())) return;
-    try { build(); started = true; setInterval(tick, 100); } catch (e){ console.warn('sound', e); }
+    try { build(); started = true; setInterval(() => { watch(); tick(); }, 100); } catch (e){ console.warn('sound', e); }
+  }
+  // The iPhone may hand the audio back broken after the phone was used for something else (tilbakemelding #1735, 23.12.2026; reported to
+  // WebKit as 276016, 281566 and 291892): the context says «running» while its clock stands still, or resume() never answers. Neither was
+  // seen here, as the state was all that was asked. A clock that has stood for 15 ticks running (counted in ticks, so a stalled main
+  // thread is not taken for it) gets one suspend and resume; if it still stands, or two seconds after a tap that was not answered, the
+  // next tap builds the sound anew (at most every ten seconds: during a call no context may start)
+  let clkT = -1, still = 0, kicked = false, dead = false, askedAt = 0, madeAt = -1e9;
+  function watch(){
+    if (document.hidden || ac.state !== 'running'){ still = 0; clkT = -1; return; }
+    askedAt = 0;
+    if (ac.currentTime !== clkT){ clkT = ac.currentTime; still = Math.min(still, 0) - 1; if (still < -10) kicked = dead = false; return; }   // (well again after a second of moving, not a twitch)
+    still = Math.max(still, 0) + 1; if (still < 15) return;
+    still = 0; if (kicked){ dead = true; return; }
+    kicked = true; const a = ac; quiet(a.suspend().then(() => { if (!document.hidden && a === ac) return a.resume(); }));
+  }
+  function rebuild(){
+    const old = ac; madeAt = performance.now();
+    try { build(); } catch (e){ ac = old; console.warn('sound', e); return; }
+    MUS.out = null; MUS.next = MUS.nextBell = craneT = beepT = alarmT = semiT = tickAt = kirkeT = julT = askedAt = still = 0; clkT = -1; kicked = dead = false;   // (the new clock starts at zero)
+    old.gone = true; quiet(old.close()); quiet(ac.resume());   // (gone: the VHF lets go of it, ui/10y-vhf-audio.js, also when it never closes)
+  }
+  // a tap iOS counts
+  function wake(){
+    if (!started || document.hidden || ac.state === 'closed') return;
+    const n = performance.now(), run = ac.state === 'running';
+    if ((run ? dead : askedAt && n - askedAt > 2000) && n - madeAt > 10000) return rebuild();
+    if (!run){ askedAt = askedAt || n; quiet(ac.resume()); }
   }
   // the first touch starts it; a hidden page is silent
   // (a tap at the sign-in gate comes before the game is there: the sound waits for it)
@@ -398,12 +441,12 @@ const SND = (() => {
   // the error log 05.10.2026), and may leave the context «interrupted»: such a refusal is quiet, and the next tap tries again
   const quiet = p => { if (p && p.catch) p.catch(() => {}); };
   document.addEventListener('pointerdown', () => { if (!started){ if (S && S.settings) start(); } else if (ac && ac.state !== 'running' && ac.state !== 'closed' && !document.hidden) quiet(ac.resume()); }, true);
-  document.addEventListener('visibilitychange', () => { if (!ac || ac.state === 'closed') return; quiet(document.hidden ? ac.suspend() : ac.resume()); });
+  document.addEventListener('visibilitychange', () => { askedAt = 0; if (!ac || ac.state === 'closed') return; quiet(document.hidden ? ac.suspend() : ac.resume()); });
   // (Safari on the iPhone counts a touchend or a click as the tap that may start the audio, not always a pointerdown: after iOS took
   // the audio (a notification, a call, the silent switch) the sound stayed away until a tap it would take, tilbakemelding #162,
   // 18.11.2026: «Lyd kommer og går». The same resume on those too, quiet as above)
-  for (const k of ['touchend', 'click']) document.addEventListener(k, () => { if (started && ac && ac.state !== 'running' && ac.state !== 'closed' && !document.hidden) quiet(ac.resume()); }, true);
+  for (const k of ['touchend', 'click']) document.addEventListener(k, wake, true);
   // testEar / testSrc (for the tests): an ear and the places, as G3.ear and G3.sndSrc give them in 3D
-  return {start, cash, coin, nudge, horn, blasts, hornHz, room, anchorAlarm, mobAlarm, slam, FIRES, MUS, get started(){ return started; }, get state(){ return ac ? ac.state : 'none'; }, get ac(){ return ac; },   // (the VHF's talk plays from the same context, ui/10y-vhf-audio.js)
+  return {start, cash, coin, jingle, nudge, horn, blasts, hornHz, room, anchorAlarm, mobAlarm, slam, FIRES, MUS, get started(){ return started; }, get state(){ return ac ? ac.state : 'none'; }, get ac(){ return ac; },   // (the VHF's talk plays from the same context, ui/10y-vhf-audio.js)
    suspendT(){ return ac ? ac.suspend() : null; }, LV, tick, mixGain:() => BUS ? Object.fromEntries(SNDMIX.map(k => [k, BUS[k].gain.value])) : null, at:(q, ref, e) => { const k = EAR; EAR = e; const r = at(q, ref); EAR = k; return r; }, testEar:null, testSrc:null};
 })();

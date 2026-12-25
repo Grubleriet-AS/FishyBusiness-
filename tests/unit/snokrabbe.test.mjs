@@ -82,7 +82,7 @@ export default function (t){
   const r28 = K.gearRules('teine', {pot:'sno', n:201, bait:'blekksprut'}, S.boat.pos); t.ok(r28 && /§ 28/.test(r28[0]), `over 8 000 teiner stoppes: «${r28 && r28[0]}»`);
   S.sets = []; S.snoSoft = null;
   const rj = K.rulesAt({p:K.P(76.5, 33), H:Hf, len:50, gear:'juksa', sp:'snokrabbe', hav:'krab'}); t.ok(rj.items.some(i => i.k === 'sk7' && i.block), 'snøkrabbe kan bare fangstes med teiner (§ 28)');
-  const r6 = K.rulesAt({p:K.P(76.5, 33), H:Hf, len:50, gear:'teiner', sp:'snokrabbe', hav:'krab'}); t.ok(r6.v === 'ok' && r6.items.some(i => i.k === 'sk6') && r6.items.some(i => i.k === 'sk4' && /433/.test(i.no)), 'på Storbanken i februar 2027: lov, med taket, røktingen, posisjonen og fartøykvoten 433 t');
+  const r6 = K.rulesAt({p:K.P(76.5, 33), H:Hf, len:50, gear:'teiner', sp:'snokrabbe', hav:'krab'}); t.ok(r6.v === 'ok' && r6.items.some(i => i.k === 'sk6') && r6.items.some(i => i.k === 'sk4' && /389/.test(i.no)), 'på Storbanken i februar 2027: lov, med taket, røktingen, posisjonen og fartøykvoten 389 t');
   K.set('isLand', isL); K.set('depthF', dF);
   // § 27 (the coast: the baseline needs no chart): crab pots within 4 nm on a vessel over 21.5 m, within 6 nm in Finnmark 1.11-31.3 over 21.35 m
   const fm = K.P(70.45, 30.9), nmF = K.blNm(fm), q27 = (len, H) => K.rulesAt({p:fm, H, len, gear:'teiner', sp:'krabbe'}).items.map(i => i.k);
@@ -91,14 +91,14 @@ export default function (t){
   t.ok(f6 && K.rulesAt({p:f6, H:Hd(2027, 12, 1), len:21.4, gear:'teiner', sp:'krabbe'}).items.some(i => i.k === 'f27b') && !K.rulesAt({p:f6, H:Hd(2027, 6, 1), len:21.4, gear:'teiner', sp:'krabbe'}).items.some(i => i.k === 'f27b'), '§ 27: 4–6 nm i Finnmark er forbudt over 21,35 m fra 1. november til 31. mars');
   K.set('isLand', () => false); K.set('depthF', () => 300);
 
-  // the quota by the year's rules (V4): 2026 J-237-2025 §§ 3-4, 2027 the proposal, then the stock
+  // the quota by the year's rules (V4): 2026 J-237-2025 §§ 3-4, 2027 J-256-2026 §§ 3-4, then the stock
   const y26 = K.snoYear(2026), y27 = K.snoYear(2027), y30 = K.snoYear(2030);
-  t.ok(y26.vq === 351 && y26.tq === 82 && y27.vq === 433 && y27.tq === 110 && !y27.over && y27.flex === 0.1, `fartøykvoten 2026 ${y26.vq} + ${y26.tq} t (J-237-2025), 2027 ${y27.vq} + ${y27.tq} t (forslaget, sak 17/2026)`);
+  t.ok(y26.vq === 351 && y26.tq === 82 && y27.vq === 389 && y27.tq === 111 && !y27.over && y27.flex === 0.1, `fartøykvoten 2026 ${y26.vq} + ${y26.tq} t (J-237-2025), 2027 ${y27.vq} + ${y27.tq} t (J-256-2026)`);
   const tacs = [2028, 2029, 2030, 2032, 2035].map(y => K.snoYear(y).tac);
   t.ok(!y30.known && tacs.every(v => v > 5000 && v < 40000) && new Set(tacs).size > 2 && K.STOCK.snokrabbe.idx, `etter 2027 følger totalkvoten spillets bestand: ${tacs.join(' / ')} t (2028, 2029, 2030, 2032, 2035)`);
-  t.ok(K.havQ({id:'krab', kf:1.3}, Hd(2027, 3, 1)).snokrabbe === 433000 && K.havGroup('krab', 2027).snokrabbe === 16594, 'alle tillatelsene har samme kvote (ingen kvotefaktor), og gruppa er totalkvoten');
+  t.ok(K.havQ({id:'krab', kf:1.3}, Hd(2027, 3, 1)).snokrabbe === 389000 && K.havGroup('krab', 2027).snokrabbe === 16594, 'alle tillatelsene har samme kvote (ingen kvotefaktor), og gruppa er totalkvoten');
   // the flexibility: from 2027/2028, 10 % of the vessel quota carried over (unused credited, overfished charged)
-  S.quota = {y:2027, torsk:0, hyse:0, sei:0, snokrabbe:400000}; S.t = Hd(2028, 1, 5) * 60; K.quotaState();
+  S.quota = {y:2027, torsk:0, hyse:0, sei:0, snokrabbe:356000}; S.t = Hd(2028, 1, 5) * 60; K.quotaState();
   t.ok(S.lic.flex && S.lic.flex.y === 2028 && S.lic.flex.kg === 33000 && K.snoQuota(S.t / 60).max === Math.round(K.snoYear(2028).vq * 1000) + Math.round(0.1 * Math.round(K.snoYear(2028).vq * 1000)) + 33000, `kvotefleksen: 33 t ubrukt i 2027 er godskrevet 2028 (${S.lic.flex && S.lic.flex.kg} kg)`);
   S.quota = {y:2028, torsk:0, hyse:0, sei:0, snokrabbe:5e6}; S.t = Hd(2029, 1, 5) * 60; K.quotaState(); const v28 = Math.round(K.snoYear(2028).vq * 1000);
   t.ok(S.lic.flex.kg === -Math.round(0.1 * v28), `overfiske belastes året etter med høyst 10 % (${S.lic.flex.kg} kg)`);
@@ -109,7 +109,7 @@ export default function (t){
   // the permit: no quota factor, priced by what the fishery bears (V6 B)
   const kfs = new Set([0, 1, 2, 3, 4, 5].map(wk => K.havOffer('krab', wk * 168).kf)), V = K.snoLicValue(2027);
   t.ok(kfs.size === 1 && kfs.has(1) && K.havValue({id:'krab', kf:1}, Hd(2027, 3, 1)) === V.v, 'ukas snøkrabbetillatelse har ingen kvotefaktor, og verdien er det driften bærer');
-  t.ok(V.v > 0 && V.v < 150e6 && Math.abs(V.inc - 54) < 3, `tillatelsen 2027: inntekt ${V.inc.toFixed(1)} MNOK, kostnader ${V.cost.toFixed(1)}, driftsresultat før avskrivninger ${V.ebitda.toFixed(1)} MNOK i året, verdi ${(V.v / 1e6).toFixed(1)} MNOK`);
+  t.ok(V.v > 0 && V.v < 150e6 && Math.abs(V.inc - 49.5) < 3, `tillatelsen 2027: inntekt ${V.inc.toFixed(1)} MNOK, kostnader ${V.cost.toFixed(1)}, driftsresultat før avskrivninger ${V.ebitda.toFixed(1)} MNOK i året, verdi ${(V.v / 1e6).toFixed(1)} MNOK`);
   // the landing: the vessel quota with the flexibility, the rest confiscated
   t.ok(K.snoRoom(Hd(2027, 3, 1)) >= 0, 'kvoterommet regnes');
 }

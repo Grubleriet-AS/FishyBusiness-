@@ -94,8 +94,8 @@ function baneLeg(pl){ const Y = pl.b2; if (!Y || Y.len !== pl.wps.length) return
   return null; }
 // a way out of the plan's banes: its points stand, and are sailed from where she is as before the banes
 function baneDrop(pl, g){ const Y = pl.b2, i = Y ? Y.legs.indexOf(g) : -1; if (i >= 0){ Y.legs.splice(i, 1); Y.at = -1; } }
-// whether she is not where a way that starts at sea starts (g.sea: after a stop on the fishing ground, where she drifts): more than BANE.snap m off
-function baneAdrift(pl, g, x, z){ return !!g.sea && pl.idx === g.i0 && pl.b2.at !== g.i0 && Math.hypot(x - g.q[0][0], z - g.q[0][1]) > BANE.snap; }
+// At sea a plotted leg allows only the rounding of its stored start. Older plans retain their snap radius.
+function baneAdrift(pl, g, x, z){ return !!g.sea && pl.idx === g.i0 && pl.b2.at !== g.i0 && Math.hypot(x - g.q[0][0], z - g.q[0][1]) > (pl.b2.plot ? 0.02 : BANE.snap); }
 function baneOf(g){ let Y = BANE.of.get(g); if (Y) return Y.B ? Y : null;
   try { const B = baneBuild(g.q.map(q => q.slice()), Object.assign(baneBoat(g.type, g.kn), {end:g.end !== false})), at = banePts(B).map(q => q.s); Y = at.length === g.n ? {B, at} : {}; } catch (e){ Y = {}; }
   BANE.of.set(g, Y); return Y.B ? Y : null; }
@@ -108,26 +108,43 @@ function baneOf(g){ let Y = BANE.of.get(g); if (Y) return Y.B ? Y : null;
 // has had them (05-vessels.js sailV). Asked by where she is, so the minute step and the boat model's tick get the same, and she is
 // at the same place at the same time whichever moves her (the minute's own ramp of sailV made the time away take twice the bane's
 // time, the bench, steg 142 point 5). Kept for 15 m of way and the game minute
-function baneCap(pl, B, s){ const R = pl.b2, C = R.cap; if (C && C.t === S.t && Math.abs(s - C.s) < 15) return C.v;
-  const q = baneAt(B, s), p = {x:q.X / 1000, y:q.Z / 1000}, H = S.t / 60; let kn = pl.speed > 0 ? pl.speed : 99;
+function baneCap(pl, B, s, t = S.t){ const R = pl.b2, C = R.cap; s = Math.floor(s / 15) * 15; if (C && C.t === t && s === C.s) return C.v;   // (asked at every 15 m of the bane, the same places for the tick and the minute step; t: baneSail)
+  const q = baneAt(B, s), p = {x:q.X / 1000, y:q.Z / 1000}, H = t / 60; let kn = pl.speed > 0 ? pl.speed : 99;
   try { kn = Math.min(kn, speedCap(hsAt(p, H), seaDirF(p, H, q.psi))); } catch (e){}
-  try { const l = fartKn(p, H); if (l > 0) kn = Math.min(kn, l); } catch (e){}
+  // (the speed limit where she is, and those along the bane as far as she needs to slow down for them, so she is down to each when she
+  // comes to it: a step and 15 m before, for the limit may begin between two steps and this stands 15 m. Along the bane, not straight
+  // ahead as fartCapMs looks: that gave her the limit of waters she turns away from, in the tick only, and a minute between the
+  // engines at Lindesnes; 22.12.2026)
+  try { const o = B.o, far = o.stop(Math.min(o.vmax, kn * KN_MS)), st = Math.max(10, far / 12);
+    for (let d = 0; d <= far && s + d <= B.len; d += st){ const e = d ? baneAt(B, s + d) : q, l = fartKn({x:e.X / 1000, y:e.Z / 1000}, H); if (l > 0 && l < kn) kn = Math.min(kn, d ? baneBefore(o, l * KN_MS, Math.max(0, d - st - 15)) / KN_MS : l); } } catch (e){}
+  try { const v = styrFogV(pl, p, t); if (v < 1e8) kn = Math.min(kn, v / KN_MS); } catch (e){}
   try { for (const P of PORTS) if (Math.abs(P.p.x - p.x) < 0.25 && Math.abs(P.p.y - p.y) < 0.25 && Math.hypot(P.p.x - p.x, P.p.y - p.y) < 0.25){ kn = Math.min(kn, 5); break; } } catch (e){}
-  R.cap = {s:+s.toFixed(1), t:S.t, v:+(Math.max(0.5, kn) * KN_MS).toFixed(3)}; return R.cap.v; }
-function baneSail(pl, b, left0, W){ const g = baneLeg(pl), Y = g && baneOf(g); if (!Y) return false; const B = Y.B, R = pl.b2;
-  // (she has drifted from where the way starts and nobody is looking, so no new way is searched, 17d-styr.js styrLeg: the way's points
-  // are sailed from where she is as before the banes, not her set back on its start across whatever lies between)
-  if (baneAdrift(pl, g, b.pos.x * 1000, b.pos.y * 1000)){ baneDrop(pl, g); return false; }
+  R.cap = {s, t, v:+(Math.max(0.5, kn) * KN_MS).toFixed(3)}; return R.cap.v; }
+// (T: the seconds of the minute she has left, where she came to the end of a leg in it: she goes on along the next, as the tick does)
+function baneSail(pl, b, left0, W, T = 60){ const g = baneLeg(pl), Y = g && baneOf(g); if (!Y) return false; const B = Y.B, R = pl.b2;
+  if (baneAdrift(pl, g, b.pos.x * 1000, b.pos.y * 1000)){
+    if (R.plot) return styrDrift(pl, g, b);
+    baneDrop(pl, g); return false;
+  }
   // (how far along she is, from the plan's own place where something else has moved her on: the boat model while the game was open, a jump)
   if (R.at !== g.i0 || R.i !== pl.idx){ R.at = g.i0; R.s = pl.idx > g.i0 ? Y.at[pl.idx - g.i0 - 1] : 0; }
-  const s0 = R.s; let s = s0, t = 0; const cap = left0 * 1000;
-  while (t < 60 && s < B.len && s - s0 < cap){ const v = Math.max(BANE.vMin, Math.min(baneV(B, s), baneCap(pl, B, s))), dt = Math.min(1, 60 - t); s = Math.min(B.len, s + v * dt, s0 + cap); t += dt; }
+  const s0 = R.s; let s = s0, t = 0; // (what she meets is seen as it was when the minute began: step counts S.t up first, and the tick has carried that minute by the clock
+  // before it. give: the vessels she keeps clear of, 17d-styr.js)
+  const cap = left0 * 1000, t0 = S.t - 1, give = styrGive(pl, g, B, b, s0, t0);
+  while (give > 0 && t < T && s < B.len && s - s0 < cap){ const v = Math.max(BANE.vMin, give * Math.min(baneV(B, s), baneCap(pl, B, s, t0))), dt = Math.min(1, T - t); s = Math.min(B.len, s + v * dt, s0 + cap); t += dt; }
+  const clear = R.plot ? styrMinute(pl, g, B, b, s0, s) : s;
+  const waiting = clear < s;
+  if (waiting && clear === s0){ b.v = 0; return true; }
+  s = clear;
   const q = baneAt(B, s);
   // (sea ice on the minute's way stops her as it does on any trip: the planner's map knows the land and the water, not the ice)
   if (typeof groundCheck === 'function'){ let gp = null; try { gp = groundCheck(b.pos, {x:q.X / 1000, y:q.Z / 1000}, 0); } catch (e){} if (gp && gp.ice){ sailStop(pl, b, iceWhy(gp)); return true; } }
-  R.s = s; b.heading = q.psi; b.v = (s - s0) / 60 / KN_MS; if (W !== undefined) try { fuelUse(b, fuelLph(b.v, W) / 60); } catch (e){}   // (the diesel by the speed she had, not the minute's own before the bane)
+  R.s = s; b.heading = q.psi; const on = s >= B.len ? Math.max(1, t) : T; b.v = (s - s0) / on / KN_MS; if (W !== undefined) try { fuelUse(b, fuelLph(b.v, W) / 60 * on / 60); } catch (e){}   // (the diesel by the speed she had, not the minute's own before the bane)
+  if (waiting) b.v = 0;
   if (banePass(pl, b, g, Y, s)) return true;
-  R.i = pl.idx; b.pos = {x:q.X / 1000, y:q.Z / 1000}; return true; }
+  R.i = pl.idx; b.pos = {x:q.X / 1000, y:q.Z / 1000};
+  if (T - on >= 1 && b.status === 'sailing' && baneLeg(pl) && baneLeg(pl) !== g) baneSail(pl, b, left0 - (s - s0) / 1000, W, T - on);
+  return true; }
 // the plan's points she has come to s metres along the leg's bane: the bane's own are passed without a line in the log (one in the
 // trail every 250 m), a stop is come to as on any trip (arrive). True where the trip ended or the plan changed there
 function banePass(pl, b, g, Y, s){ const R = pl.b2;
@@ -143,7 +160,7 @@ function banePass(pl, b, g, Y, s){ const R = pl.b2;
 // to the side (v). o.hold: the watch has her stopped (she keeps her place). False where the plan has no bane for where she is
 function baneTick(pl, b, d, dt, o){ const g = baneLeg(pl), Y = g && baneOf(g); if (!Y) return false; const B = Y.B, R = pl.b2;
   if (R.at !== g.i0 || R.i !== pl.idx){ R.at = g.i0; R.s = pl.idx > g.i0 ? Y.at[pl.idx - g.i0 - 1] : 0; }
-  const s0 = R.s; let s = s0; if (!(o && o.hold)) for (let t = dt; t > 1e-9 && s < B.len;){ const h = Math.min(0.25, t), v = Math.max(BANE.vMin, Math.min(baneV(B, s), baneCap(pl, B, s), o && o.v > 0 ? o.v : 1e9)); s = Math.min(B.len, s + v * h); t -= h; }   // (o: the watch's word, 17d-styr.js styrWatch: lie still, or no faster than o.v)
+  const s0 = R.s; let s = s0; if (!(o && o.hold)) for (let t = dt; t > 1e-9 && s < B.len;){ const h = Math.min(0.25, t), v = Math.max(BANE.vMin, (o && o.f > 0 ? o.f : 1) * Math.min(baneV(B, s), baneCap(pl, B, s), o && o.v > 0 ? o.v : 1e9)); s = Math.min(B.len, s + v * h); t -= h; }   // (o: the watch's word, 17d-styr.js styrWatch: lie still, no faster than o.v, or o.f of her speed)
   const q0 = baneAt(B, s0), q = baneAt(B, s), vx = dt > 0 ? (q.X - q0.X) / dt : 0, vz = dt > 0 ? (q.Z - q0.Z) / dt : 0, sn = Math.sin(q.psi), cs = Math.cos(q.psi);
   d.X = q.X; d.Y = q.Z; d.psi = ((q.psi % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI); d.u = vx * sn - vz * cs; d.v = vx * cs + vz * sn; d.r = 0; d.wall = Date.now();
   R.s = s; b.heading = d.psi; b.v = Math.hypot(vx, vz) / KN_MS; b.pos = {x:q.X / 1000, y:q.Z / 1000};

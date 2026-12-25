@@ -8,7 +8,7 @@ top lines are Driften's message, which is the push to Jonas' phone.
 
 Top: the share of sessions without a crash, a hang or a severe 3D fault (players with consent: only they have sessions) this week and
 the week before, and beside it the crashes, hangs and severe 3D faults counted from the error list itself, which also has those without
-consent (supabase/migrations/20261118220000_agent_uke.sql). Then: the fixes merged (PRs naming klynge:), what waits for Jonas (PRs with
+consent (supabase/migrations/20261118220000_agent_uke.sql). Then: the fixes merged (PRs naming a cluster, a feedback or a Discord finding: retter), what waits for Jonas (PRs with
 venter-pa-jonas, issues trenger-jonas), the error clusters that are new this week (tools/triage/klynge.py), and the Opus runs used.
 
     python3 tools/triage/ukesrapport.py --out DIR [--send] [--bare-mandag]   --bare-mandag: nothing outside Monday 07–08 Oslo time
@@ -23,6 +23,13 @@ WORK = 'ccr-5e1ba2f4-pusvyd'
 
 
 def pct(x): return '–' if x is None else ('%.1f %%' % (float(x) * 100)).replace('.', ',')
+
+
+def retter(body):
+    """A PR that names what the fix routine takes: `klynge:<id>`, `tilbakemelding #N` or `discord:N` (before 23.12.2026 only the first
+    counted, so the fixes from the players' reports were not in the week's list)."""
+    import klynge
+    return any(rx.search(body or '') for rx in (klynge.KLYNGE_REF, klynge.FB_REF, klynge.DC_REF))
 
 
 def render(uke, fixed, waiting, issues, new_clusters, opus, week_no, codex=None):
@@ -63,7 +70,7 @@ def real(a):
     except SystemExit as e: uke = {}; print('FEIL: ukens tall: %s' % e)   # (the report goes all the same, with «–» for the share)
     since = now - datetime.timedelta(days=7)
     prs = gh('repos/%s/pulls?state=all&sort=updated&direction=desc&per_page=100&base=%s' % (REPO, WORK))
-    fixed = [p for p in prs if p.get('merged_at') and klynge.ts(p['merged_at']) >= since and 'klynge:' in (p.get('body') or '')]
+    fixed = [p for p in prs if p.get('merged_at') and klynge.ts(p['merged_at']) >= since and retter(p.get('body'))]
     waiting = [p for p in prs if p.get('state') == 'open' and any(l['name'] == 'venter-pa-jonas' for l in p.get('labels') or [])]
     issues = gh('repos/%s/issues?state=open&labels=trenger-jonas&per_page=100' % REPO)
     tech = agent.call('tech', days=14) or {}   # (two weeks back, so «new» is a cluster first seen this week, not just in the window)
@@ -92,6 +99,8 @@ def selftest():
     eq('hovedtallet står først i rapporten', body.split('\n')[2] == top[0], True)
     eq('rettet, venter, nye', ('#127 Skylagringen' in body, 'PR #140' in body, 'Sak #124' in body, 'klynge:abcd1234' in body), (True, True, True, True))
     eq('den andre kontrollens linje står i rapporten når den er gitt, og ikke ellers', ('## Den andre kontrollen (Codex)' in body, '3 rettinger med dom' in render(uke, [], [], [], [], 0, 1, '3 rettinger med dom, 1 med nei.')[0]), (False, True))
+    eq('rettingene som telles: en klynge, en tilbakemelding og et funn fra Discord, ikke en PR som nevner noe annet',
+       [retter(b) for b in ('Retter klynge:0123abcd', 'tilbakemelding #12', 'Retter discord:12.', 'Steg 12, #12, discord.py', None)], [True, True, True, False, False])
     _, top = render({}, [], [], [], [], 0, 1)
     eq('uten tall', top[0].startswith('**Feilfrie økter: –**'), True)
     for b in bad: print('FEIL ' + b)

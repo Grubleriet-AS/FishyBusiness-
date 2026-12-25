@@ -27,6 +27,9 @@ function havData(){
   if (HAV.d !== null) return HAV.d;
   try { HAV.d = typeof HAV_T === 'string' ? JSON.parse(HAV_T) : false; } catch (e){ HAV.d = false; }
   const D = HAV.d; if (!D) return D;
+  // the trawlers' beaked redfish (steg 32a): the weights are kilos in the landing notes without it (fiske.json), so a ground's months are
+  // multiplied by what the catch logbooks have of it beside the other species there (tral.json rs; June on Nordkappbanken three times)
+  { const T = trwTab(); if (T && T.rs) for (const e of D.g.tral || []){ const r = T.rs[String(e[0]).slice(1, 3)]; if (r) e[3] = e[3].map((v, k) => Math.round(v * (1 + (r[k] || 0)))); } }
   // the month's weight of each gear (its heaviest month 1), and the ships by plant (for their berths)
   D.mw = {}; for (const g in D.g){ const m = new Array(12).fill(0); for (const e of D.g[g]) for (let k = 0; k < 12; k++) m[k] += e[3][k]; const mx = Math.max(1, ...m); D.mw[g] = m.map(v => v / mx); }
   D.ships = D.v.map(([g, pi, name], i) => { const V = VESSELS[D.kind[g]] || VESSELS.bunntral, s = hash(i * 977 + 13), G = HAVG[g] || HAVG.tral;
