@@ -3761,7 +3761,7 @@ the home screen (UI 2, U2-6; Jonas 06.11.2026, V6 A and V2 A in docs/planer/ui-2
   - 118 `merker()`
   - 130 `lore()`
 
-## `src/js/ui/phone/09-vaer-post-salg-redning.js` (238 linjer)
+## `src/js/ui/phone/09-vaer-post-salg-redning.js` (240 linjer)
 
 --- weather
 
@@ -3772,9 +3772,9 @@ the home screen (UI 2, U2-6; Jonas 06.11.2026, V6 A and V2 A in docs/planer/ui-2
   - 29 `post()`
 - **35** sales organisation
   - 42 `salg(s)`
-- **216** rescue
-  - 217 `redning()`
-- **237** vessels: my vessel overview and the market
+- **218** rescue
+  - 219 `redning()`
+- **239** vessels: my vessel overview and the market
 
 ## `src/js/ui/phone/10-fartoy.js` (501 linjer)
 
