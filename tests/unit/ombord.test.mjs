@@ -9,7 +9,7 @@ export const data = true;
 export default function (t){
   const K = t.K; K.set('S', K.newState()); const S = K.get('S'), {VESSELS, CREW3D, applyVessel, genCrew, GROUNDS, workAssign} = K;
   K.set('hsWork', () => 0.3); K.set('hsAt', () => 0.3);   // (no chart in Node: a calm sea)
-  const BOATS = ['snekke', 'plastsjark', 'sjark', 'hurtigsjark', 'sjarkny', 'breisjark', 'kyst15', 'kyst21'], g0 = GROUNDS[2].p, b = S.boat;
+  const BOATS = ['snekke', 'plastsjark', 'teinekat', 'juksebat', 'garnsjark', 'sjark', 'hurtigsjark', 'sjarkny', 'breisjark', 'kyst15', 'kyst21'], g0 = GROUNDS[2].p, b = S.boat;
   const settle = () => { const ST = CREW3D._st; ST.ctxT = -1e9; ST.lastSim = null; CREW3D.tick(0.05); ST.ctxT = -1e9; CREW3D.tick(0.05); };
   const gop = (op, kind) => { b.gop = {op, kind, n:10, done:2, prog:0, a:{...g0}, b:{x:g0.x + 0.2, y:g0.y}, hooksPer:300}; S.t += 40; };
   const noSett = [], noHaul = [], atHauler = [], far = [], clip = [], pace = [], tubsBad = [];

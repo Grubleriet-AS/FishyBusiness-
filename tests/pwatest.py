@@ -1,10 +1,8 @@
-"""The app for the home screen (P1 of the PWA plan, 03.10.2026; build.mjs with KYST_PWA=1, src/pwa/): it builds dist-pwa/ itself and
+"""The app for the home screen (P1 of the PWA plan, 03.10.2026; build.mjs with KYST_PWA=1, src/pwa/): it builds the app in a private directory and
 serves it over HTTP (a service worker runs on localhost). The page has the manifest with three icons; the service worker takes over on
 the second load and keeps the map packs in its cache; offline the game opens again from the cache; the saved game goes out as a code
 from Innstillinger and comes back from it (the artifact and the app keep their own storage). Prints OK or FEIL."""
-import os, subprocess, sys
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-os.environ['KYST_DIST'] = os.path.join(ROOT, 'dist-pwa')
+from _pwa import build
 from _env import GAME
 import asyncio, json
 from playwright.async_api import async_playwright
@@ -15,9 +13,7 @@ def check(ok, what, extra=''):
 
 
 async def main():
-    env = dict(os.environ, KYST_PWA='1'); env.pop('KYST_DIST', None)
-    r = subprocess.run(['node', 'build.mjs'], cwd=ROOT, env=env, capture_output=True, text=True)
-    check(r.returncode == 0 and os.path.exists(os.path.join(ROOT, 'dist-pwa', 'sw.js')), 'dist-pwa/ bygges med KYST_PWA=1', r.stdout.strip().splitlines()[-1:] or r.stderr[-300:])
+    build(check)
     async with async_playwright() as p:
         b = await p.chromium.launch()
         ctx = await b.new_context(viewport={'width': 1100, 'height': 760}); pg = await ctx.new_page(); errs = []

@@ -95,7 +95,7 @@ function colregOwnCls(b){
   if (b.status === 'tow' || b.status === 'ptow') return 'towed';
   if (b.anch) return 'anch';
   if (b.status === 'engine' || b.status === 'adrift') return 'nuc';
-  if (b.gop) return 'fish';
+  if (b.gop || b.kast || b.slep) return 'fish';
   return 'pow';
 }
 // what the AIS card says she is doing (N8): the navigational status as the AIS has it
@@ -232,10 +232,10 @@ function sjvLive(){ try { return typeof DYN !== 'undefined' && DYN.on && simRate
 // the boat you follow as the rules see her
 function sjvOwn(){
   const b = S.boat, cls = colregOwnCls(b);
-  let p = b.pos, hd = b.heading || 0, cog = hd, v = b.status === 'sailing' ? (b.v || 0) : 0;
-  if (typeof dynLive === 'function' && dynLive()){ const q = dynPose(); p = {x:q.x, y:q.y}; hd = q.hd; cog = q.cog; v = q.spd / KN_MS; }
+  let p = b.pos, hd = b.heading || 0, cog = hd, v = b.status === 'sailing' ? (b.v || 0) : 0, kn = null;
+  if (typeof dynLive === 'function' && dynLive()){ const q = dynPose(); p = {x:q.x, y:q.y}; hd = q.hd; cog = q.cog; kn = q.spd / KN_MS; v = kn * boatRate() / simRate(); }   // (in the others' time: by hand she goes at her own pace, 16-helm.js; kn her speed through the water as it is)
   else if (b.status !== 'sailing' && b.drv && b.drv.t >= S.t - 1){ const k = Math.hypot(b.drv.x, b.drv.y); if (k > 1e-6){ v = k / gridScale(b.pos) * 60 / NM; cog = Math.atan2(b.drv.x, -b.drv.y); } }
-  return {p, hd, cog, v, cls, L:BOAT.len || 10, T:BOAT.draft || 1.5, B:BOAT.beam || 3};
+  return {p, hd, cog, v, kn:kn == null ? v : kn, cls, L:BOAT.len || 10, T:BOAT.draft || 1.5, B:BOAT.beam || 3};
 }
 // the NPCs that can give way: under way under power on their own course, not another player, the rescue boat, the coast guard
 // alongside, a boat in a mission (09g-turer.js) or one lying still
@@ -422,7 +422,7 @@ function sjvFogSigs(H, list, A, gs, vis, dark){
     const rel = sjvWrap(Math.atan2(n.p.x - A.p.x, -(n.p.y - A.p.y)) - A.hd);
     if (Math.abs(rel) < Math.PI / 2 && rng > sjvSeenKm(L, vis, dark) * 1000) SJV.heard.set(n.id, H);
   }
-  const pat = sjvFogPat(A.cls, A.v, A.L);
+  const pat = sjvFogPat(A.cls, A.kn != null ? A.kn : A.v, A.L);
   if (pat){ const per = pat === 'bell' ? 55 : 110, slot = Math.floor(sec / per), was = SJV.fogT.get('_own'); SJV.fogT.set('_own', slot); if (was != null && was !== slot) sjvSig('_own', pat, A.p, A.L, true); }
   if (SJV.fogT.size > 400) SJV.fogT.clear(); if (SJV.heard.size > 200) SJV.heard.clear();
 }
@@ -530,7 +530,7 @@ function sjvEval(H, list){
     if (auto && !harb && sjvLive() && (!SJV.own || SJV.own.id === n0.id)){
       const O = SJV.own;
       if (O){ if (O.t1 == null && ((R.tcpa <= 0 && R.rng > R.lim && sjvBackClear(sjvBackOwn(A, O), n, R.lim, gsA)) || R.rng > 2500 || H - O.t0 > SJV.TMAX)) O.t1 = H; }
-      else if ((R.give === 'a' || R.give === 'both' || R.dk) && R.risk && (R.rng <= (f19 ? (rk && rkSee() ? RADAR.rown : SJV.ROWNF) : SJV.ROWN) * 1000 || (R.tcpa <= sjvLead(R, A.v) && R.rng <= SJV.RLEAD * 1000)) && R.tcpa <= TS){ SJV.own = sjvStart(A, R, H, 'a', R.sit, true, n0.id); if (sight) sjvSig('_own', sjvManPat(SJV.own.side, SJV.own.slow), A.p, A.L, true); }
+      else if ((R.give === 'a' || R.give === 'both' || R.dk) && R.risk && (R.rng <= (f19 ? (rk && rkSee() ? RADAR.rown : SJV.ROWNF) : SJV.ROWN) * 1000 || (R.tcpa <= sjvLead(R, A.v) && R.rng <= SJV.RLEAD * 1000)) && R.tcpa <= TS){ SJV.own = sjvStart(A, R, H, 'a', R.sit, true, n0.id); if (sight && !(typeof styrOn === 'function' && styrOn(S.plan))) sjvSig('_own', sjvManPat(SJV.own.side, SJV.own.slow), A.p, A.L, true); }
     }
     // 19 e: a fog signal heard apparently forward of her beam from a vessel not in sight, or one forward of the beam she cannot keep out
     // of close quarters with: down to the minimum steerage speed, stopped when she is as close as the limit, «inntil faren for sammenstøt

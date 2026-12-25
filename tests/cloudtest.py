@@ -2,7 +2,7 @@
 player who is not signed in; signed in, the game starts and says hello; the consent is asked with the year of birth; with a yes the
 events (an app opened, a grounding) go up in a batch, an error is reported, a session that ends a minute after grounding counts as a
 rage quit; the save goes up as a save code with what the game is (summary) and the account's save it comes from (base); when the
-account has moved on (another device saved) the game furthest along in game time goes on by itself (the other kept in the history) and the player is told; the
+account has moved on without a device change, the newer save goes on by itself and the player is told which one; the
 earlier saves are listed in Settings; on a new device the account's save replaces the empty one here, and a device whose game has been
 played since the account moved on asks before the game starts (05.10.2026, the save sync); the account card is in Settings; the Admin
 app only for the flagged account. Prints OK or FEIL."""
@@ -78,7 +78,7 @@ async def main():
         calls = []; replies = {'tm_hello': {'consent': None, 'owned': []}, 'save_get': 'null', 'save_put2': {'ok': True, 'saved_at': '2026-10-05T10:00:00.123+00:00'}}
         ctx, pg, errs = await page(br, calls, replies)
         await boot(pg)
-        first = [c[0] for c in calls if c[0] != 'save_claim'][:2]   # (the claim, 20261013120000_active.sql, is answered 404 here: a database before it)
+        first = [c[0] for c in calls if c[0] != 'save_claim' and not anon_sp(c)][:2]   # (the claim, 20261013120000_active.sql, is answered 404 here: a database before it)
         await pg.wait_for_selector('#cgYes', timeout=15000)
         await pg.fill('#cgYear', '1990'); await pg.click('#cgYes'); await pg.wait_for_timeout(500)
         cons = [c[1] for c in calls if c[0] == 'tm_consent']; closed = await pg.evaluate("document.getElementById('modal').hidden")
@@ -118,20 +118,47 @@ async def main():
         check(isinstance(sm.get('op'), dict) and sm['op'].get('dn') == 0 and 'fra' not in sm['op'], 'a new game\'s summary has how far it has come in the opening (op), and no link without one', sm.get('op'))
         check(r['card'], 'the account card is in Settings, with the e-mail')
         check(not r['admIcon'] and not r['admApp'], 'an account without the admin flag has no Admin app on the phone and cannot open it', {'icon': r['admIcon'], 'app': r['admApp']})
-        # the account has moved on (another device saved) with an older save: one game per account (08.10.2026), the one saved
-        # last goes on (11.10.2026) by itself, the other is kept in the account's history, and the player is only told
+        # Legacy save_put2 reports no device change. Keep the newer local game without asking or promising an archive (#836).
         sync = await pg.evaluate("JSON.parse(localStorage.getItem('dsb_sync_user_test') || 'null')")
         conflict = {'ok': False, 'cloud': {'saved_at': '2026-01-01T10:00:00+00:00', 'game_t': 0, 'summary': {'t': 0, 'day': 1, 'cash': 512000, 'boat': 'Havørn', 'type': 'sjark', 'fleet': 2, 'tut': False}}}
-        replies['save_put2'] = lambda b: {'ok': True, 'saved_at': '2030-01-01T10:05:00+00:00'} if b.get('force') else conflict   # the account only gives way to a forced save
+        receipt = '2030-01-01T10:05:00+00:00'
+        replies['save_put2'] = lambda b: {'ok': True, 'saved_at': receipt} if b.get('force') else conflict
         n0 = len(calls)
-        c2 = await pg.evaluate("""async () => { S.t = Math.max(S.t || 0, 600); S.lastReal = Date.now() + 5; save(); CLOUD.lastSave = 0; await cloudSaveSoon(); await new Promise(r => setTimeout(r, 300)); const m = document.getElementById('modal');
-          return {open:!m.hidden && !!document.getElementById('cgHere'), told:/lagret sist/.test(document.body.innerText)}; }""")
+        # The grounding above can also trigger a toast. Record visible messages until both the exact notice and the receipt arrive.
+        notice = 'Vi fortsetter fra den nyere lagringen på denne enheten.'
+        c2 = await asyncio.wait_for(pg.evaluate("""async ([receipt, notice]) => {
+          const game = () => [S.boatName, S.cash], before = game(), choices = new Set(), notes = new Set();
+          const visible = el => el && el.checkVisibility({checkOpacity:true, checkVisibilityCSS:true});
+          toastClear();
+          S.t = Math.max(S.t || 0, 600); S.lastReal = Date.now() + 5; save(); CLOUD.lastSave = 0;
+          const write = cloudSaveSoon(), end = performance.now() + 15000;
+          let rev;
+          do {
+            await new Promise(requestAnimationFrame);
+            const el = document.querySelector('#toast.on');
+            if (visible(el)) notes.add(el.innerText.trim());
+            for (const btn of document.querySelectorAll('#cloudGate, #cloudGate #cgHere, #cloudGate #cgCloud'))
+              if (visible(btn)) choices.add(btn.id);
+            rev = JSON.parse(localStorage.getItem('dsb_sync_user_test') || '{}').rev;
+          } while (performance.now() < end && !(notes.has(notice) && rev === receipt));
+          await write;
+          return {before, after:game(), notes:[...notes], choices:[...choices], rev, forceNext:CLOUD.forceNext};
+        }""", [receipt, notice]), timeout=20)
         puts2 = [c[1] for c in calls[n0:] if c[0] == 'save_put2']
         check(sync and sync['rev'] == '2026-10-05T10:00:00.123+00:00' and len(puts2) >= 1 and puts2[0]['base'] == sync['rev'] and puts2[0]['force'] is False,
               'the device keeps which account save its game comes from, and sends it with the next save', {'sync': sync, 'puts': [(q['base'], q['force']) for q in puts2]})
-        await pg.wait_for_function("JSON.parse(localStorage.getItem('dsb_sync_user_test')).rev.startsWith('2030-01-01T10:05')", timeout=15000)
-        puts3 = [c[1] for c in calls[n0:] if c[0] == 'save_put2']
-        check(not c2['open'] and c2['told'] and puts3 and puts3[-1]['force'] is True and await pg.evaluate("!CLOUD.forceNext"), 'the account moved on with a game that has come less far: no choice, the game here goes on and is put up forced (the account keeps the other in its history), and the player is told', {'c2': c2, 'puts': [(q['base'], q['force']) for q in puts3]})
+        check(not c2['choices'], 'automatic local save: no save choice appears in the cloud gate', c2['choices'])
+        check(notice in c2['notes'], 'automatic local save: the visible toast names this device without promising a backup', c2['notes'])
+        # save() stores the active boat in the fleet, while its cash belongs to the company.
+        sent = await pg.evaluate("""async data => {
+          const {o} = await codeRead(data), boat = o.fleet.find(v => v.id === o.cur);
+          return [boat?.boatName, o.cash];
+        }""", puts2[-1]['data']) if puts2 else None
+        other = conflict['cloud']['summary']
+        check(c2['before'] == c2['after'] == sent and sent[0] and sent != [other['boat'], other['cash']] and [q['force'] for q in puts2] == [False, True]
+              and c2.get('rev') == receipt and c2['forceNext'] is False,
+              'automatic local save: the local game is kept and sent forced after the refusal, the receipt clears forceNext',
+              {'state': c2, 'sent': sent, 'force': [q['force'] for q in puts2]})
         # the earlier saves in Settings
         replies['save_list2'] = 404   # (a database before steg 197: the list as before, from save_hist_list; the ids carry where they come from)
         replies['save_hist_list'] = [{'id': 7, 'saved_at': '2030-01-01T10:00:00+00:00', 'game_t': 99999, 'summary': {'day': 40, 'cash': 512000, 'boat': 'Havørn', 'type': 'sjark', 'fleet': 2}}]

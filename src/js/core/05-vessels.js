@@ -339,6 +339,13 @@ function dockFree(d, others, placed){
   const [ox, oz] = d.o, [nx, nz] = d.n, [ux, uz] = d.u, s1 = d.s0 + d.np * FDOCK.PL, P = (s, c) => ({x:(ox + nx * s + ux * c) / 1000, y:(oz + nz * s + uz * c) / 1000});
   for (let s = d.s0; s <= s1 + 0.01; s += 3) for (const c of [-1.5, 0, 1.5]){ const p = P(s, c); if (isLand(p) || depthF(p) < 1.2) return false; }
   if (obsSegHit(P(d.s0, 0), P(s1 + 1, 0), FDOCK.PW / 2 + 1)) return false;
+  // Leave a passage beyond the boats (Urangsvåg). The bow may project 2 m beyond the last pontoon.
+  // Centre a strip of open water past it, clear of the foreshore even on a sloping opposite bank.
+  const half = MOOR.LED / 2, room = MOOR.FORE + half;
+  for (const c of [0, -5, 5]){
+    const p = P(s1 + 2 + half, c), gap = coastDistM(p, room);
+    if (isLand(p) || (gap >= 0 && gap < room)) return false;
+  }
   for (let s = 0; s <= s1; s += 6) if (moorBlocked(ox + nx * s, oz + nz * s, 15)) return false;
   // the boats placed already (at the quays round it, or swinging on buoys) clear of the dock and the boats that will lie along it: her
   // hull's points in the dock's frame outside the gangway and pontoons with 5 m each side for those alongside and 2 m off the end
@@ -392,12 +399,14 @@ function moorHarbour(h){
   // a floating dock inside the harbour for the boats under 11 m the quays did not take (L1, choice 2: a bigger boat lies at a quay or
   // not at all; a dock on the open shore outside the harbour is no harbour)
   const dockable = need.filter(b => b.L < MOOR.SMALL);
+  let shortened = false;
   if (dockable.length){
     const others = docksIn(cx - 400, cz - 400, cx + 400, cz + 400);
     const avoid = (x, z) => moorBlocked(x, z, 20) || !dockInHarbour(x, z);
     for (const [r0, r1] of [[15, 150], [150, 300], [300, 450]]){
       const sp = shoreSpot(cx, cz, r0, r1, {half:5, bend:3, out:[6, 12, 20, 30], inl:[4, 10], avoid, pref:r0}); if (!sp) continue;
       const d = {o:sp.o, u:sp.u, n:[-sp.u[1], sp.u[0]], s0:FDOCK.GH - 0.6, np:Math.min(4, Math.max(1, Math.ceil(dockable.reduce((a, b) => a + b.L + 1.5, 0) / 2 / FDOCK.PL))), h};
+      const planned = d.np;
       for (; d.np >= 1 && !dockFree(d, others, placed); d.np--);
       if (d.np < 1) continue;
       // the boats along it, both sides, from the shore end out (a bow may stand 2 m past the last pontoon)
@@ -411,6 +420,7 @@ function moorHarbour(h){
         }
       }
       if (!got.length) continue;
+      shortened = d.np < planned;
       (h.docks = h.docks || []).push(d); FDOCK.ver++;
       for (const b of got) need.splice(need.indexOf(b), 1);
       break;
@@ -420,8 +430,9 @@ function moorHarbour(h){
   // berths and the rest. A bigger boat with no quay gets no place (none): she is not shown in port, and her day starts at the mouth
   for (const b of need){
     let m = null; if (b.L >= MOOR.SMALL){ b.moored = {p:b.p, hd:b.hd, st:'port', none:true}; continue; }
-    for (let r = 40; r <= 420 && !m; r += 30) for (let k = 0; k < 16 && !m; k++){
-      const a = (k + hash(hashStr(b.id) + r) * 0.9) / 16 * 2 * Math.PI, p = {x:h.x + Math.sin(a) * r / 1000, y:h.y - Math.cos(a) * r / 1000};
+    // A shortened dock may leave more boats to moor (Sørburøy). Try a finer sweep only if the usual one found no room.
+    for (const steps of (shortened ? [16, 32] : [16])) for (let r = 40; r <= 420 && !m; r += 30) for (let k = 0; k < steps && !m; k++){
+      const a = (k + hash(hashStr(b.id) + r) * 0.9) / steps * 2 * Math.PI, p = {x:h.x + Math.sin(a) * r / 1000, y:h.y - Math.cos(a) * r / 1000};
       if (!coastFine(p) || isLand(p) || coastDistM(p, 100) < moorBuoyRoom(b.L) || depthF(p) < b.T + 1.5) continue;
       const hd = mouth ? Math.atan2(mouth.x - p.x, -(mouth.y - p.y)) : b.hd;
       if (!docksIn(p.x * 1000 - 60, p.y * 1000 - 60, p.x * 1000 + 60, p.y * 1000 + 60).every(d => { const e1 = d.s0 + d.np * FDOCK.PL; for (let q = 0; q <= e1; q += 3) if (Math.hypot(p.x * 1000 - d.o[0] - d.n[0] * q, p.y * 1000 - d.o[1] - d.n[1] * q) < b.L + 8) return false; return true; })) continue;
@@ -775,6 +786,8 @@ function vesselStep(H){
   const b = S.boat;
   // a trim that has run its time (core BOOSTS): the speed goes back
   if (trimRec(b) && !trimOn(b)){ const T = BOOSTS[trimRec(b).k]; trimEnd(); if (T) log(T.no + ' er gått ut. Toppfarten er tilbake på ' + fmt(BOAT.vmax, 1) + ' knop.', 'The ' + T.en.toLowerCase() + ' has run out. Top speed is back at ' + fmt(BOAT.vmax, 1) + ' knots.'); }
+  if (b.kast && !snvStill(b)) snvAbort('gone');   // a cast of the Danish seine she is no longer at: sailed off, towed, anchored (10g-snurrevad.js)
+  if (b.slep) trwWatch(b);   // a tow of the trawl: hauled before she goes anywhere (10f-trawl.js)
   const WA = workMinute();
   holdMinute(H, b.pos);
   if (S.t % 60 === 0 && BOAT.tank) snoTankHour(H);   // the live snow crab in the tanks (10e-krabbefabrikk.js, H3b)
@@ -846,7 +859,8 @@ function vesselStep(H){
   if (W <= limW && !seaOver) b.windArm = true;
   // (an ocean vessel on the operations plan, on a trip or waiting at sea, lies to over her own limits too, whatever the coast setting:
   // the plan's limits are for the gear, 06h-plan2-engine.js plan2Wx, H2c)
-  if ((wl ? wl.shelter || wl.hav : true) && (W > limW || seaOver) && b.windArm && ['sailing','fishing','idle'].includes(b.status) && !(S.plan && S.plan.returning) && !S.tut && !helmOn() && !b.hove){
+  if (b.slep && (W > limW || seaOver) && !helmOn()) trwHaul('vaer');   // (with the trawl out: hauled first, and then she lies to)
+  if ((wl ? wl.shelter || wl.hav : true) && (W > limW || seaOver) && b.windArm && ['sailing','fishing','idle'].includes(b.status) && !(S.plan && S.plan.returning) && !S.tut && !helmOn() && !b.hove && !b.slep){
     b.windArm = false;
     if (wl ? wl.hav : (oceanBoat() || quayFar(b))){ lieTo(W, hs); if (hooks.onLieTo) hooks.onLieTo(W, hs, limW); return; }
     startReturn(true, W, false, seaOver && W <= limW ? hs : 0);
@@ -855,6 +869,7 @@ function vesselStep(H){
   }
   if (b.status === 'sailing' || b.status === 'fishing') b.engH = (b.engH || 0) + (b.status === 'sailing' ? 1 : 0.25) / 60;
   if (b.status === 'sailing' && b.anch) b.v = 0;   // the anchor is coming up: the route or the helm waits for it (06e-anchor.js)
+  else if (b.status === 'sailing' && b.slep) trwMinute(H, W, hs);   // (the wheel in the hand with the trawl out: helmStep moves her, the tow has its minute)
   else if (b.status === 'sailing'){ if (!helmOn()){ const p0 = b.pos; sail(H, W, hs); if (meAboard()) tatAdd('nm', kmTrue(p0, b.pos) / NM); } }   // by hand she moves every tick (helmStep)
   else if (b.status === 'fishing') fish(H, W, hs);
   else b.v = 0;
@@ -1178,6 +1193,8 @@ function stockDev(p, sp){
 const tripJ = T => T.j || (T.j = {m:0, kg:0, top:0, fe:0, mk:0, hs:0, w:0, p0:0, pS:0, pW:0, pC:0, pJ:0, pL:0});
 function fish(H, W, hs){
   const b = S.boat;
+  if (b.kast){ snvMinute(H, W, hs); return; }   // a cast of the Danish seine goes on till the net is aboard, a full tub or not (10g-snurrevad.js)
+  if (b.slep){ trwMinute(H, W, hs); return; }   // and a tow of the trawl till the bag is emptied (10f-trawl.js)
   // working the deck instead of fishing: until the tub is empty, then fish on (or leave the grounds)
   if (b.deckStop){
     if (deckPending() > 0.5 && deckHands() > 0){ if (b.fishUntil != null && !b.deckEnd) b.fishUntil += 1; return; }
@@ -1301,7 +1318,8 @@ function fish(H, W, hs){
   if (!S.tut) for (const w of rmWarn(H)) log(w.t[0], w.t[1]);
 }
 function endFishing(why){
-  const b = S.boat; b.fishUntil = null; b.deckStop = false; b.deckEnd = null;
+  const b = S.boat; if (b.slep){ trwHaul('hal'); return; }   // (the trawl is hauled first, 10f-trawl.js)
+  if (b.kast) snvAbort('stop'); b.fishUntil = null; b.deckStop = false; b.deckEnd = null;
   // lf: the luck aboard when the mark is made; ui/10l-share.js takes it out when the mark is shared (Ø6 funn 11)
   const fs = S.fsess; if (fs && S.t - fs.t0 >= 15){ { const kgph = Math.round(fs.kg / ((S.t - fs.t0) / 60)); S.marks.push({x:fs.x, y:fs.y, t:S.t, kgph, q:Math.round(kgph / (HEATG.fair.jig * heatRigFactor()) * 100) / 100, lf:luck()}); } if (S.marks.length > 80) S.marks.shift(); } S.fsess = null;
   if (b.gopQuiet){ b.gopQuiet = false; if (why === 'full') log('Lasten er full.', 'The hold is full.'); }
@@ -1327,7 +1345,7 @@ function bycHere(how){ const b = S.boat, gear = how || 'juksa';
   BYC_AT = {g:gear, v:S.cur, t:S.t, p:{x:b.pos.x, y:b.pos.y}, k}; return k; }
 function bycAdd(sp, kg, how){ const b = S.boat; if (!S.hold.length) delete b.byc;
   if (SPECIES[sp].shell || how === 'teine' || how === 'teiner') return; const k = bycHere(how); if (!k) return;
-  const c = (b.byc = b.byc || {})[k] = (b.byc || {})[k] || {kg:0, cod:0}; c.kg += kg; if (sp === 'torsk') c.cod += kg; }
+  const c = (b.byc = b.byc || {})[k] = (b.byc || {})[k] || bycNew(); bycPut(c, sp, kg); }
 // the cod aboard over the bycatch share of what was taken there: {kg, by:{skag:kg}}, never more than the cod in the hold
 function bycConf(){ const b = S.boat, by = {}; let kg = 0, left = S.hold.reduce((a, x) => a + (x.sp === 'torsk' ? x.kg : 0), 0);
   for (const k in (b.byc || {})){ const o = Math.min(left, bycOver(k, b.byc[k])); if (o > 0.01){ by[k] = o; kg += o; left -= o; } }
@@ -1366,7 +1384,7 @@ function tiFull(sp, kg, H, at){
   // (only for a catch not taken yet: a catch coming aboard has its count from bycAdd already, with the old ones dropped)
   if (at && !S.hold.length) delete b.byc;
   if (at && !SPECIES[sp].shell && gear !== 'teine' && gear !== 'teiner'){ let z = null; try { z = ruByc({p:at.p, H, len:BOAT.len, gear}); } catch (e){}
-    if (z){ const by = JSON.parse(JSON.stringify(b.byc || {})), c = by[z] = by[z] || {kg:0, cod:0}; c.kg += k0; if (sp === 'torsk') c.cod += k0; b.byc = by; } }
+    if (z){ const by = JSON.parse(JSON.stringify(b.byc || {})), c = by[z] = by[z] || bycNew(); bycPut(c, sp, k0); b.byc = by; } }
   S.hold.push(lot); let C = null;
   try { C = landConf(H, quotaState(), access()); } catch (e){ C = null; }
   S.hold.splice(S.hold.indexOf(lot), 1);
@@ -1392,14 +1410,16 @@ const TI_RULE = ['Fangst over kvoten inndras ved levering; var den ikke tilsikte
   'Catch over the quota is confiscated at the landing; if it was not intended, you get 20% of its value as compensation for landing it (not for mackerel). If you fish where the species is at least half of the fish after its quota is full, the catch is intended and is confiscated without compensation; nets, lines and pots count by how it was when they were set.'];
 // what a marked catch is, where the hold list, the quay and the landing note name it
 const TI_WHY = ['tilsiktet over kvoten: fisket der arten var minst halvparten av fisken etter at kvoten for den var full', 'intended over the quota: fished where the species was at least half of the fish after its quota was full'];
-// the species a catch at p would be taken on purpose now (as setIntent), kept a game minute for the vessel, the place (50 m) and the hold
+// the species a catch at p would be taken on purpose now (as setIntent), kept a game minute for the vessel, the place (50 m) and the hold.
+// The warning only: not those § 3 leaves out of the compensation (CONF_NOPAY: mackerel, herring, king crab), confiscated without it
+// wherever they are taken (tilbakemelding #1636: «Kvoten for makrell er full …» stood over the chart, also with gear that takes none)
 let TI_HERE = null;
 function tiHere(p, H){
   if (!p) return [];
   const T = TI_HERE;
   if (T && T.S === S && T.v === S.cur && T.t === S.t && T.n === S.hold.length && dist(T.p, p) <= 0.05) return T.sp;
   let sp = [];
-  try { sp = tiMain(p, H).filter(x => tiFull(x, 1, H, {p, gear:'juksa'})); } catch (e){ sp = []; }
+  try { sp = tiMain(p, H).filter(x => !CONF_NOPAY.includes(x) && tiFull(x, 1, H, {p, gear:'juksa'})); } catch (e){ sp = []; }
   TI_HERE = {S, v:S.cur, t:S.t, n:S.hold.length, p:{x:p.x, y:p.y}, sp};
   return sp;
 }
@@ -1587,7 +1607,7 @@ function risk(W, hs){
     const tot = holdTotal();
     if (tot > 5){
       const frac = 0.15 + Math.random() * 0.2;
-      S.hold.forEach(x => x.kg *= (1 - frac)); S.hold = S.hold.filter(x => x.kg > 0.05);
+      S.hold.forEach(x => x.kg *= (1 - frac)); S.hold = S.hold.filter(x => x.kg > 0.05); bycLost(frac);
       log('Tok inn sjø over ripa. Mistet ' + Math.round(tot * frac) + ' kg fisk.', 'Shipped water over the gunwale. Lost ' + Math.round(tot * frac) + ' kg of fish.'); loreWater();
     } else log('Tok inn sjø, men fikk lenset.', 'Shipped water, but bailed it out.');
   } else if (r < 0.65){

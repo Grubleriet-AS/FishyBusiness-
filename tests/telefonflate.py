@@ -21,13 +21,14 @@ def check(ok, what, extra=''):
 
 RECT = "(s => { const e = document.querySelector(s); if (!e) return null; const q = e.getBoundingClientRect(), c = getComputedStyle(e); return {l:q.left, t:q.top, r:q.right, b:q.bottom, w:q.width, h:q.height, vis:c.visibility, disp:c.display}; })"
 # the longest line of running text in the open app, in characters: each text node's line boxes, the node's characters shared by width
-LINES = """(() => { let max = 0, at = ''; const v = document.getElementById('phView');
-  for (const e of v.querySelectorAll('.ph-card p, .ph-card li, p.ph-note, .hb-list p')){ if (!e.offsetParent) continue;
+LINES = """(article => { let max = 0, at = ''; const v = document.querySelector(article || '#phView');
+  if (!v) return [0, ''];
+  for (const e of v.querySelectorAll(article ? 'p, li' : '.ph-card p, .ph-card li, p.ph-note, .hb-list p')){ if (!e.offsetParent) continue;
     const t = e.textContent.trim(); if (t.length < 60) continue;
     const r = document.createRange(); r.selectNodeContents(e); const rs = [...r.getClientRects()].filter(q => q.width > 1); if (!rs.length) continue;
     const rows = {}; let tot = 0; for (const q of rs){ const k = Math.round(q.top); rows[k] = (rows[k] || 0) + q.width; tot += q.width; }
     const w = Math.max(...Object.values(rows)), n = Math.round(t.length * w / tot); if (n > max){ max = n; at = t.slice(0, 50); } }
-  return [max, at]; })()"""
+  return [max, at]; })"""
 # cards standing at two or more left edges, and nothing running out of the view to the right
 COLS = """(() => { const v = document.getElementById('phView'), q = v.getBoundingClientRect();
   const xs = [...new Set([...v.querySelectorAll('.ph-appv > .ph-c > .ph-card, .ph-appv > .ph-c > .ph-c > .ph-card')].filter(e => e.offsetParent).map(e => Math.round(e.getBoundingClientRect().left)))];
@@ -90,9 +91,16 @@ async def tablet(b, w, h, tag):
     check(nx >= 2, tag + ': varekortene i Nettbutikken står i to spalter', nx)
     # the pages that are read
     for a, sb in READ:
-        await pg.evaluate("([a, sb]) => { PHONE.open(a); if (sb){ const t = document.querySelector('#phone [data-pa=sub][data-s=' + sb + ']'); if (t) t.click(); } }", [a, sb]); await pg.wait_for_timeout(300)
-        if a == 'handbok': await pg.evaluate("(() => { const d = document.querySelector('#phView .hb-list details, #phView .hb-ch'); if (d && d.tagName === 'DETAILS') d.open = true; })()")
-        ln = await pg.evaluate(LINES); check(30 <= ln[0] <= 80, tag + ': %s%s har en linje som kan leses (høyst rundt 75 tegn)' % (a, ' › ' + sb if sb else ''), ln)
+        await pg.evaluate("([a, sb]) => { PHONE.open(a); if (sb){ const t = document.querySelector('#phone [data-pa=sub][data-s=' + sb + ']'); if (t) t.click(); } }", [a, sb])
+        article = None
+        if a == 'handbok':
+            # The home page is an index. Read a real answer rather than measuring the list of links.
+            article = '#phView #hbs-levere-fisken'
+            await pg.locator('#phView [data-pa="hbside"][data-id="levere-fisken"]').click(timeout=15000)
+            await pg.locator(article).wait_for(state='visible', timeout=15000)
+        else:
+            await pg.wait_for_timeout(300)
+        ln = await pg.evaluate(LINES, article); check(30 <= ln[0] <= 80, tag + ': %s%s har en linje som kan leses (høyst rundt 75 tegn)' % (a, ' › ' + sb if sb else ''), ln)
     # the paper: the newspaper, and the naust's list
     await pg.evaluate("PHONE.open('post')"); await pg.wait_for_timeout(250); lp = await pg.evaluate(LUM + "('#phView .ph-appv')")
     await pg.evaluate("PHONE.open('naustp')"); await pg.wait_for_timeout(250); ln2 = await pg.evaluate(LUM + "('#phView .ph-appv')"); ttl = await pg.evaluate("document.querySelector('#phView .ph-top').textContent")

@@ -101,7 +101,11 @@ function plan3New(ring, rig, pick){
 // Reads the map, so the ring's blocks must be in (plan3Make loads them); a block that is not in counts as no water there
 // (gk0 'juksa': the jig's spots in a plan with gear, plan3JigPlaces)
 // the depth band a plan's gear is set in: its kind's, and for nets of Greenland halibut nets (the first lot, as plan3Take reads them) the slope's
-function plan3Band(gk){ return gk === 'garn' && netTy((S.pgear && S.pgear.nets && S.pgear.nets[0]) || null) === 'kveite' ? DRP3.depth.garnK : DRP3.depth[gk]; }
+// (with none aboard, the first in the sea or at the net loft: a plan's nets standing while its ring is moved read as cod nets, and a ring
+// on the slope was refused as too deep; tilbakemelding #1510)
+function plan3Band(gk){ if (gk !== 'garn') return DRP3.depth[gk];
+  const pg = S.pgear || {}, l = (pg.nets && pg.nets[0]) || mySets().find(s => s.kind === 'garn') || ((pg.shore || []).find(j => j.lenke) || {}).lenke || null;
+  return netTy(l) === 'kveite' ? DRP3.depth.garnK : DRP3.depth.garn; }
 function plan3Spots(o, gk0, band0){
   const gk = gk0 || plan3GearKey(o.rig), band = band0 || plan3Band(gk), kind = gk0 === 'juksa' ? null : p2Kind(o), out = [];
   // (g: the ring a spot is in, 0 or 1; the second ring's spots inside the first are the first's)
@@ -239,12 +243,15 @@ function plan3Derive(o, spots){
 // rigged and her harbour berth held, once the plan is made (nothing of it stays when the making fails)
 // the jig's tackle a plan fishes with ('mark', 'hoyt', 'makrell', 'kveite'), or null for a plan that names none: what it was made for, as far
 // as the trip allows. The halibut pilk only with the halibut gear aboard; the mackerel harp only where the mackerel may be kept (makLimit: the
-// open group's mackerel is the owner's, aboard, on a boat under 13 m), else the plain jig, not mackerel that is confiscated at the landing (#340)
-function plan3Tackle(o){
+// open group's mackerel is the owner's, aboard, on a boat under 13 m), else the plain jig, not mackerel that is confiscated at the landing (#340);
+// nor with the quota taken, by what is landed and what is in the hold (tilbakemelding #1644). free: as if there were quota left, so
+// plan3Tackle(o) !== plan3Tackle(o, true) says that the full quota alone took the harp off
+function plan3Tackle(o, free){
   if (!o || o.rig !== 'juksa' || !o.tackle) return null;
   const t = o.tackle;
   if (t === 'kveite') return S.boat.kgear ? 'kveite' : 'mark';
-  if (t === 'makrell') return meAboard() && (BOAT.len || 0) < MAKQ.len && (S.lic || S.fleet && S.cur === openVesselId()) ? 'makrell' : 'mark';
+  if (t === 'makrell') return meAboard() && (BOAT.len || 0) < MAKQ.len && (S.lic || S.fleet && S.cur === openVesselId())
+    && (free || MAKQ.open - (quotaState().makrell || 0) - S.hold.reduce((a, x) => a + (x.sp === 'makrell' ? x.kg : 0), 0) > 0.5) ? 'makrell' : 'mark';
   return t === 'hoyt' ? 'hoyt' : 'mark';
 }
 // the same as S.target (jigChoose's values): set when the plan is made and at each departure (06h-plan2-engine.js), so the plan fishes what its
@@ -324,7 +331,9 @@ const plan3Sig = erf => { const [a, b] = DRP3.sok.sig; return a + (b - a) * clam
 // bait for pots, jigTake for the jig); a weight a species, the sum against density is what the gear would see
 function plan3Take(o, H){
   const kind = p2Kind(o), w = {}, bait = o.bait || (S.pgear && S.pgear.baitPref) || 'makrell';
-  if (!kind){ for (const sp of SP){ const f = jigTake(sp, H, plan3Tackle(o) || 'mark'); if (f > 0) w[sp] = f; } return w; }
+  // (a harp plan that fishes the mark hooks because the quota is taken does not look for the mackerel; #1644)
+  if (!kind){ const tk = plan3Tackle(o) || 'mark', no = plan3Tackle(o) !== plan3Tackle(o, true);
+    for (const sp of SP){ const f = jigTake(sp, H, tk); if (f > 0 && !(no && sp === 'makrell')) w[sp] = f; } return w; }
   if (kind === 'teine'){ const sp = potSp(); if (sp === 'sjokreps'){ const b = baitF(bait, 'krabbe'); return {sjokreps:b * KR.q / KC.q, krabbe:b * KR.crab, taskekrabbe:b * KR.crab * TK.q / KC.q}; } if (sp === 'hummer'){ const b = baitF(bait, 'krabbe'); return {hummer:b * HU.q / KC.q, krabbe:b * HU.crab, taskekrabbe:b * HU.crab * TK.q / KC.q}; }   // (the pots set for the Norway lobster, S6: the plan looks for it, and for the crab they still take)
     w[sp] = baitF(bait, sp); if (sp === 'krabbe') w.taskekrabbe = baitF(bait, 'krabbe') * TK.q / KC.q; return w; }   // (the brown crab in the same pots, MK2: the plan looks for both)
   const ty = kind === 'garn' ? ((S.pgear && S.pgear.nets[0]) || {}).ty : null, key = kind === 'line' ? 'line:' + (o.lk || 'hyse') : ty && ty !== 'bunn' ? 'garn:' + ty : 'garn', sel = SELQ[key] || {};
@@ -506,6 +515,10 @@ function plan3SokEnd(o, tr, H){
 // and the search leaves the spot that fell (plan3Search). True when a place was marked
 function plan3JigWatch(o){
   if (p2Kind(o)) return false;
+  // (the mackerel quota taken: the harp goes off between two trips, and the places found for the mackerel are searched again; with quota left
+  // the tackle is the departure's, plan2Go, and the places stand; tilbakemelding #1644)
+  if (!S.plan && plan3Tackle(o) !== plan3Tackle(o, true) && S.target !== plan3Target(o)){ S.target = plan3Target(o); for (const q of o.places) if (q.k === 'juks') q.move = true;
+    plan2Say(o, 'Makrellkvoten er tatt. Planen fisker med markkroker og søker etter annen fisk før neste juksing.', 'The mackerel quota is taken. The plan fishes with mark hooks and searches for other fish before the next jigging.'); }
   const b = S.boat, pl = S.plan, w = pl && pl.ops && b.status === 'fishing' ? pl.wps[pl.idx - 1] : null, J = o.places.filter(q => q.k === 'juks'), cur = w && w.jc ? J[w.jc - 1] : null;
   if (cur){ if (!o.p3j || o.p3j.id !== cur.id) o.p3j = {id:cur.id, t:S.t}; return false; }
   const was = o.p3j; if (!was) return false; o.p3j = null;

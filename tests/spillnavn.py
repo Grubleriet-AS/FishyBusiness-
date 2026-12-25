@@ -25,9 +25,50 @@ async def main():
             ctx = await br.new_context(viewport={'width': 1280, 'height': 800}); pg = await ctx.new_page()
             pg.on('pageerror', lambda e: errs.append(str(e)))
             pg.set_default_timeout(120000)
-            await pg.goto(url, wait_until='domcontentloaded')
+            # Hold the map until the first hint. A fast local load can otherwise hide a wrong language before bootGame sets S.
+            release = asyncio.Event()
+            async def hold_map(route):
+                await release.wait()
+                await route.continue_()
+            await pg.route('**/map/manifest.json', hold_map)
+            try:
+                await pg.goto(url, wait_until='domcontentloaded')
+                await pg.wait_for_function("document.querySelector('#loader .ld-tip')?.textContent")
+                loading = await pg.evaluate("""() => {
+                  const tip = document.querySelector('#loader .ld-tip').textContent;
+                  return [!!S, document.querySelector('#loader .ld-s').textContent, LD_TIPS[0].find(pair => pair.includes(tip))?.indexOf(tip)];
+                }""")
+                check(loading == [False, 'Loading the coast …' if door == 'en' else 'Laster kysten …', int(door == 'en')],
+                      door + ': status og tips er på riktig språk før kartet er lastet', loading)
+                if door == 'en':
+                    for w, hgt in [(1280, 800), (800, 1280)]:
+                        await pg.set_viewport_size({'width': w, 'height': hgt})
+                        await pg.screenshot(path=os.path.join(OUT, 'loader-en-%d.png' % w))
+                    await pg.set_viewport_size({'width': 1280, 'height': 800})
+            finally:
+                release.set()
             h = await pg.evaluate(HEAD)
+            discovery = await pg.evaluate("""() => ({
+              canonical:[...document.querySelectorAll('link[rel=canonical]')].map(a => a.href),
+              languages:[...document.querySelectorAll('link[rel=alternate][hreflang]')].map(a => [a.hreflang,a.href]),
+              description:document.querySelector('meta[name=description]')?.content,
+              preview:document.querySelector('meta[property="og:description"]')?.content,
+              title:document.querySelector('meta[property="og:title"]')?.content,
+              test:!!document.querySelector('meta[name=dsb-channel]')
+            })""")
+            paths = {'no':'https://detstorebla.no/', 'en':'https://thecoldbluegame.com/'}
+            if discovery['test']:
+                check(not discovery['canonical'] and not discovery['languages'], 'testutgaven gir ingen språklenker til produksjon', discovery)
+            else:
+                check(discovery['canonical'] == [paths[door]] and len(discovery['languages']) == 3
+                      and dict(discovery['languages']) == {**paths, 'x-default':paths['en']}, door + ': hovedadresse og språklenker', discovery)
             if door == 'en':
+                manifest = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'pwa', 'manifest-en.webmanifest')
+                with open(manifest, encoding='utf8') as f:
+                    description = json.load(f)['description']
+                check(discovery['description'] == discovery['preview'] == description and 'browser' in description.lower()
+                      and 'The Cold Blue' in discovery['title'] and 'fishing' in discovery['title'].lower(),
+                      'søk, deling og appen beskriver det samme fiskespillet', discovery)
                 check(h['title'] == 'The Cold Blue' and h['lang'] == 'en' and h['logo'] == 'The Cold Blue' and h['k'] == 'Coastal fishing in Norway'
                       and h['og'] == 'https://thecoldbluegame.com/og-image-en.jpg' and h['url'] == 'https://thecoldbluegame.com/', 'den engelske døra: navnet, logoen, linja og delingsbildet før spillet har kjørt', h)
             else:

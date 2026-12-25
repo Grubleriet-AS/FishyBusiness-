@@ -41,6 +41,7 @@ const PLAN2UI = (() => {
     if (b.status === 'port' && (b.shift || b.fueling || portBusy(b))) return [L('Gjør båten klar: is, drivstoff og agn', 'Getting the boat ready: ice, fuel and bait'), ''];
     if (b.status === 'unmooring') return [L('Kaster loss', 'Casting off'), ''];
     if (pl && pl.ops){
+      if (pl.returning && r && r.wait && r.wait.k === 'mehome') return [L(r.wait.no, r.wait.en), 'wait'];   // (in, you alone aboard and tired or asleep: the reason, not «i ly»)
       if (pl.opsK === 'ly') return [L('Går i ly til ', 'Going to shelter at ') + nm(pl.wps[pl.wps.length - 1].port), 'wait'];
       if (pl.opsK === 'home') return [L('På vei hjem til ', 'On the way home to ') + nm(o.home), ''];
       if (pl.opsK === 'land') return [L('På vei til ', 'On the way to ') + M + L(' for å levere', ' to land'), ''];
@@ -125,7 +126,7 @@ const PLAN2UI = (() => {
       if (o.rig !== 'juksa' && plan3JigAddOk(o)) h.push('<div class="ph-kv dr-kv"><span>' + L('Jukse mens redskapet står', 'Jig while the gear stands') + '</span><span>' + T('p2-jadd', L('Ja', 'Yes'), !!o.jigAdd, 'data-v="1"') + T('p2-jadd', L('Nei', 'No'), !o.jigAdd, 'data-v="0"') + '</span></div>' +
         (o.jigAdd ? '<p class="ph-note">' + L('Båten jukser i ringen mens redskapet står, og er tilbake ved redskapet når det skal trekkes.', 'The boat jigs in the ring while the gear stands, and is back at the gear when it is to be hauled.') + '</p>' : ''));
       if (g.tackle.length > 1) h.push('<div class="ph-kv dr-kv"><span>' + L('Utstyr', 'Tackle') + '</span><span>' + g.tackle.map(k => T('p2-tk3', TK3[k] ? L(TK3[k][0], TK3[k][1]) : k, (o.tackle || 'mark') === k, 'data-v="' + k + '"')).join('') + '</span></div>');
-      if (o.tackle === 'makrell') h.push('<p class="ph-note">' + L('Makrellkvoten gjelder bare med deg om bord. Uten deg fisker planen med markkroker.', 'The mackerel quota applies only with you aboard. Without you, the plan fishes with mark hooks.') + '</p>');
+      if (o.tackle === 'makrell') h.push('<p class="ph-note">' + L('Makrellkvoten gjelder bare med deg om bord. Uten deg fisker planen med markkroker. Når kvoten er tatt, fisker den med markkroker og søker etter annen fisk.', 'The mackerel quota applies only with you aboard. Without you, the plan fishes with mark hooks. Once the quota is taken, it fishes with mark hooks and searches for other fish.') + '</p>');
       if (g.gk === 'auto' || g.gk === 'sno') h.push('<p class="ph-note">' + L('Agnet er flåtens eget (blekksprut og saury, eller akkar), kjøpt på mottaket for turen.', 'The bait is the fleet\'s own (squid and saury, or squid for the crab), bought at the plant for the trip.') + '</p>'); }
     return h.join('');
   }
@@ -302,16 +303,25 @@ const PLAN2UI = (() => {
   // it in clean water is found when the plan is made, plan3Derive, where both rings' map is in)
   async function ringPut(o, p, cb, which){
     if (locked(o)){ cb(L('Sett planen på pause for å flytte ringen.', 'Pause the plan to move the ring.')); return; }
-    const ring = {x:p.x, y:p.y, r:plan3RingKm(o.rig)}; try { await mapNeed(ring, ring.r + 0.5); } catch (e){}
+    const vid = S.cur, ring = {x:p.x, y:p.y, r:plan3RingKm(o.rig)}; try { await mapNeed(ring, ring.r + 0.5); } catch (e){}
+    // (another boat's plan, from her own page: checked and set with her bound again, as the tap was, for after the wait the boat you
+    // follow is; the save after it, with the boat you follow bound, tilbakemelding #1571)
+    if (vid !== S.cur && !vesselById(vid)){ cb(null); return; }
+    const r = vid !== S.cur ? withVesselId(vid, () => ringSet(o, ring, which)) : ringSet(o, ring, which);
+    if (r.why){ cb(r.why); return; }
+    if (typeof save === 'function') save(); cb(null);
+    if (r.gone) toast(L('Ring 2 lå ikke lenger riktig i forhold til den første og er tatt bort.', 'Ring 2 no longer lay right for the first and has been taken away.'));
+  }
+  // {why} when the ring cannot lie there, else it is set ({gone} when ring 2 went with it)
+  function ringSet(o, ring, which){
     if (which === 2){
-      const w2 = plan3Ring2Why(o, ring); if (w2){ cb(w2); return; }
-      const t2 = Object.assign({}, o, {ring2:ring}), why2 = plan3RingWhy(t2, plan3Spots(t2)); if (why2){ cb(why2); return; }
-      o.ring2 = ring; redo(o); if (typeof save === 'function') save(); cb(null); return;
+      const w2 = plan3Ring2Why(o, ring); if (w2) return {why:w2};
+      const t2 = Object.assign({}, o, {ring2:ring}), why2 = plan3RingWhy(t2, plan3Spots(t2)); if (why2) return {why:why2};
+      o.ring2 = ring; redo(o); return {};
     }
     const t = Object.assign({}, o, {ring, ring2:null}), why = plan3RingWhy(t, plan3Spots(t));
-    if (why){ cb(why); return; }
-    const had = !!o.ring2; o.ring = ring; redo(o); if (typeof save === 'function') save();
-    cb(null); if (had && !o.ring2) toast(L('Ring 2 lå ikke lenger riktig i forhold til den første og er tatt bort.', 'Ring 2 no longer lay right for the first and has been taken away.'));
+    if (why) return {why};
+    const had = !!o.ring2; o.ring = ring; redo(o); return {gone:had && !o.ring2};
   }
   // Slett (GUI review P7 A): the game's own dialog, with the plan by its boat's name and what becomes of the gear in the sea
   function askReset(o){

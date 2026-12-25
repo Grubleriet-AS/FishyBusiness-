@@ -2,8 +2,8 @@
 and Senja, and from H1b R2 of the ocean step to Bjørnøya, North Iceland, the Central Bank and the Pechora Sea (the open sea: no far
 heights there, only the sea), and from R3 Longyearbyen and Jan Mayen, which have the coast's tiles with detail, and at each the far terrain's window follows it, the far heights' pack (200 m) comes, the mountains stand where they
 should, there is no GL error and no page error, and a picture is taken (tests/out/tp_<place>.png). The frame rate is printed, but
-SwiftShader's says nothing about a tablet. Then the quality: 'low' shortens the near terrain and draws fewer pixels, and 'auto'
-steps down when the frames are slow and back up when there is room, but not at once to the level it left. Prints OK or FEIL per check."""
+SwiftShader's says nothing about a tablet. Then the quality: 'low' shortens the near terrain and draws fewer pixels (auto's own rules:
+autoqtest.py, 16.12.2026). Prints OK or FEIL per check."""
 from _env import GAME, boot
 import asyncio, json, os
 from playwright.async_api import async_playwright
@@ -78,12 +78,6 @@ async def main():
         await pg.evaluate("() => { G3._debug.QUAL.fix = false; G3.quality('low'); }"); await pg.wait_for_timeout(2500)
         q1 = await pg.evaluate("(() => ({w:document.getElementById('gl').width, near:G3._debug.NEARM && G3._debug.NEARM.sx, lvl:G3.quality().lvl}))()")
         check(q1['lvl'] == 0 and q1['near'] < q0['near'] and q1['w'] <= q0['w'], 'Lav: kortere nærterreng og ikke flere piksler', (q0, q1))
-        # auto: 5 s at 20 frames a second steps down twice, 13 s at 60 does not go back up at once, after 30 s it does (8 s over 40 a level)
-        a = await pg.evaluate("""() => { const Q = G3._debug.QUAL, tick = G3._debug.qualTick; G3.quality('auto'); Q.lvl = 2; Q.cap = 2; Q.bad = Q.good = 0; let now = 1e6; const out = [];
-          for (let i = 0; i < 50; i++) tick(0.1, 20, now += 100); out.push(Q.lvl); for (let i = 0; i < 50; i++) tick(0.1, 20, now += 100); out.push(Q.lvl);
-          for (let i = 0; i < 130; i++) tick(0.1, 60, now += 100); out.push(Q.lvl); now += 120000; for (let i = 0; i < 130; i++) tick(0.1, 60, now += 100); out.push(Q.lvl);
-          Q.fix = true; Q.lvl = 2; return out; }""")
-        check(a[:3] == [1, 0, 0] and a[3] >= 1, 'Auto: ned ett nivå etter 4 s under 28 bilder/s, ikke straks opp igjen, opp etter 30 s med god margin', a)
         # the setting on the phone: Auto, Lav, Middels, Høy, Ultra
         await pg.evaluate("(PHONE.open('innst'), PHONE.dact('innst', 'sub', {s:'grafikk'}), PHONE.render())"); nb = await pg.evaluate("document.querySelectorAll('#phView [data-pa=q3d]').length"); await pg.evaluate("PHONE.show(false)")
         check(nb == 5, 'Innstillinger på telefonen har grafikkvalget (Auto, Lav, Middels, Høy, Ultra)', nb)

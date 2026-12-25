@@ -2,8 +2,8 @@
 supabase/migrations/20261206120000_lagring_side.sql). Two devices on one account against a stand-in for the database, as synctest:
 
 1. the iPhone plays and saves;
-2. the PC starts while the account cannot be read (save_get 500): a card says so, with «Prøv igjen», «Spill uten nett» and «Send
-   tilbakemelding»; played offline, a banner says the game is not saved to the account (it folds, but stays), and nothing is sent;
+2. an unreadable account stops startup, preserves the local save and offers retry and feedback. In an existing session
+   a failed account check shows a persistent banner and blocks uploads;
 3. the account answers again: the PC was never in step with it, so its new game goes to save_side as 'local' and the account's game
    is loaded; the account is not written;
 4. a device without its record of the account (cloudConflict with no sync key) takes the account's game the same way, no dialog;
@@ -14,7 +14,7 @@ supabase/migrations/20261206120000_lagring_side.sql). Two devices on one account
 7. «Logg ut» when the save does not reach the account: a card says so, and only «Logg ut likevel» clears;
 8. a save put back by support (a row 'tilbake' with why 'admin') is loaded and said in the game's own words;
 9. what /kontroll found: the recheck from a hidden page takes nothing; neither version is marked when one summary is missing; «Logg ut»
-   waits while a choice is open; a fault in the code is not called «no network»; the sign-in card without a network can be played past.
+   waits while a choice is open; a fault in the code is not called «no network»; the sign-in card without a network cannot be played past.
 
 The cards are seen in both formats. Prints OK or FEIL."""
 from _env import GAME3D_MIN, OUT, boot
@@ -118,24 +118,33 @@ async def main():
         B = await device(br, IOS, 'B'); await boot(B[1], GAME3D_MIN); await until(B[1], READY)
         r = await ev(B[1], "(async () => { S.intro = true; S.tut = 0; S.t = Math.max(S.t || 0, 900); S.boatName = 'Telefonbåten'; S.cash = 424242; save(); CLOUD.headT = 0; await cloudSaveSoon(false, true); return TAB.rv; })()")
         check(r == 1 and DB['row'] and DB['row']['device_name'] == 'iPhone', 'the iPhone saves its game to the account', r)
+        seed = await B[1].evaluate("()=>{const o=JSON.parse(saveRaw()); o.lastReal-=600000; o.cash=1234; o.boatName='Ny båt'; o.t=60; return JSON.stringify(o)}")
         await B[0].close(); DB['row']['active_at'] -= 300
         # 2. the PC starts while the account cannot be read
         DB['fail'] = {'save_get'}
-        A = await device(br, WIN, 'A'); await A[1].goto(GAME3D_MIN)
-        card = await until(A[1], "!!document.getElementById('cgOffline')", 150000)
+        A = await device(br, WIN, 'A')
+        await A[1].add_init_script("if(!sessionStorage.seeded){sessionStorage.seeded='1';localStorage.setItem('kystfiske_v2',"+json.dumps(seed)+");}")
+        await A[1].goto(GAME3D_MIN)
+        card = await until(A[1], "!!document.getElementById('cgRetry')", 150000)
         txt = await ev(A[1], "(document.getElementById('cloudGate') || {}).innerText || ''")
-        check(card and 'Får ikke kontakt med kontoen' in str(txt) and all(x in str(txt) for x in ('Prøv igjen', 'Spill uten nett', 'Send tilbakemelding')),
-              'a start that cannot read the account says so, with Prøv igjen, Spill uten nett and Send tilbakemelding', txt)
-        if card:
-            await shots(A[1], 'oppstart', '#cloudGate .cg-card')
-            await A[1].click('#cgOffline')
-        await until(A[1], READY, 150000)
+        check(card and 'Får ikke kontakt med kontoen' in str(txt) and all(x in str(txt) for x in ('Prøv igjen', 'Send tilbakemelding'))
+              and 'Spill uten nett' not in str(txt) and await ev(A[1], """!document.getElementById('cgOffline') &&
+              !!document.querySelector('a#cgFb[href="kontakt.html"]') && !CLOUD.ready && !CLOUD.unsure && !SIMREADY""") is True
+              and not sent('A', ('save_put4','save_put3')) and await ev(A[1],"saveRaw()") == seed,
+              'a failed account read blocks offline startup and preserves the existing game, with retry and feedback', txt)
+        if card: await shots(A[1], 'oppstart', '#cloudGate .cg-card')
+        DB['fail'] = set(); s0 = len(DB['side']); rev0 = DB['row']['rev']
+        await A[1].click('#cgRetry')
+        loaded = await until(A[1], READY+" && S.cash===424242",150000)
+        check(loaded and len(DB['side'])==s0+1 and DB['side'][-1]['summary']['cash']==1234 and DB['row']['rev']==rev0,
+              'retry after the server returns preserves the local save and opens the account game')
+        await ev(A[1], """()=>{sessionStorage.removeItem('dsb_pulled');localStorage.removeItem(syncKey());cloudUnsureNow(new Error('save_get 503'),'conflict')}""")
         n0 = len(sent('A', ('save_put4', 'save_put3', 'save_head')))
         a2 = await ev(A[1], """(async () => { S.intro = true; S.tut = 0; S.t = Math.max(S.t || 0, 60); S.boatName = 'Ny båt'; S.cash = 1234; save(); CLOUD.headT = 0;
           await cloudSaveSoon(false, true); await new Promise(r => setTimeout(r, 1500));
           const b = document.getElementById('syncBanner'); return {banner:!!b && b.getBoundingClientRect().height > 0, text:b ? b.innerText : ''}; })()""")
         n1 = len(sent('A', ('save_put4', 'save_put3', 'save_head')))
-        check(isinstance(a2, dict) and a2.get('banner') and 'kontoen' in a2.get('text', '') and n1 == n0, 'played offline: a banner says the game is not saved to the account, and nothing is sent', {'a2': a2, 'sent': n1 - n0})
+        check(isinstance(a2, dict) and a2.get('banner') and 'kontoen' in a2.get('text', '') and n1 == n0, 'loss of account contact during play: a banner says the game is not saved to the account, and nothing is sent', {'a2': a2, 'sent': n1 - n0})
         if isinstance(a2, dict) and a2.get('banner'):
             await ev(A[1], "document.getElementById('sbFold').click()")
             f = await ev(A[1], "(() => { const b = document.getElementById('syncBanner'); return {fold:b.classList.contains('fold'), h:b.getBoundingClientRect().height}; })()")
@@ -259,14 +268,14 @@ async def main():
         w9 = await ev(A[1], "({code:cloudWhy(new TypeError('x is not a function')), net:cloudWhy(new TypeError('Failed to fetch'))})")
         check(w9 == {'code': 'annet', 'net': 'nett'}, 'a fault in the code is not called «no network»; a fetch that failed is', w9)
         await ev(A[1], "(() => { save(); localStorage.setItem('test_nouser', '1'); localStorage.setItem('test_offline', '1'); })()"); await A[1].reload()
-        off = await until(A[1], "!!document.getElementById('cgOffline') && !!document.getElementById('cgUp')", 120000)
-        if off:
-            await shots(A[1], 'innlogging_utennett', '#cloudGate .cg-card')
-            await A[1].click('#cgOffline')
-        played = await until(A[1], READY + " && CLOUD.on === false", 150000)
-        check(off and played, 'the sign-in card without a network offers «Spill uten nett», and the game on the device starts', {'off': off, 'played': played})
+        off = await until(A[1], "!!document.getElementById('cgRetry') || !!document.getElementById('cgOffline')", 120000)
+        if off: await shots(A[1], 'innlogging_utennett', '#cloudGate .cg-card')
+        blocked = await ev(A[1], """!document.getElementById('cgOffline') && !!document.getElementById('cgRetry') &&
+          /nett/.test(document.getElementById('cloudGate').innerText) && !!localStorage.getItem(KEY) && !SIMREADY && !CLOUD.ready""")
+        check(off and blocked is True, 'offline sign-in blocks play and keeps the local game for retry', blocked)
         await ev(A[1], "(() => { localStorage.removeItem('test_nouser'); localStorage.removeItem('test_offline'); })()")
         check(not A[2] and not B[2], 'no page errors', (A[2] + B[2])[:3])
         await A[0].close(); await br.close()
     print('FEIL: ' + ', '.join(bad) if bad else 'alt OK')
+    if bad: raise SystemExit(1)
 asyncio.run(main())

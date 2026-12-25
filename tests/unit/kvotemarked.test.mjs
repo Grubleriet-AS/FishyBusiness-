@@ -22,10 +22,11 @@ export default function (t){
 
   // ---- the takst: the year's cod quota at the quota price (kpkAt, KM5); a structure quota the same for its factor, times the years left over 20
   const r14 = {kind:'right', id:'h14'};
-  t.eq(kmTakst(r14, H), Math.round(HJ.h14.kf * Y.unit.g11 * 1000) * kpkAt(H), 'taksten for en hjemmel er årets torskekvote × kpkAt');
+  t.eq([y, licQ({id:'h14'}, H).torsk], [2027, 37197], 'året er 2027, og kvoten 14–14,9 m er 37,197 t (J-254-2026 § 16)');
+  t.eq(kmTakst(r14, H), 37197 * kpkAt(H), 'taksten for en hjemmel er årets torskekvote × kpkAt');
   t.eq(kmTakst(r14, H), Math.round(licQ({id:'h14'}, H).torsk * kpkAt(H)), 'det samme som licQ gir (rundt ' + Math.round(kmTakst(r14, H) / 1e6) + ' MNOK)');
   const s20 = {kind:'struct', id:'h14', kf:HJ.h14.kf * 0.9, from:y, until:y + 20}, s5 = {...s20, until:y + 5};
-  t.near(kmTakst(s20, H), kmTakst(r14, H) * 0.9 * (y + 20 - (y + K.doyH(H) / 365)) / 20, 20, 'en strukturkvote med 20 år: faktoren × år igjen / 20');
+  t.near(kmTakst(s20, H), 5.3264 * 6983.6 * kpkAt(H) * 0.9 * (y + 20 - (y + K.doyH(H) / 365)) / 20, 20, 'en strukturkvote med 20 år: faktoren × år igjen / 20');   // (§ 16: factor 5.3264, unit 6.9836 t)
   t.ok(kmTakst(s5, H) < kmTakst(s20, H) / 3.5, 'med fem år igjen er den rundt en firedel så mye verdt');
   t.eq(kmTakst({kind:'right', id:'h14', st:[s5]}, H), kmTakst(r14, H) + kmTakst(s5, H), 'en hjemmel med strukturkvote: begge takstene');
   // ---- the band (B's MB): start from 40 %, buy-now up to 160 %, the next bid 2 % over; the quick sale to the register at 90 %

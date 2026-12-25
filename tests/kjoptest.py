@@ -385,7 +385,7 @@ async def main():
                     if st['ach'] or body.get('ch') != 1: r = {'ok': False}
                     else: st['ach'] = True; r = {'ok': True, 'id': new('ach_haill', {'give': 'haill', 'type': 'haill', 'ach': 1})['id']}
                 await route.fulfill(status=200, content_type='application/json', body=json.dumps(r)); return
-            r = {'tm_hello': dict({'consent': False, 'owned': []}, **st.get('hello', {})), 'save_get': None}.get(fn, '')
+            r = {'tm_hello': dict({'consent': False, 'owned': []}, **st.get('hello', {})), 'save_claim': {'ok': False, 'now': '2026-12-18T10:00:00Z'}, 'save_get': None}.get(fn, '')
             await route.fulfill(status=200, content_type='application/json', body=r if isinstance(r, str) else json.dumps(r))
         await ctx.route('https://sb.test/**', handle)
         await ctx.route('https://checkout.stripe.test/**', lambda r: r.fulfill(status=200, content_type='text/html', body='<title>Stripe</title><p>Stripe Checkout</p>'))

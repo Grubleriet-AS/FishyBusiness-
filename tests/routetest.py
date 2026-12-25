@@ -214,10 +214,17 @@ async def leia(p):
     await pg.wait_for_function("/Din rute:/.test($('panel').textContent)", timeout=30000)
     cmp = await pg.evaluate("document.querySelector('#panel .leiacmp').textContent")
     check(re.search(r'Autonav: [\d,]+ nm · .+ · [\d,]+ L\. Din rute: [−+][\d,]+ nm, [−+]\d+ min, [−+][\d,]+ L\.', cmp), 'håndtegnet rute får sammenligningen med leia', cmp)
-    # «Kast loss» sets off and the chart plotter stays open (it is closed by hand)
-    await pg.evaluate("document.querySelector('#panel .rbar [data-act=start]').click()"); await pg.wait_for_timeout(600)
-    k = json.loads(await pg.evaluate("JSON.stringify({plan:!!S.plan, plot:document.body.classList.contains('vplot'), g3:G3.isActive()})"))
-    check(k['plan'] and k['plot'] and not k['g3'], 'Kast loss setter ruta i gang, og kartplotteren står åpen', k)
+    # Route 4 crosses a shoal. The warning must keep her moored until the
+    # skipper explicitly accepts the yellow legs of this manual route.
+    await pg.click('#panel .rbar [data-act=start]')
+    await pg.wait_for_selector('#modal #hzGo', state='visible', timeout=10000)
+    check(await pg.evaluate("!S.plan && S.boat.status === 'port' && !!$('hzLeia')"),
+          'grunnevarslet tilbyr Autonav og holder båten ved kai')
+    await pg.click('#modal #hzGo')
+    k = await pg.evaluate("""() => ({plan:!!S.plan, plot:document.body.classList.contains('vplot'),
+        g3:G3.isActive(), warned:!!S.plan?.unsafe?.some(Boolean), status:S.boat.status})""")
+    check(k['plan'] and k['warned'] and k['status'] in ('unmooring', 'sailing') and k['plot'] and not k['g3'],
+          'Kast loss likevel starter den merkede ruta med kartplotteren åpen', k)
     await ctx.close()
     return errs
 

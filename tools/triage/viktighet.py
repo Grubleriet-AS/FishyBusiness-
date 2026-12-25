@@ -48,6 +48,14 @@ def of_row(row, alvor, players=1, kind=None):
     return weight(alvor, players, at_start(row), veteran(row))
 
 
+def of_funn(f):
+    """A finding from Discord (alvor, skrivere) weighs as a report from a player with more than 20 hours. Jonas 23.12.2026: «Jeg stoler
+    litt mer på tilbakemeldingene jeg får via discord fordi spillerne som er der virker å være kjernespillerne som spiller mye, og de
+    diskuterer ofte seg i mellom». The weight follows the place it was written, never who wrote it, and the writers in a talk about the
+    same count as players do. The same in the database: discord_vekt (supabase/migrations/20261223020000_discord_saker.sql)."""
+    return weight(f['alvor'], f.get('skrivere'), veteran=True)
+
+
 def importance(w, last, now):
     """The weight halved for every HALF_DAYS since last (a datetime, without a zone read as UTC; None or later than now: not halved)."""
     if last and last.tzinfo is None: last = last.replace(tzinfo=datetime.timezone.utc)
@@ -69,6 +77,8 @@ def selftest():
                                                    {'played': '<1 t'}, {'played': '1-5 t', 'meta': {'tut': None}}, {})], [False, True, True, True, False, False])
     eq('grunnstøtingene veier bare alvoret', (of_row({'played': '100+ t', 'meta': {'t': 5}}, 2, 3, INCIDENT), of_row({'played': '100+ t'}, 2, 1, 'teknisk')), (2.0, 3.0))
     eq('over 20 timer fra raden', (veteran({'played': '20-100 t'}), veteran({'played': '100+ t'}), veteran({'played': '5-20 t'})), (True, True, False))
+    eq('et funn fra Discord veier som en rapport fra en med over 20 timer, og en samtale mer enn én melding',
+       (of_funn({'alvor': 3, 'skrivere': 1}), of_row({'played': '20-100 t'}, 3), of_funn({'alvor': 3, 'skrivere': 4}), of_funn({'alvor': 2})), (4.5, 4.5, 13.5, 3.0))
     eq('viktigheten halveres hver sjuende dag', (importance(8, now, now), importance(8, now - 7 * day, now), importance(8, now - 14 * day, now),
                                                 importance(8, now - 3.5 * day, now), importance(8, (now - 7 * day).replace(tzinfo=None), now),
                                                 importance(8, None, now), importance(8, now + day, now)), (8.0, 4.0, 2.0, 5.66, 4.0, 8.0, 8.0))

@@ -26,6 +26,7 @@ function statusText(){
   if (b.anch && b.anch.up != null) return GL('Hiver anker', 'Weighing anchor');   // (a route waits for it: 06e-anchor.js)
   if (b.status === 'sailing') return t(S.plan && S.plan.returning ? 'st_returning' : 'st_sailing', fmt(b.v, 0));
   if (b.gop){ const g = gopText(); return GL(g[2], g[3]); }
+  if (b.slep && b.status === 'fishing'){ const x = trwText(); return GL(x[2], x[3]); }
   if (b.status === 'fishing' && b.deckEnd) return GL('Tar unna fangsten', 'Seeing to the catch');   // after the gear work, not «Fisker» (F4)
   if (gopAfter(b)) return t('st_idle');
   if (b.anch && b.status === 'idle') return GL(b.anch.out != null && b.anch.out < b.anch.rode ? 'Kaster anker' : 'Ligger til ankers', b.anch.out != null && b.anch.out < b.anch.rode ? 'Anchoring' : 'At anchor');
@@ -41,7 +42,8 @@ function nextEvent(){
   if (b.land) add(b.land.until, L('Sluttseddelen', 'The landing note'));
   if (b.fueling) add(b.fueling.until, L('Bunkringen er ferdig', 'Fuelling done'));
   if (b.shift) add(b.shift.until, L('Forhalingen er ferdig', 'Shifting done'));
-  if (b.status === 'fishing' && b.fishUntil != null && !b.deckEnd && !gopAfter(b)) add(b.fishUntil, L('Fisket er ferdig', 'Fishing ends'));
+  if (b.slep) add(b.slep.hd ? null : T + trwLeft(b.slep), L('Halet er om bord', 'The haul is aboard'));
+  else if (b.status === 'fishing' && b.fishUntil != null && !b.deckEnd && !gopAfter(b)) add(b.fishUntil, L('Fisket er ferdig', 'Fishing ends'));
   if (b.status === 'port' && jobsDone()) add(jobsDone(), jobsFreight() ? (S.jobs.every(j => j.out) ? L('Lasta er i land', 'Freight ashore') : S.jobs.some(j => j.out) ? L('Lasta er på plass', 'Freight in place') : L('Lasta er om bord', 'Freight aboard')) : jobsCrewOnly() ? L('Mannskapet er ferdig', 'The crew is done') : L('Verkstedet er ferdig', 'The yard is done'));   // (freight alone says so: «Mannskapet er ferdig» said nothing of what they did, feedback #2 from the test edition)
   if (b.status === 'sailing' && S.plan && S.plan.idx < S.plan.wps.length){
     const wps = S.plan.wps; let a = b.pos, km = 0, stop = null;
@@ -108,7 +110,8 @@ function hudFigures(){
   const b = S.boat, H = S.t / 60, W = windAt(H), hs = hsAt(b.pos, H), atSea = b.status !== 'port', lvl = riskHere(W, hs), L = (a, c) => S.lang === 'no' ? a : c;
   const fuelP = b.fuel / BOAT.fuelCap, HF = holdFmt(), holdP = HF.load / Math.max(1, capHold()), e = S.energy == null ? 100 : S.energy, full = holdP >= 0.995;
   return {W, hs, lvl, atSea, HF,
-    fuel:{v:fuelP, txt:fmt(b.fuel, 0) + ' L', tiny:fmt(b.fuel, 0), cls:fuelP < 0.1 ? 'r2' : fuelP < 0.25 ? 'r1' : ''},
+    // (an ocean vessel's tanks in cubic metres, as aboard: «398 794 L» ran into the hold's figure in the strip; steg 32a)
+    fuel:{v:fuelP, txt:BOAT.fuelCap >= 1e5 ? fmt(b.fuel / 1000, 0) + ' m³' : fmt(b.fuel, 0) + ' L', tiny:BOAT.fuelCap >= 1e5 ? fmt(b.fuel / 1000, 0) + ' m³' : fmt(b.fuel, 0), cls:fuelP < 0.1 ? 'r2' : fuelP < 0.25 ? 'r1' : ''},
     // full is red with «Full», nearly full yellow (spilltest 3, U5); a freezer vessel's in tonnes of product (H2b); the strip says only «Full»;
     // vf and vi are the fish and the ice of the room, the gauge's two parts (14.12.2026)
     hold:{v:holdP, vf:(HF.load - HF.ice) / Math.max(1, capHold()), vi:HF.ice / Math.max(1, capHold()), txt:full ? L('Full', 'Full') + ' · ' + HF.short : HF.short, short:full ? L('Full', 'Full') : HF.short, tiny:full ? L('Full', 'Full') : HF.short.replace(/ kg$/, ''), cls:full ? 'r2' : holdP >= 0.9 ? 'r1' : ''},
@@ -152,7 +155,7 @@ function hudLine3(how){
   if (!h && atSea){ const fw = farvWarn(); if (fw){ cls = 'r1'; h = farvSay(fw, strip ? 'tiny' : 'strip'); } }
   // the gear going out or coming in (Discord 14.12.2026: on a phone the player saw the roll here, not the setting, and stopped it): the work
   // stands before a yellow warning (the rules' «!», a yellow roll) and the next event; a red one keeps its place. The strip's bar says how far
-  const busy = strip && atSea && !!b.gop && !!I.on;
+  const busy = strip && atSea && !!(b.gop || b.slep) && !!I.on;
   if (strip && atSea){
     if (!h && RU.ok){ const r = hudRules(); if (r.v !== 'ok' && !(busy && r.v !== 'no')){ const it = r.top || r.items.find(i => i.v === r.v); cls = r.v === 'no' ? 'r2' : 'r1'; h = (r.v === 'no' ? '✕ ' : '! ') + (it ? (it.short && window.innerWidth <= 560 ? L(it.short[0], it.short[1]) : ruShort(it)) : L('Regler', 'Rules')); } }   // (rmNow: the rules with the boat's group and quota on top, steg 150)
     if (!h){ const M = motionHere(H, b), z = M.state; if (z.lvl && !(busy && z.lvl < 2)){ cls = 'r' + z.lvl; h = {gm:L('Rank båt', 'Tender boat'), res:stabStill(b) ? L('Synkronrulling · rull ', 'Synchronous roll · rolls ') + Math.round((M.M.roll + M.M.heel) * 180 / Math.PI) + '°' : L('Synkronrulling · endre kurs eller fart', 'Synchronous roll · change course or speed'), roll:L('Kraftig rulling · ta det rolig', 'Heavy rolling · ease off')}[z.why] || ''; } }
@@ -282,6 +285,7 @@ function livePose(frac){
   if (b.status === 'tow'){ const q = towPose(frac); if (q && q.b) return {p:q.b.p, hd:q.b.hd, frac}; }
   // setting or hauling: along the string at the minute's pace (core/10-gear.js gearOpMinute)
   if (b.gop && b.gop.mv && b.gop.mv.t === S.t) return {p:{x:b.pos.x + b.gop.mv.x * frac, y:b.pos.y + b.gop.mv.y * frac}, hd:b.heading, frac, idx};
+  if (b.slep && b.slep.mv && b.slep.mv.t === S.t) return {p:{x:b.pos.x + b.slep.mv.x * frac, y:b.pos.y + b.slep.mv.y * frac}, hd:b.heading, frac, idx};   // (towing by herself, core/10f-trawl.js trwMinute)
   // lying still, she drifts along the minute's drift (core/16b-dyn.js lieDrift)
   // (turning slowly with the wind over the minute, from where she lay: core/16b-dyn.js lieTurn)
   const lh = b.lieHd && b.lieHd.t === S.t ? b.lieHd.h0 + dynAng(b.lieHd.h0, b.lieHd.h1) * frac : b.heading;
@@ -315,6 +319,27 @@ const INSTR = (() => {
   // the skiff's console follow
   const echoOn = () => !S.settings || S.settings.echo !== false;
   function show(){ renderGPS(); }
+  // the echogram on the skiff's console screen (view3d/13-instruments.js paintPlotter draws #echo on the right of its live plotter;
+  // tilbakemelding #1494: the canvas went with the little echogram box on 02.10.2026, and the console's sounder stood empty but for the
+  // depth): the bottom and the fish under the boat, a column each half second with the newest on the right, the fish in the heat map's
+  // colours from the same cells (03c-heat.js), high in the water by night and near the bottom by day as echoSvg has them (07-guide.js)
+  const ECV = Object.assign(document.createElement('canvas'), {id:'echo', width:190, height:276, hidden:true}), ECH = [];
+  document.body.appendChild(ECV);
+  let ECT = 0;
+  function echoPaint(p, H){
+    const now = performance.now(); if (now - ECT < 450 || !echoOn()) return; ECT = now;
+    const g = ECV.getContext('2d'), W = ECV.width, Hc = ECV.height, tier = heatTier(); let i = 0, z = 0.1;
+    if (tier && S.boat.status !== 'port'){ const v = heatAt(p); i = v ? heatIndex(heatShown(v, heatSpecies()), tier === 'basic') : 0; try { z = vertZ('torsk', cellNight(lokOfCell(p), H).nt); } catch (e){ z = 0.1; } }
+    let d; try { d = depthNav(p) + tideCD(H); } catch (e){ return; }   // (a map block not yet in: the next half second)
+    ECH.push({d:Math.max(0.8, d), i, z, s:ECH.length ? ECH[ECH.length - 1].s + 1 : 0}); if (ECH.length > W / 3) ECH.shift();
+    const mx = Math.max(...ECH.map(e => e.d)), R = [5, 10, 20, 30, 50, 100, 150, 200, 300, 500, 1000, 2000, 4000].find(v => v >= mx * 1.15) || Math.ceil(mx * 1.15), ky = Hc / R;
+    g.fillStyle = '#021628'; g.fillRect(0, 0, W, Hc);
+    ECH.forEach((e, k) => { const x = W - (ECH.length - k) * 3, yb = e.d * ky;
+      g.fillStyle = '#b04a16'; g.fillRect(x, yb, 3, Hc - yb); g.fillStyle = '#f2d33a'; g.fillRect(x, yb, 3, 2);
+      if (!e.i) return; const j = e.i * 4; g.fillStyle = 'rgb(' + HEATPAL[j] + ',' + HEATPAL[j + 1] + ',' + HEATPAL[j + 2] + ')';
+      for (let q = 0, n = 1 + (e.i >> 6); q < n; q++){ const f = Math.abs(Math.sin(e.s * 12.9898 + q * 78.233) * 43758.5453 % 1); g.fillRect(x, yb * (1 - 0.03 - e.z * 0.9 - 0.25 * f * (0.4 + e.z)) - 4, 3, 3); } });
+    g.fillStyle = '#9fc3d6'; g.font = '600 13px ui-monospace, monospace'; g.textAlign = 'right'; g.fillText(R + ' m', W - 5, Hc - 6); g.textAlign = 'left';
+  }
   // a grid heading (radians) as the true bearing the instruments show
   const deg3 = (r, p) => String(Math.round(trueDeg(r, p || S.boat.pos)) % 360).padStart(3, '0') + '°';
   function gpsLL(p){
@@ -328,7 +353,7 @@ const INSTR = (() => {
     let tot = 0, a = pose.p, fishH = 0; wps.forEach((q, i) => { tot += kmTrue(a, q); a = q; if (i && q.fish > 0) fishH += q.fish; });
     const v = (sog || S.plan.speed || 10) * NM, last = wps[wps.length - 1], H0 = S.plan.depAt ? Math.max(H, S.plan.depAt / 60) : H;
     return {n:S.plan.idx + 1, wpt:fmt(dw / NM, 2) + ' nm ' + deg3(brg), at:hm(H0 + dw / v),
-      dest:last.port ? portById(last.port).name : 'WPT ' + S.plan.wps.length, eta:hm(H0 + tot / v + fishH)};
+      dest:last.port ? portById(last.port).name : 'WPT ' + wpNos(S.plan.wps).at(-1), eta:hm(H0 + tot / v + fishH)};
   }
   // the water under the keel (m) when it is under 10 m (Ø9 F5: the depth with the tide, less her draught and her squat), else null
   function keelUi(){ try { const k = keelClear(); return k < 10 ? Math.max(0, k) : null; } catch (e){ return null; } }
@@ -356,7 +381,7 @@ const INSTR = (() => {
   function renderGPS(){
     const v3 = document.body.classList.contains('v3d'); if (!v3 && !document.body.classList.contains('vplot')) return;
     const pose = livePose(), b = S.boat, H = (S.t + pose.frac) / 60, g0 = COGNOW = b.status === 'tow' || b.status === 'port' ? null : dynSog(b), sog = g0 ? g0.kn : b.status === 'tow' && b.tow && b.tow.ph === 'tow' ? b.v : 0, ll = gpsLL(pose.p), no = S.lang === 'no', nv = navOf(pose, H, b.status === 'sailing' ? Math.max(sog, 1) : 0);   // (the route's times from her way over the ground under way, never from a drift)
-    if (v3){ render3d(pose, H, sog, ll, nv); return; }
+    if (v3){ echoPaint(pose.p, H); render3d(pose, H, sog, ll, nv); return; }
     const nav = !!nv;
     chartRose(pose.hd);
     if (document.body.classList.contains('navon') !== nav) document.body.classList.toggle('navon', nav);

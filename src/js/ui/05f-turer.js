@@ -15,7 +15,10 @@ function turCard(m, act, det){
   if (m.k === 'sesong'){ const st = turStages(m), i = Math.min(st.n - 1, m.stage || 0);
     extra = kv0(L0('Levert der', 'Landed there'), fmt(m.got || 0, 0) + ' / ' + fmt(m.kg, 0) + L0(' kg rund vekt', ' kg round weight')) + kv0(act ? L0('Etappe', 'Stage') : L0('Etapper', 'Stages'), act ? Math.min(st.n, (m.stage || 0) + 1) + L0(' av ', ' of ') + st.n + ' · ' + L0('til ', 'to ') + fmt(st.at[i], 0) + ' kg · ' + kr(st.part[i]) : st.n + L0(' · ca. ', ' · about ') + fmt(st.at[0], 0) + L0(' kg og ', ' kg and ') + kr(st.part[0]) + L0(' hver', ' each')) +
       (act && (m.paid || 0) > 0 ? kv0(L0('Betalt så langt', 'Paid so far'), kr(m.paid)) : '') + kv0(L0('Mottak innen', 'Plants within'), TUR.sesongR + ' km'); }
-  if (m.k === 'frakt') extra = kv0(L0('Hentes i', 'Picked up at'), portById(m.from).name + (act ? ' · ' + (m.stage === 'go' ? L0('om bord', 'aboard') : L0('venter på kaia', 'waits on the quay')) : '')) + (m.first ? kv0(L0('Om fristen går ut', 'If the deadline passes'), L0('ingenting skjer', 'nothing happens')) : '');
+  // (the freight has its room from the tap, but is aboard only when the crew's job is done: the card said «om bord» while she still loaded;
+  // and a departure waiting for it is said with its time, issue #777)
+  const atQuay = act && m.k === 'frakt' && m.stage === 'go' && m.vid === S.cur && S.boat.status === 'port', lding = atQuay && jobsLive().some(j => j.kind === 'last' && !j.out), dep = atQuay && S.plan && S.plan.depAt;
+  if (m.k === 'frakt') extra = kv0(L0('Hentes i', 'Picked up at'), portById(m.from).name + (act ? ' · ' + (m.stage !== 'go' ? L0('venter på kaia', 'waits on the quay') : lding ? L0('lasting pågår', 'loading') : L0('om bord', 'aboard')) : '')) + (m.first ? kv0(L0('Om fristen går ut', 'If the deadline passes'), L0('ingenting skjer', 'nothing happens')) : '');
   if (m.k === 'slep'){ let cd = null; try { cd = coastDistFar(m.p); } catch (e){}
     extra = kv0(L0('Båten', 'The boat'), '«' + turEsc(m.boat) + '», ' + fmt(m.L, 1) + ' m · ' + kr(m.value)) + kv0(L0(m.stage === 'tow' ? 'På slep til' : 'Driver ved', m.stage === 'tow' ? 'In tow to' : 'Drifting at'), m.stage === 'tow' ? turEsc(portById(m.to).name) : coordStr(m.p)) +
       (m.stage !== 'tow' && cd != null ? kv0(L0('Til land', 'To land'), fmt(cd, 1) + ' km') : ''); }
@@ -34,14 +37,19 @@ function turCard(m, act, det){
     sesong:['Fisken står der nå. Lever ved mottakene der innen fristen. Betales i tre etapper etter hvert som fisken leveres; går uka ut, beholder du det som er tjent.', 'The fish is there now. Land at the plants there before the deadline. Paid in three stages as the fish is landed; if the week runs out, you keep what is earned.'],
     prove:m.kind === 'ekko' ? ['Havinstituttet vil ha en ekkoloddlinje herfra. Kjør gjennom de tre punktene i rekkefølge, høyst 8 knop. Instituttet betaler for tida.', 'The Ocean Institute wants an echo line from here. Run through the three points in order, at 8 knots at most. The institute pays for the time.']
       : ['Havinstituttet vil ha prøver herfra, slik Referanseflåten tar dem langs hele kysten. Fisk ved stasjonen en stund og mål ti fisk på målebrettet. Instituttet betaler for tida og litt til for nøyaktige mål, og fangsten er din.', 'The Ocean Institute wants samples from here, as the coastal reference fleet takes them along the whole coast. Fish at the station a while and measure ten fish on the board. The institute pays for the time and a little more for careful measuring, and the catch is yours.'],
-    lete:m.k !== 'lete' ? null : [(m.chain ? 'Hun' : turEsc(turLeteWho(m))) + ' vil vite hvor ' + SPECIES[m.sp].no.toLowerCase() + 'en står nå. Fisk på tre plasser du velger selv i området, en time hver, se på ekkoloddet og kartet, og svar på spørsmålene. Fangsten er din, tida betales, og inntil 20 % mer når svarene stemmer med det havet viser. Det du finner ut, blir stående i Fiskeguiden.', (m.chain ? 'She' : turEsc(turLeteWho(m))) + ' wants to know where the ' + SPECIES[m.sp].en.toLowerCase() + ' stands now. Fish at three places of your own choosing in the area, an hour each, watch the sounder and the chart, and answer the questions. The catch is yours, the time is paid, and up to 20 % more when the answers match what the sea shows. What you find out stays in the fish guide.'],
+    lete:m.k !== 'lete' ? null : [(m.chain ? 'Hun' : turEsc(turLeteWho(m))) + ' vil vite hvor ' + SPECIES[m.sp].no.toLowerCase() + 'en står nå. Fisk på tre plasser du velger selv i området, en time hver og minst ' + fmt(TUR_LETE.apart, 1) + ' km fra hverandre, se på ekkoloddet og kartet, og svar på spørsmålene. Fangsten er din, tida betales, og inntil 20 % mer når svarene stemmer med det havet viser. Det du finner ut, blir stående i Fiskeguiden.', (m.chain ? 'She' : turEsc(turLeteWho(m))) + ' wants to know where the ' + SPECIES[m.sp].en.toLowerCase() + ' stands now. Fish at three places of your own choosing in the area, an hour each and at least ' + fmt(TUR_LETE.apart, 1) + ' km apart, watch the sounder and the chart, and answer the questions. The catch is yours, the time is paid, and up to 20 % more when the answers match what the sea shows. What you find out stays in the fish guide.'],
     foto:['Kystposten vil ha et bilde av fyret til avisa. Gå innen 3 km, snu kameraet mot fyret og trykk på utløseren.', 'Kystposten wants a picture of the lighthouse for the paper. Go within 3 km, turn the camera to the lighthouse and press the shutter.'],
     slep:['Motorstopp, og hun driver mot land. Legg deg stille ved siden av henne, så går slepet over (høyst 5,5 knop). Ingen avtale på forhånd: berger du henne, har du krav på bergelønn etter sjøloven, etter båtens verdi, faren og tiden. Driver hun på land først, blir det ingen.', 'Engine trouble, and she is drifting toward land. Lie still beside her and the tow line goes over (5.5 knots at most). No agreement beforehand: if you save her, you are owed a salvage reward under the Maritime Code, by the boat\'s value, the danger and the time. If she drifts ashore first, there is none.']}[m.k];
-  return '<div class="ph-card tur ' + m.cls + '"><div class="tur-h"><span class="tur-c">' + (m.first ? L0('Første oppdrag', 'First mission') : m.chain ? L0('Ledd ' + m.chain.n + ' av ' + TUR_CHAIN.n, 'Link ' + m.chain.n + ' of ' + TUR_CHAIN.n) : m.ask ? L0('Til deg', 'For you') : L0(TUR_CLS[m.cls][0], TUR_CLS[m.cls][1])) + '</span><small>' + (m.k === 'best' ? L0('Bestilling fra ', 'Order from ') + turEsc(typeof folkPlantName === 'function' ? folkPlantName(m.to) : 'mottaket') : L0(TUR_KIND[m.k][0], TUR_KIND[m.k][1])) + '</small></div>' +
-    '<h4>' + turEsc(L0(w[0], w[1])) + '</h4><p class="ph-note">' + (m.chain ? L0('For ' + turEsc(folkPlantName(m.chain.to)) + ' på mottaket i ' + turEsc(portById(m.chain.to) ? portById(m.chain.to).name : '') + ', ledd ' + m.chain.n + ' av ' + TUR_CHAIN.n + '. ', 'For ' + turEsc(folkPlantName(m.chain.to)) + ' at the plant in ' + turEsc(portById(m.chain.to) ? portById(m.chain.to).name : '') + ', link ' + m.chain.n + ' of ' + TUR_CHAIN.n + '. ') : '') + L0(desc[0], desc[1]) + '</p>' +
+  const mail = m.k === 'frakt' && m.jul ? L0('Kystens julepost', 'Coastal Christmas mail') : '';
+  const quay = mail && portById(m.to);
+  return '<div class="ph-card tur ' + m.cls + (mail ? ' tur-jul' : '') + '"><div class="tur-h"><span class="tur-c">' + (m.first ? L0('Første oppdrag', 'First mission') : m.chain ? L0('Ledd ' + m.chain.n + ' av ' + TUR_CHAIN.n, 'Link ' + m.chain.n + ' of ' + TUR_CHAIN.n) : m.ask ? L0('Til deg', 'For you') : L0(TUR_CLS[m.cls][0], TUR_CLS[m.cls][1])) + '</span><small>' + (m.k === 'best' ? L0('Bestilling fra ', 'Order from ') + turEsc(typeof folkPlantName === 'function' ? folkPlantName(m.to) : 'mottaket') : mail || L0(TUR_KIND[m.k][0], TUR_KIND[m.k][1])) + '</small></div>' +
+    '<h4>' + turEsc(L0(w[0], w[1])) + '</h4><p class="ph-note">' + (m.chain ? L0('For ' + turEsc(folkPlantName(m.chain.to)) + ' på mottaket i ' + turEsc(portById(m.chain.to) ? portById(m.chain.to).name : '') + ', ledd ' + m.chain.n + ' av ' + TUR_CHAIN.n + '. ', 'For ' + turEsc(folkPlantName(m.chain.to)) + ' at the plant in ' + turEsc(portById(m.chain.to) ? portById(m.chain.to).name : '') + ', link ' + m.chain.n + ' of ' + TUR_CHAIN.n + '. ') : '') +
+      (quay ? L0('Folk på kaia i ', 'People at the quay in ') + turEsc(quay.name) + L0(' venter på sendingen. ', ' are waiting for the delivery. ') : '') +
+      L0(desc[0], desc[1]) + '</p>' +
     kv0(L0('Avstand', 'Distance'), fmt(m.nm, 0) + ' nm') + kv0(L0('Seiling', 'Sailing'), L0('ca. ', 'about ') + turDur(m.h)) +
     (det != null ? kv0(L0('Omvei', 'Detour'), det <= 5 ? L0('på veien din', 'on your way') : '+' + turDur(det * GAME_RATE / 60)) : '') + extra +
     kv0(m.k === 'slep' ? L0('Bergelønn', 'Salvage') : L0('Belønning', 'Reward'), m.k === 'slep' && m.stage !== 'tow' ? kr(m.payLo) + ' – ' + kr(m.payHi) : kr(m.k === 'slep' ? turSalvage(m, m.danger || 0) : m.pay) + ((m.k === 'prove' || m.k === 'lete') && m.bonusMax ? L0(' + inntil ', ' + up to ') + kr(m.bonusMax) : '')) + (act ? kv0(L0('Frist', 'Deadline'), dayStr(m.due / 60) + ' ' + hm(m.due / 60) + ' · ' + inReal(m.due - S.t)) : kv0(L0('Tid til rådighet', 'Time allowed'), L0('ca. ', 'about ') + turDur(m.hTot))) +
+    (dep ? '<p class="ph-note" role="status">' + L0('Avgang kl. ' + hm(dep / 60) + ', når lasta er på plass.', 'Departs at ' + hm(dep / 60) + ', when the freight is in place.') + '</p>' : '') +
     '<div class="tur-b">' + (act ? (m.k === 'prove' && m.stage === 'measure' ? '<button class="ph-btn p" data-pa="turmeas" data-id="' + m.id + '">' + L0('Mål fisken', 'Measure the fish') + '</button>' : '') +
       (m.k === 'foto' && !turG3() && dist(S.boat.pos, m.fyr) <= TUR.fotoR ? '<button class="ph-btn p" data-pa="turfoto" data-id="' + m.id + '">' + L0('Ta bilde', 'Take the picture') + '</button>' : '') +
       (m.k === 'prove' && m.stage === 'measure' ? '' : '<button class="ph-btn' + (m.k === 'foto' && dist(S.boat.pos, m.fyr) <= TUR.fotoR ? '' : ' p') + '" data-pa="turgo" data-id="' + m.id + '">' + L0('Kjør dit', 'Go there') + '</button>') + '<button class="ph-btn alt" data-pa="turdrop" data-id="' + m.id + '">' + L0('Gi fra deg', 'Give up') + '</button>'
@@ -73,10 +81,11 @@ function turPage(){
   const next = T.board.length >= TUR.boardMax ? null : turDur((1 - ((T.slots || 0) % 1)) * TUR.refillH * (turSlow() ? TUR.slowF : 1));
   if (!T.board.length) h.push('<div class="ph-card"><p class="ph-note">' + L0('Ingen oppdrag på tavla akkurat nå.', 'No missions on the board just now.') + (next ? L0(' Det neste kommer om ca. ', ' The next comes in about ') + next + '.' : '') + '</p></div>');
   const way = turWay(), o = turHere(), B = T.board.map(m => ({m, d:turDetour(m, way, o)})).sort((a, c) => (a.d == null ? 1e9 : a.d) - (c.d == null ? 1e9 : c.d));
-  for (const {m, d} of B) h.push(turCard(m, false, d));
+  const post = turJulepost(T.board);
+  for (const {m, d} of B) h.push(turCard(post && m.id === post.id ? post : m, false, d));
   // the board seen (the measurement, 30.10.2026): once for each set of missions shown, so a board looked at and left alone can be counted
-  const sig = T.board.map(m => m.id).join(',');
-  if (sig && T.shown !== sig){ T.shown = sig; if (typeof cloudEv === 'function') cloudEv('tur_show', Object.assign({n:T.board.length, k:T.board.map(m => m.k), cls:T.board.map(m => m.cls), act:T.act.length}, T.board.some(m => m.first) ? {first:1} : {})); }
+  const sig = T.board.map(m => m.id).join(',') + (post ? ':jul' + post.id : '');
+  if (sig && T.shown !== sig){ T.shown = sig; if (typeof cloudEv === 'function') cloudEv('tur_show', Object.assign({n:T.board.length, k:T.board.map(m => m.k), cls:T.board.map(m => m.cls), act:T.act.length}, post ? {jul:1, jul_id:post.id} : {}, T.board.some(m => m.first) ? {first:1} : {})); }
   if (T.board.length && next) h.push('<p class="ph-note tur-n">' + L0('Neste oppdrag kommer om ca. ', 'The next mission comes in about ') + next + '.</p>');
   const old = T.done.slice(0, 6);
   if (old.length) h.push('<h4 class="tur-sec">' + L0('Tidligere', 'Earlier') + '</h4><div class="ph-card">' + old.map(d => '<div class="kv"><span>' + turEsc(L0(d.what[0], d.what[1])) + '</span><b>' + (d.ok ? kr(d.pay) : d.part ? kr(d.pay) + ' <span class="r2">' + L0('delvis', 'in part') + '</span>' : '<span class="r2">' + L0('ikke fullført', 'not done') + '</span>') + '</b></div>').join('') + '</div>');
@@ -91,27 +100,33 @@ async function turGo(id){
   const end = toPort ? portById(toPort).p : ekko ? m.pts[m.at || 0] : m.k === 'prove' || m.k === 'foto' || m.k === 'lete' ? m.p : {x:m.p.x + (m.k === 'slep' ? 0.06 : 0.12), y:m.p.y};
   // at a station she starts fishing as she comes (the time it still needs); an echo line goes on through its other points
   const fish = m.k === 'prove' && m.kind === 'stasjon' ? Math.round(((m.need - (m.min || 0)) / 60 + 0.1) * 10) / 10 : 0;
-  await turSail(end, toPort, {fish, more:ekko ? m.pts.slice((m.at || 0) + 1) : null, atSea:turDepart});
+  await turSail(end, toPort, {fish, more:ekko ? m.pts.slice((m.at || 0) + 1) : null, atSea:turDepart, tur:m.k === 'frakt' ? m.id : null});
 }
 // the way to end (a point, or the harbour toPort's) as Autonav finds it, and off she goes, from the quay too: «Kjør dit» for a mission
 // and the race's way to the next checkpoint (05l-kapplop.js lopGo). o.fish: game hours fished at the end; o.more: points after it; o.atSea:
-// called when she sets off from the sea. True when she went
+// called when she sets off from the sea. True when she went, or goes by herself when the freight is in place
+// (while the freight goes aboard or ashore the departure is stored, as a planned one (05-vessels.js vesselStep casts off when the queue
+// is done, and holds her for the weather as before): the tap was refused with a toast and stored nothing, issue #777)
 async function turSail(end, toPort, o = {}){
   const b = S.boat, L0 = (no, en) => S.lang === 'en' ? en : no, q = toPort ? portById(toPort) : null;
+  const loading = () => b.status === 'port' && jobsLive().length > 0 && jobsFreight();
+  if (S.plan && S.plan.depAt && b.status === 'port'){ toast(L0('Avgangen er bestilt til kl. ' + hm(S.plan.depAt / 60) + '.', 'Departure is set for ' + hm(S.plan.depAt / 60) + '.')); return false; }
   if (!['idle', 'port'].includes(b.status) || (S.plan && S.plan.depAt)){ toast(L0('Båten er opptatt. Stopp det den holder på med først.', 'The boat is busy. Stop what it is doing first.')); return false; }
   if (!meAboard() && !crewAboard().length){ toast(L0(...noCrewText())); return false; }
-  if (jobsHold()) return false;   // (the freight and the work in the queue first, as «Start», 08-actions.js)
+  if (!loading() && jobsHold()) return false;   // (the crew's work and the yard's in the queue first, as «Start», 08-actions.js)
   const aPort = b.status === 'port' ? b.port : null;
   if (q && aPort === toPort){ toast(L0('Du er allerede der.', 'You are there already.')); return false; }
   toast(L0('Finner veien …', 'Finding the way …'));
   let res; try { res = await leiaRoute({x:b.pos.x, y:b.pos.y}, end, aPort, toPort); } catch (e){ console.error(e); res = {why:['Fant ingen vei dit.', 'Found no way there.']}; }
   if (res.why){ toast(L0(res.why[0], res.why[1])); return false; }
-  if (!['idle', 'port'].includes(b.status) || jobsHold()) return false;   // something else started while the way was found (a job queued too)
+  if (!['idle', 'port'].includes(b.status) || (S.plan && S.plan.depAt) || (!loading() && jobsHold())) return false;   // something else started while the way was found (a job queued too)
   if (S.draft && S.draft.length) S.draft = [];
   const wps = res.wps.map((p, i) => i === res.wps.length - 1 ? {x:q ? q.p.x : p.x, y:q ? q.p.y : p.y, port:toPort, fish:o.fish || 0} : {x:p.x, y:p.y, port:null, fish:0, leia:true});
   for (const p of o.more || []) wps.push({x:p.x, y:p.y, port:null, fish:0});
   S.plan = {wps, idx:0, speed:S.draftSpeed || BOAT.vcruise || 6, full:!!S.draftFull, returning:false};
-  if (b.status === 'port') depart(); else { b.status = 'sailing'; if (o.atSea) o.atSea(); }
+  if (loading()){ const at = hm((S.plan.depAt = Math.max(S.t, jobsDone() || S.t) + 1) / 60); if (o.tur != null) S.plan.depTur = o.tur;   // (the mission that booked it: given up, it takes the departure with it, #829)
+    log('Går når lasta er på plass, kl. ' + at + '.', 'Leaving when the freight is in place, at ' + at + '.'); toast(L0('Går når lasta er på plass, kl. ' + at + '.', 'Leaving when the freight is in place, at ' + at + '.')); }
+  else if (b.status === 'port') depart(); else { b.status = 'sailing'; if (o.atSea) o.atSea(); }
   save(); if (typeof refreshAll === 'function') refreshAll(); return true;
 }
 // the chart: a ring where each mission goes (and where freight waits), with its name when the chart is close enough

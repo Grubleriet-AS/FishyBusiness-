@@ -34,8 +34,11 @@ async def main():
     async with async_playwright() as p:
         br = await p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
         pg = await br.new_page(viewport={'width': 640, 'height': 400}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-        await boot(pg, GAME + ('' if ',folk2' in GAME else ',folk2') + (',rawclock' if lock else '')) await pg.wait_for_function("G3.isActive()", timeout=120000); await pg.wait_for_timeout(2000)
-        t = boat or (await pg.evaluate(BOATS))[1] await pg.evaluate(SET, [t, scene, 1, -0.9, 0.3, 6])
+        await boot(pg, GAME + ('' if ',folk2' in GAME else ',folk2') + (',rawclock' if lock else ''))
+        await pg.wait_for_function("G3.isActive()", timeout=120000)
+        await pg.wait_for_timeout(2000)
+        t = boat or (await pg.evaluate(BOATS))[1]
+        await pg.evaluate(SET, [t, scene, 1, -0.9, 0.3, 6])
         await pg.evaluate("S.crew.forEach((c, i) => { c.sex = 'm'; c.age = 30 + i * 7; }); CREW3D.reset()"); await frames(pg, t, 2)
         await pg.wait_for_function("(k) => CREW3D.agents().some(a => a.task === k && a.mode === 'at')", arg=task, timeout=400000)
         if ev: n0 = await pg.evaluate("G3._debug.dk.n"); await pg.wait_for_function("([k, n0]) => G3._debug.dk.n[k] > (n0[k] || 0)", arg=[ev, n0], timeout=400000)   # (an event is played again only once it has been played)

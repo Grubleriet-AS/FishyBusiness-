@@ -92,8 +92,7 @@ function trykkYear(sp, y){
   // the year's quota per group (t → kg), and the scale from the notes to it
   const Q = {}; let scale = {};
   if (sp === 'torsk'){
-    const Y = yearQuota(y), ch = Y.chain, N = ch.N, top = 880 + 7000 + Math.max(3000, 0.009 * N) + 500 + 2543 + 450, R = N - top - ch.open;
-    const tr = R < 130000 ? 0.28 : R > 330000 ? 0.33 : 0.28 + 0.05 * (R - 130000) / 200000, conv = R * (1 - tr), luk = ch.lukket / (ch.grp.u11 + ch.grp.g11 + ch.grp.g15 + ch.grp.g21);
+    const Y = yearQuota(y), ch = Y.chain, R = ch.R, tr = ch.tr, conv = R * (1 - tr), luk = ch.lukket / (ch.grp.u11 + ch.grp.g11 + ch.grp.g15 + ch.grp.g21);
     Object.assign(Q, {open:ch.open, u11:ch.grp.u11 * luk, g11:ch.grp.g11 * luk, g15:ch.grp.g15 * luk, g21:ch.grp.g21 * luk, tral:R * tr, hav:conv * 0.1281});
     for (const g in Q) Q[g] *= 1000;
     // the open group fishes in the notes' under-11 m cells beside the closed group, in proportion to the two quotas

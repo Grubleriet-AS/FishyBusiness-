@@ -15,10 +15,16 @@ async def main():
     async with async_playwright() as p:
         br = await p.chromium.launch(); pg = await br.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); await boot(pg)
         types = await pg.evaluate("Object.keys(VESSELS)")
+        # (22.12.2026, steg 272: the boat models come after the start, and before that the map is the kit model's: the juksebåt's deck read
+        # 15.2 m2 for her 10.5. Wait for every one, and say which was read)
+        await pg.evaluate("bootDataLate()"); await pg.evaluate("Promise.all(Object.keys(VESSELS).map(t => glbWant(t)))")
+        none = await pg.evaluate("Object.keys(VESSELS).filter(t => document.getElementById('glb-' + t) && !glbHas(t))")
+        check(not none, 'every boat with a model of her own is read from it', none)
         for ty in types:
             r = await pg.evaluate("""(ty) => { const t0 = performance.now(), M = deckMap(ty), pt = M && deckPoints(ty); if (!M) return {none:true};
               const ms = performance.now() - t0, G = geoOf(ty), keys = Object.keys(pt).filter(k => k !== 'lean'), miss = [];
-              for (const k of ['sloy', 'is']) if (!pt[k]) miss.push(k); if (!pt.ror && !pt.door) miss.push('ror/door');
+              if (!pt.sloy) miss.push('sloy'); // (the one who ices: on deck, unless the model says the fish is iced where it is stowed, work.nopack, steg 125d; then nobody may have a place for it)
+              if (!pt.is !== !!(G.work && G.work.nopack)) miss.push(pt.is ? 'is (nopack)' : 'is'); if (!pt.ror && !pt.door) miss.push('ror/door');
               // a way on foot between every pair of the named places and the rail places on the same part of the deck; between two parts
               // only a wall or the house lies (a body cannot pass: vessel3d.js deckPass/linkPass, Jonas 23.10.2026 «aldri "clipper" gjennom
               // vegger»), and the crew go through the house (deckcrew.js hopVia). The rail places on a part with no station, door or wheel

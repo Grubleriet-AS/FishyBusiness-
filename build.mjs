@@ -104,11 +104,13 @@ if (!ONE){
   });
   writeFileSync(join(DATAOUT, 'manifest.json'), JSON.stringify({v:1, files:dataFiles}));
 }
-// the manifest and the icon in the head of the app; the service worker registered once the page has loaded, and the storage asked to be kept
+// the manifest and the icon in the head of the app; the service worker registered once the page has loaded, and the storage asked to be kept.
+// (A failed registration is told by console.warn to the error trap, except when Google's renderer, its crawler, refuses it: its stack has
+// «wrsParams.», the page never has; klynge:c00449ac, 20.12.2026, 68 «sw Error: Rejected» a week with no game session; swcrawler.test.mjs)
 const PWA_HEAD = '<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0b1622"><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="icon-192.png" sizes="192x192"><link rel="apple-touch-icon" href="icon-192.png"><meta name="mobile-web-app-capable" content="yes">';
 if (PWA){
   const head = PWA_HEAD;
-  const reg = '<script>if (\'serviceWorker\' in navigator) addEventListener(\'load\', () => navigator.serviceWorker.register(\'sw.js\').catch(e => console.warn(\'sw\', e)));' +
+  const reg = '<script>if (\'serviceWorker\' in navigator) addEventListener(\'load\', () => navigator.serviceWorker.register(\'sw.js\').catch(e => { if (!/\\bwrsParams\\./.test(e && e.stack)) console.warn(\'sw\', e); }));' +
     'if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});</script>';
   const h = page.indexOf('</head>'), b = page.lastIndexOf('</body>');
   if (h < 0 || b < 0) { console.error('build: no </head> or </body> for the app'); process.exit(1); }
@@ -173,7 +175,21 @@ if (!ONE){ try { const r = handbokNett({src:SRC, dist:DIST, kanal:CHANNEL}); HAN
   catch (e){ console.error('build: ' + e.message); process.exit(1); } }
 // (and the shrinker: the page the players get is its output, so a change to it, or turning it off, is a new build)
 const KRYMP_V = process.env.KYST_KRYMP === '0' ? 'av' : readFileSync(join(ROOT, 'tools', 'oppstart', 'krymp.mjs'), 'utf8');
-const ver = createHash('sha256').update(page).update(JSON.stringify(mapMan)).update(JSON.stringify(dataFiles)).update(CSP_OF()).update(HANDBOK).update(HANDBOK_NETT).update(KRYMP_V).digest('hex').slice(0, 12);
+// Match the handbook's language links. A shared trip, invitation or sign-in URL is never the canonical address.
+const homeNo = 'https://detstorebla.no/', homeEn = 'https://thecoldbluegame.com/';
+const canonical = url => `<link rel="canonical" href="${url}">`;
+const discover = !ONE && !CHANNEL;
+if (discover){
+  const languages = [['no', homeNo], ['en', homeEn], ['x-default', homeEn]];
+  const links = languages.map(([lang, url]) => `<link rel="alternate" hreflang="${lang}" href="${url}">`).join('');
+  page = page.replace('<title>Det Store Blå</title>', canonical(homeNo) + links + '<title>Det Store Blå</title>');
+}
+// The English preview and the installed app use one description. Include the preview in the version even for a text-only release.
+const enTitle = 'The Cold Blue – Online Fishing Simulator';
+const enDescription = JSON.parse(readFileSync(join(SRC, 'pwa', 'manifest-en.webmanifest'), 'utf8')).description;
+if (typeof enDescription !== 'string' || !enDescription.trim() || /[\r\n]/.test(enDescription)) throw new Error('Expected a one-line English app description');
+const enText = enDescription.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+const ver = createHash('sha256').update(page).update(JSON.stringify(mapMan)).update(JSON.stringify(dataFiles)).update(CSP_OF()).update(HANDBOK).update(HANDBOK_NETT).update(KRYMP_V).update(ONE ? '' : JSON.stringify([enTitle, enText])).digest('hex').slice(0, 12);
 page = page.replace('</head>', `<meta name="dsb-version" content="${ver}">\n</head>`);
 // and beside the page, for an open game to ask whether a newer build is out (ui/10p-install.js UPDATE; Jonas 06.11.2026)
 writeFileSync(join(DIST, 'version.json'), JSON.stringify({v:ver, at:new Date().toISOString(), ...(CHANNEL ? {ch:CHANNEL} : {})}));
@@ -232,11 +248,11 @@ const pageBr = packed(OUT, page);
 if (!ONE){
   const swap = (s, a, b) => { if (s.split(a).length !== 2){ console.error('build (en): «' + a.slice(0, 70) + '» is not in the page once'); process.exit(1); } return s.replace(a, () => b); };
   const svg = f => readFileSync(join(SRC, 'brand', f), 'utf8').replace(/\n$/, '');
-  let en = page;
+  let en = discover ? swap(page, canonical(homeNo), canonical(homeEn)) : page;
   for (const [a, b] of [['<html lang="no">', '<html lang="en">'], ['<title>Det Store Blå</title>\n<meta name="description" content="Det Store Blå: kystfiske langs norskekysten, fra sjarken og opp.">',
-      '<title>The Cold Blue</title>\n<meta name="description" content="The Cold Blue: coastal fishing along the whole coast of Norway, from the small boat and up.">'],
-    ['<meta property="og:title" content="Det Store Blå">', '<meta property="og:title" content="The Cold Blue">'],
-    ['<meta property="og:description" content="Kystfiske langs norskekysten, fra sjarken og opp.">', '<meta property="og:description" content="Coastal fishing along the whole coast of Norway, from the small boat and up.">'],
+      `<title>The Cold Blue</title>\n<meta name="description" content="${enText}">`],
+    ['<meta property="og:title" content="Det Store Blå">', `<meta property="og:title" content="${enTitle}">`],
+    ['<meta property="og:description" content="Kystfiske langs norskekysten, fra sjarken og opp.">', `<meta property="og:description" content="${enText}">`],
     ['<meta property="og:image" content="https://detstorebla.no/og-image.jpg">', '<meta property="og:image" content="https://thecoldbluegame.com/og-image-en.jpg">'],
     ['<meta property="og:url" content="https://detstorebla.no/">', '<meta property="og:url" content="https://thecoldbluegame.com/">'],
     ['<span class="ld-k">Kystfiske langs norskekysten</span>', '<span class="ld-k">Coastal fishing in Norway</span>'],

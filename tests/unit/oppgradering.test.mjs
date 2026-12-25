@@ -91,7 +91,7 @@ export default function (t){
   const hh = K.hasHauler, cp = K.coldPen; K.set('hasHauler', () => true); K.set('coldPen', () => 0);
   const unit = (g, lv) => { S.equip = lv > 1 ? {hott:lv} : {}; return K.gopUnitMin(g, 0, 0); };
   const line = {kind:'line', op:'haul', hooksPer:600};
-  t.near(unit(line, 1), 25 / 700 * 600, 1e-9, 'en stamp hyseline (600 kroker) tar 21,4 min å trekke på trinn 1');
+  t.near(unit(line, 1), 12.5 / 700 * 600, 1e-9, 'en stamp hyseline (600 kroker) tar 10,7 min å trekke på trinn 1');   // (21.4 until 19.12.2026, issue #870)
   t.near(unit(line, 2) / unit(line, 1), 0.96, 1e-9, 'stålhøtta: 4 % kortere trekk per stamp');
   t.near(unit(line, 3) / unit(line, 1), 0.92, 1e-9, 'den lange høtta: 8 % kortere');
   const set = {kind:'line', op:'set', hooksPer:600}, garn = {kind:'garn', op:'haul'}, teine = {kind:'teine', op:'haul'}, auto = {kind:'line', op:'haul', hooksPer:7000, auto:true};
@@ -178,8 +178,8 @@ function opp2(t, K, S, boat, shop, plant){
   const hh = K.hasHauler, cp = K.coldPen; K.set('hasHauler', () => true); K.set('coldPen', () => 0);
   const unit = (g, eq) => { S.equip = Object.assign({}, eq); return K.gopUnitMin(g, 0, 0); };
   const line = {kind:'line', op:'haul', hooksPer:600}, lset = {kind:'line', op:'set', hooksPer:600}, garn = {kind:'garn', op:'haul'}, gset = {kind:'garn', op:'set'}, teine = {kind:'teine', op:'haul'};
-  const L1 = 25 / 700 * 600;
-  t.near(unit(line, {linehaler:true}), L1, 1e-9, 'en stamp hyseline med linehaleren: 21,4 min');
+  const L1 = 12.5 / 700 * 600;   // (25 / 700 until 19.12.2026, issue #870)
+  t.near(unit(line, {linehaler:true}), L1, 1e-9, 'en stamp hyseline med linehaleren: 10,7 min');
   t.near(unit(line, {linehaler:true, linehalerLv:2}), L1 * 0.9, 1e-9, 'linehaler trinn 2: 10 % kortere');
   t.near(unit(line, {linehaler:true, linehalerLv:3}), L1 * 0.8, 1e-9, 'linehaler trinn 3: 20 % kortere');
   t.near(unit(line, {linehaler:true, linehalerLv:3, hott:3}), L1 * (1 - 0.2 - 0.08), 1e-9, 'linehaler 3 og høtt 3: 28 % av grunnivået, ikke 0,8 × 0,92');

@@ -37,7 +37,7 @@ const G3 = (() => {
   // Low also draws at most px0 pixels (about 1920 x 1080) and lets the browser stretch them, so a big desktop screen on a weak GPU
   // gets the frames back (Iris Xe on 3440 x 1440 held 17 a second at low, 5 million pixels a frame); smaller screens are untouched.
   const GLMEM = {b:0, t:0};   // (the GPU's bytes of ours, 18-setup.js initGL: buffers and textures, for the crash report)
-  const QUAL = {lvl:2, bad:0, good:0, cap:2, capT:0, fix:/qfix/.test(location.hash), dpr:[1, 1.25, 1.5, 3], px0:2.1e6, near:[[3000, 6000], [6000, 12000], [6000, 12000], [9000, 18000]],
+  const QUAL = {lvl:2, capT:0, fix:/qfix/.test(location.hash), dpr:[1, 1.25, 1.5, 3], px0:2.1e6, near:[[3000, 6000], [6000, 12000], [6000, 12000], [9000, 18000]],
     nearN:[256, 256, 256, 384], midN:[256, 256, 256, 384], farN:[255, 255, 255, 511], chunkR:[1300, 1300, 1300, 2200], lodK:[1, 1, 1, 1.8],
     // your boat's versions by her length in the drawing's pixels (F1, 30.10.2026, 19-wildlife-npc.js ownTier): near over the first, middle over
     // the second, far under it; ultra keeps the near one 1.8 times further out, like everything else there
@@ -71,7 +71,7 @@ const G3 = (() => {
   // one frame's step of the automatic quality (dt s, fps the frame rate); returns the level
   // ultra by the measured frame time (docs/planer/grafikk-batmodeller.md F1, valg 2 A, 30.10.2026; before, ultra came only when chosen):
   // 'auto' tries it on a device with 32-bit indices that has drawn high at over 80 frames a second for 20 s (over 55 once ultra has held
-  // there); it goes back to high after 3 s under 45, and the device remembers how it went (ULTRA_KEY, for this version of the levels:
+  // there); it goes back to high after 3 s under AQ_LO (45 before 16.12.2026), and the device remembers how it went (ULTRA_KEY, for this version of the levels:
   // ULTRA_VER), so it does not go up and down. QUAL.autoU false keeps auto from it.
   const ULTRA_KEY = 'dsb_ultra', ULTRA_VER = 'a', QU = {good:0, bad:0, held:0, st:null};
   const ultraSt = () => { if (QU.st === null){ QU.st = ''; try { const v = localStorage.getItem(ULTRA_KEY) || ''; if (v.endsWith(':' + ULTRA_VER)) QU.st = v.split(':')[0]; } catch (e){} } return QU.st; };
@@ -86,10 +86,34 @@ const G3 = (() => {
   // chosen by hand and «#qfix» stay as they are.
   const QM_KEY = 'dsb_qdown', QM_ALIVE = 'dsb_q3d_alive', QM_DAYS = 7, QM = {cap:3, hang:[], beat:0, chk:false, id:'q' + Math.random().toString(36).slice(2, 10), last:''};
   try { const v = JSON.parse(localStorage.getItem(QM_KEY) || 'null'); if (v && Date.now() - v.t < QM_DAYS * 864e5 && v.lvl >= 0 && v.lvl < 3){ QM.cap = v.lvl; QM.last = v.why || ''; } } catch (e){}
+  // auto aims at 60 frames a second (Magnus 16.12.2026: a Pixel 10 Pro XL sat at about 40 with stutter on High, since auto stepped down
+  // only under 28): under AQ_LO it tries the levels below (aqTrial), up only at AQ_UP into a level not struck. What a trial finds is a
+  // strike: miss, a level that missed AQ_LO; nog, a level that Low did not beat. One strike holds for the session, two within AQ_DAYS
+  // hold on the device (Magnus 16.12.2026: one slow spell in a busy harbour should not cost a week of High)
+  const AQ_KEY = 'dsb_qauto', AQ_VER = 'b', AQ_DAYS = 7, AQ_LO = 50, AQ_UP = 57;
+  const AQ = {hit:{miss:{}, nog:{}}, ses:{miss:{}, nog:{}}, tr:null, bad:0, good:0, sf:0, set:null};
+  try { const v = JSON.parse(localStorage.getItem(AQ_KEY) || 'null');
+    if (v && v.v === AQ_VER) for (const k of ['miss', 'nog']) for (const l in v[k] || {}){ const ts = (v[k][l] || []).filter(t => Date.now() - t < 2 * AQ_DAYS * 864e5); if (ts.length) AQ.hit[k][l] = ts; } } catch (e){}
+  function aqSave(){ try { localStorage.setItem(AQ_KEY, JSON.stringify({v:AQ_VER, miss:AQ.hit.miss, nog:AQ.hit.nog})); } catch (e){} }
+  // (two strikes within AQ_DAYS hold for AQ_DAYS from the second)
+  const aqStruck = (k, l) => { const t = AQ.hit[k][l] || []; return !!AQ.ses[k][l] || (t.length >= 2 && t[1] - t[0] < AQ_DAYS * 864e5 && Date.now() - t[1] < AQ_DAYS * 864e5); };
+  function aqStrike(k, l){ AQ.ses[k][l] = true; AQ.hit[k][l] = (AQ.hit[k][l] || []).concat(Date.now()).slice(-2); }
+  // (Magnus 16.12.2026: the player is told, and where to choose a level of their own)
+  function aqTell(lvl){
+    if (typeof toastAsk !== 'function' || QUAL.lvl !== lvl || (S.settings.q3d || 'auto') !== 'auto') return;
+    if ((typeof booting === 'function' && booting()) || (typeof awayQuiet === 'function' && awayQuiet())) return void setTimeout(() => aqTell(lvl), 5000);
+    const en = S.lang === 'en', name = (en ? ['Low', 'Medium', 'High'] : ['Lav', 'Middels', 'Høy'])[lvl];
+    toastAsk(en ? 'Graphics on Auto set to ' + name + ' for a smoother picture. Prefer another level? Choose it under Settings → Graphics.'
+      : 'Auto har satt grafikken til ' + name + ' for et jevnere bilde. Vil du ha et annet nivå, velg det under Innstillinger → Grafikk.',
+      en ? 'Settings' : 'Innstillinger', () => { PHONE.show(true); PHONE.open('innst:grafikk'); });
+  }
+  function aqTop(){ let l = 0; while (l < 2 && !aqStruck('miss', l + 1)) l++; return l; }
+  QUAL.lvl = Math.min(QUAL.lvl, aqTop());
   function qmDown(why){
     if (QUAL.fix || qualSet() !== 'auto') return false;
+    if (AQ.tr) QUAL.lvl = AQ.tr.from;   // (a crash in a trial counts from the level the trial left, not one more down)
     const lvl = Math.max(0, Math.min(QM.cap, QUAL.lvl) - 1);
-    QM.cap = lvl; QM.last = why; QUAL.lvl = Math.min(QUAL.lvl, lvl); QUAL.cap = Math.min(QUAL.cap, lvl); QUAL.capT = performance.now(); QUAL.bad = QUAL.good = 0; QU.good = QU.bad = 0;
+    QM.cap = lvl; QM.last = why; QUAL.lvl = Math.min(QUAL.lvl, lvl); QUAL.capT = performance.now(); QU.good = QU.bad = 0; AQ.tr = null; AQ.bad = AQ.good = AQ.sf = 0;
     try { localStorage.setItem(QM_KEY, JSON.stringify({lvl, t:Date.now(), why})); } catch (e){}
     return true;
   }
@@ -117,22 +141,37 @@ const G3 = (() => {
     if (PGFX.fps && fps >= PGFX.fps * 0.85) fps = 60;   // (frames held back by the player's cap are not a slow device)
     if (!QM.chk){ QM.chk = true; qmCrashCheck(); }
     pxTick(dt, fps, now);
-    if (qualSet() !== 'auto' || QUAL.fix || !fps) return QUAL.lvl;
-    if (QUAL.lvl > QM.cap){ QUAL.lvl = QM.cap; QUAL.cap = Math.min(QUAL.cap, QM.cap); }
+    const set = qualSet(); if (set !== AQ.set){ AQ.set = set; AQ.tr = null; AQ.bad = AQ.good = AQ.sf = 0; }   // (any change of the setting, however it was made, starts the counting over)
+    if (set !== 'auto' || QUAL.fix || !fps){ AQ.tr = null; return QUAL.lvl; }
+    if (QUAL.lvl > QM.cap) QUAL.lvl = QM.cap;
+    if (!AQ.tr && QUAL.lvl < 3 && QUAL.lvl > aqTop()) QUAL.lvl = aqTop();
     if (QUAL.lvl === 3){
-      if (fps < 45){ QU.bad += dt; QU.held = 0; if (QU.bad > 3){ if (ultraSt() !== 'ok') ultraSet('no'); QUAL.lvl = 2; QUAL.cap = 2; QUAL.capT = now; QU.bad = QU.good = 0; } }
+      if (fps < AQ_LO){ QU.bad += dt; QU.held = 0; if (QU.bad > 3){ if (ultraSt() !== 'ok') ultraSet('no'); QUAL.lvl = 2; QUAL.capT = now; QU.bad = QU.good = 0; } }
       else { QU.bad = 0; if (fps >= 55){ QU.held += dt; if (QU.held > 15 && ultraSt() !== 'ok') ultraSet('ok'); } }
       return QUAL.lvl;
     }
     if (QUAL.lvl === 2 && QM.cap >= 3 && QUAL.autoU && UINT && ultraSt() !== 'no' && now - QUAL.capT > 120000){
-      if (fps > (ultraSt() === 'ok' ? 55 : 80)){ QU.good += dt; if (QU.good > 20){ QUAL.lvl = 3; QU.good = QU.bad = QU.held = 0; QUAL.good = QUAL.bad = 0; return 3; } } else QU.good = 0; }
-    // down after 4 s under 28 frames a second; up again after 8 s over 40, but not within 30 s of a step down (it went up after 12 s
-    // over 50 and not within two minutes, which on the tablet never came, 03.10.2026)
-    if (now - QUAL.capT > 30000) QUAL.cap = Math.min(2, QM.cap);
-    if (fps < 28){ QUAL.bad += dt; QUAL.good = 0; if (QUAL.bad > 4 && QUAL.lvl > 0){ QUAL.cap = QUAL.lvl - 1; QUAL.capT = now; QUAL.lvl--; QUAL.bad = 0; } }
-    else if (fps > 40){ QUAL.good += dt; QUAL.bad = 0; if (QUAL.good > 8){ if (QUAL.lvl < QUAL.cap) QUAL.lvl++; QUAL.good = 0; } }
-    else QUAL.bad = QUAL.good = 0;
+      if (fps > (ultraSt() === 'ok' ? 55 : 80)){ QU.good += dt; if (QU.good > 20){ QUAL.lvl = 3; QU.good = QU.bad = QU.held = 0; AQ.good = AQ.bad = 0; return 3; } } else QU.good = 0; }
+    if (AQ.tr) return aqTrial(dt, fps, now);
+    const slowFor = fps < 28 ? 4 : fps < AQ_LO && !aqStruck('nog', QUAL.lvl) ? 5 : 0;
+    if (slowFor && QUAL.lvl > 0){ AQ.good = 0; AQ.bad += dt; AQ.sf += fps * dt;
+      if (AQ.bad > slowFor){ AQ.tr = {from:QUAL.lvl, fps0:AQ.sf / AQ.bad, el:0, sf:0, st:0}; AQ.bad = AQ.sf = 0; QUAL.lvl--; } return QUAL.lvl; }
+    AQ.bad = AQ.sf = 0;
+    if (fps >= AQ_UP && QUAL.lvl < Math.min(2, QM.cap) && !aqStruck('miss', QUAL.lvl + 1) && now - QUAL.capT > 120000){ AQ.good += dt; if (AQ.good > 20){ QUAL.lvl++; AQ.good = 0; } }
+    else AQ.good = 0;
     return QUAL.lvl;
+  }
+  // a step down is a trial (8 s of drawn frames at each level, judged on the mean of the last 5, after the level's rebuild): the first
+  // level at AQ_LO or over is kept; Low and still under is kept only if it is 8 % faster than where it started (or the start was under
+  // 28, the old floor), else auto goes back and does not try from there again (iPhones drew about 41 frames a second on every level)
+  function aqTrial(dt, fps, now){
+    const T = AQ.tr, d = Math.min(dt, 0.25); T.el += d; if (T.el > 3){ T.sf += fps * d; T.st += d; }
+    if (T.el < 8) return QUAL.lvl;
+    const mean = T.sf / T.st; T.el = T.sf = T.st = 0;
+    if (mean < AQ_LO && QUAL.lvl > 0){ QUAL.lvl--; return QUAL.lvl; }
+    if (mean >= AQ_LO || mean >= T.fps0 * 1.08 || T.fps0 < 28){ for (let l = QUAL.lvl + 1; l <= T.from; l++) aqStrike('miss', l); aqTell(QUAL.lvl); }
+    else { QUAL.lvl = T.from; aqStrike('nog', T.from); }
+    AQ.tr = null; QUAL.capT = now; aqSave(); return QUAL.lvl;
   }
   const T0 = performance.now(), DEG = Math.PI / 180;
   // «#no3d» in the address (the tests that do not look at 3D): everything runs as before, but no frame is drawn
@@ -148,7 +187,7 @@ const G3 = (() => {
   const binoc = document.createElement('div'); binoc.id = 'binoc'; binoc.hidden = true; binoc.innerHTML = '<span></span>'; wrap.appendChild(binoc);
   // the bound vessel's type when it has a model (vessel3d.js), else the skiff; GEO(t) is where things sit on it
   const vtype = () => (S.boat.type && VESSELS[S.boat.type] && (VGEO[S.boat.type] || vesselSpec(S.boat.type))) ? S.boat.type : 'skiff';
-  const GEO = t => VGEO[t] || (VGEO[t] = geoOf(t)) || VGEO.skiff;
+  const GEO = t => VGEO[t] || (glbDue(t) ? geoOf(t) : (VGEO[t] = geoOf(t))) || VGEO.skiff;   // (kept once her model is in, not before: vessel3d.js glbDue)
   let PERSONM = null, WILDM = null, NPCM = null, CREW2M = null, PT = null, GTEX = null, GRECT = null, STEX = null, SRECT = null, gcv = null, LMTEX = null, lcv = null, HTEX = null;
   // where things sit on each vessel (boat-local metres, bow towards -z)
   const VGEO = {skiff:{hand:true, open:true, beam:2.2, crewSpots:[[0.26, 0.32, 1.16, 0]], pl:2.4, rl:1.0, eye:[0, 1.86, 0.9], hp:-0.3, fov:62, pole:[-0.8, 1.95, 2.42], stern:3.1, bow:-2.2, side:0.75, gw:0.95, deck:{y:0.2, z:2.0}, lights:[[[-0.08, 1.04, -2.7], [1, 0.12, 0.1]], [[0.08, 1.04, -2.7], [0.1, 1, 0.35]], [[-0.8, 1.95, 2.42], [1, 0.95, 0.85]]]}};

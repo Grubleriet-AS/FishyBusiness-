@@ -118,7 +118,7 @@ function hooksNeed(lk){ const L = careG().lines[lk]; return Math.round((L.miss +
 // pace of the hands free for them (core/13-work.js workAssign, jobMinute): those fishing, hauling or gutting are not, and with nobody
 // free a job waits
 function seaWork(){ const b = S.boat; return (b.status === 'sailing' || b.status === 'idle') && !b.gop && !b.tow && (S.crew || []).length > 0 && crewAboard().length > 0; }
-const crewBusyAtSea = () => { const b = S.boat; return b.status === 'fishing' || !!b.gop || (typeof deckPending === 'function' && deckPending() > 0.5); };
+const crewBusyAtSea = () => { const b = S.boat; return b.status === 'fishing' || !!b.gop || !!b.kast || (typeof deckPending === 'function' && deckPending() > 0.5); };
 const CREW_JOBS = ['egn', 'strip', 'mend', 'hk', 'lr', 'pr', 'jg', 'last'];   // ('strip': the old bait off a line, 10-gear.js stripSelf; 'last': loading or landing freight, 09g-turer.js cargoJob)
 const crewJob = j => CREW_JOBS.includes(j.kind) && !j.shop;
 function careWhy(){ const b = S.boat; return b.status !== 'port' && !seaWork() ? [(S.crew || []).length ? gL('Mannskapet tar dette i havn, eller mens båten går eller ligger i ro.', 'The crew does this in port, or while the boat is under way or lying still.') : gL('Alene om bord gjøres dette i havn. Med mannskap kan det gjøres på sjøen.', 'Alone aboard this is done in port. With a crew it can be done at sea.')] : null; }
@@ -180,6 +180,7 @@ function netShop(nid){
 // changing the jig tackle: a spare set goes on, the old one is thrown out
 function jigJob(k){
   const pg = careG(), J = pg.jig[k], why = careWhy(); if (why) return why;
+  if ((S.jobs || []).some(j => j.kind === 'jg' && j.k === k)) return [gL('Et nytt sett er alt i arbeidskøen.', 'A new set is already in the work queue.')];   // (tilbakemelding #1471: each tap took one more spare set)
   if (J.n < 1) return [gL('Du har ingen reservesett. Kjøp i utstyrsbutikken.', 'You have no spare set. Buy one at the tackle shop.')];
   if (k === 'kveite' && !S.boat.kgear) return [gL('Du har ikke kveiteutstyr om bord.', 'You have no halibut gear aboard.')];
   const ce = careHands('juksa'); if (!ce.hands) return [gL('Ingen om bord kan bytte.', 'Nobody aboard can change.')];
@@ -240,7 +241,7 @@ function careTick(){
   const H = Math.floor(S.t / 60); if (H === CARE_LAST) return; CARE_LAST = H;
   careInit(pg);
   if ((S.crew || []).length) gearTalk();   // now and then a word on the state of the gear, the hooks and the bait
-  if (jobsLive().length || b.gop || b.land || !handsAboard()) return;   // (a job on pause does not keep the crew from their upkeep)
+  if (jobsLive().length || b.gop || b.kast || trwDeck(b) || b.land || !handsAboard()) return;   // (a job on pause does not keep the crew from their upkeep)
   if (!(S.crew || []).length) return;   // only a crew does this by itself; alone, it is yours to order
   // at sea the crew works while it is free, also on a standing plan (Driftsplan 2; Jonas 10.10.2026). Baiting, hooks, line and pot repairs
   // take nothing out of what the next set uses (an unbaited tub is not set anyway), so they go on. Mending takes a string of nets off the

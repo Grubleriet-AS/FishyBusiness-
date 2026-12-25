@@ -36,9 +36,11 @@ SAMPLE = """(C) => { const live = dynLive(), q = live ? dynPose() : null, p = q 
     xte:Math.round(((p.x - C.st.x) * Math.cos(C.hd) + (p.y - C.st.y) * Math.sin(C.hd)) / C.gs * 1000), hd:Math.round((q ? q.hd : S.boat.heading) * 180 / Math.PI), past:(p.x - C.end.x) * Math.sin(C.hd) - (p.y - C.end.y) * Math.cos(C.hd) > -0.2 * C.gs, n:FART.rows, cap:+(sjvCapV() < 1e8 ? sjvCapV() / KN_MS : 0).toFixed(1)}; }"""
 
 
-# the hand on the wheel: the rudder towards a point 150 m on along the line (the wind and the stream set her off it else)
+# the hand on the wheel: the rudder towards a point 150 m on along the line (the wind and the stream set her off it else). A gentle
+# hand: it looks every half second, three of the boat's own, and hard over for 19 degrees as it was before 22.12.2026 swung a boat that
+# answers her rudder (steg 291) sixty degrees from side to side, and she lost her way
 STEER = """(C) => { if (!helmOn()) return; const q = dynLive() ? dynPose() : {x:S.boat.pos.x, y:S.boat.pos.y, hd:S.boat.heading}, ux = Math.sin(C.hd), uy = -Math.cos(C.hd), s = (q.x - C.st.x) * ux + (q.y - C.st.y) * uy + 0.15 * C.gs;
-  const tx = C.st.x + ux * s, ty = C.st.y + uy * s; let e = Math.atan2(tx - q.x, -(ty - q.y)) - q.hd; e = Math.atan2(Math.sin(e), Math.cos(e)); S.helm.thr = 1; S.helm.rud = Math.max(-1, Math.min(1, e * 3)); }"""
+  const tx = C.st.x + ux * s, ty = C.st.y + uy * s; let e = Math.atan2(tx - q.x, -(ty - q.y)) - q.hd; e = Math.atan2(Math.sin(e), Math.cos(e)); S.helm.thr = 1; S.helm.rud = Math.max(-1, Math.min(1, e)); }"""
 
 
 async def sail(pg, C, secs, hand=False):
@@ -125,6 +127,8 @@ async def main():
         Hd = await sail(pg, C, 150, True)
         ins = [s for s in Hd if s['d'] < R - 60]; fast = [s for s in ins if s['v'] > 5.6]
         check(ok[1] and len(fast) > 3, 'for hånd med full gass går hun over grensa inne i havnas vann', {'helm': ok, 'max': max((s['v'] for s in ins), default=None), 'n': len(fast)})
+        off = max((abs(s['xte']) for s in ins), default=999); yaw = max((abs((s['hd'] - C['hd'] * 180 / 3.141592653589793 + 540) % 360 - 180) for s in ins), default=999)
+        check(off < 25 and yaw < 15, 'for hånd holder hun linja gjennom havnas vann uten å slingre', {'m av linja': off, 'grader': round(yaw)})
         check(any(s['w'] == 'fart' for s in fast) and any('Fartsgrense 5' in s['l3'] or 'Fartsgrense 5' in s['hud'] for s in fast), 'stripa sier «Fartsgrense 5 …» mens hun er over', next((s['l3'] for s in fast if s['w'] == 'fart'), None))
         # (the look is a real second apart: the words may stand that long after the edge)
         check(all(s['w'] != 'fart' for s in Hd if s['d'] > R + 40), 'utenfor havnas vann er det ikke noe varsel', [(s['d'], s['w']) for s in Hd if s['d'] > R + 40 and s['w']][:4])

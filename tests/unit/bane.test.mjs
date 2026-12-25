@@ -111,6 +111,23 @@ export default function (t){
       t.ok(pl8.b2.s > 150 && pl8.b2.s < 4 * 0.514444 * 120 + 1, 'planens fart (4 knop) holdes av den som føres i sanntid', [pl8.b2.s, 4 * 0.514444 * 120]);
       t.ok(Math.abs(pl8.b2.s - pl9.b2.s) < 3, 'to minutter i sanntid og to minuttsteg gir samme sted langs banen', [pl8.b2.s, pl9.b2.s]);
       const plA = JSON.parse(JSON.stringify(pl)); S.plan = plA; S.boat.pos = {x:far.x / 1000, y:far.z / 1000}; let mA = 0; while (plA.idx < plA.wps.length && mA < 500){ if (!K.baneSail(plA, S.boat, Infinity)) break; mA++; }
-      t.ok(Math.abs(mA - B3.time / 60) <= 1, 'og bakgrunnsturen er framme i det minuttet banen sier', [mA, B3.time / 60]); }
+      t.ok(Math.abs(mA - B3.time / 60) <= 1, 'og bakgrunnsturen er framme i det minuttet banen sier', [mA, B3.time / 60]); 
+      // the speed limits along the bane (baneCap, 22.12.2026): 5 knots from 400 m on. She is down to it when she comes there, not long
+      // before, and a limit straight ahead that the bane turns away from is not hers (the tick had it alone, from fartCapMs)
+      { const fk0 = K.fartAt, cal = v => B3.o.stop(v), vF = K.baneV(B3, 250), lim = 5 * 0.514444, brake = cal(vF) - cal(lim), cap = s => { plF.b2.cap = null; return K.baneCap(plF, B3, s); }, plF = JSON.parse(JSON.stringify(pl));
+        const zone = K.baneAt(B3, 400).X; K.set('fartAt', p => p.x * 1000 >= zone ? {kn:5} : null);
+        const near = cap(399), then = cap(405), early = cap(Math.max(0, 400 - 3 * brake - 40));
+        t.ok(then <= lim + 1e-3 && near <= lim + 0.35, 'nede i fartsgrensa når hun kommer inn i den', [near, then, lim]);
+        t.ok(early >= vF - 0.05 || early > lim + 0.5, 'og hun holder farten til hun trenger å bremse', [early, vF, brake]);
+        const end = K.baneAt(B3, B3.len); K.set('fartAt', p => p.x * 1000 > end.X + 5 || Math.abs(p.y * 1000 - end.Z) > 400 ? {kn:5} : null);
+        t.ok(cap(B3.len - 20) > lim + 0.5 || K.baneV(B3, B3.len - 20) < lim, 'en grense rett fram som banen ikke går inn i, gjelder henne ikke', cap(B3.len - 20));
+        K.set('fartAt', () => null); const v0 = cap(200); K.set('fartAt', fk0);
+        // the two engines ask at the same places along the bane, wherever they last asked, so a limit ends at the same metre for both (22.12.2026:
+        // out of Finnsnes one had her 5 knots 6 s longer, and only that one came to give way for a vessel an hour on)
+        { K.set('fartAt', p => p.x * 1000 < zone ? {kn:5} : null); const leaves = from => { plF.b2.cap = null; for (let q = from; q < 460; q += 1) if (K.baneCap(plF, B3, q) > lim + 0.5) return q; return null; }; const L = [300, 303.7, 308.2, 311.9].map(leaves);
+          t.ok(L.every(q => Math.abs(q - L[0]) < 1.01), 'fartsgrensa slutter på samme sted uansett hvor det sist ble spurt', L); K.set('fartAt', () => null); plF.b2.cap = null; }
+        // restricted visibility: the safe speed in both engines, once a game minute
+        const vis0 = K.sjvVisAt, ih0 = K.inHarbour, F = K.styrMem(plF).fog; K.set('inHarbour', () => false); K.set('sjvVisAt', () => 0.02); F.t = -1; const fog = cap(200); K.set('sjvVisAt', vis0); K.set('inHarbour', ih0); F.t = -1;
+        t.ok(fog < v0 && fog > 0.4, 'i tett tåke går hun i sikker fart, også når spillet er lukket (regel 6 og 19 b)', [fog, v0]); } }
   } finally { FARB.w = null; FARB.test = null; }
 }

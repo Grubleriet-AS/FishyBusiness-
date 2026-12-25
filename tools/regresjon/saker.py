@@ -18,8 +18,12 @@ issue per red test, labelled `regresjon`, which tools/triage/klynge.py reads as 
         «la oss trimme testingen», valg 3 A of docs/planer/actions-gjennomgang.md): the answer is known, the issue stands and its
         nights are counted as before. Its row gets sak: the issue's number. From 27.11 to 11.12.2026, 2 012 of the 2 408 minutes
         of this step went to such tests (measured from the jobs' steps and logs).
+        Exits 2 before writing FILE if a retry lacks a single result matching its exit code, or if a final OK or LES lacks its
+        expected log evidence. A normal OK needs an OK line; trip2 and tut need their required final markers, dbg23o must be
+        silent, and a registered LES needs nonempty output. SKIP alone is no evidence for OK.
     python3 tools/regresjon/saker.py saker --dir DIR --modus natt|uke [--kjoring URL] [--dry]
-        Once, after the parts: every resultat*.json under DIR. A test red twice (with the same seed, so not a bad roll) opens or
+        Once, after the parts: every resultat*.json under DIR. The workflow's Verify step checks these files against the plan
+        and requires all parts to succeed before either issue step runs. A test red twice (with the same seed, so not a bad roll) opens or
         updates its issue `regresjon` (the check, the nights in a row, the files the test covers and the commits that touched them
         since it was green, the run); three nights in a row adds `kronisk`; a test green tonight closes its issue; red then green
         alone is «ustabil» (named in the summary, no issue). A test red once and not run again because its issue was open (sak)
@@ -254,6 +258,27 @@ def unit_row(text):
     return None
 
 
+def evidence(name, status, text):
+    """Don't close an issue just because an empty test exited 0. Keep run.py's special contracts."""
+    if os.path.join(ROOT, 'tests') not in sys.path:
+        sys.path.insert(0, os.path.join(ROOT, 'tests'))
+    import run as R
+    if status == 'LES':
+        return name in R.READ and not R.stille(text)   # (the renderer's line alone is no measurement)
+    if name == 'dbg23o':
+        return R.stille(text)   # (the renderer's line from tests/_env.py is not the test's own output: run.py's rule)
+    if name in R.MUST:
+        return R.MUST[name][0] in text
+    return any(line.startswith('OK') for line in text.splitlines())
+
+
+def full_retry(test, code, rows):
+    # A broken runner cannot confirm a game failure.
+    if len(rows) != 1 or not rows[0] or rows[0]['test'] != test:
+        return False
+    return (code, rows[0]['status']) in ((0, 'OK'), (0, 'LES'), (1, 'FEIL'))
+
+
 def igjen(a):
     first = hist_rows(a.fra)
     u = unit_row(open(a.logg, encoding='utf-8', errors='replace').read()) if a.logg and os.path.exists(a.logg) else None
@@ -266,18 +291,27 @@ def igjen(a):
             r['fs4'] = [test_signal(r)]
         if r['status'] == 'FEIL' and not skal_igjen(r, saker):
             r['sak'] = saker[r['test']]   # (red with an open issue: not run again, the issue stands)
-        elif r['status'] == 'FEIL' and r['test'] == 'unit':
-            p = subprocess.run([sys.executable, os.path.join(ROOT, 'tests', 'run.py'), 'smoke', 'unit'], cwd=ROOT, capture_output=True, text=True)
-            u2 = unit_row(p.stdout); r['igjen'] = u2['status'] if u2 else 'FEIL'
         elif r['status'] == 'FEIL':
-            # alone this time: python3 tests/run.py smoke <test> runs a single test alone (no other test beside it)
-            n = len(open(HIST, encoding='utf-8').read().splitlines())
-            subprocess.run([sys.executable, os.path.join(ROOT, 'tests', 'run.py'), 'smoke', r['test']], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            again = [x for x in hist_rows(n) if x['test'] == r['test']]
-            r['igjen'] = again[0]['status'] if again else 'FEIL'
-            if r['igjen'] == 'FEIL':
-                r['fs4'].append(test_signal(again[0]) if again else (None, 0))
-            if again and again[0]['status'] == 'FEIL' and again[0]['sjekk']: r['sjekk'] = again[0]['sjekk']
+            name = r['test']
+            unit = name == 'unit'
+            if not unit:
+                n = len(open(HIST, encoding='utf-8').read().splitlines())
+            p = subprocess.run([sys.executable, os.path.join(ROOT, 'tests', 'run.py'), 'smoke', name],
+                               cwd=ROOT, stdout=subprocess.PIPE if unit else subprocess.DEVNULL, text=True)
+            again = [unit_row(p.stdout)] if unit else hist_rows(n)
+            if not full_retry(name, p.returncode, again):
+                print(f'FEIL ny kjøring av {name} mangler entydig resultat (kode {p.returncode})', file=sys.stderr)
+                return 2
+            r['igjen'] = again[0]['status']
+            if not unit and r['igjen'] == 'FEIL':
+                r['fs4'].append(test_signal(again[0]))
+                if again[0]['sjekk']: r['sjekk'] = again[0]['sjekk']
+        final = r['igjen'] or r['status']
+        if final in ('OK', 'LES'):
+            log = LOGS / (r['test'] + '.txt')
+            if not log.is_file() or not evidence(r['test'], final, log.read_text(encoding='utf-8', errors='replace')):
+                print(f'FEIL mangler sjekk i {log}', file=sys.stderr)
+                return 2
         out.append(r)
     json.dump(out, open(a.out, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     print('%d tester, %d røde første gang, %d av dem med åpen sak (ikke kjørt på nytt), %d røde alene' % (
@@ -554,6 +588,22 @@ def selftest():
     bad = []
     def eq(what, got, want):
         if got != want: bad.append('%s: %r, ventet %r' % (what, got, want))
+    for name, status, text, expected in [
+            ('unit', 'OK', '0 OK, 0 FEIL', False), ('unit', 'OK', 'OK første', True),
+            ('boottest', 'OK', 'startet', False), ('boottest', 'OK', '', False),
+            ('boottest', 'OK', 'startet\nOK meny', True), ('dbg23o', 'OK', '', True),
+            ('dbg23o', 'OK', '   gl: ANGLE (Mesa, llvmpipe (LLVM 22.1.2 256 bits), OpenGL ES 3.2)\n', True), ('dbg23o', 'OK', 'FEIL gl: ba om mesa, fikk SwiftShader\n', False),
+            ('dbg23o', 'OK', '   gl: ANGLE (Mesa)\nnoe annet\n', False), ('dbg23o', 'OK', 'gl: uten innrykk\n', False),
+            ('calib', 'LES', '', False), ('calib', 'LES', '12.4', True),
+            ('calib', 'LES', '   gl: ANGLE (Mesa, llvmpipe)\n', False), ('calib', 'LES', '   gl: ANGLE (Mesa, llvmpipe)\n12.4\n', True),
+            ('trip2', 'OK', 'OK start', False), ('trip2', 'OK', '{"st":"port"}', True)]:
+        eq('spor av sjekk ' + name, evidence(name, status, text), expected)
+    for test in ('unit', 'boottest'):
+        row = {'test': test, 'status': 'FEIL'}
+        eq('rød bekreftet alene', full_retry(test, 1, [row]), True)
+        eq('grønn alene', full_retry(test, 0, [dict(row, status='OK')]), True)
+        for code, rows in [(1, []), (1, [None]), (1, [row, row]), (2, [row]), (0, [row]), (1, [dict(row, test='annen')])]:
+            eq('ukjent utfall ved ny kjøring', full_retry(test, code, rows), False)
     eq('id fast', cluster_id('errtest'), cluster_id('errtest')); eq('id 8 hex', bool(re.fullmatch(r'[0-9a-f]{8}', cluster_id('x'))), True)
     eq('rød', verdict({'status': 'FEIL', 'igjen': 'FEIL'}), 'rod'); eq('ustabil', verdict({'status': 'FEIL', 'igjen': 'OK'}), 'ustabil')
     eq('grønn', verdict({'status': 'OK'}), 'gronn'); eq('les', verdict({'status': 'LES'}), 'les')

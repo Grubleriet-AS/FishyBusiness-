@@ -180,7 +180,8 @@ function radarFrame(now){
     const nW = radarWxPaint();
     // the vessels: the plot a few times a second, each painted when the sweep passes its bearing
     if (now - RADV.tT > 250){ RADV.tT = now; const A = sjvOwn(), gs = gridScale(A.p);
-      RADV.T = radarTargets(A, typeof AISNOW !== 'undefined' && AISNOW ? AISNOW : [], k, radarShadow, gs, WF); }
+      RADV.T = radarTargets(A, typeof AISNOW !== 'undefined' && AISNOW ? AISNOW : [], k, radarShadow, gs, WF);
+      const J = julaEcho(julaMs(), A.p, rk, gs); if (J) RADV.T.push(J); }   // (Santa's sleigh: core/05c-air.js)
     // the seabird flocks (steg 182): looked for every two seconds, each painted anew as a scatter of small echoes when the sweep passes it,
     // so it flickers as a flock does on a real radar's bird mode
     if (now - (RADV.fT || 0) > 2000){ RADV.fT = now; let F = []; try { F = fuglFlocks(p, (S.t + liveFrac()) / 60, rk); } catch (e){ F = []; }
@@ -219,7 +220,11 @@ function radarFrame(now){
     if (R0 >= 24){
       // the precipitation under everything else (steg 184), its cells stretched over the scale and smoothed into soft patches
       if (WF && nW){ const c = WF.cell * WF.gs * kp; g.save(); g.beginPath(); g.arc(cx, cy, R0, 0, 2 * Math.PI); g.clip();
-        g.imageSmoothingEnabled = true; g.drawImage(RADV.wx.cv, X(WF.x0), Y(WF.y0), WF.G * c, WF.G * c); g.restore(); }
+        g.imageSmoothingEnabled = true; g.drawImage(RADV.wx.cv, X(WF.x0), Y(WF.y0), WF.G * c, WF.G * c);
+        // (tilbakemelding #1594) the rain is taken away where the sounder's heat map shows fish (it lies under this canvas in the same
+        // place and pixels), so a shower never hides the fish
+        if (heatCv.dataset.on && heatCv.width === W && heatCv.height === H){ g.globalCompositeOperation = 'destination-out'; g.drawImage(heatCv, 0, 0); }
+        g.restore(); }
       const C = RADV.off.width / 2, sc = kp / RADV.opx;
       g.imageSmoothingEnabled = true; g.globalAlpha = RADV.COL.LANDA; g.drawImage(RADV.off, X(RADV.oc.x) - C * sc, Y(RADV.oc.y) - C * sc, RADV.off.width * sc, RADV.off.height * sc); g.globalAlpha = 1;
       // the range rings: the scale and half of it
@@ -260,6 +265,8 @@ function radarFrame(now){
           g.globalAlpha = al; g.fillStyle = RADV.COL.echo; g.beginPath(); g.arc(cx, cy, d + dep / 2, ba - hw, ba + hw); g.arc(cx, cy, Math.max(0, d - dep / 2), ba + hw, ba - hw, true); g.closePath(); g.fill();
         }
         g.globalAlpha = 1;
+        if (o.q.air){ const e = o.trail[L - 1], ex = X(e.x) + 14 * dpr, ey = Y(e.y) - 10 * dpr, txt = fmt(o.q.v, 0) + (S.lang === 'no' ? ' knop' : ' knots');   // the sleigh's speed by its echo
+          g.font = '600 ' + Math.round(13 * dpr) + 'px system-ui, sans-serif'; g.lineWidth = 3 * dpr; g.strokeStyle = 'rgba(255,255,255,0.85)'; g.strokeText(txt, ex, ey); g.fillStyle = RADV.COL.danger; g.fillText(txt, ex, ey); }
         if (radarDanger(o.q, win)){
           const e = o.trail[L - 1], ex = X(e.x), ey = Y(e.y), gs = gridScale(e), vk = o.q.v * NM * gs * 0.1 * kp;   // six game minutes of her course
           g.strokeStyle = RADV.COL.danger; g.lineWidth = 2 * dpr; g.beginPath(); g.arc(ex, ey, 13 * dpr, 0, 2 * Math.PI); g.moveTo(ex, ey); g.lineTo(ex + Math.sin(o.q.cog) * vk, ey - Math.cos(o.q.cog) * vk); g.stroke();

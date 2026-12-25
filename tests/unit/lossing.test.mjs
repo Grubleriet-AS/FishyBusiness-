@@ -11,7 +11,7 @@ export const data = true;
 export default function (t){
   const K = t.K; K.set('S', K.newState()); const S = K.get('S'), {VESSELS, CREW3D, applyVessel, genCrew, workAssign, LANDING} = K, b = S.boat;
   K.set('hsWork', () => 0.3); K.set('hsAt', () => 0.3);
-  const BOATS = ['snekke', 'plastsjark', 'sjark', 'hurtigsjark', 'sjarkny', 'breisjark', 'kyst15', 'kyst21'];
+  const BOATS = ['snekke', 'plastsjark', 'teinekat', 'juksebat', 'garnsjark', 'sjark', 'hurtigsjark', 'sjarkny', 'breisjark', 'snurrevad11', 'kyst15', 'snurrevad15', 'kyst21'];
   const settle = () => { const ST = CREW3D._st; ST.ctxT = -1e9; ST.lastSim = null; CREW3D.tick(0.05); ST.ctxT = -1e9; CREW3D.tick(0.05); };
   const crew = n => { S.crew = [...Array(n).keys()].map(() => Object.assign(genCrew(), {bi:false, off:false, sleepW:false, fatigue:10, morale:62, traits:[]})); S.me = S.cur; };
   const quay = vt => { S.tut = 0; b.type = vt; applyVessel(); CREW3D.reset(); b.status = 'port'; b.port = 'husoy'; b.berth = 'main'; b.gop = null; b.land = null; b.iceUntil = 0; b.moorT = S.t - 90; b.castT = null; b.shift = null; S.plan = null; S.jobs = []; S.cargo = []; S.hold = []; b.deckStop = false; S.rest = null; };

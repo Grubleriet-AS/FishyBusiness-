@@ -91,7 +91,7 @@ function coastIndexAt(p, ask = true){
 // 8-40 m apart, stepped over it): exact, edge by edge in the cells it passes, in pieces of 50 m; a crossing in a harbour pocket does
 // not count (the pockets are water whatever the coast says), nor one on a tile without an index (its samples hold there)
 function coastSegHit(a, b){
-  const T = MAPD.man.tile, CC = COAST.CC, L = Math.hypot(b.x - a.x, b.y - a.y), np = Math.max(1, Math.ceil(L / 0.05)), seen = new Set();
+  const T = MAPD.man.tile, CC = COAST.CC, L = Math.hypot(b.x - a.x, b.y - a.y), np = Math.max(1, Math.ceil(L / 0.05));
   for (let t = 0; t < np; t++){
     const x0 = a.x + (b.x - a.x) * t / np, y0 = a.y + (b.y - a.y) * t / np, x1 = a.x + (b.x - a.x) * (t + 1) / np, y1 = a.y + (b.y - a.y) * (t + 1) / np;
     for (let ty = Math.floor(Math.min(y0, y1) / T); ty <= Math.floor(Math.max(y0, y1) / T); ty++) for (let tx = Math.floor(Math.min(x0, x1) / T); tx <= Math.floor(Math.max(x0, x1) / T); tx++){
@@ -102,8 +102,8 @@ function coastSegHit(a, b){
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++){
         const c = j * N + i;
         for (let q = I.cs[c]; q < I.cs[c + 1]; q++){
-          const e = I.ce[q], key = tx * 1e9 + ty * 1e8 + e; if (seen.has(key)) continue; seen.add(key);
-          const o = e * 4, px = ed[o], py = ed[o + 1], qx = ed[o + 2], qy = ed[o + 3];
+          // Test each piece: an edge in the same cell can miss the first 50 m and cross the next (Gamvik).
+          const o = I.ce[q] * 4, px = ed[o], py = ed[o + 1], qx = ed[o + 2], qy = ed[o + 3];
           const d1 = (bx - ax) * (py - ay) - (by - ay) * (px - ax), d2 = (bx - ax) * (qy - ay) - (by - ay) * (qx - ax); if ((d1 > 0) === (d2 > 0) || d1 === d2) continue;
           const d3 = (qx - px) * (ay - py) - (qy - py) * (ax - px), d4 = (qx - px) * (by - py) - (qy - py) * (bx - px); if ((d3 > 0) === (d4 > 0)) continue;
           const s = d1 / (d1 - d2), hx = (px + (qx - px) * s + ox) / 1000, hy = (py + (qy - py) * s + oy) / 1000;

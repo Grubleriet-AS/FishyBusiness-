@@ -27,6 +27,9 @@ const PTOW = (() => {
   const cloudOn = () => typeof CLOUD !== 'undefined' && CLOUD.on && CLOUD.user && !(typeof isGuest === 'function' && isGuest());
   const distress = () => ['adrift', 'engine', 'aground'].includes(S.boat.status);
   const P = {open:[], busy:false, off:false, at:0, seen:{}, sel:null};
+  // the helper lying still with the tow on (moored with her tow_done lost, or gone from the game): within LIE_KM of a harbour the tow
+  // ended there after LIE_MS; at sea the line is let go after PTOW_WAIT (tilbakemelding #1416: left off the plant's quay for a day)
+  const LIE_KM = 0.5, LIE_MS = 2 * 60000;
   // the other boat among the players' boats (core/05-vessels.js peerStates), the nearest to where she is said to be: for the line in 3D
   const peerAt = (x, y) => { let best = null, bd = 0.5; for (const n of peerStates()){ const d = dist(n.p, {x, y}); if (d < bd){ bd = d; best = n.id; } } return best; };
   const nm = o => o && o.user ? peerName(o.user) : L('en spiller', 'a player'), bt = o => o && o.boat ? '«' + peerName(o.boat) + '»' : '';
@@ -58,11 +61,22 @@ const PTOW = (() => {
       else if (Date.now() - (t.took || t.t0) > PTOW_WAIT) return giveUp('rescue');
       if (!distress() && b.status !== 'ptow') return giveUp();   // the engine came back by itself
     }
+    // she has left the tow herself (the rescue boat called, «Sitter båten fast?»): not taken back into it at the next poll (#1416)
+    if (m.st === 'tow' && b.status !== 'ptow' && (t.st === 'tow' || !distress())) return giveUp();
     if (m.st === 'tow' && o && o.x != null){
       if (b.status !== 'ptow'){ if (typeof helmOff === 'function') helmOff(); S.plan = null; b.status = 'ptow'; b.fishUntil = null; t.st = 'tow';
         msg('Slep', nm(o) + ' har tatt deg på slep.', nm(o) + ' has taken you in tow.'); }
       t.pid = peerAt(o.x, o.y) || t.pid;
       t.h = {x:o.x, y:o.y, hd:o.hd || 0, v:(o.age || 0) < 120 ? o.v || 0 : 0, at:Date.now() - Math.min(60, o.age || 0) * 1000};
+    }
+    if (m.st === 'tow' && b.status === 'ptow'){ const h = t.h;
+      if (h && h.v > 0 && o && o.x != null) t.still = 0; else if (!t.still) t.still = Date.now();
+      else { const lie = Date.now() - t.still, np = h ? nearestPort(h) : null;
+        if (np && dist(np.p, h) < LIE_KM && lie > LIE_MS){ S.ptow = null; b.status = 'idle'; dock(np.id);
+          msg('Slep', nm(o) + ' har fortøyd i ' + np.name + ', og båten din ligger der nå.', nm(o) + ' has moored in ' + np.name + ', and your boat lies there now.');
+          save(); if (typeof refreshAll === 'function') refreshAll(); return; }
+        if (lie > PTOW_WAIT){ giveUp(); msg('Slep', 'Den som slepte deg, har ligget stille i 20 minutter, og slepet er sluppet. Du kan ringe etter redningsskøyta.', 'The one towing you has lain still for 20 minutes, and the tow is let go. You can call the rescue boat.'); return; }
+      }
     }
     if (m.st === 'done' && m.port && portById(m.port)){
       const pt = portById(m.port); S.ptow = null; b.status = 'idle'; dock(pt.id);
@@ -107,6 +121,8 @@ const PTOW = (() => {
   function onMineH(m){
     const H = S.ptowH; if (!m || m.role !== 'helper' || m.id !== H.id){ if (!m || m.id === H.id){ S.ptowH = null; msg('Slep', 'Slepet ble avlyst.', 'The tow was called off.'); } return; }
     if (m.other && m.other.x != null && (m.other.age || 0) < 180){ H.x = m.other.x; H.y = m.other.y; if (H.st === 'tow' && !H.pid) H.pid = peerAt(H.x, H.y); }
+    // moored with the tow on and her tow_done lost (no connection, or moored on the shared clock before the cloud was up): sent again (#1416)
+    if (H.st === 'tow' && S.boat.status === 'port' && S.boat.port) docked(S.boat.port);
   }
   // the dock's «Ta slep» (ui/10c-dock.js): lying still within 150 m of the boat
   function dockItem(I){

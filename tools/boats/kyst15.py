@@ -1103,6 +1103,7 @@ def build(fine=True):
             f.material_index = M.mi(C['af'] if c.z < paint_line(c.x, Z_AF) else C['boot'] if c.z < paint_line(c.x, Z_BT) else C['hull'])
     hull = M.done(30)
     if fine: cut_holes(hull)
+    if fine: bpyutil.ease_cut_fans(hull, [((x, sg * y_at(x, PORT_Z, sg), PORT_Z), (0, 1, 0), PORT_R + 0.03, 0.08) for sg in (1, -1) for x in PORTS], step=0.05, reach=0.36)   # (the shade baked at the portholes stays by them: dark smears 0.3 m up the white side, seen 23.12.2026)
     else: cut_holes(hull, cutters()[:3])
     tint(hull)
     A = Acc('fit'); G = Acc('glass')

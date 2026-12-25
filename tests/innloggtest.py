@@ -19,6 +19,9 @@ for hours per player), and nothing told the player. One device against a stand-i
      «last»): at the next sign-in the player picks, and the account's game can be had (before, the clock picked the one here, and a
      day's play on the other device went to «Tidligere lagringer»)
   8. signing out is not taken for a lost sign-in; no page errors; the AuthKit in src/vendor/ still has what the game listens for
+  10. a game that has an account, on a device that knows none (25.12.2026, #1804: the browser's storage cleared, the save read in from its
+     code): the card at the start, at the Christmas calendar and at casting off says whose it is and leads to «Logg inn»; a guest of the
+     game's own meets «Registrer meg» as before
 KYST_LITE=1 python3 tests/innloggtest.py. Prints OK or FEIL lines."""
 import asyncio, json, os, time
 from datetime import datetime, timezone
@@ -68,6 +71,9 @@ async def handle(route):
         return await route.fulfill(status=401, content_type='application/json', body='{"code":"42501","message":"permission denied for function %s"}' % fn)
     if fn == 'tm_hello': r = {'consent': False, 'owned': []}
     elif fn == 'save_get': r = DB['row']
+    elif fn == 'save_side_put':
+        DB['copy'] = b
+        r = {'ok': True, 'id': 1}
     elif fn in ('save_head', 'save_beat'): r = head()
     elif fn == 'save_claim': r = {'ok': bool(DB['row']), 'rev': DB['row'] and DB['row']['rev'], 'now': iso(), 'prev_dev': DB['row'] and DB['row']['device'], 'prev_age': DB.get('prev_age', 0)}
     elif fn in ('save_put4', 'save_put3'): r = put4(b)
@@ -80,6 +86,134 @@ PLAYED = """async (cash) => { for (let i = 0; i < 200 && CLOUD.saving; i++) awai
 STRIP = "() => { const b = document.getElementById('syncBanner'); return b ? {text:b.innerText, inn:!!document.getElementById('sbIn')} : null; }"
 GATE = "() => { const g = document.getElementById('cloudGate'); return g ? {text:g.innerText, inn:!!document.getElementById('cgIn'), later:!!document.getElementById('cgLater')} : null; }"
 
+CARD = "() => { const b = document.querySelector('#modal .ob.reg'), p = b && b.querySelector('.btn.primary'); return b && !document.getElementById('modal').hidden ? {text:b.innerText, main:p && p.innerText.trim(), id:p && p.id, two:b.querySelectorAll('.btns .btn').length} : null; }"
+
+async def old_game(br):
+    """10. An account's game on a device that is not signed in."""
+    ctx = await br.new_context(viewport={'width': 1100, 'height': 800}); pg = await ctx.new_page(); errs, calls = [], []
+    pg.on('pageerror', lambda e: errs.append(str(e)))
+    async def server(route):
+        fn = route.request.url.split('?')[0].rsplit('/', 1)[-1]; calls.append(fn)
+        if fn == 'signup': return await route.fulfill(status=200, json={'access_token': 'gtok', 'refresh_token': 'grt', 'expires_in': 3600, 'user': {'id': 'g-1'}})
+        if fn in ('save_put3', 'save_put4', 'save_head', 'save_claim'): return await route.fulfill(status=404, json={'code': 'PGRST202'})
+        r = {'tm_hello': {'consent': False, 'owned': []}, 'guest_claim': 'code_abc', 'save_put2': {'ok': True, 'saved_at': iso()}}.get(fn, '')
+        await route.fulfill(status=200, json=r)
+    await pg.route('https://sb.test/**', server)
+    await pg.add_init_script(STUB.replace("getUser: () => ({id:'user_inn', email:'inn@test.no'})", 'getUser: () => null').replace('signUp: () => {}', 'signUp: () => { __AK.ups = (__AK.ups || 0) + 1; }'))
+    await boot(pg, GAME)
+    shut = "() => { document.getElementById('modal').hidden = true; }"
+    # a guest of the game's own: as before
+    new = await pg.evaluate("(() => { S.tut = 0; S.landN = 2; guestAsk('jul'); return (%s)(); })()" % CARD)
+    check(new and new['id'] == 'regGo' and new['main'] == 'Registrer meg', "10a. a guest of the game's own is asked to register, as before", new)
+    # the game that comes from an account: 19 landings, with its player name
+    await pg.evaluate(shut); await pg.evaluate("S.landN = 19; S.user = 'Testfisker'; guestAsk('jul')"); jul = await pg.evaluate(CARD)
+    check(jul and jul['id'] == 'regIn' and jul['main'] == 'Logg inn' and 'Testfisker' in jul['text'] and 'Romjulskalenderen' not in jul['text'] and 'romjulskalenderen' in jul['text'] and 'Lag en ny konto' in jul['text'] and 'Tidligere lagringer' in jul['text'],
+          '10b. an account\'s game: the card says whose it is, and «Logg inn» is the button', jul)
+    await pg.evaluate(shut); await pg.evaluate('CLOUD.regT = 0; depart()'); cast = await pg.evaluate(CARD)
+    check(cast and cast['id'] == 'regIn' and 'Fiskeridirektoratet' not in cast['text'], '10c. the same at casting off', cast)
+    await pg.evaluate(shut); await pg.evaluate("S.user = null; guestAsk('soft')"); bare = await pg.evaluate(CARD)
+    check(bare and bare['id'] == 'regIn' and 'ser ut til' in bare['text'], '10d. without a player name, far more landings than a guest gets says the same, less surely', bare)
+    # at the start it comes by itself, once the screen is free, and the button signs in with the game kept
+    await pg.evaluate(shut); await pg.evaluate("S.user = 'Testfisker'; S.boatName = 'Havbris'; S.intro = true; S.t = 5000; save()"); await pg.reload()
+    await pg.wait_for_function("document.querySelector('#modal .ob.reg') && !document.getElementById('modal').hidden", timeout=60000); start = await pg.evaluate(CARD)
+    await pg.evaluate("CLOUD.lastSave = 0; document.getElementById('regIn').click()"); await pg.wait_for_function('window.__AK.signIns === 1', timeout=15000)
+    end = await pg.evaluate("({ups:__AK.ups || 0, code:!!localStorage.getItem('dsb_guest_code'), game:!!localStorage.getItem('kystfiske_v2')})")
+    check(start and start['id'] == 'regIn' and end == {'ups': 0, 'code': True, 'game': True} and 'save_put2' in calls, '10e. told at the start by itself, and «Logg inn» goes to the sign-in with the game kept', {'start': start, 'end': end})
+    check(errs == [], '10f. no page errors', errs)
+    await ctx.close()
+
+async def startup_access(br, raw, theirs):
+    """A refused claim must neither strand a player nor let an unverified account through. The account's game may be read beside the map
+    from 25.12.2026 (ui/10f-cloud.js cloudWarm), so save_get before the claim is allowed: after a refused one nothing more is read, and
+    the game that was read (theirs: 777 777 kroner, another revision) is not in use, not on the device and not sent back."""
+    for case in ('closed', 'lost', '401', 'get401', 'other400', 'unknown', 'ban401', 'ban503'):
+        ctx = await br.new_context(viewport={'width': 390, 'height': 844})
+        pg = await ctx.new_page()
+        calls, errors = [], []
+        pg.on('pageerror', lambda e: errors.append(str(e)))
+        try:
+            async def server(route):
+                fn = route.request.url.rsplit('/', 1)[-1]
+                calls.append(fn)
+                status, reply = 200, None
+                if fn == 'tm_hello': reply = {'consent': False}
+                if fn == 'save_claim':
+                    if case == 'get401': reply = {'ok': True, 'rev': 3}
+                    elif case == '401': status = 401
+                    else: status, reply = 400, {'message': 'banned' if case == 'closed' else 'rejected'}
+                if fn == 'ban_state':
+                    reply = {'ok': True, 'banned': case == 'closed', 'why':'admin', 'note':'Kontroll 847'}
+                    if case == 'unknown': reply = {'ok':True, 'banned':'false'}
+                    if case in ('ban401','ban503'): status, reply = int(case[3:]), None
+                if fn == 'save_get':
+                    if case in ('closed', 'other400', 'unknown', 'ban503'):
+                        reply = {'data': theirs, 'rev': 3, 'saved_at': iso(), 'updated_at': iso(), 'game_t': 1, 'summary': {'cash': 777777}, 'device': 'annen', 'device_name': 'iPhone'}
+                    else: status = 401
+                if fn == 'fb_send2': reply = 847
+                await route.fulfill(status=status, json=reply)
+            await pg.route('https://sb.test/**', server)
+            await pg.add_init_script(STUB + "localStorage.setItem('kystfiske_v2'," + json.dumps(raw) + ");" +
+                                     ("__AK.lost=true;" if case == 'lost' else '') +
+                                     ("localStorage.setItem('dsb_passed_user_inn','2');" if case == 'get401' else ''))
+            await pg.goto(GAME)
+            # Wait for the final decision even when AuthKit briefly shows the in-game card.
+            await pg.wait_for_selector('#banFb, #cgTransferRetry, #cgRetry, #obGo', timeout=90000)
+            # nothing read after the first refused claim, and nothing of the account's game here
+            def refused(): return 'save_claim' in calls and 'save_get' not in calls[calls.index('save_claim'):]
+            unused = lambda: pg.evaluate("raw => !(saveRaw() || '').includes('777777') && (typeof S === 'undefined' || !S || S.cash !== 777777) && TAB.rv !== 3 && (SIMREADY || saveRaw() === raw)", raw)
+            if case == 'closed':
+                shown = await pg.is_visible('#banFb')
+                if shown:
+                    await pg.wait_for_function('SIMREADY', timeout=90000)
+                    for w, h in [(1280,800), (800,1280), (844,390), (390,844)]:
+                        await pg.set_viewport_size({'width':w,'height':h})
+                        await pg.locator('#banFb').click(trial=True, timeout=10000)
+                        await pg.screenshot(path=f'closed-{w}.png')
+                    check('Kontroll 847' in await pg.inner_text('#modal') and 'Kontoen er stengt' in await pg.inner_text('#modal'),
+                          'the closure notice explains the reason')
+                    await pg.click('#banFb')
+                    await pg.wait_for_selector('#fbBody')
+                    await pg.locator('[data-pa="fbTopic"]').first.click()
+                    await pg.fill('#fbBody','Klage fra en syntetisk konto')
+                    async with pg.expect_request('**/rpc/fb_send2'):
+                        await pg.click('[data-pa="fbSend"]')
+                    await pg.wait_for_selector('.fb-ok')
+                    await pg.evaluate('async()=>{save(); await cloudSaveSoon(false,true); await cloudBeat(true)}')
+                check(shown and 'fb_send2' in calls and refused() and await unused() and
+                      await pg.evaluate('CLOUD.banned && S.cash===101000'), 'closed account can appeal with its local game intact', calls[:12])
+            elif case == 'ban503':
+                check(await pg.is_visible('#cgRetry') and refused() and await unused() and
+                      await pg.evaluate('!CLOUD.banned && !CLOUD.ready && !SIMREADY'), 'ban check unavailable blocks startup', calls[:10])
+            elif case in ('other400','unknown'):
+                check(await pg.is_visible('#cgTransferRetry') and refused() and await unused() and
+                      await pg.evaluate('!CLOUD.banned && !CLOUD.ready && !SIMREADY'),
+                      'unconfirmed ban never releases the gate: '+case, calls[:10])
+            else:
+                gate = await pg.evaluate(GATE)
+                login = gate and gate['inn'] and not gate['later'] and 'Innloggingen må fornyes' in gate['text']
+                if login:
+                    for w, h in [(1280,800), (800,1280), (844,390), (390,844)]:
+                        await pg.set_viewport_size({'width':w,'height':h})
+                        await pg.locator('#cgIn').click(trial=True, timeout=10000)
+                        if case == 'lost': await pg.screenshot(path=f'renew-{w}.png')
+                    await pg.click('#cgIn')
+                check(login and 'Sjekk nettet' not in gate['text'] and
+                      await pg.evaluate("raw=>!CLOUD.ready && !SIMREADY && __AK.signIns===1 && !document.querySelector('#cgOffline') && saveRaw()===raw",raw),
+                      'startup offers sign-in without saving or opening an old game: '+case, gate)
+                if login and case == '401':
+                    async with pg.expect_navigation():
+                        await pg.click('#cgRetry')
+                    await pg.wait_for_selector('#cgIn')
+                    check(await pg.evaluate('!CLOUD.ready && !SIMREADY'), 'retry reloads the page and checks access again')
+            if case not in ('other400','unknown','ban503'):
+                check(not await pg.evaluate("Object.keys(CLOUD.errSeen).some(k=>/^SAVE_(FETCH|START)_FAILED:/.test(k))"),
+                      'account state is not reported as a fetch failure: '+case)
+            check(not errors and not any(f.startswith('save_put') or f=='save_beat' for f in calls),
+                  'no page errors or writes before a confirmed claim: '+case, errors)
+        finally:
+            await ctx.close()
+
+
 async def main():
     async with async_playwright() as p:
         br = await p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
@@ -90,7 +224,9 @@ async def main():
         await boot(pg)
         # 1. signed in: the save reaches the account with the token
         r1 = await pg.evaluate(PLAYED, 101000)
-        check(DB['row'] and (DB['row']['summary'] or {}).get('cash') == 101000 and 'Lagret i skyen' in r1['text'], '1. signed in, the save reaches the account', {'r1': r1})
+        check(DB['row'] and (DB['row']['summary'] or {}).get('cash') == 101000 and 'Lagret på kontoen kl.' in r1['text'], '1. signed in, the save reaches the account', {'r1': r1})
+        startup_raw = await pg.evaluate('saveRaw()')
+        startup_theirs = await pg.evaluate("raw => rawCode(JSON.stringify({...JSON.parse(raw), cash:777777}))", startup_raw)
         # 2. WorkOS turns the refresh down
         n0 = len(DB['calls'])
         await pg.evaluate("() => { __AK.lost = true; if (__AK.fail) __AK.fail({signIn:() => {}}); }")
@@ -146,7 +282,7 @@ async def main():
         await pg.evaluate("() => { RPCB.clear(); }")
         await pg.evaluate(PLAYED, 386000); c5 = await pg.evaluate(STRIP)
         cl = await pg.evaluate("() => { CLOUD.lost = true; syncBanner(); const b = !!document.getElementById('sbIn'); CLOUD.lost = false; syncBanner(); return b; }")
-        c6 = await pg.evaluate("async () => { CLOUD.lastSave = S.lastReal; await cloudSaveSoon(); return !!document.getElementById('syncBanner'); }")   # (nothing left to save: the account has it all)
+        c6 = await pg.evaluate("async () => { CLOUD.lastSave = S.lastReal; CLOUD.lastSeq = S.seq; await cloudSaveSoon(); return !!document.getElementById('syncBanner'); }")   # (nothing left to save: the account has it all)
         DB['refuse'] = False
         await pg.evaluate("() => { RPCB.clear(); }")
         await pg.evaluate(PLAYED, 390000); c4 = await pg.evaluate(STRIP)
@@ -179,6 +315,8 @@ async def main():
         try: await pg.wait_for_selector('#cgCloud', timeout=120000)   # (before 02.12.2026 the clock picked the game here, and nobody was asked)
         except Exception: pass
         g7 = await pg.evaluate("() => { const g = document.getElementById('cloudGate'); return {text:g ? g.innerText : '', here:!!document.getElementById('cgHere'), cloud:!!document.getElementById('cgCloud')}; }")
+        before7 = await pg.evaluate("JSON.parse(saveRaw()).cash")
+        DB.pop('copy', None)
         if g7['cloud']:
             async with pg.expect_navigation(timeout=120000): await pg.click('#cgCloud')   # (the account's game is loaded with the page anew)
         await pg.wait_for_function(READY, timeout=240000)
@@ -186,6 +324,10 @@ async def main():
         check(g7['here'] and 'Hvilket spill vil du fortsette med?' in g7['text']   # (steg 197: the guided choice, cloudPick)
                and a7['cash'] == 999000 and not a7['lostMark'] and DB['row']['rev'] == rev7,
               '7. another device saved while the sign-in was gone here: at the next sign-in the player picks, and the account\'s game is had', {'g7': g7['text'][:160], 'a7': a7})
+        copy = DB.get('copy') or {}
+        archived = await pg.evaluate("async data => (await codeRead(data)).o.cash", copy['data']) if copy.get('data') else None
+        check(copy.get('kind') == 'conflict' and archived == before7 and before7 != a7['cash'],
+              '7b. the discarded game from the device is in the acknowledged backup', {'before': before7, 'archived': archived})
         # 8. signing out (the account card's «Logg ut»; the stand-in's signOut drops the session and stays on the page) is not a lost sign-in
         await pg.reload(); await pg.wait_for_function(READY, timeout=240000)
         r7 = await pg.evaluate("(async () => { cloudAct('cloudOut'); await cloudToken(); await new Promise(r => setTimeout(r, 200)); return {outs:__AK.outs, lost:!!CLOUD.lost, gate:!!document.getElementById('cloudGate')}; })()")
@@ -195,6 +337,40 @@ async def main():
         ak = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'vendor', 'authkit.js')).read()
         check('"No access token available"' in ak and 'onRefreshFailure' in ak and '_onRefreshFailure).call(this' in ak,
               '8. the AuthKit in src/vendor/ throws «No access token available» and calls onRefreshFailure, as the stand-in does')
+        # 9. A pending save across app switches and network breaks (#604). Run synchronously so the
+        # mock clock only advances for this sequence. The real requests and recovery are covered by 5c.
+        pause = await pg.evaluate("""() => {
+          const real = Date.now, start = real(), err = new Error('save_put4 503');
+          let minute = 0;
+          const fail = m => { minute = m; cloudBehind(true, err); return !!document.getElementById('syncBanner'); };
+          const visible = (m, hidden) => { minute = m; Object.defineProperty(document, 'hidden', {configurable:true, value:hidden});
+            document.dispatchEvent(new Event('visibilitychange')); };
+          const network = (m, online) => { minute = m; Object.defineProperty(navigator, 'onLine', {configurable:true, value:online});
+            window.dispatchEvent(new Event(online ? 'online' : 'offline')); };
+          try {
+            Date.now = () => start + minute * 60000;
+            cloudBehind(false);
+            const first = fail(0);
+            visible(4, true); network(6, false); visible(20, false); network(30, true);
+            const resume = fail(31);  // 4 + 1 minutes
+            visible(33, true); visible(80, false);
+            const under = fail(82), warned = fail(83);  // 4 + 3 + 2, then 4 + 3 + 3
+            cloudBehind(false);
+            const cleared = !document.getElementById('syncBanner'), fresh = fail(84);
+            network(89, false); network(109, true);
+            return {first, resume, under, warned, cleared, fresh, early:fail(113), online:fail(114)};
+          } finally {
+            Date.now = real; delete document.hidden; delete navigator.onLine; cloudBehind(false);
+          }
+        }""")
+        check(not pause['first'] and not pause['resume'] and not pause['under'] and pause['warned'],
+              '9a. ten visible online minutes across app switches, excluding overlapping breaks', pause)
+        check(pause['cleared'] and not pause['fresh'] and not pause['early'] and pause['online'],
+              '9b. success resets the clock, reconnecting only resumes it', pause)
+        await ctx.close()
+        await startup_access(br, startup_raw, startup_theirs)
+        await old_game(br)
         await br.close()
     print('FEIL: ' + ', '.join(FAIL) if FAIL else 'alt OK')
+    if FAIL: raise SystemExit(1)
 if __name__ == "__main__": asyncio.run(main())

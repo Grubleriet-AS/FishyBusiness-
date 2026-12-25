@@ -9,8 +9,12 @@ const PLANMAP = (() => {
   let on = false, vid = null, busy = false, msg = null, which = 1;   // (which: the ring a tap sets, 1 or 2; 07.12.2026)
   const bar = document.createElement('div'); bar.id = 'pmBar'; bar.hidden = true;
   $('aisCard').after(bar);
-  const ops = () => { const o = typeof plan2Ops === 'function' ? plan2Ops() : null; return o && o.v === DRV3 && vid === S.cur ? o : null; };
-  const mine = () => { const o = typeof plan2Ops === 'function' ? plan2Ops() : null; return o && o.v === DRV3 ? o : null; };
+  const plan = () => { const o = typeof plan2Ops === 'function' ? plan2Ops() : null; return o && o.v === DRV3 ? o : null; };
+  // (the plan's own boat bound while it is read: another boat in the fleet opens the chart from her own page, whose act runs with her
+  // bound, but the chart's taps and drawing run with the boat you follow; before, they found no plan and a tap did nothing, tilbakemelding #1571)
+  const inV = fn => vid == null || vid === S.cur ? fn() : vesselById(vid) ? withVesselId(vid, fn) : null;
+  const ops = () => on ? inV(plan) : null;
+  const mine = () => on ? ops() : plan();
   const spot = q => q.at || q;
   // the chart round the ring (and home, when it is chosen), or round the boat when there is no ring yet
   function fit(o){
@@ -31,10 +35,12 @@ const PLANMAP = (() => {
   }
   // «Ferdig»: back to the page (D4: your own plan is in Om bord, whatever boat a page chose last: 'drift:own')
   function close(){ if (!on) return; on = false; msg = null; bar.hidden = true; document.body.classList.remove('pm'); if (typeof save === 'function') save(); renderDyn(); scheduleStatic(); if (typeof DOCK !== 'undefined' && DOCK.open) DOCK.open(vid === S.cur ? 'drift:own' : 'drift'); else if (typeof PHONE !== 'undefined' && PHONE.open) PHONE.open('drift'); }
-  // a catch mark under a field's pin or the ring's middle hides its label (03-map.js, GUI review P2)
-  const covers = (p, r) => { const o = mine(); if (!o || !o.ring) return false; return dist(o.ring, p) < r || (o.ring2 && dist(o.ring2, p) < r) || o.places.some(q => dist(spot(q), p) < r); };
-  function render(){
-    const o = ops(); if (!on || !o){ bar.hidden = true; return; }
+  // a catch mark under a field's pin or the ring's middle hides its label (03-map.js, GUI review P2); another boat's plan as it lies,
+  // without binding her for every mark
+  const covers = (p, r) => { const o = on && vid !== S.cur ? (vesselById(vid) || {}).ops : mine(); if (!o || !o.ring) return false; return dist(o.ring, p) < r || (o.ring2 && dist(o.ring2, p) < r) || o.places.some(q => dist(spot(q), p) < r); };
+  function render(){ if (!on || !inV(draw)) bar.hidden = true; }
+  function draw(){
+    const o = plan(); if (!o) return false;
     bar.hidden = false;
     const d = fmt(DRP3.ring[plan3GearKey(o.rig)], 1), far = fmt(DRP3.ring2.max * plan3RingKm(o.rig) / NM, 1);
     const where = which === 2 ? (o.ring2 ? L('Ring 2 ligger ' + PLAN2UI.ringName(o.ring2) + '. Trykk et annet sted for å flytte den.', 'Ring 2 lies ' + PLAN2UI.ringName(o.ring2) + '. Tap elsewhere to move it.') : L('Trykk i sjøen der ring 2 skal ligge, innen ' + far + ' nm fra den første og med åpent vann imellom.', 'Tap the sea where ring 2 is to lie, within ' + far + ' nm of the first and with open water between.'))
@@ -42,19 +48,21 @@ const PLANMAP = (() => {
     bar.innerHTML = '<div class="pm-h"><b>' + (which === 2 ? L('Driftsplan: ring 2 for «', 'Operations plan: ring 2 for «') : L('Driftsplan: stedet for «', 'Operations plan: the place for «')) + S.boatName + '»</b><button type="button" data-pm="done">' + L('Ferdig', 'Done') + '</button></div>' +
       '<div class="pm-t"><span class="pm-hint">' + (busy ? L('Sjekker ringen …', 'Checking the ring …') : where) + ' ' + L('Ringen er ' + d + ' nm over for ' + plan3GearWord(o.rig)[0] + '.', 'The ring is ' + d + ' nm across for ' + plan3GearWord(o.rig)[1] + '.') + '</span></div>' +
       (msg ? '<div class="pm-day pm-why">' + msg + '</div>' : '');
+    return true;
   }
   bar.addEventListener('click', e => { const b = e.target.closest('[data-pm]'); if (b && !b.disabled && b.dataset.pm === 'done') close(); });
   // ---- the chart: a tap sets or moves the ring (03-map.js pointer handlers); nothing is dragged
   function tap(mp){
     const o = ops(); if (!on || !o) return false; if (busy) return true;
     busy = true; msg = null; render();
-    PLAN2UI.ringPut(o, mp, why => { busy = false; msg = why || null; if (why) toast(why); render(); renderDyn(); scheduleStatic(); if (typeof PLAN2UI !== 'undefined' && PLAN2UI.rerender) PLAN2UI.rerender(); }, which);
+    inV(() => PLAN2UI.ringPut(o, mp, why => { busy = false; msg = why || null; if (why) toast(why); render(); renderDyn(); scheduleStatic(); if (typeof PLAN2UI !== 'undefined' && PLAN2UI.rerender) PLAN2UI.rerender(); }, which));
     return true;
   }
   const grab = () => null, dragMove = () => {}, dragEnd = () => {}, dragCancel = () => {};
   // the plan on the chart: the ring, and once it is made the fields where the search put them with their strings, home and the plant
-  function svg(u){
-    const o = mine(); if (!o || !o.ring) return '';
+  function svg(u){ return on ? inV(() => svgOf(u)) || '' : svgOf(u); }
+  function svgOf(u){
+    const o = plan(); if (!o || !o.ring) return '';
     if (!on && !o.on && !o.places.length) return '';   // (a ring not yet used is drawn only while it is chosen)
     const g = [], c = o.ring, n = (x, k) => x.toFixed(k || 3);
     g.push('<circle cx="' + n(c.x) + '" cy="' + n(c.y) + '" r="' + n(c.r) + '" fill="#ffd95e" fill-opacity=".08" stroke="#ffd95e" stroke-width="' + n(2.5 * u) + '" stroke-dasharray="' + n(8 * u) + ' ' + n(6 * u) + '" class="pm-ring"/>');
