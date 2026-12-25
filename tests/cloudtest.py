@@ -241,7 +241,8 @@ async def main():
         # until a free one is taken; one the admin took away is gone, with the reason
         replies['name_mine'] = {'name': 'Kystjenta', 'removed': False}
         nmc = await pg.evaluate("async () => { S.user = null; await nameCheck(); return S.user; }")
-        replies['name_claim'] = '"taken"'; n0 = len(calls)
+        # (no name on the account from here: the start's own nameCheck, 6 s after it, took «Kystjenta» again when this came sooner, and the card never did; 25.12.2026)
+        replies['name_claim'] = '"taken"'; replies['name_mine'] = {}; n0 = len(calls)
         await pg.evaluate("(() => { S.user = null; document.getElementById('modal').hidden = true; nameAsk(); })()")
         # the card waits for other dialogs (the error report from «cloudtest boom» above): they are closed here as a player would
         await pg.wait_for_function("(() => { const m = document.getElementById('modal'); if (!document.getElementById('nmUser') && !m.hidden) m.hidden = true; return !!document.getElementById('nmUser'); })()", polling=300, timeout=15000)
