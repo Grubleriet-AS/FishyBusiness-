@@ -523,7 +523,15 @@ function tick(){
     // before that is ahead goes at half pace until the world has caught up with it
     const wf = worldTf(), gap = wf - S.t;
     if (gap > 10){ DYN.on = false; catchUp(0, 250); }   // (time caught up plays the kinematic minute step: she keeps the world's clock, and the model takes over again from where that put her)
-    else { const jul = JULUI.fra(); dynTick(dt); let n = 0;   // (jul: Santa's parcels on the way she went, the model's metres too)
+    else { const jul = JULUI.fra(); let n = 0;
+      // (the seconds she has not been moved since the last minute and its part, acc: more than the tick's own when the page waited for the
+      // account, TAB.wait. The model moves her twenty at most in a tick, 16b-dyn.js dynTick, so a phone back after a minute or two found
+      // her where she was, tilbakemelding #1246: over twenty she is moved a minute at a time, each followed by its minute step. By hand
+      // the lever is in neutral then, and a boat held for her map makes it up herself, DYN.hold: as before)
+      let miss = (gap - acc) * 60 / GAME_RATE;
+      if (miss > 20 && S.boat.status === 'sailing' && !helmOn() && !DYN.hold){
+        for (let s = (1 - acc) * 60 / GAME_RATE; miss > 0 && !DYN.hold; miss -= s, s = 60 / GAME_RATE){ dynTick(Math.min(s, miss)); if (S.t + 1 <= wf && simAreaReady()){ step(); n++; } }
+      } else dynTick(dt);   // (jul: Santa's parcels on the way she went, the model's metres too)
       if (gap >= 0){ while (S.t + 1 <= wf && n < 3000 && simAreaReady()){ step(); n++; } acc = clamp(wf - S.t, 0, 0.999); }
       else { acc += dt * GAME_RATE / 120; while (acc >= 1 && n < 3000 && simAreaReady()){ step(); acc -= 1; n++; } }
       JULUI.minutt(jul, 0); if (n) panelDirty = true; }
