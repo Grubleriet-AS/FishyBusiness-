@@ -28,7 +28,7 @@ const HB = [
   // what the first trip used to teach on the way home and at the plant (Onboarding 2, O4): each drips when it matters. The ice first: the
   // task the first trip leaves open (the first fill is on the plant, S.iceFree)
   {id:'is', ch:2, t:['Is før turen', 'Ice before the trip'], when:() => hbPort() && hbLand() >= 1 && S.boat.ice < 50 && hbSvc('mottak'), show:() => dockApp('marked', 'is', 'is', '#drawerBody [data-pa=shop][data-k=ice][data-fill]'),
-    no:'Is holder fisken fersk og gir bedre pris. Fyll iskassa før du går ut: Mottak, så Is. Den første fyllingen tar mottaket.', en:'Ice keeps the fish fresh and gets a better price. Fill the ice box before you go out: Plant, then Ice. The plant covers the first fill.'},
+    get no(){ return 'Is holder fisken fersk og gir bedre pris. Fyll iskassa før du går ut: Mottak, så Is.' + (S.iceFree ? ' Den første fyllingen tar mottaket.' : ''); }, get en(){ return 'Ice keeps the fish fresh and gets a better price. Fill the ice box before you go out: Plant, then Ice.' + (S.iceFree ? ' The plant covers the first fill.' : ''); }},
   {id:'bok', ch:2, t:['Dekksdagboka', 'The deck log'], when:() => hbLand() >= 1 && !hbSea(), show:() => ({el:vis('#logbook')}),
     no:'Dekksdagboka: det som skjer om bord, føres her av seg selv: seilingen og driften dag for dag under Dagbok, og sluttseddelen for hver levering under Salg.', en:'The deck log: what happens aboard is written here by itself: the sailing and the work day by day under Log, and the landing note for each delivery under Sales.'},
   {id:'status', ch:2, t:['Statusboksen', 'The status box'], when:() => hbLand() >= 1 && hbSea(), show:() => ({el:vis('#hud')}),
@@ -237,9 +237,10 @@ function hbUpdate(){
   if (typeof NOTUT !== 'undefined' && NOTUT && !/hb/.test(location.hash)) return false;   // #hb turns tips on for hbtest
   if (typeof NAUST3D !== 'undefined' && NAUST3D.isOpen()) return false;
   if (typeof PUB3D !== 'undefined' && PUB3D.isOpen && PUB3D.isOpen()) return false;
-  // Leave the newly funded goal readable. A tip requested in the handbook still takes priority.
+  // Leave the newly funded goal readable: no new tip over the front page. A tip requested in the handbook still takes priority, and one
+  // already up goes on, its ring moving from the phone button to the app.
   if (S.tutDone && hbLand() === 1 && !S.hb?.force){
-    if (PHONE.isOpen() && PHONE.app === 'home') return false;
+    if (PHONE.isOpen() && PHONE.app === 'home' && !S.hb?.cur) return false;
     if (!S.hb?.skip[2] && !S.hb?.seen.rute){
       const w = hbFishingPoint(); if (w) return hbRouteChoice(w);
     }

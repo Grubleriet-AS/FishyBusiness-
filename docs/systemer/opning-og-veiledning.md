@@ -225,6 +225,7 @@ Jonas valgte 1A–8A og sa «kjør på» 27.10.2026. Fasene O0–O6 står i plan
 - **Sluttseddelen i første tur** har to nye linjer (`portSlip` i `07-guide.js`):
   - **Vanlig fiske her** (tatt bort 09.11.2026, se «Ø8b S1» under): at turen var ekstra god, og hva håndjuksa vanligvis gir der nå. Tallet er fangsten ganger bestandens andel av tettheten på feltet (`S.tut.fk`, summert i `05-vessels.js`) per fisketime, rundet til 10 kg. Det retter backloggen 10.2.
   - **Andre fiskere:** at andre har levert på mottaket det siste døgnet, og mest av hvilken art (`WSH.mkt`, felles verden). Linja står bare når det finnes slike leveringer. Det skrives aldri et oppdiktet tall.
+- **Valget på tur to** (steg 286, 25.12.2026): når ruta slutter på et sjøpunkt der båten kan fiske, spør tipset «Fisk her i 1 t» eller «Bare seil» (`hbFishingPoint` og `hbRouteChoice` i `07c-handbook.js`; [UI og telefon](ui-og-telefon.md)).
 - **Nye drypp** (`07c-handbook.js`):
   - Kapittel 2: `is` (først, ved mottaket med under 50 kg is), `bok`, `status` og `beh`.
   - Kapittel 3: `mannskap` (når fisken hoper seg opp på dekk, eller ved andre levering), `vaer` (når sjøen nærmer seg båtens grense) og `redning` (ved motorstopp).
