@@ -1,5 +1,5 @@
 """Add new parts to a GLB in src/data without touching the parts it already has (Ø11.4, 06.11.2026). The occlusion that the scripts bake
-into the colours is not the same from one run to the next (Cycles' samples: two runs of the unchanged arbeider.py gave other shade on
+into the colours is not the same from one run to the next (Cycles' samples: two runs of the unchanged one script gave other shade on
 44 of 63 parts), so a full export changes the look of every part a little. To put a new part (a vest, a marker) into a GLB the game
 already uses, the scripts build everything as before and then keep the old GLB's parts byte for byte and append only the parts it does
 not have yet. No Blender needed here.

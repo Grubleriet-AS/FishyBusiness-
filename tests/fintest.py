@@ -9,7 +9,7 @@ import asyncio, json, re
 from playwright.async_api import async_playwright
 
 ok = lambda c: 'OK  ' if c else 'FEIL'
-URL = BASE + 'index.html#ro0' + (',seed=' + SEED if SEED != '0' else '') + '#notut'   # (no «#qfix»: the level is the setting's)
+URL = BASE + 'index.html#ro0,bw0' + (',seed=' + SEED if SEED != '0' else '') + '#notut'   # (no «#qfix»: the level is the setting's)
 
 async def one(p, lvl, extra=''):
     b = await p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-gpu-compositing', '--enable-precise-memory-info'])

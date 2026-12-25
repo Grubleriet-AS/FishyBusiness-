@@ -68,7 +68,7 @@ async def serve():
         async def start(scene='pause'):
             await pg.goto('about:blank')   # (the same address again is no new page: the old game would go on)
             await pg.evaluate("window.name = ''")   # (and the save the first start left is cleared, else there is no first screen to press: seen 14.11.2026)
-            await boot(pg, GAME + ',folk2'); await pg.wait_for_function("G3.isActive()", timeout=120000); await pg.wait_for_timeout(2000)
+            await boot(pg, GAME); await pg.wait_for_function("G3.isActive()", timeout=120000); await pg.wait_for_timeout(2000)
             st['t'] = (await pg.evaluate(BOATS))[1]; await scene_set(scene)
         async def scene_set(scene):
             await pg.evaluate("G3._debug.studio(false)"); await pg.evaluate(SET, [st['t'], scene, 1, -0.9, 0.3, 6]); await frames(pg, st['t'], 2)

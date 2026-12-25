@@ -6,6 +6,8 @@
 > (`eksempel-sulebas-sf-100-su.md`, ett bilde, SUL-ID-ene), Jonas' tre nye bilder 30.10.2026 (ikke i repoet, fotografenes bilder) og
 > planlisten (`planliste-fiskefartoy.md`).
 >
+> **Modellen er bygget på nytt 24.12.2026** sammen med resten av havflåten; det som gjelder nå, står i `havflaaten-grunnlag.md`.
+>
 > **Status: ikke klar ennå.** Kapittel 8 sier hva som mangler. Kildekoder: **S** sett i bilde, **T** tolket, **A** antatt,
 > **R** fra en skriftlig kilde.
 

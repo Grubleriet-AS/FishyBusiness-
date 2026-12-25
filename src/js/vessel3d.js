@@ -301,6 +301,7 @@ const SPEC3D = {
     work:{z:2.8}, crew:[[0.8, 2.2, -1.6], [-0.8, 3.4, 1.6], [0.2, 4.2, 3.14]]},
   // three boats made for certain species (steg 272, 22.12.2026; tools/boats/teinekat.py, juksebat.py, garnsjark.py are the detailed models).
   // npc:false: npcKit does not give them to the local fleet, whose boats are the common ones
+  // (and the ocean fleet from 24.12.2026: npcKit never picks one, so the big models are fetched when one of them is your own or in sight)
   teinekat:{npc:false, hull:{form:'chine', F:1.05, fr:0.4, ar:0, rake:0.5, srake:0, tw:0.97, smax:0.6, entry:2.4, run:1.2, Tc:0.45, dr:10, drF:30, flare:0.03, flareFwd:0.05, trise:0.6, bulH:0.5, NS:36,
       col:{hull:[0.22, 0.3, 0.37, 0.6], stripe:VC.white, bottom:VC.afBlack, boot:VC.black, deck:VC.deck, inner:VC.inner, rail:VC.white}, stripeW:0.29, noRudder:true},
     parts:[['house', {zf:-2.95, za:-0.85, w:2.12, h:2.0, rake:0.4, sill:1.0, nwin:3, nside:2, col:VC.white, roof:VC.white, frame:VC.black}], ['mast', {z:-1.26, h:1.6, radar:'dome', on:'house'}],
@@ -354,33 +355,33 @@ const SPEC3D = {
       ['raft', {x:-1.8, z:6.4, on:'block'}], ['hauler', {z:0.5, kind:'garn'}], ['gallows', {z:8.6, h:3.4, col:VC.yellow}], ['tubs', {z:-2.0, n:4}], ['fenders', {at:[0.3, 0.55, 0.72]}]],
     work:{z:-1.8}, crew:[[1.8, -1.2, -1.6], [-1.8, -2.6, 1.6], [0.6, -3.6, 3.14], [-0.6, -0.4, 0], [2.4, 0.5, -1.57]]},
   // the ocean fleet: high bow, bulb, superstructure decks forward and working deck aft
-  snokrabbe:{hull:{form:'round', F:3.3, fr:2.2, ar:0.4, rake:3.4, srake:0, tw:0.84, smax:0.45, entry:2.4, run:1.4, Tc:5.6, n:3.2, flare:0.05, flareFwd:0.06, bulb:1.6, bulH:1.2, trise:0.4, NS:52, railR:0.08,
+  snokrabbe:{npc:false, hull:{form:'round', F:3.3, fr:2.2, ar:0.4, rake:3.4, srake:0, tw:0.84, smax:0.45, entry:2.4, run:1.4, Tc:5.6, n:3.2, flare:0.05, flareFwd:0.06, bulb:1.6, bulH:1.2, trise:0.4, NS:52, railR:0.08,
       col:{hull:VC.blue, stripe:VC.white, bottom:VC.afRed, boot:VC.white, deck:VC.deckRed, inner:VC.inner, rail:VC.white}, stripeW:0.35},
     parts:[['block', {zf:-19, za:-8, w:9.6, h:2.6, nwin:3, nside:5, col:VC.white, roof:VC.deck}], ['house', {zf:-17.6, za:-11, w:8.2, h:2.6, rake:-0.35, sill:1.15, nwin:6, nside:3, on:'block', col:VC.white, roof:VC.white, frame:VC.black, aftWin:true}],
       ['mast', {z:-12, h:5, radar:'open', radarL:3.2, r:0.12, span:1.6, on:'house'}], ['funnel', {z:-8.8, w:1.6, l:2.2, h:3.4, col:VC.blue, on:'block'}], ['raft', {x:-3.6, z:-9.5, on:'block'}], ['raft', {x:3.6, z:-9.5, on:'block'}],
       ['crane', {z:-4, x:2.5, h:4, reach:9, dz:4}], ['pots', {z:2, rows:4, cols:5, lay:3, col:[0.15, 0.25, 0.32, 0.15]}], ['pots', {z:9, rows:4, cols:5, lay:3, col:[0.15, 0.25, 0.32, 0.15]}], ['port', {z:-3, l:2.4, h:1.6}], ['rails', {s0:0, s1:0.08, h:1}]],
     work:{z:6}, crew:[[3, 5, -1.6], [-3, 7, 1.6], [1, 12, 3.14], [-1, 3, 0]]},
-  autoliner:{hull:{form:'round', F:3.1, fr:2.0, ar:0.3, rake:3.2, srake:0, tw:0.86, smax:0.45, entry:2.4, run:1.3, Tc:5.6, n:3.0, flare:0.05, flareFwd:0.06, bulb:1.5, bulH:1.2, trise:0.4, NS:52, railR:0.08,
+  autoliner:{npc:false, hull:{form:'round', F:3.1, fr:2.0, ar:0.3, rake:3.2, srake:0, tw:0.86, smax:0.45, entry:2.4, run:1.3, Tc:5.6, n:3.0, flare:0.05, flareFwd:0.06, bulb:1.5, bulH:1.2, trise:0.4, NS:52, railR:0.08,
       col:{hull:VC.blue, stripe:VC.white, bottom:VC.afRed, boot:VC.white, deck:VC.deck, inner:VC.inner, rail:VC.white}, stripeW:0.3},
     parts:[['shelter', {zf:-19, za:17}], ['port', {z:-12, l:2.2, h:1.7}], ['block', {zf:-17, za:-8, w:9, h:2.5, nwin:3, nside:4, on:'block', col:VC.white, roof:VC.deck}],
       ['house', {zf:-16, za:-10.5, w:7.6, h:2.5, rake:-0.35, sill:1.1, nwin:6, nside:3, on:'block', col:VC.white, roof:VC.white, frame:VC.black, aftWin:true}], ['mast', {z:-11.5, h:5, radar:'open', radarL:3, r:0.12, span:1.5, on:'house'}],
       ['funnel', {z:-7, w:1.4, l:2.0, h:3.2, col:VC.blue, on:'block'}], ['raft', {x:-3.4, z:-6, on:'block'}], ['raft', {x:3.4, z:-6, on:'block'}], ['crane', {z:4, x:-2.8, h:2, reach:6, on:'block'}], ['rails', {s0:0, s1:0.06, h:1}]],
     work:{z:19}, crew:[[3, 19.5, -1.6], [-3, 20.5, 1.6], [3.6, -12, -1.57]]},
-  bunntral:{hull:{form:'round', F:3.6, fr:2.4, ar:0.7, rake:4, srake:0, tw:0.9, smax:0.45, entry:2.5, run:1.2, Tc:6.2, n:3.4, flare:0.05, flareFwd:0.06, bulb:2.0, bulH:1.3, trise:0.45, NS:56, railR:0.09,
+  bunntral:{npc:false, hull:{form:'round', F:3.6, fr:2.4, ar:0.7, rake:4, srake:0, tw:0.9, smax:0.45, entry:2.5, run:1.2, Tc:6.2, n:3.4, flare:0.05, flareFwd:0.06, bulb:2.0, bulH:1.3, trise:0.45, NS:56, railR:0.09,
       col:{hull:VC.navy, stripe:VC.white, bottom:VC.afRed, boot:VC.white, deck:VC.deckRed, inner:VC.inner, rail:VC.white}, stripeW:0.4},
     parts:[['shelter', {zf:-27, za:8}], ['block', {zf:-25, za:-12, w:12.4, h:2.7, nwin:3, nside:6, on:'block', col:VC.white, roof:VC.deck}],
       ['house', {zf:-23.5, za:-15.5, w:10.4, h:2.8, rake:-0.4, sill:1.15, nwin:7, nside:3, on:'block', col:VC.white, roof:VC.white, frame:VC.black, aftWin:true}], ['mast', {z:-17, h:6, radar:'open', radarL:3.6, r:0.14, span:2, on:'house'}],
       ['funnel', {z:-10.5, w:2.2, l:3.2, h:4.2, col:VC.navy, on:'block'}], ['raft', {x:-5, z:-12, on:'block'}], ['raft', {x:5, z:-12, on:'block'}], ['drum', {z:14, r:1.1, wf:0.5}], ['drum', {z:19, r:0.9, wf:0.5, col:VC.dark}],
       ['ramp', {l:9, w:4.4}], ['gantry', {z:27, h:8, col:VC.yellow}], ['doors', {z:25.5}], ['crane', {z:9, x:4.5, h:3, reach:8}], ['rails', {s0:0.8, s1:0.97, h:1}]],
     work:{z:16}, crew:[[4, 15, -1.6], [-4, 17, 1.6], [2, 22, 3.14], [-2, 12, 0]]},
-  pelagisk:{hull:{form:'round', F:4.0, fr:2.6, ar:0.5, rake:4.5, srake:0, tw:0.9, smax:0.45, entry:2.6, run:1.2, Tc:7.2, n:3.4, flare:0.05, flareFwd:0.06, bulb:2.4, bulH:1.3, trise:0.45, NS:58, railR:0.1,
+  pelagisk:{npc:false, hull:{form:'round', F:4.0, fr:2.6, ar:0.5, rake:4.5, srake:0, tw:0.9, smax:0.45, entry:2.6, run:1.2, Tc:7.2, n:3.4, flare:0.05, flareFwd:0.06, bulb:2.4, bulH:1.3, trise:0.45, NS:58, railR:0.1,
       col:{hull:VC.green, stripe:VC.white, bottom:VC.afRed, boot:VC.white, deck:VC.deck, inner:VC.inner, rail:VC.white}, stripeW:0.45},
     parts:[['block', {zf:-34, za:-17, w:14, h:2.8, nwin:4, nside:6, col:VC.white, roof:VC.deck}], ['house', {zf:-32, za:-21, w:12, h:2.8, rake:-0.4, sill:1.15, nwin:7, nside:4, on:'block', col:VC.white, roof:VC.white, frame:VC.black, aftWin:true}],
       ['mast', {z:-22.5, h:6.5, radar:'open', radarL:4, r:0.15, span:2.2, on:'house'}], ['funnel', {z:-15.5, w:2.4, l:3.4, h:4.6, col:VC.green, on:'block'}], ['raft', {x:-5.6, z:-18, on:'block'}], ['raft', {x:5.6, z:-18, on:'block'}],
       ['pblock', {z:6, h:9, l:4}], ['netbin', {z:24, l:18, h:2.2}], ['drum', {z:12, r:1.3, wf:0.5}], ['gantry', {z:35, h:9, col:VC.yellow}], ['crane', {z:-6, x:5, h:3, reach:9}], ['rails', {s0:0.84, s1:0.97, h:1}]],
     work:{z:12}, crew:[[4.5, 10, -1.6], [-4.5, 14, 1.6], [2, 18, 3.14]]},
   // the pilot boat (tools/boats/ringnot38.py): the detailed GLB is what the game draws; this is the parametric stand-in should the GLB be missing
-  ringnot38:{hull:{form:'round', F:3.9, fr:2.4, ar:0.5, rake:3.8, srake:0, tw:0.9, smax:0.45, entry:2.6, run:1.2, Tc:3.85, n:3.4, flare:0.05, flareFwd:0.06, bulb:1.9, bulH:1.0, trise:0.4, NS:52, railR:0.08,
+  ringnot38:{npc:false, hull:{form:'round', F:3.9, fr:2.4, ar:0.5, rake:3.8, srake:0, tw:0.9, smax:0.45, entry:2.6, run:1.2, Tc:3.85, n:3.4, flare:0.05, flareFwd:0.06, bulb:1.9, bulH:1.0, trise:0.4, NS:52, railR:0.08,
       col:{hull:VC.blue, stripe:VC.white, bottom:VC.afRed, boot:VC.white, deck:VC.deck, inner:VC.inner, rail:VC.white}, stripeW:0.33},
     parts:[['block', {zf:-9, za:-0.5, w:8.4, h:2.0, nwin:4, nside:4, col:VC.white, roof:VC.deck}], ['house', {zf:-7.5, za:-1.5, w:7.8, h:2.1, rake:-0.3, sill:0.9, nwin:8, nside:4, on:'block', col:VC.white, roof:VC.white, frame:VC.black, aftWin:true}],
       ['mast', {z:-5.5, h:5.5, radar:'open', radarL:4.4, r:0.12, span:1.8, on:'house'}], ['funnel', {z:14, w:1.5, l:2.9, h:2.3, col:VC.blue, on:'block'}], ['raft', {x:3.5, z:9.5, on:'block'}],
@@ -509,7 +510,7 @@ function glbZones(type){
 }
 // lod: 2 near (lod0, your own boat close by: up to some 300 000 triangles), 1 middle (lodm where the model has one, else lod0: the
 // local fleet near by and your boat further off, today's level), under 1 far (lod1); docs/planer/grafikk-batmodeller.md F1
-function glbModel(type, lod, liv, own){
+function glbModel(type, lod, liv){
   const G = glbLoad(type); if (!G || !('lod0' in G.parts)) return null;   // (asked by name, not read: the fleet never reads its lod0)
   const part = lod >= 2 ? G.parts.lod0 : lod >= 1 ? (G.parts.lodm || G.parts.lod0) : (G.parts.lod1 || G.parts.lod0); let o = part;
   if (liv && DESIGNS.some(k => liv[k])) o = glbDesign(type, part, liv); else if (liv && (liv.hull || liv.house || liv.deck)) o = glbPaint(part, liv);
@@ -530,35 +531,15 @@ function glbModel(type, lod, liv, own){
   // the lid inside an open boat's gunwales, as triangles (drawn into depth only, so the sea does not show inside)
   let cap = null; const L = G.parts.cap;
   if (L){ cap = []; for (let i = 0; i < L.p.length; i += 9) cap.push([[L.p[i], L.p[i + 1], L.p[i + 2]], [L.p[i + 3], L.p[i + 4], L.p[i + 5]], [L.p[i + 6], L.p[i + 7], L.p[i + 8]]]); }
-  // your own boat from 45 m without the old rescue boat in her hull, where the new one is in the page to stand in her place (KITADD)
-  if (own && MOBCUT[type] && glbHas('deck-mob') && ((VESSELS[type] || {}).lsa || {}).mob) o = mobCut(o, MOBCUT[type]);
   const geo = Object.assign({gw:1, open:false, hand:false}, G.ex.anchors), add = KITADD[type];
   if (add){ geo.kit = Object.assign({}, geo.kit || {}); for (const k in add) if (!(k in geo.kit)) geo.kit[k] = add[k]; }   // (the model's own places first)
   return {o, glass:lod >= 1 && G.parts.glass ? G.parts.glass : {p:[], n:[], c:[]}, cap, geo, hs:null, glb:true};
 }
-// ---- the life-saving gear's places that the models from 45 m do not have yet (Ø11.5, 06.11.2026; until Ø4 revises them and gives them
-// kit.buoys and kit.mob of their own). The lifebuoys' holders [x, y, z, ry] (the holder's back on the rail or the bulwark, +z out from
-// it) for the most §§ 7-10 asks (6, and 8 on the 75 m one), the first on each side the smoke ones (lsaOf smoke); the rescue boat's
-// cradle [x, y, z, ry, s, dz] (its base on deck; s: the davit's side of the cradle, dz: how far the davit stands aft of the sling's
-// master link, the arm slewed to reach it). Each model has an old rescue boat built into its hull: MOBCUT says where, and your own boat
-// is drawn without it (mobCut) so the new one from tools/deck/mob.py stands alone (Jonas 06.11.2026, «Skjul den gamle»); the boats of
-// others keep it, as they carry none of your deck kit. Measured on the models with rays (the decks' heights, the rails' faces, what
-// stands on deck), not guessed. Keyed by type like HELM_KIT: data about the models, not a choice made by the type's name.
-const KITADD = {
-  // the autoliner: the boat deck aft of the casing (6.25 m over the waterline, the bulwark's inside 5.165 m out); the old boat stood to
-  // port by the crane's boom rest, too narrow for the new one, so she stands to starboard where the deck is clear
-  autoliner:{buoys:[[5.165, 6.7, 12.0, -Math.PI / 2], [-5.165, 6.7, 12.0, Math.PI / 2], [5.165, 6.7, 13.6, -Math.PI / 2], [-5.165, 6.7, 15.0, Math.PI / 2], [-5.165, 6.7, 17.0, Math.PI / 2], [-5.165, 6.7, 20.6, Math.PI / 2]],
-    mob:[2.95, 6.25, 17.8, 0, 1, 0],
-    // (and her liferafts, which the model does not have: one each side, § 7-5; the others carry theirs in the hull)
-    raft:[[-4.5, 6.25, 14.0, Math.PI / 2], [4.5, 6.25, 13.0, Math.PI / 2]]},
-  // the freezer trawler: deck 3 (6.3 m), the old boat's place to port with the davit outboard of her
-  bunntral:{buoys:[[6.2, 6.85, 2.0, Math.PI / 2], [-6.2, 6.85, 2.0, -Math.PI / 2], [6.2, 6.85, 5.0, Math.PI / 2], [-6.2, 6.85, 10.4, -Math.PI / 2], [6.2, 6.85, 10.6, Math.PI / 2], [-6.2, 6.85, 1.0, -Math.PI / 2]],
-    mob:[-3.65, 6.3, 6.4, 0, -1, 0]},
-  // (the snow crab vessel has her own since H3d1, 07.11.2026: tools/boats/krabbe50.py kit)
-  // the purse seiner: the old boat in her recess under tier B to starboard had no room for a davit; the new one on tier B's top
-  // (9.55 m) above it, the davit between the two liferaft canisters at the rail
-  pelagisk:{buoys:[16.2, 17.7, 19.2, 20.7].flatMap(z => [[7.6, 10.1, z, Math.PI / 2], [-7.6, 10.1, z, -Math.PI / 2]]),
-    mob:[5.15, 9.55, 18.35, 0, 1, -0.35]}};
+// ---- the places a model does not carry in its own anchors (kit), added to them when it is read (glbModel): the ladder aft and the line
+// setter, below. Keyed by type like HELM_KIT: data about the models, not a choice made by the type's name. The ocean fleet's lifebuoys,
+// liferafts and rescue boats stood here too, and MOBCUT cut the rescue boats baked into their old hulls, until the five were built anew
+// with places of their own (tools/boats/{al45,tral60,not75,krabbe50,ringnot38}.py kit, 24.12.2026)
+const KITADD = {};
 // ---- the ladder aft (FOR-2013-11-22-1404 § 63, read on Lovdata 06.11.2026: «På fartøyets aktre del skal det være montert fast leider med
 // håndrekker. Leiderens nederste trinn skal nå minst 300 millimeter under vannlinjen», every boat under 15 m; Ø11.5). Checked on each model
 // with rays: the plastic snekke's meets it (its lowest rung 0.32 m under, the stiles hooked over the transom's top to hold); the fast
@@ -602,25 +583,12 @@ const SETTERS = {
   // the 21 m one, kyst21.py kit.setter: the roller in her round stern's bulwark, OB13 11.11.2026)
   breisjark:[0.05, 1.62, 5.58, 0, 1]};       // (the low middle of her stern bulwark, OB11 valg 32, between the high corners)
 for (const k in SETTERS){ (KITADD[k] = KITADD[k] || {}).setter = SETTERS[k]; }
-// the old rescue boat in each hull (the game's frame: [x0, x1, y0, y1, z0, z1]): the triangles wholly inside are left out of your own
-// boat (the boat, her cradle or platform and the old davit; tests/unit/vessel3d.test.mjs counts them and checks that no deck goes)
-const MOBCUT = {autoliner:[[-4.4, -2.7, 6.24, 7.9, 12.95, 17.85], [-4.8, -3.6, 6.24, 9.8, 12.2, 15.25]],
-  bunntral:[[-5.6, -3.3, 6.29, 9.0, 3.3, 9.5], [-5.75, -4.35, 6.29, 11.2, 2.3, 6.3]],
-  pelagisk:[[5.4, 7.4, 7.1, 8.45, 14.3, 19.95]]};
-// a model's arrays without the triangles wholly inside the boxes (a detailed model's lod: three points to a triangle, none shared)
-function mobCut(o, boxes){
-  if (!boxes || !o || !o.p) return o; const inB = (i, B) => o.p[i] >= B[0] && o.p[i] <= B[1] && o.p[i + 1] >= B[2] && o.p[i + 1] <= B[3] && o.p[i + 2] >= B[4] && o.p[i + 2] <= B[5];
-  const p = [], n = [], c = [];
-  for (let v = 0; v * 3 + 9 <= o.p.length; v += 3){ const q = v * 3; if (boxes.some(B => inB(q, B) && inB(q + 3, B) && inB(q + 6, B))) continue;
-    for (let k = 0; k < 9; k++){ p.push(o.p[q + k]); n.push(o.n[q + k]); } for (let k = 0; k < 12; k++) c.push(o.c[v * 4 + k]); }
-  return {p, n, c};
-}
 // a model for a type: the hull with its fittings (near: lod 1, a detailed model's own near version at 2), the glass, the depth cap for open hulls, and where things are
 const VMODEL = {};
 function vesselSpec(type){ return SPEC3D[type] || null; }
-function buildVesselModel(type, lod, liv, own){
+function buildVesselModel(type, lod, liv){
   lod = lod || 1; const V = VESSELS[type], sp = vesselSpec(type); if (!V || !sp) return null;
-  { const g = glbModel(type, lod, liv, own); if (g) return g; }       // a detailed model, also for the hand-steered starter boat
+  { const g = glbModel(type, lod, liv); if (g) return g; }       // a detailed model, also for the hand-steered starter boat
   if (sp.hand) return null;
   lod = Math.min(lod, 1);   // (the kit models have no level over near)
   const H = Object.assign({L:V.len, B:V.beam, T:V.draft}, sp.hull, liv ? {col:Object.assign({}, sp.hull.col, kitLiv(liv))} : null), hs = hullShape(H), o = VB(), gb = VB(); o.lod = lod; gb.lod = lod;
@@ -959,19 +927,26 @@ const LOGOSTRIP = {};
 function logoStrips(type){
   if (type in LOGOSTRIP) return LOGOSTRIP[type];
   const V = VESSELS[type] || {len:10}, h = Math.min(1.6, 0.06 * V.len + 0.3);
-  const st = sideStrip(type, 0.5, h, 1) || sideStrip(type, 0.42, h, 1); if (st || !vesselModel(type)) return LOGOSTRIP[type] = st;
+  // (a model that says where the logo stands, geo.logos: [starboard, port] as below. The snow crab boat's side has a bare place only between
+  // her two rubbing strakes, 24.12.2026)
+  { const own = vesselModel(type) && vesselModel(type).geo.logos; if (own) return LOGOSTRIP[type] = own; }
+  const st = sideStrip(type, 0.5, h, 1) || sideStrip(type, 0.42, h, 1); if (!vesselModel(type) || st && !glbHas(type)) return LOGOSTRIP[type] = st;
   const box = s => { const P = s[0].concat(s[1]), z = P.map(p => p[2]), y = P.map(p => p[1]); return [Math.min(...z), Math.max(...z), Math.min(...y), Math.max(...y)]; };
   const others = [nameStrips(type), markStrips(type), callStrips(type)].filter(Boolean).flat().map(box);
   const ok = s => { const a = box(s); if (others.some(b => a[0] < b[1] + 0.1 && a[1] > b[0] - 0.1 && a[2] < b[3] && a[3] > b[2])) return false;
     if (!glbHas(type)) return true; if (stripBare(type, s)) return false; const p = stripPaint(type, s); return !!p && p.even >= 0.9 && p.zone1 >= 0.6; };
+  // (24.12.2026: a first place across a stripe or over an outlet gives way to the band too, where the band has room for a logo of 0.9 m:
+  // the ringnotbåt's white stripe runs through the square; a lower band keeps the bigger logo it had)
+  const tall = s => { const a = box(s); return a[3] - a[2] >= 0.9; };
+  if (st && st.every(ok)) return LOGOSTRIP[type] = st;
   // (in hundredths of the length) the bare place nearest midships on each side, then the middle of the bare stretch it lies in, so the
   // logo stands as far from the portholes on either hand (the first try stood 0.5 m from one group and 1.6 m from the next)
   const S = {}, at = j => j in S ? S[j] : (S[j] = sideStrip(type, j / 100, h, 1, 0, true));
-  const out = [0, 1].map(i => { const good = j => j >= 35 && j <= 65 && !!at(j) && ok(at(j)[i]);
+  const out = [0, 1].map(i => { const good = j => j >= 35 && j <= 65 && !!at(j) && (!st || tall(at(j)[i])) && ok(at(j)[i]);
     let j0 = null; for (let d = 0; d <= 15 && j0 === null; d++) for (const j of d ? [50 + d, 50 - d] : [50]) if (j0 === null && good(j)) j0 = j;
     if (j0 === null) return null; let a = j0, b = j0; while (good(a - 1)) a--; while (good(b + 1)) b++;
     return at(Math.round((a + b) / 2))[i]; });
-  return LOGOSTRIP[type] = out[0] && out[1] ? out : null;
+  return LOGOSTRIP[type] = out[0] && out[1] ? out : st;
 }
 // how many of a detailed model's triangles lie off the bare hull under a strip or within a quarter of its height round it: sunk into the
 // hull (a porthole's glass and frame, an outlet: the openings are real holes in the models) or standing out from it (a strake, a
@@ -1433,37 +1408,33 @@ const NPCMOD = {};
 // (a player's code by its paint only, livPaint: her flag, mark and logo are drawn over the model; view3d/20-trawl-seine.js npcKB lets the
 // painted ones go again past its cap, npcModelDrop)
 function npcModelKey(type, lod, liv){ const str = typeof liv === 'string', lp = str ? livPaint(liv) : liv; return type + '|' + lod + '|' + lp + (str && typeof spPaintIn === 'function' && spPaintIn(lp) ? '|x' : ''); }
-function npcModel(type, lod, liv){ const str = typeof liv === 'string', k = npcModelKey(type, lod, liv); if (!(k in NPCMOD)) NPCMOD[k] = buildVesselModel(type, lod, str ? livParse(livPaint(liv), type) : LIVERY[liv % LIVERY.length]); return NPCMOD[k]; }
+// (near by she carries her model's own simple rafts, lifebuoys and rescue boat, the part lsa of tools/boats/havkit.py: on another's ship
+// only, for your own has the real ones, view3d drawSafety, and they are no floor or wall of the deck the crew walk, deckMap below)
+function npcModel(type, lod, liv){ const str = typeof liv === 'string', k = npcModelKey(type, lod, liv); if (k in NPCMOD) return NPCMOD[k];
+  const m = NPCMOD[k] = buildVesselModel(type, lod, str ? livParse(livPaint(liv), type) : LIVERY[liv % LIVERY.length]), S = m && lod >= 1 && glbHas(type) ? glbPart(type, 'lsa') : null;
+  if (S) m.o = {p:f32cat(m.o.p, S.p), n:f32cat(m.o.n, S.n), c:f32cat(m.o.c, S.c)};
+  return m; }
 function npcModelDrop(k){ delete NPCMOD[k]; }
-// a person in oilskins, built facing -z (as the skiff's crew): standing or seated, hands where given (or down by the sides)
-function personVB(B, x, y, z, seated, hands, suit, kit){
-  if (kit && hands !== false && figBake(B, x, y, z, seated, hands, kit)) return;      // the new people, behind #folk2 (FB7)
-  if (kit && glbHas('worker')) return figureVB(B, x, y, z, seated, hands, kit);       // the detailed figure (tools/harbour/arbeider.py)
-  const JAC = suit || [0.95, 0.62, 0.1, 0.3], VEST = [0.86, 0.16, 0.12, 0.35], TRS = [0.1, 0.12, 0.17, 0.2], SKN = [0.93, 0.74, 0.6, 0.25], HAT = [0.12, 0.16, 0.3, 0.15], BOOT = [0.06, 0.06, 0.07, 0.3];
-  const hip = y + (seated ? 0.46 : 0.82);
-  for (const sd of [-1, 1]){ const knee = seated ? [x + sd * 0.1, hip + 0.02, z - 0.4] : [x + sd * 0.1, y + 0.44, z - 0.03], foot = seated ? [x + sd * 0.11, y + 0.08, z - 0.44] : [x + sd * 0.11, y + 0.08, z + 0.01];
-    B.tube([[x + sd * 0.1, hip, z], knee, foot], 0.07, TRS, 6); B.rbox(foot[0], y, foot[2] - 0.05, 0.12, 0.1, 0.26, 0.04, BOOT); }
-  B.rbox(x, hip - 0.05, z, 0.4, 0.62, 0.26, 0.1, JAC); B.rbox(x, hip + 0.03, z, 0.44, 0.46, 0.3, 0.1, VEST);
-  const sh = hip + 0.52;
-  for (const sd of [-1, 1]){ const hd = hands ? hands[sd < 0 ? 0 : 1] : [x + sd * 0.24, hip - 0.02, z + 0.02], el = [x + sd * 0.25, (sh + hd[1]) / 2 - 0.04, (z + hd[2]) / 2 + 0.04];
-    B.tube([[x + sd * 0.21, sh - 0.04, z], el, hd], 0.052, JAC, 6); B.rbox(hd[0], hd[1] - 0.04, hd[2], 0.08, 0.08, 0.1, 0.035, SKN); }
-  B.rbox(x, sh - 0.03, z, 0.13, 0.1, 0.13, 0.05, SKN); B.rbox(x, sh + 0.05, z, 0.22, 0.26, 0.24, 0.1, SKN); B.rbox(x, sh + 0.23, z, 0.235, 0.13, 0.25, 0.1, HAT);
-}
-// ---------- people from tools/harbour/arbeider.py: one body in parts, posed at its joints and painted per kit ----------
+// ---------- the people: one skinned figure per look, from src/data/folk2.b64 (Folk 2, steg 124 and 125; the page's glb-worker) ----------
+// The file has a body for the man and one for the woman on a skeleton of 58 bones, the clothes, the hats and the hair
+// (tools/harbour/kropp_bygg.py; docs/systemer/folk-om-bord.md 5.33b). A figure is one mesh in the rest pose with four bones and weights
+// a corner; the shader bends it by the bones' matrices (figpose.js figPose, figGL), and a device whose driver cannot link that
+// program gets the same figure bent on the processor (figWeld; view3d/12-skiff.js). They are the only people there are: the figure in
+// loose parts (worker.b64) and the one in boxes before it are gone (25.12.2026, Jonas: «Jeg vil at du sletter de gamle for godt»).
+// ---- the kits
 // The jacket (paint zone 1) and the trousers (zone 3) take the kit's colours, and each kit has its torso and its hat: the harbour
 // worker in a blue coverall and a yellow hard hat, the skipper in a navy sweater and a skipper's cap (so you see who is who), the
-// fishermen in orange oilskins and a red knitted cap. The parts' frames: see arbeider.py.
+// fishermen in orange oilskins and a red knitted cap.
 const WKIT = {hw:{top:[0.13, 0.29, 0.62], legs:[0.13, 0.29, 0.62], torso:'torso', hat:'hardhat', hairP:'hair_short_h', shoe:'boot'},
   skipper:{top:[0.11, 0.15, 0.30], legs:[0.20, 0.21, 0.24], torso:'sweater', hat:'skippercap', hairP:'hair_short_h', shoe:'boot'},
   crew:{top:[0.95, 0.42, 0.07], legs:[0.95, 0.42, 0.07], torso:'torso', hat:'beanie', hairP:'hair_short_h', shoe:'boot'}};
-const WK_S = 0.95;      // on board a little smaller than on the quay (1.73 m with the cap), as the wheelhouses were made for the old figure
+const WK_S = 0.95;      // on board a little smaller than on the quay (1.73 m with the cap), as the wheelhouses were made for people of that height
 const WK_SH = 1.42 * WK_S;      // the shoulders' height on board, for the arms the 3D view draws live
-const WKPC = {};
-// a figure's kit: one of the three old ones by name, or a look (core/09i-look.js: an object, or lookKit's result); a look with v set
+// a figure's kit: one of the three above by name, or a look (core/09i-look.js: an object, or lookKit's result); a look with v set
 // wears the life jacket (vestKit)
 const wkKitOf = kit => typeof kit === 'string' ? WKIT[kit] : kit && kit.top ? kit : kit && kit.v ? vestKit(lookKit(kit)) : lookKit(kit);
-// the inflatable life jacket over the jacket (Ø11.4 tools/harbour/arbeider.py; Ø11.5, Jonas 28.10.2026: worn on deck at sea, not in port
-// or on the quay): the vest part that goes with the jacket (the worker GLB's extras vest: jacket part -> vest part), and long hair, a
+// the inflatable life jacket over the jacket (Ø11.4, Ø11.5, Jonas 28.10.2026: worn on deck at sea, not in port
+// or on the quay): the vest part that goes with the jacket (the file's extras vest: jacket part -> vest part), and long hair, a
 // ponytail and a braid put up in a bun under it (extras vestHair; under a sou'wester lookKit has made them a plain medium cut already).
 // A kit of its own (key + 'V'), so the parts are painted and kept apart from the same look without it. No vest over a flotation suit,
 // which is a buoyancy garment of its own (there is none in the wardrobe yet: docs/karaktersystem.md)
@@ -1476,73 +1447,12 @@ function vestKit(K){
   if (Object.keys(VESTK).length > 200) for (const q in VESTK) delete VESTK[q];
   return VESTK[K.key] = Object.assign({}, K, {key:K.key + 'V', vest:vp, hairP});
 }
-// the shoulder joint under the vest, out and down, and the elbow further out (m): the arm's root then comes out under the collar and
-// the pads instead of through them (tools/harbour/vestarm.py: the arm's triangles through the vest but not the jacket, in the game's 27
-// poses, from 307, 498 and 642 to 47, 88 and 227 for the work jacket's, the oilskin's and the parka's vest; Ø11.5)
-const VEST_SH = [0.02, 0.02, 0.04];
 // a look with the life jacket on (or as it was: a kit name, nothing, or already on)
 const lookVest = l => !l || typeof l === 'string' || l.v ? l : Object.assign({}, l, {v:1});
 const wkKeyOf = kit => typeof kit === 'string' ? kit : wkKitOf(kit).key;
-function wkPart(name, kit){
-  const K = wkKitOf(kit); if (!K) return null;
-  const k = name + '|' + (typeof kit === 'string' ? kit : K.key); if (k in WKPC) return WKPC[k];
-  if (Object.keys(WKPC).length > 1500) for (const q in WKPC) delete WKPC[q];
-  const o = glbPart('worker', name); if (!o) return WKPC[k] = null;
-  const c = o.c.slice(), zc = {1:K.top, 3:K.legs, 4:K.skin || null, 5:K.hair || null, 6:K.hatc || null, 7:K.shoec || null};
-  for (let i = 0; i < o.zone.length; i++){ const col = zc[o.zone[i]]; if (col){ const a = o.ao[i]; c[i * 4] = col[0] * a; c[i * 4 + 1] = col[1] * a; c[i * 4 + 2] = col[2] * a; } }
-  return WKPC[k] = {p:o.p, n:o.n, c};
-}
-// a part into a builder through a frame: unit axes ax = [x, y, z] scaled by s, origin at
-function wkPut(B, o, ax, s, at){
-  if (!o) return; const [X, Y, Z] = ax;
-  for (let i = 0, j = 0; i < o.p.length; i += 3, j += 4){
-    const a = o.p[i] * s[0], b = o.p[i + 1] * s[1], d = o.p[i + 2] * s[2], na = o.n[i] / s[0], nb = o.n[i + 1] / s[1], nd = o.n[i + 2] / s[2];
-    const N = [X[0] * na + Y[0] * nb + Z[0] * nd, X[1] * na + Y[1] * nb + Z[1] * nd, X[2] * na + Y[2] * nb + Z[2] * nd], l = Math.hypot(N[0], N[1], N[2]) || 1;
-    B.v([at[0] + X[0] * a + Y[0] * b + Z[0] * d, at[1] + X[1] * a + Y[1] * b + Z[1] * d, at[2] + X[2] * a + Y[2] * b + Z[2] * d], [N[0] / l, N[1] / l, N[2] / l], [o.c[j], o.c[j + 1], o.c[j + 2], o.c[j + 3]]);
-  }
-}
-const WKI = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
-// a limb from A to E (as view3d.js limbM): the part's z stretched from joint to joint, its cross-section at scale r
-function wkLimb(B, o, A, E, r){
-  const d = [E[0] - A[0], E[1] - A[1], E[2] - A[2]], L = Math.hypot(d[0], d[1], d[2]) || 1e-6, z = d.map(v => v / L), up = Math.abs(z[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0];
-  let x = [up[1] * z[2] - up[2] * z[1], up[2] * z[0] - up[0] * z[2], up[0] * z[1] - up[1] * z[0]]; const xl = Math.hypot(x[0], x[1], x[2]) || 1; x = x.map(v => v / xl);
-  wkPut(B, o, [x, [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]], z], [r, r, L], A);
-}
-// a whole figure facing -z with the feet at (x, y, z), standing or seated; hands where given (null: down by the sides, or on the knees
-// seated; false: no arms, the 3D view draws them live)
-function figureVB(B, x, y, z, seated, hands, kit){
-  const K = wkKitOf(kit), S = WK_S, P = n => wkPart(n, kit), hip = y + (seated ? 0.46 : 0.92 * S);
-  for (const sd of [-1, 1]){
-    const H = [x + sd * 0.11 * S, hip, z], knee = seated ? [x + sd * 0.11 * S, hip + 0.02, z - 0.42 * S] : [x + sd * 0.115 * S, y + 0.5 * S, z - 0.03];
-    const foot = seated ? [x + sd * 0.12 * S, y + 0.08 * S, z - 0.46 * S] : [x + sd * 0.12 * S, y + 0.08 * S, z];
-    wkLimb(B, P('thigh'), H, knee, S); wkLimb(B, P('shin'), knee, foot, S); wkPut(B, P(K.shoe || 'boot'), WKI, [S, S, S], [foot[0], foot[1] - 0.08 * S, foot[2]]);
-  }
-  wkPut(B, P(K.torso), WKI, [S, S, S], [x, hip, z]); if (K.vest) wkPut(B, P(K.vest), WKI, [S, S, S], [x, hip, z]);   // (the vest from the hips, as the jackets)
-  const neck = [x, hip + 0.58 * S, z]; wkPut(B, P('head'), WKI, [S, S, S], neck);
-  for (const nm of [K.hairP, K.beard, K.hat]) if (nm) wkPut(B, P(nm), WKI, [S, S, S], neck);
-  if (hands === false) return;
-  const sh = hip + 0.5 * S;
-  for (const sd of [-1, 1]){
-    const S0 = K.vest ? [x + sd * (0.21 + VEST_SH[0]) * S, sh - VEST_SH[1] * S, z] : [x + sd * 0.21 * S, sh, z], hd = hands ? hands[sd < 0 ? 0 : 1] : seated ? [x + sd * 0.16, hip + 0.1, z - 0.36] : [x + sd * 0.26 * S, y + 0.82 * S, z + 0.02];
-    const el = [(S0[0] + hd[0]) / 2 + sd * (0.04 + (K.vest ? VEST_SH[2] : 0)), (S0[1] + hd[1]) / 2 - 0.06, (S0[2] + hd[2]) / 2 + 0.05];
-    wkLimb(B, P('uarm'), S0, el, S); wkLimb(B, P('farm'), el, hd, S);
-    const d = [hd[0] - el[0], hd[1] - el[1], hd[2] - el[2]], l = Math.hypot(d[0], d[1], d[2]) || 1;
-    wkLimb(B, P('hand_lo') || P('hand'), hd, [hd[0] + d[0] / l * S, hd[1] + d[1] / l * S, hd[2] + d[2] / l * S], S);   // (the one-piece glove: these figures are seen from a distance)
-  }
-}
-// ---------- the new people (Folk 2, FB6, steg 124): one skinned figure per look, from src/data/folk2.b64 ----------
-// The file has a body for the man and one for the woman on a skeleton of 58 bones, and every part of worker.b64 anew under the same
-// name (tools/harbour/kropp_bygg.py; docs/systemer/folk-om-bord.md 5.33b). A figure is one mesh in the rest pose with four bones and
-// weights a corner; the shader bends it by the bones' matrices (figpose.js figPose, figGL). Shown only behind #folk2 in the address,
-// and only in the wardrobe yet: on deck and on the quay the figure is the old one (worker.b64) until Jonas has seen this one (FB7).
-// (the new people, FB7: with «#folk2» in the address, and on the test edition by default, Jonas 15.11.2026 «Standard på testutgaven»:
-// <meta name="dsb-channel" content="test">, build.mjs KYST_CHANNEL; «#folk1» gives the old figures there. The players' edition has them
-// by default too from 16.11.2026, Jonas: «GJØR DEM STANDARD»: on detstorebla.no, by the host's name, so a local build, and with it
-// the tests, keeps the old figures unless the address says #folk2, KYST_MERKE=folk2 in tests/_env.py)
-const FOLK2 = typeof location !== 'undefined' && !!location && (/folk2/.test(location.hash || '') || (!/folk1/.test(location.hash || '') && (() => { try { return (document.querySelector('meta[name=dsb-channel]') || {}).content === 'test' || /(^|\.)(detstorebla\.no|thecoldbluegame\.com)$/.test(location.hostname || ''); } catch (e){ return false; } })()));
 const FIGSK = {}, FIGPC = {};
-function figSkelOf(sex){ const k = sex === 'f' ? 'f' : 'm'; if (FIGSK[k]) return FIGSK[k]; const G = glbLoad('folk2'); return G && G.sk ? FIGSK[k] = figSkel(G.ex, k) : null; }
-// a part of the new file painted by the kit's zones as wkPart paints the old (1 jacket, 3 trousers, 4 skin, 5 hair, beard and
+function figSkelOf(sex){ const k = sex === 'f' ? 'f' : 'm'; if (FIGSK[k]) return FIGSK[k]; const G = glbLoad('worker'); return G && G.sk ? FIGSK[k] = figSkel(G.ex, k) : null; }
+// a part of the file painted by the kit's zones (1 jacket, 3 trousers, 4 skin, 5 hair, beard and
 // eyebrows, 6 hat, 7 shoes; zone 0 keeps its own colour: the eyes, the gloves, the soles), with its bones and weights. A part that
 // hangs on a bone (the hair, the beards and the hats on the head) is measured from that bone's joint and is shared by both bodies:
 // it gets the joint's place for this sex (the woman's from the extras' rest.f, never from the file's nodes, which are the man's)
@@ -1551,7 +1461,7 @@ function figPart(name, kit, sex){
   const K = wkKitOf(kit); if (!K) return null; sex = sex === 'f' ? 'f' : 'm';
   const k = name + '|' + sex + '|' + wkKeyOf(kit); if (k in FIGPC) return FIGPC[k];
   if (Object.keys(FIGPC).length > 400) for (const q in FIGPC) delete FIGPC[q];
-  const G = glbLoad('folk2'), o = G && G.parts[name]; if (!o) return FIGPC[k] = null;
+  const G = glbLoad('worker'), o = G && G.parts[name]; if (!o) return FIGPC[k] = null;
   const c = o.c.slice(), zc = {1:K.top, 3:K.legs, 4:K.skin || null, 5:K.hair || null, 6:K.hatc || null, 7:K.shoec || null}, nC = o.p.length / 3;
   for (let i = 0; i < o.zone.length; i++){ const col = zc[o.zone[i]]; if (col){ const a = o.ao[i]; c[i * 4] = col[0] * a; c[i * 4 + 1] = col[1] * a; c[i * 4 + 2] = col[2] * a; } }
   if (o.j) return FIGPC[k] = {p:o.p, n:o.n, c, j:o.j, w:o.w};
@@ -1560,11 +1470,11 @@ function figPart(name, kit, sex){
   for (let i = 0; i < nC; i++){ p[i * 3] = o.p[i * 3] + at[0]; p[i * 3 + 1] = o.p[i * 3 + 1] + at[1]; p[i * 3 + 2] = o.p[i * 3 + 2] + at[2]; j[i * 4] = bi; w[i * 4] = 255; }
   return FIGPC[k] = {p, n:o.n, c, j, w};
 }
-// The parts of a look on the new body: [name, range], range the corners [first, count] of the part that are drawn (nothing: all of it).
+// The parts of a look on the body: [name, range], range the corners [first, count] of the part that are drawn (nothing: all of it).
 // Under the clothes only what the file's extras cover say is drawn of the skin: the head with the neck, and the hands when the figure
 // wears no gloves (opt.bare); the arms, the torso, the legs and the feet of the skin are never drawn under clothes.
 function figParts(kit, opt){
-  const G = glbHas('folk2') ? glbLoad('folk2') : null, K = wkKitOf(kit); if (!G || !G.sk || !K) return null;
+  const G = glbHas('worker') ? glbLoad('worker') : null, K = wkKitOf(kit); if (!G || !G.sk || !K) return null;
   const X = G.ex, F = K.f ? 'F' : '', body = 'body' + F, cov = (X.cover || {})[body] || {}, L = [[K.torso]];
   for (const n of ['uarm', 'farm', 'thigh', 'shin']) L.push([n + F]);
   L.push([(K.shoe || 'boot') + F]);
@@ -1592,20 +1502,21 @@ function figMesh(kit, opt){
 const FIGPROF = {}, FIGHEAD = {};
 function figProfOf(sex, torso, vest){
   const k = (sex === 'f' ? 'f' : 'm') + '|' + torso + '|' + (vest || ''); if (k in FIGPROF) return FIGPROF[k];
-  const G = glbHas('folk2') ? glbLoad('folk2') : null, sk = G && G.sk ? figSkelOf(sex) : null; if (!sk) return null;
+  const G = glbHas('worker') ? glbLoad('worker') : null, sk = G && G.sk ? figSkelOf(sex) : null; if (!sk) return null;
   return FIGPROF[k] = figProfile([glbPeek(G, sex === 'f' ? 'thighF' : 'thigh'), glbPeek(G, torso), vest ? glbPeek(G, vest) : null], sk);
 }
 function figHeadOf(sex){
   const k = sex === 'f' ? 'f' : 'm'; if (k in FIGHEAD) return FIGHEAD[k];
-  const G = glbHas('folk2') ? glbLoad('folk2') : null, sk = G && G.sk ? figSkelOf(sex) : null, o = sk ? glbPeek(G, k === 'f' ? 'headF' : 'head') : null; if (!o) return FIGHEAD[k] = null;
+  const G = glbHas('worker') ? glbLoad('worker') : null, sk = G && G.sk ? figSkelOf(sex) : null, o = sk ? glbPeek(G, k === 'f' ? 'headF' : 'head') : null; if (!o) return FIGHEAD[k] = null;
   const H = figHead(o, sk); H.P = figProfile([o], sk, FIG_HEADP); return FIGHEAD[k] = H;   // (P: the head's own profile, the face's front by height and side)
 }
-// The new figure built once into a mesh (FB7: the people in the skiff and on boats seen from outside): posed standing or seated on
-// the processor (figpose.js figStand, figFromJoints, figSkin) and added to the builder B with its feet at (x, y, z), facing -z, at
-// the size people have on board (WK_S). hands as figureVB's: [left, right] where given. False when the new people are not on.
+// The figure built once into a mesh (FB7: the people in the skiff and on boats seen from outside): posed standing or seated on the
+// processor (figpose.js figStand, figFromJoints, figSkin) and added to the builder B with its feet at (x, y, z), facing -z, at the size
+// people have on board (WK_S). hands: [left, right] where given (nothing: down by the sides, or on the knees seated). False when the
+// model is not there.
 function figBake(B, x, y, z, seated, hands, kit){
-  if (!FOLK2 || !glbHas('folk2')) return false; const M = figMesh(kit, {}); if (!M || !M.cnt) return false;
-  const sk = figSkelOf(M.sex), S = WK_S, ex = glbLoad('folk2').ex, o = figFromJoints(sk, figStand(sk, seated, hands ? hands.map(h => [(h[0] - x) / S, (h[1] - y) / S, (h[2] - z) / S]) : null, S));
+  if (!glbHas('worker')) return false; const M = figMesh(kit, {}); if (!M || !M.cnt) return false;
+  const sk = figSkelOf(M.sex), S = WK_S, ex = glbLoad('worker').ex, o = figFromJoints(sk, figStand(sk, seated, hands ? hands.map(h => [(h[0] - x) / S, (h[1] - y) / S, (h[2] - z) / S]) : null, S));
   figGrip(ex, M.sex, 'relax', o.local); const Q = figSkin(M.p, M.n, M.j, M.w, figPose(sk, o.local, o.root).M);
   for (let i = 0; i < M.cnt; i++) B.v([x + Q.p[i * 3] * S, y + Q.p[i * 3 + 1] * S, z + Q.p[i * 3 + 2] * S], [Q.n[i * 3], Q.n[i * 3 + 1], Q.n[i * 3 + 2]], [M.c[i * 4], M.c[i * 4 + 1], M.c[i * 4 + 2], M.c[i * 4 + 3]]);
   return true;
@@ -1622,6 +1533,17 @@ function figDraws(M, maxB){
 }
 // the bones of a draw call out of a pose's matrices (figPose's M): what goes to the shader's uB
 function figPal(M, bones){ if (bones.length * 12 === M.length) return M; const o = new Float32Array(bones.length * 12); bones.forEach((b, i) => { o.set(M.subarray(b * 12, b * 12 + 12), i * 12); }); return o; }
+// a figure's mesh for a device that bends it on the processor (view3d/12-skiff.js): the corners that are the same in every way (place,
+// normal, colour, bones and weights) made one, and the triangles by index. The mesh has its triangles' corners one by one, some 27 000;
+// welded they are a quarter of that, and the reckoning with them. {p, n, c, j, w, cnt, ix (Uint16Array), sex}
+function figWeld(M){
+  const at = new Map(), keep = [], ix = new Uint16Array(M.cnt), P = new Int32Array(M.p.buffer, M.p.byteOffset, M.cnt * 3), N = new Int32Array(M.n.buffer, M.n.byteOffset, M.cnt * 3), C = new Int32Array(M.c.buffer, M.c.byteOffset, M.cnt * 4);
+  for (let i = 0; i < M.cnt; i++){ const a = i * 3, b = i * 4, k = P[a] + ',' + P[a + 1] + ',' + P[a + 2] + ',' + N[a] + ',' + N[a + 1] + ',' + N[a + 2] + ',' + C[b] + ',' + C[b + 1] + ',' + C[b + 2] + ',' + C[b + 3] + ',' + M.j[b] + ',' + M.j[b + 1] + ',' + M.j[b + 2] + ',' + M.j[b + 3] + ',' + M.w[b] + ',' + M.w[b + 1] + ',' + M.w[b + 2] + ',' + M.w[b + 3];
+    let q = at.get(k); if (q === undefined){ if (keep.length > 65535) return null; at.set(k, q = keep.length); keep.push(i); } ix[i] = q; }
+  const n = keep.length, D = {p:new Float32Array(n * 3), n:new Float32Array(n * 3), c:new Float32Array(n * 4), j:new Uint8Array(n * 4), w:new Uint8Array(n * 4), cnt:n, ix, sex:M.sex};
+  keep.forEach((i, q) => { for (let k = 0; k < 3; k++){ D.p[q * 3 + k] = M.p[i * 3 + k]; D.n[q * 3 + k] = M.n[i * 3 + k]; } for (let k = 0; k < 4; k++){ D.c[q * 4 + k] = M.c[i * 4 + k]; D.j[q * 4 + k] = M.j[i * 4 + k]; D.w[q * 4 + k] = M.w[i * 4 + k]; } });
+  return D;
+}
 // a side view of a type as SVG (bow to the right), from the same spec as the 3D model: the market draws it on every card, with or
 // without WebGL. Colours from the spec; the hull below the waterline in bottom paint.
 function vesselSVG(type, w, h){
@@ -1769,21 +1691,23 @@ function deckMap(type){
       if (best){ onDeck.add(L); links.push([best.a, best.b, Math.round(best.dy * 100) / 100]); added = true; } }
     // the stairs the model names (anchors.stairs: [{from, to}], points in the game's frame on the two floors; kyst15's stair to the
     // shelter deck, the havsjark's steps up to the forecastle beside the wheelhouse, 01.11.2026): a link from the deck's floor at the
-    // foot to the part at the head
+    // foot to the part at the head. The foot is on the floor it names: where the map holds a lower deck there, the stair is no way from it
+    // (the trawler's stair to the bridge deck went five metres straight up from her trawl deck, 24.12.2026)
     refresh();
-    for (const st of Array.isArray(G.stairs) ? G.stairs : []){ const a = st && st.from, b = st && st.to; if (!a || !b) continue; const ka = cellOf(a[0], a[2]), kb = cellOf(b[0], b[2]); if (ka < 0 || kb < 0 || inDeck[ka] < 0 || !floors[kb]) continue;
+    for (const st of Array.isArray(G.stairs) ? G.stairs : []){ const a = st && st.from, b = st && st.to; if (!a || !b) continue; const ka = cellOf(a[0], a[2]), kb = cellOf(b[0], b[2]); if (ka < 0 || kb < 0 || inDeck[ka] < 0 || !floors[kb] || Math.abs(floors[ka][inDeck[ka]][0] - a[1]) > 0.6) continue;
       let g = -1; for (let h = 0; h < floors[kb].length; h++) if (lab[kb][h] >= 0 && Math.abs(floors[kb][h][0] - b[1]) < 0.3 && (g < 0 || Math.abs(floors[kb][h][0] - b[1]) < Math.abs(floors[kb][g][0] - b[1]))) g = h;
       if (g < 0) continue; if (!onDeck.has(lab[kb][g])){ onDeck.add(lab[kb][g]); added = true; } if (!links.some(l => l[0] === ka && l[1] === kb)) links.push([ka, kb, Math.round((floors[kb][g][0] - floors[ka][inDeck[ka]][0]) * 100) / 100]); }
     if (!added) break; }
   refresh();
   // what the deck cannot reach on foot or by a link (a part that lies over deck cells keeps only the cells of its own) is dropped
-  { const seen = new Uint8Array(N), LK = {}; for (const [a, b] of links){ (LK[a] || (LK[a] = [])).push(b); (LK[b] || (LK[b] = [])).push(a); }
+  const prune = () => { const seen = new Uint8Array(N), LK = {}; for (const [a, b] of links){ (LK[a] || (LK[a] = [])).push(b); (LK[b] || (LK[b] = [])).push(a); }
     const yOf = k => floors[k][inDeck[k]][0]; let k0 = -1; for (let k = 0; k < N && k0 < 0; k++) if (inDeck[k] >= 0 && lab[k][inDeck[k]] === main) k0 = k;
     if (k0 >= 0){ const st = [k0]; seen[k0] = 1;
       while (st.length){ const k = st.pop(), i = k % nx, j = (k - i) / nx, y = yOf(k);
         for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){ const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= nx || jj >= nz) continue; const q = jj * nx + ii; if (seen[q] || inDeck[q] < 0 || Math.abs(yOf(q) - y) > DM_STEP) continue; seen[q] = 1; st.push(q); }
         for (const q of LK[k] || []) if (!seen[q] && inDeck[q] >= 0){ seen[q] = 1; st.push(q); } }
-      for (let k = 0; k < N; k++) if (!seen[k]) inDeck[k] = -1; } }
+      for (let k = 0; k < N; k++) if (!seen[k]) inDeck[k] = -1; } };
+  prune();
   for (let i = links.length - 1; i >= 0; i--){ const [a, b] = links[i]; if (inDeck[a] < 0 || inDeck[b] < 0 || links.findIndex(l => l[0] === a && l[1] === b) !== i) links.splice(i, 1); }
   const parts = []; for (let L = 0; L < nl; L++) if (size[L] >= 8) parts.push({n:size[L], y:Math.round(ys[L] / size[L] * 100) / 100, main:L === main, on:onDeck.has(L)}); parts.sort((a, b) => b.n - a.n);
   for (let k = 0; k < N; k++) H[k] = inDeck[k] >= 0 ? floors[k][inDeck[k]][0] : NaN;
@@ -1795,6 +1719,10 @@ function deckMap(type){
     for (let dj = -4; dj <= 4; dj++) for (let di = -4; di <= 4; di++){ const ii = bi + di, jj = bj + dj; if (ii < 0 || jj < 0 || ii >= nx || jj >= nz) continue; const q = jj * nx + ii;
       if (!(H[q] === H[q]) || Math.abs(H[q] - yb) > 0.3) continue; const d = Math.hypot(di, dj); if (d < bd){ bd = d; best = q; } }
     if (best >= 0 && best !== a && !links.some(m => m !== l && m[0] === a && m[1] === best)) l[1] = best; else links.splice(i, 1); }
+  // (a deck whose only way up was a link that fell away here is not on the map either: the deck houses of the big boats, 24.12.2026, where
+  // the shelter deck over the working deck kept its cells and gave the hands doors and places nobody could walk to)
+  prune(); for (let k = 0; k < N; k++) if (inDeck[k] < 0) H[k] = NaN;
+  for (let i = links.length - 1; i >= 0; i--) if (H[links[i][0]] !== H[links[i][0]] || H[links[i][1]] !== H[links[i][1]]) links.splice(i, 1);
   const LINK = {}; for (const [a, b] of links){ (LINK[a] || (LINK[a] = [])).push(b); (LINK[b] || (LINK[b] = [])).push(a); }
   let n = 0; for (let k = 0; k < N; k++) if (H[k] === H[k]) n++;
   const M = {type, c:DM_C, x0, z0, nx, nz, h:H, bar, n, parts, yDeck, links, LINK, cellOf, _floors:floors, _lab:lab, at(k){ const i = k % nx; return [x0 + (i + 0.5) * DM_C, H[k], z0 + ((k - i) / nx + 0.5) * DM_C]; },
@@ -2010,7 +1938,11 @@ function deckPoints(type){
   const nearLow = (x, y, z, r) => { let best = -1, bd = r * r; for (let k = 0; k < M.nx * M.nz; k++){ if (!M.ok(k)) continue; const p = M.at(k), q = (p[0] - x) ** 2 + (p[2] - z) ** 2; if (p[1] <= y + 0.6 && q < bd){ bd = q; best = k; } } return best; };
   if (G.skipperAt){ const [sx, sy, sz] = G.skipperAt, c = nearLow(sx, sy, sz, 0.5); if (c >= 0) pt.ror = {k:c, h:0}; else { const dc = nearLow(sx, sy, sz, 40); if (dc >= 0) pt.door = {k:dc, h:0}; } }
   // a model from the Blender round names its real doors (anchors.doors: [{at, w, h, in, to}], the sill in the game's frame): the crew go in and out there
-  if (G.doors && G.doors.length && G.doors[0].at) put('door', G.doors[0].at[0], G.doors[0].at[2], 0, 1.5);
+  // (on the door's own floor where it has one within reach: the snow crab boat's door stands under the edge of her shelter deck, and the
+  // nearest cell was the deck over it, 24.12.2026)
+  if (G.doors && G.doors.length && G.doors[0].at){ const [x, y, z] = G.doors[0].at; let c = -1, bd = 1.5 * 1.5;
+    for (let k = 0; k < M.nx * M.nz; k++){ if (!M.ok(k)) continue; const p = M.at(k), q = (p[0] - x) ** 2 + (p[2] - z) ** 2; if (q < bd && Math.abs(p[1] - y) < 0.6){ bd = q; c = k; } }
+    if (c >= 0) pt.door = {k:c, h:0}; else put('door', x, z, 0, 1.5); }
   (G.crewSpots || []).forEach((c, i) => put('spot' + i, c[0], c[2], c[3] || 0, 1.0));
   if (G.filler) put('filler', G.filler[0] * 0.8, G.filler[2], G.filler[0] > 0 ? Math.PI / 2 : -Math.PI / 2, 1.4);
   // the rail: deck cells at the edge with the outside beyond them, spread along both sides and the stern, facing out. The outside is the

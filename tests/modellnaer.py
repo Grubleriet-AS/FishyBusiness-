@@ -37,17 +37,24 @@ async def main():
           npc: G3._debug.npcK || [], vt: G3._debug.vt, nearT: typeof nearTypes === 'function' ? nearTypes() : []}))()""")
         print('held', sorted({t for t, _ in held}), 'waits', st['waits'], 'npc', st['npc'][:12])
         check(st['near'] and not st['done'] and len(st['waits']) >= 5, 'the 3D view is up with the far boats\' models still out', {k: st[k] for k in ('near', 'done', 'waits')})
-        check(st['near'] and 'skiff' not in st['waits'] and not set(st['nearT']) & set(st['waits']), 'the skiff and the types round the start are in before the 3D view', [st['nearT'], st['waits']])
+        # (the types as the 3D view draws them, npcK, within nearTypes' 4 km: nearTypes itself goes by size alone and names a type for a coast
+        # boat the 3D view draws by her gear, as the 20 m «ship-snurrevad» in the start's harbour, 24.12.2026)
+        drawn = {x[0] for x in st['npc'] if x[2] is not None and x[2] < 4000}
+        check(st['near'] and 'skiff' not in st['waits'] and drawn and not drawn & set(st['waits']), 'the skiff and the types round the start are in before the 3D view', [sorted(drawn), st['nearT'], st['waits']])
         check(not set(st['built']) & set(st['waits']), 'nothing built without its model (NPCMOD) for a type on its way', sorted(set(st['built']) & set(st['waits'])))
         # a boat of a type on its way comes within 1.5 km (none is at the start: their types come first): the own boat put 400 m from the
         # nearest one, as the 3D view's fleet takes its type (nearTypes)
-        q = await pg.evaluate("""(() => { const p = S.boat.pos, w = new Set(Object.keys(VESSELS).filter(t => glbWaits(t))); let best = null;
+        # (nearest one of each type first, till the 3D view draws one as her type: a boat drawn by her gear is not of a type on its way)
+        cand = await pg.evaluate("""(() => { const p = S.boat.pos, w = new Set(Object.keys(VESSELS).filter(t => glbWaits(t))), best = {};
           for (const n of npcStates(S.t / 60)){ const t = (n.player || n.hav) && n.vtype ? n.vtype : n.L ? npcKit(n.L, n.B) : null;
-            if (n.p && w.has(t) && (!best || dist(n.p, p) < dist(best.p, p))) best = {p:n.p, t}; }
-          if (!best) return null; const b = S.boat; b.status = 'idle'; b.port = null; b.pos = {x:best.p.x + 0.4, y:best.p.y}; S.plan = null; S.draft = []; b.v = 0;
-          mapNeed(b.pos, MAPD.simR); return best; })()""")
-        await pg.wait_for_timeout(6000)
-        nk = await pg.evaluate("G3._debug.npcK")
+            if (n.p && w.has(t)) (best[t] = best[t] || []).push({p:{x:n.p.x, y:n.p.y}, t, d:dist(n.p, p)}); }
+          return Object.values(best).flatMap(a => a.sort((u, v) => u.d - v.d).slice(0, 2)).sort((u, v) => u.d - v.d); })()""")
+        q, nk = None, []
+        for q in cand[:5]:
+            await pg.evaluate("""q => { const b = S.boat; b.status = 'idle'; b.port = null; b.pos = {x:q.p.x + 0.4, y:q.p.y}; S.plan = null; S.draft = []; b.v = 0; mapNeed(b.pos, MAPD.simR); }""", q)
+            await pg.wait_for_timeout(6000)
+            nk = await pg.evaluate("G3._debug.npcK")
+            if any(x[0] == q['t'] and x[2] is not None and x[2] < 1500 for x in nk): break
         check(q and any(x[0] in st['waits'] and x[2] is not None and x[2] < 1500 for x in nk) and not [x for x in nk if x[0] in st['waits'] and x[1]],
               'a boat of a type on its way within 1.5 km is the far box (and there is one)', [q, nk[:12]])
         # the 3D view asked for again here, after the near queue is done, with a type round her on its way: it waits for that type

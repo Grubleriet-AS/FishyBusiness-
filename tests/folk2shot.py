@@ -1,10 +1,11 @@
-"""Folk 2, FB6 (steg 124): the new skinned figure in the wardrobe behind #folk2, alone (today's is no longer drawn beside it, 16.11.2026). Checks that the game reads
-src/data/folk2.b64; that every look the wardrobe can make (the bodies, hats, hairstyles, jackets, beards and shoes of looktest) builds
+"""Folk 2, FB6 (steg 124): the people's skinned figure in the wardrobe. Checks that the game reads the one model
+of the people there is (src/data/folk2.b64, in the page as glb-worker since 25.12.2026, when the old loose parts were deleted), with every
+part a look can name; that every look the wardrobe can make (the bodies, hats, hairstyles, jackets, beards and shoes of looktest) builds
 a figure of the new body with no part missing, painted by the look's zones; that the shader's skinning gives the same points as the
 processor's (figSkin, which tests/unit/figpose.test.mjs holds to kropp.py's numbers) on WebGL 2 and on WebGL 1, with all 58 bones in
 one draw call and with the palette of 37 a device with 128 vertex uniform vectors gets (each corner's point is drawn into a pixel
-of its own as two bytes a coordinate and read back); that the wardrobe shows both figures in portrait and landscape, in the rest
-pose, standing and with a grip in each hand, with and without gloves; and that nothing of it is there without #folk2.
+of its own as two bytes a coordinate and read back); that the wardrobe shows the figure in portrait and landscape, in the rest
+pose, standing and with a grip in each hand, with and without gloves; and that a device that does not link the program (#folk2bad) shows the same picture, bent on the processor.
 Pictures in docs/okter/<KYST_OKT or 2026-11-13-124>/ (garderobe_<format>_<pose>.png). Prints OK or FEIL per check, the page errors last."""
 from _env import GAME, boot, HERE
 import asyncio, json, os
@@ -22,7 +23,7 @@ def check(ok, what, extra=''):
 # same figGL source turned into 3.00 as view3d's glsl3 does it (attribute -> in, varying -> out and in, gl_FragColor -> an out colour).
 PROBE = """async ([kind, look, pose, grips, pal]) => {
   const cv = document.createElement('canvas'), gl = cv.getContext(kind, {antialias:false, preserveDrawingBuffer:true}); if (!gl) return {no:kind};
-  const M0 = figMesh(look), sk = figSkelOf(M0.sex), X = glbLoad('folk2').ex, P = figPoses(sk)[pose], L = Object.assign({}, P.local);
+  const M0 = figMesh(look), sk = figSkelOf(M0.sex), X = glbLoad('worker').ex, P = figPoses(sk)[pose], L = Object.assign({}, P.local);
   if (grips){ figGrip(X, M0.sex, grips[0], L, 'R'); figGrip(X, M0.sex, grips[1], L, 'L'); }
   const M = figPose(sk, L, P.root, {ground:true}).M, maxV = gl.getParameter(gl.MAX_VERTEX_UNIFORM_VECTORS), nb = pal || figPalette(maxV, 16), D = figDraws(M0, nb);
   const W = 256, n = M0.cnt, H = Math.ceil(n / W); cv.width = W; cv.height = H; gl.viewport(0, 0, W, H);
@@ -59,11 +60,16 @@ async def main():
         br = await p.chromium.launch(args=['--disable-gpu-compositing', '--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
         ctx = await br.new_context(viewport={'width': 1280, 'height': 800}); pg = await ctx.new_page(); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: errs.append('console: ' + m.text) if m.type == 'error' and 'garderobe' in m.text else None)
-        await boot(pg, GAME + ',folk2'); await pg.wait_for_function("glbHas('folk2') && glbHas('worker')", timeout=120000)
+        await boot(pg, GAME); await pg.wait_for_function("glbHas('worker')", timeout=120000)
         # 1. the game reads the file: the skeleton, the two skins, the parts by the old names
-        a = await pg.evaluate("""(() => { const G = glbLoad('folk2'), W = glbLoad('worker'), miss = Object.keys(W.parts).filter(n => !(n in G.parts));
-          return {flag:FOLK2, bones:G.sk && G.sk.bones.length, skins:G.sk && G.sk.skins.map(s => s.name), parts:Object.keys(G.ex.parts).length, miss, el:!!document.getElementById('glb-folk2'), format:G.ex.format.slice(0, 7)}; })()""")
-        check(a['flag'] and a['bones'] == 58 and a['skins'] == ['folk_m', 'folk_f'] and a['parts'] == 84 and not a['miss'] and a['el'], 'the game reads folk2.b64: 58 bones, two skins, 84 parts, every part of worker.b64 by its name', a)
+        a = await pg.evaluate("""(() => { const G = glbLoad('worker'), names = new Set();
+          for (const h of LOOK_HAIR) for (const hat of [false, true]){ if (h[0] === 'none') continue; names.add(h[0] === 'ring' ? 'hair_ring' : 'hair_' + h[0] + (hat ? '_h' : '')); }
+          for (const b of LOOK_BEARD) if (b[0] !== 'none') names.add('b_' + b[0]);
+          for (const h of LOOK_HAT) if (h[3]) names.add(h[3]);
+          for (const t of LOOK_TOP){ names.add(t[3]); names.add(t[4]); } for (const s of LOOK_SHOE) for (const f of ['', 'F']) names.add(s[3] + f);
+          for (const n of ['uarm', 'farm', 'thigh', 'shin', 'glove', 'body', 'head']) for (const f of ['', 'F']) names.add(n + f);
+          return {bones:G.sk && G.sk.bones.length, skins:G.sk && G.sk.skins.map(s => s.name), parts:Object.keys(G.ex.parts).length, names:names.size, miss:[...names].filter(n => !G.parts[n]), old:!!document.getElementById('glb-folk2') || typeof figureVB !== 'undefined' || typeof wkPart !== 'undefined', format:G.ex.format.slice(0, 7)}; })()""")
+        check(a['bones'] == 58 and a['skins'] == ['folk_m', 'folk_f'] and a['parts'] == 84 and a['names'] >= 50 and not a['miss'] and not a['old'], 'the game reads the one model of the people: 58 bones, two skins, 84 parts, every part a look can name among them, and nothing of the old one left', a)
         # 2. every look of looktest builds a figure of the new body, nothing missing, the hair's hat version under a hat
         b = await pg.evaluate("""(() => { let n = 0, bad = [], lo = 1e9, hi = 0; for (const sx of ['m', 'f']) for (const h of LOOK_HAT) for (const hs of LOOK_HAIR) for (const tp of LOOK_TOP){
             const sh = LOOK_SHOE[n % LOOK_SHOE.length][0], bd = sx === 'm' ? LOOK_BEARD[n % LOOK_BEARD.length][0] : 'none';
@@ -74,9 +80,9 @@ async def main():
               if (M){ const sk = figSkelOf(sx), ny = sk.rest[sk.ix.neck][1]; let out = 0; for (const q of M.parts) if (/^body/.test(q[0])) for (let i = q[1]; i < q[1] + q[2]; i++){ const x = Math.abs(M.p[i * 3]), y = M.p[i * 3 + 1] - ny;
                 if (!(y > -0.03 && x < 0.12) && !(bare && x > 0.25 && y > -0.8 && y < -0.5)) out++; } if (out) bad.push(['skin under clothes', sx, bare, out]); } } }
           return {n, bad:bad.slice(0, 5), lo, hi}; })()""")
-        check(b['n'] == 2 * 8 * 10 * 5 * 4 and not b['bad'], 'every combination of body, hat, hairstyle and jacket (beards and shoes in turn), with and without the vest and the gloves, builds a new figure with no part missing', b)
+        check(b['n'] == 2 * 8 * 10 * 5 * 4 and not b['bad'], 'every combination of body, hat, hairstyle and jacket (beards and shoes in turn), with and without the vest and the gloves, builds a figure with no part missing', b)
         # 3. the paint: the zones take the look's colours on the new parts; the eyes (zone 0) keep theirs
-        c = await pg.evaluate("""(() => { const l = Object.assign(lookDefault(), {s:5, hc:7, ht:'beanie', hk:4, sc:15, tk:2, lg:9, hs:'long', bd:'full'}), K = lookKit(l), G = glbLoad('folk2');
+        c = await pg.evaluate("""(() => { const l = Object.assign(lookDefault(), {s:5, hc:7, ht:'beanie', hk:4, sc:15, tk:2, lg:9, hs:'long', bd:'full'}), K = lookKit(l), G = glbLoad('worker');
           const col = (n, z) => { const o = G.parts[n], q = figPart(n, l, 'm'); for (let i = 0; i < o.zone.length; i++) if (o.zone[i] === z && o.ao[i] > 0.3) return [q.c[i * 4] / o.ao[i], q.c[i * 4 + 1] / o.ao[i], q.c[i * 4 + 2] / o.ao[i]]; return null; };
           const eq = (a, b) => a && b && Math.abs(a[0] - b[0]) < 0.02 && Math.abs(a[1] - b[1]) < 0.02 && Math.abs(a[2] - b[2]) < 0.02;
           const o = G.parts.body, q = figPart('body', l, 'm'); let eyes = 0, same = 0; for (let i = 0; i < o.zone.length; i++) if (o.zone[i] === 0){ eyes++; if (q.c[i * 4] === o.c[i * 4] && q.c[i * 4 + 2] === o.c[i * 4 + 2]) same++; }
@@ -93,55 +99,56 @@ async def main():
                 check(r.get('worst_mm') is not None and r['worst_mm'] < 1.0 and r['moved_m'] > 0.02 and r['err'] == 0 and (r['draws'] > 1) == (r['nb'] < 58), '%s, %s%s, %s: every corner the shader bends is within 1 mm of the processor\'s' % (kind, pose, ' with grips' if grips else '', ('a palette of %d bones' % pal) if pal else 'the device\'s palette'), r)
         w2 = [res[k]['worst_mm'] for k in res if k[0] == 'webgl2']; w1 = [res[k]['worst_mm'] for k in res if k[0] == 'webgl']
         print('skinning, largest difference shader to processor (mm): WebGL 2 %s, WebGL 1 %s; vertex uniform vectors here: %s and %s' % (w2, w1, res[('webgl2', 'stå', 0)].get('maxV'), res[('webgl', 'stå', 0)].get('maxV')))
-        # 5. the wardrobe: both figures in view, portrait and landscape, three poses, with and without gloves
+        # 5. the wardrobe: the figure in view, portrait and landscape, three poses, with and without gloves
         for W, H, tag in [(1280, 800, 'liggende'), (800, 1280, 'staaende')]:
             await pg.set_viewport_size({'width': W, 'height': H}); await pg.wait_for_timeout(300)
             await pg.evaluate("(() => { S.look = lookDefault(); WARD.open(); })()"); await pg.wait_for_timeout(600)
-            f = await pg.evaluate("(() => { const q = WARD.folk2(), r = document.querySelector('.wd-cv').getBoundingClientRect(); return Object.assign({cv:[Math.round(r.width), Math.round(r.height)], btn:[...document.querySelectorAll('.wd-vb button')].map(b => [b.dataset.wd, Math.round(b.getBoundingClientRect().width), Math.round(b.getBoundingClientRect().height), Math.round(b.getBoundingClientRect().left), Math.round(b.getBoundingClientRect().right)]), overflowX:document.documentElement.scrollWidth > innerWidth, info:document.querySelector('.wd-n2i').textContent}, q); })()")
+            f = await pg.evaluate("(() => { const q = WARD.fig(), r = document.querySelector('.wd-cv').getBoundingClientRect(); return Object.assign({cv:[Math.round(r.width), Math.round(r.height)], btn:[...document.querySelectorAll('.wd-vb button')].map(b => [b.dataset.wd, Math.round(b.getBoundingClientRect().width), Math.round(b.getBoundingClientRect().height), Math.round(b.getBoundingClientRect().left), Math.round(b.getBoundingClientRect().right)]), overflowX:document.documentElement.scrollWidth > innerWidth, lab:!!document.querySelector('.wd-n2i')}, q); })()")
             inview = all(x[3] >= 0 and x[4] <= W and x[1] >= 44 and x[2] >= 44 for x in f['btn'])
-            check(f['prog'] and f['draws'] >= 1 and f['tris'] > 5000 and f['tris'] < 12000 and [x[0] for x in f['btn']] == ['turn', 'zoom', 'turn', 'pose2', 'bare2'] and inview and not f['overflowX'], tag + ': the wardrobe has the new figure, its two buttons in view and big enough for a finger', f)
+            check(f['prog'] and f['draws'] >= 1 and f['tris'] > 5000 and f['tris'] < 12000 and [x[0] for x in f['btn']] == ['turn', 'zoom', 'turn', 'pose2', 'bare2'] and inview and not f['overflowX'] and not f['lab'], tag + ': the wardrobe has the figure, its two buttons in view and big enough for a finger, and no line of numbers over it', f)
             for pose, name in (('stå', 'staa'), ('hvile', 'hvile'), ('grep', 'grep')):
-                await pg.evaluate("WARD.setFolk2(%s, 0)" % json.dumps(pose)); await pg.wait_for_timeout(400)
+                await pg.evaluate("WARD.setFig(%s, 0)" % json.dumps(pose)); await pg.wait_for_timeout(400)
                 px = await pg.evaluate("""(() => { const cv = document.querySelector('.wd-cv'), g = cv.getContext('webgl'), w = cv.width, h = cv.height, a = new Uint8Array(4 * w * h); g.readPixels(0, 0, w, h, g.RGBA, g.UNSIGNED_BYTE, a);
-                  let l = 0, r = 0, hash = 0, x0 = w, x1 = -1; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){ const i = (y * w + x) * 4; if (a[i + 3] > 0){ x0 = Math.min(x0, x); x1 = Math.max(x1, x); hash = (hash * 31 + a[i] + x * 7 + y * 13) >>> 0; if (x < w / 2) l++; else r++; } } return {l, r, w, x0, x1, of:w * h, hash, ms:WARD.folk2().ms}; })()""")
+                  let l = 0, r = 0, hash = 0, x0 = w, x1 = -1; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){ const i = (y * w + x) * 4; if (a[i + 3] > 0){ x0 = Math.min(x0, x); x1 = Math.max(x1, x); hash = (hash * 31 + a[i] + x * 7 + y * 13) >>> 0; if (x < w / 2) l++; else r++; } } return {l, r, w, x0, x1, of:w * h, hash, ms:WARD.fig().ms}; })()""")
                 res[(tag, pose)] = px
                 # only the new figure, in the middle (Jonas 16.11.2026: the old one out of the wardrobe): what is drawn is one narrow
                 # figure about the centre line, not two set apart
                 mid = (px['x0'] + px['x1']) / 2 / px['w']; span = (px['x1'] - px['x0']) / px['w']
-                check(px['l'] > 1000 and px['r'] > 1000 and abs(mid - 0.5) < 0.1 and span < 0.5, '%s, %s: only the new figure is drawn, in the middle' % (tag, pose), px)
+                check(px['l'] > 1000 and px['r'] > 1000 and abs(mid - 0.5) < 0.1 and span < 0.5, '%s, %s: one figure is drawn, in the middle' % (tag, pose), px)
                 await pg.screenshot(path=os.path.join(PICS, 'garderobe_%s_%s.png' % (tag, name)))
             hs = {res[(tag, q)]['hash'] for q in ('stå', 'hvile', 'grep')}
-            check(len(hs) == 3, tag + ': the three poses are three different pictures of the new figure', sorted(hs))
+            check(len(hs) == 3, tag + ': the three poses are three different pictures of the figure', sorted(hs))
             # without gloves, and the face; a woman in other clothes
-            await pg.evaluate("WARD.setFolk2('grep', 1)"); await pg.wait_for_timeout(400); await pg.screenshot(path=os.path.join(PICS, 'garderobe_%s_grep_uten_hansker.png' % tag))
-            g = await pg.evaluate("WARD.folk2()"); check(g['bare'] == 1 and g['tris'] != f['tris'], tag + ': without gloves the hands of the skin are drawn instead', g)
-            await pg.evaluate("(() => { WARD.setFolk2('stå', 0); document.querySelector('.wd-vb button[data-wd=zoom]').click(); })()"); await pg.wait_for_timeout(400); await pg.screenshot(path=os.path.join(PICS, 'garderobe_%s_ansikt.png' % tag))
+            await pg.evaluate("WARD.setFig('grep', 1)"); await pg.wait_for_timeout(400); await pg.screenshot(path=os.path.join(PICS, 'garderobe_%s_grep_uten_hansker.png' % tag))
+            g = await pg.evaluate("WARD.fig()"); check(g['bare'] == 1 and g['tris'] != f['tris'], tag + ': without gloves the hands of the skin are drawn instead', g)
+            await pg.evaluate("(() => { WARD.setFig('stå', 0); document.querySelector('.wd-vb button[data-wd=zoom]').click(); })()"); await pg.wait_for_timeout(400); await pg.screenshot(path=os.path.join(PICS, 'garderobe_%s_ansikt.png' % tag))
             await pg.evaluate("document.querySelector('.wd-vb button[data-wd=zoom]').click()")
             await pg.evaluate("WARD.setLook(%s)" % json.dumps(look_f)); await pg.wait_for_timeout(500)
-            h = await pg.evaluate("WARD.folk2()"); check(h['sex'] == 'f' and h['tris'] > 5000, tag + ': a woman\'s look gives the woman\'s body', h)
+            h = await pg.evaluate("WARD.fig()"); check(h['sex'] == 'f' and h['tris'] > 5000, tag + ': a woman\'s look gives the woman\'s body', h)
             await pg.screenshot(path=os.path.join(PICS, 'garderobe_%s_kvinne.png' % tag))
-            await pg.evaluate("WARD.setFolk2('grep', 0)"); await pg.wait_for_timeout(400); await pg.screenshot(path=os.path.join(PICS, 'garderobe_%s_kvinne_grep.png' % tag))
+            await pg.evaluate("WARD.setFig('grep', 0)"); await pg.wait_for_timeout(400); await pg.screenshot(path=os.path.join(PICS, 'garderobe_%s_kvinne_grep.png' % tag))
             # the pose button itself steps on
-            await pg.evaluate("WARD.setFolk2('stå', 0)"); await pg.click('.wd-vb button[data-wd=pose2]'); await pg.wait_for_timeout(200)
-            i = await pg.evaluate("WARD.folk2().pose"); check(i == 'hvile', tag + ': the pose button steps to the next pose', i)
+            await pg.evaluate("WARD.setFig('stå', 0)"); await pg.click('.wd-vb button[data-wd=pose2]'); await pg.wait_for_timeout(200)
+            i = await pg.evaluate("WARD.fig().pose"); check(i == 'hvile', tag + ': the pose button steps to the next pose', i)
             await pg.evaluate("WARD.close()")
-        print('the new figure\'s draw in the wardrobe here (SwiftShader, not a tablet), ms:', {('%s %s' % k): round(v['ms'], 1) for k, v in res.items() if isinstance(k[1], str) and 'ms' in v})
+        print('the figure\'s draw in the wardrobe here (SwiftShader, not a tablet), ms:', {('%s %s' % k): round(v['ms'], 1) for k, v in res.items() if isinstance(k[1], str) and 'ms' in v})
         # 6. the small palette in the wardrobe itself (#folk2pal=37: what a device with 128 vertex uniform vectors gets): more draw calls, the same picture
         pics = {}
         for pal in (0, 37):
             c2 = await br.new_context(viewport={'width': 1280, 'height': 800}); pg2 = await c2.new_page(); pg2.on('pageerror', lambda e: errs.append(str(e)))          # (a context of its own: a new game, so the start screen)
-            await boot(pg2, GAME + ',folk2' + (',folk2pal=%d' % pal if pal else '')); await pg2.wait_for_function("glbHas('folk2') && glbHas('worker')", timeout=120000)
-            await pg2.evaluate("(() => { S.look = lookDefault(); WARD.open(); })()"); await pg2.wait_for_timeout(600); await pg2.evaluate("WARD.setFolk2('grep', 0)"); await pg2.wait_for_timeout(500)
-            pics[pal] = await pg2.evaluate("""(() => { const cv = document.querySelector('.wd-cv'), g = cv.getContext('webgl'), w = cv.width, h = cv.height, a = new Uint8Array(4 * w * h); g.readPixels(0, 0, w, h, g.RGBA, g.UNSIGNED_BYTE, a); return {q:WARD.folk2(), px:Array.from(a.filter((v, i) => i % 97 === 0))}; })()""")
+            await boot(pg2, GAME + (',folk2pal=%d' % pal if pal else '')); await pg2.wait_for_function("glbHas('worker')", timeout=120000)
+            await pg2.evaluate("(() => { S.look = lookDefault(); WARD.open(); })()"); await pg2.wait_for_timeout(600); await pg2.evaluate("WARD.setFig('grep', 0)"); await pg2.wait_for_timeout(500)
+            pics[pal] = await pg2.evaluate("""(() => { const cv = document.querySelector('.wd-cv'), g = cv.getContext('webgl'), w = cv.width, h = cv.height, a = new Uint8Array(4 * w * h); g.readPixels(0, 0, w, h, g.RGBA, g.UNSIGNED_BYTE, a); return {q:WARD.fig(), px:Array.from(a.filter((v, i) => i % 97 === 0))}; })()""")
             await c2.close()
         diff = sum(1 for x, y in zip(pics[0]['px'], pics[37]['px']) if abs(x - y) > 2)
         check(pics[0]['q']['draws'] == 1 and pics[37]['q']['draws'] > 1 and pics[37]['q']['pal'] == 37 and diff <= len(pics[0]['px']) * 0.001, 'a palette of 37 bones draws the figure in more calls and the same picture', {'draws': [pics[0]['q']['draws'], pics[37]['q']['draws']], 'differ': diff, 'of': len(pics[0]['px'])})
-        # 7. without #folk2 nothing of it is there: the wardrobe as before
-        c3 = await br.new_context(viewport={'width': 1280, 'height': 800}); pg3 = await c3.new_page(); pg3.on('pageerror', lambda e: errs.append(str(e))); await boot(pg3); await pg3.wait_for_function("glbHas('worker')", timeout=120000)
-        await pg3.evaluate("(() => { S.look = lookDefault(); WARD.open(); })()"); await pg3.wait_for_timeout(600)
-        z = await pg3.evaluate("({flag:FOLK2, q:WARD.folk2(), btn:[...document.querySelectorAll('.wd-vb button')].map(b => b.dataset.wd), lab:!!document.querySelector('.wd-n2')})")
-        check(z['flag'] is False and z['q'] is None and z['btn'] == ['turn', 'zoom', 'turn'] and not z['lab'], 'without #folk2 the wardrobe is as before: one figure, three buttons', z)
-        await pg3.screenshot(path=os.path.join(PICS, 'garderobe_liggende_uten_merket.png'))
+        # 7. a device that does not link the program (#folk2bad): the same figure bent on the processor, the same picture but for the light's rounding
+        c3 = await br.new_context(viewport={'width': 1280, 'height': 800}); pg3 = await c3.new_page(); pg3.on('pageerror', lambda e: errs.append(str(e))); await boot(pg3, GAME + ',folk2bad'); await pg3.wait_for_function("glbHas('worker')", timeout=120000)
+        await pg3.evaluate("(() => { S.look = lookDefault(); WARD.open(); })()"); await pg3.wait_for_timeout(600); await pg3.evaluate("WARD.setFig('grep', 0)"); await pg3.wait_for_timeout(500)
+        z = await pg3.evaluate("""(() => { const cv = document.querySelector('.wd-cv'), g = cv.getContext('webgl'), w = cv.width, h = cv.height, a = new Uint8Array(4 * w * h); g.readPixels(0, 0, w, h, g.RGBA, g.UNSIGNED_BYTE, a); return {q:WARD.fig(), px:Array.from(a.filter((v, i) => i % 97 === 0))}; })()""")
+        diff = sum(1 for x, y in zip(pics[0]['px'], z['px']) if abs(x - y) > 4)
+        check(not z['q']['prog'] and z['q']['draws'] == 0 and z['q']['bent'] == pics[0]['q']['tris'] and sum(1 for v in z['px'] if v) > 1000 and diff <= len(z['px']) * 0.002, 'without the program the wardrobe shows the same figure, bent on the processor', {'fig': z['q'], 'differ': diff, 'of': len(z['px'])})
+        await pg3.screenshot(path=os.path.join(PICS, 'garderobe_liggende_prosessor.png'))
         print('page errors:', errs)
         await br.close()
 

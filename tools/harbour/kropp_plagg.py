@@ -1,6 +1,6 @@
 """The garments on the new body (FB5, steg 122): the jackets with their trouser tops, the sleeves and the trouser legs, the boots
-and shoes and the life vests, built as structured meshes round the body of kropp.py. Nothing is taken from arbeider.py, garderobe.py
-or hender.py (Jonas 13.11.2026). The hair, the beards and the hats are kropp_hode.py's; the gloves are made of the body's own hands
+and shoes and the life vests, built as structured meshes round the body of kropp.py. Nothing is taken from the old figures
+(Jonas 13.11.2026). The hair, the beards and the hats are kropp_hode.py's; the gloves are made of the body's own hands
 in kropp_bygg.py. Used by kropp_bygg.py.
 
 Every builder takes a Ctx (a body) and returns a Mesh."""

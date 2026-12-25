@@ -1,4 +1,4 @@
-"""Looks and the wardrobe (Jonas 10.10.2026): every part a look names is in the worker GLB (the hair under a hat, the beards, the hats, the
+"""Looks and the wardrobe (Jonas 10.10.2026): every part a look names is in the people's GLB (the hair under a hat, the beards, the hats, the
 jackets for both bodies, the shoes); a crew member's look is kept on him, made from his id, and the crew of a fleet differ; the player's
 look is S.look and survives a save and a load; the wardrobe opens from the phone in portrait and landscape, with the figure in view (a
 screenshot of each in tests/out), the choices change the look and «Avbryt» throws the changes away, «Ferdig» keeps them. Prints OK or
@@ -22,7 +22,7 @@ async def main():
         pg.on('pageerror', lambda e: errs.append(str(e)))
         await boot(pg); await pg.wait_for_timeout(500)
         # 1. every part a look can name is in the GLB
-        a = await pg.evaluate("""(() => { const miss = [], names = new Set(['head', 'uarm', 'farm', 'thigh', 'shin', 'hand', 'boot']);
+        a = await pg.evaluate("""(() => { const miss = [], names = new Set(['body', 'bodyF', 'uarm', 'farm', 'thigh', 'shin', 'glove', 'boot']);
           for (const h of LOOK_HAIR) for (const hat of [false, true]){ if (h[0] === 'none') continue; names.add(h[0] === 'ring' ? 'hair_ring' : 'hair_' + h[0] + (hat ? '_h' : '')); }
           for (const b of LOOK_BEARD) if (b[0] !== 'none') names.add('b_' + b[0]);
           for (const h of LOOK_HAT) if (h[3]) names.add(h[3]);
@@ -34,17 +34,17 @@ async def main():
         # 2. a look makes a figure: all combinations of body, hat and hairstyle build, with the names right
         b = await pg.evaluate("""(() => { let n = 0, bad = []; for (const sx of ['m', 'f']) for (const h of LOOK_HAT) for (const hs of LOOK_HAIR) for (const tp of LOOK_TOP){
             const l = Object.assign(lookDefault(), {b:sx, ht:h[0], hs:hs[0], tp:tp[0], bd:sx === 'm' ? 'full' : 'none'}), K = lookKit(l); n++;
-            const B = VB(); figureVB(B, 0, 0, 0, false, null, l); if (!(B.p.length > 3000)) bad.push([sx, h[0], hs[0], tp[0], B.p.length]);
+            const M = figMesh(l, {}); if (!M || M.miss.length || !(M.cnt > 12000)) bad.push([sx, h[0], hs[0], tp[0], M && M.miss, M && M.cnt]);
             if (h[0] === 'bucket' && ['bun', 'pony', 'braid'].includes(hs[0]) && K.hairP !== 'hair_mid_h') bad.push(['bucket rule', hs[0], K.hairP]);
             if (h[0] !== 'none' && hs[0] !== 'none' && hs[0] !== 'ring' && !String(K.hairP).endsWith('_h')) bad.push(['no _h under a hat', h[0], hs[0], K.hairP]); }
           return {n, bad:bad.slice(0, 5)}; })()""")
         check(b['n'] == 2 * 8 * 10 * 5 and not b['bad'], 'every combination of body, hat, hairstyle and jacket builds a figure; the hair is the hat version under a hat', b)
         # 3. paint: the skin, hair, hat and shoes take the look's colours; the old kits still work
         c = await pg.evaluate("""(() => { const l = Object.assign(lookDefault(), {s:5, hc:7, ht:'beanie', hk:4, sc:15, tk:2, lg:9, hs:'long'}), K = lookKit(l);
-          const col = (n, z) => { const o = glbPart('worker', n), q = wkPart(n, l); for (let i = 0; i < o.zone.length; i++) if (o.zone[i] === z && o.ao[i] > 0.3) return [q.c[i * 4] / o.ao[i], q.c[i * 4 + 1] / o.ao[i], q.c[i * 4 + 2] / o.ao[i]]; return null; };
+          const col = (n, z) => { const o = glbPart('worker', n), q = figPart(n, l, 'm'); for (let i = 0; i < o.zone.length; i++) if (o.zone[i] === z && o.ao[i] > 0.3) return [q.c[i * 4] / o.ao[i], q.c[i * 4 + 1] / o.ao[i], q.c[i * 4 + 2] / o.ao[i]]; return null; };
           const eq = (a, b) => a && b && Math.abs(a[0] - b[0]) < 0.02 && Math.abs(a[1] - b[1]) < 0.02 && Math.abs(a[2] - b[2]) < 0.02;
-          const old = ['hw', 'skipper', 'crew'].map(k => { const B = VB(); figureVB(B, 0, 0, 0, false, null, k); return B.p.length; });
-          return {skin:eq(col('head', 4), LOOK_SKIN[5]), hair:eq(col(K.hairP, 5), LOOK_HAIR_C[7]), hat:eq(col('beanie', 6), LOOK_COL[4]), shoe:eq(col('boot', 7), LOOK_COL[15]), top:eq(col('torso', 1), LOOK_COL[2]), legs:eq(col('thigh', 3), LOOK_COL[9]), old}; })()""")
+          const old = ['hw', 'skipper', 'crew'].map(k => { const B = VB(); figBake(B, 0, 0, 0, false, null, k); return B.p.length; });
+          return {skin:eq(col('body', 4), LOOK_SKIN[5]), hair:eq(col(K.hairP, 5), LOOK_HAIR_C[7]), hat:eq(col('beanie', 6), LOOK_COL[4]), shoe:eq(col('boot', 7), LOOK_COL[15]), top:eq(col('sweater', 1), LOOK_COL[2]), legs:eq(col('thigh', 3), LOOK_COL[9]), old}; })()""")
         check(c['skin'] and c['hair'] and c['hat'] and c['shoe'] and c['top'] and c['legs'] and all(x > 3000 for x in c['old']), 'the zones take the look: skin, hair, hat, shoes, jacket, trousers; the old kits still build', c)
         # 4. the crew: a look made from the id, kept, the same after a save; no two in a fleet alike
         d = await pg.evaluate("""(() => { S.crew = []; for (let i = 0; i < 8; i++) S.crew.push(Object.assign(genCrew(), {bi:false, off:false}));

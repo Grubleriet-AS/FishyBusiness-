@@ -12,7 +12,7 @@ This file is the body itself, without Blender (numpy, scipy and scikit-image onl
   - the pose: linear blend skinning in numpy (skin()), and the poses the check uses (POSES).
 kropp_bygg.py builds the meshes, the garments, the forms and the GLB in Blender from this.
 
-Frame (Blender's, as arbeider.py): x to the person's right, y forward, z up, metres, the ground at z = 0.
+Frame (Blender's): x to the person's right, y forward, z up, metres, the ground at z = 0.
 """
 import math, hashlib, json, os
 import numpy as np
@@ -240,7 +240,7 @@ def prims(sex='m', f=None):
     P.append(E(sh + d * 0.150 + np.array([0, -0.018, 0]), (0.033 * al, 0.032 * al * (1 + 0.4 * m), 0.095), R1))   # the triceps
     P.append(Cn(el, wr, 0.039 * al, 0.0265 * (1 + 0.5 * (al - 1))))
     P.append(E(el + d2 * 0.075 + np.array([0.004, 0.004, 0]), (0.040 * al * (1 + 0.12 * m), 0.037 * al * (1 + 0.12 * m), 0.085), R2))        # the forearm's belly
-    # the hand: a mitten (the palm, the fingers together, the thumb forward); the gloves and the bare hand in grips come from hender.py
+    # the hand: a mitten (the palm, the fingers together, the thumb forward); kropp_bygg.py makes the gloves and the bare hand from the body's own
     Rh = _rot_to(d2, 0.0); hx = Rh[:, 0]; hy = Rh[:, 1]         # hx: the level one across the arm (forward-ish), hy: toward the body
     P.append(E(wr + d2 * 0.048, (0.040, 0.016, 0.050), Rh, k=0.008))
     P.append(E(wr + d2 * 0.125, (0.036, 0.0125, 0.052), Rh, k=0.008))
@@ -260,7 +260,7 @@ def prims(sex='m', f=None):
     P.append(E((fx, an[1] - 0.036, 0.040), (0.034, 0.042, 0.040), k=0.01))                                                       # the heel
     P.append(Cn((fx, an[1], 0.062), (fx + 0.006, an[1] + 0.120, 0.032), 0.041, 0.030, k=0.01, flat=1.0))                         # the instep
     P.append(E((fx + 0.010, an[1] + 0.165, 0.022), (0.049, 0.058, 0.021), k=0.01))                                               # the ball and the toes
-    # ---- the head (the skull keeps the old head's size, so the hair, the hats and the beards of garderobe.py fit it) ----
+    # ---- the head (the skull keeps the old head's size, so the hair, the hats and the beards fit it) ----
     H = A('head'); hz = H[2] - 1.585; hy0 = H[1] + HEADY[sex] + 0.012        # (the 1.78 m head's heights and depths, moved to this neck)
     hp_ = lambda x, y, z: (x, y + hy0, z + hz)
     K = 0.009

@@ -1,5 +1,7 @@
 # Byggingen av pilotbåten: slik ble kystnotbåten på 38,55 m laget (30.10.2026)
 
+> **Modellen er bygget på nytt 24.12.2026** (`havflaaten-grunnlag.md`). Det som står her om formen og delene, er forrige utgave; kildene, valgene og arbeidsmåten gjelder fortsatt.
+
 Dette dokumentet beskriver hele byggingen av pilotbåten `ringnot38` (`tools/boats/ringnot38.py`), fra første bilde til båten
 lå i spillet, slik at neste båt kan bygges på samme måte og med de samme kontrollene. Det er skrevet for den som skal bygge en
 ny Blender-modell av et fiskefartøy, og for den som skal lage dokumentet for den båten. Målene og avgjørelsene for akkurat

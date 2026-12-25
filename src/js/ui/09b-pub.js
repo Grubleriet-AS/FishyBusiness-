@@ -38,7 +38,7 @@ const PUB3 = (() => {
     'void main(){vec2 q=mod(gl_FragCoord.xy,64.0);float n=fract(52.9829189*fract(dot(q,vec2(0.06711056,0.00583715))))-0.5;gl_FragColor=vec4(vC+n/255.0,uA);}';
   const VT = 'attribute vec3 aP;attribute vec2 aU;uniform mat4 uVP;varying vec2 vU;void main(){vU=aU;gl_Position=uVP*vec4(aP,1.0);}';
   const FT = 'precision mediump float;varying vec2 vU;uniform sampler2D uTex;uniform float uK;void main(){vec4 c=texture2D(uTex,vU);gl_FragColor=vec4(c.rgb*uK,c.a);}';
-  // the other players (Puben 2 P2): the game's figure (vessel3d.js figureVB on the player's look), its colours lit by the lamps' warm
+  // the people standing still (FOLK below, 'still': posed once on the processor), their colours lit by the lamps' warm
   // light from above and in front and the fire's flicker; the room's fragment shader (FS) draws them, so the dither is the same
   const VF = 'attribute vec3 aP;attribute vec4 aC;attribute vec3 aN;uniform mat4 uVP;uniform float uK;varying vec3 vC;' +
     'void main(){float l=0.46+0.5*max(dot(normalize(aN),vec3(-0.27,0.82,0.5)),0.0);vC=aC.rgb*l*vec3(1.0,0.85,0.68)*uK;gl_Position=uVP*vec4(aP,1.0);}';
@@ -510,11 +510,11 @@ const PUB3 = (() => {
   const PL_MAX = 8;
   function playersCap(){
     if (!PL.cap){ let q = null; try { q = typeof G3 !== 'undefined' && G3.quality ? G3.quality() : null; } catch (e){ q = null; } PL.cap = q && q.lvl === 0 ? 3 : q && q.lvl === 1 ? 5 : PL_MAX; }
-    // (Puben 2 P1: the first step down on a slow device is today's figure for everyone in the room, then fewer players; «#pubfolk=» holds the figure)
+    // (Puben 2 P1: the first step down on a slow device is everyone in the room sitting still, then fewer players; «#pubfolk=» holds either)
     // (counted over half a second or more, not 20 frames: a device under 20 frames a second never stepped down before, 03.12.2026)
     if (PFT.n && PFT.sum >= 0.5) FK.fps = PFT.n / PFT.sum;
     if (FK.figs.size && PFT.n && PFT.sum >= 0.5){ PL.slow = PFT.sum / PFT.n > 1 / FOLK.SLOW[0] ? PL.slow + 1 : 0;
-      if (PL.slow >= FOLK.SLOW[1]){ PL.slow = 0; if (FK.mode === 'f2' && !fkPin()) FK.down = 1; else if (PL.ids.length && PL.cap > 2) PL.cap = Math.max(2, PL.cap - 2); } }
+      if (PL.slow >= FOLK.SLOW[1]){ PL.slow = 0; if (FK.mode === 'live' && !fkPin()) FK.down = 1; else if (PL.ids.length && PL.cap > 2) PL.cap = Math.max(2, PL.cap - 2); } }
     PFT.sum = 0; PFT.n = 0;
     return PL.cap;
   }
@@ -541,12 +541,12 @@ const PUB3 = (() => {
   // ---------- the people in the room (Puben 2 P1, steg 193; Jonas 02.12.2026: «Folkene der inne må ha samme nye modellene som i #folk2») ----------
   // The bartender, the two regulars, the three at the crew's table and the two at cards are where pub.py put them (its anchors 'folk';
   // since 03.12.2026 the room is baked without them, with the soft dark patch each casts), and the other players on the free seats (P2).
-  // Each is a Folk 2 figure (folk2.b64) with its own look, skinned in this canvas as the wardrobe does it (figpose.js figGL), and posed
+  // Each is the people's figure (vessel3d.js figMesh) with its own look, skinned in this canvas as the wardrobe does it (figpose.js figGL), and posed
   // every frame from where its hips, feet and hands are (figpose.js figFromJoints: two-link IK, rule 1 and 3 of «Arkitekturen for
   // bevegelsen», docs/planer/folk-2.md). The hands stay where they rest on the bar or the table and the feet where they stand (rule 5);
   // over them the chest breathes, the bartender shifts his weight, and the head turns on a spring solved in closed form (rule 9), now
-  // and then to the player. Without Folk 2 (the file not in yet, «#folk1», a local build without «#folk2»), or on a device that cannot
-  // carry it, today's figure (vessel3d.js figureVB) sits in the same place, built once; «#pubfolk=f2» or «=vb» holds either.
+  // and then to the player. A device that cannot carry that (no program with the bones, the 3D view's lowest level, or slow frames here) gets the
+  // same people sitting still: posed once on the processor (figpose.js figSkin) and drawn as the room is; «#pubfolk=live» or «=still» holds either.
   // The setup (rule 6: every number here, none inside the reckoning), in metres and degrees in the figure's frame (x right, y up, z back):
   const FOLK = {
     S:0.95,                                     // the figures' size: the people's on board (vessel3d.js WK_S, read when the pub's canvas starts: that script comes after this one), as P2's players were
@@ -570,16 +570,15 @@ const PUB3 = (() => {
     LOOKS:{bartender:['m', 46, 'sweater', 0], regular1:['m', 63], regular2:['m', 56], crew0:['m', 24], crew1:['f', 31], crew2:['m', 38], cards0:['m', 69], cards1:['m', 58], cards2:['m', 47]}
   };
   const FK = {mode:'', prog:null, pal:0, maxV:0, figs:new Map(), grip:{}, down:0, ms:0, fps:0, tris:0, draws:0};
-  const fkPin = () => { const m = /pubfolk=(f2|vb)/.exec(location.hash || ''); return m ? m[1] : null; };
-  const fkF2ok = () => typeof FOLK2 !== 'undefined' && FOLK2 && typeof glbHas === 'function' && glbHas('folk2') && typeof figMesh === 'function' && !!FK.prog;
-  // which figure the room takes: Folk 2 where it can, today's on a device stepped down (the 3D view's lowest level, or slow frames here)
+  const fkPin = () => { const m = /pubfolk=(live|still)/.exec(location.hash || ''); return m ? m[1] : null; };
+  // how the room's people are drawn: moving where the device can, still on one stepped down (the 3D view's lowest level, or slow frames here)
   function fkWant(){
-    const pin = fkPin(); if (pin) return pin === 'f2' && fkF2ok() ? 'f2' : 'vb';
-    if (FK.down || !fkF2ok()) return 'vb';
+    const pin = fkPin(); if (pin) return pin === 'live' && FK.prog ? 'live' : 'still';
+    if (FK.down || !FK.prog) return 'still';
     let q = null; try { q = typeof G3 !== 'undefined' && G3.quality ? G3.quality() : null; } catch (e){ q = null; }
-    return q && q.lvl === 0 ? 'vb' : 'f2';
+    return q && q.lvl === 0 ? 'still' : 'live';
   }
-  // the new figure's vertex shader: bent by its bones, turned to its heading and moved to its place (uO: x, y, z, size; uH: cos, sin),
+  // the figure's vertex shader: bent by its bones, turned to its heading and moved to its place (uO: x, y, z, size; uH: cos, sin),
   // lit by the two lamps of the bake nearest it and the fire (uL: x, y, z, brightness), as the room's colours are. The pixels are the
   // room's (FS: its dither, under 53 at every step for a 16-bit mediump)
   const f3 = a => a.map(v => v.toFixed(3)).join(',');
@@ -598,7 +597,7 @@ const PUB3 = (() => {
       FK.maxV = gl.getParameter(gl.MAX_VERTEX_UNIFORM_VECTORS) || 128; const m = /folk2pal=(\d+)/.exec(location.hash || '');
       FK.pal = m ? Math.max(12, Math.min(FIG_BONES, +m[1])) : figPalette(FK.maxV, 16);   // (uVP, uO, uH, uL and uK take 10 vectors; 16 kept, as the wardrobe: 37 bones on WebGL 1)
       FK.prog = prog(VS2(FK.pal), FS, ['aP', 'aC', 'aN', 'aJ', 'aW']);
-    } catch (e){ FK.prog = null; console.error('pub folk2', e); }   // (without it today's figures)
+    } catch (e){ FK.prog = null; console.error('pub folk', e); }   // (without it they sit still)
   }
   // a damped spring towards x1 over dt, solved in closed form (rule 9: stable at one frame a second and true to time): s = {x, v}
   function spring(s, x1, dt, hz, z){
@@ -650,29 +649,26 @@ const PUB3 = (() => {
   }
   function fkFree(f){ if (f.gpu && gl){ for (const b of f.gpu.bufs) gl.deleteBuffer(b); } f.gpu = null; }
   const fkUp = a => { const o = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, o); gl.bufferData(gl.ARRAY_BUFFER, a, gl.STATIC_DRAW); return o; };
-  // the figure's buffers for the room's mode: Folk 2's draw calls (figDraws) with its skeleton, or today's figure built once in place
+  // the figure's buffers for the room's mode: moving, its draw calls (figDraws) with its skeleton; still, bent once in its place
   function fkBuild(f){
-    if (FK.mode === 'f2'){
-      // (bare hands indoors: no work gloves at the bar)
-      const M = figMesh(f.look, {bare:true}); if (!M || !M.cnt) return null; const sk = figSkelOf(M.sex); if (!sk) return null;
-      // (the fingers in the file's grip 'flat': a hand lying on the bar or the table; 'relax' curled them 5 cm down into it)
-      if (!FK.grip[M.sex]) FK.grip[M.sex] = figGrip(glbLoad('folk2').ex, M.sex, 'flat', {});
+    if (!glbHas('worker')) return null;
+    // (bare hands indoors: no work gloves at the bar)
+    const M = figMesh(f.look, {bare:true}); if (!M || !M.cnt) return null; const sk = figSkelOf(M.sex); if (!sk) return null;
+    // (the fingers in the file's grip 'flat': a hand lying on the bar or the table; 'relax' curled them 5 cm down into it)
+    if (!FK.grip[M.sex]) FK.grip[M.sex] = figGrip(glbLoad('worker').ex, M.sex, 'flat', {});
+    const g = fkRest(f, M, sk), G = {live:FK.mode === 'live', sk, LN:g.LN, grip:g.grip, flat:g.flat, below:g.below, tris:M.cnt / 3};
+    if (G.live){
       const draws = figDraws(M, FK.pal).map(D => ({pb:fkUp(D.p), nb:fkUp(D.n), cb:fkUp(D.c), jb:fkUp(D.j), wb:fkUp(D.w), cnt:D.cnt, bones:D.bones}));
-      const g = fkRest(f, M, sk);
-      return {f2:true, sk, LN:g.LN, grip:g.grip, flat:g.flat, below:g.below, draws, bufs:[].concat(...draws.map(d => [d.pb, d.nb, d.cb, d.jb, d.wb])), tris:M.cnt / 3};
+      return Object.assign(G, {draws, bufs:[].concat(...draws.map(d => [d.pb, d.nb, d.cb, d.jb, d.wb]))});
     }
-    if (typeof VB !== 'function' || typeof figureVB !== 'function' || (typeof glbHas === 'function' && !glbHas('worker'))) return null;
-    // (today's figure: seated with its hips 0.46 over its feet, so lifted to put them at the seat's; the hands where Folk 2's rest)
-    const y0 = f.sit ? f.seat + FOLK.HIP - 0.46 : 0, B = VB(); figureVB(B, 0, 0, 0, f.sit, f.hands.map(h => [h[0], h[1] - y0, h[2]]), f.look);
-    const n = B.p.length / 3, p = new Float32Array(n * 3), nn = new Float32Array(n * 3), c = f.c, s = f.s;
+    f.gpu = G; const Q = figSkin(M.p, M.n, M.j, M.w, fkPose(f, 0, 0)), n = M.cnt, p = Q.p, nn = Q.n, c = f.c, s = f.s, S = FOLK.S;
     // (the figure faces -z; turned by h about the up axis, so pub.py's heading h faces the same way: x' = x c + z s, z' = -x s + z c)
     for (let i = 0; i < n; i++){
-      const x = B.p[i * 3], y = B.p[i * 3 + 1], z = B.p[i * 3 + 2], a = B.n[i * 3], b = B.n[i * 3 + 1], d = B.n[i * 3 + 2];
-      p[i * 3] = f.p[0] + x * c + z * s; p[i * 3 + 1] = y0 + y; p[i * 3 + 2] = f.p[2] - x * s + z * c;
-      nn[i * 3] = a * c + d * s; nn[i * 3 + 1] = b; nn[i * 3 + 2] = -a * s + d * c;
+      const x = p[i * 3] * S, z = p[i * 3 + 2] * S, a = nn[i * 3], d = nn[i * 3 + 2];
+      p[i * 3] = f.p[0] + x * c + z * s; p[i * 3 + 1] = f.p[1] + p[i * 3 + 1] * S; p[i * 3 + 2] = f.p[2] - x * s + z * c;
+      nn[i * 3] = a * c + d * s; nn[i * 3 + 2] = -a * s + d * c;
     }
-    const bufs = [fkUp(p), fkUp(new Float32Array(B.c)), fkUp(nn)];
-    return {f2:false, n, bufs, tris:n / 3};
+    return Object.assign(G, {n, bufs:[fkUp(p), fkUp(M.c), fkUp(nn)]});
   }
   // the hands' turn lying flat on a surface, for each side: from the hand's rest frame in the skeleton (the fingers from the wrist to
   // the middle knuckle, across from the little finger's knuckle to the index's) to the palm down with the fingers forward and a little in.
@@ -691,7 +687,7 @@ const PUB3 = (() => {
   // flat (fkFlat) with its fingers in the file's grip 'flat', the thumb laid into the palm's plane (it hung 8 cm under the wrist and went
   // into the bar), and how far the hand's lowest corner is under the wrist then, so the wrist is put that far over the surface.
   function fkRest(f, M, sk){
-    const ix = sk.ix, ex = glbLoad('folk2').ex, g = {sk, LN:figLens(sk), grip:Object.assign({}, FK.grip[M.sex]), flat:fkFlat(sk), below:{R:0, L:0}}, B = ex.bones;
+    const ix = sk.ix, ex = glbLoad('worker').ex, g = {sk, LN:figLens(sk), grip:Object.assign({}, FK.grip[M.sex]), flat:fkFlat(sk), below:{R:0, L:0}}, B = ex.bones;
     const hv = {R:[], L:[]};
     for (let i = 0; i < M.cnt; i++){ let bw = -1, bb = 0; for (let k = 0; k < 4; k++) if (M.w[i * 4 + k] > bw){ bw = M.w[i * 4 + k]; bb = M.j[i * 4 + k]; }
       const nm = B[bb]; if (/^(hand|thumb|index|middle|ring|little)_/.test(nm)) hv[nm.slice(-1)].push(i); }
@@ -739,11 +735,11 @@ const PUB3 = (() => {
   function fkDraw(t, dt){
     if (!FK.figs.size || !FK.mode) return;
     const t0 = performance.now(); let tris = 0, draws = 0, built = 0;
-    if (FK.mode === 'f2'){
+    if (FK.mode === 'live'){
       const p = FK.prog, u = p.u; gl.useProgram(p.p); gl.uniformMatrix4fv(u.uVP, false, VP); gl.uniform1f(u.uK, 1); gl.uniform1f(u.uA, 1);
       gl.enableVertexAttribArray(3); gl.enableVertexAttribArray(4);
       for (const f of FK.figs.values()){
-        if (!f.gpu && built < FOLK.BUILD){ f.gpu = fkBuild(f); built++; } if (!f.gpu || !f.gpu.f2) continue;
+        if (!f.gpu && built < FOLK.BUILD){ f.gpu = fkBuild(f); built++; } if (!f.gpu || !f.gpu.live) continue;
         const M = fkPose(f, t, dt); f.uL[11] = f.fireW * flick;
         gl.uniform4f(u.uO, f.p[0], f.p[1], f.p[2], FOLK.S); gl.uniform2f(u.uH, f.c, f.s); gl.uniform4fv(u['uL[0]'], f.uL);
         for (const d of f.gpu.draws){
@@ -759,7 +755,7 @@ const PUB3 = (() => {
     } else if (P.pf){
       const p = P.pf; gl.useProgram(p.p); gl.uniformMatrix4fv(p.u.uVP, false, VP); gl.uniform1f(p.u.uK, 0.86 + 0.08 * flick); gl.uniform1f(p.u.uA, 1);
       for (const f of FK.figs.values()){
-        if (!f.gpu && built < FOLK.BUILD){ f.gpu = fkBuild(f); built++; } if (!f.gpu || f.gpu.f2) continue;
+        if (!f.gpu && built < FOLK.BUILD){ f.gpu = fkBuild(f); built++; } if (!f.gpu || f.gpu.live) continue;
         gl.bindBuffer(gl.ARRAY_BUFFER, f.gpu.bufs[0]); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
         gl.bindBuffer(gl.ARRAY_BUFFER, f.gpu.bufs[1]); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 0, 0);
         gl.bindBuffer(gl.ARRAY_BUFFER, f.gpu.bufs[2]); gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 0, 0);
@@ -1071,6 +1067,6 @@ const PUB3 = (() => {
   return {open, close, isOpen:() => on, sit, get seatEye(){ return seatEye; }, get cardsDrawn(){ return CD.n; }, get panel(){ return panelKey; }, refresh(){ if (on && panelKey && PANELS[panelKey]) PANELS[panelKey](); }, openSpot, spin, get wheelA(){ return WH.a; }, get busy(){ return WH.busy; }, look(y, p){ cam.yaw = y; cam.pitch = p; }, clock(t){ clk = t; },
     get anchors(){ return P ? P.A : null; }, get walls(){ const o = {}; for (const k in WALL) o[k] = {n:WALL[k].n || 0, drawn:!!WALL[k].drawn, sig:WALL[k].sig}; return o; }, kjentFind, get playerCap(){ return PL.cap; }, chatRefresh, get players(){ return PL.ids.map(id => { const f = FK.figs.get('p:' + id); return {id, seat:PL.seat.get(id), mesh:!!(f && f.gpu), head:f && f.gpu ? f.head : null, tris:f && f.gpu ? f.gpu.tris : 0, label:(PL.lab.get(id) || {}).textContent || ''}; }); },
     get folk(){ return {mode:FK.mode, pal:FK.pal, maxV:FK.maxV, prog:!!FK.prog, down:FK.down, n:FK.figs.size, built:[...FK.figs.values()].filter(f => f.gpu).length, tris:FK.tris, draws:FK.draws, ms:+FK.ms.toFixed(2), fps:+FK.fps.toFixed(1),
-      list:[...FK.figs.values()].map(f => ({id:f.id, kind:f.kind, sit:f.sit, p:f.p, h:f.h, head:f.head, hands:f.hands, look:f.look && lookKey(f.look), built:!!f.gpu, f2:!!(f.gpu && f.gpu.f2), tris:f.gpu ? f.gpu.tris : 0}))}; },
-    folkPose:(id, t, dt) => { const f = [...FK.figs.values()].find(q => q.id === id); if (!f || !f.gpu || !f.gpu.f2) return null; const M = fkPose(f, t == null ? performance.now() / 1000 : t, dt || 0); return {M:Array.from(M), J:Array.from(f.J), sex:f.look.b, look:lookKey(f.look), p:f.p, c:f.c, s:f.s, S:FOLK.S}; }, seats:SEATS, get cam(){ return cam; }, project:c => VP ? project(c) : null};
+      list:[...FK.figs.values()].map(f => ({id:f.id, kind:f.kind, sit:f.sit, p:f.p, h:f.h, head:f.head, hands:f.hands, look:f.look && lookKey(f.look), built:!!f.gpu, live:!!(f.gpu && f.gpu.live), tris:f.gpu ? f.gpu.tris : 0}))}; },
+    folkPose:(id, t, dt) => { const f = [...FK.figs.values()].find(q => q.id === id); if (!f || !f.gpu || !f.gpu.live) return null; const M = fkPose(f, t == null ? performance.now() / 1000 : t, dt || 0); return {M:Array.from(M), J:Array.from(f.J), sex:f.look.b, look:lookKey(f.look), p:f.p, c:f.c, s:f.s, S:FOLK.S}; }, seats:SEATS, get cam(){ return cam; }, project:c => VP ? project(c) : null};
 })();

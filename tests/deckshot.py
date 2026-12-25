@@ -3,7 +3,7 @@ drawCrane; the user's wish 19.10.2026): every coastal boat with her places (the 
 rules ask for (V.lsa), the radar that is bought turning at sea, the catch in the tubs on the open boats, the nets in their tub and the
 line in its tubs when she is rigged for them, and at the quay the crates on deck and the crane unfolding to work the freight.
 Pictures deck_*.png in tests/out (landscape, and portrait for two). Prints OK or FEIL."""
-from _env import boot, OUT
+from _env import boot, OUT, HAV, models
 import asyncio, os
 from playwright.async_api import async_playwright
 
@@ -45,7 +45,7 @@ async def main():
         br = await p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
         pg = await br.new_page(viewport={'width': 960, 'height': 640}); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
-        await boot(pg)
+        await boot(pg); await models(pg, *HAV)
         await pg.wait_for_function("G3.isActive()", timeout=90000); await pg.wait_for_timeout(3000)
         parts = await pg.evaluate("""(() => { const P = G3._debug.kitPart, need = {fish:['kar300', 'kar460', 'kar1000', 'vann', 'is', 'hott', 'kniv', 'bord', 'benk'],
           rig:['stamp', 'line_r', 'line_g', 'kroker', 'garn', 'garn_kant', 'kasse', 'pall', 'kasse_s'], crane:['base', 'col', 'b1', 'b2', 'ext1', 'ext2', 'hook', 'cyl1b', 'cyl1r', 'cyl2b', 'cyl2r', 'rest', 'link1', 'link2'],
@@ -57,6 +57,7 @@ async def main():
         # under SwiftShader, and the run timed out before the crane, Ø2 05.11.2026). The checks that need every boat say so and are skipped
         if os.environ.get('KYST_DECK'): boats = [t for t in boats if t in os.environ['KYST_DECK'].split(',')]
         print('båter:', len(boats), boats, flush=True)
+        if boats: await models(pg, *boats)   # (the newer boats' places come with their model: read before it was in, five of them had none, 25.12.2026)
         # every coastal boat has the places its data asks for: rafts and buoys by the rules, the radar where it fits, tubs on the open
         # boats that keep the catch on deck, the crane on the boats rated for one, the rig's tubs and room for freight
         miss = await pg.evaluate("""((boats) => { const out = {}; for (const t of boats){ const V = VESSELS[t], K = geoOf(t).kit || {}, m = [], L = V.lsa;
@@ -118,7 +119,7 @@ async def main():
         check(bool(tk), 'rigget for teiner står krabbekaret på dekk på den nye hurtigsjarken (deck_sjarkny_teiner.png)', tk)
         check(all(v > 0 for v in crates.values()), 'trekassene står på dekk når båten har frakt', crates)
         # (Ø11.5) the ocean vessels from 45 m: the rescue boat in its cradle with the davit (§ 7-5), the old one built into the hull left out
-        # of your own boat, and the buoys and the smoke by the rules (§ 7-10), on the places the code gives them (vessel3d.js KITADD)
+        # of your own boat, and the buoys and the smoke by the rules (§ 7-10), on the places the model gives them (`kit`, tools/boats/havkit.py)
         hav = [t for t in ('autoliner', 'bunntral', 'snokrabbe', 'pelagisk') if not os.environ.get('KYST_DECK') or t in os.environ['KYST_DECK'].split(',')]
         hs = {}
         for t in hav:

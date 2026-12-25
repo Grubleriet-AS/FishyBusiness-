@@ -418,7 +418,7 @@ def truck_parts():
     b.append(box('tguard', x - 0.55, x + 0.55, y - 0.8, y + 0.6, z + 2.12, z + 2.2, C['dark']))
     for px in (-0.38, 0.38): b.append(box('tmast%d' % int(px * 10), x + px - 0.05, x + px + 0.05, y + 0.78, y + 0.9, z + 0.15, z + 2.3, C['dark']))
     b.append(box('tmast_top', x - 0.43, x + 0.43, y + 0.78, y + 0.9, z + 2.2, z + 2.3, C['dark']))
-    # no driver in the model: the game seats the harbour workers' figure (tools/harbour/arbeider.py) on the seat while the truck works
+    # no driver in the model: the game seats the harbour workers' figure (the people, src/data/folk2.b64) on the seat while the truck works
     # (Jonas 21.10.2026, #86: the boxes that were the driver did not look like the other workers)
     body = join(b, 'TRUCK')
     f = [box('tcarr', x - 0.45, x + 0.45, y + 0.92, y + 1.0, z + 0.15, z + 1.0, C['dark'])]
@@ -531,7 +531,7 @@ def main():
     house, b1, b2, hk = crane_parts(); body, forks = truck_parts(); dr = door_part(); ch = chute()
     cx, cy = CRANE; tx, ty = TRUCK_AT; sx, sy = SILO; dx = DOOR[0]
     if 'fast' not in sys.argv and 'dry' not in sys.argv:
-        # for the renders only: water and a shore behind the quay, the boom run out with the hook on its wire, a few people
+        # for the renders only: water and a shore behind the quay, the boom run out with the hook on its wire
         bm = bmesh.new(); s_ = 160
         bm.faces.new([bm.verts.new(p) for p in ((-s_, -s_, 0), (s_, -s_, 0), (s_, s_, 0), (-s_, s_, 0))])
         obj_from_bm('water', bm, [mat('water', (0.03, 0.09, 0.12), 0.9)])
@@ -539,13 +539,6 @@ def main():
         shore = grid('shore', [[(x, y, z) for y, z in zip(ys, zs)] for x in (-160, 160)], lambda i, j: mat('land', (0.27, 0.31, 0.22), 0.05), out=lambda c: (0, 0, 1))
         b2.location = (0, -4.5, 0); hk.location = (0, -9.4, CR_PIV - 1.6)
         extra = [shore, cyl('wire', (cx, cy - 9.4, CR_PIV - 0.2), (cx, cy - 9.4, CR_PIV - 1.6), 0.012, C['dark'], 6)]
-        # the harbour workers from arbeider.py, standing at their stations facing the berth
-        import arbeider
-        arbeider.colours(); WP = arbeider.build_all()
-        for o in WP.values(): o.hide_render = True
-        for k, (x, y, h) in enumerate(((-4.5, 1.0, math.pi), (-11.0, 4.0, math.pi * 0.9), (16.6, 1.4, math.pi), (-10.0, 8.6, math.pi * 1.2))):
-            for o in arbeider.pose(WP, x, y, h, 'hw'): o.location.z += QTOP; extra.append(o)
-        extra += list(WP.values())
         beauty(OUT, VV['shot'], 0.0, SHOTS)
         for o in extra: bpy.data.objects.remove(o, do_unlink=True)
         b2.location = (0, 0, 0); hk.location = (0, 0, 0)

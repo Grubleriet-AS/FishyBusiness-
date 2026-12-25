@@ -1,6 +1,6 @@
 """The quiz chalkboard in src/data/pub.b64 read ZIUQ (players, 02.12.2026): pub.py laid the word out along -y on the board on the left
 wall, which is the viewer's left there. pub.py is right now (the right vector +y, the chalk lines from the left edge), but a new bake
-also takes in the figures from arbeider.py as they are today, which have changed since the pub was baked (the bartender's head came out
+also took in the old figures as they were that day, which had changed since the pub was baked (the bartender's head came out
 broken, and 23 000 more triangles). Until Puben 2 P1 bakes the room without the people (docs/planer/puben-2.md), this mirrors only the
 chalk on the board in the GLB as it is: the vertices of the word and the lines, about the board's middle, nothing else touched.
 

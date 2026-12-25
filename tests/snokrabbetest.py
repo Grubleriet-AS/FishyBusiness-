@@ -131,7 +131,7 @@ async def main():
         br = await p.chromium.launch(args=['--disable-gpu-compositing'])
         pg = await br.new_page(viewport={'width':1280, 'height':800})
         errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-        await boot(pg)
+        await boot(pg); await models(pg, 'snokrabbe')
         c = await pg.evaluate(CAL)
         for bank, R in c['banks'].items():
             f, a = R['m'].get('1', {}), R['m'].get('3', {})
