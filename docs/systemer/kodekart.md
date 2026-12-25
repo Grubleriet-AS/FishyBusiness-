@@ -4133,7 +4133,7 @@ the phone's Fiskeguide app (08.10.2026; Jonas: «en intuitiv app til telefonen d
   - 488 `renderPanel()`
   - 492 `panelBusy()`
 
-## `src/js/ui/07b-first-trip.js` (350 linjer)
+## `src/js/ui/07b-first-trip.js` (390 linjer)
 
 ---------- «Første tur»: the guided first trip every new player goes through ----------
 
@@ -4153,17 +4153,20 @@ the phone's Fiskeguide app (08.10.2026; Jonas: «en intuitiv app til telefonen d
   - 174 `tutDriftTip(d)`
   - 191 `tutStartWhy()`
   - 204 `tutTip(st)`
-  - 227 `tutReveal(el)`
-  - 233 `tutRect(T0)`
-  - 239 `tutStep()`
-  - 250 `tutNormKg(sale)`
-  - 256 `tutFinish()`
-  - 257 `tutScrollSlip()`
-  - 260 `tutAllow(what)`
-  - 278 `tutView(st)`
-  - 296 `tutUpdate()`
-  - 319 `tipPlace(txt, T0, o)`
-  - 344 `tipToast()`
+  - 228 `tutLogin(T0)`
+  - 234 `guestLoginSaved(src)`
+  - 245 `guestInTick()`
+  - 266 `tutReveal(el)`
+  - 272 `tutRect(T0)`
+  - 278 `tutStep()`
+  - 289 `tutNormKg(sale)`
+  - 295 `tutFinish()`
+  - 296 `tutScrollSlip()`
+  - 299 `tutAllow(what)`
+  - 317 `tutView(st)`
+  - 335 `tutUpdate()`
+  - 359 `tipPlace(txt, T0, o)`
+  - 384 `tipToast()`
 
 ## `src/js/ui/07c-handbook.js` (290 linjer)
 
@@ -4206,7 +4209,7 @@ Garderoben: the player changes how his figure looks (Jonas 10.10.2026)
 - **22** the right-hand side: what the current tab offers
 - **64** the little renderer
 
-## `src/js/ui/08-actions.js` (646 linjer)
+## `src/js/ui/08-actions.js` (654 linjer)
 
 actions
 
@@ -4234,18 +4237,18 @@ actions
   - 493 `playMinutes(n, away, ms)`
   - 497 `catchUp(realMs, ms)`
   - 512 `tick()`
-  - 549 `deliverOrder()`
-- **561** chrome
-  - 562 `applyLang()`
-- **575** screens: full-screen 3D, or the chart plotter for route planning
-  - 576 `setBodyView(v3d)`
-  - 583 `openPlotter()`
-  - 588 `plotSetRender()`
-  - 592 `plotSetOpen(on)`
-  - 608 `camTurnSign(e)`
-  - 638 `kinoUi()`
+  - 557 `deliverOrder()`
+- **569** chrome
+  - 570 `applyLang()`
+- **583** screens: full-screen 3D, or the chart plotter for route planning
+  - 584 `setBodyView(v3d)`
+  - 591 `openPlotter()`
+  - 596 `plotSetRender()`
+  - 600 `plotSetOpen(on)`
+  - 616 `camTurnSign(e)`
+  - 646 `kinoUi()`
 
-## `src/js/ui/08b-letter.js` (136 linjer)
+## `src/js/ui/08b-letter.js` (142 linjer)
 
 ---------- the opening: the letter from Father ----------
 
@@ -4253,9 +4256,10 @@ actions
   - 28 `letterPic(k)`
   - 32 `letterSound(kind)`
   - 47 `letterMark(k)`
-  - 51 `showLetter(done)`
+  - 53 `guestLoginBtn(id, css)`
+  - 57 `showLetter(done)`
 
-## `src/js/ui/08c-start.js` (203 linjer)
+## `src/js/ui/08c-start.js` (204 linjer)
 
 «Hvor står fars naust?»: where a new game starts (05.10.2026)
 
@@ -4265,9 +4269,9 @@ actions
   - 52 `startRing(pt)`
   - 53 `startWx(pt, H0)`
   - 61 `showStart(done)`
-  - 146 `tutMixAt(q, H, len, land)`
-  - 157 `tutFieldNear(pt, land, skip)`
-  - 181 `chooseStart(pt, onProgress)`
+  - 147 `tutMixAt(q, H, len, land)`
+  - 158 `tutFieldNear(pt, land, skip)`
+  - 182 `chooseStart(pt, onProgress)`
 
 ## `src/js/ui/09-hand-fishing.js` (87 linjer)
 
@@ -4863,7 +4867,7 @@ The profile and the founders' badge (Jonas 16.11.2026, before the launch: «prof
   - 104 `fixBackNow()`
   - 109 `fixClaim()`
 
-## `src/js/ui/11-boot.js` (700 linjer)
+## `src/js/ui/11-boot.js` (701 linjer)
 
 ---------- boot ----------
 
@@ -4914,13 +4918,13 @@ The profile and the founders' badge (Jonas 16.11.2026, before the launch: «prof
   - 339 `catchTick()`
   - 361 `ldBarAt()`
   - 369 `ldBar()`
-  - 387 `ldEn()`
-  - 401 `ldTip(ld, now)`
-  - 418 `bootMapLoad()`
-  - 449 `chart0Load()`
-  - 450 `bootGame()`
-  - 669 `hbLinkOpen()`
-  - 682 `bootFail(e)`
+  - 388 `ldEn()`
+  - 402 `ldTip(ld, now)`
+  - 419 `bootMapLoad()`
+  - 450 `chart0Load()`
+  - 451 `bootGame()`
+  - 670 `hbLinkOpen()`
+  - 683 `bootFail(e)`
 
 ## `src/js/ui/11b-watchdog.js` (147 linjer)
 
