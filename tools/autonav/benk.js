@@ -21,7 +21,8 @@
   const nearPort = p => { let best = null, bd = 1e9; for (const q of PORTS){ const d = dist(q.p, p); if (d < bd){ bd = d; best = q; } } return best ? [best.name, Math.round(bd * 1000)] : null; };
   const WHAT = {quay:'kai', pier:'brygge', dock:'flytebrygge', rorbu:'rorbukai', naust:'naustkai', mark:'merke', turbine:'vindturbin'};
   // the ground of the foreshore at a point by the 3D view's rule (m over mean sea level), or null off it
-  const shoreGround = p => { let sd; try { sd = coastSdIf(p, 30); } catch (e){ return null; } if (!(sd === sd)) return null; if (sd >= 0) return COAST3.top; let g = COAST3.top + sd * (COAST.mole ? COAST3.gMole : COAST3.g); return g > COAST3.deep ? g : null; };
+  // (none where the chart's own depths hold, #dybde2, steg 288: there the 3D view's bed is the depth the keel is asked with)
+  const shoreGround = p => { if (typeof depthFine === 'function'){ const f = depthFine(p); if (f && f.b < 0.5) return null; } let sd; try { sd = coastSdIf(p, 30); } catch (e){ return null; } if (!(sd === sd)) return null; if (sd >= 0) return COAST3.top; let g = COAST3.top + sd * (COAST.mole ? COAST3.gMole : COAST3.g); return g > COAST3.deep ? g : null; };
 
   const BK = window.BK = {cur:null, f:0, err:null, eng:'modell', squat:0, rocks:new Map(), T0:0, tide0:tideH,
     // ---- what the 3D view builds of a tile's piers, slabs and breakwaters (jakt.py JK.drawn, isDrawn, areaPier) ----
