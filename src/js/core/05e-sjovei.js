@@ -1026,7 +1026,7 @@ function sjvNear(H, X, Z){
   if (T && T.vid === S.cur && Math.abs(H - T.H) < 2 / 3600 && Math.hypot(X - T.X, Z - T.Z) < 100) return T;
   const gs = gridScale(b.pos), list = npcStates(H), v = [], s = [], help = helmOn(), tow = [S.ptow && S.ptow.pid, S.ptowH && S.ptowH.pid];
   for (const n of list){
-    if (!n.p || n.hidden || n.rs || n.kv || (n.tur && n.st === 'tow') || tow.includes(n.id)) continue;
+    if (!n.p || n.hidden || n.rs || (n.kv && !n.left) || (n.tur && n.st === 'tow') || tow.includes(n.id)) continue;   // (n.left: the coast guard's ship the boat has left, 09j-kystvakt.js; Autonav steers round her, dynAvoid)
     const cls = n.cls || colregCls(n), lie = (cls === 'moor' || cls === 'anch') && !help;   // (at the quay only by hand: Autonav's way in is the harbour's)
     const x = n.p.x * 1000, z = n.p.y * 1000; if (Math.hypot(x - X, z - Z) > 300 + (n.L || 10)) continue;
     const c = n.cog != null ? n.cog : n.hd, ms = (n.v || 0) * KN_MS * gs;

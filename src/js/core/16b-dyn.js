@@ -681,7 +681,7 @@ function dynLineBuild(pl, dep){
     if (sc && w1 && berthClear(sc, w1, (dep.bp.Bb || 3) / 2) && !scBad()) W = W.slice(0, -1);
     for (const q of W) add(q.x * 1000, q.y * 1000); hd0 = dep.bp.hd; iOut = P.length - 1;
     if (P.length > 1) back = Math.hypot(P[1][0] - P[0][0], P[1][1] - P[0][1]); }
-  else add(b.pos.x * 1000, b.pos.y * 1000);
+  else { add(b.pos.x * 1000, b.pos.y * 1000); if (pl.wps[pl.idx]) for (const q of kvRound(b.pos, pl.wps[pl.idx], BOAT.beam || 3, BOAT.len || 10)) add(q.x * 1000, q.y * 1000); }   // (round the coast guard's ship she lay beside, 09j-kystvakt.js)
   // up to the first harbour on it: she docks there and the route is over (arrive)
   let iEnd = pl.wps.length - 1; for (let i = pl.idx; i < pl.wps.length; i++) if (pl.wps[i].port){ iEnd = i; break; }
   // (into Father's naust: the way in to its berth as the way out from it, berthPath, from astern of the berth and out from the quay, not
@@ -860,6 +860,9 @@ function dynLineHarb(P, wpAt, pl, iEnd, iOut, iFrom, bz){
       // (a way found here: the hands take her the whole of it; a line clear as it was: its first 200 m on from the way out from the quay)
       if (k > iOut && !stopIn(f, k)){ let sw = false, ok = !bad(f, k) ? k : (sw = true, swap(f, k));
         if (ok < 0 && f < iOut){ sw = false; ok = !bad(iOut, k) ? k : (sw = true, swap(iOut, k)); }
+        // (past the coast guard's ship that stayed by the quay, 09j-kystvakt.js kvGone: the leg out can be kilometres long, more than the
+        // search takes, FIXW.max, and the line then went straight through her at Oldervik; the way round her is in the first 200 m)
+        if (ok < 0 && S.kv && S.kv.visit && S.kv.visit.left){ const c = along(iOut, 1, pilot, k, true); if (c > iOut){ ok = swap(f, c); if (ok < 0 && f < iOut) ok = swap(iOut, c); } }
         if (ok >= 0) R.out = sw ? ok : big ? along(iOut, 1, pilot, ok, true) : null;
         // (a small boat on a line that is clear, or any boat on one no better way was found for: through the narrow water on it and a
         // length and a half on, narrowOn. At Flatanger the line is not clear by the check here and fixWay finds no other, so it stood

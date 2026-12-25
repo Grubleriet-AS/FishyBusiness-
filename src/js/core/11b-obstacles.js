@@ -212,7 +212,7 @@ function fixBoats(x, z){
   // (the vessels within AIS range of her, npcStates, once a game minute: those at a quay or at anchor, as sjvNear sorts them, and any
   // not under way; not sjvNear itself, which keeps the 300 m round her for her own look-out)
   if (!FIX.boats || FIX.boats.t !== S.t){ const all = [];
-    try { if (typeof npcStates === 'function') for (const n of npcStates(S.t / 60)){ if (!n.p || n.hidden || n.rs || n.kv) continue;
+    try { if (typeof npcStates === 'function') for (const n of npcStates(S.t / 60)){ if (!n.p || n.hidden || n.rs || (n.kv && !n.left)) continue;   // (the coast guard only when the boat has left her, 09j-kystvakt.js kvGone: beside the boat she would shut it in)
       const cls = n.cls || (typeof colregCls === 'function' ? colregCls(n) : ''); if (!(cls === 'moor' || cls === 'anch' || !(n.v > 0.3))) continue;
       const L = n.L || 10; all.push({t:1, x:n.p.x * 1000, z:n.p.y * 1000, l:L / 2, w:(n.B || L / 3) / 2, ux:Math.sin(n.hd || 0), uz:-Math.cos(n.hd || 0), k:'båt', boat:true}); } } catch (e){}
     FIX.boats = {t:S.t, m:new Map(), all}; }

@@ -61,9 +61,9 @@ Kilde: `docs/systemer/kvoter-og-regler.md` («5.28 Regelmotoren langs hele kyste
 
 ### Hva gjør Kystvakta, og får jeg bot?
 
-Kystvakta kan komme langs siden for kontroll, ved kai eller på feltet, høyst én gang i spilluka og ikke i kuling. Den ser på redskapen i sjøen, fangsten om bord og reglene der du er. Båten stoppes ikke, og du får ingen bot: er noe galt, leses regelen opp med kilden, og fangst over regelen inndras ved levering som ellers. Kortet «Kystvakta» under Papirer i Kvote-appen viser kontrollene.
+Kystvakta kan komme langs siden for kontroll, ved kai eller på feltet, høyst én gang i spilluka og ikke i kuling. Den kommer bare når du fisker, har fangst om bord eller redskap i sjøen, og ser på det og reglene der du er. Båten stoppes ikke: drar du under kontrollen, blir skipet liggende, og kontrollen avsluttes med det den rakk å se. Du får ingen bot: er noe galt, leses regelen opp med kilden, og fangst over regelen inndras ved levering som ellers. Kortet «Kystvakta» under Papirer i Kvote-appen viser kontrollene.
 
-Kilde: `docs/systemer/kvoter-og-regler.md` («5.30 Kystvakta om bord»); `src/js/core/09j-kystvakt.js` (`KV`, `kvCheck`, `kvReady`); `src/js/ui/07c-handbook.js` (`kystvakt`)
+Kilde: `docs/systemer/kvoter-og-regler.md` («5.30 Kystvakta om bord»); `src/js/core/09j-kystvakt.js` (`KV`, `kvCheck`, `kvReady`, `kvSomething`, `kvGone`); `src/js/ui/07c-handbook.js` (`kystvakt`)
 
 ### Hva bygger reglene i spillet på?
 

@@ -5,7 +5,7 @@ that stops it, and the papers' card in the Kvote app in both formats (kvtest.py 
 The check at sea aboard the autoliner (H2e of docs/planer/havsteget-h2-autoline.md, 06.11.2026; needs the whole coast in tools/map/out/game):
 one lenke set and hauled for real on the NPC autoliners' ground nearest 71° N 17° Ø and set again, then the inspectors by the ship's boat
 with the ship lying off for 90 minutes, the word with the position along the line, the marking, the vessel quota, the bycatch and the
-sample of the last catch; then a lenke with one end within 4 nm (§ 26) and a last catch with 45 % ling as remarks, the card and the word
+sample of the last catch; the boat that leaves the ship by the quay and on the field, at four places along the coast (DRAR); then a lenke with one end within 4 nm (§ 26) and a last catch with 45 % ling as remarks, the card and the word
 in both formats."""
 from _env import GAME, OUT, boot
 import os
@@ -19,7 +19,7 @@ JS = r"""(async () => {
   const EV = []; const keepEv = cloudEv; cloudEv = (k, d) => EV.push({k, d}); const m0 = S.msgs.length; const out = {};
   const W = windAt(S.t / 60, S.boat.pos); out.W = Math.round(W * 10) / 10;
   const keepWind = windAt; windAt = () => 6;   // a working day's wind, so the roll is about the rule and not the weather
-  out.ready = kvReady();
+  out.tom = kvReady(); S.hold = [{sp:'torsk', cls:'m', kg:120, n:30}]; out.ready = kvReady(); S.hold = [];   // (an empty boat gets no check, Jonas 25.12.2026)
   // a clean boat
   out.clean = kvCheck(S.boat).items.length;
   // a point inside the fjord lines near the harbour
@@ -52,10 +52,10 @@ JS = r"""(async () => {
   out.story = !!(story && /Kystvakta kontrollerte/.test(story.h[0]) && /§ 33a/.test(story.ing[0]) && !/kg/.test(story.ing[0]));
   S.sets = [];
   // the weekly roll: a new week sets the hour when the dice say so, and the hour that comes with the boat ready starts the visit; a gale stops it
-  const K = kvState(); K.wk = -1; K.at = null; K.ok = false; windAt = () => 20; const keepR = Math.random; Math.random = () => 0; kvHour(); Math.random = keepR;
+  const K = kvState(); K.wk = -1; K.at = null; K.ok = false; S.hold = [{sp:'torsk', cls:'m', kg:120, n:30}]; windAt = () => 20; const keepR = Math.random; Math.random = () => 0; kvHour(); Math.random = keepR;
   out.rolled = K.at != null && K.at <= S.t; out.wk = K.wk === weekOf(S.t / 60);
   out.galeReady = kvReady(); kvHour(); out.galeHeld = !K.visit && K.at != null;
-  windAt = () => 6; kvHour(); out.fired = !!K.visit && K.at == null; K.visit = null;
+  windAt = () => 6; S.hold = []; kvHour(); out.tomHeld = !K.visit && K.at != null; S.hold = [{sp:'torsk', cls:'m', kg:120, n:30}]; kvHour(); out.fired = !!K.visit && K.at == null; K.visit = null; S.hold = [];
   // a clean check halves the chance for two weeks
   K.ok = true; K.last = S.t; K.wk = -1; let n = 0; const keepR2 = Math.random; Math.random = () => { n++; return n === 1 ? 0.3 : 0.5; }; kvHour(); Math.random = keepR2; out.recent = K.at == null;
   K.ok = false; K.wk = -1; n = 0; Math.random = () => { n++; return n === 1 ? 0.3 : 0.5; }; kvHour(); Math.random = keepR2; out.notRecent = K.at != null; K.at = null;
@@ -101,6 +101,33 @@ HAV = r"""(async () => {
   const txt = document.getElementById('phView').innerText; R.card = /havbåt/.test(txt) && /§ 49/.test(txt) && /Merknad: Høstingsforskriften § 26/.test(txt);
   return R; })()"""
 
+# the boat leaves her (Jonas 25.12.2026: «skipet blir liggende»; tilbakemelding #1719, #1489): out from the quay under way with Autonav in the
+# time the player sees (dynTick), and from the field bound south, where the straight way turned in through her. gap: the least water between
+# the two hulls as boxes (m, -1 one inside the other); moved: how far she moved from where she lay (m)
+DRAR = r"""async ([pid, ty]) => { const b = S.boat, out = {}, pt = portById(pid), keepHour = kvHour, keepWind = windAt; kvHour = () => {}; windAt = () => 5;
+  S.tut = 0; S.landN = 8; S.me = null; S.crew = []; S.sets = []; S.kvHaul = []; b.gop = null; b.hove = null; if (!S.owned.includes(ty)) S.owned.push(ty); b.type = ty; applyVessel(); S.lic = {id:'aapen', kf:1, hl:'Åpen gruppe'}; b.fuel = BOAT.fuelCap;
+  const box = (x, z, hd, L, B) => { const s = Math.sin(hd), c = Math.cos(hd); return [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([u, w]) => [x + s * L / 2 * u + c * B / 2 * w, z - c * L / 2 * u + s * B / 2 * w]); };
+  const inn = (P, p) => { let s = 0; for (let i = 0; i < 4; i++){ const a = P[i], c = P[(i + 1) % 4], k = (c[0] - a[0]) * (p[1] - a[1]) - (c[1] - a[1]) * (p[0] - a[0]); s += Math.sign(k); } return Math.abs(s) === 4; };
+  const seg = (p, a, c) => { const dx = c[0] - a[0], dz = c[1] - a[1], u = clamp(((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / (dx * dx + dz * dz || 1), 0, 1); return Math.hypot(p[0] - a[0] - dx * u, p[1] - a[1] - dz * u); };
+  const gap = (A, B) => { for (const p of A) if (inn(B, p)) return -1; for (const p of B) if (inn(A, p)) return -1; let m = 1e9; for (const [P, Q] of [[A, B], [B, A]]) for (const p of P) for (let i = 0; i < 4; i++) m = Math.min(m, seg(p, Q[i], Q[(i + 1) % 4])); return m; };
+  const go = async mins => { const v = S.kv.visit, s0 = {...v.p}, hd = v.hd, m0 = S.msgs.length, T0 = S.t, V = VESSELS[ty], R = {gap:1e9, moved:0, ship:0}; if (depart() === false) return {why:'depart'}; let k = 0; acc = 0;
+    while (S.t - T0 < mins && k++ < 6000){ if (!simAreaReady()){ await mapNeed(b.pos, 4); await new Promise(q => setTimeout(q, 20)); continue; }
+      dynTick(0.25); acc += 0.25 * simRate() / 60; lastWall = Date.now(); while (acc >= 1){ step(); acc -= 1; }
+      const n = kvNpcs((S.t + acc) / 60)[0]; if (n){ R.ship++; R.moved = Math.max(R.moved, dist(n.p, s0) * 1000); }
+      if (b.status === 'sailing' && b.dyn) R.gap = Math.min(R.gap, gap(box(b.dyn.X, b.dyn.Y, b.dyn.psi, V.len, V.beam), box(s0.x * 1000, s0.y * 1000, hd, KVS.kyst.L, KVS.kyst.B)));
+      if (k % 200 === 0) await new Promise(q => setTimeout(q, 0)); }
+    R.gap = +R.gap.toFixed(1); R.moved = +R.moved.toFixed(2); R.d = Math.round(dist(b.pos, s0) * 1000); R.word = (S.msgs.slice(m0).find(x => x.from === 'Kystvakta') || {}).no || ''; return R; };
+  await mapNeed(pt.p, 14); S.kv = null; b.status = 'port'; b.port = pid; b.berth = 'main'; b.pos = {...pt.p}; b.v = 0; b.dyn = null; S.hold = [{sp:'torsk', cls:'m', kg:120, n:30}];
+  const to = PORTS.filter(q => !q.havOnly && dist(q.p, pt.p) > 2 && dist(q.p, pt.p) < 60).sort((a, c) => dist(a.p, pt.p) - dist(c.p, pt.p)); let w = null, q = null;
+  for (q of to.slice(0, 3)){ await mapPreload([q.p], [['sim', 3], ['chart', 3]]); try { w = await draftWay(pt.p, q.p, pid, q.id, false, pid); } catch (e){ w = null; } if (w && w.wps) break; }
+  kvArrive(); S.plan = {wps:w.wps.map((a, i) => i === w.wps.length - 1 ? {x:q.p.x, y:q.p.y, port:q.id, fish:0} : {x:a.x, y:a.y, port:null, fish:0, leia:true}), idx:0, speed:BOAT.vcruise, returning:false};
+  out.navn = pt.name; out.kai = await go(6);
+  // open water by the harbour, a kilometre clear all round
+  let P0 = null; const clear = p => { for (let r = 0.1; r <= 1; r += 0.15) for (let k = 0; k < 16; k++) if (isLand({x:p.x + Math.cos(k * 0.3927) * r, y:p.y + Math.sin(k * 0.3927) * r})) return false; return !groundCheck(p, {x:p.x, y:p.y + 0.9}); };
+  for (let r = 3; r <= 12 && !P0; r += 1.5) for (let k = 0; k < 16 && !P0; k++){ const p = {x:pt.p.x + Math.cos(k * 0.3927) * r, y:pt.p.y + Math.sin(k * 0.3927) * r}; try { await mapPreload([p], [['sim', 1], ['chart', 1]]); if (clear(p)) P0 = p; } catch (e){} }
+  if (P0){ await mapNeed(P0, 8); S.kv = null; S.plan = null; b.status = 'fishing'; b.port = null; b.pos = {...P0}; b.heading = 0; b.v = 0; b.dyn = null; kvArrive(); b.status = 'idle'; S.plan = {wps:[{x:P0.x, y:P0.y + 0.8, port:null, fish:0}], idx:0, speed:BOAT.vcruise, returning:false}; out.felt = await go(4); }
+  kvHour = keepHour; windAt = keepWind; S.kv = null; S.plan = null; b.status = 'idle'; return out; }"""
+
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(args=['--disable-gpu-compositing'])
@@ -109,7 +136,7 @@ async def main():
         await boot(pg, GAME)
         r = await pg.evaluate(JS)
         print(json.dumps(r, ensure_ascii=False)[:900])
-        print(ok(r['ready'] and r['clean'] == 0), 'a boat at the quay after the first week is ready for a visit, and a clean boat has no remarks')
+        print(ok(r['ready'] and not r['tom'] and r['clean'] == 0), 'a boat at the quay after the first week is ready for a visit when it has a catch aboard, not when it is empty, and a clean boat has no remarks')
         print(ok(r['pf'] and r['nets'] == ['f33a'] and '§ 33a' in r['netsRef'] and '90' in r['netsNo'] and r['few'] == 0), '90 nets inside the fjord lines are a remark under § 33a with the count, 60 are not')
         print(ok(r['hooks'] == ['f33']), '6 000 hooks inside the fjord lines are a remark under § 33')
         print(ok(r['acc'] == 'none' and r['byc'] == ['byc'] and '300 av 400 kg' in r['bycNo']), 'cod over 10 % without access is a remark with the kilos')
@@ -117,7 +144,7 @@ async def main():
         print(ok(r['said1'] == 1 and r['okWord'] and r['n1'] == 1 and r['nOk1'] == 1 and r['ach'] == 1 and r['ev1'] == [True]), 'a clean visit: one word, «Kontrollert», the badge and the event')
         print(ok(r['said2'] == 2 and r['remark'] and r['n2'] == 2 and r['nOk2'] == 1 and r['logK'] == ['f33a']), 'a visit with a remark reads the rule and its source, and the papers keep the code')
         print(ok(r['press'] and r['story']), "Kystposten's story names the source, never the catch")
-        print(ok(r['rolled'] and r['wk'] and not r['galeReady'] and r['galeHeld'] and r['fired']), 'the weekly roll sets the hour, a gale holds the visit, and the next fair hour starts it')
+        print(ok(r['rolled'] and r['wk'] and not r['galeReady'] and r['galeHeld'] and r['tomHeld'] and r['fired']), 'the weekly roll sets the hour, a gale or an empty boat holds the visit, and the next fair hour with a catch aboard starts it')
         print(ok(r['recent'] and r['notRecent']), 'within two weeks of a clean check the chance is halved')
         print(ok(r['card']), "the papers in the Kvote app show the inspections, the clean ones and the last remark's source")
         SCROLL = "[...document.querySelectorAll('#phView .papc')].find(c => /Kystvakta/.test(c.textContent)).scrollIntoView()"
@@ -128,8 +155,13 @@ async def main():
         if not os.path.exists(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'tools', 'map', 'out', 'game', 'manifest.json')):
             print('FEIL havsjekken trenger hele kysten i tools/map/out/game (release.py og game.py)')
         else:
-            await pg.set_viewport_size({'width': 800, 'height': 1280})
-            pg.set_default_timeout(900000); h = await pg.evaluate(HAV)
+            await pg.set_viewport_size({'width': 800, 'height': 1280}); pg.set_default_timeout(900000)
+            # (south, middle and north; before 25.12.2026 she followed the boat, 12 m off)
+            for pid, ty in (('mH131', 'sjark'), ('sv292732_1091800', 'kyst21'), ('mT221', 'kyst21'), ('mF720', 'sjark')):
+                d = await pg.evaluate(DRAR, [pid, ty]); k, f = d['kai'], d.get('felt') or {}
+                print(ok(k.get('ship') and k['moved'] == 0 and k['gap'] > 0 and k['d'] > 200 and 'ved kai i' in k['word'] and 'avsluttet da dere dro' in k['word']), 'fra kai: skipet blir liggende, båten går klar av henne, og ordet sier at kontrollen ble avsluttet', [d['navn'], ty, k])
+                print(ok(f.get('ship') and f['moved'] == 0 and f['gap'] > 0 and f['d'] > 200 and 'avsluttet da dere dro' in f['word']), 'fra feltet, rett sørover: det samme', [d['navn'], ty, f])
+            h = await pg.evaluate(HAV)
             print('hav', json.dumps(h, ensure_ascii=False)[:2400])
             hk = (h.get('haul') or {}).get('kg') or {}; tot = sum(hk.values()) or 1
             print(ok(h['set'] and h['haul'] and tot > 200 and h['setsAfter'] == 1), 'havsjekk: en lenke satt, trukket og satt ut igjen på feltet', [h.get('ll'), h.get('nm'), hk])

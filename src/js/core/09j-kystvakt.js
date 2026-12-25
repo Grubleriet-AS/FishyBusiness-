@@ -4,7 +4,7 @@
 // told you first: «Kan jeg fiske her?» is the answer. A clean check is one sentence, «Kontrollert» in the papers and a smaller chance of the
 // next one for two weeks; a remark gets the rule read out with its source, and exactly the consequence the game has today (the cod and the
 // bycatch beyond the rule are confiscated at the landing, ui/08-actions.js). No fine (V-A A). Measured in the event kv_check.
-const KV = {p:0.5, pAfterOk:0.25, okFor:14 * 1440, gale:13.9, visitMin:30, minLand:3, nets:80, hooks:5000, keep:10, gap:{kai:1.5, sjo:6}};
+const KV = {p:0.5, pAfterOk:0.25, okFor:14 * 1440, gale:13.9, visitMin:30, minLand:3, nets:80, hooks:5000, keep:10, off:0.5, clear:3, gap:{kai:1.5, sjo:6}};
 // the coast guard's two ships (tools/boats/kv.py, steg 100, valg 30 V1 C, Jonas 10.11.2026): the 47 m one at the quay and along the coast
 // (the inner coast guard), the 93 m one at sea aboard an ocean vessel (the outer coast guard, as at Svalbard and on the banks); each
 // model's own length and beam, and the 93 m one's RIB (V2 A). KV.gap is the clear water between her hull and the boat's (m): rafted on
@@ -163,16 +163,20 @@ function kvSnoCheck(b, ss, H, add){
 function kvState(){ const K = S.kv || (S.kv = {n:0, nOk:0, last:0, ok:null, wk:-1, at:null, visit:null, log:[]}); K.log = K.log || []; return K; }
 // the first week is the player's own (the first landings, the first mission), the gale is nobody's time for a boarding, and a boat
 // aground or in tow has the rescue service alongside already. She comes to the boat you follow, lying at the quay, fishing or idle
+// something to look at (Jonas 25.12.2026: «dropp tomme kontroller»; 40 % of a month's checks were of a boat with no catch and no gear in the
+// sea): the boat fishes, has a catch aboard, or has gear of its own standing. The week's check waits for it, and lapses with the week
+function kvSomething(b){ return b.status === 'fishing' || (S.hold || []).some(x => x.kg > 0) || (S.sets || []).some(s => s.vid === S.cur && !s.lost); }
 function kvReady(){
   const b = S.boat, T = typeof turState === 'function' ? turState() : S.turer; if (!b || !b.pos) return false;
   if (typeof tutOn === 'function' && tutOn()) return false;
   if ((S.landN || 0) < KV.minLand || !(T && (T.done.length || (S.landN || 0) >= KV.minLand + 2))) return false;
-  if (!['port', 'fishing', 'idle'].includes(b.status)) return false;
+  if (!['port', 'fishing', 'idle'].includes(b.status) || b.shift || b.land || b.landQ || !kvSomething(b)) return false;
   let W = 0; try { W = windAt(S.t / 60, b.pos); } catch (e){}
   return W < KV.gale;
 }
 // the week's roll: once when a new game week begins, a check is set at a random hour of it, with a smaller chance within two weeks of a
-// clean one. The hour that comes with the boat ready fires it; a week that passes without (the game closed, a gale, the first week) lapses
+// clean one. The hour that comes with the boat ready fires it; a week that passes without (a gale, nothing to look at,
+// the first week) lapses; with the game closed the check comes in the hours caught up
 function kvHour(){
   const K = kvState(), wk = weekOf(S.t / 60);
   if (K.wk !== wk){ K.wk = wk; K.at = null; const rec = K.ok === true && S.t - K.last < KV.okFor; if (Math.random() < (rec ? KV.pAfterOk : KV.p)) K.at = wk * 168 * 60 + Math.floor(Math.random() * 168) * 60; }
@@ -182,11 +186,11 @@ function kvHour(){
 // at sea aboard an ocean vessel she lies off and sends the inspectors over in the ship's boat, and the check takes longer (the catch, the
 // sample, the marking along the line; 90 minutes, assumed); the vessel goes on working meanwhile
 function kvArrive(){
-  const b = S.boat, K = kvState(), sea = kvHav() && b.status !== 'port'; K.visit = {t0:S.t, hav:sea || null}; const q = kvPose(b); K.visit.p = q.p; K.visit.hd = q.hd; K.visit.b = b.status === 'port' ? null : {x:b.pos.x, y:b.pos.y};
-  const nm = S.boatName || 'Havbris';
+  const b = S.boat, K = kvState(), sea = kvHav() && b.status !== 'port'; K.visit = {t0:S.t, hav:sea || null, vid:S.cur, kg:(S.hold || []).reduce((a, x) => a + x.kg, 0)}; kvBeside(b, K.visit);
+  const nm = S.boatName || 'Havbris', kai = b.status === 'port';   // (at the quay she lies where the boat's way out is free, now and then a way off: kvPose)
   if (sea) log('Kystvakta på VHF: «' + nm + '», dette er Kystvakta. Vi ligger av babord og setter over inspektører i lettbåten for kontroll. Fortsett arbeidet.', 'The coast guard on the VHF: «' + nm + '», this is the coast guard. We are lying off and sending inspectors over in the boat for an inspection. Carry on working.', 'nav');
-  else log('Kystvakta på VHF: «' + nm + '», dette er Kystvakta. Vi kommer langs siden for kontroll.', 'The coast guard on the VHF: «' + nm + '», this is the coast guard. We are coming alongside for an inspection.', 'nav');
-  if (typeof toast === 'function') toast(sea ? gL('Kystvakta setter over inspektører for kontroll.', 'The coast guard is sending inspectors over.') : gL('Kystvakta kommer langs siden for kontroll.', 'The coast guard is coming alongside for an inspection.'));
+  else log('Kystvakta på VHF: «' + nm + '», dette er Kystvakta. ' + (kai ? 'Vi legger oss like ved og kommer om bord for kontroll.' : 'Vi kommer langs siden for kontroll.'), 'The coast guard on the VHF: «' + nm + '», this is the coast guard. ' + (kai ? 'We are lying close by and coming aboard for an inspection.' : 'We are coming alongside for an inspection.'), 'nav');
+  if (typeof toast === 'function') toast(sea ? gL('Kystvakta setter over inspektører for kontroll.', 'The coast guard is sending inspectors over.') : kai ? gL('Kystvakta kommer om bord for kontroll.', 'The coast guard is coming aboard for an inspection.') : gL('Kystvakta kommer langs siden for kontroll.', 'The coast guard is coming alongside for an inspection.'));
   if (typeof hooks !== 'undefined' && hooks.onNpcChange) try { hooks.onNpcChange(); } catch (e){}
 }
 // which ship comes: the 93 m one to an ocean vessel at sea, else the 47 m one
@@ -199,48 +203,126 @@ function kvOff(bB, sh, where){
   if (where === 'hav') return -Math.max(KVH.side, (half + KVH.gapMin) / 1000);
   return where === 'kai' ? -(half + KV.gap.kai) / 1000 : (half + KV.gap.sjo) / 1000;
 }
-// her place and heading, following the boat: at the quay alongside the boat where she lies (berthPose: the boat's place in the 3D view,
-// not the harbour's point that b.pos is at the quay), moved out a metre at a time while her hull would stand on land, on a pier or in a
-// harbour unit (up to 40 m)
+// how far forward of the boat's middle hers may lie at the quay (km), the first that leaves the way out free: her stern level with the
+// boat's, then on forward till it is eight metres ahead of the boat's bow; pure, for tests/unit
+function kvFwd(L, sh){ const a = Math.max(0, (sh.L - L) / 2), e = (sh.L + L) / 2 + 8, r = []; for (let i = 0; i <= 5; i++) r.push((a + (e - a) * i / 5) / 1000); return r; }
+// the boat's way out from its berth as points on its hull and the water to keep round each (km): back off the quay with the heading it lies at to the point berthPath
+// (07-harbours.js) goes by, a length and a half astern and out from the quay (nearer the quay, or straight out, where that is shut), round
+// on its middle there, and on towards the harbour's point; the ship must stand clear of them all, for she stays where she lies when the
+// boat goes (kvGone). berthPath itself searches among the piers and held the game for 0.1-0.6 s as she came (25.12.2026): the way Autonav
+// takes past her is laid as the boat goes (16b-dyn.js dynLineHarb). A metre while the hands back it off the berth, and then what that way
+// keeps off her (KV.clear and a metre and a half), so it need not wind past her. Empty when no way is known
+function kvWayOut(b, bp){
+  const out = [], V = VESSELS[b.type] || {}, L = V.len || 8, B = V.beam || 3, F = bp.face, pt = b.port && portById(b.port), P1 = {x:bp.x, y:bp.y}; if (!F || !bp.fwd || !pt) return out;
+  const q = (a, o) => ({x:P1.x + (bp.fwd.x * a + F.nx * o) / 1000, y:P1.y + (bp.fwd.z * a + F.nz * o) / 1000}), free = p => { try { return !berthBlocked(p, B / 2) && berthClear(p, P1, 0.5); } catch (e){ return false; } };
+  const PL = [q(-1.5 * L, L / 2 + 1), q(-1.5 * L, B)].find(free) || q(0, 3 * B), W = [P1, PL]; if (berthKind(b) !== 'naust' && dist(PL, pt.p) > 0.002) W.push({x:pt.p.x, y:pt.p.y});
+  const hull = (x, y, hd, m) => { const s = Math.sin(hd), c = Math.cos(hd); for (let u = -1; u <= 1.01; u += 0.25) for (const v of [-1, 1]) out.push([x + (s * L * u + c * B * v) / 2000, y + (s * B * v - c * L * u) / 2000, m]); };
+  const far = (KV.clear + 1.5) / 1000; let hd = bp.hd;
+  for (let i = 1; i < W.length; i++){ const A = W[i - 1], C = W[i], n = Math.max(1, Math.ceil(dist(A, C) / 0.002));
+    if (i > 1){ const h2 = Math.atan2(C.x - A.x, A.y - C.y), t = Math.atan2(Math.sin(h2 - hd), Math.cos(h2 - hd)); for (let k = 0; k <= 8; k++) hull(A.x, A.y, hd + t * k / 8, far); hd = h2; }
+    for (let k = 0; k <= Math.min(n, 75); k++) hull(A.x + (C.x - A.x) * k / n, A.y + (C.y - A.y) * k / n, hd, i > 1 ? far : 0.001); }
+  return out;
+}
+// her place and heading beside the boat: at the quay alongside the boat where she lies (berthPose: the boat's place in the 3D view,
+// not the harbour's point that b.pos is at the quay), so far forward that the boat's way out is free (kvFwd, kvWayOut; abeam where it
+// cannot be), moved out a metre at a time while her hull would stand on land, on a pier or in a harbour unit (up to 40 m)
 function kvPose(b){
-  const V = S.kv && S.kv.visit, hav = !!(V && V.hav), sh = kvShip(hav), bB = (VESSELS[b.type] || {}).beam || 4;
-  let c = b.pos, hd = b.heading || 0, where = hav ? 'hav' : 'sjo', qs = 1;
+  const V = S.kv && S.kv.visit, hav = !!(V && V.hav), sh = kvShip(hav), bV = VESSELS[b.type] || {}, bB = bV.beam || 4;
+  let c = b.pos, hd = b.heading || 0, where = hav ? 'hav' : 'sjo', qs = 1, way = [];
   if (!hav && b.status === 'port' && b.port && typeof berthPose === 'function'){
     let bp = null; try { bp = berthPose(b.port, b.type, typeof berthKind === 'function' ? berthKind(b) : 'main') || berthPose(b.port, b.type); } catch (e){ bp = null; }
-    if (bp){ c = {x:bp.x, y:bp.y}; hd = bp.hd; where = 'kai'; if (bp.side < 0) qs = -1; }
+    if (bp){ c = {x:bp.x, y:bp.y}; hd = bp.hd; where = 'kai'; if (bp.side < 0) qs = -1; way = kvWayOut(b, bp); }
   }
   // (a boat lying with her port side to the quay, F22 OB4: the ship is rafted on her starboard side, the one away from the quay)
-  const d0 = kvOff(bB, sh, where) * qs, sg = d0 < 0 ? -1 : 1, at = d => ({x:c.x + Math.cos(hd) * d, y:c.y + Math.sin(hd) * d});
-  const fx = Math.sin(hd), fy = -Math.cos(hd), rx = Math.cos(hd), ry = Math.sin(hd), hl = sh.L / 2000, hb = sh.B / 2000;
+  const d0 = kvOff(bB, sh, where) * qs, sg = d0 < 0 ? -1 : 1, fx = Math.sin(hd), fy = -Math.cos(hd), rx = Math.cos(hd), ry = Math.sin(hd), hl = sh.L / 2000, hb = sh.B / 2000;
+  const at = (d, a = 0) => ({x:c.x + rx * d + fx * a, y:c.y + ry * d + fy * a});
   const blocked = p => { for (const [u, w] of [[1, 1], [1, -1], [-1, 1], [-1, -1], [0, 1], [0, -1], [0.5, 1], [-0.5, 1]]){ const q = {x:p.x + fx * hl * u + rx * hb * w, y:p.y + fy * hl * u + ry * hb * w};
     if (typeof berthBlocked === 'function' ? berthBlocked(q, 0) : isLand(q)) return true; } return false; };
+  const inWay = p => way.some(([x, y, m]) => { const dx = x - p.x, dy = y - p.y; return Math.abs(dx * fx + dy * fy) < hl + m && Math.abs(dx * rx + dy * ry) < hb + m; });
   // out a metre at a time (at sea ten, up to 300 m more, and then the other side); a map block not in yet counts as blocked
-  const step = where === 'hav' ? 0.01 : 0.001, n = where === 'hav' ? 30 : 40;
-  for (const s of where === 'hav' ? [sg, -sg] : [sg]) for (let k = 0; k <= n; k++){ const p = at((s === sg ? d0 : -d0) + s * k * step); let bad = true; try { bad = blocked(p); } catch (e){ bad = true; } if (!bad) return {p, hd}; }
+  const step = where === 'hav' ? 0.01 : 0.001, n = where === 'hav' ? 30 : 40, bad = p => { try { return blocked(p); } catch (e){ return true; } };
+  if (way.length) for (let k = 0; k <= n; k++) for (const a of kvFwd(bV.len || 8, sh)){ const p = at(d0 + sg * k * step, a); if (!inWay(p) && !bad(p)) return {p, hd}; }
+  // (no room beside the boat that leaves its way out free, a narrow harbour: she lies off, the nearest place within 500 m with water all
+  // round her for the boat to pass, so she shuts no way out of the harbour, and the inspectors come over)
+  const w = (bB + 2 * KV.clear) / 2000, open = p => { for (let u = -1; u <= 1.01; u += 0.25) for (let v = -1; v <= 1.01; v += 0.5){ if (Math.abs(u) < 0.99 && Math.abs(v) < 0.99) continue;
+    for (const o of [1, 2]){ const q = {x:p.x + fx * (hl + w * o) * u + rx * (hb + w * o) * v, y:p.y + fy * (hl + w * o) * u + ry * (hb + w * o) * v}; if (typeof berthBlocked === 'function' ? berthBlocked(q, w * 1000) : isLand(q)) return false; } } return true; };
+  const room = p => { try { return open(p); } catch (e){ return false; } };
+  if (way.length) for (let r = 0.05; r <= 0.5; r += 0.015) for (let k = 0; k < 24; k++){ const p = {x:c.x + Math.cos(k * Math.PI / 12) * r, y:c.y + Math.sin(k * Math.PI / 12) * r}; if (!inWay(p) && !bad(p) && room(p)) return {p, hd}; }
+  for (const s of where === 'hav' ? [sg, -sg] : [sg]) for (let k = 0; k <= n; k++){ const p = at((s === sg ? d0 : -d0) + s * k * step); if (!bad(p)) return {p, hd}; }
   return {p:at(d0), hd};
+}
+// the way from A to B (km) round the ship the boat has left (kvGone): the points to go by, empty when she is not in the way. For the line
+// Autonav steers by from the field (16b-dyn.js dynLineBuild; from the quay the search among the piers finds it, dynLineHarb). From beside
+// her the boat goes ahead till it is clear of her bow before it turns to her side, and out on its free side first when the way is more or less astern:
+// the 10 m boat bound south from her port side turned in through her (25.12.2026). Then the corners KV.clear and half a beam off her hull,
+// the shortest way that is clear of land and what is fixed in the sea
+function kvRound(A, B, beam, len){
+  const n = kvNpcs(S.t / 60)[0]; if (!n || !n.left) return [];
+  const s = Math.sin(n.hd), c = Math.cos(n.hd), m = (beam / 2 + KV.clear) / 1000, hl = n.L / 2000 + m, hb = n.B / 2000 + m, l = len / 1000;
+  const loc = p => { const x = p.x - n.p.x, y = p.y - n.p.y; return [x * s - y * c, x * c + y * s]; }, at = (u, w) => ({x:n.p.x + s * u + c * w, y:n.p.y - c * u + s * w});
+  // (whether a leg runs through the box round her, a decimetre in from its edge)
+  const hits = (p, q) => { const a = loc(p), b = loc(q); let u0 = 0, u1 = 1; for (const [i, h] of [[0, hl - 1e-4], [1, hb - 1e-4]]){ const d = b[i] - a[i]; if (Math.abs(d) < 1e-9){ if (Math.abs(a[i]) >= h) return false; continue; }
+    const t0 = (-h - a[i]) / d, t1 = (h - a[i]) / d; u0 = Math.max(u0, Math.min(t0, t1)); u1 = Math.min(u1, Math.max(t0, t1)); } return u0 < u1; };
+  const near = (p, q) => { const d = dist(p, q), f = Math.min(1, 0.15 / (d || 1)); return {x:p.x + (q.x - p.x) * f, y:p.y + (q.y - p.y) * f}; }, legOk = (p, q) => !hits(p, q) && berthClear(p, near(p, q), beam / 2);
+  const a = loc(A), b = loc(B), sd = a[1] < 0 ? -1 : 1, on = b[0] - a[0], to = (a[1] - b[1]) * sd, out = [];   // (sd: her side the boat is on; to: how far the way goes over to her other side)
+  if (Math.abs(a[0]) < hl && Math.abs(a[1]) < hb + 0.03 && (on >= 0 ? to > 0 : to > on * 0.3)){ const q = to > -on * 0.7 ? at(hl + l / 2, a[1]) : at(a[0] + l, a[1] + sd * 2.5 * l); if (berthClear(A, q, beam / 2)){ out.push(q); A = q; } }
+  if (!hits(A, B)) return out;
+  const C = [at(hl, hb), at(hl, -hb), at(-hl, -hb), at(-hl, hb)]; let best = null, bd = 1e9;
+  for (let i = 0; i < 4; i++) for (const dir of [1, -1]) for (let k = 1; k <= 3; k++){ const W = []; for (let j = 0; j < k; j++) W.push(C[(i + dir * j + 8) % 4]);
+    const P = [A, ...W, B]; let d = 0, ok = true; for (let j = 1; j < P.length && ok; j++){ d += dist(P[j - 1], P[j]); ok = d < bd && legOk(P[j - 1], P[j]); } if (ok){ best = W; bd = d; } }
+  return best ? out.concat(best) : out;
 }
 // the key of what her place depends on (the boat's harbour, berth and type, or her position and heading at sea): kvMinute works her
 // place out again only when it changes (at the quay that is once, not every game minute)
 const kvKey = b => b.status === 'port' ? 'p|' + b.port + '|' + b.type + '|' + (typeof berthKind === 'function' ? berthKind(b) : '') : 's|' + b.pos.x.toFixed(4) + '|' + b.pos.y.toFixed(4) + '|' + (b.heading || 0).toFixed(3) + '|' + b.type;
 function kvSide(b){ return kvPose(b).p; }
-function kvMinute(){
-  const K = S.kv; if (!K || !K.visit) return; const b = S.boat, v = K.visit;
-  // (a check at sea goes on if the vessel comes into harbour: the ship stays where she lay outside, the inspectors finish by the boat)
-  const k = kvKey(b); if (k !== v.key && !(v.hav && b.status === 'port')){ const q = kvPose(b); v.p = q.p; v.hd = q.hd; v.key = k; v.b = b.status === 'port' ? null : {x:b.pos.x, y:b.pos.y}; }
-  v.v = v.hav && b.status === 'port' ? 0 : b.status === 'sailing' ? b.v || 0 : 0;
-  if (S.t - v.t0 >= (v.hav ? KVH.visitMin : KV.visitMin)) try { kvFinish(); } catch (e){ console.warn('kv', e); K.visit = null; }
+// the quay and berth the boat lies at (null at sea)
+const kvQuay = b => b.status === 'port' ? b.port + '|' + (typeof berthKind === 'function' ? berthKind(b) : 'main') : null;
+// she lies beside the boat: her place (worked out again when what it depends on has changed), where the boat is for the minute between
+// (v.b, kvNpcs), and where and how the boat was seen last (v.at), which is what the word is about if the boat goes
+function kvBeside(b, v){
+  const k = kvKey(b); if (v.q === undefined) v.q = v.hav ? null : kvQuay(b);
+  if (k !== v.key){ const q = kvPose(b); v.p = q.p; v.hd = q.hd; v.key = k; v.b = b.status === 'port' ? null : {x:b.pos.x, y:b.pos.y}; }
+  v.v = b.status === 'sailing' ? b.v || 0 : 0; v.at = {st:b.status, x:b.pos.x, y:b.pos.y};
 }
+// the boat has left her (Jonas 25.12.2026: «skipet blir liggende»; until then she followed the boat out from the quay for the rest of the
+// half hour, tilbakemelding #1719 and #1489): from the quay when the lines come in or the boat moves to the other quay; at sea when the
+// boat sets off, is towed or is in harbour. A boat that drifts, fishes, works its gear or tows its trawl (by hand it is «sailing») has not
+function kvGone(b, v){
+  if (v.q) return kvQuay(b) !== v.q || !!b.shift;
+  if (b.status === 'sailing') return !(b.gop || b.slep || b.kast);
+  return !['fishing', 'idle', 'adrift', 'aground', 'engine'].includes(b.status) || !!(v.b && dist(v.b, b.pos) > KV.off);
+}
+function kvMinute(){
+  const K = S.kv; if (!K || !K.visit) return; const v = K.visit, own = v.vid == null || v.vid === S.cur;
+  // (the vessel she came to, also when you follow another one of yours now; sold meanwhile, there is nothing left to check)
+  if (own) return kvVisit(); const w = vesselById(v.vid); if (w) onVessel(w, kvVisit); else kvAway();
+}
+function kvVisit(){
+  const b = S.boat, v = S.kv.visit, done = () => { try { kvFinish(); } catch (e){ console.warn('kv', e); } };
+  if (!v.left){
+    if (v.q === undefined) v.q = v.hav ? null : kvQuay(b);   // (a visit in a save from before 25.12.2026)
+    // she stays where she lay, says her word on what she got to see, and goes when the check would have been over
+    if (kvGone(b, v)){ v.left = S.t; v.v = 0; v.b = null; done(); }
+    else kvBeside(b, v);
+  }
+  if (S.t - v.t0 >= (v.hav ? KVH.visitMin : KV.visitMin)){ if (!v.left) done(); kvAway(); }
+}
+// she is gone from the chart and the 3D view
+function kvAway(){ kvState().visit = null; if (typeof hooks !== 'undefined' && hooks.onNpcChange) try { hooks.onNpcChange(); } catch (e){} }
 // the coast guard's ship on the chart and in 3D while she lies alongside (05-vessels.js npcStates)
 // her own model (vtype: tools/boats/kv.py), length and beam; at sea her RIB's clock (rib.t0, kvRib)
 // (off a boat that lies drifting, sets or hauls along a string, or swings at anchor, she goes with the boat between the minute steps, as
 // the boat is drawn along the minute's move (ui/04-panels-instruments.js livePose), from where the boat lay when her place was worked
 // out (v.b): kvMinute runs before the minute's drift is applied, so she stood up to two minutes' drift from the boat, and a boat drifting
 // toward her side went in under her hull, tilbakemelding #750; at the quay she stays where her place was worked out)
-function kvNpcs(H){ const K = S.kv; if (!K || !K.visit) return []; const v = K.visit, sh = kvShip(v.hav), b = S.boat; let p = v.p;
-  if (v.b && b && b.pos && b.status !== 'port'){ const f = H > 0 ? clamp(H * 60 - S.t, 0, 1) : 0, m = [b.anch && b.anch.mv, b.gop && b.gop.mv, b.drv && b.drv.st === b.status ? b.drv : null].find(q => q && q.t === S.t);
+// (left: the boat has gone and she lies where she lay (kvGone, asked here too: kvMinute sees it up to a minute after): Autonav steers round her as round any vessel lying still, 11b-obstacles.js
+// fixBoats and 05e-sjovei.js sjvNear, and her RIB is in its davit)
+function kvNpcs(H){ const K = S.kv; if (!K || !K.visit) return []; const v = K.visit, sh = kvShip(v.hav), w = v.vid != null && v.vid !== S.cur ? vesselById(v.vid) : null, b = w ? w.boat : S.boat, left = !!v.left || !!(v.at && b && b.pos && kvGone(b, v)); let p = v.p;
+  if (!left && v.b && b && b.pos && b.status !== 'port'){ const f = H > 0 ? clamp(H * 60 - S.t, 0, 1) : 0, m = [b.anch && b.anch.mv, b.gop && b.gop.mv, b.drv && b.drv.st === b.status ? b.drv : null].find(q => q && q.t === S.t);
     p = {x:v.p.x + b.pos.x - v.b.x + (m ? m.x * f : 0), y:v.p.y + b.pos.y - v.b.y + (m ? m.y * f : 0)}; }
-  return [{id:'kv', name:'Kystvakta', type:'kyst', vtype:sh.t, p, hd:v.hd, cog:v.hd, v:Math.round((v.v || 0) * 10) / 10, st:v.v > 0.5 ? 'sailing' : 'idle', coast:true, kv:true, L:sh.L, B:sh.B, liv:1,
-    rib:v.hav && sh.rib ? {t0:v.t0, L:sh.rib.L, B:sh.rib.B} : null}]; }
+  return [{id:'kv', name:'Kystvakta', type:'kyst', vtype:sh.t, p, hd:v.hd, cog:v.hd, v:left ? 0 : Math.round((v.v || 0) * 10) / 10, st:!left && v.v > 0.5 ? 'sailing' : 'idle', coast:true, kv:true, left, L:sh.L, B:sh.B, liv:1,
+    rib:v.hav && sh.rib ? {t0:left ? (v.left || S.t) - KVH.visitMin : v.t0, L:sh.rib.L, B:sh.rib.B} : null}]; }
 // the sums of gear in the sea where a predicate holds (§ 33 and § 33a inside the fjord lines); pure, for tests/unit
 function kvSums(sets, inside){ let nets = 0, hooks = 0; for (const s of sets || []){ if (!inside(s)) continue; if (s.kind === 'garn' && s.ty !== 'breiflabb') nets += s.n || 0; else if (s.kind === 'line') hooks += s.hooks || 0; } return {nets, hooks}; }
 // the species a set or the hold mostly holds (for the rules that ask what you fish for)
@@ -337,22 +419,27 @@ function kvWhatSno(r){
   no.push('reglene for stedet'); en.push('the rules of the place');
   return [kvJoin(no, 'og'), kvJoin(en, 'and')];
 }
+// (the boat as she saw it last, v.at: a boat that has left is checked for where it lay and what it did there, not for the way out)
 function kvFinish(){
-  const b = S.boat, K = kvState(), r = kvCheck(b), ok = !r.items.length, np = nearestPort(b.pos), at = np ? np.name : '', wh = kvWhat(r), sea = !!(K.visit && K.visit.hav);
+  const K = kvState(), v = K.visit || {}, left = !!v.left, b = left && v.at ? Object.assign({}, S.boat, {status:v.at.st, pos:{x:v.at.x, y:v.at.y}}) : S.boat;
+  // (v.kg: the catch aboard when she came; landed meanwhile, she has seen it all the same)
+  const r = kvCheck(b); r.tot = Math.max(r.tot, v.kg || 0);
+  const ok = !r.items.length, np = nearestPort(b.pos), at = np ? np.name : '', wh = kvWhat(r), sea = !!v.hav;
   // far out the nearest harbour says nothing: an inspection at sea names the field
   const where = sea ? ['Havkontroll på ' + kvAt(b.pos), 'Inspection at sea at ' + kvAt(b.pos)] : ['Kontroll ' + (b.status === 'port' ? 'ved kai i ' : 'ved ') + at, 'Inspection ' + (b.status === 'port' ? 'at the quay in ' : 'off ') + at];
-  K.n++; if (ok) K.nOk++; K.last = S.t; K.ok = ok; K.visit = null;
+  if (left){ where[0] += ', avsluttet da dere dro'; where[1] += ', ended when you left'; }
+  const saw = left ? ['Vi rakk å se på ', 'We got to look at '] : ['Vi så på ', 'We looked at '];
+  K.n++; if (ok) K.nOk++; K.last = S.t; K.ok = ok;
   K.log.unshift({t:S.t, ok, k:r.items.map(i => i.k), ref:r.items.map(i => i.ref), x:+b.pos.x.toFixed(3), y:+b.pos.y.toFixed(3), port:np ? np.id : null}); while (K.log.length > KV.keep) K.log.pop();
   if (ok){
-    msg('Kystvakta', where[0] + ': alt i orden. Vi så på ' + wh[0] + '. God tur videre.', where[1] + ': all in order. We looked at ' + wh[1] + '. Fair winds.');
+    msg('Kystvakta', where[0] + ': alt i orden. ' + saw[0] + wh[0] + '. God tur videre.', where[1] + ': all in order. ' + saw[1] + wh[1] + '. Fair winds.');
     if (typeof achAdd === 'function') achAdd('kv');
   } else {
     const no = r.items.map(i => i.no + ' (' + i.ref + ')').join(' '), en = r.items.map(i => i.en + ' (' + i.ref + ')').join(' ');
-    msg('Kystvakta', where[0] + '. Vi så på ' + wh[0] + ', og har ' + (r.items.length === 1 ? 'én merknad' : r.items.length + ' merknader') + ': ' + no + ' Reglene står i Regler-appen under «Kan jeg fiske her?».',
-      where[1] + '. We looked at ' + wh[1] + ', and have ' + (r.items.length === 1 ? 'one remark' : r.items.length + ' remarks') + ': ' + en + ' The rules are in the Rules app under «Can I fish here?».');
+    msg('Kystvakta', where[0] + '. ' + saw[0] + wh[0] + ', og har ' + (r.items.length === 1 ? 'én merknad' : r.items.length + ' merknader') + ': ' + no + ' Reglene står i Regler-appen under «Kan jeg fiske her?».',
+      where[1] + '. ' + saw[1] + wh[1] + ', and have ' + (r.items.length === 1 ? 'one remark' : r.items.length + ' remarks') + ': ' + en + ' The rules are in the Rules app under «Can I fish here?».');
     if (typeof pressPut === 'function') pressPut('kv', {port:np ? np.id : null, k:r.items.slice(0, 4).map(i => i.k).join('-')});
   }
-  if (typeof cloudEv === 'function') cloudEv('kv_check', {ok, k:r.items.map(i => i.k), st:b.status, n:K.n, gear:r.gear, kg:Math.round(r.tot), hav:sea || undefined, mix:r.hav && r.hav.sample && !r.hav.sample.few ? Math.round(r.hav.sample.pct * 100) : undefined, sno:r.hav && r.hav.sno ? r.hav.sno.pots : undefined, soft:r.hav && r.hav.sno && r.hav.sno.sample ? Math.round(r.hav.sno.sample.pct * 100) : undefined});
+  if (typeof cloudEv === 'function') cloudEv('kv_check', {ok, k:r.items.map(i => i.k), st:b.status, left:left ? S.t - v.t0 : undefined, n:K.n, gear:r.gear, kg:Math.round(r.tot), hav:sea || undefined, mix:r.hav && r.hav.sample && !r.hav.sample.few ? Math.round(r.hav.sample.pct * 100) : undefined, sno:r.hav && r.hav.sno ? r.hav.sno.pots : undefined, soft:r.hav && r.hav.sno && r.hav.sno.sample ? Math.round(r.hav.sno.sample.pct * 100) : undefined});
   if (typeof toast === 'function') toast(ok ? gL('Kystvakta: alt i orden.', 'Coast guard: all in order.') : gL('Kystvakta har merknader. Se meldingen.', 'The coast guard has remarks. See the message.'));
-  if (typeof hooks !== 'undefined' && hooks.onNpcChange) try { hooks.onNpcChange(); } catch (e){}
 }
