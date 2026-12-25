@@ -264,7 +264,12 @@ function dynCalRun(key, V, P, sx){
   // cruising speed, at most 0.08 m/s2 (0.25 for a planing hull, which comes off the plane quickly; at 6x on the screen the hard stop
   // looked like a jolt)
   const uc = V.vcruise * KN_MS, aC = clamp(0.6 * uc * uc / (2 * Math.max(1, dynStopDist({stop}, uc))), 0.02, V.planing ? 0.25 : 0.08);
-  return {key, V, P, turn, acc, stop, Kp, Kd0, aC, nom, sx};
+  // towing (TUR_TOWV on full throttle, dynAuto): the slide a rudder angle gives her, the wrong way, times the gain on the course, against the
+  // turn it gives her times the gain on the yaw rate, and the one she put on. Over 1 the wheel answers its own slide with more of the same
+  // and runs to the stop: 1.1-1.4 on the two hulls of 14.99 m, whose rudders are the biggest for their size (P.rs), under 1 on all others
+  const ut = TUR_TOWV * KN_MS, q = dynTurn(P, V, ut), wt = Math.min(1.2 / q.T, 0.6), Ft = P.Ydc * P.rs * (ut * ut + P.race * P.Tmax);
+  const slide = wt * wt * q.T / q.K * Ft / (-P.Yv * ut * ut) / (1 + Math.max(0, (2 * wt * q.T - 1) / q.K) * Ft * P.xR / (P.Nr * ut));
+  return {key, V, P, turn, acc, stop, Kp, Kd0, aC, nom, sx, slide};
 }
 // the way to stop from the speed v, and the speed she can have with d metres to stop in
 function dynStopDist(cal, v){ const S = cal.stop, i = Math.min(S.length - 2, Math.floor(Math.abs(v) / 0.25)), f = Math.abs(v) / 0.25 - i; return S[i] + (S[i + 1] - S[i]) * f; }
@@ -1159,13 +1164,13 @@ function dynAuto(d, dtG){
     if (cs && d.u < 0.3) chi = d.psi;   // (holding astern against a following stream at a stop: her bow is her course)
     if (cs){ const sp = Math.sin(d.psi), cp = Math.cos(d.psi), gE = d.u * sp + d.v * cp + E.cx * cs, gN = d.u * cp - d.v * sp - E.cy * cs, to = Math.hypot(gE, gN) > 0.3 ? clamp(dynAng(chi, Math.atan2(gE, gN)), -1.2, 1.2) : 0;
       d.crab = (d.crab || 0) + (to - (d.crab || 0)) * (1 - Math.exp(-h / 8)); chi += d.crab; } else if (d.crab) d.crab = 0;
-    // (her leeway, the way she slides sideways, with a boat in tow. Held far under her own speed (capF from 2 to 4) she tows on full
-    // throttle, and the race on a big rudder shoves her sideways the moment the wheel goes over: her course then seems to go the wrong
-    // way, and the wheel answered that and never came to rest. The 14.99 m coastal vessel swung her bow 56 degrees from side to side all the
-    // way in, tilbakemelding #1797. The leeway is eased over eight game seconds, as the stream's angle is, and after that angle, or the
-    // slide comes back in through it. Only towing, as speedCap has it: the sea and shallow water raise capF too, and there she steers as before)
-    if (turTowing() || (typeof ptowTowing === 'function' && ptowTowing())){ const lw = d.u > 0.3 ? Math.atan2(d.v, d.u) : 0; T.lw = (T.lw || 0) + (lw - (T.lw || 0)) * (1 - Math.exp(-h / 8));
-      if (d.u > 0.3) chi += (T.lw - lw) * sstep(2, 4, capF); }
+    // (her leeway, the way she slides sideways, with a boat in tow. On full throttle at the tow's speed the race on a very big rudder shoves
+    // her sideways the moment the wheel goes over: her course then seems to go the wrong way, and the wheel answered that and never came to
+    // rest. The 14.99 m coastal vessel swung her bow 56 degrees from side to side all the way in, tilbakemelding #1797. The leeway is eased
+    // over eight game seconds, as the stream's angle is, and after that angle, or the slide comes back in through it. Only towing, as
+    // speedCap has it, and only a hull whose slide outweighs her turn there, cal.slide in dynCalRun; every other is steered as before)
+    if (cal.slide > 1 && (turTowing() || (typeof ptowTowing === 'function' && ptowTowing()))){ const lw = d.u > 0.3 ? Math.atan2(d.v, d.u) : 0; T.lw = (T.lw || 0) + (lw - (T.lw || 0)) * (1 - Math.exp(-h / 8));
+      if (d.u > 0.3) chi += T.lw - lw; }
     const chiD = hdP - Math.atan(ye / Math.max(1.5 * Rt, L)) + (T.av ? T.av.dh : 0);
     // (turning off the shore: the wheel hard over to the side chosen ahead, and to the other side astern, where the water over the rudder
     // runs the other way, so each stroke astern turns her on the same way: back and fill. With the wheel amidships astern the 21 m coastal
