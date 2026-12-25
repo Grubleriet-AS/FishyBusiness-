@@ -123,8 +123,9 @@ const VHFA = (() => {
         const hp = ac.createBiquadFilter(), lp1 = ac.createBiquadFilter(), lp2 = ac.createBiquadFilter();
         hp.type = 'highpass'; hp.frequency.value = 300; lp1.type = lp2.type = 'lowpass'; lp1.frequency.value = lp2.frequency.value = 3200; lp1.Q.value = lp2.Q.value = 0.6;
         // (a ScriptProcessor, not an AudioWorklet: a worklet's module would need a script the page's policy does not let in; this runs
-        // everywhere, and only while the microphone is open)
-        ST.proc = ac.createScriptProcessor(1024, 1, 1); ST.sink = ac.createGain(); ST.sink.gain.value = 0;
+        // everywhere, and only while the microphone is open. 4096 samples, 85 ms at 48 kHz: a block the page has not taken before the next
+        // is full is written over, and at 1024 (21 ms) the 3D view's own frames tore the voice, #1746)
+        ST.proc = ac.createScriptProcessor(4096, 1, 1); ST.sink = ac.createGain(); ST.sink.gain.value = 0;
         ST.src.connect(hp); hp.connect(lp1); lp1.connect(lp2); lp2.connect(ST.proc); ST.proc.connect(ST.sink); ST.sink.connect(ac.destination);
         ST.proc.onaudioprocess = ev => { if (!ST.cur) return; const t0 = performance.now(); take(ev.inputBuffer.getChannelData(0), ac.sampleRate); STATS.procMs += performance.now() - t0; STATS.procN++; };
         return true;
