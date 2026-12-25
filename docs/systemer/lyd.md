@@ -61,3 +61,8 @@ Jonas 08.12.2026: «Vi kjører på med fullverdig PTT voice chat over VHF». Pla
 - **Av til den brukes:** ingen mikrofon, ingen noder og ingen koder før knappen trykkes første gang. Mikrofonen slippes 20 s etter siste sending.
 - **Lyden:** båndpass 300–3000 Hz, myk klipping, sus etter avstanden, fading og brudd mot kanten av rekkevidden, squelch-hale.
 - **Test:** `vhfaudio.py` (LITE): ingenting laget etter oppstarten, ADPCM og Opus fram og tilbake, båndpasset og suset rendret uten høyttaler, mikrofonen (Chromiums falske mikrofon med en tone) gjennom hele kjeden og ekkoet, ingen sending etter slipp, slipp før mikrofonen er klar, mikrofonen sluppet etter 20 s, testpanelets knapp, og det kontrollen fant: slipp og nytt trykk med en gang, dobbelt trykk mens mikrofonen spørres, skjult side, nektet mikrofon. Ikke hvordan det låter.
+
+## Jul på kysten (steg 277, 22.12.2026)
+
+- `julaSounds` i `ui/10e-sound.js`: to kirkeklokker vekselvis (`KIRKE`) julaften kl. 17.00–17.05 når det ligger en kirke innen 4 km i 3D-verdenen, og bjellene på seletøyet (`BJELLE`) når sleden er innen 9 km. Begge høres fra stedet de er (`SNDREF.kirke`, `SNDREF.jul`), gjennom «nat»-kanalen.
+- Stedene kommer fra 3D-bildet gjennom `JULA.snd` (`drawJula`), så lydene høres bare i 3D. 24.–26. desember er regnlyden av, for nedbøren ses som snø.

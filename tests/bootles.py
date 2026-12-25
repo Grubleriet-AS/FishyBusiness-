@@ -46,8 +46,8 @@ async def main():
             await pg.wait_for_function("S.intro === true && document.getElementById('modal').hidden", timeout=60000)
             await pg.evaluate('modelsReady()')
             await pg.wait_for_function('MODELS.done', timeout=120000)
-            left = await pg.evaluate("({els:[...document.querySelectorAll('script[data-src]')].map(e => e.id), failed:MODELS.failed, bytes:DATAB.size})")
-            check(not left['els'] and not left['failed'] and left['bytes'] > 0, 'every data file came in', left)
+            left = await pg.evaluate("({els:[...document.querySelectorAll('script[data-src]')].filter(e => !askOnly(e.id.slice(4))).map(e => e.id), ask:Object.keys(VESSELS).filter(askOnly), failed:MODELS.failed, bytes:DATAB.size})")
+            check(not left['els'] and not left['failed'] and left['bytes'] > 0, 'every data file came in, but the boats fetched when asked for (askOnly, steg 272)', left)
         print('sidefeil', perr)
         await br.close()
 

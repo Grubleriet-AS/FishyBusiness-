@@ -330,29 +330,44 @@ async def receipts(br):
         await ctx.close()
 
 async def rejected_start(br):
-    """A new device must not read or play a save until it has actually claimed the account."""
-    for failure in ['503', 'timeout', 'empty']:
-        DB.update(row=None, side=[], side_reply='ok', hist=[], calls=[])
+    """A new device must not play or keep anything of the account before it has actually claimed it. The account's game may be read beside
+    the map from 25.12.2026 (ui/10f-cloud.js cloudWarm), so it is no longer enough that save_get was not called: after a refused claim
+    nothing more is read, and nothing of what was read early is in the game, on the device or sent back."""
+    DB.update(row=None, side=[], side_reply='ok', hist=[], calls=[])
+    ctx, pg, errs = await device(br, TAB)
+    await boot(pg); await pg.wait_for_function("CLOUD.ready && !CLOUD.saving", timeout=60000)
+    await pg.evaluate("async()=>{S.intro=true; S.tut=0; S.t=925; S.cash=777777; save(); await cloudSaveSoon(false,true);}")
+    await ctx.close(); account = dict(DB['row'], active_dev=None, active_name=None, active_at=None, active_since=None)   # (nobody plays it now: no hand-over to wait for)
+    for failure, row in [(f, r) for r in (None, account) for f in ('503', 'timeout', 'empty')]:
+        DB.update(row=row and dict(row), side=[], side_reply='ok', hist=[], calls=[])
+        what = failure + (', an account with a game' if row else '')
         ctx, pg, errs = await device(br, IOS)
         try:
             async def reject(route):
+                DB['calls'].append('save_claim')
                 if failure == 'timeout': return await route.abort('timedout')
                 await route.fulfill(status=503 if failure == '503' else 200, body='{}' if failure == '503' else '')
             await pg.route('**/rpc/save_claim', reject)
             await pg.goto(GAME)
             for _ in range(600):
-                if 'save_get' in DB['calls'] or await pg.locator('#cgTransferRetry').count(): break
+                if await pg.locator('#cgTransferRetry').count() or await pg.evaluate("typeof CLOUD !== 'undefined' && !!CLOUD.ready"): break
                 await asyncio.sleep(.1)
-            blocked = await pg.locator('#cgTransferRetry').is_visible()
-            check(blocked and 'save_get' not in DB['calls'] and not await pg.evaluate('CLOUD.ready'),
-                  'new device stays blocked before save_get on claim '+failure, DB['calls'][:8])
+            await asyncio.sleep(.5)   # (an early answer still on its way has come)
+            blocked = await pg.locator('#cgTransferRetry').is_visible(); calls = list(DB['calls'])
+            after = calls[calls.index('save_claim'):] if 'save_claim' in calls else ['save_get']
+            st = await pg.evaluate("({ready:CLOUD.ready, sim:SIMREADY, cash:typeof S !== 'undefined' && S ? S.cash : null, raw:(saveRaw() || '').length, rv:TAB.rv ?? null})")
+            check(blocked and 'save_get' not in after and not any(c.startswith('save_put') for c in calls) and not st['ready'] and not st['sim'] and
+                  st['cash'] != 777777 and st['raw'] == 0 and st['rv'] is None,
+                  'new device stays blocked with nothing of the account in use on claim '+what, [calls[:8], st])
             logged = await pg.evaluate("Object.keys(CLOUD.errSeen).some(k=>k.startsWith('SAVE_FETCH_FAILED:'))")
-            check(logged == (failure=='empty'), 'only invalid claim replies count as fetch faults: '+failure)
+            check(logged == (failure=='empty'), 'only invalid claim replies count as fetch faults: '+what)
             if blocked:
-                await pg.unroute('**/rpc/save_claim', reject)
+                await pg.unroute('**/rpc/save_claim', reject); DB['calls'].clear()
                 await pg.click('#cgTransferRetry')
-                await pg.wait_for_function("CLOUD.ready", timeout=90000)
-                check('save_get' in DB['calls'] and not errs, 'confirmed empty account starts after '+failure, errs)
+                # (the account's game taken loads the page again)
+                await pg.wait_for_function("typeof CLOUD !== 'undefined' && CLOUD.ready && typeof S !== 'undefined' && !!S" + (" && S.cash === 777777" if row else ""), timeout=90000)
+                cash = await pg.evaluate('S.cash')
+                check(DB['calls'][0] == 'save_claim' and not errs and (cash == 777777) == bool(row), 'confirmed account starts with its own game after '+what, [errs, cash, DB['calls'][:6]])
         finally:
             await ctx.close()
 

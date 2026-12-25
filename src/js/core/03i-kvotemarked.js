@@ -40,12 +40,12 @@ const kmLeft = (s, H) => clamp(s.until - kmYear(H), 0, STRUCT.years);
 // the quota factors a good carries: a right its own and the structure quotas that go with it; a structure quota its own
 function kmKf(item){ if (!item || !HJ[item.id]) return 0; if (item.kind === 'struct') return +item.kf || 0; return HJ[item.id].kf + (item.st || []).reduce((a, s) => a + s.kf, 0); }
 // the year's cod quota on a good, kg (factor × the group's unit for the year: the same for every save with WORLD_SEED)
-function kmCod(item, H){ const R = item && HJ[item.id]; if (!R) return 0; return Math.round(kmKf(item) * yearQuota(yearH(H == null ? S.t / 60 : H)).unit[R.grp] * 1000); }
+function kmCod(item, H){ const R = item && HJ[item.id]; if (!R) return 0; return Math.round(kmKf(item) * hjCod(item.id, yearQuota(yearH(H == null ? S.t / 60 : H)))); }
 // the takst: a right is the year's cod quota at the quota price (kpkAt); a structure quota the same for its factor, times the years left over 20 (linear:
 // the time limit came so the quota could be written off over the period, høringsnotatet 26.03.2026 kap. 6.1; an assumption). A right
 // with structure quotas carries them, each at its own takst
 function kmTakst(item, H){
-  H = H == null ? S.t / 60 : H; const R = item && HJ[item.id]; if (!R) return 0; const unit = yearQuota(yearH(H)).unit[R.grp] * 1000;
+  H = H == null ? S.t / 60 : H; const R = item && HJ[item.id]; if (!R) return 0; const unit = hjCod(item.id, yearQuota(yearH(H)));
   const k = kpkAt(H), st = s => s.kf * unit * k * kmLeft(s, H) / STRUCT.years;
   if (item.kind === 'struct') return Math.round(st(item));
   return structPrice(item.id, H) + Math.round((item.st || []).reduce((a, s) => a + st(s), 0));   // (the own part as the register's price: licQ at kpkAt)

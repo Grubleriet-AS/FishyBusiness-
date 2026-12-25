@@ -191,11 +191,12 @@ async def cloud(br):
     s1 = await pg.evaluate(STATE)
     rep = [x for x in DB['errs'][n0:] if x.get('msg', '').startswith('Oppstarten står fast: siden låste seg')]
     info = json.loads(rep[0]['stack']) if rep else {}
-    # (sent before this start read the save and built the game from it: the start may lock the same way)
-    calls = DB['calls'][c0:]; early = 'tm_error' in calls and 'save_get' in calls and calls.index('tm_error') < calls.index('save_get')
+    # (sent before this start took the game on the account and built it: the start may lock the same way. Until 25.12.2026 this looked at
+    # save_get, which is now asked beside the map, ui/10f-cloud.js cloudWarm; what is read there is used only after save_claim)
+    calls = DB['calls'][c0:]; early = 'tm_error' in calls and 'save_claim' in calls and calls.index('tm_error') < calls.index('save_claim')
     check(s0['plan'] == 2 and s0['cash'] == 123456 and s1['fails'] == 1 and len(rep) == 1 and info.get('fails') == 1 and info.get('save', {}).get('b', [{}])[0].get('wps') == 2
           and info['save']['b'][0].get('st') == 'sailing' and early,
-          'the lock goes to the error list at the next sign-in («Oppstarten står fast»), with the boat and her route, before that start reads the save', {'s0': s0, 's1': s1, 'rep': rep[:1], 'calls': calls[:8]})
+          'the lock goes to the error list at the next sign-in («Oppstarten står fast»), with the boat and her route, before that start takes the game and builds it', {'s0': s0, 's1': s1, 'rep': rep[:1], 'calls': calls[:8]})
     await lock(ctx, pg)
     # the second lock: the account's copy (in port, before the route) goes on, the device's is kept as the save before
     pg, e3 = await start(ctx, ready=None)

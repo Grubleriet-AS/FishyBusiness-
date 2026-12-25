@@ -283,7 +283,7 @@ Jonas valgte «Egen leppefiskteine», «Per stykk, levende», «Én art, tre sla
 - Teinas størrelse, vekt og pris, plassen om bord, og hvor mange teiner en landing er, er spillets tall; sedlene har verken antall teiner eller ståtid.
 - Stykkprisen per art er regnet fra snittet og sak 19/2025 (berggylt rundt 40 kr); figuren med pris per art og region i saken er et bilde og ble ikke lest. Grønngylt og bergnebb har samme stykkpris i spillet.
 - Lengdefordelingen per slag (grønngylt 14 ± 2 cm, bergnebb 13 ± 1,6, berggylt 25 ± 5) er spillets; andelen som settes ut følger av den.
-- At leppefiskteina settes uten agn, er spillets forenkling.
+- At leppefiskteina settes uten agn, var spillets forenkling til 23.12.2026; nå egnes den med krabbe eller reke («Egen teine og hvordan fisket drives» under).
 - Mottakene: alle fiskemottak tar leppefisk i spillet; i virkeligheten kjøper oppdretterne og brønnbåtene den på kaia.
 - Vestlandet (28) har bare to mottakshavner i spillet (Bøvågen og Kalvåg), så kalibreringen der hviler på to steder.
 
@@ -325,6 +325,38 @@ Med `LPQ.q` 1 var det 2,1–3 ganger sedlene. Én landing er 100 teiner trukket 
 | Møre | stengt (fra 26. juli) | 596 stk., 13 121 kr | 670 stk., 14 456 kr | 586 stk., 10 579 kr | 11 500 kr | 15 546 kr |
 
 **Svaret:** leppefisken blir sommerens beste fiske for de små båtene i sør og vest, 2–3 ganger krabbeteinene og mer enn torskegarna, men kvoten i åpen gruppe (10 000 stk.) er tatt etter 9–13 slike dager, rundt 190 000 kr i sesongen.
+
+### Egen teine og hvordan fisket drives (23.12.2026, Jonas' økt, grenen `claude/amazing-galileo-dspgh5`)
+
+Jonas: «Kan du legge leppefiskteiner inn i spillet? Tror de bruker modellen til krabbeteiner i dag. … Finn ut et du må om hvordan denne typen fiske fungerer slik at vi på en realistisk måte kan la spillerere fiske leppefisk.» Avsnittet går foran det som står over om teinas mål, agnet, lenkene, dypet og fangsten.
+
+**Kildene:**
+
+| Hva | Kilden | I spillet |
+|---|---|---|
+| Lenker | Vestlandet 7–23 teiner i lenka, 5–10 m mellom, 1–7 m dyp, 2–3 mann; Sørlandet enkeltteiner eller korte lenker, én mann i liten åpen båt (Halvorsen m.fl. 2017, ICES J. Mar. Sci. 74:660; Guidos m.fl. 2025, fsaf219: 820 teiner på 43 lenker; begge lest i søkeresultater, sidene var sperret). HI-rapport 2023-59: «agnede teiner på lenker», «mindre åpne fartøy på Sørlandet og færre teiner på lenke» | høyst 20 i en lenke, eller 10, med 8 m mellom |
+| Dyp | HI-rapport 2020-3: 4,5 m i snitt, under 1 % av teinene dypere enn 10 m; svømmeblæra skades fra dypere vann. HI-rapport 2024-31: 0–8 m | settes på 2 m eller mer; under 10 m kommer færre levende opp (`lepUp`: 7 % mindre per meter, aldri under 30 %; fallet er spillets) |
+| Agn | knust taskekrabbe og reke (HI-rapportene 2020-3 og 2024-31) | krabbe eller reke, 0,1 kg i teina (mengden er spillets); uten agn 0,6 av fangsten (spillets) |
+| Røkting | hver dag unntatt søndager og helligdager (J-201-2026 § 18) | som før: påminnelse etter 26 timer |
+| Antall i sjøen | § 16: 100 til og med Agder, 400 ellers | som før |
+| Antall om bord | ingen kilde funnet | plassen på dekk (`lepDeck`): 12 på de åpne båtene, 30–50 på sjarkene, 100 på kyst15, 150 på kyst21; spillets tall, og taket gjelder bare kjøp |
+| Teina | bildene Jonas sendte: 80 × 40 × 28 cm, 4,7 kg, 650 kr med mva (520 uten), to runde kalver på 60 mm, splittkalv til innerrommet, dør i sida, agnpose | målene, vekta, 520 kr (spillets priser er uten mva) og modellen |
+| Fangst | HI-rapport 2021-54: 982 leppefisk på 240 teinetrekk og 622 på 150, rundt 4 per teine (utfiskingsforsøk, så snittet er lavt); en eldre kilde 5–10 | rundt 9 som beholdes, per teine i døgnet |
+
+**Valget:** Jonas fikk tre valg om fangsten 23.12.2026 og svarte «Halver, rundt 9 per teine». Kalibreringen fra 03.12.2026 regnet 100 teiner per landing; med 400 lovlige fra Rogaland passer sluttsedlenes 89 kg også med langt færre fisk i hver teine. `LPQ.now` 0,5 gjelder lenker satt etter oppdateringen (`s.bait` eller `s.nb`); en lenke som sto ute fra før, har ingen av dem og fisker, veier og trekkes som før, også lenker på 50.
+
+**Målt med `tests/leppekal.py`** (100 teiner med krabbe et døgn på 2–10 m, det beste stedet innen 20 km, 15. juli, august og september, medianen av havnene): Rogaland 926 stk. (49 kg), Vestlandet 1 257 (67 kg, to havner), Møre 451 (22 kg; juli stengt til den 26., august–september 592–708), Skagerrak 276 (12 kg).
+
+**Målt med `tests/sormaal.py`** (100 leppefiskteiner med krabbe et døgn, de beste 25 % av stedene innen 8 km på 2–10 m, medianen av havnene), mot 12 krabbeteiner og 30 torskegarn i juli–september:
+
+| Region | Juli | August | September | Oktober | Krabbeteiner | Torskegarn |
+|---|---|---|---|---|---|---|
+| Sør (14 havner) | 428 stk., 8 189 kr | 488 stk., 10 110 kr | 359 stk., 7 195 kr | 444 stk., 7 478 kr | 4 700–5 300 kr | 9 400–12 400 kr |
+| Vest (8 havner) | 645 stk., 12 350 kr | 674 stk., 13 777 kr | 564 stk., 11 305 kr | 573 stk., 9 613 kr | 5 700–7 000 kr | 12 600–14 600 kr |
+
+På det beste stedet innen 20 km i Rogaland (926 stk.) er dagen rundt 16 000 kr, og kvoten på 10 000 stk. tar rundt elleve slike dager.
+
+**Bygd:** modellen `tools/gear/lepteine.py` → `src/data/gear-lepteine.b64`; arbeidet i 3D (`lepWork` i `view3d/10-gear.js`: tauet for hånd, teina på ripa, døra, fisken ned i karet, ny agnpose, stabelen; settingen baklengs), stablene om bord (`potSpots` og `potRail` i `vessel3d.js`, `drawLepStacks`) og levende leppefisk i karet (`drawLiveWell`). Mannskapets gangkart (`deckcrew.js`, eies av økt 121) kjenner ikke stablene, og på båter med dekk følger ikke mannskapets hender teina på ripa (heller ikke krabbeteina; `drawWorker`, samme økt). Kostnaden: en stabel er ett tegnekall og 752 trekanter per teine, så 9 000 trekanter på de åpne båtene, 34 000 på sjarken og 113 000 med fullt dekk på kyst21. I SwiftShader gikk bildetiden på kyst21 opp 3–7 % med 150 teiner (to målinger), og på sjarken var forskjellen med 45 innenfor måleusikkerheten; på telefon er den ikke målt. Testene: `tests/unit/leppefisk.test.mjs`, `tests/unit/leppestabel.test.mjs`, `tests/leppetest.py`, `tests/leppe3d.py`.
 
 ## Valgene for neste fase (besvart 02.12.2026: A, A, A)
 

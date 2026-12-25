@@ -11,14 +11,20 @@ const encPath = p => p.split('/').map(encodeURIComponent).join('/');
 async function vidSign(p){ const r = await store('sign/feedback-media/' + encPath(p), {method:'POST', body:JSON.stringify({expiresIn:3600})}); const j = await r.json().catch(() => ({}));
   if (!r.ok || !j.signedURL) throw new Error(j.message || j.error || ('HTTP ' + r.status)); return CFG.supabaseUrl.replace(/\/$/, '') + '/storage/v1' + j.signedURL; }
 async function vidDel(paths){ const r = await store('feedback-media', {method:'DELETE', body:JSON.stringify({prefixes:paths})}); if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + (await r.text()).slice(0, 120)); }
+// an answer for a topic or status no longer chosen is dropped (Codex on #1012: back and forward between two picks let a slow answer
+// fill FB with the other topic, and the batches act on FB); the newer load draws. FB_LAG lets admintest delay the demo's answer
+let FB_LAG = null;
 async function fbLoad(){
   await null;   // after the render that asked for it (in the demo nothing else waits, and a render inside a render is lost)
   // 500 is admin_feedback's own ceiling: the batches need the whole pile of new ones, not the newest 200
   // admin_feedback2 (20261209120000_fb_case.sql) leaves out, under «Ny», the feedback in a case; admin_feedback until that file has run
   FBPICK.clear();
-  const args = {lim:500, topic_f:FBF.topic || null, status_f:FBF.status || null};
-  try { FB = DEMO ? fbDemoFiltered() : await rpc('admin_feedback2', {...args, free:FBF.status === 'new'}).catch(e => /admin_feedback2|PGRST202|404/.test(e.message) ? rpc('admin_feedback', args) : Promise.reject(e)); }
-  catch (e){ FB = {err:e.message}; }
+  const args = {lim:500, topic_f:FBF.topic || null, status_f:FBF.status || null}, key = FBF.topic + '|' + FBF.status;
+  let r; try { if (DEMO){ r = fbDemoFiltered(); if (FB_LAG) await new Promise(ok => setTimeout(ok, FB_LAG(args))); }
+    else r = await rpc('admin_feedback2', {...args, free:FBF.status === 'new'}).catch(e => /admin_feedback2|PGRST202|404/.test(e.message) ? rpc('admin_feedback', args) : Promise.reject(e)); }
+  catch (e){ r = {err:e.message}; }
+  if (key !== FBF.topic + '|' + FBF.status) return;
+  FB = r;
   await fcLoad();
   INB.d = null; INB.busy = false;   // (the inbox again, from the same state)
   if (TAB === 'tilbake') render();
@@ -98,11 +104,11 @@ function inbDemo(a){
   const hit = r => !txt || (r.body + ' ' + (r.ai && r.ai.note || '')).toLowerCase().includes(txt), J = k => !a.jonas || k === 'ønske' || k === 'balanse';
   const ghOk = c => !a.gh_f || (a.gh_f === 'none' ? !c.gh_num : a.gh_f === 'open' ? !!c.gh_num && (c.gh_state || 'open') === 'open' && !c.gh_pr && !c.fixed_at : a.gh_f === 'pr' ? !!c.gh_pr && !c.fixed_at : a.gh_f === 'fixed' && !!c.fixed_at);
   const items = [];
-  cs.forEach(c => { const R = D.rows.filter(r => c.fids.includes(r.id));
-    if ((a.topic_f && !R.some(r => r.topic === a.topic_f)) || (a.area_f && !R.some(r => r.area === a.area_f)) || (a.status_f && a.status_f !== 'new' && !R.some(r => r.status === a.status_f))) return;
+  cs.forEach(c => { const R = D.rows.filter(r => c.fids.includes(r.id)), F = c.discord.rows;
+    if ((a.topic_f && !R.some(r => r.topic === a.topic_f)) || (a.area_f && !R.some(r => r.area === a.area_f) && !F.some(r => r.omraade === a.area_f)) || (a.status_f && a.status_f !== 'new' && !R.some(r => r.status === a.status_f) && !F.some(r => r.status === a.status_f))) return;
     if ((a.kind_f && c.kind !== a.kind_f) || !J(c.kind) || !ghOk(c)) return;
-    if ((qid != null && c.id !== qid && !c.fids.includes(qid)) || (txt && !c.title.toLowerCase().includes(txt) && !String(c.note || '').toLowerCase().includes(txt) && !R.some(hit))) return;
-    items.push({t:'case', id:c.id, w:R.length ? Math.max(...R.map(w)) : 2, last:R.map(r => r.ts).sort().pop() || c.at || new Date().toISOString(), prop:fcProp(c)}); });
+    if ((qid != null && c.id !== qid && !c.fids.includes(qid)) || (txt && !c.title.toLowerCase().includes(txt) && !String(c.note || '').toLowerCase().includes(txt) && !R.some(hit) && !F.some(r => r.kort.toLowerCase().includes(txt)))) return;
+    items.push({t:'case', id:c.id, w:R.length || F.length ? Math.max(...R.map(w), ...F.map(dcVekt)) : 2, last:[...R.map(r => r.ts), ...F.map(r => r.siste)].sort().pop() || c.at || new Date().toISOString(), prop:fcProp(c)}); });
   D.rows.forEach(r => { const k = inbNk(r);
     if (inCase.has(r.id) || !okR(r) || (a.kind_f && k !== a.kind_f) || !J(k) || (a.gh_f && a.gh_f !== 'none')) return;
     if ((a.skip && a.skip.includes(r.id)) || (qid != null && r.id !== qid) || !hit(r)) return;
@@ -246,16 +252,21 @@ function caseOf(fid){ if (!Array.isArray(FBC)) return null; if (FCOFsrc !== FBC)
 const fcCall = (fn, args) => DEMO ? fcDemo()[fn === 'admin_switch_set' ? 'switch' : fn.replace('admin_case_', '')](args) : rpc(fn, args);
 // one case's card (the list of cases, and the inbox with its badges in extra); prop: an agent's proposal the admin has not taken
 const fcProp = c => c.by === 'agent' && !c.ok_at;
+// the findings from Discord in it stand by themselves (fase 2b of docs/planer/discord-lytting.md): their writers are never added to the
+// players, since the one who wrote there may be one of them
+const fcDc = c => c.discord || {n:0, meldinger:0, skrivere:0, last:null, rows:[]};
 function fcCard(c, extra){
-  const prop = fcProp, L = Array.isArray(FBC) ? FBC : [];
+  const prop = fcProp, L = Array.isArray(FBC) ? FBC : [], D = fcDc(c), last = [c.last, D.last].filter(Boolean).sort((a, b) => Date.parse(a) - Date.parse(b)).pop();
   return '<details class="fbcase' + (prop(c) ? ' prop' : '') + '" data-fc="' + c.id + '"><summary><b>Sak #' + c.id + ' · ' + esc(c.title) + '</b> <span class="fcmark">' + esc(FCKIND[c.kind] || c.kind) + '</span>' + (prop(c) ? ' <span class="fcmark fcprop">Forslag</span>' : '') + (c.gh_num ? ' <span class="fcmark">GitHub #' + c.gh_num + '</span>' : '') + (extra || '') + ' <span class="note">· ' +
-      nf(c.fids.length, 0) + ' meldinger fra ' + nf(c.players, 0) + ' spillere' + (c.last ? ' · sist ' + new Date(c.last).toLocaleDateString('nb-NO') : '') + '</span></summary>' +
+      (c.fids.length || !D.n ? nf(c.fids.length, 0) + ' meldinger fra ' + nf(c.players, 0) + ' spillere' + (D.n ? ' · ' : '') : '') + (D.n ? 'fra Discord: ' + nf(D.n, 0) + ' funn, ' + dcAntall(D) : '') + (last ? ' · sist ' + new Date(last).toLocaleDateString('nb-NO') : '') + '</span></summary>' +
     '<div class="fbset"><input data-fctitle value="' + esc(c.title) + '" maxlength="200" aria-label="Tittel"><select data-fckind>' + Object.entries(FCKIND).map(([k, v]) => '<option value="' + k + '"' + (k === c.kind ? ' selected' : '') + '>' + v + '</option>').join('') + '</select></div>' +
     '<div class="fbset"><textarea data-fcnote rows="2" maxlength="4000" placeholder="Notat: hva saken gjelder, uten spillernes ord (blir teksten i GitHub-saken)">' + esc(c.note || '') + '</textarea></div>' +
     '<p class="fcbtn">' + (prop(c) ? '<button class="p" data-fcok="' + c.id + '">Godta</button> <button data-fcdrop="' + c.id + '">Løs opp</button> ' : '') + '<button data-fcsave="' + c.id + '">Lagre</button> <button data-fcclose="' + c.id + '">Lukk saken</button>' +
       (L.length > 1 && 'ok_at' in c ? ' <span class="fcmerge"><select data-fcinto aria-label="Slå sammen med">' + L.filter(o => o.id !== c.id).map(o => '<option value="' + o.id + '">Sak #' + o.id + ' ' + esc(o.title.slice(0, 40)) + '</option>').join('') + '</select> <button data-fcmerge="' + c.id + '">Flytt alt dit</button></span>' : '') + '</p>' + fcGhBox(c) + fcReplyBox(c) +
     '<div class="fcrows">' + c.rows.map(r => '<div class="fcrow"><label class="fbtick"><input type="checkbox" data-fbpick="' + r.id + '"' + (FBPICK.has(r.id) ? ' checked' : '') + '><span class="note">#' + r.id + ' · ' + esc(FBS[r.status] || r.status) + ' · ' + esc(FBT[r.topic] || r.topic) + '</span></label> ' + (fcOdd(c, r) ? '<span class="fcmark fcodd">Notert: ' + esc(r.nk) + '</span> ' : '') + esc(r.body) +
-      ' <button data-fctake="' + r.id + '">Ta ut</button></div>').join('') + '</div></details>';
+      ' <button data-fctake="' + r.id + '">Ta ut</button></div>').join('') +
+      D.rows.map(r => '<div class="fcrow fcbtn"><span class="fcmark">Discord</span> <span class="note">#' + esc(r.kanal) + ' · ' + esc(FBS[r.status] || r.status) + ' · alvor ' + nf(r.alvor, 0) + ' · ' + dcAntall(r) + '</span> ' + esc(r.kort) + ' ' + dcLenke(r) +
+        ' <button data-fcdcut="' + r.id + '">Ta ut</button></div>').join('') + '</div></details>';
 }
 function fcView(){
   if (!FBC) return '';
@@ -313,12 +324,14 @@ const fcOdd = (c, r) => (c.kind === 'ønske' || c.kind === 'balanse') && r.nk &&
 const FCSVAR = (() => { try { return JSON.parse(localStorage.getItem('dsbCaseSvar')) || {}; } catch (e){ return {}; } })();
 function fcReplyBox(c){
   if (!('ok_at' in c)) return '';
+  const D = fcDc(c), dn = D.rows.filter(r => r.status !== 'no').length;
+  if (!c.rows.length && D.n) return '<div class="fcreply"><span class="note">Saken har bare funn fra Discord, så ingen kan få svar i spillet. Det må sies i kanalen.</span></div>';
   const n = c.rows.filter(r => r.status !== 'no').length, en = c.rows.filter(r => r.status !== 'no' && /^en/.test(r.lang || '')).length;
   return '<div class="fcreply"><b>Svar alle i saken</b> <span class="note">' + nf(n, 0) + ' meldinger, ' + nf(en, 0) + ' på engelsk</span>' +
     '<div class="fbset"><textarea data-fcnb rows="2" maxlength="2000" placeholder="Svaret på norsk">' + esc(FCSVAR.nb || '') + '</textarea></div>' +
     '<div class="fbset"><textarea data-fcen rows="2" maxlength="2000" placeholder="The answer in English (empty: the Norwegian one to everyone)">' + esc(FCSVAR.en || '') + '</textarea></div>' +
     '<p class="fcbtn"><select data-fcst aria-label="Status"><option value="seen">Lest</option><option value="planned">Kommer</option><option value="fixed">Fikset</option></select> <button class="p" data-fcreply="' + c.id + '"' + (n ? '' : ' disabled') + '>Svar ' + nf(n, 0) + '</button>' +
-    ' <span class="note">«Kommer» og «Fikset» gir takk-haill én gang per spiller.</span></p></div>';
+    ' <span class="note">«Kommer» og «Fikset» gir takk-haill én gang per spiller.' + (dn ? ' Funnene fra Discord får samme status, men ingen der får svaret.' : '') + '</span></p></div>';
 }
 function fcBar(){
   if (!Array.isArray(FBC)) return '';
@@ -331,7 +344,7 @@ function fcBar(){
     '</div>';
 }
 // (the list again too: closing a case marks its new feedback seen, and a case taken apart gives the loose list its feedback back)
-async function fcDo(fn, args){ try { await fcCall(fn, args); FB = null; } catch (e){ alert(e.message); } render(); }
+async function fcDo(fn, args){ try { await fcCall(fn, args); FB = null; DC = null; } catch (e){ alert(e.message); } render(); }
 function fcWire(){
   const bar = $('#fbPick'), cnt = () => { if (!bar) return; bar.hidden = !FBPICK.size; $('#fcN').textContent = nf(FBPICK.size, 0) + ' valgt'; };
   document.querySelectorAll('[data-fbpick]').forEach(c => c.onchange = () => { const id = +c.dataset.fbpick; if (c.checked) FBPICK.add(id); else FBPICK.delete(id); cnt(); });
@@ -350,14 +363,15 @@ function fcWire(){
   if ($('#fcClr')) $('#fcClr').onclick = () => { FBPICK.clear(); document.querySelectorAll('[data-fbpick]').forEach(c => { c.checked = false; }); cnt(); };
   document.querySelectorAll('[data-fcsave]').forEach(b => b.onclick = () => { const d = b.closest('.fbcase');
     fcDo('admin_case_set', {cid:+b.dataset.fcsave, title:d.querySelector('[data-fctitle]').value, kind:d.querySelector('[data-fckind]').value, note:d.querySelector('[data-fcnote]').value}); });
-  document.querySelectorAll('[data-fcclose]').forEach(b => b.onclick = () => { if (confirm('Lukke saken? De nye tilbakemeldingene i den merkes lest, uten svar.')) fcDo('admin_case_set', {cid:+b.dataset.fcclose, status:'closed'}); });
+  document.querySelectorAll('[data-fcclose]').forEach(b => b.onclick = () => { if (confirm('Lukke saken? De nye tilbakemeldingene og funnene i den merkes lest, uten svar.')) fcDo('admin_case_set', {cid:+b.dataset.fcclose, status:'closed'}); });
   document.querySelectorAll('[data-fctake]').forEach(b => b.onclick = () => fcDo('admin_case_take', {fids:[+b.dataset.fctake]}));
+  document.querySelectorAll('[data-fcdcut]').forEach(b => b.onclick = () => { fcDo('admin_discord_ut', {fid:+b.dataset.fcdcut}); });
   document.querySelectorAll('[data-fcreply]').forEach(b => b.onclick = async () => { const d = b.closest('.fbcase'), nb = d.querySelector('[data-fcnb]').value.trim(), en = d.querySelector('[data-fcen]').value.trim(), st = d.querySelector('[data-fcst]').value;
     if (!nb){ d.querySelector('[data-fcnb]').focus(); return; }
     if (!confirm('Sende svaret til alle i sak #' + b.dataset.fcreply + ' med status «' + FBS[st] + '»?')) return;
     FCSVAR.nb = nb; FCSVAR.en = en; try { localStorage.setItem('dsbCaseSvar', JSON.stringify(FCSVAR)); } catch (e){}
     b.disabled = true; b.textContent = 'Sender …';
-    try { const r = await fcCall('admin_case_reply', {cid:+b.dataset.fcreply, st, nb, en:en || null}); FBDONE = 'Sak #' + b.dataset.fcreply + ': svarte ' + nf(r.n, 0) + ' meldinger fra ' + nf(r.players, 0) + ' spillere.'; FB = null; }
+    try { const r = await fcCall('admin_case_reply', {cid:+b.dataset.fcreply, st, nb, en:en || null}); FBDONE = 'Sak #' + b.dataset.fcreply + ': svarte ' + nf(r.n, 0) + ' meldinger fra ' + nf(r.players, 0) + ' spillere.' + (r.discord ? ' ' + nf(r.discord, 0) + ' funn fra Discord fikk samme status.' : ''); FB = null; DC = null; }
     catch (e){ alert(e.message); } render(); });
   if ($('#ghSw')) $('#ghSw').onclick = () => { const on = $('#ghSw').dataset.on === '1';
     if (confirm(on ? 'Slå på GitHub-synken? Det som har skjedd på GitHub imens, tas ved neste time.' : 'Slå av GitHub-synken? Ingen saker følges, og ingen får svar fra GitHub før den slås på.'))
@@ -394,11 +408,15 @@ let FCD = null;
 function fcDemo(){
   if (FCD) return FCD;
   const rows = () => fbDemo().rows, of = new Map(), skip = new Set(), cases = [], when = () => new Date().toISOString(), SW = {on:true, at:null, by:null}, SWA = {on:false, at:null, by:'migrering'}, DR = {}; let next = 1;
-  const open = cid => cases.find(c => c.id === cid && c.status === 'open');
+  const open = cid => cases.find(c => c.id === cid && c.status === 'open'), funn = cid => dcDemo().rows.filter(r => r.case === cid), F = fid => dcDemo().rows.find(r => r.id === fid);
   FCD = {
     list:closed => cases.filter(c => closed || c.status === 'open').map(c => { const R = rows().filter(r => of.get(r.id) === c.id);
       return {gh_pr:null, ...c, fids:R.map(r => r.id), players:new Set(R.map(r => r.player)).size, last:R.length ? R[0].ts : null, ok_at:c.ok_at, rows:R.map(r => ({id:r.id, ts:r.ts, status:r.status, topic:r.topic, rating:r.rating, body:r.body, reply:r.reply, lang:(r.meta || {}).lang || null,
-        nk:((r.ai && r.ai.note || '').toLowerCase().match(/^\s*([a-zæøå]+)/) || [])[1] || null}))}; }),
+        nk:((r.ai && r.ai.note || '').toLowerCase().match(/^\s*([a-zæøå]+)/) || [])[1] || null})),
+        discord:(L => ({n:L.length, meldinger:L.reduce((a, r) => a + r.meldinger, 0), skrivere:L.reduce((a, r) => a + r.skrivere, 0), last:L.map(r => r.siste).sort().pop() || null, rows:L.map(r => ({...r}))}))(funn(c.id))}; }),
+    admin_discord_ut:({fid}) => { const r = F(fid); if (!r || !r.case) return false; r.case = null; return true; },
+    admin_discord_inn:({fid, cid}) => { if (!open(cid)) throw new Error('no open case ' + cid); const r = F(fid); if (!r) throw new Error('no finding ' + fid); r.case = cid; return true; },
+    admin_discord_set:({fid, st}) => { const r = F(fid); if (st === 'new' && r.utfall === 'ikke_feil') Object.assign(r, {type:'teknisk', case:null, utfall:null, utfall_notat:null}); r.status = st; r.handled_at = when(); },
     inCase:id => of.has(id),
     new:({title, kind, fids}) => { title = String(title || '').trim(); if (!title || title.length > 200) throw new Error('tittelen mangler'); if (!FCKIND[kind]) throw new Error('ukjent type');
       const c = {id:next++, title, kind, note:'', status:'open', gh_num:null, gh_state:null, by:'admin', at:when(), ok_at:null}; cases.push(c); (fids || []).forEach(f => of.set(f, c.id)); return c.id; },
@@ -406,9 +424,9 @@ function fcDemo(){
     take:({fids}) => (fids || []).filter(f => of.delete(f) && skip.add(f)).length,
     ok:({cid}) => { const c = cases.find(x => x.id === cid); if (!c) throw new Error('no case ' + cid); c.ok_at = c.ok_at || when(); },
     drop:({cid}) => { const k = cases.findIndex(x => x.id === cid); if (k < 0) throw new Error('no case ' + cid); let n = 0;
-      of.forEach((v, f) => { if (v === cid){ of.delete(f); skip.add(f); n++; } }); cases.splice(k, 1); return n; },
+      of.forEach((v, f) => { if (v === cid){ of.delete(f); skip.add(f); n++; } }); funn(cid).forEach(r => { r.case = null; n++; }); cases.splice(k, 1); return n; },
     merge:({into_id, from_id}) => { if (into_id === from_id) throw new Error('same case'); if (!open(into_id)) throw new Error('no open case ' + into_id); const k = cases.findIndex(x => x.id === from_id);
-      if (k < 0) throw new Error('no case ' + from_id); let n = 0; of.forEach((v, f) => { if (v === from_id){ of.set(f, into_id); n++; } }); cases.splice(k, 1); FCD.ok({cid:into_id}); return n; },
+      if (k < 0) throw new Error('no case ' + from_id); let n = 0; of.forEach((v, f) => { if (v === from_id){ of.set(f, into_id); n++; } }); funn(from_id).forEach(r => { r.case = into_id; n++; }); cases.splice(k, 1); FCD.ok({cid:into_id}); return n; },
     gh:({cid, num}) => { const c = cases.find(x => x.id === cid && !x.fixed_at); if (!c) throw new Error('no case ' + cid + ' that is not answered from GitHub already');
       c.gh_num = num; c.gh_state = num ? 'open' : null; c.gh_pr = null; },
     // what admin-github does (supabase/functions/_shared/issue.mjs), without GitHub and without the check of the players' words
@@ -424,10 +442,11 @@ function fcDemo(){
     switches:() => ({gh_sync:{...SW}, auto_svar:{...SWA}}), switch:({name, on_}) => { if (name !== 'gh_sync' && name !== 'auto_svar') throw new Error('no switch ' + name); Object.assign(name === 'gh_sync' ? SW : SWA, {on:!!on_, at:when(), by:'demo'}); },
     // what agent_case_gh_set does, for the test (the routine's side: klynge.py --belonn)
     ghSet:(cid, state, pr, out) => { if (!SW.on) throw new Error('the GitHub sync is off (admin_switches)'); const c = cases.find(x => x.id === cid); c.gh_state = state; c.gh_pr = pr || null; const R = rows().filter(r => of.get(r.id) === cid);
-      if (state === 'not_planned'){ R.forEach(r => { if (r.status === 'new' || r.status === 'seen') r.status = 'no'; }); c.status = 'closed'; return; }
+      if (state === 'not_planned'){ R.forEach(r => { if (r.status === 'new' || r.status === 'seen') r.status = 'no'; }); c.status = 'closed'; funn(cid).forEach(r => { if (r.status === 'new' || r.status === 'seen') r.status = 'no'; }); return; }
       if (state !== 'completed' || !out) return; const seen = new Set();
       const had = new Set(R.filter(r => r.rewarded).map(r => r.player));
       R.filter(r => r.status !== 'no' && r.status !== 'fixed').sort((a, b) => b.ts < a.ts ? -1 : 1).forEach(r => { r.status = 'fixed'; r.reply = 'Takk! Feilen du meldte, er rettet i spillet nå.'; if (!seen.has(r.player)){ seen.add(r.player); if (!had.has(r.player)) r.rewarded = true; } });
+      funn(cid).filter(r => r.status !== 'no').forEach(r => Object.assign(r, {status:'fixed', utfall:'rettet', utfall_nr:pr || null, utfall_notat:'sak #' + cid, utfall_at:when()}));
       c.fixed_at = when(); c.status = 'closed'; },
     // what agent_case_put does, for the demo's two proposals
     agent:(title, kind, fids) => { const c = {id:next++, title, kind, note:'', status:'open', gh_num:null, gh_state:null, by:'agent', at:when(), ok_at:null}; cases.push(c);
@@ -436,10 +455,11 @@ function fcDemo(){
     reply:({cid, st, nb, en}) => { if (!cases.some(x => x.id === cid)) throw new Error('no case ' + cid); if (!String(nb || '').trim()) throw new Error('the answer is 1 to 2000 characters');
       const seen = new Set(); let n = 0; rows().filter(r => of.get(r.id) === cid && r.status !== 'no').sort((a, b) => b.ts < a.ts ? -1 : 1).forEach(r => {
         const a = /^en/.test((r.meta || {}).lang || '') && en ? en : nb; r.status = st; r.reply = String(a).trim(); if (!seen.has(r.player)){ seen.add(r.player); if (st === 'planned' || st === 'fixed') r.rewarded = true; } n++; });
-      return {n, players:seen.size}; },
+      const D = funn(cid).filter(r => r.status !== 'no' && r.status !== st); D.forEach(r => { r.status = st; });
+      return {n, players:seen.size, discord:D.length}; },
     set:({cid, title, kind, note, status}) => { const c = cases.find(x => x.id === cid); if (!c) throw new Error('no case ' + cid);
       if (title != null){ title = String(title).trim(); if (!title) throw new Error('tittelen mangler'); c.title = title; } if (kind != null) c.kind = kind; if (note != null) c.note = note; if (status != null) c.status = status;
-      if (status === 'closed') rows().forEach(r => { if (of.get(r.id) === cid && r.status === 'new') r.status = 'seen'; }); }};
+      if (status === 'closed'){ rows().forEach(r => { if (of.get(r.id) === cid && r.status === 'new') r.status = 'seen'; }); funn(cid).forEach(r => { if (r.status === 'new') r.status = 'seen'; }); } }};
   FCD.new({title:'Garnet forsvinner etter ny innlogging', kind:'teknisk', fids:rows().filter(r => /^Garnet forsvant/.test(r.body)).map(r => r.id)});
   FCD.agent('Større båt å spare mot', 'ønske', rows().filter(r => /^Ønsker meg en større båt/.test(r.body)).map(r => r.id));
   FCD.agent('Sei med dorg', 'ønske', rows().filter(r => /sei med dorg/.test(r.body)).map(r => r.id));

@@ -2,7 +2,7 @@
 // the app, a word in the game when one comes, and the stories to and from the cloud (supabase/migrations/20261007170000_news.sql) ----------
 const PRESS_KIND = {boat:['Båtkjøp', 'Boats'], name:['Båtdåp', 'Christening'], aground:['Ulykke', 'Accident'], rescue:['Redning', 'Rescue'], salv:['Berging', 'Salvage'],
   foto:['Fyr', 'Lighthouses'], fish:['Fangst', 'Catch'], fs:['Folk', 'People'], ach:['Folk', 'People'], as:['Næring', 'Business'], tur:['Fiske', 'Fishing'], kvote:['Næring', 'Business'], top:['Toppliste', 'Leaderboard'], land:['Landing', 'Landings'], pris:['Marked', 'Market'], skrei:['Fangst', 'Catch'], gen:['Nyheter', 'News'], annonse:['Annonse', 'Advertisement'],
-  bygde:['Bygdekamp', 'Village contest'], lag:['Fiskarlag', 'Fishing club'], kv:['Kystvakt', 'Coast guard'], kvotepris:['Marked', 'Market']};
+  bygde:['Bygdekamp', 'Village contest'], lag:['Fiskarlag', 'Fishing club'], kv:['Kystvakt', 'Coast guard'], kvotepris:['Marked', 'Market'], jul:['Jul', 'Christmas']};
 // a kind or field the table does not have falls back to the news label, so one unknown story never stops the paper
 const pressL = (s, k) => (s[k] || PRESS_KIND.gen)[S.lang === 'en' ? 1 : 0];
 function pressImg(s, small){

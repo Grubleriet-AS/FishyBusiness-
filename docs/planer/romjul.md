@@ -1,6 +1,6 @@
 # Romjula 2026: kalenderen, Startpakken og juleutgaven (plan 21.12.2026)
 
-Status: **steg 270** (kalenderen, Startpakken og juleutgaven; PR #917) og **steg 271** (juleflagget; PR #929) er flettet inn i arbeidsgrenen 22.12.2026 med Jonas' ja og står på testadressen. De er ikke sluppet: `shop-checkout` er ute i produksjon (versjon 36, 22.12.2026), og slippet venter på «slipp nå» fra Jonas (kalenderen starter 24.12, og juleflagget må være ute senest 28.12.2026). Codex bygger Romjulskampen og Kystens julepost etterpå (egne steg, egne PR-er). Slik det ble bygd: «Romjula 2026» i `docs/systemer/haill-pub-og-bonus.md`.
+Status: **steg 270** (kalenderen, Startpakken og juleutgaven; PR #917) og **steg 271** (juleflagget; PR #929) er flettet inn i arbeidsgrenen 22.12.2026 med Jonas' ja og står på testadressen. De er ikke sluppet: `shop-checkout` er ute i produksjon (versjon 36, 22.12.2026), og slippet venter på «slipp nå» fra Jonas (kalenderen starter 24.12, og juleflagget må være ute senest 28.12.2026). Romjulskampen og Kystens julepost er samlet i steg 273 ([PR #934](https://github.com/Grubleriet-AS/FishyBusiness-/pull/934)). Slik det ble bygd: «Romjula 2026» i `docs/systemer/haill-pub-og-bonus.md`.
 
 ## Hva Jonas ba om
 
@@ -99,3 +99,13 @@ Leses i `purchases`, `grants` og hendelsene, bare summer, 27.12 og 4.1: åpnede 
 - ~~To åpne betalingsvinduer kan gi to Startpakker til samme konto.~~ Rettet 21.12.2026 (Jonas, etter Codex' funn): én Startpakke per konto er håndhevet på serveren, og to enheter får samme betalingsvindu («Startpakken» i `docs/systemer/haill-pub-og-bonus.md`). Det som står igjen som antakelse, er Stripes eget ord: et vindu som er fullført eller utløpt, tar ikke imot en betaling til (`docs.stripe.com/api/checkout/sessions/object`, lest 21.12.2026). Gjenbruket av vinduet er prøvd mot en liksom-Stripe, ikke mot Stripes testmodus.
 - Stripe-tallene (betalingsmåtene, gebyrene) er lest av Codex, ikke av Claude Code. Vipps står som utilgjengelig i Stripe.
 - Ikke prøvd på iPhone.
+
+
+## Steg 273 – 22.12.2026
+
+Jonas ga klarsignal med «Kjør på». [PR #934](https://github.com/Grubleriet-AS/FishyBusiness-/pull/934) samler to visninger og frivillige forslag i lukene 28.12, 30.12 og 1.1. Gaver og kjøp er uendret.
+
+- **Kystens julepost** følger kalenderen 24.12–1.1. Ett vanlig fraktoppdrag får julelast når tavla har en egnet tur. Spilleren kan seile hele veien. Aktiv frakt beholder avtalt betaling og frist etter stenging. Ingen 20 % bonus eller ekstra lagpoeng i denne utgaven.
+- **Romjulskampen** følger laguka 28.12 kl. 06–3.1 kl. 20 norsk tid. Ved 200 poeng får «Lagets uke» et midlertidig julemotiv. Vanlige trinn står fast.
+- **Måling** følger julemerkede tavler, turer tatt, levert og avbrutt. Sammenlign hoppinntekter per aktiv spiller og per frakttur med ordinær frakt av samme lengde. Et kjøp underveis kan også ha andre årsaker. Skill tiden før og etter faktisk slipp.
+- **Slipp** kan tas etter kontroll og fletting. Ingen ny migrering eller serverfunksjon for steg 273. Tidene er faste og følger norsk vintertid. Ved slipp etter 24.12 vises julepost først fra slippet.

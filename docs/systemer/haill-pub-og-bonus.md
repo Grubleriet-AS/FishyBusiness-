@@ -100,6 +100,8 @@ Jonas: energi som ny inntektskilde, «en fiktiv energidrikk som heter "Skipperta
 
 ## 5.41 Puben i 3D (Jonas 08.10.2026)
 
+**Julepynt (steg 295, Jonas 22.12.2026).** Alle puber følger `julaOn()` fra Jul på kysten. Lysene, granbaret, vindusstjernene og kransen ved peisen ligger i rommet i `09b-pub.js`. Stedsnavn og pynt deler én tekstur på 1024 × 256 piksler og ett tegnekall. Når puben er åpen ved midnatt 4. januar norsk tid, får skiltet tilbake hele teksturen og pynten forsvinner. Puben uten WebGL, trykkflatene, åpningstidene og spillets regler er som før. Sammenlign `#jul=2412-1900` og `#jul=0401-1900` på testadressen. `tests/pubtest.py` sjekker skiftet med rommet åpent.
+
 Jonas: «Spilleren trykker på pub og blir dermed sendt inn i puben hvor man sitter ved bardisken i first-person-view. Man skal kunne spinne hjulet som tidligere.» Og: «Kanskje noe som blir et sosialt element.»
 
 - **Modellen** (`tools/harbour/pub.py`, `src/data/pub.b64`, `<script id="glb-pub">`): ett rom, likt i alle bygder.

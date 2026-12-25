@@ -12,7 +12,7 @@ export default function (t){
   const under = Object.keys(VESSELS).filter(k => VESSELS[k].len < 11), coast = Object.keys(VESSELS).filter(k => VESSELS[k].len >= 11 && VESSELS[k].len < 28);
   const small = Math.max(...under.map(k => as(k, HOLDUP.length)));
   t.ok(typeof turFraktPay === 'function' && typeof turTowHold === 'function' && typeof turCapOf === 'function' && typeof turSmallHold === 'function', 'turFraktPay, turTowHold, turCapOf og turSmallHold finnes');
-  t.eq([TUR.fraktF, turSmallHold && turSmallHold(), coast], [0.2, small, ['kyst15', 'kyst21']], 'lasten fyller en femdel av rommet satsen leses for; gulvet er det største rommet en båt under 11 m kan ha, med verftets ombygging (' + small + ' kg)');
+  t.eq([TUR.fraktF, turSmallHold && turSmallHold(), coast], [0.2, small, ['kyst15', 'snurrevad15', 'kyst21']], 'lasten fyller en femdel av rommet satsen leses for; gulvet er det største rommet en båt under 11 m kan ha, med verftets ombygging (' + small + ' kg)');
 
   // ---- the case from production: 400 kg on a 21 m vessel, a long mission (18 game hours)
   as('kyst21'); const f = TUR.cls.lang.f, own = turPay(18, f), now = turFraktPay(18, f, 400);

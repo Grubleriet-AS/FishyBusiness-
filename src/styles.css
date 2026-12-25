@@ -747,6 +747,7 @@ body:not(.vplot) #plotSet{display:none!important}
 @media (max-width:980px){#ecdisTop .ec-echo .hb-lab{display:none} #ecdisTop .ec-echo .hb-bar{width:70px}}
 .ecs .kv.ek{align-items:center;border-bottom:0;padding:2px 0} .ecs .seg.sm{flex:0 0 128px;margin:0} .seg.sm button,.seg.hsp button{min-height:40px} #plotSet .seg button,#plotSet .seg.sm button{min-height:48px} .seg.hsp{flex-wrap:wrap} .seg.hsp button{flex:1 0 30%}
 /* «Sett ut»: the gear drawn on the chart before it is set (ui/03d-setmode.js) */
+.trsp{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:7px;vertical-align:-1px}   /* the species of the last haul (ui/03i-trawl.js) */
 .setline{stroke:var(--mag);fill:none;stroke-linecap:round} .setline.bad{stroke:#e5484d}
 .setbuoy{fill:#ffb020;stroke:#0d1b24} .setbuoy.bad{fill:#e5484d}
 .sethandle{fill:rgba(207,47,169,.16);stroke:var(--mag)} .sethandle.bad{fill:rgba(229,72,77,.16);stroke:#e5484d}
@@ -765,7 +766,7 @@ body.setmode #rAuto{display:none!important}
 #setBar .sb-w{font-weight:500;font-size:12.5px;margin-top:6px;color:#cfe3ee} #setBar .sb-w.bad{color:#ff8a80} #setBar .sb-w.warn{color:#ffcf7a}   /* a warning, not a stop (U11) */
 #setBar .sb-b{display:flex;gap:8px;align-items:center;margin-top:8px}
 #setBar .sb-n{display:flex;align-items:center;gap:8px;margin-right:auto} #setBar .sb-n[hidden]{display:none} #setBar .sb-n b{min-width:22px;text-align:center}
-#setBar button{height:44px;min-width:44px;padding:0 14px;border-radius:22px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.12);color:#fff;font:700 14px var(--sans);cursor:pointer}
+#setBar button{height:48px;min-width:48px;padding:0 14px;border-radius:24px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.12);color:#fff;font:700 14px var(--sans);cursor:pointer}
 #setBar button.go{background:var(--mag);border-color:var(--mag);margin-left:auto} #setBar button.go.off{opacity:.5} #setBar button:disabled{opacity:.4}
 
 /* the papers in the Seaman app: a coloured band with the certificate's name, as on a card */
@@ -886,23 +887,73 @@ body.v3d #hud,body.v3d #gps3d:not([hidden]),body.v3d #gps{background:rgba(6,16,2
 body.v3d.hudcard #hud{background:rgba(6,16,24,.96)!important}   /* (the rule above won over the card's .96, and the chart shone through the card, Jonas' phone 06.11.2026) */
 body.v3d .ov,body.v3d #dockInfo{background:rgba(6,16,24,.56)}
 body.v3d .dk-b .dk-i{background:rgba(6,16,24,.7)}
-/* the helm on the screen (ui/10d-helm.js): a throttle on the right and a joystick on the left, nearly see-through until touched */
-#helmThr,#helmJoy{display:none;position:absolute;z-index:6;touch-action:none;user-select:none;-webkit-user-select:none;opacity:.16;transition:opacity .4s}
-#helmThr.act,#helmJoy.act{opacity:.96;transition:opacity .08s}
+/* the helm on the screen (ui/10d-helm.js; S3 of docs/planer/styr-selv.md): the telegraph's nine steps on the right, the wheel and its
+   buttons on the left, both over the dock. Every target is 48 px or more, the text white on dark glass (read in the sun). --hlmB is their
+   foot, --hlmR the telegraph's place from the right (beside the buttons in the corner where the screen is too low for it under them),
+   --hlmH the height of the wheel's rows, which what lies over them follows (helm-side: a row more for the thrusters) */
+body{--hlmB:calc(env(safe-area-inset-bottom,0px) + 100px);--hlmR:16px;--hlmH:110px}
+body.helm-side{--hlmH:166px}
+#helmThr,#helmJoy{display:none;position:absolute;z-index:6;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;color:#fff;font:700 14px/1.1 var(--sans);transition:opacity .3s}
 body.v3d.helm #helmThr,body.v3d.helm #helmJoy{display:block}
-#helmThr{right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 100px);width:64px;height:220px;border-radius:32px;background:rgba(6,16,24,.62);border:2px solid rgba(255,255,255,.75)}
-#helmThr::before{content:'';position:absolute;left:50%;top:20px;bottom:20px;width:6px;margin-left:-3px;border-radius:3px;background:linear-gradient(#3ec46d 0 47%,var(--m-card,#fff) 47% 53%,#e0703a 53%)}
-#helmThr i{position:absolute;left:7px;font:700 11px var(--sans);font-style:normal;color:#fff}
-#helmThr .ht-f{top:7px}#helmThr .ht-n{top:50%;margin-top:-7px}#helmThr .ht-b{bottom:5px}
-#helmThr .ht-k{position:absolute;left:8px;right:8px;height:32px;margin-top:-16px;border-radius:10px;background:var(--m-card,#f3f6f8);border:2px solid var(--m-dark,#15252f);box-shadow:0 2px 6px rgba(0,0,0,.5);font:700 12px/28px var(--sans);text-align:center;color:var(--m-ink,#15252f)}
-#helmThr .ht-k.ahead{background:var(--m-tint-ok,#d7f5e1)}#helmThr .ht-k.astern{background:var(--m-tint-warn,#fbe0d2)}
-#helmJoy{left:56px;bottom:calc(env(safe-area-inset-bottom,0px) + 150px);width:144px;height:144px;border-radius:50%;background:rgba(6,16,24,.55);border:2px solid rgba(255,255,255,.75)}
-#helmJoy i{position:absolute;top:50%;width:0;height:0;margin-top:-7px;border:7px solid transparent}
-#helmJoy .hj-l{left:8px;border-right-color:#e0412f}#helmJoy .hj-r{right:8px;border-left-color:#3ec46d}
-#helmJoy .hj-k{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;background:radial-gradient(circle at 40% 35%,var(--m-card,#fff),#c3ced5);box-shadow:0 2px 8px rgba(0,0,0,.5)}
-#helmAct{position:absolute;z-index:7;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 132px);padding:12px 26px;border-radius:24px;border:2px solid var(--m-line,#fff);background:#1f7a46;color:#fff;font:700 16px var(--sans);box-shadow:0 4px 14px rgba(0,0,0,.4);white-space:nowrap}
+/* (Autonav or a route has her: there to be taken, and out of the way of the view) */
+body.v3d.helm:not(.helm-hand) #helmThr,body.v3d.helm:not(.helm-hand) #helmJoy{opacity:.62}
+#helmThr{right:var(--hlmR);bottom:var(--hlmB);width:104px}
+#helmThr .ht-full{position:relative;border-radius:14px;overflow:hidden;background:rgba(6,16,24,.74);border:1px solid rgba(255,255,255,.4);cursor:pointer}
+#helmThr .ht-mini{display:none}
+#helmThr .ht-s{display:flex;align-items:center;gap:6px;width:100%;height:48px;padding:0 6px 0 16px;color:#fff;font:700 14px/1.05 var(--sans);text-align:left}
+#helmThr .ht-full .ht-s+.ht-s{border-top:1px solid rgba(255,255,255,.16)}
+#helmThr .ht-s i{flex:0 0 12px;font:700 11px/1 var(--sans);font-style:normal;text-align:center}
+#helmThr .ht-s span{flex:1;min-width:0}
+#helmThr .fram i{color:#5fe08f}#helmThr .bakk i{color:#ff9d6b}#helmThr .stopp i{color:#fff}
+#helmThr .stopp{background:rgba(255,255,255,.12)}
+#helmThr .ht-s.on{background:#f3f6f8;color:#15252f}
+#helmThr .ht-s.bakk.on,#helmThr .ht-mini .ht-s.bakk.on{background:#ffb48a}   /* (the same word astern: not the same white) */
+#helmThr .fram.on i{color:#177a3f}#helmThr .bakk.on i{color:#8a2f06}#helmThr .stopp.on i{color:#15252f}
+/* the engine itself: the arrow in the edge, where her revolutions are on the way to the order */
+#helmThr .ht-n{position:absolute;left:0;width:0;height:0;margin-top:-8px;border:8px solid transparent;border-left:12px solid #ffcf5a;border-right:0;filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000);transition:top .2s linear;pointer-events:none}
+#helmThr .ht-n[hidden]{display:none}
+#helmJoy{left:56px;bottom:var(--hlmB);width:280px}
+#helmJoy .hj-t{position:relative;height:54px;padding:0 32px;border-radius:14px;background:linear-gradient(90deg,rgba(150,30,22,.62),rgba(6,16,24,.74) 42% 58%,rgba(18,104,54,.62));border:1px solid rgba(255,255,255,.4);cursor:pointer}
+#helmJoy .hj-g{position:relative;height:100%;display:flex;justify-content:space-between;align-items:flex-end}
+#helmJoy .hj-g s{width:2px;margin:0 -1px;height:9px;background:rgba(255,255,255,.55)}#helmJoy .hj-g s:nth-child(8){height:16px;background:#fff}
+#helmJoy .hj-k{position:absolute;top:3px;width:62px;height:36px;margin-left:-31px;border-radius:10px;background:#f3f6f8;color:#15252f;box-shadow:0 2px 6px rgba(0,0,0,.5);font:800 15px/36px var(--sans);text-align:center;white-space:nowrap;pointer-events:none}
+#helmJoy .hj-k.bb{box-shadow:0 2px 6px rgba(0,0,0,.5),inset 0 -4px 0 #d8402f}#helmJoy .hj-k.sb{box-shadow:0 2px 6px rgba(0,0,0,.5),inset 0 -4px 0 #2ea65b}
+/* the rudder itself, which comes after the wheel */
+#helmJoy .hj-a{position:absolute;bottom:0;width:0;height:0;margin-left:-7px;border:7px solid transparent;border-bottom:11px solid #ffcf5a;border-top:0;filter:drop-shadow(0 0 2px #000);transition:left .2s linear;pointer-events:none;z-index:1}
+#helmJoy .hj-row{display:flex;gap:6px;margin-top:8px}#helmJoy .hj-sp{margin:0 0 8px;display:none}#helmJoy .hj-l{margin:0;display:none}
+body.helm-side #helmJoy .hj-sp{display:flex}
+body.helm-lock #helmJoy .hj-t{display:none}body.helm-lock #helmJoy .hj-l{display:flex}
+#helmJoy button{position:relative;flex:1 1 0;min-width:48px;height:48px;padding:0 4px;border-radius:12px;border:1px solid rgba(255,255,255,.4);background:rgba(6,16,24,.74);color:#fff;font:700 14px/1.1 var(--sans);cursor:pointer;touch-action:none}
+#helmJoy .hj-l button{height:54px;font-size:16px}
+#helmJoy .hj-sp button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:13px}#helmJoy .hj-sp i{font:700 15px/1 var(--sans);font-style:normal}#helmJoy .hj-sp button[hidden]{display:none}
+#helmJoy .hj-lock{flex:1.35 1 0}
+#helmJoy button.on,#helmJoy button:active,#helmThr .ht-mini .ht-s:active{background:#f3f6f8;color:#15252f}
+#helmJoy .hj-lock.on{background:#ffcf5a;color:#15252f;border-color:#ffcf5a}
+/* what a key or a controller's button is called there, small in the corner of what it does (HUI.hint) */
+.hk{font:800 11px/16px var(--sans);min-width:16px;padding:0 4px;border-radius:5px;background:#dfe6ea;color:#15252f;text-align:center;box-shadow:0 1px 2px rgba(0,0,0,.5);pointer-events:none;white-space:nowrap}
+.hk::before{content:attr(data-s)}.hk[data-s=' ']::before{content:'';display:block;width:12px;height:4px;margin:3px 0 4px;border:2px solid;border-top:0;border-radius:1px}.hk[hidden]{display:none}
+#helmJoy button .hk{position:absolute;right:-3px;top:-6px}#helmThr .ht-s .hk{flex:none}#helmThr .stopp{position:relative}#helmThr .stopp .hk{position:absolute;right:2px;top:1px;padding:0 3px;line-height:14px}
+#helmJoy .hj-t>.hk{position:absolute;top:50%;margin-top:-8px;z-index:1}#helmJoy .hj-t>.hk:first-child{left:5px}#helmJoy .hj-t>.hk:last-child{right:5px}
+#helmAct{position:absolute;z-index:7;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 132px);max-width:calc(100% - 24px);min-height:48px;padding:12px 26px;border-radius:24px;border:2px solid var(--m-line,#fff);background:#1f7a46;color:#fff;font:700 16px var(--sans);box-shadow:0 4px 14px rgba(0,0,0,.4);white-space:nowrap}
+#helmAct .hk{display:inline-block;margin-left:10px;vertical-align:1px}#helmAct .hk[hidden]{display:none}
 #helmAct[hidden],body.vplot #helmAct{display:none}
-@media (max-width:560px){#helmJoy{left:40px;width:120px;height:120px}#helmThr{height:180px}}
+/* too low for the telegraph under the buttons in the corner: beside them, and the thrusters beside the wheel, not up in the status box */
+@media (max-height:760px) and (min-width:700px){body{--hlmR:72px}body.helm-side{--hlmH:110px}
+  #helmJoy .hj-sp{position:absolute;left:calc(100% + 8px);bottom:0;width:106px;margin:0;flex-wrap:wrap}#helmJoy .hj-sp button{flex:0 0 50px}}
+/* standing up, or narrow: «Fortøy» over the wheel's rows, the wheel clear of the telegraph */
+@media (max-width:1100px){body.v3d.helm #helmAct{bottom:calc(var(--hlmB) + var(--hlmH) + 16px)}}
+@media (max-width:560px){#helmJoy{left:40px;width:calc(100vw - 152px);max-width:280px}#helmThr{width:92px}body{--hlmR:10px}#helmThr .ht-s{padding-left:13px;gap:5px;font-size:13px}#helmJoy .hj-t{padding:0 30px}#helmJoy button{font-size:13px;padding:0 2px}
+  body.v3d.helm #helmAct{left:40px;transform:none;bottom:calc(var(--hlmB) + var(--hlmH) + 100px);max-width:calc(100vw - 152px);padding:8px 18px;line-height:1.15;white-space:normal}}
+/* the drawer open: lying down the telegraph and the radio go in beside it; standing up, or where what it leaves is too narrow, it has the place of both
+   (ui/10d-helm.js FULL: the keys and a controller are still there too) */
+@media (orientation:landscape) and (min-width:1251px){body.dk-open #helmThr{right:calc(var(--drw) + 12px)}body.v3d.helm.dk-open #helmAct{left:calc((100% - var(--drw)) / 2)}}
+@media (orientation:portrait),(max-width:1250px),(max-height:760px) and (max-width:1313px){body.dk-open #helmThr,body.dk-open #helmJoy,body.v3d.helm.dk-open #helmAct{display:none!important}}
+/* a message at the helm (the course lock's «Land forut …») stands over the controls, not on them: clear of the wheel, «Fortøy» and the radio,
+   and beside the telegraph where the screen or what the drawer leaves of it is narrow */
+body.v3d.helm:not(.ph-on):not(.dk-open) #toast:not(.up){bottom:calc(var(--hlmB) + var(--hlmH) + 76px)}
+@media (orientation:landscape){body.v3d.helm.dk-open:not(.ph-on) #toast:not(.up){bottom:calc(var(--hlmB) + var(--hlmH) + 76px);left:12px;transform:none;max-width:calc(100% - var(--drw) - 148px)}}
+@media (min-width:1101px){body.v3d.helm:not(.ph-on):not(.dk-open) #toast:not(.up){bottom:calc(var(--hlmB) + 116px)}}
+@media (max-width:560px){body.v3d.helm:not(.ph-on):not(.dk-open) #toast:not(.up){left:8px;transform:none;max-width:calc(100vw - var(--hlmR) - 110px)}body.v3d.helm:not(.ph-on):not(.dk-open):has(#helmAct:not([hidden])) #toast:not(.up){bottom:calc(var(--hlmB) + var(--hlmH) + 160px)}}
 /* the cinema (08-actions.js kinoUi, view3d.js KINO): its button under the camera button, and «Skjul» that hides the rest */
 .ov.kino{top:calc(env(safe-area-inset-top,0px) + 62px);right:10px;width:46px;height:46px;border-radius:14px}
 .ov.kino.on{background:#c0392b!important;color:#fff;border-color:var(--m-line,#fff)}
@@ -1079,6 +1130,11 @@ body.v3d #compass3d{width:min(440px,54vw,calc(100vw - 2 * (var(--hudW,176px) + 2
   body.vplot #ecdisTop .ec-echo .hb-row{gap:4px}
   body.vplot #ecdisTop .ec-echo .hb-bar{width:auto;flex:1 1 30px;min-width:24px;max-width:70px}
   body.vplot #ecdisTop .ec-echo .hb-sp{padding:0 6px;font-size:10.5px}
+  /* (tilbakemelding #1794, 24.12.2026: on a 360 px phone the depth under the keel and the «?» left the field 36 px, and the species button ran
+     out of it, in under the «?». The line under the depth is set narrower, the whole field is the button's target, and on a phone up to
+     440 px the scale lies under the button, which has the field's full width and cuts a long name with «…») */
+  body.vplot #ecdisTop #ecDep small{font-family:var(--sans);letter-spacing:0}
+  body.vplot #ecdisTop .ec-echo .hb-sp::after{content:'';position:absolute;inset:0}
   #ecdisTop .ec-b{gap:4px;padding:0 4px 0 6px}
   #ecdisTop #ecSet,#ecdisTop #ecClose{min-width:40px;font-size:0}
   /* (OV8, steg 249: the «?» took 48 px of this row, and the echo sounder's label was cut on a 390 px phone at sea, regresjon #740; its
@@ -1088,6 +1144,14 @@ body.v3d #compass3d{width:min(440px,54vw,calc(100vw - 2 * (var(--hudW,176px) + 2
   #ecdisTop #ecSet::before{content:'⚙';font-size:17px} #ecdisTop #ecClose::before{content:'✕';font-size:16px}
   #ecdisTop #ecRoute{min-width:44px;padding:0 8px}
 }
+@media (max-width:440px){
+  body.vplot #ecdisTop #heatBox{padding:0 3px;gap:2px}
+  body.vplot #ecdisTop #ecDep{max-width:68px}   /* (over 1000 m the end of «u. kjølen» gives way, never the number) */
+  body.vplot #ecdisTop .ec-echo .hb-row{flex-direction:column;align-items:stretch;gap:3px}
+  body.vplot #ecdisTop .ec-echo .hb-sp{padding:0 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  body.vplot #ecdisTop .ec-echo .hb-bar{order:1;flex:none;width:auto;max-width:none;height:5px}
+}
+@media (max-width:359px){body.vplot #ecdisTop .ec-f:first-child{display:none}}   /* (no room for the button beside the heading: the compass on the chart shows it) */
 /* a phone on its side, as the phone upright (Jonas 07.11.2026: «Telefon liggende må jo ha minikartet på samme måte som stående, nettbrett
    og pc, hvis ikke er jo spillet ubrukelig … Og det skal være likt i alle formater. Kart øverst, statusboksen under uten pluss og minus»;
    before, no little chart here and the box on top): the little chart at the top, 250 px wide and at most 30 vh high, its GPS strip there
@@ -1203,7 +1267,7 @@ body.v3d #compass3d{width:min(440px,54vw,calc(100vw - 2 * (var(--hudW,176px) + 2
 .ob.reg .reg-have b{display:block;font-size:15px;line-height:1.2;word-break:break-word} .ob.reg .reg-have span{font-size:11px;color:var(--m-muted,#6b7a84)}
 .ob.reg .reg-warn{font-size:13px;background:rgba(201,162,39,.14);border-left:3px solid var(--m-warn,#c9a227);padding:7px 10px;border-radius:6px}
 .ob.reg .reg-get{margin:8px 0 4px;padding-left:18px;font-size:14px} .ob.reg .reg-get li{margin:3px 0}
-.ob.reg .btns{display:flex;gap:10px;justify-content:flex-end;margin-top:12px} .ob.reg .btns .btn{min-height:44px;padding:0 18px} .ob.reg #regGo{flex:1}
+.ob.reg .btns{display:flex;gap:10px;justify-content:flex-end;margin-top:12px} .ob.reg .btns .btn{min-height:44px;padding:0 18px} .ob.reg .btns .primary{flex:1}
 .ob.reg .note{font-size:12px;color:var(--m-muted,#6b7a84)}
 /* the paint shop (ui/10j-paint.js): the hull colours as swatches big enough for a finger */
 .pnt-pal{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:8px;margin:10px 0 6px}
@@ -1309,6 +1373,8 @@ body.v3d #compass3d{width:min(440px,54vw,calc(100vw - 2 * (var(--hudW,176px) + 2
 /* Turoppdrag in the Oppdrag app (ui/05f-turer.js) */
 .tur-sec{margin:10px 2px 4px}.tur-n{margin:0 2px 8px}
 .ph-card.tur{border-left:4px solid var(--m-ok,#2e7d4f)}.ph-card.tur.mid{border-left-color:var(--m-warn,#c9971c)}.ph-card.tur.lang{border-left-color:var(--m-bad,#b8402f)}.ph-card.tur.sesong{border-left-color:var(--m-link,#1f4e79)}
+.tur-jul .tur-h{flex-wrap:wrap}.tur-jul .tur-h small{opacity:1;font-weight:700}
+.tur-jul .tur-h small::before{content:"";display:inline-block;width:19px;height:13px;margin-right:6px;vertical-align:-1px;border-radius:2px;background:linear-gradient(33deg,transparent 47%,#fff 48% 53%,transparent 54%) left top/51% 75% no-repeat,linear-gradient(-33deg,transparent 47%,#fff 48% 53%,transparent 54%) right top/51% 75% no-repeat,#b83e38}
 .tur-h{display:flex;align-items:center;gap:8px;margin-bottom:2px}.tur-h small{opacity:.7}
 .tur-c{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;padding:2px 7px;border-radius:9px;background:#2e7d4f;color:#fff}
 .tur.mid .tur-c{background:#c9971c}.tur.lang .tur-c{background:#b8402f}.tur.sesong .tur-c{background:#1f4e79}
@@ -1475,6 +1541,8 @@ body.vplot .depc{display:none}
 .ph-btn.lg-kvb{min-height:48px} .papc>.ph-btn.lg-kvb{margin:6px 6px 0 12px} .ph-appv .ph-card.lg-kv{border-left:4px solid #a8432f} .lg-kvf{color:#e08a76;font-size:13px}
 .ais-halo.lagm{fill:none;opacity:1} .ais-halo.lagm0{fill:none;stroke:#06121a;opacity:.7} #map.plot .ais-halo.lagm0{stroke:#eef4f7;opacity:.9}
 /* the lag's week and the leaderboard of the lags (Fiskarlag 2 FL4): the bar with the three steps, and the list */
+.lg-jul{background:#10364b;color:#f3fafc;border-radius:9px;margin:8px 0 12px;overflow:hidden;font-size:14px;line-height:1.35}
+.lg-jul svg{display:block;width:100%;height:auto}.lg-jul>div{padding:8px 10px}.lg-jul b{color:#ffe19c}
 .lg-uke{border-left:4px solid var(--m-link,#4f9bc4)} .lg-uke p{margin:6px 0;font-size:15px} .lg-ubar{position:relative;height:14px;overflow:visible;margin:10px 0 2px} .lg-ubar div{border-radius:7px}
 .lg-ubar i{position:absolute;top:-3px;width:2px;height:20px;background:var(--m-ink,#dfe8ee);opacity:.75;margin-left:-1px}
 .lg-ustep{position:relative;height:20px;font:600 13px var(--sans)} .lg-ustep span{position:absolute;transform:translateX(-50%);opacity:.75;white-space:nowrap} .lg-ustep span:last-child{transform:translateX(-100%)} .lg-ustep span.on{opacity:1;color:var(--m-ok,#2e9d5f)}
@@ -1554,7 +1622,7 @@ body.in-naust #dock,body.in-naust #dockFan,body.in-naust #dockInfo,body.in-naust
 .hb-s small,.hb-emne{display:block;font:600 11px var(--sans);letter-spacing:.04em;text-transform:uppercase;color:var(--m-muted,#5b6a73);margin-bottom:2px}
 .hb-side h4{margin:0 0 8px;font-size:18px;line-height:1.25}.hb-side h5{margin:14px 0 6px;font:700 15px var(--sans)}.hb-side p{margin:0 0 10px;font-size:15px;line-height:1.5}
 .hb-side ul{margin:0 0 10px;padding-left:20px;font-size:15px;line-height:1.5}.hb-side li{margin:5px 0}.hb-side .hb-s{background:var(--m-card2,#e3eaee);box-shadow:none}
-.hb-tw{position:relative;margin:0 0 10px}.hb-ts{overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.hb-tw{position:relative;isolation:isolate;margin:0 0 10px}.hb-ts{overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
 .hb-tw::after,.hb-tw::before{content:'';position:absolute;top:0;bottom:0;width:22px;pointer-events:none;opacity:0;transition:opacity .15s;z-index:2}
 .hb-tw::after{right:0;background:linear-gradient(to right,transparent,rgba(0,0,0,.38))}.hb-tw.mer-h::after{opacity:1}
 .hb-tab{border-collapse:separate;border-spacing:0;font:13px/1.3 var(--sans);white-space:nowrap}.hb-tab th,.hb-tab td{padding:8px 10px;border-bottom:1px solid var(--m-line,#dfe6ea);text-align:right;background:var(--m-card,#fff)}
@@ -2186,7 +2254,7 @@ body.booting #lopPop{visibility:hidden!important}
 #lopPop .lp-box{border-top:5px solid #9B6FD0}
 /* the main action: blue; magenta only where the button buys or accepts (the register, the paid hop, the tow) */
 .btn.primary:not(:disabled){background:var(--a-main);border-color:var(--a-main);box-shadow:none}
-.btn.primary:is(#regGo,#hopGo,[data-act=tow]):not(:disabled){background:var(--a-primary);border-color:var(--a-primary)}
+.btn.primary:is(#regGo,#regIn,#hopGo,[data-act=tow]):not(:disabled){background:var(--a-primary);border-color:var(--a-primary)}
 :is(#modal,#lopPop,#turMeas) .ph-btn.p:not(:disabled){background:var(--a-main);border-color:var(--a-main);box-shadow:none}
 /* the tip: a lighter glass than what it points at (the drawer is dark too), the guide's yellow as its edge, the arrow of the same */
 #tip{background:#223B4A;color:#EEF4F7;box-shadow:none;filter:drop-shadow(0 0 1px rgba(232,201,106,.95)) drop-shadow(0 10px 22px rgba(0,0,0,.5))}
@@ -2483,11 +2551,15 @@ body.vplot #hud{background:rgba(11,23,32,.78)!important}
 /* ---- steg 209 (VHF3): the radio, ui/10y-vhf.js. Over the phone's button on the right, in the thumb's reach; over the throttle when
    the boat is steered by hand. The PTT is 76 px, every other target at least 48 px */
 #vhfDock{--vhfB:calc(env(safe-area-inset-bottom,0px) + 94px);position:absolute;z-index:7;right:12px;bottom:var(--vhfB);width:0;height:0}
-body.v3d.helm #vhfDock{--vhfB:calc(env(safe-area-inset-bottom,0px) + 334px)}
+/* (S3 of docs/planer/styr-selv.md: beside the telegraph, at the thumb's height, rather than over it: it is nine steps high) */
+body.v3d.helm #vhfDock{right:calc(var(--hlmR) + 112px)}
 /* not in the chart plotter (Jonas 10.12.2026: «Radioen må skjules fra kartplotteren»: it lay over the search and the boat's buttons); the
    talk goes on, and the 3D view shows the radio again */
 body.vplot #vhfDock{display:none}
-@media (max-width:560px){body.v3d.helm #vhfDock{--vhfB:calc(env(safe-area-inset-bottom,0px) + 294px)}}
+/* (a phone standing up: over the wheel's rows, and its line no wider than what the telegraph leaves) */
+@media (max-width:560px){body.v3d.helm #vhfDock{--vhfB:calc(var(--hlmB) + var(--hlmH) + 10px);right:calc(var(--hlmR) + 98px)}}
+@media (orientation:landscape) and (min-width:1251px){body.v3d.helm.dk-open #vhfDock{right:calc(var(--drw) + 126px)}}
+@media (max-height:760px) and (min-width:700px){body.v3d.helm.helm-side.dk-open #vhfDock{--vhfB:calc(var(--hlmB) + var(--hlmH) + 10px)}}
 #vhfDock .vhf-btn,#vhfDock .vhf-ptt,#vhfDock .vhf-line{position:absolute;right:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #vhfDock .vhf-btn{bottom:0;width:56px;height:56px;border-radius:18px;border:1px solid rgba(255,255,255,.22);background:rgba(6,16,24,.55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#ffcf8a;display:flex;align-items:center;justify-content:center;gap:2px;cursor:pointer;padding:0}
 #vhfDock .vhf-btn b{font:800 15px/1 ui-monospace,monospace;color:#fff}
@@ -2501,7 +2573,9 @@ body.vplot #vhfDock{display:none}
 #vhfDock .vhf-line{bottom:86px;max-width:min(320px,calc(100vw - 32px));width:max-content;padding:8px 12px;border-radius:12px;background:rgba(6,16,24,.82);color:#fff;font:600 15px/1.3 var(--sans);box-shadow:0 2px 10px rgba(0,0,0,.35)}
 #vhfDock .vhf-line.rx{background:#13532f}#vhfDock .vhf-line.tx{background:#7a2416}
 .vhf-panel{position:absolute;z-index:8;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 182px);width:min(360px,calc(100vw - 24px));max-height:calc(100% - 210px);overflow:auto;box-sizing:border-box;padding:12px 14px 14px;border-radius:16px;background:var(--m-card,#f3f6f8);color:var(--m-ink,#15252f);font:15px/1.4 var(--sans);box-shadow:0 10px 30px rgba(0,0,0,.45)}
-body.v3d.helm .vhf-panel{bottom:calc(env(safe-area-inset-bottom,0px) + 420px);max-height:calc(100% - 440px)}
+body.v3d.helm .vhf-panel{right:calc(var(--hlmR) + 112px)}
+@media (max-width:980px){body.v3d.helm .vhf-panel{bottom:calc(var(--hlmB) + var(--hlmH) + 96px);max-height:calc(100% - var(--hlmB) - var(--hlmH) - 104px)}}
+@media (max-width:560px){body.v3d.helm .vhf-panel{right:calc(var(--hlmR) + 98px);width:calc(100vw - var(--hlmR) - 106px)}body.v3d.helm #vhfDock .vhf-line{max-width:calc(100vw - 124px)}body.v3d.helm #vhfDock :is(.vhf-line.acts.svar,.vhf-line.why){width:calc(100vw - 124px)}}
 .vhf-panel[hidden]{display:none}
 .vhf-hd{display:flex;align-items:center;gap:10px;margin-bottom:8px}.vhf-hd b{font:800 18px var(--sans)}.vhf-hd span{opacity:.75;flex:1}
 .vhf-x{min-width:48px;min-height:48px;border:0;border-radius:12px;background:transparent;color:inherit;font:600 20px var(--sans);cursor:pointer}
@@ -2559,12 +2633,20 @@ a.vhf-link{display:flex;align-items:center;width:max-content;padding:0}   /* (th
 /* a low screen (a phone on its side, under 560 px high): the PTT stays low, beside the throttle at the helm rather than over it, and the
    panel hangs from the top over the right side, as high as the screen lets it (the kontroll of steg 209: over the throttle it left the screen) */
 @media (max-height:560px){
-  /* (found with the radio, steg 209: on a phone on its side the throttle reached up over the camera and Kaiboden buttons and the joystick
-     into the status box; both lower and smaller here, the throttle between the phone's button and the column of buttons above) */
-  #helmThr{bottom:calc(env(safe-area-inset-bottom,0px) + 86px);height:max(120px,calc(100vh - 256px))}
-  #helmJoy{left:48px;bottom:calc(env(safe-area-inset-bottom,0px) + 80px);width:112px;height:112px}
-  body.v3d.helm #vhfDock{--vhfB:calc(env(safe-area-inset-bottom,0px) + 94px);right:96px}
+  /* (the helm there: the telegraph's three buttons between the phone's button and the column of buttons above, the wheel under the status
+     box, and the thrusters beside the wheel; steg 294) */
+  body,body.helm-side{--hlmB:calc(env(safe-area-inset-bottom,0px) + 80px);--hlmH:110px;--hlmR:8px}
+  #helmJoy{left:48px;bottom:calc(var(--hlmB) + 5px)}#helmJoy .hj-t,#helmJoy .hj-l button{height:48px}#helmJoy .hj-k{height:32px;line-height:32px}#helmThr{bottom:calc(var(--hlmB) - 2px)}   /* (clear of «Stopp båten» under it, which lets go of the helm) */
   .vhf-panel,body.v3d.helm .vhf-panel{top:calc(env(safe-area-inset-top,0px) + 8px);bottom:auto;max-height:calc(100% - 16px)}
+}
+/* (and lower still: both clear of the buttons in the corner and of the status box, beside them) */
+@media (max-height:385px){body,body.helm-side{--hlmR:64px}#helmJoy{left:268px;width:236px}body.v3d.helm #helmAct{left:268px;transform:none;max-width:calc(100% - 508px);padding:8px 18px;line-height:1.15;white-space:normal}body.v3d.helm.helm-side #vhfDock{--vhfB:calc(var(--hlmB) + var(--hlmH) + 10px)}}
+/* the telegraph as three buttons where the nine steps have no room under the buttons in the corner nor beside them */
+@media (max-height:560px),(max-height:700px) and (max-width:699px){
+  #helmThr .ht-full{display:none}
+  #helmThr .ht-mini{display:block;border-radius:14px;overflow:hidden;background:rgba(6,16,24,.74);border:1px solid rgba(255,255,255,.4)}
+  #helmThr .ht-mini .ht-s{border:0;background:transparent;cursor:pointer;touch-action:none}#helmThr .ht-mini .stopp{background:rgba(255,255,255,.14)}#helmThr .ht-mini .ht-s.on{background:#f3f6f8}
+  #helmThr .ht-mini i{font-size:15px;flex-basis:16px}
 }
 
 /* ===== «?» i hver meny (steg 244, ui/07e-hjelpknapp.js): in a phone app's title bar and a drawer page's head, 48 px to tap. Grey while

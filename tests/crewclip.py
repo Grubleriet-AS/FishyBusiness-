@@ -15,7 +15,10 @@ JS = """((breaks) => { const R = {}, b = S.boat, t0 = b.type, g = GROUNDS[2].p; 
     const ch = P.filter(p => p.idle === 'chat' && p.c); for (let i = 0; i + 1 < ch.length; i += 2){ ch[i].with = ch[i + 1].c.id; ch[i + 1].with = ch[i].c.id; } };
   const settle = () => { CREW3D._st.ctxT = -1e9; CREW3D._st.lastSim = null; CREW3D.tick(0.05); CREW3D._st.ctxT = -1e9; CREW3D.tick(0.05); };
   const bad = () => (CREW3D.clipNow() || []).filter(x => x.n > 0).map(x => x.task + ':' + x.n + (x.segs ? '[' + x.segs.join('.') + ']' + JSON.stringify(x.rail) : ''));
-  for (const vt of Object.keys(VESSELS)){ b.type = vt; applyVessel(); CREW3D.reset(); if (!CREW3D.on()){ R[vt] = null; continue; }
+  // (22.12.2026: each boat draws her own hands, and the crew's own dice, deckcrew.js ST.seed, start anew with her. With one run of numbers
+  // for all, a new boat type gave every boat after her other hands, and what was red moved about from run to run)
+  const RND = Math.random, dice = vt => { let a = hashStr(vt + ':' + location.hash); return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
+  for (const vt of Object.keys(VESSELS)){ Math.random = dice(vt); CREW3D._st.seed = hashStr(vt); b.type = vt; applyVessel(); CREW3D.reset(); if (!CREW3D.on()){ R[vt] = null; continue; }
     S.crew = [0, 1, 2].map(i => Object.assign(genCrew(), {bi:false, off:false, fatigue:10, morale:62, age:[30, 66, 45][i]}));
     const r = R[vt] = {idle:[], work:{}, given:{}};
     // the jigging places on her rails, as the view gives them every frame (cinema: CREW3D.setJig(jigRail)); without them the hands jigged
@@ -116,13 +119,17 @@ JS = """((breaks) => { const R = {}, b = S.boat, t0 = b.type, g = GROUNDS[2].p; 
     // fits, [clear, fits]; deckcrew.js seaScan. A build from before has none: red)
     r.sea = CREW3D.seaScan ? CREW3D.seaScan() : null;
     r.scan = CREW3D.clipScan(); }
-  window.idleAssign = orig; b.type = t0; applyVessel(); CREW3D.reset(); return R; })"""
+  window.idleAssign = orig; Math.random = RND; b.type = t0; applyVessel(); CREW3D.reset(); return R; })"""
 
 async def main():
     async with async_playwright() as p:
         br = await p.chromium.launch(args=['--disable-gpu-compositing'])
         pg = await (await br.new_context(viewport={'width': 1000, 'height': 760})).new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
         await boot(pg)
+        # (22.12.2026, steg 272: the boat models come after the start, and before that the deck is the kit model's: wait for every one, so
+        # the poses are tried on the boats as they are drawn)
+        await pg.evaluate("bootDataLate()"); await pg.evaluate("Promise.all(Object.keys(VESSELS).map(t => glbWant(t)))")
+        print(ok(await pg.evaluate("Object.keys(VESSELS).filter(t => document.getElementById('glb-' + t) && !glbHas(t)).length === 0")), 'every boat has her own model in')
         R = await pg.evaluate(JS, BREAKS)
         idleBad, workBad, boats = {}, {}, []
         for vt, r in R.items():
@@ -143,11 +150,11 @@ async def main():
         kranBad = {vt: l for vt, l in LO.items() if 'kran' in l and (l['kran'] is None or not 0.8 <= l['kran'] <= 2.4 or l['kranHekt'] != 1)}
         print(ok(not kranBad and sum(1 for l in LO.values() if 'kran' in l) >= 4), 'her own crane on the freight: one drives it from beside its foot, one hooks on at the freight (F23)', kranBad)
         # (OB14 11.11.2026, F12-F14; seen red on the build from before: nobody had the hose as a role, nobody beat his arms, nobody ate)
-        COAST = ('snekke', 'plastsjark', 'sjark', 'hurtigsjark', 'sjarkny', 'breisjark', 'kyst15', 'kyst21')
+        COAST = ('snekke', 'plastsjark', 'sjark', 'hurtigsjark', 'teinekat', 'juksebat', 'garnsjark', 'sjarkny', 'breisjark', 'snurrevad11', 'kyst15', 'snurrevad15', 'kyst21')
         O = {vt: R[vt].get('ob14') for vt in COAST if R.get(vt)}
         print('ob14', json.dumps({vt: r.get('ob14') for vt, r in R.items() if r}))
         vaskBad = {vt: o for vt, o in O.items() if not o or o['spyl'] not in ('hose', 'inne') or o['kost'] not in ('sweep', 'inne', None)}
-        print(ok(not vaskBad and len(O) == 8), 'the deck is washed down as part of the work: one of those free has the hose, turned to where the fish were gutted (out of sight under a shelter deck), a second the brush (F12)', vaskBad)
+        print(ok(not vaskBad and len(O) == len(COAST)), 'the deck is washed down as part of the work: one of those free has the hose, turned to where the fish were gutted (out of sight under a shelter deck), a second the brush (F12)', vaskBad)
         coldBad = [vt for vt, o in O.items() if not o or not o['cold']]
         print(ok(not coldBad), 'the cold is seen: someone standing still on a break beats his arms and rubs his hands (F14)', coldBad)
         matBad = {vt: o for vt, o in O.items() if o and 'mat' in o and (not o['mat'] or any(k not in ('sitmat', 'lunch') for k in o['mat'].split('+')) or not o['kaffe'] or any(k not in ('sitkaffe', 'coffee') for k in o['kaffe'].split('+')))}

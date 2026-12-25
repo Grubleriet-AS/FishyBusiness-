@@ -704,7 +704,10 @@
   // mended stay in their tub and are spread over the rail where they are mended; Jonas 20.10.2026)
   function drawRigRest(BMrel, G, d){
     const b = S.boat, rig = typeof rigOf === 'function' ? rigOf() : b.rig, sx = G.beam / 2, DZ = d.z - 0.6, K = G.kit || {};
-    KST.pots = 0; if (b.gop && b.status === 'fishing') return; if (!GB) buildGear();
+    KST.pots = 0; if (!GB) buildGear();
+    // (the wrasse pots stand on deck whatever she is rigged for, also while other gear is worked; their own work draws them itself, lepWork)
+    if (!(b.gop && b.gop.lep && b.status === 'fishing')){ const n = lepAboard(); KST.lep = n ? drawLepStacks(BMrel, n) : 0; }
+    if (b.gop && b.status === 'fishing') return;
     if (rig === 'teiner') KST.pots = drawPotsAboard(BMrel, G, d, potsAboard());
     const J = (S.jobs || []).filter(j => !j.shop), EJ = J.filter(j => j.kind === 'egn' || j.kind === 'strip'), MJ = J.find(j => j.kind === 'mend'), pg = S.pgear || {};
     if (rig === 'garn' || MJ){ const mend = MJ ? (pg.shore || []).find(x => x.kind === 'mendself' && x.lenke && x.lenke.id === MJ.nid) : null, aboard = (pg.nets || []).reduce((a, l) => a + (l.n || 1), 0) + (mend ? mend.lenke.n || 1 : 0);
@@ -993,6 +996,7 @@
     const D = {rim:D0.rim * s, floor:D0.floor * s, in_top:D0.in_top.map(v => v * s), in_floor:D0.in_floor.map(v => v * s)};
     const wait = x => !x.gut && !x.iced && !(SPECIES[x.sp] || {}).live, spec = {}; let kg = 0;
     for (const x of S.hold || []) if (wait(x)){ spec[x.sp] = (spec[x.sp] || 0) + x.kg; kg += x.kg; }
+    if (kg < 0.5 && lepAlive()) return drawLiveWell(M0, D);
     // (steg 125e: on a boat worked by hand the fish still on the jig's line, waiting for the knife or in the air are not in it yet, 13-instruments.js SK.airKg)
     if (GEO(vtype()).hand && SK && SK.airKg > 0) kg = Math.max(0, kg - SK.airKg);
     let f = clamp(kg / Math.max(20, BOAT.tubCap || 60), 0, 1);
@@ -1008,6 +1012,20 @@
     if (KW){ const y = n ? Math.max(D.floor + 0.04, Math.min(D.floor + (D.rim - D.floor) * (0.35 + 0.4 * f), top + 0.005)) : D.floor + (D.rim - D.floor) * 0.35, w = karIn(D, y);
       drawN(KW, chain(M0, M4.T(0, y, 0), SCL(2 * w[0] - 0.04, 1, 2 * w[1] - 0.04))); }
     return top;
+  }
+  // the wrasse are kept alive aboard in a tub of sea water (leppefisk, 23.12.2026): while the string is worked or they are aboard, and no
+  // round fish wait for the knife, the tub on deck holds clear water and the wrasse swimming in it, one for each 1.5 kg and at most 14
+  const lepAlive = () => !!(S.boat.gop && S.boat.gop.lep && S.boat.status === 'fishing') || (S.hold || []).some(x => x.sp === 'leppefisk' && x.kg > 0);
+  let WELL = null;
+  function drawLiveWell(M0, D){
+    if (!WELL){ const o = NB(); o.box(0, -0.01, 0, 1, 0.01, 1, [0.16, 0.34, 0.36, 0.9]); WELL = o.mesh(); }
+    const y = D.floor + (D.rim - D.floor) * 0.8, w = karIn(D, y), kg = S.hold.reduce((a, x) => a + (x.sp === 'leppefisk' ? x.kg : 0), 0), n = Math.min(14, Math.ceil(kg / 1.5)), X = (GB && GB.lepX && GB.lepX.fish) || {}, t = performance.now() / 1000;
+    drawN(WELL, chain(M0, M4.T(0, y, 0), SCL(2 * w[0] - 0.04, 1, 2 * w[1] - 0.04))); KST.well = n;
+    // (each on a slow round of its own just under the top of the water, its back out of it)
+    if (SK && SK.fishM) for (let k = 0; k < n; k++){ const sp = ['gronngylt', 'bergnebb', 'gronngylt', 'berggylt', 'bergnebb'][k % 5], m = SK.fishM[sp]; if (!m) continue; const sc = (X[sp] || 0.14) * (0.9 + 0.25 * hash(k * 9)), dir = hash(k * 3) > 0.5 ? 1 : -1, v = (0.18 + 0.22 * hash(k * 5)) * dir, a = hash(k * 7) * 6.28 + t * v,
+        rx = (w[0] - 0.12) * (0.35 + 0.6 * hash(k * 11)), rz = (w[1] - 0.12) * (0.35 + 0.6 * hash(k * 13)), px = Math.cos(a) * rx, pz = Math.sin(a) * rz, vx = -Math.sin(a) * rx * dir, vz = Math.cos(a) * rz * dir;
+      drawN(m, chain(M0, M4.T(px, y - sc * 0.05, pz), M4.RY(Math.atan2(-vx, -vz) + 0.12 * Math.sin(t * 5 + k)), M4.S(sc))); }
+    return y;
   }
   // the bleeding tub's top in the boat frame (where the fish are tossed)
   function dkTub(G){ const W = G.work || null, d = G.deck || {y:G.gw, z:2}, Bm = G.beam; return [W ? W.tub[0] : Bm / 2 - 0.62, d.y + 0.62, W ? W.tub[2] : d.z + 0.35]; }
@@ -1053,8 +1071,8 @@
     { const wait = x => !x.gut && !x.iced && !(SPECIES[x.sp] || {}).live, all = S.hold.reduce((a, x) => a + (wait(x) ? x.kg : 0), 0), n = Math.min(10, Math.ceil(all / 6)), ts = W && W.s || 1;
       // (steg 125e: with the new people the fish on the table are the gutter's own, FISKVEI, and none lies there from the game's kilos: they came and went with them)
       const fvOn = LEMMER.on && typeof CREW3D !== 'undefined' && CREW3D.on();
-      const gd = S.hold.reduce((a, x) => a + (x.gut && !x.iced ? x.kg : 0), 0), ng = SK && SK.fishM && !potRig && !fvOn ? Math.min(3, Math.ceil(gd / 4)) : 0;
-      for (let i = 0; i < ng; i++) drawN(fishOf(S.hold.find(x => x.gut && !x.iced).sp), chain(BMrel, M4.T(tx, topY, tz + (own ? 0.38 : 0.45) * (tz > d.z ? -1 : 1)), M4.T(0, i * 0.045, (hash(i * 3) - 0.5) * 0.12), M4.RY(0.15 + (i % 2) * Math.PI), M4.RZ(Math.PI / 2), M4.S(0.46)));
+      const lying = x => x.gut && !x.iced && !(SPECIES[x.sp] || {}).live, gd = S.hold.reduce((a, x) => a + (lying(x) ? x.kg : 0), 0), ng = SK && SK.fishM && !potRig && !fvOn ? Math.min(3, Math.ceil(gd / 4)) : 0;
+      for (let i = 0; i < ng; i++) drawN(fishOf(S.hold.find(lying).sp), chain(BMrel, M4.T(tx, topY, tz + (own ? 0.38 : 0.45) * (tz > d.z ? -1 : 1)), M4.T(0, i * 0.045, (hash(i * 3) - 0.5) * 0.12), M4.RY(0.15 + (i % 2) * Math.PI), M4.RZ(Math.PI / 2), M4.S(0.46)));
       if (n > 0 && SK && SK.fishM && !potRig && !DK.on && !fvOn){ const sp0 = (S.hold.find(wait) || {sp:'torsk'}).sp; drawN(fishOf(sp0), chain(BMrel, M4.T(tx, topY, tz + (own ? 0 : 0.25)), M4.RY(0.2), M4.RZ(Math.PI / 2), M4.S(0.5))); } }
     if (!DK.on) return;
     const agents = !G.hand && typeof CREW3D !== 'undefined' && CREW3D.on();   // (the agents walk to the table and the tub themselves, deckcrew.js)

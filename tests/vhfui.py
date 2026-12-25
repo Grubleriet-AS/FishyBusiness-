@@ -163,7 +163,12 @@ async def layout(pg, tag):
       const hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
       const over = []; for (const [n, a] of mine) for (const [m, b] of others) if (hit(a, b)) over.push([n, m]);
       if (pan && !pan.hidden){ const pb = r(pan); for (const [n, a] of mine) if (n !== 'btn' && pb && hit(a, pb)) over.push([n, 'panel']); }
-      return {W, H, ptt:r(document.getElementById('vhfPtt')), btn:r(document.getElementById('vhfBtn')), panel:r(pan), small, over}; }""")
+      // the free way from the PTT to the helm's own targets (steg 294: the PTT stands beside the telegraph): the wider of the gaps in x and
+      // in y, below 0 when they overlap; «Fortøy» is shown while it is measured, it is hidden away from a quay
+      const act = document.getElementById('helmAct'), ah = act && act.hidden, at = act && act.innerHTML; if (act && ah){ act.hidden = false; if (!act.textContent.trim()) act.textContent = 'Fortøy i Kristiansund'; }
+      const P = r(document.getElementById('vhfPtt')), gap = {}; if (P && document.body.classList.contains('helm')) for (const k of ['helmThr', 'helmJoy', 'helmAct']){ const b = r(document.getElementById(k)); if (b) gap[k] = Math.round(Math.max(b.x - P.x - P.w, P.x - b.x - b.w, b.y - P.y - P.h, P.y - b.y - b.h)); }
+      if (act && ah){ act.innerHTML = at; act.hidden = true; }
+      return {W, H, ptt:P, btn:r(document.getElementById('vhfBtn')), panel:r(pan), small, over, gap}; }""")
 
 
 async def set_helm(pg, on):
@@ -175,6 +180,12 @@ async def set_helm(pg, on):
       else document.body.classList.remove('v3d', 'helm'); }""", on)
     await pg.wait_for_timeout(250)
     return await pg.evaluate("getComputedStyle(document.getElementById('helmThr')).display")
+
+
+def at_helm(L):
+    """The PTT at the helm: 64 px, in the thumb's reach, and at least 8 px free of the telegraph, the rudder and «Fortøy», on any side of them."""
+    p, g = L['ptt'], L['gap']
+    return bool(p) and p['w'] >= 64 and p['h'] >= 64 and thumb(L) and sorted(g) == ['helmAct', 'helmJoy', 'helmThr'] and min(g.values()) >= 8
 
 
 def thumb(L):
@@ -429,15 +440,15 @@ async def main():
                 cap = await pg.evaluate("({heard:VHFR.state.heard.map(h => [h.id, h.ms]), clip:VHFR.clip('eeeeeeeeee') ? VHFR.clip('eeeeeeeeee').secs : null})")
                 check(len(cap['heard']) == 5 and cap['heard'][2] == ['eeeeeeeeee', 60000] and 'aaaaaaaaaa' not in [h[0] for h in cap['heard']] and cap['clip'] == 60,
                       tag + ': minnet holder de siste 60 sekundene fra hver av de fem siste som snakket, ikke mer', cap)
-            # ---- the layout: the PTT in the thumb's reach, the targets big enough, nothing covered; in helm mode over the throttle ----
+            # ---- the layout: the PTT in the thumb's reach, the targets big enough, nothing covered; in helm mode beside the telegraph ----
             thr = await set_helm(pg, True)
             await pg.screenshot(path=os.path.join(OUT, 'vhfui-%s-ror.png' % tag)); L5 = await layout(pg, tag)
             await set_helm(pg, False)
             Ls = {'utenvhf': L0, 'fodselsar': L1, 'panel': L2, 'sender': L3, 'mottar': L4, 'ror': L5, 'linje': L6, 'rapport': L7, 'hort': L8}
             bad = {k: {'small': v['small'], 'over': v['over']} for k, v in Ls.items() if v['small'] or v['over']}
             pt = L3['ptt']; shots[tag] = {k: (v['ptt'], v['btn']) for k, v in Ls.items()}
-            check(thr == 'block' and L5['ptt']['y'] + L5['ptt']['h'] < L3['ptt']['y'] and pt and pt['w'] >= 64 and pt['h'] >= 64 and thumb(L3) and thumb(L5) and L0['btn']['w'] >= 48 and L0['btn']['h'] >= 48 and L3['btn']['h'] >= 48 and not bad,
-                  tag + ': PTT er minst 64 px i tommelsonen (også over gasshendelen ved rattet), alle andre trykkflater minst 48 px, og ingenting dekker telefonknappen, knappelinja eller gassen', {'ptt': pt, 'ror': L5['ptt'], 'gass': thr, 'btn': L0['btn'], 'bad': bad})
+            check(thr != 'none' and at_helm(L5) and pt and pt['w'] >= 64 and pt['h'] >= 64 and thumb(L3) and L0['btn']['w'] >= 48 and L0['btn']['h'] >= 48 and L3['btn']['h'] >= 48 and not bad,
+                  tag + ': PTT er minst 64 px i tommelsonen, ved rattet også og minst 8 px fra telegrafen, roret og «Fortøy», alle andre trykkflater minst 48 px, og ingenting dekker telefonknappen, knappelinja eller telegrafen', {'ptt': pt, 'ror': L5['ptt'], 'fri': L5['gap'], 'gass': thr, 'btn': L0['btn'], 'bad': bad})
             if tag == '1280x800':
                 # a phone on its side (844×390): the PTT, the line and the panel on the screen, at the helm too, beside the throttle
                 await pg.set_viewport_size({'width': 844, 'height': 390}); await pg.wait_for_timeout(300)
@@ -454,7 +465,7 @@ async def main():
                         low['gass'] = await pg.evaluate("""() => { const r = id => { const e = document.getElementById(id); if (!e) return null; const b = e.getBoundingClientRect(); return b.width && getComputedStyle(e).display !== 'none' ? b : null; };
                           const hit = (a, b) => a && b && a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
                           const T = r('helmThr'), J = r('helmJoy'); return {thr:['camBtn', 'kinoBtn', 'kbBtn', 'phoneFab'].filter(k => hit(T, r(k))), joy:['hud', 'miniPlot', 'logbook'].filter(k => hit(J, r(k))), thrH:T && Math.round(T.height), joyW:J && Math.round(J.width)}; }""")
-                    low['ror' if helm else 'vanlig'] = {'ptt': inside(a['ptt']), 'panel': inside(b['panel']), 'h': b['panel'] and round(b['panel']['h']), 'thumb': thumb(a), 'over': a['over'], 'small': b['small']}
+                    low['ror' if helm else 'vanlig'] = {'ptt': inside(a['ptt']), 'panel': inside(b['panel']), 'h': b['panel'] and round(b['panel']['h']), 'thumb': thumb(a) and (not helm or at_helm(a)), 'fri': a['gap'], 'over': a['over'], 'small': b['small']}
                 await set_helm(pg, False); await pg.set_viewport_size({'width': vw, 'height': vh}); await pg.wait_for_timeout(300)
                 G = low.pop('gass', {})
                 check(not G.get('thr') and not G.get('joy') and G.get('thrH', 0) >= 120 and G.get('joyW', 0) >= 100,
