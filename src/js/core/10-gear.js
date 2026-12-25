@@ -547,7 +547,21 @@ function splitNets(id, n){ const pg = S.pgear, a = pg.nets.find(l => l.id === id
 // distance from a point to the string between the buoys
 function segDist(p, a, b){ const dx = b.x - a.x, dy = b.y - a.y, L2 = dx * dx + dy * dy, t = L2 ? clamp(((p.x - a.x) * dx + (p.y - a.y) * dy) / L2, 0, 1) : 0; return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy); }
 function nearSet(p, km){ let best = null, bd = km || 0.3; for (const s of mySets()){ const d = Math.min(dist(p, s.a), dist(p, s.b)); if (d < bd){ bd = d; best = s; } } return best; }
-function gearRules(kind, spec, p){
+// The chart, the plan and the inspection use the middle of a coastal string.
+// Keep a boat-local daily total: hauling or landing does not reset the day.
+const hookDay = H => Math.floor(gDate(H).getTime() / 86400000);
+function fjordUse(sets, H){
+  let nets = 0, hooks = 0;
+  for (const s of sets){
+    if (s.kind !== 'line' && s.kind !== 'garn') continue;
+    const m = s.a && s.b ? setMid(s) : s, lim = fjordLimits(m,H);
+    if (lim?.nets && s.kind === 'garn' && s.ty !== 'breiflabb') nets += s.n;
+    if (lim?.hooks && s.kind === 'line') hooks += s.hooks ?? s.n * (LINE_KINDS[s.lk || 'hyse']?.hooks || 0);
+  }
+  const day = S.pgear?.fjordDay, today = day?.day === hookDay(H) ? day.hooks : 0;
+  return {nets, hooks:Math.max(hooks, today)};
+}
+function gearRules(kind, spec, p, hdg){
   const b = S.boat, pg = S.pgear;
   const lep = kind === 'teine' && spec && spec.pot === 'lep';   // (S5: the wrasse pots go out whatever the rig, by hand, on 2 m of water or more)
   if (!rigKindOk(kind) && !lep) return rigWrong(kind);
@@ -578,11 +592,15 @@ function gearRules(kind, spec, p){
   // the rules where the gear goes (03e-rules.js): the fjord lines by length, the baseline zones, closed areas; then the limits on gear
   // in the sea inside the fjord lines (§ 33 hooks, in six Finnmark fjords inside their own lines in winter; § 33a cod nets)
   const rb = ruBlockMsg({p, len:BOAT.len, gear:kind === 'teine' ? 'teiner' : kind, sp:kind === 'teine' ? potSp(spec.pot, specRig(spec, p) || false, p) : null, egn:kind === 'line' && isAuto(spec.lk), mesh:kind === 'garn' ? ((pg.nets.find(x => x.id === spec.nid) || {}).mesh || undefined) : undefined}); if (rb) return [rb];   // (mesh: the nursery areas south of 62° N take nets of 160 mm and more only, Ø10c)
-  const lim = fjordLimits(p);
-  if (lim){
-    const inside = mySets().filter(s => fjordLimits(setMid(s)));
-    if (nets && lim.nets && inside.filter(s => s.kind === 'garn' && s.ty !== 'breiflabb').reduce((a, s) => a + s.n, 0) + nets > lim.nets) return [gL('Innenfor fjordlinja kan du ha høyst 80 torskegarn i sjøen.', 'Inside the fjord line you may have at most 80 cod nets in the sea.')];
-    if (hooks && lim.hooks && inside.filter(s => s.kind === 'line').reduce((a, s) => a + s.hooks, 0) + hooks > lim.hooks) return [gL('Innenfor fjordlinja kan du ha høyst 5 000 kroker i sjøen.', 'Inside the fjord line you may have at most 5,000 hooks in the sea.')];
+  if (nets || hooks){
+    const km = nets ? nets * GEAR.garn.km : lineKm(spec.lk, hooks);
+    const geo = hdg != null ? setGeomExact(p, hdg, km) : setGeom(p, b.heading || 0, km);
+    const lim = fjordLimits(geo ? setMid(geo) : p);
+    if (lim){
+      const used = fjordUse(mySets(), S.t / 60);
+      if (nets && lim.nets && used.nets + nets > lim.nets) return [gL('Innenfor fjordlinja kan du ha høyst 80 torskegarn i sjøen.', 'Inside the fjord line you may have at most 80 cod nets in the sea.')];
+      if (hooks && lim.hooks && used.hooks + hooks > lim.hooks) return [gL('Innenfor fjordlinja kan du sette høyst 5 000 kroker per døgn. Du har plass til ' + Math.max(0, lim.hooks - used.hooks) + ' til.', 'Inside the fjord line you may set at most 5,000 hooks per day. Room for ' + Math.max(0, lim.hooks - used.hooks) + ' more.')];
+    }
   }
   return null;
 }
@@ -625,9 +643,9 @@ function gopUnitMin(g, H, hs){
 }
 // hdg: the course drawn on the chart; the gear goes out exactly there or not at all. Without it the string follows the course
 function startSet(kind, spec, fishAfter, hdg){
-  const b = S.boat, pg = S.pgear, why = gearRules(kind, spec, b.pos); if (why) return why;
+  const b = S.boat, pg = S.pgear, why = gearRules(kind, spec, b.pos, hdg); if (why) return why;
   let n, km, s = {kind};
-  if (kind === 'garn'){ const l = pg.nets.find(x => x.id === spec.nid); n = l.n; km = n * GEAR.garn.km; Object.assign(s, {mesh:l.mesh, ty:l.ty, lid:l.id, cond:l.cond}); }
+  if (kind === 'garn'){ const l = pg.nets.find(x => x.id === spec.nid); n = l.n; km = n * GEAR.garn.km; Object.assign(s, {mesh:l.mesh, ty:l.ty, lid:l.id, cond:l.cond, max:l.max}); }
   else if (kind === 'line'){ n = spec.n; km = lineKm(spec.lk, n * LINE_KINDS[spec.lk].hooks); { const L1 = isAuto(spec.lk) ? autoL() : careG().lines[spec.lk]; Object.assign(s, {lk:spec.lk, hooks:n * LINE_KINDS[spec.lk].hooks, cond:L1.cond, miss:L1.miss, bent:L1.bent, sharp:L1.sharp > 0}); } }
   else { n = spec.n; km = n * ((POTS[spec.pot] || {}).km || GEAR.teine.km); Object.assign(s, {pot:spec.pot, cond:careG().potc.cond}); const rg = !(POTS[spec.pot] || {}).sno && specRig(spec, b.pos); if (rg === 'kreps') s.kr = 1; else if (rg === 'hummer') s.hu = 1; }
   const dMin = isLepSet(s) ? 2 : 5, geo = hdg != null ? setGeomExact(b.pos, hdg, km, dMin) : setGeom(b.pos, b.heading || 0, km, dMin); if (!geo) return [gL('Det er ikke plass til redskapet her. Prøv lenger ut.', 'There is no room for the gear here. Try further out.')];
@@ -722,6 +740,10 @@ function finishSet(g, H){
   const b = S.boat, s = Object.assign(g.s, {id:gid('s'), vid:S.cur, a:g.a, b:g.b, tSet:S.t, depth:Math.round(depthF(setMid({a:g.a, b:g.b}))), acc:{}, dead:0, lost:null, rep:false, warn:0});
   // the species taken on purpose over the quota where she set (steg 161, V-B: read when the gear is set, 05-vessels.js setIntent)
   try { const ti = setIntent(setMid(s), H, s.kind); if (ti.length) s.ti = ti; } catch (e){}
+  if (s.kind === 'line' && s.hooks && fjordLimits(setMid(s), H)?.hooks){
+    const day = hookDay(H), pg = S.pgear;
+    pg.fjordDay = {day, hooks:(pg.fjordDay?.day === day ? pg.fjordDay.hooks : 0) + s.hooks};
+  }
   S.sets = S.sets || []; S.sets.push(s);
   if (isLepSet(s)) lepBaitUse(s);
   // the deck log's gear tab keeps every set, also after it is hauled (ui/06b-book-tabs.js)
@@ -745,13 +767,25 @@ function gopAfter(b = S.boat){ return b.status === 'fishing' && !!b.gopQuiet && 
 // the pots' bait to the store, nets as their own string
 function gearUnset(s, n){
   const pg = S.pgear, fr = n / Math.max(1, s.n);
-  if (s.kind === 'garn'){ pg.nets.push({id:gid('n'), mesh:s.mesh, ty:s.ty, n, cond:s.cond == null ? 1 : s.cond, max:s.max == null ? 0.95 : s.max}); return; }
+  if (s.kind === 'garn'){ pg.nets.push({id:n === s.n && s.lid ? s.lid : gid('n'), mesh:s.mesh, ty:s.ty, n, cond:s.cond == null ? 1 : s.cond, max:s.max == null ? 0.95 : s.max}); return; }
+  const trip = tripOf();
+  // startSet reserved the entire string. Only bait that went over the side is a shared expense.
+  const undo = (k, kg) => { trip.baitKr = Math.max(0, (trip.baitKr || 0) - kg * (BAITS[k] || BAITS.makrell).kr); };
   careBack(s, n);
-  if (s.kind === 'line' && isAuto(s.lk)){ const k = s.bait || 'makrell'; baitOf(pg)[k] = (baitOf(pg)[k] || 0) + n * LINE_KINDS.auto.baitKg; autoL(pg); }
-  else if (s.kind === 'line'){ const L0 = pg.lines[s.lk], bt = btOf(L0), w = s.baitW || {makrell:s.n}; L0.baited += n; let left = n;
-    for (const k of Object.keys(w)){ const t = Math.min(left, Math.round(w[k] * fr)); if (t > 0){ bt[k] = (bt[k] || 0) + t; w[k] -= t; left -= t; } }
-    if (left > 0){ const k = Object.keys(w)[0] || 'makrell'; bt[k] = (bt[k] || 0) + left; if (w[k] != null) w[k] = Math.max(0, w[k] - left); } }
-  else if (s.kind === 'teine'){ const k = s.bait || 'makrell'; baitOf(pg)[k] = (baitOf(pg)[k] || 0) + n * potBaitKg(s.pot); }
+  if (s.kind === 'line' && !isAuto(s.lk)){
+    const L0 = pg.lines[s.lk], bt = btOf(L0), w = s.baitW || {makrell:s.n}; L0.baited += n;
+    // Cumulative rounding keeps the total exact even with several single tubs of different bait.
+    let total = 0, returned = 0;
+    for (const k of Object.keys(w)){
+      total += w[k]; const t = Math.round(total * fr) - returned;
+      if (t > 0){ bt[k] = (bt[k] || 0) + t; w[k] -= t; returned += t; undo(k, t * LINE_KINDS[s.lk].baitKg); }
+    }
+  } else {
+    const k = s.bait || 'makrell', kg = n * (s.kind === 'line' ? LINE_KINDS.auto.baitKg : potBaitKg(s.pot));
+    if (kg > 0){ baitOf(pg)[k] = (baitOf(pg)[k] || 0) + kg; undo(k, kg); }
+    if (s.kind === 'line') autoL(pg);
+    else if (kg > 0) trip.potBait = Math.max(0, (trip.potBait || 0) - kg);
+  }
 }
 // how far the gear work has come, 0 to 1: the whole units done and the share of the one going out or coming in (the status strip's
 // progress bar, ui/04-panels-instruments.js hudBar; Discord 14.12.2026: on a phone the player saw no progress and stopped the setting)
@@ -760,15 +794,31 @@ function gopAbort(why){
   const b = S.boat, g = b.gop; if (!g) return;
   // where the work has come to on the string (gearOpMinute's own point), not where the boat is: a set or haul paused by an engine stop
   // and towed in to a quay was cut at the quay, and the rest of the string lay from the grounds over land (tilbakemelding #391)
-  const f = Math.min(1, (g.done + (g.prog || 0)) / Math.max(1, g.n)), at = {x:g.a.x + (g.b.x - g.a.x) * f, y:g.a.y + (g.b.y - g.a.y) * f};
+  const point = f => ({x:g.a.x + (g.b.x - g.a.x) * f, y:g.a.y + (g.b.y - g.a.y) * f});
+  let at = point(Math.min(1, (g.done + (g.prog || 0)) / Math.max(1, g.n)));
   if (g.op === 'set'){
+    // Stopping a legal string across the fjord line may put its new middle
+    // inside. Recover the excess through the ordinary gear and bait return.
+    const line = g.s.kind === 'line';
+    if (g.done && (line || (g.s.kind === 'garn' && netTy(g.s) !== 'breiflabb'))){
+      const k = line ? 'hooks' : 'nets', per = line ? g.hooksPer : 1, H = S.t / 60;
+      const cap = fjordLimits(setMid({a:g.a,b:at}), H)?.[k];
+      if (cap && per > 0){
+        const room = Math.max(0, Math.floor((cap - fjordUse(mySets(),H)[k])/per));
+        if (g.done > room){
+          g.done = room; at = point(room/g.n);
+          log('Den avbrutte lenka havnet innenfor fjordlinja. Overskytende redskap er tatt om bord.', 'The shortened string fell inside the fjord line. Excess gear was brought back aboard.');
+        }
+      }
+    }
     // what is set stays as a shorter string; what was not set yet comes back aboard with its bait (05.11.2026: it was lost before)
     if (g.done >= 1){ const s = g.s, rest = s.n - g.done; if (rest > 0) gearUnset(s, rest); g.n = g.done; s.n = g.done; if (s.kind === 'line') s.hooks = g.done * g.hooksPer; g.b = at; finishSet(g, S.t / 60); }
     // nothing went over the side: the gear, the buoy set, the bait on the hooks and in the pots all come back
-    else { const pg = S.pgear, s = g.s; gearBack(s, s.n, s.cond); pg.kits.n++; if (s.heavy) pg.kits.heavy++; if (s.kind === 'line' && isAuto(s.lk)){ const k = s.bait || 'makrell'; baitOf(pg)[k] = (baitOf(pg)[k] || 0) + s.n * LINE_KINDS.auto.baitKg; autoL(pg); } else if (s.kind === 'line'){ const L0 = pg.lines[s.lk], bt = btOf(L0); L0.baited += s.n; for (const k in s.baitW || {makrell:s.n}) bt[k] = (bt[k] || 0) + (s.baitW || {makrell:s.n})[k]; } else if (s.kind === 'teine'){ const k = s.bait || 'makrell'; baitOf(pg)[k] = (baitOf(pg)[k] || 0) + s.n * potBaitKg(s.pot); }
+    else { const pg = S.pgear, s = g.s; gearUnset(s, s.n); pg.kits.n++; if (s.heavy) pg.kits.heavy++;
       log('Setting avbrutt. Redskapet er tatt om bord igjen.', 'Setting stopped. The gear is back aboard.'); b.gop = null; }
   } else {
     const s = S.sets.find(x => x.id === g.sid);
+    if (s && g.kg > 0) haulRecord(g, s, false);
     if (s) haulRest(g, s);   // what was off the string and not aboard goes back on it
     if (s && (g.done > 0 || g.sub > 0)) kvHaulKeep(g, s);   // what came aboard is a catch of its own (the coast guard's sample)
     if (s && g.done > 0 && g.done < s.n){ gearBack(s, g.done, wearNets(s, g), wearOf(s, g)); s.n -= g.done; if (s.kind === 'line') s.hooks = s.n * g.hooksPer; s.a = at; s.b = {...g.b}; }
@@ -779,7 +829,7 @@ function gopAbort(why){
   b.v = 0;
   if (why !== 'return' && why !== 'dock' && b.status === 'fishing'){ b.gopQuiet = true; b.fishUntil = S.t; }
 }
-// gear back on deck after hauling (or a stopped set); nets with their condition
+// gear back on deck after hauling; nets with their condition
 function gearBack(s, n, cond, W){
   const pg = S.pgear; careInit(pg);
   // Old saves may still count tubs baited by hand. Never carry that excess into a new haul.
@@ -897,12 +947,28 @@ function haulLast(g, s, H){
   for (const sp in F){ const kg = F[sp], w = N[sp]; if (!SPECIES[sp] || !(kg > 0.001) || !(w > kg) || Math.random() >= kg / w) continue;
     g.kg += landFish(sp, w - kg, gearKey(s), s.mesh, setMid(s), H, s.kind === 'line', (g.fq || {})[sp], g); }
 }
+// what a fair haul gives per unit for the gear and the soak: the crew's remark and the trip's line go by the same
+function haulFair(s, g){ return (isLepSet(s) ? LPQ.fair * lepPart(s) : HEATG.fair[s.kind] || 1) * heatSoakShare(soakKind(s), g.soak || HEATG.T); }
+// Only the final haul closes the entry. Keep fractional kilos until then, also across a save.
+function haulRecord(g, s, final){
+  const e = (S.gearLog || []).find(x => x.id === s.id);
+  if (e){
+    const kg = (e.partialKg || 0) + (g.kg || 0);
+    if (final){ e.tHaul = S.t; e.kg = Math.round(kg); delete e.partialKg; }
+    else e.partialKg = kg;
+  }
+  if (g.sno) return;
+  const T = tripOf(), G = T.g || (T.g = {n:0, kg:0, fair:0, r:0, rL:0, r0:0, k:{}});
+  const fair = haulFair(s, g);
+  G.n++; G.kg += g.kg || 0; G.fair += fair * (final ? Math.max(1, g.n) : g.done || 0); G.k[s.kind] = 1;
+  if (final && s.fx){ G.r += s.fx[0]; G.rL += s.fx[1]; G.r0 += s.fx[2]; }
+}
 function finishHaul(g, H){
   const b = S.boat, s = S.sets.find(x => x.id === g.sid); if (!s){ gopEnd(g); return; }
   haulLast(g, s, H);
   const W = wearOf(s, g), cond = W.cond;
   S.sets.splice(S.sets.indexOf(s), 1);
-  { const e = (S.gearLog || []).find(x => x.id === s.id); if (e){ e.tHaul = S.t; e.kg = Math.round(g.kg || 0); } }
+  haulRecord(g, s, true);
   kvHaulKeep(g, s);
   if (g.sno) snoHaulDone(g, s);
   let tore = W.tore || 0;
@@ -918,11 +984,7 @@ function finishHaul(g, H){
       'Wrasse: ' + fmtC(n) + ' kept' + (n ? ' (' + part(1) + ')' : '') + (L.rel ? ', ' + fmtC(L.rel) + ' put back (the size limits, § 8)' : '') + (L.over ? ', ' + fmtC(L.over) + ' put back as the quota is taken' : '') + '. Quota: ' + fmtC(lepLeft()) + ' of ' + fmtC(LEP.q) + ' left.'); }
   // the crew remarks on a good or a poor haul (kg per unit against a fair haul for the gear)
   // (a wrasse pot's fair day is about a kilo, S5: LPQ.fair; half of it since 23.12.2026, lepPart)
-  { const per = g.kg / Math.max(1, g.n), fair = (isLepSet(s) ? LPQ.fair * lepPart(s) : HEATG.fair[s.kind] || 1) * heatSoakShare(soakKind(s), g.soak || HEATG.T); crewSay(null, per > fair * 1.4 ? 'haulGood' : per < fair * 0.35 ? 'haulBad' : null);
-    // the trip's line (Ø8b S2): the haul against a fair one for the gear and the soak (HEATG, the catch mark's colour), and what the luck
-    // and the fishing down took or gave while it stood (soakHour's fx). The snow crab's strings are the ocean vessel's and stay out
-    if (!g.sno){ const T = tripOf(b), G = T.g || (T.g = {n:0, kg:0, fair:0, r:0, rL:0, r0:0, k:{}}); G.n++; G.kg += g.kg || 0; G.fair += fair * Math.max(1, g.n); G.k[s.kind] = 1;
-      if (s.fx){ G.r += s.fx[0]; G.rL += s.fx[1]; G.r0 += s.fx[2]; } } }
+  { const per = g.kg / Math.max(1, g.n); crewSay(null, per > haulFair(s, g) * 1.4 ? 'haulGood' : per < haulFair(s, g) * 0.35 ? 'haulBad' : null); }
   if (tore) log(tore + ' ' + unitName(s.kind, tore, s.lk) + (s.kind === 'garn' ? ' gikk i filler' : s.kind === 'line' ? ' gikk av' : ' gikk tapt') + '. ' + (tore === 1 ? 'Den' : 'De') + ' var for slitt.', tore + ' ' + unitName(s.kind, tore, s.lk) + (s.kind === 'garn' ? ' went to pieces' : s.kind === 'line' ? ' parted' : ' were lost') + '. ' + (tore === 1 ? 'It' : 'They') + ' was too worn.');
   else if (s.kind === 'garn' && cond < 0.35) log('Garna er slitt (' + Math.round(cond * 100) + ' %). Bøt dem før de går i filler.', 'The nets are worn (' + Math.round(cond * 100) + ' %). Mend them before they go to pieces.');
   // the catch mark: kilos per line, per net and per pot (tilbakemelding #33). Nets joined into a string fish as one net, and a line of
@@ -946,10 +1008,13 @@ function finishHaul(g, H){
 // (Before 17.11.2026 a gale in the forecast, over 17 m/s within 36 hours, brought the gear home instead of setting it again on the coast;
 // Jonas: «Ingen vindgrense på fiskeredskaper». An ocean vessel keeps her lying-to limit, which is the ship's, not the gear's.)
 // n: how many units the standing plan's field wants (06g-plan2.js); a string of nets longer than that is split, a shorter one goes as it is
+// the string of nets a visit takes: of the kind it names when there is one aboard, of the size asked for, else the smallest that is
+// larger (it is split), else the largest (planFjord asks too, 06g-plan2.js: the plan and the setting must mean the same string)
+function cycleNet(nets, want, n){ const ok = x => !want || (x.mesh === want.mesh && netTy(x) === netTy(want)), L = nets.filter(ok).length ? nets.filter(ok) : nets;
+  return n ? L.find(x => x.n === n) || L.filter(x => x.n > n).sort((a, c) => a.n - c.n)[0] || L.slice().sort((a, c) => c.n - a.n)[0] : L[0]; }
 function cycleSpec(kind, want, n){
   const pg = S.pgear;
-  if (kind === 'garn'){ const ok = x => !want || (x.mesh === want.mesh && netTy(x) === netTy(want)), L = pg.nets.filter(ok).length ? pg.nets.filter(ok) : pg.nets;
-    let l = n ? L.find(x => x.n === n) || L.filter(x => x.n > n).sort((a, c) => a.n - c.n)[0] || L.slice().sort((a, c) => c.n - a.n)[0] : L[0];
+  if (kind === 'garn'){ let l = cycleNet(pg.nets, want, n);
     if (l && n && l.n > n && splitNets(l.id, n)) l = pg.nets[pg.nets.length - 1];
     return l ? {nid:l.id} : null; }
   // all the baited tubs of the kind go out, those with the bait the station named first (startSet)
