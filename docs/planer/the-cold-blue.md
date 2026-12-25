@@ -2,6 +2,43 @@
 
 Jonas 11.12.2026: «Jeg kjøpte et domene i går som heter "thecoldbluegame.com" som skal være den utenlandske satsingen til Detstorebla.no. … Jeg tenker at utenlandske og norske spillere skal dele samme verden.»
 
+## Første spillerprøve · 22. desember 2026
+
+**Anbefaling til Jonas** — Inviter en liten gruppe engelskspråklige spillere gjennom folk som allerede spiller. Gjør det så snart lenkene er ute og vi har prøvd innlogging og gjenåpning på .com med en ekte konto. Ingen kjøpte innlegg eller annonser. Domenet er allerede åpent. Datoene under er forslag, ingen invitasjon er sendt.
+
+### Invitasjon på engelsk
+
+> Your father left you his old fishing boat on Norway’s coast. Can you bring home your first catch?
+>
+> We’re inviting a few players to try The Cold Blue in English. You’ll fish alongside players in Norway. Choose a home port, follow the guide out to the fishing grounds and see what your catch earns you at the dock.
+>
+> Play free in your browser at https://thecoldbluegame.com/
+>
+> Where did you first have to stop and think, “What do I do now?” Tell us in Feedback in the game, even if you didn’t make it back to port.
+
+**Ved spørsmål etter turen** — [Finn fisken](https://thecoldbluegame.com/handbook/hvor-er-fisken), [lever fangsten](https://thecoldbluegame.com/handbook/levere-fisken) og [ta med is](https://thecoldbluegame.com/handbook/is-og-kvalitet). Bruk [delingsbildet](https://thecoldbluegame.com/og-image-en.jpg) sammen med lenken om forhåndsvisningen mangler. En eksisterende gjest bør sikre fremdriften med en konto på den opprinnelige adressen før et domenebytte.
+
+### Hva vi vet før invitasjonen
+
+Kontroll 22. desember. [Begge adressene](https://thecoldbluegame.com/version.json) svarte med `16438a24a2d1`. www videresendte til .com uten www. Håndboka, vilkårene, personvern, kilder, kontakt, delingsbildet og nettstedskartet svarte. Den publiserte engelske håndboka hadde fortsatt norske lenkemål i bunnteksten. [Endringsforslag #955](https://github.com/Grubleriet-AS/FishyBusiness-/pull/955) retter disse, språket på lasteskjermen og teksten som vises ved deling. Se [teknisk kontroll](../systemer/the-cold-blue.md) og [prøven på nettbrettet](../spill-dette/236.md).
+
+Vi telte spillere med første registrerte spilløkt fra 15. desember kl. 16.27 til 22. desember kl. 15.52 norsk tid, etter samme definisjoner som i Trakt. Statistikken omfatter bare spillere som deler den. Vi fant ingen registrerte startmeldinger med `site=com` i perioden. Vi kan derfor ikke måle frafall på .com ennå.
+
+| Adresse og språk | Start | Fangst | Første levering | Tredje levering | Konto | Tilbake etter minst ett døgn |
+|---|---:|---:|---:|---:|---:|---:|
+| .no på norsk | 196 | 159 | 136 (69 %) | 88 | 132 | 83 av 162 |
+| .com på engelsk | 0 | – | – | – | – | – | – |
+
+Ingen i dette tidsrommet hadde hatt sju hele døgn til å komme tilbake. Fem spillere brukte engelsk på .no i perioden, også spillere som startet før målingen. De er ikke .com-starter. Det kom ingen engelske tilbakemeldinger i perioden.
+
+**Kassen** — Alle de 50 siste fullførte Stripe-betalingene i stikkprøven var betalt, med Managed Payments, Stripe som avgiftsansvarlig og bekreftelsen om angrerett i betalingsdataene. Ett kort var utstedt utenfor Norge og én kasse brukte engelsk. Alle hadde retur til .no. Engelsk kasse med retur til .com er prøvd i enhetstest. Selve teksten i e-postkvitteringen fra Link er fortsatt ubekreftet. Kontroller den på et eksisterende kjøp, se [235](../spill-dette/235.md). Ingen ny betaling er nødvendig for den kontrollen.
+
+### Forslag om første invitasjon 23. desember
+
+1. **Før deling** — Bruk [prøven på nettbrettet](../spill-dette/236.md). Vent med invitasjonen ved feil i innlogging, gjenåpning, første levering eller kjøp. Hvis testen må flyttes, flyttes målingene tilsvarende.
+2. **Samme kveld** — Se etter engelske tilbakemeldinger og krasj eller heng i den aktuelle versjonen. Sammenlign .com på engelsk og .no på norsk for samme startperiode i Admin → Trakt. Hvis en prøve med samtykke mangler i tallene, sjekk målingen før vi trekker slutninger om oppstarten.
+3. **24. og 30. desember** — Etter henholdsvis ett og sju hele døgn, mål hvor mange som kom tilbake blant dem som har hatt muligheten. Sammenlign også fangst, første og tredje levering og konto. Ved få spillere, oppgi antall og les hva spillerne stoppet ved. Rett det første gjentatte hinderet og prøv igjen før bredere deling. Jonas avgjør når den engelske utgaven fungerer godt nok til betalt markedsføring.
+
 ## Valgene (tatt 11.12.2026 i Jonas' økt)
 
 - **V1 Navnet: A, «The Cold Blue (Anbefalt)».** Spillet heter The Cold Blue for utenlandske spillere og Det Store Blå i Norge. Regelen står i `CLAUDE.md`, og bakgrunnen står i `docs/regler-bakgrunn.md`. Navnet søkes opp i varemerkeregistrene før det trykkes på noe (steg 232). Det finnes en dokumentarfilm med samme tittel.
@@ -15,10 +52,10 @@ Valg økta tok selv (kan snus):
 
 ## Det som allerede er på plass
 
-- Den engelske utgaven (`S.lang`, `src/js/ui/01-i18n.js`, `L(no, en)` overalt). Språket velges ut fra `navigator.language`.
+- Den engelske utgaven (`S.lang`, `src/js/ui/01-i18n.js`, `L(no, en)` overalt). Domenet velger standardspråket. Spillerens eget valg går foran.
 - Én database (Supabase `xcqbqzrsgycpeoyclakm`), én innlogging (WorkOS), én felles klokke (`WCLOCK`) og ett relé for posisjoner og VHF på Hetzner. Når .com bruker de samme, deler spillerne verden fra første dag.
 
-## Det som er bundet til detstorebla.no i dag (målt 11.12.2026)
+## Historikk over bindingene til detstorebla.no (målt 11.12.2026)
 
 | Hvor | Hva | Risiko |
 |---|---|---|
@@ -45,7 +82,7 @@ De første ti minuttene på engelsk er gått gjennom med en test (`tests/engelsk
 
 ## Steg 236 bygd (14.12.2026)
 
-Ordfilteret på engelsk, flagget på topplista og trakten per adresse og språk. Alt i `supabase/` og `src/admin/` er `hoy` og står i PR #693 til Jonas, sammen med spillets del. Det som er bygd og grensene for det, står i «Felles verden for to språk» i `docs/systemer/skyen-og-felles-verden.md`.
+Ordfilteret på engelsk, flagget på topplista og trakten per adresse og språk. PR #693 ble flettet 15.12.2026. Løsningen ligger i produksjon. Det som er bygd og grensene for det, står i «Felles verden for to språk» i `docs/systemer/skyen-og-felles-verden.md`.
 
 Jonas' valg 14.12.2026:
 
@@ -79,12 +116,12 @@ Jonas' valg 14.12.2026:
 | **236 CB4** | Felles verden for flere språk: filteret i VHF og lagskanalene på engelsk også, landet som flagg på topplista (bare om spilleren vil), trakten i admin-dashbordet delt etter domene. Så en myk lansering uten markedsføring, og målingen før noe kjøpes | økt med Jonas; **bygd 14.12.2026** (over), PR #693 til Jonas |
 | **250 CB5** | Båtnavnene (og rederinavnene, Jonas 15.12.2026) gjennom ordfilteret: avvist ved dåpen, og et navn som alt står, vises som «Ukjent båt» for de andre (Jonas 14.12.2026: A, «Ja, i et eget steg»). Bygd 15.12.2026, PR til Jonas (`hoy`) som bygger på #693; se «Båtnavnene gjennom ordfilteret» i `docs/systemer/skyen-og-felles-verden.md` | økt med Jonas |
 
-## Steg 235 (pågår, 15.12.2026)
+## Steg 235 (sluppet, se kontrollen 22.12.2026 øverst)
 
 Jonas' valg 15.12.2026:
 
 - **V4 Prisene ute: A, «Alle kjøp, kroner i spillet (Anbefalt)».** Managed Payments for alle kjøp, også norske. Spillet viser 💎 kroner som før, og Stripes kasse viser beløpet i kundens valuta der Stripe støtter det (Adaptive Pricing; «enabled by default» i docs.stripe.com, «How Managed Payments works», og «always enabled for Managed Payments» i «Update a Stripe Checkout integration to use Managed Payments»). I EØS behandles betalingene av Stripe Technology Europe, Limited (samme kilde, «How Managed Payments works»). Link (Stripe) står som selger. *Snus* ved å la `STRIPE_MANAGED` være av, eller sette den bare for engelsk i `checkoutParams`.
-- **Aldersgrensen i EU: utkastet «Bostedsland, landets grense (Anbefalt)»** besvares med kildene (Jonas 15.12.2026: ingen jurist): spillet spør hvor spilleren bor sammen med fødselsåret, bruker landets grense etter GDPR art. 8 (13–16 år), og 16 år når landet ikke er kjent. Ingenting er endret i spillet før juristen har svart (`docs/spill-dette/235.md`).
+- **Aldersgrensen i EU: utkastet «Bostedsland, landets grense (Anbefalt)»** besvares med kildene (Jonas 15.12.2026: ingen jurist): spillet spør hvor spilleren bor sammen med fødselsåret, bruker landets grense etter GDPR art. 8 (13–16 år), og 16 år når landet ikke er kjent. Løsningen er bygd, se svar A nedenfor.
 - **Steg 232:** Managed Payments er slått på i Stripe-dashbordet. Jonas 15.12.2026: ingen regnskapsfører og ingen jurist; spørsmålene besvares med kildene.
 
 Bygd (PR til Jonas, `hoy`): de engelske sidene (`terms`, `privacy`, `sources`, `contact`), lenkene etter språk (`legalHref`), Link som selger i vilkårene på begge språk, og kassen uten `custom_text` når Managed Payments er på (Stripe avviser den der: med `STRIPE_MANAGED=1` ville alle kjøp ha feilet; `automatic_tax` ble alt holdt utenfor). Systemet: «Vilkår og personvern på engelsk» i `docs/systemer/skyen-og-felles-verden.md` og «Brytere» i `docs/systemer/handel-og-steder.md`.
@@ -93,7 +130,7 @@ PR #708 bygger på PR #494 (angreretten i kassen, 10.12.2026; Jonas 15.12.2026: 
 
 Jonas 15.12.2026: «Vi blir ikke å snakke med noe jurist eller regnskapsfører. Vi får mye bedre svar av AI-verktøy.» Spørsmålene A–F i `docs/spill-dette/235.md` besvares derfor av en økt med kildene (Lovdata, GDPR-teksten, Stripe), og svaret skrives her.
 
-Står igjen før steget er ferdig: Stripe-stegene i `docs/spill-dette/235.md` punkt 3 når PR #708 er sluppet. Kjøpene i produksjonen virker som før (98 betalte siste døgn, målt 15.12.2026); `STRIPE_MANAGED` settes ikke før #708 er ute.
+Managed Payments er i drift. Status for e-postkvitteringen står øverst.
 
 ### Svarene på A–F (15.12.2026, slått opp i kildene; Jonas: ingen jurist)
 
@@ -107,6 +144,6 @@ Står igjen før steget er ferdig: Stripe-stegene i `docs/spill-dette/235.md` pu
 - **E. Hvilken språkutgave gjelder.** Står nå i § 1 på begge språk: sier utgavene ulike ting, gjelder den som er best for forbrukeren. Det følger også regelen om at uklare vilkår tolkes til forbrukerens fordel (direktiv 93/13/EØF art. 5).
 - **F. Én adresse i Stripes kasse.** Stripe og Googles innlogging tar én adresse for vilkårene. De norske sidene lenker til de engelske øverst og nederst, og det holder: kassen med Managed Payments viser også Links egne betalingsvilkår.
 
-## Valg som står igjen
+## Status 22. desember 2026
 
-- **Aldersgrensen i EU** (juss): utkastet over besvares med kildene (Jonas 15.12.2026: ingen jurist).
+.com er åpen. [#955](https://github.com/Grubleriet-AS/FishyBusiness-/pull/955) er forslaget til rettinger før deling. Se «Første spillerprøve» øverst. Ingen invitasjoner er sendt.
