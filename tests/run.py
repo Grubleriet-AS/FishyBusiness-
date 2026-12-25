@@ -891,6 +891,7 @@ for _f in ('src/js/view3d/18-setup.js', 'src/js/view3d/25-controls.js', 'src/js/
 
 # the gear work's progress on a phone: the bar in the status strip and the work before a yellow warning on line 3 (Discord 14.12.2026)
 LITE += ['framdrift']; COVER['tests/framdrift.py'] = ['framdrift']; COVER['tests/unit/framdrift.test.mjs'] = []
+LITE += ['haillrate']; COVER['tests/haillrate.py'] = ['haillrate']; COVER['src/js/ui/05j-catchfeed.js'] = list(dict.fromkeys(COVER.get('src/js/ui/05j-catchfeed.js', []) + ['haillrate']))   # (tilbakemelding #1606: the kilos an hour start over with a haill)
 LITE += ['autoqtest']; COVER['tests/autoqtest.py'] = ['autoqtest']; COVER['src/js/view3d/00-head.js'] = COVER['src/js/view3d/00-head.js'] + ['autoqtest']
 for _f in ('src/js/view3d/18-setup.js', 'src/js/view3d/25-controls.js', 'src/js/ui/10-rod-acts.js', 'src/js/ui/phone/06-render.js', 'src/js/ui/phone/05-rigg-innst-admin.js'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['autoqtest']))   # auto aims at 60 frames a second (view3d/00-head.js aqTrial, 16.12.2026)
 for _f in ('src/js/ui/04-panels-instruments.js', 'src/js/core/10-gear.js', 'src/styles.css'):
