@@ -1091,12 +1091,15 @@ const bookYear = (H = S.t / 60) => { if (!S.stats.y) bookMigrate(); const Y = S.
 // parts {category: kr}; one posting on the statement (a landing is one line, with its levies and shares inside). A posting like the
 // last one (same text and category, within two game hours: the pump's litres, the day's harbour due) is added to it.
 function bookAll(parts, no, en, vid){
-  let sum = 0; const Y = bookYear(), P = {};
+  let sum = 0; const Y = bookYear(), P = {}, costsBefore = S.stats.costs;
   for (const k in parts){ const kr0 = Math.round(parts[k] || 0), B = ACCT[k]; if (!kr0 || !B) continue; P[k] = kr0; sum += kr0; Y[k] = (Y[k] || 0) + kr0;
     if (B.s === 'in') S.stats.revenue += kr0; else if (B.s === 'out') S.stats.costs -= kr0; else if (B.s === 'tax') S.stats.tax = (S.stats.tax || 0) - kr0; }
   const ks = Object.keys(P); if (!ks.length) return 0;
   S.cash += sum;
   const L = S.ledger || (S.ledger = []), last = L[L.length - 1], v = vid != null ? vid : S.cur;
+  // The company counter is shared. Attribute the change here while its
+  // vessel is known, before ledger entries can merge or expire.
+  if (S.stats.costs !== costsBefore) planBookCost(v, costsBefore);
   no = no || ACCT[ks[0]].no; en = en || ACCT[ks[0]].en;
   if (last && ks.length === 1 && last.p && Object.keys(last.p).length === 1 && last.p[ks[0]] != null && last.no === no && last.v === v && S.t - last.t < 120){ last.p[ks[0]] += P[ks[0]]; last.kr += sum; last.t = S.t; last.bal = Math.round(S.cash); }
   else { L.push({t:S.t, kr:sum, no, en, p:P, v, bal:Math.round(S.cash)}); if (L.length > LEDGER_N) L.splice(0, L.length - LEDGER_N); }

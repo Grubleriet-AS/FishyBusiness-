@@ -1327,6 +1327,7 @@ function endFishing(why){
   else if (why === 'move'){}
   else if (why === 'gear') log('Kan ikke fiske uten juksa.', 'Cannot fish without a jig line.');
   else log('Ferdig med fisket. ' + Math.round(holdTotal()) + ' kg om bord.', 'Finished fishing. ' + Math.round(holdTotal()) + ' kg on board.');
+  if (why === 'full') planFullHold();
   // a full hold sails past a plan's jig places still ahead (06f-plan.js, wp.jc) on the way to land
   if (why === 'full' && S.plan && S.plan.ops) for (let i = S.plan.idx; i < S.plan.wps.length; i++){ const w = S.plan.wps[i]; if (w.jc && w.fish > 0 && !w.act) w.fish = 0; }
   if (S.plan && S.plan.idx < S.plan.wps.length) b.status = 'sailing';
@@ -1463,6 +1464,10 @@ function addCatch(sp, kg, cls, hook, opt){
   recCatch(sp, kg, opt && opt.how);   // the personal records (09b-records.js)
   // (another boat in the company: the card has her name, Discord 12.12.2026; and her fish go into no 3D queue above: vSeen)
   if (typeof catchFeed === 'function') catchFeed(sp, kg, VTAG && S.cur !== VFOL ? S.boatName || S.cur : null);   // the card over the sea as it comes aboard (ui/05j-catchfeed.js, U4)
+  const trip = tripOf();
+  if (!S.hold.length) delete trip.settled;
+  trip.caught = true;
+  if (trip.settled) trip.settled.added += kg;
   for (const c of crewAboard(null, true)) c.trip = 1;   // aboard for this catch: a share of it at the landing, or when let go before it (crewSettle)
   // (into chilled sea water the catch is chilled as it comes aboard: an RSW hold)
   // (whole: a species landed whole, never gutted; gut stands for «needs no gutting». H3b: opt.tank, the snow crab into the tanks alive;
