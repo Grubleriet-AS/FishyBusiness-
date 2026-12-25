@@ -19,7 +19,7 @@ BASE = """(() => { window.ASK = []; window.confirm = q => { ASK.push(String(q));
   S.fm = {n:20, last:-1, kr:5e5, b:true}; S.sales = [{t:0, total:1}, {t:1, total:1}, {t:2, total:1}]; S.fleet.length = 1; bindVessel(S.fleet[0]); S.me = S.cur; S.openUsed = null; S.licFree = [];
   const b = S.boat, Y = PORTS.find(q => q.sted === 'verft'); b.status = 'port'; b.port = Y.id; b.pos = {...Y.p}; b.type = 'trebat'; b.sale = null; applyVessel(); S.lic = null; S.hold = []; S.crew = []; S.tripOwner = true; S.plan = null;
   const q = freshQuota(); q.torsk = 900; return 1; })()"""
-STATE = "(v => withVessel(v, () => ({acc:access(), limit:Math.round(codLimitNow(S.t / 60)), used:Math.round(quotaState().torsk || 0), type:S.boat.type})))"
+STATE = "(v => withVessel(v, () => ({acc:access(), limit:Math.round(codLimitNow(S.t / 60) - (access() === 'lukket' ? codOver(S.lic, S.t / 60) : 0)), used:Math.round(quotaState().torsk || 0), type:S.boat.type})))"
 PRED = "(R => R && R.after ? {acc:R.after.acc, limit:Math.round(R.after.limit), used:Math.round(R.after.used), loses:R.loses, seller:R.seller, lost:!!R.lost, now:R.now && R.now.acc} : R)"
 CASES = {
     'verftet, hjemmel med innbytte': "(() => { const P = %s(rmBuy({kind:'lic', id:'u7', type:'trebat', ti:true})); (PHONE.dact('rederi', 'buylic', {id:'u7', ti:'1'}), PHONE.dact('rederi', 'buylic', {id:'u7', ti:'1'})); return {P, G:%s(curVessel())}; })()",

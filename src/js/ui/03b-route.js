@@ -70,7 +70,8 @@ function renderRouteTools(){
   const h = rhist(), key = [S.cur, S.lang, canEditDraft(), S.draft.length, S.draft.length && S.draft[S.draft.length - 1].port, h.u.length, h.r.length, LEIA_ARM, LEIA_BUSY, document.body.classList.contains('v3d'), S.boat.status, !!S.plan].join('|');
   // On narrow charts the start button is in the closed route drawer. Reveal it
   // once per guided departure, including when rotating back to portrait.
-  const cast = window.innerWidth <= 700 && S.draft.length && !S.plan && tutOn() && tutCur && tutCur.st.id;
+  // In 3D there is no drawer (setBodyView shuts it): the chart opened later reveals it.
+  const cast = window.innerWidth <= 700 && !document.body.classList.contains('v3d') && S.draft.length && !S.plan && tutOn() && tutCur && tutCur.st.id;
   if (cast !== shownCast && (cast === 'cast1' || cast === 'cast2')) document.body.classList.add('drawer');
   shownCast = cast;
   if (key === rtKey) return; rtKey = key;

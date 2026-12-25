@@ -521,7 +521,8 @@ function plan2NewDay(o, H){
     // Snow crab days already carry their own deadline. At the coastal quay, wake for the haul or the baiting, whichever comes first.
     const idleUntil = day.sno ? day.idleUntil : timing.idleUntil, done = kai && egn && jobsDone();
     const until = done ? Math.min(idleUntil ?? Infinity, Math.max(H + 5 / 60, done / 60 + 1 / 60)) : idleUntil ?? plan2NextDep(o, H + 0.5, H + 0.5);
-    o.run.i = day.steps.length; plan2Wait(o, 'idle', egn ? 'Lina egnes nå, og settes på neste tur.' : 'Ikke noe å gjøre i dag: ' + why + '.', egn ? 'The line is being baited now, and goes out on the next trip.' : 'Nothing to do today: ' + whyEn + '.', until); return;
+    // (a day empty only because your energy is too low is a wait for your energy: you rest, and Skippertak lets it go, plan2SkipGiven)
+    o.run.i = day.steps.length; plan2Wait(o, !egn && day.meShort && !day.skipped.length ? 'energy' : 'idle', egn ? 'Lina egnes nå, og settes på neste tur.' : 'Ikke noe å gjøre i dag: ' + why + '.', egn ? 'The line is being baited now, and goes out on the next trip.' : 'Nothing to do today: ' + whyEn + '.', until); return;
   }
   o.hold = 0; plan2Decide(o, H);
 }
@@ -663,6 +664,7 @@ function plan2Go(o, H, i0){
     plan2Wait(o, 'wx', 'Dagen går ut: ' + why[0] + '. Neste tur går kl. ' + driftClock(driftHod(dep)) + (dep - H > 20 ? ' i morgen' : '') + '.', 'The day is lost: ' + why[1] + '. The next trip goes at ' + driftClock(driftHod(dep)) + (dep - H > 20 ? ' tomorrow' : '') + '.', dep); return;
   }
   autoRestock();
+  if (plan3Tackle(o) !== plan3Tackle(o, true)) plan3JigWatch(o);   // (right after a landing, before the plan's next minute: the mackerel quota was taken, #1644)
   const tk = plan3Target(o);   // (#340: a plan with its own jig tackle fishes it on every trip; the halibut pilk below only for a plan without)
   if (tk) S.target = tk === 'kveite' && kveiteClosed(H) ? 'mix' : tk; else if (!meAboard() && !S.lic && b.kgear && !kveiteClosed(H)) S.target = 'kveite';
   const here = plan2Here(o);

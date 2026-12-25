@@ -52,7 +52,10 @@ let chartTimer = 0; window.chartReady = true;
 // drawn again as they are when the chart moves, also while it is dragged. What the packs do not cover yet is painted from the national
 // core and painted again when they come. The raster is at most 1.5 pixels a CSS pixel (it is smooth; the coast over it is drawn at the
 // screen's own resolution). The coast, the graticule and the fjord line are drawn over the tiles once per view (CT.vec).
-const CT = {key:'', tiles:new Map(), job:[], raf:0, vec:null, vsh:[0, 0], v:null, want:new Set(), came:0, TS:256, whole:null};
+// A tile leaves through CT.drop, which gives its canvas' pixels back at once (0 x 0): dropped as it was, it kept them until the browser
+// collected garbage, which Safari puts off, and a few seconds of zooming left hundreds (klynge:730786ec, tests/kartfliser.py).
+const CT = {key:'', tiles:new Map(), job:[], raf:0, vec:null, vsh:[0, 0], v:null, want:new Set(), came:0, TS:256, whole:null,
+  drop(tk){ const t = CT.tiles.get(tk); if (t){ CT.tiles.delete(tk); t.cv.width = t.cv.height = 0; } }};
 function chartView(scale){
   const r = svg.getBoundingClientRect(), mr = svg.parentNode.getBoundingClientRect(); if (!r.width || !r.height) return null;
   const dpr = Math.min(2, window.devicePixelRatio || 1) * scale, W = Math.max(2, Math.round(r.width * dpr)), H = Math.max(2, Math.round(r.height * dpr));
@@ -69,7 +72,7 @@ function paintChart(scale){
   // the packs under the view and half a view round it are asked for, each once; the chart is painted again when they come
   if (lv) chartWant(V);
   if (!lv) chartWhole(V);
-  else { const key = [V.kr.toPrecision(10), lv, V.fish, V.night, V.sd].join('|'); if (key !== CT.key){ CT.key = key; CT.tiles.clear(); CT.job = []; } }
+  else { const key = [V.kr.toPrecision(10), lv, V.fish, V.night, V.sd].join('|'); if (key !== CT.key){ CT.key = key; for (const tk of [...CT.tiles.keys()]) CT.drop(tk); CT.job = []; } }
   chartVectors(V);
   chartCompose(V, lv > 0, 40);
 }
@@ -107,7 +110,7 @@ function chartCompose(V, tiles, budget){
       ctx.drawImage(t.cv, X(i), Y(j), X(i + 1) - X(i), Y(j + 1) - Y(j));
       CT.tiles.delete(tk); CT.tiles.set(tk, t);   // the least recently used goes first
     }
-    const keep = Math.max(120, (i1 - i0 + 1) * (j1 - j0 + 1) * 2.5); while (CT.tiles.size > keep) CT.tiles.delete(CT.tiles.keys().next().value);
+    const keep = Math.max(120, (i1 - i0 + 1) * (j1 - j0 + 1) * 2.5); while (CT.tiles.size > keep) CT.drop(CT.tiles.keys().next().value);
     need.sort((a, b) => a[0] - b[0]); CT.job = need.map(n => [n[1], n[2]]);
     if (CT.job.length && !CT.raf) CT.raf = requestAnimationFrame(chartWork);
   }
@@ -125,7 +128,7 @@ function chartWork(){
   const until = performance.now() + (performance.now() - (CT.moved || 0) < 400 ? 8 : 16); let did = 0;
   while (CT.job.length && (performance.now() < until || !did)){
     const [i, j] = CT.job.shift(), tk = i + ',' + j, t = CT.tiles.get(tk); if (t && t.q === 1 && !t.stale) continue;
-    CT.tiles.set(tk, chartTile(V, i, j, t ? 1 : 4)); did++;
+    const nt = chartTile(V, i, j, t ? 1 : 4); CT.drop(tk); CT.tiles.set(tk, nt); did++;
   }
   if (did) chartCompose(V, true, 0);
   if (CT.job.length && !CT.raf) CT.raf = requestAnimationFrame(chartWork);
@@ -133,7 +136,7 @@ function chartWork(){
 // for the tests: every tile of the view fine at once
 function chartFlush(){
   const V = CT.v; if (!V || !V.lv) return; let n = 0;
-  while (CT.job.length && n++ < 1e4){ const [i, j] = CT.job.shift(); CT.tiles.set(i + ',' + j, chartTile(V, i, j, 1)); if (!CT.job.length) chartCompose(V, true, 0); }
+  while (CT.job.length && n++ < 1e4){ const [i, j] = CT.job.shift(), nt = chartTile(V, i, j, 1); CT.drop(i + ',' + j); CT.tiles.set(i + ',' + j, nt); if (!CT.job.length) chartCompose(V, true, 0); }
   chartCompose(V, true, 0);
 }
 // one tile: its raster at 1/q of the resolution (q = 4 coarse, 1 fine) on its own canvas; prov when some of its packs had not come
@@ -197,7 +200,7 @@ function chartCame(pk){
   if (!pk || pk.kind !== 'sim') CT.cameAll = true;
   if (CT.came) return; const wait = Math.max(120, (CT.cameT || 0) + 400 - performance.now());
   CT.came = setTimeout(() => { CT.came = 0; CT.cameT = performance.now(); const all = CT.cameAll; CT.cameAll = false;
-    for (const [tk, t] of CT.tiles) if (t.prov && t.wait.every(pk => pk.buf)) CT.tiles.delete(tk);
+    for (const [tk, t] of CT.tiles) if (t.prov && t.wait.every(pk => pk.buf)) CT.drop(tk);
     if (!document.body.classList.contains('vplot')) return;
     if (all || !CT.v || !CT.v.lv){ paintChart(1); scheduleStatic(); } else chartCompose(CT.v, true, 40); }, wait);
 }
@@ -529,8 +532,10 @@ function renderStatic(){
       '<rect x="' + (q.x - s * 0.18) + '" y="' + (q.y - s * 0.15) + '" width="' + (s * 0.36) + '" height="' + (s * 0.5) + '" class="rorbu-d"/>');
     if (view.z >= 2){ const nm = 'Rorbu ' + R.name; lbl(4, {x:q.x + s + 5 * u, y:q.y + 4 * u}, nm, 'lbl-ground', 11 * u, 'stroke-width="' + (2.5 * u) + '"', {x:q.x, y:q.y, n:nm}, s); }
   }
-  // the coast's harbours (07e-havn.js), where a boat can lie at a quay or a floating dock: a teal ring with a hull, the name when near
-  if (view.z >= 2.5) for (const H of havnsNear({x:mX, y:mY}, mR)){
+  // the coast's harbours (07e-havn.js), where a boat can lie at a quay or a floating dock: a teal ring with a hull, the name when near.
+  // Not while they are shut to the players (HAVN.shut; Jonas 24.12.2026: «Ja, fjern alle ankrene»): the sign said «moor here» where
+  // none may, and lay on the sign of 83 of the 130 yards, 115 of the 161 plants and 53 of the 65 shops
+  if (!HAVN.shut && view.z >= 2.5) for (const H of havnsNear({x:mX, y:mY}, mR)){
     if (!inV(H.x, H.y)) continue; const s = (view.z >= 4 ? 7.5 : 6) * u;
     // the harbour's sign: an anchor on a teal disc (where a boat can lie: a quay or a floating dock)
     g.push('<circle cx="' + H.x + '" cy="' + H.y + '" r="' + s + '" class="havn" stroke-width="' + (1.3 * u) + '"/>' + anchorPath(H.x, H.y, s, u));
@@ -801,6 +806,7 @@ function renderDyn(){
   if (typeof SHARE !== 'undefined') g.push(SHARE.svg(u));
   if (typeof MOBUI !== 'undefined') g.push(MOBUI.svg(u, bp));   // man overboard: the MOB mark, the line to it, the lifebuoy and the person (ui/10s-mob.js, Ø11.6)
   if (typeof PTOW !== 'undefined') g.push(PTOW.svg(u));   // players who need a tow (ui/10o-ptow.js)   // catch marks shared with you (ui/10l-share.js)   // friends whose game is closed, where they were last (ui/10k-friends.js)
+  g.push(JULUI.svg(u));   // Santa's parcels in the sea (ui/06d-season-folk.js, steg 296)
   // the company's other boats, each a smaller boat mark with her name where she lies (Discord 10.12.2026: «Har kjøpt en båt nr 2, er det
   // meningen at man ikke ser den andre båten på kartet?»; tilbakemelding #1100); the one you follow is drawn below
   if (S.fleet && S.fleet.length > 1) for (const v of S.fleet){
@@ -809,6 +815,8 @@ function renderDyn(){
     g.push('<g transform="translate(' + q.x + ' ' + q.y + ') rotate(' + d2.toFixed(1) + ')"><path d="M0,' + (-s2) + ' L' + (0.62 * s2) + ',' + s2 + ' L0,' + (0.5 * s2) + ' L' + (-0.62 * s2) + ',' + s2 + ' Z" class="boat own2" stroke-width="' + (1.2 * u) + '"/></g>');
     g.push(txt({x:q.x + 9 * u, y:q.y - 7 * u}, pinEsc(vget(v, 'boatName') || ''), 'lbl-ais own2', 11 * u, 'stroke-width="' + (3 * u) + '"'));
   }
+  // the trawl's tow under way (ui/03i-trawl.js)
+  if (b.slep) g.push(trwSvg(u));
   // gear being drawn out
   if (SETM) g.push(setSvg(u));
   // boat
@@ -893,7 +901,7 @@ function ptrUp(e){
   if (tap && typeof PLANMAP !== 'undefined' && PLANMAP.isOn()){ PLANMAP.tap(toMap(e.clientX, e.clientY), 16 / view.px); if (ptrs.size === 0) drag = null; return; }   // plan mode: every tap sets or moves the plan's ring (ui/03g-planmap.js)
   if (tap && drag.pin && e.timeStamp - drag.t0 >= PIN_HOLD){ pinAdd(toMap(e.clientX, e.clientY)); if (ptrs.size === 0) drag = null; return; }
   if (tap && SETM){ setAim(toMap(e.clientX, e.clientY)); if (ptrs.size === 0) drag = null; return; }
-  if (tap){ const mp = toMap(e.clientX, e.clientY), rr = 16 / view.px; const ph = (S.pins || []).find(q => dist(q, mp) < rr && !(q.until && q.until <= S.t)); if (ph){ pinOpen(ph.id); return; } if (typeof SHARE !== 'undefined' && SHARE.tap(mp, rr)) return; if (typeof PTOW !== 'undefined' && PTOW.tap(mp, rr)) return; const gh = gearHit(mp, rr * 0.8); if (gh){ gearTap(gh); renderDyn(); return; } let hit = null, bd = 1e9; for (const n of AISNOW){ const d = dist(n.p, mp); if (d < rr && d < bd){ bd = d; hit = n; } } if (hit && (hit.st === 'port' || hit.v === 0) && PORTS.some(q => dist(q.p, mp) < rr * 1.6)) hit = null; if (hit){ AISSEL = hit.id; renderDyn(); renderAisCard(); return; } const og = otherGearHit(mp, rr * 0.8); if (og){ otherGearCard(og); return; } tapName(mp, rr); addWaypoint(mp); }
+  if (tap){ const mp = toMap(e.clientX, e.clientY), rr = 16 / view.px; const ph = (S.pins || []).find(q => dist(q, mp) < rr && !(q.until && q.until <= S.t)); if (ph){ pinOpen(ph.id); return; } if (typeof SHARE !== 'undefined' && SHARE.tap(mp, rr)) return; if (typeof PTOW !== 'undefined' && PTOW.tap(mp, rr)) return; const gh = gearHit(mp, rr * 0.8); if (gh){ gearTap(gh); renderDyn(); return; } const jp = JULUI.tap(mp, rr); let hit = null, bd = jp ? dist(jp, mp) : 1e9; for (const n of AISNOW){ const d = dist(n.p, mp); if (d < rr && d < bd){ bd = d; hit = n; } } if (hit && (hit.st === 'port' || hit.v === 0) && PORTS.some(q => dist(q.p, mp) < rr * 1.6)) hit = null; if (hit){ AISSEL = hit.id; renderDyn(); renderAisCard(); return; } const og = !jp && otherGearHit(mp, rr * 0.8); if (og){ otherGearCard(og); return; } if (!jp) tapName(mp, rr); addWaypoint(jp ? {x:jp.x, y:jp.y} : mp, !!jp); }
   if (ptrs.size === 0) drag = null;
   else { const [p] = [...ptrs.values()]; drag = {sx:p.x, sy:p.y, cx:view.cx, cy:view.cy, moved:true}; }
 }
@@ -926,10 +934,11 @@ function portByLabel(pt){
   for (const p of PORTS){ const nm = portLabel(p); if (pt.x >= p.p.x + 8 * u && pt.x <= p.p.x + 10 * u + nm.length * 7.5 * u && pt.y >= p.p.y - 9 * u && pt.y <= p.p.y + 6 * u) return p; }
   return null;
 }
-function addWaypoint(pt){
+// (exact: the point itself, never a harbour near it on a chart far out: Santa's parcels, steg 296)
+function addWaypoint(pt, exact){
   const b = S.boat;
   if (!tutAllow('waypoint')) return;
-  if (LEIA_ARM){ leiaTo(pt); return; }
+  if (LEIA_ARM){ if (exact && 22 / view.px > 3.5){ view.z *= 22 / view.px / 3.5; view.cx = pt.x; view.cy = pt.y; applyView(); scheduleStatic(); } leiaTo(pt); return; }   // (Autonav takes a harbour within 22 px: near enough in, none is, for a parcel lies 4 km from them all)
   if (!['port', 'idle'].includes(b.status) && !(b.status === 'fishing' && !S.plan)){ toast(t('cant_plan')); return; }   // (fishing with no plan: the route for after it can be drawn, Discord 12.12.2026)
   if (S.draft.length && S.draft[S.draft.length - 1].port){ toast(t('ends_port')); return; }
   const r = 22 / view.px; let near = null, bd = 1e9;
@@ -943,8 +952,9 @@ function addWaypoint(pt){
   if (view.z >= 2 && !tutOn() && !near){ const B = havnTapNear(pt, r); if (B) near = B; }
   // Father's naust: a route can end there (you sail to it; 07c-naust.js naustTarget), not in «Første tur», whose way in goes to the
   // plant's quay (tilbakemelding #439: where the plant is the home harbour, a tap by the naust ended the first landing at the naust)
-  const nt = tutOn() ? null : naustTarget(pt, r), atN = b.status === 'port' && berthKind(b) === 'naust';
-  if (!near && !nt) near = portByLabel(pt);
+  if (exact) near = sillR = null;
+  const nt = tutOn() || exact ? null : naustTarget(pt, r), atN = b.status === 'port' && berthKind(b) === 'naust';
+  if (!near && !nt && !exact) near = portByLabel(pt);
   // (an ocean vessel is not sent to a place that does not take her, by its quay or by the way in, 06b-coastports.js placeWhy: a
   // point of the route set by hand on the place is refused with the reason, as Autonav's tap is, ui/03b-route.js leiaTo. Before
   // 28.11.2026 only Autonav's tap asked, and a route drawn by hand ended at any quay)
@@ -952,7 +962,7 @@ function addWaypoint(pt){
   if (nt && atN && !S.draft.length){ toast(t('already_here')); return; }
   if (!nt && near && draftPort() === near.id && !S.draft.length && !atN){ toast(t('already_here')); return; }
   // (a tap by one of the coast's harbours, shut to the players: says why, and a tap on its water is a point of the route as before)
-  if (!near && !nt && view.z >= 2 && havnShutAt(pt, r)){ HJQ.toastHvorfor(S.lang === 'en' ? HAVN_WHY[1] : HAVN_WHY[0], 'autonav'); if (isLandUI(pt)) return; }
+  if (!near && !nt && view.z >= 2 && havnShutAt(pt)){ HJQ.toastHvorfor(S.lang === 'en' ? HAVN_WHY[1] : HAVN_WHY[0], 'autonav'); if (isLandUI(pt)) return; }
   if (!near && !nt && sillR && isLandUI(pt)){ const why = siteWhy(S.boat.type, sillR.id); HJQ.toastHvorfor(S.lang === 'en' ? why[1] : why[0], 'autonav'); return; }   // («Hvorfor?», OV5: the same refusals as Autonav's, ui/03b-route.js)
   if (!near && !nt && isLandUI(pt)){ toast(t('on_land')); return; }
   draftEdit(() => {

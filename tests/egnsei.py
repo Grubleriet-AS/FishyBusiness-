@@ -46,6 +46,11 @@ async def main():
           const LS = licQ(S.lic, S.t / 60).sei; R.seiCap = LS && LS[0]; if (LS && isFinite(LS[0])) qq.sei = LS[0] - 1;
           S.hold = [{sp:'sei', cls:SPECIES.sei.ref, kg:40, n:10, bled:true, iced:true, hr:0, fresh:90, gut:true, hook:true}]; R.seiGot = Math.round(baitFromHold('sei', 30) * 10) / 10;
           qq.sei = sei0; S.lic = lic0;
+          // (steg 298) saithe from south of 62° N is on no quota: the page has no line of it counting, as it has for saithe from the north, and the
+          // quota is not touched
+          const byc0 = S.boat.byc, note = () => { PHONE.dact('redskap', 'egnui', {lk:'bank', m:'egn'}); DOCK.redraw(); return [!!Q('[data-pa=grown][data-k=sei]'), /sei fra lasten teller/i.test((document.getElementById('drawerBody') || {}).textContent || '')]; };
+          P.bait = {}; S.hold = [{sp:'sei', cls:SPECIES.sei.ref, kg:78, n:20, bled:true, iced:true, hr:0, fresh:90, gut:true, hook:true}]; delete S.boat.byc; R.nord = note();
+          S.boat.byc = {nsjo:{kg:78, cod:0, hyse:0, sei:78}}; R.sor = note(); const s1 = qq.sei || 0; R.sor.push(Math.round(baitFromHold('sei', 20)), Math.round((qq.sei || 0) - s1)); if (byc0) S.boat.byc = byc0; else delete S.boat.byc;
           DOCK.close(); PHONE.show(false); return R; })())"""))
         check(r['btn'] and 'sei' in r['btn'].lower(), 'til sjøs har egnesiden en knapp for sei fra lasten', r)
         check(r['bait'] > 0 and r['bait'] + r['hold'] == 78 and r['quota'] == r['bait'], 'seien går fra lasten til agnet og teller på kvoten som eget bruk', r)
@@ -55,6 +60,7 @@ async def main():
         check(r['sild'] == 20 and r['sildBait'] == 20, 'sild fra lasten blir agn (ingen kvotemåler for sild)', [r['sild'], r['sildBait']])
         check(r['makFull'] == [False, True, 0], 'makrellkvoten full: ingen knapp for makrell, siden sier hvorfor, og ingenting blir agn', r['makFull'])
         check(r['seiCap'] and r['seiGot'] == 1, 'seikvoten i lukket gruppe ett kilo fra full: bare det kiloet kan bli agn', [r['seiCap'], r['seiGot']])
+        check(r['nord'] == [True, True] and r['sor'] == [True, False, 20, 0], 'sei fra nord sier at den teller på kvoten; sei tatt sør for 62° N sier det ikke, og teller ikke', [r['nord'], r['sor']])
         check(not errs, 'ingen sidefeil', errs[:3])
         await b.close()
 

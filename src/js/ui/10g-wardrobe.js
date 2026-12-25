@@ -32,7 +32,8 @@ const WARD = (() => {
         : sub(L2('Skjegg og bart', 'Beard and moustache')) + '<div class="wd-chips">' + LOOK_BEARD.map(h => chip(h[ix], l.bd === h[0], 'data-wd="set" data-k="bd" data-v="' + h[0] + '"')).join('') + '</div>'
           + sub(L2('Farge (som håret)', 'Colour (as the hair)')) + colRow(LOOK_HAIR_C, LOOK_HAIR_CN, l.hc, 'hc');
       case 'hat': return sub(L2('Hodeplagg', 'Headwear')) + '<div class="wd-chips">' + LOOK_HAT.map(h => chip(h[ix], l.ht === h[0], 'data-wd="set" data-k="ht" data-v="' + h[0] + '"')).join('') + '</div>'
-        + (l.ht === 'none' ? '' : sub(L2('Farge', 'Colour')) + colRow(LOOK_COL, LOOK_COL_N, l.hk, 'hk', '<button class="wd-chip small' + (l.hk == null ? ' on' : '') + '" data-wd="set" data-k="hk" data-v="-">' + L2('Som den er', 'As it comes') + '</button>'));
+        + (l.ht === 'none' ? '' : sub(L2('Farge', 'Colour')) + colRow(LOOK_COL, LOOK_COL_N, l.hk, 'hk', '<button class="wd-chip small' + (l.hk == null ? ' on' : '') + '" data-wd="set" data-k="hk" data-v="-">' + L2('Som den er', 'As it comes') + '</button>'))
+        + (julaOn() ? sub(L2('Nisselue til og med 3. januar', 'Santa hats until 3 January')) + '<div class="wd-chips">' + chip(L2('På', 'On'), S.settings.jlue !== false, 'data-wd="jlue" data-v="1"') + chip(L2('Av', 'Off'), S.settings.jlue === false, 'data-wd="jlue" data-v="0"') + '</div><div class="wd-note">' + L2('Du og alle om bord har den på dekk. Hatten du har valgt her, er på igjen etter jul.', 'You and everyone aboard wear it on deck. The hat you have chosen here is back on after Christmas.') + '</div>' : '');   // (steg 296; core/05c-air.js julaLook)
       case 'top': return sub(L2('Jakke og overdel', 'Jacket')) + '<div class="wd-chips">' + LOOK_TOP.map(h => chip(h[ix], l.tp === h[0], 'data-wd="set" data-k="tp" data-v="' + h[0] + '"')).join('') + '</div>' + sub(L2('Farge', 'Colour')) + colRow(LOOK_COL, LOOK_COL_N, l.tk, 'tk') + spTop(l);
       case 'legs': return sub(L2('Buksefarge', 'Trouser colour')) + colRow(LOOK_COL, LOOK_COL_N, l.lg, 'lg');
       case 'shoe': return sub(L2('Sko og støvler', 'Shoes and boots')) + '<div class="wd-chips">' + LOOK_SHOE.map(h => chip(h[ix], l.sh === h[0], 'data-wd="set" data-k="sh" data-v="' + h[0] + '"')).join('') + '</div>'
@@ -184,6 +185,7 @@ const WARD = (() => {
     else if (a === 'zoom'){ st.zoom = st.zoom ? 0 : 1; render(true); }
     else if (a === 'pose2'){ const i = POSES2.findIndex(x => x[0] === st.pose2); st.pose2 = POSES2[(i + 1) % POSES2.length][0]; b.textContent = pose2Txt(); redraw(); }
     else if (a === 'bare2'){ st.bare2 = st.bare2 ? 0 : 1; render(true); }
+    else if (a === 'jlue'){ if (b.dataset.v === '1') delete S.settings.jlue; else S.settings.jlue = false; try { save(); } catch (x){} render(true); }
     else if (a === 'rand'){ st.look = randomLook(); render(true); }
     else if (a === 'reset'){ st.look = lookDefault(); render(true); }
     else if (a === 'cancel') close();

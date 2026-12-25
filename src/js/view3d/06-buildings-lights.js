@@ -25,7 +25,9 @@
     const X = new Uint16Array(raw.buffer, 0, n), Y = new Uint16Array(raw.buffer, 2 * n, n), Lq = raw.subarray(4 * n, 5 * n), Wq = raw.subarray(5 * n, 6 * n), Aq = raw.subarray(6 * n, 7 * n), Tq = raw.subarray(7 * n, 8 * n);
     const dec = q => q <= 160 ? q * 0.5 : 80 + (q - 160) * 2;
     const B = {n, x:new Float64Array(n), z:new Float64Array(n), l:new Float32Array(n), w:new Float32Array(n), a:new Float32Array(n), t:new Uint8Array(n), lv:new Uint8Array(n), cells:new Map(), seed:0};
+    let t0 = performance.now();
     for (let i = 0; i < n; i++){
+      if (!(i & 255) && performance.now() - t0 > 200){ await breath(); t0 = performance.now(); }   // (the page let in, 18-setup.js breath)
       // stored in the legacy frame (metres): into the national frame, turned with it (LGrot, about -gamma)
       const lx = X[i] * U, lz = Y[i] * U, q = LGm([lx, lz]);
       B.x[i] = q[0]; B.z[i] = q[1]; B.l[i] = dec(Lq[i]); B.w[i] = Math.max(1.5, dec(Wq[i])); B.a[i] = Aq[i] / 256 * Math.PI + LGrot(lx / 1000, lz / 1000); B.t[i] = Tq[i] & 15; B.lv[i] = Tq[i] >> 4;
@@ -102,6 +104,7 @@
       if (gable) m.house(x, base, z, w, l, H, ry, wall, roof, pitch, cap); else m.box(x, base, z, w, H, l, wall, ry, roof);
       if (ty === 11){ const e = l / 2 - Math.min(3, l / 4); m.box(x + ca * e, base, z + sa * e, Math.min(4, w * 0.5), H + 6, Math.min(4, w * 0.5), wall, ry); m.spire(x + ca * e, base + H + 6, z + sa * e, Math.min(2.2, w * 0.28), 9, roof); }
       if (ty === 11) (c.kirke = c.kirke || []).push([x, base + H + 8, z]);   // (its bells: julaKirke)
+      if (jul) (c.tak = c.tak || []).push(x, base + H + (gable ? Math.min(w * pitch, cap) : 0), z, ca, sa, l, w, gable && ty !== 11 && ty !== 13 && w > 3.5 && l > 4 ? 1 : 0);   // (the roofs, for the nisse to hide on: julaTak, 22-docks-air.js)
       const lit = light && hash(i * 13 + 5) < light;
       if (!detail){ if (lit) L.push(x, base + Math.min(H, 9) * 0.55, z); continue; }
       // ---- details: chimney, windows, doors (only close to the boat)

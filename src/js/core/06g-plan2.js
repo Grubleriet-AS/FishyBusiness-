@@ -303,7 +303,8 @@ function planFullHold(){
   if (!o?.on || !r?.trip || !r.day || r.day.auto || r.day.sno || !pl?.ops || !pl.p2 || pl.returning || !o.M) return;
   const rest = pl.wps.slice(pl.idx);
   if (!rest.some(w => w.act) && rest.some(w => w.port === o.M) && r.day.steps[r.trip.to]?.k === 'lever') return;
-  const last = pl.wps[pl.idx-1], q = last?.act && o.places.find(x => x.id === last.act.fid);
+  // (a jig stop has hours and no act: the place nearest to where she lay, its legs are the ones kept)
+  const last = pl.wps[pl.idx-1], q = last?.act ? o.places.find(x => x.id === last.act.fid) : last?.fish > 0 ? o.places.slice().sort((a,b) => dist(a,last)-dist(b,last))[0] : null;
   const plant = plan2P(o, 'M'), leg = q && plant && drLeg(o, q, null, plant, o.M);
   const via = p => ({x:p.x, y:p.y, port:null, fish:0, leia:true});
   if (leg && !groundCheck(S.boat.pos, last) && !groundCheck(last, q)){
@@ -317,7 +318,8 @@ function planFullHold(){
     r.trip.anchor = false;
     const steps = r.day.steps, to = r.trip.to;
     if (steps[to]?.k !== 'lever') steps.splice(to,0,{k:'lever', t:S.t/60, port:o.M, h:DRP2.landH});
-    log('Full last. Går til ' + portById(o.M).name + ' for å levere. Redskap som står igjen hentes senere.', 'Full hold. Going to ' + portById(o.M).name + ' to land. Any gear left will be hauled later.');
+    const left = S.sets.length > 0;
+    log('Full last. Går til ' + portById(o.M).name + ' for å levere.' + (left ? ' Redskap som står igjen hentes senere.' : ''), 'Full hold. Going to ' + portById(o.M).name + ' to land.' + (left ? ' Any gear left will be hauled later.' : ''));
   } else {
     // Keep all existing navigation points if the direct leg is unavailable.
     for (const w of rest){ delete w.act; w.fish = 0; }
@@ -362,7 +364,7 @@ function planDay(o, H0, st, timing){
   const fetch = !!o.fetch, kind = p2Kind(o), jig = p2Jig(o) && !fetch, v = st.v, W = DRP2.work, steps = [], skipped = [], nm = id => (portById(id) || {name:'?'}).name;
   const fat0 = st.crew.length ? Math.max(...st.crew.map(c => c.fat)) : 0, watch = o.rhythm === 'watch';
   // the day's length: 14 h, or shorter so nobody passes 72 and you keep 15 % (dagdrift; the watches take care of it round the clock)
-  let dayMax = DRP2.dayMax, why = ['dagen er ' + DRP2.dayMax + ' t', 'the day is ' + DRP2.dayMax + ' h'];
+  let dayMax = DRP2.dayMax, why = ['dagen er ' + DRP2.dayMax + ' t', 'the day is ' + DRP2.dayMax + ' h'], meShort = false;   // (meShort: your own energy is what ends the day)
   if (!watch){
     // (each hand tires at their own rate, by their stamina: the one who reaches 72 first sets the day)
     // (Skippertak: nobody tires before it runs out, so the hours it covers come first, sk; Jonas 06.11.2026, «Døgnet rundt»)
@@ -373,7 +375,7 @@ function planDay(o, H0, st, timing){
     const sk = Math.max(0, p2SkipH() - H0), cF = st.crew.map(c => ({c, h:sk + (DRP2.tired - c.fat) / Math.max(1, c.rate || DRP2.fatH)})).sort((a, b) => a.h - b.h)[0], bF = cF ? cF.h : Infinity, bE = st.me.aboard && !canRestFirst ? sk + (st.me.energy - DRP2.enMin) / DRP2.enH : Infinity;
     // (already past the limit: said as it is, never as negative hours; the engine rests first, plan2Spent, GUI review F7)
     if (bF < dayMax){ dayMax = bF; const c = cF.c, n = c.name.split(' ')[0]; why = bF > 0.05 ? [n + ' blir sliten (' + DRP2.tired + ') etter ' + fmt(bF, 1) + ' t', n + ' is tired (' + DRP2.tired + ') after ' + fmt(bF, 1) + ' h'] : [n + ' er sliten nå (' + Math.round(c.fat) + ') og må hvile først', n + ' is tired now (' + Math.round(c.fat) + ') and must rest first']; }
-    if (bE < dayMax){ dayMax = bE; why = bE > 0.05 ? ['energien din holder ' + fmt(bE, 1) + ' t', 'your energy lasts ' + fmt(bE, 1) + ' h'] : ['energien din er nesten brukt opp (' + Math.round(st.me.energy) + ' %): du må hvile først', 'your energy is nearly spent (' + Math.round(st.me.energy) + ' %): you must rest first']; }
+    if (bE < dayMax){ dayMax = bE; meShort = true; why = bE > 0.05 ? ['energien din holder ' + fmt(bE, 1) + ' t', 'your energy lasts ' + fmt(bE, 1) + ' h'] : ['energien din er nesten brukt opp (' + Math.round(st.me.energy) + ' %): du må hvile først', 'your energy is nearly spent (' + Math.round(st.me.energy) + ' %): you must rest first']; }
     dayMax = Math.max(DRP2.minDay, dayMax);
   }
   if (fetch) why = ['henter redskapet, så er planen av', 'fetches the gear, then the plan is off'];
@@ -475,9 +477,10 @@ function planDay(o, H0, st, timing){
     go(p.q); const tArr = t; t = Math.max(t, p.due);
     const n = p.s ? p.s.n : p.setToday ? p.n : Math.min(p.q.n, kind === 'line' ? readyOf(p.q) : ready); const soakH = p.s ? t - p.s.tSet / 60 : p.q.soak, wait = t - tArr;   // (a string set today is hauled whole: its units, not the tubs left aboard)
     if (kind === 'line' && p.s) standing.delete(p.s);
-    let reset = kind !== 'line'; if (kind === 'line'){ const left = readyOf(p.q); reset = left >= n && t + n * W.trekk.line + p.q.soak + n * W.trekk.line + DRP2.landH + 2 <= endBy && reserve(p.q,n,true) === n; }
+    // (with fewer baited tubs aboard than the string had, those go out: m)
+    let reset = kind !== 'line', m = n; if (kind === 'line'){ m = Math.min(n, readyOf(p.q)); reset = m >= 1 && t + n * W.trekk.line + p.q.soak + n * W.trekk.line + DRP2.landH + 2 <= endBy && reserve(p.q,m,true) === m; }
     steps.push({t, k:'trekk', pid:p.q.id, n, kind, h:n * W.trekk[kind], soakH, reset, wait, due:p.due}); t += n * W.trekk[kind];
-    if (reset){ steps.push({t, k:'sett', pid:p.q.id, n, kind, lk:p.q.lk || null, h:n * W.sett[kind]}); t += n * W.sett[kind]; if (kind === 'line'){ setToday += n; setTodayK[p.q.lk || 'hyse'] = (setTodayK[p.q.lk || 'hyse'] || 0) + n; } }
+    if (reset){ steps.push({t, k:'sett', pid:p.q.id, n:m, kind, lk:p.q.lk || null, h:m * W.sett[kind]}); t += m * W.sett[kind]; if (kind === 'line'){ setToday += m; setTodayK[p.q.lk || 'hyse'] = (setTodayK[p.q.lk || 'hyse'] || 0) + m; } }
     p.done = true;
   }
   // (when the soak is up, by the clock and the date: «i kveld», «i natt», «i morgen»; before, a haul the next morning was «i kveld», F7)
@@ -512,7 +515,7 @@ function planDay(o, H0, st, timing){
     if (seaH > dayMax + 0.1) why = ['dagen blir ' + fmt(seaH, 1) + ' t: ståtida' + (land ? ', leveringen' : '') + ' og veien hjem gir ikke kortere dag', 'the day comes to ' + fmt(seaH, 1) + ' h: the soak' + (land ? ', the landing' : '') + ' and the way home allow no shorter day'];
     steps.push({t:home, k:'hvile', where:multi && !last ? 'anker' : 'hjem', until, fat:Math.round(fatEnd), ready:ready2});
     for (const s of steps) if (s.k === 'hvile' && s.until == null) s.until = until;
-    return {t0:H0, steps, end:until, home, why, skipped, dayMax};
+    return {t0:H0, steps, end:until, home, why, skipped, dayMax, meShort};
   }
   // round the clock: the watches of the coming 24 hours
   { let w = plan2Watch(H0); const R = plan2Roles(st); for (let k = 0; k < 2; k++){ const nw = plan2Watch(w.until + 0.01); steps.push({t:w.until, k:'vakt', w:nw.w, who:nw.w === 'A' ? R.A : R.B, until:nw.until}); w = nw; } }

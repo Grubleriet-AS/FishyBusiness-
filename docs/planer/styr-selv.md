@@ -1,6 +1,6 @@
 # Styr båten selv (plan 22.12.2026)
 
-Status: **S1 er bygd 22.12.2026 (steg 291, Jonas: «Start S1»), på grenen `claude/gracious-davinci-lwn719`, ikke flettet.** Valgene V1–V5 er tatt («Valgene» under). S2 er neste.
+Status: **S1 er bygd 22.12.2026 (steg 291, Jonas: «Start S1»), flettet samme dag (PR #951) og på testadressen, bare i Admin-appen.** **S2 er bygd samme dag (steg 292, Jonas: «Start S2»),** også bare i Admin-appen. Valgene V1–V5 er tatt («Valgene» under). **S3 er bygd 23.12.2026 (steg 294, Jonas: «Start S3»).** Nå prøver Jonas på nettbrettet og på PC (`docs/spill-dette/294.md`) og sier om følelsen er riktig, før S4 (`docs/planer/start/297.md`) bygges.
 
 ## Hva Jonas ba om
 
@@ -39,7 +39,7 @@ Målt i Node mot kjernen 22.12.2026 (`dynInt` og `dynCal`, stille vann der ikke 
 | Autopilot som valg | Autonav finnes og stopper når du tar roret | Kurslås, og en myk overgang begge veier |
 | Kollisjon uten å sette seg fast | Kai, brygge og molo dytter tilbake med en femtedel av farten, stille under 1 knop, skade fra 3 | Land stopper henne brått. Andre båter går hun gjennom (Jonas 16.11.2026) |
 
-**Et hull til:** lukker spilleren spillet med hånda på roret, blir båten stående stille på sjøen uten å drive (lest i `05-vessels.js`, minuttsteget hopper over henne; ikke kjørt). Det bryter regelen om at verden går videre.
+**Et hull til:** lukker spilleren spillet med hånda på roret, blir båten stående stille på sjøen uten å drive (lest i `05-vessels.js`, minuttsteget hopper over henne; ikke kjørt). Det bryter regelen om at verden går videre. (Rettet i S2: hun driver.)
 
 **Slik er spaken i dag** (jevn fart i knop):
 
@@ -82,6 +82,7 @@ Ingen av A, B og C ga begge deler. Løsningen er en fjerde: **tempoet følger fa
 
 - Opp til 4 knop (eller 35 % av toppfarten på de trege båtene) går hun i ekte tid. Mellom der og 80 % av toppfarten glir tempoet opp til dagens seks ganger. Akterover går hun alltid i ekte tid.
 - Tempoet øker aldri fortere enn en firedel i sekundet, og motoren bygger turtall. Det er det som gir følelsen av å bygge fart.
+- **Lagt til i S2:** i en sving går tempoet ned, så hun høyst svinger rundt 11° i sekundet på skjermen. Uten det kunne ingen holde kursen i full fart.
 - Kurslås og Autonav går i verdens tempo som nå.
 - **Veien er alltid ekte.** Bare avspillingen går fortere eller saktere, så svingen og stoppveien i meter er de samme i alle tempo.
 - Samme regel overalt. Den bryr seg ikke om hvor kaia er, så ingen usynlig grense endrer båten midt i en manøver.
@@ -146,10 +147,12 @@ Bygd i `core/16-helm.js`, `dynInt` og `dynHelm` (`core/16b-dyn.js`), med `tests/
 - Båtens eget tempo (`boatRate`, 1–6 etter farten) i stedet for klokkas (`simRate`) overalt der *båtens* bevegelse leses: modellen, 3D-båten, sjøen rundt skroget, kjølvannet, vikeplikten, og farten andre spillere får tilsendt. Diesel og nautiske mil følger båtens tid.
 - Overgangen til og fra Autonav og kurslås går over noen sekunder, uten rykk.
 - **Lukker du spillet,** går motoren i fri og båten driver etter reglene som finnes. Mannskapet holder henne unna land når noen er våkne. Skjules fanen, går roret midtskips og gassen i fri med en gang.
-- Filer: `core/16b-dyn.js`, `core/16-helm.js`, `core/05-vessels.js`, `core/05e-sjovei.js`, `view3d/16-motion.js`, `view3d/14-sea.js`, `view3d/24-cinema.js`, `ui/10h-world.js`.
+- Filer: `core/16b-dyn.js`, `core/16-helm.js`, `core/05e-sjovei.js`, `view3d/16-motion.js`, `view3d/14-sea.js`, `view3d/24-cinema.js`, `ui/10h-world.js`.
 - **Ferdig når:** toppfarten på skjermen er den samme for hånd som med Autonav for alle båttypene; under grensa i V1 (4 knop, lavere på de trege båtene) går hun i ekte tid; havsjarken bruker 20–30 sekunder fra stille til full fart, og ingen båt øker farten på skjermen med mer enn 6 m/s i sekundet; stoppveien i meter er den samme i alle tempo; verdensklokka går likt; en annen spiller ser henne der hun er; en lukket økt for hånd ender med at hun driver.
 
-### S3 Kontrollene
+### S3 Kontrollene (bygd 23.12.2026, steg 294)
+Slik virker det: «Kontrollene» under 5.22 i `docs/systemer/fysikk-og-styring.md`. Vibrasjon i kontrolleren kommer med S6.
+
 - **Telegrafen:** Full, Halv, Sakte og Meget sakte forover, Stopp, Meget sakte, Sakte, Halv og Full akterover. «Meget sakte» er lagt til dine trinn, fordi det er den man legger til kai med.
 - **Berøring:** telegrafen til høyre, roret til venstre som blir stående der du slipper, og «Midtskips». Knapper for sidepropellene når båten har dem. Minst 48 px, i begge formater, uten å dekke skuffen, VHF-en eller kartet, og de samme i bro-visningen.
 - **Tastatur:** W/S og pil opp/ned ett trinn, A/D og pilene roret, X midtskips, mellomrom stopp, Q/E baugpropell, F fortøy, R kurslås. Aldri mens et tekstfelt er i bruk.
@@ -230,7 +233,8 @@ Sikksakk: første utslag 3,5–13,4° på 10° og 11–25° på 20°. De fem øv
 
 ## Rekkefølge og hva som er i veien
 
-- **I full fart og dagens tempo er hun for kvikk for en hånd** (målt i steg 291, `docs/planer/start/292.md`): S2 må løse det før noen spiller får styringen.
+- **I full fart var hun for kvikk for en hånd** (målt i steg 291). Løst i S2 med tempoet i sving: en rormann som ser hvert halve sekund, holder kursen innen 5° på alle båttypene (før: 62°). Ser han bare hvert 0,75 sekund, holder han den innen 8°. Om det føles riktig, avgjør Jonas og skipperne med kontrollene fra S3.
+- **I halv fart går hun saktere på skjermen enn andre båter i samme fart** (V1): havsjarken i 5 knop går i 2,3 ganger ekte tid, ferja i seks. Hun tar igjen de andre først i full fart.
 - **S2 rører kallene i `16b-dyn.js`,** de samme som steg 143 (Autonav langs banen). Koden derfra er på arbeidsgrenen siden 22.12.2026 (PR #800), og ingen økt eide filene da.
 - **De tre nye båtene i PR #932** trenger ingen nye felter for S1. Katamaranen har to motorer, og det regner ikke modellen med ennå.
 - **S3 trenger `styles.css`** etter PR #934 (Romjulskampen).
@@ -271,3 +275,5 @@ Sikksakk: første utslag 3,5–13,4° på 10° og 11–25° på 20°. De fem øv
 - 22.12.2026: planen skrevet, med V1–V5 som spørsmål.
 - 22.12.2026: Jonas svarte. V1 løst med tempo etter fart, V2 uten hjelp, V3 med kjøp der det er realistisk, V4 B, V5 etter åpningen, og førsteperson lagt til som S11. Venter på klarsignal til S1.
 - 22.12.2026: S1 bygd (steg 291) etter «Start S1». Fasiten lest og ført inn, svingen stemt mot den. Ikke sett på skjerm av Jonas: kontrollene er de gamle til S3, og tempoet er seks ganger til S2.
+- 22.12.2026: S1 flettet (PR #951, `452ec1802`, testversjon `549df706bd71`). Codex sa nei to ganger. Det første funnet (sidepropellene ble lagret) er rettet. Det andre godtok Jonas uten endring: `S.helm.thr` lagres, og tallet betyr nå turtall, ikke skyv.
+- 22.12.2026: S2 bygd (steg 292) etter «Start S2». Havsjarken bruker 24 s til full fart på skjermen, og ingen båt øker med mer enn 5,1 m/s på et sekund (før 36,6). To ting kom til underveis: tempoet går ned i en hard sving, og fanen som skjules, setter motoren i fri. Ikke sett på skjerm av Jonas.

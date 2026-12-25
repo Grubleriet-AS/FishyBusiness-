@@ -123,6 +123,7 @@ function doAct(el, checkedPlot){
     // there is no rod: without a hand jig, reels or halibut gear for halibut nobody can fish
     if (!b.gear && !(S.equip && S.equip.jukse > 0) && !(S.target === 'kveite' && b.kgear)){ toast(L('Du har ingen juksa. Kjøp håndjuksa i butikken på kaia.', 'You have no jig. Buy a hand jig in the shop on the quay.')); return; } { const rb = ruBlockMsg({p:b.pos, len:BOAT.len, gear:'juksa', sp:S.target === 'kveite' ? 'kveite' : null, hand:!(S.equip && S.equip.jukse > 0)}); if (rb){ toast(rb); return; } } b.status = 'fishing'; b.fishUntil = S.t + S.fishPlanH * 60; log('Starter fiske i ' + S.fishPlanH + ' t.', 'Fishing for ' + S.fishPlanH + ' h.'); }
   else if (act === 'planedit'){ const pl = S.plan; if (b.status !== 'fishing' || !pl || pl.ops || pl.returning || pl.mob || pl.halt || pl.depAt || tutOn()) return; const rest = routeRest(0); S.plan = null; if (rest) routeKeep(rest); else if (typeof routeChanged === 'function') routeChanged(); }   // (the route's rest, or none on its last place, as the draft while she fishes on: fishUntil stands, and she lies still after it; the independent check 12.12.2026)
+  else if (act === 'tralset'){ trwSetStart(); return; }   // the tow drawn in the chart (ui/03i-trawl.js)
   else if (act === 'stopfish'){ if (b.gop) gopAbort('stop'); const rest = routeRest(0); b.fishUntil = S.t; S.plan = null; endFishing('done'); routeKeep(rest); }
   else if (act === 'deckstop'){ if (b.status === 'fishing'){ b.deckStop = true; log('Stopper fisket for å sløye og ise.', 'Stopping fishing to gut and ice.'); } }
   else if (act === 'deckgo'){ b.deckStop = false; b.deckEnd = null; }
@@ -174,7 +175,7 @@ function sell(){
   const H = S.t / 60, q = quotaState(), lines = {}, extra = [], acc = access(), kgOf = sp => S.hold.filter(x => x.sp === sp).reduce((a, x) => a + x.kg, 0);
   let kg = 0;
   const wk = weekOfH(H); if (q.ffW !== wk){ q.ffW = wk; q.ffTot = 0; q.ffCod = 0; }
-  const {saleKg, codKg, confBy, codFF, codQ, codConf, byCod, bkOk, zConf, sConf, sBy, sOk} = landConf(H, q, acc);
+  const {saleKg, codKg, so, confBy, codFF, codQ, codConf, byCod, bkOk, zConf, sConf, sBy, sOk} = landConf(H, q, acc);
   // The landing note lists each lot at its full value and takes what is confiscated off in rows of its own; every row is whole
   // kroner and the total is the sum of the rows, so the note adds up and the cash gets exactly the total less the crew's share.
   let confKr = 0, confKg = 0, crabKr = 0, ordKr = 0, crabSmall = 0, crabDead = 0, gutKr = 0, gutKg = 0;
@@ -234,17 +235,23 @@ function sell(){
   // (§ 3: 20 % of what was confiscated, for landing it, when it was not taken on purpose; steg 161, core/03l-room.js confPay)
   const VP = confPay(confSp, tiSp), vedKr = Math.round(VP.ved), vtKg = Math.round(VP.tiKg), vtKr = Math.round(VP.tiKr);
   const total = fishKr + stKr + ordKr + exKr + vedKr;
+  // (steg 298) the first cod landed over the vessel quota on the 10 % is said, with what it costs next year (codFlex, 03d-quota.js)
+  if (acc === 'lukket' && q.coopT == null && !(S.lic.coop && S.lic.coop.y === yearH(H))) q.coopT = 0;   // (nothing so far this year is a partner's, if she gets one later)
+  const flex0 = acc === 'lukket' ? codOverKg(S.lic, H, q) : 0;
   // quota cooperation (§ 31): cod landed beyond your own vessel quota goes on the partner's, and he takes his share of its value
-  let coopKr = 0, coopKg = 0; if (acc === 'lukket' && S.lic.coop && S.lic.coop.y === yearH(H) && !S.lic.coop.end && codQ > 0){ const own = licQ({...S.lic, coop:null}, H).torsk, onP = Math.max(0, q.torsk + codQ - own) - Math.max(0, q.torsk - own); if (S.lic.coop.srv != null) coopKg = onP;
+  let coopKr = 0, coopKg = 0; if (acc === 'lukket' && S.lic.coop && S.lic.coop.y === yearH(H) && !S.lic.coop.end && codQ > 0){ const onP = coopPart(S.lic, H, q, codQ); q.coopT = coopDone(S.lic, H, q) + onP; if (S.lic.coop.srv != null) coopKg = onP;   // (coopPart, 03d-quota.js: her own first, with last year's)
     const codGross = Object.values(lines).filter(r => r.sp === 'torsk').reduce((a, r) => a + r.sum, 0); coopKr = Math.round(COOP.share * onP * codGross / Math.max(1, codKg)); }
   sorLanded(q, sOk);   // (Ø10c: the cod on the caps south of 62° N)
-  q.torsk += codQ; q.hyse += kgOf('hyse') * (1 - (confBy.hyse || 0)); q.sei += kgOf('sei') * (1 - (confBy.sei || 0)); q.makrell = (q.makrell || 0) + kgOf('makrell') * (1 - (confBy.makrell || 0)); q.byCod = (q.byCod || 0) + byCod;
+  q.torsk += codQ; q.hyse += Math.max(0, kgOf('hyse') * (1 - (confBy.hyse || 0)) - so.hyse); q.sei += Math.max(0, kgOf('sei') * (1 - (confBy.sei || 0)) - so.sei); q.makrell = (q.makrell || 0) + kgOf('makrell') * (1 - (confBy.makrell || 0)); q.byCod = (q.byCod || 0) + byCod;
+  if (acc === 'lukket' && !(flex0 > 0) && codOverKg(S.lic, H, q) >= 1) codOverSay(codOverKg(S.lic, H, q), yearH(H));
   if (acc === 'lukket' && codQ + kgOf('hyse') * (1 - (confBy.hyse || 0)) + kgOf('sei') * (1 - (confBy.sei || 0)) > 0.5) S.lic.landY = yearH(H);   // the last game year with catch landed on the right (the operating requirement, KM1 in 03i-kvotemarked.js)
   // (snow crab: the live crab first on the extra quota, the rest on the vessel quota; H3a, H3b)
   const snoQ = kgOf('snokrabbe') > 0 && acc === 'lukket' && S.lic && S.lic.id === 'krab' ? snoLandQ(H, q) : null;
   if (snoQ){ q.snoTq = (q.snoTq || 0) + snoQ.tq; q.snokrabbe = (q.snokrabbe || 0) + snoQ.ord; }
+  // (steg 32a: the beaked redfish on the trawler's vessel quota, core/03d-quota.js havVes)
+  if (acc === 'lukket' && kgOf('snabeluer') > 0 && havVes(S.lic, 'snabeluer', H) != null) q.snabeluer = (q.snabeluer || 0) + kgOf('snabeluer') * (1 - (confBy.snabeluer || 0));
   if (acc !== 'none'){ q.ffTot += saleKg; q.ffCod += codFF; }
-  // your landings count in the open group's catch (03d-quota.js); the cod landed on the coastal-fishing scheme's 3.5 t has its own
+  // your landings count in the open group's catch (03d-quota.js); the cod landed on the coastal-fishing scheme's own tonnes has its own
   // set-aside and is not the group's (codGroupKg, KV1)
   const codGrp = acc === 'open' ? codGroupKg(q.torsk - codQ, codQ, codLimitNow(H), openAdd(H).kyst) : codQ;
   if (acc === 'open') qyAt(H).me += codGrp / 1000;
@@ -310,10 +317,15 @@ function sell(){
   const thsKg = ['torsk', 'hyse', 'sei'].reduce((a, sp) => a + ((confSp[sp] || {}).kg || 0), 0), thsKr = Math.round(['torsk', 'hyse', 'sei'].reduce((a, sp) => a + ((confSp[sp] || {}).kr || 0), 0));
   if (acc === 'none' && thsKg > 0.5) msg('Kystens Fiskesalgslag', vt + 'Båten har ikke adgang til å fiske torsk, hyse og sei. Av disse kan bare 10 % av landingen være bifangst, og høyst ' + fmt(BYCATCH.cod / 1000, 0) + ' tonn torsk i året. ' + Math.round(thsKg) + ' kg er inndratt, verdi ' + kr(thsKr) + '.', vt + 'The boat has no access to fish cod, haddock and saithe. Only 10% of the landing may be bycatch of these, and at most ' + fmt(BYCATCH.cod / 1000, 0) + ' t of cod a year. ' + Math.round(thsKg) + ' kg has been confiscated, worth ' + kr(thsKr) + '.');
   else if (acc === 'lukket' && thsKg - codConf > 0.5) msg('Kystens Fiskesalgslag', vt + 'Maksimalkvoten for hyse eller sei er fisket, og etter den kan bare 30 % hyse og 20 % sei være bifangst i hver landing. ' + Math.round(thsKg - codConf) + ' kg er inndratt, verdi ' + kr(thsKr - Math.round((confSp.torsk || {}).kr || 0)) + '.', vt + 'The maximum quota for haddock or saithe is fished, and after it only 30 % haddock and 20 % saithe may be bycatch in each landing. ' + Math.round(thsKg - codConf) + ' kg is confiscated, worth ' + kr(Math.round(thsKr - ((confSp.torsk || {}).kr || 0))) + '.');
+  else if (acc === 'open' && (confSp.sei || {}).kg > 0.5) msg('Kystens Fiskesalgslag', vt + 'Båten har landet de ' + fmt(openSeiMax(H) / 1000, 0) + ' tonnene sei hun kan ta i åpen gruppe i år. Etter det kan bare 20 % av hver landing være sei. ' + Math.round(confSp.sei.kg) + ' kg sei er inndratt, verdi ' + kr(Math.round(confSp.sei.kr)) + '.' + (codConf > 0.5 ? ' Du hadde heller ikke torskekvote igjen for ' + Math.round(codConf) + ' kg torsk, verdi ' + kr(Math.round((confSp.torsk || {}).kr || 0)) + ', som også er inndratt.' : ''),
+    vt + 'The boat has landed the ' + fmt(openSeiMax(H) / 1000, 0) + ' t of saithe she may take in the open group this year. After it only 20% of each landing may be saithe. ' + Math.round(confSp.sei.kg) + ' kg of saithe has been confiscated, worth ' + kr(Math.round(confSp.sei.kr)) + '.' + (codConf > 0.5 ? ' Nor had you any cod quota left for ' + Math.round(codConf) + ' kg of cod, worth ' + kr(Math.round((confSp.torsk || {}).kr || 0)) + ', which has been confiscated too.' : ''));
   else if (codConf > 0.5) msg('Kystens Fiskesalgslag', vt + 'Du hadde ikke torskekvote igjen for ' + Math.round(codConf) + ' kg torsk. Verdien, ' + kr(Math.round((confSp.torsk || {}).kr || 0)) + ', er inndratt.', vt + 'You had no cod quota left for ' + Math.round(codConf) + ' kg of cod. Its value, ' + kr(Math.round((confSp.torsk || {}).kr || 0)) + ', has been confiscated.');
-  if ((confSp.blakveite || {}).kg > 0.5){ const z = confSp.blakveite, dir = bkDirect(H, BOAT.len);
-    msg('Kystens Fiskesalgslag', vt + (dir ? 'Maksimalkvoten for blåkveite er fisket. ' : 'Direktefisket etter blåkveite er stengt, og da kan blåkveite bare være bifangst, høyst 7 % av ukas landinger. ') + Math.round(z.kg) + ' kg blåkveite er inndratt, verdi ' + kr(Math.round(z.kr)) + '.',
-      vt + (dir ? 'The maximum quota for Greenland halibut is fished. ' : 'The direct fishery for Greenland halibut is closed, and then it can only be bycatch, at most 7 % of the week\'s landings. ') + Math.round(z.kg) + ' kg of Greenland halibut is confiscated, worth ' + kr(Math.round(z.kr)) + '.'); }
+  if ((confSp.snabeluer || {}).kg > 0.5){ const z = confSp.snabeluer, v = havVes(S.lic, 'snabeluer', H) != null;
+    msg('Kystens Fiskesalgslag', vt + (v ? 'Fartøykvoten for snabeluer er fisket. ' : 'Båten har ingen kvote på snabeluer. ') + Math.round(z.kg) + ' kg snabeluer er inndratt, verdi ' + kr(Math.round(z.kr)) + '.',
+      vt + (v ? 'The vessel quota for beaked redfish is fished. ' : 'The boat has no quota of beaked redfish. ') + Math.round(z.kg) + ' kg of beaked redfish is confiscated, worth ' + kr(Math.round(z.kr)) + '.'); }
+  if ((confSp.blakveite || {}).kg > 0.5){ const z = confSp.blakveite, dir = bkDirect(H, BOAT.len), v = havVes(S.lic, 'blakveite', H) != null;   // (v: an ocean permit's own vessel quota, all year)
+    msg('Kystens Fiskesalgslag', vt + (dir ? (v ? 'Fartøykvoten' : 'Maksimalkvoten') + ' for blåkveite er fisket. ' : 'Direktefisket etter blåkveite er stengt, og da kan blåkveite bare være bifangst, høyst 7 % av ukas landinger. ') + Math.round(z.kg) + ' kg blåkveite er inndratt, verdi ' + kr(Math.round(z.kr)) + '.',
+      vt + (dir ? 'The ' + (v ? 'vessel' : 'maximum') + ' quota for Greenland halibut is fished. ' : 'The direct fishery for Greenland halibut is closed, and then it can only be bycatch, at most 7 % of the week\'s landings. ') + Math.round(z.kg) + ' kg of Greenland halibut is confiscated, worth ' + kr(Math.round(z.kr)) + '.'); }
   // the rows of the note: one per species with the reason (spilltest 3, F1: all of it was called «cod over quota»)
   if (zConf > 0.5){ confSp.torsk.kg += zConf; confSp.torsk.kr += zKr; }
   if (sConf > 0.5){ confSp.torsk.kg += sConf; confSp.torsk.kr += sKr; }
@@ -321,12 +333,12 @@ function sell(){
   // (steg 161) what was taken on purpose over the quota: confiscated without compensation
   if (vtKg > 0.5) log(vtKg + ' kg var ' + TI_WHY[0] + '. Det inndras uten vederlag.', vtKg + ' kg was ' + TI_WHY[1] + '. It is confiscated without compensation.');
   const confRows = Object.keys(confSp).filter(sp => confSp[sp].kg > 0.5).sort((a, c) => ALLSP.indexOf(a) - ALLSP.indexOf(c)).map(sp => [sp, Math.round(confSp[sp].kg), Math.round(confSp[sp].kr),
-    sp === 'blakveite' ? (bkDirect(H, BOAT.len) ? 'bkmax' : 'bk7') : sp === 'torsk' && sConf > 0.5 && sConf >= confSp.torsk.kg - sConf ? (sK === 'nsjo' ? 'nsjo3' : 'skag3') : sp === 'torsk' && zConf > 0.5 && zConf >= confSp.torsk.kg - zConf ? 'byc5' : acc === 'none' ? 'byc10' : sp === 'torsk' ? 'kvote' : 'byclukket']);
+    sp === 'snabeluer' ? (havVes(S.lic, sp, H) != null ? 'fartkv' : 'utenkv') : sp === 'blakveite' ? (havVes(S.lic, sp, H) != null ? 'fartkv' : bkDirect(H, BOAT.len) ? 'bkmax' : 'bk7') : sp === 'torsk' && sConf > 0.5 && sConf >= confSp.torsk.kg - sConf ? (sK === 'nsjo' ? 'nsjo3' : 'skag3') : sp === 'torsk' && zConf > 0.5 && zConf >= confSp.torsk.kg - zConf ? 'byc5' : acc === 'none' ? 'byc10' : sp === 'torsk' ? 'kvote' : 'byclukket']);
   { const d = confRows.reduce((a, r) => a + r[2], 0) - confKr; if (confRows.length && d) confRows[confRows.length - 1][2] -= d; }   // the rows add up to the total taken off
   const crabFine = 0;
   if (crabDead > 0.05) msg(port.name, vt + fmt(crabDead, 1) + ' kg av kongekrabben var død og er vraket. Død krabbe betales ikke. Et krabbekar med sjøvann holder den levende i flere døgn.', vt + fmt(crabDead, 1) + ' kg of the king crab was dead and has been discarded. Dead crab is not paid for. A live crab tank keeps it alive for days.');
   // confKg and confKr count all that was confiscated (crab too); codKg and codKr are the cod, haddock and saithe rows on the note
-  S.lastSale = {skatt:[skKr, spKr], qcod:acc !== 'none' && isFinite(codLimitNow(H)) ? [Math.round(q.torsk), Math.round(codLimitNow(H)), ffPct(H) > 0 ? 1 : 0] : null, port:port.id, t:S.t, lines:arr, total, ex, confKg:confKg + crabSmall, confKr:confKr + crabKr, codKg:confKg, codKr:confKr, vedKr, vtKg, vtKr, confRows, crabKg:crabSmall, crabKr, crabDead, ordKr, gutKr, gutKg:Math.round(gutKg), ffKg:codFF, field, lott, tk, mva, fk, ls:{D:LS.D, M:LS.M, n:LS.n, own:LS.own, tot:LS.tot, f:LS.f, ref:LS.ref, pot:LS.pot, mask:(S.equip && S.equip.jukse) || 0, per:LS.per.map(p => ({name:p.c.name, lots:p.lots, kr:p.kr, sk:p.sk, x:p.x, appr:p.appr}))}, coopKr, ord:ordLines, acc, crabFine, roeCut, streak:{pct:stPct, kr:stKr}, gear:Object.keys(b.tripGear || {}), sno:snoQ ? {tq:snoQ.tq, ord:snoQ.ord, live:snoQ.live} : null, why}; b.tripGear = {};
+  S.lastSale = {skatt:[skKr, spKr], qcod:acc !== 'none' && isFinite(codLimitNow(H)) ? [Math.round(q.torsk), Math.round(codLimitNow(H) - (acc === 'lukket' ? codOver(S.lic, H) : 0)), ffPct(H) > 0 ? 1 : 0] : null, port:port.id, t:S.t, lines:arr, total, ex, confKg:confKg + crabSmall, confKr:confKr + crabKr, codKg:confKg, codKr:confKr, vedKr, vtKg, vtKr, confRows, crabKg:crabSmall, crabKr, crabDead, ordKr, gutKr, gutKg:Math.round(gutKg), ffKg:codFF, field, lott, tk, mva, fk, ls:{D:LS.D, M:LS.M, n:LS.n, own:LS.own, tot:LS.tot, f:LS.f, ref:LS.ref, pot:LS.pot, mask:(S.equip && S.equip.jukse) || 0, per:LS.per.map(p => ({name:p.c.name, lots:p.lots, kr:p.kr, sk:p.sk, x:p.x, appr:p.appr}))}, coopKr, ord:ordLines, acc, crabFine, roeCut, streak:{pct:stPct, kr:stKr}, gear:Object.keys(b.tripGear || {}), sno:snoQ ? {tq:snoQ.tq, ord:snoQ.ord, live:snoQ.live} : null, why}; b.tripGear = {};
   // (steg 153, the funnel: a landing with something confiscated, in three sizes and by the group; never the place or the boat. The share
   // of landings is this against the «sale» event every landing sends)
   { const ck = confKg + crabSmall; if (ck > 0.5 && typeof cloudEv === 'function') cloudEv('land_conf', {kg:ck < 100 ? 'u100' : ck < 500 ? 'u500' : 'o500', acc}); }   // (with the crab under the minimum size, as the note's own sum)
@@ -476,7 +488,9 @@ let CATCH_LEFT = 0;
 // played in one stretch when a slept tab came back held a phone's page 15 s, «Heng: spillet sto stille» in the error list; the tick
 // plays in bits of 250 ms, tests/hengkart.py, and so does the start, ui/11-boot.js, tests/hengboot.py. Called without it, as in the
 // tests, all is played at once as before)
-function playMinutes(n, away, ms){ let i = 0; const end = ms ? performance.now() + ms : Infinity; LANDQ.away = !!away; try { for (; i < n; i++){ if (!simAreaReady() || (away && (sailWaiting() || drWaiting() || styrWaiting())) || (i && performance.now() > end)){ CATCH_LEFT += n - i; break; } step(); } } finally { LANDQ.away = false; } return i; }   // (LANDQ.away: no queue at the plants while the time away is played, core/07-harbours.js)
+// (simMin: a minute, and Santa's parcels on the way she went in it, ui/06d-season-folk.js JULUI; left: the minutes still to be played after it)
+function simMin(left){ const a = JULUI.fra(); step(); JULUI.minutt(a, left); }
+function playMinutes(n, away, ms){ let i = 0; const end = ms ? performance.now() + ms : Infinity; LANDQ.away = !!away; try { for (; i < n; i++){ if (!simAreaReady() || (away && (sailWaiting() || drWaiting() || styrWaiting())) || (i && performance.now() > end)){ CATCH_LEFT += n - i; break; } simMin(CATCH_LEFT + n - i - 1); } } finally { LANDQ.away = false; } return i; }   // (LANDQ.away: no queue at the plants while the time away is played, core/07-harbours.js)
 // on the world's clock (core/01-world.js) the time away is what the game is behind it, all of it; more than two weeks is skipped to the
 // last two (the clock moves on, the simulation plays the last two weeks)
 const WORLD_SIM_MAX = 14 * 24 * 60;
@@ -509,15 +523,23 @@ function tick(){
     // before that is ahead goes at half pace until the world has caught up with it
     const wf = worldTf(), gap = wf - S.t;
     if (gap > 10){ DYN.on = false; catchUp(0, 250); }   // (time caught up plays the kinematic minute step: she keeps the world's clock, and the model takes over again from where that put her)
-    else { dynTick(dt); let n = 0;
+    else { const jul = JULUI.fra(); let n = 0;
+      // (the seconds she has not been moved since the last minute and its part, acc: more than the tick's own when the page waited for the
+      // account, TAB.wait. The model moves her twenty at most in a tick, 16b-dyn.js dynTick, so a phone back after a minute or two found
+      // her where she was, tilbakemelding #1246: over twenty she is moved a minute at a time, each followed by its minute step. By hand
+      // the lever is in neutral then, and a boat held for her map makes it up herself, DYN.hold: as before)
+      let miss = (gap - acc) * 60 / GAME_RATE;
+      if (miss > 20 && S.boat.status === 'sailing' && !helmOn() && !DYN.hold){
+        for (let s = (1 - acc) * 60 / GAME_RATE; miss > 0 && !DYN.hold; miss -= s, s = 60 / GAME_RATE){ dynTick(Math.min(s, miss)); if (S.t + 1 <= wf && simAreaReady()){ step(); n++; } }
+      } else dynTick(dt);   // (jul: Santa's parcels on the way she went, the model's metres too)
       if (gap >= 0){ while (S.t + 1 <= wf && n < 3000 && simAreaReady()){ step(); n++; } acc = clamp(wf - S.t, 0, 0.999); }
       else { acc += dt * GAME_RATE / 120; while (acc >= 1 && n < 3000 && simAreaReady()){ step(); acc -= 1; n++; } }
-      if (n) panelDirty = true; }
+      JULUI.minutt(jul, 0); if (n) panelDirty = true; }
   }
   // (as on the world's clock: a real stall of more than ten game minutes is caught up with the kinematic minute step; a shorter one is
   // stepped as usual, with the model moving her through it, so no game time is lost and she is not moved under the 3D view; the admin
   // tempo, S.mult, makes a tick worth many minutes and is stepped, never caught up: catchUp counts real time at the base rate)
-  else if (dt > 6 && dt * simRate() / 60 > 10){ DYN.on = false; catchUp(dt * 1000, 250); acc += (dt * simRate() / 60) % 1; } else { dynTick(dt); acc += dt * simRate() / 60; let n = 0; while (acc >= 1 && n < 3000 && simAreaReady()){ step(); acc -= 1; n++; } } }
+  else if (dt > 6 && dt * simRate() / 60 > 10){ DYN.on = false; catchUp(dt * 1000, 250); acc += (dt * simRate() / 60) % 1; } else { const jul = JULUI.fra(); dynTick(dt); acc += dt * simRate() / 60; let n = 0; while (acc >= 1 && n < 3000 && simAreaReady()){ step(); acc -= 1; n++; } JULUI.minutt(jul, 0); } }
   if (WAKE_BACK && !CATCH_LEFT){ WAKE_BACK = false; if (asleep()) wakeEarly(true); }
   heatTick();
   if (!G3.isActive()){ renderDyn(); if (AISSEL) renderAisCard(); heatPaint(); } renderHud(); renderClock(); renderActs(); DOCK.tick(); showroomTick(); HUI.tick(); energyUi(); turFotoUi(); lopUi(); hopUi(); INSTR.renderGPS(); renderRouteTools(); tutUpdate(); PHONE.status(); PHONE.tickHome();
@@ -539,8 +561,10 @@ function deliverOrder(){
   const b = vget(tv, 'boat'); if (b.status !== 'port' || !b.port) return;
   S.order = null; onVessel(tv, () => PHONE.switchVessel(k)); save();
 }
-document.addEventListener('visibilitychange', () => { if (document.hidden) save(); else tabMine(); });
-window.addEventListener('pagehide', save);
+// (the hand off the helm first, so the save has the engine in neutral: core/16-helm.js helmHidden)
+document.addEventListener('visibilitychange', () => { helmHidden(document.hidden); if (document.hidden) save(); else tabMine(); });
+window.addEventListener('pagehide', () => { helmHidden(true); save(); });
+window.addEventListener('pageshow', () => helmHidden(document.hidden));
 
 // ---------- chrome ----------
 function applyLang(){

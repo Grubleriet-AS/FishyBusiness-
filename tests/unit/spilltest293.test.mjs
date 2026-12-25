@@ -142,6 +142,11 @@ function play(t){
   const later = {...field,soak:2,id:'old'};
   t.eq(setsFor({...o,places:[later]},{...st,sets:[{...old,tSet:S.t-60}]}),[8],'omsetting etter venting frigjør gammel line før ny reservasjon');
 
+  // Eight hauled, five baited left aboard: the five go out again the same day (a full string was asked for, so none did, with no word why).
+  const few = {...st,sets:[{...old,tSet:S.t-60}],aboard:{...st.aboard,line:{...st.aboard.line,n:5,baited:5,kinds:undefined}}};
+  t.eq(K.plan2Ready('line',few,'hyse'),5,'fem egnede stamper om bord');
+  t.eq(setsFor({...o,places:[later]},few),[5],'fem egnede stamper settes igjen samme dag etter et trekk på åtte');
+
   const nets = {...occupied,sets:[{...old,kind:'garn',ty:'bunn',n:80}],aboard:{...st.aboard,garn:80}};
   const netPlan = {...alternate,rig:'garn',places:fields.map(q=>({...q,n:80,soak:24}))};
   t.eq(setsFor(netPlan,nets),[80],'trekk av 80 garn frigjør plass til 80 på neste felt');
@@ -155,6 +160,15 @@ function play(t){
   K.planFullHold();
   t.eq(S.plan.wps.slice(1).map(w=>w.port||[w.x,w.y]),[[500,700],pid],'full båt følger lagret farlei til mottaket uten flere trekk');
   t.eq(r.day.steps.map(s=>s.k),['trekk','lever','hjem'],'levering før hjemtur ved full last');
+
+  // The same with the jig: its stop has hours and no act, and the plan has no gear at all.
+  const spot = {...place,id:'j0',k:'juks'}, jigO = {...o,places:[spot],rig:'none',jig:true}, were = S.ops;
+  S.ops = jigO; S.ops.run = {trip:{to:1,anchor:true},day:{steps:[{k:'juks',pid:'j0'},{k:'hjem'}]}}; S.ops.on = true;
+  S.plan = {ops:true,p2:{},idx:1,wps:[{x:spot.x,y:spot.y,port:null,fish:3},{x:499,y:701,port:null,fish:0,leia:true},{port:'heim'}],unsafe:[]};
+  K.planFullHold();
+  t.eq(S.plan.wps.slice(1).map(w=>w.port||[w.x,w.y]),[[500,700],pid],'full båt med juks følger farleia til mottaket, ikke hjem');
+  t.eq(S.ops.run.day.steps.map(s=>s.k),['juks','lever','hjem'],'juks: levering før hjemtur ved full last');
+  S.ops = were;
 
   // The whole line ends outside the fjord, the interrupted line inside.
   S.plan=null; b.status='idle'; b.pos={x:q.x+4.45,y:q.y}; S.sets=[]; pg.kits.n=6;

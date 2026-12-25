@@ -2,7 +2,9 @@
 same shape as admin_dashboard() without page errors, and without the cloud's keys it shows made-up numbers and no sign-in; with keys
 it asks for the sign-in first. Pictures admin_*.png. Prints OK or FEIL."""
 from _env import BASE, OUT
-import re, asyncio, json, os
+import re, asyncio, json, os, sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'tools', 'triage'))
+import viktighet
 from playwright.async_api import async_playwright
 
 
@@ -26,6 +28,32 @@ async def main():
         # (22 tabs from 17.11.2026: Status first; Lansering, the founders' count and the profile pictures from 16.11.2026; Kappløp from KL3)
         # (27 tabs from 22.12.2026: Discord, the findings from the Discord server)
         check(len(tabs) == 27 and 'discord' in tabs and 'vhf' in tabs and 'avgjor' in tabs and tabs[0] == "status" and all(v > 40 for v in seen.values()), 'every tab of the dashboard draws in the demo', seen)
+        # issue #1003 (24.12.2026): «Bare hele dager», on by default: Status leaves today out of the period and the one before (one
+        # day more asked for, the server's last day dropped), the daily charts too; off, today is back in and the page says so; the choice outlives a reload.
+        # One request for both: flipping the switch draws again from the same rows (the same TR), with no new admin_trend
+        await pg.click('nav button[data-t="status"]'); await pg.wait_for_timeout(300)
+        hd = {}
+        for on in (True, False):
+            if not on: await pg.evaluate("window.__tr = TR"); await pg.click('#hele'); await pg.wait_for_timeout(400); same = await pg.evaluate("TR === window.__tr && TR.rows.length === 2 * (Math.max(7, DAYS) + 1)")
+            hd[on] = await pg.evaluate("""(() => { const n = Math.max(7, DAYS), t = osloDay(), dl = [{day:t}, {day:'2000-01-01'}], R = trRows(TR);
+              return {box:!!document.querySelector('#hele') && document.querySelector('#hele').checked, hele:HELE, rows:R.length, n,
+                today:R.some(r => String(r.day).slice(0, 10) === String(TR.to).slice(0, 10)), daily:heleDager(dl).length,
+                eyebrow:(document.querySelector('.hero .eyebrow') || {}).textContent || '', note:(document.querySelector('.hero .note') || {}).textContent || ''}; })()""")
+        await pg.reload(); await pg.wait_for_selector('#hele', timeout=20000)
+        off = await pg.evaluate("!document.querySelector('#hele').checked && !HELE")
+        await pg.click('#hele'); await pg.wait_for_timeout(400)
+        kept = off and await pg.evaluate("localStorage.getItem('dsbAdminHele')")
+        # the dashboard's days are a rolling window from (generated − days): its cut first day goes too, not only today (Codex on
+        # #1004), counted from DATA.generated; «Siste døgn» then has no whole day and says so in Spilletid
+        ends = await pg.evaluate("""(() => { const g = Date.parse(DATA.generated), n = DATA.days, d = k => osloDay(g - k * 864e5);
+          return heleDager([{day:d(n)}, {day:d(Math.floor(n / 2))}, {day:d(0)}]).map(r => r.day).join() === d(Math.floor(n / 2)); })()""")
+        await pg.select_option('#days', '1'); await pg.wait_for_selector('nav button'); await pg.click('nav button[data-t="tid"]'); await pg.wait_for_timeout(300)
+        dag1 = await pg.evaluate("/Ingen hele dager i perioden/.test(document.querySelector('main').textContent)")
+        await pg.select_option('#days', '30'); await pg.wait_for_selector('nav button'); await pg.click('nav button[data-t="status"]'); await pg.wait_for_timeout(300)
+        Y, N = hd[True], hd[False]
+        check(Y['box'] and Y['hele'] and same and Y['rows'] == 2 * Y['n'] + 1 and not Y['today'] and Y['daily'] == 1 and 'hele dager' in Y['eyebrow'] and 'I dag er ikke med' in Y['note']
+              and not N['box'] and not N['hele'] and N['rows'] == 2 * N['n'] + 2 and N['today'] and N['daily'] == 2 and 'hele' not in N['eyebrow'] and 'I dag er med' in N['note'] and kept == '1' and ends and dag1,
+              '«Bare hele dager» (on by default) leaves today out of Status and the daily rows, and off puts it back; the choice is kept over a reload; flipping it asks for nothing new; the cut first day of the dashboard window goes too', dict(hd, same=same, ends=ends, dag1=dag1))
         # 15.12.2026: «Til avgjørelse» (visning/avgjor.js, vurdering.js): a strip over the other tabs says how many wait; the tab has a
         # card per thing with what happened, the judgement and the buttons, the recommended one filled, in both formats
         await pg.click('nav button[data-t="status"]'); await pg.wait_for_timeout(150)
@@ -154,6 +182,35 @@ async def main():
               and 'Ingen navn og ingen meldingstekst lagres' in d0['txt'] and d0['txt'].count('Åpnet igjen: nye meldinger etter at funnet ble satt til Fikset') == 1 and 2 not in d1['ids'] and d1['kpi'] == '4' and sorted(d2['ids']) == [1, 2, 3, 4, 5, 6] and d3 == {'kpi': ['7', '3'], 'alt': True, 'skjult': True}
               and all(not v[0] and v[1] >= 48 for v in wide.values()),
               'the Discord tab: the findings heaviest first, one opened again says so, a closed one out of the open list, a status set from the row, the link to the message, and it fits both formats', {'først': d0['ids'], 'etter': d1['ids'], 'alle': d2['ids'], 'åpne': [d0['kpi'], d1['kpi']], 'tall': d3, 'lenke': d0['link'][:60], 'bredde': wide})
+        # fase 2b (23.12.2026): the row says what became of the finding and which case it is in; a loose wish goes into a case and out again;
+        # «Jo, det er en feil» gives a finding the routine called a wish back to the fix queue; and the weight is the queue's own
+        await pg.click('nav button[data-t="discord"]'); await pg.wait_for_selector('[data-dc="3"]', timeout=5000)
+        row = lambda i: pg.evaluate("(i => { const e = document.querySelector('[data-dc=\"' + i + '\"]'); return {t:e.innerText, gh:[...e.querySelectorAll('a[href*=\"/pull/\"], a[href*=\"/issues/\"]')].map(a => a.getAttribute('href').split('/').slice(-2).join('/')), inn:!!e.querySelector('[data-dcinn]'), ut:!!e.querySelector('[data-dcut]')}; })(%d)" % i)
+        e0 = {i: await row(i) for i in (1, 3, 4, 6)}
+        ord_ = await pg.evaluate("""(() => { const b = {id:9, type:'teknisk', alvor:3, skrivere:1, status:'new', utfall_nr:77, utfall_notat:'vil ha <b>mer</b>', klynge:null}, u = o => dcUtfall({...b, ...o}).replace(/<a [^>]*>|<\\/a>/g, '');
+            return {pr:dcUtfall({...b, utfall:'pr', status:'planned'}).includes('/pull/77"') && u({utfall:'pr', status:'planned'}), koe:u({}), forvirring:u({alvor:2}), liten:u({alvor:1}), onske:u({type:'ønske', alvor:5}), lest:u({status:'seen'}), klynge:u({klynge:'3fa9c2e1'}), opp:u({utfall:'gitt_opp'}), ikke:u({utfall:'ikke_feil', type:'ønske'}),
+                    igjen:u({utfall:'rettet'}), rettet:u({utfall:'rettet', status:'fixed'}), alt:u({utfall:'rettet', utfall_nr:null, status:'fixed'})}; })()""")
+        vekt = await pg.evaluate("[[4, 1], [3, 2], [2, 1], [1, 8]].map(([alvor, skrivere]) => Math.round(dcVekt({alvor, skrivere}) * 10) / 10)")
+        vpy = [viktighet.of_funn({'alvor': a, 'skrivere': n}) for a, n in ((4, 1), (3, 2), (2, 1), (1, 8))]
+        inn = lambda c: pg.evaluate("(c => { const x = FCD.list(false).find(x => x.id === c).discord; return [x.n, x.meldinger, x.skrivere]; })(%d)" % c)
+        await pg.select_option('[data-dc="3"] [data-dcto]', '3'); await pg.click('[data-dcinn="3"]'); await pg.wait_for_selector('[data-dcut="3"]', timeout=5000); e1 = [await inn(3), (await row(3))['t']]
+        await pg.click('[data-dcut="3"]'); await pg.wait_for_selector('[data-dcinn="3"]', timeout=5000); e2 = await inn(3)
+        await pg.evaluate("Object.assign(DCD.rows.find(r => r.id === 3), {type:'ønske', utfall:'ikke_feil', utfall_notat:'vil ha bedre pris på line'}); DC = null; render()"); await pg.wait_for_selector('[data-dcfeil="3"]', timeout=5000)
+        await pg.click('[data-dcfeil="3"]'); await pg.wait_for_function("!document.querySelector('[data-dcfeil]') && document.querySelector('[data-dc=\"3\"]')", timeout=5000)
+        e3 = await pg.evaluate("(r => [r.type, r.utfall, r.status])(DCD.rows.find(r => r.id === 3))"); await pg.evaluate("Object.assign(DCD.rows.find(r => r.id === 3), {type:'balanse'}); DC = null; render()")
+        await pg.wait_for_selector('[data-dcto]', timeout=5000)
+        for w, h in ((800, 1280), (1280, 800)):
+            await pg.set_viewport_size({'width': w, 'height': h}); await pg.wait_for_timeout(150)
+            wide['2b %dx%d' % (w, h)] = await pg.evaluate("[document.documentElement.scrollWidth > innerWidth, Math.min(...[...document.querySelectorAll('[data-dc] button, [data-dc] select')].map(e => e.getBoundingClientRect().height))]")
+            await pg.screenshot(path='admin_discord_2b_%dx%d.png' % (w, h), full_page=True)
+        await pg.set_viewport_size({'width': 1100, 'height': 900})
+        check('Venter i rettekøen, sammen med feilene fra spillet' in e0[1]['t'] and e0[1]['gh'] == [] and 'Rettet i PR #1187, som er ute hos spillerne' in e0[6]['t'] and e0[6]['gh'] == ['pull/1187']
+              and 'I sak #2 · Større båt å spare mot' in e0[4]['t'] and e0[4]['ut'] and not e0[4]['inn'] and e0[3]['inn'] and not e0[3]['ut']
+              and all(ord_[k].startswith(v) for k, v in {'pr': 'Rettes i PR #77, som ikke er ute', 'koe': 'Venter i rettekøen', 'forvirring': 'Venter i rettekøen', 'klynge': 'Feillista viser det samme (klynge 3fa9c2e1)', 'opp': 'Rutinen ga opp: sak #77 på GitHub',
+                      'ikke': 'Ikke en feil, mente rutinen: vil ha &lt;b&gt;mer&lt;/b&gt;', 'igjen': 'PR #77 er ute hos spillerne, men noen har skrevet om det etterpå', 'rettet': 'Rettet i PR #77', 'alt': 'Rettet: vil ha'}.items())
+              and ord_['liten'] == ord_['onske'] == ord_['lest'] == '' and vekt == vpy and vekt[2] == 3.0
+              and e1[0] == [1, 14, 8] and 'I sak #3' in e1[1] and e2 == [0, 0, 0] and e3 == ['teknisk', None, 'new'] and all(not v[0] and v[1] >= 48 for v in wide.values()),
+              'Discord fase 2b: utfallet, rettekøen og saken står på funnet, det legges i en sak og tas ut igjen, et ønske blir en feil igjen, og vekten er køens', {'ord': ord_, 'vekt': [vekt, vpy], 'e1': e1[0], 'e2': e2, 'e3': e3, 'bredde': wide, 'r': {k: v['t'][-160:] for k, v in e0.items()}})
         check(demo, 'without keys (or with ?demo) the numbers are marked made-up and there is no sign-in')
         # the batches (09.12.2026, AT5a of docs/planer/admin-tilbakemeldinger.md): the list opens on the new ones; the game's grounding
         # reports and the praise that asks for nothing stand in two cards above it, each handled at once, and the list keeps the rest
@@ -192,6 +249,8 @@ async def main():
         # under another status the list is as before, without the batches; and praise with the tick taken away stays so after a reload
         await pg.select_option('#fbS', ''); await pg.wait_for_selector('#inbN', timeout=5000)
         b3 = await pg.evaluate("(() => { const O = FCD.list(false), inO = new Set(O.flatMap(c => c.fids)); return {rows:INB.d.total, total:FBD.rows.filter(r => !inO.has(r.id)).length + O.length, batches:!!document.querySelector('#fbAgAll, #rosSend, .fbros')}; })()")
+        # (a fresh start, not the same address: from #1009 a reload keeps «Alle statuser», which the address has; this check is the ticks)
+        await pg.evaluate("history.replaceState(null, '', location.pathname + location.search)")
         await pg.reload(); await pg.wait_for_selector('nav button', timeout=20000); await pg.evaluate("INB.per = 200"); await pg.click('nav button[data-t="tilbake"]'); await pg.wait_for_selector('#rosSend', timeout=5000)
         b4 = await pg.evaluate("({off:!document.querySelector('[data-rosid=\"%d\"]').checked, send:$('#rosSend').textContent})" % first)
         await pg.evaluate("localStorage.removeItem('dsbRosOff')")
@@ -247,6 +306,25 @@ async def main():
         check(c6['back'] is False and k1 == {'batch': False, 'list': False, 'off': True} and k2 == {'n': 0, 'bar': True, 'shown': 1} and k3 == [False, True],
               'Saker etter kontrollen: en melding i en sak står ikke i ros-bunken og hentes ikke til de løse; tatt ut står den i lista med en gang; et valg følger ikke med til et annet filter',
               {'c6': c6, 'k1': k1, 'k2': k2, 'k3': k3})
+        # the findings from Discord in a case (fase 2b, 23.12.2026) stand by themselves: never added to the players, with the way to the message
+        # and out of the case; a case with findings only does not say «0 meldinger» and offers no answer nobody can get
+        await pg.evaluate("FCD.admin_discord_inn({fid:3, cid:FCD.new({title:'Garn og line lønner seg ikke', kind:'balanse', fids:[]})}); FB = null; render()"); await pg.wait_for_selector('.fbcase[data-fc="6"]', timeout=5000)
+        dcq = """(c => { const e = document.querySelector('.fbcase[data-fc="' + c + '"]'); e.open = true; const b = e.querySelector('[data-fcdcut]'), a = e.querySelector('a[href^="https://discord.com/channels/"]'), rep = e.querySelector('.fcreply');
+            return {s:e.querySelector('summary .note').textContent, rows:e.querySelectorAll('.fcrow').length, hoyde:b ? Math.min(b.getBoundingClientRect().height, b.getBoundingClientRect().width) : 0, lenke:!!a, svar:!!e.querySelector('[data-fcreply]'), rep:rep ? rep.textContent : ''}; })(%d)"""
+        g1, g2 = await pg.evaluate(dcq % 2), await pg.evaluate(dcq % 6); gn = await pg.evaluate("(c => [c.fids.length, c.players])(FCD.list(false).find(c => c.id === 2))"); gw = {}
+        for w, h in ((800, 1280), (1280, 800)):
+            await pg.set_viewport_size({'width': w, 'height': h}); await pg.evaluate(dcq % 6); await pg.evaluate("document.querySelector('.fbcase[data-fc=\"6\"]').scrollIntoView(); scrollBy(0, -130)"); await pg.wait_for_timeout(150)
+            gw['%dx%d' % (w, h)] = await pg.evaluate("document.documentElement.scrollWidth > innerWidth"); await pg.screenshot(path='admin_sak_discord_%dx%d.png' % (w, h))
+            await pg.evaluate(dcq % 2); await pg.evaluate("document.querySelector('.fbcase[data-fc=\"2\"] .fcrows').scrollIntoView(); scrollBy(0, -330)"); await pg.wait_for_timeout(100); await pg.screenshot(path='admin_sak_begge_%dx%d.png' % (w, h))
+        await pg.set_viewport_size({'width': 1100, 'height': 900})
+        await pg.click('[data-fcdcut="3"]'); await pg.wait_for_function("FCD.list(false).find(c => c.id === 6).discord.n === 0", timeout=5000)
+        # (what the answer to the whole case and the closing do with the findings, as admin_case_reply and discord_sak_lukket)
+        g3 = await pg.evaluate("""(() => { const r = DCD.rows.find(r => r.id === 3), k = r.status; FCD.admin_discord_inn({fid:3, cid:6}); const a = FCD.reply({cid:6, st:'planned', nb:'x'}), s1 = r.status; r.status = 'new'; FCD.set({cid:6, status:'closed'}); const s2 = r.status;
+            Object.assign(r, {status:k, case:null}); FB = null; render(); return [a.n, a.discord, s1, s2]; })()""")
+        await pg.wait_for_function("document.querySelector('.fbcase') && !document.querySelector('.fbcase[data-fc=\"6\"]')", timeout=5000)
+        check('%d meldinger fra %d spillere · fra Discord: 1 funn, 4 meldinger fra 3 skrivere' % tuple(gn) in g1['s'].replace('\xa0', ' ') and g1['rows'] == gn[0] + 1 and g1['hoyde'] >= 48 and g1['lenke'] and g1['svar'] and 'Funnene fra Discord får samme status' in g1['rep']
+              and 'fra Discord: 1 funn, 14 meldinger fra 8 skrivere' in g2['s'] and ' 0 meldinger' not in g2['s'] and g2['rows'] == 1 and not g2['svar'] and 'ingen kan få svar i spillet' in g2['rep'] and not any(gw.values()) and g3 == [0, 1, 'planned', 'seen'],
+              'Saker: funnene fra Discord står for seg, aldri lagt sammen med spillerne, med lenke og «Ta ut»; en sak med bare funn tilbyr ikke et svar ingen kan få', {'2': g1, '6': g2, 'n': gn, 'bredde': gw, 'g3': g3})
         # the agent's proposals (AT3, 09.12.2026): they stand first, marked; «Godta» makes one the admin's, «Løs opp» gives its reports
         # back to the list and keeps the agent off them, «Flytt alt dit» merges, and a report ticked inside a case moves with the bar
         await pg.select_option('#fbS', 'new'); await pg.wait_for_selector('.fbcase.prop', timeout=5000)
@@ -617,6 +695,142 @@ async def main():
         dh = await ph.evaluate("({login:!!document.getElementById('login'), demo:!!document.querySelector('.demo'), tabs:document.querySelectorAll('nav button').length})"); await brh.close()
         lh = await pg.evaluate("['localhost', '127.0.0.1', '[::1]', '192.168.1.20', '10.0.0.5', '172.20.1.1', 'detstorebla.no', 'test.detstorebla.no', 'localhost.evil.com', '192.168.1.20.evil.com', '172.32.0.1', '8.8.8.8'].map(h => LOCAL_HOST.test(h))")
         check(dh == {'login': True, 'demo': False, 'tabs': 0} and lh == [True] * 6 + [False] * 6, '?demo på en annen adresse enn localhost eller det lokale nettet gir innloggingen, ikke demoen', dh | {'lokal': lh})
+        # issue #1009 (24.12.2026): the tab and its picks stand in the address (js/98-ruter.js): a reload stands where it was, with the
+        # period and the picks in Trakt, Tilbakemeldinger and Discord; back and forward go between tabs, not through every pick; a link
+        # opens the same view; what the page does not know falls back to the default; the inbox's search never goes in the address
+        pr = await br.new_page(viewport={'width': 1100, 'height': 900}); perr = []
+        pr.on('pageerror', lambda e: perr.append(str(e)))
+        await pr.goto(BASE + 'admin/?demo'); await pr.wait_for_selector('nav button', timeout=20000)
+        h0 = await pr.evaluate("location.hash")
+        await pr.click('nav button[data-t="trakt"]'); await pr.wait_for_selector('#fnSite', timeout=5000)
+        await pr.select_option('#fnSite', 'no'); await pr.wait_for_timeout(300); await pr.select_option('#days', '7'); await pr.wait_for_selector('#fnSite', timeout=5000)
+        h1 = await pr.evaluate("location.hash")
+        await pr.reload(); await pr.wait_for_selector('#fnSite', timeout=20000); await pr.wait_for_timeout(300)
+        r1 = await pr.evaluate("({tab:TAB, days:DAYS, site:FN_F.site, sel:document.querySelector('#fnSite').value, dsel:document.querySelector('#days').value})")
+        await pr.click('nav button[data-t="discord"]'); await pr.wait_for_selector('#dcF', timeout=5000); await pr.select_option('#dcF', 'ønske'); await pr.wait_for_timeout(300)
+        h2 = await pr.evaluate("location.hash")
+        await pr.click('nav button[data-t="tilbake"]'); await pr.wait_for_selector('#fbS', timeout=5000); await pr.select_option('#fbS', ''); await pr.wait_for_selector('#fbS', timeout=5000)
+        await pr.fill('#inbQ', 'garn'); await pr.wait_for_timeout(900)
+        h3 = await pr.evaluate("location.hash")
+        await pr.reload(); await pr.wait_for_selector('#fbS', timeout=20000); await pr.wait_for_timeout(300)
+        r3 = await pr.evaluate("({tab:TAB, days:DAYS, status:FBF.status, sel:document.querySelector('#fbS').value, q:INB.f.q})")
+        await pr.go_back(); await pr.wait_for_selector('#dcF', timeout=5000); await pr.wait_for_timeout(300)
+        b1 = await pr.evaluate("({tab:TAB, vis:DCF, sel:document.querySelector('#dcF').value})")
+        await pr.go_back(); await pr.wait_for_selector('#fnSite', timeout=5000); await pr.wait_for_timeout(300)
+        b2 = await pr.evaluate("({tab:TAB, site:FN_F.site, days:DAYS})")
+        await pr.go_forward(); await pr.wait_for_selector('#dcF', timeout=5000)
+        f1 = await pr.evaluate("TAB")
+        # a link pasted in a new tab; then an address with what the page does not know, and one that is no tab
+        pl = await br.new_page(viewport={'width': 1100, 'height': 900}); pl.on('pageerror', lambda e: perr.append(str(e)))
+        await pl.goto(BASE + 'admin/?demo#discord?dager=90&vis=balanse'); await pl.wait_for_selector('#dcF', timeout=20000)
+        l1 = await pl.evaluate("({tab:TAB, days:DAYS, vis:DCF, n:history.length})")
+        await pl.evaluate("location.hash = '#trakt?dager=13&adresse=%3Cb%3E&sprak=en'"); await pl.wait_for_selector('#fnSite', timeout=5000); await pl.wait_for_timeout(300)
+        l2 = await pl.evaluate("({tab:TAB, days:DAYS, site:FN_F.site, lang:FN_F.lang, hash:location.hash})")
+        await pl.evaluate("location.hash = '#finnesikke'"); await pl.wait_for_timeout(300)
+        l3 = await pl.evaluate("TAB")
+        # back and forward between two periods before the first answer came: a slow 7-day answer must not overwrite the 90 days that
+        # the address and the picker show (Codex on #1012)
+        await pl.evaluate("LOAD_LAG = d => d === 7 ? 1500 : 0; location.hash = '#status?dager=7'"); await pl.wait_for_timeout(150)
+        await pl.evaluate("location.hash = '#status?dager=90'"); await pl.wait_for_timeout(2500)
+        race = await pl.evaluate("({days:DAYS, data:DATA && DATA.days, sel:(document.querySelector('#days') || {}).value})")
+        # the same for Tilbakemeldinger: a slow answer for «Båter og utstyr» after «Knapper og skjerm» is chosen must not fill the list
+        # (the batches act on it)
+        await pl.evaluate("FB_LAG = a => a.topic_f === 'boat' ? 1500 : 0; location.hash = '#tilbake?status=alle&emne=boat'"); await pl.wait_for_timeout(300)
+        await pl.evaluate("location.hash = '#tilbake?status=alle&emne=ui'"); await pl.wait_for_timeout(2500)
+        race2 = await pl.evaluate("({topic:FBF.topic, rows:FB && FB.rows ? FB.rows.length : -1, other:FB && FB.rows ? FB.rows.filter(r => r.topic !== 'ui').length : -1, boat:fbDemo().rows.filter(r => r.topic === 'boat').length})")
+        await pl.close(); await pr.close()
+        check(h0 == '#status' and h1 == '#trakt?dager=7&adresse=no' and r1 == {'tab': 'trakt', 'days': 7, 'site': 'no', 'sel': 'no', 'dsel': '7'}
+              and h2 == '#discord?dager=7&vis=%C3%B8nske' and h3 == '#tilbake?dager=7&status=alle' and r3 == {'tab': 'tilbake', 'days': 7, 'status': '', 'sel': '', 'q': ''}
+              and b1 == {'tab': 'discord', 'vis': 'ønske', 'sel': 'ønske'} and b2 == {'tab': 'trakt', 'site': 'no', 'days': 7} and f1 == 'discord'
+              and l1['tab'] == 'discord' and l1['days'] == 90 and l1['vis'] == 'balanse'
+              and l2 == {'tab': 'trakt', 'days': 30, 'site': '', 'lang': 'en', 'hash': '#trakt?sprak=en'} and l3 == 'trakt' and race == {'days': 90, 'data': 90, 'sel': '90'} and race2['topic'] == 'ui' and race2['rows'] > 0 and race2['other'] == 0 and race2['boat'] > 0 and not perr,
+              'Adressen: fanen og valgene står i adressen og står seg etter en ny lasting (Trakt, Tilbakemeldinger, Discord, perioden); tilbake og fram går mellom fanene; en lenke åpner samme visning; ukjente verdier blir standard; søket kommer ikke i adressen; et tregt svar for en periode som ikke lenger er valgt, forkastes',
+              {'h': [h0, h1, h2, h3], 'r1': r1, 'r3': r3, 'b': [b1, b2, f1], 'l': [l1, l2, l3], 'race': race, 'race2': race2, 'err': perr[:2]})
+        # issue #1006 (24.12.2026): «Spillere i alt» (every guest id and account) is not people. With admin_players (the migration
+        # 20261224140000_spillere.sql) Nøkkeltall shows «Spillere» (an account, or «Ta over» pressed: not a bot) and «Åpnet siden», with
+        # the table «Hvem er spillere», and the accounts on Nøkkeltall, Mediekort and Status come from it; without the migration the
+        # accounts come from admin_trend as before (#1013) and Nøkkeltall asks for the migration; the refresh every minute fetches
+        # again, also after a failed answer (Codex on #1013); all also when opened straight from the address without Status first;
+        # the gap between new players and accounts is no longer called the guests; and the old label is gone
+        kt = {}
+        for t in ('oversikt', 'mediekort', 'status'):
+            pk = await br.new_page(viewport={'width': 1100, 'height': 900}); kerr = []; pk.on('pageerror', lambda e: kerr.append(str(e)))
+            await pk.goto(BASE + 'admin/?demo#' + t); await pk.wait_for_selector('nav button', timeout=20000); await pk.wait_for_timeout(900)
+            kt[t] = await pk.evaluate("""(() => { const D = splDemo().all, m = document.querySelector('main').textContent;
+              return {spl:kontoer() === D.accounts && m.includes(nf(D.accounts, 0)), players:m.includes(nf(D.players, 0)), rows:m.includes(nf(D.rows, 0)),
+                spLabel:/Spillere|spillere \(konto eller «Ta over»\)/.test(m), card:/Hvem er spillere/.test(m), open:/Åpnet siden|åpnet siden \(med roboter\)/.test(m),
+                old:/Spillere i alt|spillere i alt|Gapet mellom dem er gjestene/.test(m)}; })()""")
+            # without the migration: the accounts from admin_trend, and Nøkkeltall says what is missing
+            await pk.evaluate("SPL = {err:'PGRST202', missing:true}; SPLD = DAYS; render()"); await pk.wait_for_timeout(900)
+            kt[t]['fb'] = await pk.evaluate("""(() => { const want = TR && TR.base ? (+TR.base.reg || 0) + TR.rows.reduce((a, r) => a + (+r.reg || 0), 0) : null, m = document.querySelector('main').textContent;
+              return {ok:want != null && kontoer() === want && m.includes(nf(want, 0)) && /Kontoer|kontoer/.test(m), note:/kjør migreringen/.test(m), noSp:!/Lagret et spill/.test(m)}; })()""")
+            if t != 'status':   # a failed answer from both, then the refresh: the accounts again, from admin_players
+                await pk.evaluate("window.__s = SPL; SPL = {err:'midlertidig'}; SPLD = DAYS; TR = {err:'midlertidig'}; TRD = DAYS; render()"); await pk.wait_for_timeout(200)
+                dash = await pk.evaluate("kontoer() === null")
+                await pk.evaluate("oppfrisk()"); await pk.wait_for_timeout(900)
+                kt[t]['again'] = dash and await pk.evaluate("kontoer() === splDemo().all.accounts && SPL !== window.__s && !SPL.err && document.querySelector('main').textContent.includes(nf(kontoer(), 0))")
+            kt[t]['err'] = kerr[:1]; await pk.close()
+        O, M, S = kt['oversikt'], kt['mediekort'], kt['status']
+        check(all(v['spl'] and v['fb']['ok'] and not v['old'] and not v['err'] and v.get('again', True) for v in kt.values())
+              and O['players'] and O['rows'] and O['spLabel'] and O['card'] and O['open'] and O['fb']['note'] and O['fb']['noSp']
+              and S['players'] and S['spLabel'] and S['open'],
+              'Spillerne: Nøkkeltall viser «Spillere» (konto eller «Ta over») og «Åpnet siden» med tabellen, Status viser spillerne, og kontoene kommer fra admin_players; uten migreringen fra admin_trend som før, og Nøkkeltall sier hva som mangler; oppfriskingen henter igjen etter en feil; «Spillere i alt» og «gapet er gjestene» er borte', kt)
+        # issue #1010 (25.12.2026): Penger has the revenue a day as bars, the running total, the paying players and kroner per paying
+        # player a day, each with the period before, from the same admin_trend rows as Status (trPer): the same sum on both tabs with
+        # «Bare hele dager» on and off, and no new request between the tabs; Status's new players, registrations and totals carry
+        # their own period before (dashed), and Spilletid per dag its grey line; a day without buyers is empty, not 0
+        pm = await br.new_page(viewport={'width': 1100, 'height': 900}); merr = []; pm.on('pageerror', lambda e: merr.append(str(e)))
+        await pm.goto(BASE + 'admin/?demo#status'); await pm.wait_for_selector('nav button', timeout=20000); await pm.wait_for_timeout(900)
+        big = """(t => { const h = [...document.querySelectorAll('.chh')].find(x => x.querySelector('h3').textContent === t); return h ? (h.querySelector('.big') || {}).textContent || '' : null; })"""
+        ms = {}
+        for hele in (True, False):
+            await pm.evaluate("HELE = %s; render()" % ('true' if hele else 'false')); await pm.wait_for_timeout(300)
+            stv = await pm.evaluate("""(() => { const c = [...document.querySelectorAll('.card')], f = t => c.find(x => (x.querySelector('h3') || {}).textContent === t);
+              return {tr:(window.__tr1 = window.__tr1 || TR) === TR, cum:(%s)('Inntekt, samlet gjennom perioden'), nr:f('Nye spillere og registreringer per dag').querySelectorAll('path.gs').length,
+                tot:f('Spillere og kontoer totalt').querySelectorAll('path.gs').length}; })()""" % big)
+            await pm.click('nav button[data-t="penger"]'); await pm.wait_for_timeout(400)
+            pgv = await pm.evaluate("""(() => { const T = trPer(), m = document.querySelector('main'), rs = sum(T.rows, 'rev');
+              return {tr:window.__tr1 === TR, cum:(%s)('Inntekt, samlet gjennom perioden'), day:((%s)('Inntekt per dag') || '').startsWith(cmp(rs) + ' kr'),
+                titles:['Inntekt per dag', 'Inntekt, samlet gjennom perioden', 'Betalende per dag', 'Inntekt per betalende per dag'].every(t => m.textContent.includes(t)),
+                bars:m.querySelectorAll('.charts rect.br').length > 0, ghosts:m.querySelectorAll('.charts path.gh').length === 4,
+                empty:T.rows.some(r => !(+r.payers > 0)) && trPerDay(T.col('rev'), T.col('payers')).every((v, i) => (+T.rows[i].payers > 0) === (v != null)),
+                rows:T.rows.length === T.n && T.prev.length === T.n}; })()""" % (big, big))
+            box = await (await pm.query_selector('.charts .ch svg')).bounding_box(); await pm.mouse.move(box['x'] + box['width'] * 0.5, box['y'] + box['height'] * 0.5); await pm.wait_for_timeout(150)
+            pgv['tip'] = await pm.evaluate("/Perioden før/.test(document.querySelector('.charts .ch .tip').textContent)")
+            await pm.click('nav button[data-t="tid"]'); await pm.wait_for_timeout(300)
+            # the averages under it from the same days as the line (Codex on #1037: they came from the dashboard's days, one day short)
+            pgv['tid'] = await pm.evaluate("""(() => { const c = [...document.querySelectorAll('.card')].find(x => (x.querySelector('h3') || {}).textContent === 'Spilletid per dag'), T = trPer();
+              const want = 'Snitt ' + nf(sum(T.rows, 'sessions') / T.n, 0) + ' økter og ' + nf(sum(T.rows, 'active') / T.n, 0) + ' spillere per dag';
+              return !!c && c.querySelectorAll('path.gh').length === 1 && window.__tr1 === TR && c.textContent.includes(want); })()""")
+            await pm.click('nav button[data-t="status"]'); await pm.wait_for_timeout(300)
+            ms[hele] = {'status': stv, 'penger': pgv}
+        await pm.close()
+        check(all(v['status']['tr'] and v['penger']['tr'] and v['status']['cum'] and v['status']['cum'] == v['penger']['cum'] and v['status']['nr'] == 2 and v['status']['tot'] == 2
+                  and all(v['penger'][k] for k in ('day', 'titles', 'bars', 'ghosts', 'empty', 'rows', 'tip', 'tid')) for v in ms.values()) and not merr,
+              'Penger: inntekt per dag (søyler), samlet, betalende og per betalende, hver med perioden før, med samme sum som Status med og uten «Bare hele dager» og uten ny forespørsel; Status har perioden før stiplet for nye, registreringer og totalene, og Spilletid per dag den grå linja; dager uten kjøp står tomme', dict(ms, err=merr[:1]))
+        # issue #1010 B (25.12.2026): «Hvem inntekten kommer fra» on Penger (admin_payer_spread): the payers, the mean against the median,
+        # the share from the largest, top 5 and top 10 %, the kroner steps and the largest payers, each against the period before; asked
+        # for with the same days and switch as the charts (at least a week, «Bare hele dager»), again when they change and with the
+        # refresh after an error; without the migration it says which to run
+        pw = await br.new_page(viewport={'width': 1100, 'height': 900}); werr = []; pw.on('pageerror', lambda e: werr.append(str(e)))
+        await pw.goto(BASE + 'admin/?demo#penger'); await pw.wait_for_selector('.charts', timeout=20000); await pw.wait_for_timeout(700)
+        card_js = """(() => { const c = [...document.querySelectorAll('.card')].find(x => (x.querySelector('h3') || {}).textContent === 'Hvem inntekten kommer fra'); return c ? c.textContent : ''; })()"""
+        wh = await pw.evaluate("""(() => { const c = %s, C = WH.cur, P = WH.prev;
+          return {key:WHK === '30|1' && WH.days === 30 && WH.whole === true, kpis:['Betalende', 'Snitt per betalende', 'Fra den største', 'Fra topp 5', 'Fra topp 10 %%'].every(t => c.includes(t)),
+            share:c.includes(pct(C.top1 / C.revenue)) && c.includes('før: ' + pct(P.top1 / P.revenue)) && c.includes('median ' + nf(C.median, 0) + ' kr'),
+            steps:WH_STEP.every(t => c.includes(t)), top:c.includes('De største betalende') && c.includes('slettet') && c.includes(WH.top[0].player)}; })()""" % card_js)
+        await pw.click('#hele'); await pw.wait_for_timeout(400)
+        wh['hele'] = await pw.evaluate("WHK === '30|0' && WH.whole === false")
+        await pw.select_option('#days', '1'); await pw.wait_for_selector('nav button'); await pw.wait_for_timeout(500)
+        wh['week'] = await pw.evaluate("WHK === '7|0' && WH.days === 7 && %s.includes('De siste 7 dager')" % card_js)
+        await pw.evaluate("WH = {err:'PGRST202', missing:true}; WHK = whKey(); render()"); await pw.wait_for_timeout(200)
+        wh['missing'] = await pw.evaluate("%s.includes('20261225120000_hvaler.sql')" % card_js)
+        await pw.evaluate("window.__wh = WH = {err:'midlertidig'}; WHK = whKey(); render()"); await pw.wait_for_timeout(200)
+        await pw.evaluate("oppfrisk()"); await pw.wait_for_timeout(900)
+        wh['again'] = await pw.evaluate("WH !== window.__wh && !WH.err && %s.includes('Fra topp 5')" % card_js)
+        await pw.close()
+        check(all(wh.values()) and not werr,
+              'Hvalene: Penger viser betalende, snitt mot median, andelen fra den største, topp 5 og topp 10 %, kronetrinnene og de største betalende mot perioden før; samme dager og «Bare hele dager» som grafene, hentet igjen når de endres og ved oppfriskingen etter en feil; uten migreringen står det hvilken som mangler', dict(wh, err=werr[:1]))
         print('errors:', errs[:3]); await br.close()
 
 

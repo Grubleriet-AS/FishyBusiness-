@@ -4,7 +4,7 @@
 
 ## Kast loss på smal skjerm (steg 293, 22.12.2026)
 
-På skjermbredder til og med 700 piksler åpner `renderRouteTools` rutepanelet når veiledningen skal vise «Kast loss» på tur ut eller hjem. Panelet kan lukkes igjen. Forhåndsvisning av setting bruker samme retning som settingen. Se [redskap](redskap.md) om fjordgrensa.
+På skjermbredder til og med 700 piksler åpner `renderRouteTools` rutepanelet når veiledningen skal vise «Kast loss» på tur ut eller hjem. Panelet kan lukkes igjen. I 3D finnes ikke panelet (`setBodyView` lukker det), så det åpnes når spilleren går til kartet etterpå (25.12.2026). Forhåndsvisning av setting bruker samme retning som settingen. Se [redskap](redskap.md) om fjordgrensa.
 
 ## 4.10 Sjøkartet i 2D (kystplanen, fase K7, 02.10.2026)
 

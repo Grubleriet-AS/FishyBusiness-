@@ -149,7 +149,7 @@ export default function (t){
   // 2026 are J-66-2026 (§ 6 and § 13, read at fiskeridir.no 22.12.2026), and J-30-2026 was the quota regulation, which expired 4 March; its
   // rules stand in J-209-2026. Seen red before the change: six pages and the two reasons 'open' and 'mb.open' named J-30-2026.
   // VENTER: a page another session owns now (neste-baat: PR #932, steg 272); that session corrects its two lines and empties the list
-  { const VENTER = ['neste-baat'];
+  { const VENTER = [];
     const kilder = sider.filter(s => !VENTER.includes(s.id)).flatMap(s => [0, 1].flatMap(l => tekster(s, l).map(x => [s.id, x]))).concat(Object.entries(K.RM_WHY).filter(([, w]) => w.law).map(([k, w]) => ['RM_WHY ' + k, w.law]));
     const uniq = a => [...new Set(a)], DELT = /(?:deltakerforskriften|participation regulations)[^()]*\((J-\d+-\d{4})/i;
     t.eq(uniq(kilder.filter(([, x]) => /J-30-2026/.test(x)).map(([k]) => k)), [], 'ingen kilde viser til den utgåtte kvoteforskriften J-30-2026');
