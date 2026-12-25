@@ -6001,7 +6001,7 @@ the people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turns, w
   - 355 `personMesh(kind, look, key)`
   - 368 `people()`
 
-## `src/js/view3d/20-trawl-seine.js` (610 linjer)
+## `src/js/view3d/20-trawl-seine.js` (614 linjer)
 
 ---------- the trawl (tools/boats/tral60.py; Jonas 06.10.2026: «en tråler har slike tråldører på hekken som senkes i havet ved
 
@@ -6029,20 +6029,20 @@ the people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turns, w
   - 346 `npcGear(n)`
   - 358 `npcGearT(n)`
   - 380 `npcKB(t, lod, liv)`
-  - 384 `nkbCap()`
-  - 392 `npcMesh(n, lod)`
-  - 407 `npcWarm(eye)`
-  - 424 `seineAnch(G)`
-  - 434 `npcClock(Hf)`
-  - 442 `npcHead(n, t)`
-  - 457 `npcFollow(n, t)`
-  - 476 `npcRev(n)`
-  - 485 `npcPhase(id)`
-  - 490 `kvDraw(n, eye, t)`
-  - 498 `kvRibDraw(n, R, G, M, eye, t)`
-  - 524 `npcFrame(H)`
-  - 525 `drawNPC(eye, t, H, VP)`
-  - 586 `npcCrewDraw(n, K, eye, t)`
+  - 388 `nkbCap()`
+  - 396 `npcMesh(n, lod)`
+  - 411 `npcWarm(eye)`
+  - 428 `seineAnch(G)`
+  - 438 `npcClock(Hf)`
+  - 446 `npcHead(n, t)`
+  - 461 `npcFollow(n, t)`
+  - 480 `npcRev(n)`
+  - 489 `npcPhase(id)`
+  - 494 `kvDraw(n, eye, t)`
+  - 502 `kvRibDraw(n, R, G, M, eye, t)`
+  - 528 `npcFrame(H)`
+  - 529 `drawNPC(eye, t, H, VP)`
+  - 590 `npcCrewDraw(n, K, eye, t)`
 
 ## `src/js/view3d/21-rescue-anchor.js` (255 linjer)
 
