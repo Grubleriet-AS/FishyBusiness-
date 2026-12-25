@@ -9318,3 +9318,6 @@
 2026-12-25 17:14	claude/riktig-konto-1607-179821863414761	a03022bc8	hengtest	OK	101	lite	samtidig	
 2026-12-25 17:14	claude/riktig-konto-1607-179821863414761	a03022bc8	bootgtest	OK	101	lite	samtidig	
 2026-12-25 17:14	claude/riktig-konto-1607-179821863414761	a03022bc8	spillnavn	OK	12	lite	samtidig	
+2026-12-25 19:13	claude/riktig-konto-1607-179821863414761	9e74355d3	innloggtest	OK	128	lite	samtidig	
+2026-12-25 19:13	claude/riktig-konto-1607-179821863414761	9e74355d3	cloudtest	OK	41	lite	samtidig	
+2026-12-25 19:13	claude/riktig-konto-1607-179821863414761	9e74355d3	guesttest	OK	126	lite	samtidig	
