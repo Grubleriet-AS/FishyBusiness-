@@ -105,6 +105,12 @@ function harness(name, K){
   };
 }
 
+// the page's number formats (ui/02-format-state.js fmt, kr and hm), which the core calls and Node has not loaded: every file starts with
+// them, in the plain form the test files give them themselves (25.12.2026). Before, a file that needed one only now and then had it from
+// a file before it in the same process: mannskapsordre alone was red in 2 of 32, when a mistake on deck was drawn and written in the log
+const p2 = n => String(n).padStart(2, '0');
+const uiFormats = K => ({fmt:(n, d = 0) => (+n || 0).toFixed(d).replace('.', ','), kr:n => Math.round(n) + ' kr', hm:H => { const d = K.gDate(H); return p2(d.getUTCHours()) + ':' + p2(d.getUTCMinutes()); }});
+
 // one test file, in this process: the lines it printed, its failures and its checks. A caught exception logged by the core
 // (console.error) must still fail its file; tests/run.py extracts FEIL lines from stdout, and the full stack stays in the log too.
 async function runFile(f){
@@ -119,6 +125,7 @@ async function runFile(f){
     const mod = await import(pathToFileURL(join(DIR, f)).href);
     const {K} = fresh(mod.stubs, mod.scripts, mod.data), t = harness(name, K);
     t.fresh = stubs => fresh(stubs, mod.scripts, mod.data).K;
+    for (const [k, f] of Object.entries(uiFormats(K))) if (!(k in globalThis)) globalThis[k] = f;
     try { await mod.default(t); }
     catch (e){ t.out.push('FEIL ' + name + ': ' + (e && e.stack || e)); fails++; }
     if (!t.out.some(line => /^(OK|FEIL) /.test(line))) t.ok(false, 'ingen sjekker utført');
