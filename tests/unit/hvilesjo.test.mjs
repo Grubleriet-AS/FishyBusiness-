@@ -7,7 +7,9 @@ export default function (t){
   K.ensureFleet();   // (one vessel, the one you follow: fallAsleep works through the fleet)
   K.set('hsWork', () => 0.3); K.set('hsAt', () => 0.3); const ORIG = {meAboard:K.meAboard};
   const G = K.get('globalThis'); if (typeof G.fmt !== 'function') G.fmt = (x, n) => Number(x).toFixed(n).replace('.', ',');
-  let hn = 0; const hand = f => { const c = Object.assign(K.genCrew(), {bi:false, off:false, sleepW:false, fatigue:f, morale:62, traits:[], known:[true, true], st:'fiske', hab:{}, hiredT:0});   // (known: crewTick names a trait after twelve hours at sea) c.id = 'hv' + (++hn);
+  let hn = 0; const hand = f => { const c = Object.assign(K.genCrew(), {bi:false, off:false, sleepW:false, fatigue:f, morale:62, traits:[], known:[true, true], st:'fiske', hab:{}, hiredT:0}); c.id = 'hv' + (++hn);   // (known: crewTick names a trait after twelve hours at sea)
+    // (the fixed id was lost inside the comment above till 21.12.2026, so every run drew its own: the day's whim and the minute of the natural
+    // break go by the id, 13-work.js pWhim and pBreak, and in 3 runs of 100 the hand at 80 stood at his break in «jukser videre»)
     for (const k in c.attr) c.attr[k] = 3; for (const k in c.gear) c.gear[k] = 3; delete c.mate; delete c.sk; delete c.opp; return c; };
   // a boat at sea fishing at noon (no night), the hands with the given fatigue; me: true (you aboard and up), false (ashore), 'bunk'
   const sea = (type, F, me) => { S.lang = 'no'; S.tut = 0; S.me = S.cur; b.type = type; applyVessel(); hn = 0; S.crew = F.map(hand); W.CREW_SEED = 5;

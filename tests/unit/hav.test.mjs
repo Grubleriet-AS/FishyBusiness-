@@ -4,6 +4,8 @@
 export default function (t){
   const K = t.K; K.set('S', K.newState());
   const D = K.havData(); t.ok(D && D.meta && D.ships, 'havflaate.json leses');
+  // (steg 32a) the trawlers' beaked redfish: the notes behind the weights do not have it, the catch logbooks do (tral.json rs)
+  { const T = D.g.tral, sum = (m, f) => T.filter(f).reduce((a, e) => a + e[3][m], 0), del = m => sum(m, e => e[0] === 'h12') / sum(m, () => true); t.ok(del(5) > 0.55 && del(5) < 0.75 && del(10) < 0.25, `trålerne fisker på Nordkappbanken i juni, der snabelueren er: ${Math.round(del(5) * 100)} % av vekten, mot ${Math.round(del(10) * 100)} % i november`); }
   const M = D.meta;
   t.ok(D.ships.length === M.n && M.n >= 0.95 * M.active, `${M.n} av registerets ${M.active} aktive fartøy på 28 m og over har en hjemmehavn`);
   t.ok(D.ships.every(s => K.VESSELS[s.vtype] && s.L >= 28 && s.C > 0), 'hvert fartøy er sin egen modell (VESSELS), 28 m og over');

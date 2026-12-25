@@ -180,7 +180,7 @@ Båtene står i `VESSELS` (`core/02-species-gear.js`) i fartøyskjemaet v2 (17.1
 - **Motor og drivstoff:** `hp`, `engine`, `rpm`, `semi` (semidiesel), `diesel`, `vcruise`, `vmax`, `accel`, `fuelCap` og `lph` (liter i timen i marsjfart).
 - **Folk:** `crewMax` (folk utenom skipperen), `berths` (køyer), `cabins` (lugarer) og `crew` (nøkkelfolk og lag på havbåtene).
 - **Fasiliteter (`fac`) og arbeidsplasser (`stations`):** hus (`open`, `hardtop`, `hus`), ly, bysse (`none`, `plate`, `bysse`), WC, tørkerom og messe; `stations.table` er hvor mange som sløyer samtidig, `stations.hauler` haleplassene. `crane` er antall kraner.
-- **Redskap:** `rigs`, `jukseMax`, `gearMax {garn, stamp, teine}` og `std` (utstyr som følger med). Ingen båt har redskap modellert inn, bare plassene (Jonas 18.10.2026).
+- **Redskap:** `rigs`, `jukseMax`, `gearMax {garn, stamp, teine}` og `std` (utstyr som følger med). Ingen båt har redskap modellert inn, bare plassene (Jonas 18.10.2026). En haler, linesetter eller garnrenne passer bare en båt som har redskapet i `rigs` (i `EQUIP`: `fit.rig` for teinene, OB1; `fit.forRig` for line og garn, steg 285a 23.12.2026). Det som står om bord fra før med `forRig`, blir stående; `potsUnfit` tar bare av det som har `rig`. Unntaket er snurrevadbåtene: nettrommelen, tautromlene og galgen er en del av skipet og er modellert inn (Jonas 23.12.2026: «Ja, fast på båten»).
 - **Handel og drift:** `price`, `priceNew`, `isNew`, `year`, `cls` (`open`, `kyst`, `hav`), `lock` (havbåtene), `svcH`, `svcCost`, `svcJobH` og `desc`.
 
 `vesselDerive` regner ut resten, slik at ingen tall står to steder: `fuelK` (forbrukskurven) fra `lph`, `range` = `fuelCap` / `lph` × `vcruise`, `watch` (døgndrift 2+2: styrhus og minst to køyer), `openOk` (under 11 m og ikke havbåt) og `haulers` (halerne som passer etter `equipFits`). `vesseltest.py` er skjemavokteren: den nekter en båt uten feltene og passer på reglene (blant annet at ingen kode velger etter typenavn).
@@ -203,6 +203,8 @@ Tabellene under er hentet fra spillet 19.10.2026 (`VESSELS` etter `vesselDerive`
 | `sjarkny` | Ny hurtigsjark 10,99 m, 650 hk (2027) | 10,99 × 4,68 × 2,06 | 15 | glassfiber | lasterom 12 m³, 7 000 kg | 1 800 kg | 650 hk, 10/12 kn | 55 l/t, 364 nm | 1 + 3 / 4 / 2 | 10,5 mill. (ny, levert med en gang) | åpen og lukket gruppe |
 | `breisjark` | Sjark 36 fot med bakk og ly (2015) | 10,99 × 4,2 × 2 | 20 | glassfiber | lasterom 19 m³, 10 000 kg | 2 500 kg | 300 hk, 9,5/10,5 kn | 20 l/t, 1 615 nm | 1 + 4 / 4 / 2 | 9 mill. | åpen og lukket gruppe |
 | `kyst15` | Kystbåt 14,99 m med lugarer (2012) | 14,99 × 6,6 × 3 | 75 | glassfiber | lasterom 45 m³, 28 000 kg | 6 000 kg | 750 hk, 10/11,5 kn | 60 l/t, 1 500 nm | 1 + 5 / 6 / 3 | 18 mill. | bare lukket gruppe |
+| `snurrevad11` | Snurrevadbåt 10,99 m, 400 hk (2019), låst til steg 283 | 10,99 × 4,35 × 1,9 | 22 | glassfiber | lasterom 18 m³, 9 500 kg | 2 500 kg | 400 hk, 9/10 kn | 28 l/t, 800 nm | 1 + 3 / 4 / 2 | 11 mill. (foreløpig, settes i steg 283) | åpen gruppe |
+| `snurrevad15` | Snurrevadbåt 14,99 m, 610 hk (2018), låst til steg 283 | 14,99 × 6,55 × 3 | 102 | stål | lasterom 45 m³, 28 000 kg | 6 000 kg | 610 hk, 9,5/10,5 kn | 50 l/t, 1 710 nm | 1 + 5 / 6 / 3 | 20 mill. (foreløpig, settes i steg 283) | bare lukket gruppe |
 | `kyst21` | Eldre kystbåt 21 m, garn og line (1978) | 21 × 7,2 × 3,4 | 190 | stål | lasterom 90 m³, 55 000 kg | 10 000 kg | 900 hk, 10/11 kn | 80 l/t, 3 125 nm | 1 + 6 / 8 / 4 | 9 mill. | bare lukket gruppe |
 | `snokrabbe` 🔒 | Snøkrabbefartøy 50 m med fryseri (2001) | 50 × 11 × 6 | 1 800 | stål | fryserom 900 m³, 500 000 kg | 40 000 kg | 3 600 hk, 11/13,5 kn | 400 l/t, 9 625 nm | 22 / 26 / 9 (`crewMax`, `berths` i koden 14.12.2026) | 60 mill. | havfiske, konsesjon |
 | `autoliner` 🔒 | Autoliner 45 m med frysing (1999) | 45,4 × 10,45 × 3,8 | 1 050 | stål | fryserom 700 m³, 400 000 kg | 30 000 kg | 3 000 hk, 11/13 kn | 350 l/t, 9 429 nm | 14 / 16 / 8 | 70 mill. (ny 300 mill.) | havfiske, konsesjon |
@@ -223,9 +225,11 @@ Tabellene under er hentet fra spillet 19.10.2026 (`VESSELS` etter `vesselDerive`
 | `sjarkny` | styrhus | – | bysse | ja | ja | – | 2 / 1 | ja | – | – / – | linehaler, garnhaler, teinehaler | 60 / 30 / 12 | 400 kg | 4 |
 | `breisjark` | styrhus | ja | bysse | ja | ja | – | 2 / 1 | ja | – | – / – | linehaler, garnhaler, teinehaler | 100 / 33 / 6 | 450 kg | 1 (steg 125d, Jonas 15.11.2026: «Én juksaplass»; før 2, OB11 valg 32) |
 | `kyst15` | styrhus | ja | bysse | ja | ja | ja | 3 / 2 | ja | 1 | – / – | linehaler, garnhaler, teinehaler | 160 / 33 / 30 | 800 kg | 4 (OB12, valg 31 A: to juksaplasser i haleporten og to i luka akter for den; resten av sida er shelterdekkets vegg) |
+| `snurrevad11` | styrhus | – | bysse | ja | – | – | 2 / 1 | – | 0,5 | – / – | ingen: bygd for snurrevad (`seine:true`), nettrommel og tautromler er faste | – / – / – | 450 kg | 2 |
+| `snurrevad15` | styrhus | ja | bysse | ja | ja | ja | 3 / 1 | ja | 1 | – / – | ingen: bygd for snurrevad (`seine:true`), nettrommel og tautromler er faste | – / – / – | 800 kg | 4 |
 | `kyst21` | styrhus | – | bysse | ja | ja | ja | 3 / 2 | ja | 2 | – / – | linehaler, garnhaler, teinehaler | 240 / 33 / 30 | 1200 kg | 8 |
-| `snokrabbe` | styrhus | ja | bysse | ja | ja | ja | 4 / 2 | ja | 5 | – / – | linehaler, garnhaler, teinehaler | 0 / 0 / 7000 | 2000 kg | 0 |
-| `autoliner` | styrhus | ja | bysse | ja | ja | ja | 4 / 1 | ja | 3 | – / 2 500 | linehaler, garnhaler, teinehaler | 0 / 0 / 4 | 2000 kg | 0 |
+| `snokrabbe` | styrhus | ja | bysse | ja | ja | ja | 4 / 2 | ja | 5 | – / – | teinehaler | 0 / 0 / 7000 | 2000 kg | 0 |
+| `autoliner` | styrhus | ja | bysse | ja | ja | ja | 4 / 1 | ja | 3 | – / 2 500 | linehaler | 0 / 0 / 4 | 2000 kg | 0 |
 | `bunntral` | styrhus | ja | bysse | ja | ja | ja | 6 / 2 | ja | 5 | – / 4 000 | linehaler, garnhaler, teinehaler | 0 / 0 / 4 | 3000 kg | 0 |
 | `pelagisk` | styrhus | ja | bysse | ja | ja | ja | 2 / 2 | ja | 5 | – / – | linehaler, garnhaler, teinehaler | 0 / 0 / 4 | 3000 kg | 0 |
 
@@ -281,7 +285,7 @@ Mister du juksa, fisker bare juksamaskinene til du kjøper ny i utstyrsbutikken.
 En utgave som ikke kjenner båttypen i lagringen, åpner ikke spillet: `applyVessel` finner ingen rad i `VESSELS`, og spilleren får «Spillet startet ikke». Det skjer når nødbremsen ruller tilbake til utgaven før, og kortet der tilbyr «Hent forrige lagring», så spilleren kan miste fremdrift. Funnet av Codex i PR #932. Derfor:
 
 1. **Første slipp:** raden i `VESSELS` med `lock:true`, modellen, `STAB_AT` og migreringen for serverens tabeller. Verftet viser båten merket «kommer», og hun kan ses i 3D, men ingen får kjøpt henne (`14-act.js` `buy`, `mbSellable`), og håndbokas tabeller hopper over henne.
-2. **Neste slipp**, når det første har ligget ute i minst ett døgn: `lock` bort, patchnotatet om salget og teksten i håndboka. Rulles det tilbake, kjenner utgaven før båten.
+2. **Neste slipp**, når det første har ligget ute i minst ett døgn: `lock` bort, patchnotatet om salget og teksten i håndboka. Rulles det tilbake, kjenner utgaven før båten. PR-en med salget står som utkast til da: flettes den før, tar neste slipp med begge delene. Endres også `KOMMER` i `tests/vesseltest.py`. (Prøvd for de tre fra steg 272 den 23.12.2026: lagringen med en kjøpt båt åpnes i del 1, og gir «Spillet startet ikke» i utgaven før del 1.)
 
 **Modellen hentes når noen ber om den** når den lokale flåten ikke bruker båten (`npc:false` i `SPEC3D`; `askOnly` i `ui/11-boot.js`): egen båt, en annen spillers innen 5 km (`glbAsk` fra `glbWaitsOf`), eller «Se båten i 3D». Før ville de tre modellene fra steg 272 ligget som 15,6 MB i minnet på alle enheter. Dekkes av `tests/artsbater.py`.
 

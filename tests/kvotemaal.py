@@ -29,6 +29,14 @@ QUAY = """(() => { const tap = q => { const e = document.querySelector(q); if (e
   sell(); R.ls = S.lastSale && S.lastSale.qcod; R.lim = Math.round(lim); return R; })()"""
 SLIP = """(() => { const h = typeof slipHtml === 'function' ? slipHtml() : null; const all = document.body.innerHTML; const d = document.createElement('div'); d.innerHTML = all; const e = d.querySelector('.slipq'); return {row:e ? e.textContent : null, bar:!!(e && e.querySelector('.qm'))}; })()"""
 HOME = """(() => { S.boat.status = 'idle'; S.boat.port = null; const lim = codLimitNow(S.t / 60), q = freshQuota(); q.torsk = lim * 0.3; S.hold = []; PHONE.open('home'); const c = [...document.querySelectorAll('#phone .ph-now')].find(e => /Torsk i år/.test(e.textContent)); const t = c ? c.textContent : null; PHONE.show(false); return t; })()"""
+# (steg 298) 2027 as adopted: the landing on a vessel quota, on the 10 % over it, on a cooperation partner's, and the open group's cap on saithe
+Y27 = """(() => { TAB.held = true; S.t = hOfDoy(2027, 100) * 60; const b = S.boat, P = PORTS.find(q => q.mottak && q.pier !== false && portWhy(q, 'kyst15') == null); S.crew = []; S.ops = S.ops || {};
+  const land = (type, lic, q0, hold, byc) => { b.type = type; applyVessel(); b.status = 'port'; b.port = P.id; b.pos = {...P.p}; b.byc = byc || {}; S.tripOwner = true; S.lic = lic; const q = freshQuota(); Object.assign(q, {conf:0}, q0); const n = S.msgs.length;
+    S.hold = hold.map(([sp, kg]) => ({sp, kg, fresh:90, bled:true, iced:true, cls:SPECIES[sp].ref, hook:true})); sell(); const r = {torsk:Math.round(q.torsk), sei:Math.round(q.sei), hyse:Math.round(q.hyse), coopT:q.coopT == null ? null : Math.round(q.coopT), sed:(S.lastSale.qcod || []).slice(0, 2), conf:Math.round(q.conf || 0), msg:S.msgs.slice(n).filter(m => /trekkes fra kvoten i 2028/.test(m.no)).map(m => m.no), tatt:S.msgs.slice(n).filter(m => /inndratt/.test(m.no)).map(m => [m.no, m.en])};
+    PHONE.open('kvote'); PHONE.dact('kvote', 'sub', {s:'mine'}); document.querySelectorAll('#phone details').forEach(d => d.open = true); r.kort = document.getElementById('phone').innerText.replace(/\\s+/g, ' '); PHONE.show(false); return r; };
+  const h14 = () => ({id:'h14', hl:HJ.h14.hl, since:2024, st:[]}), h9 = () => ({id:'h9', hl:HJ.h9.hl, since:2024, st:[], coop:{y:2027, id:'h8', name:'Test', crew:-1}});
+  return {over:land('kyst15', h14(), {torsk:36000}, [['torsk', 3000]]), over2:land('kyst15', h14(), {torsk:38000, coopT:0}, [['torsk', 1000]]), tak:land('kyst15', h14(), {torsk:40500, coopT:0}, [['torsk', 1000]]),
+    coop:land('trebat', h9(), {torsk:16500}, [['torsk', 1000]]), sei:land('trebat', null, {sei:29000}, [['sei', 5000], ['lange', 1000]]), begge:land('trebat', null, {sei:29000, torsk:90000}, [['sei', 5000], ['torsk', 800]]), sor:land('trebat', null, {sei:29000}, [['sei', 5000], ['lange', 1000]], {nsjo:{kg:6000, cod:0}})}; })()"""
 TUT = """(() => { S.tut = {v:2, i:5}; const lim = codLimitNow(S.t / 60); quotaState().torsk = lim; S.hold = [{sp:'torsk', kg:500, fresh:90, bled:true, iced:true, cls:1, hook:true}]; const n0 = S.log.length; S.boat.status = 'fishing'; const R = {tut:typeof tutOn === 'function' && tutOn()}; S.tut = 0; return R; })()"""
 
 
@@ -81,6 +89,18 @@ async def main():
                 check(q['ls'] and abs(q['ls'][1] - q['lim']) <= 1 and q['ls'][0] >= q['lim'] - 1, 'the landing note keeps what is landed on the cod quota and the limit', q)
                 hm = await pg.evaluate(HOME)
                 check(hm is not None and ' av ' in hm, 'the home screen has the card «Torsk i år»', hm)
+                r = await pg.evaluate(Y27); v = {k: {q: x[q] for q in x if q != 'kort'} for k, x in r.items()}; o = r['over']
+                check(o['torsk'] == 39000 and o['conf'] == 0 and len(o['msg']) == 1 and '1,8 tonn' in o['msg'][0], '2027: 3 t with 1.2 t left of the vessel quota: all on the quota, and the Directorate says 1.8 t is taken off 2028', v['over'])
+                check('Fisket over, trekkes neste år 1,80 / 3,72 t' in o['kort'] and 'fartøykvote' in o['kort'].lower() and '37,20 t' in o['kort'], '2027: Kvote has the vessel quota and what is fished over', o['kort'][:300])
+                check(o['sed'] == [39000, 37197], '2027: the landing note measures against the vessel quota, as Kvote does, not with the 10 % on top', o['sed'])
+                check(r['over2']['torsk'] == 39000 and not r['over2']['msg'], '2027: said once, not at the next landing', v['over2'])
+                check(r['tak']['torsk'] == 40917 and r['tak']['conf'] == 583, '2027: over the 10 % too: the rest is confiscated', v['tak'])
+                check(r['coop']['torsk'] == 17500 and r['coop']['coopT'] == 584 and not r['coop']['msg'], '2027: a cooperation: her own quota first, then 584 kg on the partner\'s, nothing off next year', v['coop'])
+                check(r['sei']['sei'] == 30200 and r['sei']['conf'] == 3800 and 'taket i år 30 t' in r['sei']['kort'], '2027: the open group\'s 30 t of saithe: 20 % of the landing after the cap, the rest confiscated, and Kvote says the cap', v['sei'])
+                t1, t2 = r['sei']['tatt'], r['begge']['tatt']
+                check(len(t1) == 1 and '30 tonnene sei' in t1[0][0] and '3800 kg sei er inndratt' in t1[0][0] and '30 t of saithe' in t1[0][1] and 'torskekvote' not in t1[0][0] and not r['sor']['tatt'], '2027: the sales organisation says which saithe was confiscated and why, once', t1)
+                check(len(t2) == 1 and 'kg sei er inndratt' in t2[0][0] and 'torskekvote igjen for 800 kg torsk' in t2[0][0] and '800 kg of cod' in t2[0][1], '2027: and the cod over the quota in the same message', t2)
+                check(r['sor']['sei'] == 29000 and r['sor']['conf'] == 0, '2027: saithe from south of 62° N is on no cap', v['sor'])
             await pg.close()
         print('errors:', errs[:5]); await br.close()
 

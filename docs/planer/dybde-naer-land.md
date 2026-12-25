@@ -85,7 +85,7 @@ Kartets egne tall er altså best også der de er usikre. Forslaget om å bruke 5
 | pelagisk tråler | 56 | 50 | 49 | 18 |
 
 - Ved 318 steder er det for grunt for minst én båt ved fjære, ved 182 for alle. Ved middelvann er 96 stengt for alle.
-- **Mest av feilen er kaiplassen, ikke havna.** For skiffen er veien inn dyp nok ved 121 av de 192 stedene; det er bare plassen den ligger på som er tørr eller land i kartet. Spillets plasser ble satt etter spillets kystlinje.
+- **Ved litt over halvparten er bare kaiplassen feil, ikke havna.** Veien inn er dyp nok ved 121 av de 192 grunne stedene for skiffen, 132 av 223 for sjarken og 148 av 285 for kystbåten på 21 m, men 22 av 50 for den pelagiske tråleren. Der er plassen båten ligger på, for grunn, tørr eller land i kartet, for spillets plasser ble satt etter spillets kystlinje. Ved resten er også veien inn for grunn ved fjære.
 - **Den ekte kaia er ofte like ved.** Der det finnes en som er dyp nok, er den i midten 35 m unna, og en fjerdedel er nærmere enn 6 m.
 - Dette er større enn planen ventet, og det må løses i steg 289 før mudringen tas bort. Tas den bort uten at kaiene er flyttet, blir de fleste båtene stengt ute de fleste stedene.
 

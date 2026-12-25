@@ -334,6 +334,18 @@ const SPEC3D = {
       ['mast', {z:-2.1, h:3.0, radar:'open', radarL:2.4, on:'house'}], ['exhaust', {x:1.5, z:0.1, h:2.0, on:'block'}], ['raft', {x:-1.8, z:0.6, on:'block'}], ['raft', {x:1.8, z:2.0, on:'block'}],
       ['crane', {z:3.6, x:-1.7, h:1.4, reach:3.2, on:'block'}], ['rails', {s0:0.0, s1:0.12, h:0.6}], ['tubs', {z:6.0, n:2}], ['fenders', {at:[0.3, 0.55, 0.75]}]],
     work:{z:6.0}, crew:[[1.6, 5.8, -1.6], [-1.6, 6.4, 1.6], [0.6, 6.7, 3.14], [-0.6, 5.6, 0], [2.2, -3.4, -1.57]]},
+  // the small Danish seiner (steg 285b, 23.12.2026; tools/boats/snurrevad11.py is the detailed model)
+  snurrevad11:{npc:false, hull:{form:'round', F:1.2, fr:0.95, ar:0, rake:0.9, srake:0, tw:0.74, smax:0.44, entry:2.3, run:1.8, Tc:1.15, n:2.6, flare:0.09, flareFwd:0.1, trise:0.3, bulH:0.67, NS:44, bandY:0.72,
+      col:{hull:VC.white, lower:VC.blue, stripe:VC.blue, bottom:VC.afRed, boot:VC.white, deck:VC.deck, inner:VC.inner, rail:VC.white}, stripeW:0.1},
+    parts:[['house', {zf:-3.2, za:-0.65, w:2.6, h:2.0, rake:-0.25, sill:0.98, nwin:3, nside:2, col:VC.white, roof:VC.blue, frame:VC.black}], ['mast', {z:-1.1, h:3.0, radar:'open', radarL:1.2, on:'house'}],
+      ['exhaust', {x:-1.0, z:-1.2, h:3.6}], ['raft', {x:0, z:-2.0, on:'house'}], ['drum', {z:3.4, r:0.575}], ['gallows', {z:4.23, h:2.2, col:VC.white}], ['rails', {s0:0.62, s1:0.99, h:0.6}], ['fenders', {at:[0.3, 0.55, 0.75]}]],
+    work:{z:1.0}, crew:[[0.15, 2.05, 1.57], [0.9, 1.05, 1.57], [1.04, -0.02, 1.57], [-0.6, 4.26, 3.14]]},
+  // the Danish seiner (steg 285a, 23.12.2026; tools/boats/snurrevad15.py is the detailed model)
+  snurrevad15:{npc:false, hull:{form:'round', F:1.9, fr:2.05, ar:0, rake:1.4, srake:0, tw:0.74, smax:0.44, entry:2.3, run:1.8, Tc:2.35, n:2.6, flare:0.09, flareFwd:0.1, trise:0.3, bulH:1.05, NS:44, bandY:1.2,
+      col:{hull:VC.white, lower:VC.navy, stripe:VC.navy, bottom:VC.afRed, boot:VC.white, deck:VC.deckRed, inner:VC.inner, rail:VC.white}, stripeW:0.12},
+    parts:[['house', {zf:-4.5, za:-0.7, w:3.7, h:2.4, rake:-0.3, sill:1.1, nwin:4, nside:2, deckY:3.1, col:VC.white, roof:VC.white, frame:VC.black}], ['mast', {z:-2.0, h:3.0, radar:'dome', on:'house'}], ['mast', {z:-5.2, h:3.2, r:0.09, span:0.9}],
+      ['exhaust', {x:1.44, z:-0.6, h:5.2}], ['raft', {x:-0.9, z:-1.5, on:'house'}], ['drum', {z:5.95, r:0.9}], ['gallows', {z:6.95, h:3.8, col:VC.white}], ['rails', {s0:0.86, s1:0.99, h:0.6}], ['tubs', {z:3.4, n:2}], ['fenders', {at:[0.3, 0.55, 0.75]}]],
+    work:{z:3.2}, crew:[[1.36, 2.82, 1.57], [1.92, 1.31, 1.57], [-2.1, 5.52, 3.14], [-0.35, 4.1, 1.57]]},
   kyst21:{hull:{form:'round', F:1.25, fr:1.6, ar:0.55, rake:2.2, srake:1.6, tw:0, smax:0.45, entry:2.3, run:1.6, Tc:2.5, n:2.4, flare:0.1, bulH:0.95, NS:48,
       col:{hull:VC.teal, stripe:VC.white, bottom:VC.afRed, boot:VC.white, deck:VC.deckRed, inner:VC.inner, rail:VC.white}, stripeW:0.16},
     parts:[['block', {zf:2.0, za:7.0, w:5.6, h:2.0, nwin:0, nside:4, col:VC.white, roof:VC.deck}],
@@ -512,6 +524,9 @@ function glbModel(type, lod, liv, own){
     const T = G.parts.tiller, Pr = G.parts.prop && sk.prop ? G.parts.prop : null;
     o = {p:f32moved(o.p, [T.p, sk.tiller.post], Pr && [Pr.p, sk.prop]), n:f32cat(o.n, T.n, Pr && Pr.n), c:f32cat(o.c, T.c, Pr && Pr.c)};
   }
+  // the Danish seiner's net drum and her two rope drums, each about its own axle (they turn when she casts, steg 281): in place on the whole boat
+  const DR = G.ex.anchors && G.ex.anchors.ropes && [['drum', G.ex.anchors.drum], ['ropep', G.ex.anchors.ropes[0]], ['ropes', G.ex.anchors.ropes[1]]].filter(q => G.parts[q[0]]);
+  if (lod >= 1 && DR && DR.length){ const M = DR.map(q => G.parts[q[0]]); o = {p:f32moved(o.p, ...DR.map((q, i) => [M[i].p, q[1]])), n:f32cat(o.n, ...M.map(m => m.n)), c:f32cat(o.c, ...M.map(m => m.c))}; }
   // the lid inside an open boat's gunwales, as triangles (drawn into depth only, so the sea does not show inside)
   let cap = null; const L = G.parts.cap;
   if (L){ cap = []; for (let i = 0; i < L.p.length; i += 9) cap.push([[L.p[i], L.p[i + 1], L.p[i + 2]], [L.p[i + 3], L.p[i + 4], L.p[i + 5]], [L.p[i + 6], L.p[i + 7], L.p[i + 8]]]); }
@@ -1801,6 +1816,67 @@ function deckMap(type){
   // the nearest deck cell to a point (within r m), for the places the anchors name
   M.near = (x, z, r = 1.5) => { let best = -1, bd = r * r; for (let k = 0; k < N; k++){ if (H[k] !== H[k]) continue; const p = M.at(k), d = (p[0] - x) ** 2 + (p[2] - z) ** 2; if (d < bd){ bd = d; best = k; } } return best; };
   DECKMAP[type] = M; return M;
+}
+// Where the wrasse pots stand in stacks on her deck (leppefiskteiner, 23.12.2026; tools/gear/lepteine.py: 0.8 by 0.4 m, 0.28 high), as
+// [x, y, z, ry] each, the first ones used first: on the deck map, where a pot's whole foot stands on one floor (the deck, a hatch, the
+// thwarts and the forepeak of an open boat) with nothing in the way as high as h pots, clear of the hauler, the crew's places, the tubs
+// and the hatch, and with a way over the deck left between the people's places that had one. Aft of the hauler and along the sides
+// first. An open boat has its gear's own place (the hand anchors' stack) for the first. Worked out once per boat type
+const POTSPOTS = {}, POT_HX = 0.41, POT_HZ = 0.21, POT_PITCH = 0.292;
+function potSpots(type, h = 5, max = 12){
+  if (type in POTSPOTS) return POTSPOTS[type];
+  const M = deckMap(type), m = vesselModel(type), G = m && m.geo, V = VESSELS[type]; if (!M || !G || !V) return null;
+  const d = G.deck || {y:G.gw, z:2}, top = h * POT_PITCH, W = G.work || {}, A = G.skiff || {}, obs = [], men = [], at = [];
+  const put = (q, r, man) => { if (!q) return; obs.push([q[0], q[2], r]); if (man) men.push([q[0], q[2]]); };
+  if (G.hauler) put([G.hauler[0] - Math.sign(G.hauler[0]) * 0.45, 0, G.hauler[2]], 0.4, true);
+  if (!G.hand) for (const q of G.crewSpots || []) put(q, 0.26, true);
+  for (const k of ['gut', 'bleed', 'drop', 'mate']) put(W[k], 0.26, true); put(W.table, W.own ? 0.1 : 0.42);
+  for (const k of ['fisher', 'skipper', 'seat']) put(A[k], 0.24, k !== 'seat'); if (A.sit && A.skipper) put([A.skipper[0], 0, A.skipper[2] - 0.35], 0.14); if (!G.hand && G.skipperAt && Math.abs(G.skipperAt[1] - d.y) < 1) put(G.skipperAt, 0.3);
+  if (G.hatch) put(Array.isArray(G.hatch) ? G.hatch : G.hatch.at, 0.45);
+  // (the tubs as boxes: half their sides across and along, turned)
+  const box = ((G.kit || {}).tubs || []).map(q => [q[0], q[2], q[3] || 0, 0.52, 0.62]); if (W.tub) box.push([W.tub[0], W.tub[2], W.ry || 0, 0.5 * (W.s || 1), 0.6 * (W.s || 1)]);
+  const boxOff = (x, z, hx, hz) => box.every(([bx, bz, ry, qx, qz]) => { const c = Math.abs(Math.cos(ry)), s = Math.abs(Math.sin(ry)); return Math.abs(x - bx) >= hx + qx * c + qz * s || Math.abs(z - bz) >= hz + qx * s + qz * c; });
+  // the floors under the foot of a pot at x, z (turned: its length fore and aft). An open boat's boards, thwarts and boxes are taken as
+  // they are, also where nobody can stand: a pot spans the gaps between the boards, but rests on both its ends
+  const low = (x, z) => { if (!G.hand) return M.floorAt(x, z); const k = M.cellOf(x, z), F = k >= 0 && M._floors[k]; if (F) for (const f of F) if (f[0] < d.y + 0.75) return Math.max(f[0], d.y - 0.5); return NaN; };
+  const U = [-0.93, -0.5, 0, 0.5, 0.93];
+  // the height a pot stands at there, or null where it does not: nothing in the way as high as the stack goes (not looked for when cheap),
+  // clear of the rest, and not up on an open boat's gunwale
+  const yMax = d.y + (G.hand ? 0.48 : 0.75), foot = (x, z, turned, cheap) => { const hx = turned ? POT_HZ : POT_HX, hz = turned ? POT_HX : POT_HZ, Y = []; let hi = -1e9;
+    for (const [ox, oz, r] of obs){ const dx = Math.max(0, Math.abs(ox - x) - hx), dz = Math.max(0, Math.abs(oz - z) - hz); if (dx * dx + dz * dz < r * r) return null; }
+    if (!boxOff(x, z, hx, hz)) return null;
+    for (const q of at){ const qx = q[3] ? POT_HZ : POT_HX, qz = q[3] ? POT_HX : POT_HZ; if (Math.abs(q[0] - x) < hx + qx - 1e-6 && Math.abs(q[2] - z) < hz + qz - 1e-6) return null; }
+    for (const ux of U) for (const uz of U){ const f = low(x + ux * hx, z + uz * hz); if (!(f === f)) return null; Y.push([f, turned ? uz : ux]); if (f > hi) hi = f; }
+    if (hi > yMax || hi < d.y - 0.3) return null; const on = Y.filter(q => q[0] > hi - 0.09);
+    if (G.hand ? on.length < 12 || !on.some(q => q[1] < -0.4) || !on.some(q => q[1] > 0.4) : on.length < Y.length) return null;
+    if (cheap) return hi;
+    for (const ux of U) for (const uz of U) if (M.hit([x + ux * hx, hi + top, z + uz * hz], [x + ux * hx * 0.98, hi + 0.07, z + uz * hz * 0.98]) >= 0) return null;
+    for (const y of [0.12, 0.45, top - 0.1]) for (const u of U) if (M.hit([x - hx, hi + y, z + u * hz], [x + hx, hi + y, z + u * hz]) >= 0 || M.hit([x + u * hx, hi + y, z - hz], [x + u * hx, hi + y, z + hz]) >= 0) return null;
+    return hi; };
+  // the people's places joined by a way over the deck still, with the stacks standing: a flood from one of them
+  const need = men.map(q => M.near(q[0], q[1], 0.6)).filter(k => k >= 0), flood = from => { const shut = new Uint8Array(M.nx * M.nz), seen = new Uint8Array(M.nx * M.nz), Q = [from];
+    for (const q of at){ const hx = q[3] ? POT_HZ : POT_HX, hz = q[3] ? POT_HX : POT_HZ; for (let k = 0; k < shut.length; k++){ if (!M.ok(k)) continue; const p = M.at(k); if (Math.abs(p[0] - q[0]) < hx + 0.04 && Math.abs(p[2] - q[2]) < hz + 0.04) shut[k] = 1; } }
+    seen[from] = 1; while (Q.length){ const k = Q.pop(), i = k % M.nx; for (const n of [i > 0 ? k - 1 : -1, i < M.nx - 1 ? k + 1 : -1, k - M.nx, k + M.nx]) if (n >= 0 && n < seen.length && !seen[n] && !shut[n] && M.ok(n) && Math.abs(M.h[n] - M.h[k]) < 0.45){ seen[n] = 1; Q.push(n); } }
+    return seen; };
+  const all0 = !G.hand && need.length ? flood(need[0]) : null, held = need.filter(k => all0 && all0[k]);
+  const hz0 = G.hand && A.stack ? A.stack[2] : G.hauler ? G.hauler[2] + 1.6 : d.z, st = V.len < 9 ? 0.05 : 0.1, C = [], x1 = M.x0 + M.nx * M.c, z1 = M.z0 + M.nz * M.c; let best = [];
+  for (let j = 0; M.z0 + j * st <= z1; j++) for (let i = 0; M.x0 + i * st <= x1; i++){ const x = +(M.x0 + i * st).toFixed(3), z = +(M.z0 + j * st).toFixed(3); for (const turned of [true, false]) if (foot(x, z, turned, true) != null) C.push([x, z, turned]); }
+  // filled from the first place on, in three orders where the deck is small (turned first, athwart first, and by the fore side), the fullest kept
+  for (const cost of [q => (q[2] ? 0 : 0.2), q => (q[2] ? 0.3 : 0), q => (q[2] ? 0 : 0.2) + 0.8 * q[1]]){
+    const val = q => Math.abs(q[1] - hz0) * 0.5 - Math.abs(q[0]) * 1.2 + cost(q); at.length = 0;
+    for (const [x, z, turned] of C.map(q => [val(q), q]).sort((a, b) => a[0] - b[0]).map(q => q[1])){ if (at.length >= max) break; const y = foot(x, z, turned); if (y == null) continue; at.push([x, y, z, turned ? Math.PI / 2 : 0]);
+      if (held.length){ const F = flood(held[0]); if (held.some(k => !F[k])) at.pop(); } }
+    if (at.length > best.length) best = at.slice(); if (best.length >= max) break; }
+  return POTSPOTS[type] = best;
+}
+// Where a pot is set down on the rail as it is worked (its middle, its length along the rail, a little inboard of it): by the hand's right
+// side on an open boat, aft of the hauler on the others, and clear of the stacks (potSpots: the place nearest that with no stack under it)
+function potRail(type, at){
+  const m = vesselModel(type), G = m && m.geo; if (!G) return null; const A = G.skiff && G.hand ? G.skiff : null, HP = G.hauler || [G.beam / 2, 0, (G.deck || {z:1}).z - 1.3], z0 = A && A.fisher ? A.fisher[2] + 0.5 : HP[2] + 0.85;
+  const sg = HP[0] < 0 ? -1 : 1, x = (A && A.rail ? A.rail[0] : G.beam / 2 * sg) - sg * 0.16, y = (A && A.rail ? A.rail[1] : G.gw != null ? G.gw : (G.deck || {y:0}).y + 0.9) + 0.02;
+  const free = z => (at || []).every(q => Math.abs(q[0] - x) >= 0.2 + (q[3] ? POT_HZ : POT_HX) || Math.abs(q[2] - z) >= 0.4 + (q[3] ? POT_HX : POT_HZ));
+  for (let k = 0; k <= 30; k++) for (const s of k ? [-1, 1] : [1]){ const z = z0 + s * k * 0.05; if (free(z) && (!A || z >= A.fisher[2])) return [x, y, z]; }
+  return [x, y, z0];
 }
 // a way over the deck from a to b (cells), as cells; eight neighbours, a diagonal only past two free sides, and the cells by a bar or
 // an edge cost a little more, so the way keeps off the walls and the rail. Then pulled straight where the deck between is free.
