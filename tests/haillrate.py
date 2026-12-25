@@ -1,8 +1,10 @@
 """The kg-an-hour line answers the haill (tilbakemelding #1606, 20.12.2026): the line over the catch cards (ui/05j-catchfeed.js) was the
 kilos an hour since the boat came to the place (S.fsess), so a haill switched on after hours on the same place moved it only a little,
 and a player saw no change in the figure after switching on 100 % or 200 %. Now the line starts over when a haill is switched on while
-fishing: it says what the place gives with the luck aboard. A haill switched on before the place keeps the session's own count."""
-from _env import boot, GAME3D_MIN
+fishing: it says what the place gives with the luck aboard. A haill switched on before the place keeps the session's own count.
+No 3D view is drawn (no3d): the figure is looked at, not the picture, and a test in none of tests/run.py's lists on the working branch
+is run with 3D by the gate, where one frame can hold the page for longer than the feed's own clock (400 ms) and the waits here."""
+from _env import boot, GAME
 import asyncio, json
 from playwright.async_api import async_playwright
 
@@ -38,7 +40,7 @@ async def main():
         b = await p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
         pg = await b.new_page(viewport={'width': 800, 'height': 1280}, has_touch=True)
         errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-        await boot(pg, GAME3D_MIN)
+        await boot(pg, GAME + ('' if 'no3d' in GAME else ',no3d'))
         await pg.wait_for_timeout(1500)
         r0 = await step(pg, START)
         check(r0 == 30, 'før haillen: 30 kg/t på plassen', {'r0': r0})
