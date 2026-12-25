@@ -25,8 +25,9 @@ SFORMS = ['thin', 'heavy', 'muscle', 'curvy', 'age']          # the forms that a
 # Jonas 13.11.2026: «Du trenger sikkert ikke tynn, tykk de forskjellige kroppsvariasjonene, det holder med mann og kvinne med gode
 # modeller». The forms are therefore not built or written (FORMS_ON); the code for them stays, should he want them later.
 FORMS_ON = 'former' in sys.argv
-HEAD_TRIS = 1500                                               # the head and the neck: what is drawn of the skin on a dressed figure
+HEAD_TRIS = 2400                                               # the head and the neck: what is drawn of the skin on a dressed figure
 EYES = {'m': ((0.0327, 0.0960, 1.6630), 0.0155), 'f': ((0.0323, 0.0711, 1.6539), 0.0164)}      # the eyeballs' middles and radius, measured on the base meshes' own eyes
+FINE = 0.0013                                                  # how far an edge of the clothes, the hair and the hats may lie from its curve before it is split (kropp_fin.py)
 BODY_TRIS = 5200                                               # the whole skin (under the clothes it is not drawn; the head and the neck are)
 
 
@@ -173,7 +174,7 @@ def cover_groups(B):
     hand = g([n for n, _ in K.BONES if n.startswith('hand') or n[:-3] in K.FINGERS]); arm = g([n for n, _ in K.BONES if n.startswith(('uarm', 'utw', 'farm', 'ftw'))])
     leg = g([n for n, _ in K.BONES if n.startswith(('thigh', 'ttw', 'shin'))]); foot = g([n for n, _ in K.BONES if n.startswith(('foot', 'toe'))])
     out = np.full(len(c), 3)
-    out[leg > 0.5] = 4; out[foot > 0.5] = 5; out[arm + hand > 0.5] = 2; out[hand > 0.5] = 1; out[((c[:, 2] > B.J['neck'][2] + 0.006) & (np.abs(c[:, 0]) < 0.072)) | (c[:, 2] > B.J['neck'][2] + 0.045)] = 0          # (the neck from just inside the collars' rims, and all above)
+    out[leg > 0.5] = 4; out[foot > 0.5] = 5; out[arm + hand > 0.5] = 2; out[hand > 0.5] = 1; out[((c[:, 2] > B.J['neck'][2] - 0.004) & (np.abs(c[:, 0]) < 0.092)) | (c[:, 2] > B.J['neck'][2] + 0.045)] = 0          # (the neck from just inside the collars' rims, and all above)
     return out
 
 
@@ -186,7 +187,12 @@ def connected(t, n):
     return len({f(i) for i in set(t.ravel().tolist())})
 
 
-MATNAME = {'suit': 'suit', 'trousers': 'trou', 'zip': 'zip', 'wool': 'wool', 'skin': 'skin', 'boot': 'boot', 'sole': 'sole', 'cream': 'cream', 'hair': 'hair', 'hat': 'beanie', 'helmet': 'helmet', 'peak': 'peak', 'vest': 'vest', 'vestzip': 'vestzip', 'refl': 'refl', 'belt': 'harness', 'buckle': 'buckle', 'toggle': 'toggle'}
+MATNAME = {'suit': 'suit', 'trousers': 'trou', 'zip': 'zip', 'wool': 'wool', 'skin': 'skin', 'boot': 'boot', 'sole': 'sole', 'cream': 'cream', 'hair': 'hair', 'hat': 'beanie', 'helmet': 'helmet', 'peak': 'peak', 'vest': 'vest', 'vestzip': 'vestzip', 'refl': 'refl', 'belt': 'harness', 'buckle': 'buckle', 'toggle': 'toggle',
+           'knit': 'knit', 'oil': 'oil', 'shell': 'shell', 'sleeve': 'sleeve', 'sock': 'sock', 'button': 'button', 'shoe': 'shoe', 'gum': 'gum'}
+
+
+FROM = {}                                                      # object -> its vertices, what each is made of among the first ones, and those with their triangles (kropp_fin.py)
+UNDER = {}                                                     # object -> kropp_plagg.Mesh.under
 
 
 def mesh_obj(name, M, C, angle=72):
@@ -201,7 +207,13 @@ def mesh_obj(name, M, C, angle=72):
     me.from_pydata([tuple(map(float, q)) for q in M.v], [], [tuple(int(i) for i in f) for f in faces]); me.update()
     for m in names: me.materials.append(C[MATNAME[m]])
     for poly, (ids, m, ref, inside) in zip(me.polygons, M.f): poly.material_index = names.index(m)
-    o = link(bpy.data.objects.new(name, me)); shade(o, angle); return o
+    if any(x != 1.0 for x in M.s):
+        at = me.attributes.new('SHADE', 'FLOAT', 'POINT')
+        for i, x in enumerate(M.s): at.data[i].value = float(x)
+    o = link(bpy.data.objects.new(name, me)); shade(o, angle)
+    if M.under: UNDER[o.name] = M.under
+    if M.src: FROM[o.name] = (np.array(M.v), M.src, M.coarse)
+    return o
 
 
 def pos_of(M): return np.array(M.v, float)
@@ -258,7 +270,7 @@ def arrays(o, tri_key=None):
     """an object's triangles as unique vertices (as bpyutil.mesh_arrays, in Blender's frame): pos, nor, col, pnt, idx; tri_key(polygon
     index) orders the triangles (the skin's cover groups) and 'groups' tells how many indices each key has"""
     dg = bpy.context.evaluated_depsgraph_get(); oe = o.evaluated_get(dg); me = oe.to_mesh(); me.calc_loop_triangles(); M = o.matrix_world; R = M.to_3x3()
-    aoa = me.color_attributes.get('AO'); slots = [s.material for s in o.material_slots]
+    aoa = me.color_attributes.get('AO'); sha = me.attributes.get('SHADE'); slots = [s.material for s in o.material_slots]
     tris = list(me.loop_triangles)
     if tri_key: tris.sort(key=lambda t: tri_key(t.polygon_index))
     pos = []; nor = []; col = []; pnt = []; idx = []; seen = {}; groups = {}
@@ -267,7 +279,7 @@ def arrays(o, tri_key=None):
         rgb = m['rgb'] if m and 'rgb' in m else (0.8, 0.8, 0.8); gl = m['gloss'] if m and 'gloss' in m else 0.3; zn = m['zone'] if m and 'zone' in m else 0
         for li in t.loops:
             l = me.loops[li]; p = M @ me.vertices[l.vertex_index].co; n = (R @ me.corner_normals[li].vector).normalized()
-            a = 0.3 + 0.7 * (aoa.data[li].color[0] if aoa else 1.0)
+            a = (0.3 + 0.7 * (aoa.data[li].color[0] if aoa else 1.0)) * (sha.data[l.vertex_index].value if sha else 1.0)
             c = tuple(int(round(max(0, min(1, rgb[k] * a)) * 255)) for k in range(3)) + (int(round(gl * 255)),)
             key = (round(p[0], 5), round(p[1], 5), round(p[2], 5), round(n[0], 2), round(n[1], 2), round(n[2], 2), c, zn)
             if key not in seen: seen[key] = len(pos); pos.append(tuple(p)); nor.append(tuple(n)); col.append(c); pnt.append((zn, int(round(a * 255)), 0, 0))
@@ -298,16 +310,24 @@ def eye_obj(sex, C):
 
 def brow_obj(B, C):
     """the brows: a strip of hair on the skin over each eye (zone 5, the hair's colour), laid on the head by rays from the front: an
-    arch along the brow bone, close over the eye, fullest a third of the way out and thinning to a point at the temple"""
+    arch along the brow bone, close over the eye, fullest a third of the way out and thinning toward the temple"""
     (cx, cy, cz), r = EYES[B.sex]; A = Acc('BROWS' + B.sex); H = C['brow']; bv = B.surf(); fine = 0.72 if B.sex == 'f' else 1.0
     for sg in (1, -1):
         rows = []
-        for u in (0.0, 0.18, 0.4, 0.62, 0.82, 1.0):
-            x = sg * (cx - 0.020 + 0.044 * u); zc = cz + 0.0150 + 0.0052 * math.sin(math.pi * u ** 0.75) - 0.0030 * u
+        for u in (0.0, 0.14, 0.3, 0.48, 0.66, 0.84, 1.0):
+            x = sg * (cx - 0.020 + 0.0375 * u); zc = cz + 0.0150 + 0.0052 * math.sin(math.pi * u ** 0.75) - 0.0030 * u
             hw = fine * 0.0031 * (0.75 + 0.5 * math.sin(math.pi * min(1.0, u * 1.6) * 0.5)) * (1.0 - 0.72 * max(0.0, u - 0.4) / 0.6); row = []
             for dz in (-hw, hw):
-                h = bv.ray_cast(Vector((x, cy + 0.2, zc + dz)), Vector((0, -1, 0)), 0.4); row.append(A.v((x, (h[0].y if h[0] is not None else cy + r) + 0.0006, zc + dz)))
+                h = bv.ray_cast(Vector((x, cy + 0.2, zc + dz)), Vector((0, -1, 0)), 0.4); row.append(np.array((x, h[0].y if h[0] is not None else cy + r, zc + dz)))
             rows.append(row)
+        # clear of the skin over the whole strip, not only at its corners (the outer end sank into the temple and came out again as a dot)
+        need = 0.0
+        for a, b in zip(rows[:-1], rows[1:]):
+            for i in range(5):
+                for j in range(5):
+                    p = (a[0] * (1 - j / 4) + a[1] * j / 4) * (1 - i / 4) + (b[0] * (1 - j / 4) + b[1] * j / 4) * i / 4; h = bv.ray_cast(Vector((p[0], cy + 0.2, p[2])), Vector((0, -1, 0)), 0.4)
+                    if h[0] is not None: need = max(need, h[0].y - p[1])
+        rows = [[A.v((p[0] + sg * 0.3 * need, p[1] + need + 0.0004, p[2])) for p in row] for row in rows]
         for a, b in zip(rows[:-1], rows[1:]): A.f([a[0], a[1], b[1], b[0]], H, (0, 1, 0))
     return A.done(60)
 
@@ -356,11 +376,12 @@ def colours():
     """the materials: the game colour, the gloss and the paint zone (1 jacket, 3 trousers, 4 skin, 5 hair, 6 hat, 7 shoes), as the game
     paints them per look"""
     C = {}
-    C['suit'] = mat('suit', (0.13, 0.29, 0.62), 0.3, zone=1); C['trou'] = mat('trousers', (0.13, 0.29, 0.62), 0.2, zone=3)
+    for n, g in (('suit', 0.14), ('knit', 0.06), ('oil', 0.34), ('shell', 0.20), ('sleeve', 0.15)): C[n] = mat(n, (0.13, 0.29, 0.62), g, zone=1)          # (the gloss is the cloth's: wool and fleece are dull, oilskin is wet; the sleeves are the same for them all)
+    C['trou'] = mat('trousers', (0.13, 0.29, 0.62), 0.12, zone=3); C['sock'] = mat('sock', (0.17, 0.17, 0.18), 0.05); C['button'] = mat('button', (0.07, 0.07, 0.08), 0.5)
     C['skin'] = mat('skin', (0.86, 0.64, 0.50), 0.25, zone=4); C['hair'] = mat('hair', (0.26, 0.17, 0.10), 0.1, zone=5); C['brow'] = mat('brow', (0.20, 0.13, 0.08), 0.1, zone=5)
     C['eye'] = mat('eye', (0.06, 0.06, 0.07), 0.7); C['helmet'] = mat('helmet', (0.98, 0.80, 0.06), 0.75, zone=6); C['beanie'] = mat('beanie', (0.72, 0.15, 0.12), 0.05, zone=6)
     C['wool'] = mat('wool', (0.07, 0.07, 0.08), 0.05, zone=6); C['peak'] = mat('peak', (0.04, 0.04, 0.05), 0.85)
-    C['boot'] = mat('boot', (0.09, 0.09, 0.10), 0.35, zone=7); C['sole'] = mat('sole', (0.24, 0.22, 0.20), 0.1); C['cream'] = mat('cream', (0.90, 0.86, 0.74), 0.1)
+    C['boot'] = mat('boot', (0.09, 0.09, 0.10), 0.55, zone=7); C['shoe'] = mat('shoe', (0.09, 0.09, 0.10), 0.22, zone=7); C['gum'] = mat('gum', (0.60, 0.54, 0.44), 0.15); C['sole'] = mat('sole', (0.24, 0.22, 0.20), 0.1); C['cream'] = mat('cream', (0.90, 0.86, 0.74), 0.1)
     C['zip'] = mat('zip', (0.55, 0.57, 0.60), 0.6, metal=0.5); C['tape'] = mat('tape', (0.94, 0.93, 0.89), 0.2); C['refl'] = mat('reflective', (0.85, 0.87, 0.85), 0.6)
     C['harness'] = mat('harness', (0.12, 0.12, 0.13), 0.2); C['vest'] = mat('vest', (0.80, 0.11, 0.08), 0.35); C['vestzip'] = mat('vest_zip', (0.08, 0.08, 0.09), 0.45)
     C['buckle'] = mat('vest_buckle', (0.15, 0.15, 0.16), 0.5); C['toggle'] = mat('vest_toggle', (0.86, 0.10, 0.06), 0.6)
@@ -370,21 +391,24 @@ def colours():
 def build_all():
     import kropp_plagg as G
     reset(); C = colours()
-    C['eyewhite'] = mat('eyewhite', (0.93, 0.92, 0.89), 0.6); C['suit']['gloss'] = 0.3
+    C['eyewhite'] = mat('eyewhite', (0.93, 0.92, 0.89), 0.6)
     BM, BF = Body('m', C['skin']), Body('f', C['skin']); B_ = {'m': BM, 'f': BF}
+    import kropp_fin as FN; SEAM = {'m': {}, 'f': {}}                # (the parts that meet split their edges alike: the sleeves and the legs first, then the jackets)
     parts = {}        # name -> {'o', 'kind': 'skin'|'rigid'|'alias', 'sex', 'bone', ...}
     # ---- the garments built on the bodies ----
     for B in (BM, BF):
         F = 'F' if B.sex == 'f' else ''; c = G.Ctx(B)
-        for name, fn in G.BUILDERS.items(): parts[name + F] = {'o': mesh_obj((name + F).upper(), fn(c), C), 'kind': 'skin', 'sex': B.sex, 'arm': name in ('uarm', 'farm')}
-        for name, kind in (G.JACKETS_F if F else G.JACKETS_M).items(): parts[name] = {'o': mesh_obj(name.upper(), G.jacket(c, kind), C), 'kind': 'skin', 'sex': B.sex, 'torso': True}
+        GM = {n: fn(c) for n, fn in G.BUILDERS.items()}
+        for a, b in (('uarm', 'farm'), ('thigh', 'shin')): GM[a], GM[b] = FN.refine_pair(GM[a], GM[b], FINE, 72, SEAM[B.sex])
+        for name in G.BUILDERS: parts[name + F] = {'o': mesh_obj((name + F).upper(), GM[name], C), 'kind': 'skin', 'sex': B.sex, 'arm': name in ('uarm', 'farm')}
+        for name, kind in (G.JACKETS_F if F else G.JACKETS_M).items(): parts[name] = {'o': mesh_obj(name.upper(), FN.refine(G.jacket(c, kind), FINE, 72, seam=SEAM[B.sex]), C), 'kind': 'skin', 'sex': B.sex, 'torso': True}
     # ---- the hair, the beards and the hats: built on the new head (kropp_hode.py) ----
     import kropp_hode as HD
-    for n, Mh in HD.build_all(BM, BF).items(): parts[n] = {'o': mesh_obj(n.upper(), Mh, C, angle=60), 'kind': 'rigid', 'bone': 'head', 'sex': 'mf'}
+    for n, Mh in HD.build_all(BM, BF).items(): parts[n] = {'o': mesh_obj(n.upper(), FN.refine(Mh, FINE, 60), C, angle=60), 'kind': 'rigid', 'bone': 'head', 'sex': 'mf'}
     # ---- the boots and the shoes: built on the body's own feet (kropp_plagg.shoes) ----
     for B in (BM, BF):
         F = 'F' if B.sex == 'f' else ''
-        for n in G.SHOES: parts[n + F] = {'o': mesh_obj((n + F).upper(), G.shoes(G.Ctx(B), n), C, angle=60), 'kind': 'skin', 'sex': B.sex}
+        for n in G.SHOES: parts[n + F] = {'o': mesh_obj((n + F).upper(), FN.refine(G.shoes(G.Ctx(B), n), FINE, 60), C, angle=60), 'kind': 'skin', 'sex': B.sex}
     # ---- the gloves: the body's own hands, a little thicker, with a cuff that goes over the sleeve's (Jonas 13.11.2026: nothing
     # of the old hands; the grips are the fingers' turns now, kropp.py GRIPS) ----
     C['glove'] = mat('glove2', (0.13, 0.30, 0.58), 0.45); C['glovecuff'] = mat('glovecuff', (0.07, 0.08, 0.10), 0.3)
@@ -394,20 +418,35 @@ def build_all():
         else: bpy.data.objects.remove(tp)
     # ---- the vests: new, laid on the new jackets by rays (kropp_plagg.vest) ----
     for name, js in G.VEST_GROUPS:
-        B = BF if name.endswith('F') else BM; F = 'F' if B.sex == 'f' else ''; objs = [parts[j]['o'] for j in js] + [parts['thigh' + F]['o']]
-        vs = []; ps = []
-        for o in objs + [B.o]:
+        B = BF if name.endswith('F') else BM; F = 'F' if B.sex == 'f' else ''; c = G.Ctx(B); vs = []; ps = []
+        for j in js: Mj = FN.refine(G.jacket(c, {**G.JACKETS_M, **G.JACKETS_F}[j], collar=False), FINE, 72, seam=SEAM[B.sex]); n0 = len(vs); vs += [tuple(v) for v in Mj.v]; ps += [tuple(n0 + i for i in f[0]) for f in Mj.f]          # (without their collars: the vest lies under them)
+        for o in [parts['thigh' + F]['o'], B.o]:
             n0 = len(vs); vs += [tuple(v.co) for v in o.data.vertices]
             if o is B.o: ps += [tuple(n0 + i for i in p.vertices) for p in o.data.polygons if p.center.z > B.J['neck'][2] - 0.03 and abs(p.center.x) < 0.12]          # (of the skin only the head and the neck)
             else: ps += [tuple(n0 + i for i in p.vertices) for p in o.data.polygons]
         bv = BVHTree.FromPolygons(vs, ps)
         def hit(o, d, far=0.45, bv=bv):
             d = Vector(d).normalized(); h = bv.ray_cast(Vector(o) + d * far, -d, far); return None if h[0] is None else np.array(h[0])
-        parts[name] = {'o': mesh_obj(name.upper(), G.vest(G.Ctx(B), hit), C, angle=60), 'kind': 'skin', 'sex': B.sex, 'torso': True}
+        parts[name] = {'o': mesh_obj(name.upper(), FN.refine(G.vest(c, hit, **G.VEST_AT[name.rstrip('F')]), FINE, 60), C, angle=60), 'kind': 'skin', 'sex': B.sex, 'torso': True}
     # ---- the skin, with the eyes and the brows in the head's range ----
     for B in (BM, BF):
         F = 'F' if B.sex == 'f' else ''; parts['body' + F] = {'o': B.o, 'kind': 'skin', 'sex': B.sex, 'body': B, 'face': [eye_obj(B.sex, C), brow_obj(B, C)]}
     return parts, B_, C
+
+
+def even_ao(o, it=3):
+    """the baked shade evened out over the cloth: a few rays a corner leave each corner a little too light or too dark, and on a plain
+    jacket that was seen as faint triangles. A corner shares with the others at its vertex (not across a crease) and with its own face's"""
+    me = o.data; ao = me.color_attributes['AO']; a = np.array([ao.data[i].color[0] for i in range(len(me.loops))]); vi = np.array([l.vertex_index for l in me.loops]); n = np.array([c.vector[:] for c in me.corner_normals]); per = {}
+    for i, v in enumerate(vi): per.setdefault((int(v), tuple(np.round(n[i], 2))), []).append(i)
+    groups = [np.array(g) for g in per.values()]; faces = [np.array(p.loop_indices) for p in me.polygons]
+    for _ in range(it):
+        f = np.zeros(len(a))
+        for p in faces: f[p] = a[p].mean()
+        b = 0.4 * a + 0.6 * f
+        for g in groups: b[g] = b[g].mean()
+        a = b
+    for i, x in enumerate(a): ao.data[i].color = (x, x, x, 1.0)
 
 
 def bake_all(parts):
@@ -419,6 +458,51 @@ def bake_all(parts):
         for x in hid: x.hide_render = True
         bake_ao(o, 32 if 'body' in Pt else 20, 0.06 if Pt['kind'] == 'rigid' else 0.10)
         for x in hid: x.hide_render = False
+        under(o)
+        if 'body' not in Pt: even_ao(o); under(o)
+
+
+def under(o):
+    """the cloth under a zip, a pocket or a collar takes its shade from beside it: baked, it was a dark stain that reached out to the next column"""
+    if o.name not in UNDER: return
+    me = o.data; ao = me.color_attributes['AO']; per = {}
+    for l in me.loops: per.setdefault(l.vertex_index, []).append(l.index)
+    new = {}
+    for v, frm in UNDER[o.name].items():
+        q = [max(ao.data[i].color[0] for i in per[w]) for w in frm if w in per]          # (the lightest at each: the edge that goes down into the cloth is dark)
+        if q: new[v] = sum(q) / len(q)
+    for v, x in new.items():
+        for i in per.get(v, []): ao.data[i].color = (x, x, x, 1.0)
+
+
+def weld(A, sides):
+    """where parts meet edge to edge (the sleeve and the armhole, the two halves of a sleeve or a trouser leg) they share their places but not
+    their normals or their shade, and each seam was a line: the mean of both, on both. sides: lists of parts; those of one list are
+    choices for the same place (the five jackets)"""
+    at = {}
+    for q, names in enumerate(sides):
+        for n in names:
+            for i, p in enumerate(A[n]['pos']): at.setdefault(tuple(np.round(p, 4)), {}).setdefault(q, {}).setdefault(n, []).append(i)
+    k = 0
+    for h in at.values():
+        if len(h) < 2: continue
+        nm = []; ao = []
+        for of in h.values(): v = [A[n]['nor'][i] for n, ix in of.items() for i in ix]; m = np.sum(v, 0); nm.append(m / max(np.linalg.norm(m), 1e-9)); ao.append(np.mean([A[n]['pnt'][i][1] for n, ix in of.items() for i in ix]))
+        m = np.sum(nm, 0); l = np.linalg.norm(m); k += 1
+        if l < 0.2: continue
+        a = float(np.mean(ao))
+        for of in h.values():
+            for n, ix in of.items():
+                for i in ix: A[n]['nor'][i] = m / l; z, o_, _, _ = A[n]['pnt'][i]; A[n]['col'][i] = tuple(int(round(min(255, x * a / max(o_, 1)))) for x in A[n]['col'][i][:3]) + (A[n]['col'][i][3],); A[n]['pnt'][i] = (z, int(round(a)), 0, 0)
+    return k
+
+
+def fine_weights(o, pos, weigh):
+    """the weights of a part's places, from those of the mesh before it was made finer (weigh(places, triangles) -> idx, w)"""
+    v, src, (cp, ct) = FROM[o.name]; idx, w = weigh(cp, ct); C = np.zeros((len(cp), len(K.BONES)))
+    for k in range(idx.shape[1]): np.add.at(C, (np.arange(len(cp)), idx[:, k]), w[:, k])
+    W = np.array([sum(C[k] * x for k, x in h.items()) for h in src]); d, j = cKDTree(v).query(pos); assert d.max() < 1e-4, (o.name, d.max())
+    W = W[j]; i2 = np.argsort(-W, 1, kind='stable')[:, :4]; w2 = np.take_along_axis(W, i2, 1); return i2, w2 / w2.sum(1, keepdims=True)
 
 
 def export(parts, B_, path):
@@ -435,6 +519,10 @@ def export(parts, B_, path):
         ibm = np.array([np.array([[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [-rest[sx][n][0], -rest[sx][n][1], -rest[sx][n][2], 1]], np.float32) for n, _ in K.BONES])     # column-major
         a = Wr.acc(Wr.view(ibm.tobytes()), 5126, len(K.BONES), 'MAT4'); Wr.skins.append({'name': 'folk_' + sx, 'joints': [bone_node[n] for n, _ in K.BONES], 'inverseBindMatrices': a, 'skeleton': bone_node['hips']}); skin[sx] = len(Wr.skins) - 1
     roots = [bone_node['hips']]; info = {}; cover = {}; src = {}; RIM = {}
+    ARR = {}
+    for F, jk in (('', G.JACKETS_M), ('F', G.JACKETS_F)):
+        for n in ['uarm' + F, 'farm' + F, 'thigh' + F, 'shin' + F] + list(jk): ARR[n] = arrays(parts[n]['o'])
+        weld(ARR, [['uarm' + F], ['farm' + F]]); weld(ARR, [['thigh' + F], ['shin' + F]]); weld(ARR, [['uarm' + F], list(jk)]); weld(ARR, [['thigh' + F], list(jk)])
     for name, Pt in sorted(parts.items(), key=lambda q: q[0] not in ('uarm', 'uarmF')):          # (the sleeves first: the jackets take their armholes' weights from them)
         o = Pt['o']; sx = Pt['sex']
         if 'body' in Pt:
@@ -445,15 +533,24 @@ def export(parts, B_, path):
             n0 = len(A_['pos']); idx = A_['idx'][:n_head] + [i + n0 for i in fa['idx']] + A_['idx'][n_head:]
             A_ = {'pos': np.concatenate([A_['pos'], fa['pos']]), 'nor': np.concatenate([A_['nor'], fa['nor']]), 'col': A_['col'] + fa['col'], 'pnt': A_['pnt'] + fa['pnt'], 'idx': idx, 'groups': dict(A_['groups'])}
             A_['groups'][0] = n_head + len(fa['idx']); first = 0; cover[name] = {}
-            for gi, gn in enumerate(COVER_ORDER): cover[name][gn] = [first, A_['groups'].get(gi, 0)]; first += A_['groups'].get(gi, 0)
+            for gi, gn in enumerate(COVER_ORDER):          # only the head and the hands are ever drawn: the skin under the clothes (38 % of the file's vertices) is not written
+                if gi > 1: cover[name][gn] = [first, 0]; continue
+                cover[name][gn] = [first, A_['groups'].get(gi, 0)]; first += A_['groups'].get(gi, 0)
+            use = sorted(set(A_['idx'][:first])); mp = {v: i for i, v in enumerate(use)}
+            A_ = {'pos': A_['pos'][use], 'nor': A_['nor'][use], 'col': [A_['col'][i] for i in use], 'pnt': [A_['pnt'][i] for i in use], 'idx': [mp[i] for i in A_['idx'][:first]], 'groups': A_['groups']}
+        elif name in ARR: A_ = ARR[name]
         elif Pt.get('sides'): A_ = arrays(o, lambda pi, o=o: 0 if o.data.polygons[pi].center.x > 0 else 1)          # the right glove's triangles first, then the left's
         else: A_ = arrays(o)
         ntri = len(A_['idx']) // 3
         if Pt['kind'] == 'skin':
-            J = B_[sx].J; idx, w = K.weights(J, A_['pos'], cls='torso' if Pt.get('torso') else ('arm' if Pt.get('arm') else 'body'))
+            J = B_[sx].J; cls = 'torso' if Pt.get('torso') else ('arm' if Pt.get('arm') else 'body')
+            def weigh(p, t):
+                idx, w = K.weights(J, p, cls=cls)
+                if name in ('uarm', 'uarmF'): idx, w, RIM[sx] = K.relax_rim(p, t, idx, w, rings=2)
+                if Pt.get('torso') and not name.startswith('vest'): idx, w, _ = K.relax_rim(p, t, idx, w, RIM[sx])
+                return idx, w
+            idx, w = fine_weights(o, A_['pos'], weigh) if o.name in FROM else weigh(A_['pos'], A_['idx'])
             if 'body' in Pt or Pt.get('sides') or name == 'tape_L': idx, w = lay_fingers(sx, A_['pos'], idx, w)
-            if name in ('uarm', 'uarmF'): idx, w, RIM[sx] = K.relax_rim(A_['pos'], A_['idx'], idx, w, rings=2)
-            if Pt.get('torso') and not name.startswith('vest'): idx, w, _ = K.relax_rim(A_['pos'], A_['idx'], idx, w, RIM[sx])
             A_['joints'] = idx; A_['weights'] = w; A_['pos'] = GLB.to_game(A_['pos']); A_['nor'] = GLB.to_game(A_['nor'])
             ni, s_ = Wr.skinned(name, A_, skin[sx]); roots.append(ni); info[name] = {'skinned': True, 'sex': sx, 'tris': ntri}
             if Pt.get('sides'): info[name]['sides'] = {'R': [0, A_['groups'].get(0, 0)], 'L': [A_['groups'].get(0, 0), A_['groups'].get(1, 0)]}
