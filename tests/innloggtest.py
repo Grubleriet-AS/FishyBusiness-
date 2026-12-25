@@ -22,10 +22,12 @@ for hours per player), and nothing told the player. One device against a stand-i
   10. a game that has an account, on a device that knows none (25.12.2026, #1804: the browser's storage cleared, the save read in from its
      code): the card at the start, at the Christmas calendar and at casting off says whose it is and leads to «Logg inn»; a guest of the
      game's own meets «Registrer meg» as before
+  11. signed in with another account than the game's (#1607): asked first, also for that guest, before the server moves the game (_annenkonto.py)
 KYST_LITE=1 python3 tests/innloggtest.py. Prints OK or FEIL lines."""
 import asyncio, json, os, time
 from datetime import datetime, timezone
 from _env import GAME, boot
+from _annenkonto import other_account
 from playwright.async_api import async_playwright
 
 CFG = {'hosts': ['127.0.0.1', 'localhost'], 'supabaseUrl': 'https://sb.test', 'supabaseAnon': 'anon_test', 'workosClientId': 'client_test'}
@@ -361,6 +363,7 @@ async def main():
         await ctx.close()
         await startup_access(br, startup_raw)
         await old_game(br)
+        print('11. signed in with another account:'); FAIL.extend('11. ' + w for w in await other_account(br))
         await br.close()
     print('FEIL: ' + ', '.join(FAIL) if FAIL else 'alt OK')
     if FAIL: raise SystemExit(1)

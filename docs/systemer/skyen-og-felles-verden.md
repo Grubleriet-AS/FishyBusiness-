@@ -213,6 +213,16 @@ Jonas: «det er viktig at alle har en delt klokke fordi dette er et online-spill
 - **Målingen:** `reg_ask` har `old: 1` for det nye kortet, og `reg_go` har `inn: 1` for innlogging.
 - **Ikke gjort:** to kontoer som alt er blitt to, slås ikke sammen. Testen er punkt 10 i `tests/innloggtest.py`.
 
+### Logget inn med en annen konto enn spillets (#1607, PR #937, 22. og 25.12.2026)
+
+- **Feilen:** innloggingen går ut, og spilleren logger inn igjen på en annen måte (Google, Apple eller e-post). Hos WorkOS kan det bli en annen konto. Spillet gikk da videre dit uten et ord, og vennene, fiskarlaget og plassen på topplista så ut til å være borte.
+- **Rettingen** (`acctCheck` i `ui/10f-cloud.js`): har spillet på enheten et brukernavn, og enheten aldri har vært i takt med kontoen, spør spillet serveren hvilket navn kontoen har (`name_mine`, som bare leser). Er det et annet, eller ingen, spør det «Er dette riktig konto?» med begge navnene. «Bytt konto» logger ut og rører ikke spillet på enheten. «Fortsett med denne» gjør som før.
+- **To steder:** i `cloudSync`, før et av spillene går videre, og før `guest_merge` når en gjest kommer tilbake fra innloggingen. `guest_merge` kan ikke gjøres om: serveren flytter lagringen, landingene og fangstene og sletter gjesten. I den første utgaven av #937 lå spørsmålet bare i `cloudSync`, og en gjest med et spill fra en konto (kortet over) ble flyttet til en ny, tom konto uten å bli spurt. Koden fra `guest_claim` beholdes ved «Bytt konto», og det spørres én gang per sidelasting.
+- **Svarer ikke serveren om navnet,** stopper oppstarten med «Prøv igjen», og ingenting er flyttet.
+- **Får ikke spørsmålet:** en gjest uten brukernavn, en enhet som er i takt med kontoen, og en konto som har fått navnet fjernet av admin.
+- **«Lag en ny konto i stedet»** på kortet gir også spørsmålet, siden flyttingen ikke kan gjøres om.
+- **Målingen:** `sync_pick` med `how: 'account'` og `pick` `other` eller `here`. Testen er punkt 11 i `tests/innloggtest.py` (`tests/_annenkonto.py`).
+
 ## Kronene og landingene sjekket på serveren (HS5, 10.11.2026; HS5b, 27.11.2026)
 
 Jonas 10.11.2026: «Spillere skal ikke kunne redigere sin egen lagring og gi seg selv så mye haill eller andre varer de selv vil. Det må fikses.» og «Du vet sikkert bedre enn meg hvordan vi forhindrer juksing i spillet. Du har tross alt skrevet koden». Kronene blir i spillet (valg 29 V4 A), fordi økonomien regnes der også når spillet er lukket. Serveren ser når en lagring eller en landing ikke kan være ekte, og hindrer at det skader andre. Planen og tallene: `docs/planer/haill-saldo.md` HS5. Migreringen: `supabase/migrations/20261110160000_cheat_flags.sql` (kjørt av Jonas i SQL Editor 10.11.2026; funksjonene sjekket mot fila etterpå).
