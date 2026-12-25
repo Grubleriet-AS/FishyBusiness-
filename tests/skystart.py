@@ -6,9 +6,10 @@ Here every answer from the cloud and the page's clock takes 400 ms, and the map 
   3. another device saved after the early read: the account's game is read again, and the newest one is played
   4. the map never comes: the claim is never sent
   5. the early hello and read fail (503): the start asks again and goes on with the account's game
-  6. a guest back from registering: nothing is asked of the account before guest_merge has moved the game
-  7. no page errors
-Seen red before the change: 1 (over 2000 ms). python3 tests/skystart.py. Prints OK or FEIL."""
+  6. the early sign-in fails (a line gone just as the page opened): it is tried once more when the map is in
+  7. a guest back from registering: nothing is asked of the account before guest_merge has moved the game
+  8. no page errors
+Seen red before the change: 1 (over 2000 ms); 6 with the early sign-in's failure taken as the answer. python3 tests/skystart.py. Prints OK or FEIL."""
 import asyncio, json, time
 from datetime import datetime, timezone
 from playwright.async_api import async_playwright
@@ -16,7 +17,7 @@ from _env import GAME, boot
 
 CFG = {'hosts': ['127.0.0.1', 'localhost'], 'supabaseUrl': 'https://sb.test', 'supabaseAnon': 'anon_test', 'workosClientId': 'client_test'}
 STUB = """window.DSB_CLOUD = %s;
-window.DSB_AUTHKIT = {createClient: () => new Promise(r => setTimeout(() => r({getUser: () => ({id:'user_start', email:'start@test.no'}), getAccessToken: async () => 'tok_start',
+window.DSB_AUTHKIT = {createClient: () => new Promise((r, no) => setTimeout(() => sessionStorage.getItem('ak_fail') ? (sessionStorage.removeItem('ak_fail'), no(new TypeError('Failed to fetch'))) : r({getUser: () => ({id:'user_start', email:'start@test.no'}), getAccessToken: async () => 'tok_start',
   signIn: () => {}, signUp: () => {}, signOut: () => {}}), 400))};""" % json.dumps(CFG)
 URL = GAME.replace('#', '#world,no3d,', 1)
 LAG = 0.4
@@ -111,6 +112,12 @@ async def main():
         try: await ready()
         except Exception: pass   # (one after the other the one answer that failed stops the start at «Prøv igjen»)
         check(count('save_get') == 2 and await pg.evaluate("CLOUD.ready && S.cash === 222000"), 'det tidlige svaret feiler: spillet hentes på nytt, og starten går videre', {'save_get': count('save_get')})
+
+        # the early sign-in fails
+        await pg.evaluate("sessionStorage.setItem('ak_fail', '1')"); await again(map_lag=1.0)
+        try: await ready()
+        except Exception: pass
+        check(await pg.evaluate("CLOUD.ready && S.cash === 222000 && !sessionStorage.getItem('ak_fail')"), 'den tidlige innloggingen feiler: den prøves på nytt når kartet er inne, og starten går videre', {'save_get': count('save_get'), 'gate': await pg.evaluate("(document.getElementById('cloudGate') || {}).innerText || null")})
 
         # the map never comes
         await again(map_dead=True); await pg.wait_for_timeout(9000)

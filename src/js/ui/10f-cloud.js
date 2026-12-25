@@ -329,7 +329,7 @@ async function cloudGateGo(){
   CLOUD.on = true;
   if (navigator.onLine === false) return cloudStartFail(new TypeError('Network offline'));
   try {
-    CLOUD.ak = await (CWARM.ak || cloudAuth());
+    CLOUD.ak = await (CWARM.ak ? CWARM.ak.catch(() => cloudAuth()) : cloudAuth());   // (the early try failed: once more, now the map is in)
     CLOUD.user = CLOUD.ak.getUser();
   } catch (e){
     console.error(e);

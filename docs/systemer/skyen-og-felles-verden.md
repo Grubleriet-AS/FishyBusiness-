@@ -1175,7 +1175,7 @@ Jonas 17.11.2026: «driften og kostnadene … så billige men stabile som mulig,
 
 - `save_claim` sendes fortsatt først når kartet er inne. En oppstart som feiler eller lukkes, tar derfor aldri spillet fra en annen enhet.
 - Lagringen som ble hentet på forhånd, brukes bare når `save_claim` sier ja og `rev` er den samme. Hver funksjon på serveren som skriver i `saves`, øker `rev`. Ellers hentes den på nytt.
-- Feiler et av de tidlige kallene, går oppstarten som før, med et nytt kall. En gjest på vei inn på en konto (`GUEST_CODE`) og en utlogget enhet er ikke med.
+- Feiler innloggingen eller et av de tidlige kallene, prøves det på nytt når kartet er inne, og oppstarten går som før. En gjest på vei inn på en konto (`GUEST_CODE`) og en utlogget enhet er ikke med.
 - **Målt** med 400 ms per svar: ventetiden på «innlogging og skyen» fra 2 060 til 424 ms (`tests/skystart.py`). Hos spillerne var steget 1 018 ms i midten før endringen (`tm_perf`).
 
 **Lagringen går når noe har skjedd** (`cloudTick`, `cloudMark`, `CLOUD_CALM_MS`; K1 i `docs/planer/database-last.md`). Før gikk hele lagringen (rundt 300 KB) opp hvert halve minutt. Nå spør takten hvert halve minutt om spillet har fått noe en annen enhet må ha, og sender da. Skjer ingenting, går den hvert femte minutt.
