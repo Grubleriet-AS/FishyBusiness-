@@ -1949,7 +1949,7 @@ function legDrop(hips, feet, L, most){ const C = LEMMER, R = (L.th + L.sn) * C.R
 const LIV = {
   on:!(typeof location !== 'undefined' && /liv0/.test(String(location.hash || ''))),
   FAR:40,         // m from the eye past which nobody sees it: the pose as it is
-  GAP:0.3,        // s without being drawn after which he is simply there
+  GAP:0.08,       // s without being drawn after which he is simply there (and so under 12 frames a second: his speed between two frames is no speed then)
   MOVED:0.5,      // m he is somewhere else since the last frame: put there, not walked there
   KNOCK:{m:[0.012, 30, 0.06, 4], r:[0.02, 40, 0.1, 9]},   // a way breaks when it is this far off going straight on: [the least, per s² of the frame's time squared, the most, and the speed over which the frame after a break is another break and not the new way], in m (a hand) and in rad or shares
   W:{hand:14, grip:16, turn:8, low:10, sit:9, place:8},   // 1/s: how fast what is left dies out (95 % gone after 4.7/W: a hand 0.34 s, the turn on the feet 0.6, the back and the knees 0.47, down on a seat 0.53)
@@ -1975,6 +1975,10 @@ function livChan(n){ return {n, on:false, j:false, x:new Float64Array(n), v:new 
 // one person's (seed: which of them): the ways (turn, sit, dip, bend, the two hands, how each is turned (palm) and where in it it holds, the elbows, how far the arm was moved clear of him, and the grip its fingers come from), the springs {q, v}, where the hands have been lately (av), how much of the weight's shift
 // he has now (k), and the last frame's clock and place
 function livState(seed){ return {seed:seed | 0, T:null, dt:-1, p:[0, 0], turn:livChan(1), h0:0, sit:livChan(1), dip:livChan(1), bend:livChan(1), hand:[livChan(3), livChan(3)], palm:[livChan(3), livChan(3)], hold:[livChan(3), livChan(3)], place:livChan(2), at:[0, 0], tp:null, elbow:[0, 1].map(() => ({c:livChan(1), a:[0], u:null, r:null})), reach:livChan(1), twist:livChan(1), push:[livChan(3), livChan(3)], grip:[{to:null, from:null, u:1}, {to:null, from:null, u:1}], hy:{q:0, v:0}, hp:{q:0, v:0}, tw:{q:0, v:0}, bd:{q:0, v:0}, av:[0, 0, 0, 0], avOn:false, k:0, se:null}; }
+// (never thrown past where he was: the speed left can take him a fifth further off than he is, no more. At a few frames a second a hand was
+// carried 3 m off, tests/lemmer.py 25.12.2026)
+function livTame(c, w){ let o2 = 0, v2 = 0; for (let i = 0; i < c.n; i++){ o2 += c.o[i] * c.o[i]; v2 += c.ov[i] * c.ov[i]; }
+  if (v2 > w * w * o2){ const k = w * Math.sqrt(o2 / v2); for (let i = 0; i < c.n; i++) c.ov[i] *= k; } }
 // what to add to x (the pose's numbers now) for the way to be whole: c the way, dt s since the last (less than 0: start here), w 1/s,
 // kn LIV.KNOCK.m or .r. Gives c.o
 function livEase(c, x, dt, w, kn){
@@ -1984,12 +1988,13 @@ function livEase(c, x, dt, w, kn){
   const e = Math.exp(-w * dt); let off = 0, way = 0;
   for (let i = 0; i < n; i++){ const B = c.ov[i] + w * c.o[i]; c.o[i] = (c.o[i] + B * dt) * e; c.ov[i] = (c.ov[i] - w * B * dt) * e;
     const d = x[i] - c.x[i], q = d - c.v[i] * dt; off += q * q; way += d * d; }
-  const most = Math.min(kn[2], kn[0] + kn[1] * dt * dt), vm = kn[3] * dt, brk = off > most * most, next = c.j && way <= vm * vm;
+  const most = Math.min(kn[2], kn[0] + kn[1] * dt * dt), vm = kn[3] * dt, brk = off > most * most, next = c.j && way <= vm * vm, on = Math.min(dt, 1 / 60);   // (on: how long he goes on as he was over a break, no more than a frame at 60 a second)
   for (let i = 0; i < n; i++){ const d = x[i] - c.x[i], v = c.v[i];
-    if (next){ c.o[i] -= d - v * dt; c.ov[i] -= d / dt - v; c.v[i] = d / dt; }   // (the frame after a break: now the new way's own speed is known, and the old one's is what is left)
-    else if (brk || c.j) c.o[i] -= d - v * dt;   // (a break: on as he was going)
+    if (next){ c.o[i] -= d - v * on; c.ov[i] -= d / dt - v; c.v[i] = d / dt; }   // (the frame after a break: now the new way's own speed is known, and the old one's is what is left)
+    else if (brk || c.j) c.o[i] -= d - v * on;   // (a break: on as he was going)
     else c.v[i] = d / dt;
     c.x[i] = x[i]; }
+  if (next || brk || c.j) livTame(c, w);
   c.j = next ? false : brk || c.j; return c.o; }
 // the same for a turn: M the pose's (3x3 as figpose.js has them), c a way of three (the turn as a vector, rad). Gives the turn on its
 // way, or null when nothing is left to ease
@@ -1999,8 +2004,8 @@ function livTurn(c, M, dt, w){
     return [x[0] * r, x[1] * r, x[2] * r]; }, o = c.o, ov = c.ov, v = c.v;
   if (!c.on || !(dt >= 0)){ for (let i = 0; i < 3; i++) o[i] = ov[i] = v[i] = 0; c.on = true; c.j = false; c.M = M; return null; }
   if (dt > 0){ const e = Math.exp(-w * dt); for (let i = 0; i < 3; i++){ const B = ov[i] + w * o[i]; o[i] = (o[i] + B * dt) * e; ov[i] = (ov[i] - w * B * dt) * e; }
-    const back = figMul3(c.M, figT3(M)), d = vec(figT3(back)), off = Math.hypot(d[0] - v[0] * dt, d[1] - v[1] * dt, d[2] - v[2] * dt), brk = off > Math.min(kn[2], kn[0] + kn[1] * dt * dt), next = c.j && Math.hypot(d[0], d[1], d[2]) <= kn[3] * dt;
-    if (next || brk || c.j){ const q = vec(figMul3(rot(o[0], o[1], o[2]), figMul3(rot(v[0] * dt, v[1] * dt, v[2] * dt), back))); for (let i = 0; i < 3; i++){ o[i] = q[i]; if (next){ ov[i] -= d[i] / dt - v[i]; v[i] = d[i] / dt; } } c.j = !next; }
+    const back = figMul3(c.M, figT3(M)), d = vec(figT3(back)), off = Math.hypot(d[0] - v[0] * dt, d[1] - v[1] * dt, d[2] - v[2] * dt), brk = off > Math.min(kn[2], kn[0] + kn[1] * dt * dt), next = c.j && Math.hypot(d[0], d[1], d[2]) <= kn[3] * dt, on = Math.min(dt, 1 / 60);
+    if (next || brk || c.j){ const q = vec(figMul3(rot(o[0], o[1], o[2]), figMul3(rot(v[0] * on, v[1] * on, v[2] * on), back))); for (let i = 0; i < 3; i++){ o[i] = q[i]; if (next){ ov[i] -= d[i] / dt - v[i]; v[i] = d[i] / dt; } } livTame(c, w); c.j = !next; }
     else for (let i = 0; i < 3; i++) v[i] = d[i] / dt;
     c.M = M; }
   return Math.hypot(o[0], o[1], o[2]) > 2e-3 ? figMul3(rot(o[0], o[1], o[2]), M) : null; }

@@ -17,6 +17,13 @@ export default function (t){
   { const f = s => [0.3 + 0.1 * Math.sin(s * 7), 1 + 0.05 * Math.cos(s * 3), 0.2 * s], P = run(60, f, 3); let e = 0; P.forEach((p, i) => { e = Math.max(e, len(p, f(i / 60))); }); t.ok(e < 1e-9, 'en jevn bevegelse går urørt igjennom (' + (e * 1000).toFixed(3) + ' mm)'); }
   // 3. the same whatever the frame rate: 30 against 120 a second, at the same moments
   { const a = run(30, way, 2), b = run(120, way, 2); let d = 0; for (let i = 0; i < a.length; i++) d = Math.max(d, len(a[i], b[i * 4])); t.ok(d < 0.04, '30 og 120 bilder i sekundet gir samme vei, innen 4 cm underveis (' + (d * 100).toFixed(1) + ' cm)'); }
+  // 3b. however the poses jump about and however slow the frames come, what is drawn stays among the poses: never thrown out past them
+  // (tests/lemmer.py 25.12.2026: at a few frames a second a hand was carried 3 m off and the back bent 94 degrees)
+  { let out = 0; for (const fps of [8, 12, 15, 20, 24, 30, 45, 60, 120]) for (let k = 0; k < 6; k++){ const c = livChan(1); let x = 0, v = 0, seed = k * 97 + fps;
+      const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+      for (let i = 0; i < 900; i++){ const dt = (i % 40 === 7 ? 3 : 1) / fps; if (rnd() < 0.12){ x = rnd(); v = (rnd() - 0.5) * 6; } x += v * dt; if (x < 0 || x > 1){ v = -v; x = Math.max(0, Math.min(1, x)); }
+        const s = x + livEase(c, [x], i ? (dt > LIV.GAP ? -1 : dt) : -1, w, M)[0]; out = Math.max(out, -s, s - 1); } }
+    t.ok(out < 0.3, 'hopper stillingene mellom 0 og 1 m, kastes hånda aldri mer enn 30 cm utenfor, fra 8 til 120 bilder i sekundet (' + (out * 100).toFixed(0) + ' cm)'); }
   // 4. a frame drawn twice (no time gone), and one who has not been drawn for a while
   { const c = livChan(1); livEase(c, [0], -1, w, M); livEase(c, [0], 1 / 60, w, M); const a = livEase(c, [0.5], 1 / 60, w, M)[0], b = livEase(c, [0.5], 0, w, M)[0]; t.eq(a, b, 'samme bilde tegnet to ganger gir samme stilling'); t.near(a, -0.5, 1e-9, 'på bildet der stillingen bytter, står hånda der den var');
     t.eq(livEase(c, [0.9], -1, w, M)[0], 0, 'den som ikke har vært tegnet på en stund, står rett i stillingen'); }

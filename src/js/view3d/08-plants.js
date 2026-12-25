@@ -702,10 +702,12 @@
       RB = reachBody(SHL, twX ? w0.map(q => torsoInv(q, 0, twX)) : w0, reach, bend); bT = bend + RB.b; tw = clamp(twX + RB.t, -LEMMER.TWIST, LEMMER.TWIST); }
     // (FB8: where the pose has the hands is where they are going; the way there is whole, livEase, in his own frame [ahead, up from the
     // deck, to his right]. What he holds goes with the hand that holds it, and the back and the shoulders go to where the pose has them, not after a hand on its way)
+    let way = null;   // (m each hand is from where the pose has it, for the tests)
     if (LV){ const D = LV.dt, B = LIV.BODY, own = q => { const x = q[0] + eye[0] - st.x, z = q[2] + eye[2] - st.z; LIV3[0] = x * F[0] + z * F[1]; LIV3[1] = q[1] + eye[1] - y; LIV3[2] = x * R[0] + z * R[1]; return LIV3; };
       const raw = [hands[0].slice(), hands[1].slice()], mv = [null, null]; let any = false;
       for (const i of [0, 1]){ const o = livEase(LV.hand[i], own(hands[i]), D, LIV.W.hand, LIV.KNOCK.m), d = [F[0] * o[0] + R[0] * o[2], o[1], F[1] * o[0] + R[1] * o[2]]; mv[i] = d;
         if (Math.abs(o[0]) + Math.abs(o[1]) + Math.abs(o[2]) > 5e-4){ any = true; hands[i][0] += d[0]; hands[i][1] += d[1]; hands[i][2] += d[2]; } }
+      if (LEMMER.log) way = mv.map(d => Math.hypot(d[0], d[1], d[2]));
       if (any){ const go = (q, d) => { if (q && q !== hands[0] && q !== hands[1]){ q[0] += d[0]; q[1] += d[1]; q[2] += d[2]; } };
         if (st.gaff){ go(st.gaff.g, mv[0]); go(st.gaff.tip, mv[0]); } if (st.blade) go(st.blade, mv[1]);
         // (a fish or a bucket between the hands or by one of them: with those it is by, not at all half a metre off, on the line's end)
@@ -738,7 +740,7 @@
     else if (up0 && !hy && !FQ[0] && !FQ[1]){ hy = -up0[0]; hp = eyesOn ? up0[1] : hp + up0[1]; }
     if (LV){ const H = LIV.HEAD; hy = livSpring(LV.hy, hy, LV.dt, H.w, H.z); hp = livSpring(LV.hp, hp, LV.dt, H.w, H.z); }
     const LQ = LEMMER.log ? {idx, task:st.task || null, walk:!!st.walk, ev:!!(st.ev || st.fx), put:!!st.put, deck:!!st.deck, sea:!!SE, sit:!!sit, near, L:LL, at:[st.x - eye[0], y - eye[1], st.z - eye[2]], h, rail:st.rail || null, b:bT - bend, t:RB ? RB.t : 0, drop, hip:LEG.map(g => g.hip.slice()), knee:LEG.map(g => g.knee.slice()), foot:LEG.map(g => g.foot.slice()), kf:LEG.map(g => g.kf), lo:LEG.map(g => g.over),
-      sh:[], el:[], wr:[], elT:[], tg:[hands[0].slice(), hands[1].slice()], gp:[], ao:[0, 0], ov:[null, null], T, gl:[0, 0], wrT:[null, null], hy, hp, hd:hd.slice(), liv:!!LV} : null;
+      sh:[], el:[], wr:[], elT:[], tg:[hands[0].slice(), hands[1].slice()], gp:[], ao:[0, 0], ov:[null, null], T, gl:[0, 0], wrT:[null, null], hy, hp, hd:hd.slice(), way} : null;
     const AO = [0, 0], ARM = [null, null];   // (m each hand is short of its point: the arm at its reach, with the body gone after it)
     LEMMER.prof = FG.prof;   // (the wrists keep clear of this figure's own trunk, armIk)
     for (const i of [0, 1]){ const sd = i ? -1 : 1, sh = ofT(SHL[i]); let z = nrm3(sub3(hands[i], sh)), o = null, wf;

@@ -102,11 +102,11 @@ Ingen av dem er ferdige i den forstand at Jonas har sett dem og sagt ja.
 
 - **Tingen eier grepet og roterer selv.** Bygd for kassa, spaden, høtten, kruset, kosten. Mangler: maten, mobilen, kikkerten (roterer ikke med hendene), kniven og fisken i sløyingen, snøret og lina i hendene, tavla, fjernkontrollen, slangen.
 - **Hånda dreies med tingen.** Ikke bygd: håndas retning kommer fra underarmen, ikke fra tingen (Geminis råd 14.11).
-- **Blikket.** Bygd: ser ikke i kameraet under arbeid. Ikke bygd: ser på det hånda gjør i hver handling (bare et fast hodenikk per oppgave).
+- **Blikket.** Bygd: ser ikke i kameraet under arbeid. Bygd 25.12.2026: hodet vendes mot det hendene gjør i hver oppgave med øyne (`HOLDT.eyes`, `LIV.HEAD`).
 - **Vekt i kroppen** (regel 7): hofta ned og overkroppen mot lasten. Bygd bare for kassa (lening og knær).
-- **Føttene** plantes og svinges (FB3): ikke bygd; de glir i gangen.
-- **Fjærdemping** på hode, skuldre og hender (FB8, lukket løsning): ikke bygd.
-- **Overgangene** mellom to handlinger (`st.blend`): finnes for gang til arbeid; ikke gjennomgått med den nye kroppen.
+- **Føttene** plantes og svinges (FB3): bygd (steg 121).
+- **Fjærdemping** på hode og skuldre (FB8, lukket løsning): bygd 25.12.2026 (`livSpring`).
+- **Overgangene** mellom to handlinger (`st.blend`): bygd 25.12.2026 for hender, håndflate, grep, albuer, rygg, knær, retning og plass (`livEase`); se `docs/systemer/folk-bevegelsen.md`.
 - **Andres ting og andres kropper:** plassene på dekk står for tett for høtten og kassene; ikke rettet.
 
 ## Forslag til rekkefølge (Jonas avgjør)
