@@ -106,10 +106,14 @@ function softApply(gpu){
   const Q = typeof G3 !== 'undefined' && G3.gfx && G3._debug ? G3._debug.QUAL : null; if (!gpu || !Q) return null;
   if (!softGpu(gpu)){ if (!G3.gfx().soft) return null; G3.gfx({soft:null}); return 'back'; }
   if (SOFTG.on) return 'soft';
-  let lvl = Q.lvl; SOFTG.on = true; SOFTG.q = softSet(); Q.px0 = SOFTG.px0;
-  // (the 3D view sets the level from the setting every frame: what it sets is kept, and it reads Low until the player chooses another)
-  Object.defineProperty(Q, 'lvl', {configurable:true, enumerable:true, set:v => { lvl = v; },
-    get:() => { if (!SOFTG.hand && softSet() !== SOFTG.q) SOFTG.hand = true; return SOFTG.hand ? lvl : 0; }});
+  // (a crash the page before left behind is judged first, against the level it had: 00-head.js qmCrashCheck, once a page. Judged against
+  // the held Low it kept Auto on Low for a week with the card back, Codex on #1041)
+  G3._debug.qualTick(0, 0, performance.now());
+  let lvl = Q.lvl, fix = Q.fix; SOFTG.on = true; SOFTG.q = softSet(); Q.px0 = SOFTG.px0;
+  // (the 3D view sets the level from the setting every frame: what it sets is kept, and it reads Low until the player chooses another. So
+  // long it is a held level too, as «#qfix»: a hang on the processor says nothing about the card, and nothing is kept for the days after)
+  const held = () => { if (!SOFTG.hand && softSet() !== SOFTG.q) SOFTG.hand = true; return !SOFTG.hand; }, own = {configurable:true, enumerable:true};
+  Object.defineProperties(Q, {lvl:{...own, get:() => held() ? 0 : lvl, set:v => { lvl = v; }}, fix:{...own, get:() => held() || fix, set:v => { fix = v; }}});
   return 'soft';
 }
 // told quietly, at most once a day and SOFTG.max times (a computer with no card at all hears no more of it), when the screen is free; when

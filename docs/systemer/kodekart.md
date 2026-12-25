@@ -4926,7 +4926,7 @@ The profile and the founders' badge (Jonas 16.11.2026, before the launch: «prof
   - 670 `hbLinkOpen()`
   - 683 `bootFail(e)`
 
-## `src/js/ui/11b-watchdog.js` (147 linjer)
+## `src/js/ui/11b-watchdog.js` (151 linjer)
 
 THE WATCHDOG (L1d, 10.11.2026, docs/planer/lansering-plan.md; Jonas, valg 16 V4 B: a push when the game is down or hangs)
 
@@ -4936,8 +4936,8 @@ THE WATCHDOG (L1d, 10.11.2026, docs/planer/lansering-plan.md; Jonas, valg 16 V4 
   - 51 `wdBeat(off)`
 - **92** THE BROWSER WITHOUT THE GRAPHICS CARD (25.12.2026, tilbakemelding #1804; Jonas: «Jeg vil bare at brukeropplevelsen skal være så
   - 105 `softApply(gpu)`
-  - 117 `softTell()`
-  - 127 `softCard()`
+  - 121 `softTell()`
+  - 131 `softCard()`
 
 ## `src/js/figpose.js` (351 linjer)
 

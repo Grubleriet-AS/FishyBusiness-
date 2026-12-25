@@ -46,5 +46,6 @@
 - **Hvorfor pikslene:** målt i SwiftShader på 1920 × 1080 (25.12.2026): Ultra 4,0–4,9 s per bilde, Lav 2,8 s, Lav med 960 × 540 0,9 s. Lav uten trær, dyreliv, skum, bølgedetaljer, strand og solglitter var 2,1 s, så de står på.
 - **Hva spilleren ser:** én beskjed, høyst én gang i døgnet og tre ganger i alt til skjermkortet er tilbake (`soft` i enhetens grafikkvalg, `G3.gfx`), med knapp til Innstillinger → Grafikk, der stegene står øverst (`softCard`). Et nivå spilleren velger der, gjelder til siden lastes på nytt.
 - **Målingen:** hendelsen `soft_gfx` med `on` (1 borte, 0 tilbake) og `was` (nivået som er valgt).
+- **Ingenting huskes om enheten så lenge:** krasjvakten i 3D-motoren (`qmDown`) senker Auto i sju dager etter et krasj eller to heng. Et krasj siden før etterlot, vurderes før nivået holdes, mot det egentlige nivået, og et heng uten skjermkort teller ikke (`QUAL.fix` leses som sann). Codex gjenskapte 25.12.2026 at Auto ellers ble stående på Lav en uke etter at kortet var tilbake.
 - **Hvorfor nivået holdes utenfra** og ikke i `qualSet`: en annen økt (#1021) eide `view3d/00-head.js` da dette ble bygget. Kartet uten 3D er ikke lettet.
 - Testene holder nivået sitt (`#qfix`); `#soft1` slår spørsmålet på. Testen er `without_card` i `tests/gfxtest.py`.

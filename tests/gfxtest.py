@@ -21,7 +21,7 @@ window.DSB_AUTHKIT = {createClient: async () => ({getUser: () => ({id:'user_test
 WARP = 'ANGLE (Microsoft, Microsoft Basic Render Driver (0x0000008C) Direct3D11 vs_5_0 ps_5_0, D3D11)'
 CARD = 'ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Ti (0x00002D04) Direct3D11 vs_5_0 ps_5_0, D3D11)'
 SOFT = """([warp, card]) => { const Q = G3._debug.QUAL, R = {}, st = S.settings, px0 = 2.1e6;
-  const fresh = q => { Object.defineProperty(Q, 'lvl', {configurable:true, enumerable:true, writable:true, value:2}); Q.px0 = px0; Object.assign(SOFTG, {on:false, hand:false, q:''}); G3.quality(q); };   // a page just opened
+  const fresh = q => { for (const [k, value] of [['lvl', 2], ['fix', false]]) Object.defineProperty(Q, k, {configurable:true, enumerable:true, writable:true, value}); Q.px0 = px0; Object.assign(SOFTG, {on:false, hand:false, q:''}); G3.quality(q); };   // a page just opened
   const saved = () => { save(); return JSON.stringify(JSON.parse(localStorage.getItem(KEY)).settings); };
   const now = () => ({lvl:G3.quality().lvl, q:st.q3d, px:Math.round(Q.px0), res:G3.gfx().res});
   const keep = Q.fix; try { Q.fix = false; G3.gfx({res:0.8, soft:null});
@@ -31,6 +31,7 @@ SOFT = """([warp, card]) => { const Q = G3._debug.QUAL, R = {}, st = S.settings,
     fresh('ultra'); R.none = [softApply(card), now()]; G3.gfx({soft:{d:'2026-01-01', n:2}}); R.back = [softApply(card), now(), G3.gfx().soft]; R.twice = softApply(card); R.noName = softApply('');
     fresh('low'); softApply(warp); R.low = now(); R.lowCard = softCard();
     fresh('auto'); softApply(warp); R.auto = now();
+    const down = () => localStorage.getItem('dsb_qdown'), d0 = down(); R.hang = [G3._debug.qmDown('heng'), down() === d0]; fresh('auto'); R.hangCard = [G3._debug.qmDown('heng'), down() !== d0];
   } finally { fresh('auto'); G3.gfx({res:1, soft:null}); Q.fix = keep; }
   return R; }"""
 
@@ -42,11 +43,15 @@ async def without_card(br):
     picture)."""
     ctx = await br.new_context(viewport={'width': 1000, 'height': 700}); pg = await ctx.new_page(); errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
-    await boot(pg, GAME3D_MIN.replace(',no3d', '') + ',soft1')
+    # on Auto, with the mark of a page that stopped while it drew 3D (25.12.2026, Codex on #1041: judged against the held Low, Auto stayed on Low for a week with the card back)
+    await ctx.add_init_script("if (!sessionStorage.getItem('sg')){ sessionStorage.setItem('sg', '1'); localStorage.setItem('dsb_q3d_alive', JSON.stringify({qother: Date.now() - 60000})); }")
+    await boot(pg, GAME3D_MIN.replace(',no3d', '').replace('#qfix,', '#') + ',soft1')
     await pg.wait_for_function("typeof G3 !== 'undefined' && G3.isActive && G3.isActive()", timeout=180000); await pg.wait_for_timeout(1500)
     # this browser has no card, and #soft1 lets the start ask (the tests keep their level else)
     b = await pg.evaluate("(() => { const c = document.getElementById('gl'); return {on:SOFTG.on, lvl:G3.quality().lvl, q:S.settings.q3d || 'auto', px:c.width * c.height, gpu:cloudGpu()}; })()")
     check(b['on'] and b['lvl'] == 0 and b['q'] == 'auto' and 0 < b['px'] <= 960 * 540 * 1.01, 'a start without the graphics card draws on Low with at most 960 x 540 pixels, and the setting is as it was', b)
+    q = await pg.evaluate("({down:JSON.parse(localStorage.getItem('dsb_qdown') || 'null'), hash:location.hash})")
+    check('qfix' not in q['hash'] and q['down'] and q['down']['lvl'] == 1 and q['down']['why'] == 'krasj', 'a crash before the start is judged against the level it had (High to Medium), not against the held Low', q)
     # told once, with the steps behind the button
     await pg.evaluate("(() => { G3.gfx({soft:null}); S.tut = 0; document.getElementById('modal').hidden = true; toastClear(); softTell(); })()")
     await pg.wait_for_function("document.querySelector('#toast .tst-btn')", timeout=20000)
@@ -61,6 +66,7 @@ async def without_card(br):
     check(f['hand']['lvl'] == 2 and f['hand2']['lvl'] == f['ultra'] and 'enkel grafikk' not in f['card'], 'a level the player chooses while the card is away holds for that page, also Ultra again', [f['hand'], f['hand2']])
     check(f['none'] == [None, {'lvl': f['ultra'], 'q': 'ultra', 'px': 2100000, 'res': 0.8}] and f['back'] == ['back', f['none'][1], None] and f['twice'] is None and f['noName'] is None, 'with the card nothing is changed, and what was told is forgotten; a browser that does not name its card is left alone', [f['none'], f['back']])
     check(f['low']['lvl'] == 0 and 'enkel grafikk så lenge.' in f['lowCard'] and f['auto']['lvl'] == 0 and f['auto']['q'] == 'auto', 'Low and Auto the same way', [f['low'], f['auto']])
+    check(f['hang'] == [False, True] and f['hangCard'] == [True, True], 'hangs without the card take nothing down for the days after; with the card they do, as before', [f['hang'], f['hangCard']])
     check(errs == [], 'without the card: no page errors', errs)
     await ctx.close()
 
