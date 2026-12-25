@@ -17,9 +17,10 @@ import asyncio, json
 from _env import GAME, boot
 from playwright.async_api import async_playwright
 
-SETUP = """async hand => { const b = S.boat; S.tut = 0; S.lang = 'no'; b.type = 'sjark'; applyVessel(); b.fuel = 400; S.helm = null; b.anch = null; b.port = null; b.dyn = null; b.drv = null;
+# (the chart first: with the wait between «no harbour» and «sailing» a frame could come while she lay in a harbour that was not there)
+SETUP = """async hand => { const c = P(69.45, 15.9); await mapNeed(c, 9); const b = S.boat; S.tut = 0; S.lang = 'no'; b.type = 'sjark'; applyVessel(); b.fuel = 400; S.helm = null; b.anch = null; b.port = null; b.dyn = null; b.drv = null;
   const wa = window.__wa || (window.__wa = windAt); windAt = () => 2;   // (no weather in the measure)
-  const c = P(69.45, 15.9); await mapNeed(c, 9); b.pos = {x:c.x, y:c.y}; b.heading = 0; b.v = 7; b.status = 'sailing'; S.draft = [];
+  b.pos = {x:c.x, y:c.y}; b.heading = 0; b.v = 7; b.status = 'sailing'; S.draft = [];
   S.plan = {wps:[{x:c.x, y:c.y - 8, port:null, fish:0}], idx:0, speed:7, returning:false};
   if (hand){ S.settings.manual = true; S.plan = null; b.status = 'idle'; helmTake(); }
   window.__c = c; return {st:b.status, land:isLand(c), helm:helmOn()}; }"""
