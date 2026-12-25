@@ -25,7 +25,8 @@ API = 'repos/' + REPO
 HANDOFF = re.compile(r'^retting: driften ([0-9a-f]{40})[ \t]*$', re.M)
 
 
-HANDED = re.compile(r'^[ \t]*retting:.*\bdriften\b', re.M | re.I)
+# Wide on purpose (a list item, bold, a quote): what refused() cannot use then gets a reason instead of silence.
+HANDED = re.compile(r'^[ \t>*+`_-]*retting:.*\bdriften\b', re.M | re.I)
 LOCK_LOG = ('kjører ', 'ledig ')
 
 

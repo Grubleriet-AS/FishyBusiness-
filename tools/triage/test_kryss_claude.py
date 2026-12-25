@@ -56,6 +56,8 @@ class Selection(unittest.TestCase):
                        (pr(body=body.replace('a.py, b.py', '(ny)')), 'filer:'),
                        (pr(body=body.replace('bygget-av: claude\n', '')), 'bygget-av:'),
                        (pr(body=body.replace(A, 'abc')), 'retting:'),
+                       (pr(body=body.replace('retting:', '- retting:')), 'retting:'),
+                       (pr(body=body.replace('retting: driften ' + A, '**retting:** `driften ' + A + '`')), 'retting:'),
                        (pr(body=body.replace(A, B)), 'eldre commit')]:
             with self.subTest(p=p):
                 got = fs.decision(p, [], [no()])
@@ -230,6 +232,25 @@ class Lock(unittest.TestCase):
                 self.assertEqual(output.call_args.args[:3], ('STÅR', 12, B))
                 self.assertIn(why, output.call_args.args[3])
                 label.assert_not_called()
+
+    @patch('builtins.print')
+    def test_list_asks_who_holds_the_files_and_the_lock(self, output):
+        # The routine's own fix waits for Jonas with b.py, which only GitHub's list of its files says.
+        fix = pr(number=11, body='**Risiko:** middels', head={'ref': 'fiks/x', 'sha': B}, created_at=fs.now().strftime('%Y-%m-%dT%H:%M:%SZ'))
+        def replies(path):
+            if path.startswith('pulls?'):
+                return [pr(), dict(fix)]
+            return {'pulls/11/files': [{'filename': 'b.py'}], 'pulls/12/reviews': [no()]}.get(path, [])
+        with patch.object(fs, 'ROOT', self.cwd), patch.object(fs, 'pages', replies), \
+                patch.object(fs.prlaas, 'klasse', lambda p: 'middels' if p['number'] == 11 else None):
+            fs.listing(False)
+            self.assertEqual(output.call_args.args[:3], ('STÅR', 12, A))
+            self.assertIn('#11', output.call_args.args[3])
+            output.reset_mock()
+            self.assertTrue(laas.take(self.cwd, 'origin', 'driften', 'steg 1')[0])
+            fs.listing(False)
+        output.assert_called_once()
+        self.assertTrue(output.call_args.args[0].startswith('STOPP'))
 
     def git(self, *args):
         return subprocess.check_output(['git', *map(str, args)], stderr=subprocess.PIPE, text=True).strip()
