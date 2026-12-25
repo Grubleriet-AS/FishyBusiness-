@@ -922,6 +922,10 @@ for _f in ('src/js/core/01b-mapdata.js', 'src/js/core/07-harbours.js', 'src/js/c
     COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['dybde2test']))
 LITE += ['snurrevadtest']; COVER['tests/snurrevadtest.py'] = ['snurrevadtest']   # (steg 279, 23.12.2026: a cast with the game closed, and its save; the numbers are in tests/unit/snurrevad.test.mjs)
 COVER['src/js/core/10g-snurrevad.js'] = ['boottest', 'rulestest', 'snurrevadtest']
+# (25.12.2026, from the ocean fleet's session, #1021: the mooring's bollards and the bunker quay of a harbour found after the start, and the fleet's own model scripts)
+for _f in ('05-quays-breakwaters.js', '11-bunker.js'): COVER['src/js/view3d/' + _f] = COVER.get('src/js/view3d/' + _f, []) + ['moortest']
+for _f, _t in (('havkit.py', ['h3dshot', 'deckshot']), ('tral60.py', ['h3dshot', 'tral3d']), ('not75.py', ['h3dshot', 'tral3d'])): COVER['tools/boats/' + _f] = COVER.get('tools/boats/' + _f, []) + _t
+D3 += ['npcminne']; COVER['tests/npcminne.py'] = ['npcminne']; COVER['src/js/view3d/20-trawl-seine.js'] = COVER.get('src/js/view3d/20-trawl-seine.js', []) + ['npcminne']   # (25.12.2026, klynge:161ab007: the other boats' models leave the page's memory once the GPU has them)
 
 # (last in the file, steg 225, 11.12.2026: it stood above the lines from «S5» on, so run as a script the tests registered below it
 # (leppetest, ordkvalitet, landfast, chunkstart) were in no list and covered no file: «changed» and «all» never ran them, and chunkstart,

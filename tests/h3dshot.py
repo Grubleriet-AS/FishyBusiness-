@@ -19,7 +19,7 @@ Pictures in tests/out/h3d_<TAG>_<what>_<format>.png. 3D: run alone.
 Prints OK or FEIL."""
 import asyncio, os, sys, json
 sys.path.insert(0, os.path.dirname(__file__))
-from _env import boot, HERE
+from _env import boot, HERE, models
 ROOT = os.path.dirname(HERE)
 from playwright.async_api import async_playwright
 OUT = os.path.join(ROOT, 'tests', 'out'); TAG = os.environ.get('TAG', 'etter')
@@ -112,7 +112,7 @@ async def main():
         br = await p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
         pg = await br.new_page(viewport={'width': 1280, 'height': 800}); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e) + (' @ ' + ' < '.join(l.strip() for l in e.stack.split('\n')[1:4]) if e.stack else '')))
-        await boot(pg); await pg.evaluate("lifeDay = () => {}; lifeInjury = () => {};")
+        await boot(pg); await models(pg, 'snokrabbe'); await pg.evaluate("lifeDay = () => {}; lifeInjury = () => {};")
         await pg.wait_for_function("G3.isActive()", timeout=120000); await pg.wait_for_timeout(3000)
         await pg.evaluate(SET, [11, 70.78, 30.1]); await pg.wait_for_function("geoOf('snokrabbe') && geoOf('snokrabbe').skipperAt", timeout=120000)
         m = await pg.evaluate(ASK, 'snokrabbe'); print('  modellen:', json.dumps(m, ensure_ascii=False), flush=True)

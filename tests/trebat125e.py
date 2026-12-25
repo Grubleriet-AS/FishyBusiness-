@@ -57,7 +57,7 @@ async def gang():
         br = await p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
         pg = await br.new_page(viewport={'width': 480, 'height': 300}); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
-        await boot(pg, GAME + ',folk2,rawclock')
+        await boot(pg, GAME + ',rawclock')
         await pg.wait_for_function("G3.isActive()", timeout=90000); await pg.wait_for_timeout(3000)
         await pg.add_style_tag(content="body * { visibility: hidden !important; } canvas { visibility: visible !important; }")
         await pg.evaluate("() => { const cv = [...document.querySelectorAll('canvas')].sort((a, b) => b.width * b.height - a.width * a.height); cv.slice(1).forEach(c => c.style.setProperty('visibility', 'hidden', 'important')); }")   # (the chart in the corner is a canvas of its own)
@@ -91,7 +91,7 @@ async def main():
         br = await p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
         pg = await br.new_page(viewport={'width': 1280, 'height': 800}); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
-        await boot(pg, GAME + ',folk2,rawclock')
+        await boot(pg, GAME + ',rawclock')
         await pg.wait_for_function("G3.isActive()", timeout=90000); await pg.wait_for_timeout(3000)
         for vw, vh, tag in [(1280, 800, 'liggende'), (800, 1280, 'staende')]:
             await pg.set_viewport_size({'width': vw, 'height': vh})

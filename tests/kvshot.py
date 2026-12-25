@@ -8,7 +8,7 @@ The simulation is held while the pictures are taken (step() stubbed, as tests/h3
 SwiftShader takes about two minutes a picture in 1280x800: run it alone, never beside another 3D test or a Blender render."""
 import asyncio, os, sys, json
 sys.path.insert(0, os.path.dirname(__file__))
-from _env import boot, HERE
+from _env import boot, HERE, models
 ROOT = os.path.dirname(HERE)
 from playwright.async_api import async_playwright
 OUT = os.path.join(ROOT, 'tests', 'out')
@@ -47,7 +47,7 @@ async def main():
             w, h = FMT[f]; print(f, 'start', flush=True)
             pg = await br.new_page(viewport={'width': w, 'height': h}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
             pg.set_default_timeout(400000)
-            await boot(pg); await pg.wait_for_function("G3.isActive()", timeout=120000); await pg.wait_for_timeout(3000)
+            await boot(pg); await models(pg, 'snokrabbe'); await pg.wait_for_function("G3.isActive()", timeout=120000); await pg.wait_for_timeout(3000)
             if f == 'liggende':
                 for t in ('kv47', 'kv90'):
                     a = await pg.evaluate(ASK, t); print('model', t, json.dumps(a, ensure_ascii=False), flush=True)

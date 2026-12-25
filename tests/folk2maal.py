@@ -111,7 +111,7 @@ async def main():
     async with async_playwright() as p:
         br = await p.chromium.launch(args=ARGS)
         pg = await br.new_page(viewport={'width': 320, 'height': 240}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-        await boot(pg, GAME + ('' if ',folk2' in GAME else ',folk2')); await pg.wait_for_function("G3.isActive()", timeout=120000); await pg.wait_for_timeout(2000)
+        await boot(pg, GAME); await pg.wait_for_function("G3.isActive()", timeout=120000); await pg.wait_for_timeout(2000)
         t = (await pg.evaluate(BOATS))[1]
         if not want or 'tvunget' in want:
             await scene_set(pg, t, 'pause'); rows = []; info = []

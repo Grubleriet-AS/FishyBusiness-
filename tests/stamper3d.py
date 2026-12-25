@@ -1,6 +1,6 @@
 """The line tubs in use (steg 125f, Jonas 15.11.2026: «tomme linebøtter stables i hverandre etter hvert som lina settes»; «Jeg vil heller
 ikke at mannskapet bærer på kasser og sånt som ikke eksisterer og som dukker opp ut av løse lufta»): a boat with a crew sets a string of
-line and hauls it again, with the new people (#folk2). Every half second the deck crew's account of the tubs is read (CREW3D.tubAccount,
+line and hauls it again, with the people at work. Every half second the deck crew's account of the tubs is read (CREW3D.tubAccount,
 deckcrew.js STAMPER) against the game's count (S.pgear.lines, b.gop, S.sets): every tub is somewhere, none is laid out anew while the
 work goes on (snap), the tubs are carried, and at the end the set ones stand empty in the nest and the hauled ones coiled in the stack.
 The game's pace is helped on (g.prog a little each half second) so a set and a haul fit in some minutes of SwiftShader. Pictures
@@ -97,7 +97,7 @@ async def main():
         br = await p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
         pg = await br.new_page(viewport={'width': 1280, 'height': 800}); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
-        await boot(pg, GAME + ',folk2,rawclock')
+        await boot(pg, GAME + ',rawclock')
         await pg.wait_for_function("G3.isActive()", timeout=90000); await pg.wait_for_timeout(3000)
         # (the gear's rules away, as tests/ombord.py KYST_OMBORD_NORULE: every ground of the Senja pack lies inside the baseline, where
         # kyst21 may not fish cod, haddock and saithe (J-187-2026 § 32); the tubs are what is tested here, not where she may set)

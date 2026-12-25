@@ -16,7 +16,7 @@ async def main():
     async with async_playwright() as p:
         br = await p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
         pg = await br.new_page(viewport={'width': 240, 'height': 150}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-        await boot(pg, GAME + ',folk2'); await pg.wait_for_function("G3.isActive()", timeout=90000); await pg.wait_for_timeout(3000)
+        await boot(pg, GAME); await pg.wait_for_function("G3.isActive()", timeout=90000); await pg.wait_for_timeout(3000)
         t = (await pg.evaluate(BOATS))[1]
         await pg.evaluate(SET, [t, scene, 1, -0.75, 0.6, 9]); await frames(pg, t, 2)
         try: await pg.wait_for_function("CREW3D.agents().filter(a => a.mode === 'at').length >= 3", timeout=240000)

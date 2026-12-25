@@ -1,6 +1,6 @@
 // The read models in GLBM as typed arrays (Ø3d, steg 21c, 10.11.2026): glbParse gives each part as Float32Array (p, n, c), Uint8Array
 // (zone) and Float64Array (ao) instead of plain arrays of 8 bytes a number. The models must be the same triangle for triangle, so this
-// builds every type with a model at every level (0.3, 1, 2), bare, painted, with a design and as your own boat, from the core as it is
+// builds every type with a model at every level (0.3, 1, 2), bare, painted and with a design, from the core as it is
 // and from a second core whose glbParse is the plain-array reader from before (REF below, as it stood on 09.11.2026), and compares a
 // hash of what goes to the GPU (each number as float32: the positions, normals, colours, the glass and the depth cap), the hull's
 // triangles for the physics (hullTris) and the paint zones (glbZones). A re-exported model changes both sides alike, so the check holds
@@ -83,9 +83,8 @@ export default function (t){
   // the largest difference between two models' arrays, or Infinity when their lengths differ
   const diff = (a, b) => { let d = 0; for (const [x, y] of [[a.o, b.o], [a.glass, b.glass]]) for (const k of ['p', 'n', 'c']){ const A = x[k], B = y[k];
     if (A.length !== B.length) return Infinity; for (let i = 0; i < A.length; i++){ const e = Math.abs(Math.fround(A[i]) - Math.fround(B[i])); if (e > d) d = e; } } return d; };
-  for (const k of types) for (const lod of [0.3, 1, 2]) for (let li = 0; li < LIVS.length; li++) for (const own of [false, true]){
-    if (own && !(k in K.MOBCUT) && !K.KITADD[k]) continue;
-    const key = `${k}|${lod}|${li}|${own ? 1 : 0}`, A = K.buildVesselModel(k, lod, LIVS[li], own), B = R.buildVesselModel(k, lod, LIVS[li], own), a = hashModel(A), b = hashModel(B);
+  for (const k of types) for (const lod of [0.3, 1, 2]) for (let li = 0; li < LIVS.length; li++){
+    const key = `${k}|${lod}|${li}`, A = K.buildVesselModel(k, lod, LIVS[li]), B = R.buildVesselModel(k, lod, LIVS[li]), a = hashModel(A), b = hashModel(B);
     out[key] = a; ref[key] = b;
     if (a === b){ exact++; continue; }
     const d = A && B && a.split(':')[1] === b.split(':')[1] && hashNums(2166136261, A.cap ? A.cap.flat(2) : null) === hashNums(2166136261, B.cap ? B.cap.flat(2) : null) ? diff(A, B) : Infinity;
@@ -100,14 +99,14 @@ export default function (t){
   const fa = new Float32Array([1.5, 2.25, 3]), cat = K.f32cat([0.1, 0.2], fa, null, [7]), mv = K.f32moved(fa, [[1, 2, 3, 4, 5, 6], [10, 20, 30]], null);
   t.ok(cat instanceof Float32Array && cat.join() === Array.from(new Float32Array([0.1, 0.2, 1.5, 2.25, 3, 7])).join() && mv.join() === '1.5,2.25,3,11,22,33,14,25,36' && K.asF32(fa) === fa && K.asF32([1, 2]) instanceof Float32Array,
     'f32cat og f32moved setter tabeller etter hverandre som concat og push, asF32 kopierer ikke en Float32Array');
-  // the people (wkPart: painted by zone like a boat) and the harbour works' near meshes (the glass after the model, view3d/07-harbour-unit.js)
-  const W = K.glbLoad('worker'), wn = W ? Object.keys(W.parts) : [], wbad = [];
-  for (const kit of ['crew', 'skipper']) for (const nm of wn){ const a = K.wkPart(nm, kit), b = R.wkPart(nm, kit); if (!a !== !b){ wbad.push(nm); continue; } if (!a) continue;
-    let h1 = 2166136261, h2 = 2166136261; for (const k of ['p', 'n', 'c']){ h1 = hashNums(h1, a[k]); h2 = hashNums(h2, b[k]); } if (h1 !== h2) wbad.push(kit + ':' + nm); }
+  // the people (each part as the file has it, with the zones and the shade figPart paints it by) and the harbour works' near meshes (the glass after the model, view3d/07-harbour-unit.js)
+  const W = K.glbLoad('worker'), WR = R.glbLoad('worker'), wn = W ? Object.keys(W.parts).filter(nm => W.parts[nm] || WR.parts[nm]) : [], wbad = [];   // (the bones are nodes without a mesh)
+  for (const nm of wn){ const a = W.parts[nm], b = WR.parts[nm]; if (!a || !b){ wbad.push(nm); continue; }
+    for (const k of ['p', 'n', 'c', 'zone', 'ao']) if (!(a[k] || []).length || hashNums(2166136261, a[k]) !== hashNums(2166136261, b[k])) wbad.push(nm + '.' + k); }
   const hb = [], hn = []; for (const u of ['harbour', 'harbour-y', 'harbour-s', 'harbour-naust', 'harbour-shop', 'harbour-rorbu']){ const A = K.glbLoad(u), B = R.glbLoad(u); if (!A || !B || !A.parts.lod0) continue; hn.push(u);
     const ga = A.parts.glass || {p:[], n:[], c:[]}, gb = B.parts.glass || {p:[], n:[], c:[]};
     for (const k of ['p', 'n', 'c']) if (hashNums(2166136261, K.f32cat(A.parts.lod0[k], ga[k])) !== hashNums(2166136261, B.parts.lod0[k].concat(gb[k]))) hb.push(u + '.' + k); }
-  t.ok(wn.length > 20 && !wbad.length && hn.length >= 1 && !hb.length, `folka (${wn.length} deler, to drakter) og havneanleggenes nære nett med glasset (${hn.join(', ')}) like float32 for float32` + (wbad.length || hb.length ? ': ulike ' + wbad.concat(hb).slice(0, 8).join(', ') : ''));
+  t.ok(wn.length > 60 && !wbad.length && hn.length >= 1 && !hb.length, `folka (${wn.length} deler, med sonene og skyggen) og havneanleggenes nære nett med glasset (${hn.join(', ')}) like float32 for float32` + (wbad.length || hb.length ? ': ulike ' + wbad.concat(hb).slice(0, 8).join(', ') : ''));
   // the parts are typed, and a part read twice is the same object (kept in GLBM)
   const P = K.glbPart(types[0], 'lod0');
   t.ok(P && P.p instanceof Float32Array && P.n instanceof Float32Array && P.c instanceof Float32Array && P.zone instanceof Uint8Array && P.ao instanceof Float64Array && K.glbPart(types[0], 'lod0') === P,

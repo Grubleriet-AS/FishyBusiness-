@@ -1,5 +1,5 @@
 """What sits on the new head (FB5, steg 122): the hair, the beards and the hats, built on the head itself (Jonas 13.11.2026: «Da funker
-det ikke å bruke noe fra den gamle. Det blir ikke bra»). The same names as in worker.b64, so the looks and the saves know them:
+det ikke å bruke noe fra den gamle. Det blir ikke bra»). The names are the ones the looks and the saves know:
 hair_<style> and hair_<style>_h (the same style under a hat), b_<beard>, hat_<kind>, hardhat, beanie, skippercap.
 
 Everything is laid on the head by rays from the skull's middle: a part's inner side is the skin under it, so nothing floats and nothing

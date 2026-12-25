@@ -1,7 +1,8 @@
-"""The new people in the boats (steg 125, FB7): the hand boat's own people behind «#folk2» (the skipper and the crewman built in, figBake;
-the fisher at the rail drawn skinned with his arms, figLive) and the people on other boats seen from outside (personVB), pictures for the
-session and Jonas (not in run.py, as skiffshot.py). python3 tests/folk2boats.py [liggende|staaende] [folk2|gammel]
-Pictures tests/out/folk2boats_<what>_<folk2|gammel>_<format>.png. Prints the draw calls of the skinned program a shot, GL and page errors."""
+"""The people in the boats (steg 125, FB7): the hand boat's own people (the skipper and the crewman built in, figBake;
+the fisher at the rail drawn skinned with his arms, figLive) and the people on other boats seen from outside (figBake), pictures for the
+session and Jonas (not in run.py, as skiffshot.py). python3 tests/folk2boats.py [liggende|staaende] [skjermkort|prosessor]
+(prosessor: #folk2bad, the people bent on the processor as on a device that does not link their program).
+Pictures tests/out/folk2boats_<what>_<skjermkort|prosessor>_<format>.png. Prints the draw calls of the skinned program a shot, GL and page errors."""
 import asyncio, os, sys
 from playwright.async_api import async_playwright
 from _env import boot, GAME, OUT
@@ -21,13 +22,13 @@ SHOTS = [('skiff_fart', ['skiff', 'sailing', 2.2, 0.28, 3.6], None), ('skiff_juk
 FMT = {'liggende': (1280, 800), 'staaende': (800, 1280)}
 
 async def main():
-    fmts = [a for a in sys.argv[1:] if a in FMT] or list(FMT); kinds = [a for a in sys.argv[1:] if a in ('folk2', 'gammel')] or ['folk2', 'gammel']
+    fmts = [a for a in sys.argv[1:] if a in FMT] or list(FMT); kinds = [a for a in sys.argv[1:] if a in ('skjermkort', 'prosessor')] or ['skjermkort', 'prosessor']
     async with async_playwright() as p:
         br = await p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
         for kind in kinds:
             for tag in fmts:
                 w, h = FMT[tag]; pg = await br.new_page(viewport={'width': w, 'height': h}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-                await boot(pg, GAME + (',folk2' if kind == 'folk2' else '')); await pg.wait_for_function("G3.isActive()", timeout=120000); await pg.wait_for_timeout(3000)
+                await boot(pg, GAME + (',folk2bad' if kind == 'prosessor' else '')); await pg.wait_for_function("G3.isActive()", timeout=120000); await pg.wait_for_timeout(3000)
                 for name, a, peers in SHOTS:
                     await pg.evaluate(SET, a); await pg.wait_for_function("geoOf(%r) && (geoOf(%r).skiff || geoOf(%r).skipperAt)" % (a[0], a[0], a[0]), timeout=120000); await pg.wait_for_timeout(4000)
                     if peers: await pg.evaluate(PEER, peers); await pg.wait_for_timeout(9000)

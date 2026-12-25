@@ -319,11 +319,11 @@
     const key = liv ? t + '|own' : t; let E = PVM[key];
     // a design that cuts the hull (vessel3d.js livGeo) is a new shape: the own buffers are built again
     if (E && liv && E.geoK !== livGeo(liv)){ for (const H of [E.hull, E.h1, E.h0]) if (H) for (const b of [H.pb, H.nb, H.cb]) gl.deleteBuffer(b); E = PVM[key] = null; }
-    if (!E){ const m = buildVesselModel(t, 2, liv, true); if (!m) return null;
+    if (!E){ const m = buildVesselModel(t, 2, liv); if (!m) return null;
       const up = o => ({pb:buf(asF32(o.p)), nb:buf(asF32(o.n)), cb:buf(asF32(o.c)), n:o.p.length / 3});
       let cap = null; if (m.cap){ const c = MB(); for (const tr of m.cap) c.tri(tr[0], tr[1], tr[2], [0, 0, 0]); cap = c.mesh(); }
       E = PVM[key] = {hull:up(m.o), glass:up(m.glass), cap, livK:livKey(liv), geoK:livGeo(liv)}; }
-    if (liv){ const k = livKey(liv); if (E.livK !== k){ E.livK = k; const m = buildVesselModel(t, 2, liv, true);
+    if (liv){ const k = livKey(liv); if (E.livK !== k){ E.livK = k; const m = buildVesselModel(t, 2, liv);
       if (m && m.o.c.length === E.hull.n * 4){ gl.bindBuffer(gl.ARRAY_BUFFER, E.hull.cb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(m.o.c), gl.STATIC_DRAW); } } }
     return E;
   }
@@ -333,7 +333,7 @@
     const E = pvm(t, liv); if (!E) return null; if (tier >= 2 || !glbPart(t, tier ? 'lodm' : 'lod1')) return E.hull;
     const k = 'h' + tier, want = E.livK + '|' + E.geoK; let H = E[k];
     if (H && H.key !== want){ for (const b of [H.pb, H.nb, H.cb]) gl.deleteBuffer(b); H = E[k] = null; }
-    if (!H){ const m = buildVesselModel(t, tier ? 1 : 0.3, liv, true); if (!m) return E.hull; H = E[k] = {pb:buf(asF32(m.o.p)), nb:buf(asF32(m.o.n)), cb:buf(asF32(m.o.c)), n:m.o.p.length / 3, key:want}; }
+    if (!H){ const m = buildVesselModel(t, tier ? 1 : 0.3, liv); if (!m) return E.hull; H = E[k] = {pb:buf(asF32(m.o.p)), nb:buf(asF32(m.o.n)), cb:buf(asF32(m.o.c)), n:m.o.p.length / 3, key:want}; }
     return H;
   }
   // which version of your boat is drawn: by how long she looks in the drawing, in its pixels (her length over the distance, times the
@@ -343,7 +343,11 @@
   function ownTier(t, M){
     const B = QUAL.blod[QUAL.lvl], V = VESSELS[t] || {len:8}; if (!B || !B[0]) return OWNL.tier = 2;
     const d = Math.max(0.1, Math.hypot(M[12], M[13], M[14])), px = OWNL.px = V.len / d * canvas.height / (2 * Math.tan(curFov / 2)), T = OWNL.tier;
-    return OWNL.tier = px > B[0] * (T >= 2 ? 0.87 : 1.15) ? 2 : px > B[1] * (T >= 1 ? 0.87 : 1.15) ? 1 : 0;
+    const want = px > B[0] * (T >= 2 ? 0.87 : 1.15) ? 2 : px > B[1] * (T >= 1 ? 0.87 : 1.15) ? 1 : 0;
+    // (a device that cannot draw the near one on Low gets the middle one here too: 00-head.js midTick)
+    if (OMID.t !== t){ OMID.t = t; OMID.on = OMID.no = false; OMID.tryAt = OMID.bad = 0; }
+    OMID.want = want === 2 && !!glbPart(t, 'lodm');
+    return OWNL.tier = want === 2 && OMID.on && QUAL.lvl === 0 ? 1 : want;
   }
   // the people on the boats seen from outside: the own boat's skipper and crew by their looks, each local boat's by a look from her id (a dozen
   // in all), made once and kept (kind: 'skip' at the wheel, 'skipDeck' on deck, 'crew')
@@ -351,7 +355,7 @@
   function personMesh(kind, look, key){
     if (PV[key]) return PV[key];
     const ks = Object.keys(PV); if (ks.length > 160){ for (const q of ks){ const m = PV[q]; gl.deleteBuffer(m.pb); gl.deleteBuffer(m.nb); gl.deleteBuffer(m.cb); delete PV[q]; } }
-    const b = VB(); b.lod = 0.6; personVB(b, 0, 0, 0, false, kind === 'skip' ? [[-0.16, 1.08, -0.42], [0.16, 1.08, -0.42]] : null, null, look);
+    const b = VB(); b.lod = 0.6; figBake(b, 0, 0, 0, false, kind === 'skip' ? [[-0.16, 1.08, -0.42], [0.16, 1.08, -0.42]] : null, look);
     return PV[key] = {pb:buf(asF32(b.p)), nb:buf(asF32(b.n)), cb:buf(asF32(b.c)), n:b.p.length / 3};
   }
   const ownPerson = (kind, i) => { const l = seaLook(kind === 'crew' ? lookCrew(i) : lookLead(), kind === 'skip'); if (!l) return null; const key = 'o|' + kind + '|' + lookSig(l); return PV[key] || personMesh(kind, l, key); };
@@ -362,6 +366,6 @@
     const h = lookHash(String(n.id)) % 12, key = 'n' + J + '|' + kind + '|' + h; return PV[key] || personMesh(kind, julaHatt(lookFromSeed('npc' + kind + h, kind === 'crew' && h % 5 === 0 ? 'f' : 'm', 24 + (h * 5) % 40, 'sea')), key);
   };
   function people(){
-    if (PERS) return PERS; const mk = (hands, suit, kit) => { const b = VB(); b.lod = 0.6; personVB(b, 0, 0, 0, false, hands, suit, kit); return {pb:buf(asF32(b.p)), nb:buf(asF32(b.n)), cb:buf(asF32(b.c)), n:b.p.length / 3}; };
-    return PERS = {skip:mk([[-0.16, 1.08, -0.42], [0.16, 1.08, -0.42]], [0.93, 0.4, 0.1, 0.3], 'skipper'), skipDeck:mk(null, [0.93, 0.4, 0.1, 0.3], 'skipper'), crew:mk(null, [0.95, 0.75, 0.15, 0.3], 'crew')};
+    if (PERS) return PERS; const mk = (hands, kit) => { const b = VB(); b.lod = 0.6; figBake(b, 0, 0, 0, false, hands, kit); return {pb:buf(asF32(b.p)), nb:buf(asF32(b.n)), cb:buf(asF32(b.c)), n:b.p.length / 3}; };
+    return PERS = {skip:mk([[-0.16, 1.08, -0.42], [0.16, 1.08, -0.42]], 'skipper'), skipDeck:mk(null, 'skipper'), crew:mk(null, 'crew')};
   }

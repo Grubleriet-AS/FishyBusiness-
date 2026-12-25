@@ -4,7 +4,7 @@ both formats. KYST_DIST=dist-old takes the same pictures of another build to com
 not in run.py. Pictures: hull_<scene>_<format>.png in tests/out/."""
 import asyncio, os, sys
 sys.path.insert(0, os.path.dirname(__file__))
-from _env import boot
+from _env import boot, models
 from playwright.async_api import async_playwright
 TAG = os.environ.get('HULL_TAG', '')
 SET = """((t) => { const b = S.boat; S.tut = 0; S.mult = 0.00001; S.t = Math.round((Date.UTC(2027, 5, 12, 14) - EPOCH) / 6e4); WX_FORCE = {w:4, d:300};
@@ -24,7 +24,7 @@ async def main():
         for tag in (sys.argv[1:] or list(FMT)):
             w, h = FMT[tag]
             pg = await br.new_page(viewport={'width': w, 'height': h}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-            await boot(pg); await pg.wait_for_function("G3.isActive()", timeout=120000); await pg.wait_for_timeout(2000)
+            await boot(pg); await models(pg, typ); await pg.wait_for_function("G3.isActive()", timeout=120000); await pg.wait_for_timeout(2000)
             await pg.evaluate(SET, typ); await pg.wait_for_function("geoOf(%r) && geoOf(%r).skipperAt" % (typ, typ), timeout=120000)
             for name, wx, cam, age in SCENES:
                 if os.environ.get('HULL_ONLY') and name not in os.environ['HULL_ONLY'].split(','): continue
