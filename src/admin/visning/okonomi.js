@@ -24,6 +24,40 @@ function hvCard(){
   return card(t, table(HV, [['at', 'Merket', v => esc(v ? new Date(v).toLocaleString('nb-NO') : '')], ['kr', 'Kr'], ['min', 'Min'], ['why', 'Hvorfor'], ['session', 'Stripe-økt'], ['pi', 'Betaling']]),
     'Spilleren har fått beskjed om at pengene betales tilbake. Refunder betalingen i Stripe; da tar webhooken tilbake hoppet, og raden forsvinner.');
 }
+// ---- who the revenue comes from (issue #1010 B, supabase/migrations/20261225120000_hvaler.sql admin_payer_spread): per paying player,
+// the same days as the revenue charts (the period, at least a week, and «Bare hele dager»), against the period before: the mean
+// against the median, the share from the largest, the kroner steps and the largest payers (shortened, as the transaction log).
+// One request per period and switch; a reply for a choice no longer made is dropped; again with the refresh every minute
+let WH = null, WHK = '', WHQ = '';
+const whKey = () => Math.max(7, DAYS) + '|' + (HELE ? 1 : 0);
+async function whLoad(){ await null; const want = whKey(); if (WHQ === want) return; WHQ = want; const [n, h] = want.split('|');
+  let r; try { r = DEMO ? whDemo(+n) : await rpc('admin_payer_spread', {days:+n, whole:h === '1'}); } catch (e){ r = {err:e.message, missing:/admin_payer_spread|PGRST202|404/.test(e.message)}; }
+  if (WHQ === want) WHQ = ''; if (want !== whKey() || !SES && !DEMO) return; WH = r; WHK = want; if (TAB === 'penger') render(); }
+function whDemo(n){ const one = (k, f) => ({payers:Math.round(14 * f), revenue:Math.round(3400 * f), mean:+(3400 / 14).toFixed(2), median:79, top1:Math.round(1200 * f * k), top5:Math.round(2300 * f), top10p:Math.round(1500 * f * k), top10n:2,
+    steps:[{t:0, payers:Math.round(6 * f), kr:Math.round(290 * f)}, {t:1, payers:Math.round(5 * f), kr:Math.round(560 * f)}, {t:2, payers:Math.round(2 * f), kr:Math.round(700 * f)}, {t:4, payers:1, kr:Math.round(1200 * f * k)}]});
+  const day = k => new Date(Date.now() - k * 864e5).toISOString();
+  return {days:n, whole:HELE, cur:one(1, 1), prev:one(0.7, 0.8), top:[['user_01JX7Q2M4K', 1200, 4, 20, 2], ['user_01JX9W1B0D', 450, 3, 18, 6], ['8c41f0a2-7d1e', 249, 1, 9, 9], ['slettet', 199, 1, 5, 5], ['user_01JXA02ZQ8', 147, 3, 25, 1]]
+    .map(([player, kr, buys, f, l]) => ({player, kr, buys, first:day(f), last:day(l)}))}; }
+const WH_STEP = ['under 50 kr', '50–199 kr', '200–499 kr', '500–999 kr', '1 000 kr eller mer'];
+function whCard(){ const t = 'Hvem inntekten kommer fra';
+  if ((!WH || WHK !== whKey()) && (DEMO || SES)) whLoad();
+  if (!WH) return card(t, '<p class="note">Henter …</p>');
+  if (WH.err) return card(t, '<p class="warn">' + esc(String(WH.err).slice(0, 160)) + '</p>', WH.missing ? 'Kjør migreringen supabase/migrations/20261225120000_hvaler.sql.' : 'Prøver igjen ved neste oppdatering (hvert minutt).');
+  const C = WH.cur, P = WH.prev || {}, per = 'siste ' + WH.days + (WH.whole ? ' hele' : '') + ' dager';
+  if (!C || !(+C.payers > 0)) return card(t, '<p class="note">Ingen kjøp de ' + per + '.</p>');
+  const sh = (a, R) => +R.revenue > 0 && a != null ? a / R.revenue : null, was = v => v == null ? '' : 'før: ' + v;
+  const x = (R) => +R.median > 0 ? R.mean / R.median : null;
+  const kpis = '<div class="grid">' + kpi('Betalende', nf(C.payers, 0), was(P.payers != null ? nf(P.payers, 0) : null)) +
+    kpi('Snitt per betalende', nf(C.mean, 0) + ' kr', 'median ' + nf(C.median, 0) + ' kr' + (x(C) != null ? ' · ' + nf(x(C), 1) + ' × medianen' : '') + (x(P) != null ? ' · før: ' + nf(x(P), 1) + ' ×' : '')) +
+    kpi('Fra den største', pct(sh(C.top1, C)), was(sh(P.top1, P) != null ? pct(sh(P.top1, P)) : null)) +
+    kpi('Fra topp 5', pct(sh(C.top5, C)), was(sh(P.top5, P) != null ? pct(sh(P.top5, P)) : null)) +
+    kpi('Fra topp 10 %', pct(sh(C.top10p, C)), nf(C.top10n, 0) + ' betalende' + (sh(P.top10p, P) != null ? ' · før: ' + pct(sh(P.top10p, P)) : '')) + '</div>';
+  const ps = {}; (P.steps || []).forEach(s => { ps[s.t] = s; });
+  const steps = '<h3>Fordelingen i kronetrinn</h3>' + table(WH_STEP.map((nm, i) => { const s = (C.steps || []).find(z => +z.t === i) || {payers:0, kr:0}; return {nm, payers:+s.payers, kr:+s.kr, sh:sh(+s.kr, C), prev:ps[i] ? +ps[i].payers : 0}; }),
+    [['nm', 'Brukt i perioden'], ['payers', 'Betalende', v => nf(v, 0)], ['kr', 'Kroner', v => nf(v, 0)], ['sh', 'Andel av inntekten', v => pct(v)], ['prev', 'Betalende før', v => nf(v, 0)]]);
+  const dt = v => esc(v ? new Date(v).toLocaleDateString('nb-NO', {day:'numeric', month:'short'}) : '');
+  const top = '<h3>De største betalende</h3>' + table(WH.top || [], [['player', 'Spiller'], ['kr', 'Kroner', v => nf(v, 0)], ['kr', 'Andel', v => pct(sh(+v, C))], ['buys', 'Kjøp'], ['first', 'Første', dt], ['last', 'Siste', dt]]);
+  return card(t, kpis + steps + top, 'De ' + per + ' mot de ' + WH.days + ' dagene før, de samme dagene som grafene over. Bare betalte kjøp; en refusjon trekkes fra. Et snitt langt over medianen betyr at noen få drar opp inntekten. Spilleren vises forkortet, som i transaksjonsloggen; en slettet spiller står som «slettet».'); }
 function sgWire(){
   const sw = $('#sgSw'); if (sw) sw.onclick = async () => { const close = !SG.from;
     if (!confirm(close ? 'Stenge butikken for alle kontoer som lages fra nå?' : 'Åpne butikken for alle kontoer, også de som har vært holdt ute?')) return;
@@ -40,10 +74,10 @@ function turCards(){
 // ---------- the sea and the fleet (B4 of docs/planer/bestand-og-flaate.md, supabase/migrations/20261102120000_register.sql): the players'
 // share of each group quota (when one passes share_limit, 1 %, the stock and the year's catch should be moved to the server: turn on
 // stock_server and lay in the stock rows), the closed group's register (NPC owners left per quota length), and the switch ----------
-// the group quotas to measure against, t: 2026 from J-161-2026 § 5 and § 2; 2027 from the game's chain at HI's advice (codChain in
-// 03d-quota.js with the total quota at the advice: the agreed one may come up to 8 % over), so a share from 2027 is a little high
+// the group quotas to measure against, t: 2026 from J-161-2026 § 5 and § 2; 2027 as adopted, J-254-2026 § 5 and § 2 (REG27 in
+// 03d-quota.js, steg 298). A later year is measured against 2027's until its own row is here
 const HAVQ = {2026:{'open:torsk':9257, 'lukket:torsk':72945, 'open:hyse':78289, 'lukket:hyse':78289, 'open:sei':150770, 'lukket:sei':150770},
-  2027:{'open:torsk':10537, 'lukket:torsk':84738, 'open:hyse':94000, 'lukket:hyse':94000, 'open:sei':114000, 'lukket:sei':114000}};
+  2027:{'open:torsk':10393, 'lukket:torsk':83171, 'open:hyse':88973, 'lukket:hyse':88973, 'open:sei':114521, 'lukket:sei':114521}};
 let HAV = null, HAVY = new Date().getUTCFullYear();
 async function havLoad(){ await null; try { HAV = DEMO ? {grp:[{acc:'open', sp:'torsk', t:12.4, n:9}], open_boats:9, reg:{u7:298, h7:280, h8:229, h9:200, h10:162, h14:291, h20:103}, reg_total:{u7:300, h7:280, h8:230, h9:200, h10:162, h14:291, h20:103}, cfg:{stock_server:false, share_limit:0.01}, stock:[]} : await rpc('admin_share', {y:HAVY}); } catch (e){ HAV = {err:e.message}; } if (TAB === 'okonomi') render(); }
 function havCards(){
@@ -57,7 +91,7 @@ function havCards(){
   return card('Spillernes andel av gruppekvoten ' + HAVY, (over.length ? '<p class="warn">Spillerne har passert ' + pct(lim) + ' av gruppekvoten i ' + over.map(r => r.acc + ' ' + r.sp).join(', ') + '. Bestanden og årets fangst bør flyttes til serveren (bryteren under).</p>' : '<p class="note">Under ' + pct(lim) + ' i alle grupper: bestanden kan bli i spillet.</p>') +
       table(rows, [['acc', 'Gruppe', v => v === 'open' ? 'Åpen' : 'Lukket'], ['sp', 'Art'], ['t', 'Spillerne (t)', v => nf(v, 1)], ['q', 'Gruppekvote (t)', v => nf(v, 0)], ['sh', 'Andel', v => pct(v)], ['n', 'Spillere']]) +
       '<p>Aktive spillere i åpen gruppe (90 dager): <b>' + nf(HAV.open_boats, 0) + '</b>; de tar plassen til like mange av flåtens virtuelle båter.</p>',
-      'Gruppekvotene ' + (HAVQ[HAVY] ? HAVY : 2027) + (HAVY >= 2027 ? ' er spillets kjede ved rådet (avtalt kvote kan bli inntil 8 % høyere)' : ' er J-161-2026') + '. For hyse og sei er det Norges kvote.') +
+      'Gruppekvotene ' + (HAVQ[HAVY] ? HAVY : 2027) + (HAVY >= 2027 ? ' er J-254-2026' + (HAVY > 2027 ? ' (årets er ikke lagt inn)' : '') : ' er J-161-2026') + '. For hyse og sei er det Norges kvote.') +
     card('Registeret i lukket gruppe', table(reg, [['id', 'Hjemmelslengde', v => ({u7:'under 7 m', h7:'7–7,9 m', h8:'8–8,9 m', h9:'9–9,9 m', h10:'10–10,9 m', h14:'14–14,9 m', h20:'20–20,9 m'})[v] || esc(v)], ['total', 'Hjemler'], ['players', 'Hos spillere'], ['left', 'NPC-eiere igjen']]), 'En spiller uten landing eller kjøp på 90 dager gir plassen tilbake.') +
     card('Bestanden på serveren', '<p>Bryteren: <b>' + (on ? 'på' : 'av') + '</b> <button id="havSw">' + (on ? 'Slå av' : 'Slå på') + '</button></p>' +
       table(HAV.stock, [['sp', 'Art'], ['y', 'År'], ['ssb', 'Gytebestand (t)', v => nf(v, 0)], ['tac', 'Totalkvote (t)', v => nf(v, 0)], ['adv', 'Råd (t)', v => nf(v, 0)]]) +

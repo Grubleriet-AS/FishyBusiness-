@@ -55,16 +55,16 @@ function panelRoute(){
     return h.join('');
   }
   if (S.plan && S.plan.depAt){
-    const H1 = S.plan.depAt / 60, rest = S.plan.wps.slice(S.plan.idx);
+    const H1 = S.plan.depAt / 60, rest = S.plan.wps.slice(S.plan.idx), nos = wpNos(S.plan.wps);
     h.push('<h3>' + t('dep_planned') + '</h3><p>' + dayStr(H1) + ' ' + hm(H1) + ' <small class="note">' + inReal(S.plan.depAt - S.t) + '</small> · ' + dirName(windDir(H1)) + ' ' + fmt(fcWind(H1, S.t / 60), 0) + ' m/s</p>');
-    h.push('<ul class="wps">' + rest.map((w, i) => '<li' + (w.auto ? ' class="auto"' : '') + '><span class="n' + (w.fish > 0 ? ' f' : '') + '">' + wpName(S.plan.idx + i + 1) + '</span><span class="lbl">' + (w.port ? portById(w.port).name : coordStr(w)) + '<small>' + (w.port ? '' : w.auto ? wpTag(w) : (w.fish > 0 ? t('fish_h', w.fish) : t('no_fish'))) + '</small></span></li>').join('') + '</ul>');
+    h.push('<ul class="wps">' + rest.map((w, i) => wpMid(w, i, rest) ? '' : '<li' + (w.auto ? ' class="auto"' : '') + '><span class="n' + (w.fish > 0 ? ' f' : '') + '">' + wpName(nos[S.plan.idx + i]) + '</span><span class="lbl">' + (w.port ? portById(w.port).name : coordStr(w)) + '<small>' + (w.port ? '' : w.auto ? wpTag(w) : (w.fish > 0 ? t('fish_h', w.fish) : t('no_fish'))) + '</small></span></li>').join('') + '</ul>');
     h.push('<div class="btns"><button class="btn primary" data-act="depnow">' + t('dep_go') + '</button><button class="btn" data-act="depcancel">' + t('dep_cancel') + '</button></div>');
     return h.join('');
   }
   if (S.plan && b.status !== 'idle'){
-    const rest = S.plan.wps.slice(S.plan.idx);
+    const rest = S.plan.wps.slice(S.plan.idx), nos = wpNos(S.plan.wps);
     h.push('<h3>' + (S.plan.returning ? t('ret_active') : t('active')) + '</h3>');
-    h.push('<ul class="wps">' + rest.map((w, i) => '<li' + (w.auto ? ' class="auto"' : '') + '><span class="n' + (w.fish > 0 ? ' f' : '') + '">' + wpName(S.plan.idx + i + 1) + '</span><span class="lbl">' + (w.port ? portById(w.port).name : coordStr(w)) + '<small>' + (w.port ? '' : w.auto && !w.act && !(w.fish > 0) ? wpTag(w) : (w.act ? wpActLabel(w.act) + (w.fish > 0 ? ', ' : '') : '') + (w.fish > 0 ? t('fish_h', w.fish) : w.act ? '' : t('no_fish'))) + '</small></span></li>').join('') + '</ul>');
+    h.push('<ul class="wps">' + rest.map((w, i) => wpMid(w, i, rest) ? '' : '<li' + (w.auto ? ' class="auto"' : '') + '><span class="n' + (w.fish > 0 ? ' f' : '') + '">' + wpName(nos[S.plan.idx + i]) + '</span><span class="lbl">' + (w.port ? portById(w.port).name : coordStr(w)) + '<small>' + (w.port ? '' : w.auto && !w.act && !(w.fish > 0) ? wpTag(w) : (w.act ? wpActLabel(w.act) + (w.fish > 0 ? ', ' : '') : '') + (w.fish > 0 ? t('fish_h', w.fish) : w.act ? '' : t('no_fish'))) + '</small></span></li>').join('') + '</ul>');
     h.push('<div class="range step2"><button class="sb" data-act="spdstep" data-id="spdLive" data-d="-1" aria-label="−">−</button><input type="range" min="2" max="' + spdTop() + '" step="1" value="' + spdVal(S.plan.speed, S.plan.full) + '" id="spdLive" aria-label="' + t('speed') + '"><button class="sb" data-act="spdstep" data-id="spdLive" data-d="1" aria-label="+">+</button><output id="spdLiveOut">' + spdTxt(S.plan.speed, S.plan.full) + '</output></div>');
     if (b.status === 'sailing' && b.v < S.plan.speed - 0.5) h.push('<p class="note">' + t('speed_live') + ': ' + fmt(b.v, 0) + ' kn (' + t('waves').toLowerCase() + ')</p>');
     h.push('<div class="btns">' + (S.plan.returning || tutOn() ? '' : '<button class="btn" data-act="retrace">' + t('retrace') + '</button>') + (b.status === 'sailing' ? '<button class="btn" data-act="stop">' + t('stop') + '</button>' : '') +
@@ -77,15 +77,18 @@ function panelRoute(){
   if (!S.draft.length){ h.push('<p>' + t(b.status === 'port' && b.port === 'finnsnes' && !(S.tut && S.tut.f) ? 'route_empty_fs' : 'route_empty') + '</p>');
     return h.join(''); }
   const tl = draftTimeline(), L = (no, en) => S.lang === 'no' ? no : en, when = T => hm(T / 60) + ' <small>' + inReal(T - S.t) + '</small>';
+  const nos = wpNos(S.draft); let nmWay = 0, mids = 0;   // (the way along the bane's own points, on the card of the stop they lead to)
   h.push('<ul class="wps wpcards"><li class="wpc wp0"><div class="wh"><span class="n">' + wpName(0) + '</span><span class="lbl">' + (b.status === 'port' ? portById(b.port).name : L('Båten', 'The boat')) + '<small>' + coordStr(b.pos) + '</small></span></div><div class="wg"><span>' + L('Avgang ', 'Departs ') + '<b>' + (tl.dep - S.t < 1 ? L('nå', 'now') : when(tl.dep)) + '</b></span></div></li>' + S.draft.map((w, i) => {
-    const lg = tl.legs[i], lbl = w.port ? portById(w.port).name : coordStr(w);
+    if (wpMid(w, i, S.draft)){ nmWay += tl.legs[i].nm; mids++; return ''; }
+    const lg = tl.legs[i], nm = nmWay + lg.nm, bent = mids > 0, lbl = w.port ? portById(w.port).name : coordStr(w);
     const ctl = w.port ? '' : '<span class="step"><button data-act="fm" data-i="' + i + '" aria-label="−">−</button><output>' + (w.fish > 0 ? t('fish_h', w.fish) : t('no_fish')) + '</output><button data-act="fp" data-i="' + i + '" aria-label="+">+</button></span>';
     const gch = w.port ? '' : '<button class="gchip' + (w.act ? ' on' : '') + '" data-act="gwp" data-i="' + i + '">' + wpActLabel(w.act) + '</button>';
-    return '<li class="wpc' + (w.auto ? ' auto' : '') + '" data-i="' + i + '"><div class="wh"><span class="n' + (wpStop(w) && !w.port ? ' f' : '') + '">' + wpName(i + 1) + '</span><span class="lbl">' + lbl + (w.auto ? '<small>' + wpTag(w) + '</small>' : w.port ? '' : '') + '</span><button class="x" data-act="rm" data-i="' + i + '" aria-label="×">×</button></div>' +
-      '<div class="wg"><span>' + L('Kurs ', 'Course ') + '<b>' + deg3s(lg.crs) + '</b></span><span><b>' + fmt(lg.nm, lg.nm < 10 ? 2 : 1) + '</b> nm</span><span>ETA <b>' + when(lg.arrive) + '</b></span></div>' +
+    nmWay = mids = 0;
+    return '<li class="wpc' + (w.auto ? ' auto' : '') + '" data-i="' + i + '"><div class="wh"><span class="n' + (wpStop(w) && !w.port ? ' f' : '') + '">' + wpName(nos[i]) + '</span><span class="lbl">' + lbl + (w.auto ? '<small>' + wpTag(w) + '</small>' : w.port ? '' : '') + '</span><button class="x" data-act="rm" data-i="' + i + '" aria-label="×">×</button></div>' +
+      '<div class="wg"><span>' + (bent ? 'Autonav' : L('Kurs ', 'Course ') + '<b>' + deg3s(lg.crs) + '</b>') + '</span><span><b>' + fmt(nm, nm < 10 ? 2 : 1) + '</b> nm</span><span>ETA <b>' + when(lg.arrive) + '</b></span></div>' +
       (w.port ? '' : '<div class="wf">' + ctl + gch + '</div>') + ((rb => rb ? '<p class="bad wrule">✕ ' + rb + '</p>' : '')(ruWpMsg(w))) + '</li>';
   }).join('') + '</ul>');
-  const e = estimate();
+  const e = tl.plot || estimate();
   h.push('<div class="range step2"><button class="sb" data-act="spdstep" data-id="spd" data-d="-1" aria-label="−">−</button><input type="range" min="2" max="' + spdTop() + '" step="1" value="' + spdVal(S.draftSpeed, S.draftFull) + '" id="spd" aria-label="' + t('speed') + '"><button class="sb" data-act="spdstep" data-id="spd" data-d="1" aria-label="+">+</button><output id="spdOut">' + spdTxt(S.draftSpeed, S.draftFull) + ', ' + t('lpnm', fmt(fuelLph(S.draftSpeed, windAt(S.t / 60)) / S.draftSpeed, 2)) + '</output></div>');
   { const H0 = S.t / 60, opts = ['<option value="">' + t('dep_now') + '</option>'];
     for (let k = 1; k <= 36; k++){ const m = (Math.floor(H0) + k) * 60, H1 = m / 60; opts.push('<option value="' + m + '"' + (S.draftDep === m ? ' selected' : '') + '>' + (gDate(H1).getUTCDate() !== gDate(H0).getUTCDate() ? dayStr(H1).split(' ')[0] + ' ' : '') + hm(H1) + ' · ' + dirName(windDir(H1)) + ' ' + fmt(fcWind(H1, H0), 0) + ' m/s</option>'); }
@@ -99,9 +102,9 @@ function panelRoute(){
     if (S.draft.every(w => w.leia || w.port || w.auto) && S.draft.some(w => w.leia)) h.push('<p class="note leiacmp">' + L('Ruta følger leia.', 'The route follows the fairway.') + '</p>');
     else if (c){ const hrs = c.nm / e.v, fl = fuelLph(e.v, windAt(S.t / 60)) * hrs, sg = v => (v < 0 ? '−' : '+') + fmt(Math.abs(v), 1), sgm = m => (m < 0 ? '−' : '+') + Math.round(Math.abs(m)) + ' min';
       h.push('<p class="note leiacmp">' + L('Autonav: ', 'Autonav: ') + fmt(c.nm, 1) + ' nm · ' + dur(hrs) + ' · ' + fmt(fl, 1) + ' L. ' + L('Din rute: ', 'Your route: ') + sg(e.nm - c.nm) + ' nm, ' + sgm((e.hours - hrs) * 60) + ', ' + sg(e.fuel - fl) + ' L.</p>'); } }
-  let can = true;
+  let can = !(planOn() && LEIA_BUSY);
   if (e.bad >= 0){ h.push('<p class="bad">' + t('crosses', legName(e.bad)) + '</p>'); can = false; }
-  { const hz = draftHazards(), sd = safeDepth(), bad = hz.map((q, i) => [q, i]).filter(x => x[0].unsafe); if (bad.length) h.push('<p class="warn">' + (S.lang === 'no' ? 'Gult: ' : 'Yellow: ') + bad.slice(0, 4).map(([q, i]) => (S.lang === 'no' ? 'etappe ' : 'leg ') + legName(i) + ' ('  + (q.minD < sd ? fmt(q.minD, 1) + ' m' : '') + (q.minD < sd && q.rocks ? ', ' : '') + (q.rocks ? (S.lang === 'no' ? 'skjær' : 'rocks') : '') + ')').join(', ') + '. ' + (S.lang === 'no' ? 'Sikker dybde er ' + sd + ' m, båten stikker ' + fmt(BOAT.draft, 1) + ' m. Du kan kjøre ruten, men da på egen risiko.' : 'Safety depth is ' + sd + ' m, the boat draws ' + fmt(BOAT.draft, 1) + ' m. You can run the route, at your own risk.') + '</p>'); }
+  { const hz = draftHazards(), sd = safeDepth(), bad = legJoin(hz.map((q, i) => [q, i]).filter(x => x[0].unsafe), hzJoin); if (bad.length) h.push('<p class="warn">' + (S.lang === 'no' ? 'Gult: ' : 'Yellow: ') + bad.slice(0, 4).map(([q, i]) => (S.lang === 'no' ? 'etappe ' : 'leg ') + legName(i) + ' ('  + (q.minD < sd ? fmt(q.minD, 1) + ' m' : '') + (q.minD < sd && q.rocks ? ', ' : '') + (q.rocks ? (S.lang === 'no' ? 'skjær' : 'rocks') : '') + ')').join(', ') + '. ' + (S.lang === 'no' ? 'Sikker dybde er ' + sd + ' m, båten stikker ' + fmt(BOAT.draft, 1) + ' m. Du kan kjøre ruten, men da på egen risiko.' : 'Safety depth is ' + sd + ' m, the boat draws ' + fmt(BOAT.draft, 1) + ' m. You can run the route, at your own risk.') + '</p>'); }
   if (false){ let rk = 0, a0 = b.pos; for (const w of S.draft){ rk += rocksNear(a0, w, 0.03); a0 = w; } if (rk) h.push('<p class="warn">' + (S.lang === 'no' ? 'Ruten går tett forbi ' + rk + (rk === 1 ? ' skjær eller båe' : ' skjær og båer') + '. Sjekk kartet.' : 'The route passes close to ' + rk + (rk === 1 ? ' rock' : ' rocks') + '. Check the chart.') + '</p>'); }
   if (e.fuel > b.fuel){ h.push('<p class="bad">' + t('nofuel') + '</p>'); can = false; }
   else if (e.fuel > b.fuel * 0.8) h.push('<p class="warn">' + t('lowres') + '</p>');
@@ -143,8 +146,10 @@ function panelFish(){
   // (steg 162: before the fish is taken, where a catch here would be taken on purpose over the quota; 03c-heat.js heatTi)
   { const tw = heatTi(); if (tw) h.push('<p class="ti-box tiwarn">' + GL(tw[0], tw[1]) + '</p>'); }
   h.push('<h3>' + t('fishing') + '</h3>');
-  h.push('<div class="kv"><span>' + t('gear') + '</span><span class="' + (b.gear ? 'r0' : 'r2') + '">' + (b.gear ? t('gear_ok') : t('gear_lost')) + '</span></div>');
-  if (b.status === 'fishing' && b.gop){ h.push('<p class="note">' + GL('Redskapsarbeid, se under.', 'Gear work, see below.') + '</p>'); }
+  const tral = !!(VESSELS[b.type] || {}).tral; if (tral) h.push(trwPanel());   // (a trawler: her own start, stop and last haul, ui/03i-trawl.js)
+  else h.push('<div class="kv"><span>' + t('gear') + '</span><span class="' + (b.gear ? 'r0' : 'r2') + '">' + (b.gear ? t('gear_ok') : t('gear_lost')) + '</span></div>');
+  if (tral);
+  else if (b.status === 'fishing' && b.gop){ h.push('<p class="note">' + GL('Redskapsarbeid, se under.', 'Gear work, see below.') + '</p>'); }
   else if (b.status === 'fishing'){
     const L = (no, en) => S.lang === 'no' ? no : en, dk = deckPending() > 0.5;
     h.push('<p>' + t('fish_left', dur((b.fishUntil - S.t) / 60)) + ' <small class="note">' + inReal(b.fishUntil - S.t) + '</small></p><div class="btns"><button class="btn" data-act="stopfish">' + t('stop_fish') + '</button>' +
@@ -342,7 +347,7 @@ function portSlip(){
     const codKg = ls.codKg != null ? ls.codKg : ls.confKg, codKr = ls.codKr != null ? ls.codKr : ls.confKr;
     // one row per species with the reason (spilltest 3, F1); notes from before have only the sum
     const WHY = {kvote:['over kvoten', 'over the quota'], nsjo3:['over 3 tonn i Nordsjøen (15 % bifangst)', 'over 3 tonnes in the North Sea (15 % bycatch)'], skag3:['over 3 tonn med juksa i Skagerrak (5 % bifangst)', 'over 3 tonnes with jig in the Skagerrak (5 % bycatch)'], byc5:['over 5 % bifangst i Skagerrak', 'over 5 % bycatch in the Skagerrak'], byc10:['over bifangstgrensen på 10 %', 'over the 10 % bycatch limit'], byclukket:['over bifangstgrensen etter maksimalkvoten', 'over the bycatch limit after the maximum quota'],
-      bk7:['over 7 % bifangst (direktefisket er stengt)', 'over 7 % bycatch (the direct fishery is closed)'], bkmax:['over maksimalkvoten', 'over the maximum quota']};
+      bk7:['over 7 % bifangst (direktefisket er stengt)', 'over 7 % bycatch (the direct fishery is closed)'], bkmax:['over maksimalkvoten', 'over the maximum quota'], fartkv:['over fartøykvoten', 'over the vessel quota'], utenkv:['båten har ingen kvote', 'the boat has no quota']};
     if (ls.confRows) for (const [sp, k, v, w] of ls.confRows) h.push(row(LN('Inndratt: ', 'Confiscated: ') + spName(sp).toLowerCase() + ' ' + LN(WHY[w][0], WHY[w][1]), fmt(k, 0), '−' + fmt(v, 0)));
     else if (codKg > 0.5) h.push(row(ls.acc === 'none' ? LN('Inndratt over bifangstgrensen', 'Over the bycatch limit, confiscated') : LN('Inndratt over kvote eller bifangstgrense', 'Over quota or bycatch limit, confiscated'), fmt(codKg, 0), '−' + fmt(codKr, 0)));
     // (steg 161) the catch taken on purpose over the quota is confiscated without compensation: a row with its kilos, and the compensation

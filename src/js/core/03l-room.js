@@ -49,9 +49,9 @@ function landConf(H, q, acc){
   // each, 03d-quota.js sorConf) is counted against that cap and not against the quota north of 62° N; over the cap it may be a bycatch
   // (15 % and 5 % of the catch from there), and the rest is confiscated
   const codAll = kgOf('torsk'), Z = bycConf(), SQ = sorConf(S.boat.byc, codAll - Z.kg, q, sorAcc()), codKg = Math.max(0, codAll - Z.kg - SQ.cod), confBy = {};   // share of each species that is confiscated
-  let codFF = 0, codQ = 0, codConf = 0, byCod = 0;
+  let codFF = 0, codQ = 0, codConf = 0, byCod = 0, so = {hyse:0, sei:0};   // (so: haddock and saithe from south of 62° N, on no quota)
   if (acc === 'none'){
-    // no access (J-30-2026 § 35): cod, haddock and saithe together at most 10 % of the landing, cut back evenly, and at most 2 t of cod a year
+    // no access (J-209-2026 § 35): cod, haddock and saithe together at most 10 % of the landing, cut back evenly, and at most 2 t of cod a year
     const ths = codKg + kgOf('hyse') + kgOf('sei'), f = ths > 0 ? Math.min(1, BYCATCH.share * holdTotal() / ths) : 1;
     byCod = Math.min(codKg * f, Math.max(0, BYCATCH.cod - (q.byCod || 0))); codConf = codKg - byCod;
     if (f < 1){ confBy.hyse = 1 - f; confBy.sei = 1 - f; }
@@ -61,12 +61,14 @@ function landConf(H, q, acc){
     codFF = Math.min(codFresh, ffAllow); codQ = Math.min(codKg - codFF, codRoom(H)); codConf = codKg - codFF - codQ;
     // the closed group's haddock and saithe: the maximum quota, then up to 30 % haddock and 20 % saithe as bycatch in each landing
     // (J-187-2026 §§ 18 and 19); the rest is confiscated
-    // an ocean permit (H2a): no bycatch of cod or haddock beyond the vessel quota, and saithe without a gillnet-saithe permit only as
-    // bycatch, 25 % of the landing (J-187-2026 § 14; the 50 % while the gillnet-saithe fishery is open is not in the game)
+    // an ocean permit (H2a): no bycatch of cod or haddock beyond the vessel quota, and saithe without a gillnet-saithe permit (the
+    // conventional vessels, havSeiBy) only as bycatch, 25 % of the landing (J-187-2026 § 14; the 50 % while the gillnet-saithe fishery is open is not in the game)
     if (acc === 'lukket' && S.lic.hav){ const LQ = licQ(S.lic, H), all = holdTotal();
-      for (const [sp, share] of [['hyse', 0], ['sei', HAVBY.sei]]){ const k = kgOf(sp), cap = LQ[sp] && isFinite(LQ[sp][0]) ? Math.max(0, LQ[sp][0] - q[sp]) : 0, ok = Math.min(k, Math.max(cap, share * all)); if (k > 0 && ok < k - 0.01) confBy[sp] = 1 - Math.max(0, ok) / k; } }
-    else if (acc === 'lukket'){ const LQ = licQ(S.lic, H), all = holdTotal();
-      for (const [sp, share] of [['hyse', 0.3], ['sei', 0.2]]){ const k = kgOf(sp), ok = Math.min(k, Math.max(LQ[sp][0] - q[sp], share * all)); if (k > 0 && ok < k - 0.01) confBy[sp] = 1 - Math.max(0, ok) / k; } }
+      for (const [sp, share] of [['hyse', 0], ['sei', havSeiBy(S.lic)]]){ const k = kgOf(sp), cap = LQ[sp] && isFinite(LQ[sp][0]) ? Math.max(0, LQ[sp][0] - q[sp]) : 0, ok = Math.min(k, Math.max(cap, share * all)); if (k > 0 && ok < k - 0.01) confBy[sp] = 1 - Math.max(0, ok) / k; } }
+    // (steg 298) and the open group's saithe, which has a maximum quota from 2027, with 20 % after it (J-254-2026 § 27). What was taken
+    // south of 62° N is on none of them (sorThs)
+    else { const LQ = acc === 'lukket' ? licQ(S.lic, H) : {hyse:[Infinity], sei:[openSeiMax(H)]}, all = holdTotal(); so = sorThs();
+      for (const [sp, share] of [['hyse', 0.3], ['sei', 0.2]]){ const k = kgOf(sp), ok = Math.min(k, so[sp] + Math.max(0, LQ[sp][0] - (q[sp] || 0), share * all)); if (k > 0 && ok < k - 0.01) confBy[sp] = 1 - ok / k; } }
   }
   if (codAll > 0 && codConf + Z.kg + SQ.kg > 0.001) confBy.torsk = Math.min(1, (codConf + Z.kg + SQ.kg) / codAll);
   // ling and tusk for vessels of 28 m and over (J-128-2026 and the proposal for 2027, 03d-quota.js lbShare): ling at most 35 % of the
@@ -79,11 +81,13 @@ function landConf(H, q, acc){
   // the mackerel (MK1): the open group's 10 t a year for a boat under 13 m with the owner aboard (03d-quota.js makLimit); the rest is
   // confiscated
   { const k = kgOf('makrell'); if (k > 0){ const ok = Math.max(0, makLimit(acc) - (q.makrell || 0)); if (ok < k - 0.01) confBy.makrell = 1 - ok / k; } }
+  // beaked redfish (steg 32a): the trawler's vessel quota (03d-quota.js havVes); without one it is confiscated
+  { const k = kgOf('snabeluer'); if (k > 0){ const ok = Math.max(0, (acc === 'lukket' && havVes(S.lic, 'snabeluer', H) || 0) - (q.snabeluer || 0)); if (ok < k - 0.01) confBy.snabeluer = 1 - ok / k; } }
   const bkKg = kgOf('blakveite'), bkOk = bkKg > 0 ? bkAllow(H, bkKg, holdTotal()) : 0;
   if (bkKg > 0 && bkOk < bkKg - 0.01) confBy.blakveite = 1 - bkOk / bkKg;
   // the kilos of each species aboard that were taken on purpose over the quota (steg 161, x.ti): confiscated without compensation
   const tiKg = {}; for (const x of S.hold) if (x.ti) tiKg[x.sp] = (tiKg[x.sp] || 0) + x.kg;
-  return {saleKg, codKg, confBy, codFF, codQ, codConf, byCod, bkOk, zConf:Z.kg, zBy:Z.by, sConf:SQ.kg, sBy:SQ.by, sOk:SQ.ok, tiKg};
+  return {saleKg, codKg, so, confBy, codFF, codQ, codConf, byCod, bkOk, zConf:Z.kg, zBy:Z.by, sConf:SQ.kg, sBy:SQ.by, sOk:SQ.ok, tiKg};
 }
 
 // what landConf would confiscate more of a species if one more fish of kg went in the hold now (relLive, #341). Asked with the fish in the
@@ -137,19 +141,25 @@ function rmMeters(H){
   // (the cod: what the quota or the bycatch share confiscates, codConf. The cod confiscated on the caps south of 62° N and as bycatch in
   // the Skagerrak is not the quota's: it stands on the caps' own rows, so the quota is never called full for it)
   const conf = sp => !C ? 0 : sp === 'torsk' ? C.codConf || 0 : C.confBy[sp] ? C.confBy[sp] * kgOf(sp) : 0;
-  const row = (sp, kind, used, aboard, limit, extra) => { const tot = used + aboard, left = Math.max(0, limit - used);
+  const row = (sp, kind, used, aboard, limit, extra) => { const tot = used + aboard, over = (extra && extra.over) || 0, left = Math.max(0, limit - used);
     out.push(Object.assign({sp, kind, used, aboard, limit, left, conf:conf(sp),
-      state:!isFinite(limit) ? 'ok' : tot >= limit - 0.5 ? 'full' : kind === 'by' ? 'none' : tot >= RM.near * limit ? 'near' : 'ok'}, extra || {})); };
+      state:!isFinite(limit) ? 'ok' : tot >= limit + over - 0.5 ? 'full' : kind === 'by' ? 'none' : tot >= RM.near * limit ? 'near' : 'ok'}, extra || {})); };
   const codAb = C ? C.codKg : Math.max(0, kgOf('torsk') - sorCodAboard());   // (the cod from the caps south of 62° N is not on this quota)
   if (acc === 'none') row('torsk', 'by', q.byCod || 0, codAb, BYCATCH.cod, {share:BYCATCH.share, why:!S.lic && S.cur === openVesselId() ? 'owner' : 'access'});
-  else { const l = codLimits(H), lim = codLimitNow(H); if (lim > 0) row('torsk', acc === 'open' ? 'open' : 'vessel', q.torsk || 0, codAb, lim, {max:l.max, guar:l.guar, stopped:!codOpen(H), ff:ffPct(H)}); }
+  // (over, steg 298: the 10 % she may fish against the next year's quota. It is not a part of «left»: the row is yellow while she fishes on
+  // it, and full only when it is taken too)
+  else { const l = codLimits(H), over = acc === 'lukket' ? codOver(S.lic, H) : 0, lim = codLimitNow(H) - over; if (lim > 0) row('torsk', acc === 'open' ? 'open' : 'vessel', q.torsk || 0, codAb, lim, {max:l.max, guar:l.guar, over, stopped:!codOpen(H), ff:ffPct(H)}); }
   if (acc === 'lukket'){ const LQ = licQ(S.lic, H);
-    for (const sp of ['hyse', 'sei']){ const lim = LQ[sp] && LQ[sp][0]; if (lim > 0 && isFinite(lim)) row(sp, 'max', q[sp] || 0, kgOf(sp), lim, {guar:LQ[sp][1]}); } }
+    for (const sp of ['hyse', 'sei']){ const lim = LQ[sp] && LQ[sp][0]; if (lim > 0 && isFinite(lim)) row(sp, 'max', q[sp] || 0, kgOf(sp) - (C ? C.so[sp] : 0), lim, {guar:LQ[sp][1]}); } }
+  // the open group's saithe (steg 298: 30 t from 2027), once she has some
+  if (acc === 'open'){ const lim = openSeiMax(H), ab = kgOf('sei') - (C ? C.so.sei : 0); if (isFinite(lim) && (ab > 0.5 || (q.sei || 0) > 0.5)) row('sei', 'max', q.sei || 0, ab, lim, {guar:yearQuota(y).open.seiG * 1000}); }
   // Greenland halibut: the maximum quota in the direct fishery; outside it only a bycatch (7 % of the week's landings), so not a quota of hers then
-  { const ab = kgOf('blakveite'), used = bkUsed(H); if (ab > 0.5 || used > 0.5){ const direct = bkDirect(H, BOAT.len); row('blakveite', 'max', used, ab, bkMax(BOAT.len, y), {direct}); if (!direct && out[out.length - 1].state !== 'full') out[out.length - 1].state = 'none'; } }
+  { const ab = kgOf('blakveite'), used = bkUsed(H); if (ab > 0.5 || used > 0.5){ const direct = bkDirect(H, BOAT.len); row('blakveite', havVes(S.lic, 'blakveite', H) != null ? 'vessel' : 'max', used, ab, bkMine(H), {direct}); if (!direct && out[out.length - 1].state !== 'full') out[out.length - 1].state = 'none'; } }
   { const Q = snoQuota(H); if (Q){ row('snokrabbe', 'vessel', q.snokrabbe || 0, kgOf('snokrabbe'), Q.max); out[out.length - 1].left = snoRoom(H); } }
+  // beaked redfish: the trawler's vessel quota, once she has some (steg 32a)
+  { const v = havVes(S.lic, 'snabeluer', H), ab = kgOf('snabeluer'); if (acc === 'lukket' && v != null && (ab > 0.5 || (q.snabeluer || 0) > 0.5)) row('snabeluer', 'vessel', q.snabeluer || 0, ab, v); }
   // the caps south of 62° N: what is left is sorRoom's (nothing when another of the company's boats has the North Sea's open-group place)
-  { const sa = sorAcc(); for (const k of ['nsjo', 'skag4']){ const ab = (((S.boat && S.boat.byc) || {})[k] || {}).cod || 0, used = q[k] || 0;
+  { const sa = sorAcc(); for (const k of ['nsjo', 'skag4']){ const ab = sorAb(k), used = q[k] || 0;
       if (ab > 0.5 || used > 0.5){ row('torsk', k, used, ab, SORQ[k].max, {conf:(C && C.sBy && C.sBy[k]) || 0}); const r = out[out.length - 1]; r.left = sorRoom(k, q, sa); if (r.left <= 0 && r.state !== 'full') r.state = SORQ[k].open && sa === 'none' ? 'none' : 'full'; } } }
   return out;
 }
@@ -219,7 +229,8 @@ function rmBuy(offer, H){
   const y = yearH(H), fleet = S.fleet || [], ov = openVesselId(), cur = curVessel();
   const lenOf = v => (VESSELS[vget(v, 'boat').type] || {}).len || 0, qOf = v => { const q = vget(v, 'quota'); return q && q.y === y ? q : {}; };
   const st = (acc, limit, used) => ({acc, limit, used, left:Math.max(0, limit - used)});
-  // a boat as she is now: access() and codLimitNow for a boat that is not the bound one
+  // a boat as she is now: access() and codLimitNow for a boat that is not the bound one (a right's own quota: the 10 % over it, codFlex, is
+  // taken off next year's and is not part of what a purchase gives)
   const nowOf = v => { const l = vget(v, 'lic'), q = qOf(v);
     if (l) return st('lukket', licQ(l, H, lenOf(v)).torsk, q.torsk || 0);
     return v.id === ov && vget(v, 'tripOwner') !== false ? st('open', rmOpenLimit(lenOf(v), H), q.torsk || 0) : st('none', BYCATCH.cod, q.byCod || 0); };
@@ -293,7 +304,7 @@ const RM_WHY = {
   yard:{t:['Båter kjøpes og selges på verftet.', 'Boats are bought and sold at the yard.'], fix:['Seil til et verft.', 'Sail to a yard.']},
   order:{t:['Verftet har alt en bestilling fra deg.', 'The yard already has an order from you.']},
   sale:{t:['«{boat}» har noe til salgs. Vent til salget er over.', 'The «{boat}» has something for sale. Wait until the sale is over.']},
-  open:{t:['Rederiet kan bare ha én båt på felleskvoten for småbåter (åpen gruppe).', 'The company can only have one boat on the small boats\' shared quota (the open group).'], fix:['Bytt inn båten din, eller kjøp en båt med kvoterett.', 'Trade in your boat, or buy a boat with a quota right.'], law:'Deltakerforskriften (J-30-2026)'},
+  open:{t:['Rederiet kan bare ha én båt på felleskvoten for småbåter (åpen gruppe).', 'The company can only have one boat on the small boats\' shared quota (the open group).'], fix:['Bytt inn båten din, eller kjøp en båt med kvoterett.', 'Trade in your boat, or buy a boat with a quota right.'], law:'Deltakerforskriften (J-66-2026)'},
   'km.gone':{t:['Den er ikke til salgs lenger.', 'It is no longer for sale.']},
   'km.own':{t:['Dette er din egen.', 'This one is your own.']},
   'km.how':{t:['En kvote slått sammen fra en annen båt kan bare legges til en båt som alt har kvoterett.', 'A quota merged from another boat can only be added to a boat that already has a quota right.']},
@@ -324,7 +335,7 @@ const RM_WHY = {
   'mv.order':{t:['Båten byttes inn. Vent til det er gjort.', 'The boat is being traded in. Wait until that is done.']},
   'mv.same':{t:['Kvoteretten står alt på den båten.', 'The quota right is already on that boat.']},
   'mv.tolisted':{t:['Båten den skulle til, ligger til salgs.', 'The boat it would go to is for sale.']},
-  'mb.open':{t:['Rederiet kan bare ha én båt på felleskvoten for småbåter (åpen gruppe).', 'The company can only have one boat on the small boats\' shared quota (the open group).'], fix:['Kjøp en båt med kvoterett, eller selg båten din først.', 'Buy a boat with a quota right, or sell your boat first.'], law:'Deltakerforskriften (J-30-2026)'}};
+  'mb.open':{t:['Rederiet kan bare ha én båt på felleskvoten for småbåter (åpen gruppe).', 'The company can only have one boat on the small boats\' shared quota (the open group).'], fix:['Kjøp en båt med kvoterett, eller selg båten din først.', 'Buy a boat with a quota right, or sell your boat first.'], law:'Deltakerforskriften (J-66-2026)'}};
 // mbMoveWhy and mbBuyWhy share the quota market's words where they mean the same
 for (const k of ['gone', 'none', 'hav', 'listed', 'sea', 'busy', 'coop', 'drift', 'two', 'short', 'boat', 'type', 'haslic', 'len', 'hold', 'ops']) RM_WHY['mv.' + k] = RM_WHY['km.' + k];
 for (const k of ['listed', 'type', 'sea', 'busy', 'hold', 'ops', 'many', 'coop']) RM_WHY['mb.' + k] = RM_WHY['km.' + k];   // (coop: the passive boat of a quota cooperation, mbWhy)

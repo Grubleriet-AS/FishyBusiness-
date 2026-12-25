@@ -610,6 +610,7 @@ function cloudStart(){
     else if (CLOUD.consent) cloudBegin();
   };
   if (CLOUD.hello) CLOUD.hello.then(consentGo); else consentGo();
+  guestOldStart();
   setTimeout(() => { if (typeof logoCheck === 'function') logoCheck(); }, 5000);   // a logo the admin took away (ui/10j-paint.js)
   // each minute when the game has changed (Jonas 05.10.2026: «Kan progresjon lastes opp oftere til database?»; was three), and when the app
   // goes to the background: Android often ends a page in the background without a pagehide
@@ -2038,6 +2039,13 @@ function cloudAct(a, d){
 // aboard; only casting off waits (and offline nothing waits). Registering takes about ten seconds, and the game comes along.
 const gEsc = v => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'})[c]);
 const guestDue = () => isGuest() && !tutOn() && ((S.landN || 0) >= GUEST_LANDS || (S.opens || 0) >= 2);
+// A guest whose game is an account's (25.12.2026, tilbakemelding #1804): the browser's storage was cleared or the app put in anew, and the
+// game read in again from its code. The device then knows no account, so the game starts as a guest's, and the card asked a player with
+// 19 landings to «Registrer meg»: the new account got the game, but the player name was taken (by his own old account) and the top list
+// stood there. In the 30 days before, 22 players met it: 17 found the small «Logg inn», 4 made a second account, 1 never came back. A
+// guest has no player name (S.user is set only on an account, nameTake), and casting off waits after GUEST_LANDS landings, so a name in the
+// save, or far more landings than a guest gets, says an account has it: the card then leads to the sign-in
+const guestOld = () => isGuest() && (!!S.user || (S.landN || 0) >= 10);
 function guestHave(){
   const n = x => String(Math.round(x || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
   return '<div class="reg-have"><div><b>' + (S.unnamed ? gEsc(S.boatName) : '«' + gEsc(S.boatName || 'Havbris') + '»') + '</b><span>' + cloudL('båten din', 'your boat') + '</span></div>' +
@@ -2046,6 +2054,7 @@ function guestHave(){
 }
 function guestAsk(why){
   if (!isGuest()) return false;
+  if (guestOld()) return guestAskOld(why);
   const due = why === 'due' || why === 'cast', left = Math.max(0, GUEST_LANDS - (S.landN || 0));
   const bn = S.unnamed ? cloudL('båten', 'the boat') : '«' + gEsc(S.boatName || 'Havbris') + '»';
   const head = due ? cloudL('Fiskermanntallet', 'The fishermen’s register') : why === 'shop' ? cloudL('Kjøp krever registrering', 'Buying needs registering') : why === 'jul' ? cloudL('Romjulskalenderen', 'The Christmas calendar') : cloudL('Ta vare på ' + bn, 'Keep ' + bn + ' safe');
@@ -2066,6 +2075,31 @@ function guestAsk(why){
   document.getElementById('regIn').onclick = e => { e.preventDefault(); guestRegister(true); };
   cloudEv('reg_ask', {why, lands:S.landN || 0});
   return true;
+}
+// the card for a game that has an account (guestOld): «Logg inn» is the button, a new account the small link, with what it means
+function guestAskOld(why){
+  const who = S.user ? ' <b>' + gEsc(S.user) + '</b>' : '';
+  const wait = why === 'jul' ? cloudL('Lukene i romjulskalenderen åpnes på kontoen din.', 'The hatches of the Christmas calendar are opened on your account.')
+    : why === 'shop' ? cloudL('Et kjøp må knyttes til kontoen din.', 'A purchase must be tied to your account.')
+    : why === 'due' || why === 'cast' ? cloudL('Båten går ut igjen så snart du er logget inn.', 'The boat goes out again as soon as you are signed in.') : '';
+  modal('<div class="ob reg"><p class="reg-from">' + gameName(cloudLang()) + '</p><h2>' + cloudL('Logg inn på kontoen din', 'Sign in to your account') + '</h2><p>' +
+    (who ? cloudL('Dette spillet hører til kontoen' + who + ', men du er ikke logget inn her.', 'This game belongs to the account' + who + ', but you are not signed in here.')
+      : cloudL('Dette spillet ser ut til å høre til en konto, men du er ikke logget inn her.', 'This game seems to belong to an account, but you are not signed in here.')) + (wait ? ' ' + wait : '') + '</p>' + guestHave() +
+    '<p class="reg-next">' + cloudL('Logg inn på samme måte som sist: Google, Apple eller e-post. Da fortsetter du med samme brukernavn og samme plass på topplista.', 'Sign in the same way as last time: Google, Apple or e-mail. You then go on with the same player name and the same place on the top list.') + '</p>' +
+    '<p class="reg-warn">' + cloudL('Du fortsetter med spillet på kontoen. Er det et annet enn dette, finner du dette under Innstillinger › Tidligere lagringer.', 'You go on with the game on the account. If it is another than this one, you find this one under Settings › Earlier saves.') + '</p>' +
+    '<div class="btns"><button class="btn" id="regLater" data-close>' + cloudL('Ikke nå', 'Not now') + '</button><button class="btn primary" id="regIn">' + cloudL('Logg inn', 'Sign in') + '</button></div>' +
+    '<p class="note"><a href="#" id="regGo">' + cloudL('Lag en ny konto i stedet', 'Make a new account instead') + '</a>' + cloudL(' (nytt brukernavn, og topplista starter på nytt)', ' (a new player name, and the top list starts over)') +
+    ' · <a href="' + legalHref('personvern', cloudLang() === 'en') + '" target="_blank" rel="noopener">' + cloudL('Personvern', 'Privacy') + '</a></p></div>');
+  document.getElementById('regIn').onclick = () => guestRegister(true);
+  document.getElementById('regGo').onclick = e => { e.preventDefault(); guestRegister(false); };
+  cloudEv('reg_ask', {why, lands:S.landN || 0, old:1});
+  return true;
+}
+// told at the start too, once a page, when the screen is free: the next save on the wrong account is what makes it hard to undo
+function guestOldStart(){
+  if (!guestOld()) return;
+  const go = () => { if (!guestOld()) return; const m = document.getElementById('modal'); if ((m && !m.hidden) || tutOn()) return void setTimeout(go, 4000); guestAsk('start'); };
+  setTimeout(go, 6000);
 }
 // the names kept on the device until the account is there (the boat is named and the player's name taken once back from WorkOS)
 const NAME_RE = /^[A-Za-zÆØÅæøå0-9_.-]{3,20}$/;
@@ -2228,7 +2262,7 @@ function guestLogin(src){
   setTimeout(() => { if (!document.hidden) toast(cloudL('Åpner ikke innloggingen? Sjekk nettet, og at nettleseren ikke blokkerer den, og prøv igjen.', 'Does the sign-in not open? Check the network and that the browser is not blocking it, and try again.')); }, 9000);
 }
 async function guestRegister(signIn){
-  toast(cloudL('Åpner registreringen …', 'Opening the registration …'));
+  toast(signIn ? cloudL('Åpner innloggingen …', 'Opening the sign-in …') : cloudL('Åpner registreringen …', 'Opening the registration …'));
   try {
     const sent0 = CLOUD.lastSave;
     save(); await cloudSaveSoon(true);   // the guest's game up first, so it is on the account at once after
@@ -2237,10 +2271,10 @@ async function guestRegister(signIn){
     const code = await cloudRpc('guest_claim', {});
     try { localStorage.setItem(GUEST_CODE, JSON.stringify({code, gid:CLOUD.user && CLOUD.user.id})); }
     catch (e){ toast(cloudL('Enheten har ikke plass til å gjøre klar registreringen. Rydd plass i nettleseren, og prøv igjen.', 'This device has no room to prepare the registration. Free up space in the browser, and try again.'), 10000); return; }
-    cloudEv('reg_go', {lands:S.landN || 0}); if (CLOUD.sid) await cloudFlush(true);
+    cloudEv('reg_go', signIn ? {lands:S.landN || 0, inn:1} : {lands:S.landN || 0}); if (CLOUD.sid) await cloudFlush(true);
     if (signIn) CLOUD.ak.signIn(); else CLOUD.ak.signUp();
-    setTimeout(() => { if (!document.hidden) toast(cloudL('Åpner ikke registreringen? Sjekk nettet, og at nettleseren ikke blokkerer den, og prøv igjen.' + (typeof SAVEFULL !== 'undefined' && SAVEFULL.at ? '' : ' Spillet ditt ligger trygt her.'), 'Does the registration not open? Check the network and that the browser is not blocking it, and try again.' + (typeof SAVEFULL !== 'undefined' && SAVEFULL.at ? '' : ' Your game is safe here.'))); }, 9000);
-  } catch (e){ console.error(e); toast(cloudL('Kunne ikke åpne registreringen nå. Sjekk nettet og prøv igjen.', 'Could not open the registration now. Check the network and try again.')); }
+    setTimeout(() => { if (!document.hidden) toast(cloudL('Åpner ikke ' + (signIn ? 'innloggingen' : 'registreringen') + '? Sjekk nettet, og at nettleseren ikke blokkerer den, og prøv igjen.' + (typeof SAVEFULL !== 'undefined' && SAVEFULL.at ? '' : ' Spillet ditt ligger trygt her.'), 'Does the ' + (signIn ? 'sign-in' : 'registration') + ' not open? Check the network and that the browser is not blocking it, and try again.' + (typeof SAVEFULL !== 'undefined' && SAVEFULL.at ? '' : ' Your game is safe here.'))); }, 9000);
+  } catch (e){ console.error(e); toast(cloudL('Kunne ikke åpne ' + (signIn ? 'innloggingen' : 'registreringen') + ' nå. Sjekk nettet og prøv igjen.', 'Could not open the ' + (signIn ? 'sign-in' : 'registration') + ' now. Check the network and try again.')); }
 }
 // once back from registering: the welcome gift. The game gives nothing itself (HS1 10.11.2026; the key on the device used to be the
 // gift, so a key set by hand gave a new one at every start): the gift is a grant the server makes once per account (tm_hello,

@@ -61,7 +61,7 @@ async def main():
 
         # 4. the direct fishery and the landing: 7 % bycatch outside the period, the maximum quota inside it (with blad B)
         r = await pg.evaluate("""(() => { const R = {}, y = 2028, ss = bkSeason(y), d = gDate(ss.open);
-          R.open = [d.getUTCMonth() + 1, d.getUTCDate(), d.getUTCHours()]; R.days = ss.days; R.max = [bkMax(10.5, 2026), bkMax(14, 2026), bkMax(19.99, 2026), bkMax(25, 2026), bkMax(40, 2026)]; R.max28 = bkMax(10.5, 2028); R.f28 = +bkTacF(2028).toFixed(3);
+          R.open = [d.getUTCMonth() + 1, d.getUTCDate(), d.getUTCHours()]; R.days = ss.days; R.max = [bkMax(10.5, 2026), bkMax(14, 2026), bkMax(19.99, 2026), bkMax(25, 2026), bkMax(40, 2026)]; R.max27 = [10.5, 14, 19.99, 25, 40].map(l => bkMax(l, 2027)); R.max28 = bkMax(10.5, 2028); R.f28 = +(stockYear('blakveite', 2028).tac / stockYear('blakveite', 2027).tac).toFixed(4);
           const fill = () => { S.hold = [{sp:'torsk', cls:2, kg:100, n:30, bled:true, iced:true, hr:0, fresh:90, gut:true, hook:true}, {sp:'blakveite', cls:1, kg:100, n:50, bled:true, iced:true, hr:0, fresh:90, gut:false, hook:true}]; };
           S.bkq = null; S.fm = {b:true}; const q = quotaState();
           fill(); const Hm = HOUR(y, 2, 10, 12); R.marchConf = +(landConf(Hm, q, access()).confBy.blakveite || 0).toFixed(3);
@@ -71,7 +71,8 @@ async def main():
           S.hold = []; S.bkq = null; return R; })()""")
         print('quota:', json.dumps(r))
         print(ok(r['open'][:2] == [5, 25] and 30 <= r['days'] <= 97 and r['max'] == [9700, 10900, 10900, 12100, 12100]), 'the direct fishery opens on 25 May for 30-97 days; maximum quotas 9.7, 10.9 and 12.1 t by length (J-241-2025 § 6)')
-        print(ok(abs(r['max28'] - round(9700 * r['f28'] / 100) * 100) < 1 and 0.5 < r['f28'] < 1.6), 'from 2027 the maximum quotas follow the total quota', r['max28'], r['f28'])
+        print(ok(r['max27'] == [9300, 10450, 10450, 11600, 11600]), 'the maximum quotas for 2027 are the adopted ones, 9.3, 10.45 and 11.6 t by length (J-224-2026)', r['max27'])
+        print(ok(abs(r['max28'] - round(9300 * r['f28'] / 100) * 100) < 1 and 0.5 < r['f28'] < 1.6), 'from 2028 they follow the total quota', r['max28'], r['f28'])
         print(ok(abs(r['marchConf'] - 0.86) < 0.01 and r['juneConf'] == 0 and abs(r['juneNoB'] - 0.86) < 0.01 and abs(r['overMax'] - 0.6) < 0.01), 'outside the period (or without blad B) all but 7 % of the landing is confiscated; inside it up to the maximum quota', r)
 
         # 5. the rules where you are

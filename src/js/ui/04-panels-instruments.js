@@ -26,6 +26,7 @@ function statusText(){
   if (b.anch && b.anch.up != null) return GL('Hiver anker', 'Weighing anchor');   // (a route waits for it: 06e-anchor.js)
   if (b.status === 'sailing') return t(S.plan && S.plan.returning ? 'st_returning' : 'st_sailing', fmt(b.v, 0));
   if (b.gop){ const g = gopText(); return GL(g[2], g[3]); }
+  if (b.slep && b.status === 'fishing'){ const x = trwText(); return GL(x[2], x[3]); }
   if (b.status === 'fishing' && b.deckEnd) return GL('Tar unna fangsten', 'Seeing to the catch');   // after the gear work, not «Fisker» (F4)
   if (gopAfter(b)) return t('st_idle');
   if (b.anch && b.status === 'idle') return GL(b.anch.out != null && b.anch.out < b.anch.rode ? 'Kaster anker' : 'Ligger til ankers', b.anch.out != null && b.anch.out < b.anch.rode ? 'Anchoring' : 'At anchor');
@@ -41,7 +42,8 @@ function nextEvent(){
   if (b.land) add(b.land.until, L('Sluttseddelen', 'The landing note'));
   if (b.fueling) add(b.fueling.until, L('Bunkringen er ferdig', 'Fuelling done'));
   if (b.shift) add(b.shift.until, L('Forhalingen er ferdig', 'Shifting done'));
-  if (b.status === 'fishing' && b.fishUntil != null && !b.deckEnd && !gopAfter(b)) add(b.fishUntil, L('Fisket er ferdig', 'Fishing ends'));
+  if (b.slep) add(b.slep.hd ? null : T + trwLeft(b.slep), L('Halet er om bord', 'The haul is aboard'));
+  else if (b.status === 'fishing' && b.fishUntil != null && !b.deckEnd && !gopAfter(b)) add(b.fishUntil, L('Fisket er ferdig', 'Fishing ends'));
   if (b.status === 'port' && jobsDone()) add(jobsDone(), jobsFreight() ? (S.jobs.every(j => j.out) ? L('Lasta er i land', 'Freight ashore') : S.jobs.some(j => j.out) ? L('Lasta er på plass', 'Freight in place') : L('Lasta er om bord', 'Freight aboard')) : jobsCrewOnly() ? L('Mannskapet er ferdig', 'The crew is done') : L('Verkstedet er ferdig', 'The yard is done'));   // (freight alone says so: «Mannskapet er ferdig» said nothing of what they did, feedback #2 from the test edition)
   if (b.status === 'sailing' && S.plan && S.plan.idx < S.plan.wps.length){
     const wps = S.plan.wps; let a = b.pos, km = 0, stop = null;
@@ -108,7 +110,8 @@ function hudFigures(){
   const b = S.boat, H = S.t / 60, W = windAt(H), hs = hsAt(b.pos, H), atSea = b.status !== 'port', lvl = riskHere(W, hs), L = (a, c) => S.lang === 'no' ? a : c;
   const fuelP = b.fuel / BOAT.fuelCap, HF = holdFmt(), holdP = HF.load / Math.max(1, capHold()), e = S.energy == null ? 100 : S.energy, full = holdP >= 0.995;
   return {W, hs, lvl, atSea, HF,
-    fuel:{v:fuelP, txt:fmt(b.fuel, 0) + ' L', tiny:fmt(b.fuel, 0), cls:fuelP < 0.1 ? 'r2' : fuelP < 0.25 ? 'r1' : ''},
+    // (an ocean vessel's tanks in cubic metres, as aboard: «398 794 L» ran into the hold's figure in the strip; steg 32a)
+    fuel:{v:fuelP, txt:BOAT.fuelCap >= 1e5 ? fmt(b.fuel / 1000, 0) + ' m³' : fmt(b.fuel, 0) + ' L', tiny:BOAT.fuelCap >= 1e5 ? fmt(b.fuel / 1000, 0) + ' m³' : fmt(b.fuel, 0), cls:fuelP < 0.1 ? 'r2' : fuelP < 0.25 ? 'r1' : ''},
     // full is red with «Full», nearly full yellow (spilltest 3, U5); a freezer vessel's in tonnes of product (H2b); the strip says only «Full»;
     // vf and vi are the fish and the ice of the room, the gauge's two parts (14.12.2026)
     hold:{v:holdP, vf:(HF.load - HF.ice) / Math.max(1, capHold()), vi:HF.ice / Math.max(1, capHold()), txt:full ? L('Full', 'Full') + ' · ' + HF.short : HF.short, short:full ? L('Full', 'Full') : HF.short, tiny:full ? L('Full', 'Full') : HF.short.replace(/ kg$/, ''), cls:full ? 'r2' : holdP >= 0.9 ? 'r1' : ''},
@@ -152,7 +155,7 @@ function hudLine3(how){
   if (!h && atSea){ const fw = farvWarn(); if (fw){ cls = 'r1'; h = farvSay(fw, strip ? 'tiny' : 'strip'); } }
   // the gear going out or coming in (Discord 14.12.2026: on a phone the player saw the roll here, not the setting, and stopped it): the work
   // stands before a yellow warning (the rules' «!», a yellow roll) and the next event; a red one keeps its place. The strip's bar says how far
-  const busy = strip && atSea && !!b.gop && !!I.on;
+  const busy = strip && atSea && !!(b.gop || b.slep) && !!I.on;
   if (strip && atSea){
     if (!h && RU.ok){ const r = hudRules(); if (r.v !== 'ok' && !(busy && r.v !== 'no')){ const it = r.top || r.items.find(i => i.v === r.v); cls = r.v === 'no' ? 'r2' : 'r1'; h = (r.v === 'no' ? '✕ ' : '! ') + (it ? (it.short && window.innerWidth <= 560 ? L(it.short[0], it.short[1]) : ruShort(it)) : L('Regler', 'Rules')); } }   // (rmNow: the rules with the boat's group and quota on top, steg 150)
     if (!h){ const M = motionHere(H, b), z = M.state; if (z.lvl && !(busy && z.lvl < 2)){ cls = 'r' + z.lvl; h = {gm:L('Rank båt', 'Tender boat'), res:stabStill(b) ? L('Synkronrulling · rull ', 'Synchronous roll · rolls ') + Math.round((M.M.roll + M.M.heel) * 180 / Math.PI) + '°' : L('Synkronrulling · endre kurs eller fart', 'Synchronous roll · change course or speed'), roll:L('Kraftig rulling · ta det rolig', 'Heavy rolling · ease off')}[z.why] || ''; } }
@@ -282,6 +285,7 @@ function livePose(frac){
   if (b.status === 'tow'){ const q = towPose(frac); if (q && q.b) return {p:q.b.p, hd:q.b.hd, frac}; }
   // setting or hauling: along the string at the minute's pace (core/10-gear.js gearOpMinute)
   if (b.gop && b.gop.mv && b.gop.mv.t === S.t) return {p:{x:b.pos.x + b.gop.mv.x * frac, y:b.pos.y + b.gop.mv.y * frac}, hd:b.heading, frac, idx};
+  if (b.slep && b.slep.mv && b.slep.mv.t === S.t) return {p:{x:b.pos.x + b.slep.mv.x * frac, y:b.pos.y + b.slep.mv.y * frac}, hd:b.heading, frac, idx};   // (towing by herself, core/10f-trawl.js trwMinute)
   // lying still, she drifts along the minute's drift (core/16b-dyn.js lieDrift)
   // (turning slowly with the wind over the minute, from where she lay: core/16b-dyn.js lieTurn)
   const lh = b.lieHd && b.lieHd.t === S.t ? b.lieHd.h0 + dynAng(b.lieHd.h0, b.lieHd.h1) * frac : b.heading;
@@ -349,7 +353,7 @@ const INSTR = (() => {
     let tot = 0, a = pose.p, fishH = 0; wps.forEach((q, i) => { tot += kmTrue(a, q); a = q; if (i && q.fish > 0) fishH += q.fish; });
     const v = (sog || S.plan.speed || 10) * NM, last = wps[wps.length - 1], H0 = S.plan.depAt ? Math.max(H, S.plan.depAt / 60) : H;
     return {n:S.plan.idx + 1, wpt:fmt(dw / NM, 2) + ' nm ' + deg3(brg), at:hm(H0 + dw / v),
-      dest:last.port ? portById(last.port).name : 'WPT ' + S.plan.wps.length, eta:hm(H0 + tot / v + fishH)};
+      dest:last.port ? portById(last.port).name : 'WPT ' + wpNos(S.plan.wps).at(-1), eta:hm(H0 + tot / v + fishH)};
   }
   // the water under the keel (m) when it is under 10 m (Ø9 F5: the depth with the tide, less her draught and her squat), else null
   function keelUi(){ try { const k = keelClear(); return k < 10 ? Math.max(0, k) : null; } catch (e){ return null; } }

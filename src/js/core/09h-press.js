@@ -244,6 +244,23 @@ function pressSkrei(){
     body:[['Skreien er den kjønnsmodne torsken som vandrer fra Barentshavet for å gyte langs kysten fra januar til april, mest i Lofoten og Vesterålen.', 'The skrei is the mature cod that migrates from the Barents Sea to spawn along the coast from January to April, most of it in Lofoten and Vesterålen.'],
       ['Kystposten gratulerer.', 'Congratulations from Kystposten.']]}];
 }
+// Christmas on the coast (steg 277; core/05c-air.js JULA): the snow in the middle of the game's August, and Santa's sleigh. Written here for
+// everyone from the shared clock; seven days of the game on the front page
+function pressJul(){
+  if (typeof JULA === 'undefined' || JULA.off) return []; const now = julaMs(), at = ms => S.t - (now - ms) * GAME_RATE / 60000, out = [];
+  const add = (k, ms, h, ing, body) => { const t = Math.round(at(ms)); if (now >= ms && S.t - t <= 7 * 1440 && now < JULA.to) out.push({key:'jul' + k, t, kind:'jul', x:null, y:null, me:false, big:true, img:null, h, ing, body}); };
+  add('sno', JULA.snow[0], ['Snø til sjøen midt i august', 'Snow down to the sea in the middle of August'],
+    ['Hele kysten våknet til hvite kaier. Meteorologene står uten svar.', 'The whole coast woke to white quays. The meteorologists have no answer.'],
+    [['Temperaturen er som den skal være i august, vinden også, og fisken står der den sto i går. Det er bare det at det snør.', 'The temperature is what it should be in August, so is the wind, and the fish is where it was yesterday. It just happens to be snowing.'],
+      ['«Vi har sjekket målerne to ganger», sier vakthavende. Han venter at snøen er borte igjen om noen dager.', '"We have checked the gauges twice," says the forecaster on duty. He expects the snow to be gone again in a few days.'],
+      ['På kaiene har noen alt satt opp juletrær. Ingen vil si hvem.', 'On the quays someone has already put up Christmas trees. Nobody will say who.']]);
+  add('nisse', JULA.trips[0].ms + (JULA.lead + JULA.END) * 1000, ['Nissen sett langs hele kysten, i feil måned', 'Santa seen along the whole coast, in the wrong month'],
+    ['Like etter midnatt passerte en slede med ni reinsdyr over havnene. Den ble sett overalt i samme minutt.', 'Just after midnight a sleigh with nine reindeer passed over the harbours. It was seen everywhere in the same minute.'],
+    [['Kystradioen fulgte ekkoet i 480 knop. «Én rød lanterne i baugen, ellers riktig ført», melder vakta.', 'The coast radio followed the echo at 480 knots. "One red light at the bow, otherwise correctly lit," the watch reports.'],
+      ['Det er over fire måneder til jul. Kystposten har ikke fått kontakt med føreren for en kommentar.', 'It is more than four months to Christmas. Kystposten has not been able to reach the driver for a comment.'],
+      ['Flere mener de så ham snu lenger sør. Følg med på himmelen de nærmeste nettene.', 'Several say they saw him turn further south. Keep an eye on the sky the next few nights.']]);
+  return out;
+}
 // the paper: the front page (the whole coast) or the local tab (within 150 km of home), newest first; the player's own stories with the
 // others', the landings, and the day's news of 06-services.js newsForDay (the quota and regulation news on the front page, the rest local)
 function pressList(local){
@@ -254,7 +271,7 @@ function pressList(local){
   for (const s of pressLand(local)) out.push(s);
   for (const s of pressSkrei()) if (!local || near(s)) out.push(s);
   const top = local ? [] : pressTop(); for (const s of top) out.push(s);
-  if (!local) for (const s of pressKvote()) out.push(s);
+  if (!local) for (const s of pressKvote().concat(pressJul())) out.push(s);
   for (const s of pressBygde()) if (!local || near(s)) out.push(s);
   const day = Math.floor(S.t / 1440);
   // a partner's advertisement (M8, F4; docs/planer/butikker-og-sponsorer.md): one in each day's paper at the most, on the front page,

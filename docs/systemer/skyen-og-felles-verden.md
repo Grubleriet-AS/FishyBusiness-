@@ -204,6 +204,15 @@ Jonas: «det er viktig at alle har en delt klokke fordi dette er et online-spill
 - **Malingen som deles** (05.11.2026, Ø6 funn 5, `supabase/migrations/20261105140000_liv_owned.sql`): `pos_put` tar med de betalte delene av `liv` (ripe, totone, vann, stripe, lakk, flagg og rederilogo) bare når kontoen eier designet (`entitlements`, skrevet av `shop_paid`, tatt bort av `shop_refund`). Fargene, registreringsmerket og vimplene deles alltid. Butikken gir aldri noe gratis på spillets egne sider (`shopMode()`, `pubHost()` i `ui/10f-cloud.js`).
 - **Igjen:** en registrert konto kan fortsatt melde falske landinger. Taket er 60 t i åpen gruppe per konto og år (`world_agg_get`) og 10 t åpen og 60 t lukket per landing på topplistene. Det står i `docs/planer/sikkerhet-skyen.md`.
 
+## Et spill fra en konto på en enhet som ikke er logget inn (25.12.2026)
+
+- **Feilen** (tilbakemelding #1804 og en e-post 25.12.2026): nettleserens lagring ble trolig tømt og spillet lest inn igjen med lagringskoden. Uten `dsb_signed` starter enheten som gjest, og kortet ba en spiller med 19 leveringer om å «Registrer meg». Den nye kontoen fikk spillet, men brukernavnet var opptatt av hans egen gamle konto, og plassen på topplista sto igjen der.
+- **Omfanget** (30 dager til 25.12.2026, `reg_ask` med minst fem leveringer): 22 spillere. 17 fant den lille lenken «Logg inn», 4 endte på en ny konto, 1 logget aldri inn.
+- **Rettingen** (`guestOld` og `guestAskOld` i `ui/10f-cloud.js`): en gjest har aldri brukernavn (`S.user` settes bare på en konto) og kommer ikke forbi noen få leveringer. Et gjestespill med brukernavn eller minst ti leveringer får derfor kortet «Logg inn på kontoen din», med «Logg inn» som knapp og ny konto som liten lenke. Kortet kommer også av seg selv én gang per sidelasting (`guestOldStart`). Andre gjester ser kortet som før.
+- **Innloggingen er uendret** (`guestRegister(true)`, `guest_merge`, `cloudSync` med `how: 'never'`): kontoens spill går videre, og spillet på enheten ligger under Tidligere lagringer.
+- **Målingen:** `reg_ask` har `old: 1` for det nye kortet, og `reg_go` har `inn: 1` for innlogging.
+- **Ikke gjort:** to kontoer som alt er blitt to, slås ikke sammen. Testen er punkt 10 i `tests/innloggtest.py`.
+
 ## Kronene og landingene sjekket på serveren (HS5, 10.11.2026; HS5b, 27.11.2026)
 
 Jonas 10.11.2026: «Spillere skal ikke kunne redigere sin egen lagring og gi seg selv så mye haill eller andre varer de selv vil. Det må fikses.» og «Du vet sikkert bedre enn meg hvordan vi forhindrer juksing i spillet. Du har tross alt skrevet koden». Kronene blir i spillet (valg 29 V4 A), fordi økonomien regnes der også når spillet er lukket. Serveren ser når en lagring eller en landing ikke kan være ekte, og hindrer at det skader andre. Planen og tallene: `docs/planer/haill-saldo.md` HS5. Migreringen: `supabase/migrations/20261110160000_cheat_flags.sql` (kjørt av Jonas i SQL Editor 10.11.2026; funksjonene sjekket mot fila etterpå).
@@ -761,6 +770,10 @@ Jonas 07.12.2026: avtalene skal ligge «i fiskar-appen eller hos de forskjellige
 
 ## Fiskarlag 2: lagets uke og topplista for lag (FL4, steg 201, 07.12.2026)
 
+**Romjulskampen (steg 273, 22.12.2026).** Jonas ba oss gå videre med julekampanjen. Fra 28.12.2026 kl. 06 til 3.1.2027 kl. 20 norsk tid viser «Lagets uke» hvor mange poeng som mangler til 200. Da får kortet en vinterhavn ut laguka. Landingspoeng og gavepoeng teller som for ukas vanlige trinn. De ordinære trinnene på 300, 800 og 1 500 poeng, kravet til eget bidrag, utbetalinger, liga og toppliste er uendret.
+
+`julKamp` i `core/03t-tilbud.js` bruker serverens åpne laguke 51, start, slutt og klokke fra `lag2_avtale_get`. Klokka går videre med alderen på svaret. Ved ny tegning viser `julekort` i `ui/10x-lag.js` bare motivet for laget og kontoen svaret ble hentet for. Det finnes ingen ny varig premie, lagring eller serverjobb. Kalenderen slutter før laguka. Se `tests/lag2uke.py` og `tests/unit/romjul273.test.mjs`.
+
 Planen: `docs/planer/fiskarlag-2.md` (FL4). Uka er den samme som avtalenes (mandag 06:00 til søndag 20:00 norsk tid, `lag2_w`).
 
 - **Poengene** (`LAG_UKE` og `lagPoeng` i `core/09r-lag.js`; serveren har samme regel i `lag2_uke_pts`, og `tests/unit/lag.test.mjs` leser migreringen og holder dem sammen): hvert medlem gir laget 1 poeng for hver prosent av fem fulle lasterom hun leverer i uka, høyst 100, hvor som helst på kysten. Ett fullt lasterom er 20 poeng i en trebåt og i en tråler. Den som ikke har levert, gir 0, så ingen trekker laget ned.
@@ -789,7 +802,7 @@ Jonas 07.12.2026 (V8 A): «bare det regelverket alt har». Del A lager ingen kvo
 
 - **Knappen** (`LAG2.kvBtn`, i `kvFull` og `kvFullLic` i `ui/phone/04-kvote.js`): kortet «Torskekvoten er full» i Kvote-appen har «Lagets avtaler på andre arter» (uten lag: «Fiskarlagenes avtaler på andre arter», som åpner appen med en linje om hva et lag gir). Bare når spilleren er logget inn og fiskarlagene finnes på serveren.
 - **Ett trykk** åpner fanen «Avtaler» med torsken nord for 62° N satt til side (`G.other`): lagets avtaler på andre arter, og mottakene som tilbyr andre arter (de ti nærmeste i stedet for fire). Et kort øverst sier hvorfor, og «Vis alle avtaler og tilbud» tar torsken inn igjen. Et søk viser alt. Visningen varer ti minutter eller til en fane velges, så torsken aldri blir skjult etter at grunnen er borte.
-- **Merket:** når torskekvoten er full, står «torskekvoten din er full» ved torsk i tilbudene nord for 62° N (`LAG2.codFull`: `codLimitNow` og `quotaState` fra `core/03-simulation.js`, spurt slik kortet selv spør, med samme 25 kg). Sør for 62° N teller torsken på andre tak (Nordsjøen og Skagerrak), så der merkes og skjules den ikke. De andre artenes kvoter merkes ikke: spillet har ingen felles funksjon for «kvote igjen per art».
+- **Merket:** når torskekvoten er full, står «torskekvoten din er full» ved torsk i tilbudene nord for 62° N (`LAG2.codFull`: `codQuotaNow` fra `core/03d-quota.js` og `quotaState`, spurt slik kortet selv spør, med samme 25 kg). Sør for 62° N teller torsken på andre tak (Nordsjøen og Skagerrak), så der merkes og skjules den ikke. De andre artenes kvoter merkes ikke: spillet har ingen felles funksjon for «kvote igjen per art».
 - **Ikke i del A:** lagets samlede kvoter (hvor mye hvert medlem har igjen) krever at kvotene deles med serveren, og hører til del B sammen med kvotesamarbeidet (§ 31). Del C er hjemler til laget først. Se `docs/planer/start/202.md`.
 - **Testene:** `lag2avt` (to nye sjekker: fra kortet til avtalen på sei på to trykk med knappen 48 px i begge formater, torsken på Vestlandet står, søk viser torsken med merket, «Vis alle», ti minutter, og at `S.quota` er uendret; skjermbilder `lag2-kvotekort-*.png` og `lag2-kvote-*.png`), `kvfulltest` og `quotatest` som før. Ikke prøvd av noen test: knappen i lukket gruppes kort (`kvFullLic`, samme linje).
 
