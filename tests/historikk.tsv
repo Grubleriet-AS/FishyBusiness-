@@ -9300,3 +9300,15 @@
 2026-12-25 16:29	claude/fervent-galileo-r2fwkp	11899c7ec	innloggtest	OK	60	lite	samtidig	
 2026-12-25 16:31	claude/fervent-galileo-r2fwkp	11899c7ec	gfxtest	OK	119	3d	alene	
 2026-12-25 16:32	claude/fervent-galileo-r2fwkp	11899c7ec	qdowntest	FEIL	66	3d	alene	avsluttet med kode 1
+2026-12-25 22:29	claude/uvaersnu-179823588514143	f3187153+	planlaas_ui	OK	10	lite	samtidig	
+2026-12-25 22:29	claude/uvaersnu-179823588514143	f3187153+	skipdrift	OK	24	lite	samtidig	
+2026-12-25 22:29	claude/uvaersnu-179823588514143	f3187153+	driftsplan3test	OK	34	lite	samtidig	
+2026-12-25 22:29	claude/uvaersnu-179823588514143	f3187153+	fleet2test	OK	21	lite	samtidig	
+2026-12-25 22:49	claude/uvaersnu-179823588514143	f3187153+	havplantest	OK	1199	lite	samtidig	
+2026-12-25 22:49	claude/uvaersnu-179823588514143	f3187153+	driftsplan2kyst	OK	49	lite	samtidig	
+2026-12-25 22:49	claude/uvaersnu-179823588514143	f3187153+	planstartkai	OK	10	lite	samtidig	
+2026-12-25 22:49	claude/uvaersnu-179823588514143	f3187153+	docktest	OK	71	lite	samtidig	
+2026-12-25 22:49	claude/uvaersnu-179823588514143	f3187153+	vhfui	OK	164	lite	samtidig	
+2026-12-25 22:51	claude/uvaersnu-179823588514143	f3187153+	driftsplan2test	OK	101	lite	alene	
+2026-12-25 22:56	claude/uvaersnu-179823588514143	f3187153+	driftsplan3test	OK	29	lite	alene	
+2026-12-25 22:58	claude/uvaersnu-179823588514143	f3187153+	driftsplan2test	OK	97	lite	alene	

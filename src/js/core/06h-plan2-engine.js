@@ -264,6 +264,14 @@ function plan2WxAhead(o, H, dur, pts, L){
   const wind = L ? L.wind : o.wx.wind, lim = L ? L.hs : Math.min(o.wx.hs, BOAT.risk[1] * 0.95);
   return {w, h, lim, wind, boatLim:!L && BOAT.risk[1] * 0.95 < o.wx.hs, ok:w <= wind && h <= lim};
 }
+// the points the departure reads the forecast at: the trip's own (where she works and ends), and the point where the weather last turned
+// her (o.wxTurn, plan2Shelter) while the trip passes within a kilometre of it. Before, the quay let her out again at once with the
+// stretch that turned her still over her limit: out, turned and back three times in a morning (Rørvik in March, measured 21.12.2026)
+function plan2WxPts(o, T, from){
+  const q = o.wxTurn; if (!q) return T.pts;
+  let a = from; for (const w of T.wps){ if (segDist(q, a, w) < 1) return T.pts.concat([{x:q.x, y:q.y}]); a = w; }
+  return T.pts;
+}
 function plan2WxWait(o, wx, H){
   const why = wx.w > wx.wind ? ['vinden blir ' + fmt(wx.w, 0) + ' m/s, og grensen er ' + wx.wind + ' m/s', 'the wind gets to ' + fmt(wx.w, 0) + ' m/s, and the limit is ' + wx.wind + ' m/s']
     : wx.boatLim ? ['sjøen blir ' + fmt(wx.h, 1) + ' m, og båten tåler ' + fmt(wx.lim, 1) + ' m', 'the sea gets to ' + fmt(wx.h, 1) + ' m, and the boat takes ' + fmt(wx.lim, 1) + ' m'] : ['sjøen blir ' + fmt(wx.h, 1) + ' m, og grensen er ' + fmt(wx.lim, 1) + ' m', 'the sea gets to ' + fmt(wx.h, 1) + ' m, and the limit is ' + fmt(wx.lim, 1) + ' m'];
@@ -277,6 +285,7 @@ function plan2WxFirstOk(o, H, dur, pts){ for (let k = 1; k <= DRP2.late; k++) if
 // (she is on a leg the plan did not lay): then today's shelterReturn looks for a quay
 function plan2Shelter(W, hsOver){
   const o = plan2Ops(), b = S.boat, pl = S.plan; if (!o || !pl || !pl.p2 || pl.returning) return false;
+  o.wxTurn = {x:b.pos.x, y:b.pos.y};   // (where she turned: the next departure reads the forecast here too, plan2WxPts; kept whichever way she finds shelter)
   let pi = -1; for (let i = pl.idx - 1; i >= 0; i--){ const w = pl.wps[i]; if (w.act || w.fish > 0 || w.jc || w.port || w.anchor){ pi = i; break; } }
   const back = []; for (let i = pl.idx - 1; i > pi; i--) back.push(pl.wps[i]);
   const place = pi >= 0 ? pl.wps[pi] : null, st = pl.p2.start;
@@ -653,10 +662,13 @@ function plan2Go(o, H, i0){
   if (D.auto){ const h0 = plan2Here(o), atSea = !h0.port, wx = atSea ? plan2WxAhead(o, H, Math.min(Math.max(1, T.h), 3), T.pts) : plan2WxAhead(o, H, 2, [h0.p], {wind:windLim(), hs:seaLim()});
     if (!wx.ok){ plan2WorkWait(o, H, wx, atSea ? T.pts : [h0.p], !atSea); return; } }
   // (she goes out on the next hours' forecast, DRP2.fcH; a gale later in the day sends her to shelter when it comes, plan2Shelter)
-  const wx = D.auto ? {ok:true} : plan2WxAhead(o, H, Math.min(Math.max(1, T.h), DRP2.fcH), T.pts);
+  // (and where the weather last turned her, while the trip passes it: plan2WxPts)
+  const fc = Math.min(Math.max(1, T.h), DRP2.fcH), pts = D.auto ? T.pts : plan2WxPts(o, T, plan2Here(o).p), wx = D.auto ? {ok:true} : plan2WxAhead(o, H, fc, pts);
   if (!wx.ok){
     if (plan2WxHome(o, H, wx)) return;
-    const at = plan2WxFirstOk(o, H, Math.max(1, T.h), T.pts), why = wx.w > wx.wind ? ['vinden blir ' + fmt(wx.w, 0) + ' m/s, og grensen er ' + wx.wind + ' m/s', 'the wind gets to ' + fmt(wx.w, 0) + ' m/s, and the limit is ' + wx.wind + ' m/s'] : ['sjøen blir ' + fmt(wx.h, 1) + ' m, og grensen er ' + fmt(wx.lim, 1) + ' m', 'the sea gets to ' + fmt(wx.h, 1) + ' m, and the limit is ' + fmt(wx.lim, 1) + ' m'];
+    // (only the way holds her, the grounds are fine: said, so «Nå» does not read as wrong against the forecast for the field)
+    const way = pts !== T.pts && plan2WxAhead(o, H, fc, T.pts).ok ? ['på veien ', 'on the way '] : ['', ''];
+    const at = plan2WxFirstOk(o, H, Math.max(1, T.h), pts), why = wx.w > wx.wind ? ['vinden ' + way[0] + 'blir ' + fmt(wx.w, 0) + ' m/s, og grensen er ' + wx.wind + ' m/s', 'the wind ' + way[1] + 'gets to ' + fmt(wx.w, 0) + ' m/s, and the limit is ' + wx.wind + ' m/s'] : ['sjøen ' + way[0] + 'blir ' + fmt(wx.h, 1) + ' m, og grensen er ' + fmt(wx.lim, 1) + ' m', 'the sea ' + way[1] + 'gets to ' + fmt(wx.h, 1) + ' m, and the limit is ' + fmt(wx.lim, 1) + ' m'];
     if (at != null){ plan2Wait(o, 'wx', 'Venter på været: ' + why[0] + '. Går kl. ' + driftClock(driftHod(at)) + '.', 'Waiting for the weather: ' + why[1] + '. Leaving at ' + driftClock(driftHod(at)) + '.', at); return; }
     // the day is lost to the weather: the next one at the hour
     const dep = plan2NextDep(o, H + DRP2.late + 0.01, H + 1); r.i = D.steps.length; r.day = null;
@@ -677,6 +689,7 @@ function plan2Go(o, H, i0){
   else if (!(D.auto && !here.port)) log(meAboard() ? 'Gikk ut på driftsplanen med deg som skipper.' : (p2SkName() || '?') + ' gikk ut på driftsplanen.', meAboard() ? 'Went out on the plan with you as skipper.' : (p2SkName() || '?') + ' went out on the plan.');
   // (depart defers the departure itself while the quay is busy, S.plan.depAt; 05-vessels.js casts off then)
   if (!depart() && !(S.plan && S.plan.depAt)){ S.plan = null; r.trip = null; plan2Wait(o, 'cant', 'Båten kom ikke av sted. Prøver igjen om en halv time.', 'The boat could not leave. Trying again in half an hour.', H + 0.5); }
+  else if (o.wxTurn) o.wxTurn = null;   // (she is off: the forecast let her past where she turned)
 }
 // out on a trip: the soak is kept (a haul never starts before its hour), and a hold that fills lands before the day is over
 function plan2Sea(o, H){
@@ -760,7 +773,10 @@ function plan2Landed(pid, k){
   if (tr) r.i = tr.to;
   plan2Caught(o, tr);
   const s = r.day && r.day.steps[r.i], want = s ? (s.k === 'lever' || s.k === 'agn' ? o.M : s.k === 'hjem' ? o.home : s.k === 'hvile' && s.where === 'kai' ? o.M : null) : null;
-  if (!s || (want && want !== pid)) r.replan = true;
+  // (back in shelter, the trip's work not done: the day is made again from here, also when the shelter is the quay the step was to end
+  // at; before, the day went on from there as if the haul was made, and in day rhythm the gear stood till the next morning without a word)
+  // (and what the day has cost till now goes into the plan's statistics first: a day made again starts its count anew, plan2NewDay)
+  if (!s || k === 'ly' || (want && want !== pid)){ if (r.day && !r.replan && r.closed !== r.t0){ r.closed = r.t0; plan2CostDay(o, r); } r.replan = true; }
   o.hold = 0;
 }
 // the landing note is in (07-harbours.js finishLanding): the statistics, the report, and the day steps on

@@ -1421,7 +1421,7 @@ Driftsplan 2: the day is the plan (26.10.2026, docs/planer/driftsplan-2/02-desig
   - 490 `p2Kits()`
   - 491 `plan2Check(o, st)`
 
-## `src/js/core/06h-plan2-engine.js` (821 linjer)
+## `src/js/core/06h-plan2-engine.js` (837 linjer)
 
 Driftsplan 2, part 2: the engine (26.10.2026, docs/planer/driftsplan-2/02-design.md chapter 2). It follows the day that planDay
 
@@ -1457,41 +1457,42 @@ Driftsplan 2, part 2: the engine (26.10.2026, docs/planer/driftsplan-2/02-design
   - 240 `plan2CrewWhy(o, work)`
   - 253 `plan2Wx()`
   - 258 `plan2WxAhead(o, H, dur, pts, L)`
-  - 267 `plan2WxWait(o, wx, H)`
-  - 274 `plan2WxFirstOk(o, H, dur, pts)`
-- **275** shelter without a search (part 3): back the way she came to the last place or port she passed, and from a place the kept leg to its
-  - 278 `plan2Shelter(W, hsOver)`
-  - 305 `plan2WxHome(o, H, wx)`
-  - 334 `plan2TakesIn()`
-  - 335 `plan2MeIn(o, b, H)`
-  - 355 `plan2Cut(o, why)`
-  - 367 `plan2RulesWhy(o, H, placesOnly)`
-  - 376 `plan2RulesOpenAt(o, H)`
-- **377** the engine: each minute, on each vessel (05-vessels.js calls it)
-  - 379 `plan2Step(H)`
-  - 388 `plan2Minute(o, H, b)`
-  - 411 `plan2Decide(o, H)`
-  - 442 `plan2MeRest(o, H)`
-  - 454 `plan2SkipGiven()`
-  - 464 `p2DayEnd(d)`
-  - 466 `plan2Boundary(o, H)`
-  - 488 `plan2Spent(o, H)`
-  - 498 `plan2NewDay(o, H)`
-  - 529 `plan2CostDay(o, r)`
-  - 532 `plan2Caught(o, tr)`
-  - 533 `plan2StatDay(o, d)`
-- **534** a trip: the steps from i0 to the next port call, as waypoints on the kept legs
-  - 535 `plan2Trip(o, D, i0)`
-  - 624 `plan2JobsHold()`
-  - 626 `plan2Go(o, H, i0)`
-  - 682 `plan2Sea(o, H)`
-  - 736 `plan2WorkStop(o, H, W, hs)`
-  - 747 `plan2WorkWait(o, H, wx, pts, port)`
-  - 758 `plan2Landed(pid, k)`
-  - 767 `plan2Report(pid, kg, total, landed)`
-  - 781 `plan2Bait(o, s)`
-  - 801 `plan2Egn(o, s)`
-  - 808 `plan2WatchTick(H)`
+  - 270 `plan2WxPts(o, T, from)`
+  - 275 `plan2WxWait(o, wx, H)`
+  - 282 `plan2WxFirstOk(o, H, dur, pts)`
+- **283** shelter without a search (part 3): back the way she came to the last place or port she passed, and from a place the kept leg to its
+  - 286 `plan2Shelter(W, hsOver)`
+  - 314 `plan2WxHome(o, H, wx)`
+  - 343 `plan2TakesIn()`
+  - 344 `plan2MeIn(o, b, H)`
+  - 364 `plan2Cut(o, why)`
+  - 376 `plan2RulesWhy(o, H, placesOnly)`
+  - 385 `plan2RulesOpenAt(o, H)`
+- **386** the engine: each minute, on each vessel (05-vessels.js calls it)
+  - 388 `plan2Step(H)`
+  - 397 `plan2Minute(o, H, b)`
+  - 420 `plan2Decide(o, H)`
+  - 451 `plan2MeRest(o, H)`
+  - 463 `plan2SkipGiven()`
+  - 473 `p2DayEnd(d)`
+  - 475 `plan2Boundary(o, H)`
+  - 497 `plan2Spent(o, H)`
+  - 507 `plan2NewDay(o, H)`
+  - 538 `plan2CostDay(o, r)`
+  - 541 `plan2Caught(o, tr)`
+  - 542 `plan2StatDay(o, d)`
+- **543** a trip: the steps from i0 to the next port call, as waypoints on the kept legs
+  - 544 `plan2Trip(o, D, i0)`
+  - 633 `plan2JobsHold()`
+  - 635 `plan2Go(o, H, i0)`
+  - 695 `plan2Sea(o, H)`
+  - 749 `plan2WorkStop(o, H, W, hs)`
+  - 760 `plan2WorkWait(o, H, wx, pts, port)`
+  - 771 `plan2Landed(pid, k)`
+  - 783 `plan2Report(pid, kg, total, landed)`
+  - 797 `plan2Bait(o, s)`
+  - 817 `plan2Egn(o, s)`
+  - 824 `plan2WatchTick(H)`
 
 ## `src/js/core/06i-plan2-sno.js` (235 linjer)
 
@@ -3761,7 +3762,7 @@ the home screen (UI 2, U2-6; Jonas 06.11.2026, V6 A and V2 A in docs/planer/ui-2
   - 118 `merker()`
   - 130 `lore()`
 
-## `src/js/ui/phone/09-vaer-post-salg-redning.js` (238 linjer)
+## `src/js/ui/phone/09-vaer-post-salg-redning.js` (240 linjer)
 
 --- weather
 
@@ -3772,9 +3773,9 @@ the home screen (UI 2, U2-6; Jonas 06.11.2026, V6 A and V2 A in docs/planer/ui-2
   - 29 `post()`
 - **35** sales organisation
   - 42 `salg(s)`
-- **216** rescue
-  - 217 `redning()`
-- **237** vessels: my vessel overview and the market
+- **218** rescue
+  - 219 `redning()`
+- **239** vessels: my vessel overview and the market
 
 ## `src/js/ui/phone/10-fartoy.js` (501 linjer)
 
@@ -5344,7 +5345,7 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 400 `obox(nb, c, u, n, len, wid, y0, h, k)`
   - 406 `buildHarbourFittings()`
 
-## `src/js/view3d/06-buildings-lights.js` (449 linjer)
+## `src/js/view3d/06-buildings-lights.js` (451 linjer)
 
 ---------- real buildings (OpenStreetMap), streamed in 1 km chunks inside the terrain corridor ----------
 
@@ -5352,31 +5353,31 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 6 `bldCells(key)`
   - 14 `vecBldIn(t, key)`
   - 18 `loadBuildings()`
-  - 41 `onQuayStrip(x, z)`
-  - 50 `bldNear(x, z, r)`
-  - 57 `bldOnUnit(B, i)`
-  - 69 `buildChunk(key, detail)`
-- **108** details: chimney, windows, doors (only close to the boat)
-  - 158 `addTrees(m, key, srcs, snowy, c)`
-  - 193 `addRoads(m, key, snowy)`
-  - 216 `julaStar(G, x, y, z, ux, uz, R)`
-  - 221 `julaString(G, x, z, l, w, y, rh, ca, sa, multi)`
-  - 229 `julaKirke()`
-  - 230 `freeChunk(c)`
-  - 231 `updateChunks(maxBuilds)`
-  - 252 `drawBuildings(TM, eye, R)`
-  - 278 `lightBridgeY(o)`
-  - 281 `lightY(L, x, z)`
-  - 285 `lightOn(L, t)`
-  - 286 `drawSeaLights(VP, eye, t, near)`
-- **301** lights that light up round them at night (the user's wish 03.10.2026)
-  - 306 `pickLights(eye, t)`
-  - 332 `plSet(u)`
-  - 337 `drawBeams(VP, eye, t)`
-  - 388 `workLights(type, G)`
-  - 405 `airGlow()`
-  - 406 `drawWorkCones(VP, eye, t, BMrel, VG)`
-  - 442 `drawChunkLights(VP, eye)`
+  - 43 `onQuayStrip(x, z)`
+  - 52 `bldNear(x, z, r)`
+  - 59 `bldOnUnit(B, i)`
+  - 71 `buildChunk(key, detail)`
+- **110** details: chimney, windows, doors (only close to the boat)
+  - 160 `addTrees(m, key, srcs, snowy, c)`
+  - 195 `addRoads(m, key, snowy)`
+  - 218 `julaStar(G, x, y, z, ux, uz, R)`
+  - 223 `julaString(G, x, z, l, w, y, rh, ca, sa, multi)`
+  - 231 `julaKirke()`
+  - 232 `freeChunk(c)`
+  - 233 `updateChunks(maxBuilds)`
+  - 254 `drawBuildings(TM, eye, R)`
+  - 280 `lightBridgeY(o)`
+  - 283 `lightY(L, x, z)`
+  - 287 `lightOn(L, t)`
+  - 288 `drawSeaLights(VP, eye, t, near)`
+- **303** lights that light up round them at night (the user's wish 03.10.2026)
+  - 308 `pickLights(eye, t)`
+  - 334 `plSet(u)`
+  - 339 `drawBeams(VP, eye, t)`
+  - 390 `workLights(type, G)`
+  - 407 `airGlow()`
+  - 408 `drawWorkCones(VP, eye, t, BMrel, VG)`
+  - 444 `drawChunkLights(VP, eye)`
 
 ## `src/js/view3d/07-harbour-unit.js` (271 linjer)
 
@@ -5951,7 +5952,7 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 139 `drawRockFoam(VP, eye, t)`
   - 175 `rocksInfo(ax, az)`
 
-## `src/js/view3d/18-setup.js` (322 linjer)
+## `src/js/view3d/18-setup.js` (327 linjer)
 
 ---------- setup ----------
 
@@ -5959,14 +5960,14 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 45 `seaMarksSettle()`
   - 118 `prep()`
   - 119 `initGL(pre)`
-  - 257 `init()`
-  - 300 `anchorAlarm3d(kind)`
-  - 303 `sayBoat(id, txt)`
-  - 305 `sayWorker(pid, idx, nm, no, en)`
-  - 309 `crewFx3d(c, kind, o)`
-  - 311 `say3d(c, no, en)`
-  - 315 `buildLabels()`
-  - 316 `resize()`
+  - 262 `init()`
+  - 305 `anchorAlarm3d(kind)`
+  - 308 `sayBoat(id, txt)`
+  - 310 `sayWorker(pid, idx, nm, no, en)`
+  - 314 `crewFx3d(c, kind, o)`
+  - 316 `say3d(c, no, en)`
+  - 320 `buildLabels()`
+  - 321 `resize()`
 
 ## `src/js/view3d/19-wildlife-npc.js` (368 linjer)
 
