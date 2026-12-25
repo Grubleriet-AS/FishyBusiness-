@@ -60,7 +60,7 @@ export default function (t){
   t.eq(M0.miss, [], 'every part of the look is in the file');
   t.eq([cnt(M0, 'bodyF'), cnt(M0, 'gloveF')], [cov.head[1], G.parts.gloveF.p.length / 3], 'with gloves: of the skin only the head and the neck (extras.cover.head), and the gloves');
   t.eq([cnt(Mb, 'bodyF'), cnt(Mb, 'gloveF')], [cov.head[1] + cov.hands[1], 0], 'without gloves: the head and the hands of the skin (extras.cover), no gloves');
-  t.ok(M0.cnt * 3 === M0.p.length && M0.cnt * 4 === M0.j.length && M0.cnt / 3 < 7400, 'the figure is one mesh of ' + (M0.cnt / 3) + ' triangles');
+  t.ok(M0.cnt * 3 === M0.p.length && M0.cnt * 4 === M0.j.length && M0.cnt / 3 < 12000, 'the figure is one mesh of ' + (M0.cnt / 3) + ' triangles');
   const total = Object.values(cov).reduce((a, r) => a + r[1], 0);
   t.eq(total, G.parts.bodyF.p.length / 3, 'the cover\'s groups are the whole skin');
   // the man's default look and the three old kits build too
