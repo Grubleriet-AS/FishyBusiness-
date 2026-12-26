@@ -181,19 +181,19 @@ Halvparten er flyttet 61 m eller mindre, 98 mer enn 100 m og 19 mer enn 500 m. L
 
 **Vangshamn** kunne ikke bli der den sto: bukta tørker 300 m ut. Havna og fars naust er flyttet 1,8 km langs bygdeveien, til Vangsstranda, der alle båtene opp til 15 m flyter. Alternativene var Skarsvågklubben, 1,1 km sør (mer i ly, men det er Skarsvåg), og å la den stå uten at noen båt flyter der.
 
-**Grensene** (`dybde` i `src/data/innseiling.json`), målt i spillet med hver båttype på alle 370 stedene: 254 steder er åpne for alle kystbåtene, 71 for noen og 32 for ingen (13 tar bare havfiske). Grunnen er nesten alltid kaia (1 039 av 1 097 stengte par av sted og båt), ellers grunt (38) eller trangt (19) på veien inn, eller en bru (1).
+**Grensene** (`dybde` i `src/data/innseiling.json`), målt i spillet med hver båttype på alle 370 stedene: 253 steder er åpne for alle kystbåtene, 72 for noen og 32 for ingen (13 tar bare havfiske). Grunnen er nesten alltid kaia (1 040 av 1 096 stengte par av sted og båt), ellers grunt (36) eller trangt (19) på veien inn, eller en bru (1). Hver båt har sin egen rute ut og inn (9 699 ruter), og fartøyer som tilfeldigvis ligger stille i veien den timen det måles, teller ikke.
 
 - **Stengt for alle kystbåtene:** utstyrsbutikkene på Ingøy, Kongsfjord, Tunstad, Stamsund, Engavågen, Dyrvik, Averøy, Tussøy og Stuvland (ved Stuvland er den eneste dype kaia ferjas); verftene på Tufjord, Børselv, Børselv nord, Sørvær, Vadsø, Risøyhamn, Værøy, Røsvik, Steinsdalen, Titran, Ålesund øst, Sandshamn, Vesterøy og Nevlunghavn; mottakene på Veidnes, Krokelvdalen, Nordfold, Brandsfjord, Sørburøy, Mausund, Vallersund, Smøla sør og Tustna.
 - **Ingen skiff eller sjark mister det siste mottaket, verftet eller den siste butikken innen rekkevidde.** Bare kystbåten på 21 m får langt til neste: mottaket for Hidrasund (40 km, Egersund) og butikken for Bud (62 km), Givær (77), Reine (92), Tana (79), Lebesby (117), Kongsfjord (74), Skjånes (107) og Kjøllefjord (132).
 
-**Havfiskebåtene.** Kairegelen spør kaias lengde og dybde, og de er nå de ekte. Innseilingen for dem (`steder` i `innseiling.json`, for alle spillere) er målt på nytt ved de flyttede kaiene: 48 steder har en grense (37 før). I alt tar stedene dem i 457 par av sted og båt, mot 384 før: 135 nye, og 62 som falt bort fordi kaia er grunnere, kortere eller trangere enn spillet trodde.
+**Havfiskebåtene.** Kairegelen spør kaias lengde og dybde, og de er nå de ekte. Innseilingen for dem (`steder` i `innseiling.json`, for alle spillere) er målt på nytt med alle fem båtene ved alle stedene som tar dem (562 par av sted og båt, ut og inn): 54 steder har en grense (37 før). I alt har de vei inn til 452 av parene, mot 384 før: 139 nye, og 71 som falt bort. De fleste av dem falt bort fordi kaia er grunnere, kortere eller trangere enn spillet trodde. Ti falt bort fordi målingen før tok det for gitt at en mindre båt slipper til der den største gjør det. Det holdt ikke: ved Lurøy verft kommer tråleren på 60 m inn, men ikke ut igjen, og slik var det også før kaiene ble flyttet. Fem grenser som ikke lenger gjaldt, er borte.
 
 | Mottak som tar båten (sør, midt, nord) | Før | Nå | Med `#dybde2` |
 |---|---|---|---|
 | Ringnot 39 m | 45 (12, 2, 31) | 61 (18, 5, 38) | 49 |
 | Autoliner 45 m | 37 (10, 1, 26) | 45 (13, 4, 28) | 33 |
 | Snøkrabbe 50 m | 16 (5, 1, 10) | 13 (5, 1, 7) | 10 |
-| Bunntrål 60 m | 10 (4, 1, 5) | 12 (7, 1, 4) | 9 |
+| Bunntrål 60 m | 10 (4, 1, 5) | 11 (7, 1, 3) | 8 |
 | Pelagisk 75 m | 3 (1, 0, 2) | 2 (1, 0, 1) | 0 |
 
 - **Den største båten (75 m, 7,5 m dypgang) mistet Tromsdalen:** det er 6,5 m ved kaia i sjøkartet, og ingen kai med 8 m innen 900 m. Hun leverer fortsatt i Båtsfjord og Selje. **Med de ekte dybdene på har hun ikke noe mottak igjen.** Det må løses før de slås på for spillerne (et ekte mottak for sild og makrell med dyp kai, eller at hun leverer et annet sted).

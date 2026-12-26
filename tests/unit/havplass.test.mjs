@@ -33,7 +33,7 @@ export default function (t){
     { const pid = id => PORTS.find(q => q.id === id), w = (id, ty) => { const p = pid(id), r = p && K.placeWhy(p, ty); return r ? r[0] : null; };
       t.ok(/Innseilingen hit er for trang/.test(w('sv538400_1491817', 'snokrabbe') || '') && w('sv538400_1491817', 'autoliner') === null, 'sør: Halden verft tar ikke snøkrabbebåten (trang innseiling), men autolineren', [w('sv538400_1491817', 'snokrabbe'), w('sv538400_1491817', 'autoliner')]);
       t.ok(/Innseilingen hit er for grunn/.test(w('sv617514_786026', 'snokrabbe') || '') && w('sv617514_786026', 'ringnot38') === null, 'midt: Brønnøysund verft tar ikke snøkrabbebåten (grunt), men ringnota', [w('sv617514_786026', 'snokrabbe'), w('sv617514_786026', 'ringnot38')]);
-      t.ok(/Innseilingen hit er for trang/.test(w('sv1081559_147434', 'bunntral') || '') && w('sv1081559_147434', 'autoliner') === null, 'nord: Tufjord verft tar ikke bunntråleren (trangt), men autolineren', [w('sv1081559_147434', 'bunntral'), w('sv1081559_147434', 'autoliner')]); }
+      t.ok(/Innseilingen hit er for trang/.test(w('sv1081559_147434', 'bunntral') || '') && w('sv1081559_147434', 'ringnot38') === null, 'nord: Tufjord verft tar ikke bunntråleren (trangt), men ringnota', [w('sv1081559_147434', 'bunntral'), w('sv1081559_147434', 'ringnot38')]); }
     // the depth written at a moved quay is what her own berth there has, not the skiff's by the wall (steg 289): the 75 m vessel lands in Båtsfjord as before,
     // the crab vessel in Rørvik, Melbu and Skudeneshavn; Tromsdalen has no quay with 8 m within 900 m
     { const w = (id, ty) => { const p = PORTS.find(q => q.id === id), r = p && K.placeWhy(p, ty); return p ? r ? r[0] : null : 'finnes ikke'; };

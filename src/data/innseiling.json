@@ -14,6 +14,7 @@
   },
   "senjahopen": {
    "snokrabbe": "grunt",
+   "bunntral": "grunt",
    "pelagisk": "grunt"
   },
   "sv1022748_242941": {
@@ -25,6 +26,7 @@
    "pelagisk": "grunt"
   },
   "sv1081559_147434": {
+   "autoliner": "trangt",
    "snokrabbe": "trangt",
    "bunntral": "trangt",
    "pelagisk": "trangt"
@@ -36,6 +38,9 @@
    "autoliner": "trangt",
    "snokrabbe": "trangt",
    "bunntral": "grunt"
+  },
+  "sv1192293_188320": {
+   "snokrabbe": "trangt"
   },
   "sv206639_1447501": {
    "snokrabbe": "trangt",
@@ -71,6 +76,9 @@
   "sv222736_1463203": {
    "pelagisk": "trangt"
   },
+  "sv256224_1113043": {
+   "pelagisk": "grunt"
+  },
   "sv284568_1589866": {
    "snokrabbe": "grunt",
    "bunntral": "grunt",
@@ -87,6 +95,9 @@
    "bunntral": "grunt",
    "pelagisk": "grunt"
   },
+  "sv389797_1552209": {
+   "autoliner": "grunt"
+  },
   "sv407723_1521514": {
    "pelagisk": "grunt"
   },
@@ -99,6 +110,9 @@
    "bunntral": "trangt",
    "pelagisk": "trangt"
   },
+  "sv446078_967789": {
+   "snokrabbe": "grunt"
+  },
   "sv446201_1487118": {
    "ringnot38": "trangt",
    "autoliner": "trangt",
@@ -106,7 +120,6 @@
   },
   "sv455456_1501427": {
    "snokrabbe": "trangt",
-   "bunntral": "trangt",
    "pelagisk": "trangt"
   },
   "sv482709_1437925": {
@@ -118,15 +131,10 @@
    "snokrabbe": "grunt",
    "pelagisk": "grunt"
   },
-  "sv487712_1488978": {
-   "autoliner": "trangt",
-   "snokrabbe": "trangt"
-  },
   "sv501300_1402404": {
    "snokrabbe": "grunt"
   },
   "sv504217_1452809": {
-   "ringnot38": "trangt",
    "autoliner": "trangt"
   },
   "sv505679_1444506": {
@@ -141,6 +149,10 @@
   "sv513443_1483244": {
    "snokrabbe": "grunt",
    "pelagisk": "grunt"
+  },
+  "sv518604_1497508": {
+   "snokrabbe": "grunt",
+   "pelagisk": "trangt"
   },
   "sv528708_907049": {
    "snokrabbe": "grunt",
@@ -169,8 +181,10 @@
   "sv626660_729626": {
    "pelagisk": "grunt"
   },
+  "sv652844_684586": {
+   "bunntral": "trangt"
+  },
   "sv653261_540239": {
-   "ringnot38": "trangt",
    "autoliner": "trangt",
    "snokrabbe": "trangt"
   },
@@ -200,6 +214,9 @@
   },
   "sv831286_363086": {
    "pelagisk": "trangt"
+  },
+  "sv836112_402897": {
+   "snokrabbe": "trangt"
   },
   "sv848971_456929": {
    "pelagisk": "trangt"
@@ -251,6 +268,9 @@
    "snokrabbe": "kai",
    "ringnot38": "grunt",
    "autoliner": "trangt"
+  },
+  "m100191": {
+   "bunntral": "kai"
   },
   "mAA61": {
    "bunntral": "kai"
@@ -392,10 +412,6 @@
   "mN2166": {
    "kyst21": "kai"
   },
-  "mN2309": {
-   "ringnot38": "kai",
-   "autoliner": "kai"
-  },
   "mN2347": {
    "kyst21": "kai",
    "kyst15": "kai",
@@ -477,6 +493,9 @@
   },
   "mR88": {
    "snokrabbe": "trangt"
+  },
+  "mR946": {
+   "autoliner": "trangt"
   },
   "mR960": {
    "ringnot38": "kai"
@@ -598,6 +617,9 @@
    "kyst15": "kai",
    "snurrevad15": "kai"
   },
+  "mT212": {
+   "bunntral": "kai"
+  },
   "mT221": {
    "ringnot38": "kai"
   },
@@ -690,8 +712,7 @@
   "sb1219017_144547": {
    "kyst21": "kai",
    "kyst15": "kai",
-   "snurrevad15": "kai",
-   "sjarkny": "trangt"
+   "snurrevad15": "kai"
   },
   "sb1232526_177284": {
    "kyst21": "kai",
@@ -932,8 +953,7 @@
    "snekke": "kai"
   },
   "senjahopen": {
-   "pelagisk": "kai",
-   "bunntral": "grunt"
+   "pelagisk": "kai"
   },
   "sv1013122_202113": {
    "kyst21": "kai",
@@ -990,8 +1010,7 @@
    "kyst21": "kai",
    "kyst15": "kai",
    "snurrevad15": "kai",
-   "sjarkny": "kai",
-   "breisjark": "trangt"
+   "sjarkny": "kai"
   },
   "sv1123557_129168": {
    "snokrabbe": "kai",
@@ -1423,7 +1442,8 @@
    "autoliner": "kai"
   },
   "sv504217_1452809": {
-   "autoliner": "trangt"
+   "autoliner": "trangt",
+   "kyst15": "trangt"
   },
   "sv505679_1444506": {
    "pelagisk": "kai",
@@ -1602,7 +1622,7 @@
    "snokrabbe": "kai"
   },
   "sv723702_585543": {
-   "pelagisk": "grunt"
+   "pelagisk": "kai"
   },
   "sv739680_544219": {
    "pelagisk": "kai",

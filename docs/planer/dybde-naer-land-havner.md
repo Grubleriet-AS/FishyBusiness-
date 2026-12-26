@@ -30,7 +30,7 @@ Plassen er midten av kaifronten (bredde og lengde). Dybden er det grunneste ved 
 | Grimstad utstyrsbutikk | 58.3544 8.6052 | 58.3568 8.6110 | 433 m | 6,0 m | sjøkartet | ingen |
 | Fevik verft | 58.3719 8.6763 | 58.3721 8.6760 | 30 m | 4,4 m | egen front ut | snokrabbe |
 | Arendal verft | 58.4259 8.7553 | 58.4259 8.7541 | 70 m | 5,0 m | sjøkartet | ingen |
-| Egersund sør | 58.4397 5.9784 | 58.4389 5.9792 | 98 m | 6,7 m | sjøkartet | ingen |
+| Egersund sør | 58.4397 5.9784 | 58.4389 5.9792 | 98 m | 6,7 m | sjøkartet | autoliner |
 | Egersund | 58.4529 5.9886 | 58.4518 5.9909 | 185 m | 5,0 m | sjøkartet | ingen |
 | Arendal | 58.4621 8.7780 | 58.4621 8.7786 | 35 m | 5,9 m | sjøkartet | bunntral |
 | Hellvik verft | 58.4709 5.9138 | 58.4670 5.9266 | 835 m | 3,1 m | sjøkartet | autoliner, bunntral, kyst15, kyst21, pelagisk, ringnot38, snokrabbe, snurrevad15 |
@@ -130,7 +130,7 @@ Plassen er midten av kaifronten (bredde og lengde). Dybden er det grunneste ved 
 | Brønnøysund | 65.4633 12.1918 | 65.4626 12.1910 | 87 m | 4,7 m | sjøkartet | ingen |
 | Brønnøysund verft | 65.4711 12.1393 | 65.4711 12.1341 | 269 m | 42,0 m | OpenStreetMap | ingen |
 | Brønnøysund utstyrsbutikk | 65.4790 12.3290 | 65.4790 12.3287 | 12 m | 4,0 m | egen front ut | ingen |
-| Vega | 65.6795 12.1308 | 65.6798 12.1312 | 30 m | 5,0 m | egen front ut | autoliner, ringnot38 |
+| Vega | 65.6795 12.1308 | 65.6798 12.1312 | 30 m | 5,0 m | egen front ut | ingen |
 | Herøy verft | 65.9802 12.2839 | 65.9801 12.2842 | 18 m | 4,7 m | egen front ut | pelagisk |
 | Sandnessjøen verft | 66.0217 12.6274 | 66.0224 12.6280 | 62 m | 4,0 m | OpenStreetMap | autoliner, bunntral, pelagisk, ringnot38, snokrabbe |
 | Seløy | 66.0260 12.2443 | 66.0261 12.2445 | 14 m | 4,1 m | OpenStreetMap | ingen |
@@ -200,7 +200,7 @@ Plassen er midten av kaifronten (bredde og lengde). Dybden er det grunneste ved 
 | Lyngseidet utstyrsbutikk | 69.5761 20.2211 | 69.5733 20.2250 | 348 m | 3,9 m | sjøkartet | kyst21 |
 | Olderdalen verft | 69.6018 20.5319 | 69.6031 20.5290 | 181 m | 4,5 m | sjøkartet | bunntral, pelagisk, snokrabbe |
 | Brensholmen | 69.6065 18.0421 | 69.6079 18.0323 | 410 m | 7,4 m | sjøkartet | ingen |
-| Tromsdalen | 69.6278 18.9478 | 69.6281 18.9485 | 45 m | 6,5 m | sjøkartet | ingen |
+| Tromsdalen | 69.6278 18.9478 | 69.6281 18.9485 | 45 m | 6,5 m | sjøkartet | bunntral |
 | Sommarøy | 69.6343 17.9952 | 69.6342 17.9970 | 67 m | 5,2 m | sjøkartet | ingen |
 | Tussøy utstyrsbutikk | 69.6471 18.1388 | 69.6470 18.1389 | 10 m | 1,1 m | egen front ut | breisjark, garnsjark, hurtigsjark, juksebat, kyst15, kyst21, plastsjark, sjark, sjarkny, skiff, snekke, snurrevad11, snurrevad15, teinekat, trebat |
 | Kvaløya sør | 69.6754 18.7504 | 69.6740 18.7464 | 227 m | 4,5 m | sjøkartet | ingen |
@@ -235,7 +235,7 @@ Plassen er midten av kaifronten (bredde og lengde). Dybden er det grunneste ved 
 | Tana | 70.4847 27.9862 | 70.4846 27.9861 | 10 m | 5,0 m | sjøkartet | ingen |
 | Tana utstyrsbutikk | 70.4917 28.0342 | 70.4918 28.0334 | 30 m | 2,6 m | egen front ut | breisjark, kyst15, kyst21, sjarkny, snurrevad11, snurrevad15 |
 | Breivikbotn | 70.5896 22.2832 | 70.5904 22.2831 | 100 m | 4,2 m | sjøkartet | ingen |
-| Kokelv verft | 70.6137 24.6299 | 70.6139 24.6297 | 31 m | 2,9 m | sjøkartet | autoliner, breisjark, kyst15, kyst21, ringnot38, sjarkny, snokrabbe, snurrevad15 |
+| Kokelv verft | 70.6137 24.6299 | 70.6139 24.6297 | 31 m | 2,9 m | sjøkartet | autoliner, kyst15, kyst21, ringnot38, sjarkny, snokrabbe, snurrevad15 |
 | Rypefjord utstyrsbutikk | 70.6218 23.6530 | 70.6219 23.6526 | 18 m | 2,9 m | egen front ut | kyst15, kyst21, snurrevad15 |
 | Båtsfjord sør | 70.6219 29.6928 | 70.6218 29.6923 | 26 m | 4,2 m | sjøkartet | ingen |
 | Båtsfjord | 70.6291 29.7196 | 70.6291 29.7196 | 2 m | 8,0 m | sjøkartet | pelagisk |

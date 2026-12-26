@@ -16,10 +16,10 @@ has a bane for, out to open water and in again, and what each part of the coast 
 
 With the chart's own depths nothing is dug, so a place can be too shallow for a coast boat as well. --dybde lays every type the place takes at
 her berth there: with less than half a metre under her keel at the lowest tide the quay itself is too shallow (kai), else the new planner
-finds her bane out to open water and in again, or says why there is none (grunt, trangt, bru). The biggest first: a type no longer, wider,
-higher nor deeper than one that has a bane has one too.
-A place takes a type «with a bane» when the bench has a bane for her both out and in. Where the biggest the place takes has one,
-the smaller ocean vessels it takes are taken to have one too (they are not all planned); where she has none, each type is planned.
+finds her bane out to open water and in again, or says why there is none (grunt, trangt, bru). The other vessels are not there: one lying
+still in the way that hour is no limit. A place takes a type «with a bane» when the bench has a bane for her both out and in. Every type is
+planned herself (26.12.2026): that a bigger one has a bane was taken to say a smaller one has one too, and it does not. She can be the higher
+one under a bridge, or draw more, and the search itself is no sure thing: of 562 pairs of place and ocean vessel, ten were wrong that way.
 --tar needs what benk.py needs (dist-vec/ with the whole coast, or KYST_DIST).
 """
 import argparse, asyncio, collections, datetime, json, os, sys
@@ -64,18 +64,18 @@ async def tar(path, only=()):
 # one place by the chart's own depths: {type: null (a bane both ways) or [why, the least depth by her berth in m below chart datum, the planner's own words]}
 DYBDE = r"""async (id) => { const I = typeof INNSEILING !== 'undefined' && INNSEILING; if (I){ I.steder = {}; I.dybde = {}; }   /* (none of the limits this makes) */
   if (!SJO.on) throw new Error('the chart depths are not on: #dybde2'); BK.ny = true; BK.strek = id;
-  const E = await BK.end({port:id}); if (E.skip) return {skip:E.skip}; await farbNeed([E.p], 1.6); const Z = await BK.end({sea:id}), out = {}, ok = [], V = VESSELS, t0 = performance.now(); let n = 0;
+  globalThis.fixBoats = () => [];   /* (a vessel that happens to lie still in the way at this hour is no limit of the place, as in data()) */
+  const E = await BK.end({port:id}); if (E.skip) return {skip:E.skip}; await farbNeed([E.p], 1.6); const Z = await BK.end({sea:id}), out = {}, V = VESSELS, t0 = performance.now(); let n = 0;
   const T = Object.keys(V).filter(t => !BK.takes(E, t)).sort((a, b) => V[b].draft - V[a].draft || V[b].len - V[a].len);
   const bed = b => { let m = Infinity, on = 0; const c = Math.cos(b.hd), s = Math.sin(b.hd); for (let i = 0; i <= 6; i++) for (let j = 0; j <= 2; j++){ const a = (i / 6 - 0.5) * b.Lb, w = (j / 2 - 0.5) * b.Bb, q = {x:b.x + (a * s + w * c) / 1000, y:b.y + (-a * c + w * s) / 1000}; const d = depthNav(q); if (d <= 0 && !(depthFine(q) || {k:1}).k) on++; else m = Math.min(m, d === 0 ? -9 : d); } return on > 2 || m === Infinity ? -9 : m; };
   // (the game's own depths: over the chart's own quay the water just outside it, 07-harbours.js quayFoot. A corner of her on the chart's land, two of the 21 points, is its 5 m cells; with more of her there she cannot lie)
   for (const t of T){ const v = V[t]; let bp = null; for (let k = 0; k < 40; k++){ bp = berthPose(id, t, 'main'); if (Object.keys(BERTHPOSE).some(q => q.startsWith(id + '|' + t + '|main'))) break; await sleep(100); }
     const d = bp ? +bed(bp).toFixed(1) : null;
-    if (ok.some(o => V[o].draft >= v.draft && V[o].len >= v.len && V[o].beam >= v.beam)){ out[t] = d !== null && d < v.draft + 0.5 - 0.05 ? ['kai', d, ''] : null; continue; }
     if (!bp){ out[t] = ['kai', null, 'no berth']; continue; } if (d < v.draft + 0.5 - 0.05){ out[t] = ['kai', d, '']; continue; }
     if (Z.skip){ out[t] = ['trangt', d, Z.skip]; continue; }
     BK.cond([t, 3, 225, 0]); let bad = null;
     for (const [A, B] of [[E, Z], [Z, E]]){ BK.A = A; BK.Z = B; BK.from = BK.put(A); await BK.vecReady([BK.from, B.p]); const q = await BK.route(A, B, BK.from); n++; if (!q.r){ const w = String(q.cause || '') + ' ' + q.why; bad = [/bru/.test(w) ? 'bru' : /grunt|grunn|land|strand/.test(w) ? 'grunt' : 'trangt', d, (A === E ? 'ut: ' : 'inn: ') + q.why + (q.cause ? ' (' + q.cause + ')' : '')]; break; } }
-    out[t] = bad; if (!bad) ok.push(t); }
+    out[t] = bad; }
   return {navn:E.pt.name, slag:E.pt.mottak || E.pt.havOnly ? 'mottak' : E.pt.sted || 'annet', lat:+natLL(E.pt.p).lat.toFixed(3), p:[+E.pt.p.x.toFixed(3), +E.pt.p.y.toFixed(3)], bat:out, n, s:Math.round((performance.now() - t0) / 100) / 10}; }"""
 
 
@@ -98,7 +98,7 @@ async def dybde(path, dele, only):
         P = [q for q in P if (q in only if only else q not in had)]
         for k, q in enumerate(P):
             if k and k % 40 == 0: await pg.context.close(); pg = await page()
-            try: r = await asyncio.wait_for(pg.evaluate(DYBDE, q), 240)
+            try: r = await asyncio.wait_for(pg.evaluate(DYBDE, q), 1800)
             except Exception as e:
                 r = {'skip': 'feil: ' + (str(e)[:160] or type(e).__name__)}
                 try: await pg.context.close()
@@ -160,10 +160,10 @@ def les(tarfile, runs):
     for pid, q in T.items():
         tar_ = [t for t in HAV if q.get('tar') and q['tar'].get(t) is None]; got = ok.get(pid, {}); both = lambda t: got.get(t, {}).get('ut') and got.get(t, {}).get('inn')
         small = {t: (both(t) if t in got else None) for t in ('skiff', 'kyst21')}
-        big = tar_[-1] if tar_ else None; bane = {}
+        bane = {}
         for t in tar_:
             if t in got: bane[t] = bool(both(t))
-            else: bane[t] = True if (big in got and both(big)) else None   # (not planned: the biggest has a bane, so she is taken to have one; None where the biggest has none or was not planned: she is to be planned herself, --rest)
+            else: bane[t] = None   # (not planned: she is to be planned herself, --rest. The biggest having a bane says nothing sure of a smaller one: of 562 pairs all planned, ten were shut to one where the biggest got in, 26.12.2026)
         rows[pid] = dict(q, tar_=tar_, bane=bane, small=small, why=why.get(pid, {})); rows[pid]['slag'] = q['slag'] if q.get('slag') == 'mottak' else kind(pid)
     return rows
 
