@@ -36,6 +36,8 @@ Snøret hales hånd over hånd (`HOLDT.jigup`), og han snur seg mot karet når h
 
 **Bløggingen** (`HOLDT.bleed`): fisken på dørken løftes når hånda er nede ved den (`take`), holdes nær nok brystet til at kniven når over, og kastes i karet fra hånda (`swing`). Før hoppet den opp i hånda, og der karet står 3,6 m unna, ble den sluppet 80 cm utenfor hånda.
 
+**Kosten** (`sweep`): kosthodet svinges fra side til side, og hendene er nesten i ro foran ham. Før gikk hele kosten en halv meter sidelengs, og nederste hånd var inntil 9 cm fra skaftet (øverste 15); nå er begge innen 5.
+
 **Mister han en fisk** (`slip`, 3,4 s): han griper etter den, retter seg opp, tørker seg i panna og tar hånda ned igjen i en bue foran ansiktet.
 
 **Hvor fisken legges** (`fishSpot` i `deckcrew.js`): på det faste stedet (`places().drop`) når det er plass til å bøye seg der, ellers der det er mest plass, 0,6 m foran den som bløgger. Før sto den som greier garnet, oppå stedet, og bløggerens hode gikk 20 cm inn i beina hans.
@@ -62,8 +64,24 @@ Snøret hales hånd over hånd (`HOLDT.jigup`), og han snur seg mot karet når h
 
 **Hånda bruker tid på veien:** den er på vei til neste grep (over 3 cm fra stillingens punkt) rundt 17 % av tida. Er den framme, er den mer enn 3 cm for kort 10 % av tida ved bløgging (på vei ned til dørken) og 7 % ved boting, ellers 2 % eller mindre.
 
-## Når to møtes på dekket (`giveWay` i `src/js/deckcrew.js`)
-Den som går, ser den som står i veien, en drøy meter foran seg, går rundt ham med inntil en halv meter mellom dem, og tilbake på sin egen vei. Er det trangt, går han så langt til siden som det er plass til. Veien (rutene) og tida han bruker, er som før. Før dyttet spillet dem 3 cm fra hverandre **per bilde**: 4,8 m/s et øyeblikk på en rask skjerm, og tvers gjennom hverandre likevel (10 cm; nå 33 cm og høyst 1,4 m/s, `tests/crewwalk.py`).
+## Når to møtes på dekket (`giveWay`, `crowd`, `queue` og `clearWay` i `src/js/deckcrew.js`)
+
+Tallene står i `WAY`.
+
+- **Ruta** (`crowd`): `deckPath` får en kostnad på cellene nær dem som står, mer jo nærmere. Finnes det en annen vei, tar han den; ellers går han på den siden med mest plass.
+- **Forbi en som står, eller som kommer mot ham** (`giveWay`): han ser ham en drøy meter foran seg (to meter når begge går), går til siden med inntil en halv meter mellom dem, og tilbake på sin egen vei. De to blir enige om hver sin side. Er det trangt, snur han siden til og går saktere til det er plass.
+- **Samme vei** (`queue`): han holder 60 cm til den foran. Gjennom døra går de én om gangen (`doorFree`).
+- **Der det ikke er plass til to** (`clearWay`): han som skal til å gå, regner ut hvor de møtes. Han tar en annen vei når den er høyst 4 m lengre, ellers venter han til den andre er forbi (høyst 4,5 s, så ingen blir stående).
+
+Før dyttet spillet dem 3 cm fra hverandre **per bilde**: 4,8 m/s et øyeblikk på en rask skjerm, og tvers gjennom hverandre likevel.
+
+| `tests/crewwalk.py` | Før | Nå |
+|---|---|---|
+| Forbi en som står: største fart, minste avstand | 4,8 m/s, 10 cm | 1,4 m/s, 38 cm |
+| Alle bytter plass samtidig, fire båter: nærmere enn 20 cm | 106 av 280 | rundt 50 av 300 |
+| Regnetid per steg i snitt, samme prøve (utenfor testen) | 0,08–0,39 ms | 0,12–0,46 ms |
+
+De som står igjen, møtes i den smale gangen langs huset på de minste båtene (0,6 m) og smyger seg forbi hverandre.
 
 **Resten av gangen er ikke rørt** (del 3): steglengden og armene er som før.
 

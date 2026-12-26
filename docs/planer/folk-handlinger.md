@@ -58,7 +58,7 @@ Ingen av dem er ferdige i den forstand at Jonas har sett dem og sagt ja.
 
 | Handling | Navn | Holder | Trenger | Står |
 |---|---|---|---|---|
-| Feier dekket | `sweep` | kosten | kosten eier linja til kostehodet på dekket, begge hender på skaftet, ser ned | rettet 14.11 (nederste hånd gled), blikket sett, hendene ikke |
+| Feier dekket | `sweep` | kosten | kosten eier linja til kostehodet på dekket, begge hender på skaftet, ser ned | rettet 14.11 (nederste hånd gled) og 26.12 (kosthodet svinges, begge hender innen 5 cm) |
 | Spyler | `hose` | slangen | munnstykket føres, slangen følger | avvik i sveipet: 8 cm |
 | Bunkrer | `nozzle` | fyllepistolen | hånda på pistolen i påfyllingen | urørt |
 | Ved rattet, stående og sittende | `helm`, `helmsit` | rattet | hendene på rattet, følger rorutslaget | urørt |
