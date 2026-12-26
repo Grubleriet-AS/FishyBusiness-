@@ -615,9 +615,10 @@ function turStuck(T, b){
 }
 // the survey's minute: fishing at the station counts its time (and what came up from then); the echo line counts its points, passed in
 // order at no more than 8 knots (she slows to 7 as she comes to the line). Jigging she drifts: fishing begun at the station counts all
-// its time there, as at a search mission's place (b.driftHome, turLeteMinute; tilbakemelding #1868)
+// its time there, as at a search mission's place (b.driftHome, turLeteMinute; tilbakemelding #1868), but not while
+// you sleep alone aboard: nobody fishes then (sleepAlone), and only what she lies within the station's kilometre counts, as before
 function turProveMinute(m, b){
-  const home = b.driftHome, from = home && home.st === 'fishing' && dist(home, m.p) < TUR.stasjonR ? home : b.pos;
+  const home = b.driftHome, from = home && home.st === 'fishing' && !sleepAlone() && dist(home, m.p) < TUR.stasjonR ? home : b.pos;
   if (m.kind === 'stasjon' && m.stage === 'fish' && b.status === 'fishing' && dist(from, m.p) < TUR.stasjonR){
     const now = turHoldSp(); if (!m.h0) m.h0 = now; m.min = (m.min || 0) + 1;
     if (m.min < m.need) return;
