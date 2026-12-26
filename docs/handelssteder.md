@@ -144,11 +144,11 @@ Jonas 22.12.2026: «Flytt til ekte kai», «Vi må forholde oss til ekte dybdeda
 
 - **Målt** mot Kartverkets sjøkartdybder (`docs/planer/dybde-naer-land.md`): 307 av 360 steder hadde for lite vann ved kaiplassen for minst én båt de tar.
 - **Rettet:** `tools/steder/kaiflytt.py` flytter kaifronten til nærmeste ekte kai innen 900 m som er dyp og lang nok, med vei inn, etter reglene over (1,5 km mellom stedene, 5 km mellom verftene, land bak, ingen bro, ingen ferje eller sjømerke i båtplassen, ikke mer utsatt for vær enn før). Kystbåtene avgjør hvilken kai det blir, og en havfiskebåt til teller som 100 m (`HAVM`). 156 steder står nå ved en kai fra sjøkartet og 44 ved en fra OpenStreetMap. Ved 53 steder finnes ingen slik kai, og stedets egen front er satt 4–30 m lenger ut til vannet er dypt nok (`KAI_EGEN=0` slår det av). Halvparten er flyttet 61 m eller mindre, 98 over 100 m, og det lengste er 897 m (Indre Billefjord). Sted for sted: `docs/planer/dybde-naer-land-havner.md`.
-- **Bare fronten flyttes.** Registerets plass, poststedet, navnet og id-en står, så en båt i en gammel lagring ligger ved den nye kaia (`was`, som over). Prøvd på sju steder.
+- **Bare fronten flyttes.** Registerets plass, poststedet, navnet og id-en står, så en båt i en gammel lagring ligger ved den nye kaia (`was`, som over). Prøvd på tolv steder.
 - **En usikker rute flytter ingen kai.** Der kartet bare sier «0,5–10 m» uten lodd i nærheten, står kaia (32 steder, `usikre` i `src/data/innseiling.json`).
 - **Vangshamn** er flyttet 1,8 km langs bygdeveien til Vangsstranda, for ingen båt flyter ved den gamle kaia med de ekte dybdene. Den står i `core/01-world.js` (`PORTS`), ikke i dataene.
 - **Der ingen kai er dyp nok,** får båten en grense («4.12t» i `docs/systemer/autonav.md`).
-- Kjøres sist, etter `lukkflytt.py`: `python3 tools/map/sjokart.py steder DIR`, dybdene fra releasen `sjokart-N` i `DIR/sjokart`, så `python3 tools/steder/kaiflytt.py DIR` (lista) og `--skriv`. Etterpå fylkene som over, og `tools/autonav/grenser.py --dybde` for grensene.
+- Kjøres sist, etter `lukkflytt.py`: `python3 tools/map/sjokart.py steder DIR`, dybdene fra releasen `sjokart-N` i `DIR/sjokart`, så `python3 tools/steder/kaiflytt.py DIR` (lista) og `--skriv`. Etterpå fylkene som over, `tools/autonav/grenser.py --dybde` for grensene med de ekte dybdene, og havfiskebåtenes innseiling på nytt ved de flyttede kaiene (`--data TAR.json --bare id,id` uten turer tar de gamle grensene ut, så bygget, `--tar`, benken og `--data` igjen).
 
 ### Broer under steder (Jonas 08.10.2026)
 

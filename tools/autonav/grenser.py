@@ -7,6 +7,8 @@ has a bane for, out to open water and in again, and what each part of the coast 
                                                                           --bare: only those, into FILE as it is, after a place is moved)
     python3 tools/autonav/grenser.py --tabell TAR.json TURER.jsonl [...]  the table, from that and the bench's runs (benk.py --alle --bare-rute)
     python3 tools/autonav/grenser.py --data TAR.json TURER.jsonl [...]    writes src/data/innseiling.json: per place, the ocean vessels the quay rule takes that have no way in, and why
+                                                                          (--bare id,id: only these places, the rest of the file kept. After places are moved: their old limits are
+                                                                          taken out first, --data TAR.json --bare id,id with no runs, and the game built, as the bench asks them too)
 
     python3 tools/autonav/grenser.py --dybde FILE.jsonl [--del i/n] [--bare id,id]   by the chart's own depths (#dybde2, steg 289): every boat type, the coast's too, at every place it takes
     python3 tools/autonav/grenser.py --dybde-tabell FILE.jsonl [...]      what that says: the places with a limit, and the coast's boats left without a plant, a yard or a shop within reach
@@ -187,7 +189,7 @@ def tabell(rows):
             print('| %s | %s | %s |' % (dl, sl, ' | '.join(cells)))
 
 
-def data(rows):
+def data(rows, only=()):
     out = {}
     for r in rows.values():
         no = [t for t in r['tar_'] if r['bane'][t] is False]
@@ -204,18 +206,19 @@ def data(rows):
             o[t] = k
         if o: out[r['id']] = o
     old = json.load(open(OUT, encoding='utf-8')) if os.path.exists(OUT) else {}   # (usikre, tools/steder/kaiflytt.py, and dybde, --dybde-data, are kept)
+    if only: out = {**{k: v for k, v in old.get('steder', {}).items() if k not in only}, **{k: v for k, v in out.items() if k in only}}   # (--bare)
     json.dump({**old, 'v': 2, 'laget': datetime.date.today().isoformat(), 'om': 'The ocean vessels with no way in to a place whose quay takes them, and why: grunt, trangt, bru (tools/autonav/grenser.py from the bench, benk.py --alle; 06b-coastports.js innWhy). Not edited by hand.', 'steder': dict(sorted(out.items()))},
               open(OUT, 'w', encoding='utf-8'), ensure_ascii=False, indent=1); print('skrev', OUT, len(out))
 
 
 if __name__ == '__main__':
-    ap = argparse.ArgumentParser(); ap.add_argument('--tar'); ap.add_argument('--bare', default='', help='with --tar: only these places (ids), measured again into FILE, the rest of it kept'); ap.add_argument('--tabell', nargs='+'); ap.add_argument('--data', nargs='+'); ap.add_argument('--rest', nargs='+', help='the places where a type the place takes is not planned yet, for benk.py --alle --strek'); 
+    ap = argparse.ArgumentParser(); ap.add_argument('--tar'); ap.add_argument('--bare', default='', help='with --tar and --data: only these places (ids), measured again into FILE, the rest of it kept'); ap.add_argument('--tabell', nargs='+'); ap.add_argument('--data', nargs='+'); ap.add_argument('--rest', nargs='+', help='the places where a type the place takes is not planned yet, for benk.py --alle --strek'); 
     ap.add_argument('--dybde'); ap.add_argument('--del', dest='dele', default=''); ap.add_argument('--dybde-tabell', nargs='+'); ap.add_argument('--dybde-data', nargs='+'); a = ap.parse_args()
     if a.tar: asyncio.run(tar(a.tar, [x for x in a.bare.split(',') if x]))
     elif a.dybde: asyncio.run(dybde(a.dybde, a.dele, [x for x in a.bare.split(',') if x]))
     elif a.dybde_tabell: dtabell(dlest(a.dybde_tabell))
     elif a.dybde_data: ddata(dlest(a.dybde_data))
     elif a.tabell: tabell(les(a.tabell[0], a.tabell[1:]))
-    elif a.data: data(les(a.data[0], a.data[1:]))
+    elif a.data: data(les(a.data[0], a.data[1:]), {x for x in a.bare.split(',') if x})
     elif a.rest: print(','.join(sorted(r['id'] for r in les(a.rest[0], a.rest[1:]).values() if any(v is False for v in r['bane'].values()) and any(t not in r['why'] and r['bane'][t] is not True for t in r['tar_']) or any(v is None for v in r['bane'].values()))))
     else: ap.print_help()

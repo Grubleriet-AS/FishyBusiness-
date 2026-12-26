@@ -269,7 +269,7 @@ def look(a):
         why = allowed(k, kind, o0, c[2], pts) or ('more open to the ocean' if expo(*c[2]) > max(e0 + .1, .35) else None); n[(c[0], c[5] == 'egen')] += not why
         if not why: why, g = ground((kind, c[2][0], c[2][1], c[3]))
         if why: no[why.split(' to ')[0]] += 1
-        else: v = F.make_unit(k, kind, c[2][0] / 1000, c[2][1] / 1000, c[3]); keep.append([c[0], round(c[1] + 2 * g, 1), *c[2:], g, round(min(f[0] for f in fits(w, v, {t: B[t] for t in c[6]}).values()), 1)])
+        else: v = F.make_unit(k, kind, c[2][0] / 1000, c[2][1] / 1000, c[3]); keep.append([c[0], round(c[1] + 2 * g, 1), *c[2:], g, max([round(min(f[0] for f in fits(w, v, {t: B[t] for t in c[6]}).values()), 1)] + [math.ceil((B[t]['T'] + KEEL) * 10 - 1e-6) / 10 for t in c[6] if t in HAV])])   # (the least under any of them, and at least what the ocean vessels it takes need, 06b-coastports.js: their berths reach farther out than the skiff's by the wall)
     r['nei'] = dict(no.most_common(3)); r['hinder0'] = ground((kind, *o0, an0))[1]; return r, sorted(keep, key=key)
 
 
@@ -287,7 +287,7 @@ def write(J, only):
         else: i = next(i for i, e in enumerate(S['r']) if sted_id(e, S) == r['id']); move_sted(S, i, new(S['r'][i]))   # (by the id the saves have, so the order of the file and an earlier move do not matter)
         n[what] += 1
     S['r'].sort(key=lambda o: (o[0], o[1]))
-    M['meta']['kaiflytt'] = '%d plants moved to a quay with the water their boats need by Kartverket\'s chart, tools/steder/kaiflytt.py' % n['m']; S['meta']['kaiflytt'] = '%d shops and yards%s moved to a quay with the water their boats need by Kartverket\'s chart, tools/steder/kaiflytt.py' % (n['s'], ' and %d of Senja\'s own plants' % n['senja'] if n['senja'] else '')
+    if not only: M['meta']['kaiflytt'] = '%d plants moved to a quay with the water their boats need by Kartverket\'s chart, tools/steder/kaiflytt.py' % n['m']; S['meta']['kaiflytt'] = '%d shops and yards%s moved to a quay with the water their boats need by Kartverket\'s chart, tools/steder/kaiflytt.py' % (n['s'], ' and %d of Senja\'s own plants' % n['senja'] if n['senja'] else '')
     for f, d in ((MOTTAK, M), (STEDER, S)): json.dump(d, open(f, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     # the places that stay because the chart is not sure there (Jonas 22.12.2026: a place is not moved because an unsure cell is shallow): sjokart.py lag
     # gives those cells what the chart's own interval has room for

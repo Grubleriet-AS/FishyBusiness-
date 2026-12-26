@@ -11,7 +11,7 @@ Plassen er midten av kaifronten (bredde og lengde). Dybden er det grunneste ved 
 | Mandal utstyrsbutikk | 58.0051 7.5456 | 58.0061 7.5484 | 186 m | 5,0 m | OpenStreetMap | ingen |
 | Mandal verft | 58.0193 7.4653 | 58.0191 7.4650 | 18 m | 5,3 m | egen front ut | ingen |
 | Mandal | 58.0215 7.4765 | 58.0211 7.4767 | 53 m | 7,3 m | sjøkartet | ingen |
-| Lindesnes verft | 58.0373 7.1067 | 58.0376 7.1068 | 30 m | 5,7 m | egen front ut | pelagisk, snokrabbe |
+| Lindesnes verft | 58.0373 7.1067 | 58.0376 7.1068 | 30 m | 6,5 m | egen front ut | pelagisk, snokrabbe |
 | Lindesnes | 58.0414 7.1530 | 58.0401 7.1524 | 144 m | 5,2 m | sjøkartet | autoliner, ringnot38 |
 | Søgne verft | 58.0730 7.8209 | 58.0729 7.8213 | 48 m | 6,7 m | OpenStreetMap | ingen |
 | Flekkerøy verft | 58.0769 7.9869 | 58.0776 7.9897 | 203 m | 7,3 m | OpenStreetMap | bunntral, pelagisk |
@@ -56,7 +56,7 @@ Plassen er midten av kaifronten (bredde og lengde). Dybden er det grunneste ved 
 | Herre verft | 59.1054 9.5687 | 59.1055 9.5683 | 20 m | 5,1 m | sjøkartet | bunntral, pelagisk, snokrabbe |
 | Sandefjord verft | 59.1144 10.2229 | 59.1142 10.2233 | 59 m | 3,9 m | sjøkartet | autoliner, bunntral, pelagisk, ringnot38, snokrabbe |
 | Halden verft | 59.1163 11.3227 | 59.1161 11.3300 | 390 m | 6,8 m | sjøkartet | pelagisk |
-| Skudeneshavn | 59.1461 5.2674 | 59.1463 5.2672 | 20 m | 6,2 m | sjøkartet | ingen |
+| Skudeneshavn | 59.1461 5.2674 | 59.1463 5.2672 | 20 m | 6,5 m | sjøkartet | snokrabbe |
 | Torød verft | 59.1659 10.4249 | 59.1684 10.4229 | 278 m | 5,1 m | sjøkartet | ingen |
 | Gressvik verft | 59.1739 10.8600 | 59.1742 10.8599 | 30 m | 1,7 m | egen front ut | autoliner, breisjark, bunntral, garnsjark, hurtigsjark, kyst15, kyst21, pelagisk, ringnot38, sjark, sjarkny, snokrabbe, snurrevad11, snurrevad15 |
 | Skjeberg verft | 59.1924 11.1844 | 59.1906 11.1843 | 202 m | 4,7 m | sjøkartet | bunntral, pelagisk, snokrabbe |
@@ -67,7 +67,7 @@ Plassen er midten av kaifronten (bredde og lengde). Dybden er det grunneste ved 
 | Veavågen utstyrsbutikk | 59.2976 5.2055 | 59.2989 5.2097 | 276 m | 3,1 m | sjøkartet | kyst15, kyst21, snurrevad15 |
 | Torvastad verft | 59.4070 5.2500 | 59.4046 5.2550 | 392 m | 10,6 m | sjøkartet | ingen |
 | Son verft | 59.5164 10.6806 | 59.5171 10.6778 | 174 m | 4,1 m | sjøkartet | autoliner, bunntral, pelagisk, ringnot38, snokrabbe |
-| Sande i Vestfold verft | 59.5612 10.2678 | 59.5609 10.2680 | 38 m | 6,0 m | OpenStreetMap | bunntral, pelagisk |
+| Sande i Vestfold verft | 59.5612 10.2678 | 59.5609 10.2680 | 38 m | 6,5 m | OpenStreetMap | bunntral, pelagisk |
 | Ølen verft | 59.6058 5.8046 | 59.6059 5.8043 | 18 m | 3,9 m | OpenStreetMap | autoliner, kyst21, ringnot38, snokrabbe |
 | Klokkarstua verft | 59.6116 10.4316 | 59.6046 10.4395 | 884 m | 2,4 m | OpenStreetMap | breisjark, kyst15, kyst21, sjarkny, snurrevad11, snurrevad15 |
 | Drøbak verft | 59.6779 10.6053 | 59.6775 10.6038 | 90 m | 4,7 m | OpenStreetMap | autoliner, bunntral, pelagisk, ringnot38, snokrabbe |
@@ -120,11 +120,11 @@ Plassen er midten av kaifronten (bredde og lengde). Dybden er det grunneste ved 
 | Stokkøy verft | 64.0483 10.0267 | 64.0469 10.0183 | 433 m | 2,0 m | OpenStreetMap | autoliner, breisjark, bunntral, garnsjark, hurtigsjark, kyst15, kyst21, pelagisk, ringnot38, sjark, sjarkny, snokrabbe, snurrevad11, snurrevad15 |
 | Roan | 64.1781 10.2129 | 64.1780 10.2131 | 6 m | 4,9 m | egen front ut | ingen |
 | Steinsdalen | 64.3213 10.4508 | 64.3199 10.4476 | 218 m | 4,5 m | sjøkartet | ingen |
-| Namsos verft | 64.4644 11.4907 | 64.4638 11.4930 | 122 m | 6,2 m | sjøkartet | pelagisk |
+| Namsos verft | 64.4644 11.4907 | 64.4638 11.4930 | 122 m | 6,5 m | sjøkartet | pelagisk |
 | Flatanger | 64.4758 10.6962 | 64.4757 10.6964 | 10 m | 2,0 m | egen front ut | breisjark, garnsjark, hurtigsjark, kyst15, kyst21, sjark, sjarkny, snurrevad11, snurrevad15 |
 | Nord-Statland utstyrsbutikk | 64.4945 11.1616 | 64.4939 11.1683 | 338 m | 4,8 m | sjøkartet | kyst21 |
 | Ottersøy utstyrsbutikk | 64.8599 11.2847 | 64.8598 11.2846 | 4 m | 4,8 m | egen front ut | ingen |
-| Rørvik | 64.8632 11.2462 | 64.8610 11.2402 | 375 m | 6,3 m | sjøkartet | ingen |
+| Rørvik | 64.8632 11.2462 | 64.8610 11.2402 | 375 m | 6,5 m | sjøkartet | ingen |
 | Gutvik | 65.0845 11.8299 | 65.0848 11.8301 | 26 m | 5,2 m | egen front ut | ingen |
 | Leka utstyrsbutikk | 65.0878 11.7407 | 65.0875 11.7380 | 135 m | 5,1 m | sjøkartet | ingen |
 | Brønnøysund | 65.4633 12.1918 | 65.4626 12.1910 | 87 m | 4,7 m | sjøkartet | ingen |
@@ -178,10 +178,10 @@ Plassen er midten av kaifronten (bredde og lengde). Dybden er det grunneste ved 
 | Laukvik | 68.3872 14.4076 | 68.3866 14.4102 | 136 m | 4,5 m | sjøkartet | autoliner, kyst15, kyst21, ringnot38, snurrevad15 |
 | Strønstad utstyrsbutikk | 68.4312 14.8251 | 68.4339 14.8157 | 485 m | 5,0 m | sjøkartet | ingen |
 | Narvik verft | 68.4329 17.4131 | 68.4326 17.4132 | 11 m | 7,1 m | sjøkartet | bunntral, pelagisk, snokrabbe |
-| Melbu | 68.4986 14.8022 | 68.4980 14.8014 | 76 m | 6,4 m | sjøkartet | bunntral |
+| Melbu | 68.4986 14.8022 | 68.4980 14.8014 | 76 m | 6,5 m | sjøkartet | bunntral |
 | Straumsjøen vest | 68.6800 14.4106 | 68.6800 14.4109 | 12 m | 4,0 m | egen front ut | ingen |
 | Straumsjøen | 68.6951 14.4600 | 68.6953 14.4597 | 19 m | 4,6 m | sjøkartet | ingen |
-| Harstad verft | 68.7843 16.5474 | 68.7849 16.5481 | 58 m | 4,3 m | sjøkartet | snokrabbe |
+| Harstad verft | 68.7843 16.5474 | 68.7849 16.5481 | 58 m | 4,4 m | sjøkartet | snokrabbe |
 | Barkestad utstyrsbutikk | 68.8050 14.7752 | 68.8049 14.7756 | 24 m | 3,8 m | egen front ut | kyst21 |
 | Straumsjøen nord | 68.8165 14.5529 | 68.8167 14.5526 | 20 m | 4,5 m | egen front ut | ingen |
 | Ånstad utstyrsbutikk | 68.8181 17.1778 | 68.8180 17.1774 | 16 m | 4,3 m | egen front ut | ingen |
@@ -238,7 +238,7 @@ Plassen er midten av kaifronten (bredde og lengde). Dybden er det grunneste ved 
 | Kokelv verft | 70.6137 24.6299 | 70.6139 24.6297 | 31 m | 2,9 m | sjøkartet | autoliner, breisjark, kyst15, kyst21, ringnot38, sjarkny, snokrabbe, snurrevad15 |
 | Rypefjord utstyrsbutikk | 70.6218 23.6530 | 70.6219 23.6526 | 18 m | 2,9 m | egen front ut | kyst15, kyst21, snurrevad15 |
 | Båtsfjord sør | 70.6219 29.6928 | 70.6218 29.6923 | 26 m | 4,2 m | sjøkartet | ingen |
-| Båtsfjord | 70.6291 29.7196 | 70.6291 29.7196 | 2 m | 7,9 m | sjøkartet | ingen |
+| Båtsfjord | 70.6291 29.7196 | 70.6291 29.7196 | 2 m | 8,0 m | sjøkartet | pelagisk |
 | Sørvær | 70.6309 21.9803 | 70.6301 21.9796 | 95 m | 4,1 m | sjøkartet | ingen |
 | Breivikbotn utstyrsbutikk | 70.6517 22.6291 | 70.6517 22.6288 | 10 m | 5,0 m | egen front ut | ingen |
 | Berlevåg verft | 70.6859 28.6039 | 70.6857 28.6039 | 24 m | 1,6 m | egen front ut | autoliner, breisjark, garnsjark, hurtigsjark, juksebat, kyst15, kyst21, plastsjark, ringnot38, sjark, sjarkny, snekke, snokrabbe, snurrevad11, snurrevad15 |

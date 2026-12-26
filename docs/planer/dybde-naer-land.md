@@ -1,6 +1,6 @@
 # Bedre dybder nær land (22.12.2026)
 
-**Status:** valgene er tatt (Jonas 22.12.2026, alle tre som anbefalt). Steg 287 (dataene) er ferdig: releasen `sjokart-1`, alle 370 stedene. Steg 288 (23.12.2026) lar 3D, ekkoloddet, grunnstøtingen og Autonav lese dem likt, bak prøvevalget `#dybde2` i testutgaven, se «Resultatet av steg 288». Hos spillerne er alt som før. Neste er steg 289 (`start/289.md`), og Jonas' måling på en telefon (`docs/spill-dette/288.md`).
+**Status:** valgene er tatt (Jonas 22.12.2026, alle tre som anbefalt). Steg 287 (dataene) er ferdig: releasen `sjokart-1`, alle 370 stedene. Steg 288 (23.12.2026) lar 3D, ekkoloddet, grunnstøtingen og Autonav lese dem likt, bak prøvevalget `#dybde2` i testutgaven, se «Resultatet av steg 288». Steg 289 (26.12.2026) har flyttet kaiene dit det er dypt nok, for alle spillere, og satt grenser og tatt bort bassengene der de ekte dybdene er på, se «Resultatet av steg 289». Neste er Jonas' måling på en telefon (`docs/spill-dette/288.md`); den avgjør om dybdene kan slås på for spillerne, og om resten av kysten (steg 290) tas.
 
 Jonas 22.12.2026, da han ble spurt om de gravde rennene i Autonav 2.0: «Jeg vil ikke at vi endrer verden med å drive med utgraving av renner og endring av ekte kartdata på den måten. Kanskje vi heller burde ha dybdedata med høyere oppløsning nært landmasser? har du noen gode forslag?» Rennene er tatt ut (valg 12 i `autonav-2-0.md`).
 
@@ -181,20 +181,46 @@ Halvparten er flyttet 61 m eller mindre, 98 mer enn 100 m og 19 mer enn 500 m. L
 
 **Vangshamn** kunne ikke bli der den sto: bukta tørker 300 m ut. Havna og fars naust er flyttet 1,8 km langs bygdeveien, til Vangsstranda, der alle båtene opp til 15 m flyter. Alternativene var Skarsvågklubben, 1,1 km sør (mer i ly, men det er Skarsvåg), og å la den stå uten at noen båt flyter der.
 
-**Grensene** (`dybde` i `src/data/innseiling.json`), målt i spillet med hver båttype på alle 370 stedene: 254 steder er åpne for alle kystbåtene, 71 for noen og 32 for ingen (13 tar bare havfiske). Grunnen er nesten alltid kaia (1 039 av 1 095 stengte par av sted og båt), ellers grunt (38) eller trangt (17) på veien inn, eller en bru (1).
+**Grensene** (`dybde` i `src/data/innseiling.json`), målt i spillet med hver båttype på alle 370 stedene: 254 steder er åpne for alle kystbåtene, 71 for noen og 32 for ingen (13 tar bare havfiske). Grunnen er nesten alltid kaia (1 039 av 1 097 stengte par av sted og båt), ellers grunt (38) eller trangt (19) på veien inn, eller en bru (1).
 
 - **Stengt for alle kystbåtene:** utstyrsbutikkene på Ingøy, Kongsfjord, Tunstad, Stamsund, Engavågen, Dyrvik, Averøy, Tussøy og Stuvland (ved Stuvland er den eneste dype kaia ferjas); verftene på Tufjord, Børselv, Børselv nord, Sørvær, Vadsø, Risøyhamn, Værøy, Røsvik, Steinsdalen, Titran, Ålesund øst, Sandshamn, Vesterøy og Nevlunghavn; mottakene på Veidnes, Krokelvdalen, Nordfold, Brandsfjord, Sørburøy, Mausund, Vallersund, Smøla sør og Tustna.
 - **Ingen skiff eller sjark mister det siste mottaket, verftet eller den siste butikken innen rekkevidde.** Bare kystbåten på 21 m får langt til neste: mottaket for Hidrasund (40 km, Egersund) og butikken for Bud (62 km), Givær (77), Reine (92), Tana (79), Lebesby (117), Kongsfjord (74), Skjånes (107) og Kjøllefjord (132).
+
+**Havfiskebåtene.** Kairegelen spør kaias lengde og dybde, og de er nå de ekte. Innseilingen for dem (`steder` i `innseiling.json`, for alle spillere) er målt på nytt ved de flyttede kaiene: 48 steder har en grense (37 før). I alt tar stedene dem i 457 par av sted og båt, mot 384 før: 135 nye, og 62 som falt bort fordi kaia er grunnere, kortere eller trangere enn spillet trodde.
+
+| Mottak som tar båten (sør, midt, nord) | Før | Nå | Med `#dybde2` |
+|---|---|---|---|
+| Ringnot 39 m | 45 (12, 2, 31) | 61 (18, 5, 38) | 49 |
+| Autoliner 45 m | 37 (10, 1, 26) | 45 (13, 4, 28) | 33 |
+| Snøkrabbe 50 m | 16 (5, 1, 10) | 13 (5, 1, 7) | 10 |
+| Bunntrål 60 m | 10 (4, 1, 5) | 12 (7, 1, 4) | 9 |
+| Pelagisk 75 m | 3 (1, 0, 2) | 2 (1, 0, 1) | 0 |
+
+- **Den største båten (75 m, 7,5 m dypgang) mistet Tromsdalen:** det er 6,5 m ved kaia i sjøkartet, og ingen kai med 8 m innen 900 m. Hun leverer fortsatt i Båtsfjord og Selje. **Med de ekte dybdene på har hun ikke noe mottak igjen.** Det må løses før de slås på for spillerne (et ekte mottak for sild og makrell med dyp kai, eller at hun leverer et annet sted).
+- Dybden ved en flyttet kai er det havfiskebåtene har der de ligger, ikke det skiffen har inne ved veggen. Den første lista brukte skiffens, og nektet dem åtte steder de kom inn til (`tests/unit/havplass.test.mjs`).
 
 **Uten graving:** der sjøkartets dybder er med, er bassenget foran kaia, lomma ved nausta og havnevannet på 4,35 m borte, i navigasjonen og i 3D. Alle 174 mottakene som kan være hjemsted, har et naust med vei ut. 509 av 517 rorbuer ligger utenfor vinduene og er som før.
 
 **Steder som fortsatt trenger bassenget: 2**, utstyrsbutikken og verftet i Longyearbyen. Sjøkartet er blankt der, så spillet bruker sine egne dybder og bassenget som før. Ved de andre 368 er bunnen sjøkartets. Utenfor vinduene er alt som før, også lomma ved 9 naust og 509 rorbuer.
 
-@@AUTONAV@@
+**Autonav 2.0 med de ekte dybdene** (stengt for spillerne til den er ferdig): alle 370 stedene ut og inn med skiff, sjark, kystbåt på 21 m og den største båten stedet tar, 2 136 ruter: 0 uten vei. Seilt ut og inn ved 87 steder med skiff, sjark, kystbåt på 21 m og største båt: 643 turer, 0 treff og ingen uten vei. Før steget manglet 194 av 480 strekning × båt vei på den korte lista. Den siste feilen var i planleggeren: på Husøy ga den opp med «brua er for lav» før det mykere søket (`17c-plan.js`).
+
+**Dagens Autonav, som spillerne bruker,** er seilt ut og inn ved de 253 flyttede stedene og Vangshamn med skiff, sjark, kystbåt på 21 m og den største båten stedet tar, uten prøvevalget:
+
+| | Før flyttingen | Etter |
+|---|---|---|
+| Turer som var innom strand, land, en kai, en båt eller lignende | 239 av 1 508 | 116 av 1 510 |
+| Turer uten vei eller som ikke kom fram | 6 | 3 |
+| Den største båten stedet tar: innom strand, land, en kai, en båt eller lignende | 75 av 502 | 41 av 506 |
+| Den største båten: uten vei eller ikke fram | 7 | 3 |
+
+De tre er de samme i begge radene: kystbåten på 21 m ut fra Seløy (stopper ved stranda en halv kilometer ute) og ut og inn av Træna utstyrsbutikk (ingen vei, som før; hun har en grense der med de ekte dybdene). Fosnavåg ble regnet som stengt etter flyttingen: innløpet er en renne på 30–40 m som søket på 25 m-ruter ikke så. Søket prøver nå ruter på 8 m før en havn regnes som stengt (`approachPath`, `docs/systemer/autonav.md`).
+
+**Gamle lagringer:** en båt som lå ved en flyttet kai, ligger ved den nye, og en som var underveis dit, kommer fram. Går den gamle ruta over land ved den nye kaia, settes båten i nærmeste havn med en melding, som ellers når kartet er endret (Kjøllefjord). Prøvd ved tolv steder.
 
 **Funnet underveis:** foran en kai som sto rett på kanten av en 23 m-rute, tegnet 3D-sjøen hvitt skum i stille vær, for ruta under kaiveggen ble lest som en grunne (Træna; det samme ble rettet ved Ålesund verft i steg 142). Ruta har nå dybden like utenfor veggen. Det gjelder alle spillere.
 
-**Vinduene** er hentet på nytt rundt de nye plassene (`@@RELEASE@@`). `dybde-naer-land-havner.md` er skrevet på nytt fra dem: 0 steder er for grunne uten en grense.
+**Vinduene** er hentet på nytt rundt de nye plassene (`sjokart-19`). `dybde-naer-land-havner.md` er skrevet på nytt fra dem: 0 steder er for grunne uten en grense.
 
 ## Forslaget
 
