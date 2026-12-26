@@ -1,24 +1,24 @@
   // ---------- controls ----------
   const ptr = new Map(); let drag = null, pinch = null;
   // the eye turned as by a drag of dx, dy pixels (a finger, the mouse; a controller's right stick, ui/10z-kontroll.js)
-  function camLook(dx, dy){ if (OWN.on && !cam.helm){ OWN.auto = false; const z = cam.zoom || 1, y = cam.hy - dx * 0.005 / z; cam.hy = y - 2 * Math.PI * Math.round(y / (2 * Math.PI)); cam.hp = clamp(cam.hp - dy * 0.004 / z, -1.35, 0.9); } else if (cam.helm){ const z = cam.zoom || 1; cam.hy = clamp(cam.hy - dx * 0.005 / z, -2.6, 2.6); cam.hp = clamp(cam.hp - dy * 0.004 / z, -0.6, 0.5); } else { cam.yaw -= dx * 0.006; cam.pitch = clamp(cam.pitch + dy * 0.004, 0.02, 1.4); } }
+  function camLook(dx, dy){ if (ownSee() && !cam.helm){ OWN.auto = false; const z = cam.zoom || 1, y = cam.hy - dx * 0.005 / z; cam.hy = y - 2 * Math.PI * Math.round(y / (2 * Math.PI)); cam.hp = clamp(cam.hp - dy * 0.004 / z, -1.35, 0.9); } else if (cam.helm){ const z = cam.zoom || 1; cam.hy = clamp(cam.hy - dx * 0.005 / z, -2.6, 2.6); cam.hp = clamp(cam.hp - dy * 0.004 / z, -0.6, 0.5); } else { cam.yaw -= dx * 0.006; cam.pitch = clamp(cam.pitch + dy * 0.004, 0.02, 1.4); } }
   canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); ptr.set(e.pointerId, {x:e.clientX, y:e.clientY}); if (ptr.size === 1) drag = {x:e.clientX, y:e.clientY}; else if (ptr.size === 2){ const [a, b] = [...ptr.values()]; pinch = {d:Math.hypot(a.x - b.x, a.y - b.y) || 1, dist:cam.dist, zoom:cam.zoom}; } });
   canvas.addEventListener('pointermove', e => {
     if (!ptr.has(e.pointerId)) return; ptr.set(e.pointerId, {x:e.clientX, y:e.clientY});
-    if (ptr.size === 2 && pinch){ const [a, b] = [...ptr.values()], dd = Math.hypot(a.x - b.x, a.y - b.y) || 1; if (cam.helm || OWN.on) cam.zoom = clamp(pinch.zoom * dd / pinch.d, 1, cam.helm ? 8 : 3); else cam.dist = clamp(pinch.dist * pinch.d / dd, cam.who != null ? 1.6 : 7, 8000); }
+    if (ptr.size === 2 && pinch){ const [a, b] = [...ptr.values()], dd = Math.hypot(a.x - b.x, a.y - b.y) || 1; if (cam.helm || ownSee()) cam.zoom = clamp(pinch.zoom * dd / pinch.d, 1, cam.helm ? 8 : 3); else cam.dist = clamp(pinch.dist * pinch.d / dd, cam.who != null ? 1.6 : 7, 8000); }
     // on the bridge a drag down looks down, as a drag to the right looks right (tilbakemelding #40)
     else if (drag && ptr.size === 1){ camLook((e.clientX - drag.x) * camTurnSign(e), e.clientY - drag.y); drag = {x:e.clientX, y:e.clientY}; }
   });
   function ownAhead(){ OWN.auto = true; cam.zoom = 1; }   // (your own eyes: the way he goes and at his work again)
   const up = e => { ptr.delete(e.pointerId); if (ptr.size < 2) pinch = null; if (ptr.size === 1){ const [p] = [...ptr.values()]; drag = {x:p.x, y:p.y}; } else if (!ptr.size) drag = null; };
   canvas.addEventListener('pointerup', up);
-  canvas.addEventListener('dblclick', () => { if (OWN.on && !cam.helm) ownAhead(); else if (cam.helm){ const G = GEO(vtype()); cam.zoom = 1; cam.hy = 0; cam.hp = G.hp !== undefined ? G.hp : -0.07; cam.fov = G.fov || 55; } else { cam.yaw = 0.55; cam.pitch = 0.26; cam.dist = 21; } }); canvas.addEventListener('pointercancel', up);
+  canvas.addEventListener('dblclick', () => { if (ownSee() && !cam.helm) ownAhead(); else if (cam.helm){ const G = GEO(vtype()); cam.zoom = 1; cam.hy = 0; cam.hp = G.hp !== undefined ? G.hp : -0.07; cam.fov = G.fov || 55; } else { cam.yaw = 0.55; cam.pitch = 0.26; cam.dist = 21; } }); canvas.addEventListener('pointercancel', up);
   // (in the white room nothing of the page lies over the picture: all but the canvas and what holds it is hidden; Jonas 14.11.2026: «Du kan også fjerne HUD i utviklingsmiljøet»)
   function studioHud(){ const hide = el => { for (const c of el.children){ if (c === canvas) continue; if (c.contains(canvas)) hide(c); else if (STUDIO){ if (c.dataset.stv == null){ c.dataset.stv = c.style.visibility || ''; c.style.visibility = 'hidden'; } } else if (c.dataset.stv != null){ c.style.visibility = c.dataset.stv; delete c.dataset.stv; } } }; if (typeof document !== 'undefined' && document.body) hide(document.body); }
   if (STUDIO) setTimeout(studioHud, 3000);
   // («#se=2», «#se=coffee» in the address: the eye on one of the people on deck from the start, cam.who in 24-cinema.js)
   { const m = /[#,]se=([\w-]+)/.exec((typeof location !== 'undefined' && location.hash) || ''); if (m){ cam.who = /^\d+$/.test(m[1]) ? +m[1] : m[1]; cam.dist = 3; cam.pitch = 0.12; cam.solo = /[#,]alene/.test(location.hash); } }
-  canvas.addEventListener('wheel', e => { e.preventDefault(); if (cam.helm || OWN.on) cam.zoom = clamp(cam.zoom * Math.exp(-e.deltaY * 0.0015), 1, cam.helm ? 8 : 3); else cam.dist = clamp(cam.dist * Math.exp(e.deltaY * 0.0012), cam.who != null ? 1.6 : 7, 8000); }, {passive:false});
+  canvas.addEventListener('wheel', e => { e.preventDefault(); if (cam.helm || ownSee()) cam.zoom = clamp(cam.zoom * Math.exp(-e.deltaY * 0.0015), 1, cam.helm ? 8 : 3); else cam.dist = clamp(cam.dist * Math.exp(e.deltaY * 0.0012), cam.who != null ? 1.6 : 7, 8000); }, {passive:false});
 
   // the paint shop (ui/10j-paint.js): the camera turns slowly round your own boat, and she sits in the middle of what the drawer leaves
   // free (left of it lying down, above it standing up), so the colour being tried is seen as it is chosen
@@ -249,7 +249,7 @@
     lookDeck(){ if (cam.helm || OWN.on || KINO.on) return false; const V = VESSELS[S.boat.type] || {}, d1 = clamp((V.len || 7) * 1.3 + 3, 9, 40), p1 = 0.62, d0 = cam.dist, p0 = cam.pitch, t0 = performance.now();
       const step = now => { const u = Math.min(1, (now - t0) / 1100), e = u * u * (3 - 2 * u); cam.dist = d0 + (d1 - d0) * e; cam.pitch = p0 + (p1 - p0) * e; if (u < 1) requestAnimationFrame(step); };
       requestAnimationFrame(step); return true; },
-    zoom(f){ if (cam.helm) cam.fov = clamp(cam.fov * f, 12, 75); else if (OWN.on) cam.zoom = clamp((cam.zoom || 1) / f, 1, 3); else cam.dist = clamp(cam.dist * f, cam.who != null ? 1.6 : 7, 8000); }, reset(){ if (OWN.on && !cam.helm) ownAhead(); else if (cam.helm){ cam.hy = 0; cam.hp = -0.07; cam.fov = 55; } else { cam.yaw = 0.55; cam.pitch = 0.26; cam.dist = 21; } },
+    zoom(f){ if (cam.helm) cam.fov = clamp(cam.fov * f, 12, 75); else if (ownSee()) cam.zoom = clamp((cam.zoom || 1) / f, 1, 3); else cam.dist = clamp(cam.dist * f, cam.who != null ? 1.6 : 7, 8000); }, reset(){ if (ownSee() && !cam.helm) ownAhead(); else if (cam.helm){ cam.hy = 0; cam.hp = -0.07; cam.fov = 55; } else { cam.yaw = 0.55; cam.pitch = 0.26; cam.dist = 21; } },
     vesselChanged(){ bv.init = false; bv.st = null; TRAIL.length = 0; },
     showroom, get showing(){ return SHOW ? SHOW.t : null; }, paintView, get painting(){ return !!PAINTV; }, buyShow, buyFix(s){ if (BUYR) BUYR.fix = s == null ? null : +s; }, get buying(){ const q = buyAt(); return q && {s:q.s, n:q.n, p:q.p, f:q.f, drawn:BUYR.drawn, fy:BUYR.fy, len:[...BUYR.nm.toUpperCase()].length, frame:FRAMEN}; }, signUnits(){ const o = {s:[], y:[], p:[]}; for (const U of UNITA) (U.v === 's' ? o.s : U.v === 'y' ? o.y : o.p).push(U.id); return o; },
     signAtUnit(id, dist){ const U = UNITA.find(q => q.id === id); if (!U) return null; const k = U.v === 's' ? 's' : U.v === 'y' ? 'y' : 'mottak', F = signF(unitModel(U.v), k), ry = Math.atan2(-U.u[1], U.u[0]);
@@ -272,7 +272,7 @@
     kino(on){ if (on !== undefined){ KINO.on = !!on; KINO.shot = null; } return KINO.on; }, intro:introStart, introOn:() => !!INTRO, get kinoShot(){ return KINO.shot ? KINO.shot.type : null; },
     film(o){ FILM = o || null; return !!FILM; }, look:(dx, dy) => camLook(dx * camTurnSign(null), dy), isHelm:() => cam.helm && !OWN.on, setHelm(on){ const G = GEO(vtype()); OWN.on = false; if (on && !cam.helm) OWN.tH = performance.now(); cam.helm = !!on; cam.zoom = 1; cam.hy = 0; cam.hp = G.hp !== undefined ? G.hp : -0.07; cam.fov = G.fov || 55; },
     // your own eyes (24-cinema.js OWN): on or off, whether they are on, whether you are on deck in them now, and the stations to have on the screen (hooks.onOwnEyes)
-    setOwn(on){ OWN.on = !!on; OWN.e = OWN.j = null; cam.helm = false; cam.zoom = 1; cam.dist = Math.min(cam.dist, 21); }, ownMay(v){ OWN.may = !!v; }, isOwn:() => OWN.on, ownDeck:() => OWN.on && !!OWN.e, ownAhead, ownWant(L){ OWN.want = L || []; },
+    setOwn(on){ OWN.on = !!on; OWN.e = OWN.j = null; cam.helm = false; cam.zoom = 1; cam.dist = Math.min(cam.dist, 21); }, ownMay(v){ OWN.may = !!v; }, isOwn:() => OWN.on, ownSee, ownDeck:() => ownSee() && !!OWN.e, ownAhead, ownWant(L){ OWN.want = L || []; },
     // (Ø3c: a terrain mesh's heights, forest and land cover worked out round the eye as buildTerrain does, timed, with a hash of what
     // came out, so a change in meshRows can be shown to give the same mesh)
     glMB:() => Math.round((GLMEM.b + GLMEM.t) / 1048576),

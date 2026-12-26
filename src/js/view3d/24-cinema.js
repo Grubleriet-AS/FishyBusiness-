@@ -8,6 +8,8 @@
   // the player looks about himself (camLook), the eye looks the way he goes (GO), and down at the work when he is there (HP: DN by the station)
   // (may: the switch is on, and tH, when the bridge was chosen: you do not leave your work for the wheel when the button is only passing by)
   const OWN = {on:false, may:false, tH:0, j:null, n:-9, u:null, e:null, v:[0, 0, 0], h:0, ty:null, want:[], p:null, auto:true, GO:-0.12, HP:-0.3, DN:{haling:-0.6, sloy:-0.85, blogg:-0.85, is:-0.85, sort:-0.85, fiske:-0.35, egn:-0.95, strip:-0.95, mend:-0.95, stell:-0.95}, UP:0.1, AHEAD:0.14, DOWN:0.1, FREE:0.16, MAN:0.32, LAG:0.12, hs:[], heads:[], FOV:[62, 74], tau:[0.1, 0.22, 0.1], turn:0.35};
+  // the picture is from your own eyes: not while the film camera, the paint shop's, the showroom's or a photo's has it, which see you from outside with the view still chosen
+  const ownSee = () => OWN.on && !SHOW && !PAINTV && !KINO.on && !(FILM && FILM.eye);
   // his head as he was drawn: at gives a point of his frame from the eye (the world's axes), PZ his pose. The head's
   // and the neck's bones are drawn as a point at the neck's joint, so the face, the hair and the hat are gone and the collar is closed
   // (the others' heads are kept, hs: the eye does not go into the one beside you)
@@ -381,7 +383,7 @@
     // camera
     let eye, V, kfov = 0;
     // (your own eyes: on deck in his head, and the bridge view where you are not on deck)
-    const OV = OWN.on && !SHOW && !PAINTV && !KINO.on && !(FILM && FILM.eye), OE = OV ? ownEye(rdt) : null;
+    const OV = ownSee(), OE = OV ? ownEye(rdt) : null;
     if (OWN.on){ const was = cam.helm; INTRO = null; cam.helm = OV && !OE; if (cam.helm && !was){ const G = GEO(vtype()); cam.zoom = 1; cam.hy = 0; cam.hp = G.hp !== undefined ? G.hp : -0.07; cam.fov = G.fov || 55; } }
     if (FILM && FILM.eye && !SHOW && !PAINTV){
       eye = FILM.eye.slice(); const tg = Array.isArray(FILM.tgt) ? FILM.tgt : [bv.x, bv.y + 1.3, bv.z];

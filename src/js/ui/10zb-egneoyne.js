@@ -33,8 +33,8 @@ const OWNEYES = (() => {
     if (typeof G3 === 'undefined' || !G3.isOwn) return; if (G3.isOwn() && !can()) G3.setHelm(false);
     const own = G3.isOwn();
     const cb = $('camBtn'); if (own){ cb.classList.add('on', 'own'); cb.setAttribute('aria-label', L('Kamera: egne øyne', 'Camera: your own eyes')); } else if (cb.classList.contains('own')){ cb.classList.remove('own'); updateMapButtons(); }
-    const show = own && G3.isActive() && !G3.kino() && meAboard() && !asleep(), deck = typeof CREW3D !== 'undefined' && CREW3D.on() && !(VESSELS[S.boat.type] || {}).hand;
-    // (the job lasts as long as the row that gives it back is there: the chart, the film camera, ashore, asleep and a boat worked by hand end it too)
+    const show = G3.ownSee() && G3.isActive() && meAboard() && !asleep(), deck = typeof CREW3D !== 'undefined' && CREW3D.on() && !(VESSELS[S.boat.type] || {}).hand;
+    // (the job lasts as long as the row that gives it back is there: the chart, a camera that sees you from outside, ashore, asleep and a boat worked by hand end it too)
     if (!show || !deck) OWN_POST = null;
     box.hidden = !show; if (!show){ if (key){ key = ''; G3.ownWant([]); } return; }
     const P = deck ? WORK.posts() : [], k2 = P.join() + S.lang;
