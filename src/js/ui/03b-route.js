@@ -60,7 +60,7 @@ const canEditDraft = () => (['port', 'idle'].includes(S.boat.status) || (S.boat.
 function routeChanged(){ hzCache.k = ''; panelDirty = true; renderDyn(); renderRouteTools(); try { chartWarm(S.draft && S.draft.length > 1 ? [S.boat.pos, ...S.draft] : S.plan && S.plan.wps); } catch (e){} }
 
 // --- the floating undo and redo buttons over the zoom buttons on the chart
-let rtKey = '';
+let rtKey = '', shownCast = '';
 function renderRouteTools(){
   routeSeaWatch();   // the sea along the route on the cards (below), added after each draw of the panel
   const u = $('rUndo'), r = $('rRedo'); if (!u) return;
@@ -68,6 +68,12 @@ function renderRouteTools(){
   const routing = S.draft.length > 0 || !!S.plan || LEIA_BUSY;
   if (document.body.classList.contains('routing') !== routing){ document.body.classList.toggle('routing', routing); if (routing) document.body.classList.remove('sidehide'); if (document.body.classList.contains('vplot')){ applyView(); scheduleStatic(); } }
   const h = rhist(), key = [S.cur, S.lang, canEditDraft(), S.draft.length, S.draft.length && S.draft[S.draft.length - 1].port, h.u.length, h.r.length, LEIA_ARM, LEIA_BUSY, document.body.classList.contains('v3d'), S.boat.status, !!S.plan].join('|');
+  // On narrow charts the start button is in the closed route drawer. Reveal it
+  // once per guided departure, including when rotating back to portrait.
+  // In 3D there is no drawer (setBodyView shuts it): the chart opened later reveals it.
+  const cast = window.innerWidth <= 700 && !document.body.classList.contains('v3d') && S.draft.length && !S.plan && tutOn() && tutCur && tutCur.st.id;
+  if (cast !== shownCast && (cast === 'cast1' || cast === 'cast2')) document.body.classList.add('drawer');
+  shownCast = cast;
   if (key === rtKey) return; rtKey = key;
   // play starts the route drawn; while the boat sails it, pause (the user's wish 02.10.2026)
   const pl = $('rPlay'), mode = routePlayMode(), L = (no, en) => S.lang === 'no' ? no : en;
@@ -332,7 +338,7 @@ async function leiaTo(pt, buoy, act){   // buoy: to a set's buoy, to haul it (th
   if (!near && !buoy) near = portByLabel(pt);
   // an ocean vessel only to a plant whose quay fits her and that takes her catch (06b-coastports.js portWhy, havsteget H0), and to a yard
   // or a shop whose quay fits her (placeWhy, Jonas 18.11.2026)
-  if (near && (near.mottak || near.havOnly || near.sted)){ const why = placeWhy(near, b.type); if (why){ HJQ.toastHvorfor(S.lang === 'en' ? why[1] : why[0], 'autonav'); return; } }
+  if (near && (near.mottak || near.havOnly || near.sted || SJO.on)){ const why = placeWhy(near, b.type); if (why){ HJQ.toastHvorfor(S.lang === 'en' ? why[1] : why[0], 'autonav'); return; } }
   // from Father's naust the way starts at its berth, not by the harbour's way out from the plant (tilbakemelding #20)
   // a boat at sea a few metres up on land is pulled off it first, and the route goes from the water (core/05-vessels.js refloatSpot)
   if (!S.draft.length){ const off = refloatSpot(); if (off && !unstuck(off)) toast(S.lang === 'no' ? 'Båten ble dratt av land ut på vannet like ved.' : 'The boat was pulled off the land into the water close by.'); }

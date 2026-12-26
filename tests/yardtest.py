@@ -4,7 +4,7 @@ done. For each size of boat the smallest platform that holds her is taken (skiff
 the pelagic seiner 90 m). Checked: the platform and cables are in the model, the class and the scale for each boat, the stroke up and down (k), the
 hull's height on the lift (keel on the blocks, the deck flush with the quay's), that she lies still and her lines are not drawn, and that the
 biggest boat in the game (the pelagic seiner) is lifted. Pictures: yard_<type>_up.png (and _mid). Prints OK or FEIL per check."""
-from _env import GAME, boot
+from _env import GAME, boot, models
 import asyncio, json
 from playwright.async_api import async_playwright
 
@@ -16,7 +16,7 @@ async def main():
         b = await p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
         pg = await b.new_page(viewport={'width': 960, 'height': 600}); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
-        await boot(pg, GAME + '#notut')
+        await boot(pg, GAME + '#notut'); await models(pg, 'autoliner', 'snokrabbe', 'bunntral', 'pelagisk')
         await pg.wait_for_function("G3.isActive()", timeout=90000); await pg.wait_for_timeout(1500)
         pick = await pg.evaluate("""(() => { for (const q of PORTS) if (q.sted === 'verft' && q.coastal && q.p.y > 300 && q.p.y < 520 && UNITS[q.id] && UNITS[q.id].y) return {id:q.id, name:q.name}; return null; })()""")
         print(json.dumps(pick, ensure_ascii=False))

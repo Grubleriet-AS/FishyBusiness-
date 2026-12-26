@@ -12,7 +12,7 @@ function hit(A, B, tol){ const ax = b => [[Math.cos(b[4]), -Math.sin(b[4])], [Ma
 
 // the sizes the anchors do not carry [across, along], from the models' scripts in tools/boats/: the boats' own gutting places (GUT, TABLE)
 // and the hatches (HOLD; kyst21: the open part of her hatch, OPEN)
-const OWN = {snekke:[0.4, 0.57], plastsjark:[0.6, 0.75], teinekat:[0.54, 0.57], juksebat:[0.5, 0.6], garnsjark:[0.54, 0.58], breisjark:[0.58, 0.9], kyst15:[0.56, 1.0], kyst21:[0.58, 2.0]};
+const OWN = {snekke:[0.4, 0.57], plastsjark:[0.6, 0.75], teinekat:[0.54, 0.57], juksebat:[0.5, 0.6], garnsjark:[0.54, 0.58], breisjark:[0.58, 0.9], snurrevad11:[0.68, 0.86], kyst15:[0.56, 1.0], snurrevad15:[0.64, 1.14], kyst21:[0.58, 2.0]};
 const HATCH = {plastsjark:[1.1, 0.95], sjark:[1.32, 1.6], hurtigsjark:[1.1, 1.2], sjarkny:[1.24, 1.3], breisjark:[1.24, 1.48], kyst15:[0.6, 0.8], kyst21:[1.0, 1.0]};
 // The rules a proposal (docs/planer/dekk/forslag.json) is held to, metres and radians: Jonas 15.11.2026, docs/planer/start/125c.md
 const R = {slipp:[0.4, 0.8], side:70 * Math.PI / 180, fisk:[0.4, 0.8], kast:[0.7, 1.6], foran:110 * Math.PI / 180, rekk:0.75, bord:[0.15, 0.5], ser:35 * Math.PI / 180, ende:2.2, inn:0.3, folk:0.75, kropp:0.2, dor:0.4, rekke:0.45, tol:0.03};
@@ -74,8 +74,19 @@ function propose(B, N, V){ const bad = [], T = {}, S = {}, ut = new Set(N.ut || 
   if (ed > R.ende + 0.01) bad.push((hold ? 'luka' : 'fiskekaret') + ' er ' + ed.toFixed(2) + ' m fra sløyeren'); leg('sløyeren', G.x, G.z, hold ? 'luka' : end.name, ex, ez);
   return {things:boxes, stations:Object.values(S), moved:[...moved], ut:[...ut].filter(n => B.things.some(q => q.name === n) || B.stations.some(q => q.name === n)), drop, way, bad}; }
 
+// The hatch open while she fishes (view3d/09-landing-deck.js, steg 125d): the dark well is drawn 2.5 cm over anchors.hatch, so the
+// model's own lid has to end under it, or the lid lies over its own hole (steg 285a: so it was on the breisjark, 23.12.2026). The share
+// of the well, on a 20 x 20 grid, that the model stands above, and how high over it
+function lukket(L, H, HS){ const P = L.parts.lod0.p, I = L.parts.lod0.i, n = 20, w = Math.max(0.2, HS[0] - 0.06), l = Math.max(0.2, HS[1] - 0.06), y0 = H[1] + 0.025, top = new Float32Array(n * n).fill(-99), nv = I ? I.length : P.length / 3;
+  for (let q = 0; q < nv; q += 3){ const [a, b, c] = [0, 1, 2].map(j => { const e = (I ? I[q + j] : q + j) * 3; return [P[e] - H[0], P[e + 1], P[e + 2] - H[2]]; });
+    if (Math.max(a[0], b[0], c[0]) < -w / 2 || Math.min(a[0], b[0], c[0]) > w / 2 || Math.max(a[2], b[2], c[2]) < -l / 2 || Math.min(a[2], b[2], c[2]) > l / 2) continue;
+    const D = (b[2] - c[2]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[2] - c[2]); if (Math.abs(D) < 1e-9) continue;
+    for (let i = 0; i < n * n; i++){ const x = (((i / n | 0) + 0.5) / n - 0.5) * w, z = ((i % n + 0.5) / n - 0.5) * l, u = ((b[2] - c[2]) * (x - c[0]) + (c[0] - b[0]) * (z - c[2])) / D, v = ((c[2] - a[2]) * (x - c[0]) + (a[0] - c[0]) * (z - c[2])) / D;
+      if (u < 0 || v < 0 || u + v > 1) continue; const y = u * a[1] + v * b[1] + (1 - u - v) * c[1]; if (y < H[1] + 0.4 && y > top[i]) top[i] = y; } }
+  return top.filter(y => y > y0).length / (n * n); }
+
 export default function (t){
-  const K = t.K; K.set('S', K.newState()); const S = K.get('S'), {VESSELS, CREW3D, applyVessel, LEMMER} = K, b = S.boat, was = LEMMER.on; LEMMER.on = true;
+  const K = t.K; K.set('S', K.newState()); const S = K.get('S'), {VESSELS, CREW3D, applyVessel, LEMMER} = K, b = S.boat;
   const out = [], clash = [], r2 = v => +v.toFixed(3);
   for (const vt of Object.keys(VESSELS)){ if (VESSELS[vt].cls === 'hav') continue; S.tut = 0; S.me = S.cur; b.type = vt; applyVessel(); CREW3D.reset(); if (!CREW3D.on()) continue;
     const ST = CREW3D._st, G = ST.G, M = ST.M0, PL = CREW3D.places(), V = VESSELS[vt], d = G.deck || {y:G.gw, z:0}, Bm = G.beam || 3, W = G.work, Kt = G.kit || {}, things = [];
@@ -98,7 +109,6 @@ export default function (t){
     // (things that stand in each other: the hatch lies in the deck and the hauler is on the rail, so only what stands on the deck)
     const B = things.filter(q => q.name !== 'luke' && q.name !== 'kran' && !q.name.startsWith('sløyeplass')).map(q => [q.x, q.z, q.hw, q.hl, q.ry, q.name]);
     for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) if (!(/linestamper|garnkar/.test(B[i][5]) && /linestamper|garnkar/.test(B[j][5])) /* (the line's tubs and the nets' tub are never aboard together) */ && hit(B[i], B[j], 0.03)) clash.push(vt + ': ' + B[i][5] + ' og ' + B[j][5]); }
-  LEMMER.on = was;
   // the proposals (docs/planer/dekk/forslag.json): laid over each deck and held to the rules; written with the plan for the drawing
   let NEW = {}; try { NEW = JSON.parse(readFileSync(process.env.KYST_FORSLAG || new URL('../../docs/planer/dekk/forslag.json', import.meta.url), 'utf8')); } catch (e){ console.log('forslag.json ikke lest: ' + e.message); }
   const brudd = [], kjent = [];
@@ -127,4 +137,9 @@ export default function (t){
   t.ok(med === 0 || brudd.length === 0, 'forslagene holder reglene (' + med + ' båter med forslag; brudd: ' + (brudd.join('; ') || 'ingen') + ')');
   if (!process.env.KYST_FORSLAG) t.ok(med === out.length, 'hver kystbåt har et forslag (' + med + ' av ' + out.length + ')');
   t.ok(out.length >= 8, 'dekkplanen er lest for kystbåtene (' + out.map(q => q.type).join(', ') + ')');
+  // the havsjark's small booby hatch stands on her hatch boards (havsjark35.py): 29 % of the well
+  { const LITEN = {sjark:0.35}, dekt = [], sett = [];
+    for (const k of Object.keys(VESSELS)){ if (!K.glbHas(k)) continue; const L = K.glbLoad(k), A = L.ex.anchors || {}, H = A.hatch && (Array.isArray(A.hatch) ? A.hatch : A.hatch.at); if (!H || !A.hatchSize || !(A.work || {}).nopack) continue;
+      const d = lukket(L, H, A.hatchSize); sett.push(k); if (d > (LITEN[k] || 0.02)) dekt.push(k + ' ' + Math.round(d * 100) + ' %'); }
+    t.ok(sett.length >= 10 && !dekt.length, 'den åpne luka er åpen: lokket i modellen ligger under hullet (' + sett.join(', ') + '; dekket: ' + (dekt.join(', ') || 'ingen') + ')'); }
 }

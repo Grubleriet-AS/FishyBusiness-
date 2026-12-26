@@ -113,7 +113,7 @@
   function staleMesh(kind){ const m = kind === 'near' ? NEARM : kind === 'fine' ? FINEM : kind === 'mid' ? MIDM : TERR; if (m) m.stale = true; const J = MJOBS.get(kind); if (J) J.dirty = true; }
   function staleOver(pk){
     if (pk.kind === 'view' || pk.kind === 'fin'){ staleWater(pk); staleShore(pk); }   // the fresh water lies on the tile's ground (17b-inland-water.js)
-    const T = MAPD.man.tile * 1000, x0 = pk.tile[0] * T, z0 = pk.tile[1] * T;
+    const bx = pk.kind === 'sjo' ? pk.box : null, T = bx ? (bx[2] - bx[0]) * 1000 : MAPD.man.tile * 1000, x0 = bx ? bx[0] * 1000 : pk.tile[0] * T, z0 = bx ? bx[1] * 1000 : pk.tile[1] * T;   // (a window of the chart's depths has its own box)
     for (const [m, kind] of [[NEARM, 'near'], [FINEM, 'fine'], [MIDM, 'mid'], [TERR, 'far']]){
       const J = MJOBS.get(kind); if (J){ const B = J.B; if (B.x0 < x0 + T && B.x0 + B.sx > x0 && B.z0 < z0 + T && B.z0 + B.sz > z0) J.dirty = true; }
       if (m && m.x0 < x0 + T && m.x0 + m.sx > x0 && m.z0 < z0 + T && m.z0 + m.sz > z0) m.stale = true;

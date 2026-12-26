@@ -1,6 +1,6 @@
 # Styr båten selv (plan 22.12.2026)
 
-Status: **S1 er bygd 22.12.2026 (steg 291, Jonas: «Start S1»), flettet samme dag (PR #951) og på testadressen, bare i Admin-appen.** **S2 er bygd samme dag (steg 292, Jonas: «Start S2»),** også bare i Admin-appen. Valgene V1–V5 er tatt («Valgene» under). S3 er neste (`docs/planer/start/294.md`).
+Status: **S1 er bygd 22.12.2026 (steg 291, Jonas: «Start S1»), flettet samme dag (PR #951) og på testadressen, bare i Admin-appen.** **S2 er bygd samme dag (steg 292, Jonas: «Start S2»),** også bare i Admin-appen. Valgene V1–V5 er tatt («Valgene» under). **S3 er bygd 23.12.2026 (steg 294, Jonas: «Start S3»).** Nå prøver Jonas på nettbrettet og på PC (`docs/spill-dette/294.md`) og sier om følelsen er riktig, før S4 (`docs/planer/start/297.md`) bygges.
 
 ## Hva Jonas ba om
 
@@ -150,7 +150,9 @@ Bygd i `core/16-helm.js`, `dynInt` og `dynHelm` (`core/16b-dyn.js`), med `tests/
 - Filer: `core/16b-dyn.js`, `core/16-helm.js`, `core/05e-sjovei.js`, `view3d/16-motion.js`, `view3d/14-sea.js`, `view3d/24-cinema.js`, `ui/10h-world.js`.
 - **Ferdig når:** toppfarten på skjermen er den samme for hånd som med Autonav for alle båttypene; under grensa i V1 (4 knop, lavere på de trege båtene) går hun i ekte tid; havsjarken bruker 20–30 sekunder fra stille til full fart, og ingen båt øker farten på skjermen med mer enn 6 m/s i sekundet; stoppveien i meter er den samme i alle tempo; verdensklokka går likt; en annen spiller ser henne der hun er; en lukket økt for hånd ender med at hun driver.
 
-### S3 Kontrollene
+### S3 Kontrollene (bygd 23.12.2026, steg 294)
+Slik virker det: «Kontrollene» under 5.22 i `docs/systemer/fysikk-og-styring.md`. Vibrasjon i kontrolleren kommer med S6.
+
 - **Telegrafen:** Full, Halv, Sakte og Meget sakte forover, Stopp, Meget sakte, Sakte, Halv og Full akterover. «Meget sakte» er lagt til dine trinn, fordi det er den man legger til kai med.
 - **Berøring:** telegrafen til høyre, roret til venstre som blir stående der du slipper, og «Midtskips». Knapper for sidepropellene når båten har dem. Minst 48 px, i begge formater, uten å dekke skuffen, VHF-en eller kartet, og de samme i bro-visningen.
 - **Tastatur:** W/S og pil opp/ned ett trinn, A/D og pilene roret, X midtskips, mellomrom stopp, Q/E baugpropell, F fortøy, R kurslås. Aldri mens et tekstfelt er i bruk.

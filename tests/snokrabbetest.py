@@ -5,7 +5,7 @@
 #    fishery bears (V6 B), the data sheet in the boat market
 #  - a string of 200 conical pots set, soaked a week and hauled: the pace, the bait, the sorting (males from 9.5 cm kept, the rest back alive)
 #  - the rules at the place: § 28 (8 000 pots), within 12 nm, another country's shelf, the closed season
-#  - the landing: the vessel quota (433 t in 2027 and the 10 % flexibility), the rest confiscated
+#  - the landing: the vessel quota (389 t in 2027, J-256-2026, and the 10 % flexibility), the rest confiscated
 #  - the UI: the data sheet, «Sett ut» and Redskap › Om bord in both formats (800×1280 and 1280×800)
 # LITE (no 3D). Needs the whole coast in tools/map/out/game (python3 tools/map/release.py and game.py).
 import asyncio, json, os, sys
@@ -131,7 +131,7 @@ async def main():
         br = await p.chromium.launch(args=['--disable-gpu-compositing'])
         pg = await br.new_page(viewport={'width':1280, 'height':800})
         errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-        await boot(pg)
+        await boot(pg); await models(pg, 'snokrabbe')
         c = await pg.evaluate(CAL)
         for bank, R in c['banks'].items():
             f, a = R['m'].get('1', {}), R['m'].get('3', {})
@@ -148,7 +148,7 @@ async def main():
             print(ok(not r['lock'] and r['reg'] == 30 and r['why'] is None and set(r['kf']) == {1} and r['btn']), 'Båthandelen (%s, %s): snøkrabbefartøyet kan kjøpes, %d tillatelser ledige, kvotefaktor %s, pris %.1f MNOK (skroget og tillatelsen %.1f MNOK)' % (tag, r['yard'], r['reg'], r['kf'], r['price'] / 1e6, r['value'] / 1e6))
             print(ok('lik for alle 30' in r['sheet'] and 'Tilleggskvote' in r['sheet'] and 'Kvotefleks' in r['sheet']), 'databladet viser kvoten lik for alle, tilleggskvoten, kvotefleksen og verdien (%s)' % tag)
         b = await pg.evaluate(BUYNOW)
-        print(ok(b['type'] == 'snokrabbe' and b['lic'] and b['lic']['id'] == 'krab' and b['lic']['kf'] == 1 and b['reg'][1] == b['reg'][0] - 1 and b['q'] == 433), 'kjøpt: %s med %s, %d t i 2027, registeret %s' % (b['type'], b['lic'], b['q'], b['reg']))
+        print(ok(b['type'] == 'snokrabbe' and b['lic'] and b['lic']['id'] == 'krab' and b['lic']['kf'] == 1 and b['reg'][1] == b['reg'][0] - 1 and b['q'] == 389), 'kjøpt: %s med %s, %d t i 2027, registeret %s' % (b['type'], b['lic'], b['q'], b['reg']))
         r = await pg.evaluate(TRIP, [76.6, 33.5])
         print(ok(any('lenke' in x for x in r['choices'])), 'Sett ut tilbyr lenker:', r['choices'][:2])
         print(ok(r['why'] is None and r['set'].get('n') == 200 and 4.9 < r['set'].get('km', 0) < 5.1 and r['set'].get('pot') == 'sno'), 'satte 1 lenke (%s teiner, %s km) på %s m ved %s, krabben der %.2f' % (r['set'].get('n'), r['set'].get('km'), r['set'].get('depth'), r['ll'], r['area']))
@@ -162,7 +162,7 @@ async def main():
         print(ok(u['ru'] and 'sokkel' in u['ru'] and not u['ruShelf']), 'på russisk sokkel: %s' % u['ru'])
         print(ok(u['aug'] and '1. juli' in u['aug'] and u['ok'] is None and 'sk6' in u['items']), 'fredningen i august: %s; i februar lov (%s)' % (u['aug'], u['items']))
         l = await pg.evaluate(LAND)
-        print(ok(470 <= l['room'] <= 480 and abs(l['conf'] - (1 - l['room'] / 500)) < 0.01 and l['conf2'] == 0 and l['price'] > 80), 'landingen i %s: kvoterommet %d t (433 t og 10 %% kvotefleks), %.1f %% av 500 t inndras, 100 t går fritt, %.1f kr/kg' % (l['port'], l['room'], l['conf'] * 100, l['price']))
+        print(ok(425 <= l['room'] <= 431 and abs(l['conf'] - (1 - l['room'] / 500)) < 0.01 and l['conf2'] == 0 and l['price'] > 80), 'landingen i %s: kvoterommet %d t (389 t og 10 %% kvotefleks), %.1f %% av 500 t inndras, 100 t går fritt, %.1f kr/kg' % (l['port'], l['room'], l['conf'] * 100, l['price']))
         # the UI, both formats
         for tag, vp in (('liggende', {'width':1280, 'height':800}), ('staaende', {'width':800, 'height':1280})):
             await pg.set_viewport_size(vp)

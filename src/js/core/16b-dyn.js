@@ -159,7 +159,7 @@ function dynSog(b = S.boat){
   if (b === S.boat && dynLive()){ const q = dynPose(); return {kn:q.sog / KN_MS, cog:q.cog}; }
   if (b.status === 'sailing'){ const m = SOGM.get(b); return m && m.t >= S.t - 1 ? {kn:m.kn, cog:m.cog} : {kn:b.v || 0, cog:b.heading || 0}; }
   const dv = b.drv; if (dv && dv.t >= S.t - 1 && !b.port){ const km = Math.hypot(dv.x, dv.y); if (km > 1e-5) return {kn:km / gridScale(b.pos) / NM * 60, cog:Math.atan2(dv.x, -dv.y)}; }
-  return {kn:b.gop || b.status === 'tow' ? (b.v || 0) : 0, cog:b.heading || 0};   // (setting, hauling or under tow: the minute's own pace)
+  return {kn:b.gop || b.kast || b.slep || b.status === 'tow' ? (b.v || 0) : 0, cog:b.heading || 0};   // (setting, hauling or under tow: the minute's own pace)
 }
 // the share of her speed through the water the minute step made good over the ground last minute (for the pose between the minutes)
 function sailSogF(b = S.boat){ const m = SOGM.get(b); return m && m.t >= S.t - 1 ? m.f : 1; }
@@ -167,7 +167,7 @@ function sailSogF(b = S.boat){ const m = SOGM.get(b); return m && m.t >= S.t - 1
 // stream, less what the drift anchor takes) carried on DRIFTV.min minutes. None while the engine runs her (up) or works the gear, nor under the knots in kn.
 const DRIFTV = {min:30, kn:0.05};
 function driftVec(b = S.boat){
-  const dv = b && b.drv; if (!dv || dv.up || dv.st !== b.status || dv.t < S.t - 1 || b.port || b.anch || b.gop || b.status === 'sailing' || (typeof tutOn === 'function' && tutOn())) return null;
+  const dv = b && b.drv; if (!dv || dv.up || dv.st !== b.status || dv.t < S.t - 1 || b.port || b.anch || b.gop || b.kast || b.slep || b.status === 'sailing' || (typeof tutOn === 'function' && tutOn())) return null;
   const kn = Math.hypot(dv.x, dv.y) / gridScale(b.pos) / NM * 60; if (!(kn >= DRIFTV.kn)) return null;
   return {x:dv.x * DRIFTV.min, y:dv.y * DRIFTV.min, kn, cog:Math.atan2(dv.x, -dv.y)};
 }
@@ -264,7 +264,12 @@ function dynCalRun(key, V, P, sx){
   // cruising speed, at most 0.08 m/s2 (0.25 for a planing hull, which comes off the plane quickly; at 6x on the screen the hard stop
   // looked like a jolt)
   const uc = V.vcruise * KN_MS, aC = clamp(0.6 * uc * uc / (2 * Math.max(1, dynStopDist({stop}, uc))), 0.02, V.planing ? 0.25 : 0.08);
-  return {key, V, P, turn, acc, stop, Kp, Kd0, aC, nom, sx};
+  // towing (TUR_TOWV on full throttle, dynAuto): the slide a rudder angle gives her, the wrong way, times the gain on the course, against the
+  // turn it gives her times the gain on the yaw rate, and the one she put on. Over 1 the wheel answers its own slide with more of the same
+  // and runs to the stop: 1.1-1.4 on the two hulls of 14.99 m, whose rudders are the biggest for their size (P.rs), under 1 on all others
+  const ut = TUR_TOWV * KN_MS, q = dynTurn(P, V, ut), wt = Math.min(1.2 / q.T, 0.6), Ft = P.Ydc * P.rs * (ut * ut + P.race * P.Tmax);
+  const slide = wt * wt * q.T / q.K * Ft / (-P.Yv * ut * ut) / (1 + Math.max(0, (2 * wt * q.T - 1) / q.K) * Ft * P.xR / (P.Nr * ut));
+  return {key, V, P, turn, acc, stop, Kp, Kd0, aC, nom, sx, slide};
 }
 // the way to stop from the speed v, and the speed she can have with d metres to stop in
 function dynStopDist(cal, v){ const S = cal.stop, i = Math.min(S.length - 2, Math.floor(Math.abs(v) / 0.25)), f = Math.abs(v) / 0.25 - i; return S[i] + (S[i + 1] - S[i]) * f; }
@@ -513,7 +518,7 @@ function gearLieCrew(){ return (meAboard() && !asleep()) || crewAboard(S.t / 60)
 // while she sets or hauls: the engine runs her along the string, b.gop, 10-gear.js gearOpMinute; tilbakemelding #1080)
 function gearWatch(b){
   const nb = gearBuoyNear(b.pos), far = !!(nb && nb.d > GEARLIE.alarm);
-  if (far && !b.gearFar && !b.gop && ['idle', 'adrift', 'fishing'].includes(b.status)){
+  if (far && !b.gearFar && !b.gop && !b.kast && !b.slep && ['idle', 'adrift', 'fishing'].includes(b.status)){
     log('Båten har drevet ' + fmt1(nb.d / NM) + ' nm fra blåsa.', 'The boat has drifted ' + fmt1(nb.d / NM) + ' nm from the buoy.', 'nav');
     if (hooks.onGearFar && vSeen()) hooks.onGearFar(nb);
   }
@@ -522,7 +527,7 @@ function gearWatch(b){
 function lieDrift(H){
   // (the hand's time caught up, with the model off: the game was closed or slept, and nobody stands at the helm; from this minute she drifts)
   if (S.boat.status === 'sailing' && !S.boat.anch && !DYN.on && helmOn()) helmLeave();
-  const b = S.boat, dv = b.drv, ok = ['fishing', 'idle', 'adrift'].includes(b.status) && !b.anch && !b.port && !b.gop && !helmOn() && !(typeof tutOn === 'function' && tutOn());
+  const b = S.boat, dv = b.drv, ok = ['fishing', 'idle', 'adrift'].includes(b.status) && !b.anch && !b.port && !b.gop && !b.kast && !b.slep && !helmOn() && !(typeof tutOn === 'function' && tutOn());
   b.drv = null; b.lieHelm = null; b.lieHd = null;
   if (!ok){ b.driftHome = null; return; }
   if (dv && dv.t === S.t - 1 && dv.st === b.status) b.pos = {x:b.pos.x + dv.x, y:b.pos.y + dv.y};
@@ -642,8 +647,8 @@ function dynHelm(d, dtG){
   // (her hull as loaded, with the rudder and the screw the hand has, and the engine between the lever and the screw: 16-helm.js)
   const b = S.boat, h = S.helm, cal = dynCalOf(b), P = helmPar(b, cal), H = S.t / 60, sh = helmShaft(h), C = shaftPar(P.L), q = {thr:0, cap:0};
   if (Math.abs(h.v * KN_MS - d.u) > 0.6) d.u = h.v * KN_MS;   // set from outside (a test, «Fortøy» undone): the model takes it
-  const E = dynEnv(b, d, cal, H, dtG), capF = E.capF, X0 = d.X, Y0 = d.Y, O = dynObsNear(d.X, d.Y, P.L + Math.abs(d.u) * dtG + 20);
-  for (let left = dtG; left > 1e-6;){ const s = Math.min(DYN_H, left); left -= s; dynBank(E, d, P); shaftStep(sh, h.thr, s, C); screwAt(P, sh.n, d.u, q); dynInt(P, d, q.thr, h.rud, s, capF * (d.u < 0 ? P.kb : 1) + q.cap, E, HELM.tb, HELM.ts); dynMove(d, s, E); dynContact(b, d, P, O); }
+  const E = dynEnv(b, d, cal, H, dtG), capF = E.capF, X0 = d.X, Y0 = d.Y, O = dynObsNear(d.X, d.Y, P.L + Math.abs(d.u) * dtG + 20), tc = trwCap(b);   // (tc: the trawl holds her back, 10f-trawl.js)
+  for (let left = dtG; left > 1e-6;){ const s = Math.min(DYN_H, left); left -= s; dynBank(E, d, P); shaftStep(sh, h.thr, s, C); screwAt(P, sh.n, d.u, q); dynInt(P, d, q.thr, h.rud, s, capF * (d.u < 0 ? P.kb : 1) + q.cap, E, HELM.tb, HELM.ts); if (d.u > tc) d.u = tc; dynMove(d, s, E); dynContact(b, d, P, O); }
   if (!h.thr && !sh.n && Math.abs(d.u) < 0.04){ d.u = 0; }
   // land: over 3 knots she runs aground on it, slower she comes to a stop against it (every 10 m, then the thin breakwaters, then
   // the depth under her)
@@ -1159,6 +1164,13 @@ function dynAuto(d, dtG){
     if (cs && d.u < 0.3) chi = d.psi;   // (holding astern against a following stream at a stop: her bow is her course)
     if (cs){ const sp = Math.sin(d.psi), cp = Math.cos(d.psi), gE = d.u * sp + d.v * cp + E.cx * cs, gN = d.u * cp - d.v * sp - E.cy * cs, to = Math.hypot(gE, gN) > 0.3 ? clamp(dynAng(chi, Math.atan2(gE, gN)), -1.2, 1.2) : 0;
       d.crab = (d.crab || 0) + (to - (d.crab || 0)) * (1 - Math.exp(-h / 8)); chi += d.crab; } else if (d.crab) d.crab = 0;
+    // (her leeway, the way she slides sideways, with a boat in tow. On full throttle at the tow's speed the race on a very big rudder shoves
+    // her sideways the moment the wheel goes over: her course then seems to go the wrong way, and the wheel answered that and never came to
+    // rest. The 14.99 m coastal vessel swung her bow 56 degrees from side to side all the way in, tilbakemelding #1797. The leeway is eased
+    // over eight game seconds, as the stream's angle is, and after that angle, or the slide comes back in through it. Only towing, as
+    // speedCap has it, and only a hull whose slide outweighs her turn there, cal.slide in dynCalRun; every other is steered as before)
+    if (cal.slide > 1 && (turTowing() || (typeof ptowTowing === 'function' && ptowTowing()))){ const lw = d.u > 0.3 ? Math.atan2(d.v, d.u) : 0; T.lw = (T.lw || 0) + (lw - (T.lw || 0)) * (1 - Math.exp(-h / 8));
+      if (d.u > 0.3) chi += T.lw - lw; }
     const chiD = hdP - Math.atan(ye / Math.max(1.5 * Rt, L)) + (T.av ? T.av.dh : 0);
     // (turning off the shore: the wheel hard over to the side chosen ahead, and to the other side astern, where the water over the rudder
     // runs the other way, so each stroke astern turns her on the same way: back and fill. With the wheel amidships astern the 21 m coastal

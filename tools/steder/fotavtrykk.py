@@ -192,14 +192,17 @@ def load_places():
     P = []
     # legacy Senja harbours with a unit (01-world.js UNITS)
     src = open(R + '/src/js/core/01-world.js').read()
+    senja = json.load(open(R + '/src/data/steder.json')).get('senja', {})
     mu = re.search(r'const UNITS = \{(.*?)\n\};', src, re.S).group(1)
     for m in re.finditer(r'(\w+):\{o:\[([\d.]+), ([\d.]+)\], u:\[([-\d.]+), ([-\d.]+)\](?:, v:\'(\w)\')?, f:\[([^\]]*)\]\}', mu):
         id = m.group(1); o = (float(m.group(2)), float(m.group(3))); u = (float(m.group(4)), float(m.group(5))); l = math.hypot(*u); u = (u[0] / l, u[1] / l)
         f = [float(v) for v in m.group(7).split(',')]
         uu = LGu(o, u); oo = LGm(o)
+        if id in senja:   # (moved to a real quay, step 289: 06c-steder.js)
+            q = senja[id]; oo = (q[0] * 1000, q[1] * 1000); uu = (math.sin(q[2]), -math.cos(q[2])); f = [27.4, -24.4, 27.4, -28.4, -27.4, -28.4, -27.4, -24.4]
         P.append(Unit(id, oo, uu, False, f, 'mottak', id))
     legacy_ports = []
-    for id, xy in [('finnsnes', (56.035, 53.611)), ('botnhamn', (53.288, 23.495)), ('husoy', (43.803, 19.676)), ('senjahopen', (36.807, 25.119)), ('gryllefjord', (20.319, 39.836)), ('sommaroy', (56.761, 9.545)), ('brensholmen', (58.589, 12.628)), ('torsken', (21.856, 42.58)), ('frovag', (19.651, 71.922)), ('vangshamn', (57.395, 27.563))]:
+    for id, xy in [('finnsnes', (56.035, 53.611)), ('botnhamn', (53.288, 23.495)), ('husoy', (43.803, 19.676)), ('senjahopen', (36.807, 25.119)), ('gryllefjord', (20.319, 39.836)), ('sommaroy', (56.761, 9.545)), ('brensholmen', (58.589, 12.628)), ('torsken', (21.856, 42.58)), ('frovag', (19.651, 71.922)), ('vangshamn', (59.028, 26.698))]:
         q = LG(*xy); legacy_ports.append((id, q[0], q[1]))
     # coast mottak (06b-coastports.js)
     M = json.load(open(R + '/src/data/mottak.json'))['m']

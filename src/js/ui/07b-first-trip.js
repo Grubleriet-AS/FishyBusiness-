@@ -43,6 +43,11 @@ function tutFieldWp(list){ const g = tutField(); return (list || []).findIndex(w
 const tutFieldFish = () => { const d = tutFieldWp(S.draft), p = S.plan ? tutFieldWp(S.plan.wps) : -1; return Math.max(d >= 0 ? S.draft[d].fish || 0 : 0, p >= 0 ? S.plan.wps[p].fish || 0 : 0); };
 const vis = sel => { for (const s of [].concat(sel)){ const el = document.querySelector(s); if (el && el.offsetParent !== null && !el.hidden){ const r = el.getBoundingClientRect(); if (r.width && r.height) return el; } } return null; };
 const inPlot = () => document.body.classList.contains('vplot');
+// «Kast loss»: the route panel's button while it stands whole on the screen. With the panel shut on an upright phone it lies below the
+// screen's edge, and the tip and its ring went with it (#935): then the chart's play button (#rPlay, routePlay) casts off the same way,
+// and the words name it. The tip's own sentence follows (rest)
+function tutCast(o, rest){ const p = vis('#panel .rbar [data-act=start]'), r = p && p.getBoundingClientRect(), el = r && r.top >= 0 && r.bottom <= innerHeight ? p : vis('#rPlay') || p, play = el && el.id === 'rPlay';
+  return Object.assign({el, no:(play ? 'Trykk ▶ for å kaste loss.' : 'Trykk «Kast loss».') + (rest ? ' ' + rest[0] : ''), en:(play ? 'Tap ▶ to cast off.' : 'Tap «Cast off».') + (rest ? ' ' + rest[1] : '')}, o); }
 const planEnds = id => !!(S.plan && S.plan.wps.length && S.plan.wps[S.plan.wps.length - 1].port === id);
 const draftEnds = id => !!(S.draft.length && S.draft[S.draft.length - 1].port === id);
 // open the phone: the button on the chart in 3D; from the plotter, back to 3D first
@@ -102,7 +107,7 @@ const TSTEPS = [
     tip:() => { const e = estimate();
       if (e.bad >= 0) return {el:vis(['#rUndo', '#panel [data-act=clear]']), no:'Etappe ' + legName(e.bad) + ' krysser land. Trykk angre, og bruk «Autonav», eller dra punktet ut på sjøen.', en:'Leg ' + legName(e.bad) + ' crosses land. Tap undo and use «Autonav», or drag the point out to sea.'};
       if (e.fuel > S.boat.fuel) return {el:vis('#panel [data-act=clear]'), no:'Turen bruker mer drivstoff enn du har. Gjør ruta kortere.', en:'The trip needs more fuel than you have. Make the route shorter.'};
-      return {el:vis('#panel .rbar [data-act=start]'), no:'Trykk «Kast loss». Båten kjører selv ut til feltet. Punktet har fått en time fisketid.', en:'Tap «Cast off». The boat runs out to the grounds on her own. The point has an hour of fishing time.'}; }},
+      return tutCast({}, ['Båten kjører selv ut til feltet. Punktet har fått en time fisketid.', 'The boat runs out to the grounds on her own. The point has an hour of fishing time.']); }},
   // on the way out (Onboarding 2, O2, V4 A): one small tip that needs no answer, and goes by itself; the chip, the cinema and the bridge
   // are named in it, not taught step by step (the players who left, left here, 11.-13.10.2026)
   {id:'sail', done:() => arrived(),
@@ -129,7 +134,7 @@ const TSTEPS = [
       return {el:vis('#rAuto'), no:'Trykk «Autonav», og så på ' + tutLandN() + ' i kartet. Båten finner en trygg vei dit.', en:'Tap «Autonav», then ' + tutLandN() + ' on the chart. The boat finds a safe way there.'}; }},
   {id:'cast2', done:() => (planEnds(tutLand()) && S.boat.status !== 'idle') || (S.boat.status === 'port' && S.boat.port === tutLand()),
     tip:() => { const e = estimate(); if (e.bad >= 0) return {el:vis(['#rUndo', '#panel [data-act=clear]']), no:'Etappe ' + legName(e.bad) + ' krysser land. Trykk angre, og bruk «Autonav».', en:'Leg ' + legName(e.bad) + ' crosses land. Tap undo and use «Autonav».'};
-      return {el:vis('#panel .rbar [data-act=start]'), no:'Trykk «Kast loss».', en:'Tap «Cast off».'}; }},
+      return tutCast({}); }},
   // the way home and the plant are lean (Onboarding 2, O4): the course list, the look round the game (status box, phone, weather, sales,
   // rules, rescue), the deck log, the ice, the inventory and the hand on the quay are drips now (07c-handbook.js), each when it matters
   {id:'land', done:() => !!S.boat.land || !!(S.lastSale && S.lastSale.port === tutLand()),
@@ -179,7 +184,7 @@ function tutDriftTip(d){
     : {el:vis('#miniPlot'), noOk:true, no:'Båten ligger stille. Åpne kartplotteren og lag ruta ' + where.no + ' på nytt.', en:'The boat lies still. Open the chart plotter and make the route ' + where.en + ' again.'};
   if (tutDriftReady(d)){ const e = estimate();
     if (e.bad >= 0) return {el:vis(['#rUndo', '#panel [data-act=clear]']), noOk:true, no:'Etappe ' + legName(e.bad) + ' krysser land. Trykk angre, og bruk «Autonav».', en:'Leg ' + legName(e.bad) + ' crosses land. Tap undo and use «Autonav».'};
-    return {el:vis('#panel .rbar [data-act=start]'), noOk:true, no:'Trykk «Kast loss».', en:'Tap «Cast off».'}; }
+    return tutCast({noOk:true}); }
   if (!into){ const k = tutFieldWp(S.draft);
     if (k >= 0){ if (window.innerWidth <= 700) document.body.classList.add('drawer'); return {el:vis('#panel .wpc[data-i="' + k + '"] [data-act=fp]'), scroll:true, noOk:true, no:'Gi punktet minst én time fisketid med +.', en:'Give the point at least an hour of fishing time with +.'}; } }
   const g = into ? {p:portById(tutLand()).p, r:0.5} : {p:tutField().p, r:tutField().r};
@@ -220,6 +225,45 @@ function tutTip(st){
   // little chart hidden under it, and the first trip hung on «Åpne kartplotteren» (tut.py upright, 06.11.2026)
   if (T0.el && typeof hudCardOpen === 'function' && document.body.classList.contains('hudcard') && !T0.el.closest('#hud')) hudCardOpen(false);
   return T0;
+}
+// «Logg inn» on the guide's tips for a guest, until the first landing (#831): a player with an account who went past the letter had only
+// Settings. The plain sign-in, not guestRegister: that one moves the guest's landings into the account. From the first landing on there
+// is something to move, and the step «reg» asks. The words say who it is for: on most tips it is the only button, and a bare «Logg inn»
+// read as the next step (Jonas on #927)
+function tutLogin(T0){
+  if (T0.alt || S.landN > 0 || typeof isGuest !== 'function' || !isGuest()) return T0;
+  return Object.assign({}, T0, {login:true, alt:['Har du konto? Logg inn', 'Have an account? Sign in'], altAct:() => guestLoginSaved('tut')});
+}
+// the sign-in from inside the game leaves the page, and what comes back is read from the device: with the storage full the newest game is
+// only on the page (SAVEFULL, ui/02-format-state.js) and would be gone, so the player stays, is told, and tries again (Jonas on #927)
+function guestLoginSaved(src){
+  save();
+  if (SAVEFULL.raw == null){ guestLogin(src); return; }
+  const L = (no, en) => S.lang === 'en' ? en : no;
+  toast(SAVEFULL.quota ? L('Enheten har ikke plass til å lagre spillet, så innloggingen venter. Frigjør plass på enheten, for eksempel ved å slette filer eller data fra andre nettsteder (ikke fra spillet), og trykk «Logg inn» igjen. La denne siden stå åpen imens.', 'This device has no room to save the game, so the sign-in waits. Free up space on the device, for example by deleting files or data from other sites (not from the game), and tap «Sign in» again. Keep this page open meanwhile.')
+    : L('Nettleseren lar ikke spillet lagre, så innloggingen venter. Tillat lagring for siden, og trykk «Logg inn» igjen. La denne siden stå åpen imens.', 'The browser does not let the game save, so the sign-in waits. Allow storage for the site, and tap «Sign in» again. Keep this page open meanwhile.'), 12000);
+}
+// «Logg inn» under the status box for as long as the player is a guest, in 3D and in the chart plotter, also after the first trip (#831:
+// inside the game without an account, the only way in was deep in Settings). Away while the tip has its own, and wherever the status box
+// is. After the first landing it opens the register's card (guestAsk), which has both ways: a new account must take the landings along
+const GUEST_IN = {at:0};
+function guestInTick(){
+  const now = performance.now(); if (now - GUEST_IN.at < 400) return; GUEST_IN.at = now;
+  let b = $('guestIn'); const hud = $('hud'), B = document.body.classList;
+  if (typeof isGuest !== 'function' || !isGuest() || !S.intro){ if (b) b.remove(); return; }
+  const q = hud.getBoundingClientRect(), a = $('tipAlt').getBoundingClientRect(),
+    tipHas = !$('tip').hidden && !$('tipAlt').hidden && tutCur && tutCur.T0.login && a.top >= 0 && a.bottom <= innerHeight;   // (a tip below the screen's edge leaves the button its place)
+  const show = q.width > 0 && getComputedStyle(hud).visibility !== 'hidden' && !B.contains('hudcard') && !window.jigActive && !tipHas;
+  if (!b){ if (!show) return;
+    b = document.createElement('button'); b.id = 'guestIn'; b.type = 'button';
+    b.style.cssText = 'position:absolute;z-index:5;min-height:48px;padding:0 18px;border-radius:12px;border:1px solid rgba(242,214,160,.8);background:rgba(11,23,32,.92);color:#f3e6c8;font:600 15px var(--sans);cursor:pointer';
+    b.onclick = () => { if (S.landN > 0) guestAsk('soft'); else guestLoginSaved('hud'); };
+    hud.parentElement.appendChild(b); }
+  b.hidden = !show; if (!show) return;
+  const tx = S.lang === 'en' ? 'Sign in' : 'Logg inn'; if (b.textContent !== tx) b.textContent = tx;
+  // (below the strip that tells of a save that did not get there, where it lies under the status box on a narrow screen: it covered the button)
+  const sb = $('syncBanner'), z = sb && sb.getBoundingClientRect(), y = z && z.left < q.left + b.offsetWidth && z.bottom > q.bottom ? z.bottom : q.bottom;
+  const p = hud.parentElement.getBoundingClientRect(); b.style.left = (q.left - p.left) + 'px'; b.style.top = (y - p.top + 8) + 'px';
 }
 // where the guide points: the hole in the dimmed layer and the ring, round a button or round a place on the chart
 // scroll a button into view, and clear of the sticky bar at the foot of its list (the route's «Tøm»/«Kast loss», .btns.rbar), which
@@ -294,6 +338,7 @@ function tutView(st){
   applyView(); scheduleStatic(); renderDyn(); S.tut.m['view_' + st.id] = 1;
 }
 function tutUpdate(){
+  guestInTick();
   if (tutOn() && S.boat && !S.boat.gear && !S.tut.m.free_jig) S.boat.gear = true;   // a first trip begun before the jig came with the boat
   if (tutOn() && !S.tut.m.nout) tutNaustTry();
   if (tutOn() && !S.apps && !S.tut.m.gps) S.apps = {};   // a new game: the phone shows what the first trip uses (07c-handbook.js appShown, O5)
@@ -309,7 +354,7 @@ function tutUpdate(){
   const st = tutStep(); if (!st){ tutFinish(); return; }
   tutView(st);
   if (window.jigActive) tutMark('jigOn');
-  const T0 = tutTip(st), txt = S.lang === 'no' ? T0.no : T0.en; tutCur = {st, T0};
+  const T0 = tutLogin(tutTip(st)), txt = S.lang === 'no' ? T0.no : T0.en; tutCur = {st, T0};
   if (JIG_OPEN()){ hide(); return; }   // the jig game has its own controls on screen
   if (T0.small){ if (TUTSM.txt !== txt){ TUTSM.txt = txt; TUTSM.t0 = Date.now(); TUTSM.hid = false; } if (TUTSM.hid || Date.now() - TUTSM.t0 > 9000){ hide(); return; } }
   tipPlace(txt, T0, {ok:(st.ok && !T0.noOk) || T0.okAct});

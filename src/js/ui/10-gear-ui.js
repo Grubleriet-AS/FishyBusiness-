@@ -64,7 +64,7 @@ function setBaitTxt(s){
 function setWhat(s){
   const n = s.n + ' ' + unitName(s.kind, s.n, s.lk);
   if (s.kind === 'line' && LINE_KINDS[s.lk]) return GL(LINE_KINDS[s.lk].no, LINE_KINDS[s.lk].en) + ', ' + n + ' · ' + setBaitTxt(s);
-  if (s.kind === 'teine' && s.pot === 'lep') return GL('Leppefiskteiner, ', 'Wrasse pots, ') + s.n + GL(' · uten agn', ' · no bait');   // (S5)
+  if (s.kind === 'teine' && s.pot === 'lep') return GL('Leppefiskteiner, ', 'Wrasse pots, ') + s.n + ' · ' + (s.bait ? baitLc(s.bait) : GL('uten agn', 'no bait'));   // (S5; the bait: 23.12.2026)
   if (s.kind === 'teine') return GEAR.teine[S.lang] + ', ' + n + ' · ' + setBaitTxt(s) + (s.kr ? GL(' · for sjøkreps', ' · for Norway lobster') : s.hu ? GL(' · for hummer', ' · for lobster') : '');
   if (s.kind === 'garn') return GEAR.garn[S.lang] + ', ' + n + ' · ' + GL(netNo(s), netEn(s));
   return GEAR[s.kind][S.lang] + ', ' + n;
@@ -100,14 +100,18 @@ function setChoices(all){
     for (const rg of rigs) for (const k of Object.keys(B).filter(k => BAITS[k] && B[k] >= pb - 1e-9).sort((a, b) => B[b] - B[a])){ const n = Math.min(np, Math.floor(B[k] / pb + 1e-9), P.sno ? SNOC.lenke : Infinity), t = RIGT[rg] || ['', ''];
       out.push({kind:'teine', spec:Object.assign({pot, n, bait:k}, P.sno ? {} : {kr:rg === 'kreps', hu:rg === 'hummer'}), n, bait:k, lbl:P.sno ? ['1 lenke · ' + n + ' ' + P.no.toLowerCase() + ' · ' + BAITS[k].no.toLowerCase(), '1 string · ' + n + ' ' + P.en.toLowerCase() + ' · ' + BAITS[k].en.toLowerCase()] : [n + ' ' + P.no.toLowerCase() + ' · ' + BAITS[k].no.toLowerCase() + t[0], n + ' ' + P.en.toLowerCase() + ' · ' + BAITS[k].en.toLowerCase() + t[1]]}); }
     if (all && !out.some(c => c.kind === 'teine')) out.push({kind:'teine', off:true, n:np, lbl:[np + ' ' + P.no.toLowerCase() + ' · uten agn', np + ' ' + P.en.toLowerCase() + ' · no bait']}); }
-  // (S5, Jonas 03.12.2026: «Egen leppefiskteine») the wrasse pots, a string of at most LEP_LENKE at a time, without bait; whatever the rig
-  { const nl = lepAboard(pg); if (nl){ const n = Math.min(nl, LEP_LENKE); out.push({kind:'teine', spec:{pot:'lep', n}, n, lep:true, lbl:[n + ' ' + (n === 1 ? 'leppefiskteine' : 'leppefiskteiner') + ' · uten agn', n + ' ' + (n === 1 ? 'wrasse pot' : 'wrasse pots') + ' · no bait']}); } }
+  // (S5, Jonas 03.12.2026: «Egen leppefiskteine») the wrasse pots, a string of at most LEP_LENKE at a time, with crab or shrimp or without bait; whatever the rig
+  out.push(...lepChoices(pg));
   return out.filter(c => c.kind === r || c.lep);
 }
 // what the boat is doing with gear, for the status line and the action bar
 function gopText(){
   const g = S.boat.gop; if (!g) return null;
-  const k = g.auto ? {no:'Autoline', en:'Autoline'} : GEAR[g.kind], left = Math.max(0, (g.n - g.done - g.prog) * gopUnitMin(g, S.t / 60, hsAt(S.boat.pos, S.t / 60)) / haulSlow(g)) + (g.lead || 0);
+  // on deep water the end lines go down or come up first (g.lead, core gearOpMinute), and she lies still with 0 of n done: said as it is,
+  // since «Setter line 0/3» for minutes on end looked like a set that had stopped (tilbakemelding #1729)
+  if (g.lead > 0){ const set = g.op === 'set', d = ' · ' + dur(g.lead / 60);
+    return [(set ? 'Endetauene går ned' : 'Endetauene kommer opp') + d, (set ? 'End lines going down' : 'End lines coming up') + d, set ? 'Endetau ned' : 'Endetau opp', set ? 'End lines down' : 'End lines up']; }
+  const k = g.auto ? {no:'Autoline', en:'Autoline'} : GEAR[g.kind], left = Math.max(0, (g.n - g.done - g.prog) * gopUnitMin(g, S.t / 60, hsAt(S.boat.pos, S.t / 60)) / haulSlow(g));
   const slow = haulSlow(g) < 0.95;   // the bleeding tub is filling: the haul goes slower
   return [(g.op === 'set' ? 'Setter ' : 'Trekker ') + k.no.toLowerCase() + ' ' + g.done + '/' + g.n + ' · ' + (isFinite(left) ? dur(left / 60) : GL('ingen haler', 'nobody hauling')) + (slow ? ' · saktere, karet fylles' : ''), (g.op === 'set' ? 'Setting ' : 'Hauling ') + k.en.toLowerCase() + ' ' + g.done + '/' + g.n + ' · ' + (isFinite(left) ? dur(left / 60) : GL('ingen haler', 'nobody hauling')) + (slow ? ' · slower, the tub is filling' : ''),
     (g.op === 'set' ? 'Setter ' : 'Trekker ') + g.done + '/' + g.n, (g.op === 'set' ? 'Setting ' : 'Hauling ') + g.done + '/' + g.n];

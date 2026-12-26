@@ -2,6 +2,16 @@
 
 > Flyttet ordrett fra `docs/OVERLEVERING.md` 26.10.2026 (`docs/utviklingsplan.md`, fase A). Tallene i overskriftene er de gamle kapittelnumrene; `docs/systemer/gamle-numre.md` viser hvor hvert nummer havnet. Nytt skrives inn her, under det systemet det gjelder.
 
+## Setting, avbrudd og deltrekk (steg 293, 22.12.2026)
+
+`gearUnset` gir tilbake det som aldri gikk i sjøen, med riktig agntype, og trekker samme mengde fra turens agn og felleskostnader. Garn tar med bøtegrensa `max` ut og inn. `haulRecord` fører vekta på turen idet trekket avbrytes og legger den i `gearLog[].partialKg` til siste del er trukket. Hele trekket avrundes én gang i loggen.
+
+For fjordgrensene bruker kart, setting, plan og kontroll midtpunktet på lenka. `pgear.fjordDay` teller krokene som faktisk er satt på båten i spilldøgnet, også etter trekking og levering. Spillet beholder kontrollen av kroker som står i sjøen. Største tall gjelder, slik at samme krok ikke telles dobbelt. Vinterunntaket i `fjordLimits` gjelder fortsatt. Den gamle lagringen viser bare det som står ute når tellingen starter. Grensa på 80 garn gjelder torskegarn i sjøen. Breiflabbgarn er unntatt.
+
+**Etter krysskontroll 23.12.2026.** Når en setting stoppes, sjekker `gopAbort` midtpunktet på den avkortede lenka. Hvis den nå ligger innenfor fjordlinja, tas overskytende stamper eller torskegarn om bord med samme tilbakeføring av agn som ved vanlig stopp. Bare det som blir stående, føres i redskapsloggen og døgnregnskapet.
+
+Bekreftelse på agnkjøp viser kilo og agnslag på valgt språk.
+
 ## 5.31 De andres redskap i havet (tilbakemelding #35, 07.10.2026)
 
 - **Hva:** garn, liner og teiner som andre spillere har stående, vises uten navn i kartet: grå streker med bøyer i kartplotteren (`gearSvg`, `10-gear-ui.js`), i 3D-plotteren og som bøyene i 3D (`drawGearSea`). De stopper ikke setting eller ruter.
@@ -488,6 +498,25 @@ Bygd i Jonas' økt (steg 25 i `docs/planer/koen.md`) etter planens H3d2. Alt som
 - **Test:** `tests/h3dshot.py` del 2 (trekkingens fire faser), 6 (settingen, ny) og 4 (lossingen: blandet og bare levende), med
   `kitStat.sno`, `kitStat.shipReach`, `shipSling`, `shipFork` og `liveDeck`; sett røde mot koden før H3d2.
 
+## 5.72 Bunntrålen: slepet (H4a av `docs/planer/havsteget-h4-tral.md`, steg 32a, 23.12.2026)
+
+**Ingen spiller har tråleren ennå:** `lock` står til fabrikken og lossingen er bygd (H4b, steg 32b; Jonas 23.12.2026: «Hold den låst»). Administratorene får den fra Admin-appen. Koden er i `core/10f-trawl.js` (reglene, fisken og slepet) og `ui/03i-trawl.js` (skjermen).
+
+- **Redskapet følger båten,** som autolina: et fartøy med `VESSELS[...].tral` har trålen. Reservetrål og reservedører (`EQUIP.reservetral`, `reservedorer`) selges i utstyrsbutikken og bare til et fartøy som kan tråle; prisene er antatt.
+- **Slepet er en tilstand på båten,** `S.boat.slep` (ikke `b.tow`, som er redningsslepet): `st` går `skyt`, `slep`, `hal` og `sekk`, og `f` er hvor langt delen er kommet. `a` og `b` er start og slutt, `u` minutter slept, `kg` det som er i sekken. Feltene står forklart over `trwDeck` i koden. Det siste halet ligger i `b.slepL`, minuttet en revet trål er klar i `b.slepT`, og korall- eller svampstedet i `b.vme`.
+- **Start:** `trwStart(to)` gir grunnen til nei, eller null når slepet er i gang. `trwReady()` er det som holder trålen om bord uansett hvor slepet går (været, mannskapet, lasten, en revet trål), og `trwCheck(a, b)` prøver linja: land, dybden (50–1 000 m), bratt bunn, reglene, redskap i sjøen og korallstedet hun må holde seg unna.
+- **Minuttet:** `fish()` i `core/05-vessels.js` kaller `trwMinute`, også når spillet er lukket. Hun sleper i 3,8 knop, og fangsten regnes hvert tiende minutt (`trwTake`) og tas av den felles bestanden der hun er.
+- **Hun haler av seg selv** ved enden, når sekken eller rommet er fullt (34 t i sekken), etter ti timer, når bunnen tar trålen, når en regel stopper henne, eller når været går over grensen. «Hal» gjør det når som helst. Kastes det loss mens trålen er ute, hales den først (`trwWatch`). Går båten tom for drivstoff, eller er det for få til å hale, avbrytes slepet uten fangst.
+- **Bunnfeste:** sjansen følger hvor bratt det er. Revner trålen, tar bøtingen åtte timer, eller halvannen med en reservetrål; en bøyd dør tar fem timer, eller tre kvarter.
+- **Rattet:** `trwHelm` lar den som styrer, ta over under slepet; trålen fisker da etter farten gjennom vannet. Spillerne har ikke manuelt ror (16.11.2026), så i dag gjelder det administratorene.
+- **Skjermen:** «Sett ut trålen» åpner kartet med et forslag på 15 nautiske mil på kursen, eller den nærmeste kursen som er lov (`trwAim`). Et trykk eller et drag flytter enden. Er linja ikke lov, er den rød med en ring der det stopper, og stripa sier grunnen og hva som må flyttes. Under slepet er knappen «Hal trålen», statusen sier dybden, tiden igjen og hva fangstsensorene har meldt (2, 5, 10, 15, 20 eller 30 t), og slepet er tegnet i kartet. **Siste hal** står i Om bord › Mannskap og drift (`trwCard`): tiden, lengden, artene og andelen under minstemålet.
+- **Diesel** vises i kubikkmeter for båter med tank over 100 000 l (`hudFigures`).
+- **3D:** trålen tegnes med det som finnes fra før; modellene og animasjonene er H4d og H4e.
+- **Eldre utgaver** kjenner ikke `b.slep`. De lar feltet ligge, og `fishUntil` er satt til omtrent når halet er om bord, så båten slutter å fiske av seg selv. Åpnes lagringen i den nye igjen mens hun fisker, fortsetter slepet; har hun sluttet, avbrytes det.
+- **Fra konsollen** (administratorer): `trwDev(nm, grader)`.
+
+**Tester:** `tests/unit/trawltow.test.mjs` (slepet, fangsten, reservene, været, bunnen, rattet; 68 sjekker) og `tests/traltest.py` (spillet lukket midt i et slep, flyten på skjermen, og med `--old <dist>` lagringen i utgaven før). Målingen: `tools/kalibrering/tral_fangst.mjs`.
+
 ## Snøkrabbe på havbåten (H3 av `docs/planer/havsteget-h3-snokrabbe.md`, valgene 06.11.2026)
 
 Planlagt 06.11.2026; H3a bygd samme dag (5.68). Jonas' valg samme dag: «V1: A», «V2: C», «V3: B», «V4: Gjør det som blir mest riktig, og passer spillet i et fremtidsperspektiv.», «V5: A», «V6: B».
@@ -506,4 +535,4 @@ Tony beskrev settingen av garn som staur, blåse ved siden og kuler for strømme
 
 - **Egen sei som agn også til sjøs (Jonas 14.12.2026: «Også til sjøs»; Discord samme dag, Simon på «Vendela»: bankline med 18 uegnede stamper, 0 kg agn og 78 kg sei i lasten).** `baitFromHold` (`core/10-gear.js`) tar sei fra lasten til agn overalt unntatt under en levering (før: bare i havn), og seien teller på kvoten som eget bruk som før. Egnesiden (`egnChooser` i `ui/phone/12-utstyr-redskap.js`) har knappen «Bruk … kg sei fra lasten som agn» når agnet mangler, og etter den er seien valgt agn (`grown` med `data-sel` i `ui/phone/14-act.js`); kortet «Egen fangst som agn» på agn-siden står også til sjøs. Regelverket, lest på Lovdata 14.12.2026: landingsforskriften (FOR-2014-05-06-607) nevner verken agn eller eget bruk, og fisk som ikke losses, er ingen landing etter § 3; derfor ingen rad på sluttseddelen. At seien teller på kvoten, er spillets eget forsiktige valg, og teksten i spillet sier ikke lenger «føres som eget bruk». `tests/egnsei.py`.
 - **Makrell og sild fra egen fangst som agn (Jonas 14.12.2026: «Makrell og sild»).** `BAIT_OWN = ['sei', 'makrell', 'sild']` i `core/10-gear.js`: de er agnslagene med samme navn. Sei og makrell teller på kvoten når de blir agn (`BAIT_Q`); sild har ingen kvotemåler i spillet ennå. Kongekrabbe er holdt utenfor (altfor dyr), og de andre artene har ikke noe agnslag. `tests/egnsei.py`.
-- **Over kvoten blir det ikke agn (Jonas 14.12.2026: «Sperr agn fra sei og makrell over kvoten»).** `baitOwnRoom` i `core/10-gear.js` gir det kvoten har plass til, slik leveringen regner (`landConf`): makrell opp til `makLimit`, sei opp til maksimalkvoten i lukket gruppe (havtillatelse uten seikvote: ingenting), ingenting uten adgang, og uten tak i åpen gruppe der spillet ikke har et. `baitFromHold` tar høyst det, og egnesiden sier «… kvoten er full» i stedet for knappen. `tests/egnsei.py`; `tests/geartest.py` gir båten adgang (eier om bord) før den tar sei til agn.
+- **Over kvoten blir det ikke agn (Jonas 14.12.2026: «Sperr agn fra sei og makrell over kvoten»).** `baitOwnRoom` i `core/10-gear.js` gir det kvoten har plass til, slik leveringen regner (`landConf`): makrell opp til `makLimit`, sei opp til maksimalkvoten i lukket gruppe (havtillatelse uten seikvote: ingenting) og opp til de 30 t i åpen gruppe fra 2027 (`openSeiMax`, steg 298; uten tak i 2026), og ingenting uten adgang. Sei tatt sør for 62° N (`sorSei`) kan bli agn uansett og teller ikke. `baitFromHold` tar høyst det, og egnesiden sier «… kvoten er full» i stedet for knappen. `tests/egnsei.py`; `tests/geartest.py` gir båten adgang (eier om bord) før den tar sei til agn.

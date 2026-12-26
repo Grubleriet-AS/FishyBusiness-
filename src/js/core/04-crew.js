@@ -132,8 +132,10 @@ function oppgPct(T, n, len){
     return 50; };
   const lo = Math.floor(n), hi = Math.ceil(n); return lo === hi ? one(lo) : (one(lo) + one(hi)) / 2;
 }
-// the fishery the trip is settled by: the gear used last on it (§ 8 A: «det siste fisket det har deltatt i»), else the jig
-function lottFishery(b = S.boat){ const G = b.tripGear || {}, ks = Object.keys(G).sort((x, y) => (G[y] || 0) - (G[x] || 0)), g = ks[0] || 'juksa', len = BOAT.len || 0;
+// the fishery the trip is settled by: the gear used last on it (§ 8 A: «det siste fisket det har deltatt i»), else the jig.
+// (the Danish seine: from 28 m § 6 has her with the lines and the nets; under it her own table is not found, and the nets' is used, assumed)
+// (the trawl: with them till her own settlement is built, steg 32b)
+function lottFishery(b = S.boat){ const G = b.tripGear || {}, ks = Object.keys(G).sort((x, y) => (G[y] || 0) - (G[x] || 0)), g = ks[0] === 'snurrevad' || ks[0] === 'tral' ? 'garn' : ks[0] || 'juksa', len = BOAT.len || 0;
   if (g === 'teine') return len >= LOTT.hav ? 'snokrabbe' : 'teine'; if ((g === 'line' || g === 'garn') && len >= LOTT.hav) return 'hav'; return OPPG[g] ? g : 'juksa'; }
 // the crew's percentage of the shared catch: the fishery's table, by the men aboard (or the jigging machines), the length
 function lottM(n, len, fishery = 'juksa'){
@@ -230,7 +232,7 @@ function tripWhy(W){
 const TRIPX = {warn:2, every:720, gearL:1300, prodDay:5500, way:1.2};
 function tripHome(b = S.boat){
   let best = null, bd = Infinity;
-  for (const q of PORTS){ if (!(q.mottak || q.havOnly) || portWhy(q, b.type)) continue; const d = kmTrue(q.p, b.pos); if (d < bd){ bd = d; best = q; } }
+  for (const q of PORTS){ if (!(q.mottak || q.havOnly) || portGoWhy(q, b.type)) continue; const d = kmTrue(q.p, b.pos); if (d < bd){ bd = d; best = q; } }
   return best ? {pt:best, km:bd * TRIPX.way, days:bd * TRIPX.way / NM / Math.max(4, BOAT.vcruise || 8) / 24} : null;
 }
 function tripLeft(b = S.boat){
@@ -343,8 +345,11 @@ function provMinute(){ const b = S.boat; if (!lagOf() || b.status === 'port') re
 function crewHireWhy(){ return lagSpec() ? [gL('Havbåten har sine egne lag, to skift som følger båten. Mannskapsbørsen er for kystbåtene.', 'The ocean vessel has her own teams, two crews that come with her. The crew exchange is for the coastal boats.')] : null; }
 // who shares: the crew aboard (those asleep in their bunks too) or aboard when fish now in the hold was caught (c.trip); with you ashore
 // the one who skippers (the skipper you named, else the most seasoned)
-function lottParty(){
-  const onIds = new Set(crewAboard(null, true).map(c => c.id)), me = meAboard(), C = (S.crew || []).filter(c => c.trip || onIds.has(c.id)).map(lotMigrate), len = BOAT.len || 0;
+function lottParty(forCatch = false){
+  // A berth filled at the quay earns no share of fish caught earlier. Old saves
+  // without any participation markers still use the crew aboard.
+  const known = forCatch && S.hold.length && (S.boat.trip?.caught || S.boat.trip?.settled || (S.crew || []).some(c => c.trip));
+  const onIds = new Set(crewAboard(null, true).map(c => c.id)), me = meAboard(), C = (S.crew || []).filter(c => c.trip || (!known && onIds.has(c.id))).map(lotMigrate), len = BOAT.len || 0;
   const sk = me ? null : (crewSkipper() && C.includes(crewSkipper()) ? crewSkipper() : C.slice().sort((a, b) => (b.attr ? b.attr.erf + b.attr.sjo : 0) - (a.attr ? a.attr.erf + a.attr.sjo : 0))[0]);
   const P = C.map(c => ({c, lots:lotOf(c), sk:sk === c, appr:isAppr(c)})), own = me ? LOTT.hand : 0, f = lottFishery();
   // the ocean vessel's crew aboard shares as one, a share a man; with you ashore their skipper has the skipper's extra (H2b)
@@ -353,9 +358,25 @@ function lottParty(){
   return {P, n, own, tot:P.reduce((a, p) => a + p.lots, 0) + own, M:lottM(n, len, f), f, ref:(OPPG[f === 'teine' ? 'garn' : f] || {}).ref, skX:P.some(p => p.sk) ? skipExtra(len) : 0};
 }
 // the shares of a shared catch D: {M, n, tot, f, per:[{c, lots, kr, sk, x (the skipper's extra share, paid by the company)}], crew}
-function lottSplit(D){ const Q = lottParty(), pot = Math.max(0, D) * Q.M, one = Q.tot > 0 ? pot / Q.tot : 0;
-  const per = Q.P.map(p => ({c:p.c, lots:p.lots, sk:p.sk, appr:p.appr, kr:Math.round(one * (p.lots + (p.sk ? Q.skX : 0))), x:p.sk ? Q.skX : 0}));
-  return {M:Q.M, n:Q.n, tot:Q.tot, own:Q.own, f:Q.f, ref:Q.ref, skX:Q.skX, D:Math.round(Math.max(0, D)), pot:Math.round(pot), per, crew:per.reduce((a, p) => a + p.kr, 0)}; }
+function lottSplit(D){
+  const Q = lottParty(true), prev = S.hold.length && S.boat.trip?.settled;
+  // A settlement closes the shares on the fish aboard. If fishing resumes,
+  // weight the old and new splits by round weight, rounding only at payment.
+  const fresh = prev ? Math.min(1, (prev.added || 0) / Math.max(holdTotal(), 0.001)) : 1;
+  const value = Math.max(0, D), per = [];
+  for (const p of Q.P){
+    const old = prev && prev.left.find(x => x.id === p.c.id);
+    if (!fresh && !old) continue;
+    const rate = Q.tot > 0 ? Q.M * (p.lots + (p.sk ? Q.skX : 0)) / Q.tot : 0;
+    const share = fresh * rate + (1 - fresh) * (old ? old.rate : 0);
+    const {lots, sk, appr} = fresh ? p : old, x = fresh ? (sk ? Q.skX : 0) : old.x;
+    // Preserve the original order of arithmetic on ordinary trips.
+    const kr = prev ? Math.round(value * share) : Math.round((Q.tot > 0 ? value * Q.M / Q.tot : 0) * (lots + x));
+    per.push({c:p.c, lots, sk, appr, kr, x, rate:share});
+  }
+  const {M,n,tot,own,f,ref,skX} = !fresh ? prev : Q;
+  return {M,n,tot,own,f,ref,skX,D:Math.round(value),pot:Math.round(value * M),per,crew:per.reduce((a,p) => a+p.kr,0)};
+}
 // the mate's wage on a round-the-clock plan (§ 22 a), the company's, paid at midnight
 function payMates(){ eachVessel(() => { const len = BOAT.len || 0; for (const c of S.crew || []) if (c.mate && !c.off){ const w = mateWage(len); book('mannskap', -w, 'Bestmannshyre, ' + c.name, 'Mate\'s wage, ' + c.name); if (typeof lifeEarn === 'function') lifeEarn(c, w); c.earn = (c.earn || []).filter(e => e[0] > S.t - 7 * 1440).concat([[S.t, w]]); } }); }
 // what a share of this boat's ordinary week brings (the morale's yardstick): the week's catch value at the vessel's length (WEEKKR, an
@@ -502,7 +523,16 @@ function holdNet(){
 function crewSettle(c){
   lotMigrate(c); let lott = 0;
   // the shared catch of the hold as it would be landed now: its value less the levies and the trip's common costs so far
-  if (c.trip && S.hold.length){ const L = lottSplit(holdNet() - tripCost().sum), p = L.per.find(x => x.c === c); lott = p ? p.kr : 0; }
+  if (c.trip && S.hold.length){
+    const L = lottSplit(holdNet() - tripCost().sum), p = L.per.find(x => x.c === c);
+    if (p){
+      lott = p.kr;
+      // Boat-local, discarded with the trip on sale. Do not keep references to crew.
+      const {M,n,tot,own,f,ref,skX} = L;
+      const left = L.per.filter(x => x !== p).map(({c,lots,sk,appr,x,rate}) => ({id:c.id,lots,sk,appr,x,rate}));
+      tripOf().settled = {M,n,tot,own,f,ref,skX,left,added:0};
+    }
+  }
   const sum = lott; delete c.trip; if (sum <= 0) return 0;
   book('mannskap', -sum, 'Oppgjør med ' + c.name, 'Settled with ' + c.name); c.earn = (c.earn || []).filter(e => e[0] > S.t - 7 * 1440).concat([[S.t, sum]]); if (typeof lifeEarn === 'function') lifeEarn(c, sum);
   log(c.name + ' fikk ' + kr(sum) + ' i lott for fangsten om bord.', c.name + ' was paid ' + kr(sum) + ' as the share of the catch aboard.');
@@ -706,7 +736,7 @@ function bunkCtx(H){ const b = S.boat, A = crewAboard(H, true).filter(c => !c.an
   const used = () => A.filter(c => c.sleepW || c.bunk).length + (meAboard() && !meUp ? 1 : 0), awake = () => A.filter(c => !c.sleepW && !c.bunk && c.id !== mob).length;
   return {A, room:() => used() < VESSELS[b.type].berths && awake() - 1 >= (meUp ? 0 : 1)}; }
 // a rest on order to the bunk, the most tired first, as long as there is room (and not while the gear is worked: it goes before, V2)
-function bunkOrd(X){ if (S.boat.gop) return; for (const c of X.A.filter(x => !x.bunk && !x.sleepW && ordRest(x)).sort((x, y) => y.fatigue - x.fatigue)){ if (!X.room()) break; c.bunk = 'ord'; } }
+function bunkOrd(X){ if (S.boat.gop || S.boat.kast || trwDeck(S.boat)) return; for (const c of X.A.filter(x => !x.bunk && !x.sleepW && ordRest(x)).sort((x, y) => y.fatigue - x.fatigue)){ if (!X.room()) break; c.bunk = 'ord'; } }
 // nobody awake aboard and you not up (you fell asleep, went to your bunk, or are ashore): the one least in need of it gets up now
 function bunkWake(){ const C = S.crew || []; if (!C.some(c => c.bunk) || bunkMeUp()) return; const mob = S.mob && S.mob.vid === S.cur ? S.mob.cid : null;
   if (crewAboard().some(c => !c.anon && c.id !== mob)) return;
@@ -717,7 +747,7 @@ function bunkTick(H){
   const X = bunkCtx(H), watch = X.A.some(c => c.sleepW);
   for (const c of X.A){ if (c.bunk === 'ord' && !ordRest(c)) delete c.bunk; if (c.bunk === 'auto' && (c.fatigue < BUNK.down || watch)) delete c.bunk; }
   bunkOrd(X);
-  if (watch || b.gop) return;
+  if (watch || b.gop || b.kast || trwDeck(b)) return;
   const q = X.A.filter(x => !x.bunk && !x.sleepW && x.fatigue > BUNK.up).sort((x, y) => y.fatigue - x.fatigue)[0]; if (!q || !X.room()) return;
   if (q.fatigue >= BUNK.red || workAssign().some(p => p.c && p.c !== q && p.st === 'pause' && !pRest(p))) q.bunk = 'auto';
 }
@@ -726,7 +756,7 @@ function bunkTick(H){
 function bunkMinute(){
   const b = S.boat, C = S.crew || []; if (!C.some(c => c.bunk || c.ord)) return;
   if (!bunkSea()){ for (const c of C) delete c.bunk; return; }
-  for (const c of C){ if (c.bunk === 'ord' && !ordRest(c)) delete c.bunk; if (c.bunk && b.gop) delete c.bunk; }
+  for (const c of C){ if (c.bunk === 'ord' && !ordRest(c)) delete c.bunk; if (c.bunk && (b.gop || b.kast || trwDeck(b))) delete c.bunk; }
   bunkWake();
   if (C.some(c => c.ord && !c.bunk)) bunkOrd(bunkCtx());
 }

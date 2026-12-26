@@ -786,6 +786,9 @@ function vesselStep(H){
   const b = S.boat;
   // a trim that has run its time (core BOOSTS): the speed goes back
   if (trimRec(b) && !trimOn(b)){ const T = BOOSTS[trimRec(b).k]; trimEnd(); if (T) log(T.no + ' er gått ut. Toppfarten er tilbake på ' + fmt(BOAT.vmax, 1) + ' knop.', 'The ' + T.en.toLowerCase() + ' has run out. Top speed is back at ' + fmt(BOAT.vmax, 1) + ' knots.'); }
+  if (b.kast && !snvStill(b)) snvAbort('gone');   // a cast of the Danish seine she is no longer at: sailed off, towed, anchored (10g-snurrevad.js)
+  if (b.gop && (b.status === 'idle' || b.status === 'sailing')) gopAbort('gone');   // a set or a haul she has left: the rest stands in the sea and can be hauled (tilbakemelding #1707; an engine stop only holds it)
+  if (b.slep) trwWatch(b);   // a tow of the trawl: hauled before she goes anywhere (10f-trawl.js)
   const WA = workMinute();
   holdMinute(H, b.pos);
   if (S.t % 60 === 0 && BOAT.tank) snoTankHour(H);   // the live snow crab in the tanks (10e-krabbefabrikk.js, H3b)
@@ -857,7 +860,8 @@ function vesselStep(H){
   if (W <= limW && !seaOver) b.windArm = true;
   // (an ocean vessel on the operations plan, on a trip or waiting at sea, lies to over her own limits too, whatever the coast setting:
   // the plan's limits are for the gear, 06h-plan2-engine.js plan2Wx, H2c)
-  if ((wl ? wl.shelter || wl.hav : true) && (W > limW || seaOver) && b.windArm && ['sailing','fishing','idle'].includes(b.status) && !(S.plan && S.plan.returning) && !S.tut && !helmOn() && !b.hove){
+  if (b.slep && (W > limW || seaOver) && !helmOn()) trwHaul('vaer');   // (with the trawl out: hauled first, and then she lies to)
+  if ((wl ? wl.shelter || wl.hav : true) && (W > limW || seaOver) && b.windArm && ['sailing','fishing','idle'].includes(b.status) && !(S.plan && S.plan.returning) && !S.tut && !helmOn() && !b.hove && !b.slep){
     b.windArm = false;
     if (wl ? wl.hav : (oceanBoat() || quayFar(b))){ lieTo(W, hs); if (hooks.onLieTo) hooks.onLieTo(W, hs, limW); return; }
     startReturn(true, W, false, seaOver && W <= limW ? hs : 0);
@@ -866,6 +870,7 @@ function vesselStep(H){
   }
   if (b.status === 'sailing' || b.status === 'fishing') b.engH = (b.engH || 0) + (b.status === 'sailing' ? 1 : 0.25) / 60;
   if (b.status === 'sailing' && b.anch) b.v = 0;   // the anchor is coming up: the route or the helm waits for it (06e-anchor.js)
+  else if (b.status === 'sailing' && b.slep) trwMinute(H, W, hs);   // (the wheel in the hand with the trawl out: helmStep moves her, the tow has its minute)
   else if (b.status === 'sailing'){ if (!helmOn()){ const p0 = b.pos; sail(H, W, hs); if (meAboard()) tatAdd('nm', kmTrue(p0, b.pos) / NM); } }   // by hand she moves every tick (helmStep)
   else if (b.status === 'fishing') fish(H, W, hs);
   else b.v = 0;
@@ -1189,6 +1194,8 @@ function stockDev(p, sp){
 const tripJ = T => T.j || (T.j = {m:0, kg:0, top:0, fe:0, mk:0, hs:0, w:0, p0:0, pS:0, pW:0, pC:0, pJ:0, pL:0});
 function fish(H, W, hs){
   const b = S.boat;
+  if (b.kast){ snvMinute(H, W, hs); return; }   // a cast of the Danish seine goes on till the net is aboard, a full tub or not (10g-snurrevad.js)
+  if (b.slep){ trwMinute(H, W, hs); return; }   // and a tow of the trawl till the bag is emptied (10f-trawl.js)
   // working the deck instead of fishing: until the tub is empty, then fish on (or leave the grounds)
   if (b.deckStop){
     if (deckPending() > 0.5 && deckHands() > 0){ if (b.fishUntil != null && !b.deckEnd) b.fishUntil += 1; return; }
@@ -1312,7 +1319,8 @@ function fish(H, W, hs){
   if (!S.tut) for (const w of rmWarn(H)) log(w.t[0], w.t[1]);
 }
 function endFishing(why){
-  const b = S.boat; b.fishUntil = null; b.deckStop = false; b.deckEnd = null;
+  const b = S.boat; if (b.slep){ trwHaul('hal'); return; }   // (the trawl is hauled first, 10f-trawl.js)
+  if (b.kast) snvAbort('stop'); b.fishUntil = null; b.deckStop = false; b.deckEnd = null;
   // lf: the luck aboard when the mark is made; ui/10l-share.js takes it out when the mark is shared (Ø6 funn 11)
   const fs = S.fsess; if (fs && S.t - fs.t0 >= 15){ { const kgph = Math.round(fs.kg / ((S.t - fs.t0) / 60)); S.marks.push({x:fs.x, y:fs.y, t:S.t, kgph, q:Math.round(kgph / (HEATG.fair.jig * heatRigFactor()) * 100) / 100, lf:luck()}); } if (S.marks.length > 80) S.marks.shift(); } S.fsess = null;
   if (b.gopQuiet){ b.gopQuiet = false; if (why === 'full') log('Lasten er full.', 'The hold is full.'); }
@@ -1320,6 +1328,7 @@ function endFishing(why){
   else if (why === 'move'){}
   else if (why === 'gear') log('Kan ikke fiske uten juksa.', 'Cannot fish without a jig line.');
   else log('Ferdig med fisket. ' + Math.round(holdTotal()) + ' kg om bord.', 'Finished fishing. ' + Math.round(holdTotal()) + ' kg on board.');
+  if (why === 'full') planFullHold();
   // a full hold sails past a plan's jig places still ahead (06f-plan.js, wp.jc) on the way to land
   if (why === 'full' && S.plan && S.plan.ops) for (let i = S.plan.idx; i < S.plan.wps.length; i++){ const w = S.plan.wps[i]; if (w.jc && w.fish > 0 && !w.act) w.fish = 0; }
   if (S.plan && S.plan.idx < S.plan.wps.length) b.status = 'sailing';
@@ -1338,7 +1347,7 @@ function bycHere(how){ const b = S.boat, gear = how || 'juksa';
   BYC_AT = {g:gear, v:S.cur, t:S.t, p:{x:b.pos.x, y:b.pos.y}, k}; return k; }
 function bycAdd(sp, kg, how){ const b = S.boat; if (!S.hold.length) delete b.byc;
   if (SPECIES[sp].shell || how === 'teine' || how === 'teiner') return; const k = bycHere(how); if (!k) return;
-  const c = (b.byc = b.byc || {})[k] = (b.byc || {})[k] || {kg:0, cod:0}; c.kg += kg; if (sp === 'torsk') c.cod += kg; }
+  const c = (b.byc = b.byc || {})[k] = (b.byc || {})[k] || bycNew(); bycPut(c, sp, kg); }
 // the cod aboard over the bycatch share of what was taken there: {kg, by:{skag:kg}}, never more than the cod in the hold
 function bycConf(){ const b = S.boat, by = {}; let kg = 0, left = S.hold.reduce((a, x) => a + (x.sp === 'torsk' ? x.kg : 0), 0);
   for (const k in (b.byc || {})){ const o = Math.min(left, bycOver(k, b.byc[k])); if (o > 0.01){ by[k] = o; kg += o; left -= o; } }
@@ -1377,7 +1386,7 @@ function tiFull(sp, kg, H, at){
   // (only for a catch not taken yet: a catch coming aboard has its count from bycAdd already, with the old ones dropped)
   if (at && !S.hold.length) delete b.byc;
   if (at && !SPECIES[sp].shell && gear !== 'teine' && gear !== 'teiner'){ let z = null; try { z = ruByc({p:at.p, H, len:BOAT.len, gear}); } catch (e){}
-    if (z){ const by = JSON.parse(JSON.stringify(b.byc || {})), c = by[z] = by[z] || {kg:0, cod:0}; c.kg += k0; if (sp === 'torsk') c.cod += k0; b.byc = by; } }
+    if (z){ const by = JSON.parse(JSON.stringify(b.byc || {})), c = by[z] = by[z] || bycNew(); bycPut(c, sp, k0); b.byc = by; } }
   S.hold.push(lot); let C = null;
   try { C = landConf(H, quotaState(), access()); } catch (e){ C = null; }
   S.hold.splice(S.hold.indexOf(lot), 1);
@@ -1456,6 +1465,10 @@ function addCatch(sp, kg, cls, hook, opt){
   recCatch(sp, kg, opt && opt.how);   // the personal records (09b-records.js)
   // (another boat in the company: the card has her name, Discord 12.12.2026; and her fish go into no 3D queue above: vSeen)
   if (typeof catchFeed === 'function') catchFeed(sp, kg, VTAG && S.cur !== VFOL ? S.boatName || S.cur : null);   // the card over the sea as it comes aboard (ui/05j-catchfeed.js, U4)
+  const trip = tripOf();
+  if (!S.hold.length) delete trip.settled;
+  trip.caught = true;
+  if (trip.settled) trip.settled.added += kg;
   for (const c of crewAboard(null, true)) c.trip = 1;   // aboard for this catch: a share of it at the landing, or when let go before it (crewSettle)
   // (into chilled sea water the catch is chilled as it comes aboard: an RSW hold)
   // (whole: a species landed whole, never gutted; gut stands for «needs no gutting». H3b: opt.tank, the snow crab into the tanks alive;
@@ -1600,7 +1613,7 @@ function risk(W, hs){
     const tot = holdTotal();
     if (tot > 5){
       const frac = 0.15 + Math.random() * 0.2;
-      S.hold.forEach(x => x.kg *= (1 - frac)); S.hold = S.hold.filter(x => x.kg > 0.05);
+      S.hold.forEach(x => x.kg *= (1 - frac)); S.hold = S.hold.filter(x => x.kg > 0.05); bycLost(frac);
       log('Tok inn sjø over ripa. Mistet ' + Math.round(tot * frac) + ' kg fisk.', 'Shipped water over the gunwale. Lost ' + Math.round(tot * frac) + ' kg of fish.'); loreWater();
     } else log('Tok inn sjø, men fikk lenset.', 'Shipped water, but bailed it out.');
   } else if (r < 0.65){
@@ -1629,7 +1642,10 @@ function svcOverdue(){ const b = S.boat; return Math.max(0, ((b.engH || 0) - (b.
 // knots by the fairway, makes fast and tows you at 6 knots to the nearest harbour. The catch is kept with a tow and lost in a distress
 // call; the cost is paid at the call. The ways are found by leiaRoute while the crew musters (TOWBUSY); a straight line when none is
 // found. towPose gives where the rescue boat and your boat are between the minutes for the 3D (tools/boats/redning.py) and livePose.
-const TOW = {come:25, tow:6, muster:10, hook:5, line:0.06};
+// left(t): how far and how long the tow has left by its way, for the cards ('' till the way is found).
+const TOW = {come:25, tow:6, muster:10, hook:5, line:0.06, left:t => { if (!t.P2) return ['', ''];
+  const n = Math.max(0, towR(t, 'P2').len - (t.s || 0)) / NM, q = Math.round(n / TOW.tow * 60), w = (q >= 60 ? Math.floor(q / 60) + ' t ' : '') + q % 60 + ' min', nm = fmtC(n, n < 10 ? 1 : 0);
+  return [(t.s ? ' Igjen: ' : ' Slepet er ') + nm + ' nautiske mil langs sjøveien, rundt ' + w + ' i ' + TOW.tow + ' knop.', (t.s ? ' Still to go: ' : ' The tow is ') + nm + ' nautical miles by sea, about ' + w.replace(' t ', ' h ') + ' at ' + TOW.tow + ' knots.']; }};
 // The rescue stations along the whole coast (Jonas 07.10.2026: «stasjonert på strategiske plasser langs hele kysten slik at redningen
 // alltid er relativt nær»): the towns of Redningsselskapet's stations from Hvaler to Kirkenes, about 50–100 km apart along the coast
 // (redningsselskapet.no, Stasjoner; the list is the towns, not each station's boats, and to be checked against it). A station sails
@@ -1676,7 +1692,7 @@ function rescue(keepCatch){
   // the first is free, with the catch kept (core/09f-merker.js freeFirst; Jonas 07.10.2026: learn without the consequences)
   const first = !S.member && freeFirst('tow'); if (first) keepCatch = true;
   // the tow goes to the nearest yard, where the hull is mended (Jonas 08.10.2026: a tow to a plant left a player stuck there, #48);
-  // the nearest harbour of any kind only where there is no yard
+  // the nearest harbour of any kind only where there is no yard. Which yard is nearest by sea, towRoutes finds while the crew musters
   let b = S.boat, port = nearestYard(b.pos) || nearestPort(b.pos), base = rescueBase(b.pos), fee = S.member || first ? 0 : keepCatch ? PRICE.tow : PRICE.rescue;
   // (no overdraft yet, 03-simulation.js kkOpen: the tow takes what is on the account and no more, so a new player is never left in the
   // minus with nothing to buy diesel for; the economy check before the launch, 16.11.2026)
@@ -1690,10 +1706,9 @@ function rescue(keepCatch){
   if (b.status === 'port' || b.status === 'unmooring'){ t.port = b.port || port.id; towDone(t); return; }
   if (helmOn()) helmOff();
   S.plan = null; b.v = 0; b.status = 'tow'; b.tow = t;
-  pressPut('rescue', {base:base.id, port:port.id, type:b.type});   // Kystposten (09h-press.js)
   towRoutes(b);
   const eta = Math.round(base.d / (TOW.come * NM) * 60) + TOW.muster;
-  log('Redningsskøyta går fra ' + base.n + ' og er hos deg om rundt ' + eta + ' min. Den sleper deg til ' + port.name + '.', 'The rescue boat leaves ' + base.n + ' and will be with you in about ' + eta + ' min. It tows you to ' + port.name + '.');
+  log('Redningsskøyta går fra ' + base.n + ' og er hos deg om rundt ' + eta + ' min.', 'The rescue boat leaves ' + base.n + ' and will be with you in about ' + eta + ' min.');
 }
 const TOWBUSY = new Set(), TOWR = new WeakMap();
 const towR = (t, k) => { let r = TOWR.get(t[k]); if (!r){ r = prepRoute(t[k]); TOWR.set(t[k], r); } return r; };
@@ -1705,11 +1720,18 @@ function towSea(p){
 }
 function towRoutes(b){
   const t = b.tow; if (!t || TOWBUSY.has(t)) return; TOWBUSY.add(t);
-  const port = portById(t.port), sea = towSea(t.at), arr = w => w.map(q => [Math.round(q.x * 1e5) / 1e5, Math.round(q.y * 1e5) / 1e5]);
+  const sea = towSea(t.at), arr = w => w.map(q => [Math.round(q.x * 1e5) / 1e5, Math.round(q.y * 1e5) / 1e5]);
   const way = (a, c, aP, cP) => { let pr; try { pr = leiaRoute(a, c, aP, cP); } catch (e){ pr = Promise.resolve(null); }
-    return pr.then(r => r && r.wps && !r.why ? [a].concat(r.wps) : [a, c]).catch(() => [a, c]); };
-  Promise.all([way(t.bp, sea, t.baseId, null), way(sea, port.p, null, port.id)]).then(([w1, w2]) => {
+    return pr.then(r => r && r.wps && !r.why ? [a].concat(r.wps) : null).catch(() => null); };
+  // the yard with the shortest way by sea, not in a straight line over the land between two fjords (tilbakemelding #1582): the yards
+  // nearest in a straight line are tried in turn till the next one is farther off that way than the best way found is long, six at most
+  const yards = PORTS.filter(q => portKind(q) === 'verft').map(q => ({q, d:dist(sea, q.p)})).sort((u, v) => u.d - v.d).slice(0, 6);
+  const toYard = async () => { let best = null, len = Infinity;
+    for (const {q, d} of yards){ if (d >= len || b.tow !== t) break; const w = await way(sea, q.p, null, q.id), l = w ? leiaLen(w) : Infinity; if (l < len){ len = l; best = {w, id:q.id}; } else if (!w && q === yards[0].q) len = 2 * d; }   // (no way to the nearest: another at most twice as far as she is in a straight line, never the mainland from Svalbard)
+    return best || {w:await way(sea, portById(t.port).p, null, t.port) || [sea, portById(t.port).p], id:t.port}; };
+  Promise.all([way(t.bp, sea, t.baseId, null), toYard()]).then(([w0, y]) => {
     TOWBUSY.delete(t); if (b.tow !== t) return;
+    const w1 = w0 || [t.bp, sea], w2 = y.w; t.port = y.id;
     t.P1 = arr(w1); t.P2 = arr(dist(sea, t.at) > 0.002 ? [t.at].concat(w2) : w2);
   });
 }
@@ -1720,7 +1742,10 @@ function towStep(H){
   b.v = 0;
   if (!t.P1 || !t.P2){ towRoutes(b); return; }
   const R1 = towR(t, 'P1'), R2 = towR(t, 'P2'), km = k => k * NM / 60, stop = Math.max(0, R1.len - TOW.line);
-  if (t.ph === 'muster'){ if (S.t - t.t0 >= TOW.muster){ t.ph = 'come'; t.r = 0; } else return; }
+  if (t.ph === 'muster'){ if (S.t - t.t0 < TOW.muster) return; t.ph = 'come'; t.r = 0;
+    const to = portById(t.port).name, w = TOW.left(t), eta = Math.round(stop / km(TOW.come));
+    pressPut('rescue', {base:t.baseId, port:t.port, type:b.type});   // Kystposten (09h-press.js), now the yard is known
+    log('Redningsskøyta er hos deg om rundt ' + eta + ' min og sleper deg til ' + to + '.' + w[0], 'The rescue boat is with you in about ' + eta + ' min and tows you to ' + to + '.' + w[1]); }
   if (t.ph === 'come'){ t.r = Math.min(stop, t.r + km(TOW.come)); if (t.r >= stop - 1e-9){ t.ph = 'hook'; t.th = S.t; log('Redningsskøyta er fremme og setter slepet.', 'The rescue boat is here and makes the tow fast.'); } return; }
   if (t.ph === 'hook'){ if (S.t - t.th >= TOW.hook){ t.ph = 'tow'; t.s = 0; } return; }
   t.s = Math.min(R2.len, t.s + km(TOW.tow)); const a = atRoute(R2, t.s); b.pos = {x:a.p.x, y:a.p.y}; b.heading = a.hd; b.v = TOW.tow;

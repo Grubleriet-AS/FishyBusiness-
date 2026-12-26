@@ -172,7 +172,9 @@
     else if (a === 'grown'){ const got = baitFromHold(d.k, +d.n || 0); if (got > 0){ toast(fmt(got, 0) + ' kg ' + SPECIES[d.k][S.lang].toLowerCase() + L(' er agn nå.', ' is bait now.'));
       // (from the baiting page: the saithe is the bait chosen, for as many tubs as it baits)
       if (d.sel && egnUI && egnUI.m === 'egn' && BAITS[d.k]){ const L0 = S.pgear.lines[egnUI.lk], f = Math.floor((baitOf(S.pgear)[d.k] || 0) / LINE_KINDS[egnUI.lk].baitKg + 1e-9); egnUI.b = d.k; egnUI.n = Math.max(1, Math.min(L0.n - L0.baited, f || 1)); } } }
-    else if (a === 'grbuy'){ const s0 = isNaN(+d.s) ? d.s : +d.s; buyMark(); const why = buyGear(d.w, s0, +d.n); if (why){ toast(why[0]); return; } achAdd('equip'); const nm = pickName({w:d.w, s:s0, n:+d.n}); if (d.w !== 'bait') shopBought(nm[0], nm[1]); if (typeof cloudEv === 'function') cloudEv('shop_buy', {w:d.w, k:d.s}); receipt(L(nm[0], nm[1]), d.w, s0); }
+    else if (a === 'grbuy'){ const s0 = isNaN(+d.s) ? d.s : +d.s; buyMark(); const why = buyGear(d.w, s0, +d.n); if (why){ toast(why[0]); return; } achAdd('equip'); const bait = d.w === 'bait' && BAITS[s0];
+      const nm = bait ? [fmt(+d.n, 0) + ' kg ' + bait.no.toLowerCase() + ' til agn', fmt(+d.n, 0) + ' kg ' + bait.en.toLowerCase() + ' for bait'] : pickName({w:d.w, s:s0, n:+d.n});
+      if (d.w !== 'bait') shopBought(nm[0], nm[1]); if (typeof cloudEv === 'function') cloudEv('shop_buy', {w:d.w, k:d.s}); receipt(L(nm[0], nm[1]), d.w, s0); }
     // the Net's web shop (13b-nettet.js, core/10c-pick.js): the shop to fetch at, reserving, cancelling, fetching at the counter
     else if (a === 'pshop'){ if (pickShopOk(d.id)) S.pickShop = d.id; }
     else if (a === 'nettab'){ sub.nettab = d.s; }
@@ -423,7 +425,7 @@
       const va = vesselById(d.a), vb = vesselById(d.b); if (!va || !vb || vb.id === S.me || mbSale(va) || mbSale(vb) || !twoOK(vget(va, 'lic'), vget(vb, 'lic'), yearH(S.t / 60)) || vget(vb, 'boat').status !== 'port') return;
       const la = vget(va, 'lic'), lb = vget(vb, 'lic'), nb = vget(vb, 'boatName'), val = Math.round(VESSELS[vget(vb, 'boat').type].price * 0.7);
       if (!confirm(L('«' + nb + '» oppgir hjemmelen og selges for ' + kr(val) + '. «' + vget(va, 'boatName') + '» fisker begge kvotene. Fortsette?', '«' + nb + '» gives up its right and is sold for ' + kr(val) + '. «' + vget(va, 'boatName') + '» fishes both quotas. Go on?'))) return;
-      la.two = lb.id; licExtra(la); if (vb.id === S.cur){ bindVessel(va); if (typeof G3 !== 'undefined') G3.vesselChanged(); }
+      mbTwo(va, vb); if (vb.id === S.cur){ bindVessel(va); if (typeof G3 !== 'undefined') G3.vesselChanged(); }
       const paid = payDown(val); vesselGone(vb); S.fleet.splice(S.fleet.indexOf(vb), 1); book('baat', val - paid, 'Båt solgt', 'Vessel sold');
       msg('Fiskeridirektoratet', '«' + vget(va, 'boatName') + '» fisker nå to kvoter etter den særlige kvoteordningen. «' + nb + '» er slettet fra merkeregisteret.', 'The «' + vget(va, 'boatName') + '» now fishes two quotas under the special scheme. The «' + nb + '» is struck off the register.'); }
     else if (a === 'coop'){

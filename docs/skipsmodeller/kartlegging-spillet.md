@@ -234,6 +234,7 @@ Tallene er lest ut av GLB-filene. `lod0` er nærmodellen og `lod1` avstandsmodel
 | `sjarkny` | `hs11.py` | 10,99 m | 60 935 / 40 000 / 2 561 (revidert 02.11.2026) | 3,5 MB | som over, last 2, kran |
 | `breisjark` | `malo36.py` | 10,99 m | 61 259 / 39 999 / 3 918 (revidert 02.11.2026; før 25 133 / 2 815) | 3,6 MB | flåte 1, bøyer 2, radar, åpen radar, garn, stamper, last 2 |
 | `kyst15` | `kyst15.py` | 14,99 m | 11 110 / 3 670 | 486 KB | flåte 2, bøyer 4, åpen radar, garn, stamper, last 6, kran |
+| `snurrevad15` | `snurrevad15.py` | 14,99 m | 119 320 / 40 000 / 4 083 (ny 23.12.2026) | 6,8 MB | flåte, bøyer, radar, last, kran; nettrommel og to tautromler som egne deler |
 | `kyst21` | `kyst21.py` | 21 m | 10 564 / 3 793 | 457 KB | flåte 2, bøyer 4, åpen radar, garn, stamper, last 5, kran |
 | `autoliner` | `al45.py` | 45,4 m | 14 970 / 3 377 | 526 KB | ingen |
 | `snokrabbe` | `krabbe50.py` | 50 m | 123 453 / 36 393 / 3 891 (bygd på nytt 07.11.2026, `lodm` bygd i skriptet; før 15 343 / 3 943) | 5 993 KB | flåter 2, bøyer 6, MOB, radar, åpen radar, teiner (70 stableplasser), luke, kran |
@@ -281,15 +282,16 @@ bilderunden. Den er vurdert fra sidebildet i Båthandelen. Oversiktsbildet ligge
 | `sjarkny` (hs11) | **Middels**; revidert 02.11.2026 etter tegningen (`sjarkny-grunnlag.md`) | Ett skrog med kjøl, dyse og slingrekjøler, loddrett stevn, ripa med trinn, bredt styrhus med frontvinduer forover, dekkshus og langt tak, kran i babord hekk | M3 rettet; M6, M14 står |
 | `breisjark` (malo36) | **God** (revidert 02.11.2026 etter pilotens arbeidsmåte, `breisjark-grunnlag.md`) | Skroget som én flate med dødveden i snittet, ekte hull (lensporter, luker, utløp, lyets vinduer, styrhusets vinduer og dør), lyet åpent om styrbord for arbeidet, broa fra skipperens øye, lovlige lanterner med fiskelys, galgen og riggen festet | Tegningen er ikke i repoet: overlegget er mot den gamle profilen; deplasementet 21,9 t mot 20 |
 | `kyst15` | **God** (revidert 02.11.2026 etter pilotens arbeidsmåte, `kyst15-grunnlag.md`) | Skroget som én flate med kjølen, avrundet hekk med fender og leider, åpen halestasjon som ekte hull med haler, kar, bord, luke og leider, styrhus i full bredde med vindusbånd og konsoll, lovlige lanterner og fiskelys, seilet satt til sjøs og beslått i havn | M6 (spillets felt); bildene bak er ikke i repoet |
+| `snurrevad15` | **God** (ny 23.12.2026, `snurrevad15-grunnlag.md`) | Tautromlene med davitarmer på fordekket, formasten mellom dem, nettrommelen under galgen, fangstbingen med port til karet, sjufasettet styrhus | – |
 | `kyst21` | **God karakter, middels detalj** | Rundgatt, teakstyrhus, skorstein, master og bom i 70-tallsfarger | M12, M16, M6 |
-| `autoliner` (al45) | **Svak** | Riktige hovedmål og plassering av overbygg | M3, M4, M6, M8, M14 |
-| `snokrabbe` (krabbe50) | **Bygd på nytt i H3d1 07.11.2026** (`snokrabbe-grunnlag.md`) | Skroget som én flate, isbeltet, portalen, bordet, båndet, renna, stablene, kranen og luka som deler, styrhuset med vinduer rundt | M1, M3, M4, M14 og M21(2) rettet |
-| `bunntral` (tral60) | **Middels** | Hekkslipp, galge, A-ramme, nettrommel, tråldører og MOB-båt er på plass | M7, M9, M3, M6 |
-| `pelagisk` (not75) | **Svak** | Notbinge, trålrull og overbygg midtskips | **M2**, M3, M6, M8, M9 |
+| `autoliner` (al45) | **Bygget på nytt 24.12.2026** (`havflaaten-grunnlag.md`) | Lukket skrog med to rader koøyer, haleport og settesjakt, brønn med luke og kran | – |
+| `snokrabbe` (krabbe50) | **Bygget på nytt 24.12.2026** (`havflaaten-grunnlag.md`) | Huset forut, langt teinedekk med galleri, halestasjon med portal, bånd og renne | – |
+| `bunntral` (tral60) | **Bygget på nytt 24.12.2026** (`havflaaten-grunnlag.md`) | Vinsjer, nettrommel, luker, slipp og galge på linje, lukket hvalrygg | – |
+| `pelagisk` (not75) | **Bygget på nytt 24.12.2026** (`havflaaten-grunnlag.md`) | Trål til babord og ringnot til styrbord, delt hekkport, nedsenket notbinge | – |
 | `skiff` (skiff59) | **God** (revidert 31.10.2026 etter pilotens arbeidsmåte, `skiff-grunnlag.md`) | Linjene fra GA-en, skroget som én flate med speil, hakk og poder, ekte hull, tårnplate, konsoll med festet vindskjerm, ny påhengsmotor som felles beslag | D6 (90 hk-motoren kan nå lages med `F.outboard`, men vises ikke ennå). Ingen bilder: alt inni er antatt |
 
 **Samlet:** de åpne småbåtene og havsjarken holder et godt nivå. Sjarkene på 10–11 m og kystbåtene er
-gjenkjennelige, men flate. Havbåtene er langt under nivået i planlisten og i referansebildene (Sulebas,
+gjenkjennelige, men flate. Havbåtene var langt under nivået i planlisten og i referansebildene til de ble bygget på nytt 24.12.2026 (Sulebas,
 Trønderhav, Quantus).
 
 ---

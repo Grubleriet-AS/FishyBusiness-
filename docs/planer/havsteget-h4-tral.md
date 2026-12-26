@@ -114,6 +114,59 @@ Kilde: Fiskeridirektoratets fangstdata (sluttsedler) for 2024, 2025 og 2026 til 
 - **Hvor fryst trålfangst landes:** Tromsø 50 % (to anlegg), Ålesund 36 % (seks), Sortland 10 %, Båtsfjord 2 %, Hadsel 1 %, Senja 0,5 %. Mottaksnumrene er i samme serie som fryselagrene for snøkrabbe (TF9199, T9211, F9175), så det er trolig nøytrale fryselagre (antatt av nummerserien).
 - **Reketrål, 28 m og over:** 49 000 t i 2024, 35 000 i 2025 og 30 000 i 2026 så langt, 24–28 fartøy med over 100 t (i stor grad de samme fartøyene), april–september, på Storbanken, Sentralbanken og ved Hopen; 64 % i fiskevernsonen og 29 % i Smutthullet.
 
+### Lest og målt i H4a (steg 32a, 23.12.2026)
+
+**Regelverket, lest ordrett 23.12.2026** (Lovdata og fiskeridir.no svarte denne gangen): havressurslova § 20, høstingsforskriften §§ 4, 12, 15, 39–41, 49, 51, 56, 58 og 62 (slik den er etter J-240-2026), konsesjonsforskriften § 2-1, J-61-2019, J-78-2023, J-4-2020, J-44-2026 og J-233-2026 (snabeluer 2026 og 2027), J-224-2026, J-241-2025 og J-260-2026 (blåkveite), J-254-2026 (torsk, hyse og sei 2027) og J-256-2026 (snøkrabbe 2027). Det som er annerledes enn i kap. 2:
+
+- **Kvotene for 2027 er vedtatt** (J-254-2026): 374 t torsk, 331 t hyse og 287 t sei per kvotefaktor for torsketrål; gruppa har 36 475, 32 373 og 32 832 t. Forslaget i kap. 2 (423 og 370 t) ble ikke vedtatt. Konvensjonelle havfiskefartøy får 120 t torsk og 99 t hyse. § 6 a og b: 10 % kvotefleks på torsken, også til neste år.
+- **Snabeluer:** fartøykvoten er 1 206 t i 2026 og 1 119 t i 2027, lik for alle. § 15 forbyr trål etter *vanlig* uer; snabelueren kan fiskes direkte i de oppgitte områdene i økonomisk sone nord for 65° 20′ N og utenfor 12 nm, og er ellers bifangst (20 % av halet, 10 % innenfor 12 nm). Trålforbudet er 1.3–9.5 i 2026 og **10.2–9.5 fra 2027**; boksen vest av Troms åpner 1. juli.
+- **Blåkveite:** 56 t (58 t fra 22.12.2026) og 63 t i 2027, hele året, for trålere og konvensjonelle havfiskefartøy. 7 %-regelen til kysten gjelder dem ikke.
+- **Rista:** 55 mm og 50 mm. Seleksjonen (L50 og SR for torsk, hyse og sei) er fra Fiskeridirektoratets reguleringsmøte i juni 2025, sak 1/2025, vedlegg 4 (toktrapport om semisirkulær rist, tabell 3).
+
+**Slepene, fra fangstdagbøkene** (elektronisk rapportering 2024–2026, NLOD, `tools/kalibrering/ers_tral.py`): 45 470 hal av norske trålere på 28 m og over; 7 897 av dem fra tolv fartøy på 55–65 m.
+
+| 55–65 m | 10 % | 25 % | median | 75 % | 90 % |
+|---|---|---|---|---|---|
+| Slepetid, minutter | 135 | 224 | 301 | 347 | 386 |
+| Rund vekt per døgn med trålen ute, kg | | | 19 580 | | 48 842 |
+
+Snittet er 7 891 kg per hal, 1 680 kg per slepetime, 23 576 kg per døgn og 14,0 slepetimer i døgnet, med to til fire hal. 99 % av halene er under 34 t. Fra et slep slutter til neste begynner på samme felt, går det 61 minutter (median). Hvordan den timen deler seg på haling, sekken og ny skyting, er antatt (`TRW.skyt`, `hal`, `sekk`).
+
+**Skader på trålen:** dagbøkene har et felt for problem med redskapet. Av 48 600 hal nord for 62° N (28 m og over, uten reke) har 0,81 % et problem, og 0,26 % er meldt som revet trål eller hull i sekken; i halene fra fartøy som noen gang melder, er det 1,2 %. I spillet setter trålen seg fast i 0,91 % av de samme slepene (2 680 av dem, snittet av sjansen langs linja: median 0,64 %, 99 % av slepene under 8,6 %). Etter et hal med revet trål går det 109 minutter til neste (median) og 9 timer i det tyngste tidelet, mot 80 minutter ellers; spillet har halvannen time med reservetrål og åtte timer uten.
+
+**Bunnen under slepene, på spillets eget kart** (8 231 hal): grunneste punkt 60 m (0,5 %), 220 m (median); dypeste 690 m (99 %) og 1 055 m (99,9 %); bratteste halvkilometer 0,056 (95 %) og 0,153 (99,5 %). Derfor er grensene 50 m, 1 000 m og 0,2. Ingen av slepene krysser land. 389 av dem (4,7 %) begynner der spillet sier nei til 60-meteren innenfor 12 nm (§ 62 gir mindre trålere lov), og 386 der et felt er stengt i dag.
+
+**Fisken:** kysttettheten (`denSp`) ligger ikke der trålerne finner fisken (rangkorrelasjon med halene: torsk 0,38, hyse −0,06, sei 0,54), så trålen har sin egen tabell (`src/data/tral.json`: art, hovedområde, måned, dybde og lokasjon). Natta betyr noe bare for sei (0,92 mot 1,07) og snabeluer (0,6 mot 1,25). Spredningen som ikke forklares, er 0,86 i ln (0,65 mellom hal samme døgn, 0,63 mellom døgn); spillet har tre trekk på 0,5 (halet, arten i halet og arten per dag).
+
+**Fangsten i spillet mot dagbøkene** (`tools/kalibrering/tral_fangst.mjs`: de samme 7 827 halene, samme linje, klokkeslett og tid, spillets egen `trwTake`; faktoren `TRW.q` er 1,07). Tabellen er laget av de samme halene, så dette sier at spillet gir tilbake det de tok, per døgn og felt; det er ikke en prøve på hal tabellen ikke har sett.
+
+| Rund vekt per døgn, kg | jan | feb | mar | apr | mai | jun | jul | aug | sep | okt | nov | des |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Spillet | 22 256 | 29 238 | 30 066 | 27 697 | 32 930 | 27 050 | 20 508 | 22 765 | 16 969 | 14 219 | 15 236 | 16 823 |
+| Dagbøkene | 23 062 | 30 745 | 32 219 | 30 128 | 30 863 | 26 611 | 16 992 | 23 953 | 14 436 | 14 498 | 15 689 | 16 132 |
+| Avvik | −3 % | **−5 %** | −7 % | **−8 %** | +7 % | **+2 %** | +21 % | −5 % | +18 % | −2 % | **−3 %** | +4 % |
+
+Per hal (10/25/50/75/90/99 %): 1 412, 2 750, 5 324, 10 070, 17 764 og 34 855 kg mot 1 397, 2 850, 6 000, 10 897, 16 800 og 33 028.
+
+| Kg per slepetime, spillet mot dagbøkene | februar | april | juni | november |
+|---|---|---|---|---|
+| Nordkappbanken (12) | 2 197 mot 2 542 (−14 %) | 2 395 mot 2 882 (−17 %) | 2 668 mot 2 537 (+5 %) | 1 267 mot 1 032 (+23 %) |
+| Vest-Finnmark (04) | 2 092 mot 2 294 (−9 %) | 2 469 mot 2 484 (−1 %) | 1 597 mot 1 585 (+1 %) | 781 mot 748 (+4 %) |
+| Røstbanken–Malangsgrunnen (05) | 2 160 mot 2 010 (+7 %) | 1 652 mot 2 076 (−20 %) | 1 033 mot 880 (+17 %) | 738 mot 547 (**+35 %**, 26 hal) |
+| Bjørnøya (20) | 1 hal | ingen hal | 1 840 mot 2 200 (−16 %) | 1 295 mot 1 373 (−6 %) |
+| Helgelandsbanken (06) | 1 460 mot 1 777 (−18 %) | 1 153 mot 813 (**+42 %**, 30 hal) | 7 hal | 1 259 mot 1 730 (**−27 %**, 77 hal) |
+| Storegga–Frøyabanken (07) | 1 415 mot 1 331 (+6 %) | 1 251 mot 1 289 (−3 %) | ingen hal | 864 mot 1 565 (**−45 %**, 70 hal) |
+| Øst-Finnmark (03) | ingen hal | 9 hal | 1 824 mot 1 376 (**+33 %**, 30 hal) | 707 mot 661 (+7 %) |
+| Thor Iversens Bank (13) | ingen hal | ingen hal | 2 536 mot 2 581 (−2 %) | 1 593 mot 1 150 (**+39 %**, 26 hal) |
+
+De seks tallene som bommer med mer enn 25 % (uthevet), har 26 til 77 hal. Med så få hal er begge sidene usikre; hvor mye av avviket som er tilfeldig, er ikke målt. Artene stemmer på noen få prosentpoeng de fleste stedene.
+
+**Under minstemålet** (§ 49, torsk, hyse og sei i antall): 7–10 % i snitt på de åtte områdene, og over 15 % i 3 til 21 % av halene (Helgelandsbanken lavest, Storegga høyest). Størrelsene er fra trålernes sluttsedler per område og kvartal (`sedler_tral.py`), og andelen er regnet med rista; hvor ofte den ekte flåten er over 15 %, er ikke funnet.
+
+**Stikkprøvene** (hele slep spilt minutt for minutt i februar, april, juni og november): Nordkappbanken, eggakanten vest av Troms, ved Bjørnøya og Helgelandsbanken gir slep på 316–332 minutter og 2,1–20,4 t; ett slep på egga i april satte seg fast etter ti minutter. På Storegga (63,2° N 5,25° Ø) er svaret nei i alle retninger: først § 56 b, så dypere enn 1 000 m. Minuttet i kjernen med et slep ute er 0,13–0,62 ms i snitt (1,42 ms i det verste slepet).
+
+**NPC-trålerne** får snabelueren gjennom `rs` i `tral.json` (kilo snabeluer mot de andre artene per hovedområde og måned): 66 % av flåtens vekt ligger da på Nordkappbanken i juni, mot 31 % før. Den er **ikke** lagt i `fiske.json`: der teller hver art som innsats (`fkBuild`), så den ville flyttet kystens fisk.
+
 ### Fra kildene (søkt 11.11.2026)
 
 - **Lønnsomhetsundersøkelsen 2024, fartøygruppe 006 «Torsketrålere inkl. trålere i andre bunnfiskerier»** (Fiskeridirektoratet, tabell G 15, lest; 35 av 37 fartøy): 67,5 m, 16,5 år; driftsinntekter 187,7 MNOK; arbeidsgodtgjørelse til mannskapet 54,3 MNOK (**28,9 %** av inntektene, utregnet); drivstoff 32,6 MNOK (17,4 %); vedlikehold 9,3 MNOK og redskap 4,7 MNOK; driftsresultat 36,1 MNOK; 318 driftsdøgn og 302 døgn i sjøen. Gruppa tok 277 000 t rund vekt i 2024 (om lag 7 500 t per fartøy, reker og annet medregnet).
@@ -127,6 +180,7 @@ H4 deles som H2 og H3, i seks økter med `/lever` etter hver. Hver fase er ett s
 
 ### H4a Trålen, slepet, fangsten og reglene (steg 32a)
 
+- **Bygd 23.12.2026** (`core/10f-trawl.js`, `ui/03i-trawl.js`; se 5.72 i `redskap.md`, 5.28g i `kvoter-og-regler.md`, 5.3h i `fiskerimodellen.md`). Annerledes enn planen under: slepet ligger i `S.boat.slep` (`b.tow` er redningsslepet); fangsten er fra trålernes egne hal, ikke `density` ganger arealet (se «Lest og målt i H4a»); kvotene for 2027 er de vedtatte; `fiske.json` er ikke rørt; `lock` står på tråleren til H4b er ferdig (Jonas 23.12.2026: «Hold den låst»), og reservetrålen (480 000 kr) og reservedørene (620 000 kr) har antatte priser. Rattet under slepet er bygd, men spillerne har ikke hatt manuelt ror siden 16.11.2026, så i dag er det bare for administratorene.
 - **Hva:**
   - **Redskapet (V1):** en stormasket bunntrål med 130 mm maske og sorteringsrist (§§ 4 og 12; rista 55 mm, eller 50 mm sør og vest for linja i ristforskriften), dører og varp. Trålen følger båten, slik autolinesystemet gjør (`hasHauler`), og kjøpes ikke for seg; en reservetrål og nye dører kjøpes i utstyrsbutikken bare til et fartøy som kan tråle (`buyGate`, `equipFits`). Riggen heter `tral`.
   - **Slepet (V2, og V6 A fra `havsteget.md`):** «Sett ut» på tråleren åpner slepet: spilleren trykker hvor det skal ende (en rett linje fra der båten er), eller velger retning og lengde. Linja prøves mot land, dybden trålen tåler og reglene før hun skyter (varsel før feil, 5.29b). Båten skyter (om lag 20 minutter, antatt), sleper langs linja i 3,5–4 knop, og haler ved enden (om lag 30 minutter, antatt), eller når spilleren trykker «Hal». Den som vil, tar rattet under slepet; da følger trålen båten. Slepet er én tilstand på båten (`b.tow`: start, retning, fart, når, fangsten så langt), ikke et sett i `S.sets`, og går videre mot den felles klokka når spillet er lukket (`catchUp`): et slep som er ferdig mens spilleren var borte, er halt og fisken i mottaksbingen.
@@ -225,20 +279,17 @@ Hvert valg har én anbefaling og én setning om hvorfor. Valgene er tatt 11.11.2
 
 ## 5. Antatt eller usikkert
 
-- **Slepet:** slepetiden (4–5 timer), tiden for skyting og haling, varpelengden mot dybden, avstanden mellom dørene og hva dørene og sveipene jager inn, er ikke funnet i en kilde som kunne leses. Fangsten kalibreres derfor mot tonn per turdøgn i sedlene, ikke mot fangst per hal.
+- **Slepet:** slepetiden og tiden mellom slepene er målt i H4a. Antatt er delingen av den timen på skyting, haling og sekken, varpen (2,5 m per meter dybde), drivstoffet under slepet (520 l i timen) og hvordan sjansen for bunnfeste følger hvor bratt det er (`TRW.hekt`; hvor ofte det skjer i snitt, og bøtetiden, er målt mot dagbøkene i H4a). Hver femte skade er en bøyd dør i stedet for en revet trål (antatt), og prisene på reservetrålen og dørene er antatt: søkt 23.12.2026, ingen pris i kroner funnet.
 - **Turdøgnene** i sedlene er døgnene mellom landinger minus tre (antatt), og de har med vær, leting og flytting; fangsten per fiskedøgn er høyere. Hovedområdet står én gang per tur for frossen fangst, så artsblandingen per felt er grovere enn tabellen ser ut.
-- **Seleksjonen** i 130 mm og rist (kurven per art) og **småfisken per felt og måned** er antatt til HI er lest.
-- **Bruttotonnasjen** til spillets tråler finnes ikke; over 1 200 er vår vurdering av et 60 m fartøy.
-- **Snabeluer:** J-44-2026 er lest av agenten, ikke i økta; forholdet til § 15 er ikke avklart.
-- **Plikt til å skifte felt** ved over 15 % under minstemålet er ikke funnet; høringen fra 30.06.2026 kan endre § 49.
-- **Havressurslova § 20** er et utdrag, ikke lest ordrett (Lovdata stengt).
-- **Kvotene for 2027** er forslag; seien per kvotefaktor er ikke funnet.
+- **Seleksjonen** for torsk, hyse og sei er lest (H4a). De andre artene har størrelsen fra spillets egne tabeller. **Småfisken** er regnet ut av størrelsene i sedlene og rista, med et tak på 8 % under minstemålet i tilpasningen; spredningen fra felt til felt (`TRW.sz`) er antatt.
+- **Bruttotonnasjen** til spillets tråler (`bt`) er satt til et 60 m fartøys, over 1 200, så § 62 gjelder ikke henne.
+- **Plikten til å skifte felt** etter § 49 finnes ikke som egen regel; spillet sier «skift felt» og straffer ikke.
 - **Fabrikken:** 40 t produkt i døgnet er antatt. **Lotten** for trål er ikke funnet; 28,9 % er arbeidsgodtgjørelsen i undersøkelsen for en gruppe som også tar reker.
 - **Mannskapet:** sedlene sier 19–21 om bord på 55–65 m; spillets 25 rettes i H4b.
 - **Fryselagrene:** at mottaksnumrene i Tromsø, Ålesund og Sortland er nøytrale fryselagre, er lest av nummerserien, ikke av et register.
 - **Kystvaktas kontrollpunkter** er satt sammen av forskriftene, ikke lest hos Kystvakten.
-- **Koraller og svamp:** hvor ofte et hal får over 30 kg eller 400 kg, er ikke funnet.
-- **Ytelsen:** et slep er en ny bevegelse per minutt i kjernen; måles i H4a.
+- **Koraller og svamp:** i dagbøkene for 2024–2026 har norske bunntrålere meldt svamp sju ganger og korall én gang, 93 kg til sammen og aldri over grensene (målt 23.12.2026). WWF mente i 2020 at det ikke meldes som det skal (innspillet til sak 33, reguleringsmøtet november 2020). Spillet har derfor en svært liten sjanse: 0,03 % av slepene på vanlig bunn, og mer nær revene i J-78-2023, der tallet er antatt (`TRW.vme`).
+- **Sør for 62° N** er trålingen stengt i spillet (`trl62s`): reglene og kvotene der er ikke lagt inn.
 
 ## 6. Hva planen ikke gjør
 
@@ -254,3 +305,4 @@ Hvert valg har én anbefaling og én setning om hvorfor. Valgene er tatt 11.11.2
 
 - 11.11.2026: planen skrevet på grenen `ccr-caa67856-3cmr94` (Jonas' økt, steg 32). Regelverket lest samme dag (høstingsforskriften i J-163-2026, J-187-2026, J-82-2024, J-28-2023, J-61-2019, J-78-2023, J-204-2025, J-148-2023, J-4-2020, J-167-2026, J-193-2026, saksdokumentene for 2027; havressurslova § 20 bare som utdrag), sedlene for 2024–2026 regnet ut, og driftstallene søkt opp. Fasene H4a–H4f står i køen som steg 32a–32f etter lanseringslinja, og startmeldingen for H4a i `docs/planer/start/32a.md`. **Venter på valgene V1–V5** (valg 37 i køen). Ingenting er bygd.
 - 11.11.2026: **valgene tatt** (Jonas 11.11.2026: «V1: A», «V2: A», «V3: A», «V4: A», «V5: B»): V1 A (én stormasket bunntrål med rist), V2 A (ett trykk i kartet for hvor slepet skal ende), V3 A (reketrål ikke i H4, en egen plan senere), V4 A (snabeluer som egen art fra H4a) og V5 B (også Ålesund og Sortland som havmottak; lagt i H4b, og stikkprøvene i H4f går dit). Fasene over er rettet etter valgene. **Neste:** H4a (steg 32a) i en ny økt, etter lanseringen eller når Jonas sier det.
+- 23.12.2026: **H4a bygd** (steg 32a, Jonas' økt, grenen `claude/busy-albattani-u9qe8r`, PR #984). Slepet, linja i kartet, fangsten, reglene, kvotene for 2026 og 2027 og registeret med 35 tillatelser er inne; tråleren er låst til H4b. Fangsten per døgn i februar, april, juni og november er innenfor 8 % av de ekte trålerne på 55–65 m. **Neste:** H4b (steg 32b), startmeldingen i `docs/planer/start/32b.md`.

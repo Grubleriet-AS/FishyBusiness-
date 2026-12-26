@@ -3,7 +3,7 @@ replaces the kit for bunntral, at the drawing's size (60.3 x 12.5 m); the doors 
 G3._debug.trawl plays shooting (the net down the ramp, the doors into the sea and out astern), towing and hauling (the doors back
 in the gallows, the codend up the ramp). The game does not trawl yet (the ocean step), so this is the only place it plays.
 Prints OK or FEIL per check; pictures to tests/out/tral_*.png."""
-from _env import GAME, boot
+from _env import GAME, boot, HAV, models
 import asyncio, json, os
 from playwright.async_api import async_playwright
 
@@ -19,7 +19,7 @@ async def main():
         br = await p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
         pg = await br.new_page(viewport={'width': 1100, 'height': 700}); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
-        await boot(pg, GAME + '#notut')
+        await boot(pg, GAME + '#notut'); await models(pg, *HAV)
         r = await pg.evaluate("""(() => { const b = S.boat, f = tutField().p; S.tut = 0; S.plan = null; b.type = 'bunntral'; applyVessel(); b.status = 'idle'; b.port = null;
           b.pos = {x:f.x, y:f.y}; b.heading = 0.6; S.t = Math.round((Date.UTC(2027, 5, 20, 11) - EPOCH) / 6e4);
           const g = geoOf('bunntral'), V = VESSELS.bunntral;

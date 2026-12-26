@@ -93,12 +93,14 @@ async function mapStart(base){
   let id = 0;
   for (const name in man.layers) MAPD.L[name] = Object.assign({name, id:id++, bx:NaN, by:NaN, ox:NaN, oy:NaN, b:null, k:mapLayerK(man.layers[name])}, man.layers[name]);
   const dc = MAPD.L.dc; Object.assign(DC, {nx:dc.nx, ny:dc.ny, ix0:dc.ix0, iy0:dc.iy0});
+  SJO.on = sjoOpenHere();
   // a joined pack (tools/map/game.py: the far heights and the chart, several tiles a file) is filed under each of its tiles as a
   // pack of its own that loads through it
   for (const pk of man.packs){
     pk.buf = null; pk.idx = null; pk.load = null; MAPD.packs.push(pk);
     if (pk.kind === 'core'){ MAPD.core = pk; continue; }
     if (pk.kind === 'chart0'){ MAPD.chart0 = pk; continue; }   // coast0 for the whole frame (H1b R2): loaded after the start
+    if (pk.kind === 'sjo'){ if (SJO.on) sjoFile(pk); continue; }   // the chart's own depths round a harbour (below): filed only with the try-out on
     if (pk.block){ MAPD.byBlock.set(pk.kind + ':' + pk.block[0] + ':' + pk.block[1], pk); continue; }   // a pack of one 10 km block (dtm)
     for (const t of pk.tiles || [pk.tile]) MAPD.byTile.set(pk.kind + ':' + t[0] + ':' + t[1], pk.tiles ? {file:pk.file, hash:pk.hash, kind:pk.kind, tile:t, bytes:pk.bytes, of:pk, buf:null, idx:null, load:null} : pk);
   }
@@ -110,7 +112,7 @@ function mapLoad(pk){
   if (!pk.load) pk.load = mapFetch(pk).then(b => {
     if (String.fromCharCode(b[0], b[1], b[2], b[3]) !== 'KMP1') throw new Error('map: ' + pk.file + ' is not a map pack');
     const hl = b[4] | b[5] << 8 | b[6] << 16 | b[7] << 24, head = JSON.parse(new TextDecoder().decode(b.subarray(8, 8 + hl))), at = 8 + hl;
-    pk.idx = new Map(head.blocks.map(e => [e[0] + ':' + e[1] + ':' + e[2], [at + e[3], e[4], e[5]]])); pk.vec = {}; pk.buf = b; if (pk.kind !== 'dtm') MAPD.gen++; return pk;   // (a detail-map pack changes no other layer: the fine ground's «not here» and the blocks unpacked off the thread hold, mapBlockWarm)
+    pk.idx = new Map(head.blocks.map(e => [e[0] + ':' + e[1] + ':' + e[2], [at + e[3], e[4], e[5]]])); pk.vec = {}; pk.buf = b; if (pk.kind !== 'dtm' && pk.kind !== 'sjo') MAPD.gen++; return pk;   // (a detail-map pack, or a window of the chart's depths, changes no other layer: the fine ground's «not here» and the blocks unpacked off the thread hold, mapBlockWarm)
   }).catch(e => { pk.load = null; throw e; });
   return pk.load;
 }
@@ -118,6 +120,7 @@ function mapLoad(pk){
 function mapPackOf(L, bx, by){ if (L.kind === 'core') return MAPD.core; if (L.kind === 'dtm') return MAPD.byBlock.get('dtm:' + bx + ':' + by) || null; const bk = Math.round(L.n * L.c), T = MAPD.man.tile; return MAPD.byTile.get(L.kind + ':' + Math.floor(bx * bk / T) + ':' + Math.floor(by * bk / T)) || null; }
 function mapPacksIn(kind, x0, y0, x1, y1){
   if (kind === 'core') return MAPD.core ? [MAPD.core] : [];
+  if (kind === 'sjo') return sjoIn(x0, y0, x1, y1);
   if (kind === 'dtm'){ const B = MAPD.man.block, out = []; for (let by = Math.floor(y0 / B); by <= Math.floor(y1 / B); by++) for (let bx = Math.floor(x0 / B); bx <= Math.floor(x1 / B); bx++){ const pk = MAPD.byBlock.get('dtm:' + bx + ':' + by); if (pk) out.push(pk); } return out; }
   const T = MAPD.man.tile, out = [];
   for (let ty = Math.floor(y0 / T); ty <= Math.floor(y1 / T); ty++) for (let tx = Math.floor(x0 / T); tx <= Math.floor(x1 / T); tx++){ const pk = MAPD.byTile.get(kind + ':' + tx + ':' + ty); if (pk) out.push(pk); }
@@ -125,8 +128,9 @@ function mapPacksIn(kind, x0, y0, x1, y1){
 }
 // what the simulation needs at p (game km) within r km: core, sim, and the chart packs with their coast indexed (01d-coast.js: the
 // fine coast is the truth for land and sea since 04.10.2026)
-function mapSimPacks(p, r){ return mapPacksIn('core', 0, 0, 0, 0).concat(mapPacksIn('sim', p.x - r, p.y - r, p.x + r, p.y + r), mapPacksIn('chart', p.x - r, p.y - r, p.x + r, p.y + r)); }
-function mapReadyAt(p, r){ for (const pk of mapSimPacks(p, r)) if (!pk.buf || (pk.kind === 'chart' && !pk.coast)) return false; return true; }
+// (and the chart's own depths by the harbours within SJO.R km, when the try-out is on: sjoIn)
+function mapSimPacks(p, r){ const l = mapPacksIn('core', 0, 0, 0, 0).concat(mapPacksIn('sim', p.x - r, p.y - r, p.x + r, p.y + r), mapPacksIn('chart', p.x - r, p.y - r, p.x + r, p.y + r)); if (!SJO.on) return l; const q = Math.min(r, SJO.R); return l.concat(sjoIn(p.x - q, p.y - q, p.x + q, p.y + q)); }
+function mapReadyAt(p, r){ for (const pk of mapSimPacks(p, r)) if (pk.kind === 'sjo' ? !sjoReady(pk) : !pk.buf || (pk.kind === 'chart' && !pk.coast)) return false; return true; }
 // whether p's tile has detail (a sim pack): if not, the readers take the national core there
 function mapSimAt(p){ const T = MAPD.man.tile; return MAPD.byTile.has('sim:' + Math.floor(p.x / T) + ':' + Math.floor(p.y / T)); }
 function mapViewAt(p){ const T = MAPD.man.tile; return MAPD.byTile.has('view:' + Math.floor(p.x / T) + ':' + Math.floor(p.y / T)); }
@@ -134,7 +138,8 @@ function mapViewAt(p){ const T = MAPD.man.tile; return MAPD.byTile.has('view:' +
 let MVI = {k:'', v:false}, MFI = {k:'', v:false};
 function mapKindIn(kind, p, memo){ const T = MAPD.man.tile, k = kind + ':' + Math.floor(p.x / T) + ':' + Math.floor(p.y / T); if (memo.k === k && memo.v) return true; const pk = MAPD.byTile.get(k); memo.k = k; memo.v = !!(pk && pk.buf); return memo.v; }
 const mapViewIn = p => mapKindIn('view', p, MVI), mapFarIn = p => mapKindIn('far', p, MFI);
-function mapNeed(p, r){ return Promise.all(mapSimPacks(p, r).map(pk => pk.kind === 'chart' ? coastEnsure(pk) : mapLoad(pk))); }
+const mapEnsure = pk => pk.kind === 'chart' ? coastEnsure(pk) : pk.kind === 'sjo' ? sjoEnsure(pk) : mapLoad(pk);
+function mapNeed(p, r){ return Promise.all(mapSimPacks(p, r).map(mapEnsure)); }
 // Everything round some places, before a new player is let in (Jonas 10.10.2026: «Alt burde være ferdig innlastet så snart den nye
 // spilleren har kommet forbi innlastingsskjermen», after a chart that came only when it was zoomed out and in again): the packs of the kinds
 // under a box of R km round each point, a few at a time, each tried again before it counts as lost; the chart packs get their coast indexed
@@ -327,9 +332,10 @@ function mapVec(pk, name){
   return pk.vec[name] = e ? {b:fflate.inflateSync(pk.buf.subarray(e[0], e[0] + e[1])), n:e[2] || 0} : null;
 }
 // for the views: whether the packs (sim, or the kinds asked for) under a box of game km are in; the missing ones are asked for, and
-// then() runs when they come
+// then() runs when they come. The box and 130 m round it: the depth at a point is read from the cells beside it too (depthWater,
+// 03-simulation.js: up to two and a half of 50 m), and along a tile's edge those are the next tile's
 function mapViewReady(x0, y0, x1, y1, then, kinds){
-  const pks = [].concat(...(kinds || ['sim']).map(k => mapPacksIn(k, x0, y0, x1, y1))).filter(pk => !pk.buf);
+  const m = 0.13, pks = [].concat(...(kinds || ['sim']).map(k => mapPacksIn(k, x0 - m, y0 - m, x1 + m, y1 + m))).filter(pk => !pk.buf);
   if (!pks.length) return true;
   Promise.all(pks.map(mapLoad)).then(then, e => console.error(e)); return false;
 }
@@ -346,9 +352,131 @@ function simAreaReady(){
   for (const v of (S && S.fleet && S.fleet.length ? S.fleet : [null])){ const o = v ? vget(v, 'ops') : S.ops; if (o && o.on && o.ring && o.ring2){ need(o.ring, o.ring.r + 0.2); need(o.ring2, o.ring2.r + 0.2); } }
   return ok;
 }
+// ===== THE CHART'S OWN DEPTHS ROUND THE HARBOURS (DY2, steg 288, 23.12.2026; docs/planer/dybde-naer-land.md) =====
+// Jonas 22.12.2026: «Vi må forholde oss til ekte dybdedata». Kartverket's «Sjøkart - Dybdedata» as 5 m cells in a window of 1.8 km round
+// each of the 370 harbours and trade places (tools/map/sjokart.py, release sjokart-N; tools/map/game.py puts each window in a pack of
+// its own, kind 'sjo', 15-40 kB). The ONE reader is depthFine(p); depthF, depthNav, Autonav's farbDepth and its worker, groundCheck and
+// the 3D view's ground (terrRaw) all ask it, so they have the same depth at the same place.
+//   - Shut to the players until Jonas has measured it on a phone: «#dybde2» opens it in the test edition and on a developer's own
+//     machine only (planEdition, 17c-plan.js, as #autonav2). Shut, no window is filed, none is fetched and depthFine says null.
+//   - A window is fetched with the simulation's packs, within SJO.R km of a boat (mapSimPacks). One that does not come is «no layer
+//     here» (the depth is as without it), never a stop in the clock; it is asked for again after SJO.wait ms.
+//   - A cell: v, 0 no depth, 1-254 (v x 0.2 - 5) m under chart datum (under 0: dry at the lowest tide), 255 the chart's 46 m or more;
+//     and k, how sure: 0 land on the chart, 1 sure, 2 unsure (the chart says only a wide interval there), 3 dries, 4 not charted. When
+//     a window is unpacked, k's byte also gets, in cells up to 5, how far in the cell lies from the window's edge and from what is
+//     not charted (bits 3-5), and how far from a depth under 46 m (bits 6-7, up to 3), so the reader blends without looking round.
+const SJO = {on:false, bed:false, N:360, C:5, H:0.9, R:3, wait:60000, max:40, list:[], cell:new Map(), ver:0, use:0, lk:NaN, ll:null};
+// whether the try-out is on here: the word in the address, in the test edition or on a developer's own machine
+function sjoOpenHere(){ try { return typeof location !== 'undefined' && /[#&,]dybde2\b/.test(location.hash) && planEdition(location.hostname, planChannel()); } catch (e){ return false; } }
+const sjoKey = (kx, kz) => kx * 65536 + kz;
+// a window's pack filed under each square km it touches (mid: its middle in the game's metres, whole 5 m; zc: mean sea level over chart datum)
+function sjoFile(pk){
+  const H = SJO.H * 1000, x0 = pk.mid[0] - H, z0 = pk.mid[1] - H; pk.box = [x0 / 1000, z0 / 1000, x0 / 1000 + 2 * SJO.H, z0 / 1000 + 2 * SJO.H]; SJO.list.push(pk);
+  for (let i = Math.floor((x0 - SJO.C) / 1000); i <= Math.floor((x0 + 2 * H + SJO.C) / 1000); i++) for (let j = Math.floor((z0 - SJO.C) / 1000); j <= Math.floor((z0 + 2 * H + SJO.C) / 1000); j++){ const k = sjoKey(i, j), l = SJO.cell.get(k); if (l) l.push(pk); else SJO.cell.set(k, [pk]); }
+}
+// the windows that touch a box of km
+function sjoIn(x0, y0, x1, y1){
+  const out = []; if (!SJO.on) return out;
+  for (let j = Math.floor(y0); j <= Math.floor(y1); j++) for (let i = Math.floor(x0); i <= Math.floor(x1); i++){ const l = SJO.cell.get(sjoKey(i, j)); if (l) for (const pk of l){ const b = pk.box; if (b[2] > x0 && b[0] < x1 && b[3] > y0 && b[1] < y1 && !out.includes(pk)) out.push(pk); } }
+  return out;
+}
+// in, or given up for now (then asked for again behind the game's back when SJO.wait ms have gone)
+function sjoReady(pk){ if (pk.buf) return true; if (!pk.bad) return false; if (Date.now() - pk.bad > SJO.wait) sjoEnsure(pk); return true; }
+function sjoEnsure(pk){
+  if (pk.buf || (pk.bad && Date.now() - pk.bad <= SJO.wait)) return Promise.resolve(pk);
+  if (!pk.q) pk.q = mapLoad(pk).then(() => { const late = pk.bad; pk.q = null; pk.bad = 0; SJO.ver++; SJO.lk = NaN; if (late) sjoLate(pk); return pk; }, e => { pk.q = null; pk.bad = Date.now(); console.warn('sjokart', e); return pk; });
+  return pk.q;
+}
+// a window's cells as they are read: {i0, j0 (its first cell's number from the frame's origin), nx, nz, ci, cj (its middle), v, q, land}.
+// 260 kB each; the last SJO.max read are kept, and one let go is unpacked again from its pack (2-3 ms) when it is asked for
+function sjoWin(pk){
+  if (pk.win){ pk.use = ++SJO.use; return pk.win; } if (!pk.buf) return null;
+  const e = pk.idx.get('sjo:0:0'), raw = fflate.inflateSync(pk.buf.subarray(e[0], e[0] + e[1])), N = SJO.N, i0 = Math.round((pk.mid[0] - SJO.H * 1000) / SJO.C), j0 = Math.round((pk.mid[1] - SJO.H * 1000) / SJO.C);
+  pk.win = {i0, j0, nx:N, nz:N, ci:i0 + N / 2 - 0.5, cj:j0 + N / 2 - 0.5, land:-1.8 * pk.zc, v:raw.slice(0, N * N), q:sjoPrep(raw.subarray(0, N * N), raw.slice(N * N, 2 * N * N), N, N)}; pk.use = ++SJO.use;
+  const l = SJO.list.filter(q => q.win); if (l.length > SJO.max){ l.sort((a, b) => a.use - b.use); for (const q of l.slice(0, l.length - SJO.max)) q.win = null; SJO.lk = NaN; }
+  return pk.win;
+}
+// k's byte with the two distances put in (see above): the square rings round the cells that are not to be trusted (outside the window, not
+// charted) and round the depths under 46 m, by two passes over the cells
+function sjoPrep(v, q, nx, nz){
+  const n = nx * nz, E = new Uint8Array(n), D = new Uint8Array(n);
+  for (let p = 0; p < n; p++){ const k = q[p]; E[p] = k === 4 || (k && !v[p]) ? 0 : 5; D[p] = v[p] === 255 ? 4 : k === 4 || !v[p] ? 4 : 0; }
+  const near = (A, out, cap) => {
+    const at = (i, j) => i < 0 || j < 0 || i >= nx || j >= nz ? out : A[j * nx + i];
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++){ const p = j * nx + i; if (A[p]) A[p] = Math.min(A[p], cap, 1 + Math.min(at(i - 1, j), at(i - 1, j - 1), at(i, j - 1), at(i + 1, j - 1))); }
+    for (let j = nz - 1; j >= 0; j--) for (let i = nx - 1; i >= 0; i--){ const p = j * nx + i; if (A[p]) A[p] = Math.min(A[p], 1 + Math.min(at(i + 1, j), at(i + 1, j + 1), at(i, j + 1), at(i - 1, j + 1))); }
+  };
+  near(E, 0, 5); near(D, 4, 4);
+  for (let p = 0; p < n; p++) q[p] = q[p] | E[p] << 3 | Math.max(0, Math.min(3, D[p] - 1)) << 6;
+  return q;
+}
+// The one that reads the cells, in Autonav's worker too (17-farbar.js farbFieldWorker sends its text there: it uses nothing but its
+// arguments). W: windows as sjoWin has them; x, z: metres from the origin their cells are numbered from. The answer in o: the depth is
+// a + b x (the depth without the layer) + c x (that, but at least 46 m), sjoMix; k how sure the nearest cell is. False off the layer.
+//   - Two windows over the same water have their cells in the same places: a cell is read from the one whose middle is nearest, of those
+//     that have it charted (g; one that has not comes last, else the other's cover would be given a cell without a depth). Just as near:
+//     the western, then the northern, whatever order they come in, so the worker's cut of them says the same.
+//   - Between the four nearest cells that have water. Land on the chart where the game has water (the game's coast line decides what is
+//     land) is the chart's own coast line, mean high water, as in the cells' making (tools/autonav/sjoekart.py): 1.8 zc over chart datum
+//   - At a window's edge and by what is not charted, the layer goes over to the depth without it across 25 m.
+function sjoRead(W, x, z, o){
+  const gx = x / 5 - 0.5, gz = z / 5 - 0.5, ix = Math.floor(gx), iz = Math.floor(gz), fx = gx - ix, fz = gz - iz; let E = 0, A = 0, C = 0, s = 0, kw = -1, kn = 0, land = 0;
+  for (let t = 0; t < 4; t++){ const i = ix + (t & 1), j = iz + (t >> 1), w = (t & 1 ? fx : 1 - fx) * (t > 1 ? fz : 1 - fz); let m = null, at = 0, dm = Infinity, e = 0; if (!w) continue;
+    for (let q = 0; q < W.length; q++){ const G = W[q], u = i - G.i0, v = j - G.j0; if (u < 0 || v < 0 || u >= G.nx || v >= G.nz) continue; const n = v * G.nx + u, g = G.q[n] >> 3 & 7, dx = i - G.ci, dz = j - G.cj, d = dx * dx + dz * dz + (g ? 0 : 1e9); if (g > e) e = g; if (d < dm || (d === dm && (G.ci - m.ci || G.cj - m.cj) < 0)){ dm = d; m = G; at = n; } }
+    if (!m) continue; const q = m.q[at], k = q & 7, v = m.v[at]; E += w * e / 5; if (w > kw){ kw = w; kn = k; land = m.land; }
+    if (!k || k === 4 || !v) continue; s += w; if (v < 255) A += w * (v * 0.2 - 5); else { const r = (q >> 6) / 3; A += w * 46 * (1 - r); C += w * r; } }
+  if (!(E > 0)) return false; if (E > 0.999999) E = 1;
+  if (!kn || !(s > 1e-9)){ A = land; C = 0; } else { A /= s; C /= s; }
+  o.a = E * A; o.b = 1 - E; o.c = E * C; o.k = kn; return true;
+}
+// the depth from what sjoRead says and the depth d there without the layer (in the worker too)
+function sjoMix(o, d){ return o.a + (o.b > 0 ? o.b * d : 0) + (o.c > 0 ? o.c * Math.max(46, d) : 0); }
+// the windows that are in over the square km round x, z (m), unpacked; null where there are none (asked for every depth read by a
+// harbour: the last square km is kept until a window comes or goes)
+function sjoAt(x, z){
+  const k = sjoKey(Math.floor(x / 1000), Math.floor(z / 1000)); if (k === SJO.lk) return SJO.ll;
+  const l = SJO.cell.get(k); let W = null; if (l) for (const pk of l){ const w = sjoWin(pk); if (w) (W || (W = [])).push(w); }
+  SJO.lk = k; SJO.ll = W; return W;
+}
+// The chart's own depth at p (km): {a, b, c, k} for sjoMix, or null: off the windows, the window not in, or the try-out off. The same object
+// every time: read it before the next is asked for. depthFineM: the same at x, z in metres
+const FINED = {a:0, b:1, c:0, k:0};
+function depthFineM(x, z){ if (!SJO.on) return null; const W = sjoAt(x, z); return W && sjoRead(W, x, z, FINED) ? FINED : null; }
+function depthFine(p){ return SJO.on ? depthFineM(p.x * 1000, p.y * 1000) : null; }
+// Whether the depth is let be at p because the harbour counts as dredged («Mudre havnene», Jonas 18.11.2026; inHarbour, 01-world.js): not
+// where the chart's own depths hold (Jonas 22.12.2026: the dredging goes harbour by harbour as they come). Only for the questions about the depth;
+// the quays, the land and the rocks of a harbour are asked with inHarbour as before
+function harbDeep(p){ if (!inHarbour(p)) return false; const f = depthFine(p); return !(f && f.b < 0.5); }
+// shallower at p than lim (m under chart datum), by that rule: what a way for her own boat is asked with, inside a harbour and outside
+const depthShort = (p, lim) => !harbDeep(p) && depthNav(p) < lim;
+// the windows over a box of metres as they are now, by name: what was worked out from them holds as long as this is the same
+function sjoVer(x0, z0, x1, z1){ if (!SJO.on) return ''; let s = '|sjo'; for (const pk of sjoIn(x0 / 1000, z0 / 1000, x1 / 1000, z1 / 1000)) if (pk.buf) s += ',' + pk.hash; return s; }
+// the part of the windows over a box of metres (a cell or two round it), numbered from the box's corner, for Autonav's worker
+function sjoCut(x0, z0, x1, z1){
+  const out = [], c = SJO.C, a0 = Math.floor(x0 / c) - 2, a1 = Math.ceil(x1 / c) + 2, b0 = Math.floor(z0 / c) - 2, b1 = Math.ceil(z1 / c) + 2, ox = x0 / c, oz = z0 / c;
+  for (const pk of sjoIn(x0 / 1000 - 0.02, z0 / 1000 - 0.02, x1 / 1000 + 0.02, z1 / 1000 + 0.02)){ const w = sjoWin(pk); if (!w) continue;
+    const i0 = Math.max(a0, w.i0), i1 = Math.min(a1, w.i0 + w.nx), j0 = Math.max(b0, w.j0), j1 = Math.min(b1, w.j0 + w.nz), nx = i1 - i0, nz = j1 - j0; if (nx <= 0 || nz <= 0) continue;
+    const v = new Uint8Array(nx * nz), q = new Uint8Array(nx * nz); for (let j = 0; j < nz; j++){ const at = (j0 - w.j0 + j) * w.nx + i0 - w.i0; v.set(w.v.subarray(at, at + nx), j * nx); q.set(w.q.subarray(at, at + nx), j * nx); }
+    out.push({i0:i0 - ox, j0:j0 - oz, nx, nz, ci:w.ci - ox, cj:w.cj - oz, land:w.land, v, q}); }
+  return out;
+}
+// A window's cells for a picture of them (the 3D view's shore texture, 17-draw.js lmSjo): d, the depth (m under chart datum), and e (0-5), how
+// covering it is laid, 5 where the layer holds alone. L: the windows of the picture in the order they are drawn, w one of them. Where
+// another of them lies over the same water the cell is what sjoRead says there, so the picture has the same window as the depth
+// whichever is drawn last (Kartverket's cells for one place are not always the same in two windows, up to 1.4 m on a flat);
+// what one drawn before has laid half through, by an edge, is not laid again
+function sjoCells(w, L){
+  const n = w.nx * w.nz, d = new Float32Array(n), e = new Uint8Array(n), o = {a:0, b:1, c:0, k:0}, own = L.indexOf(w);
+  for (let p = 0; p < n; p++){ const v = w.v[p]; d[p] = v && w.q[p] & 7 ? v * 0.2 - 5 : w.land; e[p] = w.q[p] >> 3 & 7; }
+  for (let g = L.length - 1; g >= 0; g--){ const G = L[g], i0 = Math.max(0, G.i0 - w.i0), i1 = Math.min(w.nx, G.i0 + G.nx - w.i0), j0 = Math.max(0, G.j0 - w.j0), j1 = Math.min(w.nz, G.j0 + G.nz - w.j0); if (g === own) continue;
+    for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++){ const p = j * w.nx + i, r = (w.j0 + j - G.j0) * G.nx + w.i0 + i - G.i0; if (w.v[p] === G.v[r] && !((w.q[p] ^ G.q[r]) & 7) && (w.q[p] >> 3 & 7) === 5 && (G.q[r] >> 3 & 7) === 5) continue;   // (nearly all: the same cell, whole in both)
+      if (!sjoRead(L, (w.i0 + i + 0.5) * 5, (w.j0 + j + 0.5) * 5, o)){ e[p] = 0; continue; }
+      const E = Math.round((1 - o.b) * 5); d[p] = (o.a + o.c * 46) / (1 - o.b); e[p] = g < own && E < 5 ? 0 : E; } }
+  return {d, e};
+}
 // for the tests (maptest.py): forget a pack, also in IndexedDB, as if it had never come; the decoded blocks go too
 function mapDrop(pk){
-  pk.buf = null; pk.idx = null; pk.vec = null; pk.load = null; pk.coast = null; pk.coastQ = null; COAST.last = null; MAPD.blk.clear(); MAPD.bytes = 0; MVI = {k:'', v:false}; MFI = {k:'', v:false}; MAPD.gen++;
+  pk.buf = null; pk.idx = null; pk.vec = null; pk.load = null; pk.coast = null; pk.coastQ = null; pk.win = null; SJO.lk = NaN; COAST.last = null; MAPD.blk.clear(); MAPD.bytes = 0; MVI = {k:'', v:false}; MFI = {k:'', v:false}; MAPD.gen++;
   for (const n in MAPD.L){ const L = MAPD.L[n]; L.bx = L.by = L.ox = L.oy = NaN; L.b = null; }
   return idbDo('readwrite', s => s.delete(pk.hash));
 }

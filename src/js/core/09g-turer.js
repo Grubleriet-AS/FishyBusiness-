@@ -209,9 +209,10 @@ function turCan(a, b, hGame, back, fc = true){
 const TUR_THS = ['torsk', 'hyse', 'sei'];
 function turRoom(sp, H){
   if (sp === 'krabbe') return 0;
-  if (sp === 'blakveite') return Math.max(0, bkMax(BOAT.len, yearH(H)) - bkUsed(H));   // the maximum quota (03d-quota.js)
+  if (sp === 'blakveite') return Math.max(0, bkMine(H) - bkUsed(H));   // the maximum quota (03d-quota.js)
   const acc = access(); if (!TUR_THS.includes(sp)) return Infinity; if (acc === 'none') return 0;
   if (sp === 'torsk') return codRoom(H);
+  if (acc === 'open' && sp === 'sei') return Math.max(0, openSeiMax(H) - (quotaState().sei || 0));   // (30 t from 2027, steg 298)
   if (acc === 'lukket'){ const LQ = licQ(S.lic, H); return Math.max(0, ((LQ[sp] || [0])[0] || 0) - (quotaState()[sp] || 0)); }
   return Infinity;
 }
@@ -352,11 +353,13 @@ function turLete(o, cls, me = turMe(), near = null, onlySp = null){
   return null;
 }
 // each minute fishing inside the area counts for the place she is at (a new place when 0.8 km from the ones done); an hour makes a
-// place; three places and the questions are hers to answer
+// place; three places and the questions are hers to answer. Jigging she drifts, so the place is where she began (b.driftHome, lieDrift in
+// 16b-dyn.js) as long as that counts: the hour neither starts over nor stands still for the wind (tilbakemelding #1724)
 function turLeteMinute(m, b){
-  if (m.stage !== 'fish' || b.status !== 'fishing' || dist(b.pos, m.p) > m.r * NM) return;
-  if (m.seen.some(s => dist(s, b.pos) < TUR_LETE.apart)) return;
-  if (!m.spot || dist(m.spot, b.pos) > TUR_LETE.apart){ m.spot = {x:b.pos.x, y:b.pos.y}; m.min = 0; }
+  if (m.stage !== 'fish' || b.status !== 'fishing') return;
+  const ok = p => dist(p, m.p) <= m.r * NM && !m.seen.some(s => dist(s, p) < TUR_LETE.apart), home = b.driftHome;
+  const at = home && home.st === 'fishing' && ok(home) ? home : b.pos; if (!ok(at)) return;
+  if (!m.spot || dist(m.spot, at) > TUR_LETE.apart){ m.spot = {x:at.x, y:at.y}; m.min = 0; }
   m.min++; if (m.min < TUR_LETE.need) return;
   m.seen.push(m.spot); m.spot = null; m.min = 0;
   if (m.seen.length >= TUR_LETE.spots){ m.stage = 'answer'; m.ans = {};
@@ -590,7 +593,8 @@ function turMinute(){
       if (ashore){ msg(m.owner, '«' + m.boat + '» drev på land før hjelpen kom fram. Kystredningen tar henne av.', 'The «' + m.boat + '» drifted ashore before help came. The rescue service takes her off.');
         turEnd(m, false, turL('«' + m.boat + '» drev på land. Ingen bergelønn.', 'The «' + m.boat + '» drifted ashore. No salvage reward.'), 'ashore'); continue; } }
     if (m.vid !== S.cur) continue;
-    if (m.stage === 'reach' && ['idle', 'fishing'].includes(b.status) && (b.v || 0) < 1.5 && dist(b.pos, m.p) < 0.15){
+    // (not while nets, a line or pots are set or hauled: the haul took no end and no gear could be hauled after it, tilbakemelding #1707; the tow is made fast after)
+    if (m.stage === 'reach' && !b.gop && ['idle', 'fishing'].includes(b.status) && (b.v || 0) < 1.5 && dist(b.pos, m.p) < 0.15){
       m.stage = 'tow'; m.danger = turDanger(m.p); b.status = 'idle'; b.v = 0; S.plan = null;
       log('Slepet er festet til «' + m.boat + '». Vi tar henne inn til ' + portById(m.to).name + '.', 'The tow line is fast to the «' + m.boat + '». We take her in to ' + portById(m.to).name + '.');
       if (typeof toast === 'function') toast(turL('Slepet er festet. Går mot ' + portById(m.to).name + '.', 'The tow is fast. Heading for ' + portById(m.to).name + '.'));
@@ -611,9 +615,12 @@ function turStuck(T, b){
   for (const m of T.act) if (m.due && (stuck || (gale && m.wx))) m.due += 1;
 }
 // the survey's minute: fishing at the station counts its time (and what came up from then); the echo line counts its points, passed in
-// order at no more than 8 knots (she slows to 7 as she comes to the line)
+// order at no more than 8 knots (she slows to 7 as she comes to the line). Jigging she drifts: fishing begun at the station counts all
+// its time there, as at a search mission's place (b.driftHome, turLeteMinute; tilbakemelding #1868), but not while
+// you sleep alone aboard: nobody fishes then (sleepAlone), and only what she lies within the station's kilometre counts, as before
 function turProveMinute(m, b){
-  if (m.kind === 'stasjon' && m.stage === 'fish' && b.status === 'fishing' && dist(b.pos, m.p) < TUR.stasjonR){
+  const home = b.driftHome, from = home && home.st === 'fishing' && !sleepAlone() && dist(home, m.p) < TUR.stasjonR ? home : b.pos;
+  if (m.kind === 'stasjon' && m.stage === 'fish' && b.status === 'fishing' && dist(from, m.p) < TUR.stasjonR){
     const now = turHoldSp(); if (!m.h0) m.h0 = now; m.min = (m.min || 0) + 1;
     if (m.min < m.need) return;
     m.got = {}; for (const sp in now){ const d = now[sp] - (m.h0[sp] || 0); if (d > 0.5) m.got[sp] = Math.round(d); }

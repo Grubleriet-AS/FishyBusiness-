@@ -14,7 +14,7 @@ def check(c, msg, d=None):
 
 SETUP = """(([vt, n, posts, gop]) => { const b = S.boat, g = GROUNDS[0].p; S.tut = 0; S.cash = 1e6; S.t = Math.round((Date.UTC(2027, 2, 12, 11) - EPOCH) / 6e4); S.settings.autoOn = false;
   b.type = vt; applyVessel(); S.crew = []; for (let i = 0; i < n; i++){ const c = Object.assign(genCrew(), {bi:false, off:false, fatigue:0, traits:[]}); c.job = null; c.post = posts[i] || undefined; if (!c.post) delete c.post; S.crew.push(c); }
-  S.equip.jukse = 2; S.target = 'torsk'; S.hold = []; b.ice = 300; b.status = 'fishing'; b.port = null; b.pos = {x:g.x, y:g.y}; b.heading = 0.4; b.v = 0; b.fishUntil = S.t + 600; b.gop = gop || null; b.deckStop = false; S.plan = null;
+  S.equip.jukse = 2; S.target = 'torsk'; S.hold = []; b.ice = 300; b.status = 'fishing'; b.port = null; b.pos = {x:g.x, y:g.y}; b.heading = 0.4; b.v = 0; b.fishUntil = S.t + 600; b.gop = gop ? {a:{...g}, b:{x:g.x + 1, y:g.y}, ...gop} : null; b.deckStop = false; S.plan = null;
   S.settings.gut = true; S.settings.ice = true; addCatch('torsk', 120, null, true); for (const c of S.crew) crewLife(c);
   CREW3D.reset(); CREW3D._st.ctxT = 0; CREW3D.tick(0.05); return S.crew.map(c => c.id); })"""
 STEP = """(([vt, n, dt]) => { const M = deckMap(vt), off = [], near = [];

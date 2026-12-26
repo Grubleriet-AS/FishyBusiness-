@@ -144,7 +144,7 @@ async def run(a):
                             import base64
                             with open(os.path.join(a.bilde, '%s_%s.png' % (s['id'], R['type'])), 'wb') as fb: fb.write(base64.b64decode(url.split(',', 1)[1]))
                 except Exception as e:
-                    R['feil'] = str(e)[:300]
+                    R['feil'] = str(e)[:300] or type(e).__name__   # (a timeout has no text of its own)
                     try: await slow(False)
                     except Exception: pass
                     try: await fresh()   # (a page that hangs or dies: a new one for the next boat)

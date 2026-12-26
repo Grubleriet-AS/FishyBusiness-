@@ -28,16 +28,16 @@ const HB = [
   // what the first trip used to teach on the way home and at the plant (Onboarding 2, O4): each drips when it matters. The ice first: the
   // task the first trip leaves open (the first fill is on the plant, S.iceFree)
   {id:'is', ch:2, t:['Is før turen', 'Ice before the trip'], when:() => hbPort() && hbLand() >= 1 && S.boat.ice < 50 && hbSvc('mottak'), show:() => dockApp('marked', 'is', 'is', '#drawerBody [data-pa=shop][data-k=ice][data-fill]'),
-    no:'Is holder fisken fersk og gir bedre pris. Fyll iskassa før du går ut: Mottak, så Is. Den første fyllingen tar mottaket.', en:'Ice keeps the fish fresh and gets a better price. Fill the ice box before you go out: Plant, then Ice. The plant covers the first fill.'},
+    get no(){ return 'Is holder fisken fersk og gir bedre pris. Fyll iskassa før du går ut: Mottak, så Is.' + (S.iceFree ? ' Den første fyllingen tar mottaket.' : ''); }, get en(){ return 'Ice keeps the fish fresh and gets a better price. Fill the ice box before you go out: Plant, then Ice.' + (S.iceFree ? ' The plant covers the first fill.' : ''); }},
   {id:'bok', ch:2, t:['Dekksdagboka', 'The deck log'], when:() => hbLand() >= 1 && !hbSea(), show:() => ({el:vis('#logbook')}),
     no:'Dekksdagboka: det som skjer om bord, føres her av seg selv: seilingen og driften dag for dag under Dagbok, og sluttseddelen for hver levering under Salg.', en:'The deck log: what happens aboard is written here by itself: the sailing and the work day by day under Log, and the landing note for each delivery under Sales.'},
   {id:'status', ch:2, t:['Statusboksen', 'The status box'], when:() => hbLand() >= 1 && hbSea(), show:() => ({el:vis('#hud')}),
     no:'Statusboksen: klokka og dagen, hva båten gjør, pengene, drivstoffet, lasten og energien din. Et trykk på stripa viser hele boksen, og «?» i den forklarer alt som står der.', en:'The status box: the clock and the day, what the boat is doing, your money, the fuel, the hold and your energy. A tap on the strip shows the whole box, and «?» in it explains all that stands there.'},
   {id:'beh', ch:2, t:['Om bord', 'Aboard'], when:() => hbPort() && hbLand() >= 1, show:() => hbDock('beh'),
     no:'Om bord: lasterommet, isen, drivstoffet, redskapet og mannskapet. Her ser du hva du har med deg før du går ut.', en:'Aboard: the hold, the ice, the diesel, the gear and the crew. Here you see what you have with you before you go out.'},
-  {id:'rute', ch:2, t:['Egen rute', 'Your own route'], when:() => inPlot() && hbPort() && !S.plan && hbLand() >= 1,
-    no:'Tur 2 er din egen. Trykk i kartet der du vil fiske, så legger rutepunktene seg etter hverandre, og kurslista under viser kurs, distanse og tid for hver etappe. Autonav finner leia for deg om du vil.',
-    en:'Trip 2 is your own. Tap the chart where you want to fish and the waypoints line up, and the course list below shows course, distance and time for each leg. Autonav finds the fairway for you if you like.'},
+  {id:'rute', ch:2, t:['Egen rute', 'Your own route'], when:() => inPlot() && hbPort() && !S.plan && hbLand() >= 1 && !(S.tutDone && hbLand() === 1),
+    no:'Velg et punkt i sjøen. Trykk på rutepunktet og legg inn fisketid hvis båten skal fiske der. Uten fisketid seiler den bare. Autonav finner leia for deg.',
+    en:'Choose a point at sea. Tap the waypoint and set a fishing time to fish there. With no fishing time, the boat just sails. Autonav finds the way for you.'},
   {id:'guide', ch:2, t:['Fiskeguiden', 'The fish guide'], when:() => hbLand() >= 1 && (hbSea() || hbPort()), show:() => phoneApp('guide'),
     no:'Fiskeguiden viser hvor hver art står, på hvilket dyp og når på året. Se i den før du velger felt.', en:'The fish guide shows where each species stands, at what depth and when in the year. Look there before you choose a ground.'},
   // the luck, out of the first trip (Onboarding 2, O3, V1 A): the first time the boat fishes after the first landing
@@ -170,7 +170,6 @@ HB.push({id:'vhftale', ch:6, t:['VHF-tale', 'VHF talk'], when:() => hbLand() >= 
 const hbById = id => HB.find(t => t.id === id);
 // the drip to show now: the one under way, else the first whose moment has come
 function hbPick(){
-  if (typeof NOTUT !== 'undefined' && NOTUT && !/hb/.test(location.hash)) return null;   // the tests' games (#notut) get no tips over their buttons; #hb turns them on (hbtest)
   const H = hbState();
   if (H.cur){ const t = hbById(H.cur); if (t && (!H.seen[t.id] || H.force)) return t; H.cur = null; H.force = 0; }
   if (Date.now() - (H.at || 0) < HB_GAP) return null;
@@ -202,10 +201,52 @@ function appShown(id){
 function appUnlock(id){ if (id && S.apps && !S.apps[id]) S.apps[id] = 'ny'; }
 const appNew = id => !!(S.apps && S.apps[id] === 'ny');
 function appSeen(id){ if (S.apps && S.apps[id] === 'ny') S.apps[id] = 1; }
+// After the guided hour, offer the same +1 as the route editor, once, at the selected
+// end of the route. This is a choice while editing, never an automatic change or departure.
+function hbFishingPoint(){
+  if (!inPlot() || !hbPort() || S.plan || S.ops?.on || S.draftDep || !S.draft.length) return null;
+  if (LEIA_BUSY || LEIA_ARM || RDRAG || SETM || $('wpChip') || PHONE.isOpen() || !$('modal').hidden) return null;
+  const w = S.draft[S.draft.length - 1];
+  if (w.auto || S.draft.some(p => p.port || p.act || p.anchor || p.fish) || S.turer?.act?.length) return null;
+  if (!(S.boat.gear || S.equip?.jukse > 0) || !vesselJigs() || !rigJig() || holdLoad() >= capHold() - 0.01) return null;
+  if (!RU.ok || !Number.isFinite(w.x) || !Number.isFinite(w.y) || !mapReadyAt(w, 0)) return null;   // (past the detailed tiles the national chart answers, and nothing is waited for)
+  if (isLandUI(w) || ruWpMsg({...w, fish:1})) return null;
+  return w;
+}
+function hbRouteChoice(w){
+  const {x,y} = w, i = S.draft.length - 1;
+  function choose(fish){
+    // A waypoint can move or be replaced while the tip is up. Recheck the rule and the job too.
+    const H = hbState();
+    if (H.seen.rute || H.skip[2] || H.force || hbLand() !== 1 || tutOn()) return;
+    if (S.draft[i] !== w || w.x !== x || w.y !== y || hbFishingPoint() !== w) return;
+    if (fish) doAct({dataset:{act:'fp', i}});
+    hbDone('rute');
+  }
+  const T0 = {nodim:true, okText:['Fisk her i 1 t', 'Fish here for 1 h'], alt:['Bare seil', 'Just sail'],
+    okAct:() => choose(true), altAct:() => choose(false)};
+  // Point at the actual waypoint, unless the player has panned it off the chart.
+  const p = mapToClient(w), el = document.elementFromPoint(p.x, p.y);
+  if (el && (el === svg || svg.contains(el))) T0.map = {p:w, r:0};
+  tutCur = {st:{id:'hb:rute', ok:true}, T0};
+  for (const b of [$('tipOk'), $('tipAlt')]) if (!b.style.minHeight) b.style.minHeight = '48px';
+  tipPlace(hbL('Vil du fiske på siste punkt? Én time i spillet tar ti minutter.', 'Fish at the last waypoint? One game hour takes ten minutes.'), T0, {ok:true});
+  return true;
+}
 function hbUpdate(){
+  if (typeof NOTUT !== 'undefined' && NOTUT && !/hb/.test(location.hash)) return false;   // #hb turns tips on for hbtest
   if (typeof NAUST3D !== 'undefined' && NAUST3D.isOpen()) return false;
   if (typeof PUB3D !== 'undefined' && PUB3D.isOpen && PUB3D.isOpen()) return false;
+  // Leave the newly funded goal readable: no new tip over the front page. A tip requested in the handbook still takes priority, and one
+  // already up goes on, its ring moving from the phone button to the app.
+  if (S.tutDone && hbLand() === 1 && !S.hb?.force){
+    if (PHONE.isOpen() && PHONE.app === 'home' && !S.hb?.cur) return false;
+    if (!S.hb?.skip[2] && !S.hb?.seen.rute){
+      const w = hbFishingPoint(); if (w) return hbRouteChoice(w);
+    }
+  }
   const t = hbPick(); if (!t) return false;
+  if ($('tipOk').style.minHeight === '48px') $('tipAlt').style.minHeight = $('tipOk').style.minHeight = '';
   appUnlock(HB_APP[t.id]);   // its app comes out with it (O5)
   let T0 = {}; if (t.show){ try { T0 = t.show() || {}; } catch (e){ T0 = {}; } }
   if (PHONE.isOpen() && T0.el && !T0.el.closest('#phone')) T0 = {el:vis('#phone .ph-nav [data-pa=close]'), no:'Lukk telefonen først.', en:'Close the phone first.'};

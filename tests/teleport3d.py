@@ -3,7 +3,11 @@ and Senja, and from H1b R2 of the ocean step to Bjørnøya, North Iceland, the C
 heights there, only the sea), and from R3 Longyearbyen and Jan Mayen, which have the coast's tiles with detail, and at each the far terrain's window follows it, the far heights' pack (200 m) comes, the mountains stand where they
 should, there is no GL error and no page error, and a picture is taken (tests/out/tp_<place>.png). The frame rate is printed, but
 SwiftShader's says nothing about a tablet. Then the quality: 'low' shortens the near terrain and draws fewer pixels (auto's own rules:
-autoqtest.py, 16.12.2026). Prints OK or FEIL per check."""
+autoqtest.py, 16.12.2026).
+First, on a page of its own (25.12.2026): the open boat off Lista, Frøya and Hammerfest while the place's map has not come (its pack is held
+back, as on a slow net). The frame goes on with no page error; before, the wildlife (19-wildlife-npc.js wildSpawn) and the console's
+plotter and sounder (13-instruments.js paintPlotter) read a depth that was not in, and each time a frame was lost, on the open boat
+twice a second. When the pack comes, the animals do too. KYST_TP=kartborte runs that alone. Prints OK or FEIL per check."""
 from _env import GAME, boot
 import asyncio, json, os
 from playwright.async_api import async_playwright
@@ -30,9 +34,42 @@ SEA = """async ([la, lo]) => { const c = P(la, lo); if (mapSimAt(c)) await mapNe
   if (sea(q)) return q; } return null; }"""
 
 
+# the page's clock can be put forward (__off, ms): an animal comes up only every 16-44 s, and the sea is calm enough for them
+CLOCK = "() => { const r = performance.now.bind(performance); window.__off = 0; performance.now = () => r() + window.__off; hsAt = () => 0.3; }"
+
+
+async def kartborte(b):
+    pg = await b.new_page(viewport={'width': 430, 'height': 700}); errs = []
+    # (the readers of the map in each error's stack, the innermost first: what asked for a depth that was not in)
+    pg.on('pageerror', lambda e: errs.append(str(e)[:70] + ' @ ' + ' < '.join(q.strip().split(' ')[1] for q in (e.stack or '').split('\n')[1:9] if q.count(' ') > 1)))
+    await boot(pg, GAME + ',trees0,vind0,shore0,rocks0,marina0,near0'); await pg.evaluate("() => modelsReady()")
+    await pg.evaluate("() => { S.boat.type = 'skiff'; curVessel().type = 'skiff'; G3.vesselChanged(); if (!G3.isActive()) G3.show(true); }")
+    await pg.wait_for_function("G3._debug.fps > 0", timeout=120000)
+    held = []
+
+    async def hold(route): held.append(route)
+    await pg.route('**/map/sim-*', hold); await pg.evaluate(CLOCK)
+
+    async def on(n):   # n times a minute on, a few frames each; the animals seen
+        seen = []
+        for _ in range(n):
+            await pg.evaluate("() => { __off += 50000; }"); await pg.wait_for_timeout(1500); seen += await pg.evaluate("G3._debug.wild")
+        return seen
+    for name, la, lo in (('Lista', 58.02, 6.62), ('Frøya', 63.75, 8.25), ('Hammerfest', 70.72, 23.55)):
+        errs.clear(); away = await pg.evaluate("([la, lo]) => { const q = P(la, lo), b = S.boat; b.status = 'idle'; b.port = null; b.pos = {x:q.x, y:q.y}; S.plan = null; b.v = 0; return mapSimAt(q) && !mapReadyAt(q, 0); }", [la, lo])
+        seen = await on(4); still = await pg.evaluate("() => !mapReadyAt(S.boat.pos, 0)")
+        check(away and still and not errs and not seen, name + ': kartet er ikke kommet, og 3D-bildet går videre uten sidefeil (og uten dyr)', (len(errs), list(dict.fromkeys(errs))[:4]) if errs else (away, still, seen))
+        while held: await held.pop().continue_()
+        await pg.wait_for_function("() => mapReadyAt(S.boat.pos, 0.6)", timeout=60000); errs.clear(); seen = await on(6)
+        check(seen and not errs, name + ': når kartet er inne, kommer dyrene, uten sidefeil', errs[:2] or seen)
+    await pg.close()
+
+
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-gpu-compositing'])
+        if not os.environ.get('KYST_TP') or 'kartborte' in os.environ['KYST_TP']: await kartborte(b)
+        if not PLACES: await b.close(); return
         pg = await b.new_page(viewport={'width': 1100, 'height': 700})
         errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
         await boot(pg)

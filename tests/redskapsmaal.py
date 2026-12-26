@@ -31,7 +31,7 @@ JS = r"""async ([names, months]) => {
     'teine:krabbe':{mk:() => ({kind:'teine', pot:'big', n:12, bait:'makrell'}), h:24, d:[5, 400]},
     'teine:kreps':{mk:() => ({kind:'teine', pot:'big', n:12, bait:'makrell', kr:1}), h:24, d:[20, 400]},
     'teine:hummer':{mk:() => ({kind:'teine', pot:'big', n:12, bait:'makrell', hu:1}), h:24, d:[5, 60]},
-    'teine:lep':{mk:() => ({kind:'teine', pot:'lep', n:100}), h:24, d:[2, 40]}};
+    'teine:lep':{mk:() => ({kind:'teine', pot:'lep', n:100, bait:'krabbe'}), h:24, d:[2, 10]}};
   const JIGS = {juksa:null, 'juksa:hoyt':'hoyt', 'juksa:makrell':'makrell', 'juksa:kveite':'kveite'};
   try {
     luck = () => 1; takeStock = () => {};

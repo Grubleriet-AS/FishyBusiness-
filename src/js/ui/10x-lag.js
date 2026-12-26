@@ -361,14 +361,14 @@ const LAG2 = (() => {
   // ---------- FL4b A (steg 202): from a cod quota that is full to the lag's agreements on other species ----------
   // The card «Torskekvoten er full» in the Kvote app (ui/phone/04-kvote.js) has a button that opens «Avtaler» with the cod set
   // aside: the lag's agreements on other species first, and the plants that offer other species. No quota is made and nothing new
-  // is counted: the rule is the game's own, asked as the card asks it (codLimitNow and quotaState, core/03-simulation.js; the same
+  // is counted: the rule is the game's own, asked as the card asks it (codQuotaNow, core/03d-quota.js, and quotaState; the same
   // «25 kg left» as the card's «landed»). It is the cod north of 62° N only: south of it the cod counts on other caps (the North Sea
   // and the Skagerrak, core/03d-quota.js), so a plant there keeps its cod, and the other species' quotas are not marked (kontrollen
   // 07.12.2026). The view lasts ten minutes, or until a tab is chosen, so it never hides the cod after the reason is gone.
-  const codFull = () => { try { const lim = codLimitNow(S.t / 60), q = quotaState(); return isFinite(lim) && lim > 0 && lim - (q.torsk || 0) <= 25; } catch (e){ return false; } };
+  const codFull = () => { try { const lim = codQuotaNow(S.t / 60), q = quotaState(); return isFinite(lim) && lim > 0 && lim - (q.torsk || 0) <= 25; } catch (e){ return false; } };
   // (the other species she has a quota of, from the same meters as the quota card: haddock and saithe north of 62° N, the snow crab anywhere)
   // (the meters are read once for a drawing of the page, not once an offer)
-  const fullSet = () => { if (!KV.full || Date.now() - KV.fullAt > 2000){ KV.full = {}; KV.fullAt = Date.now(); for (const sp of ['hyse', 'sei', 'snokrabbe', 'blakveite']) try { KV.full[sp] = lagKvFull(sp, S.t / 60); } catch (e){ KV.full[sp] = false; } } return KV.full; };
+  const fullSet = () => { if (!KV.full || Date.now() - KV.fullAt > 2000){ KV.full = {}; KV.fullAt = Date.now(); for (const sp of ['hyse', 'sei', 'snokrabbe', 'blakveite', 'snabeluer']) try { KV.full[sp] = lagKvFull(sp, S.t / 60); } catch (e){ KV.full[sp] = false; } } return KV.full; };
   const spFull = (sp, p) => !!fullSet()[sp] && (sp === 'snokrabbe' || n62(p));
   const n62 = p => { try { return LL(p.p).lat >= 62; } catch (e){ return true; } };
   const otherOn = () => { if (G.other && Date.now() - (G.otherAt || 0) > 600000) G.other = false; return !!G.other; };
@@ -921,7 +921,7 @@ const LAG2 = (() => {
     empty:['Det er under 500 kg igjen å tilby.', 'There is under 500 kg left to offer.'], taken:['Et annet medlem tok kvoten først.', 'Another member took the quota first.'], gone:['Tilbudet er trukket tilbake.', 'The offer has been taken back.'], bad:['Det gikk ikke. Prøv igjen.', 'That did not work. Try again.']};
   const coSay = r => toast(CO_WHY[r] ? L(...CO_WHY[r]) : why(r));
   function coOffer(){
-    if (coNow() || coHold()) return; const y = coY(), l = S.lic, H = S.t / 60, full = licQ({...l, coop:null, lent:null}, H).torsk, q = coopLend(l, H, quotaState().torsk);
+    if (coNow() || coHold()) return; const y = coY(), l = S.lic, H = S.t / 60, full = coopFull(l, H), q = coopLend(l, H, quotaState().torsk);
     rpc('lag2_coop_offer', {p_hj:l.id, p_y:y, p_q:Math.round(full)}, r => {
       if (r !== 'ok'){ if (r === 'grp' && typeof cloudSaveSoon === 'function') cloudSaveSoon(true); coSay(r); return; }
       l.lent = {y, srv:null, q:Math.round(q), used:0, name:''}; S.lgCoOn = 1; if (S.plan) S.plan = null; ev('lag2_coop_offer', {kg:Math.round(q)});
@@ -929,7 +929,7 @@ const LAG2 = (() => {
       toast(L('Kvoten er tilbudt laget.', 'The quota is offered to the club.')); });
   }
   function coTake(id){
-    const o = CO.d && (CO.d.offers || []).find(q => +q.id === +id); if (!o || coNow()) return; const y = coY(), l = S.lic, H = S.t / 60, left = Math.max(0, Math.round(licQ({...l, coop:null, lent:null}, H).torsk - (quotaState().torsk || 0)));
+    const o = CO.d && (CO.d.offers || []).find(q => +q.id === +id); if (!o || coNow()) return; const y = coY(), l = S.lic, H = S.t / 60, left = Math.max(0, Math.round(licQ({...l, coop:null, lent:null}, H).torsk + codCarry(l, H) - (quotaState().torsk || 0)));
     rpc('lag2_coop_take', {p_id:+id, p_hj:l.id, p_own_left:left}, r => {
       if (r !== 'ok'){ if (r === 'grp' && typeof cloudSaveSoon === 'function') cloudSaveSoon(true); CO.at = 0; coFetch(true); coSay(r); return; }
       // the owner counts as signed on (Jonas 07.12.2026): aboard as the NPC owner is, when there is room, without a share of the lot

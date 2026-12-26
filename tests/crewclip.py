@@ -7,6 +7,15 @@ from _env import GAME, boot
 import asyncio, json
 from playwright.async_api import async_playwright
 
+# the ocean boats as they are manned, the whole watch on deck and not three hands (25.12.2026, Jonas: «mannskapet kan løse arbeidsoppgavene
+# ombord»): hauling, some stand on deck at it and no limb goes through her; seen red on the build from before (the trawler's third hauler had
+# his hand through the bulwark, and on the 38 m seiner, whose net block hangs 7 m over the deck, everyone was inside)
+WATCH = """((B) => { const R = {}, b = S.boat, t0 = b.type, g = GROUNDS[2].p; for (const [vt, kind] of Object.entries(B)){ b.type = vt; applyVessel(); S.crew = []; S.lag = null; lagOf(); S.hold = []; S.jobs = []; S.meal = null; b.port = null; b.land = null; b.pos = {...g}; b.v = 0; b.deckStop = false; b.deckT = null; b.status = 'fishing'; b.fishUntil = S.t + 600; b.rig = kind;
+    b.gop = {op:'haul', kind, sid:'t', n:4, done:1, prog:0.4, auto:true, a:{...g}, b:{x:g.x + 1, y:g.y}, kg:0, rel:0, dead:0, hooksPer:5000, sub:0, sl:20, soak:8, fishAfter:0};
+    CREW3D.reset(); CREW3D.on(); for (let i = 0; i < 400; i++) CREW3D.tick(0.1); const A = CREW3D.agents().filter(a => a.goal && !a.goal.inside);
+    R[vt] = {hal:A.filter(a => a.goal.task === 'haul').length, dekk:A.length, bad:(CREW3D.clipNow() || []).filter(x => x.n > 0).map(x => x.task + ':' + x.segs.join('.'))}; }
+  b.type = t0; applyVessel(); b.gop = null; S.crew = []; S.lag = null; CREW3D.reset(); return R; })"""
+
 ok = lambda c: 'OK  ' if c else 'FEIL'
 BREAKS = ['lean', 'back', 'look', 'coffee', 'sit', 'chat', 'sweep', 'hose', 'knife', 'lunch', 'phone', 'binoc', 'aurora', 'seasick', 'gear', 'smoke', 'snus']
 JS = """((breaks) => { const R = {}, b = S.boat, t0 = b.type, g = GROUNDS[2].p; S.tut = 0; S.settings.autoOn = false; S.me = S.cur;
@@ -150,7 +159,7 @@ async def main():
         kranBad = {vt: l for vt, l in LO.items() if 'kran' in l and (l['kran'] is None or not 0.8 <= l['kran'] <= 2.4 or l['kranHekt'] != 1)}
         print(ok(not kranBad and sum(1 for l in LO.values() if 'kran' in l) >= 4), 'her own crane on the freight: one drives it from beside its foot, one hooks on at the freight (F23)', kranBad)
         # (OB14 11.11.2026, F12-F14; seen red on the build from before: nobody had the hose as a role, nobody beat his arms, nobody ate)
-        COAST = ('snekke', 'plastsjark', 'sjark', 'hurtigsjark', 'teinekat', 'juksebat', 'garnsjark', 'sjarkny', 'breisjark', 'kyst15', 'kyst21')
+        COAST = ('snekke', 'plastsjark', 'sjark', 'hurtigsjark', 'teinekat', 'juksebat', 'garnsjark', 'sjarkny', 'breisjark', 'snurrevad11', 'kyst15', 'snurrevad15', 'kyst21')
         O = {vt: R[vt].get('ob14') for vt in COAST if R.get(vt)}
         print('ob14', json.dumps({vt: r.get('ob14') for vt, r in R.items() if r}))
         vaskBad = {vt: o for vt, o in O.items() if not o or o['spyl'] not in ('hose', 'inne') or o['kost'] not in ('sweep', 'inne', None)}
@@ -185,6 +194,8 @@ async def main():
                 for k, n in r['given'].items(): given[k] = given.get(k, 0) + n
         shown = [k for k in BREAKS if given.get(k)]
         print(ok(len(shown) >= len(BREAKS) - 2), 'nearly every break finds a place clear of everything somewhere (the rest stand and look out)', len(shown), [k for k in BREAKS if not given.get(k)])
+        W = await pg.evaluate(WATCH + "(%s)" % json.dumps({'autoliner': 'line', 'snokrabbe': 'teine', 'bunntral': 'tral', 'pelagisk': 'not', 'ringnot38': 'not'}))
+        print(ok(all(r['hal'] >= 1 and not r['bad'] for r in W.values())), 'hauling with the whole watch on the five ocean boats, one or more stand at it on deck, and no limb goes through her', W)
         print('errors:', errs[:3])
         await br.close()
 

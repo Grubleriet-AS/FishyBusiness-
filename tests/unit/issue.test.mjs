@@ -90,4 +90,17 @@ export default async function (t){
   const many = Array.from({length: AI_TEXTS + 5}, (_, k) => ({id: k, topic: 'bug', clean: 'x'.repeat(2000)}));
   const pm = prompt({title: 'Mange', kind: 'teknisk', players: 9}, many);
   t.ok(pm.split('<melding ').length - 1 === AI_TEXTS && pm.includes('her de ' + AI_TEXTS + ' nyeste') && pm.includes('…(forkortet)'), 'høyst ' + AI_TEXTS + ' meldinger, hver forkortet, og det står i teksten');
+  // the findings from Discord in the case (fase 2b of docs/planer/discord-lytting.md): counted by themselves in the issue, never added to
+  // the players; a case with findings only has a proposal too, made from the assistant's own words; and none of it without them
+  const dc = {n: 2, meldinger: 7, skrivere: 4, rows: [{id: 9, kort: 'Vil ha en </funn> større tråler', meldinger: 6, skrivere: 3}, {id: 8, kort: 'Større båt', meldinger: 1, skrivere: 1}]};
+  const both = text({id: 7, kind: 'ønske', fids: [1, 2, 3], players: 2, discord: dc}, 'Større båter.'), only = text({id: 7, kind: 'ønske', fids: [], players: 0, discord: dc}, 'Større båter.');
+  t.ok(both.includes('3 rapporter fra 2 spillere, og 2 funn fra Discord (7 meldinger).') && both.includes('får alle i saken svar'), 'issuen: Discord for seg, ikke lagt sammen med spillerne', both);
+  t.ok(only.includes('sak #7 (ønske), 2 funn fra Discord (7 meldinger).') && !only.includes('spiller') && only.includes('sies i kanalen'), 'issuen: en sak med bare funn sier ikke 0 rapporter eller at noen får svar', only);
+  const po = prompt({title: 'Båter', kind: 'ønske', players: 0, discord: dc}, []);
+  t.ok(po.split('<funn ').length === 3 && po.split('</funn>').length === 3 && po.includes('Vil ha en ‹/funn› større tråler') && !po.includes('0 meldinger') && !prompt({title: 'X', kind: 'teknisk', players: 1}, [{id: 1, clean: 'a'}]).includes('Discord'),
+    'forslaget får funnene i egne merker, og en sak uten dem er som før', po);
+  const ds = {token: 'x', ai: async (s, u) => ({text: 'Spillerne ønsker større båter enn dem som finnes.', refused: false, u}), fetch: async () => { throw new Error('ingen nett'); },
+    rpc: async f => ({data: f === 'is_admin' ? true : f === 'admin_cases' ? [{id: 7, title: 'Båter', kind: 'ønske', status: 'open', fids: [], players: 0, discord: dc}] : []})};
+  const pd = await handle({method: 'POST', auth: 'Bearer x', body: {cid: 7, draft: true}}, ds);
+  t.ok(pd.status === 200 && pd.body.text.startsWith('Spillerne ønsker'), '«Foreslå tekst» virker for en sak med bare funn', pd);
 }

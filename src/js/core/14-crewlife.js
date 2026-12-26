@@ -12,6 +12,8 @@ const moraleLearn = m => m < 30 ? 0.2 : m < 50 ? 0.6 : m <= 75 ? 1 : 1.25;
 // the skill a station trains: hauling trains the gear the boat is rigged for, the helm seamanship, the galley cooking
 function stationSkill(st){
   if (st === 'fiske') return ['gear', 'juksa'];
+  if (st === 'haling' && S.boat && S.boat.kast) return ['gear', 'snurrevad'];   // (10g-snurrevad.js)
+  if (st === 'haling' && S.boat && S.boat.slep) return ['gear', 'line'];   // (the trawl: its crew are the ship's own teams, lagOf, whose deck hands have it under the line, 13-work.js stSkill)
   if (st === 'haling'){ const k = RIGS[rigOf()].kind; return k ? ['gear', GEAR[k].skill] : null; }
   if (st === 'sort' || st === 'sloy' || st === 'is') return ['gear', st];
   if (st === 'blogg') return ['gear', 'sloy'];   // (the knife at the throat is the gutter's hand)
@@ -21,7 +23,7 @@ function stationSkill(st){
   if (st === 'ror') return ['attr', 'sjo'];
   return null;
 }
-const SKILL_WHAT = {juksa:['jukse', 'at jigging'], line:['fiske med line', 'at longlining'], garn:['fiske med garn', 'at net fishing'], teiner:['fiske med teiner', 'at potting'],
+const SKILL_WHAT = {juksa:['jukse', 'at jigging'], line:['fiske med line', 'at longlining'], garn:['fiske med garn', 'at net fishing'], teiner:['fiske med teiner', 'at potting'], snurrevad:['fiske med snurrevad', 'at Danish seining'],
   sloy:['sløye', 'at gutting'], is:['ise fisken', 'at icing'], sort:['sortere krabbe', 'at sorting crab'], kokk:['lage mat', 'at cooking'], sjo:['føre båten', 'at handling the boat']};
 // The galley is worked two hours a day at most (four meals of half an hour), so cooking is learnt three times as fast as the other
 // skills (Ø8b M2, Jonas 06.11.2026: «noen av mannskapet må prøve å lage mat i allefall, og eventuelt at de blir bedre over tid»; the
@@ -364,7 +366,7 @@ function crewSlip(team){
     if (crewRand() >= pr * W) continue;
     const r = crewRand() * W, nm = c.name.split(' ')[0];
     if (r < wr){ const x = S.hold.filter(y => !y.iced && !liveLot(y) && y.kg > 0.5).sort((a, y) => y.kg - a.kg)[0]; if (!x) continue;
-      const kg = Math.min(x.kg, 1.5 + crewRand() * 3); if (x.n) x.n = Math.max(0, x.n - 1); x.kg -= kg; if (x.kg < 0.01) S.hold.splice(S.hold.indexOf(x), 1); railLost(kg);
+      const kg = Math.min(x.kg, 1.5 + crewRand() * 3); if (x.n) x.n = Math.max(0, x.n - 1); bycLost(kg / S.hold.reduce((a, y) => a + (y.sp === x.sp ? y.kg : 0), 0), x.sp); x.kg -= kg; if (x.kg < 0.01) S.hold.splice(S.hold.indexOf(x), 1); railLost(kg);
       log(nm + ' mistet en ' + SPECIES[x.sp].no.toLowerCase() + ' på ' + fmt(kg, 1) + ' kg over ripa.', nm + ' lost a ' + SPECIES[x.sp].en.toLowerCase() + ' of ' + fmt(kg, 1) + ' kg over the rail.'); crewSay(c, 'slip'); if (hooks.onCrewFx) hooks.onCrewFx(c, 'slip', {sp:x.sp, kg}); }
     else if (r < wr + wb){ const x = S.hold.find(y => y.gut && !y.iced && !liveLot(y)); if (!x) continue;
       x.fresh = Math.max(0, x.fresh - 6 * Math.min(1, 4 / x.kg)); log(nm + ' sløyde en fisk stygt. Den blir litt dårligere betalt.', nm + ' gutted a fish badly. It will fetch a little less.'); crewSay(c, 'botch'); }

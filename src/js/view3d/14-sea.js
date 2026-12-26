@@ -720,7 +720,9 @@
   const shoalVS = () => SST_VS && SHT_VS;
   // the travel time's work on the shore layer's job: arrays, the passes (true when done) and the bytes
   function shoalPrep(J){ const n = J.S2; J.T = new Float32Array(n * n); J.sl = new Float32Array(n * n); J.dep = new Float32Array(n * n); J.sw = 0; J.sj = 0; }
-  function shoalCell(J, k, land, dd){ J.dep[k] = land ? -1 : dd; J.dat[k * 4 + 2] = land ? 0 : Math.round(Math.sqrt(clamp(dd / 80, 0, 1)) * 255); }
+  // (under 0 in J.dep is land alone: a flat that dries, with the chart's own depths, steg 288, is water of 0 m and no shore of its own)
+  // (wall: the depth outside, for a cell under a quay's front, wallDepth: the shore is where it was, the shoal in front of it is not there)
+  function shoalCell(J, k, land, dd, wall = NaN){ J.dep[k] = land ? -1 : Math.max(0, dd); J.dat[k * 4 + 2] = wall > 0 ? Math.round(Math.sqrt(clamp(wall / 80, 0, 1)) * 255) : land ? 0 : Math.round(Math.sqrt(clamp(dd / 80, 0, 1)) * 255); }
   const SHNB = [[-1, 0, 1], [0, -1, 1], [-1, -1, Math.SQRT2], [1, -1, Math.SQRT2], [-2, -1, Math.sqrt(5)], [-1, -2, Math.sqrt(5)], [1, -2, Math.sqrt(5)], [2, -1, Math.sqrt(5)]];
   // (a pass at a time, cut between rows when the frame's time is up, end; true when all six are done; code review 09.11.2026: a whole
   // pass at once is half a million relaxations, a hitch on the tablet each time the near terrain moves)

@@ -227,7 +227,7 @@ const SND = (() => {
     LV.alarm = typeof alarmOn === 'function' && alarmOn() ? 1 : 0;
     if (LV.alarm && now > alarmT){ const a = at(boat, SNDREF.alarm), t = Math.max(now, alarmT), g = gain(0, oneOut(a.pan, 'sig')), o = osc('square', 2900); o.connect(g); LV.alarmG = Math.max(0.5, a.g);
       g.gain.setValueAtTime(0.09 * LV.alarmG, t); g.gain.setValueAtTime(0, t + 0.22); o.stop(t + 0.25); alarmT = t + 0.5; }
-    const atSea = !['port', 'unmooring'].includes(b.status), v = b.status === 'sailing' || b.gop ? (b.v || 0) : 0, frac = clamp(v / Math.max(1, BOAT.vmax), 0, 1);
+    const atSea = !['port', 'unmooring'].includes(b.status), v = b.status === 'sailing' || b.gop || b.slep ? (b.v || 0) : 0, frac = clamp(v / Math.max(1, BOAT.vmax), 0, 1);
     const W = windAt(H), hs = atSea ? hsAt(b.pos, H) : 0.1, rain = precipAt(H), snow = airTemp(H) < 1 || julaSnow();   // (24-26 December what falls is seen as snow, so it is heard as snow)
     // the engine
     const run = ['sailing', 'unmooring', 'fishing', 'idle'].includes(b.status) || !!b.gop, dsl = !!BOAT.diesel || !BOAT.planing;
@@ -276,8 +276,8 @@ const SND = (() => {
     lastIce = b.ice;
     // the hauler, the reel
     const aH = at(boat, SNDREF.haul);
-    set('haul', (b.gop && b.gop.op === 'haul' ? 0.07 : b.gop ? 0.025 : 0) * aH.g, 0.3); place('haul', aH);
-    if (b.status === 'fishing' && !b.gop && Math.random() < 0.02) L.reel.until = now + 2 + Math.random() * 2;
+    set('haul', ((b.gop && b.gop.op === 'haul') || (b.slep && b.slep.st === 'hal') ? 0.07 : b.gop || (b.slep && b.slep.st === 'skyt') ? 0.025 : 0) * aH.g, 0.3); place('haul', aH);
+    if (b.status === 'fishing' && !b.gop && !b.slep && Math.random() < 0.02) L.reel.until = now + 2 + Math.random() * 2;
     const aR = at(boat, SNDREF.reel); set('reel', b.status === 'fishing' && L.reel.until > now ? 0.03 * aR.g : 0, 0.15); place('reel', aR);
     // the nearest aircraft (in 3D only), heard far: a drone that grows and fades as it passes
     const air = EAR && SRC.air ? SRC.air : null, aA = at(air, SNDREF.air);

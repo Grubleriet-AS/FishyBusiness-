@@ -8,9 +8,15 @@ const ACHQ = [];
 let ACHQ_ON = false;
 function achShow(fresh){
   if (!achLive()) return;
-  const items = fresh.filter(f => f.a || f.long), chs = fresh.filter(f => f.ch != null);
+  // The guide ends with the home screen open. Its clock updates the balance alone, leaving
+  // the goal and the milestone count behind when the deferred gifts arrive together.
+  if (PHONE.isOpen() && PHONE.app === 'home') PHONE.render();
+  // One or two in the guided trip are told at once in the banner, the gift to come. Many wait for the card after the guide, where
+  // achCheck presents the week's again with their gifts: they are left out here, so no second card has their bare titles.
+  // The long badges are not presented again, so they keep their place on it.
+  const all = fresh.filter(f => f.a || f.long), many = all.length >= 3, items = many && tutOn() ? all.filter(f => f.long || f.g) : all, chs = fresh.filter(f => f.ch != null);
   // many at once (a played game, or a chapter opening with several taken): one card
-  if (items.length >= 3){ achCard(AL('Første uke på sjøen', 'The first week at sea'), AL('Dette har du allerede gjort, og gavene ligger klare:', 'You have already done these, and the gifts are ready:'), items); }
+  if (many){ if (items.length) achCard(AL('Første uke på sjøen', 'The first week at sea'), AL('Dette har du allerede gjort, og gavene ligger klare:', 'You have already done these, and the gifts are ready:'), items); }
   else for (const f of items) ACHQ.push(f);
   for (const c of chs) achChapterCard(c.ch);
   achPump();
@@ -30,7 +36,13 @@ const achTierTxt = (L0, i) => L0.unit === 'kr' ? kr(L0.tiers[i]) : fmt(L0.tiers[
 // a card that waits for the screen to be free (no other dialog, the first trip over)
 function achWhenFree(f){ const go = () => { const m = document.getElementById('modal'); if ((typeof tutOn === 'function' && tutOn()) || (m && !m.hidden)){ setTimeout(go, 4000); return; } f(); }; setTimeout(go, 1500); }
 function achCard(title, lead, items){
-  achWhenFree(() => { modal('<div class="ob achc"><h2>' + title + '</h2><p>' + lead + '</p><ul class="ach-list">' +
+  achWhenFree(() => {
+    // Read the box after the whole draw. A gift may already have filled it.
+    if (S.landN === 1 && hbPort() && BOAT.iceCap && items.some(f => f.a && f.a.id === 'land')){
+      if (shopIceRoom() < 1) lead = AL('Iskassa er full. Velg neste felt i kartet.', 'The ice box is full. Choose your next fishing spot on the chart.');
+      else if (S.iceFree && hbSvc('mottak')) lead = AL('Fyll iskassa gratis på mottaket før du drar.', 'Fill the ice box for free at the plant before you leave.');
+    }
+    modal('<div class="ob achc"><h2>' + title + '</h2><p>' + lead + '</p><ul class="ach-list">' +
     items.map(f => '<li><b>' + (f.a ? AL(f.a.n[0], f.a.n[1]) : AL(f.long.n[0], f.long.n[1]) + ' · ' + achTierTxt(f.long, f.tier)) + '</b>' + (f.g ? '<span>' + AL(f.g.t[0], f.g.t[1]) + '</span>' : '') + '</li>').join('') + '</ul>' +
     '<div class="btns"><button class="btn" data-close>' + AL('Videre', 'Carry on') + '</button><button class="btn primary" data-close id="achOpen">' + AL('Åpne Merker', 'Open Milestones') + '</button></div></div>');
     document.getElementById('achOpen').addEventListener('click', () => { PHONE.show(true); PHONE.open('merker'); }); });

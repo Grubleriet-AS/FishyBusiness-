@@ -1,16 +1,17 @@
 """Puben 2 P1 (steg 193, docs/planer/puben-2.md; Jonas 02.12.2026: «Folkene der inne må ha samme nye modellene som i #folk2»): the people
-in the pub are Folk 2 figures, skinned in the pub's own canvas (ui/09b-pub.js FK), and the room is baked without them (tools/harbour/pub.py).
+in the pub are the game's own people, skinned in the pub's own canvas (ui/09b-pub.js FK), and the room is baked without them (tools/harbour/pub.py).
 
 - The room from the bake has no people in it and their places in its anchors: the bartender standing, two on the stools, three at the
   crew's table, two at cards; and a player in the pub (rtPubIds stubbed: the relay is rttest's and pubfolk's) on her seat: nine figures,
-  each a Folk 2 figure with its own look from the wardrobe's parts.
+  each the people's figure with its own look from the wardrobe's parts.
 - No hand goes into a body: every hand's corners, as the shader bends them (figSkin on the same bones), against capsules round the trunk,
   the head, the thighs and the shins of its own body and of everybody's (and the arms of the others), swept over 8 s of breath, sway and
   glances: none more than 10 cm in (CLAUDE.md: a guard against gross faults, not a measure of «good enough»). The guard is seen red first,
   here in the test: a hand put into its own chest is caught.
 - The hands rest where they were put (on the bar, on the table): the wrist within 5 cm of its place all through the sweep.
-- The frames with nine figures, Folk 2 and today's figure (#pubfolk=f2 and =vb), in SwiftShader (MÅLT: not a phone's numbers).
-- Today's figure stands in on the same places when Folk 2 is not there (#pubfolk=vb).
+- The frames with the figures moving and sitting still (#pubfolk=live and =still), in SwiftShader (MÅLT: not a phone's numbers).
+- A device that cannot carry them moving has the same people still, on the same places (#pubfolk=still): the same looks and triangles, the
+  heads within 5 cm of where the moving ones have them.
 - Pictures in both formats (pubfolk2_liggende.png, pubfolk2_staaende.png).
   python3 tests/pubfolk2.py          the checks
   python3 tests/pubfolk2.py klipp    and the frames of the clip for ask_gemini (pubklipp/, 4 s at 10 frames a second, the clock held)
@@ -24,7 +25,7 @@ def check(c, what, val=''): print(ok(c), what, json.dumps(val, ensure_ascii=Fals
 # one sweep: every hand's corners against the bodies, and the wrists against their places. In the figure's frame a capsule is a segment
 # between two joints and a radius (m): generous, so a depth is never smaller than the truth
 SWEEP = """(([ts, plant]) => { const SURF = 0.025;
-  const F = PUB3.folk.list.filter(f => f.f2), ex = glbLoad('folk2').ex, B = ex.bones, ix = {}; B.forEach((n, i) => { ix[n] = i; });
+  const F = PUB3.folk.list.filter(f => f.live), ex = glbLoad('worker').ex, B = ex.bones, ix = {}; B.forEach((n, i) => { ix[n] = i; });
   const CAP = [['hips', 'neck', 0.16, 'trunk'], ['head', null, 0.12, 'head'], ['thigh_R', 'shin_R', 0.085, 'thigh'], ['thigh_L', 'shin_L', 0.085, 'thigh'], ['shin_R', 'foot_R', 0.065, 'shin'], ['shin_L', 'foot_L', 0.065, 'shin'],
     ['uarm_R', 'farm_R', 0.06, 'arm'], ['uarm_L', 'farm_L', 0.06, 'arm']];
   const hand = n => /^(hand|thumb|index|middle|ring|little)/.test(n), sideOf = n => n.slice(-1);
@@ -73,11 +74,11 @@ async def main():
         br = await p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-gpu-compositing'])
         ctx = await br.new_context(viewport={'width': 1280, 'height': 800}); pg = await ctx.new_page(); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
-        await boot(pg, GAME + ',folk2,pubfolk=f2')
+        await boot(pg, GAME + ',pubfolk=live')
         await pg.evaluate("""(() => { S.tut = 0; S.cash = 50000; S.t = Math.round((Date.UTC(2027, 2, 3, 19) - EPOCH) / 6e4);
           const q = portById(S.boat.port) || PORTS.find(x => x.mottak); S.boat.status = 'port'; S.boat.port = q.id; S.boat.pos = {...q.p}; renderActs();
           window.rtPubIds = () => ['e1e1e1e1e1']; })()""")   # (one player in the pub: what the relay would say)
-        await pg.wait_for_function("typeof glbHas === 'function' && glbHas('folk2')", timeout=60000)
+        await pg.wait_for_function("typeof glbHas === 'function' && glbHas('worker')", timeout=60000)
         await pg.evaluate("doAct({dataset:{act:'pub'}, disabled:false})")
         await pg.wait_for_function("PUB3.isOpen() && PUB3.folk.built >= 10", timeout=60000)
         fk = await pg.evaluate("PUB3.folk")
@@ -87,8 +88,8 @@ async def main():
         check(sorted(a['id'] for a in A) == ['bartender', 'cards0', 'cards1', 'cards2', 'crew0', 'crew1', 'crew2', 'regular1', 'regular2'] and ids == sorted(a['id'] for a in A) and stand == ['bartender'],
               'the bake has the people\'s places and not the people: the bartender standing, two on the stools, three at the crew\'s table, three at cards (Ottar since Puben 2 P4)', {'npc': ids, 'standing': stand})
         looks = [f['look'] for f in fk['list']]
-        check(fk['mode'] == 'f2' and fk['n'] == 10 and all(f['f2'] for f in fk['list']) and len(set(looks)) == 10 and any(f['kind'] == 'pl' for f in fk['list']),
-              'ten figures, the player\'s on her seat among them, every one a Folk 2 figure with a look of its own', {k: fk[k] for k in ('mode', 'n', 'built', 'pal', 'maxV', 'tris', 'draws')})
+        check(fk['mode'] == 'live' and fk['n'] == 10 and all(f['live'] for f in fk['list']) and len(set(looks)) == 10 and any(f['kind'] == 'pl' for f in fk['list']),
+              'ten figures, the player\'s on her seat among them, every one the people\'s figure with a look of its own', {k: fk[k] for k in ('mode', 'n', 'built', 'pal', 'maxV', 'tris', 'draws')})
 
         ts = [round(i * 0.25, 2) for i in range(33)]
         r = await pg.evaluate(SWEEP, [ts, None])
@@ -112,7 +113,7 @@ async def main():
         caught = {k: v for k, v in red['worst'].items() if k.startswith('bartender R') and v[0] > 10}
         check(bool(caught), 'the guard is red when it should be: a hand put into its own chest is caught', caught)
 
-        # the frames, nine figures, Folk 2 and today's figure (SwiftShader: the numbers say how the two compare here, not on a phone)
+        # the frames, the figures moving and still (SwiftShader: the numbers say how the two compare here, not on a phone)
         await pg.evaluate("PUB3.look(2.2, -0.15)"); await pg.wait_for_timeout(1500)
         ms2 = await frames_ms(pg); f2 = await pg.evaluate("PUB3.folk")
         await pg.screenshot(path='pubfolk2_liggende.png')
@@ -157,28 +158,30 @@ async def main():
               S.boat.port = q.id; S.boat.pos = {...q.p}; S.boat.status = 'port'; PUB3.open(); return q.place || q.name; })(%s)""" % k)
             await pg.wait_for_function("PUB3.isOpen() && PUB3.folk.built >= 10", timeout=60000); await pg.wait_for_timeout(600)
             q = await pg.evaluate("PUB3.folk"); seen.append([nm, q['built'], q['mode'], len({f['look'] for f in q['list']})])
-        check(len({s[0] for s in seen}) == 3 and all(s[1] == 10 and s[2] == 'f2' and s[3] == 10 for s in seen), 'the same ten people in the pub in three harbours far apart (north to south in the build)', seen)
-        await pg.evaluate("history.replaceState(null, '', location.href.replace('pubfolk=f2', 'pubfolk=vb'))")
-        await pg.wait_for_function("PUB3.folk.mode === 'vb' && PUB3.folk.built >= 10", timeout=30000)
+        check(len({s[0] for s in seen}) == 3 and all(s[1] == 10 and s[2] == 'live' and s[3] == 10 for s in seen), 'the same ten people in the pub in three harbours far apart (north to south in the build)', seen)
+        await pg.evaluate("history.replaceState(null, '', location.href.replace('pubfolk=live', 'pubfolk=still'))")
+        await pg.wait_for_function("PUB3.folk.mode === 'still' && PUB3.folk.built >= 10", timeout=30000)
         await pg.evaluate("PUB3.look(2.2, -0.15)"); await pg.wait_for_timeout(1200)
         msv = await frames_ms(pg); vb = await pg.evaluate("PUB3.folk")
-        await pg.screenshot(path='pubfolk2_dagens.png')
-        check(vb['n'] == 10 and not any(f['f2'] for f in vb['list']), 'today\'s figure stands in on the same ten places when Folk 2 is held off', {k: vb[k] for k in ('mode', 'n', 'built', 'tris', 'draws')})
-        print('MÅLT', json.dumps({'folk2': {'ms_per_bilde': round(ms2, 1), 'js_ms_folk': f2['ms'], 'trekanter': f2['tris'], 'tegnekall': f2['draws'], 'bein_per_kall': f2['pal']},
-                                  'dagens': {'ms_per_bilde': round(msv, 1), 'js_ms_folk': vb['ms'], 'trekanter': vb['tris'], 'tegnekall': vb['draws']}, 'swiftshader': True}, ensure_ascii=False), flush=True)
+        await pg.screenshot(path='pubfolk2_stille.png')
+        L0 = {f['id']: f for f in f2['list']}; far = {f['id']: round(max(abs(x - y) for x, y in zip(f['head'], L0[f['id']]['head'])) * 100, 1) for f in vb['list']}
+        check(vb['n'] == 10 and not any(f['live'] for f in vb['list']) and all(f['look'] == L0[f['id']]['look'] and f['tris'] == L0[f['id']]['tris'] for f in vb['list']) and max(far.values()) < 5,
+              'held still the same ten people are on the same ten places (cm from where the head is when they move)', dict({k: vb[k] for k in ('mode', 'n', 'built', 'tris', 'draws')}, cm=far))
+        print('MÅLT', json.dumps({'levende': {'ms_per_bilde': round(ms2, 1), 'js_ms_folk': f2['ms'], 'trekanter': f2['tris'], 'tegnekall': f2['draws'], 'bein_per_kall': f2['pal']},
+                                  'stille': {'ms_per_bilde': round(msv, 1), 'js_ms_folk': vb['ms'], 'trekanter': vb['tris'], 'tegnekall': vb['draws']}, 'swiftshader': True}, ensure_ascii=False), flush=True)
         # «#prof»: the line over the room says what the people cost
-        await pg.evaluate("history.replaceState(null, '', location.href.replace('pubfolk=vb', 'pubfolk=f2') + ',prof')")
-        await pg.wait_for_function("PUB3.folk.mode === 'f2' && PUB3.folk.built >= 10", timeout=30000); await pg.wait_for_timeout(2500)
+        await pg.evaluate("history.replaceState(null, '', location.href.replace('pubfolk=still', 'pubfolk=live') + ',prof')")
+        await pg.wait_for_function("PUB3.folk.mode === 'live' && PUB3.folk.built >= 10", timeout=30000); await pg.wait_for_timeout(2500)
         prof = await pg.evaluate("(document.querySelector('#pub3 .pb-prof') || {}).textContent || ''")
         await pg.screenshot(path='pubfolk2_prof.png')
         print('PROF', prof, flush=True)
-        check(prof.startswith('folk f2 · 10 fig') and ' b/s' in prof and ' ms JS' in prof, 'with #prof the pub shows what the people cost (figure, how many, draw calls, triangles, JS, frames a second)', prof)
-        # a device under 4 frames a second steps down to today's figure (the page held at about 3 frames a second for 7 s)
-        await pg.evaluate("history.replaceState(null, '', location.href.replace('pubfolk=f2', 'pubfolk=au'))")
+        check(prof.startswith('folk live · 10 fig') and ' b/s' in prof and ' ms JS' in prof, 'with #prof the pub shows what the people cost (figure, how many, draw calls, triangles, JS, frames a second)', prof)
+        # a device under 4 frames a second steps down to the people sitting still (the page held at about 3 frames a second for 7 s)
+        await pg.evaluate("history.replaceState(null, '', location.href.replace('pubfolk=live', 'pubfolk=au'))")
         await pg.evaluate("window.__burn = true; (function f(){ if (!window.__burn) return; const t = performance.now(); while (performance.now() - t < 300); requestAnimationFrame(f); })()")
         await pg.wait_for_timeout(7000)
         slow = await pg.evaluate("(() => { window.__burn = false; const f = PUB3.folk; return {mode:f.mode, down:f.down, fps:f.fps}; })()")
-        check(slow['down'] == 1 and slow['mode'] == 'vb', 'a device under 4 frames a second steps down to today\'s figure', slow)
+        check(slow['down'] == 1 and slow['mode'] == 'still', 'a device under 4 frames a second steps down to the people sitting still', slow)
         check(not errs, 'sidefeil', errs[:3])
         await br.close()
 

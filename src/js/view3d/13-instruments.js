@@ -18,9 +18,11 @@
     const ht = typeof heatTier === 'function' ? heatTier() : null, top = 26, cw = 318, ch = Hc - top - 18, rng = Math.max(1.1, ht ? HEAT.tiers[ht].r * 1.05 : 0), sw = 106, sh = Math.round(sw * ch / cw), kpp = 2 * rng / sw, sd = safeDepth();
     plotSmall = plotSmall || document.createElement('canvas'); plotSmall.width = sw; plotSmall.height = sh;
     const sg = plotSmall.getContext('2d'), img = sg.createImageData(sw, sh), d = img.data, dok = mapViewReady(p.x - sw * kpp / 2, p.y - sh * kpp / 2, p.x + sw * kpp / 2, p.y + sh * kpp / 2);
+    // (before the map is in, the coarse land, as the little chart has it (03e-miniplot.js): isLand throws for a block not loaded, and the
+    // frame was lost with it, twice a second)
     for (let j = 0; j < sh; j++) for (let i = 0; i < sw; i++){
       const q = {x:p.x + (i + 0.5 - sw / 2) * kpp, y:p.y + (j + 0.5 - sh / 2) * kpp}, o = (j * sw + i) * 4; let c;
-      if (!inMapFrame(q)) c = [60, 66, 70]; else if (isLand(q)) c = [224, 206, 150]; else { const dd = dok ? depthF(q) : 50; c = dd < Math.min(2, sd / 2) ? [128, 176, 222] : dd < sd ? [165, 202, 234] : dd < 30 ? [236, 243, 248] : [250, 252, 253]; }
+      if (!inMapFrame(q)) c = [60, 66, 70]; else if (dok ? isLand(q) : isLandFar(q)) c = [224, 206, 150]; else { const dd = dok ? depthF(q) : 50; c = dd < Math.min(2, sd / 2) ? [128, 176, 222] : dd < sd ? [165, 202, 234] : dd < 30 ? [236, 243, 248] : [250, 252, 253]; }
       d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255;
     }
     sg.putImageData(img, 0, 0); g.imageSmoothingEnabled = true; g.drawImage(plotSmall, 0, top, cw, ch);
@@ -52,8 +54,9 @@
     g.fillStyle = '#021628'; g.fillRect(ex, top, ew, ch);
     if (INSTR.echoOn()){
       if (ec && ec.width) g.drawImage(ec, ex, top, ew, ch);
-      const dep = Math.max(0.8, depthNav(p) + tideCD(Hn));   // (the harbours dredged as her keel has it, 07-harbours.js depthNav)
-      g.fillStyle = '#fff'; g.font = '700 30px system-ui, sans-serif'; g.fillText(fmt(dep, dep < 100 ? 1 : 0), ex + 8, top + 34); g.font = '600 13px system-ui, sans-serif'; g.fillText('m', ex + 12 + g.measureText(fmt(dep, dep < 100 ? 1 : 0)).width * 2.3, top + 34);
+      // (the harbours dredged as her keel has it, 07-harbours.js depthNav; no figure before the map under her is in)
+      if (mapReadyAt(p, 0.15)){ const dep = depthSound(p, Hn);
+      g.fillStyle = '#fff'; g.font = '700 30px system-ui, sans-serif'; g.fillText(fmt(dep, dep < 100 ? 1 : 0), ex + 8, top + 34); g.font = '600 13px system-ui, sans-serif'; g.fillText('m', ex + 12 + g.measureText(fmt(dep, dep < 100 ? 1 : 0)).width * 2.3, top + 34); }
     } else { g.fillStyle = '#5f7d8c'; g.font = '700 16px system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(L('EKKOLODD AV', 'SOUNDER OFF'), ex + ew / 2, top + ch / 2); g.textAlign = 'left'; }
     // data bars
     g.fillStyle = '#152029'; g.fillRect(0, 0, W, top); g.fillRect(0, Hc - 18, W, 18);
@@ -469,7 +472,9 @@
       A.t += dtR;
       if (mode === 'gear'){
         const RL = handNet && SKA.rail ? SKA.rail : SKA.haul, w = T * 3.2, hauling = S.boat.gop.op === 'haul';   // (the nets over the rail itself, SKA.rail)
-        if (handNet){
+        const LG = g0.lep && hauling ? lepGrips() : null;
+        if (LG){ hR = LG.R; hL = LG.L; }   // (the wrasse pots by hand, 23.12.2026: his hands on the rope and the pot, 10-gear.js lepWork)
+        else if (handNet){
           // the nets hand over hand over the rail: each hand reaches out and down over the rail, takes hold and pulls in and up, the
           // other going out as it comes in (no net hauler on a boat under 7.5 m, valg 21 B; the net drawn from the rail by drawGearOp)
           const pull = k => 0.5 + 0.5 * Math.sin(T * 1.8 + k * Math.PI), L3 = (P, Q2, u) => [P[0] + (Q2[0] - P[0]) * u, P[1] + (Q2[1] - P[1]) * u, P[2] + (Q2[2] - P[2]) * u];
@@ -559,7 +564,8 @@
         A.bend = (A.bend || 0) + (want - (A.bend || 0)) * Math.min(1, dtR * 5); const bd = A.bend, dp = bd * 0.3;
         FIGLV.bend = bd; FIGLV.dip = dp; shR = sAt(bd, dp, 1); shL = sAt(bd, dp, -1); }
       const arm = (Sw, Hw, sd, sp) => armTo(BMrel, SK.wk, Sw, Hw, sd, sp);
-      const gR = walkW ? null : arm(shR, hR, 1, kDir ? {g:'grip', a:kDir, tool:true} : null); if (!walkW) arm(shL, hL, -1, spL);
+      const gR = walkW ? null : arm(shR, hR, 1, kDir ? {g:'grip', a:kDir, tool:true} : null); const gL = walkW ? null : arm(shL, hL, -1, spL);
+      { const H = mode === 'gear' && S.boat.gop && S.boat.gop.lep && gR && gL ? lepGrips() : null, d3 = (P, Q2) => Math.hypot(P[0] - Q2[0], P[1] - Q2[1], P[2] - Q2[2]); KST.lepGrip = H ? Math.max(d3(gR, H.R), d3(gL, H.L)) : null; }   // (his palms from where the pot is held, for the tests)
       if (kDir && gR){ const kn = knifeKit(true); if (kn) drawN(kn, chain(BMrel, toolM(gR, kDir))); }
       if (DKBLOOD.length) dkBloodDraw(VP);
     }

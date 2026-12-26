@@ -6,7 +6,7 @@
 2. The autoliner (from 45 m, § 7-5): the rescue boat swung out on the davit and lowered (the cradle empty), then on her way out to the
    person in the water.
 Checks what the frames drew (window.MOB3D.st) and that there are no page errors; pictures in tests/out/mobshot_*.png."""
-from _env import boot, OUT
+from _env import boot, OUT, models
 import asyncio, os, json
 from playwright.async_api import async_playwright
 
@@ -55,7 +55,7 @@ async def main():
         br = await p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
         pg = await br.new_page(viewport={'width': 1280, 'height': 800}); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
-        await boot(pg); await pg.wait_for_function("G3.isActive()", timeout=90000); await pg.wait_for_timeout(2000)
+        await boot(pg); await models(pg, 'autoliner'); await pg.wait_for_function("G3.isActive()", timeout=90000); await pg.wait_for_timeout(2000)
         # ---- 1. the coastal boat of 21 m ----
         r = await pg.evaluate(SET, ['kyst21', 16]); print('1 setup:', json.dumps(r, ensure_ascii=False))
         A1 = [1.5708, 12, 3]

@@ -12,7 +12,7 @@ import asyncio, sys
 from playwright.async_api import async_playwright
 from lemmer import SET, BOATS, frames, check
 
-URL = GAME3D_MIN + ',folk2'
+URL = GAME3D_MIN
 
 # every POINTS draw with the colour last set (drawPts sets uCol after uOff) and the blend and depth-write state; and whether the
 # first triangles drawn after one of the deck's (K) still had blending on or the depth not written (the state left behind)

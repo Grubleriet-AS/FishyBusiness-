@@ -56,13 +56,13 @@ export function kjerne(src){
 const T = {
   hb:['Håndboka', 'The handbook'], forside:['Håndboka', 'The handbook'], annet:['English', 'Norsk'],
   intro:['Svar på det spillerne lurer på i @spill@: kvoter og hjemmel, redskap, båter og resten. Det samme står i Håndboka på telefonen i spillet, med søk.',
-    'Answers to what players ask in @spill@: quotas and quota rights, gear, boats and the rest. The same is in the handbook on the phone in the game, with a search.'],
+    'Find out where to fish, how to land your catch and which boat to buy next. You can also search this handbook on your phone in @spill@.'],
   vanlige:['Vanlige spørsmål', 'Common questions'], emner:['Emner', 'Subjects'], se:['Se også', 'See also'], kilder:['Kilder: ', 'Sources: '],
   aapne:['Åpne i spillet', 'Open in the game'], aar:['spillåret ', 'game year '],
-  spill:['@spill@ er et kystfiskespill langs hele norskekysten, i nettleseren på mobil, nettbrett og PC. Knappen åpner spillet med denne siden i Håndboka.',
-    '@spill@ is a coastal fishing game along the whole coast of Norway, in the browser on a phone, a tablet or a computer. The button opens the game with this page in the handbook.'],
-  spill0:['@spill@ er et kystfiskespill langs hele norskekysten, i nettleseren på mobil, nettbrett og PC.', '@spill@ is a coastal fishing game along the whole coast of Norway, in the browser on a phone, a tablet or a computer.'],
-  tilspill:['Til spillet', 'To the game'], personvern:['Personvern', 'Privacy (Norwegian)'], vilkar:['Vilkår', 'Terms (Norwegian)'], kontakt:['Kontakt', 'Contact (Norwegian)']
+  spill:['@spill@ er et kystfiskespill langs hele norskekysten, i nettleseren på mobil, nettbrett og PC. Er du ny, starter du med brevet fra far. Har du allerede kommet i gang, åpnes denne siden i Håndboka.',
+    'Play @spill@ free in your browser. New skippers start with a letter from their father. If you’ve already started playing, the button opens this page in the game.'],
+  spill0:['@spill@ er et kystfiskespill langs hele norskekysten, i nettleseren på mobil, nettbrett og PC.', 'Take your first boat out on Norway’s coast in @spill@. Play free in your browser on a phone, tablet or computer.'],
+  tilspill:['Til spillet', 'To the game'], personvern:['Personvern', 'Privacy'], vilkar:['Vilkår', 'Terms'], kontakt:['Kontakt', 'Contact']
 };
 const SPRAAK = ['no', 'en'];
 const esc = v => String(v).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'})[c]);
@@ -153,7 +153,8 @@ export function bygg({src, dist, kanal = '', siderDir = null}){
     h.push(spill('', l));
     return h.join('\n');
   }
-  const footer = l => '<a href="/">' + esc(T.tilspill[l]) + '</a>·<a href="/personvern">' + esc(T.personvern[l]) + '</a>·<a href="/vilkar">' + esc(T.vilkar[l]) + '</a>·<a href="/kontakt">' + esc(T.kontakt[l]) + '</a>';
+  const footer = l => [['', T.tilspill], [l ? 'privacy' : 'personvern', T.personvern], [l ? 'terms' : 'vilkar', T.vilkar], [l ? 'contact' : 'kontakt', T.kontakt]]
+    .map(([path, label]) => '<a href="/' + path + '">' + esc(label[l]) + '</a>').join('·');
   const kort = s => s.length <= 155 ? s : s.slice(0, 154).replace(/\s+\S*$/, '') + ' …';
   // the whole page: canonical to itself, the other language both ways, x-default the English
   function hel(id, l, tit, desc, main){

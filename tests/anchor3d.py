@@ -2,7 +2,7 @@
 places (geo.bower) and the kit has the anchors and the links; on the 15 m coastal boat (hawse, chain) and the wooden boat (grapnel,
 rope) it lies stowed, falls when let go (the splash where it goes in), lies on the bottom with the chain drawn link by link, comes up
 under the bow when weighed and goes back to its place, with no page errors. Two pictures: lying to it, and coming up."""
-from _env import boot, OUT
+from _env import boot, OUT, HAV, models
 import asyncio, os, json, time
 from playwright.async_api import async_playwright
 ok = lambda c: 'OK  ' if c else 'FEIL'
@@ -17,7 +17,7 @@ async def main():
         br = await p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
         pg = await br.new_page(viewport={'width': 900, 'height': 640}); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
-        await boot(pg); await pg.wait_for_function("G3.isActive()", timeout=90000); await pg.wait_for_timeout(2000)
+        await boot(pg); await models(pg, *HAV); await pg.wait_for_function("G3.isActive()", timeout=90000); await pg.wait_for_timeout(2000)
         r = await pg.evaluate("""(() => ({types:Object.keys(VESSELS).filter(t => glbHas(t)).map(t => [t, !!(geoOf(t).bower && geoOf(t).bower.fair)]),
           kit:['plog', 'hall', 'link', 'stud'].map(n => G3._debug.kitPart('anchor', n))}))()""")
         miss = [t for t, h in r['types'] if not h]

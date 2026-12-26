@@ -94,48 +94,73 @@
   function NB(){ const o = VB(); o.mesh = g => withOrigin({pb:buf(relTo(o.p, g)), nb:buf(asF32(o.n)), cb:buf(asF32(o.c)), n:o.p.length / 3, fig2:o.fig2 || null}, g); return o; }
   // arrays {p, n, c} as a mesh to draw
   const upA = o => o ? {pb:buf(asF32(o.p)), nb:buf(asF32(o.n)), cb:buf(asF32(o.c)), n:o.p.length / 3} : null;
-  // the figure's parts for one kit (vessel3d.js wkPart), to pose joint by joint
-  const wkMeshes = kit => { const g = n => n ? upA(wkPart(n, kit)) : null, K = wkKitOf(kit);
-    return {_kit:kit, torso:g(K.torso), vest:g(K.vest), head:g('head'), hat:g(K.hat), hair:g(K.hairP), beard:g(K.beard), uarm:g('uarm'), farm:g('farm'), thigh:g('thigh'), shin:g('shin'), boot:g(K.shoe || 'boot'), hand:g('hand')}; };
+  // one kit's or look's figure, made the first time it is drawn (figOf); nothing where the page has no model of the people
+  const wkMeshes = kit => figSkelOf('m') ? {_kit:kit} : null;
   // the life jacket on your own boat's people (Ø11.5, Jonas 28.10.2026: «alltid på dekk til sjøs, ikke i havn eller på kaia»): at sea, on
   // deck; the one at the wheel only where the helm is out on deck (an open boat, the hard top), not inside a wheelhouse
   const ownAtSea = () => { const b = S.boat; return !!b && b.status !== 'port' && !b.land; };
-  // in Christmas they wear the red hat (core/05c-air.js julaLook), made for the old figures and, where they are drawn, the new ones (core/09i-look.js nisseHat)
-  const julaHatt = l => { const o = julaLook(l); if (o !== l){ nisseHat('worker'); if (FOLK2 && glbHas('folk2')) nisseHat('folk2'); } return o; };
+  // in Christmas they wear the red hat (core/05c-air.js julaLook; core/09i-look.js nisseHat puts it among the people's parts)
+  const julaHatt = l => { const o = julaLook(l); if (o !== l) nisseHat(); return o; };
   function seaLook(l, helm){ l = julaHatt(l); if (!l || typeof l === 'string' || !ownAtSea()) return l; if (helm && ((VESSELS[vtype()] || {}).fac || {}).house === 'hus') return l; return lookVest(l); }
   const lookSig = l => l && typeof l === 'object' ? lookKey(l) + (l.v ? '.v' : '') : String(l || '');
-  // the meshes of a look, kept by its key (the last 40 looks; the buffers of the one that goes are freed)
+  // the figure of a look, kept by its key (the last 40 looks; the buffers of the one that goes are freed)
   const LOOKM = new Map();
   function lookMesh(look){
     const key = wkKitOf(look).key; let m = LOOKM.get(key);
     if (m){ LOOKM.delete(key); LOOKM.set(key, m); return m; }
-    m = wkMeshes(look); LOOKM.set(key, m);
-    if (LOOKM.size > 40){ const k0 = LOOKM.keys().next().value, o = LOOKM.get(k0); LOOKM.delete(k0); figFree(o); for (const q in o){ const x = o[q]; if (x && x.pb){ gl.deleteBuffer(x.pb); gl.deleteBuffer(x.nb); gl.deleteBuffer(x.cb); } } }
+    m = wkMeshes(look); if (!m) return null; LOOKM.set(key, m);
+    if (LOOKM.size > 40){ const k0 = LOOKM.keys().next().value, o = LOOKM.get(k0); LOOKM.delete(k0); figFree(o); }
     return m;
   }
-  // ---- the new people (Folk 2, FB7, steg 125): a look's whole figure as one skinned mesh (vessel3d.js figMesh), or two or three
-  // where the device's vertex uniforms do not hold all 58 bones (figDraws). Made the first time a look is drawn and kept on the
-  // look's meshes (K.fig), so it lives and is freed with them (LOOKM). Only behind #folk2 (PRGS is null without it).
-  const FIGST = {figs:0, calls:0, tris:0, fr:0, ms:0};   // (the tests and #prof: figures and draw calls since figStat(true), and the ms of the last frames' figures)
+  // ---- the people (Folk 2, FB7, steg 125): a look's whole figure as one skinned mesh (vessel3d.js figMesh), or two or three where the
+  // device's vertex uniforms do not hold all 58 bones (figDraws). Made the first time a look is drawn and kept on it (K.fig), so it
+  // lives and is freed with it (LOOKM).
+  const FIGST = {figs:0, calls:0, tris:0, fr:0, ms:0, bent:0};   // (the tests and #prof: figures, draw calls and figures bent on the processor since figStat(true), and the ms of the last frames' figures)
   const FIGGR = {};
   function figGrips(ex, sex){ if (FIGGR[sex]) return FIGGR[sex]; const o = {}; for (const g in ex.grips[sex]) o[g] = {R:figGripAt(ex, sex, g, 'R'), L:figGripAt(ex, sex, g, 'L')}; return FIGGR[sex] = o; }
   function figOf(K){
-    if (K.fig !== undefined) return K.fig; if (!PRGS || !glbHas('folk2')) return K.fig = null;
-    const M = figMesh(K._kit, {}); if (!M || !M.cnt) return K.fig = null; const sk = figSkelOf(M.sex), ex = glbLoad('folk2').ex;
-    return K.fig = {sex:M.sex, sk, ex, prof:figProfOf(M.sex, M.parts[0][0], (M.parts.find(q => /^vest/.test(q[0])) || [null])[0]), head:figHeadOf(M.sex), hj:(q => [sk.rest[sk.ix.thigh_R][2] - q[2], q[1] - sk.rest[sk.ix.thigh_R][1]])(sk.rest[sk.ix.head]), tris:M.cnt / 3, len:figLens(sk), H0:[figHandRest(ex, M.sex, 'R'), figHandRest(ex, M.sex, 'L')], grip:figGrips(ex, M.sex),
-      draws:figDraws(M, FIGNB).map(d => ({pb:buf(d.p), nb:buf(d.n), cb:buf(d.c), jb:buf(d.j), wb:buf(d.w), n:d.cnt, bones:d.bones}))};
+    if (K.fig !== undefined) return K.fig;
+    const M = figMesh(K._kit, {}); if (!M || !M.cnt) return K.fig = null; const sk = figSkelOf(M.sex), ex = glbLoad('worker').ex;
+    return K.fig = {sex:M.sex, ex, prof:figProfOf(M.sex, M.parts[0][0], (M.parts.find(q => /^vest/.test(q[0])) || [null])[0]), head:figHeadOf(M.sex), hj:(q => [sk.rest[sk.ix.thigh_R][2] - q[2], q[1] - sk.rest[sk.ix.thigh_R][1]])(sk.rest[sk.ix.head]), len:figLens(sk), H0:[figHandRest(ex, M.sex, 'R'), figHandRest(ex, M.sex, 'L')], grip:figGrips(ex, M.sex),
+      ...figGl(M, sk)};
   }
-  function figFree(K){ const f = K && K.fig; if (!f) return; for (const d of f.draws) for (const b of [d.pb, d.nb, d.cb, d.jb, d.wb]) gl.deleteBuffer(b); K.fig = undefined; }
+  // a skinned mesh as drawFig takes it: its draw calls, or where the device bends it on the processor its welded points (cpu)
+  function figGl(M, sk){ return {sk, tris:M.cnt / 3, draws:PRGS ? figDraws(M, FIGNB).map(d => ({pb:buf(d.p), nb:buf(d.n), cb:buf(d.c), jb:buf(d.j), wb:buf(d.w), n:d.cnt, bones:d.bones})) : [], cpu:PRGS ? null : figCpu(M)}; }
+  function figFree(K){ const f = K && K.fig; if (!f) return; for (const d of f.draws) for (const b of [d.pb, d.nb, d.cb, d.jb, d.wb]) gl.deleteBuffer(b);
+    if (f.cpu){ gl.deleteBuffer(f.cpu.cb); gl.deleteBuffer(f.cpu.ib); for (const s of f.cpu.at) for (const q of [s, ...Object.values(s.over)]){ gl.deleteBuffer(q.pb); gl.deleteBuffer(q.nb); } } K.fig = undefined; }
+  // A driver that does not link the skinned program (PRGS null, view3d/18-setup.js: a Samsung Tab S7 FE, Adreno 619, 02.12.2026) gets the
+  // same people bent on the processor (25.12.2026; before, it got the old figure in loose parts, which is gone): the welded mesh
+  // (vessel3d.js figWeld), and for each figure of the look in the frame (at) its points as they were bent last. A frame bends as many
+  // figures as FIGCP.MS milliseconds hold by what one has cost, one after the other in turn, and besides those one whose joints are more
+  // than FIGCP.GAP from where they were drawn (another man in his place, a quick movement); every figure is at its place in the picture every frame.
+  const FIGCP = {MS:5, GAP:0.2, one:3, fr:-1, n:0, was:0, next:0, turn:0};
+  function figCpu(M){ const D = figWeld(M); return D && {D, cb:buf(D.c), ib:buf(D.ix, gl.ELEMENT_ARRAY_BUFFER), n:D.ix.length, at:[], last:null, fr:-1, k:0}; }
+  const figPts = D => ({pb:buf(new Float32Array(D.cnt * 3), gl.ARRAY_BUFFER, gl.DYNAMIC_DRAW), nb:buf(new Float32Array(D.cnt * 3), gl.ARRAY_BUFFER, gl.DYNAMIC_DRAW), M:null, over:{}});
+  function figBent(c, s, Mb){ const D = c.D, Q = c.out = figSkin(D.p, D.n, D.j, D.w, Mb, c.out); s.M = Mb; gl.bindBuffer(gl.ARRAY_BUFFER, s.pb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, Q.p); gl.bindBuffer(gl.ARRAY_BUFFER, s.nb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, Q.n); }
+  function figBend(f, Mb){
+    const F = FIGCP, c = f.cpu, D = c.D, sk = f.sk; if (F.fr !== FRAMEN){ F.fr = FRAMEN; F.was = F.n; F.n = 0; F.next = F.was ? (F.next + F.turn) % F.was : 0; F.turn = 0; } if (c.fr !== FRAMEN){ c.fr = FRAMEN; c.k = 0; }
+    const i = F.n++, few = Math.max(1, Math.floor(F.MS / F.one)), mine = !F.was || (i - F.next + F.was) % F.was < few;
+    let s = c.at[c.k++], due = mine; if (!s){ c.at.push(s = figPts(D)); due = true; } c.last = s;
+    if (!due) for (let b = 0; b < sk.rest.length && !due; b++){ const p = sk.rest[b], a = b * 12; let q = 0;
+      for (let k = 0; k < 3; k++){ const e = a + k * 4, d = (Mb[e] - s.M[e]) * p[0] + (Mb[e + 1] - s.M[e + 1]) * p[1] + (Mb[e + 2] - s.M[e + 2]) * p[2] + Mb[e + 3] - s.M[e + 3]; q += d * d; } if (q > F.GAP * F.GAP) due = true; }
+    if (due){ const t0 = performance.now(); figBent(c, s, Float32Array.from(Mb)); if (mine) F.turn++; FIGST.bent++; F.one += (performance.now() - t0 - F.one) * 0.1; }
+    return s;
+  }
   // a figure drawn: Mb the bones' matrices (figpose.js figPose), M its place (the figure's frame to the eye's). The skinned program
-  // takes the frame's light from the last nSetup, and the model program is the one in use again after.
-  function drawFig(f, Mb, M){
-    const t0 = performance.now(), u = PRGS.u; gl.useProgram(PRGS.p); if (NDIRTY){ nUni(u, NVP); NDIRTY = false; }
+  // takes the frame's light from the last nSetup, and the model program is the one in use again after (bent on the processor, figBend,
+  // it is drawn with the model program itself). on: the figure f is worn over (09-landing-deck.js handOver), drawn just before: f is
+  // then bent as that one was drawn, so the two are never a pose apart.
+  function drawFig(f, Mb, M, on){
+    const t0 = performance.now();
+    if (f.cpu){ let s; if (on){ const b = on.cpu.last; s = b.over[f.what] || (b.over[f.what] = figPts(f.cpu.D)); if (s.M !== b.M) figBent(f.cpu, s, b.M); } else s = figBend(f, Mb); gl.uniformMatrix4fv(PRGN.u.uM, false, M); attr(0, s.pb, 3); attr(1, s.nb, 3); attr(2, f.cpu.cb, 4); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, f.cpu.ib);
+      gl.drawElements(gl.TRIANGLES, f.cpu.n, gl.UNSIGNED_SHORT, 0); FIGST.calls++; if (!on) FIGST.figs++; FIGST.tris += f.tris; FIGST.ms += performance.now() - t0; return; }
+    if (!PRGS) return; const u = PRGS.u; gl.useProgram(PRGS.p); if (NDIRTY){ nUni(u, NVP); NDIRTY = false; }
     gl.uniformMatrix4fv(u.uM, false, M);
     for (const d of f.draws){ gl.uniform4fv(u.uB, figPal(Mb, d.bones)); attr(0, d.pb, 3); attr(1, d.nb, 3); attr(2, d.cb, 4);
       gl.bindBuffer(gl.ARRAY_BUFFER, d.jb); gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 4, gl.UNSIGNED_BYTE, false, 0, 0);
       gl.bindBuffer(gl.ARRAY_BUFFER, d.wb); gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4, 4, gl.UNSIGNED_BYTE, true, 0, 0);
       gl.drawArrays(gl.TRIANGLES, 0, d.n); FIGST.calls++; }
-    gl.disableVertexAttribArray(3); gl.disableVertexAttribArray(4); gl.useProgram(PRGN.p); FIGST.figs++; FIGST.tris += f.tris; FIGST.ms += performance.now() - t0;
+    gl.disableVertexAttribArray(3); gl.disableVertexAttribArray(4); gl.useProgram(PRGN.p); if (!on) FIGST.figs++; FIGST.tris += f.tris; FIGST.ms += performance.now() - t0;
   }
   function nSetup(VP){
     gl.useProgram(PRGN.p); nUni(PRGN.u, VP); NVP = VP; NDIRTY = true;
@@ -209,16 +234,15 @@
   function refreshPeople(K){
     if (!K || !K.pp || !PERSON) return; const sig = peopleSig(); if (K.pSig === sig && (!K.mates || K.fisherC)) return; K.pSig = sig;
     // (the old buffers are left: boat kits made from each other share them, and a look changes rarely)
-    const free = () => {};
     const build = (a, look) => { const b = NB(); PERSON(b, a[0], a[1], a[2], a[3], a[4], look); return b.mesh(); };
     const me = seaLook(lookLead()), meH = seaLook(lookLead(), true), c0 = seaLook(lookCrew(0)) || 'crew';
-    if (K.pp.skipper){ free(K.skipper); K.skipper = build(K.pp.skipper, meH); }
-    if (K.pp.crew){ free(K.crew); K.crew = build(K.pp.crew, c0); }
-    if (K.pp.fisher){ free(K.fisher); K.fisher = build(K.pp.fisher, me); }
-    if (glbHas('worker')){ if (K.wk) for (const q in K.wk) free(K.wk[q]); K.wk = wkMeshes(me); }
+    if (K.pp.skipper){ K.skipper = build(K.pp.skipper, meH); }
+    if (K.pp.crew){ K.crew = build(K.pp.crew, c0); }
+    if (K.pp.fisher){ K.fisher = build(K.pp.fisher, me); }
+    K.wk = wkMeshes(me);
     // (OB1) the first hand at the gear: standing without arms (the arms drawn live, as the fisher's), seated by the tubs while she sets,
     // and his arms in his own look (drawSkiff, 13-instruments.js)
-    if (K.mates){ K.fisherC = build([0, 0, 0, false, false], c0); K.setterC = build([0, 0, 0, true, false], c0); if (glbHas('worker')) K.wkC = wkMeshes(c0); }
+    if (K.mates){ K.fisherC = build([0, 0, 0, false, false], c0); K.setterC = build([0, 0, 0, true, false], c0); K.wkC = wkMeshes(c0); }
   }
   function useHand(t){
     if (HANDK.cur === t || !SK) return;
@@ -386,30 +410,16 @@
     const NP = (sg, s, dy) => { const y = ys(s) - dy; return [sg * hx(s, y), y, zs(s)]; }, sa = 0.7, sb = 0.84;
     const strip = (sg, from, to) => { const B = [], T = []; for (let k = 0; k <= 12; k++){ const s = from + (to - from) * k / 12, f = (s - sa) / (sb - sa); B.push(NP(sg, s, 0.31 + 0.02 * f)); T.push(NP(sg, s, 0.13 + 0.02 * f)); } return texStrip(B, T); };
     const nq = [strip(-1, sb, sa), strip(1, sa, sb)];
-    // the skipper at the wheel and a crewman on the cooler seat, with rounded shapes
+    // the skipper at the wheel and a crewman on the cooler seat
     const person = PERSON = (B, x, y, z, seated, hands, kit) => {
-      // (the new people, FB7: built in as the old, and the one whose arms are drawn live, hands false, is not built at all: the
-      // whole figure is drawn skinned with its arms each frame, drawN and armTo in 13-instruments.js)
-      if (PRGS && glbHas('folk2')){ if (hands === false){ B.fig2 = {seated:!!seated}; return; } if (figBake(B, x, y, z, seated, hands, kit)) return; }
-      if (glbHas('worker')) return figureVB(B, x, y, z, seated, hands, kit);      // the detailed figure: the skipper in his cap, the crew in oilskins
-      const JAC = [0.14, 0.26, 0.58, 0.25], VEST = [0.86, 0.16, 0.12, 0.35], TRS = [0.1, 0.12, 0.17, 0.2], SKN = [0.93, 0.74, 0.6, 0.25], HAT = [0.12, 0.16, 0.3, 0.15], BOOT = [0.06, 0.06, 0.07, 0.3];
-      const hip = y + (seated ? 0.46 : 0.82);
-      for (const sd of [-1, 1]){
-        const knee = seated ? [x + sd * 0.1, hip + 0.02, z - 0.4] : [x + sd * 0.1, y + 0.44, z - 0.03], foot = seated ? [x + sd * 0.11, y + 0.08, z - 0.44] : [x + sd * 0.11, y + 0.08, z + 0.01];
-        B.tube([[x + sd * 0.1, hip, z], knee, foot], 0.07, TRS, 8); B.rbox(foot[0], y, foot[2] - 0.05, 0.12, 0.1, 0.26, 0.04, BOOT);
-      }
-      B.rbox(x, hip - 0.05, z, 0.4, 0.62, 0.26, 0.1, JAC); B.rbox(x, hip + 0.03, z, 0.44, 0.46, 0.3, 0.1, VEST);
-      const sh = hip + 0.52;
-      if (hands !== false) for (const sd of [-1, 1]){ const hd = hands ? hands[sd < 0 ? 0 : 1] : [x + sd * 0.17, hip + 0.12, z - 0.34], el = [x + sd * 0.23, (sh + hd[1]) / 2 - 0.08, (z + hd[2]) / 2 + 0.06];
-        B.tube([[x + sd * 0.21, sh - 0.04, z], el, hd], 0.052, JAC, 8); B.rbox(hd[0], hd[1] - 0.04, hd[2], 0.08, 0.08, 0.1, 0.035, SKN); }
-      B.rbox(x, sh - 0.03, z, 0.13, 0.1, 0.13, 0.05, SKN); B.rbox(x, sh + 0.05, z, 0.22, 0.26, 0.24, 0.1, SKN); B.rbox(x, sh + 0.23, z, 0.235, 0.13, 0.25, 0.1, HAT);
+      // (the one whose arms are drawn live, hands false, is not built: the whole figure is drawn skinned with its arms each frame, drawN
+      // here and armTo in 13-instruments.js)
+      if (hands === false) B.fig2 = {seated:!!seated}; else figBake(B, x, y, z, seated, hands, kit);
     };
     const pb = NB(); person(pb, 0, 0.2, 0.8, false, [[-0.12, 1.12, 0.05], [0.16, 1.1, 0.05]], lookLead());
     const cb = NB(); person(cb, 0.26, 0.32, 1.16, true, null, lookCrew(0) || 'crew');
     // the fisher at the rail: body without arms (the arms are drawn live, reaching for rod, reel or line)
     const fb = NB(); person(fb, 0, 0, 0, false, false, lookLead());
-    const lb = NB(); lb.tube([[0, 0, 0], [0, 0, 1]], 1, [0.14, 0.26, 0.58, 0.25], 10);
-    const hb = NB(); hb.rbox(0, -0.04, 0, 0.085, 0.085, 0.1, 0.035, [0.93, 0.74, 0.6, 0.25]);
     // hand jig reel (juksavinde) on the gunwale: a fixed frame with a roller, and a drum with crank turning about the fore-aft axis
     const WOOD = [0.5, 0.33, 0.17, 0.3], STL = [0.74, 0.76, 0.78, 0.9], BLK = [0.08, 0.08, 0.09, 0.3];
     const jf = NB(); jf.rbox(0.02, -0.19, 0, 0.16, 0.05, 0.34, 0.02, WOOD); jf.box(0, -0.15, -0.14, 0.05, 0.16, 0.03, WOOD); jf.box(0, -0.15, 0.14, 0.05, 0.16, 0.03, WOOD); jf.tube([[0.14, -0.05, -0.07], [0.14, -0.05, 0.07]], 0.025, STL, 8);
@@ -441,6 +451,10 @@
     // procedural fish above (which stand in when the data is missing)
     if (typeof glbHas === 'function' && glbHas('fish')) for (const sp of [...Object.keys(FC), 'krabbe', 'snokrabbe', 'snokrabbe_h', 'snoklor']){ const o = glbPart('fish', sp);
       if (o) fishM[sp] = {pb:buf(asF32(o.p)), nb:buf(asF32(o.n)), cb:buf(asF32(o.c)), n:o.p.length / 3}; }
+    // the three wrasses (tools/gear/lepteine.py, 23.12.2026), 1 m long like the rest; leppefisk is drawn as the grønngylt (never the crab)
+    if (typeof glbHas === 'function' && glbHas('gear-lepteine')) for (const sp of ['gronngylt', 'bergnebb', 'berggylt']){ const o = glbPart('gear-lepteine', sp);
+      if (o) fishM[sp] = {pb:buf(asF32(o.p)), nb:buf(asF32(o.n)), cb:buf(asF32(o.c)), n:o.p.length / 3}; }
+    fishM.leppefisk = fishM.gronngylt || fishM.uer;
 
     const cvP = document.createElement('canvas'); cvP.width = 512; cvP.height = 320;
     const cvG = document.createElement('canvas'); cvG.width = 512; cvG.height = 256;
@@ -448,11 +462,11 @@
     const cvN = document.createElement('canvas'); cvN.width = 512; cvN.height = 128;
     SK = {hull, glass:gl2.mesh(), wheel:wh.mesh(), lever:lv.mesh(), motor:ob.mesh(), prop:prop.mesh(), cap:cap.mesh(),
       qPlot:texQuad(...scrPlot), qGauge:texQuad(...scrGauge), qVhf:texQuad(...scrVhf), qName:nq,
-      skipper:pb.mesh(), crew:cb.mesh(), fishM, rodT:0, fisher:fb.mesh(), cstr:cs.mesh(), shoe:hs.mesh(), limb:lb.mesh(), hand:hb.mesh(), reelF:vinde ? vinde.F : jf.mesh(), reelD:vinde ? vinde.D : jd.mesh(), reelX:vinde ? vinde.X : null, mach:machG ? machG.body : mm.mesh(), machG, anim:null, lines:[], tPlot:mkTex(), tGauge:mkTex(), tVhf:mkTex(), tName:mkTex(), cvP, cvG, cvV, cvN, nameKey:'',
+      skipper:pb.mesh(), crew:cb.mesh(), fishM, rodT:0, fisher:fb.mesh(), cstr:cs.mesh(), shoe:hs.mesh(), limb:NB().mesh(), hand:NB().mesh(), reelF:vinde ? vinde.F : jf.mesh(), reelD:vinde ? vinde.D : jd.mesh(), reelX:vinde ? vinde.X : null, mach:machG ? machG.body : mm.mesh(), machG, anim:null, lines:[], tPlot:mkTex(), tGauge:mkTex(), tVhf:mkTex(), tName:mkTex(), cvP, cvG, cvV, cvN, nameKey:'',
       wheelAt:[0.02, 0.98, zb - 0.075], wheelTilt:0.42, leverAt:lvBox, motorAt:[0, 0.5, zs(0) + 0.02],
       needle:{rpm:0, fuel:0, temp:8, volt:12.6}, wheelA:0, headPrev:null, propA:0, tP:0, tG:0};
     SK.pp = {skipper:[0, 0.2, 0.8, false, [[-0.12, 1.12, 0.05], [0.16, 1.1, 0.05]]], crew:[0.26, 0.32, 1.16, true, null], fisher:[0, 0, 0, false, false]};
-    if (glbHas('worker')) SK.wk = wkMeshes(lookLead());      // the fisher's arms, drawn live
+    SK.wk = wkMeshes(lookLead());      // the fisher, drawn live (armTo; limb and hand above are nothing to draw, for a page without the model)
     // the detailed model from tools/boats (skiff59.py): hull, glass, the lid, the outboard and its propeller, the wheel from the GLB, and the
     // places from its anchors; the live plotter, gauges and VHF on the model's dash where it has them (skiff.scr)
     const GK = glbHas('skiff') ? geoOf('skiff') : null, A = GK && GK.skiff;

@@ -1,13 +1,13 @@
 // Ø11.5 (06.11.2026): the gear and the marking on the boats, docs/planer/lover-regler-sikkerhet.md. The life-saving gear by the rules
 // (lsaOf: FOR-2013-11-22-1404 § 43 under 15 m, FOR-2000-06-13-660 §§ 7-5 and 7-10 from 15 m), the electronics that follow the boat
 // (reqOf, reqFill: §§ 64, 68 and 77, §§ 9-6, 10-4a and 10-7; V6 A), the call sign (callOf: FOR-2002-06-27-754 §§ 5 and 9, never a
-// real one), and in the models (vessel3d.js): the old rescue boats left out of your own hull from 45 m (MOBCUT) without the deck going
-// with them, the places from the code (KITADD), the ladder aft on every boat under 15 m (§ 63) and the life jacket's parts on the people.
+// real one), and in the models (vessel3d.js): the ocean fleet's own places for the rescue boat, the lifebuoys and the liferafts, clear of the
+// hull and nothing put there by the code (KITADD), the ladder aft on every boat under 15 m (§ 63) and the life jacket's parts on the people.
 export const scripts = ['js/vessel3d.js'];
 export const data = true;
 
 export default function (t){
-  const K = t.K, {VESSELS, lsaOf, reqOf, reqFill, callOf, REGM, glbModel, glbPart, glbHas, glbLoad, MOBCUT, KITADD, mobCut, vestKit, lookKit, lookDefault, wkKitOf, wkPart} = K;
+  const K = t.K, {VESSELS, lsaOf, reqOf, reqFill, callOf, REGM, glbModel, glbPart, glbHas, glbLoad, lanterns, KITADD, vestKit, lookKit, lookDefault, wkKitOf, figPart} = K;
   const S = K.newState(); K.set('S', S);
 
   // ---- the life-saving gear ----
@@ -57,7 +57,7 @@ export default function (t){
   const R = k => VESSELS[k].req;
   t.ok(!R('skiff').length && !R('trebat').length, 'de åpne båtene uten styrhus har ikke påbudt radio (§ 64)', [R('skiff'), R('trebat')]);
   t.ok(['snekke', 'plastsjark', 'sjark'].every(k => R(k).join() === 'vhf'), 'VHF på dekkede båter og åpne med styrhus under 10,67 m (§§ 64, 68)', ['snekke', 'plastsjark', 'sjark'].map(R));
-  t.ok(['hurtigsjark', 'sjarkny', 'breisjark', 'kyst15'].every(k => R(k).join() === 'vhf,brovakt'), 'brovaktalarm fra 10,67 m (§ 77), ingen AIS under 15 m', ['hurtigsjark', 'kyst15'].map(R));
+  t.ok(['hurtigsjark', 'sjarkny', 'breisjark', 'snurrevad11', 'kyst15', 'snurrevad15'].every(k => R(k).join() === 'vhf,brovakt'), 'brovaktalarm fra 10,67 m (§ 77), ingen AIS under 15 m', ['hurtigsjark', 'kyst15'].map(R));
   t.ok(['kyst21', 'autoliner', 'pelagisk', 'ringnot38'].every(k => R(k).join() === 'vhf,ais,brovakt'), 'fra 15 m VHF, AIS og brovaktalarm (§§ 9-6, 10-4a, 10-7)', R('kyst21'));
   t.ok(Object.keys(VESSELS).every(k => R(k).every(q => VESSELS[k].std.includes(q))), 'det påbudte er med i std (følger båten fra verftet)');
   const eq = {plotter:true}, add = reqFill(eq, 'kyst21');
@@ -76,44 +76,48 @@ export default function (t){
   const real0 = REGM.c.LK[0], b0 = {type:'kyst15', call:'LK' + real0};
   t.ok(callOf(b0) !== 'LK' + real0, 'et lagret signal som er ekte, byttes', [real0, b0.call]);
 
-  // ---- the models: the old rescue boats out of your own hull, the places from the code ----
-  // (the snow crab vessel has her own places since H3d1, 07.11.2026: no old rescue boat in her hull, nothing from KITADD)
-  { const k = 'snokrabbe', g = glbHas(k) ? glbModel(k, 2, null, true).geo.kit || {} : {};
-    t.ok(!MOBCUT[k] && !KITADD[k] && g.mob && g.mob.length >= 5 && g.buoys && g.buoys.length >= VESSELS[k].lsa.buoys && g.raft && g.raft.length >= VESSELS[k].lsa.rafts,
-      `${k}: MOB-båten, ${VESSELS[k].lsa.buoys} bøyeholdere og flåtene på modellens egne plasser (krabbe50.py kit), ingenting fra KITADD eller MOBCUT`, {mob:g.mob, buoys:g.buoys && g.buoys.length, raft:g.raft && g.raft.length}); }
-  for (const k of ['autoliner', 'bunntral', 'pelagisk']){
+  // ---- the models: the ocean fleet's own places ----
+  // (24.12.2026: all five built anew with places of their own; before, the code gave three of them theirs and cut an old rescue boat out
+  // of the hull.) Each place must have the room its thing takes: no plate of the near model inside the rescue boat's, a raft's or a
+  // buoy's box (tools/deck), which is what an old boat baked into the hull, or a crane or a rail in the way, would be
+  for (const k of ['autoliner', 'bunntral', 'pelagisk', 'snokrabbe', 'ringnot38']){
     if (!glbHas(k) || !glbHas('deck-mob')) { t.ok(false, k + ': modellen eller deck-mob mangler'); continue; }
-    const P = glbPart(k, 'lod0'), own = glbModel(k, 2, null, true), other = glbModel(k, 2, null, false), cut = (P.p.length - own.o.p.length) / 9;
-    // what went: none of it the deck (a big flat triangle facing up) or the hull's paint (zone 1)
-    const G = glbLoad(k), Z = G.parts.lod0.zone, kept = new Set(); let deck = 0, hull = 0;
-    { const o = mobCut(P, MOBCUT[k]); t.ok(o.p.length === own.o.p.length, k + ': mobCut gir det samme som modellen for egen båt'); }
-    for (let v = 0; v * 3 + 9 <= P.p.length; v += 3){ const q = v * 3, inB = (i, B) => P.p[i] >= B[0] && P.p[i] <= B[1] && P.p[i + 1] >= B[2] && P.p[i + 1] <= B[3] && P.p[i + 2] >= B[4] && P.p[i + 2] <= B[5];
-      if (!MOBCUT[k].some(B => inB(q, B) && inB(q + 3, B) && inB(q + 6, B))) continue;
-      const ny = (P.n[q + 1] + P.n[q + 4] + P.n[q + 7]) / 3, ex = Math.max(P.p[q], P.p[q + 3], P.p[q + 6]) - Math.min(P.p[q], P.p[q + 3], P.p[q + 6]), ez = Math.max(P.p[q + 2], P.p[q + 5], P.p[q + 8]) - Math.min(P.p[q + 2], P.p[q + 5], P.p[q + 8]);
-      // (a deck: facing up at the box's floor, the deck's height; the old boat's lid faces up too, higher)
-      const B0 = MOBCUT[k].find(B => inB(q, B)), low = Math.max(P.p[q + 1], P.p[q + 4], P.p[q + 7]) < B0[2] + 0.05;
-      if (ny > 0.9 && low && ex * ez > 0.05) deck++; if (Z && Z[v] === 1) hull++; }
-    t.ok(cut >= 20 && cut < 400 && !deck && !hull && other.o.p.length === P.p.length, `${k}: den gamle MOB-båten (${cut} trekanter) er tatt ut av egen båt, ikke dekket (${deck}) eller skroget (${hull}), og andres båter har den (${other.o.p.length === P.p.length})`);
-    const g = own.geo.kit || {};
-    t.ok(g.mob && g.mob.length >= 5 && g.buoys && g.buoys.length >= VESSELS[k].lsa.buoys, `${k}: plassen til MOB-båten og ${VESSELS[k].lsa.buoys} bøyeholdere fra koden (KITADD)`, g.buoys && g.buoys.length);
+    const m = glbModel(k, 2), g = m.geo.kit || {}, own = (glbLoad(k).ex.anchors || {}).kit || {}, L = VESSELS[k].lsa, P = m.o.p;
+    t.ok(!KITADD[k] && (g.buoys || []).length >= L.buoys && (g.raft || []).length >= L.rafts && (!L.mob || (g.mob || []).length >= 5) && g.buoys === own.buoys && g.raft === own.raft,
+      `${k}: ${L.mob ? 'MOB-båten, ' : ''}${L.buoys} bøyeholdere og ${L.rafts} flåter på modellens egne plasser, ingenting fra KITADD`, {mob:g.mob, buoys:g.buoys && g.buoys.length, raft:g.raft && g.raft.length});
+    // every lantern she shows, whatever she does, burns in a lamp of the model, not in the air over the mast (a trawler has the green
+    // over the white; two reds not under command and aground)
+    const air = [], St = {way:{v:6}, anch:{anch:true, v:0}, nuc:{nuc:true, v:0}, aground:{aground:true, v:0}, fish:m.geo.trawl ? {fishing:true, trawl:true, v:3} : {fishing:true, v:1}};
+    for (const w in St) for (const [p, , kd] of lanterns(m.geo, VESSELS[k], St[w])){ let d = 9; for (let q = 0; q < P.length; q += 3) d = Math.min(d, Math.hypot(P[q] - p[0], P[q + 1] - p[1], P[q + 2] - p[2])); if (d > 0.25) air.push(w + ' ' + kd + ' ' + d.toFixed(1) + ' m'); }
+    t.ok(!air.length, k + ': hver lanterne lyser i en lampe på modellen, i fart, på fiske, til ankers, på grunn og uten styring', air);
+    // the triangles with a corner inside a box [lo, hi] about at, turned ry about the vertical
+    const inside = (at, ry, lo, hi) => { const c = Math.cos(ry), s = Math.sin(ry); let n = 0;
+      for (let q = 0; q < P.length; q += 3){ const dx = P[q] - at[0], dy = P[q + 1] - at[1], dz = P[q + 2] - at[2]; if (dy < lo[1] || dy > hi[1]) continue;
+        const x = dx * c - dz * s, z = dx * s + dz * c; if (x > lo[0] && x < hi[0] && z > lo[2] && z < hi[2]) n++; } return n; };
+    const hit = {mob:L.mob ? inside(g.mob, g.mob[3], [-1.0, 0.15, -2.6], [1.0, 2.0, 2.6]) : 0,
+      raft:g.raft.map(q => inside(q, q[3] || 0, [-0.8, 0.1, -0.38], [0.8, 0.9, 0.38])), buoys:g.buoys.map(q => inside(q, q[3] || 0, [-0.32, -0.32, 0.06], [0.32, 0.32, 0.14]))};
+    t.ok(!hit.mob && !hit.raft.some(n => n) && !hit.buoys.some(n => n), `${k}: ingenting av modellen der MOB-båten, flåtene og bøyene står`, hit);
   }
   // the ladder aft (§ 63) on every boat under 15 m: from the model where it meets it (snekke), else from the code, with a rung at least
   // 0.30 m under the waterline and the stiles up over the place where one comes aboard
   for (const k of small){   // (not the bare boats: above)
     const lad = (KITADD[k] || {}).ladder;
+    // (steg 285a: a model made with the whole ladder says where it reaches, anchors.ladder; read, not taken on trust)
+    const own = !lad && ((glbLoad(k) || {ex:{}}).ex.anchors || {}).ladder;
+    if (own){ t.ok(own.low <= -0.3 && own.top > 0.5, `${k}: leideren i modellen når ${(-own.low).toFixed(2)} m under vannlinja (§ 63: minst 0,30), med håndrekke til ${own.top.toFixed(2)} m`); continue; }
     if (!lad){ t.ok(k === 'snekke', k + ': leideren i modellen holder § 63 (plastsnekka: nederste trinn 0,32 m under vannlinja)'); continue; }
     const low = Math.min(...lad.flatMap(q => q.r || [])), top = Math.max(...lad.flatMap(q => q.c.map(p => p[1])));
     // (an extension under the model's own ladder, ext: the model has the stiles up over the transom's top already)
     t.ok(low <= -0.3 && (top > 0.5 || lad.every(q => q.ext)), `${k}: leideren akter når ${(-low).toFixed(2)} m under vannlinja (§ 63: minst 0,30), med håndrekke ${lad.every(q => q.ext) ? 'i modellen' : 'til ' + top.toFixed(2) + ' m'}`);
   }
 
-  // ---- the life jacket on the people (Ø11.4's parts in worker.b64) ----
+  // ---- the life jacket on the people (Ø11.4's parts in the people's model) ----
   if (glbHas('worker')){
     const X = glbLoad('worker').ex || {}, tops = ['jacket', 'sweater', 'oilskin', 'parka', 'fleece'], miss = [];
     for (const b of ['m', 'f']) for (const tp of tops){ const l = Object.assign(lookDefault(), {b, tp, ht:'none', hs:'long'}), V = wkKitOf(Object.assign({}, l, {v:1})), N = lookKit(l);
-      if (!V.vest || !wkPart(V.vest, V) || V.key === N.key || V.hairP !== 'hair_bun') miss.push(b + ':' + tp + ':' + V.vest + ':' + V.hairP); }
+      if (!V.vest || !figPart(V.vest, V, b) || V.key === N.key || V.hairP !== 'hair_bun') miss.push(b + ':' + tp + ':' + V.vest + ':' + V.hairP); }
     t.ok(!miss.length && X.vest && X.vestHair, 'vesten finnes til hver jakke på begge kroppene, langt hår settes opp i knute under den, og utseendet med vest er et eget sett', miss);
     const sw = wkKitOf(Object.assign(lookDefault(), {hs:'pony', ht:'bucket', v:1}));
     t.ok(sw.hairP === 'hair_mid_h', 'under sydvest blir knuten midlang som før', sw.hairP);
-  } else t.ok(false, 'worker.b64 mangler');
+  } else t.ok(false, 'modellen av folkene mangler');
 }

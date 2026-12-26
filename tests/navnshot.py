@@ -6,7 +6,7 @@ names and Å of the spot check), and three more in block without a choice, six i
 (G3._debug.names), that the own boat letters as she is painted, that the name textures stay within their store of 28 and are not made
 again frame after frame (createTexture counted), and the milliseconds of the first name in each lettering (MÅLT). Pictures in
 tests/out/: navn_<what>_liggende.jpg and navn_<what>_staaende.jpg. Prints OK or FEIL per check."""
-from _env import boot
+from _env import boot, HAV, models
 import asyncio, json
 from playwright.async_api import async_playwright
 
@@ -44,7 +44,7 @@ async def main():
         ctx = await br.new_context(viewport={'width': 1280, 'height': 800}); pg = await ctx.new_page(); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.add_init_script(HOOK)
-        await boot(pg)
+        await boot(pg); await models(pg, *HAV)
         await pg.wait_for_function("G3.isActive()", timeout=90000)
         await pg.evaluate("""(() => { WX_FORCE = {w:4, d:250}; S.t = Math.floor(S.t / 1440) * 1440 + 360; S.mult = 0; const b = S.boat; b.status = 'idle'; b.port = null; b.v = 0; PEERS.length = 0;
           const c = G3._debug.cam; c.helm = false; c.dist = 14; c.pitch = 0.12; c.yaw = 1.5; })()""")

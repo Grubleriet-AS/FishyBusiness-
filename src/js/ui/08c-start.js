@@ -69,10 +69,11 @@ function showStart(done){
   // «Hvor står fars naust?», a place chosen beforehand, «Start her» and no way out, and the one move there was could be spent on a tap)
   const mv = START_HOMEONLY, cost = mv && typeof homeMoveKr === 'function' ? homeMoveKr() : 0;
   const leave = () => { START_HOMEONLY = false; el.remove(); };
-  const head = '<h2>' + (mv ? L('Flytt fars naust', 'Move Father’s boathouse') : L('Hvor står fars naust?', 'Where is Father’s boathouse?')) + '</h2>';
+  const head = '<h2>' + (mv ? L('Flytt fars naust', 'Move Father’s boathouse') : L('Hvor står fars naust?', 'Where is Father’s boathouse?')) + '</h2>' + (mv ? '' : guestLoginBtn('stLogin', 'position:static;display:block;margin:4px 0 14px'));
+  el.addEventListener('click', e => { if (e.target.closest('#stLogin')) guestLogin('start'); });
   el.innerHTML = '<div class="st-box">' + head + '<p class="st-lead">' + L('Ser på været langs kysten …', 'Looking at the weather along the coast …') + '</p></div>';
   document.body.appendChild(el);
-  const H0 = S.t / 60, all0 = PORTS.filter(q => q.mottak || q.id === HOME0), ports0 = [];
+  const H0 = S.t / 60, all0 = PORTS.filter(q => (q.mottak || q.id === HOME0) && !(SJO.on && innWhy(q, S.boat.type))), ports0 = [];   // (not where her own boat cannot come in by the chart's depths, steg 289)
   let i = 0;
   const step = () => { if (!el.isConnected) return; const end = performance.now() + 40;
     while (i < all0.length){ const pt = all0[i++]; ports0.push({pt, ...startInfo(pt), wx:startWx(pt, H0)}); if (performance.now() > end) break; }

@@ -28,7 +28,7 @@ Gjelder alle fiskemottak, verft, utstyrsbutikker, rorbuer og fars naust, og alle
 
 - **Avstand:** ingen to steder (mottak, verft, butikk, rorbu, naust) nærmere hverandre enn **1,5 km**, så valgknappen for fortøyning (to steder innen 120 m) i praksis aldri kommer opp. Det gjør ingenting at det tar litt tid å flytte båten.
 - **Ly:** stedene legges der de har ly for vær og vind (lav eksponering, innenfor holmer og i viker), og der det faktisk går an å seile dit (vann nok, ingen bro eller land i veien).
-- **Fiskemottakene** står på sine ekte plasser (Fiskeridirektoratets register og Råfisklaget). De flyttes ikke, bortsett fra kaifronten der den ekte plassen ikke går: under en bro (`bruflytt.py`), ute i sjøen (`landflytt.py`) eller i et basseng båten ikke kommer ut av (`lukkflytt.py`, 13.11.2026: Ålesund, Fosnavåg, Laukvik og Vengsøy). Registeret, poststedet og navnet står.
+- **Fiskemottakene** står på sine ekte plasser (Fiskeridirektoratets register og Råfisklaget). De flyttes ikke, bortsett fra kaifronten der den ekte plassen ikke går: under en bro (`bruflytt.py`), ute i sjøen (`landflytt.py`) eller i et basseng båten ikke kommer ut av (`lukkflytt.py`, 13.11.2026: Ålesund, Fosnavåg, Laukvik og Vengsøy), eller på for grunt vann (`kaiflytt.py`, 26.12.2026, under). Registeret, poststedet og navnet står.
 - **Verftene** står på sine ekte plasser, men kan flyttes litt (noen hundre meter) når det gir en bedre plass. Når to eller flere ligger veldig nær hverandre, fjernes noen, så kartet ikke blir rotete. Der det er langt mellom dem, settes det inn oppdiktede verft på strategiske steder: **nærmeste verft er aldri mer enn 20 nautiske mil unna** langs kysten.
 - **Utstyrsbutikkene** plasseres fritt på strategiske steder, helst der det er folk (bygder og byer). **Én butikk per by** holder.
 - **Rorbuene** legges i ly, ikke så langt fra et fiskemottak, men ikke så nær at fortøyningen blir trøbbel (1,5–4 km fra mottaket). Spredningen langs kysten skal være som i dag.
@@ -137,6 +137,18 @@ En tester på testutgaven: «Jeg er stuck ved fiskemottaket i ålesund og kan ik
 - **Ly og poststed for de seks** (målt 13.11.2026): eksponeringen i spillet (`exposure`, 0,2 helt i le til 1) gikk fra 0,20–0,40 til 0,20–0,44 (Laukvik 0,40 → 0,44, Fosnavåg 0,20 → 0,28); `lukkflytt.py` ser ikke på ly, som `landflytt.py`. Kartverkets adresser rundt de nye butikkplassene har fortsatt poststedet Søndeled (Risør) og Vanse (Farsund). Fars naust ved et flyttet mottak sjekkes én gang mot den nye kaia (`naustSite`, `qk`): i Fosnavåg kom båten ikke ut fra naustet ved den gamle kaia, og det finnes på nytt.
 - `move_sted` i `steder.py` flytter et sted og holder `was`; `bruflytt.py`, `landflytt.py`, `havflytt.py` og `lukkflytt.py` bruker den, og `steder.py` tar med `was` for stedene som står der de sto.
 - Kjøres etter `landflytt.py`: `KYST_VEC=1 KYST_DIST=dist-vec node build.mjs && python3 tools/steder/lukkflytt.py`, så bygg på nytt og `tests/lukket.py`. Fylkene for flyttede havner: `KYST_WRITE=1 node tests/unit/run.mjs regions`, `python3 tools/regions/fylke.py`, `KYST_WRITE=1 node tests/unit/run.mjs regions`.
+
+### Kaier på for grunt vann (steg 289, 26.12.2026)
+
+Jonas 22.12.2026: «Flytt til ekte kai», «Vi må forholde oss til ekte dybdedata» og «Jeg vil ikke at vi endrer verden med å drive med utgraving av renner».
+
+- **Målt** mot Kartverkets sjøkartdybder (`docs/planer/dybde-naer-land.md`): 307 av 360 steder hadde for lite vann ved kaiplassen for minst én båt de tar.
+- **Rettet:** `tools/steder/kaiflytt.py` flytter kaifronten til nærmeste ekte kai innen 900 m som er dyp og lang nok, med vei inn, etter reglene over (1,5 km mellom stedene, 5 km mellom verftene, land bak, ingen bro, ingen ferje eller sjømerke i båtplassen, ikke mer utsatt for vær enn før). Kystbåtene avgjør hvilken kai det blir, og en havfiskebåt til teller som 100 m (`HAVM`). 156 steder står nå ved en kai fra sjøkartet og 44 ved en fra OpenStreetMap. Ved 53 steder finnes ingen slik kai, og stedets egen front er satt 4–30 m lenger ut til vannet er dypt nok (`KAI_EGEN=0` slår det av). Halvparten er flyttet 61 m eller mindre, 98 over 100 m, og det lengste er 897 m (Indre Billefjord). Sted for sted: `docs/planer/dybde-naer-land-havner.md`.
+- **Bare fronten flyttes.** Registerets plass, poststedet, navnet og id-en står, så en båt i en gammel lagring ligger ved den nye kaia (`was`, som over). Prøvd på tolv steder.
+- **En usikker rute flytter ingen kai.** Der kartet bare sier «0,5–10 m» uten lodd i nærheten, står kaia (32 steder, `usikre` i `src/data/innseiling.json`).
+- **Vangshamn** er flyttet 1,8 km langs bygdeveien til Vangsstranda, for ingen båt flyter ved den gamle kaia med de ekte dybdene. Den står i `core/01-world.js` (`PORTS`), ikke i dataene.
+- **Der ingen kai er dyp nok,** får båten en grense («4.12t» i `docs/systemer/autonav.md`).
+- Kjøres sist, etter `lukkflytt.py`: `python3 tools/map/sjokart.py steder DIR`, dybdene fra releasen `sjokart-N` i `DIR/sjokart`, så `python3 tools/steder/kaiflytt.py DIR` (lista) og `--skriv`. Etterpå fylkene som over, `tools/autonav/grenser.py --dybde` for grensene med de ekte dybdene, og havfiskebåtenes innseiling på nytt ved de flyttede kaiene (`--data TAR.json --bare id,id` uten turer tar de gamle grensene ut, så bygget, `--tar`, benken og `--data` igjen).
 
 ### Broer under steder (Jonas 08.10.2026)
 

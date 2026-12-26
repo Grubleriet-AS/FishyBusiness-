@@ -157,7 +157,7 @@
         // a lost context: the view stops; lost before it was ready (a phone short of memory, or a GPU process that restarted), it
         // starts again when the browser gives the context back
         glWatch = true; let wasReady = false;
-        canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); try { if (window.DSB_ERRTRAP) DSB_ERRTRAP.spor('gl-mistet', ready ? 1 : 0); } catch (e2){} wasReady = ready; ready = false; failed = true; GLOK = false; show(false);
+        canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); try { if (window.DSB_ERRTRAP) DSB_ERRTRAP.spor('gl-mistet', ready ? 1 : 0); } catch (e2){} wasReady = ready || BUILDING; ready = false; failed = true; GLOK = false; show(false);
           // (on the middle sea the level stays: the next start leaves the middle sea out; the loss is seen, so the try mark goes too, or
           // the next start would take it for a try that never came back, klynge:c25c6d05)
           if (!wasReady && stage === 'shadere' && seaMidTry){ seaMidFailed('konteksten mistet'); seaTryMark(false);
@@ -184,16 +184,16 @@
       // the programs that have no fallback, started together (read after the sea, below, so the driver compiles them beside it)
       const PG = [progStart(LIT_VS, LIT_FS, ['aPos', 'aCol'], 'lit'), progStart(TER_VS, terFS(0), ['aPos', 'aCol', 'aNor', 'aShd', 'aMat', 'aCov'], 'terreng'), progStart(LITN_VS, LITN_FS, ['aPos', 'aNor', 'aCol'], 'modell'),
         progStart(TEX_VS, TEX_FS, ['aPos', 'aUV'], 'tekstur'), progStart(WK_VS, WK_FS, ['aPos', 'aW', 'aS'], 'kjølvann'), progStart(SKY_VS, SKY_FS, ['aP'], 'himmel'), progStart(PT_VS, PT_FS, ['aPos', 'aA'], 'punkter')];
-      // (the new people's program, FB7: the model program with the bones in its vertex shader, only behind #folk2; #folk2pal=37 in the
+      // (the people's program, FB7: the model program with the bones in its vertex shader; #folk2pal=37 in the
       // address forces the small palette, two draw calls a figure)
       // (#folk2bad: a vertex shader that does not compile, so the fallback below can be tested)
-      const PGF = FOLK2 ? progStart((/folk2bad/.test(location.hash) ? 'not glsl;' : '') + LITN_SKIN_VS(FIGNB = Math.min(figNB(), +(/folk2pal=(\d+)/.exec(location.hash) || [0, 99])[1] || 99)), LITN_FS, ['aPos', 'aNor', 'aCol', 'aJ', 'aW'], 'modellbein') : null;
-      // the people's program has a fallback, the figures drawn as before (PRGS null, 12-skiff.js): a device whose driver does not link it
+      const PGF = progStart((/folk2bad/.test(location.hash) ? 'not glsl;' : '') + LITN_SKIN_VS(FIGNB = Math.min(figNB(), +(/folk2pal=(\d+)/.exec(location.hash) || [0, 99])[1] || 99)), LITN_FS, ['aPos', 'aNor', 'aCol', 'aJ', 'aW'], 'modellbein');
+      // the people's program has a fallback, the same figures bent on the processor (PRGS null, 12-skiff.js figBend): a device whose driver does not link it
       // keeps the 3D view (a Samsung Tab S7 FE, Adreno 619 through ANGLE, 02.12.2026: «modellbein link: Assertion failed: GVI && "cannot
       // compute gv size for oob"» turned the whole 3D view off), and the cloud is told
-      const figEnd = P => { try { return progEnd(P); } catch (e){ if (gl.isContextLost()) throw e; console.warn('3D modellbein: figurene tegnes som før', e.message); if (typeof cloudErr === 'function') cloudErr('3D modellbein lenket ikke, figurene tegnes som før · ' + GPU, 'view3d init', String(e.message || e).slice(0, 300)); return null; } };
+      const figEnd = P => { try { return progEnd(P); } catch (e){ if (gl.isContextLost()) throw e; console.warn('3D modellbein: figurene bøyes på prosessoren', e.message); if (typeof cloudErr === 'function') cloudErr('3D modellbein lenket ikke, figurene bøyes på prosessoren · ' + GPU, 'view3d init', String(e.message || e).slice(0, 300)); return null; } };
       // without the extension each is read at once, in the order they had (a failing one stops the start before the sea, as before)
-      if (!KPSC){ [PL, PT, PRGN, PRGX, PRGW, PK, PP] = PG.map(progEnd); if (PGF) PRGS = figEnd(PGF); }
+      if (!KPSC){ [PL, PT, PRGN, PRGX, PRGW, PK, PP] = PG.map(progEnd); PRGS = figEnd(PGF); }
       WKB = {p:new Float32Array(9000 * 3), w:new Float32Array(9000 * 4), s:new Float32Array(9000), pb:buf(new Float32Array(9000 * 3), gl.ARRAY_BUFFER, gl.DYNAMIC_DRAW), wb:buf(new Float32Array(9000 * 4), gl.ARRAY_BUFFER, gl.DYNAMIC_DRAW), sb:buf(new Float32Array(9000), gl.ARRAY_BUFFER, gl.DYNAMIC_DRAW)}; // the waves read the sea-state texture in the vertex shader where the GPU can (#novtf in the address tries without)
       SST_VS = gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS) >= 2 && !/novtf/.test(location.hash); SHT_VS = gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS) >= 3;   // (the shoal texture, F4: a third unit, else NOSHT and the sea state keeps its two)
       // The sea is the heaviest program, and a phone's driver may refuse to link it with no word why (Adreno 642L, 05.10.2026: «sjø link:
@@ -242,7 +242,7 @@
       try { PSF = PS.basic || PS.far ? PS : await programA('#define NOSST\n' + (PS.mid ? SEA_VS_LITE : SEA_VS), SEAF('#define FAR\n' + SEA_FS), ['aXZ'], 'sjø langt'); }
       catch (e){ if (gl.isContextLost()) throw e; seaWhy.push(e.message); PSF = PS; }
       await glSettle(); seaTryMark(false); goneSet(SEA_GONE, 0); if (seaMidTry){ seaMidMark(false); goneSet(SEA_MIDGONE, 0); }   // the sea came through and the context is still there
-      if (KPSC){ await progWait(PGF ? PG.concat([PGF]) : PG); [PL, PT, PRGN, PRGX, PRGW, PK, PP] = PG.map(progEnd); if (PGF) PRGS = figEnd(PGF); }
+      if (KPSC){ await progWait(PG.concat([PGF])); [PL, PT, PRGN, PRGX, PRGW, PK, PP] = PG.map(progEnd); PRGS = figEnd(PGF); }
       PTS = [PT, null, null];
       if (seaRe){ seaRe = false; seaReSet('ok'); try { localStorage.removeItem(SEA_KEY); } catch (e){}   // the full sea once more came through: level 0 from now on
         if (typeof cloudErr === 'function') cloudErr('3D full sjø på nytt virket, sjønivå 0 · ' + GPU, 'view3d init', ''); }
@@ -254,6 +254,11 @@
   // what the start of the 3D view spent where (O6 of docs/planer/oppstart.md, Magnus 14.12.2026: the players' «Start her» to the
   // picture is 2-7 s with no download in it): ms per stage from init's start, sent with first3d (ui/11-boot.js boot3dShown)
   const INITT = {};
+  // init lets the page in between its parts (klynge:38184905, 24.12.2026: all of it in one stretch behind the chart was 4.5 s with the CPU
+  // slowed four times, «Heng: spillet sto stille · kart» with the 3D view never shown; tests/hengbygg.py). Out of sight a timer waits a
+  // second or more, and nobody sees the stop: no pause then. BUILDING: a context lost in a pause is met as one lost in play (below, wasReady)
+  let BUILDING = false;
+  const breath = async () => { if (!document.hidden) await new Promise(r => setTimeout(r, 0)); if (!GLOK || gl.isContextLost()) throw new Error('konteksten er mistet'); };
   async function init(){
     if (ready) return true; if (failed) return false;
     for (const k in INITT) delete INITT[k];   // (a second run, the context lost and given back while it ran: its own times only)
@@ -265,17 +270,17 @@
       // again, and that one no turned the 3D view off for the whole session; klynge:dbbf31ef, tests/glsenere.py)
       if (glErr){ const e = glErr; glErr = null; if (gl) throw e; }
       if (!GLOK) await glRun(false);
-      lap('gl');
+      lap('gl'); BUILDING = true; await breath();
       if (GL2) try { if (localStorage.getItem(GL1_KEY) === GL1_VER + ':1') localStorage.removeItem(GL1_KEY); } catch (e){}   // (the shaders came through on WebGL 2: the strike is gone)
       // the ground's heights and the forest (map/, the view packs): until they are in, the land is a flat stand-in
       HG = true;   // the ground comes in packs round the boat as it goes (stream3d); until a pack is in, its land is a stand-in
-      stage = 'bygg'; try { BLD = await loadBuildings(); } catch (e){ console.error(e); BLD = null; } lap('bygg');
-      for (const [nm, f] of [['terreng', buildTerrain], ['kai', buildStatics], ['båt', buildBoat], ['skiff', buildSkiff], ['flagg', buildFlag], ['sjø', buildSea]]){ stage = nm; f(); lap(nm); }
-      opt('wild', buildWild); opt('npc', buildNPC); opt('air', buildAir); opt('rescue', buildRescue); lap('liv');
-      for (const [nm, f] of [['havn', buildHarbourFittings], ['fortøying', buildMooring], ['mottak', buildPlants], ['folk', buildPlantParts], ['bunkers', buildBunkers]]){ stage = nm; f(); lap(nm); }
+      stage = 'bygg'; try { BLD = await loadBuildings(); } catch (e){ console.error(e); BLD = null; } await breath(); lap('bygg');
+      for (const [nm, f] of [['terreng', buildTerrain], ['kai', buildStatics], ['båt', buildBoat], ['skiff', buildSkiff], ['flagg', buildFlag], ['sjø', buildSea]]){ stage = nm; f(); await breath(); lap(nm); }
+      opt('wild', buildWild); opt('npc', buildNPC); opt('air', buildAir); opt('rescue', buildRescue); await breath(); lap('liv');
+      for (const [nm, f] of [['havn', buildHarbourFittings], ['fortøying', buildMooring], ['mottak', buildPlants], ['folk', buildPlantParts], ['bunkers', buildBunkers]]){ stage = nm; f(); await breath(); lap(nm); }
       buildLabels(); lap('merker'); INITT.t1 = tl;
-      ready = true; return true;
-    } catch (e){
+      BUILDING = false; ready = true; return true;
+    } catch (e){ BUILDING = BUILDING && gl.isContextLost();   // (lost: its event may still be on its way)
       // a start that failed on WebGL 2 in the context or the shaders, with the context still there: a strike (gl1Mark), and the page loads
       // again once (at most every ten minutes) to start on WebGL 1; the cloud is told why
       // (each storage on its own: a full localStorage must not keep the session from its fall back)

@@ -360,27 +360,26 @@
   const GLOVE_T = {gut:1, gutw:1, bleed:1, bleedst:1, cut:1};   // (gutw: the crew's gutting at the table, 20-trawl-seine.js)
   const steelGlove = (st, own) => !!(own && GLOVE_T[st.task] && typeof equipLv === 'function' && S.boat && equipLv('kniv') >= 3);
   // a rigid tool held at A with its head (the part's -z) along dir
-  // ---- the hands in their grips (tools/harbour/hender.py): the meshes once for all the figures (the glove is the same on every look),
-  // and where each grip holds its thing (the worker GLB's extras 'hands': per grip and side, the point and the axis in the hand's frame) ----
-  // (the sides swapped, tilbakemelding #105, 01.11.2026: hender.py builds «the right hand» with its thumb at +x = palm × fingers, which
-  // is a left hand: palm down on the rail its thumb pointed out, not in. The GLB's hL_ meshes and grips are the true right hand and the
-  // hR_ ones the true left, so they are taken that way round here, and the taped band, made for the hL_ mesh that was the left hand, is
-  // mirrored onto the new left (hR_))
-  let HANDM = null;
-  const mirX = o => { if (!o) return o; const p = o.p.slice(), n = o.n.slice(); for (let i = 0; i < p.length; i += 3){ p[i] = -p[i]; n[i] = -n[i]; } return {p, n, c:o.c}; };
-  // (the left hand's own mesh in steel, drawn a little larger over the hand: the mesh glove, steelGlove above)
-  const steelOf = o => { if (!o) return null; const c = Float32Array.from(asF32(o.c)); for (let i = 0; i < c.length; i += 3){ const l = 0.62 + 0.5 * (0.3 * c[i] + 0.6 * c[i + 1] + 0.1 * c[i + 2]); c[i] = 0.60 * l; c[i + 1] = 0.63 * l; c[i + 2] = 0.66 * l; } return upA({p:o.p, n:o.n, c}); };
-  function handMeshes(){
-    if (HANDM !== null) return HANDM; const raw = n => wkPart(n, 'crew'), g = n => { const o = raw(n); return o ? upA(o) : null; }, GR = ['relax', 'flat', 'grip', 'hold', 'pinch', 'hook'];
-    const Rm = {}, Lm = {}, St = {}; for (const k of GR){ Rm[k] = g('hL_' + k); Lm[k] = g('hR_' + k); St[k] = steelOf(raw('hR_' + k)); }
-    const ex = (glbLoad('worker') || {}).ex || {}, grip = {}; for (const k in ex.hands || {}){ const s = ex.hands[k]; grip[k] = {R:s.L, L:s.R}; }
-    return HANDM = Rm.relax && Lm.relax && ex.hands ? {R:Rm, L:Lm, lo:g('hand_lo') || g('hand'), tape:upA(mirX(raw('tape_L'))), steel:St, grip} : false;
+  // What is drawn over the left hand, by the body (FG, 12-skiff.js figOf): the band of tape on a cut hand (the file's tape_L, made on
+  // the man's hand and moved to the woman's), and the steel glove (steelGlove above): the glove's own left half in steel, 1.6 mm out.
+  // Skinned with the same bones as the hand, so it is drawn with the figure's own pose, in any grip
+  const HANDO = {};
+  function handOver(FG, what){
+    const key = what + FG.sex; if (key in HANDO) return HANDO[key];
+    const F = FG.sex === 'f' ? 'F' : '', o = figPart(what === 'tape' ? 'tape_L' : 'glove' + F, 'crew', FG.sex); if (!o) return HANDO[key] = null;
+    const mh = figSkelOf('m'), dh = [0, 1, 2].map(a => what === 'tape' ? FG.sk.rest[FG.sk.ix.hand_L][a] - mh.rest[mh.ix.hand_L][a] : 0), at = [];
+    for (let i = 0; i < o.p.length / 3; i += 3) if (o.p[i * 3] < 0) at.push(i, i + 1, i + 2);   // (the left hand is at x below 0 in the rest pose)
+    const n = at.length, M = {p:new Float32Array(n * 3), n:new Float32Array(n * 3), c:new Float32Array(n * 4), j:new Uint8Array(n * 4), w:new Uint8Array(n * 4), cnt:n, sex:FG.sex};
+    at.forEach((i, q) => { for (let a = 0; a < 3; a++){ M.n[q * 3 + a] = o.n[i * 3 + a]; M.p[q * 3 + a] = o.p[i * 3 + a] + dh[a] + (what === 'steel' ? o.n[i * 3 + a] * 0.0016 : 0); }
+      for (let a = 0; a < 4; a++){ M.c[q * 4 + a] = o.c[i * 4 + a]; M.j[q * 4 + a] = o.j[i * 4 + a]; M.w[q * 4 + a] = o.w[i * 4 + a]; }
+      if (what === 'steel'){ const l = 0.62 + 0.5 * (0.3 * M.c[q * 4] + 0.6 * M.c[q * 4 + 1] + 0.1 * M.c[q * 4 + 2]); M.c.set([0.60 * l, 0.63 * l, 0.66 * l, 0.7], q * 4); } });
+    return HANDO[key] = Object.assign(figGl(M, FG.sk), {what});
   }
   const sub3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add3 = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], mul3 = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
   const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], crs3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   const nrm3 = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
   // a hand's frame [x, y, z]: the fingers along z, the palm toward y, x = y × z (the thumb at -x on the right hand, +x on the left:
-  // palm down and the fingers forward, x is the figure's right, so the right thumb points in, as a real hand's; handMeshes).
+  // palm down and the fingers forward, x is the figure's right, so the right thumb points in, as a real hand's).
   // Holding a handle (sp.a, its axis) the fist closes across it: x along the handle, the thumb toward a tool's head (sp.tool) or the
   // palm toward sp.n; otherwise the palm turned toward sp.n, the wrist bending to lay a flat hand flat
   function handFrame(z0, sp, side){
@@ -392,10 +391,10 @@
   const handMtx = (Fr, o) => new Float32Array([Fr[0][0], Fr[0][1], Fr[0][2], 0, Fr[1][0], Fr[1][1], Fr[1][2], 0, Fr[2][0], Fr[2][1], Fr[2][2], 0, o[0], o[1], o[2], 1]);
   // ---- nothing through a person (Jonas 13.11.2026: «Sørg for at objekter ikke kan clippe inn i menneskene»; the tests' measure of
   // it, tests/folk2deck.py): every thing drawn with the workers (LEMMER.things: the knife, the gaff, the fish, the boxes, the shovel,
-  // the cup …) tried against every body drawn the same time (LEMMER.bodies: the new figure's joints). A body is its core: the trunk
+  // the cup …) tried against every body drawn the same time (LEMMER.bodies: the figure's joints). A body is its core: the trunk
   // from the hips to the chest and on to the neck, the head, the thighs, the shins and the upper arms as rounded rods (the forearms
   // and the hands hold the things, and are left out). A thing is its mesh's corners and points over its triangles, read back from
-  // the buffer once (WebGL 2). With the new figure the trunk and the head are their own profiles, both from the mesh
+  // the buffer once (WebGL 2). The trunk and the head are their own profiles, both from the mesh
   // that is drawn (figpose.js figProfile, figHead), not rods. Returns what is deeper in than tol (m): [{task, own (his own thing), name, part, cm, n points}].
   const THINGCPU = new Map();
   function thingPts(m){
@@ -405,7 +404,7 @@
         const L = Math.max(Math.hypot(...sub3(A, B)), Math.hypot(...sub3(B, C)), Math.hypot(...sub3(C, A))), n = Math.min(8, Math.max(1, Math.ceil(L / 0.05)));
         for (let i = 0; i <= n; i++) for (let j = 0; i + j <= n; j++){ const u = i / n, v = j / n, w = 1 - u - v; P.push(A[0] * w + B[0] * u + C[0] * v, A[1] * w + B[1] * u + C[1] * v, A[2] * w + B[2] * u + C[2] * v); } } }
     P = new Float32Array(P); THINGCPU.set(m, P); return P; }
-  function thingName(m){ for (const k in PM){ const v = PM[k]; if (v === m) return k; if (v && typeof v === 'object' && !v.pb) for (const q in v) if (v[q] === m) return k + '.' + q; } for (const k in KITM) if (KITM[k] === m) return k; if (HANDM) for (const k of ['tape']) if (HANDM[k] === m) return 'hånd.' + k; return m.n + ' hjørner'; }
+  function thingName(m){ for (const k in PM){ const v = PM[k]; if (v === m) return k; if (v && typeof v === 'object' && !v.pb) for (const q in v) if (v[q] === m) return k + '.' + q; } for (const k in KITM) if (KITM[k] === m) return k; return m.n + ' hjørner'; }
   // (the things' own measures: each mesh drawn with a worker by its name, its box in its own frame [min, max] in cm; the tests and
   // the session read the grips' places off them, deckcrew.js HOLDT)
   function thingBox(){ const out = {}; for (const th of LEMMER.things || []){ const nm = thingName(th.m); if (out[nm]) continue; const P = thingPts(th.m), mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
@@ -458,11 +457,11 @@
       case 'knife': return [knife(D(0, 0.15, -1)), {g:'grip', a:st.steel ? st.steel.dir : up, tool:true}];
       case 'sweep': case 'hose': case 'ice': { const a = across(); return [{g:'grip', a, n:IN(1)}, {g:'grip', a, n:IN(-1)}]; }
       case 'coil': return [{g:'hook', a:D(0, 0, 1), n:D(0, -0.5, -1)}, rel('hold', up)];
-      case 'stack': case 'carry': case 'stow': return LEMMER.on ? [rel('flat', up), rel('flat', up)] : [{g:'hook', a:D(1, 0, 0), n:IN(1)}, {g:'hook', a:D(1, 0, 0), n:IN(-1)}];   // (the new people: the palms up under the box's bottom)
+      case 'stack': case 'carry': case 'stow': return [rel('flat', up), rel('flat', up)];   // (the palms up under the box's bottom)
       case 'gut': return [knife([F[0] * 0.7 - R[0] * 0.35, -0.55, F[1] * 0.7 - R[1] * 0.35]), rel('hook', dn)];
       case 'bleedst': return [knife([F[0] * 0.5 - R[0] * 0.2, -0.75, F[1] * 0.5 - R[1] * 0.2]), rel('relax', IN(-1))];
       case 'bleed': return [st.knife ? knife([F[0] * 0.7 - R[0] * 0.35, -0.55, F[1] * 0.7 - R[1] * 0.35]) : rel('hook', dn), rel('hook', D(0, -0.6, 1))];
-      case 'gutw': return [st.knife ? knife(st.kdir || [F[0] * 0.3 - R[0] * 0.6, -0.55, F[1] * 0.3 - R[1] * 0.6]) : rel('hold', dn), st.gf && st.gf.hang ? rel('hook', D(0, -0.6, 1)) : rel('flat', dn)];
+      case 'gutw': return [st.knife ? knife(st.kdir || [F[0] * 0.3 - R[0] * 0.6, -0.55, F[1] * 0.3 - R[1] * 0.6]) : rel('hold', dn), st.gf && (st.gf.hang || st.gf.lay < 0.7) ? rel('hook', D(0, -0.6, 1)) : rel('flat', dn)];
       case 'gaff': return st.gaff ? [{g:'grip', a:st.gaff.n, n:IN(1)}, {g:'grip', a:st.gaff.n, n:IN(-1)}] : both('relax');
       case 'pick': return [rel('pinch', IN(1)), rel('hook', D(0, -0.5, 1))];
       case 'jigup': return [rel('hook', dn), {g:'grip', a:up, n:IN(-1)}];
@@ -484,7 +483,7 @@
   // one that came up. DKBLOOD: the drops of the cut, drawn as points after the people.
   const DKEV = [], DKDUR = {bleed:3.0, gaff:2.4, pick:2.4, jigup:2.2}, DKDROP = {gaff:1.75, pick:2.0}, DKBLOOD = [], DKWATER = [], DKSMOKE = [], DKDECK = [], DKF = {t:0, jig:{}}, DKN = {gaff:0, pick:0, jigup:0, bleed:0};   // DKN: the events played (the tests)
   // (steg 125e: the account of the fish seen on deck, deckcrew.js FISKVEI: the bleeding tub is drawn with the fish bled into it, and the
-  // gutter takes his out of it. One for her own boat, begun again with another type; only behind LEMMER.on)
+  // gutter takes his out of it. One for her own boat, begun again with another type)
   let DKFV = FISKVEI.fresh(), DKFVT = null;
   const dkWaitKg = () => (S.hold || []).reduce((a, x) => a + (!x.gut && !x.iced && !(SPECIES[x.sp] || {}).live ? x.kg : 0), 0);
   function dkFv(){ const vt = vtype(); if (DKFVT !== vt){ DKFV = FISKVEI.fresh(); DKFVT = vt; } return DKFV; }
@@ -531,31 +530,35 @@
   function dkEvent(kind, at, sp, kg, o){ const now = performance.now() / 1000; while (DKEV.length && (DKEV.length > 12 || now - DKEV[0].t0 > (DKEV[0].wait || DKDUR[DKEV[0].kind]) + 4)) DKEV.shift(); const e = {kind, at:at.slice(), sp, kg, t0:now, who:null}; if (o) Object.assign(e, o); DKEV.push(e); DKLAST[kind] = e; return e; }
   // which events a hand at his work plays (the agents' tasks, deckcrew.js): the hauler gaffs the fish in, the one at the net picks them out,
   // the jigger hauls them up by hand, the bleeder bleeds; each bleeds his own fish when nobody else is there to do it
-  const DKPLAY = {jig:['bleed', 'jigup'], haul:['gaff', 'bleed'], haul2:['bleed'], pick:['pick', 'bleed'], bleedst:['bleed']};   // (haul2: the second hauler with the new people, drawDeckCrew)
+  const DKPLAY = {jig:['bleed', 'jigup'], haul:['gaff', 'bleed'], haul2:['bleed'], pick:['pick', 'bleed'], bleedst:['bleed']};   // (haul2: the second hauler, drawDeckCrew)
   // the event for a hand standing at boat-frame point p doing task (one given to him, else the nearest of its kinds within 3 m; once
   // taken it stays his, and one that waited for him starts when he takes it)
+  const dkBleeder = V => (GEO(vtype()).work || {}).solo ? null : V.find(a => a.st === 'blogg' && a.mode === 'at');   // (the one who bleeds on deck, where there is one)
   function dkFor(who, p, task){ const now = performance.now() / 1000, kinds = DKPLAY[task]; if (!kinds) return null;
     let best = null, bd = 3;
-    for (const e of DKEV){ if (!kinds.includes(e.kind)) continue; const age = now - e.t0; if (age < 0) continue; if (e.who === who){ if (age <= DKDUR[e.kind]) return e; continue; }
+    for (const e of DKEV){ if (!kinds.includes(e.kind)) continue; const age = now - e.t0; if (e.who === who){ if (age <= DKDUR[e.kind]) return e; continue; } if (age < 0) continue;
       if (e.who != null || (e.for != null && e.for !== who) || age > (e.wait || DKDUR[e.kind])) continue;
       const d = e.for === who ? -1 : Math.hypot(e.at[0] - p[0], e.at[2] - p[2]); if (d < bd){ bd = d; best = e; } }   // (his own first)
-    if (best && !DKEV.some(e => e.who === who && now >= e.t0 && now - e.t0 < DKDUR[e.kind])){ best.who = who; if (best.wait) best.t0 = now; DKN[best.kind]++; return best; } return null; }
+    if (best && !DKEV.some(e => e.who === who && now - e.t0 < DKDUR[e.kind])){ best.who = who; if (best.kind === 'pick' && best.D && !best.chute){ const V = CREW3D.visible(), a = dkBleeder(V) || V.find(q => q.id === who); if (a) best.D = CREW3D.fishSpot(a, best.D); } if (best.wait) best.t0 = now + (best.deckF ? DKDOWN : 0); DKN[best.kind]++; return best; } return null; }
   // an event as the hand sees it (eye-relative points): the rail where it came in (or the deck where it lies), the fish down by the hull
   // or in the water, and where it goes (the deck where the hauler shakes it off, else the bleeding tub)
-  function dkEv(e, BMrel, G){ const sg = e.at[0] >= 0 ? 1 : -1; return {k:performance.now() / 1000 - e.t0, sp:e.sp, kg:e.kg, deck:!!e.deckF, R:xf(BMrel, e.deckF ? [e.at[0], e.at[1] - 0.06, e.at[2]] : e.at), W:xf(BMrel, e.Wat || [e.at[0] + sg * 0.6, e.at[1] - 1.15, e.at[2]]), U:xf(BMrel, e.D || dkTub(G)), D:e.D ? xf(BMrel, e.D) : null}; }
+  // (DKDOWN, FB8: a fish on the deck takes a person longer: down for it and up again in 1.9 s and not in one, so his back is not bent 60
+  // degrees in a third of a second. He starts that much before the event's own second 0, and from second 1 all is as it was)
+  const DKDOWN = 0.9, dkK = e => { const k = performance.now() / 1000 - e.t0; return e.deckF && k < 1 ? Math.max(0, (k + DKDOWN) / (1 + DKDOWN)) : k; };
+  function dkEv(e, BMrel, G){ const sg = e.at[0] >= 0 ? 1 : -1; return {k:dkK(e), sp:e.sp, kg:e.kg, deck:!!e.deckF, R:xf(BMrel, e.deckF ? [e.at[0], e.at[1] - 0.06, e.at[2]] : e.at), W:xf(BMrel, e.Wat || [e.at[0] + sg * 0.6, e.at[1] - 1.15, e.at[2]]), U:xf(BMrel, e.D || dkTub(G)), D:e.D ? xf(BMrel, e.D) : null}; }
   // the real catch as it comes aboard (window.CATCHQ: the fishing step, the haul's slices, the rod), the stale left out
   function catchQ(){ const Q = window.CATCHQ || (window.CATCHQ = []), now = performance.now(); while (Q.length && (now - Q[0].t > 15000 || Q.length > 12)) Q.shift(); return Q; }
   // the fish across the deck (deckcrew.js places): when a gaff or a pick lets it fall at the drop, it lies there until the bleeder takes it
   // up (else the one who brought it in, who is then the bleeder); a hand-jigged fish is bled by the one who jigged it
   // a fish still waiting to be taken in or bled (the next one comes when it has been; one nobody took in time is let go)
   const dkWaits = () => { const now = performance.now() / 1000; return DKDECK.length > 0 || DKEV.some(e => e.who == null && (e.kind === 'gaff' || e.kind === 'pick' || (e.kind === 'bleed' && e.deckF)) && now - e.t0 <= (e.wait || DKDUR[e.kind]))
-    // (the new people, the waiting rule, deckcrew.js VENT: nor while the bleeder is down at the last fish, where the gaff swings the next one in: the gaff was 17 cm in him)
-    || (LEMMER.on && DKEV.some(e => e.kind === 'bleed' && e.deckF && e.who != null && now - e.t0 < VENT.bleed)); };
+    // (the waiting rule, deckcrew.js VENT: nor while the bleeder is down at the last fish, where the gaff swings the next one in: the gaff was 17 cm in him)
+    || DKEV.some(e => e.kind === 'bleed' && e.deckF && e.who != null && now - e.t0 < VENT.bleed); };
   function dkTick(){
     const now = performance.now() / 1000;
     // (steg 125e: a bled fish is counted in the tub when it lands there, FISKVEI.TOSS s into the bleeding; the account begun from the catch
     // waiting in the game once, and emptied with it when nothing waits and nobody guts)
-    if (LEMMER.on){ const L = dkFv(), wk = dkWaitKg(); FISKVEI.seed(L, wk);
+    { const L = dkFv(), wk = dkWaitKg(); FISKVEI.seed(L, wk);
       for (const e of DKEV) if (e.kind === 'bleed' && e.who != null && !e.inTub && now - e.t0 >= FISKVEI.TOSS){ e.inTub = true; FISKVEI.bled(L); }
       if (wk < 0.5 && !CREW3D.visible().some(a => a.task === 'gut' && a.mode === 'at')) FISKVEI.clear(L); }
     for (let i = DKEV.length - 1; i >= 0; i--){ const e = DKEV[i]; if (now - e.t0 > (e.who == null ? e.wait || DKDUR[e.kind] : DKDUR[e.kind]) + 4) DKEV.splice(i, 1); }
@@ -563,10 +566,12 @@
       if ((e.kind === 'gaff' || e.kind === 'pick') && e.D && age >= DKDROP[e.kind]){ e.chained = true;
         // (the autoliner's: let fall at the chute, it slides on into its mouth to the bleeding tanks inside, nobody bleeds it in the station)
         if (e.chute){ ASLIDE.push({at:e.D.slice(), to:e.chute.slice(), t:now, sp:e.sp, kg:e.kg, yaw:Math.PI / 2 + (hash(Math.floor(now * 7)) - 0.5) * 0.6}); if (ASLIDE.length > 8) ASLIDE.shift(); continue; }
-        const bl = (GEO(vtype()).work || {}).solo && LEMMER.on ? null : CREW3D.visible().find(a => a.st === 'blogg' && a.mode === 'at'), f = {at:e.D.slice(), sp:e.sp, kg:e.kg, t:now, yaw:hash(Math.floor(now * 7)) * 6.28};
-        DKDECK.push(f); dkEvent('bleed', e.D, e.sp, e.kg, {for:bl ? bl.id : e.who, deckF:f, wait:20, t0:now + (bl ? 0.3 : 0.6)}); }
+        const bl = dkBleeder(CREW3D.visible()), a = bl || CREW3D.visible().find(q => q.id === e.who), to = a ? CREW3D.fishSpot(a, e.D) : e.D, f = {at:e.D.slice(), from:e.D, to, sp:e.sp, kg:e.kg, t:now, yaw:hash(Math.floor(now * 7)) * 6.28};
+        DKDECK.push(f); dkEvent('bleed', to, e.sp, e.kg, {for:bl ? bl.id : e.who, deckF:f, wait:20, t0:now + (bl ? 0.3 : 0.6)}); }
       else if (e.kind === 'jigup' && age >= DKDUR.jigup){ e.chained = true; dkEvent('bleed', e.at, e.sp, e.kg, {for:e.who, wait:12}); }
-      else if (e.kind === 'bleed' && e.deckF && age >= 0.3){ e.chained = true; const i = DKDECK.indexOf(e.deckF); if (i >= 0) DKDECK.splice(i, 1); } }
+      else if (e.kind === 'bleed' && e.deckF && dkK(e) >= HOLDT.bleed.take){ e.chained = true; const i = DKDECK.indexOf(e.deckF); if (i >= 0) DKDECK.splice(i, 1); } }
+    // (one off the gaff slides the last of the way over the wet deck to where there is room to bend down to it, CREW3D.fishSpot: the gaff itself swings where it always has, clear of the bleeder)
+    for (const f of DKDECK) if (f.to !== f.from){ const u = Math.min(1, (now - f.t) / 0.7), s = 1 - (1 - u) * (1 - u); for (let k = 0; k < 3; k++) f.at[k] = f.from[k] + (f.to[k] - f.from[k]) * s; }
     for (let i = DKDECK.length - 1; i >= 0; i--) if (now - DKDECK[i].t > 24) DKDECK.splice(i, 1);
   }
   // the deck wet where the hose's jet lands (OB14, F12: «vannet synes på dørken»): the spots of the last WET_S seconds in the boat's own
@@ -704,7 +709,10 @@
   // mended stay in their tub and are spread over the rail where they are mended; Jonas 20.10.2026)
   function drawRigRest(BMrel, G, d){
     const b = S.boat, rig = typeof rigOf === 'function' ? rigOf() : b.rig, sx = G.beam / 2, DZ = d.z - 0.6, K = G.kit || {};
-    KST.pots = 0; if (b.gop && b.status === 'fishing') return; if (!GB) buildGear();
+    KST.pots = 0; if (!GB) buildGear();
+    // (the wrasse pots stand on deck whatever she is rigged for, also while other gear is worked; their own work draws them itself, lepWork)
+    if (!(b.gop && b.gop.lep && b.status === 'fishing')){ const n = lepAboard(); KST.lep = n ? drawLepStacks(BMrel, n) : 0; }
+    if (b.gop && b.status === 'fishing') return;
     if (rig === 'teiner') KST.pots = drawPotsAboard(BMrel, G, d, potsAboard());
     const J = (S.jobs || []).filter(j => !j.shop), EJ = J.filter(j => j.kind === 'egn' || j.kind === 'strip'), MJ = J.find(j => j.kind === 'mend'), pg = S.pgear || {};
     if (rig === 'garn' || MJ){ const mend = MJ ? (pg.shore || []).find(x => x.kind === 'mendself' && x.lenke && x.lenke.id === MJ.nid) : null, aboard = (pg.nets || []).reduce((a, l) => a + (l.n || 1), 0) + (mend ? mend.lenke.n || 1 : 0);
@@ -747,19 +755,21 @@
     return b.p.length ? upA(b) : null;
   }
   function boyeQ(){ if (!('q' in BOYEQ)){ const X = kitX('safe'), mk = st => st && st.length > 1 ? texStrip(st.map(p => p[0]), st.map(p => p[1])) : null; BOYEQ.q = [mk(X.boye_strip_top), mk(X.boye_strip_bot)]; } return BOYEQ.q; }
-  function drawSafety(BMrel, G, VP, t){
-    const K = G.kit; if (!K) return; const V = VESSELS[vtype()], L = V && V.lsa, X = kitX('safe'), b = S.boat, eq = S.equip || {};
+  // nt: the type of a boat that is not yours, the one shown before she is bought (24-cinema.js SHOW): what she comes with, her rafts, buoys and
+  // rescue boat, and nothing counted. (Another's ship near by has simple ones in her middle model, tools/boats/havkit.py lifesaving.)
+  function drawSafety(BMrel, G, VP, t, nt){
+    const K = G.kit; if (!K) return; const V = VESSELS[nt || vtype()], L = V && V.lsa, N = nt ? {} : KST, X = kitX('safe'), b = S.boat, eq = S.equip || {};
     // the raft in its cradle with the hydrostatic release, the smallest size for everyone aboard (§ 38)
     if (L && L.rafts && K.raft){ const z = RAFTSZ(L.cap), R = kit('safe', 'flate' + z), C = kit('safe', 'vugge' + z), fa = (X.flate_at || {})[z] || [0, 0.07, 0];
-      for (const q of K.raft.slice(0, L.rafts)){ const M = chain(BMrel, M4.T(q[0], q[1], q[2]), M4.RY(q[3] || 0)); if (C) drawN(C, M); if (R){ drawN(R, chain(M, M4.T(fa[0], fa[1], fa[2]))); KST.raft++; } } }
+      for (const q of K.raft.slice(0, L.rafts)){ const M = chain(BMrel, M4.T(q[0], q[1], q[2]), M4.RY(q[3] || 0)); if (C) drawN(C, M); if (R){ drawN(R, chain(M, M4.T(fa[0], fa[1], fa[2]))); N.raft++; } } }
     // the buoys on their brackets, the first with the light and the line (§ 43: half with a light, one or two with 30 m of line); from 15 m
     // the first one or two with the MOB light with smoke on its bracket beside the holder instead of the buoy light (§ 7-10, Ø11.5: the
     // smoke canister's line runs to the buoy's grab line; sikker.py mobroyk_holder is the holder's place from the canister's)
     const BM = [];
     if (L && K.buoys){ const H = kit('safe', 'boyeholder'), B = kit('safe', 'livboye'), LT = kit('safe', 'boyelys'), LN = kit('safe', 'boyeline'), MR = kit('safe', 'mobroyk'), at = X.boye_at || [0, -0.3, 0.05], mh = X.mobroyk_holder || [-0.55, -0.15, 0];
       K.buoys.slice(0, L.buoys).forEach((q, i) => { const M = chain(BMrel, M4.T(q[0], q[1], q[2]), M4.RY(q[3] || 0)), MB = chain(M, M4.T(at[0], at[1], at[2]));
-        if (H) drawN(H, M); if (B){ drawN(B, MB); BM.push(MB); KST.buoys++; }
-        if (MR && i < (L.smoke || 0)){ drawN(MR, chain(M, M4.T(-mh[0], -mh[1], -mh[2]))); KST.smoke++; } else if (LT && i < L.lights) drawN(LT, chain(M, M4.T(0.42, 0.04, 0)));
+        if (H) drawN(H, M); if (B){ drawN(B, MB); BM.push(MB); N.buoys++; }
+        if (MR && i < (L.smoke || 0)){ drawN(MR, chain(M, M4.T(-mh[0], -mh[1], -mh[2]))); N.smoke++; } else if (LT && i < L.lights) drawN(LT, chain(M, M4.T(0.42, 0.04, 0)));
         if (LN && i < L.lines) drawN(LN, chain(M, M4.T(-0.44, 0, 0))); }); }
     // the rescue boat from 45 m (§ 7-5; tools/deck/mob.py, Ø11.5) at kit.mob [x, y, z, ry, s] (the cradle's base on deck): the boat in its
     // cradle under its cover with the lashings and the sling, and the davit beside her with the arm stowed over her and the hook in the
@@ -774,7 +784,8 @@
       const MA = dz ? chain(MD, M4.RY(Math.atan2(-dz * s, XM.reach || 1.75))) : MD, DV = kit('mob', 'mob_davit'), AR = kit('mob', 'mob_arm');
       if (DV){ drawN(DV, MD); n++; } if (AR){ drawN(AR, MA); n++; }
       const ha = XM.hook_at || [-1.75, 3.174, 0], hd = XM.head_at || [-1.75, 3.474, 0], HK = kit('mob', 'mob_hook'), FL = kit('mob', 'mob_fall');
-      if (HK) drawN(HK, chain(MA, M4.T(ha[0], ha[1], ha[2]))); if (FL) drawN(FL, limbM(xf(MA, hd), xf(MA, ha), 1)); KST.mob = n; }
+      if (HK) drawN(HK, chain(MA, M4.T(ha[0], ha[1], ha[2]))); if (FL) drawN(FL, limbM(xf(MA, hd), xf(MA, ha), 1)); N.mob = n; }
+    if (nt) return;
     // the ladder aft where the model lacks it or it is too short for § 63 (vessel3d.js LADDERS): stainless tube, built once a type
     if (K.ladder){ const m = LADM[vtype()] || (LADM[vtype()] = ladderMesh(K.ladder)); if (m){ drawN(m, BMrel); KST.ladder = K.ladder.length; } }
     // the radar that is bought: a dome on the roof or in the mast, or the open array on the mast that turns at 24 rpm while she is out
@@ -993,12 +1004,13 @@
     const D = {rim:D0.rim * s, floor:D0.floor * s, in_top:D0.in_top.map(v => v * s), in_floor:D0.in_floor.map(v => v * s)};
     const wait = x => !x.gut && !x.iced && !(SPECIES[x.sp] || {}).live, spec = {}; let kg = 0;
     for (const x of S.hold || []) if (wait(x)){ spec[x.sp] = (spec[x.sp] || 0) + x.kg; kg += x.kg; }
+    if (kg < 0.5 && lepAlive()) return drawLiveWell(M0, D);
     // (steg 125e: on a boat worked by hand the fish still on the jig's line, waiting for the knife or in the air are not in it yet, 13-instruments.js SK.airKg)
     if (GEO(vtype()).hand && SK && SK.airKg > 0) kg = Math.max(0, kg - SK.airKg);
     let f = clamp(kg / Math.max(20, BOAT.tubCap || 60), 0, 1);
     let top = D.floor, n = 0, plan = null;
-    // (steg 125e: with the new people the fish in it are the account's, FISKVEI: those bled into it and not yet taken out, laid as a full tub would lie)
-    const fv = LEMMER.on && typeof CREW3D !== 'undefined' && CREW3D.on() ? FISKVEI.where(dkFv(), performance.now() / 1000).tub : -1;
+    // (steg 125e: the fish in it are the account's, FISKVEI: those bled into it and not yet taken out, laid as a full tub would lie)
+    const fv = typeof CREW3D !== 'undefined' && CREW3D.on() ? FISKVEI.where(dkFv(), performance.now() / 1000).tub : -1;
     if (fv > 0 && SK && SK.fishM){ plan = karPlan('blod:' + vtype(), Object.keys(spec).length ? spec : {torsk:1}, Math.max(20, BOAT.tubCap || 60), D); n = Math.min(fv, plan.length); f = n / Math.max(1, plan.length); }
     else if (fv < 0 && kg >= 0.5 && SK && SK.fishM){ plan = karPlan('blod:' + vtype(), Object.keys(spec).length ? spec : {torsk:1}, kg, D); n = Math.max(1, Math.ceil(plan.length * f - 1e-9)); n = Math.min(n, plan.length); }
     if (plan && n){ for (let i = 0; i < n; i++){ const q = plan[i]; if (q.y < (plan[n - 1].y - 0.14)) continue; const up = hash(i * 11 + 7) > 0.5 ? 1 : -1;
@@ -1008,6 +1020,20 @@
     if (KW){ const y = n ? Math.max(D.floor + 0.04, Math.min(D.floor + (D.rim - D.floor) * (0.35 + 0.4 * f), top + 0.005)) : D.floor + (D.rim - D.floor) * 0.35, w = karIn(D, y);
       drawN(KW, chain(M0, M4.T(0, y, 0), SCL(2 * w[0] - 0.04, 1, 2 * w[1] - 0.04))); }
     return top;
+  }
+  // the wrasse are kept alive aboard in a tub of sea water (leppefisk, 23.12.2026): while the string is worked or they are aboard, and no
+  // round fish wait for the knife, the tub on deck holds clear water and the wrasse swimming in it, one for each 1.5 kg and at most 14
+  const lepAlive = () => !!(S.boat.gop && S.boat.gop.lep && S.boat.status === 'fishing') || (S.hold || []).some(x => x.sp === 'leppefisk' && x.kg > 0);
+  let WELL = null;
+  function drawLiveWell(M0, D){
+    if (!WELL){ const o = NB(); o.box(0, -0.01, 0, 1, 0.01, 1, [0.16, 0.34, 0.36, 0.9]); WELL = o.mesh(); }
+    const y = D.floor + (D.rim - D.floor) * 0.8, w = karIn(D, y), kg = S.hold.reduce((a, x) => a + (x.sp === 'leppefisk' ? x.kg : 0), 0), n = Math.min(14, Math.ceil(kg / 1.5)), X = (GB && GB.lepX && GB.lepX.fish) || {}, t = performance.now() / 1000;
+    drawN(WELL, chain(M0, M4.T(0, y, 0), SCL(2 * w[0] - 0.04, 1, 2 * w[1] - 0.04))); KST.well = n;
+    // (each on a slow round of its own just under the top of the water, its back out of it)
+    if (SK && SK.fishM) for (let k = 0; k < n; k++){ const sp = ['gronngylt', 'bergnebb', 'gronngylt', 'berggylt', 'bergnebb'][k % 5], m = SK.fishM[sp]; if (!m) continue; const sc = (X[sp] || 0.14) * (0.9 + 0.25 * hash(k * 9)), dir = hash(k * 3) > 0.5 ? 1 : -1, v = (0.18 + 0.22 * hash(k * 5)) * dir, a = hash(k * 7) * 6.28 + t * v,
+        rx = (w[0] - 0.12) * (0.35 + 0.6 * hash(k * 11)), rz = (w[1] - 0.12) * (0.35 + 0.6 * hash(k * 13)), px = Math.cos(a) * rx, pz = Math.sin(a) * rz, vx = -Math.sin(a) * rx * dir, vz = Math.cos(a) * rz * dir;
+      drawN(m, chain(M0, M4.T(px, y - sc * 0.05, pz), M4.RY(Math.atan2(-vx, -vz) + 0.12 * Math.sin(t * 5 + k)), M4.S(sc))); }
+    return y;
   }
   // the bleeding tub's top in the boat frame (where the fish are tossed)
   function dkTub(G){ const W = G.work || null, d = G.deck || {y:G.gw, z:2}, Bm = G.beam; return [W ? W.tub[0] : Bm / 2 - 0.62, d.y + 0.62, W ? W.tub[2] : d.z + 0.35]; }
@@ -1051,10 +1077,10 @@
     // the catch on deck (tools/fish): the round fish waiting for the knife lie in the bleeding tub (their species, about one for every 6 kg),
     // the gutted ones waiting for the icer at the end of the gutting table, and one on the table when nobody guts
     { const wait = x => !x.gut && !x.iced && !(SPECIES[x.sp] || {}).live, all = S.hold.reduce((a, x) => a + (wait(x) ? x.kg : 0), 0), n = Math.min(10, Math.ceil(all / 6)), ts = W && W.s || 1;
-      // (steg 125e: with the new people the fish on the table are the gutter's own, FISKVEI, and none lies there from the game's kilos: they came and went with them)
-      const fvOn = LEMMER.on && typeof CREW3D !== 'undefined' && CREW3D.on();
-      const gd = S.hold.reduce((a, x) => a + (x.gut && !x.iced ? x.kg : 0), 0), ng = SK && SK.fishM && !potRig && !fvOn ? Math.min(3, Math.ceil(gd / 4)) : 0;
-      for (let i = 0; i < ng; i++) drawN(fishOf(S.hold.find(x => x.gut && !x.iced).sp), chain(BMrel, M4.T(tx, topY, tz + (own ? 0.38 : 0.45) * (tz > d.z ? -1 : 1)), M4.T(0, i * 0.045, (hash(i * 3) - 0.5) * 0.12), M4.RY(0.15 + (i % 2) * Math.PI), M4.RZ(Math.PI / 2), M4.S(0.46)));
+      // (steg 125e: the fish on the table are the gutter's own, FISKVEI, and none lies there from the game's kilos: they came and went with them)
+      const fvOn = typeof CREW3D !== 'undefined' && CREW3D.on();
+      const lying = x => x.gut && !x.iced && !(SPECIES[x.sp] || {}).live, gd = S.hold.reduce((a, x) => a + (lying(x) ? x.kg : 0), 0), ng = SK && SK.fishM && !potRig && !fvOn ? Math.min(3, Math.ceil(gd / 4)) : 0;
+      for (let i = 0; i < ng; i++) drawN(fishOf(S.hold.find(lying).sp), chain(BMrel, M4.T(tx, topY, tz + (own ? 0.38 : 0.45) * (tz > d.z ? -1 : 1)), M4.T(0, i * 0.045, (hash(i * 3) - 0.5) * 0.12), M4.RY(0.15 + (i % 2) * Math.PI), M4.RZ(Math.PI / 2), M4.S(0.46)));
       if (n > 0 && SK && SK.fishM && !potRig && !DK.on && !fvOn){ const sp0 = (S.hold.find(wait) || {sp:'torsk'}).sp; drawN(fishOf(sp0), chain(BMrel, M4.T(tx, topY, tz + (own ? 0 : 0.25)), M4.RY(0.2), M4.RZ(Math.PI / 2), M4.S(0.5))); } }
     if (!DK.on) return;
     const agents = !G.hand && typeof CREW3D !== 'undefined' && CREW3D.on();   // (the agents walk to the table and the tub themselves, deckcrew.js)

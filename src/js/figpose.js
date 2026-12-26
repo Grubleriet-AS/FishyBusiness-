@@ -1,4 +1,4 @@
-// ===== the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turns, without WebGL =====
+// ===== the people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turns, without WebGL =====
 // src/data/folk2.b64 (tools/harbour/kropp_bygg.py; the format in docs/systemer/folk-om-bord.md 5.33b) has one body for the man and one
 // for the woman, each skinned to the same 58 bones. Every bone rests without rotation (the world's axes), so a bone's matrix is
 // T(joint posed) · R · T(-joint rest), with R the turns of the bone and of all its parents. This file is the game's side of
@@ -179,7 +179,7 @@ function figHandRest(ex, sex, side){
   if ((sd === 'R') !== (x[2] > 0)) x = figScl(x, -1);
   return figCols(x, figCrs(z, x), z);
 }
-// where a grip holds, in that frame (m from the wrist): what the 3D view's hand specs take (the old file's extras.hands)
+// where a grip holds, in that frame (m from the wrist): what the 3D view's hand specs take
 function figGripAt(ex, sex, grip, side){
   const G = ((ex.grips || {})[sex === 'f' ? 'f' : 'm'] || {}), g = G[grip] || G.relax, sd = side === 'L' ? 'L' : 'R', H = figT3(figHandRest(ex, sex, sd));
   return {at:figV3(H, g[sd].at), ax:figV3(H, g[sd].ax)};
@@ -240,7 +240,8 @@ function figFromJoints(sk, J){
     if (A.sh){ const q = figAxis(figTo(dc, figSub(A.sh, cl))); Gc = mul(figRot(q.ax, Math.min(FIG_CLAV, q.deg)), Rc); L['clav_' + sd] = mul(figT3(Rc), Gc); }
     const S = figAdd(cl, figV3(Gc, figSub(r('uarm_' + sd), r('clav_' + sd))));
     const l1 = Math.hypot(...figSub(r('farm_' + sd), r('uarm_' + sd))), l2 = Math.hypot(...figSub(r('hand_' + sd), r('farm_' + sd)));
-    const k = figIk(S, A.wr, l1, l2, A.el), E = figArmOut(S, k[0], k[1], Rc, sg), W = k[1];
+    const k = figIk(S, A.wr, l1, l2, A.el), W = k[1]; let E = figArmOut(S, k[0], k[1], Rc, sg);
+    if (A.ease) E = A.ease(E, S, W);   // (FB8: the elbow on its way round when it goes over to another side of the arm, deckcrew.js livElbow)
     const Gf = limb(Gc, S, 'uarm_' + sd, 'utw_' + sd, 'farm_' + sd, 'hand_' + sd, E, W, null);
     if (A.hand){ const Q = mul(figT3(Gf), A.hand), ax = figNrm(figSub(r('hand_' + sd), r('farm_' + sd))), t = Math.max(-80, Math.min(80, figTwist(Q, ax)));
       L['ftw_' + sd] = figRot(ax, t); L['hand_' + sd] = mul(figT3(L['ftw_' + sd]), Q); }
@@ -299,11 +300,18 @@ function figGrip(ex, sex, grip, L, side){
   for (const b in G.turn) if (!side || b.slice(-2) === '_' + side) L[b] = figQuat(G.turn[b]);
   return L;
 }
+// the fingers of one hand (side 'R' or 'L') on their way from one grip to the next, u 0 to 1 (FB8), into L as figGrip has them
+function figGripMix(ex, sex, from, to, u, L, side){
+  const S = (ex.grips || {})[sex === 'f' ? 'f' : 'm'] || {}, A = (S[from] || {}).turn || {}, B = (S[to] || {}).turn || {}, I = [0, 0, 0, 1];
+  for (const T of [A, B]) for (const b in T) if (b.slice(-2) === '_' + side){ const p = A[b] || I, q = B[b] || I, w = p[0] * q[0] + p[1] * q[1] + p[2] * q[2] + p[3] * q[3] < 0 ? -u : u, m = [0, 1, 2, 3].map(k => p[k] * (1 - u) + q[k] * w), l = Math.hypot(m[0], m[1], m[2], m[3]) || 1; L[b] = figQuat(m.map(v => v / l)); }
+  return L;
+}
 // skinned points on the processor (what the shader does): p (n * 3) and n (n * 3, or null) in the rest pose, j (n * 4 bone indices),
 // w (n * 4 weights as bytes, 255 = all), M from figPose. Returns {p, n} as Float32Array. For the figures built once into a boat's
-// mesh (FB7) and for the tests.
-function figSkin(p, nor, j, w, M){
-  const n = p.length / 3, P = new Float32Array(n * 3), N = nor ? new Float32Array(n * 3) : null;
+// mesh (FB7), for a device that bends them on the processor (view3d/12-skiff.js figBend: out is the last call's arrays, used again) and for
+// the tests.
+function figSkin(p, nor, j, w, M, out){
+  const n = p.length / 3, P = out ? out.p : new Float32Array(n * 3), N = nor ? out ? out.n : new Float32Array(n * 3) : null;
   for (let i = 0; i < n; i++){
     const x = p[i * 3], y = p[i * 3 + 1], z = p[i * 3 + 2]; let ox = 0, oy = 0, oz = 0, nx = 0, ny = 0, nz = 0;
     for (let k = 0; k < 4; k++){

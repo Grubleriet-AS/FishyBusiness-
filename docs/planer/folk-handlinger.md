@@ -2,6 +2,8 @@
 
 Jonas 14.11.2026: «Lag så en liste over alle handlingene mannskapet gjør på båtene som vi må animere med inverse kinematics og procedural animation.» Lista er hentet fra koden slik den er i dag (`switch (st.task)` i `drawWorker`, `view3d/08-plants.js`; `workLow`; hendelsene i `DKDUR`; `handSpecs` i `view3d/09-landing-deck.js`), ikke fra hukommelsen: 50 stillinger og fire hendelser med fisk. Reglene for hvordan de bygges, står i «Arkitekturen for bevegelsen» i `docs/planer/folk-2.md`; tallene i 5.33d i `docs/systemer/folk-om-bord.md`.
 
+**25.12.2026:** de gamle figurene er slettet; «med `#folk2`» under betyr folkene slik alle ser dem nå.
+
 **Slik leses lista.** «Navn» er oppgavens navn i koden. «Holder» er tingen som må eie grepet (regel 7). «Trenger» er det bevegelsen krever utover to-ledds IK for armene, som alle har. «Står» er hvor den er i dag med `#folk2`, målt eller sett 14.11.2026:
 
 - **sett** = sett av økta på bilde i det hvite rommet eller i spillet, og ser riktig ut
@@ -56,7 +58,7 @@ Ingen av dem er ferdige i den forstand at Jonas har sett dem og sagt ja.
 
 | Handling | Navn | Holder | Trenger | Står |
 |---|---|---|---|---|
-| Feier dekket | `sweep` | kosten | kosten eier linja til kostehodet på dekket, begge hender på skaftet, ser ned | rettet 14.11 (nederste hånd gled), blikket sett, hendene ikke |
+| Feier dekket | `sweep` | kosten | kosten eier linja til kostehodet på dekket, begge hender på skaftet, ser ned | rettet 14.11 (nederste hånd gled) og 26.12 (kosthodet svinges, begge hender innen 5 cm) |
 | Spyler | `hose` | slangen | munnstykket føres, slangen følger | avvik i sveipet: 8 cm |
 | Bunkrer | `nozzle` | fyllepistolen | hånda på pistolen i påfyllingen | urørt |
 | Ved rattet, stående og sittende | `helm`, `helmsit` | rattet | hendene på rattet, følger rorutslaget | urørt |
@@ -100,11 +102,11 @@ Ingen av dem er ferdige i den forstand at Jonas har sett dem og sagt ja.
 
 - **Tingen eier grepet og roterer selv.** Bygd for kassa, spaden, høtten, kruset, kosten. Mangler: maten, mobilen, kikkerten (roterer ikke med hendene), kniven og fisken i sløyingen, snøret og lina i hendene, tavla, fjernkontrollen, slangen.
 - **Hånda dreies med tingen.** Ikke bygd: håndas retning kommer fra underarmen, ikke fra tingen (Geminis råd 14.11).
-- **Blikket.** Bygd: ser ikke i kameraet under arbeid. Ikke bygd: ser på det hånda gjør i hver handling (bare et fast hodenikk per oppgave).
+- **Blikket.** Bygd: ser ikke i kameraet under arbeid. Bygd 25.12.2026: hodet vendes mot det hendene gjør i hver oppgave med øyne (`HOLDT.eyes`, `LIV.HEAD`).
 - **Vekt i kroppen** (regel 7): hofta ned og overkroppen mot lasten. Bygd bare for kassa (lening og knær).
-- **Føttene** plantes og svinges (FB3): ikke bygd; de glir i gangen.
-- **Fjærdemping** på hode, skuldre og hender (FB8, lukket løsning): ikke bygd.
-- **Overgangene** mellom to handlinger (`st.blend`): finnes for gang til arbeid; ikke gjennomgått med den nye kroppen.
+- **Føttene** plantes og svinges (FB3): bygd (steg 121).
+- **Fjærdemping** på hode og skuldre (FB8, lukket løsning): bygd 25.12.2026 (`livSpring`).
+- **Overgangene** mellom to handlinger (`st.blend`): bygd 25.12.2026 for hender, håndflate, grep, albuer, rygg, knær, retning og plass (`livEase`); se `docs/systemer/folk-bevegelsen.md`.
 - **Andres ting og andres kropper:** plassene på dekk står for tett for høtten og kassene; ikke rettet.
 
 ## Forslag til rekkefølge (Jonas avgjør)

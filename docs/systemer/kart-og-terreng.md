@@ -67,7 +67,8 @@ Rasterkartene ligger ikke lenger i siden. Siden gikk fra 9,3 til 6,2 MB, og kart
   - `simAreaReady()` (`01b-mapdata.js`) krever at `sim`-pakkene er lastet innen `MAPD.simR` (4 km) fra hver båt du eier og 1 km fra midten av hvert redskap i sjøen. Det dekker ekkoloddet, sonaren og plotteren.
   - Mangler noe, bes det om, og `playMinutes` i `08-actions.js` stopper. Minuttene som gjenstår, står i `CATCH_LEFT`. `tick` spiller dem når pakken er kommet, uten å vente i `step()`.
   - `bootMap` i `11-boot.js` laster kjernen og `sim`-pakkene rundt de lagrede båtene, rutene deres, redskapene, havnene og feltene før `bootGame` leser lagringen. 3D laster `view`-pakkene i `init`.
-  - Visninger som leser lenger ut, spør først med `mapViewReady` og tegner uten dybde til pakken er kommet: sjøkartet beholder det forrige bildet, og 3D-strandteksturen og plotteren tegner dypt vann. Varmekartet venter.
+  - Visninger som leser lenger ut, spør først med `mapViewReady` og tegner uten dybde til pakken er kommet: sjøkartet beholder det forrige bildet, og 3D-strandteksturen og plotteren tegner dypt vann (skjermen på skiffens konsoll tar det grove landet fra kjernen, `isLandFar`, som det lille kartet). Varmekartet venter. `mapViewReady` spør også 130 m utenfor ruta, fordi dybden leses fra cellene ved siden av punktet (`depthWater`), og langs en flisekant ligger de i naboflisa (26.12.2026; `kartkant.test.mjs`).
+  - Det 3D-bildet spør om selv i en ramme (dyrene, `wildSpawn`), spør først med `mapReadyAt`: `isLand` og `depthF` kaster for en blokk som ikke er lastet, og da mister spilleren hele rammen. Den åpne båten mistet to i sekundet mens kartet foran henne manglet, fordi konsollens skjerm males hvert halve sekund (26.12.2026; `teleport3d`, `KYST_TP=kartborte`).
 - **Testene går over HTTP:**
   - `tests/_env.py` starter en egen server for hver test på en ledig port, fordi `file://` ikke kan hente filer. Hver test får dermed sin egen opprinnelse og sin egen `localStorage`.
   - `KYST_DIST=<mappe>` tester et annet bygg enn `dist/`, og bygget skriver dit med samme variabel.
@@ -489,6 +490,26 @@ Planen og målingene: `docs/planer/dtm-detaljkart.md` («D1 bygd», «D2 bygd»)
   - Pakkene ligger i minnet som egne bytes: 4,25 MB ved Finnsnes. Etter en tur til Gryllefjord er Finnsnes-pakkene sluppet, og Gryllefjords 2,33 MB ligger der. Kartbufferen er 28,3 MB med og uten laget.
   - Ingen `MAPD.miss` og ingen sidefeil.
 - **Tester:** `tests/unit/dtm.test.mjs` leser en ekte pakke (`tests/unit/dtm-85-35.fasit.wasm`, blokk 85,35 ved Malangen) og får de samme planene som `dtm.py` (SHA-256), og `tests/dtmtest.py` sjekker hvem som henter. `tests/dtmbake.py` dekker bakingen.
+
+## 4.6h Pakkeslaget `sjo`: sjøkartets egne dybder ved havnene (DY2, steg 288, 23.12.2026)
+
+**Bare med prøvevalget `#dybde2`**, i testutgaven og på egen maskin (`sjoOpenHere`, samme lås som `#autonav2`). Hos spillerne er alt som før, og ingen fil hentes. Planen og tallene: `docs/planer/dybde-naer-land.md`.
+
+- **Filene:** ett vindu på 1,8 × 1,8 km for hver havn og hvert handelssted (370), 360 × 360 ruter på 5 m, 9–65 kB hver. Laget av `tools/map/sjokart.py` (steg 287), pinnet i `tools/map/kart-release.json` (`sjokart`), hentet av `tools/map/release.py` og lagt i manifestet av `tools/map/game.py` (`KYST_SJO=0` lar dem være). En byte dybde under sjøkartnull (20 cm trinn, negativt er tørrfall) og en byte om hvor sikker ruta er: 1 sikker, 2 usikker, 3 tørrfall, 4 ikke kartlagt.
+- **Lasteren** (`core/01b-mapdata.js`, `SJO`): vinduene innen 3 km fra båten er en del av `mapSimPacks`, så klokka og Autonav venter på dem. Kommer et vindu ikke, spiller spillet videre med dybden det hadde, og prøver igjen etter et minutt. Høyst 40 vinduer ligger pakket ut (260 kB hvert).
+- **Én leser:** `depthFine(p)` (og `depthFineM(x, z)` i meter) gir `{a, b, c, k}` eller `null`, og `sjoMix(o, d)` legger det på dybden `d` spillet hadde: `a + b·d + c·max(46, d)`. `b` er andelen av den gamle dybden: 0 inne i vinduet, og opp mot 1 de siste 25 m mot kanten og mot ruter som ikke er kartlagt. `c` er andelen der kartet bare sier 46 m eller dypere, og der gjelder den gamle dybden, aldri grunnere enn 46 m. Ingen leser fila selv (`tests/unit/dybdefin.test.mjs` vokter det). Der to vinduer ligger over samme vann, tas ruta fra det med nærmeste midte, av dem som har den kartlagt; strandteksturen henter de samme rutene gjennom `sjoCells`.
+
+| Hvem | Med laget |
+|---|---|
+| `depthF` | laget i stedet for 50 m-modellen, uten gulvet på 0,8 m. **Kan være negativ** (tørt ved laveste lavvann). Bassengene (`unitDredge`, `siteDredge`) gjelder fortsatt i lomma foran kaia |
+| `depthNav` (ekkoloddet, båtmodellen, kjølen) | det samme: havna er ikke lenger regnet som mudret til `HARB_DRAFT` |
+| `depthSound` (ekkoloddet) | dybden med tidevannet, aldri under 0 (uten laget: aldri under 0,8 m) |
+| `harbDeep`, `depthShort` | «regnes havna som dyp nok her?»: `inHarbour`, men ikke der laget gjelder. Grunnstøtingen (`groundCheck`, `legHazard`), den gamle Autonav og driftsplanen spør den, så de ser grunnene i havna også |
+| `farbDepth` og feltet i workeren (Autonav 2.0) | det samme, uten den antatte fjæra (`farbShoreG`). Workeren får utsnittet av vinduene i jobben (`sjoCut`) og bruker samme leser (`sjoRead`). `farbFieldVer` teller vinduene over flisa, så bare den flisa bygges om når et vindu kommer |
+| 3D (`terrRaw`, `sjoBed`) | bunnen er laget, ikke rampen `COAST3`. Land og kystlinja er spillets som før. Fjæreteksturen (`lmSjo`) og kuttet i terrenget følger med, og nettene over vinduet bygges om når det kommer (`staleOver`) |
+
+- **Plassene til rorbuene og naustet** (`naustWay`) regner fortsatt havnevannet som dypt nok. De tas i steg 289 sammen med kaiene.
+- **Tester:** `tests/unit/dybdefin.test.mjs` (leseren over et lite vindu) og `tests/dybde2test.py` (1 749 punkter ved sju havner gjennom `depthF`, `depthNav`, `farbDepth`, workeren og 3D-bunnen, og strandteksturen rute for rute; `av` skriver tallene uten laget, til å holde mot et annet bygg).
 
 ## 4.19 Vektorkysten gjelder (04.10.2026)
 

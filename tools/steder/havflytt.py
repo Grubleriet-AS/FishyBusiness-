@@ -42,7 +42,7 @@ def hav_plants(M):
 def main():
     Q = mottak.quay_faces(F.GAME); X, Y, A, Ln, D, K = Q
     M = json.load(open(MOTTAK)); S = json.load(open(STEDER)); RB = json.load(open(RORBU))['r']
-    hx, hy = F.LG(57.395, 27.563)
+    hx, hy = F.LG(59.028, 26.698)
     pts = [(x['q'][0], x['q'][1], ('m', x['id'])) for x in M['m'] if x.get('q')] + [(r[0], r[1], ('s', i)) for i, r in enumerate(S['r'])]
     pts += [(r[0], r[1], ('r', i)) for i, r in enumerate(RB)] + [(56.058, 53.575, ('f', 0)), (hx, hy, ('n', 0))]
     HP = hav_plants(M['m'])

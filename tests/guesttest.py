@@ -105,6 +105,113 @@ async def main():
         check(errs == [], 'sidefeil med treg hello', errs)
         await ctx.close()
 
+        # (the buttons over the 3D view are clicked in the page: Playwright's click waits for a still picture, which 3D never gives)
+        # 1c. a player with an account who opens the game on a new device (#831): «Logg inn» is easy to see on the letter, stands on the choice
+        # of place and on the guide's tips, and goes straight to the sign-in without guest_claim (which would move the guest's landings into
+        # the account); back signed in the account's game goes on, the guest's is kept as a copy, and nothing is written over the account's
+        calls = []; replies = {'tm_hello': {'consent': False, 'owned': []}, 'save_put2': {'ok': True, 'saved_at': '2026-10-06T10:00:00Z'}, 'save_side_put': {'ok': True, 'id': 1}}
+        ctx, pg, errs = await page(br, calls, replies, "window.__noUser = !sessionStorage.getItem('inn');")
+        pg.set_default_timeout(120000); await pg.set_viewport_size({'width': 1280, 'height': 800}); await pg.goto(GAME_TUT + ',no3d')
+        await pg.wait_for_selector('#ltEnv', state='visible')
+        lt = await pg.evaluate("(() => { const b = document.getElementById('ltLogin'), r = b.getBoundingClientRect(); return {h:r.height, px:parseFloat(getComputedStyle(b).fontSize)}; })()")
+        check(lt['h'] >= 48 and lt['px'] >= 16, 'the letter: «Logg inn» is at least 48 px high with 16 px text', lt)
+        async def shots(name):
+            for f, w, h in (('staaende', 800, 1280), ('mobil', 390, 844), ('liggende', 1280, 800)):
+                await pg.set_viewport_size({'width': w, 'height': h}); await pg.wait_for_timeout(400); await pg.screenshot(path=os.path.join(OUT, 'guest-logginn-%s-%s.png' % (name, f)))
+        await pg.wait_for_timeout(3500); await shots('brev')
+        await pg.click('#ltEnv'); await pg.wait_for_selector('#ltGo.on'); await pg.click('#ltGo'); await pg.wait_for_selector('#stGo', state='visible')
+        await shots('sted')
+        st = await pg.evaluate("(() => { const b = document.getElementById('stLogin'); if (!b) return null; window.__signIn = 0; b.click(); return {t:b.innerText, h:b.getBoundingClientRect().height, go:window.__signIn}; })()")
+        check(bool(st) and 'Logg inn' in st['t'] and st['h'] >= 48 and st['go'] == 1, 'the choice of place: «Logg inn» goes to the sign-in', st)
+        await pg.click('#stGo'); await pg.wait_for_selector('#obGo', state='visible'); await pg.evaluate("document.getElementById('obGo').click()")
+        await pg.wait_for_selector('#tip', state='visible'); await shots('tips')
+        tip = await pg.evaluate("(() => { const b = document.getElementById('tipAlt'); return {t:b.hidden ? null : b.textContent, step:tutCur && tutCur.st.id, ok:!document.getElementById('tipOk').hidden}; })()")
+        check(tip['t'] == 'Har du konto? Logg inn' and tip['step'] == 'n1' and tip['ok'], 'the first tip of the guide has «Har du konto? Logg inn» beside «Skjønner»', tip)
+        late = await pg.evaluate("(() => { const out = {}; S.landN = 1; tutUpdate(); out.landed = document.getElementById('tipAlt').hidden; S.landN = 0; CLOUD.guest = false; tutUpdate(); out.account = document.getElementById('tipAlt').hidden; CLOUD.guest = true; tutUpdate(); out.back = !document.getElementById('tipAlt').hidden; return out; })()")
+        check(all(late.values()), '«Logg inn» leaves the tips after the first landing (then registering moves the game along) and is not there with an account', late)
+        if tip['t']:
+            await pg.evaluate("window.__signIn = 0; S.cash = 4321"); await pg.evaluate("document.getElementById('tipAlt').click()")
+            go = await pg.evaluate("({go:window.__signIn, cash:JSON.parse(saveRaw()).cash, code:localStorage.getItem('dsb_guest_code'), step:tutCur && tutCur.st.id})")
+            check(go['go'] == 1 and go['cash'] == 4321 and not go['code'] and not any(c[0] == 'guest_claim' for c in calls) and go['step'] == 'n1',
+                  'the tip\'s «Logg inn» saves the game here and goes to the sign-in, takes no code for a merge, and leaves the guide where it was', go)
+            data = await pg.evaluate("async () => { const c = S.cash, i = S.tut; S.cash = 777000; S.tut = 0; const d = await saveCode(); S.cash = c; S.tut = i; save(); return d; }")
+            replies['save_get'] = {'data': data, 'saved_at': '2026-10-01T10:00:00+00:00', 'game_t': 9999, 'rev': 5, 'device': 'd_annen', 'device_name': 'PC', 'updated_at': '2026-10-01T10:00:00+00:00', 'summary': {'cash': 777000}}
+            replies['save_claim'] = {'ok': True, 'rev': 5, 'prev_dev': 'd_annen', 'prev_age': 9999}
+            n = len(calls); await pg.evaluate("sessionStorage.setItem('inn', 1)"); await pg.reload()
+            await pg.wait_for_function("typeof SIMREADY !== 'undefined' && SIMREADY && !document.getElementById('cloudGate') && S.cash === 777000")
+            back = await pg.evaluate("({cash:S.cash, guest:!!CLOUD.guest, tut:tutOn(), letter:!!document.getElementById('letter')})")
+            names = [c[0] for c in calls[n:]]; first = next((i for i, c in enumerate(names) if c.startswith('save_put')), len(names))
+            side = [c[1] for c in calls[n:] if c[0] == 'save_side_put']
+            kept = await pg.evaluate("async d => (await codeRead(d)).o.cash", side[0]['data']) if side else None
+            check(back == {'cash': 777000, 'guest': False, 'tut': False, 'letter': False} and 'guest_merge' not in names and kept == 4321 and names.index('save_side_put') < first,
+                  'back signed in the account\'s game goes on without the guide, the guest\'s is kept as a copy, and nothing is merged or written before that', {'back': back, 'kept': kept, 'names': names[:14]})
+        check(errs == [], 'sidefeil ved innlogging fra veiledningen', errs)
+        await ctx.close()
+
+        # 1d. inside the game without an account (#831, what the report was about): a fixed «Logg inn» under the status box, in the
+        # game's view (laid out as with 3D, only not drawn) and in the chart plotter, and never twice when the tip has it
+        PILL = """(() => { GUEST_IN.at = -1e9; guestInTick(); const b = document.getElementById('guestIn'); if (!b || b.hidden) return null; const r = b.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          return {t:b.textContent, h:Math.round(r.height), on:e === b ? 'fri' : (e && (e.id || e.className)), inn:r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, at:[r.left, r.top].map(Math.round)}; })()"""
+        calls = []; ctx, pg, errs = await page(br, calls, {'tm_hello': {'consent': False, 'owned': []}}, "window.__noUser = 1;"); await boot(pg, GAME_TUT + ',vis1#notut,no3d')
+        for view in ('spill', 'kart'):
+            await pg.evaluate("document.getElementById('modal').hidden = true"); seen = {}
+            if view == 'kart': await pg.evaluate("document.getElementById('miniPlot').click()"); await pg.wait_for_function("document.body.classList.contains('vplot')", timeout=30000)
+            for f, w, h in (('staaende', 800, 1280), ('mobil', 390, 844), ('mobil-liggende', 844, 390), ('liggende', 1280, 800)):
+                await pg.set_viewport_size({'width': w, 'height': h}); await pg.wait_for_timeout(500); seen[f] = await pg.evaluate(PILL); await pg.screenshot(path=os.path.join(OUT, 'guest-logginn-%s-%s.png' % (view, f)))
+            check(all(v and v['t'] == 'Logg inn' and v['h'] >= 48 and v['on'] == 'fri' and v['inn'] for v in seen.values()), view + ': inside the game a guest has «Logg inn» under the status box, whole and free to tap', seen)
+            if view == 'spill':
+                act = await pg.evaluate("""(() => { const b = document.getElementById('guestIn'), o = {}, m = document.getElementById('modal'), T = () => { GUEST_IN.at = -1e9; tutUpdate(); }; if (!b) return o;
+                  window.__signIn = 0; b.click(); o.go = window.__signIn; S.landN = 1; window.__signIn = 0; b.click(); o.card = !!m.querySelector('#regIn') && window.__signIn === 0; m.hidden = true; S.landN = 0;
+                  S.tut = tutNew(); T(); T(); o.tip = !document.getElementById('tipAlt').hidden && b.hidden; S.tut = 0; T(); T(); o.back = !b.hidden;
+                  CLOUD.guest = false; T(); o.gone = !document.getElementById('guestIn'); CLOUD.guest = true; return o; })()""")
+                check(act == {'go': 1, 'card': True, 'tip': True, 'back': True, 'gone': True}, 'it goes to the sign-in, after a landing to the card with both ways, gives way to the tip\'s own, and is gone with an account', act)
+        # «Kast loss» on an upright phone: the route panel is up with the start button (step 293), so the tip is on the screen with a «Logg inn» of
+        # its own, whole and free to tap, and the fixed button gives way. If the player shuts the panel (issue #935), the tip instead
+        # points at the chart's play button, without reopening the drawer or losing the sign-in.
+        await pg.set_viewport_size({'width': 390, 'height': 844})
+        await pg.evaluate("(() => { S.landN = 0; S.tut = tutNew(); for (const k of ['n1', 'nout', 'intro', 'gps']) S.tut.m[k] = 1; const g = tutField().p; S.draft = [{x:g.x, y:g.y, fish:TUT_FISH_H}]; const e0 = window.__est = estimate; estimate = (...q) => Object.assign({}, e0(...q), {bad:-1, fuel:0}); panelDirty = true; })()"); await pg.wait_for_timeout(1500)
+        CAST = """(() => { tutUpdate(); const step = tutCur && tutCur.st.id, A = $('tipAlt'), a = A.getBoundingClientRect();
+          const whole = el => { if (!el || el.hidden) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; };
+          const free = el => { if (!whole(el)) return false; const r = el.getBoundingClientRect(); return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); };
+          const target = tutCur && tutCur.T0.el, pill = """ + PILL + """;
+          return {step, drift:tutAdrift(), up:document.body.classList.contains('drawer'), anchor:target && (target.id || target.dataset.act),
+            tipAlt:[a.top, a.bottom].map(Math.round), t:A.textContent, free:free(A), below:a.bottom > innerHeight, pill,
+            tip:whole($('tip')), ring:whole($('tutRing')), target:free(target), why:tutStartWhy()}; })()"""
+        up = await pg.evaluate(CAST); await pg.screenshot(path=os.path.join(OUT, 'guest-logginn-kastloss-mobil.png'))
+        check(up['step'] == 'cast1' and up['up'] and not up['below'] and up['free'] and up['t'].endswith('Logg inn') and up['pill'] is None, '«Kast loss» on an upright phone: the route panel is up, and the tip is on the screen with its own «Logg inn»', up)
+        await pg.evaluate("document.body.classList.remove('drawer')"); await pg.wait_for_timeout(1000)
+        cast = await pg.evaluate(CAST); await pg.screenshot(path=os.path.join(OUT, 'guest-logginn-kastloss-lukket.png'))
+        def collapsed(c):
+            return not c['up'] and c['anchor'] == 'rPlay' and c['tip'] and c['ring'] and c['target'] and c['free'] and c['t'].endswith('Logg inn') and c['pill'] is None and c['why'] is None
+        check(cast['step'] == 'cast1' and collapsed(cast), 'issue #935: with the panel shut at «Kast loss», the whole tip and ring point to the tappable play button and the tip has its own sign-in', cast)
+        for f, w, h in (('nettbrett', 800, 1280), ('skrivebord', 1280, 800)):
+            await pg.set_viewport_size({'width': w, 'height': h}); await pg.wait_for_timeout(500); wide = await pg.evaluate(CAST)
+            check(wide['step'] == 'cast1' and wide['anchor'] == 'start' and wide['tip'] and wide['ring'] and wide['target'] and wide['free'] and wide['pill'] is None,
+                  'issue #935: ' + f + ' keeps the route panel start with its sign-in', wide)
+        await pg.set_viewport_size({'width': 390, 'height': 844}); await pg.wait_for_timeout(500)
+        # the route found in 3D: the step begins there, and the chart opened afterwards has the route panel up with the start button (#959, step 293)
+        drw = await pg.evaluate("""(() => { const out = {}, up = () => document.body.classList.contains('drawer'); setBodyView(false); S.draft = []; renderRouteTools();
+          const g = tutField().p; setBodyView(true); S.draft = [{x:g.x, y:g.y, fish:TUT_FISH_H}]; tutUpdate(); renderRouteTools(); out.in3d = up();
+          setBodyView(false); renderRouteTools(); out.chart = up(); document.body.classList.remove('drawer'); renderRouteTools(); out.shut = up(); return out; })()""")
+        check(drw == {'in3d': False, 'chart': True, 'shut': False}, 'a route found in 3D: the chart opens with the route panel up at «Kast loss», and a panel you shut stays shut', drw)
+        await pg.evaluate("(() => { estimate = window.__est; S.draft = []; S.tut = 0; tutUpdate(); })()")
+        # 1e. the storage full (Jonas on #927): neither button leaves the page with the newest game only on it; the player is told, and the next
+        # tap, with room again, goes with the game saved
+        await pg.evaluate("document.getElementById('ecClose').click()"); await pg.set_viewport_size({'width': 390, 'height': 844})
+        full = await pg.evaluate("""async () => { const set = Storage.prototype.setItem, out = {}, T = () => { GUEST_IN.at = -1e9; tutUpdate(); }, wait = ms => new Promise(r => setTimeout(r, ms));
+          let no = false; Storage.prototype.setItem = function(k, v){ if (no && k === KEY) throw new DOMException('full', 'QuotaExceededError'); return set.call(this, k, v); };
+          for (const id of ['tipAlt', 'guestIn']){ const o = out[id] = {}, cash = () => JSON.parse(localStorage.getItem(KEY)).cash;
+            document.getElementById('modal').hidden = true; S.landN = 0; S.tut = id === 'tipAlt' ? tutNew() : 0; S.cash = 4321; save(); T(); T();
+            no = true; S.cash = 8765; window.__signIn = 0; const b = document.getElementById(id); o.shown = !b.hidden; b.click(); await wait(300); T();
+            o.stay = window.__signIn === 0; o.old = cash(); o.told = document.getElementById('toast').textContent;
+            const r = b.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); o.free = e === b;
+            no = false; b.click(); o.go = window.__signIn; o.saved = cash(); }
+          S.tut = 0; return out; }""")
+        check(all(v['shown'] and v['stay'] and v['old'] == 4321 and 'Frigjør plass på enheten' in v['told'] and v['free'] and v['go'] == 1 and v['saved'] == 8765 for v in full.values()),
+              'the storage full: «Logg inn» on the tip and under the status box waits until the newest game is on the device, says what to do, can be tapped again under the strip, and then goes', full)
+        check(errs == [], 'sidefeil: Logg inn i spillet', errs)
+        await ctx.close()
+
         # 5b. another dialog (a badge, the landing note) takes the card's place just after it opened: the card is not counted as asked, and comes again
         calls = []; replies = {'tm_hello': {'consent': True, 'owned': []}, 'save_put2': {'ok': True, 'saved_at': '2026-10-06T10:00:00Z'}}
         ctx, pg, errs = await page(br, calls, replies, "window.__noUser = 1;")
