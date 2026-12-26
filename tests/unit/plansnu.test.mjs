@@ -1,7 +1,7 @@
 // On the plan, turned back by the sea on the way out, moored in shelter, and out again at once (measured 21.12.2026, the ocean sjark at
 // Rørvik in March: out 07:32, turned 08:25, out 09:25, turned 10:19, out 11:20, turned 12:13, out 13:13). The departure looked at the
 // forecast where the trip works and ends, not on the way, so the quay let her go while the stretch that turned her was still over her
-// limit. Now the plan keeps the point where she turned (o.wxTurn, plan2Shelter), and the departure reads the forecast there too while
+// limit. Now the engine keeps the point where she turned (plan2Turn, set by plan2Shelter; in the page, not in the save), and the departure reads the forecast there too while
 // the trip passes it (plan2Go): she waits at the quay until the hour the forecast allows, and the point is let go when she leaves.
 // And back in shelter the day is made again from there (plan2Landed, 'ly'): by the day, with the shelter the quay the trip was to end
 // at, the day went on as if the haul was made, and the gear stood till the next morning.
@@ -26,7 +26,8 @@ export default function (t){
       K.set('isLand', () => false); K.set('drFetch', () => {});
       K.set('drLeg', (o, a, ap, z) => ({w:[[(a.x + z.x) / 2, (a.y + z.y) / 2]], d:K.kmTrue(a, z), h:2}));
       let departed = 0; K.set('depart', () => { departed++; b.status = 'sailing'; return true; });
-      const atQuay = rhythm => {
+      const turnPt = () => { const q = K.get('plan2Turn'); return q && q.vid === S.cur ? q : null; };
+      const atQuay = rhythm => { K.set('plan2Turn', null);
         S.crew = [{name:'A B', fatigue:0, attr:{sjo:5}}, {name:'C D', fatigue:0, attr:{sjo:5}}]; S.energy = 95; S.sleep = null; S.rest = null; S.plan = null; departed = 0;
         S.hold = []; S.jobs = []; S.pgear = K.newPGear(); b.fuel = 1e4; S.stats.costs = 1000;   // (bunkered: no shift to the fuel quay)
         S.ops = K.plan2New({v:K.get('DRV3'), home:id, M:id, rig:'line', jig:false, places:[{id:'f1', k:'felt', x:F.x, y:F.y, n:4, soak:12, lk:'bank'}], dep:5, rhythm:'day', wx:{wind:99, hs:2.4}, land:{mode:'near', port:null, when:'full'}});
@@ -53,7 +54,7 @@ export default function (t){
         const cost0 = Number.isFinite(o.stats.sum.cost) ? o.stats.sum.cost : 0, day0 = o.run.cost0;   // (day0: the costs when the day was laid; the first day buys bait too)
         t.ok(turned(), tag + 'sjøen snur henne på det åpne stykket, og hun går i ly samme vei tilbake');
         t.ok(S.stats.costs - day0 >= 500 && (o.stats.sum.cost || 0) - cost0 === S.stats.costs - day0, tag + 'det den avbrutte turen kostet, står i planens statistikk når dagen legges på nytt', [(o.stats.sum.cost || 0) - cost0, S.stats.costs - day0]);
-        t.ok(!!o.wxTurn && K.dist(o.wxTurn, W1) < 0.01, tag + 'planen husker hvor hun snudde', o.wxTurn);
+        t.ok(!!turnPt() && K.dist(turnPt(), W1) < 0.01, tag + 'planen husker hvor hun snudde', turnPt());
         const out = play(360), w = o.run.wait;
         t.ok(!out, tag + 'hun går ikke ut igjen mens varselet der hun snudde er over grensen (før: ut igjen med en gang, og snudd på nytt)', {departed, wait:w});
         t.ok(!!w && w.k === 'wx' && /sjøen på veien blir/.test(w.no) && /the sea on the way gets to/.test(w.en), tag + '«Nå» sier at det er sjøen på veien som holder henne', w);
@@ -62,18 +63,19 @@ export default function (t){
         calm = Infinity; o = atQuay(rh); play(1500); calm = S.t / 60 + 3; turned(); const t0 = S.t, out3 = play(360), mins = S.t - t0;
         t.ok(out3 && mins > 120 && mins <= 300, tag + 'varselet der hun snudde tillater avgang om tre timer: hun venter ved kaia til da, og går', {mins, wait:o.run.wait});
         t.ok(out3 && S.plan && S.plan.wps.some(q => q.act && q.act.fid === 'f1'), tag + 'og turen er den som ble avbrutt: ut til lina som står', S.plan && S.plan.wps.map(q => q.act && q.act.k));
-        t.ok(!o.wxTurn, tag + 'snupunktet slippes når hun går', o.wxTurn);
+        t.ok(!turnPt(), tag + 'snupunktet slippes når hun går', turnPt());
         // 3. a point the coming trip does not pass holds no one
-        calm = Infinity; o = atQuay(rh); o.wxTurn = {x:Q.x, y:Q.y};
+        calm = Infinity; o = atQuay(rh); K.set('plan2Turn', {vid:S.cur, x:Q.x, y:Q.y});
         t.ok(play(1500) && departed === 1, tag + 'et snupunkt turen ikke går forbi, holder henne ikke', o.run.wait);
       }
       // 4. no way to shelter is known (she did not leave from a quay, and has passed no place): the search for a quay takes over
       // (06-services.js shelterReturn), and the point is kept all the same
       { calm = Infinity; const o = atQuay('watch'); play(1500); const pl = S.plan; pl.idx = Math.max(1, pl.wps.findIndex(w => w.x > W1.x + 0.01)); pl.p2.start = {x:home.p.x, y:home.p.y, port:null}; b.pos = {...W1}; b.status = 'sailing';
-        t.ok(K.plan2Shelter(4, 5) === false && !!o.wxTurn && K.dist(o.wxTurn, W1) < 0.01, id + ': uten kjent vei til ly husker planen snupunktet likevel', o.wxTurn); }
-      // 5. the point is part of the plan as it is saved
-      calm = Infinity; const o = atQuay('watch'); play(1500); calm = S.t / 60 + 20; turned();
-      t.eq(JSON.parse(JSON.stringify(S.ops)).wxTurn, {x:W1.x, y:W1.y}, id + ': snupunktet følger planen i lagringen');
+        t.ok(K.plan2Shelter(4, 5) === false && !!turnPt() && K.dist(turnPt(), W1) < 0.01, id + ': uten kjent vei til ly husker planen snupunktet likevel', turnPt()); }
+      // 5. the point is kept in the page, not in the save, and is the boat's own
+      calm = Infinity; const o = atQuay('watch'); play(1500); calm = S.t / 60 + 20; const keys0 = Object.keys(S.ops).sort().join(','); turned();
+      t.ok(!!turnPt() && Object.keys(S.ops).sort().join(',') === keys0 && !/wxTurn|plan2Turn/.test(JSON.stringify(S)), id + ': snupunktet ligger ikke i lagringen (ingen nye lagrede felt)', [keys0, Object.keys(S.ops).sort().join(',')]);
+      { const other = S.cur; S.cur = other + '-x'; t.ok(!turnPt(), id + ': snupunktet gjelder båten som snudde, ikke en annen'); S.cur = other; }
     }
   } finally { for (const n in keep) K.set(n, keep[n]); S.ops = null; S.plan = null; S.sleep = null; S.rest = null; S.crew = []; S.sets = []; }
 }

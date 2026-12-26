@@ -1441,7 +1441,7 @@ Driftsplan 2: the day is the plan (26.10.2026, docs/planer/driftsplan-2/02-desig
   - 592 `p2Kits()`
   - 593 `plan2Check(o, st)`
 
-## `src/js/core/06h-plan2-engine.js` (838 linjer)
+## `src/js/core/06h-plan2-engine.js` (840 linjer)
 
 Driftsplan 2, part 2: the engine (26.10.2026, docs/planer/driftsplan-2/02-design.md chapter 2). It follows the day that planDay
 
@@ -1477,42 +1477,42 @@ Driftsplan 2, part 2: the engine (26.10.2026, docs/planer/driftsplan-2/02-design
   - 240 `plan2CrewWhy(o, work)`
   - 253 `plan2Wx()`
   - 258 `plan2WxAhead(o, H, dur, pts, L)`
-  - 270 `plan2WxPts(o, T, from)`
-  - 275 `plan2WxWait(o, wx, H)`
-  - 282 `plan2WxFirstOk(o, H, dur, pts)`
-- **283** shelter without a search (part 3): back the way she came to the last place or port she passed, and from a place the kept leg to its
-  - 286 `plan2Shelter(W, hsOver)`
-  - 314 `plan2WxHome(o, H, wx)`
-  - 343 `plan2TakesIn()`
-  - 344 `plan2MeIn(o, b, H)`
-  - 364 `plan2Cut(o, why)`
-  - 376 `plan2RulesWhy(o, H, placesOnly)`
-  - 385 `plan2RulesOpenAt(o, H)`
-- **386** the engine: each minute, on each vessel (05-vessels.js calls it)
-  - 388 `plan2Step(H)`
-  - 397 `plan2Minute(o, H, b)`
-  - 420 `plan2Decide(o, H)`
-  - 451 `plan2MeRest(o, H)`
-  - 463 `plan2SkipGiven()`
-  - 473 `p2DayEnd(d)`
-  - 475 `plan2Boundary(o, H)`
-  - 497 `plan2Spent(o, H)`
-  - 507 `plan2NewDay(o, H)`
-  - 539 `plan2CostDay(o, r)`
-  - 542 `plan2Caught(o, tr)`
-  - 543 `plan2StatDay(o, d)`
-- **544** a trip: the steps from i0 to the next port call, as waypoints on the kept legs
-  - 545 `plan2Trip(o, D, i0)`
-  - 634 `plan2JobsHold()`
-  - 636 `plan2Go(o, H, i0)`
-  - 696 `plan2Sea(o, H)`
-  - 750 `plan2WorkStop(o, H, W, hs)`
-  - 761 `plan2WorkWait(o, H, wx, pts, port)`
-  - 772 `plan2Landed(pid, k)`
-  - 784 `plan2Report(pid, kg, total, landed)`
-  - 798 `plan2Bait(o, s)`
-  - 818 `plan2Egn(o, s)`
-  - 825 `plan2WatchTick(H)`
+  - 272 `plan2WxPts(o, T, from)`
+  - 277 `plan2WxWait(o, wx, H)`
+  - 284 `plan2WxFirstOk(o, H, dur, pts)`
+- **285** shelter without a search (part 3): back the way she came to the last place or port she passed, and from a place the kept leg to its
+  - 288 `plan2Shelter(W, hsOver)`
+  - 316 `plan2WxHome(o, H, wx)`
+  - 345 `plan2TakesIn()`
+  - 346 `plan2MeIn(o, b, H)`
+  - 366 `plan2Cut(o, why)`
+  - 378 `plan2RulesWhy(o, H, placesOnly)`
+  - 387 `plan2RulesOpenAt(o, H)`
+- **388** the engine: each minute, on each vessel (05-vessels.js calls it)
+  - 390 `plan2Step(H)`
+  - 399 `plan2Minute(o, H, b)`
+  - 422 `plan2Decide(o, H)`
+  - 453 `plan2MeRest(o, H)`
+  - 465 `plan2SkipGiven()`
+  - 475 `p2DayEnd(d)`
+  - 477 `plan2Boundary(o, H)`
+  - 499 `plan2Spent(o, H)`
+  - 509 `plan2NewDay(o, H)`
+  - 541 `plan2CostDay(o, r)`
+  - 544 `plan2Caught(o, tr)`
+  - 545 `plan2StatDay(o, d)`
+- **546** a trip: the steps from i0 to the next port call, as waypoints on the kept legs
+  - 547 `plan2Trip(o, D, i0)`
+  - 636 `plan2JobsHold()`
+  - 638 `plan2Go(o, H, i0)`
+  - 698 `plan2Sea(o, H)`
+  - 752 `plan2WorkStop(o, H, W, hs)`
+  - 763 `plan2WorkWait(o, H, wx, pts, port)`
+  - 774 `plan2Landed(pid, k)`
+  - 786 `plan2Report(pid, kg, total, landed)`
+  - 800 `plan2Bait(o, s)`
+  - 820 `plan2Egn(o, s)`
+  - 827 `plan2WatchTick(H)`
 
 ## `src/js/core/06i-plan2-sno.js` (235 linjer)
 
