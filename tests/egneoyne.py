@@ -30,6 +30,9 @@ LOOK = """(() => { const O = G3._debug.own, a = CREW3D.visible().find(a => a.me)
   let clear = CREW3D.clearLine(N, e); for (const [i, k] of [[0, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]]) clear = clear && CREW3D.clearLine(e, e.map((v, q) => v + F[q] * 0.1 + R[q] * i * 0.09 + U[q] * k * 0.07));
   const other = Math.min(9, ...O.heads.map(h => Math.hypot(h[0] - e[0], h[1] + O.UP - e[1], h[2] - e[2])));
   return {st:a.st, heads:O.heads.length, task:a.task, mode:a.mode, joint:!!O.u, off:O.u ? +Math.hypot(O.u[0] - O.e[0], O.u[1] - O.e[1], O.u[2] - O.e[2]).toFixed(3) : null, high:+(O.e[1] - a.y).toFixed(2), clear, other:+other.toFixed(2)}; })()"""
+# a head 15 cm from yours, on the side asked for (rad from ahead): two who bend over the same fish come that near
+NEAR = """(() => { const O = G3._debug.own; let A = O.hs; window.OE_B = null; const at = f => ({enumerable:true, get:f}), H = Object.defineProperties({}, {0:at(() => O.e[0] + Math.sin(OE_B) * 0.15), 1:at(() => O.e[1]), 2:at(() => O.e[2] - Math.cos(OE_B) * 0.15)});
+  Object.defineProperty(O, 'hs', {configurable:true, get:() => A, set:v => { A = v; if (OE_B != null) A.push(H); }}); })()"""
 # the row: for each station what the finger meets, its own button or what covers it. And the signs on deck now
 SIGNS = """(() => { const o = {}, of = b => { const r = b.getBoundingClientRect(), t = b.hidden ? null : document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
     return t === b && r.width >= 48 && r.height >= 48 && r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight ? 'ok' : b.hidden ? 'hidden' : [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height), t && (t.id || t.className || t.tagName)].join(); };
@@ -81,7 +84,7 @@ async def main():
 
         async def take(k, sel=None):
             await pg.wait_for_function("k => WORK.has(k)", arg=k, timeout=60000)
-            await tap((sel or '.oe-row button[data-st=%s]') % k); got = await pg.evaluate("S.myPost"); there = await pg.evaluate(THERE, k); await frames(5)
+            await tap((sel or '.oe-row button[data-st=%s]') % k); got = await pg.evaluate("myPost()"); there = await pg.evaluate(THERE, k); await frames(5)
             check(got == k and there, 'a tap on «%s»: the job is yours, and you walk there' % k, '' if got == k and there else [got, there, await pg.evaluate("JSON.stringify(CREW3D.agents().map(a => [a.me, a.st, a.mode, a.task]))")])
 
         if 'knapp' in parts:
@@ -95,21 +98,30 @@ async def main():
             await pg.evaluate("OWNEYES.allow(true); window.OE_ADM = adminOk; window.adminOk = () => false"); check(await round3() == two, 'and with it, for one who is not an admin'); await tap('#camBtn')
             await pg.evaluate("window.adminOk = OE_ADM"); check(await round3() == [[False, False], [True, False], [False, True], [False, False]], 'with it: the boat, the bridge, your own eyes, the boat')
             check(await pg.evaluate("!JSON.stringify(S).match(/egneoyne|ownEyes|admEyes/i)"), 'the switch is not in the save')
-            await eyes(); on = await pg.wait_for_function("G3.ownDeck() === CREW3D.visible().some(a => a.me && a.mode !== 'helm')", timeout=60000); q = await pg.evaluate("[S.myPost || null].concat(" + SAME + ")"); check(bool(on) and q[:3] == [None, True, True], 'the view alone: the eye is on deck when you are, the same people at the same work, and nothing of it in the save', q)
-            await take('haling'); await tap('#ownEyes .oe-me'); check(await pg.evaluate("S.myPost") is None, 'a tap on the job you have gives it back')
-            await tap('.oe-row button[data-st=kokk]'); q = await pg.evaluate("[S.myPost || null, WORK.has('kokk'), document.getElementById('toast').textContent]"); check(q[:2] == [None, False] and 'Ikke noe arbeid her nå' in q[2], 'a tap on a job without work gives no order, and says so', q)
-            q = await pg.evaluate("(() => { const m = S.meal; S.meal = {due:S.t + 5, cook:null, hist:[]}; OWNEYES.take('kokk'); const me = workAssign().find(p => !p.c), r = [S.myPost, me.st]; OWNEYES.take('kokk'); S.meal = m; return r.concat(S.myPost); })()"); check(q == ['kokk', 'kokk', None], 'and with a meal to cook the galley is yours', q)
-            await take('blogg'); await tap('#camBtn'); q = await pg.evaluate("[S.myPost, G3.isOwn(), document.getElementById('ownEyes').hidden]"); check(q == [None, False, True], 'leaving the view gives it back', q)
+            await eyes(); on = await pg.wait_for_function("G3.ownDeck() === CREW3D.visible().some(a => a.me && a.mode !== 'helm')", timeout=60000); q = await pg.evaluate("[myPost()].concat(" + SAME + ")"); check(bool(on) and q[:3] == [None, True, True], 'the view alone: the eye is on deck when you are, the same people at the same work, and nothing of it in the save', q)
+            await take('haling'); await tap('#ownEyes .oe-me'); check(await pg.evaluate("myPost()") is None, 'a tap on the job you have gives it back')
+            await tap('.oe-row button[data-st=kokk]'); q = await pg.evaluate("[myPost(), WORK.has('kokk'), document.getElementById('toast').textContent]"); check(q[:2] == [None, False] and 'Ikke noe arbeid her nå' in q[2], 'a tap on a job without work gives no order, and says so', q)
+            q = await pg.evaluate("(() => { const m = S.meal; S.meal = {due:S.t + 5, cook:null, hist:[]}; OWNEYES.take('kokk'); const me = workAssign().find(p => !p.c), r = [myPost(), me.st]; OWNEYES.take('kokk'); S.meal = m; return r.concat(myPost()); })()"); check(q == ['kokk', 'kokk', None], 'and with a meal to cook the galley is yours', q)
+            await take('blogg'); await tap('#camBtn'); q = await pg.evaluate("[myPost(), G3.isOwn(), document.getElementById('ownEyes').hidden]"); check(q == [None, False, True], 'leaving the view gives it back', q)
             q = await pg.evaluate(SAME); check(q[0] and q[1], 'and the work is shared as before', q)
-            await pg.evaluate("S.myPost = 'sloy'; OWNEYES.tick()"); await eyes(); await take('haling'); await pg.evaluate("G3.setHelm(false); OWNEYES.tick()"); check(await pg.evaluate("S.myPost") == 'sloy', '«Sløye selv» from the Mannskap page is back when the view is left, also after another job here'); await pg.evaluate("S.myPost = null")
+            # the save, as a closed page leaves it with the view still on: never the job taken here, and always the choice from the Mannskap page
+            SAVED = "[myPost(), JSON.parse(JSON.stringify(S)).myPost || null]"; await eyes(); q = []
+            for k in ('haling', 'sloy'): await pg.evaluate("k => { const h = WORK.has; if (!h(k)) S.hold.push({sp:'torsk', cls:1, kg:90, n:30, bled:true, iced:false, hr:0, fresh:100, gut:false, hook:true}); OWNEYES.take(k); }", k); q.append(await pg.evaluate(SAVED))
+            check(q == [['haling', None], ['sloy', None]], 'a job taken here is not in the save, gutting neither', q); await pg.evaluate("G3.setHelm(false); OWNEYES.tick()")
+            await pg.evaluate("S.myPost = 'sloy'; OWNEYES.tick()"); await eyes(); await take('haling'); q = [await pg.evaluate(SAVED)]; await tap('#ownEyes .oe-me'); q.append(await pg.evaluate(SAVED)); await take('haling'); await pg.evaluate("G3.setHelm(false); OWNEYES.tick()"); q.append(await pg.evaluate(SAVED))
+            check(q == [['haling', 'sloy'], ['sloy', 'sloy'], ['sloy', 'sloy']], '«Sløye selv» from the Mannskap page stays in the save while another job is taken here, and is back when it is given back or the view is left', q); await pg.evaluate("S.myPost = null")
         for part, fish, op, ks in (('line', 'line', 'trekk', ('haling', 'blogg')), ('teiner', 'teiner', 'trekk', ('sort',)), ('jig', 'juksa', 'jig', ('fiske',)), ('jig', 'juksa', 'sloy', ('sloy', 'is')), ('land', 'line', 'land', ('egn', 'strip', 'mend', 'stell'))):
             if part not in parts: continue
-            await pg.set_viewport_size({'width': 800, 'height': 1280} if part in ('jig', 'teiner') else {'width': 1280, 'height': 800}); await scene(fish, op); await eyes(); await pg.evaluate("S.myPost = null; OWNEYES.tick()"); await frames(2)
+            await pg.set_viewport_size({'width': 800, 'height': 1280} if part in ('jig', 'teiner') else {'width': 1280, 'height': 800}); await scene(fish, op); await eyes(); await pg.evaluate("S.myPost = OWN_POST = null; OWNEYES.tick()"); await frames(2)
             for k in ks:
                 if k == 'is':   # (the icing is under deck on the havsjark: the bridge view, and it is said)
                     await tap('.oe-row button[data-st=is]'); await pg.evaluate("(() => { for (let i = 0; i < 1600; i++) CREW3D.tick(0.05); OWNEYES.tick(); })()"); await frames(3)
-                    q = await pg.evaluate("[S.myPost, G3.isOwn(), G3.ownDeck(), document.querySelector('#ownEyes .oe-me').textContent]"); check(q[:3] == ['is', True, False] and 'under dekk' in q[3], 'the icing is under deck: from the bridge, and the sign says so', q); continue
+                    q = await pg.evaluate("[myPost(), G3.isOwn(), G3.ownDeck(), document.querySelector('#ownEyes .oe-me').textContent]"); check(q[:3] == ['is', True, False] and 'under dekk' in q[3], 'the icing is under deck: from the bridge, and the sign says so', q); continue
                 await take(k); await look(k)
+                if part != 'line': continue
+                q = []; await pg.evaluate("window.OE_B === undefined && " + NEAR)
+                for i in range(8): await pg.evaluate("b => { OE_B = b; }", i * 0.785); await frames(3); g = await pg.evaluate(LOOK); q.append([g['other'], g['clear']] if g else None)
+                await pg.evaluate("OE_B = null"); await frames(2); check(all(g and g[0] > 0.25 and g[1] for g in q), '%s, a head 15 cm from yours on any side: the eye is clear of it, and of the boat' % k, q)
             if part != 'teiner':
                 w, h = (800, 1280) if part != 'jig' else (1280, 800); await pg.set_viewport_size({'width': w, 'height': h}); await frames(2); await pg.evaluate("OWNEYES.tick()"); await asyncio.sleep(0.8); await frames(2); s = await pg.evaluate(SIGNS)
                 check(all(v == 'ok' for v in s.values()), '%dx%d, %s: every job can be tapped, and so can the signs on deck' % (w, h, part), s)

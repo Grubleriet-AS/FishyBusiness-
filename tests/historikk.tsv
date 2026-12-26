@@ -9417,3 +9417,10 @@
 2026-12-26 13:34	ccr-4b53f87c-xfhet6	27ee3e491+	kamerasnudd	OK	262	3d	alene	
 2026-12-26 13:36	ccr-4b53f87c-xfhet6	27ee3e491+	helmjit	OK	125	3d	alene	
 2026-12-26 13:39	ccr-4b53f87c-xfhet6	27ee3e491+	kinotest	OK	212	3d	alene	
+2026-12-26 14:45	ccr-4b53f87c-xfhet6	c486fcbfd+	worktest	OK	10	lite	samtidig	
+2026-12-26 14:46	ccr-4b53f87c-xfhet6	c486fcbfd+	mannskapsordre	OK	32	lite	samtidig	
+2026-12-26 14:46	ccr-4b53f87c-xfhet6	c486fcbfd+	hvilvakt	OK	6	lite	samtidig	
+2026-12-26 14:46	ccr-4b53f87c-xfhet6	c486fcbfd+	settelabel	OK	7	lite	samtidig	
+2026-12-26 14:46	ccr-4b53f87c-xfhet6	c486fcbfd+	boottest	OK	12	lite	samtidig	
+2026-12-26 14:47	ccr-4b53f87c-xfhet6	c486fcbfd+	csptest	OK	89	lite	samtidig	
+2026-12-26 14:47	ccr-4b53f87c-xfhet6	c486fcbfd+	admintest	OK	77	lite	samtidig	

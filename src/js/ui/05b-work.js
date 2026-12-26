@@ -139,9 +139,9 @@ const WORK = (() => {
   }
   // «Alle på auto» on top while anyone has an order (and only then)
   function autoCard(){
-    const C = (S.crew || []).filter(c => !c.anon && ((c.post && POST_ST.includes(c.post)) || restOn(c))), me = !!S.myPost && meAboard(); if (!C.length && !me) return '';   // (S.myPost is yours, on the boat you are aboard)
+    const C = (S.crew || []).filter(c => !c.anon && ((c.post && POST_ST.includes(c.post)) || restOn(c))), me = !!myPost() && meAboard(); if (!C.length && !me) return '';   // (that one is yours, on the boat you are aboard)
     const what = c => [c.post && POST_ST.includes(c.post) ? sn(c.post).toLowerCase() : null, restOn(c) ? L('hvil', 'rest') : null].filter(Boolean).join(', ');
-    const names = C.map(c => first({c}) + ' (' + what(c) + ')').concat(me ? [L('du (sløying)', 'you (gutting)')] : []);
+    const names = C.map(c => first({c}) + ' (' + what(c) + ')').concat(me ? [L('du', 'you') + ' (' + (myPost() === 'sloy' ? L('sløying', 'gutting') : sn(myPost()).toLowerCase()) + ')'] : []);
     return '<div class="ph-card wk-autoc"><p>' + L('Ordre: ', 'Orders: ') + names.join(', ') + '. ' + L('De andre fordeler arbeidet selv. «Alle på auto» tar bort faste jobber og hvil.', 'The others share the work out by themselves. «All on auto» takes away set jobs and rest.') + '</p><button class="ph-btn" data-pa="wk-auto">' + L('Alle på auto', 'All on auto') + '</button></div>';
   }
   // the crew's own jobs on the gear, each with «Pause» or «Fortsett» (#883): one on pause waits, and does not hold her at the quay
@@ -211,8 +211,8 @@ const WORK = (() => {
         : watchOnly() ? L(n + ' tar det med ro på dekk: en køye er ledig, men noen må være våken om bord, og ingen andre er det nå.', n + ' takes it easy on deck: a bunk is free, but someone must be awake aboard, and nobody else is now.')
         : L(n + ' tar det med ro på dekk: ingen ledig køye nå.', n + ' takes it easy on deck: no bunk free now.')); return true; }
     if (a === 'wk-wake'){ const c = who(d.id); if (!c) return true; delete c.ord; if (c.bunk === 'ord') delete c.bunk; toast(L(first({c}) + ' er tilbake i arbeidet.', first({c}) + ' is back at work.')); return true; }
-    if (a === 'wk-myp'){ S.myPost = S.myPost === 'sloy' ? null : 'sloy'; toast(S.myPost ? L('Du står ved sløyebordet. De andre tar roret når båten går.', 'You stand at the gutting table. The others take the helm under way.') : L('Du fordeler arbeidet med de andre igjen.', 'You share the work with the others again.')); return true; }
-    if (a === 'wk-auto'){ for (const c of S.crew || []){ delete c.post; if (restOn(c)){ delete c.ord; if (c.bunk === 'ord') delete c.bunk; } } if (meAboard()) S.myPost = null; sheet = null; toast(L('Alle er på Auto.', 'Everyone is on Auto.')); return true; }
+    if (a === 'wk-myp'){ OWN_POST = null; S.myPost = S.myPost === 'sloy' ? null : 'sloy'; toast(S.myPost ? L('Du står ved sløyebordet. De andre tar roret når båten går.', 'You stand at the gutting table. The others take the helm under way.') : L('Du fordeler arbeidet med de andre igjen.', 'You share the work with the others again.')); return true; }
+    if (a === 'wk-auto'){ for (const c of S.crew || []){ delete c.post; if (restOn(c)){ delete c.ord; if (c.bunk === 'ord') delete c.bunk; } } if (meAboard()) S.myPost = OWN_POST = null; sheet = null; toast(L('Alle er på Auto.', 'Everyone is on Auto.')); return true; }
     if (a === 'wk-hold'){ let j = (S.jobs || [])[+d.i]; if (j && d.k && j.kind !== d.k) j = (S.jobs || []).find(x => x.kind === d.k && crewJob(x));   // (the queue moved between the drawing and the tap: by its kind)
       if (!j || !crewJob(j) || j.kind === 'last') return true; j.hold = !j.hold; if (!j.hold) delete j.hold; return true; }
     if (a === 'wk-mate'){ setMate(d.id); const c = who(d.id); if (c) toast(L(c.name.split(' ')[0] + ' er styrmann.', c.name.split(' ')[0] + ' is the mate.')); return true; }

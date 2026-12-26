@@ -29,11 +29,15 @@
     else { for (let k = 0; k < 3; k++){ const g = 1 - Math.exp(-dt / O.tau[k]), p = O.e[k] + O.v[k] * dt, r = j[k] - p; O.e[k] = p + g * r; O.v[k] += (2 * (2 - g) - 4 * Math.sqrt(1 - g)) * r / dt; }
       const q = Math.hypot(j[0] - O.e[0], j[1] - O.e[1], j[2] - O.e[2]); if (q > O.LAG){ O.e = O.e.map((v, k) => j[k] + (v - j[k]) * O.LAG / q); O.v = [0, 0, 0]; }
       O.h += wr(a.h - O.h) * (1 - Math.exp(-dt / O.turn)); if (O.auto){ const g = 1 - Math.exp(-dt / 0.4); cam.hy -= cam.hy * g; cam.hp += ((a.mode === 'walk' ? O.GO : O.HP) - cam.hp) * g; } }
-    // (the eyes are ahead of the neck the way he looks, further when he looks down, clear of his own collar, and less where a wall of the boat or another's head is that near)
-    const yaw = O.h - cam.hy, F = [Math.sin(yaw), -Math.cos(yaw)], N = [O.e[0], O.e[1] + O.UP, O.e[2]]; let k = O.AHEAD + O.DOWN * Math.max(0, -Math.sin(cam.hp));
-    const by = () => hs.some(h => Math.hypot(h[0] - N[0] - F[0] * k, h[1] + O.UP - N[1], h[2] - N[2] - F[1] * k) < O.MAN);
-    while (k > -0.1 && (by() || !CREW3D.clearLine(N, [N[0] + F[0] * (k + O.FREE), N[1], N[2] + F[1] * (k + O.FREE)]))) k -= 0.04;
-    return O.p = {p:[N[0] + F[0] * k, N[1], N[2] + F[1] * k], yaw, k};
+    // (the eyes are ahead of the neck the way he looks, further when he looks down, clear of his own collar, and less where a wall of the boat is that near.
+    // From another's head they are moved straight away, to MAN m: back along the look did not help with one at your side; egneoyne.py NEAR)
+    const yaw = O.h - cam.hy, F = [Math.sin(yaw), -Math.cos(yaw)], N = [O.e[0], O.e[1] + O.UP, O.e[2]]; let k = O.AHEAD + O.DOWN * Math.max(0, -Math.sin(cam.hp)), p;
+    const at = () => [N[0] + F[0] * k, N[1], N[2] + F[1] * k], free = q => CREW3D.clearLine(N, [q[0] + F[0] * O.FREE, q[1], q[2] + F[1] * O.FREE]);
+    const off = q => { for (let i = 0; i < 3; i++) for (const h of hs){ const H = [h[0], h[1] + O.UP, h[2]]; let d = q.map((v, c) => v - H[c]), r = Math.hypot(d[0], d[1], d[2]); if (r >= O.MAN) continue;
+      const n = N.map((v, c) => v - H[c]); if (d[0] * n[0] + d[1] * n[1] + d[2] * n[2] < 0){ d = n; r = Math.hypot(n[0], n[1], n[2]); }   // (past his head: back on your own side of it)
+      if (r > 0.01) q = H.map((v, c) => v + d[c] * O.MAN / r); } return q; };
+    for (;; k -= 0.04){ p = off(at()); if (free(p)) break; if (k <= -0.1){ p = at(); break; } }
+    return O.p = {p, yaw, k};
   }
   // where a station is in the boat's frame, a hand's height over the deck before the one who works there: the place of one who has it
   // now, else the deck's own place for it (deckcrew.js places, vessel3d.js deckPoints); the galley, and work done inside, at the door

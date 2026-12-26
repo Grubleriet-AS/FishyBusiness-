@@ -60,7 +60,7 @@ Hver fase er én økt der ikke annet står. Alt ligger i Admin-appen til F7.
 
 ### F1 Prøven: øynene på dekk, på havsjarken
 - Øyet i hodet på din egen figur, som følger ham når han går og arbeider. Eget hode tegnes ikke, armene og hendene gjør det. Se rundt med finger, mus eller stikke.
-- Trykk på en plass: du går dit og tar jobben (`S.myPost`). Ingen minispill ennå.
+- Trykk på en plass: du går dit og tar jobben (`OWN_POST`, en ordre som `S.myPost`, men aldri i lagringen). Ingen minispill ennå.
 - Filene, og det som er funnet om øyet og hodet: `start/299.md`.
 - **Ferdig når:** alle jobbene med arbeid kan nås med trykk i begge formater; øyet går aldri gjennom vegg, folk eller redskap; bildetakten er målt mot dagens visning; fangsten er den samme med og uten; **Jonas har prøvd på nettbrettet.** Der stopper vi.
 
