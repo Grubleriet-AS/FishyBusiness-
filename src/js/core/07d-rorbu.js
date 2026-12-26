@@ -45,15 +45,13 @@ function rorbuSite(R){
   const avoid = (x, z) => PORTS.some(q => Math.hypot(q.p.x * 1000 - x, q.p.y * 1000 - z) < 70) || unitNear(x, z, 110) || (home && Math.hypot(home[0] - x, home[1] - z) < 120);
   // the boat (up to 15 m, the deepest draught SITE_DRAFT) gets out from it by water to open water or a harbour (naustWay; Jonas 13.11.2026:
   // «Rorbua og naustet tar båter opp til 15 m, uansett dybde ved kaia»): the berth's pocket counts as dredged
-  const hp = PORTS.filter(q => !q.rorbu).sort((a, b) => dist(a.p, R.cand) - dist(b.p, R.cand))[0], way = (x, z, ux, uz, nx, nz) => !hp || !!naustWay(naustWayFrom(x, z, nx, nz), hp.id, SITE_DRAFT + LEIA.minOver, {o:[x + nx * RORBU.out, z + nz * RORBU.out], u:[ux, uz]});
+  const hp = PORTS.filter(q => !q.rorbu).sort((a, b) => dist(a.p, R.cand) - dist(b.p, R.cand))[0];
   const [r0, r1, pref] = [15, 600, 0];   // near its point: the point is 1.5-4 km from the plant already (rorbuer.py, Jonas 08.10.2026)
-  // (the way out's cells are kept over the stretches tried, NAUST_WAY.memo: klynge:f17c3d6e)
-  let sp; NAUST_WAY.memo = hp ? {pid:hp.id, lim:SITE_DRAFT + LEIA.minOver, B:new Map(), T:new Map(), E:new Map()} : null;
-  try { sp = shoreSpot(cx, cz, r0, r1, {half:14, bend:6, out:[8, 16, 30], inl:[6, 14, 25], avoid, ok:way, pref})
-    || shoreSpot(cx, cz, r0, r1, {half:11, bend:9, out:[8, 16], inl:[6, 14], avoid, ok:way, pref}); } finally { NAUST_WAY.memo = null; }
+  const [sp, lim] = siteFor(RORBU.out, hp && hp.id, way => shoreSpot(cx, cz, r0, r1, {half:14, bend:6, out:[8, 16, 30], inl:[6, 14, 25], avoid, ok:way, pref})
+    || shoreSpot(cx, cz, r0, r1, {half:11, bend:9, out:[8, 16], inl:[6, 14], avoid, ok:way, pref}), true);
   if (!sp){ R.site = null; return null; }
   const N = [-sp.u[1], sp.u[0]], o = [sp.o[0] + N[0] * RORBU.out, sp.o[1] + N[1] * RORBU.out];
-  R.site = {o:o.map(v => Math.round(v * 10) / 10), u:sp.u.map(v => Math.round(v * 1e4) / 1e4)};
+  R.site = {o:o.map(v => Math.round(v * 10) / 10), u:sp.u.map(v => Math.round(v * 1e4) / 1e4)}; if (lim !== null) R.site.lim = lim;   // (the chart's own depths: the draught it was found for, 07c-naust.js siteFor)
   // the harbour point 15 m out from the face (where a route ends and the way in starts), the shore point 20 m in
   R.p = {x:Math.round(o[0] + N[0] * 15) / 1000, y:Math.round(o[1] + N[1] * 15) / 1000}; R.coast = {x:(sp.o[0] - N[0] * 20) / 1000, y:(sp.o[1] - N[1] * 20) / 1000};
   R.xy = [R.p.x, R.p.y]; RORBU.ver = (RORBU.ver || 0) + 1;

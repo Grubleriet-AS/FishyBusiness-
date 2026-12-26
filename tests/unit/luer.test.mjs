@@ -4,13 +4,13 @@
 // wardrobe and the nisse's, for a man and a woman: nothing the look asks for is missing (figMesh miss), the hat's own corners are in the
 // figure, on the head's bone, and it covers the skull: straight over every point of the head's top there is some of the hat, or of the hair
 // (behind the ball cap).
-// Seen red 24.12.2026 with the hat only in the old model, and 25.12.2026 with nisseHat() left out: «nisse m: mangler hat_nisse». The ball cap is
-// not among them: its crown lies up to 5 mm under the skull behind on the head (221 of 237 points covered).
+// Seen red 24.12.2026 with the hat only in the old model, and 25.12.2026 with nisseHat() left out: «nisse m: mangler hat_nisse». The ball cap
+// was red too on 24.12.2026 (its crown up to 5 mm under the skull behind, 221 of 237 points covered); the new hats of 25.12.2026 lie at least 8 mm over it.
 export const scripts = ['js/vessel3d.js', 'js/figpose.js'];
 export const data = true;
 export default function (t){
-  const K = t.K, F = K.glbLoad('worker'), HATS = K.LOOK_HAT.filter(h => h[3] && h[0] !== 'ball').map(h => h[0]).concat('nisse'); K.nisseHat();
-  t.ok(HATS.length === 7, 'luene: ' + HATS.join(', '));
+  const K = t.K, F = K.glbLoad('worker'), HATS = K.LOOK_HAT.filter(h => h[3]).map(h => h[0]).concat('nisse'); K.nisseHat();
+  t.ok(HATS.length === 8, 'luene: ' + HATS.join(', '));
   for (const ht of HATS) for (const b of ['m', 'f']){
     const L = Object.assign(K.lookDefault(), {b, ht, hs:b === 'f' ? 'mid' : 'short'}), kit = K.lookKit(L), M = K.figMesh(L, {}), hat = M.parts.find(p => p[0] === kit.hat);
     t.ok(!M.miss.length && hat && hat[2] > 100, ht + ' ' + b + ': ' + (M.miss.length ? 'mangler ' + M.miss.join(', ') : 'lua er på'), {miss:M.miss, hat});

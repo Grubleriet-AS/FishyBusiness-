@@ -47,7 +47,10 @@
   function wildSpawn(t){
     if (t < WILD.next) return; WILD.next = t + 16 + Math.random() * 28;
     if (S.boat.status === 'port' || WV.hs > 1.6) return;
-    const p = {x:bv.x / 1000, y:bv.z / 1000}, dd = depthF(p), mo = gDate(S.t / 60).getUTCMonth(), winter = (mo >= 10 || mo <= 1) ? 1 : (mo === 2 || mo === 9) ? 0.35 : 0.08;
+    // (only where the map is in, as far out as an animal can come up (420 m) and the cells the depth reads there: a block not loaded
+    // throws, and the frame is lost with it)
+    const p = {x:bv.x / 1000, y:bv.z / 1000}; if (!mapReadyAt(p, 0.6)) return;
+    const dd = depthF(p), mo = gDate(S.t / 60).getUTCMonth(), winter = (mo >= 10 || mo <= 1) ? 1 : (mo === 2 || mo === 9) ? 0.35 : 0.08;
     let type = null; const r = Math.random();
     if (dd > 40 && r < 0.4 * winter) type = Math.random() < 0.55 ? 'orca' : 'humpback'; else if (dd > 6 && r < 0.7) type = 'porpoise';
     if (!type) return;

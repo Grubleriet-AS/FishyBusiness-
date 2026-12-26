@@ -25,7 +25,7 @@ function setWhy(){
   if (SETM.to) return trwSetWhy();
   const p = S.boat.pos, e = setEnd(), L = (no, en) => S.lang === 'no' ? no : en;
   if (S.boat.status !== 'idle') return L('Båten må ligge stille for å sette.', 'The boat must lie still to set.');
-  const r = gearRules(SETM.kind, setSpec(), p); if (r) return r[0];
+  const r = gearRules(SETM.kind, setSpec(), p, SETM.hdg); if (r) return r[0];
   if (isLand(e)) return L('Enden av redskapet havner på land.', 'The end of the gear lands on land.');
   if (!legClear(p, e)) return L('Redskapet krysser land.', 'The gear crosses land.');
   if (setLep(SETM)) return depthF(e) < 2 ? L('For grunt ved enden: under 2 m.', 'Too shallow at the end: under 2 m.') : null;
@@ -88,7 +88,7 @@ function setCount(d){ if (!SETM || SETM.fix) return; SETM.n = clamp(SETM.n + d, 
 function renderSetBar(){
   const el = $('setBar'); if (!el) return;
   if (!SETM){ el.hidden = true; return; }
-  const L = (no, en) => S.lang === 'no' ? no : en, why = setWhy(), d = q => Math.round(depthF(q));
+  const L = (no, en) => S.lang === 'no' ? no : en, why = setWhy(), d = q => Math.max(0, Math.round(depthF(q)));
   el.hidden = false;
   el.querySelector('.sb-t').textContent = setLabelNow();
   // (the end of a tow can lie where the chart is not in yet, up to 15 nautical miles away: trwSetFig reads the depth only where it is)

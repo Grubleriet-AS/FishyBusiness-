@@ -29,16 +29,33 @@ function unitsAt(x, z){
     for (const U of UNITA){ const R = U.y ? 200 : 100; for (let i = Math.floor((U.o[0] - R) / 1000); i <= Math.floor((U.o[0] + R) / 1000); i++) for (let j = Math.floor((U.o[1] - R) / 1000); j <= Math.floor((U.o[1] + R) / 1000); j++){ const k = i * 65536 + j; let l = g.get(k); if (!l) g.set(k, l = []); l.push(U); } } }
   return UNITG.g.get(Math.floor(x / 1000) * 65536 + Math.floor(z / 1000)) || UNITG.none;
 }
-function unitDredge(p, d){
-  const x = p.x * 1000, z = p.y * 1000;
+// (first the chart's own depths, where a window of them holds: depthFine, 01b-mapdata.js, steg 288. Here because every depth goes through
+// here (depthF, 03-simulation.js). Where they hold nothing is dug any more (steg 289, Jonas 22.12.2026: «Jeg vil ikke at vi endrer verden
+// med å drive med utgraving av renner»): the quays stand where there is water, tools/steder/kaiflytt.py, and the basin is only in what
+// the windows do not say. d is over 0 for all water without the layer; with it, under 0 is what dries at the lowest tide)
+function unitDredge(p, d){ if (SJO.bed) return d;
+  const x = p.x * 1000, z = p.y * 1000, f = d > 0 && SJO.on ? depthFineM(x, z) : null, on = !!f && f.b < 0.5, quay = on && !f.k; if (f) d = sjoMix(f, d) || -1e-9;   // (never 0: that is land)
   for (const U of unitsAt(x, z)){
     const R = U.y ? 200 : 100; if (Math.abs(x - U.o[0]) > R || Math.abs(z - U.o[1]) > R) continue;
     const [lx, lz] = unitL(U, x, z), g = ugeo(U);
-    if (groundOut(U, lx, lz) === 0) return 0;
-    if (lz > 0){ const dO = Math.hypot(Math.max(0, Math.abs(lx) - g.basinX), Math.max(0, lz - g.basinZ)); d = Math.max(d, g.dredge - tideZC(p) - 0.5 * dO); }
+    if (groundOut(U, lx, lz) === 0) return 0; if (!(lz > 0)) continue;
+    const dO = Math.hypot(Math.max(0, Math.abs(lx) - g.basinX), Math.max(0, lz - g.basinZ));
+    if (!on) d = Math.max(d, g.dredge - tideZC(p) - 0.5 * dO); else if (quay && !dO) d = Math.max(d, quayFoot(U, x, z));
   }
   return d;
 }
+// Under a unit's block within r m of its face (x, z, m): the depth 8 m straight out from it, else NaN. The sea by the shore (view3d/17-draw.js
+// groundStep) reads its depth in cells of 23 m: a quay's wall goes straight down, so the cell under it has the depth outside. As land it
+// made a shoal of the half cell in front, with white surf on it in a calm (Træna, steg 289)
+function wallDepth(x, z, r){
+  for (const U of unitsAt(x, z)){ const [lx, lz] = unitL(U, x, z); if (lz > 0 || lz < -r || Math.abs(lx) > ugeo(U).E) continue; const w = unitW(U, lx, 8), p = {x:w[0] / 1000, y:w[1] / 1000}; return isLand(p) ? NaN : depthF(p); }
+  return NaN;
+}
+// The water in front of a unit where the chart has its own quay or the shore (x, z, m: no depth there, sjoRead's k 0): the unit's face is a
+// straight line a few metres out from a quay that is not, so her side lies partly over the chart's deck. It is the chart's depth just
+// outside it, straight out from the face, up to QFOOT m off; under it all (-99) where there is none so near: that is land, and dry
+const QFOOT = 10;
+function quayFoot(U, x, z){ for (let s = 2.5; s <= QFOOT; s += 2.5){ const f = depthFineM(x + U.n[0] * s, z + U.n[1] * s); if (f && f.k && f.b < 0.5) return sjoMix(f, 0); } return -99; }
 function quayFace(pid, kind){
   if (kind === 'naust') return naustFace(pid);   // Father's pile quay in the home harbour (07c-naust.js)
   if (RBID.has(pid)) return kind === 'main' ? rorbuFace(pid) : null;   // a rorbu's quay (07d-rorbu.js)
@@ -91,7 +108,10 @@ const SITE_MAXLEN = 15;
 // Åsværgården and the naust at Tufjord, Gjesvær, Sørarnøy and Hidrasund, kyst15 gets out from as the chart plotter finds the way,
 // ui/03b-route.js draftWay)
 const SITE_SILL = /*@include(data/siteout.json)*/null || {};
-const siteFits = (type, pid) => { const V = VESSELS[type] || {}; if (pid != null && siteGone(pid)) return false; return (V.len || 0) <= SITE_MAXLEN && !(pid != null && SITE_SILL[pid] != null && (V.draft || 0) > SITE_SILL[pid]); };
+// (where the chart's own depths hold, the try-out #dybde2: the draught the place was found for, by the depth in front of its quay and on the
+// way out, siteFor below; steg 289. -1 where not even the open boats get out: no boat is offered it, whatever SITE_SILL has)
+const siteSill = pid => { const l = !SJO.on ? null : RBID.has(pid) ? (RBID.get(pid).site || {}).lim : S && S.naust && S.naust.port === pid ? naustLim() : null; return l != null ? l : SITE_SILL[pid]; };
+const siteFits = (type, pid) => { const V = VESSELS[type] || {}; if (pid != null && siteGone(pid)) return false; const sill = pid != null ? siteSill(pid) : null; return (V.len || 0) <= SITE_MAXLEN && !(sill != null && (V.draft || 0) > sill + 1e-6); };
 // a rorbu taken away (07d-rorbu.js RORBU_GONE): no boat lies there any more
 const siteGone = pid => { const R = RBID.get(pid); return !!(R && R.gone); };
 // why the rorbu or the naust (naust: true) at pid is not for this boat, or null when it is
@@ -100,7 +120,7 @@ function siteWhy(type, pid, naust){
   const V = VESSELS[type] || {}, P = portById(pid), what = naust ? ['Naustet', "Father's naust"] : ['Rorbua i ' + (P ? P.name : ''), 'The rorbu at ' + (P ? P.name : '')];
   if (siteGone(pid)) return [what[0] + ' er tatt bort: båtene kom ikke trygt inn og ut der ved laveste lavvann.', what[1] + ' has been taken away: the boats did not get safely in and out there at the lowest tide.'];
   if ((V.len || 0) > SITE_MAXLEN) return [what[0] + ' tar bare båter opp til ' + SITE_MAXLEN + ' m.', what[1] + ' only takes boats up to ' + SITE_MAXLEN + ' m.'];
-  const lim = SITE_SILL[pid], nf = v => String(Math.round(v * 10) / 10);
+  const lim = siteSill(pid), nf = v => String(Math.round(v * 10) / 10);
   return lim > 0 ? [what[0] + ' ligger innenfor en grunne: en båt som stikker dypere enn ' + nf(lim).replace('.', ',') + ' m, kommer ikke ut derfra ved noe tidevann.', what[1] + ' lies behind a shoal: a boat that draws more than ' + nf(lim) + ' m does not get out from there at any tide.']
     : [what[0] + ' har ingen vei ut til sjøen som båtene kommer gjennom.', what[1] + ' has no way out to sea that the boats get through.'];
 }
@@ -124,14 +144,28 @@ function sitePockE(s, x, z){
 // the water is further off). At the naust it is the same for every boat that lies there (naustFace), so the berth, the pocket and the 3D
 // pit agree; a rorbu's berth works its own out per boat as before (rorbuFace), inside the pocket this reaches. NaN while the fine coast
 // round it is not in (not kept then; asked again after a second, SITE_OUTN)
-const SITE_OUT = new Map(), SITE_OUTN = new Map();
+const SITE_OUT = new Map(), SITE_OUTN = new Map(); let SITE_OUTV = 0;
+// Where the chart's own depths hold, nothing is dug in front of the naust and the rorbuer (steg 289): the quay is built out from its face to
+// where the boats float, a timber jetty of at most SITE_QMAX m, as far as it helps: {out, lim: the deepest draught that has half a metre under it all along
+// a 15 m boat's side there at the lowest tide, one of SITE_LIMS, -1 none, or null where the chart's depths do not hold}. from: as far
+// out as the fine coast's water is (quayOut's, worked out when not given)
+const SITE_QMAX = 30, SITE_LIMS = [SITE_DRAFT, 2.1, 1.6, 0.65];   // (kyst15; the sjark of 11 m; the sjark; the open boats)
+function siteReach(s, from){
+  const nx = -s.u[1], nz = s.u[0]; if (from === undefined) from = quayOut({x:s.o[0], z:s.o[1], ux:s.u[0], uz:s.u[1], nx, nz}, 0, SITE_MAXLEN, true, true); if (!(from >= 0)) from = from < 0 ? QOUT.max : 0;
+  const bed = g => { let m = Infinity; for (const a of [-7, -3.5, 0, 3.5, 7]) for (const b of [0.5, 2.5, 4.5]){ const f = depthFineM(s.o[0] + s.u[0] * a + nx * (g + b), s.o[1] + s.u[1] * a + nz * (g + b)); if (!f || f.b >= 0.5) return null; m = Math.min(m, sjoMix(f, 3)); } return m; };
+  const B = []; for (let g = from; g <= SITE_QMAX + 1e-6; g += 1){ const m = bed(g); if (m === null) return {out:from, lim:null}; B.push([g, m]); }
+  for (const lim of SITE_LIMS){ const w = B.find(q => q[1] >= lim + 0.5); if (w) return {out:w[0], lim}; }
+  return {out:from, lim:-1};
+}
 function siteOut(s){
-  if (!s || !s.o || !s.u) return 0; const k = Math.round(s.o[0] * 10) * 4e7 + Math.round(s.o[1] * 10); let q = SITE_OUT.get(k); if (q !== undefined) return q;
+  if (!s || !s.o || !s.u) return 0; if (SITE_OUTV !== SJO.ver){ SITE_OUTV = SJO.ver; SITE_OUT.clear(); }   // (a window of the chart's depths has come)
+  const k = Math.round(s.o[0] * 10) * 4e7 + Math.round(s.o[1] * 10); let q = SITE_OUT.get(k); if (q !== undefined) return q;
   const t = SITE_OUTN.get(k); if (t !== undefined && Date.now() - t < 1000) return NaN;
   // (valg 41 A, Jonas 15.11.2026: «Valg A», the boat lies inside the pile quay and the sea bed in front of it is dredged: the 3D view cuts
   // the bank in front of the face down, siteTerr, so the quay is built out only as far as the fine coast's water is, wet, not over the
   // bank as at the harbours; 0 where the face stands on the water, and the T-shaped pier of before is gone)
   try { q = quayOut({x:s.o[0], z:s.o[1], ux:s.u[0], uz:s.u[1], nx:-s.u[1], nz:s.u[0]}, 0, SITE_MAXLEN, true, true); } catch (e){ q = NaN; }   // (no map in yet)
+  if (q === q && SJO.on) q = siteReach(s, q).out;
   if (q !== q){ if (SITE_OUTN.size > 500) SITE_OUTN.clear(); SITE_OUTN.set(k, Date.now()); return NaN; } SITE_OUTN.delete(k); if (q < 0) q = QOUT.max;
   if (SITE_OUT.size > 500) SITE_OUT.clear(); SITE_OUT.set(k, q); return q;
 }
@@ -141,14 +175,22 @@ function siteOut(s){
 // point) the water she sails in is at least the deepest draught of the boats up to 40 m and half a metre at chart datum. Only what she
 // sails by (keelClear, the model's shallow water and squat): the chart, the sounder, the fish and the 3D view keep the chart's depth
 const HARB_DRAFT = Math.max(...Object.values(VESSELS).filter(V => (V.len || 0) <= 40).map(V => V.draft || 0)) + 0.5;
-function depthNav(p){ const d = depthF(p); if (!(d > 0) || d >= HARB_DRAFT || !inHarbour(p)) return d; return HARB_DRAFT; }
+// The depth without the chart's own windows: what they go over into at their edge, and where they only say «46 m or more»
+function depthOld(p){ const on = SJO.on; SJO.on = false; try { return depthF(p); } finally { SJO.on = on; } }
+// and that before anything is dredged (what unitDredge is given): what Autonav's worker mixes the windows with, to dredge after, as here (17-farbar.js farbFieldJob)
+function depthBed(p){ SJO.bed = true; try { return depthF(p); } finally { SJO.bed = false; } }
+// (not where the chart's own depths hold, steg 288; at the edge of a window one goes over into the other as in depthFine)
+function depthNav(p){ const d = depthF(p); if (!(d > 0 || d < 0) || d >= HARB_DRAFT || !inHarbour(p)) return d; const f = depthFine(p); return f ? d + (HARB_DRAFT - d) * f.b : HARB_DRAFT; }
+// the sounder's depth (m): the water over the bottom now, never under 0; without the chart's own depths never under the 0,8 m they have
+const depthSound = (p, H) => Math.max(SJO.on ? 0 : 0.8, depthNav(p) + tideCD(H));
 // rorbuIn indexes the original candidate. rorbuSite can place the quay up to 600 m
 // away. Include that offset and the pocket, then test the actual site in metres.
 function siteCandidates(x, z, span = 0){
   return rorbuIn((x - 700) / 1000, (z - 700) / 1000, (x + span + 700) / 1000, (z + span + 700) / 1000);
 }
-function siteDredge(p, d){
-  const want = SITE_DRAFT + 0.5; if (!(d > 0) || d >= want) return d;
+function siteDredge(p, d){ if (SJO.bed) return d;
+  const want = SITE_DRAFT + 0.5; if (!(d > 0 || d < 0) || d >= want) return d;   // (0: land; under 0: dries at the lowest tide, only with the chart's own depths)
+  const f = depthFine(p); if (f && f.b < 0.5) return d;   // (the chart's own depths: nothing is dug, steg 289; the quay is built out to where she floats, siteOut)
   const x = p.x * 1000, z = p.y * 1000, one = s => { const e = sitePockE(s, x, z); if (e < Infinity) d = Math.max(d, want - SITE_POCK.slope * e); };
   if (typeof S !== 'undefined' && S && S.naust) one(S.naust);
   if (typeof rorbuIn === 'function') for (const Rb of siteCandidates(x, z)) one(Rb.site);
@@ -271,8 +313,9 @@ function npcBerths(group, p, boats, R = 0.6){
 const APPROACH = {};
 // how the way in keeps off the shore (approachPath): the cost of a step rises inside R km of the coast, up to 1 + K times at the line;
 // a straightened leg keeps up to `keep` km off it, as the cells did; within `near` km of the harbour point the boat lies at the quay;
-// a step over a sliver of land costs `cut` cells more
-const APPR = {R:0.04, K:6, keep:0.025, near:0.06, cut:20};
+// a step over a sliver of land costs `cut` cells more; where the mask's cells find no way, `fine` times as many are tried once, and
+// those keep `wide` km off the coast on both sides
+const APPR = {R:0.04, K:6, keep:0.025, near:0.06, cut:20, fine:3, wide:0.008};
 // the distance to the coast (the chart's fine coast, 01d-coast.js) up to APPR.R, in km; APPR.R where no coast is indexed
 function apprClr(q){ const d = coastDistM(q, APPR.R * 1000); return d < 0 ? APPR.R : d / 1000; }
 function clearLine(a, b){ const n = Math.max(1, Math.ceil(dist(a, b) / 0.008)); for (let i = 1; i < n; i++) if (isLand({x:a.x + (b.x - a.x) * i / n, y:a.y + (b.y - a.y) * i / n})) return false; return !coastSegHit(a, b); }
@@ -303,7 +346,10 @@ function quayLandLeg(a, b){
 function approachPath(pt){
   if (APPROACH[pt.id]) return APPROACH[pt.id];
   // over the mask's cells (k = y * nx + x, counted from the layer's corner), a cell land where isLand has its middle (the fine coast)
-  const M = MAPD.L.mask, c = M.c, nx = M.nx, cell = k => { const x = k % nx; return {x:(M.ix0 + x + 0.5) * c, y:(M.iy0 + (k - x) / nx + 0.5) * c}; }, s0 = (Math.floor(pt.p.y / c) - M.iy0) * nx + Math.floor(pt.p.x / c) - M.ix0;
+  // (and where those have none, once with cells a third as wide, APPR.fine: the entrance to Fosnavåg is a channel of some 30 m between
+  // two cells' middles, and the quay the plant has there from step 289 was shut in by the search, not by the land, 26.12.2026)
+  const M = MAPD.L.mask; let c, nx, ny, ix, iy, s0, pen; const grid = q => { c = M.c / q; nx = M.nx * q; ny = M.ny * q; ix = M.ix0 * q; iy = M.iy0 * q; s0 = (Math.floor(pt.p.y / c) - iy) * nx + Math.floor(pt.p.x / c) - ix; pen = new Map(); };
+  const cell = k => { const x = k % nx; return {x:(ix + x + 0.5) * c, y:(iy + (k - x) / nx + 0.5) * c}; };
   // a harbour sealed in by its own quay and fill (6 of 359 along the coast, 08.10.2026: Ålesund, Fosnavåg, Laukvik, Vengsøy and
   // two shops; their boats could not get out at all): the land within free km of the harbour point is passable, 80 m, then 150, 250 and 400 m
   // (pt.free, quayLand: the routes may cross it; the simulation leaves the harbours to their way in anyway, groundCheck)
@@ -313,12 +359,12 @@ function approachPath(pt){
   // narrow. The same cells are open as before (land, the cut corners, the breakwaters), so every harbour that had a way in has one.
   // (not within APPR.near of the harbour point, where she goes alongside: there the way goes straight to it, and did not go round the
   // quay to come at it from its open side, Leknes verft)
-  const pen = new Map(), cost = k => { let v = pen.get(k); if (v === undefined){ const q = cell(k), d = dist(q, pt.p) < APPR.near ? APPR.R : apprClr(q), u = Math.max(0, 1 - d / APPR.R); v = 1 + APPR.K * u * u; pen.set(k, v); } return v; };
+  const cost = k => { let v = pen.get(k); if (v === undefined){ const q = cell(k), d = dist(q, pt.p) < APPR.near ? APPR.R : apprClr(q), u = Math.max(0, 1 - d / APPR.R); v = 1 + APPR.K * u * u; pen.set(k, v); } return v; };
   // a step between two wet cells' middles over a sliver of the fine coast's land costs APPR.cut more (kept where there is no other way,
   // as before; the straightening keeps such a step as it is); only asked by the shore, where the step's cell is within APPR.R of it)
   const sliver = (a, b) => { for (let i = 1; i < 6; i++) if (isLand({x:a.x + (b.x - a.x) * i / 6, y:a.y + (b.y - a.y) * i / 6})) return APPR.cut; return 0; };
   let prev, end = -1;
-  for (const free of [0, 0.08, 0.15, 0.25, 0.4]){
+  for (const [free, q] of [[0, 1], [0, APPR.fine], [0.08, 1], [0.15, 1], [0.25, 1], [0.4, 1]]){ grid(q);
     const LM = new Map(), mk = (x, y) => { const k = y * nx + x; let v = LM.get(k); if (v === undefined){ const q = cell(k); v = isLand(q) && !(free && dist(q, pt.p) < free); LM.set(k, v); } return v; };
     prev = new Map([[s0, -1]]); const G = new Map([[s0, 0]]), done = new Set(), H = leiaHeap(); H.push(s0, 0);
     for (let h = 0; H.size() && h < 300000;){
@@ -326,10 +372,11 @@ function approachPath(pt){
       const x = k % nx, y = (k - x) / nx, p = cell(k), g = G.get(k);
       if (dist(p, pt.p) > 0.4 && coastDist(p) > 0.25){ end = k; break; }
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]){
-        const X = x + dx, Y = y + dy, kk = Y * nx + X; if (X < 0 || Y < 0 || X >= nx || Y >= M.ny || done.has(kk) || mk(X, Y)) continue;
+        const X = x + dx, Y = y + dy, kk = Y * nx + X; if (X < 0 || Y < 0 || X >= nx || Y >= ny || done.has(kk) || mk(X, Y)) continue;
         if (dx && dy && (mk(X, y) || mk(x, Y))) continue;
         if (!(free && dist(p, pt.p) < free) && coastSegHit(p, cell(kk))) continue;   // a breakwater thinner than a cell between them
-        const ck = cost(kk), q = cell(kk), ng = g + (dx && dy ? Math.SQRT2 : 1) * ck + (ck > 1 || dist(q, pt.p) < APPR.near ? sliver(p, q) : 0), og = G.get(kk);
+        const ck = cost(kk), Q = cell(kk), sl = ck > 1 || dist(Q, pt.p) < APPR.near ? sliver(p, Q) : 0; if (q > 1 && (sl || dist(Q, pt.p) > APPR.near && apprClr(Q) < APPR.wide)) continue;   // (in the fine cells never over a sliver of land, nor through a gap too narrow for a boat: they are there to find the channel beside it)
+        const ng = g + (dx && dy ? Math.SQRT2 : 1) * ck + sl, og = G.get(kk);
         if (og === undefined || ng < og){ G.set(kk, ng); prev.set(kk, k); H.push(kk, ng); }
       }
     }
@@ -372,8 +419,9 @@ const CAST_MIN = 1;   // game minutes to take the lines in before the boat moves
 // models, tests/unit/lossing.test.mjs checks it against kit.crane. side is 1 with the quay to starboard and -1 to port; the mooring, the landing and
 // the freight in the 3D view read it, and the Coast Guard lies on her other side, 09j-kystvakt.js kvPose)
 const berthSide = type => (VESSELS[type] || {}).quay === -1 ? -1 : 1;
-const BERTHPOSE = {};
+const BERTHPOSE = {}; let BERTHPOSEV = 0;
 function berthPose(pid, type, kind = 'main'){
+  if (BERTHPOSEV !== SJO.ver){ BERTHPOSEV = SJO.ver; for (const k in BERTHPOSE) delete BERTHPOSE[k]; }   // (a window of the chart's depths has come: the quay out to her, siteOut)
   const key = pid + '|' + type + '|' + kind + (kind === 'naust' && S.naust && S.naust.o ? '|' + S.naust.o.join(',') : '') + (RBID.has(pid) && RBID.get(pid).site ? '|' + RBID.get(pid).site.o.join(',') : ''); if (key in BERTHPOSE) return BERTHPOSE[key];
   const pt = portById(pid), px = pt.p.x * 1000, pz = pt.p.y * 1000, Lb = VESSELS[type].len, Bb = BEAM[type] || 3, qf = quayFace(pid, kind);
   if ((kind === 'naust' || RBID.has(pid) || isBerth(pid)) && !qf) return null;   // not cached: the naust and a rorbu are found once their map is in

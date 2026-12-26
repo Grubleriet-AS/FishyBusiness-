@@ -775,6 +775,62 @@ async def main():
               and O['players'] and O['rows'] and O['spLabel'] and O['card'] and O['open'] and O['fb']['note'] and O['fb']['noSp']
               and S['players'] and S['spLabel'] and S['open'],
               'Spillerne: Nøkkeltall viser «Spillere» (konto eller «Ta over») og «Åpnet siden» med tabellen, Status viser spillerne, og kontoene kommer fra admin_players; uten migreringen fra admin_trend som før, og Nøkkeltall sier hva som mangler; oppfriskingen henter igjen etter en feil; «Spillere i alt» og «gapet er gjestene» er borte', kt)
+        # issue #1010 (25.12.2026): Penger has the revenue a day as bars, the running total, the paying players and kroner per paying
+        # player a day, each with the period before, from the same admin_trend rows as Status (trPer): the same sum on both tabs with
+        # «Bare hele dager» on and off, and no new request between the tabs; Status's new players, registrations and totals carry
+        # their own period before (dashed), and Spilletid per dag its grey line; a day without buyers is empty, not 0
+        pm = await br.new_page(viewport={'width': 1100, 'height': 900}); merr = []; pm.on('pageerror', lambda e: merr.append(str(e)))
+        await pm.goto(BASE + 'admin/?demo#status'); await pm.wait_for_selector('nav button', timeout=20000); await pm.wait_for_timeout(900)
+        big = """(t => { const h = [...document.querySelectorAll('.chh')].find(x => x.querySelector('h3').textContent === t); return h ? (h.querySelector('.big') || {}).textContent || '' : null; })"""
+        ms = {}
+        for hele in (True, False):
+            await pm.evaluate("HELE = %s; render()" % ('true' if hele else 'false')); await pm.wait_for_timeout(300)
+            stv = await pm.evaluate("""(() => { const c = [...document.querySelectorAll('.card')], f = t => c.find(x => (x.querySelector('h3') || {}).textContent === t);
+              return {tr:(window.__tr1 = window.__tr1 || TR) === TR, cum:(%s)('Inntekt, samlet gjennom perioden'), nr:f('Nye spillere og registreringer per dag').querySelectorAll('path.gs').length,
+                tot:f('Spillere og kontoer totalt').querySelectorAll('path.gs').length}; })()""" % big)
+            await pm.click('nav button[data-t="penger"]'); await pm.wait_for_timeout(400)
+            pgv = await pm.evaluate("""(() => { const T = trPer(), m = document.querySelector('main'), rs = sum(T.rows, 'rev');
+              return {tr:window.__tr1 === TR, cum:(%s)('Inntekt, samlet gjennom perioden'), day:((%s)('Inntekt per dag') || '').startsWith(cmp(rs) + ' kr'),
+                titles:['Inntekt per dag', 'Inntekt, samlet gjennom perioden', 'Betalende per dag', 'Inntekt per betalende per dag'].every(t => m.textContent.includes(t)),
+                bars:m.querySelectorAll('.charts rect.br').length > 0, ghosts:m.querySelectorAll('.charts path.gh').length === 4,
+                empty:T.rows.some(r => !(+r.payers > 0)) && trPerDay(T.col('rev'), T.col('payers')).every((v, i) => (+T.rows[i].payers > 0) === (v != null)),
+                rows:T.rows.length === T.n && T.prev.length === T.n}; })()""" % (big, big))
+            box = await (await pm.query_selector('.charts .ch svg')).bounding_box(); await pm.mouse.move(box['x'] + box['width'] * 0.5, box['y'] + box['height'] * 0.5); await pm.wait_for_timeout(150)
+            pgv['tip'] = await pm.evaluate("/Perioden før/.test(document.querySelector('.charts .ch .tip').textContent)")
+            await pm.click('nav button[data-t="tid"]'); await pm.wait_for_timeout(300)
+            # the averages under it from the same days as the line (Codex on #1037: they came from the dashboard's days, one day short)
+            pgv['tid'] = await pm.evaluate("""(() => { const c = [...document.querySelectorAll('.card')].find(x => (x.querySelector('h3') || {}).textContent === 'Spilletid per dag'), T = trPer();
+              const want = 'Snitt ' + nf(sum(T.rows, 'sessions') / T.n, 0) + ' økter og ' + nf(sum(T.rows, 'active') / T.n, 0) + ' spillere per dag';
+              return !!c && c.querySelectorAll('path.gh').length === 1 && window.__tr1 === TR && c.textContent.includes(want); })()""")
+            await pm.click('nav button[data-t="status"]'); await pm.wait_for_timeout(300)
+            ms[hele] = {'status': stv, 'penger': pgv}
+        await pm.close()
+        check(all(v['status']['tr'] and v['penger']['tr'] and v['status']['cum'] and v['status']['cum'] == v['penger']['cum'] and v['status']['nr'] == 2 and v['status']['tot'] == 2
+                  and all(v['penger'][k] for k in ('day', 'titles', 'bars', 'ghosts', 'empty', 'rows', 'tip', 'tid')) for v in ms.values()) and not merr,
+              'Penger: inntekt per dag (søyler), samlet, betalende og per betalende, hver med perioden før, med samme sum som Status med og uten «Bare hele dager» og uten ny forespørsel; Status har perioden før stiplet for nye, registreringer og totalene, og Spilletid per dag den grå linja; dager uten kjøp står tomme', dict(ms, err=merr[:1]))
+        # issue #1010 B (25.12.2026): «Hvem inntekten kommer fra» on Penger (admin_payer_spread): the payers, the mean against the median,
+        # the share from the largest, top 5 and top 10 %, the kroner steps and the largest payers, each against the period before; asked
+        # for with the same days and switch as the charts (at least a week, «Bare hele dager»), again when they change and with the
+        # refresh after an error; without the migration it says which to run
+        pw = await br.new_page(viewport={'width': 1100, 'height': 900}); werr = []; pw.on('pageerror', lambda e: werr.append(str(e)))
+        await pw.goto(BASE + 'admin/?demo#penger'); await pw.wait_for_selector('.charts', timeout=20000); await pw.wait_for_timeout(700)
+        card_js = """(() => { const c = [...document.querySelectorAll('.card')].find(x => (x.querySelector('h3') || {}).textContent === 'Hvem inntekten kommer fra'); return c ? c.textContent : ''; })()"""
+        wh = await pw.evaluate("""(() => { const c = %s, C = WH.cur, P = WH.prev;
+          return {key:WHK === '30|1' && WH.days === 30 && WH.whole === true, kpis:['Betalende', 'Snitt per betalende', 'Fra den største', 'Fra topp 5', 'Fra topp 10 %%'].every(t => c.includes(t)),
+            share:c.includes(pct(C.top1 / C.revenue)) && c.includes('før: ' + pct(P.top1 / P.revenue)) && c.includes('median ' + nf(C.median, 0) + ' kr'),
+            steps:WH_STEP.every(t => c.includes(t)), top:c.includes('De største betalende') && c.includes('slettet') && c.includes(WH.top[0].player)}; })()""" % card_js)
+        await pw.click('#hele'); await pw.wait_for_timeout(400)
+        wh['hele'] = await pw.evaluate("WHK === '30|0' && WH.whole === false")
+        await pw.select_option('#days', '1'); await pw.wait_for_selector('nav button'); await pw.wait_for_timeout(500)
+        wh['week'] = await pw.evaluate("WHK === '7|0' && WH.days === 7 && %s.includes('De siste 7 dager')" % card_js)
+        await pw.evaluate("WH = {err:'PGRST202', missing:true}; WHK = whKey(); render()"); await pw.wait_for_timeout(200)
+        wh['missing'] = await pw.evaluate("%s.includes('20261225120000_hvaler.sql')" % card_js)
+        await pw.evaluate("window.__wh = WH = {err:'midlertidig'}; WHK = whKey(); render()"); await pw.wait_for_timeout(200)
+        await pw.evaluate("oppfrisk()"); await pw.wait_for_timeout(900)
+        wh['again'] = await pw.evaluate("WH !== window.__wh && !WH.err && %s.includes('Fra topp 5')" % card_js)
+        await pw.close()
+        check(all(wh.values()) and not werr,
+              'Hvalene: Penger viser betalende, snitt mot median, andelen fra den største, topp 5 og topp 10 %, kronetrinnene og de største betalende mot perioden før; samme dager og «Bare hele dager» som grafene, hentet igjen når de endres og ved oppfriskingen etter en feil; uten migreringen står det hvilken som mangler', dict(wh, err=werr[:1]))
         print('errors:', errs[:3]); await br.close()
 
 

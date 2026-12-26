@@ -1,0 +1,1 @@
+export default function (t){ t.eq([typeof globalThis.arv, structuredClone(1), fmt(2.5, 1), kr(12.4), hm(0.5).slice(2)], ['undefined', 1, '2,5', '12 kr', ':30'], 'arver ingenting fra fila før, og har spillets tallformater'); }

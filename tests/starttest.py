@@ -109,13 +109,16 @@ async def main():
             const n = naustSite(), sh = n ? shopNear() : null, f = tutFieldNear(pt), dkm = f ? dist(f.p, pt.p) : null;
             const needL = dkm == null ? null : 2 * dkm / (v * NM) * fuelLph(v, 5) + 2 * fuelLph(0.5, 5);
             out.push({id:pt.id, name:pt.name, naust:n ? Math.round(Math.hypot(n.o[0] - pt.p.x * 1000, n.o[1] - pt.p.y * 1000)) : null,
-              shop:n && sh ? Math.round(Math.hypot(sh.o[0] - n.o[0], sh.o[1] - n.o[1])) : null, field:dkm == null ? null : +dkm.toFixed(1), needL:needL == null ? null : Math.round(needL)}); }
+              shop:n && sh ? Math.round(Math.hypot(sh.o[0] - n.o[0], sh.o[1] - n.o[1])) : null, field:dkm == null ? null : +dkm.toFixed(1), needL:needL == null ? null : Math.round(needL), open:startWx(pt, S.t / 60).ok}); }
           S.home = 'finnsnes'; S.naust = null; S.shopN = null; return {cap:BOAT.fuelCap, type:b.type, out}; })()""")
         O = sv['out']; nN = sum(1 for o in O if o['naust'] is not None); nS = sum(1 for o in O if o['shop'] is not None)
         print(json.dumps({'n': len(O), 'naust': nN, 'shop': nS, 'cap': sv['cap'], 'missing': [o['name'] for o in O if o['naust'] is None or o['shop'] is None], 'far': [o for o in O if o['field'] is None or o['field'] > 6 or (o['needL'] or 0) > sv['cap'] * 0.6]}, ensure_ascii=False))
         print(ok(all(o['naust'] is None or o['naust'] <= 400 for o in O) and all(o['shop'] is None or 40 <= o['shop'] <= 170 for o in O)), 'Father\'s naust stands within 400 m of the plant, and the tackle shop 45-160 m from the naust, wherever they are found', [(o['name'], o['naust'], o['shop']) for o in O][:12])
         print(ok(nN >= len(O) * 0.7 and nS == 0), 'along the coast most homes get the naust, and no shop by it: Father\'s naust is only a home (the rest start at the plant\'s quay)', (nN, nS, len(O)))
-        print(ok(all(o['field'] is not None and o['field'] <= 6 and o['needL'] <= sv['cap'] * 0.6 for o in O)), 'from every home the first trip\'s patch is at most 6 km out, and there and back takes at most 60 % of the start boat\'s tank', [(o['name'], o['field'], o['needL']) for o in O][:12])
+        # (26.12.2026: a home whose sea is over the start boat's limit has no patch near, and the picker must not offer it, startWx: the check did
+        # not ask, so a picker that offered Gamvik in such a sea, 8.5 km to the first trip, passed as long as the patch was near by luck)
+        far = [o for o in O if o['field'] is None or o['field'] > 6 or o['needL'] > sv['cap'] * 0.6]
+        print(ok(len(far) <= 2 and not any(o['open'] for o in far) and sum(o['open'] for o in O) >= len(O) * 0.6), 'from every home the picker offers the first trip\'s patch is at most 6 km out, and there and back takes at most 60 % of the start boat\'s tank; a home with none near is closed in the picker', [(o['name'], o['field'], o['needL'], o['open']) for o in O][:12], 'far:', [o['name'] for o in far], 'open:', sum(o['open'] for o in O))
         print('errors:', errs[:3]); await b.close()
 
 asyncio.run(main())

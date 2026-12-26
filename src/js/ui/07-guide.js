@@ -121,7 +121,7 @@ function panelRoute(){
 }
 
 function echoSvg(){
-  const b = S.boat, H = S.t / 60, dep = depthAt(b.pos);
+  const b = S.boat, H = S.t / 60, dep = Math.max(0, depthAt(b.pos));   // (a flat that dries, with the chart's own depths: 0 m, as the sounder)
   let tot = 0; SP.forEach(sp => tot += density(sp, b.pos, H));
   const W = 320, Hh = 110, bottom = 12 + 84 * Math.min(1, dep / 260);
   const g = ['<svg viewBox="0 0 ' + W + ' ' + Hh + '" class="echo" role="img" aria-label="' + t('echo') + '">'];
@@ -455,7 +455,7 @@ function landQText(short){
 }
 // the plants near by with their queues now (land_look), for «Lever et annet sted»
 function landQOthers(){
-  const b = S.boat, L = (no, en) => S.lang === 'no' ? no : en, near = plantsNear(b.pos, 4).filter(x => x.pt.id !== b.port && plantFor(x.pt, b.type)).slice(0, 3);
+  const b = S.boat, L = (no, en) => S.lang === 'no' ? no : en, near = plantsNear(b.pos, 4).filter(x => x.pt.id !== b.port && plantFor(x.pt, b.type) && !(SJO.on && innWhy(x.pt, b.type))).slice(0, 3);
   if (!near.length) return '';
   landLook(near.map(x => x.pt));
   const by = LANDQ.look ? LANDQ.look.by : null;

@@ -508,8 +508,10 @@ async function planBane(a, b, type, opt){ const t0 = performance.now(), ty = typ
     // enough for her on the geometry can be shut on the field. So where the search says «too shallow», it goes once more with the
     // water costing instead of shutting (as when a channel is looked for, but for a breakwater's foot), and the check on the
     // geometry, which asks her keel's own points, says whether she floats there. The same where it says «too narrow»: the
-    // distance then without the half cell of rounding. The bench, steg 142: the skiff out of Øksfjord)
-    if (r.why){ if ((r.cause === 'grunt' || r.cause === 'trangt') && !(opt && opt.soft)){ const R2 = await planBane(a, b, type, Object.assign({}, opt || {}, {soft:true})); if (R2.bane){ R2.soft = true; return R2; } }
+    // distance then without the half cell of rounding. The bench, steg 142: the skiff out of Øksfjord. And where a place has been shut
+    // round a touch on the way: what is left then can be a low bridge, but it was the shut place that sent her there, 26.12.2026: the
+    // 21 m vessel in through the gap in Husøy's breakwater at the lowest tide)
+    if (r.why){ if ((r.cause === 'grunt' || r.cause === 'trangt' || r.cause === 'bru' && shut.length) && !(opt && opt.soft)){ const R2 = await planBane(a, b, type, Object.assign({}, opt || {}, {soft:true})); if (R2.bane){ R2.soft = true; return R2; } }
       // (and where the second search with its ring to the side has none either, once more with no ring at all, as it was before 27.11.2026: a 75 m hull out of a basin whose own dredged water the ring reaches past, Sandshamn verft)
       if ((r.cause === 'grunt' || r.cause === 'trangt') && opt && opt.soft && !opt.bare && !opt.cap){ const R3 = await planBane(a, b, type, Object.assign({}, opt, {bare:true})); if (R3.bane){ R3.soft = true; return R3; } }
       // (a vessel lying still was shut on the way and then there was none: she is what stands in the way, not the place the search

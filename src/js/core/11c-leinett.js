@@ -57,7 +57,8 @@ async function lnetLoad(P){
   for (let i = 1; i < P.length; i++){ const A = P[i - 1], B = P[i], m = Math.max(1, Math.ceil(dist(A, B) / 5));
     for (let u = 0; u < m; u++){ const a = {x:A.x + (B.x - A.x) * u / m, y:A.y + (B.y - A.y) * u / m}, b = {x:A.x + (B.x - A.x) * (u + 1) / m, y:A.y + (B.y - A.y) * (u + 1) / m}, x0 = Math.min(a.x, b.x) - 0.5, y0 = Math.min(a.y, b.y) - 0.5, x1 = Math.max(a.x, b.x) + 0.5, y1 = Math.max(a.y, b.y) + 0.5;
       for (const pk of mapPacksIn('sim', x0, y0, x1, y1)) if (!need.has(pk)){ need.add(pk); jobs.push(mapLoad(pk)); }
-      for (const pk of mapPacksIn('chart', x0, y0, x1, y1)) if (!need.has(pk)){ need.add(pk); jobs.push(coastEnsure(pk)); } } }
+      for (const pk of mapPacksIn('chart', x0, y0, x1, y1)) if (!need.has(pk)){ need.add(pk); jobs.push(coastEnsure(pk)); }
+      for (const pk of mapPacksIn('sjo', x0, y0, x1, y1)) if (!need.has(pk)){ need.add(pk); jobs.push(sjoEnsure(pk)); } } }   // (the chart's own depths by the harbours, only with the try-out on)
   await Promise.all(jobs);
 }
 // from p to node i: a clean straight leg, else a short search, else the fine lane ([points from p to the node], length) or null

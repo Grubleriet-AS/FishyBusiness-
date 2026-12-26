@@ -157,8 +157,8 @@
     const pkC = pk ? crateOf(pk) : null, held = spHold(x => !x.gut && !x.iced), packed = spHold(x => x.iced), table = rel(DW.table), tubTop = rel(dkTub(G)), offal = rel(DW.offal);
     for (const a of A){ if (cam.helm && (a.me || a.mode === 'helm')) continue;
       // (a place stood off its cell: leaning back, the back at the rail, deckcrew.js idlePlace)
-      const go = CREW3D.walkOff(a);
-      const lp = a.mode === 'helm' && G.skipperAt ? [G.skipperAt[0], G.skipperAt[1], G.skipperAt[2]] : [a.x + go[0], a.y, a.z + go[1]], wl = xf(BMrel, lp), wy = wl[1] + eye[1];
+      const go = CREW3D.walkOff(a), mv = a.mv || (a.mv = livState(lookHash(String(a.id)))), pl = a.mode === 'helm' ? null : livPlace(mv, a.x + go[0], a.z + go[1], now);   // (FB8: how he goes from pose to pose and from place to place, deckcrew.js livState)
+      const lp = a.mode === 'helm' && G.skipperAt ? [G.skipperAt[0], G.skipperAt[1], G.skipperAt[2]] : pl ? [pl[0], a.y, pl[1]] : [a.x + go[0], a.y, a.z + go[1]], wl = xf(BMrel, lp), wy = wl[1] + eye[1];
       const P = {gy:() => wy, bare:true, spray:0, kit:a.me ? 'skipper' : null, look:seaLook(a.me ? lookMe() : a.c ? lookOf(a.c) : lookCrew(0), a.mode === 'helm')};
       // (the tests: the last event of a kind played again by the one whose work it is, at the moment asked for, SJOBEIN.test.ev and .t)
       // (the fish comes in at the first hauler's place, and the gaff's sweep and where the fish is let fall are laid
@@ -171,17 +171,18 @@
       const st = {x:wl[0] + eye[0], z:wl[2] + eye[2], h:bv.head + (a.mode === 'helm' ? 0 : a.h + (a.sqA || 0) * Math.PI / 2), task:ev ? ev.kind : sat ? 'helmsit' : a.task, seat:sat ? Math.max(0.2, G.eye[1] - G.skipperAt[1] - 0.95) : 0, ev:ev ? dkEv(ev, BMrel, G) : null, walk:a.mode === 'walk', blend:a.mode === 'walk' ? 0 : a.blend, peek:true, s:0};
       if (evT && SJT.t != null) st.ev.k = SJT.t;
       const F0 = [Math.sin(a.h), -Math.cos(a.h)], R0 = [Math.cos(a.h), Math.sin(a.h)], sg = a.x >= 0 ? 1 : -1;
-      const g0 = CREW3D.holds(a), ef = a.ef == null ? 1 : a.ef, ta = SJT && SJT.T != null ? SJT.T : a.tk != null ? a.tk : t;   // (the place still held; each one's own beat, deckcrew.js a.tk)
+      const g0 = CREW3D.holds(a), ef = a.ef == null ? 1 : a.ef, ta = SJT && SJT.T != null ? SJT.T : (a.tk != null ? a.tk : t) * (1 + LIV.PACE * (2 * hash(mv.seed) - 1));   // (the place still held; each one's own beat, deckcrew.js a.tk, and a little his own again, LIV.PACE)
+      st.mv = mv; st.mvp = [lp[0], lp[2]];
       st.age = a.c ? a.c.age : 45; st.deck = true; st.bp = lp; st.dn = DN; st.sea = b.status === 'port' && !SJT ? null : seaSet(CREW3D, a, BMrel); if (SJT && SJT.task && a.mode === 'at' && !ev) st.task = SJT.task; st.rail = a.mode === 'at' && g0 && !(SJT && SJT.norail) ? g0.rail || null : null;   /* (norail: a pose the tests put on him stands free, the same wherever the break place he happens to have is: tests/folk2maal.py) */ if (a.task === 'smoke' && b.status === 'sailing') st.lean = false;
       // (FB3: the feet from where each stands on the deck, in the boat's frame where he is drawn: deckcrew.js footStep, footState in a.fs)
       if (FOT.on && a.mode !== 'helm'){ st.fq = {id:a.id, s:a.fs || (a.fs = footState()), x:lp[0], z:lp[2], h:a.h + (a.sqA || 0) * Math.PI / 2, carry:a.task === 'carry', ok:(x, z) => CREW3D.footOk(a, x, z), avoid:footsOf(A, a), y:a.y, fy:(x, z) => CREW3D.footY(a, x, z)}; }
       st.slump = clamp((0.96 - ef) * 1.6, 0, 0.35); st.tape = !!(a.c && a.c.cut && S.t < a.c.cut); if (a.put) st.put = {task:a.put.task, u:clamp(a.putU || 0, 0, 1)};
       // a moment (G3.crewFx, 14-crewlife.js crewSlip): a fish slips over the side, the knife slips and a hand is cut
       const fx = CFX.get(a.id);
-      if (fx){ const age = now - fx.t0, dur = fx.kind === 'slip' ? 2.6 : 2.4;
+      if (fx){ const age = now - fx.t0, dur = fx.kind === 'slip' ? 3.4 : 2.4;
         if (age > dur || a.mode !== 'at' || ev) CFX.delete(a.id);
         else { st.task = fx.kind; st.fx = true; if (fx.kind === 'cut') st.cutU = age / dur;
-          else { st.slipU = age / dur; st.slip = fx; const r = fx.rail;
+          else { st.slipU = age / 2.6; st.slip = fx; const r = fx.rail;
             if (r){ st.Rl = rel([a.x + r.F[0] * r.d, a.y + r.y, a.z + r.F[1] * r.d]); st.Wt = rel([a.x + r.F[0] * (r.d + 0.9), -0.1, a.z + r.F[1] * (r.d + 0.9)]);
               let dh = Math.atan2(r.F[0], -r.F[1]) - a.h; while (dh > Math.PI) dh -= 2 * Math.PI; while (dh < -Math.PI) dh += 2 * Math.PI;
               st.h += dh * ease(Math.min(1, age / 0.3)) * (1 - ease(Math.max(0, (age / dur - 0.8) / 0.2))); } } } }
@@ -222,7 +223,7 @@
           // (the waiting rule, deckcrew.js VENT: he holds the shovel over the crate while somebody walks past the ice or works a fish there, a.shW the wait's share;
           // those who stand at their own places are not waited for. The tests ask for the wait themselves, SJOBEIN.test.shW)
           { const bin = st.Bin ? [IB[0], IB[2]] : [a.x + R0[0] * st.binR + F0[0] * VENT.bin, a.z + R0[1] * st.binR + F0[1] * VENT.bin], bl = Math.hypot(bin[0] - a.x, bin[1] - a.z) || 1, o = Math.min(VENT.own, bl) / bl, from = [a.x + (bin[0] - a.x) * o, a.z + (bin[1] - a.z) * o];   /* (from: the way begins where the blade is clear of himself, so one who stands by him and not by the ice is not waited for) */
-            const busy = A.filter(q => q !== a && (q.mode === 'walk' || DKEV.some(e => e.who === q.id && now >= e.t0 && now - e.t0 < DKDUR[e.kind]))).map(q => [q.x, q.z]);
+            const busy = A.filter(q => q !== a && (q.mode === 'walk' || DKEV.some(e => e.who === q.id && now - e.t0 < DKDUR[e.kind]))).map(q => [q.x, q.z]);
             if (SJT) a.shW = SJT.shW || 0; else if (!LEMMER.dry) a.shW = VENT.blend(a.shW || 0, VENT.inWay(from, bin, busy, VENT.shovel), now - (a.shT || now)); a.shT = now; st.shW = a.shW || 0; } }
         else if (a.task === 'egn' || a.task === 'strip'){ const PLs = CREW3D.places() || {tubs:[]}, T0 = PLs.tubs[(a.goal && a.goal.tub || 0) % 8]; if (T0) st.Tu = rel([T0[0], (PLs.tubY != null ? PLs.tubY : a.y) + 0.38, T0[1]]); { const Eg = HOLDT.egn.at, up = st.stool ? HOLDT.krakk.H : Eg[1]; st.Bk = rel([a.x + R0[0] * Eg[2] + F0[0] * Eg[0], a.y + up, a.z + R0[1] * Eg[2] + F0[1] * Eg[0]]); }   /* (the bucket on an upturned box by his right knee, where his hand reaches it; on the deck behind his seat it was 31 cm out of his reach) */
           st.Of = rel([sg * ((G.beam || 3) / 2 + 1.4), -0.1, a.z]); if (a.task === 'strip' && ((t + idx * 3.1) % 25) < 2.2) DKGULL = [st.Of[0] + eye[0], (env.tide || 0), st.Of[2] + eye[2]]; }
@@ -379,6 +380,10 @@
   const nkbKey = (t, lod, liv) => { const lp = nkbLiv(liv); return t + '|' + lod + '|' + lp + spX(lp); };
   function npcKB(t, lod, liv){ const lp = nkbLiv(liv), k = nkbKey(t, lod, liv);
     if (!(k in NKB)){ const G = VESSELS[t] ? null : glbLoad(t), m = VESSELS[t] ? npcModel(t, lod, lp) : glbModel(t, lod, G && G.ex.anchors && G.ex.anchors.liv && typeof lp === 'number' && LIVERY[lp % LIVERY.length] ? {hull:LIVERY[lp % LIVERY.length].hull} : null), up = o => ({pb:buf(asF32(o.p)), nb:buf(asF32(o.n)), cb:buf(asF32(o.c)), n:o.p.length / 3}); NKB[k] = m ? {t, lod, hull:up(m.o), glass:lod >= 1 && !(m.geo && m.geo.ship) ? up(m.glass) : null, geo:m.geo} : null;   // (a ship's windows are in her hull: no glass drawn)
+      // (the GPU has it, so its lists go: nothing in the game reads them again, and kept for every type, livery and level she met they came to
+      // some 280 MB of the JS memory, on phones that end a page that holds too much; klynge:161ab007, tests/npcminne.py. The key stays, and
+      // whoever reads it gets the model built again, whole)
+      if (NKB[k] && VESSELS[t]){ const mk = npcModelKey(t, lod, lp); Object.defineProperty(NPCMOD, mk, {configurable:true, enumerable:true, get:() => { npcModelDrop(mk); return npcModel(t, lod, lp); }}); }
       const B = NKB[k]; if (B && typeof lp === 'string'){ const by = (B.hull.n + (B.glass ? B.glass.n : 0)) * 36; B.peer = {k, mk:npcModelKey(t, lod, lp), by, used:performance.now()}; NKBP.n++; NKBP.made++; NKBP.bytes += by; NKBP.up += by; nkbCap(); } }   // (36: position, normal and colour, three floats each)
     const B = NKB[k]; if (B && B.peer) B.peer.used = performance.now(); return B; }
   function nkbCap(){
@@ -592,13 +597,14 @@
     sim.tick(Math.min(0.1, Math.max(0, gap)));
     const G = K.geo, sv = K.sv, h0 = n.hd, DN = deckN(n.M); let idx = 40 + (lookHash(String(n.id)) % 50);
     for (const a of sim.visible()){
-      const lp = a.mode === 'helm' && G.skipperAt ? G.skipperAt : [a.x, a.y, a.z], wl = xf(n.M, [lp[0] * sv[0], lp[1] * sv[1], lp[2] * sv[2]]), wy = wl[1] + eye[1];
+      const mv = a.mv || (a.mv = livState(lookHash(n.id + '|' + a.id))), pl = a.mode === 'helm' ? null : livPlace(mv, a.x, a.z, t);   // (FB8: her people move from pose to pose as ours do)
+      const lp = a.mode === 'helm' && G.skipperAt ? G.skipperAt : pl ? [pl[0], a.y, pl[1]] : [a.x, a.y, a.z], wl = xf(n.M, [lp[0] * sv[0], lp[1] * sv[1], lp[2] * sv[2]]), wy = wl[1] + eye[1];
       const look = npcLook(a.me ? 'skip' : 'crew', n, a.c ? (a.c.id.endsWith('1') ? 1 : 0) : 0);
       const P = {gy:() => wy, bare:true, spray:0, kit:a.me ? 'skipper' : null, look};
       // (her people have the sea legs too where she rolls in the drawing, FB4: n.M is her frame with her roll and pitch)
       // (FB3: her people's feet from where each stands on her deck, as drawn: the deck scaled to her, sv)
       const fq = FOT.on && a.mode !== 'helm' ? {s:a.fs || (a.fs = footState()), x:lp[0] * sv[0], z:lp[2] * sv[2], h:a.h, carry:a.task === 'carry', ok:(x, z) => sim.footOk(a, x / sv[0], z / sv[2]), avoid:footsOf(sim.visible(), a), y:a.y * sv[1], fy:(x, z) => { const v = sim.footY(a, x / sv[0], z / sv[2]); return v == null ? null : v * sv[1]; }} : null;
-      drawWorker(P, {x:wl[0] + eye[0], z:wl[2] + eye[2], h:h0 + (a.mode === 'helm' ? 0 : a.h), task:a.task, walk:a.mode === 'walk', blend:a.mode === 'walk' ? 0 : a.blend, peek:true, s:0, dn:DN, sea:n.st === 'port' ? null : seaSet(sim, a, n.M), fq}, eye, t, idx++); }
+      drawWorker(P, {mv, mvp:[lp[0] * sv[0], lp[2] * sv[2]], x:wl[0] + eye[0], z:wl[2] + eye[2], h:h0 + (a.mode === 'helm' ? 0 : a.h), task:a.task, walk:a.mode === 'walk', blend:a.mode === 'walk' ? 0 : a.blend, peek:true, s:0, dn:DN, sea:n.st === 'port' ? null : seaSet(sim, a, n.M), fq}, eye, t, idx++); }
     if (NCREW.size > 24) for (const [id, e] of NCREW) if (t - e.t > 60) NCREW.delete(id);
     return true;
   }

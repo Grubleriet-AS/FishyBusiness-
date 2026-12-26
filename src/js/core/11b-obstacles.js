@@ -299,7 +299,7 @@ function fixWay0(a, b, ms, ok){
       for (const U of unitsAt(x, z)){ const [lx, lz] = unitL(U, x, z), g = ugeo(U), f = Math.hypot(Math.max(0, Math.abs(lx) - g.E), Math.max(0, lz, -g.B - lz)); if (f < d) d = f; }
       d = Math.min(d, fixBridgeD(x, z, Mx)); } catch (e){ d = -1e9; }
     return thD[k] = Math.max(-1e9, d); };
-  const deep = k => { if (dp[k]) return dp[k] === 1; const i = k % nx, q = ctr(i, (k - i) / nx); let v; try { v = inHarbour(q) || depthF(q) + tl >= dr; } catch (e){ v = false; } dp[k] = v ? 1 : 2; return v; };
+  const deep = k => { if (dp[k]) return dp[k] === 1; const i = k % nx, q = ctr(i, (k - i) / nx); let v; try { v = !depthShort(q, dr - tl); } catch (e){ v = false; } dp[k] = v ? 1 : 2; return v; };
   const [ia, ja] = ci(a), [ib, jb] = ci(b), ka = ja * nx + ia, kb = jb * nx + ib;
   const RING = [0, 1, 2, 3, 4, 5, 6, 7].map(k => [Math.cos(k * Math.PI / 4), Math.sin(k * Math.PI / 4)]), hw = C * 0.71;
   const run = m => {

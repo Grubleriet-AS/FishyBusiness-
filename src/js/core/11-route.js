@@ -161,6 +161,9 @@ function leiaCost(G, v, sd){
       if (d < LEIA.shore) k += LEIA.shoreK * (LEIA.shore - d) / LEIA.shore;
       // (a coarse cell of LEIA.oceanC km and more reads the core's sea floor, offDepth: no pack is wanted for that search, H1b R6)
       if (!hb){ if (leiaRocks(G)[v]) k += LEIA.dryK; const z = G.c >= LEIA.oceanC ? offDepth(p) : depthF(p); if (z < leiaLim()) k = Infinity; else if (z < sd) k += LEIA.dryK; else if (z < sd + 1) k += LEIA.shallowK; }
+      // (in a harbour with the chart's own depths, 01b-mapdata.js depthFine, a shallow middle makes the cell dear and not shut: the way in
+      // can be narrower than a cell of 100 m, and the legs are checked on the depths themselves, leiaLegFail)
+      else if (G.c < LEIA.oceanC && depthShort(p, leiaLim())) k += LEIA.dryK;
     }
   }
   G.cost[v] = k; return k;
@@ -239,7 +242,7 @@ async function leiaFind1(from, to, sd, st, pad, c0){
   // (a way along the coast, coarse cells under LEIA.oceanC km, is searched as before: the window loaded and the tiles' depth read; only a
   // way over the sea, coarse cells of LEIA.oceanC km and more, reads the core alone and skips it)
   const coarse = !c0 && (area / (c * c) > LEIA.maxCells || (sim && c > 0.1)), ccOf = Math.ceil(Math.sqrt(area / LEIA.maxCells) / 0.2) * 0.2;
-  if (!coarse || ccOf < LEIA.oceanC) await Promise.all(mapPacksIn('sim', x0, y0, x1, y1).map(mapLoad).concat(mapPacksIn('chart', x0, y0, x1, y1).map(coastEnsure)));
+  if (!coarse || ccOf < LEIA.oceanC) await Promise.all(mapPacksIn('sim', x0, y0, x1, y1).map(mapLoad).concat(mapPacksIn('chart', x0, y0, x1, y1).map(coastEnsure), mapPacksIn('sjo', x0, y0, x1, y1).map(sjoEnsure)));
   if (c0){ if (!sim || area / (c0 * c0) > LEIA.maxCells) return null; c = c0; }
   else if (coarse){
     // coarse first, then the fine grid in a corridor round its way
@@ -302,7 +305,7 @@ async function leiaCorridor(pp, R, c, sd, st){
 async function leiaCorridor1(pp, bb, R, c, sd, st, first, last){
   const wx = [Math.max(MAPB.x0, bb[0] - R), Math.max(MAPB.y0, bb[1] - R), Math.min(MAPB.x1, bb[2] + R), Math.min(MAPB.y1, bb[3] + R)];
   // the packs under the corridor's box (the coarse search before it loads none, H1b R6)
-  await Promise.all(mapPacksIn('sim', wx[0], wx[1], wx[2], wx[3]).map(mapLoad).concat(mapPacksIn('chart', wx[0], wx[1], wx[2], wx[3]).map(coastEnsure)));
+  await Promise.all(mapPacksIn('sim', wx[0], wx[1], wx[2], wx[3]).map(mapLoad).concat(mapPacksIn('chart', wx[0], wx[1], wx[2], wx[3]).map(coastEnsure), mapPacksIn('sjo', wx[0], wx[1], wx[2], wx[3]).map(sjoEnsure)));
   const F0 = leiaGrid(wx[0], wx[1], wx[2], wx[3], c), mask = new Uint8Array(F0.nx * F0.ny), rc = Math.ceil(R / c);
   // along each step of the coarse way, not only at its cells, so the corridor has no gaps
   for (let n = 1; n < pp.length; n++){ const a = pp[n - 1], q2 = pp[n], m = Math.max(1, Math.ceil(dist(a, q2) / (c * rc)));
@@ -346,7 +349,7 @@ function* leiaLegOkG(p, q, sd, margin){
     // margin (the straightening keeps the way with the fewest points, the one at margin 0 too); not for opt.tight (LEIA.shoreK 0). The
     // straightening falls back on the points it has, so no way is lost (04.11.2026, Engenes: a leg out of the harbour ran 1 m from the beach)
     if (LEIA.shoreK > 0 && i % 3 === 0 && L * Math.min(u, 1 - u) >= 0.03 && inHarbour(pt) && !leiaHarbourClr(pt, hp || (hp = leiaPortsBy(p, q)))) return false;
-    if (i % 12 || inHarbour(pt)) continue;
+    if (i % 12) continue; if (inHarbour(pt)){ if (depthShort(pt, leiaLim()) && !((sp && dist(pt, p) <= 0.05) || (sq && dist(pt, q) <= 0.05))) return false; continue; }   // (in a harbour: her own least depth where the chart's own depths hold, nothing where it counts as dredged)
     if (margin > 0 && coastDist(pt) < margin && Math.min(dist(pt, p), dist(pt, q)) > margin) return false;
     if (depthF(pt) < sd + 1 && !((sp && dist(pt, p) <= 0.05) || (sq && dist(pt, q) <= 0.05))) return false;
   }
@@ -368,12 +371,13 @@ async function leiaLegFail(p, q, tick, endP, endQ, strict){
   // strict: the safe depth and 25 m from rocks, as the route list's warnings (legHazard), not only the draught's minimum
   const L = dist(p, q), n = Math.max(1, Math.ceil(L / 0.002)), lim = strict ? Math.max(safeDepth(), leiaLim()) : leiaLim();   // (the strict rule is the chart's, as the route list's warnings: no tide)
   // land anywhere, a harbour's quay too, except the 20 m by the route's own end when it lies in a harbour (a boat at her berth has
-  // the quay's land cells beside her; endP, endQ); the depth only outside harbours, which are dredged
+  // the quay's land cells beside her; endP, endQ); the depth only outside harbours, which are dredged (and in one where the chart's
+  // own depths hold, steg 288: her own least depth, but for the same 20 m)
   const hp = endP && inHarbour(p) ? 0.02 : 0, hq = endQ && inHarbour(q) ? 0.02 : 0, ice = leiaIceLeg(p, q); if (ice) return ice;
   if (tick) await legRunsAsync(p, q, lim);
   const runs = legRuns(p, q, lim); let k = 0;
   for (const i of legIdx(runs, L, n, true)){ const pt = i === n ? q : {x:p.x + (q.x - p.x) * i / n, y:p.y + (q.y - p.y) * i / n}, s = L * i / n;
-    if (isLand(pt) ? !(s < hp || L - s < hq || quayLand(pt)) : ((i & 1) === 0 && !inHarbour(pt) && depthF(pt) < lim)) return pt; if ((++k & 63) === 0 && tick) await tick(); }
+    if (isLand(pt) ? !(s < hp || L - s < hq || quayLand(pt)) : ((i & 1) === 0 && (inHarbour(pt) ? !(s < hp || L - s < hq) && depthShort(pt, leiaLim()) : depthF(pt) < lim))) return pt; if ((++k & 63) === 0 && tick) await tick(); }
   // (into a harbour: the rocks on the part of the leg outside it still, as groundCheck looks ahead at them from out there; before
   // 15.11.2026 none were asked, and a leg in to Tussøy utstyrsbutikk passed 9 m from a rock 1 km out, where the boat stopped at the lowest
   // tide, «Grunt vann forut, og Autonav fant ingen trygg vei rundt», and the hands do not take her past a rock; tests/allesteder.py)
@@ -403,7 +407,7 @@ async function leiaMend(P, sd, st, strict){
   const fail = async (a, b, eA, eB) => { try { return await leiaLegFail(a, b, tick, eA, eB, strict); } catch (e){ if (!packMiss(e)) throw e; await lnetLoad([a, b]); return leiaLegFail(a, b, tick, eA, eB, strict); } }, safe = async (a, b, eA, eB) => !(await fail(a, b, eA, eB));
   // the way in: the boat's own minimum depth outside harbours and no breakwater or rock, land inside the harbour skipped
   const safeIn = async (a, b) => { const L = dist(a, b), n = Math.max(1, Math.ceil(L / 0.004)), lim = leiaLim();
-    for (let i = 1; i <= n; i++){ const pt = {x:a.x + (b.x - a.x) * i / n, y:a.y + (b.y - a.y) * i / n}; if (inHarbour(pt)) continue; if (isLand(pt) || depthF(pt) < lim) return false; if ((i & 63) === 0) await tick(); }
+    for (let i = 1; i <= n; i++){ const pt = {x:a.x + (b.x - a.x) * i / n, y:a.y + (b.y - a.y) * i / n}; if (inHarbour(pt)){ if (depthShort(pt, lim)) return false; continue; } if (isLand(pt) || depthF(pt) < lim) return false; if ((i & 63) === 0) await tick(); }
     return !coastSegHit(a, b) && !rockOnLeg(a, b, 0.012); };
   for (let i = 1; i < P.length; i++){
     const p = out[out.length - 1], q = P[i], first = out.length === 1, last = i === P.length - 1, f = await fail(p, q, first, last);
@@ -542,7 +546,7 @@ async function leiaRoute(a, b, aPort, bPort, opt){
         // cabin on the shore, the lane's last metres over the shallows to it, and her berth by it the site's own, rorbuSite; Sand, Herdla
         // and 60 more lost their only way out by it, allesteder-12-*.log)
         const lim = BOAT.draft - tideCD(S.t / 60); let okLane = true; if (!RBID.has(P)) for (let i = 0, A0 = o; i <= lane.length && okLane; i++){ const B0 = i < lane.length ? lane[i] : portById(P).p, n = Math.max(1, Math.ceil(dist(A0, B0) / 0.004));
-          for (let k = 1; k <= n; k++){ const q = {x:A0.x + (B0.x - A0.x) * k / n, y:A0.y + (B0.y - A0.y) * k / n}; if (inHarbour(q)) continue; try { if (isLand(q) || depthF(q) < lim){ okLane = false; break; } } catch (e){ okLane = false; break; } } A0 = B0; }
+          for (let k = 1; k <= n; k++){ const q = {x:A0.x + (B0.x - A0.x) * k / n, y:A0.y + (B0.y - A0.y) * k / n}; try { if (inHarbour(q) ? depthShort(q, lim) : isLand(q) || depthF(q) < lim){ okLane = false; break; } } catch (e){ okLane = false; break; } } A0 = B0; }
         if (!okLane) continue;
         const r3 = end === 'in' ? await leiaRoute0(a, {x:o.x, y:o.y}, aPort, null, false, opt) : await leiaRoute0({x:o.x, y:o.y}, b, null, bPort, false, opt);
         if (!r3 || r3.why || !r3.wps || !r3.wps.length) continue;
@@ -613,7 +617,7 @@ function leiaLane(p, goal, km){
   const M = MAPD.L.mask, c = M.c, nx = M.nx, ny = M.ny, lim = leiaLim();
   const cell = k => { const x = k % nx; return {x:(M.ix0 + x + 0.5) * c, y:(M.iy0 + (k - x) / nx + 0.5) * c}; };
   const X0 = Math.floor(p.x / c) - M.ix0, Y0 = Math.floor(p.y / c) - M.iy0; if (X0 < 0 || Y0 < 0 || X0 >= nx || Y0 >= ny) return null;
-  const W = new Map(), wet = (x, y) => { const k = y * nx + x; let v = W.get(k); if (v === undefined){ const q = cell(k); try { v = !isLand(q) && !leiaIce(q) && (inHarbour(q) || depthF(q) >= lim && !rockOnLeg(q, q, 0.0135)); } catch (e){ v = false; } W.set(k, v); } return v; };
+  const W = new Map(), wet = (x, y) => { const k = y * nx + x; let v = W.get(k); if (v === undefined){ const q = cell(k); try { v = !isLand(q) && !leiaIce(q) && (inHarbour(q) ? !depthShort(q, lim) : depthF(q) >= lim && !rockOnLeg(q, q, 0.0135)); } catch (e){ v = false; } W.set(k, v); } return v; };
   const open = q => { try { if (!mapSimAt(q)) return coastDistFar(q) >= LANE.clear; const L = MAPD.L.dc; return rcell(L, Math.floor(q.x / 0.1), Math.floor(q.y / 0.1)) > 0 && coastDist(q) >= LANE.clear; } catch (e){ return false; } };
   const s0 = Y0 * nx + X0, prev = new Map([[s0, -1]]), Q = [s0]; let end = -1;
   for (let h = 0; h < Q.length && h < LANE.max; h++){
@@ -630,7 +634,7 @@ function leiaLane(p, goal, km){
   if (end < 0) return null;
   const pts = []; for (let k = end; k !== -1; k = prev.get(k)) pts.push(cell(k)); pts.reverse(); pts[0] = {x:p.x, y:p.y};
   // straightened: from each kept point the furthest one a clean straight line reaches (land at 4 m, the depth, no rock)
-  const clean = (a, b) => { const n = Math.max(1, Math.ceil(dist(a, b) / 0.004)); for (let i = 1; i <= n; i++){ const q = {x:a.x + (b.x - a.x) * i / n, y:a.y + (b.y - a.y) * i / n}; if (isLand(q) || (!inHarbour(q) && depthF(q) < lim)) return false; } return !coastSegHit(a, b) && !rockOnLeg(a, b, 0.012); };
+  const clean = (a, b) => { const n = Math.max(1, Math.ceil(dist(a, b) / 0.004)); for (let i = 1; i <= n; i++){ const q = {x:a.x + (b.x - a.x) * i / n, y:a.y + (b.y - a.y) * i / n}; if (isLand(q) || depthShort(q, lim)) return false; } return !coastSegHit(a, b) && !rockOnLeg(a, b, 0.012); };
   const out = [pts[0]]; let i = 0;
   while (i < pts.length - 1){ let j = pts.length - 1; while (j > i + 1 && !clean(pts[i], pts[j])) j--; out.push(pts[j]); i = j; }
   return out;
@@ -700,7 +704,7 @@ async function leiaRoute0(a, b, aPort, bPort, pocket, opt0){
   const from = laneOut.length ? laneOut[laneOut.length - 1] : a, to = laneIn.length ? laneIn[0] : b;
   // the end itself in water too shallow for the boat (a tap by the shore): no route ends on a shoal (the chart plotter moves such a
   // tap out to deeper water first, ui/03b-route.js leiaTo)
-  if (!B && !inHarbour(b)){ let z = null; try { z = depthF(b); } catch (e){} if (z != null && z < leiaLim()) return {why:['For grunt der for båten. Trykk litt lenger ut.', 'Too shallow there for the boat. Tap a little farther out.'], st}; }
+  if (!B && !harbDeep(b)){ let z = null; try { z = depthNav(b); } catch (e){} if (z != null && z < leiaLim()) return {why:['For grunt der for båten. Trykk litt lenger ut.', 'Too shallow there for the boat. Tap a little farther out.'], st}; }
   // the way between the lanes, straightened and every leg checked as the boat sails it (leiaMend): the points after a, or null
   const finish = async (mid, strict) => {
     const all = [a].concat(laneOut, mid.slice(laneOut.length ? 1 : 0, laneIn.length ? -1 : undefined), laneIn, [b]);

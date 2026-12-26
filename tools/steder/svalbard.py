@@ -42,7 +42,7 @@ def main():
     M = json.load(open(MOTTAK)); S = json.load(open(STEDER)); RB = json.load(open(RORBU))['r']
     cx, cy = frame.to_nat(np.array([CENTRE[1]]), np.array([CENTRE[0]])); cx, cy = float(cx[0]), float(cy[0])
     keep = [r for r in S['r'] if math.hypot(r[0] - cx, r[1] - cy) > REACH]
-    hx, hy = F.LG(57.395, 27.563)
+    hx, hy = F.LG(59.028, 26.698)
     pts = [(x['q'][0], x['q'][1]) for x in M['m'] if x.get('q')] + [(r[0], r[1]) for r in keep] + [(r[0], r[1]) for r in RB] + [(56.058, 53.575), (hx, hy)]
     yards = [(r[0], r[1]) for r in keep if r[5] == 1]
     d = np.hypot(X - cx, Y - cy); near = np.nonzero(d < REACH)[0]; near = near[np.argsort(d[near])]

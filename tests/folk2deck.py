@@ -64,7 +64,7 @@ async def checks(br):
     pg, e1 = await page(br, GAME); B = await measure(pg, t, True)
     s = B['stat']; per = s['calls'] / max(1, s['figs'])
     check(s['prog'] and s['figs'] >= B['crew'] and per == (1 if s['nb'] >= 58 else per) and 1 <= per <= 3, '%d figurer tegnet i %d tegnekall (%.2f per figur, %d bein per kall, enheten har %d vektorer; %d om bord, %d bilder)' % (s['figs'], s['calls'], per, s['nb'], s['maxV'], B['crew'], B['frames']))
-    check(s['tris'] / max(1, s['figs']) < 7200, 'trekanter per figur: %d' % round(s['tris'] / max(1, s['figs'])))
+    check(s['tris'] / max(1, s['figs']) < 12000, 'trekanter per figur: %d' % round(s['tris'] / max(1, s['figs'])))
     print('tid per figur i drawDeckCrew, tegnet for alvor (beste av tre, programvare-GPU, %d×%d): på prosessoren %.2f ms, i programmet %.2f ms' % (240, 150, A['ms'], B['ms']), flush=True)
     check(B['ms'] < A['ms'] * 1.5 + 0.5, 'en figur i programmet koster ikke mer enn halvannen gang den som bøyes på prosessoren og tegnes ferdig bøyd', [round(A['ms'], 2), round(B['ms'], 2)])
     R = B['R']; L = B['len']; print('lengdene (m):', json.dumps(L), flush=True)

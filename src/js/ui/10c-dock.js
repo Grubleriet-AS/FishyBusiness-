@@ -212,10 +212,10 @@ const DOCK = (() => {
   }
   // why the trawl cannot go out, in a word or two under the button
   const TRWWHY = {bot:['Trålen bøtes', 'Trawl being mended'], folk:['For få om bord', 'Too few aboard'], full:['Lasten er full', 'The hold is full'], drivstoff:['Tom tank', 'Empty tank'], vaer:['For mye vær', 'Too much weather'], ligg:['Hiv ankeret først', 'Weigh anchor first']};
-  // the nearest plant that takes her catch (06b-coastports.js plantsNear; portWhy keeps an ocean vessel to the quays that fit her)
+  // the nearest plant that takes her catch (06b-coastports.js plantsNear; portGoWhy keeps an ocean vessel to the quays that fit her)
   // a full hold as the row sees it (the way to the plant as the hero, spilltest 3 U5), and the calm (a full hold breaks it)
   const holdFull = () => (typeof holdFmt === 'function' ? holdFmt().load : holdTotal()) >= capHold() - 0.5;
-  function plantNear(){ const b = S.boat; try { return plantsNear(b.pos, 10).find(n => !portWhy(n.pt, b.type)) || null; } catch (e){ return null; } }
+  function plantNear(){ const b = S.boat; try { return plantsNear(b.pos, 10).find(n => !portGoWhy(n.pt, b.type)) || null; } catch (e){ return null; } }
   // the row at sea (UI 2, U2-3, plan 4.3): the hero, up to three contextual buttons and Om bord last, Telephone beside it; never more
   // than five when the screen stands. Auto-nav is out of the row (the little chart opens the plotter, where Autonav is #rAuto; «Til
   // blåsa» and «Kjør dit» run it directly as before); with a full hold the hero is the way to the nearest plant («Til mottaket ·
