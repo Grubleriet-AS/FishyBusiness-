@@ -246,7 +246,7 @@ async def main():
         await pg.evaluate("S.equip.vhf = true"); await pg.wait_for_timeout(2500)
         a = await pg.evaluate("({dock:!!document.getElementById('vhfDock'), ws:__ws.length, gum:__gum, on:vhfOn(), st:VHFR.state.st, a:VHFA.state})")
         check(a['dock'] and a['on'] and a['ws'] == 0 and a['gum'] == 0 and W['ticket'] == 0 and not any(a['a'].values()), 'uten #vhf (for alle fra 10.12.2026): radioen er der, men ingen billett, forbindelse eller mikrofon før talen slås på', a)
-        hp = await pg.evaluate("(async () => { const hb = HB.some(t => t.id === 'vhftale'); PHONE.open('patch'); await new Promise(r => setTimeout(r, 400)); const t = document.getElementById('phone').innerText; PHONE.show(false); return {hb, patch:t.includes('VHF-tale')}; })()")
+        hp = await pg.evaluate("(async () => { const hb = HB.some(t => t.id === 'vhftale'); PHONE.open('patch'); await new Promise(r => setTimeout(r, 400)); const txt = () => document.getElementById('phone').innerText; for (let k = 0; k < 40; k++){ const m = document.querySelector('#phView [data-pa=patchmore]'); if (!m) break; m.click(); await new Promise(r => setTimeout(r, 50)); } const t = txt(); PHONE.show(false); return {hb, patch:t.includes('VHF-tale')}; })()")
         check(hp == {'hb': True, 'patch': True}, 'uten #vhf: VHF-tale i håndboka og patchnotes', hp)
         await pg.evaluate("VHFR.panel(true)"); await pg.wait_for_timeout(300)
         lk = await pg.evaluate("(() => { const a = document.querySelector('#vhfPanel a.vhf-link'); if (!a) return null; const r = a.getBoundingClientRect(); return {href:a.getAttribute('href'), h:Math.round(r.height)}; })()")
@@ -277,7 +277,7 @@ async def main():
             check(a['dock'] and a['btn'] and not a['ptt'] and a['ws'] == 0 and a['gum'] == 0 and W['ticket'] == 0 and not any(a['a'].values()) and 'utstyrsbutikken' in txt and 'VHF-tale' not in txt.split('\n')[1:2],
                   tag + ': med #vhf bare knappen; ingen billett, forbindelse eller mikrofon; uten VHF på båten står det at den kjøpes i utstyrsbutikken', {'a': a, 'txt': txt[:160]})
             if tag == '800x1280':
-                hp = await pg.evaluate("(async () => { const hb = HB.find(t => t.id === 'vhftale'); PHONE.open('patch'); await new Promise(r => setTimeout(r, 400)); const t = document.getElementById('phone').innerText; PHONE.show(false); return {hb:!!hb, ch:hb && hb.ch, patch:t.includes('VHF-tale') && t.includes('PTT')}; })()")
+                hp = await pg.evaluate("(async () => { const hb = HB.find(t => t.id === 'vhftale'); PHONE.open('patch'); await new Promise(r => setTimeout(r, 400)); const txt = () => document.getElementById('phone').innerText; for (let k = 0; k < 40; k++){ const m = document.querySelector('#phView [data-pa=patchmore]'); if (!m) break; m.click(); await new Promise(r => setTimeout(r, 50)); } const t = txt(); PHONE.show(false); return {hb:!!hb, ch:hb && hb.ch, patch:t.includes('VHF-tale') && t.includes('PTT')}; })()")
                 check(hp == {'hb': True, 'ch': 6, 'patch': True}, 'med #vhf: VHF-tale i håndboka (Sosialt og økonomi) og øverst i patchnotes', hp)
                 await pg.evaluate("VHFR.panel(true)"); await pg.wait_for_timeout(200)
             # ---- the VHF on the boat: off by default; on without a known age of 13: a ticket, but no connection (Jonas 10.12.2026) ----
