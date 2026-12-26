@@ -749,7 +749,7 @@
     let hd = up3(W(bend, 1.6 + dyq, 0)); const bM = bT - bend; if (bM){ const l = toH(hd), c = Math.cos(bM), sn = Math.sin(bM); hd = ofH([l[0] * c + l[1] * sn, -l[0] * sn + l[1] * c, l[2]]); }
     // ---- his eyes on what his hands do (FB8): the head turned and bent most of the way to it, the eyes the rest. Idle he looks at one
     // thing and then another, at work he looks up now and then (LV: as he lives; a pose held by the tests has its eyes on the work)
-    const eyesOn = LIV.on && HOLDT.eyes[st.task] && st.task !== 'binoc' && !(st.walk || st.put), up0 = LV && !st.walk ? livGlance(T, LV.seed, eyesOn) : null;
+    const eyesOn = LIV.on && HOLDT.eyes[st.task] && st.task !== 'binoc' && !(st.walk || st.put), up0 = LV && !st.walk && !(eyesOn && st.ev) ? livGlance(T, LV.seed, eyesOn) : null;   // (never with a fish in his hands, the knife at its throat or the gaff out)
     if (eyesOn && !up0){ const H = LIV.HEAD, A = st.task === 'gaff' && st.gaff ? st.gaff.tip : st.task === 'jig' && st.Rl ? st.Rl : st.gf && st.gf.at ? st.gf.at : st.task === 'bleed' ? hands[1] : lerp3(hands[0], hands[1], 0.5), x = A[0] - hd[0], z = A[2] - hd[2], a = x * F[0] + z * F[1], r = x * R[0] + z * R[1];
       /* (bent right down his hands are under his chest, behind his face: he looks straight down and in under himself, and does not turn his head to the side for it) */
       const un = A[1] < hd[1] ? Math.max(0, -a) : 0;

@@ -57,6 +57,7 @@ COST = """((n) => { const now = Date.now, one = on => { LIV.on = on; const t0 = 
 def dist(a, b): return math.sqrt(sum((a[i] - b[i]) ** 2 for i in range(3)))
 
 
+KNIFE = []
 def read(s, F, chunk):
     """The largest step of each joint by the work, the breaks of the way, the angle from the head to the nearest hand."""
     P = {}; J = {}; worst = {}; G = {}; mins = 0; H = {}; W = {}
@@ -68,6 +69,7 @@ def read(s, F, chunk):
             if (g['eyes'] and g['way']): W.setdefault(g['k'].rstrip('*'), []).append((max(g['way']), max(a for a, w in zip(g['ao'] + [0], g['way'] + [0]) if w < 0.03)))   # (on its way there; and there, but short of it or pushed aside)
             if g['look'] and g['eyes']:
                 G.setdefault(g['k'].rstrip('*'), []).append(min(math.degrees(math.acos(max(-1, min(1, sum((g['wr'][k][j] - g['head'][j]) * g['look'][j] for j in range(3)) / dist(g['wr'][k], g['head']))))) for k in (0, 1)))
+                if g['k'] in ('bleed*', 'gaff*'): KNIFE.append(G[g['k'][:-1]][-1])
             if i - 1 not in T: continue
             q = T[i - 1]
             if i % chunk == 0: continue   # (the page's own frames came between, and the eye is another)
@@ -132,6 +134,8 @@ async def main():
         # 2. the eyes: the middle of the angles from the way the head points to the nearest hand (the eyes themselves turn 30 to 35° more; before: 46 to 83°, 68 in the mean)
         med = {k: sorted(v)[len(v) // 2] for k, v in gaze.items() if len(v) > FPS}
         if med: check(max(med.values()) < 60 and sum(med.values()) / len(med) < 42, 'de som jobber, har ansiktet vendt mot hendene', ', '.join('%s %.0f°' % x for x in sorted(med.items(), key=lambda x: -x[1])))
+        # (and with a fish in his hands or the gaff out he does not look up from it: 11 % of the time over 60 degrees off before)
+        if len(KNIFE) > 10 * FPS: check(sum(v > 60 for v in KNIFE) < 0.05 * len(KNIFE), 'med en fisk i hendene, kniven eller kleppen ute ser de ikke bort (over 60° fra hendene under 5 %% av tida: %.0f %%)' % (100 * sum(v > 60 for v in KNIFE) / len(KNIFE)))
         # 4. the hands on the work
         off = {k: [sum(x[n] > 0.03 for x in v) / len(v) for n in (0, 1)] for k, v in way.items() if len(v) > FPS}; al = [x for v in way.values() for x in v]; pt = lambda k, x: ', '.join('%s %.0f %%' % (a, 100 * v[k]) for a, v in sorted(x.items(), key=lambda q: -q[1][k]))
         if off:
