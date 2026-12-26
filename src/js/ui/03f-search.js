@@ -10,8 +10,12 @@ function srchKind(p){
   const k = p.rorbu ? 'rorbu' : portKind(p) || 'havn';
   return {mottak:['Fiskemottak', 'Fish plant'], verft:['Verft', 'Yard'], butikk:['Utstyrsbutikk', 'Tackle shop'], naust:['Fars naust', 'Father\'s naust'], rorbu:['Rorbu', 'Rorbu'], havn:['Havn', 'Harbour']}[k];
 }
-// the chart's tiles (a joined pack, tools/map/game.py, is filed under each of its tiles; 01b-mapdata.js mapStart)
-const srchTiles = () => [...MAPD.byTile.values()].filter(pk => pk.kind === 'chart');
+// the chart's tiles (a joined pack, tools/map/game.py, is filed under each of its tiles; 01b-mapdata.js mapStart). Their names come
+// from one small pack for the whole coast when the map has it (kind 'navn', build.mjs and tools/map/navnpakke.mjs, issue #1082: the
+// field fetched every chart pack of the coast, 62 packs and 12.1 MB, for the names), each of its tiles read as that tile's chart pack;
+// a map without it (an older build) has the chart packs themselves fetched, as before
+const srchNavn = () => MAPD.packs.some(pk => pk.kind === 'navn');
+const srchTiles = () => { const k = srchNavn() ? 'navn' : 'chart'; return [...MAPD.byTile.values()].filter(pk => pk.kind === k); };
 // everything that can be found, built again when more chart packs have come
 function srchItems(){
   const T = MAPD.man ? MAPD.man.tile : 50, loaded = srchTiles().filter(pk => pk.buf);
@@ -52,7 +56,10 @@ const srchNm = p => (dist(S.boat.pos, p) / NM).toFixed(1).replace('.', S.lang ==
 // the chart packs of the whole coast, fetched while the field is open (the first time; they are on the device afterwards)
 function srchFetch(){
   if (SRCH.fetching) return; const want = srchTiles().filter(pk => !pk.buf);
-  if (!want.length) return; SRCH.fetching = true; let left = want.length, i = 0;
+  if (!want.length) return; SRCH.fetching = true;
+  // (the names pack: one file, its tiles all in when it is, and the list drawn once)
+  if (srchNavn()){ Promise.all(want.map(pk => mapLoad(pk).catch(() => {}))).then(() => { SRCH.fetching = false; if (SRCH.el && !SRCH.el.hidden) srchRender(); }); return; }
+  let left = want.length, i = 0;
   const one = () => { const pk = want[i++]; if (!pk){ return; } mapLoad(pk).catch(() => {}).then(() => { left--; if (SRCH.el && !SRCH.el.hidden) srchRender(); if (!left) SRCH.fetching = false; one(); }); };
   for (let k = 0; k < 3; k++) one();
 }
@@ -71,8 +78,9 @@ function srchOpen(on){
     el.innerHTML = '<div class="sr-h"><input type="search" enterkeyhint="search" autocomplete="off" spellcheck="false"><button type="button" class="sr-x" aria-label="Lukk">×</button></div><div class="sr-l"></div>';
     $('aisCard').after(el);
     const inp = el.querySelector('input');
-    inp.oninput = () => srchRender();
-    inp.onkeydown = e => { if (e.key === 'Enter' && SRCH.rs && SRCH.rs[0]) srchGo(SRCH.rs[0]); if (e.key === 'Escape') srchOpen(false); };
+    // (the list is drawn when the typing pauses, 120 ms: the whole coast's names are looked through for every search; Enter draws it at once)
+    inp.oninput = () => { clearTimeout(SRCH.t); SRCH.t = setTimeout(srchRender, 120); };
+    inp.onkeydown = e => { if (e.key === 'Enter'){ clearTimeout(SRCH.t); srchRender(); if (SRCH.rs && SRCH.rs[0]) srchGo(SRCH.rs[0]); } if (e.key === 'Escape') srchOpen(false); };
     el.querySelector('.sr-x').onclick = () => srchOpen(false);
     el.querySelector('.sr-l').onclick = e => { const b = e.target.closest('[data-i]'); if (b && SRCH.rs) srchGo(SRCH.rs[+b.dataset.i]); };
   }
