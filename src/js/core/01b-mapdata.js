@@ -27,7 +27,7 @@
 // The layers are in the national frame (phase K4): a layer's cell (ix, iy) of size c covers x in [ix c, (ix + 1) c) km, the cells are
 // numbered from the frame's origin, and a layer has cells from (ix0, iy0) for nx by ny; blocks (bx, by) of n cells and tiles of
 // 50 km line up with the frame, so the packs of the whole coast fit together.
-const MAPD = {man:null, L:{}, packs:[], byTile:new Map(), byBlock:new Map(), core:null, chart0:null, blk:new Map(), bytes:0, budget:96e6, simR:4, still:45000, base:'map/', db:undefined, miss:0, fetched:0, cached:0, gen:0, stale:false, staleQ:null};
+const MAPD = {man:null, L:{}, packs:[], byTile:new Map(), byBlock:new Map(), core:null, chart0:null, blk:new Map(), bytes:0, budget:96e6, simR:4, still:45000, byte:0, base:'map/', db:undefined, miss:0, fetched:0, cached:0, gen:0, stale:false, staleQ:null};
 function mapOnReady(f){ if (typeof document === 'undefined' || document.readyState !== 'loading') f(); else document.addEventListener('DOMContentLoaded', f); }
 // ---------- IndexedDB, by content ----------
 function mapIdb(){
@@ -47,17 +47,18 @@ async function mapFetch(pk){
   if (kept && kept.byteLength === pk.bytes){ MAPD.cached++; MAPD.got = (MAPD.got || 0) + kept.byteLength; return new Uint8Array(kept); }
   // a pack that does not come (a slow or dropped connection, a proxy that cuts a large file, a hiccup on the server) is asked for again
   // up to three times, 0.7 s, 1.4 s and 2.1 s apart, before the player sees an error (08.10.2026: players stuck at «Kartet lastet ikke»)
-  // and one that stands still, where the connection is up and no more bytes come (Safari after a sleep), is dropped after MAPD.still ms
-  // without a byte and asked for again: the fetch itself never gives up, and all who need the pack waited with it for good, Autonav and
+  // and one that stands still, where the connection is up and no more bytes come (Safari after a sleep), is dropped when no byte
+  // of any pack has come for MAPD.still ms (MAPD.byte: one that waits its turn on a slow line behind the others is left alone) and asked
+  // for again: the fetch itself never gives up, and all who need the pack waited with it for good, Autonav and
   // the rescue boat's way out (tilbakemelding #309). A slow one that keeps coming is never cut off
   let buf = null, err = null;
   for (let t = 0; t < 5 && !buf; t++){
     if (t) await new Promise(res => setTimeout(res, 700 * t));
-    const ac = new AbortController(); let tm = 0; const alive = () => { clearTimeout(tm); tm = setTimeout(() => ac.abort(), MAPD.still); };
-    try { alive(); const r = await fetch(MAPD.base + pk.file, Object.assign({signal:ac.signal}, t ? {cache:'reload'} : null));
+    const ac = new AbortController(); let tm = 0; const alive = ms => { clearTimeout(tm); tm = setTimeout(() => { const w = MAPD.byte + MAPD.still - Date.now(); if (w > 0) alive(w); else ac.abort(); }, ms); };
+    try { alive(MAPD.still); const r = await fetch(MAPD.base + pk.file, Object.assign({signal:ac.signal}, t ? {cache:'reload'} : null));
       if (r.status === 404 && await mapStale(pk)) throw Object.assign(new Error('map: ' + pk.file + ' is gone: a new version is out'), {stale:true});
       if (!r.ok) throw new Error('map: ' + pk.file + ' ' + r.status);
-      const rd = r.body.getReader(), parts = []; let n = 0; for (let q; !(q = await rd.read()).done;){ alive(); parts.push(q.value); n += q.value.length; }
+      const rd = r.body.getReader(), parts = []; let n = 0; for (let q; !(q = await rd.read()).done;){ MAPD.byte = Date.now(); alive(MAPD.still); parts.push(q.value); n += q.value.length; }
       const b = new Uint8Array(n); n = 0; for (const q of parts){ b.set(q, n); n += q.length; }
       if (pk.bytes && b.byteLength !== pk.bytes) throw new Error('map: ' + pk.file + ' came as ' + b.byteLength + ' bytes, not ' + pk.bytes); buf = b; } catch (e){ err = e; if (e.stale) break; } finally { clearTimeout(tm); }
   }

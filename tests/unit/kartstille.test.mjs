@@ -18,7 +18,7 @@ export default async function (t){
   const K = t.K, still = () => [...net.timers.values()].filter(x => x.ms === K.MAPD.still);
   K.set('idbDo', () => Promise.resolve(null));
   const start = plan => { net.tries.length = 0; net.timers.clear(); net.plan = plan; const R = {}; K.get('mapFetch')({kind:'sim', file:'a.wasm', hash:'a', bytes:10}).then(b => { R.b = b; }, e => { R.err = String(e.message); }); return R; };
-  const fire = () => { for (const [id, x] of [...net.timers]) if (x.ms === K.MAPD.still){ net.timers.delete(id); x.f(); } };
+  const fire = () => { K.MAPD.byte = 0; for (const [id, x] of [...net.timers]) if (x.ms === K.MAPD.still){ net.timers.delete(id); x.f(); } };
 
   // no answer at all, then a good one
   let R = start([stop, sig => answer([chunk(4), chunk(6)], sig)]); await settle();
@@ -31,11 +31,20 @@ export default async function (t){
   t.eq([net.tries.length, R.b && R.b.length], [2, 10], 'nedlastingen stoppet midt i pakken: spurt på nytt, og pakken er kommet');
 
   // slow, but coming: every part gives it the whole wait again, so a slow phone is never cut off
-  let give = [], n = 0; const slow = () => Promise.resolve({ok:true, status:200, body:{getReader:() => ({read:() => new Promise(res => give.push(res))})}, arrayBuffer:() => new Promise(() => {})});
-  R = start([slow]); await settle(); const ids = new Set();
-  for (; n < 10; n++){ for (const [id, x] of net.timers) if (x.ms === K.MAPD.still) ids.add(id); (give.shift() || (() => {}))({done:false, value:chunk(1)}); await settle(); }
-  (give.shift() || (() => {}))({done:true}); await settle();
-  t.eq([net.tries.length, R.b && R.b.length, ids.size], [1, 10, 10], 'treg, men det kommer noe: aldri avbrutt, og ventetida begynner på nytt for hver del');
+  let give = [], n = 0, all, slow = sig => Promise.resolve({ok:true, status:200, body:{getReader:() => ({read:() => new Promise((res, rej) => { give.push(res); if (sig) sig.addEventListener('abort', () => rej(new Error('aborted'))); })})},
+    arrayBuffer:() => new Promise(res => { all = res; })});   // (all: the whole answer at the end, for a loader that does not read it in parts)
+  R = start([slow]); await settle(); const first = [...net.timers.keys()];
+  for (; n < 10; n++){ (give.shift() || (() => {}))({done:false, value:chunk(1)}); await settle(); }
+  for (const id of first) if (net.timers.has(id)) net.timers.get(id).f();   // (the wait it began with runs out, if the parts have not begun a new one)
+  await settle(); (give.shift() || (() => {}))({done:true}); if (all) all(chunk(10).buffer); await settle();
+  t.eq([net.tries.length, R.b && R.b.length], [1, 10], 'treg, men det kommer noe: aldri avbrutt');
+
+  // in the queue: not a byte of its own yet, but the line is busy with another pack: left alone for as long as that goes on, and taken
+  // only when the whole line has been still. Every boat's packs go this way, so a slow phone gets no error it did not get before
+  R = start([stop, sig => answer([chunk(10)], sig)]); await settle(); const run = () => { for (const [id, x] of [...net.timers]){ net.timers.delete(id); x.f(); } };
+  for (let i = 0; i < 20; i++){ K.MAPD.byte = Date.now(); run(); await settle(); }
+  t.eq([net.tries.length, !!R.b, R.err || null, net.timers.size], [1, false, null, 1], 'i kø bak andre pakker på en treg linje (20 ventetider): ikke avbrutt, ingen feil, og vakten går videre');
+  K.MAPD.byte = 0; run(); await settle(); t.eq([net.tries.length, R.b && R.b.length], [2, 10], 'og stopper hele linja, spørres det på nytt');
 
   // it never comes: an error in the end, so the one who waits (towRoutes: a straight line) goes on
   R = start([stop, stop, stop, stop, stop]); for (let i = 0; i < 5; i++){ await settle(); fire(); } await settle();
