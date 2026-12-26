@@ -2,7 +2,7 @@
 // livSpring, livWeight, livGlance; docs/systemer/folk-bevegelsen.md). Jonas: «Se på hvordan animasjonene til mannskapet fungerer, og om det kan forbedres mye».
 export const scripts = ['js/figpose.js', 'js/deckcrew.js'];
 export default function (t){
-  const {LIV, livChan, livEase, livTurn, livSpring, livWeight, livGlance, livBreath, livElbow, livState, figRot, figMul3, figT3, figAxis} = t.K, M = LIV.KNOCK.m, w = LIV.W.hand;
+  const {LIV, livChan, livEase, livTurn, livSpring, livWeight, livGlance, livBreath, livElbow, livState, livBack, figRot, figMul3, figT3, figAxis} = t.K, M = LIV.KNOCK.m, w = LIV.W.hand;
   // a way with a break in it: along x at 0.5 m/s, and at 1 s 42 cm over to the side and back again the other way (the old jig's hands)
   const way = s => s < 1 ? [0.5 * s, 0, 0] : [0.5 - 0.3 * (s - 1), 0.42, 0];
   const run = (fps, f, T) => { const c = livChan(3), out = []; for (let i = 0; i <= Math.round(T * fps); i++){ const x = f(i / fps), o = livEase(c, x, i ? 1 / fps : -1, w, M); out.push([x[0] + o[0], x[1] + o[1], x[2] + o[2]]); } return out; };
@@ -37,6 +37,11 @@ export default function (t){
     t.ok(big < 0.05, 'en albue som skal over på andre siden, går høyst 5 cm på 1/120 s (' + (big * 100).toFixed(1) + ' cm, 26 cm før)'); t.ok(off < 1e-9 && thin > 0.129, 'rundt armen og ikke gjennom den, og overarmen er like lang hele veien'); t.ok(len(p, at(-1)) < 0.003, 'og kommer fram'); }
   // 6. the spring of the head: a little behind, settles, and the same at 30 as at 120 a second
   { const H = LIV.HEAD, f = fps => { const s = {q:0, v:0}, o = []; for (let i = 0; i < fps * 2; i++) o.push(livSpring(s, 1, 1 / fps, H.w, H.z)); return o; }, a = f(30), b = f(120); t.ok(a[2] < 0.35, 'hodet henger litt etter (etter 0,1 s er det ' + (a[2] * 100).toFixed(0) + ' % av veien)'); t.near(a[59], 1, 0.001, 'og kommer fram'); t.near(a[14], b[59], 1e-9, 'like langt ved 30 og 120 bilder i sekundet'); }
+  // 6b. the back is heavy: a hand down in the tub and up again every 0.7 s (12 and 45 degrees, as the baiting has it), and he goes down at a
+  // person's speed and stays there while the work goes on; done, he straightens up
+  { const D = 180 / Math.PI, m = livState(1), f = s => (s % 0.7 < 0.2 ? 45 : 12) / D, o = []; livBack(m, f(0), -1, true); for (let i = 1; i <= 600; i++) o.push(livBack(m, i <= 480 ? f(i / 120) : 5 / D, 1 / 120, i <= 480) * D);
+    const sp = o.slice(1).map((v, i) => Math.abs(v - o[i]) * 120), late = o.slice(240, 480); t.ok(Math.max(...sp) < 130, 'ryggen bøyes høyst 130 grader i sekundet (' + Math.max(...sp).toFixed(0) + ')');
+    t.ok(Math.max(...late) - Math.min(...late) < 6, 'og dukker ikke ned og opp for hvert grep: høyst 6 grader fram og tilbake (' + (Math.max(...late) - Math.min(...late)).toFixed(1) + ', stillingen selv 33)'); t.ok(Math.min(...late) > 38 && Math.max(...late) < 46, 'han står bøyd over arbeidet (' + Math.min(...late).toFixed(0) + '–' + Math.max(...late).toFixed(0) + ' grader)'); t.near(o[599], 5, 1.5, 'og retter seg når det er gjort'); }
   // 7. nobody in step: two people's weight, breath and eyes over five minutes
   { let same = 0, n = 0, turns = 0, rest = 0, wmax = 0, last = livWeight(0, 1), glance = 0; const N = 3000;
     for (let i = 1; i < N; i++){ const s = i * 0.1, a = livWeight(s, 1), b = livWeight(s, 2); n++; if (Math.abs(a - last) > 1e-6 && Math.abs(b - livWeight(s - 0.1, 2)) > 1e-6) same++; if (Math.abs(a - last) > 1e-6) turns++; else rest++; wmax = Math.max(wmax, Math.abs(a - last)); last = a; if (livGlance(s, 1, true)) glance++; }

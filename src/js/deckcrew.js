@@ -1063,6 +1063,7 @@ function crewSim(src){
     const M = ST.M, roll = Math.abs(ST.roll || 0), spd = WALK * (roll > 0.21 ? 0 : roll > 0.14 ? 0.65 : 1);
     const spH = !src && typeof MOBUI !== 'undefined' && MOBUI.spot ? MOBUI.spot() : null;   // (the spotter turns with her as the boat turns, Ø11.6)
     for (const a of A){
+      if (a.gx || a.gz){ if (a.x === a.wx && a.z === a.wz){ a.x -= a.gx; a.z -= a.gz; } else a.gx = a.gz = 0; }   // (back on his way itself, giveWay; put elsewhere since, he is there)
       if (spH != null && a.goal && a.goal.spot) a.goal.h = spH;
       const ef = a.ef == null ? 1 : a.ef; a.tk = (a.tk || 0) + dt * clamp(0.55 + 0.45 * ef, 0.72, 1.05);
       // the moments between (M7c): the break's thing put away first, the station held until relieved, a breath at the door
@@ -1096,7 +1097,7 @@ function crewSim(src){
         a.h += Math.max(-TURN * dt, Math.min(TURN * dt, dh)); const climb = Math.abs(q[1] - a.y) > 0.4 ? 0.45 : 1, vw = spd * clamp(0.7 + 0.3 * ef, 0.76, 1.04) * climb * (Math.abs(dh) > 1.2 ? 0.3 : 1);
         // (FB3: the speed goes up and down at FOT.ACC, and comes down to a stand where the way ends: no walker at full speed from a
         // stand or to one. A turn on the way slows him the same way)
-        let step = vw * dt; if (FOT.on){ let rem = dist; for (let j = a.pi + 1; j < a.path.length; j++){ const p0 = M.at(a.path[j - 1]), p1 = M.at(a.path[j]); rem += Math.hypot(p1[0] - p0[0], p1[2] - p0[2]); }
+        let step = vw * dt; if (FOT.on){ let rem = dist; for (let j = a.pi + 1; j < a.path.length; j++){ const p0 = M.at(a.path[j - 1]), p1 = M.at(a.path[j]); rem += Math.hypot(p1[0] - p0[0], p1[2] - p0[2]); } a.rem = rem;
           const v0 = a.v || 0, vt = Math.min(vw, Math.max(FOT.VMIN, Math.sqrt(2 * FOT.ACC * rem))); a.v = vt > v0 ? Math.min(vt, v0 + FOT.ACC * dt) : Math.max(vt, v0 - FOT.ACC * dt); step = a.v * dt; }
         a.mode = 'walk'; a.task = a.sub && a.sub.carry ? 'carry' : null; a.near = dist;
         if (dist <= step + 1e-6){ a.x = q[0]; a.z = q[2]; a.y = q[1]; a.cell = a.path[Math.min(a.pi, a.path.length - 1)]; a.pi++;   // the point is reached this very step: no jump, ever
@@ -1117,12 +1118,7 @@ function crewSim(src){
         if (g.inside && Math.abs(dh) < 0.3){ if (g.inside !== 'in' || !ST.PT.door || g.k !== ST.PT.door.k){ a.mode = g.inside; continue; }
           if (!a.door) a.door = t + 0.6; if (t < a.door) a.task = 'door'; else { a.mode = g.inside; a.door = 0; } } }
     }
-    // nobody walks through anybody: two within 0.45 m push apart a little, sideways; the one walking gives way (the places are 0.4 m apart at least)
-    for (let i = 0; i < A.length; i++) for (let j = i + 1; j < A.length; j++){ const a = A[i], b = A[j]; if (a.mode === 'in' || b.mode === 'in' || a.mode === 'helm' || b.mode === 'helm') continue;
-      const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz); if (d > 0.45 || d < 1e-4) continue; const push = Math.min(0.03, (0.45 - d) * 0.3), nx = -dz / d, nz = dx / d;
-      // (not when the walker is about to arrive next to the other: the places by the table and the tub are that close)
-      for (const [o, s] of [[a, -1], [b, 1]]){ if (o.mode !== 'walk' || o.near < 0.6) continue; const x = o.x + nx * push * s, z = o.z + nz * push * s, f = walkOff(o);
-        if (ST.M.ok(ST.M.cellOf(x, z)) && !bodyLines(o, o.sqA).some(([v, w]) => lineHit(x + f[0] + v[0] * w, o.y, z + f[1] + v[1] * w, walkY(o)))){ o.x = x; o.z = z; } } }
+    giveWay(A, dt);
   }
   // for the view: the agents to draw (not those inside), and where a crew member stands for the line over his head
   function agents(){ return A; }
@@ -1153,6 +1149,29 @@ function crewSim(src){
   const bodyHitAt = (x, y, z, h, sq, yb) => bodyLines({h}, sq).some(([v, w]) => lineHit(x + v[0] * w, y, z + v[1] * w, yb));
   const narrow = (x, y, z, h) => { const R = [Math.cos(h), Math.sin(h)], F = [Math.sin(h), -Math.cos(h)];
     return lineHit(x + R[0] * 0.2, y, z + R[1] * 0.2) && lineHit(x - R[0] * 0.2, y, z - R[1] * 0.2) && !lineHit(x + F[0] * 0.12, y, z + F[1] * 0.12) && !lineHit(x - F[0] * 0.12, y, z - F[1] * 0.12); };
+  // ---- nobody walks through anybody (FB8, 25.12.2026): he who walks sees the one in his way a metre ahead and goes round him, off his own
+  // way by [gx, gz] m and back on it, at a person's speed whatever the rate of frames. (It was a push of up to 3 cm a frame straight
+  // across the line between the two: 4.8 m/s for a moment on a 120 Hz screen, and through the other all the same.) The way itself, the cells
+  // and the time he takes are as they were; where there is no room beside the other, he goes as far to the side as there is room
+  const WAY = {room:0.5, ahead:1.15, full:0.55, behind:0.5, v:0.7, k:7, near:0.25, fade:0.5};
+  // (room for him at x, z: deck under both his feet, no gear there, and nothing of the boat in his shoulders)
+  function roomAt(a, x, z){ const f = walkOff(a), R0 = Math.cos(a.h) * 0.16, R1 = Math.sin(a.h) * 0.16; if (!ST.M.ok(ST.M.cellOf(x, z)) || (!src && inKit(x, z) > 0) || !footOk(a, x + R0, z + R1) || !footOk(a, x - R0, z - R1)) return false; return !bodyLines(a, a.sqA).some(([v, w]) => lineHit(x + f[0] + v[0] * w, a.y, z + f[1] + v[1] * w, walkY(a))); }
+  function giveWay(A, dt){
+    for (const a of A){ let wx = 0, wz = 0;
+      if (a.mode === 'walk' && a.path && A.length > 1){ const W = WAY, F0 = Math.sin(a.h), F1 = -Math.cos(a.h), R0 = -F1, R1 = F0, rem = FOT.on ? a.rem || 0 : a.near || 0, fd = livStep((rem - W.near) / W.fade); let off = 0, seen = null;
+        if (fd > 0) for (const o of A){ if (o === a || o.mode === 'in' || o.mode === 'helm' || Math.abs(o.y - a.y) > 0.6) continue;
+          const x = o.x - a.x, z = o.z - a.z, ah = x * F0 + z * F1, lat = x * R0 + z * R1, k = ah > 0 ? livStep((W.ahead - ah) / (W.ahead - W.full)) : livStep((W.behind + ah) / (W.behind - 0.1)); if (k <= 0 || Math.abs(lat) >= W.room) continue;
+          // (which side: the shorter way round him, the other when there is no room there; kept until he is past)
+          let sd = a.past && a.past.id === o.id ? a.past.sd : 0; if (!sd){ sd = lat >= 0 ? -1 : 1; const n = lat + sd * W.room, q = lat - sd * W.room; if (!roomAt(a, a.x + R0 * n, a.z + R1 * n) && roomAt(a, a.x + R0 * q, a.z + R1 * q)) sd = -sd; }
+          const w = (lat + sd * W.room) * k; if (!seen || Math.abs(w) > Math.abs(off)){ off = w; seen = {id:o.id, sd}; } }
+        a.past = seen; off *= fd;
+        // (as far as there is room, where he is and where he will be in half a second: he draws in before the corner, not at it)
+        for (let n = 0; n < 5 && off; n++){ if ([0, 0.2, 0.4, 0.6].every(u => roomAt(a, a.x + F0 * u + R0 * off, a.z + F1 * u + R1 * off) || (u && !roomAt(a, a.x + F0 * u, a.z + F1 * u)))) break; off *= n < 4 ? 0.7 : 0; }
+        wx = R0 * off; wz = R1 * off; } else a.past = null;
+      let gx = a.gx || 0, gz = a.gz || 0; const d = Math.hypot(wx - gx, wz - gz); if (!gx && !gz && !d) continue;
+      if (d < 1e-3){ gx = wx; gz = wz; } else { const u = Math.min(1 - Math.exp(-WAY.k * dt), WAY.v * dt / d); gx += (wx - gx) * u; gz += (wz - gz) * u; }
+      if (a.mode === 'walk' && (gx || gz) && !roomAt(a, a.x + gx, a.z + gz)){ const u = Math.max(0, 1 - WAY.v * 1.5 * dt / Math.hypot(gx, gz)); gx = Math.min(1, u) * (a.gx || 0); gz = Math.min(1, u) * (a.gz || 0); }   // (too near a wall all the same: back on his way, quicker)
+      a.gx = gx; a.gz = gz; a.x += gx; a.z += gz; a.wx = a.x; a.wz = a.z; } }
   function sideways(a, t, dt){
     const o = walkOff(a), x = a.x + o[0], z = a.z + o[1], y = a.y;
     // (a squeeze past a bar or a post, a link of the map on one level, deckMap: through it side on, and turned before it is reached;
@@ -1957,10 +1976,14 @@ const LIV = {
   STEP:0.05,      // m the feet are lifted on their way to and from a seat
   // the head: its spring (1/s, share of critical), the share of the way to the hands it turns (the eyes do the rest) and its most, rad:
   // to the side, down and up
-  HEAD:{w:7, z:0.85, yaw:0.8, pitch:0.78, side:0.95, down:0.78, up:0.45, near:0.15},
+  HEAD:{w:7, z:0.85, yaw:0.8, pitch:0.78, side:0.95, down:0.78, up:0.45, near:0.15, bent:0.75, neck:0.75},
   // the back and the shoulders after the hands: how far the back goes with the hands ahead and down (rad a metre from where they have
   // been lately, over AV s), the shoulders to the side they work on and with the hand that is ahead, the most of each, and their spring
   BODY:{AV:2.5, ahead:0.45, down:0.25, bend:0.08, side:0.9, hand:0.35, twist:0.14, w:10, z:0.75},
+  // the back is heavy (Jonas 25.12.2026: «de skal bevege seg som ekte mennesker»): it goes after the hands at a person's speed (w 1/s: 40 degrees
+  // at 95 a second at the most; it was 500, a peck down into the tub and up again at every hook), and while the work goes on he stays bent as
+  // far as it last asked, straightening by up rad/s, until he does something else
+  BACK:{w:11, z:0.95, up:2, turn:14, far:0.4},
   BREATH:{hz:0.24, bend:0.014},          // breaths a second at rest, and rad the chest goes with one (the pub's figures: 0.24 and 1.4°, ui/09b-pub.js FOLK)
   // the weight from one leg to the other: about every so many s, over t s, m the hips go over the leg he stands on, rad the back leans the other way,
   // the hips' slope (the free side lower) and m down, and how much of it he has at work
@@ -1974,7 +1997,7 @@ const LIV = {
 function livChan(n){ return {n, on:false, j:false, x:new Float64Array(n), v:new Float64Array(n), o:new Float64Array(n), ov:new Float64Array(n)}; }
 // one person's (seed: which of them): the ways (turn, sit, dip, bend, the two hands, how each is turned (palm) and where in it it holds, the elbows, how far the arm was moved clear of him, and the grip its fingers come from), the springs {q, v}, where the hands have been lately (av), how much of the weight's shift
 // he has now (k), and the last frame's clock and place
-function livState(seed){ return {seed:seed | 0, T:null, dt:-1, p:[0, 0], turn:livChan(1), h0:0, sit:livChan(1), dip:livChan(1), bend:livChan(1), hand:[livChan(3), livChan(3)], palm:[livChan(3), livChan(3)], hold:[livChan(3), livChan(3)], place:livChan(2), at:[0, 0], tp:null, elbow:[0, 1].map(() => ({c:livChan(1), a:[0], u:null, r:null})), reach:livChan(1), twist:livChan(1), push:[livChan(3), livChan(3)], grip:[{to:null, from:null, u:1}, {to:null, from:null, u:1}], hy:{q:0, v:0}, hp:{q:0, v:0}, tw:{q:0, v:0}, bd:{q:0, v:0}, av:[0, 0, 0, 0], avOn:false, k:0, se:null}; }
+function livState(seed){ return {seed:seed | 0, T:null, dt:-1, p:[0, 0], turn:livChan(1), h0:0, sit:livChan(1), dip:livChan(1), bend:livChan(1), hand:[livChan(3), livChan(3)], palm:[livChan(3), livChan(3)], hold:[livChan(3), livChan(3)], place:livChan(2), at:[0, 0], tp:null, elbow:[0, 1].map(() => ({c:livChan(1), a:[0], u:null, r:null})), back:{q:0, v:0}, bent:0, task:null, turned:{q:0, v:0}, push:[livChan(3), livChan(3)], grip:[{to:null, from:null, u:1}, {to:null, from:null, u:1}], hy:{q:0, v:0}, hp:{q:0, v:0}, tw:{q:0, v:0}, bd:{q:0, v:0}, av:[0, 0, 0, 0], avOn:false, k:0, se:null}; }
 // (never thrown past where he was: the speed left can take him a fifth further off than he is, no more. At a few frames a second a hand was
 // carried 3 m off, tests/lemmer.py 25.12.2026)
 function livTame(c, w){ let o2 = 0, v2 = 0; for (let i = 0; i < c.n; i++){ o2 += c.o[i] * c.o[i]; v2 += c.ov[i] * c.ov[i]; }
@@ -2013,6 +2036,7 @@ function livTurn(c, M, dt, w){
 // place at the rail or on the seat, or makes way for another)
 function livPlace(m, x, z, now){
   const J = SJOBEIN.test; if (!LIV.on || (J && (J.T != null || J.t != null))) return [x, z];
+  if (FOT.clock != null) now = FOT.clock;   // (by the feet's clock, as footStep: his place and his steps go together)
   const d = m.tp == null ? -1 : now - m.tp, dt = d < 0 || d > LIV.GAP || Math.hypot(x - m.at[0], z - m.at[1]) > LIV.MOVED ? -1 : d; m.tp = now; m.at[0] = x; m.at[1] = z;
   const e = livEase(m.place, m.at, dt, LIV.W.place, LIV.KNOCK.m); return Math.abs(e[0]) + Math.abs(e[1]) > 1e-3 ? [x + e[0], z + e[1]] : [x, z]; }
 // and for an elbow E on its way round the line from the shoulder S to the wrist W, on the circle it can be on (the arm keeps its lengths): q {c a way of
@@ -2023,6 +2047,9 @@ function livElbow(q, E, S, W, dt, w){
   if (q.r && dt !== 0){ const p = figV3(figTo(q.u, u), q.r), c = figCrs(p, r); q.a[0] += Math.atan2(figDot(c, u), figDot(p, r)); }   // (how far its side went round since: the old side brought along with the line first)
   if (dt !== 0){ q.u = u; q.r = r; } const o = livEase(q.c, q.a, dt, w, LIV.KNOCK.r)[0]; if (Math.abs(o) < 2e-3) return E;
   const f = figCrs(u, r), cs = Math.cos(o) * h, sn = Math.sin(o) * h; return [0, 1, 2].map(i => S[i] + u[i] * k + r[i] * cs + f[i] * sn); }
+// how far the back is bent (rad) when the pose asks for to, dt s on (less than 0: there at once); on: at the same work as before
+function livBack(m, to, dt, on){
+  const B = LIV.BACK; m.bent = on && dt >= 0 ? Math.max(to, m.bent - B.up * dt) : to; const s = m.back; return livSpring(s, dt >= 0 ? s.q + Math.max(-B.far, Math.min(B.far, m.bent - s.q)) : m.bent, dt, B.w, B.z); }   // (far: right down to the deck takes longer, not faster)
 // a damped spring s {q, v} towards to, dt s on (less than 0: there at once): w 1/s, z the share of critical (under 1)
 function livSpring(s, to, dt, w, z){
   if (!(dt >= 0)){ s.q = to; s.v = 0; return to; } if (dt === 0) return s.q;

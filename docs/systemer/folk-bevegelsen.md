@@ -13,17 +13,23 @@ FB8, første del (25.12.2026). Jonas: «Se på hvordan animasjonene til mannskap
 ## Overgangene (`livEase`)
 - **Metoden er «inertialization»** (David Bollo, GDC 2018): på en jevn vei legges det til ingenting, så hånda er nøyaktig der arbeidet har den, uten etterslep. Der veien brytes, fortsetter hånda som den gikk, og det som er igjen, dør ut på rundt et tredels sekund. Lukket løsning, så den er lik ved 30 og 120 bilder i sekundet.
 - **Et brudd** er når punktet er lenger fra «rett fram» enn `KNOCK`-tallene tillater på ett bilde.
-- **Det som glir over:** hendene, hvordan håndflaten er vendt (`livTurn`), hvor i hånda grepet sitter, fingrene (`figGripMix`), albuen (`livElbow`: rundt linja fra skulder til håndledd, aldri gjennom armen), ryggen, knærne, sitte og reise seg, retningen han står i, og plassen på dekket (`livPlace`).
+- **Det som glir over:** hendene, hvordan håndflaten er vendt (`livTurn`), hvor i hånda grepet sitter, fingrene (`figGripMix`), albuen (`livElbow`: rundt linja fra skulder til håndledd, aldri gjennom armen), knærne, sitte og reise seg, retningen han står i, og plassen på dekket (`livPlace`).
 - **Det han holder, går med hånda** (kleppen, kniven, fisken, bøtta).
-- **Starter på nytt** når han ikke er tegnet på 0,3 s eller er flyttet over en halv meter (inn og ut av huset).
+- **Starter på nytt** når det har gått over 0,08 s siden han ble tegnet (altså også under 12 bilder i sekundet: farten mellom to bilder sier ingenting da), eller når han er flyttet over en halv meter (inn og ut av huset).
+- **Kastes aldri forbi der han var** (`livTame`). Uten den grensa bar en treg enhet hånda 3 m av gårde og bøyde ryggen 94° (`tests/lemmer.py` fant det 25.12.2026; `folkliv` prøver 20 og 6 bilder i sekundet).
 
 ## Blikket, pusten og vekten
 - **Blikket:** har oppgaven øyne (`HOLDT.eyes`), vendes hodet mot det han arbeider med (kleppspissen, snøret, garnet, ellers mellom hendene), og han ser opp en gang iblant (`livGlance`). Hodet er en fjær, så det henger litt etter.
 - **Pusten** (`livBreath`) og **vekten** fra det ene beinet til det andre (`livWeight`, gjennom sjøbeina), hver i sin takt, og klokka hans går inntil 6 % fortere eller seinere enn de andres (`LIV.PACE`).
-- **Skuldrene og ryggen** følger hendene litt etter.
+- **Skuldrene** følger hendene litt etter.
+- **Ryggen er tung** (`livBack`, `LIV.BACK`): den går etter hendene i et menneskes fart, og så lenge arbeidet varer, blir han stående bøyd. Før dukket han ned i stampen og opp igjen for hvert grep, i over 500° i sekundet.
 
-## Juksa for hånd
+## Hendene og juksa
+**En flat hånd** på noe vannrett (rekka, bordet) peker framover og litt innover når underarmen ikke gjør det selv; før snudde hånda på rekka seg helt rundt når vekten skiftet. Rett framover gikk albuen 2 cm inn i siden (`lemmer`).
+
 Snøret hales hånd over hånd (`HOLDT.jigup`), og han snur seg mot karet når han bløgger. Før byttet hendene plass på ett bilde, og fisken gikk gjennom kroppen hans.
+
+**Fisken legges på sløyebordet** i en sving, med hodet i hånda og halen ut til siden (`st.gf.lay`). Før hang den på ett bilde og lå på det neste.
 
 ## Når det er av
 - **`#liv0`** i adressen slår alt av.
@@ -31,8 +37,24 @@ Snøret hales hånd over hånd (`HOLDT.jigup`), og han snur seg mot karet når h
 - **Når en test holder klokka** (`SJOBEIN.test.T` eller `.t`): stillingen som den er, bare med blikket på arbeidet. Derfor måler `folk2maal`, `lemmer` og `sjobein` det samme som før.
 
 ## Målt (sjark, stille sjø, 120 steg i sekundet, `tests/folkliv.py`)
-MAALTABELL
+| | Før | Nå |
+|---|---|---|
+| Største hopp på ett bilde, hånd | 57 cm | 5 cm |
+| Største hopp på ett bilde, hode | 49 cm | 5 cm |
+| Største hopp på ett bilde, albue | 51 cm | 8 cm (i gange) |
+| Antall hopp over 8 cm i de seks scenene (rundt 5 personminutter) | 477 | 0 |
+| Fra ansiktets retning til nærmeste hånd, i snitt over oppgavene | 68° | 34–38° |
+| Den som lener seg: halve sekunder der hodet er helt stille | 94 % | 6 % |
+| Ryggens største fart (egning) | 515–635° i sekundet | 85° |
+| Dukk ned og opp innen 0,6 s (egning, 45 s) | 19 | 0 |
+| To i pause, samvariasjon (1 er helt likt) | 1,00 | høyst 0,75 |
+| Regnetid per figur (`#liv0` mot på, samme side) | 0,12–0,17 ms | 0,14–0,19 ms |
 
-**Gangen er ikke rørt** (del 3): steglengden, og farten i rykk når to går fra hverandre, er som før.
+**Hånda bruker tid på veien:** i egning, bløgging og juksadrag er den over 3 cm fra stillingens punkt 30–40 % av tida, fordi stillingene der bytter plass flere ganger i sekundet. I haling og sløying er det 5 % eller mindre.
+
+## Når to møtes på dekket (`giveWay` i `src/js/deckcrew.js`)
+Den som går, ser den som står i veien, en drøy meter foran seg, går rundt ham med inntil en halv meter mellom dem, og tilbake på sin egen vei. Er det trangt, går han så langt til siden som det er plass til. Veien (rutene) og tida han bruker, er som før. Før dyttet spillet dem 3 cm fra hverandre **per bilde**: 4,8 m/s et øyeblikk på en rask skjerm, og tvers gjennom hverandre likevel (10 cm; nå 33 cm og høyst 1,4 m/s, `tests/crewwalk.py`).
+
+**Resten av gangen er ikke rørt** (del 3): steglengden og armene er som før.
 
 **Testene:** `tests/unit/folkliv.test.mjs` (regnestykkene) og `tests/folkliv.py` (leddene slik de tegnes; `KYST_LIV=0` er «før», og er rød).

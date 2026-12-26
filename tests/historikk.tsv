@@ -9368,3 +9368,14 @@
 2026-12-25 19:28	claude/focused-cori-wcbkgi	92b3e2861	handboknett	OK	40	lite	samtidig	
 2026-12-25 19:28	claude/focused-cori-wcbkgi	92b3e2861	spillnavn	OK	12	lite	samtidig	
 2026-12-25 19:28	claude/focused-cori-wcbkgi	92b3e2861	folk2shot	OK	41	lite	samtidig	
+2026-12-25 22:39	claude/mannskap-liv-179823594122916	5d1931796+	selfcrew	OK	16	lite	samtidig	
+2026-12-25 22:39	claude/mannskap-liv-179823594122916	5d1931796+	crewwalk	FEIL	19	lite	samtidig	FEIL twenty seconds later everyone has arrived at their place {"walked": {"me": 3.45929058242588, "ckr7kcbni": 0, "cktwdou5o": 0}, "off": [["me", "too fast", 3.
+2026-12-25 22:39	claude/mannskap-liv-179823594122916	5d1931796+	crewclip	FEIL	52	lite	samtidig	FEIL nor a body on the way between them (shoulders, chest and back, every tenth of a second; no break places on deck, so no walking: []) {}
+2026-12-25 22:46	claude/mannskap-liv-179823594122916	5d1931796+	lemmer	FEIL	145	3d	alene	FEIL hånda er innen 2 cm av det den holder når armen rekker (verst 73.2 mm)  {'bleed*': 7.3}
+2026-12-25 22:56	claude/mannskap-liv-179823594122916	8600f069d	lemmer	FEIL	132	3d	alene	FEIL ingen albue er inne i overkroppen  {'sweep': 3}
+2026-12-25 23:11	claude/mannskap-liv-179823594122916	8600f069d+	sjobein	FEIL	900	3d	alene	FEIL med sjøbeina av (som før) står føttene 0.0 mm feil ved 8° rulling
+2026-12-25 23:40	claude/mannskap-liv-179823594122916	8600f069d+	crewwalk	FEIL	10	lite	alene	FEIL twenty seconds later everyone has arrived at their place {"walked": {"me": 3.4593599241143167, "ckr7kcbni": 0, "cktwdou5o": 0.0015352514035388294}, "off": 
+2026-12-25 23:42	claude/mannskap-liv-179823594122916	8600f069d+	lemmer	FEIL	125	3d	alene	FEIL ingen albue er inne i overkroppen  {'ice': 9}
+2026-12-25 23:44	claude/mannskap-liv-179823594122916	8600f069d+	fotgli	FEIL	130	3d	alene	FEIL sjarkny, 1,2 m/s, plant dekk: foten som står, flytter seg under 1 cm mot dekket fra den settes ned til den løftes, slik den er tegnet (107 steg, verst 810.
+2026-12-26 00:08	claude/mannskap-liv-179823594122916	8600f069d+	folkliv	FEIL	74	3d	alene	FEIL arbeid: ingen hånd, hode eller kropp flytter seg over 8 cm på 1/120 s, og ingen albue over 10 (1.4 personminutter, 1 hopp)  hånd 6.9 cm (gaff*); albue 11.9
+2026-12-26 00:09	claude/mannskap-liv-179823594122916	8600f069d+	folk2deck	FEIL	104	3d	alene	FEIL haul, gutw, pick og pack er sett i spillet slik det går  ['bleed*', 'bleedst', 'cold', 'gaff*', 'gutw', 'haul', 'lean', 'look', 'pick', 'pick*']

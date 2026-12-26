@@ -461,7 +461,7 @@
       case 'gut': return [knife([F[0] * 0.7 - R[0] * 0.35, -0.55, F[1] * 0.7 - R[1] * 0.35]), rel('hook', dn)];
       case 'bleedst': return [knife([F[0] * 0.5 - R[0] * 0.2, -0.75, F[1] * 0.5 - R[1] * 0.2]), rel('relax', IN(-1))];
       case 'bleed': return [st.knife ? knife([F[0] * 0.7 - R[0] * 0.35, -0.55, F[1] * 0.7 - R[1] * 0.35]) : rel('hook', dn), rel('hook', D(0, -0.6, 1))];
-      case 'gutw': return [st.knife ? knife(st.kdir || [F[0] * 0.3 - R[0] * 0.6, -0.55, F[1] * 0.3 - R[1] * 0.6]) : rel('hold', dn), st.gf && st.gf.hang ? rel('hook', D(0, -0.6, 1)) : rel('flat', dn)];
+      case 'gutw': return [st.knife ? knife(st.kdir || [F[0] * 0.3 - R[0] * 0.6, -0.55, F[1] * 0.3 - R[1] * 0.6]) : rel('hold', dn), st.gf && (st.gf.hang || st.gf.lay < 0.7) ? rel('hook', D(0, -0.6, 1)) : rel('flat', dn)];
       case 'gaff': return st.gaff ? [{g:'grip', a:st.gaff.n, n:IN(1)}, {g:'grip', a:st.gaff.n, n:IN(-1)}] : both('relax');
       case 'pick': return [rel('pinch', IN(1)), rel('hook', D(0, -0.5, 1))];
       case 'jigup': return [rel('hook', dn), {g:'grip', a:up, n:IN(-1)}];
@@ -535,13 +535,16 @@
   // taken it stays his, and one that waited for him starts when he takes it)
   function dkFor(who, p, task){ const now = performance.now() / 1000, kinds = DKPLAY[task]; if (!kinds) return null;
     let best = null, bd = 3;
-    for (const e of DKEV){ if (!kinds.includes(e.kind)) continue; const age = now - e.t0; if (age < 0) continue; if (e.who === who){ if (age <= DKDUR[e.kind]) return e; continue; }
+    for (const e of DKEV){ if (!kinds.includes(e.kind)) continue; const age = now - e.t0; if (e.who === who){ if (age <= DKDUR[e.kind]) return e; continue; } if (age < 0) continue;
       if (e.who != null || (e.for != null && e.for !== who) || age > (e.wait || DKDUR[e.kind])) continue;
       const d = e.for === who ? -1 : Math.hypot(e.at[0] - p[0], e.at[2] - p[2]); if (d < bd){ bd = d; best = e; } }   // (his own first)
-    if (best && !DKEV.some(e => e.who === who && now >= e.t0 && now - e.t0 < DKDUR[e.kind])){ best.who = who; if (best.wait) best.t0 = now; DKN[best.kind]++; return best; } return null; }
+    if (best && !DKEV.some(e => e.who === who && now - e.t0 < DKDUR[e.kind])){ best.who = who; if (best.wait) best.t0 = now + (best.deckF ? DKDOWN : 0); DKN[best.kind]++; return best; } return null; }
   // an event as the hand sees it (eye-relative points): the rail where it came in (or the deck where it lies), the fish down by the hull
   // or in the water, and where it goes (the deck where the hauler shakes it off, else the bleeding tub)
-  function dkEv(e, BMrel, G){ const sg = e.at[0] >= 0 ? 1 : -1; return {k:performance.now() / 1000 - e.t0, sp:e.sp, kg:e.kg, deck:!!e.deckF, R:xf(BMrel, e.deckF ? [e.at[0], e.at[1] - 0.06, e.at[2]] : e.at), W:xf(BMrel, e.Wat || [e.at[0] + sg * 0.6, e.at[1] - 1.15, e.at[2]]), U:xf(BMrel, e.D || dkTub(G)), D:e.D ? xf(BMrel, e.D) : null}; }
+  // (DKDOWN, FB8: a fish on the deck takes a person longer: down for it and up again in 1.9 s and not in one, so his back is not bent 60
+  // degrees in a third of a second. He starts that much before the event's own second 0, and from second 1 all is as it was)
+  const DKDOWN = 0.9, dkK = e => { const k = performance.now() / 1000 - e.t0; return e.deckF && k < 1 ? Math.max(0, (k + DKDOWN) / (1 + DKDOWN)) : k; };
+  function dkEv(e, BMrel, G){ const sg = e.at[0] >= 0 ? 1 : -1; return {k:dkK(e), sp:e.sp, kg:e.kg, deck:!!e.deckF, R:xf(BMrel, e.deckF ? [e.at[0], e.at[1] - 0.06, e.at[2]] : e.at), W:xf(BMrel, e.Wat || [e.at[0] + sg * 0.6, e.at[1] - 1.15, e.at[2]]), U:xf(BMrel, e.D || dkTub(G)), D:e.D ? xf(BMrel, e.D) : null}; }
   // the real catch as it comes aboard (window.CATCHQ: the fishing step, the haul's slices, the rod), the stale left out
   function catchQ(){ const Q = window.CATCHQ || (window.CATCHQ = []), now = performance.now(); while (Q.length && (now - Q[0].t > 15000 || Q.length > 12)) Q.shift(); return Q; }
   // the fish across the deck (deckcrew.js places): when a gaff or a pick lets it fall at the drop, it lies there until the bleeder takes it
@@ -565,7 +568,7 @@
         const bl = (GEO(vtype()).work || {}).solo ? null : CREW3D.visible().find(a => a.st === 'blogg' && a.mode === 'at'), f = {at:e.D.slice(), sp:e.sp, kg:e.kg, t:now, yaw:hash(Math.floor(now * 7)) * 6.28};
         DKDECK.push(f); dkEvent('bleed', e.D, e.sp, e.kg, {for:bl ? bl.id : e.who, deckF:f, wait:20, t0:now + (bl ? 0.3 : 0.6)}); }
       else if (e.kind === 'jigup' && age >= DKDUR.jigup){ e.chained = true; dkEvent('bleed', e.at, e.sp, e.kg, {for:e.who, wait:12}); }
-      else if (e.kind === 'bleed' && e.deckF && age >= 0.3){ e.chained = true; const i = DKDECK.indexOf(e.deckF); if (i >= 0) DKDECK.splice(i, 1); } }
+      else if (e.kind === 'bleed' && e.deckF && dkK(e) >= 0.3){ e.chained = true; const i = DKDECK.indexOf(e.deckF); if (i >= 0) DKDECK.splice(i, 1); } }
     for (let i = DKDECK.length - 1; i >= 0; i--) if (now - DKDECK[i].t > 24) DKDECK.splice(i, 1);
   }
   // the deck wet where the hose's jet lands (OB14, F12: «vannet synes på dørken»): the spots of the last WET_S seconds in the boat's own
