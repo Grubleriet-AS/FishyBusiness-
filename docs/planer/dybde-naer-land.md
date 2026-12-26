@@ -161,6 +161,41 @@ Lista i `tools/autonav/strekninger.json`, med søket kortet ned likt i begge (h�
 - **Stikkprøvene:** Kamøyvær har vei for alle båtene, med samme lengde (sjarken fikk vei ut som den ikke hadde). Lindesnes har vei for skiffen og nå også for sjarken, ikke for de større, verken før eller nå. Træna har vei for skiffen, og sjarken mistet sin. Mausund har ingen vei for noen båt, verken før eller nå.
 - Dette er grunnen til at prøvevalget ikke kan slås på for spillerne før kaiene er flyttet (steg 289).
 
+## Resultatet av steg 289 (26.12.2026)
+
+**Kaiene er flyttet i dataene og gjelder for alle.** Grensene for båtene og bunnen uten graving gjelder bare med `#dybde2`.
+
+**Flyttingen** (`tools/steder/kaiflytt.py`, bakgrunnen og reglene i `docs/handelssteder.md`, «Kaier på for grunt vann»):
+
+| | Steder |
+|---|---|
+| Målt mot sjøkartet | 360 av 370 (de ti andre er Finnsnes, Vangshamn og åtte bare for havfiske) |
+| Flyttet til en ekte kai fra sjøkartet | 156 |
+| Flyttet til en ekte kai fra OpenStreetMap | 43 |
+| Stedets egen front satt 4–30 m lenger ut, fordi ingen ledig, ekte kai er dyp nok | 54 |
+| Står der de sto | 107, av dem 31 fordi kartet er for usikkert til å si at det er grunt |
+
+Halvparten er flyttet under 75 m, 108 mer enn 100 m og 24 mer enn 500 m. Lengst er Indre Billefjord (897 m). Av de 253 tar 198 alle kystbåtene sine etterpå.
+
+**Ferjer og sjømerker.** Den første flyttingen satte fire steder på en ekte ferjekai (Vega, Kvitsøy, Stuvland og Strønstad) og to med et sjømerke i båtplassen (Lierstranda og Trondheim verft); Nordnesøya og Namsos verft sto på en ferjekai fra før. Benken fant det: «for trangt» der ferja lå. Skriptet leser nå ferjenes plasser (`src/data/ferje.json`) og sjømerkene i kartpakkene, og ingen båt på 15 m ligger nærmere enn 4 m fra en ferje ved kaia (`tests/unit/kaiflytt.test.mjs`).
+
+**Vangshamn** kunne ikke bli der den sto: bukta tørker 300 m ut. Havna og fars naust er flyttet 1,8 km langs bygdeveien, til Vangsstranda, der alle båtene opp til 15 m flyter. Alternativene var Skarsvågklubben, 1,1 km sør (mer i ly, men det er Skarsvåg), og å la den stå uten at noen båt flyter der.
+
+**Grensene** (`dybde` i `src/data/innseiling.json`), målt i spillet med hver båttype på alle 370 stedene: 251 steder er åpne for alle kystbåtene, 73 for noen og 33 for ingen (13 tar bare havfiske). Grunnen er nesten alltid kaia (1 048 av 1 118 stengte par av sted og båt), ellers grunt (39) eller trangt (25) på veien inn, eller en bru (6).
+
+- **Stengt for alle kystbåtene:** utstyrsbutikkene på Ingøy, Kongsfjord, Tunstad, Stamsund, Engavågen, Dyrvik, Averøy, Tussøy og Stuvland (ved Stuvland er den eneste dype kaia ferjas); verftene på Tufjord, Børselv, Børselv nord, Sørvær, Vadsø, Risøyhamn, Værøy, Røsvik, Steinsdalen, Titran, Ålesund øst, Sandshamn, Vesterøy og Nevlunghavn; mottakene på Veidnes, Krokelvdalen, Engenes, Nordfold, Brandsfjord, Sørburøy, Mausund, Vallersund, Smøla sør og Tustna.
+- **Ingen skiff eller sjark mister det siste mottaket, verftet eller den siste butikken innen rekkevidde.** Bare kystbåten på 21 m får langt til neste: mottaket for Hidrasund (40 km, Egersund) og butikken for Bud (62 km), Givær (77), Reine (92), Tana (79), Lebesby (117), Kongsfjord (74), Skjånes (107) og Kjøllefjord (132).
+
+**Uten graving:** der sjøkartets dybder er med, er bassenget foran kaia, lomma ved nausta og havnevannet på 4,35 m borte, i navigasjonen og i 3D. Alle 174 mottakene som kan være hjemsted, har et naust med vei ut. 509 av 517 rorbuer ligger utenfor vinduene og er som før.
+
+**Steder som fortsatt trenger bassenget: 2**, utstyrsbutikken og verftet i Longyearbyen. Sjøkartet er blankt der, så spillet bruker sine egne dybder og bassenget som før. Ved de andre 368 er bunnen sjøkartets. Utenfor vinduene er alt som før, også lomma ved 9 naust og 509 rorbuer.
+
+@@AUTONAV@@
+
+**Funnet underveis:** foran en kai som sto rett på kanten av en 23 m-rute, tegnet 3D-sjøen hvitt skum i stille vær, for ruta under kaiveggen ble lest som en grunne (Træna; det samme ble rettet ved Ålesund verft i steg 142). Ruta har nå dybden like utenfor veggen. Det gjelder alle spillere.
+
+**Vinduene** er hentet på nytt rundt de nye plassene (`@@RELEASE@@`). `dybde-naer-land-havner.md` er skrevet på nytt fra dem: 0 steder er for grunne uten en grense.
+
 ## Forslaget
 
 **Et fint dybdelag nær land, laget av sjøkartets egne tall, som 3D, ekkoloddet og Autonav leser likt.**

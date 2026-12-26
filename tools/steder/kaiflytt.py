@@ -16,6 +16,8 @@ A place that is too shallow for one of its boats goes to the real quay within RE
 coast's boats before the ocean fleet's, and the nearest of those. The rules of docs/handelssteder.md hold for the new face: SPACE km to
 every other place and YARDS km to the other yards (or no nearer than before where it was less), land behind it and a way to the sea by the
 game's own coast (landflytt.py), no bridge and nothing fixed in the berth (fotavtrykk.measure), no more open to the ocean than before.
+A quay where a ferry or the coastal route's ship lies (src/data/ferje.json) is hers: a boat within FERRY m of her side does not lie there, and
+no unit is set down where she comes in, nor where a sea mark stands in the berth.
 Only the face changes: q of the plants in src/data/mottak.json, the entry in src/data/steder.json (with «was», so an old save finds its
 quay: steder.py move_sted). The register's place, the postal town and the name stay. Nothing sets a depth by hand.
 
@@ -50,9 +52,13 @@ FUEL = {False: 16.5, True: 30.0}       # and the bunker berth's (the plants and 
 OWN = os.environ.get('KAI_EGEN') != '0'   # the place's own quay set out to the water where no real quay does (KAI_EGEN=0: never, such a place gets a limit)
 STEP = 8.0                             # m between the tries along a quay
 FUELM = 100.0
+FERRY = 5.0                            # m between a boat at her berth and a ferry at hers, at least
 OPEN = 5.0                             # m: what an unsure cell may be at most here (its interval always reaches 5 m, sjokart.py sure)
 LEVELS = np.round(np.arange(0, 8.61, 0.1), 1)
 INN = ROOT / 'src' / 'data' / 'innseiling.json'
+# faces the planner has no way to (grenser.py --dybde), as x, z and how far round it: Vannvåg yard's nearest free quay is inside a mole
+# with no opening in the coast line, Florø yard's in a small basin with a boat moored in its mouth
+NOWAY = {'sv939598_268150': (939548.7, 268257.5, 120), 'sv222369_1179688': (222358.4, 1179689.8, 45)}
 HAV = ('ringnot38', 'autoliner', 'snokrabbe', 'bunntral', 'pelagisk')
 
 
@@ -120,7 +126,49 @@ def fits(w, u, B, kind='sea', c=None):
 
 def good_for(w, u, B, L=1e9, kind='sea', c=None):
     """The boats of B that lie and get in at the unit's face, on a quay L m long."""
-    return [t for t, v in fits(w, u, B, kind, c).items() if (B[t]['L'] + 2 <= .9 * L if t in HAV and not u.y else B[t]['L'] <= L) and min(v) >= B[t]['T'] + KEEL - 1e-6]   # (an ocean vessel at a plant: the game's quay rule, portWhy)
+    fe = ferries(*u.w(ALONG[u.y] if c is None else c, 5.))
+    return [t for t, v in fits(w, u, B, kind, c).items() if free(u, B[t], ALONG[u.y] if c is None else c, fe) and (B[t]['L'] + 2 <= .9 * L if t in HAV and not u.y else B[t]['L'] <= L) and min(v) >= B[t]['T'] + KEEL - 1e-6]   # (an ocean vessel at a plant: the game's quay rule, portWhy)
+
+
+_ferry = None
+def ferries(x, z, r=160.):
+    """The ferries' and the coastal route's places at their quays near x, z (m), as boxes [corner, …] (05b-ferje.js ferjeAt: half her length off the end of her leg, bow in)."""
+    global _ferry
+    if _ferry is None:
+        D = read(ROOT / 'src' / 'data' / 'ferje.json'); legs = {}; C = {}
+        SIZE = [[(34., 9.6), (64., 13.4), (112., 17.5)], [(27., 8.6), (35., 10.5)], [(19.9, 6.5), (28., 8.)]]   # (05b-ferje.js FERJE_SIZE and KYST_SIZE)
+        for a, b, f in D['l']: v = np.cumsum(np.array(f, float).reshape(-1, 2), 0); legs[a, b] = v; legs[b, a] = v[::-1]
+        for q, (L, B) in [(p[0], SIZE[s.get('y') or 0][s['k']]) for s in D['s'] for p in s['p']] + [(D['k']['p'], (136., 21.5))]:
+            for a, b in zip(q, q[1:]):
+                for v in (legs[a, b], legs[a, b][::-1]):
+                    d = np.hypot(*np.diff(v, axis=0).T); c = np.r_[0, np.cumsum(d)]; o = min(L / 2 + 8, c[-1] / 4); k = min(int(np.searchsorted(c, o, 'right')) - 1, len(d) - 1); e = (v[k + 1] - v[k]) / d[k]; m = v[k] + e * (o - c[k])
+                    C[tuple(np.round(m)), L] = (m, box(m, e, L, B))
+        _ferry = np.array([m for m, _ in C.values()]), [b for _, b in C.values()]
+    return [_ferry[1][i] for i in np.flatnonzero(np.hypot(_ferry[0][:, 0] - x, _ferry[0][:, 1] - z) < r)]
+
+
+@functools.lru_cache(64)
+def marks(tx, tz):
+    """The sea marks and the lights of one tile of the game's packs (01e-marks.js), as points (m)."""
+    p = F.PK.get(('chart', tx, tz)); out = []
+    if p:
+        b, idx = F.pack(p)
+        for k, e in idx.items():
+            if k.startswith('marks:') and tuple(int(v) // F.B for v in k.split(':')[1:]) == (tx, tz): j = json.loads(F.inflate(b[e[0]:e[0] + e[1]])); out += [(q[0] * 1000, q[1] * 1000) for q in j['marks'] + j['lights']]
+    return out
+
+
+def mark_in(u):
+    """Whether a sea mark stands where the boats lie along the unit's face or go straight off it."""
+    x, z = u.w(0, 10); T = F.TILE * 1000; e = u.g['E']
+    return any(abs(a) < e + 2 and -2 < b < (24 if u.y else 14) for i in (-1, 0, 1) for j in (-1, 0, 1) for m in marks(int(x // T) + i, int(z // T) + j) if abs(m[0] - x) < 200 and abs(m[1] - z) < 200 for a, b in (u.L(*m),))
+
+
+def box(m, e, L, B): e = np.asarray(e); s = np.array([-e[1], e[0]]); return np.array([m + e * L / 2 * i + s * B / 2 * j for i, j in ((1, 1), (1, -1), (-1, -1), (-1, 1))])
+def gap(P, Q):
+    """m between two boxes over the best axis (under 0 where they overlap)."""
+    return max(max((P @ n).min() - (Q @ n).max(), (Q @ n).min() - (P @ n).max()) for e in (P[1] - P[0], P[2] - P[1], Q[1] - Q[0], Q[2] - Q[1]) for n in (e / np.hypot(*e),))
+def free(u, b, c, near): m = np.array(u.w(c, .4 + b['B'] / 2)); return all(gap(box(m, u.u, b['L'], b['B']), f) >= FERRY for f in near)
 
 
 def rank(ts): h = sum(t in HAV for t in ts); return (len(ts) - h, h)
@@ -150,6 +198,9 @@ def allowed(k, kind, old, new, at):
 def ground(a):
     """What the game's own land, bridges, piers and houses say of a unit at a face: (why not or None, how much stands in its way)."""
     kind, x, z, an = a; u = F.make_unit('x', kind, x / 1000, z / 1000, an)
+    e, b = u.g['E'], u.g['B']; rect = lambda a0, a1, b0, b1: np.array([u.w(*c) for c in ((a1, b0), (a1, b1), (a0, b1), (a0, b0))])   # (its deck and buildings, and the bunker berth)
+    if any(gap(P, f) < g for f in ferries(x, z) for P, g in ((rect(-e, e, -b, 0), 0), (rect(FUEL[u.y] - 8, FUEL[u.y] + 8, .4, 5), 2))): return 'a ferry lies there', 0
+    if mark_in(u): return 'a sea mark', 0
     try:
         if land_gap(u) > GAPOK: return 'off the land', 0
         if sea_way(u) < WAYR: return 'no way to the sea by the coast', 0
@@ -197,7 +248,7 @@ def look(a):
             for o in (0., 2., 4.) if src != 'egen' else (0.,):
                 # (the berth's middle s m along the quay; the unit's u is [nz, -nx], its middle ALONG m from the berth's)
                 bx, bz = x + nz * s + nx * o, z - nx * s + nz * o; dist = math.hypot(bx - c0[0], bz - c0[1])
-                if dist > REACH: continue
+                if dist > REACH or k in NOWAY and math.hypot(bx - NOWAY[k][0], bz - NOWAY[k][1]) < NOWAY[k][2]: continue
                 v = F.make_unit(k, kind, (bx - nz * ALONG[u.y]) / 1000, (bz + nx * ALONG[u.y]) / 1000, an); g = good_for(w, v, B, l)
                 if rank(g) > have and (src != 'egen' or rank(g)[0] > have[0]):   # (its own quay is not set out for the ocean fleet's sake)
                     # (of two as good for the boats: the nearer, a quay whose bunker berth she cannot lie at counted as FUELM m farther off, one 2 m out in front of the line as 10)

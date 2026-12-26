@@ -331,10 +331,20 @@
    "kyst21": "kai"
   },
   "mN1003": {
-   "kyst21": "kai"
+   "kyst21": "kai",
+   "kyst15": "kai",
+   "snurrevad15": "kai"
   },
   "mN1098": {
    "kyst21": "kai"
+  },
+  "mN1113": {
+   "kyst21": "kai",
+   "kyst15": "kai",
+   "snurrevad15": "kai"
+  },
+  "mN141": {
+   "autoliner": "kai"
   },
   "mN161": {
    "bunntral": "kai"
@@ -425,8 +435,7 @@
    "ringnot38": "kai"
   },
   "mR960": {
-   "ringnot38": "kai",
-   "autoliner": "kai"
+   "ringnot38": "kai"
   },
   "mR962": {
    "kyst21": "kai",
@@ -769,7 +778,19 @@
   "sb663111_680146": {
    "kyst21": "kai",
    "kyst15": "kai",
-   "snurrevad15": "kai"
+   "snurrevad15": "kai",
+   "sjarkny": "kai",
+   "breisjark": "kai",
+   "snurrevad11": "kai",
+   "garnsjark": "kai",
+   "hurtigsjark": "kai",
+   "sjark": "kai",
+   "plastsjark": "kai",
+   "snekke": "kai",
+   "juksebat": "kai",
+   "trebat": "kai",
+   "skiff": "kai",
+   "teinekat": "kai"
   },
   "sb666383_510661": {
    "kyst21": "kai",
@@ -861,7 +882,10 @@
    "sjark": "kai",
    "plastsjark": "kai",
    "snekke": "kai",
-   "juksebat": "kai"
+   "juksebat": "kai",
+   "trebat": "kai",
+   "skiff": "kai",
+   "teinekat": "kai"
   },
   "sb934635_270801": {
    "kyst21": "kai",
@@ -1121,9 +1145,8 @@
    "snurrevad15": "kai"
   },
   "sv222369_1179688": {
-   "kyst21": "trangt",
-   "kyst15": "trangt",
-   "snurrevad15": "trangt"
+   "pelagisk": "kai",
+   "snokrabbe": "kai"
   },
   "sv222736_1463203": {
    "pelagisk": "kai",
@@ -1134,6 +1157,11 @@
    "kyst21": "kai",
    "kyst15": "kai",
    "snurrevad15": "kai"
+  },
+  "sv229576_1455294": {
+   "snokrabbe": "kai",
+   "bunntral": "kai",
+   "autoliner": "kai"
   },
   "sv232105_1406520": {
    "snokrabbe": "kai",
@@ -1263,7 +1291,9 @@
   },
   "sv422503_1010231": {
    "pelagisk": "kai",
-   "snokrabbe": "kai"
+   "snokrabbe": "kai",
+   "ringnot38": "kai",
+   "autoliner": "kai"
   },
   "sv443667_978429": {
    "pelagisk": "trangt",
@@ -1324,8 +1354,7 @@
   "sv483542_1417431": {
    "pelagisk": "kai",
    "snokrabbe": "kai",
-   "bunntral": "kai",
-   "autoliner": "kai"
+   "bunntral": "kai"
   },
   "sv485695_1447372": {
    "snokrabbe": "kai",
@@ -1477,6 +1506,9 @@
    "bunntral": "kai"
   },
   "sv538400_1491817": {
+   "pelagisk": "kai"
+  },
+  "sv581274_896576": {
    "pelagisk": "kai"
   },
   "sv623225_669159": {
@@ -1633,6 +1665,7 @@
   },
   "sv891000_297728": {
    "snokrabbe": "kai",
+   "ringnot38": "kai",
    "autoliner": "kai"
   },
   "sv964928_318793": {
