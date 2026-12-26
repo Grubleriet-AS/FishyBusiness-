@@ -152,8 +152,8 @@ Lagt til 15.12.2026 etter Jonas' spørsmål «Må jeg vente på driften? har ikk
   - *Uavklart:*
     - **Codex retter selv etter et nei.** Prøven 16.12.2026: en kommentar med en konkret oppgave fra Jonas' konto ga ingenting på 21 minutter, og det finnes ingen synlig innstilling for det. Et nei til en Codex-PR går derfor fortsatt via Jonas til Codex-økta.
     - **Abonnementsnøkkelen i en workflow** (spørsmål 2): dokumentert for CI, men vilkårene for privatpersoner forbyr bruk gjennom bot eller skript utenom API-nøkkel eller uttrykkelig tillatelse; om det gjelder her, sier ingen kilde, og hvilket abonnement Grubleriet har (privat eller Team/Enterprise), vet ikke planen.
-  - *Mulig uten nye kostnader, ikke bygd:*
-    - **Claude retter selv etter et nei fra Codex.** `kontroll-codex.yml` setter `codex-nei` **bare** på PR-er med merkelappen `autofix` og bare med `CODEX_KONTROLL` på (linje 40; Codex 16.12.2026), så vanlige Claude-PR-er får den aldri, og de skal ikke få `autofix`. Driften leser derfor Codex' dom direkte med `codexdom.py` for siste commit. Driften kan få et punkt som tar en åpen Claude-PR mot arbeidsgrenen der `codexdom.py` gir funn for siste commit, starter én kodeagent på PR-ens gren med Codex' innvendinger (under låsen og Opus-taket, som 6b), pusher, og skriver `@codex review`. Andre nei gir `venter-pa-jonas`. Samme regler som `kryss.py`: bare PR-er som er merket som Claude-bygd (for eksempel `bygget-av: claude`), aldri utkast.
+  - *Mulig uten nye kostnader:*
+    - **Claude retter selv etter et nei fra Codex (utkast #776).** `kontroll-codex.yml` setter `codex-nei` **bare** på PR-er med merkelappen `autofix` og bare med `CODEX_KONTROLL` på (linje 40; Codex 16.12.2026), så vanlige Claude-PR-er får den aldri, og de skal ikke få `autofix`. Driften leser derfor Codex' dom direkte med `codexdom.py` for siste commit. Utkastet til punkt 6c tar en åpen, overlevert Claude-PR mot arbeidsgrenen der `codexdom.py` gir funn for siste commit, starter én kodeagent på PR-ens gren med Codex' innvendinger (under låsen og Opus-taket, som 6b), pusher, og skriver `@codex review`. Andre nei gir `venter-pa-jonas`. Samme regler som `kryss.py`: bare PR-er som er merket som Claude-bygd (for eksempel `bygget-av: claude`), aldri utkast.
     - **Raskere Claude-kontroll av Codex-PR-er:** Driften går hver time; tettere går ikke uten flere kjøringer av samme abonnement. Alternativet er at Codex-økta, når den åpner PR-en, ber Jonas trykke «Kjør nå» på Driften, eller at en Claude-økt han har åpen gjør det.
   - *Krever betalt API-tilgang:*
     - **En workflow i GitHub som starter Claudes kontroll med en gang** (`ready_for_review`, `synchronize`, `@claude`): den dokumenterte veien er en API-nøkkel fra Claude Console, betalt per bruk.
@@ -161,7 +161,7 @@ Lagt til 15.12.2026 etter Jonas' spørsmål «Må jeg vente på driften? har ikk
 - **Valg V4: A** (Jonas 16.12.2026, med Codex' ord som han sendte videre: «Jeg velger V4 A. Ingen nye API-kostnader eller tilganger.» Og: «Behold én automatisk rettingsrunde, ny uavhengig kontroll av siste commit, eksisterende lås og kvotetak. Andre nei stopper hos meg. Alle gjeldende godkjenningskrav beholdes.») **A:** uten nye kostnader. Driften som i dag for kontrollen av Codex, pluss et nytt punkt i Driften der Claude retter etter et nei fra Codex på egne PR-er; et nei på en Codex-PR går som i dag via Jonas. *Fordi det fjerner halvparten av budtjenesten uten nøkler, workflows eller usikre vilkår.* B: A, pluss en workflow i GitHub med API-nøkkel, så kontrollen av Codex-PR-er starter med en gang (betalt per bruk). C: A, pluss abonnementsnøkkelen i en workflow etter at vilkårene er avklart med Anthropic.
 - **Ekstra gjennomganger samordnes av modellene, ikke av Jonas** (Codex 16.12.2026, etter at PR #763 ble flettet mens en annen Codex-økt fortsatt gikk gjennom den): en PR har én økt som bygger og én offisiell kontrollør; en ekstra gjennomgang som er bestilt, står på PR-en (en kommentar eller en merkelapp); og den som fletter, sjekker siste commit, dommene og om en gjennomgang pågår, rett før flettingen. Hvordan det merkes, avgjøres her.
 - **Det Jonas må gjøre:** med V4 A ingenting i GitHub eller hos Anthropic. Med B: legge en API-nøkkel fra Claude Console inn som hemmelighet i repoet. Med C: avklare vilkårene med Anthropic først, og så installere Claude-appen og abonnementsnøkkelen. Ingenting av dette gjøres før han har valgt.
-- **Filer (V4 A):** `tools/drift/RUTINE.md` (nytt punkt etter 6b), `tools/triage/kryss.py` eller en ny `tools/triage/kryss_claude.py` (lister Claude-PR-er med funn fra Codex for siste commit, lest med `codexdom.py`; aldri merkelappen `autofix` på dem), `tools/autofix/kontroll-codex.md`, `.claude/skills/kontroll/SKILL.md`. Alle er `hoy`: PR til Jonas, kontrollert av Codex. Med B eller C i tillegg en ny `.github/workflows/kryss-claude.yml`.
+- **Filer (V4 A):** `tools/drift/RUTINE.md` (nytt punkt etter 6b), `tools/triage/laas.py`, `tools/triage/test_kryss_claude.py` og `tools/triage/kryss_claude.py` (lister Claude-PR-er med funn fra Codex for siste commit, lest med `codexdom.py`; aldri merkelappen `autofix` på dem), `tools/autofix/kontroll-codex.md`, `.claude/skills/kontroll/SKILL.md`. Alle er `hoy`. I #776 bygger Codex og Claude Code kontrollerer før Jonas avgjør. Med B eller C i tillegg en ny `.github/workflows/kryss-claude.yml`.
 - **Ferdig når (V4 A):**
   1. En åpen Claude-PR der `codexdom.py` gir funn for siste commit, blir rettet av Driften innen neste kjøring: én ny commit på PR-ens gren og en ny `@codex review`, uten at noen skriver noe.
   2. Andre nei på samme PR gir `venter-pa-jonas` og ingen ny retting.
@@ -181,6 +181,7 @@ Lagt til 15.12.2026 etter Jonas' spørsmål «Må jeg vente på driften? har ikk
 | FS6 | Claude Code | Codex |
 | FS5 | Codex | Claude Code |
 | FS7 | Claude Code | Codex |
+| FS8 | Codex | Claude Code |
 
 FS2 og FS3 rører de samme filene og går etter hverandre. FS2, FS4 og FS5 rører alle `klynge.py` og ligger hos Codex, så de går heller ikke samtidig. FS4 (Codex) og FS6 (Claude Code) kan gå samtidig: de rører ulike filer.
 
@@ -229,7 +230,7 @@ FS1 først: det tar timer, og det lukker den største faren (en push til `main` 
 | FS5 | 262 | venter på 263 |
 | FS6 | 263 | startmelding i `docs/planer/start/263.md`, bygging avventer at 261 frigir `dagsmelding.py` |
 | FS7 | 264 | venter på 258 |
-| FS8 | 265 | klar: V4 A valgt 16.12.2026 (uten nye kostnader); startmelding `docs/planer/start/265.md`; ingenting bygd |
+| FS8 | 265 | Pågår i utkast #776. V4 A. Driften 6c retter én gang etter uttrykkelig overlevering, se `tools/autofix/kontroll-codex.md`. Kontrollert av Claude Code 25.12.2026: nei (Driften kunne aldri ta låsen i en grunn klone, og PR-er stanset uten et ord). Begge er rettet samme dag. Venter på ny kontroll, Jonas og første reelle kjøring. |
 
 **Funnet i FS1 (15.12.2026):** GitHub åpner ingen PR uten en commit («No commits between»), så registreringen er en utkast-PR der første commit er linja under «Øktene som kjører»; og unntaket i en regel kan ikke gis til én bestemt deploy-nøkkel (`DeployKey` uten id i GitHubs API), så det er smalt bare fordi `SLIPP_KEY` er den eneste med skrivetilgang.
 

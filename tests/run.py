@@ -502,6 +502,11 @@ COVER['src/js/view3d/13-instruments.js'] = COVER.get('src/js/view3d/13-instrumen
 for _f in ('src/js/deckcrew.js', 'src/js/view3d/08-plants.js', 'src/js/view3d/20-trawl-seine.js'):
     COVER[_f] = COVER.get(_f, []) + ['fotgli']
 
+# FB8, first part (25.12.2026): from pose to pose without a jump, the eyes on the work, the breath and the weight (deckcrew.js LIV)
+D3 += ['folkliv']; COVER['tests/folkliv.py'] = ['folkliv']; COVER['tests/unit/folkliv.test.mjs'] = []
+for _f in ('src/js/deckcrew.js', 'src/js/figpose.js', 'src/js/view3d/08-plants.js', 'src/js/view3d/20-trawl-seine.js'):
+    COVER[_f] = COVER.get(_f, []) + ['folkliv']
+
 
 # The same key twice in the COVER literal: Python keeps the last one, so the tests of the first were silently lost (15.11.2026:
 # 25-controls.js lost helmjit, teleport3d, benchshot, profshot and f1test; 05-rigg-innst-admin.js lost admintest). run.py stops on it.

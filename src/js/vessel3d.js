@@ -1831,7 +1831,8 @@ function deckComp(M){
       for (const q of M.LINK[k] || []) if (C[q] < 0 && linkPass(M, k, q)){ C[q] = n; st.push(q); } }
     n++; }
   return (M.comp = C); }
-function deckPath(M, a, b){
+// (busy: cells where somebody stands, a cost each on top, so the way goes round them where there is another way; deckcrew.js crowd)
+function deckPath(M, a, b, busy){
   if (!M || !M.ok(a) || !M.ok(b)) return null; if (a === b) return [a];
   const {nx, nz, h:H} = M, N = nx * nz, g = new Float32Array(N).fill(Infinity), came = new Int32Array(N).fill(-1), open = [a]; g[a] = 0;
   const edge = k => { const i = k % nx, j = (k - i) / nx; for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){ const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= nx || jj >= nz || !M.ok(jj * nx + ii)) return true; } return false; };
@@ -1840,7 +1841,7 @@ function deckPath(M, a, b){
   if (!M.tight){ const TT = new Uint8Array(N); for (let k = 0; k < N; k++){ if (!M.ok(k)) continue; const p = M.at(k);
       for (const [dx, dz] of [[0.2, 0], [-0.2, 0], [0, 0.2], [0, -0.2]]) if (M.hit([p[0] + dx, p[1] + 0.35, p[2] + dz], [p[0] + dx, p[1] + 1.55, p[2] + dz]) >= 0){ TT[k] = 1; break; } } M.tight = TT; }
   // (M.avoid: cells the crew keep off where they can, the stools that stand on deck, deckcrew.js stools; costed as a tight cell)
-  const EC = new Float32Array(N); for (let k = 0; k < N; k++) if (M.ok(k)) EC[k] = (edge(k) ? 0.6 : 0) + (M.tight[k] || (M.avoid && M.avoid[k]) ? 2.5 : 0);
+  const EC = new Float32Array(N); for (let k = 0; k < N; k++) if (M.ok(k)) EC[k] = (edge(k) ? 0.6 : 0) + (M.tight[k] || (M.avoid && M.avoid[k]) ? 2.5 : 0) + (busy && busy[k] || 0);
   const hx = b % nx, hz = (b - hx) / nx, heur = k => { const i = k % nx, j = (k - i) / nx; return Math.hypot(i - hx, j - hz); };
   const closed = new Uint8Array(N);
   while (open.length){

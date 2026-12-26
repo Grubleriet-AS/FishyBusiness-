@@ -787,6 +787,7 @@ function vesselStep(H){
   // a trim that has run its time (core BOOSTS): the speed goes back
   if (trimRec(b) && !trimOn(b)){ const T = BOOSTS[trimRec(b).k]; trimEnd(); if (T) log(T.no + ' er gått ut. Toppfarten er tilbake på ' + fmt(BOAT.vmax, 1) + ' knop.', 'The ' + T.en.toLowerCase() + ' has run out. Top speed is back at ' + fmt(BOAT.vmax, 1) + ' knots.'); }
   if (b.kast && !snvStill(b)) snvAbort('gone');   // a cast of the Danish seine she is no longer at: sailed off, towed, anchored (10g-snurrevad.js)
+  if (b.gop && (b.status === 'idle' || b.status === 'sailing')) gopAbort('gone');   // a set or a haul she has left: the rest stands in the sea and can be hauled (tilbakemelding #1707; an engine stop only holds it)
   if (b.slep) trwWatch(b);   // a tow of the trawl: hauled before she goes anywhere (10f-trawl.js)
   const WA = workMinute();
   holdMinute(H, b.pos);
@@ -1641,7 +1642,10 @@ function svcOverdue(){ const b = S.boat; return Math.max(0, ((b.engH || 0) - (b.
 // knots by the fairway, makes fast and tows you at 6 knots to the nearest harbour. The catch is kept with a tow and lost in a distress
 // call; the cost is paid at the call. The ways are found by leiaRoute while the crew musters (TOWBUSY); a straight line when none is
 // found. towPose gives where the rescue boat and your boat are between the minutes for the 3D (tools/boats/redning.py) and livePose.
-const TOW = {come:25, tow:6, muster:10, hook:5, line:0.06};
+// left(t): how far and how long the tow has left by its way, for the cards ('' till the way is found).
+const TOW = {come:25, tow:6, muster:10, hook:5, line:0.06, left:t => { if (!t.P2) return ['', ''];
+  const n = Math.max(0, towR(t, 'P2').len - (t.s || 0)) / NM, q = Math.round(n / TOW.tow * 60), w = (q >= 60 ? Math.floor(q / 60) + ' t ' : '') + q % 60 + ' min', nm = fmtC(n, n < 10 ? 1 : 0);
+  return [(t.s ? ' Igjen: ' : ' Slepet er ') + nm + ' nautiske mil langs sjøveien, rundt ' + w + ' i ' + TOW.tow + ' knop.', (t.s ? ' Still to go: ' : ' The tow is ') + nm + ' nautical miles by sea, about ' + w.replace(' t ', ' h ') + ' at ' + TOW.tow + ' knots.']; }};
 // The rescue stations along the whole coast (Jonas 07.10.2026: «stasjonert på strategiske plasser langs hele kysten slik at redningen
 // alltid er relativt nær»): the towns of Redningsselskapet's stations from Hvaler to Kirkenes, about 50–100 km apart along the coast
 // (redningsselskapet.no, Stasjoner; the list is the towns, not each station's boats, and to be checked against it). A station sails
@@ -1688,7 +1692,7 @@ function rescue(keepCatch){
   // the first is free, with the catch kept (core/09f-merker.js freeFirst; Jonas 07.10.2026: learn without the consequences)
   const first = !S.member && freeFirst('tow'); if (first) keepCatch = true;
   // the tow goes to the nearest yard, where the hull is mended (Jonas 08.10.2026: a tow to a plant left a player stuck there, #48);
-  // the nearest harbour of any kind only where there is no yard
+  // the nearest harbour of any kind only where there is no yard. Which yard is nearest by sea, towRoutes finds while the crew musters
   let b = S.boat, port = nearestYard(b.pos) || nearestPort(b.pos), base = rescueBase(b.pos), fee = S.member || first ? 0 : keepCatch ? PRICE.tow : PRICE.rescue;
   // (no overdraft yet, 03-simulation.js kkOpen: the tow takes what is on the account and no more, so a new player is never left in the
   // minus with nothing to buy diesel for; the economy check before the launch, 16.11.2026)
@@ -1702,10 +1706,9 @@ function rescue(keepCatch){
   if (b.status === 'port' || b.status === 'unmooring'){ t.port = b.port || port.id; towDone(t); return; }
   if (helmOn()) helmOff();
   S.plan = null; b.v = 0; b.status = 'tow'; b.tow = t;
-  pressPut('rescue', {base:base.id, port:port.id, type:b.type});   // Kystposten (09h-press.js)
   towRoutes(b);
   const eta = Math.round(base.d / (TOW.come * NM) * 60) + TOW.muster;
-  log('Redningsskøyta går fra ' + base.n + ' og er hos deg om rundt ' + eta + ' min. Den sleper deg til ' + port.name + '.', 'The rescue boat leaves ' + base.n + ' and will be with you in about ' + eta + ' min. It tows you to ' + port.name + '.');
+  log('Redningsskøyta går fra ' + base.n + ' og er hos deg om rundt ' + eta + ' min.', 'The rescue boat leaves ' + base.n + ' and will be with you in about ' + eta + ' min.');
 }
 const TOWBUSY = new Set(), TOWR = new WeakMap();
 const towR = (t, k) => { let r = TOWR.get(t[k]); if (!r){ r = prepRoute(t[k]); TOWR.set(t[k], r); } return r; };
@@ -1717,11 +1720,18 @@ function towSea(p){
 }
 function towRoutes(b){
   const t = b.tow; if (!t || TOWBUSY.has(t)) return; TOWBUSY.add(t);
-  const port = portById(t.port), sea = towSea(t.at), arr = w => w.map(q => [Math.round(q.x * 1e5) / 1e5, Math.round(q.y * 1e5) / 1e5]);
+  const sea = towSea(t.at), arr = w => w.map(q => [Math.round(q.x * 1e5) / 1e5, Math.round(q.y * 1e5) / 1e5]);
   const way = (a, c, aP, cP) => { let pr; try { pr = leiaRoute(a, c, aP, cP); } catch (e){ pr = Promise.resolve(null); }
-    return pr.then(r => r && r.wps && !r.why ? [a].concat(r.wps) : [a, c]).catch(() => [a, c]); };
-  Promise.all([way(t.bp, sea, t.baseId, null), way(sea, port.p, null, port.id)]).then(([w1, w2]) => {
+    return pr.then(r => r && r.wps && !r.why ? [a].concat(r.wps) : null).catch(() => null); };
+  // the yard with the shortest way by sea, not in a straight line over the land between two fjords (tilbakemelding #1582): the yards
+  // nearest in a straight line are tried in turn till the next one is farther off that way than the best way found is long, six at most
+  const yards = PORTS.filter(q => portKind(q) === 'verft').map(q => ({q, d:dist(sea, q.p)})).sort((u, v) => u.d - v.d).slice(0, 6);
+  const toYard = async () => { let best = null, len = Infinity;
+    for (const {q, d} of yards){ if (d >= len || b.tow !== t) break; const w = await way(sea, q.p, null, q.id), l = w ? leiaLen(w) : Infinity; if (l < len){ len = l; best = {w, id:q.id}; } else if (!w && q === yards[0].q) len = 2 * d; }   // (no way to the nearest: another at most twice as far as she is in a straight line, never the mainland from Svalbard)
+    return best || {w:await way(sea, portById(t.port).p, null, t.port) || [sea, portById(t.port).p], id:t.port}; };
+  Promise.all([way(t.bp, sea, t.baseId, null), toYard()]).then(([w0, y]) => {
     TOWBUSY.delete(t); if (b.tow !== t) return;
+    const w1 = w0 || [t.bp, sea], w2 = y.w; t.port = y.id;
     t.P1 = arr(w1); t.P2 = arr(dist(sea, t.at) > 0.002 ? [t.at].concat(w2) : w2);
   });
 }
@@ -1732,7 +1742,10 @@ function towStep(H){
   b.v = 0;
   if (!t.P1 || !t.P2){ towRoutes(b); return; }
   const R1 = towR(t, 'P1'), R2 = towR(t, 'P2'), km = k => k * NM / 60, stop = Math.max(0, R1.len - TOW.line);
-  if (t.ph === 'muster'){ if (S.t - t.t0 >= TOW.muster){ t.ph = 'come'; t.r = 0; } else return; }
+  if (t.ph === 'muster'){ if (S.t - t.t0 < TOW.muster) return; t.ph = 'come'; t.r = 0;
+    const to = portById(t.port).name, w = TOW.left(t), eta = Math.round(stop / km(TOW.come));
+    pressPut('rescue', {base:t.baseId, port:t.port, type:b.type});   // Kystposten (09h-press.js), now the yard is known
+    log('Redningsskøyta er hos deg om rundt ' + eta + ' min og sleper deg til ' + to + '.' + w[0], 'The rescue boat is with you in about ' + eta + ' min and tows you to ' + to + '.' + w[1]); }
   if (t.ph === 'come'){ t.r = Math.min(stop, t.r + km(TOW.come)); if (t.r >= stop - 1e-9){ t.ph = 'hook'; t.th = S.t; log('Redningsskøyta er fremme og setter slepet.', 'The rescue boat is here and makes the tow fast.'); } return; }
   if (t.ph === 'hook'){ if (S.t - t.th >= TOW.hook){ t.ph = 'tow'; t.s = 0; } return; }
   t.s = Math.min(R2.len, t.s + km(TOW.tow)); const a = atRoute(R2, t.s); b.pos = {x:a.p.x, y:a.p.y}; b.heading = a.hd; b.v = TOW.tow;
