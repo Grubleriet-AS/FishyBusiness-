@@ -2,6 +2,10 @@
 
 Flyttet hit fra `docs/BACKLOG.md` 12.11.2026, så backloggen bare har det som er åpent. Nye «Strøket»-avsnitt skrives øverst her (dato, steg, gren, commit). Les med `grep`; fila leses aldri hel.
 
+## Strøket 26.12.2026 (Jonas' økt, #1055, 7c7ed456a)
+
+- **Sidefeil «Out of memory at ImageData creation» i `teleport3d`** (siden 08.12.2026). Ikke en lekkasje: varmekartet tegnes som ett bilde rundt alle rutene som gløder (`heatImage`), og når samme båt ble flyttet langt i samme spillminutt, dekket bildet både det gamle og det nye stedet med alt imellom (målt i enhetstesten: 32 010 × 28 586 ruter, 3,6 GB). `heatTick` slipper nå rutene fra det gamle stedet når båten er flyttet over 20 km mellom to oppdateringer (`varmehopp.test.mjs`). Spillerne traff den ikke: varmekartet tømmes når de bytter båt.
+
 ## Strøket 25.12.2026 (Jonas' økt, #904, gren `claude/modest-cori-5rq70k`)
 
 - **`driftsplan2test` S9 ustabil** (siden 05.11.2026; V4 A i `docs/planer/fangst-lik.md`). Hvert løp starter nå fra samme lagring og samme tallrekke, og S9 ga 1 814 kg både åpent og lukket fem ganger på rad på samme bygg. S2 i samme test og S21 ble rettet samtidig («Fjerde runde» i `docs/planer/balanse-redskap.md`).
