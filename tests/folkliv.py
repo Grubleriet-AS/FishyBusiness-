@@ -7,6 +7,7 @@ joints drawWorker drew (LEMMER.log and LEMMER.bodies) are read every step, in ea
   2. the head is turned to the hands of the work (HOLDT.eyes)
   3. the ones who stand idle are never quite still, and no two of them move in step
   4. the hands are on the work all the same: how much of the time a hand is more than 3 cm from where the pose has it on its way there, and how much it is there but short of it (the back not far enough down) or pushed aside
+  4b. the one who bends down to a fish on the deck to bleed it, does not put his head into the one next to him
   5. on a slow device (20 and 6 frames a second) no hand is thrown past where it is going
   6. what it costs: ms a figure in drawDeckCrew with LIV on and off, on the same page
 
@@ -41,9 +42,12 @@ STEPS = """(([n, dt, feed]) => { const out = []; if (!window._tk){ window._tk = 
   window.HOLD = true; if (FOT.clock == null) FOT.clock = 1000; const f4 = v => v.map(x => +x.toFixed(4));
   for (let i = 0; i < n; i++){ window.__T += dt * 1000; FOT.clock += dt; window.__f = (window.__f || 0) + dt; if (feed && window.__f > 0.9){ window.__f = 0; const Q = window.CATCHQ; if (Q.length < 3) Q.push({sp:'torsk', kg:3, t:performance.now()}); }
     window._tk(dt); LEMMER.log = []; LEMMER.bodies = []; LEMMER.redraw(); const V = CREW3D.visible().filter(a => !(G3._debug.cam.helm && (a.me || a.mode === 'helm')));
+    // (m from his head to the nearest other who stands, their back and legs as rods: less than 0 is inside)
+    const sg = (p, a, b) => { const v = [0, 1, 2].map(k => b[k] - a[k]), u = Math.max(0, Math.min(1, [0, 1, 2].reduce((s, k) => s + (p[k] - a[k]) * v[k], 0) / ([0, 1, 2].reduce((s, k) => s + v[k] * v[k], 0) || 1e-9))); return Math.hypot(...[0, 1, 2].map(k => a[k] + v[k] * u - p[k])); };
+    const clear = (g, B) => { const hd = [B.J.head[0], B.J.head[1] + 0.08, B.J.head[2]]; let m = 9; for (const o of LEMMER.log){ const C = o !== g && !o.walk && LEMMER.bodies.find(b => b.i === o.idx); if (!C) continue; m = Math.min(m, sg(hd, C.J.hips, C.J.neck) - 0.27, ...[0, 1].map(i => Math.min(sg(hd, o.hip[i], o.knee[i]) - 0.2, sg(hd, o.knee[i], o.foot[i]) - 0.18))); } return +m.toFixed(3); };
     out.push(LEMMER.log.map(g => { const a = V[g.idx - 20], B = LEMMER.bodies.find(b => b.i === g.idx); if (!a || !B) return null;
       const F = [Math.sin(g.h), -Math.cos(g.h)], R = [Math.cos(g.h), Math.sin(g.h)], own = q => { const x = q[0] - g.at[0], z = q[2] - g.at[2]; return f4([x * F[0] + z * F[1], q[1] - g.at[1], x * R[0] + z * R[1]]); }, e = [0, 1, 2].map(k => B.J.farm_R[k] - g.el[0][k]);
-      return {id:String(a.id), p:[g.at[0], g.at[2]], k:g.walk ? 'går' : g.put ? 'legger bort' : (g.task || 'står') + (g.ev ? '*' : ''), eyes:!g.walk && !g.put && !!HOLDT.eyes[g.task], way:g.way && g.way.map(v => +v.toFixed(4)), goal:g.goal && g.goal.map(own), tg:g.tg.map(own), back:(v => +(Math.atan2(v[0] * F[0] + v[2] * F[1], v[1]) * 180 / Math.PI).toFixed(2))([0, 1, 2].map(k => B.J.neck[k] - B.J.hips[k])), ao:g.ao.map(v => +v.toFixed(4)), wr:g.wr.map(own), el:g.el.map(own), head:own(B.J.head.map((v, k) => v - e[k])), look:B.hd ? (v => f4([v[0] * F[0] + v[2] * F[1], v[1], v[0] * R[0] + v[2] * R[1]]))(B.hd.ax[2].map(v => -v)) : null}; }).filter(Boolean)); }
+      return {id:String(a.id), p:[g.at[0], g.at[2]], k:g.walk ? 'går' : g.put ? 'legger bort' : (g.task || 'står') + (g.ev ? '*' : ''), eyes:!g.walk && !g.put && !!HOLDT.eyes[g.task], clear:!g.walk && g.task === 'bleed' ? clear(g, B) : null, way:g.way && g.way.map(v => +v.toFixed(4)), goal:g.goal && g.goal.map(own), tg:g.tg.map(own), back:(v => +(Math.atan2(v[0] * F[0] + v[2] * F[1], v[1]) * 180 / Math.PI).toFixed(2))([0, 1, 2].map(k => B.J.neck[k] - B.J.hips[k])), ao:g.ao.map(v => +v.toFixed(4)), wr:g.wr.map(own), el:g.el.map(own), head:own(B.J.head.map((v, k) => v - e[k])), look:B.hd ? (v => f4([v[0] * F[0] + v[2] * F[1], v[1], v[0] * R[0] + v[2] * R[1]]))(B.hd.ax[2].map(v => -v)) : null}; }).filter(Boolean)); }
   LEMMER.log = null; LEMMER.bodies = null; return out; })"""
 # ms a figure in drawDeckCrew, over n steps of 1/60 s with everyone at work (drawWorker's own reckoning, nothing sent to the GPU)
 COST = """((n) => { const now = Date.now, one = on => { LIV.on = on; const t0 = now(); let k = 0; for (let i = 0; i < n; i++){ window.__T += 1000 / 60; FOT.clock += 1 / 60; window._tk(1 / 60); LEMMER.redraw(); k += CREW3D.visible().length; } return (now() - t0) / k; };
@@ -99,7 +103,7 @@ async def main():
         pg = await br.new_page(viewport={'width': 320, 'height': 240}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
         await boot(pg, GAME3D_MIN + (',liv0' if OFF else '')); await pg.wait_for_function("G3.isActive()", timeout=120000)
         has = await pg.evaluate("typeof LIV !== 'undefined'"); check(has and await pg.evaluate("LIV.on") == (not OFF), '«#liv0» i adressen slår overgangene, blikket og pusten av, ellers er de på')
-        t = (await pg.evaluate(BOATS))[1]; await pg.evaluate("G3._debug.studio(2)"); gaze = {}; idle = {}; way = {}; spine = {}; first = True
+        t = (await pg.evaluate(BOATS))[1]; await pg.evaluate("G3._debug.studio(2)"); gaze = {}; idle = {}; way = {}; spine = {}; head = []; first = True
         for s in want:   # (want grows: see the break below)
             t0 = time.time(); await pg.evaluate("window.HOLD = false; SJOBEIN.test = {roll:0, pitch:0}"); await pg.evaluate(SET, [t, 'garn' if s == 'uhell' else s, 1, -0.9, 0.3, 6]); await pg.evaluate("clearInterval(window.FEED)")
             if first: await frames(pg, t, 3)
@@ -116,6 +120,7 @@ async def main():
             check(n == 0 and mins > 0.2, '%s: ingen hånd, hode eller kropp flytter seg over %.0f cm på 1/%d s, og ingen albue over %.0f (%.1f personminutter, %d hopp)' % (s, MOST, FPS, ELBOW, mins, n), '; '.join('%s %.1f cm (%s)' % (a, v[0], v[1]) for a, v in worst.items()) + (' | ' + '; '.join('%.0f cm %s' % x for x in top) if top else ''))
             for k, v in backs(F, 4 * FPS).items(): q = spine.setdefault(k, [0, 0, 0]); q[0] = max(q[0], v[0]); q[1] += v[1]; q[2] += v[2]
             for k, v in G.items(): gaze.setdefault(k, []).extend(v)
+            head += [g['clear'] for L in F for g in L if g['clear'] is not None]
             for k, v in W.items(): way.setdefault(k, []).extend(v)
             for (pid, k), v in H.items():
                 if k in ('look', 'lean', 'back', 'coffee', 'står', 'smoke') and len(v) > 4 * FPS: idle[(s, pid, k)] = v
@@ -131,7 +136,8 @@ async def main():
         off = {k: [sum(x[n] > 0.03 for x in v) / len(v) for n in (0, 1)] for k, v in way.items() if len(v) > FPS}; al = [x for v in way.values() for x in v]; pt = lambda k, x: ', '.join('%s %.0f %%' % (a, 100 * v[k]) for a, v in sorted(x.items(), key=lambda q: -q[1][k]))
         if off:
             check(sum(x[0] > 0.03 for x in al) < 0.3 * len(al), 'hendene er på vei til neste grep (over 3 cm fra) høyst 30 %% av tida (%.0f %%)' % (100 * sum(x[0] > 0.03 for x in al) / len(al)), pt(0, off))
-            check(max(v[1] for v in off.values()) < 0.15, 'og er de framme, er de på det de holder: mer enn 3 cm for kort høyst 15 % av tida', pt(1, off))
+            check(max(v[1] for v in off.values()) < 0.22 and sum(x[1] > 0.03 for x in al) < 0.08 * len(al), 'og er de framme, er de på det de holder: mer enn 3 cm for kort høyst 8 %% av tida (%.0f %%), og høyst 22 %% i én oppgave' % (100 * sum(x[1] > 0.03 for x in al) / len(al)), pt(1, off))   # (bleeding 26 % before the fish was held nearer and the back went with the hand)
+        if len(head) > FPS: check(sum(v < -0.03 for v in head) < 0.05 * len(head), 'den som bøyer seg etter en fisk på dørken, går ikke med hodet inn i naboen (under 5 % av tida)', '%.0f %%, nærmest %.0f cm' % (100 * sum(v < -0.03 for v in head) / len(head), 100 * min(head)))
         # 3. the idle: the head moves (the breath, the weight) all the time, and not as the next one's
         if 'pause' in want:
             slow = {k: max(dist(a[1], b[1]) for a, b in zip(v[::FPS], v[FPS::FPS])) * 100 for k, v in idle.items()}

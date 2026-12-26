@@ -23,8 +23,9 @@ FB8, første del (25.12.2026). Jonas: «Se på hvordan animasjonene til mannskap
 - **Pusten** (`livBreath`) og **vekten** fra det ene beinet til det andre (`livWeight`, gjennom sjøbeina), hver i sin takt, og klokka hans går inntil 6 % fortere eller seinere enn de andres (`LIV.PACE`).
 - **Skuldrene** følger hendene litt etter.
 - **Ryggen er tung** (`livBack`, `LIV.BACK`): den går etter hendene i et menneskes fart, og den retter seg saktere enn den bøyes så lenge arbeidet varer. Før dukket han ned i stampen og opp igjen for hvert grep, i over 500° i sekundet.
-- **Ryggen begynner samtidig med hånda.** Bøyningen ligger i stillingen (`workLow`), ikke bare i «ryggen tar resten når armen er strak»: egneren lener seg over stampen mens kroken går ned (`egnLean`, 3 s per krok, før 2,4), og bløggeren bruker 1,9 s på å hente en fisk på dørken (`DKDOWN` i `09-landing-deck.js`, før 1,0). En stilling som tar i noe langt nede, skal ha bøyningen sin der; ellers må alt skje på slutten, og hånda når ikke fram i tide.
-- **Nakken går med ryggen** (`LIV.HEAD.bent`, `.neck`): står han dypt bøyd, bøyes hodet videre ned mot hendene, og det holdes ikke lenger bakover enn en nakke går.
+- **Ryggen begynner samtidig med hånda.** Bøyningen ligger i stillingen (`workLow`), ikke bare i «ryggen tar resten når armen er strak»: egneren lener seg over stampen mens kroken går ned (`egnLean`, 3 s per krok, før 2,4), og bløggeren bruker 1,9 s på å hente en fisk på dørken (`DKDOWN` i `09-landing-deck.js`, før 1,0). En stilling som tar i noe langt nede, skal ha bøyningen sin der; ellers må alt skje på slutten, og hånda når ikke fram i tide. Det samme gjelder kleppen: han lener seg med den, så fremre hånd er på skaftet (før inntil 12 cm fra).
+- **Hender nær brystet følger brystet** når han retter seg (`LIV.BACK.chest`). Før gikk hånda dit brystet skulle være, gjennom det, og sprang 12 cm til siden på ett bilde.
+- **Nakken går med ryggen** (`LIV.HEAD.bent`, `.neck`): står han dypt bøyd, bøyes hodet videre ned mot hendene, og det holdes ikke lenger bakover enn en nakke går. Er hendene under brystet hans, bak ansiktet, ser han rett ned og inn under seg (før forbi dem, 65–80° feil).
 
 ## Hendene og juksa
 **En flat hånd** på noe vannrett (rekka, bordet) peker framover og litt innover når underarmen ikke gjør det selv; før snudde hånda på rekka seg helt rundt når vekten skiftet. Rett framover gikk albuen 2 cm inn i siden (`lemmer`).
@@ -32,6 +33,12 @@ FB8, første del (25.12.2026). Jonas: «Se på hvordan animasjonene til mannskap
 Snøret hales hånd over hånd (`HOLDT.jigup`), og han snur seg mot karet når han bløgger. Før byttet hendene plass på ett bilde, og fisken gikk gjennom kroppen hans.
 
 **Fisken legges på sløyebordet** i en sving, med hodet i hånda og halen ut til siden (`st.gf.lay`). Før hang den på ett bilde og lå på det neste.
+
+**Bløggingen** (`HOLDT.bleed`): fisken på dørken løftes når hånda er nede ved den (`take`), holdes nær nok brystet til at kniven når over, og kastes i karet fra hånda (`swing`). Før hoppet den opp i hånda, og der karet står 3,6 m unna, ble den sluppet 80 cm utenfor hånda.
+
+**Mister han en fisk** (`slip`, 3,4 s): han griper etter den, retter seg opp, tørker seg i panna og tar hånda ned igjen i en bue foran ansiktet.
+
+**Hvor fisken legges** (`fishSpot` i `deckcrew.js`): på det faste stedet (`places().drop`) når det er plass til å bøye seg der, ellers der det er mest plass, 0,6 m foran den som bløgger. Før sto den som greier garnet, oppå stedet, og bløggerens hode gikk 20 cm inn i beina hans.
 
 ## Når det er av
 - **`#liv0`** i adressen slår alt av.
@@ -50,10 +57,10 @@ Snøret hales hånd over hånd (`HOLDT.jigup`), og han snur seg mot karet når h
 | Ryggens største fart, egning | 515–635° i sekundet | 85° |
 | Ryggens største fart, bløgging av en fisk på dørken | 309° i sekundet | 122° |
 | Hakk ned og opp innen 0,3 s, alle oppgavene | 33 | 0 |
-| To i pause, samvariasjon (1 er helt likt) | 1,00 | høyst 0,75 |
+| To i pause, samvariasjon (1 er helt likt) | 1,00 | høyst 0,78 |
 | Regnetid per figur (`#liv0` mot på, samme side) | 0,12–0,17 ms | 0,14–0,19 ms |
 
-**Hånda bruker tid på veien:** på vei dit, eller fordi ryggen ikke er kommet langt nok ned for armen ennå, er den over 3 cm fra stillingens punkt 23 % av tida i alt (bløgging 56 %, klepping 47 %, egning og juksadrag 32 %, haling og sløying 7 % eller mindre). Når han tar i fisken eller kroken, er den der.
+**Hånda bruker tid på veien:** den er på vei til neste grep (over 3 cm fra stillingens punkt) rundt 17 % av tida. Er den framme, er den mer enn 3 cm for kort 10 % av tida ved bløgging (på vei ned til dørken) og 7 % ved boting, ellers 2 % eller mindre.
 
 ## Når to møtes på dekket (`giveWay` i `src/js/deckcrew.js`)
 Den som går, ser den som står i veien, en drøy meter foran seg, går rundt ham med inntil en halv meter mellom dem, og tilbake på sin egen vei. Er det trangt, går han så langt til siden som det er plass til. Veien (rutene) og tida han bruker, er som før. Før dyttet spillet dem 3 cm fra hverandre **per bilde**: 4,8 m/s et øyeblikk på en rask skjerm, og tvers gjennom hverandre likevel (10 cm; nå 33 cm og høyst 1,4 m/s, `tests/crewwalk.py`).

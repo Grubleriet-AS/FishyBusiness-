@@ -533,12 +533,13 @@
   const DKPLAY = {jig:['bleed', 'jigup'], haul:['gaff', 'bleed'], haul2:['bleed'], pick:['pick', 'bleed'], bleedst:['bleed']};   // (haul2: the second hauler, drawDeckCrew)
   // the event for a hand standing at boat-frame point p doing task (one given to him, else the nearest of its kinds within 3 m; once
   // taken it stays his, and one that waited for him starts when he takes it)
+  const dkBleeder = V => (GEO(vtype()).work || {}).solo ? null : V.find(a => a.st === 'blogg' && a.mode === 'at');   // (the one who bleeds on deck, where there is one)
   function dkFor(who, p, task){ const now = performance.now() / 1000, kinds = DKPLAY[task]; if (!kinds) return null;
     let best = null, bd = 3;
     for (const e of DKEV){ if (!kinds.includes(e.kind)) continue; const age = now - e.t0; if (e.who === who){ if (age <= DKDUR[e.kind]) return e; continue; } if (age < 0) continue;
       if (e.who != null || (e.for != null && e.for !== who) || age > (e.wait || DKDUR[e.kind])) continue;
       const d = e.for === who ? -1 : Math.hypot(e.at[0] - p[0], e.at[2] - p[2]); if (d < bd){ bd = d; best = e; } }   // (his own first)
-    if (best && !DKEV.some(e => e.who === who && now - e.t0 < DKDUR[e.kind])){ best.who = who; if (best.wait) best.t0 = now + (best.deckF ? DKDOWN : 0); DKN[best.kind]++; return best; } return null; }
+    if (best && !DKEV.some(e => e.who === who && now - e.t0 < DKDUR[e.kind])){ best.who = who; if (best.kind === 'pick' && best.D && !best.chute){ const V = CREW3D.visible(), a = dkBleeder(V) || V.find(q => q.id === who); if (a) best.D = CREW3D.fishSpot(a, best.D); } if (best.wait) best.t0 = now + (best.deckF ? DKDOWN : 0); DKN[best.kind]++; return best; } return null; }
   // an event as the hand sees it (eye-relative points): the rail where it came in (or the deck where it lies), the fish down by the hull
   // or in the water, and where it goes (the deck where the hauler shakes it off, else the bleeding tub)
   // (DKDOWN, FB8: a fish on the deck takes a person longer: down for it and up again in 1.9 s and not in one, so his back is not bent 60
@@ -565,10 +566,12 @@
       if ((e.kind === 'gaff' || e.kind === 'pick') && e.D && age >= DKDROP[e.kind]){ e.chained = true;
         // (the autoliner's: let fall at the chute, it slides on into its mouth to the bleeding tanks inside, nobody bleeds it in the station)
         if (e.chute){ ASLIDE.push({at:e.D.slice(), to:e.chute.slice(), t:now, sp:e.sp, kg:e.kg, yaw:Math.PI / 2 + (hash(Math.floor(now * 7)) - 0.5) * 0.6}); if (ASLIDE.length > 8) ASLIDE.shift(); continue; }
-        const bl = (GEO(vtype()).work || {}).solo ? null : CREW3D.visible().find(a => a.st === 'blogg' && a.mode === 'at'), f = {at:e.D.slice(), sp:e.sp, kg:e.kg, t:now, yaw:hash(Math.floor(now * 7)) * 6.28};
-        DKDECK.push(f); dkEvent('bleed', e.D, e.sp, e.kg, {for:bl ? bl.id : e.who, deckF:f, wait:20, t0:now + (bl ? 0.3 : 0.6)}); }
+        const bl = dkBleeder(CREW3D.visible()), a = bl || CREW3D.visible().find(q => q.id === e.who), to = a ? CREW3D.fishSpot(a, e.D) : e.D, f = {at:e.D.slice(), from:e.D, to, sp:e.sp, kg:e.kg, t:now, yaw:hash(Math.floor(now * 7)) * 6.28};
+        DKDECK.push(f); dkEvent('bleed', to, e.sp, e.kg, {for:bl ? bl.id : e.who, deckF:f, wait:20, t0:now + (bl ? 0.3 : 0.6)}); }
       else if (e.kind === 'jigup' && age >= DKDUR.jigup){ e.chained = true; dkEvent('bleed', e.at, e.sp, e.kg, {for:e.who, wait:12}); }
       else if (e.kind === 'bleed' && e.deckF && dkK(e) >= HOLDT.bleed.take){ e.chained = true; const i = DKDECK.indexOf(e.deckF); if (i >= 0) DKDECK.splice(i, 1); } }
+    // (one off the gaff slides the last of the way over the wet deck to where there is room to bend down to it, CREW3D.fishSpot: the gaff itself swings where it always has, clear of the bleeder)
+    for (const f of DKDECK) if (f.to !== f.from){ const u = Math.min(1, (now - f.t) / 0.7), s = 1 - (1 - u) * (1 - u); for (let k = 0; k < 3; k++) f.at[k] = f.from[k] + (f.to[k] - f.from[k]) * s; }
     for (let i = DKDECK.length - 1; i >= 0; i--) if (now - DKDECK[i].t > 24) DKDECK.splice(i, 1);
   }
   // the deck wet where the hose's jet lands (OB14, F12: «vannet synes på dørken»): the spots of the last WET_S seconds in the boat's own

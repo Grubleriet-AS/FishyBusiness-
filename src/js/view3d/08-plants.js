@@ -104,8 +104,8 @@
     if (st.tubC) return [st.tubC.squat || 0, 0.12 * (st.tubC.squat > 0.05 ? 1 : 0)];   // (the line tub: down on the knees to it where it stands low, up with it; steg 125f)
     if (k === 'carry' && st.crate !== false) return [0, -HOLDT.box.lean];
     // (the gaff: down on the knees as its tip goes over the rail to the fish, and up with it)
-    // (FB8: and the back goes with it as it swings out and in again, or the hand before is a span off the shaft until the back has come after)
-    if (k === 'gaff' && e && c < DKDUR.gaff){ const u = c < 0.5 ? c / 0.5 : c < 0.75 ? 1 : Math.max(0, 1 - (c - 0.75) / 0.45), l = c < 1.4 ? ease01(c / 0.3) * (1 - ease01((c - 1.05) / 0.3)) : ease01((c - 1.6) / 0.25) * (1 - ease01((c - 2.05) / 0.35)); return [HOLDT.gaff.dip * u * u * (3 - 2 * u), 0.06 + 0.26 * l]; }
+    // (FB8: and the back goes with it as it swings out and in over the rail, or the hand before is a span off the shaft until the back has come after; not on the way back from the tub, where the hook would go into his belly)
+    if (k === 'gaff' && e && c < 1.35){ const u = c < 0.5 ? c / 0.5 : c < 0.75 ? 1 : Math.max(0, 1 - (c - 0.75) / 0.45), l = ease01(c / 0.3) * (1 - ease01((c - 0.85) / 0.35)); return [HOLDT.gaff.dip * u * u * (3 - 2 * u), 0.06 + 0.24 * l]; }
     if (k === 'hose' || k === 'coil' || k === 'stack' || k === 'gut' || k === 'haul') return [0, 0.12];
     if (k === 'ice') return [0, 0.22];
     if (k === 'lean') return [0, 0.1];
@@ -393,7 +393,9 @@
         // hand or the butt is in him still)
         const bw = W(Hd.b[0], Hd.b[1], Hd.b[2]), f0 = W(0, 0, 0), f1 = W(1, 0, 0), r1 = W(0, 0, 1), n = norm3([(f1[0] - f0[0]) * Hd.n[0] + (r1[0] - f0[0]) * Hd.n[2], Hd.n[1], (f1[2] - f0[2]) * Hd.n[0] + (r1[2] - f0[2]) * Hd.n[2]]);
         const at = s2 => [bw[0] + n[0] * (Gf.grip[1] - s2), bw[1] + n[1] * (Gf.grip[1] - s2), bw[2] + n[2] * (Gf.grip[1] - s2)];
-        st.gaff = {g:at(Gf.org), n, tip:at(0)}; hands = [bw, at(Gf.grip[0])]; break; }
+        // (FB8: as he swings it back from the tub to the ready the hand before slides in along the shaft, HOLDT.gaff.slide: at its grip it was a span out of his reach)
+        const s0 = Gf.grip[0] + (e && c < DKDUR.gaff ? Gf.slide * ease01((c - 1.55) / 0.25) * (1 - ease01((c - 2.1) / 0.3)) : 0);
+        st.gaff = {g:at(Gf.org), n, tip:at(0), s0}; hands = [bw, at(s0)]; break; }
       // bleeding a jigged fish (the event st.ev): he takes it off at the rail, lifts it by the head, cuts the throat with the knife (the
       // blood runs), swings and tosses it into the bleeding tub, and goes back to the jig
       // (steg 125: his own points go with his hips while he is down at the fish on the deck and on his way up, bx ahead and by
@@ -688,7 +690,7 @@
         case 'gaff': { if (!st.gaff) break; const Gf = H.gaff, tip = st.gaff.tip; let g = st.gaff.g.slice(), n = st.gaff.n;
           for (let it = 0; it < 3; it++){ let d = 0; for (const [s, r] of [[Gf.grip[0], H.FIST], [(Gf.grip[0] + Gf.grip[1]) / 2, Gf.r], [Gf.grip[1], H.FIST], [Gf.butt, Gf.r]]) d = Math.max(d, lack(sub3(tip, mul3(n, s)), r, 0.02) * Gf.org / s);
             if (d <= 0) break; mv(g, d); n = nrm3(sub3(tip, g)); g = sub3(tip, mul3(n, Gf.org)); }
-          st.gaff = {g, n, tip}; hands[0] = sub3(tip, mul3(n, Gf.grip[1])); hands[1] = sub3(tip, mul3(n, Gf.grip[0])); break; }   // (the right hand the back one, by the hip)
+          hands[0] = sub3(tip, mul3(n, Gf.grip[1])); hands[1] = sub3(tip, mul3(n, st.gaff.s0)); st.gaff = {g, n, tip, s0:st.gaff.s0}; break; }   // (the right hand the back one, by the hip)
         case 'coffee': { const d = lack(hands[0], H.cup.r, 0.03); if (d > 0) mv(hands[0], d); break; }
         case 'lunch': for (const q of hands){ const d = lack(q, H.food.r, 0.03); if (d > 0) mv(q, d); } break;
         case 'smoke': { const d = lack(hands[0], H.FIST, 0.02); if (d > 0) mv(hands[0], d); break; }
