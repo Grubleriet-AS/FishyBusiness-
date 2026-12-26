@@ -270,9 +270,9 @@
     fishCam(){ cam.helm = false; cam.dist = 7; cam.pitch = 0.22; cam.yaw = -0.85; },
     // the cinema: on or off (the HUD is the page's: body.kino-clean)
     kino(on){ if (on !== undefined){ KINO.on = !!on; KINO.shot = null; } return KINO.on; }, intro:introStart, introOn:() => !!INTRO, get kinoShot(){ return KINO.shot ? KINO.shot.type : null; },
-    film(o){ FILM = o || null; return !!FILM; }, look:(dx, dy) => camLook(dx * camTurnSign(null), dy), isHelm:() => cam.helm && !OWN.on, setHelm(on){ const G = GEO(vtype()); OWN.on = false; cam.helm = !!on; cam.zoom = 1; cam.hy = 0; cam.hp = G.hp !== undefined ? G.hp : -0.07; cam.fov = G.fov || 55; },
+    film(o){ FILM = o || null; return !!FILM; }, look:(dx, dy) => camLook(dx * camTurnSign(null), dy), isHelm:() => cam.helm && !OWN.on, setHelm(on){ const G = GEO(vtype()); OWN.on = false; if (on && !cam.helm) OWN.tH = performance.now(); cam.helm = !!on; cam.zoom = 1; cam.hy = 0; cam.hp = G.hp !== undefined ? G.hp : -0.07; cam.fov = G.fov || 55; },
     // your own eyes (24-cinema.js OWN): on or off, whether they are on, whether you are on deck in them now, and the stations to have on the screen (hooks.onOwnEyes)
-    setOwn(on){ OWN.on = !!on; OWN.e = OWN.j = null; cam.helm = false; cam.zoom = 1; cam.dist = Math.min(cam.dist, 21); }, isOwn:() => OWN.on, ownDeck:() => OWN.on && !!OWN.e, ownAhead, ownWant(L){ OWN.want = L || []; },
+    setOwn(on){ OWN.on = !!on; OWN.e = OWN.j = null; cam.helm = false; cam.zoom = 1; cam.dist = Math.min(cam.dist, 21); }, ownMay(v){ OWN.may = !!v; }, isOwn:() => OWN.on, ownDeck:() => OWN.on && !!OWN.e, ownAhead, ownWant(L){ OWN.want = L || []; },
     // (Ø3c: a terrain mesh's heights, forest and land cover worked out round the eye as buildTerrain does, timed, with a hash of what
     // came out, so a change in meshRows can be shown to give the same mesh)
     glMB:() => Math.round((GLMEM.b + GLMEM.t) / 1048576),

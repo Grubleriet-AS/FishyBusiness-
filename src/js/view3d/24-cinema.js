@@ -5,8 +5,9 @@
   // his head. At the wheel, inside, asleep and on the boats worked by hand it is the bridge view (cam.helm, set here every frame).
   // The view changes nothing in the game: it reads the people on deck and writes only its own state.
   // e and v: the head's joint in the boat's frame and its speed, followed smoothly; h: his heading (rad, 0 ahead). auto: from a job tapped until
-  // the player looks about himself (camLook), the eye looks the way he goes (GO), and down at the work when he is there (HP)
-  const OWN = {on:false, j:null, n:-9, u:null, e:null, v:[0, 0, 0], h:0, ty:null, want:[], p:null, auto:true, GO:-0.12, HP:-0.62, UP:0.1, AHEAD:0.14, DOWN:0.1, FREE:0.16, MAN:0.32, LAG:0.12, hs:[], heads:[], FOV:[62, 74], tau:[0.1, 0.22, 0.1], turn:0.35};
+  // the player looks about himself (camLook), the eye looks the way he goes (GO), and down at the work when he is there (HP: DN by the station)
+  // (may: the switch is on, and tH, when the bridge was chosen: you do not leave your work for the wheel when the button is only passing by)
+  const OWN = {on:false, may:false, tH:0, j:null, n:-9, u:null, e:null, v:[0, 0, 0], h:0, ty:null, want:[], p:null, auto:true, GO:-0.12, HP:-0.3, DN:{haling:-0.6, sloy:-0.85, blogg:-0.85, is:-0.85, sort:-0.85, fiske:-0.35, egn:-0.95, strip:-0.95, mend:-0.95, stell:-0.95}, UP:0.1, AHEAD:0.14, DOWN:0.1, FREE:0.16, MAN:0.32, LAG:0.12, hs:[], heads:[], FOV:[62, 74], tau:[0.1, 0.22, 0.1], turn:0.35};
   // his head as he was drawn: at gives a point of his frame from the eye (the world's axes), PZ his pose. The head's
   // and the neck's bones are drawn as a point at the neck's joint, so the face, the hair and the hat are gone and the collar is closed
   // (the others' heads are kept, hs: the eye does not go into the one beside you)
@@ -20,7 +21,7 @@
   function ownEye(rdt){
     const O = OWN, a = ownMe(), hs = O.heads = O.hs; O.hs = []; if (!a){ O.e = O.j = null; return null; }
     const dt = clamp(rdt, 1e-3, 0.25), j = O.j && HFR.n - O.n <= 2 ? O.j : [a.x, a.y + 1.58, a.z], wr = x => x - 2 * Math.PI * Math.round(x / (2 * Math.PI));
-    O.u = j === O.j ? j : null;   // (the head this eye was set from: the picture before this one's; null when he was not drawn then)
+    O.HP = O.DN[a.st] || -0.3; O.u = j === O.j ? j : null;   // (the head this eye was set from: the picture before this one's; null when he was not drawn then)
     if (!O.e || O.ty !== vtype()){ O.ty = vtype(); O.e = j.slice(); O.v = [0, 0, 0]; O.h = a.h; O.auto = true; cam.hy = 0; cam.hp = a.mode === 'walk' ? O.GO : O.HP; cam.zoom = 1; }
     else if (Math.hypot(j[0] - O.e[0], j[1] - O.e[1], j[2] - O.e[2]) > 1){ O.e = j.slice(); O.v = [0, 0, 0]; O.h = a.h; }
     // (followed with its speed, so the eye is not left behind his face as he walks: an alpha-beta filter, critically damped. Never more than
@@ -494,7 +495,7 @@
     const deckCrew = (underway && !VG.open) || ashore ? 0 : Math.max(0, ncrew - awayCr - Math.max(0, gHaul) - helmCr - inBunks);
     // the people aboard walk the deck (deckcrew.js): the boat is drawn without her fixed figures, and the agents are drawn after her
     const DKON = !VG.hand && typeof CREW3D !== 'undefined' && CREW3D.on();
-    if (DKON){ CREW3D.setJig(jigRail(VT, VG)); CREW3D.setSea(bv.roll, bv.pitch, bv.y, Math.hypot(WV.hs || 0, WV.swHs || 0)); CREW3D.setHelm(!!cam.helm && !OWN.on); CREW3D.tick(dt); }
+    if (DKON){ CREW3D.setJig(jigRail(VT, VG)); CREW3D.setSea(bv.roll, bv.pitch, bv.y, Math.hypot(WV.hs || 0, WV.swHs || 0)); CREW3D.setHelm(!!cam.helm && !OWN.on && !(OWN.may && performance.now() - OWN.tH < 1500)); CREW3D.tick(dt); }
     if (SKP.boats){}
     else if (VG.hand && STUDIO){ const E0 = {lightDir:env.lightDir, sunCol:env.sunCol, amb:env.amb, gnd:env.gnd, fog:env.fog, fogD:env.fogD};
       // (the boat worked by hand in the white room: she and her people are one model, drawSkiff, so she is drawn whole in the even light,
