@@ -5156,7 +5156,7 @@ the people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turns, w
   - 1923 `deckPoints(type)`
   - 1974 `vesselFresh(type)`
 
-## `src/js/deckcrew.js` (2194 linjer)
+## `src/js/deckcrew.js` (2197 linjer)
 
 - **2** CREW3D: the people aboard as agents who walk the deck (docs/mannskap-plan.md, del 1; Jonas 17.10.2026: no teleporting)
   - 14 `crewSim(src)`
@@ -5177,43 +5177,43 @@ the people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turns, w
 - **998** the agents follow the people aboard
 - **1141** the body on its way, clear of everything: the shoulders and the chest and back as upright lines; one that would go through a wall
 - **1156** nobody walks through anybody (FB8, 25.12.2026): he who walks sees the one in his way a metre ahead and goes round him, off his own
-- **1234** no way over the deck between two parts of it (fore and aft of the house on the big boats): through the house, out of sight for
-- **1242** the sea legs' room where someone stands (FB4; seaLegs' room, rail and stepOk). Someone upright in the world on a deck that
-  - 1405 `sternKit(vt)`
-  - 1407 `moorSpots(G, sd)`
-  - 1415 `npcCrewCtx(n, G)`
-- **1421** the sea legs (FB4, steg 120, 13.11.2026; docs/planer/folk-2.md; Jonas: «at mannskapet oppfører seg som ekte mennesker»): someone
-  - 1454 `seaState()`
-  - 1458 `seaKnee(dref, dnow)`
-- **1459** the feet walking (FB3, steg 121, 16.11.2026; docs/planer/folk-2.md FB3; Jonas 16.11.2026: «Start FB3 i en ny økt»): a foot on
-  - 1495 `footState()`
-  - 1498 `footSpots(s)`
-  - 1500 `footLen(v, reach)`
-  - 1515 `footStep(s, inp)`
-  - 1522 `footStep1(s, inp)`
-- **1578** the limbs (FB2, steg 123, 13.11.2026; docs/planer/folk-2.md; Jonas: «Kjør på med FB2 i en ny økt»): the upper arm, the forearm,
-  - 1906 `limbLen(c)`
-  - 1918 `ik2(Rt, Tg, L1, L2, pole, o)`
-  - 1929 `torsoPt(q, b, tw)`
-  - 1931 `torsoInv(q, b, tw)`
-  - 1938 `reachBody(sh, tg, reach, b0, o)`
-  - 1954 `armIk(s, tg, sd, L, o)`
-  - 1999 `armHand(s, hd, sd, L, o)`
-  - 2005 `legDrop(hips, feet, L, most)`
-- **2008** from one pose to the next, the eyes on the work, the breath and the weight (FB8, first part, 25.12.2026; Jonas: «Se på
-  - 2050 `livChan(n)`
-  - 2053 `livState(seed)`
-  - 2056 `livTame(c, w)`
-  - 2060 `livEase(c, x, dt, w, kn)`
-  - 2077 `livTurn(c, M, dt, w)`
-  - 2090 `livPlace(m, x, z, now)`
-  - 2097 `livElbow(q, E, S, W, dt, w)`
-  - 2104 `livBack(m, to, dt, on)`
-  - 2107 `livSpring(s, to, dt, w, z)`
-  - 2113 `livWeight(T, seed)`
-  - 2116 `livBreath(T, seed)`
-  - 2118 `livGlance(T, seed, work)`
-  - 2140 `seaLegs(s, inp)`
+- **1237** no way over the deck between two parts of it (fore and aft of the house on the big boats): through the house, out of sight for
+- **1245** the sea legs' room where someone stands (FB4; seaLegs' room, rail and stepOk). Someone upright in the world on a deck that
+  - 1408 `sternKit(vt)`
+  - 1410 `moorSpots(G, sd)`
+  - 1418 `npcCrewCtx(n, G)`
+- **1424** the sea legs (FB4, steg 120, 13.11.2026; docs/planer/folk-2.md; Jonas: «at mannskapet oppfører seg som ekte mennesker»): someone
+  - 1457 `seaState()`
+  - 1461 `seaKnee(dref, dnow)`
+- **1462** the feet walking (FB3, steg 121, 16.11.2026; docs/planer/folk-2.md FB3; Jonas 16.11.2026: «Start FB3 i en ny økt»): a foot on
+  - 1498 `footState()`
+  - 1501 `footSpots(s)`
+  - 1503 `footLen(v, reach)`
+  - 1518 `footStep(s, inp)`
+  - 1525 `footStep1(s, inp)`
+- **1581** the limbs (FB2, steg 123, 13.11.2026; docs/planer/folk-2.md; Jonas: «Kjør på med FB2 i en ny økt»): the upper arm, the forearm,
+  - 1909 `limbLen(c)`
+  - 1921 `ik2(Rt, Tg, L1, L2, pole, o)`
+  - 1932 `torsoPt(q, b, tw)`
+  - 1934 `torsoInv(q, b, tw)`
+  - 1941 `reachBody(sh, tg, reach, b0, o)`
+  - 1957 `armIk(s, tg, sd, L, o)`
+  - 2002 `armHand(s, hd, sd, L, o)`
+  - 2008 `legDrop(hips, feet, L, most)`
+- **2011** from one pose to the next, the eyes on the work, the breath and the weight (FB8, first part, 25.12.2026; Jonas: «Se på
+  - 2053 `livChan(n)`
+  - 2056 `livState(seed)`
+  - 2059 `livTame(c, w)`
+  - 2063 `livEase(c, x, dt, w, kn)`
+  - 2080 `livTurn(c, M, dt, w)`
+  - 2093 `livPlace(m, x, z, now)`
+  - 2100 `livElbow(q, E, S, W, dt, w)`
+  - 2107 `livBack(m, to, dt, on)`
+  - 2110 `livSpring(s, to, dt, w, z)`
+  - 2116 `livWeight(T, seed)`
+  - 2119 `livBreath(T, seed)`
+  - 2121 `livGlance(T, seed, work)`
+  - 2143 `seaLegs(s, inp)`
 
 ## `src/js/view3d/00-head.js` (241 linjer)
 

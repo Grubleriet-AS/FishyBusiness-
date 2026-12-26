@@ -9394,3 +9394,7 @@
 2026-12-26 04:28	claude/mannskap-liv-179823594122916	e63fc9dc7+	crewwalk	OK	16	lite	alene	
 2026-12-26 04:29	claude/mannskap-liv-179823594122916	e63fc9dc7+	folkliv	OK	100	3d	alene	
 2026-12-26 04:31	claude/mannskap-liv-179823594122916	e63fc9dc7+	folk2deck	FEIL	109	3d	alene	FEIL haul, gutw, pick og pack er sett i spillet slik det går  ['bleed*', 'bleedst', 'cold', 'gaff*', 'gutw', 'haul', 'lean', 'look', 'pick', 'pick*']
+2026-12-26 05:11	claude/mannskap-liv-179823594122916	4bc3de034	crewwalk	OK	20	lite	samtidig	
+2026-12-26 05:11	claude/mannskap-liv-179823594122916	4bc3de034	crewclip	FEIL	47	lite	samtidig	FEIL nor a body on the way between them (shoulders, chest and back, every tenth of a second; no break places on deck, so no walking: []) {'garnsjark': [1, 1427,
+2026-12-26 05:13	claude/mannskap-liv-179823594122916	4bc3de034	folkliv	OK	92	3d	alene	
+2026-12-26 05:20	claude/mannskap-liv-179823594122916	4bc3de034	stamper3d	OK	467	3d	alene	
