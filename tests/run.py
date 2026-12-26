@@ -513,6 +513,9 @@ for _f in ('src/js/deckcrew.js', 'src/js/figpose.js', 'src/js/view3d/08-plants.j
 # Driften billig og stabil (D1–D2, 17.11.2026): cloudRpc's wait and time limit, save_beat every 15 s, pos_put once a minute with the relay
 for _f in ('src/js/ui/10f-cloud.js', 'src/js/ui/10h-world.js', 'tests/nedetest.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['nedetest']))
 for _f in ('src/js/core/06h-plan2-engine.js', 'tests/planstartkai.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['planstartkai']))
+# Out through the door again after being inside (deckcrew.js, 25.12.2026; PR #1038).
+LITE += ['dorut']
+for _f in ('src/js/deckcrew.js', 'tests/dorut.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['dorut']))
 for _f in ('src/js/ui/10f-cloud.js', 'tests/lagrefeiltest.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['lagrefeiltest']))
 for _f in ('src/js/ui/10f-cloud.js', 'src/js/ui/02-format-state.js', 'tests/lagerfulltest.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['lagerfulltest']))
 COVER['supabase/migrations/20261211150000_tech_save.sql'] = ['sqltest']
