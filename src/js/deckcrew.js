@@ -1188,6 +1188,8 @@ function crewSim(src){
   // (room for him at x, z: deck under both his feet, no gear there, and nothing of the boat in his shoulders)
   function roomAt(a, x, z, sq){ if (sq == null) sq = a.sqA || 0; const f = walkOff(a), fw = 0.16 - 0.1 * sq, R0 = Math.cos(a.h) * fw, R1 = Math.sin(a.h) * fw;   // (side on, his feet go one after the other)
      if (!ST.M.ok(ST.M.cellOf(x, z)) || (!src && inKit(x, z) > 0) || !footOk(a, x + R0, z + R1) || !footOk(a, x - R0, z - R1)) return false; return !bodyLines(a, sq).some(([v, w]) => lineHit(x + f[0] + v[0] * w, a.y, z + f[1] + v[1] * w, walkY(a))); }
+  // where he is u m further on along his way, and which way he goes there
+  function alongWay(a, u){ let x = a.x, z = a.z, h = a.h, i = a.pi; while (u > 0 && i < a.path.length){ const q = ST.M.at(a.path[i]), dx = q[0] - x, dz = q[2] - z, l = Math.hypot(dx, dz); if (l > 1e-3){ h = Math.atan2(dx, -dz); const s = Math.min(1, u / l); x += dx * s; z += dz * s; } u -= l; i++; } return [Object.assign({}, a, {h}), x, z]; }
   function giveWay(A, dt){
     for (const a of A){ let wx = 0, wz = 0, clear = null; a.slow = 0;
       if (a.mode === 'walk' && a.path && A.length > 1){ const W = WAY, F0 = Math.sin(a.h), F1 = -Math.cos(a.h), R0 = -F1, R1 = F0, rem = FOT.on ? a.rem || 0 : a.near || 0, fd = livStep((rem - W.near) / W.fade); let off = 0, seen = null;
@@ -1199,13 +1201,15 @@ function crewSim(src){
             if (p && Math.abs(c) > 0.2) sd = -p * Math.sign(c); else { const f = Math.max(0, ah), far = s => { const w = lat + s * W.room; for (const u of W.part) if (roomAt(a, a.x + F0 * f + R0 * w * u, a.z + F1 * f + R1 * w * u, 1)) return Math.abs(lat - w * u); return 0; }; sd = lat >= 0 ? -1 : 1; if (far(-sd) > far(sd) + 0.02) sd = -sd; } }
           const w = (lat + sd * W.room) * k; if (!seen || Math.abs(w) > Math.abs(off)){ off = w; seen = {id:o.id, sd, lat, ah}; } }
         a.past = seen; off *= fd; const off0 = off;
-        // (as far as there is room, where he is and where he will be in half a second: he draws in before the corner, not at it)
-        for (let n = 1; n <= W.part.length && off; n++){ const sq = a.sqW ? 1 : a.sqA; if ([0, 0.2, 0.4, 0.6].every(u => roomAt(a, a.x + F0 * u + R0 * off, a.z + F1 * u + R1 * off, sq) || (u && !roomAt(a, a.x + F0 * u, a.z + F1 * u, sq)))) break; off = n < W.part.length ? off0 * W.part[n] : 0; }
+        // (as far as there is room, where he is and where he will be in half a second, along his way: he draws in before the corner, not at it)
+        const AH = off ? [0, 0.2, 0.4, 0.6].map(u => alongWay(a, u)) : null;
+        for (let n = 1; n <= W.part.length && off; n++){ const sq = a.sqW ? 1 : a.sqA; if (AH.every(([c, x, z], i) => { const r0 = Math.cos(c.h), r1 = Math.sin(c.h); return roomAt(c, x + r0 * off, z + r1 * off, sq) || (i && !roomAt(c, x, z, sq)); })) break; off = n < W.part.length ? off0 * W.part[n] : 0; }
         if (seen && Math.abs(off) < Math.abs(off0) * 0.8){ a.sqW = 1; a.sqT = nowS(); if (Math.abs(seen.lat - off) < Math.abs(seen.lat)) off = 0; }   // (no room for it: past him side on, and not half way over to his side)
         wx = R0 * off; wz = R1 * off; if (seen && seen.ah > 0.05 && seen.ah < 0.8) clear = (x, z) => Math.abs(seen.lat - x * R0 - z * R1); } else a.past = null;
       let gx = a.gx || 0, gz = a.gz || 0; const d = Math.hypot(wx - gx, wz - gz); if (!gx && !gz && !d) continue;
       if (d < 1e-3){ gx = wx; gz = wz; } else { const u = Math.min(1 - Math.exp(-WAY.k * dt), WAY.v * dt / d); gx += (wx - gx) * u; gz += (wz - gz) * u; }
       if (a.mode === 'walk' && (gx || gz) && !roomAt(a, a.x + gx, a.z + gz)){ const ox = a.gx || 0, oz = a.gz || 0; if (roomAt(a, a.x + ox, a.z + oz)){ gx = ox; gz = oz; } else { const u = Math.max(0, 1 - WAY.v * 1.5 * dt / Math.hypot(gx, gz)); gx = Math.min(1, u) * (a.gx || 0); gz = Math.min(1, u) * (a.gz || 0); } }   // (no room there before he has turned: he keeps where he is; too near a wall all the same: back on his way, quicker)
+      if (a.sqA > 0 && (gx || gz) && !roomAt(a, a.x + gx, a.z + gz, 0)){ a.sqW = 1; a.sqT = nowS(); }   // (side on until there is room for his shoulders again)
       // (not beside him yet and he is close: slowly, until there is room between them)
       if (clear && clear(gx, gz) < WAY.keepOff && clear(wx, wz) > clear(gx, gz) + 0.04) a.slow = 1;
       a.gx = gx; a.gz = gz; a.x += gx; a.z += gz; a.wx = a.x; a.wz = a.z; } }

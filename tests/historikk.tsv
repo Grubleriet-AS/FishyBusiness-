@@ -9391,3 +9391,6 @@
 2026-12-26 04:15	claude/mannskap-liv-179823594122916	fb368fb5a+	crewclip	FEIL	47	lite	samtidig	FEIL nor a body on the way between them (shoulders, chest and back, every tenth of a second; no break places on deck, so no walking: []) {'juksebat': [3, 1208, 
 2026-12-26 04:17	claude/mannskap-liv-179823594122916	fb368fb5a+	folkliv	OK	99	3d	alene	
 2026-12-26 04:18	claude/mannskap-liv-179823594122916	fb368fb5a+	lemmer	FEIL	112	3d	alene	FEIL ingen albue er inne i overkroppen  {'ice': 4}
+2026-12-26 04:28	claude/mannskap-liv-179823594122916	e63fc9dc7+	crewwalk	OK	16	lite	alene	
+2026-12-26 04:29	claude/mannskap-liv-179823594122916	e63fc9dc7+	folkliv	OK	100	3d	alene	
+2026-12-26 04:31	claude/mannskap-liv-179823594122916	e63fc9dc7+	folk2deck	FEIL	109	3d	alene	FEIL haul, gutw, pick og pack er sett i spillet slik det går  ['bleed*', 'bleedst', 'cold', 'gaff*', 'gutw', 'haul', 'lean', 'look', 'pick', 'pick*']
