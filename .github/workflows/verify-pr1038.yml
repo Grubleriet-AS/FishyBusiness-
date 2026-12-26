@@ -1,0 +1,50 @@
+name: "Midlertidig test av PR #1038"
+on:
+  push:
+    branches: ["verify/pr1038-dorut-7b52436"]
+    paths: [".github/workflows/verify-pr1038.yml"]
+permissions:
+  contents: read
+jobs:
+  dorut:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: "7b5243666901d650bb85c0a8a94d7578eab1474a"
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install test dependencies
+        run: |
+          pip install -r tests/krav.txt
+          python3 -m playwright install --with-deps chromium
+      - name: Build and run relevant smoke tests (fixed)
+        run: |
+          test "$(git rev-parse HEAD)" = "7b5243666901d650bb85c0a8a94d7578eab1474a"
+          node build.mjs
+          python3 tests/run.py smoke dorut
+          python3 tests/run.py smoke crewwalk crewclip selfcrew ordredekk
+      - name: Negative control (only the existing doorway timer removed)
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("src/js/deckcrew.js")
+          s = p.read_text()
+          line = "if (a.sub && a.sub.thru != null && !a.sub.done) a.sub.done = t + (a.sub.hold || 2); "
+          assert s.count(line) == 1
+          p.write_text(s.replace(line, "", 1))
+          PY
+          KYST_DIST="$PWD/dist-negative" node build.mjs
+          set +e
+          KYST_DIST="$PWD/dist-negative" python3 tests/run.py smoke dorut
+          rc=$?
+          set -e
+          test "$rc" = 1
+          grep -E '^FEIL (sjark|breisjark|kyst15):' tests/out/logs/dorut.txt
+          echo "Negative control caught a known affected boat."
