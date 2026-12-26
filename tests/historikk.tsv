@@ -9403,3 +9403,26 @@
 2026-12-26 05:40	claude/mannskap-liv-179823594122916	d1f174ace+	crewclip	FEIL	51	lite	samtidig	FEIL nor a body on the way between them (shoulders, chest and back, every tenth of a second; no break places on deck, so no walking: []) {}
 2026-12-26 05:42	claude/mannskap-liv-179823594122916	d1f174ace+	fotgli	FEIL	134	3d	alene	FEIL plastsjark, 0,78 m/s, 8° rulling: foten som står, flytter seg under 1 cm mot dekket fra den settes ned til den løftes, slik den er tegnet (117 steg, verst 
 2026-12-26 05:44	claude/mannskap-liv-179823594122916	d1f174ace+	folkliv	OK	107	3d	alene	
+2026-12-26 22:48	claude/meny-4-toppliste	1ebdc9353+	toppliste	OK	19	lite	samtidig	
+2026-12-26 22:49	claude/meny-4-toppliste	b49737543	cloudtest	OK	105	lite	samtidig	
+2026-12-26 22:49	claude/meny-4-toppliste	b49737543	flaggtest	OK	42	lite	samtidig	
+2026-12-26 22:50	claude/meny-4-toppliste	b49737543	profiltest	OK	62	lite	samtidig	
+2026-12-26 22:50	claude/meny-4-toppliste	b49737543	posttest	OK	36	lite	samtidig	
+2026-12-26 23:21	claude/meny-5-tegning	1ebdc9353+	stilletegning	OK	14	lite	samtidig	
+2026-12-26 23:21	claude/meny-5-tegning	1ebdc9353+	lag2test	OK	26	lite	samtidig	
+2026-12-26 23:22	claude/meny-5-tegning	1ebdc9353+	lag2avt	OK	44	lite	samtidig	
+2026-12-26 23:22	claude/meny-5-tegning	1ebdc9353+	lag2uke	OK	35	lite	samtidig	
+2026-12-26 23:22	claude/meny-5-tegning	1ebdc9353+	lag2kanal	OK	31	lite	samtidig	
+2026-12-26 23:23	claude/meny-5-tegning	1ebdc9353+	lag2coop	OK	34	lite	samtidig	
+2026-12-26 23:23	claude/meny-5-tegning	1ebdc9353+	lag2liga	OK	22	lite	samtidig	
+2026-12-26 23:23	claude/meny-5-tegning	1ebdc9353+	lag2hjelp	OK	29	lite	samtidig	
+2026-12-26 23:24	claude/meny-5-tegning	1ebdc9353+	lag2fadder	OK	43	lite	samtidig	
+2026-12-26 23:24	claude/meny-5-tegning	1ebdc9353+	lagtest	OK	39	lite	samtidig	
+2026-12-26 23:24	claude/meny-5-tegning	1ebdc9353+	friendtest	OK	11	lite	samtidig	
+2026-12-26 23:30	claude/meny-5-tegning	1ebdc9353+	telefonflate	FEIL	403	lite	samtidig	FEIL liggende nettbrett: hele flata er på skjermen  [292, 321, 1268, 1091]
+2026-12-26 23:30	claude/meny-5-tegning	1ebdc9353+	docktest	OK	84	lite	samtidig	
+2026-12-26 23:30	claude/meny-5-tegning	1ebdc9353+	telefontilbake	OK	135	lite	samtidig	
+2026-12-26 23:30	claude/meny-5-tegning	1ebdc9353+	hjelpknapptest	OK	85	lite	samtidig	
+2026-12-26 23:30	claude/meny-5-tegning	1ebdc9353+	hbtest	OK	72	lite	samtidig	
+2026-12-26 23:33	claude/meny-5-tegning	1ebdc9353+	pubtest	OK	180	3d	alene	
+2026-12-26 23:40	claude/meny-5-tegning	1ebdc9353+	telefonflate	OK	354	lite	alene	
