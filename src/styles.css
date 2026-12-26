@@ -2437,6 +2437,8 @@ body.vplot #hud{background:rgba(11,23,32,.78)!important}
 .bk-fg{display:grid;grid-template-columns:1fr 1fr;gap:0} .bk-fg span{display:flex;flex-direction:column;padding:3px 8px;border-right:1px solid rgba(90,74,48,.35);border-bottom:1px solid rgba(90,74,48,.35)} .bk-fg span:nth-child(2n){border-right:0} .bk-fg span:nth-child(n+3){border-bottom:0}
 .bk-fg i{font:normal 12px/1.2 var(--serif);text-transform:uppercase;letter-spacing:.06em;color:var(--m-warn,#5a4a30)} .bk-fg b{font-weight:400;font-size:16px;line-height:1.15}
 .bk-one tr.bk-new td{border-top:1px solid rgba(90,74,48,.45)} .bk-one td.hw{font-size:15px}
+/* (on a phone the heads stand in lower case, so the quality in words has room, tilbakemelding #1873) */
+@media (max-width:480px){.bk-one th{text-transform:none;letter-spacing:0}}
 /* Innstillinger in tabs (ui/phone/05-rigg-innst-admin.js, 16.11.2026): the tab bar and the rows of name and control */
 .st-tabs{position:sticky;top:0;z-index:2;display:flex;gap:4px;padding:4px;margin:0 0 10px;border-radius:12px;background:rgba(10,20,30,.85);backdrop-filter:blur(6px)}
 #phone .ph-appv .st-tabs{top:56px;background:rgb(10,20,30)}   /* (opaque: the cards showed through; in the phone the tabs stick under the app's title bar, .ph-top 56 px, not over it: the icon showed beside them) */
