@@ -216,6 +216,8 @@ Halvparten er flyttet 61 m eller mindre, 98 mer enn 100 m og 19 mer enn 500 m. L
 
 De tre er de samme i begge radene: kystbåten på 21 m ut fra Seløy (stopper ved stranda en halv kilometer ute) og ut og inn av Træna utstyrsbutikk (ingen vei, som før; hun har en grense der med de ekte dybdene). Fosnavåg ble regnet som stengt etter flyttingen: innløpet er en renne på 30–40 m som søket på 25 m-ruter ikke så. Søket prøver nå ruter på 8 m før en havn regnes som stengt (`approachPath`, `docs/systemer/autonav.md`).
 
+**Mellom stedene** (dagens Autonav med skiffen, hvert sted til de fire nærmeste og det nærmeste av hver sort, begge veier): flyttingen åpnet noen turer og stengte andre. Dyfjord–Skjånes fant ingen vei etter at kaia i Skjånes flyttet 318 m, og fra Namsos verft til Ottersøy stoppet båten ved Rørvik. Begge er rettet samme dag, med feilene som var der fra før: 0 av 2 229 turer feiler nå (før steget 8 av 2 122). Hva som ble endret, står i «Alle handelsstedene» i `docs/systemer/autonav.md`.
+
 **Gamle lagringer:** en båt som lå ved en flyttet kai, ligger ved den nye, og en som var underveis dit, kommer fram. Går den gamle ruta over land ved den nye kaia, settes båten i nærmeste havn med en melding, som ellers når kartet er endret (Kjøllefjord). Prøvd ved tolv steder.
 
 **Funnet underveis:** foran en kai som sto rett på kanten av en 23 m-rute, tegnet 3D-sjøen hvitt skum i stille vær, for ruta under kaiveggen ble lest som en grunne (Træna; det samme ble rettet ved Ålesund verft i steg 142). Ruta har nå dybden like utenfor veggen. Det gjelder alle spillere.

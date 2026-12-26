@@ -360,7 +360,7 @@ function shelterReturn(W, hsOver){
     let best = null;
     for (const [q, d] of cand){
       if (best && d >= best.km) break;
-      let res = null; try { res = await leiaRoute(from, {x:q.p.x, y:q.p.y}, null, q.id); } catch (e){ console.error(e); }
+      let res = null; try { res = await leiaRoute(from, {x:q.p.x, y:q.p.y}, null, q.id, {quick:true}); } catch (e){ console.error(e); }
       if (res && !res.why && res.wps && res.wps.length){ let km = 0, a = from; for (const w of res.wps){ km += dist(a, w); a = w; } if (!best || km < best.km) best = {q, res, km}; }
     }
     if (best){ const {q, res} = best;
