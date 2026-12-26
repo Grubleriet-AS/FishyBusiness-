@@ -381,6 +381,17 @@ def berth(h, zc):
     return out
 
 
+def floats(d, k, q, b):
+    """Whether she floats at her berth as the game reads the grid: a cell of the chart's own quay or its edge under her side has the depth just
+    outside it, up to 10 m straight out (07-harbours.js quayFoot), and where the chart is blank the game keeps its own depths."""
+    w = np.load(d / 'sjokart' / (k + '.npz')); Z = np.where(w['z'] == -32768, np.nan, w['z'] / 10.); K = w['k'].astype(float); s, c = np.sin(b['hd']), np.cos(b['hd']); x, y = hull(b); best = None
+    for side in (1, -1):
+        out = lambda m: (x + side * m * c, y - side * m * s)
+        if (cell(K, q['e'], q['n'], *out(10)) == BLANK).mean() > .5: return True
+        D = np.array([cell(Z, q['e'], q['n'], *out(m)) for m in (0, 5, 10)]); v = np.where(D[0] >= b['T'], D[0], np.fmax(D[1], D[2])); best = max(best or -9, float(np.nanmin(np.nan_to_num(v, nan=-9.))))
+    return best >= b['T']
+
+
 def rapport(d):
     P = places(d); J = read(d / 'havner.json'); H = J['v']; G = {}
     for f in sorted(d.glob('spill-*.json')): G.update(read(f))
@@ -420,9 +431,10 @@ def rapport(d):
     L += ['', '## Der kartet er for tynt (%d)' % len(T), '', '| Sted | Grunn |', '|---|---|'] + ['| %s | %s |' % (nm(k), H[k]['tynt']) for k in T]
     B = [k for k in O if H[k]['grunt']['fjare']]; bt = lambda k, ts: ', '.join(ts) if len(ts) < len(H[k]['bater']) else 'alle'
     # (the limits the game has by these depths, src/data/innseiling.json «dybde»: what is too shallow and has none is what is left to do)
-    lim = (read(ROOT / 'src' / 'data' / 'innseiling.json').get('dybde') or {}); left = {k: [t for t in H[k]['grunt']['fjare'] if t not in lim.get(k, {})] for k in B}; left = {k: v for k, v in left.items() if v}
+    I = read(ROOT / 'src' / 'data' / 'innseiling.json'); lim = lambda k, t: (I.get('dybde') or {}).get(k, {}).get(t) or I['steder'].get(k, {}).get(t)
+    left = {k: [t for t in H[k]['grunt']['fjare'] if not lim(k, t) and not floats(d, k, P[k], P[k]['bater'][t])] for k in B}; left = {k: v for k, v in left.items() if v}
     L += ['', '## Kaier på tørrfall eller for grunt vann (%d)' % len(B), '', 'Etter sjøkartet, ved sjøkartnull (fjære sjø). «Ved kaia» er det grunneste under båten som ligger der, «veien inn» det grunneste stedet på beste vei fra kanten av vinduet med 5 m fritt til hver side; begge for den minste båten som er stengt. «Kai i kartet» er avstanden til nærmeste ekte kai, og til nærmeste som er dyp nok og lang nok for den båten.', '',
-          'For grunt uten grense i spillet: %d steder.' % len(left), '', '| Sted | Stengt ved fjære | Uten grense | Også ved middelvann | Ved kaia | Veien inn | Kai i kartet | Dyp nok |', '|---|---|---|---|---|---|---|---|']
+          '«Uten grense» er båtene spillet slipper inn likevel (`dybde` og `steder` i `src/data/innseiling.json`); en båt med siden inntil kartets egen kai har vannet like utenfor den, som i spillet. For grunt uten grense i spillet: %d steder.' % len(left), '', '| Sted | Stengt ved fjære | Uten grense | Også ved middelvann | Ved kaia | Veien inn | Kai i kartet | Dyp nok |', '|---|---|---|---|---|---|---|---|']
     for k in B:
         h = H[k]; g = h['grunt']; t = min(g['fjare'], key=lambda t: (h['bater'][t]['T'], h['bater'][t]['L'])); b = h['bater'][t]; big = b['kai']
         L.append('| %s%s | %s | %s | %s | %s | %s | %s | %s |' % (nm(k), ' (usikkert)' if h['tynt'] else '', bt(k, g['fjare']), ', '.join(left.get(k, [])) or '–', bt(k, g['middel']) or '–', 'land i kartet' if b['land'] >= .5 else 'tørt' if b['ved'] <= 0 else num(b['ved']) + ' m',

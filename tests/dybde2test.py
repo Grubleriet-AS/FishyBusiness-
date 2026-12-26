@@ -76,6 +76,12 @@ async def page(b, on, errs):
     await boot(pg, GAME_TUT + ',vis1#notut,no3d' + (',dybde2' if on else ''))
     await pg.evaluate("S.paused = true"); src = await pg.evaluate(GROUND); await pg.evaluate('() => {\n' + src + '\n}'); return c, pg, got
 
+# «Hvor står fars naust?» (ui/08c-start.js): the plants the new game's own boat cannot come in to by these depths (innWhy, steg 289) are not
+# offered, neither at the top, by region nor in the search
+START = """async () => { showStart(() => {}); for (let i = 0; i < 600 && !document.getElementById('stGo'); i++) await new Promise(r => setTimeout(r, 100));
+  const ids = new Set([...document.querySelectorAll('#startPick [data-id]')].map(e => e.dataset.id)), shut = Object.keys((INNSEILING && INNSEILING.dybde) || {}).filter(id => INNSEILING.dybde[id][S.boat.type] && (portById(id) || {}).mottak);
+  document.getElementById('startPick').remove(); return {boat:S.boat.type, n:ids.size, shut:shut.length, shown:shut.filter(id => ids.has(id)).length}; }"""
+
 async def main():
     bad = 0; errs = []
     def check(ok, msg):
@@ -87,6 +93,7 @@ async def main():
         if AV: await b.close(); print('sidefeil', errs); return
         check(not got and all(not r.get('fetched') and not r.get('layer') for r in off.values()), f'av: ingen vinduer hentet ({len(got)}), ingen dybde fra dem')
         check(all(r['field']['built'] and r['field']['worst'] <= 0.051 for r in off.values()), 'av: bakgrunnstråden har samme dybde som farbDepth (' + ', '.join(str(r['field']['worst']) for r in off.values()) + ')')
+        r = await pg.evaluate(START); check(r['shut'] > 0 and r['shown'] == r['shut'], f"av: startvalget har alle mottakene, også de {r['shut']} som er for grunne for båten ({r['boat']}) med de ekte dybdene ({r['shown']} av dem, {r['n']} i alt)")
         await c.close(); c, pg, got = await page(b, True, errs); on = {}
         for name, x, z in PLACES: on[name] = r = await pg.evaluate(MEASURE, [x, z, True]); print('på ', name, json.dumps(r), flush=True)
         n = sum(r['layer'] for r in on.values())
@@ -103,6 +110,7 @@ async def main():
         check(all(on[k]['F'] != off[k]['F'] for k in on), 'på: dybden er en annen enn uten')
         check(any(r['dry'] for r in on.values()), 'på: noe av det tørker ved laveste lavvann, og leserne er enige om det')
         check(0 < len(set(got)) <= 7 * 6, f'på: bare vinduene i nærheten er hentet ({len(set(got))} av 370)')
+        r = await pg.evaluate(START); check(r['shut'] > 0 and r['shown'] == 0 and r['n'] > 140, f"på: startvalget viser ingen av dem ({r['shown']} av {r['shut']}, {r['n']} i alt)")
         check(not errs, 'ingen sidefeil ' + str(errs[:3]))
         await b.close()
     print('ALT OK' if not bad else f'{bad} FEIL')
