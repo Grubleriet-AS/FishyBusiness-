@@ -67,8 +67,8 @@ function naustClash(x, z, ux, uz, nx, nz, withBld){
 // and a pack that does not come in 25 s is not waited for
 let NAUST_WAIT = {k:'', t:0};
 function naustVecOk(cx, cz){
-  if (!MAPD.man) return true; const T = MAPD.man.tile * 1000; vecWant((cx - 500) / 1000, (cz - 500) / 1000, (cx + 500) / 1000, (cz + 500) / 1000);
-  let ok = true; for (let ty = Math.floor((cz - 500) / T); ty <= Math.floor((cz + 500) / T); ty++) for (let tx = Math.floor((cx - 500) / T); tx <= Math.floor((cx + 500) / T); tx++) if (vecHas(tx, ty) && !vecTile(tx, ty)) ok = false;
+  if (!MAPD.man) return true; const T = MAPD.man.tile * 1000, r = SJO.on ? NAUST_OUT : 500; vecWant((cx - r) / 1000, (cz - r) / 1000, (cx + r) / 1000, (cz + r) / 1000);
+  let ok = true; for (let ty = Math.floor((cz - r) / T); ty <= Math.floor((cz + r) / T); ty++) for (let tx = Math.floor((cx - r) / T); tx <= Math.floor((cx + r) / T); tx++) if (vecHas(tx, ty) && !vecTile(tx, ty)) ok = false;
   if (ok) return true; const n = performance.now(), k = Math.round(cx) + ',' + Math.round(cz); if (NAUST_WAIT.k !== k) NAUST_WAIT = {k, t:n}; return n - NAUST_WAIT.t > 25000;
 }
 // The way out by water from Father's naust (08.11.2026; Jonas: «Noen spillere opplever å ikke kunne forlate kaien ved første oppdrag
@@ -154,7 +154,9 @@ function naustFind(pid){
     || shoreSpot(cx, cz, 60, 360, {half:15, bend:6, out:[8, 16, 30], inl:[6, 14, 25], avoid:hard, ok:way, pref:120})
     || shoreSpot(cx, cz, 60, 360, {half:12, bend:9, out:[8, 16], inl:[6, 14], avoid:hard, ok:way, pref:120})
     || shoreSpot(cx, cz, 60, 500, {half:12, bend:10, out:[8, 16], inl:[6, 12], avoid:hard, ok:way, pref:150});
-  const [sp, lim] = siteFor(4, pid, at);
+  let [sp, lim] = siteFor(4, pid, at);
+  // (the chart's own depths leave no such shore by nine of the 174 plants, a tidal flat round them all: on along the coast, steg 289)
+  if (!sp && SJO.on) [sp, lim] = siteFor(4, pid, way => shoreSpot(cx, cz, 500, NAUST_OUT, {half:12, bend:10, out:[8, 16], inl:[6, 12], avoid:hard, ok:way, pref:500}));
   if (!sp) return {port:pid, ver:3};
   const N = [-sp.u[1], sp.u[0]], o = [sp.o[0] + N[0] * 4, sp.o[1] + N[1] * 4], n = {port:pid, ver:3, o:o.map(v => Math.round(v * 10) / 10), u:sp.u.map(v => Math.round(v * 1e4) / 1e4)};
   if (lim !== null) n.lim = lim; return n;
@@ -185,7 +187,9 @@ function siteLim(s, pid){
 }
 // whether the boat gets out by water from a naust already found ({o, u}: the face's middle, 4 m out from the shoreline)
 function naustWayOk(n, pid){ const N = [-n.u[1], n.u[0]]; return !!naustWay(naustWayFrom(n.o[0] - N[0] * 4, n.o[1] - N[1] * 4, N[0], N[1]), pid, undefined, n); }
-const NAUST_FAR = 1450;   // m: naustFind's 500 from the quay, which tools/steder/kaiflytt.py moved up to 900 m
+// m: as far off as the naust is looked for with the chart's own depths; and a naust farther from its harbour than one can be, the search's
+// own reach (500 m, or NAUST_OUT) and the 900 m tools/steder/kaiflytt.py moved a quay at the most
+const NAUST_OUT = 1400, NAUST_FAR = n => (n.dyp ? NAUST_OUT : 500) + 950;
 // Father's naust at the home harbour: {o, u} or null where none was found (or its map is not in yet)
 function naustSite(){
   const pid = S.home || HOME0;
@@ -200,11 +204,12 @@ function naustSite(){
     n.ver = 2; n.qk = qk;
   }
   // (one farther from its harbour than any is found: the harbour itself was moved, Vangshamn in step 289; found again there, and a boat at it follows)
-  const far = !!(S.naust && S.naust.o && pt0) && Math.hypot(S.naust.o[0] - pt0.p.x * 1000, S.naust.o[1] - pt0.p.y * 1000) > NAUST_FAR;
+  const far = !!(S.naust && S.naust.o && pt0) && Math.hypot(S.naust.o[0] - pt0.p.x * 1000, S.naust.o[1] - pt0.p.y * 1000) > NAUST_FAR(S.naust);
   const kept = () => S.naust && S.naust.port === pid && S.naust.o ? S.naust : null;
   // the water within NAUST_WAY.km must be in for the way out to be read (else a narrow mouth could look shut on the core's 200 m land)
   const pt = portById(pid); if (!pt || !mapReadyAt(pt.p, 0.4)) return kept();
-  if (!mapReadyAt(pt.p, NAUST_WAY.km)){ if (NAUST_WAY.want !== pid){ NAUST_WAY.want = pid; mapNeed(pt.p, NAUST_WAY.km).catch(e => console.error(e)).then(() => { NAUST_WAY.want = null; }); } return kept(); }
+  const km = NAUST_WAY.km + (SJO.on ? NAUST_OUT / 1000 : 0);
+  if (!mapReadyAt(pt.p, km)){ if (NAUST_WAY.want !== pid){ NAUST_WAY.want = pid; mapNeed(pt.p, km).catch(e => console.error(e)).then(() => { NAUST_WAY.want = null; }); } return kept(); }
   const f = quayFace(pid, 'main'), cx = f ? f.x : pt.p.x * 1000, cz = f ? f.z : pt.p.y * 1000;
   if (!naustVecOk(cx, cz)) return kept();
   // (the chart's own depths, #dybde2: the naust she has is kept where the sjark floats by it and gets out; else it is found again where the

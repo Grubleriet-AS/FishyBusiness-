@@ -44,6 +44,13 @@ function unitDredge(p, d){ if (SJO.bed) return d;
   }
   return d;
 }
+// Under a unit's block within r m of its face (x, z, m): the depth 8 m straight out from it, else NaN. The sea by the shore (view3d/17-draw.js
+// groundStep) reads its depth in cells of 23 m: a quay's wall goes straight down, so the cell under it has the depth outside. As land it
+// made a shoal of the half cell in front, with white surf on it in a calm (Træna, steg 289)
+function wallDepth(x, z, r){
+  for (const U of unitsAt(x, z)){ const [lx, lz] = unitL(U, x, z); if (lz > 0 || lz < -r || Math.abs(lx) > ugeo(U).E) continue; const w = unitW(U, lx, 8), p = {x:w[0] / 1000, y:w[1] / 1000}; return isLand(p) ? NaN : depthF(p); }
+  return NaN;
+}
 // The water in front of a unit where the chart has its own quay or the shore (x, z, m: no depth there, sjoRead's k 0): the unit's face is a
 // straight line a few metres out from a quay that is not, so her side lies partly over the chart's deck. It is the chart's depth just
 // outside it, straight out from the face, up to QFOOT m off; under it all (-99) where there is none so near: that is land, and dry

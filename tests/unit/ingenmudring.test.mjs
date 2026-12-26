@@ -32,5 +32,16 @@ export default function (t){
     reset(true); t.near(K.depthF(at(312.5, 500)), 1.2, 0.11, 'med dem: ikke noe basseng, kartets 1,2 m'); t.near(K.depthF(at(322.5, 500)), 3.2, 0.21, 'og 3,2 m ti meter lenger ute');
     const q = K.depthF(at(304, 500)); t.ok(q > 0 && q < 1.3, 'under kartets egen kai, i rutene ved fronten, er det dybden like utenfor (' + q.toFixed(2) + ' m)');
     t.eq(K.depthF(at(1100, 500)), 2, 'der kartet ikke er målt: som før');
+    // Father's naust: with a tidal flat round the whole plant it is looked for farther along the coast, only with the depths on
+    { const V = ['shoreSpot', 'quayFace', 'siteFor'].map(k => [k, K.get(k)]), R = [], PO = K.get('PORTS'); PO.push({id:'mX', p:at(300, 500)}); try {
+      K.set('quayFace', () => ({x:300, z:500})); K.set('siteFor', (out, pid, f) => { const sp = f(() => true); return [sp, sp ? 1.6 : null]; });
+      K.set('shoreSpot', (cx, cz, r0, r1) => { R.push(r1); return r1 > 500 ? {o:[300, 1400], u:[0, -1]} : null; });
+      const far = K.naustFind('mX'); t.ok(!!far.o && far.lim === 1.6 && Math.max(...R) === K.get('NAUST_OUT'), 'naustet: finnes ingen strand med vann nok innen 500 m, letes det videre langs land (' + Math.max(...R) + ' m)');
+      R.length = 0; SJO.on = false; t.ok(!K.naustFind('mX').o && Math.max(...R) === 500, 'uten dybdene letes det ikke lenger enn før'); SJO.on = true;
+      t.eq([K.get('NAUST_FAR')({}), K.get('NAUST_FAR')({dyp:1})], [1450, 2350], 'og et naust så langt unna regnes ikke som flyttet fra havna si');
+    } finally { PO.pop(); for (const [k, v] of V) K.set(k, v); } }
+    // the cell under the quay's front, for the surf in the 3D sea: as deep as just outside, and only there
+    t.near(K.wallDepth(291, 500, 28), K.depthF(at(311, 500)), 1e-9, 'ruta under kaifronten har dybden like utenfor, så sjøen ikke bryter mot en grunne der');
+    t.eq([K.wallDepth(270, 500, 28), K.wallDepth(291, 650, 28), K.wallDepth(310, 500, 28)].map(v => v !== v), [true, true, true], 'men ikke lenger inn, ved siden av eller ute i sjøen');
   } finally { SJO.on = false; SJO.list.length = 0; SJO.cell.clear(); SJO.lk = NaN; SJO.ver++; UA.length = 0; UA.push(...U0); for (const k in was) K.set(k, was[k]); K.set('S', S0); K.set('PCELL', P0); K.get('SITE_OUT').clear(); K.get('UNITG').n = -1; }
 }
