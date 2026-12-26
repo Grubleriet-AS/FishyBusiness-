@@ -984,7 +984,23 @@ function dynAuto(d, dtG){
   let T = DYN.line;
   if (!T || T.plan !== pl || T.n !== pl.wps.length || ((T.chk = (T.chk + 1) % 30) === 0 && dynSig(pl) !== T.sig)){
     const dep = !T && DYN.dep && Math.hypot(DYN.dep.bp.x * 1000 - d.X, DYN.dep.bp.y * 1000 - d.Y) < 60 ? DYN.dep : null; DYN.dep = null;
-    T = DYN.line = dynLineBuild(pl, dep); T.s = dep ? 0 : dynLineProj(T, d.X, d.Y, 0, 1e9);
+    // (the page loaded again just after she cast off, a login: the berth she left, DYN.dep, was only in the page's memory. Without it the
+    // line went straight from her, backing off with her bow to the shore, and the model turned her round over the land to follow it,
+    // Sandshamn, tilbakemelding #520. The berth is found again from what the save has, the port her trail begins at, and the hands
+    // take her on out from it where she is on that way; anywhere else the line is from her, as before)
+    const pid = !dep && !T && b.castT != null && S.t - b.castT < 15 && S.trail[0] ? S.trail[0].port : null; let R = null;
+    if (pid){ const T0 = MAPD.man ? MAPD.man.tile : 0;
+      // (she waits where she is till the piers and quays round her are in, twenty seconds at most: the way out laid before them runs over them)
+      if (T0 && !(DYN.holdAt && Date.now() - DYN.holdAt > 20000)) for (const [x, y] of [[-0.5, -0.5], [-0.5, 0.5], [0.5, -0.5], [0.5, 0.5]]){ const tx = Math.floor((b.pos.x + x) / T0), ty = Math.floor((b.pos.y + y) / T0); if (vecHas(tx, ty) && !vecTile(tx, ty)){ DYN.holdAt = DYN.holdAt || Date.now(); d.u = d.v = d.r = 0; dynWrite(b, d); return; } }
+      // (the points a minute played with the model off put in round a pier, obsSail, are from where that minute had her, not from the
+      // way out, and ended in a hairpin in the basin: the way out finds its own way among the piers, dynLineHarb)
+      let o = pl.idx; while (o < pl.wps.length - 1 && pl.wps[o].obs) o++;
+      const cut = pl.wps.splice(pl.idx, o - pl.idx), cutU = pl.unsafe ? pl.unsafe.splice(pl.idx, o - pl.idx) : [];
+      try { const kind = berthKind({type:b.type, port:pid, berth:b.berth}), bp = berthPose(pid, b.type, kind) || berthPose(pid, b.type);
+        if (bp && Math.hypot(bp.x * 1000 - d.X, bp.y * 1000 - d.Y) < 400){ R = dynLineBuild(pl, {bp, pid, naust:kind === 'naust'}); R.s = dynLineProj(R, d.X, d.Y, 0, 1e9);
+          const q = dynLineAt(R, R.s); if (!(R.back > 0) || R.s >= Math.max(R.back, R.sOut) + R.turnL || Math.hypot(q[0] - d.X, q[1] - d.Y) > 5) R = null; } } catch (e){ R = null; }
+      if (R) pl.obsK = null; else { pl.wps.splice(pl.idx, 0, ...cut); if (pl.unsafe) pl.unsafe.splice(pl.idx, 0, ...cutU); } }
+    T = DYN.line = R || dynLineBuild(pl, dep); if (!R) T.s = dep ? 0 : dynLineProj(T, d.X, d.Y, 0, 1e9);
   }
   // (none of the lines below laid again until her place on the line is where she is: after time caught up with the model off (catchUp),
   // T.s is the place before it, and a line laid then put her back to where she had been, trackfollow 18.11.2026)
