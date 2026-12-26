@@ -338,7 +338,7 @@ async function leiaTo(pt, buoy, act){   // buoy: to a set's buoy, to haul it (th
   if (!near && !buoy) near = portByLabel(pt);
   // an ocean vessel only to a plant whose quay fits her and that takes her catch (06b-coastports.js portWhy, havsteget H0), and to a yard
   // or a shop whose quay fits her (placeWhy, Jonas 18.11.2026)
-  if (near && (near.mottak || near.havOnly || near.sted)){ const why = placeWhy(near, b.type); if (why){ HJQ.toastHvorfor(S.lang === 'en' ? why[1] : why[0], 'autonav'); return; } }
+  if (near && (near.mottak || near.havOnly || near.sted || SJO.on)){ const why = placeWhy(near, b.type); if (why){ HJQ.toastHvorfor(S.lang === 'en' ? why[1] : why[0], 'autonav'); return; } }
   // from Father's naust the way starts at its berth, not by the harbour's way out from the plant (tilbakemelding #20)
   // a boat at sea a few metres up on land is pulled off it first, and the route goes from the water (core/05-vessels.js refloatSpot)
   if (!S.draft.length){ const off = refloatSpot(); if (off && !unstuck(off)) toast(S.lang === 'no' ? 'Båten ble dratt av land ut på vannet like ved.' : 'The boat was pulled off the land into the water close by.'); }

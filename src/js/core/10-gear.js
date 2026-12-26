@@ -737,7 +737,7 @@ function gearOpMinute(H, W, hs){
   if (g.done >= g.n) (g.op === 'set' ? finishSet : finishHaul)(g, H);
 }
 function finishSet(g, H){
-  const b = S.boat, s = Object.assign(g.s, {id:gid('s'), vid:S.cur, a:g.a, b:g.b, tSet:S.t, depth:Math.round(depthF(setMid({a:g.a, b:g.b}))), acc:{}, dead:0, lost:null, rep:false, warn:0});
+  const b = S.boat, s = Object.assign(g.s, {id:gid('s'), vid:S.cur, a:g.a, b:g.b, tSet:S.t, depth:Math.max(0, Math.round(depthF(setMid({a:g.a, b:g.b})))), acc:{}, dead:0, lost:null, rep:false, warn:0});
   // the species taken on purpose over the quota where she set (steg 161, V-B: read when the gear is set, 05-vessels.js setIntent)
   try { const ti = setIntent(setMid(s), H, s.kind); if (ti.length) s.ti = ti; } catch (e){}
   if (s.kind === 'line' && s.hooks && fjordLimits(setMid(s), H)?.hooks){
@@ -1253,7 +1253,7 @@ function gearFound(s, k){
   const D = s.drift; if (!D) return; const from = setMid(s);
   s.a = D.a; s.b = D.b; s.lost = null; s.found = S.t; delete s.drift;
   { const e = (S.gearLog || []).find(x => x.id === s.id); if (e) e.lost = null; }
-  try { s.depth = Math.round(depthF(setMid(s))); } catch (e){ /* the depth stays */ }
+  try { s.depth = Math.max(0, Math.round(depthF(setMid(s)))); } catch (e){ /* the depth stays */ }
   if (s.kind === 'garn' && s.cond != null) s.cond = Math.max(0, Math.round((s.cond - GDRIFT.tangle) * 100) / 100);
   const v = vesselById(s.vid), b = v && vget(v, 'boat'), T = b && b.trip; if (T && T.t0 <= D.t0 && T.lostKr) T.lostKr = Math.max(0, T.lostKr - (D.kr || 0));
   const to = setMid(s), km = Math.hypot(to.x - from.x, to.y - from.y) / gridScale(to), at = typeof coordStr === 'function' ? coordStr(to) : to.x.toFixed(2) + ', ' + to.y.toFixed(2), what = GEAR[s.kind].no.toLowerCase(), whatEn = GEAR[s.kind].en.toLowerCase();

@@ -2,16 +2,16 @@
 "botnhamn": {
 "fylke": "Troms",
 "kommune": "Senja",
-"lat": 69.50894,
-"lon": 17.90738,
+"lat": 69.50938,
+"lon": 17.90858,
 "nr": "55",
 "off": 0
 },
 "brensholmen": {
 "fylke": "Troms",
 "kommune": "Tromsø",
-"lat": 69.60656,
-"lon": 18.04241,
+"lat": 69.60799,
+"lon": 18.03227,
 "nr": "55",
 "off": 0
 },
@@ -42,8 +42,8 @@
 "husoy": {
 "fylke": "Troms",
 "kommune": "Senja",
-"lat": 69.54325,
-"lon": 17.66577,
+"lat": 69.54329,
+"lon": 17.66582,
 "nr": "55",
 "off": 0
 },
@@ -58,16 +58,16 @@
 "mAA61": {
 "fylke": "Agder",
 "kommune": "Grimstad",
-"lat": 58.3395,
-"lon": 8.59493,
+"lat": 58.33986,
+"lon": 8.59629,
 "nr": "42",
 "off": 0
 },
 "mAA74": {
 "fylke": "Agder",
 "kommune": "Arendal",
-"lat": 58.46193,
-"lon": 8.77804,
+"lat": 58.462,
+"lon": 8.77863,
 "nr": "42",
 "off": 0
 },
@@ -82,48 +82,48 @@
 "mF104": {
 "fylke": "Finnmark",
 "kommune": "Vardø",
-"lat": 70.37647,
-"lon": 31.11132,
+"lat": 70.37395,
+"lon": 31.10518,
 "nr": "56",
 "off": 0
 },
 "mF161": {
 "fylke": "Finnmark",
 "kommune": "Båtsfjord",
-"lat": 70.629,
-"lon": 29.71967,
+"lat": 70.62899,
+"lon": 29.71966,
 "nr": "56",
 "off": 0
 },
 "mF201": {
 "fylke": "Finnmark",
 "kommune": "Berlevåg",
-"lat": 70.85757,
-"lon": 29.11533,
+"lat": 70.85792,
+"lon": 29.1148,
 "nr": "56",
 "off": 0
 },
 "mF226": {
 "fylke": "Finnmark",
 "kommune": "Gamvik",
-"lat": 70.80163,
-"lon": 28.10079,
+"lat": 70.79966,
+"lon": 28.09446,
 "nr": "56",
 "off": 0
 },
 "mF260": {
 "fylke": "Finnmark",
 "kommune": "Lebesby",
-"lat": 70.95095,
-"lon": 27.34476,
+"lat": 70.95091,
+"lon": 27.34466,
 "nr": "56",
 "off": 0
 },
 "mF261": {
 "fylke": "Finnmark",
 "kommune": "Gamvik",
-"lat": 71.03627,
-"lon": 27.83945,
+"lat": 71.0361,
+"lon": 27.84535,
 "nr": "56",
 "off": 0
 },
@@ -138,40 +138,40 @@
 "mF295": {
 "fylke": "Finnmark",
 "kommune": "Gamvik",
-"lat": 71.06228,
-"lon": 28.26147,
+"lat": 71.06181,
+"lon": 28.25973,
 "nr": "56",
 "off": 0
 },
 "mF313": {
 "fylke": "Finnmark",
 "kommune": "Berlevåg",
-"lat": 70.71796,
-"lon": 29.31737,
+"lat": 70.71852,
+"lon": 29.31664,
 "nr": "56",
 "off": 0
 },
 "mF343": {
 "fylke": "Finnmark",
 "kommune": "Nordkapp",
-"lat": 71.09756,
-"lon": 25.3984,
+"lat": 71.09783,
+"lon": 25.3996,
 "nr": "56",
 "off": 0
 },
 "mF357": {
 "fylke": "Finnmark",
 "kommune": "Nordkapp",
-"lat": 71.11309,
-"lon": 25.83227,
+"lat": 71.11361,
+"lon": 25.83329,
 "nr": "56",
 "off": 0
 },
 "mF377": {
 "fylke": "Finnmark",
 "kommune": "Måsøy",
-"lat": 71.00458,
-"lon": 23.90348,
+"lat": 71.00446,
+"lon": 23.90282,
 "nr": "56",
 "off": 0
 },
@@ -194,32 +194,32 @@
 "mF433": {
 "fylke": "Finnmark",
 "kommune": "Hasvik",
-"lat": 70.48306,
-"lon": 22.16568,
+"lat": 70.4831,
+"lon": 22.16284,
 "nr": "56",
 "off": 0
 },
 "mF440": {
 "fylke": "Finnmark",
 "kommune": "Hasvik",
-"lat": 70.58952,
-"lon": 22.28355,
+"lat": 70.59054,
+"lon": 22.28316,
 "nr": "56",
 "off": 0
 },
 "mF447": {
 "fylke": "Finnmark",
 "kommune": "Hasvik",
-"lat": 70.63082,
-"lon": 21.98043,
+"lat": 70.63021,
+"lon": 21.97951,
 "nr": "56",
 "off": 0
 },
 "mF69": {
 "fylke": "Finnmark",
 "kommune": "Sør-Varanger",
-"lat": 69.97241,
-"lon": 29.64322,
+"lat": 69.96692,
+"lon": 29.65509,
 "nr": "56",
 "off": 0
 },
@@ -242,8 +242,8 @@
 "mF771": {
 "fylke": "Finnmark",
 "kommune": "Hammerfest",
-"lat": 70.72182,
-"lon": 23.81447,
+"lat": 70.72142,
+"lon": 23.81416,
 "nr": "56",
 "off": 0
 },
@@ -266,24 +266,24 @@
 "mF807": {
 "fylke": "Finnmark",
 "kommune": "Porsanger",
-"lat": 70.32363,
-"lon": 25.06532,
+"lat": 70.31916,
+"lon": 25.08454,
 "nr": "56",
 "off": 0
 },
 "mF819": {
 "fylke": "Finnmark",
 "kommune": "Måsøy",
-"lat": 70.9983,
-"lon": 24.69982,
+"lat": 70.99811,
+"lon": 24.69973,
 "nr": "56",
 "off": 0
 },
 "mF827": {
 "fylke": "Finnmark",
 "kommune": "Unjárga",
-"lat": 70.14407,
-"lon": 28.88092,
+"lat": 70.14414,
+"lon": 28.881,
 "nr": "56",
 "off": 0
 },
@@ -298,8 +298,8 @@
 "mF845": {
 "fylke": "Finnmark",
 "kommune": "Båtsfjord",
-"lat": 70.62194,
-"lon": 29.69316,
+"lat": 70.62167,
+"lon": 29.69238,
 "nr": "56",
 "off": 0
 },
@@ -314,24 +314,24 @@
 "mH131": {
 "fylke": "Vestland",
 "kommune": "Etne",
-"lat": 59.73404,
-"lon": 5.93569,
+"lat": 59.73377,
+"lon": 5.93371,
 "nr": "46",
 "off": 0
 },
 "mH81": {
 "fylke": "Vestland",
 "kommune": "Bømlo",
-"lat": 59.89193,
-"lon": 5.09441,
+"lat": 59.89208,
+"lon": 5.09429,
 "nr": "46",
 "off": 0
 },
 "mH85": {
 "fylke": "Vestland",
 "kommune": "Alver",
-"lat": 60.7009,
-"lon": 4.92157,
+"lat": 60.69983,
+"lon": 4.92143,
 "nr": "46",
 "off": 0
 },
@@ -346,8 +346,8 @@
 "mM155": {
 "fylke": "Møre og Romsdal",
 "kommune": "Averøy",
-"lat": 63.06842,
-"lon": 7.49162,
+"lat": 63.06688,
+"lon": 7.49709,
 "nr": "15",
 "off": 0
 },
@@ -362,32 +362,32 @@
 "mM2047": {
 "fylke": "Møre og Romsdal",
 "kommune": "Herøy",
-"lat": 62.34319,
-"lon": 5.63946,
+"lat": 62.34186,
+"lon": 5.63663,
 "nr": "15",
 "off": 0
 },
 "mM212": {
 "fylke": "Møre og Romsdal",
 "kommune": "Hustadvika",
-"lat": 62.89331,
-"lon": 6.95718,
+"lat": 62.89413,
+"lon": 6.95723,
 "nr": "15",
 "off": 0
 },
 "mM2186": {
 "fylke": "Møre og Romsdal",
 "kommune": "Molde",
-"lat": 62.69656,
-"lon": 6.64268,
+"lat": 62.69631,
+"lon": 6.64299,
 "nr": "15",
 "off": 0
 },
 "mM2187": {
 "fylke": "Møre og Romsdal",
 "kommune": "Giske",
-"lat": 62.46614,
-"lon": 6.01602,
+"lat": 62.46663,
+"lon": 6.01671,
 "nr": "15",
 "off": 0
 },
@@ -402,8 +402,8 @@
 "mM294": {
 "fylke": "Møre og Romsdal",
 "kommune": "Giske",
-"lat": 62.52828,
-"lon": 6.12369,
+"lat": 62.52826,
+"lon": 6.12523,
 "nr": "15",
 "off": 0
 },
@@ -418,8 +418,8 @@
 "mM317": {
 "fylke": "Møre og Romsdal",
 "kommune": "Ålesund",
-"lat": 62.46945,
-"lon": 6.14405,
+"lat": 62.46928,
+"lon": 6.14508,
 "nr": "15",
 "off": 0
 },
@@ -466,24 +466,24 @@
 "mM416": {
 "fylke": "Møre og Romsdal",
 "kommune": "Sande",
-"lat": 62.25216,
-"lon": 5.48529,
+"lat": 62.25178,
+"lon": 5.4857,
 "nr": "15",
 "off": 0
 },
 "mM75": {
 "fylke": "Møre og Romsdal",
 "kommune": "Smøla",
-"lat": 63.50629,
-"lon": 7.97262,
+"lat": 63.50942,
+"lon": 7.97288,
 "nr": "15",
 "off": 0
 },
 "mM89": {
 "fylke": "Møre og Romsdal",
 "kommune": "Smøla",
-"lat": 63.37608,
-"lon": 8.20589,
+"lat": 63.37631,
+"lon": 8.20514,
 "nr": "15",
 "off": 0
 },
@@ -498,56 +498,56 @@
 "mN1001": {
 "fylke": "Nordland",
 "kommune": "Træna",
-"lat": 66.58588,
-"lon": 12.22671,
+"lat": 66.58498,
+"lon": 12.22354,
 "nr": "18",
 "off": 0
 },
 "mN1003": {
 "fylke": "Nordland",
 "kommune": "Rødøy",
-"lat": 66.59443,
-"lon": 12.65991,
+"lat": 66.59505,
+"lon": 12.66105,
 "nr": "18",
 "off": 0
 },
 "mN1008": {
 "fylke": "Nordland",
 "kommune": "Lurøy",
-"lat": 66.39885,
-"lon": 13.13399,
+"lat": 66.40048,
+"lon": 13.11864,
 "nr": "18",
 "off": 0
 },
 "mN1009": {
 "fylke": "Nordland",
 "kommune": "Lurøy",
-"lat": 66.48921,
-"lon": 12.96444,
+"lat": 66.48924,
+"lon": 12.96709,
 "nr": "18",
 "off": 0
 },
 "mN1084": {
 "fylke": "Nordland",
 "kommune": "Dønna",
-"lat": 66.08481,
-"lon": 12.44884,
+"lat": 66.08468,
+"lon": 12.44894,
 "nr": "18",
 "off": 0
 },
 "mN1098": {
 "fylke": "Nordland",
 "kommune": "Herøy",
-"lat": 66.02591,
-"lon": 12.24449,
+"lat": 66.02597,
+"lon": 12.24477,
 "nr": "18",
 "off": 0
 },
 "mN1113": {
 "fylke": "Nordland",
 "kommune": "Meløy",
-"lat": 66.8016,
-"lon": 13.23374,
+"lat": 66.80547,
+"lon": 13.23621,
 "nr": "18",
 "off": 0
 },
@@ -570,56 +570,56 @@
 "mN141": {
 "fylke": "Nordland",
 "kommune": "Øksnes",
-"lat": 68.91112,
-"lon": 15.06512,
+"lat": 68.91201,
+"lon": 15.06478,
 "nr": "18",
 "off": 0
 },
 "mN161": {
 "fylke": "Nordland",
 "kommune": "Hadsel",
-"lat": 68.49851,
-"lon": 14.80212,
+"lat": 68.49808,
+"lon": 14.80173,
 "nr": "18",
 "off": 0
 },
 "mN2166": {
 "fylke": "Nordland",
 "kommune": "Lurøy",
-"lat": 66.39857,
-"lon": 12.85111,
+"lat": 66.39898,
+"lon": 12.85152,
 "nr": "18",
 "off": 0
 },
 "mN217": {
 "fylke": "Nordland",
 "kommune": "Bø",
-"lat": 68.67998,
-"lon": 14.41091,
+"lat": 68.67989,
+"lon": 14.41118,
 "nr": "18",
 "off": 0
 },
 "mN2186": {
 "fylke": "Nordland",
 "kommune": "Brønnøy",
-"lat": 65.46326,
-"lon": 12.19209,
+"lat": 65.46257,
+"lon": 12.19128,
 "nr": "18",
 "off": 0
 },
 "mN220": {
 "fylke": "Nordland",
 "kommune": "Bø",
-"lat": 68.69527,
-"lon": 14.46013,
+"lat": 68.69542,
+"lon": 14.45991,
 "nr": "18",
 "off": 0
 },
 "mN2228": {
 "fylke": "Nordland",
 "kommune": "Vågan",
-"lat": 68.2835,
-"lon": 14.26855,
+"lat": 68.28349,
+"lon": 14.26862,
 "nr": "18",
 "off": 0
 },
@@ -634,160 +634,160 @@
 "mN2309": {
 "fylke": "Nordland",
 "kommune": "Vega",
-"lat": 65.67956,
-"lon": 12.13112,
+"lat": 65.67978,
+"lon": 12.13153,
 "nr": "18",
 "off": 0
 },
 "mN2320": {
 "fylke": "Nordland",
 "kommune": "Moskenes",
-"lat": 67.89809,
-"lon": 13.0442,
+"lat": 67.89848,
+"lon": 13.04402,
 "nr": "18",
 "off": 0
 },
 "mN2347": {
 "fylke": "Nordland",
 "kommune": "Meløy",
-"lat": 66.90821,
-"lon": 13.60485,
+"lat": 66.90729,
+"lon": 13.60287,
 "nr": "18",
 "off": 0
 },
 "mN235": {
 "fylke": "Nordland",
 "kommune": "Bø",
-"lat": 68.81651,
-"lon": 14.55253,
+"lat": 68.8167,
+"lon": 14.55223,
 "nr": "18",
 "off": 0
 },
 "mN2350": {
 "fylke": "Nordland",
 "kommune": "Flakstad",
-"lat": 68.08648,
-"lon": 13.2275,
+"lat": 68.08895,
+"lon": 13.22121,
 "nr": "18",
 "off": 0
 },
 "mN2384": {
 "fylke": "Nordland",
 "kommune": "Træna",
-"lat": 66.49548,
-"lon": 12.08691,
+"lat": 66.49413,
+"lon": 12.08954,
 "nr": "18",
 "off": 0
 },
 "mN278": {
 "fylke": "Nordland",
 "kommune": "Vestvågøy",
-"lat": 68.23765,
-"lon": 13.62598,
+"lat": 68.23785,
+"lon": 13.62628,
 "nr": "18",
 "off": 0
 },
 "mN289": {
 "fylke": "Nordland",
 "kommune": "Flakstad",
-"lat": 68.13216,
-"lon": 13.43159,
+"lat": 68.1313,
+"lon": 13.42958,
 "nr": "18",
 "off": 0
 },
 "mN304": {
 "fylke": "Nordland",
 "kommune": "Vestvågøy",
-"lat": 68.29885,
-"lon": 13.71387,
+"lat": 68.2983,
+"lon": 13.71516,
 "nr": "18",
 "off": 0
 },
 "mN322": {
 "fylke": "Nordland",
 "kommune": "Vestvågøy",
-"lat": 68.07604,
-"lon": 13.53097,
+"lat": 68.07662,
+"lon": 13.53449,
 "nr": "18",
 "off": 0
 },
 "mN411": {
 "fylke": "Nordland",
 "kommune": "Vestvågøy",
-"lat": 68.12307,
-"lon": 13.84853,
+"lat": 68.12242,
+"lon": 13.84834,
 "nr": "18",
 "off": 0
 },
 "mN439": {
 "fylke": "Nordland",
 "kommune": "Flakstad",
-"lat": 68.08196,
-"lon": 13.16975,
+"lat": 68.08291,
+"lon": 13.16994,
 "nr": "18",
 "off": 0
 },
 "mN458": {
 "fylke": "Nordland",
 "kommune": "Flakstad",
-"lat": 68.00896,
-"lon": 13.21261,
+"lat": 68.00452,
+"lon": 13.209,
 "nr": "18",
 "off": 0
 },
 "mN484": {
 "fylke": "Nordland",
 "kommune": "Moskenes",
-"lat": 67.93595,
-"lon": 13.08743,
+"lat": 67.93566,
+"lon": 13.08511,
 "nr": "18",
 "off": 0
 },
 "mN51": {
 "fylke": "Nordland",
 "kommune": "Andøy",
-"lat": 69.27377,
-"lon": 15.94731,
+"lat": 69.27393,
+"lon": 15.94694,
 "nr": "18",
 "off": 0
 },
 "mN522": {
 "fylke": "Nordland",
 "kommune": "Vågan",
-"lat": 68.15444,
-"lon": 14.20436,
+"lat": 68.15392,
+"lon": 14.2052,
 "nr": "18",
 "off": 0
 },
 "mN541": {
 "fylke": "Nordland",
 "kommune": "Værøy",
-"lat": 67.65525,
-"lon": 12.71975,
+"lat": 67.65461,
+"lon": 12.7199,
 "nr": "18",
 "off": 0
 },
 "mN555": {
 "fylke": "Nordland",
 "kommune": "Røst",
-"lat": 67.50609,
-"lon": 12.07201,
+"lat": 67.50581,
+"lon": 12.07137,
 "nr": "18",
 "off": 0
 },
 "mN581": {
 "fylke": "Nordland",
 "kommune": "Vågan",
-"lat": 68.38725,
-"lon": 14.40722,
+"lat": 68.38669,
+"lon": 14.41045,
 "nr": "18",
 "off": 0
 },
 "mN645": {
 "fylke": "Nordland",
 "kommune": "Vågan",
-"lat": 68.1934,
-"lon": 14.34157,
+"lat": 68.19331,
+"lon": 14.3422,
 "nr": "18",
 "off": 0
 },
@@ -802,8 +802,8 @@
 "mN717": {
 "fylke": "Nordland",
 "kommune": "Vågan",
-"lat": 68.2399,
-"lon": 14.57606,
+"lat": 68.24114,
+"lon": 14.57599,
 "nr": "18",
 "off": 0
 },
@@ -826,16 +826,16 @@
 "mN880": {
 "fylke": "Nordland",
 "kommune": "Steigen",
-"lat": 67.72956,
-"lon": 14.76844,
+"lat": 67.72858,
+"lon": 14.76557,
 "nr": "18",
 "off": 0
 },
 "mN891": {
 "fylke": "Nordland",
 "kommune": "Steigen",
-"lat": 67.91729,
-"lon": 15.33878,
+"lat": 67.91753,
+"lon": 15.33854,
 "nr": "18",
 "off": 0
 },
@@ -851,96 +851,96 @@
 "mN905": {
 "fylke": "Nordland",
 "kommune": "Bodø",
-"lat": 67.28179,
-"lon": 14.37111,
+"lat": 67.28307,
+"lon": 14.37208,
 "nr": "18",
 "off": 0
 },
 "mN918": {
 "fylke": "Nordland",
 "kommune": "Sørfold",
-"lat": 67.51172,
-"lon": 15.51797,
+"lat": 67.51063,
+"lon": 15.52472,
 "nr": "18",
 "off": 0
 },
 "mN991": {
 "fylke": "Nordland",
 "kommune": "Lurøy",
-"lat": 66.36058,
-"lon": 12.60833,
+"lat": 66.36013,
+"lon": 12.60781,
 "nr": "18",
 "off": 0
 },
 "mN994": {
 "fylke": "Nordland",
 "kommune": "Rødøy",
-"lat": 66.66203,
-"lon": 13.06937,
+"lat": 66.66188,
+"lon": 13.06923,
 "nr": "18",
 "off": 0
 },
 "mNT169": {
 "fylke": "Trøndelag",
 "kommune": "Nærøysund",
-"lat": 64.86307,
-"lon": 11.24643,
+"lat": 64.86089,
+"lon": 11.24048,
 "nr": "50",
 "off": 0
 },
 "mNT92": {
 "fylke": "Trøndelag",
 "kommune": "Leka",
-"lat": 65.08463,
-"lon": 11.82967,
+"lat": 65.08483,
+"lon": 11.82984,
 "nr": "50",
 "off": 0
 },
 "mR129": {
 "fylke": "Rogaland",
 "kommune": "Hå",
-"lat": 58.5041,
-"lon": 5.79662,
+"lat": 58.50408,
+"lon": 5.79671,
 "nr": "11",
 "off": 0
 },
 "mR40": {
 "fylke": "Rogaland",
 "kommune": "Eigersund",
-"lat": 58.45279,
-"lon": 5.98843,
+"lat": 58.45172,
+"lon": 5.99068,
 "nr": "11",
 "off": 0
 },
 "mR57": {
 "fylke": "Rogaland",
 "kommune": "Karmøy",
-"lat": 59.26976,
-"lon": 5.19127,
+"lat": 59.27132,
+"lon": 5.19156,
 "nr": "11",
 "off": 0
 },
 "mR88": {
 "fylke": "Rogaland",
 "kommune": "Karmøy",
-"lat": 59.14604,
-"lon": 5.26724,
+"lat": 59.14619,
+"lon": 5.26704,
 "nr": "11",
 "off": 0
 },
 "mR92": {
 "fylke": "Rogaland",
 "kommune": "Stavanger",
-"lat": 59.09685,
-"lon": 5.70214,
+"lat": 59.0957,
+"lon": 5.70109,
 "nr": "11",
 "off": 0
 },
 "mR946": {
 "fylke": "Rogaland",
 "kommune": "Eigersund",
-"lat": 58.43958,
-"lon": 5.9786,
+"lat": 58.43888,
+"lon": 5.97942,
 "nr": "11",
 "off": 0
 },
@@ -955,24 +955,24 @@
 "mR960": {
 "fylke": "Rogaland",
 "kommune": "Kvitsøy",
-"lat": 59.05922,
-"lon": 5.41789,
+"lat": 59.05733,
+"lon": 5.41504,
 "nr": "11",
 "off": 0
 },
 "mR962": {
 "fylke": "Rogaland",
 "kommune": "Stavanger",
-"lat": 59.27386,
-"lon": 6.09854,
+"lat": 59.27377,
+"lon": 6.09911,
 "nr": "11",
 "off": 0
 },
 "mSF122": {
 "fylke": "Vestland",
 "kommune": "Kinn",
-"lat": 61.93003,
-"lon": 5.11412,
+"lat": 61.93054,
+"lon": 5.11448,
 "nr": "46",
 "off": 0
 },
@@ -1003,8 +1003,8 @@
 "mSF98": {
 "fylke": "Vestland",
 "kommune": "Kinn",
-"lat": 61.98537,
-"lon": 5.1426,
+"lat": 61.985,
+"lon": 5.14095,
 "nr": "46",
 "off": 0
 },
@@ -1027,8 +1027,8 @@
 "mST150": {
 "fylke": "Trøndelag",
 "kommune": "Ørland",
-"lat": 63.7247,
-"lon": 9.58532,
+"lat": 63.72759,
+"lon": 9.58844,
 "nr": "50",
 "off": 0
 },
@@ -1043,8 +1043,8 @@
 "mST460": {
 "fylke": "Trøndelag",
 "kommune": "Frøya",
-"lat": 63.7998,
-"lon": 8.67906,
+"lat": 63.80192,
+"lon": 8.69527,
 "nr": "50",
 "off": 0
 },
@@ -1084,24 +1084,24 @@
 "mST874": {
 "fylke": "Trøndelag",
 "kommune": "Osen",
-"lat": 64.32117,
-"lon": 10.45085,
+"lat": 64.31996,
+"lon": 10.44784,
 "nr": "50",
 "off": 0
 },
 "mT105": {
 "fylke": "Troms",
 "kommune": "Skjervøy",
-"lat": 70.19639,
-"lon": 20.51603,
+"lat": 70.1981,
+"lon": 20.51986,
 "nr": "55",
 "off": 0
 },
 "mT1073": {
 "fylke": "Troms",
 "kommune": "Tromsø",
-"lat": 69.67545,
-"lon": 18.7501,
+"lat": 69.67398,
+"lon": 18.74677,
 "nr": "55",
 "off": 0
 },
@@ -1116,104 +1116,104 @@
 "mT1094": {
 "fylke": "Troms",
 "kommune": "Karlsøy",
-"lat": 70.13114,
-"lon": 19.9923,
+"lat": 70.12882,
+"lon": 19.9819,
 "nr": "55",
 "off": 0
 },
 "mT119": {
 "fylke": "Troms",
 "kommune": "Nordreisa",
-"lat": 69.78753,
-"lon": 20.56955,
+"lat": 69.78746,
+"lon": 20.56961,
 "nr": "55",
 "off": 0
 },
 "mT125": {
 "fylke": "Troms",
 "kommune": "Gáivuotna",
-"lat": 69.5452,
-"lon": 20.54611,
+"lat": 69.55109,
+"lon": 20.53536,
 "nr": "55",
 "off": 0
 },
 "mT1260": {
 "fylke": "Troms",
 "kommune": "Skjervøy",
-"lat": 70.05177,
-"lon": 20.63366,
+"lat": 70.05221,
+"lon": 20.63378,
 "nr": "55",
 "off": 0
 },
 "mT127": {
 "fylke": "Troms",
 "kommune": "Gáivuotna",
-"lat": 69.74903,
-"lon": 20.48324,
+"lat": 69.74902,
+"lon": 20.48373,
 "nr": "55",
 "off": 0
 },
 "mT1289": {
 "fylke": "Troms",
 "kommune": "Nordreisa",
-"lat": 69.79421,
-"lon": 20.93862,
+"lat": 69.79393,
+"lon": 20.94177,
 "nr": "55",
 "off": 0
 },
 "mT155": {
 "fylke": "Troms",
 "kommune": "Karlsøy",
-"lat": 70.24294,
-"lon": 19.49939,
+"lat": 70.24265,
+"lon": 19.49903,
 "nr": "55",
 "off": 0
 },
 "mT212": {
 "fylke": "Troms",
 "kommune": "Tromsø",
-"lat": 69.6279,
-"lon": 18.94749,
+"lat": 69.62822,
+"lon": 18.94814,
 "nr": "55",
 "off": 0
 },
 "mT221": {
 "fylke": "Troms",
 "kommune": "Tromsø",
-"lat": 69.75499,
-"lon": 19.67706,
+"lat": 69.75451,
+"lon": 19.6776,
 "nr": "55",
 "off": 0
 },
 "mT247": {
 "fylke": "Troms",
 "kommune": "Tromsø",
-"lat": 69.8359,
-"lon": 18.58777,
+"lat": 69.83603,
+"lon": 18.58896,
 "nr": "55",
 "off": 0
 },
 "mT251": {
 "fylke": "Troms",
 "kommune": "Tromsø",
-"lat": 69.8511,
-"lon": 18.82034,
+"lat": 69.85112,
+"lon": 18.82123,
 "nr": "55",
 "off": 0
 },
 "mT369": {
 "fylke": "Troms",
 "kommune": "Senja",
-"lat": 69.30097,
-"lon": 16.98083,
+"lat": 69.30105,
+"lon": 16.9811,
 "nr": "55",
 "off": 0
 },
 "mT63": {
 "fylke": "Troms",
 "kommune": "Kvænangen",
-"lat": 69.94093,
-"lon": 22.04344,
+"lat": 69.94083,
+"lon": 22.04146,
 "nr": "55",
 "off": 0
 },
@@ -1228,80 +1228,80 @@
 "mTF107": {
 "fylke": "Finnmark",
 "kommune": "Loppa",
-"lat": 70.25082,
-"lon": 21.7823,
+"lat": 70.25237,
+"lon": 21.7829,
 "nr": "56",
 "off": 0
 },
 "mTF14": {
 "fylke": "Troms",
 "kommune": "Ibestad",
-"lat": 68.92538,
-"lon": 17.1236,
+"lat": 68.92558,
+"lon": 17.12456,
 "nr": "55",
 "off": 0
 },
 "mTF23": {
 "fylke": "Finnmark",
 "kommune": "Nordkapp",
-"lat": 70.99594,
-"lon": 25.96404,
+"lat": 70.99577,
+"lon": 25.96493,
 "nr": "56",
 "off": 0
 },
 "mTF4": {
 "fylke": "Finnmark",
 "kommune": "Loppa",
-"lat": 70.24099,
-"lon": 22.3486,
+"lat": 70.23843,
+"lon": 22.34694,
 "nr": "56",
 "off": 0
 },
 "mTF57": {
 "fylke": "Finnmark",
 "kommune": "Vadsø",
-"lat": 70.0711,
-"lon": 29.74621,
+"lat": 70.07092,
+"lon": 29.74576,
 "nr": "56",
 "off": 0
 },
 "mTF66": {
 "fylke": "Troms",
 "kommune": "Tromsø",
-"lat": 69.77589,
-"lon": 18.40002,
+"lat": 69.77896,
+"lon": 18.40217,
 "nr": "55",
 "off": 0
 },
 "mTF70": {
 "fylke": "Finnmark",
 "kommune": "Måsøy",
-"lat": 70.99502,
-"lon": 24.66597,
+"lat": 70.995,
+"lon": 24.66585,
 "nr": "56",
 "off": 0
 },
 "mTF76": {
 "fylke": "Finnmark",
 "kommune": "Deatnu",
-"lat": 70.48466,
-"lon": 27.98659,
+"lat": 70.48444,
+"lon": 27.98612,
 "nr": "56",
 "off": 0
 },
 "mTF9": {
 "fylke": "Finnmark",
 "kommune": "Nordkapp",
-"lat": 71.04248,
-"lon": 25.89381,
+"lat": 71.04272,
+"lon": 25.89311,
 "nr": "56",
 "off": 0
 },
 "mTL25": {
 "fylke": "Trøndelag",
 "kommune": "Åfjord",
-"lat": 64.17798,
-"lon": 10.21317,
+"lat": 64.17792,
+"lon": 10.2133,
 "nr": "50",
 "off": 0
 },
@@ -1317,8 +1317,8 @@
 "mTL55": {
 "fylke": "Trøndelag",
 "kommune": "Flatanger",
-"lat": 64.47573,
-"lon": 10.69648,
+"lat": 64.47568,
+"lon": 10.6967,
 "nr": "50",
 "off": 0
 },
@@ -1333,40 +1333,40 @@
 "mVA2": {
 "fylke": "Agder",
 "kommune": "Lindesnes",
-"lat": 58.04125,
-"lon": 7.1531,
+"lat": 58.0402,
+"lon": 7.15258,
 "nr": "42",
 "off": 0
 },
 "mVA204": {
 "fylke": "Agder",
 "kommune": "Kristiansand",
-"lat": 58.08798,
-"lon": 8.01056,
+"lat": 58.08809,
+"lon": 8.01084,
 "nr": "42",
 "off": 0
 },
 "mVA69": {
 "fylke": "Agder",
 "kommune": "Flekkefjord",
-"lat": 58.22962,
-"lon": 6.5299,
+"lat": 58.23089,
+"lon": 6.53129,
 "nr": "42",
 "off": 0
 },
 "mVA90": {
 "fylke": "Agder",
 "kommune": "Lindesnes",
-"lat": 58.0215,
-"lon": 7.47676,
+"lat": 58.0211,
+"lon": 7.47697,
 "nr": "42",
 "off": 0
 },
 "mVA94": {
 "fylke": "Agder",
 "kommune": "Kristiansand",
-"lat": 58.13387,
-"lon": 7.99848,
+"lat": 58.13377,
+"lon": 7.99841,
 "nr": "42",
 "off": 0
 },
@@ -1389,24 +1389,24 @@
 "sb1017438_265548": {
 "fylke": "Troms",
 "kommune": "Kvænangen",
-"lat": 70.02809,
-"lon": 22.02887,
+"lat": 70.02788,
+"lon": 22.02875,
 "nr": "55",
 "off": 0
 },
 "sb1031448_193732": {
 "fylke": "Finnmark",
 "kommune": "Hasvik",
-"lat": 70.65166,
-"lon": 22.62879,
+"lat": 70.6516,
+"lon": 22.62849,
 "nr": "56",
 "off": 0
 },
 "sb1045172_229490": {
 "fylke": "Finnmark",
 "kommune": "Alta",
-"lat": 70.31827,
-"lon": 22.87201,
+"lat": 70.31896,
+"lon": 22.87442,
 "nr": "56",
 "off": 0
 },
@@ -1429,8 +1429,8 @@
 "sb1069485_191974": {
 "fylke": "Finnmark",
 "kommune": "Hammerfest",
-"lat": 70.62188,
-"lon": 23.65274,
+"lat": 70.62202,
+"lon": 23.65239,
 "nr": "56",
 "off": 0
 },
@@ -1445,8 +1445,8 @@
 "sb1111959_156917": {
 "fylke": "Finnmark",
 "kommune": "Måsøy",
-"lat": 70.87379,
-"lon": 24.93733,
+"lat": 70.87362,
+"lon": 24.93791,
 "nr": "56",
 "off": 0
 },
@@ -1461,8 +1461,8 @@
 "sb1197292_132829": {
 "fylke": "Finnmark",
 "kommune": "Lebesby",
-"lat": 70.94607,
-"lon": 27.35208,
+"lat": 70.94637,
+"lon": 27.33722,
 "nr": "56",
 "off": 0
 },
@@ -1477,8 +1477,8 @@
 "sb1232526_177284": {
 "fylke": "Finnmark",
 "kommune": "Deatnu",
-"lat": 70.49162,
-"lon": 28.03386,
+"lat": 70.49172,
+"lon": 28.03299,
 "nr": "56",
 "off": 0
 },
@@ -1493,24 +1493,24 @@
 "sb1305262_208062": {
 "fylke": "Finnmark",
 "kommune": "Vadsø",
-"lat": 70.07633,
-"lon": 29.72494,
+"lat": 70.07248,
+"lon": 29.7208,
 "nr": "56",
 "off": 0
 },
 "sb192187_1279128": {
 "fylke": "Vestland",
 "kommune": "Øygarden",
-"lat": 60.68098,
-"lon": 4.7603,
+"lat": 60.68111,
+"lon": 4.76048,
 "nr": "46",
 "off": 0
 },
 "sb193458_1435753": {
 "fylke": "Rogaland",
 "kommune": "Karmøy",
-"lat": 59.29775,
-"lon": 5.20544,
+"lat": 59.29888,
+"lon": 5.20946,
 "nr": "11",
 "off": 0
 },
@@ -1525,32 +1525,32 @@
 "sb219148_1463882": {
 "fylke": "Rogaland",
 "kommune": "Stavanger",
-"lat": 59.08124,
-"lon": 5.71881,
+"lat": 59.0805,
+"lon": 5.71959,
 "nr": "11",
 "off": 0
 },
 "sb221185_1159358": {
 "fylke": "Vestland",
 "kommune": "Bremanger",
-"lat": 61.77939,
-"lon": 4.94766,
+"lat": 61.77862,
+"lon": 4.94711,
 "nr": "46",
 "off": 0
 },
 "sb235478_1387245": {
 "fylke": "Vestland",
 "kommune": "Kvinnherad",
-"lat": 59.78101,
-"lon": 5.81649,
+"lat": 59.78115,
+"lon": 5.81666,
 "nr": "46",
 "off": 0
 },
 "sb238313_1135618": {
 "fylke": "Vestland",
 "kommune": "Kinn",
-"lat": 62.01264,
-"lon": 5.19968,
+"lat": 62.01292,
+"lon": 5.19978,
 "nr": "46",
 "off": 0
 },
@@ -1565,56 +1565,56 @@
 "sb262723_1571672": {
 "fylke": "Agder",
 "kommune": "Farsund",
-"lat": 58.1791,
-"lon": 6.62397,
+"lat": 58.17924,
+"lon": 6.62422,
 "nr": "42",
 "off": 0
 },
 "sb270855_1101121": {
 "fylke": "Møre og Romsdal",
 "kommune": "Herøy",
-"lat": 62.36109,
-"lon": 5.71905,
+"lat": 62.3613,
+"lon": 5.71941,
 "nr": "15",
 "off": 0
 },
 "sb296282_1092449": {
 "fylke": "Møre og Romsdal",
 "kommune": "Ålesund",
-"lat": 62.46829,
-"lon": 6.18085,
+"lat": 62.46809,
+"lon": 6.18097,
 "nr": "15",
 "off": 0
 },
 "sb309606_1596130": {
 "fylke": "Agder",
 "kommune": "Lindesnes",
-"lat": 58.00527,
-"lon": 7.54556,
+"lat": 58.00598,
+"lon": 7.54857,
 "nr": "42",
 "off": 0
 },
 "sb340163_1583892": {
 "fylke": "Agder",
 "kommune": "Kristiansand",
-"lat": 58.1454,
-"lon": 8.03082,
+"lat": 58.14941,
+"lon": 8.03717,
 "nr": "42",
 "off": 0
 },
 "sb340594_1049543": {
 "fylke": "Møre og Romsdal",
 "kommune": "Hustadvika",
-"lat": 62.90248,
-"lon": 6.92826,
+"lat": 62.90237,
+"lon": 6.92687,
 "nr": "15",
 "off": 0
 },
 "sb376100_1564046": {
 "fylke": "Agder",
 "kommune": "Grimstad",
-"lat": 58.35427,
-"lon": 8.6054,
+"lat": 58.35667,
+"lon": 8.61122,
 "nr": "42",
 "off": 0
 },
@@ -1637,16 +1637,16 @@
 "sb418023_1523092": {
 "fylke": "Agder",
 "kommune": "Risør",
-"lat": 58.74357,
-"lon": 9.24481,
+"lat": 58.74351,
+"lon": 9.24501,
 "nr": "42",
 "off": 0
 },
 "sb445075_959755": {
 "fylke": "Trøndelag",
 "kommune": "Frøya",
-"lat": 63.80688,
-"lon": 8.80248,
+"lat": 63.8061,
+"lon": 8.80155,
 "nr": "50",
 "off": 0
 },
@@ -1669,49 +1669,48 @@
 "sb511051_1005125": {
 "fylke": "Trøndelag",
 "kommune": "Trondheim",
-"lat": 63.45169,
-"lon": 10.2053,
+"lat": 63.45163,
+"lon": 10.20248,
 "nr": "50",
 "off": 0
 },
 "sb565668_892303": {
 "fylke": "Trøndelag",
 "kommune": "Namsos",
-"lat": 64.4944,
-"lon": 11.16144,
+"lat": 64.49406,
+"lon": 11.16824,
 "nr": "50",
 "off": 0
 },
 "sb573961_851995": {
 "fylke": "Trøndelag",
 "kommune": "Nærøysund",
-"lat": 64.85973,
-"lon": 11.28456,
+"lat": 64.85969,
+"lon": 11.28444,
 "nr": "50",
 "off": 0
 },
 "sb596858_827809": {
 "fylke": "Trøndelag",
 "kommune": "Leka",
-"lat": 65.08785,
-"lon": 11.74094,
+"lat": 65.08746,
+"lon": 11.73831,
 "nr": "50",
 "off": 0
 },
 "sb623865_666688": {
 "fylke": "Nordland",
 "kommune": "Træna",
-"lat": 66.54357,
-"lon": 12.15935,
-"note": "flyttet under 1,6 km i samme kommune 15.11.2026 (steg 126); Kartverket ikke spurt på nytt (stengt fra skyen)",
+"lat": 66.54329,
+"lon": 12.15918,
 "nr": "18",
 "off": 0
 },
 "sb626335_785538": {
 "fylke": "Nordland",
 "kommune": "Brønnøy",
-"lat": 65.47903,
-"lon": 12.32872,
+"lat": 65.4791,
+"lon": 12.32843,
 "nr": "18",
 "off": 0
 },
@@ -1726,8 +1725,8 @@
 "sb636333_715642": {
 "fylke": "Nordland",
 "kommune": "Dønna",
-"lat": 66.10907,
-"lon": 12.484,
+"lat": 66.10934,
+"lon": 12.48451,
 "nr": "18",
 "off": 0
 },
@@ -1742,8 +1741,8 @@
 "sb666383_510661": {
 "fylke": "Nordland",
 "kommune": "Moskenes",
-"lat": 67.95622,
-"lon": 13.00364,
+"lat": 67.9563,
+"lon": 13.00423,
 "nr": "18",
 "off": 0
 },
@@ -1758,8 +1757,8 @@
 "sb695082_584007": {
 "fylke": "Nordland",
 "kommune": "Bodø",
-"lat": 67.30562,
-"lon": 13.72201,
+"lat": 67.30537,
+"lon": 13.7223,
 "nr": "18",
 "off": 0
 },
@@ -1774,24 +1773,24 @@
 "sb740929_417362": {
 "fylke": "Nordland",
 "kommune": "Øksnes",
-"lat": 68.8049,
-"lon": 14.77498,
+"lat": 68.80476,
+"lon": 14.77551,
 "nr": "18",
 "off": 0
 },
 "sb742645_481328": {
 "fylke": "Nordland",
 "kommune": "Vågan",
-"lat": 68.23143,
-"lon": 14.82195,
+"lat": 68.23039,
+"lon": 14.82229,
 "nr": "18",
 "off": 0
 },
 "sb742826_459050": {
 "fylke": "Nordland",
 "kommune": "Hadsel",
-"lat": 68.43109,
-"lon": 14.82535,
+"lat": 68.43383,
+"lon": 14.81609,
 "nr": "18",
 "off": 0
 },
@@ -1830,32 +1829,32 @@
 "sb836864_384622": {
 "fylke": "Troms",
 "kommune": "Senja",
-"lat": 69.08491,
-"lon": 17.18034,
+"lat": 69.08351,
+"lon": 17.17905,
 "nr": "55",
 "off": 0
 },
 "sb837804_414368": {
 "fylke": "Troms",
 "kommune": "Ibestad",
-"lat": 68.81803,
-"lon": 17.17744,
+"lat": 68.81798,
+"lon": 17.17707,
 "nr": "55",
 "off": 0
 },
 "sb841763_342211": {
 "fylke": "Troms",
 "kommune": "Senja",
-"lat": 69.46346,
-"lon": 17.34404,
+"lat": 69.46303,
+"lon": 17.34423,
 "nr": "55",
 "off": 0
 },
 "sb871789_320357": {
 "fylke": "Troms",
 "kommune": "Tromsø",
-"lat": 69.64693,
-"lon": 18.13866,
+"lat": 69.64684,
+"lon": 18.13888,
 "nr": "55",
 "off": 0
 },
@@ -1870,16 +1869,16 @@
 "sb934635_270801": {
 "fylke": "Troms",
 "kommune": "Karlsøy",
-"lat": 70.05364,
-"lon": 19.85407,
+"lat": 70.0533,
+"lon": 19.85404,
 "nr": "55",
 "off": 0
 },
 "sb953125_322722": {
 "fylke": "Troms",
 "kommune": "Lyngen",
-"lat": 69.57618,
-"lon": 20.22126,
+"lat": 69.57338,
+"lon": 20.22524,
 "nr": "55",
 "off": 0
 },
@@ -1894,8 +1893,8 @@
 "sb970163_264504": {
 "fylke": "Troms",
 "kommune": "Skjervøy",
-"lat": 70.08187,
-"lon": 20.79844,
+"lat": 70.07867,
+"lon": 20.77837,
 "nr": "55",
 "off": 0
 },
@@ -1910,8 +1909,8 @@
 "sommaroy": {
 "fylke": "Troms",
 "kommune": "Tromsø",
-"lat": 69.63426,
-"lon": 17.99585,
+"lat": 69.6343,
+"lon": 17.99728,
 "nr": "55",
 "off": 0
 },
@@ -1934,8 +1933,8 @@
 "sv1057144_175807": {
 "fylke": "Finnmark",
 "kommune": "Hammerfest",
-"lat": 70.78072,
-"lon": 23.38363,
+"lat": 70.78085,
+"lon": 23.38393,
 "nr": "56",
 "off": 0
 },
@@ -1950,16 +1949,16 @@
 "sv1105444_187427": {
 "fylke": "Finnmark",
 "kommune": "Hammerfest",
-"lat": 70.61361,
-"lon": 24.63019,
+"lat": 70.61401,
+"lon": 24.63,
 "nr": "56",
 "off": 0
 },
 "sv1123557_129168": {
 "fylke": "Finnmark",
 "kommune": "Nordkapp",
-"lat": 71.10138,
-"lon": 25.37878,
+"lat": 71.10126,
+"lon": 25.37902,
 "nr": "56",
 "off": 0
 },
@@ -1990,16 +1989,16 @@
 "sv1196366_124639": {
 "fylke": "Finnmark",
 "kommune": "Lebesby",
-"lat": 71.01958,
-"lon": 27.37271,
+"lat": 71.01943,
+"lon": 27.37306,
 "nr": "56",
 "off": 0
 },
 "sv1248477_151462": {
 "fylke": "Finnmark",
 "kommune": "Berlevåg",
-"lat": 70.6859,
-"lon": 28.60431,
+"lat": 70.68566,
+"lon": 28.60425,
 "nr": "56",
 "off": 0
 },
@@ -2022,8 +2021,8 @@
 "sv197762_1424036": {
 "fylke": "Rogaland",
 "kommune": "Karmøy",
-"lat": 59.40708,
-"lon": 5.25012,
+"lat": 59.40467,
+"lon": 5.25516,
 "nr": "11",
 "off": 0
 },
@@ -2038,16 +2037,16 @@
 "sv198880_1437223": {
 "fylke": "Rogaland",
 "kommune": "Karmøy",
-"lat": 59.29183,
-"lon": 5.30308,
+"lat": 59.28556,
+"lon": 5.3118,
 "nr": "11",
 "off": 0
 },
 "sv203585_1283290": {
 "fylke": "Vestland",
 "kommune": "Alver",
-"lat": 60.65964,
-"lon": 4.97737,
+"lat": 60.65935,
+"lon": 4.97709,
 "nr": "46",
 "off": 0
 },
@@ -2062,8 +2061,8 @@
 "sv208897_1480655": {
 "fylke": "Rogaland",
 "kommune": "Sola",
-"lat": 58.92002,
-"lon": 5.58359,
+"lat": 58.9201,
+"lon": 5.58425,
 "nr": "11",
 "off": 0
 },
@@ -2071,23 +2070,23 @@
 "fylke": "Vestland",
 "kommune": "Fitjar",
 "lat": 59.91827,
-"lon": 5.30134,
+"lon": 5.31346,
 "nr": "46",
 "off": 0
 },
 "sv209586_1319621": {
 "fylke": "Vestland",
 "kommune": "Bergen",
-"lat": 60.34652,
-"lon": 5.18432,
+"lat": 60.34662,
+"lon": 5.18431,
 "nr": "46",
 "off": 0
 },
 "sv211695_1362585": {
 "fylke": "Vestland",
 "kommune": "Fitjar",
-"lat": 59.96905,
-"lon": 5.33533,
+"lat": 59.96919,
+"lon": 5.33544,
 "nr": "46",
 "off": 0
 },
@@ -2111,80 +2110,80 @@
 "sv216839_1489401": {
 "fylke": "Rogaland",
 "kommune": "Sandnes",
-"lat": 58.85224,
-"lon": 5.74087,
+"lat": 58.85271,
+"lon": 5.74238,
 "nr": "11",
 "off": 0
 },
 "sv217535_1468134": {
 "fylke": "Rogaland",
 "kommune": "Stavanger",
-"lat": 59.04166,
-"lon": 5.70177,
+"lat": 59.04169,
+"lon": 5.70183,
 "nr": "11",
 "off": 0
 },
 "sv217683_1316727": {
 "fylke": "Vestland",
 "kommune": "Bergen",
-"lat": 60.38272,
-"lon": 5.32082,
+"lat": 60.38282,
+"lon": 5.32043,
 "nr": "46",
 "off": 0
 },
 "sv217707_1482183": {
 "fylke": "Rogaland",
 "kommune": "Stavanger",
-"lat": 58.91748,
-"lon": 5.73818,
+"lat": 58.91827,
+"lon": 5.73814,
 "nr": "11",
 "off": 0
 },
 "sv218372_1335482": {
 "fylke": "Vestland",
 "kommune": "Bjørnafjorden",
-"lat": 60.21782,
-"lon": 5.38257,
+"lat": 60.21459,
+"lon": 5.37022,
 "nr": "46",
 "off": 0
 },
 "sv220101_1473964": {
 "fylke": "Rogaland",
 "kommune": "Stavanger",
-"lat": 58.99328,
-"lon": 5.75953,
+"lat": 58.98777,
+"lon": 5.7503,
 "nr": "11",
 "off": 0
 },
 "sv221002_1532990": {
 "fylke": "Rogaland",
 "kommune": "Eigersund",
-"lat": 58.47091,
-"lon": 5.91402,
+"lat": 58.46694,
+"lon": 5.92635,
 "nr": "11",
 "off": 0
 },
 "sv222369_1179688": {
 "fylke": "Vestland",
 "kommune": "Kinn",
-"lat": 61.60124,
-"lon": 5.02822,
+"lat": 61.60208,
+"lon": 5.02806,
 "nr": "46",
 "off": 0
 },
 "sv222736_1463203": {
 "fylke": "Rogaland",
 "kommune": "Stavanger",
-"lat": 59.09183,
-"lon": 5.77941,
+"lat": 59.09193,
+"lon": 5.77944,
 "nr": "11",
 "off": 0
 },
 "sv224198_1481619": {
 "fylke": "Rogaland",
 "kommune": "Sandnes",
-"lat": 58.9304,
-"lon": 5.8484,
+"lat": 58.92997,
+"lon": 5.84939,
 "nr": "11",
 "off": 0
 },
@@ -2207,8 +2206,8 @@
 "sv232105_1406520": {
 "fylke": "Rogaland",
 "kommune": "Vindafjord",
-"lat": 59.60595,
-"lon": 5.80472,
+"lat": 59.60604,
+"lon": 5.80446,
 "nr": "11",
 "off": 0
 },
@@ -2247,32 +2246,32 @@
 "sv267275_1582086": {
 "fylke": "Agder",
 "kommune": "Farsund",
-"lat": 58.08799,
-"lon": 6.80063,
+"lat": 58.08298,
+"lon": 6.80038,
 "nr": "42",
 "off": 0
 },
 "sv281983_1580393": {
 "fylke": "Agder",
 "kommune": "Lyngdal",
-"lat": 58.11885,
-"lon": 7.04471,
+"lat": 58.11924,
+"lon": 7.0458,
 "nr": "42",
 "off": 0
 },
 "sv284568_1589866": {
 "fylke": "Agder",
 "kommune": "Lindesnes",
-"lat": 58.03741,
-"lon": 7.10689,
+"lat": 58.03768,
+"lon": 7.10698,
 "nr": "42",
 "off": 0
 },
 "sv292732_1091800": {
 "fylke": "Møre og Romsdal",
 "kommune": "Ålesund",
-"lat": 62.47155,
-"lon": 6.10865,
+"lat": 62.47117,
+"lon": 6.11208,
 "nr": "15",
 "off": 0
 },
@@ -2287,96 +2286,96 @@
 "sv304428_1592512": {
 "fylke": "Agder",
 "kommune": "Lindesnes",
-"lat": 58.01918,
-"lon": 7.46514,
+"lat": 58.01905,
+"lon": 7.46483,
 "nr": "42",
 "off": 0
 },
 "sv315609_1103293": {
 "fylke": "Møre og Romsdal",
 "kommune": "Sykkylven",
-"lat": 62.39633,
-"lon": 6.57973,
+"lat": 62.39284,
+"lon": 6.57743,
 "nr": "15",
 "off": 0
 },
 "sv327002_1590622": {
 "fylke": "Agder",
 "kommune": "Kristiansand",
-"lat": 58.07292,
-"lon": 7.82069,
+"lat": 58.07283,
+"lon": 7.82153,
 "nr": "42",
 "off": 0
 },
 "sv336455_1585944": {
 "fylke": "Agder",
 "kommune": "Kristiansand",
-"lat": 58.1235,
-"lon": 7.9717,
+"lat": 58.12352,
+"lon": 7.97231,
 "nr": "42",
 "off": 0
 },
 "sv336810_1591224": {
 "fylke": "Agder",
 "kommune": "Kristiansand",
-"lat": 58.07691,
-"lon": 7.9872,
+"lat": 58.0777,
+"lon": 7.98956,
 "nr": "42",
 "off": 0
 },
 "sv341098_1582097": {
 "fylke": "Agder",
 "kommune": "Kristiansand",
-"lat": 58.16213,
-"lon": 8.04335,
+"lat": 58.16223,
+"lon": 8.04358,
 "nr": "42",
 "off": 0
 },
 "sv344681_1587667": {
 "fylke": "Agder",
 "kommune": "Kristiansand",
-"lat": 58.11574,
-"lon": 8.11325,
+"lat": 58.11363,
+"lon": 8.10627,
 "nr": "42",
 "off": 0
 },
 "sv349968_1069411": {
 "fylke": "Møre og Romsdal",
 "kommune": "Molde",
-"lat": 62.73612,
-"lon": 7.15857,
+"lat": 62.73601,
+"lon": 7.15902,
 "nr": "15",
 "off": 0
 },
 "sv375206_1566241": {
 "fylke": "Agder",
 "kommune": "Grimstad",
-"lat": 58.33387,
-"lon": 8.59368,
+"lat": 58.33351,
+"lon": 8.59405,
 "nr": "42",
 "off": 0
 },
 "sv380431_1562494": {
 "fylke": "Agder",
 "kommune": "Grimstad",
-"lat": 58.37189,
-"lon": 8.67601,
+"lat": 58.37213,
+"lon": 8.67572,
 "nr": "42",
 "off": 0
 },
 "sv383942_1029479": {
 "fylke": "Møre og Romsdal",
 "kommune": "Kristiansund",
-"lat": 63.12726,
-"lon": 7.73028,
+"lat": 63.12113,
+"lon": 7.73048,
 "nr": "15",
 "off": 0
 },
 "sv384041_1555088": {
 "fylke": "Agder",
 "kommune": "Arendal",
-"lat": 58.42588,
-"lon": 8.755,
+"lat": 58.42585,
+"lon": 8.75392,
 "nr": "42",
 "off": 0
 },
@@ -2391,25 +2390,24 @@
 "sv399239_1536012": {
 "fylke": "Agder",
 "kommune": "Tvedestrand",
-"lat": 58.60949,
-"lon": 8.95379,
-"note": "flyttet under 1,6 km i samme kommune 15.11.2026 (steg 126); Kartverket ikke spurt på nytt (stengt fra skyen)",
+"lat": 58.60934,
+"lon": 8.95402,
 "nr": "42",
 "off": 0
 },
 "sv407723_1521514": {
 "fylke": "Agder",
 "kommune": "Risør",
-"lat": 58.73106,
-"lon": 9.06221,
+"lat": 58.73084,
+"lon": 9.06238,
 "nr": "42",
 "off": 0
 },
 "sv416472_1527255": {
 "fylke": "Agder",
 "kommune": "Risør",
-"lat": 58.71555,
-"lon": 9.23753,
+"lat": 58.71534,
+"lon": 9.23789,
 "nr": "42",
 "off": 0
 },
@@ -2432,16 +2430,16 @@
 "sv426087_1511994": {
 "fylke": "Telemark",
 "kommune": "Kragerø",
-"lat": 58.85925,
-"lon": 9.38074,
+"lat": 58.85924,
+"lon": 9.38086,
 "nr": "40",
 "off": 0
 },
 "sv439132_1485554": {
 "fylke": "Telemark",
 "kommune": "Bamble",
-"lat": 59.10552,
-"lon": 9.56873,
+"lat": 59.10559,
+"lon": 9.56841,
 "nr": "40",
 "off": 0
 },
@@ -2450,31 +2448,30 @@
 "kommune": "Hitra",
 "lat": 63.64243,
 "lon": 8.82537,
-"note": "flyttet under 1,6 km i samme kommune 15.11.2026 (steg 126); Kartverket ikke spurt på nytt (stengt fra skyen)",
 "nr": "50",
 "off": 0
 },
 "sv445873_1492613": {
 "fylke": "Telemark",
 "kommune": "Bamble",
-"lat": 59.0472,
-"lon": 9.69586,
+"lat": 59.04732,
+"lon": 9.69607,
 "nr": "40",
 "off": 0
 },
 "sv446078_967789": {
 "fylke": "Trøndelag",
 "kommune": "Frøya",
-"lat": 63.73531,
-"lon": 8.83719,
+"lat": 63.73543,
+"lon": 8.8383,
 "nr": "50",
 "off": 0
 },
 "sv446201_1487118": {
 "fylke": "Telemark",
 "kommune": "Porsgrunn",
-"lat": 59.09661,
-"lon": 9.69388,
+"lat": 59.09666,
+"lon": 9.69433,
 "nr": "40",
 "off": 0
 },
@@ -2497,16 +2494,16 @@
 "sv476606_1487424": {
 "fylke": "Vestfold",
 "kommune": "Sandefjord",
-"lat": 59.11423,
-"lon": 10.22293,
+"lat": 59.11422,
+"lon": 10.22351,
 "nr": "39",
 "off": 0
 },
 "sv482709_1437925": {
 "fylke": "Vestfold",
 "kommune": "Holmestrand",
-"lat": 59.56119,
-"lon": 10.26754,
+"lat": 59.56087,
+"lon": 10.26779,
 "nr": "39",
 "off": 0
 },
@@ -2521,8 +2518,8 @@
 "sv483542_1417431": {
 "fylke": "Buskerud",
 "kommune": "Lier",
-"lat": 59.74525,
-"lon": 10.25684,
+"lat": 59.74499,
+"lon": 10.25721,
 "nr": "33",
 "off": 0
 },
@@ -2537,40 +2534,40 @@
 "sv486145_962295": {
 "fylke": "Trøndelag",
 "kommune": "Ørland",
-"lat": 63.81694,
-"lon": 9.63606,
+"lat": 63.81666,
+"lon": 9.63618,
 "nr": "50",
 "off": 0
 },
 "sv486249_1472574": {
 "fylke": "Vestfold",
 "kommune": "Tønsberg",
-"lat": 59.25349,
-"lon": 10.37292,
+"lat": 59.25153,
+"lon": 10.37341,
 "nr": "39",
 "off": 0
 },
 "sv487712_1488978": {
 "fylke": "Vestfold",
 "kommune": "Færder",
-"lat": 59.08811,
-"lon": 10.4172,
+"lat": 59.08788,
+"lon": 10.41767,
 "nr": "39",
 "off": 0
 },
 "sv488547_1482509": {
 "fylke": "Vestfold",
 "kommune": "Færder",
-"lat": 59.16577,
-"lon": 10.4247,
+"lat": 59.16837,
+"lon": 10.42309,
 "nr": "39",
 "off": 0
 },
 "sv492340_1432970": {
 "fylke": "Akershus",
 "kommune": "Asker",
-"lat": 59.61152,
-"lon": 10.43172,
+"lat": 59.60452,
+"lon": 10.43943,
 "nr": "32",
 "off": 0
 },
@@ -2593,24 +2590,24 @@
 "sv497780_1406590": {
 "fylke": "Akershus",
 "kommune": "Asker",
-"lat": 59.85124,
-"lon": 10.49614,
+"lat": 59.84852,
+"lon": 10.4966,
 "nr": "32",
 "off": 0
 },
 "sv501300_1402404": {
 "fylke": "Akershus",
 "kommune": "Bærum",
-"lat": 59.89083,
-"lon": 10.55348,
+"lat": 59.89126,
+"lon": 10.54711,
 "nr": "32",
 "off": 0
 },
 "sv502613_1426268": {
 "fylke": "Akershus",
 "kommune": "Frogn",
-"lat": 59.67789,
-"lon": 10.60503,
+"lat": 59.67755,
+"lon": 10.60357,
 "nr": "32",
 "off": 0
 },
@@ -2625,47 +2622,47 @@
 "sv505679_1444506": {
 "fylke": "Akershus",
 "kommune": "Vestby",
-"lat": 59.51635,
-"lon": 10.68034,
+"lat": 59.51704,
+"lon": 10.67799,
 "nr": "32",
 "off": 0
 },
 "sv506190_1400884": {
 "fylke": "Akershus",
 "kommune": "Bærum",
-"lat": 59.9072,
-"lon": 10.63924,
+"lat": 59.90991,
+"lon": 10.64293,
 "nr": "32",
 "off": 0
 },
 "sv507351_938129": {
 "fylke": "Trøndelag",
 "kommune": "Åfjord",
-"lat": 64.04814,
-"lon": 10.02672,
+"lat": 64.04673,
+"lon": 10.01819,
 "nr": "50",
 "off": 0
 },
 "sv511200_1400891": {
 "fylke": "Oslo",
 "kommune": "Oslo",
-"lat": 59.91002,
-"lon": 10.7285,
+"lat": 59.90948,
+"lon": 10.72757,
 "nr": "03",
 "off": 0
 },
 "sv512738_1405836": {
 "fylke": "Oslo",
 "kommune": "Oslo",
-"lat": 59.86672,
-"lon": 10.76167,
+"lat": 59.86695,
+"lon": 10.76241,
 "nr": "03",
 "off": 0
 },
 "sv513443_1483244": {
 "fylke": "Østfold",
 "kommune": "Fredrikstad",
-"lat": 59.17395,
+"lat": 59.17428,
 "lon": 10.85975,
 "nr": "31",
 "off": 0
@@ -2681,9 +2678,8 @@
 "sv520573_1007674": {
 "fylke": "Trøndelag",
 "kommune": "Trondheim",
-"lat": 63.43751,
-"lon": 10.3965,
-"note": "flyttet under 1,6 km i samme kommune 15.11.2026 (steg 126); Kartverket ikke spurt på nytt (stengt fra skyen)",
+"lat": 63.43788,
+"lon": 10.39622,
 "nr": "50",
 "off": 0
 },
@@ -2698,8 +2694,8 @@
 "sv532088_1482291": {
 "fylke": "Østfold",
 "kommune": "Sarpsborg",
-"lat": 59.1925,
-"lon": 11.18452,
+"lat": 59.19044,
+"lon": 11.18429,
 "nr": "31",
 "off": 0
 },
@@ -2714,8 +2710,8 @@
 "sv538400_1491817": {
 "fylke": "Østfold",
 "kommune": "Halden",
-"lat": 59.11642,
-"lon": 11.32272,
+"lat": 59.11602,
+"lon": 11.3302,
 "nr": "31",
 "off": 0
 },
@@ -2730,16 +2726,16 @@
 "sv581274_896576": {
 "fylke": "Trøndelag",
 "kommune": "Namsos",
-"lat": 64.46423,
-"lon": 11.49084,
+"lat": 64.46367,
+"lon": 11.49278,
 "nr": "50",
 "off": 0
 },
 "sv617514_786026": {
 "fylke": "Nordland",
 "kommune": "Brønnøy",
-"lat": 65.47127,
-"lon": 12.13912,
+"lat": 65.47106,
+"lon": 12.13376,
 "nr": "18",
 "off": 0
 },
@@ -2754,16 +2750,16 @@
 "sv626660_729626": {
 "fylke": "Nordland",
 "kommune": "Herøy",
-"lat": 65.98012,
-"lon": 12.28415,
+"lat": 65.98002,
+"lon": 12.28452,
 "nr": "18",
 "off": 0
 },
 "sv642429_725635": {
 "fylke": "Nordland",
 "kommune": "Alstahaug",
-"lat": 66.02167,
-"lon": 12.62712,
+"lat": 66.02246,
+"lon": 12.62828,
 "nr": "18",
 "off": 0
 },
@@ -2786,8 +2782,8 @@
 "sv677226_637447": {
 "fylke": "Nordland",
 "kommune": "Meløy",
-"lat": 66.82249,
-"lon": 13.34258,
+"lat": 66.82286,
+"lon": 13.33964,
 "nr": "18",
 "off": 0
 },
@@ -2802,16 +2798,16 @@
 "sv692336_491476": {
 "fylke": "Nordland",
 "kommune": "Vestvågøy",
-"lat": 68.13474,
-"lon": 13.6122,
+"lat": 68.13379,
+"lon": 13.60968,
 "nr": "18",
 "off": 0
 },
 "sv723702_585543": {
 "fylke": "Nordland",
 "kommune": "Bodø",
-"lat": 67.29548,
-"lon": 14.38974,
+"lat": 67.29562,
+"lon": 14.39004,
 "nr": "18",
 "off": 0
 },
@@ -2826,15 +2822,15 @@
 "sv739680_544219": {
 "fylke": "Nordland",
 "kommune": "Steigen",
-"lat": 67.66731,
-"lon": 14.75642,
+"lat": 67.66723,
+"lon": 14.75578,
 "nr": "18",
 "off": 0
 },
 "sv749933_407344": {
 "fylke": "Nordland",
 "kommune": "Øksnes",
-"lat": 68.89488,
+"lat": 68.8952,
 "lon": 14.99823,
 "nr": "18",
 "off": 0
@@ -2842,8 +2838,8 @@
 "sv757611_517436": {
 "fylke": "Nordland",
 "kommune": "Steigen",
-"lat": 67.9076,
-"lon": 15.1816,
+"lat": 67.90191,
+"lon": 15.18641,
 "nr": "18",
 "off": 0
 },
@@ -2874,16 +2870,16 @@
 "sv812487_418897": {
 "fylke": "Troms",
 "kommune": "Harstad",
-"lat": 68.78445,
-"lon": 16.54762,
+"lat": 68.78483,
+"lon": 16.54834,
 "nr": "55",
 "off": 0
 },
 "sv831286_363086": {
 "fylke": "Troms",
 "kommune": "Senja",
-"lat": 69.27954,
-"lon": 17.05899,
+"lat": 69.27952,
+"lon": 17.0593,
 "nr": "55",
 "off": 0
 },
@@ -2898,24 +2894,24 @@
 "sv848971_456929": {
 "fylke": "Nordland",
 "kommune": "Narvik",
-"lat": 68.43296,
-"lon": 17.41347,
+"lat": 68.43254,
+"lon": 17.41284,
 "nr": "18",
 "off": 0
 },
 "sv852662_336515": {
 "fylke": "Troms",
 "kommune": "Senja",
-"lat": 69.51029,
-"lon": 17.62872,
+"lat": 69.50997,
+"lon": 17.62973,
 "nr": "55",
 "off": 0
 },
 "sv891000_297728": {
 "fylke": "Troms",
 "kommune": "Tromsø",
-"lat": 69.83995,
-"lon": 18.66803,
+"lat": 69.83982,
+"lon": 18.66762,
 "nr": "55",
 "off": 0
 },
@@ -2930,24 +2926,24 @@
 "sv939598_268150": {
 "fylke": "Troms",
 "kommune": "Karlsøy",
-"lat": 70.07373,
-"lon": 19.98923,
+"lat": 70.07319,
+"lon": 19.993,
 "nr": "55",
 "off": 0
 },
 "sv964928_318793": {
 "fylke": "Troms",
 "kommune": "Gáivuotna",
-"lat": 69.60173,
-"lon": 20.53165,
+"lat": 69.60301,
+"lon": 20.52865,
 "nr": "55",
 "off": 0
 },
 "sv976778_272362": {
 "fylke": "Troms",
 "kommune": "Skjervøy",
-"lat": 70.00601,
-"lon": 20.95114,
+"lat": 70.00444,
+"lon": 20.93869,
 "nr": "55",
 "off": 0
 },
@@ -2962,8 +2958,8 @@
 "vangshamn": {
 "fylke": "Troms",
 "kommune": "Senja",
-"lat": 69.4724,
-"lon": 18.012,
+"lat": 69.48017,
+"lon": 18.05359,
 "nr": "55",
 "off": 0
 }

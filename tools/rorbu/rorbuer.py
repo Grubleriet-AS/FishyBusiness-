@@ -28,7 +28,7 @@ def places():
     import frame
     m = json.load(open(os.path.join(ROOT, 'src', 'data', 'mottak.json')))['m']
     st = json.load(open(os.path.join(ROOT, 'src', 'data', 'steder.json')))['r']
-    hx, hy = frame.to_nat(np.array([18.012]), np.array([69.4724]))
+    hx, hy = frame.to_nat(np.array([18.0536]), np.array([69.48017]))
     return [(x['q'][0], x['q'][1]) for x in m if x.get('q')] + [(r[0], r[1]) for r in st] + [(56.058, 53.575), (float(hx[0]), float(hy[0]))]
 def harbours():
     m = json.load(open(os.path.join(ROOT, 'src', 'data', 'mottak.json')))['m']

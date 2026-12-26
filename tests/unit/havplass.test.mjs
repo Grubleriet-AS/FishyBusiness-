@@ -29,10 +29,15 @@ export default function (t){
     // the file as it is: every place in it is a place of the game, every type an ocean vessel, every reason one innWhy has words for
     { const ST = K.get('INNSEILING').steder, V = K.get('VESSELS'), bad = []; for (const [id, o] of Object.entries(ST)){ if (!PORTS.some(q => q.id === id)) bad.push(id); for (const [ty, w] of Object.entries(o)) if (!V[ty] || V[ty].cls !== 'hav' || !['grunt', 'trangt', 'bru'].includes(w)) bad.push(id + ':' + ty + ':' + w); }
       t.eq(bad.length, 0, 'innseiling.json: hvert sted finnes, hver type er en havbåt, hver årsak har ord (' + Object.keys(ST).length + ' steder)', bad.slice(0, 5)); }
-    // three of the places the measurement gave a limit (28.11.2026), south, middle and north: the words come from the file as it is
+    // three of the places the measurement gave a limit (28.11.2026; again 26.12.2026 at the quays step 289 moved them to), south, middle and north: the words come from the file as it is
     { const pid = id => PORTS.find(q => q.id === id), w = (id, ty) => { const p = pid(id), r = p && K.placeWhy(p, ty); return r ? r[0] : null; };
-      t.ok(/Innseilingen hit er for trang/.test(w('sv538400_1491817', 'pelagisk') || ''), 'sør: Halden verft tar ikke 75 m-båten (trang innseiling)', w('sv538400_1491817', 'pelagisk'));
-      t.ok(/Innseilingen hit er for grunn/.test(w('sv520573_1007674', 'snokrabbe') || '') && w('sv520573_1007674', 'ringnot38') === null, 'midt: Trondheim verft tar ikke snøkrabbebåten (grunt), men ringnota', [w('sv520573_1007674', 'snokrabbe'), w('sv520573_1007674', 'ringnot38')]);
-      t.ok(/Innseilingen hit er for trang/.test(w('sv1081559_147434', 'bunntral') || '') && w('sv1081559_147434', 'autoliner') === null, 'nord: Tufjord verft tar ikke bunntråleren (trangt), men autolineren', [w('sv1081559_147434', 'bunntral'), w('sv1081559_147434', 'autoliner')]); }
+      t.ok(/Innseilingen hit er for trang/.test(w('sv538400_1491817', 'snokrabbe') || '') && w('sv538400_1491817', 'autoliner') === null, 'sør: Halden verft tar ikke snøkrabbebåten (trang innseiling), men autolineren', [w('sv538400_1491817', 'snokrabbe'), w('sv538400_1491817', 'autoliner')]);
+      t.ok(/Innseilingen hit er for grunn/.test(w('sv617514_786026', 'snokrabbe') || '') && w('sv617514_786026', 'ringnot38') === null, 'midt: Brønnøysund verft tar ikke snøkrabbebåten (grunt), men ringnota', [w('sv617514_786026', 'snokrabbe'), w('sv617514_786026', 'ringnot38')]);
+      t.ok(/Innseilingen hit er for trang/.test(w('sv1081559_147434', 'bunntral') || '') && w('sv1081559_147434', 'ringnot38') === null, 'nord: Tufjord verft tar ikke bunntråleren (trangt), men ringnota', [w('sv1081559_147434', 'bunntral'), w('sv1081559_147434', 'ringnot38')]); }
+    // the depth written at a moved quay is what her own berth there has, not the skiff's by the wall (steg 289): the 75 m vessel lands in Båtsfjord as before,
+    // the crab vessel in Rørvik, Melbu and Skudeneshavn; Tromsdalen has no quay with 8 m within 900 m
+    { const w = (id, ty) => { const p = PORTS.find(q => q.id === id), r = p && K.placeWhy(p, ty); return p ? r ? r[0] : null : 'finnes ikke'; };
+      t.eq(w('mF161', 'pelagisk'), null, 'Båtsfjord tar 75 m-båten'); for (const id of ['mNT169', 'mN161', 'mR88']) t.eq(w(id, 'snokrabbe'), null, id + ' tar snøkrabbebåten');
+      t.ok(/6,5 m dybde, for grunt/.test(w('mT212', 'pelagisk') || ''), 'Tromsdalen tar ikke 75 m-båten: 6,5 m ved kaia', w('mT212', 'pelagisk')); }
   } finally { K.set('mapReadyAt', ready); }
 }

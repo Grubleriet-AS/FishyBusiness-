@@ -238,6 +238,8 @@
     - `berthPose` gir dem videre med `face.unit`. Forhaling til bunkers er en tur på rundt 21 m langs samme kai. Alle åtte havnene har bunkers (`PORTS.fuel`).
   - **Dybden:**
     - Bassenget foran (|x| ≤ 33,4 m, 26 m ut) er mudret til 6,6 m under middel vannstand, både i navigasjonen (`unitDredge` i `depthF`, 5,3 m under sjøkartnull) og i 3D (`unitTerr`). Det stiger 1:2 utenfor.
+    - **Med `#dybde2`** (steg 289, 26.12.2026) finnes bassenget bare der sjøkartets dybder mangler. Ellers er bunnen foran kaia kartets egen, i navigasjonen, 3D-terrenget og strandteksturen. Der fronten går over kartets egen kai, gjelder dybden like utenfor (`quayFoot`, inntil 10 m).
+    - Sjøen i 3D leser dybden i ruter på 23 m. Ruta under kaiveggen har dybden 8 m ut fra den (`wallDepth`), ikke land: ellers brøt sjøen mot en grunne som ikke finnes, med hvitt skum foran kaia i stille vær (Træna, 26.12.2026).
     - Ved laveste lavvann (summen av `TIDE_C` er 1,55 m) er det minst 5 m vann langs hele fronten.
   - **Terrenget i 3D:**
     - `unitTerr` senker land som er høyere enn dekket ved sidene og bak, og går tilbake til det opprinnelige innen 22 m (`UNIT_REACH`).

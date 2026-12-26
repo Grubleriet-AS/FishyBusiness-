@@ -2,8 +2,8 @@
 the camera button has its third stop only for one with the Admin app's switch on; the view alone changes neither who works where nor
 your own job; a tap on a station's sign (a touch) walks you there and gives you the job, a second tap gives it back, and so does
 leaving the view; at every station, in five directions, the eye is where the head of your figure is, the head is drawn away (and
-nobody else's is), no wall of the boat is between the head and the near plane, and no one else's head is in the eye; every station
-with work can be reached by a sign of at least 48 px that nothing covers, in 800x1280 and 1280x800.
+nobody else's is), no wall of the boat is between the head and the near plane, and no one else's head is in the eye; every job
+with work can be reached by a button of at least 48 px that nothing covers, in 800x1280 and 1280x800.
 Seen red 26.12.2026 on the build where the eye stood at a fixed height over the feet. Prints OK or FEIL.
 python3 tests/egneoyne.py [part ...]: knapp jig line teiner land (all of them without arguments)."""
 from _env import boot, GAME3D_MIN, OUT
@@ -30,9 +30,10 @@ LOOK = """(() => { const O = G3._debug.own, a = CREW3D.visible().find(a => a.me)
   let clear = CREW3D.clearLine(N, e); for (const [i, k] of [[0, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]]) clear = clear && CREW3D.clearLine(e, e.map((v, q) => v + F[q] * 0.1 + R[q] * i * 0.09 + U[q] * k * 0.07));
   const other = Math.min(9, ...CREW3D.visible().filter(q => q !== a).map(q => Math.hypot(q.x - e[0], (q.y || 0) + 1.68 - e[1], q.z - e[2])));
   return {st:a.st, task:a.task, mode:a.mode, joint:!!O.j, off:O.j ? +Math.hypot(O.j[0] - O.e[0], O.j[1] - O.e[1], O.j[2] - O.e[2]).toFixed(3) : null, high:+(O.e[1] - a.y).toFixed(2), clear, other:+other.toFixed(2)}; })()"""
-# the stations with work, and for each what the finger meets: its own sign, or what covers it
-SIGNS = """(() => { const o = {}; for (const b of document.querySelectorAll('#ownEyes button[data-st]')){ const k = b.dataset.st; if (!WORK.has(k) || S.myPost === k) continue; const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, t = b.hidden ? null : document.elementFromPoint(x, y);
-  o[k] = t === b && r.width >= 48 && r.height >= 48 && r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight ? 'ok' : b.hidden ? 'hidden' : [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height), t && (t.id || t.className || t.tagName)].join(); } return o; })()"""
+# the row: for each station with work (but the one you have) what the finger meets, its own button or what covers it. And the signs on deck now
+SIGNS = """(() => { const o = {}, of = b => { const r = b.getBoundingClientRect(), t = b.hidden ? null : document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return t === b && r.width >= 48 && r.height >= 48 && r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight ? 'ok' : b.hidden ? 'hidden' : [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height), t && (t.id || t.className || t.tagName)].join(); };
+  for (const k of WORK.posts()) if (WORK.has(k) && S.myPost !== k) o[k] = of(document.querySelector('.oe-row button[data-st=' + k + ']')); for (const b of document.querySelectorAll('#ownEyes > button')) if (!b.hidden) o['deck ' + b.dataset.st] = of(b); return o; })()"""
 # in the same moment (the clock and the fish go on): who does what and the whole save, in the view and out of it and in it again
 SAME = """(() => { const who = () => JSON.stringify(workAssign().map(p => [p.c ? p.c.id : 0, p.st])), all = () => JSON.stringify(S), own = G3.isOwn(), a = [who(), all()]; if (own) G3.setHelm(false); else G3.setOwn(true); OWNEYES.tick();
   const b = [who(), all()]; if (own) G3.setOwn(true); else G3.setHelm(false); OWNEYES.tick(); const c = [who(), all()]; return [a[0] === b[0] && b[0] === c[0], a[1] === b[1] && b[1] === c[1], a[0]]; })()"""
@@ -67,6 +68,7 @@ async def main():
 
         async def eyes():
             await pg.evaluate("OWNEYES.allow(true); if (!G3.isOwn()){ G3.setHelm(true); OWNEYES.next(); }"); await frames(3)
+            await pg.wait_for_function("(() => { const c = G3._debug.cam, o = G3._debug.own; return !G3.ownDeck() || Math.abs(c.hy) < 0.02 && (Math.abs(c.hp - o.HP) < 0.02 || Math.abs(c.hp - o.GO) < 0.02); })()", timeout=60000); await asyncio.sleep(0.8); await frames(1)   # (the look has settled)
 
         async def look(k):
             """at the station k: the five directions, and the signs of the others in each"""
@@ -75,10 +77,10 @@ async def main():
                 q, h = await pg.evaluate(LOOK), await pg.evaluate("OE_HEADS()")
                 check(bool(q) and q['joint'] and q['off'] < 0.15 and q['clear'] and q['other'] > 0.25 and h['gone'] > 0, '%s, looking %s: the eye is in the head, which is drawn away, and clear of the boat and the others' % (k, name), json.dumps([q, h]) if not q or not q['joint'] or q['off'] >= 0.15 or not q['clear'] or q['other'] <= 0.25 or not h['gone'] else '')
                 await asyncio.sleep(0.8); await frames(1); s = await pg.evaluate(SIGNS); miss = {i: v for i, v in s.items() if v != 'ok'}
-                if miss: check(False, '%s, looking %s: every station with work has a sign to tap' % (k, name), miss)
+                if miss: check(False, '%s, looking %s: every job with work can be tapped, and so can the signs on deck' % (k, name), miss)
 
-        async def take(k):
-            await tap('#ownEyes button[data-st=%s]' % k); got = await pg.evaluate("S.myPost"); there = await pg.evaluate(THERE, k); await frames(5)
+        async def take(k, sel=None):
+            await tap((sel or '.oe-row button[data-st=%s]') % k); got = await pg.evaluate("S.myPost"); there = await pg.evaluate(THERE, k); await frames(5)
             check(got == k and there, 'a tap on «%s»: the job is yours, and you walk there' % k, '' if got == k and there else [got, there, await pg.evaluate("JSON.stringify(CREW3D.agents().map(a => [a.me, a.st, a.mode, a.task]))")])
 
         if 'knapp' in parts:
@@ -102,12 +104,12 @@ async def main():
             await pg.set_viewport_size({'width': 800, 'height': 1280} if part in ('jig', 'teiner') else {'width': 1280, 'height': 800}); await scene(fish, op); await eyes(); await pg.evaluate("S.myPost = null; OWNEYES.tick()"); await frames(2)
             for k in ks:
                 if k == 'is':   # (the icing is under deck on the havsjark: the bridge view, and it is said)
-                    await tap('#ownEyes button[data-st=is]'); await pg.evaluate("(() => { for (let i = 0; i < 1600; i++) CREW3D.tick(0.05); OWNEYES.tick(); })()"); await frames(3)
+                    await tap('.oe-row button[data-st=is]'); await pg.evaluate("(() => { for (let i = 0; i < 1600; i++) CREW3D.tick(0.05); OWNEYES.tick(); })()"); await frames(3)
                     q = await pg.evaluate("[S.myPost, G3.isOwn(), G3.ownDeck(), document.querySelector('#ownEyes .oe-me').textContent]"); check(q[:3] == ['is', True, False] and 'under dekk' in q[3], 'the icing is under deck: from the bridge, and the sign says so', q); continue
                 await take(k); await look(k)
             if part != 'teiner':
                 w, h = (800, 1280) if part != 'jig' else (1280, 800); await pg.set_viewport_size({'width': w, 'height': h}); await frames(2); await pg.evaluate("OWNEYES.tick()"); await asyncio.sleep(0.8); await frames(2); s = await pg.evaluate(SIGNS)
-                check(all(v == 'ok' for v in s.values()), '%dx%d, %s: every station with work has a sign to tap' % (w, h, part), s)
+                check(all(v == 'ok' for v in s.values()), '%dx%d, %s: every job with work can be tapped, and so can the signs on deck' % (w, h, part), s)
         check(not errs, 'no errors on the page', errs)
         await br.close()
     print('SUM: %d FEIL' % bad)

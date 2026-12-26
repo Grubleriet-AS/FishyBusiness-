@@ -73,7 +73,7 @@ function showStart(done){
   el.addEventListener('click', e => { if (e.target.closest('#stLogin')) guestLogin('start'); });
   el.innerHTML = '<div class="st-box">' + head + '<p class="st-lead">' + L('Ser på været langs kysten …', 'Looking at the weather along the coast …') + '</p></div>';
   document.body.appendChild(el);
-  const H0 = S.t / 60, all0 = PORTS.filter(q => q.mottak || q.id === HOME0), ports0 = [];
+  const H0 = S.t / 60, all0 = PORTS.filter(q => (q.mottak || q.id === HOME0) && !(SJO.on && innWhy(q, S.boat.type))), ports0 = [];   // (not where her own boat cannot come in by the chart's depths, steg 289)
   let i = 0;
   const step = () => { if (!el.isConnected) return; const end = performance.now() + 40;
     while (i < all0.length){ const pt = all0[i++]; ports0.push({pt, ...startInfo(pt), wx:startWx(pt, H0)}); if (performance.now() > end) break; }

@@ -91,7 +91,9 @@ const grassNow = () => typeof seasonAt === 'function' ? Math.round(seasonAt(S.t 
     const f = depthFineM(x, z); if (!f) return NaN; const b = f.b, c = f.c, p = {x:x / 1000, y:z / 1000}; let d = f.a;
     if (sd !== sd){ try { if (isLand(p)) return NaN; } catch (e){ if (h > 0) return NaN; } }
     const zc = farbZC(x, z); if (b > 0) d += b * (-h - zc); if (c > 0){ let o = -h - zc; try { o = depthOld(p); } catch (e){} d += c * Math.max(46, o); }
-    LAYB = b; return -(b > 0 ? d : siteDredge(p, d || -1e-9)) - zc;
+    // (by a unit's face, where the chart has the quay itself: its depth just outside, as unitDredge, 07-harbours.js)
+    if (!f.k && b < 0.5) for (const U of unitsAt(x, z)){ const [lx, lz] = unitL(U, x, z), g = ugeo(U); if (lz > 0 && lz <= g.basinZ && Math.abs(lx) <= g.basinX) d = Math.max(d, quayFoot(U, x, z)); }
+    LAYB = b; return -(b > 0 ? d : d || -1e-9) - zc;
   }
   function terrRaw(x, z, dil){
     LAYB = 1; if (x < MAPB.x0 * 1000 || z < MAPB.y0 * 1000 || x > MAPB.x1 * 1000 || z > MAPB.y1 * 1000) return -40;

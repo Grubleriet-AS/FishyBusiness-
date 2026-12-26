@@ -384,7 +384,7 @@ function sjoIn(x0, y0, x1, y1){
 function sjoReady(pk){ if (pk.buf) return true; if (!pk.bad) return false; if (Date.now() - pk.bad > SJO.wait) sjoEnsure(pk); return true; }
 function sjoEnsure(pk){
   if (pk.buf || (pk.bad && Date.now() - pk.bad <= SJO.wait)) return Promise.resolve(pk);
-  if (!pk.q) pk.q = mapLoad(pk).then(() => { pk.q = null; pk.bad = 0; SJO.ver++; SJO.lk = NaN; return pk; }, e => { pk.q = null; pk.bad = Date.now(); console.warn('sjokart', e); return pk; });
+  if (!pk.q) pk.q = mapLoad(pk).then(() => { const late = pk.bad; pk.q = null; pk.bad = 0; SJO.ver++; SJO.lk = NaN; if (late) sjoLate(pk); return pk; }, e => { pk.q = null; pk.bad = Date.now(); console.warn('sjokart', e); return pk; });
   return pk.q;
 }
 // a window's cells as they are read: {i0, j0 (its first cell's number from the frame's origin), nx, nz, ci, cj (its middle), v, q, land}.
