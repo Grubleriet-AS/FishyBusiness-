@@ -70,7 +70,7 @@ function heatSoakShare(kind, T){
 function heatRigFactor(){ const e = typeof fishEffort === 'function' ? fishEffort() : 0; return e > 0 ? e / JIG.hand : 1; }
 
 // the cells: key → {x, y (centre), v, t (game minute worked out), h (stock hour), seen (game minute last inside the disk)}
-const HEATC = {key:'', tier:null, cs:0, cells:new Map(), queue:[], qi:0, busy:false, t:-1, rev:0, lastTick:0, stats:{slices:0, maxSlice:0, n:0, ms:0}};
+const HEATC = {key:'', tier:null, cs:0, cells:new Map(), queue:[], qi:0, busy:false, t:-1, at:null, rev:0, lastTick:0, stats:{slices:0, maxSlice:0, n:0, ms:0}};
 const heatKey = gridKey;
 function heatReset(){ HEATC.key = ''; HEATC.cells.clear(); HEATC.queue = []; HEATC.qi = 0; HEATC.rev++; }
 // called from the UI's tick: mark what the disk covers, queue what is missing or stale (nearest first, and a little ahead of a
@@ -86,7 +86,10 @@ function heatTick(){
   if (key !== HEATC.key){ heatReset(); HEATC.key = key; HEATC.tier = tier; HEATC.cs = T.cs; }
   // a jump in time (catch-up after being away) makes every cell old news
   if (HEATC.t >= 0 && Math.abs(S.t - HEATC.t) > HEAT.glow){ HEATC.cells.clear(); HEATC.rev++; }
-  HEATC.t = S.t;
+  // and so does a jump in place (a boat moved, not sailed: 20 km between two ticks). The picture is one box round every cell that glows
+  // (03c-heat.js heatImage): with the cells of both places it covered all the coast between them, up to 3 GB, and the browser ran out
+  if (HEATC.at && dist(HEATC.at, b.pos) > 20){ HEATC.cells.clear(); HEATC.rev++; }
+  HEATC.t = S.t; HEATC.at = {x:b.pos.x, y:b.pos.y};
   // (the sounder's reach and what lies ahead are true km, k of them on the grid: gridScale, H1b of the ocean step)
   const cs = T.cs, p = b.pos, hr = Math.floor(S.t / 60), gk = gridScale(p), ahead = b.status === 'sailing' ? (b.v || 0) * NM / 60 * 2 * gk : 0, Tr = T.r * gk;
   const hx = Math.sin(b.heading || 0) * ahead, hy = -Math.cos(b.heading || 0) * ahead, R = Tr + cs, R2 = R * R, r2 = Tr * Tr, want = [];
