@@ -81,7 +81,7 @@ THE GAME'S TWO NAMES AND ADDRESSES (steg 233, docs/planer/the-cold-blue.md)
   - 624 `bridgeUnderUnit(br, extra)`
   - 629 `portApproach(pt)`
 
-## `src/js/core/01b-mapdata.js` (482 linjer)
+## `src/js/core/01b-mapdata.js` (483 linjer)
 
 MAP DATA (phase K3 of the coast plan): the rasters in 10 km blocks, fetched in packs from map/
 
@@ -126,26 +126,26 @@ MAP DATA (phase K3 of the coast plan): the rasters in 10 km blocks, fetched in p
   - 315 `dtmAt(x, z)`
   - 322 `mapHasM(L, x0, z0, x1, z1)`
   - 329 `mapVec(pk, name)`
-  - 336 `mapViewReady(x0, y0, x1, y1, then, kinds)`
-  - 343 `simAreaReady()`
-- **354** THE CHART'S OWN DEPTHS ROUND THE HARBOURS (DY2, steg 288, 23.12.2026; docs/planer/dybde-naer-land.md)
-  - 369 `sjoOpenHere()`
-  - 372 `sjoFile(pk)`
-  - 377 `sjoIn(x0, y0, x1, y1)`
-  - 383 `sjoReady(pk)`
-  - 384 `sjoEnsure(pk)`
-  - 391 `sjoWin(pk)`
-  - 400 `sjoPrep(v, q, nx, nz)`
-  - 421 `sjoRead(W, x, z, o)`
-  - 432 `sjoMix(o, d)`
-  - 435 `sjoAt(x, z)`
-  - 443 `depthFineM(x, z)`
-  - 444 `depthFine(p)`
-  - 448 `harbDeep(p)`
-  - 452 `sjoVer(x0, z0, x1, z1)`
-  - 454 `sjoCut(x0, z0, x1, z1)`
-  - 467 `sjoCells(w, L)`
-  - 477 `mapDrop(pk)`
+  - 337 `mapViewReady(x0, y0, x1, y1, then, kinds)`
+  - 344 `simAreaReady()`
+- **355** THE CHART'S OWN DEPTHS ROUND THE HARBOURS (DY2, steg 288, 23.12.2026; docs/planer/dybde-naer-land.md)
+  - 370 `sjoOpenHere()`
+  - 373 `sjoFile(pk)`
+  - 378 `sjoIn(x0, y0, x1, y1)`
+  - 384 `sjoReady(pk)`
+  - 385 `sjoEnsure(pk)`
+  - 392 `sjoWin(pk)`
+  - 401 `sjoPrep(v, q, nx, nz)`
+  - 422 `sjoRead(W, x, z, o)`
+  - 433 `sjoMix(o, d)`
+  - 436 `sjoAt(x, z)`
+  - 444 `depthFineM(x, z)`
+  - 445 `depthFine(p)`
+  - 449 `harbDeep(p)`
+  - 453 `sjoVer(x0, z0, x1, z1)`
+  - 455 `sjoCut(x0, z0, x1, z1)`
+  - 468 `sjoCells(w, L)`
+  - 478 `mapDrop(pk)`
 
 ## `src/js/core/01c-vec.js` (228 linjer)
 
@@ -2649,7 +2649,7 @@ WHAT A ROUTE MUST NOT SAIL THROUGH (Jonas 05.10.2026: «autoruter aldri skal gå
   - 91 `lnetExit(A, end, sd, st)`
   - 118 `lnetRoute(from, to, sd, st)`
 
-## `src/js/core/12-heat.js` (136 linjer)
+## `src/js/core/12-heat.js` (139 linjer)
 
 ---------- the echo-sounder heat map: how much fish there is around the boat ----------
 
@@ -2663,9 +2663,9 @@ WHAT A ROUTE MUST NOT SAIL THROUGH (Jonas 05.10.2026: «autoruter aldri skal gå
   - 70 `heatRigFactor()`
   - 75 `heatReset()`
   - 78 `heatTick()`
-  - 113 `heatWork()`
-  - 132 `heatAt(p)`
-  - 135 `schoolDrift(sp, p, H)`
+  - 116 `heatWork()`
+  - 135 `heatAt(p)`
+  - 138 `schoolDrift(sp, p, H)`
 
 ## `src/js/core/12r-radar.js` (267 linjer)
 
@@ -5674,64 +5674,64 @@ the people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turns, w
   - 253 `handKit(t)`
   - 278 `buildSkiff()`
 
-## `src/js/view3d/13-instruments.js` (864 linjer)
+## `src/js/view3d/13-instruments.js` (867 linjer)
 
 ---------- the skiff's live instruments ----------
 
 - **1** the skiff's live instruments
   - 13 `engineOn()`
   - 14 `paintPlotter()`
-  - 66 `dial(g, cx, cy, r, v0, v1, v, a0, a1, ticks, labels, title, redFr…)`
-  - 77 `paintGauges(dt)`
-  - 96 `paintVhfOn(cv)`
-  - 107 `paintVhf()`
-  - 111 `placeQ(t)`
-  - 114 `drawNames(t, M, VP, liv, nm, port, other, sty)`
-  - 135 `buyAt()`
-  - 140 `buyShow(nm)`
-  - 149 `markCanvas(cv, txt, light)`
-  - 155 `markTex(t, liv)`
-  - 163 `imgOf(src)`
-  - 164 `curLogo()`
-  - 165 `logoTexOf(L, img)`
-  - 173 `logoQ(t)`
-  - 174 `drawLogo(t, M, VP, L, img)`
-  - 179 `imgCors(src)`
-  - 183 `markQ(t)`
-  - 184 `drawMark(t, M, VP, liv)`
-  - 188 `callQ(t)`
-  - 189 `drawCall(t, M, VP, liv)`
-  - 203 `nameCanvas(cv, nm, ink, rv, font)`
-  - 231 `nameTex(nm, ink, aspect, mark, font)`
-  - 242 `revealTex(nm, ink, aspect, rv, font)`
-  - 250 `drawNPCNames(kit, VP)`
-  - 262 `paintHand()`
-  - 271 `limbM(A, B, r)`
-  - 280 `figLive(BMrel, fg)`
-  - 292 `armTo(BMrel, W, Sw, Hw, sd, sp)`
-  - 310 `skSpot(k)`
-  - 320 `skGrid()`
-  - 333 `skPath(A, Bp)`
-  - 351 `skPathAt(Pt, s)`
-  - 357 `skWalkStep(want)`
-  - 367 `skWalkDraw(BMrel)`
-  - 377 `gunTop(z, side)`
-  - 384 `drawSkiff(BMrel, VP, dt, showSkipper, showCrew)`
-  - 622 `drawSkiffGlass(BMrel, VP)`
-  - 632 `jigRail(t, G)`
-  - 665 `drawJigRail(BMrel, VP, t, G, dt)`
-  - 700 `drawGlass(m, BMrel, VP)`
-  - 719 `drawDrops(m, BMrel, VP, t)`
-  - 730 `buildBoat()`
-  - 756 `buildFlag()`
-  - 768 `flagTex()`
-  - 781 `mastTop(G)`
-  - 786 `clothInto(a, ph, appW)`
-  - 802 `clothNisse(a, ph, appW)`
-  - 814 `clothStep(C, t, appW, shape)`
-  - 815 `updateFlag(t, appW)`
-  - 828 `peerFlagTex(n)`
-  - 840 `drawPeerFlags(kit, VP, t, H)`
+  - 69 `dial(g, cx, cy, r, v0, v1, v, a0, a1, ticks, labels, title, redFr…)`
+  - 80 `paintGauges(dt)`
+  - 99 `paintVhfOn(cv)`
+  - 110 `paintVhf()`
+  - 114 `placeQ(t)`
+  - 117 `drawNames(t, M, VP, liv, nm, port, other, sty)`
+  - 138 `buyAt()`
+  - 143 `buyShow(nm)`
+  - 152 `markCanvas(cv, txt, light)`
+  - 158 `markTex(t, liv)`
+  - 166 `imgOf(src)`
+  - 167 `curLogo()`
+  - 168 `logoTexOf(L, img)`
+  - 176 `logoQ(t)`
+  - 177 `drawLogo(t, M, VP, L, img)`
+  - 182 `imgCors(src)`
+  - 186 `markQ(t)`
+  - 187 `drawMark(t, M, VP, liv)`
+  - 191 `callQ(t)`
+  - 192 `drawCall(t, M, VP, liv)`
+  - 206 `nameCanvas(cv, nm, ink, rv, font)`
+  - 234 `nameTex(nm, ink, aspect, mark, font)`
+  - 245 `revealTex(nm, ink, aspect, rv, font)`
+  - 253 `drawNPCNames(kit, VP)`
+  - 265 `paintHand()`
+  - 274 `limbM(A, B, r)`
+  - 283 `figLive(BMrel, fg)`
+  - 295 `armTo(BMrel, W, Sw, Hw, sd, sp)`
+  - 313 `skSpot(k)`
+  - 323 `skGrid()`
+  - 336 `skPath(A, Bp)`
+  - 354 `skPathAt(Pt, s)`
+  - 360 `skWalkStep(want)`
+  - 370 `skWalkDraw(BMrel)`
+  - 380 `gunTop(z, side)`
+  - 387 `drawSkiff(BMrel, VP, dt, showSkipper, showCrew)`
+  - 625 `drawSkiffGlass(BMrel, VP)`
+  - 635 `jigRail(t, G)`
+  - 668 `drawJigRail(BMrel, VP, t, G, dt)`
+  - 703 `drawGlass(m, BMrel, VP)`
+  - 722 `drawDrops(m, BMrel, VP, t)`
+  - 733 `buildBoat()`
+  - 759 `buildFlag()`
+  - 771 `flagTex()`
+  - 784 `mastTop(G)`
+  - 789 `clothInto(a, ph, appW)`
+  - 805 `clothNisse(a, ph, appW)`
+  - 817 `clothStep(C, t, appW, shape)`
+  - 818 `updateFlag(t, appW)`
+  - 831 `peerFlagTex(n)`
+  - 843 `drawPeerFlags(kit, VP, t, H)`
 
 ## `src/js/view3d/14-sea.js` (883 linjer)
 
@@ -6004,7 +6004,7 @@ the people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turns, w
   - 320 `buildLabels()`
   - 321 `resize()`
 
-## `src/js/view3d/19-wildlife-npc.js` (372 linjer)
+## `src/js/view3d/19-wildlife-npc.js` (375 linjer)
 
 ---------- wildlife ----------
 
@@ -6012,25 +6012,25 @@ the people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turns, w
   - 2 `bodyLoft(m, L, R, prof, col, belly, y0)`
   - 6 `buildWild()`
   - 47 `wildSpawn(t)`
-  - 61 `blow(x, y, z)`
-  - 62 `drawWild(eye, t, dt, M0)`
-- **116** the seabird feeding flocks (steg 182; core/12s-fugl.js says where and when, this draws the birds)
-  - 129 `flkSplash(x, y, z, k, up)`
-  - 133 `flkBird(K, R, Mb, a1, a2, sw)`
-  - 141 `flkWings(t, f, hz, amp, on, ph)`
-  - 148 `flkPose(sp, f, i, c, R, t)`
-  - 217 `drawFlocks(eye, t, dt, H, VP)`
-  - 260 `drawFlockSplash(VP, eye, dt)`
-  - 269 `drawBlows(VP, eye, dt)`
-- **279** other vessels
-  - 280 `shipHull(m, L, B, D, F, hull, bottom, deck)`
-  - 287 `windows(m, x0, x1, y, z, h, col, sideX)`
-  - 288 `buildNPC()`
-  - 318 `pvm(t, liv)`
-  - 332 `pvmHull(t, liv, tier)`
-  - 343 `ownTier(t, M)`
-  - 355 `personMesh(kind, look, key)`
-  - 368 `people()`
+  - 64 `blow(x, y, z)`
+  - 65 `drawWild(eye, t, dt, M0)`
+- **119** the seabird feeding flocks (steg 182; core/12s-fugl.js says where and when, this draws the birds)
+  - 132 `flkSplash(x, y, z, k, up)`
+  - 136 `flkBird(K, R, Mb, a1, a2, sw)`
+  - 144 `flkWings(t, f, hz, amp, on, ph)`
+  - 151 `flkPose(sp, f, i, c, R, t)`
+  - 220 `drawFlocks(eye, t, dt, H, VP)`
+  - 263 `drawFlockSplash(VP, eye, dt)`
+  - 272 `drawBlows(VP, eye, dt)`
+- **282** other vessels
+  - 283 `shipHull(m, L, B, D, F, hull, bottom, deck)`
+  - 290 `windows(m, x0, x1, y, z, h, col, sideX)`
+  - 291 `buildNPC()`
+  - 321 `pvm(t, liv)`
+  - 335 `pvmHull(t, liv, tier)`
+  - 346 `ownTier(t, M)`
+  - 358 `personMesh(kind, look, key)`
+  - 371 `people()`
 
 ## `src/js/view3d/20-trawl-seine.js` (614 linjer)
 
