@@ -7,7 +7,7 @@
 // A trial: only with the switch in the Admin app, which is not saved. For everyone else the button has its two stops, and nothing here runs =====
 const OWNEYES = (() => {
   const L = (no, en) => S.lang === 'no' ? no : en, SZ = 48, HOLD = 500;
-  let allow = false, inn = false, held = null, els = {}, chips = {}, key = '', rects = [], where = {};
+  let allow = false, held = null, els = {}, chips = {}, key = '', rects = [], where = {};
   const box = document.createElement('div'), foot = document.createElement('div'), row = document.createElement('div'), me = document.createElement('button'); box.id = 'ownEyes'; box.hidden = true; foot.className = 'oe-foot'; row.className = 'oe-row'; me.type = 'button'; me.className = 'oe-b oe-me'; foot.append(me, row); box.appendChild(foot); $('compass3d').parentNode.appendChild(box);
   const can = () => allow && typeof adminOk === 'function' && adminOk();
   // the camera button: the boat, the bridge, your own eyes (with the switch on), and round again
@@ -31,10 +31,13 @@ const OWNEYES = (() => {
   // every tick of the HUD: whether the view is on, the button, the stations and which of them have work, and what the HUD covers
   function tick(){
     if (typeof G3 === 'undefined' || !G3.isOwn) return; if (G3.isOwn() && !can()) G3.setHelm(false);
-    const own = G3.isOwn(); if (inn && !own) OWN_POST = null; inn = own;
+    const own = G3.isOwn();
     const cb = $('camBtn'); if (own){ cb.classList.add('on', 'own'); cb.setAttribute('aria-label', L('Kamera: egne øyne', 'Camera: your own eyes')); } else if (cb.classList.contains('own')){ cb.classList.remove('own'); updateMapButtons(); }
-    const show = own && G3.isActive() && meAboard() && !asleep(); box.hidden = !show; if (!show){ if (key){ key = ''; G3.ownWant([]); } return; }
-    const deck = typeof CREW3D !== 'undefined' && CREW3D.on() && !(VESSELS[S.boat.type] || {}).hand, P = deck ? WORK.posts() : [], k2 = P.join() + S.lang;
+    const show = own && G3.isActive() && !G3.kino() && meAboard() && !asleep(), deck = typeof CREW3D !== 'undefined' && CREW3D.on() && !(VESSELS[S.boat.type] || {}).hand;
+    // (the job lasts as long as the row that gives it back is there: the chart, the film camera, ashore, asleep and a boat worked by hand end it too)
+    if (!show || !deck) OWN_POST = null;
+    box.hidden = !show; if (!show){ if (key){ key = ''; G3.ownWant([]); } return; }
+    const P = deck ? WORK.posts() : [], k2 = P.join() + S.lang;
     if (k2 !== key){ key = k2; for (const E of [els, chips]) for (const k in E) E[k].remove(); els = {}; chips = {}; where = {};
       for (const k of P) for (const [E, to] of [[els, box], [chips, row]]){ const b = E[k] = document.createElement('button'); b.type = 'button'; b.className = 'oe-b'; b.dataset.st = k; b.textContent = WORK.name(k); b.hidden = E === els; to.appendChild(b); }
       G3.ownWant(P); }
