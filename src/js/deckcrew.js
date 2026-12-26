@@ -1098,7 +1098,7 @@ function crewSim(src){
         // along the way: towards the next cell's centre, turning as it goes, and slowly or not at all when she rolls hard
         const q = M.at(a.path[Math.min(a.pi, a.path.length - 1)]), dx = q[0] - a.x, dz = q[2] - a.z, dist = Math.hypot(dx, dz);
         const want = Math.atan2(dx, -dz); let dh = dist > 1e-3 ? want - a.h : 0; while (dh > Math.PI) dh -= 2 * Math.PI; while (dh < -Math.PI) dh += 2 * Math.PI;
-        a.h += Math.max(-TURN * dt, Math.min(TURN * dt, dh)); const climb = Math.abs(q[1] - a.y) > 0.4 ? 0.45 : 1, vw = spd * clamp(0.7 + 0.3 * ef, 0.76, 1.04) * climb * (Math.abs(dh) > 1.2 ? 0.3 : 1);
+        a.h += Math.max(-TURN * dt, Math.min(TURN * dt, dh)); const climb = Math.abs(q[1] - a.y) > 0.4 ? 0.45 : 1, vw = spd * clamp(0.7 + 0.3 * ef, 0.76, 1.04) * climb * (Math.abs(dh) > 1.2 ? 0.3 : 1) * (lugs(a) ? 1 : 1 - WAY.side * (a.sqA || 0));   // (side on nobody walks as fast: his legs do not reach, and the foot slid)
         // (FB3: the speed goes up and down at FOT.ACC, and comes down to a stand where the way ends: no walker at full speed from a
         // stand or to one. A turn on the way slows him the same way)
         let step = vw * dt; if (FOT.on){ let rem = dist; for (let j = a.pi + 1; j < a.path.length; j++){ const p0 = M.at(a.path[j - 1]), p1 = M.at(a.path[j]); rem += Math.hypot(p1[0] - p0[0], p1[2] - p0[2]); } a.rem = rem;
@@ -1158,7 +1158,7 @@ function crewSim(src){
   // across the line between the two: 4.8 m/s for a moment on a 120 Hz screen, and through the other all the same.) The way is
   // found round the ones who stand (crowd), he keeps his distance to the one in front (queue), and where two would meet without room for
   // both he takes another way or waits (clearWay). Where there is no room beside the other, he goes past him side on and slowly
-  const WAY = {room:0.5, ahead:1.15, meet:2.2, full:0.55, behind:0.5, v:0.7, k:7, near:0.25, fade:0.5, keep:0.45, cost:4, gap:0.6, wait:3, part:[1, 0.85, 0.7, 0.55, 0.4, 0.25], more:4, meetD:0.42, look:0.4, keepOff:0.32, creep:0.3};
+  const WAY = {room:0.5, ahead:1.15, meet:2.2, full:0.55, behind:0.5, v:0.7, k:7, near:0.25, fade:0.5, keep:0.45, cost:4, gap:0.6, wait:3, part:[1, 0.85, 0.7, 0.55, 0.4, 0.25], more:4, meetD:0.42, look:0.4, keepOff:0.32, creep:0.3, side:0.4};
   // the way is found round the ones who stand (a cost on the cells within WAY.keep of them, the nearer the more), where there is another way, and else on the side with the most room
   function crowd(a){ const M = ST.M, B = new Float32Array(M.nx * M.nz), r = WAY.keep, n = Math.ceil(r / DM_C); let any = false;
     for (const o of A){ if (o === a || o.mode !== 'at' || !o.goal || o.cell !== o.goal.k) continue; for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++){ const k = M.cellOf(o.x + i * DM_C, o.z + j * DM_C); if (k < 0 || !M.ok(k)) continue; const p = M.at(k), d = Math.hypot(p[0] - o.x, p[2] - o.z); if (d > r || Math.abs(p[1] - o.y) >= 0.6) continue; B[k] = Math.max(B[k], WAY.cost * (1 + 2 * (1 - d / r))); any = true; } }
@@ -1487,6 +1487,7 @@ const FOT = {
   SWAY:0.022,     // m the hips go over the foot that stands
   ARM:1,          // the arms' swing, a share of the old one (0.15 m each way at the hand) at a full step
   CARRY:{len:0.82, arm:0, dip:0.035},   // one who carries: a shorter step, no swing of the arms, lower hips
+  SIDE:0.35,      // how much shorter a step straight to the side is than one ahead
   ACC:2.5,        // m/s² the agents speed up and slow down at (deckcrew tick): at full speed in 0.5 s, about a step (2 was asked for; the shortest ways took 15-21 % longer, the work as a whole up to 10 %: tests/crewwalk.py)
   VMIN:0.06,      // m/s: slower is standing (for the gait)
   TV:0.1,         // s: the speed and the turn are taken over this long (the frames' own jitter out of it)
@@ -1528,7 +1529,7 @@ function footStep1(s, inp){
   let dh = h - s.ph; while (dh > Math.PI) dh -= 2 * Math.PI; while (dh < -Math.PI) dh += 2 * Math.PI;
   if (s.snap || !(dt >= 0) || dt > 0.5){ s.snap = false; for (const i of [0, 1]){ const p = home(i, 0, x, z, h); s.f[i] = {x:p[0], z:p[1], y:inp.y || 0, h, up:false}; } s.sw = -1; s.u = 0; s.vx = s.vz = s.w = 0; s.ds = 1; s.px = x; s.pz = z; s.ph = h; }
   else if (dt > 0){ const k = 1 - Math.exp(-dt / C.TV); s.vx += ((x - s.px) / dt - s.vx) * k; s.vz += ((z - s.pz) / dt - s.vz) * k; s.w += (dh / dt - s.w) * k; s.px = x; s.pz = z; s.ph = h; }
-  const v = Math.hypot(s.vx, s.vz), walk = v > C.VMIN, cy = inp.carry ? C.CARRY : null, L = walk ? footLen(v, inp.reach) * (cy ? cy.len : 1) : 0, Ts = walk ? L / v : Infinity;
+  const v = Math.hypot(s.vx, s.vz), walk = v > C.VMIN, cy = inp.carry ? C.CARRY : null, L = walk ? footLen(v, inp.reach) * (cy ? cy.len : 1) * (1 - C.SIDE * Math.abs(s.vx * R[0] + s.vz * R[1]) / v) : 0, Ts = walk ? L / v : Infinity;
   const Tsw = walk ? Math.min(C.TSW[1], Math.max(C.TSW[0], C.SWF * Ts)) : C.TREST, lead = walk ? Math.min(L * (1 - C.SWF / 2), (inp.reach || Infinity) * C.REACHK) : 0, DS = walk ? Math.max(0, Ts - Tsw) : 0.05;
   const rel = q => { const dx = q[0] - x, dz = q[1] - z; return [dx * F[0] + dz * F[1], dx * R[0] + dz * R[1]]; };
   // (the way he goes: the feet land ahead along it, not along his heading, so side on in a squeeze or backing off he steps all the

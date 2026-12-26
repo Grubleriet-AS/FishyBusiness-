@@ -5156,7 +5156,7 @@ the people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turns, w
   - 1923 `deckPoints(type)`
   - 1974 `vesselFresh(type)`
 
-## `src/js/deckcrew.js` (2197 linjer)
+## `src/js/deckcrew.js` (2198 linjer)
 
 - **2** CREW3D: the people aboard as agents who walk the deck (docs/mannskap-plan.md, del 1; Jonas 17.10.2026: no teleporting)
   - 14 `crewSim(src)`
@@ -5186,34 +5186,34 @@ the people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turns, w
   - 1457 `seaState()`
   - 1461 `seaKnee(dref, dnow)`
 - **1462** the feet walking (FB3, steg 121, 16.11.2026; docs/planer/folk-2.md FB3; Jonas 16.11.2026: «Start FB3 i en ny økt»): a foot on
-  - 1498 `footState()`
-  - 1501 `footSpots(s)`
-  - 1503 `footLen(v, reach)`
-  - 1518 `footStep(s, inp)`
-  - 1525 `footStep1(s, inp)`
-- **1581** the limbs (FB2, steg 123, 13.11.2026; docs/planer/folk-2.md; Jonas: «Kjør på med FB2 i en ny økt»): the upper arm, the forearm,
-  - 1909 `limbLen(c)`
-  - 1921 `ik2(Rt, Tg, L1, L2, pole, o)`
-  - 1932 `torsoPt(q, b, tw)`
-  - 1934 `torsoInv(q, b, tw)`
-  - 1941 `reachBody(sh, tg, reach, b0, o)`
-  - 1957 `armIk(s, tg, sd, L, o)`
-  - 2002 `armHand(s, hd, sd, L, o)`
-  - 2008 `legDrop(hips, feet, L, most)`
-- **2011** from one pose to the next, the eyes on the work, the breath and the weight (FB8, first part, 25.12.2026; Jonas: «Se på
-  - 2053 `livChan(n)`
-  - 2056 `livState(seed)`
-  - 2059 `livTame(c, w)`
-  - 2063 `livEase(c, x, dt, w, kn)`
-  - 2080 `livTurn(c, M, dt, w)`
-  - 2093 `livPlace(m, x, z, now)`
-  - 2100 `livElbow(q, E, S, W, dt, w)`
-  - 2107 `livBack(m, to, dt, on)`
-  - 2110 `livSpring(s, to, dt, w, z)`
-  - 2116 `livWeight(T, seed)`
-  - 2119 `livBreath(T, seed)`
-  - 2121 `livGlance(T, seed, work)`
-  - 2143 `seaLegs(s, inp)`
+  - 1499 `footState()`
+  - 1502 `footSpots(s)`
+  - 1504 `footLen(v, reach)`
+  - 1519 `footStep(s, inp)`
+  - 1526 `footStep1(s, inp)`
+- **1582** the limbs (FB2, steg 123, 13.11.2026; docs/planer/folk-2.md; Jonas: «Kjør på med FB2 i en ny økt»): the upper arm, the forearm,
+  - 1910 `limbLen(c)`
+  - 1922 `ik2(Rt, Tg, L1, L2, pole, o)`
+  - 1933 `torsoPt(q, b, tw)`
+  - 1935 `torsoInv(q, b, tw)`
+  - 1942 `reachBody(sh, tg, reach, b0, o)`
+  - 1958 `armIk(s, tg, sd, L, o)`
+  - 2003 `armHand(s, hd, sd, L, o)`
+  - 2009 `legDrop(hips, feet, L, most)`
+- **2012** from one pose to the next, the eyes on the work, the breath and the weight (FB8, first part, 25.12.2026; Jonas: «Se på
+  - 2054 `livChan(n)`
+  - 2057 `livState(seed)`
+  - 2060 `livTame(c, w)`
+  - 2064 `livEase(c, x, dt, w, kn)`
+  - 2081 `livTurn(c, M, dt, w)`
+  - 2094 `livPlace(m, x, z, now)`
+  - 2101 `livElbow(q, E, S, W, dt, w)`
+  - 2108 `livBack(m, to, dt, on)`
+  - 2111 `livSpring(s, to, dt, w, z)`
+  - 2117 `livWeight(T, seed)`
+  - 2120 `livBreath(T, seed)`
+  - 2122 `livGlance(T, seed, work)`
+  - 2144 `seaLegs(s, inp)`
 
 ## `src/js/view3d/00-head.js` (241 linjer)
 
