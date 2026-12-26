@@ -26,8 +26,8 @@ export default function (t){
       K.set('isLand', () => false); K.set('drFetch', () => {});
       K.set('drLeg', (o, a, ap, z) => ({w:[[(a.x + z.x) / 2, (a.y + z.y) / 2]], d:K.kmTrue(a, z), h:2}));
       let departed = 0; K.set('depart', () => { departed++; b.status = 'sailing'; return true; });
-      const turnPt = () => { const q = K.get('plan2Turn'); return q && q.vid === S.cur ? q : null; };
-      const atQuay = rhythm => { K.set('plan2Turn', null);
+      const turnPt = () => K.get('plan2Turn')[S.cur] || null;
+      const atQuay = rhythm => { const M = K.get('plan2Turn'); for (const k of Object.keys(M)) delete M[k];
         S.crew = [{name:'A B', fatigue:0, attr:{sjo:5}}, {name:'C D', fatigue:0, attr:{sjo:5}}]; S.energy = 95; S.sleep = null; S.rest = null; S.plan = null; departed = 0;
         S.hold = []; S.jobs = []; S.pgear = K.newPGear(); b.fuel = 1e4; S.stats.costs = 1000;   // (bunkered: no shift to the fuel quay)
         S.ops = K.plan2New({v:K.get('DRV3'), home:id, M:id, rig:'line', jig:false, places:[{id:'f1', k:'felt', x:F.x, y:F.y, n:4, soak:12, lk:'bank'}], dep:5, rhythm:'day', wx:{wind:99, hs:2.4}, land:{mode:'near', port:null, when:'full'}});
@@ -65,7 +65,7 @@ export default function (t){
         t.ok(out3 && S.plan && S.plan.wps.some(q => q.act && q.act.fid === 'f1'), tag + 'og turen er den som ble avbrutt: ut til lina som står', S.plan && S.plan.wps.map(q => q.act && q.act.k));
         t.ok(!turnPt(), tag + 'snupunktet slippes når hun går', turnPt());
         // 3. a point the coming trip does not pass holds no one
-        calm = Infinity; o = atQuay(rh); K.set('plan2Turn', {vid:S.cur, x:Q.x, y:Q.y});
+        calm = Infinity; o = atQuay(rh); K.get('plan2Turn')[S.cur] = {x:Q.x, y:Q.y};
         t.ok(play(1500) && departed === 1, tag + 'et snupunkt turen ikke går forbi, holder henne ikke', o.run.wait);
       }
       // 4. no way to shelter is known (she did not leave from a quay, and has passed no place): the search for a quay takes over
@@ -76,6 +76,17 @@ export default function (t){
       calm = Infinity; const o = atQuay('watch'); play(1500); calm = S.t / 60 + 20; const keys0 = Object.keys(S.ops).sort().join(','); turned();
       t.ok(!!turnPt() && Object.keys(S.ops).sort().join(',') === keys0 && !/wxTurn|plan2Turn/.test(JSON.stringify(S)), id + ': snupunktet ligger ikke i lagringen (ingen nye lagrede felt)', [keys0, Object.keys(S.ops).sort().join(',')]);
       { const other = S.cur; S.cur = other + '-x'; t.ok(!turnPt(), id + ': snupunktet gjelder båten som snudde, ikke en annen'); S.cur = other; }
+      // 6. another boat of the fleet is turned too, somewhere else, before this one has left again (the fleet is stepped boat by boat,
+      // 03-simulation.js eachVessel): each keeps her own point, and this one still waits for hers
+      { calm = Infinity; const o = atQuay('watch'); play(1500); const under = JSON.parse(JSON.stringify(S.plan)); calm = S.t / 60 + 20; turned();
+        const me = S.cur, sister = me + '-b'; S.cur = sister; S.plan = under; S.plan.p2.start = {x:home.p.x, y:home.p.y, port:null}; S.plan.idx = 1; b.pos = {...Q}; b.status = 'sailing';
+        K.plan2Shelter(4, 5); const hers = turnPt();
+        S.cur = me; S.plan = null; b.status = 'port'; b.port = id; b.pos = {...home.p};
+        t.ok(!!hers && K.dist(hers, Q) < 0.01 && !!turnPt() && K.dist(turnPt(), W1) < 0.01, id + ': to båter som har snudd, har hvert sitt snupunkt', [hers, turnPt()]);
+        t.ok(!play(360) && o.run.wait && o.run.wait.k === 'wx', id + ': og den første venter fortsatt på sjøen der hun selv snudde', {departed, wait:o.run.wait});
+        calm = S.t / 60 - 1; t.ok(play(1500) && !turnPt(),   // (the day had gone out on the weather: she goes with the next day)
+           id + ': når hun går, slippes bare hennes eget punkt', turnPt());
+        S.cur = sister; t.ok(!!turnPt() && K.dist(turnPt(), Q) < 0.01, id + ': og den andre båtens punkt står', turnPt()); S.cur = me; }
     }
   } finally { for (const n in keep) K.set(n, keep[n]); S.ops = null; S.plan = null; S.sleep = null; S.rest = null; S.crew = []; S.sets = []; }
 }

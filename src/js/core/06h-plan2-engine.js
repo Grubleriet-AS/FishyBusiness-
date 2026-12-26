@@ -268,9 +268,9 @@ function plan2WxAhead(o, H, dur, pts, L){
 // her (plan2Turn, set by plan2Shelter) while the trip passes within a kilometre of it. Before, the quay let her out again at once with the
 // stretch that turned her still over her limit: out, turned and back three times in a morning (Rørvik in March, measured 21.12.2026).
 // The point is kept in the page and not in the save (no new saved field): after a reload she may be turned there once more, and knows it again
-let plan2Turn = null;   // {vid, x, y}
+const plan2Turn = {};   // {[vessel id]: {x, y}}: each boat of the fleet her own
 function plan2WxPts(o, T, from){
-  const q = plan2Turn && plan2Turn.vid === S.cur ? plan2Turn : null; if (!q) return T.pts;
+  const q = plan2Turn[S.cur]; if (!q) return T.pts;
   let a = from; for (const w of T.wps){ if (segDist(q, a, w) < 1) return T.pts.concat([{x:q.x, y:q.y}]); a = w; }
   return T.pts;
 }
@@ -287,7 +287,7 @@ function plan2WxFirstOk(o, H, dur, pts){ for (let k = 1; k <= DRP2.late; k++) if
 // (she is on a leg the plan did not lay): then today's shelterReturn looks for a quay
 function plan2Shelter(W, hsOver){
   const o = plan2Ops(), b = S.boat, pl = S.plan; if (!o || !pl || !pl.p2 || pl.returning) return false;
-  plan2Turn = {vid:S.cur, x:b.pos.x, y:b.pos.y};   // (where she turned: the next departure reads the forecast here too, plan2WxPts; kept whichever way she finds shelter)
+  plan2Turn[S.cur] = {x:b.pos.x, y:b.pos.y};   // (where she turned: the next departure reads the forecast here too, plan2WxPts; kept whichever way she finds shelter)
   let pi = -1; for (let i = pl.idx - 1; i >= 0; i--){ const w = pl.wps[i]; if (w.act || w.fish > 0 || w.jc || w.port || w.anchor){ pi = i; break; } }
   const back = []; for (let i = pl.idx - 1; i > pi; i--) back.push(pl.wps[i]);
   const place = pi >= 0 ? pl.wps[pi] : null, st = pl.p2.start;
@@ -692,7 +692,7 @@ function plan2Go(o, H, i0){
   else if (!(D.auto && !here.port)) log(meAboard() ? 'Gikk ut på driftsplanen med deg som skipper.' : (p2SkName() || '?') + ' gikk ut på driftsplanen.', meAboard() ? 'Went out on the plan with you as skipper.' : (p2SkName() || '?') + ' went out on the plan.');
   // (depart defers the departure itself while the quay is busy, S.plan.depAt; 05-vessels.js casts off then)
   if (!depart() && !(S.plan && S.plan.depAt)){ S.plan = null; r.trip = null; plan2Wait(o, 'cant', 'Båten kom ikke av sted. Prøver igjen om en halv time.', 'The boat could not leave. Trying again in half an hour.', H + 0.5); }
-  else if (plan2Turn && plan2Turn.vid === S.cur) plan2Turn = null;   // (she is off: the forecast let her past where she turned)
+  else if (plan2Turn[S.cur]) delete plan2Turn[S.cur];   // (she is off: the forecast let her past where she turned)
 }
 // out on a trip: the soak is kept (a haul never starts before its hour), and a hold that fills lands before the day is over
 function plan2Sea(o, H){
