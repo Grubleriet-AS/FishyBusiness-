@@ -583,7 +583,7 @@ function renderStatic(){
 // view on every draw, and the room to turn is found once the map round the place is in
 const PLACE_NOGO = {ty:'', at:0, m:new Map()};
 function placeNoGo(p){ const ty = S.boat.type, now = Date.now(), C = PLACE_NOGO; if (C.ty !== ty || now - C.at > 5000){ C.ty = ty; C.at = now; C.m.clear(); }
-  let v = C.m.get(p.id); if (v === undefined){ v = false; try { v = !!((p.mottak || p.havOnly || p.sted) && placeWhy(p, ty)); } catch (e){} C.m.set(p.id, v); } return v; }
+  let v = C.m.get(p.id); if (v === undefined){ v = false; try { v = !!((p.mottak || p.havOnly || p.sted || SJO.on) && placeWhy(p, ty)); } catch (e){} C.m.set(p.id, v); } return v; }
 function portIcon(p, s, u){
   const k = portKind(p), x = p.p.x, y = p.p.y, sw = 'stroke-width="' + (1.4 * u) + '"', f = v => v.toFixed(3);
   if (k === 'mottak') return '<circle cx="' + f(x) + '" cy="' + f(y) + '" r="' + f(s) + '" class="pi pi-m" ' + sw + '/>' +
@@ -958,7 +958,7 @@ function addWaypoint(pt, exact){
   // (an ocean vessel is not sent to a place that does not take her, by its quay or by the way in, 06b-coastports.js placeWhy: a
   // point of the route set by hand on the place is refused with the reason, as Autonav's tap is, ui/03b-route.js leiaTo. Before
   // 28.11.2026 only Autonav's tap asked, and a route drawn by hand ended at any quay)
-  if (near && !nt && (near.mottak || near.havOnly || near.sted)){ const why = placeWhy(near, b.type); if (why){ HJQ.toastHvorfor(S.lang === 'en' ? why[1] : why[0], 'autonav'); return; } }
+  if (near && !nt && (near.mottak || near.havOnly || near.sted || SJO.on)){ const why = placeWhy(near, b.type); if (why){ HJQ.toastHvorfor(S.lang === 'en' ? why[1] : why[0], 'autonav'); return; } }
   if (nt && atN && !S.draft.length){ toast(t('already_here')); return; }
   if (!nt && near && draftPort() === near.id && !S.draft.length && !atN){ toast(t('already_here')); return; }
   // (a tap by one of the coast's harbours, shut to the players: says why, and a tap on its water is a point of the route as before)

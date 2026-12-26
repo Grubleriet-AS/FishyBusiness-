@@ -9368,3 +9368,17 @@
 2026-12-25 19:28	claude/focused-cori-wcbkgi	92b3e2861	handboknett	OK	40	lite	samtidig	
 2026-12-25 19:28	claude/focused-cori-wcbkgi	92b3e2861	spillnavn	OK	12	lite	samtidig	
 2026-12-25 19:28	claude/focused-cori-wcbkgi	92b3e2861	folk2shot	OK	41	lite	samtidig	
+2026-12-26 01:57	claude/kaier-289-179824017331671	23e773119+	stedertest	OK	10	lite	samtidig	
+2026-12-26 01:57	claude/kaier-289-179824017331671	23e773119+	harbourtest	FEIL	13	lite	samtidig	FEIL from sea to harbour and out again, a tap gives a route clear of land (Husøy: in through the breakwater gap)
+2026-12-26 01:58	claude/kaier-289-179824017331671	23e773119+	starttest	FEIL	72	lite	samtidig	FEIL along the coast most homes get the naust, and no shop by it: Father's naust is only a home (the rest start at the plant's quay) (1, 0, 20)
+2026-12-26 01:58	claude/kaier-289-179824017331671	23e773119+	naustleia	FEIL	13	lite	samtidig	FEIL Autonav from the naust starts at its berth, not by the plant (7, 322, 0, True)
+2026-12-26 01:58	claude/kaier-289-179824017331671	23e773119+	rorbutest	OK	19	lite	samtidig	
+2026-12-26 01:58	claude/kaier-289-179824017331671	23e773119+	havflaate	OK	14	lite	samtidig	
+2026-12-26 01:58	claude/kaier-289-179824017331671	23e773119+	npctest	OK	8	lite	samtidig	
+2026-12-26 01:58	claude/kaier-289-179824017331671	23e773119+	havkart	OK	20	lite	samtidig	
+2026-12-26 01:58	claude/kaier-289-179824017331671	23e773119+	trip2	OK	13	lite	samtidig	
+2026-12-26 01:59	claude/kaier-289-179824017331671	23e773119+	maptest	OK	28	lite	samtidig	
+2026-12-26 02:01	claude/kaier-289-179824017331671	23e773119+	sitetest	OK	155	3d	alene	
+2026-12-26 02:03	claude/kaier-289-179824017331671	23e773119+	moortest	OK	111	3d	alene	
+2026-12-26 02:04	claude/kaier-289-179824017331671	23e773119+	charttest	OK	49	lite	alene	
+2026-12-26 02:05	claude/kaier-289-179824017331671	23e773119+	landtest	OK	70	3d	alene	

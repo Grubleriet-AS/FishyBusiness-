@@ -170,20 +170,20 @@ Lista i `tools/autonav/strekninger.json`, med søket kortet ned likt i begge (h�
 | | Steder |
 |---|---|
 | Målt mot sjøkartet | 360 av 370 (de ti andre er Finnsnes, Vangshamn og åtte bare for havfiske) |
-| Flyttet til en ekte kai fra sjøkartet | 156 |
-| Flyttet til en ekte kai fra OpenStreetMap | 43 |
-| Stedets egen front satt 4–30 m lenger ut, fordi ingen ledig, ekte kai er dyp nok | 54 |
-| Står der de sto | 107, av dem 31 fordi kartet er for usikkert til å si at det er grunt |
+| Flyttet til en ekte kai fra sjøkartet | 157 |
+| Flyttet til en ekte kai fra OpenStreetMap | 44 |
+| Stedets egen front satt 4–30 m lenger ut, fordi ingen ledig, ekte kai er dyp nok | 53 |
+| Står der de sto | 106, av dem 31 fordi kartet er for usikkert til å si at det er grunt |
 
-Halvparten er flyttet under 75 m, 108 mer enn 100 m og 24 mer enn 500 m. Lengst er Indre Billefjord (897 m). Av de 253 tar 198 alle kystbåtene sine etterpå.
+Halvparten er flyttet under 62 m, 99 mer enn 100 m og 19 mer enn 500 m. Lengst er Indre Billefjord (897 m). Av de 254 tar 186 alle kystbåtene sine etterpå. Kystbåtene avgjør hvilken kai det blir. En havfiskebåt til teller som 100 m, så et mottak ikke flyttes ut av havna for hennes skyld (Husøy: 1 m i stedet for 174 m). Fire kaier er sperret for hånd i skriptet (`NOWAY`), for planleggeren har ingen vei inn til dem (Vannvåg verft, Florø verft, Trondheim verft og Kjøllefjord utstyrsbutikk); der er neste kai valgt.
 
 **Ferjer og sjømerker.** Den første flyttingen satte fire steder på en ekte ferjekai (Vega, Kvitsøy, Stuvland og Strønstad) og to med et sjømerke i båtplassen (Lierstranda og Trondheim verft); Nordnesøya og Namsos verft sto på en ferjekai fra før. Benken fant det: «for trangt» der ferja lå. Skriptet leser nå ferjenes plasser (`src/data/ferje.json`) og sjømerkene i kartpakkene, og ingen båt på 15 m ligger nærmere enn 4 m fra en ferje ved kaia (`tests/unit/kaiflytt.test.mjs`).
 
 **Vangshamn** kunne ikke bli der den sto: bukta tørker 300 m ut. Havna og fars naust er flyttet 1,8 km langs bygdeveien, til Vangsstranda, der alle båtene opp til 15 m flyter. Alternativene var Skarsvågklubben, 1,1 km sør (mer i ly, men det er Skarsvåg), og å la den stå uten at noen båt flyter der.
 
-**Grensene** (`dybde` i `src/data/innseiling.json`), målt i spillet med hver båttype på alle 370 stedene: 251 steder er åpne for alle kystbåtene, 73 for noen og 33 for ingen (13 tar bare havfiske). Grunnen er nesten alltid kaia (1 048 av 1 118 stengte par av sted og båt), ellers grunt (39) eller trangt (25) på veien inn, eller en bru (6).
+**Grensene** (`dybde` i `src/data/innseiling.json`), målt i spillet med hver båttype på alle 370 stedene: 252 steder er åpne for alle kystbåtene, 73 for noen og 32 for ingen (13 tar bare havfiske). Grunnen er nesten alltid kaia (1 037 av 1 104 stengte par av sted og båt), ellers grunt (40) eller trangt (25) på veien inn, eller en bru (2).
 
-- **Stengt for alle kystbåtene:** utstyrsbutikkene på Ingøy, Kongsfjord, Tunstad, Stamsund, Engavågen, Dyrvik, Averøy, Tussøy og Stuvland (ved Stuvland er den eneste dype kaia ferjas); verftene på Tufjord, Børselv, Børselv nord, Sørvær, Vadsø, Risøyhamn, Værøy, Røsvik, Steinsdalen, Titran, Ålesund øst, Sandshamn, Vesterøy og Nevlunghavn; mottakene på Veidnes, Krokelvdalen, Engenes, Nordfold, Brandsfjord, Sørburøy, Mausund, Vallersund, Smøla sør og Tustna.
+- **Stengt for alle kystbåtene:** utstyrsbutikkene på Ingøy, Kongsfjord, Tunstad, Stamsund, Engavågen, Dyrvik, Averøy, Tussøy og Stuvland (ved Stuvland er den eneste dype kaia ferjas); verftene på Tufjord, Børselv, Børselv nord, Sørvær, Vadsø, Risøyhamn, Værøy, Røsvik, Steinsdalen, Titran, Ålesund øst, Sandshamn, Vesterøy og Nevlunghavn; mottakene på Veidnes, Krokelvdalen, Nordfold, Brandsfjord, Sørburøy, Mausund, Vallersund, Smøla sør og Tustna.
 - **Ingen skiff eller sjark mister det siste mottaket, verftet eller den siste butikken innen rekkevidde.** Bare kystbåten på 21 m får langt til neste: mottaket for Hidrasund (40 km, Egersund) og butikken for Bud (62 km), Givær (77), Reine (92), Tana (79), Lebesby (117), Kongsfjord (74), Skjånes (107) og Kjøllefjord (132).
 
 **Uten graving:** der sjøkartets dybder er med, er bassenget foran kaia, lomma ved nausta og havnevannet på 4,35 m borte, i navigasjonen og i 3D. Alle 174 mottakene som kan være hjemsted, har et naust med vei ut. 509 av 517 rorbuer ligger utenfor vinduene og er som før.

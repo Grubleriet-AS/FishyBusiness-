@@ -52,13 +52,15 @@ FUEL = {False: 16.5, True: 30.0}       # and the bunker berth's (the plants and 
 OWN = os.environ.get('KAI_EGEN') != '0'   # the place's own quay set out to the water where no real quay does (KAI_EGEN=0: never, such a place gets a limit)
 STEP = 8.0                             # m between the tries along a quay
 FUELM = 100.0
+HAVM = 100.0
+SLACK = 15.0                          # m nearer to a neighbour it already stood too near (Kjøllefjord's shop, 605 m from the plant), at most
 FERRY = 5.0                            # m between a boat at her berth and a ferry at hers, at least
 OPEN = 5.0                             # m: what an unsure cell may be at most here (its interval always reaches 5 m, sjokart.py sure)
 LEVELS = np.round(np.arange(0, 8.61, 0.1), 1)
 INN = ROOT / 'src' / 'data' / 'innseiling.json'
 # faces the planner has no way to (grenser.py --dybde), as x, z and how far round it: Vannvåg yard's nearest free quay is inside a mole
 # with no opening in the coast line, Florø yard's in a small basin with a boat moored in its mouth
-NOWAY = {'sv939598_268150': (939548.7, 268257.5, 120), 'sv222369_1179688': (222358.4, 1179689.8, 45)}
+NOWAY = {'sv939598_268150': (939548.7, 268257.5, 120), 'sv222369_1179688': (222358.4, 1179689.8, 45), 'sv520573_1007674': (520556.6, 1007277.0, 60), 'sb1197292_132829': (1197250.7, 132845.3, 45)}
 HAV = ('ringnot38', 'autoliner', 'snokrabbe', 'bunntral', 'pelagisk')
 
 
@@ -188,7 +190,7 @@ def allowed(k, kind, old, new, at):
     for i, (x, z, w) in at.items():
         if i == k: continue
         d = math.hypot(new[0] - x, new[1] - z)
-        if d < SPACE * 1000 and d < math.hypot(old[0] - x, old[1] - z) - 1: return 'nearer than %.1f km to %s' % (SPACE, i)
+        if d < SPACE * 1000 and d < math.hypot(old[0] - x, old[1] - z) - SLACK: return 'nearer than %.1f km to %s' % (SPACE, i)
     if kind == 'verft':
         yd = lambda p: min([math.hypot(p[0] - x, p[1] - z) for i, (x, z, w) in at.items() if w == 'verft' and i != k] + [1e9])
         if yd(new) < min(YARDS * 1000, yd(old)) - 1000: return 'nearer than %g km to another yard' % YARDS
@@ -255,7 +257,8 @@ def look(a):
                     dry = 0 if kind == 'butikk' else 1 - len(good_for(w, v, {t: B[t] for t in g if t not in HAV}, c=FUEL[u.y])) / max(1, sum(t not in HAV for t in g))
                     out.append((rank(g), round(dist + 5 * o + FUELM * dry + 15 * (src == 'osm'), 1), [round(v.o[0], 1), round(v.o[1], 1)], round(an % (2 * math.pi), 3), l if l < 1e9 else None, src, g, round(dist)))
     # (the place's own quay set out only where it does for more of the coast's boats than any real one)
-    key = lambda c: (-c[0][0], c[5] == 'egen', -c[0][1], c[1]); out.sort(key=key); keep = []; n = Counter(); no = Counter(); o0 = (u.o[0], u.o[1]); e0 = expo(*c0)
+    # (the coast's boats decide; an ocean vessel more is worth HAVM metres: she took Husøy's plant 170 m, out of its inner harbour)
+    key = lambda c: (-c[0][0], c[5] == 'egen', c[1] - HAVM * c[0][1]); out.sort(key=key); keep = []; n = Counter(); no = Counter(); o0 = (u.o[0], u.o[1]); e0 = expo(*c0)
     for c in out:
         if len(keep) >= 6 or n[(c[0], c[5] == 'egen')] >= 40: continue
         why = allowed(k, kind, o0, c[2], pts) or ('more open to the ocean' if expo(*c[2]) > max(e0 + .1, .35) else None); n[(c[0], c[5] == 'egen')] += not why
@@ -302,7 +305,7 @@ def main():
         near = Q[np.hypot(Q[:, 0] - u.o[0], Q[:, 1] - u.o[1]) < REACH + 250]; jobs.append((a.dir, k, q, getattr(u, 'ref', None), (u.kind, u.o[0] / 1000, u.o[1] / 1000, math.atan2(u.n[1], u.n[0])), near.tolist(), {i: v for i, v in at.items() if math.hypot(v[0] - u.o[0], v[1] - u.o[1]) < 7000}))
     print(len(jobs), 'places;', len(no), 'left out:', no[:14], flush=True)
     jobs.sort(key=lambda j: (j[4][2] // 60, j[4][1] // 60))   # (neighbours to the same worker, which has read the map there)
-    t0 = time.time(); moved, stay = {}, {}; worth = lambda c: (c[0][0], c[5] != 'egen', c[0][1]); full = lambda r, c: c is not None and len(c[6]) == len(r['tar'])
+    t0 = time.time(); moved, stay = {}, {}; worth = lambda c: (c[0][0], c[5] != 'egen', HAVM * c[0][1] - c[1]); full = lambda r, c: c is not None and len(c[6]) == len(r['tar'])
     with ProcessPoolExecutor(a.jobber) as ex:
         for turn in range(3):
             # one after the other, the shortest move first, so two places never go to the same quay; then again those the others stood in the way of

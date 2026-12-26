@@ -1,8 +1,8 @@
 // The places moved to a real quay with water enough (steg 289, tools/steder/kaiflytt.py): an old save has the place by its id, so the id a
 // shop or a yard had from where it stood before must give the new quay (steder.json's «was»), a plant its register id and one of Senja's own
 // its own. Twelve that moved far, from the south to the north, with where they stood before 26.12.2026.
-const OLD = [['sb309606_1596130', 'Mandal utstyrsbutikk', 309.989, 1596.389], ['sv221002_1532990', 'Hellvik verft', 221.002, 1532.99], ['mVA90', null, 306.124, 1594.115], ['sv497780_1406590', 'Nesbru verft', 497.78, 1406.59],
-  ['mM294', null, 294.195, 1085.561], ['sv443667_978429', 'Melandsjø verft', 444.489, 978.044], ['sb565668_892303', 'Nord-Statland utstyrsbutikk', 565.668, 892.303], ['mST460', null, 439.02, 959.879],
+const OLD = [['sb309606_1596130', 'Mandal utstyrsbutikk', 309.989, 1596.389], ['sv221002_1532990', 'Hellvik verft', 221.002, 1532.99], ['mVA2', null, 287.345, 1589.737], ['sv497780_1406590', 'Nesbru verft', 497.78, 1406.59],
+  ['mM2047', null, 266.486, 1102.503], ['sv443667_978429', 'Melandsjø verft', 444.489, 978.044], ['sb565668_892303', 'Nord-Statland utstyrsbutikk', 565.668, 892.303], ['mST460', null, 439.02, 959.879],
   ['sv757611_517436', 'Engeløya verft', 757.611, 517.436], ['mN2350', null, 676.19, 496.42], ['sb970163_264504', 'Lauksletta utstyrsbutikk', 970.163, 264.504], ['mF69', null, 1304.991, 220.124]];
 export default function (t){
   const K = t.K, d = (a, b) => 1000 * Math.hypot(a.x - b.x, a.y - b.y);

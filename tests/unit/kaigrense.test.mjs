@@ -19,6 +19,9 @@ export default function (t){
     t.eq(K.placesNear(plant.p, 'butikk', 1)[0].pt.id, shop2.id, '«nærmeste butikk» er den neste, som sjarken kommer inn til');
     S.boat.port = shop.id; t.eq(K.placesNear(plant.p, 'butikk', 1)[0].pt.id, shop.id, 'men ligger hun der alt, er det den hun ligger ved'); S.boat.port = null;
     t.eq(K.innWhy(yard, 'bunntral'), null, 'havfiskebåten: «for grunn» fra de gamle dybdene gjelder ikke når sjøkartet har målt stedet'); t.ok(/for grunn/.test(K.innWhy(yard, 'pelagisk')[0]), 'sjøkartets grunn går foran'); t.ok(/Brua/.test(K.innWhy(yard, 'ringnot38')[0]), 'og brua står');
+    // Vangshamn, the home harbour with neither a plant nor a trade place: an ocean vessel the chart keeps out is told as at a yard
+    const home = PORTS.find(q => q.id === 'vangshamn'); INN.dybde.vangshamn = {pelagisk:'kai'}; t.ok(/for grunt ved kaia/.test((K.placeWhy(home, 'pelagisk') || [''])[0]), 'Vangshamn, uten handel: havfiskebåten får forklaringen der også'); t.eq(K.placeWhy(home, 'sjark'), null, 'og sjarken går dit');
+    SJO.on = false; t.eq(K.placeWhy(home, 'pelagisk'), null, 'og uten dybdene er det som før');
   } finally { SJO.on = on; INN.steder = ST0; if (D0 === undefined) delete INN.dybde; else INN.dybde = D0; K.set('mapReadyAt', ready); }
   // the file as it is: every place is one of the game's, every type a boat, every reason one innWhy has words for
   { const V = K.get('VESSELS'), bad = []; for (const [id, o] of Object.entries(INN.dybde || {})) for (const [ty, w] of Object.entries(o)) if (!PORTS.some(q => q.id === id) || !V[ty] || !['kai', 'grunt', 'trangt', 'bru'].includes(w)) bad.push([id, ty, w]);

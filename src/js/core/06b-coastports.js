@@ -189,7 +189,7 @@ function innWhy(pt, type){ const V = VESSELS[type], I = INNSEILING; if (!I || !p
 function placeWhy(pt, type){
   const V = VESSELS[type]; if (!pt || !V) return null; if (V.cls !== 'hav') return innWhy(pt, type);
   if (pt.mottak || pt.havOnly) return portWhy(pt, type) || innWhy(pt, type);
-  if (!pt.sted) return null;
+  if (!pt.sted) return innWhy(pt, type);   // (a home harbour with no trade, Vangshamn)
   let f = null; try { f = quayFace(pt.id, 'main'); } catch (e){}
   if (!f) return ['Kaia her er ikke for havfiskefartøy.', 'The quay here is not for ocean vessels.'];
   const U = UNITS[pt.id], len = f.hl * 2, dep = U ? ugeo(U).dredge : f.depth, known = dep != null, d = known ? dep : QUAY_DEPTH_UNKNOWN, nf = v => String(Math.round(v * 10) / 10).replace('.', ',');
