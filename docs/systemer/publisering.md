@@ -280,6 +280,10 @@ Jonas 15.12.2026 (`docs/planer/grunnmuren-2.md`, K1; bakgrunnen i `docs/regler-b
 - **Ukesrapporten** (`tools/triage/ukesrapport.py`, `codexdom.tell`) teller rettinger med dom, med nei, flettet etter et nei, og sluppet etter et ja som en senere PR reverserer.
 - **Prøvd mot GitHub 15.12.2026** (økta skrev `@codex review` på de to automatiske rettingene som ventet): PR #697 fikk kvitteringen uten funn etter 80 sekunder, og workflowen satte `codex-ok`; PR #659 fikk en gjennomgang (`COMMENTED`, med `codex-review-receipt:v1` i teksten og funnet som linjekommentar merket `codex-code-review-finding:v1`), tilstanden `has_any_findings: true`, og workflowen satte `codex-nei`. Funnet var konkret (en avbestilt krokjobb lar den neste reparere alle krokene). Kvitteringens siste setning varierer («Keep them coming!», «More of your lovely PRs please.»); leseren ser bare etter «Didn't find any major issues». **Ikke prøvd:** porten med en dom i en ekte kjøring (ingen middels retting har kommet siden bryteren ble satt), og runde to etter et nei.
 
+## Vanlige PR-er fra Claude Code etter et nei (FS8, 16.12.2026)
+
+Jonas valgte V4 A uten ny tilgang eller API-kostnad. `/kontroll` overleverer første retting ved å skrive `bygget-av: claude` og `retting: driften <hele commit-id-en>` i PR-en. Driften 6c bruker `tools/triage/kryss_claude.py` og appens dom for den commiten. Ingen `autofix`-merkelapp, automatisk fletting eller utrulling følger av dette. Ved en ny commit kreves en ny kontroll. Andre nei eller avbrutt retting går til Jonas. Se `tools/autofix/kontroll-codex.md` for eierskap og selvtest. PR-er fra Codex går fortsatt til 6b.
+
 ## Kontrollens tvil (K3 i Grunnmuren 2, 15.12.2026)
 
 Målt 15.12.2026 fra PR-ene: av 33 automatiske rettinger siden middels ble åpnet 11.12 gikk 11 lave ut selv, 19 havnet hos Jonas og 9 ble lukket; bare én fikk `kontroll-ok`. De som havnet hos Jonas, var små (5–30 linjer, innenfor budsjettet) og stoppet fordi den første kontrollen svarte «usikker» eller «nei» på ett av sju spørsmål. Ingen stoppet på en migrering, én på budsjettet. Jonas valgte «Én runde til + Codex».
