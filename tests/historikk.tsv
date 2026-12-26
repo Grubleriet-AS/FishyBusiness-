@@ -9379,3 +9379,6 @@
 2026-12-25 23:44	claude/mannskap-liv-179823594122916	8600f069d+	fotgli	FEIL	130	3d	alene	FEIL sjarkny, 1,2 m/s, plant dekk: foten som står, flytter seg under 1 cm mot dekket fra den settes ned til den løftes, slik den er tegnet (107 steg, verst 810.
 2026-12-26 00:08	claude/mannskap-liv-179823594122916	8600f069d+	folkliv	FEIL	74	3d	alene	FEIL arbeid: ingen hånd, hode eller kropp flytter seg over 8 cm på 1/120 s, og ingen albue over 10 (1.4 personminutter, 1 hopp)  hånd 6.9 cm (gaff*); albue 11.9
 2026-12-26 00:09	claude/mannskap-liv-179823594122916	8600f069d+	folk2deck	FEIL	104	3d	alene	FEIL haul, gutw, pick og pack er sett i spillet slik det går  ['bleed*', 'bleedst', 'cold', 'gaff*', 'gutw', 'haul', 'lean', 'look', 'pick', 'pick*']
+2026-12-26 03:42	claude/mannskap-liv-179823594122916	5fb4e2d30	crewwalk	OK	10	lite	samtidig	
+2026-12-26 03:43	claude/mannskap-liv-179823594122916	5fb4e2d30	crewclip	FEIL	42	lite	samtidig	FEIL nor a body on the way between them (shoulders, chest and back, every tenth of a second; no break places on deck, so no walking: []) {}
+2026-12-26 03:45	claude/mannskap-liv-179823594122916	5fb4e2d30	folk2deck	FEIL	106	3d	alene	FEIL haul, gutw, pick og pack er sett i spillet slik det går  ['bleed*', 'bleedst', 'coffee', 'gaff*', 'gutw', 'haul', 'lean', 'look', 'lunch', 'pick', 'pick*']
