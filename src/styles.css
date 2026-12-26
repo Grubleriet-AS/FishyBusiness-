@@ -954,6 +954,15 @@ body.v3d.helm:not(.ph-on):not(.dk-open) #toast:not(.up){bottom:calc(var(--hlmB) 
 @media (orientation:landscape){body.v3d.helm.dk-open:not(.ph-on) #toast:not(.up){bottom:calc(var(--hlmB) + var(--hlmH) + 76px);left:12px;transform:none;max-width:calc(100% - var(--drw) - 148px)}}
 @media (min-width:1101px){body.v3d.helm:not(.ph-on):not(.dk-open) #toast:not(.up){bottom:calc(var(--hlmB) + 116px)}}
 @media (max-width:560px){body.v3d.helm:not(.ph-on):not(.dk-open) #toast:not(.up){left:8px;transform:none;max-width:calc(100vw - var(--hlmR) - 110px)}body.v3d.helm:not(.ph-on):not(.dk-open):has(#helmAct:not([hidden])) #toast:not(.up){bottom:calc(var(--hlmB) + var(--hlmH) + 160px)}}
+/* your own eyes on deck (steg 299, ui/10zb-egneoyne.js): the stations as signs on deck, and the row over the dock for those that are off the picture */
+#ownEyes{position:absolute;inset:0;z-index:3;overflow:hidden;pointer-events:none} #ownEyes[hidden]{display:none}
+.oe-b{pointer-events:auto;position:absolute;left:0;top:0;min-width:48px;height:48px;padding:0 14px;border-radius:24px;border:1.5px solid rgba(255,255,255,.55);background:rgba(6,16,24,.78);color:#fff;font:700 15px var(--sans);white-space:nowrap;cursor:pointer;touch-action:manipulation}
+.oe-b[hidden]{display:none} .oe-b.no{opacity:.45;border-style:dashed} .oe-b.on{background:rgba(200,40,120,.88);border-color:#fff}
+.oe-row{position:absolute;left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:max-content;max-width:min(560px,calc(100% - 150px))}
+.oe-row .oe-b{position:static} .oe-b.oe-me{border-color:transparent;background:rgba(6,16,24,.6)} .oe-b.oe-me.on{background:rgba(200,40,120,.88)}
+.oe-row .oe-b[data-dir=l]::before{content:'◀ '} .oe-row .oe-b[data-dir=r]::after{content:' ▶'}
+body.kino-clean #ownEyes,body.dk-open #ownEyes,body.ph-on #ownEyes{display:none}
+.ov.cam.own{background:rgba(20,120,200,.85)}
 /* the cinema (08-actions.js kinoUi, view3d.js KINO): its button under the camera button, and «Skjul» that hides the rest */
 .ov.kino{top:calc(env(safe-area-inset-top,0px) + 62px);right:10px;width:46px;height:46px;border-radius:14px}
 .ov.kino.on{background:#c0392b!important;color:#fff;border-color:var(--m-line,#fff)}

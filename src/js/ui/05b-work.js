@@ -221,7 +221,10 @@ const WORK = (() => {
   }
   // the drawer shut: the «⋯» shuts with it (10c-dock.js close)
   const shut = () => { more = null; sheet = null; };
-  return {page, act, shut};
+  // for your own eyes on deck (10zb-egneoyne.js): the stations of the gear and the crew's jobs without the helm, what each is called, and
+  // whether there is work at one now (the same questions as workAssign asks before it gives an order its place, core/13-work.js)
+  const has = k => { const c = workCtx(); return ['fiske', 'haling', 'blogg', 'sloy', 'is', 'sort', 'kokk'].includes(k) && !!c[k] || jobsOpen().some(j => JOB_ST[j.kind] === k); };
+  return {page, act, shut, posts:postsNow, has, name:k => SHORT[k] ? snNow(k) : ''};
 })();
 // a line from the crew shows as a toast when you are aboard
 hooks.onAnchorAlarm = (kind, n) => { const L = (no, en) => S.lang === 'no' ? no : en; if (typeof SND !== 'undefined' && SND.anchorAlarm) SND.anchorAlarm(); if (typeof G3 !== 'undefined' && G3.anchorAlarm) G3.anchorAlarm(kind);
