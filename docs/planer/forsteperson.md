@@ -1,6 +1,6 @@
 # Førsteperson: arbeidet om bord med egne øyne (plan 26.12.2026)
 
-Status: **venter på klarsignal fra Jonas.** Ingenting er bygd. Dette er planen som S11 i `styr-selv.md` ba om, utvidet fra broa til hele dekket.
+Status: **klarsignal til F1 26.12.2026** («Ja, bygg prøven på havsjarken når filene er ledige»), V1–V3: A på alle. F1 er steg 299 (`start/299.md`) og venter på PR #1050 og #1055. Ingenting er bygd. Dette er planen som S11 i `styr-selv.md` ba om, utvidet fra broa til hele dekket.
 
 ## Hva Jonas ba om
 
@@ -61,7 +61,7 @@ Hver fase er én økt der ikke annet står. Alt ligger i Admin-appen til F7.
 ### F1 Prøven: øynene på dekk, på havsjarken
 - Øyet i hodet på din egen figur, som følger ham når han går og arbeider. Eget hode tegnes ikke, armene og hendene gjør det. Se rundt med finger, mus eller stikke.
 - Trykk på en plass: du går dit og tar jobben (`S.myPost`). Ingen minispill ennå.
-- Filer: `view3d/24-cinema.js`, `view3d/25-controls.js`, `view3d/20-trawl-seine.js`, `ui/05b-work.js`.
+- Filene, og det som er funnet om øyet og hodet: `start/299.md`.
 - **Ferdig når:** alle jobbene med arbeid kan nås med trykk i begge formater; øyet går aldri gjennom vegg, folk eller redskap; bildetakten er målt mot dagens visning; fangsten er den samme med og uten; **Jonas har prøvd på nettbrettet.** Der stopper vi.
 
 ### F2 Hendene: haling, høtting, bløgging og sløying
@@ -106,3 +106,4 @@ Hver fase er én økt der ikke annet står. Alt ligger i Admin-appen til F7.
 ## Status
 
 - 26.12.2026: planen skrevet, med V1–V3 som spørsmål.
+- 26.12.2026: Jonas sa ja til anbefalingene og til F1 når filene er ledige. Prøvd at et fast øye ikke holder når du ser ned på hendene (`5-retninger.jpg`), så F1 trenger figurfilene som #1050 eier.
