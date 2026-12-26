@@ -1063,6 +1063,7 @@ function crewSim(src){
     const M = ST.M, roll = Math.abs(ST.roll || 0), spd = WALK * (roll > 0.21 ? 0 : roll > 0.14 ? 0.65 : 1);
     const spH = !src && typeof MOBUI !== 'undefined' && MOBUI.spot ? MOBUI.spot() : null;   // (the spotter turns with her as the boat turns, Ø11.6)
     for (const a of A){
+      if (a.gx || a.gz){ if (a.x === a.wx && a.z === a.wz){ a.x -= a.gx; a.z -= a.gz; } else a.gx = a.gz = 0; }   // (back on his way itself, giveWay; put elsewhere since, he is there)
       if (spH != null && a.goal && a.goal.spot) a.goal.h = spH;
       const ef = a.ef == null ? 1 : a.ef; a.tk = (a.tk || 0) + dt * clamp(0.55 + 0.45 * ef, 0.72, 1.05);
       // the moments between (M7c): the break's thing put away first, the station held until relieved, a breath at the door
@@ -1077,27 +1078,31 @@ function crewSim(src){
       // inside, and now wanted on deck: out through the door
       // (or out on the other side of the house, after the way through it: a.thru)
       if (a.mode === 'in' || a.mode === 'helm'){ if (g.inside && (a.cell === g.k || a.thru === -1)){ a.thru = null; a.cell = g.k; a.task = g.task; a.mode = g.inside; continue; }
+        if (a.thru == null && ST.PT.door && !doorFree(a, t)) continue;   // (one at a time through the door)
         const th = a.thru != null && a.thru >= 0 && M.ok(a.thru) && deckComp(M)[a.thru] === deckComp(M)[g.k] ? a.thru : -1; a.thru = null;
         const d = th >= 0 ? th : ST.PT.door ? ST.PT.door.k : g.k, p = M.ok(d) ? M.at(d) : ST.M0.at(d); a.x = p[0]; a.y = p[1]; a.z = p[2]; a.cell = d; a.mode = 'at'; a.path = null;
         if (ST.PT.door && d === ST.PT.door.k && d !== g.k){ const q = M.ok(g.k) ? M.at(g.k) : p; a.h = Math.atan2(q[0] - p[0], -(q[2] - p[2])); a.out = t + 0.45; a.task = null; a.blend = 1; continue; } }
       if (a.cell !== g.k || a.mode === 'walk'){
+        if (!a.path && a.wT && t < a.wN){ a.task = null; continue; }   // (he waits for the one who comes, clearWay: looked at again every WAY.look s, not every frame)
         if (!a.path){ let from = M.cellOf(a.x, a.z); if (!M.ok(from)) from = M.near(a.x, a.z, 2); if (from < 0){ snap(); return; }
-          const P = deckPath(M, from, g.k);
+          const P = deckPath(M, from, g.k, crowd(a));
           // (no way on deck to the tub he is to lift: the errand is given up, the tub stays where it is; a tub is never carried through the house)
           if (!P && a.sub && a.sub.tub && a.sub.tub.ph === 'up'){ a.sub = null; a.path = null; continue; }
           if (!P){ const hv = hopVia(from, g.k);
             if (hv && !(a.sub && a.sub.thru != null)){ a.sub = {k:hv[0], h:a.h, task:null, inside:'in', hold:hv[2], thru:g.inside ? -1 : hv[1]}; continue; }
             // no way at all: there at once, rather than through anything
             const p = M.at(g.k); a.x = p[0]; a.y = p[1]; a.z = p[2]; a.cell = g.k; a.h = g.h || 0; a.mode = g.inside || 'at'; a.task = g.task; a.blend = 0; a.path = null; if (a.sub && !a.sub.done) a.sub.done = t + (a.sub.hold || 2); continue; }
-          a.path = P; a.pi = 1; a.mode = 'walk'; a.blend = 0; }
+          // (he sees that he will meet somebody where there is no room for two: the other way round, or he lets him come first)
+          const P2 = clearWay(a, P, from, g.k, t); if (!P2){ a.task = null; a.v = 0; continue; }
+          a.path = P2; a.pi = 1; a.mode = 'walk'; a.blend = 0; }
         // along the way: towards the next cell's centre, turning as it goes, and slowly or not at all when she rolls hard
         const q = M.at(a.path[Math.min(a.pi, a.path.length - 1)]), dx = q[0] - a.x, dz = q[2] - a.z, dist = Math.hypot(dx, dz);
         const want = Math.atan2(dx, -dz); let dh = dist > 1e-3 ? want - a.h : 0; while (dh > Math.PI) dh -= 2 * Math.PI; while (dh < -Math.PI) dh += 2 * Math.PI;
-        a.h += Math.max(-TURN * dt, Math.min(TURN * dt, dh)); const climb = Math.abs(q[1] - a.y) > 0.4 ? 0.45 : 1, vw = spd * clamp(0.7 + 0.3 * ef, 0.76, 1.04) * climb * (Math.abs(dh) > 1.2 ? 0.3 : 1);
+        a.h += Math.max(-TURN * dt, Math.min(TURN * dt, dh)); const climb = Math.abs(q[1] - a.y) > 0.4 ? 0.45 : 1, vw = spd * clamp(0.7 + 0.3 * ef, 0.76, 1.04) * climb * (Math.abs(dh) > 1.2 ? 0.3 : 1) * (lugs(a) ? 1 : 1 - WAY.side * (a.sqA || 0));   // (side on nobody walks as fast: his legs do not reach, and the foot slid)
         // (FB3: the speed goes up and down at FOT.ACC, and comes down to a stand where the way ends: no walker at full speed from a
         // stand or to one. A turn on the way slows him the same way)
-        let step = vw * dt; if (FOT.on){ let rem = dist; for (let j = a.pi + 1; j < a.path.length; j++){ const p0 = M.at(a.path[j - 1]), p1 = M.at(a.path[j]); rem += Math.hypot(p1[0] - p0[0], p1[2] - p0[2]); }
-          const v0 = a.v || 0, vt = Math.min(vw, Math.max(FOT.VMIN, Math.sqrt(2 * FOT.ACC * rem))); a.v = vt > v0 ? Math.min(vt, v0 + FOT.ACC * dt) : Math.max(vt, v0 - FOT.ACC * dt); step = a.v * dt; }
+        let step = vw * dt; if (FOT.on){ let rem = dist; for (let j = a.pi + 1; j < a.path.length; j++){ const p0 = M.at(a.path[j - 1]), p1 = M.at(a.path[j]); rem += Math.hypot(p1[0] - p0[0], p1[2] - p0[2]); } a.rem = rem;
+          const v0 = a.v || 0, vt = Math.min(vw, Math.max(FOT.VMIN, Math.sqrt(2 * FOT.ACC * rem)), lugs(a) ? 9 : queue(a, t), a.slow && !lugs(a) ? WAY.creep : 9); a.v = vt > v0 ? Math.min(vt, v0 + FOT.ACC * dt) : Math.max(vt, v0 - FOT.ACC * dt); step = a.v * dt; }
         a.mode = 'walk'; a.task = a.sub && a.sub.carry ? 'carry' : null; a.near = dist;
         if (dist <= step + 1e-6){ a.x = q[0]; a.z = q[2]; a.y = q[1]; a.cell = a.path[Math.min(a.pi, a.path.length - 1)]; a.pi++;   // the point is reached this very step: no jump, ever
           // (at the door, 'at' first: in after a hand to it, below)
@@ -1117,12 +1122,7 @@ function crewSim(src){
         if (g.inside && Math.abs(dh) < 0.3){ if (g.inside !== 'in' || !ST.PT.door || g.k !== ST.PT.door.k){ a.mode = g.inside; continue; }
           if (!a.door) a.door = t + 0.6; if (t < a.door) a.task = 'door'; else { a.mode = g.inside; a.door = 0; } } }
     }
-    // nobody walks through anybody: two within 0.45 m push apart a little, sideways; the one walking gives way (the places are 0.4 m apart at least)
-    for (let i = 0; i < A.length; i++) for (let j = i + 1; j < A.length; j++){ const a = A[i], b = A[j]; if (a.mode === 'in' || b.mode === 'in' || a.mode === 'helm' || b.mode === 'helm') continue;
-      const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz); if (d > 0.45 || d < 1e-4) continue; const push = Math.min(0.03, (0.45 - d) * 0.3), nx = -dz / d, nz = dx / d;
-      // (not when the walker is about to arrive next to the other: the places by the table and the tub are that close)
-      for (const [o, s] of [[a, -1], [b, 1]]){ if (o.mode !== 'walk' || o.near < 0.6) continue; const x = o.x + nx * push * s, z = o.z + nz * push * s, f = walkOff(o);
-        if (ST.M.ok(ST.M.cellOf(x, z)) && !bodyLines(o, o.sqA).some(([v, w]) => lineHit(x + f[0] + v[0] * w, o.y, z + f[1] + v[1] * w, walkY(o)))){ o.x = x; o.z = z; } } }
+    giveWay(A, dt);
   }
   // for the view: the agents to draw (not those inside), and where a crew member stands for the line over his head
   function agents(){ return A; }
@@ -1153,6 +1153,69 @@ function crewSim(src){
   const bodyHitAt = (x, y, z, h, sq, yb) => bodyLines({h}, sq).some(([v, w]) => lineHit(x + v[0] * w, y, z + v[1] * w, yb));
   const narrow = (x, y, z, h) => { const R = [Math.cos(h), Math.sin(h)], F = [Math.sin(h), -Math.cos(h)];
     return lineHit(x + R[0] * 0.2, y, z + R[1] * 0.2) && lineHit(x - R[0] * 0.2, y, z - R[1] * 0.2) && !lineHit(x + F[0] * 0.12, y, z + F[1] * 0.12) && !lineHit(x - F[0] * 0.12, y, z - F[1] * 0.12); };
+  // ---- nobody walks through anybody (FB8, 25.12.2026): he who walks sees the one in his way a metre ahead and goes round him, off his own
+  // way by [gx, gz] m and back on it, at a person's speed whatever the rate of frames. (It was a push of up to 3 cm a frame straight
+  // across the line between the two: 4.8 m/s for a moment on a 120 Hz screen, and through the other all the same.) The way is
+  // found round the ones who stand (crowd), he keeps his distance to the one in front (queue), and where two would meet without room for
+  // both he takes another way or waits (clearWay). Where there is no room beside the other, he goes past him side on and slowly
+  const WAY = {room:0.5, ahead:1.15, meet:2.2, full:0.55, behind:0.5, v:0.7, k:7, near:0.25, fade:0.5, keep:0.45, cost:4, gap:0.6, wait:3, part:[1, 0.85, 0.7, 0.55, 0.4, 0.25], more:4, meetD:0.42, look:0.4, keepOff:0.32, creep:0.3, side:0.4};
+  // the way is found round the ones who stand (a cost on the cells within WAY.keep of them, the nearer the more), where there is another way, and else on the side with the most room
+  function crowd(a){ const M = ST.M, B = new Float32Array(M.nx * M.nz), r = WAY.keep, n = Math.ceil(r / DM_C); let any = false;
+    for (const o of A){ if (o === a || o.mode !== 'at' || !o.goal || o.cell !== o.goal.k) continue; for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++){ const k = M.cellOf(o.x + i * DM_C, o.z + j * DM_C); if (k < 0 || !M.ok(k)) continue; const p = M.at(k), d = Math.hypot(p[0] - o.x, p[2] - o.z); if (d > r || Math.abs(p[1] - o.y) >= 0.6) continue; B[k] = Math.max(B[k], WAY.cost * (1 + 2 * (1 - d / r))); any = true; } }
+    return any ? B : null; }
+  const wayLen = P => { let l = 0; for (let i = 1; i < P.length; i++){ const p = ST.M.at(P[i - 1]), q = ST.M.at(P[i]); l += Math.hypot(q[0] - p[0], q[2] - p[2]); } return l; };
+  // whom he meets on the way P where two cannot pass, both at a walk (the one who walks already has his way): null when nobody
+  function meets(a, P){ const M = ST.M, D = WALK * 0.25, on = (Q, x0, z0, i0) => { const R = [[x0, z0, 0, 0]]; let x = x0, z = z0, i = i0; for (let n = 0; n < 48 && i < Q.length; n++){ let d = D; const x1 = x, z1 = z; while (d > 0 && i < Q.length){ const q = M.at(Q[i]), l = Math.hypot(q[0] - x, q[2] - z); if (l <= d){ x = q[0]; z = q[2]; d -= l; i++; } else { x += (q[0] - x) / l * d; z += (q[2] - z) / l * d; d = 0; } } const l = Math.hypot(x - x1, z - z1) || 1; R.push([x, z, (x - x1) / l, (z - z1) / l]); } return R; };
+    const p0 = M.at(P[0]), W = on(P, p0[0], p0[2], 1);
+    for (const o of A){ if (o === a || o.mode !== 'walk' || !o.path || Math.abs(o.y - p0[1]) > 0.6) continue; const V = on(o.path, o.x, o.z, o.pi);
+      for (let n = 1; n < Math.min(W.length, V.length); n++){ const u = W[n], v = V[n]; if (Math.hypot(u[0] - v[0], u[1] - v[1]) > 0.55 || u[2] * v[2] + u[3] * v[3] > 0.3) continue;
+        const c = {h:Math.atan2(u[2], -u[3]), y:a.y, mode:a.mode, sqA:1}, r = s => [n - 1, n, n + 1].every(m => { const q = V[Math.min(m, V.length - 1)]; return roomAt(c, q[0] - u[3] * WAY.meetD * s, q[1] + u[2] * WAY.meetD * s, 1); });   // (beside him there, and half a step before and after)
+        if (!r(1) && !r(-1)) return {o, V}; } }
+    return null; }
+  // (he who carries a tub goes first: round the ones who stand, but he neither waits nor slows down for the others, they do for him)
+  const lugs = a => !!(a.sub && a.sub.tub);
+  function clearWay(a, P, from, to, t){ const m = lugs(a) ? null : meets(a, P); if (!m){ a.wT = 0; return P; }
+    const M = ST.M, B = crowd(a) || new Float32Array(M.nx * M.nz); for (const v of m.V){ const k = M.cellOf(v[0], v[1]); if (k >= 0) for (const q of [k, k + 1, k - 1, k + M.nx, k - M.nx]) if (M.ok(q)) B[q] = Math.max(B[q], WAY.cost); }
+    const Q = deckPath(M, from, to, B); if (Q && wayLen(Q) < wayLen(P) + WAY.more && !meets(a, Q)){ a.wT = 0; return Q; }
+    // (waits where he stands, if that is not in the other's way too, and not for ever)
+    if (!a.wT) a.wT = t; if (a.mode === 'walk' || t - a.wT > WAY.wait * 1.5 || m.V.some(v => Math.hypot(v[0] - a.x, v[1] - a.z) < 0.4)){ a.wT = 0; return P; } a.wN = t + WAY.look; return null; }
+  // he waits behind the one who goes the same way in front of him: the speed (m/s) that leaves WAY.gap between them. Two side by side: the
+  // first of the two on the list goes. Never more than WAY.wait s, so nobody is left standing
+  function queue(a, t){ const F0 = Math.sin(a.h), F1 = -Math.cos(a.h); let v = 9;
+    for (const o of A){ if (o === a || Math.abs(o.y - a.y) > 0.6 || !(o.mode === 'walk' || (o.mode === 'at' && o.out && t < o.out) || (o.mode === 'at' && o.door))) continue;
+      const x = o.x - a.x, z = o.z - a.z, d = Math.hypot(x, z), ah = x * F0 + z * F1; if (d > WAY.gap + 0.5 || Math.abs(x * F1 - z * F0) > 0.4) continue;
+      if (o.mode === 'walk' && Math.sin(o.h) * F0 - Math.cos(o.h) * F1 < 0.3) continue;   // (he comes towards him or crosses: round him, giveWay)
+      if (ah < -0.1 || (ah < 0.1 && A.indexOf(o) > A.indexOf(a))) continue; v = Math.min(v, Math.sqrt(2 * FOT.ACC * Math.max(0, d - WAY.gap))); }
+    if (v > 0.15){ if (t - (a.qT1 || 0) > 1) a.qT = 0; return v; } if (!a.qT) a.qT = t; a.qT1 = t; return t - a.qT < WAY.wait ? v : 9; }
+  const doorFree = (a, t) => { const D = ST.PT.door, p = ST.M0.at(D.k), busy = A.some(o => o !== a && o.mode !== 'in' && o.mode !== 'helm' && Math.hypot(o.x - p[0], o.z - p[2]) < WAY.gap); if (!busy){ a.dT = 0; return true; } if (!a.dT) a.dT = t; return t - a.dT > WAY.wait; };
+  // (room for him at x, z: deck under both his feet, no gear there, and nothing of the boat in his shoulders)
+  function roomAt(a, x, z, sq){ if (sq == null) sq = a.sqA || 0; const f = walkOff(a), fw = 0.16 - 0.1 * sq, R0 = Math.cos(a.h) * fw, R1 = Math.sin(a.h) * fw;   // (side on, his feet go one after the other)
+     if (!ST.M.ok(ST.M.cellOf(x, z)) || (!src && inKit(x, z) > 0) || !footOk(a, x + R0, z + R1) || !footOk(a, x - R0, z - R1)) return false; return !bodyLines(a, sq).some(([v, w]) => lineHit(x + f[0] + v[0] * w, a.y, z + f[1] + v[1] * w, walkY(a))); }
+  // where he is u m further on along his way, and which way he goes there
+  function alongWay(a, u){ let x = a.x, z = a.z, h = a.h, i = a.pi; while (u > 0 && i < a.path.length){ const q = ST.M.at(a.path[i]), dx = q[0] - x, dz = q[2] - z, l = Math.hypot(dx, dz); if (l > 1e-3){ h = Math.atan2(dx, -dz); const s = Math.min(1, u / l); x += dx * s; z += dz * s; } u -= l; i++; } return [Object.assign({}, a, {h}), x, z]; }
+  function giveWay(A, dt){
+    for (const a of A){ let wx = 0, wz = 0, clear = null; a.slow = 0;
+      if (a.mode === 'walk' && a.path && A.length > 1){ const W = WAY, F0 = Math.sin(a.h), F1 = -Math.cos(a.h), R0 = -F1, R1 = F0, rem = FOT.on ? a.rem || 0 : a.near || 0, fd = livStep((rem - W.near) / W.fade); let off = 0, seen = null;
+        if (fd > 0) for (const o of A){ if (o === a || o.mode === 'in' || o.mode === 'helm' || Math.abs(o.y - a.y) > 0.6) continue;
+          const x = o.x - a.x, z = o.z - a.z, ah = x * F0 + z * F1, lat = x * R0 + z * R1, on = o.mode === 'walk' && Math.sin(o.h) * F0 - Math.cos(o.h) * F1 < 0.3, S = on ? W.meet : W.ahead, k = ah > 0 ? livStep((S - ah) / (S - W.full)) : livStep((W.behind + ah) / (W.behind - 0.1)); if (k <= 0 || Math.abs(lat) >= W.room) continue;
+          // (which side: the shorter way round him, the other when he gets further from him there; kept until he is past)
+          let sd = a.past && a.past.id === o.id ? a.past.sd : 0; if (!sd){ const p = o.past && o.past.id === a.id ? o.past.sd : 0, c = R0 * Math.cos(o.h) + R1 * Math.sin(o.h);
+            // (two who meet: the second takes the side the first leaves him)
+            if (p && Math.abs(c) > 0.2) sd = -p * Math.sign(c); else { const f = Math.max(0, ah), far = s => { const w = lat + s * W.room; for (const u of W.part) if (roomAt(a, a.x + F0 * f + R0 * w * u, a.z + F1 * f + R1 * w * u, 1)) return Math.abs(lat - w * u); return 0; }; sd = lat >= 0 ? -1 : 1; if (far(-sd) > far(sd) + 0.02) sd = -sd; } }
+          const w = (lat + sd * W.room) * k; if (!seen || Math.abs(w) > Math.abs(off)){ off = w; seen = {id:o.id, sd, lat, ah}; } }
+        a.past = seen; off *= fd; const off0 = off;
+        // (as far as there is room, where he is and where he will be in half a second, along his way: he draws in before the corner, not at it)
+        const AH = off ? [0, 0.2, 0.4, 0.6].map(u => alongWay(a, u)) : null;
+        for (let n = 1; n <= W.part.length && off; n++){ const sq = a.sqW ? 1 : a.sqA; if (AH.every(([c, x, z], i) => { const r0 = Math.cos(c.h), r1 = Math.sin(c.h); return roomAt(c, x + r0 * off, z + r1 * off, sq) || (i && !roomAt(c, x, z, sq)); })) break; off = n < W.part.length ? off0 * W.part[n] : 0; }
+        if (seen && Math.abs(off) < Math.abs(off0) * 0.8){ a.sqW = 1; a.sqT = nowS(); if (Math.abs(seen.lat - off) < Math.abs(seen.lat)) off = 0; }   // (no room for it: past him side on, and not half way over to his side)
+        wx = R0 * off; wz = R1 * off; if (seen && seen.ah > 0.05 && seen.ah < 0.8) clear = (x, z) => Math.abs(seen.lat - x * R0 - z * R1); } else a.past = null;
+      let gx = a.gx || 0, gz = a.gz || 0; const d = Math.hypot(wx - gx, wz - gz); if (!gx && !gz && !d) continue;
+      if (d < 1e-3){ gx = wx; gz = wz; } else { const u = Math.min(1 - Math.exp(-WAY.k * dt), WAY.v * dt / d); gx += (wx - gx) * u; gz += (wz - gz) * u; }
+      if (a.mode === 'walk' && (gx || gz) && !roomAt(a, a.x + gx, a.z + gz)){ const ox = a.gx || 0, oz = a.gz || 0; if (roomAt(a, a.x + ox, a.z + oz)){ gx = ox; gz = oz; } else { const u = Math.max(0, 1 - WAY.v * 1.5 * dt / Math.hypot(gx, gz)); gx = Math.min(1, u) * (a.gx || 0); gz = Math.min(1, u) * (a.gz || 0); } }   // (no room there before he has turned: he keeps where he is; too near a wall all the same: back on his way, quicker)
+      if (a.sqA > 0 && (gx || gz) && !roomAt(a, a.x + gx, a.z + gz, 0)){ a.sqW = 1; a.sqT = nowS(); }   // (side on until there is room for his shoulders again)
+      // (not beside him yet and he is close: slowly, until there is room between them)
+      if (clear && clear(gx, gz) < WAY.keepOff && clear(wx, wz) > clear(gx, gz) + 0.04) a.slow = 1;
+      a.gx = gx; a.gz = gz; a.x += gx; a.z += gz; a.wx = a.x; a.wz = a.z; } }
   function sideways(a, t, dt){
     const o = walkOff(a), x = a.x + o[0], z = a.z + o[1], y = a.y;
     // (a squeeze past a bar or a post, a link of the map on one level, deckMap: through it side on, and turned before it is reached;
@@ -1275,6 +1338,17 @@ function crewSim(src){
 
   // the nearest rail from where someone stands, ahead or to either side within 3 m (a fish that slips over the side goes over it):
   // the way [forward, right] in the boat's frame, how far, and its top over the deck; null with none (a wall is not a rail)
+  // where a fish is let fall for a to bend down to and bleed: D (the drop, places) while there is room for him there, else the spot before
+  // him that has the most. (FB8: the one at the nets stands by the drop itself, and the bleeder's head went 0.2 m into his legs.) ahead: m from
+  // his feet, over: m his head goes on past the fish, room: m from that line to where another stands, near: m the fish may lie from his feet
+  const FISHSPOT = {ahead:0.6, over:0.35, room:0.6, near:0.45, step:0.35, n:4};
+  function fishSpot(a, D){
+    const P = FISHSPOT, O = A.filter(o => o !== a && o.mode === 'at' && !(o.goal && o.goal.inside)), room = (x, z) => { const l = Math.hypot(x - a.x, z - a.z) || 1, vx = (x - a.x) / l * P.over, vz = (z - a.z) / l * P.over; let m = P.room;
+      for (const o of O){ const u = clamp(((o.x - x) * vx + (o.z - z) * vz) / (P.over * P.over), 0, 1); m = Math.min(m, Math.hypot(x + vx * u - o.x, z + vz * u - o.z)); } return m; };
+    const d0 = Math.hypot(D[0] - a.x, D[2] - a.z), m0 = d0 < P.near ? 0 : room(D[0], D[2]); if (m0 >= P.room) return D;
+    let best = D, bv = m0 + 0.05;
+    for (let k = -P.n; k <= P.n; k++){ const h = a.h + k * P.step, x = a.x + Math.sin(h) * P.ahead, z = a.z - Math.cos(h) * P.ahead, v = room(x, z) - Math.abs(k) * 0.01; if (v > bv && footOk(a, x, z)){ bv = v; best = [x, footY(a, x, z), z]; } }
+    return best; }
   function railNear(a){ const M = ST.M; let best = null;
     for (const dh of [0, Math.PI / 2, -Math.PI / 2]){ const h = a.h + dh, F = [Math.sin(h), -Math.cos(h)];
       for (let d = 0.12; d <= 3; d += 0.06){ const x = a.x + F[0] * d, z = a.z + F[1] * d, u = M.hit([x, a.y + 1.4, z], [x, a.y + 0.3, z]); if (u < 0) continue;
@@ -1320,7 +1394,7 @@ function crewSim(src){
     if (a.mode !== 'walk' || !a.path || a.pi < a.path.length - 1) return [0, 0]; const u = clamp(1 - (a.near || 0) / 0.6, 0, 1); return [o[0] * u, o[1] * u]; }
   function clipWhy(k){ if (!ready()) return null; const M = ST.M; return (ST.PT.lean || []).filter(l => M.ok(l.k)).map(q => { const f = fitPlace(k, q), p = M.at(q.k), F = [Math.sin(f.h), -Math.cos(f.h)], Rv = [Math.cos(f.h), Math.sin(f.h)], o = f.off || [0, 0];
     const W = v => [p[0] + o[0] + F[0] * v[0] + Rv[0] * v[2], p[1] + v[1], p[2] + o[1] + F[1] * v[0] + Rv[1] * v[2]]; return {rail:railAt(q.k, q.h), fit:f.rail, off:f.off, hits:poseSegs(k, f.rail).map(([a, b], i) => M.hit(W(a), W(b)) >= 0 ? i : -1).filter(i => i >= 0)}; }); }
-  return {tick, agents, visible, anchorOf, on, setPlan, poseLines:(k, rail) => poseSegs(k, rail), hitsAt:(k, cell, h, rail, off) => { const M = ST.M, p = M.at(cell), F = [Math.sin(h), -Math.cos(h)], Rv = [Math.cos(h), Math.sin(h)], o = off || [0, 0]; return poseSegs(k, rail).map((q, i) => M.hit([p[0] + o[0] + F[0] * q[0][0] + Rv[0] * q[0][2], p[1] + q[0][1], p[2] + o[1] + F[1] * q[0][0] + Rv[1] * q[0][2]], [p[0] + o[0] + F[0] * q[1][0] + Rv[0] * q[1][2], p[1] + q[1][1], p[2] + o[1] + F[1] * q[1][0] + Rv[1] * q[1][2]]) >= 0 ? i : -1).filter(i => i >= 0); }, landSlots:() => ready() ? landSlots() : [], landNow, iceBox:() => ready() ? iceBox() : null, setCrane, setIce,
+  return {tick, agents, visible, anchorOf, on, setPlan, fishSpot, poseLines:(k, rail) => poseSegs(k, rail), hitsAt:(k, cell, h, rail, off) => { const M = ST.M, p = M.at(cell), F = [Math.sin(h), -Math.cos(h)], Rv = [Math.cos(h), Math.sin(h)], o = off || [0, 0]; return poseSegs(k, rail).map((q, i) => M.hit([p[0] + o[0] + F[0] * q[0][0] + Rv[0] * q[0][2], p[1] + q[0][1], p[2] + o[1] + F[1] * q[0][0] + Rv[1] * q[0][2]], [p[0] + o[0] + F[0] * q[1][0] + Rv[0] * q[1][2], p[1] + q[1][1], p[2] + o[1] + F[1] * q[1][0] + Rv[1] * q[1][2]]) >= 0 ? i : -1).filter(i => i >= 0); }, landSlots:() => ready() ? landSlots() : [], landNow, iceBox:() => ready() ? iceBox() : null, setCrane, setIce,
     // (for the view: nothing of the boat between two points in her frame, and the first thing of her under a point, its height)
     clearLine:(a, b) => !ready() || ST.M0.hit(a, b) < 0, dropY, quaySide:() => ready() ? quaySide() : 1, netTubs:n => ready() ? netTubs(n) : [], gear:() => ready() && !src && S.pgear ? rigGear() : null, magOn:() => ready() && magOn(), lineTubs, stools:() => ready() && !src && !(ST.G || {}).hand ? stools() : [], setMag:P => { TUBC.mag = P && P.length ? P : null; }, tubAccount:() => TUBL, tubWhy:() => { if (!ready()) return null; const tg = tubCount(), kind = tg.op ? tg.op.kind : TUBL.Wk || 'set', P = tubSpots(), j = TUBL.job ? null : STAMPER.want(TUBL, tg.op), a = j ? tubCarrier(tg.op, j)[0] : null;
     const p0 = j ? tubPos(j.from.at, j.from.i, kind, (STAMPER.by(TUBL, j.id) || {}).wk) : null, p1 = j ? tubPos(j.to.at, j.to.i, kind) : null; return {spots:P, job:j, who:a ? a.id : null, s0:j && a ? tubStand(p0, j.from.at === 'slot' ? tubSlot(0)[1] : j.from.at === 'nest' ? P.nest[1] : p0[1], a.id) : null, s1:j && a ? tubStand(p1, j.to.at === 'slot' ? tubSlot(0)[1] : j.to.at === 'nest' ? P.nest[1] : p1[1], a.id) : null, p0, p1, pace:TUBL.pace, cs:TUBL.cs, comp:(() => { const C = deckComp(ST.M), c = a ? ST.M.cellOf(a.x, a.z) : -1, PT = ST.PT || {}; return {me:c >= 0 ? C[c] : null, haling:PT.haling && PT.haling.k != null ? C[PT.haling.k] : null, sloy:PT.sloy && PT.sloy.k != null ? C[PT.sloy.k] : null, nComp:Math.max(...C) + 1}; })()}; }, NET_TUB, setJig, setRoll, setSea, seaRoom:a => ready() ? seaRoom(a) : null, seaRail:a => ready() ? seaRail(a) : null, seaStepOk:(a, dr, da) => ready() && seaStepOk(a, dr, da), footOk:(a, x, z) => !ready() || footOk(a, x, z), footY:(a, x, z) => ready() ? footY(a, x, z) : a.y, seaClip, seaScan, seaFeet, setHelm, setMoor, moorMan, moorHands, moorAt, places:() => ready() ? places() : null, reset, clipNow, clipScan, clipWhy, bodyHits, kitHits, kitAt:(k, off) => ready() && kitAt(k, off), walkOff, holds, railAt:(k, h) => ready() ? railAt(k, h) : null, railNear:a => ready() ? railNear(a) : null, _st:ST};
@@ -1413,6 +1487,7 @@ const FOT = {
   SWAY:0.022,     // m the hips go over the foot that stands
   ARM:1,          // the arms' swing, a share of the old one (0.15 m each way at the hand) at a full step
   CARRY:{len:0.82, arm:0, dip:0.035},   // one who carries: a shorter step, no swing of the arms, lower hips
+  SIDE:0.35,      // how much shorter a step straight to the side is than one ahead
   ACC:2.5,        // m/s² the agents speed up and slow down at (deckcrew tick): at full speed in 0.5 s, about a step (2 was asked for; the shortest ways took 15-21 % longer, the work as a whole up to 10 %: tests/crewwalk.py)
   VMIN:0.06,      // m/s: slower is standing (for the gait)
   TV:0.1,         // s: the speed and the turn are taken over this long (the frames' own jitter out of it)
@@ -1454,7 +1529,7 @@ function footStep1(s, inp){
   let dh = h - s.ph; while (dh > Math.PI) dh -= 2 * Math.PI; while (dh < -Math.PI) dh += 2 * Math.PI;
   if (s.snap || !(dt >= 0) || dt > 0.5){ s.snap = false; for (const i of [0, 1]){ const p = home(i, 0, x, z, h); s.f[i] = {x:p[0], z:p[1], y:inp.y || 0, h, up:false}; } s.sw = -1; s.u = 0; s.vx = s.vz = s.w = 0; s.ds = 1; s.px = x; s.pz = z; s.ph = h; }
   else if (dt > 0){ const k = 1 - Math.exp(-dt / C.TV); s.vx += ((x - s.px) / dt - s.vx) * k; s.vz += ((z - s.pz) / dt - s.vz) * k; s.w += (dh / dt - s.w) * k; s.px = x; s.pz = z; s.ph = h; }
-  const v = Math.hypot(s.vx, s.vz), walk = v > C.VMIN, cy = inp.carry ? C.CARRY : null, L = walk ? footLen(v, inp.reach) * (cy ? cy.len : 1) : 0, Ts = walk ? L / v : Infinity;
+  const v = Math.hypot(s.vx, s.vz), walk = v > C.VMIN, cy = inp.carry ? C.CARRY : null, L = walk ? footLen(v, inp.reach) * (cy ? cy.len : 1) * (1 - C.SIDE * Math.abs(s.vx * R[0] + s.vz * R[1]) / v) : 0, Ts = walk ? L / v : Infinity;
   const Tsw = walk ? Math.min(C.TSW[1], Math.max(C.TSW[0], C.SWF * Ts)) : C.TREST, lead = walk ? Math.min(L * (1 - C.SWF / 2), (inp.reach || Infinity) * C.REACHK) : 0, DS = walk ? Math.max(0, Ts - Tsw) : 0.05;
   const rel = q => { const dx = q[0] - x, dz = q[1] - z; return [dx * F[0] + dz * F[1], dx * R[0] + dz * R[1]]; };
   // (the way he goes: the feet land ahead along it, not along his heading, so side on in a squeeze or backing off he steps all the
@@ -1565,7 +1640,7 @@ const HOLDT = {
   // he stands the stool he sits on is (the seat under the hips, as the upturned box was drawn: drawWorker W(-0.06)); the bucket on the
   // other stool by his right knee at egn.at, its foot on the seat (steg 125f, Jonas 15.11.2026: «En krakk til»)
   krakk:{H:0.46, half:0.21, back:0.06},
-  bleed:{dip:0.95, knee:[0.62, 0.24, 0.25]},   // how far down in his knees the bleeder goes for a fish that lies on the deck (workLow's dip; with 0.62 the hand was 12 cm short of the fish), and where the hand that waits hangs meanwhile, down by his right foot [ahead, up, to his right]
+  bleed:{dip:0.95, knee:[0.62, 0.24, 0.25], take:0.57, swing:0.4},   // take: when in the round (its first second) the fish leaves the deck for his hand, swing: how far from his chest he swings it to let go (m). how far down in his knees the bleeder goes for a fish that lies on the deck (workLow's dip; with 0.62 the hand was 12 cm short of the fish), and where the hand that waits hangs meanwhile, down by his right foot [ahead, up, to his right]
   fish:{r:0.11, at:[0.25, 0.5, 0.8], swap:[0.08, 0.55], round:0.36, thr:[0.1, 0.15, 0.85, 1.4]},   // a fish hanging from the hand at the gutting: its half thickness and the points down it that are tried (shares of its size and its length); swap: m nearer his right shoulder than his left the tub is for the right hand to take the fish out of it, and the share of the way to the table's edge where it changes hands; round: m from his own middle the gutted fish keeps on its way through the air to the crate (thrown round him when the crate is behind him), thr: his middle m ahead of his feet, the shares of the throw between which its nearest point to him is looked for, and how many times what it lacks the bow may be
   // the fish box carried across him (Jonas 14.11.2026, with two pictures of boxes carried: «Tror også du må jobbe med grepet på
   // kasse-bæringen»): the hands are under its bottom, the palms up, and it rests against his belly. Half its depth and its length,
@@ -1592,7 +1667,7 @@ const HOLDT = {
   // deck, right] the tip gets over the rail; lift: the tip over the rail on its way in [ahead, over where the fish comes aboard,
   // right]; turn: rad he turns on his feet towards where the fish is let go, at the most; out: m from where he stands the tip is
   // at the least there; dip: how far down on the knees the reach over the rail takes him (workLow)
-  gaff:{r:0.022, grip:[0.6, 0.86], butt:0.91, org:0.66, home:[0.385, 0.2, 0.06], chest:[0.2, 1.3, 0.1], reach:1.25, lift:[1.25, 0.45, 0.08], turn:2.3, out:0.5, dip:0.25},
+  gaff:{r:0.022, grip:[0.6, 0.86], butt:0.91, org:0.66, home:[0.385, 0.2, 0.06], chest:[0.2, 1.3, 0.1], reach:1.25, lift:[1.25, 0.45, 0.08], turn:2.3, out:0.5, dip:0.25, slide:0.13},
   cup:{r:0.05, sip:[0.066, -0.015, 0.03], tip:0.7, from:0.45},   // … tip: rad it is tipped at the sip, from this share of the lift up (the rim is then 6 cm nearer him and 1 cm over the hand's point)
   broom:{low:0.25},                           // the lower hand's place down the broom's line from the upper hand to its head (the share of it)
   // the work he keeps his eyes on: he does not look up at the camera from it
@@ -1603,6 +1678,9 @@ const HOLDT = {
   blow:{at:[0.085, -0.05, 0.035]},            // the hands blown into, from the mouth
   phone:{r:0.04},
   blade:{r:0.15, legs:[0.3, 0.36]},           // the shovel's blade: its half width, and the room his legs have of it under the hips (m ahead of them and to either side: its socket keeps outside that)
+  // (the line up hand over hand: rounds a second for each hand, the share of one it pulls; the hold by the rail [m in from it, m over it], the end of the pull [ahead, up, to his right], m each hand is to its
+  // own side of the line, and m further out on its way back down)
+  jigup:{hz:1.3, pull:0.58, lo:[0.06, 0.08], hi:[0.3, 1.3, 0], side:0.05, out:0.07},
   kikk:{r:0.04, eye:0.072, wide:0.07, low:0.0, scan:[0.22, 0.25]}    // the binoculars: half their height, their middle ahead of the eyes, a hand to either side of it, and under the eyes' line; scan: how fast and how far (rad) he turns his head with them, the hands going with them
 };
 // The waiting rule (FB7, steg 125 sixth session; Jonas 14.11.2026, «Valg A»): nobody starts a take while another stands in the way of
@@ -1931,6 +2009,122 @@ function armHand(s, hd, sd, L, o){ const H = LEMMER.HAND; let zx = hd[0] - s[0],
 function legDrop(hips, feet, L, most){ const C = LEMMER, R = (L.th + L.sn) * C.REACH, mx = most == null ? C.DROP : most; let dr = 0;
   for (const i of [0, 1]){ const hx = hips[i][0] - feet[i][0], hz = hips[i][2] - feet[i][2], h2 = hx * hx + hz * hz, v = hips[i][1] - feet[i][1]; dr = Math.max(dr, h2 >= R * R ? mx : v - Math.sqrt(R * R - h2)); }
   return Math.min(mx, Math.max(0, dr)); }
+// ---- from one pose to the next, the eyes on the work, the breath and the weight (FB8, first part, 25.12.2026; Jonas: «Se på
+// hvordan animasjonene til mannskapet fungerer, og om det kan forbedres mye»; docs/systemer/folk-bevegelsen.md). The poses
+// (view3d/08-plants.js drawWorker) are functions of the clock, so where one ended and the next began the hands were somewhere else
+// from one frame to the next: up to 64 cm. A pose is still that. What it asks for goes through here on its way to the joints:
+//   livEase    where a way breaks (a new pose, a new round of the same), the body goes on as it was going and what is left of the
+//              old way dies out as a critically damped spring («inertialization»: Bollo, «Inertialization: High-Performance
+//              Animation Transitions in Gears of War», GDC 2018). On an even way it adds nothing: no lag, the hands on their things
+//   livSpring  the head, the shoulders and the back, which come a little after the hands
+//   livWeight  which leg he stands on, livGlance where he looks when he has nothing to look at, livBreath the chest
+// All closed (rule 4 of «Arkitekturen for bevegelsen», docs/planer/folk-2.md): the same at 20 frames a second as at 120. The numbers are here and nowhere
+// else. The tests that hold a pose or the clock still (SJOBEIN.test T, t) get the pose itself, with the eyes where they belong and
+// nothing that moves; «#liv0» in the address turns it all off.
+const LIV = {
+  on:!(typeof location !== 'undefined' && /liv0/.test(String(location.hash || ''))),
+  FAR:40,         // m from the eye past which nobody sees it: the pose as it is
+  GAP:0.08,       // s without being drawn after which he is simply there (and so under 12 frames a second: his speed between two frames is no speed then)
+  MOVED:0.5,      // m he is somewhere else since the last frame: put there, not walked there
+  KNOCK:{m:[0.012, 30, 0.06, 4], r:[0.02, 40, 0.1, 9]},   // a way breaks when it is this far off going straight on: [the least, per s² of the frame's time squared, the most, and the speed over which the frame after a break is another break and not the new way], in m (a hand) and in rad or shares
+  W:{hand:14, grip:16, turn:8, low:10, sit:9, place:8},   // 1/s: how fast what is left dies out (95 % gone after 4.7/W: a hand 0.34 s, the turn on the feet 0.6, the back and the knees 0.47, down on a seat 0.53)
+  FINGERS:0.18,   // s the fingers take from one grip to the next
+  STEP:0.05,      // m the feet are lifted on their way to and from a seat
+  // the head: its spring (1/s, share of critical), the share of the way to the hands it turns (the eyes do the rest) and its most, rad:
+  // to the side, down and up
+  HEAD:{w:7, z:0.85, yaw:0.8, pitch:0.78, side:0.95, down:0.78, up:0.45, near:0.15, bent:0.75, neck:0.75},
+  // the back and the shoulders after the hands: how far the back goes with the hands ahead and down (rad a metre from where they have
+  // been lately, over AV s), the shoulders to the side they work on and with the hand that is ahead, the most of each, and their spring
+  BODY:{AV:2.5, ahead:0.45, down:0.25, bend:0.08, side:0.9, hand:0.35, twist:0.14, w:10, z:0.75},
+  // the back is heavy (Jonas 25.12.2026: «de skal bevege seg som ekte mennesker»): it goes after the hands at a person's speed (w 1/s: 40 degrees
+  // at 95 a second at the most; it was 500, a peck down into the tub and up again at every hook), and while the work goes on he stays bent as
+  // far as it last asked, straightening by up rad/s, until he does something else. chest: a hand nearer his chest than this (m) goes up with
+  // it while he straightens, over so much more not at all
+  BACK:{w:11, z:0.95, up:2, turn:14, far:0.4, chest:[0.16, 0.14]},
+  BREATH:{hz:0.24, bend:0.014},          // breaths a second at rest, and rad the chest goes with one (the pub's figures: 0.24 and 1.4°, ui/09b-pub.js FOLK)
+  // the weight from one leg to the other: about every so many s, over t s, m the hips go over the leg he stands on, rad the back leans the other way,
+  // the hips' slope (the free side lower) and m down, and how much of it he has at work
+  SHIFT:{every:6.5, t:1.3, hip:0.024, lean:0.03, pelv:0.05, down:0.004, work:0.5, in:0.5},
+  // the eyes: at work he looks up about every so many s for up to so long; idle they rest on one thing for about every s and move on
+  // (rad to the side, and down and up)
+  GLANCE:{work:[9, 1.5], idle:4.2, side:0.75, down:-0.14, up:0.04, wside:0.6},
+  PACE:0.06       // the share faster or slower each one's own beat is, so nobody keeps time with the next
+};
+// one way through livEase: n numbers (a hand's place, or one angle): x the pose's last, v its speed, o what is left of the old way and ov its speed
+function livChan(n){ return {n, on:false, j:false, x:new Float64Array(n), v:new Float64Array(n), o:new Float64Array(n), ov:new Float64Array(n)}; }
+// one person's (seed: which of them): the ways (turn, sit, dip, bend, the two hands, how each is turned (palm) and where in it it holds, the elbows, how far the arm was moved clear of him, and the grip its fingers come from), the springs {q, v}, where the hands have been lately (av), how much of the weight's shift
+// he has now (k), and the last frame's clock and place
+function livState(seed){ return {seed:seed | 0, T:null, dt:-1, p:[0, 0], turn:livChan(1), h0:0, sit:livChan(1), dip:livChan(1), bend:livChan(1), hand:[livChan(3), livChan(3)], palm:[livChan(3), livChan(3)], hold:[livChan(3), livChan(3)], place:livChan(2), at:[0, 0], tp:null, elbow:[0, 1].map(() => ({c:livChan(1), a:[0], u:null, r:null})), back:{q:0, v:0}, bent:0, task:null, turned:{q:0, v:0}, push:[livChan(3), livChan(3)], grip:[{to:null, from:null, u:1}, {to:null, from:null, u:1}], hy:{q:0, v:0}, hp:{q:0, v:0}, tw:{q:0, v:0}, bd:{q:0, v:0}, av:[0, 0, 0, 0], avOn:false, k:0, se:null}; }
+// (never thrown past where he was: the speed left can take him a fifth further off than he is, no more. At a few frames a second a hand was
+// carried 3 m off, tests/lemmer.py 25.12.2026)
+function livTame(c, w){ let o2 = 0, v2 = 0; for (let i = 0; i < c.n; i++){ o2 += c.o[i] * c.o[i]; v2 += c.ov[i] * c.ov[i]; }
+  if (v2 > w * w * o2){ const k = w * Math.sqrt(o2 / v2); for (let i = 0; i < c.n; i++) c.ov[i] *= k; } }
+// what to add to x (the pose's numbers now) for the way to be whole: c the way, dt s since the last (less than 0: start here), w 1/s,
+// kn LIV.KNOCK.m or .r. Gives c.o
+function livEase(c, x, dt, w, kn){
+  const n = c.n;
+  if (!c.on || !(dt >= 0)){ for (let i = 0; i < n; i++){ c.x[i] = x[i]; c.v[i] = c.o[i] = c.ov[i] = 0; } c.on = true; c.j = false; return c.o; }
+  if (dt === 0) return c.o;
+  const e = Math.exp(-w * dt); let off = 0, way = 0;
+  for (let i = 0; i < n; i++){ const B = c.ov[i] + w * c.o[i]; c.o[i] = (c.o[i] + B * dt) * e; c.ov[i] = (c.ov[i] - w * B * dt) * e;
+    const d = x[i] - c.x[i], q = d - c.v[i] * dt; off += q * q; way += d * d; }
+  const most = Math.min(kn[2], kn[0] + kn[1] * dt * dt), vm = kn[3] * dt, brk = off > most * most, next = c.j && way <= vm * vm, on = Math.min(dt, 1 / 60);   // (on: how long he goes on as he was over a break, no more than a frame at 60 a second)
+  for (let i = 0; i < n; i++){ const d = x[i] - c.x[i], v = c.v[i];
+    if (next){ c.o[i] -= d - v * on; c.ov[i] -= d / dt - v; c.v[i] = d / dt; }   // (the frame after a break: now the new way's own speed is known, and the old one's is what is left)
+    else if (brk || c.j) c.o[i] -= d - v * on;   // (a break: on as he was going)
+    else c.v[i] = d / dt;
+    c.x[i] = x[i]; }
+  if (next || brk || c.j) livTame(c, w);
+  c.j = next ? false : brk || c.j; return c.o; }
+// the same for a turn: M the pose's (3x3 as figpose.js has them), c a way of three (the turn as a vector, rad). Gives the turn on its
+// way, or null when nothing is left to ease
+function livTurn(c, M, dt, w){
+  const kn = LIV.KNOCK.r, rot = (x, y, z) => { const a = Math.hypot(x, y, z); return figRot(a > 1e-9 ? [x / a, y / a, z / a] : [0, 1, 0], a * 180 / Math.PI); }, vec = m => { const a = figAxis(m); let x = a.ax, r = a.deg * Math.PI / 180;
+    if (m[0] + m[4] + m[8] < -0.9999){ const k = m[0] > m[4] && m[0] > m[8] ? 0 : m[4] > m[8] ? 1 : 2, q = [m[k], m[3 + k], m[6 + k]]; q[k] += 1; const l = Math.hypot(q[0], q[1], q[2]); x = [q[0] / l, q[1] / l, q[2] / l]; r = Math.PI; }   // (half way round: the axis is not in the turn's skew part)
+    return [x[0] * r, x[1] * r, x[2] * r]; }, o = c.o, ov = c.ov, v = c.v;
+  if (!c.on || !(dt >= 0)){ for (let i = 0; i < 3; i++) o[i] = ov[i] = v[i] = 0; c.on = true; c.j = false; c.M = M; return null; }
+  if (dt > 0){ const e = Math.exp(-w * dt); for (let i = 0; i < 3; i++){ const B = ov[i] + w * o[i]; o[i] = (o[i] + B * dt) * e; ov[i] = (ov[i] - w * B * dt) * e; }
+    const back = figMul3(c.M, figT3(M)), d = vec(figT3(back)), off = Math.hypot(d[0] - v[0] * dt, d[1] - v[1] * dt, d[2] - v[2] * dt), brk = off > Math.min(kn[2], kn[0] + kn[1] * dt * dt), next = c.j && Math.hypot(d[0], d[1], d[2]) <= kn[3] * dt, on = Math.min(dt, 1 / 60);
+    if (next || brk || c.j){ const q = vec(figMul3(rot(o[0], o[1], o[2]), figMul3(rot(v[0] * on, v[1] * on, v[2] * on), back))); for (let i = 0; i < 3; i++){ o[i] = q[i]; if (next){ ov[i] -= d[i] / dt - v[i]; v[i] = d[i] / dt; } } livTame(c, w); c.j = !next; }
+    else for (let i = 0; i < 3; i++) v[i] = d[i] / dt;
+    c.M = M; }
+  return Math.hypot(o[0], o[1], o[2]) > 2e-3 ? figMul3(rot(o[0], o[1], o[2]), M) : null; }
+// where on the deck he is drawn: his place [x, z] (m, the boat's frame) at the time now (s), gone over to when it is moved at once (he takes his
+// place at the rail or on the seat, or makes way for another)
+function livPlace(m, x, z, now){
+  const J = SJOBEIN.test; if (!LIV.on || (J && (J.T != null || J.t != null))) return [x, z];
+  if (FOT.clock != null) now = FOT.clock;   // (by the feet's clock, as footStep: his place and his steps go together)
+  const d = m.tp == null ? -1 : now - m.tp, dt = d < 0 || d > LIV.GAP || Math.hypot(x - m.at[0], z - m.at[1]) > LIV.MOVED ? -1 : d; m.tp = now; m.at[0] = x; m.at[1] = z;
+  const e = livEase(m.place, m.at, dt, LIV.W.place, LIV.KNOCK.m); return Math.abs(e[0]) + Math.abs(e[1]) > 1e-3 ? [x + e[0], z + e[1]] : [x, z]; }
+// and for an elbow E on its way round the line from the shoulder S to the wrist W, on the circle it can be on (the arm keeps its lengths): q {c a way of
+// one, a the angle gone round so far, u and r the line and the elbow's side of it the last time}. Gives the elbow
+function livElbow(q, E, S, W, dt, w){
+  const u = figNrm(figSub(W, S)), d = figSub(E, S), k = figDot(d, u), r0 = figSub(d, figScl(u, k)), h = Math.hypot(r0[0], r0[1], r0[2]); if (h < 1e-4) return E;
+  const r = figScl(r0, 1 / h); if (!(dt >= 0)) q.r = null;
+  if (q.r && dt !== 0){ const p = figV3(figTo(q.u, u), q.r), c = figCrs(p, r); q.a[0] += Math.atan2(figDot(c, u), figDot(p, r)); }   // (how far its side went round since: the old side brought along with the line first)
+  if (dt !== 0){ q.u = u; q.r = r; } const o = livEase(q.c, q.a, dt, w, LIV.KNOCK.r)[0]; if (Math.abs(o) < 2e-3) return E;
+  const f = figCrs(u, r), cs = Math.cos(o) * h, sn = Math.sin(o) * h; return [0, 1, 2].map(i => S[i] + u[i] * k + r[i] * cs + f[i] * sn); }
+// how far the back is bent (rad) when the pose asks for to, dt s on (less than 0: there at once); on: at the same work as before
+function livBack(m, to, dt, on){
+  const B = LIV.BACK; m.bent = on && dt >= 0 ? Math.max(to, m.bent - B.up * dt) : to; const s = m.back; return livSpring(s, dt >= 0 ? s.q + Math.max(-B.far, Math.min(B.far, m.bent - s.q)) : m.bent, dt, B.w, B.z); }   // (far: right down to the deck takes longer, not faster)
+// a damped spring s {q, v} towards to, dt s on (less than 0: there at once): w 1/s, z the share of critical (under 1)
+function livSpring(s, to, dt, w, z){
+  if (!(dt >= 0)){ s.q = to; s.v = 0; return to; } if (dt === 0) return s.q;
+  const a = z * w, b = w * Math.sqrt(1 - z * z), e = Math.exp(-a * dt), c = Math.cos(b * dt), n = Math.sin(b * dt), d = s.q - to, B = (s.v + a * d) / b;
+  s.q = to + e * (d * c + B * n); s.v = e * ((b * B - a * d) * c - (a * B + b * d) * n); return s.q; }
+const livStep = u => u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u);
+// which leg he has his weight on at T s: −1 all on the left, 1 all on the right; still between the shifts, which come unevenly
+function livWeight(T, seed){
+  const S = LIV.SHIFT, u = T / S.every + hash(seed * 31 + 5) * 97, n = Math.floor(u), at = m => hash(seed * 53 + m * 7) < 0.2 ? 0 : (m & 1 ? 1 : -1) * (0.45 + 0.55 * hash(seed * 17 + m * 13));
+  const k = livStep(((u - n) * S.every - hash(seed * 11 + n * 3) * (S.every - S.t) * 0.8) / S.t); return at(n - 1) + (at(n) - at(n - 1)) * k; }
+function livBreath(T, seed){ return Math.sin((T * LIV.BREATH.hz + hash(seed * 71 + 3)) * 2 * Math.PI); }
+// where he looks: at work (work) null while his eyes are on it, else and for the idle [rad to his right, rad up]
+function livGlance(T, seed, work){
+  const G = LIV.GLANCE;
+  if (work){ const u = T / G.work[0] + hash(seed * 41 + 9) * 89, n = Math.floor(u), s = (u - n) * G.work[0], L = G.work[1] * (0.55 + 0.45 * hash(seed * 19 + n)), t0 = hash(seed * 23 + n * 5) * (G.work[0] - G.work[1]);
+    return s >= t0 && s < t0 + L ? [(hash(seed * 29 + n * 11) * 2 - 1) * G.wside, -0.03] : null; }
+  const u = T / G.idle + hash(seed * 37 + 1) * 83, n0 = Math.floor(u), n = (u - n0) * G.idle < hash(seed * 43 + n0) * G.idle * 0.7 ? n0 - 1 : n0;   // (each look its own length)
+  return hash(seed * 59 + n * 3) < 0.3 ? [0, -0.02] : [(hash(seed * 61 + n * 17) * 2 - 1) * G.side, G.down + (G.up - G.down) * hash(seed * 67 + n * 19)]; }
 // the sea legs of one person standing or walking on a deck: s his state (seaState), inp what the deck does where he stands, in his own
 // frame (ahead and to his right, level in the world):
 //   sr, sf   the deck's slope to his right and ahead (m up per m; from the deck's normal, so roll and pitch seen his way)

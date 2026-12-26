@@ -9368,69 +9368,38 @@
 2026-12-25 19:28	claude/focused-cori-wcbkgi	92b3e2861	handboknett	OK	40	lite	samtidig	
 2026-12-25 19:28	claude/focused-cori-wcbkgi	92b3e2861	spillnavn	OK	12	lite	samtidig	
 2026-12-25 19:28	claude/focused-cori-wcbkgi	92b3e2861	folk2shot	OK	41	lite	samtidig	
-2026-12-26 01:57	claude/kaier-289-179824017331671	23e773119+	stedertest	OK	10	lite	samtidig	
-2026-12-26 01:57	claude/kaier-289-179824017331671	23e773119+	harbourtest	FEIL	13	lite	samtidig	FEIL from sea to harbour and out again, a tap gives a route clear of land (Husøy: in through the breakwater gap)
-2026-12-26 01:58	claude/kaier-289-179824017331671	23e773119+	starttest	FEIL	72	lite	samtidig	FEIL along the coast most homes get the naust, and no shop by it: Father's naust is only a home (the rest start at the plant's quay) (1, 0, 20)
-2026-12-26 01:58	claude/kaier-289-179824017331671	23e773119+	naustleia	FEIL	13	lite	samtidig	FEIL Autonav from the naust starts at its berth, not by the plant (7, 322, 0, True)
-2026-12-26 01:58	claude/kaier-289-179824017331671	23e773119+	rorbutest	OK	19	lite	samtidig	
-2026-12-26 01:58	claude/kaier-289-179824017331671	23e773119+	havflaate	OK	14	lite	samtidig	
-2026-12-26 01:58	claude/kaier-289-179824017331671	23e773119+	npctest	OK	8	lite	samtidig	
-2026-12-26 01:58	claude/kaier-289-179824017331671	23e773119+	havkart	OK	20	lite	samtidig	
-2026-12-26 01:58	claude/kaier-289-179824017331671	23e773119+	trip2	OK	13	lite	samtidig	
-2026-12-26 01:59	claude/kaier-289-179824017331671	23e773119+	maptest	OK	28	lite	samtidig	
-2026-12-26 02:01	claude/kaier-289-179824017331671	23e773119+	sitetest	OK	155	3d	alene	
-2026-12-26 02:03	claude/kaier-289-179824017331671	23e773119+	moortest	OK	111	3d	alene	
-2026-12-26 02:04	claude/kaier-289-179824017331671	23e773119+	charttest	OK	49	lite	alene	
-2026-12-26 02:05	claude/kaier-289-179824017331671	23e773119+	landtest	OK	70	3d	alene	
-2026-12-26 02:55	claude/kaier-289-179824017331671	aed71ec8d	harbourtest	OK	5	lite	samtidig	
-2026-12-26 02:56	claude/kaier-289-179824017331671	aed71ec8d	starttest	OK	53	lite	samtidig	
-2026-12-26 02:56	claude/kaier-289-179824017331671	aed71ec8d	naustleia	OK	5	lite	samtidig	
-2026-12-26 02:56	claude/kaier-289-179824017331671	aed71ec8d	stedertest	OK	5	lite	samtidig	
-2026-12-26 02:56	claude/kaier-289-179824017331671	aed71ec8d	rorbutest	OK	13	lite	samtidig	
-2026-12-26 02:56	claude/kaier-289-179824017331671	aed71ec8d	havflaate	OK	13	lite	samtidig	
-2026-12-26 02:56	claude/kaier-289-179824017331671	aed71ec8d	npctest	OK	7	lite	samtidig	
-2026-12-26 02:56	claude/kaier-289-179824017331671	aed71ec8d	havkart	OK	17	lite	samtidig	
-2026-12-26 02:56	claude/kaier-289-179824017331671	aed71ec8d	trip2	OK	12	lite	samtidig	
-2026-12-26 02:57	claude/kaier-289-179824017331671	aed71ec8d	maptest	OK	17	lite	samtidig	
-2026-12-26 02:57	claude/kaier-289-179824017331671	aed71ec8d	bunktest	OK	5	lite	samtidig	
-2026-12-26 02:57	claude/kaier-289-179824017331671	aed71ec8d	lukket	FEIL	11	lite	samtidig	FEIL no harbour shut in by its quay and fill: the way out goes over water (1 shut in)
-2026-12-26 02:57	claude/kaier-289-179824017331671	aed71ec8d	kaiut	OK	9	lite	samtidig	
-2026-12-26 02:59	claude/kaier-289-179824017331671	aed71ec8d	sitetest	OK	123	3d	alene	
-2026-12-26 03:02	claude/kaier-289-179824017331671	aed71ec8d+	vectest	OK	201	3d	alene	
-2026-12-26 03:03	claude/kaier-289-179824017331671	aed71ec8d+	charttest	OK	59	lite	alene	
-2026-12-26 03:04	claude/kaier-289-179824017331671	aed71ec8d+	landtest	OK	80	3d	alene	
-2026-12-26 05:59	claude/kaier-289-179824017331671	295dab20e+	havkart	OK	30	lite	samtidig	
-2026-12-26 05:59	claude/kaier-289-179824017331671	295dab20e+	havflaate	OK	39	lite	samtidig	
-2026-12-26 06:00	claude/kaier-289-179824017331671	295dab20e+	stedertest	OK	13	lite	samtidig	
-2026-12-26 06:00	claude/kaier-289-179824017331671	295dab20e+	harbourtest	OK	16	lite	samtidig	
-2026-12-26 06:00	claude/kaier-289-179824017331671	295dab20e+	kaiut	OK	32	lite	samtidig	
-2026-12-26 06:00	claude/kaier-289-179824017331671	295dab20e+	dybde2test	OK	39	lite	samtidig	
-2026-12-26 06:03	claude/kaier-289-179824017331671	295dab20e+	unittest	OK	130	3d	alene	
-2026-12-26 06:03	claude/kaier-289-179824017331671	295dab20e+	routetest	OK	42	lite	alene	
-2026-12-26 06:13	claude/kaier-289-179824017331671	295dab20e+	havkart	OK	21	lite	samtidig	
-2026-12-26 06:13	claude/kaier-289-179824017331671	295dab20e+	dybde2test	OK	22	lite	samtidig	
-2026-12-26 06:13	claude/kaier-289-179824017331671	295dab20e+	stedertest	OK	6	lite	samtidig	
-2026-12-26 06:14	claude/kaier-289-179824017331671	295dab20e+	havflaate	OK	13	lite	samtidig	
-2026-12-26 06:24	claude/kaier-289-179824017331671	e2436e02f+	naustleia	OK	14	lite	samtidig	
-2026-12-26 06:25	claude/kaier-289-179824017331671	e2436e02f+	dybde2test	OK	35	lite	samtidig	
-2026-12-26 06:25	claude/kaier-289-179824017331671	e2436e02f+	rorbutest	OK	21	lite	samtidig	
-2026-12-26 06:25	claude/kaier-289-179824017331671	e2436e02f+	lukket	OK	22	lite	samtidig	
-2026-12-26 06:26	claude/kaier-289-179824017331671	e2436e02f+	starttest	OK	89	lite	samtidig	
-2026-12-26 06:26	claude/kaier-289-179824017331671	e2436e02f+	stedertest	OK	11	lite	samtidig	
-2026-12-26 06:26	claude/kaier-289-179824017331671	e2436e02f+	trip2	OK	18	lite	samtidig	
-2026-12-26 06:27	claude/kaier-289-179824017331671	e2436e02f+	naust3dtest	OK	67	3d	alene	
-2026-12-26 06:39	claude/kaier-289-179824017331671	752f8b107+	naustleia	OK	6	lite	samtidig	
-2026-12-26 06:39	claude/kaier-289-179824017331671	752f8b107+	dybde2test	OK	16	lite	samtidig	
-2026-12-26 06:39	claude/kaier-289-179824017331671	752f8b107+	rorbutest	OK	13	lite	samtidig	
-2026-12-26 06:39	claude/kaier-289-179824017331671	752f8b107+	lukket	OK	10	lite	samtidig	
-2026-12-26 06:40	claude/kaier-289-179824017331671	752f8b107+	starttest	OK	52	lite	samtidig	
-2026-12-26 06:40	claude/kaier-289-179824017331671	752f8b107+	stedertest	OK	5	lite	samtidig	
-2026-12-26 06:40	claude/kaier-289-179824017331671	752f8b107+	trip2	OK	11	lite	samtidig	
-2026-12-26 06:41	claude/kaier-289-179824017331671	752f8b107+	naust3dtest	OK	49	3d	alene	
-2026-12-26 07:51	claude/kaier-289-179824017331671	cde71c0af	trip2	OK	12	lite	samtidig	
-2026-12-26 07:51	claude/kaier-289-179824017331671	cde71c0af	stedertest	OK	6	lite	samtidig	
-2026-12-26 07:51	claude/kaier-289-179824017331671	cde71c0af	harbourtest	OK	4	lite	samtidig	
-2026-12-26 07:52	claude/kaier-289-179824017331671	cde71c0af	starttest	OK	50	lite	samtidig	
-2026-12-26 07:52	claude/kaier-289-179824017331671	cde71c0af	dybde2test	OK	16	lite	samtidig	
-2026-12-26 07:54	claude/kaier-289-179824017331671	cde71c0af	unittest	OK	113	3d	alene	
-2026-12-26 07:54	claude/kaier-289-179824017331671	cde71c0af	routetest	OK	38	lite	alene	
+2026-12-25 22:39	claude/mannskap-liv-179823594122916	5d1931796+	selfcrew	OK	16	lite	samtidig	
+2026-12-25 22:39	claude/mannskap-liv-179823594122916	5d1931796+	crewwalk	FEIL	19	lite	samtidig	FEIL twenty seconds later everyone has arrived at their place {"walked": {"me": 3.45929058242588, "ckr7kcbni": 0, "cktwdou5o": 0}, "off": [["me", "too fast", 3.
+2026-12-25 22:39	claude/mannskap-liv-179823594122916	5d1931796+	crewclip	FEIL	52	lite	samtidig	FEIL nor a body on the way between them (shoulders, chest and back, every tenth of a second; no break places on deck, so no walking: []) {}
+2026-12-25 22:46	claude/mannskap-liv-179823594122916	5d1931796+	lemmer	FEIL	145	3d	alene	FEIL hånda er innen 2 cm av det den holder når armen rekker (verst 73.2 mm)  {'bleed*': 7.3}
+2026-12-25 22:56	claude/mannskap-liv-179823594122916	8600f069d	lemmer	FEIL	132	3d	alene	FEIL ingen albue er inne i overkroppen  {'sweep': 3}
+2026-12-25 23:11	claude/mannskap-liv-179823594122916	8600f069d+	sjobein	FEIL	900	3d	alene	FEIL med sjøbeina av (som før) står føttene 0.0 mm feil ved 8° rulling
+2026-12-25 23:40	claude/mannskap-liv-179823594122916	8600f069d+	crewwalk	FEIL	10	lite	alene	FEIL twenty seconds later everyone has arrived at their place {"walked": {"me": 3.4593599241143167, "ckr7kcbni": 0, "cktwdou5o": 0.0015352514035388294}, "off": 
+2026-12-25 23:42	claude/mannskap-liv-179823594122916	8600f069d+	lemmer	FEIL	125	3d	alene	FEIL ingen albue er inne i overkroppen  {'ice': 9}
+2026-12-25 23:44	claude/mannskap-liv-179823594122916	8600f069d+	fotgli	FEIL	130	3d	alene	FEIL sjarkny, 1,2 m/s, plant dekk: foten som står, flytter seg under 1 cm mot dekket fra den settes ned til den løftes, slik den er tegnet (107 steg, verst 810.
+2026-12-26 00:08	claude/mannskap-liv-179823594122916	8600f069d+	folkliv	FEIL	74	3d	alene	FEIL arbeid: ingen hånd, hode eller kropp flytter seg over 8 cm på 1/120 s, og ingen albue over 10 (1.4 personminutter, 1 hopp)  hånd 6.9 cm (gaff*); albue 11.9
+2026-12-26 00:09	claude/mannskap-liv-179823594122916	8600f069d+	folk2deck	FEIL	104	3d	alene	FEIL haul, gutw, pick og pack er sett i spillet slik det går  ['bleed*', 'bleedst', 'cold', 'gaff*', 'gutw', 'haul', 'lean', 'look', 'pick', 'pick*']
+2026-12-26 03:42	claude/mannskap-liv-179823594122916	5fb4e2d30	crewwalk	OK	10	lite	samtidig	
+2026-12-26 03:43	claude/mannskap-liv-179823594122916	5fb4e2d30	crewclip	FEIL	42	lite	samtidig	FEIL nor a body on the way between them (shoulders, chest and back, every tenth of a second; no break places on deck, so no walking: []) {}
+2026-12-26 03:45	claude/mannskap-liv-179823594122916	5fb4e2d30	folk2deck	FEIL	106	3d	alene	FEIL haul, gutw, pick og pack er sett i spillet slik det går  ['bleed*', 'bleedst', 'coffee', 'gaff*', 'gutw', 'haul', 'lean', 'look', 'lunch', 'pick', 'pick*']
+2026-12-26 04:07	claude/mannskap-liv-179823594122916	fb368fb5a+	crewwalk	OK	17	lite	samtidig	
+2026-12-26 04:07	claude/mannskap-liv-179823594122916	fb368fb5a+	crewclip	FEIL	44	lite	samtidig	FEIL nor a body on the way between them (shoulders, chest and back, every tenth of a second; no break places on deck, so no walking: []) {'juksebat': [2, 1208, 
+2026-12-26 04:07	claude/mannskap-liv-179823594122916	fb368fb5a+	walktest	FEIL	17	lite	samtidig	FEIL autoliner    132 cells   5.3 m2 of 474.4, places sloy,is,haling,door, rail 10 (0 behind a wall), 91 ways (longest 4), 0 through the house between 1 parts, 
+2026-12-26 04:09	claude/mannskap-liv-179823594122916	fb368fb5a+	folkliv	FEIL	92	3d	alene	FEIL og er de framme, er de på det de holder: mer enn 3 cm for kort høyst 8 % av tida (4 %), og høyst 22 % i én oppgave  sweep 41 %, gaff 18 %, bleed 13 %, mend
+2026-12-26 04:11	claude/mannskap-liv-179823594122916	fb368fb5a+	lemmer	FEIL	113	3d	alene	FEIL ingen albue er inne i overkroppen  {'sweep': 5}
+2026-12-26 04:14	claude/mannskap-liv-179823594122916	fb368fb5a+	crewwalk	OK	18	lite	samtidig	
+2026-12-26 04:15	claude/mannskap-liv-179823594122916	fb368fb5a+	crewclip	FEIL	47	lite	samtidig	FEIL nor a body on the way between them (shoulders, chest and back, every tenth of a second; no break places on deck, so no walking: []) {'juksebat': [3, 1208, 
+2026-12-26 04:17	claude/mannskap-liv-179823594122916	fb368fb5a+	folkliv	OK	99	3d	alene	
+2026-12-26 04:18	claude/mannskap-liv-179823594122916	fb368fb5a+	lemmer	FEIL	112	3d	alene	FEIL ingen albue er inne i overkroppen  {'ice': 4}
+2026-12-26 04:28	claude/mannskap-liv-179823594122916	e63fc9dc7+	crewwalk	OK	16	lite	alene	
+2026-12-26 04:29	claude/mannskap-liv-179823594122916	e63fc9dc7+	folkliv	OK	100	3d	alene	
+2026-12-26 04:31	claude/mannskap-liv-179823594122916	e63fc9dc7+	folk2deck	FEIL	109	3d	alene	FEIL haul, gutw, pick og pack er sett i spillet slik det går  ['bleed*', 'bleedst', 'cold', 'gaff*', 'gutw', 'haul', 'lean', 'look', 'pick', 'pick*']
+2026-12-26 05:11	claude/mannskap-liv-179823594122916	4bc3de034	crewwalk	OK	20	lite	samtidig	
+2026-12-26 05:11	claude/mannskap-liv-179823594122916	4bc3de034	crewclip	FEIL	47	lite	samtidig	FEIL nor a body on the way between them (shoulders, chest and back, every tenth of a second; no break places on deck, so no walking: []) {'garnsjark': [1, 1427,
+2026-12-26 05:13	claude/mannskap-liv-179823594122916	4bc3de034	folkliv	OK	92	3d	alene	
+2026-12-26 05:20	claude/mannskap-liv-179823594122916	4bc3de034	stamper3d	OK	467	3d	alene	
+2026-12-26 05:23	claude/mannskap-liv-179823594122916	d1f174ace	fotgli	FEIL	112	3d	alene	FEIL plastsjark, 0,78 m/s, 8° rulling: foten som står, flytter seg under 1 cm mot dekket fra den settes ned til den løftes, slik den er tegnet (120 steg, verst 
+2026-12-26 05:40	claude/mannskap-liv-179823594122916	d1f174ace+	crewwalk	OK	21	lite	samtidig	
+2026-12-26 05:40	claude/mannskap-liv-179823594122916	d1f174ace+	crewclip	FEIL	51	lite	samtidig	FEIL nor a body on the way between them (shoulders, chest and back, every tenth of a second; no break places on deck, so no walking: []) {}
+2026-12-26 05:42	claude/mannskap-liv-179823594122916	d1f174ace+	fotgli	FEIL	134	3d	alene	FEIL plastsjark, 0,78 m/s, 8° rulling: foten som står, flytter seg under 1 cm mot dekket fra den settes ned til den løftes, slik den er tegnet (117 steg, verst 
+2026-12-26 05:44	claude/mannskap-liv-179823594122916	d1f174ace+	folkliv	OK	107	3d	alene	
