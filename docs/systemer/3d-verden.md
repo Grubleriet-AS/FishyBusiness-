@@ -486,7 +486,7 @@ En prøve, bare med bryteren «Egne øyne på dekk» i Admin-appen (av igjen nå
 - **Broa i stedet** når du ikke er på dekk: ved roret, inne, i køya, ved arbeid under dekk (isingen på havsjarken; knappen sier «under dekk»), og alltid på skiffen og trebåten. Trykker du raskt forbi broa (under 1,5 s, `OWN.tH`), blir figuren din stående ved arbeidet i stedet for å gå inn til rattet.
 - **Jobbene** (`ui/10zb-egneoyne.js`): rekka over dokken har alle jobbene, hver alltid på samme plass, med en pil til den siden den er på. En jobb uten arbeid er svak: arbeidet kommer og går med hver fisk, og da rekka bare viste dem med arbeid, flyttet knappene seg under fingeren. Merkene på dekket (`ownPlace`, `ownMarks`) kommer i tillegg når plassen er i bildet og fri for HUD-en. Et trykk på en jobb uten arbeid sier at det ikke er noe arbeid nå. Et trykk setter `S.myPost`, samme ordre som «Sløye selv» (`postOf` i `core/13-work.js`), så utbyttet er som på automatikken. Din egen plass har ikke merke, det ville hengt foran hendene. Et trykk på «Du: …» eller ut av visningen gir jobben tilbake (til «Sløye selv» hvis den sto på fra før). En `S.myPost` herfra som en lukket side lot stå, nullstilles ved neste start; «Sløye selv» fra Mannskap-siden røres ikke.
 - **Visningen alene endrer ingenting** i spillet: den leser folkene på dekk og skriver bare sin egen tilstand.
-- `tests/egneoyne.py` går gjennom jobbene i fem retninger på havsjarken. Bilder: `docs/okter/2026-12-26-299/`.
+- `tests/egneoyne.py` går gjennom jobbene i fem retninger på havsjarken. Kystbåten på 15 m er sett på bilder (haling og sløying), de andre båttypene er ikke prøvd (F3 i planen). Bilder: `docs/okter/2026-12-26-299/`.
 
 ## 5.40 Bro-visningen rister ikke (09.10.2026)
 
