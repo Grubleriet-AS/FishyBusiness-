@@ -196,6 +196,7 @@ Slik virker det: «Kontrollene» under 5.22 i `docs/systemer/fysikk-og-styring.m
 ### S11 Førsteperson
 - Styre, sette bruk og legge til fra broa: hender på ratt og telegraf, instrumentene i konsollen viser de ekte tallene, og et valg i innstillingene om å starte der. Så dekket, når S9 er bygd.
 - **Må avgjøres da:** regelen fra 06.10.2026 sier bare utsiden av båtene, ingen innredning. Førsteperson trenger en konsoll som tåler å ses på nært hold. Egen plan før den bygges, med måling på en vanlig telefon.
+- **Planen er skrevet 26.12.2026:** `docs/planer/forsteperson.md` (hele dekket, ikke bare broa). Venter på klarsignal.
 
 ## Fasiten (lest 22.12.2026)
 
