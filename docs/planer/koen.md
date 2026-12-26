@@ -23,7 +23,6 @@ Spillet er live. Porten for de første brukerne og lanseringslinja er arkivert (
 
 ## Øktene som kjører
 
-- `claude/mannskap-liv-179823594122916` (Jonas' økt 25.12.2026, Claude Code): FB8 første del, mannskapets bevegelser: ingen hopp mellom stillinger, blikket på arbeidet, pust, vektskifte og egen takt. Eier `src/js/deckcrew.js`, `src/js/view3d/08-plants.js`, `src/js/view3d/20-trawl-seine.js` (`drawDeckCrew`, `npcCrewDraw`), ny `tests/folkliv.py`, ny `tests/unit/folkliv.test.mjs`, ny `docs/systemer/folk-bevegelsen.md`. Steg 121 under har stått siden 16.11.2026 uten nye commits; filene er etter det endret i #1021 og #1042.
 - `ccr-013bxxie-121` (Jonas' økt 16.11.2026): steg 121 FB3, føttene i gange. Eier `src/js/deckcrew.js`, `src/js/view3d/08-plants.js` (`drawWorker` og sjøbein-hjelperne over den), i `src/js/view3d/20-trawl-seine.js` bare `drawDeckCrew` og `npcCrewDraw`, `tests/crewwalk.py`, `tests/sjobein.py`, ny `tests/unit/fotgli.test.mjs` og ny `tests/fotgli.py`. Ikke `ui/phone/07-patch.js` (118 eier den; patchnotatet står i raden).
 
 
