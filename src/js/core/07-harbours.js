@@ -110,7 +110,7 @@ const SITE_MAXLEN = 15;
 const SITE_SILL = /*@include(data/siteout.json)*/null || {};
 // (where the chart's own depths hold, the try-out #dybde2: the draught the place was found for, by the depth in front of its quay and on the
 // way out, siteFor below; steg 289. -1 where not even the open boats get out: no boat is offered it, whatever SITE_SILL has)
-const siteSill = pid => { const l = !SJO.on ? null : RBID.has(pid) ? (RBID.get(pid).site || {}).lim : S && S.naust && S.naust.port === pid ? NAUST_LIM.get(S.naust) : null; return l != null ? l : SITE_SILL[pid]; };
+const siteSill = pid => { const l = !SJO.on ? null : RBID.has(pid) ? (RBID.get(pid).site || {}).lim : S && S.naust && S.naust.port === pid ? naustLim() : null; return l != null ? l : SITE_SILL[pid]; };
 const siteFits = (type, pid) => { const V = VESSELS[type] || {}; if (pid != null && siteGone(pid)) return false; const sill = pid != null ? siteSill(pid) : null; return (V.len || 0) <= SITE_MAXLEN && !(sill != null && (V.draft || 0) > sill + 1e-6); };
 // a rorbu taken away (07d-rorbu.js RORBU_GONE): no boat lies there any more
 const siteGone = pid => { const R = RBID.get(pid); return !!(R && R.gone); };
@@ -419,8 +419,9 @@ const CAST_MIN = 1;   // game minutes to take the lines in before the boat moves
 // models, tests/unit/lossing.test.mjs checks it against kit.crane. side is 1 with the quay to starboard and -1 to port; the mooring, the landing and
 // the freight in the 3D view read it, and the Coast Guard lies on her other side, 09j-kystvakt.js kvPose)
 const berthSide = type => (VESSELS[type] || {}).quay === -1 ? -1 : 1;
-const BERTHPOSE = {};
+const BERTHPOSE = {}; let BERTHPOSEV = 0;
 function berthPose(pid, type, kind = 'main'){
+  if (BERTHPOSEV !== SJO.ver){ BERTHPOSEV = SJO.ver; for (const k in BERTHPOSE) delete BERTHPOSE[k]; }   // (a window of the chart's depths has come: the quay out to her, siteOut)
   const key = pid + '|' + type + '|' + kind + (kind === 'naust' && S.naust && S.naust.o ? '|' + S.naust.o.join(',') : '') + (RBID.has(pid) && RBID.get(pid).site ? '|' + RBID.get(pid).site.o.join(',') : ''); if (key in BERTHPOSE) return BERTHPOSE[key];
   const pt = portById(pid), px = pt.p.x * 1000, pz = pt.p.y * 1000, Lb = VESSELS[type].len, Bb = BEAM[type] || 3, qf = quayFace(pid, kind);
   if ((kind === 'naust' || RBID.has(pid) || isBerth(pid)) && !qf) return null;   // not cached: the naust and a rorbu are found once their map is in

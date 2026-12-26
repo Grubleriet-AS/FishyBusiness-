@@ -190,6 +190,14 @@ function naustWayOk(n, pid){ const N = [-n.u[1], n.u[0]]; return !!naustWay(naus
 // What the chart's own depths say of S.naust, by the object: the draught it is good for (-1: no boat gets out from it; null: off the windows,
 // as before). Kept here and never on S.naust, which is the player's save: with #dybde2 it is asked once each time the game is opened
 const NAUST_LIM = new WeakMap();
+const naustLim = () => { if (S.naust.o && !NAUST_LIM.has(S.naust)) naustSite(); return NAUST_LIM.get(S.naust); };
+// A window that comes after it had been given up (sjoEnsure, 01b-mapdata.js): what was found without its depths is found again, the draught
+// Father's naust is good for and the rorbuer's places within reach of it (the place up to 0.6 km from its point, the way out NAUST_WAY.km)
+function sjoLate(pk){
+  const near = (p, r) => p.x > pk.box[0] - r && p.y > pk.box[1] - r && p.x < pk.box[2] + r && p.y < pk.box[3] + r, pt = S && S.naust && portById(S.naust.port), r = NAUST_WAY.km + 0.6;
+  if (pt && near(pt.p, NAUST_WAY.km + NAUST_OUT / 1000)) NAUST_LIM.delete(S.naust);
+  for (const R of rorbuIn(pk.box[0] - r, pk.box[1] - r, pk.box[2] + r, pk.box[3] + r)) if (R.site !== undefined){ R.site = undefined; RORBU.ver = (RORBU.ver || 0) + 1; }
+}
 // m: as far off as the naust is looked for with the chart's own depths; and a naust farther from its harbour than one is found (500 m, and
 // the 900 m tools/steder/kaiflytt.py moved a quay at the most) is found again. One found along the coast by the depths is found there again
 const NAUST_OUT = 1400, NAUST_FAR = 1450;

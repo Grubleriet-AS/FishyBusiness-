@@ -90,7 +90,7 @@
     return RBNEAR.key;
   }
   function sitesNow(){
-    const n = typeof naustSite === 'function' ? naustSite() : null, key = (n ? n.o.join(',') + (siteReady(n.o) ? '' : 'w') : '-') + '|' + rorbuNow() + RBNEAR.l.map(R => siteReady(R.site.o) ? '' : 'w').join('') + '|' + S.boat.type;
+    const n = typeof naustSite === 'function' ? naustSite() : null, key = (n ? n.o.join(',') + (siteReady(n.o) ? '' : 'w') : '-') + '|' + rorbuNow() + RBNEAR.l.map(R => R.site.o + (siteReady(R.site.o) ? '' : 'w')).join('|') + '|' + S.boat.type;
     // (a site's quay out not known when they were made, the fine coast not in: made again once it is known, so the pit reaches as far as
     // the simulation's pocket)
     if (SITES && SITEK === key && !SITENAN.some(o => { const q = siteOut(o); return q === q; })) return SITES;

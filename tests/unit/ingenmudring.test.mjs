@@ -9,7 +9,7 @@ function pack(id, mid, zc, cell){
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++){ const [d, k] = cell(i, j), p = j * N + i; raw[p] = d == null ? 0 : d >= 46 ? 255 : Math.max(1, Math.round((d + 5) / 0.2)); raw[N * N + p] = k; }
   const b = deflateRawSync(raw); return {file:'sjo-' + id + '.wasm', hash:id, kind:'sjo', tile:[0, 0], mid, zc, buf:new Uint8Array(b), idx:new Map([['sjo:0:0', [0, b.length, N]]])};
 }
-export default function (t){
+export default async function (t){
   globalThis.fflate = {inflateSync:b => new Uint8Array(inflateRawSync(b))};
   const K = t.K, SJO = K.get('SJO'), S0 = K.get('S'), P0 = K.get('PCELL'), UA = K.get('UNITA'), U0 = UA.slice(), was = Object.fromEntries(['isLand', 'mapSimAt', 'offDepth', 'inHarbour'].map(k => [k, K.get(k)]).filter(q => q[1] !== undefined));
   const at = (x, z) => ({x:x / 1000, y:z / 1000}), X = i => (i + 0.5) * 5 - 400, ny = () => { K.set('PCELL', new Map()); K.get('UNITG').n = -1; K.get('SITE_OUT').clear(); };
@@ -48,6 +48,15 @@ export default function (t){
         const F = 'o port qk u ver'; t.eq(ask(2.2), [1.6, true, F, true, true, 'naust'], 'naustet med vann nok for sjarken: tar henne, og ingenting nytt i lagringen');
         t.eq(ask(1.2), [0.65, true, F, true, false, 'naust'], 'bare for de åpne båtene: sjarken nektes');
         t.eq(ask(0.4), [-1, true, F, false, false, 'main'], 'uten vann nok for noen båt: ingen får tilbud om det, og båten ligger ved kaia til mottaket');
+        // the window did not come at first (off the net) and comes at a later try: the naust is asked again by it, not kept as it was without it
+        { const pk = pack('sen', [500, 500], 1.2, i => X(i) < 306 ? [null, 0] : [0.4, 1]), in_ = {buf:pk.buf, idx:pk.idx}, n = {port:'mX', ver:3, o:[304, 500], u:[0, -1], qk:'300,500'}, G = K.get('RBGRID'), ml = K.get('mapLoad'), g0 = G.get(0), R = {id:'rbX', cand:at(300, 500), site:{o:[304, 500], u:[0, -1]}}, R2 = {id:'rbY', cand:at(9000, 500), site:{o:[9004, 500], u:[0, -1]}};
+          G.set(0, [R, R2]); try { SJO.list.length = 0; SJO.cell.clear(); SJO.lk = NaN; pk.buf = null; pk.bad = Date.now() - SJO.wait - 1; K.sjoFile(pk); ny(); K.set('S', {home:'mX', naust:n, boat:{type:'skiff'}});
+            K.naustSite(); t.eq([K.siteFits('skiff', 'mX'), K.get('NAUST_LIM').get(n)], [true, null], 'uten dybdekartet: naustet som før'); K.get('BERTHPOSE')['mX|skiff|main'] = null; const v = K.get('RORBU').ver || 0;
+            K.set('mapLoad', async q => Object.assign(q, in_)); await K.sjoEnsure(pk);
+            t.eq([K.siteFits('skiff', 'mX'), K.get('NAUST_LIM').get(n), K.naustSite() === n], [false, -1, true], 'når dybdekartet kommer ved et nytt forsøk, måles naustet på nytt');
+            t.eq([R.site === undefined, !!R2.site, (K.get('RORBU').ver || 0) - v], [true, true, 1], 'og rorbuene ved det letes fram på nytt, ikke de lenger unna');
+            K.set('quayFace', () => ({x:304, z:500, ux:0, uz:-1, nx:1, nz:0, hl:8, depth:3, out:0})); t.ok(!!K.berthPose('mX', 'skiff'), 'og båtplassen regnes ut på nytt');
+          } finally { K.set('mapLoad', ml); if (g0) G.set(0, g0); else G.delete(0); K.set('quayFace', () => ({x:300, z:500})); } flat(0.4); }
         SS.mX = 2; t.ok(!K.siteFits('skiff', 'mX'), 'også der terskelfila har et tall for stedet'); SJO.on = false; t.ok(K.siteFits('sjark', 'mX'), 'uten dybdene gjelder terskelfila som før'); SJO.on = true;
       } finally { PO.pop(); delete SS.mX; for (const [k, v] of V) K.set(k, v); } }
     // the cell under the quay's front, for the surf in the 3D sea: as deep as just outside, and only there
