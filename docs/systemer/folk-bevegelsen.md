@@ -72,6 +72,7 @@ Tallene står i `WAY`.
 - **Forbi en som står, eller som kommer mot ham** (`giveWay`): han ser ham en drøy meter foran seg (to meter når begge går), går til siden med inntil en halv meter mellom dem, og tilbake på sin egen vei. De to blir enige om hver sin side. Er det trangt, snur han siden til og går saktere til det er plass.
 - **Samme vei** (`queue`): han holder 60 cm til den foran. Gjennom døra går de én om gangen (`doorFree`).
 - **Der det ikke er plass til to** (`clearWay`): han som skal til å gå, regner ut hvor de møtes. Han tar en annen vei når den er høyst 4 m lengre, ellers venter han til den andre er forbi (høyst 4,5 s, så ingen blir stående).
+- **Den som bærer en stamp, går først** (`lugs`): utenom dem som står, men uten å vente eller gå saktere; de andre viker. Uten det kom stampen for sent fram på Sjark NY og hoppet på plass (`stamperinne`). Nærmere enn 20 cm mens hen bærer: 9 av 617 (før 514 av 710).
 
 Før dyttet spillet dem 3 cm fra hverandre **per bilde**: 4,8 m/s et øyeblikk på en rask skjerm, og tvers gjennom hverandre likevel.
 

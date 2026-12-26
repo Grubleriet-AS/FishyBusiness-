@@ -1102,7 +1102,7 @@ function crewSim(src){
         // (FB3: the speed goes up and down at FOT.ACC, and comes down to a stand where the way ends: no walker at full speed from a
         // stand or to one. A turn on the way slows him the same way)
         let step = vw * dt; if (FOT.on){ let rem = dist; for (let j = a.pi + 1; j < a.path.length; j++){ const p0 = M.at(a.path[j - 1]), p1 = M.at(a.path[j]); rem += Math.hypot(p1[0] - p0[0], p1[2] - p0[2]); } a.rem = rem;
-          const v0 = a.v || 0, vt = Math.min(vw, Math.max(FOT.VMIN, Math.sqrt(2 * FOT.ACC * rem)), queue(a, t), a.slow ? WAY.creep : 9); a.v = vt > v0 ? Math.min(vt, v0 + FOT.ACC * dt) : Math.max(vt, v0 - FOT.ACC * dt); step = a.v * dt; }
+          const v0 = a.v || 0, vt = Math.min(vw, Math.max(FOT.VMIN, Math.sqrt(2 * FOT.ACC * rem)), lugs(a) ? 9 : queue(a, t), a.slow && !lugs(a) ? WAY.creep : 9); a.v = vt > v0 ? Math.min(vt, v0 + FOT.ACC * dt) : Math.max(vt, v0 - FOT.ACC * dt); step = a.v * dt; }
         a.mode = 'walk'; a.task = a.sub && a.sub.carry ? 'carry' : null; a.near = dist;
         if (dist <= step + 1e-6){ a.x = q[0]; a.z = q[2]; a.y = q[1]; a.cell = a.path[Math.min(a.pi, a.path.length - 1)]; a.pi++;   // the point is reached this very step: no jump, ever
           // (at the door, 'at' first: in after a hand to it, below)
@@ -1155,8 +1155,9 @@ function crewSim(src){
     return lineHit(x + R[0] * 0.2, y, z + R[1] * 0.2) && lineHit(x - R[0] * 0.2, y, z - R[1] * 0.2) && !lineHit(x + F[0] * 0.12, y, z + F[1] * 0.12) && !lineHit(x - F[0] * 0.12, y, z - F[1] * 0.12); };
   // ---- nobody walks through anybody (FB8, 25.12.2026): he who walks sees the one in his way a metre ahead and goes round him, off his own
   // way by [gx, gz] m and back on it, at a person's speed whatever the rate of frames. (It was a push of up to 3 cm a frame straight
-  // across the line between the two: 4.8 m/s for a moment on a 120 Hz screen, and through the other all the same.) The way itself, the cells
-  // and the time he takes are as they were; where there is no room beside the other, he goes as far to the side as there is room
+  // across the line between the two: 4.8 m/s for a moment on a 120 Hz screen, and through the other all the same.) The way is
+  // found round the ones who stand (crowd), he keeps his distance to the one in front (queue), and where two would meet without room for
+  // both he takes another way or waits (clearWay). Where there is no room beside the other, he goes past him side on and slowly
   const WAY = {room:0.5, ahead:1.15, meet:2.2, full:0.55, behind:0.5, v:0.7, k:7, near:0.25, fade:0.5, keep:0.45, cost:4, gap:0.6, wait:3, part:[1, 0.85, 0.7, 0.55, 0.4, 0.25], more:4, meetD:0.42, look:0.4, keepOff:0.32, creep:0.3};
   // the way is found round the ones who stand (a cost on the cells within WAY.keep of them, the nearer the more), where there is another way, and else on the side with the most room
   function crowd(a){ const M = ST.M, B = new Float32Array(M.nx * M.nz), r = WAY.keep, n = Math.ceil(r / DM_C); let any = false;
@@ -1171,7 +1172,9 @@ function crewSim(src){
         const c = {h:Math.atan2(u[2], -u[3]), y:a.y, mode:a.mode, sqA:1}, r = s => [n - 1, n, n + 1].every(m => { const q = V[Math.min(m, V.length - 1)]; return roomAt(c, q[0] - u[3] * WAY.meetD * s, q[1] + u[2] * WAY.meetD * s, 1); });   // (beside him there, and half a step before and after)
         if (!r(1) && !r(-1)) return {o, V}; } }
     return null; }
-  function clearWay(a, P, from, to, t){ const m = meets(a, P); if (!m){ a.wT = 0; return P; }
+  // (he who carries a tub goes first: round the ones who stand, but he neither waits nor slows down for the others, they do for him)
+  const lugs = a => !!(a.sub && a.sub.tub);
+  function clearWay(a, P, from, to, t){ const m = lugs(a) ? null : meets(a, P); if (!m){ a.wT = 0; return P; }
     const M = ST.M, B = crowd(a) || new Float32Array(M.nx * M.nz); for (const v of m.V){ const k = M.cellOf(v[0], v[1]); if (k >= 0) for (const q of [k, k + 1, k - 1, k + M.nx, k - M.nx]) if (M.ok(q)) B[q] = Math.max(B[q], WAY.cost); }
     const Q = deckPath(M, from, to, B); if (Q && wayLen(Q) < wayLen(P) + WAY.more && !meets(a, Q)){ a.wT = 0; return Q; }
     // (waits where he stands, if that is not in the other's way too, and not for ever)
