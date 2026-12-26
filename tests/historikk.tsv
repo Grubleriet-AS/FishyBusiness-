@@ -9328,6 +9328,18 @@
 2026-12-25 16:29	claude/fervent-galileo-r2fwkp	11899c7ec	innloggtest	OK	60	lite	samtidig	
 2026-12-25 16:31	claude/fervent-galileo-r2fwkp	11899c7ec	gfxtest	OK	119	3d	alene	
 2026-12-25 16:32	claude/fervent-galileo-r2fwkp	11899c7ec	qdowntest	FEIL	66	3d	alene	avsluttet med kode 1
+2026-12-25 22:29	claude/uvaersnu-179823588514143	f3187153+	planlaas_ui	OK	10	lite	samtidig	
+2026-12-25 22:29	claude/uvaersnu-179823588514143	f3187153+	skipdrift	OK	24	lite	samtidig	
+2026-12-25 22:29	claude/uvaersnu-179823588514143	f3187153+	driftsplan3test	OK	34	lite	samtidig	
+2026-12-25 22:29	claude/uvaersnu-179823588514143	f3187153+	fleet2test	OK	21	lite	samtidig	
+2026-12-25 22:49	claude/uvaersnu-179823588514143	f3187153+	havplantest	OK	1199	lite	samtidig	
+2026-12-25 22:49	claude/uvaersnu-179823588514143	f3187153+	driftsplan2kyst	OK	49	lite	samtidig	
+2026-12-25 22:49	claude/uvaersnu-179823588514143	f3187153+	planstartkai	OK	10	lite	samtidig	
+2026-12-25 22:49	claude/uvaersnu-179823588514143	f3187153+	docktest	OK	71	lite	samtidig	
+2026-12-25 22:49	claude/uvaersnu-179823588514143	f3187153+	vhfui	OK	164	lite	samtidig	
+2026-12-25 22:51	claude/uvaersnu-179823588514143	f3187153+	driftsplan2test	OK	101	lite	alene	
+2026-12-25 22:56	claude/uvaersnu-179823588514143	f3187153+	driftsplan3test	OK	29	lite	alene	
+2026-12-25 22:58	claude/uvaersnu-179823588514143	f3187153+	driftsplan2test	OK	97	lite	alene	
 2026-12-25 17:06	fiks/2026-12-22-1607	522556aa0+	innloggtest	OK	103	lite	samtidig	
 2026-12-25 17:06	fiks/2026-12-22-1607	522556aa0+	guesttest	OK	119	lite	samtidig	
 2026-12-25 17:06	fiks/2026-12-22-1607	522556aa0+	cloudtest	FEIL	27	lite	samtidig	avsluttet med kode 1
@@ -9368,3 +9380,10 @@
 2026-12-25 19:28	claude/focused-cori-wcbkgi	92b3e2861	handboknett	OK	40	lite	samtidig	
 2026-12-25 19:28	claude/focused-cori-wcbkgi	92b3e2861	spillnavn	OK	12	lite	samtidig	
 2026-12-25 19:28	claude/focused-cori-wcbkgi	92b3e2861	folk2shot	OK	41	lite	samtidig	
+2026-12-25 23:03	claude/uvaersnu-179823588514143	bc776623	driftsplan3test	OK	35	lite	samtidig	
+2026-12-25 23:22	claude/uvaersnu-179823588514143	bc776623	havplantest	OK	1203	lite	samtidig	
+2026-12-25 23:24	claude/uvaersnu-179823588514143	bc776623	driftsplan2test	OK	98	lite	alene	
+2026-12-26 00:34	claude/uvaersnu-179823588514143	178cf0a7+	driftsplan3test	OK	32	lite	alene	
+2026-12-26 00:36	claude/uvaersnu-179823588514143	178cf0a7+	driftsplan2test	OK	110	lite	alene	
+2026-12-26 00:54	claude/uvaersnu-179823588514143	32a63e7f+	driftsplan3test	OK	30	lite	alene	
+2026-12-26 00:55	claude/uvaersnu-179823588514143	32a63e7f+	driftsplan2test	OK	98	lite	alene	
