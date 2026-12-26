@@ -9368,3 +9368,16 @@
 2026-12-25 19:28	claude/focused-cori-wcbkgi	92b3e2861	handboknett	OK	40	lite	samtidig	
 2026-12-25 19:28	claude/focused-cori-wcbkgi	92b3e2861	spillnavn	OK	12	lite	samtidig	
 2026-12-25 19:28	claude/focused-cori-wcbkgi	92b3e2861	folk2shot	OK	41	lite	samtidig	
+2026-12-25 23:48	claude/gallant-galileo-76qxym	39a30e2	kystvakttest	OK	14	lite	samtidig	
+2026-12-25 23:48	claude/gallant-galileo-76qxym	39a30e2	kvfulltest	OK	11	lite	samtidig	
+2026-12-25 23:48	claude/gallant-galileo-76qxym	39a30e2	trip2	OK	13	lite	samtidig	
+2026-12-25 23:48	claude/gallant-galileo-76qxym	39a30e2	autonavtest	OK	27	lite	samtidig	
+2026-12-26 00:00	claude/gallant-galileo-76qxym	39a30e2	colregtest	OK	732	lite	samtidig	
+2026-12-26 00:00	claude/gallant-galileo-76qxym	39a30e2	dyntest	FEIL	254	lite	samtidig	FEIL the tactical diameter is under 7.5 lengths and the advance under 7 (IMO asks 5 and 4.5 of ships over 100 m; the planing boats and the big ones run wide int
+2026-12-26 00:00	claude/gallant-galileo-76qxym	39a30e2	obstest	OK	7	lite	samtidig	
+2026-12-26 00:00	claude/gallant-galileo-76qxym	39a30e2	helmtest	OK	32	lite	samtidig	
+2026-12-26 00:00	claude/gallant-galileo-76qxym	39a30e2	npctest	OK	8	lite	samtidig	
+2026-12-26 00:00	claude/gallant-galileo-76qxym	39a30e2	radartest	OK	444	lite	samtidig	
+2026-12-26 00:00	claude/gallant-galileo-76qxym	39a30e2	kaiut	OK	13	lite	samtidig	
+2026-12-26 00:00	claude/gallant-galileo-76qxym	39a30e2	merketest	OK	7	lite	samtidig	
+2026-12-26 00:01	claude/gallant-galileo-76qxym	39a30e2	routetest	OK	46	lite	alene	
