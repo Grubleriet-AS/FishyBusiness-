@@ -792,10 +792,11 @@
         if (Gp){ if (Gp.to !== g || !(LV.dt >= 0)){ Gp.from = LV.dt >= 0 ? Gp.to : null; Gp.to = g; Gp.u = Gp.from ? 0 : 1; } else if (Gp.u < 1) Gp.u = Math.min(1, Gp.u + LV.dt / LIV.FINGERS); }
         if (Gp && Gp.u < 1) figGripMix(FG.ex, FG.sex, Gp.from, g, livStep(Gp.u), o.local, i ? 'L' : 'R'); else figGrip(FG.ex, FG.sex, g, o.local, i ? 'L' : 'R'); }
       const PZ = figPose(FG.sk, o.local, o.root), UM = chain(M4.T(O[0], O[1], O[2]), M4.RY(-h));
+      if (OWN.on && DKBM) ownHead(PZ, FG.sk, fw, DKBM, st.own);   // (seen from your own eyes, 24-cinema.js OWN: where the head is, and you are drawn without it)
       // (and over the left hand the tape on a cut, the four hours it is slow, and the steel glove, OPP5: 09-landing-deck.js handOver)
       if (!LEMMER.dry){ drawFig(FG, PZ.M, UM); const ov = near ? [st.tape ? 'tape' : null, steelGlove(st, !!P.bare) ? 'steel' : null] : []; for (const nm of ov){ const X = nm && handOver(FG, nm); if (X){ drawFig(X, PZ.M, UM, FG); if (nm === 'steel') DKN.glove = (DKN.glove || 0) + 1; } } }
       // (the hood up in the cold, on the head's joint)
-      if (hooded && !LEMMER.dry){ let HD = HOODK.get(K); if (HD === undefined){ const kc = wkKitOf(lk); HD = kc && kc.top ? hoodOf(kc.top) : null; if (HD) HD.wear = true; HOODK.set(K, HD); }
+      if (hooded && !LEMMER.dry && !st.own){ let HD = HOODK.get(K); if (HD === undefined){ const kc = wkKitOf(lk); HD = kc && kc.top ? hoodOf(kc.top) : null; if (HD) HD.wear = true; HOODK.set(K, HD); }
         if (HD){ const b = FG.sk.ix.head, Rh = PZ.R[b], hj = [PZ.J[b * 3], PZ.J[b * 3 + 1], PZ.J[b * 3 + 2]]; drawN(HD, chain(UM, new Float32Array([Rh[0], Rh[3], Rh[6], 0, Rh[1], Rh[4], Rh[7], 0, Rh[2], Rh[5], Rh[8], 0, hj[0], hj[1], hj[2], 1]))); } }
       [0, 1].forEach(i => { const sd = i ? 'L' : 'R', w = fw(o.out.wr[sd]), d = sub3(w, ARM[i].wr); GP[i] = add3(GP[i], d); AO[i] = Math.max(AO[i], Math.hypot(d[0], d[1], d[2]) > 0.002 ? Math.hypot(d[0], d[1], d[2]) : 0);
         if (LQ){ LQ.fo = LQ.fo || [0, 0]; LQ.fo[i] = Math.hypot(d[0], d[1], d[2]); LQ.ao[i] = AO[i]; LQ.sh[i] = fw(o.out.sh[sd]); LQ.el[i] = fw(o.out.el[sd]); LQ.wr[i] = w; LQ.elT[i] = toT(LQ.el[i]); } });
@@ -818,7 +819,7 @@
     // (the food is in the hand that takes the bite, turned to the mouth with it)
     if (st.task === 'lunch' && !st.gone){ const M = pz('mat'); if (M && FH){ const u = clamp(((st.bite || 0) - HOLDT.food.from) / (1 - HOLDT.food.from), 0, 1); drawN(M, atH(GP[0], M4.RX(0.35 + HOLDT.food.tip * u * u * (3 - 2 * u)), M4.S(0.75))); } else if (M) drawN(M, atH(GP[1], M4.RX(0.35), M4.S(0.75))); }
     if (st.task === 'phone' && !st.gone){ const P2 = pz((st.age || 40) >= 62 ? 'tlf2' : 'tlf'); if (P2){ const c = [(GP[0][0] + GP[1][0]) / 2, (GP[0][1] + GP[1][1]) / 2 + 0.01, (GP[0][2] + GP[1][2]) / 2]; drawN(P2, atH(c, M4.RX(0.95))); } }
-    if (st.task === 'binoc' && !st.gone){ const B = pz('kikk'); if (B){ const c = st.put ? [(GP[0][0] + GP[1][0]) / 2, (GP[0][1] + GP[1][1]) / 2 + 0.01, (GP[0][2] + GP[1][2]) / 2] : FH ? [(GP[0][0] + GP[1][0]) / 2, (GP[0][1] + GP[1][1]) / 2 + HOLDT.kikk.low, (GP[0][2] + GP[1][2]) / 2] : up3(W(0.13, 1.57, 0)); drawN(B, atH(c, M4.RY(-(FH && !st.put ? st.kyaw || 0 : hy)))); } }
+    if (st.task === 'binoc' && !st.gone && !st.own){ const B = pz('kikk'); if (B){ const c = st.put ? [(GP[0][0] + GP[1][0]) / 2, (GP[0][1] + GP[1][1]) / 2 + 0.01, (GP[0][2] + GP[1][2]) / 2] : FH ? [(GP[0][0] + GP[1][0]) / 2, (GP[0][1] + GP[1][1]) / 2 + HOLDT.kikk.low, (GP[0][2] + GP[1][2]) / 2] : up3(W(0.13, 1.57, 0)); drawN(B, atH(c, M4.RY(-(FH && !st.put ? st.kyaw || 0 : hy)))); } }
     if (st.task === 'smoke' && !st.gone){ const C = pz('sig'); if (C){ const u = FH ? st.puff || 0 : 0; drawN(C, atH(GP[0], M4.RY(0.6 - 0.5 * u), M4.RX(0.25 - 0.2 * u))); }   // (its end turned to the lips with the draw)
       // a breath of smoke after each draw, drifting off with the wind of the deck (DKSMOKE: the view's grey points)
       if (st.puff < 0.05){ const ph = (t * 0.8) % (Math.PI * 2) / (Math.PI * 2), m0 = up3(W(0.2, 1.52, 0.02)); if (ph > 0.55 && ph < 0.95) for (let i = 0; i < 14; i++){ const u = clamp((ph - 0.55) / 0.4 - hash(i + idx) * 0.3, 0, 1); if (u <= 0) continue;

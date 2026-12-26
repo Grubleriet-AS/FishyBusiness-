@@ -143,7 +143,7 @@ const PLAN2UI = (() => {
     if (!C.length) return null;
     const nm = c => { const n = c.name.split(' '); return C.some(x => x !== c && x.name.split(' ')[0] === n[0]) ? n[0] + ' ' + n[n.length - 1][0] + '.' : n[0]; };
     const O = C.map(c => [nm(c), [c.post && POST_ST.includes(c.post) ? st(c.post) : null, ordRest(c) ? L('hvil', 'rest') : null].filter(Boolean)]).filter(x => x[1].length);
-    if (S.myPost && meAboard()) O.unshift([L('du', 'you'), [st(S.myPost)]]);
+    if (myPost() && meAboard()) O.unshift([L('du', 'you'), [st(myPost())]]);
     const n = O.filter(x => x[0] !== L('du', 'you')).length;
     return O.length ? O.map(([who, w]) => who + ': ' + w.join(L(' og ', ' and '))).join(' · ') + (n < C.length ? L(' · de andre på auto', ' · the others on auto') : '') : L('auto', 'auto');
   }

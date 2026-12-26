@@ -1,3 +1,61 @@
+  // ---------- your own eyes (steg 299, FP1, Jonas 26.12.2026; docs/planer/forsteperson.md) ----------
+  // The third stop of the camera button, in the Admin app only (ui/10zb-egneoyne.js). The eye is in the head of your own figure on deck
+  // and goes with him as he walks and works. The head is where the pose has it (view3d/08-plants.js gives it as he is drawn, ownHead), so
+  // the eye goes down with the back over the table; over the feet it would be, bent down, behind his own face. He is drawn without
+  // his head. At the wheel, inside, asleep and on the boats worked by hand it is the bridge view (cam.helm, set here every frame).
+  // The view changes nothing in the game: it reads the people on deck and writes only its own state.
+  // e and v: the head's joint in the boat's frame and its speed, followed smoothly; h: his heading (rad, 0 ahead). auto: from a job tapped until
+  // the player looks about himself (camLook), the eye looks the way he goes (GO), and down at the work when he is there (HP: DN by the station)
+  // (may: the switch is on, and tH, when the bridge was chosen: you do not leave your work for the wheel when the button is only passing by)
+  const OWN = {on:false, may:false, tH:0, j:null, n:-9, u:null, e:null, v:[0, 0, 0], h:0, ty:null, want:[], p:null, auto:true, GO:-0.12, HP:-0.3, DN:{haling:-0.6, sloy:-0.85, blogg:-0.85, is:-0.85, sort:-0.85, fiske:-0.35, egn:-0.95, strip:-0.95, mend:-0.95, stell:-0.95}, UP:0.1, AHEAD:0.14, DOWN:0.1, FREE:0.16, MAN:0.32, LAG:0.12, hs:[], heads:[], FOV:[62, 74], tau:[0.1, 0.22, 0.1], turn:0.35};
+  // his head as he was drawn: at gives a point of his frame from the eye (the world's axes), PZ his pose. The head's
+  // and the neck's bones are drawn as a point at the neck's joint, so the face, the hair and the hat are gone and the collar is closed
+  // (the others' heads are kept, hs: the eye does not go into the one beside you)
+  function ownHead(PZ, sk, at, Bm, me){
+    const b = sk.ix.head, j = [PZ.J[b * 3], PZ.J[b * 3 + 1], PZ.J[b * 3 + 2]], q = at(j), d = [q[0] - Bm[12], q[1] - Bm[13], q[2] - Bm[14]], p = [0, 4, 8].map(k => Bm[k] * d[0] + Bm[k + 1] * d[1] + Bm[k + 2] * d[2]);
+    if (!me){ if (OWN.hs.length < 40) OWN.hs.push(p); return; } OWN.j = p; OWN.n = HFR.n;
+    const n = sk.ix.neck; for (const i of [b, n]) for (let r = 0; r < 3; r++){ const a = i * 12 + r * 4; PZ.M[a] = PZ.M[a + 1] = PZ.M[a + 2] = 0; PZ.M[a + 3] = PZ.J[n * 3 + r]; }
+  }
+  const ownMe = () => { const vt = vtype(); return GEO(vt).hand || typeof CREW3D === 'undefined' || !CREW3D.on() ? null : CREW3D.visible().find(a => a.me && a.mode !== 'helm') || null; };
+  // the eye for this frame in the boat's frame and the way it looks (yaw, rad from ahead to starboard); null: you are not on deck
+  function ownEye(rdt){
+    const O = OWN, a = ownMe(), hs = O.heads = O.hs; O.hs = []; if (!a){ O.e = O.j = null; return null; }
+    const dt = clamp(rdt, 1e-3, 0.25), j = O.j && HFR.n - O.n <= 2 ? O.j : [a.x, a.y + 1.58, a.z], wr = x => x - 2 * Math.PI * Math.round(x / (2 * Math.PI));
+    O.HP = O.DN[a.st] || -0.3; O.u = j === O.j ? j : null;   // (the head this eye was set from: the picture before this one's; null when he was not drawn then)
+    if (!O.e || O.ty !== vtype()){ O.ty = vtype(); O.e = j.slice(); O.v = [0, 0, 0]; O.h = a.h; O.auto = true; cam.hy = 0; cam.hp = a.mode === 'walk' ? O.GO : O.HP; cam.zoom = 1; }
+    else if (Math.hypot(j[0] - O.e[0], j[1] - O.e[1], j[2] - O.e[2]) > 1){ O.e = j.slice(); O.v = [0, 0, 0]; O.h = a.h; }
+    // (followed with its speed, so the eye is not left behind his face as he walks: an alpha-beta filter, critically damped. Never more than
+    // LAG m from the head: at a few pictures a second the followed speed shot it past him, down to his knees; egneoyne.py)
+    else { for (let k = 0; k < 3; k++){ const g = 1 - Math.exp(-dt / O.tau[k]), p = O.e[k] + O.v[k] * dt, r = j[k] - p; O.e[k] = p + g * r; O.v[k] += (2 * (2 - g) - 4 * Math.sqrt(1 - g)) * r / dt; }
+      const q = Math.hypot(j[0] - O.e[0], j[1] - O.e[1], j[2] - O.e[2]); if (q > O.LAG){ O.e = O.e.map((v, k) => j[k] + (v - j[k]) * O.LAG / q); O.v = [0, 0, 0]; }
+      O.h += wr(a.h - O.h) * (1 - Math.exp(-dt / O.turn)); if (O.auto){ const g = 1 - Math.exp(-dt / 0.4); cam.hy -= cam.hy * g; cam.hp += ((a.mode === 'walk' ? O.GO : O.HP) - cam.hp) * g; } }
+    // (the eyes are ahead of the neck the way he looks, further when he looks down, clear of his own collar, and less where a wall of the boat is that near.
+    // From another's head they are moved straight away, to MAN m: back along the look did not help with one at your side; egneoyne.py NEAR)
+    const yaw = O.h - cam.hy, F = [Math.sin(yaw), -Math.cos(yaw)], N = [O.e[0], O.e[1] + O.UP, O.e[2]]; let k = O.AHEAD + O.DOWN * Math.max(0, -Math.sin(cam.hp)), p;
+    const at = () => [N[0] + F[0] * k, N[1], N[2] + F[1] * k], free = q => CREW3D.clearLine(N, [q[0] + F[0] * O.FREE, q[1], q[2] + F[1] * O.FREE]);
+    const off = q => { for (let i = 0; i < 3; i++) for (const h of hs){ const H = [h[0], h[1] + O.UP, h[2]]; let d = q.map((v, c) => v - H[c]), r = Math.hypot(d[0], d[1], d[2]); if (r >= O.MAN) continue;
+      const n = N.map((v, c) => v - H[c]); if (d[0] * n[0] + d[1] * n[1] + d[2] * n[2] < 0){ d = n; r = Math.hypot(n[0], n[1], n[2]); }   // (past his head: back on your own side of it)
+      if (r > 0.01) q = H.map((v, c) => v + d[c] * O.MAN / r); } return q; };
+    for (;; k -= 0.04){ p = off(at()); if (free(p)) break; if (k <= -0.1){ p = at(); break; } }
+    return O.p = {p, yaw, k};
+  }
+  // where a station is in the boat's frame, a hand's height over the deck before the one who works there: the place of one who has it
+  // now, else the deck's own place for it (deckcrew.js places, vessel3d.js deckPoints); the galley, and work done inside, at the door
+  function ownPlace(st){
+    if (typeof CREW3D === 'undefined' || !CREW3D.on() || GEO(vtype()).hand) return null; const PL = CREW3D.places(), T = CREW3D._st, M = T.M, PT = T.PT || {}; if (!PL || !M) return null;
+    const cell = (k, h) => { if (k == null || !M.ok(k)) return null; const p = M.at(k); return [p[0] + Math.sin(h || 0) * 0.45, p[1] + 1.05, p[2] - Math.cos(h || 0) * 0.45]; }, spot = q => q ? cell(M.near(q[0], q[1], 1.4), q[2]) : null, pt = q => q ? cell(q.k, q.h) : null;
+    const a = CREW3D.agents().filter(q => q.st === st && q.goal && q.goal.k != null).sort((x, y) => (x.slot || 0) - (y.slot || 0))[0]; if (a){ const p = pt(a.goal); if (p) return p; }
+    const jig = (T.jig || [])[0]; return pt({sloy:PT.sloy, is:PT.is, kokk:PT.door, ror:PT.ror || PT.door}[st]) || spot({haling:PL.haul && PL.haul[0], blogg:PL.bleed, sort:PL.pot, stell:PL.pot, mend:PL.mend && PL.mend[0]}[st]) ||
+      ((st === 'egn' || st === 'strip') && PL.tubAt ? spot(PL.tubAt(0)) : null) || (st === 'fiske' ? jig ? spot([jig[0] - (jig[0] >= 0 ? 0.45 : -0.45), jig[2], jig[0] >= 0 ? Math.PI / 2 : -Math.PI / 2]) : pt((PT.lean || [])[0]) : null) || pt(PT.door);
+  }
+  // the stations asked for (OWN.want) on the screen, each frame: x and y in parts of the picture from the upper left corner, and turn, how far round it
+  // is from the way you look (rad, + to the right); x null when it is behind you
+  function ownMarks(Bm, VP, yaw, at){
+    if (!hooks.onOwnEyes) return; const o = {};
+    for (const st of OWN.want){ const p = ownPlace(st); if (!p) continue; const q = xf(Bm, p), w = VP[3] * q[0] + VP[7] * q[1] + VP[11] * q[2] + VP[15], t = Math.atan2(p[0] - at[0], -(p[2] - at[2])) - yaw;
+      o[st] = {x:w > 0.1 ? (VP[0] * q[0] + VP[4] * q[1] + VP[8] * q[2] + VP[12]) / w * 0.5 + 0.5 : null, y:w > 0.1 ? 0.5 - (VP[1] * q[0] + VP[5] * q[1] + VP[9] * q[2] + VP[13]) / w * 0.5 : null, turn:t - 2 * Math.PI * Math.round(t / (2 * Math.PI)), d:Math.hypot(q[0], q[1], q[2])}; }
+    hooks.onOwnEyes(o);
+  }
   // ---------- cinema (the user's wish 03.10.2026; a director of fourteen shots 01.11.2026) ----------
   // «Kino» lets the camera film the trip by itself, for the game's trailer clips (Jonas 01.11.2026: «det må se bra ut»). A shot lasts
   // 8-20 s and is picked by weight from fourteen kinds, by where she is: near land the landscape shots come up (a high vista over the
@@ -322,12 +380,15 @@
     gfxNaN(null);
     // camera
     let eye, V, kfov = 0;
+    // (your own eyes: on deck in his head, and the bridge view where you are not on deck)
+    const OV = OWN.on && !SHOW && !PAINTV && !KINO.on && !(FILM && FILM.eye), OE = OV ? ownEye(rdt) : null;
+    if (OWN.on){ const was = cam.helm; INTRO = null; cam.helm = OV && !OE; if (cam.helm && !was){ const G = GEO(vtype()); cam.zoom = 1; cam.hy = 0; cam.hp = G.hp !== undefined ? G.hp : -0.07; cam.fov = G.fov || 55; } }
     if (FILM && FILM.eye && !SHOW && !PAINTV){
       eye = FILM.eye.slice(); const tg = Array.isArray(FILM.tgt) ? FILM.tgt : [bv.x, bv.y + 1.3, bv.z];
       V = viewDir([tg[0] - eye[0], tg[1] - eye[1], tg[2] - eye[2]]); camFwd = [tg[0] - eye[0], tg[2] - eye[2]];
     } else if (KINO.on && !SHOW && !PAINTV){
       const K = kinoCam(t, rdt); eye = K.eye; kfov = K.fov; V = viewDir([K.tgt[0] - eye[0], K.tgt[1] - eye[1], K.tgt[2] - eye[2]]); camFwd = [K.tgt[0] - eye[0], K.tgt[2] - eye[2]];
-    } else if (cam.helm && !SHOW && !PAINTV){
+    } else if ((cam.helm || OE) && !SHOW && !PAINTV){
       // at the wheel: the eye stands where the helmsman's head is on the hull, and moves with it, so the boat round him stands still
       // in the picture; only the head steadies itself: the view follows the boat's pitch and roll through a filter of 0.3 s, so an
       // uneven frame (the tablet's) does not jerk the horizon (the user: «båten rister voldsomt i bro-visningen», 03.10.2026). The eye
@@ -339,8 +400,8 @@
       // the eye in full precision: model() is a Float32Array, and a translation of a million metres in it is only good to 6 to 12 cm, so the
       // eye jumped in steps while the hull, drawn relative to it, did not: a sawtooth some ten times a second that grew with the speed
       // (the user's video 09.10.2026: «hopper sikkert frem og tilbake flere titalls ganger i sekundet»). Rotate the offset, then add.
-      { const o = xf(model(0, 0, 0, -bv.head, bv.pitch, bv.roll), (GEO(vtype())).eye); eye = [bv.x + o[0], bv.y + o[1], bv.z + o[2]]; }
-      const cy = Math.cos(cam.hp), dl = [-Math.sin(cam.hy) * cy, Math.sin(cam.hp), -Math.cos(cam.hy) * cy];
+      { const o = xf(model(0, 0, 0, -bv.head, bv.pitch, bv.roll), OE ? OE.p : (GEO(vtype())).eye); eye = [bv.x + o[0], bv.y + o[1], bv.z + o[2]]; }
+      const cy = Math.cos(cam.hp), yw = OE ? OE.yaw : -cam.hy, dl = [Math.sin(yw) * cy, Math.sin(cam.hp), -Math.cos(yw) * cy];
       const f = [Mh[0] * dl[0] + Mh[4] * dl[1] + Mh[8] * dl[2], Mh[1] * dl[0] + Mh[5] * dl[1] + Mh[9] * dl[2], Mh[2] * dl[0] + Mh[6] * dl[1] + Mh[10] * dl[2]];
       V = viewDir(f, [Mh[4], Mh[5], Mh[6]]); camFwd = [f[0], f[2]];
     } else {
@@ -372,17 +433,18 @@
     }
     lastEye = eye; EYE = eye; earT = performance.now(); compassDraw(Math.atan2(camFwd[0], -camFwd[1]), {x:eye[0] / 1000, y:eye[2] / 1000});
     if (!RO.on || Math.abs(eye[0] - RO.x) > 40000 || Math.abs(eye[2] - RO.z) > 40000){ RO.x = Math.round(eye[0] / 4096) * 4096; RO.z = Math.round(eye[2] / 4096) * 4096; RO.on = true; }
-    const W = canvas.width, Hh = canvas.height, asp = W / Hh, fov = kfov ? kfov * DEG : FILM && FILM.fov ? FILM.fov * DEG : cam.helm ? 2 * Math.atan(Math.tan(cam.fov * DEG / 2) / (cam.zoom || 1)) : 55 * DEG; curFov = fov;
-    { const z = !kfov && cam.helm ? cam.zoom || 1 : 1, on = z > 1.5; if (binoc.hidden === on) binoc.hidden = !on; if (on){ const t = Math.round(z) + '×'; if (binoc.firstChild.textContent !== t) binoc.firstChild.textContent = t; } }
+    const W = canvas.width, Hh = canvas.height, asp = W / Hh, fov = kfov ? kfov * DEG : FILM && FILM.fov ? FILM.fov * DEG : OE ? 2 * Math.atan(Math.tan(OWN.FOV[asp < 1 ? 1 : 0] * DEG / 2) / (cam.zoom || 1)) : cam.helm ? 2 * Math.atan(Math.tan(cam.fov * DEG / 2) / (cam.zoom || 1)) : 55 * DEG; curFov = fov;
+    { const z = !kfov && (cam.helm || OE) ? cam.zoom || 1 : 1, on = z > 1.5; if (binoc.hidden === on) binoc.hidden = !on; if (on){ const t = Math.round(z) + '×'; if (binoc.firstChild.textContent !== t) binoc.firstChild.textContent = t; } }
     let cornerD = 0; if (NEARM) for (const [qx, qz] of [[0, 0], [1, 0], [0, 1], [1, 1]]) cornerD = Math.max(cornerD, Math.hypot(NEARM.x0 + qx * NEARM.sx - eye[0], NEARM.z0 + qz * NEARM.sz - eye[2], eye[1]));
     const nearFar = Math.max(3000, cam.dist * 3, cornerD + 300); lightNF = nearFar; const VPf = mul(persp(fov, asp, 25, QUAL.lvl === 3 ? 260000 : 170000), V.m);
     // the near plane moves out with the camera when it is high above the boat (Jonas' video from Båtsfjord 09.10.2026): at 0.25 m the depth
     // could not tell the sea from the shore a few kilometres off (the sea came through the low land in teal stripes); nothing is drawn
     // that near a high camera, and at the boat's own distances (to some 50 m) it stays as it was
-    const nearN = kfov ? KINO.near || 0.25 : cam.helm ? 0.25 : clamp(Math.min(cam.dist, eye[1]) * 0.005, 0.25, 15), VPn = mul(persp(fov, asp, nearN, nearFar), V.m);
+    const nearN = kfov ? KINO.near || 0.25 : OE ? 0.1 : cam.helm ? 0.25 : clamp(Math.min(cam.dist, eye[1]) * 0.005, 0.25, 15), VPn = mul(persp(fov, asp, nearN, nearFar), V.m);
     const TM = model(-eye[0], -eye[1], -eye[2], 0, 0, 0);
     const BMrel = model(bv.x - eye[0], bv.y - eye[1], bv.z - eye[2], -bv.head, bv.pitch, bv.roll);
     const BMabs = Array.from(model(0, 0, 0, -bv.head, bv.pitch, bv.roll)); BMabs[12] = bv.x; BMabs[13] = bv.y; BMabs[14] = bv.z;   // world position in full precision (see the eye above)
+    if (OV) ownMarks(BMrel, VPn, OE ? OE.yaw : -cam.hy, OE ? OE.p : GEO(vtype()).eye);
     // apparent wind for the flag
     const wdir = (windDir(H, {x:bv.x / 1000, y:bv.z / 1000}) - gridGamma({x:bv.x / 1000, y:bv.z / 1000}) + 180) * DEG, wv = env.wind || windAt(H, {x:bv.x / 1000, y:bv.z / 1000}), bms = bv.v * 0.514 * 2;
     const ax = Math.sin(wdir) * wv - Math.sin(bv.head) * bms, az = -Math.cos(wdir) * wv + Math.cos(bv.head) * bms, appW = Math.hypot(ax, az), appB = Math.atan2(ax, -az);
@@ -437,7 +499,7 @@
     const deckCrew = (underway && !VG.open) || ashore ? 0 : Math.max(0, ncrew - awayCr - Math.max(0, gHaul) - helmCr - inBunks);
     // the people aboard walk the deck (deckcrew.js): the boat is drawn without her fixed figures, and the agents are drawn after her
     const DKON = !VG.hand && typeof CREW3D !== 'undefined' && CREW3D.on();
-    if (DKON){ CREW3D.setJig(jigRail(VT, VG)); CREW3D.setSea(bv.roll, bv.pitch, bv.y, Math.hypot(WV.hs || 0, WV.swHs || 0)); CREW3D.setHelm(!!cam.helm); CREW3D.tick(dt); }
+    if (DKON){ CREW3D.setJig(jigRail(VT, VG)); CREW3D.setSea(bv.roll, bv.pitch, bv.y, Math.hypot(WV.hs || 0, WV.swHs || 0)); CREW3D.setHelm(!!cam.helm && !OWN.on && !(OWN.may && performance.now() - OWN.tH < 1500)); CREW3D.tick(dt); }
     if (SKP.boats){}
     else if (VG.hand && STUDIO){ const E0 = {lightDir:env.lightDir, sunCol:env.sunCol, amb:env.amb, gnd:env.gnd, fog:env.fog, fogD:env.fogD};
       // (the boat worked by hand in the white room: she and her people are one model, drawSkiff, so she is drawn whole in the even light,
