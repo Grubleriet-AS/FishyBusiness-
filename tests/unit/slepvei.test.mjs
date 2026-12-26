@@ -3,9 +3,9 @@
 // the route planner is a stand-in that gives each yard a way of the length the case asks for (there is no chart in Node), and also none,
 // a refusal, a rejection and a throw. The planner itself has its own tests (autonavtest, the bench).
 export default async function (t){
-  const K = t.K, NM = K.NM, at = K.natP(70.024, 22.027);
+  const K = t.K, NM = K.NM; let at = K.natP(70.024, 22.027);
   K.set('freeFirst', () => false);
-  const yards = K.PORTS.filter(q => K.portKind(q) === 'verft').map(q => ({id:q.id, name:q.name, p:q.p, d:K.dist(at, q.p)})).sort((a, b) => a.d - b.d);
+  const near0 = () => K.PORTS.filter(q => K.portKind(q) === 'verft').map(q => ({id:q.id, name:q.name, p:q.p, d:K.dist(at, q.p)})).sort((a, b) => a.d - b.d); let yards = near0();
   // a way of `len` km from a to b by a point off to the side
   const bent = (a, b, len) => { const d = K.dist(a, b), h = Math.sqrt(Math.max(0, len * len - d * d)) / 2, ux = (b.x - a.x) / d, uy = (b.y - a.y) / d;
     return {wps:[{x:(a.x + b.x) / 2 - uy * h, y:(a.y + b.y) / 2 + ux * h}, {x:b.x, y:b.y}]}; };
@@ -36,6 +36,26 @@ export default async function (t){
     const q = await call({0:f, 1:D(1) * 1.0001}); t.eq([q.tow.port, q.asked], [yards[1].id, [0, 1]], 'ruteplanleggeren gir ' + what + ' for det nærmeste: det neste med en vei'); }
   const none = await call(Object.fromEntries(yards.map((y, i) => [i, no])));
   t.eq(none.tow.port, yards[0].id, 'ingen vei til noe verft: det nærmeste i luftlinje, som før'); t.near(none.nm, D(0) / NM, 0.01, 'og i rett linje, så slepet aldri står fast (nm)');
+
+  // how much longer the tow can be than the old choice (the nearest in a straight line, by its way or straight over): never longer when
+  // the planner has a way there, whatever it says of the others (it depends on the boat: the draught, the ice class), and at most twice
+  // the straight line when it has none; 300 made-up answers, a refusal in every third
+  let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, bad = {way:[], none:[]}, cnt = {way:0, none:0, moved:0};
+  for (let k = 0; k < 300; k++){
+    const plan = {}; yards.forEach((y, i) => { plan[i] = rnd() < 1 / 3 ? no : y.d * (1.0001 + rnd() * 8); });
+    const q = await call(plan), had = plan[0] !== no, was = (had ? plan[0] : D(0)) / NM, kind = had ? 'way' : 'none'; cnt[kind]++; if (q.tow.port !== yards[0].id) cnt.moved++;
+    if (q.nm > was * (had ? 1 : 2) + 0.01) bad[kind].push([+was.toFixed(1), +q.nm.toFixed(1)]); }
+  t.ok(cnt.way > 100 && cnt.none > 50 && cnt.moved > 50, 'de 300 svarene dekker begge tilfellene', cnt);
+  t.eq(bad.way, [], 'vei til det nærmeste i luftlinje: slepet blir aldri lengre enn før, uansett hva båten gjør med de andre veiene');
+  t.eq(bad.none.slice(0, 3), [], 'ingen vei til det nærmeste: slepet blir høyst to ganger den rette linja dit');
+
+  // Svalbard has one yard: no way there (the drift ice, too shallow, the chart not loaded) never sends her to the mainland
+  const home = at; at = K.natP(78.10, 14.0); yards = near0();
+  t.ok(yards[0].d < 60 && yards[1].d > 700, 'Svalbard: ett verft, det neste på fastlandet', yards.slice(0, 2));
+  for (const [what, f] of [['ingen rute', no], ['null', () => Promise.resolve(null)], ['et avvist løfte', () => Promise.reject(new Error('x'))]]){
+    const q = await call({0:f}); t.eq([q.tow.port, Math.round(q.nm)], [yards[0].id, Math.round(D(0) / NM)], 'Svalbard, ' + what + ' til Longyearbyen: slepet går dit likevel, i rett linje (nm)'); }
+  const sv = await call({0:D(0) * 3}); t.eq([sv.tow.port, sv.asked], [yards[0].id, [0]], 'Svalbard med en vei tre ganger så lang: til Longyearbyen, og fastlandet regnes ikke ut');
+  at = home; yards = near0();
 
   // the words and the paper, minute by minute to the quay
   const x = await call({0:far, 1:short}), S = x.S, b = x.b, name = yards[1].name, left = K.TOW.left || (() => ['', '']);

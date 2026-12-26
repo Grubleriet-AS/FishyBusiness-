@@ -1726,7 +1726,7 @@ function towRoutes(b){
   // nearest in a straight line are tried in turn till the next one is farther off that way than the best way found is long, six at most
   const yards = PORTS.filter(q => portKind(q) === 'verft').map(q => ({q, d:dist(sea, q.p)})).sort((u, v) => u.d - v.d).slice(0, 6);
   const toYard = async () => { let best = null, len = Infinity;
-    for (const {q, d} of yards){ if (d >= len || b.tow !== t) break; const w = await way(sea, q.p, null, q.id), l = w ? leiaLen(w) : Infinity; if (l < len){ len = l; best = {w, id:q.id}; } }
+    for (const {q, d} of yards){ if (d >= len || b.tow !== t) break; const w = await way(sea, q.p, null, q.id), l = w ? leiaLen(w) : Infinity; if (l < len){ len = l; best = {w, id:q.id}; } else if (!w && q === yards[0].q) len = 2 * d; }   // (no way to the nearest: another at most twice as far as she is in a straight line, never the mainland from Svalbard)
     return best || {w:await way(sea, portById(t.port).p, null, t.port) || [sea, portById(t.port).p], id:t.port}; };
   Promise.all([way(t.bp, sea, t.baseId, null), toYard()]).then(([w0, y]) => {
     TOWBUSY.delete(t); if (b.tow !== t) return;
