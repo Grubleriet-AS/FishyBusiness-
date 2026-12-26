@@ -9424,3 +9424,6 @@
 2026-12-26 14:46	ccr-4b53f87c-xfhet6	c486fcbfd+	boottest	OK	12	lite	samtidig	
 2026-12-26 14:47	ccr-4b53f87c-xfhet6	c486fcbfd+	csptest	OK	89	lite	samtidig	
 2026-12-26 14:47	ccr-4b53f87c-xfhet6	c486fcbfd+	admintest	OK	77	lite	samtidig	
+2026-12-26 16:14	ccr-4b53f87c-xfhet6	943249e4d	driftsplan2ui	OK	10	lite	samtidig	
+2026-12-26 16:14	ccr-4b53f87c-xfhet6	943249e4d	mannskapsordre	OK	28	lite	samtidig	
+2026-12-26 16:16	ccr-4b53f87c-xfhet6	943249e4d	driftsplan2test	OK	86	lite	alene	
