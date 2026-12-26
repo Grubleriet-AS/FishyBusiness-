@@ -22,7 +22,9 @@ FB8, første del (25.12.2026). Jonas: «Se på hvordan animasjonene til mannskap
 - **Blikket:** har oppgaven øyne (`HOLDT.eyes`), vendes hodet mot det han arbeider med (kleppspissen, snøret, garnet, ellers mellom hendene), og han ser opp en gang iblant (`livGlance`). Hodet er en fjær, så det henger litt etter.
 - **Pusten** (`livBreath`) og **vekten** fra det ene beinet til det andre (`livWeight`, gjennom sjøbeina), hver i sin takt, og klokka hans går inntil 6 % fortere eller seinere enn de andres (`LIV.PACE`).
 - **Skuldrene** følger hendene litt etter.
-- **Ryggen er tung** (`livBack`, `LIV.BACK`): den går etter hendene i et menneskes fart, og så lenge arbeidet varer, blir han stående bøyd. Før dukket han ned i stampen og opp igjen for hvert grep, i over 500° i sekundet.
+- **Ryggen er tung** (`livBack`, `LIV.BACK`): den går etter hendene i et menneskes fart, og den retter seg saktere enn den bøyes så lenge arbeidet varer. Før dukket han ned i stampen og opp igjen for hvert grep, i over 500° i sekundet.
+- **Ryggen begynner samtidig med hånda.** Bøyningen ligger i stillingen (`workLow`), ikke bare i «ryggen tar resten når armen er strak»: egneren lener seg over stampen mens kroken går ned (`egnLean`, 3 s per krok, før 2,4), og bløggeren bruker 1,9 s på å hente en fisk på dørken (`DKDOWN` i `09-landing-deck.js`, før 1,0). En stilling som tar i noe langt nede, skal ha bøyningen sin der; ellers må alt skje på slutten, og hånda når ikke fram i tide.
+- **Nakken går med ryggen** (`LIV.HEAD.bent`, `.neck`): står han dypt bøyd, bøyes hodet videre ned mot hendene, og det holdes ikke lenger bakover enn en nakke går.
 
 ## Hendene og juksa
 **En flat hånd** på noe vannrett (rekka, bordet) peker framover og litt innover når underarmen ikke gjør det selv; før snudde hånda på rekka seg helt rundt når vekten skiftet. Rett framover gikk albuen 2 cm inn i siden (`lemmer`).
@@ -34,23 +36,24 @@ Snøret hales hånd over hånd (`HOLDT.jigup`), og han snur seg mot karet når h
 ## Når det er av
 - **`#liv0`** i adressen slår alt av.
 - **Lenger unna enn 40 m** (`LIV.FAR`).
-- **Når en test holder klokka** (`SJOBEIN.test.T` eller `.t`): stillingen som den er, bare med blikket på arbeidet. Derfor måler `folk2maal`, `lemmer` og `sjobein` det samme som før.
+- **Når en test holder klokka** (`SJOBEIN.test.T` eller `.t`): stillingen som den er, bare med blikket på arbeidet. Derfor måler `folk2maal`, `lemmer` og `sjobein` stillingene selv, uten overgangene. (Stillingene for egning, agnrensing og bløgging er endret, se «Ryggen begynner samtidig med hånda».)
 
 ## Målt (sjark, stille sjø, 120 steg i sekundet, `tests/folkliv.py`)
 | | Før | Nå |
 |---|---|---|
 | Største hopp på ett bilde, hånd | 57 cm | 5 cm |
-| Største hopp på ett bilde, hode | 49 cm | 5 cm |
-| Største hopp på ett bilde, albue | 51 cm | 8 cm (i gange) |
-| Antall hopp over 8 cm i de seks scenene (rundt 5 personminutter) | 477 | 0 |
-| Fra ansiktets retning til nærmeste hånd, i snitt over oppgavene | 68° | 34–38° |
-| Den som lener seg: halve sekunder der hodet er helt stille | 94 % | 6 % |
-| Ryggens største fart (egning) | 515–635° i sekundet | 85° |
-| Dukk ned og opp innen 0,6 s (egning, 45 s) | 19 | 0 |
+| Største hopp på ett bilde, hode | 50 cm | 3 cm |
+| Største hopp på ett bilde, albue | 51 cm | 6 cm |
+| Antall hopp over 8 cm i de seks scenene (rundt 5 personminutter) | 480–560 | 0 |
+| Fra ansiktets retning til nærmeste hånd, i snitt over oppgavene | 68° | 30–32° |
+| Den som lener seg: halve sekunder der hodet er helt stille | 94 % | 9 % |
+| Ryggens største fart, egning | 515–635° i sekundet | 85° |
+| Ryggens største fart, bløgging av en fisk på dørken | 309° i sekundet | 122° |
+| Hakk ned og opp innen 0,3 s, alle oppgavene | 33 | 0 |
 | To i pause, samvariasjon (1 er helt likt) | 1,00 | høyst 0,75 |
 | Regnetid per figur (`#liv0` mot på, samme side) | 0,12–0,17 ms | 0,14–0,19 ms |
 
-**Hånda bruker tid på veien:** i egning, bløgging og juksadrag er den over 3 cm fra stillingens punkt 30–40 % av tida, fordi stillingene der bytter plass flere ganger i sekundet. I haling og sløying er det 5 % eller mindre.
+**Hånda bruker tid på veien:** på vei dit, eller fordi ryggen ikke er kommet langt nok ned for armen ennå, er den over 3 cm fra stillingens punkt 23 % av tida i alt (bløgging 56 %, klepping 47 %, egning og juksadrag 32 %, haling og sløying 7 % eller mindre). Når han tar i fisken eller kroken, er den der.
 
 ## Når to møtes på dekket (`giveWay` i `src/js/deckcrew.js`)
 Den som går, ser den som står i veien, en drøy meter foran seg, går rundt ham med inntil en halv meter mellom dem, og tilbake på sin egen vei. Er det trangt, går han så langt til siden som det er plass til. Veien (rutene) og tida han bruker, er som før. Før dyttet spillet dem 3 cm fra hverandre **per bilde**: 4,8 m/s et øyeblikk på en rask skjerm, og tvers gjennom hverandre likevel (10 cm; nå 33 cm og høyst 1,4 m/s, `tests/crewwalk.py`).
