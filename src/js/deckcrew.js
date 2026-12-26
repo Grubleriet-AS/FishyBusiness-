@@ -1584,7 +1584,7 @@ const HOLDT = {
   // he stands the stool he sits on is (the seat under the hips, as the upturned box was drawn: drawWorker W(-0.06)); the bucket on the
   // other stool by his right knee at egn.at, its foot on the seat (steg 125f, Jonas 15.11.2026: «En krakk til»)
   krakk:{H:0.46, half:0.21, back:0.06},
-  bleed:{dip:0.95, knee:[0.62, 0.24, 0.25]},   // how far down in his knees the bleeder goes for a fish that lies on the deck (workLow's dip; with 0.62 the hand was 12 cm short of the fish), and where the hand that waits hangs meanwhile, down by his right foot [ahead, up, to his right]
+  bleed:{dip:0.95, knee:[0.62, 0.24, 0.25], take:0.57, swing:0.4},   // take: when in the round (its first second) the fish leaves the deck for his hand, swing: how far from his chest he swings it to let go (m). how far down in his knees the bleeder goes for a fish that lies on the deck (workLow's dip; with 0.62 the hand was 12 cm short of the fish), and where the hand that waits hangs meanwhile, down by his right foot [ahead, up, to his right]
   fish:{r:0.11, at:[0.25, 0.5, 0.8], swap:[0.08, 0.55], round:0.36, thr:[0.1, 0.15, 0.85, 1.4]},   // a fish hanging from the hand at the gutting: its half thickness and the points down it that are tried (shares of its size and its length); swap: m nearer his right shoulder than his left the tub is for the right hand to take the fish out of it, and the share of the way to the table's edge where it changes hands; round: m from his own middle the gutted fish keeps on its way through the air to the crate (thrown round him when the crate is behind him), thr: his middle m ahead of his feet, the shares of the throw between which its nearest point to him is looked for, and how many times what it lacks the bow may be
   // the fish box carried across him (Jonas 14.11.2026, with two pictures of boxes carried: «Tror også du må jobbe med grepet på
   // kasse-bæringen»): the hands are under its bottom, the palms up, and it rests against his belly. Half its depth and its length,
@@ -1982,8 +1982,9 @@ const LIV = {
   BODY:{AV:2.5, ahead:0.45, down:0.25, bend:0.08, side:0.9, hand:0.35, twist:0.14, w:10, z:0.75},
   // the back is heavy (Jonas 25.12.2026: «de skal bevege seg som ekte mennesker»): it goes after the hands at a person's speed (w 1/s: 40 degrees
   // at 95 a second at the most; it was 500, a peck down into the tub and up again at every hook), and while the work goes on he stays bent as
-  // far as it last asked, straightening by up rad/s, until he does something else
-  BACK:{w:11, z:0.95, up:2, turn:14, far:0.4},
+  // far as it last asked, straightening by up rad/s, until he does something else. chest: a hand nearer his chest than this (m) goes up with
+  // it while he straightens, over so much more not at all
+  BACK:{w:11, z:0.95, up:2, turn:14, far:0.4, chest:[0.16, 0.14]},
   BREATH:{hz:0.24, bend:0.014},          // breaths a second at rest, and rad the chest goes with one (the pub's figures: 0.24 and 1.4°, ui/09b-pub.js FOLK)
   // the weight from one leg to the other: about every so many s, over t s, m the hips go over the leg he stands on, rad the back leans the other way,
   // the hips' slope (the free side lower) and m down, and how much of it he has at work

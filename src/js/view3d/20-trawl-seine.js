@@ -179,10 +179,10 @@
       st.slump = clamp((0.96 - ef) * 1.6, 0, 0.35); st.tape = !!(a.c && a.c.cut && S.t < a.c.cut); if (a.put) st.put = {task:a.put.task, u:clamp(a.putU || 0, 0, 1)};
       // a moment (G3.crewFx, 14-crewlife.js crewSlip): a fish slips over the side, the knife slips and a hand is cut
       const fx = CFX.get(a.id);
-      if (fx){ const age = now - fx.t0, dur = fx.kind === 'slip' ? 2.6 : 2.4;
+      if (fx){ const age = now - fx.t0, dur = fx.kind === 'slip' ? 3.4 : 2.4;
         if (age > dur || a.mode !== 'at' || ev) CFX.delete(a.id);
         else { st.task = fx.kind; st.fx = true; if (fx.kind === 'cut') st.cutU = age / dur;
-          else { st.slipU = age / dur; st.slip = fx; const r = fx.rail;
+          else { st.slipU = age / 2.6; st.slip = fx; const r = fx.rail;
             if (r){ st.Rl = rel([a.x + r.F[0] * r.d, a.y + r.y, a.z + r.F[1] * r.d]); st.Wt = rel([a.x + r.F[0] * (r.d + 0.9), -0.1, a.z + r.F[1] * (r.d + 0.9)]);
               let dh = Math.atan2(r.F[0], -r.F[1]) - a.h; while (dh > Math.PI) dh -= 2 * Math.PI; while (dh < -Math.PI) dh += 2 * Math.PI;
               st.h += dh * ease(Math.min(1, age / 0.3)) * (1 - ease(Math.max(0, (age / dur - 0.8) / 0.2))); } } } }

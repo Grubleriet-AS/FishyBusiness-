@@ -88,7 +88,8 @@
   // (the baiter's round, a hook: 0 to 1, and how far he leans over the tub in it: he bends as the hand goes down with the hook and
   // rises as it comes up, FB8; before the back went only when the arm was out, 45 degrees in a third of a second, and up again)
   const EGNC = {egn:3.0, strip:2.5}, egnC = (k, T, idx) => ((tW(T) + idx * 0.9) % EGNC[k]) / EGNC[k], ease01 = u => u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u);
-  const egnLean = c => c > 0.45 && c < 0.92 ? ease01((c - 0.45) / 0.42) : 1 - ease01(((c + 0.08) % 1) / 0.33);
+  // (from where in the round he bends: the one who strips has his hand down in the bucket by his side until 0.62)
+  const egnLean = (k, c) => { const a = k === 'egn' ? 0.45 : 0.62; return c > a && c < 0.92 ? ease01((c - a) / (0.87 - a)) : 1 - ease01(((c + 0.08) % 1) / 0.33); };
   const tW = T => SJOBEIN.test && SJOBEIN.test.t != null ? SJOBEIN.test.t : T;   // (the world's clock for the rounds that run on it, egn strip mend gut binoc: the moment asked for in a test, steg 125)
   // (the seconds he has been lowering the box, st.s; the tests' moment when they ask for the pose)
   const stowS = st => st.s || (SJOBEIN.test && SJOBEIN.test.task === 'stow' && SJOBEIN.test.t) || 0;
@@ -103,7 +104,8 @@
     if (st.tubC) return [st.tubC.squat || 0, 0.12 * (st.tubC.squat > 0.05 ? 1 : 0)];   // (the line tub: down on the knees to it where it stands low, up with it; steg 125f)
     if (k === 'carry' && st.crate !== false) return [0, -HOLDT.box.lean];
     // (the gaff: down on the knees as its tip goes over the rail to the fish, and up with it)
-    if (k === 'gaff' && e && c < 1.2){ const u = c < 0.5 ? c / 0.5 : c < 0.75 ? 1 : 1 - (c - 0.75) / 0.45; return [HOLDT.gaff.dip * u * u * (3 - 2 * u), 0.06]; }
+    // (FB8: and the back goes with it as it swings out and in again, or the hand before is a span off the shaft until the back has come after)
+    if (k === 'gaff' && e && c < DKDUR.gaff){ const u = c < 0.5 ? c / 0.5 : c < 0.75 ? 1 : Math.max(0, 1 - (c - 0.75) / 0.45), l = c < 1.4 ? ease01(c / 0.3) * (1 - ease01((c - 1.05) / 0.3)) : ease01((c - 1.6) / 0.25) * (1 - ease01((c - 2.05) / 0.35)); return [HOLDT.gaff.dip * u * u * (3 - 2 * u), 0.06 + 0.26 * l]; }
     if (k === 'hose' || k === 'coil' || k === 'stack' || k === 'gut' || k === 'haul') return [0, 0.12];
     if (k === 'ice') return [0, 0.22];
     if (k === 'lean') return [0, 0.1];
@@ -112,7 +114,7 @@
     if (k === 'bleedst') return [0, 0.14];
     if (k === 'gutw'){ const s = gutS(st, T, idx), u = s < 0.9 ? Math.sin(s / 0.9 * Math.PI / 2) : s < 1.4 ? 1 - (s - 0.9) / 0.5 : 0; return [0.12 * u, 0.14 + 0.24 * u]; }
     if (k === 'pack'){ const L = st.lay; if (L != null && L >= 0 && L < 1.5){ const u = Math.sin(Math.min(1, L / 1.5) * Math.PI); return [0.4 * u, 0.22 + 0.3 * u]; } return [0, 0.22]; }
-    if (k === 'egn' || k === 'strip') return [0, 0.28 + 0.2 * egnLean(egnC(k, T, idx)), 1];   // (sitting on an upturned bin at the tub)
+    if (k === 'egn' || k === 'strip') return [0, 0.3 + 0.18 * egnLean(k, egnC(k, T, idx)), 1];   // (sitting on an upturned bin at the tub)
     if (k === 'helmsit' || k === 'drive') return [0, 0.05, 1];   // (on the helm seat, where the boat is steered sitting, or the forklift's seat)
     if (k === 'mend') return [0, 0.16];
     if (k === 'stow'){ const u = clamp((st.s || 0) / 1.2, 0, 1); return [0.55 * Math.sin(u * Math.PI / 2), 0.5 * Math.sin(u * Math.PI / 2)]; }
@@ -396,11 +398,12 @@
       // blood runs), swings and tosses it into the bleeding tub, and goes back to the jig
       // (steg 125: his own points go with his hips while he is down at the fish on the deck and on his way up, bx ahead and by
       // down; written from his feet they were in his belly while he rose, and the hand that waits was pushed 8 cm out to his side)
-      case 'bleed': { const e = st.ev, c = e ? e.k : 99, bx = bend0 * 0.4, by = dy, jl = W(0.3 + bx, 0.9 + by, -0.16), dk = clamp(dip / HOLDT.bleed.dip, 0, 1), jr = dk ? lerp3(W(0.34, 0.95, 0.16), W(...HOLDT.bleed.knee), dk) : W(0.34, 0.95, 0.16) /* (the hand that waits is on his knee while he is down) */, chest = W(0.42 + bx, 1.08 + by, -0.04), kUp = W(0.38 + bx, 1.2 + by, 0.2), kDn = W(0.48 + bx, 1.0 + by, -0.12);
+      case 'bleed': { const e = st.ev, c = e ? e.k : 99, bx = bend0 * 0.4, by = dy, jl = W(0.3 + bx, 0.9 + by, -0.16), dk = clamp(dip / HOLDT.bleed.dip, 0, 1), jr = dk ? lerp3(W(0.34, 0.95, 0.16), W(...HOLDT.bleed.knee), dk) : W(0.34, 0.95, 0.16) /* (the hand that waits is on his knee while he is down) */, chest = W(0.37 + bx, 1.08 + by, -0.04), kUp = W(0.36 + bx, 1.2 + by, 0.2), kDn = W(0.41 + bx, 1.0 + by, -0.07);   /* (near enough before him for the hand with the knife to come over to it) */
         let L = jl, Rh = jr; st.held = null; st.knife = false; st.toss = null; st.blood = -1;
-        if (e && c < DKDUR.bleed){ const R = [e.R[0], e.R[1] + 0.1, e.R[2]], U = [e.U[0], e.U[1] + 0.3, e.U[2]], sw = [chest[0] + (U[0] - chest[0]) * 0.35, chest[1] + 0.15, chest[2] + (U[2] - chest[2]) * 0.35];
-          if (c < 0.5){ L = lerp3(jl, R, ease(c / 0.5)); if (c > 0.3) st.held = L; }
-          else if (c < 1.0){ L = lerp3(R, chest, ease((c - 0.5) / 0.5)); st.held = L; }
+        if (e && c < DKDUR.bleed){ const R = [e.R[0], e.R[1] + 0.1, e.R[2]], U = [e.U[0], e.U[1] + 0.3, e.U[2]], sf = Math.min(0.35, HOLDT.bleed.swing / Math.max(0.01, Math.hypot(U[0] - chest[0], U[2] - chest[2]))), sw = [chest[0] + (U[0] - chest[0]) * sf, chest[1] + 0.15, chest[2] + (U[2] - chest[2]) * sf];   /* (no further out than his arm goes: where the tub is 3.6 m off the fish left from 0.8 m beyond his hand) */
+          const dn = e.deck ? 0.6 : 0.5;
+          if (c < dn){ L = lerp3(jl, R, e.deck ? ease(clamp((c - 0.12) / 0.43, 0, 1)) : ease(c / 0.5)); if (c >= (e.deck ? HOLDT.bleed.take : 0.3)) st.held = L; }   /* (the one on the deck when his hand is down at it, a little after his knees and his back) */
+          else if (c < 1.0){ L = lerp3(R, chest, ease((c - dn) / (1 - dn))); st.held = L; }
           else if (c < 1.8){ L = chest; st.held = L; st.knife = true; Rh = lerp3(kUp, kDn, ease(clamp((c - 1.1) / 0.3, 0, 1))); if (c > 1.25) st.blood = (c - 1.25) / 0.6; }
           else if (c < 2.2){ const u = ease((c - 1.8) / 0.4); L = lerp3(chest, sw, u); Rh = lerp3(kDn, jr, u); st.knife = c < 2.0; if (c < 2.05) st.held = L; }
           else { const u = ease(Math.min(1, (c - 2.2) / 0.8)); L = lerp3(sw, jl, u); }
@@ -451,7 +454,7 @@
       // baiting the line (Jonas 20.10.2026: «Egning av liner må også ha animasjoner»): a hook from the tub's rim, a bit of bait from the
       // bucket at his right, on the hook, and the baited hook laid down in the tub; stripping takes the old bait off into the bucket and
       // now and then throws the bucket's bits over the rail (st.Tu the tub, st.Bk the bucket, st.Of over the rail)
-      case 'egn': case 'strip': { const Tu = st.Tu || W(0.55, 0.38, 0), Bk = st.Bk || W(...HOLDT.egn.at), egn = st.task === 'egn', c = egnC(st.task, T, idx), lx = 0.16 * egnLean(c);   /* (what he holds before him goes ahead with him as he leans) */
+      case 'egn': case 'strip': { const Tu = st.Tu || W(0.55, 0.38, 0), Bk = st.Bk || W(...HOLDT.egn.at), egn = st.task === 'egn', c = egnC(st.task, T, idx), lx = 0.16 * egnLean(st.task, c);   /* (what he holds before him goes ahead with him as he leans) */
         const rim = [Tu[0] - F[0] * 0.2 - R[0] * 0.08, Tu[1] + 0.02, Tu[2] - F[1] * 0.2 - R[1] * 0.08], mid = W(0.32 + lx, 0.72, 0.02), inT = [Tu[0] - F[0] * 0.06, Tu[1] - 0.04, Tu[2] - F[1] * 0.06], bk = [Bk[0], Bk[1] + 0.26, Bk[2]];
         st.bait = null; st.old = null; st.hook = null; st.flick = null; st.bucket = null; st.spill = -1;
         // the bucket's bits over the rail, every 25 s or so while stripping (the gulls come for them)
@@ -558,9 +561,9 @@
         hands = [W(0.22, 0.92, 0.3), lerp3(W(0.35, 1.0, -0.12), W(0.3, 1.22 + sh, -0.04 + sh * 0.5), up)]; break; }
       // a fish that slips: he grabs after it toward the rail (st.Rl), and a hand to his cap after
       case 'slip': { const u = st.slipU || 0, mid = W(0.32, 1.05, 0), R2 = st.Rl || W(0.7, 1.0, 0), L2 = lerp3(mid, [R2[0], R2[1] + 0.05, R2[2]], 0.75);
-        const g = u < 0.16 ? 0 : u < 0.36 ? ease((u - 0.16) / 0.2) : u < 0.58 ? 1 : 1 - ease((u - 0.58) / 0.3);
+        const g = u < 0.16 ? 0 : u < 0.36 ? ease((u - 0.16) / 0.2) : u < 0.5 ? 1 : 1 - ease(Math.min(1, (u - 0.5) / 0.34));
         hands = [lerp3(W(0.32, 1.05, 0.09), [L2[0] + R[0] * 0.08, L2[1], L2[2] + R[1] * 0.08], g), lerp3(W(0.32, 1.05, -0.09), [L2[0] - R[0] * 0.08, L2[1], L2[2] - R[1] * 0.08], g)];
-        if (u > 0.62){ const c = ease(Math.min(1, (u - 0.62) / 0.14)) * (1 - ease(Math.max(0, (u - 0.88) / 0.12))); hands[0] = lerp3(hands[0], W(0.06, 1.72, 0.1), c); } break; }
+        if (u > 0.82){ const c = ease(Math.min(1, (u - 0.82) / 0.2)) * (1 - ease(clamp((u - 1.08) / 0.22, 0, 1))), o = 0.16 * Math.sin(Math.PI * c); hands[0] = lerp3(hands[0], W(0.06, 1.72, 0.1), c); hands[0][0] += F[0] * o; hands[0][2] += F[1] * o; } break; }   // (he straightens up first: the hand went to where his brow is standing while he was still bent over the rail. Up and down again out before his chin, not through it)
       // at the door: a hand out to it before going in
       case 'door': hands = [W(0.38, 1.05, 0.16), W(0.0, 0.82, -Math.max(0.22, sideZ(0.82)))]; break;
       default: { const hy = (near ? 0.76 : 0.82) + HOLDT.HANGY;   /* (where the arm reaches, hanging) */ hands = [W(-sw * 0.15, hy, 0.26), W(sw * 0.15, hy, -0.26)]; seaH = 3; }
@@ -709,18 +712,21 @@
       RB = reachBody(SHL, twX ? w0.map(q => torsoInv(q, 0, twX)) : w0, reach, bend); bT = bend + RB.b; tw = clamp(twX + RB.t, -LEMMER.TWIST, LEMMER.TWIST); }
     // (FB8: where the pose has the hands is where they are going; the way there is whole, livEase, in his own frame [ahead, up from the
     // deck, to his right]. What he holds goes with the hand that holds it, and the back and the shoulders go to where the pose has them, not after a hand on its way)
-    let way = null;   // (m each hand is from where the pose has it, for the tests)
+    let way = null, goal = null;   // (m each hand is from where the pose has it, and where that is, for the tests)
     if (LV){ const D = LV.dt, B = LIV.BODY, own = q => { const x = q[0] + eye[0] - st.x, z = q[2] + eye[2] - st.z; LIV3[0] = x * F[0] + z * F[1]; LIV3[1] = q[1] + eye[1] - y; LIV3[2] = x * R[0] + z * R[1]; return LIV3; };
       const raw = [hands[0].slice(), hands[1].slice()], mv = [null, null]; let any = false;
-      for (const i of [0, 1]){ const o = livEase(LV.hand[i], own(hands[i]), D, LIV.W.hand, LIV.KNOCK.m), d = [F[0] * o[0] + R[0] * o[2], o[1], F[1] * o[0] + R[1] * o[2]]; mv[i] = d;
+      const bP = bT, work = st.walk || st.put || !HOLDT.eyes[st.task] ? null : st.task; bT = livBack(LV, bT, D, !!work && work === LV.task); LV.task = work; tw = livSpring(LV.turned, tw, D, LIV.BACK.turn, LIV.BACK.z);
+      // (straightening up he has his hands before his chest where it is, not where the pose has it by now: there his bent chest still was,
+      // and the arm sprang 12 cm aside in one frame. A hand clear of his chest, on the line or the rail, stays where it is)
+      const up = [null, null]; if (bT - bP > 1e-3) for (const i of [0, 1]){ const l = toH(hands[i]), w = 1 - ease01((torsoInv(l, bT, 0)[0] - LIV.BACK.chest[0]) / LIV.BACK.chest[1]); if (w > 0){ up[i] = mul3(sub3(ofH(torsoPt(torsoInv(l, bP, 0), bT, 0)), hands[i]), w); hands[i] = add3(hands[i], up[i]); } }
+      for (const i of [0, 1]){ const o = livEase(LV.hand[i], own(hands[i]), D, LIV.W.hand, LIV.KNOCK.m), d = [F[0] * o[0] + R[0] * o[2], o[1], F[1] * o[0] + R[1] * o[2]]; mv[i] = up[i] ? add3(d, up[i]) : d; if (up[i]) any = true;
         if (Math.abs(o[0]) + Math.abs(o[1]) + Math.abs(o[2]) > 5e-4){ any = true; hands[i][0] += d[0]; hands[i][1] += d[1]; hands[i][2] += d[2]; } }
-      if (LEMMER.log) way = mv.map(d => Math.hypot(d[0], d[1], d[2]));
+      if (LEMMER.log){ way = mv.map(d => Math.hypot(d[0], d[1], d[2])); goal = raw; }
       if (any){ const go = (q, d) => { if (q && q !== hands[0] && q !== hands[1]){ q[0] += d[0]; q[1] += d[1]; q[2] += d[2]; } };
         if (st.gaff){ go(st.gaff.g, mv[0]); go(st.gaff.tip, mv[0]); } if (st.blade) go(st.blade, mv[1]);
         // (a fish or a bucket between the hands or by one of them: with those it is by, not at all half a metre off, on the line's end)
         for (const q of [st.held, st.bucket]) if (q){ const w = [0, 1].map(i => clamp((0.4 - Math.hypot(q[0] - raw[i][0], q[1] - raw[i][1], q[2] - raw[i][2])) / 0.25, 0, 1)), s = Math.max(1, w[0] + w[1]); go(q, [0, 1, 2].map(k => (mv[0][k] * w[0] + mv[1][k] * w[1]) / s)); }
       }
-      const work = st.walk || st.put || !HOLDT.eyes[st.task] ? null : st.task; bT = livBack(LV, bT, D, !!work && work === LV.task); LV.task = work; tw = livSpring(LV.turned, tw, D, LIV.BACK.turn, LIV.BACK.z);
       // (the back and the shoulders go with the hands, a little after: from where the hands have been lately)
       const a = own(hands[0]).slice(), b = own(hands[1]), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, a[0] - b[0]], ka = LV.avOn && D >= 0 ? 1 - Math.exp(-D / B.AV) : 1; LV.avOn = true; for (let k = 0; k < 4; k++){ LV.av[k] += (m[k] - LV.av[k]) * ka; m[k] -= LV.av[k]; }
       livSpring(LV.bd, clamp(m[0] * B.ahead - m[1] * B.down, -B.bend, B.bend), D, B.w, B.z); livSpring(LV.tw, clamp(m[2] * B.side - m[3] * B.hand, -B.twist, B.twist), D, B.w, B.z); }
@@ -742,12 +748,14 @@
     // thing and then another, at work he looks up now and then (LV: as he lives; a pose held by the tests has its eyes on the work)
     const eyesOn = LIV.on && HOLDT.eyes[st.task] && st.task !== 'binoc' && !(st.walk || st.put), up0 = LV && !st.walk ? livGlance(T, LV.seed, eyesOn) : null;
     if (eyesOn && !up0){ const H = LIV.HEAD, A = st.task === 'gaff' && st.gaff ? st.gaff.tip : st.task === 'jig' && st.Rl ? st.Rl : st.gf && st.gf.at ? st.gf.at : st.task === 'bleed' ? hands[1] : lerp3(hands[0], hands[1], 0.5), x = A[0] - hd[0], z = A[2] - hd[2], a = x * F[0] + z * F[1], r = x * R[0] + z * R[1];
-      hy = -clamp(Math.atan2(r, Math.max(a, H.near)) * H.yaw, -H.side, H.side); hp = clamp(Math.atan2(A[1] - hd[1], Math.max(H.near, Math.hypot(a, r))) * H.pitch, -H.down - Math.max(0, bT) * H.bent, H.up); }   // (bent over it, the neck bends on from the back)
+      /* (bent right down his hands are under his chest, behind his face: he looks straight down and in under himself, and does not turn his head to the side for it) */
+      const un = A[1] < hd[1] ? Math.max(0, -a) : 0;
+      hy = -clamp(Math.atan2(r, Math.max(a, H.near) + 3 * un) * H.yaw, -H.side, H.side); hp = clamp(Math.atan2(A[1] - hd[1], un ? Math.max(H.near, Math.abs(r)) - un : Math.max(H.near, Math.hypot(a, r))) * H.pitch, -H.down - Math.max(0, bT) * H.bent, H.up); }   // (bent over it, the neck bends on from the back)
     // (a hand at the mouth or the eyes, FQ: the face is where the hand has it)
     else if (up0 && !hy && !FQ[0] && !FQ[1]){ hy = -up0[0]; hp = eyesOn ? up0[1] : hp + up0[1]; }
     if (LV){ const H = LIV.HEAD; hp = Math.min(hp, H.neck - bT);   /* (and no further back than a neck goes: bent right down he does not look level ahead) */ hy = livSpring(LV.hy, hy, LV.dt, H.w, H.z); hp = livSpring(LV.hp, hp, LV.dt, H.w, H.z); }
-    const LQ = LEMMER.log ? {idx, task:st.task || null, walk:!!st.walk, ev:!!(st.ev || st.fx), put:!!st.put, deck:!!st.deck, sea:!!SE, sit:!!sit, near, L:LL, at:[st.x - eye[0], y - eye[1], st.z - eye[2]], h, rail:st.rail || null, b:bT - bend, t:RB ? RB.t : 0, drop, hip:LEG.map(g => g.hip.slice()), knee:LEG.map(g => g.knee.slice()), foot:LEG.map(g => g.foot.slice()), kf:LEG.map(g => g.kf), lo:LEG.map(g => g.over),
-      sh:[], el:[], wr:[], elT:[], tg:[hands[0].slice(), hands[1].slice()], gp:[], ao:[0, 0], ov:[null, null], T, gl:[0, 0], wrT:[null, null], hy, hp, hd:hd.slice(), way} : null;
+    const LQ = LEMMER.log ? {idx, task:st.task || null, walk:!!st.walk, ev:!!(st.ev || st.fx), ek:st.ev ? st.ev.k : null, put:!!st.put, deck:!!st.deck, sea:!!SE, sit:!!sit, near, L:LL, at:[st.x - eye[0], y - eye[1], st.z - eye[2]], h, rail:st.rail || null, b:bT - bend, t:RB ? RB.t : 0, drop, hip:LEG.map(g => g.hip.slice()), knee:LEG.map(g => g.knee.slice()), foot:LEG.map(g => g.foot.slice()), kf:LEG.map(g => g.kf), lo:LEG.map(g => g.over),
+      sh:[], el:[], wr:[], elT:[], tg:[hands[0].slice(), hands[1].slice()], gp:[], ao:[0, 0], ov:[null, null], T, gl:[0, 0], wrT:[null, null], hy, hp, hd:hd.slice(), way, goal} : null;
     const AO = [0, 0], ARM = [null, null];   // (m each hand is short of its point: the arm at its reach, with the body gone after it)
     LEMMER.prof = FG.prof;   // (the wrists keep clear of this figure's own trunk, armIk)
     for (const i of [0, 1]){ const sd = i ? -1 : 1, sh = ofT(SHL[i]); let z = nrm3(sub3(hands[i], sh)), o = null, wf;
@@ -761,7 +769,7 @@
       else if (LV){ const Q = wf[1], g = (GRIP[HS[i].g] || GRIP.relax)[i ? 'L' : 'R'].at, dn = v => [v[0] * F[0] + v[2] * F[1], v[1], v[0] * R[0] + v[2] * R[1]], ew = v => [F[0] * v[0] + R[0] * v[2], v[1], F[1] * v[0] + R[1] * v[2]], M = livTurn(LV.palm[i], figCols(dn(Q[0]), dn(Q[1]), dn(Q[2])), LV.dt, LIV.W.grip), e = livEase(LV.hold[i], g, LV.dt, LIV.W.grip, LIV.KNOCK.m);
         if (M || Math.abs(e[0]) + Math.abs(e[1]) + Math.abs(e[2]) > 1e-3){ const q = M ? [0, 1, 2].map(k => ew([M[k], M[3 + k], M[6 + k]])) : Q; wf = [sub3(hands[i], inFrame(q, [g[0] + e[0], g[1] + e[1], g[2] + e[2]])), q]; o = armIk(SHL[i], toT(wf[0]), sd, LL, o); } }
       // (FB8: and where the arm was put clear of the trunk another way than the frame before, out to the side instead of ahead, it goes there)
-      let ez = 0; if (LV){ const w = toT(wf[0]), e = livEase(LV.push[i], [o.e[0] - w[0], o.e[1] - w[1], o.e[2] - w[2]], LV.dt, LIV.W.hand, LIV.KNOCK.m); ez = Math.hypot(e[0], e[1], e[2]);
+      let ez = 0; if (LV){ const w = toT(wf[0]), e = livEase(LV.push[i], [o.e[0] - w[0], o.e[1] - w[1], o.e[2] - w[2]], LV.dt, LIV.W.hand, LIV.KNOCK.m); ez = Math.hypot(e[0], e[1], e[2]); if (LQ && LQ.way) LQ.way[i] = Math.max(LQ.way[i], ez);
         if (ez > 1e-3){ const k = Math.hypot(o.over, o.near, o.push), q = [o.e[0] + e[0], o.e[1] + e[1], o.e[2] + e[2]]; LEMMER.prof = null; LEMMER.own = true; try { o = armIk(SHL[i], q, sd, LL, o); } finally { LEMMER.prof = FG.prof; LEMMER.own = false; } ez = Math.hypot(ez, k); } }
       const el = ofT(o.j), wr = ofT(o.e), Fr = wf[1]; AO[i] = Math.hypot(o.over, o.near, o.push, ez); if (LQ){ LQ.ao[i] = AO[i]; LQ.ov[i] = [o.over, o.near, o.push].concat(o.push > 0 && o.dbg ? o.dbg : []); LQ.elT.push(o.j.slice()); LQ.wrT[i] = o.e.slice(); LQ.sh.push(sh.slice()); LQ.el.push(el.slice()); LQ.wr.push(wr.slice()); }
       ARM[i] = {sh, el, wr, Fr};
