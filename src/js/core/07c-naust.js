@@ -67,8 +67,8 @@ function naustClash(x, z, ux, uz, nx, nz, withBld){
 // and a pack that does not come in 25 s is not waited for
 let NAUST_WAIT = {k:'', t:0};
 function naustVecOk(cx, cz){
-  if (!MAPD.man) return true; const T = MAPD.man.tile * 1000; vecWant((cx - 500) / 1000, (cz - 500) / 1000, (cx + 500) / 1000, (cz + 500) / 1000);
-  let ok = true; for (let ty = Math.floor((cz - 500) / T); ty <= Math.floor((cz + 500) / T); ty++) for (let tx = Math.floor((cx - 500) / T); tx <= Math.floor((cx + 500) / T); tx++) if (vecHas(tx, ty) && !vecTile(tx, ty)) ok = false;
+  if (!MAPD.man) return true; const T = MAPD.man.tile * 1000, r = SJO.on ? NAUST_OUT : 500; vecWant((cx - r) / 1000, (cz - r) / 1000, (cx + r) / 1000, (cz + r) / 1000);
+  let ok = true; for (let ty = Math.floor((cz - r) / T); ty <= Math.floor((cz + r) / T); ty++) for (let tx = Math.floor((cx - r) / T); tx <= Math.floor((cx + r) / T); tx++) if (vecHas(tx, ty) && !vecTile(tx, ty)) ok = false;
   if (ok) return true; const n = performance.now(), k = Math.round(cx) + ',' + Math.round(cz); if (NAUST_WAIT.k !== k) NAUST_WAIT = {k, t:n}; return n - NAUST_WAIT.t > 25000;
 }
 // The way out by water from Father's naust (08.11.2026; Jonas: «Noen spillere opplever å ikke kunne forlate kaien ved første oppdrag
@@ -92,7 +92,7 @@ function naustWay(from, pid, lim = SITE_DRAFT + LEIA.minOver, site = null){
   let ap = []; try { ap = approachPath(pt) || []; } catch (e){}
   const atH = q => dist(q, pt.p) < 0.045 ? 'harbour' : ap.some(a => dist(q, a) < 0.03) ? 'lane' : null;
   const open = q => { try { return mapSimAt(q) && rcell(MAPD.L.dc, Math.floor(q.x / 0.1), Math.floor(q.y / 0.1)) > 0 && coastDist(q) >= LANE.clear; } catch (e){ return false; } };
-  const deep = (q, r) => { if (inHarbour(q) || (site && sitePockE(site, q.x * 1000, q.y * 1000) === 0)) return true; try { return depthF(q) >= lim && !rockOnLeg(q, q, r); } catch (e){ return false; } };
+  const deep = (q, r) => { if (harbDeep(q) || (site && !siteFine(site) && sitePockE(site, q.x * 1000, q.y * 1000) === 0)) return true; try { return depthF(q) >= lim && !rockOnLeg(q, q, r); } catch (e){ return false; } };
   // (NAUST_WAY.memo, one shoreSpot's run of rorbuSite: what does not hang on the site, kept for every stretch it tries; a rorbu with no
   // way out near its point tried hundreds of stretches, each over the same cells, and its first 3D frame held the page for seconds,
   // klynge:f17c3d6e, tests/hengrorbu.py. The answers are the same: within one run nothing of the map changes)
@@ -102,11 +102,11 @@ function naustWay(from, pid, lim = SITE_DRAFT + LEIA.minOver, site = null){
   if (W && !W.n){ W.n = 2 * (R + Math.ceil(1 / c)) + 1; W.oi = i0 - (W.n - 1) / 2; W.oj = j0 - (W.n - 1) / 2; W.B = new Int8Array(W.n * W.n); W.T = new Int8Array(W.n * W.n); W.E = new Int8Array(W.n * W.n * 8); }
   const G = (i, j) => { if (!W) return -1; const a = i - W.oi, b = j - W.oj; return a >= 0 && b >= 0 && a < W.n && b < W.n ? a * W.n + b : -1; };
   // the cell without the site: 1 blocked, 0 open, 2 open only in the site's pocket
-  const base = q => { try { if (berthBlocked(q, m)) return 1; if (inHarbour(q)) return 0; } catch (e){ return 1; }
+  const base = q => { try { if (berthBlocked(q, m)) return 1; if (harbDeep(q)) return 0; } catch (e){ return 1; }
     try { return depthF(q) >= lim && !rockOnLeg(q, q, NAUST_WAY.rock) ? 0 : 2; } catch (e){ return 2; } };
   const BL = new Int8Array(S * S), blocked = (i, j) => { const l = L(i, j); let v = BL[l]; if (!v){ const g = G(i, j);
     let b = g >= 0 ? W.B[g] - 1 : -1; if (b < 0){ b = base(ctr(i, j)); if (g >= 0) W.B[g] = b + 1; }
-    let x = b === 1; if (b === 2){ x = true; try { x = !(site && sitePockE(site, (i + 0.5) * c * 1000, (j + 0.5) * c * 1000) === 0); } catch (e){} }
+    let x = b === 1; if (b === 2){ x = true; try { x = !(site && !siteFine(site) && sitePockE(site, (i + 0.5) * c * 1000, (j + 0.5) * c * 1000) === 0); } catch (e){} }
     v = BL[l] = x ? 2 : 1; } return v === 2; };
   const TO = [null, 'harbour', 'lane', 'open'], endAt = (i, j) => { const g = G(i, j); let v = g >= 0 ? W.T[g] - 1 : -1;
     if (v < 0){ const q = ctr(i, j), t = atH(q) || (open(q) ? 'open' : null); v = TO.indexOf(t); if (g >= 0) W.T[g] = v + 1; } return TO[v]; };
@@ -131,7 +131,7 @@ function naustWay(from, pid, lim = SITE_DRAFT + LEIA.minOver, site = null){
   cells.reverse(); cells[0] = {x:from.x, y:from.y};
   // pulled tight: from each kept point the furthest one a clean line reaches (clear of land, piers and units every 4 m, and deep enough
   // without a rock beside it outside the harbour)
-  const clean = (a, b) => { if (!berthClear(a, b, m)) return false; const n = Math.max(1, Math.ceil(dist(a, b) / 0.01)); for (let i = 1; i <= n; i++) if (!deep({x:a.x + (b.x - a.x) * i / n, y:a.y + (b.y - a.y) * i / n}, 0)) return false; return inHarbour(b) || !rockOnLeg(a, b, 0.012); };
+  const clean = (a, b) => { if (!berthClear(a, b, m)) return false; const n = Math.max(1, Math.ceil(dist(a, b) / 0.01)); for (let i = 1; i <= n; i++) if (!deep({x:a.x + (b.x - a.x) * i / n, y:a.y + (b.y - a.y) * i / n}, 0)) return false; return harbDeep(b) || !rockOnLeg(a, b, 0.012); };
   const out = [cells[0]];
   for (let i = 0; i < cells.length - 1;){ let j = cells.length - 1; while (j > i + 1 && !clean(cells[i], cells[j])) j--; out.push(cells[j]); i = j; }
   out.to = to; return out;
@@ -148,19 +148,59 @@ function naustFind(pid){
   const f = quayFace(pid, 'main'), cx = f ? f.x : pt.p.x * 1000, cz = f ? f.z : pt.p.y * 1000;
   const base = (x, z) => PORTS.some(q => Math.hypot(q.p.x * 1000 - x, q.p.y * 1000 - z) < 70) || unitNear(x, z, 110);
   const strict = (x, z, ux, uz, nx, nz) => base(x, z) || !!naustClash(x, z, ux, uz, nx, nz, true), hard = (x, z, ux, uz, nx, nz) => base(x, z) || !!naustClash(x, z, ux, uz, nx, nz, false);
-  const way = (x, z, ux, uz, nx, nz) => !!naustWay(naustWayFrom(x, z, nx, nz), pid, undefined, {o:[x + nx * 4, z + nz * 4], u:[ux, uz]});
   // clear of everything first; failing that, clear of quays, piers, breakwaters and boats and with a house or two to take away
-  const sp = shoreSpot(cx, cz, 60, 360, {half:15, bend:6, out:[8, 16, 30], inl:[6, 14, 25], avoid:strict, ok:way, pref:120})
+  const at = way => shoreSpot(cx, cz, 60, 360, {half:15, bend:6, out:[8, 16, 30], inl:[6, 14, 25], avoid:strict, ok:way, pref:120})
     || shoreSpot(cx, cz, 60, 360, {half:12, bend:9, out:[8, 16], inl:[6, 14], avoid:strict, ok:way, pref:120})
     || shoreSpot(cx, cz, 60, 360, {half:15, bend:6, out:[8, 16, 30], inl:[6, 14, 25], avoid:hard, ok:way, pref:120})
     || shoreSpot(cx, cz, 60, 360, {half:12, bend:9, out:[8, 16], inl:[6, 14], avoid:hard, ok:way, pref:120})
     || shoreSpot(cx, cz, 60, 500, {half:12, bend:10, out:[8, 16], inl:[6, 12], avoid:hard, ok:way, pref:150});
+  let [sp, lim] = siteFor(4, pid, at);
+  // (the chart's own depths leave no such shore by nine of the 174 plants, a tidal flat round them all: on along the coast, steg 289)
+  if (!sp && SJO.on) [sp, lim] = siteFor(4, pid, way => shoreSpot(cx, cz, 500, NAUST_OUT, {half:12, bend:10, out:[8, 16], inl:[6, 12], avoid:hard, ok:way, pref:500}));
   if (!sp) return {port:pid, ver:3};
-  const N = [-sp.u[1], sp.u[0]], o = [sp.o[0] + N[0] * 4, sp.o[1] + N[1] * 4];
-  return {port:pid, ver:3, o:o.map(v => Math.round(v * 10) / 10), u:sp.u.map(v => Math.round(v * 1e4) / 1e4)};
+  const N = [-sp.u[1], sp.u[0]], o = [sp.o[0] + N[0] * 4, sp.o[1] + N[1] * 4], n = {port:pid, ver:3, o:o.map(v => Math.round(v * 10) / 10), u:sp.u.map(v => Math.round(v * 1e4) / 1e4)};
+  if (SJO.on) NAUST_LIM.set(n, lim); return n;
+}
+// The stretch of shore for a naust or a rorbu whose quay's face stands `out` m from the shoreline, by the search at(ok), ok being the way
+// out by water: [the spot, null]. Where the chart's own depths hold (steg 289) nothing is dug by it, so it is first looked for where
+// kyst15 floats by its quay and gets out, then for the smaller boats in turn (SITE_LIMS), and lim is the draught it was found for
+// (siteFits; -1 where not even the open boats do: the boat then lies at the plant's quay). A stretch off the windows is as before, and good for them all
+function siteFor(out, pid, at, memo){
+  const site = (x, z, ux, uz, nx, nz) => ({o:[x + nx * out, z + nz * out], u:[ux, uz]}), way = lim => (x, z, ux, uz, nx, nz) => { const s = site(x, z, ux, uz, nx, nz);
+    if (siteFine(s)){ const r = siteReach(s); if (r.lim !== null && r.lim < lim) return false; if (r.lim !== null) return !!naustWay(siteFrom(s, r.out), pid, lim + LEIA.minOver, s); }
+    return lim === SITE_DRAFT && !!naustWay(naustWayFrom(x, z, nx, nz), pid, undefined, s); };
+  for (const lim of SJO.on ? SITE_LIMS : [SITE_DRAFT]){
+    // (memo: the way out's cells are kept over the stretches tried, NAUST_WAY.memo: klynge:f17c3d6e)
+    let sp; if (memo) NAUST_WAY.memo = {pid, lim:lim + LEIA.minOver, B:new Map(), T:new Map(), E:new Map()};
+    try { sp = at(pid ? way(lim) : () => true); } finally { NAUST_WAY.memo = null; }
+    if (sp){ const N = [-sp.u[1], sp.u[0]]; return [sp, siteFine(site(sp.o[0], sp.o[1], sp.u[0], sp.u[1], N[0], N[1])) ? lim : null]; } }
+  return [null, null];
+}
+// where her way out starts at a site whose quay is built `out` m out from its face: by the middle of her berth (km)
+const siteFrom = (s, out) => ({x:(s.o[0] - s.u[1] * (out + 5)) / 1000, y:(s.o[1] + s.u[0] * (out + 5)) / 1000});
+// whether the chart's own depths hold in front of a site's face {o, u}
+function siteFine(s){ if (!SJO.on) return false; const f = depthFineM(s.o[0] - s.u[1] * 8, s.o[1] + s.u[0] * 8); return !!f && f.b < 0.5; }
+// the draught a site as it stands is good for by the chart's own depths: by its quay (siteReach) and on the way out; null off them
+function siteLim(s, pid){
+  if (!siteFine(s)) return null; const r = siteReach(s); if (r.lim === null) return null;
+  for (const lim of SITE_LIMS) if (r.lim >= lim && naustWay(siteFrom(s, r.out), pid, lim + LEIA.minOver, s)) return lim; return -1;
 }
 // whether the boat gets out by water from a naust already found ({o, u}: the face's middle, 4 m out from the shoreline)
 function naustWayOk(n, pid){ const N = [-n.u[1], n.u[0]]; return !!naustWay(naustWayFrom(n.o[0] - N[0] * 4, n.o[1] - N[1] * 4, N[0], N[1]), pid, undefined, n); }
+// What the chart's own depths say of S.naust, by the object: the draught it is good for (-1: no boat gets out from it; null: off the windows,
+// as before). Kept here and never on S.naust, which is the player's save: with #dybde2 it is asked once each time the game is opened
+const NAUST_LIM = new WeakMap();
+const naustLim = () => { if (S.naust.o && !NAUST_LIM.has(S.naust)) naustSite(); return NAUST_LIM.get(S.naust); };
+// A window that comes after it had been given up (sjoEnsure, 01b-mapdata.js): what was found without its depths is found again, the draught
+// Father's naust is good for and the rorbuer's places within reach of it (the place up to 0.6 km from its point, the way out NAUST_WAY.km)
+function sjoLate(pk){
+  const near = (p, r) => p.x > pk.box[0] - r && p.y > pk.box[1] - r && p.x < pk.box[2] + r && p.y < pk.box[3] + r, pt = S && S.naust && portById(S.naust.port), r = NAUST_WAY.km + 0.6;
+  if (pt && near(pt.p, NAUST_WAY.km + NAUST_OUT / 1000)) NAUST_LIM.delete(S.naust);
+  for (const R of rorbuIn(pk.box[0] - r, pk.box[1] - r, pk.box[2] + r, pk.box[3] + r)) if (R.site !== undefined){ R.site = undefined; RORBU.ver = (RORBU.ver || 0) + 1; }
+}
+// m: as far off as the naust is looked for with the chart's own depths; and a naust farther from its harbour than one is found (500 m, and
+// the 900 m tools/steder/kaiflytt.py moved a quay at the most) is found again. One found along the coast by the depths is found there again
+const NAUST_OUT = 1400, NAUST_FAR = 1450;
 // Father's naust at the home harbour: {o, u} or null where none was found (or its map is not in yet)
 function naustSite(){
   const pid = S.home || HOME0;
@@ -171,18 +211,25 @@ function naustSite(){
   const pt0 = portById(pid), f0 = pt0 && quayFace(pid, 'main'), qk = pt0 ? Math.round(f0 ? f0.x : pt0.p.x * 1000) + ',' + Math.round(f0 ? f0.z : pt0.p.y * 1000) : '';
   if (S.naust && S.naust.port === pid && S.naust.ver === 3){
     const n = S.naust;
-    if (!n.o || !pt0 || n.qk === qk) return n.o ? n : null;
+    if (!n.o || !pt0 || (n.qk === qk && (!SJO.on || NAUST_LIM.has(n)))) return n.o ? n : null;
     n.ver = 2; n.qk = qk;
   }
+  // (one farther from its harbour than any is found: the harbour itself was moved, Vangshamn in step 289; found again there, and a boat at it follows)
+  const far = !!(S.naust && S.naust.o && pt0) && Math.hypot(S.naust.o[0] - pt0.p.x * 1000, S.naust.o[1] - pt0.p.y * 1000) > NAUST_FAR;
   const kept = () => S.naust && S.naust.port === pid && S.naust.o ? S.naust : null;
   // the water within NAUST_WAY.km must be in for the way out to be read (else a narrow mouth could look shut on the core's 200 m land)
   const pt = portById(pid); if (!pt || !mapReadyAt(pt.p, 0.4)) return kept();
-  if (!mapReadyAt(pt.p, NAUST_WAY.km)){ if (NAUST_WAY.want !== pid){ NAUST_WAY.want = pid; mapNeed(pt.p, NAUST_WAY.km).catch(e => console.error(e)).then(() => { NAUST_WAY.want = null; }); } return kept(); }
+  const km = NAUST_WAY.km + (SJO.on ? NAUST_OUT / 1000 : 0);
+  if (!mapReadyAt(pt.p, km)){ if (NAUST_WAY.want !== pid){ NAUST_WAY.want = pid; mapNeed(pt.p, km).catch(e => console.error(e)).then(() => { NAUST_WAY.want = null; }); } return kept(); }
   const f = quayFace(pid, 'main'), cx = f ? f.x : pt.p.x * 1000, cz = f ? f.z : pt.p.y * 1000;
   if (!naustVecOk(cx, cz)) return kept();
+  // (the chart's own depths, #dybde2: the naust she has is kept where the sjark floats by it and gets out; else it is found again where the
+  // water is, when that is any better, steg 289)
+  if (SJO.on && !far && S.naust && S.naust.port === pid && S.naust.o && siteFine(S.naust)){ const n = S.naust, l = siteLim(n, pid), m = l === null || l >= 1.6 ? null : naustFind(pid);
+    if (l !== null){ if (m && m.o && !(NAUST_LIM.get(m) !== null && NAUST_LIM.get(m) <= l)){ S.naust = m; m.qk = qk; return m; } n.ver = 3; NAUST_LIM.set(n, l); return n; } }
   // a naust found before the way out was asked for (ver 2) stays where it is when the boat gets out from it; one she cannot leave
   // (Averøy, Sleneset) is found again, and the boat lying there lies at the new one (berthPose reads the site)
-  if (S.naust && S.naust.port === pid && S.naust.ver === 2 && S.naust.o && naustWayOk(S.naust, pid)){ S.naust.ver = 3; return S.naust; }
+  if (!far && S.naust && S.naust.port === pid && S.naust.ver === 2 && S.naust.o && naustWayOk(S.naust, pid)){ S.naust.ver = 3; if (SJO.on) NAUST_LIM.set(S.naust, null); return S.naust; }
   S.naust = naustFind(pid); S.naust.qk = qk; return S.naust.o ? S.naust : null;
 }
 // Father's naust as a berth in the home harbour (Jonas 05.10.2026: «Nye spillere skal starte ved det nye naustet», and «fast

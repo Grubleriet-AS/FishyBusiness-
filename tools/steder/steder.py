@@ -44,7 +44,7 @@ def main():
     plants = [x for x in M if x['t'] in ('Ordinært anlegg', 'Kaiselger') and x.get('q') and wf(x) >= 10000 and (x['small'] >= 0.05 or conv(x) >= 0.3)]
     plants.sort(key=lambda x: -wf(x))
     # every plant the game has (the register's quays), Finnsnes' own quay and Father's naust in Vangshamn (frame.py from lat/lon)
-    hx, hy = frame.to_nat(np.array([18.012]), np.array([69.4724]))
+    hx, hy = frame.to_nat(np.array([18.0536]), np.array([69.48017]))
     taken = [(x['q'][0], x['q'][1]) for x in M if x.get('q')] + [(56.058, 53.575), (float(hx[0]), float(hy[0]))]
     import national
     E = national.expo()

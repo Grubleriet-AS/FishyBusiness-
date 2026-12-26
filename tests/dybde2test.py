@@ -76,6 +76,18 @@ async def page(b, on, errs):
     await boot(pg, GAME_TUT + ',vis1#notut,no3d' + (',dybde2' if on else ''))
     await pg.evaluate("S.paused = true"); src = await pg.evaluate(GROUND); await pg.evaluate('() => {\n' + src + '\n}'); return c, pg, got
 
+# «Hvor står fars naust?» (ui/08c-start.js): the plants the new game's own boat cannot come in to by these depths (innWhy, steg 289) are not
+# offered, neither at the top, by region nor in the search
+START = """async () => { showStart(() => {}); for (let i = 0; i < 600 && !document.getElementById('stGo'); i++) await new Promise(r => setTimeout(r, 100));
+  const ids = new Set([...document.querySelectorAll('#startPick [data-id]')].map(e => e.dataset.id)), shut = Object.keys((INNSEILING && INNSEILING.dybde) || {}).filter(id => INNSEILING.dybde[id][S.boat.type] && (portById(id) || {}).mottak);
+  document.getElementById('startPick').remove(); return {boat:S.boat.type, n:ids.size, shut:shut.length, shown:shut.filter(id => ids.has(id)).length}; }"""
+
+# The way in through the gap in Husøy's breakwater for the 21 m vessel by the real depths, at the lowest tide there is: the shallow side is shut round her first touch, a low bridge near by
+# is then what the search ran into, and it gave up with «the bridge is too low» before its last, softer search (17c-plan.js planBane; 26.12.2026)
+GAP = """async () => { S.boat.type = 'kyst21'; if (!S.owned.includes('kyst21')) S.owned.push('kyst21'); applyVessel(); tideH = (H, p) => -tideZC(p); window.ALS_LOW = true; WX_FORCE = {w:3, d:225};
+  const q = portById('husoy'), z = {x:854.15362, y:333.51267}; await mapNeed(q.p, 1.4); await mapPreload([q.p], [['sim', 3], ['chart', 3], ['vec', 2]]); await farbNeed([q.p, z], 1.6);
+  const at = planEnd('husoy', 'kyst21', 'main'), out = []; for (const [a, b, o] of [[at, z, {from:at}], [z, at, {to:at}]]){ const r = await planBane(a, b, null, Object.assign({kn:BOAT.vmax, exact:true}, o)); out.push(r.bane ? 'ok' : String(r.why[0])); } return out; }"""
+
 async def main():
     bad = 0; errs = []
     def check(ok, msg):
@@ -87,6 +99,7 @@ async def main():
         if AV: await b.close(); print('sidefeil', errs); return
         check(not got and all(not r.get('fetched') and not r.get('layer') for r in off.values()), f'av: ingen vinduer hentet ({len(got)}), ingen dybde fra dem')
         check(all(r['field']['built'] and r['field']['worst'] <= 0.051 for r in off.values()), 'av: bakgrunnstråden har samme dybde som farbDepth (' + ', '.join(str(r['field']['worst']) for r in off.values()) + ')')
+        r = await pg.evaluate(START); check(r['shut'] > 0 and r['shown'] == r['shut'], f"av: startvalget har alle mottakene, også de {r['shut']} som er for grunne for båten ({r['boat']}) med de ekte dybdene ({r['shown']} av dem, {r['n']} i alt)")
         await c.close(); c, pg, got = await page(b, True, errs); on = {}
         for name, x, z in PLACES: on[name] = r = await pg.evaluate(MEASURE, [x, z, True]); print('på ', name, json.dumps(r), flush=True)
         n = sum(r['layer'] for r in on.values())
@@ -103,6 +116,8 @@ async def main():
         check(all(on[k]['F'] != off[k]['F'] for k in on), 'på: dybden er en annen enn uten')
         check(any(r['dry'] for r in on.values()), 'på: noe av det tørker ved laveste lavvann, og leserne er enige om det')
         check(0 < len(set(got)) <= 7 * 6, f'på: bare vinduene i nærheten er hentet ({len(set(got))} av 370)')
+        r = await pg.evaluate(START); check(r['shut'] > 0 and r['shown'] == 0 and r['n'] > 140, f"på: startvalget viser ingen av dem ({r['shown']} av {r['shut']}, {r['n']} i alt)")
+        r = await pg.evaluate(GAP); check(r == ['ok', 'ok'], f'på: båten på 21 m kommer ut og inn gjennom moloåpningen på Husøy ({r})')
         check(not errs, 'ingen sidefeil ' + str(errs[:3]))
         await b.close()
     print('ALT OK' if not bad else f'{bad} FEIL')

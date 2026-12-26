@@ -708,13 +708,15 @@ function farbFieldBuild(J){
     if (m < Infinity) return m;
     for (let b = -1; b < 3; b++) for (let a = -1; a < 3; a++){ const i = gi + a, j = gj + b; if (i < 0 || j < 0 || i >= ln || j >= ln) continue; const v = V[j * ln + i]; if (v >= 0 && v < m) m = v; }
     return m < Infinity ? m : 0.8; };
-  const navAt = (x, z) => { let d = DR ? Math.max(0.8, water(x, z)) : latAt(x, z); if (d !== d) return NaN; f = FW && sjoRead(FW, x, z, FO) ? FO : null; if (f) d = sjoMix(f, d) || -1e-9; const UN = DG.un, ST = DG.st, HB = DG.hb, SP = DG.site;
+  // (and where they hold nothing is dug: 07-harbours.js unitDredge, quayFoot and siteDredge, steg 289)
+  const F2 = {a:0, b:1, c:0, k:0}, foot = (x, z, nx, nz) => { for (let s = 2.5; s <= 10; s += 2.5) if (sjoRead(FW, x + nx * s, z + nz * s, F2) && F2.k && F2.b < 0.5) return sjoMix(F2, 0); return -99; };
+  const navAt = (x, z) => { let d = DR ? Math.max(0.8, water(x, z)) : latAt(x, z); if (d !== d) return NaN; f = FW && sjoRead(FW, x, z, FO) ? FO : null; const on = !!f && f.b < 0.5, quay = on && !f.k; if (f) d = sjoMix(f, d) || -1e-9; const UN = DG.un, ST = DG.st, HB = DG.hb, SP = DG.site;
     for (let p = 0; p < UN.length; p += 13 + UN[p + 12]){ const R = UN[p + 11], dx = x - UN[p], dz = z - UN[p + 1]; if (Math.abs(dx) > R || Math.abs(dz) > R) continue;
       const lx = dx * UN[p + 2] + dz * UN[p + 3], lz = dx * UN[p + 4] + dz * UN[p + 5], nf = UN[p + 12];
       if (Math.abs(lx) <= UN[p + 6] && lz <= 0 && lz >= -UN[p + 7]) return 0;
       if (nf){ let ins = false; for (let i = 0, j = nf - 2; i < nf; j = i, i += 2){ const ax = UN[p + 13 + j], az = UN[p + 14 + j], bx = UN[p + 13 + i], bz = UN[p + 14 + i]; if ((az > lz) !== (bz > lz) && lx < ax + (lz - az) * (bx - ax) / (bz - az)) ins = !ins; } if (ins) return 0; }
-      if (lz > 0){ const dO = Math.hypot(Math.max(0, Math.abs(lx) - UN[p + 8]), Math.max(0, lz - UN[p + 9])), v = UN[p + 10] - J.zc - 0.5 * dO; if (v > d) d = v; } }
-    if ((d > 0 || d < 0) && d < SP.want) for (let p = 0; p < ST.length; p += 5){ const R = SP.a + SP.w + SP.max + SP.want / SP.slope, dx = x - ST[p], dz = z - ST[p + 1]; if (Math.abs(dx) > R || Math.abs(dz) > R) continue;
+      if (lz > 0){ const dO = Math.hypot(Math.max(0, Math.abs(lx) - UN[p + 8]), Math.max(0, lz - UN[p + 9])), v = !on ? UN[p + 10] - J.zc - 0.5 * dO : quay && !dO ? foot(x, z, UN[p + 4], UN[p + 5]) : -99; if (v > d) d = v; } }
+    if (!on && (d > 0 || d < 0) && d < SP.want) for (let p = 0; p < ST.length; p += 5){ const R = SP.a + SP.w + SP.max + SP.want / SP.slope, dx = x - ST[p], dz = z - ST[p + 1]; if (Math.abs(dx) > R || Math.abs(dz) > R) continue;
       const al = Math.abs(dx * ST[p + 2] + dz * ST[p + 3]), n = -dx * ST[p + 3] + dz * ST[p + 2]; if (n < 0) continue; const v = SP.want - SP.slope * Math.max(0, al - SP.a, n - SP.w - ST[p + 4]); if (v > d) d = v; }
     if ((d > 0 || d < 0) && d < DG.harb) for (let p = 0; p < HB.length; p += 3) if (Math.hypot(x - HB[p], z - HB[p + 1]) < HB[p + 2]){ d = f ? d + (DG.harb - d) * f.b : DG.harb; break; }
     return d; };

@@ -7,9 +7,19 @@ has a bane for, out to open water and in again, and what each part of the coast 
                                                                           --bare: only those, into FILE as it is, after a place is moved)
     python3 tools/autonav/grenser.py --tabell TAR.json TURER.jsonl [...]  the table, from that and the bench's runs (benk.py --alle --bare-rute)
     python3 tools/autonav/grenser.py --data TAR.json TURER.jsonl [...]    writes src/data/innseiling.json: per place, the ocean vessels the quay rule takes that have no way in, and why
+                                                                          (--bare id,id: only these places, the rest of the file kept. After places are moved: their old limits are
+                                                                          taken out first, --data TAR.json --bare id,id with no runs, and the game built, as the bench asks them too)
 
-A place takes a type «with a bane» when the bench has a bane for her both out and in. Where the biggest the place takes has one,
-the smaller ocean vessels it takes are taken to have one too (they are not all planned); where she has none, each type is planned.
+    python3 tools/autonav/grenser.py --dybde FILE.jsonl [--del i/n] [--bare id,id]   by the chart's own depths (#dybde2, steg 289): every boat type, the coast's too, at every place it takes
+    python3 tools/autonav/grenser.py --dybde-tabell FILE.jsonl [...]      what that says: the places with a limit, and the coast's boats left without a plant, a yard or a shop within reach
+    python3 tools/autonav/grenser.py --dybde-data FILE.jsonl [...]        writes it to «dybde» in src/data/innseiling.json
+
+With the chart's own depths nothing is dug, so a place can be too shallow for a coast boat as well. --dybde lays every type the place takes at
+her berth there: with less than half a metre under her keel at the lowest tide the quay itself is too shallow (kai), else the new planner
+finds her bane out to open water and in again, or says why there is none (grunt, trangt, bru). The other vessels are not there: one lying
+still in the way that hour is no limit. A place takes a type «with a bane» when the bench has a bane for her both out and in. Every type is
+planned herself (26.12.2026): that a bigger one has a bane was taken to say a smaller one has one too, and it does not. She can be the higher
+one under a bridge, or draw more, and the search itself is no sure thing: of 562 pairs of place and ocean vessel, ten were wrong that way.
 --tar needs what benk.py needs (dist-vec/ with the whole coast, or KYST_DIST).
 """
 import argparse, asyncio, collections, datetime, json, os, sys
@@ -51,6 +61,92 @@ async def tar(path, only=()):
     json.dump({'laget': datetime.date.today().isoformat(), 'steder': res}, open(path, 'w', encoding='utf-8'), ensure_ascii=False, indent=0); print('skrev', path, len(res))
 
 
+# one place by the chart's own depths: {type: null (a bane both ways) or [why, the least depth by her berth in m below chart datum, the planner's own words]}
+DYBDE = r"""async (id) => { const I = typeof INNSEILING !== 'undefined' && INNSEILING; if (I){ I.steder = {}; I.dybde = {}; }   /* (none of the limits this makes) */
+  if (!SJO.on) throw new Error('the chart depths are not on: #dybde2'); BK.ny = true; BK.strek = id;
+  globalThis.fixBoats = () => [];   /* (a vessel that happens to lie still in the way at this hour is no limit of the place, as in data()) */
+  const E = await BK.end({port:id}); if (E.skip) return {skip:E.skip}; await farbNeed([E.p], 1.6); const Z = await BK.end({sea:id}), out = {}, V = VESSELS, t0 = performance.now(); let n = 0;
+  const T = Object.keys(V).filter(t => !BK.takes(E, t)).sort((a, b) => V[b].draft - V[a].draft || V[b].len - V[a].len);
+  const bed = b => { let m = Infinity, on = 0; const c = Math.cos(b.hd), s = Math.sin(b.hd); for (let i = 0; i <= 6; i++) for (let j = 0; j <= 2; j++){ const a = (i / 6 - 0.5) * b.Lb, w = (j / 2 - 0.5) * b.Bb, q = {x:b.x + (a * s + w * c) / 1000, y:b.y + (-a * c + w * s) / 1000}; const d = depthNav(q); if (d <= 0 && !(depthFine(q) || {k:1}).k) on++; else m = Math.min(m, d === 0 ? -9 : d); } return on > 2 || m === Infinity ? -9 : m; };
+  // (the game's own depths: over the chart's own quay the water just outside it, 07-harbours.js quayFoot. A corner of her on the chart's land, two of the 21 points, is its 5 m cells; with more of her there she cannot lie)
+  for (const t of T){ const v = V[t]; let bp = null; for (let k = 0; k < 40; k++){ bp = berthPose(id, t, 'main'); if (Object.keys(BERTHPOSE).some(q => q.startsWith(id + '|' + t + '|main'))) break; await sleep(100); }
+    const d = bp ? +bed(bp).toFixed(1) : null;
+    if (!bp){ out[t] = ['kai', null, 'no berth']; continue; } if (d < v.draft + 0.5 - 0.05){ out[t] = ['kai', d, '']; continue; }
+    if (Z.skip){ out[t] = ['trangt', d, Z.skip]; continue; }
+    BK.cond([t, 3, 225, 0]); let bad = null;
+    for (const [A, B] of [[E, Z], [Z, E]]){ BK.A = A; BK.Z = B; BK.from = BK.put(A); await BK.vecReady([BK.from, B.p]); const q = await BK.route(A, B, BK.from); n++; if (!q.r){ const w = String(q.cause || '') + ' ' + q.why; bad = [/bru/.test(w) ? 'bru' : /grunt|grunn|land|strand/.test(w) ? 'grunt' : 'trangt', d, (A === E ? 'ut: ' : 'inn: ') + q.why + (q.cause ? ' (' + q.cause + ')' : '')]; break; } }
+    out[t] = bad; }
+  return {navn:E.pt.name, slag:E.pt.mottak || E.pt.havOnly ? 'mottak' : E.pt.sted || 'annet', lat:+natLL(E.pt.p).lat.toFixed(3), p:[+E.pt.p.x.toFixed(3), +E.pt.p.y.toFixed(3)], bat:out, n, s:Math.round((performance.now() - t0) / 100) / 10}; }"""
+
+
+async def dybde(path, dele, only):
+    """Every place by the chart's own depths, a line each into FILE; the places FILE has already are not taken again."""
+    sys.path.insert(0, os.path.join(ROOT, 'tests')); os.environ.setdefault('KYST_DIST', os.path.join(ROOT, 'dist-vec'))
+    src = open(os.path.join(ROOT, 'tests', 'allesteder.py'), encoding='utf-8').read().split('\nasync def main():')[0]
+    ns = {'__file__': os.path.join(ROOT, 'tests', 'allesteder.py'), '__name__': 'allesteder_js'}; exec(compile(src, ns['__file__'], 'exec'), ns)
+    path = os.path.abspath(path); from _env import GAME, boot
+    from playwright.async_api import async_playwright
+    G = GAME + ('' if 'no3d' in GAME else ',no3d') + ('' if 'dybde2' in GAME else ',dybde2'); err = []
+    had = {json.loads(l)['id'] for l in open(path, encoding='utf-8')} if os.path.exists(path) else set()
+    async with async_playwright() as p:
+        br = await p.chromium.launch()
+        async def page():
+            pg = await (await br.new_context(viewport={'width': 1280, 'height': 800})).new_page(); pg.on('pageerror', lambda e: err.append(str(e)[:200])); await boot(pg, G)
+            await pg.evaluate(ns['SETUP'], ['kyst21', 0, True]); await pg.evaluate(open(os.path.join(HERE, 'benkobs.js'), encoding='utf-8').read()); await pg.evaluate(open(os.path.join(HERE, 'benk.js'), encoding='utf-8').read()); return pg
+        pg = await page(); P = [q['id'] for q in await pg.evaluate(LIST)]
+        if dele: i, n = (int(v) for v in dele.split('/')); P = P[i - 1::n]
+        P = [q for q in P if (q in only if only else q not in had)]
+        for k, q in enumerate(P):
+            if k and k % 40 == 0: await pg.context.close(); pg = await page()
+            try: r = await asyncio.wait_for(pg.evaluate(DYBDE, q), 1800)
+            except Exception as e:
+                r = {'skip': 'feil: ' + (str(e)[:160] or type(e).__name__)}
+                try: await pg.context.close()
+                except Exception: pass
+                pg = await page()
+            with open(path, 'a', encoding='utf-8') as f: f.write(json.dumps(dict(r, id=q), ensure_ascii=False) + '\n')
+            print('%-20s %-34s %s' % (q, r.get('navn', '')[:34], r.get('skip') or ('%d ruter %.0f s | ' % (r['n'], r['s']) + ' '.join('%s:%s%s' % (t, w[0], '' if w[1] is None else ' %.1f' % w[1]) for t, w in r['bat'].items() if w))), flush=True)
+        await br.close()
+    print('ferdig', len(P), 'sidefeil', err[:3], flush=True)
+
+
+def dlest(files):
+    R = {}
+    for f in files:
+        for l in open(f, encoding='utf-8'):
+            r = json.loads(l)
+            if r['id'] in R and r.get('skip'): continue   # (a later line stands, but one that failed never over one that did not)
+            R[r['id']] = r
+    return R
+
+
+REKK = {'mottak': 40, 'butikk': 60, 'verft': 100}   # km between a place that is shut and the nearest open one of the same kind, over which Jonas is shown it
+
+
+def dtabell(R):
+    SM = ('skiff', 'sjark', 'kyst21'); F = [r for r in R.values() if r.get('skip')]; R = {k: r for k, r in R.items() if not r.get('skip')}
+    print('Steder: %d, feil: %d %s' % (len(R), len(F), [(r['id'], r['skip'][:60]) for r in F][:8]))
+    coast = [t for t in next(r for r in R.values() if 'skiff' in r['bat'])['bat'] if t not in HAV]
+    C = {k: r for k, r in R.items() if any(t in r['bat'] for t in coast)}
+    n = lambda r: sum(1 for t in coast if t in r['bat'] and r['bat'][t]); print('Kystbåtene: %d steder åpne for alle, %d for noen, %d for ingen' % (sum(1 for r in C.values() if not n(r)), sum(1 for r in C.values() if 0 < n(r) < len(coast)), sum(1 for r in C.values() if n(r) == len(coast))))
+    print('Grunner: %s' % dict(collections.Counter(w[0] for r in R.values() for w in r['bat'].values() if w)))
+    print('\n| Sted | Slag | Del | Stengt for |\n|---|---|---|---|')
+    for k, r in sorted(C.items(), key=lambda q: (-n(q[1]), q[1]['lat'])):
+        if n(r): print('| %s (`%s`) | %s | %s | %s |' % (r['navn'], k, r['slag'], del_(r['lat']), ', '.join('%s (%s%s)' % (t, r['bat'][t][0], '' if r['bat'][t][1] is None else ' %.1f m' % r['bat'][t][1]) for t in coast if r['bat'].get(t))))
+    print('\nFor langt til neste for skiff, sjark eller kyst21:')
+    for k, r in sorted(C.items(), key=lambda q: q[1]['lat']):
+        for t in SM:
+            if not r['bat'].get(t): continue
+            d = min((((r['p'][0] - q['p'][0]) ** 2 + (r['p'][1] - q['p'][1]) ** 2) ** 0.5, q['navn']) for q in C.values() if q['slag'] == r['slag'] and t in q['bat'] and not q['bat'][t])
+            if d[0] > REKK.get(r['slag'], 1e9): print('- %s, %s, %s: %.0f km til %s' % (r['navn'], r['slag'], t, d[0], d[1]))
+
+
+def ddata(R):
+    J = json.load(open(OUT, encoding='utf-8')); D = {k: {t: w[0] for t, w in r['bat'].items() if w} for k, r in sorted(R.items()) if not r.get('skip')}
+    J['dybde'] = {k: v for k, v in D.items() if v}; J['dybdeOm'] = "By the chart's own depths (#dybde2): every boat type a place is shut to, and why: kai (under half a metre of water under her keel by the quay), grunt, trangt, bru (tools/autonav/grenser.py --dybde). Not edited by hand."
+    json.dump(J, open(OUT, 'w', encoding='utf-8'), ensure_ascii=False, indent=1); print('skrev', OUT, len(J['dybde']))
+
+
 def les(tarfile, runs):
     T = json.load(open(tarfile, encoding='utf-8'))['steder']; ok = collections.defaultdict(dict); why = collections.defaultdict(dict)
     for f in runs:
@@ -64,10 +160,10 @@ def les(tarfile, runs):
     for pid, q in T.items():
         tar_ = [t for t in HAV if q.get('tar') and q['tar'].get(t) is None]; got = ok.get(pid, {}); both = lambda t: got.get(t, {}).get('ut') and got.get(t, {}).get('inn')
         small = {t: (both(t) if t in got else None) for t in ('skiff', 'kyst21')}
-        big = tar_[-1] if tar_ else None; bane = {}
+        bane = {}
         for t in tar_:
             if t in got: bane[t] = bool(both(t))
-            else: bane[t] = True if (big in got and both(big)) else None   # (not planned: the biggest has a bane, so she is taken to have one; None where the biggest has none or was not planned: she is to be planned herself, --rest)
+            else: bane[t] = None   # (not planned: she is to be planned herself, --rest. The biggest having a bane says nothing sure of a smaller one: of 562 pairs all planned, ten were shut to one where the biggest got in, 26.12.2026)
         rows[pid] = dict(q, tar_=tar_, bane=bane, small=small, why=why.get(pid, {})); rows[pid]['slag'] = q['slag'] if q.get('slag') == 'mottak' else kind(pid)
     return rows
 
@@ -93,7 +189,7 @@ def tabell(rows):
             print('| %s | %s | %s |' % (dl, sl, ' | '.join(cells)))
 
 
-def data(rows):
+def data(rows, only=()):
     out = {}
     for r in rows.values():
         no = [t for t in r['tar_'] if r['bane'][t] is False]
@@ -109,14 +205,20 @@ def data(rows):
                 k = 'trangt'
             o[t] = k
         if o: out[r['id']] = o
-    json.dump({'v': 2, 'laget': datetime.date.today().isoformat(), 'om': 'The ocean vessels with no way in to a place whose quay takes them, and why: grunt, trangt, bru (tools/autonav/grenser.py from the bench, benk.py --alle; 06b-coastports.js innWhy). Not edited by hand.', 'steder': dict(sorted(out.items()))},
+    old = json.load(open(OUT, encoding='utf-8')) if os.path.exists(OUT) else {}   # (usikre, tools/steder/kaiflytt.py, and dybde, --dybde-data, are kept)
+    if only: out = {**{k: v for k, v in old.get('steder', {}).items() if k not in only}, **{k: v for k, v in out.items() if k in only}}   # (--bare)
+    json.dump({**old, 'v': 2, 'laget': datetime.date.today().isoformat(), 'om': 'The ocean vessels with no way in to a place whose quay takes them, and why: grunt, trangt, bru (tools/autonav/grenser.py from the bench, benk.py --alle; 06b-coastports.js innWhy). Not edited by hand.', 'steder': dict(sorted(out.items()))},
               open(OUT, 'w', encoding='utf-8'), ensure_ascii=False, indent=1); print('skrev', OUT, len(out))
 
 
 if __name__ == '__main__':
-    ap = argparse.ArgumentParser(); ap.add_argument('--tar'); ap.add_argument('--bare', default='', help='with --tar: only these places (ids), measured again into FILE, the rest of it kept'); ap.add_argument('--tabell', nargs='+'); ap.add_argument('--data', nargs='+'); ap.add_argument('--rest', nargs='+', help='the places where a type the place takes is not planned yet, for benk.py --alle --strek'); a = ap.parse_args()
+    ap = argparse.ArgumentParser(); ap.add_argument('--tar'); ap.add_argument('--bare', default='', help='with --tar and --data: only these places (ids), measured again into FILE, the rest of it kept'); ap.add_argument('--tabell', nargs='+'); ap.add_argument('--data', nargs='+'); ap.add_argument('--rest', nargs='+', help='the places where a type the place takes is not planned yet, for benk.py --alle --strek'); 
+    ap.add_argument('--dybde'); ap.add_argument('--del', dest='dele', default=''); ap.add_argument('--dybde-tabell', nargs='+'); ap.add_argument('--dybde-data', nargs='+'); a = ap.parse_args()
     if a.tar: asyncio.run(tar(a.tar, [x for x in a.bare.split(',') if x]))
+    elif a.dybde: asyncio.run(dybde(a.dybde, a.dele, [x for x in a.bare.split(',') if x]))
+    elif a.dybde_tabell: dtabell(dlest(a.dybde_tabell))
+    elif a.dybde_data: ddata(dlest(a.dybde_data))
     elif a.tabell: tabell(les(a.tabell[0], a.tabell[1:]))
-    elif a.data: data(les(a.data[0], a.data[1:]))
+    elif a.data: data(les(a.data[0], a.data[1:]), {x for x in a.bare.split(',') if x})
     elif a.rest: print(','.join(sorted(r['id'] for r in les(a.rest[0], a.rest[1:]).values() if any(v is False for v in r['bane'].values()) and any(t not in r['why'] and r['bane'][t] is not True for t in r['tar_']) or any(v is None for v in r['bane'].values()))))
     else: ap.print_help()

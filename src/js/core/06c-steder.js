@@ -8,6 +8,15 @@
 // (STEDER_D, the places' data, is read in 06b-coastports.js, so the ocean fleet's plants can keep their distance to them)
 (() => {
   if (!STEDER_D || !STEDER_D.r) return;
+  // Senja's own plants (01-world.js UNITS and PORTS, set by hand there) moved to a real quay with water enough (step 289, tools/steder/
+  // kaiflytt.py): {id: [x, y, the normal's angle, length, depth]}, set down as the coast's plants are (06b-coastports.js)
+  for (const [id, [x, y, a, len]] of Object.entries(STEDER_D.senja || {})){
+    const U = UNITS[id], pt = PORTS.find(q => q.id === id); if (!U || !pt) continue;
+    const nx = Math.cos(a), nz = Math.sin(a), cx = x * 1000, cz = y * 1000, hl = Math.max(8, len / 2), g = UNIT;
+    COASTQ[id] = {main:{a:[cx + nz * hl, cz - nx * hl], b:[cx - nz * hl, cz + nx * hl], n:[nx, nz]}};
+    U.o = [cx, cz]; U.u = [nz, -nx]; U.n = [nx, nz]; U.f = [g.E, -g.B, g.E, -g.B - 4, -g.E, -g.B - 4, -g.E, -g.B];
+    pt.xy = [x, y]; pt.shore = [x, y]; pt.coast = {x:(cx - nx * 30) / 1000, y:(cz - nz * 30) / 1000}; pt.p = {x:Math.round(cx + nx * 15) / 1000, y:Math.round(cz + nz * 15) / 1000};
+  }
   const used = {}, nearTown = (x, y) => { let best = null, bd = Infinity; for (const q of PORTS) if (q.mottak && !q.sted && q.xy){ const d = Math.hypot(q.xy[0] - x, q.xy[1] - y); if (d < bd){ bd = d; best = q; } } return best ? best.name : ''; };
   for (const r of STEDER_D.r){
     const [x, y, a, len, depth, kind, town] = r, k = kind ? 'verft' : 'utstyrsbutikk';
@@ -42,6 +51,7 @@ function portServices(pt, berth){
 }
 // the places of a kind nearest p (km), nearest first: [{pt, d}]; kind is 'mottak', 'butikk' or 'verft'
 function placesNear(p, kind, n = 3){
-  const out = []; for (const pt of PORTS){ if (!portServices(pt)[kind]) continue; out.push({pt, d:dist(pt.p, p)}); }
+  const out = [], b = SJO.on && S && S.boat;   // (by the chart's own depths: not one she cannot lie at, innWhy, but the one she lies at)
+  for (const pt of PORTS){ if (!portServices(pt)[kind] || (b && b.port !== pt.id && innWhy(pt, b.type))) continue; out.push({pt, d:dist(pt.p, p)}); }
   return out.sort((a, b) => a.d - b.d).slice(0, n);
 }

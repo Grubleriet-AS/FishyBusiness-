@@ -181,7 +181,8 @@
       // one in the same water as the harbour's point first (the water filled from it on a grid of 30 m within 3 km): the nearest in
       // any direction lay 2.2 km off across a peninsula from Vallersund, in another fjord, and the way round it was too long a search
       // for the planner, 10.12.2026; the nearest in any direction where none is, as before)
-      if (e.sea){ const pt = await ALS.place('port', e.sea); let open = null, any = null; const G = 0.03, R = Math.ceil(3.1 / G), W = 2 * R + 1, wet = new Uint8Array(W * W);
+      // (with the chart's own depths on they are read in first: a point chosen by the 50 m model lay on a shoal by Vadsø, steg 289)
+      if (e.sea){ const pt = await ALS.place('port', e.sea); if (typeof farbNeed === 'function') await farbNeed([pt.p], 1.6); let open = null, any = null; const G = 0.03, R = Math.ceil(3.1 / G), W = 2 * R + 1, wet = new Uint8Array(W * W);
         const at = (i, j) => { try { return !isLand({x:pt.p.x + (i - R) * G, y:pt.p.y + (j - R) * G}); } catch (e2){ return false; } };
         const Qf = [R * W + R]; wet[R * W + R] = 1;
         while (Qf.length){ const k = Qf.pop(), i = k % W, j = (k - i) / W; for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){ const a = i + di, b = j + dj, n = b * W + a; if (a < 0 || b < 0 || a >= W || b >= W || wet[n]) continue; wet[n] = 2; if (at(a, b)){ wet[n] = 1; Qf.push(n); } } }
@@ -195,10 +196,11 @@
       if (e.naust){ const pt = portById(e.naust); await mapPreload([pt.p], kinds); S.home = e.naust; S.naust = null; let n = null; for (let i = 0; i < 80 && !(n = naustSite()); i++) await sleep(100);
         return n ? {kind:'naust', id:e.naust, p:pt.p, name:pt.name + ' (naustet)', pt} : {skip:'no naust found'}; }
       return {skip:'unknown end'}; },
-    // whether the place takes her (the game's own rules: an ocean vessel only where the quay and the room take her, placeWhy; the
+    // whether the place takes her (the game's own rules, placeWhy: an ocean vessel only where the quay and the room take her, and by the
+    // chart's own depths, #dybde2, no boat where innseiling.json «dybde» says the berth or the way in is too shallow for her; the
     // rorbuer and the naust boats up to SITE_MAXLEN and what their sill lets out)
     takes(E, type){ const V = VESSELS[type]; if (E.kind === 'll') return null;
-      if (E.kind === 'port'){ if (E.pt.havOnly && V.cls !== 'hav') return 'bare for havfiskefartøy'; if (V.cls === 'hav'){ const w = placeWhy(E.pt, type); if (w) return String(Array.isArray(w) ? w[0] : w).slice(0, 80); } return null; }
+      if (E.kind === 'port'){ if (E.pt.havOnly && V.cls !== 'hav') return 'bare for havfiskefartøy'; const w = placeWhy(E.pt, type); return w ? String(Array.isArray(w) ? w[0] : w).slice(0, 80) : null; }
       if (V.len > SITE_MAXLEN) return 'over ' + SITE_MAXLEN + ' m'; if (typeof SITE_SILL !== 'undefined' && SITE_SILL[E.id] != null && !siteFits(type, E.id)) return 'terskelen'; return null; },
     // she is put at the stretch's start, the clock at the bench's hour
     put(A){ const b = S.boat; S.t = BK.T0; BK.eng = 'modell'; DYN.on = true;

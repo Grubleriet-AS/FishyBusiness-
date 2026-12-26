@@ -226,7 +226,7 @@
       // texture and the ground are cut: the 25 m mask knows nothing of them, and where it has land inside a basin the sea drew
       // white water there, a pale patch of surf in the middle of the yard's basin; Ålesund verft moved 25 m, steg 142, 27.11.2026)
       for (let i = 0; i < S2; i++){ const x = x0 + (i + 0.5) * st, z = z0 + (j + 0.5) * st, p = {x:x / 1000, y:z / 1000}; let m = dok ? (mapSimAt(p) && !J.nom ? maskOr(J, x, z) : landFracM(x, z)) : landFracM(x, z); if (m > 0.5 && inHarbourPocket(p)) m = 0;
-        const o = (j * S2 + i) * 4, dd = m > 0.5 ? 0 : dok ? depthF(p) : 50; shoalCell(J, j * S2 + i, m > 0.5, dd); dat[o + 3] = Math.round(m * 255); }
+        const o = (j * S2 + i) * 4, dd = m > 0.5 ? 0 : dok ? depthF(p) : 50; shoalCell(J, j * S2 + i, m > 0.5, dd, dok && !(dd > 0) ? wallDepth(x, z, 1.2 * st) : NaN); dat[o + 3] = Math.round(m * 255); }
       if (J.j < S2 && performance.now() > end) return;
     }
     // the travel time from the shore, a pass at a time (shoalSweep), then into R and G
@@ -313,13 +313,16 @@
     for (const q of paths){ if (!q.P.all) continue; tf(q); g.fill(q.P.all, 'nonzero'); }
     g.setTransform(1, 0, 0, 1, 0, 0);
     const poly = (pts, h, wide) => { g.fillStyle = g.strokeStyle = lmCol(h); g.beginPath(); pts.forEach(([x, z], i) => i ? g.lineTo((x - x0) * k, (z - z0) * k) : g.moveTo((x - x0) * k, (z - z0) * k)); g.closePath(); g.fill(); if (wide){ g.lineWidth = 2; g.stroke(); } };
-    for (const U of UNITA){ if (!near(U.o[0], U.o[1])) continue; const q = ugeo(U);
+    for (const U of UNITA){ if (!near(U.o[0], U.o[1])) continue; const q = ugeo(U), M = unitW(U, 0, q.basinZ / 2);
+      // (the chart's own depths: no basin, the bed in front of the quay as the simulation has it, 4 m by 4 m over what was drawn as land there, steg 289)
+      if (SJO.on && lmFine(M[0], M[1])){ for (let a = -q.basinX; a < q.basinX; a += 4) for (let b = 0.2; b < q.basinZ; b += 4){ const a1 = Math.min(a + 4, q.basinX), b1 = Math.min(b + 4, q.basinZ), [x, z] = unitW(U, (a + a1) / 2, (b + b1) / 2), p = {x:x / 1000, y:z / 1000};
+          let d = NaN; try { d = depthF(p); } catch (e){} if (d === d) poly([[a, b], [a1, b], [a1, b1], [a, b1]].map(([u, v]) => unitW(U, u, v)), Math.min(COAST3.top, -d - tideZC(p)), true); } continue; }
       poly([[-q.basinX, 0.2], [q.basinX, 0.2], [q.basinX, q.basinZ], [-q.basinX, q.basinZ]].map(([a, b]) => unitW(U, a, b)), -4); }
     for (const f of qPockets()){ if (!near(f.x, f.z) || (SJO.on && lmFine(f.x + f.nx * 10, f.z + f.nz * 10))) continue; const s = f.hl + 4, Q = (a, b) => [f.x + f.ux * a + f.nx * b, f.z + f.uz * a + f.nz * b]; poly([Q(-s, 0.2), Q(s, 0.2), Q(s, POCKET), Q(-s, POCKET)], -4); }
     // the water in front of Father's naust and the rorbuer (siteTerr: s.pit), so a boat at their quays lies in the sea and not on the
     // foreshore's ramp
     for (const s of sitesNow()){ if (!s.pit || !near(s.o[0], s.o[1])) continue; const Q = (a, b) => [s.o[0] + s.u[0] * a + s.n[0] * b, s.o[1] + s.u[1] * a + s.n[1] * b], A = s.pit.a;
-      if (SJO.on && lmFine(s.o[0] + s.n[0] * 10, s.o[1] + s.n[1] * 10)){ const w = s.pit.w, e = SITE_POCK.a; poly([Q(-e, -0.2), Q(e, -0.2), Q(e, w), Q(-e, w)], -4); continue; }   // (the chart's own depths: only the pocket itself, siteDredge)
+      if (SJO.on && lmFine(s.o[0] + s.n[0] * 10, s.o[1] + s.n[1] * 10)) continue;   // (the chart's own depths: nothing is dug there, siteDredge)
       poly([Q(-A, -0.2), Q(A, -0.2), Q(A + 10, s.pit.w + 6), Q(-A - 10, s.pit.w + 6)], -4); }
     for (const U of UNITA){ if (!near(U.o[0], U.o[1])) continue;
       const fl = []; for (let i = 0; i < U.f.length; i += 2) fl.push(unitW(U, U.f[i], U.f[i + 1])); poly(fl, COAST3.top, true);
