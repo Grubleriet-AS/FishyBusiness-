@@ -152,6 +152,8 @@
     const now = performance.now();
     if (!dtmOn()){ if (!DTMW.off) DTMW.off = now; if ((DTMW.tex || DTMW.job || DTMW.lv) && (now - DTMW.off > DTMOFF || DTM0 || !MAPD.L.dtm)) dtmFree(); return; }
     DTMW.off = 0;
+    // (the boat moved out of the window under way: its packs are let go, so it would come out empty and keep the one round her waiting)
+    const G = DTMW.job; if (G && Math.max(Math.abs(bv.x - (G.ix0 + DTMN / 2) * DTMC), Math.abs(bv.z - (G.iz0 + DTMN / 2) * DTMC)) > DTMN / 2 * DTMC){ if (G.tex) gl.deleteTexture(G.tex); DTMW.job = null; }
     if (!DTMW.job && now - DTMW.t > 1000){
       const far = !DTMW.r || DTMW.force || Math.max(Math.abs(bv.x - DTMW.cx), Math.abs(bv.z - DTMW.cz)) > DTMMOVE, got = DTMW.miss.some(pk => pk.buf);
       if (far || got){ DTMW.t = now; DTMW.force = false; const ix0 = Math.round(bv.x / DTMC) - DTMN / 2, iz0 = Math.round(bv.z / DTMC) - DTMN / 2, {have, miss} = dtmBlocksOf(ix0, iz0);
