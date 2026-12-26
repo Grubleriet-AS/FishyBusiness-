@@ -315,7 +315,7 @@ const APPROACH = {};
 // a straightened leg keeps up to `keep` km off it, as the cells did; within `near` km of the harbour point the boat lies at the quay;
 // a step over a sliver of land costs `cut` cells more; where the mask's cells find no way, `fine` times as many are tried once, and
 // those keep `wide` km off the coast on both sides
-const APPR = {R:0.04, K:6, keep:0.025, near:0.06, cut:20, fine:3, wide:0.008};
+const APPR = {R:0.04, K:6, keep:0.025, near:0.06, cut:20, fine:3, wide:0.008, rock:0.014};
 // the distance to the coast (the chart's fine coast, 01d-coast.js) up to APPR.R, in km; APPR.R where no coast is indexed
 function apprClr(q){ const d = coastDistM(q, APPR.R * 1000); return d < 0 ? APPR.R : d / 1000; }
 function clearLine(a, b){ const n = Math.max(1, Math.ceil(dist(a, b) / 0.008)); for (let i = 1; i < n; i++) if (isLand({x:a.x + (b.x - a.x) * i / n, y:a.y + (b.y - a.y) * i / n})) return false; return !coastSegHit(a, b); }
@@ -363,6 +363,10 @@ function approachPath(pt){
   // a step between two wet cells' middles over a sliver of the fine coast's land costs APPR.cut more (kept where there is no other way,
   // as before; the straightening keeps such a step as it is); only asked by the shore, where the step's cell is within APPR.R of it)
   const sliver = (a, b) => { for (let i = 1; i < 6; i++) if (isLand({x:a.x + (b.x - a.x) * i / 6, y:a.y + (b.y - a.y) * i / 6})) return APPR.cut; return 0; };
+  // (and a step within APPR.rock of a rock costs as much: the way out of Tustna went 1 m from one 23 m off the quay and 2 m from another,
+  // and the boat turned away from both, 26.12.2026. The rocks round the harbour once, then only the steps by one of them ask)
+  const RK = rocksIn(pt.p.x - 2, pt.p.y - 2, pt.p.x + 2, pt.p.y + 2).filter(r => Math.abs(r[0] - pt.p.x) < 2 && Math.abs(r[1] - pt.p.y) < 2);
+  const rocky = (a, b) => RK.some(r => { if (Math.abs(r[0] - a.x) > Math.abs(b.x - a.x) + APPR.rock || Math.abs(r[1] - a.y) > Math.abs(b.y - a.y) + APPR.rock) return false; const dx = b.x - a.x, dy = b.y - a.y, u = clamp(((r[0] - a.x) * dx + (r[1] - a.y) * dy) / (dx * dx + dy * dy || 1e-9), 0, 1); return Math.hypot(a.x + dx * u - r[0], a.y + dy * u - r[1]) < APPR.rock; });
   let prev, end = -1;
   for (const [free, q] of [[0, 1], [0, APPR.fine], [0.08, 1], [0.15, 1], [0.25, 1], [0.4, 1]]){ grid(q);
     const LM = new Map(), mk = (x, y) => { const k = y * nx + x; let v = LM.get(k); if (v === undefined){ const q = cell(k); v = isLand(q) && !(free && dist(q, pt.p) < free); LM.set(k, v); } return v; };
@@ -375,8 +379,8 @@ function approachPath(pt){
         const X = x + dx, Y = y + dy, kk = Y * nx + X; if (X < 0 || Y < 0 || X >= nx || Y >= ny || done.has(kk) || mk(X, Y)) continue;
         if (dx && dy && (mk(X, y) || mk(x, Y))) continue;
         if (!(free && dist(p, pt.p) < free) && coastSegHit(p, cell(kk))) continue;   // a breakwater thinner than a cell between them
-        const ck = cost(kk), Q = cell(kk), sl = ck > 1 || dist(Q, pt.p) < APPR.near ? sliver(p, Q) : 0; if (q > 1 && (sl || dist(Q, pt.p) > APPR.near && apprClr(Q) < APPR.wide)) continue;   // (in the fine cells never over a sliver of land, nor through a gap too narrow for a boat: they are there to find the channel beside it)
-        const ng = g + (dx && dy ? Math.SQRT2 : 1) * ck + sl, og = G.get(kk);
+        const ck = cost(kk), Q = cell(kk), rs = RK.length && rocky(p, Q) ? APPR.cut : 0, sl = ck > 1 || dist(Q, pt.p) < APPR.near ? sliver(p, Q) : 0; if (q > 1 && (sl || dist(Q, pt.p) > APPR.near && apprClr(Q) < APPR.wide)) continue;   // (in the fine cells never over a sliver of land, nor through a gap too narrow for a boat: they are there to find the channel beside it)
+        const ng = g + (dx && dy ? Math.SQRT2 : 1) * ck + sl + rs, og = G.get(kk);
         if (og === undefined || ng < og){ G.set(kk, ng); prev.set(kk, k); H.push(kk, ng); }
       }
     }
@@ -389,7 +393,7 @@ function approachPath(pt){
   // (land every 2 m as the route check: clearLine's 8 m let thin islets through, and the way in then failed the mend, 08.10.2026; the
   // 8 m check first, as it turns most lines down cheaply)
   const fine = (a, b, quay) => { const n = Math.max(1, Math.ceil(dist(a, b) / 0.002)); for (let i = 1; i < n; i++){ const q = {x:a.x + (b.x - a.x) * i / n, y:a.y + (b.y - a.y) * i / n}; if (isLand(q) && !(quay && quayLand(q))) return false; } return !coastSegHit(a, b); };
-  const clear = (a, b) => pt.free ? (clearLine(a, b) ? fine(a, b, false) || fine(a, b, true) : quayLandLine(a, b) && fine(a, b, true)) : clearLine(a, b) && fine(a, b, false);
+  const clear = (a, b) => !rocky(a, b) && (pt.free ? (clearLine(a, b) ? fine(a, b, false) || fine(a, b, true) : quayLandLine(a, b) && fine(a, b, true)) : clearLine(a, b) && fine(a, b, false));
   // and no nearer the coast than the cells it replaces (up to APPR.keep; 4 m for the line between the cells' middles), outside
   // APPR.near of the harbour point and the land a sealed harbour may cross: a straight leg along a beach is what the search kept off
   const exempt = q => dist(q, pt.p) < Math.max(APPR.near, pt.free || 0), dk = cells.map(q => exempt(q) ? Infinity : apprClr(q));

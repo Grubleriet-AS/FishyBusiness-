@@ -15,7 +15,7 @@ from playwright.async_api import async_playwright
 ok = lambda c: 'OK  ' if c else 'FEIL'
 
 CHECK = r"""async (only) => {
-  const R = {n:0, sealed:[], none:[], err:[]};
+  const R = {n:0, sealed:[], none:[], err:[], rock:[]};
   for (const pt of PORTS.filter(q => !only.length || only.includes(q.id))){
     try { await mapPreload([pt.p], [['sim', 3], ['chart', 3]]); }
     catch (e){ R.err.push([pt.id, String(e && e.message).slice(0, 80)]); continue; }
@@ -23,6 +23,9 @@ CHECK = r"""async (only) => {
     let a; try { a = approachPath(pt); } catch (e){ R.err.push([pt.id, String(e && e.message).slice(0, 80)]); continue; }
     R.n++; const ll = natLL(pt.p), at = [pt.id, pt.name, +ll.lat.toFixed(4), +ll.lon.toFixed(4)];
     if (!a.length) R.none.push(at); else if (pt.free) R.sealed.push(at.concat([pt.free]));
+    // the nearest rock to the way in, on to the harbour point (m)
+    const w = a.concat([pt.p]); let m = 1; for (let i = 1; i < w.length; i++){ const u = w[i - 1], v = w[i], dx = v.x - u.x, dy = v.y - u.y; for (const q of rocksAlong(u, v, 0.05)){ const s = Math.max(0, Math.min(1, ((q[0] - u.x) * dx + (q[1] - u.y) * dy) / (dx * dx + dy * dy || 1e-9))); m = Math.min(m, Math.hypot(u.x + dx * s - q[0], u.y + dy * s - q[1])); } }
+    if (m < 0.012) R.rock.push(at.concat([+(m * 1000).toFixed(1)]));
   }
   return R; }"""
 
@@ -56,10 +59,13 @@ async def main():
         r = await pg.evaluate(CHECK, only)
         for s in r['sealed']: print('lukket:', json.dumps(s, ensure_ascii=False))
         for s in r['none']: print('ingen vei:', json.dumps(s, ensure_ascii=False))
+        for s in r['rock']: print('skjær i innseilingen (m):', json.dumps(s, ensure_ascii=False))
         print('harbours checked:', r['n'], '| not loaded or failed:', r['err'][:5])
         print(ok(r['n'] >= (len(only) if only else 300) and not r['err']), 'every harbour along the coast checked with its map loaded (%d)' % r['n'])
         print(ok(not r['sealed']), 'no harbour shut in by its quay and fill: the way out goes over water (%d shut in)' % len(r['sealed']))
         print(ok(not r['none']), 'every harbour has a way in (%d without)' % len(r['none']))
+        # (ten had, 26.12.2026: Tau verft 0.8 m, Tustna 1.1 m from the quay's own way out, and the boat turned away from it)
+        print(ok(not r['rock']), 'no way in passes within 12 m of a rock (%d do)' % len(r['rock']))
         if not only:
             # Father's naust found round a plant's old quay (a save from before the move, ver 3): the boat gets out from the naust the game
             # ends up with, kept where she gets out from it or found again by the new quay (core/07c-naust.js naustSite)
