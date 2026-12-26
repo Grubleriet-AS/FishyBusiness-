@@ -332,9 +332,10 @@ function mapVec(pk, name){
   return pk.vec[name] = e ? {b:fflate.inflateSync(pk.buf.subarray(e[0], e[0] + e[1])), n:e[2] || 0} : null;
 }
 // for the views: whether the packs (sim, or the kinds asked for) under a box of game km are in; the missing ones are asked for, and
-// then() runs when they come
+// then() runs when they come. The box and 130 m round it: the depth at a point is read from the cells beside it too (depthWater,
+// 03-simulation.js: up to two and a half of 50 m), and along a tile's edge those are the next tile's
 function mapViewReady(x0, y0, x1, y1, then, kinds){
-  const pks = [].concat(...(kinds || ['sim']).map(k => mapPacksIn(k, x0, y0, x1, y1))).filter(pk => !pk.buf);
+  const m = 0.13, pks = [].concat(...(kinds || ['sim']).map(k => mapPacksIn(k, x0 - m, y0 - m, x1 + m, y1 + m))).filter(pk => !pk.buf);
   if (!pks.length) return true;
   Promise.all(pks.map(mapLoad)).then(then, e => console.error(e)); return false;
 }
