@@ -476,6 +476,18 @@ Planen (kap. 3a i `docs/planer/havsteget-h1b-rammen.md`) sa at målestokken ved 
 - **«Skjul»** tar bort statusboksen, knappene, kompasset og minikartet. Bare de to kinoknappene står igjen.
 - Kameraknappen avslutter kino.
 
+## 5.24b Egne øyne på dekk (steg 299, FP1, 26.12.2026)
+
+En prøve, bare med bryteren «Egne øyne på dekk» i Admin-appen (av igjen når siden lastes på nytt; `OWNEYES.allow`, aldri i lagringen). Kameraknappen har da tre stopp: følg båten, broa, egne øyne. Uten bryteren, og for alle som ikke er admin, har den to som før. Planen videre: `docs/planer/forsteperson.md`.
+
+- **Øyet** (`OWN`, `ownEye` i `view3d/24-cinema.js`) står i hodet på din egen figur slik stillingen har det. `drawWorker0` (`view3d/08-plants.js`) gir hodeleddet hver ramme (`ownHead`) og tegner figuren uten hode, hals, hette og kikkert. Et øye i fast høyde over føttene endte bak figurens eget ansikt når han bøyde seg over bordet.
+- **Følgingen** er uten etterslep når han går i jevn fart (et alfa-beta-filter, 0,1 s vannrett og 0,22 s i høyden). Rulling og stamp dempes som på broa (5.40). Øyet er aldri mer enn 12 cm fra hodet (`OWN.LAG`): ved noen få bilder i sekundet skjøt farten i filteret det ellers forbi, ned til knærne. Står en vegg nærmere enn 16 cm foran øyet (`CREW3D.clearLine`) eller hodet til en annen nærmere enn 32 cm (`OWN.heads`, der de er tegnet), trekkes det tilbake.
+- **Blikket:** etter et trykk på en jobb ser du dit han går, og ned på arbeidet når han er framme (`OWN.auto`), til du selv drar. Dobbelttrykk gir det tilbake. Klyping zoomer 1–3 ganger.
+- **Broa i stedet** når du ikke er på dekk: ved roret, inne, i køya, ved arbeid under dekk (isingen på havsjarken; knappen sier «under dekk»), og alltid på skiffen og trebåten.
+- **Jobbene** (`ui/10zb-egneoyne.js`): rekka over dokken har alle jobber med arbeid i fast rekkefølge, med en pil til den siden de er på. Merkene på dekket (`ownPlace`, `ownMarks`) kommer i tillegg når plassen er i bildet og fri for HUD-en; en plass uten arbeid er svak, og et trykk der sier at det ikke er noe arbeid nå. Et trykk setter `S.myPost`, samme ordre som «Sløye selv» (`postOf` i `core/13-work.js`), så utbyttet er som på automatikken. Et trykk på «Du: …» eller ut av visningen gir jobben tilbake. En `S.myPost` herfra som en lukket side lot stå, nullstilles ved neste start; «Sløye selv» fra Mannskap-siden røres ikke.
+- **Visningen alene endrer ingenting** i spillet: den leser folkene på dekk og skriver bare sin egen tilstand.
+- `tests/egneoyne.py` går gjennom jobbene i fem retninger på havsjarken.
+
 ## 5.40 Bro-visningen rister ikke (09.10.2026)
 
 `model()` i `view3d.js` lager en `Float32Array`. Kameraøyet i bro-visningen ble regnet gjennom den med båtens verdensposisjon (rundt 1 000 000 m), og float32 har der bare 6–12 cm oppløsning. Øyet hoppet derfor i trinn mens skroget, som tegnes relativt til øyet, ikke gjorde det. Det ga et sagtann-mønster rundt 10 ganger i sekundet som økte med farten (målt i Jonas' video: 1–2 px glidning per bilde, så 8–10 px tilbake). Nå roteres øyets plass på skroget alene og legges til posisjonen i full presisjon, og `BMabs` har posisjonen i full presisjon. **Regel:** legg aldri verdenskoordinater inn i `model()` når resultatet brukes til noe annet enn en matrise som sendes til GPU-en relativt til øyet. Test: `tests/helmjit.py`.

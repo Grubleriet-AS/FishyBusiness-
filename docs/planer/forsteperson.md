@@ -1,6 +1,6 @@
 # Førsteperson: arbeidet om bord med egne øyne (plan 26.12.2026)
 
-Status: **klarsignal til F1 26.12.2026** («Ja, bygg prøven på havsjarken når filene er ledige»), V1–V3: A på alle. F1 er steg 299 (`start/299.md`) og venter på PR #1050 og #1055. Ingenting er bygd. Dette er planen som S11 i `styr-selv.md` ba om, utvidet fra broa til hele dekket.
+Status: **klarsignal til F1 26.12.2026** («Ja, bygg prøven på havsjarken når filene er ledige»), V1–V3: A på alle. **F1 er bygd 26.12.2026** (steg 299, PR #1070; slik den virker: 5.24b i `docs/systemer/3d-verden.md`), bare i Admin-appen. Resten venter på at Jonas har prøvd den (`docs/spill-dette/299.md`). Dette er planen som S11 i `styr-selv.md` ba om, utvidet fra broa til hele dekket.
 
 ## Hva Jonas ba om
 

@@ -6,27 +6,32 @@
   // The view changes nothing in the game: it reads the people on deck and writes only its own state.
   // e and v: the head's joint in the boat's frame and its speed, followed smoothly; h: his heading (rad, 0 ahead). auto: from a job tapped until
   // the player looks about himself (camLook), the eye looks the way he goes (GO), and down at the work when he is there (HP)
-  const OWN = {on:false, j:null, n:-9, e:null, v:[0, 0, 0], h:0, ty:null, want:[], p:null, auto:true, GO:-0.12, HP:-0.62, UP:0.1, AHEAD:0.14, DOWN:0.1, FREE:0.16, FOV:[62, 74], tau:[0.1, 0.22, 0.1], turn:0.35};
+  const OWN = {on:false, j:null, n:-9, u:null, e:null, v:[0, 0, 0], h:0, ty:null, want:[], p:null, auto:true, GO:-0.12, HP:-0.62, UP:0.1, AHEAD:0.14, DOWN:0.1, FREE:0.16, MAN:0.32, LAG:0.12, hs:[], heads:[], FOV:[62, 74], tau:[0.1, 0.22, 0.1], turn:0.35};
   // his head as he was drawn: at gives a point of his frame from the eye (the world's axes), PZ his pose. The head's
   // and the neck's bones are drawn as a point at the neck's joint, so the face, the hair and the hat are gone and the collar is closed
-  function ownHead(PZ, sk, at, Bm){
-    const b = sk.ix.head, j = [PZ.J[b * 3], PZ.J[b * 3 + 1], PZ.J[b * 3 + 2]], q = at(j), d = [q[0] - Bm[12], q[1] - Bm[13], q[2] - Bm[14]];
-    OWN.j = [0, 4, 8].map(k => Bm[k] * d[0] + Bm[k + 1] * d[1] + Bm[k + 2] * d[2]); OWN.n = HFR.n;
+  // (the others' heads are kept, hs: the eye does not go into the one beside you)
+  function ownHead(PZ, sk, at, Bm, me){
+    const b = sk.ix.head, j = [PZ.J[b * 3], PZ.J[b * 3 + 1], PZ.J[b * 3 + 2]], q = at(j), d = [q[0] - Bm[12], q[1] - Bm[13], q[2] - Bm[14]], p = [0, 4, 8].map(k => Bm[k] * d[0] + Bm[k + 1] * d[1] + Bm[k + 2] * d[2]);
+    if (!me){ if (OWN.hs.length < 40) OWN.hs.push(p); return; } OWN.j = p; OWN.n = HFR.n;
     const n = sk.ix.neck; for (const i of [b, n]) for (let r = 0; r < 3; r++){ const a = i * 12 + r * 4; PZ.M[a] = PZ.M[a + 1] = PZ.M[a + 2] = 0; PZ.M[a + 3] = PZ.J[n * 3 + r]; }
   }
   const ownMe = () => { const vt = vtype(); return GEO(vt).hand || typeof CREW3D === 'undefined' || !CREW3D.on() ? null : CREW3D.visible().find(a => a.me && a.mode !== 'helm') || null; };
   // the eye for this frame in the boat's frame and the way it looks (yaw, rad from ahead to starboard); null: you are not on deck
   function ownEye(rdt){
-    const O = OWN, a = ownMe(); if (!a){ O.e = O.j = null; return null; }
+    const O = OWN, a = ownMe(), hs = O.heads = O.hs; O.hs = []; if (!a){ O.e = O.j = null; return null; }
     const dt = clamp(rdt, 1e-3, 0.25), j = O.j && HFR.n - O.n <= 2 ? O.j : [a.x, a.y + 1.58, a.z], wr = x => x - 2 * Math.PI * Math.round(x / (2 * Math.PI));
+    O.u = j === O.j ? j : null;   // (the head this eye was set from: the picture before this one's; null when he was not drawn then)
     if (!O.e || O.ty !== vtype()){ O.ty = vtype(); O.e = j.slice(); O.v = [0, 0, 0]; O.h = a.h; O.auto = true; cam.hy = 0; cam.hp = a.mode === 'walk' ? O.GO : O.HP; cam.zoom = 1; }
     else if (Math.hypot(j[0] - O.e[0], j[1] - O.e[1], j[2] - O.e[2]) > 1){ O.e = j.slice(); O.v = [0, 0, 0]; O.h = a.h; }
-    // (followed with its speed, so the eye is not left behind his face as he walks: an alpha-beta filter, critically damped)
+    // (followed with its speed, so the eye is not left behind his face as he walks: an alpha-beta filter, critically damped. Never more than
+    // LAG m from the head: at a few pictures a second the followed speed shot it past him, down to his knees; egneoyne.py)
     else { for (let k = 0; k < 3; k++){ const g = 1 - Math.exp(-dt / O.tau[k]), p = O.e[k] + O.v[k] * dt, r = j[k] - p; O.e[k] = p + g * r; O.v[k] += (2 * (2 - g) - 4 * Math.sqrt(1 - g)) * r / dt; }
+      const q = Math.hypot(j[0] - O.e[0], j[1] - O.e[1], j[2] - O.e[2]); if (q > O.LAG){ O.e = O.e.map((v, k) => j[k] + (v - j[k]) * O.LAG / q); O.v = [0, 0, 0]; }
       O.h += wr(a.h - O.h) * (1 - Math.exp(-dt / O.turn)); if (O.auto){ const g = 1 - Math.exp(-dt / 0.4); cam.hy -= cam.hy * g; cam.hp += ((a.mode === 'walk' ? O.GO : O.HP) - cam.hp) * g; } }
-    // (the eyes are ahead of the neck the way he looks, further when he looks down, clear of his own collar, and less where a wall of the boat is that near)
+    // (the eyes are ahead of the neck the way he looks, further when he looks down, clear of his own collar, and less where a wall of the boat or another's head is that near)
     const yaw = O.h - cam.hy, F = [Math.sin(yaw), -Math.cos(yaw)], N = [O.e[0], O.e[1] + O.UP, O.e[2]]; let k = O.AHEAD + O.DOWN * Math.max(0, -Math.sin(cam.hp));
-    while (k > -0.1 && !CREW3D.clearLine(N, [N[0] + F[0] * (k + O.FREE), N[1], N[2] + F[1] * (k + O.FREE)])) k -= 0.04;
+    const by = () => hs.some(h => Math.hypot(h[0] - N[0] - F[0] * k, h[1] + O.UP - N[1], h[2] - N[2] - F[1] * k) < O.MAN);
+    while (k > -0.1 && (by() || !CREW3D.clearLine(N, [N[0] + F[0] * (k + O.FREE), N[1], N[2] + F[1] * (k + O.FREE)]))) k -= 0.04;
     return O.p = {p:[N[0] + F[0] * k, N[1], N[2] + F[1] * k], yaw, k};
   }
   // where a station is in the boat's frame, a hand's height over the deck before the one who works there: the place of one who has it

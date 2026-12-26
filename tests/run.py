@@ -935,6 +935,8 @@ COVER['src/js/core/10g-snurrevad.js'] = ['boottest', 'rulestest', 'snurrevadtest
 for _f in ('05-quays-breakwaters.js', '11-bunker.js'): COVER['src/js/view3d/' + _f] = COVER.get('src/js/view3d/' + _f, []) + ['moortest']
 for _f, _t in (('havkit.py', ['h3dshot', 'deckshot']), ('tral60.py', ['h3dshot', 'tral3d']), ('not75.py', ['h3dshot', 'tral3d'])): COVER['tools/boats/' + _f] = COVER.get('tools/boats/' + _f, []) + _t
 D3 += ['npcminne']; COVER['tests/npcminne.py'] = ['npcminne']; COVER['src/js/view3d/20-trawl-seine.js'] = COVER.get('src/js/view3d/20-trawl-seine.js', []) + ['npcminne']   # (25.12.2026, klynge:161ab007: the other boats' models leave the page's memory once the GPU has them)
+D3 += ['egneoyne']; LONG['egneoyne'] = 900; COVER['tests/egneoyne.py'] = ['egneoyne']   # (steg 299, FP1: your own eyes on deck, the third stop of the camera button, only with the Admin app's switch)
+for _f in ('src/js/ui/10zb-egneoyne.js', 'src/js/view3d/24-cinema.js', 'src/js/view3d/25-controls.js', 'src/js/ui/05b-work.js'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['egneoyne']))
 
 # (last in the file, steg 225, 11.12.2026: it stood above the lines from «S5» on, so run as a script the tests registered below it
 # (leppetest, ordkvalitet, landfast, chunkstart) were in no list and covered no file: «changed» and «all» never ran them, and chunkstart,

@@ -28,8 +28,8 @@ SPY = """(() => { const f = figPose, L = window.OE_P = []; window.figPose = func
 LOOK = """(() => { const O = G3._debug.own, a = CREW3D.visible().find(a => a.me), c = G3._debug.cam; if (!O.p || !a) return null;
   const e = O.p.p, y = O.p.yaw, N = [O.e[0], O.e[1] + O.UP, O.e[2]], F = [Math.sin(y) * Math.cos(c.hp), Math.sin(c.hp), -Math.cos(y) * Math.cos(c.hp)], R = [Math.cos(y), 0, Math.sin(y)], U = [-Math.sin(y) * Math.sin(c.hp), Math.cos(c.hp), Math.cos(y) * Math.sin(c.hp)];
   let clear = CREW3D.clearLine(N, e); for (const [i, k] of [[0, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]]) clear = clear && CREW3D.clearLine(e, e.map((v, q) => v + F[q] * 0.1 + R[q] * i * 0.09 + U[q] * k * 0.07));
-  const other = Math.min(9, ...CREW3D.visible().filter(q => q !== a).map(q => Math.hypot(q.x - e[0], (q.y || 0) + 1.68 - e[1], q.z - e[2])));
-  return {st:a.st, task:a.task, mode:a.mode, joint:!!O.j, off:O.j ? +Math.hypot(O.j[0] - O.e[0], O.j[1] - O.e[1], O.j[2] - O.e[2]).toFixed(3) : null, high:+(O.e[1] - a.y).toFixed(2), clear, other:+other.toFixed(2)}; })()"""
+  const other = Math.min(9, ...O.heads.map(h => Math.hypot(h[0] - e[0], h[1] + O.UP - e[1], h[2] - e[2])));
+  return {st:a.st, heads:O.heads.length, task:a.task, mode:a.mode, joint:!!O.u, off:O.u ? +Math.hypot(O.u[0] - O.e[0], O.u[1] - O.e[1], O.u[2] - O.e[2]).toFixed(3) : null, high:+(O.e[1] - a.y).toFixed(2), clear, other:+other.toFixed(2)}; })()"""
 # the row: for each station with work (but the one you have) what the finger meets, its own button or what covers it. And the signs on deck now
 SIGNS = """(() => { const o = {}, of = b => { const r = b.getBoundingClientRect(), t = b.hidden ? null : document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
     return t === b && r.width >= 48 && r.height >= 48 && r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight ? 'ok' : b.hidden ? 'hidden' : [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height), t && (t.id || t.className || t.tagName)].join(); };
@@ -94,6 +94,7 @@ async def main():
             await pg.evaluate("OWNEYES.allow(true); window.OE_ADM = adminOk; window.adminOk = () => false"); check(await round3() == two, 'and with it, for one who is not an admin'); await tap('#camBtn')
             await pg.evaluate("window.adminOk = OE_ADM"); check(await round3() == [[False, False], [True, False], [False, True], [False, False]], 'with it: the boat, the bridge, your own eyes, the boat')
             check(await pg.evaluate("!JSON.stringify(S).match(/egneoyne|ownEyes|admEyes/i)"), 'the switch is not in the save')
+            await pg.evaluate("(() => { for (let i = 0; i < 1600 && !CREW3D.visible().some(a => a.me && a.mode !== 'helm'); i++) CREW3D.tick(0.05); })()")   # (out of the house first)
             await eyes(); q = await pg.evaluate("[G3.ownDeck(), S.myPost || null].concat(" + SAME + ")"); check(q[:4] == [True, None, True, True], 'the view alone: the same people at the same work, and nothing of it in the save', q)
             await take('haling'); await tap('#ownEyes .oe-me'); check(await pg.evaluate("S.myPost") is None, 'a tap on the job you have gives it back')
             await take('blogg'); await tap('#camBtn'); q = await pg.evaluate("[S.myPost, G3.isOwn(), document.getElementById('ownEyes').hidden]"); check(q == [None, False, True], 'leaving the view gives it back', q)

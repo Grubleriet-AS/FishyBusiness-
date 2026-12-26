@@ -792,7 +792,7 @@
         if (Gp){ if (Gp.to !== g || !(LV.dt >= 0)){ Gp.from = LV.dt >= 0 ? Gp.to : null; Gp.to = g; Gp.u = Gp.from ? 0 : 1; } else if (Gp.u < 1) Gp.u = Math.min(1, Gp.u + LV.dt / LIV.FINGERS); }
         if (Gp && Gp.u < 1) figGripMix(FG.ex, FG.sex, Gp.from, g, livStep(Gp.u), o.local, i ? 'L' : 'R'); else figGrip(FG.ex, FG.sex, g, o.local, i ? 'L' : 'R'); }
       const PZ = figPose(FG.sk, o.local, o.root), UM = chain(M4.T(O[0], O[1], O[2]), M4.RY(-h));
-      if (st.own) ownHead(PZ, FG.sk, fw, DKBM);   // (seen from his own eyes, 24-cinema.js OWN: where the head is, and he is drawn without it)
+      if (OWN.on && DKBM) ownHead(PZ, FG.sk, fw, DKBM, st.own);   // (seen from your own eyes, 24-cinema.js OWN: where the head is, and you are drawn without it)
       // (and over the left hand the tape on a cut, the four hours it is slow, and the steel glove, OPP5: 09-landing-deck.js handOver)
       if (!LEMMER.dry){ drawFig(FG, PZ.M, UM); const ov = near ? [st.tape ? 'tape' : null, steelGlove(st, !!P.bare) ? 'steel' : null] : []; for (const nm of ov){ const X = nm && handOver(FG, nm); if (X){ drawFig(X, PZ.M, UM, FG); if (nm === 'steel') DKN.glove = (DKN.glove || 0) + 1; } } }
       // (the hood up in the cold, on the head's joint)
