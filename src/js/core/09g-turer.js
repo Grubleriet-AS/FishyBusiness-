@@ -593,7 +593,8 @@ function turMinute(){
       if (ashore){ msg(m.owner, '«' + m.boat + '» drev på land før hjelpen kom fram. Kystredningen tar henne av.', 'The «' + m.boat + '» drifted ashore before help came. The rescue service takes her off.');
         turEnd(m, false, turL('«' + m.boat + '» drev på land. Ingen bergelønn.', 'The «' + m.boat + '» drifted ashore. No salvage reward.'), 'ashore'); continue; } }
     if (m.vid !== S.cur) continue;
-    if (m.stage === 'reach' && ['idle', 'fishing'].includes(b.status) && (b.v || 0) < 1.5 && dist(b.pos, m.p) < 0.15){
+    // (not while nets, a line or pots are set or hauled: the haul took no end and no gear could be hauled after it, tilbakemelding #1707; the tow is made fast after)
+    if (m.stage === 'reach' && !b.gop && ['idle', 'fishing'].includes(b.status) && (b.v || 0) < 1.5 && dist(b.pos, m.p) < 0.15){
       m.stage = 'tow'; m.danger = turDanger(m.p); b.status = 'idle'; b.v = 0; S.plan = null;
       log('Slepet er festet til «' + m.boat + '». Vi tar henne inn til ' + portById(m.to).name + '.', 'The tow line is fast to the «' + m.boat + '». We take her in to ' + portById(m.to).name + '.');
       if (typeof toast === 'function') toast(turL('Slepet er festet. Går mot ' + portById(m.to).name + '.', 'The tow is fast. Heading for ' + portById(m.to).name + '.'));
