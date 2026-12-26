@@ -5012,7 +5012,7 @@ the people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turns, w
   - 335 `figSplit(j, w, maxB, nBones)`
   - 353 `figGL(nb)`
 
-## `src/js/vessel3d.js` (1974 linjer)
+## `src/js/vessel3d.js` (1975 linjer)
 
 - **2** VESSEL MODELS
   - 7 `VB()`
@@ -5150,13 +5150,13 @@ the people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turns, w
   - 1819 `passLine(M, A, B)`
   - 1821 `linkPass(M, k, q)`
   - 1825 `deckComp(M)`
-  - 1834 `deckPath(M, a, b)`
-- **1866** the lanterns after Sjøveisreglene (FOR-1975-12-01-5, rules 22–30, read on Lovdata 17.10.2026; docs/batplan.md del 11)
-  - 1879 `lanterns(G, V, st)`
-  - 1922 `deckPoints(type)`
-  - 1973 `vesselFresh(type)`
+  - 1835 `deckPath(M, a, b, busy)`
+- **1867** the lanterns after Sjøveisreglene (FOR-1975-12-01-5, rules 22–30, read on Lovdata 17.10.2026; docs/batplan.md del 11)
+  - 1880 `lanterns(G, V, st)`
+  - 1923 `deckPoints(type)`
+  - 1974 `vesselFresh(type)`
 
-## `src/js/deckcrew.js` (2153 linjer)
+## `src/js/deckcrew.js` (2194 linjer)
 
 - **2** CREW3D: the people aboard as agents who walk the deck (docs/mannskap-plan.md, del 1; Jonas 17.10.2026: no teleporting)
   - 14 `crewSim(src)`
@@ -5175,45 +5175,45 @@ the people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turns, w
 - **961** the work at its place, clear of everything: at the rail the hands go to the rail's own top (a step back when it is close), at the
 - **985** a cell of one's own: the goals already given are taken, and a new one at least SEP from them (the nearest free cell within a metre)
 - **998** the agents follow the people aboard
-- **1137** the body on its way, clear of everything: the shoulders and the chest and back as upright lines; one that would go through a wall
-- **1152** nobody walks through anybody (FB8, 25.12.2026): he who walks sees the one in his way a metre ahead and goes round him, off his own
-- **1193** no way over the deck between two parts of it (fore and aft of the house on the big boats): through the house, out of sight for
-- **1201** the sea legs' room where someone stands (FB4; seaLegs' room, rail and stepOk). Someone upright in the world on a deck that
-  - 1364 `sternKit(vt)`
-  - 1366 `moorSpots(G, sd)`
-  - 1374 `npcCrewCtx(n, G)`
-- **1380** the sea legs (FB4, steg 120, 13.11.2026; docs/planer/folk-2.md; Jonas: «at mannskapet oppfører seg som ekte mennesker»): someone
-  - 1413 `seaState()`
-  - 1417 `seaKnee(dref, dnow)`
-- **1418** the feet walking (FB3, steg 121, 16.11.2026; docs/planer/folk-2.md FB3; Jonas 16.11.2026: «Start FB3 i en ny økt»): a foot on
-  - 1454 `footState()`
-  - 1457 `footSpots(s)`
-  - 1459 `footLen(v, reach)`
-  - 1474 `footStep(s, inp)`
-  - 1481 `footStep1(s, inp)`
-- **1537** the limbs (FB2, steg 123, 13.11.2026; docs/planer/folk-2.md; Jonas: «Kjør på med FB2 i en ny økt»): the upper arm, the forearm,
-  - 1865 `limbLen(c)`
-  - 1877 `ik2(Rt, Tg, L1, L2, pole, o)`
-  - 1888 `torsoPt(q, b, tw)`
-  - 1890 `torsoInv(q, b, tw)`
-  - 1897 `reachBody(sh, tg, reach, b0, o)`
-  - 1913 `armIk(s, tg, sd, L, o)`
-  - 1958 `armHand(s, hd, sd, L, o)`
-  - 1964 `legDrop(hips, feet, L, most)`
-- **1967** from one pose to the next, the eyes on the work, the breath and the weight (FB8, first part, 25.12.2026; Jonas: «Se på
-  - 2009 `livChan(n)`
-  - 2012 `livState(seed)`
-  - 2015 `livTame(c, w)`
-  - 2019 `livEase(c, x, dt, w, kn)`
-  - 2036 `livTurn(c, M, dt, w)`
-  - 2049 `livPlace(m, x, z, now)`
-  - 2056 `livElbow(q, E, S, W, dt, w)`
-  - 2063 `livBack(m, to, dt, on)`
-  - 2066 `livSpring(s, to, dt, w, z)`
-  - 2072 `livWeight(T, seed)`
-  - 2075 `livBreath(T, seed)`
-  - 2077 `livGlance(T, seed, work)`
-  - 2099 `seaLegs(s, inp)`
+- **1141** the body on its way, clear of everything: the shoulders and the chest and back as upright lines; one that would go through a wall
+- **1156** nobody walks through anybody (FB8, 25.12.2026): he who walks sees the one in his way a metre ahead and goes round him, off his own
+- **1234** no way over the deck between two parts of it (fore and aft of the house on the big boats): through the house, out of sight for
+- **1242** the sea legs' room where someone stands (FB4; seaLegs' room, rail and stepOk). Someone upright in the world on a deck that
+  - 1405 `sternKit(vt)`
+  - 1407 `moorSpots(G, sd)`
+  - 1415 `npcCrewCtx(n, G)`
+- **1421** the sea legs (FB4, steg 120, 13.11.2026; docs/planer/folk-2.md; Jonas: «at mannskapet oppfører seg som ekte mennesker»): someone
+  - 1454 `seaState()`
+  - 1458 `seaKnee(dref, dnow)`
+- **1459** the feet walking (FB3, steg 121, 16.11.2026; docs/planer/folk-2.md FB3; Jonas 16.11.2026: «Start FB3 i en ny økt»): a foot on
+  - 1495 `footState()`
+  - 1498 `footSpots(s)`
+  - 1500 `footLen(v, reach)`
+  - 1515 `footStep(s, inp)`
+  - 1522 `footStep1(s, inp)`
+- **1578** the limbs (FB2, steg 123, 13.11.2026; docs/planer/folk-2.md; Jonas: «Kjør på med FB2 i en ny økt»): the upper arm, the forearm,
+  - 1906 `limbLen(c)`
+  - 1918 `ik2(Rt, Tg, L1, L2, pole, o)`
+  - 1929 `torsoPt(q, b, tw)`
+  - 1931 `torsoInv(q, b, tw)`
+  - 1938 `reachBody(sh, tg, reach, b0, o)`
+  - 1954 `armIk(s, tg, sd, L, o)`
+  - 1999 `armHand(s, hd, sd, L, o)`
+  - 2005 `legDrop(hips, feet, L, most)`
+- **2008** from one pose to the next, the eyes on the work, the breath and the weight (FB8, first part, 25.12.2026; Jonas: «Se på
+  - 2050 `livChan(n)`
+  - 2053 `livState(seed)`
+  - 2056 `livTame(c, w)`
+  - 2060 `livEase(c, x, dt, w, kn)`
+  - 2077 `livTurn(c, M, dt, w)`
+  - 2090 `livPlace(m, x, z, now)`
+  - 2097 `livElbow(q, E, S, W, dt, w)`
+  - 2104 `livBack(m, to, dt, on)`
+  - 2107 `livSpring(s, to, dt, w, z)`
+  - 2113 `livWeight(T, seed)`
+  - 2116 `livBreath(T, seed)`
+  - 2118 `livGlance(T, seed, work)`
+  - 2140 `seaLegs(s, inp)`
 
 ## `src/js/view3d/00-head.js` (241 linjer)
 
@@ -5445,7 +5445,7 @@ the people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turns, w
   - 256 `signUi(ok, M, F, VP, now)`
   - 270 `signTake()`
 
-## `src/js/view3d/08-plants.js` (921 linjer)
+## `src/js/view3d/08-plants.js` (922 linjer)
 
 ---------- fish plants: the harbour unit's crane, forklift, door and chute at work, and the people on the quay ----------
 
@@ -5475,13 +5475,13 @@ the people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turns, w
   - 257 `livSea(m, o, k, sit)`
   - 262 `drawWorker(P, st, eye, T, idx)`
   - 267 `drawWorker0(P, st, eye, T, idx)`
-- **414** the work on deck, step by step (Jonas 20.10.2026: «Alle deler av arbeidsprosessene må ha egne animasjoner»); the places the
-- **529** the breaks (Jonas 23.10.2026: «Husk at vi må ha animasjoner for alle handlinger og aktiviteter»; core/13-work.js idleAssign)
-- **586** the legs, the torso, the head and the arms (FB2, steg 123; deckcrew.js LEMMER, ik2, armIk, reachBody, legDrop): the hands
-- **645** what he holds close is put clear of his own trunk before the hands are solved, and the hands are where the thing has its
-- **749** his eyes on what his hands do (FB8): the head turned and bent most of the way to it, the eyes the rest. Idle he looks at one
-- **781** the figure (FB7): the joints above in his own frame (x to his right, y up, z back, from where he stands), turned into
-- **853** the props of the deck work (the poses above): the fish in the hands and on the table, the guts over the rail, the crate and the
+- **415** the work on deck, step by step (Jonas 20.10.2026: «Alle deler av arbeidsprosessene må ha egne animasjoner»); the places the
+- **530** the breaks (Jonas 23.10.2026: «Husk at vi må ha animasjoner for alle handlinger og aktiviteter»; core/13-work.js idleAssign)
+- **587** the legs, the torso, the head and the arms (FB2, steg 123; deckcrew.js LEMMER, ik2, armIk, reachBody, legDrop): the hands
+- **646** what he holds close is put clear of his own trunk before the hands are solved, and the hands are where the thing has its
+- **750** his eyes on what his hands do (FB8): the head turned and bent most of the way to it, the eyes the rest. Idle he looks at one
+- **782** the figure (FB7): the joints above in his own frame (x to his right, y up, z back, from where he stands), turned into
+- **854** the props of the deck work (the poses above): the fish in the hands and on the table, the guts over the rail, the crate and the
 
 ## `src/js/view3d/09-landing-deck.js` (1107 linjer)
 
