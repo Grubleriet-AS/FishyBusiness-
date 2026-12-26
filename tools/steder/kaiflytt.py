@@ -58,9 +58,14 @@ FERRY = 5.0                            # m between a boat at her berth and a fer
 OPEN = 5.0                             # m: what an unsure cell may be at most here (its interval always reaches 5 m, sjokart.py sure)
 LEVELS = np.round(np.arange(0, 8.61, 0.1), 1)
 INN = ROOT / 'src' / 'data' / 'innseiling.json'
-# faces the planner has no way to (grenser.py --dybde), as x, z and how far round it: Vannvåg yard's nearest free quay is inside a mole
-# with no opening in the coast line, Florø yard's in a small basin with a boat moored in its mouth
-NOWAY = {'sv939598_268150': (939548.7, 268257.5, 120), 'sv222369_1179688': (222358.4, 1179689.8, 45), 'sv520573_1007674': (520556.6, 1007277.0, 60), 'sb1197292_132829': (1197250.7, 132845.3, 45)}
+# faces with no way to, as x, z and how far round it. By Autonav's planner with the chart's depths (grenser.py --dybde): Vannvåg yard's nearest
+# free quay is inside a mole with no opening in the coast line, Florø yard's in a small basin with a boat moored in its mouth, Trondheim yard's
+# and Kjøllefjord shop's too narrow for her to turn in. By the Autonav the players have until 2.0 is out, for the 21 m boat (benk.py --autonav
+# gammel): Mandal's shop up the river, Farsund's yard inside the bridge, Melandsjø's behind its shoals. And Seløy's plant only so that it goes
+# 4 m farther along the same quay, where the game measures room enough under the 21 m boat
+NOWAY = {'sv939598_268150': (939548.7, 268257.5, 120), 'sv222369_1179688': (222358.4, 1179689.8, 45), 'sv520573_1007674': (520556.6, 1007277.0, 60), 'sb1197292_132829': (1197250.7, 132845.3, 45),
+         'sb309606_1596130': (310032.0, 1595922.0, 60), 'sv267275_1582086': (266876.0, 1582375.0, 80), 'sv443667_978429': (443745.1, 978373.7, 40),
+         'mN1098': (625096.1, 724437.0, 6)}
 HAV = ('ringnot38', 'autoliner', 'snokrabbe', 'bunntral', 'pelagisk')
 
 

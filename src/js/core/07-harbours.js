@@ -313,8 +313,9 @@ function npcBerths(group, p, boats, R = 0.6){
 const APPROACH = {};
 // how the way in keeps off the shore (approachPath): the cost of a step rises inside R km of the coast, up to 1 + K times at the line;
 // a straightened leg keeps up to `keep` km off it, as the cells did; within `near` km of the harbour point the boat lies at the quay;
-// a step over a sliver of land costs `cut` cells more
-const APPR = {R:0.04, K:6, keep:0.025, near:0.06, cut:20};
+// a step over a sliver of land costs `cut` cells more; where the mask's cells find no way, `fine` times as many are tried once, and
+// those keep `wide` km off the coast on both sides
+const APPR = {R:0.04, K:6, keep:0.025, near:0.06, cut:20, fine:3, wide:0.008};
 // the distance to the coast (the chart's fine coast, 01d-coast.js) up to APPR.R, in km; APPR.R where no coast is indexed
 function apprClr(q){ const d = coastDistM(q, APPR.R * 1000); return d < 0 ? APPR.R : d / 1000; }
 function clearLine(a, b){ const n = Math.max(1, Math.ceil(dist(a, b) / 0.008)); for (let i = 1; i < n; i++) if (isLand({x:a.x + (b.x - a.x) * i / n, y:a.y + (b.y - a.y) * i / n})) return false; return !coastSegHit(a, b); }
@@ -345,7 +346,10 @@ function quayLandLeg(a, b){
 function approachPath(pt){
   if (APPROACH[pt.id]) return APPROACH[pt.id];
   // over the mask's cells (k = y * nx + x, counted from the layer's corner), a cell land where isLand has its middle (the fine coast)
-  const M = MAPD.L.mask, c = M.c, nx = M.nx, cell = k => { const x = k % nx; return {x:(M.ix0 + x + 0.5) * c, y:(M.iy0 + (k - x) / nx + 0.5) * c}; }, s0 = (Math.floor(pt.p.y / c) - M.iy0) * nx + Math.floor(pt.p.x / c) - M.ix0;
+  // (and where those have none, once with cells a third as wide, APPR.fine: the entrance to Fosnavåg is a channel of some 30 m between
+  // two cells' middles, and the quay the plant has there from step 289 was shut in by the search, not by the land, 26.12.2026)
+  const M = MAPD.L.mask; let c, nx, ny, ix, iy, s0, pen; const grid = q => { c = M.c / q; nx = M.nx * q; ny = M.ny * q; ix = M.ix0 * q; iy = M.iy0 * q; s0 = (Math.floor(pt.p.y / c) - iy) * nx + Math.floor(pt.p.x / c) - ix; pen = new Map(); };
+  const cell = k => { const x = k % nx; return {x:(ix + x + 0.5) * c, y:(iy + (k - x) / nx + 0.5) * c}; };
   // a harbour sealed in by its own quay and fill (6 of 359 along the coast, 08.10.2026: Ålesund, Fosnavåg, Laukvik, Vengsøy and
   // two shops; their boats could not get out at all): the land within free km of the harbour point is passable, 80 m, then 150, 250 and 400 m
   // (pt.free, quayLand: the routes may cross it; the simulation leaves the harbours to their way in anyway, groundCheck)
@@ -355,12 +359,12 @@ function approachPath(pt){
   // narrow. The same cells are open as before (land, the cut corners, the breakwaters), so every harbour that had a way in has one.
   // (not within APPR.near of the harbour point, where she goes alongside: there the way goes straight to it, and did not go round the
   // quay to come at it from its open side, Leknes verft)
-  const pen = new Map(), cost = k => { let v = pen.get(k); if (v === undefined){ const q = cell(k), d = dist(q, pt.p) < APPR.near ? APPR.R : apprClr(q), u = Math.max(0, 1 - d / APPR.R); v = 1 + APPR.K * u * u; pen.set(k, v); } return v; };
+  const cost = k => { let v = pen.get(k); if (v === undefined){ const q = cell(k), d = dist(q, pt.p) < APPR.near ? APPR.R : apprClr(q), u = Math.max(0, 1 - d / APPR.R); v = 1 + APPR.K * u * u; pen.set(k, v); } return v; };
   // a step between two wet cells' middles over a sliver of the fine coast's land costs APPR.cut more (kept where there is no other way,
   // as before; the straightening keeps such a step as it is); only asked by the shore, where the step's cell is within APPR.R of it)
   const sliver = (a, b) => { for (let i = 1; i < 6; i++) if (isLand({x:a.x + (b.x - a.x) * i / 6, y:a.y + (b.y - a.y) * i / 6})) return APPR.cut; return 0; };
   let prev, end = -1;
-  for (const free of [0, 0.08, 0.15, 0.25, 0.4]){
+  for (const [free, q] of [[0, 1], [0, APPR.fine], [0.08, 1], [0.15, 1], [0.25, 1], [0.4, 1]]){ grid(q);
     const LM = new Map(), mk = (x, y) => { const k = y * nx + x; let v = LM.get(k); if (v === undefined){ const q = cell(k); v = isLand(q) && !(free && dist(q, pt.p) < free); LM.set(k, v); } return v; };
     prev = new Map([[s0, -1]]); const G = new Map([[s0, 0]]), done = new Set(), H = leiaHeap(); H.push(s0, 0);
     for (let h = 0; H.size() && h < 300000;){
@@ -368,10 +372,11 @@ function approachPath(pt){
       const x = k % nx, y = (k - x) / nx, p = cell(k), g = G.get(k);
       if (dist(p, pt.p) > 0.4 && coastDist(p) > 0.25){ end = k; break; }
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]){
-        const X = x + dx, Y = y + dy, kk = Y * nx + X; if (X < 0 || Y < 0 || X >= nx || Y >= M.ny || done.has(kk) || mk(X, Y)) continue;
+        const X = x + dx, Y = y + dy, kk = Y * nx + X; if (X < 0 || Y < 0 || X >= nx || Y >= ny || done.has(kk) || mk(X, Y)) continue;
         if (dx && dy && (mk(X, y) || mk(x, Y))) continue;
         if (!(free && dist(p, pt.p) < free) && coastSegHit(p, cell(kk))) continue;   // a breakwater thinner than a cell between them
-        const ck = cost(kk), q = cell(kk), ng = g + (dx && dy ? Math.SQRT2 : 1) * ck + (ck > 1 || dist(q, pt.p) < APPR.near ? sliver(p, q) : 0), og = G.get(kk);
+        const ck = cost(kk), Q = cell(kk), sl = ck > 1 || dist(Q, pt.p) < APPR.near ? sliver(p, Q) : 0; if (q > 1 && (sl || dist(Q, pt.p) > APPR.near && apprClr(Q) < APPR.wide)) continue;   // (in the fine cells never over a sliver of land, nor through a gap too narrow for a boat: they are there to find the channel beside it)
+        const ng = g + (dx && dy ? Math.SQRT2 : 1) * ck + sl, og = G.get(kk);
         if (og === undefined || ng < og){ G.set(kk, ng); prev.set(kk, k); H.push(kk, ng); }
       }
     }

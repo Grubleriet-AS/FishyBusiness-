@@ -2,13 +2,13 @@
 
 Funnene og de samlede tallene står i `dybde-naer-land.md`. Fila er stor: les den med `offset` og `limit`, eller `grep` på stedet. Flyttingene er fra `python3 tools/steder/kaiflytt.py`, resten fra `python3 tools/map/sjokart.py rapport` (samme som `rapport.md` i releasen `sjokart-N`), målt etter flyttingen. Kilde: Kartverket, Sjøkart – Dybdedata (CC BY 4.0). Ikke til navigasjon.
 
-## Kaiene som er flyttet (254, steg 289)
+## Kaiene som er flyttet (253, steg 289)
 
 Plassen er midten av kaifronten (bredde og lengde). Dybden er det grunneste ved kaia ved sjøkartnull. «Egen front ut»: ingen ekte kai innen 900 m var dyp nok, så stedets egen kaifront er satt 4–30 m lenger ut. «Stengt med de ekte dybdene» er båtene som har en grense der når dybdene er på. Fars naust og Vangshamn (1,8 km, til Vangsstranda) står i `dybde-naer-land.md`.
 
 | Sted | Før | Nå | Flyttet | Dybde | Kai fra | Stengt med de ekte dybdene |
 |---|---|---|---|---|---|---|
-| Mandal utstyrsbutikk | 58.0051 7.5456 | 58.0094 7.5452 | 477 m | 3,6 m | sjøkartet | kyst21 |
+| Mandal utstyrsbutikk | 58.0051 7.5456 | 58.0061 7.5484 | 186 m | 5,0 m | OpenStreetMap | ingen |
 | Mandal verft | 58.0193 7.4653 | 58.0191 7.4650 | 18 m | 5,3 m | egen front ut | ingen |
 | Mandal | 58.0215 7.4765 | 58.0211 7.4767 | 53 m | 7,3 m | sjøkartet | ingen |
 | Lindesnes verft | 58.0373 7.1067 | 58.0376 7.1068 | 30 m | 5,7 m | egen front ut | pelagisk, snokrabbe |
@@ -16,7 +16,7 @@ Plassen er midten av kaifronten (bredde og lengde). Dybden er det grunneste ved 
 | Søgne verft | 58.0730 7.8209 | 58.0729 7.8213 | 48 m | 6,7 m | OpenStreetMap | ingen |
 | Flekkerøy verft | 58.0769 7.9869 | 58.0776 7.9897 | 203 m | 7,3 m | OpenStreetMap | bunntral, pelagisk |
 | Flekkerøy | 58.0879 8.0103 | 58.0881 8.0106 | 20 m | 4,1 m | egen front ut | kyst21 |
-| Farsund verft | 58.0881 6.8008 | 58.0854 6.7952 | 463 m | 9,3 m | sjøkartet | autoliner, bunntral, pelagisk, ringnot38, snokrabbe |
+| Farsund verft | 58.0881 6.8008 | 58.0828 6.8005 | 591 m | 8,8 m | sjøkartet | ingen |
 | Kristiansand S verft øst 2 | 58.1159 8.1133 | 58.1136 8.1065 | 445 m | 4,1 m | OpenStreetMap | ingen |
 | Lyngdal verft | 58.1189 7.0445 | 58.1193 7.0456 | 77 m | 9,3 m | sjøkartet | ingen |
 | Kristiansand S verft | 58.1236 7.9717 | 58.1237 7.9723 | 37 m | 4,5 m | sjøkartet | autoliner, bunntral, pelagisk, snokrabbe |
@@ -112,7 +112,6 @@ Plassen er midten av kaifronten (bredde og lengde). Dybden er det grunneste ved 
 | Trondheim verft | 63.4374 10.3967 | 63.4378 10.3964 | 42 m | 4,0 m | OpenStreetMap | autoliner, ringnot38 |
 | Bosberg utstyrsbutikk | 63.4517 10.2050 | 63.4515 10.2027 | 113 m | 4,8 m | OpenStreetMap | ingen |
 | Smøla nord | 63.5062 7.9728 | 63.5095 7.9731 | 369 m | 2,8 m | sjøkartet | kyst15, kyst21, snurrevad15 |
-| Melandsjø verft | 63.6426 8.8253 | 63.6390 8.8110 | 781 m | 17,8 m | OpenStreetMap | autoliner, bunntral, pelagisk, ringnot38, snokrabbe |
 | Uthaug | 63.7248 9.5856 | 63.7277 9.5887 | 358 m | 5,0 m | sjøkartet | ingen |
 | Sistranda verft | 63.7354 8.8373 | 63.7355 8.8380 | 52 m | 9,7 m | sjøkartet | pelagisk |
 | Norddyrøy | 63.7998 8.6794 | 63.8018 8.6952 | 819 m | 2,9 m | OpenStreetMap | breisjark, garnsjark, hurtigsjark, kyst15, kyst21, sjark, sjarkny, snurrevad11, snurrevad15 |
@@ -134,7 +133,7 @@ Plassen er midten av kaifronten (bredde og lengde). Dybden er det grunneste ved 
 | Vega | 65.6795 12.1308 | 65.6798 12.1312 | 30 m | 5,0 m | egen front ut | autoliner, ringnot38 |
 | Herøy verft | 65.9802 12.2839 | 65.9801 12.2842 | 18 m | 4,7 m | egen front ut | pelagisk |
 | Sandnessjøen verft | 66.0217 12.6274 | 66.0224 12.6280 | 62 m | 4,0 m | OpenStreetMap | autoliner, bunntral, pelagisk, ringnot38, snokrabbe |
-| Seløy | 66.0260 12.2443 | 66.0261 12.2445 | 14 m | 4,1 m | OpenStreetMap | kyst21 |
+| Seløy | 66.0260 12.2443 | 66.0261 12.2445 | 14 m | 4,1 m | OpenStreetMap | ingen |
 | Dønna | 66.0849 12.4487 | 66.0848 12.4488 | 12 m | 4,7 m | egen front ut | ingen |
 | Dønna utstyrsbutikk | 66.1091 12.4843 | 66.1093 12.4842 | 8 m | 5,5 m | sjøkartet | ingen |
 | Sleneset | 66.3606 12.6080 | 66.3602 12.6075 | 56 m | 4,0 m | OpenStreetMap | ingen |
@@ -263,7 +262,7 @@ Plassen er midten av kaifronten (bredde og lengde). Dybden er det grunneste ved 
 | Gjesvær verft | 71.1015 25.3786 | 71.1014 25.3788 | 14 m | 4,0 m | egen front ut | autoliner, bunntral, kyst21, ringnot38, snokrabbe |
 | Skarsvåg | 71.1131 25.8318 | 71.1137 25.8331 | 84 m | 4,0 m | sjøkartet | kyst21 |
 
-**Står fordi kartet er for usikkert til å si at det er grunt (31):** Sponvika verft, Bokn, Skiftun utstyrsbutikk, Bremnes, Urangsvåg utstyrsbutikk, Hagavik verft, Norheimsund verft, Lesund verft, Smøla utstyrsbutikk, Smøla vest, Knarrlagsund utstyrsbutikk, Vallersund vest, Linesøya utstyrsbutikk, Revsnes, Træna verft, Helligvær, Nordfold utstyrsbutikk, Engenes verft, Frovåg, Sør-Tverrfjord utstyrsbutikk, Nuvsvåg verft, Lebesby verft, Lebesby, Båtsfjord verft, Russenes, Lebesby utstyrsbutikk, Repvåg, Skjånes utstyrsbutikk, Dyfjord, Longyearbyen utstyrsbutikk, Longyearbyen verft.
+**Står fordi kartet er for usikkert til å si at det er grunt (32):** Sponvika verft, Bokn, Skiftun utstyrsbutikk, Bremnes, Urangsvåg utstyrsbutikk, Hagavik verft, Norheimsund verft, Lesund verft, Smøla utstyrsbutikk, Smøla vest, Melandsjø verft, Knarrlagsund utstyrsbutikk, Vallersund vest, Linesøya utstyrsbutikk, Revsnes, Træna verft, Helligvær, Nordfold utstyrsbutikk, Engenes verft, Frovåg, Sør-Tverrfjord utstyrsbutikk, Nuvsvåg verft, Lebesby verft, Lebesby, Båtsfjord verft, Russenes, Lebesby utstyrsbutikk, Repvåg, Skjånes utstyrsbutikk, Dyfjord, Longyearbyen utstyrsbutikk, Longyearbyen verft.
 
 ## Der kartet er for tynt (70)
 
@@ -292,7 +291,7 @@ Plassen er midten av kaifronten (bredde og lengde). Dybden er det grunneste ved 
 | Smøla utstyrsbutikk | bare «0,5–10 m» ved kaia, ingen lodd innen 100 m |
 | Smøla vest | bare «0,5–10 m» ved kaia, ingen lodd innen 100 m |
 | Bosberg utstyrsbutikk | bare «0,5–10 m» ved kaia, ingen lodd innen 100 m |
-| Melandsjø verft | bare «20–50 m» ved kaia, ingen lodd innen 100 m |
+| Melandsjø verft | bare «0,5–10 m» ved kaia, ingen lodd innen 100 m; for få lodd til å måle avviket (2) |
 | Knarrlagsund utstyrsbutikk | bare «0,5–10 m» ved kaia, 1 lodd innen 100 m |
 | Titran verft | bare «0,5–10 m» ved kaia, ingen lodd innen 100 m |
 | Norddyrøy | bare «0,5–10 m» ved kaia, ingen lodd innen 100 m |
@@ -340,7 +339,7 @@ Plassen er midten av kaifronten (bredde og lengde). Dybden er det grunneste ved 
 | Longyearbyen utstyrsbutikk | ikke kartlagt ved kaia |
 | Longyearbyen verft | ikke kartlagt ved kaia |
 
-## Kaier på tørrfall eller for grunt vann (168)
+## Kaier på tørrfall eller for grunt vann (169)
 
 Etter sjøkartet, ved sjøkartnull (fjære sjø). «Ved kaia» er det grunneste under båten som ligger der, «veien inn» det grunneste stedet på beste vei fra kanten av vinduet med 5 m fritt til hver side; begge for den minste båten som er stengt. «Kai i kartet» er avstanden til nærmeste ekte kai, og til nærmeste som er dyp nok og lang nok for den båten.
 
@@ -409,6 +408,7 @@ Etter sjøkartet, ved sjøkartnull (fjære sjø). «Ved kaia» er det grunneste 
 | Lesund verft (usikkert) | snokrabbe, pelagisk | – | pelagisk | 5,0 m | 5,0 m | ingen | ingen innen 900 m |
 | Trondheim verft | snokrabbe, autoliner, bunntral, ringnot38 | – | snokrabbe, bunntral | 3,0 m | 5,3 m | 43 m | 135 m unna, 4,6 m dyp |
 | Smøla nord | kyst15, snurrevad15, kyst21 | – | – | 2,5 m | 3,0 m | 6 m | 6 m unna, 3,0 m dyp |
+| Melandsjø verft (usikkert) | snokrabbe, bunntral, pelagisk | – | pelagisk | 5,0 m | 5,0 m | ingen | ingen innen 900 m |
 | Titran verft (usikkert) | alle | – | alle | land i kartet | 0,5 m | ingen | ingen innen 900 m |
 | Dyrvik | kyst21 | – | – | 3,3 m | 10,0 m | 125 m | ingen innen 900 m |
 | Norddyrøy (usikkert) | kyst15, snurrevad15, kyst21 | – | – | 2,1 m | 10,0 m | 725 m | ingen innen 900 m |
@@ -523,14 +523,14 @@ Lodd nærmere land enn 300 m, holdt utenfor ruta.
 
 | Sted | Lodd | Spillet i dag | For dypt | Fra sjøkartet | For dypt | kB |
 |---|---|---|---|---|---|---|
-| Mandal utstyrsbutikk | 61 | 3,9 m | 25 % | 1,4 m | 15 % | 26,2 |
+| Mandal utstyrsbutikk | 89 | 3,6 m | 21 % | 1,4 m | 10 % | 39,0 |
 | Mandal verft | 294 | 3,3 m | 18 % | 0,3 m | 1 % | 29,8 |
 | Mandal | 350 | 4,0 m | 35 % | 0,4 m | 2 % | 29,4 |
 | Lindesnes verft | 16 | 3,3 m | 25 % | 1,9 m | 19 % | 13,2 |
 | Lindesnes | 117 | 3,5 m | 33 % | 0,6 m | 4 % | 25,8 |
 | Søgne verft | 87 | 2,6 m | 37 % | 0,9 m | 7 % | 24,3 |
 | Flekkerøy verft | 168 | 3,1 m | 26 % | 0,6 m | 6 % | 27,9 |
-| Farsund verft | 153 | 4,5 m | 39 % | 0,8 m | 5 % | 23,5 |
+| Farsund verft | 150 | 3,9 m | 38 % | 0,9 m | 5 % | 26,8 |
 | Flekkerøy | 107 | 2,5 m | 25 % | 1,3 m | 21 % | 32,9 |
 | Kristiansand S verft øst 2 | 149 | 5,7 m | 23 % | 1,7 m | 23 % | 46,2 |
 | Lyngdal verft | 69 | 5,8 m | 54 % | 1,0 m | 12 % | 24,3 |
@@ -671,7 +671,7 @@ Lodd nærmere land enn 300 m, holdt utenfor ruta.
 | Trondheim verft | 547 | 3,5 m | 5 % | 0,1 m | 0 % | 32,0 |
 | Bosberg utstyrsbutikk | 36 | 4,6 m | 22 % | 0,8 m | 14 % | 15,3 |
 | Smøla nord | 76 | 6,4 m | 80 % | 1,8 m | 24 % | 50,4 |
-| Melandsjø verft | 3 | 14,5 m | 0 % | 9,0 m | 33 % | 11,4 |
+| Melandsjø verft | 2 | 17,2 m | 0 % | 10,0 m | 0 % | 12,4 |
 | Ansnes | 10 | 3,7 m | 40 % | 2,8 m | 60 % | 52,0 |
 | Knarrlagsund utstyrsbutikk | 4 | 15,7 m | 25 % | 5,5 m | 25 % | 10,9 |
 | Titran verft | 6 | 3,0 m | 50 % | 2,2 m | 17 % | 22,2 |
@@ -706,7 +706,7 @@ Lodd nærmere land enn 300 m, holdt utenfor ruta.
 | Vega | 106 | 6,2 m | 23 % | 1,2 m | 10 % | 32,4 |
 | Herøy verft | 31 | 2,3 m | 42 % | 1,6 m | 0 % | 18,4 |
 | Sandnessjøen verft | 142 | 7,3 m | 11 % | 0,5 m | 6 % | 20,8 |
-| Seløy | 96 | 4,9 m | 11 % | 1,5 m | 9 % | 43,6 |
+| Seløy | 94 | 5,0 m | 21 % | 1,5 m | 14 % | 43,6 |
 | Dønna | 29 | 7,1 m | 34 % | 1,0 m | 7 % | 16,6 |
 | Dønna utstyrsbutikk | 68 | 18,9 m | 7 % | 1,3 m | 9 % | 21,1 |
 | Sleneset | 102 | 4,5 m | 33 % | 1,5 m | 11 % | 41,3 |

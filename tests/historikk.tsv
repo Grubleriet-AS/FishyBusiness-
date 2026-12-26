@@ -9382,3 +9382,20 @@
 2026-12-26 02:03	claude/kaier-289-179824017331671	23e773119+	moortest	OK	111	3d	alene	
 2026-12-26 02:04	claude/kaier-289-179824017331671	23e773119+	charttest	OK	49	lite	alene	
 2026-12-26 02:05	claude/kaier-289-179824017331671	23e773119+	landtest	OK	70	3d	alene	
+2026-12-26 02:55	claude/kaier-289-179824017331671	aed71ec8d	harbourtest	OK	5	lite	samtidig	
+2026-12-26 02:56	claude/kaier-289-179824017331671	aed71ec8d	starttest	OK	53	lite	samtidig	
+2026-12-26 02:56	claude/kaier-289-179824017331671	aed71ec8d	naustleia	OK	5	lite	samtidig	
+2026-12-26 02:56	claude/kaier-289-179824017331671	aed71ec8d	stedertest	OK	5	lite	samtidig	
+2026-12-26 02:56	claude/kaier-289-179824017331671	aed71ec8d	rorbutest	OK	13	lite	samtidig	
+2026-12-26 02:56	claude/kaier-289-179824017331671	aed71ec8d	havflaate	OK	13	lite	samtidig	
+2026-12-26 02:56	claude/kaier-289-179824017331671	aed71ec8d	npctest	OK	7	lite	samtidig	
+2026-12-26 02:56	claude/kaier-289-179824017331671	aed71ec8d	havkart	OK	17	lite	samtidig	
+2026-12-26 02:56	claude/kaier-289-179824017331671	aed71ec8d	trip2	OK	12	lite	samtidig	
+2026-12-26 02:57	claude/kaier-289-179824017331671	aed71ec8d	maptest	OK	17	lite	samtidig	
+2026-12-26 02:57	claude/kaier-289-179824017331671	aed71ec8d	bunktest	OK	5	lite	samtidig	
+2026-12-26 02:57	claude/kaier-289-179824017331671	aed71ec8d	lukket	FEIL	11	lite	samtidig	FEIL no harbour shut in by its quay and fill: the way out goes over water (1 shut in)
+2026-12-26 02:57	claude/kaier-289-179824017331671	aed71ec8d	kaiut	OK	9	lite	samtidig	
+2026-12-26 02:59	claude/kaier-289-179824017331671	aed71ec8d	sitetest	OK	123	3d	alene	
+2026-12-26 03:02	claude/kaier-289-179824017331671	aed71ec8d+	vectest	OK	201	3d	alene	
+2026-12-26 03:03	claude/kaier-289-179824017331671	aed71ec8d+	charttest	OK	59	lite	alene	
+2026-12-26 03:04	claude/kaier-289-179824017331671	aed71ec8d+	landtest	OK	80	3d	alene	
