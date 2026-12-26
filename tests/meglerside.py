@@ -1,0 +1,61 @@
+"""Kystmegleren and Kvote → Marked with many listings (issue #1083; ui/10s-broker.js, ui/10t-kvotemarked.js, ui/phone/13c-megler.js,
+ui/phone/04b-kvotemarked.js). The server is stubbed in the page with 45 boats and 45 rights for sale. Each list shows 20 and «Vis flere»
+(20 more), and a new tab or sort starts at 20 again. An answer from the broker that changes nothing draws nothing again: not the open
+app (the patch notes here), not on the ledger's tick; a changed list draws the broker's page, and never an app that shows no listings.
+Prints OK or FEIL per check."""
+from _env import boot
+import asyncio, json
+from playwright.async_api import async_playwright
+
+
+def check(ok, what, extra=''):
+    print(('OK  ' if ok else 'FEIL') + ' ' + what + (('  ' + json.dumps(extra, ensure_ascii=False, default=str)[:400]) if extra != '' else ''))
+
+
+FAKE = """(() => { const F = {boats:[], rights:[], calls:[]}, iso = ms => new Date(ms).toISOString(), now = Date.now(), y = yearH(S.t / 60);
+  const yard = PORTS.find(p => portKind(p) === 'verft') || PORTS[0];
+  for (let i = 0; i < 45; i++) F.boats.push({id:100 + i, type:i % 2 ? 'sjark' : 'snekke', name:'Båt ' + i, vessel:{type:i % 2 ? 'sjark' : 'snekke', name:'Båt ' + i, built:2009, engH:100, svcAt:0, foul:0, damage:0, equip:{}, lic:null},
+    value:900000, lic_kr:0, start:500000, buynow:null, top:null, bids:0, port:yard.id, x:yard.p.x, y:yard.p.y, at:iso(now - i * 6e4), until:iso(now + (i + 2) * 36e5), seller:'Andre ' + i, mine:false, top_me:false});
+  for (let i = 0; i < 45; i++){ const it = {kind:'right', id:'h14', hl:HJ.h14.hl, flen:14.99, st:[], landY:y, used:{torsk:0, hyse:0, sei:0}, y};
+    F.rights.push({id:300 + i, type:null, name:'Hjemmel ' + HJ.h14.hl, vessel:{}, value:kmTakst(it), lic_kr:0, start:Math.round(kmTakst(it) * 0.8), buynow:null, top:null, bids:0, port:'', x:null, y:null,
+      at:iso(now - i * 6e4), until:iso(now + (i + 2) * 36e5), seller:'Andre ' + i, mine:false, top_me:false, kind:'right', item:it}); }
+  F.rpc = async (fn, a) => { F.calls.push(fn);
+    if (fn === 'listings_get') return {now:iso(Date.now()), list:(a && a.kind === 'km' ? F.rights : F.boats).slice(), mine:[], bids:[], sold:[]};
+    if (fn === 'broker_pending') return [];
+    return null; };
+  return F; })()"""
+
+
+async def main():
+    async with async_playwright() as p:
+        b = await p.chromium.launch(args=['--disable-gpu-compositing'])
+        pg = await (await b.new_context(viewport={'width': 1100, 'height': 800}, has_touch=True)).new_page(); errs = []
+        pg.on('pageerror', lambda e: errs.append(str(e)))
+        await boot(pg)
+        await pg.evaluate("(() => { window.FAKE = " + FAKE + "; window._real = cloudRpc; window.cloudRpc = FAKE.rpc; CLOUD.on = true; CLOUD.user = {id:'me', email:'me@x.no'}; CLOUD.guest = false; MBC._st.off = false; MBC._st.at = 0;"
+                          " window.NREND = 0; const r0 = PHONE.render; PHONE.render = () => { NREND++; return r0(); }; })()")
+        # Kystmegleren: 20, then 40, then all 45 and no button; a new sort starts at 20 again
+        mg = await pg.evaluate("""(async () => { const w = () => new Promise(r => setTimeout(r, 150)), n = () => document.querySelectorAll('#phone .mg-card[data-pa=mgsel]').length, more = () => document.querySelector('#phone [data-pa=mgmore]');
+          PHONE.show(true); PHONE.open('nett'); await w(); const bk = document.querySelector('#phone .mkback[data-s=home]'); if (bk) bk.click(); document.querySelector('#phone .net-tile[data-s=megler]').click(); await MBC.load(true); await w();
+          const r = {n0:n(), b0:!!more()}; if (more()) more().click(); await w(); r.n1 = n(); if (more()) more().click(); await w(); r.n2 = n(); r.b2 = !!more();
+          PHONE.dact('nett', 'mgsort', {s:'cheap'}); await w(); r.n3 = n(); return r; })()""")
+        check(mg == {'n0': 20, 'b0': True, 'n1': 40, 'n2': 45, 'b2': False, 'n3': 20}, 'Kystmegleren viser 20 båter og «Vis flere» (20 til), og en ny sortering begynner på 20', mg)
+        # Kvote → Marked, the rights: the same
+        km = await pg.evaluate("""(async () => { const w = () => new Promise(r => setTimeout(r, 150)), n = () => document.querySelectorAll('#phone .kx-card[data-pa=kmsel]').length, more = () => document.querySelector('#phone [data-pa=kmmore]');
+          PHONE.open('kvote'); PHONE.dact('kvote', 'sub', {s:'mkt'}); await w(); PHONE.dact('kvote', 'kmtab', {s:'hjem'}); await KMC.load(true); await w();
+          const r = {n0:n(), b0:!!more()}; if (more()) more().click(); await w(); r.n1 = n(); PHONE.dact('kvote', 'kmtab', {s:'hjem'}); await w(); r.n2 = n(); return r; })()""")
+        check(km == {'n0': 20, 'b0': True, 'n1': 40, 'n2': 20}, 'Kvote → Marked viser 20 hjemler og «Vis flere», og fanen på nytt begynner på 20', km)
+        # an answer that changes nothing: no app drawn again, with the patch notes open; not on the ledger's tick either
+        same = await pg.evaluate("""(async () => { PHONE.open('patch'); await new Promise(r => setTimeout(r, 150)); NREND = 0;
+          MBC._st.at = 0; await MBC.load(true); await KMC.load(true); await MBC.sync(); return {renders:NREND, app:PHONE.app}; })()""")
+        check(same == {'renders': 0, 'app': 'patch'}, 'svar som ikke endrer noe, tegner ikke den åpne appen (patchnotes) på nytt', same)
+        # a changed list: not the patch notes; the broker's page, once
+        ch = await pg.evaluate("""(async () => { NREND = 0; FAKE.boats.push(Object.assign({}, FAKE.boats[0], {id:999, name:'Ny båt'})); await MBC.load(true); const r = {patch:NREND};
+          PHONE.open('nett'); await new Promise(r => setTimeout(r, 150)); NREND = 0; FAKE.boats.push(Object.assign({}, FAKE.boats[0], {id:998, name:'Enda en'})); await MBC.load(true); r.nett = NREND;
+          NREND = 0; await MBC.load(true); r.again = NREND; return r; })()""")
+        check(ch == {'patch': 0, 'nett': 1, 'again': 0}, 'en endret liste tegner meglersiden én gang, ikke patchnotes, og samme svar igjen ingenting', ch)
+        await pg.evaluate("(() => { window.cloudRpc = window._real; CLOUD.on = false; CLOUD.user = null; })()")
+        check(errs == [], 'ingen sidefeil', errs)
+        await b.close()
+
+asyncio.run(main())

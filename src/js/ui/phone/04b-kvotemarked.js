@@ -164,10 +164,11 @@
       (hits.length ? L(hits.length + ' til salgs nå.', hits.length + ' for sale now.') : L('Ingen akkurat nå. Du får beskjed når en legges ut.', 'None just now. You are told when one is put out.')) + '</p>' +
       (hits.length ? '<button class="ph-btn" data-pa="kmsel" data-id="' + hits[0].id + '">' + L('Se den', 'See it') + '</button> ' : '') + '<button class="ph-btn alt" data-pa="kmwish0">' + L('Fjern', 'Remove') + '</button></div>';
   }
+  let kxN = 20;   // the listings shown before «Vis flere» (issue #1083)
   function kxList(kind){
     const A = KMC.list().filter(Q => Q.kind === kind && Q.item && HJ[Q.item.id]).sort((a, b) => Date.parse(a.until) - Date.parse(b.until));
     if (A.length) return '<p class="ph-note">' + (kind === 'right' ? L(A.length + (A.length === 1 ? ' hjemmel' : ' hjemler') + ' til salgs fra andre spillere. Velg båten den skal til, og by.', A.length + (A.length === 1 ? ' right' : ' rights') + ' for sale from other players. Choose the boat it is to go to, and bid.')
-      : L(A.length + (A.length === 1 ? ' strukturkvote' : ' strukturkvoter') + ' til salgs fra andre spillere. Årene fortsetter å telle hos kjøperen, uten ny avkorting.', A.length + (A.length === 1 ? ' structure quota' : ' structure quotas') + ' for sale from other players. The years run on with the buyer, with no new cut.')) + '</p>' + A.map(kxCard).join('');
+      : L(A.length + (A.length === 1 ? ' strukturkvote' : ' strukturkvoter') + ' til salgs fra andre spillere. Årene fortsetter å telle hos kjøperen, uten ny avkorting.', A.length + (A.length === 1 ? ' structure quota' : ' structure quotas') + ' for sale from other players. The years run on with the buyer, with no new cut.')) + '</p>' + A.slice(0, kxN).map(kxCard).join('') + (A.length > kxN ? '<button class="ph-btn alt" data-pa="kmmore">' + L('Vis flere', 'Show more') + ' (' + (A.length - kxN) + ')</button>' : '');
     return '<div class="ph-card mb-empty kx-empty"><h4>' + (kind === 'right' ? L('Ingen hjemler til salgs nå.', 'No rights for sale now.') : L('Ingen strukturkvoter til salgs nå.', 'No structure quotas for sale now.')) + '</h4><p>' +
       (kind === 'right' ? L('Registeret selger til taksten så lenge det finnes eiere (fanen Registeret og verftet).', 'The register sells at the valuation as long as there are owners (the Register tab and the yard).') : L('En strukturkvote legges ut av en spiller som har en. Fra registeret kan du kjøpe og strukturere en hjemmel (fanen Registeret).', 'A structure quota is put out by a player who has one. From the register you can buy and structure a right (the Register tab).')) + '</p><p class="ph-note">' +
       (KMC.on() ? L('Her står bare det andre spillere har lagt ut. Si hva du ser etter under «Ønsket hjemmel» i Dine.', 'Only what other players have put out stands here. Say what you are looking for under «Wanted right» in Yours.') : L('Kvotemarkedet mellom spillere trenger nett og innlogging.', 'The quota market between players needs the net and a sign-in.')) + '</p></div>';
@@ -197,7 +198,8 @@
   }
   // the buttons (phone/14-act.js asks this for the km* actions)
   function kmAct(a, d){
-    if (a === 'kmtab'){ sub.kmtab = d.s; return true; }
+    if (a === 'kmtab'){ sub.kmtab = d.s; kxN = 20; return true; }
+    if (a === 'kmmore'){ kxN += 20; return true; }
     if (a === 'kmsel'){ kxSel = d.id || null; kxPut = null; if (kxSel){ KMC.load(true); const Q = KMC.byId(kxSel); if (Q && Q.kind) sub.kmtab = Q.kind === 'struct' ? 'st' : 'hjem'; if (typeof cloudEv === 'function') cloudEv('km_view', {id:kxSel}); } return true; }
     if (a === 'kmput'){ if (kmSrcOf(d.k)){ kxPut = d.k; kxSel = null; delete kxMsg.put; } return true; }
     if (a === 'kmput0'){ kxPut = null; return true; }

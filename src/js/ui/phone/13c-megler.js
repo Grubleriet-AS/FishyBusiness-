@@ -5,7 +5,7 @@
   // left, the highest bid, and the bid and «Kjøp nå» with delivery to the yard near you for 2 % (B3). Your own boats: «Legg ut til salgs»
   // (start price, buy-now, 1 h, 6 h, 1 day or 3 days of real time) and «Selg nå» to the broker for 90 % (B4).
   // (No real broker's name: «Kystmegleren» until there is a written agreement, CLAUDE.md.)
-  let mgSel = null, mbPutSel = null; const mgMsg = {};
+  let mgSel = null, mbPutSel = null, mgN = 20; const mgMsg = {};   // (mgN: the listings shown before «Vis flere», issue #1083)
   const mgPt = Q => portById(Q.port) || {name:'', p:{x:Q.x, y:Q.y}};
   const mgNm = Q => dist(S.boat.pos, mgPt(Q).p) / NM;
   const mgPct = v => Math.round(v * 100) + ' %';
@@ -119,7 +119,7 @@
     let A = MBC.list().filter(x => VESSELS[x.type] && (tab === 'alle' || VESSELS[x.type].cls === tab));
     A.sort(so === 'cheap' ? (a, b) => mgNow(a) - mgNow(b) : so === 'end' ? (a, b) => Date.parse(a.until) - Date.parse(b.until) : so === 'new' ? (a, b) => Date.parse(b.at) - Date.parse(a.at) : (a, b) => mgNm(a) - mgNm(b));
     if (A.length) h.push('<p class="ph-note">' + L(A.length + (A.length === 1 ? ' båt' : ' båter') + ' til salgs fra andre spillere. By herfra; hun overtas ved verftet der hun ligger, eller leveres til verftet nær deg for 2 %.', A.length + (A.length === 1 ? ' boat' : ' boats') + ' for sale from other players. Bid from here; she is taken over at the yard where she lies, or delivered to the yard near you for 2 %.') + '</p>');
-    if (A.length) h.push(A.map(mgCard).join(''));
+    if (A.length) h.push(A.slice(0, mgN).map(mgCard).join('') + (A.length > mgN ? '<button class="ph-btn alt" data-pa="mgmore">' + L('Vis flere', 'Show more') + ' (' + (A.length - mgN) + ')</button>' : ''));
     else { const y = mbYardNear(S.boat.pos);
       h.push('<div class="ph-card mb-empty"><h4>' + L('Ingen båter til salgs nå.', 'No boats for sale now.') + '</h4><p>' + L('Verftet selger nye til full pris.', 'The yard sells new ones at full price.') + '</p><p class="ph-note">' + (MBC.on() ? L('Kystmegleren formidler bare båter mellom spillere. Si hva du ser etter under «Ønsket båt», så får du beskjed når en slik legges ut.', 'Kystmegleren only brokers boats between players. Say what you are looking for under «Wanted boat», and you are told when one is put out.') : L('Kystmegleren formidler båter mellom spillere og trenger nett og innlogging.', 'Kystmegleren brokers boats between players and needs the net and a sign-in.')) + '</p>' +
         (y && !(S.boat.port === y.id && S.boat.status === 'port') ? '<button class="ph-btn" data-pa="goplace" data-id="' + y.id + '">' + L('Autonav til verftet i ' + mbPlace(y), 'Autonav to the yard in ' + mbPlace(y)) + '</button>' : '') + '</div>'); }
@@ -245,8 +245,9 @@
   function mgAct(a, d){
     const M = mktState();
     if (a === 'mgsel'){ mgSel = d.id || null; mbPutSel = null; if (mgSel && typeof cloudEv === 'function') cloudEv('mkt_view', {id:mgSel}); if (mgSel) MBC.load(true); return true; }
-    if (a === 'mgtab'){ sub.mgtab = d.s; return true; }
-    if (a === 'mgsort'){ sub.mgsort = d.s; return true; }
+    if (a === 'mgtab'){ sub.mgtab = d.s; mgN = 20; return true; }
+    if (a === 'mgsort'){ sub.mgsort = d.s; mgN = 20; return true; }
+    if (a === 'mgmore'){ mgN += 20; return true; }
     if (a === 'mgwish'){ const c = (document.getElementById('mgWishC') || {}).value || 'open', mx = +(document.getElementById('mgWishMax') || {}).value || 0; M.wish = {cls:c, max:Math.max(0, Math.round(mx))}; MBC.wish(c, M.wish.max); if (typeof cloudEv === 'function') cloudEv('mkt_wish', {cls:c}); return true; }
     if (a === 'mgwish0'){ M.wish = null; MBC.wish(null, 0); return true; }
     if (a === 'mgdel'){ const v = vesselById(d.id); if (!v) return true; const why = mktDeliver(v.id, d.to); if (why){ toast(why === 'cash' ? t('no_cash') : why === 'sea' ? L('Hun må ligge i havn.', 'She must lie in port.') : why === 'sale' ? L('Hun ligger til salgs.', 'She is for sale.') : L('Det går ikke nå.', 'Not now.')); return true; }
