@@ -1,0 +1,47 @@
+name: Kontroll av #935
+on:
+  push:
+    branches: [verify/pr935-cast-261226]
+permissions:
+  contents: read
+jobs:
+  repro:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: d2d105258183d6ef0245efc991cfb33d000de4fa
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          pip install -r tests/krav.txt
+          python3 -m playwright install --with-deps chromium
+          python3 tools/map/game.py
+          node build.mjs
+      - name: Reproduce guest tutorial
+        env:
+          KYST_LITE: '1'
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          s=Path('tests/guesttest.py').read_text()
+          a=s.index('        # 1d.')
+          b=s.index('        # 1e.', a)
+          Path('tests/pr935_repro.py').write_text(s[:s.index('        # 1. a new player')] + s[a:b] + '        await ctx.close()\n        await br.close()\n\nasyncio.run(main())\n')
+          PY
+          set -o pipefail
+          python3 -u tests/pr935_repro.py | tee cast.log
+          ! grep '^FEIL' cast.log
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr935-before
+          path: |
+            cast.log
+            tests/out/guest-logginn-*.png
