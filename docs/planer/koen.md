@@ -23,8 +23,6 @@ Spillet er live. Porten for de første brukerne og lanseringslinja er arkivert (
 
 ## Øktene som kjører
 
-- `fix/935-kast-loss-mobil` (Magnus' økt 26.12.2026): feilretting #935, synlig «Kast loss»-tips på stående telefon. Eier `src/js/ui/07b-first-trip.js`, `tests/guesttest.py`, `docs/systemer/opning-og-veiledning.md`, `src/js/ui/phone/patch/kast-loss-mobil-261226.json`.
-
 - `claude/kaier-289-179824017331671` (Jonas' økt 25.12.2026): steg 289 DY3, kaiene på grunt vann til ekte kai. Eier `src/data/steder.json`, `src/data/mottak.json`, `src/data/innseiling.json`, nytt skript i `tools/steder/`, `tools/autonav/grenser.py`, `tools/map/sjokart.py`, `core/06b-coastports.js`, `core/06c-steder.js`, `core/07-harbours.js`, `core/07c-naust.js`, `core/07d-rorbu.js`, `view3d/03-berths-naust.js`, og bare dybdetallene i `core/10-gear.js` og `ui/03d-setmode.js`.
 - `ccr-013bxxie-121` (Jonas' økt 16.11.2026): steg 121 FB3, føttene i gange. Eier `src/js/deckcrew.js`, `src/js/view3d/08-plants.js` (`drawWorker` og sjøbein-hjelperne over den), i `src/js/view3d/20-trawl-seine.js` bare `drawDeckCrew` og `npcCrewDraw`, `tests/crewwalk.py`, `tests/sjobein.py`, ny `tests/unit/fotgli.test.mjs` og ny `tests/fotgli.py`. Ikke `ui/phone/07-patch.js` (118 eier den; patchnotatet står i raden).
 
