@@ -9382,3 +9382,12 @@
 2026-12-26 03:42	claude/mannskap-liv-179823594122916	5fb4e2d30	crewwalk	OK	10	lite	samtidig	
 2026-12-26 03:43	claude/mannskap-liv-179823594122916	5fb4e2d30	crewclip	FEIL	42	lite	samtidig	FEIL nor a body on the way between them (shoulders, chest and back, every tenth of a second; no break places on deck, so no walking: []) {}
 2026-12-26 03:45	claude/mannskap-liv-179823594122916	5fb4e2d30	folk2deck	FEIL	106	3d	alene	FEIL haul, gutw, pick og pack er sett i spillet slik det går  ['bleed*', 'bleedst', 'coffee', 'gaff*', 'gutw', 'haul', 'lean', 'look', 'lunch', 'pick', 'pick*']
+2026-12-26 04:07	claude/mannskap-liv-179823594122916	fb368fb5a+	crewwalk	OK	17	lite	samtidig	
+2026-12-26 04:07	claude/mannskap-liv-179823594122916	fb368fb5a+	crewclip	FEIL	44	lite	samtidig	FEIL nor a body on the way between them (shoulders, chest and back, every tenth of a second; no break places on deck, so no walking: []) {'juksebat': [2, 1208, 
+2026-12-26 04:07	claude/mannskap-liv-179823594122916	fb368fb5a+	walktest	FEIL	17	lite	samtidig	FEIL autoliner    132 cells   5.3 m2 of 474.4, places sloy,is,haling,door, rail 10 (0 behind a wall), 91 ways (longest 4), 0 through the house between 1 parts, 
+2026-12-26 04:09	claude/mannskap-liv-179823594122916	fb368fb5a+	folkliv	FEIL	92	3d	alene	FEIL og er de framme, er de på det de holder: mer enn 3 cm for kort høyst 8 % av tida (4 %), og høyst 22 % i én oppgave  sweep 41 %, gaff 18 %, bleed 13 %, mend
+2026-12-26 04:11	claude/mannskap-liv-179823594122916	fb368fb5a+	lemmer	FEIL	113	3d	alene	FEIL ingen albue er inne i overkroppen  {'sweep': 5}
+2026-12-26 04:14	claude/mannskap-liv-179823594122916	fb368fb5a+	crewwalk	OK	18	lite	samtidig	
+2026-12-26 04:15	claude/mannskap-liv-179823594122916	fb368fb5a+	crewclip	FEIL	47	lite	samtidig	FEIL nor a body on the way between them (shoulders, chest and back, every tenth of a second; no break places on deck, so no walking: []) {'juksebat': [3, 1208, 
+2026-12-26 04:17	claude/mannskap-liv-179823594122916	fb368fb5a+	folkliv	OK	99	3d	alene	
+2026-12-26 04:18	claude/mannskap-liv-179823594122916	fb368fb5a+	lemmer	FEIL	112	3d	alene	FEIL ingen albue er inne i overkroppen  {'ice': 4}

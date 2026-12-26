@@ -31,6 +31,16 @@ STEP = """(([n, dt]) => { """ + seed(20261032) + """ const M = deckMap('sjark'),
       if (last[a.id]){ const d = Math.hypot(a.x - last[a.id][0], a.z - last[a.id][1]); walked[a.id] = (walked[a.id] || 0) + d; if (d > dt * 2.5) off.push([a.id, 'too fast', d]); } last[a.id] = [a.x, a.z]; } }
   return {walked, off:off.slice(0, 5), A:CREW3D.agents().map(a => ({id:a.id, st:a.st, mode:a.mode, task:a.task, at:a.cell === (a.goal && a.goal.k), goal:a.goal && a.goal.task}))}; })"""
 
+# minutes of everyone changing places every 12 s: how many passings (nearer than 0.7 m), how many nearer than 0.2 m, and the longest anybody stood waiting on his way
+SWAP = """(([min, dt]) => { """ + seed(7) + """ S.crew.forEach((c, i) => { c.sex = 'm'; c.age = 30 + i * 7; c.traits = []; }); CREW3D.reset(); CREW3D.tick(0.05); const B = S.boat, sv = {h:S.hold, g:B.gop, st:B.status}, open = {}, w8 = {}, N = Math.round(12 / dt); let n = 0, near = 0, still = 0;
+  for (let i = 0; i < min * 60 / dt; i++){ CREW3D._st.ctxT = 0; CREW3D.tick(dt);
+    if (i % N === 0){ const w = [1, 0, 2, 0][i / N % 4]; S.hold = w === 1 ? sv.h : w === 2 ? sv.h.slice(0, 1) : []; B.gop = w ? sv.g : null; B.status = w ? sv.st : 'idle'; B.fishUntil = w ? S.t + 600 : null; S.crew.push(S.crew.shift()); }
+    const A = CREW3D.agents().filter(a => a.mode !== 'in' && a.mode !== 'helm');
+    for (const a of A){ w8[a.id] = a.wT ? (w8[a.id] || 0) + dt : 0; still = Math.max(still, w8[a.id]); if (a.mode !== 'walk') continue;
+      for (const o of A){ if (o === a || Math.abs(o.y - a.y) > 0.6 || (o.mode === 'walk' && String(o.id) < String(a.id))) continue; const k = a.id + '>' + o.id, d = Math.hypot(a.x - o.x, a.z - o.z);
+        if (d < 0.7) open[k] = Math.min(d, open[k] || 9); else if (open[k]){ n++; if (open[k] < 0.2) near++; delete open[k]; } } } }
+  return {n, near, still}; })"""
+
 async def main():
     async with async_playwright() as p:
         br = await p.chromium.launch(); pg = await br.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); await boot(pg)
@@ -132,6 +142,13 @@ async def main():
             if a > 0: rows.append('%s, %d strekninger: %.1f s mot %.1f s (%+.1f %%); verst én strekning %+.0f %% %s %s' % (vt, len(t0[vt]), a, b, (b / a - 1) * 100, max((t1[vt][k] / t0[vt][k] - 1) * 100 for k in t0[vt]), t0[vt], t1[vt])); worst = max(worst, abs(b / a - 1)); n += 1
         for r in rows: print('     ', r)
         check(n >= 3 and worst <= 0.10, 'gangtidene mellom stasjonene med myk start og stopp (FOT.ACC %.1f m/s²) er som før innen 10 %% for arbeidet på hver båt (verst %+.1f %%, %d båter)' % (await pg.evaluate("FOT.ACC"), worst * 100, n), {'av': t0, 'paa': t1})
+        # (FB8, 26.12.2026: the whole crew change places again and again on boats with narrow decks: they go round the ones who stand, wait
+        # behind the one in front and at the door, and let the one they would meet in a narrow place come first. Nearer than 20 cm is through him)
+        from lemmer import SET
+        n = near = 0; still = 0
+        for v, sc in (('plastsjark', 'arbeid'), ('sjark', 'arbeid'), ('sjarkny', 'garn'), ('kyst21', 'garn')):
+            await pg.evaluate(SET.replace('G3.vesselChanged();', ''), [v, sc, 1, 0, 0, 6]); r = await pg.evaluate(SWAP, [6, 1 / 20]); n += r['n']; near += r['near']; still = max(still, r['still']); print('     %s %s: %d passeringer, %d nærmere enn 20 cm, lengst ventet %.1f s' % (v, sc, r['n'], r['near'], r['still']))
+        check(n > 150 and near < 0.25 * n, 'they do not walk through each other, not when all change places at once either (nearer than 20 cm in under a quarter: %d of %d)' % (near, n)); check(still < 6, 'and nobody is left standing on his way (the longest wait %.1f s)' % still)
         check(not errs, 'no page errors', errs[:3])
         await br.close()
     print('FEIL: ' + ', '.join(bad) if bad else 'alt OK')

@@ -339,9 +339,10 @@
       case 'carry': hands = TC ? [TC.hands[0].slice(), TC.hands[1].slice()] : [W(0.36, 1.02, HOLDT.box.grip[0]), W(0.36, 1.02, -HOLDT.box.grip[0])]; break;
       // icing: the shovel goes into the ice bin on his left, swings over to the box of fish on his right and tips the ice over the fish
       case 'ice': { const p = shovelPath(st, eye, T, idx, y); st.blade = W0(p.a, p.up, p.r); st.tip = p.tip; st.full = p.full; st.c = p.c; hands = shovelHands(p.r); break; }
-      case 'sweep': { const k = Math.sin(t * 2.2) * 0.25; hands = [W(0.25 + k * 0.3, 1.0, 0.1 + k), W(0.35 + k * 0.3, 0.8, -0.05 + k)];
+      case 'sweep': { const k = Math.sin(t * 2.2) * 0.25; hands = [W(0.36 + k * 0.06, 1.05, 0.1 + k * 0.3), [0, 0, 0]];
+        // (FB8: the head of the broom goes from side to side and the hands hardly: the whole broom went half a metre sideways, and the lower hand could not follow it)
         // (the broom has its line from the upper hand to its head on the deck, and the lower hand holds on that line; Jonas' clips 14.11.2026, where the lower hand slid beside the shaft)
-        hands[1] = lerp3(hands[0], W(0.25 + k * 0.3 + 0.55, 0.108, 0.1 + k), HOLDT.broom.low); break; }
+        st.brush = W(0.88 + k * 0.1, 0.108, k * 1.3); hands[1] = lerp3(hands[0], st.brush, HOLDT.broom.low); break; }
       case 'coffee': { const k = Math.max(0, Math.sin(t * 0.5)) ** 8; st.sip = k; hands = st.seated ? [toFace(0, W(0.3, sh + 0.22, 0.12), 'mouth', HOLDT.cup.sip, k, W(0.2, sh + 0.64, 0.04)), W(0.34, sh + 0.2, -0.1)] : [toFace(0, W(0.28, 1.05, 0.14), 'mouth', HOLDT.cup.sip, k, W(0.18, 1.5, 0.04)), W(0.05, 0.85, -0.25)]; break; }
       // the cold (OB14, F14): the arms beaten round the chest and flung out again a few times, then the hands rubbed before the chest
       // and breathed into, over and over
@@ -908,7 +909,7 @@
     if (TC){ const tm = [(TC.hands[0][0] + TC.hands[1][0]) / 2, (TC.hands[0][1] + TC.hands[1][1]) / 2, (TC.hands[0][2] + TC.hands[1][2]) / 2], hm = [(hands[0][0] + hands[1][0]) / 2, (hands[0][1] + hands[1][1]) / 2, (hands[0][2] + hands[1][2]) / 2], e = st.tubC.e;
       drawTub1(chain(M4.T(TC.foot[0] + (hm[0] - tm[0]) * e, TC.foot[1] + (hm[1] - tm[1]) * e, TC.foot[2] + (hm[2] - tm[2]) * e), M4.RY(TC.ang)), st.tubC.f, false, true, st.tubC.cl); }
     else if (st.task === 'carry' || st.task === 'stack'){ const bg = HOLDT.box.grip, bo = [-F[0] * bg[1], bg[2], -F[1] * bg[1]], c = [(hands[0][0] + hands[1][0]) / 2 + bo[0], (hands[0][1] + hands[1][1]) / 2 + bo[1], (hands[0][2] + hands[1][2]) / 2 + bo[2]]; drawN(PM.fbox, chain(M4.T(c[0], c[1], c[2]), M4.RY(-h))); }
-    if (st.task === 'sweep'){ const top = hands[0], KH = pz('kosthode'), foot = [top[0] + F[0] * 0.55, y - eye[1] + (KH ? 0.108 : 0.02), top[2] + F[1] * 0.55]; drawN(PM.broom, limbM(top, foot, 0.02));
+    if (st.task === 'sweep'){ const top = hands[0], KH = pz('kosthode'), foot = st.brush ? [st.brush[0], y - eye[1] + (KH ? 0.108 : 0.02), st.brush[2]] : [top[0] + F[0] * 0.55, y - eye[1] + (KH ? 0.108 : 0.02), top[2] + F[1] * 0.55]; drawN(PM.broom, limbM(top, foot, 0.02));
       if (KH) drawN(KH, chain(M4.T(foot[0], foot[1], foot[2]), M4.RY(-h))); else drawN(PM.fbox, chain(M4.T(foot[0], foot[1], foot[2]), M4.RY(-h), M4.S(0.5))); }
     if (st.task === 'hose'){ const nz = hands[0], RL = st.deck ? pz('spole') : null; if (RL){ const q = W(0.12, 0, 0.62); drawN(RL, atH([q[0], y - eye[1], q[2]], M4.RY(Math.PI / 2))); }
       drawN(PM.hose, limbM(RL ? W(0.12, 0.3, 0.5) : W(-0.4, 0.05, 0.4), nz, 0.025));

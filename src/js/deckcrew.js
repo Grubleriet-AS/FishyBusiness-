@@ -1078,19 +1078,23 @@ function crewSim(src){
       // inside, and now wanted on deck: out through the door
       // (or out on the other side of the house, after the way through it: a.thru)
       if (a.mode === 'in' || a.mode === 'helm'){ if (g.inside && (a.cell === g.k || a.thru === -1)){ a.thru = null; a.cell = g.k; a.task = g.task; a.mode = g.inside; continue; }
+        if (a.thru == null && ST.PT.door && !doorFree(a, t)) continue;   // (one at a time through the door)
         const th = a.thru != null && a.thru >= 0 && M.ok(a.thru) && deckComp(M)[a.thru] === deckComp(M)[g.k] ? a.thru : -1; a.thru = null;
         const d = th >= 0 ? th : ST.PT.door ? ST.PT.door.k : g.k, p = M.ok(d) ? M.at(d) : ST.M0.at(d); a.x = p[0]; a.y = p[1]; a.z = p[2]; a.cell = d; a.mode = 'at'; a.path = null;
         if (ST.PT.door && d === ST.PT.door.k && d !== g.k){ const q = M.ok(g.k) ? M.at(g.k) : p; a.h = Math.atan2(q[0] - p[0], -(q[2] - p[2])); a.out = t + 0.45; a.task = null; a.blend = 1; continue; } }
       if (a.cell !== g.k || a.mode === 'walk'){
+        if (!a.path && a.wT && t < a.wN){ a.task = null; continue; }   // (he waits for the one who comes, clearWay: looked at again every WAY.look s, not every frame)
         if (!a.path){ let from = M.cellOf(a.x, a.z); if (!M.ok(from)) from = M.near(a.x, a.z, 2); if (from < 0){ snap(); return; }
-          const P = deckPath(M, from, g.k);
+          const P = deckPath(M, from, g.k, crowd(a));
           // (no way on deck to the tub he is to lift: the errand is given up, the tub stays where it is; a tub is never carried through the house)
           if (!P && a.sub && a.sub.tub && a.sub.tub.ph === 'up'){ a.sub = null; a.path = null; continue; }
           if (!P){ const hv = hopVia(from, g.k);
             if (hv && !(a.sub && a.sub.thru != null)){ a.sub = {k:hv[0], h:a.h, task:null, inside:'in', hold:hv[2], thru:g.inside ? -1 : hv[1]}; continue; }
             // no way at all: there at once, rather than through anything
             const p = M.at(g.k); a.x = p[0]; a.y = p[1]; a.z = p[2]; a.cell = g.k; a.h = g.h || 0; a.mode = g.inside || 'at'; a.task = g.task; a.blend = 0; a.path = null; if (a.sub && !a.sub.done) a.sub.done = t + (a.sub.hold || 2); continue; }
-          a.path = P; a.pi = 1; a.mode = 'walk'; a.blend = 0; }
+          // (he sees that he will meet somebody where there is no room for two: the other way round, or he lets him come first)
+          const P2 = clearWay(a, P, from, g.k, t); if (!P2){ a.task = null; a.v = 0; continue; }
+          a.path = P2; a.pi = 1; a.mode = 'walk'; a.blend = 0; }
         // along the way: towards the next cell's centre, turning as it goes, and slowly or not at all when she rolls hard
         const q = M.at(a.path[Math.min(a.pi, a.path.length - 1)]), dx = q[0] - a.x, dz = q[2] - a.z, dist = Math.hypot(dx, dz);
         const want = Math.atan2(dx, -dz); let dh = dist > 1e-3 ? want - a.h : 0; while (dh > Math.PI) dh -= 2 * Math.PI; while (dh < -Math.PI) dh += 2 * Math.PI;
@@ -1098,7 +1102,7 @@ function crewSim(src){
         // (FB3: the speed goes up and down at FOT.ACC, and comes down to a stand where the way ends: no walker at full speed from a
         // stand or to one. A turn on the way slows him the same way)
         let step = vw * dt; if (FOT.on){ let rem = dist; for (let j = a.pi + 1; j < a.path.length; j++){ const p0 = M.at(a.path[j - 1]), p1 = M.at(a.path[j]); rem += Math.hypot(p1[0] - p0[0], p1[2] - p0[2]); } a.rem = rem;
-          const v0 = a.v || 0, vt = Math.min(vw, Math.max(FOT.VMIN, Math.sqrt(2 * FOT.ACC * rem))); a.v = vt > v0 ? Math.min(vt, v0 + FOT.ACC * dt) : Math.max(vt, v0 - FOT.ACC * dt); step = a.v * dt; }
+          const v0 = a.v || 0, vt = Math.min(vw, Math.max(FOT.VMIN, Math.sqrt(2 * FOT.ACC * rem)), queue(a, t), a.slow ? WAY.creep : 9); a.v = vt > v0 ? Math.min(vt, v0 + FOT.ACC * dt) : Math.max(vt, v0 - FOT.ACC * dt); step = a.v * dt; }
         a.mode = 'walk'; a.task = a.sub && a.sub.carry ? 'carry' : null; a.near = dist;
         if (dist <= step + 1e-6){ a.x = q[0]; a.z = q[2]; a.y = q[1]; a.cell = a.path[Math.min(a.pi, a.path.length - 1)]; a.pi++;   // the point is reached this very step: no jump, ever
           // (at the door, 'at' first: in after a hand to it, below)
@@ -1153,24 +1157,57 @@ function crewSim(src){
   // way by [gx, gz] m and back on it, at a person's speed whatever the rate of frames. (It was a push of up to 3 cm a frame straight
   // across the line between the two: 4.8 m/s for a moment on a 120 Hz screen, and through the other all the same.) The way itself, the cells
   // and the time he takes are as they were; where there is no room beside the other, he goes as far to the side as there is room
-  const WAY = {room:0.5, ahead:1.15, full:0.55, behind:0.5, v:0.7, k:7, near:0.25, fade:0.5};
+  const WAY = {room:0.5, ahead:1.15, meet:2.2, full:0.55, behind:0.5, v:0.7, k:7, near:0.25, fade:0.5, keep:0.45, cost:4, gap:0.6, wait:3, part:[1, 0.85, 0.7, 0.55, 0.4, 0.25], more:4, meetD:0.42, look:0.4, keepOff:0.32, creep:0.3};
+  // the way is found round the ones who stand (a cost on the cells within WAY.keep of them, the nearer the more), where there is another way, and else on the side with the most room
+  function crowd(a){ const M = ST.M, B = new Float32Array(M.nx * M.nz), r = WAY.keep, n = Math.ceil(r / DM_C); let any = false;
+    for (const o of A){ if (o === a || o.mode !== 'at' || !o.goal || o.cell !== o.goal.k) continue; for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++){ const k = M.cellOf(o.x + i * DM_C, o.z + j * DM_C); if (k < 0 || !M.ok(k)) continue; const p = M.at(k), d = Math.hypot(p[0] - o.x, p[2] - o.z); if (d > r || Math.abs(p[1] - o.y) >= 0.6) continue; B[k] = Math.max(B[k], WAY.cost * (1 + 2 * (1 - d / r))); any = true; } }
+    return any ? B : null; }
+  const wayLen = P => { let l = 0; for (let i = 1; i < P.length; i++){ const p = ST.M.at(P[i - 1]), q = ST.M.at(P[i]); l += Math.hypot(q[0] - p[0], q[2] - p[2]); } return l; };
+  // whom he meets on the way P where two cannot pass, both at a walk (the one who walks already has his way): null when nobody
+  function meets(a, P){ const M = ST.M, D = WALK * 0.25, on = (Q, x0, z0, i0) => { const R = [[x0, z0, 0, 0]]; let x = x0, z = z0, i = i0; for (let n = 0; n < 48 && i < Q.length; n++){ let d = D; const x1 = x, z1 = z; while (d > 0 && i < Q.length){ const q = M.at(Q[i]), l = Math.hypot(q[0] - x, q[2] - z); if (l <= d){ x = q[0]; z = q[2]; d -= l; i++; } else { x += (q[0] - x) / l * d; z += (q[2] - z) / l * d; d = 0; } } const l = Math.hypot(x - x1, z - z1) || 1; R.push([x, z, (x - x1) / l, (z - z1) / l]); } return R; };
+    const p0 = M.at(P[0]), W = on(P, p0[0], p0[2], 1);
+    for (const o of A){ if (o === a || o.mode !== 'walk' || !o.path || Math.abs(o.y - p0[1]) > 0.6) continue; const V = on(o.path, o.x, o.z, o.pi);
+      for (let n = 1; n < Math.min(W.length, V.length); n++){ const u = W[n], v = V[n]; if (Math.hypot(u[0] - v[0], u[1] - v[1]) > 0.55 || u[2] * v[2] + u[3] * v[3] > 0.3) continue;
+        const c = {h:Math.atan2(u[2], -u[3]), y:a.y, mode:a.mode, sqA:1}, r = s => [n - 1, n, n + 1].every(m => { const q = V[Math.min(m, V.length - 1)]; return roomAt(c, q[0] - u[3] * WAY.meetD * s, q[1] + u[2] * WAY.meetD * s, 1); });   // (beside him there, and half a step before and after)
+        if (!r(1) && !r(-1)) return {o, V}; } }
+    return null; }
+  function clearWay(a, P, from, to, t){ const m = meets(a, P); if (!m){ a.wT = 0; return P; }
+    const M = ST.M, B = crowd(a) || new Float32Array(M.nx * M.nz); for (const v of m.V){ const k = M.cellOf(v[0], v[1]); if (k >= 0) for (const q of [k, k + 1, k - 1, k + M.nx, k - M.nx]) if (M.ok(q)) B[q] = Math.max(B[q], WAY.cost); }
+    const Q = deckPath(M, from, to, B); if (Q && wayLen(Q) < wayLen(P) + WAY.more && !meets(a, Q)){ a.wT = 0; return Q; }
+    // (waits where he stands, if that is not in the other's way too, and not for ever)
+    if (!a.wT) a.wT = t; if (a.mode === 'walk' || t - a.wT > WAY.wait * 1.5 || m.V.some(v => Math.hypot(v[0] - a.x, v[1] - a.z) < 0.4)){ a.wT = 0; return P; } a.wN = t + WAY.look; return null; }
+  // he waits behind the one who goes the same way in front of him: the speed (m/s) that leaves WAY.gap between them. Two side by side: the
+  // first of the two on the list goes. Never more than WAY.wait s, so nobody is left standing
+  function queue(a, t){ const F0 = Math.sin(a.h), F1 = -Math.cos(a.h); let v = 9;
+    for (const o of A){ if (o === a || Math.abs(o.y - a.y) > 0.6 || !(o.mode === 'walk' || (o.mode === 'at' && o.out && t < o.out) || (o.mode === 'at' && o.door))) continue;
+      const x = o.x - a.x, z = o.z - a.z, d = Math.hypot(x, z), ah = x * F0 + z * F1; if (d > WAY.gap + 0.5 || Math.abs(x * F1 - z * F0) > 0.4) continue;
+      if (o.mode === 'walk' && Math.sin(o.h) * F0 - Math.cos(o.h) * F1 < 0.3) continue;   // (he comes towards him or crosses: round him, giveWay)
+      if (ah < -0.1 || (ah < 0.1 && A.indexOf(o) > A.indexOf(a))) continue; v = Math.min(v, Math.sqrt(2 * FOT.ACC * Math.max(0, d - WAY.gap))); }
+    if (v > 0.15){ if (t - (a.qT1 || 0) > 1) a.qT = 0; return v; } if (!a.qT) a.qT = t; a.qT1 = t; return t - a.qT < WAY.wait ? v : 9; }
+  const doorFree = (a, t) => { const D = ST.PT.door, p = ST.M0.at(D.k), busy = A.some(o => o !== a && o.mode !== 'in' && o.mode !== 'helm' && Math.hypot(o.x - p[0], o.z - p[2]) < WAY.gap); if (!busy){ a.dT = 0; return true; } if (!a.dT) a.dT = t; return t - a.dT > WAY.wait; };
   // (room for him at x, z: deck under both his feet, no gear there, and nothing of the boat in his shoulders)
-  function roomAt(a, x, z){ const f = walkOff(a), R0 = Math.cos(a.h) * 0.16, R1 = Math.sin(a.h) * 0.16; if (!ST.M.ok(ST.M.cellOf(x, z)) || (!src && inKit(x, z) > 0) || !footOk(a, x + R0, z + R1) || !footOk(a, x - R0, z - R1)) return false; return !bodyLines(a, a.sqA).some(([v, w]) => lineHit(x + f[0] + v[0] * w, a.y, z + f[1] + v[1] * w, walkY(a))); }
+  function roomAt(a, x, z, sq){ if (sq == null) sq = a.sqA || 0; const f = walkOff(a), fw = 0.16 - 0.1 * sq, R0 = Math.cos(a.h) * fw, R1 = Math.sin(a.h) * fw;   // (side on, his feet go one after the other)
+     if (!ST.M.ok(ST.M.cellOf(x, z)) || (!src && inKit(x, z) > 0) || !footOk(a, x + R0, z + R1) || !footOk(a, x - R0, z - R1)) return false; return !bodyLines(a, sq).some(([v, w]) => lineHit(x + f[0] + v[0] * w, a.y, z + f[1] + v[1] * w, walkY(a))); }
   function giveWay(A, dt){
-    for (const a of A){ let wx = 0, wz = 0;
+    for (const a of A){ let wx = 0, wz = 0, clear = null; a.slow = 0;
       if (a.mode === 'walk' && a.path && A.length > 1){ const W = WAY, F0 = Math.sin(a.h), F1 = -Math.cos(a.h), R0 = -F1, R1 = F0, rem = FOT.on ? a.rem || 0 : a.near || 0, fd = livStep((rem - W.near) / W.fade); let off = 0, seen = null;
         if (fd > 0) for (const o of A){ if (o === a || o.mode === 'in' || o.mode === 'helm' || Math.abs(o.y - a.y) > 0.6) continue;
-          const x = o.x - a.x, z = o.z - a.z, ah = x * F0 + z * F1, lat = x * R0 + z * R1, k = ah > 0 ? livStep((W.ahead - ah) / (W.ahead - W.full)) : livStep((W.behind + ah) / (W.behind - 0.1)); if (k <= 0 || Math.abs(lat) >= W.room) continue;
-          // (which side: the shorter way round him, the other when there is no room there; kept until he is past)
-          let sd = a.past && a.past.id === o.id ? a.past.sd : 0; if (!sd){ sd = lat >= 0 ? -1 : 1; const n = lat + sd * W.room, q = lat - sd * W.room; if (!roomAt(a, a.x + R0 * n, a.z + R1 * n) && roomAt(a, a.x + R0 * q, a.z + R1 * q)) sd = -sd; }
-          const w = (lat + sd * W.room) * k; if (!seen || Math.abs(w) > Math.abs(off)){ off = w; seen = {id:o.id, sd}; } }
-        a.past = seen; off *= fd;
+          const x = o.x - a.x, z = o.z - a.z, ah = x * F0 + z * F1, lat = x * R0 + z * R1, on = o.mode === 'walk' && Math.sin(o.h) * F0 - Math.cos(o.h) * F1 < 0.3, S = on ? W.meet : W.ahead, k = ah > 0 ? livStep((S - ah) / (S - W.full)) : livStep((W.behind + ah) / (W.behind - 0.1)); if (k <= 0 || Math.abs(lat) >= W.room) continue;
+          // (which side: the shorter way round him, the other when he gets further from him there; kept until he is past)
+          let sd = a.past && a.past.id === o.id ? a.past.sd : 0; if (!sd){ const p = o.past && o.past.id === a.id ? o.past.sd : 0, c = R0 * Math.cos(o.h) + R1 * Math.sin(o.h);
+            // (two who meet: the second takes the side the first leaves him)
+            if (p && Math.abs(c) > 0.2) sd = -p * Math.sign(c); else { const f = Math.max(0, ah), far = s => { const w = lat + s * W.room; for (const u of W.part) if (roomAt(a, a.x + F0 * f + R0 * w * u, a.z + F1 * f + R1 * w * u, 1)) return Math.abs(lat - w * u); return 0; }; sd = lat >= 0 ? -1 : 1; if (far(-sd) > far(sd) + 0.02) sd = -sd; } }
+          const w = (lat + sd * W.room) * k; if (!seen || Math.abs(w) > Math.abs(off)){ off = w; seen = {id:o.id, sd, lat, ah}; } }
+        a.past = seen; off *= fd; const off0 = off;
         // (as far as there is room, where he is and where he will be in half a second: he draws in before the corner, not at it)
-        for (let n = 0; n < 5 && off; n++){ if ([0, 0.2, 0.4, 0.6].every(u => roomAt(a, a.x + F0 * u + R0 * off, a.z + F1 * u + R1 * off) || (u && !roomAt(a, a.x + F0 * u, a.z + F1 * u)))) break; off *= n < 4 ? 0.7 : 0; }
-        wx = R0 * off; wz = R1 * off; } else a.past = null;
+        for (let n = 1; n <= W.part.length && off; n++){ const sq = a.sqW ? 1 : a.sqA; if ([0, 0.2, 0.4, 0.6].every(u => roomAt(a, a.x + F0 * u + R0 * off, a.z + F1 * u + R1 * off, sq) || (u && !roomAt(a, a.x + F0 * u, a.z + F1 * u, sq)))) break; off = n < W.part.length ? off0 * W.part[n] : 0; }
+        if (seen && Math.abs(off) < Math.abs(off0) * 0.8){ a.sqW = 1; a.sqT = nowS(); if (Math.abs(seen.lat - off) < Math.abs(seen.lat)) off = 0; }   // (no room for it: past him side on, and not half way over to his side)
+        wx = R0 * off; wz = R1 * off; if (seen && seen.ah > 0.05 && seen.ah < 0.8) clear = (x, z) => Math.abs(seen.lat - x * R0 - z * R1); } else a.past = null;
       let gx = a.gx || 0, gz = a.gz || 0; const d = Math.hypot(wx - gx, wz - gz); if (!gx && !gz && !d) continue;
       if (d < 1e-3){ gx = wx; gz = wz; } else { const u = Math.min(1 - Math.exp(-WAY.k * dt), WAY.v * dt / d); gx += (wx - gx) * u; gz += (wz - gz) * u; }
-      if (a.mode === 'walk' && (gx || gz) && !roomAt(a, a.x + gx, a.z + gz)){ const u = Math.max(0, 1 - WAY.v * 1.5 * dt / Math.hypot(gx, gz)); gx = Math.min(1, u) * (a.gx || 0); gz = Math.min(1, u) * (a.gz || 0); }   // (too near a wall all the same: back on his way, quicker)
+      if (a.mode === 'walk' && (gx || gz) && !roomAt(a, a.x + gx, a.z + gz)){ const ox = a.gx || 0, oz = a.gz || 0; if (roomAt(a, a.x + ox, a.z + oz)){ gx = ox; gz = oz; } else { const u = Math.max(0, 1 - WAY.v * 1.5 * dt / Math.hypot(gx, gz)); gx = Math.min(1, u) * (a.gx || 0); gz = Math.min(1, u) * (a.gz || 0); } }   // (no room there before he has turned: he keeps where he is; too near a wall all the same: back on his way, quicker)
+      // (not beside him yet and he is close: slowly, until there is room between them)
+      if (clear && clear(gx, gz) < WAY.keepOff && clear(wx, wz) > clear(gx, gz) + 0.04) a.slow = 1;
       a.gx = gx; a.gz = gz; a.x += gx; a.z += gz; a.wx = a.x; a.wz = a.z; } }
   function sideways(a, t, dt){
     const o = walkOff(a), x = a.x + o[0], z = a.z + o[1], y = a.y;
