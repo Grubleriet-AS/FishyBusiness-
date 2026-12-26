@@ -155,7 +155,7 @@ const PLAN2UI = (() => {
     const rh = o.rhythm === 'watch' ? L('Døgndrift', 'Round the clock') : o.rhythm === 'multi' ? L('Flerdøgnstur', 'Trips of days') : L('Dagdrift: ut om morgenen, fersk fisk levert samme dag', 'Day trips: out in the morning, the fish landed fresh the same day');
     // (why not round the clock, in the plan's own words, plan2WatchWhy: Discord 08.12.2026, «må man ha 4 stk mannskap ombord uten seg selv for
     // døgndrift, og er det noen knapp …»; the plan chooses it by itself when the boat and the people allow it)
-    const V = VESSELS[S.boat.type] || {}, ww = o.rhythm === 'watch' || (typeof p2Hav === 'function' && p2Hav()) ? null : plan2WatchWhy({house:!!V.watch, bunks:V.berths || 0, crewMax:V.crewMax || 0}, crewAboard(null, true).length + (meAboard() ? 1 : 0), true);
+    const V = VESSELS[S.boat.type] || {}, ww = o.rhythm === 'watch' || (typeof p2Hav === 'function' && p2Hav()) ? null : plan2WatchWhy({house:!!V.watch, bunks:V.berths || 0, crewMax:V.crewMax || 0, signed:S.crew.length, me:{aboard:meAboard()}}, crewAboard(null, true).length + (meAboard() ? 1 : 0), true);
     const rhw = ww ? rh + '<br><span class="ph-note">' + L('Ikke døgndrift: ', 'Not round the clock: ') + String(ww).replace(/^./, c => c.toLowerCase()) + '.</span>' : rh;
     const lv = (o.land || {}).when === 'trip' ? L('hver tur', 'every trip') : (o.land || {}).when === 'days' ? L('turens siste døgn', 'on the trip\'s last day') : L('når lasten er full', 'when the hold is full');
     return '<div class="ph-card"><h4>' + L('Planen valgte', 'The plan chose') + '</h4>' + kv(L('Hjem', 'Home'), nm(o.home)) + kv(L('Levering', 'Landing'), (o.M ? nm(o.M) : L('nærmeste mottak', 'the nearest plant')) + ', ' + lv) + kv(L('Rytme', 'Rhythm'), rhw) +
