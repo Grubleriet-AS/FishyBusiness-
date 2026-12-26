@@ -144,6 +144,7 @@
     else if (a === 'ownpick'){ ownPick = clamp(+d.v || 0, 0, 1); if (shopPend) shopPend.t = Date.now(); }   // (how much one pays oneself, the box over a boat's buy button keeps asking, 10-fartoy.js ownPickRow)
     else if (a === 'bksp'){ bankS().spPct = clamp(+d.v || 0, 0, 0.5); }
     else if (a === 'ledmore') ledN += 50;             // more of the bank's statement
+    else if (a === 'patchmore') patchN += 50;         // more of the patch notes (07-patch.js)
     else if (a === 'art'){ sub.postArt = d.k; }
     else if (a === 'artback'){ sub.postArt = null; }
     else if (a === 'zlic'){ if (zoneLicApply(d.k)) toast(L('Lisensen er gitt.', 'The licence is granted.')); }   // H1b R4: a licence for a foreign zone (03e-rules.js)
