@@ -159,6 +159,9 @@ function portWhy(pt, type){
   return null;
 }
 const portFits = (pt, type) => !portWhy(pt, type);
+// the same for a plant she is to be sent to (the plan, the dock's «nearest plant», the way home), which also asks the way in and the berth
+// where the chart's own depths are on (innWhy below; without them as portWhy alone)
+const portGoWhy = (pt, type) => portWhy(pt, type) || (SJO.on ? innWhy(pt, type) : null);
 // any trade place for an ocean vessel (Jonas 18.11.2026, A: «Samme kairegel som mottak»: «det er jo sykt å skulle kjøre en stor
 // ringnotbåt inn i en kjempetrang bukt»): a plant by portWhy, and a yard or a shop by the quay face she would lie at (07-harbours.js
 // quayFace; quayFit: 90 % of it her length and 2 m, and her draught and half a metre; a harbour unit's basin is dredged to its dredge,
@@ -172,13 +175,19 @@ const portFits = (pt, type) => !portWhy(pt, type);
 // why and shows the place toned down (ui/03b-route.js, ui/03-map.js). Only where she is sent: a vessel that lies at such a place
 // already lands and bunkers there as before (portWhy is not changed), and leaves as before. The coast's boats go everywhere.
 const INNSEILING = /*@include(data/innseiling.json)*/null;
-function innWhy(pt, type){ const V = VESSELS[type], m = INNSEILING && INNSEILING.steder && pt ? INNSEILING.steder[pt.id] : null, w = m ? m[type] : null; if (!w || !V || V.cls !== 'hav') return null;
-  const L = Math.round(V.len), nf = v => String(Math.round(v * 10) / 10).replace('.', ',');
+// With the chart's own depths on (steg 289; Jonas 22.12.2026: «Vi må forholde oss til ekte dybdedata», no dredging) a place can be too
+// shallow for a coast boat as well: the file's «dybde» has, per place, every boat type the chart keeps out, and why: kai (the berth), else
+// as above. A place measured there is judged by that alone; without the depths the coast's boats go everywhere, as before.
+function innWhy(pt, type){ const V = VESSELS[type], I = INNSEILING; if (!I || !pt || !V) return null;
+  const d = SJO.on && I.dybde ? I.dybde[pt.id] : null, hav = V.cls === 'hav', m = I.steder ? I.steder[pt.id] : null, old = hav && m ? m[type] : null;
+  const w = SJO.on && I.dybde ? (d && d[type]) || (old === 'grunt' ? null : old) : old; if (!w) return null;
+  const L = Math.round(V.len), nf = v => String(Math.round(v * 10) / 10).replace('.', ','), en = v => Math.round(v * 10) / 10;
   return w === 'bru' ? ['Brua på vei inn hit er for lav for båten.', 'The bridge on the way in here is too low for the vessel.']
-    : w === 'grunt' ? ['Innseilingen hit er for grunn for en dypgang på ' + nf(V.draft) + ' m.', 'The way in here is too shallow for a draught of ' + Math.round(V.draft * 10) / 10 + ' m.']
+    : w === 'kai' ? ['Det er for grunt ved kaia her for en dypgang på ' + nf(V.draft) + ' m.', 'It is too shallow at the quay here for a draught of ' + en(V.draft) + ' m.']
+    : w === 'grunt' ? ['Innseilingen hit er for grunn for en dypgang på ' + nf(V.draft) + ' m.', 'The way in here is too shallow for a draught of ' + en(V.draft) + ' m.']
     : ['Innseilingen hit er for trang for en båt på ' + L + ' m.', 'The way in here is too narrow for a ' + L + ' m vessel.']; }
 function placeWhy(pt, type){
-  const V = VESSELS[type]; if (!pt || !V || V.cls !== 'hav') return null;
+  const V = VESSELS[type]; if (!pt || !V) return null; if (V.cls !== 'hav') return innWhy(pt, type);
   if (pt.mottak || pt.havOnly) return portWhy(pt, type) || innWhy(pt, type);
   if (!pt.sted) return null;
   let f = null; try { f = quayFace(pt.id, 'main'); } catch (e){}

@@ -150,9 +150,9 @@
         // where the 3D shore stood over the sea there (2 m at the fine coast's line, falling 1 in 3): in front of the face (y < 0) down to
         // the pit's depth, and under the deck (y 0.4-3.4, its piles) a steep bank up to the ground as it is at the back of the deck, so no
         // wall stands over the water and nothing behind the quay is dug; at the deck's ends it comes up again over 3 m)
-        if (y >= 3.4) continue; const P = s.pit, d = Math.hypot(Math.max(0, ax - P.a + Math.min(0, y) * 10 / (P.w + 6)), Math.max(0, -P.w - y)); if (d >= 8) continue;
+        if (y >= 3.4 || LAYB < 0.5) continue;   // (the chart's own depths: nothing is dug, the quay is built out to where she floats, siteOut)
+        const P = s.pit, d = Math.hypot(Math.max(0, ax - P.a + Math.min(0, y) * 10 / (P.w + 6)), Math.max(0, -P.w - y)); if (d >= 8) continue;
         if (y >= -1 && ax > 11) continue;
-        if (y < -1 && LAYB === 0) continue;   // (the chart's own depths: the pocket is in them already, as the simulation has it: sjoBed)
         const cap = y <= -1 ? -P.d : -P.d + (y + 1) * (Math.max(h, -P.d) + P.d) / 4.4, k = y >= -1 ? Math.max(sstep(0, 8, d), sstep(8, 11, ax)) : sstep(0, 8, d);
         return h <= cap ? h : cap + (h - cap) * k;
       }
@@ -190,8 +190,8 @@
   // UNIT_LIFT m. The seabed reaches the block's walls' foot (9 m down). Inside the block nothing is drawn (the fine patch has a hole
   // there). h0 is the ground without the unit.
   const UNIT_REACH = 22, UNIT_LIFT = 45, UNIT_FINE = UNIT_LIFT + 20, UNIT_TOP = QTOP - 0.05;
-  // (where the chart's own depths hold, LAYB, of the ground terrRaw has just given: the basin as the simulation has it, unitDredge, with no
-  // way back to the bed over the last 8 m, and no bed raised round the fill)
+  // (where the chart's own depths hold, LAYB, of the ground terrRaw has just given: no basin, the chart's bed in to the wall, steg 289, and
+  // no bed raised round the fill)
   function unitTerr(x, z, h0){
     if (!harbourNear(x, z)) return h0; const lay = LAYB < 0.5;
     for (const U of UNITA){
@@ -200,7 +200,7 @@
       if (lz >= 0){
         const dO = Math.hypot(Math.max(0, ax - g.basinX), Math.max(0, lz - g.basinZ));
         if (dO < UNIT_REACH){
-          let h = Math.min(h0, -g.dredge + 0.5 * dO); if (lz < 6 && dx < 3) h = Math.max(h, g.bot);
+          let h = lay ? h0 : Math.min(h0, -g.dredge + 0.5 * dO); if (lz < 6 && dx < 3) h = Math.max(h, g.bot);
           return lay ? h : h + (h0 - h) * sstep(UNIT_REACH - 8, UNIT_REACH, dO);
         }
       }

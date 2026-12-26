@@ -525,8 +525,10 @@ const PORTS = [
   {id:'torsken', name:'Torsken', xy:[21.856,42.58], shore:[21.863,42.548], pier:true, fuel:true, ice:true, mottak:true, pf:0.99},
   {id:'frovag', name:'Frovåg', xy:[19.651,71.922], shore:[19.607,71.915], pier:true, fuel:true, ice:true, mottak:true, pf:0.98},
   // Vangshamn, Father's home (Jonas 08.10.2026: «nærmere botnhamn, jeg tenker vi legger naustet i vangshamn på senja»): the sheltered
-  // bay south of the village (exposure 0.2, 30 m of water), 5.7 km from the plant in Botnhamn; nothing is sold here (07c-naust.js)
-  {id:'vangshamn', name:'Vangshamn', xy:[57.395,27.563], shore:[57.340,27.540], pier:false, fuel:false, ice:false, mottak:false, pf:1}
+  // bay south of the village (exposure 0.2, 30 m of water), 5.7 km from the plant in Botnhamn; nothing is sold here (07c-naust.js). From
+  // step 289 (26.12.2026) by the shore Vangsstranda, 1.8 km north-east along the village's road and as open as before: by Kartverket's
+  // chart the bay dries 300 m out at the lowest tide, and no boat got out from a quay there (docs/planer/dybde-naer-land.md)
+  {id:'vangshamn', name:'Vangshamn', xy:[59.028,26.698], shore:[58.962,26.642], pier:false, fuel:false, ice:false, mottak:false, pf:1}
 ].map((p, i) => ({...p, i, xy:LGa(p.xy), shore:LGa(p.shore), p:LG(p.xy[0], p.xy[1]), coast:LG(p.shore[0], p.shore[1])}));
 // A harbour's name on the chart and in lists: a plant is its place and what such a place is called (Jonas 08.10.2026: «Alle mottak må
 // hete stedet + fiskemottak/mottak eller andre variasjoner av hva et fiskemottak kan kalles»), by its look where it has a harbour unit

@@ -518,7 +518,7 @@ function renderStatic(){
     const s = (pl ? 9.5 : 5) * u; if (!inV(p.p.x, p.p.y) || (!pl && !own.has(p.id))) continue;
     // (a place an ocean vessel is not sent to, by its quay or by the way in to it, 06b-coastports.js placeWhy: toned down, so it
     // is seen before it is tapped; the tap says why. Jonas 28.11.2026)
-    const no = pl && BOAT.cls === 'hav' && placeNoGo(p);
+    const no = pl && (SJO.on || BOAT.cls === 'hav') && placeNoGo(p);   // (a coast boat only by the chart's own depths, innWhy)
     g.push(no ? '<g opacity="0.4">' + portIcon(p, s, u) + '</g>' : portIcon(p, s, u));
     if (pl) lbl(2, {x:p.p.x + s + 5 * u, y:p.p.y + 4.5 * u}, portLabel(p), 'lbl-port', 13 * u, 'stroke-width="' + (3 * u) + '"' + (no ? ' opacity="0.5"' : ''), {x:p.p.x, y:p.p.y, n:portLabel(p)}, s);
   }

@@ -88,7 +88,7 @@ function setCount(d){ if (!SETM || SETM.fix) return; SETM.n = clamp(SETM.n + d, 
 function renderSetBar(){
   const el = $('setBar'); if (!el) return;
   if (!SETM){ el.hidden = true; return; }
-  const L = (no, en) => S.lang === 'no' ? no : en, why = setWhy(), d = q => Math.round(depthF(q));
+  const L = (no, en) => S.lang === 'no' ? no : en, why = setWhy(), d = q => Math.max(0, Math.round(depthF(q)));
   el.hidden = false;
   el.querySelector('.sb-t').textContent = setLabelNow();
   // (the end of a tow can lie where the chart is not in yet, up to 15 nautical miles away: trwSetFig reads the depth only where it is)

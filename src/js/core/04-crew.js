@@ -232,7 +232,7 @@ function tripWhy(W){
 const TRIPX = {warn:2, every:720, gearL:1300, prodDay:5500, way:1.2};
 function tripHome(b = S.boat){
   let best = null, bd = Infinity;
-  for (const q of PORTS){ if (!(q.mottak || q.havOnly) || portWhy(q, b.type)) continue; const d = kmTrue(q.p, b.pos); if (d < bd){ bd = d; best = q; } }
+  for (const q of PORTS){ if (!(q.mottak || q.havOnly) || portGoWhy(q, b.type)) continue; const d = kmTrue(q.p, b.pos); if (d < bd){ bd = d; best = q; } }
   return best ? {pt:best, km:bd * TRIPX.way, days:bd * TRIPX.way / NM / Math.max(4, BOAT.vcruise || 8) / 24} : null;
 }
 function tripLeft(b = S.boat){

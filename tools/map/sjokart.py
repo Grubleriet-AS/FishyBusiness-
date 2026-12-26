@@ -48,6 +48,7 @@ CLASSES = {LAND: 'land', SURE: 'sikker: kurver eller lodd like ved', LOOSE: 'usi
 # 2-2.5 m in the middle and a third are more than 2 m too deep; everywhere else it is under a metre, however far the nearest number is
 NARROW, NEAR = CFG['smalt_m'], CFG['naer_m']
 BOATS = ['skiff', 'sjark', 'kyst21', 'storst']
+UNSURE = set(json.loads((ROOT / 'src' / 'data' / 'innseiling.json').read_text(encoding='utf-8')).get('usikre', []))
 
 
 def read(p): return json.loads(Path(p).read_text(encoding='utf-8'))
@@ -271,6 +272,9 @@ def one(a):
     for g, _ in F['Landareal']: land |= shapely.contains_xy(g, X, Y)
     K[~wet & ~land] = BLANK
     for g, _ in F['IkkeKartlagtSjømåltOmr']: K[~land & shapely.contains_xy(g, X, Y) & ~(K == SURE)] = BLANK
+    # (a place on innseiling.json's «usikre», step 289: its quay stays where only cells the chart is not sure of say it is too shallow, Jonas
+    # 22.12.2026, so there such a cell has what its interval on the chart has room for, 5 m at most)
+    if k in UNSURE: Z = np.where(K == LOOSE, np.fmax(Z, np.fmin(hi, 5.)), Z)
     best = SK.way_in(Z, CELL); P = pack(Z, K); (d / 'sjokart').mkdir(exist_ok=True); (d / 'sjokart' / (k + '.bin')).write_bytes(P)
     np.savez_compressed(d / 'sjokart' / (k + '.npz'), z=np.where(np.isnan(Z), -32768, np.round(np.nan_to_num(Z) * 10)).astype(np.int16), k=K)
     # the berth: what the chart knows within 100 m, and the real quays with the deepest way in to each
@@ -288,6 +292,7 @@ def one(a):
                 if abs(x - e) > HALF - 15 or abs(y - n) > HALF - 15: continue
                 i, j = int((n + HALF - y) / CELL), int((x - e + HALF) / CELL); b = best[max(0, i - 3):i + 4, max(0, j - 3):j + 4].max()
                 quays.append((float(np.hypot(x - be, y - bn)), float(b), round(p.length), x, y))
+    r['kaier'] = fronts(F, Z, K, e, n)
     quays.sort(); r['kai'] = None if not quays else {'m': round(quays[0][0]), 'dyp': dep(quays[0][1])}
     r['bater'] = {}
     for t, b in q['bater'].items():
@@ -299,6 +304,28 @@ def one(a):
     r['s'] = round(time.time() - from_, 1); return k, r
 
 
+def fronts(F, Z, K, e, n):
+    """The real quays the chart has in the window, as fronts a boat can lie along (step 289, tools/steder/kaiflytt.py): the quay lines joined
+    and cut where they bend, and per straight run of 8 m and more the side(s) with water. In the game's metres and the game's order:
+    [x, z (the middle), a (the way out to sea, rad: cos east, sin south), length, the least depth 1-6 m out along it, the middle depth there, the share
+    of it the chart is sure of]. Depths under chart datum; the ends of a run (a metre) are left out."""
+    L = [p for g, _ in F['KaiBrygge'] for p in getattr(g, 'geoms', [g]) if p.geom_type == 'LineString' and p.length > 0]
+    if not L: return []
+    m = shapely.line_merge(shapely.union_all(L)); out = []
+    for p in getattr(m, 'geoms', [m]):
+        c = np.array(p.simplify(1.).coords)
+        for a, b in zip(c[:-1], c[1:]):
+            d = b - a; l = float(np.hypot(*d)); mid = (a + b) / 2
+            if l < 8 or max(abs(mid[0] - e), abs(mid[1] - n)) > HALF - 20: continue
+            d /= l; s = np.arange(-l / 2 + 1, l / 2 - .99, 2.5)
+            for w in (np.array([-d[1], d[0]]), np.array([d[1], -d[0]])):
+                q = mid + s[:, None, None] * d + np.array([1.5, 3.5, 6.])[None, :, None] * w; z = cell(Z, e, n, q[..., 0], q[..., 1]); wet = ~np.isnan(z)
+                if wet[:, 2].mean() < .7 or wet.mean() < .5: continue
+                k = cell(K.astype(float), e, n, q[..., 0], q[..., 1]); out.append([round(mid[0] + 250000, 1), round(8050000 - mid[1], 1), round(float(np.arctan2(-w[1], w[0]) % (2 * np.pi)), 3), round(l, 1),
+                    round(float(np.nanmin(z)), 1), round(float(np.nanmedian(z)), 1), round(float((k[wet] == SURE).mean()), 2)])
+    return sorted(out, key=lambda v: np.hypot(v[0] - 250000 - e, 8050000 - v[1] - n))
+
+
 def dep(v): return None if not np.isfinite(v) or v < -20 else round(v, 1)
 
 
@@ -307,6 +334,7 @@ def lag(d, only, jobs):
     if only: P = {k: v for k, v in P.items() if k in only}
     with ProcessPoolExecutor(jobs) as ex:
         for k, r in ex.map(one, [(d, k, P[k], raw.get(k, {})) for k in P]): out[k] = r
+    if only and (d / 'havner.json').exists(): J = read(d / 'havner.json'); out = {**J['v'], **out}; date = {**J['uttak'], **date}   # (--sted: only those are made again)
     write(d / 'havner.json', {'uttak': date, 'v': out}); print('lag', len(out), 'steder, uten kart:', [k for k, r in out.items() if r.get('tomt')], flush=True)
 
 
@@ -372,6 +400,9 @@ def rapport(d):
          'npz': 'z: dybde under sjøkartnull i desimeter (int16, -32768 uten dybde, under 0 tørt ved fjære), k: hvor sikker', 'bin': 'zlib: N×N byte dybde (0 uten dybde, ellers (v × 0,2 − 5) m, 255 er 46 m eller dypere), så N×N byte k', 'k': CLASSES, 'smalt_m': NARROW, 'naer_m': NEAR,
          'steder': {k: {**{q: P[k][q] for q in ('navn', 'slag', 'lat', 'lon', 'e', 'n', 'zc')}, **{q: h.get(q) for q in ('kB', 'lodd', 'usikker100', 'torr100', 'tynt')}} for k, h in H.items() if not h.get('tomt')}}
     write(d / 'sjokart' / 'manifest.json', M); write(d / 'havner-ferdig.json', H)
+    # the real quays, each once though two windows may hold it: what tools/steder/kaiflytt.py moves the places to
+    Q = {tuple(q[:4]): q for h in H.values() for q in h.get('kaier') or []}
+    write(d / 'sjokart' / 'kaier.json', {'kilde': M['kilde'], 'lisens': M['lisens'], 'laget': M['laget'], 'felt': 'x, z (midten, spillets meter), a (retningen ut mot sjøen), lengde, grunneste og midterste dybde 1-6 m ut (under sjøkartnull), andelen kartet er sikker på', 'kaier': sorted(Q.values())})
     L = ['# Sjøkartets dybder ved havnene, målt', '', 'Laget av `tools/map/sjokart.py` %s. Kilde: Kartverket, Sjøkart – Dybdedata (CC BY 4.0). Ikke til navigasjon.' % M['laget'], '',
          '%d steder, %d med kart, %d lodd holdt utenfor og brukt som fasit. Avviket er medianen. «For dypt» er andelen lodd der dybden er mer enn 2 m dypere enn loddet.' % (len(H), len(kB), len(rows)), '', '## Avviket etter avstand fra land', '',
          '| Avstand fra land | Lodd | Spillet i dag | Fra sjøkartet | For dypt i dag | For dypt fra sjøkartet |', '|---|---|---|---|---|---|']
@@ -388,11 +419,13 @@ def rapport(d):
     O = sorted(H, key=lambda k: P[k]['lat']); T = [k for k in O if H[k]['tynt']]; nm = lambda k: P[k]['navn']
     L += ['', '## Der kartet er for tynt (%d)' % len(T), '', '| Sted | Grunn |', '|---|---|'] + ['| %s | %s |' % (nm(k), H[k]['tynt']) for k in T]
     B = [k for k in O if H[k]['grunt']['fjare']]; bt = lambda k, ts: ', '.join(ts) if len(ts) < len(H[k]['bater']) else 'alle'
+    # (the limits the game has by these depths, src/data/innseiling.json «dybde»: what is too shallow and has none is what is left to do)
+    lim = (read(ROOT / 'src' / 'data' / 'innseiling.json').get('dybde') or {}); left = {k: [t for t in H[k]['grunt']['fjare'] if t not in lim.get(k, {})] for k in B}; left = {k: v for k, v in left.items() if v}
     L += ['', '## Kaier på tørrfall eller for grunt vann (%d)' % len(B), '', 'Etter sjøkartet, ved sjøkartnull (fjære sjø). «Ved kaia» er det grunneste under båten som ligger der, «veien inn» det grunneste stedet på beste vei fra kanten av vinduet med 5 m fritt til hver side; begge for den minste båten som er stengt. «Kai i kartet» er avstanden til nærmeste ekte kai, og til nærmeste som er dyp nok og lang nok for den båten.', '',
-          '| Sted | Stengt ved fjære | Også ved middelvann | Ved kaia | Veien inn | Kai i kartet | Dyp nok |', '|---|---|---|---|---|---|---|']
+          'For grunt uten grense i spillet: %d steder.' % len(left), '', '| Sted | Stengt ved fjære | Uten grense | Også ved middelvann | Ved kaia | Veien inn | Kai i kartet | Dyp nok |', '|---|---|---|---|---|---|---|---|']
     for k in B:
         h = H[k]; g = h['grunt']; t = min(g['fjare'], key=lambda t: (h['bater'][t]['T'], h['bater'][t]['L'])); b = h['bater'][t]; big = b['kai']
-        L.append('| %s%s | %s | %s | %s | %s | %s | %s |' % (nm(k), ' (usikkert)' if h['tynt'] else '', bt(k, g['fjare']), bt(k, g['middel']) or '–', 'land i kartet' if b['land'] >= .5 else 'tørt' if b['ved'] <= 0 else num(b['ved']) + ' m',
+        L.append('| %s%s | %s | %s | %s | %s | %s | %s | %s |' % (nm(k), ' (usikkert)' if h['tynt'] else '', bt(k, g['fjare']), ', '.join(left.get(k, [])) or '–', bt(k, g['middel']) or '–', 'land i kartet' if b['land'] >= .5 else 'tørt' if b['ved'] <= 0 else num(b['ved']) + ' m',
                  'stengt' if b['inn'] is None else 'tørt' if b['inn'] <= 0 else num(b['inn']) + ' m', '%d m' % h['kai']['m'] if h['kai'] else 'ingen', '%d m unna, %s m dyp' % (big['m'], num(big['dyp'])) if big else 'ingen innen 900 m'))
     L += ['', '## Alle stedene', '', 'Lodd nærmere land enn 300 m, holdt utenfor ruta.', '', '| Sted | Lodd | Spillet i dag | For dypt | Fra sjøkartet | For dypt | kB |', '|---|---|---|---|---|---|---|']
     for k in O:

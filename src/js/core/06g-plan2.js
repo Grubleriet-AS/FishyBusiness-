@@ -93,8 +93,8 @@ const p2Lag = () => typeof lagOf === 'function' && !!lagOf();
 const p2Hav = () => typeof BOAT !== 'undefined' && !!BOAT && BOAT.cls === 'hav';
 const p2Soak = o => p2Sno(o) ? DRP2.sno.soak : p2Auto(o) ? DRP2.hav.soak : DRP2.soak[p2Kind(o)];   // (the snow crab's in days, H3c, 06i-plan2-sno.js)
 const p2SoakDef = o => p2Sno(o) ? DRP2.sno.soakDef : p2Auto(o) ? DRP2.hav.soakDef : DRP2.soakDef[p2Kind(o)];
-// the plants the plan can land at: a fish plant, and for an ocean vessel one whose quay and plant take her (06b-coastports.js portWhy)
-const p2PlantOk = pt => !!pt && !!(pt.mottak || (pt.havOnly && BOAT.cls === 'hav')) && !(BOAT.cls === 'hav' && portWhy(pt, S.boat.type));
+// the plants the plan can land at: a fish plant, and for an ocean vessel one whose quay and plant take her (06b-coastports.js portGoWhy)
+const p2PlantOk = pt => !!pt && !!(pt.mottak || (pt.havOnly && BOAT.cls === 'hav')) && !((BOAT.cls === 'hav' || SJO.on) && portGoWhy(pt, S.boat.type));
 const p2Plants = () => PORTS.filter(p2PlantOk);
 const p2AutoH = () => { const A = LINE_KINDS.auto; return {set:A.hooks * A.setH, haul:A.hooks * A.haulH, bait:A.baitKg}; };
 let P2_SID = 0;

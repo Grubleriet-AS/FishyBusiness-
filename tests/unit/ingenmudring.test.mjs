@@ -1,0 +1,36 @@
+// Nothing is dug where the chart's own depths hold (steg 289, Jonas 22.12.2026: «Jeg vil ikke at vi endrer verden med å drive med utgraving av
+// renner»): a harbour unit's basin (unitDredge) and the pocket by Father's naust and the rorbuer (siteDredge) are gone there, and only there; the
+// naust's quay is built out to where the boats float instead (siteReach, siteOut), and a unit's side over the chart's own quay has the depth
+// just outside it (quayFoot). On a window made here: land west of 300 m, the chart's quay to 306, then a metre deeper every 5 m, charted to 1000.
+import {deflateRawSync, inflateRawSync} from 'node:zlib';
+const N = 360;
+function pack(id, mid, zc, cell){
+  const raw = new Uint8Array(2 * N * N);
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++){ const [d, k] = cell(i, j), p = j * N + i; raw[p] = d == null ? 0 : d >= 46 ? 255 : Math.max(1, Math.round((d + 5) / 0.2)); raw[N * N + p] = k; }
+  const b = deflateRawSync(raw); return {file:'sjo-' + id + '.wasm', hash:id, kind:'sjo', tile:[0, 0], mid, zc, buf:new Uint8Array(b), idx:new Map([['sjo:0:0', [0, b.length, N]]])};
+}
+export default function (t){
+  globalThis.fflate = {inflateSync:b => new Uint8Array(inflateRawSync(b))};
+  const K = t.K, SJO = K.get('SJO'), S0 = K.get('S'), P0 = K.get('PCELL'), UA = K.get('UNITA'), U0 = UA.slice(), was = Object.fromEntries(['isLand', 'mapSimAt', 'offDepth', 'inHarbour'].map(k => [k, K.get(k)]).filter(q => q[1] !== undefined));
+  const at = (x, z) => ({x:x / 1000, y:z / 1000}), X = i => (i + 0.5) * 5 - 400, ny = () => { K.set('PCELL', new Map()); K.get('UNITG').n = -1; K.get('SITE_OUT').clear(); };
+  const A = pack('mmm', [500, 500], 1.2, i => { const x = X(i); return x < 306 ? [null, 0] : x > 1000 ? [null, 4] : [Math.min(30, (x - 306) / 5), 1]; });
+  const reset = on => { SJO.on = on; SJO.list.length = 0; SJO.cell.clear(); SJO.lk = NaN; SJO.ver++; if (on){ A.win = null; K.sjoFile(A); } ny(); };
+  try {
+    K.set('isLand', p => p.x < 0.3); K.set('mapSimAt', () => false); K.set('offDepth', () => 2); K.set('S', {naust:{o:[304, 500], u:[0, -1]}}); UA.length = 0;
+    const W = K.get('SITE_DRAFT') + 0.5, s = K.get('S').naust;   // (out to sea is east: n = [-u[1], u[0]] = [1, 0])
+    reset(false); t.near(K.depthF(at(308, 500)), W, 1e-9, 'uten sjøkartets dybder: plassen foran naustet er gravd ut som før');
+    reset(true); const d = K.depthF(at(312.5, 500)); t.near(d, 1.2, 0.11, 'med dem: naustets plass er kartets dybde, ikke gravd (' + d.toFixed(2) + ' m)');
+    // the quay built out: the draughts in turn, by the water under a whole 15 m boat's side
+    const r = K.siteReach(s, 0); t.eq(r.lim, K.get('SITE_DRAFT'), 'naustkaia bygges ut til der den dypeste av båtene opp til 15 m flyter'); t.ok(r.out > 14 && r.out < 24, 'og ikke lenger enn det trengs (' + r.out + ' m)');
+    const f = K.depthFineM(304 + r.out + 0.5, 500); t.ok(K.sjoMix(f, 0) >= W - 0.21, 'der er det ' + K.sjoMix(f, 0).toFixed(1) + ' m ved laveste vann');
+    // a flat that never gets deep enough: the smaller boats only, and none
+    const flat = m => { SJO.list.length = 0; SJO.cell.clear(); SJO.lk = NaN; SJO.ver++; K.sjoFile(pack('f' + m, [500, 500], 1.2, i => X(i) < 306 ? [null, 0] : [m, 1])); ny(); return K.siteReach(s, 0); };
+    t.eq([flat(2.2).lim, flat(1.2).lim, flat(0.4).lim], [1.6, 0.65, -1], 'grunt vann så langt kaia rekker: sjarken, bare de åpne båtene, ingen');
+    // a unit with its face at x = 303, on the chart's quay
+    K.set('S', {}); const U = {id:'x', o:[303, 500], u:[0, -1], n:[1, 0]}; UA.push(U);
+    reset(false); const dry = K.depthF(at(312.5, 500)); t.ok(dry > 4.5, 'uten dybdene: havnebassenget er gravd ut (' + dry.toFixed(1) + ' m)');
+    reset(true); t.near(K.depthF(at(312.5, 500)), 1.2, 0.11, 'med dem: ikke noe basseng, kartets 1,2 m'); t.near(K.depthF(at(322.5, 500)), 3.2, 0.21, 'og 3,2 m ti meter lenger ute');
+    const q = K.depthF(at(304, 500)); t.ok(q > 0 && q < 1.3, 'under kartets egen kai, i rutene ved fronten, er det dybden like utenfor (' + q.toFixed(2) + ' m)');
+    t.eq(K.depthF(at(1100, 500)), 2, 'der kartet ikke er målt: som før');
+  } finally { SJO.on = false; SJO.list.length = 0; SJO.cell.clear(); SJO.lk = NaN; SJO.ver++; UA.length = 0; UA.push(...U0); for (const k in was) K.set(k, was[k]); K.set('S', S0); K.set('PCELL', P0); K.get('SITE_OUT').clear(); K.get('UNITG').n = -1; }
+}

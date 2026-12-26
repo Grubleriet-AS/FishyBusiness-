@@ -30,18 +30,25 @@ function unitsAt(x, z){
   return UNITG.g.get(Math.floor(x / 1000) * 65536 + Math.floor(z / 1000)) || UNITG.none;
 }
 // (first the chart's own depths, where a window of them holds: depthFine, 01b-mapdata.js, steg 288. Here because every depth goes through
-// here (depthF, 03-simulation.js); then the units' basins, which stay until the quays are moved to where there is water, steg 289. d is
-// over 0 for all water without the layer; with it, under 0 is what dries at the lowest tide)
+// here (depthF, 03-simulation.js). Where they hold nothing is dug any more (steg 289, Jonas 22.12.2026: «Jeg vil ikke at vi endrer verden
+// med å drive med utgraving av renner»): the quays stand where there is water, tools/steder/kaiflytt.py, and the basin is only in what
+// the windows do not say. d is over 0 for all water without the layer; with it, under 0 is what dries at the lowest tide)
 function unitDredge(p, d){ if (SJO.bed) return d;
-  const x = p.x * 1000, z = p.y * 1000, f = d > 0 && SJO.on ? depthFineM(x, z) : null; if (f) d = sjoMix(f, d) || -1e-9;   // (never 0: that is land)
+  const x = p.x * 1000, z = p.y * 1000, f = d > 0 && SJO.on ? depthFineM(x, z) : null, on = !!f && f.b < 0.5, quay = on && !f.k; if (f) d = sjoMix(f, d) || -1e-9;   // (never 0: that is land)
   for (const U of unitsAt(x, z)){
     const R = U.y ? 200 : 100; if (Math.abs(x - U.o[0]) > R || Math.abs(z - U.o[1]) > R) continue;
     const [lx, lz] = unitL(U, x, z), g = ugeo(U);
-    if (groundOut(U, lx, lz) === 0) return 0;
-    if (lz > 0){ const dO = Math.hypot(Math.max(0, Math.abs(lx) - g.basinX), Math.max(0, lz - g.basinZ)); d = Math.max(d, g.dredge - tideZC(p) - 0.5 * dO); }
+    if (groundOut(U, lx, lz) === 0) return 0; if (!(lz > 0)) continue;
+    const dO = Math.hypot(Math.max(0, Math.abs(lx) - g.basinX), Math.max(0, lz - g.basinZ));
+    if (!on) d = Math.max(d, g.dredge - tideZC(p) - 0.5 * dO); else if (quay && !dO) d = Math.max(d, quayFoot(U, x, z));
   }
   return d;
 }
+// The water in front of a unit where the chart has its own quay or the shore (x, z, m: no depth there, sjoRead's k 0): the unit's face is a
+// straight line a few metres out from a quay that is not, so her side lies partly over the chart's deck. It is the chart's depth just
+// outside it, straight out from the face, up to QFOOT m off; under it all (-99) where there is none so near: that is land, and dry
+const QFOOT = 10;
+function quayFoot(U, x, z){ for (let s = 2.5; s <= QFOOT; s += 2.5){ const f = depthFineM(x + U.n[0] * s, z + U.n[1] * s); if (f && f.k && f.b < 0.5) return sjoMix(f, 0); } return -99; }
 function quayFace(pid, kind){
   if (kind === 'naust') return naustFace(pid);   // Father's pile quay in the home harbour (07c-naust.js)
   if (RBID.has(pid)) return kind === 'main' ? rorbuFace(pid) : null;   // a rorbu's quay (07d-rorbu.js)
@@ -94,7 +101,10 @@ const SITE_MAXLEN = 15;
 // Åsværgården and the naust at Tufjord, Gjesvær, Sørarnøy and Hidrasund, kyst15 gets out from as the chart plotter finds the way,
 // ui/03b-route.js draftWay)
 const SITE_SILL = /*@include(data/siteout.json)*/null || {};
-const siteFits = (type, pid) => { const V = VESSELS[type] || {}; if (pid != null && siteGone(pid)) return false; return (V.len || 0) <= SITE_MAXLEN && !(pid != null && SITE_SILL[pid] != null && (V.draft || 0) > SITE_SILL[pid]); };
+// (where the chart's own depths hold, the try-out #dybde2: the draught the place was found for, by the depth in front of its quay and on the
+// way out, siteFor below; steg 289)
+const siteSill = pid => { const s = SJO.on ? RBID.has(pid) ? RBID.get(pid).site : S && S.naust && S.naust.port === pid ? S.naust : null : null; return s && s.lim >= 0 ? s.lim : SITE_SILL[pid]; };
+const siteFits = (type, pid) => { const V = VESSELS[type] || {}; if (pid != null && siteGone(pid)) return false; const sill = pid != null ? siteSill(pid) : null; return (V.len || 0) <= SITE_MAXLEN && !(sill != null && (V.draft || 0) > sill + 1e-6); };
 // a rorbu taken away (07d-rorbu.js RORBU_GONE): no boat lies there any more
 const siteGone = pid => { const R = RBID.get(pid); return !!(R && R.gone); };
 // why the rorbu or the naust (naust: true) at pid is not for this boat, or null when it is
@@ -103,7 +113,7 @@ function siteWhy(type, pid, naust){
   const V = VESSELS[type] || {}, P = portById(pid), what = naust ? ['Naustet', "Father's naust"] : ['Rorbua i ' + (P ? P.name : ''), 'The rorbu at ' + (P ? P.name : '')];
   if (siteGone(pid)) return [what[0] + ' er tatt bort: båtene kom ikke trygt inn og ut der ved laveste lavvann.', what[1] + ' has been taken away: the boats did not get safely in and out there at the lowest tide.'];
   if ((V.len || 0) > SITE_MAXLEN) return [what[0] + ' tar bare båter opp til ' + SITE_MAXLEN + ' m.', what[1] + ' only takes boats up to ' + SITE_MAXLEN + ' m.'];
-  const lim = SITE_SILL[pid], nf = v => String(Math.round(v * 10) / 10);
+  const lim = siteSill(pid), nf = v => String(Math.round(v * 10) / 10);
   return lim > 0 ? [what[0] + ' ligger innenfor en grunne: en båt som stikker dypere enn ' + nf(lim).replace('.', ',') + ' m, kommer ikke ut derfra ved noe tidevann.', what[1] + ' lies behind a shoal: a boat that draws more than ' + nf(lim) + ' m does not get out from there at any tide.']
     : [what[0] + ' har ingen vei ut til sjøen som båtene kommer gjennom.', what[1] + ' has no way out to sea that the boats get through.'];
 }
@@ -127,14 +137,28 @@ function sitePockE(s, x, z){
 // the water is further off). At the naust it is the same for every boat that lies there (naustFace), so the berth, the pocket and the 3D
 // pit agree; a rorbu's berth works its own out per boat as before (rorbuFace), inside the pocket this reaches. NaN while the fine coast
 // round it is not in (not kept then; asked again after a second, SITE_OUTN)
-const SITE_OUT = new Map(), SITE_OUTN = new Map();
+const SITE_OUT = new Map(), SITE_OUTN = new Map(); let SITE_OUTV = 0;
+// Where the chart's own depths hold, nothing is dug in front of the naust and the rorbuer (steg 289): the quay is built out from its face to
+// where the boats float, a timber jetty of at most SITE_QMAX m, as far as it helps: {out, lim: the deepest draught that has half a metre under it all along
+// a 15 m boat's side there at the lowest tide, one of SITE_LIMS, -1 none, or null where the chart's depths do not hold}. from: as far
+// out as the fine coast's water is (quayOut's, worked out when not given)
+const SITE_QMAX = 30, SITE_LIMS = [SITE_DRAFT, 2.1, 1.6, 0.65];   // (kyst15; the sjark of 11 m; the sjark; the open boats)
+function siteReach(s, from){
+  const nx = -s.u[1], nz = s.u[0]; if (from === undefined) from = quayOut({x:s.o[0], z:s.o[1], ux:s.u[0], uz:s.u[1], nx, nz}, 0, SITE_MAXLEN, true, true); if (!(from >= 0)) from = from < 0 ? QOUT.max : 0;
+  const bed = g => { let m = Infinity; for (const a of [-7, -3.5, 0, 3.5, 7]) for (const b of [0.5, 2.5, 4.5]){ const f = depthFineM(s.o[0] + s.u[0] * a + nx * (g + b), s.o[1] + s.u[1] * a + nz * (g + b)); if (!f || f.b >= 0.5) return null; m = Math.min(m, sjoMix(f, 3)); } return m; };
+  const B = []; for (let g = from; g <= SITE_QMAX + 1e-6; g += 1){ const m = bed(g); if (m === null) return {out:from, lim:null}; B.push([g, m]); }
+  for (const lim of SITE_LIMS){ const w = B.find(q => q[1] >= lim + 0.5); if (w) return {out:w[0], lim}; }
+  return {out:from, lim:-1};
+}
 function siteOut(s){
-  if (!s || !s.o || !s.u) return 0; const k = Math.round(s.o[0] * 10) * 4e7 + Math.round(s.o[1] * 10); let q = SITE_OUT.get(k); if (q !== undefined) return q;
+  if (!s || !s.o || !s.u) return 0; if (SITE_OUTV !== SJO.ver){ SITE_OUTV = SJO.ver; SITE_OUT.clear(); }   // (a window of the chart's depths has come)
+  const k = Math.round(s.o[0] * 10) * 4e7 + Math.round(s.o[1] * 10); let q = SITE_OUT.get(k); if (q !== undefined) return q;
   const t = SITE_OUTN.get(k); if (t !== undefined && Date.now() - t < 1000) return NaN;
   // (valg 41 A, Jonas 15.11.2026: «Valg A», the boat lies inside the pile quay and the sea bed in front of it is dredged: the 3D view cuts
   // the bank in front of the face down, siteTerr, so the quay is built out only as far as the fine coast's water is, wet, not over the
   // bank as at the harbours; 0 where the face stands on the water, and the T-shaped pier of before is gone)
   try { q = quayOut({x:s.o[0], z:s.o[1], ux:s.u[0], uz:s.u[1], nx:-s.u[1], nz:s.u[0]}, 0, SITE_MAXLEN, true, true); } catch (e){ q = NaN; }   // (no map in yet)
+  if (q === q && SJO.on) q = siteReach(s, q).out;
   if (q !== q){ if (SITE_OUTN.size > 500) SITE_OUTN.clear(); SITE_OUTN.set(k, Date.now()); return NaN; } SITE_OUTN.delete(k); if (q < 0) q = QOUT.max;
   if (SITE_OUT.size > 500) SITE_OUT.clear(); SITE_OUT.set(k, q); return q;
 }
@@ -159,6 +183,7 @@ function siteCandidates(x, z, span = 0){
 }
 function siteDredge(p, d){ if (SJO.bed) return d;
   const want = SITE_DRAFT + 0.5; if (!(d > 0 || d < 0) || d >= want) return d;   // (0: land; under 0: dries at the lowest tide, only with the chart's own depths)
+  const f = depthFine(p); if (f && f.b < 0.5) return d;   // (the chart's own depths: nothing is dug, steg 289; the quay is built out to where she floats, siteOut)
   const x = p.x * 1000, z = p.y * 1000, one = s => { const e = sitePockE(s, x, z); if (e < Infinity) d = Math.max(d, want - SITE_POCK.slope * e); };
   if (typeof S !== 'undefined' && S && S.naust) one(S.naust);
   if (typeof rorbuIn === 'function') for (const Rb of siteCandidates(x, z)) one(Rb.site);

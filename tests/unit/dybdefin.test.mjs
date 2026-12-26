@@ -111,7 +111,7 @@ export default function (t){
         t.eq([z(r, 40, 61), z(r, 80, 61)], [0, 0], 'reservefeltet: flata som tørker, er tørr (' + z(r, 40, 61) + ' m)'); r = K.farbFieldBuild(job(210, 800, lat(2, dg()))); t.near(z(r, 40, 61), 3, 0.051, 'og ved siden av er det kartets 3 m, ikke de 2 fra før');
         r = K.farbFieldBuild(job(90, 800, lat(-1.4))); t.eq(z(r, 40, 61), 0, 'også når rutenettet selv sier at det tørker');
         r = K.farbFieldBuild(job(110, 800, lat(2, dg({hb:Float32Array.from([40, 61, 30])})))); t.eq(z(r, 40, 61), 0, 'ingen mudret havn der kartet gjelder');
-        r = K.farbFieldBuild(job(110, 800, lat(2, dg({st:Float32Array.from([30, 60, 1, 0, 0])})))); t.near(z(r, 30, 66), 3.5, 0.051, 'men plassen foran naustet er gravd ut også over det som tørker');
+        r = K.farbFieldBuild(job(110, 800, lat(2, dg({st:Float32Array.from([30, 60, 1, 0, 0])})))); t.eq(z(r, 30, 66), 0, 'og plassen foran naustet graves ikke ut der heller (steg 289)');
         r = K.farbFieldBuild(job(1500, 800, lat(2, dg({hb:Float32Array.from([40, 61, 30])})))); t.eq([K.sjoCut(1500, 800, 1620, 920).length, z(r, 40, 61)], [0, Math.min(HD, 12.7)].map(v => +v.toFixed(2)), 'uten vindu: havna er mudret som før');
         // over the window's edge, where a berth is dredged: mixed first and dredged after, as unitDredge and siteDredge do (Codex' fourth check:
         // 8.8 m where it is 8, for the lattice had the dredged depth). Father's naust with its face at 600, 1385, the window out at z = 1400
