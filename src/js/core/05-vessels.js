@@ -787,6 +787,7 @@ function vesselStep(H){
   // a trim that has run its time (core BOOSTS): the speed goes back
   if (trimRec(b) && !trimOn(b)){ const T = BOOSTS[trimRec(b).k]; trimEnd(); if (T) log(T.no + ' er gått ut. Toppfarten er tilbake på ' + fmt(BOAT.vmax, 1) + ' knop.', 'The ' + T.en.toLowerCase() + ' has run out. Top speed is back at ' + fmt(BOAT.vmax, 1) + ' knots.'); }
   if (b.kast && !snvStill(b)) snvAbort('gone');   // a cast of the Danish seine she is no longer at: sailed off, towed, anchored (10g-snurrevad.js)
+  if (b.gop && (b.status === 'idle' || b.status === 'sailing')) gopAbort('gone');   // a set or a haul she has left: the rest stands in the sea and can be hauled (tilbakemelding #1707; an engine stop only holds it)
   if (b.slep) trwWatch(b);   // a tow of the trawl: hauled before she goes anywhere (10f-trawl.js)
   const WA = workMinute();
   holdMinute(H, b.pos);
