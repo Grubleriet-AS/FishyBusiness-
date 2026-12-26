@@ -36,10 +36,20 @@ export default function (t){
     { const V = ['shoreSpot', 'quayFace', 'siteFor'].map(k => [k, K.get(k)]), R = [], PO = K.get('PORTS'); PO.push({id:'mX', p:at(300, 500)}); try {
       K.set('quayFace', () => ({x:300, z:500})); K.set('siteFor', (out, pid, f) => { const sp = f(() => true); return [sp, sp ? 1.6 : null]; });
       K.set('shoreSpot', (cx, cz, r0, r1) => { R.push(r1); return r1 > 500 ? {o:[300, 1400], u:[0, -1]} : null; });
-      const far = K.naustFind('mX'); t.ok(!!far.o && far.lim === 1.6 && Math.max(...R) === K.get('NAUST_OUT'), 'naustet: finnes ingen strand med vann nok innen 500 m, letes det videre langs land (' + Math.max(...R) + ' m)');
+      const far = K.naustFind('mX'); t.ok(!!far.o && K.get('NAUST_LIM').get(far) === 1.6 && Math.max(...R) === K.get('NAUST_OUT'), 'naustet: finnes ingen strand med vann nok innen 500 m, letes det videre langs land (' + Math.max(...R) + ' m)');
       R.length = 0; SJO.on = false; t.ok(!K.naustFind('mX').o && Math.max(...R) === 500, 'uten dybdene letes det ikke lenger enn før'); SJO.on = true;
-      t.eq([K.get('NAUST_FAR')({}), K.get('NAUST_FAR')({dyp:1})], [1450, 2350], 'og et naust så langt unna regnes ikke som flyttet fra havna si');
+      t.eq(Object.keys(far).sort(), ['o', 'port', 'u', 'ver'], 'det som er målt av dybdene, står ikke i naustet, som er lagringen til spilleren');
     } finally { PO.pop(); for (const [k, v] of V) K.set(k, v); } }
+    // a naust the player has, asked by the chart's own depths (naustSite): what they say of it is kept out of the save, and one no boat gets out
+    // from (-1) is not offered to any, whatever the sill's file has, and a boat at it lies at the plant's quay (Codex' review of PR 1052)
+    { const V = ['quayFace', 'quayOut', 'mapReadyAt', 'naustVecOk', 'naustWay', 'naustFind'].map(k => [k, K.get(k)]), PO = K.get('PORTS'), SS = K.get('SITE_SILL'); PO.push({id:'mX', p:at(300, 500)});
+      const ask = m => { const R = flat(m), n = {port:'mX', ver:3, o:[304, 500], u:[0, -1], qk:'300,500'}; K.set('S', {home:'mX', naust:n, boat:{type:'skiff'}}); const s1 = K.naustSite(); return [R.lim, s1 === n, Object.keys(n).sort().join(' '), K.siteFits('skiff', 'mX'), K.siteFits('sjark', 'mX'), K.berthKind({type:'skiff', port:'mX', berth:'naust'})]; };
+      try { K.set('quayFace', () => ({x:300, z:500})); K.set('quayOut', () => 0); K.set('mapReadyAt', () => true); K.set('naustVecOk', () => true); K.set('naustWay', () => ({})); K.set('naustFind', pid => ({port:pid, ver:3}));
+        const F = 'o port qk u ver'; t.eq(ask(2.2), [1.6, true, F, true, true, 'naust'], 'naustet med vann nok for sjarken: tar henne, og ingenting nytt i lagringen');
+        t.eq(ask(1.2), [0.65, true, F, true, false, 'naust'], 'bare for de åpne båtene: sjarken nektes');
+        t.eq(ask(0.4), [-1, true, F, false, false, 'main'], 'uten vann nok for noen båt: ingen får tilbud om det, og båten ligger ved kaia til mottaket');
+        SS.mX = 2; t.ok(!K.siteFits('skiff', 'mX'), 'også der terskelfila har et tall for stedet'); SJO.on = false; t.ok(K.siteFits('sjark', 'mX'), 'uten dybdene gjelder terskelfila som før'); SJO.on = true;
+      } finally { PO.pop(); delete SS.mX; for (const [k, v] of V) K.set(k, v); } }
     // the cell under the quay's front, for the surf in the 3D sea: as deep as just outside, and only there
     t.near(K.wallDepth(291, 500, 28), K.depthF(at(311, 500)), 1e-9, 'ruta under kaifronten har dybden like utenfor, så sjøen ikke bryter mot en grunne der');
     t.eq([K.wallDepth(270, 500, 28), K.wallDepth(291, 650, 28), K.wallDepth(310, 500, 28)].map(v => v !== v), [true, true, true], 'men ikke lenger inn, ved siden av eller ute i sjøen');

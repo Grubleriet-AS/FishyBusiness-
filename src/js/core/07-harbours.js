@@ -109,8 +109,8 @@ const SITE_MAXLEN = 15;
 // ui/03b-route.js draftWay)
 const SITE_SILL = /*@include(data/siteout.json)*/null || {};
 // (where the chart's own depths hold, the try-out #dybde2: the draught the place was found for, by the depth in front of its quay and on the
-// way out, siteFor below; steg 289)
-const siteSill = pid => { const s = SJO.on ? RBID.has(pid) ? RBID.get(pid).site : S && S.naust && S.naust.port === pid ? S.naust : null : null; return s && s.lim >= 0 ? s.lim : SITE_SILL[pid]; };
+// way out, siteFor below; steg 289. -1 where not even the open boats get out: no boat is offered it, whatever SITE_SILL has)
+const siteSill = pid => { const l = !SJO.on ? null : RBID.has(pid) ? (RBID.get(pid).site || {}).lim : S && S.naust && S.naust.port === pid ? NAUST_LIM.get(S.naust) : null; return l != null ? l : SITE_SILL[pid]; };
 const siteFits = (type, pid) => { const V = VESSELS[type] || {}; if (pid != null && siteGone(pid)) return false; const sill = pid != null ? siteSill(pid) : null; return (V.len || 0) <= SITE_MAXLEN && !(sill != null && (V.draft || 0) > sill + 1e-6); };
 // a rorbu taken away (07d-rorbu.js RORBU_GONE): no boat lies there any more
 const siteGone = pid => { const R = RBID.get(pid); return !!(R && R.gone); };
