@@ -1089,7 +1089,7 @@ function crewSim(src){
           const P = deckPath(M, from, g.k, crowd(a));
           // (no way on deck to the tub he is to lift: the errand is given up, the tub stays where it is; a tub is never carried through the house)
           if (!P && a.sub && a.sub.tub && a.sub.tub.ph === 'up'){ a.sub = null; a.path = null; continue; }
-          if (!P){ const hv = hopVia(from, g.k);
+          if (!P){ const hv = hopVia(from, g.k, a.mode === 'walk' ? -1 : a.cell);
             if (hv && !(a.sub && a.sub.thru != null)){ a.sub = {k:hv[0], h:a.h, task:null, inside:'in', hold:hv[2], thru:g.inside ? -1 : hv[1]}; continue; }
             // no way at all: there at once, rather than through anything
             const p = M.at(g.k); a.x = p[0]; a.y = p[1]; a.z = p[2]; a.cell = g.k; a.h = g.h || 0; a.mode = g.inside || 'at'; a.task = g.task; a.blend = 0; a.path = null; if (a.sub && !a.sub.done) a.sub.done = t + (a.sub.hold || 2); continue; }
@@ -1237,11 +1237,13 @@ function crewSim(src){
     return false; }
   // ---- no way over the deck between two parts of it (fore and aft of the house on the big boats): through the house, out of sight for
   // as long as the walk inside takes, from the cell of this part nearest the other (or the door) to the cell of that part nearest it ----
-  function hopVia(from, to){
+  // (still: the cell he stands still in, -1 while he walks. Standing at the way in already he never came out before #1835; he comes out clear
+  // of the gear where there is such a cell, as in claim. Everyone else comes out where they always did, the nearest cell)
+  function hopVia(from, to, still){
     const M = ST.M, C = deckComp(M), ca = C[from], cb = C[to]; if (ca < 0 || cb < 0 || ca === cb) return null;
     const N = M.nx * M.nz, door = ST.PT.door && M.ok(ST.PT.door.k) ? ST.PT.door.k : -1;
-    const nearest = (c, P) => { let best = -1, bd = Infinity; for (let k = 0; k < N; k++){ if (C[k] !== c) continue; const q = M.at(k), d = Math.hypot(q[0] - P[0], (q[1] - P[1]) * 2, q[2] - P[2]) + (kitAt(k) ? 0.5 : 0); if (d < bd){ bd = d; best = k; } } return best; };   // (a cell with gear in the body last, as in claim)
-    const ex = door >= 0 && C[door] === ca ? door : nearest(ca, M.at(to)), en = door >= 0 && C[door] === cb ? door : nearest(cb, M.at(ex)), E = M.at(ex), F = M.at(en);
+    const nearest = (c, P, clear) => { let best = -1, bd = Infinity; for (let k = 0; k < N; k++){ if (C[k] !== c) continue; const q = M.at(k), d = Math.hypot(q[0] - P[0], (q[1] - P[1]) * 2, q[2] - P[2]) + (clear && kitAt(k) ? 0.5 : 0); if (d < bd){ bd = d; best = k; } } return best; };
+    const ex = door >= 0 && C[door] === ca ? door : nearest(ca, M.at(to)), en = door >= 0 && C[door] === cb ? door : nearest(cb, M.at(ex), ex === still), E = M.at(ex), F = M.at(en);
     return [ex, en, 1 + (Math.hypot(F[0] - E[0], F[2] - E[2]) + Math.abs(F[1] - E[1]) * 2) / WALK]; }
   // ---- the sea legs' room where someone stands (FB4; seaLegs' room, rail and stepOk). Someone upright in the world on a deck that
   // heels is, seen from the boat, leaning to her high side: at 15° the hips are 0.3 m and the head 0.45 m off the line square to the
