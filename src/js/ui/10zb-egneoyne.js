@@ -6,7 +6,7 @@
 // A trial: only with the switch in the Admin app, which is not saved. For everyone else the button has its two stops, and nothing here runs =====
 const OWNEYES = (() => {
   const L = (no, en) => S.lang === 'no' ? no : en, SZ = 48, HOLD = 500;
-  let allow = false, inn = false, mine = null, held = null, els = {}, chips = {}, key = '', rects = [], where = {};
+  let allow = false, inn = false, mine = null, was = null, held = null, els = {}, chips = {}, key = '', rects = [], where = {};
   const box = document.createElement('div'), foot = document.createElement('div'), row = document.createElement('div'), me = document.createElement('button'); box.id = 'ownEyes'; box.hidden = true; foot.className = 'oe-foot'; row.className = 'oe-row'; me.type = 'button'; me.className = 'oe-b oe-me'; foot.append(me, row); box.appendChild(foot); $('compass3d').parentNode.appendChild(box);
   const can = () => allow && typeof adminOk === 'function' && adminOk();
   // the camera button: the boat, the bridge, your own eyes (with the switch on), and round again
@@ -14,15 +14,15 @@ const OWNEYES = (() => {
     if (G3.isOwn()) G3.setHelm(false); else if (G3.isHelm() && can()){ G3.setOwn(true); toast(L('Egne øyne. Dra for å se deg rundt, og trykk på en jobb for å gå dit.', 'Your own eyes. Drag to look around, and tap a job to go there.')); } else G3.setHelm(!G3.isHelm());
     tick();
   }
-  // the job set here is given back, and only that one: «Sløye selv» from the Mannskap page stands
-  function back(){ if (mine && S.myPost === mine) S.myPost = null; mine = null; }
+  // the job set here is given back, and only that one: «Sløye selv» from the Mannskap page stands, also when another was taken here in between
+  function back(){ if (mine && S.myPost === mine) S.myPost = was; mine = was = null; }
   const myWork = () => workAssign().find(p => !p.c) || null;
   // the work that is done under deck or in the house on this boat (the icing on the havsjark): nobody stands there on deck, and you see from the bridge
   const inside = p => { const a = p && CREW3D.agents().find(q => q.me); return !!(a && a.st === p.st && a.goal && a.goal.inside === 'in'); };
   function take(k){
-    if (S.myPost === k){ S.myPost = null; mine = null; toast(L('Du fordeler arbeidet med de andre igjen.', 'You share the work with the others again.')); tick(); return; }
+    if (S.myPost === k){ S.myPost = mine = was = null; toast(L('Du fordeler arbeidet med de andre igjen.', 'You share the work with the others again.')); tick(); return; }
     if (!WORK.has(k)){ toast(L('Ikke noe arbeid her nå: ', 'No work here now: ') + WORK.name(k).toLowerCase() + '.'); return; }
-    S.myPost = mine = k; G3.ownAhead(); const p = myWork(), n = WORK.name(k).toLowerCase();
+    if (!mine) was = S.myPost === 'sloy' ? 'sloy' : null; S.myPost = mine = k; G3.ownAhead(); const p = myWork(), n = WORK.name(k).toLowerCase();
     toast(p && p.st === k ? L('Du tar jobben: ', 'You take the job: ') + n + '.' : L('Du får jobben når det går: ', 'You get the job when it can be done: ') + n + (p && workWhyText(p) ? ' (' + workWhyText(p) + ')' : '') + '.');
     tick();
   }
@@ -41,9 +41,10 @@ const OWNEYES = (() => {
     if (k2 !== key){ key = k2; for (const E of [els, chips]) for (const k in E) E[k].remove(); els = {}; chips = {}; where = {};
       for (const k of P) for (const [E, to] of [[els, box], [chips, row]]){ const b = E[k] = document.createElement('button'); b.type = 'button'; b.className = 'oe-b'; b.dataset.st = k; b.textContent = WORK.name(k); b.hidden = true; to.appendChild(b); }
       G3.ownWant(P); }
-    // (on deck one without work stands faint; in the row only those with work, and the one you have is the line over it)
-    for (const k of P){ const w = WORK.has(k), on = S.myPost === k; els[k].classList.toggle('no', !w); els[k].classList.toggle('on', on); els[k].setAttribute('aria-pressed', String(on)); if (chips[k].hidden !== (!w || on)) chips[k].hidden = !w || on; }
     const p = myWork(), t = p ? L('Du: ', 'You: ') + (WORK.name(p.st) || L('ved båten', 'on the boat')) + (p.st !== 'pause' && inside(p) ? L(' (under dekk)', ' (below deck)') : '') + (S.myPost ? ' ✕' : ' · Auto') : ''; if (me.textContent !== t) me.textContent = t; me.hidden = !t; me.classList.toggle('on', !!S.myPost); me.setAttribute('aria-label', S.myPost ? L('Gi fra deg jobben', 'Give the job back') : t);
+    // (on deck one without work stands faint, and yours is not there: it would hang before your own hands. In the row those with work, and
+    // the one you have taken is the line over it)
+    for (const k of P){ const w = WORK.has(k), on = S.myPost === k; els[k].classList.toggle('no', !w); els[k].dataset.own = on || p && p.st === k ? 1 : 0; if (chips[k].hidden !== (!w || on)) chips[k].hidden = !w || on; }
     rects = ['hud', 'miniPlot', 'plotMin', 'gps3d', 'dockInfo', 'dockFan', 'phoneFab', 'logbook', 'camBtn', 'kinoBtn', 'kbBtn', 'helmThr', 'helmJoy', 'helmAct', 'helpBtn'].map(i => document.getElementById(i)).concat([...document.querySelectorAll('#dock > *, .ov')]).filter(e => e && e.offsetWidth).map(e => e.getBoundingClientRect()).filter(r => r.width && r.height);
     const d = $('dock').getBoundingClientRect(), B = box.getBoundingClientRect(); foot.style.bottom = (d.height ? Math.max(8, B.bottom - d.top + 8) : 8) + 'px';
   }
@@ -52,7 +53,7 @@ const OWNEYES = (() => {
   function place(M){
     if (box.hidden) return; const B = box.getBoundingClientRect(), now = performance.now(), used = [foot.getBoundingClientRect()];
     for (const k in els){
-      const b = els[k], m = M[k], dir = !m || Math.abs(m.turn) < 0.35 ? '' : m.turn < 0 ? 'l' : 'r'; if ((chips[k].dataset.dir || '') !== dir) chips[k].dataset.dir = dir; if (held === b) continue;
+      const b = els[k], m = M[k], dir = !m || Math.abs(m.turn) < 0.35 ? '' : m.turn < 0 ? 'l' : 'r'; if ((chips[k].dataset.dir || '') !== dir) chips[k].dataset.dir = dir; if (held === b) continue; if (b.dataset.own === '1'){ b.hidden = true; delete where[k]; continue; }
       const w = b.offsetWidth || 90, x = m && m.x != null ? m.x * B.width : -999, y = m && m.x != null ? m.y * B.height : -999, r = {left:B.left + x - w / 2 - 4, right:B.left + x + w / 2 + 4, top:B.top + y - SZ / 2 - 4, bottom:B.top + y + SZ / 2 + 4};
       const free = r.left > B.left && r.right < B.right && r.top > B.top && r.bottom < B.bottom && !rects.concat(used).some(q => r.left < q.right && r.right > q.left && r.top < q.bottom && r.bottom > q.top);
       const W = where[k] || (where[k] = {on:free, t:now}); if (W.on === free) W.t = now; else if (now - W.t > HOLD || (!free && (!m || m.x == null))){ W.on = free; W.t = now; }

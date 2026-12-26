@@ -99,7 +99,7 @@ async def main():
             await take('haling'); await tap('#ownEyes .oe-me'); check(await pg.evaluate("S.myPost") is None, 'a tap on the job you have gives it back')
             await take('blogg'); await tap('#camBtn'); q = await pg.evaluate("[S.myPost, G3.isOwn(), document.getElementById('ownEyes').hidden]"); check(q == [None, False, True], 'leaving the view gives it back', q)
             q = await pg.evaluate(SAME); check(q[0] and q[1], 'and the work is shared as before', q)
-            await pg.evaluate("S.myPost = 'sloy'; OWNEYES.tick()"); await eyes(); await pg.evaluate("G3.setHelm(false); OWNEYES.tick()"); check(await pg.evaluate("S.myPost") == 'sloy', '«Sløye selv» from the Mannskap page is left as it is'); await pg.evaluate("S.myPost = null")
+            await pg.evaluate("S.myPost = 'sloy'; OWNEYES.tick()"); await eyes(); await take('haling'); await pg.evaluate("G3.setHelm(false); OWNEYES.tick()"); check(await pg.evaluate("S.myPost") == 'sloy', '«Sløye selv» from the Mannskap page is back when the view is left, also after another job here'); await pg.evaluate("S.myPost = null")
         for part, fish, op, ks in (('line', 'line', 'trekk', ('haling', 'blogg')), ('teiner', 'teiner', 'trekk', ('sort',)), ('jig', 'juksa', 'jig', ('fiske',)), ('jig', 'juksa', 'sloy', ('sloy', 'is')), ('land', 'line', 'land', ('egn', 'strip', 'mend', 'stell'))):
             if part not in parts: continue
             await pg.set_viewport_size({'width': 800, 'height': 1280} if part in ('jig', 'teiner') else {'width': 1280, 'height': 800}); await scene(fish, op); await eyes(); await pg.evaluate("S.myPost = null; OWNEYES.tick()"); await frames(2)
