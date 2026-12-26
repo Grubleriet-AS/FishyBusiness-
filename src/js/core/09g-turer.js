@@ -614,9 +614,11 @@ function turStuck(T, b){
   for (const m of T.act) if (m.due && (stuck || (gale && m.wx))) m.due += 1;
 }
 // the survey's minute: fishing at the station counts its time (and what came up from then); the echo line counts its points, passed in
-// order at no more than 8 knots (she slows to 7 as she comes to the line)
+// order at no more than 8 knots (she slows to 7 as she comes to the line). Jigging she drifts: fishing begun at the station counts all
+// its time there, as at a search mission's place (b.driftHome, turLeteMinute; tilbakemelding #1868)
 function turProveMinute(m, b){
-  if (m.kind === 'stasjon' && m.stage === 'fish' && b.status === 'fishing' && dist(b.pos, m.p) < TUR.stasjonR){
+  const home = b.driftHome, from = home && home.st === 'fishing' && dist(home, m.p) < TUR.stasjonR ? home : b.pos;
+  if (m.kind === 'stasjon' && m.stage === 'fish' && b.status === 'fishing' && dist(from, m.p) < TUR.stasjonR){
     const now = turHoldSp(); if (!m.h0) m.h0 = now; m.min = (m.min || 0) + 1;
     if (m.min < m.need) return;
     m.got = {}; for (const sp in now){ const d = now[sp] - (m.h0[sp] || 0); if (d > 0.5) m.got[sp] = Math.round(d); }
