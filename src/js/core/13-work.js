@@ -134,11 +134,14 @@ const WORK_WHY = {skipper:['skipperen', 'the skipper'], mate:['styrmannen har ro
 //     half out and the cook at the stove (V2); with no work there, the person helps where Auto puts them, and is back the minute it has (V3)
 //   c.ord = {k:'hvil', til}: out of the work until under ORD_REST.low tired or the time is out (what the rest gives: S3)
 //   S.myPost: your own («Sløye selv» beside «Jukse selv», #611): you stand at it, and take the helm only when nobody else can
+//   OWN_POST: the job you took with your own eyes on deck (ui/10zb-egneoyne.js, steg 299). It goes before S.myPost and lives only as long as
+//     the page: never in the save, so a closed page leaves neither that job behind nor another choice than the one you made yourself
 //   j.hold: a crew job on pause (#883): nobody takes it, its countdown stands, and it does not hold the departure (06-services.js jobHeld)
 const POST_ST = ['fiske', 'haling', 'blogg', 'sloy', 'is', 'sort', 'kokk', 'egn', 'strip', 'mend', 'stell'];
 const ORD_REST = {low:20};
 const POST_WHY = {order:1, ordRest:1, ordRestDeck:1, ordRestWait:1, postRor:1, postFort:1, postHal:1, postCook:1, postSloy:1, postIdle:1};
-function postOf(p){ const k = p.c ? p.c.post : S.myPost; return k && POST_ST.includes(k) ? k : null; }
+let OWN_POST = null; const myPost = () => OWN_POST || S.myPost || null;
+function postOf(p){ const k = p.c ? p.c.post : myPost(); return k && POST_ST.includes(k) ? k : null; }
 function ordRest(c){ const o = c && c.ord; return !!o && o.k === 'hvil' && !(c.fatigue < ORD_REST.low) && !(o.til != null && S.t >= o.til); }
 const pRest = p => !!p.c && ordRest(p.c);
 // those free for a rule that goes before the orders (the helm, the lines, the haul): the ones set to it, those on Auto, those set to

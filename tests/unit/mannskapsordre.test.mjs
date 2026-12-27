@@ -112,6 +112,10 @@ export default function (t){
   { sit({n:0, st:'sailing', kg:150}); S.myPost = 'sloy'; const M = mins(3);
     t.ok(M.every(A => A[0].startsWith('me:ror:postRor')), '«Sløye selv» alene under fart: du tar roret, for ingen andre kan', M[2]); }
 
+  // ---- the job taken with your own eyes on deck (OWN_POST, steg 299): the same order, before «Sløye selv», and never in the save
+  { sit({n:2, reels:2, kg:150}); S.myPost = 'sloy'; K.set('OWN_POST', 'fiske'); const M = mins(3), j = JSON.parse(JSON.stringify(S)); K.set('OWN_POST', null); const N = mins(2);
+    t.ok(M.every(A => A[0].startsWith('me:fiske:order')) && j.myPost === 'sloy' && !JSON.stringify(j).includes('OWN_POST') && N[1][0].startsWith('me:sloy:order'), 'jobben fra egne øyne går foran «Sløye selv», er ikke i lagringen, og valget står etterpå', [M[2][0], j.myPost, N[1][0]]); }
+
   // ---- a crew job on pause: nobody takes it, its countdown stands, and it does not hold her at the quay
   { sit({n:2, st:'port', jobs:[egn], me:false}); const j = S.jobs[0]; j.hold = true; const A = workAssign(); K.jobW(j); const u0 = (j.until = S.t + 90), wd0 = j.wd;
     for (let i = 0; i < 5; i++){ S.t++; K.jobMinute(j, workAssign()); }
