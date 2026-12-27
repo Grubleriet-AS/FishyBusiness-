@@ -810,7 +810,7 @@
   // 09g-turer.js cargoJob), it unfolds and works a 40 s round: over a cargo place, the hook down and up, swing out over the quay
   // (the side she lies to it with), down and up, and back; the crate rides the hook from the quay (loading) or to it (landing). Every
   // joint moves at its own rate, so it folds and unfolds as a real one does.
-  const CRN = {p:null, t:0};
+  const CRN = {p:null, t:0, own:''};
   // a pose from the model (ext is each telescope's slide, e both together; wire the hook's drop under the tip) and the fold limit: with
   // the main boom low the outer one may not close so far that it goes through the column (a2_min, [a1, lowest a2])
   const crPose = (X, k) => { const p = X[k] || {}; return {sl:0, a1:p.a1 || 0, a2:p.a2 || 0, e:2 * (p.ext || 0), w:p.wire || 0.12}; };
@@ -830,7 +830,8 @@
   function drawCrane(BMrel, G, VP, t, d){
     const K = G.kit, V = VESSELS[vtype()]; if (!K || !K.crane || !V || !(V.crane > 0)) return;
     const X = kitX('crane'), mB = kit('crane', 'base'), mC = kit('crane', 'col'), m1 = kit('crane', 'b1'), m2 = kit('crane', 'b2'); if (!mB || !mC || !m1 || !m2) return;
-    const Q = K.crane, b = S.boat, dt = Math.max(0, Math.min(0.2, t - CRN.t)); CRN.t = t;
+    const Q = K.crane, b = S.boat, dt = Math.max(0, t - CRN.t); CRN.t = t;   // (real time, no cap: go() never passes its goal, and with few frames a cap made the crane fall behind the clock)
+    const own = S.cur + ':' + vtype(); if (CRN.own !== own){ CRN.own = own; CRN.p = null; }   // (another boat: her own crane, not the last boat's pose)
     const job = b.status === 'port' && !b.land && S.jobs && S.jobs.find(j => j.kind === 'last' && j.until != null && j.until > S.t), loading = job && /^Lasting/.test(job.no || '');
     // parked on its rest where the boat has room for one under the parked boom (the model's rest_at, from the foot), else folded up tight
     // as cranes are packed on boats and lorries (Jonas 20.10.2026, with a photo)
