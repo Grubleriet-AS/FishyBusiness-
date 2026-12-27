@@ -2136,8 +2136,26 @@
       ['Tidevann for stedet du er, og sol og måne der båten er.', 'The tide where you are, and the sun and moon where the boat is.'],
       ['Autonav over hele kysten, og en kartplotter uten mørke felt når du drar i kartet.', 'Autonav along the whole coast, and a chart plotter without dark patches when you drag the map.']]]];
   const patchNew = () => { const i = PATCH.findIndex(p => p[0] === S.settings.patchSeen); return i < 0 ? PATCH.length : i; };
+  // the newest notes first and «Vis flere» for 50 more (issue #1081: all of them, about 600 cards, went in at once, and the list
+  // grows with every release); the place of the note seen last is looked up once, not twice a card
+  let patchN = 20;
+  // the older notes are only their id in the page (the build, tools/oppstart/patchdel.mjs) and come from patch.json beside it, fetched
+  // the first time the list reaches them; a failure waits for the player's «Prøv igjen», never tried again by itself
+  const PHENT = {q:null, feil:'', ok:false};
+  const patchHel = e => Array.isArray(e) && e.length === 5 && e.slice(0, 4).every(x => typeof x === 'string') && Array.isArray(e[4]) && e[4].every(l => Array.isArray(l) && l.length === 2 && l.every(x => typeof x === 'string'));
+  function patchHent(){
+    if (PHENT.ok || PHENT.q) return; PHENT.feil = '';
+    const v = (document.querySelector('meta[name=dsb-version]') || {}).content || 'dev';
+    PHENT.q = fetch('patch.json?v=' + encodeURIComponent(v)).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(j => {
+      if (!j || j.v !== 1 || !Array.isArray(j.e)) throw new Error('not the notes');
+      const m = new Map(j.e.filter(patchHel).map(e => [e[0], e])); let n = 0;
+      PATCH.forEach((p, i) => { if (p.length === 1 && m.has(p[0])){ PATCH[i] = m.get(p[0]); n++; } });
+      if (!n) throw new Error('no notes matched'); PHENT.ok = true;
+    }).catch(e => { const m = e && e.message || String(e); PHENT.feil = m; try { if (typeof cloudErr === 'function' && !(typeof errNoise === 'function' && errNoise(m))) cloudErr('patch: ' + m, 'patch', '', 'slow'); } catch (e2){} })
+      .finally(() => { PHENT.q = null; if (isOpen && app === 'patch') render(); });
+  }
   function patch(){
-    const seen = S.settings.patchLast, h = ['<div class="ph-c">'];
+    const seen = S.settings.patchLast, h = ['<div class="ph-c">'], seenI = seen ? PATCH.findIndex(p => p[0] === seen) : -1;
     // (the notes are text: laid in escaped, so a note can never be HTML, whatever let it into the list; 11.12.2026)
     const pe = v => String(v).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'})[c]);
     // the test edition (L1b, 10.11.2026; the channel test, cloudChannel() in ui/10f-cloud.js) says so on top: its notes are the newest
@@ -2145,8 +2163,19 @@
     // lie in the build
     if (typeof cloudChannel === 'function' && cloudChannel() === 'test')
       h.push('<p class="ph-note" id="patchTest"><span class="pnew ptest">' + L('på test', 'on test') + '</span> ' + L('Dette er testutgaven. Det nyeste her kommer til ' + gameHome('no').slice(8) + ' med neste oppdatering.', 'This is the test build. The newest here reaches ' + gameHome('en').slice(8) + ' with the next update.') + '</p>');
-    for (const [id, date, no, en, lines] of PATCH)
-      h.push('<div class="ph-card patchc"><h4>' + pe(L(no, en)) + (seen && PATCH.findIndex(p => p[0] === id) < PATCH.findIndex(p => p[0] === seen) ? ' <span class="pnew">' + L('Ny', 'New') + '</span>' : '') + '</h4><p class="ph-note">' + pe(date) + '</p><ul>' + lines.map(l => '<li>' + pe(L(l[0], l[1])) + '</li>').join('') + '</ul></div>');
+    let vent = false;
+    for (let i = 0; i < Math.min(patchN, PATCH.length); i++){
+      const p = PATCH[i];
+      // (a stub the file did not have, after the fetch, is left out; one not fetched yet stops the list here)
+      if (p.length === 1){ if (PHENT.ok) continue; vent = true; break; }
+      const [, date, no, en, lines] = p;
+      h.push('<div class="ph-card patchc"><h4>' + pe(L(no, en)) + (i < seenI ? ' <span class="pnew">' + L('Ny', 'New') + '</span>' : '') + '</h4><p class="ph-note">' + pe(date) + '</p><ul>' + lines.map(l => '<li>' + pe(L(l[0], l[1])) + '</li>').join('') + '</ul></div>');
+    }
+    if (vent){
+      if (!PHENT.feil) patchHent();
+      h.push(PHENT.feil ? '<p class="ph-note" id="patchFeil">' + L('Fikk ikke hentet de eldre notatene. Sjekk nettet og prøv igjen.', 'Could not fetch the older notes. Check the connection and try again.') + '</p><button class="ph-btn alt" data-pa="patchhent">' + L('Prøv igjen', 'Try again') + '</button>'
+        : '<p class="ph-note" id="patchHenter">' + L('Henter eldre notater …', 'Fetching older notes…') + '</p>');
+    } else if (PATCH.length > patchN) h.push('<button class="ph-btn alt" data-pa="patchmore">' + L('Vis flere', 'Show more') + '</button>');
     h.push('</div>');
     return h.join('');
   }
