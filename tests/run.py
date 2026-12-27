@@ -45,6 +45,7 @@ LITE += ['lagrefeiltest']   # the save to the account when the cloud fails (klyn
 LITE += ['lagerfulltest']   # the device's storage full: cleared, the account gets the game from the page, the player is told (steg 227, 11.12.2026)
 LITE += ['planstartkai']   # the plan started at a quay that is not its home has the ways from there (06h-plan2-engine.js plan2Make, 25.11.2026)
 LITE += ['fdownadm']   # the fished-down sea for admins only, behind the Admin app's switch, off by default (Jonas 14.12.2026)
+LITE += ['toppliste']   # the leaderboard: at most 500 rows, fresh places further down (issue #1084)
 # OPP1 (07.11.2026): the knives and the gaff in tiers at the tackle shop
 LITE += ['opptest']
 LITE += ['lag2test']   # the Fiskarlag app: the players' own lags (Fiskarlag 2 FL1, steg 198)
@@ -940,6 +941,8 @@ for _f in ('src/js/ui/03f-search.js', 'tools/map/navnpakke.mjs', 'build.mjs', 't
 # (25.12.2026, from the ocean fleet's session, #1021: the mooring's bollards and the bunker quay of a harbour found after the start, and the fleet's own model scripts)
 for _f in ('05-quays-breakwaters.js', '11-bunker.js'): COVER['src/js/view3d/' + _f] = COVER.get('src/js/view3d/' + _f, []) + ['moortest']
 for _f, _t in (('havkit.py', ['h3dshot', 'deckshot']), ('tral60.py', ['h3dshot', 'tral3d']), ('not75.py', ['h3dshot', 'tral3d'])): COVER['tools/boats/' + _f] = COVER.get('tools/boats/' + _f, []) + _t
+# the leaderboard a long way down: at most 500 rows, the rows further down fetched again with the first page, drawn again only on a change (issue #1084)
+for _f in ('src/js/ui/10h-world.js', 'src/js/ui/phone/09-vaer-post-salg-redning.js', 'tests/toppliste.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['toppliste']))
 D3 += ['npcminne']; COVER['tests/npcminne.py'] = ['npcminne']; COVER['src/js/view3d/20-trawl-seine.js'] = COVER.get('src/js/view3d/20-trawl-seine.js', []) + ['npcminne']   # (25.12.2026, klynge:161ab007: the other boats' models leave the page's memory once the GPU has them)
 
 # (last in the file, steg 225, 11.12.2026: it stood above the lines from «S5» on, so run as a script the tests registered below it

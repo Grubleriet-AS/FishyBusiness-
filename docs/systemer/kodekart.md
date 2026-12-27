@@ -3795,7 +3795,7 @@ the home screen (UI 2, U2-6; Jonas 06.11.2026, V6 A and V2 A in docs/planer/ui-2
   - 118 `merker()`
   - 130 `lore()`
 
-## `src/js/ui/phone/09-vaer-post-salg-redning.js` (240 linjer)
+## `src/js/ui/phone/09-vaer-post-salg-redning.js` (241 linjer)
 
 --- weather
 
@@ -3806,9 +3806,9 @@ the home screen (UI 2, U2-6; Jonas 06.11.2026, V6 A and V2 A in docs/planer/ui-2
   - 29 `post()`
 - **35** sales organisation
   - 42 `salg(s)`
-- **218** rescue
-  - 219 `redning()`
-- **239** vessels: my vessel overview and the market
+- **219** rescue
+  - 220 `redning()`
+- **240** vessels: my vessel overview and the market
 
 ## `src/js/ui/phone/10-fartoy.js` (501 linjer)
 
@@ -4630,7 +4630,7 @@ PUSH NOTIFICATIONS (05.10.2026, the list's 9: «Push-varsler i appen»; supabase
   - 210 `pushCatToggle(k)`
   - 215 `pushToggle()`
 
-## `src/js/ui/10h-world.js` (491 linjer)
+## `src/js/ui/10h-world.js` (504 linjer)
 
 ---------- the shared world V3: the other players' boats (05.10.2026; supabase/migrations/20261005220000_presence.sql) ----------
 
@@ -4649,30 +4649,30 @@ PUSH NOTIFICATIONS (05.10.2026, the list's 9: «Push-varsler i appen»; supabase
   - 158 `flagSync()`
 - **167** the leaderboards (05.10.2026; Salgslaget → Toppliste; supabase/migrations/20261006020000_toplist.sql): the players of the whole
   - 182 `worldTop(w, grp, kind, mo)`
-  - 208 `worldTopMoreOk(e)`
-  - 212 `worldTopMore(e)`
-  - 225 `worldTopWatch(e)`
-  - 237 `bygdeTop(w)`
-  - 250 `evTop(ev, y)`
-  - 261 `evCloseTick()`
-- **267** the race Lindesnes–Nordkapp in the cloud (KL3, steg 118; supabase/migrations/20261113200000_kapplop.sql, core/09o-kapplop.js)
-  - 274 `lopSync()`
-  - 309 `lopTop(wk)`
-- **319** the real-time relay (Ø16, S2 in docs/planer/sanntid-posisjoner.md, 05.11.2026; Jonas «kjør på» 03.11.2026: «like smooth som når
-  - 339 `rtUrl()`
-  - 346 `rtWant()`
-  - 347 `rtTick()`
-  - 355 `rtRetry(ms)`
-  - 356 `rtClose(code, ms)`
-  - 357 `rtOpen()`
-  - 374 `rtSend(now)`
-  - 389 `rtClock(T, p)`
-  - 390 `rtRecv(data)`
-  - 416 `rtPubIds(pt)`
-  - 424 `rtVel(B, i)`
-  - 430 `rtPose(id)`
-  - 443 `rtTurn(B)`
-  - 477 `worldStart()`
+  - 221 `worldTopMoreOk(e)`
+  - 225 `worldTopMore(e)`
+  - 238 `worldTopWatch(e)`
+  - 250 `bygdeTop(w)`
+  - 263 `evTop(ev, y)`
+  - 274 `evCloseTick()`
+- **280** the race Lindesnes–Nordkapp in the cloud (KL3, steg 118; supabase/migrations/20261113200000_kapplop.sql, core/09o-kapplop.js)
+  - 287 `lopSync()`
+  - 322 `lopTop(wk)`
+- **332** the real-time relay (Ø16, S2 in docs/planer/sanntid-posisjoner.md, 05.11.2026; Jonas «kjør på» 03.11.2026: «like smooth som når
+  - 352 `rtUrl()`
+  - 359 `rtWant()`
+  - 360 `rtTick()`
+  - 368 `rtRetry(ms)`
+  - 369 `rtClose(code, ms)`
+  - 370 `rtOpen()`
+  - 387 `rtSend(now)`
+  - 402 `rtClock(T, p)`
+  - 403 `rtRecv(data)`
+  - 429 `rtPubIds(pt)`
+  - 437 `rtVel(B, i)`
+  - 443 `rtPose(id)`
+  - 456 `rtTurn(B)`
+  - 490 `worldStart()`
 
 ## `src/js/ui/10i-shop.js` (572 linjer)
 
