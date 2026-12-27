@@ -1,8 +1,8 @@
 """The dock (ui/10c-dock.js): round buttons along the bottom that follow what the boat is doing, the fans for Marked, Bygd and Verft,
 the drawer at the side (a sheet from below when the screen stands), and the phone with only the apps that are left. Lying and
 standing like a tablet, with touch. Prints OK or FEIL per check, and screenshots to tests/out/dock_*.png."""
-from _env import GAME, boot
-import asyncio, json
+from _env import GAME, OUT, boot
+import asyncio, json, os
 from playwright.async_api import async_playwright
 
 
@@ -157,6 +157,24 @@ async def run(p, w, h, tag):
       const r = {b0, cards:cards.length, items:cards.map(c => c.querySelectorAll('li').length), first:cards[0] ? cards[0].querySelector('h4').textContent : ''};
       PHONE.open('home'); r.b1 = bd(); return r; })()""")
     check(pn['b0'] and pn['cards'] >= 5 and min(pn['items']) >= 1 and len(pn['first']) > 5 and pn['b1'] is None, 'Patchnotes: merke til appen er åpnet, så korte lister med det nyeste først', pn)
+    # the older notes are only ids in the page and come from patch.json (issue #1081, part B): nothing is fetched before «Vis flere»
+    # reaches them; a fetch that fails shows «Prøv igjen» and is not tried again by itself; the tap fetches them, and they are all there
+    pr = []; pg.on('request', lambda r: pr.append(r.url) if 'patch.json' in r.url else None)
+    async def nei(route): await route.abort()
+    await pg.route('**/patch.json*', nei)
+    pa = await pg.evaluate("""(async () => { const z = ms => new Promise(r => setTimeout(r, ms)), q = c => document.querySelector('#phView ' + c);
+      PHONE.open('patch'); await z(200); const r = {n0:document.querySelectorAll('#phView .patchc').length, more:!!q('[data-pa=patchmore]')};
+      const m = q('[data-pa=patchmore]'); if (m) m.click(); await z(800); r.feil = !!q('#patchFeil'); const b = q('[data-pa=patchhent]'); r.h = b ? Math.round(b.getBoundingClientRect().height) : 0; return r; })()""")
+    n_feil = len(pr); await pg.evaluate("(() => { const b = document.querySelector('#phView [data-pa=patchhent]'); if (b) b.scrollIntoView({block:'center'}); })()"); await pg.wait_for_timeout(200); await pg.screenshot(path=os.path.join(OUT, 'dock_patchhent_' + tag + '.png'))
+    await pg.unroute('**/patch.json*', nei); await pg.wait_for_timeout(1500)
+    pa['etter_feil'] = len(pr) - n_feil
+    pb = await pg.evaluate("""(async () => { const z = ms => new Promise(r => setTimeout(r, ms)), q = c => document.querySelector('#phView ' + c);
+      const b = q('[data-pa=patchhent]'); if (b) b.click(); for (let w = 0; w < 100 && !document.querySelectorAll('#phView .patchc')[20]; w++) await z(50);
+      const cards = [...document.querySelectorAll('#phView .patchc')], t = cards.map(c => c.querySelector('h4').textContent);
+      const r = {n:cards.length, li:Math.min(...cards.map(c => c.querySelectorAll('li').length)), henter:!!q('#patchHenter'), feil:!!q('#patchFeil'), more:!!q('[data-pa=patchmore]')};
+      PHONE.open('home'); return r; })()""")
+    check(pa['n0'] == 20 and pa['more'] and pa['feil'] and pa['h'] >= 48 and n_feil == 1 and pa['etter_feil'] == 0, 'Patchnotes: de eldre hentes først ved «Vis flere»; feiler hentingen, står «Prøv igjen» (48 px), og ingenting hentes igjen av seg selv', {**pa, 'kall': n_feil})
+    check(pb['n'] == 70 and pb['li'] >= 1 and not pb['henter'] and not pb['feil'] and pb['more'] and len(pr) == 2, 'Patchnotes: «Prøv igjen» henter de eldre notatene, og 70 hele kort står med «Vis flere» under', {**pb, 'kall': len(pr)})
     # Admin fills the tank anywhere, and a boat adrift with an empty tank can go on (for trips along the coast)
     fu = await pg.evaluate("""(() => { const b = S.boat, st = {status:b.status, fuel:b.fuel}; b.fuel = 0; b.status = 'adrift'; PHONE.open('admin');
       const btn = document.querySelector('#phView [data-pa=admFuel]'); if (btn) btn.click(); const r = {btn:!!btn, fuel:b.fuel, cap:BOAT.fuelCap, status:b.status}; b.status = st.status; b.fuel = st.fuel; return r; })()""")

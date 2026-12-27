@@ -3768,12 +3768,13 @@ D5: where the big phone stands on a tablet, and how wide it is. It leaves the st
 - **107** Skippertak (core/15-energy.js SKIP): an energy drink for real money only, for you and the crews of the whole fleet
   - 111 `skipApp()`
 
-## `src/js/ui/phone/07-patch.js` (2153 linjer)
+## `src/js/ui/phone/07-patch.js` (2182 linjer)
 
 --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
 
 - **1** the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
-  - 2139 `patch()`
+  - 2146 `patchHent()`
+  - 2157 `patch()`
 
 ## `src/js/ui/phone/08-home-papers-merker.js` (138 linjer)
 
@@ -3935,7 +3936,7 @@ Kystmegleren: boats players sell to each other (B1–B8 in docs/planer/etter-ton
   - 243 `mgAfter(key, okNo, okEn)`
   - 245 `mgAct(a, d)`
 
-## `src/js/ui/phone/14-act.js` (480 linjer)
+## `src/js/ui/phone/14-act.js` (482 linjer)
 
   - 6 `repayStore()`
   - 9 `act(a, d)`
