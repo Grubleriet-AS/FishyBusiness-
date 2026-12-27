@@ -40,6 +40,31 @@ async def main():
         check(d['drift'] == 'out' and d['el'] == 'miniPlot' and d['wp'] and not d['start'], 'stopped on the way out: a new route to the grounds may be made', d)
         e = await pg.evaluate("(() => { const g = tutField().p; S.draft = [{x:g.x, y:g.y, fish:2}]; return {start:tutAllow('start')}; })()")
         check(e['start'], 'with a point in the ring and 2 hours of fishing, «Kast loss» is let through', e)
+        # 3. an upright phone with the route panel shut (issue #935): the ring stands on the chart's play button, which casts off, on the
+        # way in (cast2) and lying still on the way out; with the panel's own button below the screen's edge the tip lay there too
+        await pg.set_viewport_size({'width': 390, 'height': 844}); await pg.wait_for_timeout(300)
+        PHONE = """(() => { setBodyView(false); renderRouteTools(); document.body.classList.remove('drawer'); tutUpdate(); return 1; })()"""
+        RING = """(() => { tutUpdate(); const r = $('tutRing').getBoundingClientRect(), t = $('tip').getBoundingClientRect(), p = $('rPlay').getBoundingClientRect();
+          return {step:tutCur && tutCur.st.id, drift:tutAdrift(), el:tutCur && tutCur.T0.el && (tutCur.T0.el.id || tutCur.T0.el.dataset.act), up:document.body.classList.contains('drawer'),
+            ring:!$('tutRing').hidden && r.top >= 0 && r.bottom <= innerHeight, tip:!$('tip').hidden && t.top >= 0 && t.bottom <= innerHeight, txt:$('tipText').textContent.slice(0, 40),
+            onPlay:r.left <= p.left && r.right >= p.right && r.top <= p.top && r.bottom >= p.bottom}; })()"""
+        CAST = "(() => ({plan:!!S.plan, st:S.boat.status}))()"
+        # (the straight line from the grounds to the plant crosses land, and the guide then rightly points at undo: the leg is let pass here,
+        # as guesttest does, and put back after the cast-off)
+        await pg.evaluate("(() => { const e0 = window.__est = estimate; estimate = (...q) => Object.assign({}, e0(...q), {bad:-1, fuel:0}); })()")
+        await pg.evaluate(SETUP + "('route2')"); await pg.evaluate("(() => { const b = S.boat, q = portById(tutLand()).p; S.hold = [{sp:'torsk', kg:300, cls:'m', t:S.t}]; S.draft = [{x:b.pos.x + 0.2, y:b.pos.y + 0.2}, {x:q.x, y:q.y, port:tutLand()}]; })()")
+        await pg.evaluate(PHONE); await pg.wait_for_timeout(600); f = await pg.evaluate(RING)
+        check(f['step'] == 'cast2' and f['drift'] is None and f['el'] == 'rPlay' and not f['up'] and f['ring'] and f['tip'] and f['onPlay'] and '▶' in f['txt'],
+              'issue #935, on the way in on an upright phone with the route panel shut: the whole tip and ring stand on the play button', f)
+        await pg.click('#rPlay', timeout=5000); await pg.wait_for_timeout(400); g = await pg.evaluate(CAST)
+        check(g['plan'] and g['st'] != 'idle', 'issue #935: the play button the ring stands on casts off for the plant', g)
+        await pg.evaluate("estimate = window.__est")
+        await pg.evaluate(SETUP + "('cast1')"); await pg.evaluate("(() => { const g = tutField().p; S.draft = [{x:g.x, y:g.y, fish:2}]; })()")
+        await pg.evaluate(PHONE); await pg.wait_for_timeout(600); h = await pg.evaluate(RING)
+        check(h['drift'] == 'out' and h['el'] == 'rPlay' and not h['up'] and h['ring'] and h['tip'] and h['onPlay'],
+              'issue #935, lying still on the way out on an upright phone with the route panel shut: the whole tip and ring stand on the play button', h)
+        await pg.click('#rPlay', timeout=5000); await pg.wait_for_timeout(400); k = await pg.evaluate(CAST)
+        check(k['plan'] and k['st'] != 'idle', 'issue #935: the play button casts off for the grounds again', k)
         print('errors:', errs[:3]); await br.close()
 
 asyncio.run(main())

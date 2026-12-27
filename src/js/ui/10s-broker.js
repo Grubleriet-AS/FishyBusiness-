@@ -27,20 +27,33 @@ var MBC = (() => {
       'no buynow':L('Hun har ingen «Kjøp nå»-pris.', 'She has no buy-now price.'), listed:L('Hun ligger alt til salgs.', 'She is for sale already.'), bids:L('Hun har bud og kan ikke trekkes.', 'She has bids and cannot be withdrawn.'),
       'not yours':L('Det er ikke din oppføring.', 'That is not your listing.'), 'bad value':L('Verdien stemmer ikke med båttypen.', 'The value does not match the type.')})[w] || L('Det gikk ikke nå. Prøv igjen.', 'It did not work just now. Try again.');
   }
-  // the pages that show the broker, drawn again when an answer comes
-  function redraw(){
-    try { if (typeof PHONE !== 'undefined' && PHONE.isOpen()) PHONE.render(); } catch (e){}
+  // the pages that show the broker, drawn again when an answer changed something (issue #1083: every answer drew whatever app was open,
+  // the patch notes and the toplist too, on the ledger's tick every one or five minutes). all: the ledger was applied or a call of
+  // the player's came back (the fleet, the cash and the HUD may have changed), every open page; else (a new list of listings) only the
+  // apps that show listings (Nettet with Kystmegleren, Kvote's Marked, Fartøy and the boat tab of Rigg) and the yard's quay
+  const LISTV = new Set(['nett', 'kvote', 'fartoy', 'rigg', 'rederi']);   // (Rederi shows your own boats' bids and quotas: mineOf, KMC.mine)
+  function redraw(all){
+    try { if (typeof PHONE !== 'undefined' && PHONE.isOpen() && (all || LISTV.has(PHONE.app))) PHONE.render(); } catch (e){}
     try { if (typeof DOCK !== 'undefined' && DOCK.page && DOCK.redraw) DOCK.redraw(); } catch (e){}
-    try { if (typeof renderHud === 'function') renderHud(); } catch (e){}
+    try { if (all && typeof renderHud === 'function') renderHud(); } catch (e){}
   }
+  // what an answer says, without the server's clock (that changes with every answer)
+  const sigOf = r => JSON.stringify(Object.assign({}, r, {now:null}));
   // what is for sale, from the boat you follow (nearest first); force: now, else at most every 30 s
   async function load(force){
     if (!on() || st.busy) return st.data; if (!force && st.at && Date.now() - st.at < 30000) return st.data;
-    st.busy = true;
-    try { const p = S.boat.pos, r = await cloudRpc('listings_get', {x:p.x, y:p.y, r:null}); if (r && Array.isArray(r.list)){ st.data = r; st.at = Date.now(); st.err = null; if (r.now) st.skew = Date.parse(r.now) - Date.now(); wishTell(); } }
+    st.busy = true; const sig0 = st.sig, err0 = !!st.err;
+    try { const p = S.boat.pos, r = await cloudRpc('listings_get', {x:p.x, y:p.y, r:null}); if (r && Array.isArray(r.list)){ st.sig = sigOf(r); st.data = r; st.at = Date.now(); st.err = null; if (r.now) st.skew = Date.parse(r.now) - Date.now(); wishTell(); } }
     catch (e){ st.err = e; st.at = Date.now(); if (/ 404$/.test(String(e && e.message))) st.off = true; }   // (an error waits its half minute too: the page asks on every draw)
     finally { st.busy = false; }
-    redraw(); return st.data;
+    if (st.sig !== sig0 || !!st.err !== err0) redraw(false); return st.data;
+  }
+  // the lists asked for again while a page shows them (each at most every 30 s, drawn only when they changed): the open page used to ask
+  // when the sync drew it, and since the sync draws only when the ledger changed, it asks here (the check of PR #1089)
+  function listsFresh(){
+    let shown = false;
+    try { shown = (typeof PHONE !== 'undefined' && PHONE.isOpen() && LISTV.has(PHONE.app)) || (typeof DOCK !== 'undefined' && !!DOCK.page); } catch (e){}
+    if (!shown) return; load(); if (typeof KMC !== 'undefined') KMC.load();
   }
   // the ledger applied, and marked done
   async function sync(){
@@ -55,9 +68,9 @@ var MBC = (() => {
       if (!ids.length && !waited) return 0;
       if (typeof KMC !== 'undefined') KMC.after();   // (the quota market's list follows what was settled)
       if (typeof refreshAll === 'function') refreshAll();
-      return ids.length;
-    } catch (e){ if (/ 404$/.test(String(e && e.message))) st.off = true; return 0; }
-    finally { st.sync = false; redraw(); }
+      redraw(true); return ids.length;
+    } catch (e){ if (/ 404$/.test(String(e && e.message)) && !st.off){ st.off = true; redraw(false); } return 0; }
+    finally { st.sync = false; listsFresh(); }
   }
   // the wish's boats, told once each in Meldinger while the game is open (the push is the server's, when it is not)
   function wishTell(){
@@ -128,5 +141,5 @@ var MBC = (() => {
   const mine = () => (st.data && st.data.mine) || [];
   const mineOf = vid => mine().find(m => m.vid === vid && m.state === 'open') || null;
   const bids = () => ((st.data && st.data.bids) || []).filter(b => !b.kind || b.kind === 'boat');   // (the server gives the bids of every kind; the quota market shows its own)
-  return {on, guest, list, byId, mine, mineOf, bids, sold:() => (st.data && st.data.sold) || [], load, sync, put, bid, buy, cancel, wish, start, left, why, redraw, get loaded(){ return !!st.data; }, get err(){ return st.err; }, _st:st};
+  return {on, guest, list, byId, mine, mineOf, bids, sold:() => (st.data && st.data.sold) || [], load, sync, put, bid, buy, cancel, wish, start, left, why, redraw:() => redraw(true), redrawList:() => redraw(false), sigOf, get loaded(){ return !!st.data; }, get err(){ return st.err; }, _st:st};
 })();

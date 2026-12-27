@@ -43,6 +43,11 @@ function tutFieldWp(list){ const g = tutField(); return (list || []).findIndex(w
 const tutFieldFish = () => { const d = tutFieldWp(S.draft), p = S.plan ? tutFieldWp(S.plan.wps) : -1; return Math.max(d >= 0 ? S.draft[d].fish || 0 : 0, p >= 0 ? S.plan.wps[p].fish || 0 : 0); };
 const vis = sel => { for (const s of [].concat(sel)){ const el = document.querySelector(s); if (el && el.offsetParent !== null && !el.hidden){ const r = el.getBoundingClientRect(); if (r.width && r.height) return el; } } return null; };
 const inPlot = () => document.body.classList.contains('vplot');
+// «Kast loss»: the route panel's button while it stands whole on the screen. With the panel shut on an upright phone it lies below the
+// screen's edge, and the tip and its ring went with it (#935): then the chart's play button (#rPlay, routePlay) casts off the same way,
+// and the words name it. The tip's own sentence follows (rest)
+function tutCast(o, rest){ const p = vis('#panel .rbar [data-act=start]'), r = p && p.getBoundingClientRect(), el = r && r.top >= 0 && r.bottom <= innerHeight ? p : vis('#rPlay') || p, play = el && el.id === 'rPlay';
+  return Object.assign({el, no:(play ? 'Trykk ▶ for å kaste loss.' : 'Trykk «Kast loss».') + (rest ? ' ' + rest[0] : ''), en:(play ? 'Tap ▶ to cast off.' : 'Tap «Cast off».') + (rest ? ' ' + rest[1] : '')}, o); }
 const planEnds = id => !!(S.plan && S.plan.wps.length && S.plan.wps[S.plan.wps.length - 1].port === id);
 const draftEnds = id => !!(S.draft.length && S.draft[S.draft.length - 1].port === id);
 // open the phone: the button on the chart in 3D; from the plotter, back to 3D first
@@ -102,7 +107,7 @@ const TSTEPS = [
     tip:() => { const e = estimate();
       if (e.bad >= 0) return {el:vis(['#rUndo', '#panel [data-act=clear]']), no:'Etappe ' + legName(e.bad) + ' krysser land. Trykk angre, og bruk «Autonav», eller dra punktet ut på sjøen.', en:'Leg ' + legName(e.bad) + ' crosses land. Tap undo and use «Autonav», or drag the point out to sea.'};
       if (e.fuel > S.boat.fuel) return {el:vis('#panel [data-act=clear]'), no:'Turen bruker mer drivstoff enn du har. Gjør ruta kortere.', en:'The trip needs more fuel than you have. Make the route shorter.'};
-      return {el:vis('#panel .rbar [data-act=start]'), no:'Trykk «Kast loss». Båten kjører selv ut til feltet. Punktet har fått en time fisketid.', en:'Tap «Cast off». The boat runs out to the grounds on her own. The point has an hour of fishing time.'}; }},
+      return tutCast({}, ['Båten kjører selv ut til feltet. Punktet har fått en time fisketid.', 'The boat runs out to the grounds on her own. The point has an hour of fishing time.']); }},
   // on the way out (Onboarding 2, O2, V4 A): one small tip that needs no answer, and goes by itself; the chip, the cinema and the bridge
   // are named in it, not taught step by step (the players who left, left here, 11.-13.10.2026)
   {id:'sail', done:() => arrived(),
@@ -129,7 +134,7 @@ const TSTEPS = [
       return {el:vis('#rAuto'), no:'Trykk «Autonav», og så på ' + tutLandN() + ' i kartet. Båten finner en trygg vei dit.', en:'Tap «Autonav», then ' + tutLandN() + ' on the chart. The boat finds a safe way there.'}; }},
   {id:'cast2', done:() => (planEnds(tutLand()) && S.boat.status !== 'idle') || (S.boat.status === 'port' && S.boat.port === tutLand()),
     tip:() => { const e = estimate(); if (e.bad >= 0) return {el:vis(['#rUndo', '#panel [data-act=clear]']), no:'Etappe ' + legName(e.bad) + ' krysser land. Trykk angre, og bruk «Autonav».', en:'Leg ' + legName(e.bad) + ' crosses land. Tap undo and use «Autonav».'};
-      return {el:vis('#panel .rbar [data-act=start]'), no:'Trykk «Kast loss».', en:'Tap «Cast off».'}; }},
+      return tutCast({}); }},
   // the way home and the plant are lean (Onboarding 2, O4): the course list, the look round the game (status box, phone, weather, sales,
   // rules, rescue), the deck log, the ice, the inventory and the hand on the quay are drips now (07c-handbook.js), each when it matters
   {id:'land', done:() => !!S.boat.land || !!(S.lastSale && S.lastSale.port === tutLand()),
@@ -179,7 +184,7 @@ function tutDriftTip(d){
     : {el:vis('#miniPlot'), noOk:true, no:'Båten ligger stille. Åpne kartplotteren og lag ruta ' + where.no + ' på nytt.', en:'The boat lies still. Open the chart plotter and make the route ' + where.en + ' again.'};
   if (tutDriftReady(d)){ const e = estimate();
     if (e.bad >= 0) return {el:vis(['#rUndo', '#panel [data-act=clear]']), noOk:true, no:'Etappe ' + legName(e.bad) + ' krysser land. Trykk angre, og bruk «Autonav».', en:'Leg ' + legName(e.bad) + ' crosses land. Tap undo and use «Autonav».'};
-    return {el:vis('#panel .rbar [data-act=start]'), noOk:true, no:'Trykk «Kast loss».', en:'Tap «Cast off».'}; }
+    return tutCast({noOk:true}); }
   if (!into){ const k = tutFieldWp(S.draft);
     if (k >= 0){ if (window.innerWidth <= 700) document.body.classList.add('drawer'); return {el:vis('#panel .wpc[data-i="' + k + '"] [data-act=fp]'), scroll:true, noOk:true, no:'Gi punktet minst én time fisketid med +.', en:'Give the point at least an hour of fishing time with +.'}; } }
   const g = into ? {p:portById(tutLand()).p, r:0.5} : {p:tutField().p, r:tutField().r};
@@ -247,7 +252,7 @@ function guestInTick(){
   let b = $('guestIn'); const hud = $('hud'), B = document.body.classList;
   if (typeof isGuest !== 'function' || !isGuest() || !S.intro){ if (b) b.remove(); return; }
   const q = hud.getBoundingClientRect(), a = $('tipAlt').getBoundingClientRect(),
-    tipHas = !$('tip').hidden && !$('tipAlt').hidden && tutCur && tutCur.T0.login && a.top >= 0 && a.bottom <= innerHeight;   // (the tip can lie below the screen's edge: «Kast loss» on an upright phone)
+    tipHas = !$('tip').hidden && !$('tipAlt').hidden && tutCur && tutCur.T0.login && a.top >= 0 && a.bottom <= innerHeight;   // (a tip below the screen's edge leaves the button its place)
   const show = q.width > 0 && getComputedStyle(hud).visibility !== 'hidden' && !B.contains('hudcard') && !window.jigActive && !tipHas;
   if (!b){ if (!show) return;
     b = document.createElement('button'); b.id = 'guestIn'; b.type = 'button';

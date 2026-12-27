@@ -37,7 +37,7 @@
     const a = q('.ph-clock'), d = q('.ph-date'), w1 = q('.w1'), w2 = q('.w2'); if (!a) return;
     a.textContent = hm(H); d.textContent = dayStr(H); w1.textContent = dirName(windDir(H)) + ' ' + fmt(windAt(H), 0) + ' m/s · ' + fmt(Math.round(airTemp(H)) || 0, 0) + ' °C'; w2.textContent = kr(S.cash);
   }
-  let shown = '';
+  let shown = '', shownHtml = '';
   // D5, after Jonas saw it on the tablet (13.11.2026: «mye luft i mellom mange av boksene», «symmetrien og plassutnyttelsen er på en måte
   // dårlig», «det fremstår litt rotete»): the cards in rows, not in two free columns that left a hole beside a short card and one card
   // alone before every heading. Two cards share a row only when they are about as tall (the shorter at least 60 % of the taller), and
@@ -65,7 +65,10 @@
   const hbPage = () => app === 'handbok' && typeof HBUI !== 'undefined' ? '|' + (HBUI.side || HBUI.vis || '') : '';
   function hbTop(key){ if (app !== 'handbok'){ hbWay = []; return 0; } const was = hbWay[hbWay.length - 1]; if (was && was[0] === key){ hbWay.pop(); return was[1]; }
     if (String(shown).startsWith('handbok|')) hbWay.push([shown, view.scrollTop]); return 0; }
-  function render(){ status(); setBadge(); if (!isOpen) return; if (app !== PSPOR){ PSPOR = app; try { if (window.DSB_ERRTRAP) DSB_ERRTRAP.spor('telefon:' + String(app).split(':')[0]); } catch (e){} } if (app === 'patch' && S.settings.patchSeen !== PATCH[0][0]){ S.settings.patchLast = S.settings.patchSeen; S.settings.patchSeen = PATCH[0][0]; } const key = app + '|' + (sub[app] || '') + hbPage(), y = key === shown ? view.scrollTop : hbTop(key); view.innerHTML = app === 'home' ? home() : shell(app); if (app !== 'home'){ ordbok(view); jobTick(view, true); } pairCards(); shown = key; view.scrollTop = y; }
+  // quiet: an answer from the server in the background (the lag, the friends): the page is written again only when it would come out
+  // different (issue #1085: every answer wrote the whole app again, with the word pass and the cards measured, a field's scroll and an
+  // open <details> lost). A tap draws in full, as before: a click handler may have changed the page by hand and wants it drawn anew
+  function render(quiet){ status(); setBadge(); if (!isOpen) return; if (app !== PSPOR){ PSPOR = app; try { if (window.DSB_ERRTRAP) DSB_ERRTRAP.spor('telefon:' + String(app).split(':')[0]); } catch (e){} } if (app === 'patch' && S.settings.patchSeen !== PATCH[0][0]){ S.settings.patchLast = S.settings.patchSeen; S.settings.patchSeen = PATCH[0][0]; } const key = app + '|' + (sub[app] || '') + hbPage(), html = app === 'home' ? home() : shell(app); if (quiet && key === shown && html === shownHtml) return; const y = key === shown ? view.scrollTop : hbTop(key); view.innerHTML = shownHtml = html; if (app !== 'home'){ ordbok(view); jobTick(view, true); } pairCards(); shown = key; view.scrollTop = y; }
   // every page by name: the phone apps, and the pages that open in the dock's drawer instead (DRAWER)
   const PAGES = () => ({profil:() => PROF.page(), social:fellesskap, vaer, post, salg, kvote, regler, redning, rederi, meld, haill:kbShopFrom('haill'), skip:kbShopFrom('skip'), kaiboden:kbShop, logg, merker, naustp:() => NOTEBOOK.page(), sesong:() => SEASONAPP.page(), guide:() => GUIDE.page(), folk:() => FRIENDS.page(), lag:() => LAG2.page(), gbook:() => GBOOK.page(), trim:kbShopFrom('trim'), patch, handbok:() => HBUI.page(), tilbake:() => FEEDBACK.page(), innst, admin,
     ordl, rigg, arbeid:() => WORK.page() + PLAN2UI.line(), drift:() => PLAN2UI.page(), fiske, service, nett, fartoy:() => fartoy('marked'), maler:() => PAINT.page(), utstyr:() => utstyr('verft'), utstyrb:() => utstyr('butikk'), redskap, mannskap, bors, bank, verksted, havn, last, lever, is:isApp, agn, oppdrag, beholdning});

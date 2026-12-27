@@ -164,6 +164,7 @@
         : L('Du er ikke på lista ennå.', 'You are not on the list yet.')) + '</p>';
       const topMore = T => { const d = T && T.data, m = typeof worldTopMoreOk === 'function' && worldTopMoreOk(T); if (m) worldTopWatch(T);
         return m ? '<button class="ph-btn alt pf-more" data-pa="topMore">' + (T.mbusy ? L('Henter flere …', 'Fetching more …') : L('Vis flere', 'Show more')) + '</button>'
+          : d && d.rows && d.rows.length >= WTOP_MAX && (d.n == null || d.n > d.rows.length) ? '<p class="ph-note pf-end">' + L('Lista viser de ' + WTOP_MAX + ' første. Din plassering står øverst.', 'The list shows the first ' + WTOP_MAX + '. Your place is at the top.') + '</p>'
           : d && d.rows && d.rows.length > 20 ? '<p class="ph-note pf-end">' + L('Det var hele lista.', 'That was the whole list.') + '</p>' : ''; };
       if (T && T.old){
         h.push('<div class="ph-card"><p class="ph-note">' + (fsK ? L('Topplista etter fartstid kommer snart.', 'The leaderboard by sea time is coming soon.') : L('Topplista i kroner og totalt kommer snart.', 'The leaderboard in kroner and in total is coming soon.')) + '</p></div>');

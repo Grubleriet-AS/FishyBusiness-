@@ -166,16 +166,29 @@ async def main():
                   CLOUD.guest = false; T(); o.gone = !document.getElementById('guestIn'); CLOUD.guest = true; return o; })()""")
                 check(act == {'go': 1, 'card': True, 'tip': True, 'back': True, 'gone': True}, 'it goes to the sign-in, after a landing to the card with both ways, gives way to the tip\'s own, and is gone with an account', act)
         # «Kast loss» on an upright phone: the route panel is up with the start button (step 293), so the tip is on the screen with a «Logg inn» of
-        # its own, whole and free to tap, and the fixed button gives way. With the panel shut the tip lies below the screen's edge, and the fixed
-        # button stands in for it (Jonas on #927)
+        # its own, whole and free to tap, and the fixed button gives way. If the player shuts the panel (issue #935), the tip instead
+        # points at the chart's play button, without reopening the drawer or losing the sign-in.
         await pg.set_viewport_size({'width': 390, 'height': 844})
         await pg.evaluate("(() => { S.landN = 0; S.tut = tutNew(); for (const k of ['n1', 'nout', 'intro', 'gps']) S.tut.m[k] = 1; const g = tutField().p; S.draft = [{x:g.x, y:g.y, fish:TUT_FISH_H}]; const e0 = window.__est = estimate; estimate = (...q) => Object.assign({}, e0(...q), {bad:-1, fuel:0}); panelDirty = true; })()"); await pg.wait_for_timeout(1500)
-        CAST = "(() => { tutUpdate(); const step = tutCur && tutCur.st.id, A = document.getElementById('tipAlt'), a = A.getBoundingClientRect(), e = document.elementFromPoint(a.left + a.width / 2, a.top + a.height / 2); const pill = " + PILL + "; return {step, up:document.body.classList.contains('drawer'), tipAlt:[a.top, a.bottom].map(Math.round), t:A.textContent, free:e === A, below:a.bottom > innerHeight, pill}; })()"
+        CAST = """(() => { tutUpdate(); const step = tutCur && tutCur.st.id, A = $('tipAlt'), a = A.getBoundingClientRect();
+          const whole = el => { if (!el || el.hidden) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; };
+          const free = el => { if (!whole(el)) return false; const r = el.getBoundingClientRect(); return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); };
+          const target = tutCur && tutCur.T0.el, pill = """ + PILL + """;
+          return {step, drift:tutAdrift(), up:document.body.classList.contains('drawer'), anchor:target && (target.id || target.dataset.act),
+            tipAlt:[a.top, a.bottom].map(Math.round), t:A.textContent, free:free(A), below:a.bottom > innerHeight, pill,
+            tip:whole($('tip')), ring:whole($('tutRing')), target:free(target), why:tutStartWhy()}; })()"""
         up = await pg.evaluate(CAST); await pg.screenshot(path=os.path.join(OUT, 'guest-logginn-kastloss-mobil.png'))
         check(up['step'] == 'cast1' and up['up'] and not up['below'] and up['free'] and up['t'].endswith('Logg inn') and up['pill'] is None, '«Kast loss» on an upright phone: the route panel is up, and the tip is on the screen with its own «Logg inn»', up)
         await pg.evaluate("document.body.classList.remove('drawer')"); await pg.wait_for_timeout(1000)
         cast = await pg.evaluate(CAST); await pg.screenshot(path=os.path.join(OUT, 'guest-logginn-kastloss-lukket.png'))
-        check(cast['step'] == 'cast1' and not cast['up'] and cast['below'] and cast['pill'] and cast['pill']['on'] == 'fri' and cast['pill']['inn'], 'the tip below the edge of the screen (the panel shut at «Kast loss» on an upright phone): the fixed «Logg inn» is there instead', cast)
+        def collapsed(c):
+            return not c['up'] and c['anchor'] == 'rPlay' and c['tip'] and c['ring'] and c['target'] and c['free'] and c['t'].endswith('Logg inn') and c['pill'] is None and c['why'] is None
+        check(cast['step'] == 'cast1' and collapsed(cast), 'issue #935: with the panel shut at «Kast loss», the whole tip and ring point to the tappable play button and the tip has its own sign-in', cast)
+        for f, w, h in (('nettbrett', 800, 1280), ('skrivebord', 1280, 800)):
+            await pg.set_viewport_size({'width': w, 'height': h}); await pg.wait_for_timeout(500); wide = await pg.evaluate(CAST)
+            check(wide['step'] == 'cast1' and wide['anchor'] == 'start' and wide['tip'] and wide['ring'] and wide['target'] and wide['free'] and wide['pill'] is None,
+                  'issue #935: ' + f + ' keeps the route panel start with its sign-in', wide)
+        await pg.set_viewport_size({'width': 390, 'height': 844}); await pg.wait_for_timeout(500)
         # the route found in 3D: the step begins there, and the chart opened afterwards has the route panel up with the start button (#959, step 293)
         drw = await pg.evaluate("""(() => { const out = {}, up = () => document.body.classList.contains('drawer'); setBodyView(false); S.draft = []; renderRouteTools();
           const g = tutField().p; setBodyView(true); S.draft = [{x:g.x, y:g.y, fish:TUT_FISH_H}]; tutUpdate(); renderRouteTools(); out.in3d = up();
