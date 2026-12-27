@@ -45,11 +45,18 @@ def dom(maal, vekst=VEKST_MB):
 
 class Driver:
     def __init__(self, udid):
-        self.p = subprocess.Popen(['safaridriver', '-p', str(PORT)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(2)
+        self.p = subprocess.Popen(['safaridriver', '-p', str(PORT)], stdout=sys.stderr, stderr=sys.stderr)
+        # (localhost, not 127.0.0.1: safaridriver may answer on ::1 only. And asked until it answers; the first run gave it two seconds)
+        for i in range(60):
+            if self.p.poll() is not None: raise RuntimeError('safaridriver stoppet med kode %s' % self.p.returncode)
+            try: self.kall('GET', '/status', tid=5); break
+            except OSError:
+                if i == 59: self.p.terminate(); raise
+                time.sleep(1)
         self.s = self.kall('POST', '/session', {'capabilities': {'alwaysMatch': {'browserName': 'Safari', 'platformName': 'iOS', 'safari:useSimulator': True, 'safari:deviceUDID': udid}}}, 300)['sessionId']
 
     def kall(self, metode, sti, data=None, tid=120):
-        req = urllib.request.Request('http://127.0.0.1:%d%s' % (PORT, sti), method=metode, data=None if data is None else json.dumps(data).encode(), headers={'Content-Type': 'application/json'})
+        req = urllib.request.Request('http://localhost:%d%s' % (PORT, sti), method=metode, data=None if data is None else json.dumps(data).encode(), headers={'Content-Type': 'application/json'})
         try:
             with urllib.request.urlopen(req, timeout=tid) as r: return json.load(r)['value']
         except urllib.error.HTTPError as e: raise RuntimeError('%s %s: %s' % (metode, sti, e.read().decode('utf-8', 'replace')[:300]))
