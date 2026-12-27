@@ -13,10 +13,10 @@ import { createHash } from 'node:crypto';
 import { settInn as patchfiler } from './tools/ci/patchfil.mjs';
 import { lesAlle as handbokSider, pakke as handbokPakke } from './tools/handbok/sider.mjs';
 import { bygg as handbokNett } from './tools/handbok/nett.mjs';
+import { del as patchDel } from './tools/oppstart/patchdel.mjs';
 import { side, maal, lesKilde, form as del, tabell, TABELLER } from './tools/ci/byggmerke.mjs';   // (the build's own marks, read one way by the build and the unit tests)   // (the patch notes in files of their own, steg 238)
 import { brotliCompressSync, gzipSync, constants as ZC } from 'node:zlib';
 import { krymp } from './tools/oppstart/krymp.mjs';
-import { del as patchDel } from './tools/oppstart/patchdel.mjs';
 import { sizes as budSizes, over as budOver } from './tools/oppstart/budsjett.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
