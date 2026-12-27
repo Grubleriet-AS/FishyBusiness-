@@ -18,8 +18,12 @@ const srchNavn = () => MAPD.packs.some(pk => pk.kind === 'navn');
 const srchTiles = () => { const k = srchNavn() ? 'navn' : 'chart'; return [...MAPD.byTile.values()].filter(pk => pk.kind === k); };
 // everything that can be found, built again when more chart packs have come
 function srchItems(){
-  const T = MAPD.man ? MAPD.man.tile : 50, loaded = srchTiles().filter(pk => pk.buf);
-  if (SRCH.list && SRCH.nPk === loaded.length) return SRCH.list;
+  // (a chart pack already on the device stands in for its tile while the names pack has not come, or when it failed: the names round
+  // the boat are found at once, as before; the check of PR #1088)
+  const T = MAPD.man ? MAPD.man.tile : 50, names = srchTiles().filter(pk => pk.buf), have = new Set(names.map(pk => pk.tile.join(':')));
+  const extra = srchNavn() ? [...MAPD.byTile.values()].filter(pk => pk.kind === 'chart' && pk.buf && !have.has(pk.tile.join(':'))) : [];
+  const loaded = names.concat(extra), key = names.length + '/' + extra.length;
+  if (SRCH.list && SRCH.nPk === key) return SRCH.list;
   const out = [], seen = new Map(), add = (name, sub, p, port, rank) => {
     const key = name.toLowerCase(), prev = seen.get(key);
     if (prev && prev.some(q => dist(q.p, p) < 2)) return;
@@ -29,7 +33,7 @@ function srchItems(){
   for (const r of (typeof RORBUER !== 'undefined' ? RORBUER : [])) add(r.name, srchKind(r), r.p, r, 1);
   if (MAPD.core && MAPD.core.buf) for (const q of chartNamesOf(MAPD.core, 'names0', 0.01, 0, 0)) add(q[4], [SRCH_SEA[q[2]] || '', SRCH_SEA_EN[q[2]] || ''], {x:q[0], y:q[1]}, null, 2);
   for (const pk of loaded){ if (!mapVec(pk, 'names')) continue; for (const q of chartNamesOf(pk, 'names', 0.001, pk.tile[0] * T, pk.tile[1] * T)) add(q[4], [SRCH_SEA[q[2]] || '', SRCH_SEA_EN[q[2]] || ''], {x:q[0], y:q[1]}, null, 3 + q[3]); }
-  SRCH.nPk = loaded.length; return SRCH.list = out;
+  SRCH.nPk = key; return SRCH.list = out;
 }
 // a typed position: two decimal numbers, latitude then longitude (a comma may be the decimal mark when they are parted by a space)
 function srchPos(s){

@@ -37,6 +37,14 @@ async def main():
           const miss = [...fromCharts].filter(n => !fromSearch.has(n) && !srchItems().some(it => it.name === n));
           return JSON.stringify({charts:fromCharts.size, search:fromSearch.size, miss:miss.slice(0, 5), nmiss:miss.length}); })()"""))
         print(ok(same['charts'] > 50 and same['nmiss'] == 0), 'søket kjenner de samme navnene som sjøkartpakkene', same)
+        # the names pack not come (or failed): the chart pack already in for the boat's tile is searched, as before (the check of PR #1088)
+        fb = json.loads(await pg.evaluate("""(() => { const T = MAPD.man.tile, bt = [Math.floor(S.boat.pos.x / T), Math.floor(S.boat.pos.y / T)] + '';
+          for (const pk of MAPD.byTile.values()) if (pk.kind === 'navn' || (pk.kind === 'chart' && pk.tile + '' !== bt)){ pk.buf = null; pk.load = null; pk.idx = null; pk.vec = {}; }
+          const own = [...MAPD.byTile.values()].find(pk => pk.kind === 'chart' && pk.tile + '' === bt);
+          const nm = own && own.buf && mapVec(own, 'names') ? chartNamesOf(own, 'names', 0.001, own.tile[0] * T, own.tile[1] * T).map(q => q[4]).find(n => n.length > 3 && !PORTS.some(p => p.name === n)) : null;
+          SRCH.list = null; const hit = !!nm && srchFind(nm.toLowerCase()).some(it => it.name === nm && it.rank >= 3);
+          return JSON.stringify({nm, hit}); })()"""))
+        print(ok(fb['nm'] and fb['hit']), 'uten navnepakken (ikke kommet eller feilet) finnes navnene i sjøkartpakken som alt er lastet', fb)
         print('sidefeil', errs)
         await b.close()
 
