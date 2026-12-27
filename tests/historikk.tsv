@@ -9408,3 +9408,14 @@
 2026-12-27 12:23	claude/meny-2-kartsok	5e8e7f2b1+	searchtest	OK	6	lite	samtidig	
 2026-12-27 12:24	claude/meny-2-kartsok	5e8e7f2b1+	boottest	OK	18	lite	samtidig	
 2026-12-27 12:24	claude/meny-2-kartsok	5e8e7f2b1+	pwatest	OK	60	lite	samtidig	
+2026-12-26 21:52	claude/meny-1-patch	1ebdc9353+	docktest	OK	75	lite	samtidig	
+2026-12-26 21:53	claude/meny-1-patch	1ebdc9353+	vhfui	OK	174	lite	samtidig	
+2026-12-27 12:30	claude/meny-1-patch	7beda964d+	vhfui	FEIL	130	lite	samtidig	avsluttet med kode 1
+2026-12-27 12:30	claude/meny-1-patch	7beda964d+	docktest	OK	62	lite	samtidig	
+2026-12-27 12:30	claude/meny-1-patch	7beda964d+	kanaltest	OK	50	lite	samtidig	
+2026-12-27 12:33	claude/meny-1-patch	7beda964d+	vhfui	FEIL	129	lite	alene	avsluttet med kode 1
+2026-12-27 12:36	claude/meny-1-patch	7beda964d+	vhfui	OK	162	lite	alene	
+2026-12-27 12:58	claude/meny-1b-patchdel	5fa2a9410+	docktest	OK	67	lite	samtidig	
+2026-12-27 12:59	claude/meny-1b-patchdel	5fa2a9410+	vhfui	OK	162	lite	samtidig	
+2026-12-27 12:59	claude/meny-1b-patchdel	5fa2a9410+	kanaltest	OK	56	lite	samtidig	
+2026-12-27 13:01	claude/meny-1b-patchdel	5fa2a9410+	docktest	OK	67	lite	alene	

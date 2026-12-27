@@ -13,6 +13,7 @@ import { createHash } from 'node:crypto';
 import { settInn as patchfiler } from './tools/ci/patchfil.mjs';
 import { lesAlle as handbokSider, pakke as handbokPakke } from './tools/handbok/sider.mjs';
 import { bygg as handbokNett } from './tools/handbok/nett.mjs';
+import { del as patchDel } from './tools/oppstart/patchdel.mjs';
 import { side, maal, lesKilde, form as del, tabell, TABELLER } from './tools/ci/byggmerke.mjs';   // (the build's own marks, read one way by the build and the unit tests)   // (the patch notes in files of their own, steg 238)
 import { brotliCompressSync, gzipSync, constants as ZC } from 'node:zlib';
 import { krymp } from './tools/oppstart/krymp.mjs';
@@ -71,9 +72,14 @@ const CHANNEL = process.env.KYST_CHANNEL === 'test' ? 'test' : '';
 const html = expand('index.html').replace('/*@demo*/false', DEMO ? 'true' : 'false');
 // the two tables of text are read as data: a line shaped as text that breaks one of them stops the build (byggmerke.mjs tabell)
 try { for (const n of TABELLER) tabell(html, n); } catch (e) { console.error(e.message); process.exit(1); }
+// the older patch notes out of the page (issue #1081, tools/oppstart/patchdel.mjs): the page keeps the newest whole and the id of the
+// rest, which go to patch.json beside it. Before the compile check, so the page that is checked is the one that goes out
+let PATCHD = null;
+if (!ONE) try { PATCHD = patchDel(html, tabell(html, 'PATCH')); } catch (e) { console.error('build: ' + e.message); process.exit(1); }
+const html1 = PATCHD ? PATCHD.html : html;
 // every script must compile as a whole: the core and UI files share one script, so a name declared twice at the top level
 // (which node --check on each file cannot see) stops the page. Here it stops the build instead.
-for (const m of html.matchAll(/<script>([\s\S]*?)<\/script>/g)){
+for (const m of html1.matchAll(/<script>([\s\S]*?)<\/script>/g)){
   try { new vm.Script(m[1]); }
   catch (e){
     const at = /:(\d+)/.exec(e.stack.split('\n')[0] || '') || [], line = at[1] ? m[1].split('\n')[at[1] - 1] : '';
@@ -81,7 +87,7 @@ for (const m of html.matchAll(/<script>([\s\S]*?)<\/script>/g)){
   }
 }
 mkdirSync(dirname(OUT), {recursive:true});
-let page = html;
+let page = html1;
 // the data elements out of the page: each <script id="X" type="application/octet-stream" …>base64</script> becomes an empty element
 // with data-src="data/X-<hash>.bin" and the bytes go to that file; data/manifest.json lists them for the service worker's pruning
 // (a file with its hash in its name has one fixed mtime, HASHT, 02.12.2026, DTM D2: the upload is rsync -a, which compares size and mtime,
@@ -170,6 +176,8 @@ const CSP_OF = hashes => {
 // (ui/07d-oppslag.js), with the version in the address, so the pages are part of the version: a build that only changes a page is a new build.
 let HANDBOK; try { HANDBOK = handbokPakke(handbokSider(SRC)); } catch (e) { console.error('build: ' + e.message); process.exit(1); }
 writeFileSync(join(DIST, 'handbok.json'), HANDBOK);
+// (a fixed name, not hashed and not in data/manifest.json: the page asks for it with its version, ui/phone/07-patch.js patchHent)
+if (PATCHD){ writeFileSync(join(DIST, 'patch.json'), PATCHD.rest); console.log(`${basename(DIST)}/patch.json: the older patch notes, ${(PATCHD.rest.length / 1024).toFixed(0)} KB, fetched at «Vis flere»`); }
 // and the same pages as web pages (OV4, steg 243; tools/handbok/nett.mjs): one a language at the address core/00b-game-site.js names
 // (HB_WEB), a front page a language, sitemap.xml and robots.txt; the test edition's with noindex and no sitemap. A part of the version
 // (the kontroll 14.12.2026): the production makes a new edition only for a new version (tools/server/utgave.py), so a change to the web
@@ -193,7 +201,7 @@ const enTitle = 'The Cold Blue – Online Fishing Simulator';
 const enDescription = JSON.parse(readFileSync(join(SRC, 'pwa', 'manifest-en.webmanifest'), 'utf8')).description;
 if (typeof enDescription !== 'string' || !enDescription.trim() || /[\r\n]/.test(enDescription)) throw new Error('Expected a one-line English app description');
 const enText = enDescription.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
-const ver = createHash('sha256').update(page).update(JSON.stringify(mapMan)).update(JSON.stringify(dataFiles)).update(CSP_OF()).update(HANDBOK).update(HANDBOK_NETT).update(KRYMP_V).update(ONE ? '' : JSON.stringify([enTitle, enText])).digest('hex').slice(0, 12);
+const ver = createHash('sha256').update(page).update(JSON.stringify(mapMan)).update(JSON.stringify(dataFiles)).update(CSP_OF()).update(HANDBOK).update(PATCHD ? PATCHD.rest : '').update(HANDBOK_NETT).update(KRYMP_V).update(ONE ? '' : JSON.stringify([enTitle, enText])).digest('hex').slice(0, 12);
 page = page.replace('</head>', `<meta name="dsb-version" content="${ver}">\n</head>`);
 // and beside the page, for an open game to ask whether a newer build is out (ui/10p-install.js UPDATE; Jonas 06.11.2026)
 writeFileSync(join(DIST, 'version.json'), JSON.stringify({v:ver, at:new Date().toISOString(), ...(CHANNEL ? {ch:CHANNEL} : {})}));
