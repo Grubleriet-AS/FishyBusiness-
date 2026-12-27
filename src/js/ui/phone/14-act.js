@@ -70,7 +70,7 @@
       else if (k === 'vare') sub.nettab = tab === 'eq' ? 'eq' : 'gear';
       const maal = k === 'vare' ? 'ic-' + id : k === 'laer' ? id : null;
       if (maal && /^[a-z0-9-]+$/i.test(maal)) requestAnimationFrame(() => { const e = view.querySelector('#' + maal); if (!e) return; const dt = e.closest('details'); if (dt) dt.open = true; e.scrollIntoView({block:'start'}); }); }
-    if (a === 'open'){ appSeen(d.a); app = d.a === 'kaiboden' ? kbFirst() : d.a; confirmMayday = false; if (d.s) sub[d.a] = d.s; if (d.a === 'post') sub.postArt = null; }
+    if (a === 'open'){ appSeen(d.a); app = d.a === 'kaiboden' ? kbFirst() : d.a; confirmMayday = false; if (d.s) sub[d.a] = d.s; if (d.a === 'post') sub.postArt = null; if (d.a === 'patch') patchN = 20; }
     else if (a === 'home'){ app = 'home'; navHist.length = 0; hbFra = null; }
     else if (a === 'back'){ const up = hbFra === app ? null : upBtn(); hbFra = null; if (up){ act(up.dataset.pa, up.dataset); return false; } app = navHist.pop() || 'home'; if (app === 'admin' && !adminOk()) app = 'home'; if (app === 'home') navHist.length = 0; }
     else if (a === 'shop'){ const k = d.k, kg = +d.kg || 0; if (!shopPend || shopPend.k !== k || shopPend.kg !== kg || Date.now() - shopPend.t > IC_CONFIRM_MS){ shopPend = {k, kg, t:Date.now()}; return true; } shopPend = null; const free = tutFree(k); buyMark(); const why = shopBuy(k, kg, free); if (why){ toast(L(why[0], why[1])); } else { if (free){ if (k === 'ice') S.iceFree = 0; tutMark('free_' + k); } if (k !== 'ice') shopBought(k === 'jig' ? 'Håndjuksa' : 'Kveiteutstyr', k === 'jig' ? 'Hand jig' : 'Halibut gear'); if (typeof cloudEv === 'function') cloudEv('shop_buy', {w:'shop', k}); receipt(k === 'ice' ? L(fmt(kg, 0) + ' kg is', fmt(kg, 0) + ' kg ice') : k === 'jig' ? L('Håndjuksa', 'Hand jig') : L('Kveiteutstyr', 'Halibut gear'), 'shop', k); } }
@@ -144,6 +144,8 @@
     else if (a === 'ownpick'){ ownPick = clamp(+d.v || 0, 0, 1); if (shopPend) shopPend.t = Date.now(); }   // (how much one pays oneself, the box over a boat's buy button keeps asking, 10-fartoy.js ownPickRow)
     else if (a === 'bksp'){ bankS().spPct = clamp(+d.v || 0, 0, 0.5); }
     else if (a === 'ledmore') ledN += 50;             // more of the bank's statement
+    else if (a === 'patchmore') patchN += 50;         // more of the patch notes (07-patch.js)
+    else if (a === 'patchhent') PHENT.feil = '';      // the older notes again after a failed fetch (07-patch.js patchHent)
     else if (a === 'art'){ sub.postArt = d.k; }
     else if (a === 'artback'){ sub.postArt = null; }
     else if (a === 'zlic'){ if (zoneLicApply(d.k)) toast(L('Lisensen er gitt.', 'The licence is granted.')); }   // H1b R4: a licence for a foreign zone (03e-rules.js)
