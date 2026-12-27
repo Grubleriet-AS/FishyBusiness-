@@ -34,7 +34,17 @@ const FEEDBACK = (() => {
     const M = {...m, w:innerWidth, h:innerHeight, dpr:Math.round((devicePixelRatio || 1) * 100) / 100, view:typeof G3 !== 'undefined' && G3.isActive() ? '3d' : 'kart',
       lvl:q.lvl, fps:q.fps ? Math.round(q.fps) : null, st:b && b.status, port:b && b.port, pos:ll ? [Math.round(ll.lat * 1000) / 1000, Math.round(ll.lon * 1000) / 1000] : null,
       t:Math.round(S.t || 0), tut:typeof tutOn === 'function' && tutOn() && tutStep() ? tutStep().id : null, energy:Math.round(S.energy || 0), plan};
-    return plan2MetaFit(M, META_MAX);
+    plan2MetaFit(M, META_MAX);
+    // the last things that happened (errtrap.js's own codes, never what a button says or what was written), [seconds ago, code]: many
+    // reports could not be reproduced because nobody knew what came before. Last in, first out: it never costs the plan its room
+    try {
+      const sp = DSB_ERRTRAP.spor(), end = sp.length ? sp[sp.length - 1][0] : 0;
+      M.spor = sp.filter(e => !/^(telefon|dokk):|^k:(fb|\?)/.test(e[1])).slice(-20).map(e => [Math.round(end - e[0]), e[1]]);
+      const size = () => new TextEncoder().encode(JSON.stringify(M)).length;
+      while (M.spor.length && size() > META_MAX) M.spor.shift();
+      if (!M.spor.length) delete M.spor;
+    } catch (e){ delete M.spor; }
+    return M;
   }
 
   // a picture made smaller: a JPEG data URL with at most MAXPX on the long side and under MAXLEN characters

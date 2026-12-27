@@ -244,6 +244,9 @@ def note(o):
         if o.players < 1: err.append('--players: at least 1 (the player who sent it)')
         if err: sys.exit('note %d does not hold the schema, nothing saved:\n  - ' % o.id + '\n  - '.join(err))
         text = NS.note_text(m, o.note)
+        # (what happened just before, for the fix agent: the row is only fetched while the report is new, and it may wait in the queue)
+        sp = NS.spor_tekst(((row_of(o.id, o.src) or {}).get('meta') or {}).get('spor')) if m['type'] == 'teknisk' else ''
+        if sp: text += ' spor=' + sp
         o.score = V.of_row(row_of(o.id, o.src) or {}, m['alvor'], o.players, m['type'])
     try: call('note2', fid=o.id, note=text, score=o.score if m else None, st=o.status, reply=o.reply, meta=m)   # (a new note keeps its weight)
     except SystemExit as e:

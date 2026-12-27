@@ -40,6 +40,8 @@ def render(uke, fixed, waiting, issues, new_clusters, opus, week_no, codex=None)
            '**Krasj %s, heng %s, alvorlige 3D-feil %s** totalt, også uten samtykke (forrige uke %s, %s, %s; %s av dem uten økt).' % (
                d.get('krasj', 0), d.get('heng', 0), d.get('alvorlig3d', 0), f.get('krasj', 0), f.get('heng', 0), f.get('alvorlig3d', 0), d.get('uten_okt', 0))]
     L = ['# Ukesrapport uke %s: feilrettingen' % week_no, ''] + top + ['']
+    if uke.get('ios'): L += ['## Krasj på iPhone og iPad, per versjon', '', 'Nyeste øverst, siste 14 dager, spillere med samtykke. Synker andelen etter en retting, hjalp den.', '',
+                             '| Versjon | Økter | Med krasj | Andel |', '|---|---|---|---|'] + ['| `%s` | %d | %d | %s |' % (str(x['versjon'])[:12], x['okter'], x['krasj'], pct(x['krasj'] / x['okter'])) for x in uke['ios'] if x.get('okter')] + ['']
     L += ['## Rettet denne uka (%d)' % len(fixed), '']
     L += ['- #%s %s' % (p['number'], p['title'][:110]) for p in fixed] or ['Ingen.']
     L += ['', '## Venter på Jonas (%d)' % (len(waiting) + len(issues)), '']
@@ -49,8 +51,13 @@ def render(uke, fixed, waiting, issues, new_clusters, opus, week_no, codex=None)
     L += ['', '## Nye feilklynger denne uka (%d)' % len(new_clusters), '']
     L += ['- `klynge:%s` %s, %d økter, alvor %d, risiko %s' % (c['id'], c['msg'][:90], c['sessions'], c['alvor'], c['risiko']) for c in new_clusters[:15]] or ['Ingen.']
     if codex is not None: L += ['', '## Den andre kontrollen (Codex)', '', codex]   # (K1 of docs/planer/grunnmuren-2.md; tools/autofix/codexdom.py tell)
-    L += ['', '## Opus', '', '%d kjøringer siste sju døgn (taket er 6 i døgnet).' % opus, '', '---', '_Driften (`tools/triage/ukesrapport.py`)_']
+    L += ['', '## Opus', '', '%d kjøringer siste sju døgn (taket er %d i døgnet).' % (opus, laas_tak()), '', '---', '_Driften (`tools/triage/ukesrapport.py`)_']
     return '\n'.join(L) + '\n', top
+
+
+def laas_tak():
+    import klynge
+    return klynge.OPUS_TAK
 
 
 def gh(path):
@@ -72,7 +79,7 @@ def real(a):
     prs = gh('repos/%s/pulls?state=all&sort=updated&direction=desc&per_page=100&base=%s' % (REPO, WORK))
     fixed = [p for p in prs if p.get('merged_at') and klynge.ts(p['merged_at']) >= since and retter(p.get('body'))]
     waiting = [p for p in prs if p.get('state') == 'open' and any(l['name'] == 'venter-pa-jonas' for l in p.get('labels') or [])]
-    issues = gh('repos/%s/issues?state=open&labels=trenger-jonas&per_page=100' % REPO)
+    issues = klynge.gh_alle('repos/%s/issues?state=open&labels=trenger-jonas' % REPO)
     tech = agent.call('tech', days=14) or {}   # (two weeks back, so «new» is a cluster first seen this week, not just in the window)
     new_clusters = [c for c in klynge.clusters(tech.get('errors')) if klynge.ts(c['first']) and klynge.ts(c['first']) >= since and c['score'] >= klynge.MIN_FIX]
     opus = laas.takes(ROOT, 'origin', 168)
@@ -101,6 +108,8 @@ def selftest():
     eq('den andre kontrollens linje står i rapporten når den er gitt, og ikke ellers', ('## Den andre kontrollen (Codex)' in body, '3 rettinger med dom' in render(uke, [], [], [], [], 0, 1, '3 rettinger med dom, 1 med nei.')[0]), (False, True))
     eq('rettingene som telles: en klynge, en tilbakemelding og et funn fra Discord, ikke en PR som nevner noe annet',
        [retter(b) for b in ('Retter klynge:0123abcd', 'tilbakemelding #12', 'Retter discord:12.', 'Steg 12, #12, discord.py', None)], [True, True, True, False, False])
+    b2 = render(dict(uke, ios=[{'versjon': '9bc081c9b7fb', 'okter': 200, 'krasj': 14}]), [], [], [], [], 0, 1)[0]
+    eq('krasj per versjon på iPhone, bare når tallene finnes', ('| `9bc081c9b7fb` | 200 | 14 | 7,0 % |' in b2, 'iPhone' in body), (True, False))
     _, top = render({}, [], [], [], [], 0, 1)
     eq('uten tall', top[0].startswith('**Feilfrie økter: –**'), True)
     for b in bad: print('FEIL ' + b)

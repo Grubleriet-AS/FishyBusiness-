@@ -78,7 +78,7 @@ async def main():
           body:FEEDBACK.draft.body, sends:RPC.filter(c => c.fn === 'fb_send2').length}))()""")
         await pg.click('#phone .fb-send'); await pg.wait_for_function("RPC.filter(c => c.fn === 'fb_media_done').length === 2 && document.querySelector('#phone .fb-reply')", timeout=20000)
         r = await pg.evaluate("""(() => { const c = RPC.find(c => c.fn === 'fb_send2').args, m = c.meta, sl = RPC.filter(c => c.fn === 'fb_media_slot').map(c => c.args);
-          return {topic:c.topic, body:c.body, rating:c.rating, imgs:c.imgs.length, img0:c.imgs[0].slice(0, 23), meta:{version:m.version, view:m.view, pos:m.pos, w:m.w, h:m.h, boat:m.boat, st:m.st, t:m.t, platform:m.platform},
+          return {topic:c.topic, body:c.body, rating:c.rating, imgs:c.imgs.length, img0:c.imgs[0].slice(0, 23), spor:m.spor, meta:{version:m.version, view:m.view, pos:m.pos, w:m.w, h:m.h, boat:m.boat, st:m.st, t:m.t, platform:m.platform},
             metaLen:JSON.stringify(m).length, sends:RPC.filter(c => c.fn === 'fb_send2').length, slots:sl, done:RPC.filter(c => c.fn === 'fb_media_done').map(c => c.args.path),
             cleared:FEEDBACK.draft.body === '' && !FEEDBACK.draft.imgs.length && !FEEDBACK.draft.vids.length && !FEEDBACK.draft.fid, reply:document.querySelector('#phone .fb-reply').textContent, st:document.querySelector('#phone .fb-st').textContent,
             list:document.querySelector('#phone .fb-mine').textContent}; })()""")
@@ -87,6 +87,11 @@ async def main():
               'a video upload that fails: the text and pictures are in, the form keeps the videos and offers «Send videoen på nytt»', r1)
         check(r['topic'] == 'bug' and r['body'].startswith('Båten gikk') and r['rating'] == 4 and r['imgs'] == 2 and r['img0'] == 'data:image/jpeg;base64,' and m['version'] and m['view'] in ('3d', 'kart') and isinstance(m['pos'], list) and len(m['pos']) == 2
               and m['w'] == 412 and m['boat'] and m['t'] is not None and r['metaLen'] < 4000 and r['sends'] == 1, 'sent once with the topic, text, stars and both pictures, and the version, screen, view, boat and its position with it (under 4000 bytes)', {k: r[k] for k in ('topic', 'rating', 'imgs', 'meta', 'sends')})
+        sp = r['spor'] or []
+        check(0 < len(sp) <= 20 and all(len(e) == 2 and isinstance(e[0], int) and e[0] >= 0 and isinstance(e[1], str) and len(e[1]) <= 40 for e in sp) and 'start' in [e[1] for e in sp] and not any(e[1].startswith(('telefon:', 'k:fb')) for e in sp),
+              'the last things that happened go with it as [seconds ago, code], without the taps in the form itself', sp)
+        f = await pg.evaluate("(() => { for (let i = 0; i < 60; i++) DSB_ERRTRAP.spor('k:knapp' + i); const real = S.ops; const m = FEEDBACK.meta(); return {n:m.spor.length, last:m.spor[m.spor.length - 1][1], len:new TextEncoder().encode(JSON.stringify(m)).length}; })()")
+        check(f['n'] == 20 and f['last'] == 'k:knapp59' and f['len'] <= 3800, 'a long trail is cut to the last twenty, within the limit', f)
         ups = [u for u in UP if u['method'] == 'POST']
         check(len(r['slots']) == 3 and r['slots'][0]['fid'] == 7 and r['slots'][0]['mime'] == 'video/webm' and len(ups) == 3 and all('/storage/v1/object/feedback-media/user_test/7-' in u['url'] for u in ups) and ups[-1]['len'] > 1000
               and all(u['upsert'] == 'false' and u['type'] in ('video/webm', 'video/mp4') for u in ups) and len(r['done']) == 2 and r['done'][0].startswith('user_test/7-2-'),
