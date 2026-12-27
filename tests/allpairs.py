@@ -1,5 +1,7 @@
 """Autonav between every plant and its nearest plants along the whole coast, and a few of the longest ways (step 3 of the coast-wide
-Autonav, Jonas 08.10.2026: «Autonav må fungere 10 av 10 ganger»). Each route is checked the way the simulation sails it: groundCheck
+Autonav, Jonas 08.10.2026: «Autonav må fungere 10 av 10 ganger»). And from 26.12.2026 (steg 289) between every place the player trades
+at (the plants, the yards, the shops) and its four nearest and the nearest of each kind, both ways: eight of those 2 122 trips had no way
+or a leg the boat stopped at, for months, and this check asked the plants alone, one way. Each route is checked the way the simulation sails it: groundCheck
 (land every 5 m, the depth) and isLand every 5 m on every leg. Prints one line per pair that fails (no route, or a leg on land or
 aground) and a summary; writes tests/out/allpairs-<shard>.json. Exits 1 when any pair fails.
   python3 tests/allpairs.py                 all pairs (an hour or more)
@@ -15,6 +17,11 @@ SH = os.environ.get('SHARD', '1/1'); SI, SN = (int(x) for x in SH.split('/'))
 PAIRS = """(k) => { const M = PORTS.filter(p => p.mottak && p.p.x > MAPB.x0 + 1), seen = new Set(), out = [];
   for (const a of M){ const near = M.filter(b => b !== a).map(b => [b, dist(a.p, b.p)]).filter(x => x[1] > 2 && x[1] / NM < 250).sort((x, y) => x[1] - y[1]).slice(0, k);
     for (const [b] of near){ const key = [a.id, b.id].sort().join('|'); if (seen.has(key)) continue; seen.add(key); out.push([a.id, b.id]); } }
+  const H = PORTS.filter(p => (p.mottak || /verft|butikk/.test(p.sted || '')) && p.p.x > MAPB.x0 + 1), kind = p => p.mottak ? 'm' : /verft/.test(p.sted) ? 'v' : 'b', one = new Set(out.map(x => x.join('|')));
+  const add = (a, b) => { const k = a.id + '|' + b.id; if (!one.has(k)){ one.add(k); out.push([a.id, b.id]); } };
+  for (const a of H){ const c = H.filter(b => b !== a).map(b => [b, dist(a.p, b.p)]).filter(x => x[1] > 2 && x[1] / NM < 250).sort((x, y) => x[1] - y[1]), near = c.slice(0, 4);
+    for (const q of 'mvb'){ const f = c.find(x => kind(x[0]) === q); if (f && !near.includes(f)) near.push(f); }
+    for (const [b] of near){ add(a, b); add(b, a); } }
   // the longest ways: the south-east to the far north-east, and across the open waters
   const far = (lat, lon) => { const q = P(lat, lon); return M.slice().sort((x, y) => dist(x.p, q) - dist(y.p, q))[0].id; };
   out.push([far(59.9, 10.7), far(69.7, 30.0)], [far(58.1, 7.99), far(70.98, 25.97)], [far(60.39, 5.32), far(68.23, 14.56)], [far(67.28, 14.4), far(70.66, 23.68)]);
@@ -63,7 +70,7 @@ async def main():
     summ = {'shard': SH, 'pairs': len(mine), 'fail': fail, 'net': sum(1 for r in res if r.get('by') == 'net'), 'soft': sum(r.get('soft', 0) for r in res),
             'ms_median': ms[len(ms) // 2] if ms else None, 'ms_max': ms[-1] if ms else None, 'slow_over_20s': slow, 'page_errors': errs[:5], 'minutes': round((time.time() - t0) / 60, 1)}
     json.dump({'summary': summ, 'results': res}, open(os.path.join(OUT, 'allpairs-%s.json' % SH.replace('/', 'of')), 'w'), ensure_ascii=False)
-    print(('OK  ' if not fail and not errs else 'FEIL') + ' Autonav mellom mottakene langs hele kysten: ' + json.dumps(summ, ensure_ascii=False))
+    print(('OK  ' if not fail and not errs else 'FEIL') + ' Autonav mellom stedene langs hele kysten: ' + json.dumps(summ, ensure_ascii=False))
     sys.exit(1 if fail or errs else 0)
 
 asyncio.run(main())
