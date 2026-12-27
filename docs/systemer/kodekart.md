@@ -3573,22 +3573,22 @@ The operations plan on the chart plotter (Driftsplan 3, DP3-3, 16.11.2026, docs/
   - 142 `miniSjv(ctx, X, Y, p, dpr)`
   - 159 `miniDrift(ctx, X, Y, p, dpr)`
 
-## `src/js/ui/03f-search.js` (118 linjer)
+## `src/js/ui/03f-search.js` (126 linjer)
 
 Search in the chart plotter (Jonas 09.10.2026: «Kan du bygge inn en søke-knapp i kartplotteren slik at man kan søke opp plasser?
 
 - **1** Search in the chart plotter (Jonas 09.10.2026: «Kan du bygge inn en søke-knapp i kartplotteren slik at man kan søke opp plasser?
   - 9 `srchKind(p)`
-  - 16 `srchItems()`
-  - 31 `srchPos(s)`
-  - 39 `srchFind(q)`
-  - 50 `srchEsc(s)`
-  - 53 `srchFetch()`
-  - 59 `srchRender()`
-  - 68 `srchOpen(on)`
-  - 85 `srchGo(it)`
-  - 89 `srchCard()`
-  - 113 `srchSvg(u)`
+  - 20 `srchItems()`
+  - 35 `srchPos(s)`
+  - 43 `srchFind(q)`
+  - 54 `srchEsc(s)`
+  - 57 `srchFetch()`
+  - 66 `srchRender()`
+  - 75 `srchOpen(on)`
+  - 93 `srchGo(it)`
+  - 97 `srchCard()`
+  - 121 `srchSvg(u)`
 
 ## `src/js/ui/04-panels-instruments.js` (457 linjer)
 

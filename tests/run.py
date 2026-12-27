@@ -38,6 +38,7 @@ LITE += ['hooktest']
 # yellow legs at the start (17.11.2026): the dialog, «La Autonav legge ruta» (draftToLeia) and «Kast loss likevel»
 LITE += ['utryggtest']
 LITE += ['profiltest']   # topplista og profilen ved lanseringen (16.11.2026)
+LITE += ['navnsok']   # the chart's names from a pack of their own, for the search in the chart plotter (issue #1082)
 LITE += ['hopptest']   # hopp over resten av ruta, kjernen (HO1, steg 104)
 LITE += ['brottaar']   # brottsjøen gjennom et år på tre steder (Ø9 F7; trenger hele kysten)
 LITE += ['lagrefeiltest']   # the save to the account when the cloud fails (klynge:471787f3, PR #127, 18.11.2026)
@@ -934,6 +935,8 @@ for _f in ('src/js/core/01b-mapdata.js', 'src/js/core/07-harbours.js', 'src/js/c
     COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['dybde2test']))
 LITE += ['snurrevadtest']; COVER['tests/snurrevadtest.py'] = ['snurrevadtest']   # (steg 279, 23.12.2026: a cast with the game closed, and its save; the numbers are in tests/unit/snurrevad.test.mjs)
 COVER['src/js/core/10g-snurrevad.js'] = ['boottest', 'rulestest', 'snurrevadtest']
+# the chart's names in a pack of their own, read by the search in the chart plotter (issue #1082)
+for _f in ('src/js/ui/03f-search.js', 'tools/map/navnpakke.mjs', 'build.mjs', 'tests/navnsok.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['navnsok']))
 # (25.12.2026, from the ocean fleet's session, #1021: the mooring's bollards and the bunker quay of a harbour found after the start, and the fleet's own model scripts)
 for _f in ('05-quays-breakwaters.js', '11-bunker.js'): COVER['src/js/view3d/' + _f] = COVER.get('src/js/view3d/' + _f, []) + ['moortest']
 for _f, _t in (('havkit.py', ['h3dshot', 'deckshot']), ('tral60.py', ['h3dshot', 'tral3d']), ('not75.py', ['h3dshot', 'tral3d'])): COVER['tools/boats/' + _f] = COVER.get('tools/boats/' + _f, []) + _t

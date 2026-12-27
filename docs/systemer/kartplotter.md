@@ -158,7 +158,12 @@ Startmeldingen for Ø3a i `docs/planer/koen.md` (steg 21): «`charttest` tegneti
   - Spillets steder: mottak, verft, butikker, rorbuer og naustet.
   - Sjøkartets navn: tettsteder, fjorder/sund/bukter, øyer, topper/nes. Det gjelder kjernens `names0` overalt og kartpakkenes `names` per flis.
   - En posisjon i desimalgrader («70.99 24.87»).
-- Mens feltet er åpent, hentes alle kartpakkene (`chart`) for kysten, tre om gangen. Listen sier hvor langt den har kommet.
+- **Navnene kommer fra én liten pakke** (issue #1082, 26.12.2026). Bygget trekker ut navneavsnittet fra hver sjøkartpakke byte for byte (`tools/map/navnpakke.mjs`, kalt fra `build.mjs`) til `map/navn-<hash>.wasm`, ført i manifestet som `kind:'navn'` med flisene den dekker.
+  - Søket leser hver flis derfra med samme `mapVec` og `chartNamesOf` som fra flisens egen sjøkartpakke (`srchNavn`, `srchTiles`).
+  - Før hentet feltet alle sjøkartpakkene for kysten, 62 pakker og 12,1 MB. På Senja er navnepakken 20,7 KB mot 204 KB; for hele kysten er den målt på kartutgaven kart-31 (27.12.2026, `navnPakke` kjørt på `tools/map/out/release/kart-31/game`): 839 KB for 266 sjøkartruter på til sammen 9,5 MB, gzip sparer nesten ingenting (navnene er alt komprimert). Mens navnepakken ikke er kommet, eller om den feilet, søkes sjøkartpakkene som alt er lastet (`srchItems`).
+  - Et bygg uten navnepakke henter sjøkartpakkene som før, tre om gangen, og listen sier hvor langt den har kommet.
+  - Listen tegnes når skrivingen tar en pause på 120 ms; Enter tegner med en gang.
+  - Tester: `tests/unit/navnpakke.test.mjs` (de samme bytene per flis) og `tests/navnsok.py` (å åpne feltet henter navnepakken og ingen sjøkartpakker, og søket kjenner de samme navnene).
 - **Rekkefølge:**
   1. Navnet selv. Det gjelder også med bestemt form, så «mefjord» finner Mefjorden.
   2. Navnet begynner på det som er skrevet.
