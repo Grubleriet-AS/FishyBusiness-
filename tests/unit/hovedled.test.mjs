@@ -65,6 +65,9 @@ export default function (t){
     t.ok(K.hledNear(N, K.hledOpen(N, q, () => 3), co, F, 2050, 550, false, [[2050, 3500]]).every(e => Math.hypot(e.x - 2050, e.z - 3500) >= 1000), 'ikke ved et sted som er prøvd før');
     // out along the way as long as the way straight there is as short: from (2050, 550) over (2050, 3500) and on to the right
     const o = K.hledOut([[2050, 3500], [7950, 3500]], F, F.at(2050, 3500) * 0.96); t.ok(o.k === 0 && o.x > 2050 && o.d <= K.HLED.near, 'møtestedet flyttes utover leden, så hun ikke går inn til nærmeste sted først', o); }
+  // where the ways meet: a turn near the place she comes on to the net is swept with the way there, the arc and all
+  { const B = K.baneBuild([[0, 0, 0, 0], [600, 0, 0, 0], [600, 5000, 0, 0]], {R:200, vmax:10, stop:v => 10 * v, end:true}), c = B.P.find(p => p.k === 'a'), a = K.hledAlong(B, [600, 0], true), b = K.hledAlong(B, [600, 0], false);
+    t.near(a, c.s0 + c.len, 0.1, 'på vei ut regnes svingen med til buen er ferdig'); t.near(b, c.s0, 0.1, 'på vei inn fra der den begynner'); t.near(K.hledAlong(B, [600, 5000], true), B.len, 0.1, 'og siste sted er enden'); }
   // when the net is asked: a long way first, a shorter one only where the planner's own search gives up, never for the net's own ends
   { const at = km => [{x:0, y:0}, {x:km, y:0}], w = (km, o) => K.hledWant(...at(km), o), m = (km, o) => K.hledMay(...at(km), o);
     t.eq([w(31), w(29), m(29), m(6), m(4)].join(), 'true,false,true,true,false', 'over 30 km nettet først, fra 5 km når planleggeren gir opp');

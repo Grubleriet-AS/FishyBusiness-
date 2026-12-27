@@ -177,6 +177,9 @@ async function hledBane(a, b, type, opt, late){ const t0 = performance.now(), N 
     return {bane:B.bane, pts:banePts(B.bane), nm:B.bane.len / 1852, ms:Math.round(performance.now() - t0), tiles:Ra.tiles + Rb.tiles, tries:Ra.tries + Rb.tries, exp:Ra.exp + Rb.exp, Hmin:Ra.Hmin, need:Ra.need, shut:Ra.shut.concat(Rb.shut), h0:0, led,
       havn:{dep:Ra.havn.dep, arr:Rb.havn.arr, n:Ra.havn.n + Rb.havn.n, drop:Ra.havn.drop.concat(Rb.havn.drop), why:Ra.havn.why.concat(Rb.havn.why), ban:Ra.havn.ban + Rb.havn.ban, n0:null}, ends:{a:{x:a.x, y:a.y}, b:{x:b.x, y:b.y}}}; }
   return none(fail || {why:'for langt', cause:'led', at:[ax, az]}); }
+// How far along the bane B a place p it turns at or passes is, m: the end of the piece that leads to it, or, with after, the start of the
+// one that leads on, past the arc round it
+function hledAlong(B, p, after){ let s = 0, bd = Infinity; for (const c of B.P){ if (c.k !== 'l') continue; for (const [x, z, at] of [[c.ax, c.az, c.s0], [c.bx, c.bz, c.s0 + c.len]]){ const d = Math.hypot(x - p[0], z - p[1]); if (d < bd - 0.02){ bd = d; s = at; } else if (d < bd + 0.02) s = after ? Math.max(s, at) : Math.min(s, at); } } return s; }
 // The three as one bane, and the two places where they meet swept with her whole hull as the planner sweeps (17c-plan.js): from half a
 // kilometre before each to HLED.join m into the net. An arc that touches there is made tighter, as the planner's are. Gives {bane}, or
 // {cause, at, end (true: at the goal's end)}
@@ -184,11 +187,11 @@ async function hledJoin(Ra, pts, Rb, o, h, v){ const r2 = x => Math.round(x * 10
   const n = pts.length, i1 = put(pts[0], pts[1], J), i2 = put(pts[n - 1], pts[n - 2], J), mid = pts.slice(1, -1).map(p => [r2(p[0]), r2(p[1]), r2(p[2]), p[3], 0, 0]), sp = k => pts[k][3];
   let Q = A.map(q => q.slice()); Q[Q.length - 1][2] = 0; if (i1) Q.push([i1[0], i1[1], 0, sp(1), 0, 0]); Q = Q.concat(mid); if (i2) Q.push([i2[0], i2[1], 0, sp(n - 1), 0, 0]); const z0 = Z[0].slice(); z0[2] = 0; z0[3] = sp(n - 1); Q.push(z0); for (const q of Z.slice(1)) Q.push(q.slice());
   const x1 = i1 || pts[1], x2 = i2 || pts[n - 2], sweep = Object.assign(planSweepOpt(h.boat, h.side, h.sq, h.P, null), {part:null}), rMin = Math.max(h.boat.B / 2, o.R / 16);
-  await farbNeed([{x:pts[0][0] / 1000, y:pts[0][1] / 1000}, {x:x1[0] / 1000, y:x1[1] / 1000}], 1.7); await farbNeed([{x:pts[n - 1][0] / 1000, y:pts[n - 1][1] / 1000}, {x:x2[0] / 1000, y:x2[1] / 1000}], 1.7);   // (farbKnown looks 1.65 km round: with less, a place by the edge of a map tile is not known)
+  const on = (p, q) => { if (!q) return p; const l = Math.hypot(q[0] - p[0], q[1] - p[1]), u = Math.min(1, 1.25 * J / l); return [p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u]; }, km = p => ({x:p[0] / 1000, y:p[1] / 1000});   // (on: the turn at x1 or x2 goes at most half a leg on past it, 500 m)
+  await farbNeed([km(pts[0]), km(x1), km(on(x1, i1 ? null : pts[2]))], 1.7); await farbNeed([km(pts[n - 1]), km(x2), km(on(x2, i2 ? null : pts[n - 3]))], 1.7);   // (farbKnown looks 1.65 km round: with less, a place by the edge of a map tile is not known)
   for (let guard = 0; guard < 24; guard++){ const B = baneBuild(Q, o); Q = B.Q;
-    // (where along the bane the places are: the end of the piece that leads to each)
-    const sAt = p => { let best = 0, bd = Infinity; for (const c of B.P){ if (c.k !== 'l') continue; for (const [x, z, s] of [[c.ax, c.az, c.s0], [c.bx, c.bz, c.s0 + c.len]]){ const d = Math.hypot(x - p[0], z - p[1]); if (d < bd){ bd = d; best = s; } } } return best; };
-    const a0 = sAt(pts[0]), a1 = sAt(x1), b1 = sAt(x2), b0 = sAt(pts[n - 1]); B.net = {s0:Math.round(a1), s1:Math.round(b1), v}; let hit = null, end = false;
+    // (with the net's first turn and its last where they come within reach: she has less of the leg to turn on than the net was measured for)
+    const a0 = hledAlong(B, pts[0], false), a1 = hledAlong(B, x1, true), b1 = hledAlong(B, x2, false), b0 = hledAlong(B, pts[n - 1], true); B.net = {s0:Math.ceil(a1), s1:Math.max(Math.ceil(a1), Math.floor(b1)), v}; let hit = null, end = false;
     for (const [s0, s1, e, H] of [[a0 - 500, a1 + 1, false, Ra.Hmin], [b1 - 1, b0 + 500, true, Rb.Hmin]]){ sweep.part = [[Math.max(0, s0), Math.min(B.len, s1)]]; hit = await farbRunA(baneFriG(B, h.boat, H, sweep)); if (hit){ end = e; break; } }
     if (!hit) return {bane:B};
     const p = B.P[hit.i]; if (hit.what === 'ukjent' || !p || p.k !== 'a' || p.r / 2 < rMin) return {cause:hit.what === 'ukjent' ? 'ukjent' : hit.what === 'grunn' ? 'grunt' : 'trangt', at:[hit.x, hit.z], end};
