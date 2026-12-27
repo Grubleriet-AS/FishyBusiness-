@@ -19,7 +19,11 @@
   function mbLeftTxt(ms){ const m = Math.floor(ms / 60000); if (ms <= 0) return L('avsluttes nå', 'ending now'); if (m < 1) return L('under 1 min', 'under 1 min');
     const d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60), mi = m % 60;
     return d ? d + L(' d ', ' d ') + h + ' t' : h ? h + ' t ' + mi + ' min' : mi + ' min'; }
-  const mgLeft = Q => mbLeftTxt(MBC.left(Q.until));
+  // the time left as a field of its own (data-mbu: the end in ms), kept current every 15 s: the pages are drawn only when the listings
+  // change, so a time worked out at the draw stood still (the check of PR #1089)
+  const mbLeftEl = u => '<span data-mbu="' + (typeof u === 'number' ? u : Date.parse(u)) + '">' + mbLeftTxt(MBC.left(u)) + '</span>';
+  setInterval(() => { for (const e of document.querySelectorAll('[data-mbu]')){ const u = +e.dataset.mbu; if (!isFinite(u)) continue; const t = mbLeftTxt(MBC.left(u)); if (e.textContent !== t) e.textContent = t; } }, 15000);
+  const mgLeft = Q => mbLeftEl(Q.until);
   const mbHrs = h => h === 1 ? L('1 time', '1 hour') : h === 6 ? L('6 timer', '6 hours') : h === 24 ? L('1 døgn', '1 day') : L('3 døgn', '3 days');
   const mgLic = Q => { const l = mgP(Q).lic; return l && l.id ? l : null; };
   // (KM4: every card says which it is, «Hjemmel følger med» or «Uten hjemmel»; the seller chose, V2 A)
@@ -71,7 +75,7 @@
     if (s && s.km) return kxBoatRow(v);   // (KM3: it is her right or a structure quota that is out, in the quota market; phone/04b-kvotemarked.js)
     if (s){ const m = MBC.mineOf(v.id) || {}, pt = portById(s.port);
       h.push('<p class="ph-note mb-own">' + (s.kept ? L('Til salgs hos Kystmegleren uten hjemmel: ', 'For sale at Kystmegleren without a right: ') : L('Til salgs hos Kystmegleren: ', 'For sale at Kystmegleren: ')) + (m.top ? L('høyeste bud ' + kr(m.top) + ' (' + m.bids + ' bud)', 'highest bid ' + kr(m.top) + ' (' + m.bids + (m.bids === 1 ? ' bid)' : ' bids)')) : L('ingen bud ennå, fra ' + kr(s.start), 'no bids yet, from ' + kr(s.start))) +
-        (s.buynow ? L(', «Kjøp nå» ' + kr(s.buynow), ', buy now ' + kr(s.buynow)) : '') + '. ' + L('Slutter om ', 'Ends in ') + mbLeftTxt(MBC.left(s.until)) + '. ' + L('Hun ligger ved verftet i ' + (pt ? mbPlace(pt) : '') + ' til salget er over.', 'She lies at the yard in ' + (pt ? mbPlace(pt) : '') + ' until the sale is over.') + '</p>');
+        (s.buynow ? L(', «Kjøp nå» ' + kr(s.buynow), ', buy now ' + kr(s.buynow)) : '') + '. ' + L('Slutter om ', 'Ends in ') + mbLeftEl(s.until) + '. ' + L('Hun ligger ved verftet i ' + (pt ? mbPlace(pt) : '') + ' til salget er over.', 'She lies at the yard in ' + (pt ? mbPlace(pt) : '') + ' until the sale is over.') + '</p>');
       if (!(m.bids > 0) && s.lid != null) h.push('<button class="ph-btn alt" data-pa="mbcancel" data-id="' + s.lid + '">' + L('Trekk fra salg', 'Withdraw') + '</button>');
       return '<div class="ph-btncol mg-own">' + h.join('') + '</div>'; }
     if (v.id === S.me) return '';
@@ -123,7 +127,7 @@
     else { const y = mbYardNear(S.boat.pos);
       h.push('<div class="ph-card mb-empty"><h4>' + L('Ingen båter til salgs nå.', 'No boats for sale now.') + '</h4><p>' + L('Verftet selger nye til full pris.', 'The yard sells new ones at full price.') + '</p><p class="ph-note">' + (MBC.on() ? L('Kystmegleren formidler bare båter mellom spillere. Si hva du ser etter under «Ønsket båt», så får du beskjed når en slik legges ut.', 'Kystmegleren only brokers boats between players. Say what you are looking for under «Wanted boat», and you are told when one is put out.') : L('Kystmegleren formidler båter mellom spillere og trenger nett og innlogging.', 'Kystmegleren brokers boats between players and needs the net and a sign-in.')) + '</p>' +
         (y && !(S.boat.port === y.id && S.boat.status === 'port') ? '<button class="ph-btn" data-pa="goplace" data-id="' + y.id + '">' + L('Autonav til verftet i ' + mbPlace(y), 'Autonav to the yard in ' + mbPlace(y)) + '</button>' : '') + '</div>'); }
-    const my = MBC.bids(); if (my.length) h.push('<div class="ph-card mb-bids"><h4>' + L('Dine bud', 'Your bids') + '</h4>' + my.map(b => kv('«' + mgEsc(b.name) + '»', kr(b.kr) + (b.fee ? L(' + levering ', ' + delivery ') + kr(b.fee) : '') + ' · ' + mbLeftTxt(MBC.left(b.until)))).join('') + '<p class="ph-note">' + L('Pengene er bundet hos megleren til du blir overbydd eller salget er over.', 'The money is held by the broker until you are outbid or the sale is over.') + '</p></div>');
+    const my = MBC.bids(); if (my.length) h.push('<div class="ph-card mb-bids"><h4>' + L('Dine bud', 'Your bids') + '</h4>' + my.map(b => kv('«' + mgEsc(b.name) + '»', kr(b.kr) + (b.fee ? L(' + levering ', ' + delivery ') + kr(b.fee) : '') + ' · ' + mbLeftEl(b.until))).join('') + '<p class="ph-note">' + L('Pengene er bundet hos megleren til du blir overbydd eller salget er over.', 'The money is held by the broker until you are outbid or the sale is over.') + '</p></div>');
     const mine = S.fleet.filter(v => v.id !== S.me || mbSale(v));
     if (mine.length) h.push('<div class="ph-card"><h4>' + L('Dine båter', 'Your boats') + '</h4>' + mine.map(v => '<p><b>«' + mgEsc(vget(v, 'boatName')) + '»</b> · ' + VESSELS[vget(v, 'boat').type].name[S.lang] + '</p>' + mgOwnRow(v, true)).join('') + '</div>');
     else h.push('<p class="ph-note">' + L('Du kan legge ut en båt når rederiet har en annen å være om bord i.', 'You can put a boat out when the company has another to be aboard.') + '</p>');

@@ -62,6 +62,18 @@ async def main():
           PHONE.open('rederi'); await new Promise(r => setTimeout(r, 150)); NREND = 0; FAKE.boats.push(Object.assign({}, FAKE.boats[0], {id:996, name:'Enda fersk'}));
           await MBC.load(true); r.rederi = NREND; return r; })()""")
         check(fr == {'got': True, 'drawn': 1, 'rederi': 1}, 'en åpen meglerside henter lista på nytt ved tikket (tom hovedbok) og tegnes når den er endret; Rederi tegnes av en endret liste', fr)
+        # the time left goes on while the page stands (Codex on PR #1089: drawn only on a change, «Slutter om» stood still): five minutes on
+        # the broker's clock, and every time field shows five minutes less within the tick, with no page drawn again
+        tk = await pg.evaluate("""(async () => { PHONE.open('nett'); await new Promise(r => setTimeout(r, 300)); const f = () => [...document.querySelectorAll('#phone .mg-card[data-pa=mgsel], #phone .kx-card[data-pa=kmsel]')].map(e => (/lutter om ([^·]+)/.exec(e.textContent) || [])[1] || '');
+          const t0 = f(); NREND = 0; MBC._st.skew += 3e5; await new Promise(r => setTimeout(r, 16000)); const t1 = f(); MBC._st.skew -= 3e5;
+          const mins = t => t.map(x => { const m = /(?:(\\d+) t )?(\\d+) min/.exec(x); return m ? (+(m[1] || 0)) * 60 + +m[2] : null; });
+          const a = mins(t0), b = mins(t1), k = a.map((x, i) => i).filter(i => a[i] != null && b[i] != null); return {n:t0.length, nmin:k.length, diff:[...new Set(k.map(i => a[i] - b[i]))], drawn:NREND, eks:[t0[0], t1[0]]}; })()""")
+        check(tk['n'] >= 20 and tk['nmin'] >= 5 and tk['diff'] == [5] and tk['drawn'] == 0, 'tiden til budfristen går mens meglersiden står: fem minutter senere viser hvert felt fem minutter mindre, uten at siden tegnes på nytt', tk)
+        tq = await pg.evaluate("""(async () => { PHONE.open('kvote'); PHONE.dact('kvote', 'sub', {s:'mkt'}); PHONE.dact('kvote', 'kmtab', {s:'hjem'}); await new Promise(r => setTimeout(r, 300)); const f = () => [...document.querySelectorAll('#phone .mg-card[data-pa=mgsel], #phone .kx-card[data-pa=kmsel]')].map(e => (/lutter om ([^·]+)/.exec(e.textContent) || [])[1] || '');
+          const t0 = f(); NREND = 0; MBC._st.skew += 3e5; await new Promise(r => setTimeout(r, 16000)); const t1 = f(); MBC._st.skew -= 3e5;
+          const mins = t => t.map(x => { const m = /(?:(\\d+) t )?(\\d+) min/.exec(x); return m ? (+(m[1] || 0)) * 60 + +m[2] : null; });
+          const a = mins(t0), b = mins(t1), k = a.map((x, i) => i).filter(i => a[i] != null && b[i] != null); return {n:t0.length, nmin:k.length, diff:[...new Set(k.map(i => a[i] - b[i]))], drawn:NREND, eks:[t0[0], t1[0]]}; })()""")
+        check(tq['n'] >= 20 and tq['nmin'] >= 5 and tq['diff'] == [5] and tq['drawn'] == 0, 'tiden til budfristen går mens Kvote → Marked står: fem minutter senere viser hvert felt fem minutter mindre, uten at siden tegnes på nytt', tq)
         await pg.evaluate("(() => { window.cloudRpc = window._real; CLOUD.on = false; CLOUD.user = null; })()")
         check(errs == [], 'ingen sidefeil', errs)
         await b.close()
