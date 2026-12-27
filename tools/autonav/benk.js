@@ -428,6 +428,6 @@
     const m = [50, 100, 200, 500, 1000, 2000, 5000].find(v => v / cell * sc > 70) || 5000; g.fillStyle = '#000'; g.fillRect(cv.width - 30 - m / cell * sc, 50, m / cell * sc, 3); g.font = '12px sans-serif'; g.fillText(m + ' m', cv.width - 30 - m / cell * sc, 44);
     return cv.toDataURL('image/png'); };
   // the observer after every step of the model, and each step timed (the step alone, not the observer)
-  const sr0 = simAreaReady; simAreaReady = function(){ return sr0.apply(this, arguments) && (!BK.cur || !BK.farOff() || BK.vecNear(S.boat.pos)); };
+  if (typeof simAreaReady === 'function'){ const sr0 = simAreaReady; simAreaReady = function(){ return sr0.apply(this, arguments) && (!BK.cur || !BK.farOff() || BK.vecNear(S.boat.pos)); }; }   // (not in the unit test's page)
   const dt0 = dynTick; dynTick = function(){ const c = BK.cur, t0 = c ? performance.now() : 0, r = dt0.apply(this, arguments); if (c){ const ms = performance.now() - t0; c.tN++; c.tSum += ms; if (ms > c.tMax) c.tMax = ms; } try { BK.watch(); } catch (e){ BK.err = String(e && e.stack || e).slice(0, 300); } return r; };
   return true; }
