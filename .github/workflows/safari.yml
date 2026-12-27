@@ -35,7 +35,6 @@ jobs:
         run: |
           python3 tools/safari/prove.py --selftest
           node build.mjs
-          sudo safaridriver --enable
           # (the newest iOS on the machine, and an ordinary iPhone of it)
           udid=$(xcrun simctl list devices available --json | python3 -c '
           import json, re, sys
@@ -50,10 +49,8 @@ jobs:
         env:
           MINUTTER: ${{ inputs.minutter || '3' }}
         run: |
-          python3 -m http.server 8000 --bind 127.0.0.1 --directory dist > /dev/null 2>&1 &
-          sleep 2
           set +e
-          python3 tools/safari/prove.py --url http://127.0.0.1:8000/index.html --udid "$UDID" --minutter "$MINUTTER" --out ut > svar.txt 2>&1
+          python3 tools/safari/prove.py --dist dist --udid "$UDID" --minutter "$MINUTTER" --out ut > svar.txt 2>&1
           k=$?
           cat svar.txt
           { echo '## Kartet i Safari på iPhone (simulator)'; echo '```'; cat svar.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
