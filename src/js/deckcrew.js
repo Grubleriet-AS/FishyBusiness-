@@ -1790,13 +1790,15 @@ const STAMPER = {
       else L.pace = o0 ? {key:o0.key, x, t:now, r:0} : null; }
     // (fewer spots than tubs standing at them for this work: laid out anew; more, or another work's spots, and they stay where they are)
     if (W !== L.W){ const lost = L.T.some(q => STAMPER.here(L, q) && q.i >= W) || (L.job && L.job.to.at === 'work' && L.job.to.i >= W); L.W = W; if (lost && L.T.length){ STAMPER.lay(L, tg); L.n.snap++; return; } }
+    // (another boat, with another number of tubs in a layer: the stack laid out anew on her deck, no tub left over a gap)
+    if (L.per !== L.perT){ L.perT = L.per; if (L.T.length){ STAMPER.lay(L, tg); L.n.snap++; return; } }
     const first = !L.T.length;
     const o = tg.op;
     // (the set or the haul is over: its tubs are what it left them)
     if (L.op && (!o || o.key !== L.op.key)){ for (const id of L.op.ids){ const q = STAMPER.by(L, id); if (q) q.k = L.op.kind === 'set' ? 'empty' : 'coil'; } L.op = null; }
     // (one begins: the set takes the full tubs from the top of the stack down, the haul the empty ones from the top of the nest)
     if (o && !L.op){ const set = o.kind === 'set', pool = L.T.filter(q => q.k === (set ? 'full' : 'empty'));   // (the one in someone's hands too: it is one of them, and is set down first)
-      const rank = q => STAMPER.here(L, q) ? 3e3 : q.at === 'hand' ? 2e3 : q.at === 'work' ? 1.5e3 : (q.at === 'slot' ? (set ? 1e3 : 0) : set ? 0 : 1e3) + (q.at === 'slot' && L.pri ? L.pri(q.i) : q.i);
+      const rank = q => STAMPER.here(L, q) ? 3e3 : q.at === 'hand' ? 2e3 : q.at === 'work' ? 1.5e3 : (q.at === 'slot' ? (set ? 1e3 : 0) : set ? 0 : 1e3) + (q.at === 'slot' && L.pri ? L.pri(q.i) : q.i) - (STAMPER.over(L, q).some(x => !pool.includes(x)) ? 500 : 0);   // (one under a tub that is not to be set: last)
       pool.sort((a, b) => rank(b) - rank(a));
       if (pool.length >= o.n) L.op = {key:o.key, kind:o.kind, n:o.n, ids:pool.slice(0, o.n).map(q => q.id)}; }
     if (o && L.op){ const d = Math.min(o.done, o.n); L.op.ids.forEach((id, i) => { const q = STAMPER.by(L, id); if (q && i < d) q.k = o.kind === 'set' ? 'empty' : 'coil'; }); }
@@ -1818,20 +1820,28 @@ const STAMPER = {
   freeWork(L){ for (let w = 0; w < L.W; w++) if (!STAMPER.taken(L, 'work', w)) return w; return -1; },
   // (a free slot to set a tub in: with L.pri, the deck's order of the slots (the higher the sooner a tub is taken from it), the one
   // last in that order that has a tub under it or none to have; else the first free one)
+  // (col: not in that column of the stack, the one being cleared; STAMPER.want)
   // (L.slotOk, set by the deck: whether a slot can be reached from where the work is now; one that cannot is taken only when no other is free)
-  freeSlot(L){ if (!L.pri || !L.per){ for (let s = 0; ; s++) if (!STAMPER.taken(L, 'slot', s)) return s; }
-    for (const reach of [true, false]){ let best = -1, bv = Infinity; for (let s = 0; s < L.T.length + 2 * L.per; s++){ if (STAMPER.taken(L, 'slot', s) || (s >= L.per && !STAMPER.taken(L, 'slot', s - L.per)) || (reach && L.slotOk && !L.slotOk(s))) continue; const v = L.pri(s); if (v < bv){ bv = v; best = s; } } if (best >= 0) return best; }
+  freeSlot(L, col){ if (!L.pri || !L.per){ for (let s = 0; ; s++) if (!STAMPER.taken(L, 'slot', s)) return s; }
+    for (const reach of [true, false]){ let best = -1, bv = Infinity; for (let s = 0; s < L.T.length + 2 * L.per; s++){ if (s % L.per === col || STAMPER.taken(L, 'slot', s) || (s >= L.per && !STAMPER.taken(L, 'slot', s - L.per)) || (reach && L.slotOk && !L.slotOk(s))) continue; const v = L.pri(s); if (v < bv){ bv = v; best = s; } } if (best >= 0) return best; }
     return 0; },
   nestTop(L){ return L.T.filter(q => q.at === 'nest').length + (L.job && L.job.to.at === 'nest' ? 1 : 0); },
+  // the tubs standing on q in the stack, the top one first
+  over(L, q){ return q.at === 'slot' && L.per ? L.T.filter(x => x.at === 'slot' && x.i > q.i && (x.i - q.i) % L.per === 0).sort((a, b) => b.i - a.i) : []; },
+  // the next carry (need), and never a tub from under another (tilbakemelding #1911: the one on top hung in the air): the top one of
+  // the column is set down in another first, an empty one in the nest; not the one the line runs from or into, which stands
+  want(L, o){ const j = STAMPER.need(L, o), top = j && j.from.at === 'slot' ? STAMPER.over(L, STAMPER.by(L, j.id))[0] : null; if (!top) return j;
+    const r = STAMPER.running(L, o); if (r && r.q === top) return null;
+    return {id:top.id, from:{at:'slot', i:top.i}, to:top.k === 'empty' ? {at:'nest', i:STAMPER.nestTop(L)} : {at:'slot', i:STAMPER.freeSlot(L, top.i % L.per)}}; },
   // the next carry the deck needs (null: none): {id, from:{at, i}, to:{at, i}}. The one the line is about to run from or into first,
   // then the work spots cleared (the empty tub to the nest, the filled one to the stack), then the next one fetched before it is needed
-  want(L, o){ if (L.job) return null; const op = L.op && o && o.key === L.op.key ? o : null, W = L.W, set = op && op.kind === 'set', at = q => ({at:q.at, i:q.i});
+  need(L, o){ if (L.job) return null; const op = L.op && o && o.key === L.op.key ? o : null, W = L.W, set = op && op.kind === 'set', at = q => ({at:q.at, i:q.i});
     const job = (q, to) => ({id:q.id, from:at(q), to}), toNest = q => job(q, {at:'nest', i:STAMPER.nestTop(L)}), toSlot = q => job(q, {at:'slot', i:STAMPER.freeSlot(L)});
     const cur = op && op.done < op.n ? STAMPER.by(L, L.op.ids[op.done]) : null, nxt = op && op.done + 1 < op.n ? STAMPER.by(L, L.op.ids[op.done + 1]) : null;
     // (the empty tubs off the work spots and out of the stack into the nest, the filled ones off the work spots onto the stack; never
     // the one the line runs from or into, nor the next one waiting at the other spot)
     const keep = q => q === cur || (q === nxt && STAMPER.here(L, q));
-    const here = q => STAMPER.here(L, q), e = L.T.find(q => q.k === 'empty' && (here(q) || q.at === 'slot') && !keep(q)); if (e) return toNest(e);
+    const here = q => STAMPER.here(L, q), E = L.T.filter(q => q.k === 'empty' && (here(q) || q.at === 'slot') && !keep(q)), e = E.find(q => !STAMPER.over(L, q).length) || E[0]; if (e) return toNest(e);
     // (a tub that was coiled into where it stood in the nest, the haul having come on before it was carried to the hauler: to the stack)
     const cn = L.T.find(q => q.at === 'nest' && q.k !== 'empty' && !keep(q)); if (cn) return toSlot(cn);
     // (no set going on, and the deck ready for one, L.stage: a full tub is carried to the stern and stays there, the line's end ready;
@@ -1840,7 +1850,7 @@ const STAMPER = {
     const f = L.T.find(q => here(q) && q.k !== 'empty' && !keep(q) && q !== staged); if (f) return toSlot(f);
     // (a tub left at the other work's spots: carried off once the work now has what it needs, below)
     const other = () => { const q = L.T.find(x => x.at === 'work' && !here(x) && !keep(x)); return q ? q.k === 'empty' ? toNest(q) : toSlot(q) : null; };
-    if (!op && L.stage && W && !staged){ const q = L.T.filter(x => x.at === 'slot' && x.k === 'full').sort((a, b) => (L.pri ? L.pri(b.i) - L.pri(a.i) : b.i - a.i))[0], w = STAMPER.freeWork(L); if (q && w >= 0) return job(q, {at:'work', i:w}); }
+    if (!op && L.stage && W && !staged){ const q = L.T.filter(x => x.at === 'slot' && x.k === 'full').sort((a, b) => STAMPER.over(L, a).length - STAMPER.over(L, b).length || (L.pri ? L.pri(b.i) - L.pri(a.i) : b.i - a.i))[0], w = STAMPER.freeWork(L); if (q && w >= 0) return job(q, {at:'work', i:w}); }
     if (!op || !cur) return other();
     // (setting: the tub the line runs from is not moved once it runs; the next one is carried to the free spot by the stern as soon as
     // the line runs, when it gets there before the line runs to it. With no work spot it runs from the stack)
