@@ -11,7 +11,7 @@ def lines(path):
     return [json.loads(l) for l in open(path, encoding='utf-8')] if os.path.exists(path) else []
 
 
-async def _part(p, js, jobs, path, flags, fresh, secs, name, errs, setup):
+async def _part(p, js, runs, path, flags, fresh, secs, name, of, errs, setup):
     from _env import GAME, boot
     br = await p.chromium.launch(); pg = None; n = 0; t0 = time.time()
 
@@ -21,21 +21,23 @@ async def _part(p, js, jobs, path, flags, fresh, secs, name, errs, setup):
         await q.evaluate(open(os.path.join(HERE, 'led.js'), encoding='utf-8').read() + ';0')
         if setup: await q.evaluate(setup)
         return q
-    for key, arg in jobs:
-        for go in range(3):
-            try:
-                if pg is None or (n and n % fresh == 0 and go == 0):
-                    if pg: await pg.context.close()
-                    pg = await page()
-                r = await asyncio.wait_for(pg.evaluate(js, arg), secs); break
-            except Exception as e:
-                r = {'feil': (str(e) or type(e).__name__)[:200]}
-                try: await pg.context.close()
-                except Exception: pass
-                pg = None
-        n += 1
-        with open(path, 'a', encoding='utf-8') as f: f.write(json.dumps({'k': key, 'r': r}, ensure_ascii=False, separators=(',', ':')) + '\n')
-        if n % 200 == 0: print('%s: %d av %d, %.0f min' % (name, n, len(jobs), (time.time() - t0) / 60), flush=True)
+    # (the next few jobs of the shared list: near one another along the coast, and no part waits for another's share)
+    while runs:
+        for key, arg in runs.pop(0):
+            for go in range(3):
+                try:
+                    if pg is None or (n and n % fresh == 0 and go == 0):
+                        if pg: await pg.context.close()
+                        pg = await page()
+                    r = await asyncio.wait_for(pg.evaluate(js, arg), secs); break
+                except Exception as e:
+                    r = {'feil': (str(e) or type(e).__name__)[:200]}
+                    try: await pg.context.close()
+                    except Exception: pass
+                    pg = None
+            n += 1
+            with open(path, 'a', encoding='utf-8') as f: f.write(json.dumps({'k': key, 'r': r}, ensure_ascii=False, separators=(',', ':')) + '\n')
+            if n % 200 == 0: print('%s: %d av %d, %.0f min' % (name, n, of, (time.time() - t0) / 60), flush=True)
     await br.close()
 
 
@@ -47,8 +49,8 @@ def work(js, jobs, path, par=2, flags=',dybde2', fresh=120, secs=240, setup=None
 
     async def go():
         from playwright.async_api import async_playwright
-        m = -(-len(jobs) // par)
-        async with async_playwright() as p: await asyncio.gather(*[_part(p, js, jobs[i * m:(i + 1) * m], path, flags, fresh, secs, 'del %d' % (i + 1), errs, setup) for i in range(par) if jobs[i * m:(i + 1) * m]])
+        m = max(1, min(60, -(-len(jobs) // (par * 8)))); runs = [jobs[i:i + m] for i in range(0, len(jobs), m)]
+        async with async_playwright() as p: await asyncio.gather(*[_part(p, js, runs, path, flags, fresh, secs, 'side %d' % (i + 1), len(jobs), errs, setup) for i in range(min(par, len(runs)))])
     asyncio.run(go())
     if errs: print('sidefeil:', sorted(set(errs))[:5])
     return lines(path)
