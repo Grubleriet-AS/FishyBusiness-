@@ -35,6 +35,7 @@ def dom(maal, vekst=VEKST_MB):
     """[(ok, what)] of the measurements: {omlastinger, runder: [MB after each round], feil: [page errors]}."""
     r = [x for x in maal['runder'] if x]
     ut = [(maal['omlastinger'] == 0, 'siden ble ikke lastet på nytt mens kartet ble zoomet (%d omlastinger)' % maal['omlastinger'])]
+    ut.append((not maal.get('heng'), 'hver runde med zoom og dra ble ferdig (%d ble ikke)' % maal.get('heng', 0)))
     ut.append((len(r) >= 3, 'minnet til siden ble målt i %d runder' % len(r)))
     if len(r) >= 3:
         # (the first round fills the caches; the median of the last three, so one collection of garbage does not decide)
@@ -102,6 +103,7 @@ def prove(a):
                 time.sleep(1); st = d.js("return typeof __prove === 'undefined' ? 'borte' : window.__runde ? 'ferdig' : ''")
                 if st: break
             if st == 'borte': maal['omlastinger'] += 1; break
+            if st != 'ferdig': maal['heng'] = 1; break   # (a page that stands still is a red check, never a round)
             maal['runder'].append(minne())
         if not maal['omlastinger']: maal['feil'] = d.js('return __feil')
         d.bilde(os.path.join(a.out, 'kart-slutt.png'))
@@ -119,7 +121,8 @@ def selftest():
     ps = ' 11 204800 /Library/Developer/CoreSimulator/x/com.apple.WebKit.WebContent\n 12 999999 /System/Library/WebKit.WebContent\n 13 1024 /CoreSimulator/x/WebKit.Networking'
     eq('bare simulatorens sideprosess', mb_av_ps(ps, 'UDID'), {11: 200.0})
     alle = lambda **k: [ok for ok, _ in dom(dict({'omlastinger': 0, 'runder': [300, 320, 310, 330], 'feil': []}, **k))]
-    eq('alt i orden', alle(), [True] * 4); eq('vekst', alle(runder=[300, 500, 700, 900])[2], False); eq('én topp er ikke vekst', alle(runder=[300, 310, 900, 320])[2], True)
+    eq('alt i orden', alle(), [True] * 5); eq('vekst', alle(runder=[300, 500, 700, 900])[3], False); eq('én topp er ikke vekst', alle(runder=[300, 310, 900, 320])[3], True)
+    eq('en runde som ikke ble ferdig', all(alle(heng=1)), False)
     eq('en omlasting', alle(omlastinger=1)[0], False); eq('uten målinger er det aldri grønt', all(alle(runder=[0, 0, 0])), False)
     for b in bad: print('FEIL ' + b)
     print('OK safari selftest' if not bad else 'FEIL safari selftest: %d' % len(bad)); return 1 if bad else 0

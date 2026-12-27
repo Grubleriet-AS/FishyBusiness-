@@ -28,6 +28,7 @@ import klynge
 REPO = klynge.REPO
 STILLE_D = 14          # days with no new report before what could not be reproduced is closed (Jonas 27.12.2026)
 MAKS, TEST_MAKS = 20, 5
+LISTE_MAKS = 40        # how many kinds of errors the server's list holds (tech_view, supabase/migrations/20261006160000_device_data.sql)
 TESTREGEL = '2026-12-28T00:00:00Z'   # from here Driften may fix a test that is wrong itself; an issue opened later was given up with that rule
 EGNE = ('OWNER', 'MEMBER', 'COLLABORATOR')
 # (wide on purpose: a word too many only means that an issue stays open)
@@ -35,7 +36,9 @@ PENGER = re.compile(r'ekte penger|kjøp|betal|refusjon|haill|💎|stripe|lagring
 EKTE = re.compile(r'ekte penger|refusjon|stripe|purchases', re.I)   # (what goes on top of the list)
 PENGEOMRAADE = ('kjøp', 'lagring og konto')
 IKKE_GJENSKAPT = re.compile(r'(ikke|umulig å) (seg )?(la[rt]?e? seg )?(\w+ )?gjenska|lot seg ikke gjenska|ikke lar seg gjenska|kunne ikke gjenska|ingen kodefeil', re.I)
-TESTFEIL = re.compile(r'(sjekken|testen|oppsettet|feilen er i testen|testens)\b.{0,90}\b(feil|foreldet|utdatert|kort ventetid|korte ventetider|passer ikke|mangler|rettes|endres|ventetid\w*|oppsett)|ventetid\w* i testen|det er testen|går testens faste', re.I)
+# (only a plain statement that the test itself is wrong: «testen viser en feil i spillet» is the opposite, and what can be read both ways stays with Jonas)
+TESTFEIL = re.compile(r'\b(?:sjekken|testen|oppsettet)(?: selv)?(?: \w+)?(?: i (?:testen|tests/\S+))? (?:er (?:selv )?(?:feil|foreldet|utdatert)\b|har for korte? ventetid|passer ikke)|\bfeilen er i testen\b|\bdet er (?:trolig )?testen \w+ som må endres', re.I)
+SPILLFEIL = re.compile(r'feilen er ekte|(?<!ikke )(?<!ingen )\bfeil i (?:spillet|spillkoden|koden)\b|(?:spillet|spillkoden|koden) er feil', re.I)
 KRASJ = re.compile(r'krasj|heng|stoppet', re.I)
 
 
@@ -61,7 +64,7 @@ def vurder(i, now, reg_apne, noted, krasj_ider):
     if penger or i.get('author_association') not in EGNE: return r
     if er_test:
         if reg_apne is not None and kl and not set(kl) & reg_apne: r['lukk'] = 'gronn'
-        elif i['created_at'] < TESTREGEL and TESTFEIL.search(g): r['lukk'] = 'testfeil'
+        elif i['created_at'] < TESTREGEL and TESTFEIL.search(g) and not SPILLFEIL.search(g): r['lukk'] = 'testfeil'
         return r
     sist = max(klynge.ts(i['created_at']), klynge.ts(i.get('updated_at')) or klynge.ts(i['created_at']))
     if (now - sist).total_seconds() < STILLE_D * 86400 or not IKKE_GJENSKAPT.search(g): return r
@@ -69,6 +72,11 @@ def vurder(i, now, reg_apne, noted, krasj_ider):
     elif fb and all(f and f.get('penger') is False and f.get('omraade') for f in felt): r['lukk'] = 'stille'
     # (a Discord finding or a report without fields: nobody knows whether it is about money, so it stays)
     return r
+
+
+def krasjider(errors):
+    """The cluster ids of the error list, or None when the list may have been cut: then no cluster is closed on its absence."""
+    return None if errors is None or len(errors) >= LISTE_MAKS else {c['id'] for c in klynge.clusters(errors)}
 
 
 def velg(rows):
@@ -133,7 +141,8 @@ def real(a):
         fbd = json.load(open(os.path.join(a.out, 'feedback.json'), encoding='utf-8')) if os.path.exists(os.path.join(a.out, 'feedback.json')) else agent.feedback_list(100)
         noted = {int(n['id']): n.get('meta') or {} for n in fbd.get('noted') or []}
     except (SystemExit, OSError, ValueError) as e: noted = None; feil.append('notatene: %s' % str(e)[:120])
-    try: ider = {c['id'] for c in klynge.clusters(agent.tech_list(STILLE_D).get('errors'))}
+    # (the server gives the LISTE_MAKS most frequent kinds: a full list says nothing about an error that is not in it)
+    try: ider = krasjider(agent.tech_list(STILLE_D).get('errors'))
     except (SystemExit, AttributeError) as e: ider = None; feil.append('feillista: %s' % str(e)[:120])
     rows = [vurder(i, now, reg, noted, ider) for i in issues]
     valgt = velg(rows); by = {i['number']: i for i in issues}
@@ -177,6 +186,9 @@ def selftest():
     eq('grønn test', v(sak(1, T, 'Kan ikke gjenskapes', 1), reg=set()), 'gronn')
     eq('regresjonen svarte ikke', v(sak(1, T, 'Kan ikke gjenskapes', 1), reg=None), None)
     eq('testen er feil', [v(sak(1, T, g, 1)) for g in ('Sjekken selv er feil, spillet gjør det riktige', 'Sjekken i testen er foreldet', 'Testen selv har for korte ventetider', 'Feilen er ekte, men gjelder bare ringnot38')], ['testfeil'] * 3 + [None])
+    eq('testen avdekker en feil i spillet, eller det kan leses begge veier: blir stående', [v(sak(1, T, g, 1)) for g in ('Testen viser en feil i spillet som krever en større retting', 'Sjekken er foreldet, men det er også en feil i spillet',
+        'Testen feiler fordi spillkoden er feil', 'Testen mangler noe')], [None] * 4)
+    eq('en full feilliste kan være kuttet, så ingen klynge lukkes på den', (krasjider([{'msg': 'x%d' % i} for i in range(LISTE_MAKS)]), krasjider(None), krasjider([])), (None, None, set()))
     eq('gitt opp etter regelen: blir stående', v(sak(1, T, 'Sjekken selv er feil', 0, created_at='2026-12-28T05:00:00Z')), None)
     eq('en fremmed sin sak', v(sak(1, 'tilbakemelding #7', IG, author_association='NONE')), None)
     many = [{'nr': n, 'lukk': 'testfeil' if n % 2 else 'stille'} for n in range(80)]
