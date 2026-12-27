@@ -682,3 +682,41 @@ Jonas ba om å se på grunnstøtinger, sammenstøt og omveier. På vei ut av Gam
 Bare **Træna–Træna utstyrsbutikk** (`traena`) med `kyst21` skiftet utfall. Dette er ingen lengdesperre. Før fikk 21-metersbåten 5,993 nautiske mil. Etter fikk den «Fant ingen trygg rute dit». Sjarken fikk 6,093 og skiffen 6,018 nautiske mil i begge bygg. Den nye kjøringen med bare rutesøk ga samme utfall for alle 339 som den tidligere med seiling. Rutene kan være ulike selv når begge bygg finner vei.
 
 Den gamle ruta for `traena` ble også seilt separat med samme 21-metersbåt, uten `--bare-rute`. Modellen kom fram med fire treff (strand to ganger, grunn og sjømerke). I bakgrunnen kom båten ikke fram og sto uten framdrift i 40 spillminutter. Steg 143 følger opp en trygg passasje for hele skroget.
+
+## 4.12å Hovedleden: de lange veiene over farledsnettet (Autonav 2.0 F4, steg 144, 27.12.2026)
+
+Bare bak `#autonav2` (låsen i 4.12z gjelder). Planleggeren (`planBane`) leser kartet noen få meter om gangen. Det er riktig i en havn og altfor mye for en hel kyst: Risør–Bugøynes fylte minnet og siden krasjet etter et drøyt minutt, før søket hadde begynt. En lang vei tas derfor i tre: ut til leden, langs leden, og inn til kaia. De to endene er planleggerens egne, med kaimanøver og hele kontrollen. Det som ligger mellom, er lagt på forhånd.
+
+**Nettet (`src/data/hovedled.b64`, laget av `tools/leia/led.py`)** er en egen fil ved siden av `leinett.json`, så dagens Autonav leser sitt som før. Den hentes første gang en lang vei spørres (`hledGet`; `data-ask` i `index.html`, `dataEls` i `ui/11-boot.js` hopper over den ved oppstart). Hver etappe har:
+
+| Felt | Hva |
+|---|---|
+| `W` (ni tall) | meter fra etappens linje til det nærmeste ingen kan passere, eller til vann grunnere enn hver av dybdene 1,2 · 1,7 · 2,6 · 3,5 · 4,5 · 5,2 · 6,5 · 8 · 9,4 m (høyst 60) |
+| `DM` | grunneste vann på linja, desimeter ved sjøkartets null (høyst 12,7 m) |
+| `U` | laveste bru over den, kvart meter over høyeste flo (255: ingen) |
+
+Alt er målt på planleggerens eget kart (`farb…` i `17-farbar.js`) med havnedybdene på, ikke på Kystverkets oppgitte dybder.
+
+**Slik lages det** (bygg først med `KYST_VEC=1`; `tools/leia/out/` er mellomlageret, utenfor git, og et stoppet løp fortsetter der det slapp):
+
+1. `led.py bygg` måler etappene dagens Autonav har fra Kystverkets hoved- og bileder (`led.js`).
+2. Rette snarveier over åpent vann der farledene går rundt (`ledsnar.mjs`): bare der nettet ellers er mer enn 3 % lengre.
+3. Egne veier: der en etappe er for trang, for grunn eller for lav for en båt, søker planleggeren selv en vei mellom de to stedene, med 6 og så 4 m til sidene, for åtte båter fra den største og ned.
+4. Etappene deles der bredden skifter (høyst åtte deler), så et trangt sted midt på en åpen etappe bare krever sakte fart der.
+5. `led.py sveip` går over hver trang etappe og hver sving i det ferdige bygget med hele skroget til ni båter.
+
+**Hva en båt får (`hledNeeds`, `hledOpen`, `hledTurn`):** bare etapper som er brede nok (halve bredden og marginen, 2 m), dype nok ved laveste vann (dypgang, klaring og squat; uten squat i sakte fart) og høye nok. Fra én etappe til den neste svinger hun bare der skroget har rom: på en bue går midten av båten innenfor linjene, og endene sveiper utenfor. Får hun ikke sin egen svingradius, prøves halvparten, saktere, ned til en sekstendel. Er det fortsatt for trangt, er svingen stengt for henne, og veien går en annen vei. En båt på 75 m får altså aldri en etappe hun ikke kan svinge i.
+
+**Søket (`hledPath`)** går over etappene og ikke stedene, siden det er svingen som avgjør. Det starter fra alle stedene på nettet hun kan nå rundt kaia (`hledNear`, kartet på 100 m) og slutter ved alle rundt målet, så på- og avkjøringen velges for hele veien under ett. `hledOut` flytter så møtestedet utover leden til rundt 6 km fra enden, så planleggeren finner den første delen som en vanlig kort tur, uten en sving inn til nærmeste farled først.
+
+**Når nettet spørres (`hledWant`, `hledMay`):**
+
+- Lengre enn 30 km i luftlinje: nettet først.
+- 5–30 km: planleggeren først, med et tak på 1,5 millioner steder. Er den ikke framme da, tas nettet; finnes det ingen vei der, søker den videre som før. Dette lukket Sommarøy–Husøy, som ga «søket ble for stort» etter over ett minutt.
+- Er veien over nettet klart lengre enn avstanden over vann på kartet, og høyst 60 km i luftlinje, søkes den direkte også, og den korteste vinner.
+
+**Skjøtene (`hledJoin`)** sveipes med hele skroget fra 500 m før møtestedet til 400 m inn på leden, og en bue som treffer, gjøres trangere. Resten av nettets del er kontrollert på forhånd: `bane.net` sier fra og til hvor, og hvilken fil. `styrClearG` («Kast loss») sveiper bare endene på en slik bane, og sier nei når fila er en annen enn den banen ble lagt på.
+
+**Tidevannet:** nettet er målt ved det laveste vannet, så en etappe er åpen til enhver tid. Innseilingen til målet regnes for det laveste vannet i hele tidevannsrunden rundt ankomsten, siden timen ikke er kjent.
+
+**Testene:** `tests/unit/hovedled.test.mjs` (for bred, for dyp og for høy båt går en annen vei; svingen; filformatet; selve nettet fra Oslofjorden til Kirkenes under ett sekund), `tests/unit/bane.test.mjs` (`opt.part`), `tools/autonav/par.py` (parene fra `tests/allpairs.py` for fire båter), `tools/autonav/benk.py --lange` (de 41 lange turene i `langeturer.json`).

@@ -14,7 +14,7 @@
 const HLED = {net:null, q:null, v:'', min:30, least:5, exp:1.5e6, direct:60, near:6000, start:1500, sample:400, join:400, tries:4, grow:[1, 2], pond:[300, 1000, 2500], rMin:16, uTurn:2.3};
 // (min: km as the crow flies before the net is asked first; least: km before it is asked at all, where the planner's own search has looked
 // at exp places and is not there; direct: km up to which the planner searches the whole way itself where the net has
-// none, or only a clear detour; near: m from an end to where she comes on to the net, about; start: at least; join: m of the net on each
+// none, or only a clear detour, held against the way by the chart's cells; near: m from an end to where she comes on to the net, about; start: at least; join: m of the net on each
 // side of where she comes on to it that are checked on the map with the ends; grow: how far round an end the chart is looked at,
 // planCoarseM; pond: how far from her the way out by the chart may start, hledField; uTurn: the most she turns from one leg to the next, radians)
 
@@ -101,7 +101,7 @@ function hledPts(N, q, open, P){ const out = [[P.s.x, P.s.z, 0, 0]], vs = i => o
 
 // ---- on to the net and off it ----
 // How far it is by water from X, Z to the places round it, over the chart's cells (planCoarseG's: a cell with any water in it is water),
-// straight and diagonal steps, m: {at(x, z)}. Which boat it is, the cells do not know: whether she can sail it, planBane says
+// straight and diagonal steps, m: {at(x, z, m)}. Which boat it is, the cells do not know: whether she can sail it, planBane says
 function hledField(co, X, Z, near){ const {W, H, c, v} = co, D = new Float32Array(W * H).fill(Infinity), HF = [], HK = [], R2 = Math.SQRT2;
   const push = (f, k) => { let i = HF.length; HF.push(f); HK.push(k); while (i > 0){ const p = (i - 1) >> 1; if (HF[p] <= f) break; HF[i] = HF[p]; HK[i] = HK[p]; i = p; } HF[i] = f; HK[i] = k; };
   const pop = () => { const s = HK[0], lf = HF.pop(), ls = HK.pop(), k = HF.length; if (k){ let i = 0; for (;;){ let q = 2 * i + 1; if (q >= k) break; if (q + 1 < k && HF[q + 1] < HF[q]) q++; if (HF[q] >= lf) break; HF[i] = HF[q]; HK[i] = HK[q]; i = q; } HF[i] = lf; HK[i] = ls; } return s; };
@@ -110,7 +110,10 @@ function hledField(co, X, Z, near){ const {W, H, c, v} = co, D = new Float32Arra
   for (let j = Math.max(0, gj - r); j <= Math.min(H - 1, gj + r); j++) for (let i = Math.max(0, gi - r); i <= Math.min(W - 1, gi + r); i++){ if (v[j * W + i] !== 1) continue; const d = Math.hypot((i + 0.5) * c + co.x0 - X, (j + 0.5) * c + co.z0 - Z); if (d <= near){ D[j * W + i] = d; push(d, j * W + i); } }
   while (HF.length){ const f = HF[0], k = pop(); if (f > D[k]) continue; const i = k % W, j = (k - i) / W;
     for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++){ if (!a && !b) continue; const x = i + a, z = j + b; if (x < 0 || z < 0 || x >= W || z >= H) continue; const k2 = z * W + x; if (v[k2] !== 1) continue; const nd = Math.fround(f + c * (a && b ? R2 : 1)); if (nd < D[k2]){ D[k2] = nd; push(nd, k2); } } }
-  return {D, at(x, z){ const i = Math.floor((x - co.x0) / c), j = Math.floor((z - co.z0) / c); return i < 0 || j < 0 || i >= W || j >= H ? Infinity : D[j * W + i]; }}; }
+  // (at: at a place; or, with m, by a place that may be a quay on land, the least of what is within m of it)
+  const at = (x, z, m) => { const i = Math.floor((x - co.x0) / c), j = Math.floor((z - co.z0) / c); let d = i < 0 || j < 0 || i >= W || j >= H ? Infinity : D[j * W + i]; if (!m || d < Infinity) return d;
+    for (let b = -Math.ceil(m / c); b <= m / c; b++) for (let a = -Math.ceil(m / c); a <= m / c; a++){ const u = i + a, w = j + b; if (u >= 0 && w >= 0 && u < W && w < H) d = Math.min(d, D[w * W + u] + Math.hypot(a, b) * c); } return d; };
+  return {D, at}; }
 // The places on the legs open to her that lie within the chart round an end, as hledPath's starts (or its goals: end true): every
 // HLED.sample m along a leg, both ways, but none nearer the end than HLED.start (the harbour's own waters are planBane's), nor by a place tried before (ban)
 function hledNear(N, open, co, F, X, Z, end, ban){ const out = [], x0 = co.x0, z0 = co.z0, x1 = x0 + co.W * co.c, z1 = z0 + co.H * co.c;
@@ -141,7 +144,8 @@ async function hledBane(a, b, type, opt, late){ const t0 = performance.now(), N 
   const ax = a.x * 1000, az = a.y * 1000, bx = b.x * 1000, bz = b.y * 1000, boat = planBoat(ty, ax, az), bb = baneBoat(ty, opt && opt.kn), side = opt && opt.side != null ? opt.side : FARB.side; let P = null, sq = 0; try { P = dynCal(ty).P; sq = dynSquat(P, bb.vmax, false); } catch (e){}
   const q = hledNeeds(N.D, boat, sq, side, bb.R, Math.max(1.5, bb.vmax / BANE.vSlow)), open = hledOpen(N, q, (x, z) => planBoat(ty, x, z).air + FARB.airOver);
   // (the chart round the two ends, wider where the net was not in it)
-  const chart = async (x, z, grow) => { try { const M = planCoarseM(x, z, x, z, grow); for (let v = z - M; v < z + M + 6000; v += 6000) for (let u = x - M; u < x + M + 6000; u += 6000) await mapNeed({x:Math.min(u, x + M) / 1000, y:Math.min(v, z + M) / 1000}, 4.5); await farbBlocks(x - M, z - M, x + M, z + M); return await farbRunA(planCoarseG(x, z, x, z, grow)); } catch (e){ return null; } };
+  const chart = async (x, z, grow, x2 = x, z2 = z) => { try { const M = planCoarseM(x, z, x2, z2, grow), u0 = Math.min(x, x2) - M, u1 = Math.max(x, x2) + M, v0 = Math.min(z, z2) - M, v1 = Math.max(z, z2) + M;
+      for (let v = v0; v < v1 + 6000; v += 6000) for (let u = u0; u < u1 + 6000; u += 6000) await mapNeed({x:Math.min(u, u1) / 1000, y:Math.min(v, v1) / 1000}, 4.5); await farbBlocks(u0, v0, u1, v1); return await farbRunA(planCoarseG(x, z, x2, z2, grow)); } catch (e){ return null; } };
   const E = {a:{x:ax, z:az, end:false, ban:[]}, b:{x:bx, z:bz, end:true, ban:[]}};
   const reach = async e => { for (const g of HLED.grow){ if (e.g >= g) continue; e.g = g; e.co = await chart(e.x, e.z, g); e.S = []; if (e.co) for (const m of HLED.pond){ e.F = hledField(e.co, e.x, e.z, m); e.S = hledNear(N, open, e.co, e.F, e.x, e.z, e.end, e.ban); if (e.S.length) return true; } } return false; };
   if (!await reach(E.a)) return none({why:'ingen vei', cause:'led', at:[ax, az]}); if (!await reach(E.b)) return none({why:'ingen vei', cause:'led', at:[bx, bz]});
@@ -163,7 +167,9 @@ async function hledBane(a, b, type, opt, late){ const t0 = performance.now(), N 
     if (!Rb.bane || Rb.bane.len > ib.d * 1.5 + 2000){ if (!Rb.bane) fail = {why:'ingen vei', cause:Rb.cause, at:Rb.at, more:Rb}; E.b.ban.push([Z[0], Z[1]]); E.b.S = E.b.S.filter(e => Math.hypot(e.x - Z[0], e.z - Z[1]) >= 1000); if (!E.b.S.length && !await reach(E.b)) return none(fail || {why:'ingen vei', cause:'trangt', at:Z}); Rb = null; continue; }
     const B = await hledJoin(Ra, pts, Rb, Object.assign({}, bb, {end:!(opt && opt.end === false)}), {boat, side, sq, P}, hledVer());
     if (!B.bane){ fail = {why:'ingen vei', cause:B.cause, at:B.at}; const e = B.end ? E.b : E.a, p = B.end ? Z : A; e.ban.push([p[0], p[1]]); e.S = e.S.filter(s => Math.hypot(s.x - p[0], s.z - p[1]) >= 1000); if (!e.S.length && !await reach(e)) return none(fail); if (B.end) Rb = null; else Ra = null; continue; }
-    if (!late && km <= HLED.direct && B.bane.len > km * 1000 * 1.35){ const R = await planBane(a, b, type, Object.assign({}, opt, {net:false, brief:true})); if (R.bane && R.bane.len < B.bane.len) return R; }
+    // (where the planner can search the whole way itself, and the net's is clearly longer than the way by the chart's cells: the shorter of the two)
+    if (km <= HLED.direct && B.bane.len > km * 1000 * 1.1 + 1000){ const co = await chart(ax, az, 0, bx, bz), h = co ? hledField(co, ax, az, 1000).at(bx, bz, 1000) * 0.96 : 0;
+      if (!(B.bane.len <= h * 1.1 + 1000)){ const R = await planBane(a, b, type, Object.assign({}, opt, {net:false, brief:!late})); if (R.bane && R.bane.len < B.bane.len) return R; } }
     // (the chart, the route panel and the start of the game read the simulation's map along the whole of a plan, legClearMemo, draftHazards,
     // bootMapLoad, and a block that is not in stops them: the packs along the net's part are fetched as today's Autonav fetches its own)
     try { await lnetLoad(B.bane.Q.map(p => ({x:p[0] / 1000, y:p[1] / 1000}))); } catch (e){ console.warn('hovedled', e); return none({why:'ingen vei', cause:'ukjent', at:A}); }
@@ -178,7 +184,7 @@ async function hledJoin(Ra, pts, Rb, o, h, v){ const r2 = x => Math.round(x * 10
   const n = pts.length, i1 = put(pts[0], pts[1], J), i2 = put(pts[n - 1], pts[n - 2], J), mid = pts.slice(1, -1).map(p => [r2(p[0]), r2(p[1]), r2(p[2]), p[3], 0, 0]), sp = k => pts[k][3];
   let Q = A.map(q => q.slice()); Q[Q.length - 1][2] = 0; if (i1) Q.push([i1[0], i1[1], 0, sp(1), 0, 0]); Q = Q.concat(mid); if (i2) Q.push([i2[0], i2[1], 0, sp(n - 1), 0, 0]); const z0 = Z[0].slice(); z0[2] = 0; z0[3] = sp(n - 1); Q.push(z0); for (const q of Z.slice(1)) Q.push(q.slice());
   const x1 = i1 || pts[1], x2 = i2 || pts[n - 2], sweep = Object.assign(planSweepOpt(h.boat, h.side, h.sq, h.P, null), {part:null}), rMin = Math.max(h.boat.B / 2, o.R / 16);
-  await farbNeed([{x:pts[0][0] / 1000, y:pts[0][1] / 1000}, {x:x1[0] / 1000, y:x1[1] / 1000}], 0.4); await farbNeed([{x:pts[n - 1][0] / 1000, y:pts[n - 1][1] / 1000}, {x:x2[0] / 1000, y:x2[1] / 1000}], 0.4);
+  await farbNeed([{x:pts[0][0] / 1000, y:pts[0][1] / 1000}, {x:x1[0] / 1000, y:x1[1] / 1000}], 1.7); await farbNeed([{x:pts[n - 1][0] / 1000, y:pts[n - 1][1] / 1000}, {x:x2[0] / 1000, y:x2[1] / 1000}], 1.7);   // (farbKnown looks 1.65 km round: with less, a place by the edge of a map tile is not known)
   for (let guard = 0; guard < 24; guard++){ const B = baneBuild(Q, o); Q = B.Q;
     // (where along the bane the places are: the end of the piece that leads to each)
     const sAt = p => { let best = 0, bd = Infinity; for (const c of B.P){ if (c.k !== 'l') continue; for (const [x, z, s] of [[c.ax, c.az, c.s0], [c.bx, c.bz, c.s0 + c.len]]){ const d = Math.hypot(x - p[0], z - p[1]); if (d < bd){ bd = d; best = s; } } } return best; };

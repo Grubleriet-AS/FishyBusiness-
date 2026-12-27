@@ -45,18 +45,31 @@ LED.pieces = async (ax, az, bx, bz) => { const L = Math.hypot(bx - ax, bz - az),
       out.push([r.w.map(v => Math.floor(v)), +r.d.toFixed(1), +r.u.toFixed(2)]); } }
   return out; };
 // ---- the check (led.py sveip) ----
-// The baked net as the game reads it, leg by leg: for each of the boats that may use leg i and has less than `near` m of room there,
-// her whole hull swept along it on the geometry at the lowest water of a fortnight's tides, and round every turn she may make from it
-// to a leg of a higher number (17e-hovedled.js hledTurn's radius). No vessel is looked at. Gives what she touches: [[type, 'l' or the other leg, what, x, z] ...]
-LED.low = new Map();
+// The baked net as the game sails it, turn by turn: for each of the boats, every turn she may make between leg i and a leg of a higher
+// number, where either has less than `near` m of room for her, her whole hull swept on the geometry at the lowest water of a
+// fortnight's tides, from the middle of the one leg to the middle of the other. The way is laid by the game's own hledPts, with the
+// legs she may come from before them and go to after them as far as her hull reaches (every way there is, SW.most at most), since on
+// short legs her ends lie over the next ones. No vessel is looked at. Gives what she touches: [[type, i, j, what, x, z] ...]
+LED.low = new Map(); LED.SW = {most:24};
 LED.lowAt = (x, z) => { const k = Math.floor(x / 40000) + ',' + Math.floor(z / 40000); let v = LED.low.get(k); if (v == null) LED.low.set(k, v = planLowWater(S.t / 60, 360, x, z).Hmin); return v; };
-LED.sweep = async (i, types, near = 45) => { const N = await hledGet(), out = []; let n = 0; fixBoats = () => [];
-  for (const type of types){ const bb = baneBoat(type), P = dynCal(type).P, sq = dynSquat(P, bb.vmax, false), p = k => [N.X[k], N.Y[k]], [ax, az] = p(N.A[i]), [bx, bz] = p(N.B[i]), boat = planBoat(type, ax, az), q = hledNeeds(N.D, boat, sq, FARB.side, bb.R, 3);
+// the turns from leg i, sailed d, to the next: [[j, d] ...]
+LED.next = (N, q, open, i, d) => { const h = d ? N.A[i] : N.B[i], t = d ? N.B[i] : N.A[i], out = [], ux = (N.X[h] - N.X[t]) / N.len[i], uz = (N.Y[h] - N.Y[t]) / N.len[i];
+  for (let a = N.off[h]; a < N.off[h + 1]; a++){ const j = N.adj[a]; if (j === i || !open[j]) continue; const d2 = N.A[j] === h ? 0 : 1, h2 = d2 ? N.A[j] : N.B[j];
+    const f = Math.acos(Math.max(-1, Math.min(1, (ux * (N.X[h2] - N.X[h]) + uz * (N.Y[h2] - N.Y[h])) / N.len[j]))); if (hledTurn(q, f, Math.min(hledW(N, q, i, open[i]), hledW(N, q, j, open[j])), Math.min(N.len[i], N.len[j]) / 2)) out.push([j, d2]); }
+  return out; };
+// every way on from the end of leg i, sailed d, that is `need` m long or stops where the net does: [[[j, d] ...] ...]
+LED.on = (N, q, open, i, d, need, most) => { const out = []; const go = (i, d, left, way) => { if (out.length >= most) return; const nx = left > 0 && way.length < 12 ? LED.next(N, q, open, i, d).filter(([j]) => !way.some(w => w[0] === j)) : []; if (!nx.length){ out.push(way); return; } for (const [j, d2] of nx) go(j, d2, left - N.len[j], way.concat([[j, d2]])); }; go(i, d, need, []); return out; };
+LED.sweep = async (i, types, near = 45) => { const N = await hledGet(), out = []; let n = 0; fixBoats = () => []; const p = k => [N.X[k], N.Y[k]];
+  for (const type of types){ const bb = baneBoat(type), P = dynCal(type).P, sq = dynSquat(P, bb.vmax, false), [ax, az] = p(N.A[i]), boat = planBoat(type, ax, az), q = hledNeeds(N.D, boat, sq, FARB.side, bb.R, Math.max(1.5, bb.vmax / BANE.vSlow));
     if (!LED.open) LED.open = {}; const open = LED.open[type] || (LED.open[type] = hledOpen(N, q, (x, z) => planBoat(type, x, z).air + FARB.airOver)); if (!open[i]) continue;
-    const opt = planSweepOpt(boat, FARB.side, sq, P, null); opt.boats = false; const H = LED.lowAt(ax, az), v = k => open[k] === 2 ? BANE.vSlow : 0, o = Object.assign({}, bb, {end:false}), w = hledW(N, q, i, open[i]);
-    const run = async (Q, other) => { for (let k = 1; k < Q.length; k++) await farbNeed([{x:Q[k - 1][0] / 1000, y:Q[k - 1][1] / 1000}, {x:Q[k][0] / 1000, y:Q[k][1] / 1000}], 0.3); n++; const t = await farbRunA(baneFriG(baneBuild(Q, o), boat, H, opt)); if (t) out.push([type, other, t.what, Math.round(t.x), Math.round(t.z)]); };
-    if (w < near) await run([[ax, az, 0, 0, 0, 0], [bx, bz, 0, v(i), 0, 0]], 'l');
-    for (const c of [N.A[i], N.B[i]]) for (let a = N.off[c]; a < N.off[c + 1]; a++){ const j = N.adj[a]; if (j <= i || !open[j]) continue; const m = Math.min(w, hledW(N, q, j, open[j])); if (m >= near) continue;
-      const C = p(c), E = k => p(N.A[k] === c ? N.B[k] : N.A[k]), e = E(i), f = E(j), fi = Math.acos(Math.max(-1, Math.min(1, ((C[0] - e[0]) * (f[0] - C[0]) + (C[1] - e[1]) * (f[1] - C[1])) / (N.len[i] * N.len[j])))), r = hledTurn(q, fi, m, Math.min(N.len[i], N.len[j]) / 2); if (fi < 0.02 || !r) continue;
-      const cut = (g, l) => { const d = Math.min(l / 2, 600); return [C[0] + (g[0] - C[0]) * d / l, C[1] + (g[1] - C[1]) * d / l]; }, s = cut(e, N.len[i]), t = cut(f, N.len[j]); await run([[s[0], s[1], 0, 0, 0, 0], [C[0], C[1], r, v(i), 0, 0], [t[0], t[1], 0, v(j), 0, 0]], j); } }
+    const opt = planSweepOpt(boat, FARB.side, sq, P, null); opt.boats = false; const H = LED.lowAt(ax, az), o = Object.assign({}, bb, {end:false}), w = hledW(N, q, i, open[i]), half = boat.L / 2 + 15;
+    for (const d of [0, 1]) for (const [j, d2] of LED.next(N, q, open, i, d)){ if (j < i || Math.min(w, hledW(N, q, j, open[j])) >= near) continue;
+      // (the way before i is the way on from it turned round)
+      const bk = LED.on(N, q, open, i, 1 - d, half - N.len[i] / 2, 6).map(W => W.map(([k, e]) => [k, 1 - e]).reverse()), fw = LED.on(N, q, open, j, d2, half - N.len[j] / 2, 6); let m = 0;
+      go: for (const X of bk) for (const Y of fw){ if (X.some(a => Y.some(b => a[0] === b[0]) || a[0] === j) || Y.some(b => b[0] === i)) continue; if (++m > LED.SW.most) break go;
+        const legs = X.concat([[i, d], [j, d2]], Y), f = legs[0], g = legs[legs.length - 1], s = p(f[1] ? N.B[f[0]] : N.A[f[0]]), e = p(g[1] ? N.A[g[0]] : N.B[g[0]]), Q = hledPts(N, q, open, {s:{x:s[0], z:s[1]}, g:{x:e[0], z:e[1]}, legs}).map(v => [v[0], v[1], v[2], v[3], 0, 0]);
+        for (const v of Q) await farbNeed([{x:v[0] / 1000, y:v[1] / 1000}], 1.7); for (let k = 1; k < Q.length; k++) if (Math.hypot(Q[k][0] - Q[k - 1][0], Q[k][1] - Q[k - 1][1]) > 2000) await farbNeed([{x:Q[k - 1][0] / 1000, y:Q[k - 1][1] / 1000}, {x:Q[k][0] / 1000, y:Q[k][1] / 1000}], 1.7);
+        const B = baneBuild(Q, o), l0 = X.reduce((a, b) => a + N.len[b[0]], 0) + N.len[i] / 2, l1 = Y.reduce((a, b) => a + N.len[b[0]], 0) + N.len[j] / 2;
+        opt.part = [[Math.max(half, Math.min(l0, B.len - half)) - 15, Math.min(B.len - half, Math.max(half, B.len - l1)) + 15]]; if (opt.part[0][1] <= opt.part[0][0]) continue; n++;
+        const t = await farbRunA(baneFriG(B, boat, H, opt)); if (t){ out.push([type, i, j, t.what, Math.round(t.x), Math.round(t.z), t.keel == null ? null : +t.keel.toFixed(2)]); break go; } } } }
   return {n, hit:out}; };

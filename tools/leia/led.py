@@ -206,7 +206,7 @@ def sveip(par, path):
     for i, (p, q) in enumerate(L): no.setdefault(key(p, q), i)
     R = work("([i, t]) => LED.sweep(i, t)", [(str(no[k]), [no[k], BIG]) for k in order(no)], f, par, fresh=250)
     n = sum(l['r'].get('n', 0) for l in R); bad = [l for l in R if l['r'].get('hit') or l['r'].get('feil')]
-    print('%d etapper og svinger sveipt, %d etapper med treff' % (n, len(bad)))
+    print('%d svinger og etapper sveipt, %d etapper med treff' % (n, len(bad)))
     for l in bad: print(' ', L[int(l['k'])], l['r'].get('hit') or l['r'])
     return L, R
 
