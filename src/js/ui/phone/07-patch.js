@@ -2136,8 +2136,11 @@
       ['Tidevann for stedet du er, og sol og måne der båten er.', 'The tide where you are, and the sun and moon where the boat is.'],
       ['Autonav over hele kysten, og en kartplotter uten mørke felt når du drar i kartet.', 'Autonav along the whole coast, and a chart plotter without dark patches when you drag the map.']]]];
   const patchNew = () => { const i = PATCH.findIndex(p => p[0] === S.settings.patchSeen); return i < 0 ? PATCH.length : i; };
+  // the newest notes first and «Vis flere» for 50 more (issue #1081: all of them, about 600 cards, went in at once, and the list
+  // grows with every release); the place of the note seen last is looked up once, not twice a card
+  let patchN = 20;
   function patch(){
-    const seen = S.settings.patchLast, h = ['<div class="ph-c">'];
+    const seen = S.settings.patchLast, h = ['<div class="ph-c">'], seenI = seen ? PATCH.findIndex(p => p[0] === seen) : -1;
     // (the notes are text: laid in escaped, so a note can never be HTML, whatever let it into the list; 11.12.2026)
     const pe = v => String(v).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'})[c]);
     // the test edition (L1b, 10.11.2026; the channel test, cloudChannel() in ui/10f-cloud.js) says so on top: its notes are the newest
@@ -2145,8 +2148,9 @@
     // lie in the build
     if (typeof cloudChannel === 'function' && cloudChannel() === 'test')
       h.push('<p class="ph-note" id="patchTest"><span class="pnew ptest">' + L('på test', 'on test') + '</span> ' + L('Dette er testutgaven. Det nyeste her kommer til ' + gameHome('no').slice(8) + ' med neste oppdatering.', 'This is the test build. The newest here reaches ' + gameHome('en').slice(8) + ' with the next update.') + '</p>');
-    for (const [id, date, no, en, lines] of PATCH)
-      h.push('<div class="ph-card patchc"><h4>' + pe(L(no, en)) + (seen && PATCH.findIndex(p => p[0] === id) < PATCH.findIndex(p => p[0] === seen) ? ' <span class="pnew">' + L('Ny', 'New') + '</span>' : '') + '</h4><p class="ph-note">' + pe(date) + '</p><ul>' + lines.map(l => '<li>' + pe(L(l[0], l[1])) + '</li>').join('') + '</ul></div>');
+    PATCH.slice(0, patchN).forEach(([, date, no, en, lines], i) =>
+      h.push('<div class="ph-card patchc"><h4>' + pe(L(no, en)) + (i < seenI ? ' <span class="pnew">' + L('Ny', 'New') + '</span>' : '') + '</h4><p class="ph-note">' + pe(date) + '</p><ul>' + lines.map(l => '<li>' + pe(L(l[0], l[1])) + '</li>').join('') + '</ul></div>'));
+    if (PATCH.length > patchN) h.push('<button class="ph-btn alt" data-pa="patchmore">' + L('Vis flere', 'Show more') + '</button>');
     h.push('</div>');
     return h.join('');
   }
