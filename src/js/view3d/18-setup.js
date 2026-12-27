@@ -87,7 +87,12 @@
   // always in the pause after the sea had linked): a phone takes the GPU from a page that is put away, and the event may come first when it
   // is back. That is not the sea's doing: no step down, no mark left, and the start is made again when the context is given back
   const lostAway = () => stage === 'shadere' && (seaAway || document.visibilityState === 'hidden');
-  const seaUntry = () => { seaTryMark(false); if (seaMidTry) seaMidMark(false); if (seaRe){ seaRe = false; try { localStorage.removeItem(SEA_RE); } catch (e){} } };   // (the full sea once more is still to be had)
+  // (only this page's own marks: lost while it waits in seaMarksSettle, or away for more than SEA_FRESH, the mark there may be another tab's
+  // try under way. The full sea once more is still to be had)
+  const seaUntry = () => { const own = k => { const m = markRead(k); return !!m && m.id === SEAID; };
+    if (own(SEA_TRY)) seaTryMark(false); if (own(SEA_MIDTRY)) seaMidMark(false); seaMidTry = false;
+    if (seaRe && seaReGet().startsWith('try:' + SEAID + ':')) try { localStorage.removeItem(SEA_RE); } catch (e){}
+    seaRe = false; };
   // The middle sea on level 1 (tilbakemelding #106, 01.11.2026: Firefox on a GTX 980, «Havet vises ikke»; Jonas: «Det er viktig at
   // spillet oppleves så likt som mulig uansett hvilken enhet eller nettleser»): level 1 drew the near sea with the far pass's shader, with
   // no short waves, ripples, wake, foam or lanterns on the water, and every Direct3D started there (until 04.12.2026). It now first tries the lite vertex
