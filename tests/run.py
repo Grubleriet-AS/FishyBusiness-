@@ -50,6 +50,7 @@ LITE += ['toppliste']   # the leaderboard: at most 500 rows, fresh places furthe
 LITE += ['opptest']
 LITE += ['lag2test']   # the Fiskarlag app: the players' own lags (Fiskarlag 2 FL1, steg 198)
 LITE += ['lag2avt']   # the lag's agreements with the fish plants (Fiskarlag 2 FL3, steg 200)
+LITE += ['stilletegning']   # an answer in the background that changes nothing writes nothing in the phone (issue #1085)
 LITE += ['lag2hjelp']   # «Be laget»: ice, bait and mending between the members of a lag (Fiskarlag 2 FL7, steg 205)
 LITE += ['lag2fadder']   # the link into a lag and the fadder of a new member (Fiskarlag 2 FL8, steg 206)
 LITE += ['lag2coop']   # quota cooperation between two members of a lag (Fiskarlag 2 FL4b part B, steg 202)
@@ -944,6 +945,10 @@ for _f, _t in (('havkit.py', ['h3dshot', 'deckshot']), ('tral60.py', ['h3dshot',
 # the leaderboard a long way down: at most 500 rows, the rows further down fetched again with the first page, drawn again only on a change (issue #1084)
 for _f in ('src/js/ui/10h-world.js', 'src/js/ui/phone/09-vaer-post-salg-redning.js', 'tests/toppliste.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['toppliste']))
 D3 += ['npcminne']; COVER['tests/npcminne.py'] = ['npcminne']; COVER['src/js/view3d/20-trawl-seine.js'] = COVER.get('src/js/view3d/20-trawl-seine.js', []) + ['npcminne']   # (25.12.2026, klynge:161ab007: the other boats' models leave the page's memory once the GPU has them)
+D3 += ['pubchatstille']   # the pub's chat writes only on a change (issue #1085)
+# an answer in the background that changes nothing writes nothing in the phone (PHONE.renderQuiet; issue #1085)
+for _f in ('src/js/ui/phone/06-render.js', 'src/js/ui/phone/14-act.js', 'src/js/ui/10x-lag.js', 'src/js/ui/10k-friends.js', 'tests/stilletegning.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['stilletegning']))
+for _f in ('src/js/ui/09b-pub.js', 'tests/pubchatstille.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['pubchatstille']))
 
 # (last in the file, steg 225, 11.12.2026: it stood above the lines from «S5» on, so run as a script the tests registered below it
 # (leppetest, ordkvalitet, landfast, chunkstart) were in no list and covered no file: «changed» and «all» never ran them, and chunkstart,

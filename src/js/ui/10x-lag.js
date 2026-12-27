@@ -36,7 +36,7 @@ const LAG2 = (() => {
   function blurField(){ const ae = document.activeElement; if (ae && FIELDS.includes(ae.id)){ keep(); ae.blur(); } }
   function rerender(){
     const ae = document.activeElement;
-    if (appOpen() && !(ae && FIELDS.includes(ae.id))){ keep(); PHONE.render(); }
+    if (appOpen() && !(ae && FIELDS.includes(ae.id))){ keep(); PHONE.renderQuiet(); }   // (written again only when the page changed, issue #1085)
     sbRedraw();   // (Stambordet in the pub, when it is open: the lag, the week and the records have come)
   }
   function fetch(force){
@@ -745,8 +745,9 @@ const LAG2 = (() => {
   function chRefresh(){
     const el = document.getElementById('lgChat'); if (!el || !chOpen()) return;
     const v = document.getElementById('phView'), low = CH.low || (v ? v.scrollHeight - v.scrollTop - v.clientHeight < 80 : false); CH.low = false;
-    const tw = document.getElementById('lgTow'); if (tw) tw.innerHTML = towHtml();
-    el.innerHTML = chList(); if (v && low) v.scrollTop = v.scrollHeight;
+    // (each written only when it changed: the list of up to 200 lines was written again every 12 s, issue #1085)
+    const tw = document.getElementById('lgTow'), th = tw && towHtml(); if (tw && tw._h !== th){ tw.innerHTML = th; tw._h = th; }
+    const h = chList(); if (el._h !== h){ el.innerHTML = h; el._h = h; } if (v && low) v.scrollTop = v.scrollHeight;
   }
   function pageKanal(d){
     if (CH.off) return '<div class="ph-card"><p class="ph-note">' + L('Kanalen er ikke klar på serveren ennå.', 'The channel is not ready on the server yet.') + '</p></div>';
