@@ -1,0 +1,62 @@
+// The fairway net measured on the map for every size of boat (Autonav 2.0 F4, steg 144), the page's half of led.py. Everything here is
+// asked of the planner's own map (src/js/core/17-farbar.js: the field, and the geometry for the last word), so what a leg is said to
+// be is what the planner itself would find there.
+// LED.D: the depths (m at chart datum, her draught, the keel's half metre and the squat) a leg's width is kept for.
+// A measure is {w:[one per depth: metres from the leg's line to the nearest thing nobody can pass or water shallower than that depth,
+// LED.R at most], d (m: the least water on the line, 12.7 at most), u (m: the lowest deck over it, the highest tide under; 99 none)}
+window.LED = {D:[1.2, 1.7, 2.6, 3.5, 4.5, 5.2, 6.5, 8, 9.4], R:60, piece:250, fine:30, side:2, n:{pieces:0, fine:0, unk:0, tiles:0}};
+// (the field's tiles are kept here as they were built: the field calls every tile old when more of the map comes in anywhere, and each is
+// built with the map round it in, so a strip's first tiles were built over and over as the map along it came)
+LED.T = new Map(); LED.max = 500;
+LED.tile = (cell, x, z) => { const T = FARB.F.N * cell, fx = Math.floor(x / T), fz = Math.floor(z / T), k = cell + '|' + fx + '|' + fz; if (LED.tk !== k){ LED.tk = k; LED.tt = LED.T.get(k) || null; LED.tx = fx * T; LED.tz = fz * T; } return LED.tt; };
+// the tiles of a strip R m to each side of a leg
+LED.need = async (ax, az, bx, bz, cell, R) => { const T = FARB.F.N * cell, L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(L / R)), seen = new Set();
+  for (let i = 0; i <= n; i++){ const x = ax + (bx - ax) * i / n, z = az + (bz - az) * i / n; for (const [u, v] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 0]]){ const fx = Math.floor((x + u * R) / T), fz = Math.floor((z + v * R) / T), k = cell + '|' + fx + '|' + fz; if (seen.has(k)) continue; seen.add(k);
+      let t = LED.T.get(k); if (t){ LED.T.delete(k); LED.T.set(k, t); continue; }
+      for (let q = 0; q < 8 && !t; q++){ await farbFieldNeed(fx * T + 1, fz * T + 1, (fx + 1) * T - 1, (fz + 1) * T - 1, cell); t = farbFieldTile(cell, fx, fz); }
+      if (!t) throw new Error('no tile ' + k); LED.T.set(k, t); LED.n.tiles++; } }
+  for (const k of LED.T.keys()){ if (LED.T.size <= LED.max) break; if (!seen.has(k)) LED.T.delete(k); }
+  LED.tk = ''; };
+// one straight piece on cells of a size (the tiles are in): never more room than there is. A cell's water is the least within a cell and
+// a half of its middle, so what is shallow counts as a cell nearer than it lies; the distance is the field's, less how far the line is
+// from the middle it was asked at
+LED.piece1 = (ax, az, bx, bz, cell) => { const K = LED.D.length, w = new Array(K).fill(LED.R), F = FARB.F, N = F.N, R = LED.R, dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz) || 1e-9, ux = dx / L, uz = dz / L; let d = 12.7, u = 99, unk = 0;
+  const lo = (p, q) => Math.floor(p / cell), x0 = Math.min(ax, bx) - R, x1 = Math.max(ax, bx) + R, z0 = Math.min(az, bz) - R, z1 = Math.max(az, bz) + R, steep = Math.abs(dz) >= Math.abs(dx), hw = R * L / Math.max(1e-6, steep ? Math.abs(dz) : Math.abs(dx));
+  const cellAt = (X, Z) => { const t = LED.tile(cell, X, Z), a = (X - ax) * ux + (Z - az) * uz, c = a < 0 ? 0 : a > L ? L : a, s = Math.hypot(X - ax - ux * c, Z - az - uz * c); if (s > R) return;
+    if (!t || t.none){ unk++; for (let k = 0; k < K; k++) if (s < w[k]) w[k] = s; d = 0; return; }
+    const k = Math.floor((Z - LED.tz) / cell) * N + Math.floor((X - LED.tx) / cell), zz = t.z[k]; let dep = zz === 255 ? 0 : zz / F.zs; if (zz === 255) unk++;
+    if (dep < LED.D[K - 1] && zz !== 254) for (let j = K - 1; j >= 0 && dep < LED.D[j]; j--) if (s < w[j]) w[j] = s;
+    if (s <= cell && dep < d) d = dep;
+    if (s <= 14 && t.u[k] !== 255){ const uu = t.u[k] * 0.25 + (t.du ? t.du[k] / 64 : 0); if (uu < u) u = uu; } };
+  if (steep) for (let j = lo(z0); j <= lo(z1); j++){ const Z = (j + 0.5) * cell, xc = ax + dx * Math.max(0, Math.min(1, (Z - az) / dz)); for (let i = lo(xc - hw); i <= lo(xc + hw); i++) cellAt((i + 0.5) * cell, Z); }
+  else for (let i = lo(x0); i <= lo(x1); i++){ const X = (i + 0.5) * cell, zc = az + dz * Math.max(0, Math.min(1, (X - ax) / dx)); for (let j = lo(zc - hw); j <= lo(zc + hw); j++) cellAt(X, (j + 0.5) * cell); }
+  // (what nobody can pass, along the line: a distance falls at most as fast as she goes)
+  let ws = R; for (let s = 0; ; ){ const X = ax + ux * s, Z = az + uz * s, i0 = Math.floor(X / cell - 0.5), j0 = Math.floor(Z / cell - 0.5); let b = 0;
+    for (let q = 0; q < 4; q++){ const cx = (i0 + (q & 1) + 0.5) * cell, cz = (j0 + (q >> 1) + 0.5) * cell, t = LED.tile(cell, cx, cz); if (!t || t.none) continue; const v = t.d[Math.floor((cz - LED.tz) / cell) * N + Math.floor((cx - LED.tx) / cell)] * F.q - Math.hypot(cx - X, cz - Z); if (v > b) b = v; }
+    const st = Math.max(1, b * 0.1); if (b - (s < L ? st / 2 : 0) < ws) ws = Math.max(0, b - (s < L ? st / 2 : 0)); if (s >= L) break; s = Math.min(L, s + st); }
+  // (capped at 60 the field says 57 in the middle of open water, the line being off the cells' middles: that is all the room there is)
+  if (ws < F.cap - cell * 1.6) for (let k = 0; k < K; k++) if (ws < w[k]) w[k] = ws;
+  if (unk) LED.n.unk++; return {w, d, u, unk}; };
+// a leg in pieces of LED.piece m, each on cells of 4 m, and of 2 m where it is narrow
+LED.pieces = async (ax, az, bx, bz) => { const L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(L / LED.piece)), out = [], P = i => [ax + (bx - ax) * i / n, az + (bz - az) * i / n];
+  for (let g = 0; g < n; g += 16){ const m = Math.min(n, g + 16), a = P(g), b = P(m); await LED.need(a[0], a[1], b[0], b[1], 4, LED.R + 8);
+    for (let i = g; i < m; i++){ const p = P(i), q = P(i + 1); LED.n.pieces++; let r = LED.piece1(p[0], p[1], q[0], q[1], 4);
+      if (Math.min(...r.w) < LED.fine){ LED.n.fine++; await LED.need(p[0], p[1], q[0], q[1], 2, LED.R + 6); const f = LED.piece1(p[0], p[1], q[0], q[1], 2); r = {w:f.w.map((v, k) => Math.max(v, r.w[k])), d:Math.max(f.d, r.d), u:f.u === 99 ? r.u : f.u, unk:f.unk}; }
+      out.push([r.w.map(v => Math.floor(v)), +r.d.toFixed(1), +r.u.toFixed(2)]); } }
+  return out; };
+// ---- the check (led.py sveip) ----
+// The baked net as the game reads it, leg by leg: for each of the boats that may use leg i and has less than `near` m of room there,
+// her whole hull swept along it on the geometry at the lowest water of a fortnight's tides, and round every turn she may make from it
+// to a leg of a higher number (17e-hovedled.js hledTurn's radius). No vessel is looked at. Gives what she touches: [[type, 'l' or the other leg, what, x, z] ...]
+LED.low = new Map();
+LED.lowAt = (x, z) => { const k = Math.floor(x / 40000) + ',' + Math.floor(z / 40000); let v = LED.low.get(k); if (v == null) LED.low.set(k, v = planLowWater(S.t / 60, 360, x, z).Hmin); return v; };
+LED.sweep = async (i, types, near = 45) => { const N = await hledGet(), out = []; let n = 0; fixBoats = () => [];
+  for (const type of types){ const bb = baneBoat(type), P = dynCal(type).P, sq = dynSquat(P, bb.vmax, false), p = k => [N.X[k], N.Y[k]], [ax, az] = p(N.A[i]), [bx, bz] = p(N.B[i]), boat = planBoat(type, ax, az), q = hledNeeds(N.D, boat, sq, FARB.side, bb.R, 3);
+    if (!LED.open) LED.open = {}; const open = LED.open[type] || (LED.open[type] = hledOpen(N, q, (x, z) => planBoat(type, x, z).air + FARB.airOver)); if (!open[i]) continue;
+    const opt = planSweepOpt(boat, FARB.side, sq, P, null); opt.boats = false; const H = LED.lowAt(ax, az), v = k => open[k] === 2 ? BANE.vSlow : 0, o = Object.assign({}, bb, {end:false}), w = hledW(N, q, i, open[i]);
+    const run = async (Q, other) => { for (let k = 1; k < Q.length; k++) await farbNeed([{x:Q[k - 1][0] / 1000, y:Q[k - 1][1] / 1000}, {x:Q[k][0] / 1000, y:Q[k][1] / 1000}], 0.3); n++; const t = await farbRunA(baneFriG(baneBuild(Q, o), boat, H, opt)); if (t) out.push([type, other, t.what, Math.round(t.x), Math.round(t.z)]); };
+    if (w < near) await run([[ax, az, 0, 0, 0, 0], [bx, bz, 0, v(i), 0, 0]], 'l');
+    for (const c of [N.A[i], N.B[i]]) for (let a = N.off[c]; a < N.off[c + 1]; a++){ const j = N.adj[a]; if (j <= i || !open[j]) continue; const m = Math.min(w, hledW(N, q, j, open[j])); if (m >= near) continue;
+      const C = p(c), E = k => p(N.A[k] === c ? N.B[k] : N.A[k]), e = E(i), f = E(j), fi = Math.acos(Math.max(-1, Math.min(1, ((C[0] - e[0]) * (f[0] - C[0]) + (C[1] - e[1]) * (f[1] - C[1])) / (N.len[i] * N.len[j])))), r = hledTurn(q, fi, m, Math.min(N.len[i], N.len[j]) / 2); if (fi < 0.02 || !r) continue;
+      const cut = (g, l) => { const d = Math.min(l / 2, 600); return [C[0] + (g[0] - C[0]) * d / l, C[1] + (g[1] - C[1]) * d / l]; }, s = cut(e, N.len[i]), t = cut(f, N.len[j]); await run([[s[0], s[1], 0, 0, 0, 0], [C[0], C[1], r, v(i), 0, 0], [t[0], t[1], 0, v(j), 0, 0]], j); } }
+  return {n, hit:out}; };

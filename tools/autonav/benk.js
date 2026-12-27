@@ -214,6 +214,14 @@
       const x0 = Math.min(...pts.map(p => p.x)) - pad, x1 = Math.max(...pts.map(p => p.x)) + pad, y0 = Math.min(...pts.map(p => p.y)) - pad, y1 = Math.max(...pts.map(p => p.y)) + pad;
       for (let ty = Math.floor(y0 / T); ty <= Math.floor(y1 / T); ty++) for (let tx = Math.floor(x0 / T); tx <= Math.floor(x1 / T); tx++) if (vecHas(tx, ty)){ tiles.push([tx, ty]); vecWant(tx * T, ty * T, (tx + 1) * T - 0.001, (ty + 1) * T - 0.001); }
       const t0 = performance.now(); while (performance.now() - t0 < ms){ if (tiles.every(([tx, ty]) => vecTile(tx, ty))) return true; await sleep(60); } return false; },
+    // A long trip (--lange, steg 144): the packs over the box round the whole of it are most of the coast, more than a page can hold.
+    // Those by the two ends are waited for before the way is found, and those round her as she comes to them: both engines' loops ask
+    // simAreaReady before each step, and it says no while a pack within 4 km of her is not in
+    farOff:() => BK.A && BK.Z && dist(BK.A.p || BK.from, BK.Z.p) > 30,
+    async vecEnds(){ return await BK.vecReady([BK.from], 4) && await BK.vecReady([BK.Z.p], 4); },
+    vecNear(p){ if (!MAPD.man) return true; const T = MAPD.man.tile, key = Math.floor(p.x) + ',' + Math.floor(p.y); if (BK.vecAt === key) return true; let ok = true;
+      for (let ty = Math.floor((p.y - 4) / T); ty <= Math.floor((p.y + 4) / T); ty++) for (let tx = Math.floor((p.x - 4) / T); tx <= Math.floor((p.x + 4) / T); tx++) if (vecHas(tx, ty) && !vecTile(tx, ty)){ vecWant(tx * T, ty * T, (tx + 1) * T - 0.001, (ty + 1) * T - 0.001); ok = false; }
+      if (ok) BK.vecAt = key; return ok; },
     // the route as a tap in the chart plotter finds it (draftWay), timed: the time it took and the longest the page's own thread was
     // held between two turns of the event loop while it was worked out
     async route(A, Z, from){ const b = S.boat, atN = b.status === 'port' && berthKind(b) === 'naust'; let nt = null;
@@ -420,5 +428,6 @@
     const m = [50, 100, 200, 500, 1000, 2000, 5000].find(v => v / cell * sc > 70) || 5000; g.fillStyle = '#000'; g.fillRect(cv.width - 30 - m / cell * sc, 50, m / cell * sc, 3); g.font = '12px sans-serif'; g.fillText(m + ' m', cv.width - 30 - m / cell * sc, 44);
     return cv.toDataURL('image/png'); };
   // the observer after every step of the model, and each step timed (the step alone, not the observer)
+  const sr0 = simAreaReady; simAreaReady = function(){ return sr0.apply(this, arguments) && (!BK.cur || !BK.farOff() || BK.vecNear(S.boat.pos)); };
   const dt0 = dynTick; dynTick = function(){ const c = BK.cur, t0 = c ? performance.now() : 0, r = dt0.apply(this, arguments); if (c){ const ms = performance.now() - t0; c.tN++; c.tSum += ms; if (ms > c.tMax) c.tMax = ms; } try { BK.watch(); } catch (e){ BK.err = String(e && e.stack || e).slice(0, 300); } return r; };
   return true; }

@@ -1,0 +1,223 @@
+#!/usr/bin/env python3
+"""The fairway net for every size of boat (Autonav 2.0 F4 «Hovedleden», steg 144): Kystverket's fairways as today's Autonav has them
+(src/data/leinett.json, tools/leia/leinett.py and bake.py), measured leg by leg on the planner's own map (led.js, 17-farbar.js) and
+laid with what each leg has room for: how wide for each depth, the least water, the lowest deck. Out comes src/data/hovedled.b64, which
+17e-hovedled.js reads; leinett.json is not touched.
+
+    node build.mjs (with the whole coast and the vec packs in dist-vec/), then, each step kept in tools/leia/out/ and taken up where it stopped:
+    python3 tools/leia/led.py maal        every leg of today's net measured
+    python3 tools/leia/led.py bygg        that, the short cuts, the big boats' own ways, and the file (an hour or two the first time)
+    python3 tools/leia/led.py sveip       the file as it lies in a build (KYST_DIST), every tight leg and turn swept with the whole hull
+"""
+import argparse, base64, collections, hashlib, heapq, json, math, os, subprocess, sys, zlib
+import numpy as np
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE)); OUT = os.path.join(HERE, 'out')
+sys.path.insert(0, HERE)
+from ledside import work, lines
+D = [1.2, 1.7, 2.6, 3.5, 4.5, 5.2, 6.5, 8, 9.4]   # led.js LED.D
+
+key = lambda a, b: '%d,%d,%d,%d' % (*a, *b) if a <= b else '%d,%d,%d,%d' % (*b, *a)
+xy = lambda k: [int(v) for v in k.split(',')]
+
+
+def base():
+    """The legs of today's net, each once: {key}"""
+    N = json.load(open(os.path.join(ROOT, 'src', 'data', 'leinett.json'), encoding='utf-8')); P = list(zip(N['nodes'][::2], N['nodes'][1::2]))
+    return {key(P[a], P[b]) for w in N['ways'] for a, b in zip(w, w[1:]) if math.dist(P[a], P[b]) > 1}
+
+
+# the order along the coast: strips of 40 km from the north, so the jobs after each other share the map's tiles
+def order(K):
+    def f(k): a = xy(k); y = (a[1] + a[3]) / 2; x = (a[0] + a[2]) / 2; s = int(y // 40000); return (s, x if s % 2 else -x)
+    return sorted(K, key=f)
+
+
+MAAL = "async a => ({p:await LED.pieces(...a), s:SJO.on ? sjoIn(Math.min(a[0], a[2]) / 1000 - 0.1, Math.min(a[1], a[3]) / 1000 - 0.1, Math.max(a[0], a[2]) / 1000 + 0.1, Math.max(a[1], a[3]) / 1000 + 0.1).length : 0})"
+
+
+def measure(K, name, par):
+    """The legs' pieces: {key: [[w ...], d, u] ...}, the least of the map with the chart's own depths at the harbours (#dybde2) and
+    without them, where a leg comes into one of their windows"""
+    A = {l['k']: l['r'] for l in work(MAAL, [(k, xy(k)) for k in order(K)], os.path.join(OUT, name + '.jsonl'), par)}
+    B = {l['k']: l['r'] for l in work(MAAL, [(k, xy(k)) for k in order(k for k in K if A[k].get('s'))], os.path.join(OUT, name + '-uten.jsonl'), par, flags='')}
+    R = {}
+    for k in K:
+        a = A[k]
+        if 'p' not in a: print('ikke målt', k, a); continue
+        p = a['p']
+        if k in B and 'p' in B[k]: p = [[[min(v) for v in zip(q[0], r[0])], min(q[1], r[1]), min(q[2], r[2])] for q, r in zip(p, B[k]['p'])]
+        R[k] = p
+    return R
+
+
+# ---- the boats, and what each can use (17e-hovedled.js hledNeeds, hledOpen, hledTurn) ----
+def boats():
+    f = os.path.join(OUT, 'baater.json')
+    if not os.path.exists(f):
+        js = "() => Object.fromEntries(Object.keys(VESSELS).map(k => { const b = farbBoat(k), bb = baneBoat(k); let sq = 0; try { sq = dynSquat(dynCal(k).P, bb.vmax, false); } catch (e){} return [k, {L:b.L, B:b.B, T:b.T, sq, R:bb.R, v:bb.vmax, air:Math.max(2, Math.min(16, b.L * 0.35))}]; }))"
+        r = work(js, [('b', None)], f + 'l', 1); json.dump(r[-1]['r'], open(f, 'w'))
+    return json.load(open(f))
+
+
+KEEL, SIDE = 0.47, 2   # 17-farbar.js FARB.keel less FARB.eps, FARB.side
+cls = lambda z: next((i for i, d in enumerate(D) if d >= z - 1e-9), len(D))
+
+
+def opens(b, w, u):
+    """0 shut, 1 open at full speed, 2 open slowly. (The deck by the game's rule for her height, 17c-plan.js planBoat, with no tide taken
+    off: at worst shut here and open in the game.)"""
+    c = b['B'] / 2 + SIDE; f, s = cls(b['T'] + KEEL + b['sq']), cls(b['T'] + KEEL)
+    if u < b['air'] + 1: return 0
+    return 1 if f < len(D) and w[f] >= c else 2 if s < len(D) and w[s] >= c else 0
+
+
+least = lambda p: ([min(v) for v in zip(*(q[0] for q in p))], min(q[1] for q in p), min(q[2] for q in p))
+
+
+class Graph:
+    """Legs, {key: length}, as places and their neighbours"""
+    def __init__(s, legs):
+        s.adj = {}
+        for k, l in legs.items(): a = xy(k); p, q = (a[0], a[1]), (a[2], a[3]); s.adj.setdefault(p, []).append((q, l)); s.adj.setdefault(q, []).append((p, l))
+
+    def comps(s):
+        C = {}; n = 0
+        for r in s.adj:
+            if r in C: continue
+            C[r] = n; st = [r]
+            while st:
+                u = st.pop()
+                for v, _ in s.adj[u]:
+                    if v not in C: C[v] = n; st.append(v)
+            n += 1
+        return C
+
+    def far(s, a, lim, to=None):
+        d = {a: 0}; H = [(0, a)]; done = {}
+        while H:
+            f, u = heapq.heappop(H)
+            if u in done: continue
+            done[u] = f
+            if u == to: break
+            for v, l in s.adj.get(u, ()):
+                if f + l <= lim and f + l < d.get(v, 1e18): d[v] = f + l; heapq.heappush(H, (f + l, v))
+        return done
+
+
+length = lambda k: math.dist(xy(k)[:2], xy(k)[2:])
+
+
+# ---- straight short cuts over open water ----
+def snar(R):
+    """The keys of the short cuts, laid against the legs with room for the biggest boat (ledsnar.mjs)"""
+    f = os.path.join(OUT, 'snar.json')
+    if not os.path.exists(os.path.join(OUT, 'kart.bin')): subprocess.run(['node', os.path.join(HERE, 'ledkart.mjs')], check=True)
+    if not os.path.exists(f):
+        P = sorted({p for k in R for p in (tuple(xy(k)[:2]), tuple(xy(k)[2:]))}); I = {p: i for i, p in enumerate(P)}
+        L = [[I[tuple(xy(k)[:2])], I[tuple(xy(k)[2:])]] for k, p in R.items() if min(least(p)[0]) >= 25]
+        json.dump({'nodes': P, 'legs': L}, open(f + '.inn', 'w')); subprocess.run(['node', os.path.join(HERE, 'ledsnar.mjs'), f + '.inn', f + '.ut'], check=True)
+        json.dump([key(P[a], P[b]) for a, b in json.load(open(f + '.ut'))], open(f, 'w'))
+    return set(json.load(open(f)))
+
+
+# ---- ways of their own where a boat cannot follow the fairway ----
+VEI = """async ([ax, az, bx, bz, type, side]) => { fixBoats = () => []; const r = await planBane({x:ax / 1000, y:az / 1000}, {x:bx / 1000, y:bz / 1000}, type, {near:true, end:false, side, hrs:360, alt:false});
+  return r.bane ? {q:r.bane.Q.map(q => [Math.round(q[0]), Math.round(q[1])]), len:Math.round(r.bane.len)} : {why:r.why[0], cause:r.cause, at:r.at && r.at.map(Math.round)}; }"""
+
+
+def around(R, b, name, side, par):
+    """For one boat: between the places where the net open to her meets the legs shut to her, a way searched by the planner itself, with
+    more room to the sides than it asks (side, m), wherever the open net has none or goes a clear detour. The keys of the ways' legs"""
+    st = {k: opens(b, *least(p)[::2]) for k, p in R.items()}
+    G = Graph({k: length(k) for k in R if st[k]}); C = G.comps(); size = collections.Counter(C.values()); shut = Graph({k: length(k) for k in R if not st[k]}); jobs = set()
+    for a in shut.adj:
+        if a not in C or size[C[a]] < 4: continue
+        # the places by the open net that this one reaches over shut legs, the nearest first
+        near = sorted((l, q) for q, l in shut.far(a, 30000).items() if q != a and q in C and size[C[q]] >= 4)
+        for l, q in near[:3]:
+            if C[a] != C[q] or q not in G.far(a, l * 1.25 + 500, q): jobs.add(key(a, q))
+    tail = ',%s,%d' % (name, side)
+    r = {l['k']: l['r'] for l in work(VEI, [(k + tail, xy(k) + [name, side]) for k in order(jobs)], os.path.join(OUT, 'vei.jsonl'), par, fresh=40, secs=300)}
+    ways = [v['q'] for k, v in r.items() if k.endswith(tail) and v.get('q')]
+    print('%s, %d m til sidene: %d strekk spurt, %d veier' % (name, side, len(jobs), sum(1 for k in jobs if r.get(k + tail, {}).get('q'))), flush=True)
+    return {key(tuple(u), tuple(v)) for q in ways for u, v in zip(q, q[1:]) if u != v}
+
+
+# ---- the net ----
+def net(par):
+    V = boats(); R = measure(base(), 'maal', par); R.update(measure(snar(R) - set(R), 'snar', par))
+    for name in ('pelagisk', 'snokrabbe', 'bunntral', 'autoliner', 'ringnot38', 'kyst21', 'sjark', 'skiff'):
+        for side in (6, 4): R.update(measure(around(R, V[name], name, side, par) - set(R), 'veier', par))
+    return V, R
+
+
+def cut(k, p):
+    """A leg cut where its room changes for some boat, so a narrow in the middle of an open leg asks slow going and gentle turns only
+    there: [(key, w, d, u) ...]"""
+    a = xy(k); n = len(p); lev = lambda q: tuple(sum(v >= t for t in (3.2, 4.4, 5.7, 7.3, 9.8, 20, 40)) for v in q[0]) + (q[2] < 17,)
+    S = [[0, 1, lev(p[0])]]
+    for i in range(1, n):
+        if lev(p[i]) == S[-1][2]: S[-1][1] = i + 1
+        else: S.append([i, i + 1, lev(p[i])])
+    # (parts that differ little are one: at most eight to a leg, the two most alike joined first, by what is lost)
+    lost = lambda A, B: (B[1] - B[0]) * sum(max(0, y - x) for x, y in zip(A[2], B[2])) + (A[1] - A[0]) * sum(max(0, x - y) for x, y in zip(A[2], B[2]))
+    while len(S) > 1:
+        c, i = min((lost(S[i], S[i + 1]), i) for i in range(len(S) - 1))
+        if c > 6 and len(S) <= 8: break
+        S[i:i + 2] = [[S[i][0], S[i + 1][1], tuple(min(x, y) for x, y in zip(S[i][2], S[i + 1][2]))]]
+    P = lambda i: (round(a[0] + (a[2] - a[0]) * i / n), round(a[1] + (a[3] - a[1]) * i / n)); out = []
+    for i, j, _ in S:
+        w, d, u = least(p[i:j])
+        if len(S) > 1: w = [v if v >= 57 else max(0, v - 1) for v in w]   # (the places between are rounded to the metre)
+        out.append((key(P(i), P(j)), w, d, u))
+    return out
+
+
+def write(V, R, path):
+    L = {}
+    for k, p in R.items():
+        for q, w, d, u in cut(k, p):
+            if any(opens(b, w, u) for b in V.values()): L[q] = (w, d, u)
+    # only what hangs together: a part of its own is no use to a long way
+    C = Graph({k: 1 for k in L}).comps(); main = collections.Counter(C.values()).most_common(1)[0][0]; L = {k: v for k, v in L.items() if C[tuple(xy(k)[:2])] == main}
+    P = sorted({p for k in L for p in (tuple(xy(k)[:2]), tuple(xy(k)[2:]))}, key=lambda p: (p[1] // 20000, p[0])); I = {p: i for i, p in enumerate(P)}; K = sorted(L, key=lambda k: (I[tuple(xy(k)[:2])], I[tuple(xy(k)[2:])]))
+    assert len(P) < 65536
+    X = np.array([p[0] for p in P], '<i4'); Y = np.array([p[1] for p in P], '<i4'); A = np.array([I[tuple(xy(k)[:2])] for k in K], '<u2'); B = np.array([I[tuple(xy(k)[2:])] for k in K], '<u2')
+    W = np.array([L[k][0] for k in K], np.uint8); DM = np.array([min(127, int(L[k][1] * 10 + 1e-6)) for k in K], np.uint8); U = np.array([255 if L[k][2] >= 63 else int(L[k][2] * 4 + 1e-6) for k in K], np.uint8)
+    head = json.dumps({'n': len(P), 'm': len(K), 'D': D, 'src': 'Kystverket: hovedled og biled (Geonorge WFS farled), NLOD; malt mot spillets kart (tools/leia/led.py)'}).encode()
+    b = b'HLD1' + len(head).to_bytes(4, 'little') + head; b += bytes(-len(b) % 4) + X.tobytes() + Y.tobytes() + A.tobytes() + B.tobytes() + W.tobytes() + DM.tobytes() + U.tobytes()
+    with open(path, 'w') as f: f.write(base64.b64encode(b).decode())
+    print('%d steder, %d etapper, %.0f km; %.0f kB (%.0f kB pakket)' % (len(P), len(K), sum(length(k) for k in K) / 1000, len(b) / 1000, len(zlib.compress(b, 9)) / 1000))
+    for n, v in V.items():
+        o = {k: length(k) for k in K if opens(v, L[k][0], L[k][2])}; c = collections.Counter(Graph(o).comps().values()).most_common(3); print('  %-12s %5d etapper, %6.0f km, største sammenhengende: %s steder' % (n, len(o), sum(o.values()) / 1000, [q[1] for q in c]))
+
+
+def read(path):
+    """The file back: [((x, y), (x, y)) ...], the legs as 17e-hovedled.js numbers them"""
+    b = base64.b64decode(open(path).read()); hl = int.from_bytes(b[4:8], 'little'); h = json.loads(b[8:8 + hl]); at = 8 + hl; at += -at % 4; n, m = h['n'], h['m']
+    X, Y = np.frombuffer(b, '<i4', n, at), np.frombuffer(b, '<i4', n, at + 4 * n); A, B = np.frombuffer(b, '<u2', m, at + 8 * n), np.frombuffer(b, '<u2', m, at + 8 * n + 2 * m)
+    return [((int(X[p]), int(Y[p])), (int(X[q]), int(Y[q]))) for p, q in zip(A, B)]
+
+
+# ---- the check: the net as it lies in the build (KYST_DIST), every leg and turn that is tight for a boat swept with her whole hull ----
+BIG = ['skiff', 'sjark', 'kyst15', 'kyst21', 'ringnot38', 'autoliner', 'snokrabbe', 'bunntral', 'pelagisk']
+def sveip(par, path):
+    L = read(path); mark = hashlib.sha256(open(path, 'rb').read()).hexdigest()[:8]; f = os.path.join(OUT, 'sveip-%s.jsonl' % mark); no = {}
+    for i, (p, q) in enumerate(L): no.setdefault(key(p, q), i)
+    R = work("([i, t]) => LED.sweep(i, t)", [(str(no[k]), [no[k], BIG]) for k in order(no)], f, par, fresh=250)
+    n = sum(l['r'].get('n', 0) for l in R); bad = [l for l in R if l['r'].get('hit') or l['r'].get('feil')]
+    print('%d etapper og svinger sveipt, %d etapper med treff' % (n, len(bad)))
+    for l in bad: print(' ', L[int(l['k'])], l['r'].get('hit') or l['r'])
+    return L, R
+
+
+def main():
+    ap = argparse.ArgumentParser(); ap.add_argument('steg', choices=['maal', 'bygg', 'sveip']); ap.add_argument('--par', type=int, default=2)
+    ap.add_argument('--ut', default=os.path.join(ROOT, 'src', 'data', 'hovedled.b64'))
+    a = ap.parse_args(); os.makedirs(OUT, exist_ok=True)
+    if a.steg == 'maal': R = measure(base(), 'maal', a.par); print(len(R), 'etapper målt')
+    elif a.steg == 'sveip': sveip(a.par, a.ut)
+    else: write(*net(a.par), a.ut)
+
+
+if __name__ == '__main__': main()

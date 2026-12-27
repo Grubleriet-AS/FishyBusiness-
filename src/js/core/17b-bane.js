@@ -70,13 +70,14 @@ function banePts(B){ const out = [], put = (X, Z, s) => out.push({x:X / 1000, y:
 // with her heading turning along it: null when it is free, else the first touch {what, id, x, z, px, pz (where she stood), s (metres
 // along), i (the piece)}. opt as farbSweep's. baneFriG is the same in slices (a yield between the parts); memo: a Map of the pieces
 // already found free, so a bane built again with one corner changed sweeps only what is new. opt.sqV(v): her squat at the speed v,
-// asked for each part at the most she has on it (else opt.squat the whole way)
-function* baneFriG(B, boat, H, opt, memo){
+// asked for each part at the most she has on it (else opt.squat the whole way). opt.part: only these parts of it are swept, [[from, to] ...]
+// in metres along (a long way's own part over the baked net was checked when the net was laid, 17e-hovedled.js; no memo then)
+function* baneFriG(B, boat, H, opt, memo){ const pt = opt && opt.part, out = (a, b) => pt && !pt.some(q => b > q[0] && a < q[1]);
   for (let i = 0; i < B.P.length; i++){ const p = B.P[i], key = memo ? (p.k === 'l' ? 'l' + p.ax.toFixed(2) + ',' + p.az.toFixed(2) + ',' + p.bx.toFixed(2) + ',' + p.bz.toFixed(2) : 'a' + p.cx.toFixed(2) + ',' + p.cz.toFixed(2) + ',' + p.r.toFixed(2) + ',' + p.a0.toFixed(4) + ',' + p.da.toFixed(4)) + '|' + p.vl.toFixed(2) : '';   // (the speed too: her squat is asked at it)
-    if (memo && memo.has(key)) continue;
+    if (memo && memo.has(key) || out(p.s0, p.s0 + p.len)) continue;
     const sq = opt && opt.sqV, at = (a, b) => sq ? Object.assign({}, opt, {squat:sq(Math.max(baneV(B, a), baneV(B, b), baneV(B, (a + b) / 2)))}) : opt;
     if (p.k === 'l'){ const m = Math.max(1, Math.ceil(p.len / BANE.piece));
-      for (let j = 0; j < m; j++){ const u0 = j / m, u1 = (j + 1) / m, t = farbSweep({X:p.ax + (p.bx - p.ax) * u0, Z:p.az + (p.bz - p.az) * u0, psi:p.psi}, {X:p.ax + (p.bx - p.ax) * u1, Z:p.az + (p.bz - p.az) * u1, psi:p.psi}, boat, H, at(p.s0 + p.len * u0, p.s0 + p.len * u1)); if (t) return Object.assign({s:p.s0 + p.len * u0, i}, t); yield; } }
+      for (let j = 0; j < m; j++){ const u0 = j / m, u1 = (j + 1) / m; if (out(p.s0 + p.len * u0, p.s0 + p.len * u1)) continue; const t = farbSweep({X:p.ax + (p.bx - p.ax) * u0, Z:p.az + (p.bz - p.az) * u0, psi:p.psi}, {X:p.ax + (p.bx - p.ax) * u1, Z:p.az + (p.bz - p.az) * u1, psi:p.psi}, boat, H, at(p.s0 + p.len * u0, p.s0 + p.len * u1)); if (t) return Object.assign({s:p.s0 + p.len * u0, i}, t); yield; } }
     else { const m = Math.max(1, Math.ceil(Math.abs(p.da) / BANE.chord)); let q0 = baneAt(B, p.s0 + 1e-6);
       for (let j = 1; j <= m; j++){ const q1 = baneAt(B, Math.min(B.len, p.s0 + p.len * j / m - (j === m ? 1e-6 : 0))), t = farbSweep(q0, q1, boat, H, at(p.s0 + p.len * (j - 1) / m, p.s0 + p.len * j / m)); if (t) return Object.assign({s:p.s0 + p.len * (j - 1) / m, i}, t); q0 = q1; yield; } }
     if (memo) memo.set(key, 1); }

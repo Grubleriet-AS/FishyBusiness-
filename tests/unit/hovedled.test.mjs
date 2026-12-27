@@ -1,0 +1,70 @@
+// Hovedleden (core/17e-hovedled.js; Autonav 2.0 F4, steg 144): the net of fairways a long way is taken over. The search against a small
+// net that is known: a boat too broad, too deep or too high for the short way goes the other, one that has the water only slowly goes
+// slowly, none turns where she has no room to swing; the file read back as it was written; and the baked net itself, whole along the coast.
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+export default function (t){
+  const K = t.K, D = [1.2, 1.7, 2.6, 3.5, 4.5, 5.2, 6.5, 8, 9.4];
+  // a net from places and legs [a, b, {w (m, the same at every depth down to dm, 0 below it), dm (m), u (m)}]
+  const net = (P, L) => { const m = L.length, k = D.length, W = new Uint8Array(m * k), DM = new Uint8Array(m), U = new Uint8Array(m);
+    L.forEach(([, , o = {}], i) => { const w = o.w == null ? 60 : o.w, dm = o.dm == null ? 12.7 : o.dm; for (let c = 0; c < k; c++) W[i * k + c] = D[c] <= dm ? w : 0; DM[i] = Math.floor(dm * 10); U[i] = o.u == null ? 255 : o.u * 4; });
+    return K.hledNet({n:P.length, m, D, v:'t', X:Int32Array.from(P.map(p => p[0])), Y:Int32Array.from(P.map(p => p[1])), A:Uint16Array.from(L.map(l => l[0])), B:Uint16Array.from(L.map(l => l[1])), W, DM, U}); };
+  const BOAT = {skiff:{L:5.9, B:2.45, T:0.6, R:12, sq:0, air:2.1}, kyst21:{L:21, B:7.2, T:3.4, R:42, sq:0.4, air:7.35}, pelagisk:{L:75, B:15.5, T:7.5, R:150, sq:1.1, air:16}};
+  const way = (N, b, s = 0, g = 3) => { const q = K.hledNeeds(D, b, b.sq, 2, b.R, 3), open = K.hledOpen(N, q, () => b.air + 1), at = (p, c) => { const o = []; for (let a = N.off[p]; a < N.off[p + 1]; a++){ const i = N.adj[a]; if (open[i]) o.push({i, d:(N.A[i] === p) === (c === 's') ? 0 : 1, x:N.X[p], z:N.Y[p], c:0}); } return o; };
+    const P = K.hledPath(N, q, open, at(s, 's'), at(g, 'g')); return P && {P, q, open, legs:P.legs.map(l => l[0]).join(','), pts:K.hledPts(N, q, open, P)}; };
+  // from 0 to 3: the short way over 1 (legs 0, 1, 2), or the long one round over 4 and 5 (legs 3, 4, 5)
+  const P = [[0, 0], [2000, 0], [4000, 0], [6000, 0], [1000, 3000], [5000, 3000]], ring = o => net(P, [[0, 1], [1, 2, o], [2, 3], [0, 4], [4, 5], [5, 3]]);
+  const {skiff, kyst21, pelagisk} = BOAT;
+  t.eq(way(ring({}), pelagisk).legs, '0,1,2', 'åpent: den korte veien, også for båten på 75 m');
+  t.near(way(ring({}), pelagisk).P.len, 6000, 0.5, 'så lang som den er');
+  // too broad: 7 m to each side takes the 21 m vessel (3.6 + 2), not the ship (7.75 + 2)
+  t.eq(way(ring({w:7}), kyst21).legs, '0,1,2', 'smalt sund, 7 m til hver side: kystbåten på 21 m går gjennom');
+  t.eq(way(ring({w:7}), pelagisk).legs, '3,4,5', 'og båten på 75 m, som er for bred, går utenom');
+  t.eq(way(ring({w:5}), kyst21).legs, '3,4,5', '5 m til hver side: også kystbåten går utenom');
+  t.eq(way(ring({w:5}), skiff).legs, '0,1,2', 'men skiffen går gjennom');
+  // too deep
+  t.eq(way(ring({dm:3.6}), kyst21).legs, '3,4,5', '3,6 m vann: kystbåten, som stikker 3,4 m, går utenom');
+  t.eq(way(ring({dm:3.6}), skiff).legs, '0,1,2', 'og skiffen rett over');
+  t.eq(way(ring({dm:8}), pelagisk).legs, '0,1,2', '8 m vann: båten som stikker 7,5 m har vannet når hun går sakte');
+  const slow = way(ring({dm:8}), pelagisk); t.eq(Array.from(slow.open).join(','), '1,2,1,1,1,1', 'og bare sakte');
+  t.ok(slow.pts.length === 4 && slow.pts[1][3] === 0 && slow.pts[2][3] === K.BANE.vSlow && slow.pts[3][3] === 0, 'farten er satt ned på etappen og bare der', slow.pts);
+  t.eq(way(ring({dm:6.5}), pelagisk).legs, '3,4,5', '6,5 m: utenom');
+  // too high
+  t.eq(way(ring({u:12}), kyst21).legs, '0,1,2', 'bru på 12 m: kystbåten under');
+  t.eq(way(ring({u:12}), pelagisk).legs, '3,4,5', 'og den høye båten utenom');
+  t.eq(way(ring({u:8}), kyst21).legs, '3,4,5', 'bru på 8 m: ikke kystbåten heller, hun skal ha en meter klar');
+  // no way at all
+  const cut = net(P.slice(0, 4), [[0, 1], [1, 2, {w:5}], [2, 3]]); t.ok(way(cut, pelagisk) === null && way(cut, skiff) !== null, 'ingen vei utenom: ingen vei for den som er for bred');
+  // a turn she has no room to swing in: a right angle between two legs 14 m wide to each side, the other way round it wide and longer
+  const T = [[0, 0], [2000, 0], [2000, 2000], [0, 4500], [2000, 4500]], hook = w => net(T, [[0, 1, {w}], [1, 2, {w}], [0, 3], [3, 4], [4, 2]]);
+  t.eq(way(hook(60), kyst21, 0, 2).legs, '0,1', 'rett vinkel i åpent vann: rundt hjørnet');
+  t.eq(way(hook(60), pelagisk, 0, 2).legs, '0,1', 'også båten på 75 m');
+  t.eq(way(hook(14), kyst21, 0, 2).legs, '0,1', 'rett vinkel i en renne 14 m til hver side: kystbåten svinger krappere');
+  t.eq(way(hook(14), pelagisk, 0, 2).legs, '2,3,4', 'båten på 75 m får ikke svingt der, og går utenom');
+  { const q = K.hledNeeds(D, pelagisk, 1.1, 2, 150, 3), sw = (f, w) => { const r = K.hledTurn(q, f, w, 1000); return r ? r * (1 - Math.cos(f / 2)) + 15.5 / 2 + Math.min(75 * 75 / (8 * r), 37.5 * Math.sin(Math.min(f, Math.PI / 2))) : 0; };
+    t.ok([0.2, 0.5, 1, 1.5, 2].every(f => [12, 20, 30, 45, 60].every(w => sw(f, w) <= w)), 'skroget med endene holder seg innenfor bredden i hver sving hun får');
+    t.ok(K.hledTurn(q, 3, 60, 1000) === 0, 'og hun snur aldri helt rundt i leden'); }
+  // on to the same leg and off it again, and never backwards along it
+  { const N = net([[0, 0], [9000, 0]], [[0, 1]]), q = K.hledNeeds(D, skiff, 0, 2, 12, 3), o = K.hledOpen(N, q, () => 3), e = (x, d) => ({i:0, d, x, z:0, c:100}), both = x => [e(x, 0), e(x, 1)], a = K.hledPath(N, q, o, both(1000), both(8000)), b = K.hledPath(N, q, o, both(8000), both(1000));
+    t.near(a.len, 7200, 0.5, 'av og på samme etappe'); t.near(b.len, 7200, 0.5, 'og motsatt vei'); t.eq([a.legs[0][1], b.legs[0][1]].join(','), '0,1', 'med riktig retning'); }
+  // a leg cut in parts on one line is one straight way
+  { const w = way(net([[0, 0], [1000, 333], [2000, 667], [3000, 1000]], [[0, 1], [1, 2], [2, 3]]), kyst21); t.eq(w.pts.length, 2, 'en etappe delt i tre er én rett strek'); }
+
+  // the file, written as tools/leia/led.py writes it
+  const file = N => { const h = Buffer.from(JSON.stringify({n:N.n, m:N.m, D})), len = Buffer.alloc(4); len.writeUInt32LE(h.length); const pad = Buffer.alloc((4 - (8 + h.length) % 4) % 4), raw = a => Buffer.from(a.buffer, a.byteOffset, a.byteLength);
+    return new Uint8Array(Buffer.concat([Buffer.from('HLD1'), len, h, pad, raw(N.X), raw(N.Y), raw(N.A), raw(N.B), raw(N.W), raw(N.DM), raw(N.U)])); };
+  const N0 = ring({w:7, dm:8, u:12}), N1 = K.hledRead(file(N0)); t.ok(['X', 'Y', 'A', 'B', 'W', 'DM', 'U', 'len', 'adj'].every(k => Array.from(N0[k]).join() === Array.from(N1[k]).join()), 'fila leses tilbake som den ble skrevet');
+  t.throws(() => K.hledRead(file(N0).slice(0, 200)), 'en avkuttet fil er en feil'); t.throws(() => K.hledRead(new Uint8Array(40)), 'og en fil som ikke er nettet');
+
+  // the baked net itself
+  const N = K.hledRead(new Uint8Array(Buffer.from(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'src', 'data', 'hovedled.b64'), 'utf8').trim(), 'base64')));
+  t.ok(N.n > 3000 && N.m > 4000 && N.D.join() === D.join(), 'nettet er hele kysten', [N.n, N.m]);
+  t.ok(N.W.every(w => w <= 60) && N.DM.every(d => d <= 127) && N.len.every(l => l > 0.5), 'hver etappe har bredde, dybde og lengde');
+  { let bad = 0; for (let i = 0; i < N.m; i++) for (let k = 1; k < D.length; k++) if (N.W[i * D.length + k] > N.W[i * D.length + k - 1]) bad++; t.eq(bad, 0, 'aldri bredere på dypere vann'); }
+  t.ok(N.U.some(u => u < 255) && N.U.every(u => u >= 8), 'bruene er med, og ingen etappe ligger under en bru ingen kommer under');
+  // Oslo, Bergen, Tromsø, Kirkenes: one way for the smallest, the 21 m vessel and the biggest
+  const near = (lat, lon) => { const p = K.natP(lat, lon); let b = 0, d = Infinity; for (let i = 0; i < N.n; i++){ const q = Math.hypot(N.X[i] - p.x * 1000, N.Y[i] - p.y * 1000); if (q < d){ d = q; b = i; } } return b; };
+  for (const [name, b] of Object.entries(BOAT)){ const q = K.hledNeeds(N.D, b, b.sq, 2, b.R, 3), open = K.hledOpen(N, q, () => b.air + 1), from = p => { const o = []; const x = N.X[p], z = N.Y[p]; for (let i = 0; i < N.m; i++){ if (!open[i]) continue; for (const e of [N.A[i], N.B[i]]) if (Math.hypot(N.X[e] - x, N.Y[e] - z) < 8000) for (const d of [0, 1]) o.push({i, d, x:N.X[e], z:N.Y[e], c:0}); } return o; };
+    const t0 = Date.now(), w = K.hledPath(N, q, open, from(near(59.0, 10.6)), from(near(69.85, 30.2))), ms = Date.now() - t0; t.ok(w && w.len > 2000000 && w.len < 3300000, 'ytre Oslofjord til Kirkenes med ' + name, w && [Math.round(w.len / 1852) + ' nm', ms + ' ms', w.legs.length]); t.ok(ms < 1000, 'søket under ett sekund (' + name + ')', ms); }
+}
