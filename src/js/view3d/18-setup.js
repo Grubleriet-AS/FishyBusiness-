@@ -74,14 +74,20 @@
   const seaOkGet = () => { if (/sealite/.test(location.hash)) return 'true,true,true'; if (/sealvl=/.test(location.hash)) return null;
     try { const v = localStorage.getItem(SEA_OK) || ''; return v.startsWith(SEA_VER + ':') ? v.slice(SEA_VER.length + 1) : null; } catch (e){ return null; } };
   const seaOkSet = v => { if (/sealvl=|sealite/.test(location.hash)) return; try { if (v) localStorage.setItem(SEA_OK, SEA_VER + ':' + v); else localStorage.removeItem(SEA_OK); } catch (e){} };
-  const seaTryMark = on => { if (/sealvl=/.test(location.hash)) return; try { if (on) localStorage.setItem(SEA_TRY, seaLvl + ':' + SEAID + ':' + Date.now()); else localStorage.removeItem(SEA_TRY); } catch (e){} };
+  let seaAway = false;   // the page has been out of sight since this start wrote its mark (lostAway below)
+  const seaTryMark = on => { if (on) seaAway = false; if (/sealvl=/.test(location.hash)) return; try { if (on) localStorage.setItem(SEA_TRY, seaLvl + ':' + SEAID + ':' + Date.now()); else localStorage.removeItem(SEA_TRY); } catch (e){} };
   // (klynge:46fd07ca, 02.-08.12.2026: «sjønivå 0: et forsøk kom ikke tilbake (1 av 2)» from 132 sessions on iPhones and Macs, and never
   // a second in a row: a page put out of sight while it made the sea (another app, the screen off, a reload) is frozen, and often ended
   // by the system, and its mark was taken for a try that took the GPU with it.) Out of sight, this page's mark says so (':h'), and a mark
   // like that is a page that went away: not counted and not reported. Back in sight, it is a try under way again.
-  const seaTryHid = hid => { const m = markRead(SEA_TRY); if (!m || m.id !== SEAID || m.hid === hid) return;
+  const seaTryHid = hid => { if (hid) seaAway = true; const m = markRead(SEA_TRY); if (!m || m.id !== SEAID || m.hid === hid) return;
     try { localStorage.setItem(SEA_TRY, m.lvl + ':' + SEAID + ':' + (hid ? m.at : Date.now()) + (hid ? ':h' : '')); } catch (e){} };
   if (typeof document !== 'undefined'){ document.addEventListener('visibilitychange', () => seaTryHid(document.visibilityState === 'hidden')); addEventListener('pagehide', () => seaTryHid(true)); }
+  // A context lost while the shaders are made, with the page out of sight then or since the try began (klynge:f2808118, 22.-27.12.2026,
+  // always in the pause after the sea had linked): a phone takes the GPU from a page that is put away, and the event may come first when it
+  // is back. That is not the sea's doing: no step down, no mark left, and the start is made again when the context is given back
+  const lostAway = () => stage === 'shadere' && (seaAway || document.visibilityState === 'hidden');
+  const seaUntry = () => { seaTryMark(false); if (seaMidTry) seaMidMark(false); if (seaRe){ seaRe = false; try { localStorage.removeItem(SEA_RE); } catch (e){} } };   // (the full sea once more is still to be had)
   // The middle sea on level 1 (tilbakemelding #106, 01.11.2026: Firefox on a GTX 980, «Havet vises ikke»; Jonas: «Det er viktig at
   // spillet oppleves så likt som mulig uansett hvilken enhet eller nettleser»): level 1 drew the near sea with the far pass's shader, with
   // no short waves, ripples, wake, foam or lanterns on the water, and every Direct3D started there (until 04.12.2026). It now first tries the lite vertex
@@ -160,7 +166,8 @@
         canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); try { if (window.DSB_ERRTRAP) DSB_ERRTRAP.spor('gl-mistet', ready ? 1 : 0); } catch (e2){} wasReady = ready || BUILDING; ready = false; failed = true; GLOK = false; show(false);
           // (on the middle sea the level stays: the next start leaves the middle sea out; the loss is seen, so the try mark goes too, or
           // the next start would take it for a try that never came back, klynge:c25c6d05)
-          if (!wasReady && stage === 'shadere' && seaMidTry){ seaMidFailed('konteksten mistet'); seaTryMark(false);
+          if (!wasReady && lostAway()){ seaUntry(); failWhy = 'WebGL-konteksten ble mistet'; }
+          else if (!wasReady && stage === 'shadere' && seaMidTry){ seaMidFailed('konteksten mistet'); seaTryMark(false);
             failWhy = S.lang === 'en' ? 'the graphics driver gave up while starting. Reload the page and the game tries a simpler sea' : 'grafikkdriveren ga opp under oppstarten. Last siden på nytt, så prøver spillet en enklere sjø'; }
           else if (!wasReady && stage === 'shadere' && seaLvl < 2){ try { localStorage.setItem(SEA_KEY, String(seaRe ? Math.max(seaReFrom, 1) : seaLvl + 1)); } catch (e2){} if (seaLvl === 0) seaReSet('no');   // (the full sea once more: back to the level it came from)
             failWhy = S.lang === 'en' ? 'the graphics driver gave up while starting. Reload the page and the game tries a simpler sea' : 'grafikkdriveren ga opp under oppstarten. Last siden på nytt, så prøver spillet en enklere sjø';
@@ -292,9 +299,11 @@
       if (mark){ let last = 0; try { sessionStorage.setItem(GL1_SESSION, '1'); last = +sessionStorage.getItem('dsb_gl1_reload') || 0; } catch (e2){} try { localStorage.setItem(GL1_KEY, mark); } catch (e2){}
         if (typeof cloudErr === 'function') cloudErr('3D WebGL 2 feilet, tar WebGL 1 (' + (mark === GL1_VER ? 'for godt' : '1 av 2') + ') · ' + stage + ': ' + String(e && e.message || e).slice(0, 160) + ' · ' + GPU, 'view3d init', String(e && e.stack || ''));
         if (Date.now() - last > 600000 && !/gl2/.test(location.hash)){ try { sessionStorage.setItem('dsb_gl1_reload', String(Date.now())); } catch (e2){} if (typeof save === 'function') save(); setTimeout(() => location.reload(), 300); } }
-      console.error(e); failed = true; failWhy = stage + ': ' + String(e && e.message || e).replace(/\s+/g, ' ').slice(0, 160) + (GPU ? ' · ' + GPU : '');
+      const away = !!gl && gl.isContextLost() && lostAway();   // (no error to report, and text only: errtrap.js sends a warned Error on)
+      if (away) console.warn('3D ' + stage + ': ' + String(e && e.message || e)); else console.error(e);
+      failed = true; failWhy = stage + ': ' + String(e && e.message || e).replace(/\s+/g, ' ').slice(0, 160) + (GPU ? ' · ' + GPU : '');
       // to the cloud's error log with the GPU and its limits, so a phone it fails on can be looked into
-      if (typeof cloudErr === 'function'){ let lim = ''; try { lim = ['MAX_FRAGMENT_UNIFORM_VECTORS', 'MAX_VERTEX_UNIFORM_VECTORS', 'MAX_VARYING_VECTORS', 'MAX_VERTEX_TEXTURE_IMAGE_UNITS'].map(k => k.replace('MAX_', '').toLowerCase() + '=' + gl.getParameter(gl[k])).join(' '); } catch (e2){} cloudErr('3D ' + failWhy, 'view3d init', lim + '\n' + String(e && e.stack || '')); }
+      if (!away && typeof cloudErr === 'function'){ let lim = ''; try { lim = ['MAX_FRAGMENT_UNIFORM_VECTORS', 'MAX_VERTEX_UNIFORM_VECTORS', 'MAX_VARYING_VECTORS', 'MAX_VERTEX_TEXTURE_IMAGE_UNITS'].map(k => k.replace('MAX_', '').toLowerCase() + '=' + gl.getParameter(gl[k])).join(' '); } catch (e2){} cloudErr('3D ' + failWhy, 'view3d init', lim + '\n' + String(e && e.stack || '')); }
       return false;
     }
   }
