@@ -55,6 +55,10 @@ async def main():
         rows3 = await pg.evaluate(ROWS)
         stale3 = [r['rank'] for r in rows3 if ' v3' not in r['txt']]
         check(f['fails'] == 1 and len(rows3) == 120 and not stale3, 'en side som feiler: ett kall feiler, ingen flere sendes, og radene etter den går bort', {'rows': len(rows3), 'gamle': len(stale3), **f})
+        # the list cut short by that failure can grow again (Codex on PR #1090: the end flag set by the last page under the cap stood,
+        # so «Vis flere» was gone and the list stayed at 120 rows of 2000)
+        mo = await pg.evaluate("() => ({ok:worldTopMoreOk(WTOP_CUR), end:!!WTOP_CUR.end, more:!!document.querySelector('#phone .pf-more')})")
+        check(mo == {'ok': True, 'end': False, 'more': True}, 'lista som ble kortere av feilen, kan hentes videre med «Vis flere»', mo)
         # «Vis flere» while the first page comes again: asked once it is back, so no row it brings is lost under the new answer
         g = await pg.evaluate("""(async () => { const z = ms => new Promise(r => setTimeout(r, ms)); window.IntersectionObserver = undefined; window.__fail = null;
           window.__V = 4; for (const k in WTOP) delete WTOP[k]; PHONE.render(); await z(500); for (let i = 0; i < 2; i++){ worldTopMore(WTOP_CUR); await z(300); }

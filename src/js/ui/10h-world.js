@@ -202,11 +202,14 @@ function worldTop(w, grp, kind, mo){
           if (e.q && d.rows.length && d.rows[0].hid) for (let o = d.rows.length; o < want; o += 100) offs.push(o);
           // (one page after the other, stopping at the first that fails: one failure counts once in the backoff, not five at once; and
           // the rows past it go, as a row with an old place is what this is for; «Vis flere» fetches them again)
-          const fresh = [];
+          const fresh = []; let short = false;
           for (const o of offs){
             const x = await cloudRpc('top_list', Object.assign({}, e.q, {off:o, n:Math.min(100, want - o)})).catch(() => null);
-            if (!(x && Array.isArray(x.rows))) break; fresh.push(...x.rows); if (x.rows.length < Math.min(100, want - o)) break;
+            if (!(x && Array.isArray(x.rows))) break; fresh.push(...x.rows); if (x.rows.length < Math.min(100, want - o)){ short = true; break; }
           }
+          // (the end of the list is known again from these pages: a page shorter than asked is the end; one that failed is not, so
+          // «Vis flere» fetches past it; the check of PR #1090: the end of a list cut short by a failure stood, and it grew no more)
+          if (offs.length) e.end = short;
           const rest = offs.length ? fresh : was.slice(d.rows.length), seen = new Set(d.rows.map(r => r.hid));
           d.rows = d.rows.concat(rest.filter(r => r.hid && !seen.has(r.hid) && seen.add(r.hid)));
         }
@@ -231,13 +234,13 @@ function worldTopMoreOk(e){
 function worldTopMore(e){
   if (e && e.busy){ e.mwant = true; return; }   // (the first page is coming again: asked once it is back, on the rows it brings)
   if (!worldTopMoreOk(e) || e.mbusy || Date.now() < (e.mwait || 0) || !e.q) return;
-  const have = e.data.rows.length; e.mbusy = true;
-  cloudRpc('top_list', Object.assign({}, e.q, {off:have, n:Math.min(100, WTOP_MAX - have)})).then(d => {
+  const have = e.data.rows.length, ask = Math.min(100, WTOP_MAX - have); e.mbusy = true;
+  cloudRpc('top_list', Object.assign({}, e.q, {off:have, n:ask})).then(d => {
     const rows = (d && Array.isArray(d.rows)) ? d.rows : [];
     if (!e.data || e.data.rows.length !== have) return;   // (the first page came again meanwhile: the next look asks anew)
     const seen = new Set(e.data.rows.map(r => r.hid)); rows.forEach(r => { if (r.hid && !seen.has(r.hid)) e.data.rows.push(r); }); e.sig = JSON.stringify(e.data);
     if (d && d.n != null) e.data.n = d.n;
-    if (rows.length < 100) e.end = true;
+    if (rows.length < ask) e.end = true;   // (the end of the list, not the cap: the last page under the cap asks for fewer than 100)
   }).catch(x => { if (/ 404$/.test(x.message)) e.end = true; else e.mwait = Date.now() + 30000; })
     .finally(() => { e.mbusy = false; if (PHONE.isOpen() && PHONE.app === 'salg') PHONE.render(); });
 }
