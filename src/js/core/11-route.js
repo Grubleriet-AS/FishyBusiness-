@@ -19,7 +19,7 @@
 // the least distance from the shore a leg the pull makes keeps (km), outside harbours; harbourMin: inside them, away from their points
 // (leiaHarbourClr, against the fine coast). tideMargin: what is kept back of the lowest
 // water over the trip before it counts as depth (leiaTideCredit)
-const LEIA = {shore:0.2, shoreK:2, shallowK:8, dryK:30, minOver:0.5, rockR:0.05, margins:[0.15, 0.1, 0.06, 0.03, 0], maxWp:12, slice:8, pad:5, padK:0.35, maxCells:600000, corr:3, fineC:0.05, fineKm:25, fineLen:15, detour:1.45, pullW:64, pullKm:30, pullOpen:10, oceanC:1, shoreMin:0.1, harbourMin:0.02, tideMargin:0.3};
+const LEIA = {shore:0.2, shoreK:2, shallowK:8, dryK:30, minOver:0.5, rockR:0.05, margins:[0.15, 0.1, 0.06, 0.03, 0], maxWp:12, slice:8, pad:5, padK:0.35, maxCells:600000, corr:3, fineC:0.05, fineKm:25, fineLen:15, detour:1.45, round:1.8, roundKm:60, pullW:64, pullKm:30, pullOpen:10, oceanC:1, shoreMin:0.1, harbourMin:0.02, tideMargin:0.3};
 const LEIA_ST = {gen:0};
 // The tide in the route (Jonas 12.10.2026: «ta høyde for fartøyets dypgående samt tidevann»). The charted depths (depthF) are below
 // chart datum, near the lowest astronomical tide; the water stands tideCD(H, p) above it, from a little under 0 to about 3.5 m in
@@ -73,6 +73,9 @@ function leiaIceLeg(p, q){ if (!LEIA_ICE.on) return null; const n = Math.max(1, 
 const LEGOPEN = {min:1, step:0.1, shore:0.5, shore1k:1.5, deep:4, deepFar:30, far:1, pad:0.15, land:0.005}, LEGRUNS = new Map();
 // land on the leg p→q (L km) between s0 and s1 km from p, by isLand every LEGOPEN.land km
 function legLandIn(p, q, L, s0, s1){ for (let s = s0; s <= s1 + 1e-9; s += LEGOPEN.land){ const u = Math.min(L, s) / L; if (isLand({x:p.x + (q.x - p.x) * u, y:p.y + (q.y - p.y) * u})) return true; } return false; }
+// the fine coast crossed there: a skerry thinner than those samples (off Seløy, 66.0658° N 12.2863° E, on the way from Dønna to Herøy:
+// the boat saw it, groundCheck, and stopped on a leg this check had passed, 26.12.2026)
+const legCoastIn = (p, q, L, s0, s1) => { const at = s => ({x:p.x + (q.x - p.x) * s / L, y:p.y + (q.y - p.y) * s / L}); return coastSegHit(at(s0), at(s1)); };
 // (the step grows with the room: a sample d km from the shore, well over the depth, lets the next one be up to d less the limit away,
 // at most LEGOPEN.far km, since the distance to the shore cannot fall faster than the way goes; so the open sea costs a sample a km)
 // near: 0 open, else true; the next step in km for an open one
@@ -94,7 +97,7 @@ function legRunsWalk(W, ms){
   // (ms Infinity) held the page for good; the leg's own checks judge it (06.11.2026, the start that locked, ui/11-boot.js BOOTG)
   if (!Number.isFinite(L)) return true;
   for (;;){ let step = 0;
-    if (W.s >= pad && L - W.s >= pad){ try { const pt = {x:p.x + (q.x - p.x) * W.s / L, y:p.y + (q.y - p.y) * W.s / L}; step = legNearPt(pt, z); if (step && mapSimAt(pt) && legLandIn(p, q, L, W.s, Math.min(L, W.s + step))) step = 0; } catch (e){ step = 0; } }
+    if (W.s >= pad && L - W.s >= pad){ try { const pt = {x:p.x + (q.x - p.x) * W.s / L, y:p.y + (q.y - p.y) * W.s / L}; step = legNearPt(pt, z); if (step && mapSimAt(pt) && (legLandIn(p, q, L, W.s, Math.min(L, W.s + step)) || legCoastIn(p, q, L, W.s, Math.min(L, W.s + step)))) step = 0; } catch (e){ step = 0; } }
     if (!step){ const a = Math.max(0, W.s - pad), b = Math.min(L, W.s + pad), r = runs[runs.length - 1]; if (r && a <= r[1]) r[1] = b; else runs.push([a, b]); step = LEGOPEN.step; }
     if (W.s >= L) return true; W.s = Math.min(L, W.s + step);
     if ((++n & 63) === 0 && ms < Infinity && performance.now() - t0 > ms) return false; }
@@ -219,15 +222,21 @@ async function leiaSearch(G, s, t, sd, st){
 // the window grows when the way does not fit in it (round a headland or out of a deep fjord)
 // the length of a run of points (km)
 const leiaLen = P => { let L = 0; for (let i = 1; i < P.length; i++) L += dist(P[i - 1], P[i]); return L; };
-async function leiaFind(from, to, sd, st){
+// near: the first two windows alone, where another way is known and only a shorter one is asked for (leiaRound)
+async function leiaFind(from, to, sd, st, near){
   const pad = Math.max(LEIA.pad, dist(from, to) * LEIA.padK), d = dist(from, to);
-  let r = null; for (const f of [1, 2.5, 6]){ r = await leiaFind1(from, to, sd, st, pad * f); if (r) break; }
+  // (the last one between the two before it, only when all three found none, so a way found before is the same: from Dyfjord to Skjånes the
+  // way goes round Kinnarodden, 200 m outside the second window, and the third is so wide its cells are 400 m and find none; the quay in
+  // Skjånes moved 318 m nearer, 26.12.2026, tests/allpairs.py)
+  let r = null; for (const f of near ? [1, 2.5] : [1, 2.5, 6, 4]){ r = await leiaFind1(from, to, sd, st, pad * f); if (r) break; }
   // a short way (under LEIA.fineKm) the 100 m grid found no way for, or one far round (more than LEIA.detour times the straight line
   // and 0.5 km): the 50 m grid on the 25 m mask in a window round the straight line, where a sound the 100 m cells all touch land in
   // stays open (Havøysund, 12.10.2026); the shorter of the two is taken
   // (the smaller boats only, LEIA.fineLen: a 50 m cell is clear of land over 50 m, which is no sound for a 20 m boat)
   if (d < LEIA.fineKm && (BOAT.len || 8) <= LEIA.fineLen && (!r || r.why || leiaLen([from].concat(r, [to])) > LEIA.detour * d + 0.5) && mapSimAt(from) && mapSimAt(to)){
-    const r2 = await leiaFind1(from, to, sd, st, Math.max(1.5, d * 0.3), LEIA.fineC);
+    let r2 = await leiaFind1(from, to, sd, st, Math.max(1.5, d * 0.3), LEIA.fineC);
+    // (and a wider one, only where nothing else found a way: between Sponvika and Halden it goes 1 km outside the first, 26.12.2026)
+    if (!near && (!r || r.why) && (!r2 || r2.why)) r2 = await leiaFind1(from, to, sd, st, Math.max(5, d * 0.6), LEIA.fineC);
     if (r2 && !r2.why && (!r || r.why || leiaLen([from].concat(r2, [to])) < leiaLen([from].concat(r, [to])))){ st.fine50 = (st.fine50 || 0) + 1; return r2; }
   }
   return r;
@@ -366,6 +375,15 @@ async function leiaLegOkL(p, q, sd, margin, tick){
 // fine coast has islets thinner than the 25 m mask) and nothing shallower than the draft plus LEIA.minOver, no breakwater and no
 // rock within 12 m. The hard rule under leiaLegOk's comfort. The first point where it fails, or null; the clock is read on the way
 // (a long leg has thousands of samples)
+// land on a leg in to a harbour that lies between the samples there (every 2 m): where the fine coast is crossed, every 25 cm. By the
+// same rule as the samples (not the quay's own land, nor the 20 m at a berth). A tongue of land a metre wide in Rørvik's harbour stopped
+// the boat for good on the way from Namsos verft to Ottersøy (26.12.2026)
+function legSliver(p, q, L, hp, hq, runs){
+  const at = s => ({x:p.x + (q.x - p.x) * s / L, y:p.y + (q.y - p.y) * s / L});
+  for (const [a, b] of runs) for (let s = a; s < b; s += 0.05){ const e = Math.min(b, s + 0.05); if (!coastSegHit(at(s), at(e))) continue;
+    for (let u = s; u <= e; u += 0.00025){ const pt = at(u); if (!(u < hp || L - u < hq) && isLand(pt) && !quayLand(pt)) return pt; } }
+  return null;
+}
 async function leiaLegFail(p, q, tick, endP, endQ, strict){
   // (land every 2 m: islets thinner than 4 m slipped between the samples, 08.10.2026; the depth every 4 m)
   // strict: the safe depth and 25 m from rocks, as the route list's warnings (legHazard), not only the draught's minimum
@@ -382,7 +400,7 @@ async function leiaLegFail(p, q, tick, endP, endQ, strict){
   // 15.11.2026 none were asked, and a leg in to Tussøy utstyrsbutikk passed 9 m from a rock 1 km out, where the boat stopped at the lowest
   // tide, «Grunt vann forut, og Autonav fant ingen trygg vei rundt», and the hands do not take her past a rock; tests/allesteder.py)
   if (inHarbour(q)){ let e = null; for (let i = n - 1; i >= 1; i--){ const pt = {x:p.x + (q.x - p.x) * i / n, y:p.y + (q.y - p.y) * i / n}; if (!inHarbour(pt)){ e = pt; break; } }
-    const rk = e && dist(p, e) > 0.004 ? rockOnLeg(p, e, strict ? 0.025 : 0.012) : null; return rk ? {x:rk[0], y:rk[1]} : null; }
+    const rk = e && dist(p, e) > 0.004 ? rockOnLeg(p, e, strict ? 0.025 : 0.012) : null; return rk ? {x:rk[0], y:rk[1]} : legSliver(p, q, L, hp, hq, runs); }
   // a breakwater: the first 100 m of the leg that crosses it; a rock: the rock itself
   if (legSegHit(p, q, runs)){ const m = Math.max(1, Math.ceil(L / 0.1)); for (let i = 0; i < m; i++){ const a = {x:p.x + (q.x - p.x) * i / m, y:p.y + (q.y - p.y) * i / m}, b = {x:p.x + (q.x - p.x) * (i + 1) / m, y:p.y + (q.y - p.y) * (i + 1) / m}; if (coastSegHit(a, b)) return {x:(a.x + b.x) / 2, y:(a.y + b.y) / 2}; } return {x:(p.x + q.x) / 2, y:(p.y + q.y) / 2}; }
   const rk = rockOnLeg(p, q, strict ? 0.025 : 0.012); return rk ? {x:rk[0], y:rk[1]} : null;
@@ -671,6 +689,17 @@ function leiaPocketOut(e, sd, st){
   }
   return out;
 }
+const leiaKm = (a, P) => P.reduce((s, q, i) => s + dist(i ? P[i - 1] : a, q), 0);
+// whether the grid's way is taken before the net's: fewer legs only the boat's own minimum allows (soft), or as many and clearly the
+// shorter, or one more on little over half the way; and whether the net's way of km km goes so far round the straight line that the
+// grid is asked at all
+const leiaTakes = (gSoft, gKm, nSoft, nKm) => gSoft < nSoft || gKm < (gSoft === nSoft ? 0.8 : gSoft === nSoft + 1 ? 0.6 : 0) * nKm;
+// (and only on its length when it keeps LEIA.harbourMin off the fine coast outside the harbours: the shorter ways through Nappstraumen's
+// and Smøla's narrowest sounds had her hull over the shore line)
+const leiaWide = (a, P) => { const lim = Math.max(safeDepth(), leiaLim()), m = LEIA.harbourMin * 1000;
+  return P.every((q, i) => { const p = i ? P[i - 1] : a, L = dist(p, q), n = Math.max(1, Math.ceil(L / 0.01));
+    return legIdx(legRuns(p, q, lim), L, n).every(k => { const pt = {x:p.x + (q.x - p.x) * k / n, y:p.y + (q.y - p.y) * k / n}, d = inHarbour(pt) ? -1 : coastDistM(pt, m); return d < 0 || d >= m; }); }); };
+const leiaRound = (km, line) => line < LEIA.roundKm && km > LEIA.round * line;
 async function leiaRoute0(a, b, aPort, bPort, pocket, opt0){
   const sd = safeDepth(), st = {slices:0, maxSlice:0, expanded:0, ms:0}, T0 = performance.now();
   const A = aPort ? portById(aPort) : null, B = bPort ? portById(bPort) : null;
@@ -741,9 +770,17 @@ async function leiaRoute0(a, b, aPort, bPort, pocket, opt0){
     else if (net){ st.soft = 0; safe = await finish(net, true); st.by = safe ? 'net' : 'net-failed'; } }
   // the grid's search: when the net gave no way, or legs only the boat's own minimum allows (st.soft: near a rock or under the safe
   // depth by the chart) on a way short enough for it, and then the way with fewer such legs
-  if (!safe || (st.soft && dist(from, to) < 400)){
-    const netSoft = safe ? st.soft : Infinity, cells = await leiaFind(from, to, sd, st);
-    if (cells && !cells.why){ st.soft = 0; const g = await finish([from].concat(cells, [to]), true); if (g && st.soft < netSoft){ safe = g; st.by = 'grid'; } else st.soft = netSoft; }
+  // (as many of them, or one more, and the grid's way clearly the shorter: that one. Tustna to Averøy went 32 nm by the net for 15,
+  // 26.12.2026)
+  // (and where the net's way goes far round, on a way up to LEIA.roundKm: more quays reach the net since step 289, and Samuelsberg to
+  // Havnnes went 41 nm by it for 16, Skudeneshavn to Veavågen 27 for 15, 26.12.2026. Not with opt.quick, a boat waiting in the sea for
+  // her way to shelter, 06-services.js shelterReturn)
+  const round = safe && st.by === 'net' && !(opt0 && opt0.quick) && leiaRound(leiaKm(a, safe), dist(a, b));
+  if (!safe || round || (st.soft && dist(from, to) < 400)){
+    const netSoft = safe ? st.soft : Infinity, only = round && !netSoft, cells = await leiaFind(from, to, sd, st, only);
+    // (asked for its length alone and the cells' way, up to 8 % longer than the straightened one, no shorter: the rest is not worked out)
+    if (only && (!cells || cells.why || 0.92 * leiaLen([from].concat(cells, [to])) >= 0.8 * leiaKm(a, safe)));
+    else if (cells && !cells.why){ st.soft = 0; const g = await finish([from].concat(cells, [to]), true); if (g && (!safe || leiaTakes(st.soft, leiaKm(a, g), netSoft, leiaKm(a, safe)) && (st.soft < netSoft || leiaWide(a, g)))){ safe = g; st.by = 'grid'; } else st.soft = netSoft; }
     else if (!safe) why = cells && cells.why ? ['Fant ingen rute dit. Punktet ligger for trangt til.', 'Found no route there. The point is too tight in.'] : ['Fant ingen rute dit.', 'Found no route there.'];
     if (!safe && !why) why = ['Fant ingen trygg rute dit.', 'Found no safe route there.'];
   }

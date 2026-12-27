@@ -273,13 +273,15 @@ async def main():
         a = await J(AT, {'k': 0}); await J("() => lopStart()"); rt = await J(ROUTE, 1); await J("() => depart()"); await J(SAIL, {'n': 30})
         # the race boat sails on by Autonav while you are aboard another boat in the fleet (lopTick binds her: onVessel); a passing over a
         # limit and a near miss where she had to give way are counted on her, a near miss where the other gave way is not
-        o = await J("""async () => { const rid = S.cur, rb = S.boat, p0 = {x:rb.pos.x, y:rb.pos.y}, v2 = newVesselObj('skiff', LOP.start.port);
+        # (the manoeuvring model has her as you step off, and the game's tick runs between the minutes, as in the game: the model must let
+        # go of her, or she lies «sailing» on one spot. Before 26.12.2026 the tick came in here by chance, and she did, one run in three)
+        o = await J("""async () => { const rid = S.cur, rb = S.boat, p0 = {x:rb.pos.x, y:rb.pos.y}, v2 = newVesselObj('skiff', LOP.start.port); dynTick(0.1); const had = DYN.b === rb;
           storeVessel(curVessel()); bindVessel(v2); S.me = v2.id; const n0 = S.lop.run.pen.length;
           S.farv = (S.farv || []).concat([{t:S.t, vid:rid, k:'fart', kn:5, v:8}]); S.nearMiss = (S.nearMiss || []).concat([{t:S.t, vid:rid, give:'a', m:30}, {t:S.t, vid:rid, give:'b', m:30}]);
-          let idle = 0; const t0 = S.t; while (S.t - t0 < 60 && idle < 400){ const t1 = S.t; playMinutes(1, true); CATCH_LEFT = 0; if (S.t === t1){ idle++; await new Promise(r => setTimeout(r, 50)); } }
-          const vr = vesselById(rid), b = vget(vr, 'boat'), R = {cur:S.cur, moved:+dist(p0, b.pos).toFixed(2), st:S.lop.run && S.lop.run.st, pen:S.lop.run ? S.lop.run.pen.slice(n0).map(x => x.k) : null};
+          let idle = 0; const t0 = S.t; while (S.t - t0 < 60 && idle < 400){ const t1 = S.t; dynTick(0.1); playMinutes(1, true); CATCH_LEFT = 0; if (S.t === t1){ idle++; await new Promise(r => setTimeout(r, 50)); } }
+          const vr = vesselById(rid), b = vget(vr, 'boat'), R = {cur:S.cur, had, moved:+dist(p0, b.pos).toFixed(2), st:S.lop.run && S.lop.run.st, pen:S.lop.run ? S.lop.run.pen.slice(n0).map(x => x.k) : null};
           storeVessel(curVessel()); bindVessel(vr); S.me = rid; S.fleet = S.fleet.filter(x => x.id !== v2.id); return R; }""")
-        check(o['moved'] > 3 and o['st'] == 'run' and o['pen'] == ['fart', 'vik'], '6. løpsbåten seiler videre på Autonav mens du er om bord i en annen båt, og tilleggene telles på henne', o)
+        check(o['had'] and o['moved'] > 3 and o['st'] == 'run' and o['pen'] == ['fart', 'vik'], '6. løpsbåten seiler videre på Autonav mens du er om bord i en annen båt, og tilleggene telles på henne', o)
         await J("() => rescue(true)"); await J(SAIL, {'n': 2, 'untilEnd': True}); r = await J(RUN)
         h0 = r['hist'][0] if r['hist'] else {}
         check(r['st'] is None and h0.get('st') == 'dnf' and h0.get('how') == 'slep', '6. slep fra Kystredningen: forsøket er brutt', h0)
