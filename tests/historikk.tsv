@@ -9472,10 +9472,3 @@
 2026-12-26 23:40	claude/meny-5-tegning	1ebdc9353+	telefonflate	OK	354	lite	alene	
 2026-12-27 13:14	claude/meny-6-server	478ba9424+	sqltest	FEIL	282	lite	alene	FEIL fiskarlag 2: on 20 000 members lag2_of finds the boats through the index on their hash, and lag2_find calls lag2_seen for no member (#1086) {'err': "unsupp
 2026-12-27 13:23	claude/meny-6-server	478ba9424+	sqltest	OK	280	lite	alene	
-2026-12-27 19:57	ccr-4b53f87c-xfhet6	61ba3560f	boottest	OK	13	lite	samtidig	
-2026-12-27 19:58	ccr-4b53f87c-xfhet6	61ba3560f	csptest	OK	87	lite	samtidig	
-2026-12-27 19:58	ccr-4b53f87c-xfhet6	61ba3560f	worktest	OK	9	lite	samtidig	
-2026-12-27 19:58	ccr-4b53f87c-xfhet6	61ba3560f	mannskapsordre	OK	30	lite	samtidig	
-2026-12-27 19:59	ccr-4b53f87c-xfhet6	61ba3560f	admintest	OK	76	lite	samtidig	
-2026-12-27 19:59	ccr-4b53f87c-xfhet6	61ba3560f	docktest	OK	74	lite	samtidig	
-2026-12-27 20:01	ccr-4b53f87c-xfhet6	61ba3560f	hudtest	OK	119	lite	samtidig	
