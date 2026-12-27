@@ -31,7 +31,7 @@ var MBC = (() => {
   // the patch notes and the toplist too, on the ledger's tick every one or five minutes). all: the ledger was applied or a call of
   // the player's came back (the fleet, the cash and the HUD may have changed), every open page; else (a new list of listings) only the
   // apps that show listings (Nettet with Kystmegleren, Kvote's Marked, Fartøy and the boat tab of Rigg) and the yard's quay
-  const LISTV = new Set(['nett', 'kvote', 'fartoy', 'rigg']);
+  const LISTV = new Set(['nett', 'kvote', 'fartoy', 'rigg', 'rederi']);   // (Rederi shows your own boats' bids and quotas: mineOf, KMC.mine)
   function redraw(all){
     try { if (typeof PHONE !== 'undefined' && PHONE.isOpen() && (all || LISTV.has(PHONE.app))) PHONE.render(); } catch (e){}
     try { if (typeof DOCK !== 'undefined' && DOCK.page && DOCK.redraw) DOCK.redraw(); } catch (e){}
@@ -48,6 +48,13 @@ var MBC = (() => {
     finally { st.busy = false; }
     if (st.sig !== sig0 || !!st.err !== err0) redraw(false); return st.data;
   }
+  // the lists asked for again while a page shows them (each at most every 30 s, drawn only when they changed): the open page used to ask
+  // when the sync drew it, and since the sync draws only when the ledger changed, it asks here (the check of PR #1089)
+  function listsFresh(){
+    let shown = false;
+    try { shown = (typeof PHONE !== 'undefined' && PHONE.isOpen() && LISTV.has(PHONE.app)) || (typeof DOCK !== 'undefined' && !!DOCK.page); } catch (e){}
+    if (!shown) return; load(); if (typeof KMC !== 'undefined') KMC.load();
+  }
   // the ledger applied, and marked done
   async function sync(){
     if (!on() || st.sync) return 0; st.sync = true; st.last = Date.now();
@@ -63,7 +70,7 @@ var MBC = (() => {
       if (typeof refreshAll === 'function') refreshAll();
       redraw(true); return ids.length;
     } catch (e){ if (/ 404$/.test(String(e && e.message)) && !st.off){ st.off = true; redraw(false); } return 0; }
-    finally { st.sync = false; }
+    finally { st.sync = false; listsFresh(); }
   }
   // the wish's boats, told once each in Meldinger while the game is open (the push is the server's, when it is not)
   function wishTell(){

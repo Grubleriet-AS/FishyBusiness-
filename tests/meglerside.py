@@ -54,6 +54,14 @@ async def main():
           PHONE.open('nett'); await new Promise(r => setTimeout(r, 150)); NREND = 0; FAKE.boats.push(Object.assign({}, FAKE.boats[0], {id:998, name:'Enda en'})); await MBC.load(true); r.nett = NREND;
           NREND = 0; await MBC.load(true); r.again = NREND; return r; })()""")
         check(ch == {'patch': 0, 'nett': 1, 'again': 0}, 'en endret liste tegner meglersiden én gang, ikke patchnotes, og samme svar igjen ingenting', ch)
+        # an open page keeps itself fresh (the check of PR #1089): the tick's sync with an empty ledger asks for the list again when it
+        # is older than 30 s and draws the page if it changed; and Rederi (your own boats' bids) is drawn by a changed list
+        fr = await pg.evaluate("""(async () => { PHONE.open('nett'); await new Promise(r => setTimeout(r, 150)); NREND = 0;
+          FAKE.boats.push(Object.assign({}, FAKE.boats[0], {id:997, name:'Fersk båt'})); MBC._st.at = Date.now() - 31000; MBC._st.last = 0;
+          await MBC.sync(); await new Promise(r => setTimeout(r, 300)); const r = {got:!!MBC.byId(997), drawn:NREND};
+          PHONE.open('rederi'); await new Promise(r => setTimeout(r, 150)); NREND = 0; FAKE.boats.push(Object.assign({}, FAKE.boats[0], {id:996, name:'Enda fersk'}));
+          await MBC.load(true); r.rederi = NREND; return r; })()""")
+        check(fr == {'got': True, 'drawn': 1, 'rederi': 1}, 'en åpen meglerside henter lista på nytt ved tikket (tom hovedbok) og tegnes når den er endret; Rederi tegnes av en endret liste', fr)
         await pg.evaluate("(() => { window.cloudRpc = window._real; CLOUD.on = false; CLOUD.user = null; })()")
         check(errs == [], 'ingen sidefeil', errs)
         await b.close()
