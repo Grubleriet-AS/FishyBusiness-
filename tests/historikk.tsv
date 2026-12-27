@@ -9403,3 +9403,5 @@
 2026-12-26 05:40	claude/mannskap-liv-179823594122916	d1f174ace+	crewclip	FEIL	51	lite	samtidig	FEIL nor a body on the way between them (shoulders, chest and back, every tenth of a second; no break places on deck, so no walking: []) {}
 2026-12-26 05:42	claude/mannskap-liv-179823594122916	d1f174ace+	fotgli	FEIL	134	3d	alene	FEIL plastsjark, 0,78 m/s, 8° rulling: foten som står, flytter seg under 1 cm mot dekket fra den settes ned til den løftes, slik den er tegnet (117 steg, verst 
 2026-12-26 05:44	claude/mannskap-liv-179823594122916	d1f174ace+	folkliv	OK	107	3d	alene	
+2026-12-27 13:14	claude/meny-6-server	478ba9424+	sqltest	FEIL	282	lite	alene	FEIL fiskarlag 2: on 20 000 members lag2_of finds the boats through the index on their hash, and lag2_find calls lag2_seen for no member (#1086) {'err': "unsupp
+2026-12-27 13:23	claude/meny-6-server	478ba9424+	sqltest	OK	280	lite	alene	
