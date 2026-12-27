@@ -51,6 +51,25 @@ export default function (t){
   // a leg cut in parts on one line is one straight way
   { const w = way(net([[0, 0], [1000, 333], [2000, 667], [3000, 1000]], [[0, 1], [1, 2], [2, 3]]), kyst21); t.eq(w.pts.length, 2, 'en etappe delt i tre er én rett strek'); }
 
+  // on to the net and off it: how far it is over the water of the chart's cells (100 m): a chart of 80 x 40 cells with a wall of land
+  // across it at 4000 m, open at its lower end, and a pond by the wall no way leads out of
+  { const W = 80, H = 40, v = new Uint8Array(W * H).fill(1); for (let j = 0; j < 30; j++) v[j * W + 40] = 0; for (const [i, j] of [[8, 4], [9, 4], [10, 4], [8, 5], [10, 5], [8, 6], [9, 6], [10, 6]]) v[j * W + i] = 0;
+    const co = {W, H, c:100, v, x0:0, z0:0}, F = K.hledField(co, 2050, 550, 300), straight = F.at(3550, 550), round = F.at(4550, 550);
+    t.near(straight, 1500, 1, 'rett bort over åpent vann'); t.ok(round > 5000 && round < 6500, 'rundt enden av landet, ikke gjennom det', Math.round(round)); t.eq(F.at(4050, 550), Infinity, 'land er ikke vann'); t.eq(F.at(-50, 550), Infinity, 'og utenfor kartet vet det ingenting');
+    t.ok(Math.abs(F.at(4050, 550, 200) - (1900 + 100)) < 60, 'en kai på land: fra vannet like ved', F.at(4050, 550, 200));
+    t.eq(K.hledField(co, 950, 550, 40).at(3550, 550), Infinity, 'fra en innestengt lomme kommer hun ikke ut'); t.ok(K.hledField(co, 950, 550, 300).at(3550, 550) < 3000, 'med start fra vannet 300 m rundt gjør hun det');
+    // a leg: every place on it by HLED.sample, both ways, none nearer than HLED.start
+    const N = net([[2050, 3500], [7950, 3500]], [[0, 1]]), q = K.hledNeeds(D, skiff, 0, 2, 12, 3), S = K.hledNear(N, K.hledOpen(N, q, () => 3), co, F, 2050, 550, false, []);
+    t.ok(S.length > 20 && S.every(e => Math.hypot(e.x - 2050, e.z - 550) >= K.HLED.start && e.c > 0 && e.c < Infinity) && S.some(e => e.d === 0) && S.some(e => e.d === 1), 'påkjøringene langs en etappe, begge veier', S.length);
+    { const N2 = net([[50, 1550], [3950, 1550]], [[0, 1]]), S2 = K.hledNear(N2, K.hledOpen(N2, q, () => 3), co, F, 2050, 550, false, []); t.ok(S2.length > 4 && S2.every(e => Math.hypot(e.x - 2050, e.z - 550) >= K.HLED.start), 'en led som går forbi 1 km fra kaia: ikke på den før hun er 1,5 km unna', S2.length); }
+    t.ok(K.hledNear(N, K.hledOpen(N, q, () => 3), co, F, 2050, 550, false, [[2050, 3500]]).every(e => Math.hypot(e.x - 2050, e.z - 3500) >= 1000), 'ikke ved et sted som er prøvd før');
+    // out along the way as long as the way straight there is as short: from (2050, 550) over (2050, 3500) and on to the right
+    const o = K.hledOut([[2050, 3500], [7950, 3500]], F, F.at(2050, 3500) * 0.96); t.ok(o.k === 0 && o.x > 2050 && o.d <= K.HLED.near, 'møtestedet flyttes utover leden, så hun ikke går inn til nærmeste sted først', o); }
+  // when the net is asked: a long way first, a shorter one only where the planner's own search gives up, never for the net's own ends
+  { const at = km => [{x:0, y:0}, {x:km, y:0}], w = (km, o) => K.hledWant(...at(km), o), m = (km, o) => K.hledMay(...at(km), o);
+    t.eq([w(31), w(29), m(29), m(6), m(4)].join(), 'true,false,true,true,false', 'over 30 km nettet først, fra 5 km når planleggeren gir opp');
+    t.ok([{near:true}, {net:false}, {soft:1}, {keep:true}].every(o => !w(100, o) && !m(100, o)), 'aldri for nettets egne ender eller planleggerens andre forsøk'); }
+
   // the file, written as tools/leia/led.py writes it
   const file = N => { const h = Buffer.from(JSON.stringify({n:N.n, m:N.m, D})), len = Buffer.alloc(4); len.writeUInt32LE(h.length); const pad = Buffer.alloc((4 - (8 + h.length) % 4) % 4), raw = a => Buffer.from(a.buffer, a.byteOffset, a.byteLength);
     return new Uint8Array(Buffer.concat([Buffer.from('HLD1'), len, h, pad, raw(N.X), raw(N.Y), raw(N.A), raw(N.B), raw(N.W), raw(N.DM), raw(N.U)])); };

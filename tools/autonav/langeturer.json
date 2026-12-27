@@ -1,8 +1,8 @@
 {"versjon": 1, "laget": "2026-12-27", "om": "De lange turene benken seiler med Autonav 2.0 (steg 144, hovedleden): over 36 km i luftlinje, spredt på sør, midt og nord, hver med én båt (tools/autonav/benk.py --lange)", "strekninger": [
-{"id": "lang-01", "navn": "Risør–Bugøynes", "kat": "lang", "landsdel": "sør–nord", "fra": {"port": "mAG20"}, "til": {"port": "mF69"}, "bat": "kyst21", "km": 1580},
-{"id": "lang-02", "navn": "Flekkerøy–Honningsvåg", "kat": "lang", "landsdel": "sør–nord", "fra": {"port": "mVA204"}, "til": {"port": "mTF23"}, "bat": "sjark", "km": 1663},
-{"id": "lang-03", "navn": "Bøvågen–Svolvær", "kat": "lang", "landsdel": "sør–nord", "fra": {"port": "mH85"}, "til": {"port": "mN717"}, "bat": "skiff", "km": 959},
-{"id": "lang-04", "navn": "Bodø–Forsøl", "kat": "lang", "landsdel": "nord", "fra": {"port": "mN905"}, "til": {"port": "mF771"}, "bat": "sjark", "km": 537},
+{"id": "lang-01", "navn": "Oslo verft–Bugøynes", "kat": "lang", "landsdel": "sør–nord", "fra": {"port": "sv511200_1400891"}, "til": {"port": "mF69"}, "bat": "kyst21", "km": 1423},
+{"id": "lang-02", "navn": "Kristiansand S–Hammerfest utstyrsbutikk", "kat": "lang", "landsdel": "sør–nord", "fra": {"port": "mVA94"}, "til": {"port": "sb1069407_186603"}, "bat": "sjark", "km": 1578},
+{"id": "lang-03", "navn": "Bergen verft–Svolvær", "kat": "lang", "landsdel": "sør–nord", "fra": {"port": "sv217683_1316727"}, "til": {"port": "mN717"}, "bat": "skiff", "km": 982},
+{"id": "lang-04", "navn": "Bodø–Alta utstyrsbutikk", "kat": "lang", "landsdel": "nord", "fra": {"port": "mN905"}, "til": {"port": "sb1067558_264585"}, "bat": "sjark", "km": 472},
 {"id": "lang-05", "navn": "Oslo verft–Båtsfjord verft", "kat": "lang", "landsdel": "sør–nord", "fra": {"port": "sv511200_1400891"}, "til": {"port": "sv1305146_156500"}, "bat": "pelagisk", "km": 1477},
 {"id": "lang-06", "navn": "Lindesnes–Grimstad utstyrsbutikk", "kat": "lang", "landsdel": "sør", "fra": {"port": "mVA2"}, "til": {"port": "sb376100_1564046"}, "bat": "kyst21", "km": 93},
 {"id": "lang-07", "navn": "Grimstad–Lindesnes", "kat": "lang", "landsdel": "sør", "fra": {"port": "mAA61"}, "til": {"port": "mVA2"}, "bat": "skiff", "km": 91},

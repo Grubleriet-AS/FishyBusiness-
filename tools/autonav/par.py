@@ -8,7 +8,7 @@ Needs the whole coast and the vec packs in dist-vec/, as benk.py. One line per p
     python3 tools/autonav/par.py FILE.jsonl [--del i/n] [--bat skiff,sjark,kyst21,størst] [--lange] [--bare a>b,c>d] [--hver n]
                                  [--uten-dybde] [--strupet] [--secs 240]
     python3 tools/autonav/par.py --rapport FILE.jsonl [FILE ...]
---lange: the four long ways alone. --strupet: the CPU slowed four times, as benk.py --bare-cpu (run alone, or the times are not the
+--lange: the long ways alone (BYER). --strupet: the CPU slowed four times, as benk.py --bare-cpu (run alone, or the times are not the
 machine's own). --uten-dybde: without the chart's own depths (#dybde2), which are on here: Autonav 2.0 opens with them.
 """
 import argparse, asyncio, collections, json, os, statistics, sys, time
@@ -16,6 +16,10 @@ import argparse, asyncio, collections, json, os, statistics, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(ROOT, 'tests'))
 BOATS = ['skiff', 'sjark', 'kyst21', 'størst']
+# --lange, beside allpairs' own four (between fish plants): the towns' own quays, and the yards and plants there that take the ocean vessels
+# (Oslo–Kirkenes, Kristiansand–Hammerfest, Bergen–Svolvær, Bodø–Alta; the nearest place to Kirkenes is Bugøynes, for the big ones Vadsø)
+BYER = [('sv511200_1400891', 'mF69'), ('mVA94', 'sb1069407_186603'), ('sv217683_1316727', 'mN717'), ('mN905', 'sb1067558_264585'),
+        ('sv511200_1400891', 'mTF57'), ('sv341098_1582097', 'sv1057144_175807'), ('sv217683_1316727', 'sv730915_481079'), ('sv723702_585543', 'mTF4')]
 
 ONE = r"""async ([a, b, type]) => { BK.strek = a + '>' + b; const A = await BK.end({port:a}), Z = await BK.end({port:b}); if (A.skip || Z.skip) return {skip:A.skip || Z.skip};
   if (type === 'størst'){ type = Object.keys(VESSELS).filter(t => !BK.takes(A, t) && !BK.takes(Z, t)).sort((p, q) => VESSELS[q].len - VESSELS[p].len)[0]; if (!type) return {skip:'ingen båt passer begge'}; if (['skiff', 'sjark', 'kyst21'].includes(type)) return {skip:'samme båt som en annen i lista', type}; }
@@ -50,7 +54,7 @@ async def run(a):
             if a.strupet: await (await pg.context.new_cdp_session(pg)).send('Emulation.setCPUThrottlingRate', {'rate': 4})
             return pg
         pg = await page(); P = await pg.evaluate(PAIRS, 3)
-        if a.lange: P = P[-4:]
+        if a.lange: P = P[-4:] + BYER
         if a.bare: P = [x.split('>') for x in a.bare.split(',')]
         if a.hver > 1: P = P[::a.hver]
         if a.dele: i, n = (int(v) for v in a.dele.split('/')); P = P[i - 1::n]

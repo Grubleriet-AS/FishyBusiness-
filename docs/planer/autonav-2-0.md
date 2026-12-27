@@ -1410,3 +1410,26 @@ Ved et varig opptatt mål venter båten til det blir ledig eller spilleren endre
 Fire lokale prøver ble utelatt. `kapplopshot` ble avbrutt etter rundt 40 minutter i stående format. `flatehjelp`, `autoprovetest` og `kamerasnudd` ble ikke startet. Testene ble valgt på grunn av en endring i `08-actions.js`. De prøver kappløpet, hjelpeknapper, førstegangsoppstart og kameraretning. Ingen av dem prøver det endrede tilfellet der avspilling av fravær venter på et nytt Autonav-søk. Den situasjonen er prøvd i `autonav2`. Ingen varig endring i testutvalget.
 
 **Falskt grønt i `trip2`.** Blant de 31 grønne er én som ikke viser det vi trenger. I en lokal kopi av testen målte vi båtens tilstand og posisjon hvert 30. millisekund. Rute 4 utløste «Ruta går over grunt vann» på WP1–WP2 og WP6–WP7 (2,9 m og skjær). Båten ble i Finnsnes med null målt bevegelse. En kontroll der avgangsklikket ble blokkert ga også grønt. `tests/run.py` krever bare sluttstatus i havn for denne turen. Bruk ikke dette resultatet som bevis på avgang, fiske eller retur. Ta vare på varselet om manuell rute og prøv selve turen på en trygg rute.
+
+## Hovedleden (F4, steg 144, 27.12.2026)
+
+Jonas 27.12.2026: «Start steg 144». Hvordan det virker, står i `docs/systemer/autonav.md` 4.12å. Her står målingene og det som ble avgjort.
+
+### Målt først: planleggeren uten nett
+
+Samme maskin, uten struping, havnedybdene på, `tools/autonav/par.py`.
+
+| Hva | Resultat |
+|---|---|
+| Risør–Bugøynes med skiff, sjark og kystbåt på 21 m | siden går tom for minne og krasjer etter 66–69 s |
+| Flekkerøy–Honningsvåg med skiff og sjark | det samme, etter 79 og 89 s |
+| 239 av parene (de første i hver kvart): 57 hoppet over (grense ved kaia, eller samme båt som en annen i lista) | 179 har vei, **3 uten vei**: Sommarøy–Husøy med skiff, sjark og 21-metersbåten («søket ble for stort», 64–76 s) |
+| Tiden for et par | median 9,5 s for skiffen, 6,8 s for sjarken, 7,6 s for 21-metersbåten, 11,3 s for den største; lengst 166 s |
+
+De to radene øverst er de lange parene `tests/allpairs.py` har fra før, mellom fiskemottak. Etterpå måles også byenes egne kaier (`BYER` i `par.py`): Oslo verft, Kristiansand, Hammerfest, Bergen verft og Alta. Kirkenes har ingen kai i spillet; nærmest er Bugøynes, og Vadsø for de største.
+
+### Tre valg i byggingen
+
+1. **Egen fil og ikke et nytt felt i `leinett.json`.** Den fila hentes av alle ved oppstart og leses av dagens Autonav. Den nye hentes bare når den nye Autonav spør om en lang vei.
+2. **Nettet får egne veier for de store båtene.** Med Kystverkets leder alene hang nettet sammen fra Oslofjorden til Kirkenes bare for skiff og sjark. For 21-metersbåten var det tre deler, for tråleren på 75 m fire: ledene går for nær land, over grunner eller under bruer hun ikke kan ta. Der søker planleggeren selv en vei rundt, én gang for alle, når nettet lages.
+3. **Målt, ikke oppgitt.** Kystverket oppgir dybde på mange leder, men båten i spillet går på spillets kart. Bredden og dybden er derfor målt på det samme kartet planleggeren bruker.
