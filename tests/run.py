@@ -42,6 +42,7 @@ LITE += ['navnsok']   # the chart's names from a pack of their own, for the sear
 LITE += ['hopptest']   # hopp over resten av ruta, kjernen (HO1, steg 104)
 LITE += ['brottaar']   # brottsjøen gjennom et år på tre steder (Ø9 F7; trenger hele kysten)
 LITE += ['lagrefeiltest']   # the save to the account when the cloud fails (klynge:471787f3, PR #127, 18.11.2026)
+LITE += ['meglerside']   # Kystmegleren and Kvote → Marked: 20 at a time, drawn only on a change (issue #1083)
 LITE += ['lagerfulltest']   # the device's storage full: cleared, the account gets the game from the page, the player is told (steg 227, 11.12.2026)
 LITE += ['planstartkai']   # the plan started at a quay that is not its home has the ways from there (06h-plan2-engine.js plan2Make, 25.11.2026)
 LITE += ['fdownadm']   # the fished-down sea for admins only, behind the Admin app's switch, off by default (Jonas 14.12.2026)
@@ -941,6 +942,8 @@ COVER['src/js/core/10g-snurrevad.js'] = ['boottest', 'rulestest', 'snurrevadtest
 for _f in ('src/js/ui/03f-search.js', 'tools/map/navnpakke.mjs', 'build.mjs', 'tests/navnsok.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['navnsok']))
 # (25.12.2026, from the ocean fleet's session, #1021: the mooring's bollards and the bunker quay of a harbour found after the start, and the fleet's own model scripts)
 for _f in ('05-quays-breakwaters.js', '11-bunker.js'): COVER['src/js/view3d/' + _f] = COVER.get('src/js/view3d/' + _f, []) + ['moortest']
+# Kystmegleren and Kvote → Marked: 20 listings and «Vis flere», and no page drawn again for an answer that changed nothing (issue #1083)
+for _f in ('src/js/ui/10s-broker.js', 'src/js/ui/10t-kvotemarked.js', 'src/js/ui/phone/13c-megler.js', 'src/js/ui/phone/04b-kvotemarked.js', 'tests/meglerside.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['meglerside']))
 for _f, _t in (('havkit.py', ['h3dshot', 'deckshot']), ('tral60.py', ['h3dshot', 'tral3d']), ('not75.py', ['h3dshot', 'tral3d'])): COVER['tools/boats/' + _f] = COVER.get('tools/boats/' + _f, []) + _t
 # the leaderboard a long way down: at most 500 rows, the rows further down fetched again with the first page, drawn again only on a change (issue #1084)
 for _f in ('src/js/ui/10h-world.js', 'src/js/ui/phone/09-vaer-post-salg-redning.js', 'tests/toppliste.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['toppliste']))

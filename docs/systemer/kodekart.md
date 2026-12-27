@@ -3711,7 +3711,7 @@ the Kvote app: your quotas, the open group's season, the stocks, and the market 
   - 133 `kvStock(H)`
   - 151 `kvReg(H)`
 
-## `src/js/ui/phone/04b-kvotemarked.js` (231 linjer)
+## `src/js/ui/phone/04b-kvotemarked.js` (233 linjer)
 
 Kvotemarkedet: Kvote → Marked (KM3 of docs/planer/kvotemarkedet.md; Jonas 07.11.2026 V1 A–V5 A, valg 15 A 10.11.2026)
 
@@ -3727,11 +3727,11 @@ Kvotemarkedet: Kvote → Marked (KM3 of docs/planer/kvotemarkedet.md; Jonas 07.1
   - 128 `kxOwn(src, H)`
   - 137 `kxMine(H)`
   - 157 `kxWishCard()`
-  - 167 `kxList(kind)`
-  - 175 `kxSold(H)`
-  - 181 `kvMkt(H)`
-  - 192 `kxBoatRow(v)`
-  - 199 `kmAct(a, d)`
+  - 168 `kxList(kind)`
+  - 176 `kxSold(H)`
+  - 182 `kvMkt(H)`
+  - 193 `kxBoatRow(v)`
+  - 200 `kmAct(a, d)`
 
 ## `src/js/ui/phone/05-rigg-innst-admin.js` (212 linjer)
 
@@ -3912,7 +3912,7 @@ Nettet and the tackle shop on the quay (M2 in docs/planer/butikker-og-sponsorer.
   - 115 `nett()`
   - 127 `netShopPage()`
 
-## `src/js/ui/phone/13c-megler.js` (288 linjer)
+## `src/js/ui/phone/13c-megler.js` (289 linjer)
 
 Kystmegleren: boats players sell to each other (B1–B8 in docs/planer/etter-tonys-test.md, Jonas 07.11.2026; EAFC's auction house)
 
@@ -4758,13 +4758,13 @@ Sponsorer in the game (M6, core/09l-sponsor.js): the list from the cloud, the sp
 - **1** Sponsorer in the game (M6, core/09l-sponsor.js): the list from the cloud, the sponsored item card, the link out and the
 - **67** the signs' measure, the rules (IAB/MRC Intrinsic In-Game Advertising Measurement Guidelines 2.0, the draft of 14.06.2022;
 
-## `src/js/ui/10s-broker.js` (133 linjer)
+## `src/js/ui/10s-broker.js` (139 linjer)
 
 Kystmegleren and the cloud (B1–B8 in docs/planer/etter-tonys-test.md, supabase/migrations/20261107140000_broker.sql)
 
 - **1** Kystmegleren and the cloud (B1–B8 in docs/planer/etter-tonys-test.md, supabase/migrations/20261107140000_broker.sql)
 
-## `src/js/ui/10t-kvotemarked.js` (165 linjer)
+## `src/js/ui/10t-kvotemarked.js` (166 linjer)
 
 Kvotemarkedet and the cloud (KM3 of docs/planer/kvotemarkedet.md; the server is KM2, supabase/migrations/20261108230000_kvotemarked.sql)
 
