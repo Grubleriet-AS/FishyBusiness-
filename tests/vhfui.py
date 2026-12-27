@@ -258,6 +258,9 @@ async def main():
         gu = await pg.evaluate("({ws:__ws.length, st:VHFR.state.st, ptt:!document.getElementById('vhfPtt').hidden, txt:document.getElementById('vhfPanel').innerText})")
         check(gu['ws'] == 0 and gu['st'] == 'gate' and not gu['ptt'] and W['ticket'] == 1 and 'Lag en konto' in gu['txt'], 'gjest: talen slått på gir ingen forbindelse (verken lytte eller snakke), og panelet sier at den er for kontoer fra 13 år', {k: v for k, v in gu.items() if k != 'txt'})
         W['why'] = 'age'
+        # opened again from the home screen, the list starts at 20 again, and «Vis flere» is a touch target of 48 px (the check of PR #1087)
+        ro = await pg.evaluate("(async () => { PHONE.open('patch'); await new Promise(r => setTimeout(r, 300)); for (let k = 0; k < 3; k++){ const m = document.querySelector('#phView [data-pa=patchmore]'); if (m) m.click(); await new Promise(r => setTimeout(r, 100)); } const n0 = document.querySelectorAll('#phView .patchc').length; PHONE.open('home'); await new Promise(r => setTimeout(r, 300)); const t = document.querySelector('#phView .ph-app[data-a=patch]'); if (t) t.click(); else PHONE.dact('home', 'open', {a:'patch'}); await new Promise(r => setTimeout(r, 300)); const b = document.querySelector('#phView [data-pa=patchmore]'); return {n0, tile:!!t, n:document.querySelectorAll('#phView .patchc').length, h:b ? Math.round(b.getBoundingClientRect().height) : 0}; })()")
+        check(ro['n0'] > 20 and ro['n'] == 20 and ro['h'] >= 48 and ro['tile'], 'Patchnotes åpnet på nytt fra hjemskjermen begynner på 20 igjen, og «Vis flere» er minst 48 px', ro)
         check(errs == [], 'sidefeil uten #vhf', errs); await ctx.close()
 
         shots = {}

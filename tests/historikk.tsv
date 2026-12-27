@@ -9405,3 +9405,8 @@
 2026-12-26 05:44	claude/mannskap-liv-179823594122916	d1f174ace+	folkliv	OK	107	3d	alene	
 2026-12-26 21:52	claude/meny-1-patch	1ebdc9353+	docktest	OK	75	lite	samtidig	
 2026-12-26 21:53	claude/meny-1-patch	1ebdc9353+	vhfui	OK	174	lite	samtidig	
+2026-12-27 12:30	claude/meny-1-patch	7beda964d+	vhfui	FEIL	130	lite	samtidig	avsluttet med kode 1
+2026-12-27 12:30	claude/meny-1-patch	7beda964d+	docktest	OK	62	lite	samtidig	
+2026-12-27 12:30	claude/meny-1-patch	7beda964d+	kanaltest	OK	50	lite	samtidig	
+2026-12-27 12:33	claude/meny-1-patch	7beda964d+	vhfui	FEIL	129	lite	alene	avsluttet med kode 1
+2026-12-27 12:36	claude/meny-1-patch	7beda964d+	vhfui	OK	162	lite	alene	
