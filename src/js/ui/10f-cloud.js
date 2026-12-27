@@ -1713,7 +1713,7 @@ async function cloudReceive(live, now){
   let strict = live || transferRevision() != null || !!passState();
   for (;;){
     if (!tabMine()) return new Promise(() => {});
-    let claiming = true;
+    let claiming = true, rv0 = TAB.rv;
     if (strict) cloudGateShow('<p>' + cloudL('Henter spillet ditt …', 'Fetching your game …') + '</p>');
     try {
       if (CLOUD.lost) throw new Error('sign-in lost');
@@ -1733,6 +1733,11 @@ async function cloudReceive(live, now){
         throw new Error('save_get inconsistent with claim');
       }
       if (!cl || cl.ok !== true || !Number.isSafeInteger(cl.rev) || cl.rev < 0) throw new Error('save_claim unconfirmed');
+      // (klynge:ec3115b7: a page that wakes may still have its own save on the way up, cloudSaveSoon, and the account's game read before that
+      // save was written is older than the save's answer. So the save is let through first, and none starts while the page is held; not
+      // for long, a request from before the sleep may never be answered)
+      for (let i = 0; live && CLOUD.saving && i < 40; i++) await cloudSleep(250);
+      rv0 = TAB.rv;
       const cs = await cloudRpc('save_get', {}, {now:true});
       if (!cs || !cs.data || !Number.isSafeInteger(cs.rev) || cs.rev < cl.rev || (waiting != null && cs.rev < waiting) ||
           (live && cs.rev < TAB.rv) || !Number.isFinite(Date.parse(cs.saved_at))) throw new Error('save_get invalid');
@@ -1791,6 +1796,8 @@ async function cloudReceive(live, now){
           if (CLOUD.banned){ CLOUD.ready = false; cloudStatus('banned'); if (typeof banShow === 'function') banShow(); return null; }
         }
       }
+      // (a slower line: this page's own save was answered while the account's game came down. No fault: read again, once for that save)
+      if (live && TAB.rv !== rv0) continue;
       // (19.12.2026, Driftens kontroll av d61919edb, funn 1: the account asked again mid-session, cloudRecheck, is no switch: a failed
       // claim there goes back to it, which keeps the strip and the game, as before the PR. The start and «Spill her i stedet» keep the gate)
       if (!strict && (!claiming || !startup)) throw e;
