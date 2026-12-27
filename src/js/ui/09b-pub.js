@@ -875,8 +875,9 @@ const PUB3 = (() => {
     if (PUBSOC.liveSig() !== QZ.sig){ PANELS.quiz(); return; }
     const t = PUBSOC.liveLeft(); for (const e of el.querySelectorAll('.pb-lq-left')) if (e.textContent !== t) e.textContent = t;
   }
+  // (the chat's list written only when it changed: every poll, 3 s with others here, wrote it again, issue #1085)
   function chatRefresh(){
-    if (panelKey === 'chat'){ const l = el.querySelector('.pb-chat-list'); if (l){ const end = l.scrollHeight - l.scrollTop - l.clientHeight < 40; l.innerHTML = PUBSOC.chatList(); if (end) l.scrollTop = l.scrollHeight; } PUBSOC.chatSeen(); }
+    if (panelKey === 'chat'){ const l = el.querySelector('.pb-chat-list'); if (l){ const end = l.scrollHeight - l.scrollTop - l.clientHeight < 40, h = PUBSOC.chatList(); if (l._h !== h){ l.innerHTML = h; l._h = h; if (end) l.scrollTop = l.scrollHeight; } } PUBSOC.chatSeen(); }
     renderTop();
   }
   // the camera turns smoothly to a spot

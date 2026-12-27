@@ -94,4 +94,5 @@ Samme lette spørring mot `pg_stat_statements` før og etter hver fase (andel av
   - **Tallene på serveren** er sjekket i funksjonene: ingen regner med en lagring hvert halve minutt. `pk_sit` og `pk_rebuy` leser kronene fra siste lagring, så kronene står i merket. Regnskapet og juksesjekken regner fra forrige lagrings tid, og historikken får høyst én rad per halvtime som før.
   - **Målt før** (`tools/server/dblast.sql`, 06.12–25.12.2026): `save_put4` 191 kall i minuttet, 25 ms per kall, 29 % av databasens tid, 98 % av det databasen skriver (323 KB per lagring). `top_list` er 4,6 % etter K2 (22 % før).
   - **Måles etter slippet:** samme spørring, to ganger med ti minutter mellom. Ventet: under 50 kall i minuttet med like mange spillere.
+- 26.12.2026: **K3 sett på igjen, uten ny måling i produksjon** (issue #1086, PR for Jonas): `world_get` fikk ingen mellomlagring, etter vedtaket over; terskelen står. To oppslag for fiskarlagene (laget etter målingen 06.12.2026) ble lettere uten at svaret endres: en indeks for `lag2_of` og én oppslag per medlem i `lag2_find` (`20261226120000_lag2_hid.sql`).
 - K5: Magnus (V2 A). K4: ikke startet, venter på måling etter K1 og K2.

@@ -16,7 +16,7 @@ const FRIENDS = (() => {
   const asked = hid => !!(F.d && (F.d.out || []).some(r => r.id === hid)) || (F.sent[hid] && Date.now() - F.sent[hid] < 600000);
   const askedMe = hid => !!(F.d && (F.d.in || []).some(r => r.id === hid));
   function rerender(){
-    if (typeof PHONE !== 'undefined' && PHONE.isOpen() && PHONE.app === 'folk' && !(document.activeElement && document.activeElement.id === 'frCode')) PHONE.render();
+    if (typeof PHONE !== 'undefined' && PHONE.isOpen() && PHONE.app === 'folk' && !(document.activeElement && document.activeElement.id === 'frCode')) PHONE.renderQuiet();   // (written again only when the page changed, issue #1085)
     if (typeof renderDyn === 'function' && document.body.classList.contains('vplot')) renderDyn();
   }
   function fetch(force){

@@ -3573,22 +3573,22 @@ The operations plan on the chart plotter (Driftsplan 3, DP3-3, 16.11.2026, docs/
   - 142 `miniSjv(ctx, X, Y, p, dpr)`
   - 159 `miniDrift(ctx, X, Y, p, dpr)`
 
-## `src/js/ui/03f-search.js` (118 linjer)
+## `src/js/ui/03f-search.js` (126 linjer)
 
 Search in the chart plotter (Jonas 09.10.2026: «Kan du bygge inn en søke-knapp i kartplotteren slik at man kan søke opp plasser?
 
 - **1** Search in the chart plotter (Jonas 09.10.2026: «Kan du bygge inn en søke-knapp i kartplotteren slik at man kan søke opp plasser?
   - 9 `srchKind(p)`
-  - 16 `srchItems()`
-  - 31 `srchPos(s)`
-  - 39 `srchFind(q)`
-  - 50 `srchEsc(s)`
-  - 53 `srchFetch()`
-  - 59 `srchRender()`
-  - 68 `srchOpen(on)`
-  - 85 `srchGo(it)`
-  - 89 `srchCard()`
-  - 113 `srchSvg(u)`
+  - 20 `srchItems()`
+  - 35 `srchPos(s)`
+  - 43 `srchFind(q)`
+  - 54 `srchEsc(s)`
+  - 57 `srchFetch()`
+  - 66 `srchRender()`
+  - 75 `srchOpen(on)`
+  - 93 `srchGo(it)`
+  - 97 `srchCard()`
+  - 121 `srchSvg(u)`
 
 ## `src/js/ui/04-panels-instruments.js` (457 linjer)
 
@@ -3749,7 +3749,7 @@ the rig: one kind of fishing at a time, chosen in Om bord › Redskap when none 
   - 141 `innst()`
   - 183 `admin()`
 
-## `src/js/ui/phone/06-render.js` (126 linjer)
+## `src/js/ui/phone/06-render.js` (129 linjer)
 
 D5: where the big phone stands on a tablet, and how wide it is. It leaves the status box and the small chart in sight: beside them
 
@@ -3759,14 +3759,14 @@ D5: where the big phone stands on a tablet, and how wide it is. It leaves the st
   - 34 `tickHome()`
   - 46 `pairCards()`
   - 66 `hbTop(key)`
-  - 68 `render()`
-  - 75 `shell(a)`
-  - 79 `page(a)`
-  - 80 `dact(cur, a, d)`
-- **86** Trim: more speed for the boat you are aboard for a while (core BOOSTS; Jonas 05.10.2026: sold for real money, the time in game
-  - 91 `trim()`
-- **107** Skippertak (core/15-energy.js SKIP): an energy drink for real money only, for you and the crews of the whole fleet
-  - 111 `skipApp()`
+  - 71 `render(quiet)`
+  - 78 `shell(a)`
+  - 82 `page(a)`
+  - 83 `dact(cur, a, d)`
+- **89** Trim: more speed for the boat you are aboard for a while (core BOOSTS; Jonas 05.10.2026: sold for real money, the time in game
+  - 94 `trim()`
+- **110** Skippertak (core/15-energy.js SKIP): an energy drink for real money only, for you and the crews of the whole fleet
+  - 114 `skipApp()`
 
 ## `src/js/ui/phone/07-patch.js` (2182 linjer)
 
@@ -3795,7 +3795,7 @@ the home screen (UI 2, U2-6; Jonas 06.11.2026, V6 A and V2 A in docs/planer/ui-2
   - 118 `merker()`
   - 130 `lore()`
 
-## `src/js/ui/phone/09-vaer-post-salg-redning.js` (240 linjer)
+## `src/js/ui/phone/09-vaer-post-salg-redning.js` (241 linjer)
 
 --- weather
 
@@ -3806,9 +3806,9 @@ the home screen (UI 2, U2-6; Jonas 06.11.2026, V6 A and V2 A in docs/planer/ui-2
   - 29 `post()`
 - **35** sales organisation
   - 42 `salg(s)`
-- **218** rescue
-  - 219 `redning()`
-- **239** vessels: my vessel overview and the market
+- **219** rescue
+  - 220 `redning()`
+- **240** vessels: my vessel overview and the market
 
 ## `src/js/ui/phone/10-fartoy.js` (501 linjer)
 
@@ -4316,7 +4316,7 @@ actions
 
 - **1** fishing by hand: jig, strike on the bite, reel without snapping the line
 
-## `src/js/ui/09b-pub.js` (1073 linjer)
+## `src/js/ui/09b-pub.js` (1074 linjer)
 
 ---------- the pub in 3D: a stool at the bar, seen in first person (Jonas 08.10.2026) ----------
 
@@ -4330,12 +4330,12 @@ actions
 - **541** the people in the room (Puben 2 P1, steg 193; Jonas 02.12.2026: «Folkene der inne må ha samme nye modellene som i #folk2»)
 - **791** what can be tapped
 - **823** the panels
-- **893** the bartender: the evening's talk in the place's dialect, and a round for the crew
-- **918** the old hand at the bar with the echo sounder's news (tilbakemelding #58; Jonas 09.10.2026: «i puben 1 gang per spilldøgn»)
-- **976** the notice board: Kystposten, the week's best, the trips
-- **987** the round table: the hands looking for a berth (the crew exchange)
-- **994** the top bar
-- **1022** open and close
+- **894** the bartender: the evening's talk in the place's dialect, and a round for the crew
+- **919** the old hand at the bar with the echo sounder's news (tilbakemelding #58; Jonas 09.10.2026: «i puben 1 gang per spilldøgn»)
+- **977** the notice board: Kystposten, the week's best, the trips
+- **988** the round table: the hands looking for a berth (the crew exchange)
+- **995** the top bar
+- **1023** open and close
 
 ## `src/js/ui/09c-naust3d.js` (309 linjer)
 
@@ -4630,7 +4630,7 @@ PUSH NOTIFICATIONS (05.10.2026, the list's 9: «Push-varsler i appen»; supabase
   - 210 `pushCatToggle(k)`
   - 215 `pushToggle()`
 
-## `src/js/ui/10h-world.js` (491 linjer)
+## `src/js/ui/10h-world.js` (504 linjer)
 
 ---------- the shared world V3: the other players' boats (05.10.2026; supabase/migrations/20261005220000_presence.sql) ----------
 
@@ -4649,30 +4649,30 @@ PUSH NOTIFICATIONS (05.10.2026, the list's 9: «Push-varsler i appen»; supabase
   - 158 `flagSync()`
 - **167** the leaderboards (05.10.2026; Salgslaget → Toppliste; supabase/migrations/20261006020000_toplist.sql): the players of the whole
   - 182 `worldTop(w, grp, kind, mo)`
-  - 208 `worldTopMoreOk(e)`
-  - 212 `worldTopMore(e)`
-  - 225 `worldTopWatch(e)`
-  - 237 `bygdeTop(w)`
-  - 250 `evTop(ev, y)`
-  - 261 `evCloseTick()`
-- **267** the race Lindesnes–Nordkapp in the cloud (KL3, steg 118; supabase/migrations/20261113200000_kapplop.sql, core/09o-kapplop.js)
-  - 274 `lopSync()`
-  - 309 `lopTop(wk)`
-- **319** the real-time relay (Ø16, S2 in docs/planer/sanntid-posisjoner.md, 05.11.2026; Jonas «kjør på» 03.11.2026: «like smooth som når
-  - 339 `rtUrl()`
-  - 346 `rtWant()`
-  - 347 `rtTick()`
-  - 355 `rtRetry(ms)`
-  - 356 `rtClose(code, ms)`
-  - 357 `rtOpen()`
-  - 374 `rtSend(now)`
-  - 389 `rtClock(T, p)`
-  - 390 `rtRecv(data)`
-  - 416 `rtPubIds(pt)`
-  - 424 `rtVel(B, i)`
-  - 430 `rtPose(id)`
-  - 443 `rtTurn(B)`
-  - 477 `worldStart()`
+  - 221 `worldTopMoreOk(e)`
+  - 225 `worldTopMore(e)`
+  - 238 `worldTopWatch(e)`
+  - 250 `bygdeTop(w)`
+  - 263 `evTop(ev, y)`
+  - 274 `evCloseTick()`
+- **280** the race Lindesnes–Nordkapp in the cloud (KL3, steg 118; supabase/migrations/20261113200000_kapplop.sql, core/09o-kapplop.js)
+  - 287 `lopSync()`
+  - 322 `lopTop(wk)`
+- **332** the real-time relay (Ø16, S2 in docs/planer/sanntid-posisjoner.md, 05.11.2026; Jonas «kjør på» 03.11.2026: «like smooth som når
+  - 352 `rtUrl()`
+  - 359 `rtWant()`
+  - 360 `rtTick()`
+  - 368 `rtRetry(ms)`
+  - 369 `rtClose(code, ms)`
+  - 370 `rtOpen()`
+  - 387 `rtSend(now)`
+  - 402 `rtClock(T, p)`
+  - 403 `rtRecv(data)`
+  - 429 `rtPubIds(pt)`
+  - 437 `rtVel(B, i)`
+  - 443 `rtPose(id)`
+  - 456 `rtTurn(B)`
+  - 490 `worldStart()`
 
 ## `src/js/ui/10i-shop.js` (572 linjer)
 
@@ -4787,7 +4787,7 @@ Kvotemarkedet and the cloud (KM3 of docs/planer/kvotemarkedet.md; the server is 
 
 - **1** Venner: friends between players (Jonas 09.10.2026; supabase/migrations/20261009180000_friends.sql)
 
-## `src/js/ui/10x-lag.js` (1484 linjer)
+## `src/js/ui/10x-lag.js` (1485 linjer)
 
 ---------- Fiskarlag 2, FL1: the fiskarlag the players found themselves (steg 198; docs/planer/fiskarlag-2.md; Jonas 07.12.2026:
 
@@ -4799,11 +4799,11 @@ Kvotemarkedet and the cloud (KM3 of docs/planer/kvotemarkedet.md; the server is 
 - **501** FL5: the lag's records (steg 203; core/09r-lag.js lagRecCap, supabase/migrations/20261208050000_lag2_rec.sql)
 - **527** FL5: the league of the lags (steg 203; core/09r-lag.js LAG_LIGA, supabase/migrations/20261208030000_lag2_liga.sql)
 - **682** FL2: the lag's channel (steg 199; supabase/migrations/20261208000000_lag2_kanal.sql; Jonas 07.12.2026: «Fritekst på opp til
-- **803** FL4b part B (steg 202; docs/planer/fiskarlag-2-kvotesamarbeid.md; 20261208010000_lag2_coop.sql): quota cooperation between
-- **947** FL7: «Be laget» (steg 205; core/09r-lag.js LAG_HELP, supabase/migrations/20261208070000_lag2_help.sql; Jonas 08.12.2026:
-- **1067** the rest of FL4b: the lag's quotas (steg 209; core/09r-lag.js lagKvRows, supabase/migrations/20261208100000_lag2_kvote.sql;
-- **1139** FL8: fadder and recruitment (steg 206; core/09r-lag.js LAG_FAD, supabase/migrations/20261208080000_lag2_fadder.sql; Jonas
-- **1374** FL9: Stambordet, the lag's table in every pub (steg 210; docs/planer/fiskarlag-2-samlingssted.md; Jonas 08.12.2026: «et
+- **804** FL4b part B (steg 202; docs/planer/fiskarlag-2-kvotesamarbeid.md; 20261208010000_lag2_coop.sql): quota cooperation between
+- **948** FL7: «Be laget» (steg 205; core/09r-lag.js LAG_HELP, supabase/migrations/20261208070000_lag2_help.sql; Jonas 08.12.2026:
+- **1068** the rest of FL4b: the lag's quotas (steg 209; core/09r-lag.js lagKvRows, supabase/migrations/20261208100000_lag2_kvote.sql;
+- **1140** FL8: fadder and recruitment (steg 206; core/09r-lag.js LAG_FAD, supabase/migrations/20261208080000_lag2_fadder.sql; Jonas
+- **1375** FL9: Stambordet, the lag's table in every pub (steg 210; docs/planer/fiskarlag-2-samlingssted.md; Jonas 08.12.2026: «et
 
 ## `src/js/ui/10y-vhf-audio.js` (295 linjer)
 

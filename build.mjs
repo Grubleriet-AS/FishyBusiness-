@@ -17,6 +17,7 @@ import { del as patchDel } from './tools/oppstart/patchdel.mjs';
 import { side, maal, lesKilde, form as del, tabell, TABELLER } from './tools/ci/byggmerke.mjs';   // (the build's own marks, read one way by the build and the unit tests)   // (the patch notes in files of their own, steg 238)
 import { brotliCompressSync, gzipSync, constants as ZC } from 'node:zlib';
 import { krymp } from './tools/oppstart/krymp.mjs';
+import { navnPakke } from './tools/map/navnpakke.mjs';   // (the chart's names in a pack of their own, for the search in the chart plotter, issue #1082)
 import { sizes as budSizes, over as budOver } from './tools/oppstart/budsjett.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
@@ -132,6 +133,9 @@ mkdirSync(MAPOUT, {recursive:true});
 let mapBytes = 0; const mapFiles = readdirSync(MAPSRC).filter(f => f.endsWith('.wasm') && (VECP || !f.startsWith('vec-')));
 for (const f of mapFiles){ copyFileSync(join(MAPSRC, f), join(MAPOUT, f)); hashTime(join(MAPOUT, f)); mapBytes += statSync(join(MAPSRC, f)).size; }
 const mapMan = JSON.parse(readFileSync(join(MAPSRC, 'manifest.json'), 'utf8')); if (!VECP) mapMan.packs = mapMan.packs.filter(p => p.kind !== 'vec');
+// the chart's place names in one small pack (kind 'navn'): the search in the chart plotter reads them there instead of fetching every
+// chart pack of the coast (ui/03f-search.js; tools/map/navnpakke.mjs)
+{ const N = navnPakke(MAPSRC, mapMan); if (N){ writeFileSync(join(MAPOUT, N.entry.file), N.buf); hashTime(join(MAPOUT, N.entry.file)); mapMan.packs.push(N.entry); mapFiles.push(N.entry.file); mapBytes += N.buf.length; } }
 writeFileSync(join(MAPOUT, 'manifest.json'), JSON.stringify(mapMan)); mapFiles.push('manifest.json');
 // the build's version (29.10.2026): the first 12 hex of the sha256 of the page and the map's manifest, the same the service worker's
 // cache name has (@V@ in src/pwa/sw.js), written into the page as <meta name="dsb-version"> so the telemetry (ui/10f-cloud.js cloudMeta)
