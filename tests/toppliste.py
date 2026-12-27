@@ -15,6 +15,8 @@ STUB = """(() => { window.__V = 1; window.__pages = [];
   const all = () => Array.from({length:2000}, (_, i) => ({rank:i + 1, hid:'h' + String((i * 7919 + __V * 13) % 2000).padStart(9, '0'), user:'Skipper ' + (i + 1) + ' v' + __V, boat:'Båt ' + (i + 1), kg:100000 - i * 10, kr:0, f:null, me:false, port:'finnsnes', company:''}));
   window._real = cloudRpc;
   window.cloudRpc = async (fn, a) => { if (fn !== 'top_list') return null; window.__pages.push(a.off == null ? 'first' : a.off + '+' + a.n);
+    if (a.off != null && window.__slow) await new Promise(r => setTimeout(r, window.__slow));
+    if (a.off != null && window.__fail != null && a.off >= window.__fail){ window.__fails = (window.__fails || 0) + 1; throw new Error('top_list 503'); }
     const r = all(); return {kind:a.kind || 'kg', grp:a.grp || 'open', rows:a.off == null ? r.slice(0, 20) : r.slice(a.off, a.off + Math.min(a.n, 100)), off:a.off || 0, mine:{rank:1500, kg:50}, n:2000}; };
   CLOUD.on = true; CLOUD.user = {id:'me', email:'me@x.no'}; CLOUD.guest = false; for (const k in WTOP) delete WTOP[k]; WTOP_NEW.off = 0;
   window.NREND = 0; const r0 = PHONE.render; PHONE.render = () => { NREND++; return r0(); }; })()"""
@@ -46,6 +48,19 @@ async def main():
         # the same answer again: nothing drawn again
         nr = await pg.evaluate("""(async () => { NREND = 0; const q = WTOP_CUR.q; WTOP_CUR.at = 0; worldTop(q.w, q.grp, q.kind); await new Promise(r => setTimeout(r, 1200)); return NREND; })()""")
         check(nr == 0, 'samme svar igjen tegner ingenting på nytt', nr)
+        # a page that fails while the rows further down come again (the check of PR #1090): one call fails and no more are sent (each
+        # failure doubles the wait before top_list is asked again), and the rows past it go rather than stand with their old places
+        f = await pg.evaluate("""(async () => { window.__V = 3; window.__pages = []; window.__fail = 120; window.__fails = 0; WTOP_CUR.at = 0; PHONE.render();
+          await new Promise(r => setTimeout(r, 1500)); return {fails:window.__fails, pages:window.__pages.slice()}; })()""")
+        rows3 = await pg.evaluate(ROWS)
+        stale3 = [r['rank'] for r in rows3 if ' v3' not in r['txt']]
+        check(f['fails'] == 1 and len(rows3) == 120 and not stale3, 'en side som feiler: ett kall feiler, ingen flere sendes, og radene etter den går bort', {'rows': len(rows3), 'gamle': len(stale3), **f})
+        # «Vis flere» while the first page comes again: asked once it is back, so no row it brings is lost under the new answer
+        g = await pg.evaluate("""(async () => { const z = ms => new Promise(r => setTimeout(r, ms)); window.IntersectionObserver = undefined; window.__fail = null;
+          window.__V = 4; for (const k in WTOP) delete WTOP[k]; PHONE.render(); await z(500); for (let i = 0; i < 2; i++){ worldTopMore(WTOP_CUR); await z(300); }
+          const n0 = WTOP_CUR.data.rows.length; window.__V = 5; window.__slow = 400; WTOP_CUR.at = 0; PHONE.render(); worldTopMore(WTOP_CUR);
+          await z(2500); window.__slow = 0; const rows = WTOP_CUR.data.rows; return {n0, n:rows.length, gamle:rows.filter(r => !/ v5$/.test(r.user)).length}; })()""")
+        check(g == {'n0': 220, 'n': 320, 'gamle': 0}, '«Vis flere» mens første side hentes på nytt: ingen rader mistes, og alle er fra det nye svaret', g)
         await pg.evaluate("() => { window.cloudRpc = window._real; CLOUD.on = false; CLOUD.user = null; }")
         check(errs == [], 'ingen sidefeil', errs)
         await b.close()

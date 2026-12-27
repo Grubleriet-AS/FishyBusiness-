@@ -185,7 +185,7 @@ function worldTop(w, grp, kind, mo){
   grp = grp === 'lukket' || grp === 'all' ? grp : 'open'; kind = ['kr', 'tot', 'tkg', 'fs'].includes(kind) ? kind : 'kg';
   if (!(mo && (kind === 'kg' || kind === 'kr'))) mo = null;
   const key = (kind === 'tot' || kind === 'tkg' || kind === 'fs' ? kind : (mo ? 'm' + mo[0] : w) + '|' + grp + (kind === 'kr' ? '|kr' : '')), e = WTOP[key] || (WTOP[key] = {at:0, data:null, busy:false, err:false, old:false, q:mo ? {kind, w, grp, h0:mo[0], h1:mo[1]} : {kind, w, grp}});
-  if (!e.busy && Date.now() - e.at > 60000){
+  if (!e.busy && !e.mbusy && Date.now() - e.at > 60000){   // (not while a «Vis flere» page is on its way: the two would write the same rows)
     e.busy = true; const err0 = e.err; e.ch = false;
     const old = () => kind === 'kg' ? cloudRpc('world_top', {w, grp:grp === 'all' ? (S.lic ? 'lukket' : 'open') : grp}) : Promise.resolve(null);
     (mo ? cloudRpc('top_list', e.q).catch(x => { if (!/ 404$/.test(x.message)) throw x; return {kind:'none'}; })
@@ -194,20 +194,26 @@ function worldTop(w, grp, kind, mo){
       // without a reload once the migration has been run)
       .then(async d => { if (kind !== 'kg' || mo){ e.old = !(d && d.kind === kind); if (e.old) d = null; }
         // (the rows further down that were shown come again with the first page, in pages of 100, so no row keeps the place it had a
-        // minute ago under the new ones (issue #1084: they were kept as they came); a list without the paging, or a page that fails,
-        // keeps them as they were, the new ones first and a row seen in both the new one)
+        // minute ago under the new ones (issue #1084: they were kept as they came); a list without the paging keeps them as they were,
+        // the new ones first and a row seen in both the new one)
         const was = e.data && Array.isArray(e.data.rows) ? e.data.rows : [];
         if (d && Array.isArray(d.rows) && was.length > d.rows.length){
           const want = Math.min(was.length, WTOP_MAX), offs = [];
           if (e.q && d.rows.length && d.rows[0].hid) for (let o = d.rows.length; o < want; o += 100) offs.push(o);
-          const pages = await Promise.all(offs.map(o => cloudRpc('top_list', Object.assign({}, e.q, {off:o, n:Math.min(100, want - o)})).then(x => x && Array.isArray(x.rows) ? x.rows : null, () => null)));
-          const rest = offs.length && pages.every(Boolean) ? [].concat(...pages) : was.slice(d.rows.length), seen = new Set(d.rows.map(r => r.hid));
+          // (one page after the other, stopping at the first that fails: one failure counts once in the backoff, not five at once; and
+          // the rows past it go, as a row with an old place is what this is for; «Vis flere» fetches them again)
+          const fresh = [];
+          for (const o of offs){
+            const x = await cloudRpc('top_list', Object.assign({}, e.q, {off:o, n:Math.min(100, want - o)})).catch(() => null);
+            if (!(x && Array.isArray(x.rows))) break; fresh.push(...x.rows); if (x.rows.length < Math.min(100, want - o)) break;
+          }
+          const rest = offs.length ? fresh : was.slice(d.rows.length), seen = new Set(d.rows.map(r => r.hid));
           d.rows = d.rows.concat(rest.filter(r => r.hid && !seen.has(r.hid) && seen.add(r.hid)));
         }
         // (drawn again only when the answer changed: the Toppliste app and Kystposten were drawn every minute while open)
         const sig = JSON.stringify(d); e.ch = sig !== e.sig; e.sig = sig;
         e.data = d; e.err = false; flagSeen(d); }).catch(() => { e.err = true; })
-      .finally(() => { e.busy = false; e.at = Date.now(); if ((e.ch || e.err !== err0) && PHONE.isOpen() && (PHONE.app === 'salg' || PHONE.app === 'post')) PHONE.render(); });
+      .finally(() => { e.busy = false; e.at = Date.now(); if ((e.ch || e.err !== err0) && PHONE.isOpen() && (PHONE.app === 'salg' || PHONE.app === 'post')) PHONE.render(); if (e.mwant){ e.mwant = false; worldTopMore(e); } });
   }
   return e;
 }
@@ -223,6 +229,7 @@ function worldTopMoreOk(e){
   return !!(d && !e.old && !e.end && Array.isArray(d.rows) && d.rows.length && d.rows[0].hid && (d.n == null || d.rows.length < d.n) && d.rows.length < WTOP_MAX);
 }
 function worldTopMore(e){
+  if (e && e.busy){ e.mwant = true; return; }   // (the first page is coming again: asked once it is back, on the rows it brings)
   if (!worldTopMoreOk(e) || e.mbusy || Date.now() < (e.mwait || 0) || !e.q) return;
   const have = e.data.rows.length; e.mbusy = true;
   cloudRpc('top_list', Object.assign({}, e.q, {off:have, n:Math.min(100, WTOP_MAX - have)})).then(d => {
