@@ -30,12 +30,12 @@ LOOK = """(() => { const O = G3._debug.own, a = CREW3D.visible().find(a => a.me)
   let clear = CREW3D.clearLine(N, e); for (const [i, k] of [[0, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]]) clear = clear && CREW3D.clearLine(e, e.map((v, q) => v + F[q] * 0.1 + R[q] * i * 0.09 + U[q] * k * 0.07));
   const other = Math.min(9, ...O.heads.map(h => Math.hypot(h[0] - e[0], h[1] + O.UP - e[1], h[2] - e[2])));
   return {st:a.st, heads:O.heads.length, task:a.task, mode:a.mode, joint:!!O.u, off:O.u ? +Math.hypot(O.u[0] - O.e[0], O.u[1] - O.e[1], O.u[2] - O.e[2]).toFixed(3) : null, high:+(O.e[1] - a.y).toFixed(2), clear, other:+other.toFixed(2)}; })()"""
-# a head 15 cm from yours, on the side asked for (rad from ahead): two who bend over the same fish come that near
-NEAR = """(() => { const O = G3._debug.own; let A = O.hs; window.OE_B = null; const at = f => ({enumerable:true, get:f}), H = Object.defineProperties({}, {0:at(() => O.e[0] + Math.sin(OE_B) * 0.15), 1:at(() => O.e[1]), 2:at(() => O.e[2] - Math.cos(OE_B) * 0.15)});
-  Object.defineProperty(O, 'hs', {configurable:true, get:() => A, set:v => { A = v; if (OE_B != null) A.push(H); }}); })()"""
-# the row: for each station what the finger meets, its own button or what covers it. And the signs on deck now
+# a head 15 cm from yours, on the side asked for (rad from ahead): two who bend over the same fish come that near. With OE_C one more 25 cm away on the other side
+NEAR = """(() => { const O = G3._debug.own; let A = O.hs; window.OE_B = window.OE_C = null; const at = f => ({enumerable:true, get:f}), head = (r, turn) => Object.defineProperties({}, {0:at(() => O.e[0] + Math.sin(OE_B + turn) * r), 1:at(() => O.e[1]), 2:at(() => O.e[2] - Math.cos(OE_B + turn) * r)}), H = head(0.15, 0), H2 = head(0.25, Math.PI);
+  Object.defineProperty(O, 'hs', {configurable:true, get:() => A, set:v => { A = v; if (OE_B != null){ A.push(H); if (OE_C) A.push(H2); } }}); })()"""
+# the row: for each station what the finger meets, its own button or what covers it. And the signs on deck now (48 px; one moved a part of a pixel measures 47.99997)
 SIGNS = """(() => { const o = {}, of = b => { const r = b.getBoundingClientRect(), t = b.hidden ? null : document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-    return t === b && r.width >= 48 && r.height >= 48 && r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight ? 'ok' : b.hidden ? 'hidden' : [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height), t && (t.id || t.className || t.tagName)].join(); };
+    return t === b && r.width >= 47.9 && r.height >= 47.9 && r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight ? 'ok' : b.hidden ? 'hidden' : [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height), t && (t.id || t.className || t.tagName)].join(); };
   for (const k of WORK.posts()) o[k] = of(document.querySelector('.oe-row button[data-st=' + k + ']')); for (const b of document.querySelectorAll('#ownEyes > button')) if (!b.hidden) o['deck ' + b.dataset.st] = of(b); return o; })()"""
 # in the same moment (the clock and the fish go on): who does what and the whole save, in the view and out of it and in it again
 SAME = """(() => { const who = () => JSON.stringify(workAssign().map(p => [p.c ? p.c.id : 0, p.st])), all = () => JSON.stringify(S), own = G3.isOwn(), a = [who(), all()]; if (own) G3.setHelm(false); else G3.setOwn(true); OWNEYES.tick();
@@ -116,6 +116,9 @@ async def main():
             q = {k: await pg.evaluate("([a, b]) => { OWNEYES.tick(); if (myPost() !== 'haling') OWNEYES.take('haling'); const was = myPost(); window.OE_U = null; (0, eval)(a); OWNEYES.tick(); const r = [was, myPost(), S.myPost]; (0, eval)(b); OWNEYES.tick(); return r; }", v) for k, v in {
                 'film': ["G3.kino(true)", "G3.kino(false)"], 'asleep': ["OE_U = S.sleep; S.sleep = {until:S.t + 60}", "S.sleep = OE_U"], 'by hand': ["OE_U = VESSELS[S.boat.type].hand; VESSELS[S.boat.type].hand = true", "VESSELS[S.boat.type].hand = OE_U"], 'ashore': ["OE_U = S.me; S.me = 'x'", "S.me = OE_U"]}.items()}
             check(all(v == ['haling', 'sloy', 'sloy'] for v in q.values()), 'so do the film camera, sleep, a boat worked by hand and being off the boat', q); await pg.evaluate("G3.setHelm(false); S.myPost = null; OWNEYES.tick()")
+            # two signs on deck that drift together as she rolls: only one stands, at once, so a tap never meets the wrong job
+            await eyes(); q = await pg.evaluate("""(() => { const el = k => document.querySelector('#ownEyes > button[data-st=' + k + ']'), [a, b] = WORK.posts().filter(k => el(k).dataset.own !== '1'), M = (x, y) => ({[a]:{x, y:0.4, turn:0}, [b]:{x:y, y:0.4, turn:0}}), on = () => [!el(a).hidden, !el(b).hidden];
+              const t = performance.now(); do hooks.onOwnEyes(M(0.4, 0.6)); while (performance.now() - t < 700); const r = [on()]; hooks.onOwnEyes(M(0.5, 0.5)); r.push(on()); return r; })()"""); check(q == [[True, True], [True, False]], 'two signs on deck that come together: one of them goes at once', q); await pg.evaluate("G3.setHelm(false); OWNEYES.tick()")
             # a camera that sees you from outside with the view still chosen: you have your head, the row is gone, and a drag turns that camera and not your look
             await pg.evaluate("S.myPost = 'sloy'"); await eyes(); await pg.evaluate(THERE, 'sloy'); await frames(3); q = {}   # (at the table on deck all the way: on Auto he goes below to the ice now and then, and the view is the bridge)
             for k, a, b in (('film', "G3.kino(true)", "G3.kino(false)"), ('paint shop', "G3.paintView(true)", "G3.paintView(false)"), ('photo', "(() => { const v = G3._debug.bv; G3.film({eye:[v.x + 7, v.y + 5, v.z + 4]}); })()", "G3.film(null)")):
@@ -132,9 +135,12 @@ async def main():
                     q = await pg.evaluate("[myPost(), G3.isOwn(), G3.ownDeck(), document.querySelector('#ownEyes .oe-me').textContent]"); check(q[:3] == ['is', True, False] and 'under dekk' in q[3], 'the icing is under deck: from the bridge, and the sign says so', q); continue
                 await take(k); await look(k)
                 if part != 'line': continue
-                q = []; await pg.evaluate("window.OE_B === undefined && " + NEAR)
-                for i in range(8): await pg.evaluate("b => { OE_B = b; }", i * 0.785); await frames(3); g = await pg.evaluate(LOOK); q.append([g['other'], g['clear']] if g else None)
-                await pg.evaluate("OE_B = null"); await frames(2); check(all(g and g[0] > 0.25 and g[1] for g in q), '%s, a head 15 cm from yours on any side: the eye is clear of it, and of the boat' % k, q)
+                await pg.evaluate("window.OE_B === undefined && " + NEAR)
+                for two in (0, 1):
+                    q = []; await pg.evaluate("c => { OE_C = !!c; }", two)
+                    for i in range(8): await pg.evaluate("b => { OE_B = b; }", i * 0.785); await frames(3); g = await pg.evaluate(LOOK); q.append([g['other'], g['clear']] if g else None)
+                    check(all(g and g[0] > 0.25 and g[1] for g in q), '%s, a head 15 cm from yours on any side%s: the eye is clear of it, and of the boat' % (k, ' and one behind you' if two else ''), q)
+                await pg.evaluate("OE_B = null"); await frames(2)
             if part != 'teiner':
                 w, h = (800, 1280) if part != 'jig' else (1280, 800); await pg.set_viewport_size({'width': w, 'height': h}); await frames(2); await pg.evaluate("OWNEYES.tick()"); await asyncio.sleep(0.8); await frames(2); s = await pg.evaluate(SIGNS)
                 check(all(v == 'ok' for v in s.values()), '%dx%d, %s: every job can be tapped, and so can the signs on deck' % (w, h, part), s)

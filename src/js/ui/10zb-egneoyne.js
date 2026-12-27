@@ -48,14 +48,15 @@ const OWNEYES = (() => {
     const d = $('dock').getBoundingClientRect(), B = box.getBoundingClientRect(); foot.style.bottom = (d.height ? Math.max(8, B.bottom - d.top + 8) : 8) + 'px';
   }
   // every frame of the 3D view (view3d/24-cinema.js ownMarks): the signs moved to where the stations are on the screen, and the arrows in
-  // the row. A sign is shown or taken away only when it has been so for HOLD ms, so it does not blink at the edge while the boat rolls
+  // the row. A sign is shown only when its place has been free for HOLD ms, so it does not blink at the edge while the boat rolls, and taken
+  // away at once: two that drift together would lie over each other, and the tap meet the wrong job
   function place(M){
     if (box.hidden) return; const B = box.getBoundingClientRect(), now = performance.now(), used = [foot.getBoundingClientRect()];
     for (const k in els){
       const b = els[k], m = M[k], dir = !m || b.dataset.own === '1' || Math.abs(m.turn) < 0.35 ? '' : m.turn < 0 ? 'l' : 'r'; if ((chips[k].dataset.dir || '') !== dir) chips[k].dataset.dir = dir; if (held === b) continue; if (b.dataset.own === '1'){ b.hidden = true; delete where[k]; continue; }
       const w = b.offsetWidth || 90, x = m && m.x != null ? m.x * B.width : -999, y = m && m.x != null ? m.y * B.height : -999, r = {left:B.left + x - w / 2 - 4, right:B.left + x + w / 2 + 4, top:B.top + y - SZ / 2 - 4, bottom:B.top + y + SZ / 2 + 4};
       const free = r.left > B.left && r.right < B.right && r.top > B.top && r.bottom < B.bottom && !rects.concat(used).some(q => r.left < q.right && r.right > q.left && r.top < q.bottom && r.bottom > q.top);
-      const W = where[k] || (where[k] = {on:free, t:now}); if (W.on === free) W.t = now; else if (now - W.t > HOLD || (!free && (!m || m.x == null))){ W.on = free; W.t = now; }
+      const W = where[k] || (where[k] = {on:free, t:now}); if (W.on === free) W.t = now; else if (!free || now - W.t > HOLD){ W.on = free; W.t = now; }
       if (b.hidden === W.on) b.hidden = !W.on; if (W.on){ b.style.transform = 'translate(' + (x - w / 2).toFixed(1) + 'px,' + (y - SZ / 2).toFixed(1) + 'px)'; used.push(r); }
     }
   }
