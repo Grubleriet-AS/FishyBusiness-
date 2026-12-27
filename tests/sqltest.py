@@ -57,7 +57,8 @@ def main():
         mig = sorted(glob.glob(os.path.join(ROOT, 'supabase', 'migrations', '*.sql')))
         for m in mig:
             if os.environ.get('SQL_SPL') == '0' and m.endswith('_spillere.sql'): continue   # (#1006: who is a player, seen red without the file)
-            if os.environ.get('SQL_HVA') == '0' and m.endswith('_hvaler.sql'): continue   # (#1010: who the revenue comes from, seen red without the file)
+            if os.environ.get('SQL_HVA') == '0' and m.endswith('_hvaler.sql'): continue
+            if os.environ.get('SQL_LAGHID') == '0' and m.endswith('_lag2_hid.sql'): continue   # (#1086: the fiskarlag lookups' index and body, seen red without the file)   # (#1010: who the revenue comes from, seen red without the file)
             if os.environ.get('SQL_CB4') == '0' and m.endswith('_cb4_felles.sql'): continue   # (CB4: the filter's, the flag's and the funnel's checks seen red without the file)
             if os.environ.get('SQL_CB5') == '0' and m.endswith('_cb5_batnavn.sql'): continue   # (CB5: the boat names' checks seen red without the file)
             if os.environ.get('SQL_LOP') == '0' and m.endswith('_kapplop.sql'): continue   # (KL3: the race's checks seen red without the file)
@@ -3602,6 +3603,28 @@ def main():
               'fiskarlag 2: three lags a day and twenty invitations an hour, also when they are left and taken back; a banned account founds nothing and is not let in or invited; a deleted account leaves the lag with a new formann and no trace of who founded it', {k: L2.get(k) for k in ('waitMake', 'waitInv', 'ban', 'gone')})
         print(ok(L2.get('shut') == [True] * 4 and L2.get('admin') == [True, True, 'ok', 'Havsula'] and L2.get('old') == 'ok/l2havn'),
               'fiskarlag 2: the tables and the helpers are closed, only the admin reads the numbers and gives a new name, and the old harbour club answers as before', {k: L2.get(k) for k in ('shut', 'admin', 'old')})
+        # The two fiskarlag lookups made lighter (20261226120000_lag2_hid.sql, issue #1086), counted rather than timed: on 20 000 made-up
+        # members in 1 000 lag, lag2_of finds the boats through the index on their public hash, and lag2_find works out when a member was
+        # last seen in the query itself, with no call of lag2_seen (before: two a member). One transaction, rolled back, so nothing stays.
+        # SQL_LAGHID=0 leaves the file out, to see it red.
+        LH = {}
+        try:
+            uF = json.dumps({'sub': 'user_01L2F', 'role': 'authenticated'})
+            hs = "array(select left(md5('dsb' || 'lhperf' || g), 10) from generate_series(1, 20000, 400) g)"
+            r = sql("begin; insert into players (id, last_seen) select 'lhperf' || g, now() - (g %% 40) * interval '1 day' from generate_series(1, 20000) g;"
+                    " insert into presence (player_id, at, x, y) select 'lhperf' || g, now(), 0, 0 from generate_series(1, 20000, 2) g on conflict do nothing;"
+                    " insert into lag2 (id, name) select 900000 + g, 'Lhperf ' || g from generate_series(1, 1000) g;"
+                    " insert into lag2_members (player_id, lag) select 'lhperf' || g, 900001 + (g %% 1000) from generate_series(1, 20000) g;"
+                    " analyze players; analyze presence; analyze lag2_members;"
+                    " set local track_functions = 'all'; set local role authenticated; set local request.jwt.claims = '%s';"
+                    " select public.lag2_of(%s) is not null; select public.lag2_find() is not null;"
+                    " select json_build_object('hid', coalesce(pg_stat_get_xact_numscans(to_regclass('public.lag2_members_hid')), 0),"
+                    " 'seen', coalesce(pg_stat_get_xact_function_calls('public.lag2_seen(text)'::regprocedure), 0)); rollback;" % (uF, hs))
+            LH = json.loads(r) if r.startswith('{') else {'out': r}
+            LH['left'] = sql("select count(*) from players where id like 'lhperf%'")
+        except Exception as e: LH['err'] = str(e)[:300]
+        print(ok(LH.get('hid', 0) >= 1 and LH.get('seen') == 0 and LH.get('left') == '0'),
+              'fiskarlag 2: on 20 000 members lag2_of finds the boats through the index on their hash, and lag2_find calls lag2_seen for no member (#1086)', LH)
         # Fiskarlag 2 FL3 (20261207230000_lag2_avtale.sql, steg 200): the week is Monday 06:00 to Sunday 20:00 Norwegian time, summer and
         # winter; the sizes, the per cent and a member's share by species; what the members landed of the species at the plant inside the
         # week and after they joined fills an agreement (not another species, another plant, after Sunday 20:00, before she joined, or a
