@@ -1,3 +1,4 @@
 ["patchnotes-raskere-261226", "26.12.2026 22:55", "Patchnotes åpner raskere", "Patch notes open faster", [
-  ["Patchnotes viser de 20 nyeste oppdateringene først. «Vis flere» nederst henter de eldre.", "Patch notes show the 20 newest updates first. «Show more» at the bottom brings the older ones."]
+  ["Patchnotes viser de 20 nyeste oppdateringene først. «Vis flere» nederst henter de eldre.", "Patch notes show the 20 newest updates first. «Show more» at the bottom brings the older ones."],
+  ["Spillet laster litt mindre når det starter: de eldre notatene hentes først når du ber om dem.", "The game loads a little less when it starts: the older notes are fetched only when you ask for them."]
 ]]
