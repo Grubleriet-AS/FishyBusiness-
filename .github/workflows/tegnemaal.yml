@@ -4,6 +4,8 @@
 # may be several with a space between, one after the other.
 name: Tegnemåten målt
 on:
+  push:
+    branches: [claude/testtid-maaling-2]
   workflow_dispatch:
     inputs:
       plan:
@@ -20,9 +22,9 @@ jobs:
       KYST_TIDSFAKTOR: '2'   # (as the regression: every test's time limit in tests/run.py twice as long)
     strategy:
       fail-fast: false
-      max-parallel: 10
+      max-parallel: 8
       matrix:
-        del: ${{ fromJSON(inputs.plan) }}
+        del: ${{ fromJSON(inputs.plan || '[{"test":"deckshot npcshot_st skumkant vindshot unittest signcoast moortest mellomsjotest krengtest","runder":1,"varianter":"mesa=mesa"},{"test":"dtmshot tral3d kystshot camtest anchor3d sitetest lighttest haultest nearedge dbg23o","runder":1,"varianter":"mesa=mesa"},{"test":"workshot kaishot as1valga kapplopshot skoddeshot aurorashot julflagg3d flatehjelp folk2deck autoprovetest anchorlight3d","runder":1,"varianter":"mesa=mesa"},{"test":"signtest mobshot trackfollow kamerasnudd potshot profshot gl1test skytest pubchatstille naust3dtest","runder":1,"varianter":"mesa=mesa"},{"test":"havshot sjobein npcshot stamper3d enhetshot fellessjo npcminne fugletest pubfolk2 folkliv heng3d","runder":1,"varianter":"mesa=mesa"},{"test":"dekk125d stromshot h3dshot trytest lifeshot coast3d yardtest helmjit chunkstart qdowntest maal3d","runder":1,"varianter":"mesa=mesa"},{"test":"hull3d wetshot brotest hoppshot merkeshot lemmer f1test pubfolk driftwake pubmidt","runder":1,"varianter":"mesa=mesa"},{"test":"sp44shot kinotest h2dshot vectest benchshot kystshot_st folk2maal treeshot pubtest hengbygg","runder":1,"varianter":"mesa=mesa"},{"test":"teleport3d flaggshot jigshot brottshot fotgli havnshot svalbardtest ultratest monster saytest leppe3d","runder":1,"varianter":"mesa=mesa"},{"test":"sprelltest navnshot egneoyne seabedtest sportest dtmtest fintest sjoflimmer modellnaer folk2fall lastebar","runder":1,"varianter":"mesa=mesa"}]') }}
     steps:
       - uses: actions/checkout@v4
         with:
