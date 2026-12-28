@@ -703,7 +703,7 @@ Alt er målt på planleggerens eget kart (`farb…` i `17-farbar.js`) med havned
 2. Rette snarveier over åpent vann der farledene går rundt (`ledsnar.mjs`): bare der nettet ellers er mer enn 3 % lengre.
 3. Egne veier: der en etappe er for trang, for grunn eller for lav for en båt, søker planleggeren selv en vei mellom de to stedene, med 6 og så 4 m til sidene, for åtte båter fra den største og ned.
 4. Etappene deles der bredden skifter (høyst åtte deler), så et trangt sted midt på en åpen etappe bare krever sakte fart der.
-5. `led.py sveip` går over hver trang etappe og hver sving i det ferdige bygget med hele skroget til ni båter.
+5. `led.py sveip` går over hver trang etappe og hver sving i det ferdige bygget med hele skroget til ni båter. Det den finner, stenges for den båten i fila. 28.12.2026: 257 998 svinger og etapper, ett treff (den pelagiske tråleren, noen centimeter mindre enn den halve meteren hun skal ha under kjølen).
 
 **Hva en båt får (`hledNeeds`, `hledOpen`, `hledTurn`):** bare etapper som er brede nok (halve bredden og marginen, 2 m), dype nok ved laveste vann (dypgang, klaring og squat; uten squat i sakte fart) og høye nok. Fra én etappe til den neste svinger hun bare der skroget har rom: på en bue går midten av båten innenfor linjene, og endene sveiper utenfor. Får hun ikke sin egen svingradius, prøves halvparten, saktere, ned til en sekstendel. Er det fortsatt for trangt, er svingen stengt for henne, og veien går en annen vei. En båt på 75 m får altså aldri en etappe hun ikke kan svinge i.
 

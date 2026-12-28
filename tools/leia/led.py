@@ -7,7 +7,8 @@ laid with what each leg has room for: how wide for each depth, the least water, 
     node build.mjs (with the whole coast and the vec packs in dist-vec/), then, each step kept in tools/leia/out/ and taken up where it stopped:
     python3 tools/leia/led.py maal        every leg of today's net measured
     python3 tools/leia/led.py bygg        that, the short cuts, the big boats' own ways, and the file (an hour or two the first time)
-    python3 tools/leia/led.py sveip       the file as it lies in a build (KYST_DIST), every tight leg and turn swept with the whole hull
+    python3 tools/leia/led.py sveip       the file as it lies in a build (KYST_DIST), every tight leg and turn swept with the whole hull;
+                                          what it finds is shut for that boat in the file (then build again)
 """
 import argparse, base64, collections, hashlib, heapq, json, math, os, subprocess, sys, zlib
 import numpy as np
@@ -208,7 +209,21 @@ def sveip(par, path):
     n = sum(l['r'].get('n', 0) for l in R); bad = [l for l in R if l['r'].get('hit') or l['r'].get('feil')]
     print('%d svinger og etapper sveipt, %d etapper med treff' % (n, len(bad)))
     for l in bad: print(' ', L[int(l['k'])], l['r'].get('hit') or l['r'])
-    return L, R
+    if any(l['r'].get('feil') or any(h[3] == 'ukjent' for h in l['r'].get('hit', [])) for l in bad): sys.exit('noe er ikke sveipt: kjør på nytt')
+    if bad: shut([h for l in bad for h in l['r']['hit']], L, path)
+
+
+def shut(hits, L, path):
+    """What the sweep found: the leg it lies by made too narrow for that boat, at the depth she used it at and all deeper, in the file as
+    it is (the cells the legs are measured on are 4 m, so a ridge between two of them can lie a few centimetres higher). Only what was
+    open is shut, so what was swept and free still is"""
+    V = boats(); b = bytearray(base64.b64decode(open(path).read())); hl = int.from_bytes(b[4:8], 'little'); h = json.loads(b[8:8 + hl]); n, m, K = h['n'], h['m'], len(h['D']); at = 8 + hl; at += -at % 4; at += 8 * n + 4 * m
+    off = lambda p, q, x: math.dist(x, (p[0] + (q[0] - p[0]) * (u := max(0, min(1, ((x[0] - p[0]) * (q[0] - p[0]) + (x[1] - p[1]) * (q[1] - p[1])) / math.dist(p, q) ** 2))), p[1] + (q[1] - p[1]) * u))
+    for name, i, j, what, x, z, *_ in hits:
+        v = V[name]; k = min((i, j), key=lambda k: off(*L[k], (x, z))); w = b[at + k * K:at + (k + 1) * K]; c = v['B'] / 2 + SIDE; f, s = cls(v['T'] + KEEL + v['sq']), cls(v['T'] + KEEL)
+        for q in range(f if f < K and w[f] >= c else s, K): b[at + k * K + q] = min(w[q], math.ceil(c) - 1)
+        print('  stengt for %s og større: etappe %d, %s' % (name, k, list(b[at + k * K:at + (k + 1) * K])))
+    with open(path, 'w') as g: g.write(base64.b64encode(bytes(b)).decode())
 
 
 def main():
