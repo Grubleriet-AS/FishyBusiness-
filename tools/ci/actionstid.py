@@ -13,8 +13,9 @@ writes one markdown report. It changes nothing: no test, no threshold, no decisi
 The numbers, and where each comes from:
   runs            the workflow's runs created in the period (dates in UTC, both ends included)
   wall time       per run, from the first job created to the last job finished
-  job minutes     per job, started to finished, rounded up to whole minutes as GitHub bills them; every attempt counts
-  queue           per job, created to started (waiting for a machine; not billed)
+  job minutes     per job, started to finished, rounded up to whole minutes as GitHub counts them; every attempt counts.
+                  Machine time, not money: the repo is public, and there GitHub's standard machines cost nothing
+  queue           per job, created to started (waiting for a machine; not in the job minutes)
   setup           the steps before the test step in a job that runs tests (checkout, Node, Python, Playwright, the builds)
   tests           the test step itself; again: the step or the job that runs red tests once more
   planned/result  the regression only: the tests a part was given against the tests it left a result for. A part that finished has
@@ -368,13 +369,13 @@ def block(title, f, e, df, de, results=False):
     L.append(row('Veggtid per kjøring, median (min)', f, e, df, de, lambda a: f0(pct(a['wall'], 50))) + ' | |')
     L.append(row('Veggtid per kjøring, p90 (min)', f, e, df, de, lambda a: f0(pct(a['wall'], 90))) + ' | |')
     L.append(row('Jobber som fikk en maskin', f, e, df, de, lambda a: a['jobs'], True))
-    L.append(row('**Jobbminutter** (fakturert, rundet opp per jobb)', f, e, df, de, lambda a: a['jobmin'], True))
+    L.append(row('**Jobbminutter** (maskintid, rundet opp per jobb)', f, e, df, de, lambda a: a['jobmin'], True))
     L.append(row('Jobbminutter per kjøring', f, e, df, de, lambda a: f0(a['jobmin'] / a['runs']) if a['runs'] else '–') + ' | |')
     L.append(row('av dette: oppsett (min, målt per steg)', f, e, df, de, lambda a: a['steps']['oppsett'], True))
     L.append(row('av dette: testene', f, e, df, de, lambda a: a['steps']['test'], True))
     L.append(row('av dette: røde tester én gang til', f, e, df, de, lambda a: a['steps']['igjen'], True))
     L.append(row('av dette: resten (planen, avgjørelsen, opplasting)', f, e, df, de, lambda a: a['steps']['annet'], True))
-    L.append(row('Køtid per jobb, median (min; ikke fakturert)', f, e, df, de, lambda a: f1(pct(a['queue'], 50))) + ' | |')
+    L.append(row('Køtid per jobb, median (min)', f, e, df, de, lambda a: f1(pct(a['queue'], 50))) + ' | |')
     L.append(row('Køtid per jobb, p90 (min)', f, e, df, de, lambda a: f1(pct(a['queue'], 90))) + ' | |')
     if results:
         L.append(row('Kjøringer der sakene ble skrevet (jobben `saker` fullførte)', f, e, df, de, lambda a: '%d av %d' % (a['saker'], a['runs'])) + ' | |')
@@ -426,8 +427,8 @@ def report(a1, b1, a2, b2, reg1, reg2, por1, por2, note, calls):
     d1, d2 = days(a1, b1), days(a2, b2)
     L = ['# Regresjonen og porten på GitHubs maskiner: før og etter trimmingen', '',
          'Laget av `python3 tools/ci/actionstid.py --for %s..%s --etter %s..%s` (sak #702). Samme kommando gir de samme tallene igjen; kjøringene er listet nederst.' % (a1, b1, a2, b2), '',
-         '**Før:** %s til %s (%d døgn). **Etter:** %s til %s (%d døgn). Datoene er UTC, etter når kjøringen ble opprettet. Periodene er ikke like lange, så kolonnene «per døgn» er de som kan sammenlignes.' % (a1, b1, d1, a2, b2, d2), '',
-         'Alt er lest fra GitHubs API: kjøringene, jobbene med stegene sine, og resultatfilene hver del av regresjonen laster opp. Jobbminutter er rundet opp per jobb, slik GitHub fakturerer. Oppsett, tester og omkjøring er stegenes egne tider og summerer derfor til litt mindre enn jobbminuttene. Køtid er ventingen på en maskin og faktureres ikke.', '']
+         '**Før:** %s til %s (%d døgn). **Etter:** %s til %s (%d døgn). Datoene er UTC, etter når kjøringen ble opprettet. %s' % (a1, b1, d1, a2, b2, d2, 'Periodene er like lange.' if d1 == d2 else 'Periodene er ikke like lange, så kolonnene «per døgn» er de som kan sammenlignes.'), '',
+         'Alt er lest fra GitHubs API: kjøringene, jobbene med stegene sine, og resultatfilene hver del av regresjonen laster opp. Jobbminutter er maskintid, rundet opp per jobb slik GitHub teller. De er **ikke penger**: repoet er åpent, og da koster GitHubs vanlige maskiner ingenting. Oppsett, tester og omkjøring er stegenes egne tider og summerer derfor til litt mindre enn jobbminuttene. Køtid er ventingen på en maskin og er ikke med i jobbminuttene.', '']
     L += ['## Regresjonen', '']
     L += block('Nettene (uten 3D)', reg1['natt'], reg2['natt'], d1, d2, True)
     L += block('Ukesrunden (med 3D og tidsmålingene)', reg1['uke'], reg2['uke'], d1, d2, True)
