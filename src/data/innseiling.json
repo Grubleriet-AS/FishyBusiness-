@@ -1557,8 +1557,8 @@
    "snokrabbe": "grunt",
    "autoliner": "grunt",
    "bunntral": "grunt",
-   "pelagisk": "kai",
-   "ringnot38": "grunt"
+   "ringnot38": "grunt",
+   "pelagisk": "kai"
   },
   "sv581274_896576": {
    "pelagisk": "kai"
@@ -1750,7 +1750,6 @@
    "snokrabbe": "grunt",
    "autoliner": "grunt",
    "bunntral": "grunt",
-   "pelagisk": "grunt",
    "ringnot38": "grunt"
   }
  }

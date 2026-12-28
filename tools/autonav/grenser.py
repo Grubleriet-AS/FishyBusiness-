@@ -145,9 +145,28 @@ def dtabell(R):
 
 def ddata(R):
     J = json.load(open(OUT, encoding='utf-8')); D = {k: {t: w[0] for t, w in r['bat'].items() if w} for k, r in sorted(R.items()) if not r.get('skip')}
-    for k, v in J.get('naboer', {}).items(): D[k] = {**v, **D.get(k, {})}
-    J['dybde'] = {k: v for k, v in sorted(D.items()) if v}; J['dybdeOm'] = "By the chart's own depths (#dybde2): every boat type a place is shut to, and why: kai (under half a metre of water under her keel by the quay), grunt, trangt, bru (tools/autonav/grenser.py --dybde). Not edited by hand."
+    flett(J, {k: v for k, v in D.items() if v}, J.get('naboer', {})); J['dybdeOm'] = "By the chart's own depths (#dybde2): every boat type a place is shut to, and why: kai (under half a metre of water under her keel by the quay), grunt, trangt, bru (tools/autonav/grenser.py --dybde). Not edited by hand."
     json.dump(J, open(OUT, 'w', encoding='utf-8'), ensure_ascii=False, indent=1); print('skrev', OUT, len(J['dybde']))
+
+
+def flett(J, measured, near):
+    """«dybde» is what was measured at the place, and «naboer» only what its neighbours add to it: so what they add can be taken out again, by a new measurement of either"""
+    J['naboer'] = {k: o for k, v in sorted(near.items()) if (o := {t: w for t, w in v.items() if t not in measured.get(k, {})})}
+    J['dybde'] = {k: {**J['naboer'].get(k, {}), **measured.get(k, {})} for k in sorted({*measured, *J['naboer']})}
+    return J
+
+
+def alene(J):
+    """«dybde» without what the neighbours added"""
+    return {k: o for k, v in J.get('dybde', {}).items() if (o := {t: w for t, w in v.items() if t not in J.get('naboer', {}).get(k, {})})}
+
+
+def selftest():
+    J = {'dybde': {'a': {'kyst21': 'kai'}, 'c': {'sjark': 'grunt'}}}; T = lambda **o: json.loads(json.dumps(o))
+    flett(J, alene(J), T(a={'sjark': 'grunt', 'kyst21': 'grunt'}, b={'sjark': 'grunt'})); ok = J['dybde'] == {'a': {'sjark': 'grunt', 'kyst21': 'kai'}, 'b': {'sjark': 'grunt'}, 'c': {'sjark': 'grunt'}}
+    ok = ok and J['naboer'] == {'a': {'sjark': 'grunt'}, 'b': {'sjark': 'grunt'}}; print('OK' if ok else 'FEIL', 'naboene legger til det som mangler, og det målte står')
+    flett(J, alene(J), {}); gone = J['dybde'] == {'a': {'kyst21': 'kai'}, 'c': {'sjark': 'grunt'}} and not J['naboer']; print('OK' if gone else 'FEIL', 'har naboene en vei igjen, er det de la til, borte, og det målte står', J['dybde'])
+    sys.exit(0 if ok and gone else 1)
 
 
 def naboer(files):
@@ -170,9 +189,7 @@ def naboer(files):
         g = min((T[t] for t in o if o[t] == 'grunt'), default=None)
         if g is not None and not any('ok' in way.get(t, ()) for t in T if T[t] >= g): o = {**{t: 'grunt' for t in T if T[t] >= g}, **{t: w for t, w in o.items() if w == 'bru'}}
         if o: out[p] = o
-    J['naboer'] = dict(sorted(out.items()))
-    for k, v in out.items(): J['dybde'][k] = {**v, **J['dybde'].get(k, {})}
-    J['dybde'] = dict(sorted(J['dybde'].items())); json.dump(J, open(OUT, 'w', encoding='utf-8'), ensure_ascii=False, indent=1); print('skrev', OUT, json.dumps(out, ensure_ascii=False))
+    flett(J, alene(J), out); json.dump(J, open(OUT, 'w', encoding='utf-8'), ensure_ascii=False, indent=1); print('skrev', OUT, json.dumps(out, ensure_ascii=False))
 
 
 def les(tarfile, runs):
@@ -241,7 +258,8 @@ def data(rows, only=()):
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(); ap.add_argument('--tar'); ap.add_argument('--bare', default='', help='with --tar and --data: only these places (ids), measured again into FILE, the rest of it kept'); ap.add_argument('--tabell', nargs='+'); ap.add_argument('--data', nargs='+'); ap.add_argument('--rest', nargs='+', help='the places where a type the place takes is not planned yet, for benk.py --alle --strek'); 
-    ap.add_argument('--dybde'); ap.add_argument('--del', dest='dele', default=''); ap.add_argument('--dybde-tabell', nargs='+'); ap.add_argument('--dybde-data', nargs='+'); ap.add_argument('--naboer', nargs='+'); a = ap.parse_args()
+    ap.add_argument('--dybde'); ap.add_argument('--del', dest='dele', default=''); ap.add_argument('--dybde-tabell', nargs='+'); ap.add_argument('--dybde-data', nargs='+'); ap.add_argument('--naboer', nargs='+'); ap.add_argument('--selftest', action='store_true'); a = ap.parse_args()
+    if a.selftest: selftest()
     if a.tar: asyncio.run(tar(a.tar, [x for x in a.bare.split(',') if x]))
     elif a.dybde: asyncio.run(dybde(a.dybde, a.dele, [x for x in a.bare.split(',') if x]))
     elif a.dybde_tabell: dtabell(dlest(a.dybde_tabell))
