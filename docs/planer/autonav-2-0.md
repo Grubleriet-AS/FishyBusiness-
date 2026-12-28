@@ -1433,3 +1433,32 @@ De to radene øverst er de lange parene `tests/allpairs.py` har fra før, mellom
 1. **Egen fil og ikke et nytt felt i `leinett.json`.** Den fila hentes av alle ved oppstart og leses av dagens Autonav. Den nye hentes bare når den nye Autonav spør om en lang vei.
 2. **Nettet får egne veier for de store båtene.** Med Kystverkets leder alene hang nettet sammen fra Oslofjorden til Kirkenes bare for skiff og sjark. For 21-metersbåten var det tre deler, for tråleren på 75 m fire: ledene går for nær land, over grunner eller under bruer hun ikke kan ta. Der søker planleggeren selv en vei rundt, én gang for alle, når nettet lages.
 3. **Målt, ikke oppgitt.** Kystverket oppgir dybde på mange leder, men båten i spillet går på spillets kart. Bredden og dybden er derfor målt på det samme kartet planleggeren bruker.
+
+### Nettet som ble laget
+
+39 920 steder og 47 222 etapper, 45 353 km farled og egne veier. 603 av etappene går under en bru; den laveste er 3 m over høyeste flo, med høydene spillet har i dag (de ekte er steg 141b).
+
+| Båt | Egne veier funnet der leden ikke gikk an | Etapper åpne for henne |
+|---|---|---|
+| Skiff | 195 av 195 | 47 222 |
+| Sjark | 669 av 669 | 45 804 |
+| Kystbåt 21 m | 2 222 av 2 228 | 39 987 |
+| Ringnot 38 m | 1 423 av 1 442 | 39 163 |
+| Autoliner | 708 av 735 | 38 077 |
+| Snøkrabbebåt | 294 av 323 | 30 083 |
+| Bunntråler | 941 av 983 | 29 099 |
+| Pelagisk tråler, 75 m | 427 av 473 | 23 985 |
+
+(6 og så 4 m fri til sidene; det samme strekket kan være spurt i begge rundene. Antallet åpne etapper sier ikke hvor mange havner hun når: de trange stykkene er delt fint, og det er de som er stengt for de store.)
+
+Prøvd 28.12.2026: alle de 20 båttypene har vei over nettet mellom ytre Oslofjord og Kirkenes, begge veier. Skiffen går 1 373 nautiske mil og den pelagiske tråleren 1 420, og søket tar 13–106 ms uten struping.
+
+### Vekten
+
+| Fil | Før | Etter |
+|---|---|---|
+| `leinett.json` (dagens Autonav, i siden) | 102 105 byte | 102 105 byte |
+| Siden (`index.html`, upakket) | 10,84 MB | 10,86 MB |
+| `hovedled` (egen fil) | – | 1,03 MB, 0,46 MB pakket |
+
+Den nye fila hentes ikke ved oppstart, bare når den nye Autonav spør om en lang vei. En spiller uten `#autonav2` laster den aldri.
