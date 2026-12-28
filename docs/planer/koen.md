@@ -23,6 +23,7 @@ Spillet er live. Porten for de første brukerne og lanseringslinja er arkivert (
 
 ## Øktene som kjører
 
+- `claude/eloquent-franklin-0c5nov` (Jonas' økt 28.12.2026): steg 309, mellomutgavene av de fem julebåtene (juksebåten, teinekatamaranen, garnsjarken og de to snurrevadbåtene), så andres båter får hele malingskanter og vegger. Eier `src/data/boat-{juksebat,teinekat,garnsjark,snurrevad11,snurrevad15}.b64`, ny `tools/boats/mellom.mjs` og ny `tests/unit/mellom.test.mjs`. De ti eldre båtene, `bpyutil.py` og `vessel3d.js` er #1124 sine og røres ikke.
 - `claude/kaier-289-179824017331671` (Jonas' økt 25.12.2026): steg 289 DY3, kaiene på grunt vann til ekte kai. Eier `src/data/steder.json`, `src/data/mottak.json`, `src/data/innseiling.json`, nytt skript i `tools/steder/`, `tools/autonav/grenser.py`, `tools/map/sjokart.py`, `core/06b-coastports.js`, `core/06c-steder.js`, `core/07-harbours.js`, `core/07c-naust.js`, `core/07d-rorbu.js`, `view3d/03-berths-naust.js`, og bare dybdetallene i `core/10-gear.js` og `ui/03d-setmode.js`.
 - `ccr-013bxxie-121` (Jonas' økt 16.11.2026): steg 121 FB3, føttene i gange. Eier `src/js/deckcrew.js`, `src/js/view3d/08-plants.js` (`drawWorker` og sjøbein-hjelperne over den), i `src/js/view3d/20-trawl-seine.js` bare `drawDeckCrew` og `npcCrewDraw`, `tests/crewwalk.py`, `tests/sjobein.py`, ny `tests/unit/fotgli.test.mjs` og ny `tests/fotgli.py`. Ikke `ui/phone/07-patch.js` (118 eier den; patchnotatet står i raden).
 
