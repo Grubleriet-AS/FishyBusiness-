@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-export default function (t){
+export default async function (t){
   const K = t.K, D = [1.2, 1.7, 2.6, 3.5, 4.5, 5.2, 6.5, 8, 9.4];
   // a net from places and legs [a, b, {w (m, the same at every depth down to dm, 0 below it), dm (m), u (m)}]
   const net = (P, L) => { const m = L.length, k = D.length, W = new Uint8Array(m * k), DM = new Uint8Array(m), U = new Uint8Array(m);
@@ -93,6 +93,20 @@ export default function (t){
   { const at = km => [{x:0, y:0}, {x:km, y:0}], w = (km, o) => K.hledWant(...at(km), o), m = (km, o) => K.hledMay(...at(km), o);
     t.eq([w(31), w(29), m(29), m(6), m(4)].join(), 'true,false,true,true,false', 'over 30 km nettet først, fra 5 km når planleggeren gir opp');
     t.ok([{near:true}, {net:false}, {soft:1}, {keep:true}].every(o => !w(100, o) && !m(100, o)), 'aldri for nettets egne ender eller planleggerens andre forsøk'); }
+
+  // the way in from the net searched with a limit: where it stops there, a place nearer the quay is tried and the same search is not done over for another
+  // hour or to its end. The chart here is all water; the fairway goes 20 km past the quay, 9 km off, and a branch leads to 4 km from it, a long way round
+  { const was = ['planBane', 'planCoarseG', 'mapNeed', 'farbBlocks', 'hledJoin', 'lnetLoad'].map(n => [n, K.get(n)]), asked = [], net0 = K.HLED.net, quay = [60000, 9000];
+    const nt = net([[2000, 0], [60000, 0], [80000, 0], [80000, 9000], [64000, 9000]], [[0, 1], [1, 2], [2, 3], [3, 4]]);
+    try { K.set('mapNeed', async () => {}); K.set('farbBlocks', async () => {}); K.set('lnetLoad', async () => {});
+      K.set('planCoarseG', function* (x, z){ const c = 200, W = 150; return {x0:Math.round(x / c - 75) * c, z0:Math.round(z / c - 75) * c, c, W, H:W, v:new Uint8Array(W * W).fill(1)}; });
+      // (the planner: a reef between the fairway and the quay, so from there the way in is 40 km and the search for it large; from the branch it is short)
+      K.set('planBane', async (a, b, ty, o) => { const inn = !o.from && Math.hypot(b.x * 1000 - quay[0], b.y * 1000 - quay[1]) < 1, d = Math.hypot(a.x - b.x, a.y - b.y) * 1000, reef = inn && a.y * 1000 < 4000; if (inn) asked.push([Math.round(a.x), Math.round(a.y), !!o.brief]);
+        if (reef && o.brief) return {why:['for stort'], cause:'grunt', far:true}; return {bane:{len:reef ? 40000 : d, time:1000, Q:[[a.x * 1000, a.y * 1000], [b.x * 1000, b.y * 1000]]}, havn:{drop:[], why:[], n:0, ban:0}, shut:[], tiles:0, tries:0, exp:0}; });
+      K.set('hledJoin', async (Ra, pts, Rb) => { let l = Ra.bane.len + Rb.bane.len; for (let i = 1; i < pts.length; i++) l += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); return {bane:{len:l, P:[{k:'l', ax:0, az:0, bx:l, bz:0, psi:0, len:l, s0:0}], Q:[[0, 0], [l, 0]], net:{s0:0, s1:l}}}; });
+      K.HLED.net = nt; const R = await K.get('hledBane')({x:0, y:0.5}, {x:quay[0] / 1000, y:quay[1] / 1000}, 'kyst21', {from:{x:0, y:0.5}, hour:0});
+      t.ok(R.bane && R.bane.len > 95000 && R.bane.len < 110000, 'inn ved stikkveien, den lange veien rundt på nettet', R.bane ? R.bane.len : R.why); t.eq(asked.map(q => q[2] ? 'med tak' : 'uten').join(','), 'med tak,med tak', 'to innseilinger spurt, begge med taket: revet én gang, og så fra stikkveien', asked);
+    } finally { for (const [n, f] of was) K.set(n, f); K.HLED.net = net0; } }
 
   // the file, written as tools/leia/led.py writes it
   const file = N => { const h = Buffer.from(JSON.stringify({n:N.n, m:N.m, D, t:N.TI.length, boats:N.boats})), len = Buffer.alloc(4); len.writeUInt32LE(h.length); const pad = Buffer.alloc((4 - (8 + h.length) % 4) % 4), raw = a => Buffer.from(a.buffer, a.byteOffset, a.byteLength);

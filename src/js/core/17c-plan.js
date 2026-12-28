@@ -518,7 +518,8 @@ async function planBane(a, b, type, opt){ if (hledWant(a, b, opt)){ const R = aw
     // 21 m vessel in through the gap in Husøy's breakwater at the lowest tide)
     // (far: this search or one of the two after it was not done when it stopped, so there may be a way yet: the net is asked. The 15 m vessel from the south
     // side of Moskenesøya to Ramberg: «too narrow» at once by the quay, and the second search, which gets out, grew too large, steg 144)
-    if (r.why){ let far = r.why === 'for langt'; if ((r.cause === 'grunt' || r.cause === 'trangt' || r.cause === 'bru' && shut.length) && !(opt && opt.soft)){ const R2 = await planBane(a, b, type, Object.assign({}, opt || {}, {soft:true}, led ? {brief:true} : {})); if (R2.bane){ R2.soft = true; return R2; } far = far || !!R2.far; }
+    if (r.why){ let far = r.why === 'for langt'; if (far && opt && opt.near && opt.brief) return fail(r, {far});   // (an end of a long way: another place on the net is tried first)
+      if ((r.cause === 'grunt' || r.cause === 'trangt' || r.cause === 'bru' && shut.length) && !(opt && opt.soft)){ const R2 = await planBane(a, b, type, Object.assign({}, opt || {}, {soft:true}, led ? {brief:true} : {})); if (R2.bane){ R2.soft = true; return R2; } far = far || !!R2.far; }
       // (and where the second search with its ring to the side has none either, once more with no ring at all, as it was before 27.11.2026: a 75 m hull out of a basin whose own dredged water the ring reaches past, Sandshamn verft)
       if ((r.cause === 'grunt' || r.cause === 'trangt') && opt && opt.soft && !opt.bare && !opt.cap){ const R3 = await planBane(a, b, type, Object.assign({}, opt, {bare:true})); if (R3.bane){ R3.soft = true; return R3; } far = far || !!R3.far; }
       // (a vessel lying still was shut on the way and then there was none: she is what stands in the way, not the place the search

@@ -144,11 +144,47 @@ def around(R, b, name, side, par):
     return {key(tuple(u), tuple(v)) for q in ways for u, v in zip(q, q[1:]) if u != v}
 
 
+# ---- ways out to the net from the quays that lie far from it ----
+def quays(R, V, par, least_m=5000):
+    """The fairways pass some places by: from the west of Dønna it is 19 km by water to the nearest, and the planner's own search for so far an
+    end took minutes on a fast machine. From open water by every quay with more than `least_m` to the net, the planner's own ways to the nearest
+    places on it: to one, and to one or two more where the way there over the net from the first is a clear detour (the other way out). For the
+    biggest boat the place takes, and for smaller ones where hers goes round or there is none. A place that takes no boat has none (src/data/innseiling.json).
+    The keys of the ways' legs"""
+    st = {k: opens(V['kyst21'], *least(p)[::2]) for k, p in R.items()}; G = Graph({k: length(k) for k in R if st[k]}); C = G.comps(); main = collections.Counter(C.values()).most_common(1)[0][0]; P = sorted(p for p in C if C[p] == main)
+    Z = work("() => PORTS.filter(p => p.p.y > -200).map(p => [p.id, Math.round(p.p.x * 1000), Math.round(p.p.y * 1000)])", [('steder', None)], os.path.join(OUT, 'steder.jsonl'), 1)[-1]['r']   # (not Svalbard's: there is no net there)
+    near = {i: [p for p in P if math.dist(p, (x, z)) < 50000] for i, x, z in Z}; jobs = [(i, [i, near[i]]) for i, x, z in sorted(Z, key=lambda q: (q[2] // 40000, q[1])) if near[i] and min(math.dist(p, (x, z)) for p in near[i]) > least_m / 2]
+    A = {l['k']: l['r'] for l in work("([id, Q]) => LED.quay(id, Q)", jobs, os.path.join(OUT, 'kaier.jsonl'), par, fresh=40)}; W = []
+    for i, _ in jobs:
+        a = A[i]
+        if not a.get('s') or not a.get('c') or not a.get('t') or min(m for _, m in a['c']) <= least_m: continue
+        c = sorted((m, near[i][k]) for k, m in a['c']); to = [c[0]]; far = [G.far(c[0][1], c[0][0] * 3 + 40000)]
+        for m, p in c:
+            if len(to) == 3 or m > min(c[0][0] * 2.5 + 15000, 40000): break
+            if all(q[0] + f.get(p, 1e9) > 1.2 * m + 1500 for q, f in zip(to, far)): to.append((m, p)); far.append(G.far(p, m * 3 + 40000))
+        W += [(i, key(tuple(a['s']), p), m, [t for t in V if t in a['t']]) for m, p in to]
+    print('%d kaier over %.0f km fra nettet, %d veier spurt' % (len({w[0] for w in W}), least_m / 1000, len(W)), flush=True); got = {}
+    size = lambda t: V[t]['L']
+    def ask(L):
+        tail = lambda t, side: ',%s,%d' % (t, side)
+        r = {l['k']: l['r'] for l in work(VEI, [(k + tail(t, s), xy(k) + [t, s]) for k, t, s in dict.fromkeys(L)], os.path.join(OUT, 'vei.jsonl'), par, fresh=12, secs=420)}
+        for k, t, s in L:
+            if r.get(k + tail(t, s), {}).get('q'): got.setdefault((k, t), r[k + tail(t, s)])
+    names = lambda T: [max(T, key=size)] + [t for t in ('kyst21', 'sjark', 'skiff') if t in T and size(t) < size(max(T, key=size))]
+    for n in range(4):
+        # (the smaller only where the one before her has no way, or one clearly longer than the chart's cells say)
+        L = [(k, names(T)[n]) for _, k, m, T in W if len(names(T)) > n and (n == 0 or (k, names(T)[n - 1]) not in got or got[k, names(T)[n - 1]]['len'] > 1.15 * m + 500)]
+        for side in (6, 4): ask([(k, t, side) for k, t in L if (k, t) not in got])
+    for i, k, m, T in W: print('  %-20s %6.1f km etter kartet: %s' % (i, m / 1000, ', '.join('%s %.1f' % (t, got[k, t]['len'] / 1000) for t in names(T) if (k, t) in got) or 'ingen vei'))
+    return {key(tuple(u), tuple(v)) for g in got.values() for u, v in zip(g['q'], g['q'][1:]) if u != v}
+
+
 # ---- the net ----
 def net(par):
     V = boats(); R = measure(base(), 'maal', par); R.update(measure(snar(R) - set(R), 'snar', par))
     for name in ('pelagisk', 'snokrabbe', 'bunntral', 'autoliner', 'ringnot38', 'kyst21', 'sjark', 'skiff'):
         for side in (6, 4): R.update(measure(around(R, V[name], name, side, par) - set(R), 'veier', par))
+    R.update(measure(quays(R, V, par) - set(R), 'veier', par))
     return V, weld(V, R, par)
 
 

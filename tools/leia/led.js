@@ -44,6 +44,20 @@ LED.pieces = async (ax, az, bx, bz) => { const L = Math.hypot(bx - ax, bz - az),
       if (Math.min(...r.w) < LED.fine){ LED.n.fine++; await LED.need(p[0], p[1], q[0], q[1], 2, LED.R + 6); const f = LED.piece1(p[0], p[1], q[0], q[1], 2); r = {w:f.w.map((v, k) => Math.max(v, r.w[k])), d:Math.max(f.d, r.d), u:f.u === 99 ? r.u : f.u, unk:f.unk}; }
       out.push([r.w.map(v => Math.floor(v)), +r.d.toFixed(1), +r.u.toFixed(2)]); } }
   return out; };
+// ---- the quays far from the net (led.py quays) ----
+// How far it is by water, over the chart's cells as the game goes by them (17e-hovedled.js reach), from the place `id` to each of the net's places
+// Q ([[x, z] ...]): {c:[[number, m] ...], s:[x, z] (open water by the quay, where the ways of its own begin: the nearest from half a kilometre out,
+// deep and wide for the biggest where there is such), t:[the boats the place takes, the longest first]}
+LED.quay = async (id, Q) => { const P = PORTS.find(p => p.id === id), x = P.p.x * 1000, z = P.p.y * 1000, out = {c:[], s:null, t:[]};
+  // (as the game does, 10 and 25 km round it, and then 50 km: from the outer side of Sørøya there is no fairway nearer)
+  for (const g of [...HLED.grow, 0]){ const o = g ? 0 : 46000, M = g ? planCoarseM(x, z, x, z, g) : 50000; for (let v = z - M; v < z + M + 6000; v += 6000) for (let u = x - M; u < x + M + 6000; u += 6000) await mapNeed({x:Math.min(u, x + M) / 1000, y:Math.min(v, z + M) / 1000}, 4.5);
+    await farbBlocks(x - M, z - M, x + M, z + M); const co = farbRun(planCoarseG(x - o, z - o, x + o, z + o, g)); if (!co) continue;
+    for (const m of HLED.pond){ const F = farbRun(hledFieldG(co, x, z, m)); out.c = []; Q.forEach((q, i) => { const d = F.at(q[0], q[1]); if (d < Infinity) out.c.push([i, Math.round(d * 0.96)]); }); if (!out.c.length) continue;
+      const S = []; for (let k = 0; k < F.D.length; k++) if (F.D[k] >= 500 && F.D[k] <= 3000) S.push([F.D[k], (k % co.W + 0.5) * co.c + co.x0, (Math.floor(k / co.W) + 0.5) * co.c + co.z0]); S.sort((a, b) => a[0] - b[0]);
+      const free = (X, Z, r) => { for (let a = 0; a < 16; a++) for (const f of [0.5, 1]) if (isLand({x:(X + Math.cos(a * Math.PI / 8) * r * f) / 1000, y:(Z + Math.sin(a * Math.PI / 8) * r * f) / 1000})) return false; return true; };
+      for (const [dp, r] of [[14, 200], [8, 120], [5, 80], [3, 50]]){ const s = S.find(s => { const p = {x:s[1] / 1000, y:s[2] / 1000}; try { return !isLand(p) && depthAt(p) >= dp && free(s[1], s[2], r); } catch (e){ return false; } }); if (s){ out.s = [Math.round(s[1]), Math.round(s[2])]; break; } }
+      out.t = Object.keys(VESSELS).filter(k => { try { return !placeWhy(P, k); } catch (e){ return false; } }).sort((a, b) => VESSELS[b].len - VESSELS[a].len); return out; } }
+  return out; };
 // ---- the check (led.py sveip) ----
 // The baked net as the game sails it, turn by turn: for each of the boats, every turn she may make between leg i and a leg of a higher
 // number, where either has less than `near` m of room for her, her whole hull swept on the geometry at the lowest water of a

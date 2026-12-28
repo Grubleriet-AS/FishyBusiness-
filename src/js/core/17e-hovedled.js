@@ -11,7 +11,7 @@
 // A boat gets the legs that are wide, deep and high enough for her at the lowest tide there is, and turns from one to the next only where
 // her hull has room to swing (hledTurn). So one net serves the skiff and the 75 m ship, and nothing of the coast between is read.
 // The file is not in the page: it is fetched the first time a long way is asked for (hledGet), and only the new Autonav asks (planOn).
-const HLED = {net:null, q:null, v:'', min:30, least:5, exp:1.5e6, direct:60, near:6000, start:1500, sample:400, join:400, tries:4, grow:[1, 2], pond:[300, 1000, 2500], rMin:16, uTurn:2.3};
+const HLED = {net:null, q:null, v:'', min:30, least:5, exp:1.5e6, direct:60, near:6000, start:1500, sample:400, join:400, tries:4, far:20000, grow:[1, 2], pond:[300, 1000, 2500], rMin:16, uTurn:2.3};
 // (min: km as the crow flies before the net is asked first; least: km before it is asked at all, where the planner's own search has looked
 // at exp places and is not there; direct: km up to which the planner searches the whole way itself where the net has
 // none, or only a clear detour, held against the way by the chart's cells; near: m from an end to where she comes on to the net, about; start: at least; join: m of the net on each
@@ -199,16 +199,23 @@ async function hledBane(a, b, type, opt, late){ const t0 = performance.now(), N 
     // (the two ends meet, no net between them: the chart has water through a sound where she may have no room. The planner has looked, or will: here each keeps nearer its own end)
     else { close = Math.min(close, 2 * HLED.near) / 2; const c = hledClose(E.a, close); if (hledClose(E.b, close) || c) continue; return none({why:'ingen vei', cause:'led', at:[ax, az]}); }
     const A = pts[0], Z = pts[pts.length - 1], pt = p => ({x:p[0] / 1000, y:p[1] / 1000});
+    // The planner's own way between an end and the net is asked with the same limit as a short way that the net may have too (brief): where it does not come
+    // through, the chart has water there that she cannot take: the places near that end are kept (hledClose), so the net answers for the rest, and where there
+    // are none, or it was one of them, the places behind it cost HLED.far more. Only when the same place is still the nearest, or it is the last try, may the
+    // search go on for as long as it takes (without the limit one approach took ten minutes and more)
+    const brief = (e, p) => t < HLED.tries - 1 && !e.far.some(f => f[0] === p[0] && f[1] === p[1]) ? {brief:true} : {}, long = (e, R, d, p, s) => !R.bane && R.far && t < HLED.tries - 1 && (hledClose(e, HLED.near) || hledFar(e, d * 1.5 + HLED.far, d, p, s));
     // out to the net
-    if (!Ra || Ra.px !== A[0] || Ra.pz !== A[1]){ Ra = await planBane(a, pt(A), type, Object.assign({}, opt, {to:null, end:false, near:true})); Ra.px = A[0]; Ra.pz = A[1]; }
+    if (!Ra || Ra.px !== A[0] || Ra.pz !== A[1]){ Ra = await planBane(a, pt(A), type, Object.assign({}, opt, {to:null, end:false, near:true}, brief(E.a, A))); Ra.px = A[0]; Ra.pz = A[1]; }
+    if (long(E.a, Ra, ia.d, A, W.s)){ Ra = null; continue; }
     if (Ra.bane && t < HLED.tries - 1 && hledFar(E.a, Ra.bane.len, ia.d, A, W.s)) continue;
     if (!Ra.bane){ fail = {why:'ingen vei', cause:Ra.cause, at:Ra.at, more:Ra}; E.a.ban.push([A[0], A[1]]); E.a.S = E.a.S.filter(e => Math.hypot(e.x - A[0], e.z - A[1]) >= 1000); if (!E.a.S.length && !await reach(E.a)) return none(fail || {why:'ingen vei', cause:'trangt', at:A}); Ra = null; continue; }
     // in from it. The hour she comes there is not known to the hour, so the lowest water of the tide's whole turn round it is asked, and
     // only where that leaves no way in, or a clear detour, the hour she comes by the bane's own speeds
-    if (!Rb || Rb.px !== Z[0] || Rb.pz !== Z[1]){ const H0 = opt && opt.hour != null ? opt.hour : S.t / 60, eta = H0 + (Ra.bane.time + W.len / (q.vf || bb.vmax)) / 3600, o = Object.assign({}, opt, {from:null, near:true, seaA:true});
+    if (!Rb || Rb.px !== Z[0] || Rb.pz !== Z[1]){ const H0 = opt && opt.hour != null ? opt.hour : S.t / 60, eta = H0 + (Ra.bane.time + W.len / (q.vf || bb.vmax)) / 3600, o = Object.assign({}, opt, {from:null, near:true, seaA:true}, brief(E.b, Z));
       Rb = await planBane(pt(Z), b, type, Object.assign({}, o, {hour:eta - 3, hrs:12.5}));
-      if (Rb.bane ? Rb.bane.len > ib.d * 1.5 + 2000 : Rb.cause === 'grunt'){ const R = await planBane(pt(Z), b, type, Object.assign({}, o, {hour:eta - 0.5, hrs:1.5})); if (R.bane && !(Rb.bane && Rb.bane.len <= R.bane.len * 1.1) || !Rb.bane) Rb = R; }
+      if (Rb.bane ? Rb.bane.len > ib.d * 1.5 + 2000 : Rb.cause === 'grunt' && !Rb.far){ const R = await planBane(pt(Z), b, type, Object.assign({}, o, {hour:eta - 0.5, hrs:1.5})); if (R.bane && !(Rb.bane && Rb.bane.len <= R.bane.len * 1.1) || !Rb.bane) Rb = R; }
       Rb.px = Z[0]; Rb.pz = Z[1]; }
+    if (long(E.b, Rb, ib.d, Z, W.g)){ Rb = null; continue; }
     if (Rb.bane && t < HLED.tries - 1 && hledFar(E.b, Rb.bane.len, ib.d, Z, W.g)) continue;
     if (!Rb.bane){ fail = {why:'ingen vei', cause:Rb.cause, at:Rb.at, more:Rb}; E.b.ban.push([Z[0], Z[1]]); E.b.S = E.b.S.filter(e => Math.hypot(e.x - Z[0], e.z - Z[1]) >= 1000); if (!E.b.S.length && !await reach(E.b)) return none(fail || {why:'ingen vei', cause:'trangt', at:Z}); Rb = null; continue; }
     const B = await hledJoin(Ra, pts, Rb, Object.assign({}, bb, {end:!(opt && opt.end === false)}), {boat, side, sq, P}, hledVer());
