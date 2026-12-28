@@ -102,6 +102,14 @@ export default function (t){
 
   // the baked net itself
   const N = K.hledRead(new Uint8Array(Buffer.from(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'src', 'data', 'hovedled.b64'), 'utf8').trim(), 'base64')));
+  // at her top speed the biggest asks for more water than the deepest the net knows: as fast as her squat leaves her over it, never at three knots over deep water,
+  // and the turns swept at the speed she is mostly sent at are hers, at that speed
+  { const F = 0.514444; let named = [], none = [], lost = []; const B = N.boats, col = b => B.map((_, k) => k).filter(k => Array.from(N.TK).some(v => v >> 3 === k));
+    for (const [ty, V] of Object.entries(K.VESSELS)) for (const kn of [V.vcruise, V.vmax]){ const P = K.dynCal(ty).P, v = kn * F, sq = K.dynSquat(P, v, false), boat = {L:V.len, B:V.beam, T:V.draft}, bb = K.baneBoat(ty, kn), vAt = m => K.hledV(P, v, m);
+      const q = K.hledNeeds(N.D, boat, sq, 2, bb.R, v / 1.5, vAt), T = K.hledTurns(N, q, boat, sq, vAt), T0 = K.hledTurns(N, K.hledNeeds(N.D, boat, 0, 2, bb.R, 3), boat, 0);
+      if (q.kf >= N.D.length) none.push(ty + ' ' + kn); if (q.vf) named.push(ty + ' ' + kn + ' kn: ' + (q.vf / F).toFixed(1)); if (q.vf && !(q.vf > 0.85 * v && K.dynSquat(P, q.vf, false) + boat.T + K.FARB.keel - K.FARB.eps <= N.D[N.D.length - 1] + 1e-6)) none.push(ty + ' for sakte eller for fort');
+      if (T.size !== T0.size) lost.push(ty + ' ' + kn + ' ' + T.size + '/' + T0.size); for (const [k, u] of T.v) if (!(u >= 1.5 && u < v)) { lost.push(ty + ' fart ' + u); break; } }
+    t.eq(none.join(', '), '', 'ingen båt går sakte over dypt vann, heller ikke i full fart'); t.ok(named.length === 1 && /^pelagisk 17/.test(named[0]), 'bare den på 75 m i full fart holdes litt igjen', named); t.eq(lost.join(', '), '', 'svingene som er prøvd, har hun i full fart også, med farten vannet gir'); }
   t.ok(N.n > 3000 && N.m > 4000 && N.D.join() === D.join(), 'nettet er hele kysten', [N.n, N.m]);
   t.ok(N.W.every(w => w <= 60) && N.DM.every(d => d <= 127) && N.len.every(l => l > 0.5), 'hver etappe har bredde, dybde og lengde');
   { let bad = 0; for (let i = 0; i < N.m; i++) for (let k = 1; k < D.length; k++) if (N.W[i * D.length + k] > N.W[i * D.length + k - 1]) bad++; t.eq(bad, 0, 'aldri bredere på dypere vann'); }
