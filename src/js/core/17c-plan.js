@@ -522,17 +522,19 @@ async function planBane(a, b, type, opt){ if (hledWant(a, b, opt)){ const R = aw
     // side of Moskenesøya to Ramberg: «too narrow» at once by the quay, and the second search, which gets out, grew too large, steg 144)
     // (a search with a limit that came to it is not done over with the water costing, and then once more without the ring: each took as long, 45 s and
     // 33, Skrova to Ramberg. The net is asked at once, or another place on it where this is an end of a long way)
-    if (r.why){ let far = r.why === 'for langt'; const stop = far && (led || opt && opt.brief); if (stop && !led) return fail(r, {far});
-      if (!stop && (r.cause === 'grunt' || r.cause === 'trangt' || r.cause === 'bru' && shut.length) && !(opt && opt.soft)){ const R2 = await planBane(a, b, type, Object.assign({}, opt || {}, {soft:true}, led ? {brief:true} : {})); if (R2.bane){ R2.soft = true; return R2; } far = far || !!R2.far; }
+    if (r.why){ let far = r.why === 'for langt', gave = false; const stop = far && (led || opt && opt.brief); if (stop && !led) return fail(r, {far});
+      if (!stop && (r.cause === 'grunt' || r.cause === 'trangt' || r.cause === 'bru' && shut.length) && !(opt && opt.soft)){ const R2 = await planBane(a, b, type, Object.assign({}, opt || {}, {soft:true}, led ? {brief:true} : {})); if (R2.bane){ R2.soft = true; return R2; } far = far || !!R2.far; gave = !!R2.gave; }
       // (and where the second search with its ring to the side has none either, once more with no ring at all, as it was before 27.11.2026: a 75 m hull out of a basin whose own dredged water the ring reaches past, Sandshamn verft)
-      if ((r.cause === 'grunt' || r.cause === 'trangt') && opt && opt.soft && !opt.bare && !opt.cap){ const R3 = await planBane(a, b, type, Object.assign({}, opt, {bare:true})); if (R3.bane){ R3.soft = true; return R3; } far = far || !!R3.far; }
+      if ((r.cause === 'grunt' || r.cause === 'trangt') && opt && opt.soft && !opt.bare && !opt.cap){ const R3 = await planBane(a, b, type, Object.assign({}, opt, {bare:true})); if (R3.bane){ R3.soft = true; return R3; } far = far || !!R3.far; gave = !!R3.gave; }
       // (a vessel lying still was shut on the way and then there was none: she is what stands in the way, not the place the search
       // gave up at. Urangsvåg with the skiff, steg 142: «the bridge is too low» where a boat lay along a floating dock)
       if (boatShut) r = Object.assign({}, r, {cause:'båt', at:boatShut});
-      if (led && far){ const R4 = await hledBane(a, b, type, opt, true); // (nor the net: there is nothing more to ask, so the last search looks at more before it gives up, PLAN.room. By Hitra 4 km as the crow flies is 12 km by sea,
-      // and the chart's cells, which say 4, stopped the search a little short of the way)
-      return R4 && R4.bane ? R4 : planBane(a, b, type, Object.assign({}, opt || {}, {net:false, room:PLAN.room})); }
-      PLAN.n.plans++; return fail(r, {tiles, tries, exp:exp + (r.exp || 0), shut, far}); }
+      // (gave: one of them had ways and gave up on what the check found on them, one after the other: a shallow sound by Stavanger, with the autoliner. The net knows how deep it is)
+      if (led && (far || gave)){ const R4 = await hledBane(a, b, type, opt, true); if (R4 && R4.bane) return R4;
+        // (nor the net: there is nothing more to ask, so the last search looks at more before it gives up, PLAN.room. By Hitra 4 km as the crow flies is 12 km by sea,
+        // and the chart's cells, which say 4, stopped the search a little short of the way)
+        if (far) return planBane(a, b, type, Object.assign({}, opt || {}, {net:false, room:PLAN.room})); }
+      PLAN.n.plans++; return fail(r, {tiles, tries, exp:exp + (r.exp || 0), shut, far, gave}); }
     exp += r.exp || 0;
     // The way as a bane she can sail, her hull swept along it on the geometry at the lowest water. An arc that touches is made
     // tighter (she goes slower round it) till it is free or as tight as she can be turned; what touches then shuts the place
@@ -615,7 +617,7 @@ async function planBane(a, b, type, opt){ if (hledWant(a, b, opt)){ const R = aw
         if (R2 && R2.bane && R2.bane.len < B.len * PLAN.omveiWin){ R2.soft = true; R2.alt = R1.alt; R2.ms = Math.round(performance.now() - t0); R2.tiles += tiles; R2.exp += exp; return R2; } }
       R1.ms = Math.round(performance.now() - t0); PLAN.n.ms += R1.ms; return R1; }
     const cs = hit.what === 'ukjent' ? 'ukjent' : hit.what === 'grunn' ? 'grunt' : hit.what === 'brudekke' ? 'bru' : 'trangt';
-    if (planGiveUp(hit, gv, opt && opt.tries || PLAN.tries)){ tries = gv.tries; PLAN.n.plans++; return fail({why:'ingen vei', cause:cs, at:[hit.x, hit.z]}, {tiles, tries, exp, shallowEnd:planShallowEnd(B, bx, bz, boat, Hmin, hit, opt), hit:hit.what + ':' + hit.id, shut, path:r.path}); }   // (path: the last way the search gave, for the bench's pictures)
+    if (planGiveUp(hit, gv, opt && opt.tries || PLAN.tries)){ if (led && hit.what !== 'ukjent'){ const R4 = await hledBane(a, b, type, opt, true); if (R4 && R4.bane) return R4; } tries = gv.tries; PLAN.n.plans++; return fail({why:'ingen vei', cause:cs, at:[hit.x, hit.z]}, {tiles, tries, exp, shallowEnd:planShallowEnd(B, bx, bz, boat, Hmin, hit, opt), hit:hit.what + ':' + hit.id, shut, path:r.path, gave:hit.what !== 'ukjent'}); }   // (path: the last way the search gave, for the bench's pictures)
     // shut round what she touched, a cell wider for each time, and search again
     shut.push(hit.what + ':' + hit.id + '@' + Math.round(hit.x) + ',' + Math.round(hit.z) + (B.P[hit.i].k === 'a' ? ' (bue r ' + B.P[hit.i].r.toFixed(1) + ')' : ''));
     // (round the touch where that is known, the land's and the water's; round where she stood for a thing, whose touch is its middle)

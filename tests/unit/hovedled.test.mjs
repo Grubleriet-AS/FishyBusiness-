@@ -107,10 +107,10 @@ export default async function (t){
       K.HLED.net = nt; const R = await K.get('hledBane')({x:0, y:0.5}, {x:quay[0] / 1000, y:quay[1] / 1000}, 'kyst21', {from:{x:0, y:0.5}, hour:0});
       t.ok(R.bane && R.bane.len > 95000 && R.bane.len < 110000, 'inn ved stikkveien, den lange veien rundt på nettet', R.bane ? R.bane.len : R.why); t.eq(asked.map(q => q[2] ? 'med tak' : 'uten').join(','), 'med tak,med tak', 'to innseilinger spurt, begge med taket: revet én gang, og så fra stikkveien', asked);
       // the whole way searched by the planner as well, where the net's is a clear detour: always with the limit before it has tried, and once it has given up
-      // only against a way much longer than the chart's (30 km here, the net's 39 and 53). It took 110 s, Sommarøy to Husøy, for nothing
+      // only against a way clearly longer than the chart's (30 km here, the net's 35 and 47). It took 110 s, Sommarøy to Husøy, for nothing
       const whole = async (up, late) => { const seen = []; K.set('planBane', async (a, b, ty, o) => { const near = !!o.near; if (!near) seen.push(o.brief ? 'med tak' : 'uten'); const d = Math.hypot(a.x - b.x, a.y - b.y) * 1000; return near ? {bane:{len:d, time:1000, Q:[[a.x * 1000, a.y * 1000], [b.x * 1000, b.y * 1000]]}, havn:{drop:[], why:[], n:0, ban:0}, shut:[], tiles:0, tries:0, exp:0} : {why:['for stort'], cause:'grunt', far:true}; });
         K.HLED.net = net([[3000, 0], [3000, up], [27000, up], [27000, 0]], [[0, 1], [1, 2], [2, 3]]); const R = await K.get('hledBane')({x:0, y:0.5}, {x:30, y:0.5}, 'kyst21', {from:{x:0, y:0.5}, hour:0}, late); return [Math.round(R.bane.len / 1000), seen.join(',')]; };
-      const W = [await whole(7000, false), await whole(7000, true), await whole(14000, true)]; t.eq(W.map(w => w[1]).join('|'), 'med tak||uten', 'hele veien søkt også uten nettet: ' + W.map(w => w[0] + ' km').join(', '), W);
+      const W = [await whole(5000, false), await whole(5000, true), await whole(11000, true)]; t.eq(W.map(w => w[1]).join('|'), 'med tak||uten', 'hele veien søkt også uten nettet: ' + W.map(w => w[0] + ' km').join(', '), W);
     } finally { for (const [n, f] of was) K.set(n, f); K.HLED.net = net0; } }
 
   // a search with a limit that comes to it is not done over in two other ways, each as long: the net is asked at once. One that says «too shallow» has its second
@@ -123,6 +123,12 @@ export default async function (t){
       t.eq(await ask({}, 'for langt'), 'søk, nettet', 'taket nådd med en gang: rett til nettet'); t.eq(await ask({}, 'ingen vei', 'for langt'), 'søk, grunt vann koster, nettet', 'for grunt, og så taket: nettet, uten det tredje søket');
       t.eq(await ask({}, 'ingen vei'), 'søk, grunt vann koster, uten ring', 'for grunt i alle tre: ingen grunn til å spørre nettet'); t.eq(await ask({near:true, brief:true}, 'for langt'), 'søk', 'enden av en lang vei: ett søk, så et annet sted på nettet');
       t.eq(await ask({net:false}, 'for langt'), 'søk, grunt vann koster, uten ring', 'uten tak og uten nett: alle tre, som før');
+      // a search that has ways and touches on each of them till it gives up (a shallow sound by Stavanger) has not seen all there is: the net is asked, also where it was the third
+      { const more = ['baneFriG', 'planSweepOpt'].map(n => [n, K.get(n)]); try { K.set('farbNeed', async () => true); K.set('planSweepOpt', () => ({}));
+        const gives = async (none, opt) => { const log = []; let n = 0; K.set('hledBane', async () => { log.push('nettet'); return {bane:{len:1}}; }); K.set('baneFriG', function* (B){ return {what:'grunn', id:'10,' + n++, x:506000, z:500000, px:506000, pz:500000, s:B.len / 2, i:0, keel:-1}; });
+          K.set('planWorker', () => ({postMessage:m => { let r = {}; if (m.op === 'start') log.push('søk'); if (m.op === 'start' || m.op === 'block') r = log.length <= none ? {why:'ingen vei', cause:'trangt', at:[0, 0], exp:1} : {path:[[500000, 500000], [512000, 500000]], exp:1, h0:12000}; setTimeout(() => PLAN.wait.get(m.id)(r), 0); }}));
+          const R = await K.get('planBane')({x:500, y:500}, {x:512, y:500}, 'kyst21', Object.assign({hour:0}, opt)); return log.join(', ') + (R.bane ? '' : ': ' + R.cause); };
+        t.eq([await gives(0), await gives(2), await gives(0, {net:false})].join(' | '), 'søk, nettet | søk, søk, søk, nettet | søk: grunt', 'gir opp etter seks berøringer: nettet spørres'); } finally { for (const [n, f] of more) K.set(n, f); K.set('farbNeed', async () => {}); } }
       // the net has none either: the last search, with nothing left to ask, looks at three times as many places as the others (4 km by Hitra that are 12 by sea)
       { const room = []; K.set('hledBane', async () => null); K.set('planWorker', () => ({postMessage:m => { let r = {}; if (m.op === 'start'){ room.push(m.J.room || 1); r = {why:'for langt', cause:'grunt', at:[0, 0], exp:1}; } setTimeout(() => PLAN.wait.get(m.id)(r), 0); }}));
         await K.get('planBane')({x:500, y:500}, {x:504, y:500}, 'kyst21', {hour:0}); t.eq(room.join(), '1,3,3,3', 'nettet har heller ingen: det siste søket ser på tre ganger så mye'); }

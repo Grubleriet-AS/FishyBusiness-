@@ -7,7 +7,7 @@ laid with what each leg has room for: how wide for each depth, the least water, 
     node build.mjs (with the whole coast and the vec packs in dist-vec/), then, each step kept in tools/leia/out/ and taken up where it stopped:
     python3 tools/leia/led.py maal        every leg of today's net measured
     python3 tools/leia/led.py bygg        that, the short cuts, the ways of their own (the big boats', the far quays', where the net
-                                          goes a detour), and the file (two or three hours the first time)
+                                          goes a detour, between the quays of kaipar.json), and the file (two or three hours the first time)
     python3 tools/leia/led.py sveip       the file, every tight leg and turn swept with the whole hull; what it finds is shut for that boat in
                                           the file (run again till it finds nothing)
 """
@@ -125,7 +125,7 @@ def snar(R):
 
 
 # ---- ways of their own where a boat cannot follow the fairway ----
-VEI = """async ([ax, az, bx, bz, type, side, T]) => { fixBoats = () => []; if (!LED.farb){ LED.farb = farbBoat; LED.lowW = planLowWater; } farbBoat = t => T && t === type ? Object.assign({}, LED.farb(t), {T}) : LED.farb(t); planLowWater = (...a) => { const r = LED.lowW(...a); return T ? {Hmin:r.Hmin, lv:Math.min(0, r.lv)} : r; }; const r = await planBane({x:ax / 1000, y:az / 1000}, {x:bx / 1000, y:bz / 1000}, type, {near:true, end:false, side, hrs:360, alt:false});
+VEI = """async ([ax, az, bx, bz, type, side, T]) => { fixBoats = () => []; if (!LED.farb){ LED.farb = farbBoat; LED.lowW = planLowWater; } farbBoat = t => T && t === type ? Object.assign({}, LED.farb(t), {T}) : LED.farb(t); planLowWater = (...a) => { const r = LED.lowW(...a); return T ? {Hmin:r.Hmin, lv:Math.min(0, r.lv)} : r; }; const r = await planBane({x:ax / 1000, y:az / 1000}, {x:bx / 1000, y:bz / 1000}, type, {near:true, end:false, side, hrs:360, alt:false, room:PLAN.room});
   return r.bane ? {q:r.bane.Q.map(q => [Math.round(q[0]), Math.round(q[1])]), len:Math.round(r.bane.len)} : {why:r.why[0], cause:r.cause, at:r.at && r.at.map(Math.round)}; }"""
 
 
@@ -233,12 +233,56 @@ def tverr(R, V, par, t=1.2, far=45000, apart=5000, more=2500):
     return {key(tuple(u), tuple(v)) for q in got.values() for u, v in zip(q['q'], q['q'][1:]) if u != v}
 
 
+# ---- between quays, where the planner's own way is shorter than the net's ----
+def kaipar(R, V, par, reach=1200, apart=1500, t=1.05, more=500):
+    """The pairs of quays in kaipar.json ([[from, to, boat] ...], par.py --til-nettet: the net's way was clearly longer than one the planner has found
+    itself, or it took minutes to find one). The planner's own way from the sea by the one to the sea by the other, and of it what the net lacks: from the
+    quay to the first place of the net it passes, where that is far, and between two places it passes, where the net between them is a detour. Each of
+    these is searched once more by itself, so its ends are the net's own places. The keys of the ways' legs"""
+    J = [tuple(j) for j in json.load(open(os.path.join(HERE, 'kaipar.json'), encoding='utf-8'))]; Z = {i: (x, z) for i, x, z in lines(os.path.join(OUT, 'steder.jsonl'))[-1]['r']}; got = {}; G = {}; grid = {}
+    for name in {j[2] for j in J}:
+        g = Graph({k: length(k) for k, p in R.items() if opens(V[name], *least(p)[::2])}); C = g.comps(); main = collections.Counter(C.values()).most_common(1)[0][0]; G[name] = g; grid[name] = collections.defaultdict(list)
+        for p in C:
+            if C[p] == main: grid[name][p[0] // reach, p[1] // reach].append(p)
+    # (the sea by a quay is the same as for the quays far from the net, LED.quay: asked with the net's place nearest it)
+    ids = sorted({i for j in J for i in j[:2]}); P = [p for c in grid[min(grid, key=lambda n: V[n]['L'])].values() for p in c]
+    S = {l['k'].split('|')[0]: l['r'].get('s') for l in work("([id, Q]) => LED.quay(id, Q)", [(i + '|par', [i, sorted(P, key=lambda p: math.dist(p, Z[i]))[:40]]) for i in ids], os.path.join(OUT, 'kaipar-sjo.jsonl'), par, fresh=40)}
+    def ask(L):
+        tail = lambda n, side: ',%s,%d,null' % (n, side)
+        for side in (6, 4):
+            jobs = [(k + tail(n, side), xy(k) + [n, side] + deep(V[n])) for k, n in dict.fromkeys(L) if (k, n) not in got]
+            r = {l['k']: l['r'] for l in work(VEI, jobs, os.path.join(OUT, 'kaiparvei.jsonl'), par, fresh=12, secs=900)}
+            for k, n in L:
+                if r.get(k + tail(n, side), {}).get('q'): got.setdefault((k, n), r[k + tail(n, side)])
+    whole = {j: key(tuple(S[j[0]]), tuple(S[j[1]])) for j in J if S.get(j[0]) and S.get(j[1])}; ask([(k, j[2]) for j, k in whole.items()]); need = {}
+    for j, k in whole.items():
+        n = j[2]; w = got.get((k, n))
+        if not w: print('  ingen vei for seg selv: %s > %s, %s' % j); continue
+        q = [tuple(u) for u in w['q']]; q = q if q[0] == tuple(S[j[0]]) else q[::-1]; hits = []; d = 0
+        for u, v in zip(q, q[1:]):
+            l = math.dist(u, v)
+            for i in range(int(l // 200) + 1):
+                e = min(1, i * 200 / max(l, 1)); x, z = u[0] + (v[0] - u[0]) * e, u[1] + (v[1] - u[1]) * e; a, b = x // reach, z // reach
+                c = min((p for f in (-1, 0, 1) for g in (-1, 0, 1) for p in grid[n].get((a + f, b + g), ())), key=lambda p: math.dist(p, (x, z)), default=None)
+                if c and math.dist(c, (x, z)) < reach and (not hits or d + i * 200 - hits[-1][0] >= apart and c != hits[-1][1]): hits.append((d + i * 200, c))
+            d += l
+        ends = ([(tuple(S[j[0]]), hits[0][1], hits[0][0])] if hits[0][0] > 5000 else []) + ([(hits[-1][1], tuple(S[j[1]]), d - hits[-1][0])] if d - hits[-1][0] > 5000 else []) if hits else [(tuple(S[j[0]]), tuple(S[j[1]]), d)]
+        for (d0, p0), (d1, p1) in zip(hits, hits[1:]):
+            m = max(d1 - d0, math.dist(p0, p1))
+            if p1 not in G[n].far(p0, m * t + more, p1): ends.append((p0, p1, m))
+        need[j] = [(key(a, b), m) for a, b, m in ends if a != b]
+    ask([(k, j[2]) for j, L in need.items() for k, _ in L]); use = {(k, j[2]) for j, L in need.items() for k, m in L if (k, j[2]) in got and got[k, j[2]]['len'] < m * 1.25 + 1000}
+    print('%d par av kaier, %d strekk manglet i nettet, %d av dem fikk en egen vei, %.0f km' % (len(J), len({(k, j[2]) for j, L in need.items() for k, _ in L}), len(use), sum(got[u]['len'] for u in use) / 1000), flush=True)
+    return {key(tuple(u), tuple(v)) for g in use for u, v in zip(got[g]['q'], got[g]['q'][1:]) if u != v}
+
+
 def net(par):
     V = boats(); R = measure(base(), 'maal', par); R.update(measure(snar(R) - set(R), 'snar', par))
     for name in ('pelagisk', 'snokrabbe', 'bunntral', 'autoliner', 'ringnot38', 'kyst21', 'sjark', 'skiff'):
         for side in (6, 4): R.update(measure(around(R, V[name], name, side, par) - set(R), 'veier', par))
     R.update(measure(quays(R, V, par) - set(R), 'veier', par))
     R.update(measure(tverr(R, V, par) - set(R), 'veier', par))
+    R.update(measure(kaipar(R, V, par) - set(R), 'veier', par))
     return V, weld(V, R, par)
 
 

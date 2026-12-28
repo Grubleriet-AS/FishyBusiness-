@@ -8,6 +8,7 @@ Needs the whole coast and the vec packs in dist-vec/, as benk.py. One line per p
     python3 tools/autonav/par.py FILE.jsonl [--del i/n] [--bat skiff,sjark,kyst21,størst] [--lange] [--bare a>b,c>d] [--hver n]
                                  [--uten-dybde] [--strupet] [--secs 240]
     python3 tools/autonav/par.py --rapport FILE.jsonl [FILE ...]
+    python3 tools/autonav/par.py --til-nettet FILE.jsonl [FILE ...] > tools/leia/kaipar.json   (the pairs the net lacks a way for)
 --lange: the long ways alone (BYER). --strupet: the CPU slowed four times, as benk.py --bare-cpu (run alone, or the times are not the
 machine's own). --uten-dybde: without the chart's own depths (#dybde2), which are on here: Autonav 2.0 opens with them.
 """
@@ -93,11 +94,30 @@ def rapport(files):
     if v: print('\nVei mot luftlinje: median %.2f, lengst %.1f' % (statistics.median(v), max(v)))
 
 
+def til_nettet(files, secs=150):
+    """The pairs the net should have a way of its own for (tools/leia/led.py kaipar): where the way over it is over 4 % and 0.3 nautical miles longer than one that is
+    known for the same two places (the other way round, or a bigger boat's), and where none was found or it took over `secs`: [[from, to, boat] ...], with the
+    boat and the direction of the known way"""
+    R = {}; out = {}
+    for f in files:
+        for l in open(f, encoding='utf-8'):
+            r = json.loads(l); r['i'] = BOATS.index(r['bat']); R[(r['a'], r['b'], r['bat'])] = r
+    for (a, b, bt), r in R.items():
+        if r.get('why'): out.setdefault((*sorted((a, b)), bt), (0, [a, b, r.get('type') or bt])); continue
+        if not r.get('nm'): continue
+        K = [q for x, y in ((a, b), (b, a)) for u in BOATS if (q := R.get((x, y, u))) and q.get('nm') and (u == bt or r['i'] < q['i'] < 3)]; q = min(K, key=lambda q: q['nm'])
+        if r.get('led') and r['nm'] > q['nm'] * 1.04 + 0.3: out.setdefault((*sorted((a, b)), q['bat']), (q['nm'], [q['a'], q['b'], q['type']]))
+        elif r['s'] > secs: out.setdefault((*sorted((a, b)), bt), (r['nm'], [a, b, r['type']]))
+    # (a bigger boat's way is open to the smaller too: hers only where it is clearly shorter)
+    return sorted(j for (a, b, bt), (nm, j) in out.items() if not any(n and nm > n * 0.96 for u in BOATS[BOATS.index(bt) + 1:3] if (n := out.get((a, b, u), (0,))[0])))
+
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('fil', nargs='?'); ap.add_argument('--del', dest='dele', default=''); ap.add_argument('--bat', default=''); ap.add_argument('--lange', action='store_true'); ap.add_argument('--bare', default='')
-    ap.add_argument('--hver', type=int, default=1); ap.add_argument('--uten-dybde', action='store_true'); ap.add_argument('--strupet', action='store_true'); ap.add_argument('--secs', type=int, default=240); ap.add_argument('--rapport', nargs='+')
+    ap.add_argument('--hver', type=int, default=1); ap.add_argument('--uten-dybde', action='store_true'); ap.add_argument('--strupet', action='store_true'); ap.add_argument('--secs', type=int, default=240); ap.add_argument('--rapport', nargs='+'); ap.add_argument('--til-nettet', nargs='+')
     a = ap.parse_args()
     if a.rapport: return rapport(a.rapport)
+    if a.til_nettet: return print('[' + ',\n'.join(json.dumps(j, ensure_ascii=False) for j in til_nettet(a.til_nettet)) + ']')
     if not a.fil: ap.error('FILE.jsonl is missing')
     asyncio.run(run(a))
 
