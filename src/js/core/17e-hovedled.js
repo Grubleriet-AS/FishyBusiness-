@@ -59,11 +59,13 @@ function* hledOpenG(N, q, air){ const K = N.D.length, o = new Uint8Array(N.m);
 // how wide a leg is for her, m to each side: at the depth she uses it at
 const hledW = (N, q, i, o) => N.W[i * N.D.length + (o === 1 ? q.kf : q.ks)];
 // The radius (m) she turns f radians at from one leg to the next, w m of room to each side of both and l m of leg to turn on; 0 where
-// she cannot. On an arc of radius r her middle leaves the legs' lines by r (1 - cos(f / 2)) at most, and her ends swing out past the arc by
-// L² / 8r, or by as much as half her length turned the whole way, whichever is less. Her own radius first, then tighter and slower
+// she cannot. On an arc of radius r her middle leaves the legs' lines by r (1 - cos(f / 2)) at most, to the inner side; and turned by a, her
+// stern lies L / 2 sin(a) - r (1 - cos(a)) out on the other side of the leg she comes from (her bow the same of the leg she goes to), the
+// most where tan(a) = L / 2r or at the end of the turn. The room is to each side, so it is the greater of the two she needs, not both.
+// Her own radius first, then tighter and slower
 function hledTurn(q, f, w, l){ if (f < 0.02) return q.R; if (f > HLED.uTurn) return 0; const t = Math.tan(f / 2);
   for (let r = q.R; r >= q.rMin - 1e-9; r /= 2){ const e = Math.min(r, l / t); if (e < q.rMin - 1e-9) return 0;
-    if (e * (1 - Math.cos(f / 2)) + q.clr + Math.min(q.L * q.L / (8 * e), q.L / 2 * Math.sin(Math.min(f, Math.PI / 2))) <= w) return e; }
+    const a = Math.min(f, Math.atan(q.L / (2 * e))); if (q.clr + Math.max(e * (1 - Math.cos(f / 2)), q.L / 2 * Math.sin(a) - e * (1 - Math.cos(a))) <= w) return e; }
   return 0; }
 
 // ---- the way through the net ----

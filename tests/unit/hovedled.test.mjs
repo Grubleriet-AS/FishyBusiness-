@@ -42,9 +42,14 @@ export default function (t){
   t.eq(way(hook(60), pelagisk, 0, 2).legs, '0,1', 'også båten på 75 m');
   t.eq(way(hook(14), kyst21, 0, 2).legs, '0,1', 'rett vinkel i en renne 14 m til hver side: kystbåten svinger krappere');
   t.eq(way(hook(14), pelagisk, 0, 2).legs, '2,3,4', 'båten på 75 m får ikke svingt der, og går utenom');
-  { const q = K.hledNeeds(D, pelagisk, 1.1, 2, 150, 3), sw = (f, w) => { const r = K.hledTurn(q, f, w, 1000); return r ? r * (1 - Math.cos(f / 2)) + 15.5 / 2 + Math.min(75 * 75 / (8 * r), 37.5 * Math.sin(Math.min(f, Math.PI / 2))) : 0; };
-    t.ok([0.2, 0.5, 1, 1.5, 2].every(f => [12, 20, 30, 45, 60].every(w => sw(f, w) <= w)), 'skroget med endene holder seg innenfor bredden i hver sving hun får');
-    t.ok(K.hledTurn(q, 3, 60, 1000) === 0, 'og hun snur aldri helt rundt i leden'); }
+  // (sailed: her whole outline along the one leg, the arc and the other, each point's distance to the nearest leg's line, 2 m to the sides to spare)
+  { const out = (b, f, r) => { const T = r * Math.tan(f / 2), cx = -T, cz = r, legD = (x, z) => Math.min(Math.hypot(x - Math.max(-2000, Math.min(0, x)), z), (() => { const u = Math.max(0, Math.min(2000, x * Math.cos(f) + z * Math.sin(f))); return Math.hypot(x - u * Math.cos(f), z - u * Math.sin(f)); })()); let m = 0;
+      for (let s = -b.L; s <= r * f + b.L; s += 1){ const a = Math.max(0, Math.min(f, s / r)), d = s < 0 ? s : Math.max(0, s - r * f), X = cx + r * Math.sin(a) + d * Math.cos(a), Z = cz - r * Math.cos(a) + d * Math.sin(a);
+        for (let u = -b.L / 2; u <= b.L / 2 + 1e-9; u += b.L / 40) for (const v of [-b.B / 2, b.B / 2]) m = Math.max(m, legD(X + u * Math.cos(a) - v * Math.sin(a), Z + u * Math.sin(a) + v * Math.cos(a))); }
+      return m; };
+    let bad = [], got = 0, near = 9; for (const b of [skiff, kyst21, pelagisk]){ const q = K.hledNeeds(D, b, b.sq, 2, b.R, 3); for (const f of [0.05, 0.1, 0.2, 0.35, 0.5, 0.8, 1, 1.5, 2, 2.3]) for (let w = Math.ceil(q.clr); w <= 60; w += 3) for (const l of [20, 60, 1000]){ const r = K.hledTurn(q, f, w, l); if (!r) continue; got++; const o = out(b, f, r) + 2; near = Math.min(near, w - o); if (o > w + 0.05) bad.push([b.L, f, w, l, +r.toFixed(1), +o.toFixed(1)]); } }
+    t.ok(!bad.length && got > 300, 'skroget med endene holder seg innenfor bredden i hver sving hun får', bad.length ? bad.slice(0, 5) : got); t.ok(near < 0.3, 'og svingen er ikke stengt når det er plass: den trangeste har under 0,3 m igjen', near);
+    t.ok(K.hledTurn(K.hledNeeds(D, pelagisk, 1.1, 2, 150, 3), 3, 60, 1000) === 0, 'og hun snur aldri helt rundt i leden'); }
   // on to the same leg and off it again, and never backwards along it
   { const N = net([[0, 0], [9000, 0]], [[0, 1]]), q = K.hledNeeds(D, skiff, 0, 2, 12, 3), o = K.hledOpen(N, q, () => 3), e = (x, d) => ({i:0, d, x, z:0, c:100}), both = x => [e(x, 0), e(x, 1)], a = K.hledPath(N, q, o, both(1000), both(8000)), b = K.hledPath(N, q, o, both(8000), both(1000));
     t.near(a.len, 7200, 0.5, 'av og på samme etappe'); t.near(b.len, 7200, 0.5, 'og motsatt vei'); t.eq([a.legs[0][1], b.legs[0][1]].join(','), '0,1', 'med riktig retning'); }
