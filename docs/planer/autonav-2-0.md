@@ -1436,22 +1436,38 @@ De to radene øverst er de lange parene `tests/allpairs.py` har fra før, mellom
 
 ### Nettet som ble laget
 
-36 884 steder og 44 046 etapper, 45 340 km farled og egne veier. 499 av etappene går under en bru; den laveste er 3 m over høyeste flo, med høydene spillet har i dag (de ekte er steg 141b).
+50 537 steder og 58 426 etapper, 54 188 km farled og egne veier. 573 av etappene går under en bru; den laveste er 3 m over høyeste flo, med høydene spillet har i dag (de ekte er steg 141b).
 
 | Båt | Egne veier funnet der leden ikke gikk an | Etapper åpne for henne |
 |---|---|---|
-| Skiff | 195 av 195 | 44 046 |
-| Sjark | 669 av 669 | 42 845 |
-| Kystbåt 21 m | 2 222 av 2 228 | 37 754 |
-| Ringnot 38 m | 1 423 av 1 442 | 36 979 |
-| Autoliner | 708 av 735 | 35 941 |
-| Snøkrabbebåt | 294 av 323 | 28 531 |
-| Bunntråler | 941 av 983 | 27 592 |
-| Pelagisk tråler, 75 m | 427 av 473 | 22 780 |
+| Skiff | 195 av 195 | 58 419 |
+| Sjark | 669 av 669 | 56 898 |
+| Kystbåt 21 m | 2 222 av 2 228 | 50 864 |
+| Ringnot 38 m | 1 423 av 1 442 | 49 967 |
+| Autoliner | 708 av 735 | 48 756 |
+| Snøkrabbebåt | 294 av 323 | 37 090 |
+| Bunntråler | 941 av 983 | 35 891 |
+| Pelagisk tråler, 75 m | 427 av 473 | 29 659 |
 
 (6 og så 4 m fri til sidene; det samme strekket kan være spurt i begge rundene. Antallet åpne etapper sier ikke hvor mange havner hun når: de trange stykkene er delt fint, og det er de som er stengt for de store.)
 
 Prøvd 28.12.2026: alle de 20 båttypene har vei over nettet mellom ytre Oslofjord og Kirkenes, begge veier. Skiffen går 1 373 nautiske mil og den pelagiske tråleren 1 420, og søket tar 13–106 ms uten struping.
+
+### Omveiene i nettet og kaiene langt unna (28.12.2026)
+
+Målingen av parene fant to hull som ikke syntes på de lange rutene:
+
+- **Kaier langt fra leden.** Fra Dønna er det 19 km over vann til den nærmeste farleden, og Vega–Dønna med 21-metersbåten tok over ti minutter. 47 kaier hadde over 5 km til nettet. De har fått egne veier inn.
+- **Omveier i selve nettet.** Farledene går langs kysten og inn til byene, ikke alltid fra et sted til det neste. Veien over nettet er nå sammenlignet med korteste sjøvei på et rutenett av kysten mellom 1 306 steder. På 455 strekk var den over 20 % og 2,5 km lengre, 11 km i snitt. Alle har fått egen vei, 6 974 km i alt.
+
+| Strekk (skiff over nettet, km) | Før | Etter | Sjøveien |
+|---|---|---|---|
+| Utenfor Mandal | 15,9 | 12,4 | 12,5 |
+| Titran–Mausund, vest for Frøya | 159,1 | 31,1 | 31,1 |
+| Vega–Dønna, på vestsida | 70,5 | 58,4 | 54,8 |
+| Utenfor Sørøya | 165,2 | 42,7 | 42,7 |
+
+De fire står i `tests/unit/hovedled.test.mjs`, også for 21-metersbåten. Vega–Dønna med henne tar nå 38 s.
 
 ### Svingene de store ikke fikk (28.12.2026)
 
@@ -1461,7 +1477,7 @@ Første utgave av nettet lot en båt svinge bare der bredden på begge etappene 
 2. Steder under 15 m fra hverandre er slått sammen til ett (3 139 steder), der ingen båt mister en etappe på det.
 3. Hver sving bredden fortsatt stenger, er prøvd med hele skroget. Av 20 847 slike (svinger ganger båter) er 20 429 fri, og de står i fila. De 418 andre er stengt.
 
-Hele nettet er så sveipt på nytt med skroget til ni båter: 270 516 svinger og etapper, to treff, begge stengt i fila, og så 270 512 uten treff.
+Hele nettet er så sveipt med skroget til ni båter. Det endelige nettet (med veiene over): 355 086 svinger og etapper, seks treff, alle stengt i fila, og så 355 072 uten treff. Av 27 003 svinger bredden stenger i det, er 26 474 fri.
 
 Samme vei fra området ved Bodø til området nord for Senja, i nautiske mil (21-metersbåten går 152,4):
 
@@ -1478,7 +1494,7 @@ Samme vei fra området ved Bodø til området nord for Senja, i nautiske mil (21
 |---|---|---|
 | `leinett.json` (dagens Autonav, i siden) | 102 105 byte | 102 105 byte |
 | Siden (`index.html`, upakket) | 10,84 MB | 10,86 MB |
-| `hovedled` (egen fil) | – | 1,06 MB, 0,47 MB pakket |
+| `hovedled` (egen fil) | – | 1,41 MB, 0,64 MB pakket |
 
 Den nye fila hentes ikke ved oppstart, bare når den nye Autonav spør om en lang vei. En spiller uten `#autonav2` laster den aldri.
 

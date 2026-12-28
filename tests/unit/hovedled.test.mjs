@@ -113,6 +113,18 @@ export default async function (t){
       const W = [await whole(7000, false), await whole(7000, true), await whole(14000, true)]; t.eq(W.map(w => w[1]).join('|'), 'med tak||uten', 'hele veien søkt også uten nettet: ' + W.map(w => w[0] + ' km').join(', '), W);
     } finally { for (const [n, f] of was) K.set(n, f); K.HLED.net = net0; } }
 
+  // a search with a limit that comes to it is not done over in two other ways, each as long: the net is asked at once. One that says «too shallow» has its second
+  // and third as before, and as soon as one of those comes to its limit the net is asked
+  { const PLAN = K.get('PLAN'), was = ['planWorker', 'mapNeed', 'farbBlocks', 'farbNeed', 'farbCoast', 'planCoarseG', 'planZones', 'hledBane'].map(n => [n, K.get(n)]);
+    try { for (const n of ['mapNeed', 'farbBlocks', 'farbNeed']) K.set(n, async () => {}); K.set('farbCoast', () => 50); K.set('planCoarseG', function* (){ return null; }); K.set('planZones', () => null);
+      const ask = async (opt, ...say) => { const log = []; K.set('hledBane', async () => { log.push('nettet'); return {bane:{len:1}}; });
+        K.set('planWorker', () => ({postMessage:m => { let r = {}; if (m.op === 'start'){ log.push(m.J.soft ? m.J.side ? 'grunt vann koster' : 'uten ring' : 'søk'); r = Object.assign({cause:'grunt', at:[0, 0], exp:1}, {why:say[Math.min(say.length, log.length) - 1]}); } setTimeout(() => PLAN.wait.get(m.id)(r), 0); }}));
+        await K.get('planBane')({x:500, y:500}, {x:512, y:500}, 'kyst21', Object.assign({hour:0}, opt)); return log.join(', '); };
+      t.eq(await ask({}, 'for langt'), 'søk, nettet', 'taket nådd med en gang: rett til nettet'); t.eq(await ask({}, 'ingen vei', 'for langt'), 'søk, grunt vann koster, nettet', 'for grunt, og så taket: nettet, uten det tredje søket');
+      t.eq(await ask({}, 'ingen vei'), 'søk, grunt vann koster, uten ring', 'for grunt i alle tre: ingen grunn til å spørre nettet'); t.eq(await ask({near:true, brief:true}, 'for langt'), 'søk', 'enden av en lang vei: ett søk, så et annet sted på nettet');
+      t.eq(await ask({net:false}, 'for langt'), 'søk, grunt vann koster, uten ring', 'uten tak og uten nett: alle tre, som før');
+    } finally { for (const [n, f] of was) K.set(n, f); } }
+
   // the file, written as tools/leia/led.py writes it
   const file = N => { const h = Buffer.from(JSON.stringify({n:N.n, m:N.m, D, t:N.TI.length, boats:N.boats})), len = Buffer.alloc(4); len.writeUInt32LE(h.length); const pad = Buffer.alloc((4 - (8 + h.length) % 4) % 4), raw = a => Buffer.from(a.buffer, a.byteOffset, a.byteLength);
     return new Uint8Array(Buffer.concat([Buffer.from('HLD1'), len, h, pad, raw(N.X), raw(N.Y), raw(N.A), raw(N.B), raw(N.TI), raw(N.TJ), raw(N.W), raw(N.DM), raw(N.U), raw(N.TK)])); };
