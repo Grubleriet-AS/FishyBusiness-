@@ -108,15 +108,31 @@ def folg(ko, minutter, minne, bilde=lambda n: None, start=300, runde=90):
     bilde('kart-slutt'); return maal
 
 
+def apne(simctl, udid, url, ko, sov=time.sleep, vent=30):
+    """Safari open on the address. A simulator that has just started may answer an opening with a time-out (code 60, five times in three
+    minutes on 28.12.2026) and still open the page, so it is the page's own word that counts, and nothing is opened again after it.
+    Three tries, the simulator started anew, and three more."""
+    hvorfor = ''
+    for runde in range(2):
+        if runde: simctl('shutdown', udid); simctl('boot', udid); simctl('bootstatus', udid, '-b', tid=400)
+        simctl('launch', udid, 'com.apple.mobilesafari'); sov(10)
+        for _ in range(3):
+            ok, feil = simctl('openurl', udid, url)
+            for _ in range(vent):
+                if not ko.empty(): return
+                sov(1)
+            hvorfor = feil or 'siden sa ikke fra på %d s' % vent; print('forsøk: ' + hvorfor, file=sys.stderr)
+    raise RuntimeError('Safari åpnet ikke siden: ' + hvorfor)
+
+
 def prove(a):
     os.makedirs(a.out, exist_ok=True); ko = queue.Queue(); s = tjener(a.dist, ko); url = 'http://127.0.0.1:%d/index.html%s' % (s.server_address[1], BRYTERE)
     minne = lambda: max(mb_av_ps(subprocess.run(['ps', '-axo', 'pid=,rss=,command='], capture_output=True, text=True).stdout, a.udid).values(), default=0)
     def bilde(n): subprocess.run(['xcrun', 'simctl', 'io', a.udid, 'screenshot', os.path.join(a.out, n + '.png')], capture_output=True)
-    for i in range(5):   # (the first opening in a simulator that has just started may time out)
-        p = subprocess.run(['xcrun', 'simctl', 'openurl', a.udid, url], capture_output=True, text=True)
-        if p.returncode == 0: break
-        time.sleep(15)
-    else: raise RuntimeError('simctl openurl: ' + p.stderr.strip()[:200])
+    def simctl(*x, tid=180):
+        try: p = subprocess.run(['xcrun', 'simctl'] + list(x), capture_output=True, text=True, timeout=tid); return p.returncode == 0, p.stderr.strip()[-200:]
+        except subprocess.TimeoutExpired: return False, 'svarte ikke på %d s' % tid
+    apne(simctl, a.udid, url, ko)
     try: maal = folg(ko, a.minutter, minne, bilde)
     except RuntimeError: bilde('stoppet'); raise
     svar = dom(maal)
@@ -143,6 +159,15 @@ def selftest():
     eq('løpet: tre runder', f('lastet', 'klar', 'runde', 'runde', 'runde'), {'omlastinger': 0, 'runder': [300] * 3, 'feil': []})
     eq('løpet: lastet på nytt under veis', f('lastet', 'klar', 'runde', 'lastet')['omlastinger'], 1); eq('løpet: henger', f('lastet', 'klar', 'runde')['heng'], 1)
     eq('løpet: kom aldri i gang, og stoppet', (f('lastet'), f('lastet', 'stopp')), ('siden sa ikk', 'x'))
+    def ap(nar):   # (the page says it is there at the opening number nar; 0: never)
+        q = queue.Queue(); k = []
+        def sim(*x, **_):
+            k.append(x[0])
+            if x[0] == 'openurl' and k.count('openurl') == nar: q.put({'t': 'lastet'})
+            return False, 'code=60'
+        try: apne(sim, 'U', 'u', q, sov=lambda s: None, vent=2); return k.count('openurl'), k.count('boot')
+        except RuntimeError: return 'feil', k.count('openurl'), k.count('boot')
+    eq('åpningen: sidens eget ord teller selv om kommandoen gikk ut på tid, og én omstart', (ap(1), ap(2), ap(4), ap(0)), ((1, 0), (2, 0), (4, 1), ('feil', 6, 1)))
     eq('siden: prøven inn, policyen ut', (lambda h: ('Policy' in h, h.endswith('</script></body>')))(med_prove('<meta http-equiv="Content-Security-Policy" content="x"><body></body>')), (False, True))
     for b in bad: print('FEIL ' + b)
     print('OK safari selftest' if not bad else 'FEIL safari selftest: %d' % len(bad)); return 1 if bad else 0
