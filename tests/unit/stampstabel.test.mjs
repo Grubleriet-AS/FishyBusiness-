@@ -38,4 +38,30 @@ export default function (t){
   // the line runs from the top one (set from the stack): the one under it stands until the top one is empty and carried off
   { const L = deck(2), o = {key:'s', kind:'set', n:3, done:0, prog:0.1}; S.sync(L, {full:3, coil:0, empty:0, op:null}, 1); S.sync(L, {full:0, coil:0, empty:0, op:o}, 1); L.pace = {key:'s', x:0.1, t:0, r:0.001};
     const top = S.by(L, L.op.ids[0]), under = S.by(L, L.op.ids[1]); top.i = 2; under.i = 0; const j = S.want(L, o); t.ok(!j || j.id !== under.id && j.id !== top.id, 'stampen under den lina går fra, blir stående (' + JSON.stringify(j) + ')'); }
+  // the same as before where no tub would hang in the air: two accounts given the same all the way, one asked by the rule from before
+  // (S.next: the carry with the stack not looked at) and one by want. They are the same in every step until the rule from before lifts a
+  // tub with another on it; a play where it never does, is the same to its end. By how many tubs the boats have to a layer.
+  { let seed = 1911; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, int = n => Math.floor(rnd() * n);
+    for (const per of [2, 4, 6, 8]){ let steps = 0, carries = 0, whole = 0, cut = 0, diff = null;
+      for (let g = 0; g < 150; g++){ const low = g % 2 === 0, open = Array.from({length:per}, () => int(5)), shut = int(4) ? -1 : int(per), A = deck(per), B = deck(per);   // (low: few tubs, most often one layer)
+        for (const L of [A, B]){ L.pri = i => Math.floor(i / per) * 10 + open[i % per]; L.slotOk = i => i % per !== shut; }
+        const N = low ? per : per * 3, full = 1 + int(N), coil = int(N - full + 1), tg = {full, coil, empty:0, op:null}; let now = 0, hung = false, r = 0;
+        for (let k = 0; k < 400 && !hung && !diff; k++){ now += 1 + int(6);
+          if (!tg.op && int(8) === 0){ const set = tg.full > 0 && (tg.empty === 0 || int(2)), pool = set ? tg.full : tg.empty; if (pool){ const n = 1 + int(pool); tg[set ? 'full' : 'empty'] -= n; tg.op = {key:'g' + r++, kind:set ? 'set' : 'haul', n, done:0, prog:0}; } }
+          else if (tg.op){ const o = tg.op; o.prog += rnd() * 0.3; if (o.prog >= 1){ o.prog = 0; o.done++; } if (o.done >= o.n){ tg[o.kind === 'set' ? 'empty' : 'coil'] += o.n; tg.op = null; } }
+          else if (tg.coil && int(12) === 0){ tg.coil--; tg.full++; }
+          const W = tg.op && tg.op.kind === 'haul' ? 1 + g % 2 : g % 3, wk = tg.op ? tg.op.kind : A.Wk || 'set', stage = !tg.op && tg.full > 0 && g % 5 > 0;
+          for (const L of [A, B]){ L.Wk = wk; L.stage = stage; S.sync(L, tg, W, now); }
+          if (A.job){ const w = int(12); for (const L of [A, B]){ if (w === 0) S.drop(L); else if (!L.job.took) S.take(L); else S.put(L, now); } }
+          else { const a = S.next(A, tg.op), b = S.want(B, tg.op);
+            if (a && a.from.at === 'slot' && A.T.some(q => q.at === 'slot' && q.i === a.from.i + per)) hung = true;
+            else { if (JSON.stringify(a) !== JSON.stringify(b)) diff = {g, k, a, b}; else if (a && int(4)){ carries++; S.begin(A, a, 'c', now); S.begin(B, b, 'c', now); } } }
+          steps++; if (!hung && !diff && JSON.stringify([A.T, A.op, A.job, A.n]) !== JSON.stringify([B.T, B.op, B.job, B.n])) diff = {g, k}; }
+        if (hung) cut++; else whole++; }
+      t.ok(!diff && carries > 500 && whole >= 75 && cut > 0, per + ' i laget: samme rekkefølge og samme bæringer som før til en stamp ville blitt hengende (' + JSON.stringify({steg:steps, 'båret':carries, 'like til slutten':whole, 'den gamle ville løftet ut under en annen':cut, ulik:diff}) + ')'); } }
+  // the order itself is the one from before the rule: the set and the tub made ready at the stern take the full tub first in the deck's
+  // order (L.pri), also where a coiled one stands on it (the coiled one is then moved first, want)
+  { const mk = () => { const L = deck(2); S.sync(L, {full:2, coil:1, empty:0, op:null}, 1); const F = L.T.filter(q => q.k === 'full'); F[0].i = 0; F[1].i = 1; L.T.find(q => q.k === 'coil').i = 3; return L; };
+    const L = mk(), M = mk(); S.sync(L, {full:0, coil:1, empty:0, op:{key:'o', kind:'set', n:2, done:0, prog:0}}, 1); M.stage = true; const r = L.op.ids.map(id => S.by(L, id).i), j = S.next(M, null);
+    t.ok(JSON.stringify(r) === '[1,0]' && j.from.i === 1, 'rekkefølgen de egnede tas i, er dekkets som før, også med en kveilet stamp oppå (' + JSON.stringify([r, j]) + ')'); }
 }
