@@ -249,7 +249,7 @@ def kaipar(R, V, par, reach=1200, apart=1500, t=1.05, more=500):
     S = {l['k'].split('|')[0]: l['r'].get('s') for l in work("([id, Q]) => LED.quay(id, Q)", [(i + '|par', [i, sorted(P, key=lambda p: math.dist(p, Z[i]))[:40]]) for i in ids], os.path.join(OUT, 'kaipar-sjo.jsonl'), par, fresh=40)}
     def ask(L):
         tail = lambda n, side: ',%s,%d,null' % (n, side)
-        for side in (6, 4):
+        for side in (6, 4, 2):   # (2: what she sails with. The 38 m purse seiner in to the yard in Tvedestrand has no more)
             jobs = [(k + tail(n, side), xy(k) + [n, side] + deep(V[n])) for k, n in dict.fromkeys(L) if (k, n) not in got]
             r = {l['k']: l['r'] for l in work(VEI, jobs, os.path.join(OUT, 'kaiparvei.jsonl'), par, fresh=12, secs=900)}
             for k, n in L:
@@ -273,7 +273,12 @@ def kaipar(R, V, par, reach=1200, apart=1500, t=1.05, more=500):
         need[j] = [(key(a, b), m) for a, b, m in ends if a != b]
     ask([(k, j[2]) for j, L in need.items() for k, _ in L]); use = {(k, j[2]) for j, L in need.items() for k, m in L if (k, j[2]) in got and got[k, j[2]]['len'] < m * 1.25 + 1000}
     print('%d par av kaier, %d strekk manglet i nettet, %d av dem fikk en egen vei, %.0f km' % (len(J), len({(k, j[2]) for j, L in need.items() for k, _ in L}), len(use), sum(got[u]['len'] for u in use) / 1000), flush=True)
+    for g in use:
+        for u, v in zip(got[g]['q'], got[g]['q'][1:]): OWN[key(tuple(u), tuple(v))].add(g[1])
     return {key(tuple(u), tuple(v)) for g in use for u, v in zip(got[g]['q'], got[g]['q'][1:]) if u != v}
+
+
+OWN = collections.defaultdict(set)   # (the legs of these ways, and for which boats: lift)
 
 
 def net(par):
@@ -311,7 +316,7 @@ def weld(V, R, par, most=15):
 
 def cut(k, p):
     """A leg cut where its room changes for some boat, so a narrow in the middle of an open leg asks slow going and gentle turns only
-    there: [(key, w, d, u) ...]"""
+    there: [(key, w, d, u, w as measured) ...]"""
     a = xy(k); n = len(p); lev = lambda q: tuple(sum(v >= t for t in (3.2, 4.4, 5.7, 7.3, 9.8, 20, 40)) for v in q[0]) + (q[2] < 17,)
     S = [[0, 1, lev(p[0])]]
     for i in range(1, n):
@@ -325,16 +330,27 @@ def cut(k, p):
         S[i:i + 2] = [[S[i][0], S[i + 1][1], tuple(min(x, y) for x, y in zip(S[i][2], S[i + 1][2]))]]
     P = lambda i: (round(a[0] + (a[2] - a[0]) * i / n), round(a[1] + (a[3] - a[1]) * i / n)); out = []
     for i, j, _ in S:
-        w, d, u = least(p[i:j])
+        w, d, u = least(p[i:j]); raw = w
         if len(S) > 1: w = [v if v >= 57 else max(0, v - 1) for v in w]   # (the places between are rounded to the metre)
-        out.append((key(P(i), P(j)), w, d, u))
+        out.append((key(P(i), P(j)), w, d, u, raw))
     return out
+
+
+def lift(b, w, raw):
+    """On a way the planner found for this very boat (kaipar): less than a metre short of what she asks to each side is the rounding down to whole metres, not
+    a leg too narrow for her. The sound at 63.32° N 8.06° E with the 21 m boat, 28.12.2026: 5 of 5.6 m over 207 m, and the net went 13 nautical miles round. The
+    sweep (sveip) goes along it with her whole hull and shuts it again where she touches"""
+    c = b['B'] / 2 + SIDE; w = list(w)
+    for j in {cls(b['T'] + KEEL + b['sq']), cls(b['T'] + KEEL)}:
+        if j < len(D) and raw[j] > c - 1: w = [max(v, math.ceil(c)) if i <= j else v for i, v in enumerate(w)]
+    return w
 
 
 def write(V, R, path, par):
     L = {}
     for k, p in R.items():
-        for q, w, d, u in cut(k, p):
+        for q, w, d, u, raw in cut(k, p):
+            for n in OWN.get(k, ()): w = lift(V[n], w, raw)
             if any(opens(b, w, u) for b in V.values()): L[q] = (w, d, u)
     # only what hangs together: a part of its own is no use to a long way
     C = Graph({k: 1 for k in L}).comps(); main = collections.Counter(C.values()).most_common(1)[0][0]; L = {k: v for k, v in L.items() if C[tuple(xy(k)[:2])] == main}

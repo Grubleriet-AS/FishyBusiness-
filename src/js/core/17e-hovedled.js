@@ -230,8 +230,10 @@ async function hledBane(a, b, type, opt, late){ const t0 = performance.now(), N 
     // (late: that search has been as far as exp places and was not there, so it is made from the other end, as far: a way in through a narrow place is found
     // from the one side and not from the other. All of it takes a minute, so only where the net's way is much longer)
     const round = HLED.round[late ? 1 : 0];
-    if (km <= HLED.direct && B.bane.len > km * 1000 * round + 1000){ const co = await chart(ax, az, 0, bx, bz), h = co ? (await farbRunA(hledFieldG(co, ax, az, 1000))).at(bx, bz, 1000) * 0.96 : 0;
-      if (!(B.bane.len <= h * round + 1000)) for (const o of [{brief:true, turn:!!late}, {}]){ const R = await planBane(a, b, type, Object.assign({}, opt, {net:false, under:B.bane.len}, o)); if (R.bane && R.bane.len < B.bane.len) return R; if (R.bane || !(late && B.bane.len > h * HLED.round[2] + 1000)) break; } }
+    if (km <= HLED.direct && B.bane.len > km * 1000 * round + 1000){ const co = await chart(ax, az, 0, bx, bz), f = co ? (await farbRunA(hledFieldG(co, ax, az, 1000))).at(bx, bz, 1000) * 0.96 : 0, blind = f === Infinity, h = blind ? km * 1000 : f;
+      // (blind: the chart's cells see no way between the two at all, a sound narrower than they are. The straight line is then all there is to hold it against,
+      // and only the search with a limit is made: in to the yard in Tvedestrand the net went 30 nautical miles of 23, and nothing was asked)
+      if (!(B.bane.len <= h * round + 1000)) for (const o of [{brief:true, turn:!!late}, {}]){ const R = await planBane(a, b, type, Object.assign({}, opt, {net:false, under:B.bane.len}, o)); if (R.bane && R.bane.len < B.bane.len) return R; if (R.bane || blind || !(late && B.bane.len > h * HLED.round[2] + 1000)) break; } }
     // (the chart, the route panel and the start of the game read the simulation's map along the whole of a plan, legClearMemo, draftHazards,
     // bootMapLoad, and a block that is not in stops them: the packs along the net's part are fetched as today's Autonav fetches its own)
     try { await lnetLoad(B.bane.Q.map(p => ({x:p[0] / 1000, y:p[1] / 1000}))); } catch (e){ console.warn('hovedled', e); return none({why:'ingen vei', cause:'ukjent', at:A}); }

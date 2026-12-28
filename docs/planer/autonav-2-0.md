@@ -1,6 +1,6 @@
 # Autonav 2.0: ny ruteplanlegger og ny styring fra bunnen av
 
-Status: **F0 ferdig, F1 er neste** (23.11.2026, Jonas' økt, grenen `ccr-399c74e8-91vrad`). Valgene er tatt (Jonas 23.11.2026, alle sju som anbefalt), fasene står i køen som steg 140–147, og benken har gitt grunnlinja for dagens Autonav («Grunnlinja» og «Det benken fant» under). Startmeldingen for F1: `docs/planer/start/141.md`.
+Status: **F0, F1 og F3 ferdige, F4 (steg 144, hovedleden) bygget og til kontroll i #1107, F5 (steg 145, trafikken) er neste** (28.12.2026). F2 (steg 142) står som `pågår` i køen: stedene uten bane er lukket av steg 289, planleggingstiden for de korte turene er ikke målt mot kravet på nytt. Den nye Autonav er bak `#autonav2` til hele planen er ferdig (Jonas' valg 13). Valgene er tatt (Jonas 23.11.2026, alle sju som anbefalt), fasene står i køen som steg 140–147, og grunnlinja for dagens Autonav står i «Grunnlinja» og «Det benken fant» under.
 
 ## Hva Jonas ba om
 
@@ -689,7 +689,7 @@ Hver fase er én økt (F2 og F3 kan trenge to). Gammel Autonav står urørt og e
 | **F1 (steg 141) Farbarhetskartet, ferdig 23.11.2026** | Én geometri, avstandsfelt i worker, dybderegelen, skjær med størrelse, `VESSELS.air`, bruhøyder | ny `core/17-farbar.js`, `02-species-gear.js` (felt), `tools/map/` ved behov | Enhetstester mot rå geometri; observatøren og kartet er enige på benkens strekninger; lista over det 3D tegner annerledes er tom eller avgjort |
 | **F2 (steg 142) Planleggeren nær og i havn** | G1, G2, banen, bakgrunnsturen | ny `core/17b-bane.js`, `17c-plan.js` (worker) | 0 treff på benkens korte strekninger som bakgrunnstur, alle båter; lengde og CPU innen porten |
 | **F3 (steg 143) Styringen** | Banefølgeren, vakta, kaimanøveren, sanntid = bakgrunn | ny `core/17d-styr.js`, ett kall i `16b-dyn.js` | 0 treff i sanntid for alle båter i vind 3, 9 og 14 m/s; sporfeilen målt per båt og lagt inn i korridoren |
-| **F4 (steg 144) Hovedleden** | G0, leinettet baket på nytt, lange ruter | `tools/leia/`, `src/data/leinett.json`, `17c-plan.js` | Alle mottakspar og alle steder har rute; Oslo–Kirkenes under 1 s strupet |
+| **F4 (steg 144) Hovedleden** | G0, et eget nett av farleder for alle båttypene (`hovedled.b64`; `leinett.json` er urørt), lange ruter | `tools/leia/led.py`, `src/data/hovedled.b64`, `17e-hovedled.js`, `17c-plan.js` | Alle mottakspar og alle steder har rute; Oslo–Kirkenes under 1 s strupet |
 | **F5 (steg 145) Trafikken og resten** | Fartøy som ligger stille, vikeplikt i korridoren, søvn, retur, driftsplan, redningsskøyta, «Hopp» | `05e-sjovei.js`, `05-vessels.js`, `06-*` (kall), `06j-hopp.js` er `hoy`: PR til Jonas | Benken med trafikk: 0 treff; alle 17 kall til `leiaRoute` går på den nye |
 | **F6 (steg 146) Bytte og slipp** | Full jakt, regresjon, testutgaven, gradvis slipp, fangsten merker motoren | `16e-anvtreff.js` (ett felt), flagget | Porten holder; Jonas har sett den på nettbrettet |
 | **F7 (steg 147) Rydding** | Gammel kode ut (`11-route.js` med flere) | | Etter to uker uten treff hos spillerne |
@@ -1436,18 +1436,18 @@ De to radene øverst er de lange parene `tests/allpairs.py` har fra før, mellom
 
 ### Nettet som ble laget
 
-53 588 steder og 61 885 etapper, 55 396 km farled og egne veier. 583 av etappene går under en bru; den laveste er 3 m over høyeste flo, med høydene spillet har i dag (de ekte er steg 141b).
+53 773 steder og 62 094 etapper, 55 469 km farled og egne veier. 583 av etappene går under en bru; den laveste er 3 m over høyeste flo, med høydene spillet har i dag (de ekte er steg 141b).
 
 | Båt | Egne veier funnet der leden ikke gikk an | Etapper åpne for henne |
 |---|---|---|
-| Skiff | 195 av 195 | 61 878 |
-| Sjark | 669 av 669 | 60 257 |
-| Kystbåt 21 m | 2 222 av 2 228 | 53 672 |
-| Ringnot 38 m | 1 423 av 1 442 | 52 662 |
-| Autoliner | 708 av 735 | 51 298 |
-| Snøkrabbebåt | 294 av 323 | 38 950 |
-| Bunntråler | 941 av 983 | 37 576 |
-| Pelagisk tråler, 75 m | 427 av 473 | 30 952 |
+| Skiff | 195 av 195 | 62 094 |
+| Sjark | 669 av 669 | 60 459 |
+| Kystbåt 21 m | 2 222 av 2 228 | 53 912 |
+| Ringnot 38 m | 1 423 av 1 442 | 52 817 |
+| Autoliner | 708 av 735 | 51 428 |
+| Snøkrabbebåt | 294 av 323 | 39 059 |
+| Bunntråler | 941 av 983 | 37 660 |
+| Pelagisk tråler, 75 m | 427 av 473 | 31 022 |
 
 (6 og så 4 m fri til sidene; det samme strekket kan være spurt i begge rundene. Antallet åpne etapper sier ikke hvor mange havner hun når: de trange stykkene er delt fint, og det er de som er stengt for de store.)
 
@@ -1477,7 +1477,7 @@ Første utgave av nettet lot en båt svinge bare der bredden på begge etappene 
 2. Steder under 15 m fra hverandre er slått sammen til ett (3 139 steder), der ingen båt mister en etappe på det.
 3. Hver sving bredden fortsatt stenger, er prøvd med hele skroget. Av 20 847 slike (svinger ganger båter) er 20 429 fri, og de står i fila. De 418 andre er stengt.
 
-Hele nettet er så sveipt med skroget til ni båter. Det endelige nettet (med veiene mellom kaiene under): 377 223 svinger og etapper, åtte treff, alle stengt i fila, og så 377 202 uten treff. Av 29 894 svinger bredden stenger i det, er 29 283 fri.
+Hele nettet er så sveipt med skroget til ni båter. Det endelige nettet (med veiene mellom kaiene under): 378 546 svinger og etapper, åtte treff, alle stengt i fila, og så 378 525 uten treff. Av 30 200 svinger bredden stenger i det, er 29 580 fri.
 
 Samme vei fra området ved Bodø til området nord for Senja, i nautiske mil (21-metersbåten går 152,4):
 
@@ -1500,7 +1500,7 @@ Samme vei fra området ved Bodø til området nord for Senja, i nautiske mil (21
 | Ingen båt i spillet passer begge stedene | 367 |
 | **Uten vei** | **22** |
 
-18 av de 22 er Halden verft (4.12å i systemdokumentet, og steg 290). De fire andre var kystbåten på 21 m Vega–Brønnøysund verft, begge veier (ikke ferdig på ti minutter), autolineren Kopervik verft–Bokn verft og ringnotbåten Lebesby verft–Tana. Målingen viste også 66 ruter som var over 4 % lengre enn en kjent vei mellom de samme stedene, den verste 9,8 nautiske mil. Årsaken var den samme for alle: nettet manglet en vei der. 80 par har nå fått sin egen (`kaipar`, 347 strekk, 1 360 km), og nettet er bygget og sveipt på nytt.
+18 av de 22 er Halden verft (4.12å i systemdokumentet, og steg 290). De fire andre var kystbåten på 21 m Vega–Brønnøysund verft, begge veier (ikke ferdig på ti minutter), autolineren Kopervik verft–Bokn verft og ringnotbåten Lebesby verft–Tana. Målingen viste også 66 ruter som var over 4 % lengre enn en kjent vei mellom de samme stedene, den verste 9,8 nautiske mil. Årsaken var den samme for alle: nettet manglet en vei der. 82 par har nå fått sin egen (`kaipar`, 362 strekk, 1 434 km), og nettet er bygget og sveipt på nytt.
 
 @@ETTER@@
 
@@ -1510,7 +1510,7 @@ Samme vei fra området ved Bodø til området nord for Senja, i nautiske mil (21
 |---|---|---|
 | `leinett.json` (dagens Autonav, i siden) | 102 105 byte | 102 105 byte |
 | Siden (`index.html`, upakket) | 10,84 MB | 10,86 MB |
-| `hovedled` (egen fil) | – | 1,50 MB, 0,67 MB pakket |
+| `hovedled` (egen fil) | – | 1,51 MB, 0,68 MB pakket |
 
 Den nye fila hentes ikke ved oppstart, bare når den nye Autonav spør om en lang vei. En spiller uten `#autonav2` laster den aldri.
 
