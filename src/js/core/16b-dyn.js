@@ -1002,7 +1002,7 @@ function dynAuto(d, dtG){
   // T.s is the place before it, and a line laid then put her back to where she had been, trackfollow 18.11.2026)
   const onT = (() => { const q = dynLineAt(T, T.s); return Math.hypot(q[0] - d.X, q[1] - d.Y) < 60; })();
   // (the piers and quays round her ends came after the line was laid: laid again, from the berth while she backs off it)
-  if (T.vecWait && T.dep && T.vecVer !== VEC.ver && T.s < T.back){ const s0 = T.s; T = DYN.line = dynLineBuild(pl, T.dep); T.s = Math.min(s0, T.back); }
+  if (T.vecWait && T.dep && T.vecVer !== VEC.ver && T.s < T.back){ const s0 = T.s, e = T.ease; T = DYN.line = dynLineBuild(pl, T.dep); T.s = Math.min(s0, T.back); T.ease = e; }
   // (600 m from a harbour she stops at, the line in to it again, dynLineHarb with the vessels lying there now: the line was laid when she
   // left, and a ferry that has come in to her quay since lay across it at Strønstad, the autonav routine 18.11.2026; once a stop)
   { const st0 = T.stops.find(q => q.i >= pl.idx);
@@ -1014,7 +1014,8 @@ function dynAuto(d, dtG){
   const X0 = d.X, Y0 = d.Y;
   for (let left = dtG; left > 1e-6;){
     const h = Math.min(DYN_H, left); left -= h;
-    T.s = dynLineProj(T, d.X, d.Y, T.s);
+    // (without what is left of the drift she takes up, T.ease: counted as way along the line it was laid on again every step, Codex on PR #1123)
+    T.s = dynLineProj(T, d.X - (T.ease ? T.ease.x : 0), d.Y - (T.ease ? T.ease.y : 0), T.s);
     // waypoints passed on the way (not the stops: she must stand on those first)
     while (pl.idx < T.iEnd && T.wpAt[pl.idx] != null && !wpStop(pl.wps[pl.idx]) && T.s >= T.L[T.wpAt[pl.idx]] - 0.5){ const w = pl.wps[pl.idx]; if (arrive(w) || S.plan !== pl){ dynWrite(b, d); return; } }
     if (pl.idx >= pl.wps.length){ dynWrite(b, d); return; }
@@ -1082,7 +1083,7 @@ function dynAuto(d, dtG){
       if (DYN.dep){ DYN.dep.s = T.s; DYN.dep.at = {x:d.X / 1000, y:d.Y / 1000}; }
       d.u = T.s < T.back ? -vS : vS; d.v = 0; d.r = dynAng(psi0, d.psi) / h; d.dl = 0; continue;
     }
-    DYN.dep = null;   // (the way out from the quay is behind her)
+    DYN.dep = null; T.ease = null;   // (the way out from the quay is behind her)
     // arrived at a harbour: within two lengths of its point and slow, the quay's lines take her the rest of the way (3D moorStep)
     if (stopW && stopW.port && ds < Math.max(2 * L, 10) && Math.abs(d.u) < 2.5){ dynWrite(b, d); if (arrive(stopW) || S.plan !== pl) return; continue; }
     // standing on a stop: exactly on it
