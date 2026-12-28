@@ -91,7 +91,7 @@ export default async function (t){
     t.near(a, c.s0 + c.len, 0.1, 'på vei ut regnes svingen med til buen er ferdig'); t.near(b, c.s0, 0.1, 'på vei inn fra der den begynner'); t.near(K.hledAlong(B, [600, 5000], true), B.len, 0.1, 'og siste sted er enden'); }
   // when the net is asked: a long way first, a shorter one only where the planner's own search gives up, never for the net's own ends
   { const at = km => [{x:0, y:0}, {x:km, y:0}], w = (km, o) => K.hledWant(...at(km), o), m = (km, o) => K.hledMay(...at(km), o);
-    t.eq([w(31), w(29), m(29), m(6), m(4)].join(), 'true,false,true,true,false', 'over 30 km nettet først, fra 5 km når planleggeren gir opp');
+    t.eq([w(31), w(29), m(29), m(4), m(0.9)].join(), 'true,false,true,true,false', 'over 30 km nettet først, fra 1 km når planleggeren gir opp');
     t.ok([{near:true}, {net:false}, {soft:1}, {keep:true}].every(o => !w(100, o) && !m(100, o)), 'aldri for nettets egne ender eller planleggerens andre forsøk'); }
 
   // the way in from the net searched with a limit: where it stops there, a place nearer the quay is tried and the same search is not done over for another
@@ -123,7 +123,15 @@ export default async function (t){
       t.eq(await ask({}, 'for langt'), 'søk, nettet', 'taket nådd med en gang: rett til nettet'); t.eq(await ask({}, 'ingen vei', 'for langt'), 'søk, grunt vann koster, nettet', 'for grunt, og så taket: nettet, uten det tredje søket');
       t.eq(await ask({}, 'ingen vei'), 'søk, grunt vann koster, uten ring', 'for grunt i alle tre: ingen grunn til å spørre nettet'); t.eq(await ask({near:true, brief:true}, 'for langt'), 'søk', 'enden av en lang vei: ett søk, så et annet sted på nettet');
       t.eq(await ask({net:false}, 'for langt'), 'søk, grunt vann koster, uten ring', 'uten tak og uten nett: alle tre, som før');
+      // the net has none either: the last search, with nothing left to ask, looks at three times as many places as the others (4 km by Hitra that are 12 by sea)
+      { const room = []; K.set('hledBane', async () => null); K.set('planWorker', () => ({postMessage:m => { let r = {}; if (m.op === 'start'){ room.push(m.J.room || 1); r = {why:'for langt', cause:'grunt', at:[0, 0], exp:1}; } setTimeout(() => PLAN.wait.get(m.id)(r), 0); }}));
+        await K.get('planBane')({x:500, y:500}, {x:504, y:500}, 'kyst21', {hour:0}); t.eq(room.join(), '1,3,3,3', 'nettet har heller ingen: det siste søket ser på tre ganger så mye'); }
     } finally { for (const [n, f] of was) K.set(n, f); } }
+
+  // a harbour manoeuvre found for a way that then moved a little is kept for the new one: within a tenth of her length and a quarter of a radian, the nearest
+  { const near = K.get('planHavnNear'), at = (x, psi) => ({x, z:0, psi}), kept = [{H:at(0, 0), R:'a'}, {H:at(4, 6.2), R:'b'}];
+    t.eq([near(kept, at(1, 0.1), 52), near(kept, at(4.5, 0), 52), near(kept, at(12, 0), 52), near(kept, at(1, 0.5), 52), near(kept, at(1.5, 0), 6), near([{H:at(0, 0), R:'a'}], at(2.5, 0), 6), near(undefined, at(0, 0), 52)].map(String).join(), 'a,b,null,null,a,null,null', 'manøveren brukes om igjen bare tett ved der den møtte ruta');
+  }
 
   // the file, written as tools/leia/led.py writes it
   const file = N => { const h = Buffer.from(JSON.stringify({n:N.n, m:N.m, D, t:N.TI.length, boats:N.boats})), len = Buffer.alloc(4); len.writeUInt32LE(h.length); const pad = Buffer.alloc((4 - (8 + h.length) % 4) % 4), raw = a => Buffer.from(a.buffer, a.byteOffset, a.byteLength);
