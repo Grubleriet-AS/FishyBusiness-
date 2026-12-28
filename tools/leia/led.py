@@ -6,7 +6,8 @@ laid with what each leg has room for: how wide for each depth, the least water, 
 
     node build.mjs (with the whole coast and the vec packs in dist-vec/), then, each step kept in tools/leia/out/ and taken up where it stopped:
     python3 tools/leia/led.py maal        every leg of today's net measured
-    python3 tools/leia/led.py bygg        that, the short cuts, the big boats' own ways, and the file (an hour or two the first time)
+    python3 tools/leia/led.py bygg        that, the short cuts, the ways of their own (the big boats', the far quays', where the net
+                                          goes a detour), and the file (two or three hours the first time)
     python3 tools/leia/led.py sveip       the file, every tight leg and turn swept with the whole hull; what it finds is shut for that boat in
                                           the file (run again till it finds nothing)
 """
@@ -60,6 +61,8 @@ def boats():
     return json.load(open(f))
 
 
+# her draught raised to what the net's class asks of the water (VEI's last argument), so a way found for her is open to her in the net
+def deep(b): z = b['T'] + KEEL + b['sq']; return [round(D[cls(z)] - KEEL - b['sq'], 3)] if cls(z) < len(D) else []
 KEEL, SIDE = 0.47, 2   # 17-farbar.js FARB.keel less FARB.eps, FARB.side
 cls = lambda z: next((i for i, d in enumerate(D) if d >= z - 1e-9), len(D))
 
@@ -122,7 +125,7 @@ def snar(R):
 
 
 # ---- ways of their own where a boat cannot follow the fairway ----
-VEI = """async ([ax, az, bx, bz, type, side]) => { fixBoats = () => []; const r = await planBane({x:ax / 1000, y:az / 1000}, {x:bx / 1000, y:bz / 1000}, type, {near:true, end:false, side, hrs:360, alt:false});
+VEI = """async ([ax, az, bx, bz, type, side, T]) => { fixBoats = () => []; if (!LED.farb){ LED.farb = farbBoat; LED.lowW = planLowWater; } farbBoat = t => T && t === type ? Object.assign({}, LED.farb(t), {T}) : LED.farb(t); planLowWater = (...a) => { const r = LED.lowW(...a); return T ? {Hmin:r.Hmin, lv:Math.min(0, r.lv)} : r; }; const r = await planBane({x:ax / 1000, y:az / 1000}, {x:bx / 1000, y:bz / 1000}, type, {near:true, end:false, side, hrs:360, alt:false});
   return r.bane ? {q:r.bane.Q.map(q => [Math.round(q[0]), Math.round(q[1])]), len:Math.round(r.bane.len)} : {why:r.why[0], cause:r.cause, at:r.at && r.at.map(Math.round)}; }"""
 
 
@@ -163,11 +166,11 @@ def quays(R, V, par, least_m=5000):
             if len(to) == 3 or m > min(c[0][0] * 2.5 + 15000, 40000): break
             if all(q[0] + f.get(p, 1e9) > 1.2 * m + 1500 for q, f in zip(to, far)): to.append((m, p)); far.append(G.far(p, m * 3 + 40000))
         W += [(i, key(tuple(a['s']), p), m, [t for t in V if t in a['t']]) for m, p in to]
-    print('%d kaier over %.0f km fra nettet, %d veier spurt' % (len({w[0] for w in W}), least_m / 1000, len(W)), flush=True); got = {}
+    print('%d kaier over %.0f km fra nettet, %d veier spurt' % (len({w[0] for w in W}), least_m / 1000, len(W)), flush=True); got = {}; short = {}
     size = lambda t: V[t]['L']
-    def ask(L):
-        tail = lambda t, side: ',%s,%d' % (t, side)
-        r = {l['k']: l['r'] for l in work(VEI, [(k + tail(t, s), xy(k) + [t, s]) for k, t, s in dict.fromkeys(L)], os.path.join(OUT, 'vei.jsonl'), par, fresh=12, secs=420)}
+    def ask(L, d=False, flags=None):
+        tail = lambda t, side: ',%s,%d%s' % (t, side, ',null' + ('' if flags is None else ',uten') if d else '')
+        r = {l['k']: l['r'] for l in work(VEI, [(k + tail(t, s), xy(k) + [t, s] + (deep(V[t]) if d else [])) for k, t, s in dict.fromkeys(L)], os.path.join(OUT, 'kaivei.jsonl'), par, fresh=12, secs=420, **({} if flags is None else {'flags': flags}))}
         for k, t, s in L:
             if r.get(k + tail(t, s), {}).get('q'): got.setdefault((k, t), r[k + tail(t, s)])
     names = lambda T: [max(T, key=size)] + [t for t in ('kyst21', 'sjark', 'skiff') if t in T and size(t) < size(max(T, key=size))]
@@ -175,16 +178,67 @@ def quays(R, V, par, least_m=5000):
         # (the smaller only where the one before her has no way, or one clearly longer than the chart's cells say)
         L = [(k, names(T)[n]) for _, k, m, T in W if len(names(T)) > n and (n == 0 or (k, names(T)[n - 1]) not in got or got[k, names(T)[n - 1]]['len'] > 1.15 * m + 500)]
         for side in (6, 4): ask([(k, t, side) for k, t in L if (k, t) not in got])
+        # (a way that goes round comes by other places on the net before the one the chart's cells pointed at: it ends at the first of them, and the net has the rest)
+        grid = collections.defaultdict(list); [grid[p[0] // 1500, p[1] // 1500].append(p) for p in P]; new = {}
+        for k, t in L:
+            if (k, t) not in got or (k, t) in new: continue
+            i, m = next((i, m) for i, q, m, _ in W if q == k); s = tuple(A[i]['s']); q = [tuple(u) for u in got[k, t]['q']]; q = q if q[0] == s else q[::-1]; d = 0; hit = None
+            for u, v in zip(q, q[1:]):
+                l = math.dist(u, v)
+                for j in range(int(l // 200) + 1):
+                    x, z = u[0] + (v[0] - u[0]) * j * 200 / max(l, 1), u[1] + (v[1] - u[1]) * j * 200 / max(l, 1); a, b = int(x // 1500), int(z // 1500)
+                    if d + j * 200 > 1500 and (c := [p for e in (-1, 0, 1) for f in (-1, 0, 1) for p in grid[a + e, b + f] if math.dist(p, (x, z)) < 1200]): hit = (d + j * 200, min(c, key=lambda p: math.dist(p, (x, z)))); break
+                if hit: break
+                d += l
+            if hit and hit[0] < 0.8 * got[k, t]['len'] and hit[1] not in [tuple(xy(k)[:2]), tuple(xy(k)[2:])]: new[k, t] = key(s, hit[1])
+        for side in (6, 4): ask([(b, t, side) for (_, t), b in new.items() if (b, t) not in got])
+        for (k, t), b in new.items():
+            if (b, t) in got and got[b, t]['len'] < 0.95 * got[k, t]['len']: print('    %s: %.1f km ble %.1f km' % (t, got[k, t]['len'] / 1000, got[b, t]['len'] / 1000)); short[k, t] = b
+    # (the planner goes by the depth itself and the lowest tide of the days ahead, the net by its classes at chart datum: over 4.3 m a boat that needs
+    # 4.2 is let through by the first and stopped by the second, which has 3.5 and 4.5. A way with a leg shut to the boat it was searched for is
+    # searched once more as the net counts, and then with the chart as it is without the harbours' own depths, #dybde2: the net holds for both)
+    legs = lambda q: {key(tuple(u), tuple(v)) for u, v in zip(q, q[1:]) if u != v}
+    def shut(L): M = measure({x for a in L for x in legs(got[a]['q'])}, 'veier', par); return [(k, t) for k, t in L if any(not opens(V[t], *least(M[x])[::2]) for x in legs(got[k, t]['q']))]
+    bad = shut([a for a in got if a not in short]); old = {a: got.pop(a) for a in bad}
+    # (10 m to the sides first: she asks for depth in whole cells of 4 m round her, and with 6 the deep water was often 5 m to a side where she needs 5.6)
+    first = {}
+    for flat in (None, ''):
+        for side in (10, 6, 4):
+            ask([(k, t, side) for k, t in bad if (k, t) not in got], True, flat)
+            for a in shut([a for a in bad if a in got]): w = got.pop(a); first.setdefault(a, w)
+    left = [a for a in bad if a not in got]; print('%d veier hadde en etappe stengt for båten, %d av dem søkt på nytt og åpne' % (len(bad), len(bad) - len(left)))
+    for a in bad:
+        if a in left: got[a] = first.get(a) or old[a]; print('  stengt et sted: %s %s, %.1f km' % (*a, got[a]['len'] / 1000))
     for i, k, m, T in W: print('  %-20s %6.1f km etter kartet: %s' % (i, m / 1000, ', '.join('%s %.1f' % (t, got[k, t]['len'] / 1000) for t in names(T) if (k, t) in got) or 'ingen vei'))
-    return {key(tuple(u), tuple(v)) for g in got.values() for u, v in zip(g['q'], g['q'][1:]) if u != v}
+    return {key(tuple(u), tuple(v)) for k, g in got.items() if k not in short for u, v in zip(g['q'], g['q'][1:]) if u != v}
 
 
 # ---- the net ----
+# ---- ways where the net goes a detour ----
+def tverr(R, V, par, t=1.2, far=45000, apart=5000, more=2500):
+    """The fairways go along the coast and in to the towns, not always from one to the next: north along the west side of Dønna there was none, and she
+    went round by the east, 38 nautical miles for 29. Between places of the net where the shortest way by sea on the coast's grid is much shorter
+    (ledtverr.mjs), the planner's own way for an ocean vessel of 45 m, or for the 21 m vessel where that has none as short. The keys of the ways' legs"""
+    f = os.path.join(OUT, 'tverr.json'); L = {k: length(k) for k, p in R.items() if opens(V['kyst21'], *least(p)[::2])}; P = sorted({p for k in L for p in (tuple(xy(k)[:2]), tuple(xy(k)[2:]))}); I = {p: i for i, p in enumerate(P)}
+    json.dump({'nodes': P, 'legs': [[I[tuple(xy(k)[:2])], I[tuple(xy(k)[2:])], round(l, 1)] for k, l in sorted(L.items())]}, open(f + '.inn', 'w'))
+    subprocess.run(['node', '--max-old-space-size=6000', os.path.join(HERE, 'ledtverr.mjs'), f + '.inn', f + '.ut', str(t), str(far), str(apart), str(more)], check=True)
+    W = {key(P[a], P[b]): (g, n) for a, b, g, n in json.load(open(f + '.ut'))}; got = {}
+    for name in ('autoliner', 'kyst21'):
+        tail = ',%s,6,null' % name; ask = [k for k in W if k not in got]
+        r = {l['k']: l['r'] for l in work(VEI, [(k + tail, xy(k) + [name, 6] + deep(V[name])) for k in order(ask)], os.path.join(OUT, 'tverrvei.jsonl'), par, fresh=12, secs=300)}
+        for k in ask:
+            q = r.get(k + tail, {})
+            if q.get('q') and q['len'] < (W[k][0] * 1.1 + 1000 if name == 'autoliner' else W[k][1] * 0.92): got[k] = q
+    print('%d omveier i nettet, %d av dem fikk en egen vei, %.0f km' % (len(W), len(got), sum(q['len'] for q in got.values()) / 1000), flush=True)
+    return {key(tuple(u), tuple(v)) for q in got.values() for u, v in zip(q['q'], q['q'][1:]) if u != v}
+
+
 def net(par):
     V = boats(); R = measure(base(), 'maal', par); R.update(measure(snar(R) - set(R), 'snar', par))
     for name in ('pelagisk', 'snokrabbe', 'bunntral', 'autoliner', 'ringnot38', 'kyst21', 'sjark', 'skiff'):
         for side in (6, 4): R.update(measure(around(R, V[name], name, side, par) - set(R), 'veier', par))
     R.update(measure(quays(R, V, par) - set(R), 'veier', par))
+    R.update(measure(tverr(R, V, par) - set(R), 'veier', par))
     return V, weld(V, R, par)
 
 
@@ -297,18 +351,45 @@ def turns(N, par):
 
 
 # ---- the check: every leg and turn that is tight for a boat swept with her whole hull, as the game sails it ----
+def around_it(N, L, reach=110):
+    """By leg: a name for it and all the sweep of it goes by, the legs within `reach` m of its ends (half the longest vessel, and half a leg she may
+    lie over) with their room, and the turns tried between them"""
+    at = collections.defaultdict(list); T = collections.defaultdict(list); K = [key(*l) for l in L]
+    for i, l in enumerate(L):
+        for p in l: at[p].append(i)
+    for i, j, b, h in N['T']: T[i].append((j, b, h)); T[j].append((i, b, h))
+    out = []
+    for i, l in enumerate(L):
+        d = {p: 0 for p in l}; st = list(l); S = {i}
+        while st:
+            p = st.pop()
+            for j in at[p]:
+                S.add(j); q = L[j][1] if L[j][0] == p else L[j][0]; e = d[p] + math.dist(p, q)
+                if e < d.get(q, reach): d[q] = e; st.append(q)
+        out.append(K[i] + '|' + hashlib.sha256(json.dumps(sorted([K[j], N['W'][j].tolist(), int(N['U'][j]), sorted((K[k], int(b), int(h)) for k, b, h in T[j] if k in S)] for j in S)).encode()).hexdigest()[:12])
+    return out
+
+
 def sveip(par, path):
     N = load(path); L = places(N); f = os.path.join(OUT, 'sveip-%s.jsonl' % mark(N)); no = {}
     for i, (p, q) in enumerate(L): no.setdefault(key(p, q), i)
+    # (a leg that was free, in this net or one before it, and has all as it was round it, is not swept again: out/sveip-fri.jsonl, to be deleted
+    # when the boats, the map or how the hull is swept are changed)
+    fri = os.path.join(OUT, 'sveip-fri.jsonl'); had = {l['k'] for l in lines(f)}; name = around_it(N, L); free = {l['k']: l['n'] for l in lines(fri)}
+    with open(f, 'a') as g:
+        for i in no.values():
+            if str(i) not in had and name[i] in free: g.write(json.dumps({'k': str(i), 'r': {'n': free[name[i]], 'hit': []}}, separators=(',', ':')) + '\n')
     R = work("([i, t]) => LED.sweep(i, t)", [(str(no[k]), [no[k], BIG]) for k in order(no)], f, par, fresh=250, setup=given(N))
     n = sum(l['r'].get('n', 0) for l in R); bad = [l for l in R if l['r'].get('hit') or l['r'].get('feil')]
     print('%d svinger og etapper sveipt, %d etapper med treff' % (n, len(bad)))
+    with open(fri, 'a') as g:
+        for l in R:
+            if 'n' in l['r'] and not l['r'].get('hit') and name[int(l['k'])] not in free: g.write(json.dumps({'k': name[int(l['k'])], 'n': l['r']['n']}, separators=(',', ':')) + '\n')
     if any(l['r'].get('feil') or any(h[3] == 'ukjent' for h in l['r'].get('hit', [])) for l in bad): sys.exit('noe er ikke sveipt: kjør på nytt')
     if not bad: return
     # What it found is shut for that boat: a turn that was tried by itself is taken out again; else the leg the touch lies by is made too narrow, at the
     # depth she used it at and all deeper (the cells the legs are measured on are 4 m, so a ridge between two of them can lie a few centimetres
-    # higher). Run again: with a turn gone she goes other ways, and what is found after the first touch at a leg is not looked for. (The legs
-    # more than 500 m from what was shut are not asked again)
+    # higher). Run again: with a turn gone she goes other ways, and what is found after the first touch at a leg is not looked for
     V = boats(); T = set(N['T']); K = len(D)
     off = lambda p, q, x: (p[0] + (q[0] - p[0]) * (u := max(0, min(1, ((x[0] - p[0]) * (q[0] - p[0]) + (x[1] - p[1]) * (q[1] - p[1])) / math.dist(p, q) ** 2))), p[1] + (q[1] - p[1]) * u)   # the place on the leg nearest x
     for name, i, j, what, x, z, *_ in [h for l in bad for h in l['r']['hit']]:
@@ -317,10 +398,7 @@ def sveip(par, path):
         v = V[name]; k = min((i, j), key=lambda k: math.dist((x, z), off(*L[k], (x, z)))); w = N['W'][k]; c = v['B'] / 2 + SIDE; f, s = cls(v['T'] + KEEL + v['sq']), cls(v['T'] + KEEL)
         for q in range(f if f < K and w[f] >= c else s, K): w[q] = min(w[q], math.ceil(c) - 1)
         print('  etappen stengt:', name, 'og større', L[k], what, w.tolist())
-    N['T'] = sorted(T); save(N, path); at = [p for l in bad for h in l['r']['hit'] for k in h[1:3] for p in L[k]]
-    with open(os.path.join(OUT, 'sveip-%s.jsonl' % mark(N)), 'w') as g:
-        for l in R:
-            if min(math.dist(p, off(*L[int(l['k'])], p)) for p in at) > 500: g.write(json.dumps(l, separators=(',', ':')) + '\n')
+    N['T'] = sorted(T); save(N, path)
 
 
 def main():
