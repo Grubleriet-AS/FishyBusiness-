@@ -117,11 +117,15 @@ function hledPts(N, q, open, P){ const out = [[P.s.x, P.s.z, 0, 0]], vs = i => o
   return out; }
 
 // The way between an end and the net came out a clear detour (`len` m against the `d` the chart's cells gave): for her there is no water where the chart
-// has some. The places of that end round p and s (within 2 km) cost what it takes from now on, and the whole way is asked again. true: ask again; false: no
-// detour, or the same place was still the nearest, so the detour is the shortest there is and stands
+// has some. The places of that end round p and s (within 2 km), and those the chart's way to goes by p, cost what it takes from now on, and the whole way is
+// asked again. true: ask again; false: no detour, or the same place was still the nearest, so the detour is the shortest there is and stands
 function hledFar(e, len, d, p, s){ if (len <= d * 1.5 + 2000 || e.far.some(q => q[0] === p[0] && q[1] === p[1])) return false; e.far.push([p[0], p[1]]);
-  for (const q of e.S) if (Math.min(Math.hypot(q.x - p[0], q.z - p[1]), Math.hypot(q.x - s.x, q.z - s.z)) < 2000) q.c = Math.max(q.c, q.c0 + len - d);
+  for (const q of e.S){ const a = Math.hypot(q.x - p[0], q.z - p[1]); if (Math.min(a, Math.hypot(q.x - s.x, q.z - s.z)) < 2000 || d + a <= q.c0 * 1.1) q.c = Math.max(q.c, q.c0 + len - d); }
   return true; }
+
+// The places an end may take kept to those within m metres of it by the chart: what lies farther off is then the net's to answer for, which knows how wide,
+// deep and high it is, and the chart does not. true: some were taken out (none where all or no places are that near)
+function hledClose(e, m){ const S = e.S.filter(q => q.c0 <= m); if (!S.length || S.length === e.S.length) return false; e.S = S; return true; }
 
 // ---- on to the net and off it ----
 // How far it is by water from X, Z to the places round it, over the chart's cells (planCoarseG's: a cell with any water in it is water),
@@ -172,7 +176,8 @@ async function hledBane(a, b, type, opt, late){ const t0 = performance.now(), N 
   const chart = async (x, z, grow, x2 = x, z2 = z) => { try { const M = planCoarseM(x, z, x2, z2, grow), u0 = Math.min(x, x2) - M, u1 = Math.max(x, x2) + M, v0 = Math.min(z, z2) - M, v1 = Math.max(z, z2) + M;
       for (let v = v0; v < v1 + 6000; v += 6000) for (let u = u0; u < u1 + 6000; u += 6000) await mapNeed({x:Math.min(u, u1) / 1000, y:Math.min(v, v1) / 1000}, 4.5); await farbBlocks(u0, v0, u1, v1); return await farbRunA(planCoarseG(x, z, x2, z2, grow)); } catch (e){ return null; } };
   const E = {a:{x:ax, z:az, end:false, ban:[], far:[]}, b:{x:bx, z:bz, end:true, ban:[], far:[]}};
-  const reach = async e => { for (const g of HLED.grow){ if (e.g >= g) continue; e.g = g; e.co = await chart(e.x, e.z, g); e.S = []; if (e.co) for (const m of HLED.pond){ e.F = await farbRunA(hledFieldG(e.co, e.x, e.z, m)); e.S = hledNear(N, open, e.co, e.F, e.x, e.z, e.end, e.ban); if (e.S.length) return true; } } return false; };
+  let close = late ? HLED.near : Infinity;   // (late: the planner's own search went by the same chart and did not get there)
+  const reach = async e => { for (const g of HLED.grow){ if (e.g >= g) continue; e.g = g; e.co = await chart(e.x, e.z, g); e.S = []; if (e.co) for (const m of HLED.pond){ e.F = await farbRunA(hledFieldG(e.co, e.x, e.z, m)); e.S = hledNear(N, open, e.co, e.F, e.x, e.z, e.end, e.ban); if (e.S.length){ hledClose(e, close); return true; } } } return false; };
   if (!await reach(E.a)) return none({why:'ingen vei', cause:'led', at:[ax, az]}); if (!await reach(E.b)) return none({why:'ingen vei', cause:'led', at:[bx, bz]});
   let ms = 0, fail = null, Ra = null, Rb = null;
   for (let t = 0; t < HLED.tries; t++){ if (t === HLED.tries - 1) for (const e of [E.a, E.b]){ const S = e.S.filter(q => q.c > q.c0); if (S.length) e.S = S; }   // (the last: one of those that are known)
@@ -181,7 +186,8 @@ async function hledBane(a, b, type, opt, late){ const t0 = performance.now(), N 
     // (no nearer the other way: a clear detour against the straight line, where the planner can search the whole way itself)
     let pts = hledPts(N, q, open, W); const ia = hledOut(pts, E.a.F, W.s.c0), rv = pts.map(p => [p[0], p[1]]).reverse(), ib = hledOut(rv, E.b.F, W.g.c0), kb = pts.length - 2 - ib.k;
     if (ia.k < kb || ia.k === kb && Math.hypot(ia.x - pts[kb + 1][0], ia.z - pts[kb + 1][1]) > Math.hypot(ib.x - pts[kb + 1][0], ib.z - pts[kb + 1][1]) + 3 * HLED.join) pts = [[ia.x, ia.z, 0, 0]].concat(pts.slice(ia.k + 1, kb + 1), [[ib.x, ib.z, 0, pts[kb + 1][3]]]);
-    else return none({why:'ingen vei', cause:'led', at:[ax, az]});   // (the two ends meet: no net between them)
+    // (the two ends meet, no net between them: the chart has water through a sound where she may have no room. The planner has looked, or will: here each keeps nearer its own end)
+    else { close = Math.min(close, 2 * HLED.near) / 2; const c = hledClose(E.a, close); if (hledClose(E.b, close) || c) continue; return none({why:'ingen vei', cause:'led', at:[ax, az]}); }
     const A = pts[0], Z = pts[pts.length - 1], pt = p => ({x:p[0] / 1000, y:p[1] / 1000});
     // out to the net
     if (!Ra || Ra.px !== A[0] || Ra.pz !== A[1]){ Ra = await planBane(a, pt(A), type, Object.assign({}, opt, {to:null, end:false, near:true})); Ra.px = A[0]; Ra.pz = A[1]; }

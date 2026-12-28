@@ -60,6 +60,12 @@ export default function (t){
     t.eq(K.hledFar(e, 3400, 1000, [0, 0], at), false, 'litt lenger enn kartet sa: hun tar den'); t.eq(e.S.map(q => q.c).join(','), '1000,1400,7000', 'og ingenting er dyrere');
     t.eq(K.hledFar(e, 9000, 1000, [0, 0], at), true, 'en klar omvei: spør på nytt'); t.eq(e.S.map(q => q.c).join(','), '9000,9400,7000', 'og stedene rundt koster det omveien koster, så det andre stedet er nærmest');
     t.eq(K.hledFar(e, 9000, 1000, [0, 0], at), false, 'samme sted en gang til: det finnes ikke noe kortere, og omveien står'); }
+  // the chart has water through a sound she cannot take: every place whose way by the chart goes through it costs the detour, not only those by the one tried
+  { const e = {far:[], S:[{x:0, z:9000, c:9000, c0:9000}, {x:0, z:14000, c:14000, c0:14000}, {x:12000, z:0, c:15000, c0:15000}]};
+    K.hledFar(e, 42000, 9000, [0, 9000], e.S[0]); t.eq(e.S.map(q => q.c).join(','), '42000,47000,15000', 'stedene bak sundet koster omveien, også fem kilometer lenger bak; det på den andre siden av øya ikke');
+    const c = {S:[1600, 5000, 9000].map(c0 => ({c0}))}, f = {S:[9000, 14000, 16000].map(c0 => ({c0}))};
+    t.eq(K.hledClose(c, 6000) + ':' + c.S.length, 'true:2', 'nær kaia: de innenfor seks kilometer'); t.eq(K.hledClose(c, 6000), false, 'og ingen flere å ta bort andre gang');
+    t.eq(K.hledClose(f, 6000) + ':' + f.S.length, 'false:3', 'ingen så nær: alle står'); }
   // on to the same leg and off it again, and never backwards along it
   { const N = net([[0, 0], [9000, 0]], [[0, 1]]), q = K.hledNeeds(D, skiff, 0, 2, 12, 3), o = K.hledOpen(N, q, () => 3), e = (x, d) => ({i:0, d, x, z:0, c:100}), both = x => [e(x, 0), e(x, 1)], a = K.hledPath(N, q, o, both(1000), both(8000)), b = K.hledPath(N, q, o, both(8000), both(1000));
     t.near(a.len, 7200, 0.5, 'av og på samme etappe'); t.near(b.len, 7200, 0.5, 'og motsatt vei'); t.eq([a.legs[0][1], b.legs[0][1]].join(','), '0,1', 'med riktig retning'); }

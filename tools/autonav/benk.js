@@ -125,7 +125,9 @@
       if (h.keel != null) r.keel = +h.keel.toFixed(2); if (h.o){ if (h.o.lying != null){ r.lying = h.o.lying; r.other = h.o.other; } if (h.o.under != null){ r.under = +h.o.under.toFixed(1); r.air = +obsAir().toFixed(1); } }
       if (h.how) r.how = h.how;
       c.seen.set(key, r); c.hits.push(r); if (own) c.own++; },
-    sweep(c, pose, kn){ const P = dynCalOf(S.boat).P, first = c.st.first !== false && BK.eng === 'modell'; let hs; try { hs = BKO.step(c.st, pose, {L:P.L, B:P.B}, BK.world()); } catch (e){ BK.err = String(e && e.stack || e).slice(0, 300); return; }
+    // (a long trip, --lange, is longer than many boats' tanks: filled up on the way, BK.tank, since it is the way that is tried)
+    sweep(c, pose, kn){ if (BK.tank && S.boat.fuel < BOAT.fuelCap * 0.2){ c.fuel0 += BOAT.fuelCap - S.boat.fuel; S.boat.fuel = BOAT.fuelCap; }
+      const P = dynCalOf(S.boat).P, first = c.st.first !== false && BK.eng === 'modell'; let hs; try { hs = BKO.step(c.st, pose, {L:P.L, B:P.B}, BK.world()); } catch (e){ BK.err = String(e && e.stack || e).slice(0, 300); return; }
       for (const h of hs){ if (first) c.berth.add(BK.bkey(h)); BK.hit(c, h, kn, pose); } },
     aground(c){ const b = S.boat; if (c.agr) return; c.agr = true; const inc = (S.incidents || []).slice(-1)[0] || {}; BK.hit(c, {what:'grunnstøting', id:inc.how || '?', x:b.pos.x * 1000, z:b.pos.y * 1000, how:inc.how || null}, +(inc.v != null ? inc.v : (b.v || 0))); },
     // after every step of the boat model (ALS.sail calls dynTick as the game's loop does)

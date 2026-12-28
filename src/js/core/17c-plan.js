@@ -516,14 +516,16 @@ async function planBane(a, b, type, opt){ if (hledWant(a, b, opt)){ const R = aw
     // distance then without the half cell of rounding. The bench, steg 142: the skiff out of Øksfjord. And where a place has been shut
     // round a touch on the way: what is left then can be a low bridge, but it was the shut place that sent her there, 26.12.2026: the
     // 21 m vessel in through the gap in Husøy's breakwater at the lowest tide)
-    if (r.why){ if ((r.cause === 'grunt' || r.cause === 'trangt' || r.cause === 'bru' && shut.length) && !(opt && opt.soft)){ const R2 = await planBane(a, b, type, Object.assign({}, opt || {}, {soft:true})); if (R2.bane){ R2.soft = true; return R2; } }
+    // (far: this search or one of the two after it was not done when it stopped, so there may be a way yet: the net is asked. The 15 m vessel from the south
+    // side of Moskenesøya to Ramberg: «too narrow» at once by the quay, and the second search, which gets out, grew too large, steg 144)
+    if (r.why){ let far = r.why === 'for langt'; if ((r.cause === 'grunt' || r.cause === 'trangt' || r.cause === 'bru' && shut.length) && !(opt && opt.soft)){ const R2 = await planBane(a, b, type, Object.assign({}, opt || {}, {soft:true}, led ? {brief:true} : {})); if (R2.bane){ R2.soft = true; return R2; } far = far || !!R2.far; }
       // (and where the second search with its ring to the side has none either, once more with no ring at all, as it was before 27.11.2026: a 75 m hull out of a basin whose own dredged water the ring reaches past, Sandshamn verft)
-      if ((r.cause === 'grunt' || r.cause === 'trangt') && opt && opt.soft && !opt.bare && !opt.cap){ const R3 = await planBane(a, b, type, Object.assign({}, opt, {bare:true})); if (R3.bane){ R3.soft = true; return R3; } }
+      if ((r.cause === 'grunt' || r.cause === 'trangt') && opt && opt.soft && !opt.bare && !opt.cap){ const R3 = await planBane(a, b, type, Object.assign({}, opt, {bare:true})); if (R3.bane){ R3.soft = true; return R3; } far = far || !!R3.far; }
       // (a vessel lying still was shut on the way and then there was none: she is what stands in the way, not the place the search
       // gave up at. Urangsvåg with the skiff, steg 142: «the bridge is too low» where a boat lay along a floating dock)
       if (boatShut) r = Object.assign({}, r, {cause:'båt', at:boatShut});
-      if (led && r.why === 'for langt'){ const R4 = await hledBane(a, b, type, opt, true); return R4 && R4.bane ? R4 : planBane(a, b, type, Object.assign({}, opt || {}, {net:false})); }
-      PLAN.n.plans++; return fail(r, {tiles, tries, exp:exp + (r.exp || 0), shut}); }
+      if (led && far){ const R4 = await hledBane(a, b, type, opt, true); return R4 && R4.bane ? R4 : planBane(a, b, type, Object.assign({}, opt || {}, {net:false})); }
+      PLAN.n.plans++; return fail(r, {tiles, tries, exp:exp + (r.exp || 0), shut, far}); }
     exp += r.exp || 0;
     // The way as a bane she can sail, her hull swept along it on the geometry at the lowest water. An arc that touches is made
     // tighter (she goes slower round it) till it is free or as tight as she can be turned; what touches then shuts the place

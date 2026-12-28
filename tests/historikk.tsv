@@ -9472,3 +9472,9 @@
 2026-12-26 23:40	claude/meny-5-tegning	1ebdc9353+	telefonflate	OK	354	lite	alene	
 2026-12-27 13:14	claude/meny-6-server	478ba9424+	sqltest	FEIL	282	lite	alene	FEIL fiskarlag 2: on 20 000 members lag2_of finds the boats through the index on their hash, and lag2_find calls lag2_seen for no member (#1086) {'err': "unsupp
 2026-12-27 13:23	claude/meny-6-server	478ba9424+	sqltest	OK	280	lite	alene	
+2026-12-28 02:21	claude/wizardly-edison-pyxzuc	5bf0359	boottest	OK	57	lite	samtidig	
+2026-12-28 02:21	claude/wizardly-edison-pyxzuc	5bf0359	trip2	OK	48	lite	samtidig	
+2026-12-28 02:23	claude/wizardly-edison-pyxzuc	5bf0359	autonav2	OK	115	lite	samtidig	
+2026-12-28 02:24	claude/wizardly-edison-pyxzuc	5bf0359	autonavtest	FEIL	169	lite	samtidig	FEIL 10. over åpent hav: Tromsø–Longyearbyen (Isfjorden) (tida her, ingen etappe på grunn eller i isen, høyst 1,15 ganger luftlinja)  {'ms': 13271, 'n': 10, 'nm
+2026-12-28 02:27	claude/wizardly-edison-pyxzuc	5bf0359	lastebar	OK	161	3d	alene	
+2026-12-28 02:27	claude/wizardly-edison-pyxzuc	5bf0359	routetest	FEIL	33	lite	alene	FEIL liggende: WP0 er starten, så WP1 … i lista og på kartet
