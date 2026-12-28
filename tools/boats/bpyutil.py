@@ -323,11 +323,13 @@ def bake_ao(o, samples=48, distance=0.9):
 
 # ---------- the GLB writer ----------
 def mesh_arrays(o, xf_p, xf_n, ao=True):
-    """triangles of an object as unique vertices: position, normal, colour (rgb x ao, gloss) and paint (zone, ao)"""
+    """triangles of an object as unique vertices: position, normal, colour (rgb x ao, gloss) and paint (zone, ao). A corner attribute PSH
+    (snekke23.py, 28.12.2026), where a script gives one, is the shade a painted face keeps besides its ao (the plank's own tone, the grain,
+    the dirt), so a painted wooden boat is still a boat of planks; it does not touch the colour of the unpainted face"""
     dg = bpy.context.evaluated_depsgraph_get(); oe = o.evaluated_get(dg); me = oe.to_mesh()
     me.calc_loop_triangles(); M = o.matrix_world; R = M.to_3x3()
     aoa = me.color_attributes.get('AO') if ao else None
-    tia = me.color_attributes.get('TINT')
+    tia = me.color_attributes.get('TINT'); psa = me.color_attributes.get('PSH')
     slots = [s.material for s in o.material_slots]
     pos = []; nor = []; col = []; pnt = []; idx = []; seen = {}
     for t in me.loop_triangles:
@@ -341,9 +343,11 @@ def mesh_arrays(o, xf_p, xf_n, ao=True):
             tc = tia.data[li].color if tia else None
             tt = (tc[0], tc[1], tc[2]) if tc is not None and tc[3] > 0.5 else (1.0, 1.0, 1.0)
             c = (int(round(max(0, min(1, rgb[0] * tt[0] * a)) * 255)), int(round(max(0, min(1, rgb[1] * tt[1] * a)) * 255)), int(round(max(0, min(1, rgb[2] * tt[2] * a)) * 255)), int(round(gl * 255)))
-            key = (round(p[0], 4), round(p[1], 4), round(p[2], 4), round(n[0], 2), round(n[1], 2), round(n[2], 2), c, zn)
+            pa = a
+            if psa and zn: k = psa.data[li].color; pa = a * k[0] if k[3] > 0.5 else a
+            pa = int(round(max(0, min(1, pa)) * 255)); key = (round(p[0], 4), round(p[1], 4), round(p[2], 4), round(n[0], 2), round(n[1], 2), round(n[2], 2), c, zn) + ((pa,) if psa else ())
             if key not in seen:
-                seen[key] = len(pos); pos.append(p); nor.append(n); col.append(c); pnt.append((zn, int(round(a * 255)), 0, 0))
+                seen[key] = len(pos); pos.append(p); nor.append(n); col.append(c); pnt.append((zn, pa, 0, 0))
             tri.append(seen[key])
         idx.extend(tri)
     oe.to_mesh_clear()

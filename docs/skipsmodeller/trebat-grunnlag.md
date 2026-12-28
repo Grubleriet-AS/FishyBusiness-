@@ -25,7 +25,7 @@ mål for typen.
 | Fart | 7 kn | J | – |
 | Dybde (mal) | rundt 0,90–1,0 m midtskips | R: en 23 fots klinkbygd sjark på FINN oppgir dybde 90 cm, bredde 228 cm | Ripa 1,00 m over sponningen midtskips |
 | Lignende båt | Sørlandssnekke 1965, 7,01 m, Marna semidiesel | R (FINN-annonse) | Bekrefter at typen og motoren hører sammen |
-| Farge | Ubehandlet gammelt treverk, tjæret bunn, ingen fendere, ikke stevnbånd | J (05.10.2026) | Malingssone 1 på bordene; ingen sone 2, 3 eller 4 (`maletest`) |
+| Farge | Ubehandlet gammelt treverk, tjæret bunn, ingen fendere, ikke stevnbånd | J (05.10.2026) | Malingssone 1 på bordene; fra 28.12.2026 også sone 2, 3 og 4 (kap. 9.3) |
 
 ## 2. Reglene som gjelder modellen
 
@@ -257,8 +257,86 @@ Etter Jonas' skala (valg 17, `om-bord.md` kap. 2). Forslaget i OB0 var 63 etter 
 
 Jonas setter karakteren.
 
+## 9. Tredje utgave: målt på en tegning, laget for å males, og detaljene fra ekte båter (28.12.2026)
+
+Jonas 28.12.2026: «Jeg vil at vi lager reviderte versjoner av alle båtene i spillet som vi ikke har laget nye modeller av den siste tiden … Start gjerne med trebåten», «Husk at båtene må lages på en slik måte de lett kan "customizes" med farger og sånne ting som gjør båtene personlige», «Husk at båten må være tilpasset til arbeidsoppgavene og redskapene som skal kunne brukes ombord», og «Husk også å se over alt av detaljer på båtene som vil heve realismen minst 50%. Vi må sikte på høy grad av realisme og kvalitet på modellene for å gjøre båtmodellene så ekte som mulig i forhold til hva spillerne kjenner igjen fra ekte fiskebåter». Grenen `claude/pensive-sagan-wdhb2j`. Skriptet er skrevet på nytt; ankrene, delene og filnavnene er de samme.
+
+### 9.1 Kildene
+
+- **Linjene er målt på en tegning (R):** en tegning i 1:10 av en norsk klinkbygd snekke for seil og motor, bygd 1939 (6,30 m over stevnene, 1,96 m bred, 18 mm furu på eik), med sideriss, plan og elleve spant. De sju landene per side er lest i siderisset og halvbreddene på spantene, og skalert til 7,00 × 2,26 × 0,62 m (lengden 1,11, bredden 1,15, høyden 1,12). Tegningen ligger ikke i repoet, bare målene (tabellene øverst i skriptet).
+- **Avvik fra tegningen (A):** kroppen under vannet er en tidel dypere og litt fyldigere (`heavier()`), fordi båten veier 1,9 t med maskinen og den tegnede 1,2 t i den skalaen; dørken ligger over vannlinja, fordi spillet tegner sjøen over alt under den.
+- **Detaljene (R):** ti foto av klinkbygde motorsnekker av samme type på en båtbyggertidsskrifts nettside (sett 28.12.2026: skroget fra siden og forfra, innsiden, en encylindret motor med svinghjul, smøreapparat og vannrør). DigitaltMuseum svarte 403 på automatiske besøk, så museumsbildene i 8.2 er fortsatt ikke sett. Startprosedyren for en semidiesel (blåselampe på glødehodet, smøring for hånd) er fra fartøyvernets beskrivelser. Fotoene ligger ikke i repoet.
+
+### 9.2 Det modellen manglet mot fotoene, og hva som er bygd
+
+| Mangler i utgaven fra 31.10 | Nå |
+|---|---|
+| Buet stevn og hekk; bordene løp i samme vinkel hele veien | Buet stevn og akterstevn etter tegningen, åtte bord per side med hver sin overkant, landene høvlet inn ved stevnene, skjøter der tegningen har dem |
+| Roret som en plate rett ned | Bredt utenbords ror av tre bord med jernbånd, på en akse som heller med stevnen (`tiller.rake`), så bladet blir ved stevnen når det svinger |
+| Smal ripe | Bred skvettgang med karm innenfor (som på alle fotoene), i tre lengder med skjøter; nedsenket fordekk og platting akter |
+| Treverket var likt over det hele | Hver planke har sin tone og sin åring langs planken, kvister, tørkesprekker, rustrenner under naglene, to innskutte nye bordlengder som er lysere, grått treverk øverst, begroing i vannlinja, søl under sløyebordet |
+| Innsiden var glatt | Klinkplater innvendig langs landene, klinkede nagler gjennom spantene, spikerrader i dørken og fingerhull til å løfte den med, brede spant som på fotoene |
+| Motoren var grå og enkel | Grønn sylinder med skilt, glødehode som en klokke på en flens, smøreapparat med tre kobberrør, kran, kjølevannsrør, eksosrør med asbestsnor nederst, svinghjul med blank ring og startpinne; blåselampe og oljekanne på lokket; bronseutløp for kjølevannet i sida |
+| Ingenting var brukt | Spor etter liner over ripa og karmen der redskapet dras, slitt trinn der skipperen sitter, knivmerker og flekker i sløyebordet, lær på årene, surring rundt dem, trosse på pullerten og kveil akter, tauløkker på tollepinnene, halegatt av jern ved stevnen |
+
+Trekantene: 71 800 nær (før 81 616), 12 500 i mellomavstand, 1 900 langt unna; fila er 3,6 MB (før 5,4 MB).
+
+### 9.3 Malingen
+
+Sone 1: bordene, stevnene og roret. Sone 2: skvettlista. Sone 3: motorkassen, toftene, knærne og karmen. Sone 4: skvettgangen, plattingene og dørken. Umalt er hun oljet, gammelt treverk. Hvert malt hjørne beholder plankens tone, åringen og skitten (attributtet `PSH`, `bpyutil.py mesh_arrays`), så hun fortsatt er en båt av planker når hun er malt, og der linene går, er malingen slitt bort. Sløyebordet, årene, spantene og innsiden males ikke. Registreringsmerket, navnet og kallesignalet står på hele bord, aldri over et land (`STRIPS`, `geo.marks`, `geo.names`, `geo.calls`). Skvettlista dekker kanten av skvettgangen, så merkefeltet er fritt under den, og bordet er mørkere og jevnere der bokstavene står (`regmarktest`). Malerverkstedet kaller sonene «Innredningen» og «Dørken og ripa» på en åpen båt.
+
+### 9.4 Arbeidet om bord, oppgave for oppgave
+
+Sett i spillet med `tests/ombord.py trebat juksa line garn` (18 klipp, liggende) og målt i `check()`:
+
+| Oppgave | Sett | Rettet |
+|---|---|---|
+| Juksa for hånd og juksamaskin | Fiskeren ved styrbord ripe midtskips, snellene på karmen, fisken i bløggekaret bak ham | – |
+| Sløying | Bordet over babord ripe, bøtta og isboksen under det, plass til to | – |
+| Line, setting | Stampene akter, lina over styrbord låring, skipperen ved rorkulten | **Fire stamper på dørken sto inne i svinghjulet**: nå to i bredden og resten stablet (`kit.stamps.n`), 4 cm klar av svinghjulet |
+| Line, trekk | Haleren på stolpen, fiskeren med lina over ripa, den andre ved stampen | – |
+| Garn, setting og trekk | Garnkaret akter, garnet over låringen, trekket for hånd over ripa | **Karet sto inne i girspaken, lensepumpa og leggene til de to på tofta**: nå 0,58 av 460 l-karet, og pumpa er flyttet opp langs styrbord side |
+| Leppefiskteiner (tre stabler på dørken, `potSpots`) | Funnet av `leppestabel.test.mjs`, ikke i klippene: **det var plass til én stabel av tre** | Motorkassen 73 cm bred (før 84), skvettgangen smalere langs plattingen akter, skipperen 5 cm lenger ut mot babord: én stabel mellom kassen og karmen om styrbord, to i bredden akter |
+| Linesetteren på rekka | Funnet av `oppmodell.test.mjs`: plassen sto fast i spillets kode, 29 cm over den nye ripa | Modellen gir plassen selv (`setter_place()`, `kit.setter`), på skvettlista over styrbord låring |
+| Styring | Rorkulten i 41 grader går klar av karmen (4 cm) og lanternestaken, grepet følger hånda | Aksen heller med stevnen |
+| Lasting, lossing, is, fortøyning, hvile | Karet mellom toftene løftes fritt, plassene ved klampene er frie | – |
+
+Vekttabellen (`STAB_AT` i `core/03c-stability.js`) hadde garnet og stampene framme ved fisken siden OB1; nå står de akter som i modellen, og `trim.test.mjs` holder tabellen mot ankrene.
+
+### 9.5 Karakteren (satt av økta, som en egen vurdering)
+
+| Punkt | Vekt | 09.11 | Nå | Begrunnelse |
+|---|---|---|---|---|
+| Skrogutforming | 20 | 14 | 18 | Målt på en tegning, vekta 1,89 t mot 1,9 t, linjene jevne (største endring 7 mm). Trekk: skalert opp fra en båt på 6,30 m |
+| Detaljer | 20 | 15 | 17 | Kap. 9.2. Trekk: farge per hjørne, ikke teksturer, så åringen er grov helt tett på |
+| Lanterner | 5 | 4 | 5 | Høydene holder i `check()`, sett om natta (K6) |
+| Styrhus | 10 | 8 | 8 | Åpen båt; sett fra skipperens øye i begge formater. Eksosrøret står midt i utsikten om styrbord, som på en ekte |
+| Arbeidsflyt | 25 | 17 | 20 | Kap. 9.4: to feil funnet og rettet. Trekk: folkene er de samme som før, og tauene ved kaia går av og på av seg selv |
+| Utforming av dekk | 20 | 15 | 17 | Gangen fram er fri om styrbord, redskapet står klar av maskinen. Trekk: dørken akter er fortsatt trang med fire stamper |
+| **Sum** | **100** | **73** | **85** | Over grensen på 75 |
+
+### 9.6 Gemini som andre øyne (ett spørsmål, sendt to ganger fordi det første svaret ble tidsavbrutt, 28.12.2026)
+
+To ark: før og etter fra samme sted, og tre malte utgaver og den umalte. Spørsmålene hadde ja eller nei først, og hvor i bildet.
+
+| Funn | Hva økta gjorde |
+|---|---|
+| Eksosrøret er for tykt | Rettet: røret 62 mm (før 84), lyddemperen 112 mm (før 140) |
+| Skvettgangen, det mørke skroget og motorkassen ser ut som plast når de er malt | Rettet: plankens tone, åringen og slitasjen slår sterkere gjennom malingen, og sporene etter linene er slitt ned til treverket |
+| Merket mangler på styrbord side | Feil: det står der. Arket hadde ingen vinkel som viste det; sett i et nytt bilde |
+| Tollepinner, klamper og halegatt, klepp og lensepumpe mangler | Feil: alle fire er der (tollepinnene på skvettgangen, pullerten og halegattet forut, kleppen lent mot bløggekaret, pumpa om styrbord). De er små i bildene |
+| Stevnene litt for lave, motorkassen lav, båten litt kort | Ikke endret: høydene er tegningens, og lengden er 7,00 m i `check()` |
+| Ingenting svever, går gjennom noe eller har knekk | – |
+
+### 9.7 Det som ikke er sikkert
+
+- Ingen kilde gir vekta av nettopp en 7,00 m snekke med 8 hk semidiesel; 1,9 t er spillets tall.
+- Fargen på motoren (grønn) er fra ett foto; de fantes i flere farger.
+- Hvordan den ser ut på Jonas' nettbrett og på iPhone, er ikke prøvd.
+
 ## Endringslogg
 
 - 31.10.2026: første versjon, gjennomgangen før endring.
 - 31.10.2026: kritikksløyfens runder (6.1), kravlista etter (6.2), deplasementet (kap. 7).
 - 09.11.2026: OB1 (kap. 8): teinene ute, garn for hånd, plassene på dørken, linehaleren på stolpen, juksahjulet, arbeidet om bord; karakteren etter Jonas' skala som forslag.
+- 28.12.2026: tredje utgave (kap. 9): linjene målt på en tegning, malingssonene, detaljene fra foto av ekte båter, plassene om bord rettet, karakteren 85.

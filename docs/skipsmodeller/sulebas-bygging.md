@@ -786,8 +786,27 @@ mannskapet går og sitter (`CREW3D.visible()` i noen tusen tikk mot plassen til 
 
 **En stor, flat skive eller plate får skarpe, mørke kiler** når lyset regnes i hjørnene av lange, smale trekanter. Del den i ringer eller jevne ruter (`ease_plates`, tromlene).
 
+## 26. Lært av trebåten, tredje gang (28.12.2026)
+
+**Sett alt spillet legger om bord, inn i modellen før den er ferdig.** Garnbinga og de fire stampene sto inne i svinghjulet, spakene og leggene til de to på tofta siden 09.11.2026, og ingen test så det: `check()` kjente bare modellen, og klippsjekken bare båtens egne deler. Nå regner `check()` avstanden fra binga og stampene til hjulet, spakene, sida, pumpa og leggene. Hver båt trenger de samme linjene for sine egne redskaper.
+
+**Kjør alle enhetstestene rett etter første eksport, ikke til slutt.** `leppestabel` og `oppmodell` leser modellen: de fant at leppefiskteinene ikke fikk plass, og at linesetteren hang i lufta, etter at bilder og klipp så riktige ut. Redskapene en båt kan ha, står ikke bare i `rigs`: leppefiskteinene følger lengden (`lepCap`), og linesetteren og garnrenna `equipFits`.
+
+**`STAB_AT` i `core/03c-stability.js` er en kopi av ankrene, og kopier glir fra hverandre.** Den hadde garnet framme ved fisken på en båt der det har stått akter siden OB1. `trim.test.mjs` holder nå trebåtens rad mot modellen; ta med neste båt der.
+
+**En malt flate blir plast når malingen bare får én farge.** Attributtet `PSH` gir hvert hjørne sin egen skygge under malingen: plankens tone, åringen, skitten. Slites malingen av (der linene går), gis flaten sone 0 i stedet.
+
+**Se på båten malt, fra alle kanter, før den er ferdig.** Roret er en egen del med egne materialer, og det sto igjen i bart treverk på en ellers blå båt. Umalt så det riktig ut.
+
+**Mørke ting må lyses opp for å vurderes.** `shots.py` er lagt på hvite båter; `QA_EXP=0.3` gir en trebåt nok lys til at en ser hva som er feil.
+
+**Åringen følger planken, ikke rommet.** Støy regnet i meter på tvers går skjevt over en planke som smalner. Regn den i radene over planken.
+
+**Bokstaver må ligge på ett bord.** Et merke over et land blir kuttet i to. `STRIPS` i skriptet sier hvor det er plass, og `check()` måler at registreringsmerket, navnet og kallesignalet går inn.
+
 ## Endringslogg
 
+- 28.12.2026: kap. 26, det tredje utgave av trebåten lærte (spillets utstyr i `check()`, `STAB_AT` mot ankrene, `PSH` under malingen, bevegelige deler malt, lys på mørke båter, åringen, merket på ett bord).
 - 23.12.2026: kap. 25, det snurrevadbåten på 10,99 m lærte (største lengde etter forskriften, tromlenes plass på små båter, mottakets kar ved kai, plater i samme plan, bildene gått gjennom ett for ett, pullerter i gangen, kiler i store skiver).
 - 23.12.2026: kap. 24, det snurrevadbåten på 14,99 m lærte (bilder av dekket, dekksreglene før modelleringen, ankeret for luka, deler som går rundt, kjøpsregelen).
 

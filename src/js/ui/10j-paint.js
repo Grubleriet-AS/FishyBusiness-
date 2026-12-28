@@ -47,6 +47,10 @@ var PAINT = (() => {
   // b.liv.house and b.liv.deck, each painted for the same price as the hull, and shared with the paint (vessel3d.js livStr 'o:', 'd:')
   const ZONES = [['house', 3, 'Overbygg', 'Superstructure', 'Styrhuset, kahytten og overbygget.', 'The wheelhouse, the cabin and the superstructure.'],
     ['deck', 4, 'Dekk', 'Deck', 'Dekket, rufftaket og lukene.', 'The deck, the trunk top and the hatches.']];
+  // (an open boat with her engine box amidships, the wooden one, has no wheelhouse and no deck: the same two zones by their own names)
+  const ZOPEN = {house:['house', 3, 'Innredningen', 'The fittings', 'Motorkassa, toftene og karmen langs ripa.', 'The engine box, the thwarts and the coaming along the rail.'],
+    deck:['deck', 4, 'Dørken og ripa', 'The floor and the rail', 'Dørken, skvettbordene og plattingen i begge ender.', 'The floorboards, the washboards and the platforms at both ends.']};
+  const zoneTx = (b, z) => { const g = typeof geoOf === 'function' ? geoOf(b.type) : null; return g && g.open && g.inboard ? ZOPEN[z[0]] || z : z; };
   const zoneOk = (b, k) => { const z = ZONES.find(q => q[0] === k); return !!(z && typeof glbZones === 'function' && glbZones(b.type)[z[1]]); };
   const curZ = (b, k) => (b.liv && b.liv[k]) || 'orig';
   // the name's lettering (TP2, vessel3d.js nameStyle): the one being tried against the boat's; a lettering is shown in its own font on its button
@@ -103,7 +107,7 @@ var PAINT = (() => {
         L('Å male skroget koster ' + kr(pr) + ' for ' + (S.boatName || 'båten') + '.', 'Painting the hull costs ' + kr(pr) + ' for ' + (S.boatName || 'the boat') + '.')) + '</p></div>'];
     // the superstructure and the decks, where the model has them: a palette each, the same price as the hull
     for (const z of ZONES){ if (!zoneOk(b, z[0])) continue; const v = pre[z[0]] || 'orig', now = curZ(b, z[0]), ez = HULLPAL.find(x => x[0] === v) || HULLPAL[0];
-      h.push('<div class="ph-card"><h4>' + L(z[2], z[3]) + '</h4><p class="ph-note">' + L(z[4], z[5]) + '</p><div class="pnt-pal">' + HULLPAL.filter(palOk).map(x => sw('pntz', z[0], x[0], v, now, x)).join('') + '</div>' +
+      const zt = zoneTx(b, z); h.push('<div class="ph-card"><h4>' + L(zt[2], zt[3]) + '</h4><p class="ph-note">' + L(zt[4], zt[5]) + '</p><div class="pnt-pal">' + HULLPAL.filter(palOk).map(x => sw('pntz', z[0], x[0], v, now, x)).join('') + '</div>' +
         '<p class="pnt-name"><b>' + L(ez[1], ez[2]) + '</b> · ' + (v === now ? L('nå', 'now') : kr(pr)) + '</p></div>'); }
     // the partners' designs, beside the paint shop's own
     for (const r of spList()) if (modelLiv(spPaintLiv(r, b.type))) h.push(spCard(b, r));   // (only a design that gives this boat something)

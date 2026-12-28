@@ -45,7 +45,7 @@ Kildene (bildene fra valg 22, oppgitt og vist Jonas) og testene er ikke egne pun
 | `snekke` | ingen | **67** (forslag) | 4.3 |
 | `sjarkny` | 70 | **66**; etter OB10 **71** (egen evaluering, Jonas' skala); etter runde 2 **67** (ny uavhengig sensor 11.11.2026, `sjarkny-grunnlag.md` 10.9); etter runde 3 **63** (ny uavhengig sensor 12.11.2026, `sjarkny-grunnlag.md` 10.12; det som mangler, ligger mest i felles kode); etter runde 4 **75** (ny uavhengig sensor 12.11.2026, `sjarkny-grunnlag.md` 10.14; ferdig) | 4.7 |
 | `plastsjark` | 66 | **63** | 4.4 |
-| `trebat` | ingen | **63** (forslag) | 4.1 |
+| `trebat` | ingen | **63** (forslag); etter OB1 **73**; etter tredje utgave av modellen **85** (28.12.2026, økta som bygde den, `trebat-grunnlag.md` 9.5) | 4.1 |
 | `sjark` | 64 | **61** | 4.5 |
 | `hurtigsjark` | 62 | **59** | 4.6 |
 | `skiff` | ingen | **57** (forslag) | 4.2 |
@@ -114,6 +114,8 @@ Data: 7,0 m, 1,9 t, én i mannskapet og deg, ingen køyer, ett fangstkar på 500
 Karakteren (forslag, skalaen i kap. 2): K1 3, K2 15, K3 13, K4 4, K5 8, K6 6 (teinene gjennom skroget, de to inni hverandre ved karet, settingen uten folk), K7 8, K8 6 = **63**. Det som løfter mest: bilder med kjent lengde (K1), teinene og haleren der fiskeren arbeider (K6), og Jonas' gjennomgang uten nye funn (K8).
 
 **OB1 (09.11.2026, Jonas' økt, grenen `ccr-e474ac41-zlir5x`):** teinene er ute (`rigs`, `fit.rig`, `potsUnfit`; skiffen likt), garnet trekkes for hånd (`handGear`); stampene, garnbinga og frakten står på dørken akter; linehaleren står på stolpen rett forut for fiskeren (`haulFoot`); juksahjulet er en modell etter Jonas' bilde (`tools/gear/vinde.py`); settingen går over styrbord låring med skipperen ved rorkulten og den andre ved stampene; ved trekket legger den andre lina i stampen; skipperen tar tauene selv ved kaia og naustet; de to ved karet står ikke i hverandre (`work.mate`). Funnene i tabellen over med alvor A er rettet, så nær som fenderne og tauene selv (`15-env-mooring.js`, OB2) og skroget (+11 %, venter på bildene etter valg 22 B). Bildene før og etter i `docs/okter/2026-11-09-ob1/`; karakteren etter Jonas' skala som forslag i `trebat-grunnlag.md` kap. 8.3. Karakteren settes av økta som en egen evaluering (Jonas 10.11.2026).
+
+**Tredje utgave av modellen (28.12.2026, Jonas' økt, grenen `claude/pensive-sagan-wdhb2j`):** hver oppgave sett på nytt i spillet (`tests/ombord.py trebat juksa line garn`). To feil fra OB1 rettet: garnbinga og de fire stampene på dørken sto inne i svinghjulet, spakene, lensepumpa og leggene til de to på tofta. Nå er binga 0,58 av 460 l-karet, stampene står to i bredden med resten stablet, og pumpa er flyttet til styrbord side. `STAB_AT` følger plassene. Tabellen: `trebat-grunnlag.md` 9.4.
 
 ### 4.2 Skiffen (`skiff`, `skiff59.py`): forslag 57/100
 

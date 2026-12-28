@@ -522,7 +522,7 @@ function glbModel(type, lod, liv){
   }
   // an inboard boat steered by a tiller: the tiller with its rudder (they swing about the rudder head) and the propeller, in place
   else if (lod >= 1 && sk && sk.tiller && G.parts.tiller){
-    const T = G.parts.tiller, Pr = G.parts.prop && sk.prop ? G.parts.prop : null;
+    const T = liv ? glbPaint(G.parts.tiller, liv) : G.parts.tiller, Pr = G.parts.prop && sk.prop ? G.parts.prop : null;   // (a wooden boat's rudder takes the hull's paint)
     o = {p:f32moved(o.p, [T.p, sk.tiller.post], Pr && [Pr.p, sk.prop]), n:f32cat(o.n, T.n, Pr && Pr.n), c:f32cat(o.c, T.c, Pr && Pr.c)};
   }
   // the Danish seiner's net drum and her two rope drums, each about its own axle (they turn when she casts, steg 281): in place on the whole boat
@@ -571,7 +571,6 @@ for (const k in LADDERS){ (KITADD[k] = KITADD[k] || {}).ladder = LADDERS[k]; }
 // models carry kit.setter themselves. Only the place: the setter and the chute are the gear's own models
 const SETTERS = {
   skiff:[0.62, 0.84, 2.40, 0, 0],            // (the transom to starboard of the outboard, out over the pod)
-  trebat:[0.48, 0.91, 3.00, Math.PI / 4, 0], // (double-ended: over the starboard quarter)
   snekke:[0.01, 1.04, 3.95, 0, 0],           // (between the pulpit rail to port and the flagstaff to starboard: the net chute just fits)
   plastsjark:[0, 1.18, 4.72, 0, 1],
   sjark:[-0.85, 1.78, 5.10, 0, 1],          // (on the guard rail over the low bulwark: its panels lean in from the bulwark's top)
@@ -580,7 +579,8 @@ const SETTERS = {
   // (steg 272: on the catamaran's after bulwark, over the juksebåt's transom rail, on the roller in the garnsjark's transom)
   teinekat:[0, 1.03, 3.21, 0, 1], juksebat:[0, 1.2, 4.775, 0, 1], garnsjark:[0, 1.33, 5.38, 0, 1],
   // (the 15 m boat carries the place herself, kyst15.py kit.setter: the sill of the setting port in her stern, OB12 11.11.2026; and
-  // the 21 m one, kyst21.py kit.setter: the roller in her round stern's bulwark, OB13 11.11.2026)
+  // the 21 m one, kyst21.py kit.setter: the roller in her round stern's bulwark, OB13 11.11.2026; and the wooden boat, snekke23.py
+  // setter_place(): double-ended, over the starboard quarter, 28.12.2026)
   breisjark:[0.05, 1.62, 5.58, 0, 1]};       // (the low middle of her stern bulwark, OB11 valg 32, between the high corners)
 for (const k in SETTERS){ (KITADD[k] = KITADD[k] || {}).setter = SETTERS[k]; }
 // a model for a type: the hull with its fittings (near: lod 1, a detailed model's own near version at 2), the glass, the depth cap for open hulls, and where things are
@@ -1173,6 +1173,8 @@ function stripSearch(type, lh, first0, fr, PAINT, avoid){
 const CALLSTRIP = {}, CALLPAINT = {};
 function callStrips(type){
   if (type in CALLSTRIP) return CALLSTRIP[type];
+  // (a model that says where it stands, geo.calls, as geo.marks: the clinker boat's, on a whole plank)
+  { const m = vesselModel(type), own = m && m.geo && m.geo.calls; if (own && own.length === 2){ CALLPAINT[type] = own.map(s => stripPaint(type, s)); return CALLSTRIP[type] = own; } }
   const V = VESSELS[type] || {len:10};
   return CALLSTRIP[type] = stripSearch(type, V.len >= 15 ? 0.3 : 0.12, [0.26, 0.3], [0.26, 0.29, 0.23, 0.32, 0.21, 0.35], CALLPAINT, markStrips(type));
 }

@@ -261,10 +261,13 @@
       const lg = n.player && !sq && logoParse(n.liv); if (lg) drawLogo(t, M, VP, lg, lg.kind === 'u' && typeof peerLogo === 'function' ? peerLogo(String(n.id).slice(1), lg.ver) : null);
     }
   }
+  // the tiller with its rudder as she turns: swung about the rudder's own axis, which leans aft at the head on a raked sternpost (tillerRk)
+  const tillerM = () => chain(M4.T(...SK.tillerAt), M4.RX(SK.tillerRk || 0), M4.RY(SK.wheelA * 0.3), M4.RX(-(SK.tillerRk || 0)));
   // the hand-steered boat's paint (vessel3d.js hullLiv): the hull's colours uploaded again when it changes
   function paintHand(){
     const lv = hullLiv(S.boat), k = livKey(lv); if ((SK.livK || '') === k || !SK.hullT) return; SK.livK = k;
     const part = glbPart(SK.hullT, 'lod0'); if (!part) return;
+    const tl = SK.tiller && glbPart(SK.hullT, 'tiller'); if (tl){ gl.bindBuffer(gl.ARRAY_BUFFER, SK.tiller.cb); gl.bufferData(gl.ARRAY_BUFFER, asF32(glbPaint(tl, lv).c), gl.STATIC_DRAW); }   // (the rudder with the hull)
     const o = lv && DESIGNS.some(q => lv[q]) ? glbDesign(SK.hullT, part, lv) : glbPaint(part, lv);
     if (o.p.length === SK.hull.n * 3){ gl.bindBuffer(gl.ARRAY_BUFFER, SK.hull.cb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(o.c), gl.STATIC_DRAW); return; }
     // a design that cuts the hull: new buffers for the shape (the old ones go)
@@ -421,8 +424,8 @@
       // tiller he sits turned on the thwart so the grip is ahead of him to his right (SKEW off the way to it), the right hand on the grip as
       // the tiller swings about the rudder head, the left on his knee; the tiller as drawn below)
       let MS = BMrel;
-      if (TG && SK.tillerAt){ const K0 = SK.skAt, P0 = SK.tillerAt, a = SK.wheelA * 0.3, c = Math.cos(a), sn = Math.sin(a), d = [SK.tillerG[0] - P0[0], SK.tillerG[1] - P0[1], SK.tillerG[2] - P0[2]],
-          gr = [P0[0] + c * d[0] + sn * d[2], SK.tillerG[1] + 0.03, P0[2] - sn * d[0] + c * d[2]], vx = SK.tillerG[0] - K0[0], vz = SK.tillerG[2] - K0[2], SKEW = 0.75;
+      if (TG && SK.tillerAt){ const K0 = SK.skAt, P0 = SK.tillerAt, d = [SK.tillerG[0] - P0[0], SK.tillerG[1] - P0[1], SK.tillerG[2] - P0[2]], q = xf(tillerM(), d),
+          gr = [q[0], q[1] + 0.03, q[2]], vx = SK.tillerG[0] - K0[0], vz = SK.tillerG[2] - K0[2], SKEW = 0.75;
         // (his heading to the grip at rest, turned SKEW to the side that leaves it at his right hand: RY(th) faces (-sin th, -cos th), his right is (cos th, -sin th))
         const tv = Math.atan2(-vx, -vz), th = [tv + SKEW, tv - SKEW].find(q => Math.cos(q) * vx - Math.sin(q) * vz > 0) || tv;
         const FM = chain(M4.T(K0[0], K0[1], K0[2]), M4.RY(th)), sh = (SK.wk ? WK_SH : 1.3) * 0.72; MS = chain(BMrel, FM);
@@ -608,7 +611,7 @@
       drawN(m90 ? SK.motor90 : SK.motor, MM); drawN(m90 && SK.prop90 ? SK.prop90 : SK.prop, chain(MM, M4.T(...((m90 ? SK.prop90At : SK.propAt) || [0, -1.0, 0.54])), M4.RZ(SK.propA)));
     } else {
       // an inboard boat with a tiller: the tiller swings about the rudder head as she turns, the propeller turns under the stern
-      if (SK.tiller && SK.tillerAt) drawN(SK.tiller, chain(BMrel, M4.T(...SK.tillerAt), M4.RY(SK.wheelA * 0.3)));
+      if (SK.tiller && SK.tillerAt) drawN(SK.tiller, chain(BMrel, tillerM()));
       if (SK.prop && SK.propAt) drawN(SK.prop, chain(BMrel, M4.T(...SK.propAt), M4.RZ(SK.propA * 0.35)));
     }
     gl.disableVertexAttribArray(2);
