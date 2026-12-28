@@ -5,7 +5,8 @@ one saved goes on» compared it with S.lastReal, which is now on any page that l
 1. The count of the saves tells the older page: the day on the account goes on, never replaced, and the morning is kept there too.
 2. The same when the account does not answer in the middle of it and is asked again (cloudRecheck, cloudSync),
 and the day's last save was never answered, so the device's own record says nothing about it. 3. A page's own save whose answer was
-lost still goes on without a question. Prints OK or FEIL."""
+lost still goes on without a question. 4. As 2 for a guest, who has no copies on the account: the day goes on without «Kopien er ikke
+bekreftet på kontoen», which no answer could close, and the morning is the earlier save on the device. Prints OK or FEIL."""
 from _env import GAME, boot
 import asyncio, json
 from playwright.async_api import async_playwright
@@ -17,7 +18,7 @@ def check(c, msg, d=None):
 
 CFG = {'hosts': ['127.0.0.1', 'localhost'], 'supabaseUrl': 'https://sb.test', 'supabaseAnon': 'anon_test', 'workosClientId': 'client_test'}
 STUB = """window.DSB_CLOUD = %s;
-window.DSB_AUTHKIT = {createClient: async () => ({getUser: () => ({id:'user_fane', email:'fane@test.no'}), getAccessToken: async () => 'tok_fane',
+window.DSB_AUTHKIT = {createClient: async () => ({getUser: () => window.__noUser ? null : ({id:'user_fane', email:'fane@test.no'}), getAccessToken: async () => 'tok_fane',
   signIn: () => {}, signUp: () => {}, signOut: () => {}})};""" % json.dumps(CFG)
 READY = "typeof SIMREADY !== 'undefined' && SIMREADY && !document.getElementById('cloudGate')"
 DB = {'row': None, 'forced': [], 'side': [], 'drop': False, 'getfail': 0}
@@ -38,7 +39,8 @@ async def handle(route):
     try: b = json.loads(req.post_data or '{}')
     except Exception: b = {}
     cur = DB['row']; r = ''
-    if fn == 'tm_hello': r = {'consent': False, 'owned': []}
+    if fn == 'signup': r = {'access_token': 'gtok', 'refresh_token': 'grt', 'expires_in': 3600, 'user': {'id': 'g-1'}}
+    elif fn == 'tm_hello': r = {'consent': False, 'owned': []}
     elif fn == 'save_get':
         if DB['getfail']: DB['getfail'] -= 1; return await route.fulfill(status=500, content_type='application/json', body='{}')
         r = cur
@@ -73,10 +75,11 @@ async def day(ctx, errs, morning, evening, drop=False):
 async def main():
     async with async_playwright() as p:
         br = await p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
-        for n, fail in ((1, 0), (2, 1)):
-            DB.update(row=None, forced=[], side=[])
-            ctx = await br.new_context(viewport={'width': 1280, 'height': 800}); await ctx.add_init_script(STUB); await ctx.route('https://sb.test/**', handle); errs = []
-            A, B = await day(ctx, errs, 100000, 900000, n == 2)
+        for n, fail in ((1, 0), (2, 1), (4, 1)):
+            DB.update(row=None, forced=[], side=[]); guest = n == 4
+            ctx = await br.new_context(viewport={'width': 1280, 'height': 800}); await ctx.add_init_script(('window.__noUser = 1;' if guest else '') + STUB); await ctx.route('https://sb.test/**', handle); errs = []
+            A, B = await day(ctx, errs, 100000, 900000, n != 1)
+            check(await A.evaluate("isGuest()") == guest, '%d. the player is %s' % (n, 'a guest' if guest else 'signed in'))
             await B.close()   # (the newer page is ended by the phone; the older one is what is left on the screen)
             DB['getfail'] = fail
             await A.evaluate("""async () => { window.__old = 1; S.cash = 100001;
@@ -88,17 +91,22 @@ async def main():
                 check(await A.evaluate("!!CLOUD.unsure"), '%d. the account that does not answer is asked again, and nothing goes up meanwhile' % n, {'forced': DB['forced']})
                 await A.evaluate("() => { cloudRecheck(); }")
             # what the older page comes to: the account's game loaded (the page is a new one then), or its own forced over it
+            stop = False   # (the card that asks for a copy on the account)
             for _ in range(240):
                 if DB['forced']: break
                 try:
+                    stop = await A.evaluate("!!document.getElementById('cgSideRetry')")
+                    if stop: break
                     if await A.evaluate("typeof window.__old === 'undefined' && " + READY): break
                 except Exception: pass   # (the page is loading)
                 await asyncio.sleep(0.25)
-            await A.wait_for_function(READY, timeout=120000)
+            check(not stop, '%d. the player is not stopped by a copy that is not confirmed' % n)
+            if not stop: await A.wait_for_function(READY, timeout=120000)
             s = await A.evaluate("({cash:S.cash, old:!!window.__old, note:(document.getElementById('toast') || {}).textContent || '', prev:JSON.parse(localStorage.getItem(KEY_PREV) || '{}').cash})")
             check(not DB['forced'] and DB['row']['summary']['cash'] == 900000, '%d. the morning is never forced over the day on the account' % n, {'forced': DB['forced'], 's': s, 'row': DB['row']['summary']['cash']})
             check(s['cash'] == 900000 and not s['old'], '%d. the older page goes on with the day' % n, s)
-            check(DB['side'] == [100001], '%d. and the morning is kept on the account' % n, DB['side'])
+            if guest: check(s['prev'] == 100001 and not DB['side'], '%d. and the morning is the earlier save on the device' % n, {'s': s, 'side': DB['side']})
+            else: check(DB['side'] == [100001], '%d. and the morning is kept on the account' % n, DB['side'])
             check(not errs, '%d. no page errors' % n, errs[:3]); await ctx.close()
         # 3. one page, a save that reached the account and was never answered: its own game goes on, no question
         DB.update(row=None, forced=[], side=[])

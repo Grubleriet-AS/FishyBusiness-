@@ -1265,7 +1265,7 @@ async function cloudSync(cs){
   // here is only when the older page last saved, which is now on any page that lives. The account's goes on, the one here is kept;
   // tilbakemelding #1976, as in cloudConflict)
   if (own && (lo.seq || 0) < await codeRead(cs.data).then(d => d.o.seq || 0, () => 0)){
-    cloudEvLater('sync_pick', {pick:'cloud', how:'behind'}); cloudGateShow('<p>' + cloudL('Henter spillet ditt …', 'Fetching your game …') + '</p>'); return cloudTake(cs, await cloudSide(localRaw, 'conflict')); }
+    cloudEvLater('sync_pick', {pick:'cloud', how:'behind'}); cloudGateShow('<p>' + cloudL('Henter spillet ditt …', 'Fetching your game …') + '</p>'); return cloudTake(cs, CLOUD.guest ? undefined : await cloudSide(localRaw, 'conflict')); }   // (a guest: KEY_PREV, as there)
   // (only a copy a few minutes before, as the saves go up at least every five minutes, cloudTick: one more than ten minutes behind the game here is from
   // saves that never reached the account, played on without a network or with the sign-in run out, or a game the player chose against
   // (at 0), and taking it set the game back hours; the safe start comes instead, with the game here. Tilbakemelding #989)
