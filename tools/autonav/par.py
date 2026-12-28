@@ -21,7 +21,8 @@ BOATS = ['skiff', 'sjark', 'kyst21', 'størst']
 BYER = [('sv511200_1400891', 'mF69'), ('mVA94', 'sb1069407_186603'), ('sv217683_1316727', 'mN717'), ('mN905', 'sb1067558_264585'),
         ('sv511200_1400891', 'mTF57'), ('sv341098_1582097', 'sv1057144_175807'), ('sv217683_1316727', 'sv730915_481079'), ('sv723702_585543', 'mTF4')]
 
-ONE = r"""async ([a, b, type]) => { BK.strek = a + '>' + b; const A = await BK.end({port:a}), Z = await BK.end({port:b}); if (A.skip || Z.skip) return {skip:A.skip || Z.skip};
+ONE = r"""async ([a, b, type]) => { BK.strek = a + '>' + b; // (the room to turn is read off the map round the place, and «fits» where that is not in: asked for each as it comes in, before the other's map takes its place)
+  const at = async id => { const E = await BK.end({port:id}); if (!E.skip) await mapNeed(E.p, 1); if (!E.skip) for (const t of Object.keys(VESSELS)) BK.takes(E, t); return E; }, A = await at(a), Z = await at(b); if (A.skip || Z.skip) return {skip:A.skip || Z.skip};
   if (type === 'størst'){ type = Object.keys(VESSELS).filter(t => !BK.takes(A, t) && !BK.takes(Z, t)).sort((p, q) => VESSELS[q].len - VESSELS[p].len)[0]; if (!type) return {skip:'ingen båt passer begge'}; if (['skiff', 'sjark', 'kyst21'].includes(type)) return {skip:'samme båt som en annen i lista', type}; }
   const wa = BK.takes(A, type), wz = BK.takes(Z, type); if (wa || wz) return {skip:'grense: ' + (wa || wz), type};
   BK.cond([type, 3, 225, 0]); BK.A = A; BK.Z = Z; BK.from = BK.put(A); BK.R = null; await BK.vecReady([BK.from]); await BK.vecReady([Z.p]);
