@@ -99,13 +99,18 @@ export default async function (t){
   { const was = ['planBane', 'planCoarseG', 'mapNeed', 'farbBlocks', 'hledJoin', 'lnetLoad'].map(n => [n, K.get(n)]), asked = [], net0 = K.HLED.net, quay = [60000, 9000];
     const nt = net([[2000, 0], [60000, 0], [80000, 0], [80000, 9000], [64000, 9000]], [[0, 1], [1, 2], [2, 3], [3, 4]]);
     try { K.set('mapNeed', async () => {}); K.set('farbBlocks', async () => {}); K.set('lnetLoad', async () => {});
-      K.set('planCoarseG', function* (x, z){ const c = 200, W = 150; return {x0:Math.round(x / c - 75) * c, z0:Math.round(z / c - 75) * c, c, W, H:W, v:new Uint8Array(W * W).fill(1)}; });
+      K.set('planCoarseG', function* (x, z, x2 = x, z2 = z){ const c = 200, W = 150 + Math.round(Math.max(Math.abs(x2 - x), Math.abs(z2 - z)) / c); return {x0:Math.round(Math.min(x, x2) / c - 75) * c, z0:Math.round(Math.min(z, z2) / c - 75) * c, c, W, H:W, v:new Uint8Array(W * W).fill(1)}; });
       // (the planner: a reef between the fairway and the quay, so from there the way in is 40 km and the search for it large; from the branch it is short)
       K.set('planBane', async (a, b, ty, o) => { const inn = !o.from && Math.hypot(b.x * 1000 - quay[0], b.y * 1000 - quay[1]) < 1, d = Math.hypot(a.x - b.x, a.y - b.y) * 1000, reef = inn && a.y * 1000 < 4000; if (inn) asked.push([Math.round(a.x), Math.round(a.y), !!o.brief]);
         if (reef && o.brief) return {why:['for stort'], cause:'grunt', far:true}; return {bane:{len:reef ? 40000 : d, time:1000, Q:[[a.x * 1000, a.y * 1000], [b.x * 1000, b.y * 1000]]}, havn:{drop:[], why:[], n:0, ban:0}, shut:[], tiles:0, tries:0, exp:0}; });
       K.set('hledJoin', async (Ra, pts, Rb) => { let l = Ra.bane.len + Rb.bane.len; for (let i = 1; i < pts.length; i++) l += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); return {bane:{len:l, P:[{k:'l', ax:0, az:0, bx:l, bz:0, psi:0, len:l, s0:0}], Q:[[0, 0], [l, 0]], net:{s0:0, s1:l}}}; });
       K.HLED.net = nt; const R = await K.get('hledBane')({x:0, y:0.5}, {x:quay[0] / 1000, y:quay[1] / 1000}, 'kyst21', {from:{x:0, y:0.5}, hour:0});
       t.ok(R.bane && R.bane.len > 95000 && R.bane.len < 110000, 'inn ved stikkveien, den lange veien rundt på nettet', R.bane ? R.bane.len : R.why); t.eq(asked.map(q => q[2] ? 'med tak' : 'uten').join(','), 'med tak,med tak', 'to innseilinger spurt, begge med taket: revet én gang, og så fra stikkveien', asked);
+      // the whole way searched by the planner as well, where the net's is a clear detour: always with the limit before it has tried, and once it has given up
+      // only against a way much longer than the chart's (30 km here, the net's 39 and 53). It took 110 s, Sommarøy to Husøy, for nothing
+      const whole = async (up, late) => { const seen = []; K.set('planBane', async (a, b, ty, o) => { const near = !!o.near; if (!near) seen.push(o.brief ? 'med tak' : 'uten'); const d = Math.hypot(a.x - b.x, a.y - b.y) * 1000; return near ? {bane:{len:d, time:1000, Q:[[a.x * 1000, a.y * 1000], [b.x * 1000, b.y * 1000]]}, havn:{drop:[], why:[], n:0, ban:0}, shut:[], tiles:0, tries:0, exp:0} : {why:['for stort'], cause:'grunt', far:true}; });
+        K.HLED.net = net([[3000, 0], [3000, up], [27000, up], [27000, 0]], [[0, 1], [1, 2], [2, 3]]); const R = await K.get('hledBane')({x:0, y:0.5}, {x:30, y:0.5}, 'kyst21', {from:{x:0, y:0.5}, hour:0}, late); return [Math.round(R.bane.len / 1000), seen.join(',')]; };
+      const W = [await whole(7000, false), await whole(7000, true), await whole(14000, true)]; t.eq(W.map(w => w[1]).join('|'), 'med tak||uten', 'hele veien søkt også uten nettet: ' + W.map(w => w[0] + ' km').join(', '), W);
     } finally { for (const [n, f] of was) K.set(n, f); K.HLED.net = net0; } }
 
   // the file, written as tools/leia/led.py writes it
