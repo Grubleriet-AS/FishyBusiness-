@@ -95,7 +95,7 @@ async def run(a):
             pg.on('pageerror', lambda e: st['errs'].append(str(e)[:200]))
             await boot(pg, GAME + ('' if 'no3d' in GAME else ',no3d'))
             await pg.evaluate(ns['SETUP'], ['kyst21', 0, True]); await pg.evaluate(obs_js); await pg.evaluate(bk_js)
-            await pg.evaluate("v => { BK.ny = v; }", a.autonav == 'ny')
+            await pg.evaluate("([v, l]) => { BK.ny = v; BK.tank = l; }", [a.autonav == 'ny', a.lange])
             if a.hopptid: await pg.evaluate("() => { BK.hopptid = true; }")
             if a.uten_grenser: await pg.evaluate("() => { if (typeof INNSEILING !== 'undefined' && INNSEILING) INNSEILING.steder = {}; }")   # (the limits of src/data/innseiling.json off: a place measured again after it is moved, grenser.py)
             st['pg'] = pg; st['cdp'] = await pg.context.new_cdp_session(pg)
