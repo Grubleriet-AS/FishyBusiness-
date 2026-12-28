@@ -703,9 +703,6 @@ const berthKind = b => b.berth === 'naust' && (!siteFits(b.type, b.port) || !qua
 // and the chart plotter started the route at the plant); else her position
 function quayPos(b){
   if ((b.status === 'port' || b.status === 'unmooring') && b.port && berthKind(b) === 'naust'){ const bp = berthPose(b.port, b.type || 'skiff', 'naust'); if (bp) return {x:bp.x, y:bp.y}; }
-  // (stopped on her way out from the quay: the way out goes on, 16b-dyn.js dynAuto, so the route starts where it did at the quay; from her
-  // own place the first leg could cross the quay's land, and ▶ was refused, #1968)
-  const q = DYN.dep; if (b.status === 'idle' && q && q.b === b && q.at && dist(b.pos, q.at) < 0.005) return q.naust ? {x:q.bp.x, y:q.bp.y} : portById(q.pid).p;
   return b.pos;
 }
 const NAUST_NOSHOP = ['Naustet er et hjem, ikke en butikk. Seil til mottaket for is og agn, til utstyrsbutikken for utstyr og til verftet for båt og vedlikehold.', 'The boathouse is a home, not a shop. Sail to the plant for ice and bait, to the tackle shop for gear and to the yard for boats and upkeep.'];

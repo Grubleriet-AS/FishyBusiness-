@@ -21,6 +21,19 @@
 // keep the kinematic minute step (sail), which is what the model does on average. The state lives in S.boat.dyn (metres, radians, m/s)
 // and is written back to b.pos, b.heading and b.v every tick, which is what the rest of the game reads.
 const DYN = {on:false, b:null, cal:{}, line:null, dep:null, nm:0, hold:false, holdAt:0, debt:0, dbg:null};   // hold: the map round her is not in, she waits (as the minute step does) from holdAt; debt: the real seconds she waited, made up at double pace once it is in
+// ⏸ on her way out from the quay (ui/03b-route.js routePause; #1968, 28.12.2026, tests/pauseut.py): where on the way out she stopped, so ▶
+// goes on along it. Before, the line went straight from there to the route's next point, by the quay or through it. null for every other
+// boat. held: the way out she lies paused on, while she lies within 5 m of where she stopped, and with w while the route still goes to the
+// point it did (a new route is laid from where she is, as before); from: where the route then starts when the leg from her own place would
+// cross land, the harbour point or the naust's berth as at cast off. The line (dynAuto) and the route panel (estimate) ask held the same
+// question. pause gives the first point of the route still ahead: a way out among the piers counts those it stands in for as passed (dynLineHarb)
+DYN.out = null;
+DYN.pause = b => { const T = DYN.line, pl = S.plan; DYN.out = null;
+  if (!pl || pl.halt || pl.ops || pl.returning || pl.mob || !dynLive() || !T || T.plan !== pl || !T.dep || T.s >= Math.max(T.back, T.sOut) + T.turnL) return pl ? pl.idx : 0;
+  const k = pl.wps.findIndex((w, i) => i >= pl.idx || T.wpAt[i] != null && dynLineProj(T, w.x * 1000, w.y * 1000, T.s, 1e9) > T.s + 1), i = k < 0 ? pl.idx : k;
+  DYN.out = {b, dep:T.dep, s:T.s, at:{...b.pos}, w:pl.wps[i]}; return i; };
+DYN.held = (b, w) => { const o = DYN.out; return o && o.b === b && dist(b.pos, o.at) < 0.005 && (!w || o.w && dist(w, o.w) < 1e-6) ? o : null; };
+DYN.from = b => { const w = S.draft[0], o = b.status === 'idle' && w && DYN.held(b, w); return !o || legClearMemo(b.pos, w) ? null : o.dep.naust ? {x:o.dep.bp.x, y:o.dep.bp.y} : portById(o.dep.pid).p; };
 const DYN_RUD = 35 * Math.PI / 180, DYN_H = 0.2, KN_MS = NM * 1000 / 3600, DYN_AIR = 1.25;   // hard over; the integration step (game s); m/s a knot; the air's density
 // the wave-making hump (Ø9 F5, docs/planer/fysikk-4-sjo-og-skrog.md): the resistance has a wave part on top of the quadratic one,
 // C_w(Fr) growing as Fr^4 up to a top at Fr 0.45 (hull speed: the bow wave's length is the hull's) and falling off as 1 / Fr^4 above it,
@@ -572,8 +585,8 @@ function lieDrift(H){
   const C = curBoat(b, H), step = {x:(D.e + C.tx) * 60 / 1000, y:(-D.n + C.ty) * 60 / 1000}, km = Math.hypot(step.x, step.y), to = {x:b.pos.x + step.x, y:b.pos.y + step.y};
   if (km < 1e-4) return;
   let held = true; try { held = isLand(to) || !!groundCheck(b.pos, to) || coastDist(to) < LIE.land; } catch (e){}
-  // (and stopped on her way out from the quay, the engine holds her there, off the quay and the piers the drift does not know: #1968)
-  const q = DYN.dep; if (!held && q && q.b === b && q.at && b.status === 'idle' && b.fuel > 0 && dist(b.pos, q.at) < 0.005 && lieHelmCan('land')) held = true;
+  // (paused on her way out from the quay, the engine holds her there: the drift does not know the quay and the piers, #1968)
+  if (!held && b.status === 'idle' && b.fuel > 0 && DYN.held(b) && lieHelmCan('land')) held = true;
   // (nobody awake to take the helm, or no diesel: no engine, she lies against the land as one adrift does)
   if (held){ const eng = b.status !== 'adrift' && b.fuel > 0 && lieHelmCan('land'); if (eng) b.lieHelm = S.t; if (!home.held){ home.held = true; log(!eng ? 'Båten driver mot land og blir liggende der.' : 'Båten driver mot land. Motoren holder henne unna.', !eng ? 'The boat drifts in toward the land and lies there.' : 'The boat drifts toward the land. The engine holds her off.', 'nav'); } return; }
   // (w: the leeway alone, the way through the water the slick behind her follows, core/05f-kjolvann.js hullWay)
@@ -983,20 +996,16 @@ function dynAvoid(d, P){
 // ---- the autopilot ----
 function dynAuto(d, dtG){
   const b = S.boat, pl = S.plan, cal = dynCalOf(b), P = cal.P, L = P.L, H = S.t / 60;
-  // («Stopp» on her way out from the quay: she stops where she is, as on pause; the point to ease off to lay past the pier at Ramberg)
-  if (pl.halt && DYN.dep && DYN.dep.b === b && DYN.dep.s != null){ d.u = d.v = d.r = 0; dynWrite(b, d); S.plan = null; b.status = 'idle'; b.v = 0; log('Stoppet båten.', 'Stopped the boat.'); return; }
   let T = DYN.line;
   if (!T || T.plan !== pl || T.n !== pl.wps.length || ((T.chk = (T.chk + 1) % 30) === 0 && dynSig(pl) !== T.sig)){
-    // (stopped on her way out from the quay, by pause or «Stopp», and off again: the way out from the berth goes on from where she stopped
-    // on it (dep.s, kept by the hands below). Before, the line went straight from there to the route's next point, by the quay or through
-    // it, and she struck the pier at Ramberg or stood against the quay for minutes, tilbakemelding #1968, 28.12.2026, tests/pauseut.py)
-    const q = DYN.dep, dep = (!T || (T.plan !== pl && q && q.s != null)) && q && (!q.b || q.b === b) && Math.hypot(q.bp.x * 1000 - d.X, q.bp.y * 1000 - d.Y) < 60 ? q : null; DYN.dep = null;
-    T = DYN.line = dynLineBuild(pl, dep);
-    if (dep && dep.s != null){ const p = dynLineAt(T, dep.s), ex = d.X - p[0], ey = d.Y - p[1];
-      if (Math.hypot(ex, ey) < 5){ T.s = dep.s; T.ease = {x:ex, y:ey, psi:dynAng(dynLineHd(T, T.s, 3) || 0, d.psi)}; DYN.dep = dep; }   // (ease: what she drifted and swung meanwhile, taken up over some seconds)
-      else { T = DYN.line = dynLineBuild(pl, null); T.s = dynLineProj(T, d.X, d.Y, 0, 1e9); } }
-    else if (dep){ T.s = 0; dep.b = b; DYN.dep = dep; }
-    else T.s = dynLineProj(T, d.X, d.Y, 0, 1e9);
+    const dep = !T && DYN.dep && Math.hypot(DYN.dep.bp.x * 1000 - d.X, DYN.dep.bp.y * 1000 - d.Y) < 60 ? DYN.dep : null; DYN.dep = null;
+    T = DYN.line = dynLineBuild(pl, dep); T.s = dep ? 0 : dynLineProj(T, d.X, d.Y, 0, 1e9);
+    // (▶ after ⏸ on her way out from the quay: on along it from where she stopped; what she drifted meanwhile is taken up over some seconds,
+    // T.ease. Is the new way out another one there, and land between her and the route's next point: she lies still, as when ▶ is refused)
+    const o = !dep && !pl.halt && !pl.ops && !pl.returning && !pl.mob && DYN.held(b, pl.wps[pl.idx]); DYN.out = null;
+    if (o){ const To = dynLineBuild(pl, o.dep), p = dynLineAt(To, o.s), x = d.X - p[0], y = d.Y - p[1];
+      if (Math.hypot(x, y) < 10){ T = DYN.line = To; T.s = o.s; T.ease = {x, y, psi:dynAng(dynLineHd(T, T.s, 3) || 0, d.psi)}; }
+      else if (!legClear(b.pos, pl.wps[pl.idx])){ sailStop(pl, b, SAIL_NONE); return; } }
   }
   // (none of the lines below laid again until her place on the line is where she is: after time caught up with the model off (catchUp),
   // T.s is the place before it, and a line laid then put her back to where she had been, trackfollow 18.11.2026)
@@ -1014,7 +1023,7 @@ function dynAuto(d, dtG){
   const X0 = d.X, Y0 = d.Y;
   for (let left = dtG; left > 1e-6;){
     const h = Math.min(DYN_H, left); left -= h;
-    // (without what is left of the drift she takes up, T.ease: counted as way along the line it was laid on again every step, Codex on PR #1123)
+    // (without what is left of the drift she takes up: counted as way along the line it was laid on again every step)
     T.s = dynLineProj(T, d.X - (T.ease ? T.ease.x : 0), d.Y - (T.ease ? T.ease.y : 0), T.s);
     // waypoints passed on the way (not the stops: she must stand on those first)
     while (pl.idx < T.iEnd && T.wpAt[pl.idx] != null && !wpStop(pl.wps[pl.idx]) && T.s >= T.L[T.wpAt[pl.idx]] - 0.5){ const w = pl.wps[pl.idx]; if (arrive(w) || S.plan !== pl){ dynWrite(b, d); return; } }
@@ -1080,10 +1089,9 @@ function dynAuto(d, dtG){
       const psi0 = d.psi; T.s = Math.min(T.s + vS * h, sTo + 0.01); const q = dynLineAt(T, T.s), hd = dynLineHd(T, T.s, 3);
       d.X = q[0]; d.Y = q[1]; if (hd !== null) d.psi = hd;
       if (T.ease){ const e = T.ease, k = Math.exp(-h / 6); e.x *= k; e.y *= k; e.psi *= k; d.X += e.x; d.Y += e.y; d.psi += e.psi; if (Math.hypot(e.x, e.y) + Math.abs(e.psi) < 0.01) T.ease = null; }
-      if (DYN.dep){ DYN.dep.s = T.s; DYN.dep.at = {x:d.X / 1000, y:d.Y / 1000}; }
       d.u = T.s < T.back ? -vS : vS; d.v = 0; d.r = dynAng(psi0, d.psi) / h; d.dl = 0; continue;
     }
-    DYN.dep = null; T.ease = null;   // (the way out from the quay is behind her)
+    T.ease = null;
     // arrived at a harbour: within two lengths of its point and slow, the quay's lines take her the rest of the way (3D moorStep)
     if (stopW && stopW.port && ds < Math.max(2 * L, 10) && Math.abs(d.u) < 2.5){ dynWrite(b, d); if (arrive(stopW) || S.plan !== pl) return; continue; }
     // standing on a stop: exactly on it

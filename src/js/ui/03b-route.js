@@ -21,7 +21,7 @@ const deg3s = d => String(Math.round(d) % 360).padStart(3, '0') + '°';
 // where the draft starts: the boat's berth
 function draftOrigin(){
   const q = draftPlotCurrent() && DRAFT_PLOT.pl.b2.legs[0].q[0];
-  return q ? {x:q[0] / 1000, y:q[1] / 1000} : quayPos(S.boat);
+  return q ? {x:q[0] / 1000, y:q[1] / 1000} : DYN.from(S.boat) || quayPos(S.boat);
 }
 const draftPort = () => S.boat.status === 'port' && berthKind(S.boat) !== 'naust' ? S.boat.port : null;
 function draftTimeline(){
@@ -96,7 +96,8 @@ function routePlayMode(){
 function routePause(){
   const b = S.boat; if (!S.plan || b.status !== 'sailing') return;
   // (easing off after «Stopp», S.plan.halt: the rest of the route is in the draft already, ui/08-actions.js routeKeep, and is left there)
-  if (!S.plan.halt){ S.draft = S.plan.wps.slice(S.plan.idx).map(w => ({...w})); S.draftSpeed = S.plan.speed || S.draftSpeed; if (S.plan.full != null) S.draftFull = !!S.plan.full; draftForget(); }
+  const i0 = DYN.pause(b);   // (on her way out from the quay: ▶ goes on along it, core/16b-dyn.js)
+  if (!S.plan.halt){ S.draft = S.plan.wps.slice(i0).map(w => ({...w})); S.draftSpeed = S.plan.speed || S.draftSpeed; if (S.plan.full != null) S.draftFull = !!S.plan.full; draftForget(); }
   S.plan = null; b.status = 'idle'; b.v = 0;
   log('Pause på ruta. Trykk ▶ for å gå videre.', 'Paused on the route. Tap ▶ to go on.');
 }

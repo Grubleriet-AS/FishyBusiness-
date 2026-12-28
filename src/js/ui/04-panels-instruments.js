@@ -1,11 +1,11 @@
 // ---------- estimates ----------
 function estimate(){
   const b = S.boat, H = S.t / 60, W = windAt(H);
-  let km = 0, fishH = 0, bad = -1, a = quayPos(b);   // from where she lies (at Father's naust its berth, not the plant's harbour point)
+  let km = 0, fishH = 0, bad = -1, a = DYN.from(b) || quayPos(b);   // from where she lies (at Father's naust its berth, not the plant's harbour point)
   S.draft.forEach((w, i) => { km += kmTrue(a, w); if (bad < 0 && !legClearMemo(a, w)) bad = i; fishH += w.fish || 0; a = w; });
   const v = Math.min(S.draftSpeed, speedCap(hsAt(b.pos, H)));
   // (the hours with the stream along the way at the time she is there, Ø9 F8b: curLegH, 16b-dyn.js; nm / v where none runs)
-  let hours = 0; { let q = quayPos(b); const H0 = (S.draftDep && S.draftDep > S.t ? S.draftDep : S.t) / 60; for (const w of S.draft){ hours += curLegH(q, w, Math.max(1, v), H0 + hours) + (w.fish || 0); q = w; } hours -= fishH; }
+  let hours = 0; { let q = DYN.from(b) || quayPos(b); const H0 = (S.draftDep && S.draftDep > S.t ? S.draftDep : S.t) / 60; for (const w of S.draft){ hours += curLegH(q, w, Math.max(1, v), H0 + hours) + (w.fish || 0); q = w; } hours -= fishH; }
   const nm = km / NM, fuel = fuelLph(v, W) * hours;
   return {nm, hours, fishH, fuel, bad, v};
 }
@@ -277,7 +277,7 @@ function renderHud(){
 function liveFrac(){ return clamp(acc + (wallNow() - lastWall) / 1000 * simRate() / 60, 0, 0.999); }
 function livePose(frac){
   if (frac === undefined) frac = liveFrac();
-  const b = S.boat, q0 = b.status === 'idle' ? b.pos : quayPos(b); let p = {x:q0.x, y:q0.y}, hd = b.heading, idx = S.plan ? S.plan.idx : 0;   // at the naust, its berth
+  const b = S.boat, q0 = quayPos(b); let p = {x:q0.x, y:q0.y}, hd = b.heading, idx = S.plan ? S.plan.idx : 0;   // at the naust, its berth
   // at anchor: along the minute's swing round it (core/06e-anchor.js anchorSwing)
   if (b.anch && b.status !== 'port'){ const m = b.anch.mv; return m && m.t === S.t ? {p:{x:b.pos.x + m.x * frac, y:b.pos.y + m.y * frac}, hd:b.heading + dynAng(b.heading || 0, m.hd) * frac, frac, idx} : {p:{x:b.pos.x, y:b.pos.y}, hd:b.heading, frac, idx}; }
   if (dynLive()) return dynLivePose(frac);   // the manoeuvring model's own pose, a little on from its last tick (core/16b-dyn.js)
