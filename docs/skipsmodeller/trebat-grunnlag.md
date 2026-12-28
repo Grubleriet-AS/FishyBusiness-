@@ -283,7 +283,7 @@ Trekantene: 71 800 nær (før 81 616), 12 500 i mellomavstand, 1 900 langt unna;
 
 ### 9.3 Malingen
 
-Sone 1: bordene, stevnene og roret. Sone 2: skvettlista. Sone 3: motorkassen, toftene, knærne og karmen. Sone 4: skvettgangen, plattingene og dørken. Umalt er hun oljet, gammelt treverk. Hvert malt hjørne beholder plankens tone, åringen og skitten (attributtet `PSH`, `bpyutil.py mesh_arrays`), så hun fortsatt er en båt av planker når hun er malt, og der linene går, er malingen slitt bort. Sløyebordet, årene, spantene og innsiden males ikke. Registreringsmerket, navnet og kallesignalet står på hele bord, aldri over et land (`STRIPS`, `geo.marks`, `geo.names`, `geo.calls`). Skvettlista dekker kanten av skvettgangen, så merkefeltet er fritt under den, og bokstavene står på hvert sitt svarte felt på øverste bord forut, ett for navnet og ett for merket (`FIELDS`, sone 1: de males med skroget). Merkeforskriften sier hvitt på svart eller svart på hvitt, og på bart treverk var de lyse bokstavene ikke til å lese i sola, selv om `regmarktest` var grønn. Malerverkstedet kaller sonene «Innredningen» og «Dørken og ripa» på en åpen båt.
+Sone 1: bordene, stevnene og roret. Sone 2: skvettlista. Sone 3: motorkassen, toftene, knærne og karmen. Sone 4: skvettgangen, plattingene og dørken. Umalt er hun oljet, gammelt treverk. Hvert malt hjørne beholder plankens tone, åringen og skitten (attributtet `PSH`, `bpyutil.py mesh_arrays`), så hun fortsatt er en båt av planker når hun er malt, og der linene går, er malingen slitt bort. Sløyebordet, årene, spantene og innsiden males ikke. Registreringsmerket, navnet og kallesignalet står på hele bord, aldri over et land (`STRIPS`, `geo.marks`, `geo.names`, `geo.calls`). Skvettlista dekker kanten av skvettgangen, så merkefeltet er fritt under den, og bokstavene står på hvert sitt svarte felt på øverste bord: merket forut og navnet på akterskarpen (`FIELDS`, sone 1: de males med skroget). Merkeforskriften sier hvitt på svart eller svart på hvitt, og på bart treverk var de lyse bokstavene ikke til å lese i sola, selv om `regmarktest` var grønn. Malerverkstedet kaller sonene «Innredningen» og «Dørken og ripa» på en åpen båt.
 
 ### 9.4 Arbeidet om bord, oppgave for oppgave
 
@@ -325,7 +325,7 @@ To ark: før og etter fra samme sted, og tre malte utgaver og den umalte. Spørs
 |---|---|
 | Eksosrøret er for tykt | Rettet: røret 62 mm (før 84), lyddemperen 112 mm (før 140) |
 | Skvettgangen, det mørke skroget og motorkassen ser ut som plast når de er malt | Rettet: plankens tone, åringen og slitasjen slår sterkere gjennom malingen, og sporene etter linene er slitt ned til treverket |
-| Merket mangler på styrbord side | Et symptom som først ble avfeid: merket sto der, men lyse bokstaver på solbelyst treverk var knapt lesbare. Rettet: svarte felt under merket og navnet (9.3), og `vessel3d.test.mjs` sjekker at de er mørke nok |
+| Merket mangler på styrbord side | Et symptom som først ble avfeid: merket sto der, men lyse bokstaver på solbelyst treverk var knapt lesbare. Rettet: svarte felt under merket og navnet (9.3), og bokstavene på alle båtene får nå lyset fra sin egen side (`stripOut`); `vessel3d.test.mjs` sjekker begge deler |
 | Tollepinner, klamper og halegatt, klepp og lensepumpe mangler | Feil: alle fire er der (tollepinnene på skvettgangen, pullerten og halegattet forut, kleppen lent mot bløggekaret, pumpa om styrbord). De er små i bildene |
 | Stevnene litt for lave, motorkassen lav, båten litt kort | Ikke endret: høydene er tegningens, og lengden er 7,00 m i `check()` |
 | Ingenting svever, går gjennom noe eller har knekk | – |
@@ -341,4 +341,4 @@ To ark: før og etter fra samme sted, og tre malte utgaver og den umalte. Spørs
 - 31.10.2026: første versjon, gjennomgangen før endring.
 - 31.10.2026: kritikksløyfens runder (6.1), kravlista etter (6.2), deplasementet (kap. 7).
 - 09.11.2026: OB1 (kap. 8): teinene ute, garn for hånd, plassene på dørken, linehaleren på stolpen, juksahjulet, arbeidet om bord; karakteren etter Jonas' skala som forslag.
-- 28.12.2026: tredje utgave (kap. 9): linjene målt på en tegning, malingssonene, detaljene fra foto av ekte båter, plassene om bord rettet, karakteren 85. Siste runde samme dag, etter bilder med redskapet om bord: årene under skvettgangen, stablene fri av skipperens knær, svarte felt under navnet og merket.
+- 28.12.2026: tredje utgave (kap. 9): linjene målt på en tegning, malingssonene, detaljene fra foto av ekte båter, plassene om bord rettet, karakteren 85. Siste runde samme dag, etter bilder med redskapet om bord: årene under skvettgangen, stablene fri av skipperens knær, svarte felt under navnet og merket, navnet flyttet ned på bordet, lensepumpas utløp under det.

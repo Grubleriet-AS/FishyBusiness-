@@ -1179,7 +1179,7 @@ function callStrips(type){
   return CALLSTRIP[type] = stripSearch(type, V.len >= 15 ? 0.3 : 0.12, [0.26, 0.3], [0.26, 0.29, 0.23, 0.32, 0.21, 0.35], CALLPAINT, markStrips(type));
 }
 // the colour under the call sign, as markRGB has it for the mark
-function callRGB(type, liv){ callStrips(type); const P = CALLPAINT[type], p = P && (P[0] || P[1]); if (!p || p.zone1 >= 0.6) return hullRGB(type, liv); return p.rgb; }
+function callRGB(type, liv){ callStrips(type); const P = CALLPAINT[type], p = P && (P[0] || P[1]); if (!p || (p.zone1 >= 0.6 && liv && liv.hull)) return hullRGB(type, liv); return p.rgb; }
 // the anchor's length over all from its kind and mass (tools/deck/anker.py: the plough 1.00 m for 20 kg, the Hall 1.49 m for 1000 kg,
 // the grapnel 0.56 m), by the cube root of the mass
 function anchorLen(bw){ const kg = bw.kg || 10; return bw.kind === 'hall' ? 1.49 * Math.cbrt(kg / 1000) : bw.kind === 'dregg' ? 0.56 : 1.0 * Math.cbrt(kg / 20); }
@@ -1187,7 +1187,7 @@ function anchorLen(bw){ const kg = bw.kg || 10; return bw.kind === 'hall' ? 1.49
 // there (a stripe, a band that is not the player's to paint)
 function markRGB(type, liv){
   markStrips(type); const P = MARKPAINT[type], p = P && (P[0] || P[1]);
-  if (!p || p.zone1 >= 0.6) return hullRGB(type, liv);
+  if (!p || (p.zone1 >= 0.6 && liv && liv.hull)) return hullRGB(type, liv);
   if (p.zone3 >= 0.6 && liv && liv.house) return liv.house.slice(0, 3);   // (a mark on the superstructure's paint, the breisjark's white bulwark: as the player has painted it, like placeRGB)
   return p.rgb;
 }
@@ -1214,6 +1214,10 @@ function hullRGB(type, liv){
 // Each place carries the paint under it (its mean colour and how much of it is the hull's or the house's paint, which the player can
 // repaint), and the letters are black or white by which reads best against it (nameInk). Built once a type. ----
 const NAMEPLC = {};
+// the way out of a strip of lettering, in the model's own axes: along its rows, read from the reader's left, times up. The light on the
+// letters is reckoned from it (view3d/12-skiff.js drawTexQuad), so they stand in the sun or in the shade with the side they are on
+function stripOut(B, T){ const n = B.length - 1, a = [0, 1, 2].map(k => B[n][k] - B[0][k] + T[n][k] - T[0][k]), u = [0, 1, 2].map(k => T[0][k] - B[0][k] + T[n][k] - B[n][k]);
+  const o = [a[1] * u[2] - a[2] * u[1], a[2] * u[0] - a[0] * u[2], a[0] * u[1] - a[1] * u[0]], l = Math.hypot(...o) || 1; return o.map(v => v / l); }
 // the model's triangles that face one way (dir: -1 forward, +1 aft), as flat arrays for the ray casts, with their paint
 function facingTris(P, dir, keep){
   const T = [], C = 0.2, grid = new Map();
@@ -1336,7 +1340,7 @@ function transom(type, P, V){
       for (const [a, b, line] of ln){ const zm = rayZ(T, 0, (a + b) / 2, 1); if (!zm) break;
         // (the text never wider than half the transom there: a long name is drawn narrower)
         const w = Math.min(halfWidth(T, a + 0.01, zm.z, 0.4, 1, V.beam), halfWidth(T, b - 0.01, zm.z, 0.4, 1, V.beam)) * 0.5; if (w < (line === 'name' ? Math.max(0.3, 2.6 * cap) : 2 * cap)) break;
-        const st = crossStrip(T, -w, w, a, b, zm.z, 0.5, 1, 0.012); if (!st) break;
+        const st = crossStrip(T, -w, w, a, b, zm.z, 0.5, 1, 0.012); if (!st || stripOut(st[0], st[1])[2] < 0.5) break;   // (a line whose top row met something far inside her lay as a slanting sheet: the teinekat's, 28.12.2026)
         out.push({kind:'stern', line, B:st[0], T:st[1], aspect:2 * w / (b - a), paint:crossPaint(T, -w, w, a, b, 1, zm.z - 0.5, zm.z + 0.5)}); }
       if (out.length < ln.length) continue;
       if (!first) first = out;
@@ -1359,6 +1363,11 @@ function namePlaces(type){
   // no name on the bows any more (Jonas 04.11.2026: «Fjern også navnet som står i baugen, det ser malplassert ut»): a boat with neither a
   // wheelhouse front nor a transom for it (the skiff with her outboard in the middle of it, the double-ended wooden boat) carries it small
   // on her quarters, aft on each side under the sheer, as the small open boats do
+  // (a model that says where the name stands on her quarters, geo.names on both sides aft of midships: there, on whole planks, no
+  // further off the hull than the model says; the old wooden boat's, on the laps before, floated 4 cm off them, 28.12.2026)
+  { const own = !out.length && P && (geoOf(type) || {}).names, len = r => r.slice(1).reduce((a, p, i) => a + Math.hypot(p[0] - r[i][0], p[1] - r[i][1], p[2] - r[i][2]), 0);
+    if (own && own.length === 2 && own.every(s => s[0].every(p => p[2] > 0))) for (const sd of own){ const a = sd[0][0], b = sd[1][0];
+      out.push({kind:'quarter', line:'name', B:sd[0], T:sd[1], aspect:len(sd[0]) / Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), paint:stripPaint(type, sd)}); } }
   if (!out.length){
     const cap = sternCap(V.len), h = cap / CAPK;
     // (where nothing stands proud of the hull under it if such a place is there; the wooden boat's strakes run her whole length)
@@ -1373,7 +1382,7 @@ function namePlaces(type){
 function placeRGB(type, p, liv){
   const pt = p.paint;
   if (!pt) return hullRGB(type, liv);
-  if (pt.zone1 >= 0.6) return hullRGB(type, liv);
+  if (pt.zone1 >= 0.6 && liv && liv.hull) return liv.hull.slice(0, 3);   // (as she came: the paint that is there, not the hull's mean, 28.12.2026)
   if (pt.zone3 >= 0.6 && liv && liv.house) return liv.house.slice(0, 3);
   return pt.rgb;
 }

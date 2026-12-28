@@ -55,10 +55,21 @@ export default function (t){
     && Rb.every(b => b[3] - b[2] >= 0.9 && Math.abs((b[0] + b[1]) / 2 - z0 - Lr / 2) < 0.15 * Lr),
     'ringnot38: logoen nær midtskips på skrogets egen maling, uten koøyer, utløp eller lister under eller rundt den på noen side, minst 0,9 m høy'
     + (R ? ' (' + Rb.map((b, i) => `${i ? 'babord' : 'styrbord'} ${(b[3] - b[2]).toFixed(2)} m, z ${b[0].toFixed(2)}–${b[1].toFixed(2)}, y ${b[2].toFixed(2)}–${b[3].toFixed(2)}`).join('; ') + ')' : ''));
-  // (28.12.2026) the old wooden boat unpainted: her mark and her name are light letters, drawn at a quarter of the sun, so the wood under
-  // them must be dark enough to read them in the sun (on the bare planks, 0.3-0.4 light, they could not be read), on both sides
-  { const lum = ['marks', 'names'].flatMap(n => (n === 'marks' ? markStrips : nameStrips)('trebat').map(s => { const c = stripPaint('trebat', s).rgb; return 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]; }));
-    t.ok(lum.length === 4 && lum.every(l => l < 0.22), 'trebåten umalt: merket og navnet står på mørke felt på begge sider (' + lum.map(l => l.toFixed(2)).join(', ') + ')'); }
+  // (28.12.2026) the old wooden boat unpainted: her mark on the bows and her name on the quarters are light letters, so the wood under
+  // them must be dark enough to read them in the sun (on the bare planks, 0.3-0.4 light, they could not be read), on both sides; and
+  // the name lies on her planks, not floating off them
+  { const {namePlaces, placeRGB, markRGB, stripOut} = t.K, li = c => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2], pl = namePlaces('trebat'), lum = markStrips('trebat').map(s => li(stripPaint('trebat', s).rgb)).concat(pl.map(p => li(p.paint.rgb)));
+    t.ok(lum.length === 4 && lum.every(l => l < 0.28), 'trebåten umalt: merket og navnet står på mørke felt på begge sider (' + lum.map(l => l.toFixed(2)).join(', ') + ')');
+    t.ok(pl.every(p => p.kind === 'quarter' && p.B.every(q => q[2] > 0)) && Math.sign(pl[0].B[0][0]) !== Math.sign(pl[1].B[0][0]), 'trebåten: navnet står på akterskarpen, ett på hver side');
+    const T = t.K.HULLT.trebat, far = pl.flatMap(p => [p.B, p.T].flatMap(r => r.map(q => { let d = 9; for (const f of T){ if (Math.abs((f[2] + f[5] + f[8]) / 3 - q[2]) > 0.12) continue; const u = [f[3] - f[0], f[4] - f[1], f[5] - f[2]], v = [f[6] - f[0], f[7] - f[1], f[8] - f[2]], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...n); if (l < 1e-9) continue;
+      const w = [Math.abs(q[0]) - f[0], q[1] - f[1], q[2] - f[2]], h = (w[0] * n[0] + w[1] * n[1] + w[2] * n[2]) / l, P = w.map((c, k) => c - h * n[k] / l), uu = u[0] * u[0] + u[1] * u[1] + u[2] * u[2], uv = u[0] * v[0] + u[1] * v[1] + u[2] * v[2], vv = v[0] * v[0] + v[1] * v[1] + v[2] * v[2], pu = P[0] * u[0] + P[1] * u[1] + P[2] * u[2], pv = P[0] * v[0] + P[1] * v[1] + P[2] * v[2], D = uu * vv - uv * uv, a = (vv * pu - uv * pv) / D, b = (uu * pv - uv * pu) / D;
+      if (a > -0.02 && b > -0.02 && a + b < 1.02) d = Math.min(d, Math.abs(h)); } return d; })));
+    t.ok(Math.max(...far) < 0.02, 'trebåten: navnet ligger på bordene, høyst 2 cm utenfor (' + Math.max(...far).toFixed(3) + ' m)');
+    t.ok(pl.every(p => li(placeRGB('trebat', p)) < 0.28 && placeRGB('trebat', p, {hull:[0.9, 0.9, 0.9]})[0] === 0.9) && markRGB('trebat', {hull:[0.9, 0.9, 0.9]})[0] === 0.9, 'fargen under skriften er den som er der, og skrogets når skroget er malt');
+    // the light on the letters: every strip of every type faces out from her own side, forward off the house, aft off the stern
+    const bad = []; for (const k of all){ for (const [n, st] of [['merket', markStrips(k)], ['kallesignalet', callStrips(k)], ['logoen', logoStrips(k)]]) for (const s of st || []) if (stripOut(...s)[0] * Math.sign(s[0][0][0]) < 0.5) bad.push(k + ' ' + n);
+      for (const p of namePlaces(k)){ const o = stripOut(p.B, p.T); if (p.kind === 'house' ? o[2] > -0.5 : p.kind === 'stern' ? o[2] < 0.5 : o[0] * Math.sign(p.B[0][0]) < 0.5) bad.push(k + ' navnet ' + p.kind); } }
+    t.ok(!bad.length, 'skriften på alle typene vender ut fra sin egen side, så den får lyset som maling der får' + (bad.length ? ': ' + bad.join(', ') : '')); }
   // TP1 (steg 108): another player's model is keyed on the part of her paint code that changes it (livPaint: h o d r t v s g x), not on
   // her registration mark, logo or flag, so two boats painted alike share one model; a partner's design ('x:') is a model of its own.
   // Seen red 13.11.2026 against vessel3d.js before the change: npcModel gave each code its own model.

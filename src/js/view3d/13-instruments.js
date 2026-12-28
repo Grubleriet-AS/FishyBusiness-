@@ -123,7 +123,7 @@
       if (rv != null && rv <= 0) continue;   // not yet begun
       if (R && p.line !== 'port') BUYR.drawn = Math.max(BUYR.drawn, Math.min(nl, rv));
       if (NAMESEEN && NAMESEEN.length < 400) NAMESEEN.push({txt:String(txt), line:p.line, kind:p.kind, f:st.f, ink:inkHex(ink), other:!!other});
-      drawTexQuad(q, rv != null && rv < nl ? revealTex(txt, ink, p.aspect, rv, st.f) : nameTex(txt, ink, p.aspect, false, st.f), M, VP, true, [0, 0.2, 0]); }
+      drawTexQuad(q, rv != null && rv < nl ? revealTex(txt, ink, p.aspect, rv, st.f) : nameTex(txt, ink, p.aspect, false, st.f), M, VP, true); }
   }
   // what the names drawn in a frame were (the tests: G3._debug.names, set to [] to have the next frame's)
   let NAMESEEN = null;
@@ -174,7 +174,7 @@
   }
   const LOGOQ = {};
   function logoQ(t){ if (!(t in LOGOQ)){ const st = logoStrips(t); LOGOQ[t] = st ? st.map(([B, T]) => texStrip(B, T)) : null; } return LOGOQ[t]; }
-  function drawLogo(t, M, VP, L, img){ const q = L && logoQ(t), tex = q && logoTexOf(L, img); if (!tex) return; gl.disableVertexAttribArray(2); for (const s of q) drawTexQuad(s, tex, M, VP, true, [0, 0.2, 0]); }
+  function drawLogo(t, M, VP, L, img){ const q = L && logoQ(t), tex = q && logoTexOf(L, img); if (!tex) return; gl.disableVertexAttribArray(2); for (const s of q) drawTexQuad(s, tex, M, VP, true); }
   const ownLogo = () => { const L = curLogo(); return [L, L && L.kind === 'u' ? imgOf(L.img) : null]; };
   // a partner's design (core/09l-sponsor.js, steg 44) has its own mark on the hull: the sponsor's picture (fetched with CORS, so it
   // can go into a texture; one that does not load is not drawn) or the made one. On the own boat it takes the company logo's place
@@ -184,13 +184,13 @@
   const hullLogo = () => { const W0 = typeof spWorn === 'function' ? spWorn(PAINTPRE || S.boat.liv) : null, W = W0 && modelLiv(spPaintLiv(W0, S.boat.type)) ? W0 : null; return (W && spLogo(W)) || ownLogo(); };   // (a design without a mark leaves the company's logo)
   const MARKQ = {};
   function markQ(t){ if (!(t in MARKQ)){ const st = markStrips(t); MARKQ[t] = st ? st.map(([B, T]) => texStrip(B, T)) : null; } return MARKQ[t]; }
-  function drawMark(t, M, VP, liv){ const q = markQ(t), tex = q && markTex(t, liv); if (!tex) return; gl.disableVertexAttribArray(2); for (const s of q) drawTexQuad(s, tex, M, VP, true, [0, 0.2, 0]); }
+  function drawMark(t, M, VP, liv){ const q = markQ(t), tex = q && markTex(t, liv); if (!tex) return; gl.disableVertexAttribArray(2); for (const s of q) drawTexQuad(s, tex, M, VP, true); }
   // the call sign on both sides aft of the mark (vessel3d.js callStrips; core/06b-coastports.js callOf, Ø11.5), in the mark's letters,
   // white or black by the paint under it as § 9 of the marking rules has it for the registration mark
   const CALLQ = {};
   function callQ(t){ if (!(t in CALLQ)){ const st = callStrips(t); CALLQ[t] = st ? st.map(([B, T]) => texStrip(B, T)) : null; } return CALLQ[t]; }
   function drawCall(t, M, VP, liv){ const cs = callOf(S.boat), q = cs && callQ(t); if (!q) return; const tex = nameTex(cs, isLight(callRGB(t, liv !== undefined ? liv : hullLiv(S.boat))), 4, true);
-    gl.disableVertexAttribArray(2); for (const s of q) drawTexQuad(s, tex, M, VP, true, [0, 0.2, 0]); }
+    gl.disableVertexAttribArray(2); for (const s of q) drawTexQuad(s, tex, M, VP, true); }
   // the name in capitals in its lettering (vessel3d.js NAMEFONT, TP2), in the page's own fonts so it is the same on every device: block
   // is the game's Archivo, bold, at its normal width (as the names have always been drawn: the semi-condensed width this asked for before
   // was set ahead of the font, which puts it back to normal, measured in Chromium 13.11.2026); narrow block the same at Archivo's
@@ -256,7 +256,7 @@
     for (const n of near.slice(0, 6)){
       const t = npcType(n), lv = n.player ? livParse(n.liv, t) : LIVERY[(n.liv || 0) % LIVERY.length], M = chain(n.M, n.K.S);
       drawNames(t, M, VP, lv, String(n.name).slice(0, 24), npcPort(n), true, n.player ? livNameOf(String(n.liv || '')).sty : null);
-      const mk = n.player && livMark(n.liv), mq = mk && markQ(t); if (mq){ const mt = nameTex(mk, isLight(markRGB(t, lv)), 4, true); for (const s of mq) drawTexQuad(s, mt, M, VP, true, [0, 0.2, 0]); }
+      const mk = n.player && livMark(n.liv), mq = mk && markQ(t); if (mq){ const mt = nameTex(mk, isLight(markRGB(t, lv)), 4, true); for (const s of mq) drawTexQuad(s, mt, M, VP, true); }
       const sl = n.player && typeof spPaintIn === 'function' ? spPaintIn(n.liv) : null, sq = sl && spLogo(sl); if (sq) drawLogo(t, M, VP, sq[0], sq[1]);
       const lg = n.player && !sq && logoParse(n.liv); if (lg) drawLogo(t, M, VP, lg, lg.kind === 'u' && typeof peerLogo === 'function' ? peerLogo(String(n.id).slice(1), lg.ver) : null);
     }

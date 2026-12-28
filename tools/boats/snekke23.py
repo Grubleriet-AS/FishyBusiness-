@@ -291,9 +291,9 @@ def n3(x, y, z=0.0): return noise.noise(V((x, y, z)))
 def hsh(k): v = math.sin(k * 12.9898 + 4.1) * 43758.5453; return v - math.floor(v)
 
 HULLW = ('hull', 'hull2', 'hull3', 'hull4')
-# the black fields on the sheer strake forward, one for the name and one for the registration mark (white on black, as the marking rules have it:
+# the black fields on the sheer strake, one for the name on each quarter and one for the registration mark on each bow (white on black, as the marking rules have it:
 # view3d/13-instruments.js, § 23; on the bare wood the letters could not be read in the sun, 28.12.2026). Painted with the hull (zone 1)
-FIELDS = ((3.955, 4.845), (4.975, 5.875))
+FIELDS = ((1.205, 2.015), (4.975, 5.875))
 OUTER = HULLW + ('hull_new', 'hull_e', 'post', 'seam', 'field')
 MARKS = {'knot': 0.80, 'weep': 0.84, 'crack1': 0.58, 'knot3': 0.84, 'crack3': 0.60, 'crack4': 0.60, 'rivet': 0.86}      # their shade under paint
 OPEN = ('list', 'box', 'box2', 'box_dk', 'coam', 'deck', 'deck2', 'deck_e', 'wood_in', 'wood_in2', 'wood_dk', 'bilge', 'rud', 'spar', 'table')
@@ -1019,6 +1019,7 @@ def deck_gear(A):
     for a_, b_ in OARS: oar(A, a_, b_, (0, 1, 0))
     # the bailer, a wooden scoop under the skipper's thwart, and the old hand pump leaning up the starboard side, clear of the floor where
     # the nets and the line tubs stand (28.12.2026: it stood in the net tub): the barrel, the rod with its handle, the outlet through the side
+    # on the plank under the name's
     bx, by = 1.08, -0.16
     if fine:
         acyl(A, (bx, by, Z_FLOOR + 0.01), (bx, by, Z_FLOOR + 0.09), 0.08, lambda zz: C['spar'], 12, cap=False, r1=0.095); acyl(A, (bx, by, Z_FLOOR + 0.006), (bx, by, Z_FLOOR + 0.012), 0.08, lambda zz: C['wood_dk'], 12)
@@ -1028,7 +1029,7 @@ def deck_gear(A):
     e = V((1, 0, 0)); acyl(A, p1 + d * 0.085 - e * 0.075, p1 + d * 0.085 + e * 0.075, 0.013, lambda zz: C['spar'], 8 if fine else 5)
     if fine:
         for t in (0.12, 0.62): atorus(A, tuple(p0 + (p1 - p0) * t), tuple(d), 0.040, 0.005, lambda a: C['iron'], 14, 4)
-        q = p0 + (p1 - p0) * 0.66; o = on_hull(7, 0.40, -1)(PUMP[0][0], 0); acyl(A, q, o[0] - o[1] * 0.004, 0.017, lambda zz: C['copper'], 10, cap=False)
+        q = p0 + (p1 - p0) * 0.66; o = on_hull(6, 0.55, -1)(PUMP[0][0], 0); acyl(A, q, o[0] - o[1] * 0.004, 0.017, lambda zz: C['copper'], 10, cap=False)
         atorus(A, tuple(o[0] + o[1] * 0.002), tuple(o[1]), 0.021, 0.0045, lambda a: C['copper'], 14, 5); acyl(A, o[0] + o[1] * 0.0008, o[0] + o[1] * 0.0014, 0.018, lambda zz: C['dark'], 12)
         # the mooring line in a coil on the stern platform, its end up to the starboard cleat
         for k in range(5): atorus(A, (0.46, -0.05, DECKA[2] + 0.010 + 0.013 * k), (0, 0, 1), 0.120 - 0.006 * (k % 3), 0.0075, lambda a: C['rope'], 20, 5)
@@ -1212,9 +1213,9 @@ def bower(G):
 
 
 # the lettering stands on whole planks, never over a lap (the lap's edge cut the letters, 28.12.2026): the registration mark on the bows
-# on the sheer strake (15 cm letters), the boat's name abaft it on the same strake, the call sign on the strake below the mark.
+# on the sheer strake (15 cm letters), the boat's name on the same strake aft, on her quarters (10 cm; vessel3d.js namePlaces), the call sign on the strake below the mark.
 # (station aft, station forward, strake, the strip's height; the letters take three quarters of it)
-STRIPS = {'marks': (5.02, 5.83, 7, 0.2025), 'names': (4.00, 4.80, 7, 0.200), 'calls': (5.12, 5.76, 6, 0.160)}
+STRIPS = {'marks': (5.02, 5.83, 7, 0.2025), 'names': (1.25, 1.97, 7, 0.135), 'calls': (5.12, 5.76, 6, 0.160)}
 def clear_of(x, k):
     """the free breadth of strake k at station x: from its lower edge to the fender list or the next plank's lap"""
     A_, B_, u, n = strake(x, k); w = math.dist(A_, B_); return 0.004, w - (LISTC + 0.025 if k == 7 else 0.004)
