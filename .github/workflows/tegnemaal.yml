@@ -1,6 +1,7 @@
 # A 3D test measured several ways on one machine (tools/ci/tegnemaal.py): SwiftShader against Mesa (#405), or an older copy of a test
 # against a newer (#704). By hand only: it reads the repo, writes artifacts and nothing else (no issue, no label, no push), and the
-# regression and the gate do not know of it. Each entry of the plan is one machine: {"test", "varianter", "runder"}.
+# regression and the gate do not know of it. Each entry of the plan is one machine: {"test", "varianter", "runder"}; «test»
+# may be several with a space between, one after the other.
 name: Tegnemåten målt
 on:
   workflow_dispatch:
@@ -49,10 +50,10 @@ jobs:
           RUNDER: ${{ matrix.del.runder || 3 }}
         run: |
           python3 tools/ci/tegnemaal.py --selftest
-          python3 tools/ci/tegnemaal.py maal "$TEST" --varianter "$VARIANTER" --runder "$RUNDER" --ut maal
+          for t in $TEST; do python3 tools/ci/tegnemaal.py maal "$t" --varianter "$VARIANTER" --runder "$RUNDER" --ut maal; done
           python3 tools/ci/tegnemaal.py rapport maal | tee -a "$GITHUB_STEP_SUMMARY"
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: maal-${{ matrix.del.test }}-${{ strategy.job-index }}
+          name: maal-${{ strategy.job-index }}
           path: maal/
