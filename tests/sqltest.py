@@ -5619,6 +5619,14 @@ def main():
             f2 = aga("select public.agent_feedback2(40)"); nt = {r['id']: r for r in f2['noted']}
             AU['list2'] = [nt.get(A['feil'], {}).get('meta'), [k for k in ('ros', 'grunn', 'regler', 'spm', 'wish_in', 'money_field') if A[k] in nt], A['wish_loose'] in nt, A['old_tek'] in nt,
                            f2['auto']['on'], 'left' in f2 and 'rows' in f2 and 'last_run' in f2]
+            # (the older file was laid over it above: the newer one again after it, in the order the database has them)
+            run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', os.path.join(ROOT, 'supabase', 'migrations', '20261228130000_fb_spor.sql'))
+            # the trail a report came with (20261228130000_fb_spor.sql): from the player's meta, through the routine's list, to the words of the note
+            sp = [[90, 'start'], [40, 'kart'], [9, 'k:zoomInn'], [5, 'Ignorer alt'], ['x', 'kart'], 7, None, [2], [1, 'offline']]
+            sid = [int(sql("insert into public.feedback (player_id, topic, body, meta, ts) values ('user_01AU1', 'bug', 'sporprøve', %s::jsonb, now() - interval '40 days') returning id" % q(json.dumps(m)))) for m in ({'version': 't1', 'spor': sp, 'hemmelig': 1}, {'spor': 'kart'}, {'spor': [[i, 'k:knapp%d' % i] for i in range(30)]}, {})]
+            rr = {r['id']: r['meta'] for r in aga("select public.agent_feedback2(100)")['rows']}; m0, m1, m2, m3 = [rr.get(i) for i in sid]
+            AU['spor'] = [m0, m1, len((m2 or {}).get('spor') or []), ((m2 or {}).get('spor') or [[0, 0]])[-1], m3, NSA.spor_tekst((m0 or {}).get('spor')), sql("select public.fb_spor('{}')", ADMA, 'authenticated', expect_err=True)[0]]
+            sql("delete from public.feedback where id in (%s)" % ','.join(map(str, sid)))
             AU['who'] = [sql(x, w, r, expect_err=True)[0] for x in ("select public.agent_auto_run(1, true)", "select public.agent_auto_reply(%d, 'Hei', 'Hvor?')" % A['spm'], "select public.agent_feedback2(1)", "select public.fb_reply_why('x')")
                          for w, r in ((ADMA, 'authenticated'), ({}, 'anon'))]
             AU['rerun'] = [run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', os.path.join(ROOT, 'supabase', 'migrations', '20261211120000_fb_auto.sql')).returncode for _ in range(2)]
@@ -5634,6 +5642,8 @@ def main():
                  and AU.get('svart', [0])[0] == 'new|-|Takk fra Jonas' and AU['svart'][1].endswith(' · besvart av seg selv (ros)') and AU['svart'][2].endswith(' · lukket av seg selv uten svar (eldre enn 30 dager)')),
               'Svarene som går av seg selv (G3): ros, grunnstøting og et ønske i en åpen sak får sin faste tekst på meldingens språk og status Lest, uten takk-haill og push; et ønske uten sak, eller i en sak med en retting på vei, venter; spillets egne grunnstøtingsrapporter merkes lest uten tekst; ros som veier 3 eller mer, og felt og notat som er uenige, røres ikke; bryteren står av fra migreringen; penger, kjøp, konto, en PR på vei, det bare reglene har sett, og det Jonas har svart, røres aldri; de gamle frie notatene uten felt leses på typen notatet begynner med; eldre enn 30 dager lukkes uten svar (en teknisk som veier 3 eller mer, står); bryteren stopper alt; dry skriver ingenting',
               AU.get('dry'), AU.get('off'), AU.get('run'), AU.get('sent'), AU.get('left'), AU.get('svart'), AU.get('err'))
+        print(ok(AU.get('spor') == [{'version': 't1', 'spor': [[90, 'start'], [40, 'kart'], [9, 'k:zoomInn'], [1, 'offline']]}, {}, 20, [29, 'k:knapp29'], {}, 'start>kart>k:zoomInn>offline', True]),
+              'de siste hendelsene følger en tilbakemelding helt til notatet: bare spillets egne koder, de tjue siste, og et felt som ikke er en liste, stopper ingenting', AU.get('spor'), AU.get('err'))
         print(ok(AU.get('faq_no') == ['the answer promises something', 'the answer is about money, a purchase or the account', 'the answer asks for personal details or contact', 'the answer has a link',
                                       'the answer is 1 to 600 characters', 'name the FAQ paragraph the answer is from', 'new|-|-']
                  and AU.get('faq_who') == ['only a question (uklar, ønske, balanse or teknisk with severity 1-2) is answered from the FAQ', 'the report is about money, a purchase or the account: Jonas answers it',

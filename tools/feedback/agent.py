@@ -450,7 +450,7 @@ def selftest():
         else: bad += 1; print('FEIL', name, got, '!=', want)
     d = tempfile.mkdtemp()
     try:
-        json.dump({'rows': [{'id': 5, 'body': 'Båten la seg på land ved Gibostad da jeg brukte Autonav', 'played': '20-100 t', 'meta': {'t': 900}}]}, open(os.path.join(d, 'feedback.json'), 'w'))
+        json.dump({'rows': [{'id': 5, 'body': 'Båten la seg på land ved Gibostad da jeg brukte Autonav', 'played': '20-100 t', 'meta': {'t': 900, 'spor': []}}, {'id': 6, 'body': 'Kartet stoppet', 'meta': {'spor': [[9, 'kart'], [1, 'k:zoomInn'], [0, 'slett alt']]}}]}, open(os.path.join(d, 'feedback.json'), 'w'))
         def run(args, fail=None):
             sent = []
             def fake(op, **kw):
@@ -463,6 +463,8 @@ def selftest():
         F = ['--type', 'teknisk', '--area', 'navigasjon', '--sev', '3', '--money', 'nei', '--short', 'Autonav går over land', '--from', d]
         sent, err = run(F + ['--note', 'teknisk: klynge:1a2b3c4d'])
         eq('feltene går til note2, vekten regnet ut (3 × 1,5 over 20 timer)', [(op, m and m['type'], t, sc) for op, m, t, sc in sent] + [err], [('note2', 'teknisk', 'teknisk: Autonav går over land klynge:1a2b3c4d', 4.5), None])
+        def run6(): sent = []; globals()['call'] = lambda op, **kw: sent.append(kw.get('note')); sys.argv = ['agent.py', 'note', '6'] + F; main(); return sent
+        eq('de siste hendelsene legges til i notatet, bare spillets egne koder', run6(), ['teknisk: Autonav går over land spor=kart>k:zoomInn'])
         G = ['--type', 'grunnstøting', '--area', 'navigasjon', '--sev', '2', '--money', 'nei', '--short', 'Autonav i kai på Finnsnes', '--from', d]
         eq('grunnstøting: bare alvoret, uansett spilletid', [sc for *_, sc in run(G + ['--players', '3'])[0]], [2.0])
         eq('to spillere: rekkevidden dobler', [sc for *_, sc in run(F + ['--players', '2'])[0]], [9.0])
