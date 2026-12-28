@@ -389,3 +389,14 @@ Samme regler som over (valg 2 A, bare utsiden, ingen navn, merke eller logo). Sk
 ## Vikeplikten og AIS-statusen (Ø11.1, 06.11.2026)
 
 NPC-ene følger sjøveisreglene 13–18 (Jonas' valg V2 A og npc-flåten 4 A): innen rundt 1 km fra båten du følger viker de når de skal, med 35° sving til styrbord (eller avslakking når det ikke er plass), og holder kurs og fart når det er spilleren som skal vike. Avviket legges over posisjonen fra den felles klokka i `colregNpc`, det ene kallet i `npcStates`, og lagres eller sendes aldri; spor og enkeltbåter (`npcStates(H, id)`) er den felles banen. Havfartøyene får klassen sin fra sin egen tilstand i `havNear` (`colregHav`). AIS-kortet har navigasjonsstatusen. Alt står i `docs/systemer/sjofart-og-lover.md`, kap. 3.
+
+## Mellomutgaven av båtmodellene (steg 309, 28.12.2026)
+
+Andres båter og flåten innen 150 m tegnes med mellomutgaven av båtmodellen (`lodm`, høyst 40 000 trekanter), ikke med nærmodellen (`lod0`) som eieren selv ser. Jonas 28.12.2026: «Andre sine båter ser ganske dårlige ut grafikk-messig».
+
+- **Årsaken:** eksporten (`export_boat` i `tools/boats/bpyutil.py`) laget den med Blenders Decimate. Den tar hjørnene på flate vegger først, og grensen mellom to malinger går tvers over en slik flate, så den ble taggete. Den regner også ut nye normaler for de få trekantene som er igjen, så veggene så krøllete ut.
+- **Nå** (`tools/boats/mellom.mjs`, med `meshoptimizer`): utgaven lages av nærmodellen i den ferdige GLB-en, uten Blender. Kanten mellom to malinger er en søm som ikke krysses, og hvert hjørne som er igjen, er et av nærmodellens egne med dens normal, skygge og farge. Bare `lodm` endres; resten av fila er byte for byte som før (`tools/boats/qa/glbdiff.py`).
+- **Gjort på** `juksebat`, `teinekat`, `garnsjark`, `snurrevad11` og `snurrevad15`. **De ti eldre båtene** (også kystbåten på 21 m, som Jonas viste) bygges på nytt i PR #1124 og får mellomutgaven sin der.
+- **Målt mot nærmodellen** (`avvik`, 24 000 punkter per båt; før → nå): flater i feil farge 4,4–8,3 % → 0,1–1,2 %; flater som vender feil vei i lyset (krøllene) 14–27 % → 0,6–3,2 %; største avstand 1,6 cm. Filene er 0,4–0,7 MB mindre. Sett i spillet som en annen spillers båt ved kai i begge formater, også malt (28.12.2026).
+- **Kjør verktøyet på nytt etter hver ny eksport** av en av de fem, ellers kommer Decimate-utgaven tilbake: `npm ci`, så `node tools/boats/mellom.mjs <båt>`. `tests/unit/mellom.test.mjs` er rød til det er gjort.
+- **Dekkskartet leser den også** (`deckMap` i `vessel3d.js`: hvor mannskapet går, og hva kroppene støter mot, også på egen båt). En endret mellomutgave kan derfor flytte ståplasser. Mot nærmodellens kart skiller nå 0, 0, 1, 2 og 42 ruter seg (før 3, 4, 5, 17 og 50; rekkefølgen juksebat, teinekat, garnsjark, snurrevad11, snurrevad15).
