@@ -77,7 +77,11 @@ export default function (t){
   // half of each)
   { const S = slopes(8 * deg, 0, 0), o = stand(8 * deg, 0, 0, {hs:2.5, room:{r:[0, 0], f:[1, 1], w:[0, 1]}}).o;
     t.near(o.leanR, -Math.atan(S.sr), 1e-9, 'uten rom til siden står overkroppen vinkelrett på dekket'); t.ok(o.hipR === 0 && Math.abs(o.sqR / o.sqU + S.sr) < 1e-9 && Math.abs(Math.hypot(o.sqR, o.sqU, o.sqF) - 1) < 1e-12, 'og hofta rett over føttene slik dekket har dem (langs dekkets normal)');
-    t.ok(Math.abs(o.fr[0]) === 0.12 && o.fr[1] > 0.18, 'og en fot uten rom står der den sto'); { const q = stand(8 * deg, 0, 0, {room:{r:[0, 0], f:[1, 1], w:[0, 0]}}).o; t.ok(Math.abs(q.kneeDeg[0] - q.kneeDeg[1]) < 3, 'og knærne er like (' + q.kneeDeg.map(v => v.toFixed(1)).join(' og ') + '°)'); }
+    t.ok(o.fr[1] > 0.18, 'og foten med rom står bredere');
+    // (where it stood is measured along the deck, at 8 and at 15°: until 28.12.2026 this asked for 0.12 m across the level, which is 0.121 at 8°
+    // and 0.124 at 15° along a deck that slopes, and there the foot stood in the edge of the step beside it on the snurrevad11; steg 309)
+    for (const a of [8, 15, -15]){ const q = stand(a * deg, 0, 0, {hs:2.5, room:{r:[0, 0], f:[1, 1], w:[0, 0], nostep:true}}); for (const i of [0, 1]) t.near(Math.hypot(q.o.fr[i], q.o.fy[i]), 0.12, 1e-9, `og en fot uten rom står der den sto på dekket, 12 cm ut, ved ${a}° (${i ? 'høyre' : 'venstre'})`); }
+    { const q = stand(8 * deg, 0, 0, {room:{r:[0, 0], f:[1, 1], w:[0, 0]}}).o; t.ok(Math.abs(q.kneeDeg[0] - q.kneeDeg[1]) < 3, 'og knærne er like (' + q.kneeDeg.map(v => v.toFixed(1)).join(' og ') + '°)'); }
     const h = stand(8 * deg, 0, 0, {room:{r:[0.5, 0.5], f:[1, 1], w:[1, 1]}}).o, f = stand(8 * deg, 0, 0).o; t.near(h.leanR, (f.leanR - Math.atan(S.sr)) / 2, 1e-9, 'med halve rommet: halvveis mellom de to'); t.ok(f.sqR === 0 && f.sqU === 1, 'med alt rommet står han loddrett over føttene'); }
   // (after a long gap he is put straight into the pose: nothing swings in from zero)
   { const S = slopes(8 * deg, 0, 0), s = seaState(); seaLegs(s, {sr:0, sf:0, y:0, hs:0}); const o = seaLegs(s, {sr:S.sr, sf:0, y:3, hs:0, dt:2}); t.near(Math.abs(o.leanR), C.LEAN * Math.atan(Math.abs(S.sr)), 1e-9, 'etter en pause på over et halvt sekund settes han rett i stillingen'); t.near(o.hipY, -C.CROUCH * o.k, 1e-9, 'og hofta står i ro over dekket (bare senket som sjøen krever)'); }
