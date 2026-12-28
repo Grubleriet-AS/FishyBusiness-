@@ -11,7 +11,7 @@
 // A boat gets the legs that are wide, deep and high enough for her at the lowest tide there is, and turns from one to the next only where
 // her hull has room to swing (hledTurn). So one net serves the skiff and the 75 m ship, and nothing of the coast between is read.
 // The file is not in the page: it is fetched the first time a long way is asked for (hledGet), and only the new Autonav asks (planOn).
-const HLED = {net:null, q:null, v:'', min:30, least:1, exp:1.5e6, direct:60, round:[1.1, 1.2, 1.35], most:1.6, near:6000, start:1500, sample:400, join:400, tries:4, far:20000, grow:[1, 2], pond:[300, 1000, 2500], rMin:16, uTurn:2.3};
+const HLED = {net:null, q:null, v:'', min:30, least:1, exp:1.5e6, direct:60, round:[1.1, 1.2, 1.3], most:1.6, near:6000, start:1500, sample:400, join:400, tries:4, far:20000, grow:[1, 2], pond:[300, 1000, 2500], rMin:16, uTurn:2.3};
 // (min: km as the crow flies before the net is asked first; least: km before it is asked at all, where the planner's own search has looked
 // at exp places and is not there (two places 4 km apart by Hitra are 12 km apart by sea); direct: km up to which the planner searches the whole way itself where the net has
 // none, or only a clear detour, held against the way by the chart's cells, round times as long: the second where the planner's search has already given up once, the third for a search with no limit of its own on the places it looks at; most: that search is over when all it has left costs so many times the length of the net's way (a metre in a narrow place costs up to two, and the rest of the way is weighed a little up); near: m from an end to where she comes on to the net, about; start: at least; join: m of the net on each

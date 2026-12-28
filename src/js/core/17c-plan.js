@@ -488,6 +488,9 @@ async function planBane(a, b, type, opt){ if (hledWant(a, b, opt)){ const R = aw
   if (opt && opt.turn) rev = !rev;
   if (rev){ J.a = [bx, bz]; J.b = [ax, az]; }
   PLAN.J = J;
+  // (it had ways and gave up on what it touched on each, and the net has none: the whole search once more from the other end, with as much to look at. In to the yard
+  // on Bokn with the autoliner there is a way from the quay out, and none that is found from the sea in)
+  const turned = async () => { const R = await planBane(a, b, type, Object.assign({}, opt || {}, {net:false, room:PLAN.room, turn:true})); return R.bane ? R : null; };
   const send = msg => new Promise(res => { const id = ++PLAN.id; PLAN.wait.set(id, res); w.postMessage(Object.assign({id}, msg)); });
   // Her own berth (the bench's rule, tools/autonav/benk.js: a touch within a length and a half of the ends is the quay she lies at). The land's touch is where it is; a thing's is the thing's middle, which says nothing of where along a
   // long quay she is, so a thing counts by where she herself is (within 0.9 of her length: her far end then within 1.4), and a vessel
@@ -539,7 +542,7 @@ async function planBane(a, b, type, opt){ if (hledWant(a, b, opt)){ const R = aw
       if (led && (far || gave)){ const R4 = await hledBane(a, b, type, opt, true); if (R4 && R4.bane) return R4;
         // (nor the net: there is nothing more to ask, so the last search looks at more before it gives up, PLAN.room. By Hitra 4 km as the crow flies is 12 km by sea,
         // and the chart's cells, which say 4, stopped the search a little short of the way)
-        if (far) return planBane(a, b, type, Object.assign({}, opt || {}, {net:false, room:PLAN.room})); }
+        if (far) return planBane(a, b, type, Object.assign({}, opt || {}, {net:false, room:PLAN.room})); const R5 = await turned(); if (R5) return R5; }
       PLAN.n.plans++; return fail(r, {tiles, tries, exp:exp + (r.exp || 0), shut, far, gave}); }
     exp += r.exp || 0;
     // The way as a bane she can sail, her hull swept along it on the geometry at the lowest water. An arc that touches is made
@@ -623,7 +626,7 @@ async function planBane(a, b, type, opt){ if (hledWant(a, b, opt)){ const R = aw
         if (R2 && R2.bane && R2.bane.len < B.len * PLAN.omveiWin){ R2.soft = true; R2.alt = R1.alt; R2.ms = Math.round(performance.now() - t0); R2.tiles += tiles; R2.exp += exp; return R2; } }
       R1.ms = Math.round(performance.now() - t0); PLAN.n.ms += R1.ms; return R1; }
     const cs = hit.what === 'ukjent' ? 'ukjent' : hit.what === 'grunn' ? 'grunt' : hit.what === 'brudekke' ? 'bru' : 'trangt';
-    if (planGiveUp(hit, gv, opt && opt.tries || PLAN.tries)){ if (led && hit.what !== 'ukjent'){ const R4 = await hledBane(a, b, type, opt, true); if (R4 && R4.bane) return R4; } tries = gv.tries; PLAN.n.plans++; return fail({why:'ingen vei', cause:cs, at:[hit.x, hit.z]}, {tiles, tries, exp, shallowEnd:planShallowEnd(B, bx, bz, boat, Hmin, hit, opt), hit:hit.what + ':' + hit.id, shut, path:r.path, gave:hit.what !== 'ukjent'}); }   // (path: the last way the search gave, for the bench's pictures)
+    if (planGiveUp(hit, gv, opt && opt.tries || PLAN.tries)){ if (led && hit.what !== 'ukjent'){ const R4 = await hledBane(a, b, type, opt, true); if (R4 && R4.bane) return R4; const R5 = await turned(); if (R5) return R5; } tries = gv.tries; PLAN.n.plans++; return fail({why:'ingen vei', cause:cs, at:[hit.x, hit.z]}, {tiles, tries, exp, shallowEnd:planShallowEnd(B, bx, bz, boat, Hmin, hit, opt), hit:hit.what + ':' + hit.id, shut, path:r.path, gave:hit.what !== 'ukjent'}); }   // (path: the last way the search gave, for the bench's pictures)
     // shut round what she touched, a cell wider for each time, and search again
     shut.push(hit.what + ':' + hit.id + '@' + Math.round(hit.x) + ',' + Math.round(hit.z) + (B.P[hit.i].k === 'a' ? ' (bue r ' + B.P[hit.i].r.toFixed(1) + ')' : ''));
     // (round the touch where that is known, the land's and the water's; round where she stood for a thing, whose touch is its middle)

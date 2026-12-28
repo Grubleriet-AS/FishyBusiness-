@@ -125,7 +125,7 @@ def snar(R):
 
 
 # ---- ways of their own where a boat cannot follow the fairway ----
-VEI = """async ([ax, az, bx, bz, type, side, T]) => { fixBoats = () => []; if (!LED.farb){ LED.farb = farbBoat; LED.lowW = planLowWater; } farbBoat = t => T && t === type ? Object.assign({}, LED.farb(t), {T}) : LED.farb(t); planLowWater = (...a) => { const r = LED.lowW(...a); return T ? {Hmin:r.Hmin, lv:Math.min(0, r.lv)} : r; }; const r = await planBane({x:ax / 1000, y:az / 1000}, {x:bx / 1000, y:bz / 1000}, type, {near:true, end:false, side, hrs:360, alt:false, room:PLAN.room});
+VEI = """async ([ax, az, bx, bz, type, side, T]) => { fixBoats = () => []; if (!LED.farb){ LED.farb = farbBoat; LED.lowW = planLowWater; } farbBoat = t => T && t === type ? Object.assign({}, LED.farb(t), {T}) : LED.farb(t); planLowWater = (...a) => { const r = LED.lowW(...a); return T ? {Hmin:r.Hmin, lv:Math.min(0, r.lv)} : r; }; let r = null; for (const turn of [false, true]) if (!r || !r.bane) r = await planBane({x:ax / 1000, y:az / 1000}, {x:bx / 1000, y:bz / 1000}, type, {near:true, end:false, side, hrs:360, alt:false, room:PLAN.room, turn});   // (from the other end too, before it says there is none)
   return r.bane ? {q:r.bane.Q.map(q => [Math.round(q[0]), Math.round(q[1])]), len:Math.round(r.bane.len)} : {why:r.why[0], cause:r.cause, at:r.at && r.at.map(Math.round)}; }"""
 
 
