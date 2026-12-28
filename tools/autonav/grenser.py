@@ -13,6 +13,8 @@ has a bane for, out to open water and in again, and what each part of the coast 
     python3 tools/autonav/grenser.py --dybde FILE.jsonl [--del i/n] [--bare id,id]   by the chart's own depths (#dybde2, steg 289): every boat type, the coast's too, at every place it takes
     python3 tools/autonav/grenser.py --dybde-tabell FILE.jsonl [...]      what that says: the places with a limit, and the coast's boats left without a plant, a yard or a shop within reach
     python3 tools/autonav/grenser.py --dybde-data FILE.jsonl [...]        writes it to «dybde» in src/data/innseiling.json
+    python3 tools/autonav/grenser.py --naboer PAR.jsonl [...]             the places a boat gets to open water from and no farther (tools/autonav/par.py's lines): added to «dybde», and kept
+                                                                          for themselves in «naboer», so the two above do not lose them (steg 144)
 
 With the chart's own depths nothing is dug, so a place can be too shallow for a coast boat as well. --dybde lays every type the place takes at
 her berth there: with less than half a metre under her keel at the lowest tide the quay itself is too shallow (kai), else the new planner
@@ -143,8 +145,34 @@ def dtabell(R):
 
 def ddata(R):
     J = json.load(open(OUT, encoding='utf-8')); D = {k: {t: w[0] for t, w in r['bat'].items() if w} for k, r in sorted(R.items()) if not r.get('skip')}
-    J['dybde'] = {k: v for k, v in D.items() if v}; J['dybdeOm'] = "By the chart's own depths (#dybde2): every boat type a place is shut to, and why: kai (under half a metre of water under her keel by the quay), grunt, trangt, bru (tools/autonav/grenser.py --dybde). Not edited by hand."
+    for k, v in J.get('naboer', {}).items(): D[k] = {**v, **D.get(k, {})}
+    J['dybde'] = {k: v for k, v in sorted(D.items()) if v}; J['dybdeOm'] = "By the chart's own depths (#dybde2): every boat type a place is shut to, and why: kai (under half a metre of water under her keel by the quay), grunt, trangt, bru (tools/autonav/grenser.py --dybde). Not edited by hand."
     json.dump(J, open(OUT, 'w', encoding='utf-8'), ensure_ascii=False, indent=1); print('skrev', OUT, len(J['dybde']))
+
+
+def naboer(files):
+    """--dybde asks for a way out to open water a few km off, and a fjord is that too. Halden: 25 km of it inside, and a sound the map has 2 m in. A type that has no way to any of
+    the place's neighbours, nor in from them (two of them or more, each for a reason that lasts: grunt, trangt, bru), where a smaller boat has one, is shut to it; for the water,
+    every type that draws as much is too. Only the types par.py asks are measured"""
+    sys.path.insert(0, os.path.join(ROOT, 'tools', 'leia')); import led
+    T = {k: v['T'] for k, v in led.boats().items()}; J = json.load(open(OUT, encoding='utf-8')); W = collections.defaultdict(lambda: collections.defaultdict(dict)); out = {}
+    for f in files:
+        for l in open(f, encoding='utf-8'):
+            r = json.loads(l)
+            if r.get('nm') or r.get('why'):
+                for p, n, d in ((r['a'], r['b'], 0), (r['b'], r['a'], 1)): W[p][r.get('type')][(n, d)] = 'ok' if r.get('nm') else r.get('cause')
+    for p, B in W.items():
+        o = {}; way = {t: set(w.values()) for t, w in B.items()}
+        for t, w in way.items():
+            C = {q: c for q, c in B[t].items() if c in ('grunt', 'trangt', 'bru')}
+            if 'ok' not in w and len({n for n, d in C}) > 1 and any('ok' in v for v in way.values()): o[t] = collections.Counter(C.values()).most_common(1)[0][0]
+        # (the shallowest that is shut out for the water, and every type that draws as much; not where one of those has a way)
+        g = min((T[t] for t in o if o[t] == 'grunt'), default=None)
+        if g is not None and not any('ok' in way.get(t, ()) for t in T if T[t] >= g): o = {**{t: 'grunt' for t in T if T[t] >= g}, **{t: w for t, w in o.items() if w == 'bru'}}
+        if o: out[p] = o
+    J['naboer'] = dict(sorted(out.items()))
+    for k, v in out.items(): J['dybde'][k] = {**v, **J['dybde'].get(k, {})}
+    J['dybde'] = dict(sorted(J['dybde'].items())); json.dump(J, open(OUT, 'w', encoding='utf-8'), ensure_ascii=False, indent=1); print('skrev', OUT, json.dumps(out, ensure_ascii=False))
 
 
 def les(tarfile, runs):
@@ -213,11 +241,12 @@ def data(rows, only=()):
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(); ap.add_argument('--tar'); ap.add_argument('--bare', default='', help='with --tar and --data: only these places (ids), measured again into FILE, the rest of it kept'); ap.add_argument('--tabell', nargs='+'); ap.add_argument('--data', nargs='+'); ap.add_argument('--rest', nargs='+', help='the places where a type the place takes is not planned yet, for benk.py --alle --strek'); 
-    ap.add_argument('--dybde'); ap.add_argument('--del', dest='dele', default=''); ap.add_argument('--dybde-tabell', nargs='+'); ap.add_argument('--dybde-data', nargs='+'); a = ap.parse_args()
+    ap.add_argument('--dybde'); ap.add_argument('--del', dest='dele', default=''); ap.add_argument('--dybde-tabell', nargs='+'); ap.add_argument('--dybde-data', nargs='+'); ap.add_argument('--naboer', nargs='+'); a = ap.parse_args()
     if a.tar: asyncio.run(tar(a.tar, [x for x in a.bare.split(',') if x]))
     elif a.dybde: asyncio.run(dybde(a.dybde, a.dele, [x for x in a.bare.split(',') if x]))
     elif a.dybde_tabell: dtabell(dlest(a.dybde_tabell))
     elif a.dybde_data: ddata(dlest(a.dybde_data))
+    elif a.naboer: naboer(a.naboer)
     elif a.tabell: tabell(les(a.tabell[0], a.tabell[1:]))
     elif a.data: data(les(a.data[0], a.data[1:]), {x for x in a.bare.split(',') if x})
     elif a.rest: print(','.join(sorted(r['id'] for r in les(a.rest[0], a.rest[1:]).values() if any(v is False for v in r['bane'].values()) and any(t not in r['why'] and r['bane'][t] is not True for t in r['tar_']) or any(v is None for v in r['bane'].values()))))

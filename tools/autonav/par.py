@@ -102,7 +102,9 @@ def til_nettet(files, secs=150):
     for f in files:
         for l in open(f, encoding='utf-8'):
             r = json.loads(l); r['i'] = BOATS.index(r['bat']); R[(r['a'], r['b'], r['bat'])] = r; T.setdefault((*sorted((r['a'], r['b'])), r['bat']), r.get('type')) or T.update({(*sorted((r['a'], r['b'])), r['bat']): r.get('type')})
+    N = json.load(open(os.path.join(ROOT, 'src', 'data', 'innseiling.json'), encoding='utf-8')).get('naboer', {})   # (grenser.py --naboer, before this: a place she is shut in at gets no way of its own)
     for (a, b, bt), r in R.items():
+        if r.get('type') in N.get(a, {}) or r.get('type') in N.get(b, {}): continue
         if r.get('why'): out.setdefault((*sorted((a, b)), bt), (0, [a, b, T.get((*sorted((a, b)), bt)) or bt])); continue
         if not r.get('nm'): continue
         K = [q for x, y in ((a, b), (b, a)) for u in BOATS if (q := R.get((x, y, u))) and q.get('nm') and (u == bt or r['i'] < q['i'] < 3)]; q = min(K, key=lambda q: q['nm'])

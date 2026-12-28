@@ -1545,7 +1545,20 @@
    "bunntral": "kai"
   },
   "sv538400_1491817": {
-   "pelagisk": "kai"
+   "sjark": "grunt",
+   "hurtigsjark": "grunt",
+   "garnsjark": "grunt",
+   "sjarkny": "grunt",
+   "breisjark": "grunt",
+   "snurrevad11": "grunt",
+   "kyst15": "grunt",
+   "snurrevad15": "grunt",
+   "kyst21": "grunt",
+   "snokrabbe": "grunt",
+   "autoliner": "grunt",
+   "bunntral": "grunt",
+   "pelagisk": "kai",
+   "ringnot38": "grunt"
   },
   "sv581274_896576": {
    "pelagisk": "kai"
@@ -1722,5 +1735,23 @@
    "autoliner": "kai"
   }
  },
- "dybdeOm": "By the chart's own depths (#dybde2): every boat type a place is shut to, and why: kai (under half a metre of water under her keel by the quay), grunt, trangt, bru (tools/autonav/grenser.py --dybde). Not edited by hand."
+ "dybdeOm": "By the chart's own depths (#dybde2): every boat type a place is shut to, and why: kai (under half a metre of water under her keel by the quay), grunt, trangt, bru (tools/autonav/grenser.py --dybde). Not edited by hand.",
+ "naboer": {
+  "sv538400_1491817": {
+   "sjark": "grunt",
+   "hurtigsjark": "grunt",
+   "garnsjark": "grunt",
+   "sjarkny": "grunt",
+   "breisjark": "grunt",
+   "snurrevad11": "grunt",
+   "kyst15": "grunt",
+   "snurrevad15": "grunt",
+   "kyst21": "grunt",
+   "snokrabbe": "grunt",
+   "autoliner": "grunt",
+   "bunntral": "grunt",
+   "pelagisk": "grunt",
+   "ringnot38": "grunt"
+  }
+ }
 }
