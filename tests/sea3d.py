@@ -47,7 +47,9 @@ SPRAYC = """(() => { const D = G3._debug, F = D.foam, s = F.sd, U = D.env.wind; 
 # size of the window, and most of the test waited for numbers the processor works out in the frame (the sea state's sectors, 25 ms of work
 # a frame; the near map; the drops), so it waited for pictures nobody looked at. The 3D view is on all the time and every frame runs as in
 # the game (the boat, the waves, the tiles, the maps, the spray); only the calls that fill pixels (draw and clear) are held back while
-# __T.on is false. Then the canvas keeps the last picture drawn, so a screenshot shows a whole frame and does not wait for the next ones.
+# __T.on is false, the foam map and the wave tiles too: they are most of a frame's cost here, and the same in a window of any size. The foam map
+# then neither ages nor grows, so it is begun anew when the drawing goes on (FOAM.fresh, as after a jump); without that the storm's foam lay on in
+# the pictures of a calm sea (seen in the first try). The canvas keeps the last picture drawn, so a screenshot shows a whole frame at once.
 # What is judged on pixels, on GL errors or on «is drawn» (the drawn foam, every picture, the lighter seas, #novtf) is drawn for real
 TEGN = """(() => { const T = window.__T = {on:true, f:0, drawn:0, gl:null}, get0 = HTMLCanvasElement.prototype.getContext;
   HTMLCanvasElement.prototype.getContext = function(k, ...a){ const g = get0.call(this, k, ...a);
@@ -64,7 +66,7 @@ async def frames(pg, n, ms=0, limit=300):
 async def still(pg): await pg.evaluate("__T.on = false")
 async def drawn(pg, n, ms=0):
     """n frames drawn for real, and the GPU done with them (a pixel read back waits for it); something must have been drawn."""
-    d0 = await pg.evaluate("(__T.on = true, __T.drawn)"); await frames(pg, n + 1, ms)   # (+1: the frame the counter is in may have begun before)
+    d0 = await pg.evaluate("(() => { if (!__T.on) G3._debug.foam.fresh = true; __T.on = true; return __T.drawn; })()"); await frames(pg, n + 1, ms)   # (+1: the frame the counter is in may have begun before)
     d1 = await pg.evaluate("(() => { const g = __T.gl; g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, new Uint8Array(4)); return __T.drawn; })()")
     if d1 - d0 < n * 20: raise RuntimeError('nothing was drawn: %d calls in %d frames' % (d1 - d0, n))
 async def picture(pg, path, n, **kw):
@@ -221,7 +223,7 @@ async def main():
         tiles = []
         for n, U in BF:
             await pg.evaluate(f"WX_FORCE = {{w:{U}, d:315}}; G3._debug.WV.init = false;"); await frames(pg, 5, 3000)
-            f = f'sea3d_bf{n}.png'; await picture(pg, f, 4); tiles.append((f, f'Beaufort {n} · {U} m/s'))
+            f = f'sea3d_bf{n}.png'; await picture(pg, f, 2); tiles.append((f, f'Beaufort {n} · {U} m/s'))
         await sheet(tiles, 'sea3d_bf.png', 3); stage('Beaufort pictures done')
         tiles, lee = [], {}
         for key, name, setup in [('wind', 'Husøy-feltet, NV 17 m/s', "const g = GROUNDS[0].p; S.boat.pos = {x:g.x, y:g.y};"), ('lee', 'Husøy-feltet, S 17 m/s', "const g = GROUNDS[0].p; S.boat.pos = {x:g.x, y:g.y}; WX_FORCE.d = 180;"),
@@ -239,7 +241,7 @@ async def main():
                 R['shoal'] = await pg.evaluate("""(() => { const D = G3._debug, sh = D.WV.shoal; if (!sh || !sh.live()) return null; let n = 0, good = 0;
                   for (let k = 0; k < 400 && n < 40; k++){ const x = D.bv.x + (k % 20 - 10) * 30, z = D.bv.z + (Math.floor(k / 20) - 10) * 30, a = sh.shoalAt(x, z).slice(); const w = Math.hypot(a[2], a[3]); if (a[0] >= 60 || a[0] < 2 || w < 0.5) continue; n++;
                     const b = sh.shoalAt(x + a[2] / w * 60, z + a[3] / w * 60); if (b[0] < a[0] - 0.3) good++; } return {n, good}; })()""")
-            f = f'sea3d_{key}.png'; await picture(pg, f, 4); tiles.append((f, f'{name} · vindsjø {s[0]:.1f} m, dønning {s[1]:.1f} m'))
+            f = f'sea3d_{key}.png'; await picture(pg, f, 2); tiles.append((f, f'{name} · vindsjø {s[0]:.1f} m, dønning {s[1]:.1f} m'))
         await sheet(tiles, 'sea3d_lee.png', 2); stage('lee pictures done')
         R['lee'] = lee
         L = R['lee']
