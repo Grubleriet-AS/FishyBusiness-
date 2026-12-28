@@ -57,12 +57,12 @@ async def run(a):
         if a.lange: P = P[-4:] + BYER
         if a.bare: P = [x.split('>') for x in a.bare.split(',')]
         if a.hver > 1: P = P[::a.hver]
-        if a.dele: i, n = (int(v) for v in a.dele.split('/')); P = P[i - 1::n]
+        if a.dele: i, n = (int(v) for v in a.dele.split('/')); P = [q for j, q in enumerate(P) if j // 8 % n == i - 1]   # (eight after one another, from the same place or the next: they share the map)
         print('%d par, båter %s' % (len(P), boats), flush=True); k = 0; t0 = time.time()
         for x, y in P:
             for bt in boats:
                 if (x, y, bt) in had: continue
-                if k and k % 25 == 0: await pg.context.close(); pg = await page()   # (the page would hold the whole coast)
+                if k and k % 32 == 0: await pg.context.close(); pg = await page()   # (the page would hold the whole coast)
                 t = time.time(); k += 1
                 try: r = await asyncio.wait_for(pg.evaluate(ONE, [x, y, bt]), a.secs)
                 except Exception as e:
