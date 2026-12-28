@@ -3,6 +3,8 @@
 # regression and the gate do not know of it. Each entry of the plan is one machine: {"test", "varianter", "runder"}.
 name: Tegnemåten målt
 on:
+  push:
+    branches: [claude/testtid-maaling]
   workflow_dispatch:
     inputs:
       plan:
@@ -19,9 +21,9 @@ jobs:
       KYST_TIDSFAKTOR: '2'   # (as the regression: every test's time limit in tests/run.py twice as long)
     strategy:
       fail-fast: false
-      max-parallel: 10
+      max-parallel: 12
       matrix:
-        del: ${{ fromJSON(inputs.plan) }}
+        del: ${{ fromJSON(inputs.plan || '[{"test":"gfxtest","runder":4},{"test":"pikseltest","runder":3},{"test":"sunshot","runder":3},{"test":"wakeshot","runder":3},{"test":"seatrytest","runder":3},{"test":"bunkertest","runder":3},{"test":"sea3d","runder":1,"varianter":"swiftshader=swiftshader,mesa=mesa"},{"test":"sea3d","runder":1,"varianter":"mesa=mesa,swiftshader=swiftshader"},{"test":"sea3d","runder":1,"varianter":"swiftshader=swiftshader,mesa=mesa"},{"test":"oppshot","runder":1,"varianter":"mesa=mesa"},{"test":"vessel3d","runder":1,"varianter":"mesa=mesa"},{"test":"npcshot_fisk","runder":1,"varianter":"mesa=mesa"}]') }}
     steps:
       - uses: actions/checkout@v4
         with:
