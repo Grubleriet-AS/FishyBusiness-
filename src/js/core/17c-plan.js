@@ -12,7 +12,7 @@
 //     search goes again, a few times at most.
 // Within a length and a half of the two ends her own quay does not count (the bench's rule for her own berth, tools/autonav/benk.js).
 // Where there is no way, the answer says why and where. Nothing calls this but the bench (--autonav ny) and the flag (planOn).
-const PLAN = {on:null, realAir:false, softK:8, ver:'', sent:0, cell:2, co:100, fineR:350, k:1, w8:1.15, tries:6, boatTries:16, room:3, maxExp:6e6, w:null, id:0, wait:new Map(), n:{plans:0, ms:0, tiles:0}};
+const PLAN = {on:null, realAir:false, softK:8, ver:'', sent:0, cell:2, co:100, fineR:350, k:1, w8:1.15, tries:6, boatTries:16, shoal:100, room:3, maxExp:6e6, w:null, id:0, wait:new Map(), n:{plans:0, ms:0, tiles:0}};
 // The search: self-contained (it runs in the worker, and in Node for the unit tests). start(J) begins one; run() goes on till it has a
 // way {path, exp}, has none {why, at, cause}, or needs tiles {need:[[cell, fx, fz] ...]}, which put() gives it; block() shuts a disc.
 // Two sizes of cell on one lattice: the fine one (J.c2 m; a tile of it is a block) within J.fineR of the two ends and where a search
@@ -369,7 +369,10 @@ function planShallowEnd(B, x, z, boat, H, hit, opt){
 // still has a count of its own (PLAN.boatTries): each try learns one, and ten lay at anchor in the basin at Varangerbotn, so the way
 // in was given up after six though the way out went between them (the bench, 10.12.2026). What the map does not know, at once
 function planGiveUp(hit, n, max){ if (hit.what === 'ukjent') return true; return hit.what === 'båt' ? ++n.boats > PLAN.boatTries : ++n.tries > max; }
+// (the same shoal touched again within PLAN.shoal m: what is shut there grows to twice as much for each time, up to 15 cells more. With a cell more each time the ways
+// crept along it ten metres at a time, and six of them were all there are: the skiff by Nesna gave up in 1.5 m of water with a way 100 m off)
 function planBlockOf(hit, boat, side, c2, tries, seen){ const key = hit.what + ':' + hit.id, n = seen.get(key) || 0; seen.set(key, n + 1);
+  if (hit.what === 'grunn'){ const G = seen.get('grunner') || []; seen.set('grunner', G); const k = Math.min(4, G.filter(q => Math.hypot(q[0] - hit.x, q[1] - hit.z) < PLAN.shoal).length); G.push([hit.x, hit.z]); tries += 2 ** k - 1; }
   const tp = (hit.R || planTouchP(hit) || hit.px == null) && !n, half = boat.B / 2 + side;
   if (tp && hit.box){ const [ux, uz, l, w] = hit.box, r = w + half + c2 * (1 + tries), k = Math.max(1, Math.ceil(2 * l / r)), list = [];
     for (let i = 0; i <= k; i++){ const s = -l + 2 * l * i / k; list.push([hit.x + ux * s, hit.z + uz * s, r]); }

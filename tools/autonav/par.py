@@ -98,12 +98,12 @@ def til_nettet(files, secs=150):
     """The pairs the net should have a way of its own for (tools/leia/led.py kaipar): where the way over it is over 4 % and 0.3 nautical miles longer than one that is
     known for the same two places (the other way round, or a bigger boat's), and where none was found or it took over `secs`: [[from, to, boat] ...], with the
     boat and the direction of the known way"""
-    R = {}; out = {}
+    R = {}; out = {}; T = {}   # (T: which boat «størst» is at a pair; a search that ran out of time does not say)
     for f in files:
         for l in open(f, encoding='utf-8'):
-            r = json.loads(l); r['i'] = BOATS.index(r['bat']); R[(r['a'], r['b'], r['bat'])] = r
+            r = json.loads(l); r['i'] = BOATS.index(r['bat']); R[(r['a'], r['b'], r['bat'])] = r; T.setdefault((*sorted((r['a'], r['b'])), r['bat']), r.get('type')) or T.update({(*sorted((r['a'], r['b'])), r['bat']): r.get('type')})
     for (a, b, bt), r in R.items():
-        if r.get('why'): out.setdefault((*sorted((a, b)), bt), (0, [a, b, r.get('type') or bt])); continue
+        if r.get('why'): out.setdefault((*sorted((a, b)), bt), (0, [a, b, T.get((*sorted((a, b)), bt)) or bt])); continue
         if not r.get('nm'): continue
         K = [q for x, y in ((a, b), (b, a)) for u in BOATS if (q := R.get((x, y, u))) and q.get('nm') and (u == bt or r['i'] < q['i'] < 3)]; q = min(K, key=lambda q: q['nm'])
         if r.get('led') and r['nm'] > q['nm'] * 1.04 + 0.3: out.setdefault((*sorted((a, b)), q['bat']), (q['nm'], [q['a'], q['b'], q['type']]))
