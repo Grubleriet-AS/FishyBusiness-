@@ -97,20 +97,20 @@ const hledTurnV = (N, q, open, i, j, f, l) => q.t && q.t.v && q.t.v.size && !hle
 // s, g (the start and the goal taken), exp}; null where there is none
 const hledPath = (N, q, open, S0, G0) => farbRun(hledPathG(N, q, open, S0, G0));
 function* hledPathG(N, q, open, S0, G0){ const {m, X, Y, A, B, len} = N, g = new Float64Array(2 * m).fill(Infinity), par = new Int32Array(2 * m).fill(-1), from = new Int32Array(2 * m).fill(-1), done = new Uint8Array(2 * m);
-  const cost = (i, l) => open[i] === 2 ? l * q.slow : l, tail = s => s & 1 ? B[s >> 1] : A[s >> 1], head = s => s & 1 ? A[s >> 1] : B[s >> 1], goal = new Map(), HF = [], HS = [];
+  const cost = (i, l) => open[i] === 2 ? l * q.slow : l, tail = s => s & 1 ? B[s >> 1] : A[s >> 1], head = s => s & 1 ? A[s >> 1] : B[s >> 1], goal = new Map(), isG = new Uint8Array(2 * m), HF = [], HS = [];
   const push = (f, s) => { let i = HF.length; HF.push(f); HS.push(s); while (i > 0){ const p = (i - 1) >> 1; if (HF[p] <= f) break; HF[i] = HF[p]; HS[i] = HS[p]; i = p; } HF[i] = f; HS[i] = s; };
   const pop = () => { const s = HS[0], lf = HF.pop(), ls = HS.pop(), k = HF.length; if (k){ let i = 0; for (;;){ let c = 2 * i + 1; if (c >= k) break; if (c + 1 < k && HF[c + 1] < HF[c]) c++; if (HF[c] >= lf) break; HF[i] = HF[c]; HS[i] = HS[c]; i = c; } HF[i] = lf; HS[i] = ls; } return s; };
-  for (let k = 0; k < G0.length; k++){ const e = G0[k], s = 2 * e.i + e.d, t = tail(s), c = cost(e.i, Math.hypot(e.x - X[t], e.z - Y[t])) + e.c, o = goal.get(s); if (!o || c < o.c) goal.set(s, {c, k}); }
+  for (let k = 0; k < G0.length; k++){ const e = G0[k], s = 2 * e.i + e.d, t = tail(s), c = cost(e.i, Math.hypot(e.x - X[t], e.z - Y[t])) + e.c, o = goal.get(s); if (!o || c < o.c) goal.set(s, {c, k}); isG[s] = 1; }
   // (what is left at the least: as the crow flies to the nearest place a goal can lie, so she looks towards it and not all along the coast)
-  const gx = G0.length ? G0[0].x : 0, gz = G0.length ? G0[0].z : 0, gr = G0.reduce((v, e) => Math.min(v, e.c - Math.hypot(e.x - gx, e.z - gz)), Infinity), left = h => Math.max(0, Math.hypot(X[h] - gx, Y[h] - gz) + gr);
+  const gx = G0.length ? G0[0].x : 0, gz = G0.length ? G0[0].z : 0, gr = G0.reduce((v, e) => Math.min(v, e.c - Math.hypot(e.x - gx, e.z - gz)), Infinity), left = h => { const x = X[h] - gx, z = Y[h] - gz; return Math.max(0, Math.sqrt(x * x + z * z) + gr); };
   let best = Infinity, bs = -1, bg = -1, bp = -1, exp = 0;   // (bs: the last whole leg before the goal's; -1: she comes on to the net and leaves it on the same leg, bp the start)
   for (let k = 0; k < S0.length; k++){ const e = S0[k], s = 2 * e.i + e.d, h = head(s), l = Math.hypot(e.x - X[h], e.z - Y[h]), c = e.c + cost(e.i, l); if (c < g[s]){ g[s] = c; from[s] = k; push(c + left(h), s); }
     for (let j = 0; j < G0.length; j++){ const z = G0[j]; if (z.i !== e.i || z.d !== e.d) continue; const lz = Math.hypot(z.x - X[h], z.z - Y[h]); if (lz > l) continue; const t = e.c + cost(e.i, l - lz) + z.c; if (t < best){ best = t; bs = -1; bg = j; bp = k; } } }
   while (HF.length){ const f0 = HF[0], s = pop(); if (done[s]) continue; if (f0 >= best) break; done[s] = 1; if (!(++exp & 63)) yield;
     const f = g[s], i = s >> 1, h = head(s), t = tail(s), ux = (X[h] - X[t]) / len[i], uz = (Y[h] - Y[t]) / len[i], l0 = from[s] >= 0 ? Math.hypot(S0[from[s]].x - X[h], S0[from[s]].z - Y[h]) : len[i];
-    for (let a = N.off[h]; a < N.off[h + 1]; a++){ const j = N.adj[a]; if (j === i || !open[j]) continue; const s2 = 2 * j + (A[j] === h ? 0 : 1), c2 = cost(j, len[j]); if (f + c2 >= g[s2] && !goal.has(s2)) continue;   // (come to as cheaply before, or done: whatever the turn costs)
+    for (let a = N.off[h]; a < N.off[h + 1]; a++){ const j = N.adj[a]; if (j === i || !open[j]) continue; const s2 = 2 * j + (A[j] === h ? 0 : 1), c2 = cost(j, len[j]); if (f + c2 >= g[s2] && !isG[s2]) continue;   // (come to as cheaply before, or done: whatever the turn costs)
       const h2 = head(s2), fi = Math.acos(Math.max(-1, Math.min(1, ux * (X[h2] - X[h]) / len[j] + uz * (Y[h2] - Y[h]) / len[j]))), r = hledTurnAt(N, q, open, i, j, fi, Math.min(l0, len[j]) / 2); if (!r) continue;
-      const base = f + (r < q.R ? (q.R - r) * fi * 2 : 0), G = goal.get(s2); if (G && base + G.c < best){ best = base + G.c; bs = s; bg = G.k; }
+      const base = f + (r < q.R ? (q.R - r) * fi * 2 : 0), G = isG[s2] ? goal.get(s2) : null; if (G && base + G.c < best){ best = base + G.c; bs = s; bg = G.k; }
       const nd = base + c2; if (nd < g[s2]){ g[s2] = nd; par[s2] = s; from[s2] = -1; push(nd + left(h2), s2); } } }
   if (best === Infinity) return null;
   const legs = [[G0[bg].i, G0[bg].d]]; let s = bs; if (bs < 0) return {len:best, legs, s:S0[bp], g:G0[bg], exp};
