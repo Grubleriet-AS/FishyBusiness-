@@ -186,18 +186,22 @@ async function hledBane(a, b, type, opt, late){ const t0 = performance.now(), N 
   const chart = async (x, z, grow, x2 = x, z2 = z) => { try { const M = planCoarseM(x, z, x2, z2, grow), u0 = Math.min(x, x2) - M, u1 = Math.max(x, x2) + M, v0 = Math.min(z, z2) - M, v1 = Math.max(z, z2) + M;
       for (let v = v0; v < v1 + 6000; v += 6000) for (let u = u0; u < u1 + 6000; u += 6000) await mapNeed({x:Math.min(u, u1) / 1000, y:Math.min(v, v1) / 1000}, 4.5); await farbBlocks(u0, v0, u1, v1); return await farbRunA(planCoarseG(x, z, x2, z2, grow)); } catch (e){ return null; } };
   const E = {a:{x:ax, z:az, end:false, ban:[], far:[]}, b:{x:bx, z:bz, end:true, ban:[], far:[]}};
-  let close = late ? HLED.near : Infinity;   // (late: the planner's own search went by the same chart and did not get there)
+  let wide = false, close = late ? HLED.near : Infinity;   // (late: the planner's own search went by the same chart and did not get there)
   const reach = async e => { for (const g of HLED.grow){ if (e.g >= g) continue; e.g = g; e.co = await chart(e.x, e.z, g); e.S = []; if (e.co) for (const m of HLED.pond){ e.F = await farbRunA(hledFieldG(e.co, e.x, e.z, m)); e.S = hledNear(N, open, e.co, e.F, e.x, e.z, e.end, e.ban); if (e.S.length){ hledClose(e, close); return true; } } } return false; };
   if (!await reach(E.a)) return none({why:'ingen vei', cause:'led', at:[ax, az]}); if (!await reach(E.b)) return none({why:'ingen vei', cause:'led', at:[bx, bz]});
   let ms = 0, fail = null, Ra = null, Rb = null;
   for (let t = 0; t < HLED.tries; t++){ if (t === HLED.tries - 1) for (const e of [E.a, E.b]){ const S = e.S.filter(q => q.c > q.c0); if (S.length) e.S = S; }   // (the last: one of those that are known)
     const t1 = performance.now(), W = await farbRunA(hledPathG(N, q, open, E.a.S, E.b.S)); ms = Math.max(ms, performance.now() - t1);
+    // (no way between the places near the two ends: those farther out as well, once. The net is shut to the 21 m vessel at Svelvik, by the chart's zero, and the fjord inside is a net of its own; the planner takes her through on the water there is)
+    if (!W && close < Infinity && !wide){ wide = true; close = Infinity; for (const e of [E.a, E.b]) e.S = hledNear(N, open, e.co, e.F, e.x, e.z, e.end, e.ban); t--; continue; }
     if (!W){ if (!fail && (await reach(E.a) || await reach(E.b))) continue; return none(fail || {why:'ingen vei', cause:'led', at:[ax, az]}); }
     // (no nearer the other way: a clear detour against the straight line, where the planner can search the whole way itself)
-    let pts = hledPts(N, q, open, W); const ia = hledOut(pts, E.a.F, W.s.c0), rv = pts.map(p => [p[0], p[1]]).reverse(), ib = hledOut(rv, E.b.F, W.g.c0), kb = pts.length - 2 - ib.k;
+    let pts = hledPts(N, q, open, W), ia = hledOut(pts, E.a.F, W.s.c0); const rv = pts.map(p => [p[0], p[1]]).reverse(); let ib = hledOut(rv, E.b.F, W.g.c0); const kb = pts.length - 2 - ib.k;
     if (ia.k < kb || ia.k === kb && Math.hypot(ia.x - pts[kb + 1][0], ia.z - pts[kb + 1][1]) > Math.hypot(ib.x - pts[kb + 1][0], ib.z - pts[kb + 1][1]) + 3 * HLED.join) pts = [[ia.x, ia.z, 0, 0]].concat(pts.slice(ia.k + 1, kb + 1), [[ib.x, ib.z, 0, pts[kb + 1][3]]]);
-    // (the two ends meet, no net between them: the chart has water through a sound where she may have no room. The planner has looked, or will: here each keeps nearer its own end)
-    else { close = Math.min(close, 2 * HLED.near) / 2; const c = hledClose(E.a, close); if (hledClose(E.b, close) || c) continue; return none({why:'ingen vei', cause:'led', at:[ax, az]}); }
+    // (the two ends meet, no net between them: the chart has water through a sound where she may have no room. The planner has looked, or will: here each keeps nearer its own end.
+    // As near as they can be and it has looked: the net's own way between the two places, all of it. The autoliner at Arendal, 5 km by the chart and 12 by the net)
+    else { close = Math.min(close, 2 * HLED.near) / 2; const c = hledClose(E.a, close); if (hledClose(E.b, close) || c) continue; if (!late || W.len < 3 * HLED.join) return none({why:'ingen vei', cause:'led', at:[ax, az]});
+      ia = {k:0, x:pts[0][0], z:pts[0][1], d:W.s.c0}; ib = {k:0, x:rv[0][0], z:rv[0][1], d:W.g.c0}; }
     const A = pts[0], Z = pts[pts.length - 1], pt = p => ({x:p[0] / 1000, y:p[1] / 1000});
     // The planner's own way between an end and the net is asked with the same limit as a short way that the net may have too (brief): where it does not come
     // through, the chart has water there that she cannot take: the places near that end are kept (hledClose), so the net answers for the rest, and where there
