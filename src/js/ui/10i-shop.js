@@ -287,12 +287,22 @@ async function haillTell1(){
       if (gone){ if (S.haill && S.haill.id === id){ S.haill = null; log('Haillen fantes ikke lenger på kontoen din og er tatt bort.', 'The luck was no longer on your account and has been taken away.'); }
         if (typeof cloudEv === 'function') cloudEv('haill_gone', {id}); }
       save(); }
-    // (the credits for the yard done now used here, HS4 yard_use; whatever the server answers, it is told)
-    while ((S.yardQ || []).length){ const id = S.yardQ[0];
+    // (the credits for the yard done now used here, HS4 yard_use; whatever the server answers, it is told. Each when it is sure, yardSure,
+    // and only by the page that has the game. gen: an answer read before this one still lists it, and is asked for again)
+    while ((S.yardQ || []).some(yardSure)){ if (TAB.held || !tabMine()) break; const id = S.yardQ.find(yardSure);
       try { await cloudRpc('yard_use', {id}); } catch (e){ break; }
-      const q = S.yardQ || [], i = q.indexOf(id); if (i >= 0) q.splice(i, 1); save(); } }
+      const q = S.yardQ || [], i = q.indexOf(id); if (i >= 0) q.splice(i, 1); SHOP.gen++; save(); }
+    if (!TAB.lost && !(S.yardQ || []).every(yardSure)){ clearTimeout(SHOP.yardT); SHOP.yardT = setTimeout(() => haillTell(), YARD_SURE_MS); } }
   catch (e){ console.error(e); }
 }
+// Is a «Ferdig nå» used here sure to be in the game that goes on? The server gives a used one never again, so it is told only when this
+// page still has the game YARD_SURE_MS after the use. Two pages back from the payment (sak #583, 12.12.2026): the new one had read the
+// game, the older one got the purchase, finished the job and told the server at once, and saw 2.4 s later that it was passed by (the
+// new page's mark in localStorage reaches another page late), so the job ran on in the game that was played and the purchase was gone.
+// Until it is told, the id is in the save (S.yardQ) and no credit here (srvApply), and in a game without the use it is still unused on
+// the server and delivered there. A page opened again counts the time anew
+const YARD_SURE_MS = 15000;
+function yardSure(id){ const at = SHOP.yardAt || (SHOP.yardAt = {}); return Date.now() - (at[id] || (at[id] = Date.now())) >= YARD_SURE_MS; }
 // ---- HS4: the server is the truth ----
 // Is what the server keeps only the server's to give here? With the cloud and a server that has HS4 (or not asked yet): yes. On the
 // game's own sites with the cloud off (#nocloud, no network, GitHub Pages): yes, and nothing new is won. Where there is no cloud
@@ -338,17 +348,20 @@ async function srvImport(st){
 async function shopClaim4(){
   if (S.achH){ try { await cloudRpc('ach_haill', {ch:1}); delete S.achH; } catch (e){ if (/ 404$/.test(String(e && e.message))){ SHOP.hs4 = false; } } }
   if (SHOP.hs4 === false){ if (S.achH){ delete S.achH; giveHaill('haill', 'gift'); save(); } return null; }
-  // (the state first: it says whether the server has HS4, and only then is the server told of what was switched on here, with its minute)
+  // (the state first: it says whether the server has HS4, and only then is the server told of what was switched on here, with its minute.
+  // due: what the server must hear before its answer can be used; a «Ferdig nå» not sure yet, yardSure, does not hold up a new purchase)
+  const due = () => (S.haillQ || []).length > 0 || (S.yardQ || []).some(yardSure);
   let st, tries = 0;
   for (;;){ const g0 = SHOP.gen;
     try { st = await cloudRpc('shop_state', {}); } catch (e){ if (/ 404$/.test(String(e && e.message))){ SHOP.hs4 = false; if (S.achH){ delete S.achH; giveHaill('haill', 'gift'); save(); } return null; } return 0; }
     if (!st || st.v !== 4 || !Array.isArray(st.list) || !isFinite(st.t)){ SHOP.hs4 = false; return null; }
     SHOP.hs4 = SHOP.hs = true; haillInit();
-    if ((S.haillQ || []).length || (S.yardQ || []).length){ await haillTell(); if ((S.haillQ || []).length || (S.yardQ || []).length || tries++ > 4) return 0; continue; }
+    if (due()){ await haillTell(); if (due() || tries++ > 4) return 0; continue; }
     if (!st.imp){ if (tries++ < 2 && await srvImport(st)) continue; return 0; }   // (not brought over, and the server not reached: nothing is written over yet)
     // (a haill switched on or a credit used while the answer was on its way: told, and asked again)
     if (SHOP.gen !== g0 && tries++ < 4){ await haillTell(); continue; }
     break; }
+  if (!tabMine()) return 0;   // (passed by while the server answered: the page that has the game delivers)
   return srvApply(st);
 }
 function srvApply(st){
@@ -452,7 +465,7 @@ function shopWords(gifts, thanks, refs){
     msg(gameName(S.lang), no, en); toast(shopL(no, en)); }
 }
 async function shopClaim(){
-  if (!CLOUD.on || !CLOUD.user) return 0;
+  if (!CLOUD.on || !CLOUD.user || !tabMine()) return 0;   // (a page passed by asks for nothing: shop_state delivers, and its game is not played)
   // (HS4: a server that has shop_state is the truth, and the copy is written over; one from before it goes on as after HS3, below.
   // One claim at a time: two answers must never be written over each other)
   if (SHOP.claiming) return SHOP.claiming;
@@ -550,7 +563,7 @@ function shopStart(){
   const done = () => { SHOP.sid = null; try { localStorage.removeItem(KEY_KJOP); } catch (e){} };
   // (it ends when this purchase's own grants are in the game, S.shopGiven, not when anything else is delivered; or when the server says the
   // session ended unpaid, was refunded or is not this player's. A server from before the ids: anything delivered ends it, as before)
-  const ask = async () => { if (SHOP.asking) return; SHOP.asking = true;
+  const ask = async () => { if (SHOP.asking || TAB.lost) return; SHOP.asking = true;
     try { const sid = SHOP.sid, v = sid ? await shopVerify(sid) : null, n = await shopClaim(), st = v && v.st, ids = v && v.ids;
       const got = !!sid && st === 'paid' && !!ids && ids.length > 0 && ids.every(id => (S.shopGiven || []).includes(id)), was = !!sid && !ids && n > 0;
       if ((got || was) && typeof cloudEv === 'function') cloudEv('shop_got', {via:SHOP.via, s:Math.round((Date.now() - SHOP.sidAt) / 1000)});
