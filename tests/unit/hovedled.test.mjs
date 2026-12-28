@@ -11,7 +11,7 @@ export default function (t){
     L.forEach(([, , o = {}], i) => { const w = o.w == null ? 60 : o.w, dm = o.dm == null ? 12.7 : o.dm; for (let c = 0; c < k; c++) W[i * k + c] = D[c] <= dm ? w : 0; DM[i] = Math.floor(dm * 10); U[i] = o.u == null ? 255 : o.u * 4; });
     return K.hledNet({n:P.length, m, D, v:'t', X:Int32Array.from(P.map(p => p[0])), Y:Int32Array.from(P.map(p => p[1])), A:Uint16Array.from(L.map(l => l[0])), B:Uint16Array.from(L.map(l => l[1])), W, DM, U}); };
   const BOAT = {skiff:{L:5.9, B:2.45, T:0.6, R:12, sq:0, air:2.1}, kyst21:{L:21, B:7.2, T:3.4, R:42, sq:0.4, air:7.35}, pelagisk:{L:75, B:15.5, T:7.5, R:150, sq:1.1, air:16}};
-  const way = (N, b, s = 0, g = 3) => { const q = K.hledNeeds(D, b, b.sq, 2, b.R, 3), open = K.hledOpen(N, q, () => b.air + 1), at = (p, c) => { const o = []; for (let a = N.off[p]; a < N.off[p + 1]; a++){ const i = N.adj[a]; if (open[i]) o.push({i, d:(N.A[i] === p) === (c === 's') ? 0 : 1, x:N.X[p], z:N.Y[p], c:0}); } return o; };
+  const way = (N, b, s = 0, g = 3) => { const q = K.hledNeeds(D, b, b.sq, 2, b.R, 3); q.t = K.hledTurns(N, q, b, b.sq); const open = K.hledOpen(N, q, () => b.air + 1), at = (p, c) => { const o = []; for (let a = N.off[p]; a < N.off[p + 1]; a++){ const i = N.adj[a]; if (open[i]) o.push({i, d:(N.A[i] === p) === (c === 's') ? 0 : 1, x:N.X[p], z:N.Y[p], c:0}); } return o; };
     const P = K.hledPath(N, q, open, at(s, 's'), at(g, 'g')); return P && {P, q, open, legs:P.legs.map(l => l[0]).join(','), pts:K.hledPts(N, q, open, P)}; };
   // from 0 to 3: the short way over 1 (legs 0, 1, 2), or the long one round over 4 and 5 (legs 3, 4, 5)
   const P = [[0, 0], [2000, 0], [4000, 0], [6000, 0], [1000, 3000], [5000, 3000]], ring = o => net(P, [[0, 1], [1, 2, o], [2, 3], [0, 4], [4, 5], [5, 3]]);
@@ -50,6 +50,16 @@ export default function (t){
     let bad = [], got = 0, near = 9; for (const b of [skiff, kyst21, pelagisk]){ const q = K.hledNeeds(D, b, b.sq, 2, b.R, 3); for (const f of [0.05, 0.1, 0.2, 0.35, 0.5, 0.8, 1, 1.5, 2, 2.3]) for (let w = Math.ceil(q.clr); w <= 60; w += 3) for (const l of [20, 60, 1000]){ const r = K.hledTurn(q, f, w, l); if (!r) continue; got++; const o = out(b, f, r) + 2; near = Math.min(near, w - o); if (o > w + 0.05) bad.push([b.L, f, w, l, +r.toFixed(1), +o.toFixed(1)]); } }
     t.ok(!bad.length && got > 300, 'skroget med endene holder seg innenfor bredden i hver sving hun får', bad.length ? bad.slice(0, 5) : got); t.ok(near < 0.3, 'og svingen er ikke stengt når det er plass: den trangeste har under 0,3 m igjen', near);
     t.ok(K.hledTurn(K.hledNeeds(D, pelagisk, 1.1, 2, 150, 3), 3, 60, 1000) === 0, 'og hun snur aldri helt rundt i leden'); }
+  // a turn the widths shut and the whole hull was swept free round (N.boats, TI, TJ, TK): hers when she is no bigger than the boat it was swept with
+  { const N = hook(14), S = b => [b.L, b.B, b.T, b.sq, b.R], legs = (b, boats, k = 0) => { Object.assign(N, {boats, TI:Uint16Array.of(0), TJ:Uint16Array.of(1), TK:Uint8Array.of(k)}); const w = way(N, b, 0, 2); return w && w.legs; };
+    t.eq(legs(pelagisk, []), '2,3,4', 'ingen svinger prøvd: utenom som før'); t.eq(legs(pelagisk, [S(pelagisk)], 3), '0,1', 'svingen prøvd fri med henne: rundt hjørnet');
+    t.eq(legs(pelagisk, [S(kyst21)]), '2,3,4', 'prøvd med en mindre båt: ikke hennes'); t.eq(legs({...pelagisk, L:70}, [S(pelagisk)], 3), '0,1', 'prøvd med en større: også hennes');
+    const q = K.hledNeeds(D, pelagisk, pelagisk.sq, 2, pelagisk.R, 3); legs(pelagisk, [S(pelagisk)], 3); t.near(K.hledTurns(N, q, pelagisk, pelagisk.sq).get(1), 150 / 8, 1e-9, 'med radien den ble prøvd med'); }
+  // the way in from the net is a clear detour for her: another place is asked, and where there is none better the detour stands
+  { const e = {far:[], S:[{x:0, z:0, c:1000, c0:1000}, {x:500, z:0, c:1400, c0:1400}, {x:9000, z:0, c:7000, c0:7000}]}, at = e.S[0];
+    t.eq(K.hledFar(e, 3400, 1000, [0, 0], at), false, 'litt lenger enn kartet sa: hun tar den'); t.eq(e.S.map(q => q.c).join(','), '1000,1400,7000', 'og ingenting er dyrere');
+    t.eq(K.hledFar(e, 9000, 1000, [0, 0], at), true, 'en klar omvei: spør på nytt'); t.eq(e.S.map(q => q.c).join(','), '9000,9400,7000', 'og stedene rundt koster det omveien koster, så det andre stedet er nærmest');
+    t.eq(K.hledFar(e, 9000, 1000, [0, 0], at), false, 'samme sted en gang til: det finnes ikke noe kortere, og omveien står'); }
   // on to the same leg and off it again, and never backwards along it
   { const N = net([[0, 0], [9000, 0]], [[0, 1]]), q = K.hledNeeds(D, skiff, 0, 2, 12, 3), o = K.hledOpen(N, q, () => 3), e = (x, d) => ({i:0, d, x, z:0, c:100}), both = x => [e(x, 0), e(x, 1)], a = K.hledPath(N, q, o, both(1000), both(8000)), b = K.hledPath(N, q, o, both(8000), both(1000));
     t.near(a.len, 7200, 0.5, 'av og på samme etappe'); t.near(b.len, 7200, 0.5, 'og motsatt vei'); t.eq([a.legs[0][1], b.legs[0][1]].join(','), '0,1', 'med riktig retning'); }
@@ -79,9 +89,9 @@ export default function (t){
     t.ok([{near:true}, {net:false}, {soft:1}, {keep:true}].every(o => !w(100, o) && !m(100, o)), 'aldri for nettets egne ender eller planleggerens andre forsøk'); }
 
   // the file, written as tools/leia/led.py writes it
-  const file = N => { const h = Buffer.from(JSON.stringify({n:N.n, m:N.m, D})), len = Buffer.alloc(4); len.writeUInt32LE(h.length); const pad = Buffer.alloc((4 - (8 + h.length) % 4) % 4), raw = a => Buffer.from(a.buffer, a.byteOffset, a.byteLength);
-    return new Uint8Array(Buffer.concat([Buffer.from('HLD1'), len, h, pad, raw(N.X), raw(N.Y), raw(N.A), raw(N.B), raw(N.W), raw(N.DM), raw(N.U)])); };
-  const N0 = ring({w:7, dm:8, u:12}), N1 = K.hledRead(file(N0)); t.ok(['X', 'Y', 'A', 'B', 'W', 'DM', 'U', 'len', 'adj'].every(k => Array.from(N0[k]).join() === Array.from(N1[k]).join()), 'fila leses tilbake som den ble skrevet');
+  const file = N => { const h = Buffer.from(JSON.stringify({n:N.n, m:N.m, D, t:N.TI.length, boats:N.boats})), len = Buffer.alloc(4); len.writeUInt32LE(h.length); const pad = Buffer.alloc((4 - (8 + h.length) % 4) % 4), raw = a => Buffer.from(a.buffer, a.byteOffset, a.byteLength);
+    return new Uint8Array(Buffer.concat([Buffer.from('HLD1'), len, h, pad, raw(N.X), raw(N.Y), raw(N.A), raw(N.B), raw(N.TI), raw(N.TJ), raw(N.W), raw(N.DM), raw(N.U), raw(N.TK)])); };
+  const N0 = Object.assign(ring({w:7, dm:8, u:12}), {boats:[[75, 15.5, 7.5, 1.1, 150]], TI:Uint16Array.of(0, 3, 4), TJ:Uint16Array.of(1, 4, 5), TK:Uint8Array.of(0, 2, 1)}), N1 = K.hledRead(file(N0)); t.ok(['X', 'Y', 'A', 'B', 'W', 'DM', 'U', 'len', 'adj', 'TI', 'TJ', 'TK', 'boats'].every(k => Array.from(N0[k]).join() === Array.from(N1[k]).join()), 'fila leses tilbake som den ble skrevet');
   t.throws(() => K.hledRead(file(N0).slice(0, 200)), 'en avkuttet fil er en feil'); t.throws(() => K.hledRead(new Uint8Array(40)), 'og en fil som ikke er nettet');
 
   // the baked net itself
@@ -92,6 +102,6 @@ export default function (t){
   t.ok(N.U.some(u => u < 255) && N.U.every(u => u >= 8), 'bruene er med, og ingen etappe ligger under en bru ingen kommer under');
   // Oslo, Bergen, Tromsø, Kirkenes: one way for the smallest, the 21 m vessel and the biggest
   const near = (lat, lon) => { const p = K.natP(lat, lon); let b = 0, d = Infinity; for (let i = 0; i < N.n; i++){ const q = Math.hypot(N.X[i] - p.x * 1000, N.Y[i] - p.y * 1000); if (q < d){ d = q; b = i; } } return b; };
-  for (const [name, b] of Object.entries(BOAT)){ const q = K.hledNeeds(N.D, b, b.sq, 2, b.R, 3), open = K.hledOpen(N, q, () => b.air + 1), from = p => { const o = []; const x = N.X[p], z = N.Y[p]; for (let i = 0; i < N.m; i++){ if (!open[i]) continue; for (const e of [N.A[i], N.B[i]]) if (Math.hypot(N.X[e] - x, N.Y[e] - z) < 8000) for (const d of [0, 1]) o.push({i, d, x:N.X[e], z:N.Y[e], c:0}); } return o; };
+  for (const [name, b] of Object.entries(BOAT)){ const q = K.hledNeeds(N.D, b, b.sq, 2, b.R, 3); q.t = K.hledTurns(N, q, b, b.sq); const open = K.hledOpen(N, q, () => b.air + 1), from = p => { const o = []; const x = N.X[p], z = N.Y[p]; for (let i = 0; i < N.m; i++){ if (!open[i]) continue; for (const e of [N.A[i], N.B[i]]) if (Math.hypot(N.X[e] - x, N.Y[e] - z) < 8000) for (const d of [0, 1]) o.push({i, d, x:N.X[e], z:N.Y[e], c:0}); } return o; };
     const t0 = Date.now(), w = K.hledPath(N, q, open, from(near(59.0, 10.6)), from(near(69.85, 30.2))), ms = Date.now() - t0; t.ok(w && w.len > 2000000 && w.len < 3300000, 'ytre Oslofjord til Kirkenes med ' + name, w && [Math.round(w.len / 1852) + ' nm', ms + ' ms', w.legs.length]); t.ok(ms < 1000, 'søket under ett sekund (' + name + ')', ms); }
 }

@@ -7,8 +7,8 @@ laid with what each leg has room for: how wide for each depth, the least water, 
     node build.mjs (with the whole coast and the vec packs in dist-vec/), then, each step kept in tools/leia/out/ and taken up where it stopped:
     python3 tools/leia/led.py maal        every leg of today's net measured
     python3 tools/leia/led.py bygg        that, the short cuts, the big boats' own ways, and the file (an hour or two the first time)
-    python3 tools/leia/led.py sveip       the file as it lies in a build (KYST_DIST), every tight leg and turn swept with the whole hull;
-                                          what it finds is shut for that boat in the file (then build again)
+    python3 tools/leia/led.py sveip       the file, every tight leg and turn swept with the whole hull; what it finds is shut for that boat in
+                                          the file (run again till it finds nothing)
 """
 import argparse, base64, collections, hashlib, heapq, json, math, os, subprocess, sys, zlib
 import numpy as np
@@ -149,7 +149,30 @@ def net(par):
     V = boats(); R = measure(base(), 'maal', par); R.update(measure(snar(R) - set(R), 'snar', par))
     for name in ('pelagisk', 'snokrabbe', 'bunntral', 'autoliner', 'ringnot38', 'kyst21', 'sjark', 'skiff'):
         for side in (6, 4): R.update(measure(around(R, V[name], name, side, par) - set(R), 'veier', par))
-    return V, R
+    return V, weld(V, R, par)
+
+
+def weld(V, R, par, most=15):
+    """Two places less than `most` m apart made one (ways that cross, or end by a fairway's bend): a long vessel cannot turn on a leg of a few
+    metres. The legs of the one with the fewest go to the other, measured there; where they have less room for some boat, both stand"""
+    ends = lambda k: (tuple(xy(k)[:2]), tuple(xy(k)[2:])); done = set(); n0 = len(R); n = 0
+    while True:
+        adj = collections.defaultdict(set); used = set(); plan = []
+        for k in R: a, b = ends(k); adj[a].add(b); adj[b].add(a)
+        for k in sorted((k for k in R if length(k) < most and k not in done), key=lambda k: (length(k), k)):
+            h, g = sorted(ends(k), key=lambda p: (len(adj[p]), p)); near = adj[h] - {g}
+            if ({h, g} | near) & used: continue
+            used |= {h, g} | near; done.add(k); plan.append((h, g, [(key(p, h), key(p, g)) for p in near]))
+        if not plan: break
+        R.update(new := measure({b for *_, L in plan for _, b in L} - set(R), 'sveis', par))
+        for h, g, L in plan:
+            # (as open to every boat as the leg it takes the place of, and at the same speed)
+            if all(opens(b, *least(R[y])[::2]) in ((1,) if (o := opens(b, *least(R[x])[::2])) == 1 else (1, 2) if o == 2 else (0, 1, 2)) for x, y in L for b in V.values()):
+                n += 1
+                for x, _ in L: del R[x]
+                del R[key(h, g)]
+    print('%d steder lagt sammen med ett ved siden av: %d etapper ble %d' % (n, n0, len(R)), flush=True)
+    return R
 
 
 def cut(k, p):
@@ -174,7 +197,7 @@ def cut(k, p):
     return out
 
 
-def write(V, R, path):
+def write(V, R, path, par):
     L = {}
     for k, p in R.items():
         for q, w, d, u in cut(k, p):
@@ -185,45 +208,79 @@ def write(V, R, path):
     assert len(P) < 65536
     X = np.array([p[0] for p in P], '<i4'); Y = np.array([p[1] for p in P], '<i4'); A = np.array([I[tuple(xy(k)[:2])] for k in K], '<u2'); B = np.array([I[tuple(xy(k)[2:])] for k in K], '<u2')
     W = np.array([L[k][0] for k in K], np.uint8); DM = np.array([min(127, int(L[k][1] * 10 + 1e-6)) for k in K], np.uint8); U = np.array([255 if L[k][2] >= 63 else int(L[k][2] * 4 + 1e-6) for k in K], np.uint8)
-    head = json.dumps({'n': len(P), 'm': len(K), 'D': D, 'src': 'Kystverket: hovedled og biled (Geonorge WFS farled), NLOD; malt mot spillets kart (tools/leia/led.py)'}).encode()
-    b = b'HLD1' + len(head).to_bytes(4, 'little') + head; b += bytes(-len(b) % 4) + X.tobytes() + Y.tobytes() + A.tobytes() + B.tobytes() + W.tobytes() + DM.tobytes() + U.tobytes()
-    with open(path, 'w') as f: f.write(base64.b64encode(b).decode())
-    print('%d steder, %d etapper, %.0f km; %.0f kB (%.0f kB pakket)' % (len(P), len(K), sum(length(k) for k in K) / 1000, len(b) / 1000, len(zlib.compress(b, 9)) / 1000))
+    N = {'head': {'D': D, 'src': 'Kystverket: hovedled og biled (Geonorge WFS farled), NLOD; malt mot spillets kart (tools/leia/led.py)', 'boats': [[V[n][k] for k in ('L', 'B', 'T', 'sq', 'R')] for n in BIG]},
+         'X': X, 'Y': Y, 'A': A, 'B': B, 'W': W, 'DM': DM, 'U': U, 'T': []}
+    N['T'] = turns(N, par); save(N, path)
+    print('%d steder, %d etapper, %.0f km, %d svinger prøvd fri' % (len(P), len(K), sum(length(k) for k in K) / 1000, len(N['T'])))
     for n, v in V.items():
         o = {k: length(k) for k in K if opens(v, L[k][0], L[k][2])}; c = collections.Counter(Graph(o).comps().values()).most_common(3); print('  %-12s %5d etapper, %6.0f km, største sammenhengende: %s steder' % (n, len(o), sum(o.values()) / 1000, [q[1] for q in c]))
 
 
-def read(path):
-    """The file back: [((x, y), (x, y)) ...], the legs as 17e-hovedled.js numbers them"""
-    b = base64.b64decode(open(path).read()); hl = int.from_bytes(b[4:8], 'little'); h = json.loads(b[8:8 + hl]); at = 8 + hl; at += -at % 4; n, m = h['n'], h['m']
-    X, Y = np.frombuffer(b, '<i4', n, at), np.frombuffer(b, '<i4', n, at + 4 * n); A, B = np.frombuffer(b, '<u2', m, at + 8 * n), np.frombuffer(b, '<u2', m, at + 8 * n + 2 * m)
-    return [((int(X[p]), int(Y[p])), (int(X[q]), int(Y[q]))) for p, q in zip(A, B)]
-
-
-# ---- the check: the net as it lies in the build (KYST_DIST), every leg and turn that is tight for a boat swept with her whole hull ----
+# ---- the file (17e-hovedled.js hledRead has its layout). T: [(leg, leg, which of BIG, times her radius is halved)] ----
 BIG = ['skiff', 'sjark', 'kyst15', 'kyst21', 'ringnot38', 'autoliner', 'snokrabbe', 'bunntral', 'pelagisk']
+
+
+def pack(N):
+    T = N['T']; h = json.dumps(dict(N['head'], n=len(N['X']), m=len(N['A']), t=len(T))).encode(); b = b'HLD1' + len(h).to_bytes(4, 'little') + h; b += bytes(-len(b) % 4)
+    b += b''.join(N[k].tobytes() for k in 'XYAB') + np.array([q[0] for q in T], '<u2').tobytes() + np.array([q[1] for q in T], '<u2').tobytes()
+    return b + b''.join(N[k].tobytes() for k in ('W', 'DM', 'U')) + bytes(q[2] * 8 + q[3] for q in T)
+
+
+def save(N, path):
+    b = pack(N); print('%.0f kB (%.0f kB pakket)' % (len(b) / 1000, len(zlib.compress(b, 9)) / 1000))
+    with open(path, 'w') as f: f.write(base64.b64encode(b).decode())
+
+
+def load(path):
+    b = base64.b64decode(open(path).read()); hl = int.from_bytes(b[4:8], 'little'); h = json.loads(b[8:8 + hl]); at = 8 + hl; at += -at % 4; n, m, c, K = h['n'], h['m'], h.get('t', 0), len(h['D'])
+    def take(kind, n):
+        nonlocal at
+        a = np.frombuffer(b, kind, n, at).copy(); at += a.nbytes; return a
+    N = {'head': h, 'X': take('<i4', n), 'Y': take('<i4', n), 'A': take('<u2', m), 'B': take('<u2', m)}; I, J = take('<u2', c), take('<u2', c)
+    N['W'] = take('u1', m * K).reshape(m, K); N['DM'] = take('u1', m); N['U'] = take('u1', m); N['T'] = [(int(i), int(j), int(k) >> 3, int(k) & 7) for i, j, k in zip(I, J, take('u1', c))]
+    return N
+
+
+places = lambda N: [((int(N['X'][p]), int(N['Y'][p])), (int(N['X'][q]), int(N['Y'][q]))) for p, q in zip(N['A'], N['B'])]   # the legs as the game numbers them
+mark = lambda N: hashlib.sha256(pack(N)).hexdigest()[:8]
+given = lambda N: "() => { HLED.net = hledRead(b64bytes('%s')); }" % base64.b64encode(pack(N)).decode()   # the net itself, put in the page: the build's own is not asked
+
+
+def turns(N, par):
+    """The turns the widths shut (LED.shut) that her whole hull goes free round, boat by boat. A leg is asked again only where it, or a turn
+    from it, is new"""
+    L = places(N); K = [key(*l) for l in L]; no = {k: i for i, k in enumerate(K)}; g = given(N)
+    S = work("async t => { const N = await hledGet(), out = []; for (let i = 0; i < N.m; i++) for (const k of t){ const s = LED.shut(N, LED.boat(N, k), i); if (s.length) out.push([i, k, s.map(v => v[0])]); } return out; }", [('liste', BIG)], os.path.join(OUT, 'sving-%s.jsonl' % mark(N)), 1, setup=g)[-1]['r']
+    ask = collections.defaultdict(list); [ask[i].append((b, sorted(K[j] for j in J))) for i, b, J in S]
+    name = lambda i: K[i] + '|' + hashlib.sha256(json.dumps(sorted(ask[i])).encode()).hexdigest()[:8]
+    jobs = {K[i]: (name(i), [i, [b for b, _ in ask[i]]]) for i in ask}; mine = {v[0] for v in jobs.values()}
+    R = [l for l in work("async ([i, t]) => { const N = await hledGet(), r = await LED.turns(i, t), p = k => [N.X[k], N.Y[k]]; return {n:r.n, t:r.t.map(v => [v[0], v[3], ...p(N.A[v[2]]), ...p(N.B[v[2]])])}; }", [jobs[k] for k in order(jobs)], os.path.join(OUT, 'sving.jsonl'), par, fresh=250, setup=g) if l['k'] in mine]
+    T = sorted({(*sorted((no[l['k'].split('|')[0]], no[key(tuple(v[2:4]), tuple(v[4:]))])), BIG.index(v[0]), v[1]) for l in R for v in l['r'].get('t', [])})
+    print('%d svinger breddene stenger for en av båtene, %d av dem er fri for skroget, ikke prøvd %d' % (sum(len(J) for *_, J in S), len(T), sum(1 for l in R if 'feil' in l['r'])), flush=True)
+    return T
+
+
+# ---- the check: every leg and turn that is tight for a boat swept with her whole hull, as the game sails it ----
 def sveip(par, path):
-    L = read(path); mark = hashlib.sha256(open(path, 'rb').read()).hexdigest()[:8]; f = os.path.join(OUT, 'sveip-%s.jsonl' % mark); no = {}
+    N = load(path); L = places(N); f = os.path.join(OUT, 'sveip-%s.jsonl' % mark(N)); no = {}
     for i, (p, q) in enumerate(L): no.setdefault(key(p, q), i)
-    R = work("([i, t]) => LED.sweep(i, t)", [(str(no[k]), [no[k], BIG]) for k in order(no)], f, par, fresh=250)
+    R = work("([i, t]) => LED.sweep(i, t)", [(str(no[k]), [no[k], BIG]) for k in order(no)], f, par, fresh=250, setup=given(N))
     n = sum(l['r'].get('n', 0) for l in R); bad = [l for l in R if l['r'].get('hit') or l['r'].get('feil')]
     print('%d svinger og etapper sveipt, %d etapper med treff' % (n, len(bad)))
-    for l in bad: print(' ', L[int(l['k'])], l['r'].get('hit') or l['r'])
     if any(l['r'].get('feil') or any(h[3] == 'ukjent' for h in l['r'].get('hit', [])) for l in bad): sys.exit('noe er ikke sveipt: kjør på nytt')
-    if bad: shut([h for l in bad for h in l['r']['hit']], L, path)
-
-
-def shut(hits, L, path):
-    """What the sweep found: the leg it lies by made too narrow for that boat, at the depth she used it at and all deeper, in the file as
-    it is (the cells the legs are measured on are 4 m, so a ridge between two of them can lie a few centimetres higher). Only what was
-    open is shut, so what was swept and free still is"""
-    V = boats(); b = bytearray(base64.b64decode(open(path).read())); hl = int.from_bytes(b[4:8], 'little'); h = json.loads(b[8:8 + hl]); n, m, K = h['n'], h['m'], len(h['D']); at = 8 + hl; at += -at % 4; at += 8 * n + 4 * m
+    if not bad: return
+    # What it found is shut for that boat: a turn that was tried by itself is taken out again; else the leg the touch lies by is made too narrow, at the
+    # depth she used it at and all deeper (the cells the legs are measured on are 4 m, so a ridge between two of them can lie a few centimetres
+    # higher). Run again: with a turn gone she goes other ways, and what is found after the first touch at a leg is not looked for
+    V = boats(); T = set(N['T']); K = len(D)
     off = lambda p, q, x: math.dist(x, (p[0] + (q[0] - p[0]) * (u := max(0, min(1, ((x[0] - p[0]) * (q[0] - p[0]) + (x[1] - p[1]) * (q[1] - p[1])) / math.dist(p, q) ** 2))), p[1] + (q[1] - p[1]) * u))
-    for name, i, j, what, x, z, *_ in hits:
-        v = V[name]; k = min((i, j), key=lambda k: off(*L[k], (x, z))); w = b[at + k * K:at + (k + 1) * K]; c = v['B'] / 2 + SIDE; f, s = cls(v['T'] + KEEL + v['sq']), cls(v['T'] + KEEL)
-        for q in range(f if f < K and w[f] >= c else s, K): b[at + k * K + q] = min(w[q], math.ceil(c) - 1)
-        print('  stengt for %s og større: etappe %d, %s' % (name, k, list(b[at + k * K:at + (k + 1) * K])))
-    with open(path, 'w') as g: g.write(base64.b64encode(bytes(b)).decode())
+    for name, i, j, what, x, z, *_ in [h for l in bad for h in l['r']['hit']]:
+        g = [q for q in T if q[:2] == (i, j) and q[2] >= BIG.index(name)]
+        if g: T -= set(g); print('  svingen tatt ut:', name, L[i], L[j], what); continue
+        v = V[name]; k = min((i, j), key=lambda k: off(*L[k], (x, z))); w = N['W'][k]; c = v['B'] / 2 + SIDE; f, s = cls(v['T'] + KEEL + v['sq']), cls(v['T'] + KEEL)
+        for q in range(f if f < K and w[f] >= c else s, K): w[q] = min(w[q], math.ceil(c) - 1)
+        print('  etappen stengt:', name, 'og større', L[k], what, w.tolist())
+    N['T'] = sorted(T); save(N, path)
 
 
 def main():
@@ -232,7 +289,7 @@ def main():
     a = ap.parse_args(); os.makedirs(OUT, exist_ok=True)
     if a.steg == 'maal': R = measure(base(), 'maal', a.par); print(len(R), 'etapper målt')
     elif a.steg == 'sveip': sveip(a.par, a.ut)
-    else: write(*net(a.par), a.ut)
+    else: write(*net(a.par), a.ut, a.par)
 
 
 if __name__ == '__main__': main()
