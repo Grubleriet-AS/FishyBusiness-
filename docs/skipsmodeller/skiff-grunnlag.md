@@ -243,7 +243,42 @@ Etter Jonas' skala (valg 17, `om-bord.md` kap. 2). Forslaget i OB0 var 57 etter 
 
 Jonas setter karakteren.
 
+## 11. Tredje utgave: bar aluminium, sveiste plater og detaljene fra ekte båter (påbegynt 28.12.2026, steg 300)
+
+Jonas 28.12.2026: «Husk, du får ganske frie tøyler designmessig så lenge realismen er ivaretatt.» De tre andre kravene hans for båtene på nytt (laget for å males, tilpasset arbeidet og redskapet, detaljer fra ekte fiskebåter) står i `docs/planer/start/300.md`.
+
+### 11.1 Kildene (sett 28.12.2026; bildene ligger ikke i repoet)
+
+Tre annonser for helsveiste aluminiumsbåter på 5,5 til 6,1 m til arbeidsbruk på norskekysten, med rundt 35 bilder av skrog, dørk, konsoll og motorbrønn:
+
+- 5,5 m med midtkonsoll og baugport: https://www.finn.no/393794913
+- 6 m arbeidsbåt: https://www.finn.no/mobility/item/445432108. Annonsen oppgir marint aluminium EN AW-5083, 6 mm plate, 8 mm kjøl, 10 mm forsterket akterspeil, tettplasserte spant og 16° bunnreisning akter (**R**).
+- 6,1 m arbeidsbåt, både blank og malt: https://www.finn.no/mobility/item/457126233
+
+Og en byggeblogg for en platebåt på 5,75 m over alt, med bilder av platene, kjølsveisen og forsterkningene: https://craigsboatbuild.blogspot.com/2014/01
+
+Alle tre båtene i annonsene har baugport, og to har styrhus. Skiffen har midtkonsoll og spiss baug og skal fortsatt ha det; det er materialet, sveisingen, listene og utstyret som hentes fra bildene, ikke formen. Bilder av nettopp en 5,9 m åpen fiskebåt i aluminium med linehaler er ikke funnet.
+
+### 11.2 Det modellen mangler mot bildene
+
+| # | Ekte båter | Modellen i dag | Tiltak |
+|---|---|---|---|
+| 1 | Blankt aluminium: grå, matt og skyet, med valseretning, riper og mørke felt rundt sveisene | Hvitmalt og helt jevn, ser ut som plast | Umalt skal være bart aluminium. Hvitt skrog var Jonas' valg 31.10.2026 og finnes fortsatt i malerbutikken |
+| 2 | Lyse, brede sveiser i alle hjørner og skjøter, også mellom platene i dørken | Tynne sveiser i samme farge som skroget | Sveiser med perler og lysere farge, plateskjøter i sidene og dørken |
+| 3 | Tykk svart gummilist rundt ripa og skrå gummilister nedover sida, eller en langsgående slitelist | Bare en tynn list rundt ripa | Kraftig ripelist og skrålister, plassert der redskapet går over |
+| 4 | Rør i aluminium: rekke på ripa, bøyler forut og rundt motoren, solide pullerter av rør | Ingen rekke, små hornpullerter | Lav rekke der den ikke er i veien for haleren, linene og bordet, motorbøyle og rørpullerter |
+| 5 | Tårnplate som speiler lys, med rutemønster, avløp og sklisikre felt på podene | Tårnplate som en jevn grå flate | Tydeligere mønster og slitte gangfelt, svarte felt på podene |
+| 6 | Konsollen er en kasse i blank plate med synlige sveiser, svart dashbord med skrudd front, vindskjerm med tykk svart ramme og visker | Hvit, avrundet kasse med tynn rute | Konsollen bygd om i plate, med samme plass for ratt, hendel og de levende skjermene |
+| 7 | Slanger og kabler i svart strømpe fra motoren inn i båten, batteribryter, lensepumpe og håndtak | Motoren står uten kobling til båten | Kabelstrømpe, styrestag, bensinslange, bryter |
+| 8 | Sideplater med spant og stivere innvendig, stropper og lommer | Glatt foring | Synlige spant og stivere der foringen er åpen |
+| 9 | Utenbords ligger bolter, løfteøyer, spygatt og avløp | Delvis på plass | Spygatt og avløp der dørken drenerer |
+
+### 11.3 Det som ikke endres
+
+Ankrene, filnavnene, rattets og hendelens plass, de levende skjermene, motoren på 60 og 90 hk som egne deler, og vannlinja for den tomme båten (10.1). Alt redskapet spillet setter ut, prøves på nytt etter første eksport: `leppestabel`, `oppmodell` og `trim` først.
+
 ## Endringslogg
 
 - 31.10.2026: første versjon, gjennomgangen før endring.
 - 09.11.2026: OB5 (kap. 10): arbeidet om bord, vannlinja for den tomme båten, 90 hk-motoren.
+- 28.12.2026: tredje utgave påbegynt (kap. 11): kildene og lista over det som mangler, skrevet før skriptet.
