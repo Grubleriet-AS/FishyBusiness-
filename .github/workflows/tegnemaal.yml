@@ -5,7 +5,7 @@
 name: Tegnemåten målt
 on:
   push:
-    branches: [claude/testtid-maaling-4]
+    branches: [claude/testtid-maaling-5]
   workflow_dispatch:
     inputs:
       plan:
@@ -24,7 +24,7 @@ jobs:
       fail-fast: false
       max-parallel: 10
       matrix:
-        del: ${{ fromJSON(inputs.plan || '[{"test":"qdowntest skoddeshot","runder":3},{"test":"lemmer flatehjelp folk2deck","runder":3},{"test":"trackfollow","runder":3},{"test":"workshot","runder":2}]') }}
+        del: ${{ fromJSON(inputs.plan || '[{"test":"sea3d","runder":1,"varianter":"gammel=swiftshader@c634f764c,ny=swiftshader"},{"test":"sea3d","runder":1,"varianter":"ny=swiftshader,gammel=swiftshader@c634f764c"},{"test":"sea3d","runder":1,"varianter":"gammel=swiftshader@c634f764c,ny=swiftshader"},{"test":"sea3d","runder":1,"varianter":"ny=swiftshader,gammel=swiftshader@c634f764c"},{"test":"monster sjoflimmer","runder":3}]') }}
     steps:
       - uses: actions/checkout@v4
         with:
