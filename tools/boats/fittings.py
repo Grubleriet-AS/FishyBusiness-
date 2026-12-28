@@ -470,7 +470,7 @@ def side_lantern(A, c, fwd, out, m_lens, m_body, m_screen, R=0.03, H=0.045, foot
     obox(A, c - f * 0.018 + o * (0.45 * R), f * 0.02, o * (0.5 * R + 0.01), z * (H / 2), m_body)
     for zz in (-1, 1):
         obox(A, c + z * (zz * (H / 2 + 0.004)) + f * (0.5 * R - 0.018) + o * (0.5 * R), f * (0.5 * R + 0.026), o * (0.5 * R + 0.016), z * 0.004, m_body)
-    obox(A, c + f * (0.5 * R + 0.002) - o * 0.012, f * (0.5 * R + 0.034), o * 0.003, z * (H / 2 + 0.008), m_screen)
+    obox(A, c + f * (0.5 * R + 0.002) - o * 0.012, f * (0.5 * R + 0.034), o * 0.003, z * (H / 2 + 0.011), m_screen)      # (3 mm over and under the housing's base and cap: in the same plane they flickered)
     if foot > 0: obox(A, c - z * (H / 2 + 0.008 + foot / 2) + f * (0.5 * R - 0.018) + o * (0.5 * R), f * (0.5 * R + 0.02), o * (0.5 * R + 0.01), z * (foot / 2 + 0.003), m_body)
 
 

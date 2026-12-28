@@ -290,11 +290,13 @@ def frame_ring(name, origin, ax_u, ax_v, outer, inner, m, off=0.01, depth=0.03, 
 
 
 def join(objs, name):
-    objs = [o for o in objs if o is not None]
-    for o in objs: apply_all(o)
+    """one object of many; a film (skitt.py: the dirt, lying a millimetre off the plate) is kept beside it until the shade is baked"""
+    objs = [o for o in objs if o is not None]; film = [o for o in objs if o.get('film')]; objs = [o for o in objs if not o.get('film')]
+    for o in objs + film: apply_all(o)
     ctx = {'object': objs[0], 'active_object': objs[0], 'selected_objects': objs, 'selected_editable_objects': objs}
     with bpy.context.temp_override(**ctx): bpy.ops.object.join()
     o = objs[0]; o.name = name; o.data.name = name
+    if film: film[0].name = name + '_film'; o['film_of'] = film[0].name
     return o
 
 
@@ -317,7 +319,13 @@ def bake_ao(o, samples=48, distance=0.9):
     me.color_attributes.active_color = me.color_attributes['AO']
     for p in bpy.context.scene.objects: p.select_set(False)
     o.select_set(True); bpy.context.view_layer.objects.active = o
+    f = bpy.data.objects.get(o.get('film_of', ''))
+    if f: f.hide_render = True          # (in the bake with the plate it lies on, a run shut the light out from the plate's own corners: a dark cloud round each)
     bpy.ops.object.bake(type='AO', target='VERTEX_COLORS')
+    if f:
+        import skitt
+        skitt.lay(f, o); f.hide_render = False; del o['film_of']
+        with bpy.context.temp_override(object=o, active_object=o, selected_objects=[o, f], selected_editable_objects=[o, f]): bpy.ops.object.join()
     return o
 
 

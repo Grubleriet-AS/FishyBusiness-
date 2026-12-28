@@ -751,7 +751,10 @@ function topsides(type){
   }
   for (let i = 0; i <= N; i++) if (!isFinite(top[i])){ let j = 1; while (j <= N && !(i - j >= 0 && isFinite(top[i - j])) && !(i + j <= N && isFinite(top[i + j]))) j++;
     const k = i - j >= 0 && isFinite(top[i - j]) ? i - j : i + j; if (k >= 0 && k <= N && isFinite(top[k])){ top[i] = top[k]; bot[i] = bot[k]; } }
-  return TOPS[type] = {z0, z1, N, top, bot};
+  // an open boat's sheer carried on over the platforms abaft her transom (28.12.2026: the second colour's line fell with them and left a
+  // wedge on the aluminium boat's quarter); every other hull's is her top as it is (a break in a decked boat's bulwark moves the line)
+  const sh = top.slice(); if ((geoOf(type) || {}).hand) for (let i = Math.ceil(N * 0.6); i <= N; i++) if (sh[i] < sh[i - 1] - 0.12 * (top[N >> 1] - bot[N >> 1])) sh[i] = sh[i - 1];
+  return TOPS[type] = {z0, z1, N, top, bot, sh};
 }
 // the lines of the designs as heights along the hull: under the sheer a stripe (about 8 % of the freeboard, 4 to 40 cm, a little down
 // from the top), the second colour below 42 % of the topsides, the waterline stripe at the bottom of them (about 7 %, 4 to 30 cm)
@@ -760,7 +763,7 @@ function designLines(TS, liv){
   const top = z => at(TS.top, z), bot = z => at(TS.bot, z), fb = z => Math.max(0.05, top(z) - bot(z)), cl = (v, a, b) => Math.max(a, Math.min(b, v));
   const L = {};
   if (liv.ripe){ L.r1 = z => top(z) - Math.max(0.03, 0.05 * fb(z)); L.r2 = z => L.r1(z) - cl(0.08 * fb(z), 0.04, 0.4); }
-  if (liv.totone) L.t = z => bot(z) + 0.42 * fb(z);
+  if (liv.totone) L.t = z => bot(z) + 0.42 * Math.max(0.05, at(TS.sh, z) - bot(z));
   if (liv.vann) L.v = z => bot(z) + cl(0.07 * fb(z), 0.04, 0.3);
   return L;
 }
@@ -1359,7 +1362,7 @@ function transom(type, P, V){
 function namePlaces(type){
   if (type in NAMEPLC) return NAMEPLC[type];
   const V = VESSELS[type] || {len:10, beam:3}, G = glbHas(type) ? glbLoad(type) : null, P = G && G.parts.lod0; let out = [];
-  if (P && P.zone){ out = (houseFront(type, P, G.parts.glass, V) || []).concat(transom(type, P, V) || []); }
+  if (P && P.zone && !(geoOf(type) || {}).hand){ out = (houseFront(type, P, G.parts.glass, V) || []).concat(transom(type, P, V) || []); }   // (an open boat worked by hand has no house: the skiff's console, paintable since 28.12.2026, was taken for one)
   // no name on the bows any more (Jonas 04.11.2026: «Fjern også navnet som står i baugen, det ser malplassert ut»): a boat with neither a
   // wheelhouse front nor a transom for it (the skiff with her outboard in the middle of it, the double-ended wooden boat) carries it small
   // on her quarters, aft on each side under the sheer, as the small open boats do
@@ -1376,6 +1379,9 @@ function namePlaces(type){
     const out3 = r => r.map(q => [q[0] + Math.sign(q[0]) * 0.03, q[1], q[2]]);
     if (st) for (const sd of st) out.push({kind:'quarter', line:'name', B:out3(sd[0]), T:out3(sd[1]), aspect:5.5, paint:P ? stripPaint(type, sd) : null});
   }
+  // (one ink for the name on both her quarters, by the paint under the two of them together: on bare metal, midway between light and
+  // dark, it came out black to starboard and white to port, 28.12.2026)
+  { const q = out.filter(p => p.kind === 'quarter' && p.paint); if (q.length === 2){ const rgb = q[0].paint.rgb.map((v, i) => (v + q[1].paint.rgb[i]) / 2); for (const p of q) p.paint = Object.assign({}, p.paint, {rgb}); } }
   return NAMEPLC[type] = out;
 }
 // the paint under a place as she is painted (liv): the hull's or the house's colour where the place lies on it, else what is there

@@ -804,7 +804,29 @@ mannskapet går og sitter (`CREW3D.visible()` i noen tusen tikk mot plassen til 
 
 **Bokstaver må ligge på ett bord.** Et merke over et land blir kuttet i to. `STRIPS` i skriptet sier hvor det er plass, og `check()` måler at registreringsmerket, navnet og kallesignalet går inn.
 
+## 27. Aluminiumsbåten på nytt (28.12.2026): bart metall, detaljer etter kostnad og skitt som begynner et sted
+
+**Bart metall må males, det kommer ikke av seg selv.** Spillets skygger har ikke noe metalledd, bare farge, lys og en svak speiling av himmelen. Aluminium ble først til da platen fikk en middelgrå (0,51; 0,47 ble for matt) med skyer i to størrelser, og alt som er slipt eller sveist, fikk ligge lyst (0,58–0,70) mot den. Over 0,65 leste båten som hvitmalt.
+
+**Tell trekanter per ting som ses.** Tårnplata brukte 21 000 trekanter på staver med seks flater hver. En linse på to trekanter leser likt i spillet. Det betalte for sveisene, rekkene og rennene, og fila ble mindre.
+
+**Bygg mellomversjonen med skriptet** (`middle()`, `Q` 2, 1 og 0): halvparten så mange trekanter som den sammenklemte, og kantene og feltet under navnet er hele.
+
+**Et hull som mangler, sier ingenting.** Tre utløp ble aldri skåret ut, fordi en stasjon lå midt i hver rute. `build()` teller hullene nå.
+
+**Skitten har en kilde.** Bruk `tools/boats/skitt.py` på hver båt, og skriv lista over utløp, vinduer, rekkestøtter, fendere, stål og arbeidssteder før rennene legges. Støy alene ser ut som smuss på linsa; en renne som begynner under et spygatt, ser ut som en båt. Tørr skitt legges ikke over navnet eller merket.
+
+**Det som ligger på en plate, bakes ikke sammen med den.** Et bånd en millimeter utenfor stenger lyset for platens egne hjørner, og de er 5–15 cm fra hverandre: en sky rundt hver renne. `Skitt.done()` merker båndene som film, og `bake_ao` legger dem på etterpå med platens egen farge og skygge.
+
+**Middelgrått er grensen mellom hvit og svart skrift.** Spillet velger etter snittet under navnet. Hold feltet under navnet og merket klart over eller klart under (luminans 0,18, rundt 0,46 i fargetall), og se på begge sidene.
+
+**Gi navnet, merket og kallesignalet faste plasser i ankrene.** Spillets egen leting forutsetter en slett side. På en båt med fendere, bart metall eller skitt legger den skriften over noe. `names`, `marks` og `calls` skrives av samme tall som holder skitten og slitelistene unna, og `check()` måler avstanden. `regmarktest` går ut med 0 også når en linje er rød: les loggen etter `FEIL`.
+
+**Et malingsmønster spillet skjærer til, følger platens topp.** En pode, en platting eller et brudd i ripa flytter linja. Se båten i to farger fra låringen.
+
 ## Endringslogg
+
+- 28.12.2026: kap. 27, det tredje utgave av aluminiumsbåten lærte (bart metall, trekanter per ting, mellomversjonen av skriptet, hull som telles, skitt med en kilde, malingslinja over podene).
 
 - 28.12.2026: kap. 26, det tredje utgave av trebåten lærte (spillets utstyr i `check()`, `STAB_AT` mot ankrene, `PSH` under malingen, bevegelige deler malt, lys på mørke båter, åringen, merket på ett bord).
 - 23.12.2026: kap. 25, det snurrevadbåten på 10,99 m lærte (største lengde etter forskriften, tromlenes plass på små båter, mottakets kar ved kai, plater i samme plan, bildene gått gjennom ett for ett, pullerter i gangen, kiler i store skiver).

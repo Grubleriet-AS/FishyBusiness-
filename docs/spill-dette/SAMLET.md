@@ -1,6 +1,6 @@
 # Spill dette, samlet
 
-Skrevet av `python3 tools/plan/venter.py --liste`; rediger ikke for hånd. 193 steg venter på at Jonas ser på dem: 30 fra før 2026-11-12 og 163 nye. Sortert etter hvor i spillet det prøves.
+Skrevet av `python3 tools/plan/venter.py --liste`; rediger ikke for hånd. 194 steg venter på at Jonas ser på dem: 30 fra før 2026-11-12 og 164 nye. Sortert etter hvor i spillet det prøves.
 
 ## Til havs (havbåtene)
 
@@ -160,6 +160,7 @@ Skrevet av `python3 tools/plan/venter.py --liste`; rediger ikke for hånd. 193 s
 - _Kaiene ut av de lukkede bassengene, og bakken ved mottak, butikker og verft (13.11.2026)_ (`kaier-131126.md`, ny): **Engenes verft og et par mottak:** zoom ut og se rett ovenfra. Langs bak- og kortsidene skal bakken gå rett inn til kaikanten, uten blå hakk eller sagtagger.
 - _Kaiene ut av de lukkede bassengene, og bakken ved mottak, butikker og verft (13.11.2026)_ (`kaier-131126.md`, ny): Si fra om noen kai ser ut til å stå på et rart sted, eller om bakken bak den ser gravd ut.
 - _PR #53: motorrommet fullt igjen (tilbakemelding #117)_ (`pr53.md`): Trebåt med et stort hull (grunnstøt på fjell i 6–8 knop) ved kai: kast loss mens lensepumpa er langt etter. Når motorrommet blir fullt under veis, skal motoren stoppe, loggen si «Motorrommet er fullt av vann …» og redningsskøyta komme og slepe båten til nærmeste verft, også når det har vært fullt før.
+- _BN2: aluminiumsbåten bygd på nytt (28.12.2026)_ (`skiff-281226.md`, ny): **Verftet, «Mal båten», med skiffen:** prøv skrog, «Konsollen og innsida» og «Dørken og ripa» hver for seg, og to farger på skroget. Linja mellom de to fargene skal gå jevnt også helt akter. Navnet og registreringsnummeret skal være lett å lese.
 - _Telefonen: ‹ ett steg tilbake, hjem er et hus (08.12.2026)_ (`telefon-tilbake.md`, ny): **Utstyrsbutikken › Service › «Bøt garna»:** garna går til bøting (de forsvinner fra lista om bord, og jobben står i stripa), ingen toast med «<».
 - _BN1: trebåten bygd på nytt (28.12.2026)_ (`trebat-281226.md`, ny): **Verftet, «Mal båten», med trebåten:** prøv skrog, «Innredningen» og «Dørken og ripa» hver for seg. Hver farge skal bare ta sin del, roret følger skroget, og plankene skal synes under malingen. Registreringsnummeret skal være lett å lese.
 
@@ -309,6 +310,8 @@ Skrevet av `python3 tools/plan/venter.py --liste`; rediger ikke for hånd. 193 s
 - _#461 Kjølvannet: det bare du kan se og måle_ (`kjolvann-461.md`, ny): `tools/d3d/shadere.json` er fanget på nytt fra denne grenen (`python3 tools/d3d/fang.py`), om en feil skal deles opp med `tools/d3d/kompiler.py` (bare på Windows).
 - _#461 Kjølvannet: det bare du kan se og måle_ (`kjolvann-461.md`, ny): Trebåten og pelagisk rett fram og i hard sving: følger propellstrømmen svingen, og står det noe spøkelse ved baugen?
 - _#461 Kjølvannet: det bare du kan se og måle_ (`kjolvann-461.md`, ny): Hurtigsjarken: lite skum i rundt 8 knop, og i plan en lys stripe midt bak med to hvite kanter og turkist vann mellom.
+- _BN2: aluminiumsbåten bygd på nytt (28.12.2026)_ (`skiff-281226.md`, ny): **Skiffen til sjøs, i dagslys, sett rundt fra alle sider:** ligner hun en ekte sveist arbeidsbåt i aluminium? Se på plata, sveisene, gummilistene, rekkene og konsollen, og om noe flimrer når du zoomer.
+- _BN2: aluminiumsbåten bygd på nytt (28.12.2026)_ (`skiff-281226.md`, ny): **Garn, line, juksamaskiner og leppefiskteiner om bord, underveis og på feltet:** ingenting skal stå inne i konsollen, rekka eller folkene, og den som setter garn, skal ha plass til knærne.
 - _Telefonen: ‹ ett steg tilbake, hjem er et hus (08.12.2026)_ (`telefon-tilbake.md`, ny): **Fiskeguiden › en art › ‹:** artslista, ikke hjemskjermen. ‹ igjen: hjemskjermen.
 - _Tilbakemeldingene: det bare du kan gjøre (28.11.2026)_ (`tilbakemeldinger-281126.md`, ny): **De som får svar av seg selv ved neste slipp:** #340 (juksa stoppet før rommet var fullt) og krokbyttet (#342, #447, #462, #464) står som «Kommer» med PR-lenka i notatet. `klynge.py --belonn` sender bekreftelsen og takk-haillen når rettingen er på `main`. Vil du heller svare selv, sett statusen i /admin før slippet.
 - _BN1: trebåten bygd på nytt (28.12.2026)_ (`trebat-281226.md`, ny): **Trebåten til sjøs, i dagslys, sett rundt fra alle sider:** ligner hun en ekte gammel klinkbygd snekke? Se på stevnen, bordene, ripa og maskinen, og om noe flimrer når du zoomer.
@@ -594,6 +597,8 @@ Skrevet av `python3 tools/plan/venter.py --liste`; rediger ikke for hånd. 193 s
 - _Sjøen på PC (04.12.2026, økta på `ccr-f2bb5c38-rawtb7`)_ (`sjo-pc.md`, ny): **Hvor:** en Windows-PC med grafikkort (Chrome, Edge eller Firefox), på test.detstorebla.no. **Gjør:** start spillet og kjør ut. **Skal skje:** sjøen har bølger, refleksjoner og kjølvann som på mobilen, ikke en flat flate.
 - _Sjøen på PC (04.12.2026, økta på `ccr-f2bb5c38-rawtb7`)_ (`sjo-pc.md`, ny): **Hvor:** feilloggen i /admin etter at du har spilt på PC-en. **Gjør:** se at det ikke står «konteksten mistet» eller «mellomsjø feilet» for økta. **Skal skje:** ingenting slikt; full sjø (nivå 0).
 - _Sjøen på PC (04.12.2026, økta på `ccr-f2bb5c38-rawtb7`)_ (`sjo-pc.md`, ny): **Hvor:** en PC der spillet før viste flat sjø. **Gjør:** last siden på nytt én gang. **Skal skje:** den prøver full sjø igjen av seg selv og blir der.
+- _BN2: aluminiumsbåten bygd på nytt (28.12.2026)_ (`skiff-281226.md`, ny): **Skitten på henne:** svarte striper under gummien, renner fra spygattene, blod under sløyebordet, brun rand i vannlinja. Er det passe mye, for mye eller for lite for en båt i bruk?
+- _BN2: aluminiumsbåten bygd på nytt (28.12.2026)_ (`skiff-281226.md`, ny): **Fra konsollen (førersyn):** skjermene, rattet og vindskjermen med viskeren. Er sikten god nok?
 - _Raskere oppstart og færre lagringer (25.12.2026)_ (`start-og-lagring-251226.md`, ny): **Hvor:** testadressen på nettbrettet, logget inn. **Gjør:** åpne spillet, seil et par minutter, lever fisk eller kjøp noe, og lukk nettleseren. Åpne så spillet på PC-en med samme konto. **Skal skje:** spillet på PC-en har salget eller kjøpet, og båten er omtrent der du slapp.
 - _Raskere oppstart og færre lagringer (25.12.2026)_ (`start-og-lagring-251226.md`, ny): **Hvor:** samme sted. **Gjør:** åpne Innstillinger › Konto og se på linja om lagringen. **Skal skje:** det står «Lagret på kontoen» med et klokkeslett som er under ett minutt gammelt.
 - _Start på nytt (PR #649, 14.12.2026)_ (`start-pa-nytt.md`, ny): **Hvor:** test.detstorebla.no når PR #649 er flettet, i et spill du kan miste (Innstillinger → Konto → «Start på nytt»).

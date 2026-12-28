@@ -65,6 +65,9 @@ export default function (t){
       const w = [Math.abs(q[0]) - f[0], q[1] - f[1], q[2] - f[2]], h = (w[0] * n[0] + w[1] * n[1] + w[2] * n[2]) / l, P = w.map((c, k) => c - h * n[k] / l), uu = u[0] * u[0] + u[1] * u[1] + u[2] * u[2], uv = u[0] * v[0] + u[1] * v[1] + u[2] * v[2], vv = v[0] * v[0] + v[1] * v[1] + v[2] * v[2], pu = P[0] * u[0] + P[1] * u[1] + P[2] * u[2], pv = P[0] * v[0] + P[1] * v[1] + P[2] * v[2], D = uu * vv - uv * uv, a = (vv * pu - uv * pv) / D, b = (uu * pv - uv * pu) / D;
       if (a > -0.02 && b > -0.02 && a + b < 1.02) d = Math.min(d, Math.abs(h)); } return d; })));
     t.ok(Math.max(...far) < 0.02, 'trebåten: navnet ligger på bordene, høyst 2 cm utenfor (' + Math.max(...far).toFixed(3) + ' m)');
+    // (28.12.2026) the name on the quarters in one ink on both sides; the bare aluminium boat's came out black to starboard and white to port
+    { const {nameInkLight} = t.K, two = all.map(k => [k, namePlaces(k).filter(p => p.kind === 'quarter').map(p => nameInkLight(placeRGB(k, p)))]).filter(r => r[1].length);
+      t.ok(two.length >= 2 && two.every(r => r[1].length === 2 && r[1][0] === r[1][1]), 'navnet på akterskarpen har samme farge på begge sider (' + two.map(r => r[0] + ' ' + r[1].map(l => l ? 'hvit' : 'svart').join('/')).join(', ') + ')'); }
     t.ok(pl.every(p => li(placeRGB('trebat', p)) < 0.28 && placeRGB('trebat', p, {hull:[0.9, 0.9, 0.9]})[0] === 0.9) && markRGB('trebat', {hull:[0.9, 0.9, 0.9]})[0] === 0.9, 'fargen under skriften er den som er der, og skrogets når skroget er malt');
     // the light on the letters: every strip of every type faces out from her own side, forward off the house, aft off the stern
     const bad = []; for (const k of all){ for (const [n, st] of [['merket', markStrips(k)], ['kallesignalet', callStrips(k)], ['logoen', logoStrips(k)]]) for (const s of st || []) if (stripOut(...s)[0] * Math.sign(s[0][0][0]) < 0.5) bad.push(k + ' ' + n);

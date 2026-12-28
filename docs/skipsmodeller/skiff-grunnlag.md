@@ -277,8 +277,84 @@ Alle tre båtene i annonsene har baugport, og to har styrhus. Skiffen har midtko
 
 Ankrene, filnavnene, rattets og hendelens plass, de levende skjermene, motoren på 60 og 90 hk som egne deler, og vannlinja for den tomme båten (10.1). Alt redskapet spillet setter ut, prøves på nytt etter første eksport: `leppestabel`, `oppmodell` og `trim` først.
 
+### 11.4 Det som er bygd (28.12.2026)
+
+| # (11.2) | Bygd |
+|---|---|
+| 1 | Umalt er hun bar 5083-plate: grå og matt, med skyer av oksid i to størrelser, valseretning, riper og spant som skinner gjennom sida (platen trukket inn 3 mm mellom spantene). Hvit, og alt annet, males i Malerverkstedet |
+| 2 | Sveiser som rader av perler (lyse på toppen, mørke der de møtes) i kimming, speil, poder, foring, dørk, konsoll og under dobbeltplata. Børstede felt langs sveisene om bord. To plateskjøter i dørken og én i kastedekket. **Ingen skjøt i sidene:** platene leveres i 6 m, så en side på 5,9 m er én plate |
+| 3 | D-list i svart gummi, 68 × 34 mm i aluminiumsskinne, rundt ripa. En rørlist langs sida i høyde 0,62–0,71 m, og fem skrå gummilister per side fra ripelista, over kanten på dobbeltplata og ned til den |
+| 4 | Rørrekke på begge sider av baugen (0,27 m) og en lav til babord akter (0,13 m), fire rørpullerter med tverrpinne. Ingen rekke til styrbord akter for baugen: redskapet går over der. **Motorbøylen er ikke bygd:** motoren svinger 30° med 0,87 m rekkevidde og vippes, leideren står på babord pode og linesetteren på speilet, så en bøyle ville stått i veien for alle tre |
+| 5 | Tårnplata er lagt om til små blanke linser i kryss på matt plate, blankere der de går, med avløp i hjørnene. Svarte gripefelt på podene og på ripa der de klatrer over |
+| 6 | Konsollen er en platekasse med brettede fronthjørner, sveiser i kantene og rundt foten, luke og lufterister foran, dør bak, svart skrudd dashbord, bryterpanel, dødmannssnor, og vindskjerm av tre plane ruter i svart ramme med visker. Rattet, hendelen, skjermene og bøylen står der de sto |
+| 7 | Kabelstrømpe og bensinslange med pumpeball fra motorbrønnen, hovedbryter, luke og spyleslange på benkens front |
+| 8 | Spantenes flatjern og en vinkel over lommene på innsida, fri av livbøyenes plasser |
+| 9 | Spygatt med gummiklaff på begge sider, lensepumpens utløp og tanklufta som ekte hull. Før ble ikke ett av dem skåret ut: en stasjon sto midt i hver åpning. `build()` stopper nå hvis et hull mangler. Løfteøyer og fester på speilet |
+
+Rollene i arbeidet: garnkaret er flyttet fram til (1,70, −0,655), så det ikke står under knærne på den som setter garn; stolen er grunnere og 7,5 cm lenger akter, og skipperen 3 cm fram, så leggene ikke går inn i puta. `STAB_AT.skiff` følger.
+
+**Fargene:** sone 1 skroget, 2 vannlinjestripa og slitelista, 3 konsollen, benken og innsida, 4 dørken, baugdekket, podene og toppen av ripa. Gummien, rørene, sveisene under vannlinja og rustfritt har ingen sone. Malerverkstedet kaller sone 3 «Konsollen og innsida» og sone 4 «Dørken og ripa». Feltet for navnet (x 0,70–1,42) er holdt fri for lister, sveisespor og skitt.
+
+**Merket og kallesignalet har faste plasser** (`MARKS` og `CALLS` i skriptet, `marks` og `calls` i ankrene), som på trebåten: merket under platekanten i baugen, 15 cm høyt, og kallesignalet rett under det, 9,6 cm, begge fri av slitelista og den fremste skrålista. `regmarktest` var rød uten dem: spillet leter selv etter en slett flate, og la merket over rennene fra gummien (46 trekanter foran plata, grensen er 0) og kallesignalet over skrålistene (114). Plata er vasket lysere under all skriften, så bokstavfargen ikke står og vipper mellom svart og hvit.
+
+**Tofargelinja:** den falt med platen der sida trapper ned til podene, så det hang en kile av den ene fargen inn i den andre (også før). `topsides` i `vessel3d.js` fører nå ripa videre over podene på en åpen håndbåt; `tests/unit/tofarget.test.mjs` var rød før (18,6 cm hopp) og vokter at linja på alle andre båter ligger der den lå.
+
+### 11.5 Skitten og rennene (Jonas 28.12.2026)
+
+Jonas: «Kan du også se hvordan skitt og renninger og sånt lages i dag og om det eventuelt kan forbedres på en måte som er mer realistisk?» Svaret og verktøyet står i `docs/systemer/3d-baater-og-animasjon.md` («Skitten og rennene»). På skiffen: gummien blør svart under dobbeltplata og fra foten av hver skrålist, spygattene og lenseutløpet har brune renner med saltkant, blod og slim går ned fra sløyebordet (babord) og der bruket kommer inn (styrbord), gjørme og rust fra ankeret på begge sider av stevnen, rust fra løfteøyene, en brun og grønn rand i vannlinja som er høyest i baugen, og renner, blodflekker og gjørme om bord.
+
+### 11.6 Tallene
+
+| | Før | Nå |
+|---|---|---|
+| Nær (`lod0`), trekanter / punkter | 55 035 / 90 685 | 76 998 / 107 791 |
+| Mellom (`lodm`) | 36 499 / 71 851 | 20 036 / 26 602 (bygd av skriptet, ikke klemt sammen) |
+| Fjern (`lod1`) | 2 507 / 3 286 | 2 547 / 3 451 |
+| Fila | 4,66 MB (GLB) | 4,04 MB |
+| Deplasement ved 0,23 m mot `VESSELS` | 0,96 mot 1,0 t | 0,96 mot 1,0 t (grensen i `check()` er strammet fra 10 til 5 %) |
+
+Rennene er en film for seg selv til skyggen er bakt: da var plata under dem i skyggen av dem, og hver renne fikk en mørk sky og en takkete kant. Nå tar hvert hjørne i filmen fargen, malingsskyggen og den bakte skyggen fra trekanten den ligger på (`skitt.lay`), blandet mot skitten etter hvor sterk den er der, så en kant med styrke null ikke kan skilles fra plata.
+
+### 11.7 Arbeidet om bord, sett i spillet
+
+`tests/ombord.py skiff` på den gamle og den nye modellen, liggende. Bildene viser det samme arbeidet på de samme plassene.
+
+| Oppgave | Sett | Merknad |
+|---|---|---|
+| Ved kai: fortøye, kaste loss, losse, ise, hvile | ja | Folkene står på dørken og kastedekket, ingen i rekka |
+| Til feltet | ja | Skipperen ved rattet, leggene klar av stolen (5 cm) |
+| Juksa for hånd og med to maskiner | ja | Styrbord ripe, der det ikke er rekke |
+| Sløying | ja | Bordet over babord ripe, blødekaret rett akter for det |
+| Line: sette og trekke, med linesetter | ja | Stampene midtskips til styrbord, haleren forut for konsollen |
+| Garn: sette og trekke | ja | Karet er flyttet fram, så den som setter, har plass til knærne |
+| Leppefiskteiner | ja | Stablene får plass (`leppestabel`) |
+| Garnrenne | nei | Kan ikke kjøpes til henne: den krever 7,5 m (`EQUIP.garnrenne.fit`) |
+
+### 11.8 Klippsjekken og Gemini
+
+`tools/boats/qa/clip_skiff59.py` er ny. Den fant 24 flater i samme plan (endene på gummilistene mot skinna, skjermene på sidelanternene mot kassa); de er rettet, også i `fittings.side_lantern` for de båtene som bygges på nytt etter denne. Igjen står fem par i samme farge, som ikke synes, og baugøyet, som skal gå gjennom stevnen.
+
+Gemini fikk før- og etterbildene (28.12.2026; det første kallet ble brutt av verktøyets tidsgrense, det andre svarte). **Tatt med:** skroget var for mørkt og matt til å leses som blankt (lysnet fra 0,47 til 0,51, blankere), sota under gummien var for tung (ned en femdel), skrålistene så ut som merker fordi de stoppet under dobbeltplata (går nå opp til ripelista), navnet var svakt i hvitt på metallet (platen er lysere og rengjort under navnet, så spillet velger svart; de to sidene regnes nå sammen, for styrbord ble svart og babord hvit), rustfargen på stålbåtene i flåten var for oransje, trådene kunne flimre på avstand, og en modell med egne renner fikk flåtens oppå sine. **Ikke tatt med:** å fjerne skrålistene (de står på ekte båter, 11.1), plateskjøter i sidene (over), lanternene flyttet til konsollen (plassen er lovlig og valgt 31.10.2026), spygatt og leider «mangler» (begge finnes: hull i sida ved x 1,72 og leideren på babord pode), rattet «klipper» (det mørke nederst i førersynet er kompasset på konsollen, på samme plass som i den gamle modellen; rattet ligger under bildekanten).
+
+### 11.9 Karakteren (forslag; Jonas setter den)
+
+| Punkt | Vekt | 09.11 | Nå | Begrunnelse |
+|---|---|---|---|---|
+| Skrogutforming | 20 | 15 | 16 | Samme linjer etter tegningen; vekta innen 5 %. Trekk: ingen tegning av akkurat en 5,9 m fiskebåt |
+| Detaljer | 20 | 15 | 18 | Lista i 11.2 er bygd, én for én, med det som er utelatt og hvorfor |
+| Lanterner | 5 | 4 | 4 | Som før |
+| Styrhus | 10 | 8 | 9 | Konsollen etter bilder; skjermene, rattet og hendelen virker |
+| Arbeidsflyt | 25 | 18 | 21 | Alt redskapet hun kan ha, er sett; garnkaret og stolen flyttet. Trekk: binga sperrer fortsatt styrbord side når garnet er om bord |
+| Utforming av dekk | 20 | 15 | 17 | Dørken, benken, bryteren, slangen og avløpene som på ekte båter |
+| **Sum** | **100** | **75** | **85** | |
+
+### 11.10 Usikkert
+
+- Ingen av kildene viser en 5,9 m åpen aluminiumsbåt med linehaler; utstyret er satt sammen av fire båter og en byggeblogg (11.1).
+- Ikke prøvd på iPhone. Flimring av sveisene og rennene i bevegelse vises ikke i bildene; det ser Jonas på nettbrettet (`docs/spill-dette/skiff-281226.md`).
+
 ## Endringslogg
 
 - 31.10.2026: første versjon, gjennomgangen før endring.
 - 09.11.2026: OB5 (kap. 10): arbeidet om bord, vannlinja for den tomme båten, 90 hk-motoren.
-- 28.12.2026: tredje utgave påbegynt (kap. 11): kildene og lista over det som mangler, skrevet før skriptet.
+- 28.12.2026: tredje utgave (kap. 11): kildene og lista over det som mangler, skrevet før skriptet; så modellen, rennene og tallene (11.4–11.6).

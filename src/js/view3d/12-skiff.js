@@ -26,7 +26,7 @@
     'float dm=clamp(uWear.y*sd*db*(0.35+0.65*smoothstep(0.2,0.8,bow))*smoothstep(0.5,0.68,dz+0.3*uWear.y)*1.6,0.0,1.0);' +
     'bc=mix(bc,mix(bc*0.35,vec3(0.32,0.16,0.07),0.45*smoothstep(0.4,0.8,rs)),dm*0.9);gs*=1.0-0.85*dm;}';
   // The hull's life at sea (Gemini's review, Jonas 31.10.2026: «Kjør på»), in the same boat-local metres and on the same sides as the
-  // wear, after it. uAge = (age 0-1, steel 0-1, 0, 0): an old hull's rust or grime runs down from the scuppers along the sheer and,
+  // wear, after it. uAge = (age 0-1, steel 0-1, 1 where the model has runs of its own from its real outlets (geo.runs, tools/boats/skitt.py), 0): an old hull's rust or grime runs down from the scuppers along the sheer and,
   // most, from the hawse at the bow (rust-brown on steel, a grey-brown dirt on fibreglass, wood and aluminium), its paint is duller, and
   // a scum line of weed and dirt lies in the boot top just over the waterline. Only the local fleet has an age (n.id's hash, 20b's
   // npcAge): your own boat is never made to look old by time. uWL = how high the sea last wetted the hull over the waterline, at the
@@ -37,14 +37,19 @@
     'float u=clamp(0.5-vP.z/(2.0*uWear.w),0.0,1.0),bow=clamp(-vP.z/uWear.w,0.0,1.0);' +
     'if(uAge.x>0.0){float a=uAge.x,sc=1.6,cz=vP.z/sc,ci=floor(cz),fz=fract(cz),sg=step(0.0,vP.x);' +
     'float r1=wh(vec2(ci,sg+3.0)),r2=wh(vec2(ci+7.0,sg)),r3=wh(vec2(ci,sg+11.0));' +
-    // a streak where the cell has one (more the older): its foot runs 0.3-1.4 of the topsides' height down, wavering and narrowing
-    'float L=top*(0.25+0.9*r2)*(0.5+0.5*a),dy=top-vP.y,t=clamp(dy/L,0.0,1.0),x0=0.2+0.6*r3+(wn(vec2(vP.y*1.7,ci))-0.5)*0.12;' +
-    'float w=(0.05+0.09*r2)*(1.0+0.9*t)/sc,k=step(r1,0.18+0.6*a)*(1.0-smoothstep(w*0.4,w,abs(fz-x0)))*pow(1.0-t,1.4)*step(0.0,dy)*(0.55+0.45*wn(vec2(vP.z*9.0,vP.y*5.0)));' +
+    // the runs (28.12.2026, Jonas: «mer realistisk»): water leaves dirt in upright threads, each drying out at its own height, so one noise
+    // fine along her and long down her (fb, gone where a thread is under a pixel, 12-45 m) gives both how dark a thread is and how far it
+    // reaches. Before, a noise as wide as it is high broke each run into blotches with a foot cut straight across.
+    'float fd=1.0-smoothstep(12.0,45.0,length(vW)),fb=mix(0.5,wn(vec2(vP.z*34.0+sg*9.0,vP.y*0.8)),fd),th=0.3+1.4*fb*fb;' +
+    // where the cell has one (more the older): a scupper's width, 0.05-0.2 m, wandering a little, down 0.2-1 of the topsides' height
+    'float dy=top-vP.y,L=top*(0.3+0.9*r2)*(0.5+0.5*a)*(0.35+1.1*fb),x0=0.2+0.6*r3+(wn(vec2(vP.y*1.7,ci))-0.5)*0.03;' +
+    'float w=(0.05+0.13*r2)/sc,k=step(r1,0.18+0.6*a)*(1.0-smoothstep(w*0.35,w,abs(fz-x0)))*(1.0-smoothstep(0.25,1.0,dy/L))*step(0.0,dy)*th;' +
     // the hawse: a broad run from high on the bow, the strongest on an old steel hull
-    'float hz=-0.8*uWear.w,hw=0.18+0.25*a;k=max(k,(1.0-smoothstep(hw*0.3,hw,abs(vP.z-hz+(wn(vec2(vP.y*1.3,sg))-0.5)*0.25)))*pow(clamp((top*0.98-vP.y)/(top*0.95),0.0,1.0),0.6)*step(vP.y,top*0.98)*a*(0.6+0.4*wn(vec2(vP.z*6.0,vP.y*3.0))));' +
-    'k=clamp(k*sd*(0.6+0.8*a),0.0,1.0);vec3 rc=mix(vec3(0.3,0.27,0.2),vec3(0.5,0.22,0.08),uAge.y);bc=mix(bc,mix(bc*0.5,rc,0.8),k*0.72);gs*=1.0-0.6*k;' +
+    'float hz=-0.8*uWear.w,hw=0.18+0.25*a;k=max(k,(1.0-smoothstep(hw*0.3,hw,abs(vP.z-hz)))*(1.0-smoothstep(0.2,1.0,dy/(top*(0.55+0.7*fb))))*step(vP.y,top*0.98)*a*th);' +
+    // rust on steel; on fibreglass, wood and aluminium the black of rubber and soot or the brown of fish and mud, by the outlet
+    'k=clamp(k*sd*(0.6+0.8*a)*(1.0-0.75*uAge.z),0.0,1.0);vec3 rc=mix(mix(vec3(0.13,0.13,0.12),vec3(0.3,0.24,0.15),step(0.45,r3)),vec3(0.38,0.16,0.065),uAge.y);bc=mix(bc,mix(bc*0.5,rc,0.8),k*0.72);gs*=1.0-0.6*k;' +
     // the scum line, and the paint's gloss worn by sun and salt
-    'float sb=(0.6+uWear.w/25.0)*(0.1+0.08*a),sl=smoothstep(-0.02,0.04,vP.y)*(1.0-smoothstep(sb*0.5,sb,vP.y+(wn(vec2(vP.z*2.2,sg))-0.5)*sb*0.5))*sd*a*(0.5+0.5*wn(vec2(vP.z*4.0,vP.y*20.0)));' +
+    'float sb=(0.6+uWear.w/25.0)*(0.1+0.08*a),sl=smoothstep(-0.02,0.04,vP.y)*(1.0-smoothstep(sb*0.5,sb,vP.y+(wn(vec2(vP.z*2.2,sg))-0.5)*sb*0.5))*sd*a*(0.5+0.5*mix(0.5,wn(vec2(vP.z*4.0,vP.y*20.0)),fd));' +
     'bc=mix(bc,mix(bc*0.6,vec3(0.24,0.25,0.13),0.7),sl*0.8);gs*=1.0-0.35*a-0.4*sl;}' +
     'vec4 wl=uWL;float hp=mix(wl.z,wl.x,u),hs=mix(wl.w,wl.y,u),hw2=mix(hp,hs,step(0.0,vP.x));' +
     'if(hw2>0.005){float e=hw2*(0.85+0.3*wn(vec2(vP.z*3.1,0.5)))-0.05*pow(wn(vec2(vP.z*7.0,1.7)),2.0),wet=(1.0-smoothstep(e-0.04,e+0.02,vP.y))*sd;' +
@@ -195,7 +200,7 @@
     const u = PRGN.u; if (!HL.on || !u.uAge) return false;
     const V = VESSELS[type] || {}, h = hullOf(type), top = (G && G.gw) || h.f + 0.15, len = V.len || h.L || 8;
     if (!keep) gl.uniform4fv(u.uWear, [0, 0, top, len / 2]);
-    gl.uniform4fv(u.uAge, [age || 0, V.hullMat === 'stål' ? 1 : V.hullMat === 'alu' ? 0.15 : 0, 0, 0]);
+    gl.uniform4fv(u.uAge, [age || 0, V.hullMat === 'stål' ? 1 : V.hullMat === 'alu' ? 0.15 : 0, G && G.runs ? 1 : 0, 0]);
     gl.uniform4fv(u.uWL, wetTick(key, M, sv || SV1, len, V.beam || 3, top, spd));
     return true;
   }

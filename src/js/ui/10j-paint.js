@@ -50,7 +50,10 @@ var PAINT = (() => {
   // (an open boat with her engine box amidships, the wooden one, has no wheelhouse and no deck: the same two zones by their own names)
   const ZOPEN = {house:['house', 3, 'Innredningen', 'The fittings', 'Motorkassa, toftene og karmen langs ripa.', 'The engine box, the thwarts and the coaming along the rail.'],
     deck:['deck', 4, 'Dørken og ripa', 'The floor and the rail', 'Dørken, skvettbordene og plattingen i begge ender.', 'The floorboards, the washboards and the platforms at both ends.']};
-  const zoneTx = (b, z) => { const g = typeof geoOf === 'function' ? geoOf(b.type) : null; return g && g.open && g.inboard ? ZOPEN[z[0]] || z : z; };
+  // (and the open aluminium boat with her motor on the stern, 28.12.2026: a console, a bench aft and a casting deck)
+  const ZKONS = {house:['house', 3, 'Konsollen og innsida', 'The console and the inside', 'Konsollen, benken akter og innsida av ripa.', 'The console, the bench aft and the inside of the rail.'],
+    deck:['deck', 4, 'Dørken og ripa', 'The floor and the rail', 'Dørken, dekket i baugen, plattingene akter og toppen av ripa.', 'The floor, the deck at the bow, the platforms aft and the top of the rail.']};
+  const zoneTx = (b, z) => { const g = typeof geoOf === 'function' ? geoOf(b.type) : null; return g && g.open && g.inboard ? ZOPEN[z[0]] || z : g && g.open && g.hand ? ZKONS[z[0]] || z : z; };
   const zoneOk = (b, k) => { const z = ZONES.find(q => q[0] === k); return !!(z && typeof glbZones === 'function' && glbZones(b.type)[z[1]]); };
   const curZ = (b, k) => (b.liv && b.liv[k]) || 'orig';
   // the name's lettering (TP2, vessel3d.js nameStyle): the one being tried against the boat's; a lettering is shown in its own font on its button
