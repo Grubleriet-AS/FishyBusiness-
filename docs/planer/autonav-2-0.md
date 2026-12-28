@@ -1462,3 +1462,16 @@ Prøvd 28.12.2026: alle de 20 båttypene har vei over nettet mellom ytre Oslofjo
 | `hovedled` (egen fil) | – | 1,03 MB, 0,46 MB pakket |
 
 Den nye fila hentes ikke ved oppstart, bare når den nye Autonav spør om en lang vei. En spiller uten `#autonav2` laster den aldri.
+
+### De fire lange veiene etterpå
+
+`par.py --lange --strupet` 28.12.2026: prosessoren bremset fire ganger, to sider om gangen. Tolv par (de fire fra `tests/allpairs.py` og byenes egne kaier), 39 ruter, **0 uten vei**. De ni andre er hoppet over: kaia er for grunn for båten (`innseiling.json`), eller den største båten er den samme som en annen i lista.
+
+| Vei | Skiff | Sjark | 21 m | Den største begge stedene tar |
+|---|---|---|---|---|
+| Oslo verft–Kirkenes (Bugøynes; for den største Vadsø) | 1 428 nm, 8,6 s | 1 428 nm, 4,3 s | 1 435 nm, 6,9 s | autoliner 1 451 nm, 12,4 s |
+| Kristiansand–Hammerfest (verft til verft for den største) | 1 058 nm, 8,2 s | 1 059 nm, 5,2 s | 1 066 nm, 4,0 s | autoliner 1 089 nm, 11,5 s |
+| Bergen verft–Svolvær | 597 nm, 11,6 s | 599 nm, 4,9 s | 606 nm, 7,4 s | 21 m er den største |
+| Bodø–Alta (verft til mottak for den største) | 313 nm, 5,6 s | 314 nm, 3,8 s | 314 nm, 5,5 s | autoliner 303 nm, 48,6 s |
+
+Tiden er hele planleggingen med begge havnene. **Selve søket i nettet: 20–244 ms.** Resten er planleggerens egne søk ut av og inn til kaia, som en vanlig kort tur. Det ene på 48,6 s er manøveren ved den ene kaia (10 607 stillinger prøvd, tre omganger), ikke den lange veien.
