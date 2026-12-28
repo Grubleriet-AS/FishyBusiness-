@@ -1436,22 +1436,41 @@ De to radene øverst er de lange parene `tests/allpairs.py` har fra før, mellom
 
 ### Nettet som ble laget
 
-39 920 steder og 47 222 etapper, 45 353 km farled og egne veier. 603 av etappene går under en bru; den laveste er 3 m over høyeste flo, med høydene spillet har i dag (de ekte er steg 141b).
+36 884 steder og 44 046 etapper, 45 340 km farled og egne veier. 499 av etappene går under en bru; den laveste er 3 m over høyeste flo, med høydene spillet har i dag (de ekte er steg 141b).
 
 | Båt | Egne veier funnet der leden ikke gikk an | Etapper åpne for henne |
 |---|---|---|
-| Skiff | 195 av 195 | 47 222 |
-| Sjark | 669 av 669 | 45 804 |
-| Kystbåt 21 m | 2 222 av 2 228 | 39 987 |
-| Ringnot 38 m | 1 423 av 1 442 | 39 163 |
-| Autoliner | 708 av 735 | 38 077 |
-| Snøkrabbebåt | 294 av 323 | 30 083 |
-| Bunntråler | 941 av 983 | 29 099 |
-| Pelagisk tråler, 75 m | 427 av 473 | 23 985 |
+| Skiff | 195 av 195 | 44 046 |
+| Sjark | 669 av 669 | 42 845 |
+| Kystbåt 21 m | 2 222 av 2 228 | 37 754 |
+| Ringnot 38 m | 1 423 av 1 442 | 36 979 |
+| Autoliner | 708 av 735 | 35 941 |
+| Snøkrabbebåt | 294 av 323 | 28 531 |
+| Bunntråler | 941 av 983 | 27 592 |
+| Pelagisk tråler, 75 m | 427 av 473 | 22 780 |
 
 (6 og så 4 m fri til sidene; det samme strekket kan være spurt i begge rundene. Antallet åpne etapper sier ikke hvor mange havner hun når: de trange stykkene er delt fint, og det er de som er stengt for de store.)
 
 Prøvd 28.12.2026: alle de 20 båttypene har vei over nettet mellom ytre Oslofjord og Kirkenes, begge veier. Skiffen går 1 373 nautiske mil og den pelagiske tråleren 1 420, og søket tar 13–106 ms uten struping.
+
+### Svingene de store ikke fikk (28.12.2026)
+
+Første utgave av nettet lot en båt svinge bare der bredden på begge etappene holdt. Bredden er avstanden på den trangeste siden, og sier ikke hvilken side det er. For båter på 40–75 m stengte det tusenvis av svinger de klarer fint, og de gikk lange omveier uten at noe så feil ut. Tre ting ble gjort:
+
+1. Regelen selv regner den største av inner- og yttersiden, ikke summen av dem.
+2. Steder under 15 m fra hverandre er slått sammen til ett (3 139 steder), der ingen båt mister en etappe på det.
+3. Hver sving bredden fortsatt stenger, er prøvd med hele skroget. Av 20 847 slike (svinger ganger båter) er 20 429 fri, og de står i fila. De 418 andre er stengt.
+
+Hele nettet er så sveipt på nytt med skroget til ni båter: 270 516 svinger og etapper, to treff, begge stengt i fila, og så 270 512 uten treff.
+
+Samme vei fra området ved Bodø til området nord for Senja, i nautiske mil (21-metersbåten går 152,4):
+
+| Båt | Før | Etter |
+|---|---|---|
+| Autoliner | 170,0 | 152,4 |
+| Snøkrabbebåt | 212,8 | 152,7 |
+| Bunntråler | 206,0 | 152,4 |
+| Pelagisk tråler, 75 m | 212,8 | 152,7 |
 
 ### Vekten
 
@@ -1459,7 +1478,7 @@ Prøvd 28.12.2026: alle de 20 båttypene har vei over nettet mellom ytre Oslofjo
 |---|---|---|
 | `leinett.json` (dagens Autonav, i siden) | 102 105 byte | 102 105 byte |
 | Siden (`index.html`, upakket) | 10,84 MB | 10,86 MB |
-| `hovedled` (egen fil) | – | 1,03 MB, 0,46 MB pakket |
+| `hovedled` (egen fil) | – | 1,06 MB, 0,47 MB pakket |
 
 Den nye fila hentes ikke ved oppstart, bare når den nye Autonav spør om en lang vei. En spiller uten `#autonav2` laster den aldri.
 

@@ -271,16 +271,20 @@ def sveip(par, path):
     if not bad: return
     # What it found is shut for that boat: a turn that was tried by itself is taken out again; else the leg the touch lies by is made too narrow, at the
     # depth she used it at and all deeper (the cells the legs are measured on are 4 m, so a ridge between two of them can lie a few centimetres
-    # higher). Run again: with a turn gone she goes other ways, and what is found after the first touch at a leg is not looked for
+    # higher). Run again: with a turn gone she goes other ways, and what is found after the first touch at a leg is not looked for. (The legs
+    # more than 500 m from what was shut are not asked again)
     V = boats(); T = set(N['T']); K = len(D)
-    off = lambda p, q, x: math.dist(x, (p[0] + (q[0] - p[0]) * (u := max(0, min(1, ((x[0] - p[0]) * (q[0] - p[0]) + (x[1] - p[1]) * (q[1] - p[1])) / math.dist(p, q) ** 2))), p[1] + (q[1] - p[1]) * u))
+    off = lambda p, q, x: (p[0] + (q[0] - p[0]) * (u := max(0, min(1, ((x[0] - p[0]) * (q[0] - p[0]) + (x[1] - p[1]) * (q[1] - p[1])) / math.dist(p, q) ** 2))), p[1] + (q[1] - p[1]) * u)   # the place on the leg nearest x
     for name, i, j, what, x, z, *_ in [h for l in bad for h in l['r']['hit']]:
         g = [q for q in T if q[:2] == (i, j) and q[2] >= BIG.index(name)]
         if g: T -= set(g); print('  svingen tatt ut:', name, L[i], L[j], what); continue
-        v = V[name]; k = min((i, j), key=lambda k: off(*L[k], (x, z))); w = N['W'][k]; c = v['B'] / 2 + SIDE; f, s = cls(v['T'] + KEEL + v['sq']), cls(v['T'] + KEEL)
+        v = V[name]; k = min((i, j), key=lambda k: math.dist((x, z), off(*L[k], (x, z)))); w = N['W'][k]; c = v['B'] / 2 + SIDE; f, s = cls(v['T'] + KEEL + v['sq']), cls(v['T'] + KEEL)
         for q in range(f if f < K and w[f] >= c else s, K): w[q] = min(w[q], math.ceil(c) - 1)
         print('  etappen stengt:', name, 'og større', L[k], what, w.tolist())
-    N['T'] = sorted(T); save(N, path)
+    N['T'] = sorted(T); save(N, path); at = [p for l in bad for h in l['r']['hit'] for k in h[1:3] for p in L[k]]
+    with open(os.path.join(OUT, 'sveip-%s.jsonl' % mark(N)), 'w') as g:
+        for l in R:
+            if min(math.dist(p, off(*L[int(l['k'])], p)) for p in at) > 500: g.write(json.dumps(l, separators=(',', ':')) + '\n')
 
 
 def main():
