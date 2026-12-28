@@ -1436,22 +1436,22 @@ De to radene øverst er de lange parene `tests/allpairs.py` har fra før, mellom
 
 ### Nettet som ble laget
 
-50 537 steder og 58 426 etapper, 54 188 km farled og egne veier. 573 av etappene går under en bru; den laveste er 3 m over høyeste flo, med høydene spillet har i dag (de ekte er steg 141b).
+53 588 steder og 61 885 etapper, 55 396 km farled og egne veier. 583 av etappene går under en bru; den laveste er 3 m over høyeste flo, med høydene spillet har i dag (de ekte er steg 141b).
 
 | Båt | Egne veier funnet der leden ikke gikk an | Etapper åpne for henne |
 |---|---|---|
-| Skiff | 195 av 195 | 58 419 |
-| Sjark | 669 av 669 | 56 898 |
-| Kystbåt 21 m | 2 222 av 2 228 | 50 864 |
-| Ringnot 38 m | 1 423 av 1 442 | 49 967 |
-| Autoliner | 708 av 735 | 48 756 |
-| Snøkrabbebåt | 294 av 323 | 37 090 |
-| Bunntråler | 941 av 983 | 35 891 |
-| Pelagisk tråler, 75 m | 427 av 473 | 29 659 |
+| Skiff | 195 av 195 | 61 878 |
+| Sjark | 669 av 669 | 60 257 |
+| Kystbåt 21 m | 2 222 av 2 228 | 53 672 |
+| Ringnot 38 m | 1 423 av 1 442 | 52 662 |
+| Autoliner | 708 av 735 | 51 298 |
+| Snøkrabbebåt | 294 av 323 | 38 950 |
+| Bunntråler | 941 av 983 | 37 576 |
+| Pelagisk tråler, 75 m | 427 av 473 | 30 952 |
 
 (6 og så 4 m fri til sidene; det samme strekket kan være spurt i begge rundene. Antallet åpne etapper sier ikke hvor mange havner hun når: de trange stykkene er delt fint, og det er de som er stengt for de store.)
 
-Prøvd 28.12.2026: alle de 20 båttypene har vei over nettet mellom ytre Oslofjord og Kirkenes, begge veier. Skiffen går 1 373 nautiske mil og den pelagiske tråleren 1 420, og søket tar 13–106 ms uten struping.
+Prøvd 28.12.2026: alle de 20 båttypene har vei over nettet mellom ytre Oslofjord og Kirkenes, begge veier. Skiffen går 1 366 nautiske mil og den pelagiske tråleren 1 410, og søket tar 23–168 ms uten struping.
 
 ### Omveiene i nettet og kaiene langt unna (28.12.2026)
 
@@ -1477,7 +1477,7 @@ Første utgave av nettet lot en båt svinge bare der bredden på begge etappene 
 2. Steder under 15 m fra hverandre er slått sammen til ett (3 139 steder), der ingen båt mister en etappe på det.
 3. Hver sving bredden fortsatt stenger, er prøvd med hele skroget. Av 20 847 slike (svinger ganger båter) er 20 429 fri, og de står i fila. De 418 andre er stengt.
 
-Hele nettet er så sveipt med skroget til ni båter. Det endelige nettet (med veiene over): 355 086 svinger og etapper, seks treff, alle stengt i fila, og så 355 072 uten treff. Av 27 003 svinger bredden stenger i det, er 26 474 fri.
+Hele nettet er så sveipt med skroget til ni båter. Det endelige nettet (med veiene mellom kaiene under): 377 223 svinger og etapper, åtte treff, alle stengt i fila, og så 377 202 uten treff. Av 29 894 svinger bredden stenger i det, er 29 283 fri.
 
 Samme vei fra området ved Bodø til området nord for Senja, i nautiske mil (21-metersbåten går 152,4):
 
@@ -1488,13 +1488,29 @@ Samme vei fra området ved Bodø til området nord for Senja, i nautiske mil (21
 | Bunntråler | 206,0 | 152,4 |
 | Pelagisk tråler, 75 m | 212,8 | 152,7 |
 
+### Parene målt, og veiene de viste manglet (28.12.2026)
+
+`tools/autonav/par.py` spør de 2 229 parene fra `tests/allpairs.py` med fire båter, 8 916 spørsmål, uten struping og med havnedybdene på. Første måling, med nettet slik det var da:
+
+| Hva | Antall |
+|---|---|
+| Rute | 5 571 |
+| Grense ved et av stedene (`innseiling.json`) | 1 989 |
+| Den største båten er den samme som en annen i lista | 967 |
+| Ingen båt i spillet passer begge stedene | 367 |
+| **Uten vei** | **22** |
+
+18 av de 22 er Halden verft (4.12å i systemdokumentet, og steg 290). De fire andre var kystbåten på 21 m Vega–Brønnøysund verft, begge veier (ikke ferdig på ti minutter), autolineren Kopervik verft–Bokn verft og ringnotbåten Lebesby verft–Tana. Målingen viste også 66 ruter som var over 4 % lengre enn en kjent vei mellom de samme stedene, den verste 9,8 nautiske mil. Årsaken var den samme for alle: nettet manglet en vei der. 80 par har nå fått sin egen (`kaipar`, 347 strekk, 1 360 km), og nettet er bygget og sveipt på nytt.
+
+@@ETTER@@
+
 ### Vekten
 
 | Fil | Før | Etter |
 |---|---|---|
 | `leinett.json` (dagens Autonav, i siden) | 102 105 byte | 102 105 byte |
 | Siden (`index.html`, upakket) | 10,84 MB | 10,86 MB |
-| `hovedled` (egen fil) | – | 1,41 MB, 0,64 MB pakket |
+| `hovedled` (egen fil) | – | 1,50 MB, 0,67 MB pakket |
 
 Den nye fila hentes ikke ved oppstart, bare når den nye Autonav spør om en lang vei. En spiller uten `#autonav2` laster den aldri.
 

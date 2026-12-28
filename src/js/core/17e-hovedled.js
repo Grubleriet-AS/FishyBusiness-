@@ -11,10 +11,10 @@
 // A boat gets the legs that are wide, deep and high enough for her at the lowest tide there is, and turns from one to the next only where
 // her hull has room to swing (hledTurn). So one net serves the skiff and the 75 m ship, and nothing of the coast between is read.
 // The file is not in the page: it is fetched the first time a long way is asked for (hledGet), and only the new Autonav asks (planOn).
-const HLED = {net:null, q:null, v:'', min:30, least:1, exp:1.5e6, direct:60, round:[1.1, 1.2], near:6000, start:1500, sample:400, join:400, tries:4, far:20000, grow:[1, 2], pond:[300, 1000, 2500], rMin:16, uTurn:2.3};
+const HLED = {net:null, q:null, v:'', min:30, least:1, exp:1.5e6, direct:60, round:[1.1, 1.2, 1.35], most:1.6, near:6000, start:1500, sample:400, join:400, tries:4, far:20000, grow:[1, 2], pond:[300, 1000, 2500], rMin:16, uTurn:2.3};
 // (min: km as the crow flies before the net is asked first; least: km before it is asked at all, where the planner's own search has looked
 // at exp places and is not there (two places 4 km apart by Hitra are 12 km apart by sea); direct: km up to which the planner searches the whole way itself where the net has
-// none, or only a clear detour, held against the way by the chart's cells, round times as long: the second where the planner's search has already given up once; near: m from an end to where she comes on to the net, about; start: at least; join: m of the net on each
+// none, or only a clear detour, held against the way by the chart's cells, round times as long: the second where the planner's search has already given up once, the third for a search with no limit of its own on the places it looks at; most: that search is over when all it has left costs so many times the length of the net's way (a metre in a narrow place costs up to two, and the rest of the way is weighed a little up); near: m from an end to where she comes on to the net, about; start: at least; join: m of the net on each
 // side of where she comes on to it that are checked on the map with the ends; grow: how far round an end the chart is looked at,
 // planCoarseM; pond: how far from her the way out by the chart may start, hledField; uTurn: the most she turns from one leg to the next, radians)
 
@@ -227,10 +227,11 @@ async function hledBane(a, b, type, opt, late){ const t0 = performance.now(), N 
     const B = await hledJoin(Ra, pts, Rb, Object.assign({}, bb, {end:!(opt && opt.end === false)}), {boat, side, sq, P}, hledVer());
     if (!B.bane){ fail = {why:'ingen vei', cause:B.cause, at:B.at}; if (!await shutAt(B.end ? E.b : E.a, B.end ? Z : A, B.end ? W.g : W.s)) return none(fail); if (B.end) Rb = null; else Ra = null; continue; }
     // (where the planner can search the whole way itself, and the net's is clearly longer than the way by the chart's cells: the shorter of the two)
-    // (late: that search has been as far as exp places and was not there. All of it takes minutes, so only against a way that is clearly longer)
+    // (late: that search has been as far as exp places and was not there, so it is made from the other end, as far: a way in through a narrow place is found
+    // from the one side and not from the other. All of it takes a minute, so only where the net's way is much longer)
     const round = HLED.round[late ? 1 : 0];
     if (km <= HLED.direct && B.bane.len > km * 1000 * round + 1000){ const co = await chart(ax, az, 0, bx, bz), h = co ? (await farbRunA(hledFieldG(co, ax, az, 1000))).at(bx, bz, 1000) * 0.96 : 0;
-      if (!(B.bane.len <= h * round + 1000)){ const R = await planBane(a, b, type, Object.assign({}, opt, {net:false, brief:!late})); if (R.bane && R.bane.len < B.bane.len) return R; } }
+      if (!(B.bane.len <= h * round + 1000)) for (const o of [{brief:true, turn:!!late}, {}]){ const R = await planBane(a, b, type, Object.assign({}, opt, {net:false, under:B.bane.len}, o)); if (R.bane && R.bane.len < B.bane.len) return R; if (R.bane || !(late && B.bane.len > h * HLED.round[2] + 1000)) break; } }
     // (the chart, the route panel and the start of the game read the simulation's map along the whole of a plan, legClearMemo, draftHazards,
     // bootMapLoad, and a block that is not in stops them: the packs along the net's part are fetched as today's Autonav fetches its own)
     try { await lnetLoad(B.bane.Q.map(p => ({x:p[0] / 1000, y:p[1] / 1000}))); } catch (e){ console.warn('hovedled', e); return none({why:'ingen vei', cause:'ukjent', at:A}); }
