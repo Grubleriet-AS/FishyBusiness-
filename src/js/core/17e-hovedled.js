@@ -91,18 +91,33 @@ function hledTurnAt(N, q, open, i, j, f, l){ const r = hledTurn(q, f, Math.min(h
 const hledTurnV = (N, q, open, i, j, f, l) => q.t && q.t.v && q.t.v.size && !hledTurn(q, f, Math.min(hledW(N, q, i, open[i]), hledW(N, q, j, open[j])), l) ? q.t.v.get(hledKey(N, i, j)) || 0 : 0;
 
 // ---- the way through the net ----
+// a heap of [what to go by, what it is], the least first
+function hledHeap(){ const HF = [], HS = [];
+  const push = (f, s) => { let i = HF.length; HF.push(f); HS.push(s); while (i > 0){ const p = (i - 1) >> 1; if (HF[p] <= f) break; HF[i] = HF[p]; HS[i] = HS[p]; i = p; } HF[i] = f; HS[i] = s; };
+  const pop = () => { const s = HS[0], lf = HF.pop(), ls = HS.pop(), k = HF.length; if (k){ let i = 0; for (;;){ let c = 2 * i + 1; if (c >= k) break; if (c + 1 < k && HF[c + 1] < HF[c]) c++; if (HF[c] >= lf) break; HF[i] = HF[c]; HS[i] = HS[c]; i = c; } HF[i] = lf; HS[i] = ls; } return s; };
+  return {push, pop, HF}; }
+// How far (m) every place is from the two ends of the coast over the net, whatever the boat: made once for a net. The coast bends, so as the crow flies
+// says little of what is left of a long way, and this nearly all of it: no boat's way is shorter, since what is shut, slow or turned only makes it longer
+function* hledEndsG(N){ const {n, X, Y, A, B, len} = N;
+  function* far(p){ const d = new Float64Array(n).fill(Infinity), {push, pop, HF} = hledHeap(); let last = p, k = 0; d[p] = 0; push(0, p);
+    while (HF.length){ const f = HF[0], q = pop(); if (f > d[q]) continue; last = q; if (!(++k & 63)) yield;
+      for (let a = N.off[q]; a < N.off[q + 1]; a++){ const j = N.adj[a], o = A[j] === q ? B[j] : A[j], e = f + len[j]; if (e < d[o]){ d[o] = e; push(e, o); } } }
+    return {d, last}; }
+  let p = 0, v = -1; for (let i = 0; i < n; i++){ const x = X[i] - X[0], z = Y[i] - Y[0], q = x * x + z * z; if (q > v){ v = q; p = i; } }
+  const a = yield* far(p), b = yield* far(a.last); return [a.d, b.d]; }
 // The shortest way from any of the starts to any of the goals over the legs open to her. A start: {i (the leg), d (0: she goes from its
 // A to its B, 1: the other way), x, z (where she comes on to it), c (m sailed by then)}; a goal the same, c what is left from there.
 // Searched over the legs and not the places, since whether she can turn from one leg to the next is hers. Gives {len, legs:[[i, d] ...],
 // s, g (the start and the goal taken), exp}; null where there is none
 const hledPath = (N, q, open, S0, G0) => farbRun(hledPathG(N, q, open, S0, G0));
 function* hledPathG(N, q, open, S0, G0){ const {m, X, Y, A, B, len} = N, g = new Float64Array(2 * m).fill(Infinity), par = new Int32Array(2 * m).fill(-1), from = new Int32Array(2 * m).fill(-1), done = new Uint8Array(2 * m);
-  const cost = (i, l) => open[i] === 2 ? l * q.slow : l, tail = s => s & 1 ? B[s >> 1] : A[s >> 1], head = s => s & 1 ? A[s >> 1] : B[s >> 1], goal = new Map(), isG = new Uint8Array(2 * m), HF = [], HS = [];
-  const push = (f, s) => { let i = HF.length; HF.push(f); HS.push(s); while (i > 0){ const p = (i - 1) >> 1; if (HF[p] <= f) break; HF[i] = HF[p]; HS[i] = HS[p]; i = p; } HF[i] = f; HS[i] = s; };
-  const pop = () => { const s = HS[0], lf = HF.pop(), ls = HS.pop(), k = HF.length; if (k){ let i = 0; for (;;){ let c = 2 * i + 1; if (c >= k) break; if (c + 1 < k && HF[c + 1] < HF[c]) c++; if (HF[c] >= lf) break; HF[i] = HF[c]; HS[i] = HS[c]; i = c; } HF[i] = lf; HS[i] = ls; } return s; };
+  const cost = (i, l) => open[i] === 2 ? l * q.slow : l, tail = s => s & 1 ? B[s >> 1] : A[s >> 1], head = s => s & 1 ? A[s >> 1] : B[s >> 1], goal = new Map(), isG = new Uint8Array(2 * m), {push, pop, HF} = hledHeap();
   for (let k = 0; k < G0.length; k++){ const e = G0[k], s = 2 * e.i + e.d, t = tail(s), c = cost(e.i, Math.hypot(e.x - X[t], e.z - Y[t])) + e.c, o = goal.get(s); if (!o || c < o.c) goal.set(s, {c, k}); isG[s] = 1; }
-  // (what is left at the least: as the crow flies to the nearest place a goal can lie, so she looks towards it and not all along the coast)
-  const gx = G0.length ? G0[0].x : 0, gz = G0.length ? G0[0].z : 0, gr = G0.reduce((v, e) => Math.min(v, e.c - Math.hypot(e.x - gx, e.z - gz)), Infinity), left = h => { const x = X[h] - gx, z = Y[h] - gz; return Math.max(0, Math.sqrt(x * x + z * z) + gr); };
+  // (what is left at the least: as the crow flies to the nearest place a goal can lie, or by how far she and the goals are from the ends of the coast, whichever
+  // is more; so she looks towards the goal and not all along the coast. A place no goal can be come to from is Infinity; what cannot be said, NaN, counts for nothing)
+  const E = N.ends || (N.ends = yield* hledEndsG(N)), gx = G0.length ? G0[0].x : 0, gz = G0.length ? G0[0].z : 0, gr = G0.reduce((v, e) => Math.min(v, e.c - Math.hypot(e.x - gx, e.z - gz)), Infinity);
+  const EG = E.map(d => { let lo = Infinity, hi = -Infinity; for (const e of G0){ const t = tail(2 * e.i + e.d), c = Math.hypot(e.x - X[t], e.z - Y[t]) + e.c; lo = Math.min(lo, d[t] + c); hi = Math.max(hi, d[t] - c); } return [d, lo, hi]; });
+  const left = h => { const x = X[h] - gx, z = Y[h] - gz; let v = Math.max(0, Math.sqrt(x * x + z * z) + gr); for (const [d, lo, hi] of EG){ const a = lo - d[h], b = d[h] - hi; if (a > v) v = a; if (b > v) v = b; } return v; };
   let best = Infinity, bs = -1, bg = -1, bp = -1, exp = 0;   // (bs: the last whole leg before the goal's; -1: she comes on to the net and leaves it on the same leg, bp the start)
   for (let k = 0; k < S0.length; k++){ const e = S0[k], s = 2 * e.i + e.d, h = head(s), l = Math.hypot(e.x - X[h], e.z - Y[h]), c = e.c + cost(e.i, l); if (c < g[s]){ g[s] = c; from[s] = k; push(c + left(h), s); }
     for (let j = 0; j < G0.length; j++){ const z = G0[j]; if (z.i !== e.i || z.d !== e.d) continue; const lz = Math.hypot(z.x - X[h], z.z - Y[h]); if (lz > l) continue; const t = e.c + cost(e.i, l - lz) + z.c; if (t < best){ best = t; bs = -1; bg = j; bp = k; } } }
