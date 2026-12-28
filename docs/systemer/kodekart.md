@@ -5029,7 +5029,7 @@ the people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turns, w
   - 335 `figSplit(j, w, maxB, nBones)`
   - 353 `figGL(nb)`
 
-## `src/js/vessel3d.js` (1979 linjer)
+## `src/js/vessel3d.js` (1983 linjer)
 
 - **2** VESSEL MODELS
   - 7 `VB()`
@@ -5161,17 +5161,18 @@ the people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turns, w
   - 1551 `vesselSVG(type, w, h)`
 - **1589** the deck map: where people can walk on each type (the crew plan, docs/mannskap-plan.md)
   - 1596 `deckMap(type)`
-  - 1756 `potSpots(type, h = 5, max = 12)`
-  - 1806 `potRail(type, at)`
-  - 1818 `deckPass(M, k, q)`
-  - 1823 `passLine(M, A, B)`
-  - 1825 `linkPass(M, k, q)`
-  - 1829 `deckComp(M)`
-  - 1839 `deckPath(M, a, b, busy)`
-- **1871** the lanterns after Sjøveisreglene (FOR-1975-12-01-5, rules 22–30, read on Lovdata 17.10.2026; docs/batplan.md del 11)
-  - 1884 `lanterns(G, V, st)`
-  - 1927 `deckPoints(type)`
-  - 1978 `vesselFresh(type)`
+  - 1758 `tillerSit(K, grip)`
+  - 1760 `potSpots(type, h = 5, max = 12)`
+  - 1810 `potRail(type, at)`
+  - 1822 `deckPass(M, k, q)`
+  - 1827 `passLine(M, A, B)`
+  - 1829 `linkPass(M, k, q)`
+  - 1833 `deckComp(M)`
+  - 1843 `deckPath(M, a, b, busy)`
+- **1875** the lanterns after Sjøveisreglene (FOR-1975-12-01-5, rules 22–30, read on Lovdata 17.10.2026; docs/batplan.md del 11)
+  - 1888 `lanterns(G, V, st)`
+  - 1931 `deckPoints(type)`
+  - 1982 `vesselFresh(type)`
 
 ## `src/js/deckcrew.js` (2201 linjer)
 
@@ -5709,7 +5710,7 @@ the people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turns, w
   - 253 `handKit(t)`
   - 278 `buildSkiff()`
 
-## `src/js/view3d/13-instruments.js` (870 linjer)
+## `src/js/view3d/13-instruments.js` (869 linjer)
 
 ---------- the skiff's live instruments ----------
 
@@ -5752,21 +5753,21 @@ the people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turns, w
   - 373 `skWalkDraw(BMrel)`
   - 383 `gunTop(z, side)`
   - 390 `drawSkiff(BMrel, VP, dt, showSkipper, showCrew)`
-  - 628 `drawSkiffGlass(BMrel, VP)`
-  - 638 `jigRail(t, G)`
-  - 671 `drawJigRail(BMrel, VP, t, G, dt)`
-  - 706 `drawGlass(m, BMrel, VP)`
-  - 725 `drawDrops(m, BMrel, VP, t)`
-  - 736 `buildBoat()`
-  - 762 `buildFlag()`
-  - 774 `flagTex()`
-  - 787 `mastTop(G)`
-  - 792 `clothInto(a, ph, appW)`
-  - 808 `clothNisse(a, ph, appW)`
-  - 820 `clothStep(C, t, appW, shape)`
-  - 821 `updateFlag(t, appW)`
-  - 834 `peerFlagTex(n)`
-  - 846 `drawPeerFlags(kit, VP, t, H)`
+  - 627 `drawSkiffGlass(BMrel, VP)`
+  - 637 `jigRail(t, G)`
+  - 670 `drawJigRail(BMrel, VP, t, G, dt)`
+  - 705 `drawGlass(m, BMrel, VP)`
+  - 724 `drawDrops(m, BMrel, VP, t)`
+  - 735 `buildBoat()`
+  - 761 `buildFlag()`
+  - 773 `flagTex()`
+  - 786 `mastTop(G)`
+  - 791 `clothInto(a, ph, appW)`
+  - 807 `clothNisse(a, ph, appW)`
+  - 819 `clothStep(C, t, appW, shape)`
+  - 820 `updateFlag(t, appW)`
+  - 833 `peerFlagTex(n)`
+  - 845 `drawPeerFlags(kit, VP, t, H)`
 
 ## `src/js/view3d/14-sea.js` (884 linjer)
 

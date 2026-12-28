@@ -55,6 +55,10 @@ export default function (t){
     && Rb.every(b => b[3] - b[2] >= 0.9 && Math.abs((b[0] + b[1]) / 2 - z0 - Lr / 2) < 0.15 * Lr),
     'ringnot38: logoen nær midtskips på skrogets egen maling, uten koøyer, utløp eller lister under eller rundt den på noen side, minst 0,9 m høy'
     + (R ? ' (' + Rb.map((b, i) => `${i ? 'babord' : 'styrbord'} ${(b[3] - b[2]).toFixed(2)} m, z ${b[0].toFixed(2)}–${b[1].toFixed(2)}, y ${b[2].toFixed(2)}–${b[3].toFixed(2)}`).join('; ') + ')' : ''));
+  // (28.12.2026) the old wooden boat unpainted: her mark and her name are light letters, drawn at a quarter of the sun, so the wood under
+  // them must be dark enough to read them in the sun (on the bare planks, 0.3-0.4 light, they could not be read), on both sides
+  { const lum = ['marks', 'names'].flatMap(n => (n === 'marks' ? markStrips : nameStrips)('trebat').map(s => { const c = stripPaint('trebat', s).rgb; return 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]; }));
+    t.ok(lum.length === 4 && lum.every(l => l < 0.22), 'trebåten umalt: merket og navnet står på mørke felt på begge sider (' + lum.map(l => l.toFixed(2)).join(', ') + ')'); }
   // TP1 (steg 108): another player's model is keyed on the part of her paint code that changes it (livPaint: h o d r t v s g x), not on
   // her registration mark, logo or flag, so two boats painted alike share one model; a partner's design ('x:') is a model of its own.
   // Seen red 13.11.2026 against vessel3d.js before the change: npcModel gave each code its own model.

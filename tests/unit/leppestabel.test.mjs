@@ -4,7 +4,7 @@ export const scripts = ['js/vessel3d.js'];
 export const data = true;
 
 export default function (t){
-  const {VESSELS, vesselModel, deckMap, glbHas, potSpots, potRail, lepCap, lepDeck, lepStacks, lepHigh} = t.K, few = [];
+  const {VESSELS, vesselModel, deckMap, glbHas, potSpots, potRail, lepCap, lepDeck, lepStacks, lepHigh, tillerSit} = t.K, few = [];
   const types = Object.keys(VESSELS).filter(k => lepCap(k) && glbHas(k)); t.ok(types.length >= 12, 'båttypene med plass til leppefiskteiner: ' + types.length);
   for (const k of types){
     const V = VESSELS[k], h = lepHigh(V), at = potSpots(k, h + 1, lepStacks(V)), G = vesselModel(k).geo, M = deckMap(k), half = q => q[3] ? [0.2, 0.4] : [0.4, 0.2], bad = [];
@@ -17,6 +17,9 @@ export default function (t){
       if (Math.abs(q[0]) + hx > V.beam / 2) bad.push('stabel ' + i + ' over ripa');
       const men = (G.hand ? [] : G.crewSpots || []).concat(G.hand && G.skiff ? [G.skiff.fisher, G.skiff.skipper].filter(Boolean) : []); for (const c of men) if (Math.abs(c[0] - q[0]) < hx + 0.1 && Math.abs(c[2] - q[2]) < hz + 0.1) bad.push('stabel ' + i + ' der en står');
       for (const b of (G.kit || {}).tubs || []) if (Math.abs(b[0] - q[0]) < hx + 0.4 && Math.abs(b[2] - q[2]) < hz + 0.4) bad.push('stabel ' + i + ' i karet'); });
+    // (28.12.2026) the skipper at a tiller sits turned to it: his knees, 40 cm ahead of him, stand in no stack (they went into the third one)
+    { const A = G.skiff || {}; if (A.sit && A.skipper && A.tiller && !A.wheel){ const th = tillerSit(A.skipper, A.tiller.grip), kx = A.skipper[0] - Math.sin(th) * 0.4, kz = A.skipper[2] - Math.cos(th) * 0.4;
+      at.forEach((q, i) => { const [hx, hz] = half(q); if (Math.hypot(Math.max(0, Math.abs(kx - q[0]) - hx), Math.max(0, Math.abs(kz - q[2]) - hz)) < 0.2) bad.push('stabel ' + i + ' i knærne til skipperen'); }); } }
     // (28.12.2026) nothing of the boat stands in a stack: rays down through it 4 cm apart (the oars lying along the wooden boat went through
     // one, the havsjark's gear through another; a ray or three at the very edge is the pot's soft netting against a frame)
     at.forEach((q, i) => { const L = 0.95 * 0.41, B = 0.95 * 0.21; let n = 0;

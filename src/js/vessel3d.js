@@ -1752,6 +1752,10 @@ function deckMap(type){
 // thwarts and the forepeak of an open boat) with nothing in the way as high as h pots, clear of the hauler, the crew's places, the tubs
 // and the hatch, and with a way over the deck left between the people's places that had one. Aft of the hauler and along the sides
 // first. An open boat has its gear's own place (the hand anchors' stack) for the first. Worked out once per boat type
+// (his heading on the thwart at a tiller, from his seat K to the grip at rest: turned 0.75 rad off the way to it, to the side that leaves
+// the grip at his right hand, RY(th) facing (-sin th, -cos th), his right (cos th, -sin th). The one rule: drawn so in 13-instruments.js
+// drawSkiff, and his knees are kept clear of the pots below)
+function tillerSit(K, grip){ const vx = grip[0] - K[0], vz = grip[2] - K[2], tv = Math.atan2(-vx, -vz), SKEW = 0.75; return [tv + SKEW, tv - SKEW].find(q => Math.cos(q) * vx - Math.sin(q) * vz > 0) || tv; }
 const POTSPOTS = {}, POT_HX = 0.41, POT_HZ = 0.21, POT_PITCH = 0.292;
 function potSpots(type, h = 5, max = 12){
   if (type in POTSPOTS) return POTSPOTS[type];
@@ -1761,7 +1765,7 @@ function potSpots(type, h = 5, max = 12){
   if (G.hauler) put([G.hauler[0] - Math.sign(G.hauler[0]) * 0.45, 0, G.hauler[2]], 0.4, true);
   if (!G.hand) for (const q of G.crewSpots || []) put(q, 0.26, true);
   for (const k of ['gut', 'bleed', 'drop', 'mate']) put(W[k], 0.26, true); put(W.table, W.own ? 0.1 : 0.42);
-  for (const k of ['fisher', 'skipper', 'seat']) put(A[k], 0.24, k !== 'seat'); if (A.sit && A.skipper) put([A.skipper[0], 0, A.skipper[2] - 0.35], 0.14); if (!G.hand && G.skipperAt && Math.abs(G.skipperAt[1] - d.y) < 1) put(G.skipperAt, 0.3);
+  for (const k of ['fisher', 'skipper', 'seat']) put(A[k], 0.24, k !== 'seat'); if (A.sit && A.skipper){ const th = A.tiller && !A.wheel ? tillerSit(A.skipper, A.tiller.grip) : 0; put([A.skipper[0] - Math.sin(th) * 0.4, 0, A.skipper[2] - Math.cos(th) * 0.4], th ? 0.24 : 0.14); } if (!G.hand && G.skipperAt && Math.abs(G.skipperAt[1] - d.y) < 1) put(G.skipperAt, 0.3);
   if (G.hatch) put(Array.isArray(G.hatch) ? G.hatch : G.hatch.at, 0.45);
   // (the tubs as boxes: half their sides across and along, turned)
   const box = ((G.kit || {}).tubs || []).map(q => [q[0], q[2], q[3] || 0, 0.52, 0.62]); if (W.tub) box.push([W.tub[0], W.tub[2], W.ry || 0, 0.5 * (W.s || 1), 0.6 * (W.s || 1)]);

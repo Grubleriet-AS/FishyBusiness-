@@ -421,13 +421,12 @@
     const walkW = soloW && skWalking(); if (walkW) skWalkDraw(BMrel);
     if (((showSkipper && !fishing) || (setting && SKA.set && meAboard() && !cam.helm)) && moorI < 0 && !walkW){ const TG = SK.tillerG && SK.skAt && SK.skipper.fig2;
       // (steg 125e, Jonas 15.11.2026: «Ser ut som han har hånda bak ryggen å styrer. Kanskje det blir bedre om han sitter litt skrått?»: at a
-      // tiller he sits turned on the thwart so the grip is ahead of him to his right (SKEW off the way to it), the right hand on the grip as
+      // tiller he sits turned on the thwart so the grip is ahead of him to his right, the right hand on the grip as
       // the tiller swings about the rudder head, the left on his knee; the tiller as drawn below)
       let MS = BMrel;
       if (TG && SK.tillerAt){ const K0 = SK.skAt, P0 = SK.tillerAt, d = [SK.tillerG[0] - P0[0], SK.tillerG[1] - P0[1], SK.tillerG[2] - P0[2]], q = xf(tillerM(), d),
-          gr = [q[0], q[1] + 0.03, q[2]], vx = SK.tillerG[0] - K0[0], vz = SK.tillerG[2] - K0[2], SKEW = 0.75;
-        // (his heading to the grip at rest, turned SKEW to the side that leaves it at his right hand: RY(th) faces (-sin th, -cos th), his right is (cos th, -sin th))
-        const tv = Math.atan2(-vx, -vz), th = [tv + SKEW, tv - SKEW].find(q => Math.cos(q) * vx - Math.sin(q) * vz > 0) || tv;
+          gr = [q[0], q[1] + 0.03, q[2]];
+        const th = tillerSit(K0, SK.tillerG);   // (vessel3d.js: turned off the way to the grip, to the side that leaves it at his right hand)
         const FM = chain(M4.T(K0[0], K0[1], K0[2]), M4.RY(th)), sh = (SK.wk ? WK_SH : 1.3) * 0.72; MS = chain(BMrel, FM);
         drawN(SK.skipper, MS);
         armTo(BMrel, SK.wk, xf(FM, [0.2, sh, 0]), gr, 1, {g:'grip', a:[0, 0, -1]}); armTo(BMrel, SK.wk, xf(FM, [-0.2, sh, 0]), xf(FM, [-0.12, 0.56, -0.34]), -1); }

@@ -267,7 +267,7 @@ def stations(n, ends=True):
 def colours():
     w = lambda n, rgb, g=0.15, z=0: C.__setitem__(n, mat(n, rgb, g, zone=z))
     # the planking: old pine under many summers' oil, a shade apart per plank (zone 1, the stem and the sternpost with it); the bottom tarred
-    w('hull', (0.63, 0.47, 0.30), 0.16, 1); w('hull2', (0.56, 0.41, 0.26), 0.16, 1); w('hull3', (0.68, 0.53, 0.36), 0.14, 1); w('hull4', (0.59, 0.46, 0.32), 0.14, 1)
+    w('hull', (0.63, 0.47, 0.30), 0.16, 1); w('hull2', (0.56, 0.41, 0.26), 0.16, 1); w('hull3', (0.68, 0.53, 0.36), 0.14, 1); w('hull4', (0.59, 0.46, 0.32), 0.14, 1); w('field', (0.060, 0.062, 0.062), 0.24, 1)
     w('hull_e', (0.46, 0.33, 0.21), 0.12, 1); w('post', (0.54, 0.40, 0.26), 0.16, 1); w('rivet', (0.33, 0.23, 0.15), 0.45, 1); w('seam', (0.16, 0.11, 0.07), 0.05, 1)
     w('anti', (0.17, 0.12, 0.10), 0.3); w('anti2', (0.20, 0.14, 0.11), 0.25); w('slime', (0.23, 0.25, 0.15), 0.35)
     w('list', (0.42, 0.30, 0.19), 0.25, 2)                                             # the fender list
@@ -291,7 +291,10 @@ def n3(x, y, z=0.0): return noise.noise(V((x, y, z)))
 def hsh(k): v = math.sin(k * 12.9898 + 4.1) * 43758.5453; return v - math.floor(v)
 
 HULLW = ('hull', 'hull2', 'hull3', 'hull4')
-OUTER = HULLW + ('hull_new', 'hull_e', 'post', 'seam')
+# the black fields on the sheer strake forward, one for the name and one for the registration mark (white on black, as the marking rules have it:
+# view3d/13-instruments.js, § 23; on the bare wood the letters could not be read in the sun, 28.12.2026). Painted with the hull (zone 1)
+FIELDS = ((3.955, 4.845), (4.975, 5.875))
+OUTER = HULLW + ('hull_new', 'hull_e', 'post', 'seam', 'field')
 MARKS = {'knot': 0.80, 'weep': 0.84, 'crack1': 0.58, 'knot3': 0.84, 'crack3': 0.60, 'crack4': 0.60, 'rivet': 0.86}      # their shade under paint
 OPEN = ('list', 'box', 'box2', 'box_dk', 'coam', 'deck', 'deck2', 'deck_e', 'wood_in', 'wood_in2', 'wood_dk', 'bilge', 'rud', 'spar', 'table')
 GREY = (0.60, 0.57, 0.50)        # wood gone silver in the sun and the salt
@@ -314,8 +317,8 @@ def wear(p, m, n, g):
         r = ss(0.35, 0.75, n3(x * 9.0, side * 2.2, 3.3)) * ss(0.5, 0.1, up) * 0.4               # rust from the fastenings
         gurry = (ss(0.42, 0.0, abs(x - 3.75)) * ss(0.62, 0.05, up) if side > 0 else 0.7 * ss(0.5, 0.05, abs(x - 3.85)) * ss(0.45, 0.02, up)) * ss(-0.25, 0.3, n3(x * 11.0, z * 1.2, side * 5.0))      # below the gutting table and the hauling place
         if nm == 'hull_new': s *= 0.25
-        fld = ss(0.27, 0.21, up) * ss(3.85, 4.10, x) * ss(6.15, 5.90, x); s *= 1 - 0.6 * fld      # (the field the mark and the name are painted on: rubbed down and oiled, dark and even)
-        f = tone * (1 - 0.27 * fld) * (1 + 0.30 * gr + 0.24 * fi) * (1 - 0.24 * dk) * (1 - 0.26 * wet) * (1 - 0.13 * run) * (1 - 0.22 * gurry); t = toward(m, GREY, s)
+        f = tone * (1 + 0.30 * gr + 0.24 * fi) * (1 - 0.24 * dk) * (1 - 0.26 * wet) * (1 - 0.13 * run) * (1 - 0.22 * gurry); t = toward(m, GREY, s)
+        if nm == 'field': t = toward(m, (0.40, 0.31, 0.22), 0.42 * ss(0.20, 0.55, fi + 0.35 * gr) + 0.05)      # worn thin along the grain, the wood coming through
         c = [t[0] * f, t[1] * f * (1 + 0.03 * wet), t[2] * f]
         if r > 0.01: c = [c[i] * (1 + ((0.42, 0.22, 0.12)[i] / max(m['rgb'][i], 1e-3) - 1) * r) for i in range(3)]
         return c + [(0.92 + 0.12 * gr + 0.13 * fi - 0.09 * dk + 0.55 * (tone - 1.0)) * (1 - 0.13 * wet) * (1 - 0.06 * run) * (1 - 0.10 * gurry)]
@@ -438,7 +441,9 @@ def hull():
     else:
         for side in (1, -1):
             for k in range(NSTRAKE):
-                a, b = XE[k + 1]; xk = [x for x in X if a - 2e-6 <= x <= b + 2e-6]; bt = BUTT.get(k); segs = [xk]
+                a, b = XE[k + 1]; xk = [x for x in X if a - 2e-6 <= x <= b + 2e-6]; bt = BUTT.get(k)
+                if k == 7: xk = sorted([x for x in xk if min(abs(x - q) for f in FIELDS for q in f) > 0.016] + [q for f in FIELDS for q in f])
+                segs = [xk]
                 if bt and Q == 2:
                     bt += side * 0.21; g = 0.0022; bts = sorted([bt] + [q for q, (kk, sd) in RENEW if (kk, sd) == (k, side)]); segs = [[q0 + g] * (q0 > 0) + [x for x in xk if q0 + 0.02 < x < q1 - 0.02 or (q0 <= 0 and x < q1 - 0.02) or (q1 > 8 and x > q0 + 0.02)] + [q1 - g] * (q1 < 8) for q0, q1 in zip([0.0] + bts, bts + [9.0])]
                 ends = []
@@ -454,7 +459,7 @@ def hull():
                     ends.append(G)
                     for i in range(len(xs) - 1):
                         nn = snm((xs[i] + xs[i + 1]) / 2, k, 0.5, side)
-                        for j in range(len(fr) - 1): A.f([G[i][j], G[i + 1][j], G[i + 1][j + 1], G[i][j + 1]], m, nn)
+                        for j in range(len(fr) - 1): A.f([G[i][j], G[i + 1][j], G[i + 1][j + 1], G[i][j + 1]], C['field'] if k == 7 and any(a < (xs[i] + xs[i + 1]) / 2 < b for a, b in FIELDS) else m, nn)
                         if k:                                                 # the edge standing out over the plank below
                             g0, g1 = gain(xs[i], k), gain(xs[i + 1], k)
                             if g0 + g1 < 0.05 or not (alive(xs[i], k - 1) and alive(xs[i + 1], k - 1)): continue
@@ -479,7 +484,7 @@ def hull():
                     for j in range(nr - 1): A.f([G[i][j], G[i + 1][j], G[i + 1][j + 1], G[i][j + 1]], C['wood_in'] if (k + (side > 0)) % 2 else C['wood_in2'], nn)
                     if G[i][nr] and G[i + 1][nr] and gain(xs[i], k + 1) + gain(xs[i + 1], k + 1) > 0.05:
                         q = [A.v(v.co, (v.co.x, 80, 40 + k)) for v in (G[i][nr - 1], G[i + 1][nr - 1], G[i + 1][nr], G[i][nr])]; A.f(q, C['wood_dk'], (0, 0, 1))
-    waterline(A, HULLW + ('hull_new', 'hull_e', 'seam'))
+    waterline(A, HULLW + ('hull_new', 'hull_e', 'seam', 'field'))
     return A.done(38)
 
 def waterline(A, names):
@@ -988,7 +993,12 @@ def oar(A, a, b, flat):
     A.poly([p + n * 0.006 for p in P], C['spar'], n); A.poly([p - n * 0.006 for p in P], C['spar'], -n)
     for p, q in zip(P, P[1:] + P[:1]): A.poly([p + n * 0.006, q + n * 0.006, q - n * 0.006, p - n * 0.006], C['spar'], (p + q) / 2 - (a + d * (Ln - 0.3)))
 
-OARS = [((1.00, 0.545), (4.55, 0.745)), ((1.00, 0.490), (4.52, 0.630))]           # where the two oars lie on the thwarts (x, y), port
+def oar_places():
+    """the two oars, one on the other on the port riser against the frames, under the washboard between the white light's staff and the
+    middle thwart's knee (28.12.2026: they lay on the thwarts, through the stack of wrasse pots beside the engine box)"""
+    x0, x1 = 1.55, 4.09; z0, z1 = 1.012, 1.028; a = (x0, in_y(x0, z0, 0.030) - 0.020, z0); b = (x1, in_y(x1, z1, 0.030) - 0.072, z1)
+    return [(a, b), ((a[0] + 0.03, a[1] - 0.002, a[2] + 0.042), (b[0] - 0.02, b[1] - 0.004, b[2] + 0.046))]
+OARS = oar_places()
 def pump_places():
     x = 1.95; z0, z1 = Z_FLOOR, gun(x) - 0.03; return ((x, -(in_y(x, z0 + 0.02) - 0.060), z0), (x, -(coam_y(x) - 0.066), z1))       # up inside the coaming, clear of the washboard
 PUMP = pump_places()
@@ -1005,8 +1015,8 @@ def deck_gear(A):
         # the thole pins in their blocks on the washboard, for the forward thwart
         x = 5.08; y, z = wash(x, 0.45); y2, z2 = wash(x + 0.2, 0.45); plk(A, (x - 0.09, side * wash(x - 0.09, 0.45)[0], wash(x - 0.09, 0.45)[1] + 0.012), (x + 0.27, side * wash(x + 0.27, 0.45)[0], wash(x + 0.27, 0.45)[1] + 0.012), 0.06, 0.030, C['box_dk'], c=0.008)
         for tx in (x, x + 0.16): y, z = wash(tx, 0.45); acyl(A, (tx, side * y, z + 0.01), (tx, side * y, z + 0.15), 0.012, lambda zz: C['spar'], 8 if fine else 5, r1=0.010)
-    # the oars along the port side on the thwarts
-    for (xa, ya), (xb, yb) in OARS: oar(A, (xa, ya, SEAT + 0.023), (xb, yb, THWARTS[1][1] + 0.023), (0, 1, 0))
+    # the oars along the port side on the riser
+    for a_, b_ in OARS: oar(A, a_, b_, (0, 1, 0))
     # the bailer, a wooden scoop under the skipper's thwart, and the old hand pump leaning up the starboard side, clear of the floor where
     # the nets and the line tubs stand (28.12.2026: it stood in the net tub): the barrel, the rod with its handle, the outlet through the side
     bx, by = 1.08, -0.16
@@ -1116,10 +1126,10 @@ def fittings(A):
         x = 6.56; y, z = wash(x, 0.42); c = V((x, side * y, z)); t = V((1, side * -0.62, 0.22)).normalized(); obox(A, c + V((0, 0, 0.004)), t * 0.055, V((-t.y, t.x, 0)).normalized() * 0.013, V((0, 0, 0.004)), C['iron'], skip=('-z',))
         for s in (-1, 1): F.pipe(A, [tuple(c + t * (0.040 * s) + V((0, 0, 0.004))), tuple(c + t * (0.043 * s) + V((0, 0, 0.026))), tuple(c + t * (0.034 * s) + V((0, 0, 0.043))), tuple(c + t * (0.016 * s) + V((0, 0, 0.048)))], 0.0075, C['iron'], 7)
     lash = []
-    for (xa, ya), (xb, yb) in OARS:                                                      # the oars' leathers, and the lashing round both
-        a = V((xa, ya, SEAT + 0.023)); b = V((xb, yb, THWARTS[1][1] + 0.023)); d = (b - a).normalized(); L_ = (b - a).length
+    for a, b in OARS:                                                                    # the oars' leathers, and the lashing round both
+        a = V(a); b = V(b); d = (b - a).normalized(); L_ = (b - a).length
         acyl(A, a + d * (L_ * 0.235), a + d * (L_ * 0.235 + 0.20), 0.0245, lambda z: C['leather'], 10); atorus(A, tuple(a + d * (L_ * 0.235 + 0.004)), tuple(d), 0.026, 0.006, lambda q: C['leather'], 10, 5); lash.append(a + d * (L_ * 0.62))
-    m0, m1 = lash; c = (m0 + m1) / 2; hw = (m0 - m1).length / 2; out = (m0 - m1).normalized(); up = V((0, 0, 1)); dx = V((1, 0, 0))
+    m0, m1 = lash; c = (m0 + m1) / 2; hw = (m0 - m1).length / 2; out = (m0 - m1).normalized(); up = V((0, 1, 0)); dx = V((1, 0, 0))
     for s in (-0.014, 0.0, 0.014):
         P = [c + dx * s + out * ((hw + 0.0) * (1 if math.cos(a) > 0 else -1) + 0.027 * math.cos(a)) + up * (0.027 * math.sin(a)) for a in [2 * math.pi * (i + 0.5) / 12 for i in range(13)]]; F.pipe(A, [tuple(p) for p in P], 0.006, C['rope'], 5)
     bx = 6.52; zb = fdz(bx)                                                              # three turns and a tail on the bollard
@@ -1204,7 +1214,7 @@ def bower(G):
 # the lettering stands on whole planks, never over a lap (the lap's edge cut the letters, 28.12.2026): the registration mark on the bows
 # on the sheer strake (15 cm letters), the boat's name abaft it on the same strake, the call sign on the strake below the mark.
 # (station aft, station forward, strake, the strip's height; the letters take three quarters of it)
-STRIPS = {'marks': (5.02, 5.83, 7, 0.2025), 'names': (4.12, 4.92, 7, 0.200), 'calls': (5.12, 5.76, 6, 0.160)}
+STRIPS = {'marks': (5.02, 5.83, 7, 0.2025), 'names': (4.00, 4.80, 7, 0.200), 'calls': (5.12, 5.76, 6, 0.160)}
 def clear_of(x, k):
     """the free breadth of strake k at station x: from its lower edge to the fender list or the next plank's lap"""
     A_, B_, u, n = strake(x, k); w = math.dist(A_, B_); return 0.004, w - (LISTC + 0.025 if k == 7 else 0.004)
@@ -1290,17 +1300,18 @@ def check():
             if 0.12 < x < 6 and coam_y(x) < y < hb(x): mc = min(mc, z - 0.022 - wash(x, 0.0)[1])
     out.append(('rorkulten i 41 grader: %.3f m over karmen, %.2f m fra den hvite staken, grepet %.2f m over tofta i midten og %.2f m i borde' % (mc, ms, TILLER[1][2] - SEAT, tiller_at(1, math.radians(41))[2] - SEAT), mc > 0.01 and ms > 0.12))
     # what stands inside stays inside: the oars, the anchor, the ice box, the hauler's foot, the floor
-    for nm, x, y, z in (('åra akter', 1.00, 0.545 + 0.022, SEAT + 0.02), ('åra fram', 4.55, 0.745 + 0.07, 1.06), ('anker fram', 5.86, 0.14 + 0.10, Z_FLOOR + 0.06), ('isboksen', 3.95, 0.72 + 0.17, Z_FLOOR + 0.04), ('haleren', 3.95, 0.80 + 0.06, Z_FLOOR + 0.02), ('skipperen', 1.12, SKIP_Y + 0.19, SEAT + 0.05), ('staken', LAMP_W[0], LAMP_W[1] + 0.015, zs(LAMP_W[0]) - 0.24)):
+    for nm, x, y, z in (('åra akter', OARS[0][0][0], OARS[0][0][1] + 0.017, OARS[0][0][2]), ('åra fram', OARS[0][1][0], OARS[0][1][1] + 0.069, OARS[0][1][2]), ('anker fram', 5.86, 0.14 + 0.10, Z_FLOOR + 0.06), ('isboksen', 3.95, 0.72 + 0.17, Z_FLOOR + 0.04), ('haleren', 3.95, 0.80 + 0.06, Z_FLOOR + 0.02), ('skipperen', 1.12, SKIP_Y + 0.19, SEAT + 0.05), ('staken', LAMP_W[0], LAMP_W[1] + 0.015, zs(LAMP_W[0]) - 0.24)):
         d = in_y(x, z) - y; out.append(('%s: %.3f m klar av bordene' % (nm, d), d > 0.0))
     # the gear on the floor aft: clear of the flywheel with its pin, the levers, the pump, the sides and the men's shins on the thwart
     nx, ny = NET_S * 0.5, NET_S * 0.6; wheel = ENG[0] - 0.08 - 0.033 - 0.055; shin = 1.12 + 0.46
     for nm, x0, x1, hy, zt in (('garnkaret', NET_X - nx, NET_X + nx, ny, 0.44), ('linestampene', STAMP_X - STAMP_R, STAMP_X + STAMP_R, 0.26 + STAMP_R, 0.76)):
         side_ = min(in_y(x, Z_FLOOR + 0.02) for x in (x0, x1)) - hy; pump_ = min(-(PUMP[0][1] + (PUMP[1][1] - PUMP[0][1]) * t) - 0.04 for t in (0.0, 0.5)) - hy
         out.append(('%s: %.3f m til svinghjulet, %.3f til spakene, %.3f til sida, %.3f til pumpa, %.3f til leggene på tofta' % (nm, wheel - x1, ENG[0] - 0.17 - x1, side_, pump_, x0 - shin), min(wheel - x1, ENG[0] - 0.17 - x1, side_, pump_) > 0.0 and x0 - shin > -0.08))
-    # the wrasse pots on the floor (0.82 x 0.42 m, the game's potSpots): one between the engine box and the starboard coaming, two abreast
-    # aft of the flywheel beside the skipper's shins (0.14 round a point 0.35 m forward of him)
-    gap = min(coam_y(2.3 + 0.1 * i) - 0.012 for i in range(9)) - ENG[2] - 0.02; two = min(in_y(1.75 - 0.41, Z_FLOOR + 0.10), 0.61) + (SKIP_Y - 0.14)
-    out.append(('leppefiskteinene: %.3f m mellom motorkassa og karmen, %.3f m akter mellom sida og skipperens legger' % (gap, two), gap >= 0.425 and two >= 0.86))
+    # the wrasse pots on the floor (0.82 x 0.42 m, the game's potSpots): one on each side of the engine box, to starboard inside the coaming
+    # and to port inside the oars, and one aft of the flywheel to starboard, clear of the skipper's knees (he sits turned to the tiller)
+    gap = min(coam_y(2.3 + 0.1 * i) - 0.012 for i in range(9)) - ENG[2] - 0.02
+    port = min(a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]) - 0.022 for a, b in OARS for x in (2.28, 2.6, 3.2)) - ENG[2] - 0.02
+    out.append(('leppefiskteinene: %.3f m mellom motorkassa og karmen om styrbord, %.3f m mellom kassa og årene om babord' % (gap, port), gap >= 0.425 and port >= 0.425))
     out.append(('skipperens hofte %.3f m fra karmen' % (coam_y(1.12) - 0.012 - SKIP_Y - 0.18), coam_y(1.12) - 0.012 - SKIP_Y - 0.18 > 0.0))
     for key, (xa, xb, k, h) in STRIPS.items():
         room = min(clear_of(xa + (xb - xa) * i / 20, k)[1] - clear_of(xa + (xb - xa) * i / 20, k)[0] for i in range(21)); out.append(('%s: bokstavene %.0f mm, det frie bordet %.0f mm' % (key, h * 740, room * 1000), room >= h * 0.74 and (k < 7 or min(clear_of(xa + (xb - xa) * i / 20, k)[1] for i in range(21)) - h * 0.87 > -0.002)))
