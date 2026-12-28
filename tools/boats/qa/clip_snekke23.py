@@ -9,7 +9,7 @@ import bpy
 from bpyutil import *
 reset(); B.colours(); solids, glass = B.build(Q)
 if 'prov' in ARG: solids += [box('p1', 3, 4, -0.2, 0.2, 1.5, 1.6, B.C['box']), box('p2', 3.2, 3.8, -0.1, 0.1, 1.4, 1.6, B.C['box']), box('p3', 3, 3.1, 1.0, 1.4, 0.9, 1.0, B.C['box'])]   # (the check's own check: two tops in one plane and a box through the side must be found)
-OUTSIDE = {'rivet', 'list', 'deck', 'deck_e', 'anti', 'anti2', 'slime', 'hull', 'hull2', 'hull3', 'hull4', 'hull_e', 'post', 'bronze', 'seam', 'hull_new', 'crack1', 'knot', 'weep'}      # (the marks lie on the planking)
+OUTSIDE = {'rivet', 'list', 'deck', 'deck_e', 'anti', 'anti2', 'slime', 'hull', 'hull2', 'hull3', 'hull4', 'hull_e', 'post', 'bronze', 'seam', 'hull_new', 'field', 'crack1', 'knot', 'weep'}      # (the marks lie on the planking)
 hits = collections.Counter(); ex = {}; n = 0
 def report(k, p):
     hits[k] += 1; ex.setdefault(k, []).append(tuple(round(v, 3) for v in p))
