@@ -790,7 +790,7 @@ mannskapet går og sitter (`CREW3D.visible()` i noen tusen tikk mot plassen til 
 
 **Sett alt spillet legger om bord, inn i modellen før den er ferdig.** Garnbinga og de fire stampene sto inne i svinghjulet, spakene og leggene til de to på tofta siden 09.11.2026, og ingen test så det: `check()` kjente bare modellen, og klippsjekken bare båtens egne deler. Nå regner `check()` avstanden fra binga og stampene til hjulet, spakene, sida, pumpa og leggene. Hver båt trenger de samme linjene for sine egne redskaper.
 
-**Kjør alle enhetstestene rett etter første eksport, ikke til slutt.** `leppestabel` og `oppmodell` leser modellen: de fant at leppefiskteinene ikke fikk plass, og at linesetteren hang i lufta, etter at bilder og klipp så riktige ut. Redskapene en båt kan ha, står ikke bare i `rigs`: leppefiskteinene følger lengden (`lepCap`), og linesetteren og garnrenna `equipFits`.
+**Kjør alle enhetstestene rett etter første eksport, ikke til slutt.** `leppestabel` og `oppmodell` leser modellen: de fant at leppefiskteinene ikke fikk plass, og at linesetteren hang i lufta, etter at bilder og klipp så riktige ut. Redskapene en båt kan ha, står ikke bare i `rigs`: leppefiskteinene følger lengden (`lepCap`), og linesetteren og garnrenna `equipFits`. Se på dem i spillet også: testen sa tre stabler, bildet viste årene gjennom den ene.
 
 **`STAB_AT` i `core/03c-stability.js` er en kopi av ankrene, og kopier glir fra hverandre.** Den hadde garnet framme ved fisken på en båt der det har stått akter siden OB1. `trim.test.mjs` holder nå trebåtens rad mot modellen; ta med neste båt der.
 

@@ -17,6 +17,11 @@ export default function (t){
       if (Math.abs(q[0]) + hx > V.beam / 2) bad.push('stabel ' + i + ' over ripa');
       const men = (G.hand ? [] : G.crewSpots || []).concat(G.hand && G.skiff ? [G.skiff.fisher, G.skiff.skipper].filter(Boolean) : []); for (const c of men) if (Math.abs(c[0] - q[0]) < hx + 0.1 && Math.abs(c[2] - q[2]) < hz + 0.1) bad.push('stabel ' + i + ' der en står');
       for (const b of (G.kit || {}).tubs || []) if (Math.abs(b[0] - q[0]) < hx + 0.4 && Math.abs(b[2] - q[2]) < hz + 0.4) bad.push('stabel ' + i + ' i karet'); });
+    // (28.12.2026) nothing of the boat stands in a stack: rays down through it 4 cm apart (the oars lying along the wooden boat went through
+    // one, the havsjark's gear through another; a ray or three at the very edge is the pot's soft netting against a frame)
+    at.forEach((q, i) => { const L = 0.95 * 0.41, B = 0.95 * 0.21; let n = 0;
+      for (let a = -10; a <= 10; a++) for (let c = -5; c <= 5; c++){ const u = a / 10 * L, w = c / 5 * B, x = q[0] + (q[3] ? w : u), z = q[2] + (q[3] ? u : w); if (M.hit([x, q[1] + (h + 1) * 0.292, z], [x, q[1] + 0.09, z]) >= 0) n++; }
+      if (n > 3) bad.push('noe av båten inne i stabel ' + i + ' (' + n + ' av 231 stråler)'); });
     // the pot on the rail as it is worked: at the rail, and in none of the stacks
     { const r = potRail(k, at); if (!r || Math.abs(r[0]) > V.beam / 2 || Math.abs(r[0]) < V.beam / 2 - 0.5) bad.push('teina på ripa: ' + JSON.stringify(r)); else at.forEach((q, i) => { const [hx, hz] = half(q); if (Math.abs(q[0] - r[0]) < 0.2 + hx - 1e-6 && Math.abs(q[2] - r[2]) < 0.4 + hz - 1e-6) bad.push('teina på ripa i stabel ' + i); }); }
     t.eq(bad, [], `${k}: ${at.length} stabler à ${h}, plass til ${lepDeck(k)}`);

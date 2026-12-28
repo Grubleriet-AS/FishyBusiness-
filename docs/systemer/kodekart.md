@@ -5029,7 +5029,7 @@ the people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turns, w
   - 335 `figSplit(j, w, maxB, nBones)`
   - 353 `figGL(nb)`
 
-## `src/js/vessel3d.js` (1977 linjer)
+## `src/js/vessel3d.js` (1979 linjer)
 
 - **2** VESSEL MODELS
   - 7 `VB()`
@@ -5162,16 +5162,16 @@ the people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turns, w
 - **1589** the deck map: where people can walk on each type (the crew plan, docs/mannskap-plan.md)
   - 1596 `deckMap(type)`
   - 1756 `potSpots(type, h = 5, max = 12)`
-  - 1804 `potRail(type, at)`
-  - 1816 `deckPass(M, k, q)`
-  - 1821 `passLine(M, A, B)`
-  - 1823 `linkPass(M, k, q)`
-  - 1827 `deckComp(M)`
-  - 1837 `deckPath(M, a, b, busy)`
-- **1869** the lanterns after Sjøveisreglene (FOR-1975-12-01-5, rules 22–30, read on Lovdata 17.10.2026; docs/batplan.md del 11)
-  - 1882 `lanterns(G, V, st)`
-  - 1925 `deckPoints(type)`
-  - 1976 `vesselFresh(type)`
+  - 1806 `potRail(type, at)`
+  - 1818 `deckPass(M, k, q)`
+  - 1823 `passLine(M, A, B)`
+  - 1825 `linkPass(M, k, q)`
+  - 1829 `deckComp(M)`
+  - 1839 `deckPath(M, a, b, busy)`
+- **1871** the lanterns after Sjøveisreglene (FOR-1975-12-01-5, rules 22–30, read on Lovdata 17.10.2026; docs/batplan.md del 11)
+  - 1884 `lanterns(G, V, st)`
+  - 1927 `deckPoints(type)`
+  - 1978 `vesselFresh(type)`
 
 ## `src/js/deckcrew.js` (2201 linjer)
 

@@ -296,10 +296,12 @@ Sett i spillet med `tests/ombord.py trebat juksa line garn` (18 klipp, liggende)
 | Line, setting | Stampene akter, lina over styrbord låring, skipperen ved rorkulten | **Fire stamper på dørken sto inne i svinghjulet**: nå to i bredden og resten stablet (`kit.stamps.n`), 4 cm klar av svinghjulet |
 | Line, trekk | Haleren på stolpen, fiskeren med lina over ripa, den andre ved stampen | – |
 | Garn, setting og trekk | Garnkaret akter, garnet over låringen, trekket for hånd over ripa | **Karet sto inne i girspaken, lensepumpa og leggene til de to på tofta**: nå 0,58 av 460 l-karet, og pumpa er flyttet opp langs styrbord side |
-| Leppefiskteiner (tre stabler på dørken, `potSpots`) | Funnet av `leppestabel.test.mjs`, ikke i klippene: **det var plass til én stabel av tre** | Motorkassen 73 cm bred (før 84), skvettgangen smalere langs plattingen akter, skipperen 5 cm lenger ut mot babord: én stabel mellom kassen og karmen om styrbord, to i bredden akter |
+| Leppefiskteiner (tre stabler på dørken, `potSpots`) | Funnet av `leppestabel.test.mjs`, ikke i klippene: **det var plass til én stabel av tre** | Motorkassen 73 cm bred (før 84), skvettgangen smalere langs plattingen akter, skipperen 5 cm lenger ut mot babord: én stabel mellom kassen og karmen om styrbord, to i bredden akter. Den tredje sto først om babord med årene tvers gjennom seg: `potSpots` lette med stråler 10 cm fra hverandre. Nå 3,5 cm, og `leppestabel.test.mjs` sjekker det for alle båtene (én stabel på havsjarken sto også inne i noe og er flyttet 10 cm) |
 | Linesetteren på rekka | Funnet av `oppmodell.test.mjs`: plassen sto fast i spillets kode, 29 cm over den nye ripa | Modellen gir plassen selv (`setter_place()`, `kit.setter`), på skvettlista over styrbord låring |
 | Styring | Rorkulten i 41 grader går klar av karmen (4 cm) og lanternestaken, grepet følger hånda | Aksen heller med stevnen |
 | Lasting, lossing, is, fortøyning, hvile | Karet mellom toftene løftes fritt, plassene ved klampene er frie | – |
+
+Gulvet folkene kan gå på (dekkskartet, `walktest`), er 7,2 m² mot 3,5 før.
 
 Vekttabellen (`STAB_AT` i `core/03c-stability.js`) hadde garnet og stampene framme ved fisken siden OB1; nå står de akter som i modellen, og `trim.test.mjs` holder tabellen mot ankrene.
 

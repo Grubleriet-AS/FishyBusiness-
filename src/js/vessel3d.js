@@ -1781,6 +1781,8 @@ function potSpots(type, h = 5, max = 12){
     if (G.hand ? on.length < 12 || !on.some(q => q[1] < -0.4) || !on.some(q => q[1] > 0.4) : on.length < Y.length) return null;
     if (cheap) return hi;
     for (const ux of U) for (const uz of U) if (M.hit([x + ux * hx, hi + top, z + uz * hz], [x + ux * hx * 0.98, hi + 0.07, z + uz * hz * 0.98]) >= 0) return null;
+    // (across her closer than an oar's thickness, 4 cm: the wooden boat's oars lay between the rays above and went through a stack, 28.12.2026)
+    for (let i = 0, n = Math.ceil(hx * 1.9 / 0.035); i <= n; i++) for (const uz of [-0.7, -0.25, 0.25, 0.7]){ const px = x + hx * 0.95 * (2 * i / n - 1); if (M.hit([px, hi + top, z + uz * hz], [px, hi + 0.09, z + uz * hz]) >= 0) return null; }
     for (const y of [0.12, 0.45, top - 0.1]) for (const u of U) if (M.hit([x - hx, hi + y, z + u * hz], [x + hx, hi + y, z + u * hz]) >= 0 || M.hit([x + u * hx, hi + y, z - hz], [x + u * hx, hi + y, z + hz]) >= 0) return null;
     return hi; };
   // the people's places joined by a way over the deck still, with the stacks standing: a flood from one of them
