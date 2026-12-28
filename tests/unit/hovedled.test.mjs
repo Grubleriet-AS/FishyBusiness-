@@ -113,11 +113,13 @@ export default async function (t){
       const W = [await whole(5000, false), await whole(5000, true), await whole(11000, true)]; t.eq(W.map(w => w[1]).join('|'), 'med tak||uten', 'hele veien søkt også uten nettet: ' + W.map(w => w[0] + ' km').join(', '), W);
       // once the planner has given up: the net round one end is a fjord of its own, shut to her at the mouth (Svelvik), so the places farther out are taken as well;
       // and where the two ends meet on the net's way (Arendal), all of that way is hers. Before the planner has tried it is asked instead
-      const over = async (P, L, bx, late) => { const ends = []; K.set('planBane', async (a, b, ty, o) => { const d = Math.hypot(a.x - b.x, a.y - b.y) * 1000; if (!o.near) return {why:['for stort'], cause:'grunt', far:true}; ends.push(o.from ? [Math.round(b.x), Math.round(b.y)] : [Math.round(a.x), Math.round(a.y)]);
+      const over = async (P, L, bx, late, no) => { const ends = []; K.set('planBane', async (a, b, ty, o) => { const d = Math.hypot(a.x - b.x, a.y - b.y) * 1000; if (!o.near) return {why:['for stort'], cause:'grunt', far:true}; ends.push(o.from ? [Math.round(b.x), Math.round(b.y)] : [Math.round(a.x), Math.round(a.y)]); if (no && d > no) return {why:['for trangt'], cause:'trangt', at:[0, 0]};
           return {bane:{len:d, time:1000, Q:[[a.x * 1000, a.y * 1000], [b.x * 1000, b.y * 1000]]}, havn:{drop:[], why:[], n:0, ban:0}, shut:[], tiles:0, tries:0, exp:0}; });
         K.HLED.net = net(P, L); const R = await K.get('hledBane')({x:0, y:0.5}, {x:bx, y:0.5}, 'kyst21', {from:{x:0, y:0.5}, hour:0}, late); return R && R.bane ? ends.join(' til ') + ', ' + Math.round(R.bane.len / 1000) + ' km' : 'ingen'; };
       t.eq(await over([[2000, 0], [4000, 0], [10000, 0], [50000, 0]], [[0, 1], [2, 3]], 52, true), '15,0 til 37,0, 52 km', 'fjorden innenfor er et nett for seg: ut til det utenfor');
       const loop = [[[1000, 0], [1000, -3000], [4000, -3000], [4000, 0]], [[0, 1], [1, 2], [2, 3]], 5]; t.eq(await over(...loop, true) + ' | ' + await over(...loop, false), '1,-1 til 4,-1, 11 km | ingen', 'endene møtes: hele nettveien når planleggeren har gitt opp');
+      // no way for her from the place it was moved out to (more than 4 km from the end): the net's own place nearer is asked next, not the same one again
+      t.eq(await over([[2000, 500], [26000, -3700], [50000, 500]], [[0, 1], [1, 2]], 52, false, 4000), '6,0 til 2,0 til 46,0 til 50,0, 53 km', 'ingen vei fra stedet lenger ute: nettets eget sted, ikke det samme en gang til');
     } finally { for (const [n, f] of was) K.set(n, f); K.HLED.net = net0; } }
 
   // a search with a limit that comes to it is not done over in two other ways, each as long: the net is asked at once. One that says «too shallow» has its second
