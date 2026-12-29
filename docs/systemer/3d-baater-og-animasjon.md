@@ -280,7 +280,16 @@
     - at en truckrunde tar høyst to løft
     - at ingen brygge står på kaia
     - Den tar også bilder (`unit_<havn>.png`).
-  - **Data:** `src/data/harbour-unit.b64` (585 KB), i malen som `glb-harbour`. Det gamle fiskebruket og det store anlegget (`kaimottak.py b` og `c`, 05.10.2026) ligger i `harbour-unit-b.b64` og `harbour-unit-c.b64` (635 og 598 KB GLB), i malen som `glb-harbour-b` og `glb-harbour-c`.
+  - **De seks mottakene (steg 323 og 324, 29.12.2026; `tools/harbour/mottak.py`, delene i `byggdel.py` og `kaiting.py`):** d gammelt lite bruk (hvit gavl, røde skur, pelekai med dekk), e nytt lite (stålhall og containere), b gammelt middels (tre brygger med gavlen mot sjøen), a nytt middels (hall i elementer), f filetfabrikk fra 1960-årene, c stort anlegg med fryselager. Alle har samme kai, liggeplasser, kranfot, truckrunde og issjakt som før (`K.anchors()` i `kaimottak.py`); porten, skiltet og de faste boksene er byggets egne.
+    - **Hvilket som står hvor** avgjøres av `plantLooks` i `core/06b-coastports.js`: under 250 tonn i året d eller e, til 3 500 tonn b eller a, over det f eller c. Tonnene er alt stedet tar imot (`mk.tot`), også silda og makrellen fra havbåtene, så Egersund sør, Avaldsnes og Selje har fabrikk. Stedet der kystbåtene leverer mest (Myre), har alltid c. Det gamle er vanligst i Lofoten, på Helgeland, i vest og sør, det nye i Finnmark og Nord-Troms (brent i 1944). To naboer har aldri samme bygg. `tests/unit/mottakvalg.test.mjs`.
+    - **Fargene** (`U.c`, 0–3) ligger som forholdstall i ankrene (`farger`), ett per malingssone (4, 5 og 6); `unitBody` i `07-harbour-unit.js` ganger dem inn og legger snø på takene (sone 2) etter snølinja. En ny fargeutgave er en linje i `FARGEVALG` i `mottak.py`.
+    - **Fjernpasset tegner ikke det nærpasset tegner** (`past` i `drawUnits` og `drawSites`): de enkle klossene stakk ellers fram bak takene.
+    - **Lang kai (steg 325, 29.12.2026):** de 13 mottakene som etter kairegelen (`portWhy`) tar imot tråleren på 60 m eller ringnotbåten på 75 m, har `U.l` og `UNIT_L` (76,8 m front mot 54,8 m; `unitLong` i `01-world.js`, `longShips` i `06b-coastports.js`). De ekte kaiene der er 74–251 m. Endene er egne deler (`vinge` i den nære fila, `lvinge` i `bygg.b64`, `unitWing` i `07-harbour-unit.js`) i mottakets egen stil, med egne pullerter (`vinge.bollards`).
+      - **Ingen båt stikker ut forbi kaia:** `unitAlong` flytter en lang båt så langt mot midten at hun får plass (0,3 m fra enden), også ved bunkersen og på verftene. Kystbåtene ligger der de lå. Før stakk 473 av 12 216 plasser ut, mest 15 m. `tests/unit/kailengde.test.mjs`.
+      - **Innseilingen er målt på nytt** med `benk.py --alle --autonav ny`: 108 turer ut og inn på de 13 stedene med sjark, kyst21 og havbåtene, 0 berøringer.
+      - `tools/steder/fotavtrykk.py` har den samme lista (`LANG`), og prøven holder dem like.
+    - **`aomin`** (materialet): det minste lyset hjørnene i en flate beholder. Kledning, korrugert stål og containere har alle hjørner i en fold og ble nesten svarte uten.
+  - **Data:** `src/data/harbour-unit.b64` (a) og `harbour-unit-b` … `-f.b64`, 1,4–2,3 MB GLB hver og 29–42 000 trekanter, hentet når båten er i nærheten; de enkle utgavene, de bevegelige delene og ankrene ligger i `bygg.b64` (starten).
 
 
 ## Havflåten bygget på nytt: utstyret og dekkskartet (24.12.2026)

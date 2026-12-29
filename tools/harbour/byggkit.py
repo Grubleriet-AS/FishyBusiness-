@@ -90,6 +90,9 @@ def mesh_arrays(o, xf_p, xf_n, ao=True, slitt=None):
         r = root(p.index)
         if r not in size or p.area > size[r][0]: size[r] = (p.area, ang[p.index])
     pos = []; nor = []; col = []; pnt = []; fl = []; idx = []; seen = {}; slope = np.abs(FN[:, 1]) > 0.95
+    # (aomin: the least light a material's corners keep. The boards under a wall's battens have every corner hidden by a batten, and the whole
+    # board went dark with them; the shade under the eaves is in the wall's own colour, veggvaer in mottak.py)
+    lys = [(m['aomin'] if m and 'aomin' in m else 0.0) for m in slots] or [0.0]
     for t in me.loop_triangles:
         mi = min(t.material_index, len(info) - 1); m = slots[t.material_index] if slots else None; f = t.polygon_index; r = root(f)
         rgb = m['rgb'] if m and 'rgb' in m else (0.8, 0.8, 0.8); gl = m['gloss'] if m and 'gloss' in m else 0.3; zn = m['zone'] if m and 'zone' in m else 0
@@ -97,7 +100,7 @@ def mesh_arrays(o, xf_p, xf_n, ao=True, slitt=None):
         h = (r * 7919 + 13) % 251 if korn else 0
         for li in t.loops:
             l = me.loops[li]; vi = l.vertex_index; p = P[vi]; n = xf_n((R @ me.corner_normals[li].vector).normalized())
-            a = 0.3 + 0.7 * (aoa.data[li].color[0] if aoa else 1.0); tc = tia.data[li].color if tia else None
+            a = 0.3 + 0.7 * max(aoa.data[li].color[0] if aoa else 1.0, lys[mi]); tc = tia.data[li].color if tia else None
             tt = (tc[0], tc[1], tc[2]) if tc is not None and tc[3] > 0.5 else (1.0, 1.0, 1.0)
             b8 = lambda x: int(round(max(0, min(1, x)) * 255))
             c = (b8(rgb[0] * tt[0] * a), b8(rgb[1] * tt[1] * a), b8(rgb[2] * tt[2] * a), b8(gl))
@@ -136,11 +139,11 @@ BU.mesh_arrays = mesh_arrays; BU.write_glb = write_glb; BU.LODM_TRIS = 10 ** 9  
 # The near models are fetched when a building comes near (data-ask in src/index.html, view3d/07-harbour-unit.js byggNear), so the start does
 # not wait for them. What it does need is here, one small GLB for all of them: every model's simple version and moving parts, named
 # `<type>.<part>`, and its anchors (the berths' bollards, the crane, the doors, the solid boxes) under its type in the extras.
-TYPER = {'harbour': 'harbour-unit', 'harbour-b': 'harbour-unit-b', 'harbour-c': 'harbour-unit-c', 'harbour-s': 'harbour-unit-s', 'harbour-y': 'harbour-unit-y',
+TYPER = {'harbour': 'harbour-unit', 'harbour-b': 'harbour-unit-b', 'harbour-c': 'harbour-unit-c', 'harbour-d': 'harbour-unit-d', 'harbour-e': 'harbour-unit-e', 'harbour-f': 'harbour-unit-f', 'harbour-s': 'harbour-unit-s', 'harbour-y': 'harbour-unit-y',
          'naust': 'harbour-naust', 'rorbu': 'harbour-rorbu', 'shop': 'harbour-shop'}
 
 
-def nearonly(n): return n.startswith(('lod0', 'glass', 'yard_lift')) or n.endswith('.fl')
+def nearonly(n): return n.startswith(('lod0', 'glass', 'yard_lift', 'vinge')) or n.endswith('.fl')
 
 
 def fjern(root):

@@ -64,6 +64,10 @@ function callOf(b){
 }
 
 const COASTQ = {};
+// the sizes of plant (plantLooks below): tonnes a year from which a place has a middling one, and from which it has a factory; and the colours of each
+const PLANT_MID = 250, PLANT_BIG = 3500, PLANT_COLS = 4;
+// (a quay with no depth in the register or the map counts as 3 m, a guess; also the fleet's berths, 07-harbours.js quayFit)
+const QUAY_DEPTH_UNKNOWN = 3;
 const STEDER_D = /*@include(data/steder.json)*/null;   // the shops and yards (06c-steder.js), here so the plants below can keep 1.5 km to them
 (() => {
   if (!MOTTAK || !MOTTAK.m) return;
@@ -102,14 +106,14 @@ const STEDER_D = /*@include(data/steder.json)*/null;   // the shops and yards (0
     for (const r of withHav) for (const [gg, v] of Object.entries(r.gear || {})) gear[gg] = Math.round(((gear[gg] || 0) + v * (r.kg || 0) / allKg) * 1000) / 1000;
     const big = Math.round(withHav.reduce((a, r) => a + (r.big || 0) * (r.kg || 0), 0) / allKg * 1000) / 1000;
     const hsp = {}; for (const r of withHav) for (const s of HAV_SP){ const v = r.sp[s]; if (v) hsp[s] = (hsp[s] || 0) + (v[0] || 0); }
-    const mk = {ids:all.map(r => r.id), hav:g.hav.map(r => r.id), k:x.k, kg:Math.round(kg), small:x.small, gear, big, hsp, q:[qx.q[3], qx.q[4]], boats:all.reduce((a, r) => a + (r.boats || 0), 0),
+    const mk = {ids:all.map(r => r.id), hav:g.hav.map(r => r.id), k:x.k, kg:Math.round(kg), small:x.small, gear, big, hsp, q:[qx.q[3], qx.q[4]], tot:Math.round(withHav.reduce((a, r) => a + (r.kg || 0), 0)), boats:all.reduce((a, r) => a + (r.boats || 0), 0),
       sp:Object.fromEntries(COAST_WF.filter(s => all.some(r => r.sp[s])).map(s => [s, {kg:all.reduce((a, r) => a + ((r.sp[s] || [0])[0] || 0), 0), months:all.reduce((a, r) => a | ((r.sp[s] || [0, 0, 0, 0])[3] || 0), 0)}])), idx:Math.round(idx * 100) / 100};
     // every plant north of 62° N takes Greenland halibut (Jonas 07.10.2026: «Alle mottak skal kunne ta i mot blåkveite»), with what
     // the register says it took in (kg, and in which months; else all year, the direct fishery's period decides): for the orders
     if (natLL({x:x.p[0], y:x.p[1]}).lat >= 62){ const r = all.map(z => z.sp.blakveite).filter(Boolean); mk.sp.blakveite = {kg:r.reduce((a, v) => a + (v[0] || 0), 0), months:r.length ? r.reduce((a, v) => a | (v[3] || 0), 0) || 4095 : 4095}; }
     // one of Senja's own harbours: it keeps its quay and unit and takes what the register knows
     const near = own.find(pt => dist(pt.p, {x:x.p[0], y:x.p[1]}) < 2);
-    if (near){ if (!near.mk) near.mk = mk; continue; }
+    if (near){ if (!near.mk) near.mk = mk; if (UNITS[near.id] && !UNITS[near.id].l && longShips(near)) unitLong(UNITS[near.id]); continue; }
     const q = x.q, nx = Math.cos(q[2]), nz = Math.sin(q[2]), cx = q[0] * 1000, cz = q[1] * 1000, hl = Math.max(8, q[3] / 2), ux = -nz, uz = nx;
     let name = x.v || (x.k ? x.k.replace(/^./, c => c.toUpperCase()) : 'Mottak ' + x.id);
     // a second harbour in one town is named by the side of the first it lies on (the grid's x is east, y south); the register holds
@@ -119,19 +123,52 @@ const STEDER_D = /*@include(data/steder.json)*/null;   // the shops and yards (0
     const id = 'm' + x.id;
     COASTQ[id] = {main:{a:[cx - ux * hl, cz - uz * hl], b:[cx + ux * hl, cz + uz * hl], n:[nx, nz]}};
     // the harbour unit from Blender on the register's face (Jonas 05.10.2026: «3 modeller av ulike typer fiskemottak ... plasseres
-    // tilfeldig på stedene der fiskemottakene er på ekte»): its block behind the face, the basin in front, in one of the three looks
-    // (a today's plant, b the old fish plant, c the big plant), picked at random but the same every time for the receiver
-    let hv = 0; for (const ch of id) hv = (hv * 31 + ch.charCodeAt(0)) >>> 0;
-    const U = {id, o:[cx, cz], u:[nz, -nx], n:[nx, nz], f:[27.4, -24.4, 27.4, -28.4, -27.4, -28.4, -27.4, -24.4], v:'abc'[hv % 3], coastal:true};
+    // tilfeldig på stedene der fiskemottakene er på ekte»): its block behind the face, the basin in front; which plant stands there is
+    // decided for the whole coast below (plantLooks; at random until steg 323, 29.12.2026)
+    const U = {id, o:[cx, cz], u:[nz, -nx], n:[nx, nz], f:[27.4, -24.4, 27.4, -28.4, -27.4, -28.4, -27.4, -24.4], coastal:true};
     UNITS[id] = U; UNITA.push(U);
     PORTS.push({id, name, xy:[q[0], q[1]], shore:[q[0], q[1]], pier:true, fuel:true, ice:!g.havOnly, mottak:!g.havOnly, havOnly:!!g.havOnly, havMottak:true, pf, coast:{x:(cx - nx * 30) / 1000, y:(cz - nz * 30) / 1000},
       p:{x:Math.round(cx + nx * 15) / 1000, y:Math.round(cz + nz * 15) / 1000}, i:PORTS.length, mk, coastal:true});
+    if (longShips(PORTS[PORTS.length - 1])) unitLong(U);
     // the plant posts orders too (03-simulation.js ordersTick, near where you fish): for what it takes in most of
     const csp = Object.entries(mk.sp).filter(([s]) => SPECIES[s] && !SPECIES[s].shell && !SPECIES[s].npc && s !== 'blakveite')   // its orders: 03-simulation.js bkPlant
       .sort((a, b) => b[1].kg - a[1].kg).map(e => e[0]).slice(0, 3);
     if (!g.havOnly) CUSTOMERS.push({id:'c' + id, no:'Mottaket i ' + name, port:id, sp:csp.length ? csp : ['torsk', 'sei', 'hyse'], big:true, q:'A', coastal:true});
   }
+  // what stands at each plant, Senja's own too, and in which colours
+  const L = plantLooks(UNITA.map(U => { const pt = PORTS.find(p => p.id === U.id), ll = natLL({x:U.o[0] / 1000, y:U.o[1] / 1000}); return {id:U.id, t:pt && pt.mk ? pt.mk.tot / 1000 : 0, k:pt && pt.mk ? pt.mk.kg / 1000 : 0, lat:ll.lat, lon:ll.lon, x:U.o[0] / 1000, y:U.o[1] / 1000}; }));
+  for (const U of UNITA) if (L[U.id]){ U.v = L[U.id].v; U.c = L[U.id].c; }
 })();
+// ===== which plant stands where (steg 323, 29.12.2026, docs/planer/bygg-2.md) =====
+// Six plants (tools/harbour/mottak.py), two of a size: under PLANT_MID tonnes a year the small ones, d (old: a white gabled house, sheds, a
+// quay on piles) and e (new: a steel hall and containers); up to PLANT_BIG b (old: a row of wharf houses) and a (new: a hall of panels);
+// from there f (a factory of the 1960s) and c (new, with the cold store): all it takes in, the ocean vessels' herring and mackerel too. The place that
+// takes in the most of what the coast's boats land has c, the biggest.
+// Of the two, the old one more often where the old wharves still stand (Lofoten and Helgeland, the west and the south), the new one in
+// Finnmark and north Troms, burnt down in 1944 and built again; but never the one its nearest neighbour has. Colours by the id, never the same
+// house in the same colours as the nearest of its kind.
+// L: [{id, t (tonnes a year), k (of it the coast's species), lat, lon, x, y (km)}]; gives {id: {v: the plant, c: its colours, 0–3}}, the same every time
+function plantLooks(L){
+  const out = {}, h = s => { let q = 2166136261; for (const ch of s) q = Math.imul(q ^ ch.charCodeAt(0), 16777619); q ^= q >>> 13; q = Math.imul(q, 0x5bd1e995); return ((q ^ (q >>> 15)) >>> 0) / 4294967296; };
+  const pair = p => p.t >= PLANT_BIG ? 'fc' : p.t >= PLANT_MID ? 'ba' : 'de', old = p => p.lat > 69.6 && p.lon > 20 ? 0.25 : p.lat > 69.3 ? 0.45 : 0.62;
+  const S0 = L.slice().sort((a, b) => b.t - a.t || (a.id < b.id ? -1 : 1)), next = {}, to = {}; for (const p of S0) to[p.id] = [];
+  // each plant and its nearest: a chain with no odd rings, so two looks are enough to tell all neighbours apart when it is walked outwards
+  // from the biggest in it
+  for (const p of S0){ let b = null, d = Infinity; for (const q of S0) if (q !== p){ const e = Math.hypot(q.x - p.x, q.y - p.y) + (q.id < p.id ? 1e-6 : 0); if (e < d){ d = e; b = q; } } if (b){ next[p.id] = b; to[p.id].push(b); to[b.id].push(p); } }
+  const kk = p => p.k == null ? p.t : p.k, top = S0.reduce((a, p) => !a || kk(p) > kk(a) ? p : a, null);
+  for (const r of [top, ...S0]){
+    if (!r || out[r.id]) continue; const Q = [[r, null]];
+    while (Q.length){
+      const [p, from] = Q.shift(); if (out[p.id]) continue; const w = pair(p); let v = p === top ? 'c' : h(p.id) < old(p) ? w[0] : w[1]; if (from && v === out[from.id].v) v = v === w[0] ? w[1] : w[0];
+      out[p.id] = {v, c:0}; for (const q of to[p.id]) if (!out[q.id]) Q.push([q, p]);
+    }
+  }
+  for (const [i, p] of S0.entries()){
+    let b = null, d = Infinity; for (const q of S0.slice(0, i)) if (out[q.id].v === out[p.id].v){ const e = Math.hypot(q.x - p.x, q.y - p.y); if (e < d){ d = e; b = q; } }
+    let c = Math.floor(h(p.id + 'farge') * PLANT_COLS); if (b && out[b.id].c === c) c = (c + 1 + Math.floor(h(p.id + 'f2') * (PLANT_COLS - 1))) % PLANT_COLS; out[p.id].c = c;
+  }
+  return out;
+}
 // the plants nearest to p (km), n of them: [{pt, d (km)}], nearest first (the Salgslaget app, the prices and the talk on the quay)
 const PLANT_CACHE = {key:'', v:null};
 function plantsNear(p, n = 10){
@@ -201,6 +238,8 @@ function placeWhy(pt, type){
   if (!placeRoom(pt, V.len)) return ['Det er ikke plass til å snu en båt på ' + Math.round(V.len) + ' m her.', 'There is no room to turn a ' + Math.round(V.len) + ' m vessel here.'];
   return innWhy(pt, type);
 }
+// whether a plant takes a vessel too long for the common unit's quay, by the quay rule alone (unitLong, 01-world.js)
+function longShips(pt){ return Object.keys(VESSELS).some(k => VESSELS[k].cls === 'hav' && VESSELS[k].len / 2 + UNIT_END > UNIT.E && !portWhy(pt, k)); }
 // open water within r metres all round a point r metres out from the harbour point, away from the quay (a unit's normal, else from the
 // shore point through the harbour point): a circle of her length that reaches back to the harbour point (sixteen ways, at half r and r);
 // true where the map round it is not in yet (the chart plotter asks it where she is looking, so the map is in there), cached per place and length

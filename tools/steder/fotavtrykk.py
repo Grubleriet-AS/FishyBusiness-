@@ -164,10 +164,13 @@ def legacy():
     _leg = dict(roads=roads, bridges=br, piers=piers); return _leg
 
 # ---------------------------------------------------------------- places
-def unit_geo(y): return dict(E=60, B=34, basinX=66, basinZ=44) if y else dict(E=27.4, B=24.4, basinX=33.4, basinZ=26)
+# the plants with the longer quay (core/01-world.js UNIT_L; core/06b-coastports.js longShips): tests/unit/kailengde.test.mjs holds the list against the game
+LANG = {'senjahopen', 'torsken', 'mF161', 'mNT169', 'mN161', 'mR88', 'mVA90', 'mAA61', 'mT212', 'mAA74', 'mSF72', 'mR946', 'm100191'}
+def unit_geo(y, l=False): return dict(E=60, B=34, basinX=66, basinZ=44) if y else dict(E=38.4, B=24.4, basinX=44.4, basinZ=26) if l else dict(E=27.4, B=24.4, basinX=33.4, basinZ=26)
 class Unit:
     def __init__(s, id, o, u, y=False, f=None, kind='', name=''):
-        s.id = id; s.o = o; s.u = u; s.n = (-u[1], u[0]); s.y = y; s.g = unit_geo(y); s.kind = kind; s.name = name; s.f = f
+        s.id = id; s.o = o; s.u = u; s.n = (-u[1], u[0]); s.y = y; s.g = unit_geo(y, id in LANG); s.kind = kind; s.name = name
+        s.f = [math.copysign(s.g['E'], v) if i % 2 == 0 and abs(v) == 27.4 else v for i, v in enumerate(f)] if f and not y else f
     def w(s, lx, lz): return (s.o[0] + s.u[0] * lx + s.n[0] * lz, s.o[1] + s.u[1] * lx + s.n[1] * lz)
     def L(s, x, z): dx = x - s.o[0]; dz = z - s.o[1]; return (dx * s.u[0] + dz * s.u[1], dx * s.n[0] + dz * s.n[1])
     def poly_land(s):

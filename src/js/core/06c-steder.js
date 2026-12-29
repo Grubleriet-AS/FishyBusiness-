@@ -12,7 +12,7 @@
   // kaiflytt.py): {id: [x, y, the normal's angle, length, depth]}, set down as the coast's plants are (06b-coastports.js)
   for (const [id, [x, y, a, len]] of Object.entries(STEDER_D.senja || {})){
     const U = UNITS[id], pt = PORTS.find(q => q.id === id); if (!U || !pt) continue;
-    const nx = Math.cos(a), nz = Math.sin(a), cx = x * 1000, cz = y * 1000, hl = Math.max(8, len / 2), g = UNIT;
+    const nx = Math.cos(a), nz = Math.sin(a), cx = x * 1000, cz = y * 1000, hl = Math.max(8, len / 2), g = ugeo(U);
     COASTQ[id] = {main:{a:[cx + nz * hl, cz - nx * hl], b:[cx - nz * hl, cz + nx * hl], n:[nx, nz]}};
     U.o = [cx, cz]; U.u = [nz, -nx]; U.n = [nx, nz]; U.f = [g.E, -g.B, g.E, -g.B - 4, -g.E, -g.B - 4, -g.E, -g.B];
     pt.xy = [x, y]; pt.shore = [x, y]; pt.coast = {x:(cx - nx * 30) / 1000, y:(cz - nz * 30) / 1000}; pt.p = {x:Math.round(cx + nx * 15) / 1000, y:Math.round(cz + nz * 15) / 1000};

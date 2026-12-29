@@ -1,7 +1,8 @@
   // ---------- the harbour unit (tools/harbour/kaimottak.py): quay, fish plant, crane, forklift, ice silo and bunker station in one ----------
-  // Three looks (U.v in UNITS, 01-world.js: a the plant of today, b the old fish plant, c the big plant; tools/harbour/kaimottak.py),
-  // each with the same quay, crane, forklift, door and chute in the same places: drawn in full within 900 m and in its simple version
-  // further out; a look whose model is not in the page falls back to a.
+  // Six plants (U.v, given by core/06b-coastports.js plantLooks from what the place takes in; tools/harbour/mottak.py: d the small old one, e
+  // the small new one, b the row of old wharf houses, a the newer middling plant, f the fillet factory of the 1960s, c the big plant), the
+  // shop s and the yard y (tools/harbour/steder.py), all on the same quay with the crane, forklift, door and chute in the same places: drawn
+  // in full within 900 m and in its simple version further out; a look whose model is not in the page falls back to a.
   // Its moving parts (the crane's slewing column, the boom and its extension, the hook, the forklift and its forks, the roller door
   // and the ice chute) stand at rest in every harbour, and the plant nearest the camera works them (drawPlant).
   // From steg 320 (29.12.2026, docs/planer/bygg-2.md) the start has only the simple versions, the moving parts and the anchors of all the
@@ -23,6 +24,25 @@
     const G = glbHas(M.t) ? glbLoad(M.t) : null, P = G && G.parts; if (!P || !P.lod0){ M.near = false; return null; }
     const L = M.A.lift; if (L && L.classes) M.lifts = L.classes.map(c => P[c.part] ? upB([[P[c.part], P[c.part + '.fl']]]) : null);
     BYGGP.near++; return M.near = upB([[M.paint ? M.paint(P.lod0) : P.lod0, P['lod0.fl']], [P.glass]]);
+  }
+  // A plant's body as it stands at its place: the look's model in the place's own colours (U.c, an entry in the anchors' farger: [new / built]
+  // for the paint zones 4, 5 and 6, or null) and with the snow of the day on its roofs (siteSnow, zone 2). Its moving parts and anchors are
+  // the look's own (unitModel). Made again when the snow line moves, as the sites below.
+  const UBOD = {};
+  function unitBody(U){
+    const M = unitModel(U.v), lo = M && byggPart(M.t, 'lod1'); if (!lo || !lo.zone || !M.A.farger) return M;
+    const k = M.t + ':' + (U.c || 0), E = UBOD[k]; if (E && E.sn === snowNow) return E.M;
+    if (E){ if (E.M.near) freeB(E.M.near); freeMesh(E.M.far); }
+    const F = M.A.farger[U.c || 0] || [], paint = P => {
+      P = siteSnow(P, snowNow); if (!P.zone || !F.some(Boolean)) return P; const c = P.c.slice();
+      for (let i = 0; i < P.zone.length; i++){ const q = F[P.zone[i] - 4]; if (q) for (let j = 0; j < 3; j++) c[i * 4 + j] = Math.min(1, c[i * 4 + j] * q[j]); }
+      return {p:P.p, n:P.n, c, ao:P.ao, sn:P.sn}; };
+    return (UBOD[k] = {sn:snowNow, M:{...M, near:null, paint, far:upA(paint(lo))}}).M;
+  }
+  // the ends of the longer quay (U.l, core/01-world.js UNIT_L) in the look's own style, near (from its near model's file) and simple, or null
+  function unitWing(U, near){
+    const M = U.l && unitModel(U.v), k = near ? 'wing' : 'wingF'; if (!M) return null; if (M[k] !== undefined) return M[k];
+    const P = !near ? null : glbHas(M.t) ? glbLoad(M.t).parts : {}; return M[k] = near ? P.vinge ? upB([[P.vinge, P['vinge.fl']]]) : null : upA(byggPart(M.t, 'lvinge'));
   }
   // the unit's frame: a point [x, y, z] in it, in the world; the model's matrix (eye-relative)
   const unitP = (U, p) => { const w = unitW(U, p[0], p[2]); return [w[0], p[1], w[1]]; };
@@ -88,13 +108,16 @@
   }
   // the units' quays and buildings: far ones in their simple version; near ones in full with their moving parts at rest, but for the
   // plant that works them (skip)
-  function drawUnits(eye, VP, near, far, skip){
+  // (past: in the far pass, how far out the near pass draws; what stands well inside that it draws itself, and the simple version's blocks
+  // showed round the near one's roofs)
+  function drawUnits(eye, VP, near, far, skip, past){
     if (!unitModel()) return; const L = [];
-    for (const U of UNITA){ const d = Math.hypot(U.o[0] - eye[0], U.o[1] - eye[2]); if (d > far) continue; const M = unitModel(U.v); L.push([U, M, near && d / ZF() < 900 * QUAL.lodK[QUAL.lvl] * (+PGFX.dist || 1) && !!byggNear(M), unitMat(U, eye)]); }
-    if (L.some(q => q[2])){ flateOn(VP, true); for (const [U, M, full, UM0] of L) if (full){ drawB(M.near, UM0); if (U.v === 'y') drawYardLift(U, eye, M, UM0); } flateOff(); }
+    for (const U of UNITA){ const d = Math.hypot(U.o[0] - eye[0], U.o[1] - eye[2]); if (d > far || d + 90 < past) continue; const M = unitBody(U); L.push([U, M, near && d / ZF() < 900 * QUAL.lodK[QUAL.lvl] * (+PGFX.dist || 1) && !!byggNear(M), unitMat(U, eye)]); }
+    if (past != null) BYGGP.far = L.map(q => q[0].id);
+    if (L.some(q => q[2])){ flateOn(VP, true); for (const [U, M, full, UM0] of L) if (full){ drawB(M.near, UM0); const W = unitWing(U, true); if (W) drawB(W, UM0); if (U.v === 'y') drawYardLift(U, eye, M, UM0); } flateOff(); }
     nSetup(VP);
     for (const [U, M, full, UM0] of L){
-      if (!full){ M.far.st = 1; drawN(M.far, UM0); continue; } if (U.v === 'y') drawYardCables(U, M, UM0);
+      if (!full){ M.far.st = 1; drawN(M.far, UM0); const W = unitWing(U); if (W){ W.st = 1; drawN(W, UM0); } continue; } if (U.v === 'y') drawYardCables(U, M, UM0);
       const P = U.id !== skip && PLANTS.find(q => q.id === U.id); if (P) drawUnitParts(P, eye, craneIdle(P, 0), fkRest(P), 0, P.chRest);
     }
     gl.disableVertexAttribArray(2); gl.useProgram(PL.p);
@@ -132,10 +155,10 @@
     SMOD[k] = {key, M}; return M;
   }
   const siteMat = (s, eye) => chain(M4.T(s.o[0] - eye[0], (s.lev !== undefined ? s.lev - (QTOP - 0.1) : s.lift || 0) - eye[1], s.o[1] - eye[2]), M4.RY(Math.atan2(-s.u[1], s.u[0])));
-  function drawSites(eye, VP, near, far){
+  function drawSites(eye, VP, near, far, past){
     const L = [[], []];
     for (const s of sitesNow()){
-      const d = Math.hypot(s.o[0] - eye[0], s.o[1] - eye[2]); if (d > Math.min(far, 4000)) continue;
+      const d = Math.hypot(s.o[0] - eye[0], s.o[1] - eye[2]); if (d > Math.min(far, 4000) || d + 40 < past) continue;
       const M = siteModel(s.k === 'rorbu' ? 'rorbu:' + s.v : s.k); if (!M) continue; const full = near && d / ZF() < 900 * QUAL.lodK[QUAL.lvl] * (+PGFX.dist || 1) && !!byggNear(M);
       L[full ? 0 : 1].push([full ? M.near : M.far, siteMat(s, eye)]);
     }

@@ -35,11 +35,11 @@ async def main():
     async with async_playwright() as p:
         br = await p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
         pg = await br.new_page(viewport={'width': 960, 'height': 600}); errs, said = [], []
-        pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: said.append(m.text) if '3D flater' in m.text else None)
+        pg.on('pageerror', lambda e: errs.append((e.stack or str(e))[:600])); pg.on('console', lambda m: said.append(m.text) if '3D flater' in m.text else None)
         await boot(pg, GAME3D_MIN); pg.set_default_timeout(180000)
         await pg.wait_for_function("G3.isActive()")
         await pg.evaluate("S.t = Math.round((Date.UTC(2027, 5, 12, 13) - EPOCH) / 6e4)")   # (a summer afternoon whatever the clock says: at night the wood is black in every picture)
-        T = "['harbour','harbour-b','harbour-c','harbour-s','harbour-y','naust','rorbu','shop']"
+        T = "['harbour','harbour-b','harbour-c','harbour-d','harbour-e','harbour-f','harbour-s','harbour-y','naust','rorbu','shop']"
         r = await pg.evaluate("({byGG:DATAB.has('glb-bygg') || glbHas('bygg'), ute:%s.filter(t => glbWaits(t)), near:[...byggTypes(S.boat.pos, 1.2)]})" % T)
         check(r['byGG'] and 'naust' in r['near'] and 'naust' not in r['ute'] and len(r['ute']) >= 5, 'starten har de enkle byggene og bare de nære modellene som står rundt båten', r)
         await pg.wait_for_function("BYGGFLATE.stand().st === 'på' && BYGGFLATE.stand().k === 1")
@@ -68,6 +68,13 @@ async def main():
         await pg.wait_for_function("t => !glbWaits(t) && BYGGFLATE.stand().near >= 2", arg=r['t'])
         check(r['w'], 'mottakets nære modell hentes først når båten er der', r)
         await pg.wait_for_timeout(2500); await pic('mottak')
+        # the plants (steg 323): the colours of the place, the snow on the roofs in winter, and the simple version is not drawn behind the near one
+        r = await pg.evaluate("(() => { const L = UNITA.filter(U => U.v === 'b'), a = L.find(U => U.c === 0), b = L.find(U => U.c === 1); return {a:BYGGFLATE.mottak(a.id), b:BYGGFLATE.mottak(b.id), g:BYGGFLATE.mottak('gryllefjord')}; })()")
+        check(r['a']['vegg'][0] > 2 * r['a']['vegg'][1] and r['b']['vegg'][1] > 0.8 * r['b']['vegg'][0], 'to like bygg på to steder har hver sin farge på veggen (rød og hvit)', {'a': r['a']['vegg'], 'b': r['b']['vegg']})
+        check('gryllefjord' not in r['g']['far'] and r['g']['near'], 'mottaket båten ligger ved, tegnes bare i den nære utgaven, ikke også i den enkle bak', {'far': len(r['g']['far'])})
+        som = r['g']['tak']; await pg.evaluate("S.t = Math.round((Date.UTC(2027, 11, 24, 11) - EPOCH) / 6e4)")
+        await pg.wait_for_function("BYGGFLATE.mottak('gryllefjord').tak[2] > 0.7", timeout=60000); v = await pg.evaluate("BYGGFLATE.mottak('gryllefjord')")
+        check(min(v['tak']) > 0.6 > max(som) + 0.3, 'i jula ligger det snø på takene, om sommeren ikke', {'sommer': som, 'vinter': v['tak'], 'snølinje': v['snow']})
         print('sidefeil', errs); await br.close()
 
 

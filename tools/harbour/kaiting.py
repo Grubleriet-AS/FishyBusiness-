@@ -60,8 +60,8 @@ def kveil(A, c, R, m, turns=5, r=0.022, rr=None, h=3):
     tau(A, P, r, m, 5)
 
 
-def garnhaug(A, c, sx, sy, h, rr, mnet, mline, mflo, n=14, lines=5, flo=0.034):
-    """a heap of nets: a soft mound with folds, the float lines lying over it in loops with their floats"""
+def garnhaug(A, c, sx, sy, h, rr, mnet, mline, mflo, n=14, lines=5, flo=0.034, lett=False):
+    """a heap of nets: a soft mound with folds, the float lines lying over it in loops with their floats (lett: rough floats, for a heap seen from a boat)"""
     c = V(c); f = [rr.uniform(0, 6.28) for _ in range(6)]
     def H(x, y):   # x, y in -1..1
         q = math.hypot(x, y) * (1 + 0.12 * math.sin(3 * math.atan2(y, x) + f[0]) + 0.07 * math.sin(7 * math.atan2(y, x) + f[1]))
@@ -76,9 +76,9 @@ def garnhaug(A, c, sx, sy, h, rr, mnet, mline, mflo, n=14, lines=5, flo=0.034):
         for i in range(15):
             t = i / 14; a = a0 + t * rr.uniform(3.2, 3.6); x, y = q0 + math.cos(a) * w * (1 - 0.3 * t), math.sin(a) * w; P.append(c + V((sx * x, sy * y, H(x, y) + 0.015)))
         tau(A, P, 0.011, mline, 4)
-        for i in range(1, 14):
+        for i in range(1, 14, 2 if lett else 1):
             d = (P[i + 1] - P[i - 1]).normalized(); s, u, _ = frame_of(d); o = P[i] + V((0, 0, flo * 0.7))
-            rings(A, [[o + d * (q * flo) + (s * math.cos(a) + u * math.sin(a)) * (w * flo) for a in [math.pi * k / 4 for k in range(8)]] for q, w in ((-1.7, 0.45), (-1.2, 0.9), (0, 1.05), (1.2, 0.9), (1.7, 0.45))], lambda i, k: mflo)
+            rings(A, [[o + d * (q * flo) + (s * math.cos(a) + u * math.sin(a)) * (w * flo) for a in [2 * math.pi * k / (5 if lett else 8) for k in range(5 if lett else 8)]] for q, w in (((-1.6, 0.6), (0, 1.1), (1.6, 0.6)) if lett else ((-1.7, 0.45), (-1.2, 0.9), (0, 1.05), (1.2, 0.9), (1.7, 0.45)))], lambda i, k: mflo)
 
 
 def kasse(A, c, a, m, h=0.18, L=0.8, B=0.48, fill=None):

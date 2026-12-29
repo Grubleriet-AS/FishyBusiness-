@@ -64,10 +64,10 @@ async def main():
             await pg.screenshot(path='coast_rock_%s.png' % name, timeout=120000)
         await pg.evaluate("S.mult = window.__mult")   # (the game's time runs again for the checks after)
         if ONLY == 'rocks': print('errors:', errs[:3]); await pg.close(); await no_rocks(b); await b.close(); return
-        # one plant of each look, near Lofoten and Vesterålen where the packs are in the build
-        picks = await pg.evaluate("""(() => { const out = {}; for (const q of PORTS) if (q.coastal && q.mottak && UNITS[q.id] && !out[UNITS[q.id].v] && q.p.y > 300 && q.p.y < 520) out[UNITS[q.id].v] = {id:q.id, name:q.name}; return out; })()""")
+        # one of each of the six plants (steg 323: core/06b-coastports.js plantLooks), near Lofoten and Vesterålen where the packs are in the build, else anywhere
+        picks = await pg.evaluate("""(() => { const out = {}; for (const near of [true, false]) for (const q of PORTS) if (q.coastal && q.mottak && UNITS[q.id] && !out[UNITS[q.id].v] && (!near || q.p.y > 300 && q.p.y < 520)) out[UNITS[q.id].v] = {id:q.id, name:q.name}; return out; })()""")
         print(json.dumps(picks, ensure_ascii=False))
-        for v in ['a', 'b', 'c']:
+        for v in ['a', 'b', 'c', 'd', 'e', 'f']:
             pk = picks.get(v)
             if not pk: print(ok(False), 'a plant with look %s along the coast' % v); continue
             await pg.evaluate("""(async id => { const q = portById(id), U = UNITS[id], b = S.boat; await mapNeed(q.p, 2); S.t = Math.round((Date.UTC(2027, 5, 12, 11) - EPOCH) / 6e4);

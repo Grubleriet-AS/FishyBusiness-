@@ -404,7 +404,7 @@
   }
   const faceKey = f => Math.round(f.x) + ',' + Math.round(f.z);
   // a harbour unit's bollards at a face, from its model's anchors
-  const unitBoll = (f, M) => M.A.bollards.map(q => { const w = unitW(UNITS[f.unit], q[0], q[2]); return {x:w[0], z:w[1], a:(w[0] - f.x) * f.ux + (w[1] - f.z) * f.uz}; });
+  const unitBoll = (f, M) => M.A.bollards.concat(UNITS[f.unit].l && M.A.vinge ? M.A.vinge.bollards : []).map(q => { const w = unitW(UNITS[f.unit], q[0], q[2]); return {x:w[0], z:w[1], a:(w[0] - f.x) * f.ux + (w[1] - f.z) * f.uz}; });
   // the bollards at the face she lies at. The harbours within 40 km are found at the 3D view's start (buildHarbourFittings), one further off
   // when she is there: before 24.12.2026 she had no mooring lines in it until the page was loaded again
   function bollardsAt(f){ const key = faceKey(f); if (!QB[key] && f.unit){ const M = unitModel(UNITS[f.unit].v); if (M && M.A.bollards) QB[key] = unitBoll(f, M); } return QB[key]; }

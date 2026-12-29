@@ -116,6 +116,10 @@
   // and with t a new try: 'bad' with the shader no driver takes, 'av' off; and the milliseconds of drawing a site's near model n times over
   // the picture.
   window.BYGGFLATE = {
+    // a plant as it stands at its place (07-harbour-unit.js unitBody): its look and colours, the mean colour of the painted zone and of the roofs
+    // in its simple version, and how many units the far pass drew last
+    mottak(id){ const U = UNITA.find(q => q.id === id), M = unitBody(U), P = M && M.paint ? M.paint({...byggPart(M.t, 'lod1')}) : null, Z = byggPart(M.t, 'lod1'), m = z => { const s = [0, 0, 0]; let n = 0; for (let i = 0; i < Z.zone.length; i++) if (Z.zone[i] === z && (z !== 2 || Z.n[i * 3 + 1] > 0.5)){ n++; for (let j = 0; j < 3; j++) s[j] += P.c[i * 4 + j]; } return n ? s.map(v => +(v / n).toFixed(3)) : null; };
+      return P && {v:U.v, c:U.c, vegg:m(4), tak:m(2), snow:snowNow, near:!!M.near, far:BYGGP.far}; },
     stand(t){ if (t){ FLATE.bad = t === 'bad'; FLATE.on = t !== 'av'; FLATE.st = ''; FLATE.P = null; } return {st:FLATE.st, why:FLATE.why, px:FLATE.px, k:+FLATE.k.toFixed(2), near:BYGGP.near, tris:FLATE.n, cur:FLATE.cur ? FLATE.cur !== PRGN : null}; },
     ms(k, n){ const M = siteModel(k), P = new Uint8Array(4), VP = NVP; if (!M || !M.near) return null; const run = () => { flateOn(VP, true); const t = performance.now(); for (let i = 0; i < n; i++) drawB(M.near, M4.T(0, -5, -14)); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, P); flateOff(); return (performance.now() - t) / n; };
       run(); return +run().toFixed(2); }};
