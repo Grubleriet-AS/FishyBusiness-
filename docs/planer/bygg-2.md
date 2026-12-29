@@ -1,6 +1,6 @@
 # Bygg 2: byggene spilleren bruker, på nytt (plan 29.12.2026)
 
-Status: **bare en plan. Ingenting er bygget, og ingenting i spillet er endret.** Venter på at Jonas svarer på valgene nederst.
+Status: **Jonas har svart på valgene 29.12.2026 (nederst), og byggingen er i gang.** Stegene står i køen som 320–333. Hva som er ferdig, står under «Status per steg».
 
 ## Hva Jonas ba om
 
@@ -68,7 +68,8 @@ Regelen for naust og rorbu finnes alt: **båter over 15 m slipper ikke til** (`S
 | Fiskemottak, middels | Kystbåtene, og de havbåtene den ekte kaia tar (lengde og dybde) | 55 m kai, tilfeldig bygg | Kystnotbåten (39 m) og autolineren (45 m) får plass på 55 m |
 | Fiskemottak, stort (17 steder) | Også 50, 60 og 75 m etter den ekte kaia | 55 m kai, skipet stikker ut | Fabrikk med lang, dyp kai som rommer hele skipet |
 | Utstyrsbutikk | Kystbåtene. Havbåtene slipper ikke til (liggeplassen er 24 m) | 55 m betongkai | Samme regel, mindre og mer butikklik kai |
-| Verft | Alle, der det er plass til å snu | 120 m storverft overalt | Tre størrelser: slipp for små båter, middels verft, stort verft med skipsløft (valg 3) |
+| Småbåtverft | – (finnes ikke) | 120 m storverft overalt | Båter **opp til 21 m** (Jonas 29.12.2026). To utseender: gammelt båtbyggeri med slipp, og nytt verksted med båtheis |
+| Storbåtverft | Alle, der det er plass til å snu | 120 m storverft | Alle båter, også havbåtene. Stort verft med skipsløft |
 
 ## Slik sikrer jeg at det blir ekte
 
@@ -101,7 +102,7 @@ Dette gjelder hver modell, og økta kan ikke hoppe over det:
 | Bygg | I dag | Etter |
 |---|---|---|
 | Fiskemottak | 3 | 6: gammelt lite bruk, nytt lite, gammelt middels, nytt middels, filetfabrikk, stort anlegg med lang kai |
-| Verft | 1 | 3: båtbyggeri med slipp, middels verft, stort verft med skipsløft |
+| Verft | 1 | 3: småbåtverft med slipp, småbåtverft med båtheis, storbåtverft med skipsløft |
 | Utstyrsbutikk | 1 (+ Finnsnes) | 3: gammel handelsbrygge, moderne hall, butikk i sjøhus (+ Finnsnes) |
 | Rorbu | 1 i 3 farger | 4: enkel rorbu, dobbel rorbu, gammel med torvtak, sjøhus i to etasjer, i 3–5 farger |
 | Naustet | 1 | 1 svært god, med tre utvendige utgaver etter landsdel til slutt |
@@ -109,7 +110,7 @@ Dette gjelder hver modell, og økta kan ikke hoppe over det:
 
 ## Fasene
 
-Hver fase er én økt. Etter B1 stopper det til Jonas har sett og godkjent.
+Hver fase er ett steg i køen. Jonas valgte alt uten stopp (valg 1 C), så kontrollene i «Slik sikrer jeg at det blir ekte» er det som stopper en modell som ikke er god nok, ikke Jonas.
 
 **B0. Grunnlaget.** Overflatene, skyggeprogrammet for bygg med reserve, byggesettet, og måling av dagens bildetid.
 - Filer: `tools/harbour/byggkit.py` og `src/js/view3d/07b-byggflater.js` (nye), malen, `COVER` i `tests/run.py`. Tester: `gfxtest`, `sitetest`, ny `byggflatetest`.
@@ -117,7 +118,7 @@ Hver fase er én økt. Etter B1 stopper det til Jonas har sett og godkjent.
 
 **B1. Piloten: naustet ute og inne.** Det første hver nye spiller ser.
 - Filer: `naust.py`, `naustinne.py`, `09c-naust3d.js`, `view3d/03-berths-naust.js`. Tester: `sitetest`, `naust3dtest`, `tutnaust`, `oppstart`-budsjettet.
-- Ferdig når: alle kjennetegnene er på plass; blindprøven sier «naust, Norge»; alle 12 utgavene av rommet virker; ventetiden før rommet vises er ikke lengre enn i dag; Jonas har sagt ja.
+- Ferdig når: alle kjennetegnene er på plass; blindprøven sier «naust, Norge»; alle 12 utgavene av rommet virker; ventetiden før rommet vises er ikke lengre enn i dag.
 
 **B2. Riktig mottak på riktig sted.** Liten: dagens tre bygg fordeles etter mengde fisk og kai i stedet for tilfeldig.
 - Filer: `core/06b-coastports.js`. Leses også av `07-harbour-unit.js`, skiltene (samarbeidsskilt henger på utseendet), `looktest`, `kaiflytt.py`.
@@ -129,13 +130,26 @@ Hver fase er én økt. Etter B1 stopper det til Jonas har sett og godkjent.
 - Rører kjernen (kaias mål i `core/01-world.js`), så innseilingen for havbåtene måles på nytt på alle 17. Kan ikke stedet ha lengre kai, blir den kort og havbåten sendes til neste.
 - Ferdig når: ingen båt stikker ut forbi kaia den ligger ved, sjekket av en test over alle mottak og båter; Autonav kommer inn og ut.
 
-**B5. Verftene:** tre størrelser, slippen med vogn og skinner, verksted man ser inn i, stillas, propeller, paller. Etter valg 3 følger regelen størrelsen. Tester: `yardtest`, `stedertest`, `shoptest`.
+**B5. Verftene:** småbåtverft og storbåtverft, slippen med vogn og skinner, båtheis, verksted man ser inn i, stillas, propeller, paller.
+- **Regelen:** småbåtverftet tar båter opp til 21 m, storbåtverftet tar alle. Den ekte kaia avgjør hva stedet er: 41 av 129 verft har kai nok til autolineren (45 m) i dag. Er det for langt mellom storbåtverftene for en havbåt, blir det nærmeste stort nok gjort til storbåtverft. En båt over 21 m som ligger ved et sted som blir småbåtverft, flyttes til nærmeste verft som tar henne, som ved 15 m-grensen for rorbuene; det rører lagringen, så den delen venter på Jonas' klikk.
+- **Spilleren skal skjønne forskjellen uten å lese en regel** (Jonas: «Da må det gjøres mer intuitivt hva som er småbåtverft og hva som er storbåterft for spillerne»): 1) navnet: «Kopervik småbåtverft», «Harstad storbåtverft», på kartet, i ruta, i appene og på skiltet på bygget; 2) to ulike kartikoner, en liten båt på slipp og et skip i løft; 3) linja «Tar båter opp til 21 m» eller «Tar alle båter» der stedet åpnes; 4) er din egen båt for stor, er stedet tonet ned på kartet, grunnen står der, og ett trykk setter kurs mot nærmeste storbåtverft; 5) selve bygget: slipp og sjarker mot skipsløft og skip.
+- Tester: `yardtest`, `stedertest`, `shoptest`, ny enhetstest for hvem som slipper til hvor.
 
 **B6. Utstyrsbutikkene.** Tester: `shoptest`, `looktest`, `unittest`.
 
 **B7. Rorbuene.** Tester: `rorbutest`, `sitetest`.
 
 **B8. Puben.** Tester: `pubtest`, `pubfolk2`, pokertestene.
+
+**L1. Skygger** fra hus, kaier, båter og folk (forslag 1). Bygges rett etter naustet, siden det løfter alt som kommer etter.
+
+**L2. Husene i bygda og bakken rundt havna** (forslag 3).
+
+**L3. Liv i havna** (forslag 5).
+
+**L4. Overflatene på båtene** (forslag 6). Venter på at PR #1124 er flettet.
+
+**L5. Kai og båt speilet i sjøen** på høy grafikk (forslag 7).
 
 Hver fase får før- og etterbilder, bildetid på Pad 3 og A52s, prøve på minst tre steder (sør, midt, nord) og patchnotat.
 
@@ -151,12 +165,31 @@ Ordnet etter hvor mye jeg tror spillerne merker det:
 6. **De samme overflatene på båtene,** når båtarbeidet i PR #1124 er ferdig.
 7. **Kai og båt speilet i sjøen** på høy grafikk. Vakrest i stille vær, men mest risiko på enkelte Android-brett.
 
-## Valgene
+## Valgene (besvart av Jonas 29.12.2026)
 
-1. **Hva bygges først?** A: naustet ute og inne som pilot (**anbefalt**: hver ny spiller ser det først, og da avgjør du stilen før resten bygges). B: fiskemottakene. C: alt uten stopp.
-2. **Hvor mye variasjon?** A: tallene i tabellen over (**anbefalt**: 16 modeller med farger og slitasje gir at nabosteder aldri er like). B: færre, bare én svært god av hver. C: dobbelt så mange, som tar rundt dobbelt så lang tid.
-3. **Skal størrelsen på verftet bestemme hvem som kan bruke det?** A: ja, havbåtene må til middels og store verft (**anbefalt**: samme prinsipp som på mottakene). B: nei, bare utseendet endres. Med A beholdes nok store verft til at ingen havbåt får urimelig langt, og det måles før det tas i bruk.
-4. **Hvilke av de andre forslagene skal med?** Anbefalt: 1, 2 og 3, rett etter piloten for skyggene og etter byggene for de to andre.
+1. **Hva bygges først?** C: alt uten stopp. (Anbefalt var A, stopp etter naustet.)
+2. **Hvor mye variasjon?** A: 6 mottak, 3 verft, 3 butikker og 4 rorbuer.
+3. **Skal størrelsen på verftet bestemme hvem som kan bruke det?** A, med Jonas' ord: «A, alle opp til 21m. Da må det gjøres mer intuitivt hva som er småbåtverft og hva som er storbåterft for spillerne også slik at dette blir forståelig.»
+4. **Hvilke andre forslag skal med?** 1, 3, 5, 6 og 7. Forslag 2 (lettere sjø på iPad og iPhone) og 4 (kveld og natt) er ikke med.
+
+## Status per steg
+
+| Steg | Hva | Status |
+|---|---|---|
+| 320 | B0 Overflatene og byggesettet | pågår |
+| 321 | B1 Naustet ute og inne | |
+| 322 | L1 Skygger | |
+| 323 | B2 Riktig mottak på riktig sted | |
+| 324 | B3 Små og middels mottak | |
+| 325 | B4 De 17 store mottakene | |
+| 326 | B5 Småbåtverft og storbåtverft | |
+| 327 | B6 Utstyrsbutikkene | |
+| 328 | B7 Rorbuene | |
+| 329 | B8 Puben | |
+| 330 | L2 Husene i bygda og bakken | |
+| 331 | L3 Liv i havna | |
+| 332 | L4 Overflatene på båtene | venter på PR #1124 |
+| 333 | L5 Speil i sjøen | |
 
 ## Usikkert
 
