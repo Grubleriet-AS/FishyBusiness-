@@ -2,7 +2,9 @@
   const ptr = new Map(); let drag = null, pinch = null;
   // the eye turned as by a drag of dx, dy pixels (a finger, the mouse; a controller's right stick, ui/10z-kontroll.js)
   function camLook(dx, dy){ if (ownSee() && !cam.helm){ OWN.auto = false; const z = cam.zoom || 1, y = cam.hy - dx * 0.005 / z; cam.hy = y - 2 * Math.PI * Math.round(y / (2 * Math.PI)); cam.hp = clamp(cam.hp - dy * 0.004 / z, -1.35, 0.9); } else if (cam.helm){ const z = cam.zoom || 1; cam.hy = clamp(cam.hy - dx * 0.005 / z, -2.6, 2.6); cam.hp = clamp(cam.hp - dy * 0.004 / z, -0.6, 0.5); } else { cam.yaw -= dx * 0.006; cam.pitch = clamp(cam.pitch + dy * 0.004, 0.02, 1.4); } }
-  canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); ptr.set(e.pointerId, {x:e.clientX, y:e.clientY}); if (ptr.size === 1) drag = {x:e.clientX, y:e.clientY}; else if (ptr.size === 2){ const [a, b] = [...ptr.values()]; pinch = {d:Math.hypot(a.x - b.x, a.y - b.y) || 1, dist:cam.dist, zoom:cam.zoom}; } });
+  // (a first finger, isPrimary, clears one whose lift never came, as on the chart (ui/03-map.js): left in ptr, it made every new finger
+  // the second, so one finger zoomed and never turned the camera, until the game was started again; tilbakemelding #1855)
+  canvas.addEventListener('pointerdown', e => { if (e.isPrimary && ptr.size){ ptr.clear(); pinch = drag = null; } canvas.setPointerCapture(e.pointerId); ptr.set(e.pointerId, {x:e.clientX, y:e.clientY}); if (ptr.size === 1) drag = {x:e.clientX, y:e.clientY}; else if (ptr.size === 2){ const [a, b] = [...ptr.values()]; pinch = {d:Math.hypot(a.x - b.x, a.y - b.y) || 1, dist:cam.dist, zoom:cam.zoom}; } });
   canvas.addEventListener('pointermove', e => {
     if (!ptr.has(e.pointerId)) return; ptr.set(e.pointerId, {x:e.clientX, y:e.clientY});
     if (ptr.size === 2 && pinch){ const [a, b] = [...ptr.values()], dd = Math.hypot(a.x - b.x, a.y - b.y) || 1; if (cam.helm || ownSee()) cam.zoom = clamp(pinch.zoom * dd / pinch.d, 1, cam.helm ? 8 : 3); else cam.dist = clamp(pinch.dist * pinch.d / dd, cam.who != null ? 1.6 : 7, 8000); }
