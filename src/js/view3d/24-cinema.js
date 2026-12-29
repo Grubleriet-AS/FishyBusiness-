@@ -492,13 +492,13 @@
     // near pass
     PMK('nearT'); gl.clear(gl.DEPTH_BUFFER_BIT);
     const VT = vtype(), VG = GEO(VT), ncrew = Math.min(crewAboard().length, (VG.crewSpots || []).length); if (VG.hand) useHand(VT);
-    if (!STUDIO){ if (!SKP.terr) drawTerrain(TM, eye, VPn, true); updateWater(eye); drawWater(VPn, eye); updateShore(eye); drawShore(VPn); drawRocks(VPn, eye); litSetup(VPn); if (PL.u.uKled) gl.uniform1f(PL.u.uKled, QUAL.lvl > 0 ? 2 : 0); drawLit(STAT, TM); drawTileStatics(TM, eye); drawBuildings(TM); glChk('nearT'); if (!SKP.trees){ drawTrees(VPn, eye); drawNear(VPn, eye, t); } glChk('trees'); drawVind(VPn, eye, dt, false); glChk('vind'); } litSetup(VPn);
+    if (!STUDIO){ if (!SKP.terr) drawTerrain(TM, eye, VPn, true); updateWater(eye); drawWater(VPn, eye); updateShore(eye); drawShore(VPn); drawRocks(VPn, eye); litSetup(VPn); if (PL.u.uKled) gl.uniform1f(PL.u.uKled, QUAL.lvl > 0 ? 2 : 0); drawLit(STAT, TM); drawTileStatics(TM, eye); drawBuildings(TM); glChk('nearT'); if (!SKP.trees){ drawTrees(VPn, eye); drawNear(VPn, eye, t); } glChk('trees'); drawVind(VPn, eye, dt, false); glChk('vind'); } litSetup(VPn); shRec(!STUDIO, eye);
     // whoever works the deck leaves their place: alone, the skipper leaves the wheel
     // resting ashore in the naust or a rorbu (15-energy.js; Jonas 05.10.2026: «Ved hvile forsvinner skipperen fra båten») he is not aboard
     // never more people aboard than the crew list (tilbakemelding #24): the crew at the hauler and the one at the table leave their
     // places, and with you ashore one of the crew is at the wheel; with you aboard another of your boats and no crew in this one, nobody
     // is drawn at the wheel (tilbakemelding #102: the skipper sat in the boat while the game said she had no crew)
-    PMK('boat'); shRec(!STUDIO, eye); DECKACT = deckActivity(); const awaySk = (DECKACT.on && DECKACT.me) || gopMe() || (meAboard() && resting()) || (!meAboard() && !crewAboard().length), awayCr = DECKACT.on && DECKACT.crew ? 1 : 0;
+    PMK('boat'); DECKACT = deckActivity(); const awaySk = (DECKACT.on && DECKACT.me) || gopMe() || (meAboard() && resting()) || (!meAboard() && !crewAboard().length), awayCr = DECKACT.on && DECKACT.crew ? 1 : 0;
     const gHaul = S.boat.gop && !VG.hand ? Math.min(3, gopHands()) - (gopMe() ? 1 : 0) : 0, helmCr = !meAboard() && !awaySk ? 1 : 0;
     // under way the crew are inside (the user: no reason for them to stand on deck all day, 03.10.2026); whoever guts is at the table
     // (drawDeck), and in an open boat they sit where they are. The one at the table leaves their place (a skiff drew them twice).
