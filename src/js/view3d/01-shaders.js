@@ -88,7 +88,10 @@
     'if(abs(n.y)<0.25){float u=dot(vP.xz,normalize(vec2(-n.z,n.x)+vec2(1e-5)));return bc*(0.72+0.34*kn(vec2(u*1.7,vP.y*0.25))+0.18*kn(vec2(u*0.35+5.0,vP.y*0.8)));}return bc;}' +
     'vec3 kled(vec3 bc,vec3 n){if(uKled>1.5)return stopt(bc,n);vec2 t=normalize(vec2(-n.z,n.x)+vec2(1e-5));float u=dot(vP.xz,t);vec2 q;float d,g;if(abs(n.y)<0.25){vec3 k=vC/(vC.r+vC.g+vC.b);float l=step(0.5,fract(dot(k,vec3(5.3,2.9,8.7))));q=vec2(mix(u*4.6,vP.y*6.4,l),0.0);d=0.34;g=0.10;}' +
     'else if(n.y>0.25&&n.y<0.985){q=vec2(vP.y*3.4/max(0.2,sqrt(1.0-n.y*n.y))*0.9,u*3.3);d=0.38;g=0.16;}else return bc;' +
-    'float w=fwidth(q.x)+0.0001,f=fract(q.x),i=floor(q.x),e=clamp(1.25-w*1.6,0.0,1.0);float r=fract(sin(mod(i,289.0)*12.9898+floor(q.y+fract(i*0.5))*7.233)*43758.5453);return bc*(1.0-d*e*(1.0-smoothstep(g,g+max(w,0.12),f)))*(1.0+(r-0.5)*0.16*e)*(1.0+d*g*e);}' +
+    // (the line between two boards: how much of two pixels it covers, worked out and not looked up, so it goes over into an even colour with the
+    // distance; looked up at one place it came and went from pixel to pixel, and waves went over a wall whose boards were two pixels each. 29.12.2026)
+    'float w=max(2.0*fwidth(q.x),0.1),a=q.x-0.5*w,b=q.x+0.5*w,i=floor(q.x),e=clamp(1.5-w*1.5,0.0,1.0);g+=0.06;float r=fract(sin(mod(i,289.0)*12.9898+floor(q.y+fract(i*0.5))*7.233)*43758.5453);' +
+    'return bc*(1.0-d*((floor(b)-floor(a))*g+min(fract(b),g)-min(fract(a),g))/w)*(1.0+(r-0.5)*0.16*e)*(1.0+d*g);}' +
     'void main(){if(vW.x>uHole.x&&vW.x<uHole.z&&vW.z>uHole.y&&vW.z<uHole.w)discard;vec3 n=normalize(cross(dFdx(vW),dFdy(vW)));if(dot(n,vW)>0.0)n=-n;float dif=max(dot(n,uSun),0.0);' +
     'vec3 amb=mix(uGnd,uAmb,n.y*0.5+0.5);vec3 bc=mix(vC,uOver.rgb,uOver.a);if(uKled>0.5)bc=kled(bc,n);' +
     // G6: snow on the faces that look up (uWet.y, env.snowC), and in the wet (uWet.x, env.wet) the rest darker with a sheen of the sun
