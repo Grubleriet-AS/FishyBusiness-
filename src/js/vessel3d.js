@@ -414,6 +414,8 @@ function glbParse(b64){
       let v = ct === 5120 ? dv.getInt8(o) : ct === 5121 ? dv.getUint8(o) : ct === 5122 ? dv.getInt16(o, true) : ct === 5123 ? dv.getUint16(o, true) : ct === 5125 ? dv.getUint32(o, true) : dv.getFloat32(o, true);
       if (A.normalized) v = ct === 5120 ? Math.max(v / 127, -1) : ct === 5121 ? v / 255 : ct === 5122 ? Math.max(v / 32767, -1) : ct === 5123 ? v / 65535 : v;
       out[k * n + c] = v; } }
+    // (a list of corners told as how far each is under the next new one, in two bytes: tools/boats/mellom.mjs tight. A tenth of the list over the net)
+    if (A.extras && A.extras.hi) for (let k = 0, hi = 0; k < out.length; k++){ const x = out[k] = hi - out[k]; if (x >= hi) hi = x + 1; }
     return out; };
   const read = nd => {
     const pr = J.meshes[nd.mesh].primitives[0]; if (pr.attributes.NORMAL == null) return bare(nd, acc(pr.attributes.POSITION), acc(pr.indices));

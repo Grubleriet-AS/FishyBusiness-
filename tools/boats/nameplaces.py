@@ -30,8 +30,14 @@ def find(model):
     import numpy as np
     _, j, rest = read(model); bn = rest[8:]; CT = {5126: np.float32, 5123: np.uint16, 5125: np.uint32, 5122: np.int16, 5120: np.int8, 5121: np.uint8}; A = j['scenes'][0]['extras']['anchors']; e = A['eye']
     def acc(i): a = j['accessors'][i]; v = j['bufferViews'][a['bufferView']]; c = {'SCALAR': 1, 'VEC3': 3}[a['type']]; t = np.dtype(CT[a['componentType']]); return np.ndarray((a['count'], c), t, bn, v.get('byteOffset', 0) + a.get('byteOffset', 0), (v.get('byteStride') or c * t.itemsize, t.itemsize)).astype(float) / (np.iinfo(t).max if a.get('normalized') else 1)
+    def idx(i):                                                   # a list of corners, plain or told as steps (mellom.mjs told)
+        d = acc(i).astype(int).ravel()
+        if j['accessors'][i].get('extras', {}).get('hi'):
+            hi = 0
+            for k, v in enumerate(d.tolist()): d[k] = x = hi - v; hi = max(hi, x + 1)
+        return d.reshape(-1, 3)
     def mesh(name):
-        n = next(q for q in j['nodes'] if q.get('name') == name); s, o = np.array(n.get('scale', [1, 1, 1])), np.array(n.get('translation', [0, 0, 0])); return np.concatenate([(acc(p['attributes']['POSITION']) * s + o)[acc(p['indices']).astype(int).reshape(-1, 3)] for p in j['meshes'][n['mesh']]['primitives']])
+        n = next(q for q in j['nodes'] if q.get('name') == name); s, o = np.array(n.get('scale', [1, 1, 1])), np.array(n.get('translation', [0, 0, 0])); return np.concatenate([(acc(p['attributes']['POSITION']) * s + o)[idx(p['indices'])] for p in j['meshes'][n['mesh']]['primitives']])
     T, G = mesh('lod0'), mesh('glass'); n = np.cross(G[:, 1] - G[:, 0], G[:, 2] - G[:, 0]); n /= np.linalg.norm(n, axis=1)[:, None] + 1e-12; c = G.mean(1); m = (n[:, 2] < -0.45) & (c[:, 2] < e[2] + 0.2) & (c[:, 2] > e[2] - 5) & (abs(c[:, 1] - e[1]) < 1.6); top, zg = G[m][:, :, 1].max(), c[m][:, 2].min()
     def ray(x, y):
         a, b, d = T[:, 0], T[:, 1], T[:, 2]; k = (b[:, 0] - a[:, 0]) * (d[:, 1] - a[:, 1]) - (d[:, 0] - a[:, 0]) * (b[:, 1] - a[:, 1]); ok = abs(k) > 1e-10; k = np.where(ok, k, 1); u = ((x - a[:, 0]) * (d[:, 1] - a[:, 1]) - (d[:, 0] - a[:, 0]) * (y - a[:, 1])) / k; v = ((b[:, 0] - a[:, 0]) * (y - a[:, 1]) - (x - a[:, 0]) * (b[:, 1] - a[:, 1])) / k

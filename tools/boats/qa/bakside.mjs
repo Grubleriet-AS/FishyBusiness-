@@ -22,7 +22,8 @@ export function load(path, part = 'lod0'){
   const [A, p0] = view(pr.attributes.POSITION), [, z0, zl] = view(pr.attributes._PAINT), [I, i0] = view(pr.indices), t = nd.translation || [0, 0, 0], s = nd.scale || [1, 1, 1];
   const V = new Float32Array(A.count * 3); for (let i = 0; i < A.count; i++) for (let k = 0; k < 3; k++) V[i * 3 + k] = t[k] + s[k] * raw.readInt16LE(p0 + i * 8 + k * 2) / 32767;
   const st = zl / A.count, zone = new Uint8Array(A.count); for (let i = 0; i < A.count; i++) zone[i] = raw[z0 + i * st];
-  const idx = new Uint32Array(I.count), w = I.componentType === 5123; for (let i = 0; i < I.count; i++) idx[i] = w ? raw.readUInt16LE(i0 + i * 2) : raw.readUInt32LE(i0 + i * 4);
+  const idx = new Uint32Array(I.count), w = I.componentType === 5123; for (let i = 0; i < I.count; i++) idx[i] = w ? raw.readUInt16LE(i0 + i * 2) : I.componentType === 5122 ? raw.readInt16LE(i0 + i * 2) : raw.readUInt32LE(i0 + i * 4);
+  if (I.extras && I.extras.hi) for (let i = 0, hi = 0; i < I.count; i++){ const x = idx[i] = hi - (idx[i] | 0); if (x >= hi) hi = x + 1; }   // (mellom.mjs told)
   return {V, zone, idx};
 }
 

@@ -11,7 +11,8 @@
 //     npm ci                                                       (once: package.json has meshoptimizer)
 //     node tools/boats/mellom.mjs teinekat [juksebat ...] [--dry]  writes src/data/boat-<name>.b64 (--ut=<folder>: there instead): only
 //                                                                  lodm is changed, every other part's bytes are as they were (qa/glbdiff.py)
-//                                                                  (--n=<triangles>: so many, and not as many as lodm had)
+//                                                                  (--n=<triangles>: so many, and not as many as lodm had;
+//                                                                  --tett: only the lists of corners in two bytes, nothing else)
 //     node tools/boats/mellom.mjs --maal teinekat [...]            only measures how far lodm is from lod0 (avvik)
 //
 // The number of triangles is the one lodm had (never more than 40 000 with the moving parts). Run it again after each new export of a
@@ -33,11 +34,23 @@ export function readGlb(raw){
   if (raw.readUInt32LE(0) !== 0x46546C67) throw new Error('not a GLB');
   const jl = raw.readUInt32LE(12), J = JSON.parse(raw.subarray(20, 20 + jl)); return {J, bin:raw.subarray(28 + jl, 28 + jl + raw.readUInt32LE(20 + jl))};
 }
+// a list of corners as how far each is under the next new one: the corners stand in the file in the order the triangles use them, so nearly all
+// of it is small numbers. In two bytes, not four, and over the net a tenth of the plain list (havsjark35 309 -> 29 KB). An accessor told
+// so says extras.hi; vessel3d.js glbParse, qa/glbdiff.py, qa/bakside.mjs and nameplaces.py read it. null where a step is too long for it
+export function loose(d){ const o = new Int32Array(d.length); for (let k = 0, hi = 0; k < d.length; k++){ const x = o[k] = hi - d[k]; if (x >= hi) hi = x + 1; } return o; }
+export function told(I){ const o = new Int16Array(I.length); for (let k = 0, hi = 0; k < I.length; k++){ const d = hi - I[k]; if (d > 32767 || d < -32768) return null; o[k] = d; if (I[k] >= hi) hi = I[k] + 1; } return o; }
+function tight(raw){
+  const G = readGlb(raw), {J, bin} = G, put = new Map();
+  for (const i of new Set(J.meshes.flatMap(m => m.primitives.map(p => p.indices)))){ const A = J.accessors[i], V = J.bufferViews[A.bufferView]; if ((A.extras && A.extras.hi) || A.byteOffset || A.count < 300) continue;
+    const w = SZ[A.componentType], I = Array.from({length:A.count}, (_, k) => bin[RD[A.componentType]]((V.byteOffset || 0) + k * w)), d = told(I); if (!d) continue;
+    put.set(A.bufferView, Buffer.from(d.buffer, d.byteOffset, d.byteLength)); A.componentType = 5122; A.extras = {hi:1}; }
+  return pack(J, bin, put);
+}
 // a part's raw numbers as they are in the file (whole numbers), and its places in metres
 export function readPart({J, bin}, name){
   const nd = J.nodes.find(q => q.name === name); if (!nd) return null; const pr = J.meshes[nd.mesh].primitives[0];
   const raw = i => { const A = J.accessors[i], V = J.bufferViews[A.bufferView], n = NC[A.type], s = SZ[A.componentType], st = V.byteStride || n * s, off = (V.byteOffset || 0) + (A.byteOffset || 0), o = new Int32Array(A.count * n);
-    for (let k = 0; k < A.count; k++) for (let c = 0; c < n; c++) o[k * n + c] = bin[RD[A.componentType]](off + k * st + c * s); return o; };
+    for (let k = 0; k < A.count; k++) for (let c = 0; c < n; c++) o[k * n + c] = bin[RD[A.componentType]](off + k * st + c * s); return A.extras && A.extras.hi ? loose(o) : o; };
   const q = raw(pr.attributes.POSITION), t = nd.translation || [0, 0, 0], s = nd.scale || [1, 1, 1], pos = new Float32Array(q.length);
   for (let i = 0; i < q.length; i++) pos[i] = Math.max(q[i] / 32767, -1) * s[i % 3] + t[i % 3];
   return {pos, q, nor:raw(pr.attributes.NORMAL), col:raw(pr.attributes.COLOR_0), pnt:raw(pr.attributes._PAINT), idx:Uint32Array.from(raw(pr.indices)), nd};
@@ -198,12 +211,13 @@ function keepWalk(G){
 
 const fmt = a => `colour ${a.farge.toFixed(2)} %, shade ${a.skygge.toFixed(2)} %, missing ${a.borte.toFixed(2)} %, sunk ${a.sunket.toFixed(1)} % of ${a.lagt}`;
 async function main(){
-  const arg = process.argv.slice(2), names = arg.filter(a => !a.startsWith('--')), only = arg.includes('--maal'), dry = arg.includes('--dry'), ut = (arg.find(a => a.startsWith('--ut=')) || '').slice(5), want = +(arg.find(a => a.startsWith('--n=')) || '').slice(4);
+  const arg = process.argv.slice(2), names = arg.filter(a => !a.startsWith('--')), only = arg.includes('--maal'), tett = arg.includes('--tett'), dry = arg.includes('--dry'), ut = (arg.find(a => a.startsWith('--ut=')) || '').slice(5), want = +(arg.find(a => a.startsWith('--n=')) || '').slice(4);
   for (const nm of names){
     const f = path.join(ROOT, 'src', 'data', `boat-${nm}.b64`), old = Buffer.from(fs.readFileSync(f, 'utf8'), 'base64'), G = readGlb(old), A = readPart(G, 'lod0'), B = readPart(G, 'lodm');
     if (!A || !B){ console.log(`${nm}: no lod0 or lodm`); continue; }
+    if (tett){ const t = tight(old); console.log(`${nm}: ${(old.length / 1024).toFixed(0)} -> ${(t.length / 1024).toFixed(0)} KB`); if (!dry) fs.writeFileSync(f, t.toString('base64')); continue; }
     console.log(`${nm}: lod0 ${A.idx.length / 3}, lodm ${B.idx.length / 3} triangles: ${fmt(avvik(A, B))}`); if (only) continue;
-    const n = want || WALK[nm] || B.idx.length / 3, {idx, err} = await simplify(A, n), raw = shareLodm(WALK[nm] ? keepWalk(G) : G, A, idx), C = readPart(readGlb(raw), 'lodm');
+    const n = want || WALK[nm] || B.idx.length / 3, {idx, err} = await simplify(A, n), raw = tight(shareLodm(WALK[nm] ? keepWalk(G) : G, A, idx)), C = readPart(readGlb(raw), 'lodm');
     console.log(`  new: ${C.idx.length / 3} triangles, ${new Set(C.idx).size} corners, off by at most ${(err * 100).toFixed(1)} cm: ${fmt(avvik(A, C))}; ${(old.length / 1024).toFixed(0)} -> ${(raw.length / 1024).toFixed(0)} KB`);
     const to = ut ? path.join(ut, `boat-${nm}.b64`) : f; if (!dry) fs.writeFileSync(to, raw.toString('base64'));
   }

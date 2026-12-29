@@ -18,12 +18,21 @@ def view_bytes(J, raw, bo, ai):
     A = J['accessors'][ai]; BV = J['bufferViews'][A['bufferView']]
     return raw[bo + BV.get('byteOffset', 0): bo + BV.get('byteOffset', 0) + BV['byteLength']], A, BV
 
+def corners(J, raw, bo, ai):
+    """a list of corners as four bytes each, however the file holds it (told as steps under the next new corner: mellom.mjs told)"""
+    A = J['accessors'][ai]; b = view_bytes(J, raw, bo, ai)[0]; v = struct.unpack_from('<%d%s' % (A['count'], {5122: 'h', 5123: 'H', 5125: 'I'}[A['componentType']]), b, A.get('byteOffset', 0))
+    if A.get('extras', {}).get('hi'):
+        hi, o = 0, []
+        for d in v: x = hi - d; o.append(x); hi = max(hi, x + 1)
+        v = o
+    return struct.pack('<%dI' % len(v), *v)
+
 def parts(J, raw, bo):
     out = {}
     for nd in J['nodes']:
         pr = J['meshes'][nd['mesh']]['primitives'][0]; at = pr['attributes']
         d = {k: view_bytes(J, raw, bo, at.get(a)) for k, a in (('pos', 'POSITION'), ('nor', 'NORMAL'), ('col', 'COLOR_0'), ('pnt', '_PAINT'))}
-        d['idx'] = view_bytes(J, raw, bo, pr['indices']); d['t'] = nd.get('translation', [0, 0, 0]); d['s'] = nd.get('scale', [1, 1, 1])
+        d['idx'] = (corners(J, raw, bo, pr['indices']), {}, {}); d['t'] = nd.get('translation', [0, 0, 0]); d['s'] = nd.get('scale', [1, 1, 1])
         out[nd['name']] = d
     return out
 
