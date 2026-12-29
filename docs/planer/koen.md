@@ -23,6 +23,7 @@ Spillet er live. Porten for de første brukerne og lanseringslinja er arkivert (
 
 ## Øktene som kjører
 
+- `claude/wizardly-edison-pyxzuc` (Jonas' økt 29.12.2026): steg 142 AN2-F2, ventetiden (punkt 6). Eier `src/js/core/17-farbar.js`, `17b-bane.js`, `17c-plan.js`, `17e-hovedled.js`, `tools/autonav/`, `tests/unit/plan*.test.mjs`, `farbar.test.mjs`, `bane.test.mjs`, `hovedled.test.mjs`. Ikke `11-route.js`, `11b-obstacles.js`, `16b-dyn.js`.
 - `ccr-013bxxie-121` (Jonas' økt 16.11.2026): steg 121 FB3, føttene i gange. Eier `src/js/deckcrew.js`, `src/js/view3d/08-plants.js` (`drawWorker` og sjøbein-hjelperne over den), i `src/js/view3d/20-trawl-seine.js` bare `drawDeckCrew` og `npcCrewDraw`, `tests/crewwalk.py`, `tests/sjobein.py`, ny `tests/unit/fotgli.test.mjs` og ny `tests/fotgli.py`. Ikke `ui/phone/07-patch.js` (118 eier den; patchnotatet står i raden). **Endret av steg 309 med Jonas' ja (28.12.2026, PR #1125):** `seaLines`, `seaLegs`, `unclip` og `footOk` i `deckcrew.js` og hofta i `drawWorker` (`folk-om-bord.md`, «Målene langs dekket» og «Trangt trinn og fot i stamp»); foten som lander for lavt ned et høyt trinn (`crewclip`, sak #142), hører til denne økta.
 
 
