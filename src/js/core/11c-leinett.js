@@ -6,8 +6,8 @@
 // search for a long route takes a few small windows instead of one huge one (a long crossing found no way before). Every leg is
 // then checked and mended as the boat sails it (leiaMend), like the grid's; when the net gives no safe way, the grid search is
 // tried as before.
-const LNET = (() => {
-  const D = /*@include(data/leinett.json)*/null;
+let LNET = null; onCoast(K => { LNET = (() => {
+  const D = K.leinett;
   if (!D) return null;
   const n = D.n, X = new Float64Array(n), Y = new Float64Array(n), adj = Array.from({length:n}, () => []), grid = new Map();
   for (let i = 0; i < n; i++){ X[i] = D.nodes[2 * i] / 1000; Y[i] = D.nodes[2 * i + 1] / 1000; const k = Math.floor(X[i] / 5) * 65536 + Math.floor(Y[i] / 5); let g = grid.get(k); if (!g) grid.set(k, g = []); g.push(i); }
@@ -20,7 +20,7 @@ const LNET = (() => {
   // when a clean straight leg reaches them (12.10.2026: the nearest nodes all lay on the harbour's own side way, so the route went
   // out to its junction and back: Risøyhamn, Honningsvåg)
   return {n, X, Y, adj, grid, soft, src:D.src, baked, bakedSd:D.sd || 0, bakedDraft:D.draft || 0, min:10, near:12, tries:8, fine:6, ahead:25, aheadN:4, exitKm:40, exitTry:30, exitGrid:4, exitOpen:1.5};
-})();
+})(); });
 const lnetPt = i => ({x:LNET.X[i], y:LNET.Y[i]});
 // the nodes within km of p, nearest first (at most max)
 function lnetNear(p, km, max){

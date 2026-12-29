@@ -408,10 +408,9 @@ const AIRT = [-2.5,-2.5,-1.5,1.5,5.5,9,12,11.5,8,3.5,0.5,-1.5];
 // the air by the difference in temperature, the sea by the difference in sea temperature, the rain and snow by the ratio of the
 // precipitation, the cloud by the difference in cover. Between the points, the three nearest by distance (1/d²); p is where it is
 // asked for, else the boat you follow.
-const CLIM_D = /*@include(data/climate.json)*/null;
-const CLIM = (() => { const D = CLIM_D && CLIM_D.pts; if (!D || !D.length) return null;
+let CLIM = null; onCoast(K => { CLIM = (() => { const D = K.climate && K.climate.pts; if (!D || !D.length) return null;
   const pts = D.filter(q => q.t && q.p).map(q => ({...q, at:P(q.lat, q.lon), sst:q.sst || null})), ref = pts.find(q => q.n === 'Senja') || pts[0];
-  return {pts, ref}; })();
+  return {pts, ref}; })(); });
 let CLIMQ = {k:'', w:null};
 // the weights of the nearest points for p, kept for a 5 km cell
 function climW(p){ if (!CLIM) return null; const q = p || herePos(); if (!q) return [[CLIM.ref, 1]];
@@ -540,11 +539,11 @@ function flagUp(H, p){
 // 0.3 m of range in the Skagerrak to 3 m in Nordland. Without the table, Senja's constants of before (TIDE_ZC, TIDE_C) everywhere.
 const TIDE_ZC = 1.3, TIDE_N = ['M2', 'S2', 'N2', 'K2', 'K1', 'O1'];
 const TIDE_C = [[0.86, 300], [0.31, 345], [0.17, 280], [0.09, 345], [0.08, 180], [0.04, 160]];
-const TIDEP = (() => {
-  const T = /*@include(data/tide.json)*/null; if (!T || !T.points || !T.points.length) return null;
+let TIDEP = null; onCoast(D => { TIDEP = (() => {
+  const T = D.tide; if (!T || !T.points || !T.points.length) return null;
   const c = T.cols, at = n => c.indexOf(n);
   return T.points.map(r => ({x:r[at('x')], y:r[at('y')], zc:r[at('zc')], re:TIDE_N.map(n => r[at(n + 'A')] * Math.cos(r[at(n + 'g')] * RAD)), im:TIDE_N.map(n => r[at(n + 'A')] * Math.sin(r[at(n + 'g')] * RAD))}));
-})();
+})(); });
 let TIDEQ = {k:'', v:{zc:TIDE_ZC, C:TIDE_C}};
 function tidePlace(p){
   if (!TIDEP || !p) return TIDEQ.k === '' ? TIDEQ.v : {zc:TIDE_ZC, C:TIDE_C};

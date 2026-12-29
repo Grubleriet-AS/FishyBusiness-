@@ -10,7 +10,7 @@
 // in (shoreSpot, as Father's naust), the same for everyone as it comes from the map alone: as near the point as there is a straight shore. The quay's face stands RORBU.out m out from the shoreline, parallel to it;
 // the house on its posts behind it. Three colours, picked by the id: r red, o ochre and w white (the 3D view paints the cladding, view3d.js siteModel).
 // Resting there (restStart, 15-energy.js) costs RORBU.kr a night, the first night when you go in, the next ones as the days go.
-const RORBU_D = /*@include(data/rorbuer.json)*/null;
+let RORBU_D = null; onCoast(D => { RORBU_D = D.rorbuer; });
 // the quay (rorbu.py QUAY): 14 m of face, its shoreline 4.4 m behind it where the bank (BANK) crosses mean sea level
 const RORBU = {kr:150, night:24 * 60, rate:100 / 6 / 60, out:4.4, hl:7, depth:3.4, look:'row'};
 // (a rorbu taken away, rorbuer.json «gone», tools/rorbu/rorbuvei.py --gone: one no boat up to 15 m gets in to and out from by Autonav at
@@ -18,16 +18,17 @@ const RORBU = {kr:150, night:24 * 60, rate:100 / 6 / 60, out:4.4, hl:7, depth:3.
 // til å fjerne dem i sin helhet»). It keeps its place in the list, so the ids rb<i> of the others stay, and stays in RBID, so a save with a
 // boat there or a rest there still finds it: siteFits says no to every boat (07-harbours.js), and the boot moves her to the nearest
 // harbour with siteWhy's word (ui/11-boot.js). It is in none of the lists the chart, the 3D view, the search and Autonav read)
-const RORBU_GONE = new Set((RORBU_D && RORBU_D.gone) || []);
-const RORBUER = ((RORBU_D && RORBU_D.r) || []).map((r, i) => {
+let RORBU_GONE = null, RORBUER = null;
+onCoast(() => { RORBU_GONE = new Set((RORBU_D && RORBU_D.gone) || []);
+RORBUER = ((RORBU_D && RORBU_D.r) || []).map((r, i) => {
   const id = 'rb' + i, p = {x:r[0], y:r[1]};
   const R = {id, name:r[3] || 'Rorbua', kind:r[2], cand:p, p:{x:p.x, y:p.y}, coast:{x:p.x, y:p.y}, xy:[p.x, p.y], shore:[p.x, p.y], rorbu:true, pier:true, fuel:false, ice:false, mottak:false, pf:1, v:RORBU.look[hashStr(id) % 3]};
   if (RORBU_GONE.has(id)) R.gone = true;
   RBID.set(id, R); return R;
-}).filter(R => !R.gone);
+}).filter(R => !R.gone); });
 // the rorbuer in a box (km), by a 20 km grid
 const RBGRID = new Map();
-for (const R of RORBUER){ const k = Math.floor(R.cand.x / 20) * 1000 + Math.floor(R.cand.y / 20); if (!RBGRID.has(k)) RBGRID.set(k, []); RBGRID.get(k).push(R); }
+onCoast(() => { for (const R of RORBUER){ const k = Math.floor(R.cand.x / 20) * 1000 + Math.floor(R.cand.y / 20); if (!RBGRID.has(k)) RBGRID.set(k, []); RBGRID.get(k).push(R); } });
 function rorbuIn(x0, y0, x1, y1){
   const out = [];
   for (let gx = Math.floor(x0 / 20); gx <= Math.floor(x1 / 20); gx++) for (let gy = Math.floor(y0 / 20); gy <= Math.floor(y1 / 20); gy++)

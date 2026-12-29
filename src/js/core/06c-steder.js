@@ -6,7 +6,7 @@
 // COASTQ, a harbour unit in UNITS (the looks 's' shop and 'y' yard, harbour-unit-s/y; the plant's look until they are drawn) and a harbour
 // in PORTS. They carry no firm's name: a place is its town. What each place offers is portServices below.
 // (STEDER_D, the places' data, is read in 06b-coastports.js, so the ocean fleet's plants can keep their distance to them)
-(() => {
+onCoast(() => {
   if (!STEDER_D || !STEDER_D.r) return;
   // Senja's own plants (01-world.js UNITS and PORTS, set by hand there) moved to a real quay with water enough (step 289, tools/steder/
   // kaiflytt.py): {id: [x, y, the normal's angle, length, depth]}, set down as the coast's plants are (06b-coastports.js)
@@ -38,7 +38,7 @@
     PORTS.push({id, name, xy:[x, y], shore:[x, y], pier:true, fuel:!!kind, ice:false, mottak:false, pf:1, coast:{x:(cx - nx * 30) / 1000, y:(cz - nz * 30) / 1000},
       p:{x:Math.round(cx + nx * 15) / 1000, y:Math.round(cz + nz * 15) / 1000}, i:PORTS.length, coastal:true, sted:kind ? 'verft' : 'butikk'});
   }
-})();
+});
 // What a place offers, as {mottak, butikk, verft, bunker}: the plant takes the catch and sells ice, bait and fuel; the tackle shop sells
 // gear and electronics; the yard sells and mends boats and sells fuel; Finnsnes has the shop and the boat hall in one. Father's naust
 // (berth 'naust') and the rorbuer sell nothing, they are homes (Jonas 07.10.2026).

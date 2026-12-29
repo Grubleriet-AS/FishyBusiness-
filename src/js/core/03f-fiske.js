@@ -20,7 +20,7 @@
 // to May against Senja's, which comes and goes with the skrei front (MIG.skrei) and the spawning stock (stockF). Bergen's cod has no such
 // excess in spring, so Bergen has no skrei. The Greenland halibut and the king crab keep their own geography (eggaArea, kingArea), which
 // was taken from the same notes.
-const FISKE_T = /*@text(data/fiske.json)*/null;
+let FISKE_T = null; onCoast(D => { FISKE_T = D.fiske; });
 // the game's species and their name in fiske.json; the ones with their own geography are not here
 const FK_SP = {torsk:'torsk', hyse:'hyse', sei:'sei', lyr:'lyr', lange:'lange', brosme:'brosme', uer:'uer', kveite:'kveite', sild:'sild', makrell:'makrell', snokrabbe:'snokrabbe'};
 // season: 'av' (the location against Senja in the same month × the old table av) or 'data' (the location against Senja's mean over the
@@ -216,7 +216,7 @@ function taskeAv(c, H, fk){
 // landing notes that are not in fiske.json (tools/npc/fiske.py arter: hummer, leppefisk, sjokreps, breiflabb, brisling), in a file of
 // their own, read the first time it is asked. They are kept out of fiske.json because fkBuild counts every species there as the effort
 // in a location (NALL): a species added there would move the fish of the others. Nothing in fkBuild reads this file.
-const FISKEA_T = /*@text(data/fiske-arter.json)*/null;
+let FISKEA_T = null; onCoast(D => { FISKEA_T = D.fiskeArter; });
 const FKA = {d:null};
 function fkaData(){
   if (FKA.d !== null) return FKA.d;

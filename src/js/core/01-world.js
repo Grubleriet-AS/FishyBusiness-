@@ -383,14 +383,14 @@ function runAground(p){
 }
 function rocksNear(a, b, r){ let n = 0; const x0 = Math.min(a.x, b.x) - r, x1 = Math.max(a.x, b.x) + r, y0 = Math.min(a.y, b.y) - r, y1 = Math.max(a.y, b.y) + r, dx = b.x - a.x, dy = b.y - a.y, L2 = dx * dx + dy * dy || 1e-9;
   for (const q of rocksAlong(a, b, r)){ if (q[0] < x0 || q[0] > x1 || q[1] < y0 || q[1] > y1) continue; const u = clamp(((q[0] - a.x) * dx + (q[1] - a.y) * dy) / L2, 0, 1); if (Math.hypot(a.x + dx * u - q[0], a.y + dy * u - q[1]) < r) n++; } return n; }
-const PIERS = /*@include(data/piers.json)*/null;
-const SEAMARKS = /*@include(data/seamarks.json)*/null;
+let PIERS = null, SEAMARKS = null;
+onCoast(D => { PIERS = D.piers; SEAMARKS = D.seamarks;
 // into the game's frame: piers are [type, x, y, x, y, ...], lights, marks and rocks start with x, y (km); bridges are [class, length, name, type, x, z, x, z, ...] (m)
 for (const q of PIERS) for (let i = 1; i + 1 < q.length; i += 2){ const g = LG(q[i], q[i + 1]); q[i] = g.x; q[i + 1] = g.y; }
-for (const k of ['lights', 'marks', 'rocks']) for (const q of SEAMARKS[k]){ const g = LG(q[0], q[1]); q[0] = g.x; q[1] = g.y; }
+for (const k of ['lights', 'marks', 'rocks']) for (const q of SEAMARKS[k]){ const g = LG(q[0], q[1]); q[0] = g.x; q[1] = g.y; } });
 // the rocks by 1 km cell, so a search looks only at the cells its box touches (and in the order of SEAMARKS.rocks, as before)
 const ROCKIDX = new Map();
-SEAMARKS.rocks.forEach((q, i) => { const k = gridKey(Math.floor(q[0]), Math.floor(q[1])); let a = ROCKIDX.get(k); if (!a) ROCKIDX.set(k, a = []); a.push(i); });
+onCoast(() => SEAMARKS.rocks.forEach((q, i) => { const k = gridKey(Math.floor(q[0]), Math.floor(q[1])); let a = ROCKIDX.get(k); if (!a) ROCKIDX.set(k, a = []); a.push(i); }));
 function rocksIn(x0, y0, x1, y1){
   const out = [];
   for (let gy = Math.floor(y0); gy <= Math.floor(y1); gy++) for (let gx = Math.floor(x0); gx <= Math.floor(x1); gx++){ const a = ROCKIDX.get(gridKey(gx, gy)); if (a) for (const i of a) out.push(i); }

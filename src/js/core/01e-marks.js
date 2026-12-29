@@ -101,7 +101,7 @@ function markSvg(mk, u){
 //                           nursery grounds too (k = g, o), after all the fishing grounds, the largest first (the chart's names, F4)
 //   feltShape(f)            the ground's rings in km ([Float64Array [x, y, x, y, ...], ...]; [] for g and o), null while the file has not
 //                           come, false for good when it did not come or does not match felt.json (the ground's point and r then)
-const FELT_T = /*@text(data/felt.json)*/null;
+let FELT_T = null; onCoast(D => { FELT_T = D.felt; });
 const FELT = {d:null, cell:10, grid:null, sp:[], gear:[], n:0, sb:0, S:null};
 function feltData(){
   if (FELT.d !== null) return FELT.d;
