@@ -237,11 +237,11 @@
       const st = r.st || {}; return {r, nt, ms:Math.round(ms), gap:+gap.toFixed(1), st:{ms:st.ms, maxSlice:st.maxSlice, slices:st.slices, expanded:st.expanded, by:st.by, loadMs:st.loadMs, soft:st.soft}}; },
     // Autonav 2.0 as the player waits for it (steg 142, 29.12.2026): the tap's own way through the plotter (03b-route.js draftPlot), from the tap till a checked route is up (ms), and till the
     // search for a shorter one behind it is done (alt, with the length it then has). route2 is the planner alone
-    async plott(Z, nt){ const b = S.boat, keep = [PLAN.on, S.plan, S.draft]; PLAN.on = true; S.plan = null; S.draft = []; DRAFT_PLOT = null; DRAFT_LEGS.clear(); const wm = await BK.ready();
+    async plott(Z, nt){ const b = S.boat, keep = [PLAN.on, S.plan, S.draft]; PLAN.on = true; S.plan = null; S.draft = []; DRAFT_PLOT = null; if (typeof DRAFT_LEGS !== 'undefined') DRAFT_LEGS.clear(); const wm = await BK.ready();
       const w = nt ? {x:nt.x, y:nt.y, port:Z.id, berth:'naust', fish:0} : {x:Z.p.x, y:Z.p.y, port:Z.kind === 'll' ? null : Z.id || null, fish:0}, len = () => DRAFT_PLOT.pl.b2.legs.reduce((s, g) => s + baneOf(g).B.len, 0);
       let last = performance.now(), gap = 0, on = true; const beat = () => { const t = performance.now(); if (t - last > gap) gap = t - last; last = t; if (on) setTimeout(beat, 4); }; setTimeout(beat, 4);
       const t0 = performance.now(); let ok = false, why = null; try { ok = await draftPlot([w], false); } catch (e){ why = 'error: ' + String(e && e.message).slice(0, 120); } const ms = Math.round(performance.now() - t0), out = {ms, wm};
-      if (ok){ const up = DRAFT_PLOT.pl; out.nm = +(len() / 1852).toFixed(3); out.seek = draftSeeking() ? 1 : 0; if (DRAFT_JOB && DRAFT_JOB.done) await DRAFT_JOB.done; out.alt = Math.round(performance.now() - t0); out.nm2 = +(len() / 1852).toFixed(3); on = false;
+      if (ok){ const up = DRAFT_PLOT.pl; out.nm = +(len() / 1852).toFixed(3); if (typeof DRAFT_JOB !== 'undefined'){ out.seek = draftSeeking() ? 1 : 0; if (DRAFT_JOB && DRAFT_JOB.done) await DRAFT_JOB.done; } out.alt = Math.round(performance.now() - t0); out.nm2 = +(len() / 1852).toFixed(3); on = false;
         // (each of them checked whole, as «Kast loss» does it: the one that is up first, kast1, and the one that stays, kast; 0 where it is refused)
         const go = async pl => pl && await farbRunA(styrClearG(pl, b, draftPlotHour())) ? 1 : 0; out.kast1 = await go(up); out.kast = await go(DRAFT_PLOT && DRAFT_PLOT.pl); } else out.why = why || 'ingen rute';
       on = false; out.gap = +gap.toFixed(1); [PLAN.on, S.plan, S.draft] = keep; DRAFT_PLOT = null; return out; },

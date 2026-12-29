@@ -142,6 +142,8 @@ export default async function (t){
         t.eq([await gives(0), await gives(2), await gives(0, {net:false})].join(' | '), 'søk, nettet | søk, søk, søk, nettet | søk: grunt', 'gir opp etter seks berøringer: nettet spørres');
         // (and the net has none either: the whole search once more, from the other end. In to the yard on Bokn with the autoliner there was a way from the quay out and none from the sea in)
         t.eq([await gives(0, {}, false), await gives(1, {}, false), await gives(0, {net:false}, false)].join(' | '), 'søk, nettet, søk fra målet | søk, søk, nettet, søk fra målet | søk: grunt', 'nettet har heller ingen: hele søket en gang til, fra målet');
+        // (the chart has none either, opt.hope.none: the end it is told to start from, and not once more from the other)
+        t.eq([await gives(9, {net:false, hope:{none:true, rev:true}}), await gives(9, {net:false, hope:{none:true, rev:false}}), await gives(9, {net:false, hope:{none:false, rev:true}})].map(l => l.split(', ')[0].split(':')[0]).join(' | '), 'søk fra målet | søk | søk', 'kaia som er stengt inne: søket begynner der');
         // (the manoeuvre at a quay: ahead out and ahead in, and where every search comes to its cap, ahead and astern weigh the same. Out from the yard in Lebesby with the 38 m purse seiner:
         // 12 000 places looked at and none, and so in 1 571, 28.12.2026)
         const hv = K.get('planHavnG'); try { K.set('baneFriG', function* (){ return null; }); K.set('planZones', () => ({a:{r:50, n0s:0}, b:{r:50, n0s:0}})); K.set('planWorker', () => ({postMessage:m => setTimeout(() => PLAN.wait.get(m.id)({path:[[500000, 500000], [512000, 500000]], exp:1, h0:12000}), 0)}));
