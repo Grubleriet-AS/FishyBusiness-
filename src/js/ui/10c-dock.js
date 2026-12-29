@@ -87,6 +87,12 @@ const DOCK = (() => {
   // and at anchor; at the naust's quay and at a rorbu always (their rows below). Else the bunk is a row in the box behind the strip
   // (04-panels-instruments.js renderHud), and in a harbour of trade «Hvil» is in the Bygd fan
   const restShow = () => { const b = S.boat; return resting() || S.energy < ENERGY.warn || (b.status !== 'port' && !!b.anch); };
+  // fuel is sold at the plant and at the yard (Jonas 07.10.2026), and in the row itself where the plant takes only ocean vessels (portItems)
+  // (on the yard's slip, a job on the hull or a repair, she is out of the water until it is done (view3d/07-harbour-unit.js liftStep), so
+  // she does not go over to the bunker quay: tilbakemelding #1258, Bunkring took her there still up on the lift, in the air)
+  function bunkerItem(){ const b = S.boat, p = port(), need = BOAT.fuelCap - b.fuel, slip = hasBunker(b.port) && berthKind(b) !== 'bunker' && (S.jobs || []).some(j => (j.kind === 'hull' || j.kind === 'repair') && j.until != null && j.until > S.t);
+    return I('bunker', 'bunker', 'Bunkring', 'Fuel', {act:'fuel', off:!p.fuel ? [L('Det er ikke drivstoff å få i ' + p.name + '.', 'There is no fuel to be had in ' + p.name + '.')] : need < 0.5 ? [L('Tanken er full.', 'The tank is full.')] : portBusy(b) ? [L('Vent til arbeidet på kaia er ferdig.', 'Wait until the work on the quay is done.')] : slip ? [L('Båten står på slippen til verftet er ferdig.', 'The boat is on the slip until the yard is done.')] : null,
+      why:!p.fuel ? L('Ikke drivstoff her', 'No fuel here') : need < 0.5 ? L('Tanken er full', 'The tank is full') : portBusy(b) ? L('Vent på kaiarbeidet', 'Wait for the quay') : slip ? L('Står på slippen', 'On the slip') : null}); }
   function portItems(){
     const b = S.boat, p = port(), tot = holdTotal(), busy = portBusy(b);
     // a rorbu has a bed and a quay, nothing more (07d-rorbu.js)
@@ -105,16 +111,13 @@ const DOCK = (() => {
       sv.butikk && !tutOn() ? I('butikk', 'butikk', 'Butikk', 'Shop', {menu:'butikk', dot:pickAt(b.port).length > 0}) : null,
       tutOn() ? null : I('bygd', 'bygd', 'Bygd', 'Village', {menu:'bygd'}),
       sv.verft && !tutOn() ? I('verft', 'verft', 'Verft', 'Yard', {menu:'verft', dot:svcOverdue() > 0, stay:svcOverdue() > 0}) : null,
+      // a harbour whose plant takes only ocean vessels (havOnly, 06b-coastports.js) has fuel for the coast's boats too, but no plant or yard fan to
+      // hold it: the button stands in the row (tilbakemelding #1898: a sjark lay in Lødingen with an empty tank and no way to the pump)
+      p.fuel && !sv.mottak && !sv.verft ? bunkerItem() : null,
       tutOn() ? null : behItem()].filter(Boolean);   // «Planlegg» went 02.10.2026: the little chart opens the plotter
   }
   function menuItems(m){
     const b = S.boat, p = port(), H = S.t / 60;
-    // fuel is sold at the plant and at the yard (Jonas 07.10.2026)
-    // (on the yard's slip, a job on the hull or a repair, she is out of the water until it is done (view3d/07-harbour-unit.js liftStep), so
-    // she does not go over to the bunker quay: tilbakemelding #1258, Bunkring took her there still up on the lift, in the air)
-    const bunkerItem = () => { const need = BOAT.fuelCap - b.fuel, slip = hasBunker(b.port) && berthKind(b) !== 'bunker' && (S.jobs || []).some(j => (j.kind === 'hull' || j.kind === 'repair') && j.until != null && j.until > S.t);
-      return I('bunker', 'bunker', 'Bunkring', 'Fuel', {act:'fuel', off:!p.fuel ? [L('Det er ikke drivstoff å få i ' + p.name + '.', 'There is no fuel to be had in ' + p.name + '.')] : need < 0.5 ? [L('Tanken er full.', 'The tank is full.')] : portBusy(b) ? [L('Vent til arbeidet på kaia er ferdig.', 'Wait until the work on the quay is done.')] : slip ? [L('Båten står på slippen til verftet er ferdig.', 'The boat is on the slip until the yard is done.')] : null,
-        why:!p.fuel ? L('Ikke drivstoff her', 'No fuel here') : need < 0.5 ? L('Tanken er full', 'The tank is full') : portBusy(b) ? L('Vent på kaiarbeidet', 'Wait for the quay') : slip ? L('Står på slippen', 'On the slip') : null}); };
     if (m === 'horn') return typeof HAIL !== 'undefined' && HAIL.menuItems ? HAIL.menuItems(I) : [];   // the signals of rule 34 (ui/10n-hail.js, Ø11.2)
     if (m === 'marked') return [
       I('lever', 'lever', 'Lever', 'Land', {page:'lever', off:!portServices(p, berthKind(b)).mottak && [L('Det er ikke noe fiskemottak i ' + p.name + '.', 'There is no fish plant in ' + p.name + '.')], why:L('Ikke noe mottak her', 'No plant here'), pri:portServices(p, berthKind(b)).mottak && holdTotal() > 0.5 && !b.land}),
