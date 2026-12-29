@@ -152,9 +152,11 @@ export default async function (t){
       // a shoal touched again ten metres on for each try: what is shut round it doubles, so the ways do not creep along it till she gives up; a touch elsewhere, and a thing, as before
       { const seen = new Map(), B = {B:2.4}, at = (what, x, n) => K.get('planBlockOf')({what, id:what + x, x, z:0, px:x, pz:0}, B, 2, 2, n, seen).r, R = [at('grunn', 0, 1), at('grunn', 10, 2), at('grunn', 21, 3), at('grunn', 33, 4), at('grunn', 400, 5), at('kai', 21, 5)].map(r => Math.round(r - at('kai', 900, 0)));
         t.eq(R.join(','), '2,6,12,22,10,10', 'samme grunne tatt borti igjen: det som stenges, dobles', R); }
-      // the net has none either: the last search, with nothing left to ask, looks at three times as many places as the others (4 km by Hitra that are 12 by sea)
-      { const room = []; K.set('hledBane', async () => null); K.set('planWorker', () => ({postMessage:m => { let r = {}; if (m.op === 'start'){ room.push(m.J.room || 1); r = {why:'for langt', cause:'grunt', at:[0, 0], exp:1}; } setTimeout(() => PLAN.wait.get(m.id)(r), 0); }}));
-        await K.get('planBane')({x:500, y:500}, {x:504, y:500}, 'kyst21', {hour:0}); t.eq(room.join(), '1,3,3,3', 'nettet har heller ingen: det siste søket ser på tre ganger så mye'); }
+      // the net has none either: the last search, with nothing left to ask, looks at three times as many places as the others (4 km by Hitra that are 12 by sea), up to a limit of its own. One that stopped at its limit is
+      // not done over with the water costing; one that was done and found it too shallow is, twice, as before (steg 142, 29.12.2026: till then those too were done over, and never found a way)
+      { let room = [], most = [], big = true; K.set('hledBane', async () => null); K.set('planWorker', () => ({postMessage:m => { let r = {}; if (m.op === 'start'){ room.push(m.J.room || 1); most.push(m.J.maxExp); r = {why:big || !m.J.room ? 'for langt' : 'ingen vei', cause:'grunt', at:[0, 0], exp:1}; } setTimeout(() => PLAN.wait.get(m.id)(r), 0); }}));
+        await K.get('planBane')({x:500, y:500}, {x:504, y:500}, 'kyst21', {hour:0}); t.eq(room.join(), '1,3', 'nettet har heller ingen: det siste søket ser på tre ganger så mye'); t.eq(most.join(), [K.HLED.exp, PLAN.roomExp].join(), 'og ikke mer enn sin egen grense');
+        room = []; big = false; await K.get('planBane')({x:500, y:500}, {x:504, y:500}, 'kyst21', {hour:0}); t.eq(room.join(), '1,3,3,3', 'er det ferdig, og for grunt: med vannet som kostnad også'); }
     } finally { for (const [n, f] of was) K.set(n, f); } }
 
   // a harbour manoeuvre found for a way that then moved a little is kept for the new one: within a tenth of her length and a quarter of a radian, the nearest

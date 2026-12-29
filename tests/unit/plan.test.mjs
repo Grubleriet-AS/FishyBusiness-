@@ -115,6 +115,9 @@ export default function (t){
   t.ok(r.path && r.path.length === 2, 'vann hun flyter over, men ikke i full fart: rett over der det ligger på tvers av hele veien', r.path ? r.path.length : [r.why, r.cause]);
   W = world(box(), band(true)); r = solve(W, {a:[100, 100], b:[400, 100], needZf:40});
   t.ok(r.path && r.path.some(p => Math.abs(p[0] - 250) < 60 && Math.abs(p[1] - 220) < 30), 'og gjennom det dype løpet der det finnes et like ved (kostnaden er tiden)', r.path && r.path.map(p => p.map(Math.round)));
+  // a bank with barely the water she needs, and 40 m off a little more, both to be gone slowly over: by the deeper one, for the check is a few centimetres stricter than a cell (steg 142); with J.just 0 straight on
+  { const bank = (x, z) => x > 220 && x < 280 ? (z > 125 && z < 155 ? 39 : 35) : 200, V = world(box(), bank), over = J => { const R = solve(V, Object.assign({a:[100, 100], b:[400, 100], needZ:35, needZf:40}, J)), P = R.path; if (!P) return null; for (let i = 1; i < P.length; i++) if (P[i][0] >= 250) return Math.round(P[i - 1][1] + (P[i][1] - P[i - 1][1]) * (250 - P[i - 1][0]) / (P[i][0] - P[i - 1][0])); };
+    const z0 = over({just:0}), z3 = over({just:3}); t.ok(z0 < 115, 'så vidt nok vann overalt: rett over banken', z0); t.ok(z3 > 125 && z3 < 155, 'er det litt dypere ved siden av, går hun der', z3); t.ok(K.get('PLAN').just === 3, 'slik planleggeren spør'); }
 
   // out from a quay: her place lies on the quay's edge (land), the way starts there and goes to the nearest water she can float in
   const kai = (x, z) => z < 100;
