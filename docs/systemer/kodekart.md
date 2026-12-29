@@ -5060,7 +5060,7 @@ the people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turns, w
   - 335 `figSplit(j, w, maxB, nBones)`
   - 353 `figGL(nb)`
 
-## `src/js/vessel3d.js` (2109 linjer)
+## `src/js/vessel3d.js` (2120 linjer)
 
 - **2** VESSEL MODELS
   - 7 `VB()`
@@ -5170,47 +5170,47 @@ the people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turns, w
   - 1361 `halfWidth(T, y, z0, zw, dir, wmax)`
   - 1372 `houseFront(type, P, Gl, V)`
   - 1415 `transom(type, P, V)`
-  - 1451 `namePlaces(type)`
-  - 1477 `placeRGB(type, p, liv)`
-  - 1479 `nameInkLight(rgb)`
-- **1483** the name's lettering (TP2, steg 109; Jonas 12.11.2026, V4 B: «Tre skrifter og farge»): three letterings real boats carry, block
-  - 1492 `contrastOf(a, b)`
-  - 1495 `nameStyle(L)`
-  - 1497 `livName(s)`
-  - 1498 `livHome(s)`
-  - 1500 `nameInk(under, c)`
-  - 1504 `npcKit(L, B)`
-  - 1510 `npcModelKey(type, lod, liv)`
-  - 1513 `npcModel(type, lod, liv)`
-  - 1517 `npcModelDrop(k)`
-- **1518** the people: one skinned figure per look, from src/data/folk2.b64 (Folk 2, steg 124 and 125; the page's glb-worker)
-- **1524** the kits
-  - 1542 `vestKit(K)`
-  - 1554 `figSkelOf(sex)`
-  - 1560 `figPart(name, kit, sex)`
-  - 1576 `figParts(kit, opt)`
-  - 1589 `figMesh(kit, opt)`
-  - 1603 `figProfOf(sex, torso, vest)`
-  - 1608 `figHeadOf(sex)`
-  - 1617 `figBake(B, x, y, z, seated, hands, kit)`
-  - 1626 `figDraws(M, maxB)`
-  - 1635 `figPal(M, bones)`
-  - 1639 `figWeld(M)`
-  - 1649 `vesselSVG(type, w, h)`
-- **1687** the deck map: where people can walk on each type (the crew plan, docs/mannskap-plan.md)
-  - 1696 `deckMap(type)`
-  - 1858 `tillerSit(K, grip)`
-  - 1860 `potSpots(type, h = 5, max = 12)`
-  - 1910 `potRail(type, at)`
-  - 1922 `deckPass(M, k, q)`
-  - 1927 `passLine(M, A, B)`
-  - 1929 `linkPass(M, k, q)`
-  - 1933 `deckComp(M)`
-  - 1943 `deckPath(M, a, b, busy)`
-- **1975** the lanterns after Sjøveisreglene (FOR-1975-12-01-5, rules 22–30, read on Lovdata 17.10.2026; docs/batplan.md del 11)
-  - 1988 `lanterns(G, V, st)`
-  - 2031 `deckPoints(type)`
-  - 2108 `vesselFresh(type)`
+  - 1461 `namePlaces(type)`
+  - 1487 `placeRGB(type, p, liv)`
+  - 1489 `nameInkLight(rgb)`
+- **1493** the name's lettering (TP2, steg 109; Jonas 12.11.2026, V4 B: «Tre skrifter og farge»): three letterings real boats carry, block
+  - 1502 `contrastOf(a, b)`
+  - 1505 `nameStyle(L)`
+  - 1507 `livName(s)`
+  - 1508 `livHome(s)`
+  - 1510 `nameInk(under, c)`
+  - 1514 `npcKit(L, B)`
+  - 1520 `npcModelKey(type, lod, liv)`
+  - 1523 `npcModel(type, lod, liv)`
+  - 1527 `npcModelDrop(k)`
+- **1528** the people: one skinned figure per look, from src/data/folk2.b64 (Folk 2, steg 124 and 125; the page's glb-worker)
+- **1534** the kits
+  - 1552 `vestKit(K)`
+  - 1564 `figSkelOf(sex)`
+  - 1570 `figPart(name, kit, sex)`
+  - 1586 `figParts(kit, opt)`
+  - 1599 `figMesh(kit, opt)`
+  - 1613 `figProfOf(sex, torso, vest)`
+  - 1618 `figHeadOf(sex)`
+  - 1627 `figBake(B, x, y, z, seated, hands, kit)`
+  - 1636 `figDraws(M, maxB)`
+  - 1645 `figPal(M, bones)`
+  - 1649 `figWeld(M)`
+  - 1659 `vesselSVG(type, w, h)`
+- **1697** the deck map: where people can walk on each type (the crew plan, docs/mannskap-plan.md)
+  - 1706 `deckMap(type)`
+  - 1869 `tillerSit(K, grip)`
+  - 1871 `potSpots(type, h = 5, max = 12)`
+  - 1921 `potRail(type, at)`
+  - 1933 `deckPass(M, k, q)`
+  - 1938 `passLine(M, A, B)`
+  - 1940 `linkPass(M, k, q)`
+  - 1944 `deckComp(M)`
+  - 1954 `deckPath(M, a, b, busy)`
+- **1986** the lanterns after Sjøveisreglene (FOR-1975-12-01-5, rules 22–30, read on Lovdata 17.10.2026; docs/batplan.md del 11)
+  - 1999 `lanterns(G, V, st)`
+  - 2042 `deckPoints(type)`
+  - 2119 `vesselFresh(type)`
 
 ## `src/js/deckcrew.js` (2223 linjer)
 

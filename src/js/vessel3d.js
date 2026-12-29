@@ -1423,20 +1423,30 @@ function transom(type, P, V){
   let yt = null, yb = null, z0 = null;
   for (let y = 0.1; y < 0.5 * V.len; y += 0.02){ const h = rayZ(T, 0, y, 1); if (h && (z0 === null || Math.abs(h.z - z0) < 0.6)){ if (yb === null) yb = y; yt = y; z0 = h.z; } else if (yb !== null){ if (yt - yb >= 0.2) break; yb = yt = z0 = null; } }   // (a narrow band of the hull's paint between the stripes at the waterline is not the transom: on past it)
   if (yb === null || yt - yb < 0.2) return null; yb = Math.max(yb, 0.12 + 0.012 * V.len);
+  // how much of a line something unpainted stands before, from right astern or a little above: the fender round the stern hid the top of the
+  // letters on both snurrevad boats and the ladder the ends of them on the havsjark, for it is not in T (29.12.2026)
+  const F = facingTris(P, 1, (v, q) => P.zone[v] === 0 && P.p[q + 2] > zA - Math.max(1.5, 0.08 * V.len));
+  const hid = (B, Tp) => { let n = 0, c = 0; B.forEach((p, i) => { const q = Tp[i]; for (let j = 0; j <= 6; j++){ const f = 0.13 + 0.74 * j / 6, y = p[1] + (q[1] - p[1]) * f, z = p[2] + (q[2] - p[2]) * f; n++;
+    if ([0, 0.02, 0.04].some(d => { const h = rayZ(F, p[0], y + d, 1); return h && h.z > z + 0.01 + Math.max(0, d - 0.02) * 3; })) c++; } }); return c / n; };
   const fit = (cap, two) => {
-    const nh = cap / CAPK, ph = Math.max(0.55 * nh, portMin / CAPK), gap = 0.12 * nh, H = nh + (two ? gap + ph : 0), mg = Math.max(0.04, 0.2 * cap); let first = null;
+    const nh = cap / CAPK, ph = Math.max(0.55 * nh, portMin / CAPK), gap = 0.12 * nh, H = nh + (two ? gap + ph : 0), mg = Math.max(0.04, 0.2 * cap); let first = null, even = null;
     for (let top = yt - mg; top - H >= yb; top -= 0.04){
       const ln = [[top - nh, top, 'name']]; if (two) ln.push([top - nh - gap - ph, top - nh - gap, 'port']);
-      const out = [];
-      for (const [a, b, line] of ln){ const zm = rayZ(T, 0, (a + b) / 2, 1); if (!zm) break;
-        // (the text never wider than half the transom there: a long name is drawn narrower)
-        const w = Math.min(halfWidth(T, a + 0.01, zm.z, 0.4, 1, V.beam), halfWidth(T, b - 0.01, zm.z, 0.4, 1, V.beam)) * 0.5; if (w < (line === 'name' ? Math.max(0.3, 2.6 * cap) : 2 * cap)) break;
-        const st = crossStrip(T, -w, w, a, b, zm.z, 0.5, 1, 0.012); if (!st || stripOut(st[0], st[1])[2] < 0.5) break;   // (a line whose top row met something far inside her lay as a slanting sheet: the teinekat's, 28.12.2026)
-        out.push({kind:'stern', line, B:st[0], T:st[1], aspect:2 * w / (b - a), paint:crossPaint(T, -w, w, a, b, 1, zm.z - 0.5, zm.z + 0.5)}); }
-      if (out.length < ln.length) continue;
-      if (!first) first = out;
-      if (out.every(o => o.paint && o.paint.even >= 0.88)){ first = out; break; }
+      // a line and the one under it, at nw of their breadth; null where the stern has no room for them
+      const lines = nw => { const out = [];
+        for (const [a, b, line] of ln){ const zm = rayZ(T, 0, (a + b) / 2, 1); if (!zm) return null;
+          // (the text never wider than half the transom there: a long name is drawn narrower)
+          const w = Math.min(halfWidth(T, a + 0.01, zm.z, 0.4, 1, V.beam), halfWidth(T, b - 0.01, zm.z, 0.4, 1, V.beam)) * 0.5 * nw; if (w < (line === 'name' ? Math.max(0.3, 2.6 * cap) : 2 * cap)) return null;
+          const st = crossStrip(T, -w, w, a, b, zm.z, 0.5, 1, 0.012); if (!st || stripOut(st[0], st[1])[2] < 0.5) return null;   // (a line whose top row met something far inside her lay as a slanting sheet: the teinekat's, 28.12.2026)
+          out.push({kind:'stern', line, B:st[0], T:st[1], aspect:2 * w / (b - a), paint:crossPaint(T, -w, w, a, b, 1, zm.z - 0.5, zm.z + 0.5)}); }
+        return out; };
+      const free = o => o && o.every(l => hid(l.B, l.T) <= 0.02), full = lines(1); if (!full) continue;
+      // (narrower where something stands before the ends of it; lower down where that does not help)
+      const out = free(full) ? full : [0.85, 0.7].map(lines).find(free);
+      if (!first) first = full;
+      if ((out || full).every(o => o.paint && o.paint.even >= 0.88)){ if (!even) even = full; if (out){ even = out; break; } }
     }
+    first = even || first;
     if (first) for (const o of first) clearStrip(T, o.B, o.T, z0, 0.6, 1);
     return first;
   };
@@ -1729,6 +1739,7 @@ function deckMap(type){
   const floors = new Array(N), H = new Float32Array(N).fill(NaN), bar = new Uint8Array(N);
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++){ const k = j * nx + i, B = bins[k]; if (!B) continue; const x = x0 + (i + 0.5) * DM_C, z = z0 + (j + 0.5) * DM_C, hits = [];
     for (const t of B){ const y = yAt(t, x, z); if (y === y) hits.push([y, t < nSolid ? tri[t * 12 + 9] : 0]); }   // (glass bars, but is never a floor: the new snekke's raked windscreen joined the deck to the coach roof and the hard top, 29.12.2026)
+    const pane = hits.filter(h => h[1] === 0).map(h => h[0]); if (pane.length) for (const h of hits) if (pane.some(y => Math.abs(h[0] - y) < 0.02)) h[1] = 0;   // (nor is the frame that lies against the pane: the juksebat's, under her raked front windows)
     hits.sort((a, b) => a[0] - b[0]); const F = [];
     for (let h = 0; h < hits.length; h++){ if (Math.abs(hits[h][1]) < 0.55) continue; const y = hits[h][0]; let clear = true;   // |n|: the kit's deck grids carry their normals turned down
       for (let q = h + 1; q < hits.length; q++){ if (hits[q][0] > y + DM_HEAD) break; if (hits[q][0] > y + 0.05){ clear = false; break; } }

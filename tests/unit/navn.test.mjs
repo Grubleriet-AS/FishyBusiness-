@@ -58,6 +58,14 @@ export default function (t){
   // styrhusvinduet på bremen og på akterspeilet. det andre nummeret kan gjøres mindre å plasseres høyere opp på det hvite»): the name
   // on the roof brim's front face in the hull's paint, the mark on the white bulwark over the strake, its ink by the superstructure's
   // paint as the player has painted it
+  // (29.12.2026: the stern's fender hid the top of the name on both snurrevad boats, 27 and 13 % of it, and the ladder the ends of it on the
+  // havsjark, 11 %: the search for a place saw only painted faces) nothing on the model stands before the letters, seen from right astern
+  { const { facingTris, rayZ, glbPart } = t.K, bad = []; let n = 0;
+    for (const k of types){ const lod = glbHas(k) && glbPart(k, 'lod0'); if (!lod) continue; const all = facingTris(lod, 1);
+      for (const p of namePlaces(k).filter(q => q.kind === 'stern')){ n++; let c = 0, m = 0;
+        p.B.forEach((b, i) => { const u = p.T[i]; for (let j = 1; j < 8; j++){ const at = [0, 1, 2].map(q => b[q] + (u[q] - b[q]) * (0.13 + 0.74 * j / 8)), h = rayZ(all, at[0], at[1], 1); m++; if (h && h.z > at[2] + 0.01) c++; } });
+        if (c / m > 0.03) bad.push(`${k} ${p.line} ${(100 * c / m).toFixed(0)} %`); } }
+    t.ok(n > 30 && !bad.length, `ingenting står foran navnet og hjemhavna på hekken (${n} linjer)` + (bad.length ? ': ' + bad.join(', ') : '')); }
   if (types.includes('breisjark')){ const { markStrips, markRGB, stripPaint, vesselModel } = t.K, G = vesselModel('breisjark').geo, h = namePlaces('breisjark').find(p => p.kind === 'house');
     // (29.12.2026, steg 306: the brim is a paint zone of its own now, so it can have a colour of its own (Stripefarge), and it follows the
     // hull's paint until it gets one. Before, the check was only that it was painted as hull; now the painted model itself is read, all
